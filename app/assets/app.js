@@ -18763,8 +18763,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   selBar.append(selInfo, el('div', { class: 'hs-btns' },
     el('button', { class: 'btn', type: 'button', text: tr('Copy', 'コピー'), onclick: () => copySelected() }),
     tblBtn,
-    // (1.16.2, Z4) the text size of the lines selected
-    el('button', { class: 'btn', type: 'button', text: tr('Text size', '文字の大きさ'), onclick: () => lineSizeSheet(history.filter((h) => histSel && histSel.has(h))) }),
+    // ((1.17.0, items 4 and 7 of the list for 1.17, the owner's choice of 11-29 00:30) ⋯: the lines selected to the statistics, to
+    // a graph and to the calculation notes, and the text size of 1.16.2 (Z4): four buttons as before, which fit in German too)
+    el('button', { class: 'btn hs-more', type: 'button', text: '⋯', 'aria-label': tr('More: statistics, graph, calculation notes, text size', 'その他：統計・グラフ・計算メモ・文字の大きさ'), onclick: () => selMore() }),
     el('button', { class: 'btn primary', type: 'button', text: tr('Done', '終わる'), onclick: () => closeHistSelect() })));
   document.body.append(selBar);
   // (1.16.0, fix/hist-selbar) the history ends above the bar however high it is (its buttons beside the numbers or under them,
@@ -18850,6 +18851,76 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
     selInfo.append(row(tr('Sum', '合計'), r, 'sum'));
     if (avg.ok && avg.result && !avg.timeout) selInfo.append(row(tr('Average', '平均'), avg, 'avg'));
+  }
+  // (1.17.0, items 4 and 7) the value of an answer as a number for the statistics and a graph: { v (as the engine writes it), unit }
+  // or null. A fraction as a decimal (as tableAnswer); money and a unit apart ("¥1,782": 1782 and ¥); not a matrix, a text, a
+  // comparison, an answer shortened or of another base.
+  async function answerNumber(h) {
+    if (!h || typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return null;
+    let t = h.result.split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
+    if (/\d\s*\/\s*\d/.test(t) && !/^\[/.test(t)) {
+      const src = insertText(h);
+      const r = src ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: false }) : null;
+      if (!r || !r.ok || !r.result || r.timeout) return null;
+      t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
+    }
+    const m = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E-?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/.exec(t);
+    return m ? { v: m[2], unit: m[1] || m[3] || '' } : null;
+  }
+  // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
+  async function valueNumber(expr) {
+    const r = await Bridge.send('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }), timeout: 2000, store: false, preview: false });
+    if (!r || !r.ok || !r.result || r.timeout) return null;
+    return answerNumber({ result: String(r.result), base: 10 });
+  }
+  // the numbers of some items (the lines selected, the cells of a column): { vals: [{ x: item, v }], unit, note } (or { msg } when
+  // there are none, or their units differ)
+  async function numbersOf(items, get) {
+    const vals = [], units = new Set();
+    let skipped = 0;
+    for (const it of items) { const x = await get(it); if (x) { vals.push({ x: it, v: x.v }); units.add(x.unit); } else skipped++; }
+    if (!vals.length) return { msg: tr('None of the answers selected is a number', '選んだ答えに数がありません') };
+    if (units.size > 1) return { msg: tr('The units of the answers do not match', '答えの単位がそろっていません') };
+    const unit = Array.from(units)[0] || '';
+    const notes = [];
+    if (skipped) notes.push(trf('{0} answers that are not numbers were left out', '数でない答え {0} 個は入れていません', skipped));
+    if (unit) notes.push(trf('Without the unit ({0})', '単位（{0}）は外しました', unit));
+    return { vals, unit, note: notes.join('. ') };
+  }
+  async function selMore() {
+    const list = history.filter((h) => histSel && histSel.has(h));
+    if (!list.length) { toast(tr('Nothing is selected', '何も選ばれていません'), 1500); return; }
+    const k = await sheet(trf('{0} selected', '{0} 行を選択', list.length), [
+      ['stats', tr('See them in the statistics (the answers as data)', '統計で見る（答えをデータに）')],
+      ['graph', tr('Draw them in a graph (the number of each line and its answer)', 'グラフに描く（行の番号と答え）')],
+      ['notes', tr('Send them to the calculation notes', '計算メモに送る')],
+      ['size', tr('Text size', '文字の大きさ')]]);
+    if (!k) return;
+    if (k === 'size') { lineSizeSheet(list); return; }
+    if (k === 'notes') {
+      // each line as a line of the memo: its expression, or its answer when the expression uses other lines (ans, #12), which
+      // the memo does not have
+      const inner = (t) => { let d = 0; for (const c of t) { if (c === '(') d++; else if (c === ')' && --d < 0) return false; } return d === 0; };
+      const bare = (t) => (/^\(.*\)$/.test(t) && inner(t.slice(1, -1)) ? t.slice(1, -1) : t); // ("(6 kg)", as it is inserted: 6 kg)
+      const lines = list.slice(0, NOTE_MAX).map((h) => (/(^|[^\w])(ans\d?|#\d+)\b/.test(String(h.expr)) || !h.expr ? toDisplay(bare(insertText(h) || '')) : toDisplay(h.expr))).filter((l) => l.trim());
+      closeHistSelect();
+      const p = openNotesTool();
+      if (p.importLines) await p.importLines({ lines, csv: '', rows: null, title: tr('From the history', '履歴から'), name: '' });
+      reviewMoment('select');
+      return;
+    }
+    const got = await numbersOf(list, answerNumber);
+    if (got.msg) { toast(got.msg, 2600); return; }
+    if (k === 'graph' && got.vals.length < 2) { toast(tr('Select two lines or more to draw them', '描くには 2 行以上を選んでください'), 2400); return; }
+    closeHistSelect();
+    await numbersTo(k, got, (x) => x.n);
+    reviewMoment('select');
+  }
+  // the numbers to the statistics (one column) or to a graph (points: the number of the line or of the row, and the value)
+  async function numbersTo(k, got, xOf) {
+    if (k === 'stats') statsWith({ cols: 1, rows: got.vals.slice(0, STAT_MAX).map((q) => [toDisplay(q.v)]), mode: 'data', chart: 'hist' });
+    else await plotMatrixRows(got.vals.map((q) => [String(xOf(q.x)), q.v]));
+    if (got.note) toast(got.note, 3200);
   }
   function copySelected() {
     const list = history.filter((h) => histSel && histSel.has(h));
@@ -20907,6 +20978,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const colName = (j) => memo().table.cols[j].n || String.fromCharCode(65 + j);
       const colSheet = async (j) => {
         const t = memo().table, c = t.cols[j], acts = [['name', tr('Rename', '名前を変える')], ['f', c.f ? tr('Change the formula', '式を変える') : tr('Work it out by a formula', '式で計算する列にする')]];
+        // ((1.17.0, item 7) its values to the statistics and to a graph (the number of the row and the value))
+        acts.push(['stats', tr('See it in the statistics', '統計で見る')], ['graph', tr('Draw it in a graph (the number of each row and its value)', 'グラフに描く（行の番号と値）')]);
         if (c.f) acts.push(['typed', tr('Type its values instead', '式をやめて値を入れる')]);
         if (t.cols.length < NOTE_COLS) acts.push(['left', tr('Insert a column to the left', '左に列を入れる')], ['right', tr('Insert a column to the right', '右に列を入れる')]);
         if (j > 0) acts.push(['mleft', tr('Move left', '左へ移す')]);
@@ -20914,6 +20987,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (t.cols.length > 1) acts.push(['del', tr('Delete this column', 'この列を消す'), 'danger']);
         const k = await sheet(trf('Column “{0}”', '列「{0}」', colName(j)) + (c.f ? ' = ' + c.f : ''), acts);
         if (!k) return;
+        if (k === 'stats' || k === 'graph') {
+          const cells = [];
+          for (let i = 0; i < t.rows.length; i++) { const e = TB.ex && TB.ex[i] && TB.ex[i][j]; if (e != null) cells.push({ i, e }); }
+          const got = await numbersOf(cells, (q) => valueNumber(q.e));
+          if (got.msg) { toast(got.msg, 2600); return; }
+          if (k === 'graph' && got.vals.length < 2) { toast(tr('Two values or more are needed to draw them', '描くには値が 2 つ以上要ります'), 2400); return; }
+          await numbersTo(k, got, (q) => q.i + 1);
+          return;
+        }
         if (k === 'name') {
           const v = await promptSheet(tr('Name of the column', '列の名前'), c.n, tr('e.g. Qty', '例：数量'), tr('Save', '保存'));
           if (v === null || !v.trim()) return;
@@ -21095,6 +21177,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             paint(b, v);
           }
         }
+        TB.ex = ex; // ((1.17.0) for the statistics and the graph of a column)
         // the total and the average of each column of values (the words and the empty cells left out)
         for (let j = 0; j < nc; j++) {
           const f = TB.foot[j] || {}, parts = [];
