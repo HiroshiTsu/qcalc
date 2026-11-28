@@ -22,8 +22,18 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :step: Tapez ensuite `60 mph to km/h` (« to » est sur la touche →). « = 96,560 64 km/h » s'affiche.
 :step: Le troisième est `sqrt(8)`, aussi avec la touche √ : « = 2√2 » et dessous « ≈ 2,828 427 124 746 19 », la valeur exacte et la valeur approchée sur deux lignes.
 :example: `1/3 + 1/4` → `= 7/12`, dessous `≈ 0,583 333 333 333 333`
+:tip: Quand l'historique est vide, des exemples de calculs de tous les jours s'affichent (une remise, une conversion, un prêt, un graphique). Un toucher calcule l'exemple tout de suite, ouvre l'outil du prêt ou trace le graphique.
 :tip: Touchez un résultat de l'historique : il entre dans le champ de saisie, à la position du curseur ([Insérer un résultat d'un toucher](#tap-insert)).
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
+
+## new-1-17 | Nouveautés de la 1.17.0
+- **Des exemples sur le premier écran** : quand l'historique est vide, des exemples de calculs de tous les jours s'affichent. `80 − 15%` (une remise) et `100 km to mi` sont calculés tout de suite d'un toucher ; le prêt ouvre l'outil [[Loan]] avec ses nombres, et 📈 trace le graphique de `x² − 2x` ([Vos trois premiers calculs](#first-steps)).
+- **Les lignes choisies vers les statistiques, un graphique ou les notes** : le ⋯ sous [[Select lines: sum, average, copy]] propose [[See them in the statistics (the answers as data)]], [[Draw them in a graph (the number of each line and its answer)]] et [[Send them to the calculation notes]]. [[Text size]] pour les lignes choisies s'y trouve aussi ([Additionner des lignes](#select-sum)).
+- **Une colonne du tableau vers les statistiques ou un graphique** : touchez le nom d'une colonne d'un tableau des notes pour [[See it in the statistics]] et [[Draw it in a graph (the number of each row and its value)]] ([Mode tableau](#notes-table)).
+- **D'une réponse aux outils et à la conversion** : sous une somme d'argent, [[Split the bill]], [[Price: discount and tax]] et [[Convert…]] s'ouvrent avec le montant. [[Convert…]] sous une réponse avec unité ouvre la conversion avec sa valeur et son unité ([Lire le résultat : exact, approché, fractions](#results), [Convertir des unités et des devises](#convert)).
+- **Garder la réponse d'un outil** : [[Keep in the history]] et [[Copy]] sous la réponse principale d'un outil ([Trouver un outil](#find-tools)).
+- **Le panneau QCalc Pro** : les fonctions dans l'ordre où la plupart des gens les utilisent (graphiques 3D, notes de calcul, mode tableau…), avec une ligne tant que l'essai gratuit de la 3D reste ([Ce qu'ajoute QCalc Pro](#pro-features)).
+- **Corrigé** : après un changement de la taille du texte, des réponses de l'historique pouvaient dépasser le bord droit (elles sont maintenant ajustées tout de suite). Une réponse à l'exposant énorme (plus de 10 puissance un million) gardée dans ans pouvait arrêter tous les calculs à chaque ouverture de l'application. Au retour du choix d'un fichier, il n'entrait pas dans les notes si le téléphone avait recréé l'application.
 
 ## new-1-16 | Nouveautés de la 1.16.0
 - **Actions et placements** : [[Stocks and investing]] dans [[Tools]] donne le gain ou la perte d’une action avec l’impôt (exonéré aussi), le prix de revient moyen, le ratio de maintien et le prix d’appel de marge d’un compte sur marge, la taille de position depuis le stop, rendement, PER, PBR et intérêts composés, intérêts de marge et frais d’emprunt par jour, et les actions étrangères dans votre monnaie. Seul ce que vous tapez compte ([Actions et placements](#invest)).
@@ -131,7 +141,7 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :step: Pour voir une ligne de l’historique avec plus de chiffres, choisissez 30, 50, 100 ou Autre… dans son ⋯ → [[Work it out with other digits]]. Le résultat s’affiche dans une feuille avec [[Put the expression into the input field]], [[Keep it in the history]] et [[Copy the result]]. La précision des réglages et la ligne ne changent pas.
 :pro: Jusqu'à 1000 chiffres, c'est gratuit. Au-delà de 1000, jusqu'à 200000 chiffres, c'est une fonction de QCalc Pro.
 :tip: Un résultat très long défile dans l'historique pour lire tous les chiffres ; le copier copie tous les chiffres, sans séparateurs de milliers.
-:step: Sous la dernière réponse, des boutons pour ce qu’on fait souvent ensuite (6 au plus) : pour une expression en x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]] ; pour un nombre [[Details]], [[As a fraction]], [[Scientific]] (un entier : [[Prime factors]], [[In hex]]) ; avec une unité [[Convert…]] ; pour une matrice [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. Le calcul d’un bouton devient une nouvelle ligne de l’historique.
+:step: Sous la dernière réponse, des boutons pour ce qu’on fait souvent ensuite (6 au plus) : pour une expression en x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]] ; pour un nombre [[Details]], [[As a fraction]], [[Scientific]] (un entier : [[Prime factors]], [[In hex]]) ; pour de l’argent [[Split the bill]], [[Price: discount and tax]], [[Convert…]] (ils s’ouvrent avec le montant) ; avec une unité [[Convert…]] (la conversion s’ouvre avec la valeur et l’unité) ; pour une matrice [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. Le calcul d’un bouton devient une nouvelle ligne de l’historique.
 :step: [[Details]] (ou ⋯ → [[Details]]) montre ensemble les autres formes de la réponse : pour un nombre la valeur exacte, le décimal, la fraction, la fraction mixte et la notation scientifique (un entier en bases 2, 8 et 16 et ses facteurs premiers ; avec une unité, d’autres unités) ; pour une expression en x un petit graphique, les zéros, la dérivée, l’intégrale, la série de Taylor et la forme factorisée. Touchez une ligne pour [[Put the expression in the field]], [[Keep it in the history]] ou [[Copy result]].
 :tip: Sans ces boutons : [[Settings]] → [[Suggest the next steps under the newest answer]] désactivé.
 :tip: Une expression ou un résultat long revient à la ligne au bord droit (la notation mathématique aussi, à son + − × ÷ = le plus extérieur, jamais dans une fraction, une racine ou des parenthèses). Une matrice n’est pas coupée : elle rapetisse ou défile de côté avec un doigt (un bord estompé montre qu’il y a une suite). Avec [[Wrap]] dans les réglages, les lignes peuvent plutôt revenir à la ligne après un nombre de caractères, comptés en chiffres (elles peuvent dépasser l’écran et défilent de côté ; un texte plus grand garde ce nombre), ou ne jamais revenir à la ligne et défiler de côté. Pour le lire en entier et en grand, touchez ⤢ au-dessus du champ de saisie, ⤢ à gauche d’une ligne de deux lignes ou plus ou qui dépasse le bord, ou [[View whole]] dans le ⋯ d’une ligne : il remplit l’écran (deux doigts l’agrandissent ou le réduisent, un doigt le fait défiler, Retour le ferme). Là, [[Edit expression]] le modifie en grandes lettres, avec son résultat juste dessous ; [[Done]] le met dans la ligne et la recalcule (ou le remet dans le champ de saisie, s’il a été ouvert de là) ; [[Cancel]] ou Retour laisse tout comme avant.
@@ -207,6 +217,7 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :step: La somme et la moyenne s'affichent en bas, avec leur unité si les unités concordent. Des lignes affichées en décimales donnent une somme décimale. [[Copy]] copie les lignes (sans séparateurs de milliers).
 :step: [[Copy as a table]] copie les expressions et les résultats des lignes choisies en deux colonnes séparées par une tabulation : collées dans un tableur, elles forment une colonne d'expressions et une colonne de résultats.
 :step: [[Copy as a table]] propose « Expression et résultat (2 colonnes) » ou « Résultats seulement (1 colonne) » ; le dernier choix vient en premier.
+:step: Le ⋯ de la barre envoie les réponses des lignes choisies vers [[See them in the statistics (the answers as data)]] (une colonne de données, avec un histogramme), [[Draw them in a graph (the number of each line and its answer)]] (deux lignes ou plus : le numéro de la ligne en abscisse, la réponse en ordonnée) ou [[Send them to the calculation notes]] (ligne par ligne ; une ligne qui utilise ans ou #12 envoie sa réponse). Les statistiques et le graphique prennent les nombres sans leur unité (si les unités diffèrent, la raison s'affiche). [[Text size]] pour les lignes choisies s'y trouve aussi.
 :tip: [[Copy as a table]] est gratuit. Enregistrer tout l'historique dans un fichier CSV ([Exporter l'historique](#export)) est une fonction de QCalc Pro.
 :mistake: Des lignes d'unités différentes (m et kg) ne s'additionnent pas ; la raison s'affiche.
 
@@ -306,13 +317,14 @@ Les constantes physiques sont les valeurs de CODATA 2022 intégrées au moteur d
 ## find-tools | Trouver un outil
 :what: [[Tools]] dans le menu contient les outils du quotidien et ceux des formes, des volumes et des données. Cherchez selon ce que vous voulez faire.
 :svg: tool | Un outil (tous ont la même forme)
-:legend: 1 « ? » : ouvre ce manuel à l'outil ; 2 Exemples : un toucher les remplit ; 3 Cases : tapez les nombres (un nombre gris est un exemple) ; 4 Résultats : un toucher met le calcul dans le champ, garde le résultat dans l'historique ou le copie ; 5 Une ligne d'avertissement (outils d'argent ou de sécurité) ; 6 Une ligne d'explication
+:legend: 1 « ? » : ouvre ce manuel à l'outil ; 2 Exemples : un toucher les remplit ; 3 Cases : tapez les nombres (un nombre gris est un exemple) ; 4 Résultats : les boutons sous le principal le gardent dans l'historique ou le copient, et un toucher sur l'un d'eux met le calcul dans le champ, garde le résultat dans l'historique ou le copie ; 5 Une ligne d'avertissement (outils d'argent ou de sécurité) ; 6 Une ligne d'explication
 :step: Ouvrez [[Tools]] depuis ☰.
 :step: Tapez en haut ce que vous voulez faire, comme « prêt », « cuve » ou « moyenne ».
 :step: Touchez l'outil.
 :step: Touchez un exemple ou tapez les nombres. Le résultat s'affiche aussitôt.
 :shot: tools | L'écran des outils : la recherche et les groupes
 :tip: Les outils utilisés récemment viennent en premier. [[Open QCalc quickly]] tout en bas ajoute le widget ou la vignette.
+:tip: [[Keep in the history]] sous la réponse principale en fait une ligne de l'historique ; [[Copy]] la copie sans séparateurs de milliers.
 
 ## price | Prix : remise et taxe
 :what: Le prix avec ou sans taxe, une ou deux remises, et comment arrondir.
@@ -450,6 +462,7 @@ Les formules :
 :shot: convert | L'écran de conversion
 :example: 5 km → 3,106856 mi
 :tip: Touchez la ligne du résultat pour mettre « 5 km to mi » dans le champ de saisie ou le garder dans l'historique.
+:tip: Ouverte depuis [[Convert…]] sous une réponse de l'historique, la conversion commence avec la valeur et l'unité de cette réponse (la devise pour de l'argent).
 :tip: Les unités rarement utilisées (unités de Planck, unités atomiques, anciennes mesures françaises et autres) ne sont pas dans les listes ; tapées dans le champ de saisie, elles marchent toujours.
 
 ## shapes | Formes : aire, volume, longueur
@@ -580,6 +593,7 @@ Les formules :
 :step: Touchez le nom d’une colonne pour [[Rename]], [[Work it out by a formula]] (par exemple Quantité × Prix), et pour insérer, déplacer ou supprimer une colonne ; touchez un numéro de ligne pour insérer, déplacer ou supprimer une ligne.
 :step: [[+ Row]] et [[+ Column]] ajoutent une ligne et une colonne. Une colonne ajoutée comme « Montant = Quantité × Prix » est une colonne à formule.
 :example: 3 pommes à 120 JPY, 2 pains à 250 JPY, 1 lait à 180 JPY → montants ¥360, ¥500, ¥180, total ¥1040, moyenne ≈ ¥346.67
+:tip: Touchez le nom d'une colonne, puis [[See it in the statistics]] : les valeurs de la colonne deviennent une colonne de données. [[Draw it in a graph (the number of each row and its value)]] les trace avec le numéro de la ligne en abscisse et la valeur en ordonnée. Les deux prennent les nombres sans leur unité.
 :tip: Une cellule qui ne contient que des mots (le nom d’un article) ne compte pas dans les totaux. Des valeurs en unités différentes d’une même grandeur (3 kg et 500 g) sont additionnées ensemble.
 :tip: Une cellule avec un chiffre qui ne se lit pas comme une valeur (« pommes 2 pièces ») n’entre pas non plus dans le total ni dans la moyenne.
 :tip: Un tableau copié dans un tableur et collé dans une cellule se répartit à partir d’elle vers la droite et vers le bas ; les lignes et colonnes manquantes sont ajoutées (jusqu’à 12 colonnes). Collé dans la cellule en haut à gauche avec une première ligne de titres (sans chiffres), le tableau devient celui collé, sa première ligne les noms des colonnes. Une colonne de formule garde sa formule.
@@ -757,26 +771,27 @@ L'intégration numérique (aires, longueurs et volumes du graphique) est sûre �
 ## pro-free | Ce qui est gratuit
 :what: Les calculs, les graphiques 2D, les aires et longueurs, les solides de révolution, les formes, les cuves (fonds plats), les outils du quotidien, la conversion, les statistiques, la première note de calcul, le widget et ce manuel sont gratuits, sans publicité.
 - Sans Pro, la 3D peut être essayée gratuitement une fois. La vue 3D affiche alors « Essai gratuit de la 3D, une seule fois », et l'essai se termine quand la vue 3D est fermée. Le GIF, le STL et les autres exports ne sont pas compris.
+- Tant que l'essai reste, le panneau QCalc Pro et la feuille d'une fonction verrouillée indiquent que les graphiques 3D peuvent être essayés une fois gratuitement.
 
 ## pro-features | Ce qu'ajoute QCalc Pro
 :what: Un seul achat débloque toutes les fonctions Pro, y compris celles des futures mises à jour. Sans abonnement ni publicité.
 :shot: pro | Le panneau QCalc Pro
 | Fonction | Section de ce manuel |
-| Plus de 1000 chiffres significatifs (jusqu'à 200000) | [Lire le résultat](#results) |
 | Graphiques 3D, voir en 3D | [Graphique 3D](#graph-3d) |
+| Solides et cuves en 3D | [Solides et cuves en 3D](#shapes-3d) |
+| Plus de notes de calcul, enregistrées en fichier | [Notes de calcul](#notes) |
+| Mode tableau des notes de calcul (colonnes à formule, totaux et moyennes, CSV) | [Mode tableau](#notes-table) |
+| Marge et taille de position (ratio de maintien et appel de marge, taille de position depuis le stop, intérêts et frais d’emprunt) | [Marge : ratio de maintien](#margin) |
+| Courbes de régression (sauf la droite) | [Statistiques](#stats) |
 | Thèmes de couleur (7 couleurs) | [Réglages](#settings) |
 | Exporter l'historique (CSV) | [Exporter l'historique](#export) |
 | Tableaux en CSV (prêt, épargne) | [Prêt](#loan) |
 | Fonds de cuves et barèmes de jaugeage | [Fonds de cuves](#tank-heads) |
 | Solide à partir d'un profil | [Solide à partir d'un profil](#profile) |
-| Solides et cuves en 3D | [Solides et cuves en 3D](#shapes-3d) |
 | Fichiers STL | [Fichiers STL](#stl) |
-| Curseurs en 3D | [Graphique 3D](#graph-3d) |
 | GIF et images sans la marque | [Partager](#share) |
-| Plus de notes de calcul, enregistrées en fichier | [Notes de calcul](#notes) |
-| Courbes de régression (sauf la droite) | [Statistiques](#stats) |
-| Marge et taille de position (ratio de maintien et appel de marge, taille de position depuis le stop, intérêts et frais d’emprunt) | [Marge : ratio de maintien](#margin) |
-| Mode tableau des notes de calcul (colonnes à formule, totaux et moyennes, CSV) | [Mode tableau](#notes-table) |
+| Curseurs en 3D | [Graphique 3D](#graph-3d) |
+| Plus de 1000 chiffres significatifs (jusqu'à 200000) | [Lire le résultat](#results) |
 :tip: [[How to use ›]] sur une ligne des fonctions Pro ouvre sa section de ce manuel.
 
 ## pro-buy | Acheter et restaurer

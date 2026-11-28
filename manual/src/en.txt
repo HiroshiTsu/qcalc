@@ -22,8 +22,18 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :step: Next type `60 mph to km/h` ("to" is on the → key). "= 96.560 64 km/h" shows.
 :step: The third one is `sqrt(8)`, also on the √ key: "= 2√2" and under it "≈ 2.828 427 124 746 19", the exact value and the approximation on two lines.
 :example: `1/3 + 1/4` → `= 7/12`, then `≈ 0.583 333 333 333 333`
+:tip: With an empty history, examples of everyday calculations show (a tip, a conversion, a loan, a graph). A tap works one out at once, opens the loan tool or draws the graph.
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
+
+## new-1-17 | New in 1.17.0
+- **Examples on the first screen**: with an empty history, examples of everyday calculations show. `48 + 20%` (a tip) and `60 mph to km/h` are worked out at once on a tap; the loan opens the [[Loan]] tool with its numbers in it, and 📈 draws the graph of `x² − 2x` ([Your first three calculations](#first-steps)).
+- **Lines selected to the statistics, a graph or the notes**: the ⋯ under [[Select lines: sum, average, copy]] offers [[See them in the statistics (the answers as data)]], [[Draw them in a graph (the number of each line and its answer)]] and [[Send them to the calculation notes]]. [[Text size]] for the lines selected is there too ([Adding up lines](#select-sum)).
+- **A column of a table to the statistics or a graph**: tap the name of a column of a table of the notes for [[See it in the statistics]] and [[Draw it in a graph (the number of each row and its value)]] ([Table mode](#notes-table)).
+- **From an answer to the tools and the conversion**: under an amount of money, [[Split the bill]], [[Price: discount and tax]] and [[Convert…]] open with the amount in them. [[Convert…]] under an answer with a unit opens the conversion with its value and unit ([Reading the answer: exact, approximate, fractions](#results), [Convert units and currencies](#convert)).
+- **Keeping a tool's answer**: [[Keep in the history]] and [[Copy]] under the main answer of a tool ([Finding a tool](#find-tools)).
+- **The QCalc Pro panel**: the features in the order most people use them (3D graphs, calculation notes, table mode…), with a line while the free trial of 3D is left ([What QCalc Pro adds](#pro-features)).
+- **Fixed**: after the text size was changed, answers of the history could stick out past the right edge (they are fitted again at once). An answer with a huge exponent (over 10 to the power of a million) kept in ans could stop every calculation each time the app was opened. Back from choosing a file, the file did not come into the notes when the phone had made the app again.
 
 ## new-1-16 | New in 1.16.0
 - **Stocks and investing**: [[Stocks and investing]] in [[Tools]] has the profit and loss of a stock with its tax (tax-free too), the average cost, the maintenance ratio and margin-call price of a margin account, the position size from a stop, yield, PER, PBR and compound growth, margin interest and lending fees by the day, and foreign stocks in your money. Only what you type is used ([Stocks and investing](#invest)).
@@ -131,7 +141,7 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :step: To see one line of the history with more digits, choose 30, 50, 100 or Other… in its ⋯ → [[Work it out with other digits]]. The answer shows in a sheet with [[Put the expression into the input field]], [[Keep it in the history]] and [[Copy the result]]. The precision of the settings and the line stay as they are.
 :pro: Up to 1000 digits are free. More than 1000, up to 200000 digits, is a QCalc Pro feature.
 :tip: A very long answer scrolls in the history so that every digit can be read; copying it copies every digit, without digit grouping.
-:step: Under the newest answer, buttons for what is often done next (6 at most): for an expression in x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]]; for a number [[Details]], [[As a fraction]], [[Scientific]] (an integer: [[Prime factors]], [[In hex]]); with a unit [[Convert…]]; for a matrix [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. A button's calculation becomes a new line of the history.
+:step: Under the newest answer, buttons for what is often done next (6 at most): for an expression in x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]]; for a number [[Details]], [[As a fraction]], [[Scientific]] (an integer: [[Prime factors]], [[In hex]]); for money [[Split the bill]], [[Price: discount and tax]], [[Convert…]] (they open with the amount in them); with a unit [[Convert…]] (the conversion opens with the value and the unit); for a matrix [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. A button's calculation becomes a new line of the history.
 :step: [[Details]] (or ⋯ → [[Details]]) shows the other forms of the answer together: for a number the exact value, the decimal, the fraction, the mixed fraction and the scientific notation (an integer in bases 2, 8 and 16 and its prime factors; with a unit, other units); for an expression in x a small graph, the zeros, the derivative, the integral, the Taylor series and the factored form. Tap a row for [[Put the expression in the field]], [[Keep it in the history]] or [[Copy result]].
 :tip: Without these buttons: [[Settings]] → [[Suggest the next steps under the newest answer]] off.
 :tip: A long expression or answer wraps at the right edge (math notation too, at its outermost + − × ÷ =, never inside a fraction, a root or brackets). A matrix is not wrapped: it gets smaller, or scrolls sideways with a finger (a soft edge shows where more is hidden). With [[Wrap]] in the settings, lines can instead wrap after a number of characters, counted as digits (they can be longer than the screen and scroll sideways; larger text keeps the number), or never wrap and scroll sideways. To read it whole and large, tap ⤢ above the input field, ⤢ at the left of a line that takes two lines or more or goes past the edge, or [[View whole]] in the ⋯ of a line: it fills the screen (two fingers make it larger or smaller, one finger scrolls, Back closes it). There, [[Edit expression]] edits it in large letters, with its answer just below; [[Done]] puts it in the line and works it out again (or back into the input field, when opened from there); [[Cancel]] or Back leaves it as it was.
@@ -207,6 +217,7 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :step: The sum and the average show below, with their unit when the units agree. Lines shown as decimals add up to a decimal. [[Copy]] copies the lines (without digit grouping).
 :step: [[Copy as a table]] copies the expressions and answers of the chosen lines in two columns, with a tab between them: pasted into a spreadsheet, they make a column of expressions and a column of answers.
 :step: [[Copy as a table]] lets you choose "Expression and answer (2 columns)" or "Answers only (1 column)"; the one chosen last comes first.
+:step: The ⋯ of the bar takes the answers of the lines selected to [[See them in the statistics (the answers as data)]] (one column of data, with a histogram), [[Draw them in a graph (the number of each line and its answer)]] (two lines or more: the number of the line across, the answer up) or [[Send them to the calculation notes]] (line by line; a line that uses ans or #12 sends its answer). The statistics and the graph take the numbers without their unit (when the units differ, the reason is shown). [[Text size]] for the lines selected is there too.
 :tip: [[Copy as a table]] is free. Saving the whole history as a CSV file ([Exporting the history](#export)) is a QCalc Pro feature.
 :mistake: Lines in different units (m and kg) cannot be added; the reason is shown.
 
@@ -306,13 +317,14 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 ## find-tools | Finding a tool
 :what: [[Tools]] in the menu has the everyday tools and those for shapes, volumes and data. Search by what you want to do.
 :svg: tool | A tool (every tool has the same form)
-:legend: 1 "?": opens this manual at the tool; 2 Examples: a tap fills them in; 3 Boxes: type the numbers (a grey number is an example); 4 Results: a tap puts the expression into the input field, keeps the result in the history or copies it; 5 A line of caution (tools for money or safety); 6 One line of explanation
+:legend: 1 "?": opens this manual at the tool; 2 Examples: a tap fills them in; 3 Boxes: type the numbers (a grey number is an example); 4 Results: the buttons under the main one keep it in the history or copy it, and a tap on any of them puts the expression into the input field, keeps the result in the history or copies it; 5 A line of caution (tools for money or safety); 6 One line of explanation
 :step: Open [[Tools]] from ☰.
 :step: Type what you want to do in the box at the top, such as "loan", "tank" or "mean".
 :step: Tap the tool.
 :step: Tap an example or type the numbers. The answer appears at once.
 :shot: tools | The Tools screen: the search box and the groups of tools
 :tip: The tools used recently come first. [[Open QCalc quickly]] at the bottom adds the widget or the tile.
+:tip: [[Keep in the history]] under the main answer makes it a line of the history; [[Copy]] copies it without digit grouping.
 
 ## price | Price: discount and tax
 :what: The price with or without tax, one or two discounts, and how to round.
@@ -450,6 +462,7 @@ The formulas:
 :shot: convert | The conversion screen
 :example: 5 km → 3.106856 mi
 :tip: Tap the result row to put "5 km to mi" into the input field or keep it in the history.
+:tip: Opened from [[Convert…]] under an answer of the history, the conversion starts with the value and the unit of that answer (the currency for money).
 :tip: Rarely used units (Planck units, atomic units, old French measures and the like) are left out of the lists; typed in the input field, they still work.
 
 ## shapes | Shapes: area, volume, length
@@ -580,6 +593,7 @@ The formulas:
 :step: Tap the name of a column for [[Rename]], [[Work it out by a formula]] (for example Qty × Price), and to insert, move or delete a column; tap a row number to insert, move or delete a row.
 :step: [[+ Row]] and [[+ Column]] add a row and a column. A column added as "Amount = Qty × Price" is a formula column.
 :example: 3 apples at 120 JPY, 2 bread at 250 JPY, 1 milk at 180 JPY → amounts ¥360, ¥500, ¥180, total ¥1040, average ≈ ¥346.67
+:tip: Tap the name of a column, then [[See it in the statistics]]: the values of the column become one column of data. [[Draw it in a graph (the number of each row and its value)]] draws them with the number of the row across and the value up. Both take the numbers without their unit.
 :tip: A cell with words only (the name of an item) is left out of the totals. Values in different units (3 kg and 500 g) of the same kind are added up together.
 :tip: A cell with a digit that cannot be read as a value ("apples 2 pcs") is also left out of the total and the average.
 :tip: A table copied in a spreadsheet and pasted into one cell goes into the cells from there to the right and down; the rows and columns missing are added (up to 12 columns). Pasted into the top left cell with a first row of headings (no digits), the table becomes the one pasted, its first row the names of the columns. A formula column keeps its formula.
@@ -757,26 +771,27 @@ Numeric integration (areas, lengths and volumes of the graph) is certain to abou
 ## pro-free | What is free
 :what: Calculations, 2D graphs, areas and lengths, solids of revolution, shapes, tanks (flat heads), the everyday tools, conversion, statistics, the first calculation memo, the widget and this manual are all free, with no ads.
 - Without Pro, 3D can be tried once for free. The 3D view then says "A free trial of 3D, once only", and the trial ends when the 3D view is closed. GIF, STL and the other exports are not included.
+- While the trial is left, the QCalc Pro panel and the sheet of a locked feature say that the 3D graphs can be tried once for free.
 
 ## pro-features | What QCalc Pro adds
 :what: One purchase unlocks every Pro feature, also those of later updates. No subscription, no ads.
 :shot: pro | The QCalc Pro panel
 | Feature | Section of this manual |
-| More than 1000 significant digits (up to 200000) | [Reading the answer](#results) |
 | 3D graphs, View in 3D | [3D graph](#graph-3d) |
+| Solids and tanks in 3D | [Solids and tanks in 3D](#shapes-3d) |
+| More calculation notes, saved as files | [Calculation notes](#notes) |
+| Table mode of the calculation notes (formula columns, totals and averages, CSV) | [Table mode](#notes-table) |
+| Margin and position sizing (maintenance ratio and margin call, position size from a stop, interest and lending fee) | [Margin: maintenance ratio](#margin) |
+| Regression curves (other than the line) | [Statistics](#stats) |
 | Color themes (7 colors) | [Settings](#settings) |
 | Exporting the history (CSV) | [Exporting the history](#export) |
 | Tables as CSV files (loan, savings) | [Loan](#loan) |
 | Tank heads and quick-reference tables | [Tank heads](#tank-heads) |
 | Solid from a profile | [Solid from a profile](#profile) |
-| Solids and tanks in 3D | [Solids and tanks in 3D](#shapes-3d) |
 | STL files | [STL files](#stl) |
-| Sliders in 3D | [3D graph](#graph-3d) |
 | GIF and pictures without the mark | [Sharing](#share) |
-| More calculation notes, saved as files | [Calculation notes](#notes) |
-| Regression curves (other than the line) | [Statistics](#stats) |
-| Margin and position sizing (maintenance ratio and margin call, position size from a stop, interest and lending fee) | [Margin: maintenance ratio](#margin) |
-| Table mode of the calculation notes (formula columns, totals and averages, CSV) | [Table mode](#notes-table) |
+| Sliders in 3D | [3D graph](#graph-3d) |
+| More than 1000 significant digits (up to 200000) | [Reading the answer](#results) |
 :tip: [[How to use ›]] on a row of the Pro features opens its section of this manual.
 
 ## pro-buy | Buying and restoring
