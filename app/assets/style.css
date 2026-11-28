@@ -2111,3 +2111,5 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 .tool-acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 0 12px 10px; }
 .tool-acts .btn { min-height: 48px; padding: 0 14px; font-size: .9em; }
 .tool-acts + .geo-row { border-top: 1px solid var(--line); }
+/* (1.17.0, item 3) an example of the first screen that opens a tool or the graph: in the letters of the app, not of an expression */
+.ex-chip.ex-open { font-family: inherit; }

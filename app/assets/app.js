@@ -2474,7 +2474,7 @@
     const rx = editing ? null : expandHistRefs(expr, histNo + 1);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
     const r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
-      : addNotes(await fixIntegral(plainerForms(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT })), rx.expr), rx.notes);
+      : addNotes(await fixIntegral(plainerForms(await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(optsFor(rx.expr), takeNextOpts()), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT })), rx.expr), rx.notes);
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
       if (r.error) { previewEl.textContent = ''; msgEl.textContent = r.error; msgEl.className = 'msg error'; return; }
@@ -4403,7 +4403,7 @@
     if (!history.length) {
       // nothing calculated yet: say what to do and offer a few examples to try
       const chips = el('div', { class: 'ex-chips' });
-      for (const x of STARTERS) chips.append(tapButton({ class: 'ex-chip', text: toDisplay(x) }, () => { setExpr(x); focusExpr(); }));
+      for (const x of STARTERS()) chips.append(tapButton(Object.assign({ class: 'ex-chip' + (x.expr ? '' : ' ex-open'), text: x.expr ? toDisplay(x.expr) : x.label }, x.say ? { 'aria-label': x.say + ' (' + toDisplay(x.expr) + ')', title: x.say } : {}), () => runStarter(x)));
       histEl.append(el('div', { class: 'empty' },
         el('div', { class: 'empty-t', html: tr('Type an expression and press <b>=</b>: the results stay here', '式を入力して <b>=</b> を押すと、ここに結果が残ります') }),
         el('div', { class: 'empty-sub', text: tr('Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップで式に挿入、長押しでコピーできます。') }),
@@ -5966,7 +5966,27 @@
   // ---------------------------------------------------------- examples
   // Expressions to try: tapping one puts it into the input field (the preview then shows the result).
   // They are written as the on-screen keys write them (×, −, π); a phone keyboard's * and - work too.
-  const STARTERS = ['60 mph to km/h', tr('100 USD to EUR', '100 USD to JPY'), 'solve(x^2 − 5x + 6 = 0)', 'diff(x^3)'];
+  // (1.17.0) options for the next = only (an example of the first screen)
+  let nextOpts = null;
+  function takeNextOpts() { const o = nextOpts || {}; nextOpts = null; return o; }
+  // ((1.17.0, item 3 of the list, the owner's choice of 11-29 00:30) the examples of the first screen, by language: a price with a
+  // discount or a tip, a conversion of units of that country, a loan (the tool, opened with its values) and a graph; a tap
+  // works the expression out at once (with its next steps), opens the tool or draws the graph. Until then 60 mph to km/h,
+  // 100 USD to JPY, solve(x^2 − 5x + 6 = 0) and diff(x^3), put into the field only
+  const STARTERS = () => {
+    const L = { ja: ['1980 − 10%', tr('1980 yen, 10% off', '1980 円の 10% 引き'), '30 坪 to m²', tr('30 tsubo in square metres', '30 坪を平方メートルに'), [tr('Loan 30,000,000 · 35 years', 'ローン 3000 万円・35 年'), { amount: '30000000', rate: '1', years: '35', method: 'equal' }]],
+      en: ['48 + 20%', tr('48 and a tip of 20%', '48 に 20% のチップ'), '60 mph to km/h', '', [tr('Loan 300,000 · 30 years', 'ローン 30 万・30 年'), { amount: '300000', rate: '6', years: '30', method: 'equal' }]],
+      'zh-TW': ['1980 − 10%', '', '30 坪 to m²', '', [tr('Loan 10,000,000 · 30 years', 'ローン 1000 万・30 年'), { amount: '10000000', rate: '2', years: '30', method: 'equal' }]],
+      ko: ['35000 − 10%', '', '100 km to mi', '', [tr('Loan 300,000,000 · 30 years', 'ローン 3 億・30 年'), { amount: '300000000', rate: '4', years: '30', method: 'equal' }]] }[LANG]
+      || ['80 − 15%', '', '100 km to mi', '', [tr('Loan 200,000 · 25 years', 'ローン 20 万・25 年'), { amount: '200000', rate: '3.5', years: '25', method: 'equal' }]];
+    return [{ expr: L[0], say: L[1] }, { expr: L[2], say: L[3] }, { tool: 'loan', label: L[4][0], vals: L[4][1] }, { graph: 'x^2 − 2x', label: '📈 y = x² − 2x' }];
+  };
+  function runStarter(x) {
+    // (a price and a percentage as a decimal, as money is read: 48 + 20% = 57.6, not 288/5 = 57.6)
+    if (x.expr) { setExpr(x.expr); if (/%/.test(x.expr)) nextOpts = { fraction: 'decimal' }; commit(); return; }
+    if (x.tool === 'loan') { toolWith('loan', Object.assign({}, x.vals, { amount: decSign(x.vals.amount), rate: decSign(x.vals.rate) }), openLoanTool); return; }
+    if (x.graph) openPlotWith(x.graph);
+  }
   // [title, [[expression, note], ...]]; a few expressions differ by language (the currencies)
   const EXAMPLES = [
     [tr('Basics', '基本の計算'), [
