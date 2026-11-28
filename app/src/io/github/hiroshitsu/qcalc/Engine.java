@@ -318,14 +318,26 @@ final class Engine {
         // give "ans" back to the new process
         String ans = savedAnswer();
         if (ans != null && ans.length() > 0) {
+            String reply = null;
             try {
                 JSONObject r = new JSONObject();
                 r.put("id", -1); // ids below 1 are never used by the page
                 r.put("cmd", "set_ans");
                 r.put("expr", ans);
                 write(r.toString());
-                await(-1, 20000); // the engine allows set_ans 15 s (a long value is slow to read)
+                reply = await(-1, 20000); // the engine allows set_ans 15 s (a long value is slow to read), and answers by itself 3 s later
             } catch (Exception ignored) {
+            }
+            // (1.17.0, the ECC review of 1.16.5, HIGH) a saved "ans" that the engine did not take is forgotten: one that stopped
+            // every new engine (a number with a huge exponent took 36 s to read) left no calculation working until the app's
+            // data was cleared. An engine that did not answer, or that ended, is replaced by one without it.
+            if (reply == null || EOF.equals(reply) || !reply.contains("\"set\":true")) {
+                lastAnswer = null;
+                prefs.edit().putString("ans", null).apply();
+                if (reply == null || EOF.equals(reply) || reply.contains("\"restart\":true")) {
+                    stop();
+                    ensureRunning();
+                }
             }
         }
     }
