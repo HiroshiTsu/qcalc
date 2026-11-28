@@ -108,8 +108,13 @@ public class MainActivity extends Activity {
      * ready to be told (pageReady).
      */
     private String pendingOpen;
-    /** Text or a file shared to QCalc, read (the "import" event of NotesImport), until the page is ready (1.15.0). */
-    private String pendingImport;
+    /**
+     * The events for the page that came before it was ready, in order: text or a file shared to QCalc (the "import" event of
+     * NotesImport, 1.15.0), and (1.17.0, the ECC review of 1.16.5) what the file pickers send back: when the system made the
+     * activity again while the picker was open (little memory, "Don't keep activities"), the result came right after onCreate,
+     * before the page was loaded, and was lost (the file chosen never came into the notes, with no message).
+     */
+    private final java.util.ArrayList<String> pendingEvents = new java.util.ArrayList<String>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -473,18 +478,18 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                giveImport(NotesImport.fromShare(MainActivity.this, intent));
+                givePageEvent(NotesImport.fromShare(MainActivity.this, intent));
             }
         }, "qalc-import").start();
     }
 
-    /** The "import" event to the page now, or when it is ready (any thread). */
-    private void giveImport(final String json) {
+    /** An event to the page now, or when it is ready (any thread). */
+    private void givePageEvent(final String json) {
         ui.post(new Runnable() {
             @Override
             public void run() {
                 if (fullyDrawn && web != null) sendEvent(json);
-                else pendingImport = json;
+                else pendingEvents.add(json);
             }
         });
     }
@@ -659,13 +664,13 @@ public class MainActivity extends Activity {
             // "Open a file" in the calculation notes (1.15.0): the file read on a background thread
             final Uri picked = resultCode == RESULT_OK && data != null ? data.getData() : null;
             if (picked == null) {
-                sendEvent("{\"event\":\"import\",\"from\":\"file\",\"cancelled\":true}");
+                givePageEvent("{\"event\":\"import\",\"from\":\"file\",\"cancelled\":true}");
                 return;
             }
             new Thread(new Runnable() {
                 @Override
                 public void run() {
-                    sendEvent(NotesImport.read(MainActivity.this, picked, "file", null));
+                    givePageEvent(NotesImport.read(MainActivity.this, picked, "file", null));
                 }
             }, "qalc-import").start();
             return;
@@ -675,12 +680,12 @@ public class MainActivity extends Activity {
         pendingSave = null;
         final Uri uri = data != null ? data.getData() : null;
         if (resultCode != RESULT_OK || uri == null) {
-            sendEvent("{\"event\":\"saved\",\"ok\":false,\"cancelled\":true}");
+            givePageEvent("{\"event\":\"saved\",\"ok\":false,\"cancelled\":true}");
             return;
         }
         if (text == null) {
             // the app was closed while the file picker was open
-            sendEvent("{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}");
+            givePageEvent("{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}");
             return;
         }
         new Thread(new Runnable() {
@@ -701,7 +706,7 @@ public class MainActivity extends Activity {
                     Log.w(TAG, "save", e);
                     ok = false;
                 }
-                sendEvent(ok ? "{\"event\":\"saved\",\"ok\":true}"
+                givePageEvent(ok ? "{\"event\":\"saved\",\"ok\":true}"
                         : "{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}");
             }
         }, "qalc-save").start();
@@ -1069,10 +1074,8 @@ public class MainActivity extends Activity {
                         openPlace(pendingOpen);
                         pendingOpen = null;
                     }
-                    if (pendingImport != null) {
-                        sendEvent(pendingImport);
-                        pendingImport = null;
-                    }
+                    for (String ev : pendingEvents) sendEvent(ev);
+                    pendingEvents.clear();
                 }
             });
         }
