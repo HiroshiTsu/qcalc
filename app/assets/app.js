@@ -380,6 +380,10 @@
     root.dataset.wrap = wrapMode();
     root.style.setProperty('--wrapch', String(wrapChars()));
   }
+  // ((1.17.0, found in 1.16.5) the lines of answers made to fit again when the size of the text or the wrapping changes (Settings,
+  // two fingers): an answer that fitted on one line at 100 % stuck out past the right edge at 180 % (266 px) until the app was
+  // opened again. A moment after the last change, and with two fingers when they lift (refitLines))
+  let fitScales = '', refitT = 0;
   function applyTextSize() {
     document.documentElement.dataset.textSize = own(TEXT_SCALE, S.text_size) ? S.text_size : 'normal';
     document.documentElement.style.setProperty('--fs', String(textScale()));
@@ -389,6 +393,17 @@
     document.documentElement.style.setProperty('--pfs', String(Math.min(1.15, SYS_FONT)));
     autosize();
     if (typeof applyCompactKeys === 'function') applyCompactKeys();
+    const sc = [histScale(), textScale(), wrapMode(), wrapChars()].join('/');
+    if (sc !== fitScales) {
+      const first = !fitScales;
+      fitScales = sc;
+      if (!first) { clearTimeout(refitT); refitT = setTimeout(refitLines, 250); }
+    }
+  }
+  function refitLines() {
+    if (pinch) { refitT = setTimeout(refitLines, 250); return; } // (two fingers still on the screen)
+    fitMatrices(histEl);
+    if (previewEl.textContent) fitMatrices(previewEl);
   }
   // (1.16.2, Z3) a size of the history ('h') or of the input field ('e') as a factor, from the slider of the settings or two
   // fingers: one of the four sizes when it is one of them, otherwise "custom" (to 1 %)
@@ -4635,6 +4650,7 @@
     for (const it of histEl.querySelectorAll('.h-item')) {
       if (it._h !== h) continue;
       if (h.fs && h.fs !== 1) it.style.setProperty('--lfs', String(h.fs)); else it.style.removeProperty('--lfs');
+      fitLines(it); // ((1.17.0) its answer made to fit its new size)
     }
     placeNumbers();
   }
