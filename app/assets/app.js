@@ -4816,6 +4816,10 @@
       return out.slice(0, 6);
     }
     if (outerParens(t) && UNIT_RES.test(t.slice(1, -1))) t = t.slice(1, -1);
+    // ((1.17.0, item 6 of the list, the owner's choice of 11-29 00:30) money: to "Split the bill" and "Price: discount and tax"
+    // with its value, and to the conversion of currencies (until now a sum of money had no next step at all)
+    const money = moneyOf(t);
+    if (money) return [D, { id: 'split', label: tr('Split the bill', '割り勘'), money }, { id: 'price', label: tr('Price: discount and tax', '値段：割引と税'), money }, { id: 'convert', label: tr('Convert…', 'ほかの単位に換算…') }];
     if (UNIT_RES.test(t) && !/[πℯ]/u.test(t)) return [D, { id: 'convert', label: tr('Convert…', 'ほかの単位に換算…') }];
     const num = plainNumber(h);
     const SCI = { id: 'sci', label: tr('Scientific', '指数表記'), expr: t, opts: { notation: 'pure', approx: 'approx', fraction: 'decimal' }, note: tr('Scientific', '指数表記') };
@@ -4838,10 +4842,37 @@
     if (/^[\d\s+\-−×*/^().·√∛πℯ⁰¹²³⁴⁵⁶⁷⁸⁹=]+$/u.test(h.result) && /\d|π|ℯ/u.test(h.result)) return [D, { id: 'dec', label: tr('As a decimal', '小数で'), expr: t, opts: { approx: 'approx', fraction: 'decimal' }, note: tr('As a decimal', '小数で') }];
     return [];
   }
+  // (1.17.0, item 6) an amount of money as the engine writes it ("¥1782", "$12.50", "1782 JPY"): { v: '1782', code: 'JPY' } or null
+  const MONEY_SYM = { '¥': ['JPY', 'CNY'], $: ['USD', 'CAD', 'AUD', 'NZD', 'TWD', 'HKD', 'SGD', 'MXN'], '€': ['EUR'], '£': ['GBP'], '₩': ['KRW'], '₹': ['INR'] };
+  function moneyOf(t) {
+    const s = String(t || '').replace(/^\((.*)\)$/, '$1').replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
+    let m = /^([¥$€£₩₹])\s?(-?\d+(?:\.\d+)?)$/.exec(s);
+    if (m) { const list = MONEY_SYM[m[1]]; return { v: m[2], code: list.indexOf(MONEY().cur) >= 0 ? MONEY().cur : list[0] }; }
+    m = /^(-?\d+(?:\.\d+)?)\s+(JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD|NZD|HKD|SGD)$/.exec(s);
+    return m ? { v: m[1], code: m[2] } : null;
+  }
+  // a tool opened with some of its values (kept as the tool keeps what is typed in it)
+  function toolWith(id, vals, open) { store.set('qalc.tool.' + id, Object.assign({}, store.get('qalc.tool.' + id, null) || {}, vals)); open(); }
+  // (1.17.0, item 6) the conversion opened on the value and the unit of an answer (until now on what it showed the last time)
+  async function convertWith(h) {
+    const t = insertText(h) || '', money = moneyOf(t);
+    let x = money ? { v: money.v, unit: money.code } : await answerNumber(h);
+    if (!x || !x.unit) { openConverter(); return; }
+    let units = [];
+    try { units = await loadCatalog('units'); } catch (e) { units = []; }
+    const it = units.find((u) => u.name === x.unit || u.abbr === x.unit || u.display === x.unit);
+    if (!it) { openConverter(); return; }
+    const kind = JP_UNIT_KIND[it.name] || JP_UNIT_KIND[it.abbr] || Object.keys(KIND_ALIASES).find((k) => KIND_ALIASES[k].indexOf(it._top) >= 0) || it._top;
+    const saved = store.get('qalc.conv', null) || {};
+    store.set('qalc.conv', Object.assign({}, saved, { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) }));
+    openConverter();
+  }
   async function runStep(h, s) {
     if (s.id === 'details') { openDetails(h); return; }
     if (s.id === 'graph') { const fx = functionOfX(h); if (fx && !(await graphOf(fx))) openPlotWith(fx); return; }
-    if (s.id === 'convert') { openConverter(); return; }
+    if (s.id === 'convert') { await convertWith(h); return; }
+    if (s.id === 'split') { toolWith('split', { total: decSign(s.money.v) }, openSplitTool); return; }
+    if (s.id === 'price') { toolWith('price', { price: decSign(s.money.v) }, openPriceTool); return; }
     if (s.opts) { await keepWithOpts(s.expr, s.opts, s.note); return; }
     commit(s.expr); // (1.16.0, R5: the field is not touched)
   }
