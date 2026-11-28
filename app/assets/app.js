@@ -654,6 +654,8 @@
     return !store.get('qalc.try3d', '');
   }
   function can3d() { return hasPro() || TRY3D.on; }
+  // ((1.17.0, item 8) the line of the Pro panel and of the Pro sheet while the trial is left)
+  const TRY3D_LINE = () => tr('The 3D graphs can be tried once for free: ⟳ 3D in a graph, or “View in 3D” of the shapes', '3D グラフは 1 回無料で試せます（グラフの「⟳ 3D」や、図形の「3D で見る」から）');
   // (a door that opens the 3D view only after more work, which may still fail: whether it may open)
   function may3d() { return can3d() || try3dLeft(); }
   // a door into the 3D view: true when it may open now (Pro, the trial going on, or the trial starting here)
@@ -22824,6 +22826,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       el('div', {}, el('div', { class: 'n', text: info[1] }), el('div', { class: 'muted', text: info[2] }),
         // (1.12.0, H) how the feature is used: its section of the user manual
         tapButton({ class: 'linkish pro-how', text: tr('How to use ›', '使い方 ›'), 'aria-label': tr('How to use ›', '使い方 ›') + ' ' + info[1] }, () => { closeSheet(null); openManual(PRO_HELP[key] || 'pro'); }))));
+    if (try3dLeft()) sh.append(el('div', { class: 'pro-try', text: TRY3D_LINE() })); // ((1.17.0, item 8) the 3D graphs can still be tried once)
     sh.append(el('div', { class: 'pro-sheet-note', text: tr('One purchase unlocks every Pro feature, also those of later updates. No subscription, no ads.', '1 回の購入で、すべての Pro 機能が使えます（今後増える機能も）。サブスクリプションも広告もありません。') }));
     const done = (k) => closeSheet(k);
     if (PRO.state === 'pending') sh.append(el('div', { class: 'form-hint', text: tr('Your payment is being processed. QCalc Pro will be unlocked when it is complete.', '支払いの手続き中です。完了すると QCalc Pro が使えるようになります。') }));
@@ -22924,10 +22927,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     stats_fit: ['📈', tr('Regression curves', '回帰曲線'), tr('For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')]
   });
   // the Pro features (the Pro panel): the fixed ones, the tools set to 'pro', and those still to come
+  // ((1.17.0, item 8 of the list, the owner's choice of 11-29 00:30) the Pro features in the order of those most people use:
+  // the 3D graphs first, high precision last (it was first)
+  const PRO_ORDER = ['3d', 'notes', 'notes_table', 'trading', 'stats_fit', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'precision'];
   function proFeatures() {
     const info = PRO_INFO();
     const gated = Object.keys(PRO_GATES).filter((k) => PRO_GATES[k] === 'pro' && info[k]).map((k) => info[k].concat([k]));
-    return PRO_FIXED().concat(gated, [
+    const at = (f) => { const i = PRO_ORDER.indexOf(f[3]); return i < 0 ? PRO_ORDER.length : i; };
+    return PRO_FIXED().concat(gated).map((f, i) => [f, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map((x) => x[0]).concat([
       ['✨', tr('Future Pro features', '今後の Pro 機能'), tr('The Pro features of later updates, at no extra cost', '今後のアップデートで増える Pro 機能も、追加料金なしで使えます'), 'future']]);
   }
   // The small pictures of the Pro features (1.12.0, 要判断 14: B, the line pictures, as the author decided):
@@ -22992,6 +22999,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (1.12.0, H) the section of the user manual about the feature
       list.append(el('div', { class: 'pro-feat' }, proIco(key, ico),
         el('div', {}, el('div', { class: 'n', text: name }), el('div', { class: 'muted', text: desc }),
+          // ((1.17.0, item 8) the 3D view can be tried once for free, while it has not been)
+          ...(key === '3d' && try3dLeft() ? [el('div', { class: 'pro-try', text: TRY3D_LINE() })] : []),
           tapButton({ class: 'linkish pro-how', text: tr('How to use ›', '使い方 ›'), 'aria-label': tr('How to use ›', '使い方 ›') + ' ' + name }, () => openManual(PRO_HELP[key] || 'pro')))));
     }
     body.append(list, el('div', { class: 'form-hint', text: tr('Everything else in QCalc stays free.', 'そのほかの機能は、すべて無料のまま使えます。') }));

@@ -2113,3 +2113,5 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 .tool-acts + .geo-row { border-top: 1px solid var(--line); }
 /* (1.17.0, item 3) an example of the first screen that opens a tool or the graph: in the letters of the app, not of an expression */
 .ex-chip.ex-open { font-family: inherit; }
+/* (1.17.0, item 8) the 3D graphs can be tried once for free (the Pro panel and the Pro sheet) */
+.pro-try { color: var(--accent); font-weight: 600; font-size: .92em; margin-top: 4px; }
