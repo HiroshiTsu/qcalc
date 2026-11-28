@@ -2107,3 +2107,7 @@ html:not([data-wrap="edge"]) .wv-val { flex: 0 1 auto; text-align: left; }
    View whole, its other forms, the history, the result under the field); a shorter number still breaks between its groups first.
    Math notation keeps its own places (its outermost operators); with "never" nothing breaks */
 html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
+/* (1.17.0, item 10) under the main answer of a tool: Keep in the history, Copy (48 px high to touch, small text) */
+.tool-acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 0 12px 10px; }
+.tool-acts .btn { min-height: 48px; padding: 0 14px; font-size: .9em; }
+.tool-acts + .geo-row { border-top: 1px solid var(--line); }
