@@ -695,7 +695,9 @@
   //   3. no error just before: no engine error or timeout and no error of the page in this session, the last
   //      calculation not an error, "Send a bug report or an idea" not opened in the last 7 days
   //   4. right after something worked: a 3D view looked at for 10 s or more and closed, a tool's result kept in the
-  //      history, copied, shared or saved
+  //      history, copied, shared or saved; (1.17.0, item 2 of the list, the owner's choice of 11-29 00:30) an answer of the
+  //      history copied, lines selected copied (as text or a table) or sent on (⋯), the 10th answer of a day without an
+  //      error, a next step used
   //   5. 30 days or more since it was last asked for (and at most 3 times in 365 days); not for 180 days after "Rate on
   //      Google Play"
   // Never in the session of the free 3D trial, in the first minute after the start, within a minute after the Pro
@@ -754,6 +756,16 @@
     try { api.requestReview(kind || ''); } catch (e) { }
   }
   function reviewNote(k) { const r = reviewRec(); r[k] = Date.now(); store.set('qalc.review', r); }
+  // ((1.17.0, item 2 of the list, the owner's choice of 11-29 00:30) the answers of a day without an error: the 10th is a moment
+  // that worked, for the review (until then only the 3D view and the results of the tools were: who uses the calculator alone
+  // was never asked). Kept with the rest (qalc.review: day, eqs)
+  function countGoodAnswer() {
+    const r = reviewRec(), day = new Date().toDateString();
+    if (r.day !== day) { r.day = day; r.eqs = 0; }
+    r.eqs = (Number(r.eqs) || 0) + 1;
+    store.set('qalc.review', r);
+    if (r.eqs === 10) reviewMoment('tenth');
+  }
   // the app reports the end of a request (only the test button says anything about it)
   function reviewDone(ev) {
     if (!REVIEW.test) return;
@@ -2526,6 +2538,7 @@
     }
     closeNews();
     history.push(entry);
+    if (!entry.msgs.some((m) => m && m.type === 'error')) countGoodAnswer();
     const over = history.length > 300;
     // the line that goes: the oldest one without a star
     const gone = over ? history.findIndex((x) => !(x && x.star)) : -1;
@@ -4728,7 +4741,7 @@
     else if (a === 'f-subst') openForm('subst', { f: fx, focus: 'a' });
     else if (a === 'details') openDetails(h);
     else if (a === 'whole') openWhole(h);
-    else if (a === 'copy-res') copyText(copyResultText(h));
+    else if (a === 'copy-res') { copyText(copyResultText(h)); reviewMoment('copy'); } // ((1.17.0, item 2) a moment that worked: the review)
     else if (a === 'copy-expr') copyText(h.expr);
     else if (a === 'edit') startHistEdit(h);
     else if (a === 'digits') recalcWithDigits(h);
@@ -4868,6 +4881,10 @@
     openConverter();
   }
   async function runStep(h, s) {
+    await runStepOnly(h, s);
+    reviewMoment('step'); // ((1.17.0, item 2) a next step used: a moment that worked, for the review)
+  }
+  async function runStepOnly(h, s) {
     if (s.id === 'details') { openDetails(h); return; }
     if (s.id === 'graph') { const fx = functionOfX(h); if (fx && !(await graphOf(fx))) openPlotWith(fx); return; }
     if (s.id === 'convert') { await convertWith(h); return; }
@@ -18977,6 +18994,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const list = history.filter((h) => histSel && histSel.has(h));
     if (!list.length) { toast(tr('Nothing is selected', '何も選ばれていません'), 1500); return; }
     copyText(list.map((h) => toDisplay(h.expr) + ' ' + copyDisplayResult(h)).join('\n'));
+    reviewMoment('select'); // ((1.17.0, item 2) a moment that worked: the review)
   }
   // the answer of a line as a cell of a spreadsheet: the decimal value when there is one (1/5523 ≈ 0.000181… → 0.000181…, as
   // a spreadsheet would read 1/5523 as a date), without the groups of digits, with the decimal sign of the number format.
@@ -19020,12 +19038,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       for (const h of list) col.push(await tableAnswer(h));
       copyText(col.join('\n'));
       toast(trf('{0} answers copied as a column: paste them into a spreadsheet', '{0} 個の答えを 1 列でコピーしました（表計算ソフトに貼れます）', list.length), 2500);
+      reviewMoment('select');
       return;
     }
     const rows = [];
     for (const h of list) rows.push(tableExpr(h) + '\t' + await tableAnswer(h));
     copyText(rows.join('\n'));
     toast(trf('{0} lines copied as a table: paste them into a spreadsheet', '{0} 行を表としてコピーしました（表計算ソフトに貼れます）', list.length), 2500);
+    reviewMoment('select');
   }
   // a dialog with one line of text: the text, or null when cancelled
   function promptSheet(title, value, placeholder, okText, numeric) {
