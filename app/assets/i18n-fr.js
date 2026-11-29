@@ -82,7 +82,7 @@
     "Stopped: {0} rows not worked out": "Arrêté : {0} lignes non calculées",
     "⤶ Undo": "⤶ Annuler",
     "{0} lines taken out of the history": "{0} lignes retirées de l’historique",
-    "Editing #{0}": "Modification de #{0}",
+    "Editing #{0}": "Édition de #{0}",
     "Before: ": "Avant : ",
     "Making a new line from the answer of #{0}": "Nouvelle ligne à partir du résultat de #{0}",
     "Edit this line": "Modifier cette ligne",

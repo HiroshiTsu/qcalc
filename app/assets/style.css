@@ -1875,16 +1875,19 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
    them only when 7em of words do not fit beside it */
 .hedit .hedit-main { flex: 1 1 0; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
 .hedit .hedit-main .hedit-t { flex: 1 1 7em; min-width: 0; overflow-wrap: anywhere; }
+/* ((1.17.1, item 15) with "Cancel" in words the row has less room: the words may wrap down to 3em beside the button (two short
+   lines), so that the band stays one row at 360 px in the 7 languages and the line being edited stays in sight (NE01, NE02) */
+.hedit .hedit-main .hedit-t { flex-basis: 3em; overflow-wrap: break-word; }
 .hedit .hedit-main > .btn { flex: none; }
 .hedit > .hedit-x { flex: none; align-self: flex-start; }
 .hedit .hedit-n { flex-basis: 100%; order: 3; font-size: .9em; color: var(--muted); }
 .hedit .hedit-n[hidden] { display: none; }
-.hedit .hedit-new { min-height: 48px; padding: 6px 16px; background: var(--accent); color: var(--accent-text); border: 1px solid var(--accent); border-radius: 24px; font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); } /* (1.16.0, R9: a button that stands out) */
-.hedit .hedit-tip { flex-basis: 100%; order: 4; font-size: .92em; line-height: 1.45; padding: 6px 8px; border-radius: 8px; background: var(--surface); }
+.hedit .hedit-new { min-height: 48px; padding: 6px 12px; background: var(--accent); color: var(--accent-text); border: 1px solid var(--accent); border-radius: 24px; font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); } /* (1.16.0, R9: a button that stands out) */
+.hedit .hedit-tip { flex-basis: 100%; order: 4; font-size: .92em; line-height: 1.35; padding: 4px 8px; border-radius: 8px; background: var(--surface); } /* ((1.17.1) a little closer: the tip with Cancel, Back, AC and Esc is longer, and the line being edited stays in sight at 360 × 780) */
 .hedit .hedit-tip[hidden] { display: none; }
 .hedit .hedit-x { width: 48px; height: 48px; border: 0; border-radius: 24px; background: transparent; color: inherit; font-size: 18px; }
 /* ((1.17.1, item 15) "Cancel" in words, outlined, at the right of the band: the small ✕ was not found) */
-.hedit .hedit-x.hedit-cancel { width: auto; min-width: 48px; height: auto; min-height: 48px; padding: 4px 14px; border: 1px solid currentColor; border-radius: 22px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.hedit .hedit-x.hedit-cancel { width: auto; min-width: 48px; height: auto; min-height: 48px; padding: 4px 10px; border: 1px solid currentColor; border-radius: 22px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 /* (1.16.2, M1) the pale band of a new line made from an answer tapped into the empty field, with "Edit this line" */
 .hedit.hfrom { background: var(--surface); border: 1px solid var(--accent-soft); padding: 2px 4px 2px 12px; }
 .hedit.hfrom .hedit-t { font-weight: 400; color: var(--muted); }
