@@ -27,6 +27,15 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :tip: Toca un resultado del historial: entra en el campo de entrada, en la posición del cursor ([Insertar un resultado con un toque](#tap-insert)).
 :mistake: La letra x es una variable, no «por». Multiplica con la tecla × (o *).
 
+## new-1-18 | Novedades de 1.18
+QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas y física. Todo es gratis; imprimir hojas de ejercicios y guardar tus propias fórmulas de física son funciones de QCalc Pro.
+- **Aprender: las matemáticas de cada cálculo**: [[Learn: the math of each calculation]] en el menú tiene 72 tarjetas por nivel ([[Junior high]], [[High school]], [[University]], [[Work and life]]): qué significa un cálculo, en palabras sencillas, un ejemplo de la vida diaria, la fórmula con una pequeña gráfica, ejemplos calculados por el motor, un error frecuente y cálculos relacionados. Cada una de las demás funciones del motor tiene una tarjeta hecha con su lista. Una tarjeta también se abre al mantener pulsada una tecla (sin, √, ∫…), con 📖 en las listas y con «?» en una herramienta ([Aprender: las matemáticas de cada cálculo](#learn)).
+- **Pasos del cálculo**: [[Steps]] bajo el resultado de una ecuación o una derivada muestra el desarrollo línea por línea, con la razón de cada línea; cada línea se comprueba con el motor ([Pasos del cálculo](#steps)).
+- **Ejercicios**: [[Practice problems]] en [[Tools]] tiene ecuaciones lineales, ecuaciones cuadráticas y derivadas en tres niveles. El motor comprueba tu respuesta, una respuesta incorrecta recibe como pista la primera línea de los pasos y el ejercicio vuelve a salir más tarde ([Ejercicios](#practice)).
+- **Fórmulas de física**: [[Physics formulas]] en [[Tools]] tiene 46 fórmulas de física de bachillerato. Elige la magnitud que buscas y escribe los valores con sus unidades ([Fórmulas de física](#physics)).
+- **Aprender moviendo**: siete gráficas de la gráfica 2D que se mueven con deslizadores: una cuadrática, una onda seno, una tangente y su pendiente, rectángulos que se acercan a una integral y más ([Aprender moviendo](#learn-moving)).
+- **Comprobar con unidades**: bajo un resultado con unidades, la magnitud y el resultado en unidades básicas del SI («fuerza · SI: 49 kg·m/s²»); una suma cuyas unidades no coinciden recibe un aviso ([Comprobar con unidades](#unit-check)).
+
 ## new-1-17 | Novedades de 1.17.1
 - **Tras =, la expresión y su respuesta se quedan en el campo**: [[!=]] deja la expresión en el campo como una línea gris (con el número de su línea delante, como «#12») y su respuesta grande debajo. La línea entra en el historial enseguida y aparece al final del historial cuando se deja el campo. Un número o una función empiezan entonces un cálculo nuevo; + − × ÷ y similares siguen desde la respuesta (ans). Si la cambias con ⌫ o tocando la expresión, [[!=]] crea una línea nueva. Desactiva [[After =, keep the expression in the field with its answer]] en los ajustes para que el campo se vacíe como antes ([Tus tres primeros cálculos](#first-steps)).
 - **Más espacio en la pantalla**: un cálculo corto cuya expresión y respuesta caben en una fila aparece en una fila en el historial (#12  12 × 7 = 84) ([Historial y memoria](#history)). En una herramienta con una tarjeta de resultados, la respuesta principal aparece en una línea abajo mientras la tarjeta no se ve (al tocarla vas a la tarjeta; [Encontrar una herramienta](#find-tools)). Al volver atrás en el historial una pantalla o más con el dedo, las teclas se ocultan ([[Hide the keys when scrolling back the history]] en los ajustes). En pantallas grandes de 840 dp de ancho o más, «123» y una página de funciones aparecen una junto a otra ([Las cuatro páginas de teclas](#key-pages)).
@@ -300,6 +309,7 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :step: Elige una pestaña y escribe parte de un nombre en la casilla de arriba.
 :step: Toca un elemento para leer su descripción; [[Insert]] lo pone en el campo de entrada.
 :tip: La pestaña de tus definiciones es la lista de tus variables y funciones ([Tus variables y funciones](#variables)). Las variables (r = 5 cm) y funciones guardadas con los campos de abajo se conservan para la próxima vez.
+:tip: 📖 en una fila abre la tarjeta de esa función, unidad o variable ([Aprender: las matemáticas de cada cálculo](#learn)).
 
 ## variables | Tus variables y funciones
 :what: Las variables que defines con `k := 2` o `r = 5 cm` y las funciones que defines con `f(x) := x^2 + 1`, con sus valores, en una sola pantalla. Cuando hay al menos una, encima del campo de entrada aparece un botón como [[!Variables 2]] (el número de variables y funciones).
@@ -719,6 +729,65 @@ Las fórmulas:
 :step: Calcula con det, traspuesta, inversa y las demás teclas.
 :tip: Se pueden pegar tablas de una hoja de cálculo; [[Copy as a table (for a spreadsheet)]] en ⋯ las vuelve a copiar.
 
+# study | Estudiar: matemáticas y física
+
+## learn | Aprender: las matemáticas de cada cálculo
+:what: Tarjetas que dicen en palabras sencillas qué significa un cálculo: una frase, un ejemplo de la vida diaria, la fórmula con una pequeña gráfica, ejemplos calculados por el motor, un error frecuente y cálculos relacionados. 72 tarjetas escritas a mano cubren las teclas principales, cada herramienta y los cálculos de los menús; cada una de las demás funciones del motor tiene una tarjeta hecha con su lista (su nombre, cómo se escribe, un ejemplo calculado por el motor y una pequeña gráfica).
+:step: Abre [[Learn: the math of each calculation]] en el menú (☰).
+:step: Elige un nivel ([[Junior high]], [[High school]], [[University]], [[Work and life]]) o busca las tarjetas por un nombre o una palabra (sin, préstamo, área…).
+:step: Toca una tarjeta. Al tocar un ejemplo pasa al campo de entrada; al tocar un cálculo relacionado se abre su tarjeta.
+:step: Una tarjeta también se abre al mantener pulsada una tecla que la tenga (sin, √, log, ∫, π…), con 📖 en una fila de [[Lists: functions, units, constants]] y con «?» arriba en una herramienta (primero su tarjeta; [[How to use (user manual)]] en la tarjeta abre su sección de este manual).
+:example: Mantener pulsada [[!sin]] → la tarjeta «Seno (sin)» con sin θ = a / c, y `sin(30°)` = 1/2 calculado por el motor
+:tip: Los ejemplos los calcula el motor al abrir la tarjeta, con tus ajustes (unidad de ángulo, formato de números). Se comprobaron con SymPy y mpmath.
+:note: Una tecla que hace otra cosa al mantenerla pulsada la sigue haciendo (÷ da una fracción); su tarjeta está en Aprender.
+
+## steps | Pasos del cálculo
+:what: El desarrollo de una ecuación o una derivada, línea por línea, cada línea con su razón: ecuaciones lineales (quitar fracciones, quitar paréntesis, pasar y agrupar términos, dividir y la comprobación), ecuaciones cuadráticas de tres maneras ([[Factoring]], [[Quadratic formula]], [[Completing the square]]) y derivadas (la suma, un factor constante, las reglas del producto, del cociente y de la cadena, y la tabla de derivadas).
+:step: Calcula una ecuación como `2(x − 3) = x + 4` o una derivada como `diff(x^2 × sin(x), x)`.
+:step: Toca [[Steps]] en la fila bajo el resultado, o [[Steps of the working]] en el ⋯ de su línea del historial.
+:step: Aparece la primera línea. [[Next line]] muestra una más; [[Show all]] las muestra todas. En una ecuación cuadrática, elige arriba la manera de resolverla.
+:step: [[Keep in the history]] guarda cada línea (calculada por el motor, con su razón como nota); [[Send to the notes]] las pone en las notas de cálculo.
+:example: `x^2 − 5x + 6 = 0` → [[Factoring]]: los dos números cuyo producto es 6 y cuya suma es −5 son −2 y −3, así que (x − 2)(x − 3) = 0 y x = 2 o x = 3
+:tip: Cada línea se comprueba con el motor frente a la expresión que escribiste antes de mostrarla (una ecuación en varios valores de x, la solución puesta en la ecuación, una derivada en tres puntos). Una línea que no coincide se omite.
+:note: Los pasos solo aparecen donde se pueden escribir: ecuaciones lineales y cuadráticas en x, y derivadas de las funciones habituales. Las derivadas se calculan en radianes.
+
+## practice | Ejercicios
+:what: Ejercicios de [[Linear equations]], [[Quadratic equations]] y [[Derivatives]] en tres niveles. Las soluciones son números enteros o fracciones sencillas, y el motor comprueba la tuya: para 3/2, 6/4 y 1,5 son correctas.
+:step: Abre [[Practice problems]] en [[Tools]] (el grupo [[Study]]).
+:step: Elige [[Topic]] y [[Difficulty]]: [[Easy]], [[Medium]] o [[Hard]].
+:step: Escribe tu respuesta y pulsa [[Check]] (o Intro). Dos soluciones se separan con punto y coma (con punto decimal, con una coma), en cualquier orden. Una derivada se escribe como expresión en x, por ejemplo `3x^2 − 2x`.
+:step: Una respuesta incorrecta muestra como pista la primera línea de los pasos; [[Steps]] muestra todo el desarrollo y [[Show the answer]] la solución. [[Next problem]] da uno nuevo.
+:example: [[Linear equations]], [[Easy]]: `3x + 5 = 20` → escribe `5`
+:tip: Un ejercicio mal respondido se guarda en este dispositivo y vuelve a salir más tarde (uno de cada tres) hasta que se responda bien; **Repetir los fallados** los plantea ahora. La línea de abajo cuenta las respuestas correctas a la primera.
+:pro: Imprimir 10 ejercicios con espacio para trabajar, y sus soluciones en una página aparte, para una clase: [[Print 10 problems and their answers]] (la impresión de Android, que también puede guardar un PDF).
+
+## physics | Fórmulas de física
+:what: 46 fórmulas de física de bachillerato en 5 grupos ([[Mechanics]], [[Heat]], [[Waves and light]], [[Electricity and magnetism]], [[Atoms and photons]]). Elige la magnitud que buscas y escribe las demás; el resultado viene con la fórmula despejada, la comprobación de sus unidades, cuándo se puede usar la fórmula y un error frecuente.
+:step: Abre [[Physics formulas]] en [[Tools]] (el grupo [[Study]]).
+:step: Elige una fórmula y luego, en [[Find]], la magnitud que buscas.
+:step: Escribe los valores. Cada uno puede llevar una unidad (`36 km/h`); un número solo lleva la unidad mostrada. [[Put in an example]] pone valores de ejemplo.
+:step: El resultado está en la unidad mostrada, redondeado a las cifras significativas de los valores escritos ([[Not rounded]] da el valor completo). Debajo están [[Keep in the history]] y [[Copy]].
+:example: [[Uniform acceleration: velocity]], v₀ = 10 m/s, a = 2 m/s², t = 3 s → v = 16 m/s
+:tip: Las temperaturas se pasan primero a kelvin (una diferencia de temperaturas cuenta °C como K). Las constantes (G, c, h, e…) son los valores del motor (CODATA 2022); g es una casilla con 9,8.
+:tip: [[My own formula…]]: escribe una fórmula con un «=» (`F = m a`), elige la letra que buscas y el motor despeja la fórmula.
+:mistake: ✗ junto a las unidades: las unidades escritas no dan la magnitud (una velocidad escrita en metros, por ejemplo). Comprueba las unidades de los valores.
+:pro: Guardar tus propias fórmulas en la lista ([[Save in the list]]); usar una una vez es gratis.
+
+## learn-moving | Aprender moviendo
+:what: Siete gráficas que se mueven con deslizadores: [[Quadratic]] a(x − p)² + q con su vértice y su eje, [[Sine wave]] A sin(ωx + φ) junto a sin x, [[Tangent and slope]] de x³ − 3x, [[Rectangles → integral]] bajo x² de 0 a 2, [[Taylor polynomial]] de sin x, [[A throw]] (alcance, altura, tiempo de vuelo) y [[Oscillation]] (simple y amortiguada).
+:step: Abre [[Graph]] en el menú.
+:step: Bajo los ejemplos, toca una gráfica de la fila [[Learn by moving]].
+:step: Mueve los deslizadores. El texto bajo la gráfica dice qué significa cada letra y muestra una línea calculada con sus valores (el vértice, la pendiente f′(a), la suma de los rectángulos…).
+:example: [[Rectangles → integral]]: 4 rectángulos dan la suma S = 3,75; 40 dan S = 2,7675, cerca de la integral ∫₀² x² dx = 8/3 ≈ 2,667
+:tip: La lección termina cuando se dibujan otras fórmulas o se toca otro ejemplo. Los números se comprobaron con mpmath.
+
+## unit-check | Comprobar con unidades
+:what: Bajo un resultado con unidades, una pequeña línea nombra la magnitud y da el resultado en unidades básicas del SI. Una suma cuyas unidades no coinciden, que el motor deja como está, recibe un aviso.
+:example: `5 kg × 9.8 m/s^2` → 49 N, y debajo «fuerza · SI: 49 kg·m/s²»
+:example: `1 m + 1 s` → «Se suman unidades que no coinciden (m y s): el resultado no es una sola magnitud»
+:tip: La línea aparece bajo el resultado mientras escribes y bajo el resultado que queda tras =; el aviso también aparece en la línea del historial. No hay línea para un ángulo, dinero, una incógnita o un resultado largo.
+:tip: Se desactiva con [[Check the units of the answer]] en [[More settings]].
+
 # setup | Ajustes, idioma, widget
 
 ## settings | Ajustes
@@ -739,6 +808,7 @@ Las fórmulas:
 | [[After =, keep the expression in the field with its answer]] | Activado (por defecto): tras =, la expresión y su respuesta se quedan en el campo. Desactivado: el campo se vacía |
 | [[Hide the keys when scrolling back the history]] | Activado (por defecto): las teclas se pliegan al volver atrás en el historial una pantalla o más con el dedo |
 | [[Update exchange rates now]] | Descarga los tipos al momento |
+| [[Check the units of the answer]] | Activado (por defecto): bajo un resultado con unidades, la magnitud y el resultado en unidades básicas del SI, y un aviso si las unidades no coinciden ([Comprobar con unidades](#unit-check)) |
 :shot: settings | Los ajustes
 :tip: [[Reset all settings]] devuelve todo a los valores iniciales (el idioma se mantiene).
 
@@ -787,6 +857,7 @@ La integración numérica (áreas, longitudes y volúmenes del gráfico) es segu
 :what: Los cálculos, las gráficas 2D, áreas y longitudes, sólidos de revolución, figuras, tanques (fondos planos), las herramientas cotidianas, la conversión, la estadística, la primera nota de cálculo, el widget y este manual son gratis, sin anuncios.
 - Sin Pro, el 3D se puede probar gratis una vez. La vista 3D dice entonces «Prueba gratuita del 3D, solo una vez», y la prueba termina al cerrar la vista 3D. GIF, STL y las demás exportaciones no se incluyen.
 - Mientras quede la prueba, el panel de QCalc Pro y la hoja de una función bloqueada dicen que las gráficas 3D se pueden probar una vez gratis.
+- Las herramientas para estudiar también son gratis: Aprender, los pasos del cálculo, los ejercicios, las fórmulas de física, Aprender moviendo y la comprobación con unidades ([Estudiar: matemáticas y física](#study)).
 
 ## pro-features | Qué añade QCalc Pro
 :what: Una sola compra desbloquea todas las funciones Pro, también las de futuras actualizaciones. Sin suscripción ni anuncios.
@@ -807,6 +878,8 @@ La integración numérica (áreas, longitudes y volúmenes del gráfico) es segu
 | GIF e imágenes sin la marca | [Compartir](#share) |
 | Deslizadores en 3D | [Gráfica 3D](#graph-3d) |
 | Más de 1000 cifras significativas (hasta 200000) | [Leer el resultado](#results) |
+| Tus propias fórmulas de física, guardadas en la lista | [Fórmulas de física](#physics) |
+| Hojas de ejercicios para una clase (impresión, PDF) | [Ejercicios](#practice) |
 :tip: [[How to use ›]] en una fila de las funciones Pro abre su sección de este manual.
 
 ## pro-buy | Comprar y restaurar

@@ -26,6 +26,15 @@ QCalc 是一款像在紙上寫算式一樣輸入，就能立刻得到結果的�
 :tip: 點一下歷史紀錄中的結果，就會放入輸入欄的游標位置（[點一下插入結果](#tap-insert)）。
 :mistake: 英文字母 x 是變數，不是「乘」。乘法請用 × 鍵（或 *）。
 
+## new-1-18 | 1.18 的新功能
+QCalc 1.18 是也能學數學和物理的計算機。全部免費；列印練習卷與儲存自己的物理公式是 QCalc Pro 的功能。
+- **學習：每個計算的數學**：選單的 [[Learn: the math of each calculation]] 有依階段（[[Junior high]]、[[High school]]、[[University]]、[[Work and life]]）分類的 72 張卡片：用淺白的話說明計算的意思、生活中的例子、公式與小圖、由引擎計算的例子、常見錯誤和相關的計算。引擎的其他函數也有由清單製作的卡片。長按按鍵（sin、√、∫ 等）、清單中的 📖、工具的「?」也能開啟卡片（[學習：每個計算的數學](#learn)）。
+- **計算過程**：方程式或微分的答案下方的 [[Steps]] 會逐行顯示計算過程，並附上每一行的理由；每一行都經過引擎確認（[計算過程](#steps)）。
+- **練習題**：[[Tools]] 的 [[Practice problems]] 有一元一次方程式、一元二次方程式和微分的題目，分 3 個難度。答案由引擎判定，答錯時會以計算過程的第一行作為提示，之後還會再出這題（[練習題](#practice)）。
+- **物理公式**：[[Tools]] 的 [[Physics formulas]] 收錄 46 條高中物理公式。選擇要求的量，輸入帶單位的數值（[物理公式](#physics)）。
+- **動手學習**：2D 圖形中可用滑桿移動的 7 個圖形：二次函數、正弦波、切線與斜率、逐漸接近積分的長方形等（[動手學習](#learn-moving)）。
+- **用單位檢查**：帶單位的答案下方會顯示量的名稱和以 SI 基本單位表示的答案（「力 · SI：49 kg·m/s²」）；單位不一致的加法會出現警告（[用單位檢查](#unit-check)）。
+
 ## new-1-17 | 1.17.1 的新功能
 - **按 = 後，算式與答案留在輸入欄**：按 [[!=]] 後，算式會以灰色的一行留在輸入欄（前面有「#12」這樣的行號），答案大大地顯示在下方。這一行會立刻進入歷史紀錄，離開輸入欄時出現在歷史紀錄的最下面。接著輸入數字或函數會開始新的計算，輸入 + − × ÷ 等則從答案（ans）接著算。用 ⌫ 或點算式修改後，按 [[!=]] 會成為新的一行。把設定的 [[After =, keep the expression in the field with its answer]] 關閉，就會像以前一樣清空輸入欄（[最初的三個計算](#first-steps)）。
 - **畫面更寬**：算式與答案放得進一行的簡短計算，在歷史紀錄中排成一行（#12　12 × 7 = 84）（[歷史紀錄與記憶](#history)）。在有結果卡片的工具中，卡片在畫面外時，主要答案會以一行顯示在畫面最下方（點一下移到卡片。[找工具](#find-tools)）。用手指往回捲動歷史紀錄超過一個畫面時會隱藏按鍵（設定的 [[Hide the keys when scrolling back the history]]）。寬度 840 dp 以上的大畫面會並排顯示「123」與函數頁（[四個按鍵頁](#key-pages)）。
@@ -299,6 +308,7 @@ QCalc 是一款像在紙上寫算式一樣輸入，就能立刻得到結果的�
 :step: 選擇分頁，在上方的欄位輸入名稱的一部分。
 :step: 點一下項目可閱讀說明；[[Insert]] 把它放入輸入欄。
 :tip: 自訂定義分頁就是你的變數與函數的清單（[我的變數與函數](#variables)）。用下方欄位保存的變數（r = 5 cm）和函數，下次也會保留。
+:tip: 各列的 📖 會開啟該函數、單位或變數的卡片（[學習：每個計算的數學](#learn)）。
 
 ## variables | 我的變數與函數
 :what: 用 `k := 2` 或 `r = 5 cm` 定義的變數，以及用 `f(x) := x^2 + 1` 定義的函數，連同值顯示在一個畫面。只要有一個，輸入欄上方就會出現像 [[!變數 2]] 這樣的按鈕（數字是變數與函數的個數）。
@@ -718,6 +728,65 @@ QCalc 是一款像在紙上寫算式一樣輸入，就能立刻得到結果的�
 :step: 用 det、轉置、反矩陣等按鍵計算。
 :tip: 可以貼上試算表的表格；⋯ 中的 [[Copy as a table (for a spreadsheet)]] 可再複製出來。
 
+# study | 學習：數學與物理
+
+## learn | 學習：每個計算的數學
+:what: 用淺白的話說明計算意思的卡片：一句話、生活中的例子、公式與小圖、由引擎計算的例子、常見錯誤和相關的計算。72 張手寫卡片涵蓋主要按鍵、所有工具和選單中的計算；引擎的其他函數則有由清單製作的卡片（名稱、寫法、由引擎計算的例子和小圖）。
+:step: 開啟選單（☰）的 [[Learn: the math of each calculation]]。
+:step: 選擇階段（[[Junior high]]、[[High school]]、[[University]]、[[Work and life]]），或用名稱或字詞（sin、貸款、面積等）搜尋卡片。
+:step: 點選卡片。點一下卡片上的例子就會放入輸入欄；點一下相關的計算就會開啟它的卡片。
+:step: 長按有卡片的按鍵（sin、√、log、∫、π 等）、[[Lists: functions, units, constants]] 各列的 📖、工具上方的「?」也能開啟卡片（先開啟卡片；卡片上的 [[How to use (user manual)]] 會開啟本說明書的該節）。
+:example: 長按 [[!sin]] → 卡片「正弦（sin）」：sin θ = a / c，以及由引擎計算的 `sin(30°)` = 1/2
+:tip: 例子在開啟卡片時由引擎依照目前的設定（角度單位、數字格式）計算，並已用 SymPy 和 mpmath 確認。
+:note: 長按時另有功能的按鍵仍會執行該功能（÷ 是分數）；它的卡片在「學習」中。
+
+## steps | 計算過程
+:what: 逐行顯示方程式或微分的計算過程，每一行都附上理由：一元一次方程式（去分母、去括號、移項與合併、相除、驗算）、一元二次方程式的三種解法（[[Factoring]]、[[Quadratic formula]]、[[Completing the square]]），以及微分（和、常數倍、積法則、商法則、連鎖律與微分公式）。
+:step: 計算像 `2(x − 3) = x + 4` 的方程式，或像 `diff(x^2 × sin(x), x)` 的微分。
+:step: 點選答案下方那一列的 [[Steps]]，或歷史紀錄中該行 ⋯ 裡的 [[Steps of the working]]。
+:step: 先顯示第一行。[[Next line]] 再顯示一行；[[Show all]] 顯示全部。一元二次方程式可在上方選擇解法。
+:step: [[Keep in the history]] 會把每一行留在歷史紀錄（由引擎計算，理由放在備註）；[[Send to the notes]] 會把它們送到計算筆記。
+:example: `x^2 − 5x + 6 = 0` → [[Factoring]]：相乘為 6、相加為 −5 的兩數是 −2 和 −3，所以 (x − 2)(x − 3) = 0，x = 2 或 x = 3
+:tip: 每一行在顯示前都會用引擎與輸入的式子比對（方程式代入幾個 x 值、解代回方程式、微分取三個點）。不一致的行不會顯示。
+:note: 只有能寫出計算過程時才會顯示（x 的一次、二次方程式，以及常見函數的微分）。微分以弧度計算。
+
+## practice | 練習題
+:what: [[Linear equations]]、[[Quadratic equations]] 和 [[Derivatives]] 的題目，分 3 個難度。答案是整數或簡單的分數，你的答案由引擎判定：3/2 的話，6/4 和 1.5 都正確。
+:step: 開啟 [[Tools]] 的 [[Practice problems]]（[[Study]] 群組）。
+:step: 選擇 [[Topic]] 和 [[Difficulty]]：[[Easy]]、[[Medium]] 或 [[Hard]]。
+:step: 輸入答案後按 [[Check]]（或 Enter）。兩個解用逗號分開，順序不拘。微分以 x 的式子輸入，例如 `3x^2 − 2x`。
+:step: 答錯時，計算過程的第一行會作為提示出現；[[Steps]] 顯示完整的計算過程，[[Show the answer]] 顯示答案。[[Next problem]] 出新的題目。
+:example: [[Linear equations]]、[[Easy]]：`3x + 5 = 20` → 輸入 `5`
+:tip: 答錯的題目會留在這台裝置上，之後會再出（每 3 題 1 次），直到答對為止；**練習答錯的題目** 可以馬上練習。下方一行會統計第一次就答對的題數。
+:pro: 為課堂列印 10 題（附計算空間）以及另一頁的答案：[[Print 10 problems and their answers]]（使用 Android 的列印，也能存成 PDF）。
+
+## physics | 物理公式
+:what: 46 條高中物理公式，分為 5 組（[[Mechanics]]、[[Heat]]、[[Waves and light]]、[[Electricity and magnetism]]、[[Atoms and photons]]）。選擇要求的量並輸入其他值，答案會附上對該量解出的公式、單位檢查、適用條件和常見錯誤。
+:step: 開啟 [[Tools]] 的 [[Physics formulas]]（[[Study]] 群組）。
+:step: 選擇公式，再在 [[Find]] 選擇要求的量。
+:step: 輸入數值。每個值都可以帶單位（`36 km/h`）；只輸入數字時使用顯示的單位。[[Put in an example]] 會填入範例值。
+:step: 答案以顯示的單位表示，並依輸入值的有效位數四捨五入（[[Not rounded]] 顯示完整的值）。下方有 [[Keep in the history]] 和 [[Copy]]。
+:example: [[Uniform acceleration: velocity]]，v₀ = 10 m/s、a = 2 m/s²、t = 3 s → v = 16 m/s
+:tip: 溫度會先換成克耳文（溫度差把 °C 當作 K 計算）。常數（G、c、h、e 等）是引擎的值（CODATA 2022）；g 是填有 9.8 的欄位。
+:tip: [[My own formula…]]：寫出含一個「=」的公式（`F = m a`），選擇要求的字母，引擎就會對它求解。
+:mistake: 單位檢查出現 ✗：輸入的單位得不到這個量（例如把速度輸入成 m）。請檢查數值的單位。
+:pro: 把自己的公式儲存到清單（[[Save in the list]]）；只用一次是免費的。
+
+## learn-moving | 動手學習
+:what: 用滑桿移動的 7 個圖形：[[Quadratic]] a(x − p)² + q（頂點與對稱軸）、[[Sine wave]] A sin(ωx + φ)（與 sin x 並排）、x³ − 3x 的 [[Tangent and slope]]、x² 從 0 到 2 的 [[Rectangles → integral]]、sin x 的 [[Taylor polynomial]]、[[A throw]]（射程、高度、飛行時間）和 [[Oscillation]]（簡諧與阻尼振動）。
+:step: 開啟選單的 [[Graph]]。
+:step: 在範例下方的 [[Learn by moving]] 那一列點選一個圖形。
+:step: 移動滑桿。圖形下方會說明每個字母的意思，並顯示由它們的值算出的一行（頂點、斜率 f′(a)、長方形的和等）。
+:example: [[Rectangles → integral]]：4 個長方形的和 S = 3.75；40 個時 S = 2.7675，接近積分 ∫₀² x² dx = 8/3 ≈ 2.667
+:tip: 畫其他式子或點選其他範例時就會結束。數字已用 mpmath 確認。
+
+## unit-check | 用單位檢查
+:what: 帶單位的答案下方，會以小小的一行顯示量的名稱和以 SI 基本單位表示的答案。單位不一致的加法（引擎會保持原樣）會出現警告。
+:example: `5 kg × 9.8 m/s^2` → 49 N，下方是「力 · SI：49 kg·m/s²」
+:example: `1 m + 1 s` → 「正在相加單位不一致的量（m 和 s）：答案不是單一的量」
+:tip: 這一行會出現在輸入中的答案下方，以及按 = 後留下的答案下方；警告也會出現在歷史紀錄的那一行。角度、金額、未知的單位或很長的答案不會顯示。
+:tip: 可在 [[More settings]] 的 [[Check the units of the answer]] 關閉。
+
 # setup | 設定、語言、小工具
 
 ## settings | 設定
@@ -738,6 +807,7 @@ QCalc 是一款像在紙上寫算式一樣輸入，就能立刻得到結果的�
 | [[After =, keep the expression in the field with its answer]] | 開啟（預設）：按 = 後算式與答案留在輸入欄。關閉：清空輸入欄 |
 | [[Hide the keys when scrolling back the history]] | 開啟（預設）：用手指往回捲動歷史紀錄超過一個畫面時隱藏按鍵 |
 | [[Update exchange rates now]] | 立刻下載匯率 |
+| [[Check the units of the answer]] | 開啟（預設）：帶單位的答案下方顯示量的名稱和以 SI 基本單位表示的答案，單位不一致時顯示警告（[用單位檢查](#unit-check)） |
 :shot: settings | 設定
 :tip: [[Reset all settings]] 會把全部恢復成初始值（語言不變）。
 
@@ -786,6 +856,7 @@ QCalc 是一款像在紙上寫算式一樣輸入，就能立刻得到結果的�
 :what: 計算、2D 圖形、面積與長度、旋轉體、圖形、槽體（平板封頭）、日常工具、換算、統計、第一則計算筆記、小工具和這本說明書都免費，也沒有廣告。
 - 沒有 Pro 也能免費試用 3D 一次。3D 畫面會顯示「3D 免費試用（僅限一次）」，關閉 3D 畫面即結束。不包含 GIF、STL 等匯出。
 - 還有試用時，QCalc Pro 畫面與鎖定功能的說明頁會顯示 3D 圖形可以免費試用一次。
+- 學習工具也是免費的：學習、計算過程、練習題、物理公式、動手學習和用單位檢查（[學習：數學與物理](#study)）。
 
 ## pro-features | QCalc Pro 增加的功能
 :what: 購買一次就解鎖所有 Pro 功能，包括今後更新增加的功能。沒有訂閱，也沒有廣告。
@@ -806,6 +877,8 @@ QCalc 是一款像在紙上寫算式一樣輸入，就能立刻得到結果的�
 | GIF 和無標記的圖片 | [分享](#share) |
 | 3D 滑桿 | [3D 圖形](#graph-3d) |
 | 超過 1000 位的有效數字（最多 200000 位） | [看懂結果](#results) |
+| 自己的物理公式（儲存在清單中） | [物理公式](#physics) |
+| 課堂用的練習卷（列印、PDF） | [練習題](#practice) |
 :tip: Pro 功能那一行的 [[How to use ›]] 會打開本說明書的該節。
 
 ## pro-buy | 購買與恢復

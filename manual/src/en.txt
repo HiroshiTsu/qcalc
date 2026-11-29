@@ -27,6 +27,15 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
 
+## new-1-18 | New in 1.18
+QCalc 1.18 is a calculator to study math and physics with. All of it is free; printing practice sheets and saving your own physics formulas are QCalc Pro features.
+- **Learn: the math of each calculation**: [[Learn: the math of each calculation]] in the menu has 72 cards by level ([[Junior high]], [[High school]], [[University]], [[Work and life]]): what a calculation means in simple words, an example from everyday life, the formula with a small graph, examples worked out by the engine, a mistake often made and related calculations. Every other function of the engine has a card made from its list. A card opens also when you touch and hold a key (sin, √, ∫ …), from 📖 in the lists and from "?" in a tool ([Learn: the math of each calculation](#learn)).
+- **Steps of the working**: [[Steps]] under the answer of an equation or a derivative shows the working line by line, with the reason for each line; every line is checked with the engine ([Steps of the working](#steps)).
+- **Practice problems**: [[Practice problems]] in [[Tools]] has linear equations, quadratic equations and derivatives at three levels. The engine checks your answer, a wrong answer gets the first line of the steps as a hint, and the problem is asked again later ([Practice problems](#practice)).
+- **Physics formulas**: [[Physics formulas]] in [[Tools]] has 46 formulas of high-school physics. Choose the quantity to find and type the values with their units ([Physics formulas](#physics)).
+- **Learn by moving**: seven graphs of the 2D graph to move with sliders: a quadratic, a sine wave, a tangent and its slope, rectangles that come near an integral and more ([Learn by moving](#learn-moving)).
+- **Check with units**: under an answer with units, the quantity and the answer in SI base units ("force · SI: 49 kg·m/s²"); a sum whose units do not match gets a warning ([Check with units](#unit-check)).
+
 ## new-1-17 | New in 1.17.1
 - **After =, the expression and its answer stay in the field**: [[!=]] leaves the expression in the field as one gray line (with the number of its line before it, such as "#12") and its answer large under it. The line goes into the history at once and shows at the end of the history when the field is left. A number or a function typed then starts a new calculation; + − × ÷ and the like go on from the answer (ans). Changed with ⌫ or a tap on the expression, [[!=]] makes a new line. Turn [[After =, keep the expression in the field with its answer]] off in the settings to have the field emptied as before ([Your first three calculations](#first-steps)).
 - **More room on the screen**: a short calculation whose expression and answer fit in one row shows in one row in the history (#12  12 × 7 = 84) ([History and memory](#history)). In a tool with a card of results, the main answer shows in one line at the bottom of the screen while the card is out of sight (a tap goes to the card; [Finding a tool](#find-tools)). Scrolling the history back a screen or more with a finger hides the keys ([[Hide the keys when scrolling back the history]] in the settings). On a large screen 840 dp wide or more, "123" and a page of functions show side by side ([The four pages of keys](#key-pages)).
@@ -300,6 +309,7 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :step: Choose a tab and type part of a name in the box at the top.
 :step: Tap an item to read about it; [[Insert]] puts it into the input field.
 :tip: The tab of your own definitions is the list of your variables and functions ([Your variables and functions](#variables)). Variables (r = 5 cm) and functions saved with the fields at its bottom are kept for the next time.
+:tip: 📖 at a row opens the card of that function, unit or variable ([Learn: the math of each calculation](#learn)).
 
 ## variables | Your variables and functions
 :what: The variables you set with `k := 2` or `r = 5 cm` and the functions you set with `f(x) := x^2 + 1`, with their values, on one screen. When you have at least one, a button such as [[!Variables 2]] (the number of variables and functions) is above the input field.
@@ -719,6 +729,65 @@ The formulas:
 :step: Calculate with det, transpose, inverse and the other keys.
 :tip: Tables from a spreadsheet can be pasted; [[Copy as a table (for a spreadsheet)]] in ⋯ copies them back.
 
+# study | Study: math and physics
+
+## learn | Learn: the math of each calculation
+:what: Cards that say in simple words what a calculation means: one line, an example from everyday life, the formula with a small graph, examples worked out by the engine, a mistake often made and related calculations. 72 cards written by hand cover the main keys, every tool and the calculations of the menus; every other function of the engine has a card made from its list (its name, how it is written, an example worked out by the engine and a small graph).
+:step: Open [[Learn: the math of each calculation]] in the menu (☰).
+:step: Choose a level ([[Junior high]], [[High school]], [[University]], [[Work and life]]), or search the cards by a name or a word (sin, loan, area …).
+:step: Tap a card. Tap an example on it to put it into the input field; tap a related calculation to open its card.
+:step: A card opens also when you touch and hold a key that has one (sin, √, log, ∫, π …), from 📖 at a row of [[Lists: functions, units, constants]], and from "?" at the top of a tool (its card first; [[How to use (user manual)]] on the card opens its section of this manual).
+:example: Touch and hold [[!sin]] → the card "Sine (sin)" with sin θ = a / c, and `sin(30°)` = 1/2 worked out by the engine
+:tip: The examples are worked out by the engine when the card opens, with your settings (the angle unit, the number format). They were checked with SymPy and mpmath.
+:note: A key that does something else when touched and held keeps doing it (÷ gives a fraction); its card is in Learn.
+
+## steps | Steps of the working
+:what: The working of an equation or a derivative, line by line, each line with its reason: linear equations (clearing the fractions, removing the parentheses, moving and collecting the terms, dividing, and the check), quadratic equations in three ways ([[Factoring]], [[Quadratic formula]], [[Completing the square]]) and derivatives (the sum, a constant factor, the product, quotient and chain rules, and the table of derivatives).
+:step: Calculate an equation such as `2(x − 3) = x + 4` or a derivative such as `diff(x^2 × sin(x), x)`.
+:step: Tap [[Steps]] in the row under the answer, or [[Steps of the working]] in the ⋯ of its line of the history.
+:step: The first line shows. [[Next line]] shows one more; [[Show all]] shows them all. For a quadratic equation, choose the way of solving at the top.
+:step: [[Keep in the history]] keeps each line (worked out by the engine, with its reason as the note); [[Send to the notes]] puts them in the calculation notes.
+:example: `x^2 − 5x + 6 = 0` → [[Factoring]]: the two numbers whose product is 6 and sum is −5 are −2 and −3, so (x − 2)(x − 3) = 0 and x = 2 or x = 3
+:tip: Each line is checked with the engine against the expression you typed before it is shown (an equation at several values of x, the solution put into the equation, a derivative at three points). A line that does not agree is left out.
+:note: Steps are shown only where they can be written: linear and quadratic equations in x, and derivatives of the usual functions. Derivatives are worked out in radians.
+
+## practice | Practice problems
+:what: Problems of [[Linear equations]], [[Quadratic equations]] and [[Derivatives]] at three levels. The answers are whole numbers or simple fractions, and the engine checks yours: 6/4 and 1.5 are both right for 3/2.
+:step: Open [[Practice problems]] in [[Tools]] (the group [[Study]]).
+:step: Choose the [[Topic]] and the [[Difficulty]]: [[Easy]], [[Medium]] or [[Hard]].
+:step: Type your answer and press [[Check]] (or Enter). Two solutions are typed with a comma between them, in any order (with a decimal comma, a semicolon). A derivative is typed as an expression in x, such as `3x^2 − 2x`.
+:step: A wrong answer shows the first line of the steps as a hint; [[Steps]] shows all the working and [[Show the answer]] the answer. [[Next problem]] gives a new one.
+:example: [[Linear equations]], [[Easy]]: `3x + 5 = 20` → type `5`
+:tip: A problem answered wrong is kept on this device and asked again later (every third problem) until it is answered right; **Try the ones I got wrong** asks them now. The line at the bottom counts the answers right the first time.
+:pro: Printing 10 problems with room to work, and their answers on a page of their own, for a class: [[Print 10 problems and their answers]] (Android's printing, which can also save a PDF).
+
+## physics | Physics formulas
+:what: 46 formulas of high-school physics in 5 groups ([[Mechanics]], [[Heat]], [[Waves and light]], [[Electricity and magnetism]], [[Atoms and photons]]). Choose the quantity to find and type the others; the answer comes with the formula changed for it, the check of its units, when the formula may be used and a mistake often made.
+:step: Open [[Physics formulas]] in [[Tools]] (the group [[Study]]).
+:step: Choose a formula, then the quantity to find after [[Find]].
+:step: Type the values. Each can have a unit (`36 km/h`); a number alone has the unit shown. [[Put in an example]] fills in example values.
+:step: The answer is in the unit shown, rounded to the significant digits of the values typed ([[Not rounded]] gives the full value). [[Keep in the history]] and [[Copy]] are under it.
+:example: [[Uniform acceleration: velocity]], v₀ = 10 m/s, a = 2 m/s², t = 3 s → v = 16 m/s
+:tip: Temperatures are made kelvins first (a difference of temperatures counts °C as K). The constants (G, c, h, e …) are the engine's values (CODATA 2022); g is a box with 9.8 in it.
+:tip: [[My own formula…]]: write a formula with one "=" (`F = m a`), choose the letter to find, and the engine solves the formula for it.
+:mistake: ✗ beside the units: the units typed do not give the quantity (a speed typed in metres, for example). Check the units of the values.
+:pro: Saving your own formulas in the list ([[Save in the list]]); using one once is free.
+
+## learn-moving | Learn by moving
+:what: Seven graphs to move with sliders: [[Quadratic]] a(x − p)² + q with its vertex and axis, [[Sine wave]] A sin(ωx + φ) beside sin x, [[Tangent and slope]] of x³ − 3x, [[Rectangles → integral]] under x² from 0 to 2, [[Taylor polynomial]] of sin x, [[A throw]] (range, height, time in the air) and [[Oscillation]] (simple and damped).
+:step: Open [[Graph]] in the menu.
+:step: Under the samples, tap a graph in the row [[Learn by moving]].
+:step: Move the sliders. The text under the graph says what each letter means and shows a line worked out from their values (the vertex, the slope f′(a), the sum of the rectangles …).
+:example: [[Rectangles → integral]]: 4 rectangles give the sum S = 3.75; 40 give S = 2.7675, near the integral ∫₀² x² dx = 8/3 ≈ 2.667
+:tip: The lesson ends when other formulas are drawn or another sample is tapped. The numbers were checked with mpmath.
+
+## unit-check | Check with units
+:what: Under an answer with units, a small line names the quantity and gives the answer in SI base units. A sum whose units do not match, which the engine leaves as it is, gets a warning.
+:example: `5 kg × 9.8 m/s^2` → 49 N, and under it "force · SI: 49 kg·m/s²"
+:example: `1 m + 1 s` → "Units that do not match are added (m and s): the answer is not one quantity"
+:tip: The line shows under the answer being typed and under the answer kept after =; the warning shows in the line of the history too. There is none for an angle, money, an unknown or a long answer.
+:tip: Turn it off with [[Check the units of the answer]] in [[More settings]].
+
 # setup | Settings, language, widget
 
 ## settings | Settings
@@ -740,6 +809,7 @@ The formulas:
 | [[After =, keep the expression in the field with its answer]] | On (the default): after =, the expression and its answer stay in the field. Off: the field is emptied |
 | [[Hide the keys when scrolling back the history]] | On (the default): the keys fold away when the history is scrolled back a screen or more with a finger |
 | [[Update exchange rates now]] | Downloads the rates at once |
+| [[Check the units of the answer]] | On (the default): under an answer with units, the quantity and the answer in SI base units, and a warning for units that do not match ([Check with units](#unit-check)) |
 :tip: [[Reset all settings]] sets everything back to the defaults (the language stays).
 
 ## digits | Digits shown by each tool
@@ -787,6 +857,7 @@ Numeric integration (areas, lengths and volumes of the graph) is certain to abou
 :what: Calculations, 2D graphs, areas and lengths, solids of revolution, shapes, tanks (flat heads), the everyday tools, conversion, statistics, the first calculation memo, the widget and this manual are all free, with no ads.
 - Without Pro, 3D can be tried once for free. The 3D view then says "A free trial of 3D, once only", and the trial ends when the 3D view is closed. GIF, STL and the other exports are not included.
 - While the trial is left, the QCalc Pro panel and the sheet of a locked feature say that the 3D graphs can be tried once for free.
+- The study tools are free too: Learn, the steps of the working, the practice problems, the physics formulas, Learn by moving and the check with units ([Study: math and physics](#study)).
 
 ## pro-features | What QCalc Pro adds
 :what: One purchase unlocks every Pro feature, also those of later updates. No subscription, no ads.
@@ -807,6 +878,8 @@ Numeric integration (areas, lengths and volumes of the graph) is certain to abou
 | GIF and pictures without the mark | [Sharing](#share) |
 | Sliders in 3D | [3D graph](#graph-3d) |
 | More than 1000 significant digits (up to 200000) | [Reading the answer](#results) |
+| Your own physics formulas, saved in the list | [Physics formulas](#physics) |
+| Practice sheets for a class (printing, PDF) | [Practice problems](#practice) |
 :tip: [[How to use ›]] on a row of the Pro features opens its section of this manual.
 
 ## pro-buy | Buying and restoring
