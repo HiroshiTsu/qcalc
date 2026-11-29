@@ -1156,7 +1156,9 @@
     const run = () => {
       vibrate();
       // in a form's box the template is typed instead; formEmpty: only when the input field is empty
-      if (o.form && !editTarget && (!o.formEmpty || !exprEl.value.trim())) openForm(o.form, o.init);
+      // ((1.17.1) after =, a key of a form is a new calculation, as a function typed: the line kept goes back to the history and the
+      // form opens empty (not filled in with the expression kept, which a tap on it, then the key, still does))
+      if (o.form && !editTarget && (!o.formEmpty || !exprEl.value.trim() || kept)) { if (kept) releaseKept('clear'); openForm(o.form, o.init); }
       else if (o.act) action(o.act);
       else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op);
     };
