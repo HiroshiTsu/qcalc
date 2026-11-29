@@ -1372,7 +1372,7 @@ body.hselect .h-no { pointer-events: none; }
    it in), 48 px high at least. A line that does not fit, a matrix, the exact and the approximate answers, a line with a note or a
    message, the line being edited: two rows as before (app.js oneLines) */
 .h-item.h-one:not(.editing):not(.live) { display: flex; align-items: stretch; column-gap: .45em; min-height: 48px; box-sizing: border-box; padding-top: 3px; padding-bottom: 3px; }
-.h-item.h-one:not(.editing):not(.live) > .h-no { position: static; order: -1; flex: 0 0 auto; align-self: center; max-width: none; }
+.h-item.h-one:not(.editing):not(.live) > .h-no { position: relative; top: 0 !important; left: 0; order: -1; flex: 0 0 auto; align-self: center; max-width: none; } /* (relative: its area to touch, ::before, stays around it) */
 .h-item.h-one:not(.editing):not(.live) > .h-no::before { top: -14px; bottom: -14px; right: -4px; }
 .h-item.h-one:not(.editing):not(.live) > .h-expr { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; overflow: hidden; padding-top: .25em; }
 .h-item.h-one:not(.editing):not(.live) > .h-expr > .wr { flex: 0 0 auto; }
