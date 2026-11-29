@@ -8132,7 +8132,10 @@
       P.toolsNote = el('div', { class: 'form-hint tools-note', hidden: true });
       f2.append(el('div', { class: 'plot-form' }, kindSeg, ta,
         el('div', { class: 'plot-range' }, rangeLbl, xmin, el('span', { text: tr(' to ', ' 〜 ').trim() }), xmax, go)),
-      wrap, P.sl.box, legend, msg, P.curveTools, P.toolsNote, el('div', { class: 'tools' }, buildCalc2d(), buildArea2d()), P.samples = buildSamples(SAMPLES2D, false, drawSample2d),
+      wrap, P.sl.box, P.lessonBox = el('div', { class: 'lesson-box', hidden: true }, el('div', { class: 'lesson-note' }), el('div', { class: 'lesson-info' })), legend, msg, P.curveTools, P.toolsNote, el('div', { class: 'tools' }, buildCalc2d(), buildArea2d()),
+      // ((1.18.0, ③) the graphs to learn from with the sliders, before the other samples)
+      P.lessons = buildSamples(LESSONS2D, false, drawLesson2d, { text: tr('Learn by moving (tap one, then move its sliders)', '動かして学ぶ（タップして、スライダーを動かします）'), label: tr('Learn by moving', '動かして学ぶ') }),
+      P.samples = buildSamples(SAMPLES2D, false, drawSample2d),
       el('div', { class: 'form-hint', text: tr('Drag to move, pinch to zoom, tap to show the coordinates. The functions are the same as on the calculator.', 'ドラッグで移動、2本指で拡大・縮小、タップで座標を表示します。式に使える関数は計算画面と同じです。') }));
       p.body.append(el('div', { class: 'seg', role: 'group', 'aria-label': tr('Type of graph', 'グラフの種類') }, b2, b3), f2, f3);
       P.canvas = canvas; P.tip = tip; P.legend = legend; P.msg = msg; P.wrap = wrap;
@@ -8151,6 +8154,7 @@
           if (plotItems(ta.value, 6).map((q) => q.text).join('\n') !== (P.items || []).map((q) => q.text).join('\n')) { P.equal = equal2dFor(ta.value); if (P.samples) P.samples.clearChoice(); }
         }
         P.keep = false;
+        if (P.lesson && lessonKey(ta.value) !== lessonKey(toDisplay(sampleExprs(P.lesson).join('\n')))) { P.lesson = null; if (P.lessons) P.lessons.clearChoice(); }
         setItems(ta.value);
         P.view = null;
         P.mark = null; P.tip.style.display = 'none'; // the point that was tapped belongs to the graph before
@@ -8180,6 +8184,7 @@
   //   roots true         the crossing points of the first two functions are marked
   function openPlotWith(exprs, opts) {
     opts = opts || {};
+    P.lesson = opts.lesson || null; // ((1.18.0, ③) a lesson of "Learn by moving", or none)
     // another graph than the sample whose card is marked (an example shape, a form): the mark goes (1.8.2)
     if (!opts.sample && P.samples) P.samples.clearChoice();
     const list = (Array.isArray(exprs) ? exprs : [exprs]).filter(Boolean).slice(0, 6);
@@ -8478,6 +8483,7 @@
       g.stroke();
     }
     drawCurves(g, sx, sy);
+    lessonUpdate(g, sx, sy, css); // ((1.18.0, ③) the marks and the line of a lesson)
     if (P.slVals) c.dataset.sliders = Object.keys(P.slVals).map((l) => l + '=' + P.slVals[l]).join(','); else delete c.dataset.sliders; // (the values drawn, for the tests)
     if (P.slDraws) c.dataset.slDraws = String(P.slDraws);
     if (P.curves && P.curves.length) c.dataset.lines = P.curves.map((C) => C.kind + ':' + (C.kind === 'implicit' ? (C.segs || []).length / 4 : (C.xs || []).filter((x) => x !== null).length)).join(','); else delete c.dataset.lines; // (what is drawn, for the tests)
@@ -12270,8 +12276,8 @@
     surfacePaint(g, tb, { W, H, q: dpr, dark: document.documentElement.classList.contains('dark'), mesh: [0, 0, 0, 0.16, 0.5], fade: null, cache: null });
   }
   // the row of samples; run(sample) draws one
-  function buildSamples(defs, is3d, run) {
-    const row = el('div', { class: 'samples', role: 'group', 'aria-label': tr('Samples', 'サンプル') });
+  function buildSamples(defs, is3d, run, cap) {
+    const row = el('div', { class: 'samples', role: 'group', 'aria-label': cap ? cap.label : tr('Samples', 'サンプル') });
     for (const d of defs) {
       const c = el('canvas', { 'aria-hidden': 'true' });
       const b = tapButton({ class: 'sample', title: d.t }, () => {
@@ -12280,14 +12286,99 @@
       });
       b.append(c, el('span', { text: d.t }));
       row.append(b);
-      try { (is3d ? thumb3d : thumb2d)(c, d); } catch (e) { /* a picture is not needed to use the sample */ }
+      try { (is3d ? thumb3d : thumb2d)(c, d.thumb || d); } catch (e) { /* a picture is not needed to use the sample */ }
     }
-    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: tr('Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), row);
+    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: cap ? cap.text : tr('Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), row);
     wrap.clearChoice = () => { for (const x of row.children) x.classList.remove('on'); };
     return wrap;
   }
   function drawSample2d(d) {
+    if (P.lessons) P.lessons.clearChoice(); // ((1.18.0) the mark of a lesson goes)
     openPlotWith(sampleExprs(d), { range: d.r, trange: d.tr, equal: !!d.eq, sample: true });
+  }
+  // ---- (1.18.0, ③ Learn by moving) Graphs to learn from with the sliders of the 2D graph (free): a quadratic a(x − p)² + q, a sine
+  // A sin(ωx + φ), a tangent and its slope, rectangles that come near an integral, a Taylor polynomial, a throw, simple and damped
+  // oscillation. A second row of the samples ("Learn by moving"). Each sets its sliders (range, step, first value) and, while its formulas
+  // are in the box, shows what the letters mean and a line worked out from them (the vertex, the slope …), and draws its own marks (the
+  // vertex, the point of the tangent, the rectangles). sl: letter → [min, max, step, first value]; note(): the letters; info(v): the line
+  // (v: the values of the sliders); over(g, sx, sy, v, css): marks; thumb: the small picture when it is not that of e. A letter before "(" is
+  // a function to the sliders (a(x − p): "a ×" is written).
+  const lnum = (x, d) => { if (!isFinite(x)) return '—'; const r = Number(Number(x).toPrecision(d || 4)); return decSign(String(Object.is(r, -0) ? 0 : r)).replace(/^-/, '−'); };
+  const lessonDot = (g, x, y, css, label) => {
+    if (!isFinite(x) || !isFinite(y)) return;
+    g.fillStyle = '#e11d48'; g.strokeStyle = css.getPropertyValue('--plot-bg').trim() || '#fff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, 5.5, 0, Math.PI * 2); g.fill(); g.stroke();
+    if (label) { g.fillStyle = css.getPropertyValue('--plot-axis').trim(); g.font = '12px system-ui, sans-serif'; g.textBaseline = 'bottom'; g.textAlign = 'left'; g.fillText(label, x + 7, Math.max(y - 5, 14)); }
+  };
+  const fact = (n) => { let f = 1; for (let k = 2; k <= n; k++) f *= k; return f; };
+  const LESSONS2D = [
+    { id: 'quad', t: tr('Quadratic', '二次関数'), e: ['a × (x − p)^2 + q'], r: ['-6', '6'], sl: { a: [-3, 3, 0.1, 1], p: [-4, 4, 0.1, 1], q: [-5, 5, 0.1, -2] },
+      f: [(x) => (x - 1) ** 2 - 2], note: () => tr('y = a(x − p)² + q: a is the opening, (p, q) the vertex', 'y = a(x − p)² + q：a は開き方、(p, q) は頂点'),
+      info: (v) => trf('Vertex ({0}, {1}), axis x = {0}. {2}', '頂点 ({0}, {1})、軸 x = {0}。{2}', lnum(v.p), lnum(v.q),
+        v.a > 0 ? tr('a > 0: it opens upward', 'a > 0：下に凸') : v.a < 0 ? tr('a < 0: it opens downward', 'a < 0：上に凸') : tr('a = 0: a straight line', 'a = 0：直線')),
+      over: (g, sx, sy, v, css) => {
+        g.save(); g.setLineDash([5, 4]); g.strokeStyle = css.getPropertyValue('--plot-axis').trim(); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(sx(v.p), 0); g.lineTo(sx(v.p), 4000); g.stroke(); g.restore();
+        lessonDot(g, sx(v.p), sy(v.q), css, '(' + lnum(v.p) + ', ' + lnum(v.q) + ')');
+      } },
+    { id: 'sine', t: tr('Sine wave', '三角関数の波'), e: ['A sin({w x + p})', 'sin(x@)'], r: ['-7', '7'], sl: { A: [-3, 3, 0.1, 2], w: [0.1, 4, 0.1, 2], p: [-3.2, 3.2, 0.1, 1] },
+      f: [(x) => 2 * Math.sin(2 * x + 1), Math.sin], note: () => tr('y = A sin(ωx + φ) (w is ω, p is φ in radians), and sin x', 'y = A sin(ωx + φ)（w が ω、p が φ。ラジアン）と sin x'),
+      info: (v) => trf('Amplitude {0}, period 2π/ω = {1}, shifted by −φ/ω = {2}', '振幅 {0}、周期 2π/ω = {1}、ずれ −φ/ω = {2}', lnum(Math.abs(v.A)), lnum(2 * Math.PI / v.w), lnum(-v.p / v.w)) },
+    { id: 'tangent', t: tr('Tangent and slope', '接線と傾き'), e: ['x^3 − 3x', '(3a^2 − 3)(x − a) + a^3 − 3a'], r: ['-3', '3'], sl: { a: [-2.5, 2.5, 0.05, 1.5] },
+      f: [(x) => x ** 3 - 3 * x, (x) => 3.75 * (x - 1.5) - 1.125], thumb: null,
+      note: () => tr('f(x) = x³ − 3x and its tangent at x = a: move a and watch the slope, the derivative f′(a)', 'f(x) = x³ − 3x と、x = a での接線。a を動かすと、傾き（微分係数 f′(a)）が変わります'),
+      info: (v) => trf('At x = {0}: f({0}) = {1}, slope f′({0}) = 3a² − 3 = {2}{3}', 'x = {0} で f({0}) = {1}、傾き f′({0}) = 3a² − 3 = {2}{3}', lnum(v.a), lnum(v.a ** 3 - 3 * v.a), lnum(3 * v.a * v.a - 3),
+        Math.abs(3 * v.a * v.a - 3) < 0.03 ? tr(' (0: a top or a bottom)', '（0：山か谷）') : ''),
+      over: (g, sx, sy, v, css) => lessonDot(g, sx(v.a), sy(v.a ** 3 - 3 * v.a), css) },
+    { id: 'riemann', t: tr('Rectangles → integral', '区分求積'), e: ['(2/n ceil(n x/2))^2', 'x^2'], r: ['0', '2'], sl: { n: [1, 40, 1, 4] },
+      f: [(x) => x * x], thumb: { f: [(x) => x * x, (x) => (Math.ceil(x * 2) / 2) ** 2], r: ['0', '2'] },
+      note: () => tr('n rectangles under y = x² from 0 to 2, each as high as its right end: their sum comes near the integral', 'y = x² の 0 から 2 までを n 個の長方形で（高さは右端の値）。n を増やすと、和が積分に近づきます'),
+      info: (v) => { const n = Math.max(1, Math.round(v.n)), S = 4 * (n + 1) * (2 * n + 1) / (3 * n * n);
+        return trf('{0} rectangles: their sum S = {1}; the integral ∫₀² x² dx = 8/3 ≈ 2.667; S − 8/3 = {2}', '長方形 {0} 個の面積の和 S = {1}、積分 ∫₀² x² dx = 8/3 ≈ 2.667、S − 8/3 = {2}', n, lnum(S, 5), lnum(S - 8 / 3, 3)); },
+      over: (g, sx, sy, v, css) => {
+        const n = Math.max(1, Math.round(v.n)), h = 2 / n;
+        g.save(); g.fillStyle = 'rgba(37, 99, 235, 0.16)'; g.strokeStyle = 'rgba(37, 99, 235, 0.55)'; g.lineWidth = 1;
+        for (let k = 1; k <= n; k++) { const x0 = sx((k - 1) * h), x1 = sx(k * h), y = sy((k * h) ** 2), y0 = sy(0); g.fillRect(x0, y, x1 - x0, y0 - y); g.strokeRect(x0 + 0.5, y + 0.5, x1 - x0 - 1, y0 - y); }
+        g.restore();
+      } },
+    { id: 'taylor', t: tr('Taylor polynomial', 'テイラー展開'), e: ['sin(x@)', 'sum((−1)^y x^(2y + 1)/(2y + 1)!, 0, n, y)'], r: ['-7', '7'], sl: { n: [0, 8, 1, 2] },
+      f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], thumb: { f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], r: ['-7', '7'], y: [-2, 2] },
+      note: () => tr('sin x and its Taylor polynomial x − x³/3! + x⁵/5! − …: more terms follow sin x farther (x in radians)', 'sin x と、テイラー展開の多項式 x − x³/3! + x⁵/5! − …。項を増やすと、遠くまで sin x に重なります（x はラジアン）'),
+      info: (v) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1);
+        return trf('Up to x^{0}: at x = 2 the polynomial is {1}, sin 2 = {2}', 'x^{0} の項まで：x = 2 で多項式は {1}、sin 2 = {2}', 2 * n + 1, lnum(P, 6), lnum(Math.sin(2), 6)); },
+      over: (g, sx, sy, v, css) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1); lessonDot(g, sx(2), sy(P), css); } },
+    { id: 'throw', t: tr('A throw', '放物運動'), e: ['x = 2 v^2 sin(q°) cos(q°) t / 9.8, y = 2 v^2 sin(q°)^2 (t − t^2) / 9.8'], tr: ['0', '1'], eq: true, sl: { v: [1, 30, 0.5, 15], q: [5, 85, 1, 45] },
+      f: [(x) => 0], thumb: { f: [(x) => x * (2 - x)], r: ['-0.2', '2.2'], eq: true },
+      note: () => tr('Thrown at v m/s and q° (no air, g = 9.8 m/s²): x = v cos θ · t, y = v sin θ · t − g t²/2', '速さ v m/s、角度 q° で投げる（空気の抵抗なし、g = 9.8 m/s²）：x = v cos θ · t、y = v sin θ · t − g t²/2'),
+      info: (v) => { const th = v.q * Math.PI / 180, g0 = 9.8;
+        return trf('Range {0} m, highest {1} m, {2} s in the air (the farthest at 45°)', '飛ぶ距離 {0} m、最高点 {1} m、滞空 {2} 秒（45° でいちばん遠く）', lnum(v.v * v.v * Math.sin(2 * th) / g0), lnum((v.v * Math.sin(th)) ** 2 / (2 * g0)), lnum(2 * v.v * Math.sin(th) / g0)); },
+      over: (g, sx, sy, v, css) => { const th = v.q * Math.PI / 180; lessonDot(g, sx(v.v * v.v * Math.sin(2 * th) / 19.6), sy((v.v * Math.sin(th)) ** 2 / 19.6), css); } },
+    { id: 'osc', t: tr('Oscillation', '単振動・減衰振動'), e: ['A e^(−b x) cos(w x@)', 'A e^(−b x)', '−A e^(−b x)'], r: ['0', '15'], sl: { A: [0.2, 3, 0.1, 2], b: [0, 1, 0.01, 0.15], w: [0.2, 6, 0.1, 2] },
+      f: [(x) => 2 * Math.exp(-0.15 * x) * Math.cos(2 * x), (x) => 2 * Math.exp(-0.15 * x), (x) => -2 * Math.exp(-0.15 * x)], thumb: null,
+      note: () => tr('y = A e^(−bx) cos(ωx) (w is ω): b = 0 is simple harmonic motion; a larger b dies away sooner', 'y = A e^(−bx) cos(ωx)（w が ω）：b = 0 は単振動。b を大きくすると早く小さくなります'),
+      info: (v) => (v.b === 0 ? trf('Simple harmonic motion: amplitude {0}, period 2π/ω = {1}', '単振動：振幅 {0}、周期 2π/ω = {1}', lnum(v.A), lnum(2 * Math.PI / v.w))
+        : trf('Damped: the amplitude falls to 1/e in 1/b = {0}; the zeros come every π/ω = {1}', '減衰振動：振幅が 1/e になるまで 1/b = {0}、0 になる間隔は π/ω = {1}', lnum(1 / v.b), lnum(Math.PI / v.w))) }
+  ];
+  // the formulas of a lesson as the box has them, to know whether it is still the lesson
+  const lessonKey = (text) => plotItems(text, 6).map((q) => q.text.replace(/\s+/g, '')).join('\n');
+  function drawLesson2d(d) {
+    if (P.samples) P.samples.clearChoice();
+    for (const [l, o] of Object.entries(d.sl)) sliderSet(SL_KEY2D, l, { min: o[0], max: o[1], step: o[2], v: o[3] }, true);
+    openPlotWith(sampleExprs(d), { range: d.r, trange: d.tr, equal: !!d.eq, sample: true, lesson: d });
+  }
+  // the box of the lesson under the sliders: what the letters mean and the line worked out from their values (drawn with the graph)
+  function lessonUpdate(g, sx, sy, css) {
+    const B = P.lessonBox;
+    if (!B) return;
+    const d = P.lesson;
+    if (!d || !P.slVals) { B.hidden = true; delete P.canvas.dataset.lesson; return; }
+    const v = {};
+    for (const l of Object.keys(d.sl)) v[l] = Number(String(P.slVals[l] !== undefined ? P.slVals[l] : d.sl[l][3]).replace('E', 'e'));
+    if (d.over) { try { d.over(g, sx, sy, v, css); } catch (e) { /* the marks are not needed */ } }
+    B.hidden = false;
+    B.firstChild.textContent = d.note();
+    B.lastChild.textContent = d.info(v);
+    P.canvas.dataset.lesson = d.id;
   }
   function drawSample3d(d) {
     Q3.ta.value = toDisplay(sampleExprs(d).join('\n'));
