@@ -1118,6 +1118,8 @@
     ['x', { ins: 'x', long: () => openVarPop(), cls: 'has-more', title: tr('x (touch and hold for y, z, t and other letters)', 'x（長押しで y・z・t などの文字）') }], [',', { ins: ', ' }], ['a=b', { ins: ' = ', title: tr('Equals sign (for equations)', '等号（方程式の = を入力）') }], ['→', { ins: ' to ', op: true, title: tr('Convert units or number bases (to)', '単位・進数の変換') }],
     ['ans', { ins: 'ans' }], ['⌨', { act: 'kbd', id: 'k-kbd' }], ['◀', { act: 'left', repeat: true }], ['▶', { act: 'right', repeat: true }]
   ];
+  // ((1.18.0, ⑥) the keys whose touch and hold opens the card of "The math of this calculation"; ÷ and x keep theirs)
+  const KEY_CARD = {'a/b': 'frac', '%': 'percent', 'xʸ': 'pow', 'x²': 'pow', 'x⁻¹': 'pow', '√': 'sqrt', '∛': 'cbrt', 'π': 'pi', '|x|': 'abs', 'solve': 'eqlin', 'a=b': 'eqlin', '→': 'units', 'sin': 'sin', 'cos': 'cos', 'tan': 'tan', 'asin': 'asin', 'acos': 'asin', 'atan': 'asin', '°': 'rad', 'log': 'log', 'ln': 'ln', 'e': 'ln', 'eˣ': 'exp', 'n!': 'fact', 'i': 'complex', 'Σ': 'seq', 'd/dx': 'diff', 'd²/dx²': 'diff', '∫': 'int', '∫ₐᵇ': 'int', 'E': 'sci', 'lim': 'limit', '∞': 'limit', 'taylor': 'taylor', 'Π': 'prod', 'dsolve': 'dsolve', '▦': 'matrix', 'Aᵀ': 'matrix', 'det': 'det', 'A⁻¹': 'inverse', '∂/∂y': 'partial'};
   let page = 'num';
   // names of the keys for screen readers
   const KEY_NAMES = JA ? {
@@ -1165,7 +1167,7 @@
       else if (o.act) action(o.act);
       else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op);
     };
-    bindPress(b, run, o.repeat, o.long);
+    bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null));
     return b;
   }
 
@@ -4833,7 +4835,8 @@
       .replace(/(^|[^\p{L}\p{N}_])sqrt\(/gu, '$1√(')
       .replace(/(^|[^\p{L}\p{N}_])cbrt\(/gu, '$1∛(')
       .replace(/(^|[^\p{L}\p{N}_])pi(?![\p{L}\p{N}_])/gu, '$1π')
-      .replace(/\^\(?([−-]?)(\d{1,4})\)?(?![\d.,(])/g, (m, sg, d) => ((m[1] === '(') !== (m.endsWith(')')) ? m : supText(sg + d)))
+      // ((1.18.0) 4^2) also: a ")" that closes an outer group is not taken as part of the power)
+      .replace(/\^(?:\(([−-]?)(\d{1,4})\)|([−-]?)(\d{1,4}))(?![\d.,(])/g, (m, s1, d1, s2, d2) => supText(d1 !== undefined ? s1 + d1 : s2 + d2))
     )).join('');
   }
   // one line of the history: the expression, the result and its warnings
@@ -7126,6 +7129,7 @@
     ['tools', '🧰', tr('Tools', '道具')],
     ['plot', '📈', tr('Graph', 'グラフ')],
     ['lists', '📚', tr('Lists: functions, units, constants', '一覧（関数・単位・定数）')],
+    ['learn', '📖', tr('Learn: the math of each calculation', '学ぶ（計算の数学）')], // (1.18.0, ⑥; the owner's choice of 11-30)
     null,
     ['pro', '⭐', 'QCalc Pro', { when: proOffered }],
     ['settings', '⚙', tr('Settings', '設定')],
@@ -7193,6 +7197,7 @@
   async function menuAction(k) {
     if (k === 'functions' || k === 'units' || k === 'variables') openCatalog(k);
     else if (k === 'lists') openLists();
+    else if (k === 'learn') openLearn();
     else if (k === 'tools') openTools();
     else if (k === 'plot') openPlot();
     else if (k === 'shapes') openShapes();
@@ -7238,9 +7243,15 @@
       build(p);
       pinAnswer(p); // ((1.17.1, C②) the main answer at the bottom while its card is out of sight)
       // "?" (1.12.0, H): the section of the user manual about this panel or tool, at the right end
+      // ((1.18.0, ⑥) a tool: its card of "The math of this calculation" first, and "How to use" on it opens this section)
       if (HELP[id] !== undefined) {
-        bar.append(el('button', { class: 'icon-btn help-btn', 'aria-label': tr('How to use this (opens the user manual)', '使い方（説明書を開く）'),
-          title: tr('How to use this (opens the user manual)', '使い方（説明書を開く）'), text: '?', onclick: () => openManual(p.help ? p.help() : HELP[id]) }));
+        const tool = !!(p.card || SECTION_CARD[p.help ? p.help() : HELP[id]]);
+        const label = tool ? tr('The math of this, and how to use it', 'この計算の数学と使い方') : tr('How to use this (opens the user manual)', '使い方（説明書を開く）');
+        bar.append(el('button', { class: 'icon-btn help-btn', 'aria-label': label, title: label, text: '?', onclick: () => {
+          const sec = p.help ? p.help() : HELP[id], card = (p.card && p.card()) || SECTION_CARD[sec];
+          if (card && openCard(card, sec)) return;
+          openManual(sec);
+        } }));
       }
     }
     // a panel is on the stack once; opened again from another panel (the graph of a shape, from the
@@ -7834,6 +7845,13 @@
     const acts = el('div', { class: 'acts' });
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
       el('div', { class: 't' }, it.title || it.name, it._ja ? el('span', { class: 'ja', text: it._ja.split(' ')[0] }) : null), acts));
+    // ((1.18.0, ⑥) 📖: the card of the function (its own, or one made from the list), of converting units, of the constant)
+    acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('The math of this', 'この計算の数学'), 'aria-label': trf('The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
+      e.stopPropagation();
+      if (kind === 'functions' && FN_CARD[it.name]) openCard(FN_CARD[it.name]);
+      else if (kind === 'units') openCard('units');
+      else openAutoCard(kind, it);
+    } }));
     if (kind === 'functions') {
       row.append(el('div', { class: 'n', text: it.syntax }));
       acts.append(el('button', { class: 'btn primary', text: tr('Insert', '挿入'), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
@@ -18916,6 +18934,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       b4.addEventListener('click', () => { if (cur().d !== 4 && proGate('tanks')) { typed(); choose(G.last[4] || 'htank'); } });
       p.showKind = (d) => { const b = { 2: b2, 3: b3, 4: b4 }[d]; if (b && cur().d !== d) b.click(); };
       p.help = () => (cur().d === 4 ? 'tanks' : 'shapes'); // "?" (1.12.0, H)
+      p.card = () => ({ 2: 'flat', 3: 'solids', 4: 'tanks' })[cur().d]; // ((1.18.0, ⑥) the card of the kind of shape)
       vUnit.addEventListener('change', () => { G.vu = vUnit.value; save(); run(); });
       aUnit.addEventListener('change', () => { G.au = aUnit.value; save(); run(); });
       const showCaution = () => { const d = cur().d; cautionTank.hidden = d !== 4; cautionWeight.hidden = d !== 3 || !G.dens; cautionHead.hidden = !cur().head; };
@@ -24524,6 +24543,251 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return p;
   }
   if (window.QalcDev && !window.QalcNative) window.QalcPractice = { make: (u, lv, seed) => prMake(u, lv, prRng(seed)), judge: (P, t) => prJudge(P, t), hint: (P) => prHint(P), answer: (P) => prAnswer(P), ask: (P) => prAsk(P), steps: (P) => prSteps(P), page: (u, lv, list) => prPrintPage(u, lv, list), lastPrint: () => prLastPrint, redo: () => prRedo() };
+  const LEARN_CARDS = () => [
+    { id: 'order', lv: 'jh', t: tr('Order of operations', '計算の順序'), one: tr('Parentheses first, then powers, then × and ÷, then + and − from left to right.', 'かっこ → 累乗 → × と ÷ → + と − の順に、左から計算します。'), life: tr('Three cakes at 300 and a drink at 150: 3 × 300 + 150 = 1050.', 'ケーキ 300 円を 3 個と飲み物 150 円：3 × 300 + 150 = 1050 円。'), f: '2 + 3 × 4 = 2 + 12 = 14', ex: ['2 + 3 × 4', '(2 + 3) × 4', '6 / 2 × 3'], err: tr('Working from left to right only: 2 + 3 × 4 is 14, not 20.', '左から順に計算してしまう：2 + 3 × 4 は 20 ではなく 14。'), rel: ['neg', 'pow', 'frac'] },
+    { id: 'neg', lv: 'jh', t: tr('Negative numbers', '正負の数'), one: tr('A number below 0. Minus times minus is plus.', '0 より小さい数。マイナス × マイナスはプラスです。'), life: tr('3 °C at noon and 8 degrees colder at night: 3 − 8 = −5 °C.', '昼 3 °C、夜は 8 度下がる：3 − 8 = −5 °C。'), f: '(−3) × (−4) = 12,   −2² = −(2²) = −4', ex: ['-3 - 5', '(-3) × (-4)', '-2^2'], err: tr('−2² is −4: the square comes before the minus. (−2)² is 4.', '−2² は −4（2 乗が先）。(−2)² は 4。'), rel: ['order', 'abs', 'pow'] },
+    { id: 'frac', lv: 'jh', t: tr('Fractions', '分数'), one: tr('A part of a whole: the top counts the parts, the bottom says into how many the whole is cut.', '全体を何等分したうちのいくつか。上が個数、下が分け方です。'), life: tr('A pizza in 8 slices, you eat 3: 3/8 of it.', '8 切れのピザを 3 切れ食べた：3/8。'), f: 'a/b + c/d = (ad + bc) / (bd)', ex: ['1/3 + 1/6', '(2/3) / (4/9)', '3/8 × 40'], err: tr('Adding the tops and the bottoms: 1/2 + 1/3 is 5/6, not 2/5.', '分子どうし・分母どうしを足す：1/2 + 1/3 は 2/5 ではなく 5/6。'), rel: ['gcd', 'percent', 'order'] },
+    { id: 'percent', lv: 'jh', t: tr('Percent (%)', 'パーセント（%）'), one: tr('Per hundred: 15% is 15/100 = 0.15.', '100 あたりいくつか。15% は 15/100 = 0.15。'), life: tr('30% off 2000: 2000 × (1 − 0.3) = 1400.', '2000 円の 3 割引：2000 × (1 − 0.3) = 1400 円。'), f: 'x% = x / 100,   A + B% = A × (1 + B/100)', ex: ['200 × 15%', '50 + 10%', '2000 × (1 - 30%)'], err: tr('20% off and then 20% more is not the first price: 100 → 80 → 96.', '20% 引いてから 20% 足しても元に戻らない：100 → 80 → 96。'), rel: ['frac', 'price', 'pnl'] },
+    { id: 'pow', lv: 'jh', t: tr('Powers', '累乗'), one: tr('aⁿ is a multiplied by itself n times.', 'aⁿ は a を n 回かけた数です。'), life: tr('A sheet folded 10 times is 2¹⁰ = 1024 sheets thick.', '紙を 10 回折ると 2¹⁰ = 1024 枚分の厚さ。'), f: 'aᵐ × aⁿ = aᵐ⁺ⁿ,   a⁰ = 1,   a⁻ⁿ = 1 / aⁿ', ex: ['2^10', '10^(-3)', '2^0.5'], err: tr('2³ is 2 × 2 × 2 = 8, not 2 × 3 = 6.', '2³ は 2 × 3 = 6 ではなく 2 × 2 × 2 = 8。'), rel: ['sqrt', 'sci', 'log'], g: ['2^x', -3, 3] },
+    { id: 'sqrt', lv: 'jh', t: tr('Square root (√)', '平方根（√）'), one: tr('√a is the number (not negative) whose square is a.', '√a は 2 乗すると a になる数（負でないほう）です。'), life: tr('A square room of 50 m² has sides of √50 ≈ 7.07 m.', '50 m² の正方形の部屋の 1 辺は √50 ≈ 7.07 m。'), f: '(√a)² = a,   √(ab) = √a × √b  (a, b ≥ 0)', ex: ['sqrt(2)', 'sqrt(144)', 'sqrt(8)'], err: tr('√(a + b) is not √a + √b: √(9 + 16) = 5, but 3 + 4 = 7.', '√(a + b) ≠ √a + √b：√(9 + 16) = 5 だが 3 + 4 = 7。'), rel: ['pow', 'pythag', 'cbrt'], g: ['sqrt(x)', 0, 9] },
+    { id: 'cbrt', lv: 'jh', t: tr('Cube root (∛)', '立方根（∛）'), one: tr('∛a is the number whose cube is a; negative numbers have one too.', '∛a は 3 乗すると a になる数。負の数にもあります。'), life: tr('A cube that holds 1 L (1000 cm³) has sides of ∛1000 = 10 cm.', '1 L（1000 cm³）入る立方体の 1 辺は ∛1000 = 10 cm。'), f: '(∛a)³ = a,   ∛(−8) = −2', ex: ['cbrt(27)', 'cbrt(-8)', 'cbrt(1000)'], err: tr('(−8)^(1/3) can be a complex number on calculators; ∛ gives the real −2.', '(−8)^(1/3) は電卓では複素数になることがある。∛ なら実数の −2。'), rel: ['sqrt', 'pow', 'solids'], g: ['cbrt(x)', -8, 8] },
+    { id: 'pi', lv: 'jh', t: tr('Pi (π)', '円周率（π）'), one: tr('The length around a circle divided by its width: always 3.14159…', '円周 ÷ 直径。どの円でも 3.14159… です。'), life: tr('A bicycle wheel 70 cm wide moves π × 70 ≈ 220 cm in one turn.', '直径 70 cm の自転車の車輪は 1 回転で π × 70 ≈ 220 cm 進む。'), f: 'C = 2πr,   S = πr²', ex: ['pi', '2 × pi × 5', 'pi × 5^2'], err: tr('Using the diameter for r: the area of a circle 10 wide is π × 5², not π × 10².', '直径を r に使う：直径 10 の円の面積は π × 10² ではなく π × 5²。'), rel: ['flat', 'rad', 'solids'] },
+    { id: 'abs', lv: 'jh', t: tr('Absolute value |x|', '絶対値 |x|'), one: tr('How far a number is from 0, without its sign.', '0 からの距離。符号をとった大きさです。'), life: tr('From −3 °C to 7 °C is |7 − (−3)| = 10 degrees.', '−3 °C から 7 °C までは |7 − (−3)| = 10 度。'), f: '|x| = x (x ≥ 0),  −x (x < 0)', ex: ['abs(-7)', 'abs(3 - 10)', 'abs(3 + 4i)'], err: tr('|a + b| is not always |a| + |b|: |3 + (−5)| = 2, but 3 + 5 = 8.', '|a + b| はいつも |a| + |b| ではない：|3 + (−5)| = 2、3 + 5 = 8。'), rel: ['neg', 'complex'], g: ['abs(x)', -5, 5] },
+    { id: 'round', lv: 'jh', t: tr('Rounding and significant digits', '四捨五入と有効数字'), one: tr('Keep the digits that mean something; 5 and up rounds up.', '意味のある桁だけ残します。5 以上は切り上げます。'), life: tr('A ruler marked in mm: 12.3 cm has 3 significant digits.', 'mm 目盛りの定規で 12.3 cm と読めば有効数字 3 桁。'), f: 'round(2.5) = 3,   trunc(−2.7) = −2', ex: ['round(2.5)', 'round(3.14159 × 100) / 100', 'trunc(-2.7)'], err: tr('Rounding in the middle of a calculation: keep all digits and round the answer.', '途中で丸める：途中はすべての桁で計算し、答えだけ丸めます。'), rel: ['sci', 'frac'] },
+    { id: 'gcd', lv: 'jh', t: tr('Greatest common divisor and least common multiple', '最大公約数と最小公倍数'), one: tr('The largest number dividing both, and the smallest number both divide.', '両方を割り切る最大の数と、両方で割り切れる最小の数です。'), life: tr('Buses every 12 and 18 minutes leave together again after lcm = 36 minutes.', '12 分おきと 18 分おきのバスは、最小公倍数の 36 分後にまた同時に出る。'), f: 'gcd(a, b) × lcm(a, b) = a × b', ex: ['gcd(12, 18)', 'lcm(12, 18)', 'gcd(84, 126)'], err: tr('Mixing them up: the lcm is never smaller than the numbers, the gcd never larger.', '取り違える：最小公倍数は元の数より小さくならず、最大公約数は大きくならない。'), rel: ['factors', 'frac', 'mod'] },
+    { id: 'factors', lv: 'jh', t: tr('Prime factorization', '素因数分解'), one: tr('Every whole number above 1 is a product of primes in only one way.', '1 より大きい整数は、素数のかけ算でただ 1 通りに表せます。'), life: tr('360 = 2³ × 3² × 5: so 360 has (3+1)(2+1)(1+1) = 24 divisors.', '360 = 2³ × 3² × 5：約数は (3+1)(2+1)(1+1) = 24 個。'), f: '360 = 2³ × 3² × 5', ex: ['360 to factors', 'isprime(97)', '1001 to factors'], err: tr('1 is not a prime; 2 is the only even prime.', '1 は素数ではない。偶数の素数は 2 だけ。'), rel: ['gcd', 'mod'] },
+    { id: 'mod', lv: 'jh', t: tr('Remainder (mod)', '余り（mod）'), one: tr('What is left after dividing whole numbers.', '整数どうしで割ったときの残りです。'), life: tr('100 days after a Monday: 100 mod 7 = 2, so a Wednesday.', '月曜の 100 日後：100 mod 7 = 2 なので水曜日。'), f: 'a = b × q + r,   0 ≤ r < b', ex: ['mod(17, 5)', 'mod(100, 7)', 'mod(-7, 3)'], err: tr('With negative numbers: mod(−7, 3) is 2 here (−7 = 3 × (−3) + 2), not −1.', '負の数：ここでは mod(−7, 3) は −1 ではなく 2（−7 = 3 × (−3) + 2）。'), rel: ['gcd', 'date'] },
+    { id: 'eqlin', lv: 'jh', t: tr('Linear equations', '一次方程式'), one: tr('Find the x that makes both sides equal; do the same thing to both sides.', '両辺が等しくなる x を求めます。両辺に同じことをします。'), life: tr('A taxi: 500 to start and 100 per km; 1700 paid: 500 + 100x = 1700, x = 12 km.', 'タクシー：初乗り 500 円、1 km 100 円で 1700 円：500 + 100x = 1700、x = 12 km。'), f: 'ax + b = c  →  x = (c − b) / a', ex: ['solve(500 + 100x = 1700)', 'solve(3(x - 2) = x + 4)'], err: tr('Not changing the sign when a term moves to the other side.', '移項するときに符号を変え忘れる。'), rel: ['system', 'quad', 'practice'] },
+    { id: 'system', lv: 'jh', t: tr('Systems of equations', '連立方程式'), one: tr('Two unknowns need two equations; remove one unknown to find the other.', '未知数が 2 つなら式も 2 つ。1 つを消してもう 1 つを求めます。'), life: tr('10 tickets, adults 800 and children 500, 6500 in all: x + y = 10, 800x + 500y = 6500.', '大人 800 円、子ども 500 円で 10 枚 6500 円：x + y = 10、800x + 500y = 6500。'), f: 'x + y = 10,  800x + 500y = 6500  →  x = 5, y = 5', ex: ['multisolve([x + y = 10, 800x + 500y = 6500], [x, y])', 'multisolve([x + y = 10, x - y = 2], [x, y])'], err: tr('Checking only one equation: put the answer into both.', '片方の式だけで確かめる：答えは両方の式に入れて確かめます。'), rel: ['eqlin', 'matrix'] },
+    { id: 'graph', lv: 'jh', t: tr('Functions and graphs', '関数とグラフ'), one: tr('y = f(x) gives one y for each x; the points (x, y) draw the graph.', 'y = f(x) は x ごとに y が 1 つ決まる式。点 (x, y) を集めるとグラフになります。'), life: tr('A phone plan: 1000 a month plus 200 per GB: y = 200x + 1000, a straight line.', 'スマホ料金：月 1000 円 + 1 GB 200 円：y = 200x + 1000 は直線。'), f: 'y = ax + b  (a: slope, b: where it meets the y axis)', ex: ['200 × 3 + 1000', 'solve(200x + 1000 = 2400)'], err: tr('Mixing up x and y when reading a point (3, 7): x = 3 across, y = 7 up.', '点 (3, 7) の読み違い：横が x = 3、縦が y = 7。'), rel: ['eqlin', 'quad', 'graph3d'], g: ['2x + 1', -4, 4] },
+    { id: 'pythag', lv: 'jh', t: tr('Pythagorean theorem', '三平方の定理'), one: tr('In a right triangle, a² + b² = c², with c the longest side.', '直角三角形では a² + b² = c²（c は斜辺）。'), life: tr('A TV 88 cm wide and 50 cm high: the diagonal is √(88² + 50²) ≈ 101 cm (40 inches).', '幅 88 cm、高さ 50 cm のテレビの対角線は √(88² + 50²) ≈ 101 cm（40 型）。'), f: 'c = √(a² + b²)', ex: ['sqrt(3^2 + 4^2)', 'hypot(88, 50)', 'sqrt(13^2 - 5^2)'], err: tr('It holds only with a right angle, and c must be the side opposite it.', '直角があるときだけ。c は直角の向かいの辺。'), rel: ['sqrt', 'sin', 'flat'] },
+    { id: 'units', lv: 'jh', t: tr('Converting units', '単位の換算'), one: tr('Multiply by a factor that equals 1 (1 km = 1000 m); temperatures also add an offset.', '1 に等しい比（1 km = 1000 m）をかけます。温度はずれも足します。'), life: tr('A 5 km run is about 3.11 miles; 100 °F is about 37.8 °C.', '5 km 走は約 3.11 マイル。100 °F は約 37.8 °C。'), f: '°C = (°F − 32) × 5/9,   1 mi = 1.609344 km', ex: ['5 km to mi', '100 °F to °C', '1 kWh to J'], err: tr('°F to °C is not only a factor: (100 − 32) × 5/9, not 100 × 5/9.', '°F → °C は比だけではない：100 × 5/9 ではなく (100 − 32) × 5/9。'), rel: ['sci', 'physics'], tool: 'convert' },
+    { id: 'expand', lv: 'jh', t: tr('Expanding and factoring', '展開と因数分解'), one: tr('Expanding opens the parentheses; factoring writes a sum as a product again.', '展開はかっこを外すこと、因数分解は和をかけ算の形に戻すことです。'), life: tr('98 × 102 = (100 − 2)(100 + 2) = 10000 − 4 = 9996, in your head.', '98 × 102 = (100 − 2)(100 + 2) = 10000 − 4 = 9996（暗算できる）。'), f: '(a + b)(a − b) = a² − b²,   (a + b)² = a² + 2ab + b²', ex: ['98 × 102', '(x^2 - 1) to factors', '(x^2 + 5x + 6) to factors'], err: tr('(a + b)² is not a² + b²: the middle term 2ab is forgotten.', '(a + b)² を a² + b² としてしまう（2ab を忘れる）。'), rel: ['quad', 'factors'] },
+    { id: 'flat', lv: 'jh', t: tr('Areas of flat shapes', '平面図形の面積'), one: tr('How many unit squares cover a shape: a triangle is half of a rectangle.', '単位の正方形が何個分か。三角形は長方形の半分です。'), life: tr('A room 3.6 m × 2.7 m is 9.72 m², about 6 tatami mats.', '3.6 m × 2.7 m の部屋は 9.72 m²、約 6 畳。'), f: tr('triangle ½ × base × height, trapezoid ½(a + b)h, circle πr²', '三角形 ½ × 底辺 × 高さ、台形 ½(a + b)h、円 πr²'), ex: ['3.6 × 2.7', '1/2 × 6 × 4', 'pi × 3^2'], err: tr('Using a slanted side instead of the height in ½ × base × height.', '½ × 底辺 × 高さ で、高さの代わりに斜めの辺を使う。'), rel: ['pi', 'pythag', 'solids'], tool: 'flat' },
+    { id: 'solids', lv: 'jh', t: tr('Volumes of solids', '立体の体積'), one: tr('A prism is base × height; a cone or pyramid is a third of that.', '柱体は 底面積 × 高さ、錐体はその 1/3 です。'), life: tr('A cup 8 cm wide and 10 cm high holds π × 4² × 10 ≈ 503 mL.', '直径 8 cm、高さ 10 cm のコップは π × 4² × 10 ≈ 503 mL。'), f: tr('cylinder πr²h, cone ⅓πr²h, sphere ⁴⁄₃πr³', '円柱 πr²h、円錐 ⅓πr²h、球 ⁴⁄₃πr³'), ex: ['pi × 4^2 × 10', '1/3 × pi × 3^2 × 4', '4/3 × pi × 2^3'], err: tr('Forgetting the ⅓ of a cone, or using the diameter as r.', '錐体の ⅓ を忘れる、直径を r に使う。'), rel: ['flat', 'pi', 'tanks'], tool: 'solids' },
+    { id: 'sin', lv: 'hs', t: tr('Sine (sin)', 'サイン（sin）'), one: tr('In a right triangle, the side opposite the angle divided by the longest side; on a circle, the height.', '直角三角形で 向かいの辺 ÷ 斜辺。円の上では点の高さです。'), life: tr('A ramp 4 m long at 5°: it rises 4 × sin 5° ≈ 0.35 m.', '長さ 4 m、5° のスロープは 4 × sin 5° ≈ 0.35 m 上がる。'), f: 'sin θ = a / c,   sin²θ + cos²θ = 1', ex: ['sin(30°)', '4 × sin(5°)', 'sin(pi/6 rad)'], err: tr('Degrees and radians: sin(30) in radians is −0.988, not 0.5; write 30°.', '度とラジアン：ラジアンの sin(30) は 0.5 ではなく −0.988。30° と書きます。'), rel: ['cos', 'tan', 'rad'], g: ['sin(x)', -7, 7] },
+    { id: 'cos', lv: 'hs', t: tr('Cosine (cos)', 'コサイン（cos）'), one: tr('The side next to the angle divided by the longest side; on a circle, the distance across.', '隣の辺 ÷ 斜辺。円の上では点の横の位置です。'), life: tr('A ladder 5 m long at 70° stands cos 70° × 5 ≈ 1.7 m from the wall.', '長さ 5 m のはしごを 70° に立てると、壁から 5 × cos 70° ≈ 1.7 m。'), f: 'cos θ = b / c,   c² = a² + b² − 2ab cos C', ex: ['cos(60°)', '5 × cos(70°)', 'cos(0°)'], err: tr('cos 60° is 1/2 and sin 60° is √3/2: not the other way round.', 'cos 60° は 1/2、sin 60° は √3/2（逆にしない）。'), rel: ['sin', 'tan', 'pythag'], g: ['cos(x)', -7, 7] },
+    { id: 'tan', lv: 'hs', t: tr('Tangent (tan)', 'タンジェント（tan）'), one: tr('The opposite side divided by the side next to the angle: the steepness of a slope.', '向かいの辺 ÷ 隣の辺。坂の傾きの大きさです。'), life: tr('You stand 20 m from a tree and look up at 35°: it is 20 × tan 35° ≈ 14 m tall.', '木から 20 m 離れて 35° 見上げると、高さは 20 × tan 35° ≈ 14 m。'), f: 'tan θ = sin θ / cos θ', ex: ['tan(45°)', '20 × tan(35°)', 'tan(60°)'], err: tr('tan 90° has no value: the slope is straight up.', 'tan 90° は値がない（真上を向いている）。'), rel: ['sin', 'cos', 'asin'], g: ['tan(x)', -4.5, 4.5] },
+    { id: 'asin', lv: 'hs', t: tr('Inverse trigonometric functions', '逆三角関数'), one: tr('They give the angle back: asin(0.5) is 30°.', '値から角度を求めます：asin(0.5) は 30°。'), life: tr('A road rises 1 m every 10 m: its angle is atan(0.1) ≈ 5.7°.', '10 m 進んで 1 m 上がる道の角度は atan(0.1) ≈ 5.7°。'), f: 'θ = asin(a / c) = atan(a / b)', ex: ['asin(0.5) to deg', 'atan(0.1) to deg', 'acos(0.5) to deg'], err: tr('asin only takes values from −1 to 1; sin⁻¹ means asin, not 1/sin.', 'asin は −1 〜 1 だけ。sin⁻¹ は asin のことで 1/sin ではない。'), rel: ['sin', 'tan', 'rad'], g: ['atan(x)', -6, 6] },
+    { id: 'rad', lv: 'hs', t: tr('Degrees and radians', '度とラジアン'), one: tr('A full turn is 360° or 2π radians; a radian is the angle of an arc as long as the radius.', '1 回転は 360°、つまり 2π ラジアン。半径と同じ長さの弧の角が 1 ラジアン。'), life: tr('Calculus (derivatives of sin and cos) uses radians: the setting RAD.', '微分・積分（sin や cos の微分）はラジアンで考えます：設定の RAD。'), f: '180° = π rad,   x° = x × π / 180 rad', ex: ['30° to rad', 'pi rad to deg', '1 rad to deg'], err: tr('Leaving the setting in degrees for calculus: diff(sin(x)) gets a factor π/180.', '度のまま微分する：diff(sin(x)) に π/180 が付く。'), rel: ['sin', 'pi', 'diff'] },
+    { id: 'log', lv: 'hs', t: tr('Logarithm (log₁₀)', '常用対数（log₁₀）'), one: tr('log₁₀ x asks: 10 to which power is x? It counts the digits.', 'log₁₀ x は「10 を何乗すると x か」。桁数を数えます。'), life: tr('Earthquakes and sound: 10 times stronger is +1 magnitude, +10 dB.', '地震や音：10 倍強いとマグニチュード +1、+10 dB。'), f: '10ˣ = y  ⇔  x = log₁₀ y,   log(ab) = log a + log b', ex: ['log10(1000)', 'log10(2)', 'log10(2^30)'], err: tr('log(a + b) is not log a + log b; only a product splits into a sum.', 'log(a + b) は log a + log b ではない。和になるのは積のとき。'), rel: ['ln', 'pow', 'sci'], g: ['log10(x)', 0.05, 10] },
+    { id: 'ln', lv: 'hs', t: tr('Natural logarithm (ln) and e', '自然対数（ln）と e'), one: tr('ln x asks: e (2.71828…) to which power is x?', 'ln x は「e（2.71828…）を何乗すると x か」。'), life: tr('Money doubles at 7% a year in ln 2 / ln 1.07 ≈ 10.2 years.', '年 7% で増えるお金が 2 倍になるのは ln 2 / ln 1.07 ≈ 10.2 年。'), f: 'eˣ = y  ⇔  x = ln y,   (ln x)′ = 1 / x', ex: ['ln(e^2)', 'ln(2) / ln(1.07)', 'e'], err: tr('ln of 0 or of a negative number has no real value.', '0 や負の数の ln は実数の値がない。'), rel: ['log', 'exp', 'savings'], g: ['ln(x)', 0.05, 10] },
+    { id: 'exp', lv: 'hs', t: tr('Exponential function (eˣ)', '指数関数（eˣ）'), one: tr('Growth that is proportional to what is there: it doubles again and again.', '今ある量に比例して増える変化。倍々で増えます。'), life: tr('Bacteria doubling every hour: 100 become 100 × 2¹⁰ = 102400 in 10 hours.', '1 時間で 2 倍になる細菌：100 個が 10 時間で 100 × 2¹⁰ = 102400 個。'), f: '(eˣ)′ = eˣ,   eᵃ × eᵇ = eᵃ⁺ᵇ', ex: ['exp(1)', '100 × 2^10', 'exp(ln(5))'], err: tr('e^(a + b) is eᵃ × eᵇ, not eᵃ + eᵇ.', 'e^(a + b) は eᵃ + eᵇ ではなく eᵃ × eᵇ。'), rel: ['ln', 'pow', 'dsolve'], g: ['exp(x)', -3, 2.5] },
+    { id: 'fact', lv: 'hs', t: tr('Factorial (n!)', '階乗（n!）'), one: tr('n! = n × (n − 1) × … × 1: the number of ways to line up n things.', 'n! = n × (n − 1) × … × 1。n 個を並べる並べ方の数です。'), life: tr('5 runners can finish in 5! = 120 orders.', '5 人のゴールの順番は 5! = 120 通り。'), f: 'n! = n × (n − 1)!,   0! = 1', ex: ['5!', '10!', '0!'], err: tr('0! is 1, not 0 (there is one way to line up nothing).', '0! は 0 ではなく 1（何も並べない並べ方が 1 通り）。'), rel: ['comb', 'prod'] },
+    { id: 'comb', lv: 'hs', t: tr('Permutations and combinations', '順列と組合せ'), one: tr('nPr counts ordered choices of r from n; nCr counts choices where the order does not matter.', 'nPr は n 個から r 個を並べる数、nCr は選ぶだけの数です。'), life: tr('A lottery of 6 numbers from 43: 43C6 = 6096454 tickets to cover them all.', '43 個から 6 個選ぶくじ：43C6 = 6096454 通り。'), f: 'nPr = n! / (n − r)!,   nCr = n! / (r! (n − r)!)', ex: ['perm(5, 2)', 'comb(5, 2)', 'comb(43, 6)'], err: tr('Using nPr when the order does not matter: choosing 2 of 5 is 10, not 20.', '順番が関係ないのに nPr を使う：5 人から 2 人選ぶのは 20 ではなく 10。'), rel: ['fact', 'stats'] },
+    { id: 'quad', lv: 'hs', t: tr('Quadratic equations', '二次方程式'), one: tr('ax² + bx + c = 0 has two solutions, one, or none in the real numbers, as the discriminant says.', 'ax² + bx + c = 0 の実数解は 2 つ・1 つ・なし。判別式で分かります。'), life: tr('A ball thrown up at 20 m/s is at 15 m when 5t² − 20t + 15 = 0: t = 1 s and 3 s.', '秒速 20 m で投げ上げたボールが 15 m の高さ：5t² − 20t + 15 = 0、t = 1 秒と 3 秒。'), f: 'x = (−b ± √(b² − 4ac)) / (2a)', ex: ['solve(x^2 - 5x + 6 = 0)', 'solve(5x^2 - 20x + 15 = 0)', 'solve(x^2 - 2x - 1 = 0)'], err: tr('Dividing both sides by x: the solution x = 0 is lost.', '両辺を x で割る：x = 0 の解がなくなる。'), rel: ['eqlin', 'expand', 'complex', 'graph'], g: ['x^2 - 5x + 6', -1, 6] },
+    { id: 'complex', lv: 'hs', t: tr('Complex numbers (i)', '複素数（i）'), one: tr('i is a number with i² = −1; a + bi are points of a plane.', 'i は i² = −1 となる数。a + bi は平面上の点です。'), life: tr('Alternating current in electronics is calculated with complex numbers.', '電気回路の交流は複素数で計算します。'), f: 'i² = −1,   |a + bi| = √(a² + b²)', ex: ['i^2', '(1 + 2i)(3 - i)', 'sqrt(-4)'], err: tr('√a × √b = √(ab) does not hold for negative a and b: √−1 × √−1 = −1.', 'a, b が負のとき √a × √b = √(ab) は成り立たない：√−1 × √−1 = −1。'), rel: ['quad', 'abs'] },
+    { id: 'seq', lv: 'hs', t: tr('Sums of sequences (Σ)', '数列の和（Σ）'), one: tr('Σ adds up the terms of a sequence from a first to a last index.', 'Σ は数列の項を、初めから終わりまで足し合わせる記号です。'), life: tr('Saving 100 more each day: 100 + 200 + … + 3000 = 46500 in a month.', '毎日 100 円ずつ増やして貯金：100 + 200 + … + 3000 = 46500 円。'), f: 'Σₖ₌₁ⁿ k = n(n + 1) / 2,   Σₖ₌₀ⁿ⁻¹ rᵏ = (rⁿ − 1) / (r − 1)', ex: ['sum(x, 1, 100)', 'sum(100x, 1, 30)', 'sum(2^x, 0, 10)'], err: tr('Counting the terms wrong: from 0 to 10 there are 11 terms.', '項の数え間違い：0 から 10 までは 11 項。'), rel: ['prod', 'int', 'savings'] },
+    { id: 'diff', lv: 'hs', t: tr('Derivatives', '微分'), one: tr('The slope of a curve at a point: how fast y changes when x changes.', '曲線のある点での傾き。x が変わると y がどれだけ速く変わるかです。'), life: tr('The derivative of the distance travelled is the speed.', '進んだ距離を微分すると速さになります。'), f: 'f′(x) = lim (h→0) (f(x + h) − f(x)) / h,   (xⁿ)′ = n xⁿ⁻¹', ex: ['diff(x^3)', 'diff(x^3, x, 1, 2)', 'diff(e^(2x))'], err: tr('The derivative of a product is not the product of the derivatives: (fg)′ = f′g + fg′.', '積の微分は微分の積ではない：(fg)′ = f′g + fg′。'), rel: ['int', 'limit', 'taylor', 'partial'], g: ['x^3 - 3x', -2.5, 2.5] },
+    { id: 'int', lv: 'hs', t: tr('Integrals', '積分'), one: tr('The area under a curve, added up from thin strips; the reverse of the derivative.', '曲線の下の面積を細い短冊で足し合わせたもの。微分の逆です。'), life: tr('Speed over time integrated gives the distance travelled.', '速さを時間で積分すると進んだ距離になります。'), f: '∫ₐᵇ f(x) dx = F(b) − F(a),   F′ = f', ex: ['integrate(x^2, 0, 3)', 'integrate(2x)', 'integrate(1/x, 1, e)'], err: tr('An area below the x axis counts as negative.', 'x 軸より下の面積はマイナスとして数えられる。'), rel: ['diff', 'area2d', 'revolution'], g: ['x^2', 0, 3] },
+    { id: 'sci', lv: 'hs', t: tr('Scientific notation (×10ⁿ)', '指数表記（×10ⁿ）'), one: tr('A number as a × 10ⁿ with 1 ≤ a < 10: very large and very small numbers fit.', 'a × 10ⁿ（1 ≤ a < 10）の形。とても大きい数・小さい数も書けます。'), life: tr('The Earth weighs 5.97 × 10²⁴ kg; a virus is about 1 × 10⁻⁷ m.', '地球の質量は 5.97 × 10²⁴ kg、ウイルスは約 1 × 10⁻⁷ m。'), f: 'aEn = a × 10ⁿ,   (a × 10ᵐ)(b × 10ⁿ) = ab × 10ᵐ⁺ⁿ', ex: ['6.02E23 × 2', '5.97E24 / 7.35E22', '1.5E-3 × 1000'], err: tr('E is ×10, not e (2.718…): 2E3 is 2000.', 'E は ×10 のことで e（2.718…）ではない：2E3 は 2000。'), rel: ['pow', 'log', 'round'] },
+    { id: 'base', lv: 'hs', t: tr('Number bases (binary, hex)', '進数（2 進・16 進）'), one: tr('The same number in other digits: binary uses 0 and 1, hexadecimal 0–9 and A–F.', '同じ数を別の数字で書く方法。2 進は 0 と 1、16 進は 0〜9 と A〜F。'), life: tr('Colors on screens: #FF8800 is red 255, green 136, blue 0.', '画面の色：#FF8800 は 赤 255、緑 136、青 0。'), f: '1011₂ = 1·8 + 0·4 + 1·2 + 1·1 = 11', ex: ['255 to hex', '0b1011', '0x88'], err: tr('Reading 10₂ as ten: in binary it is two.', '2 進の 10 を十と読む：2 進では 2。'), rel: ['pow', 'mod'] },
+    { id: 'vec', lv: 'hs', t: tr('Vectors', 'ベクトル'), one: tr('An arrow with a size and a direction; the dot product tells how much two arrows point the same way.', '大きさと向きをもつ矢印。内積は 2 本の向きのそろい具合です。'), life: tr('Work = force · displacement: pulling a cart at an angle does less work.', '仕事 = 力 · 変位：斜めに引くと仕事は小さくなる。'), f: 'a · b = |a||b| cos θ = a₁b₁ + a₂b₂', ex: ['dot([1, 2], [3, 4])', 'cross([1, 0, 0], [0, 1, 0])', 'sqrt(dot([3, 4], [3, 4]))'], err: tr('The dot product is a number, the cross product a vector.', '内積は数、外積はベクトル。'), rel: ['matrix', 'cos', 'physics'] },
+    { id: 'stats', lv: 'hs', t: tr('Statistics: mean and standard deviation', '統計：平均と標準偏差'), one: tr('The mean is the balance point of the data; the standard deviation says how spread out they are.', '平均はデータのつり合う点、標準偏差は散らばりの大きさです。'), life: tr('Two classes both average 60, but one has scores from 30 to 90: a larger standard deviation.', 'どちらのクラスも平均 60 点でも、30〜90 点に散らばる方が標準偏差は大きい。'), f: 'x̄ = Σx / n,   s = √(Σ(x − x̄)² / (n − 1))', ex: ['mean(2, 4, 4, 4, 5, 5, 7, 9)', 'stdev(2, 4, 4, 4, 5, 5, 7, 9)', 'median(3, 1, 4, 1, 5)'], err: tr('Dividing by n or by n − 1: the sample standard deviation divides by n − 1.', 'n で割るか n − 1 で割るか：標本の標準偏差は n − 1 で割る。'), rel: ['comb', 'graph'], tool: 'stats' },
+    { id: 'physics', lv: 'hs', t: tr('Physics formulas and units', '物理の公式と単位'), one: tr('A formula links quantities; the units must work out too (N = kg·m/s²).', '公式は量どうしの関係。単位もつじつまが合います（N = kg·m/s²）。'), life: tr('A 60 kg person weighs 60 × 9.8 = 588 N on Earth.', '60 kg の人にはたらく重力は 60 × 9.8 = 588 N。'), f: 'F = ma,   v² − v₀² = 2ax', ex: ['60 kg × 9.8 m/s^2 to N', '72 km/h to m/s', '(1/2) × 2 kg × (3 m/s)^2 to J'], err: tr('Mass in grams: use kilograms in F = ma.', '質量をグラムのまま使う：F = ma ではキログラム。'), rel: ['units', 'sci', 'vec'], tool: 'physics' },
+    { id: 'practice', lv: 'jh', t: tr('Is my answer the same value?', '答えは同じ値？'), one: tr('Different-looking answers can be equal: 6/4, 3/2 and 1.5 are one number.', '見た目が違っても同じ値の答えがあります：6/4、3/2、1.5 は同じ数。'), life: tr('Two expressions are the same function when they agree at every x: 2(x + 1) and 2x + 2.', '2 つの式がどの x でも同じ値なら同じ関数：2(x + 1) と 2x + 2。'), f: '6/4 = 3/2 = 1.5', ex: ['6/4 - 3/2', '2(3 + 1) - (2 × 3 + 2)'], err: tr('Rounding: 0.333 is not 1/3.', '丸めた答え：0.333 は 1/3 ではない。'), rel: ['eqlin', 'quad', 'diff'], tool: 'practice' },
+    { id: 'limit', lv: 'uni', t: tr('Limits', '極限'), one: tr('The value an expression comes near to as x comes near to a point, or grows without end.', 'x がある値に近づく（または限りなく大きくなる）とき、式が近づく値です。'), life: tr('Interest added more and more often: (1 + 1/n)ⁿ comes near to e = 2.718…', '利息をつける回数を増やすと (1 + 1/n)ⁿ は e = 2.718… に近づく。'), f: 'lim (x→∞) (1 + 1/x)ˣ = e', ex: ['limit((1 + 1/x)^x, ∞)', 'limit((x^2 - 1)/(x - 1), 1)', 'limit(1/x, ∞)'], err: tr('Putting the point in when it gives 0/0: the limit can still exist (here 2).', '0/0 になるのにそのまま代入する：それでも極限はある（ここでは 2）。'), rel: ['diff', 'seq', 'ln'], g: ['(x^2 - 1)/(x - 1)', -2, 4] },
+    { id: 'taylor', lv: 'uni', t: tr('Taylor series', 'テイラー展開'), one: tr('A smooth function written as a polynomial near a point, from its derivatives.', 'なめらかな関数を、ある点の近くで導関数から作る多項式で表すことです。'), life: tr('Calculators work out sin and eˣ with such polynomials; sin x ≈ x for small angles.', '電卓は sin や eˣ をこうした多項式で計算する。小さい角では sin x ≈ x。'), f: 'f(x) = f(a) + f′(a)(x − a) + f″(a)(x − a)²/2! + …', ex: ['taylor(e^x, x, 0, 4)', 'taylor(ln(1 + x), x, 0, 3)'], err: tr('Using a few terms far from the point: the error grows quickly.', '点から遠いところで少ない項を使う：誤差が急に大きくなる。'), rel: ['diff', 'exp', 'sin'], g: ['exp(x)', -2, 2] },
+    { id: 'prod', lv: 'uni', t: tr('Products of sequences (Π)', '数列の積（Π）'), one: tr('Π multiplies the terms of a sequence, as Σ adds them.', 'Σ が足すように、Π は数列の項をかけ合わせます。'), life: tr('Growth of 3%, 5% and 2% in three years: 1.03 × 1.05 × 1.02 ≈ 1.103, +10.3% in all.', '3 年で 3%・5%・2% の成長：1.03 × 1.05 × 1.02 ≈ 1.103、全体で +10.3%。'), f: 'Πₖ₌₁ⁿ k = n!', ex: ['product(x, 1, 5)', '1.03 × 1.05 × 1.02', 'product(2x - 1, 1, 4)'], err: tr('Adding the percentages (3 + 5 + 2 = 10%) instead of multiplying the factors.', '割合を足してしまう（3 + 5 + 2 = 10%）：かけ算で重ねます。'), rel: ['seq', 'fact', 'savings'] },
+    { id: 'dsolve', lv: 'uni', t: tr('Differential equations', '微分方程式'), one: tr('An equation for a function and its derivatives: it says how something changes.', '関数とその導関数の関係式。ものの変わり方を表します。'), life: tr('Coffee cools faster when hotter: dT/dt = −k(T − 20).', 'コーヒーは熱いほど速く冷める：dT/dt = −k(T − 20)。'), f: 'y′ = ky  →  y = C eᵏˣ', ex: ['dsolve(diff(y, x) = y)', 'dsolve(diff(y, x) = 2x)'], err: tr('Forgetting the constant C: many functions fit until a starting value is given.', '定数 C を忘れる：初めの値が決まるまで、答えはたくさんある。'), rel: ['exp', 'diff', 'int'] },
+    { id: 'matrix', lv: 'uni', t: tr('Matrices', '行列'), one: tr('A table of numbers; multiplying a matrix by a vector moves, turns or stretches it.', '数を表に並べたもの。行列とベクトルのかけ算で移動・回転・拡大ができます。'), life: tr('Game graphics turn every point of a 3D model with a matrix.', 'ゲームの画面は 3D の点を行列で回して描いています。'), f: '(AB)ᵢⱼ = Σₖ AᵢₖBₖⱼ', ex: ['[1, 2; 3, 4] × [5; 6]', 'transpose([1, 2; 3, 4])', '[1, 2; 3, 4] × [1, 0; 0, 1]'], err: tr('Order matters: AB is usually not BA.', '順番が大事：AB と BA はふつう違う。'), rel: ['det', 'inverse', 'system', 'vec'] },
+    { id: 'det', lv: 'uni', t: tr('Determinant', '行列式'), one: tr('A number of a square matrix: how much it stretches areas; 0 means it squashes flat.', '正方行列の値。面積を何倍にするかを表し、0 なら押しつぶします。'), life: tr('A system of equations has exactly one solution when the determinant is not 0.', '連立方程式の解がただ 1 つになるのは、行列式が 0 でないとき。'), f: 'det [a, b; c, d] = ad − bc', ex: ['det([1, 2; 3, 4])', 'det([2, 0, 0; 0, 3, 0; 0, 0, 4])', 'det([1, 2; 2, 4])'], err: tr('det(A + B) is not det A + det B.', 'det(A + B) は det A + det B ではない。'), rel: ['matrix', 'inverse', 'eigen'] },
+    { id: 'inverse', lv: 'uni', t: tr('Inverse matrix', '逆行列'), one: tr('The matrix that undoes A: A⁻¹A = I; it exists when det A ≠ 0.', 'A を元に戻す行列：A⁻¹A = I。det A ≠ 0 のときだけあります。'), life: tr('Solving Ax = b at once: x = A⁻¹b.', '連立方程式 Ax = b を一度に解く：x = A⁻¹b。'), f: '[a, b; c, d]⁻¹ = 1/(ad − bc) [d, −b; −c, a]', ex: ['inverse([1, 2; 3, 4])', 'inverse([2, 0; 0, 4])', 'inverse([1, 2; 3, 4]) × [5; 6]'], err: tr('Taking 1 over each element: that is not the inverse.', '要素ごとに逆数をとる：それは逆行列ではない。'), rel: ['det', 'matrix', 'system'] },
+    { id: 'eigen', lv: 'uni', t: tr('Eigenvalues', '固有値'), one: tr('Numbers λ with Av = λv: directions the matrix only stretches.', 'Av = λv となる λ。行列が向きを変えずに伸ばすだけの方向です。'), life: tr('Vibrations of a bridge and Google’s first ranking of pages come from eigenvalues.', '橋の揺れ方や、ウェブページの順位付けに使われます。'), f: 'det(A − λI) = 0', ex: ['solve(det([2, 1; 1, 2] - x × identity(2)) = 0)', 'solve(det([4, 1; 2, 3] - x × identity(2)) = 0)'], err: tr('Forgetting the λ on every diagonal element of A − λI.', 'A − λI で対角のすべてから λ を引き忘れる。'), rel: ['det', 'matrix'] },
+    { id: 'partial', lv: 'uni', t: tr('Partial derivatives', '偏微分'), one: tr('For a function of several letters: the derivative by one, the others held still.', '文字が複数ある関数を、1 つの文字で微分（ほかは止めて考える）。'), life: tr('How the area of a box’s base x·y changes with x alone: ∂(xy)/∂x = y.', '箱の底面積 x·y が x だけで変わる速さ：∂(xy)/∂x = y。'), f: '∂f/∂y,   ∂(x²y)/∂y = x²', ex: ['diff(x^2 y, y)', 'diff(x^2 y, x)'], err: tr('Treating the other letters as 0 instead of as constants.', 'ほかの文字を定数ではなく 0 として扱う。'), rel: ['diff', 'graph3d'] },
+    { id: 'graph3d', lv: 'uni', t: tr('Surfaces z = f(x, y)', '曲面 z = f(x, y)'), one: tr('A height for every point (x, y): a landscape you can turn around.', '点 (x, y) ごとの高さ。回して見られる地形のような面です。'), life: tr('A map of heights, or the cost of a product as two prices change.', '地図の標高や、2 つの値段で決まる費用のグラフ。'), f: 'z = x² + y²  (a bowl)', ex: ['3^2 + 4^2'], err: tr('Reading it from one side only: turn it to see its shape.', '一方向からだけ見る：回して形を確かめます。'), rel: ['graph', 'partial'] },
+    { id: 'area2d', lv: 'uni', t: tr('Area between curves and arc length', '曲線間の面積と曲線の長さ'), one: tr('Integrate the top curve minus the bottom one; a length adds up tiny straight pieces.', '上の曲線 − 下の曲線を積分します。長さは小さな直線を足し合わせます。'), life: tr('The area of a curved garden bed, or the length of a cable that sags.', '曲がった花壇の面積や、たるんだケーブルの長さ。'), f: 'S = ∫ₐᵇ (f − g) dx,   L = ∫ₐᵇ √(1 + f′²) dx', ex: ['integrate(x - x^2, 0, 1)', 'integrate(sqrt(1 + (2x)^2), 0, 1)'], err: tr('Not finding where the curves cross: the top and bottom can swap.', '交点を求めない：上と下が入れ替わることがある。'), rel: ['int', 'revolution'], g: ['x - x^2', -0.2, 1.2], tool: 'area2d' },
+    { id: 'revolution', lv: 'uni', t: tr('Solids of revolution', '回転体の体積'), one: tr('A curve turned around an axis makes a solid; add up thin discs of area πy².', '曲線を軸のまわりに回してできる立体。面積 πy² の薄い円板を足します。'), life: tr('Vases, bottles and turned parts on a lathe.', '花瓶やびん、旋盤で削った部品。'), f: 'V = π ∫ₐᵇ f(x)² dx', ex: ['pi × integrate(x, 0, 4)', 'pi × integrate((sqrt(4 - x^2))^2, -2, 2)'], err: tr('Forgetting to square f(x), or the π.', 'f(x) の 2 乗や π を忘れる。'), rel: ['int', 'solids', 'profile'], g: ['sqrt(x)', 0, 4], tool: 'revolution' },
+    { id: 'price', lv: 'work', t: tr('Discount and tax', '割引と税'), one: tr('A discount multiplies by (1 − d), a tax by (1 + t), one after the other.', '割引は (1 − d) 倍、税は (1 + t) 倍。順にかけます。'), life: tr('2980 with 20% off and 10% tax: 2980 × 0.8 × 1.1 = 2622.4.', '2980 円の 2 割引に消費税 10%：2980 × 0.8 × 1.1 = 2622.4 円。'), f: 'P × (1 − d) × (1 + t)', ex: ['2980 × 0.8 × 1.1', '1100 / 1.1'], err: tr('Taking the tax off by subtracting 10%: 1100 − 10% = 990, but the price before tax is 1100 / 1.1 = 1000.', '税抜きを 10% 引きで出す：1100 − 10% = 990 だが、税抜きは 1100 / 1.1 = 1000。'), rel: ['percent', 'unitprice'], tool: 'price' },
+    { id: 'unitprice', lv: 'work', t: tr('Unit price', '単価'), one: tr('Price divided by amount: compare per 100 g or per liter.', '値段 ÷ 量。100 g あたりや 1 L あたりで比べます。'), life: tr('500 g for 398 or 1.2 kg for 898: 79.6 and 74.8 per 100 g; the big pack is cheaper.', '500 g 398 円と 1.2 kg 898 円：100 g あたり 79.6 円と 74.8 円で大袋が安い。'), f: tr('unit price = price / amount', '単価 = 値段 ÷ 量'), ex: ['398 / 500 × 100', '898 / 1200 × 100'], err: tr('Comparing grams with kilograms without converting.', 'g と kg をそろえずに比べる。'), rel: ['price', 'frac'], tool: 'unitprice' },
+    { id: 'split', lv: 'work', t: tr('Splitting a bill', '割り勘'), one: tr('Total divided by people; rounding up leaves a little over.', '合計 ÷ 人数。切り上げると少し余ります。'), life: tr('12800 for 6 people: 2133.3…, so 2200 each leaves 400 over.', '12800 円を 6 人で：2133.3… なので 1 人 2200 円だと 400 円余る。'), f: 'ceil(total / n / 100) × 100', ex: ['12800 / 6', 'ceil(12800 / 6 / 100) × 100', '2200 × 6 - 12800'], err: tr('Rounding each share down: the total is then short.', '1 人分を切り捨てる：合計が足りなくなる。'), rel: ['round', 'mod'], tool: 'split' },
+    { id: 'loan', lv: 'work', t: tr('Loans: equal monthly payments', 'ローン（元利均等返済）'), one: tr('Each payment is the same; at first most of it is interest, later most is the loan itself.', '毎月の返済額は同じ。初めは利息が多く、後になるほど元金が多くなります。'), life: tr('30 million at 1% a year over 35 years: about 84686 a month.', '3000 万円を年 1%、35 年で借りると月約 84686 円。'), f: 'M = P r (1 + r)ⁿ / ((1 + r)ⁿ − 1),  r = year rate / 12', ex: ['30000000 × (0.01/12) × (1 + 0.01/12)^420 / ((1 + 0.01/12)^420 - 1)'], err: tr('Using the yearly rate as the monthly one: divide it by 12.', '年利をそのまま月利に使う：12 で割ります。'), rel: ['savings', 'pow', 'seq'], tool: 'loan' },
+    { id: 'savings', lv: 'work', t: tr('Saving and compound interest', '積立と複利'), one: tr('Interest earns interest: the money grows by a factor (1 + r) each period.', '利息にも利息がつきます。毎期 (1 + r) 倍に増えます。'), life: tr('1 million at 5% for 20 years becomes 1000000 × 1.05²⁰ ≈ 2.65 million.', '100 万円を年 5% で 20 年：1000000 × 1.05²⁰ ≈ 265 万円。'), f: 'A = P (1 + r)ⁿ,   monthly a: A = a((1 + r)ⁿ − 1) / r', ex: ['1000000 × 1.05^20', '10000 × ((1 + 0.03/12)^240 - 1) / (0.03/12)', '72 / 6'], err: tr('Simple and compound interest differ more and more with time: 5% for 20 years is ×2.65, not ×2.', '単利と複利の差は年とともに広がる：5% で 20 年は 2 倍ではなく 2.65 倍。'), rel: ['pow', 'ln', 'loan', 'yield'], tool: 'savings' },
+    { id: 'date', lv: 'work', t: tr('Days between dates', '日付の計算'), one: tr('Count days across months of different lengths and leap years; the weekday repeats every 7 days.', '長さの違う月やうるう年をまたいで日数を数えます。曜日は 7 日ごとにくり返します。'), life: tr('From 1 April to 30 June there are 90 days; 90 mod 7 = 6.', '4 月 1 日から 6 月 30 日までは 90 日。90 mod 7 = 6。'), f: tr('leap year: divisible by 4, not by 100 unless by 400', 'うるう年：4 で割り切れ、100 で割り切れない（400 で割り切れれば例外）'), ex: ['30 + 31 + 30 - 1', 'mod(90, 7)'], err: tr('Counting both the first and the last day, or neither: say which you mean.', '初日と最終日の両方を数えるか、どちらも数えないか：どちらかを決めます。'), rel: ['mod', 'time'], tool: 'date' },
+    { id: 'time', lv: 'work', t: tr('Hours and minutes', '時間の計算'), one: tr('Time counts in 60s: 1 h = 60 min, 1 min = 60 s.', '時間は 60 で繰り上がります：1 時間 = 60 分、1 分 = 60 秒。'), life: tr('Work from 9:15 to 17:45 with a 1 h break: 7.5 h, which is 7 h 30 min.', '9:15 から 17:45、休憩 1 時間：7.5 時間 = 7 時間 30 分。'), f: 'h + m/60 + s/3600', ex: ['(17 + 45/60) - (9 + 15/60) - 1', '7.5 h to min', '100 min to h'], err: tr('1.5 hours is 1 h 30 min, not 1 h 50 min.', '1.5 時間は 1 時間 50 分ではなく 1 時間 30 分。'), rel: ['date', 'units'], tool: 'time' },
+    { id: 'pnl', lv: 'work', t: tr('Profit and loss of a stock', '株の損益'), one: tr('(sell price − buy price) × shares − fees; tax is taken from a gain.', '（売値 − 買値）× 株数 − 手数料。利益には税がかかります。'), life: tr('100 shares bought at 1500, sold at 1680, 220 fees: 17780 before tax.', '1500 円で 100 株買い 1680 円で売る、手数料 220 円：税引前 17780 円。'), f: '(S − B) × n − fees', ex: ['(1680 - 1500) × 100 - 220', '17780 × (1 - 0.20315)'], err: tr('Forgetting the fees and the tax when comparing with a bank account.', '預金と比べるときに手数料と税を忘れる。'), rel: ['avgcost', 'percent', 'yield'], tool: 'pnl' },
+    { id: 'avgcost', lv: 'work', t: tr('Average cost', '平均取得単価'), one: tr('A weighted mean: the total paid divided by the total shares.', '加重平均：払った合計 ÷ 株数の合計です。'), life: tr('100 at 1200 and 300 at 1000: (120000 + 300000) / 400 = 1050.', '1200 円で 100 株、1000 円で 300 株：(120000 + 300000) / 400 = 1050 円。'), f: 'Σ(pᵢ nᵢ) / Σ nᵢ', ex: ['(1200 × 100 + 1000 × 300) / 400', '(1200 + 1000) / 2'], err: tr('Taking the plain mean of the prices (1100) without the numbers of shares.', '株数を考えずに値段の平均（1100）をとる。'), rel: ['stats', 'pnl'], tool: 'avgcost' },
+    { id: 'margin', lv: 'work', t: tr('Margin: maintenance ratio', '信用取引の維持率'), one: tr('Your money (deposit plus the profit or loss) divided by the size of the position.', '自分のお金（保証金 + 評価損益）÷ 建玉の大きさ。'), life: tr('1 million deposit, 3 million position, −400000: (1000000 − 400000) / 3000000 = 20%.', '保証金 100 万円で 300 万円の建玉、評価損 40 万円：(1000000 − 400000) / 3000000 = 20%。'), f: '(deposit + P/L) / position', ex: ['(1000000 - 400000) / 3000000 to %'], err: tr('Leverage works both ways: a 10% fall with ×3 is −30% of your money.', 'てこは両方向にはたらく：3 倍で 10% 下がると自分のお金の −30%。'), rel: ['possize', 'carry', 'percent'], tool: 'margin' },
+    { id: 'possize', lv: 'work', t: tr('Position size from a stop', '損切りから株数'), one: tr('Shares = the money you accept to lose ÷ the loss per share at the stop.', '株数 = 許せる損失 ÷ 損切りでの 1 株あたりの損。'), life: tr('Risk 20000, buy at 2500, stop at 2400: 20000 / 100 = 200 shares.', '損失 2 万円まで、2500 円で買い 2400 円で損切り：20000 / 100 = 200 株。'), f: 'n = R / (entry − stop)', ex: ['20000 / (2500 - 2400)', '(2800 - 2500) / (2500 - 2400)'], err: tr('Forgetting that a gap down can pass the stop: the loss can be larger.', '窓を開けて下がると損切りを飛び越えることがある：損は大きくなりうる。'), rel: ['margin', 'pnl'], tool: 'possize' },
+    { id: 'yield', lv: 'work', t: tr('Yield, PER, PBR and growth', '利回り・PER・PBR・成長率'), one: tr('Ratios that compare a price with what it earns or owns; growth over years is a geometric mean.', '株価を利益や資産と比べる比。何年もの成長率は相乗平均で出します。'), life: tr('A price of 2000 with a dividend of 60: 3% yield; 100 to 150 in 5 years: about 8.4% a year.', '株価 2000 円で配当 60 円：利回り 3%。5 年で 100 → 150 は年約 8.4%。'), f: 'yield = D / P,   PER = P / EPS,   CAGR = (end / start)^(1/n) − 1', ex: ['60 / 2000 to %', '(150 / 100)^(1/5) - 1', '2000 / 125'], err: tr('Averaging yearly growth rates plainly: +50% then −50% is −25%, not 0.', '年ごとの成長率をそのまま平均する：+50% のあと −50% は 0 ではなく −25%。'), rel: ['savings', 'pnl', 'prod'], tool: 'yield' },
+    { id: 'carry', lv: 'work', t: tr('Interest by the day', '日割りの金利'), one: tr('Amount × yearly rate × days / 365.', '金額 × 年率 × 日数 / 365。'), life: tr('3 million on margin at 2.8% for 45 days: 3000000 × 0.028 × 45 / 365 ≈ 10356.', '300 万円の信用買い、年 2.8% で 45 日：3000000 × 0.028 × 45 / 365 ≈ 10356 円。'), f: 'A × r × d / 365', ex: ['3000000 × 0.028 × 45 / 365'], err: tr('Counting the days wrong: brokers often count both the start and the settlement day.', '日数の数え間違い：証券会社は受渡日を含めて数えることが多い。'), rel: ['margin', 'date', 'percent'], tool: 'carry' },
+    { id: 'fxstock', lv: 'work', t: tr('Foreign stocks and exchange rates', '外国株と為替'), one: tr('Your return combines the stock and the currency: (1 + a)(1 + b) − 1.', 'リターンは株と為替のかけ算：(1 + a)(1 + b) − 1。'), life: tr('The stock +10% and the dollar −5% against your money: 1.1 × 0.95 − 1 = +4.5%.', '株が +10%、ドルが −5%：1.1 × 0.95 − 1 = +4.5%。'), f: 'value = price × shares × rate', ex: ['1.1 × 0.95 - 1', '185.5 × 20 × 150'], err: tr('Adding the two changes (10% − 5% = 5%) instead of multiplying them.', '2 つの変化を足す（10% − 5% = 5%）：かけ算で重ねます。'), rel: ['prod', 'units', 'pnl'], tool: 'fxstock' },
+    { id: 'tanks', lv: 'work', t: tr('Liquid in a tank', '容器の液量'), one: tr('In a lying cylinder the liquid’s cross-section is a segment of a circle; times the length gives the volume.', '横置きの円柱では液の断面は弓形。長さをかけると体積です。'), life: tr('A tank 1 m wide and 2 m long, filled 0.25 m high, holds about 0.31 m³ (307 L).', '直径 1 m、長さ 2 m のタンクに高さ 0.25 m：約 0.31 m³（307 L）。'), f: 'V = L (r² acos((r − h)/r) − (r − h)√(2rh − h²))', ex: ['pi × 0.5^2 × 2', 'pi × 0.5^2 × 2 / 2'], err: tr('Taking the level as a share of the volume: half the height is half full only in the middle.', '液面の高さの割合を体積の割合とする：高さ半分で半分になるのは真ん中だけ。'), rel: ['solids', 'int', 'sections'], tool: 'tanks' },
+    { id: 'sections', lv: 'work', t: tr('Volume from measured sections', '測った断面から体積'), one: tr('Areas measured at steps along a length, added like an integral (trapezoid or Simpson).', '長さ方向に一定間隔で測った断面積を、積分のように足し合わせます（台形・シンプソン）。'), life: tr('Earth for a road: sections of 12, 15 and 11 m² every 20 m: about 20 × (12 + 2 × 15 + 11) / 2 = 530 m³.', '道路の土量：20 m ごとに 12・15・11 m²：約 20 × (12 + 2 × 15 + 11) / 2 = 530 m³。'), f: 'V ≈ h (A₀/2 + A₁ + … + Aₙ/2)', ex: ['20 × (12 + 2 × 15 + 11) / 2', '20 / 3 × (12 + 4 × 15 + 11)'], err: tr('Steps that are too wide for a shape that changes quickly: measure more often.', '形が急に変わるのに間隔が広すぎる：もっと細かく測ります。'), rel: ['int', 'tanks', 'profile'], tool: 'sections' },
+    { id: 'profile', lv: 'work', t: tr('Solid from a measured profile', '輪郭から回転体'), one: tr('Diameters measured along an axis; each step is a frustum of a cone.', '軸に沿って測った直径。各区間を円錐台として足します。'), life: tr('A vase: diameters 8, 12 and 6 cm every 10 cm hold about 1.6 L.', '花瓶：10 cm ごとに直径 8・12・6 cm で約 1.6 L。'), f: 'V = π h (d₁² + d₁d₂ + d₂²) / 12', ex: ['pi × 10 × (8^2 + 8 × 12 + 12^2) / 12 + pi × 10 × (12^2 + 12 × 6 + 6^2) / 12'], err: tr('Using the radius in a formula written for the diameter (or the other way).', '直径の式に半径を入れる（またはその逆）。'), rel: ['revolution', 'solids', 'sections'], tool: 'profile' },
+    { id: 'memo', lv: 'work', t: tr('Names and totals in calculation notes', '計算メモの名前と合計'), one: tr('A name holds a value (rent = 85000) and later lines use it; a total adds the lines above.', '名前に値を入れ（家賃 = 85000）、下の行で使います。合計は上の行を足します。'), life: tr('Rent, electricity and water, then the total and × 12 for a year.', '家賃・電気・水道、合計、× 12 で 1 年分。'), f: 'total = Σ lines,   ans = the line above', ex: ['85000 + 6200 + 3100', '(85000 + 6200 + 3100) × 12'], err: tr('Changing a value and forgetting that the lines below follow it: here they do.', '値を変えたとき下の行も変わることを忘れる（このメモでは自動で変わります）。'), rel: ['order', 'stats'], tool: 'memo' }
+  ];
+  // the functions of the list that have a card of their own
+  const FN_CARD = {'sqrt': 'sqrt', 'root': 'sqrt', 'cbrt': 'cbrt', 'abs': 'abs', 'round': 'round', 'trunc': 'round', 'floor': 'round', 'ceil': 'round', 'gcd': 'gcd', 'lcm': 'gcd', 'isprime': 'factors', 'nextprime': 'factors', 'prevprime': 'factors', 'mod': 'mod', 'rem': 'mod', 'solve': 'eqlin', 'multisolve': 'system', 'solve2': 'system', 'hypot': 'pythag', 'sin': 'sin', 'cos': 'cos', 'tan': 'tan', 'asin': 'asin', 'acos': 'asin', 'atan': 'asin', 'arcsin': 'asin', 'arccos': 'asin', 'arctan': 'asin', 'atan2': 'asin', 'deg': 'rad', 'rad': 'rad', 'log10': 'log', 'log2': 'log', 'log': 'log', 'ln': 'ln', 'exp': 'exp', 'factorial': 'fact', 'gamma': 'fact', 'comb': 'comb', 'perm': 'comb', 'binomial': 'comb', 're': 'complex', 'im': 'complex', 'arg': 'complex', 'conj': 'complex', 'sum': 'seq', 'diff': 'diff', 'deriv': 'diff', 'integrate': 'int', 'dot': 'vec', 'cross': 'vec', 'norm': 'vec', 'magnitude': 'vec', 'mean': 'stats', 'stdev': 'stats', 'median': 'stats', 'var': 'stats', 'variance': 'stats', 'stdevs': 'stats', 'limit': 'limit', 'taylor': 'taylor', 'product': 'prod', 'dsolve': 'dsolve', 'transpose': 'matrix', 'identity': 'matrix', 'matrix': 'matrix', 'det': 'det', 'inverse': 'inverse', 'inv': 'inverse', 'eigenvalues': 'eigen', 'eigenvectors': 'eigen', 'days': 'date', 'weekday': 'date'};
+  // ---- (1.18.0, ⑥) "The math of this calculation": the request of 11-29 19:44 (the owner: "I often do not understand the
+  // math of the calculations the calculator does") and the owner's choice of 11-30 ("Learn" in the menu ☰). A card for every
+  // calculation QCalc does: 72 written by hand (the keys, the forms and every tool), each with what it is in one sentence, an
+  // example from everyday life, the formula and a small graph, examples worked out by the engine (a tap puts one into the
+  // input field), a mistake often made and the calculations it leads to; and for the other functions of the engine a card
+  // made from the list (its name, how it is written, an example the engine worked out, a small graph). "📖 Learn" in the menu:
+  // the cards by level (junior high, high school, university, work) with a search; a card also opens from a key touched and
+  // held (sin, √, ∫ …), from 📖 in the lists, and from "?" of a tool (with its user manual one tap further). Free.
+  const LEARN_LEVELS = () => [['jh', tr('Junior high', '中学')], ['hs', tr('High school', '高校')], ['uni', tr('University', '大学')], ['work', tr('Work and life', '仕事')]];
+  // the section of the user manual of a tool ("?") → its card; and the section of each card for "How to use"
+  const SECTION_CARD = { 'graph-2d': 'graph', 'graph-3d': 'graph3d', 'volume-3d': 'graph3d', 'shapes-3d': 'solids', solid: 'revolution', 'area-length': 'area2d', tanks: 'tanks',
+    shapes: 'flat', notes: 'memo', stats: 'stats', convert: 'units', currencies: 'units', physics: 'physics', practice: 'practice', price: 'price', percent: 'percent',
+    'unit-price': 'unitprice', split: 'split', loan: 'loan', savings: 'savings', dates: 'date', times: 'time', pnl: 'pnl', 'avg-cost': 'avgcost', margin: 'margin',
+    'position-size': 'possize', yield: 'yield', carry: 'carry', 'fx-stock': 'fxstock', profile: 'profile', measured: 'sections' };
+  const CARD_SECTION = { diff: 'calculus', int: 'calculus', limit: 'calculus', seq: 'calculus', prod: 'calculus', dsolve: 'calculus', taylor: 'calculus', partial: 'calculus',
+    eqlin: 'equations', system: 'equations', quad: 'equations', matrix: 'matrices', det: 'matrices', inverse: 'matrices', eigen: 'matrices', solids: 'shapes' };
+  for (const [s, c] of Object.entries(SECTION_CARD)) if (!(c in CARD_SECTION)) CARD_SECTION[c] = s;
+  const cardOf = (id) => LEARN_CARDS().find((c) => c.id === id) || null;
+  const levelName = (lv) => (LEARN_LEVELS().find((l) => l[0] === lv) || [])[1] || '';
+  function openLearn() {
+    const p = panel('learn', tr('Learn: the math of each calculation', '学ぶ：計算の数学'), (p) => {
+      const saved = store.get('qalc.learn', null) || {};
+      let lv = ['jh', 'hs', 'uni', 'work'].indexOf(saved.lv) >= 0 ? saved.lv : 'jh';
+      const search = el('input', { class: 'search', type: 'search', autocomplete: 'off', placeholder: tr('Search the cards (sin, loan, area…)', 'カードを検索（sin・ローン・面積…）'), 'aria-label': tr('Search the cards', 'カードを検索') });
+      const seg = el('div', { class: 'seg learn-seg', role: 'group', 'aria-label': tr('School level', '段階') });
+      const count = el('div', { class: 'count' });
+      const list = el('div', { class: 'learn-list' });
+      const draw = () => {
+        const q = toolNorm(search.value);
+        for (const b of seg.children) { const on = !q && b.dataset.lv === lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+        const cards = LEARN_CARDS().filter((c) => (q ? toolNorm([c.id, c.t, c.one, c.life, c.f].join(' ')).indexOf(q) >= 0 : c.lv === lv));
+        count.textContent = trf('{0} cards', '{0} 枚', cards.length);
+        list.textContent = '';
+        for (const c of cards) {
+          const b = tapButton({ class: 'learn-row', 'data-card': c.id }, () => openCard(c.id));
+          b.append(el('span', { class: 'learn-t', text: c.t }), el('span', { class: 'learn-one', text: (q ? levelName(c.lv) + tr(' · ', '・') : '') + c.one }));
+          list.append(b);
+        }
+      };
+      for (const [k, name] of LEARN_LEVELS()) seg.append(tapButton({ 'data-lv': k, text: name }, () => { lv = k; search.value = ''; store.set('qalc.learn', { lv }); draw(); }));
+      search.addEventListener('input', debounce(draw, 120));
+      p.body.append(search, seg, count, list, el('div', { class: 'form-hint learn-hint', text: tr('A card also opens when you touch and hold a key (sin, √, ∫ …), from 📖 in the lists, and from "?" in a tool.', 'キー（sin・√・∫ など）の長押し、一覧の 📖、道具の「？」からもカードが開きます。') }));
+      draw();
+    });
+    return p;
+  }
+  // a small graph of f(x) from a to b (the engine's values, in radians); false when there is not enough to draw
+  async function cardGraph(box, fx, a, b) {
+    const r = await Bridge.send('plot', { exprs: [fx], min: String(a), max: String(b), steps: 160, var: 'x', opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 3000 });
+    if (!r.ok || !Array.isArray(r.series) || !r.series[0]) return false;
+    const s = r.series[0], ys = s.y.filter((y) => y !== null && isFinite(y)).sort((p, q) => p - q);
+    if (ys.length < 10) return false;
+    let y0 = ys[Math.floor(ys.length * 0.03)], y1 = ys[Math.ceil(ys.length * 0.97) - 1];
+    if (!(y1 > y0)) { y0 -= 1; y1 += 1; }
+    const pad = (y1 - y0) * 0.1; y0 -= pad; y1 += pad;
+    const c = el('canvas', { class: 'lc-graph', 'aria-hidden': 'true' });
+    box.textContent = '';
+    box.append(c);
+    const W = c.clientWidth || 300, H = 130, dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    const g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
+    g.scale(dpr, dpr);
+    const X = (x) => (x - a) / (b - a) * W, Y = (y) => H - (y - y0) / (y1 - y0) * H;
+    g.strokeStyle = cs.getPropertyValue('--line').trim() || '#ccc'; g.lineWidth = 1;
+    g.beginPath();
+    if (a < 0 && b > 0) { g.moveTo(X(0), 0); g.lineTo(X(0), H); }
+    if (y0 < 0 && y1 > 0) { g.moveTo(0, Y(0)); g.lineTo(W, Y(0)); }
+    g.stroke();
+    g.strokeStyle = cs.getPropertyValue('--accent').trim() || '#2563eb'; g.lineWidth = 2;
+    g.beginPath();
+    let pen = false;
+    for (let i = 0; i < s.x.length; i++) {
+      const y = s.y[i];
+      if (y === null || !isFinite(y) || y < y0 - (y1 - y0) || y > y1 + (y1 - y0)) { pen = false; continue; }
+      if (pen) g.lineTo(X(s.x[i]), Y(y)); else g.moveTo(X(s.x[i]), Y(y));
+      pen = true;
+    }
+    g.stroke();
+    box.append(el('div', { class: 'lc-graph-cap', text: 'y = ' + prettyExpr(toDisplay(fx)) + tr('  (x from ', '（x は ') + toDisplay(String(a)).replace('-', '−') + tr(' to ', ' 〜 ') + toDisplay(String(b)).replace('-', '−') + tr(')', '）') }));
+    return true;
+  }
+  // an example row: the expression and the engine's answer (as the calculator works it out); a tap puts it into the input field
+  function cardExample(list, expr, live) {
+    const val = el('span', { class: 'lc-ex-v', text: tr('Calculating…', '計算中…') });
+    const row = tapButton({ class: 'lc-ex', 'data-ex': expr }, () => useExample(toDisplay(expr)));
+    // shown with the real minus sign (−); the input field gets the expression as it is
+    const shown = prettyExpr(toDisplay(expr)).replace(/(^|[\s(])-(?=[\s\d(\p{L}])/gu, '$1−');
+    row.append(el('span', { class: 'lc-ex-e', text: shown }), val);
+    list.append(row);
+    return Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { mixed_units: false }), timeout: 4000 }).then((r) => {
+      if (!live()) return false;
+      const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+      if (!r || !r.ok || !r.result || r.timeout || err) { row.remove(); return false; }
+      val.textContent = '';
+      showResult(val, resultText(r));
+      row.dataset.res = r.result;
+      row.setAttribute('aria-label', shown + ' ' + resultText(r) + tr(': put it into the input field', '：入力欄に入れる'));
+      return true;
+    });
+  }
+  const cardSection = (title, ...kids) => el('section', { class: 'lc-sec' }, el('h3', { class: 'lc-h', text: title }), ...kids);
+  // a handwritten card; sec: the section of the manual it was opened for ("?" of a tool)
+  function openCard(id, sec) {
+    const c = cardOf(id);
+    if (!c) return null;
+    const p = panel('card-' + id, c.t, (p) => {
+      const exList = el('div', { class: 'lc-exs' });
+      const graphBox = el('div', { class: 'lc-graph-box' });
+      const rel = el('div', { class: 'lc-rel' });
+      for (const r of c.rel) { const o = cardOf(r); if (o) rel.append(tapButton({ class: 'area-chip lc-chip', 'data-card': r, text: o.t }, () => openCard(r))); }
+      p.acts = el('div', { class: 'tool-acts lc-acts' });
+      p.body.append(...[el('div', { class: 'lc-top' }, el('span', { class: 'lc-lv', text: levelName(c.lv) })), el('div', { class: 'lc-one', text: c.one }),
+        cardSection(tr('From everyday life', '身近な例'), el('div', { class: 'lc-text', text: c.life })),
+        cardSection(tr('The formula', '式'), el('div', { class: 'lc-f', text: c.f }), graphBox),
+        cardSection(tr('Try it (worked out by the engine; a tap puts it into the input field)', '試してみる（エンジンで計算。タップで入力欄へ）'), exList),
+        cardSection(tr('A mistake often made', 'よくある間違い'), el('div', { class: 'lc-text', text: c.err })),
+        c.rel.length ? cardSection(tr('Related calculations', 'つながる計算'), rel) : null, p.acts].filter(Boolean));
+      const live = () => panelStack.indexOf(p) >= 0 || p.node.isConnected;
+      for (const e of c.ex) cardExample(exList, e, live);
+      if (c.g) cardGraph(graphBox, c.g[0], c.g[1], c.g[2]).then((ok) => { if (!ok) graphBox.remove(); });
+      else graphBox.remove();
+    });
+    // (each time: "Open the tool" unless it was opened from the tool; "How to use" with the section it was opened for)
+    p.acts.textContent = '';
+    const section = sec || CARD_SECTION[id];
+    const T = c.tool && !sec ? TOOLS.find((t) => t[0] === c.tool) : null;
+    if (T) p.acts.append(tapButton({ class: 'btn lc-tool', text: trf('Open {0}', '{0} を開く', T[3]) }, () => T[6]()));
+    if (section) p.acts.append(tapButton({ class: 'btn lc-manual', text: tr('How to use (user manual)', '使い方（説明書）') }, () => openManual(section)));
+    return p;
+  }
+  // a card made from the list (a function of the engine without a card of its own; a constant)
+  function autoArgs(it) {
+    const m = /\((.*)\)$/.exec(it.syntax || '');
+    if (!m) return 1;
+    let n = 0, d = 0, cur = '';
+    const parts = [];
+    for (const ch of m[1]) { if (ch === '[' || ch === '(') d++; else if (ch === ']' || ch === ')') d--; if (ch === ',' && d === 0) { parts.push(cur); cur = ''; } else cur += ch; }
+    parts.push(cur);
+    n = parts.filter((x) => x.trim() && x.trim()[0] !== '[' && x.trim() !== '…').length;
+    return n;
+  }
+  function openAutoCard(kind, it) {
+    const id = (kind === 'variables' ? 'var-' : 'fn-') + it.name;
+    const p = panel('card-' + id, it.title || it.name, (p) => {
+      const exList = el('div', { class: 'lc-exs' }), graphBox = el('div', { class: 'lc-graph-box' });
+      const live = () => panelStack.indexOf(p) >= 0 || p.node.isConnected;
+      p.body.append(...[el('div', { class: 'lc-top' }, el('span', { class: 'lc-lv', text: it._cat ? it._cat.split('/').map(catName).join(' / ') : '' })),
+        it.description ? el('div', { class: 'lc-one', text: it.description }) : null,
+        cardSection(kind === 'variables' ? tr('Its name and value', '名前と値') : tr('How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : it.syntax || it.name + '()' })),
+        cardSection(tr('Example worked out by the engine (a tap puts it into the input field)', 'エンジンで計算した例（タップで入力欄へ）'), exList, graphBox),
+        el('div', { class: 'form-hint lc-auto-note', text: tr('A card made from the list of the engine; the cards written by hand are in Learn.', 'エンジンの一覧から作ったカードです。手で書いたカードは「学ぶ」にあります。') })].filter(Boolean));
+      if (kind === 'variables') { cardExample(exList, it.name, live); graphBox.remove(); return; }
+      // (the first arguments that give a number: 2, 1.5, 0.5 …; one argument: its graph too)
+      const n = autoArgs(it), sets = n <= 1 ? [['2'], ['1.5'], ['0.5'], ['3'], ['10']] : n === 2 ? [['2', '3'], ['3', '2'], ['1', '2'], ['5', '2']] : [Array.from({ length: n }, (_, i) => String(i + 1)), Array.from({ length: n }, () => '2')];
+      (async () => {
+        for (const s of sets) {
+          if (!live()) return;
+          const e = it.name + '(' + s.join(', ') + ')';
+          const r = await Bridge.send('calc', { expr: e, opts: Object.assign(engineOpts(), { mixed_units: false }), timeout: 2500 });
+          const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+          if (r && r.ok && r.result && !r.timeout && !err && !/\b[a-z]{2,}\(/.test(r.result.replace(/[√∛]/g, ''))) { await cardExample(exList, e, live); break; }
+        }
+        if (!exList.children.length) exList.append(el('div', { class: 'lc-text muted', text: tr('No example could be worked out with plain numbers', '数だけの例は計算できませんでした') }));
+        if (n === 1 && exList.querySelector('.lc-ex')) { if (!(await cardGraph(graphBox, it.name + '(x)', -5, 5))) graphBox.remove(); } else graphBox.remove();
+      })();
+    });
+    return p;
+  }
+  if (window.QalcDev && !window.QalcNative) window.QalcLearn = { cards: () => LEARN_CARDS(), keyCard: KEY_CARD, fnCard: FN_CARD, sectionCard: SECTION_CARD, cardSection: CARD_SECTION, open: (id, sec) => openCard(id, sec) };
   // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
   if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
   // your saved formulas (QCalc Pro): [{ name, eq }]
