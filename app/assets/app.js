@@ -1579,7 +1579,9 @@
       const t = /^[=≈]/.test(pv) ? pv : last;
       if (!t) return;
       e.preventDefault();
-      copyText(ungroupText(t.replace(/^= /, ''))); // (1.16.0, R8: without the groups of digits)
+      // (1.16.0, R8: without the groups of digits; (1.17.1, found by the full suite f1171b, UX07) and without "= " when the space is a
+      // no-break one, as in the answer kept in the field after = ("= 42"): Ctrl+C copied "= 42" there, "42" before)
+      copyText(ungroupText(t.replace(/^=[\s  ]+/, '')));
     }
   });
   // some keyboards send a line break as text instead of an Enter key press
