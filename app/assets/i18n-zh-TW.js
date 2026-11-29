@@ -150,7 +150,6 @@
     "Profit = (sold − bought) × shares − the fees. A fee can be an amount or a % of the trade. The tax is taken from a profit only, rounded down (at 20.315 %, the income taxes of 15.315 % and the resident tax of 5 % each rounded down, as a broker withholds them); \"Break-even\" is the price at which selling leaves no loss after the fees.": "損益 ＝（賣出價 − 買入價）× 股數 − 手續費。手續費可輸入金額或交易金額的 %。稅只對獲利課徵，無條件捨去（20.315% 時，和券商代扣一樣，所得稅與復興特別所得稅 15.315% 及住民稅 5% 分別捨去後相加）；「損益兩平賣價」是扣除手續費後不虧損的賣價。",
     "The tax is worked out on this trade alone (20.315 %: Japan's rate for listed stocks, its parts of 15.315 % and 5 % rounded down one by one); losses offset in the year are not taken into account.": "稅只就這筆交易計算（20.315%：日本上市股票的稅率，15.315% 與 5% 分別無條件捨去）；不考慮年度損益相抵。",
     "15.315 % and 5 % of the profit, each rounded down": "獲利的 15.315% 與 5%（分別無條件捨去）",
-    "History like a spreadsheet: tap an answer for its value, its number for #12; select to add up, copy as a table": "像試算表一樣的歷史紀錄：點結果放入值、點編號放入 #12；選取後加總、以表格複製",
     "This is the principal value (a complex number). The real cube root is cbrt(−{0}) (∛)": "這是主值（複數）。實數立方根請用 cbrt(−{0})（∛）",
     "This is the principal value (a complex number). The real root is root(−{0}, {1})": "這是主值（複數）。實數方根請用 root(−{0}, {1})",
     "\"{0}\" was taken as the unit {1}; for an unknown, use x, y or z": "「{0}」被當作單位「{1}」計算。未知數請用 x、y、z",
@@ -173,8 +172,6 @@
     "The solid whose volume is measured": "正在測量體積的立體",
     "(its answer is in the expression)": "（此結果已用在算式中）",
     // (1.16.0) the card of what is new: the stocks and the notes
-    "Stocks and investing: profit and loss with tax, average cost, the margin-call price, yield and more": "股票與投資工具：含稅損益、平均成本、追繳價、殖利率等",
-    "Calculation notes: line numbers and #3, and tables with a formula column and totals": "計算筆記：行號與 #3，以及有算式欄與合計的表格",
     // (1.16.0) the calculation notes: the numbers of the lines, "#3", and tables (feature/notes-table)
     "Item": "品項",
     "Qty": "數量",
@@ -492,12 +489,6 @@
     " \u2014 tap to type the density": "。點一下即可輸入密度",
     "The unit of the lengths (the weight is shown with it)": "長度的單位（選擇後就會顯示重量）",
     // (1.16.0) the card of what is new
-    "Your variables and functions on one screen: the button \"Variables\" above the input field": "在一個畫面查看自己的變數與函數：輸入欄上方的「變數」按鈕",
-    "The arguments of a function shown as you type it, under the input field": "輸入函數時，在輸入欄下方顯示其引數",
-    "Probability distributions: normal, binomial, Poisson, t and χ², the range shaded in a graph": "機率分佈：常態、二項、卜瓦松、t 與 χ²，範圍以顏色顯示在圖形上",
-    "Statistics: a histogram and a box plot of one column; a column read from a CSV file": "統計：1 欄資料的直方圖與盒鬚圖；也能讀取 CSV 檔的欄",
-    "Regression curves for two columns: degree 2 to 4, exponential, power and logarithmic": "2 欄資料的迴歸曲線：2～4 次、指數、冪次與對數",
-    "What is new in 1.16.0 (user manual) ›": "1.16.0 的新功能（使用說明書）›",
     // (1.15.0) the box "center" of the Taylor series, and the colon after a function in the tip of the graph
     "center x =": "中心 x =",
     ":  ": "：",

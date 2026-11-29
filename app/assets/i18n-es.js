@@ -161,7 +161,6 @@
     "Profit = (sold − bought) × shares − the fees. A fee can be an amount or a % of the trade. The tax is taken from a profit only, rounded down (at 20.315 %, the income taxes of 15.315 % and the resident tax of 5 % each rounded down, as a broker withholds them); \"Break-even\" is the price at which selling leaves no loss after the fees.": "Ganancia = (venta − compra) × acciones − comisiones. Una comisión puede ser un importe o un % de la operación. El impuesto solo se aplica a una ganancia, redondeado hacia abajo (al 20,315 %, los impuestos sobre la renta del 15,315 % y el impuesto de residentes del 5 % se redondean por separado, como los retiene el bróker); «Punto de equilibrio» es el precio al que vender no deja pérdida tras las comisiones.",
     "The tax is worked out on this trade alone (20.315 %: Japan's rate for listed stocks, its parts of 15.315 % and 5 % rounded down one by one); losses offset in the year are not taken into account.": "El impuesto se calcula solo para esta operación (20,315 %: el tipo japonés de las acciones cotizadas, sus partes del 15,315 % y del 5 % redondeadas hacia abajo por separado); no se tiene en cuenta la compensación de pérdidas del año.",
     "15.315 % and 5 % of the profit, each rounded down": "15,315 % y 5 % de la ganancia, redondeados por separado",
-    "History like a spreadsheet: tap an answer for its value, its number for #12; select to add up, copy as a table": "Historial como una hoja de cálculo: toca un resultado para su valor, su número para #12; elegir y sumar, copiar como tabla",
     "This is the principal value (a complex number). The real cube root is cbrt(−{0}) (∛)": "Este es el valor principal (un número complejo). La raíz cúbica real es cbrt(−{0}) (∛)",
     "This is the principal value (a complex number). The real root is root(−{0}, {1})": "Este es el valor principal (un número complejo). La raíz real es root(−{0}, {1})",
     "\"{0}\" was taken as the unit {1}; for an unknown, use x, y or z": "«{0}» se tomó como la unidad {1}; para una incógnita, usa x, y o z",
@@ -184,8 +183,6 @@
     "The solid whose volume is measured": "Sólido cuyo volumen se mide",
     "(its answer is in the expression)": "(su resultado está en la expresión)",
     // (1.16.0) the card of what is new: the stocks and the notes
-    "Stocks and investing: profit and loss with tax, average cost, the margin-call price, yield and more": "Acciones e inversión: ganancias y pérdidas con impuestos, precio medio, precio de llamada de margen, rentabilidad y más",
-    "Calculation notes: line numbers and #3, and tables with a formula column and totals": "Notas de cálculo: números de línea y #3, y tablas con una columna con fórmula y totales",
     // (1.16.0) the calculation notes: the numbers of the lines, "#3", and tables (feature/notes-table)
     "Item": "Artículo",
     "Qty": "Cantidad",
@@ -503,12 +500,6 @@
     " \u2014 tap to type the density": " — toca para escribir la densidad",
     "The unit of the lengths (the weight is shown with it)": "Unidad de las longitudes (con ella aparece el peso)",
     // (1.16.0) the card of what is new
-    "Your variables and functions on one screen: the button \"Variables\" above the input field": "Tus variables y funciones en una pantalla: el botón «Variables» sobre el campo de entrada",
-    "The arguments of a function shown as you type it, under the input field": "Los argumentos de una función mientras la escribes, bajo el campo de entrada",
-    "Probability distributions: normal, binomial, Poisson, t and χ², the range shaded in a graph": "Distribuciones de probabilidad: normal, binomial, Poisson, t y χ², con el intervalo sombreado en una gráfica",
-    "Statistics: a histogram and a box plot of one column; a column read from a CSV file": "Estadística: histograma y diagrama de caja de una columna; una columna leída de un archivo CSV",
-    "Regression curves for two columns: degree 2 to 4, exponential, power and logarithmic": "Curvas de regresión para dos columnas: grado 2 a 4, exponencial, potencial y logarítmica",
-    "What is new in 1.16.0 (user manual) ›": "Novedades de 1.16.0 (manual de uso) ›",
     // (1.15.0) the box "center" of the Taylor series, and the colon after a function in the tip of the graph
     "center x =": "centro x =",
     ":  ": ":  ",

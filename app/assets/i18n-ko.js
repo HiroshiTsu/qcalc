@@ -149,7 +149,6 @@
     "Profit = (sold − bought) × shares − the fees. A fee can be an amount or a % of the trade. The tax is taken from a profit only, rounded down (at 20.315 %, the income taxes of 15.315 % and the resident tax of 5 % each rounded down, as a broker withholds them); \"Break-even\" is the price at which selling leaves no loss after the fees.": "손익 = (매도가 − 매수가) × 주식 수 − 수수료. 수수료는 금액이나 거래 금액의 %로 넣을 수 있습니다. 세금은 이익에만 붙으며 끝수는 버립니다(20.315%일 때는 증권사의 원천징수처럼 소득세와 부흥특별소득세 15.315%와 주민세 5%를 따로 끝수를 버려 더합니다). ‘손익분기 매도가’는 수수료를 빼도 손실이 나지 않는 매도가입니다.",
     "The tax is worked out on this trade alone (20.315 %: Japan's rate for listed stocks, its parts of 15.315 % and 5 % rounded down one by one); losses offset in the year are not taken into account.": "세금은 이 거래만으로 계산합니다(20.315%: 일본 상장 주식의 세율, 15.315%와 5%를 따로 끝수 버림). 연간 손익 통산은 고려하지 않습니다.",
     "15.315 % and 5 % of the profit, each rounded down": "이익의 15.315%와 5%(각각 끝수 버림)",
-    "History like a spreadsheet: tap an answer for its value, its number for #12; select to add up, copy as a table": "표 계산처럼 쓰는 기록: 결과를 탭하면 값, 번호를 탭하면 #12. 골라서 합계, 표로 복사",
     "This is the principal value (a complex number). The real cube root is cbrt(−{0}) (∛)": "이것은 주값(복소수)입니다. 실수 세제곱근은 cbrt(−{0})(∛)로 구합니다",
     "This is the principal value (a complex number). The real root is root(−{0}, {1})": "이것은 주값(복소수)입니다. 실수 거듭제곱근은 root(−{0}, {1})로 구합니다",
     "\"{0}\" was taken as the unit {1}; for an unknown, use x, y or z": "\"{0}\"은(는) 단위 {1}(으)로 계산했습니다. 미지수에는 x, y, z를 쓰세요",
@@ -172,8 +171,6 @@
     "The solid whose volume is measured": "부피를 재고 있는 입체",
     "(its answer is in the expression)": "(이 결과를 식에서 쓰고 있습니다)",
     // (1.16.0) the card of what is new: the stocks and the notes
-    "Stocks and investing: profit and loss with tax, average cost, the margin-call price, yield and more": "주식·투자 도구: 세금을 포함한 손익, 평균 매입 단가, 추가 증거금 주가, 수익률 등",
-    "Calculation notes: line numbers and #3, and tables with a formula column and totals": "계산 메모: 줄 번호와 #3, 식의 열과 합계가 있는 표",
     // (1.16.0) the calculation notes: the numbers of the lines, "#3", and tables (feature/notes-table)
     "Item": "품목",
     "Qty": "수량",
@@ -491,12 +488,6 @@
     " \u2014 tap to type the density": ". 누르면 밀도를 넣을 수 있습니다",
     "The unit of the lengths (the weight is shown with it)": "길이의 단위(고르면 무게가 나옵니다)",
     // (1.16.0) the card of what is new
-    "Your variables and functions on one screen: the button \"Variables\" above the input field": "내 변수와 함수를 한 화면에서: 입력란 위의 ‘변수’ 버튼",
-    "The arguments of a function shown as you type it, under the input field": "입력 중인 함수의 인수를 입력란 아래에 표시",
-    "Probability distributions: normal, binomial, Poisson, t and χ², the range shaded in a graph": "확률분포: 정규·이항·푸아송·t·χ², 범위를 그래프에 색으로 표시",
-    "Statistics: a histogram and a box plot of one column; a column read from a CSV file": "통계: 1열 데이터의 히스토그램과 상자그림, CSV 파일의 열 읽기",
-    "Regression curves for two columns: degree 2 to 4, exponential, power and logarithmic": "2열 데이터의 회귀곡선: 2~4차·지수·거듭제곱·로그",
-    "What is new in 1.16.0 (user manual) ›": "1.16.0의 새 기능(사용 설명서) ›",
     // (1.15.0) the box "center" of the Taylor series, and the colon after a function in the tip of the graph
     "center x =": "중심 x =",
     ":  ": ":  ",
