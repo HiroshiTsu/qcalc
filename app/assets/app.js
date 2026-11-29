@@ -339,7 +339,7 @@
   const DEFAULTS = {
     angle: 'rad', approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1, time_limit: 20, math_view: true,
     base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect',
-    grouping: true, structuring: 'simplify', preview: true, haptics: true, auto_ans: true, auto_rates: true,
+    grouping: true, structuring: 'simplify', preview: true, keep_eq: true, haptics: true, auto_ans: true, auto_rates: true,
     text_size: 'normal', lang: 'en', theme: 'blue', appearance: 'system', numfmt: 'auto', memkeys: false, next_steps: true, arg_hints: true,
     wrap: 'edge', wrap_chars: 80 // (1.16.3, F1)
   };
@@ -438,6 +438,7 @@
   const touched = new Set(store.get('qalc.touched', []));
   let lastSaved = Object.assign({}, S);
   function saveSettings() {
+    if (kept && S.keep_eq === false) releaseKept('clear');
     for (const k of Object.keys(DEFAULTS)) if (k !== 'lang' && S[k] !== lastSaved[k]) touched.add(k);
     lastSaved = Object.assign({}, S);
     store.set('qalc.settings', S);
@@ -874,7 +875,7 @@
   const usedBefore = history.length > 0 || store.get('qalc.settings', null) !== null;
   if (!usedBefore && !store.get('qalc.moved112', false)) store.set('qalc.moved112', true);
   // (1.12.0) and the widget on the home screen shows the newest line (syncWidget)
-  const saveHistory = debounce(() => { numberLines(); store.set('qalc.history', trimHistory(history)); syncWidget(); }, 300);
+  const saveHistory = debounce(() => { keptStillNewest(); numberLines(); store.set('qalc.history', trimHistory(history)); syncWidget(); }, 300);
   // the history cut to 300 lines: the oldest lines go, but not those pinned with a star (1.12.0)
   function trimHistory(list) {
     const extra = list.length - 300;
@@ -903,6 +904,10 @@
   // Keep the newest result in view when the history area gets smaller (a long preview, a taller
   // input box, the phone keyboard), unless the history has been scrolled up to read older results.
   let histPinned = true;
+  // ((1.17.1, the owner's requests of 11-29 14:28 and 14:43) the line just worked out, kept in the field { h, raw }: its expression
+  // stays (gray) with its number, its answer big under it where the preview was; the line is in the history (saved, numbered) but
+  // not drawn there until the field is left (keepLine, releaseKept)
+  let kept = null;
   // (1.16.0, fix/hist-tap: the last value put in by a tap on an answer { f, before, at, after, end, h }, and the lines whose
   // answers are in the expression { h, text, color }: insertResult, tapMarks)
   let tapRef = null, tapMarks = [];
@@ -1310,7 +1315,7 @@
   const undoEl = $('#undo');
   // (1.16.2, W) ⤢ "View whole" beside the small buttons above the field, while it holds something
   const wholeBtn = el('button', { id: 'wholebtn', class: 'undo', type: 'button', text: '⤢', hidden: true, 'aria-label': tr('View whole', '全体を見る') });
-  wholeBtn.addEventListener('click', () => openWhole(null));
+  wholeBtn.addEventListener('click', () => openWhole(kept ? kept.h : null));
   undoEl.parentNode.append(wholeBtn);
   let undoText = null;
   function offerUndo(prev) {
@@ -1357,10 +1362,13 @@
     if (f === exprEl) dropUndo();
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
     if (boxSelected(f)) f.value = '';
+    // ((1.17.1) after =: a number or a function starts a new calculation, an operator goes on from the answer)
+    let goesOn = false;
+    if (kept && f === exprEl) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); f.value = ''; f.setSelectionRange(0, 0); }
     const v = f.value;
     let s = f.selectionStart, e = f.selectionEnd;
     if (s === undefined || s === null) { s = e = v.length; }
-    if (isOp && S.auto_ans && v.trim() === '' && history.length && f === exprEl) {
+    if ((isOp || goesOn) && S.auto_ans && v.trim() === '' && history.length && f === exprEl) {
       text = 'ans' + text;
     }
     const sel = v.slice(s, e);
@@ -1382,6 +1390,13 @@
   }
   function action(a) {
     const f = tgt();
+    // ((1.17.1) the owner's choices of 11-29 14:43: = again does nothing; ⌫ takes the last character away and the expression can be
+    // changed (= then makes a new line), as ◀ ▶; AC empties the field; the line goes back to the history)
+    if (kept && f === exprEl && !editTarget) {
+      if (a === 'eq') return;
+      if (a === 'del' || a === 'left' || a === 'right') releaseKept('edit');
+      else if (a === 'clear') releaseKept('clear');
+    }
     const v = f.value;
     const s = f.selectionStart, e = f.selectionEnd;
     switch (a) {
@@ -1494,18 +1509,39 @@
   });
   // some keyboards send a line break as text instead of an Enter key press
   exprEl.addEventListener('beforeinput', (e) => {
+    // ((1.17.1) the keyboard of the phone after =, as the keys: Enter does nothing, a character starts a new calculation or goes on
+    // from the answer, a deletion changes the expression)
+    if (kept) {
+      const t = e.inputType || '';
+      if (t === 'insertLineBreak' || t === 'insertParagraph') { e.preventDefault(); return; }
+      if (t.indexOf('insert') === 0 && t !== 'insertFromPaste' && t !== 'insertCompositionText' && typeof e.data === 'string' && e.data) {
+        e.preventDefault();
+        const on = keptGoesOn(e.data, false);
+        releaseKept('type');
+        exprEl.value = (on && S.auto_ans && history.length ? 'ans' : '') + e.data;
+        exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+        normalizeField();
+        exprChanged(true);
+        return;
+      }
+      if (t.indexOf('delete') === 0) releaseKept('edit');
+    }
     if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); }
   });
+  // (1.17.1) a word being composed (a Japanese keyboard) takes the place of a kept expression
+  exprEl.addEventListener('compositionstart', () => { if (kept) { releaseKept('type'); exprEl.select(); } });
   // (1.16.0, the owner's note of 11-24, P1) a column or a table copied from a spreadsheet (values on lines, or with tabs)
   // became one line, "1200 850 -300", its spaces read as groups of digits (= 1,200,550, without a word): two or more values
   // pasted are asked about (add them up, lines of the notes, data of the statistics, a matrix). One line pastes as before.
   exprEl.addEventListener('paste', (e) => {
+    if (kept) { releaseKept('type'); exprEl.select(); } // ((1.17.1) what is pasted after = is a new calculation)
     const P = pastedValues(e.clipboardData ? e.clipboardData.getData('text') : '');
     if (!P) return;
     e.preventDefault();
     pasteChoice(P);
   });
   exprEl.addEventListener('input', (e) => {
+    if (kept && exprEl.value.trim() !== kept.raw) releaseKept('type'); // ((1.17.1) the field changed by other means)
     dropUndo();
     if (!e.isComposing) normalizeField();
     if (/[\r\n]/.test(exprEl.value)) {
@@ -1522,7 +1558,7 @@
     exprChanged(true);
   });
   exprEl.addEventListener('focus', () => { liveCellOff(false); updateToolbar(); }); // (1.16.2, E2: the caret in the field again)
-  exprEl.addEventListener('pointerdown', () => { if (keysFolded) foldKeys(false); }); // (1.16.2, V: the keys back)
+  exprEl.addEventListener('pointerdown', () => { if (keysFolded) foldKeys(false); if (kept) releaseKept('edit'); }); // (1.16.2, V: the keys back; (1.17.1) a tap on a kept expression changes it)
   // the caret was put somewhere else by touching the field
   exprEl.addEventListener('click', () => { updateSuggest(false); updateNextBox(); });
 
@@ -1636,7 +1672,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => store.set('qalc.draft', toInternal(exprEl.value)), 500); // (in the engine's form, 1.12.0)
+  const saveDraft = debounce(() => store.set('qalc.draft', kept ? '' : toInternal(exprEl.value)), 500); // (in the engine's form, 1.12.0; (1.17.1) not a kept line)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -1653,6 +1689,7 @@
   function stepField(back) {
     const from = back ? fieldSteps.past : fieldSteps.future, to = back ? fieldSteps.future : fieldSteps.past;
     if (!from.length) return false;
+    if (kept) releaseKept('edit');
     to.push(exprEl.value);
     const v = from.pop();
     fieldSteps.quiet = true;
@@ -2463,6 +2500,8 @@
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   async function commit(given) {
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim();
+    // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
+    if (kept && given === undefined) { if (raw === kept.raw) return; releaseKept('type'); }
     if (!raw || committing) return;
     // 1.12.0: "=" while the engine is starting is kept, and the expression in the field then is
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
@@ -2482,7 +2521,10 @@
     stopping = false;
     if (given === undefined) hideFromBand(); // (1.16.2, M1)
     clearTimeout(previewTimer);
-    previewEl.textContent = tr('Calculating…', '計算中…');
+    // ((1.17.1, the owner's request of 11-29 14:43, ④) with the line kept after =, the preview stays where it is and becomes the big
+    // answer: "Calculating…" only when it takes longer)
+    if (S.keep_eq !== false && given === undefined && !histEdit) setTimeout(() => { if (committing && !stopping && !/^\s*計算中|^\s*Calculating/.test(previewEl.textContent)) previewEl.textContent = tr('Calculating…', '計算中…'); }, 400);
+    else previewEl.textContent = tr('Calculating…', '計算中…');
     // from the first second: the seconds so far, and that a tap stops the calculation
     const limit = timeLimit(), started = Date.now();
     busyTimer = setInterval(() => {
@@ -2548,6 +2590,7 @@
       if (sessionEntries.size > 20) sessionEntries.delete(sessionEntries.keys().next().value);
     }
     closeNews();
+    if (kept) releaseKept('clear'); // ((1.17.1) a line made by a button (given) after a kept one)
     history.push(entry);
     if (!entry.msgs.some((m) => m && m.type === 'error')) countGoodAnswer();
     const over = history.length > 300;
@@ -2560,6 +2603,8 @@
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
+    } else if (exprEl.value.trim() === raw && S.keep_eq !== false) {
+      keepLine(entry, raw); // ((1.17.1) the expression and the answer stay in the field)
     } else if (exprEl.value.trim() === raw) {
       exprEl.value = '';
       showPreview(null);
@@ -2595,6 +2640,85 @@
     definitionMade(r, expr);
     startupMark('first');
   }
+  // ---- (1.17.1, the owner's requests of 11-29 14:28 and 14:43) the line just worked out kept in the field, as on a calculator. Its
+  // expression stays in the field, gray, with its number before it (#84); its answer is big under it, where the preview was (④). The
+  // line is in the history at once (numbered and saved: the app closed keeps it, ⑥ the field is empty then) but not drawn there while
+  // it is in the field, so that it is not seen twice (①). It goes back to the end of the history, with a short move up, when the
+  // field is left (②): a number or a function typed (a new calculation), an operator (going on from ans), ⌫ ◀ ▶ or a tap on the
+  // expression (changed, = then makes a new line ③), AC, a line of the history tapped, selected or searched, a sheet, the menu or
+  // another screen. = again does nothing. After a line of the history was edited the field is emptied, as before.
+  const entryEl = exprEl.closest('.entry'); // (the section of the field; the field itself is in a box that scrolls, .wscroll)
+  const keptNoEl = el('span', { id: 'keptno', class: 'kept-no', 'aria-hidden': 'true', hidden: true });
+  exprEl.parentNode.insertBefore(keptNoEl, exprEl);
+  const KEPT_MAX = 2000; // (the first characters of a long answer: the whole line is in the history, and ⤢)
+  // what is typed goes on from the answer: an operator, a power, a factorial or a percentage, a conversion
+  function keptGoesOn(text, isOp) { return !!isOp || /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
+  function keepLine(h, raw) {
+    if (!h.n) numberLines();
+    kept = { h, raw };
+    entryEl.classList.add('kept');
+    keptNoEl.textContent = '#' + h.n;
+    keptNoEl.hidden = false;
+    exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+    placeKeptNo();
+    msgEl.textContent = ''; msgEl.className = 'msg';
+    parsedEl.textContent = '';
+    let t = displayResult(h);
+    if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
+    showResult(previewEl, t);
+    fitMatrices(previewEl);
+    // (made to fit again at its new size: the preview grows into it in .16 s, style.css)
+    setTimeout(() => { if (kept && kept.h === h) fitMatrices(previewEl); }, 220);
+    const notes = (h.msgs || []).filter((m) => m && m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
+    if (notes.length) { msgEl.textContent = notes.join(' '); msgEl.className = 'msg'; }
+    wholeBtn.hidden = false;
+    plotBtnEl.hidden = true;
+    updateSuggest(false);
+    updateNextBox();
+    autosize();
+  }
+  // the number before the first line of the expression (its first line indented by its width)
+  function placeKeptNo() {
+    if (!kept) return;
+    exprEl.style.textIndent = (keptNoEl.offsetWidth + 6) + 'px';
+    const lh = parseFloat(getComputedStyle(exprEl).lineHeight) || 30;
+    keptNoEl.style.top = Math.round(exprEl.offsetTop + 2 + (lh - keptNoEl.offsetHeight) / 2) + 'px';
+    keptNoEl.style.left = exprEl.offsetLeft + 'px';
+  }
+  // how: 'type' (what is typed takes the place of the expression: the caller sets the field), 'edit' (the expression stays to be
+  // changed), 'clear' (the field is emptied); quiet: no move of the line
+  function releaseKept(how, quiet) {
+    if (!kept) return;
+    const h = kept.h;
+    kept = null;
+    entryEl.classList.remove('kept');
+    keptNoEl.hidden = true;
+    exprEl.style.textIndent = '';
+    const it = Array.from(histEl.querySelectorAll(':scope > .h-item.h-kept')).find((x) => x._h === h);
+    if (it) {
+      it.hidden = false;
+      it.classList.remove('h-kept');
+      fitMatrices(it);
+      placeNumbers();
+      if (!quiet && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        it.classList.add('h-back');
+        setTimeout(() => it.classList.remove('h-back'), 320);
+      }
+      if (histPinned) histEl.scrollTop = histEl.scrollHeight;
+    }
+    if (how === 'clear') { exprEl.value = ''; showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
+    else if (how === 'edit') exprChanged();
+    else { previewEl.textContent = ''; msgEl.textContent = ''; msgEl.className = 'msg'; }
+    saveDraft();
+  }
+  // (from saveHistory) a line kept that is no longer the newest one (another line came by other means) or that is gone
+  function keptStillNewest() {
+    if (!kept) return;
+    if (history.indexOf(kept.h) < 0) { kept.h = null; releaseKept('clear', true); return; }
+    if (history[history.length - 1] !== kept.h) releaseKept('clear');
+  }
+  if (window.ResizeObserver) new ResizeObserver(() => placeKeptNo()).observe(exprEl);
+
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
@@ -4355,6 +4479,7 @@
   }
   // (asRef, 1.16.0 feature/hist-excel: "#12", the line by its number, instead of its value; the same taps and marks)
   function insertResult(h, asRef) {
+    if (kept && tgt() === exprEl) releaseKept('clear'); // ((1.17.1) an answer tapped after =: a new calculation with its value)
     const t = asRef ? '#' + h.n : insertText(h);
     if (t === null) { toast(tr('This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
     const f = tgt(), text = asRef ? t : toDisplay(t);
@@ -4496,6 +4621,7 @@
     // ((1.16.2, R3) the expression with the groups of digits of the answers, 17,400,353,377,512 / 3: only as shown)
     const item = el('div', { class: 'h-item' + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, el('span', { class: 'wr', text: groupText(prettyExpr(toDisplay(h.expr)), true) })), res);
     item._h = h;
+    if (kept && kept.h === h) { item.hidden = true; item.classList.add('h-kept'); } // ((1.17.1) in the field for now)
     if (h.fs && h.fs !== 1) item.style.setProperty('--lfs', String(h.fs)); // (1.16.2, Z4: the size of this line)
     placeNumbers(); // (1.16.2, R4)
     if (histEdit && histEdit.h === h) queueLive(); // (1.16.2, E)
@@ -5313,10 +5439,12 @@
   // "Editing #51" (the region keeps its name); the tip of the first time is short and goes when the line is changed.
   editBand.append(el('span', { class: 'hedit-main' }, el('span', { class: 'hedit-t', text: tr('Editing a line of the history', '履歴の行を直しています') }),
     tapButton({ class: 'btn hedit-new', type: 'button', text: tr('As a new line', '新しい行にする') }, () => endHistEdit(true))),
-    tapButton({ class: 'icon-btn hedit-x', type: 'button', text: '✕', 'aria-label': tr('Stop editing (nothing changes)', '直すのをやめる（何も変わりません）') }, () => endHistEdit(false)),
+    // ((1.17.1, item 15 of the list for 1.17, the owner's report and choice of 11-29) "Cancel" in words: the owner did not find the
+    // small ✕ at the right of the band)
+    tapButton({ class: 'btn hedit-x hedit-cancel', type: 'button', text: tr('Cancel', 'やめる'), 'aria-label': tr('Stop editing (nothing changes)', '直すのをやめる（何も変わりません）') }, () => endHistEdit(false)),
     el('span', { class: 'hedit-n', hidden: true }),
     // (1.16.0, the review of 11-24, R9: until 1.14 touching an expression put it into the field for a new line; shown once)
-    el('span', { class: 'hedit-tip', hidden: true, text: tr('Touching an expression edits its line; = replaces it.', '式のタップはその行を直します。= で置き換わります。') }));
+    el('span', { class: 'hedit-tip', hidden: true, text: tr('Touching an expression edits its line; = replaces it. Cancel, Back, AC or Esc stops (the history stays as it is).', '式のタップはその行を直します。= で置き換わります。やめる・戻る・AC・Esc でやめられます（履歴は変わりません）。') }));
   $('.entry').insertBefore(editBand, $('.entry').firstChild);
   // (1.16.2, M1, the owner's report of 11-24 18:50) An answer tapped into the empty field makes a new line with its value
   // (= adds a line), but where the answer looks like its expression (a matrix of x/… with x not defined) it could not be
@@ -5360,6 +5488,7 @@
   }
   function startHistEdit(h) {
     if (history.indexOf(h) < 0) return;
+    if (kept) releaseKept('clear'); // ((1.17.1) the field empty under the band, as it was kept back by ✕)
     if (histSel) closeHistSelect();
     hideFromBand(); // (1.16.2, M1)
     if (!histEdit) histEdit = { h, keep: exprEl.value };
@@ -5806,6 +5935,7 @@
   let sheetResolve = null;
   function sheet(title, actions) {
     if (sheetResolve) closeSheet(null);
+    if (kept) releaseKept('clear'); // ((1.17.1) the field is left: the line back in the history)
     return new Promise((resolve) => {
       const sh = $('#sheet');
       sh.textContent = '';
@@ -5877,6 +6007,7 @@
     }
   }
   function openDrawer() {
+    if (kept) releaseKept('clear');
     $('#drawer').classList.add('open'); $('#drawer').inert = false; $('#scrim').classList.add('show');
     // the note on the moved items is shown once: seen when the menu is opened with it
     if ($('#drawer .moved-note')) store.set('qalc.moved112', true);
@@ -5938,6 +6069,7 @@
   const panelStack = [];
   const panels = {};
   function panel(id, title, build) {
+    if (kept && id !== 'whole') releaseKept('clear'); // ((1.17.1) another screen; ⤢ of the kept line keeps it)
     let p = panels[id];
     if (!p) {
       const body = el('div', { class: 'panel-body' });
@@ -18801,6 +18933,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   hsInput.addEventListener('input', () => { histQuery = hsInput.value; filterHistory(); });
   function openHistSearch() {
     if (!proGate('history_tools')) return;
+    if (kept) releaseKept('clear');
     closeHistSelect();
     drawAllOlder();
     document.body.classList.add('hsearching');
@@ -18856,6 +18989,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   let selLast = null;
   function openHistSelect(first) {
     if (!proGate('history_tools')) return;
+    if (kept) releaseKept('clear');
     selLast = null;
     closeHistSearch();
     endHistEdit(true); // (1.15.0: selecting lines ends the editing of one; its expression stays in the field)
@@ -22391,6 +22525,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // a result of a tool as a line of the history, as the tool showed it ("= 8π ≈ 25.13274123")
   function keepResult(expr, shown) {
+    if (kept) releaseKept('clear');
     let t = String(shown || '').trim(), approx = false;
     if (t.indexOf('= ') === 0) t = t.slice(2);
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
@@ -22450,6 +22585,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (1.12.0, D7: "Digits of the tools" was here; feature/screen-digits: a row of "Digits shown by each tool")
     [tr('Input', '操作'), [
       ['preview', tr('Show the result while typing', '入力中に結果を表示'), 'bool'],
+      // (1.17.1, the owner's request of 11-29 14:28) as a calculator: the expression and its answer stay after =
+      ['keep_eq', tr('After =, keep the expression in the field with its answer', '＝ のあと、入力欄に式と答えを残す'), 'bool',
+        tr('A number or a function typed then starts a new calculation, an operator goes on from the answer (ans); ⌫ or a tap on the expression changes it. Off: the field is emptied after =, as up to 1.17.0',
+          '続けて数字や関数を打つと新しい計算、演算子を打つと答え（ans）から続けます。⌫ や式のタップで直せます。オフにすると、1.17.0 までのように ＝ のあと入力欄を空にします')],
       ['auto_ans', tr('An operator in an empty field continues from ans', '空欄で演算子を押すと ans から続ける'), 'bool'],
       ['haptics', tr('Vibrate when a key is pressed', 'キーを押したときに振動'), 'bool'],
       ['memkeys', tr('Show the memory keys (M+ M− MR MC)', 'メモリーキー（M+ M− MR MC）を出す'), 'bool'],
