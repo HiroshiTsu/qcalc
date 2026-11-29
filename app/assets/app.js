@@ -6027,6 +6027,7 @@
       ['h-search', tr('Search the history', '履歴を検索')],
       ['h-select', tr('Select lines: sum, average, copy', '行を選んで合計・平均・コピー')],
       ['export', tr('Export the history (CSV file)', '履歴を書き出す（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
+      ['import', tr('Read a history file (CSV file)', '履歴を読み込む（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
       ['clear', tr('Clear the whole history', '履歴をすべて消去')]]);
     if (k === 'h-search') openHistSearch();
     else if (k === 'h-select') openHistSelect();
@@ -6049,6 +6050,7 @@
     else if (k === 'language') chooseLanguage();
     else if (k === 'pro') openPro();
     else if (k === 'export') exportHistory();
+    else if (k === 'import') importHistory();
     else if (k === 'history') historyActions();
     else if (k === 'clear') {
       if (!history.length) { toast(tr('The history is empty', '履歴はありません'), 1400); return; }
@@ -20901,6 +20903,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       : e === 'long' ? tr('A line is too long to read', '長すぎる行があるので読み込みませんでした')
       : e === 'empty' ? tr('There is nothing to read in it', '読み込む行がありません')
       : e === 'binary' ? tr('This is not a text file: QCalc reads .txt and .csv files', 'テキストのファイルではありません。読み込めるのは .txt と .csv のファイルです')
+      : e === 'histformat' ? tr('This is not a history file of QCalc: it has no columns Expression and Result', 'QCalc の履歴のファイルではありません（「式」と「結果」の列がありません）')
       : tr('Could not read the file', 'ファイルを読み込めませんでした');
   }
   // a sheet with only its message and OK (why a file was not read)
@@ -20933,6 +20936,26 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       for (let i = 0; i < 20 && panelStack.length; i++) closePanel();
     }
     const fail = (e, n) => { if (share) openNotesTool(); messageSheet(importFailText(e, n)); };
+    // ((1.17.1, item 13) a history file: also when the page was loaded again while the file picker was open (the activity made again)
+    const forHist = !share && !forStats && (histImport || Date.now() - Number(store.get('qalc.histimport', 0)) < 600000);
+    histImport = false;
+    if (store.get('qalc.histimport', 0)) store.set('qalc.histimport', 0);
+    if (forHist) {
+      if (ev.error) { fail(ev.error); return; }
+      let t = typeof ev.text === 'string' ? ev.text : null;
+      if (t === null) {
+        let bytes = ev.bytes;
+        if (!bytes && typeof ev.b64 === 'string') { try { const s0 = atob(ev.b64); bytes = new Uint8Array(s0.length); for (let i = 0; i < s0.length; i++) bytes[i] = s0.charCodeAt(i); } catch (e) { fail('read'); return; } }
+        if (!bytes) return;
+        if (bytes.length > IMPORT_MAX_BYTES) { fail('big'); return; }
+        const d = importDecode(bytes);
+        if (d.error) { fail(d.error); return; }
+        t = d.text;
+      }
+      if (t.length > IMPORT_MAX_BYTES) { fail('big'); return; }
+      await readHistoryFile(t);
+      return;
+    }
     if (forStats) {
       let t = typeof ev.text === 'string' ? ev.text : null;
       if (ev.error) { fail(ev.error); return; }
@@ -23025,7 +23048,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['🎯', tr('High precision', '高精度'), tr('Up to 200000 significant digits (free: up to 1000)', '有効桁数は最大 200000 桁（無料版は 1000 桁まで）'), 'precision'],
     ['🧊', tr('3D graphs', '3D グラフ'), tr('Surfaces z = f(x, y) and solids that you can turn with a finger, also a solid of revolution growing in 3D', '指で回せる曲面 z = f(x, y) と立体（回転体が 3D でできていく様子も）'), '3d'],
     ['🎨', tr('Color themes', '配色テーマ'), tr('Seven colors for the keys and the highlights, in the light and the dark theme', 'キーや強調表示を 7 色から選べます（ライト・ダークの両方）'), 'themes'],
-    ['📤', tr('Export the history', '履歴の書き出し'), tr('Save the history as a CSV file that spreadsheets can open', '履歴を CSV ファイルに保存（表計算ソフトで開けます）'), 'export']
+    ['📤', tr('Export the history', '履歴の書き出し'), tr('Save the history as a CSV file that spreadsheets can open, and read it back', '履歴を CSV ファイルに保存（表計算ソフトで開けます）・読み込み'), 'export']
   ];
   // (feature/ratings) The photos of the Pro sheet: parts of the photos of the user manual, cut by manual/pro-photos.js
   // into app/assets/pro/<language>/<name>.webp (about 50 KB a language; the manual inside the app has no photos).
@@ -23237,11 +23260,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (1.12.0) with a decimal comma the cells are separated by ";", as spreadsheets in such regions
     // (Excel in German, French, Spanish …) read a CSV file, and the numbers have the decimal comma
     const sep = commaMode ? ';' : ',';
-    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値')].map((x) => cell(x)).join(sep)];
+    // ((1.17.1, item 13) and ★ and the note of each line, which "Read a history file" takes back)
+    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値'), '★', tr('Memo', 'メモ')].map((x) => cell(x)).join(sep)];
     for (const h of history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
-      rows.push([h.t ? when(h.t) : '', cell(toDisplay(h.expr), true), cell(shown, true), decSign(plainNumber(h))].map((x, i) => (i === 1 || i === 2 ? x : cell(x))).join(sep));
+      rows.push([h.t ? when(h.t) : '', cell(toDisplay(h.expr), true), cell(shown, true), decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true)].map((x, i) => (i === 1 || i === 2 || i === 5 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }
@@ -23250,6 +23274,106 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return '';
     const t = h.result.split(/ [≈=] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-');
     return /^-?\d+(?:\.\d+)?(?:E-?\d+)?$/.test(t) ? t : '';
+  }
+  // ---- (1.17.1, item 13 of the list for 1.17: the owner's wish of 11-24, the choice of 11-29) a history file read back, QCalc Pro as
+  // exporting. A CSV file of "Export the history" in any of the 7 languages (its header), "," between the cells or ";" with the decimal
+  // comma, with or without ★ and Memo (1.17.1). Each time: added at the end, or in the place of the history (Undo for a while). The
+  // answers are kept as in the file, not worked out again (the rates, now, the settings of then); a line with the same time (minute)
+  // and expression as one already there is not added again. The history keeps 300 lines (and those with ★), as always.
+  let histImport = false;
+  function importHistory() {
+    if (!hasPro()) { proPrompt(tr('Reading a history file is a QCalc Pro feature', '履歴の読み込みは QCalc Pro の機能です'), 'export'); return; }
+    histImport = true;
+    store.set('qalc.histimport', Date.now()); // (the page loaded again while the file picker is open: the file is still for the history)
+    openImportFile();
+  }
+  const HIST_HEAD = {
+    date: ['date', '日時', 'datum', 'fecha', '날짜와 시간', '日期時間'], expr: ['expression', '式', 'ausdruck', 'expresión', '식', '運算式'],
+    result: ['result', '結果', 'ergebnis', 'resultado', 'résultat', '결과'], star: ['★'], note: ['memo', 'メモ', 'notiz', 'nota', 'note', '메모', '筆記']
+  };
+  // a text as written in the file (as shown then: groups of digits, perhaps a decimal comma) → as the history keeps it
+  function histFromFile(t, comma) {
+    let x = String(t || '').trim().replace(/(\d)[\u202f\u2009\u00a0 ](?=\d)/g, '$1');
+    if (comma) x = x.replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1');
+    else x = x.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+    if (!comma) return x;
+    return mapSeps(x, (c, i, inB) => {
+      if (c === ',') return (isDigit(x[i + 1] || '') && (isDigit(x[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(x[i - 1] || ''))) ? '.' : ',';
+      if (c === ';') return inB ? ';' : ',';
+      return c;
+    });
+  }
+  // "2026-11-29 14:28" (as written), also "2026/11/29 14:28" and with seconds; the time of the phone
+  function histTimeFromFile(t) {
+    const m = /^\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*$/.exec(String(t || ''));
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+    return isFinite(d) ? d : null;
+  }
+  // the lines of a history file: { lines, bad } or { error }
+  function parseHistoryFile(text) {
+    text = String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
+    const first = text.slice(0, text.indexOf('\n') < 0 ? text.length : text.indexOf('\n')).replace(/"[^"]*"/g, '');
+    const comma = first.split(';').length > first.split(',').length; // (";" between the cells: written with the decimal comma)
+    const rows = importCsvRows(text).filter((r) => r.some((c) => String(c).trim()));
+    if (rows.length < 2) return { error: rows.length ? 'histformat' : 'empty' };
+    const head = rows[0].map((c) => String(c || '').trim().toLowerCase());
+    const col = {};
+    for (const k of Object.keys(HIST_HEAD)) col[k] = head.findIndex((c) => HIST_HEAD[k].indexOf(c) >= 0);
+    if (col.expr < 0 || col.result < 0) return { error: 'histformat' };
+    const unguard = (c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
+    const lines = [];
+    let bad = 0;
+    const now = Date.now();
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const expr = histFromFile(unguard(r[col.expr]), comma);
+      let res = unguard(r[col.result]), approx = false;
+      if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
+      res = histFromFile(res, comma);
+      if (!expr || !res || expr.length > 20000 || res.length > MAX_RESULT + 100) { bad++; continue; }
+      const t = col.date >= 0 ? histTimeFromFile(r[col.date]) : null;
+      const h = { expr, result: res, approx, base: 10, angle: S.angle, msgs: [], t: t || now - (rows.length - i) };
+      if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
+      const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
+      if (note) h.note = note;
+      lines.push(h);
+    }
+    return lines.length ? { lines, bad } : { error: 'empty' };
+  }
+  async function readHistoryFile(text) {
+    const got = parseHistoryFile(text);
+    if (got.error) { messageSheet(importFailText(got.error)); return; }
+    const key = (h) => Math.floor((Number(h.t) || 0) / 60000) + '|' + h.expr;
+    const there = new Set(history.map(key));
+    const fresh = got.lines.filter((h) => !there.has(key(h)));
+    const same = got.lines.length - fresh.length;
+    let how = 'add';
+    if (history.length) {
+      const title = trf('{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length)
+        + (same ? ' ' + trf('({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '');
+      how = await sheet(title, [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('Use them in place of the history', '今の履歴と置き換える')]]);
+      if (!how) return;
+      if (how === 'add' && !fresh.length) { toast(tr('Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
+    }
+    if (histEdit) endHistEdit(true);
+    if (kept) releaseKept('clear', true);
+    const old = history;
+    const added = how === 'replace' ? got.lines : fresh;
+    history = trimHistory(how === 'replace' ? added.slice() : history.concat(added));
+    const lost = added.filter((h) => history.indexOf(h) < 0).length;
+    historyChanged();
+    histEl.scrollTop = histEl.scrollHeight;
+    histPinned = true;
+    const msg = (how === 'replace' ? trf('The history is now the {0} lines of the file', '履歴をファイルの {0} 行と置き換えました', added.length - lost) : trf('{0} lines added', '{0} 行を足しました', added.length - lost))
+      + (lost ? ' ' + trf('(the oldest {0} were not kept: 300 lines at most)', '（古い {0} 行は残しません。履歴は 300 行まで）', lost) : '')
+      + (got.bad ? ' ' + trf('({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '');
+    toast(msg, 6000, [tr('Undo', '元に戻す'), () => {
+      history = old.concat(history.filter((h) => added.indexOf(h) < 0 && old.indexOf(h) < 0)); // (with anything calculated meanwhile)
+      history = trimHistory(history);
+      historyChanged();
+      histEl.scrollTop = histEl.scrollHeight;
+    }]);
   }
   function exportHistory() {
     if (!hasPro()) { proPrompt(tr('Exporting the history is a QCalc Pro feature', '履歴の書き出しは QCalc Pro の機能です'), 'export'); return; }
