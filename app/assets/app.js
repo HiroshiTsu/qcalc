@@ -7230,15 +7230,48 @@
       if (!history.length) { toast(tr('The history is empty', '履歴はありません'), 1400); return; }
       if (!(await confirmSheet(tr('Clear the whole history?', '計算履歴をすべて消去しますか？'), tr('Clear', '消去する')))) return;
       if (histEdit) endHistEdit(true); // (1.16.0, R7: as for a deleted line)
-      const old = history;
-      history = [];
-      historyChanged();
-      toast(tr('History cleared', '履歴を消去しました'), 6000, [tr('Undo', '元に戻す'), () => {
-        history = trimHistory(old.concat(history)); // with anything calculated in the meantime
-        historyChanged();
-        histEl.scrollTop = histEl.scrollHeight;
-      }]);
+      clearAllHistory();
     }
+  }
+  // ((1.18.0, the owner's request of 11-30 07:08) "Clear the whole history" starts the numbers again: the next line is #1. A line
+  // deleted on its own and the old lines past 300 still never give their numbers again. Undo brings the old lines back with their
+  // numbers, and the lines worked out in the meantime get the numbers after them, with the "#2" in their expressions changed to match
+  // (as for a history file read back, renumberRead). A "#12" from before kept outside the history (the input field, its Undo, the
+  // boxes a form keeps) becomes "#?", so that it never points at a new line without a word ("#?: that line is no longer in the history").
+  function clearAllHistory() {
+    const old = history, oldNo = histNo;
+    history = [];
+    histNo = 0;
+    store.set('qalc.histno', 0);
+    remapRefsOutside(new Map());
+    historyChanged();
+    toast(tr('History cleared', '履歴を消去しました'), 6000, [tr('Undo', '元に戻す'), () => {
+      const added = history.filter((h) => old.indexOf(h) < 0), map = new Map();
+      let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
+      for (const h of added) if (h && h.n) map.set(h.n, ++no);
+      for (const h of added) {
+        if (!h || !h.n) continue;
+        h.n = map.get(h.n);
+        if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+      }
+      histNo = no;
+      store.set('qalc.histno', histNo);
+      remapRefsOutside(map);
+      history = trimHistory(old.concat(added)); // with anything calculated in the meantime
+      if (kept) keptNoEl.textContent = '#' + kept.h.n;
+      historyChanged();
+      histEl.scrollTop = histEl.scrollHeight;
+    }]);
+  }
+  // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
+  function remapRefsOutside(map) {
+    const f = (t) => String(t).replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+    if (!kept && lineRefs(exprEl.value).length) { exprEl.value = f(exprEl.value); exprChanged(); }
+    if (undoText !== null && lineRefs(undoText).length) undoText = f(undoText);
+    let changed = false;
+    const walk = (o) => { for (const k of Object.keys(o || {})) { const v = o[k]; if (typeof v === 'string' && lineRefs(v).length) { o[k] = f(v); changed = true; } else if (v && typeof v === 'object') walk(v); } };
+    walk(formDrafts);
+    if (changed) saveDrafts();
   }
 
   // ============================================================ panels
