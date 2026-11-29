@@ -21182,7 +21182,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   let statImport = null;
   // the event "import" (from the phone, or from the browser's file picker in the same form)
   async function importArrived(ev) {
-    if (!ev || ev.cancelled) { statImport = null; return; }
+    // ((1.17.1, the review of 11-29 18:44, M1) a picker closed without a file ends a history import too: until then the flag stayed,
+    // and the next file opened in the calculation notes went into the history instead)
+    if (!ev || ev.cancelled) { statImport = null; clearHistImport(); return; }
     const share = ev.from === 'share';
     const forStats = !share && statImport;
     statImport = null;
@@ -21197,8 +21199,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const fail = (e, n) => { if (share) openNotesTool(); messageSheet(importFailText(e, n)); };
     // ((1.17.1, item 13) a history file: also when the page was loaded again while the file picker was open (the activity made again)
     const forHist = !share && !forStats && (histImport || Date.now() - Number(store.get('qalc.histimport', 0)) < 600000);
-    histImport = false;
-    if (store.get('qalc.histimport', 0)) store.set('qalc.histimport', 0);
+    clearHistImport();
     if (forHist) {
       if (ev.error) { fail(ev.error); return; }
       let t = typeof ev.text === 'string' ? ev.text : null;
@@ -21841,7 +21842,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (isTable()) { memo().kind = ''; save(); build(); run(0); }
         setTimeout(() => { const f = list.querySelectorAll('input')[line]; if (f) { f.scrollIntoView({ block: 'center' }); f.classList.add('note-flash'); setTimeout(() => f.classList.remove('note-flash'), 1800); } }, 150);
       };
-      const openBtn = tapButton({ class: 'btn', text: tr('Open a file', 'ファイルを開く') }, () => { statImport = null; openImportFile(); });
+      const openBtn = tapButton({ class: 'btn', text: tr('Open a file', 'ファイルを開く') }, () => { statImport = null; clearHistImport(); openImportFile(); });
       const txtBtn = tapButton({ class: 'btn', text: tr('Save as text', 'テキストで保存') + lock() }, () => exp('txt'));
       const csvBtn = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + lock() }, () => exp('csv'));
       const more = el('details', { class: 'sec-more note-more' }, el('summary', { text: tr('More ▾', '詳しく ▾') }),
@@ -22018,7 +22019,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const graph = tapButton({ class: 'btn geo-graph', text: tr('📈 Show in a graph', '📈 グラフで見る') }, () => showGraph());
       const hint = el('div', { class: 'form-hint stat-hint' });
       // (1.16.0) a column read from a CSV file (free), the table saved as a CSV file (QCalc Pro, as the other tables)
-      const csvRead = tapButton({ class: 'btn', text: tr('Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => takeCsv(text, name); openImportFile(); });
+      const csvRead = tapButton({ class: 'btn', text: tr('Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => takeCsv(text, name); clearHistImport(); openImportFile(); });
       const csvSave = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => {
         const rows = D.rows.filter((r) => String(r[0] || '').trim() || String(r[1] || '').trim()).map((r) => r.slice(0, D.cols).map((c) => String(c || '').trim()));
         saveTableCsv({ title: tr('Statistics', '統計'), name: 'statistics', head: D.cols === 2 ? ['x', 'y'] : [tr('Values', '値')], rows });
@@ -23524,11 +23525,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (Excel in German, French, Spanish …) read a CSV file, and the numbers have the decimal comma
     const sep = commaMode ? ';' : ',';
     // ((1.17.1, item 13) and ★ and the note of each line, which "Read a history file" takes back)
-    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値'), '★', tr('Memo', 'メモ')].map((x) => cell(x)).join(sep)];
+    // ((1.17.1, the review of 11-29 18:44, M3) and the number of each line (#), so that "#12" in an expression read back points at the
+    // same line: the lines read get numbers of their own, and the references are changed to them)
+    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値'), '★', tr('Memo', 'メモ'), '#'].map((x) => cell(x)).join(sep)];
     for (const h of history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
-      rows.push([h.t ? when(h.t) : '', cell(toDisplay(h.expr), true), cell(shown, true), decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true)].map((x, i) => (i === 1 || i === 2 || i === 5 ? x : cell(x))).join(sep));
+      rows.push([h.t ? when(h.t) : '', cell(toDisplay(h.expr), true), cell(shown, true), decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || ''].map((x, i) => (i === 1 || i === 2 || i === 5 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }
@@ -23544,6 +23547,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // answers are kept as in the file, not worked out again (the rates, now, the settings of then); a line with the same time (minute)
   // and expression as one already there is not added again. The history keeps 300 lines (and those with ★), as always.
   let histImport = false;
+  // ((1.17.1, the review of 11-29 18:44, M1) the file picker is no longer for the history: a file came, the picker was closed without
+  // one, or another "Open a file" / "Read a CSV file" was tapped)
+  function clearHistImport() {
+    histImport = false;
+    if (store.get('qalc.histimport', 0)) store.set('qalc.histimport', 0);
+  }
   function importHistory() {
     if (!hasPro()) { proPrompt(tr('Reading a history file is a QCalc Pro feature', '履歴の読み込みは QCalc Pro の機能です'), 'export'); return; }
     histImport = true;
@@ -23552,19 +23561,47 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   const HIST_HEAD = {
     date: ['date', '日時', 'datum', 'fecha', '날짜와 시간', '日期時間'], expr: ['expression', '式', 'ausdruck', 'expresión', '식', '運算式'],
-    result: ['result', '結果', 'ergebnis', 'resultado', 'résultat', '결과'], star: ['★'], note: ['memo', 'メモ', 'notiz', 'nota', 'note', '메모', '筆記']
+    result: ['result', '結果', 'ergebnis', 'resultado', 'résultat', '결과'], star: ['★'], note: ['memo', 'メモ', 'notiz', 'nota', 'note', '메모', '筆記'],
+    no: ['#']
   };
-  // a text as written in the file (as shown then: groups of digits, perhaps a decimal comma) → as the history keeps it
-  function histFromFile(t, comma) {
-    let x = String(t || '').trim().replace(/(\d)[\u202f\u2009\u00a0 ](?=\d)/g, '$1');
-    if (comma) x = x.replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1');
-    else x = x.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
-    if (!comma) return x;
+  // a text written with the decimal comma (";" between arguments) → the engine's form ("." and ",")
+  function histFromComma(x) {
     return mapSeps(x, (c, i, inB) => {
       if (c === ',') return (isDigit(x[i + 1] || '') && (isDigit(x[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(x[i - 1] || ''))) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
       return c;
     });
+  }
+  // a result as written in the file (as shown then: groups of digits, perhaps a decimal comma) → as the history keeps it
+  function histFromFile(t, comma) {
+    let x = String(t || '').trim().replace(/(\d)[    ](?=\d)/g, '$1');
+    if (comma) x = x.replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1');
+    else x = x.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+    return comma ? histFromComma(x) : x;
+  }
+  // ((1.17.1, the review of 11-29 18:44, M2) an expression as written in the file → as the history keeps it. An expression is written
+  // without groups of digits (toDisplay adds none), so none is taken out: max(1,234) became max(1234), round(2.5,100) round(2.5100)
+  // and [1 2 3] [123], when the groups of a result were taken out of it too)
+  function histExprFromFile(t, comma) {
+    const x = String(t || '').trim();
+    return comma ? histFromComma(x) : x;
+  }
+  // the key of a line for "already in the history": the minute and the expression, with the numbers of its references left out
+  // (they change when lines are read back, M3)
+  function histLineKey(h) { return Math.floor((Number(h.t) || 0) / 60000) + '|' + String(h.expr).replace(LINE_REF, '#'); }
+  // ((1.17.1, the review of 11-29 18:44, M3) the lines read get numbers of their own (never given twice, as always), and "#12" in their
+  // expressions is changed to the new number of the line that was #12 in the file (or of the same line already in the history). A
+  // reference to a line that is not in the file, or any reference in a file without the column "#" (written before 1.17.1), becomes
+  // "#?": the line then says that the line it used is not in the history, instead of pointing at another line with that number
+  function renumberRead(added, kept, numbered) {
+    const map = new Map();
+    for (const h of added) { h.n = ++histNo; if (numbered && h.old) map.set(h.old, h.n); }
+    for (const [old, n] of kept) if (numbered && !map.has(old)) map.set(old, n);
+    store.set('qalc.histno', histNo);
+    for (const h of added) {
+      if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+      delete h.old;
+    }
   }
   // "2026-11-29 14:28" (as written), also "2026/11/29 14:28" and with seconds; the time of the phone
   function histTimeFromFile(t) {
@@ -23590,7 +23627,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const now = Date.now();
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
-      const expr = histFromFile(unguard(r[col.expr]), comma);
+      const expr = histExprFromFile(unguard(r[col.expr]), comma);
       let res = unguard(r[col.result]), approx = false;
       if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
       res = histFromFile(res, comma);
@@ -23600,16 +23637,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
       if (note) h.note = note;
+      const old = col.no >= 0 ? String(r[col.no] || '').trim() : '';
+      if (/^\d{1,6}$/.test(old) && +old > 0) h.old = +old; // (its number in the file, M3)
       lines.push(h);
     }
-    return lines.length ? { lines, bad } : { error: 'empty' };
+    return lines.length ? { lines, bad, numbered: col.no >= 0 } : { error: 'empty' };
   }
   async function readHistoryFile(text) {
     const got = parseHistoryFile(text);
     if (got.error) { messageSheet(importFailText(got.error)); return; }
-    const key = (h) => Math.floor((Number(h.t) || 0) / 60000) + '|' + h.expr;
-    const there = new Set(history.map(key));
-    const fresh = got.lines.filter((h) => !there.has(key(h)));
+    const there = new Map(history.map((h) => [histLineKey(h), h]));
+    const fresh = got.lines.filter((h) => !there.has(histLineKey(h)));
     const same = got.lines.length - fresh.length;
     let how = 'add';
     if (history.length) {
@@ -23623,6 +23661,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (kept) releaseKept('clear', true);
     const old = history;
     const added = how === 'replace' ? got.lines : fresh;
+    // (M3: the lines of the file already in the history keep their number there, for the references to them)
+    const keptNos = how === 'replace' ? [] : got.lines.filter((h) => h.old && there.has(histLineKey(h))).map((h) => [h.old, there.get(histLineKey(h)).n]);
+    renumberRead(added, keptNos, got.numbered);
     history = trimHistory(how === 'replace' ? added.slice() : history.concat(added));
     const lost = added.filter((h) => history.indexOf(h) < 0).length;
     historyChanged();
