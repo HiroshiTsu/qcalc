@@ -983,12 +983,26 @@
     else histEl.scrollTop = mid * histEl.scrollHeight - histEl.clientHeight / 2;
     if (histEdit && history.indexOf(histEdit.h) >= 0) syncLiveRow();
   }
+  // ((1.17.1, item 14 of the list for 1.17, found in 1.16.5) answers of 200,000 digits in the history: each step of the fingers laid
+  // all their digits out again (0.3 s a step on a phone). While the fingers move, the long answers keep the size they had (the others
+  // follow at once, as before); they take the new size once, when the fingers lift. Answers shorter than LONG_PINCH are not touched.
+  const LONG_PINCH = 20000;
+  function freezeLong() {
+    const out = [];
+    for (const r of histEl.querySelectorAll(':scope > .h-item .h-res')) {
+      if (r.textContent.length < LONG_PINCH) continue;
+      r.style.fontSize = getComputedStyle(r).fontSize;
+      out.push(r);
+    }
+    return out;
+  }
+  function thawLong(list) { for (const r of list || []) if (r.isConnected) r.style.fontSize = ''; }
   function bindPinch(zone, which) {
     const dist = (l) => Math.hypot(l[0].clientX - l[1].clientX, l[0].clientY - l[1].clientY);
     zone.addEventListener('touchstart', (e) => {
       if (pinch || e.touches.length !== 2 || !Array.from(e.touches).every((x) => zone.contains(x.target))) return;
       const f0 = which === 'h' ? textFactor(S.text_size_h, S.text_custom_h) : textFactor(S.text_size, S.text_custom);
-      pinch = { which, d0: dist(e.touches) || 1, f0, f: f0, two: true };
+      pinch = { which, d0: dist(e.touches) || 1, f0, f: f0, two: true, frozen: which === 'h' ? freezeLong() : [] };
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
     zone.addEventListener('touchmove', (e) => {
@@ -1003,7 +1017,7 @@
     }, { passive: false });
     const end = (e) => {
       if (!pinch || pinch.which !== which) return;
-      if (pinch.two && e.touches.length < 2) { pinch.two = false; saveSettings(); pinchTipTimer = setTimeout(() => { pinchTip.hidden = true; }, 900); }
+      if (pinch.two && e.touches.length < 2) { pinch.two = false; thawLong(pinch.frozen); pinch.frozen = []; saveSettings(); pinchTipTimer = setTimeout(() => { pinchTip.hidden = true; }, 900); }
       if (e.touches.length === 0) { pinch = null; pinchDone = performance.now(); }
     };
     zone.addEventListener('touchend', end);
