@@ -2308,3 +2308,4 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 #sheet .reset-note { padding: 6px 18px 10px; font-size: 13px; color: var(--muted); line-height: 1.4; text-align: left; }
 #sheet .reset-go:disabled { opacity: 0.5; }
 .reset-all-row { min-height: 48px; width: 100%; text-align: left; }
+.kept-no.kept-ok { color: var(--accent); font-weight: 600; } /* (1.18.0) "✓ #12 recorded" for a moment after = */

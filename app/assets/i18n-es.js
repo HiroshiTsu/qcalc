@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.18.0, the owner's choice of 11-30) the mark that the line is recorded
+    "✓ #{0} recorded": "✓ #{0} guardado",
     // (1.18.0, the owner's report of 11-30 07:28) = with the line kept after =, and = that records nothing
     "Already in the history as #{0}": "Ya está en el historial como #{0}",
     "Still working out the calculation before: = again when it is done": "Aún se calcula lo anterior: pulsa = otra vez cuando termine",

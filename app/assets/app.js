@@ -2786,6 +2786,7 @@
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
     } else if (exprEl.value.trim() === raw && S.keep_eq !== false) {
       keepLine(entry, raw); // ((1.17.1) the expression and the answer stay in the field)
+      flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
     } else if (exprEl.value.trim() === raw) {
       exprEl.value = '';
       showPreview(null);
@@ -2840,6 +2841,16 @@
   function keptStale() { return !!kept && kept.opts !== keptOpts(); }
   // what is typed goes on from the answer: an operator, a power, a factorial or a percentage, a conversion
   function keptGoesOn(text, isOp) { return !!isOp || /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
+  // ((1.18.0, the owner's report of 11-30 07:28 and choice of 11-30) the line kept after = is in the history at once but shows in the list
+  // only with the next calculation, which looked as if nothing was recorded: its number shows "✓ #12 recorded" for about 1.5 s)
+  let flashTimer = null;
+  function flashRecorded(h) {
+    if (!kept || kept.h !== h) return;
+    clearTimeout(flashTimer);
+    keptNoEl.textContent = trf('✓ #{0} recorded', '✓ #{0} 記録', h.n);
+    keptNoEl.classList.add('kept-ok');
+    flashTimer = setTimeout(() => { keptNoEl.classList.remove('kept-ok'); if (kept && kept.h === h) keptNoEl.textContent = '#' + h.n; }, 1500);
+  }
   function keepLine(h, raw) {
     if (!h.n) numberLines();
     kept = { h, raw, opts: keptOpts() };
@@ -2901,6 +2912,7 @@
     kept = null;
     entryEl.classList.remove('kept');
     keptNoEl.hidden = true;
+    clearTimeout(flashTimer); keptNoEl.classList.remove('kept-ok');
     exprEl.style.marginRight = ''; wholeBtn.style.top = '';
     if (wrapMode() === 'edge') exprEl.classList.remove('cut-l', 'cut-r'); else edgeFade(exprEl);
     const it = Array.from(histEl.querySelectorAll(':scope > .h-item.h-kept')).find((x) => x._h === h);

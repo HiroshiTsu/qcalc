@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.18.0, the owner's choice of 11-30) the mark that the line is recorded
+    "✓ #{0} recorded": "✓ #{0} 已記錄",
     // (1.18.0, the owner's report of 11-30 07:28) = with the line kept after =, and = that records nothing
     "Already in the history as #{0}": "已記錄在歷史紀錄的 #{0}",
     "Still working out the calculation before: = again when it is done": "上一個計算還在進行：完成後再按一次 =",
