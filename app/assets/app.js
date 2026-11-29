@@ -339,7 +339,7 @@
   const DEFAULTS = {
     angle: 'rad', approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1, time_limit: 20, math_view: true,
     base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect',
-    grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, haptics: true, auto_ans: true, auto_rates: true,
+    grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, show_units: true, haptics: true, auto_ans: true, auto_rates: true,
     text_size: 'normal', lang: 'en', theme: 'blue', appearance: 'system', numfmt: 'auto', memkeys: false, next_steps: true, arg_hints: true,
     wrap: 'edge', wrap_chars: 80 // (1.16.3, F1)
   };
@@ -900,6 +900,7 @@
   const parsedEl = $('#parsed');
   const previewEl = $('#preview');
   const msgEl = $('#msg');
+  const unitEl = $('#unitline'); // (1.18.0, ④)
   const histEl = $('#history');
   // Keep the newest result in view when the history area gets smaller (a long preview, a taller
   // input box, the phone keyboard), unless the history has been scrolled up to read older results.
@@ -1881,6 +1882,8 @@
     let notes = [];
     try { notes = await inputNotes(expr); } catch (e) { notes = []; }
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn } : {})).concat(r.messages || []);
+    // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
+    if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
     r.srcExpr = expr;
     return r;
   }
@@ -2536,6 +2539,73 @@
     r.approx = r2.approx;
     return r;
   }
+  // ---- (1.18.0, ④ Check with units, the owner's choices of 11-30) Under an answer with units, one small line: the quantity it is and the
+  // answer in the SI base units ("force · SI: 49 kg·m/s²"; "length (SI units)" when it is in them already), under the answer being typed
+  // and the answer kept after = only (not in the lines of the history). The engine gives them (calc: units.base, units.dim: the powers of
+  // kg m s A K mol cd, "kg1 m1 s-2"); none for an angle, money or an unknown. A sum whose units do not match (1 m + 1 s, which the engine
+  // leaves as it is) is a warning (calc: mismatch), also with the setting off.
+  // (as a function: the names in the language of the page, tr())
+  const QUANTITY = () => ({
+    'm1': tr('length', '長さ'), 'm2': tr('area', '面積'), 'm3': tr('volume', '体積'),
+    'kg1': tr('mass', '質量'), 's1': tr('time', '時間'), 'K1': tr('temperature', '温度'),
+    'A1': tr('electric current', '電流'), 'mol1': tr('amount of substance', '物質量'), 'cd1': tr('luminous intensity', '光度'),
+    'm1 s-1': tr('speed', '速さ'), 'm1 s-2': tr('acceleration', '加速度'), 'kg1 m1 s-2': tr('force', '力'),
+    'kg1 m2 s-2': tr('energy (work, heat)', 'エネルギー（仕事・熱量）'), 'kg1 m2 s-3': tr('power', '仕事率（電力）'), 'kg1 m-1 s-2': tr('pressure', '圧力'),
+    'kg1 m1 s-1': tr('momentum (impulse)', '運動量（力積）'), 's-1': tr('frequency', '振動数（周波数）'), 's1 A1': tr('electric charge', '電気量'),
+    'kg1 m2 s-3 A-1': tr('voltage', '電圧'), 'kg1 m2 s-3 A-2': tr('resistance', '電気抵抗'), 'kg-1 m-2 s4 A2': tr('capacitance', '電気容量'),
+    'kg1 s-2 A-1': tr('magnetic flux density', '磁束密度'), 'kg1 m2 s-2 A-1': tr('magnetic flux', '磁束'), 'kg1 m2 s-2 A-2': tr('inductance', 'インダクタンス'),
+    'kg1 m-3': tr('density', '密度'), 'm3 s-1': tr('flow rate', '流量'), 'kg1 m2 s-1': tr('angular momentum', '角運動量'),
+    'kg1 m2': tr('moment of inertia', '慣性モーメント'), 'kg1 s-2': tr('spring constant', 'ばね定数'), 'kg1 m2 s-2 K-1': tr('heat capacity', '熱容量'),
+    'm2 s-2 K-1': tr('specific heat', '比熱'), 'kg1 m1 s-3 A-1': tr('electric field', '電場の強さ'), 'm-1 A1': tr('magnetic field', '磁場の強さ'),
+    'kg1 s-1': tr('mass flow rate', '質量流量'), 'kg1 m-1 s-1': tr('viscosity', '粘度'), 'kg1 m2 s-2 mol-1': tr('energy per mole', 'モルあたりのエネルギー'),
+    'mol1 m-3': tr('concentration', 'モル濃度'), 'm2 s-1': tr('kinematic viscosity', '動粘度'), 'kg-1 m3 s-2': tr('unit of the gravitational constant', '万有引力定数の単位')
+  });
+  const quantityName = (dim) => own(QUANTITY(), String(dim || '')) || '';
+  // a dimension as a unit: "kg1 m-1 s-2" → kg/(m·s²); "" → (a number without a unit)
+  function dimText(dim) {
+    const sup = (n) => (n === '1' ? '' : n === '2' ? '²' : n === '3' ? '³' : '^' + n);
+    const up = [], down = [];
+    for (const part of String(dim || '').split(' ').filter(Boolean)) {
+      const m = /^([a-zA-Z]+)(-?[\d/]+)$/.exec(part);
+      if (!m) continue;
+      if (m[2][0] === '-') down.push(m[1] + sup(m[2].slice(1))); else up.push(m[1] + sup(m[2]));
+    }
+    if (!up.length && !down.length) return tr('a number without a unit', '単位のない数');
+    const top = up.length ? up.join('·') : '1';
+    return down.length ? top + '/' + (down.length > 1 ? '(' + down.join('·') + ')' : down[0]) : top;
+  }
+  function mismatchNote(mm) {
+    return trf('Units that do not match are added ({0} and {1}): the answer is not one quantity',
+      '単位の合わない量の足し算です（{0} と {1}）。答えは 1 つの量になりません', dimText(mm.a), dimText(mm.b));
+  }
+  // the line for an answer (units: from the engine; result: the answer's text)
+  function showUnitLine(units, result) {
+    unitEl.textContent = '';
+    unitEl.hidden = true;
+    unitEl.dataset.for = '';
+    if (S.show_units === false || !units || typeof units !== 'object' || !units.base || !units.dim) return;
+    const q = quantityName(units.dim);
+    let base = String(units.base);
+    const res = String(result || '').split(/ [=≈] /).pop().replace(/^[=≈]\s*/, '').trim();
+    // (an approximate value with 10 significant digits at most: the line is for the units, and stays on one line)
+    if (units.approx) base = base.replace(/^([−-]?)(\d+(?:\.\d+)?)/, (all, sg, num) => (num.replace(/[.0]/g, '').length > 10 ? sg + String(Number(Number(num).toPrecision(10))) : all));
+    const same = base.replace(/\s/g, '') === res.replace(/\s/g, '');
+    if (same && !q) return;
+    if (q) unitEl.append(el('span', { class: 'u-q', text: q }));
+    if (same) unitEl.append(tr(' (SI units)', '（SI の単位）'));
+    else {
+      unitEl.append(q ? tr(' · SI: ', '　SI：') : tr('SI: ', 'SI：'));
+      const v = el('span', { class: 'u-val' });
+      plainInto(v, groupText((units.approx ? '≈ ' : '') + displayText(base)), !!units.approx);
+      unitEl.append(v);
+    }
+    unitEl.hidden = false;
+    unitEl.dataset.for = previewEl.textContent;
+    unitEl.title = unitEl.textContent;
+  }
+  // (the line goes with its answer: when the preview shows something else, it goes)
+  new MutationObserver(() => { if (!unitEl.hidden && previewEl.textContent !== unitEl.dataset.for) { unitEl.hidden = true; unitEl.textContent = ''; } })
+    .observe(previewEl, { childList: true, characterData: true, subtree: true });
   function showPreview(r) {
     showPreviewIn(r);
     // ((1.16.2, E) the same result for the line being edited, in its place)
@@ -2566,6 +2636,7 @@
     else {
       showResult(previewEl, resultText(r));
       fitMatrices(previewEl);
+      showUnitLine(r.units, r.result); // (1.18.0, ④)
       const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2), warn = warns[0];
       const notes = warns.map((m) => localMessage(m.text));
       if (r.truncated) notes.push(localMessage(cutMessage(r)));
@@ -2665,6 +2736,7 @@
       expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: S.angle, // (angle: 1.16.0, R3)
       msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: Date.now()
     };
+    if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
     if (r.truncated) { // longer than MAX_RESULT: the engine ended it with "…" and sent its end
       entry.cut = true;
       if (typeof r.tail === 'string' && r.tail) entry.tail = r.tail;
@@ -2757,6 +2829,7 @@
     if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
     showResult(previewEl, t);
     fitMatrices(previewEl);
+    showUnitLine(h.units, h.result); // (1.18.0, ④)
     keptCut();
     // (made to fit again at its new size: the preview grows into it in .16 s, style.css)
     setTimeout(() => { if (kept && kept.h === h) { fitMatrices(previewEl); keptCut(); } }, 220);
@@ -22839,6 +22912,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['complex', tr('Complex number form', '複素数の形式'), [['rect', 'a + bi'], ['exp', tr('Exponential', '指数形式')], ['polar', tr('Polar', '極形式')], ['cis', tr('cis', 'cis 形式')]]],
       ['units', tr('Automatic unit conversion', '単位の自動変換'), [['optimal', tr('Best unit', '最適な単位')], ['si', tr('Best SI unit', 'SI 単位で最適')], ['base', tr('Base units', '基本単位')], ['none', tr('None', 'しない')]]],
       ['mixed_units', tr('Mixed units (3 ft + 2 in and the like)', '複合単位で表示（3 ft + 2 in など）'), 'bool'],
+      // (1.18.0, ④) the quantity and the SI base units of an answer with units, one line under it
+      ['show_units', tr('Check the units of the answer', '答えの単位を確かめる'), 'bool',
+        tr('One small line under the answer being typed and the answer kept after =: what it is (force) and the answer in the SI base units (49 kg·m/s²). A sum whose units do not match (1 m + 1 s) is said even when this is off',
+          '入力中の答えと ＝ のあとの答えの下に、何の量か（力）と SI の基本の単位で表した答え（49 kg·m/s²）を 1 行で出します。単位の合わない足し算（1 m + 1 s など）は、オフでも知らせます')],
       ['time_limit', tr('Time limit (seconds)', '計算の制限時間（秒）'), 'number',
         tr('1 to 3600 seconds (default 20). A calculation with = is stopped after this time; tap "Calculating…" to stop it sooner',
           '1〜3600 秒（既定 20）。「=」の計算がこの時間を過ぎると中止します。「計算中…」をタップすれば途中でも止められます')]
@@ -22893,7 +22970,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ]]
   ];
   // the settings that most people never change are under "More settings" (1.12.0), closed at first
-  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'auto_ans', 'haptics', 'memkeys'];
+  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'auto_ans', 'haptics', 'memkeys'];
   // the settings that are numbers: smallest, largest (now, and with QCalc Pro) and default value
   const NUMBER_RANGE = {
     precision: { min: 2, max: maxPrecision, limit: MAX_PRECISION, def: DEFAULTS.precision },

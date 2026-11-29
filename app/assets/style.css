@@ -299,6 +299,10 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .preview.dim { color: var(--muted); } /* (R1) "…", Calculating…, a hint: not a result */
 .msg { font-size: calc(12px * var(--fs)); color: var(--warn); text-align: right; min-height: 0; max-height: 3.2em; overflow-y: auto; }
+/* (1.18.0, ④ Check with units) under an answer with units: the quantity and the answer in the SI base units, one small line */
+.unit-line { font-size: calc(12.5px * var(--fs)); line-height: 1.4; color: var(--muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unit-line[hidden] { display: none; }
+.unit-line .u-q { color: var(--text); }
 .msg.error { color: var(--danger); }
 /* suggestions under the input field: names that complete the word being typed, or what the value
    can be converted to after "to" (app.js). The row scrolls sideways. */

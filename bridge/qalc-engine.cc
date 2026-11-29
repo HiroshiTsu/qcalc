@@ -1084,6 +1084,135 @@ static void exact_again(CalcResult &r, EvaluationOptions eo) {
 	r.exact = mx; r.have_exact = true;
 }
 
+// ---- (1.18.0, ④ Check with units) The units of an answer, for the line under it: the answer in the SI base units (49 N → 49 kg·m/s²)
+// and its dimension as the powers of the seven base units ("kg1 m1 s-2"), from which the page names the quantity (force); and a sum whose
+// terms have units that do not match (1 m + 1 s, 1 m + 1, 1 m² + 1 m), which libqalculate leaves as it is without a message.
+static const char *const SI_BASE[] = {"g", "m", "s", "A", "K", "mol", "cd"}; // (the gram is the base unit of mass in libqalculate: kg = k + g)
+static int si_base_index(const Unit *u) {
+	if(!u || u->subtype() != SUBTYPE_BASE_UNIT) return -1;
+	const string &n = u->referenceName();
+	for(int i = 0; i < 7; i++) if(n == SI_BASE[i]) return i;
+	return -1;
+}
+// the powers of the base units in a value in base units (a number times units and their powers); false for anything else (an
+// unknown, a function, a variable, a sum, a currency or a base unit that is not SI: rad, bit …)
+static bool si_powers(const MathStructure &m, Number pw[7], int depth = 0) {
+	if(depth > 40) return false;
+	switch(m.type()) {
+		case STRUCT_NUMBER: return true;
+		case STRUCT_UNIT: {
+			int i = si_base_index(m.unit());
+			if(i < 0) return false;
+			pw[i] += 1;
+			return true;
+		}
+		case STRUCT_POWER: {
+			if(!m[0].isUnit() || !m[1].isNumber() || !m[1].number().isRational()) return false;
+			int i = si_base_index(m[0].unit());
+			if(i < 0) return false;
+			pw[i] += m[1].number();
+			return true;
+		}
+		case STRUCT_MULTIPLICATION: {
+			for(size_t k = 0; k < m.size(); k++) if(!si_powers(m[k], pw, depth + 1)) return false;
+			return true;
+		}
+		case STRUCT_NEGATE: return si_powers(m[0], pw, depth + 1);
+		default: return false;
+	}
+}
+// "kg1 m2 s-2" (in the order kg m s A K mol cd; kg for the base of mass, as one says it); "" without a unit
+static string si_dim(const Number pw[7]) {
+	static const char *const SHOWN[] = {"kg", "m", "s", "A", "K", "mol", "cd"};
+	string s;
+	for(int i = 0; i < 7; i++) {
+		if(pw[i].isZero()) continue;
+		if(!s.empty()) s += " ";
+		s += SHOWN[i];
+		s += pw[i].print();
+	}
+	return s;
+}
+// the dimension of a term of a sum: false when it cannot be told (an unknown, a function …)
+static bool term_dim(const MathStructure &t, const EvaluationOptions &eo, string &dim) {
+	if(!t.containsType(STRUCT_UNIT, false, true, true)) {
+		if(t.isNumber() || (t.isNegate() && t[0].isNumber())) { dim = ""; return true; }
+		return false;
+	}
+	MathStructure b = CALCULATOR->convertToBaseUnits(t, eo);
+	Number pw[7];
+	if(!si_powers(b, pw)) return false;
+	dim = si_dim(pw);
+	return true;
+}
+// a sum anywhere in the answer whose terms do not have one dimension (each term in base units); a term that cannot be told
+// (x + 1 m may be right) says nothing about its sum. a, b: the dimensions of two terms that differ ("" for a number)
+static bool unit_mismatch(const MathStructure &m, const EvaluationOptions &eo, string &a, string &b, int depth = 0) {
+	if(depth > 30 || CALCULATOR->aborted()) return false;
+	if(m.isAddition() && m.containsType(STRUCT_UNIT, false, true, true)) {
+		vector<string> dims;
+		bool known = true;
+		for(size_t k = 0; k < m.size() && known; k++) {
+			string d;
+			if(term_dim(m[k], eo, d)) dims.push_back(d);
+			else known = false;
+		}
+		if(known) for(size_t k = 1; k < dims.size(); k++) if(dims[k] != dims[0]) { a = dims[0]; b = dims[k]; return true; }
+	}
+	for(size_t k = 0; k < m.size(); k++) if(unit_mismatch(m[k], eo, a, b, depth + 1)) return true;
+	return false;
+}
+// an angle unit in a value (rad, °, gon …): libqalculate makes the radian m/m, so that 1 rad/s would be "1 m/(m·s)" in base units
+static bool has_angle_unit(const MathStructure &m, int depth = 0) {
+	if(depth > 40) return false;
+	if(m.isUnit()) { Unit *u = m.unit(), *rad = CALCULATOR->getRadUnit(); return u == rad || (u && rad && u->baseUnit() == rad); }
+	for(size_t k = 0; k < m.size(); k++) if(has_angle_unit(m[k], depth + 1)) return true;
+	return false;
+}
+// the reply's "units": {"base": the answer in SI base units, "dim": its dimension, "approx": the base form is approximate}, for an
+// answer with SI units only (no currency, no unknown); or "mismatch": {"a": a dimension, "b": another}
+static void unit_info(const CalcResult &r, const EvaluationOptions &eo, PrintOptions po, JOut &out) {
+	if(!r.have_value || r.timed_out || r.forced || r.result.size() > 4000 || !r.value.containsType(STRUCT_UNIT, false, true, true)) return;
+	if(r.value.countTotalChildren(false) > 400) return;
+	CALCULATOR->beginTemporaryStopMessages();
+	string a, b;
+	if(unit_mismatch(r.value, eo, a, b)) {
+		CALCULATOR->endTemporaryStopMessages();
+		out.raw("mismatch", "{\"a\":" + jstr(a) + ",\"b\":" + jstr(b) + "}");
+		return;
+	}
+	if(has_angle_unit(r.value)) { CALCULATOR->endTemporaryStopMessages(); return; } // (no line: an angle has no SI dimension)
+	MathStructure mb = CALCULATOR->convertToBaseUnits(r.value, eo);
+	Number pw[7];
+	string dim;
+	bool ok = si_powers(mb, pw) && !(dim = si_dim(pw)).empty();
+	string base;
+	bool ap = false;
+	if(ok) {
+		// printed in the units of SI themselves, without prefixes (kg for mass): 3.6E6 kg·m²/s², not 3.6 kg·m²/ms²; 1/s, not m/(m·s)
+		static const char *const SHOWN[] = {"kg", "m", "s", "A", "K", "mol", "cd"};
+		string to;
+		for(int i = 0; i < 7; i++) {
+			if(pw[i].isZero()) continue;
+			if(!to.empty()) to += "*";
+			to += SHOWN[i];
+			if(!pw[i].isOne()) to += "^(" + pw[i].print() + ")";
+		}
+		MathStructure mc = CALCULATOR->convert(r.value, to, eo);
+		Number pc[7];
+		if(!mc.isAborted() && si_powers(mc, pc) && si_dim(pc) == dim) mb = mc;
+		po.is_approximate = &ap;
+		po.use_unit_prefixes = false;
+		po.use_prefixes_for_all_units = false;
+		po.use_prefixes_for_currencies = false;
+		mb.format(po);
+		base = mb.print(po);
+	}
+	CALCULATOR->endTemporaryStopMessages();
+	if(!ok || base.empty()) return;
+	out.raw("units", "{\"base\":" + jstr(base) + ",\"dim\":" + jstr(dim) + ",\"approx\":" + string(ap || mb.isApproximate() ? "true" : "false") + "}");
+}
+
 static string cmd_calc(const JVal &req, JOut &out) {
 	string expr = req.str("expr");
 	int timeout = req.integer("timeout", 3000, 100, MAX_CALC_TIMEOUT);
@@ -1147,6 +1276,8 @@ static string cmd_calc(const JVal &req, JOut &out) {
 		if(!tail.empty()) out.str("tail", tail);
 	}
 	out.raw("messages", msgs);
+	// (1.18.0, ④) the units of the answer, or terms whose units do not match
+	unit_info(r, op.eo, op.po, out);
 	// (1.15.0) a line of the history worked out again in place ("input":true, without "store", so that ans stays): the
 	// text to insert its result, as the event "ans" gives it after a calculation that is stored
 	if(req.boolean("input", false) && r.have_value && !r.timed_out) out.str("input", exact_input(r));
