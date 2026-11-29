@@ -20,6 +20,7 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :step: Abre la app y escribe `2 + 3 × 4` con las teclas. Bajo el campo aparece «= 14».
 :step: Pulsa [[!=]]. La expresión y «= 14» pasan al historial. La expresión se queda en el campo como una línea gris (con el número de su línea delante, como «#1»), y «= 14» aparece grande debajo.
 :tip: Tras [[!=]], un número empieza un cálculo nuevo, y + y similares siguen desde la respuesta. Tocar la expresión que quedó en el campo o ⌫ la cambia para calcularla de nuevo ([[!=]] crea una línea nueva). Con [[After =, keep the expression in the field with its answer]] desactivado en los ajustes, el campo se vacía tras [[!=]].
+:tip: La línea está en el historial en cuanto pulsas [[!=]] (aparece un momento «✓ #1 guardado»); se ve en la lista cuando pasas al siguiente cálculo. Un ajuste cambiado arriba (RAD, AUTO, DEC, los dígitos) devuelve la línea tal cual y recalcula la expresión con el nuevo ajuste: [[!=]] la convierte en una línea nueva.
 :step: Ahora escribe `60 mph to km/h` («to» está en la tecla →). Aparece «= 96.560 64 km/h».
 :step: El tercero es `sqrt(8)`, también con la tecla √: «= 2√2» y debajo «≈ 2.828 427 124 746 19», el valor exacto y la aproximación en dos líneas.
 :example: `1/3 + 1/4` → `= 7/12`, debajo `≈ 0.583 333 333 333 333`
@@ -35,6 +36,10 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 - **Fórmulas de física**: [[Physics formulas]] en [[Tools]] tiene 46 fórmulas de física de bachillerato. Elige la magnitud que buscas y escribe los valores con sus unidades ([Fórmulas de física](#physics)).
 - **Aprender moviendo**: siete gráficas de la gráfica 2D que se mueven con deslizadores: una cuadrática, una onda seno, una tangente y su pendiente, rectángulos que se acercan a una integral y más ([Aprender moviendo](#learn-moving)).
 - **Comprobar con unidades**: bajo un resultado con unidades, la magnitud y el resultado en unidades básicas del SI («fuerza · SI: 49 kg·m/s²»); una suma cuyas unidades no coinciden recibe un aviso ([Comprobar con unidades](#unit-check)).
+- **Unido al resto de QCalc**: al final de una tarjeta, en los pasos, bajo el resultado de una fórmula de física, en Aprender moviendo y en un ejercicio respondido, «En QCalc se escribe así» da el mismo cálculo en una línea (al tocarlo pasa al campo de entrada) con la tecla que lo escribe. Una tarjeta abre su gráfica, su formulario o su herramienta; el ⋯ de una línea del historial abre la tarjeta de sus matemáticas; [[Using QCalc]] en Aprender tiene 17 tarjetas de las funciones de QCalc con Pruébalo ([Aprender: las matemáticas de cada cálculo](#learn)).
+- **Borrar todo el historial** vuelve a empezar los números en #1; Deshacer devuelve a las líneas antiguas sus números ([Números de línea y #12](#hist-refs)).
+- **Restablecer todo** al final de [[More settings]]: elige qué borrar; QCalc Pro se queda y Deshacer aparece unos segundos ([Ajustes](#settings)).
+- **Corregido**: tras =, un ajuste cambiado con los chips de arriba (RAD, AUTO, DEC, los dígitos) dejaba la línea del historial con el resultado antiguo y = no hacía nada. Ahora la línea vuelve al historial tal cual y = crea una línea nueva. Tras = aparece un momento «✓ #12 guardado» ([Tus tres primeros cálculos](#first-steps)).
 
 ## new-1-17 | Novedades de 1.17.1
 - **Tras =, la expresión y su respuesta se quedan en el campo**: [[!=]] deja la expresión en el campo como una línea gris (con el número de su línea delante, como «#12») y su respuesta grande debajo. La línea entra en el historial enseguida y aparece al final del historial cuando se deja el campo. Un número o una función empiezan entonces un cálculo nuevo; + − × ÷ y similares siguen desde la respuesta (ans). Si la cambias con ⌫ o tocando la expresión, [[!=]] crea una línea nueva. Desactiva [[After =, keep the expression in the field with its answer]] en los ajustes para que el campo se vacíe como antes ([Tus tres primeros cálculos](#first-steps)).
@@ -216,6 +221,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: Elige «Insertar #12 (esta línea por su número)» en el ⋯ de una línea: `#12` entra en el campo de entrada. También puedes escribir `#` y el número.
 :step: Mientras escribes, el resultado con `#12` aparece bajo el campo de entrada.
 :step: Un número pertenece a su línea: borrar otras líneas no lo cambia, y ningún número se da dos veces.
+:step: [[Clear the whole history]] en 🕘 vuelve a empezar los números: la siguiente línea es #1. [[Undo]] justo después devuelve las líneas antiguas con sus números; las líneas calculadas mientras tanto reciben los números siguientes y su #2 se ajusta. Un #12 de antes que quede en el campo de entrada pasa a #? (esa línea ya no está en el historial), para que nunca use una línea nueva por error.
 :step: Al editar la línea 12, la app pregunta si recalcular las líneas de abajo que usan `#12` ([Editar una línea del historial](#edit-line)).
 :example: La línea 12 es `= 250` y la línea 13 es `= 3`: `#12 × #13` → `= 750`
 :mistake: No se puede usar el número de una línea borrada ni el de una línea debajo de la que se edita; un mensaje lo dice. Si se borra una línea usada, una nota bajo la línea lo dice.
@@ -740,6 +746,8 @@ Las fórmulas:
 :example: Mantener pulsada [[!sin]] → la tarjeta «Seno (sin)» con sin θ = a / c, y `sin(30°)` = 1/2 calculado por el motor
 :tip: Los ejemplos los calcula el motor al abrir la tarjeta, con tus ajustes (unidad de ángulo, formato de números). Se comprobaron con SymPy y mpmath.
 :note: Una tecla que hace otra cosa al mantenerla pulsada la sigue haciendo (÷ da una fracción); su tarjeta está en Aprender.
+:step: [[Using QCalc]] (la quinta parte) tiene tarjetas de las funciones de QCalc: números de línea #12, sumar líneas, editar una línea, las notas, las gráficas, unidades y monedas, acciones, variables, CSV, ocultar las teclas y más. Cada una dice qué hace y dónde está, con [[Try it]] (abre la función o pone un ejemplo) y [[How to use (user manual)]]. Las funciones de QCalc Pro llevan un pequeño «Pro».
+:tip: Al final de una tarjeta, «En QCalc se escribe así» da el cálculo en una línea con la tecla que lo escribe; al tocarlo pasa al campo de entrada. Debajo, [[See it in the graph]] dibuja su función y [[Open the form]] abre el formulario que lo hace (d/dx, ∫, lim, Σ, solve, matrices); la tarjeta de una herramienta abre la herramienta. El ⋯ de una línea del historial tiene «📖 Las matemáticas de esto: …».
 
 ## steps | Pasos del cálculo
 :what: El desarrollo de una ecuación o una derivada, línea por línea, cada línea con su razón: ecuaciones lineales (quitar fracciones, quitar paréntesis, pasar y agrupar términos, dividir y la comprobación), ecuaciones cuadráticas de tres maneras ([[Factoring]], [[Quadratic formula]], [[Completing the square]]) y derivadas (la suma, un factor constante, las reglas del producto, del cociente y de la cadena, y la tabla de derivadas).
@@ -750,6 +758,7 @@ Las fórmulas:
 :example: `x^2 − 5x + 6 = 0` → [[Factoring]]: los dos números cuyo producto es 6 y cuya suma es −5 son −2 y −3, así que (x − 2)(x − 3) = 0 y x = 2 o x = 3
 :tip: Cada línea se comprueba con el motor frente a la expresión que escribiste antes de mostrarla (una ecuación en varios valores de x, la solución puesta en la ecuación, una derivada en tres puntos). Una línea que no coincide se omite.
 :note: Los pasos solo aparecen donde se pueden escribir: ecuaciones lineales y cuadráticas en x, y derivadas de las funciones habituales. Las derivadas se calculan en radianes.
+:tip: Bajo las líneas, «En QCalc se escribe así» da solve(…) o diff(…), lo mismo en una línea, y 📖 abre la tarjeta de sus matemáticas.
 
 ## practice | Ejercicios
 :what: Ejercicios de [[Linear equations]], [[Quadratic equations]] y [[Derivatives]] en tres niveles. Las soluciones son números enteros o fracciones sencillas, y el motor comprueba la tuya: para 3/2, 6/4 y 1,5 son correctas.
@@ -760,6 +769,7 @@ Las fórmulas:
 :example: [[Linear equations]], [[Easy]]: `3x + 5 = 20` → escribe `5`
 :tip: Un ejercicio mal respondido se guarda en este dispositivo y vuelve a salir más tarde (uno de cada tres) hasta que se responda bien; **Repetir los fallados** los plantea ahora. La línea de abajo cuenta las respuestas correctas a la primera.
 :pro: Imprimir 10 ejercicios con espacio para trabajar, y sus soluciones en una página aparte, para una clase: [[Print 10 problems and their answers]] (la impresión de Android, que también puede guardar un PDF).
+:tip: Al responder un ejercicio (o ver la solución), «En QCalc se escribe así» da solve(…) o diff(…). 📖 junto a [[Check]] abre en cualquier momento la tarjeta del tema.
 
 ## physics | Fórmulas de física
 :what: 46 fórmulas de física de bachillerato en 5 grupos ([[Mechanics]], [[Heat]], [[Waves and light]], [[Electricity and magnetism]], [[Atoms and photons]]). Elige la magnitud que buscas y escribe las demás; el resultado viene con la fórmula despejada, la comprobación de sus unidades, cuándo se puede usar la fórmula y un error frecuente.
@@ -772,6 +782,7 @@ Las fórmulas:
 :tip: [[My own formula…]]: escribe una fórmula con un «=» (`F = m a`), elige la letra que buscas y el motor despeja la fórmula.
 :mistake: ✗ junto a las unidades: las unidades escritas no dan la magnitud (una velocidad escrita en metros, por ejemplo). Comprueba las unidades de los valores.
 :pro: Guardar tus propias fórmulas en la lista ([[Save in the list]]); usar una una vez es gratis.
+:tip: Bajo el resultado, «En QCalc se escribe así» es el cálculo que hizo la herramienta, con las unidades y «to»: escrito en el campo de entrada da el mismo resultado. 📖 abre la tarjeta de fórmulas de física y unidades.
 
 ## learn-moving | Aprender moviendo
 :what: Siete gráficas que se mueven con deslizadores: [[Quadratic]] a(x − p)² + q con su vértice y su eje, [[Sine wave]] A sin(ωx + φ) junto a sin x, [[Tangent and slope]] de x³ − 3x, [[Rectangles → integral]] bajo x² de 0 a 2, [[Taylor polynomial]] de sin x, [[A throw]] (alcance, altura, tiempo de vuelo) y [[Oscillation]] (simple y amortiguada).
@@ -780,6 +791,7 @@ Las fórmulas:
 :step: Mueve los deslizadores. El texto bajo la gráfica dice qué significa cada letra y muestra una línea calculada con sus valores (el vértice, la pendiente f′(a), la suma de los rectángulos…).
 :example: [[Rectangles → integral]]: 4 rectángulos dan la suma S = 3,75; 40 dan S = 2,7675, cerca de la integral ∫₀² x² dx = 8/3 ≈ 2,667
 :tip: La lección termina cuando se dibujan otras fórmulas o se toca otro ejemplo. Los números se comprobaron con mpmath.
+:tip: Bajo la línea de la lección, «En QCalc se escribe así» da el cálculo con los valores de los deslizadores (solve(…), diff(x^3 − 3x, x, 1, a), integrate(x^2, 0, 2)…) y 📖 su tarjeta. [[Keep these formulas as my graph (the values put in)]] guarda las fórmulas con esos valores como tu propia gráfica; la lección termina.
 
 ## unit-check | Comprobar con unidades
 :what: Bajo un resultado con unidades, una pequeña línea nombra la magnitud y da el resultado en unidades básicas del SI. Una suma cuyas unidades no coinciden, que el motor deja como está, recibe un aviso.
@@ -787,6 +799,7 @@ Las fórmulas:
 :example: `1 m + 1 s` → «Se suman unidades que no coinciden (m y s): el resultado no es una sola magnitud»
 :tip: La línea aparece bajo el resultado mientras escribes y bajo el resultado que queda tras =; el aviso también aparece en la línea del historial. No hay línea para un ángulo, dinero, una incógnita o un resultado largo.
 :tip: Se desactiva con [[Check the units of the answer]] en [[More settings]].
+:tip: Toca la línea: la tarjeta de conversión de unidades, [[Convert…]] con el valor, o escribir «to» tras la expresión.
 
 # setup | Ajustes, idioma, widget
 
@@ -811,6 +824,7 @@ Las fórmulas:
 | [[Check the units of the answer]] | Activado (por defecto): bajo un resultado con unidades, la magnitud y el resultado en unidades básicas del SI, y un aviso si las unidades no coinciden ([Comprobar con unidades](#unit-check)) |
 :shot: settings | Los ajustes
 :tip: [[Reset all settings]] devuelve todo a los valores iniciales (el idioma se mantiene).
+:tip: [[Reset everything…]] al final de [[More settings]] borra lo que elijas: el historial (los números vuelven a empezar en #1), las notas de cálculo, tus variables y funciones, los ajustes (como al primer inicio, el idioma del dispositivo) y los registros de estudio. Se conservan la compra de QCalc Pro, la prueba gratis de 3D y las marcas de lo que ya viste. [[Undo]] aparece unos 10 segundos y lo devuelve todo.
 
 ## digits | Cifras mostradas en cada herramienta
 :what: Cada herramienta puede mostrar sus resultados con su propio número de cifras. Abre [[Digits shown…]] desde ⋯ a la derecha del título de la herramienta. Figuras (con los depósitos), Sólido a partir de un perfil y el gráfico (área, longitud, Hacer un sólido, 3D) comparten un ajuste.
