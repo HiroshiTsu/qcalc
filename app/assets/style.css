@@ -490,6 +490,14 @@ html.big-keys #expr::placeholder { font-size: .8em; }
   border-bottom: 1px solid var(--line);
 }
 .panel-bar .ptitle { font-weight: 700; font-size: 17px; flex: 1; }
+/* ((1.17.1, C②) the main answer of a tool at the bottom while its card is out of sight (app.js pinAnswer); a tap goes to the card */
+.pin-ans { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 10px; min-height: 52px; box-sizing: border-box; padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px)); border: 0; border-top: 1px solid var(--line); background: var(--surface); color: var(--text); box-shadow: 0 -2px 10px rgba(0, 0, 0, .10); font: inherit; text-align: left; cursor: pointer; }
+.pin-ans[hidden] { display: none; }
+.pin-ans:active { background: var(--surface-2); }
+.pin-name { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(14px * var(--pfs, 1)); font-weight: 600; color: var(--muted); }
+.pin-val { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: calc(19px * var(--pfs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pin-dir { flex: 0 0 auto; color: var(--accent); font-size: 18px; font-weight: 700; }
+.panel.has-pin .panel-body { padding-bottom: 80px; }
 .panel-body {
   flex: 1 1 auto;
   overflow-y: auto;
@@ -1359,6 +1367,17 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .h-no { overflow: visible; }
 .h-no:active { color: var(--accent); }
 body.hselect .h-no { pointer-events: none; }
+/* ((1.17.1, the owner's request of 11-29 16:03 (C①)) a short line in one row, when its expression and its answer fit at the size of
+   now: its number, the expression (gray, as wide as the room left: a tap there edits the line) and the answer (bold: a tap puts
+   it in), 48 px high at least. A line that does not fit, a matrix, the exact and the approximate answers, a line with a note or a
+   message, the line being edited: two rows as before (app.js oneLines) */
+.h-item.h-one:not(.editing):not(.live) { display: flex; align-items: stretch; column-gap: .45em; min-height: 48px; box-sizing: border-box; padding-top: 3px; padding-bottom: 3px; }
+.h-item.h-one:not(.editing):not(.live) > .h-no { position: static; order: -1; flex: 0 0 auto; align-self: center; max-width: none; }
+.h-item.h-one:not(.editing):not(.live) > .h-no::before { top: -14px; bottom: -14px; right: -4px; }
+.h-item.h-one:not(.editing):not(.live) > .h-expr { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; overflow: hidden; padding-top: .25em; }
+.h-item.h-one:not(.editing):not(.live) > .h-expr > .wr { flex: 0 0 auto; }
+.h-item.h-one:not(.editing):not(.live) > .h-res { flex: 0 0 auto; display: flex; align-items: center; margin-top: 0; white-space: nowrap; max-height: none; overflow: visible; }
+.h-item.h-one:not(.editing):not(.live) > .h-more { top: 5px; }
 .h-more:active { background: var(--surface-2); }
 #btn-hist { flex: 0 0 auto; color: var(--text); }
 .bar .title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1443,6 +1462,19 @@ input.search { min-height: 48px; box-sizing: border-box; }
   #cform { grid-column: 1; grid-row: 2 / 5; }
   .keypad { grid-area: keys; align-self: end; border-left: 1px solid var(--line); }
 }
+/* ((1.17.1, C③) two pages of keys side by side on a large screen (app.js applyDualKeys: 840 dp or more and every key 48 dp or
+   more): "123" on the left, the page of functions chosen on the right under its tabs */
+html.dual-keys #app { grid-template-columns: minmax(0, 1fr) var(--keys-w, 50vw); }
+html.dual-keys .keypad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; grid-template-areas: "kbbar kbbar" "mem mem" "tool tool" ". tabs" "g1 g2"; }
+html.dual-keys .keypad > .kb-bar { grid-area: kbbar; }
+html.dual-keys .keypad > .memrow { grid-area: mem; }
+html.dual-keys .keypad > .toolbar { grid-area: tool; }
+html.dual-keys .keypad > .pages-row { grid-area: tabs; }
+html.dual-keys .keypad > #grid { grid-area: g1; align-self: end; }
+html.dual-keys .keypad > #grid2 { grid-area: g2; }
+html.dual-keys .pages { grid-template-columns: repeat(3, 1fr); }
+html.dual-keys .ptab[hidden] { display: none; }
+.grid2[hidden] { display: none; }
 @media (orientation: landscape) and (max-height: 599px) {
   /* a phone turned sideways: lower keys, so that all five rows fit beside the history */
   .keypad .grid .key { height: 36px; font-size: 19px; }

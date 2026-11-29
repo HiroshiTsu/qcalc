@@ -339,7 +339,7 @@
   const DEFAULTS = {
     angle: 'rad', approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1, time_limit: 20, math_view: true,
     base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect',
-    grouping: true, structuring: 'simplify', preview: true, keep_eq: true, haptics: true, auto_ans: true, auto_rates: true,
+    grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, haptics: true, auto_ans: true, auto_rates: true,
     text_size: 'normal', lang: 'en', theme: 'blue', appearance: 'system', numfmt: 'auto', memkeys: false, next_steps: true, arg_hints: true,
     wrap: 'edge', wrap_chars: 80 // (1.16.3, F1)
   };
@@ -936,13 +936,33 @@
   // history went back to its end when a line changed its height after such a scroll.
   let histLastH = 0, histLastCH = 0, histLastTop = 0;
   histEl.addEventListener('scroll', () => {
+    const prevTop = histLastTop;
     let user = histUser();
     if (!user && histEl.scrollHeight === histLastH && histEl.clientHeight === histLastCH && histEl.scrollTop < histLastTop - 1) user = true;
     histLastH = histEl.scrollHeight; histLastCH = histEl.clientHeight; histLastTop = histEl.scrollTop;
     if (histToEnd() < 24) histPinned = true;
     else if (user) histPinned = false;
     if (user && !histTouching) histUserTill = Math.max(histUserTill, performance.now() + 400); // (a fling goes on after the finger)
+    if (user && (histTouching || histWheel)) autoFold(histEl.scrollTop > prevTop + 0.5);
   }, { passive: true });
+  // ((1.17.1, the owner's request of 11-29 16:03 (C④), setting "Hide the keys when scrolling back the history", on at first) The
+  // history scrolled back with a finger (or the wheel) more than a screen above the newest answer: the keys fold away, as with ⌄
+  // of 1.16.2, and the history takes their room. They come back at the end of the history (scrolled back to it), with a tap on
+  // the field, ⌃, or an answer of the history put into the field. Not for the app's own scrolls (a line found by the search, the
+  // line being edited brought into sight), not while a line is edited, lines are chosen or searched, not with the phone's
+  // keyboard, and not in landscape or with two columns (the keys take no room from the history there). Folded by hand (⌄), the
+  // keys stay folded at the end of the history, as before.
+  let autoFolded = false, histWheel = false, histWheelT = 0;
+  histEl.addEventListener('wheel', () => { histWheel = true; clearTimeout(histWheelT); histWheelT = setTimeout(() => { histWheel = false; }, 500); }, { passive: true });
+  const TWO_COLS = '(min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px)';
+  function autoFold(down) {
+    const d = histToEnd();
+    // (back at the end by scrolling down to it: not when the history, higher with the keys away, holds everything at once)
+    if (keysFolded) { if (autoFolded && down && d < 2) foldKeys(false); return; }
+    if (S.fold_scroll === false || histEdit || histSel || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
+    if (window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches) return;
+    if (d >= histEl.clientHeight) { foldKeys(true); autoFolded = true; }
+  }
   histEl.addEventListener('touchstart', () => { histTouching = true; }, { passive: true });
   // ((1.17.1, item 12) what grew while a finger was on the history (keepHistEnd waits for it) is followed when it lifts, if the end
   // was still followed: a touch that did not scroll)
@@ -1228,7 +1248,33 @@
     renderPage();
     updateToolbar();
     applyCompactKeys();
+    applyDualKeys();
   }
+  // ((1.17.1, the owner's request of 11-29 16:03 (C③)) A large screen (a tablet, a foldable opened, a wide window of a Chromebook):
+  // 840 dp wide or more, the keys beside the history, and room for two pages of keys with every key 48 dp or more: "123" and the
+  // page of functions chosen (Functions, Calculus, Matrix) side by side; the tabs change the functions side only. Otherwise as
+  // before. The field and the history stay as they are when the width changes (a split screen, folding): only the keys are drawn
+  // again
+  let page2 = 'fn', dualKeys = false;
+  const DUAL_PAD = 79; // (the padding of the keypad 16, its border 1, the gap between the pages 14, the gaps between the keys 8 × 6)
+  function applyDualKeys() {
+    const W = window.innerWidth;
+    const twoCol = window.matchMedia('(min-width: 600px) and (min-height: 300px)').matches, low = window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches;
+    const keysW = Math.round(Math.min(W * 0.64, Math.max(W * 0.5, 10 * 52 + DUAL_PAD)));
+    const on = W >= 840 && twoCol && !low && (keysW - DUAL_PAD) / 10 >= 48;
+    if (on) document.documentElement.style.setProperty('--keys-w', keysW + 'px');
+    if (on === dualKeys) return;
+    dualKeys = on;
+    document.documentElement.classList.toggle('dual-keys', on);
+    let g2 = $('#grid2');
+    if (on && !g2) { g2 = el('div', { class: 'grid grid2', id: 'grid2', role: 'group' }); $('#grid').after(g2); }
+    if (g2) g2.hidden = !on;
+    if (on && PAGES[page] && page !== 'num') page2 = page; // (the page of functions in sight stays in sight)
+    renderPage();
+    updateToolbar();
+    if (histPinned) requestAnimationFrame(() => { histEl.scrollTop = histEl.scrollHeight; });
+  }
+  window.addEventListener('resize', debounce(applyDualKeys, 150));
   // 1.12.0 (F, 要判断 39 (b), the author's decision): with large text (the phone's text at 130 % or more, or
   // "Extra large") on a phone, the top row of keys (x , a=b → ans ⌨ ◀ ▶) is hidden and shown from the ⌨ at the
   // end of the tabs, so that the history keeps room for a result or two (320 × 640 at 200 %: one result
@@ -1258,6 +1304,7 @@
     if (!kp || keysFolded === !!on) return;
     const pinned = histPinned, bar = $('#kb-bar'), f = $('#kb-fold'), had = document.activeElement;
     keysFolded = !!on;
+    autoFolded = false; // ((1.17.1, C④) set again by autoFold when it folds them)
     if (keysFolded) closeVarPop();
     kp.classList.toggle('folded', keysFolded);
     if (bar) bar.hidden = !keysFolded;
@@ -1304,21 +1351,33 @@
     kp.addEventListener('click', (e) => { if (performance.now() < noClick) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
   function setPage(id) {
+    if (dualKeys) { // ((1.17.1, C③) the functions side only; "123" is always in sight)
+      if (id === 'num' || page2 === id || !PAGES[id]) return;
+      page2 = id;
+      renderPage();
+      updateToolbar();
+      return;
+    }
     if (page === id || !PAGES[id]) return;
     page = id;
     renderPage();
     updateToolbar();
   }
   function renderPage() {
-    const g = $('#grid');
-    g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === page) || [])[2] || '');
-    g.textContent = '';
-    for (const d of PAGES[page]) g.append(makeKey(d, false));
+    const fill = (g, pg) => {
+      g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === pg) || [])[2] || '');
+      g.textContent = '';
+      for (const d of PAGES[pg]) g.append(makeKey(d, false));
+    };
+    fill($('#grid'), dualKeys ? 'num' : page);
+    const g2 = $('#grid2');
+    if (g2) { if (dualKeys) fill(g2, page2); else g2.textContent = ''; }
   }
   function updateToolbar() {
+    const cur = dualKeys ? page2 : page;
     for (const [id] of PAGE_TABS) {
       const b = $('#tab-' + id);
-      if (b) { b.classList.toggle('on', id === page); b.setAttribute('aria-selected', String(id === page)); }
+      if (b) { b.classList.toggle('on', id === cur); b.setAttribute('aria-selected', String(id === cur)); b.hidden = dualKeys && id === 'num'; }
     }
     const k = $('#k-kbd');
     if (k) k.classList.toggle('on', exprEl.inputMode === 'text');
@@ -4561,6 +4620,7 @@
   // (asRef, 1.16.0 feature/hist-excel: "#12", the line by its number, instead of its value; the same taps and marks)
   function insertResult(h, asRef) {
     if (kept && tgt() === exprEl) releaseKept('clear'); // ((1.17.1) an answer tapped after =: a new calculation with its value)
+    if (autoFolded && keysFolded) foldKeys(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
     const t = asRef ? '#' + h.n : insertText(h);
     if (t === null) { toast(tr('This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
     const f = tgt(), text = asRef ? t : toDisplay(t);
@@ -4768,6 +4828,8 @@
   // A matrix that is wider than the place it is shown in gets smaller characters (down to 60 %);
   // if it is still too wide it can be moved sideways.
   function fitMatrices(root) {
+    const inHist = root === histEl || !!(root.closest && root.closest('#history'));
+    if (inHist) oneLinesOff(root); // ((1.17.1, C①) measured in two rows first)
     fitLines(root); // (1.15.0: and the lines of the results)
     for (const g of root.querySelectorAll('.mx')) {
       g.style.fontSize = '';
@@ -4777,8 +4839,41 @@
         g.style.fontSize = (0.84 * scale).toFixed(3) + 'em'; // 0.84em is the size in style.css
       }
     }
+    if (inHist) oneLines(root);
     fadesIn(root); // (1.16.2, S2, S3)
-    if (root === histEl || (root.closest && root.closest('#history'))) placeNumbers(); // ((1.16.3, W2) ⤢ where something goes past the edge)
+    if (inHist) placeNumbers(); // ((1.16.3, W2) ⤢ where something goes past the edge)
+  }
+  // ((1.17.1, the owner's request of 11-29 16:03 (C①)) a short line of the history in one row: "#12  12 × 7 = 84", when its expression
+  // and its answer fit in one row at the size of now (nothing made smaller for it). Two rows as before for a line that does not
+  // fit, a matrix or math notation, the exact and the approximate answers, a note, a message, the line being edited (and the line
+  // kept in the field, until it is drawn). Taps, touching and holding, the number, the menu, a star, searching and choosing lines
+  // are those of the line as before (style.css: the expression takes the room left of the answer)
+  const oneItems = (root) => (root.classList && root.classList.contains('h-item') ? [root] : Array.from(root.querySelectorAll('.h-item')));
+  function oneLinesOff(root) { for (const it of oneItems(root)) if (it.classList.contains('h-one')) it.classList.remove('h-one'); }
+  function oneLineMay(it) {
+    const h = it._h;
+    if (!h || h.note || it.hidden || it.classList.contains('editing') || it.classList.contains('live') || !it.offsetParent) return false;
+    if (it.querySelector(':scope > .h-msg, :scope > .h-note, :scope > .h-live, .mx, .math, .katex')) return false;
+    const res = it.querySelector(':scope > .h-res');
+    if (!res || res.classList.contains('two') || res.classList.contains('brk')) return false;
+    const lines = res.querySelectorAll(':scope > .r-line');
+    if (lines.length !== 1 || lines[0].textContent.length > 60) return false;
+    const base = lines[0].classList.contains('r-ap') ? 0.86 : 1, f = lines[0].style.fontSize ? parseFloat(lines[0].style.fontSize) : 1;
+    return f >= base - 0.001; // (an answer made smaller to fit the width is a long one)
+  }
+  function oneLines(root) {
+    const cand = oneItems(root).filter(oneLineMay);
+    if (!cand.length) return;
+    for (const it of cand) it.classList.add('h-one');
+    // (the expression gives way to the answer: an answer too wide leaves it cut)
+    // (measured by the width of its text: what goes past the left edge of a box aligned right is not in its scrollWidth)
+    const no = cand.filter((it) => {
+      const ex = it.querySelector(':scope > .h-expr'), wr = ex && ex.querySelector(':scope > .wr');
+      if (!ex || !wr || ex.clientWidth < 8) return true;
+      const star = it.classList.contains('starred') ? parseFloat(getComputedStyle(ex).fontSize) * 1.3 : 0;
+      return wr.getBoundingClientRect().width + star > ex.clientWidth + 0.5;
+    });
+    for (const it of no) it.classList.remove('h-one');
   }
   // (1.16.2, S2 and S3, the review of 11-24 22:22) what is wider than the screen (a matrix, an answer or an expression in math
   // notation) scrolls sideways with a finger, and a soft edge shows on the side where more is hidden (cut-l, cut-r)
@@ -4836,6 +4931,8 @@
       for (const it of histEl.querySelectorAll('.h-item')) {
         const no = it.querySelector(':scope > .h-no'), res = it.querySelector(':scope > .h-res');
         if (!no || !res || !res.offsetParent) continue;
+        // ((1.17.1, C①) a line in one row: its number in the row, nothing to place)
+        if (it.classList.contains('h-one') && !it.classList.contains('editing') && !it.classList.contains('live')) { if (no.style.top) no.style.top = ''; it.classList.remove('wv-on'); if (it.style.minHeight) it.style.minHeight = ''; continue; }
         const line1 = res.querySelector('.r-line') || res;
         let first = line1.getClientRects()[0];
         if (!first) continue;
@@ -6163,6 +6260,7 @@
       document.body.append(p.node);
       panels[id] = p;
       build(p);
+      pinAnswer(p); // ((1.17.1, C②) the main answer at the bottom while its card is out of sight)
       // "?" (1.12.0, H): the section of the user manual about this panel or tool, at the right end
       if (HELP[id] !== undefined) {
         bar.append(el('button', { class: 'icon-btn help-btn', 'aria-label': tr('How to use this (opens the user manual)', '使い方（説明書を開く）'),
@@ -6178,9 +6276,79 @@
       document.body.append(p.node);
       p.body.scrollTop = y;
     }
-    requestAnimationFrame(() => { p.node.classList.add('open'); fitTitle(p); });
+    requestAnimationFrame(() => { p.node.classList.add('open'); fitTitle(p); if (p.pinLater) p.pinLater(); });
     panelStack.push(p);
     return p;
+  }
+  // ((1.17.1, the owner's request of 11-29 16:03 (C②)) In a tool with a card of results (the shapes, the tank, the conversions, the
+  // statistics, the money tools…), while the main answer of the card is out of sight (scrolled away, the fields typed at the top
+  // of a long screen), it is shown in one line at the bottom (just above the phone's keyboard when it is open): "Volume 1,234 L ↓".
+  // A tap brings the card into sight. Not shown while the card is seen, before there is an answer (nothing typed: the gray
+  // answers of the example sizes), or with an error: never twice on the screen. It is not read out at each change (no live
+  // region: the card itself says the new answers, as before); its name says where it leads
+  function pinAnswer(p) {
+    const pin = el('button', { class: 'pin-ans', type: 'button', hidden: true });
+    p.node.append(pin);
+    let target = null, queued = false;
+    const mainRow = () => {
+      const ex = p.body.querySelector('.geo-ex-note:not([hidden])');
+      if (ex && ex.offsetParent) return null; // (the gray example sizes: no answer of one's own yet)
+      for (const o of p.body.querySelectorAll('.geo-out')) {
+        if (o.hidden || o.classList.contains('bad') || !o.offsetParent) continue;
+        const row = o.querySelector('.geo-row'), v = row && row.querySelector('.geo-val');
+        if (row && v && v.textContent.trim() && row.offsetParent) return row;
+      }
+      return null;
+    };
+    const update = () => {
+      queued = false;
+      let row = p.node.classList.contains('open') ? mainRow() : null, dir = '';
+      if (row) {
+        const b = p.body.getBoundingClientRect(), r = row.getBoundingClientRect(), bottom = b.bottom - (pin.hidden ? 0 : pin.offsetHeight);
+        const seen = Math.min(r.bottom, bottom) - Math.max(r.top, b.top);
+        if (seen >= Math.min(r.height, 44) * 0.6) row = null; // (seen: no line at the bottom)
+        else dir = r.top >= bottom ? '↓' : '↑';
+      }
+      if (row) {
+        const nm = row.querySelector('.geo-name'), first = nm ? Array.from(nm.childNodes).filter((n) => n.nodeType === 3 || (n.tagName && n.tagName !== 'SMALL')).map((n) => n.textContent).join('').trim() : '';
+        const val = pinValue(row);
+        if (pin._t !== first + '\u0000' + val + dir) {
+          pin._t = first + '\u0000' + val + dir;
+          pin.textContent = '';
+          pin.append(el('span', { class: 'pin-name', text: first }), el('span', { class: 'pin-val', text: val }), el('span', { class: 'pin-dir', 'aria-hidden': 'true', text: dir }));
+          pin.setAttribute('aria-label', trf('{0} {1}: go to the result', '{0} {1}：結果へ移動', first, val));
+        }
+        target = row;
+      }
+      if (pin.hidden === !row) return;
+      pin.hidden = !row;
+      p.node.classList.toggle('has-pin', !!row);
+    };
+    // (the value as shown, in plain text: an exact value in math notation and its approximation → the approximation)
+    const pinValue = (row) => {
+      const v = row.querySelector('.geo-val');
+      let t = v.querySelector('.katex') ? row.dataset.value || '' : v.textContent;
+      if (!t) { const c = v.cloneNode(true); c.querySelectorAll('.katex-mathml, .sr-only, annotation').forEach((x) => x.remove()); t = c.textContent; }
+      t = t.replace(/\s+/g, ' ').trim();
+      const i = t.lastIndexOf('≈');
+      if (i > 0) t = t.slice(i);
+      return t.replace(/^=\s*/, '');
+    };
+    const later = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    p.pinLater = later;
+    p.body.addEventListener('scroll', later, { passive: true });
+    new MutationObserver(later).observe(p.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('resize', later);
+    if (window.visualViewport) {
+      const kb = () => { const d = Math.max(0, Math.round(window.innerHeight - visualViewport.height - visualViewport.offsetTop)); pin.style.bottom = d ? d + 'px' : ''; later(); };
+      visualViewport.addEventListener('resize', kb);
+      visualViewport.addEventListener('scroll', kb);
+    }
+    pin.addEventListener('click', () => {
+      if (!target || !target.isConnected) return;
+      target.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      try { target.focus({ preventScroll: true }); } catch (e) { }
+    });
   }
   // ((1.16.3, T1, the review of 11-25 07:40) a long title of a panel on two lines in a bar as high as it needs, smaller letters
   // (down to 13 px) when two lines are not enough, and only then "…": "Einheiten und Währungen umrechnen" at 320 px with large
@@ -19356,6 +19524,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const NEWS = () => [
     // (Try it: an expression worked out, kept in the field with its answer)
     ['🟰', tr('After =, the expression stays in the field with its answer: a number starts anew, an operator goes on from the answer', '＝ のあと、式と答えが入力欄に残ります。数字を打つと新しい計算、演算子を打つと答えから続けます'), () => { setExpr(LANG === 'ja' || LANG === 'zh-TW' ? '1980 × 3' : '48 × 3'); focusExpr(); commit(); }],
+    // ((1.17.1, the owner's request of 11-29 16:03 (C)) more room: Try it opens the settings at "Hide the keys when scrolling back")
+    ['📏', tr('More room on the screen: a short line of the history in one row, the main answer of a tool at the bottom while its card is out of sight, the keys hidden while reading back the history, two pages of keys on a large screen',
+      '画面を広く：短い計算の履歴は 1 行に、道具の主な答えはカードが見えないとき下に、履歴をさかのぼるとキーを隠す、大きい画面ではキーを 2 ページ並べる'),
+      () => { const p = openSettings(); setTimeout(() => { const i = p.inputs && p.inputs.fold_scroll, r = i && i.closest('.setting'); if (r) r.scrollIntoView({ block: 'center' }); }, 300); }],
     // (Try it: the lines selected; the newest one chosen)
     ['☑', tr('Selected lines to the statistics, a graph or the calculation notes: ⋯ on the bar of the lines selected', '選んだ行を統計・グラフ・計算メモへ：選んだ行のバーの ⋯ から'), () => openHistSelect()],
     // (Try it: "Split the bill" with an amount, as from the next step of an answer in money)
@@ -22695,6 +22867,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['keep_eq', tr('After =, keep the expression in the field with its answer', '＝ のあと、入力欄に式と答えを残す'), 'bool',
         tr('A number or a function typed then starts a new calculation, an operator goes on from the answer (ans); ⌫ or a tap on the expression changes it. Off: the field is emptied after =, as up to 1.17.0',
           '続けて数字や関数を打つと新しい計算、演算子を打つと答え（ans）から続けます。⌫ や式のタップで直せます。オフにすると、1.17.0 までのように ＝ のあと入力欄を空にします')],
+      // (1.17.1, the owner's request of 11-29 16:03 (C④)) the keys out of the way while older lines are read
+      ['fold_scroll', tr('Hide the keys when scrolling back the history', 'さかのぼるとキーを隠す'), 'bool',
+        tr('More than a screen above the newest answer with a finger: the keys fold away (as with ⌄). Back at the end, a tap on the field, ⌃ or an answer put into the field brings them back. Not in landscape or with two columns',
+          '指で履歴を 1 画面以上さかのぼると、キーを隠します（⌄ と同じ）。いちばん下まで戻る、入力欄をタップ、⌃、履歴の答えを入力欄に入れると戻ります。横向きや 2 列の画面では隠しません')],
       ['auto_ans', tr('An operator in an empty field continues from ans', '空欄で演算子を押すと ans から続ける'), 'bool'],
       ['haptics', tr('Vibrate when a key is pressed', 'キーを押したときに振動'), 'bool'],
       ['memkeys', tr('Show the memory keys (M+ M− MR MC)', 'メモリーキー（M+ M− MR MC）を出す'), 'bool'],
