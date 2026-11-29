@@ -925,14 +925,23 @@
   const histToEnd = () => histEl.scrollHeight - histEl.scrollTop - histEl.clientHeight;
   const histUser = () => histTouching || performance.now() < histUserTill;
   function pinHistHere() { histPinned = histToEnd() < 24; }
+  // ((1.17.1, item 12 of the list for 1.17, found in 1.16.5) TalkBack scrolls the history with its own gestures, and none of them
+  // reaches the page as a touch: a scroll back from the end while neither the lines nor the history changed their height is the
+  // person's too (the page's own scrolls come with a change of height, or say where they go themselves: pinHistHere). Until then the
+  // history went back to its end when a line changed its height after such a scroll.
+  let histLastH = 0, histLastCH = 0, histLastTop = 0;
   histEl.addEventListener('scroll', () => {
-    const user = histUser();
+    let user = histUser();
+    if (!user && histEl.scrollHeight === histLastH && histEl.clientHeight === histLastCH && histEl.scrollTop < histLastTop - 1) user = true;
+    histLastH = histEl.scrollHeight; histLastCH = histEl.clientHeight; histLastTop = histEl.scrollTop;
     if (histToEnd() < 24) histPinned = true;
     else if (user) histPinned = false;
     if (user && !histTouching) histUserTill = Math.max(histUserTill, performance.now() + 400); // (a fling goes on after the finger)
   }, { passive: true });
   histEl.addEventListener('touchstart', () => { histTouching = true; }, { passive: true });
-  const histTouchEnd = (e) => { if (!e.touches || !e.touches.length) { histTouching = false; histUserTill = performance.now() + 400; } };
+  // ((1.17.1, item 12) what grew while a finger was on the history (keepHistEnd waits for it) is followed when it lifts, if the end
+  // was still followed: a touch that did not scroll)
+  const histTouchEnd = (e) => { if (!e.touches || !e.touches.length) { histTouching = false; histUserTill = performance.now() + 400; keepHistEnd(); } };
   histEl.addEventListener('touchend', histTouchEnd, { passive: true });
   histEl.addEventListener('touchcancel', histTouchEnd, { passive: true });
   histEl.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { histTouching = true; window.addEventListener('pointerup', () => { histTouching = false; histUserTill = performance.now() + 400; }, { once: true }); } }, { passive: true });
@@ -2488,7 +2497,7 @@
     const rx = editing ? null : expandHistRefs(expr, histNo + 1);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
     const r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
-      : addNotes(await fixIntegral(plainerForms(await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(optsFor(rx.expr), takeNextOpts()), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT })), rx.expr), rx.notes);
+      : addNotes(await fixIntegral(plainerForms(await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(optsFor(rx.expr), takeNextOpts(raw)), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT })), rx.expr), rx.notes);
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
       if (r.error) { previewEl.textContent = ''; msgEl.textContent = r.error; msgEl.className = 'msg error'; return; }
@@ -5986,8 +5995,10 @@
   // Expressions to try: tapping one puts it into the input field (the preview then shows the result).
   // They are written as the on-screen keys write them (×, −, π); a phone keyboard's * and - work too.
   // (1.17.0) options for the next = only (an example of the first screen)
+  // ((1.17.1, the review of 1.17.0, LOW) with the expression they belong to: an example tapped while another calculation ran
+  // (commit returns at once) left them for the next calculation, which came out in decimals once)
   let nextOpts = null;
-  function takeNextOpts() { const o = nextOpts || {}; nextOpts = null; return o; }
+  function takeNextOpts(raw) { const o = nextOpts && nextOpts.raw === raw ? nextOpts.opts : {}; nextOpts = null; return o; }
   // ((1.17.0, item 3 of the list, the owner's choice of 11-29 00:30) the examples of the first screen, by language: a price with a
   // discount or a tip, a conversion of units of that country, a loan (the tool, opened with its values) and a graph; a tap
   // works the expression out at once (with its next steps), opens the tool or draws the graph. Until then 60 mph to km/h,
@@ -6002,7 +6013,7 @@
   };
   function runStarter(x) {
     // (a price and a percentage as a decimal, as money is read: 48 + 20% = 57.6, not 288/5 = 57.6)
-    if (x.expr) { setExpr(x.expr); if (/%/.test(x.expr)) nextOpts = { fraction: 'decimal' }; commit(); return; }
+    if (x.expr) { setExpr(x.expr); nextOpts = /%/.test(x.expr) ? { raw: exprEl.value.trim(), opts: { fraction: 'decimal' } } : null; commit(); return; }
     if (x.tool === 'loan') { toolWith('loan', Object.assign({}, x.vals, { amount: decSign(x.vals.amount), rate: decSign(x.vals.rate) }), openLoanTool); return; }
     if (x.graph) openPlotWith(x.graph);
   }

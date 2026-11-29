@@ -1228,6 +1228,23 @@ static string read_long_numbers(const string &s, vector<KnownVariable*> &vars) {
 // approximate value is saved with all its digits ("interval(3.14159…, 3.14159…)"); it is read
 // with at least that many digits of precision, otherwise the restored ans would keep only
 // about 38 of them (a new engine starts with precision 10).
+// ((1.17.1, item 11 of the list for 1.17, the ECC review of 1.16.4, LOW) the UTC offset of the phone now: the app gives it when it has
+// changed since the engine started (summer time, another time zone), so that now and today follow without a new engine (which
+// would lose the functions made with :=). Only "LOC+h:mm" / "LOC-h:mm" as Engine.posixTimeZone writes it.
+static string cmd_set_tz(const JVal &req, JOut &out) {
+	string tz = req.str("tz");
+	bool ok = tz.size() >= 8 && tz.size() <= 10 && tz.compare(0, 3, "LOC") == 0 && (tz[3] == '+' || tz[3] == '-');
+	size_t colon = tz.find(':');
+	if(ok) ok = colon != string::npos && colon >= 5 && colon <= 6 && tz.size() == colon + 3;
+	for(size_t i = 4; ok && i < tz.size(); i++) if(i != colon && (tz[i] < '0' || tz[i] > '9')) ok = false;
+	if(ok) ok = atoi(tz.c_str() + 4) <= 14 && atoi(tz.c_str() + colon + 1) < 60;
+	if(!ok) return "tz not valid";
+	setenv("TZ", tz.c_str(), 1);
+	tzset();
+	out.boolean("set", true);
+	return "";
+}
+
 static string cmd_set_ans(const JVal &req, JOut &out) {
 	string expr = req.str("expr");
 	if(expr.empty()) return "expr missing";
@@ -1872,6 +1889,7 @@ int main() {
 			try {
 				if(cmd == "calc") err = cmd_calc(req, body);
 				else if(cmd == "set_ans") err = cmd_set_ans(req, body);
+				else if(cmd == "set_tz") err = cmd_set_tz(req, body);
 				else if(cmd == "plot") err = cmd_plot(req, body);
 				else if(cmd == "plot3d") err = cmd_plot3d(req, body);
 				else if(cmd == "catalog") err = cmd_catalog(req, body);

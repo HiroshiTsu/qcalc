@@ -177,6 +177,7 @@ final class Engine {
             boolean sent = false;
             try {
                 ensureRunning();
+                syncTimeZone();
                 write(request);
                 sent = true;
                 String line = await(id, budget);
@@ -200,6 +201,24 @@ final class Engine {
             }
         }
         return error(id, "Could not start the calculation engine (" + lastError + ")", "engine");
+    }
+
+    /** The UTC offset the running engine was given (POSIX TZ, see posixTimeZone). */
+    private String engineTz;
+
+    /**
+     * (1.17.1, item 11 of the list for 1.17, the ECC review of 1.16.4, LOW) After a change of summer time or of the time zone the
+     * engine kept the offset it was started with: now and today were an hour (or more) off until the app was opened again. The new
+     * offset is given to it (set_tz); an engine that does not take it is started again with it.
+     */
+    private void syncTimeZone() throws IOException {
+        String tz = posixTimeZone();
+        if (tz.equals(engineTz)) return;
+        write("{\"id\":-2,\"cmd\":\"set_tz\",\"tz\":\"" + tz + "\"}");
+        String reply = await(-2, 5000);
+        if (reply != null && !EOF.equals(reply) && reply.contains("\"set\":true")) { engineTz = tz; return; }
+        stop();
+        ensureRunning();
     }
 
     private void write(String request) throws IOException {
@@ -267,7 +286,8 @@ final class Engine {
         Map<String, String> env = pb.environment();
         env.put("HOME", ctx.getFilesDir().getAbsolutePath());
         env.put("QALCULATE_USER_DIR", userDir().getAbsolutePath());
-        env.put("TZ", posixTimeZone());
+        engineTz = posixTimeZone();
+        env.put("TZ", engineTz);
         env.put("LANG", "C.UTF-8");
         String currency = localCurrency(ctx);
         if (currency != null) env.put("QALC_CURRENCY", currency);

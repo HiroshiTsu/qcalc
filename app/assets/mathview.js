@@ -205,9 +205,12 @@
   // (1.15.0) the signs of a number as shown (opts.nf of render: the decimal sign and the sign between groups of
   // digits of the app's number format); the groups of the decimals are always narrow spaces (0.583 333 333)
   let SEP = { dec: '.', group: '\\,' };
-  const SEP_TEX = { '.': '{.}', ',': '{,}', '\u202f': '\\,', '\u2009': '\\,', ' ': '\\,', '': '' };
+  // ((1.17.1, found in 1.16.5) a decimal comma as an ordinary character, \char"2C: written {,} it stayed a punctuation sign (.mpunct,
+  // <mo separator>), and commaMath (app.js) made it the ";" between arguments: the sum of the lines selected was "8;25" in German)
+  const COMMA_TEX = '{\\char"2C}';
+  const SEP_TEX = { '.': '{.}', ',': COMMA_TEX, '\u202f': '\\,', '\u2009': '\\,', ' ': '\\,', '': '' };
   function setSep(nf) {
-    SEP = nf ? { dec: nf.dec === ',' ? '{,}' : '.', group: Object.prototype.hasOwnProperty.call(SEP_TEX, nf.group) ? SEP_TEX[nf.group] : '\\,' } : { dec: '.', group: '\\,' };
+    SEP = nf ? { dec: nf.dec === ',' ? COMMA_TEX : '.', group: Object.prototype.hasOwnProperty.call(SEP_TEX, nf.group) ? SEP_TEX[nf.group] : '\\,' } : { dec: '.', group: '\\,' };
   }
   function numTeX(v) {
     const k = v.indexOf('.'), i = k < 0 ? v : v.slice(0, k), f = k < 0 ? null : v.slice(k + 1);
