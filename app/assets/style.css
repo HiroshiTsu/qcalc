@@ -213,19 +213,31 @@ input, select, textarea { font: inherit; color: inherit; }
   border-top: 1px solid var(--line);
   padding: 6px 14px 6px;
 }
-/* ((1.17.1, the owner's requests of 11-29 14:28 and 14:43, look B) the line just worked out kept in the field: the expression gray with
-   its number before it, the answer under it 1.5 times the size of the preview and bold, up to three lines (then it scrolls); the
-   preview grows into it */
+/* ((1.17.1, the owner's requests of 11-29 14:28, 14:43 and 15:48, look B) the line just worked out kept in the field, in the place
+   of the preview, with no new row: the expression one gray line with its number before it (a long one is cut, with a soft edge,
+   and scrolls sideways; a tap changes it), the answer under it 1.5 times the size of the preview and bold, one line high (two
+   where the history has room, app.js keepLine), a long one cut with "…" (⤢ shows it all). The preview grows into it; when the
+   field is left it is its usual size at once (no transition back), so that the history has its room again at once */
 .entry.kept #expr { color: var(--muted); }
-.entry.kept .preview { font-size: calc(29.7px * var(--fs)); font-weight: 600; line-height: 1.3; max-height: 3.9em; }
+.entry.kept .wscroll { display: flex; align-items: flex-start; overflow: hidden; }
+.entry.kept #wholebtn { position: absolute; right: 14px; }
+.entry.kept #expr { flex: 1 1 auto; min-width: 0; width: auto; max-width: none; white-space: pre; overflow-wrap: normal; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.entry.kept #expr::-webkit-scrollbar { display: none; }
+.entry.kept .preview { position: relative; font-size: calc(29.7px * var(--fs)); font-weight: 600; line-height: 1.3; max-height: calc(1.3em * var(--kept-lines, 1)); overflow: hidden; transition: font-size .16s ease-out; }
+/* (cut, app.js keptCut: a power of ten stays in sight and its digits end with "…"; another answer ends with "…" where it is cut) */
+.entry.kept .preview.kept-cut > .r-line.r-pow { display: flex; justify-content: flex-end; white-space: nowrap; }
+.entry.kept .preview.kept-cut > .r-line.r-pow > .r-man { flex: 0 1 auto; min-width: min(4.5em, 50%); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.entry.kept .preview.kept-cut > .r-line.r-pow wbr { display: none; } /* (Chromium breaks at <wbr> even in nowrap) */
+.entry.kept .preview.kept-cut > .r-line.r-pow > .r-exp { flex: 0 0 auto; }
+.entry.kept .preview.kept-more::after { content: '…'; position: absolute; right: 0; bottom: 0; padding-left: .3em; background: var(--surface); line-height: var(--kept-lh, 1.3em); }
+.entry.kept .preview:is(.math, .kept-mx) { font-size: calc(19.8px * var(--fs)); max-height: 4.6em; overflow-y: auto; } /* (a matrix: as large and as high as the preview while typing, it scrolls; ⤢) */
 .entry.kept #mathview { display: none; }
-.kept-no { position: absolute; left: 14px; top: 0; font-size: calc(12.5px * var(--fs)); line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.kept-no { flex: 0 0 auto; margin-right: 6px; font-size: calc(12.5px * var(--fs)); line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
 .kept-no[hidden] { display: none; }
-.preview { transition: font-size .16s ease-out; }
 /* the kept line back at the end of the history: a short move up */
 .h-item.h-back { animation: h-back .3s ease-out; }
 @keyframes h-back { from { transform: translateY(26px); opacity: .35; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .preview { transition: none; } .h-item.h-back { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .entry.kept .preview { transition: none; } .h-item.h-back { animation: none; } }
 .parsed-row { display: flex; align-items: center; gap: 8px; min-height: 18px; }
 .undo {
   flex: 0 0 auto;

@@ -1572,7 +1572,10 @@
     exprChanged(true);
   });
   exprEl.addEventListener('focus', () => { liveCellOff(false); updateToolbar(); }); // (1.16.2, E2: the caret in the field again)
-  exprEl.addEventListener('pointerdown', () => { if (keysFolded) foldKeys(false); if (kept) releaseKept('edit'); }); // (1.16.2, V: the keys back; (1.17.1) a tap on a kept expression changes it)
+  exprEl.addEventListener('pointerdown', () => { if (keysFolded) foldKeys(false); }); // (1.16.2, V: the keys back)
+  // ((1.17.1) a tap on a kept expression changes it, with the caret where it was tapped; a finger moved sideways only scrolls it
+  // (no click then))
+  exprEl.addEventListener('click', () => { if (kept) releaseKept('edit'); });
   // the caret was put somewhere else by touching the field
   exprEl.addEventListener('click', () => { updateSuggest(false); updateNextBox(); });
 
@@ -1596,6 +1599,7 @@
   function autosize() {
     const wb = document.getElementById('wholebtn'); // (1.16.2, W: ⤢ while the field holds something, also after =)
     if (wb) wb.hidden = !exprEl.value.trim();
+    if (kept) { keptFit(); return; } // ((1.17.1, the owner's request of 11-29 15:48) one gray line after =)
     fitText(exprEl, 26 * textScale(), 1.25, 4);
     wrapWidth(exprEl); // (1.16.3, F1: as wide as N characters)
     exprEl.style.height = 'auto';
@@ -1620,7 +1624,7 @@
   }
   function wrapWidth(ta) {
     const sc = ta.parentNode;
-    if (wrapMode() !== 'chars' || !sc || !sc.classList || !sc.classList.contains('wscroll')) { if (ta.style.width) ta.style.width = ''; return; }
+    if (wrapMode() !== 'chars' || !sc || !sc.classList || !sc.classList.contains('wscroll') || (kept && ta === exprEl)) { if (ta.style.width) ta.style.width = ''; return; }
     const cs = getComputedStyle(ta), m = document.createElement('span');
     Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: '-9999px', top: '0', fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, letterSpacing: cs.letterSpacing, fontVariantNumeric: cs.fontVariantNumeric });
     m.textContent = ta.value || ' ';
@@ -2674,15 +2678,18 @@
     keptNoEl.textContent = '#' + h.n;
     keptNoEl.hidden = false;
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
-    placeKeptNo();
+    // ((1.17.1, the owner's request of 11-29 15:48) the answer at most one line high, two where the history has room (a phone of
+    // 412 × 915: 356 px), so that the history keeps about its room; a longer one is cut with "…", ⤢ shows it all)
+    entryEl.style.setProperty('--kept-lines', histEl.clientHeight >= 300 ? '2' : '1');
     msgEl.textContent = ''; msgEl.className = 'msg';
     parsedEl.textContent = '';
     let t = displayResult(h);
     if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
     showResult(previewEl, t);
     fitMatrices(previewEl);
+    keptCut();
     // (made to fit again at its new size: the preview grows into it in .16 s, style.css)
-    setTimeout(() => { if (kept && kept.h === h) fitMatrices(previewEl); }, 220);
+    setTimeout(() => { if (kept && kept.h === h) { fitMatrices(previewEl); keptCut(); } }, 220);
     const notes = (h.msgs || []).filter((m) => m && m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
     if (notes.length) { msgEl.textContent = notes.join(' '); msgEl.className = 'msg'; }
     wholeBtn.hidden = false;
@@ -2691,13 +2698,28 @@
     updateNextBox();
     autosize();
   }
-  // the number before the first line of the expression (its first line indented by its width)
-  function placeKeptNo() {
-    if (!kept) return;
-    exprEl.style.textIndent = (keptNoEl.offsetWidth + 6) + 'px';
-    const lh = parseFloat(getComputedStyle(exprEl).lineHeight) || 30;
-    keptNoEl.style.top = Math.round(exprEl.offsetTop + 2 + (lh - keptNoEl.offsetHeight) / 2) + 'px';
-    keptNoEl.style.left = exprEl.offsetLeft + 'px';
+  // ((1.17.1, the owner's request of 11-29 15:48) the kept expression in one line, as high as one typed line: smaller letters to fit
+  // the width, down to 70 % as while typing, then cut with a soft edge on the right and scrolled sideways with a finger; its start
+  // in sight. Its number (#n) is before it (style.css: the box of the field is a row then), in the middle of its line, and ⤢ is
+  // at its right end, so that the row above the field holds nothing more than while typing
+  function keptFit() {
+    const base = 26 * textScale(), min = base * 0.7;
+    let fs = base;
+    if (exprEl.style.width) exprEl.style.width = '';
+    exprEl.style.fontSize = fs + 'px';
+    exprEl.style.height = 'auto';
+    while (exprEl.scrollWidth > exprEl.clientWidth + 1 && fs > min + 0.05) { fs = Math.max(min, fs * 0.93); exprEl.style.fontSize = fs.toFixed(2) + 'px'; }
+    exprEl.style.height = exprEl.scrollHeight + 'px';
+    exprEl.style.overflowY = 'hidden';
+    const lh = parseFloat(getComputedStyle(exprEl).lineHeight) || fs * 1.25;
+    keptNoEl.style.marginTop = Math.max(0, Math.round(2 + (lh - keptNoEl.offsetHeight) / 2)) + 'px';
+    wholeBtn.hidden = false;
+    exprEl.style.marginRight = (wholeBtn.offsetWidth + 8) + 'px';
+    wholeBtn.style.top = Math.round(exprEl.offsetTop + 2 + (lh - wholeBtn.offsetHeight) / 2) + 'px';
+    exprEl.scrollLeft = 0;
+    const sc = exprEl.parentNode;
+    if (sc && sc.scrollLeft) sc.scrollLeft = 0;
+    edgeFade(exprEl);
   }
   // how: 'type' (what is typed takes the place of the expression: the caller sets the field), 'edit' (the expression stays to be
   // changed), 'clear' (the field is emptied); quiet: no move of the line
@@ -2707,7 +2729,8 @@
     kept = null;
     entryEl.classList.remove('kept');
     keptNoEl.hidden = true;
-    exprEl.style.textIndent = '';
+    exprEl.style.marginRight = ''; wholeBtn.style.top = '';
+    if (wrapMode() === 'edge') exprEl.classList.remove('cut-l', 'cut-r'); else edgeFade(exprEl);
     const it = Array.from(histEl.querySelectorAll(':scope > .h-item.h-kept')).find((x) => x._h === h);
     if (it) {
       it.hidden = false;
@@ -2720,10 +2743,50 @@
       }
       if (histPinned) histEl.scrollTop = histEl.scrollHeight;
     }
+    previewEl.classList.remove('kept-cut', 'kept-more', 'kept-mx'); previewEl.style.maxHeight = '';
     if (how === 'clear') { exprEl.value = ''; showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
     else if (how === 'edit') exprChanged();
     else { previewEl.textContent = ''; msgEl.textContent = ''; msgEl.className = 'msg'; }
     saveDraft();
+  }
+  window.addEventListener('resize', () => { if (kept) { keptFit(); fitMatrices(previewEl); keptCut(); } }); // (turned, a split screen: fitted to the new width)
+  // ((1.17.1, the owner's request of 11-29 15:48) the kept answer as high as its lines allow (one, or two where the history has
+  // room): when it is longer, only its start is seen and it says so: a number with a power of ten keeps "× 10ⁿ" in sight and its
+  // digits end with "…" (≈ 3.273 39… × 10¹⁵⁰, never a number that looks smaller); another answer ends with "…" where it is cut
+  function keptCut() {
+    if (!kept) return;
+    previewEl.classList.remove('kept-cut', 'kept-more');
+    previewEl.style.maxHeight = '';
+    // (a matrix: as large and as high as the preview while typing, and it scrolls, style.css; ⤢)
+    previewEl.classList.toggle('kept-mx', !!previewEl.querySelector('.mx'));
+    if (previewEl.classList.contains('math') || previewEl.classList.contains('kept-mx')) return;
+    const first = previewEl.querySelector('.r-line');
+    if (!first) return;
+    const n = parseInt(getComputedStyle(entryEl).getPropertyValue('--kept-lines'), 10) || 1;
+    const lh = parseFloat(getComputedStyle(first).lineHeight) || 0;
+    if (lh) { previewEl.style.maxHeight = Math.ceil(n * lh) + 'px'; previewEl.style.setProperty('--kept-lh', lh + 'px'); }
+    // (too high, or a line that does not break wider than the screen)
+    const over = () => previewEl.scrollHeight > previewEl.clientHeight + 2 || Array.from(previewEl.querySelectorAll(':scope > .r-line')).some((l) => l.scrollWidth > l.clientWidth + 2);
+    if (!over()) return;
+    previewEl.classList.add('kept-cut');
+    for (const l of previewEl.querySelectorAll(':scope > .r-line')) {
+      const ex = l.querySelector(':scope > .r-exp');
+      if (!ex) continue;
+      if (!l.querySelector(':scope > .r-man')) {
+        const man = el('span', { class: 'r-man' });
+        while (l.firstChild && l.firstChild !== ex) man.append(l.firstChild);
+        l.insertBefore(man, ex);
+      }
+      l.classList.add('r-pow');
+      // (its digits first smaller, down to 60 %, so that some of them are seen beside the power with large text)
+      const man = l.querySelector(':scope > .r-man');
+      let k = parseFloat(l.style.fontSize) || 1;
+      for (let i = 0; i < 6 && k > 0.6 && man.scrollWidth > man.clientWidth + 1; i++) {
+        k = Math.max(0.6, k * (man.clientWidth + l.clientWidth) / (man.scrollWidth + l.clientWidth) - 0.01);
+        l.style.fontSize = k.toFixed(3) + 'em';
+      }
+    }
+    if (over()) previewEl.classList.add('kept-more');
   }
   // (from saveHistory) a line kept that is no longer the newest one (another line came by other means) or that is gone
   function keptStillNewest() {
@@ -2731,7 +2794,6 @@
     if (history.indexOf(kept.h) < 0) { kept.h = null; releaseKept('clear', true); return; }
     if (history[history.length - 1] !== kept.h) releaseKept('clear');
   }
-  if (window.ResizeObserver) new ResizeObserver(() => placeKeptNo()).observe(exprEl);
 
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
@@ -4721,7 +4783,7 @@
     b.classList.toggle('cut-l', more && b.scrollLeft > 2);
     b.classList.toggle('cut-r', more && b.scrollLeft < b.scrollWidth - b.clientWidth - 2);
   }
-  const FADE_SEL0 = '#mathview, .mx, .h-res.math, .preview.math, .wv-box';
+  const FADE_SEL0 = '#mathview, .mx, .h-res.math, .preview.math, .wv-box, .entry.kept #expr';
   // ((1.16.3, F1) with "after N characters" and "never": also the expressions, the answers, the result under the field and the
   // boxes to type in)
   const FADE_SEL1 = FADE_SEL0 + ', .h-expr, .h-res, .preview, .r-line.math, .wscroll, #expr, .h-cell';
