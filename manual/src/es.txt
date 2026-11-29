@@ -18,7 +18,8 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 ## first-steps | Tus tres primeros cálculos
 :what: Escribe una expresión con las teclas y pulsa [[!=]]: el resultado pasa al historial. Mientras escribes, el resultado ya aparece bajo el campo de entrada.
 :step: Abre la app y escribe `2 + 3 × 4` con las teclas. Bajo el campo aparece «= 14».
-:step: Pulsa [[!=]]. La expresión y «= 14» pasan al historial y el campo queda vacío.
+:step: Pulsa [[!=]]. La expresión y «= 14» pasan al historial. La expresión se queda en el campo como una línea gris (con el número de su línea delante, como «#1»), y «= 14» aparece grande debajo.
+:tip: Tras [[!=]], un número empieza un cálculo nuevo, y + y similares siguen desde la respuesta. Tocar la expresión que quedó en el campo o ⌫ la cambia para calcularla de nuevo ([[!=]] crea una línea nueva). Con [[After =, keep the expression in the field with its answer]] desactivado en los ajustes, el campo se vacía tras [[!=]].
 :step: Ahora escribe `60 mph to km/h` («to» está en la tecla →). Aparece «= 96.560 64 km/h».
 :step: El tercero es `sqrt(8)`, también con la tecla √: «= 2√2» y debajo «≈ 2.828 427 124 746 19», el valor exacto y la aproximación en dos líneas.
 :example: `1/3 + 1/4` → `= 7/12`, debajo `≈ 0.583 333 333 333 333`
@@ -26,7 +27,13 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :tip: Toca un resultado del historial: entra en el campo de entrada, en la posición del cursor ([Insertar un resultado con un toque](#tap-insert)).
 :mistake: La letra x es una variable, no «por». Multiplica con la tecla × (o *).
 
-## new-1-17 | Novedades de 1.17.0
+## new-1-17 | Novedades de 1.17.1
+- **Tras =, la expresión y su respuesta se quedan en el campo**: [[!=]] deja la expresión en el campo como una línea gris (con el número de su línea delante, como «#12») y su respuesta grande debajo. La línea entra en el historial enseguida y aparece al final del historial cuando se deja el campo. Un número o una función empiezan entonces un cálculo nuevo; + − × ÷ y similares siguen desde la respuesta (ans). Si la cambias con ⌫ o tocando la expresión, [[!=]] crea una línea nueva. Desactiva [[After =, keep the expression in the field with its answer]] en los ajustes para que el campo se vacíe como antes ([Tus tres primeros cálculos](#first-steps)).
+- **Más espacio en la pantalla**: un cálculo corto cuya expresión y respuesta caben en una fila aparece en una fila en el historial (#12  12 × 7 = 84) ([Historial y memoria](#history)). En una herramienta con una tarjeta de resultados, la respuesta principal aparece en una línea abajo mientras la tarjeta no se ve (al tocarla vas a la tarjeta; [Encontrar una herramienta](#find-tools)). Al volver atrás en el historial una pantalla o más con el dedo, las teclas se ocultan ([[Hide the keys when scrolling back the history]] en los ajustes). En pantallas grandes de 840 dp de ancho o más, «123» y una página de funciones aparecen una junto a otra ([Las cuatro páginas de teclas](#key-pages)).
+- **Leer un archivo del historial (CSV)** (QCalc Pro): [[Read a history file (CSV file)]] en 🕘 lee un archivo que exportaste, y eliges añadir sus líneas al final o usarlas en lugar del historial. El archivo exportado tiene también columnas para ★ y notas ([Exportar y leer el historial (CSV)](#export)).
+- **Dejar de editar una línea**: [[Cancel]] en palabras a la derecha de la banda. El botón Atrás, AC y Esc también la detienen (el historial queda como estaba; [Editar una línea del historial](#edit-line)).
+- **Corregido**: en lugares con diferencia horaria y horario de verano, un cálculo de horas podía desviarse una hora. Con TalkBack, al leer el historial hacia atrás podía saltar al final. Con respuestas de 200 000 dígitos en el historial, cambiar el tamaño del texto con dos dedos era lento. Con coma decimal, la suma de las líneas elegidas aparecía como «8;25». Un ejemplo de la primera pantalla tocado en medio de otro cálculo podía dar la siguiente respuesta en decimal.
+- **Lo que llegó en 1.17.0**:
 - **Ejemplos en la primera pantalla**: con el historial vacío aparecen ejemplos de cálculos de cada día. `80 − 15%` (un descuento) y `100 km to mi` se calculan al momento con un toque; el préstamo abre la herramienta [[Loan]] con sus números, y 📈 dibuja la gráfica de `x² − 2x` ([Tus tres primeros cálculos](#first-steps)).
 - **Las líneas elegidas, a la estadística, una gráfica o las notas**: el ⋯ bajo [[Select lines: sum, average, copy]] ofrece [[See them in the statistics (the answers as data)]], [[Draw them in a graph (the number of each line and its answer)]] y [[Send them to the calculation notes]]. [[Text size]] para las líneas elegidas también está ahí ([Sumar líneas](#select-sum)).
 - **Una columna de la tabla, a la estadística o una gráfica**: toca el nombre de una columna de una tabla de las notas para [[See it in the statistics]] y [[Draw it in a graph (the number of each row and its value)]] ([Modo tabla](#notes-table)).
@@ -169,6 +176,7 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :step: 🕘 ofrece [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]] y [[Clear the whole history]].
 :shot: history | El menú del historial de 🕘
 :tip: Las líneas fijadas con estrella se quedan aunque el historial esté lleno.
+:tip: Un cálculo corto cuya expresión y respuesta caben en una fila con el tamaño de texto actual aparece en una fila: «#12  12 × 7 = 84». Una línea que no cabe, una matriz, las respuestas exacta y aproximada, una línea con nota y la línea que se edita mantienen dos filas. También en una fila, tocar la expresión edita la línea, tocar la respuesta la pone en el campo, y el número, mantener pulsado y ⋯ funcionan como antes.
 
 ## tap-insert | Insertar un resultado con un toque
 :what: Tocar un resultado del historial lo pone en el campo de entrada, en la posición del cursor, como un clic en una celda mientras escribes una fórmula en una hoja de cálculo.
@@ -188,7 +196,7 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :step: Mientras escribes, la línea muestra en su lugar la expresión y su nuevo resultado, y debajo, en letra pequeña y gris, la línea como era («Antes: …»). Una línea se puede editar en la propia línea o en el campo de abajo: toca la expresión en la línea para poner allí el cursor; las teclas, ◀ ▶, ⌫, ⌨, pegar y tocar otros resultados funcionan allí. Toca el campo para seguir escribiendo en él. Lo que se escribe en uno aparece al momento en el otro. El historial solo cambia al pulsar [[!=]].
 :step: Durante unos segundos aparecen «[[Edited]]» y [[Undo]]. [[Undo]] devuelve la expresión y el resultado de antes.
 :step: Si las líneas de abajo usan el resultado de esta línea (ans o #12) o una variable que define, la app pregunta si calcularlas de nuevo («También las 2 líneas de abajo») o [[Only this line]]. Las líneas recalculadas se iluminan un momento, y [[Undo]] las devuelve también. Con [[Only this line]], las líneas de abajo reciben una nota de que su resultado puede estar desactualizado. [[Cancel]] no cambia nada: la nueva expresión se queda en el campo y sigues editando.
-:step: Para calcularla como una línea nueva abajo, pulsa [[As a new line]] en la banda y luego [[!=]]. La ✕ de la banda, AC o el botón Atrás dejan de editar sin cambiar nada.
+:step: Para calcularla como una línea nueva abajo, pulsa [[As a new line]] en la banda y luego [[!=]]. [[Cancel]] en la banda, AC, el botón Atrás o Esc dejan de editar sin cambiar nada (la pista de la primera vez también lo dice).
 :tip: Una línea guarda la unidad de ángulo (grados, radianes) con que se calculó. Al editarla, al recalcular las líneas de abajo y con otras cifras se usa esa unidad, y la banda lo indica. Las líneas calculadas antes de la 1.16 usan la unidad de ahora; con una función de ángulos la banda lo indica.
 :tip: Los demás ajustes (base y similares) son los de ahora. Una línea calculada en otra base lo indica en la banda y recibe la base de ahora.
 :tip: Al borrar la línea que se edita, o el historial entero, se deja de editar; la expresión del campo se calcula entonces como una línea nueva.
@@ -221,11 +229,13 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :tip: [[Copy as a table]] es gratis. Guardar todo el historial como archivo CSV ([Exportar el historial](#export)) es una función de QCalc Pro.
 :mistake: No se pueden sumar líneas con unidades distintas (m y kg); se muestra el motivo.
 
-## export | Exportar el historial (CSV)
+## export | Exportar y leer el historial (CSV)
 :pro:
 :what: Guarda el historial como archivo CSV que abren las hojas de cálculo.
 :step: Elige [[Export the history (CSV file)]] en 🕘.
 :step: Elige dónde guardarlo en la pantalla de guardar de Android.
+:step: Para volver a leer un archivo exportado, elige [[Read a history file (CSV file)]] en 🕘 y el archivo. Elige añadir sus líneas al final (una línea con la misma hora y la misma expresión que otra del historial no se añade) o [[Use them in place of the history]]. Aun así, [[Undo]], que aparece enseguida, lo deshace. Las respuestas llegan tal como están en el archivo (no se vuelven a calcular).
+:step: Además de la hora, la expresión y la respuesta, el archivo tiene columnas para ★ y notas; vuelven al leerlo.
 :tip: Para pegar solo las líneas elegidas en una hoja de cálculo, usa [[Copy as a table]] ([Sumar líneas](#select-sum)).
 
 ## memory-keys | Teclas de memoria (M+ M− MR MC)
@@ -245,6 +255,8 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 | [[Matrix]] | Matriz ▦, determinante det, traspuesta, inversa |
 :tip: Si no sabes el nombre de una función, búscalo en [[Lists: functions, units, constants]] ([Listas](#lists)).
 :tip: Para ver más historial, pliega las teclas con ⌄ a la derecha de las pestañas, o desliza hacia abajo sobre la fila de pestañas. ⌃, deslizar hacia arriba o tocar el campo de entrada las devuelve (al volver a abrir la app vuelven a estar).
+:tip: Al volver atrás en el historial una pantalla o más con el dedo, las teclas se pliegan solas (como con ⌄). Vuelven al llegar al final del historial, al tocar el campo de entrada, con ⌃ o al poner una respuesta del historial en el campo. No en horizontal ni con dos columnas. [[Hide the keys when scrolling back the history]] en los ajustes lo desactiva.
+:tip: En una pantalla de 840 dp de ancho o más en la que, con dos páginas, cada tecla sigue midiendo 48 dp o más (una tableta, un plegable abierto, una ventana ancha de un Chromebook), «123» y una página de funciones aparecen una junto a otra. Las pestañas cambian solo el lado de las funciones.
 
 ## boxes | Casillas □ (los formularios)
 :what: Las teclas de integral y límite abren un formulario con casillas □. Rellénalas y la expresión queda hecha.
@@ -325,6 +337,7 @@ Las constantes físicas son los valores de CODATA 2022 que trae el motor de cál
 :shot: tools | La pantalla de herramientas: la búsqueda y los grupos
 :tip: Las herramientas usadas hace poco salen primero. [[Open QCalc quickly]] abajo del todo añade el widget o el mosaico.
 :tip: [[Keep in the history]] bajo la respuesta principal la convierte en una línea del historial; [[Copy]] la copia sin separadores de miles.
+:tip: En una herramienta con tarjeta de resultados (formas, tanques, conversiones, estadística…), mientras la tarjeta no se ve, su respuesta principal (como Líquido ≈ 1,228 37) aparece en una línea abajo. Al tocarla vas a la tarjeta. No aparece mientras la tarjeta se ve, antes de que haya una respuesta ni con un error.
 
 ## price | Precio: descuento e impuesto
 :what: El precio con o sin impuesto, uno o dos descuentos, y cómo redondear.
@@ -723,6 +736,8 @@ Las fórmulas:
 | [[Wrap]] | En el borde derecho (predeterminado), tras un número de caracteres (20 a 500, 80 al principio; contados como cifras; las líneas pueden ser más largas que la pantalla y se desplazan de lado; el texto más grande conserva el número) o nunca (desplazar de lado). Las matrices no se cortan |
 | [[Color theme]] | El color de las teclas (salvo el azul: QCalc Pro) |
 | [[Show the result while typing]] | La vista previa |
+| [[After =, keep the expression in the field with its answer]] | Activado (por defecto): tras =, la expresión y su respuesta se quedan en el campo. Desactivado: el campo se vacía |
+| [[Hide the keys when scrolling back the history]] | Activado (por defecto): las teclas se pliegan al volver atrás en el historial una pantalla o más con el dedo |
 | [[Update exchange rates now]] | Descarga los tipos al momento |
 :shot: settings | Los ajustes
 :tip: [[Reset all settings]] devuelve todo a los valores iniciales (el idioma se mantiene).
@@ -784,7 +799,7 @@ La integración numérica (áreas, longitudes y volúmenes del gráfico) es segu
 | Margen y tamaño de posición (ratio de mantenimiento y llamada de margen, tamaño de posición desde el stop, intereses y comisión de préstamo) | [Margen: ratio de mantenimiento](#margin) |
 | Curvas de regresión (salvo la recta) | [Estadística](#stats) |
 | Temas de color (7 colores) | [Ajustes](#settings) |
-| Exportar el historial (CSV) | [Exportar el historial](#export) |
+| Exportar y leer el historial (CSV) | [Exportar y leer el historial](#export) |
 | Tablas como CSV (préstamo, ahorro) | [Préstamo](#loan) |
 | Fondos de tanques y tablas de consulta | [Fondos de tanques](#tank-heads) |
 | Sólido a partir de un perfil | [Sólido a partir de un perfil](#profile) |

@@ -18,7 +18,8 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 ## first-steps | Die ersten drei Rechnungen
 :what: Geben Sie einen Ausdruck mit den Tasten ein und drücken Sie [[!=]]: Das Ergebnis kommt in den Verlauf. Schon beim Tippen erscheint es unter dem Eingabefeld.
 :step: Öffnen Sie die App und tippen Sie `2 + 3 × 4`. Unter dem Eingabefeld erscheint „= 14“.
-:step: Drücken Sie [[!=]]. Ausdruck und „= 14“ kommen in den Verlauf, das Eingabefeld ist wieder leer.
+:step: Drücken Sie [[!=]]. Ausdruck und „= 14“ kommen in den Verlauf. Der Ausdruck bleibt als eine graue Zeile im Feld (davor die Nummer seiner Zeile, etwa „#1“), und „= 14“ steht groß darunter.
+:tip: Nach [[!=]] beginnt eine getippte Zahl eine neue Rechnung, + und Ähnliches rechnen mit der Antwort weiter. Ein Tippen auf den im Feld gebliebenen Ausdruck oder ⌫ ändert ihn, um neu zu rechnen ([[!=]] macht eine neue Zeile). Mit [[After =, keep the expression in the field with its answer]] aus wird das Feld nach [[!=]] geleert.
 :step: Tippen Sie nun `60 mph to km/h` („to“ liegt auf der Taste →). Es erscheint „= 96,560 64 km/h“.
 :step: Die dritte Rechnung ist `sqrt(8)`, auch über die Taste √: „= 2√2“ und darunter „≈ 2,828 427 124 746 19“, der exakte Wert und die Näherung in zwei Zeilen.
 :example: `1/3 + 1/4` → `= 7/12`, darunter `≈ 0,583 333 333 333 333`
@@ -26,7 +27,13 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :tip: Tippen Sie auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multiplizieren Sie mit der Taste × (oder *).
 
-## new-1-17 | Neu in 1.17.0
+## new-1-17 | Neu in 1.17.1
+- **Nach = bleiben Ausdruck und Antwort im Feld**: [[!=]] lässt den Ausdruck als eine graue Zeile im Feld (davor die Nummer seiner Zeile, etwa „#12“) und die Antwort groß darunter. Die Zeile kommt sofort in den Verlauf und erscheint an seinem Ende, wenn das Feld verlassen wird. Eine Zahl oder Funktion beginnt dann eine neue Rechnung; + − × ÷ und Ähnliches rechnen mit der Antwort (ans) weiter. Mit ⌫ oder einem Tippen auf den Ausdruck geändert, macht [[!=]] eine neue Zeile. Schalten Sie [[After =, keep the expression in the field with its answer]] in den Einstellungen aus, damit das Feld wie bisher geleert wird ([Die ersten drei Rechnungen](#first-steps)).
+- **Mehr Platz auf dem Bildschirm**: eine kurze Rechnung, deren Ausdruck und Antwort in eine Reihe passen, steht im Verlauf in einer Reihe (#12  12 × 7 = 84) ([Verlauf und Speicher](#history)). In einem Werkzeug mit einer Ergebniskarte steht die Hauptantwort in einer Zeile unten auf dem Bildschirm, solange die Karte nicht zu sehen ist (ein Tippen führt zur Karte; [Ein Werkzeug finden](#find-tools)). Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, werden die Tasten ausgeblendet ([[Hide the keys when scrolling back the history]] in den Einstellungen). Auf großen Bildschirmen ab 840 dp Breite stehen „123“ und eine Funktionsseite nebeneinander ([Die vier Tastenseiten](#key-pages)).
+- **Eine Verlaufsdatei (CSV) einlesen** (QCalc Pro): [[Read a history file (CSV file)]] in 🕘 liest eine exportierte Datei; Sie wählen, ob ihre Zeilen ans Ende kommen oder den Verlauf ersetzen. Die exportierte Datei hat auch Spalten für ★ und Notizen ([Den Verlauf exportieren und einlesen (CSV)](#export)).
+- **Das Bearbeiten einer Zeile beenden**: [[Cancel]] in Worten rechts im Band. Auch die Zurück-Taste, AC und Esc beenden es (der Verlauf bleibt, wie er war; [Eine Zeile des Verlaufs bearbeiten](#edit-line)).
+- **Korrigiert**: an Orten mit Zeitverschiebung und Sommerzeit konnte eine Zeitrechnung um eine Stunde abweichen. Mit TalkBack konnte das Zurücklesen des Verlaufs an sein Ende zurückspringen. Mit Antworten von 200.000 Ziffern im Verlauf war das Ändern der Textgröße mit zwei Fingern langsam. Mit Dezimalkomma stand die Summe der ausgewählten Zeilen wie „8;25“ da. Ein Beispiel des ersten Bildschirms, mitten in einer anderen Rechnung angetippt, konnte die nächste Antwort zur Dezimalzahl machen.
+- **Was in 1.17.0 kam**:
 - **Beispiele auf dem ersten Bildschirm**: Bei leerem Verlauf erscheinen Beispiele für alltägliche Rechnungen. `80 − 15%` (ein Rabatt) und `100 km to mi` werden mit einem Tippen sofort berechnet; der Kredit öffnet das Werkzeug [[Loan]] mit seinen Zahlen, und 📈 zeichnet den Graphen von `x² − 2x` ([Die ersten drei Rechnungen](#first-steps)).
 - **Ausgewählte Zeilen in die Statistik, einen Graphen oder die Notizen**: Das ⋯ unter [[Select lines: sum, average, copy]] bietet [[See them in the statistics (the answers as data)]], [[Draw them in a graph (the number of each line and its answer)]] und [[Send them to the calculation notes]]. Auch [[Text size]] für die ausgewählten Zeilen steht dort ([Zeilen addieren](#select-sum)).
 - **Eine Spalte der Tabelle in die Statistik oder einen Graphen**: Tippen Sie auf den Namen einer Spalte einer Tabelle der Notizen für [[See it in the statistics]] und [[Draw it in a graph (the number of each row and its value)]] ([Tabellenmodus](#notes-table)).
@@ -169,6 +176,7 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :step: 🕘 bietet [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]] und [[Clear the whole history]].
 :shot: history | Das Verlaufsmenü von 🕘
 :tip: Mit Stern angeheftete Zeilen bleiben erhalten, wenn der Verlauf voll ist.
+:tip: Eine kurze Rechnung, deren Ausdruck und Antwort bei der jetzigen Textgröße in eine Reihe passen, steht in einer Reihe: „#12  12 × 7 = 84“. Eine Zeile, die nicht passt, eine Matrix, exakte und genäherte Antwort, eine Zeile mit Notiz und die bearbeitete Zeile behalten zwei Reihen. Auch in einer Reihe bearbeitet ein Tippen auf den Ausdruck die Zeile, ein Tippen auf die Antwort setzt sie ein, und Nummer, langes Drücken und ⋯ wirken wie bisher.
 
 ## tap-insert | Ergebnis durch Tippen einfügen
 :what: Ein Tippen auf ein Ergebnis im Verlauf setzt es an der Cursorposition ins Eingabefeld, so wie ein Klick auf eine Zelle, während Sie in einer Tabellenkalkulation eine Formel eingeben.
@@ -188,7 +196,7 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :step: Während Sie tippen, zeigt die Zeile an ihrer Stelle den Ausdruck und das neue Ergebnis, darunter klein und grau die Zeile, wie sie war („Vorher: …“). Eine Zeile lässt sich in der Zeile selbst oder im Feld darunter bearbeiten: Tippen Sie auf den Ausdruck in der Zeile, um den Cursor dorthin zu setzen; Tasten, ◀ ▶, ⌫, ⌨, Einfügen und das Antippen anderer Ergebnisse wirken dort. Tippen Sie auf das Feld, um dort weiterzuschreiben. Was in einem getippt wird, erscheint sofort im anderen. Der Verlauf selbst ändert sich erst mit [[!=]].
 :step: Einige Sekunden lang erscheinen „[[Edited]]“ und [[Undo]]. [[Undo]] stellt Ausdruck und Ergebnis wieder her.
 :step: Wenn Zeilen darunter das Ergebnis dieser Zeile (ans oder #12) oder eine hier definierte Variable verwenden, fragt die App, ob sie neu berechnet werden sollen („Auch die 2 Zeilen darunter“) oder [[Only this line]]. Neu berechnete Zeilen leuchten kurz auf, und [[Undo]] nimmt auch sie zurück. Bei [[Only this line]] bekommen die Zeilen darunter einen Hinweis, dass ihr Ergebnis veraltet sein kann. [[Cancel]] ändert nichts: Der neue Ausdruck bleibt im Feld, und Sie bearbeiten weiter.
-:step: Um stattdessen eine neue Zeile darunter zu rechnen, drücken Sie [[As a new line]] im Band und dann [[!=]]. ✕ im Band, AC oder die Zurück-Taste beendet das Bearbeiten, ohne etwas zu ändern.
+:step: Um stattdessen eine neue Zeile darunter zu rechnen, drücken Sie [[As a new line]] im Band und dann [[!=]]. [[Cancel]] im Band, AC, die Zurück-Taste oder Esc beendet das Bearbeiten, ohne etwas zu ändern (der Hinweis beim ersten Mal sagt es auch).
 :tip: Eine Zeile behält die Winkeleinheit (Grad, Bogenmaß), mit der sie berechnet wurde. Beim Bearbeiten, beim Neuberechnen der Zeilen darunter und mit anderen Stellen wird diese Einheit verwendet, und das Band sagt es. Zeilen von vor 1.16 verwenden die jetzt eingestellte Einheit; bei einer Winkelfunktion sagt das Band es.
 :tip: Die anderen Einstellungen (Zahlensystem und Ähnliches) sind die von jetzt. Eine Zeile aus einem anderen Zahlensystem sagt das im Band und bekommt das Zahlensystem von jetzt.
 :tip: Wird die bearbeitete Zeile gelöscht oder der ganze Verlauf geleert, endet das Bearbeiten; der Ausdruck im Feld wird dann als neue Zeile gerechnet.
@@ -221,11 +229,13 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :tip: [[Copy as a table]] ist kostenlos. Den ganzen Verlauf als CSV-Datei zu speichern ([Den Verlauf exportieren](#export)) ist eine Funktion von QCalc Pro.
 :mistake: Zeilen mit verschiedenen Einheiten (m und kg) lassen sich nicht addieren; der Grund wird angezeigt.
 
-## export | Den Verlauf exportieren (CSV)
+## export | Den Verlauf exportieren und einlesen (CSV)
 :pro:
 :what: Speichert den Verlauf als CSV-Datei, die Tabellenkalkulationen öffnen können.
 :step: Wählen Sie [[Export the history (CSV file)]] in 🕘.
 :step: Wählen Sie im Speichern-Bildschirm von Android den Ort.
+:step: Um eine exportierte Datei wieder einzulesen, wählen Sie [[Read a history file (CSV file)]] in 🕘 und die Datei. Wählen Sie, ob ihre Zeilen ans Ende kommen (eine Zeile mit derselben Zeit und demselben Ausdruck wie eine im Verlauf kommt nicht dazu) oder [[Use them in place of the history]]. Auch dann nimmt das sofort gezeigte [[Undo]] es zurück. Die Antworten kommen, wie sie in der Datei stehen (sie werden nicht neu berechnet).
+:step: Außer Zeit, Ausdruck und Antwort hat die Datei Spalten für ★ und Notizen; beim Einlesen kommen sie zurück.
 :tip: Um nur die gewählten Zeilen in eine Tabellenkalkulation einzufügen, verwenden Sie [[Copy as a table]] ([Zeilen addieren](#select-sum)).
 
 ## memory-keys | Speichertasten (M+ M− MR MC)
@@ -245,6 +255,8 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 | [[Matrix]] | Matrix ▦, Determinante det, Transponierte, Inverse |
 :tip: Wenn Sie den Namen einer Funktion nicht kennen, suchen Sie in [[Lists: functions, units, constants]] ([Listen](#lists)).
 :tip: Für mehr Verlauf die Tasten einklappen: ⌄ rechts neben den Reitern, oder auf der Reiterzeile nach unten wischen. ⌃, nach oben wischen oder ein Tippen ins Eingabefeld holt sie zurück (beim nächsten Öffnen sind sie wieder da).
+:tip: Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, klappen die Tasten von selbst weg (wie mit ⌄). Sie kommen zurück am Ende des Verlaufs, mit einem Tippen ins Eingabefeld, mit ⌃ oder wenn eine Antwort des Verlaufs ins Feld gesetzt wird. Nicht im Querformat oder mit zwei Spalten. [[Hide the keys when scrolling back the history]] in den Einstellungen schaltet es aus.
+:tip: Auf einem Bildschirm ab 840 dp Breite, auf dem mit zwei Seiten jede Taste 48 dp oder mehr behält (ein Tablet, ein aufgeklapptes Foldable, ein breites Fenster eines Chromebooks), stehen „123“ und eine Funktionsseite nebeneinander. Die Reiter wechseln nur die Funktionsseite.
 
 ## boxes | Kästchen □ (die Formulare)
 :what: Die Tasten für Integral und Grenzwert öffnen ein Formular mit Kästchen □. Kästchen ausfüllen, und der Ausdruck ist fertig.
@@ -325,6 +337,7 @@ Die physikalischen Konstanten sind die Werte von CODATA 2022, die im Rechenkern 
 :shot: tools | Der Bildschirm Werkzeuge: das Suchfeld und die Gruppen
 :tip: Zuletzt genutzte Werkzeuge stehen oben. [[Open QCalc quickly]] ganz unten fügt das Widget oder die Kachel hinzu.
 :tip: [[Keep in the history]] unter der Hauptantwort macht sie zu einer Zeile des Verlaufs; [[Copy]] kopiert sie ohne Zifferngruppierung.
+:tip: In einem Werkzeug mit Ergebniskarte (Formen, Tanks, Umrechnungen, Statistik …) steht, solange die Karte nicht zu sehen ist, ihre Hauptantwort (etwa Flüssigkeit ≈ 1,228 37) in einer Zeile unten auf dem Bildschirm. Ein Tippen führt zur Karte. Sie erscheint nicht, solange die Karte zu sehen ist, bevor es eine Antwort gibt, oder bei einem Fehler.
 
 ## price | Preis: Rabatt und Steuer
 :what: Der Preis mit oder ohne Steuer, ein oder zwei Rabatte, und wie gerundet wird.
@@ -723,6 +736,8 @@ Die Formeln:
 | [[Wrap]] | Am rechten Rand (Standard), nach einer Anzahl Zeichen (20 bis 500, zuerst 80; als Ziffern gezählt; Zeilen dürfen länger als der Bildschirm sein und werden seitlich geblättert; größere Schrift behält die Anzahl) oder nie (seitlich blättern). Matrizen werden nicht umgebrochen |
 | [[Color theme]] | Die Farbe der Tasten (außer Blau: QCalc Pro) |
 | [[Show the result while typing]] | Die Vorschau |
+| [[After =, keep the expression in the field with its answer]] | Ein (Standard): nach = bleiben Ausdruck und Antwort im Feld. Aus: das Feld wird geleert |
+| [[Hide the keys when scrolling back the history]] | Ein (Standard): die Tasten klappen weg, wenn der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert wird |
 | [[Update exchange rates now]] | Lädt die Kurse sofort |
 :shot: settings | Die Einstellungen
 :tip: [[Reset all settings]] setzt alles auf die Standardwerte zurück (die Sprache bleibt).
@@ -784,7 +799,7 @@ Numerische Integration (Flächen, Längen und Volumen im Graphen) ist auf etwa 2
 | Margin und Positionsgröße (Erhaltungsquote und Nachschuss, Positionsgröße aus dem Stop, Zinsen und Leihgebühr) | [Margin: Erhaltungsquote](#margin) |
 | Regressionskurven (außer der Geraden) | [Statistik](#stats) |
 | Farbthemen (7 Farben) | [Einstellungen](#settings) |
-| Verlauf exportieren (CSV) | [Den Verlauf exportieren](#export) |
+| Verlauf exportieren und einlesen (CSV) | [Den Verlauf exportieren und einlesen](#export) |
 | Tabellen als CSV (Kredit, Sparen) | [Kredit](#loan) |
 | Tankböden und Tabellen | [Tankböden](#tank-heads) |
 | Körper aus einem Profil | [Körper aus einem Profil](#profile) |
