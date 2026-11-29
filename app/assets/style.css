@@ -1259,6 +1259,31 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .phys-row .geo-val { flex: 1 1 auto; text-align: right; overflow-wrap: anywhere; font-size: 14px; }
 .phys-ok .geo-val { color: var(--ok); }
 .phys-bad .geo-val { color: var(--danger); }
+/* (1.18 ⑤) practice problems: the problem in a card (the question small, the expression large), the answer box, the
+   result (✓ in green, ✗ in red), the hint (the first line of the steps), the score and the problems to try again */
+.pr-card { margin: 8px 12px; padding: 10px 12px 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.pr-badge { display: inline-block; font-size: 12px; color: var(--accent); border: 1px solid var(--accent); border-radius: 10px; padding: 1px 8px; margin-bottom: 6px; }
+.pr-badge[hidden] { display: none; }
+.pr-what { font-size: 13px; color: var(--muted); }
+.pr-math { font-size: 21px; margin: 4px 0 10px; overflow-wrap: anywhere; }
+.panel-body .pr-in { width: 100%; box-sizing: border-box; font-size: 18px; }
+.pr-acts, .pr-acts2 { padding: 8px 0 6px; }
+.pr-acts .pr-check { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 700; }
+.pr-res { font-size: 15px; min-height: 4px; }
+.pr-ok { color: var(--ok); font-weight: 700; overflow-wrap: anywhere; }
+.pr-bad, .pr-msg { color: var(--danger); font-weight: 600; }
+.pr-ans { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.pr-hint { margin: 6px 0 2px; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 6px; }
+.pr-hint[hidden] { display: none; }
+.pr-hint-h { font-size: 12px; font-weight: 700; color: var(--accent); }
+.pr-hint .st-why { font-size: 12.5px; color: var(--muted); }
+.pr-hint-m { font-size: 17px; overflow-wrap: anywhere; }
+.pr-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 12px 6px; }
+.pr-score { font-size: 13px; color: var(--muted); flex: 1 1 auto; }
+.pr-foot .pr-redo { min-height: 48px; border: 1px solid var(--line); border-radius: 24px; padding: 4px 14px; background: var(--surface-2); color: inherit; font-size: 14px; }
+.pr-foot .pr-redo[hidden] { display: none; }
+.pr-print-row { justify-content: flex-start; }
+.pr-choice .seg.mini button { min-height: 48px; }
 .phys-notes { font-size: 13px; line-height: 1.5; margin: 6px 2px; }
 .phys-notes b { font-weight: 600; }
 .phys-own-acts input { flex: 1 1 8em; min-width: 0; min-height: 48px; }

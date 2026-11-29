@@ -252,7 +252,7 @@
   const HELP = {
     examples: 'examples', 'cat-functions': 'lists', 'cat-units': 'lists', 'cat-variables': 'lists', defs: 'variables',
     rates: 'currencies', plot: 'graph-2d', shapes: 'shapes', profile: 'profile', sections: 'measured', notes: 'notes',
-    stats: 'stats', convert: 'convert', tools: 'find-tools', settings: 'settings', about: 'about', licenses: 'about', physics: 'physics',
+    stats: 'stats', convert: 'convert', tools: 'find-tools', settings: 'settings', about: 'about', licenses: 'about', physics: 'physics', practice: 'practice',
     pro: 'pro', price: 'price', percent: 'percent', unitprice: 'unit-price', split: 'split', loan: 'loan',
     savings: 'savings', date: 'dates', time: 'times',
     pnl: 'pnl', avgcost: 'avg-cost', margin: 'margin', possize: 'position-size', yield: 'yield', carry: 'carry', fxstock: 'fx-stock'
@@ -261,7 +261,7 @@
     precision: 'results', '3d': 'graph-3d', themes: 'settings', export: 'history', tables: 'loan', tank_heads: 'tank-heads',
     profile: 'profile', stl: 'stl', share_pro: 'share', notes: 'notes', enclosed: 'area-length', tanks: 'tanks',
     revolution: 'solid', regions: 'volume-3d', sections: 'measured', history_tools: 'history', memkeys: 'memory-keys',
-    cross_sections: 'cross-sections', rev_lines: 'solid', everyday: 'price', convert: 'convert', quick: 'widget', stats: 'stats', stats_fit: 'stats', trading: 'margin', notes_table: 'notes-table', physics_own: 'physics'
+    cross_sections: 'cross-sections', rev_lines: 'solid', everyday: 'price', convert: 'convert', quick: 'widget', stats: 'stats', stats_fit: 'stats', trading: 'margin', notes_table: 'notes-table', physics_own: 'physics', practice_print: 'practice'
   };
   const FORM_HELP = { int: 'calculus', diff: 'calculus', lim: 'calculus', sum: 'calculus', prod: 'calculus', dsolve: 'calculus', subst: 'calculus', solve: 'equations', mat: 'matrices' };
   // every id the app links to (for the test of the links; '' is the top of the manual)
@@ -632,6 +632,7 @@
     trading: 'pro',        // stocks: the maintenance ratio of a margin account, the position size from a stop, the margin interest and lending fees by the day (1.16; the profit and loss, the average cost, the yields and growth, the foreign stocks are free): Pro, the tools of a trader on margin
     stats_fit: 'pro',      // statistics: choosing a curve other than the line for two columns (degree 2 to 4, exponential, power, log) with its prediction and graph (1.16; the line, the distributions, the histogram, the box plot, reading a CSV file, and the formulas and R² of the curves under "More" as in 1.15 are free): Pro
     physics_own: 'pro',    // physics formulas: your own formulas saved in the list (1.18 ②; the 46 formulas and using a formula of your own once are free): Pro
+    practice_print: 'pro', // practice problems: 10 problems and their answers printed for a class, or saved as a PDF (1.18 ⑤; practising, hints, steps and the problems asked again are free): Pro
     notes: 'pro'           // calculation notes: the second memo and more, and saving them as text or CSV (1.12 D5): Pro; the first memo, copying and sharing it are free
   };
   // the test page only (dev.js): a gate can be set to 'pro' to try the Pro sheet (qalc.dev.gates)
@@ -23713,7 +23714,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // 1.18.0 (②): physics formulas (free; your own formulas saved: the key physics_own)
     ['physics', 'learn', '⚛', tr('Physics formulas', '物理の公式'), tr('46 formulas: the quantity you want from the others, with units and checks', '46 の公式：分かっている値から知りたい量を、単位と確かめつきで'),
       'physics formula formulas mechanics velocity acceleration force energy work power momentum pendulum gravity gas heat wave frequency refraction doppler lens ohm voltage current resistance capacitor coulomb lorentz photon 物理 公式 力学 速度 加速度 力 運動方程式 エネルギー 仕事 仕事率 運動量 振り子 万有引力 気体 熱量 波 振動数 屈折 ドップラー レンズ オーム 電圧 電流 抵抗 コンデンサー クーロン ローレンツ 光子 ぶつり こうしき Physik Formel Kraft Energie física fórmula fuerza energía physique formule force énergie 물리 공식 힘 에너지 物理 公式 力 能量',
-      () => openPhysicsTool()]
+      () => openPhysicsTool()],
+    // 1.18.0 (⑤): practice problems (free; printing them for a class: the key practice_print)
+    ['practice', 'learn', '✏️', tr('Practice problems', '練習問題'), tr('Equations and derivatives at three levels: the engine checks your answer', '方程式と微分を 3 段階で：答えはエンジンが確かめます'),
+      'practice problems exercise quiz drill test homework equation linear quadratic derivative differentiate solve answer check hint teacher print worksheet 練習 問題 練習問題 ドリル テスト 宿題 方程式 一次方程式 二次方程式 微分 導関数 答え合わせ ヒント 先生 プリント れんしゅう もんだい Übung Aufgaben Gleichung Ableitung práctica ejercicios ecuación derivada exercices entraînement équation dérivée 연습 문제 방정식 미분 練習 題目 方程式 微分',
+      () => openPracticeTool()]
   ];
   // what is typed in the search box and the words of the tools, made comparable: width, case,
   // katakana as hiragana (タンク and たんく), no spaces
@@ -24235,6 +24240,290 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     p.run && p.run();
     return p;
   }
+  // ---- (1.18.0, ⑤ Practice problems; free, a set of problems and their answers printed for a class: QCalc Pro, the key
+  // 'practice_print') The request of 11-29 19:40 and the owner's choice of 11-30 (three levels): a unit (linear equations,
+  // quadratic equations, derivatives) and a level (easy, medium, hard); the answers are whole numbers or simple fractions
+  // (a derivative: f′(x) with whole numbers, or at the hard level the value f′(a)); the engine says whether the answer
+  // typed is the same value (a solution put in as it is typed, 6/4 for 3/2; a derivative at three values of x against
+  // diff(f, x, 1, a)). A wrong answer: the first line of the steps (①, checked by the engine) as a hint, and the steps
+  // and the answer on a tap; the problem is kept on this device and asked again later (every third problem, or "Try the
+  // ones I got wrong"), until it is answered right.
+  const PR_UNITS = () => [['lin', tr('Linear equations', '一次方程式')], ['quad', tr('Quadratic equations', '二次方程式')], ['diff', tr('Derivatives', '微分')]];
+  const PR_LEVELS = () => [[1, tr('Easy', 'やさしい')], [2, tr('Medium', 'ふつう')], [3, tr('Hard', 'むずかしい')]];
+  const PR_REDO = 'qalc.practice.redo', PR_REDO_MAX = 40;
+  // a random number generator with a seed (the tests), else Math.random
+  function prRng(seed) {
+    if (seed === undefined || seed === null) return Math.random;
+    let a = (Number(seed) >>> 0) || 1;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const prGcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; };
+  const prQ = (n, d) => { const g = prGcd(n, d) || 1, s = d < 0 ? -1 : 1; return [s * n / g, s * d / g]; };
+  const prQtext = (q) => (q[0] < 0 ? '−' : '') + Math.abs(q[0]) + (q[1] === 1 ? '' : '/' + q[1]);
+  const PR_SUP = { 2: '²', 3: '³', 4: '⁴', 5: '⁵' };
+  // a sum of terms c·v with their signs ("x² − 5x + 6"); the terms that are 0 left out
+  function prPoly(cs) {
+    let out = '';
+    for (const [c, v] of cs) {
+      if (!c) continue;
+      const n = Math.abs(c), body = v ? (n === 1 ? v : n + v) : String(n);
+      out += out ? (c < 0 ? ' − ' : ' + ') + body : (c < 0 ? '−' : '') + body;
+    }
+    return out || '0';
+  }
+  // one problem: { u, lv, expr (the equation, or f), ask ('x' | 'fx' | 'fa'), ans (the solutions or f′(a), exact), a (the x of f′(a)) }
+  function prMake(u, lv, R) {
+    const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+    const nz = (a, b) => { let v = 0; while (!v) v = ri(a, b); return v; };
+    const pick = (l) => l[Math.floor(R() * l.length)];
+    if (u === 'lin') {
+      if (lv === 1) { const a = ri(2, 9), x = nz(-9, 9), b = nz(-15, 15); return { u, lv, ask: 'x', expr: prPoly([[a, 'x'], [b, '']]) + ' = ' + (a * x + b < 0 ? '−' + Math.abs(a * x + b) : a * x + b), ans: [[x, 1]] }; }
+      if (lv === 2) {
+        const x = nz(-9, 9);
+        if (R() < 0.5) { const a = ri(2, 5), p = nz(-6, 6); let c = a; while (c === a) c = ri(1, 9); const d = a * (x + p) - c * x; return { u, lv, ask: 'x', expr: a + '(' + prPoly([[1, 'x'], [p, '']]) + ') = ' + prPoly([[c, 'x'], [d, '']]), ans: [[x, 1]] }; }
+        let a = 0, c = 0;
+        while (a === c) { a = nz(-9, 9); c = nz(-9, 9); }
+        const b = nz(-12, 12), d = a * x + b - c * x;
+        return { u, lv, ask: 'x', expr: prPoly([[a, 'x'], [b, '']]) + ' = ' + prPoly([[c, 'x'], [d, '']]), ans: [[x, 1]] };
+      }
+      if (R() < 0.5) {
+        // x/p + q = x/r + s (a whole number for x)
+        let p = 0, r = 0;
+        while (p === r) { p = ri(2, 6); r = ri(2, 6); }
+        const L = p * r / prGcd(p, r), x = nz(-4, 4) * L, q = nz(-9, 9), s = x / p + q - x / r;
+        const side = (dd, k) => 'x/' + dd + (k ? (k < 0 ? ' − ' : ' + ') + Math.abs(k) : '');
+        return { u, lv, ask: 'x', expr: side(p, q) + ' = ' + side(r, s), ans: [[x, 1]] };
+      }
+      // a(x − p) = c x + d, x = N / D (a fraction)
+      const D = ri(2, 5);
+      let N = 0;
+      while (N % D === 0) N = nz(-20, 20);
+      const c = ri(1, 5), a = c + D, p = nz(-5, 5), d = N - a * p;
+      return { u, lv, ask: 'x', expr: a + '(' + prPoly([[1, 'x'], [-p, '']]) + ') = ' + prPoly([[c, 'x'], [d, '']]), ans: [prQ(N, D)] };
+    }
+    if (u === 'quad') {
+      let q1 = 1, q2 = 1, p1, p2;
+      if (lv === 1) {
+        if (R() < 0.2) { const m = ri(2, 9); return { u, lv, ask: 'x', expr: 'x² = ' + m * m, ans: [[-m, 1], [m, 1]] }; }
+        p1 = nz(-6, 6); p2 = p1;
+        while (p2 === p1) p2 = nz(-6, 6);
+      } else if (lv === 2) {
+        p1 = ri(-9, 9); p2 = R() < 0.15 ? p1 : ri(-9, 9);
+        if (!p1 && !p2) p2 = 3;
+      } else {
+        q1 = pick([1, 2, 3]); q2 = pick([2, 3]);
+        p1 = 0; while (!p1 || prGcd(p1, q1) !== 1) p1 = nz(-5, 5);
+        p2 = 0; while (!p2 || prGcd(p2, q2) !== 1) p2 = nz(-5, 5);
+      }
+      // (q1 x − p1)(q2 x − p2) = A x² + B x + C
+      const A = q1 * q2, B = -(q1 * p2 + q2 * p1), C = p1 * p2;
+      const r1 = prQ(p1, q1), r2 = prQ(p2, q2), ans = r1[0] * r2[1] === r2[0] * r1[1] ? [r1] : [r1, r2].sort((a, b) => a[0] / a[1] - b[0] / b[1]);
+      let expr = prPoly([[A, 'x²'], [B, 'x'], [C, '']]) + ' = 0';
+      if (lv === 2 && C && R() < 0.5) expr = R() < 0.5 || !B ? prPoly([[1, 'x²'], [B, 'x']]) + ' = ' + (C > 0 ? '−' + C : -C) : 'x(' + prPoly([[1, 'x'], [B, '']]) + ') = ' + (C > 0 ? '−' + C : -C);
+      return { u, lv, ask: 'x', expr, ans };
+    }
+    // derivatives
+    if (lv === 1) {
+      const n = ri(2, 4), m = ri(1, n - 1), a = nz(-6, 6), b = nz(-9, 9), c = ri(-9, 9);
+      return { u, lv, ask: 'fx', expr: prPoly([[a, 'x' + PR_SUP[n]], [b, m === 1 ? 'x' : 'x' + PR_SUP[m]], [c, '']]) };
+    }
+    if (lv === 2) {
+      const a = ri(2, 5), b = nz(-6, 6), n = ri(2, 4), k = ri(1, 3), t = ri(0, 6);
+      const f = [() => '(' + prPoly([[a, 'x'], [b, '']]) + ')' + PR_SUP[n], () => 'sin(' + a + 'x)', () => 'cos(' + a + 'x)', () => 'e^(' + a + 'x)',
+        () => (k === 1 ? 'x' : 'x' + PR_SUP[k]) + ' sin(x)', () => (k === 1 ? 'x' : 'x' + PR_SUP[k]) + ' e^x', () => 'x cos(x)', () => '(x² + ' + Math.abs(b) + ')' + PR_SUP[3]][t]();
+      return { u, lv, ask: 'fx', expr: f };
+    }
+    // the hard level: f′(a), a fraction
+    const t = ri(0, 3), x0 = ri(0, 3);
+    if (t === 0) {
+      let a = 0, b = 0, c = 0, d = 0;
+      while (a * d - b * c === 0 || c * x0 + d === 0) { a = nz(-5, 5); b = nz(-6, 6); c = ri(1, 3); d = nz(-6, 6); }
+      return { u, lv, ask: 'fa', a: x0, expr: '(' + prPoly([[a, 'x'], [b, '']]) + ') / (' + prPoly([[c, 'x'], [d, '']]) + ')', ans: [prQ(a * d - b * c, (c * x0 + d) * (c * x0 + d))] };
+    }
+    if (t === 1) { const k = ri(1, 9), x1 = x0 || 1; return { u, lv, ask: 'fa', a: x1, expr: 'ln(x² + ' + k + ')', ans: [prQ(2 * x1, x1 * x1 + k)] }; }
+    if (t === 2) { const [x1, k, s] = pick([[3, 16, 5], [4, 9, 5], [5, 144, 13], [12, 25, 13], [8, 36, 10], [6, 64, 10]]); return { u, lv, ask: 'fa', a: x1, expr: '√(x² + ' + k + ')', ans: [prQ(x1, s)] }; }
+    let c = 0;
+    while (!c || x0 + c === 0) c = nz(-4, 4);
+    return { u, lv, ask: 'fa', a: x0, expr: 'x² / (' + prPoly([[1, 'x'], [c, '']]) + ')', ans: [prQ(x0 * x0 + 2 * c * x0, (x0 + c) * (x0 + c))] };
+  }
+  // what is asked, and the expression of the steps (①)
+  const prSteps = (P) => (P.u === 'diff' ? 'diff(' + P.expr + ')' : P.expr);
+  function prAsk(P) {
+    if (P.ask === 'x') return { what: tr('Solve the equation', '方程式を解きなさい'), math: P.expr };
+    if (P.ask === 'fx') return { what: tr('Find the derivative f′(x)', '導関数 f′(x) を求めなさい'), math: 'f(x) = ' + P.expr };
+    return { what: trf('Find f′({0})', 'f′({0}) を求めなさい', P.a), math: 'f(x) = ' + P.expr };
+  }
+  // the answer as shown: x = 2, 3; f′(x) = …; f′(1) = 3/4
+  function prAnswer(P) {
+    if (P.ask === 'x') { const l = P.ans.map(prQtext); return l.length === 1 ? 'x = ' + l[0] : trf('x = {0} or x = {1}', 'x = {0}, {1}', l[0], l[1]); }
+    if (P.ask === 'fa') return 'f′(' + P.a + ') = ' + prQtext(P.ans[0]);
+    const b = STEPS.build(STEPS.command(prSteps(P)) || { kind: 'none' });
+    const L = b && b.methods.diff ? b.methods.diff.find((x) => x.ans) : null;
+    return 'f′(x) = ' + (L ? STEPS.lineText(L) : '');
+  }
+  // the parts of an answer typed: "2, −1/2", "x = 2 or x = 3", "2; 3" (the decimal comma read first)
+  function prParts(t) {
+    return toInternal(String(t || '')).split(/\s*(?:,|、|，|;|\bor\b|\boder\b|\bou\b|\bo\b|\by\b|\band\b|\bund\b|\bet\b|또는|或|または|と)\s*/i)
+      .map((s) => s.replace(/^\s*x\s*=\s*/i, '').trim()).filter(Boolean);
+  }
+  // whether the answer typed is right: { ok, some (one of two solutions), msg (it cannot be read), empty }
+  async function prJudge(P, text) {
+    // ("f′(x) = …", "y′ = …", "f′(1) = …" and "x = …" in front are left out)
+    const raw = String(text || '').trim().replace(/^\s*(?:f\s*['′]?\s*\(\s*[\dx.\/−-]*\s*\)|y\s*['′]?)\s*=\s*/i, '');
+    if (!raw) return { empty: true };
+    if (/(?:^|[^A-Za-z_])(?:diff|deriv|derivative|integrate|solve|dsolve|taylor|limit)\s*\(/i.test(raw) || /['′]/.test(raw)) return { msg: tr('Write the answer itself, without diff() or solve()', '答えそのものを書いてください（diff や solve は使わずに）') };
+    if (P.ask === 'fx') {
+      const t = toInternal(raw);
+      const pts = ['0.37', '1.29', '2.63'];
+      const vs = await stepValues(pts.map((p) => `replace(${t}, x, ${p})`).concat(pts.map((p) => `diff(${P.expr}, x, 1, ${p})`)));
+      if (vs.slice(0, 3).some((v) => !v)) return { msg: tr('Check the expression (write it with x)', '式を確かめてください（x を使って書きます）') };
+      return { ok: pts.every((p, j) => { const a = vs[j], b = vs[j + 3]; return !!b && Math.abs(a.re - b.re) + Math.abs(a.im - b.im) <= 1e-9 * Math.max(1, Math.abs(b.re)); }) };
+    }
+    const parts = prParts(raw);
+    if (!parts.length || parts.length > 4 || parts.some((s) => /(?:^|[^A-Za-z_])x(?![A-Za-z_])/.test(s))) return { msg: tr('Write the answer as numbers (2, or 2, 3 for two solutions)', '答えは数で書いてください（2 つなら「2, 3」のように）') };
+    const vs = await stepValues(parts.map((s) => '(' + s + ')'));
+    if (vs.some((v) => !v)) return { msg: tr('Check the answer: it could not be read as a number', '答えを確かめてください（数として読めませんでした）') };
+    const want = P.ans.map((q) => q[0] / q[1]);
+    const near = (v, w) => Math.abs(v.re - w) + Math.abs(v.im) <= 1e-9 * Math.max(1, Math.abs(w));
+    const uniq = vs.filter((v, j) => !vs.slice(0, j).some((w) => Math.abs(w.re - v.re) + Math.abs(w.im - v.im) < 1e-12));
+    const ok = uniq.length === want.length && want.every((w) => uniq.some((v) => near(v, w)));
+    return { ok, some: !ok && want.length > 1 && uniq.some((v) => want.some((w) => near(v, w))) };
+  }
+  // the hint: the first line of the steps after the problem (①), only when the engine agrees with it
+  async function prHint(P) {
+    const expr = prSteps(P), cmd = STEPS.command(expr), b = cmd && STEPS.build(cmd);
+    if (!b) return null;
+    const lines = b.head.concat(b.methods[b.order[0]]).slice(0, 2);
+    if (lines.length < 2) return null;
+    const job = stepJob({ expr, result: 'x', base: 10, msgs: [] });
+    if (!job) return null;
+    const ok = await stepCheck(job, lines, () => true);
+    return ok && ok[1] ? { why: lines[1].why, text: STEPS.lineText(lines[1]) } : null;
+  }
+  const prRedo = () => { const l = store.get(PR_REDO, null); return Array.isArray(l) ? l.filter((P) => P && typeof P.expr === 'string' && P.u && P.ask) : []; };
+  function prRedoAdd(P) { const l = prRedo().filter((x) => x.expr !== P.expr); l.push({ u: P.u, lv: P.lv, ask: P.ask, expr: P.expr, ans: P.ans, a: P.a }); store.set(PR_REDO, l.slice(-PR_REDO_MAX)); }
+  function prRedoDel(P) { store.set(PR_REDO, prRedo().filter((x) => x.expr !== P.expr)); }
+  // ---- the page printed for a class (QCalc Pro): 10 problems with room to work, and the answers on a page of their own
+  let prLastPrint = '';
+  function prPrintPage(u, lv, list) {
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const unit = (PR_UNITS().find((x) => x[0] === u) || [])[1], level = (PR_LEVELS().find((x) => x[0] === lv) || [])[1];
+    const title = trf('QCalc practice: {0} ({1})', 'QCalc 練習問題：{0}（{1}）', unit, level);
+    const q = list.map((P) => { const a = prAsk(P); return '<li><div class="w">' + esc(a.what) + '</div><div class="m">' + esc(toDisplay(a.math)) + '</div></li>'; }).join('');
+    const ans = list.map((P) => '<li>' + esc(toDisplay(prAnswer(P))) + '</li>').join('');
+    return { title, html: '<!doctype html><html lang="' + esc(document.documentElement.lang || 'en') + '"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>'
+      + 'body{font-family:sans-serif;margin:16mm 18mm;color:#000}h1{font-size:17pt;margin:0 0 4mm}.who{font-size:11pt;margin:0 0 8mm}'
+      + 'ol{padding-left:8mm}ol.q li{margin:0 0 20mm;page-break-inside:avoid}.w{font-size:10pt;color:#444}.m{font-size:15pt;margin-top:1mm}'
+      + '.ans{page-break-before:always}.ans h2{font-size:15pt}.ans li{font-size:13pt;margin:0 0 3mm}.foot{font-size:9pt;color:#666;margin-top:6mm}'
+      + '</style></head><body><h1>' + esc(title) + '</h1><p class="who">' + esc(tr('Name: ______________________   Date: ____________', '名前：＿＿＿＿＿＿＿＿＿＿　日付：＿＿＿＿＿＿')) + '</p><ol class="q">' + q
+      + '</ol><section class="ans"><h2>' + esc(trf('Answers: {0}', '答え：{0}', title)) + '</h2><ol>' + ans + '</ol><p class="foot">' + esc(tr('Made with QCalc; every answer was worked out with its calculation engine', 'QCalc で作りました。答えは計算エンジンで確かめています')) + '</p></section></body></html>' };
+  }
+  async function prPrint(u, lv) {
+    if (!proGate('practice_print')) return;
+    const list = [], seen = new Set();
+    for (let i = 0; list.length < 10 && i < 200; i++) { const P = prMake(u, lv, Math.random); if (!seen.has(P.expr)) { seen.add(P.expr); list.push(P); } }
+    const { title, html } = prPrintPage(u, lv, list);
+    prLastPrint = html;
+    reviewMoment('tool');
+    if (window.QalcNative && QalcNative.printHtml) { QalcNative.printHtml(title, html); return; }
+    toast(tr('Printing works in the app (Android: print, or save as PDF)', '印刷はアプリで使えます（Android の印刷、または PDF に保存）'), 2600);
+  }
+  function openPracticeTool() {
+    const p = panel('practice', tr('Practice problems', '練習問題'), (p) => {
+      const saved = store.get('qalc.tool.practice', null) || {};
+      const st = { u: ['lin', 'quad', 'diff'].indexOf(saved.u) >= 0 ? saved.u : 'lin', lv: [1, 2, 3].indexOf(saved.lv) >= 0 ? saved.lv : 1 };
+      const save = () => store.set('qalc.tool.practice', st);
+      let P = null, served = 0, tried = false, right = 0, done = 0, seq = 0;
+      const seg = (items, get, set, label) => {
+        const box = el('span', { class: 'seg mini', role: 'group', 'aria-label': label });
+        const draw = () => { for (const b of box.children) { const on = String(get()) === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); } };
+        for (const [v, name] of items) box.append(tapButton({ 'data-v': String(v), text: name }, () => { set(v); draw(); save(); next(); }));
+        draw();
+        return box;
+      };
+      const unitSeg = seg(PR_UNITS(), () => st.u, (v) => { st.u = v; }, tr('Topic', '単元'));
+      const levelSeg = seg(PR_LEVELS(), () => st.lv, (v) => { st.lv = v; }, tr('Difficulty', '難しさ'));
+      const badge = el('div', { class: 'pr-badge', hidden: true, text: tr('A problem you got wrong, once more', 'まちがえた問題をもう一度') });
+      const what = el('div', { class: 'pr-what' }), math = el('div', { class: 'pr-math' });
+      const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', class: 'pr-in', 'aria-label': tr('Your answer', 'あなたの答え') });
+      const bCheck = tapButton({ class: 'btn pr-check', text: tr('Check', '答え合わせ') }, () => check());
+      const bNext = tapButton({ class: 'btn pr-next', text: tr('Next problem', '次の問題') }, () => next());
+      const res = el('div', { class: 'pr-res', 'aria-live': 'polite' });
+      const hint = el('div', { class: 'pr-hint', hidden: true });
+      const bSteps = tapButton({ class: 'btn pr-steps', text: tr('Steps', '途中式'), hidden: true }, () => { if (P) openSteps({ expr: prSteps(P), result: 'x', base: 10, msgs: [], angle: 'rad' }); });
+      const bShow = tapButton({ class: 'btn pr-show', text: tr('Show the answer', '答えを見る'), hidden: true }, () => { if (P) { res.textContent = ''; res.append(el('div', { class: 'pr-ans', text: toDisplay(prAnswer(P)) })); bShow.hidden = true; } });
+      const score = el('div', { class: 'pr-score' });
+      const bRedo = tapButton({ class: 'area-chip pr-redo', hidden: true }, () => next(true));
+      const bPrint = tapButton({ class: 'btn pr-print', text: tr('Print 10 problems and their answers', '10 問と答えを印刷') + (PRO_GATES.practice_print === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => prPrint(st.u, st.lv));
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+      inp.addEventListener('input', () => inp.removeAttribute('aria-invalid'));
+      function drawScore() {
+        const n = prRedo().length;
+        score.textContent = trf('Right the first time: {0} of {1}', '1 回目で正解：{1} 問中 {0} 問', right, done) + (n ? tr(' · ', '・') + trf('to try again: {0}', 'もう一度出す問題：{0} 問', n) : '');
+        bRedo.hidden = !n;
+        bRedo.textContent = trf('Try the ones I got wrong ({0})', 'まちがえた問題を解く（{0}）', n);
+      }
+      function next(redo) {
+        const my = ++seq;
+        const l = prRedo(), mine = l.filter((x) => x.u === st.u && x.lv === st.lv);
+        served++;
+        if (redo && l.length) { P = mine[0] || l[0]; st.u = P.u; st.lv = P.lv; save(); }
+        else P = mine.length && served % 3 === 0 ? mine[0] : prMake(st.u, st.lv, Math.random);
+        P.redo = l.some((x) => x.expr === P.expr);
+        for (const box of [unitSeg, levelSeg]) for (const b of box.children) { const on = b.dataset.v === String(box === unitSeg ? st.u : st.lv); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+        tried = false;
+        const a = prAsk(P);
+        what.textContent = a.what;
+        math.textContent = toDisplay(a.math);
+        badge.hidden = !P.redo;
+        inp.value = ''; inp.removeAttribute('aria-invalid');
+        inp.placeholder = P.ask === 'fx' ? tr('e.g. 3x^2 − 2x', '例：3x^2 − 2x') : P.ask === 'fa' ? tr('a number, e.g. 3/4', '数（例：3/4）') : toDisplay(tr('e.g. 3, or 2, −1/2 for two', '例：3（2 つなら 2, −1/2）'));
+        res.textContent = ''; hint.hidden = true; hint.textContent = ''; bSteps.hidden = true; bShow.hidden = true;
+        drawScore();
+        return my;
+      }
+      async function check() {
+        if (!P) return;
+        const my = seq, Pn = P;
+        res.textContent = tr('Checking…', '確かめています…');
+        let r;
+        try { r = await prJudge(Pn, inp.value); } catch (e) { r = { msg: tr('Could not calculate', '計算できませんでした') }; }
+        if (my !== seq) return;
+        res.textContent = '';
+        if (r.empty) { res.append(el('div', { class: 'pr-msg', text: tr('Type your answer first', '先に答えを入れてください') })); inp.focus(); return; }
+        if (r.msg) { inp.setAttribute('aria-invalid', 'true'); res.append(el('div', { class: 'pr-msg', text: r.msg })); return; }
+        if (!tried) { tried = true; done++; if (r.ok) right++; }
+        if (r.ok) {
+          if (Pn.redo) prRedoDel(Pn);
+          res.append(el('div', { class: 'pr-ok', text: '✓ ' + tr('Right!', '正解です！') + '　' + toDisplay(prAnswer(Pn)) }));
+          hint.hidden = true; bShow.hidden = true; bSteps.hidden = false;
+          drawScore();
+          reviewMoment('tool');
+          return;
+        }
+        prRedoAdd(Pn); Pn.redo = true;
+        res.append(el('div', { class: 'pr-bad', text: '✗ ' + (r.some ? tr('One of them is right: there is another solution', '1 つは合っています。もう 1 つの解があります') : tr('Not quite: try again', 'ちがいます。もう一度考えてみましょう')) }));
+        bSteps.hidden = false; bShow.hidden = false;
+        drawScore();
+        const h = await prHint(Pn);
+        if (my !== seq || !h) return;
+        hint.textContent = '';
+        hint.append(el('div', { class: 'pr-hint-h', text: tr('Hint: the first line of the steps', 'ヒント：途中式の最初の 1 行') }), el('div', { class: 'st-why', text: h.why }), el('div', { class: 'pr-hint-m', text: toDisplay(h.text) }));
+        hint.hidden = false;
+      }
+      p.body.append(
+        el('div', { class: 'geo-size tool-choice pr-choice' }, el('span', { class: 'geo-lbl', text: tr('Topic', '単元') }), unitSeg),
+        el('div', { class: 'geo-size tool-choice pr-choice' }, el('span', { class: 'geo-lbl', text: tr('Difficulty', '難しさ') }), levelSeg),
+        el('div', { class: 'pr-card' }, badge, what, math, inp, el('div', { class: 'tool-acts pr-acts' }, bCheck, bNext), res, hint, el('div', { class: 'tool-acts pr-acts2' }, bSteps, bShow)),
+        el('div', { class: 'pr-foot' }, score, bRedo),
+        el('div', { class: 'tool-acts pr-print-row' }, bPrint),
+        el('div', { class: 'form-hint', text: tr('The answers are whole numbers or fractions (1/2); two solutions as 2, 3. The engine checks whether your answer is the same value. The problems you get wrong are kept on this device only and asked again later.', '答えは整数か分数（1/2 など）で入れます。解が 2 つなら「2, 3」のように。あなたの答えが同じ値かどうかを、エンジンが確かめます。まちがえた問題はこの端末にだけ残して、あとでもう一度出します。') }));
+      p.next = next;
+      next();
+    });
+    return p;
+  }
+  if (window.QalcDev && !window.QalcNative) window.QalcPractice = { make: (u, lv, seed) => prMake(u, lv, prRng(seed)), judge: (P, t) => prJudge(P, t), hint: (P) => prHint(P), answer: (P) => prAnswer(P), ask: (P) => prAsk(P), steps: (P) => prSteps(P), page: (u, lv, list) => prPrintPage(u, lv, list), lastPrint: () => prLastPrint, redo: () => prRedo() };
   // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
   if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
   // your saved formulas (QCalc Pro): [{ name, eq }]
@@ -24873,6 +25162,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     sliders3d: tr('Move the letters of a 3D graph with sliders, and watch it change', '3D グラフの文字をスライダーで動かして、形の変わり方を見られます'),
     stats_fit: tr('Fit a curve of degree 2 to 4, exponential, power or logarithmic to your data, with its graph', 'データに 2〜4 次・指数・累乗・対数の曲線を当てはめ、グラフで見られます'),
     physics_own: tr('Keep your own formulas in the list of physics formulas', '自分の公式を、物理の公式の一覧に保存できます'),
+    practice_print: tr('Print practice problems and their answers for a class, or save them as a PDF', '練習問題と答えを授業用に印刷できます（PDF にも保存できます）'),
     trading: tr('See the price of a margin call before it comes, and size a trade to the loss you allow', '追証になる株価を前もって知り、許す損失に合わせて株数を決められます'),
     notes_table: tr('Lists with a column worked out (amount = qty × price), totals and averages, and CSV files', '列を式で計算する表（金額 = 数量 × 単価）と合計・平均、CSV の読み書き')
   });
@@ -24902,11 +25192,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     trading: ['🛡', tr('Margin and position sizing', '信用取引と建玉の計算'), tr('The maintenance ratio and the margin-call price, the shares from a stop with risk:reward, the interest and lending fee by the day', '委託保証金維持率と追証の株価、損切りからの株数とリスクリワード、金利・貸株料の日割り')],
     stats_fit: ['📈', tr('Regression curves', '回帰曲線'), tr('For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')],
     physics_own: ['⚛', tr('Your own physics formulas', '自分の物理の公式'), tr('Save the formulas you write (F = m a) in the list of physics formulas; using one once is free', '自分で書いた公式（F = m a など）を物理の公式の一覧に保存できます（1 回使うだけなら無料）')],
+    practice_print: ['🖨', tr('Practice sheets for a class', '授業用の練習プリント'), tr('10 problems of the unit and level you choose, with room to work, and their answers on a page of their own; Android\'s printing can also save them as a PDF', '選んだ単元と難しさの 10 問を、解く場所つきで印刷します。答えは別のページです。Android の印刷で PDF にも保存できます')],
   });
   // the Pro features (the Pro panel): the fixed ones, the tools set to 'pro', and those still to come
   // ((1.17.0, item 8 of the list, the owner's choice of 11-29 00:30) the Pro features in the order of those most people use:
   // the 3D graphs first, high precision last (it was first)
-  const PRO_ORDER = ['3d', 'notes', 'notes_table', 'trading', 'stats_fit', 'physics_own', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'precision'];
+  const PRO_ORDER = ['3d', 'notes', 'notes_table', 'trading', 'stats_fit', 'physics_own', 'practice_print', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'precision'];
   function proFeatures() {
     const info = PRO_INFO();
     const gated = Object.keys(PRO_GATES).filter((k) => PRO_GATES[k] === 'pro' && info[k]).map((k) => info[k].concat([k]));
@@ -24932,7 +25223,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     notes_table: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M10 4.5v15"/><path d="M13.5 12h4M15.5 10v4" />',
     trading: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M8.5 14l2.5-2.5 2 2 3-3.5"/>',
     stats_fit: '<path d="M3.5 3.5v17h17"/><circle cx="7.5" cy="15" r="1.1"/><circle cx="11" cy="12.5" r="1.1"/><circle cx="14.5" cy="12" r="1.1"/><circle cx="18" cy="7" r="1.1"/><path d="M5.5 17c4-6 8-5 13.5-12"/>',
-    physics_own: '<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/>'
+    physics_own: '<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/>',
+    practice_print: '<path d="M7 8.5v-5h10v5"/><rect x="3.5" y="8.5" width="17" height="8" rx="2"/><path d="M7 13.5h10v7H7z"/><path d="M9.5 16.5h5M9.5 18.5h3"/>'
   };
   // the picture of a feature: its line picture, or its symbol
   function proIco(key, sym) {
