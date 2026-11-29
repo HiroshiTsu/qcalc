@@ -252,7 +252,7 @@
   const HELP = {
     examples: 'examples', 'cat-functions': 'lists', 'cat-units': 'lists', 'cat-variables': 'lists', defs: 'variables',
     rates: 'currencies', plot: 'graph-2d', shapes: 'shapes', profile: 'profile', sections: 'measured', notes: 'notes',
-    stats: 'stats', convert: 'convert', tools: 'find-tools', settings: 'settings', about: 'about', licenses: 'about',
+    stats: 'stats', convert: 'convert', tools: 'find-tools', settings: 'settings', about: 'about', licenses: 'about', physics: 'physics',
     pro: 'pro', price: 'price', percent: 'percent', unitprice: 'unit-price', split: 'split', loan: 'loan',
     savings: 'savings', date: 'dates', time: 'times',
     pnl: 'pnl', avgcost: 'avg-cost', margin: 'margin', possize: 'position-size', yield: 'yield', carry: 'carry', fxstock: 'fx-stock'
@@ -261,7 +261,7 @@
     precision: 'results', '3d': 'graph-3d', themes: 'settings', export: 'history', tables: 'loan', tank_heads: 'tank-heads',
     profile: 'profile', stl: 'stl', share_pro: 'share', notes: 'notes', enclosed: 'area-length', tanks: 'tanks',
     revolution: 'solid', regions: 'volume-3d', sections: 'measured', history_tools: 'history', memkeys: 'memory-keys',
-    cross_sections: 'cross-sections', rev_lines: 'solid', everyday: 'price', convert: 'convert', quick: 'widget', stats: 'stats', stats_fit: 'stats', trading: 'margin', notes_table: 'notes-table'
+    cross_sections: 'cross-sections', rev_lines: 'solid', everyday: 'price', convert: 'convert', quick: 'widget', stats: 'stats', stats_fit: 'stats', trading: 'margin', notes_table: 'notes-table', physics_own: 'physics'
   };
   const FORM_HELP = { int: 'calculus', diff: 'calculus', lim: 'calculus', sum: 'calculus', prod: 'calculus', dsolve: 'calculus', subst: 'calculus', solve: 'equations', mat: 'matrices' };
   // every id the app links to (for the test of the links; '' is the top of the manual)
@@ -631,6 +631,7 @@
     notes_table: 'pro',    // calculation notes as a table: columns with a formula, totals and averages with units, a CSV file in and out (1.16; the numbers of the lines and "#3" are free): Pro
     trading: 'pro',        // stocks: the maintenance ratio of a margin account, the position size from a stop, the margin interest and lending fees by the day (1.16; the profit and loss, the average cost, the yields and growth, the foreign stocks are free): Pro, the tools of a trader on margin
     stats_fit: 'pro',      // statistics: choosing a curve other than the line for two columns (degree 2 to 4, exponential, power, log) with its prediction and graph (1.16; the line, the distributions, the histogram, the box plot, reading a CSV file, and the formulas and R² of the curves under "More" as in 1.15 are free): Pro
+    physics_own: 'pro',    // physics formulas: your own formulas saved in the list (1.18 ②; the 46 formulas and using a formula of your own once are free): Pro
     notes: 'pro'           // calculation notes: the second memo and more, and saving them as text or CSV (1.12 D5): Pro; the first memo, copying and sharing it are free
   };
   // the test page only (dev.js): a gate can be set to 'pro' to try the Pro sheet (qalc.dev.gates)
@@ -22731,7 +22732,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // yet is not shown. Each tool: [id, group, icon, name, what it does (one line), words to find it by,
   // how to open it]. Graph tools are listed too, so that "volume" also finds the solid of revolution.
   const TOOL_GROUPS = [['shop', tr('Shopping', '買い物')], ['money', tr('Money', 'お金')], ['invest', tr('Stocks and investing', '株・投資')], ['time', tr('Dates and times', '日付と時間')],
-    ['convert', tr('Conversion', '換算')], ['geo', tr('Shapes and volumes', '図形と体積')], ['data', tr('Data', 'データ')]];
+    ['convert', tr('Conversion', '換算')], ['geo', tr('Shapes and volumes', '図形と体積')], ['data', tr('Data', 'データ')], ['learn', tr('Study', '学習')]];
   const TOOLS = [
     // 1.12.0 (C2): conversion
     ['convert', 'convert', '⇄', tr('Convert units and currencies', '単位・通貨の換算'), tr('Length, weight, volume, temperature, fuel economy, currencies…', '長さ・重さ・体積・温度・燃費・通貨など'),
@@ -22813,7 +22814,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       () => openProfileTool()],
     ['area2d', 'geo', '📈', tr('Area and length in a graph', 'グラフの面積・長さ'), tr('Area between curves and the length of a curve', '曲線の間の面積、曲線の長さ'),
       'area integral between curves length curve graph 面積 積分 曲線 長さ めんせき Fläche Integral Kurvenlänge área integral longitud de curva aire intégrale longueur 넓이 적분 곡선 길이 面積 積分 曲線 長度',
-      () => openAreaTool()]
+      () => openAreaTool()],
+    // 1.18.0 (②): physics formulas (free; your own formulas saved: the key physics_own)
+    ['physics', 'learn', '⚛', tr('Physics formulas', '物理の公式'), tr('46 formulas: the quantity you want from the others, with units and checks', '46 の公式：分かっている値から知りたい量を、単位と確かめつきで'),
+      'physics formula formulas mechanics velocity acceleration force energy work power momentum pendulum gravity gas heat wave frequency refraction doppler lens ohm voltage current resistance capacitor coulomb lorentz photon 物理 公式 力学 速度 加速度 力 運動方程式 エネルギー 仕事 仕事率 運動量 振り子 万有引力 気体 熱量 波 振動数 屈折 ドップラー レンズ オーム 電圧 電流 抵抗 コンデンサー クーロン ローレンツ 光子 ぶつり こうしき Physik Formel Kraft Energie física fórmula fuerza energía physique formule force énergie 물리 공식 힘 에너지 物理 公式 力 能量',
+      () => openPhysicsTool()]
   ];
   // what is typed in the search box and the words of the tools, made comparable: width, case,
   // katakana as hiragana (タンク and たんく), no spaces
@@ -22873,6 +22878,474 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
     p.refresh();
     return p;
+  }
+  // ---- (1.18.0, ② Physics formulas; free, your own formulas saved: QCalc Pro, the key 'physics_own') 46 formulas of high-school physics
+  // (mechanics, heat, waves and light, electricity and magnetism, atoms). Choose a formula and the quantity to find; the others are
+  // typed with any unit (72 km/h, 30 cm, 2 eV; a number alone has the unit shown). The answer: the formula changed for it (written by
+  // hand, checked in the tests: each one put back into the formula), the value worked out by the engine and given in the unit shown,
+  // rounded to the significant digits of the values typed, the check of its units (the dimension the engine gives, ④), when the formula
+  // may be used and a mistake often made. Temperatures are made kelvins first (27 °C → 300.15 K), a difference of temperature counts
+  // °C as K. The constants are those of the engine (CODATA 2022: G, h, c, ε₀, R); g is a box (9.8 m/s² at first, as in school).
+  // Your own formula (F = m a): the unknown becomes x and the engine solves for it (solve(…, x)): the letters of a formula would be
+  // read as units (a: are, v: volt), x is an unknown to the engine; saving it in the list is QCalc Pro.
+  const PH_CATS = () => [['mech', tr('Mechanics', '力学')], ['thermo', tr('Heat', '熱')], ['wave', tr('Waves and light', '波と光')],
+    ['em', tr('Electricity and magnetism', '電気と磁気')], ['modern', tr('Atoms and photons', '原子と光子')]];
+  // the names of the quantities
+  const PV = () => ({
+    v: tr('speed', '速さ'), v0: tr('initial speed', '初速度'), a: tr('acceleration', '加速度'), t: tr('time', '時間'), x: tr('displacement', '変位'),
+    h: tr('height', '高さ'), hf: tr('height fallen', '落ちた高さ'), g: tr('gravitational acceleration', '重力加速度'), F: tr('force', '力'), m: tr('mass', '質量'),
+    W: tr('weight', '重さ（重力）'), f: tr('friction', '摩擦力'), mu: tr('coefficient of friction', '摩擦係数'), N: tr('normal force', '垂直抗力'),
+    work: tr('work', '仕事'), dist: tr('distance moved', '移動距離'), th: tr('angle', '角度'), K: tr('kinetic energy', '運動エネルギー'),
+    U: tr('potential energy', '位置エネルギー'), k: tr('spring constant', 'ばね定数'), ext: tr('extension', '伸び'), Fs: tr('spring force', '弾性力'),
+    Us: tr('elastic energy', '弾性エネルギー'), P: tr('power', '仕事率'), p: tr('momentum', '運動量'), Fa: tr('average force', '平均の力'),
+    dv: tr('change of velocity', '速度の変化'), Fc: tr('centripetal force', '向心力'), r: tr('radius', '半径'), T: tr('period', '周期'),
+    L: tr('length of the string', '糸の長さ'), th0: tr('amplitude (angle)', '振れ幅（角度）'), Fg: tr('gravitational force', '万有引力'),
+    M: tr('mass of the large body', '大きい物体の質量'), m2: tr('mass of the small body', '小さい物体の質量'), d: tr('distance', '距離'),
+    vo: tr('orbital speed', '軌道の速さ'), pr: tr('pressure', '圧力'), V: tr('volume', '体積'), n: tr('amount of substance', '物質量'), Tk: tr('temperature', '温度'),
+    Q: tr('heat', '熱量'), c: tr('specific heat', '比熱'), dT: tr('change of temperature', '温度変化'), dL: tr('change of length', '伸び'),
+    al: tr('linear expansion coefficient', '線膨張率'), L0: tr('length', '長さ'), vw: tr('wave speed', '波の速さ'), fr: tr('frequency', '振動数'),
+    lam: tr('wavelength', '波長'), n1: tr('refractive index 1', '屈折率 1'), th1: tr('angle 1', '角度 1'), n2: tr('refractive index 2', '屈折率 2'),
+    th2: tr('angle 2', '角度 2'), fp: tr('frequency heard', '聞こえる振動数'), fs: tr('frequency of the source', '音源の振動数'), Vs: tr('speed of sound', '音の速さ'),
+    vob: tr('speed of the observer (toward: +)', '観測者の速さ（近づく向きが ＋）'), vsr: tr('speed of the source (toward: +)', '音源の速さ（近づく向きが ＋）'),
+    la: tr('distance to the object', '物体までの距離'), lb: tr('distance to the image', '像までの距離'), lf: tr('focal length', '焦点距離'),
+    Ve: tr('voltage', '電圧'), R: tr('resistance', '抵抗'), I: tr('current', '電流'), Pe: tr('electric power', '電力'), rho: tr('resistivity', '抵抗率'),
+    S: tr('cross-sectional area', '断面積'), Sp: tr('area of a plate', '極板の面積'), dp: tr('gap between the plates', '極板の間隔'), q: tr('charge', '電気量'),
+    C: tr('capacitance', '電気容量'), er: tr('relative permittivity', '比誘電率'), Uc: tr('energy stored', '静電エネルギー'), Fe: tr('electric force', '静電気力'),
+    q1: tr('charge 1', '電気量 1'), q2: tr('charge 2', '電気量 2'), B: tr('magnetic flux density', '磁束密度'), Lw: tr('length of the wire', '導線の長さ'),
+    emf: tr('induced voltage', '誘導起電力'), E: tr('energy', 'エネルギー'), Ep: tr('energy of a photon', '光子のエネルギー')
+  });
+  // [id, category, name, formula, [[key, symbol, name, unit, first value]], { key: [the formula for it, its calculation ({key}: a value)] },
+  //  when it may be used, a mistake often made, example values]
+  const PHYS = () => [
+    ['uam1', 'mech', tr('Uniform acceleration: velocity', '等加速度運動：速度'), 'v = v₀ + at', [['v', 'v', 'v', 'm/s'], ['v0', 'v₀', 'v0', 'm/s'], ['a', 'a', 'a', 'm/s^2'], ['t', 't', 't', 's']],
+      { v: ['v = v₀ + at', '{v0} + {a}*{t}'], v0: ['v₀ = v − at', '{v} - {a}*{t}'], a: ['a = (v − v₀) / t', '({v} - {v0})/{t}'], t: ['t = (v − v₀) / a', '({v} - {v0})/{a}'] },
+      tr('A straight line with a constant acceleration', '一直線上で、加速度が一定のとき'), tr('Choose the positive direction first: slowing down is a negative a', '先に正の向きを決めます。減速なら a は負'), { v0: '10', a: '2', t: '3', v: '16' }],
+    ['uam2', 'mech', tr('Uniform acceleration: displacement', '等加速度運動：変位'), 'x = v₀t + ½at²', [['x', 'x', 'x', 'm'], ['v0', 'v₀', 'v0', 'm/s'], ['t', 't', 't', 's'], ['a', 'a', 'a', 'm/s^2']],
+      { x: ['x = v₀t + ½at²', '{v0}*{t} + {a}*{t}^2/2'], v0: ['v₀ = x/t − ½at', '{x}/{t} - {a}*{t}/2'], a: ['a = 2(x − v₀t) / t²', '2*({x} - {v0}*{t})/{t}^2'],
+        t: ['t = (−v₀ + √(v₀² + 2ax)) / a', '(-{v0} + sqrt({v0}^2 + 2*{a}*{x}))/{a}'] },
+      tr('A constant acceleration; t is the first time it is at x (a ≠ 0; with a = 0, t = x / v₀)', '加速度が一定。t は x に初めて着く時刻（a ≠ 0。a = 0 なら t = x / v₀）'), tr('x is the displacement (from the start, with its sign), not the distance travelled', 'x は変位（出発点からの位置、向きも含む）で、道のりではありません'), { v0: '10', t: '4', a: '2', x: '56' }],
+    ['uam3', 'mech', tr('Uniform acceleration: without the time', '等加速度運動：時間を使わない式'), 'v² − v₀² = 2ax', [['v', 'v', 'v', 'm/s'], ['v0', 'v₀', 'v0', 'm/s'], ['a', 'a', 'a', 'm/s^2'], ['x', 'x', 'x', 'm']],
+      { v: ['v = √(v₀² + 2ax)', 'sqrt({v0}^2 + 2*{a}*{x})'], v0: ['v₀ = √(v² − 2ax)', 'sqrt({v}^2 - 2*{a}*{x})'], a: ['a = (v² − v₀²) / (2x)', '({v}^2 - {v0}^2)/(2*{x})'], x: ['x = (v² − v₀²) / (2a)', '({v}^2 - {v0}^2)/(2*{a})'] },
+      tr('A constant acceleration; v and v₀ here are speeds (√ gives the positive one)', '加速度が一定。ここでの v・v₀ は速さ（√ は正の値）'), tr('Forgetting the square of v₀, or the 2 of 2ax', 'v₀ の 2 乗や 2ax の 2 を忘れる'), { v0: '10', a: '2', x: '75', v: '20' }],
+    ['fall', 'mech', tr('Free fall: height and time', '自由落下：高さと時間'), 'h = ½gt²', [['h', 'h', 'hf', 'm'], ['t', 't', 't', 's'], ['g', 'g', 'g', 'm/s^2', '9.8']],
+      { h: ['h = ½gt²', '{g}*{t}^2/2'], t: ['t = √(2h / g)', 'sqrt(2*{h}/{g})'], g: ['g = 2h / t²', '2*{h}/{t}^2'] },
+      tr('Dropped from rest, no air resistance', '静かに落とす（初速度 0）、空気の抵抗なし'), tr('h is the height fallen, not the height above the ground', 'h は落ちた高さで、地面からの高さではありません'), { t: '2', h: '19.6' }],
+    ['fallv', 'mech', tr('Free fall: speed and height', '自由落下：速さと高さ'), 'v = √(2gh)', [['v', 'v', 'v', 'm/s'], ['g', 'g', 'g', 'm/s^2', '9.8'], ['h', 'h', 'hf', 'm']],
+      { v: ['v = √(2gh)', 'sqrt(2*{g}*{h})'], h: ['h = v² / (2g)', '{v}^2/(2*{g})'], g: ['g = v² / (2h)', '{v}^2/(2*{h})'] },
+      tr('From rest, no air resistance (energy: mgh = ½mv²)', '静かに落とす、空気の抵抗なし（エネルギー：mgh = ½mv²）'), tr('The speed does not depend on the mass', '速さは質量によりません'), { h: '10', v: '14' }],
+    ['newton', 'mech', tr('Equation of motion', '運動方程式'), 'F = ma', [['F', 'F', 'F', 'N'], ['m', 'm', 'm', 'kg'], ['a', 'a', 'a', 'm/s^2']],
+      { F: ['F = ma', '{m}*{a}'], m: ['m = F / a', '{F}/{a}'], a: ['a = F / m', '{F}/{m}'] },
+      tr('F is the sum of all the forces on the body', 'F は物体にはたらく力の合力'), tr('Using one force instead of the sum, or grams instead of kilograms', '合力でなく 1 つの力を使う、kg でなく g を使う'), { m: '2', a: '3', F: '6' }],
+    ['weight', 'mech', tr('Weight', '重力（重さ）'), 'W = mg', [['W', 'W', 'W', 'N'], ['m', 'm', 'm', 'kg'], ['g', 'g', 'g', 'm/s^2', '9.8']],
+      { W: ['W = mg', '{m}*{g}'], m: ['m = W / g', '{W}/{g}'], g: ['g = W / m', '{W}/{m}'] },
+      tr('Near the surface of the Earth', '地表の近く'), tr('Mass (kg) and weight (N) are different quantities', '質量（kg）と重さ（N）は別の量'), { m: '5', W: '49' }],
+    ['friction', 'mech', tr('Friction', '摩擦力'), 'f = μN', [['f', 'f', 'f', 'N'], ['mu', 'μ', 'mu', ''], ['N', 'N', 'N', 'N']],
+      { f: ['f = μN', '{mu}*{N}'], mu: ['μ = f / N', '{f}/{N}'], N: ['N = f / μ', '{f}/{mu}'] },
+      tr('Sliding friction, or the largest static friction; μ has no unit', '動摩擦力、または最大摩擦力。μ に単位はありません'), tr('N is the normal force, not always mg (a slope: mg cos θ)', 'N は垂直抗力で、いつも mg ではありません（斜面なら mg cos θ）'), { mu: '0.3', N: '20', f: '6' }],
+    ['work', 'mech', tr('Work', '仕事'), 'W = Fx cos θ', [['W', 'W', 'work', 'J'], ['F', 'F', 'F', 'N'], ['x', 'x', 'dist', 'm'], ['th', 'θ', 'th', '°', '0']],
+      { W: ['W = Fx cos θ', '{F}*{x}*cos({th})'], F: ['F = W / (x cos θ)', '{W}/({x}*cos({th}))'], x: ['x = W / (F cos θ)', '{W}/({F}*cos({th}))'], th: ['θ = arccos(W / (Fx))', 'acos({W}/({F}*{x}))'] },
+      tr('A constant force; θ is the angle between the force and the motion', '力が一定。θ は力と移動の向きのなす角'), tr('A force at right angles to the motion does no work (cos 90° = 0)', '移動に垂直な力は仕事をしません（cos 90° = 0）'), { F: '10', x: '5', th: '60', W: '25' }],
+    ['kinetic', 'mech', tr('Kinetic energy', '運動エネルギー'), 'K = ½mv²', [['K', 'K', 'K', 'J'], ['m', 'm', 'm', 'kg'], ['v', 'v', 'v', 'm/s']],
+      { K: ['K = ½mv²', '{m}*{v}^2/2'], m: ['m = 2K / v²', '2*{K}/{v}^2'], v: ['v = √(2K / m)', 'sqrt(2*{K}/{m})'] },
+      tr('Speeds much less than light', '光より十分遅いとき'), tr('Twice the speed is four times the energy', '速さが 2 倍でエネルギーは 4 倍'), { m: '2', v: '3', K: '9' }],
+    ['potential', 'mech', tr('Gravitational potential energy', '重力による位置エネルギー'), 'U = mgh', [['U', 'U', 'U', 'J'], ['m', 'm', 'm', 'kg'], ['g', 'g', 'g', 'm/s^2', '9.8'], ['h', 'h', 'h', 'm']],
+      { U: ['U = mgh', '{m}*{g}*{h}'], m: ['m = U / (gh)', '{U}/({g}*{h})'], g: ['g = U / (mh)', '{U}/({m}*{h})'], h: ['h = U / (mg)', '{U}/({m}*{g})'] },
+      tr('Near the surface of the Earth; h from the level you choose as 0', '地表の近く。h は基準に選んだ高さから'), tr('The level of h = 0 can be chosen; only differences of U matter', 'h = 0 の高さは選べます。意味があるのは U の差'), { m: '2', h: '5', U: '98' }],
+    ['spring', 'mech', tr('Hooke’s law', 'フックの法則'), 'F = kx', [['F', 'F', 'Fs', 'N'], ['k', 'k', 'k', 'N/m'], ['x', 'x', 'ext', 'm']],
+      { F: ['F = kx', '{k}*{x}'], k: ['k = F / x', '{F}/{x}'], x: ['x = F / k', '{F}/{k}'] },
+      tr('A spring stretched or pressed within its limit', 'ばねの弾性の範囲内'), tr('x is the extension from the natural length, not the length', 'x は自然の長さからの伸びで、ばねの長さではありません'), { k: '200', x: '0.05', F: '10' }],
+    ['springU', 'mech', tr('Elastic energy of a spring', 'ばねの弾性エネルギー'), 'U = ½kx²', [['U', 'U', 'Us', 'J'], ['k', 'k', 'k', 'N/m'], ['x', 'x', 'ext', 'm']],
+      { U: ['U = ½kx²', '{k}*{x}^2/2'], k: ['k = 2U / x²', '2*{U}/{x}^2'], x: ['x = √(2U / k)', 'sqrt(2*{U}/{k})'] },
+      tr('Within the limit of the spring', 'ばねの弾性の範囲内'), tr('Forgetting the ½', '½ を忘れる'), { k: '200', x: '0.1', U: '1' }],
+    ['power', 'mech', tr('Power', '仕事率'), 'P = W / t', [['P', 'P', 'P', 'W'], ['W', 'W', 'work', 'J'], ['t', 't', 't', 's']],
+      { P: ['P = W / t', '{W}/{t}'], W: ['W = Pt', '{P}*{t}'], t: ['t = W / P', '{W}/{P}'] },
+      tr('The average power over the time t', '時間 t の間の平均の仕事率'), tr('The watt W (a unit) is not the work W (a quantity)', '単位のワット W と、量の仕事 W を取り違える'), { W: '600', t: '30', P: '20' }],
+    ['momentum', 'mech', tr('Momentum', '運動量'), 'p = mv', [['p', 'p', 'p', 'kg*m/s'], ['m', 'm', 'm', 'kg'], ['v', 'v', 'v', 'm/s']],
+      { p: ['p = mv', '{m}*{v}'], m: ['m = p / v', '{p}/{v}'], v: ['v = p / m', '{p}/{m}'] },
+      tr('Momentum has a direction, as velocity', '運動量は速度と同じく向きを持ちます'), tr('Adding momenta of opposite directions without their signs', '逆向きの運動量を符号なしで足す'), { m: '0.5', v: '4', p: '2' }],
+    ['impulse', 'mech', tr('Impulse and momentum', '力積と運動量'), 'FΔt = mΔv', [['F', 'F', 'Fa', 'N'], ['dt', 'Δt', 't', 's'], ['m', 'm', 'm', 'kg'], ['dv', 'Δv', 'dv', 'm/s']],
+      { F: ['F = mΔv / Δt', '{m}*{dv}/{dt}'], dt: ['Δt = mΔv / F', '{m}*{dv}/{F}'], m: ['m = FΔt / Δv', '{F}*{dt}/{dv}'], dv: ['Δv = FΔt / m', '{F}*{dt}/{m}'] },
+      tr('F is the average force during Δt', 'F は Δt の間の平均の力'), tr('A bounce: Δv is the final minus the first velocity, with signs (10 → −8: Δv = −18)', 'はね返り：Δv は後の速度 − 前の速度（符号つき。10 → −8 なら −18）'), { m: '0.15', dv: '30', dt: '0.01', F: '450' }],
+    ['centripetal', 'mech', tr('Centripetal force', '向心力'), 'F = mv² / r', [['F', 'F', 'Fc', 'N'], ['m', 'm', 'm', 'kg'], ['v', 'v', 'v', 'm/s'], ['r', 'r', 'r', 'm']],
+      { F: ['F = mv² / r', '{m}*{v}^2/{r}'], m: ['m = Fr / v²', '{F}*{r}/{v}^2'], v: ['v = √(Fr / m)', 'sqrt({F}*{r}/{m})'], r: ['r = mv² / F', '{m}*{v}^2/{F}'] },
+      tr('Uniform circular motion (also F = mrω²)', '等速円運動（F = mrω² とも書けます）'), tr('The centripetal force is the sum of the real forces toward the centre, not another force', '向心力は中心向きの力の合力で、別の新しい力ではありません'), { m: '1', v: '4', r: '2', F: '8' }],
+    ['circleT', 'mech', tr('Circular motion: period', '円運動の周期'), 'T = 2πr / v', [['T', 'T', 'T', 's'], ['r', 'r', 'r', 'm'], ['v', 'v', 'v', 'm/s']],
+      { T: ['T = 2πr / v', '2*pi*{r}/{v}'], r: ['r = vT / (2π)', '{v}*{T}/(2*pi)'], v: ['v = 2πr / T', '2*pi*{r}/{T}'] },
+      tr('Uniform circular motion', '等速円運動'), tr('ω = 2π / T is the angular velocity, not the frequency 1/T', 'ω = 2π / T は角速度で、振動数 1/T とは違います'), { r: '2', v: '4', T: '3.14' }],
+    ['springT', 'mech', tr('Spring oscillation: period', 'ばね振り子の周期'), 'T = 2π√(m / k)', [['T', 'T', 'T', 's'], ['m', 'm', 'm', 'kg'], ['k', 'k', 'k', 'N/m']],
+      { T: ['T = 2π√(m / k)', '2*pi*sqrt({m}/{k})'], m: ['m = k (T / 2π)²', '{k}*({T}/(2*pi))^2'], k: ['k = m (2π / T)²', '{m}*(2*pi/{T})^2'] },
+      tr('Simple harmonic motion of a mass on a spring (no friction); the period does not depend on the amplitude', 'ばねにつけた物体の単振動（摩擦なし）。周期は振幅によりません'), tr('Using g: the period of a spring does not depend on g', 'g を使う：ばね振り子の周期は g によりません'), { m: '0.5', k: '50', T: '0.63' }],
+    ['pendulum', 'mech', tr('Pendulum: period (small swings)', '単振り子の周期（小さい振れ）'), 'T = 2π√(L / g)', [['T', 'T', 'T', 's'], ['L', 'L', 'L', 'm'], ['g', 'g', 'g', 'm/s^2', '9.8']],
+      { T: ['T = 2π√(L / g)', '2*pi*sqrt({L}/{g})'], L: ['L = g (T / 2π)²', '{g}*({T}/(2*pi))^2'], g: ['g = L (2π / T)²', '{L}*(2*pi/{T})^2'] },
+      tr('Small swings (sin θ ≈ θ): 10° makes the period 0.19 % longer, 30° 1.7 %, 60° 7.3 %; see the next formula for large swings', '振れが小さいとき（sin θ ≈ θ）。10° で周期は 0.19 %、30° で 1.7 %、60° で 7.3 % 長くなります。大きい振れは次の公式で'), tr('The period does not depend on the mass', '周期は質量によりません'), { L: '1', T: '2' }],
+    ['pendulumL', 'mech', tr('Pendulum: exact period (large swings)', '単振り子の正確な周期（大きい振れ）'), 'T = 4√(L / g) K(sin²(θ₀/2))', [['T', 'T', 'T', 's'], ['L', 'L', 'L', 'm'], ['g', 'g', 'g', 'm/s^2', '9.8'], ['th0', 'θ₀', 'th0', '°']],
+      { T: ['T = 4√(L / g) K(sin²(θ₀/2))', '4*sqrt({L}/{g})*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)'],
+        L: ['L = g (T / (4K))²', '{g}*({T}/(4*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)))^2'], g: ['g = L (4K / T)²', '{L}*(4*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)/{T})^2'] },
+      tr('Any swing below 180°, a string that does not stretch, no air; K(m) = ∫₀^{π/2} dφ / √(1 − m sin²φ), worked out by the engine', '180° 未満のどんな振れでも（糸は伸びない、空気なし）。K(m) = ∫₀^{π/2} dφ / √(1 − m sin²φ) はエンジンが数値で計算'), tr('θ₀ is the amplitude (the largest angle from the vertical), not the whole swing', 'θ₀ は振れ幅（鉛直からいちばん開いた角）で、端から端の角ではありません'), { L: '1', th0: '60', T: '2.2' }],
+    ['gravity', 'mech', tr('Universal gravitation', '万有引力'), 'F = GMm / r²', [['F', 'F', 'Fg', 'N'], ['M', 'M', 'M', 'kg'], ['m', 'm', 'm2', 'kg'], ['r', 'r', 'd', 'm']],
+      { F: ['F = GMm / r²', 'G*{M}*{m}/{r}^2'], M: ['M = Fr² / (Gm)', '{F}*{r}^2/(G*{m})'], m: ['m = Fr² / (GM)', '{F}*{r}^2/(G*{M})'], r: ['r = √(GMm / F)', 'sqrt(G*{M}*{m}/{F})'] },
+      tr('r between the centres of the two bodies (spheres or points); G from the engine (CODATA 2022)', 'r は 2 つの物体の中心の間の距離（球か点）。G はエンジンの値（CODATA 2022）'), tr('r from the surface instead of the centre (add the radius of the Earth, 6.37 × 10⁶ m)', '中心でなく地表からの距離を使う（地球の半径 6.37 × 10⁶ m を足す）'), { M: '5.97E24', m: '1', r: '6.37E6', F: '9.8' }],
+    ['orbit', 'mech', tr('Circular orbit: speed', '円軌道の速さ'), 'v = √(GM / r)', [['v', 'v', 'vo', 'm/s'], ['M', 'M', 'M', 'kg'], ['r', 'r', 'r', 'm']],
+      { v: ['v = √(GM / r)', 'sqrt(G*{M}/{r})'], M: ['M = v²r / G', '{v}^2*{r}/G'], r: ['r = GM / v²', 'G*{M}/{v}^2'] },
+      tr('A circular orbit around a much heavier body', 'ずっと重い物体のまわりの円軌道'), tr('The speed does not depend on the mass of the satellite', '速さは衛星の質量によりません'), { M: '5.97E24', r: '6.77E6', v: '7670' }],
+    ['gas', 'thermo', tr('Ideal gas', '理想気体の状態方程式'), 'pV = nRT', [['p', 'p', 'pr', 'Pa'], ['V', 'V', 'V', 'm^3'], ['n', 'n', 'n', 'mol'], ['T', 'T', 'Tk', 'K']],
+      { p: ['p = nRT / V', '{n}*gas_constant*{T}/{V}'], V: ['V = nRT / p', '{n}*gas_constant*{T}/{p}'], n: ['n = pV / (RT)', '{p}*{V}/(gas_constant*{T})'], T: ['T = pV / (nR)', '{p}*{V}/({n}*gas_constant)'] },
+      tr('A gas at low pressure and not too cold; R = 8.314 J/(mol·K) (the engine)', '圧力が低く、低すぎない温度の気体。R = 8.314 J/(mol·K)（エンジンの値）'), tr('Temperature in kelvins: 27 °C is 300.15 K (typed in °C, it is changed to K here)', '温度は K で：27 °C は 300.15 K（°C で入れると、ここで K にします）'), { n: '1', T: '273.15', p: '101325', V: '0.0224' }],
+    ['heat', 'thermo', tr('Heat and temperature', '熱量と温度変化'), 'Q = mcΔT', [['Q', 'Q', 'Q', 'J'], ['m', 'm', 'm', 'kg'], ['c', 'c', 'c', 'J/(kg*K)'], ['dT', 'ΔT', 'dT', 'K']],
+      { Q: ['Q = mcΔT', '{m}*{c}*{dT}'], m: ['m = Q / (cΔT)', '{Q}/({c}*{dT})'], c: ['c = Q / (mΔT)', '{Q}/({m}*{dT})'], dT: ['ΔT = Q / (mc)', '{Q}/({m}*{c})'] },
+      tr('No change of state (no melting or boiling) and c constant; water: c = 4.19 × 10³ J/(kg·K)', '状態が変わらない（とけない・沸とうしない）、c が一定。水は c = 4.19 × 10³ J/(kg·K)'), tr('ΔT is a difference: 10 °C warmer is ΔT = 10 K', 'ΔT は差：10 °C 上がったら ΔT = 10 K'), { m: '0.2', c: '4190', dT: '30', Q: '25000' }],
+    ['expansion', 'thermo', tr('Thermal expansion', '線膨張'), 'ΔL = αLΔT', [['dL', 'ΔL', 'dL', 'm'], ['al', 'α', 'al', 'K^-1'], ['L', 'L', 'L0', 'm'], ['dT', 'ΔT', 'dT', 'K']],
+      { dL: ['ΔL = αLΔT', '{al}*{L}*{dT}'], al: ['α = ΔL / (LΔT)', '{dL}/({L}*{dT})'], L: ['L = ΔL / (αΔT)', '{dL}/({al}*{dT})'], dT: ['ΔT = ΔL / (αL)', '{dL}/({al}*{L})'] },
+      tr('A small change of length (αΔT ≪ 1); iron: α ≈ 1.2 × 10⁻⁵ /K', '伸びが小さいとき（αΔT ≪ 1）。鉄は α ≈ 1.2 × 10⁻⁵ /K'), tr('ΔT is a difference of temperature', 'ΔT は温度の差'), { al: '1.2E-5', L: '100', dT: '40', dL: '0.048' }],
+    ['wave', 'wave', tr('Wave speed', '波の速さ'), 'v = fλ', [['v', 'v', 'vw', 'm/s'], ['f', 'f', 'fr', 'Hz'], ['lam', 'λ', 'lam', 'm']],
+      { v: ['v = fλ', '{f}*{lam}'], f: ['f = v / λ', '{v}/{lam}'], lam: ['λ = v / f', '{v}/{f}'] },
+      tr('Any wave (sound, light, a string)', 'どんな波でも（音・光・弦）'), tr('Going into another medium, f stays and v and λ change', '別の物質に入ると、f は変わらず v と λ が変わります'), { f: '440', lam: '0.77', v: '340' }],
+    ['period', 'wave', tr('Frequency and period', '振動数と周期'), 'f = 1 / T', [['f', 'f', 'fr', 'Hz'], ['T', 'T', 'T', 's']],
+      { f: ['f = 1 / T', '1/{T}'], T: ['T = 1 / f', '1/{f}'] },
+      tr('A repeating motion', 'くり返す運動'), tr('The angular frequency is ω = 2πf, not f', '角振動数は ω = 2πf で、f ではありません'), { T: '0.02', f: '50' }],
+    ['snell', 'wave', tr('Refraction (Snell’s law)', '屈折の法則'), 'n₁ sin θ₁ = n₂ sin θ₂', [['n1', 'n₁', 'n1', '', '1'], ['th1', 'θ₁', 'th1', '°'], ['n2', 'n₂', 'n2', '', '1.33'], ['th2', 'θ₂', 'th2', '°']],
+      { n1: ['n₁ = n₂ sin θ₂ / sin θ₁', '{n2}*sin({th2})/sin({th1})'], th1: ['θ₁ = arcsin(n₂ sin θ₂ / n₁)', 'asin({n2}*sin({th2})/{n1})'],
+        n2: ['n₂ = n₁ sin θ₁ / sin θ₂', '{n1}*sin({th1})/sin({th2})'], th2: ['θ₂ = arcsin(n₁ sin θ₁ / n₂)', 'asin({n1}*sin({th1})/{n2})'] },
+      tr('Angles from the normal (the line at right angles to the surface); no answer when the light is totally reflected', '角度は面の法線（面に垂直な線）から。全反射のときは答えがありません'), tr('Angles from the surface instead of the normal', '面からの角度を使う（法線からが正しい）'), { th1: '45', th2: '32' }],
+    ['doppler', 'wave', tr('Doppler effect (sound)', 'ドップラー効果（音）'), 'f′ = f (V + v₀) / (V − vₛ)', [['fp', 'f′', 'fp', 'Hz'], ['f', 'f', 'fs', 'Hz'], ['V', 'V', 'Vs', 'm/s', '340'], ['vo', 'v₀', 'vob', 'm/s', '0'], ['vs', 'vₛ', 'vsr', 'm/s', '0']],
+      { fp: ['f′ = f (V + v₀) / (V − vₛ)', '{f}*({V} + {vo})/({V} - {vs})'], f: ['f = f′ (V − vₛ) / (V + v₀)', '{fp}*({V} - {vs})/({V} + {vo})'],
+        vo: ['v₀ = f′ (V − vₛ) / f − V', '{fp}*({V} - {vs})/{f} - {V}'], vs: ['vₛ = V − f (V + v₀) / f′', '{V} - {f}*({V} + {vo})/{fp}'] },
+      tr('Moving along the line between them, slower than sound; toward each other is +, away is −', '2 つを結ぶ直線上を動き、音より遅いとき。近づく向きが ＋、遠ざかる向きが −'), tr('The signs: a source coming nearer makes the frequency higher', '符号の取り違え：近づく音源では高く聞こえます'), { f: '500', vs: '20', fp: '531' }],
+    ['lens', 'wave', tr('Thin lens', 'レンズの式'), '1/a + 1/b = 1/f', [['a', 'a', 'la', 'cm'], ['b', 'b', 'lb', 'cm'], ['f', 'f', 'lf', 'cm']],
+      { a: ['a = 1 / (1/f − 1/b)', '1/(1/{f} - 1/{b})'], b: ['b = 1 / (1/f − 1/a)', '1/(1/{f} - 1/{a})'], f: ['f = 1 / (1/a + 1/b)', '1/(1/{a} + 1/{b})'] },
+      tr('A thin lens; a convex lens has f > 0, a concave one f < 0; b < 0 is a virtual image', '薄いレンズ。凸レンズは f > 0、凹レンズは f < 0。b < 0 は虚像'), tr('Adding a + b instead of 1/a + 1/b', '1/a + 1/b でなく a + b を足す'), { a: '30', f: '10', b: '15' }],
+    ['ohm', 'em', tr('Ohm’s law', 'オームの法則'), 'V = RI', [['V', 'V', 'Ve', 'V'], ['R', 'R', 'R', 'Ω'], ['I', 'I', 'I', 'A']],
+      { V: ['V = RI', '{R}*{I}'], R: ['R = V / I', '{V}/{I}'], I: ['I = V / R', '{V}/{R}'] },
+      tr('A resistor at a constant temperature', '温度が一定の抵抗'), tr('Milliamperes: 20 mA is 0.02 A', 'mA の換算：20 mA は 0.02 A'), { R: '100', I: '0.02', V: '2' }],
+    ['epower', 'em', tr('Electric power', '電力'), 'P = VI', [['P', 'P', 'Pe', 'W'], ['V', 'V', 'Ve', 'V'], ['I', 'I', 'I', 'A']],
+      { P: ['P = VI', '{V}*{I}'], V: ['V = P / I', '{P}/{I}'], I: ['I = P / V', '{P}/{V}'] },
+      tr('Direct current (or effective values of alternating current with a resistor)', '直流（交流で抵抗なら実効値）'), tr('Energy is power × time: 1 kWh = 3.6 × 10⁶ J', 'エネルギーは電力 × 時間：1 kWh = 3.6 × 10⁶ J'), { V: '100', I: '2', P: '200' }],
+    ['joule', 'em', tr('Power in a resistor', '抵抗での電力（ジュール熱）'), 'P = RI²', [['P', 'P', 'Pe', 'W'], ['R', 'R', 'R', 'Ω'], ['I', 'I', 'I', 'A']],
+      { P: ['P = RI²', '{R}*{I}^2'], R: ['R = P / I²', '{P}/{I}^2'], I: ['I = √(P / R)', 'sqrt({P}/{R})'] },
+      tr('A resistor; also P = V² / R', '抵抗。P = V² / R とも書けます'), tr('Twice the current is four times the heat', '電流が 2 倍で熱は 4 倍'), { R: '10', I: '2', P: '40' }],
+    ['resistivity', 'em', tr('Resistance of a wire', '導線の抵抗'), 'R = ρL / S', [['R', 'R', 'R', 'Ω'], ['rho', 'ρ', 'rho', 'Ω*m'], ['L', 'L', 'Lw', 'm'], ['S', 'S', 'S', 'm^2']],
+      { R: ['R = ρL / S', '{rho}*{L}/{S}'], rho: ['ρ = RS / L', '{R}*{S}/{L}'], L: ['L = RS / ρ', '{R}*{S}/{rho}'], S: ['S = ρL / R', '{rho}*{L}/{R}'] },
+      tr('A uniform wire; copper: ρ ≈ 1.7 × 10⁻⁸ Ω·m', '太さが一様な導線。銅は ρ ≈ 1.7 × 10⁻⁸ Ω·m'), tr('mm² to m²: 1 mm² = 10⁻⁶ m²', 'mm² と m² の換算：1 mm² = 10⁻⁶ m²'), { rho: '1.7E-8', L: '10', S: '1 mm^2', R: '0.17' }],
+    ['cap', 'em', tr('Capacitor: charge', 'コンデンサーの電気量'), 'Q = CV', [['Q', 'Q', 'q', 'C'], ['C', 'C', 'C', 'F'], ['V', 'V', 'Ve', 'V']],
+      { Q: ['Q = CV', '{C}*{V}'], C: ['C = Q / V', '{Q}/{V}'], V: ['V = Q / C', '{Q}/{C}'] },
+      tr('Any capacitor', 'どんなコンデンサーでも'), tr('Microfarads: 10 μF is 10 × 10⁻⁶ F', 'μF の換算：10 μF は 10 × 10⁻⁶ F'), { C: '10 μF', V: '12', Q: '0.00012' }],
+    ['capPlate', 'em', tr('Parallel-plate capacitor', '平行板コンデンサー'), 'C = εᵣε₀S / d', [['C', 'C', 'C', 'F'], ['er', 'εᵣ', 'er', '', '1'], ['S', 'S', 'Sp', 'm^2'], ['d', 'd', 'dp', 'm']],
+      { C: ['C = εᵣε₀S / d', '{er}*ε_0*{S}/{d}'], er: ['εᵣ = Cd / (ε₀S)', '{C}*{d}/(ε_0*{S})'], S: ['S = Cd / (εᵣε₀)', '{C}*{d}/({er}*ε_0)'], d: ['d = εᵣε₀S / C', '{er}*ε_0*{S}/{C}'] },
+      tr('Plates much wider than the gap; ε₀ from the engine; air: εᵣ ≈ 1', '極板の広さが間隔より十分大きいとき。ε₀ はエンジンの値。空気は εᵣ ≈ 1'), tr('cm² to m²: 100 cm² = 0.01 m²', 'cm² と m² の換算：100 cm² = 0.01 m²'), { S: '0.01', d: '0.001', C: '8.85E-11' }],
+    ['capU', 'em', tr('Energy of a capacitor', 'コンデンサーのエネルギー'), 'U = ½CV²', [['U', 'U', 'Uc', 'J'], ['C', 'C', 'C', 'F'], ['V', 'V', 'Ve', 'V']],
+      { U: ['U = ½CV²', '{C}*{V}^2/2'], C: ['C = 2U / V²', '2*{U}/{V}^2'], V: ['V = √(2U / C)', 'sqrt(2*{U}/{C})'] },
+      tr('Any capacitor (also U = QV / 2 = Q² / 2C)', 'どんなコンデンサーでも（U = QV / 2 = Q² / 2C とも）'), tr('Forgetting the ½ (the battery gives QV, half is stored)', '½ を忘れる（電池がした仕事 QV の半分がたくわえられる）'), { C: '100 μF', V: '10', U: '0.005' }],
+    ['coulomb', 'em', tr('Coulomb’s law', 'クーロンの法則'), 'F = q₁q₂ / (4πε₀r²)', [['F', 'F', 'Fe', 'N'], ['q1', 'q₁', 'q1', 'C'], ['q2', 'q₂', 'q2', 'C'], ['r', 'r', 'd', 'm']],
+      { F: ['F = q₁q₂ / (4πε₀r²)', '{q1}*{q2}/(4*pi*ε_0*{r}^2)'], q1: ['q₁ = 4πε₀r²F / q₂', '4*pi*ε_0*{r}^2*{F}/{q2}'], q2: ['q₂ = 4πε₀r²F / q₁', '4*pi*ε_0*{r}^2*{F}/{q1}'], r: ['r = √(q₁q₂ / (4πε₀F))', 'sqrt({q1}*{q2}/(4*pi*ε_0*{F}))'] },
+      tr('Point charges in vacuum (or air); 1/(4πε₀) ≈ 8.99 × 10⁹ N·m²/C²; F > 0 pushes apart', '真空中（空気中）の点電荷。1/(4πε₀) ≈ 8.99 × 10⁹ N·m²/C²。F > 0 は反発'), tr('Forgetting the square of r', 'r の 2 乗を忘れる'), { q1: '1E-6', q2: '2E-6', r: '0.1', F: '1.8' }],
+    ['lorentz', 'em', tr('Lorentz force', 'ローレンツ力'), 'F = qvB', [['F', 'F', 'F', 'N'], ['q', 'q', 'q', 'C'], ['v', 'v', 'v', 'm/s'], ['B', 'B', 'B', 'T']],
+      { F: ['F = qvB', '{q}*{v}*{B}'], q: ['q = F / (vB)', '{F}/({v}*{B})'], v: ['v = F / (qB)', '{F}/({q}*{B})'], B: ['B = F / (qv)', '{F}/({q}*{v})'] },
+      tr('The velocity at right angles to the magnetic field (otherwise × sin θ)', '速度が磁場に垂直なとき（そうでなければ × sin θ）'), tr('The direction (Fleming’s left hand) for a negative charge is the other way', '負の電荷では力の向き（フレミングの左手）が逆'), { q: '1.6E-19', v: '1E6', B: '0.5', F: '8E-14' }],
+    ['currentForce', 'em', tr('Force on a current', '電流が磁場から受ける力'), 'F = IBL', [['F', 'F', 'F', 'N'], ['I', 'I', 'I', 'A'], ['B', 'B', 'B', 'T'], ['L', 'L', 'Lw', 'm']],
+      { F: ['F = IBL', '{I}*{B}*{L}'], I: ['I = F / (BL)', '{F}/({B}*{L})'], B: ['B = F / (IL)', '{F}/({I}*{L})'], L: ['L = F / (IB)', '{F}/({I}*{B})'] },
+      tr('A straight wire at right angles to the field', '磁場に垂直なまっすぐな導線'), tr('L is the length in the field only', 'L は磁場の中にある部分の長さだけ'), { I: '2', B: '0.3', L: '0.5', F: '0.3' }],
+    ['emf', 'em', tr('Voltage induced in a moving rod', '動く導体の誘導起電力'), 'V = vBL', [['V', 'V', 'emf', 'V'], ['v', 'v', 'v', 'm/s'], ['B', 'B', 'B', 'T'], ['L', 'L', 'Lw', 'm']],
+      { V: ['V = vBL', '{v}*{B}*{L}'], v: ['v = V / (BL)', '{V}/({B}*{L})'], B: ['B = V / (vL)', '{V}/({v}*{L})'], L: ['L = V / (vB)', '{V}/({v}*{B})'] },
+      tr('The rod, its motion and the field at right angles to each other', '導体・動き・磁場がたがいに垂直なとき'), tr('The direction of the current (Lenz’s law) opposes the change', '電流の向きは変化をさまたげる向き（レンツの法則）'), { v: '2', B: '0.5', L: '0.2', V: '0.2' }],
+    ['photon', 'modern', tr('Energy of a photon', '光子のエネルギー'), 'E = hf', [['E', 'E', 'Ep', 'J'], ['f', 'f', 'fr', 'Hz']],
+      { E: ['E = hf', 'planck*{f}'], f: ['f = E / h', '{E}/planck'] },
+      tr('h from the engine (6.62607015 × 10⁻³⁴ J·s, exact by definition)', 'h はエンジンの値（6.62607015 × 10⁻³⁴ J·s、定義で決まった値）'), tr('h, not ħ = h / 2π', 'ħ = h / 2π でなく h'), { f: '5E14', E: '3.3E-19' }],
+    ['photonL', 'modern', tr('Photon energy from the wavelength', '波長から光子のエネルギー'), 'E = hc / λ', [['E', 'E', 'Ep', 'J'], ['lam', 'λ', 'lam', 'm']],
+      { E: ['E = hc / λ', 'planck*c/{lam}'], lam: ['λ = hc / E', 'planck*c/{E}'] },
+      tr('In vacuum; 1 eV = 1.602 × 10⁻¹⁹ J (type 2 eV in the box)', '真空中。1 eV = 1.602 × 10⁻¹⁹ J（欄に 2 eV と入れられます）'), tr('nm to m: 500 nm = 5 × 10⁻⁷ m', 'nm と m の換算：500 nm = 5 × 10⁻⁷ m'), { lam: '500 nm', E: '4E-19' }],
+    ['debroglie', 'modern', tr('de Broglie wavelength', 'ド・ブロイ波長'), 'λ = h / (mv)', [['lam', 'λ', 'lam', 'm'], ['m', 'm', 'm', 'kg'], ['v', 'v', 'v', 'm/s']],
+      { lam: ['λ = h / (mv)', 'planck/({m}*{v})'], m: ['m = h / (λv)', 'planck/({lam}*{v})'], v: ['v = h / (λm)', 'planck/({lam}*{m})'] },
+      tr('Speeds much less than light', '光より十分遅いとき'), tr('Using the mass in grams', '質量を g で入れる（kg が正しい）'), { m: '9.109E-31', v: '1E6', lam: '7.3E-10' }],
+    ['emc2', 'modern', tr('Mass and energy', '質量とエネルギー'), 'E = mc²', [['E', 'E', 'E', 'J'], ['m', 'm', 'm', 'kg']],
+      { E: ['E = mc²', '{m}*c^2'], m: ['m = E / c²', '{E}/c^2'] },
+      tr('The energy of a mass at rest; c from the engine (exact)', '静止した質量のエネルギー。c はエンジンの値（正確な値）'), tr('c² is about 9 × 10¹⁶ m²/s²: 1 g is about 9 × 10¹³ J', 'c² は約 9 × 10¹⁶ m²/s²：1 g で約 9 × 10¹³ J'), { m: '0.001', E: '9E13' }]
+  ];
+  // the significant digits of a value as typed ("0.050" 2, "1.20E3" 3, "1500" 4, "7.5 m/s" 2); 0 when there is no number
+  function sigDigits(t) {
+    const m = /[−-]?(\d[\d\s .,]*)(?:[eE][−+-]?\d+)?/.exec(String(t || '').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)));
+    if (!m) return 0;
+    let s = m[1].replace(/[\s ]/g, '');
+    s = commaMode ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    const d = s.replace('.', '').replace(/^0+/, '');
+    return d.length || 1;
+  }
+  // a value rounded to n significant digits, in the number format: 2.0, 0.0031, 2.5 × 10⁴ (an integer part longer than the digits, or
+  // a very large or small value, with a power of ten); trim: no zeros at the end (the value not rounded)
+  function sigRound(x, n, trim) {
+    if (!isFinite(x)) return '';
+    if (x === 0) return '0';
+    const t = Number(x).toPrecision(n), m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(t);
+    let e = Math.floor(Math.log10(Math.abs(Number(t))));
+    const cut = (v) => (trim && v.indexOf('.') >= 0 ? v.replace(/0+$/, '').replace(/\.$/, '') : v);
+    if (m) e = Number(m[4]);
+    if (e >= n || e >= 6 || e <= -4) {
+      const mant = (Number(t) / Math.pow(10, e)).toFixed(Math.max(0, n - 1));
+      return decSign(cut(mant)).replace(/^-/, '−') + ' × 10' + supNum(e);
+    }
+    return decSign(cut(Number(t).toFixed(Math.max(0, n - 1 - e)))).replace(/^-/, '−');
+  }
+  // a unit as written for the engine, as shown: m/s^2 → m/s², J/(kg*K) → J/(kg·K)
+  const unitShow = (u) => (u === '°' ? '°' : toDisplay(String(u || '')).replace(/\^\(?-1\)?/g, '⁻¹').replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/\s*[*×]\s*/g, '·'));
+  const supNum = (e) => String(e).replace(/-/g, '⁻').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+  // the dimension of a unit as the engine gives it (cached): "m/s^2" → "m1 s-2"
+  const unitDims = new Map();
+  async function unitDim(u) {
+    if (!u) return '';
+    if (unitDims.has(u)) return unitDims.get(u);
+    const r = await Bridge.send('calc', { expr: '1 ' + u, opts: Object.assign(engineOpts(), { units: 'none' }), timeout: 1500 });
+    const d = r.ok && r.units ? String(r.units.dim || '') : null;
+    if (d !== null) unitDims.set(u, d);
+    return d;
+  }
+  // a value typed for a quantity → an expression for the engine: a number alone gets the unit shown; a temperature is made kelvins
+  // first (27 °C → 300.15 K; a difference of temperature counts °C as K); the angle unit "°" written without a space
+  function physValue(t, unit, key) {
+    const raw = String(t || '').trim();
+    // (a number alone, also with a power of ten: 5.97E24, 1.2e-5, 6.02 × 10^23)
+    const ex = /^([−-]?[\d.,\s\u202f]+?)\s*(?:[eE]([−+-]?\d+)|[×x*]\s*10\s*\^\s*\(?([−+-]?\d+)\)?)$/.exec(raw);
+    const n = ex ? boxNum(ex[1]) * Math.pow(10, Number(String(ex[2] || ex[3]).replace('−', '-'))) : boxNum(raw);
+    if (isFinite(n)) return { e: '(' + engineNum(n) + (unit ? (unit === '°' ? '°' : ' ' + unit) : '') + ')', assumed: !!unit };
+    let e = normalizeExpr(raw);
+    if (key === 'dT') e = e.replace(/°C|℃/g, 'K').replace(/°F|℉/g, '* (5/9) K');
+    else if (unit === 'K' && /°C|℃|°F|℉/.test(e)) e = '((' + e + ') to K)';
+    return { e: '(' + e + ')', assumed: false };
+  }
+  // the result of the engine: { num, unit (as shown), shown (the whole), approx }
+  function physParse(r) {
+    const s = String(r.result || '').split(' ≈ ').pop().replace(/^[≈=]\s*/, '').replace(/[  ]/g, '').trim();
+    const m = /^([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)\s*(.*)$/.exec(s);
+    if (!m) return null;
+    return { num: Number(m[1].replace('−', '-').replace(/E−/, 'E-')), unit: m[2], shown: s, approx: !!r.approx };
+  }
+  // the answer of a formula: rows, or a message
+  async function physSolve(F, find, vals) {
+    const PVn = PV();
+    const [, , , , vars, forms] = F;
+    const known = {};
+    let digits = 99;
+    const assumed = [];
+    for (const [k, sym, nk, unit] of vars) {
+      if (k === find) continue;
+      const t = String(vals[k] === undefined ? '' : vals[k]).trim();
+      if (!t) return { msg: trf('Enter {0}', '{0} を入れてください', sym + ' (' + PVn[nk] + ')'), bad: k };
+      const v = physValue(t, unit, k);
+      // (a temperature in °C or °F: made kelvins by the engine first, 27 °C → 300.15 K; "to" works only for a whole expression)
+      if (unit === 'K' && k !== 'dT' && /°C|℃|°F|℉/.test(t)) {
+        const rk = await Bridge.send('calc', { expr: '(' + normalizeExpr(t) + ') to K', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10 }), timeout: 2000 });
+        const pk = rk.ok && rk.result ? physParse(rk) : null;
+        if (!pk || pk.unit !== 'K') return { msg: tr('Write the temperature as 300 K or 27 °C', '温度は 300 K や 27 °C のように書いてください'), bad: k };
+        v.e = '(' + engineNum(pk.num) + ' K)';
+      }
+      known[k] = v.e;
+      if (v.assumed) assumed.push(sym + ' = ' + decSign(t) + (unit === '°' ? '°' : ' ' + unitShow(unit)));
+      const d = sigDigits(t);
+      if (d) digits = Math.min(digits, d);
+    }
+    const target = vars.find((v) => v[0] === find), unit = target[3];
+    const calc = forms[find][1].replace(/\{(\w+)\}/g, (m, k) => known[k]);
+    const expr = unit ? '(' + calc + ') to ' + unit : calc;
+    // (a quantity without a unit, as a refractive index: its units cancel in the base units, εᵣ = C d / (ε₀ S))
+    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', notation: 'auto', units: unit ? 'none' : 'base', base: 10, max_decimals: -1, complex: 'rect' }), timeout: 6000 });
+    if (!r.ok || r.timeout) return { msg: tr('Could not calculate this', '計算できませんでした') };
+    const err = (r.messages || []).find((m) => m.type === 'error');
+    if (err || !r.result) return { msg: localMessage(err ? err.text : '') || tr('Could not calculate this', '計算できませんでした') };
+    const pr = physParse(r);
+    const want = await unitDim(unit), got = r.units ? String(r.units.dim || '') : '';
+    // (a value that is not a real number, as arcsin of more than 1: no answer, as for total reflection)
+    if (!pr || /(?:^|[^A-Za-z])i(?![A-Za-z])|∞|undefined/.test(r.result)) return { msg: F[0] === 'snell' ? tr('No angle: the light is totally reflected (sin would be more than 1)', '角度がありません：全反射です（sin が 1 をこえます）') : tr('No real answer for these values', 'この値では実数の答えがありません') };
+    // (an angle: the engine gives no dimension for it, ④; it is right when the answer is in degrees)
+    const okUnit = unit === '°' ? /°$/.test(pr.unit) && !r.mismatch : unit ? (want !== null && got === want && !r.mismatch) : (!r.units && !r.mismatch && !pr.unit);
+    const nd = Math.max(2, Math.min(6, digits === 99 ? 3 : digits));
+    return { r, expr, pr, nd, okUnit, want, got, assumed, unit };
+  }
+  function openPhysicsTool() {
+    const p = panel('physics', tr('Physics formulas', '物理の公式'), (p) => {
+      const saved = store.get('qalc.tool.physics', null) || {};
+      const st = { id: typeof saved.id === 'string' ? saved.id : 'uam3', find: saved.find && typeof saved.find === 'object' ? saved.find : {}, vals: saved.vals && typeof saved.vals === 'object' ? saved.vals : {} };
+      const save = () => store.set('qalc.tool.physics', st);
+      const sel = el('select', { class: 'phys-sel', 'aria-label': tr('Formula', '公式') });
+      const fill = () => {
+        sel.textContent = '';
+        for (const [c, name] of PH_CATS()) {
+          const g = el('optgroup', { label: name });
+          for (const F of PHYS().filter((x) => x[1] === c)) g.append(el('option', { value: F[0], text: F[2] + tr(' — ', '　') + F[3] }));
+          sel.append(g);
+        }
+        const own = ownFormulas();
+        if (own.length) { const g = el('optgroup', { label: tr('My formulas', '自分の公式') }); own.forEach((o, i) => g.append(el('option', { value: 'own:' + i, text: o.name + tr(' — ', '　') + o.eq }))); sel.append(g); }
+        sel.append(el('option', { value: 'own:new', text: tr('My own formula…', '自分の公式を使う…') }));
+        sel.value = st.id;
+        if (sel.value !== st.id) { st.id = 'uam3'; sel.value = 'uam3'; }
+      };
+      const eqEl = el('div', { class: 'phys-eq', 'aria-live': 'off' });
+      const findRow = el('div', { class: 'geo-size tool-choice phys-find' });
+      const fields = el('div', { class: 'tool-fields' });
+      const exBtn = tapButton({ class: 'area-chip phys-ex', text: tr('Put in an example', '例を入れる') }, () => {
+        const F = cur(); if (!F) return;
+        const f = findOf(F);
+        for (const [k, v] of Object.entries(F[8] || {})) if (k !== f && inputs[k]) { inputs[k].value = decSign(v); vals()[k] = decSign(v); }
+        save(); run();
+      });
+      const msg = el('div', { class: 'geo-msg', role: 'alert' });
+      const outs = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
+      const notes = el('div', { class: 'phys-notes' });
+      const ownBox = el('div', { class: 'phys-own', hidden: true });
+      let inputs = {};
+      const cur = () => PHYS().find((F) => F[0] === st.id) || null;
+      const findOf = (F) => (F[5][st.find[F[0]]] ? st.find[F[0]] : F[4][0][0]);
+      const vals = () => (st.vals[st.id] = st.vals[st.id] && typeof st.vals[st.id] === 'object' ? st.vals[st.id] : {});
+      const build = () => {
+        inputs = {};
+        fields.textContent = ''; findRow.textContent = ''; outs.textContent = ''; notes.textContent = ''; msg.textContent = '';
+        const isOwn = /^own:/.test(st.id);
+        ownBox.hidden = !isOwn;
+        eqEl.hidden = findRow.hidden = fields.hidden = exBtn.hidden = isOwn;
+        if (isOwn) { buildOwn(); return; }
+        const F = cur(); if (!F) return;
+        const PVn = PV(), f = findOf(F);
+        eqEl.textContent = F[3];
+        const btns = F[4].filter((v) => F[5][v[0]]).map(([k, sym, nk]) => tapButton({ text: sym, title: PVn[nk], 'aria-label': trf('Find {0} ({1})', '{0}（{1}）を求める', sym, PVn[nk]), 'aria-pressed': String(k === f), class: k === f ? 'on' : '' }, () => {
+          st.find[F[0]] = k; save(); build(); run();
+        }));
+        findRow.append(el('span', { class: 'geo-lbl', text: tr('Find', '求める量') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('Find', '求める量') }, ...btns));
+        const v = vals();
+        for (const [k, sym, nk, unit, def] of F[4]) {
+          if (k === f) continue;
+          if (v[k] === undefined && def !== undefined) v[k] = decSign(def);
+          const label = sym + '　' + PVn[nk];
+          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: v[k] || '', placeholder: unit ? trf('e.g. 2 {0}', '例：2 {0}', unitShow(unit)) : tr('a number', '数'), 'aria-label': label + (unit ? ' (' + unitShow(unit) + ')' : '') });
+          inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); vals()[k] = inp.value; save(); run(); });
+          inputs[k] = inp;
+          fields.append(el('label', { class: 'geo-size phys-field', 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp, el('span', { class: 'phys-unit', text: unit ? unitShow(unit) : '' })));
+        }
+        notes.append(el('div', { class: 'phys-cond' }, el('b', { text: tr('When it may be used: ', '使える条件：') }), F[6]), el('div', { class: 'phys-err' }, el('b', { text: tr('A mistake often made: ', 'よくある間違い：') }), F[7]));
+      };
+      let seq = 0;
+      const run = debounce(async () => {
+        const my = ++seq;
+        if (/^own:/.test(st.id)) { runOwn(my); return; }
+        const F = cur(); if (!F) return;
+        const f = findOf(F), PVn = PV();
+        let res;
+        try { res = await physSolve(F, f, vals()); } catch (e) { res = { msg: tr('Could not calculate this', '計算できませんでした') }; }
+        if (my !== seq) return;
+        outs.textContent = ''; msg.textContent = '';
+        if (res.msg) { msg.textContent = res.msg; outs.hidden = true; if (res.bad && inputs[res.bad]) inputs[res.bad].setAttribute('aria-invalid', 'true'); return; }
+        outs.hidden = false;
+        const target = F[4].find((x) => x[0] === f), name = target[1] + '（' + PVn[target[2]] + '）';
+        const unitShown = res.pr.unit ? ' ' + res.pr.unit : '';
+        const value = sigRound(res.pr.num, res.nd) + unitShown;
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(name, res.expr, (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, res.pr.shown));
+        main.append(el('span', { class: 'geo-name' }, JA ? name : target[1] + ' (' + PVn[target[2]] + ')', el('small', { text: trf('{0} significant digits, as the values typed', '有効数字 {0} 桁（入れた値に合わせて）', res.nd) })), el('span', { class: 'geo-val', text: target[1] + ' = ' + value }));
+        main.dataset.value = value;
+        outs.append(main, el('div', { class: 'tool-acts' },
+          tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す') }, () => { keepResult(res.expr, (res.pr.approx ? '≈ ' : '= ') + res.pr.shown); reviewMoment('tool'); }),
+          tapButton({ class: 'btn', text: tr('Copy', 'コピー') }, () => { copyText(ungroupText(value)); reviewMoment('tool'); })));
+        const row = (n, v, cls) => { const r = el('div', { class: 'geo-row phys-row' + (cls ? ' ' + cls : '') }, el('span', { class: 'geo-name', text: n }), el('span', { class: 'geo-val', text: v })); outs.append(r); return r; };
+        row(tr('The formula for it', '変形した式'), F[5][f][0]);
+        const q = res.got ? quantityName(res.got) : '';
+        const sameUnit = res.unit && res.got && dimText(res.got) === (res.pr.unit || unitShow(res.unit));
+        row(tr('Units', '単位の確かめ'), res.okUnit ? '✓ ' + (res.unit ? (res.pr.unit || unitShow(res.unit)) + (res.got && !sameUnit ? ' = ' + dimText(res.got) : '') + (q ? tr(' (', '（') + q + tr(')', '）') : '') : tr('no unit', '単位なし'))
+          : '✗ ' + tr('the units of the values do not give this quantity: check them', '入れた値の単位からは、この量になりません。単位を確かめてください'), res.okUnit ? 'phys-ok' : 'phys-bad');
+        if (!res.okUnit) msg.textContent = tr('Check the units of the values: they do not give this quantity', '入れた値の単位を確かめてください（この量になりません）');
+        row(tr('Not rounded', '丸める前'), (res.pr.approx ? '≈ ' : '= ') + sigRound(res.pr.num, 15, true) + unitShown);
+        if (res.assumed.length) row(tr('Taken in the units shown', '単位を補ったもの'), res.assumed.join(tr(', ', '、')));
+      }, 150);
+      // ---- your own formula: the unknown becomes x for the engine (solve(…, x)); saving it in the list: QCalc Pro
+      const ownEq = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: tr('e.g. F = m a', '例：F = m a'), 'aria-label': tr('Your formula', '自分の公式') });
+      const ownName = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', placeholder: tr('Name (to save it)', '名前（保存するとき）'), 'aria-label': tr('Name of the formula', '公式の名前') });
+      const ownFind = el('div', { class: 'geo-size tool-choice phys-find' });
+      const ownFields = el('div', { class: 'tool-fields' });
+      const ownSave = tapButton({ class: 'btn', text: tr('Save in the list', '一覧に保存') + (PRO_GATES.physics_own === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => saveOwn());
+      const ownDel = tapButton({ class: 'btn', text: tr('Remove from the list', '一覧から外す'), hidden: true }, () => { const i = Number(st.id.slice(4)); const l = ownFormulas(); if (l[i]) { l.splice(i, 1); store.set('qalc.physics.own', l); st.id = 'own:new'; save(); fill(); build(); run(); } });
+      ownBox.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('Formula', '公式') }), ownEq), ownFind, ownFields, el('div', { class: 'tool-acts phys-own-acts' }, ownName, ownSave, ownDel),
+        el('div', { class: 'form-hint', text: tr('Letters and names are quantities (v0, mu); sin, cos, sqrt, ln, pi and e keep their meaning. Values can have units. The engine solves the formula for the quantity you choose.', '文字や名前が量です（v0、mu など）。sin・cos・sqrt・ln・pi・e はそのままの意味です。値には単位もつけられます。選んだ量について、エンジンが式を解きます。') }));
+      const OWN_NOT = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'sqrt', 'cbrt', 'ln', 'log', 'log10', 'exp', 'abs', 'pi', 'π', 'e']);
+      const ownVars = (eq) => { const out = []; for (const m of String(eq).matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g)) { const w = m[0]; if (OWN_NOT.has(w) || /^\s*\(/.test(eq.slice(m.index + w.length)) || out.includes(w)) continue; out.push(w); } return out.slice(0, 8); };
+      const ownState = () => (st.own = st.own && typeof st.own === 'object' ? st.own : { eq: '', vals: {}, find: '' });
+      const buildOwn = () => {
+        const o = ownState();
+        const i = st.id === 'own:new' ? -1 : Number(st.id.slice(4)), L = ownFormulas();
+        if (i >= 0 && L[i] && o.from !== i) { o.eq = L[i].eq; o.find = ''; o.vals = {}; o.from = i; ownName.value = L[i].name; }
+        if (i < 0 && o.from !== undefined) { o.from = undefined; }
+        ownDel.hidden = i < 0;
+        ownEq.value = o.eq || '';
+        buildOwnFields();
+      };
+      const buildOwnFields = () => {
+        const o = ownState(), names = ownVars(o.eq);
+        ownFind.textContent = ''; ownFields.textContent = '';
+        if (!names.length || (o.eq.match(/=/g) || []).length !== 1) return;
+        if (!names.includes(o.find)) o.find = names[0];
+        const btns = names.map((w) => tapButton({ text: w, 'aria-pressed': String(w === o.find), class: w === o.find ? 'on' : '' }, () => { o.find = w; save(); buildOwnFields(); run(); }));
+        ownFind.append(el('span', { class: 'geo-lbl', text: tr('Find', '求める量') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('Find', '求める量') }, ...btns));
+        for (const w of names) {
+          if (w === o.find) continue;
+          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: o.vals[w] || '', placeholder: tr('a value (units allowed)', '値（単位も可）'), 'aria-label': w });
+          inp.addEventListener('input', () => { o.vals[w] = inp.value; save(); run(); });
+          ownFields.append(el('label', { class: 'geo-size phys-field' }, el('span', { class: 'geo-lbl', text: w }), inp));
+        }
+      };
+      ownEq.addEventListener('input', () => { const o = ownState(); o.eq = ownEq.value; save(); buildOwnFields(); run(); });
+      const runOwn = async (my) => {
+        const o = ownState(), names = ownVars(o.eq);
+        outs.textContent = ''; msg.textContent = ''; outs.hidden = true;
+        if (!o.eq.trim()) return;
+        const parts = o.eq.split('=');
+        if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) { msg.textContent = tr('Write one "=" in the formula: F = m a', '式には「=」を 1 つ書いてください（例：F = m a）'); return; }
+        const sub = {};
+        for (const w of names) {
+          if (w === o.find) { sub[w] = 'x'; continue; }
+          const t = String(o.vals[w] || '').trim();
+          if (!t) { msg.textContent = trf('Enter {0}', '{0} を入れてください', w); return; }
+          sub[w] = physValue(t, '', w).e;
+        }
+        const put = (s) => s.replace(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g, (w, at, all) => (Object.prototype.hasOwnProperty.call(sub, w) && !/^\s*\(/.test(all.slice(at + w.length)) ? sub[w] : w));
+        const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
+        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10 }), timeout: 6000 });
+        if (my !== seq) return;
+        const err = (r.messages || []).find((m) => m.type === 'error');
+        if (!r.ok || r.timeout || err || !r.result || /solve\(/.test(r.result)) { msg.textContent = (err && localMessage(err.text)) || tr('The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
+        outs.hidden = false;
+        const shown = String(r.result).replace(/^[≈=]\s*/, '');
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(o.find, expr, (r.approx ? '≈ ' : '= ') + shown, shown));
+        main.append(el('span', { class: 'geo-name', text: o.find }), el('span', { class: 'geo-val', text: o.find + ' = ' + groupText(displayText(shown)) }));
+        main.dataset.value = shown;
+        outs.append(main, el('div', { class: 'tool-acts' },
+          tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す') }, () => { keepResult(expr, (r.approx ? '≈ ' : '= ') + shown); reviewMoment('tool'); }),
+          tapButton({ class: 'btn', text: tr('Copy', 'コピー') }, () => { copyText(ungroupText(shown)); reviewMoment('tool'); })));
+        if (r.units && r.units.dim) outs.append(el('div', { class: 'geo-row phys-row' }, el('span', { class: 'geo-name', text: tr('Units', '単位の確かめ') }), el('span', { class: 'geo-val', text: dimText(r.units.dim) + (quantityName(r.units.dim) ? tr(' (', '（') + quantityName(r.units.dim) + tr(')', '）') : '') })));
+        if (r.mismatch) msg.textContent = mismatchNote(r.mismatch);
+      };
+      const saveOwn = () => {
+        const o = ownState();
+        if (!o.eq.trim() || (o.eq.match(/=/g) || []).length !== 1) { toast(tr('Write a formula with one "=" first', '先に「=」が 1 つの式を書いてください'), 2000); return; }
+        if (!proGate('physics_own')) return;
+        const L = ownFormulas(), name = ownName.value.trim() || o.eq.trim().slice(0, 24);
+        const i = st.id === 'own:new' ? -1 : Number(st.id.slice(4));
+        if (i >= 0 && L[i]) L[i] = { name, eq: o.eq.trim() }; else L.push({ name, eq: o.eq.trim() });
+        store.set('qalc.physics.own', L.slice(0, 50));
+        st.id = 'own:' + (i >= 0 ? i : L.length - 1); o.from = i >= 0 ? i : L.length - 1;
+        save(); fill(); build(); run();
+        toast(tr('Saved in the list of formulas', '公式の一覧に保存しました'), 1800);
+      };
+      sel.addEventListener('change', () => { st.id = sel.value; save(); build(); run(); });
+      fill();
+      p.body.append(el('label', { class: 'geo-size phys-pick' }, el('span', { class: 'geo-lbl', text: tr('Formula', '公式') }), sel), eqEl, findRow, fields, exBtn, ownBox, msg, outs, notes,
+        el('div', { class: 'form-hint', text: tr('Values can be typed with any unit (72 km/h, 30 cm, 2 eV, 27 °C); a number alone has the unit shown beside its box. The answer is in that unit, rounded to as many significant digits as the values typed have (the fewest).', '値はどの単位でも入れられます（72 km/h、30 cm、2 eV、27 °C など）。数だけなら欄の右の単位です。答えはその単位で、入れた値のいちばん少ない有効数字の桁に丸めます。') }));
+      build();
+      p.run = run;
+      run();
+    });
+    p.run && p.run();
+    return p;
+  }
+  // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
+  if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
+  // your saved formulas (QCalc Pro): [{ name, eq }]
+  function ownFormulas() {
+    const l = store.get('qalc.physics.own', []);
+    return Array.isArray(l) ? l.filter((o) => o && typeof o.eq === 'string' && typeof o.name === 'string') : [];
   }
   // the area and the solid of revolution of a 2D graph, opened from "Tools"
   function openAreaTool() {
@@ -23504,6 +23977,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     notes: tr('Keep several memos and save them as files', 'メモをいくつも作って、ファイルに保存できます'),
     sliders3d: tr('Move the letters of a 3D graph with sliders, and watch it change', '3D グラフの文字をスライダーで動かして、形の変わり方を見られます'),
     stats_fit: tr('Fit a curve of degree 2 to 4, exponential, power or logarithmic to your data, with its graph', 'データに 2〜4 次・指数・累乗・対数の曲線を当てはめ、グラフで見られます'),
+    physics_own: tr('Keep your own formulas in the list of physics formulas', '自分の公式を、物理の公式の一覧に保存できます'),
     trading: tr('See the price of a margin call before it comes, and size a trade to the loss you allow', '追証になる株価を前もって知り、許す損失に合わせて株数を決められます'),
     notes_table: tr('Lists with a column worked out (amount = qty × price), totals and averages, and CSV files', '列を式で計算する表（金額 = 数量 × 単価）と合計・平均、CSV の読み書き')
   });
@@ -23531,12 +24005,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     sliders3d: ['🎛', tr('Sliders in 3D', '3D のスライダー'), tr('Change a letter such as a in a sin(x) cos(y) with a slider in the 3D graph (in 2D it is free)', '3D グラフで a sin(x) cos(y) の a などをスライダーで動かす（2D は無料）')],
     notes_table: ['▦', tr('Table mode of the calculation notes', '計算メモの表'), tr('Columns with names and a formula (amount = qty × price), the total and the average of each column with units, CSV files read in and saved', '名前と式のある列（金額 = 数量 × 単価）、列ごとの単位つきの合計と平均、CSV の読み込みと保存')],
     trading: ['🛡', tr('Margin and position sizing', '信用取引と建玉の計算'), tr('The maintenance ratio and the margin-call price, the shares from a stop with risk:reward, the interest and lending fee by the day', '委託保証金維持率と追証の株価、損切りからの株数とリスクリワード、金利・貸株料の日割り')],
-    stats_fit: ['📈', tr('Regression curves', '回帰曲線'), tr('For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')]
+    stats_fit: ['📈', tr('Regression curves', '回帰曲線'), tr('For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')],
+    physics_own: ['⚛', tr('Your own physics formulas', '自分の物理の公式'), tr('Save the formulas you write (F = m a) in the list of physics formulas; using one once is free', '自分で書いた公式（F = m a など）を物理の公式の一覧に保存できます（1 回使うだけなら無料）')],
   });
   // the Pro features (the Pro panel): the fixed ones, the tools set to 'pro', and those still to come
   // ((1.17.0, item 8 of the list, the owner's choice of 11-29 00:30) the Pro features in the order of those most people use:
   // the 3D graphs first, high precision last (it was first)
-  const PRO_ORDER = ['3d', 'notes', 'notes_table', 'trading', 'stats_fit', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'precision'];
+  const PRO_ORDER = ['3d', 'notes', 'notes_table', 'trading', 'stats_fit', 'physics_own', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'precision'];
   function proFeatures() {
     const info = PRO_INFO();
     const gated = Object.keys(PRO_GATES).filter((k) => PRO_GATES[k] === 'pro' && info[k]).map((k) => info[k].concat([k]));
@@ -23561,7 +24036,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     future: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',
     notes_table: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M10 4.5v15"/><path d="M13.5 12h4M15.5 10v4" />',
     trading: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M8.5 14l2.5-2.5 2 2 3-3.5"/>',
-    stats_fit: '<path d="M3.5 3.5v17h17"/><circle cx="7.5" cy="15" r="1.1"/><circle cx="11" cy="12.5" r="1.1"/><circle cx="14.5" cy="12" r="1.1"/><circle cx="18" cy="7" r="1.1"/><path d="M5.5 17c4-6 8-5 13.5-12"/>'
+    stats_fit: '<path d="M3.5 3.5v17h17"/><circle cx="7.5" cy="15" r="1.1"/><circle cx="11" cy="12.5" r="1.1"/><circle cx="14.5" cy="12" r="1.1"/><circle cx="18" cy="7" r="1.1"/><path d="M5.5 17c4-6 8-5 13.5-12"/>',
+    physics_own: '<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/>'
   };
   // the picture of a feature: its line picture, or its symbol
   function proIco(key, sym) {

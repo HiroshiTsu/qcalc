@@ -14,6 +14,7 @@
   --accent-soft: #e3ecfd;
   --danger: #c62828;
   --warn: #9a6700;
+  --ok: #15803d; /* (1.18.0) a check that passed: 5:1 on white */
   --key: #ffffff;
   --key-num: #ffffff;
   --key-op: #e3ecfd;
@@ -45,6 +46,7 @@
   --accent-soft: #1f2d4d;
   --danger: #ff8a80;
   --warn: #f2c94c;
+  --ok: #4ade80;
   --key: #232730;
   --key-num: #2a2f3a;
   --key-op: #1f2d4d;
@@ -1244,6 +1246,22 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 /* a row of small pictures below the graph; it scrolls sideways */
 .smp-wrap { margin: 8px 0 4px; }
 .smp-cap { font-size: 12px; color: var(--muted); margin: 0 2px 4px; }
+/* (1.18.0, ② Physics formulas) the formula, the quantity to find, the boxes with their units, the checks */
+.phys-pick select { flex: 1 1 auto; min-width: 0; min-height: 48px; }
+.phys-eq { font-size: calc(20px * var(--fs)); font-weight: 600; text-align: center; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+.phys-find .seg button { min-width: 48px; min-height: 48px; }
+.tool-fields .phys-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; }
+.tool-fields .phys-field .geo-lbl { grid-column: 1 / -1; }
+.phys-field input { min-width: 0; width: 100%; }
+.phys-unit { flex: 0 0 auto; min-width: 2.6em; color: var(--muted); font-size: 13px; }
+.phys-ex { margin: 2px 0 6px; min-height: 48px; }
+.phys-row .geo-name { flex: 0 0 auto; color: var(--muted); font-size: 13px; }
+.phys-row .geo-val { flex: 1 1 auto; text-align: right; overflow-wrap: anywhere; font-size: 14px; }
+.phys-ok .geo-val { color: var(--ok); }
+.phys-bad .geo-val { color: var(--danger); }
+.phys-notes { font-size: 13px; line-height: 1.5; margin: 6px 2px; }
+.phys-notes b { font-weight: 600; }
+.phys-own-acts input { flex: 1 1 8em; min-width: 0; min-height: 48px; }
 /* (1.18.0, ③ Learn by moving) what the letters of a lesson mean, and the line worked out from the sliders */
 .lesson-box { margin: 2px 2px 8px; font-size: 13px; line-height: 1.45; }
 .lesson-box[hidden] { display: none; }
