@@ -1,0 +1,90 @@
+<en-US>
+• After =, the expression and answer stay in the field: a number starts anew, + goes on
+• More room: short history lines in one row, a tool's answer at the bottom, keys hide while reading back, two key pages on large screens
+• Selected lines to statistics, a graph or notes
+• Money: split the bill, price with discount and tax, convert
+• Examples on the first screen; Keep and Copy under tool answers
+• Read a history file back (QCalc Pro)
+• Fixes: summer time, TalkBack, text size and more
+</en-US>
+<en-GB>
+• After =, the expression and answer stay in the field: a number starts anew, + goes on
+• More room: short history lines in one row, a tool's answer at the bottom, keys hide while reading back, two key pages on large screens
+• Selected lines to statistics, a graph or notes
+• Money: split the bill, price with discount and tax, convert
+• Examples on the first screen; Keep and Copy under tool answers
+• Read a history file back (QCalc Pro)
+• Fixes: summer time, TalkBack, text size and more
+</en-GB>
+<ja-JP>
+・＝ のあと、式と答えが入力欄に残る（数字で新しい計算、＋ などで答えから続ける）
+・画面を広く：短い計算の履歴は 1 行、道具の答えを下に表示、さかのぼるとキーを隠す、大きい画面ではキーを 2 ページ
+・選んだ行を統計・グラフ・計算メモへ
+・お金の答えから割り勘・値段（割引と税）・換算へ
+・最初の画面に例、道具の答えの下に「履歴に残す」「コピー」
+・履歴の CSV ファイルを読み込む（QCalc Pro）
+・直したこと：夏時間の時刻のずれ、TalkBack のスクロール、文字の大きさ、とても大きな答え ほか
+</ja-JP>
+<de-DE>
+• Nach = bleiben Ausdruck und Antwort im Feld: eine Zahl beginnt neu, + rechnet weiter
+• Mehr Platz: kurze Verlaufszeilen einreihig, Werkzeug-Antwort unten, Tasten beim Zurückblättern weg, zwei Tastenseiten auf Tablets
+• Zeilen in Statistik, Graph oder Notizen
+• Geld: Rechnung teilen, Preis mit Rabatt und Steuer, umrechnen
+• Beispiele beim Start; Behalten und Kopieren in Werkzeugen
+• Verlaufsdatei einlesen (QCalc Pro)
+• Korrekturen: Sommerzeit, TalkBack, Textgröße u. a.
+</de-DE>
+<es-ES>
+• Tras =, la expresión y la respuesta quedan en el campo: un número empieza de nuevo, + sigue
+• Más espacio: historial corto en una fila, respuesta de herramienta abajo, teclas ocultas al leer hacia atrás, dos páginas de teclas en tabletas
+• Líneas a estadística, gráfica o notas
+• Dinero: dividir la cuenta, precio con descuento e impuesto, convertir
+• Ejemplos al inicio; Guardar y Copiar en herramientas
+• Leer un archivo del historial (QCalc Pro)
+• Correcciones: hora de verano, TalkBack y más
+</es-ES>
+<es-419>
+• Tras =, la expresión y la respuesta quedan en el campo: un número empieza de nuevo, + sigue
+• Más espacio: historial corto en una fila, respuesta de herramienta abajo, teclas ocultas al leer hacia atrás, dos páginas de teclas en tabletas
+• Líneas a estadística, gráfica o notas
+• Dinero: dividir la cuenta, precio con descuento e impuesto, convertir
+• Ejemplos al inicio; Guardar y Copiar en herramientas
+• Leer un archivo del historial (QCalc Pro)
+• Correcciones: hora de verano, TalkBack y más
+</es-419>
+<fr-FR>
+• Après =, le calcul et la réponse restent dans le champ : un nombre recommence, + continue
+• Plus de place : historique court sur une rangée, réponse d’un outil en bas, touches masquées en remontant, deux pages de touches sur tablette
+• Lignes vers statistiques, graphique ou notes
+• Argent : partager l’addition, prix avec remise et taxe, convertir
+• Exemples au démarrage ; Garder et Copier dans les outils
+• Lire un fichier d’historique (QCalc Pro)
+• Corrections : heure d’été, TalkBack et plus
+</fr-FR>
+<fr-CA>
+• Après =, le calcul et la réponse restent dans le champ : un nombre recommence, + continue
+• Plus de place : historique court sur une rangée, réponse d’un outil en bas, touches masquées en remontant, deux pages de touches sur tablette
+• Lignes vers statistiques, graphique ou notes
+• Argent : partager l’addition, prix avec remise et taxe, convertir
+• Exemples au démarrage ; Garder et Copier dans les outils
+• Lire un fichier d’historique (QCalc Pro)
+• Corrections : heure d’été, TalkBack et plus
+</fr-CA>
+<ko-KR>
+• = 뒤에 식과 답이 입력란에 남음: 숫자는 새 계산, +는 답에서 이어 감
+• 화면을 넓게: 짧은 기록은 한 줄로, 도구의 답을 아래에, 거슬러 올라가면 키 숨김, 큰 화면에서는 키 2페이지
+• 선택한 줄을 통계·그래프·계산 메모로
+• 금액의 답에서 더치페이·가격(할인과 세금)·변환으로
+• 첫 화면의 예, 도구의 답 아래에 “기록에 남기기”와 “복사”
+• 기록 CSV 파일 읽어 오기(QCalc Pro)
+• 고친 것: 서머타임, TalkBack 스크롤, 글자 크기, 아주 큰 답 등
+</ko-KR>
+<zh-TW>
+• 按 = 後，算式與答案留在輸入欄：輸入數字開始新計算，輸入 + 等從答案接著算
+• 畫面更寬：簡短計算的歷史紀錄排成一行、工具的答案顯示在下方、往回捲動時隱藏按鍵、大畫面並排兩頁按鍵
+• 選取的行可以送到統計、圖形或計算筆記
+• 金額的答案可以平分帳單、算價格（折扣與稅）、換算
+• 第一個畫面的範例；工具答案下方有「留在歷史紀錄」「複製」
+• 讀入歷史紀錄的 CSV 檔（QCalc Pro）
+• 修正：夏令時間、TalkBack 捲動、文字大小、極大的答案等
+</zh-TW>

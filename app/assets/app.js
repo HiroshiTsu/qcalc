@@ -339,7 +339,7 @@
   const DEFAULTS = {
     angle: 'rad', approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1, time_limit: 20, math_view: true,
     base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect',
-    grouping: true, structuring: 'simplify', preview: true, haptics: true, auto_ans: true, auto_rates: true,
+    grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, haptics: true, auto_ans: true, auto_rates: true,
     text_size: 'normal', lang: 'en', theme: 'blue', appearance: 'system', numfmt: 'auto', memkeys: false, next_steps: true, arg_hints: true,
     wrap: 'edge', wrap_chars: 80 // (1.16.3, F1)
   };
@@ -380,6 +380,10 @@
     root.dataset.wrap = wrapMode();
     root.style.setProperty('--wrapch', String(wrapChars()));
   }
+  // ((1.17.0, found in 1.16.5) the lines of answers made to fit again when the size of the text or the wrapping changes (Settings,
+  // two fingers): an answer that fitted on one line at 100 % stuck out past the right edge at 180 % (266 px) until the app was
+  // opened again. A moment after the last change, and with two fingers when they lift (refitLines))
+  let fitScales = '', refitT = 0;
   function applyTextSize() {
     document.documentElement.dataset.textSize = own(TEXT_SCALE, S.text_size) ? S.text_size : 'normal';
     document.documentElement.style.setProperty('--fs', String(textScale()));
@@ -389,6 +393,17 @@
     document.documentElement.style.setProperty('--pfs', String(Math.min(1.15, SYS_FONT)));
     autosize();
     if (typeof applyCompactKeys === 'function') applyCompactKeys();
+    const sc = [histScale(), textScale(), wrapMode(), wrapChars()].join('/');
+    if (sc !== fitScales) {
+      const first = !fitScales;
+      fitScales = sc;
+      if (!first) { clearTimeout(refitT); refitT = setTimeout(refitLines, 250); }
+    }
+  }
+  function refitLines() {
+    if (pinch) { refitT = setTimeout(refitLines, 250); return; } // (two fingers still on the screen)
+    fitMatrices(histEl);
+    if (previewEl.textContent) fitMatrices(previewEl);
   }
   // (1.16.2, Z3) a size of the history ('h') or of the input field ('e') as a factor, from the slider of the settings or two
   // fingers: one of the four sizes when it is one of them, otherwise "custom" (to 1 %)
@@ -423,6 +438,7 @@
   const touched = new Set(store.get('qalc.touched', []));
   let lastSaved = Object.assign({}, S);
   function saveSettings() {
+    if (kept && S.keep_eq === false) releaseKept('clear');
     for (const k of Object.keys(DEFAULTS)) if (k !== 'lang' && S[k] !== lastSaved[k]) touched.add(k);
     lastSaved = Object.assign({}, S);
     store.set('qalc.settings', S);
@@ -639,6 +655,8 @@
     return !store.get('qalc.try3d', '');
   }
   function can3d() { return hasPro() || TRY3D.on; }
+  // ((1.17.0, item 8) the line of the Pro panel and of the Pro sheet while the trial is left)
+  const TRY3D_LINE = () => tr('The 3D graphs can be tried once for free: ⟳ 3D in a graph, or “View in 3D” of the shapes', '3D グラフは 1 回無料で試せます（グラフの「⟳ 3D」や、図形の「3D で見る」から）');
   // (a door that opens the 3D view only after more work, which may still fail: whether it may open)
   function may3d() { return can3d() || try3dLeft(); }
   // a door into the 3D view: true when it may open now (Pro, the trial going on, or the trial starting here)
@@ -680,7 +698,9 @@
   //   3. no error just before: no engine error or timeout and no error of the page in this session, the last
   //      calculation not an error, "Send a bug report or an idea" not opened in the last 7 days
   //   4. right after something worked: a 3D view looked at for 10 s or more and closed, a tool's result kept in the
-  //      history, copied, shared or saved
+  //      history, copied, shared or saved; (1.17.0, item 2 of the list, the owner's choice of 11-29 00:30) an answer of the
+  //      history copied, lines selected copied (as text or a table) or sent on (⋯), the 10th answer of a day without an
+  //      error, a next step used
   //   5. 30 days or more since it was last asked for (and at most 3 times in 365 days); not for 180 days after "Rate on
   //      Google Play"
   // Never in the session of the free 3D trial, in the first minute after the start, within a minute after the Pro
@@ -739,6 +759,16 @@
     try { api.requestReview(kind || ''); } catch (e) { }
   }
   function reviewNote(k) { const r = reviewRec(); r[k] = Date.now(); store.set('qalc.review', r); }
+  // ((1.17.0, item 2 of the list, the owner's choice of 11-29 00:30) the answers of a day without an error: the 10th is a moment
+  // that worked, for the review (until then only the 3D view and the results of the tools were: who uses the calculator alone
+  // was never asked). Kept with the rest (qalc.review: day, eqs)
+  function countGoodAnswer() {
+    const r = reviewRec(), day = new Date().toDateString();
+    if (r.day !== day) { r.day = day; r.eqs = 0; }
+    r.eqs = (Number(r.eqs) || 0) + 1;
+    store.set('qalc.review', r);
+    if (r.eqs === 10) reviewMoment('tenth');
+  }
   // the app reports the end of a request (only the test button says anything about it)
   function reviewDone(ev) {
     if (!REVIEW.test) return;
@@ -845,7 +875,7 @@
   const usedBefore = history.length > 0 || store.get('qalc.settings', null) !== null;
   if (!usedBefore && !store.get('qalc.moved112', false)) store.set('qalc.moved112', true);
   // (1.12.0) and the widget on the home screen shows the newest line (syncWidget)
-  const saveHistory = debounce(() => { numberLines(); store.set('qalc.history', trimHistory(history)); syncWidget(); }, 300);
+  const saveHistory = debounce(() => { keptStillNewest(); numberLines(); store.set('qalc.history', trimHistory(history)); syncWidget(); }, 300);
   // the history cut to 300 lines: the oldest lines go, but not those pinned with a star (1.12.0)
   function trimHistory(list) {
     const extra = list.length - 300;
@@ -874,6 +904,10 @@
   // Keep the newest result in view when the history area gets smaller (a long preview, a taller
   // input box, the phone keyboard), unless the history has been scrolled up to read older results.
   let histPinned = true;
+  // ((1.17.1, the owner's requests of 11-29 14:28 and 14:43) the line just worked out, kept in the field { h, raw }: its expression
+  // stays (gray) with its number, its answer big under it where the preview was; the line is in the history (saved, numbered) but
+  // not drawn there until the field is left (keepLine, releaseKept)
+  let kept = null;
   // (1.16.0, fix/hist-tap: the last value put in by a tap on an answer { f, before, at, after, end, h }, and the lines whose
   // answers are in the expression { h, text, color }: insertResult, tapMarks)
   let tapRef = null, tapMarks = [];
@@ -896,14 +930,43 @@
   const histToEnd = () => histEl.scrollHeight - histEl.scrollTop - histEl.clientHeight;
   const histUser = () => histTouching || performance.now() < histUserTill;
   function pinHistHere() { histPinned = histToEnd() < 24; }
+  // ((1.17.1, item 12 of the list for 1.17, found in 1.16.5) TalkBack scrolls the history with its own gestures, and none of them
+  // reaches the page as a touch: a scroll back from the end while neither the lines nor the history changed their height is the
+  // person's too (the page's own scrolls come with a change of height, or say where they go themselves: pinHistHere). Until then the
+  // history went back to its end when a line changed its height after such a scroll.
+  let histLastH = 0, histLastCH = 0, histLastTop = 0;
   histEl.addEventListener('scroll', () => {
-    const user = histUser();
+    const prevTop = histLastTop;
+    let user = histUser();
+    if (!user && histEl.scrollHeight === histLastH && histEl.clientHeight === histLastCH && histEl.scrollTop < histLastTop - 1) user = true;
+    histLastH = histEl.scrollHeight; histLastCH = histEl.clientHeight; histLastTop = histEl.scrollTop;
     if (histToEnd() < 24) histPinned = true;
     else if (user) histPinned = false;
     if (user && !histTouching) histUserTill = Math.max(histUserTill, performance.now() + 400); // (a fling goes on after the finger)
+    if (user && (histTouching || histWheel)) autoFold(histEl.scrollTop > prevTop + 0.5);
   }, { passive: true });
+  // ((1.17.1, the owner's request of 11-29 16:03 (C④), setting "Hide the keys when scrolling back the history", on at first) The
+  // history scrolled back with a finger (or the wheel) more than a screen above the newest answer: the keys fold away, as with ⌄
+  // of 1.16.2, and the history takes their room. They come back at the end of the history (scrolled back to it), with a tap on
+  // the field, ⌃, or an answer of the history put into the field. Not for the app's own scrolls (a line found by the search, the
+  // line being edited brought into sight), not while a line is edited, lines are chosen or searched, not with the phone's
+  // keyboard, and not in landscape or with two columns (the keys take no room from the history there). Folded by hand (⌄), the
+  // keys stay folded at the end of the history, as before.
+  let autoFolded = false, histWheel = false, histWheelT = 0;
+  histEl.addEventListener('wheel', () => { histWheel = true; clearTimeout(histWheelT); histWheelT = setTimeout(() => { histWheel = false; }, 500); }, { passive: true });
+  const TWO_COLS = '(min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px)';
+  function autoFold(down) {
+    const d = histToEnd();
+    // (back at the end by scrolling down to it: not when the history, higher with the keys away, holds everything at once)
+    if (keysFolded) { if (autoFolded && down && d < 2) foldKeys(false); return; }
+    if (S.fold_scroll === false || histEdit || histSel || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
+    if (window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches) return;
+    if (d >= histEl.clientHeight) { foldKeys(true); autoFolded = true; }
+  }
   histEl.addEventListener('touchstart', () => { histTouching = true; }, { passive: true });
-  const histTouchEnd = (e) => { if (!e.touches || !e.touches.length) { histTouching = false; histUserTill = performance.now() + 400; } };
+  // ((1.17.1, item 12) what grew while a finger was on the history (keepHistEnd waits for it) is followed when it lifts, if the end
+  // was still followed: a touch that did not scroll)
+  const histTouchEnd = (e) => { if (!e.touches || !e.touches.length) { histTouching = false; histUserTill = performance.now() + 400; keepHistEnd(); } };
   histEl.addEventListener('touchend', histTouchEnd, { passive: true });
   histEl.addEventListener('touchcancel', histTouchEnd, { passive: true });
   histEl.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { histTouching = true; window.addEventListener('pointerup', () => { histTouching = false; histUserTill = performance.now() + 400; }, { once: true }); } }, { passive: true });
@@ -940,12 +1003,26 @@
     else histEl.scrollTop = mid * histEl.scrollHeight - histEl.clientHeight / 2;
     if (histEdit && history.indexOf(histEdit.h) >= 0) syncLiveRow();
   }
+  // ((1.17.1, item 14 of the list for 1.17, found in 1.16.5) answers of 200,000 digits in the history: each step of the fingers laid
+  // all their digits out again (0.3 s a step on a phone). While the fingers move, the long answers keep the size they had (the others
+  // follow at once, as before); they take the new size once, when the fingers lift. Answers shorter than LONG_PINCH are not touched.
+  const LONG_PINCH = 20000;
+  function freezeLong() {
+    const out = [];
+    for (const r of histEl.querySelectorAll(':scope > .h-item .h-res')) {
+      if (r.textContent.length < LONG_PINCH) continue;
+      r.style.fontSize = getComputedStyle(r).fontSize;
+      out.push(r);
+    }
+    return out;
+  }
+  function thawLong(list) { for (const r of list || []) if (r.isConnected) r.style.fontSize = ''; }
   function bindPinch(zone, which) {
     const dist = (l) => Math.hypot(l[0].clientX - l[1].clientX, l[0].clientY - l[1].clientY);
     zone.addEventListener('touchstart', (e) => {
       if (pinch || e.touches.length !== 2 || !Array.from(e.touches).every((x) => zone.contains(x.target))) return;
       const f0 = which === 'h' ? textFactor(S.text_size_h, S.text_custom_h) : textFactor(S.text_size, S.text_custom);
-      pinch = { which, d0: dist(e.touches) || 1, f0, f: f0, two: true };
+      pinch = { which, d0: dist(e.touches) || 1, f0, f: f0, two: true, frozen: which === 'h' ? freezeLong() : [] };
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
     zone.addEventListener('touchmove', (e) => {
@@ -960,7 +1037,7 @@
     }, { passive: false });
     const end = (e) => {
       if (!pinch || pinch.which !== which) return;
-      if (pinch.two && e.touches.length < 2) { pinch.two = false; saveSettings(); pinchTipTimer = setTimeout(() => { pinchTip.hidden = true; }, 900); }
+      if (pinch.two && e.touches.length < 2) { pinch.two = false; thawLong(pinch.frozen); pinch.frozen = []; saveSettings(); pinchTipTimer = setTimeout(() => { pinchTip.hidden = true; }, 900); }
       if (e.touches.length === 0) { pinch = null; pinchDone = performance.now(); }
     };
     zone.addEventListener('touchend', end);
@@ -1079,7 +1156,9 @@
     const run = () => {
       vibrate();
       // in a form's box the template is typed instead; formEmpty: only when the input field is empty
-      if (o.form && !editTarget && (!o.formEmpty || !exprEl.value.trim())) openForm(o.form, o.init);
+      // ((1.17.1) after =, a key of a form is a new calculation, as a function typed: the line kept goes back to the history and the
+      // form opens empty (not filled in with the expression kept, which a tap on it, then the key, still does))
+      if (o.form && !editTarget && (!o.formEmpty || !exprEl.value.trim() || kept)) { if (kept) releaseKept('clear'); openForm(o.form, o.init); }
       else if (o.act) action(o.act);
       else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op);
     };
@@ -1171,7 +1250,33 @@
     renderPage();
     updateToolbar();
     applyCompactKeys();
+    applyDualKeys();
   }
+  // ((1.17.1, the owner's request of 11-29 16:03 (C③)) A large screen (a tablet, a foldable opened, a wide window of a Chromebook):
+  // 840 dp wide or more, the keys beside the history, and room for two pages of keys with every key 48 dp or more: "123" and the
+  // page of functions chosen (Functions, Calculus, Matrix) side by side; the tabs change the functions side only. Otherwise as
+  // before. The field and the history stay as they are when the width changes (a split screen, folding): only the keys are drawn
+  // again
+  let page2 = 'fn', dualKeys = false;
+  const DUAL_PAD = 79; // (the padding of the keypad 16, its border 1, the gap between the pages 14, the gaps between the keys 8 × 6)
+  function applyDualKeys() {
+    const W = window.innerWidth;
+    const twoCol = window.matchMedia('(min-width: 600px) and (min-height: 300px)').matches, low = window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches;
+    const keysW = Math.round(Math.min(W * 0.64, Math.max(W * 0.5, 10 * 52 + DUAL_PAD)));
+    const on = W >= 840 && twoCol && !low && (keysW - DUAL_PAD) / 10 >= 48;
+    if (on) document.documentElement.style.setProperty('--keys-w', keysW + 'px');
+    if (on === dualKeys) return;
+    dualKeys = on;
+    document.documentElement.classList.toggle('dual-keys', on);
+    let g2 = $('#grid2');
+    if (on && !g2) { g2 = el('div', { class: 'grid grid2', id: 'grid2', role: 'group' }); $('#grid').after(g2); }
+    if (g2) g2.hidden = !on;
+    if (on && PAGES[page] && page !== 'num') page2 = page; // (the page of functions in sight stays in sight)
+    renderPage();
+    updateToolbar();
+    if (histPinned) requestAnimationFrame(() => { histEl.scrollTop = histEl.scrollHeight; });
+  }
+  window.addEventListener('resize', debounce(applyDualKeys, 150));
   // 1.12.0 (F, 要判断 39 (b), the author's decision): with large text (the phone's text at 130 % or more, or
   // "Extra large") on a phone, the top row of keys (x , a=b → ans ⌨ ◀ ▶) is hidden and shown from the ⌨ at the
   // end of the tabs, so that the history keeps room for a result or two (320 × 640 at 200 %: one result
@@ -1201,6 +1306,7 @@
     if (!kp || keysFolded === !!on) return;
     const pinned = histPinned, bar = $('#kb-bar'), f = $('#kb-fold'), had = document.activeElement;
     keysFolded = !!on;
+    autoFolded = false; // ((1.17.1, C④) set again by autoFold when it folds them)
     if (keysFolded) closeVarPop();
     kp.classList.toggle('folded', keysFolded);
     if (bar) bar.hidden = !keysFolded;
@@ -1247,21 +1353,33 @@
     kp.addEventListener('click', (e) => { if (performance.now() < noClick) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
   function setPage(id) {
+    if (dualKeys) { // ((1.17.1, C③) the functions side only; "123" is always in sight)
+      if (id === 'num' || page2 === id || !PAGES[id]) return;
+      page2 = id;
+      renderPage();
+      updateToolbar();
+      return;
+    }
     if (page === id || !PAGES[id]) return;
     page = id;
     renderPage();
     updateToolbar();
   }
   function renderPage() {
-    const g = $('#grid');
-    g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === page) || [])[2] || '');
-    g.textContent = '';
-    for (const d of PAGES[page]) g.append(makeKey(d, false));
+    const fill = (g, pg) => {
+      g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === pg) || [])[2] || '');
+      g.textContent = '';
+      for (const d of PAGES[pg]) g.append(makeKey(d, false));
+    };
+    fill($('#grid'), dualKeys ? 'num' : page);
+    const g2 = $('#grid2');
+    if (g2) { if (dualKeys) fill(g2, page2); else g2.textContent = ''; }
   }
   function updateToolbar() {
+    const cur = dualKeys ? page2 : page;
     for (const [id] of PAGE_TABS) {
       const b = $('#tab-' + id);
-      if (b) { b.classList.toggle('on', id === page); b.setAttribute('aria-selected', String(id === page)); }
+      if (b) { b.classList.toggle('on', id === cur); b.setAttribute('aria-selected', String(id === cur)); b.hidden = dualKeys && id === 'num'; }
     }
     const k = $('#k-kbd');
     if (k) k.classList.toggle('on', exprEl.inputMode === 'text');
@@ -1272,7 +1390,7 @@
   const undoEl = $('#undo');
   // (1.16.2, W) ⤢ "View whole" beside the small buttons above the field, while it holds something
   const wholeBtn = el('button', { id: 'wholebtn', class: 'undo', type: 'button', text: '⤢', hidden: true, 'aria-label': tr('View whole', '全体を見る') });
-  wholeBtn.addEventListener('click', () => openWhole(null));
+  wholeBtn.addEventListener('click', () => openWhole(kept ? kept.h : null));
   undoEl.parentNode.append(wholeBtn);
   let undoText = null;
   function offerUndo(prev) {
@@ -1319,10 +1437,13 @@
     if (f === exprEl) dropUndo();
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
     if (boxSelected(f)) f.value = '';
+    // ((1.17.1) after =: a number or a function starts a new calculation, an operator goes on from the answer)
+    let goesOn = false;
+    if (kept && f === exprEl) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); f.value = ''; f.setSelectionRange(0, 0); }
     const v = f.value;
     let s = f.selectionStart, e = f.selectionEnd;
     if (s === undefined || s === null) { s = e = v.length; }
-    if (isOp && S.auto_ans && v.trim() === '' && history.length && f === exprEl) {
+    if ((isOp || goesOn) && S.auto_ans && v.trim() === '' && history.length && f === exprEl) {
       text = 'ans' + text;
     }
     const sel = v.slice(s, e);
@@ -1344,6 +1465,13 @@
   }
   function action(a) {
     const f = tgt();
+    // ((1.17.1) the owner's choices of 11-29 14:43: = again does nothing; ⌫ takes the last character away and the expression can be
+    // changed (= then makes a new line), as ◀ ▶; AC empties the field; the line goes back to the history)
+    if (kept && f === exprEl && !editTarget) {
+      if (a === 'eq') return;
+      if (a === 'del' || a === 'left' || a === 'right') releaseKept('edit');
+      else if (a === 'clear') releaseKept('clear');
+    }
     const v = f.value;
     const s = f.selectionStart, e = f.selectionEnd;
     switch (a) {
@@ -1451,23 +1579,46 @@
       const t = /^[=≈]/.test(pv) ? pv : last;
       if (!t) return;
       e.preventDefault();
-      copyText(ungroupText(t.replace(/^= /, ''))); // (1.16.0, R8: without the groups of digits)
+      // (1.16.0, R8: without the groups of digits; (1.17.1, found by the full suite f1171b, UX07) and without "= " when the space is a
+      // no-break one, as in the answer kept in the field after = ("= 42"): Ctrl+C copied "= 42" there, "42" before)
+      copyText(ungroupText(t.replace(/^=[\s  ]+/, '')));
     }
   });
   // some keyboards send a line break as text instead of an Enter key press
   exprEl.addEventListener('beforeinput', (e) => {
+    // ((1.17.1) the keyboard of the phone after =, as the keys: Enter does nothing, a character starts a new calculation or goes on
+    // from the answer, a deletion changes the expression)
+    if (kept) {
+      const t = e.inputType || '';
+      if (t === 'insertLineBreak' || t === 'insertParagraph') { e.preventDefault(); return; }
+      if (t.indexOf('insert') === 0 && t !== 'insertFromPaste' && t !== 'insertCompositionText' && typeof e.data === 'string' && e.data) {
+        e.preventDefault();
+        const on = keptGoesOn(e.data, false);
+        releaseKept('type');
+        exprEl.value = (on && S.auto_ans && history.length ? 'ans' : '') + e.data;
+        exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+        normalizeField();
+        exprChanged(true);
+        return;
+      }
+      if (t.indexOf('delete') === 0) releaseKept('edit');
+    }
     if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); }
   });
+  // (1.17.1) a word being composed (a Japanese keyboard) takes the place of a kept expression
+  exprEl.addEventListener('compositionstart', () => { if (kept) { releaseKept('type'); exprEl.select(); } });
   // (1.16.0, the owner's note of 11-24, P1) a column or a table copied from a spreadsheet (values on lines, or with tabs)
   // became one line, "1200 850 -300", its spaces read as groups of digits (= 1,200,550, without a word): two or more values
   // pasted are asked about (add them up, lines of the notes, data of the statistics, a matrix). One line pastes as before.
   exprEl.addEventListener('paste', (e) => {
+    if (kept) { releaseKept('type'); exprEl.select(); } // ((1.17.1) what is pasted after = is a new calculation)
     const P = pastedValues(e.clipboardData ? e.clipboardData.getData('text') : '');
     if (!P) return;
     e.preventDefault();
     pasteChoice(P);
   });
   exprEl.addEventListener('input', (e) => {
+    if (kept && exprEl.value.trim() !== kept.raw) releaseKept('type'); // ((1.17.1) the field changed by other means)
     dropUndo();
     if (!e.isComposing) normalizeField();
     if (/[\r\n]/.test(exprEl.value)) {
@@ -1485,6 +1636,9 @@
   });
   exprEl.addEventListener('focus', () => { liveCellOff(false); updateToolbar(); }); // (1.16.2, E2: the caret in the field again)
   exprEl.addEventListener('pointerdown', () => { if (keysFolded) foldKeys(false); }); // (1.16.2, V: the keys back)
+  // ((1.17.1) a tap on a kept expression changes it, with the caret where it was tapped; a finger moved sideways only scrolls it
+  // (no click then))
+  exprEl.addEventListener('click', () => { if (kept) releaseKept('edit'); });
   // the caret was put somewhere else by touching the field
   exprEl.addEventListener('click', () => { updateSuggest(false); updateNextBox(); });
 
@@ -1508,6 +1662,7 @@
   function autosize() {
     const wb = document.getElementById('wholebtn'); // (1.16.2, W: ⤢ while the field holds something, also after =)
     if (wb) wb.hidden = !exprEl.value.trim();
+    if (kept) { keptFit(); return; } // ((1.17.1, the owner's request of 11-29 15:48) one gray line after =)
     fitText(exprEl, 26 * textScale(), 1.25, 4);
     wrapWidth(exprEl); // (1.16.3, F1: as wide as N characters)
     exprEl.style.height = 'auto';
@@ -1532,7 +1687,7 @@
   }
   function wrapWidth(ta) {
     const sc = ta.parentNode;
-    if (wrapMode() !== 'chars' || !sc || !sc.classList || !sc.classList.contains('wscroll')) { if (ta.style.width) ta.style.width = ''; return; }
+    if (wrapMode() !== 'chars' || !sc || !sc.classList || !sc.classList.contains('wscroll') || (kept && ta === exprEl)) { if (ta.style.width) ta.style.width = ''; return; }
     const cs = getComputedStyle(ta), m = document.createElement('span');
     Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: '-9999px', top: '0', fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, letterSpacing: cs.letterSpacing, fontVariantNumeric: cs.fontVariantNumeric });
     m.textContent = ta.value || ' ';
@@ -1598,7 +1753,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => store.set('qalc.draft', toInternal(exprEl.value)), 500); // (in the engine's form, 1.12.0)
+  const saveDraft = debounce(() => store.set('qalc.draft', kept ? '' : toInternal(exprEl.value)), 500); // (in the engine's form, 1.12.0; (1.17.1) not a kept line)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -1615,6 +1770,7 @@
   function stepField(back) {
     const from = back ? fieldSteps.past : fieldSteps.future, to = back ? fieldSteps.future : fieldSteps.past;
     if (!from.length) return false;
+    if (kept) releaseKept('edit');
     to.push(exprEl.value);
     const v = from.pop();
     fieldSteps.quiet = true;
@@ -2391,12 +2547,17 @@
   // lightest text of the screen); gray only for what is not a result ("…", Calculating…, a hint): .dim
   new MutationObserver(() => { previewEl.classList.toggle('dim', !!previewEl.textContent.trim() && !/^\s*[=≈]/.test(previewEl.textContent)); })
     .observe(previewEl, { childList: true, characterData: true, subtree: true });
+  const squashExpr = (x) => String(x || '').replace(/[\s\u2009\u202f]+/g, '').replace(/[×*·⋅]/g, '*').replace(/[÷∕/]/g, '/').replace(/[−‐-]/g, '-');
+  function sameAsTyped(parsed, typed) { return !!parsed && squashExpr(parsed) === squashExpr(toDisplay(typed)); }
   function showPreviewIn(r) {
     msgEl.textContent = '';
     msgEl.className = 'msg';
     if (!r) { parsedEl.textContent = ''; previewEl.textContent = ''; return; }
     if (!r.ok) { previewEl.textContent = ''; msgEl.textContent = localMessage(r.error) || ''; msgEl.className = 'msg error'; return; }
     parsedEl.textContent = groupText(toDisplay(r.parsed || ''), true); // (1.16.2, R3)
+    // ((1.17.1, the owner's request of 11-29 15:48 ⑤) the way the engine reads the expression, small above the field, only when it
+    // says more than the field: "6 × 7" read as "6 × 7" was there twice. It keeps its place (no jump while typing), and its text)
+    parsedEl.classList.toggle('same', sameAsTyped(parsedEl.textContent, exprEl.value));
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) previewEl.textContent = tr('Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）');
     else if (r.timeout) previewEl.textContent = '…';
@@ -2425,6 +2586,8 @@
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   async function commit(given) {
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim();
+    // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
+    if (kept && given === undefined) { if (raw === kept.raw) return; releaseKept('type'); }
     if (!raw || committing) return;
     // 1.12.0: "=" while the engine is starting is kept, and the expression in the field then is
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
@@ -2444,7 +2607,10 @@
     stopping = false;
     if (given === undefined) hideFromBand(); // (1.16.2, M1)
     clearTimeout(previewTimer);
-    previewEl.textContent = tr('Calculating…', '計算中…');
+    // ((1.17.1, the owner's request of 11-29 14:43, ④) with the line kept after =, the preview stays where it is and becomes the big
+    // answer: "Calculating…" only when it takes longer)
+    if (S.keep_eq !== false && given === undefined && !histEdit) setTimeout(() => { if (committing && !stopping && !/^\s*計算中|^\s*Calculating/.test(previewEl.textContent)) previewEl.textContent = tr('Calculating…', '計算中…'); }, 400);
+    else previewEl.textContent = tr('Calculating…', '計算中…');
     // from the first second: the seconds so far, and that a tap stops the calculation
     const limit = timeLimit(), started = Date.now();
     busyTimer = setInterval(() => {
@@ -2459,7 +2625,7 @@
     const rx = editing ? null : expandHistRefs(expr, histNo + 1);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
     const r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
-      : addNotes(await fixIntegral(plainerForms(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT })), rx.expr), rx.notes);
+      : addNotes(await fixIntegral(plainerForms(await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(optsFor(rx.expr), takeNextOpts(raw)), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT })), rx.expr), rx.notes);
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
       if (r.error) { previewEl.textContent = ''; msgEl.textContent = r.error; msgEl.className = 'msg error'; return; }
@@ -2510,7 +2676,9 @@
       if (sessionEntries.size > 20) sessionEntries.delete(sessionEntries.keys().next().value);
     }
     closeNews();
+    if (kept) releaseKept('clear'); // ((1.17.1) a line made by a button (given) after a kept one)
     history.push(entry);
+    if (!entry.msgs.some((m) => m && m.type === 'error')) countGoodAnswer();
     const over = history.length > 300;
     // the line that goes: the oldest one without a star
     const gone = over ? history.findIndex((x) => !(x && x.star)) : -1;
@@ -2521,6 +2689,8 @@
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
+    } else if (exprEl.value.trim() === raw && S.keep_eq !== false) {
+      keepLine(entry, raw); // ((1.17.1) the expression and the answer stay in the field)
     } else if (exprEl.value.trim() === raw) {
       exprEl.value = '';
       showPreview(null);
@@ -2556,6 +2726,145 @@
     definitionMade(r, expr);
     startupMark('first');
   }
+  // ---- (1.17.1, the owner's requests of 11-29 14:28 and 14:43) the line just worked out kept in the field, as on a calculator. Its
+  // expression stays in the field, gray, with its number before it (#84); its answer is big under it, where the preview was (④). The
+  // line is in the history at once (numbered and saved: the app closed keeps it, ⑥ the field is empty then) but not drawn there while
+  // it is in the field, so that it is not seen twice (①). It goes back to the end of the history, with a short move up, when the
+  // field is left (②): a number or a function typed (a new calculation), an operator (going on from ans), ⌫ ◀ ▶ or a tap on the
+  // expression (changed, = then makes a new line ③), AC, a line of the history tapped, selected or searched, a sheet, the menu or
+  // another screen. = again does nothing. After a line of the history was edited the field is emptied, as before.
+  const entryEl = exprEl.closest('.entry'); // (the section of the field; the field itself is in a box that scrolls, .wscroll)
+  const keptNoEl = el('span', { id: 'keptno', class: 'kept-no', 'aria-hidden': 'true', hidden: true });
+  exprEl.parentNode.insertBefore(keptNoEl, exprEl);
+  const KEPT_MAX = 2000; // (the first characters of a long answer: the whole line is in the history, and ⤢)
+  // what is typed goes on from the answer: an operator, a power, a factorial or a percentage, a conversion
+  function keptGoesOn(text, isOp) { return !!isOp || /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
+  function keepLine(h, raw) {
+    if (!h.n) numberLines();
+    kept = { h, raw };
+    entryEl.classList.add('kept');
+    keptNoEl.textContent = '#' + h.n;
+    keptNoEl.hidden = false;
+    exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+    // ((1.17.1, the owner's request of 11-29 15:48) the answer at most one line high, two where the history has room (a phone of
+    // 412 × 915: 356 px), so that the history keeps about its room; a longer one is cut with "…", ⤢ shows it all)
+    entryEl.style.setProperty('--kept-lines', histEl.clientHeight >= 300 ? '2' : '1');
+    msgEl.textContent = ''; msgEl.className = 'msg';
+    parsedEl.textContent = '';
+    // (the marks of the lines whose answers were tapped into it go, as when the field was emptied after =: the calculation is done)
+    if (tapMarks.length) { tapMarks = []; paintTapMarks(); }
+    let t = displayResult(h);
+    if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
+    showResult(previewEl, t);
+    fitMatrices(previewEl);
+    keptCut();
+    // (made to fit again at its new size: the preview grows into it in .16 s, style.css)
+    setTimeout(() => { if (kept && kept.h === h) { fitMatrices(previewEl); keptCut(); } }, 220);
+    const notes = (h.msgs || []).filter((m) => m && m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
+    if (notes.length) { msgEl.textContent = notes.join(' '); msgEl.className = 'msg'; }
+    wholeBtn.hidden = false;
+    plotBtnEl.hidden = true;
+    updateSuggest(false);
+    updateNextBox();
+    autosize();
+  }
+  // ((1.17.1, the owner's request of 11-29 15:48) the kept expression in one line, as high as one typed line: smaller letters to fit
+  // the width, down to 70 % as while typing, then cut with a soft edge on the right and scrolled sideways with a finger; its start
+  // in sight. Its number (#n) is before it (style.css: the box of the field is a row then), in the middle of its line, and ⤢ is
+  // at its right end, so that the row above the field holds nothing more than while typing
+  function keptFit() {
+    const base = 26 * textScale(), min = base * 0.7;
+    let fs = base;
+    if (exprEl.style.width) exprEl.style.width = '';
+    exprEl.style.fontSize = fs + 'px';
+    exprEl.style.height = 'auto';
+    while (exprEl.scrollWidth > exprEl.clientWidth + 1 && fs > min + 0.05) { fs = Math.max(min, fs * 0.93); exprEl.style.fontSize = fs.toFixed(2) + 'px'; }
+    exprEl.style.height = exprEl.scrollHeight + 'px';
+    exprEl.style.overflowY = 'hidden';
+    const lh = parseFloat(getComputedStyle(exprEl).lineHeight) || fs * 1.25;
+    keptNoEl.style.marginTop = Math.max(0, Math.round(2 + (lh - keptNoEl.offsetHeight) / 2)) + 'px';
+    wholeBtn.hidden = false;
+    exprEl.style.marginRight = (wholeBtn.offsetWidth + 8) + 'px';
+    wholeBtn.style.top = Math.round(exprEl.offsetTop + 2 + (lh - wholeBtn.offsetHeight) / 2) + 'px';
+    exprEl.scrollLeft = 0;
+    const sc = exprEl.parentNode;
+    if (sc && sc.scrollLeft) sc.scrollLeft = 0;
+    edgeFade(exprEl);
+  }
+  // how: 'type' (what is typed takes the place of the expression: the caller sets the field), 'edit' (the expression stays to be
+  // changed), 'clear' (the field is emptied); quiet: no move of the line
+  function releaseKept(how, quiet) {
+    if (!kept) return;
+    const h = kept.h;
+    kept = null;
+    entryEl.classList.remove('kept');
+    keptNoEl.hidden = true;
+    exprEl.style.marginRight = ''; wholeBtn.style.top = '';
+    if (wrapMode() === 'edge') exprEl.classList.remove('cut-l', 'cut-r'); else edgeFade(exprEl);
+    const it = Array.from(histEl.querySelectorAll(':scope > .h-item.h-kept')).find((x) => x._h === h);
+    if (it) {
+      it.hidden = false;
+      it.classList.remove('h-kept');
+      fitMatrices(it);
+      placeNumbers();
+      if (!quiet && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        it.classList.add('h-back');
+        setTimeout(() => it.classList.remove('h-back'), 320);
+      }
+      if (histPinned) histEl.scrollTop = histEl.scrollHeight;
+    }
+    previewEl.classList.remove('kept-cut', 'kept-more', 'kept-mx'); previewEl.style.maxHeight = '';
+    if (how === 'clear') { exprEl.value = ''; showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
+    else if (how === 'edit') exprChanged();
+    else { previewEl.textContent = ''; msgEl.textContent = ''; msgEl.className = 'msg'; }
+    saveDraft();
+  }
+  window.addEventListener('resize', () => { if (kept) { keptFit(); fitMatrices(previewEl); keptCut(); } }); // (turned, a split screen: fitted to the new width)
+  // ((1.17.1, the owner's request of 11-29 15:48) the kept answer as high as its lines allow (one, or two where the history has
+  // room): when it is longer, only its start is seen and it says so: a number with a power of ten keeps "× 10ⁿ" in sight and its
+  // digits end with "…" (≈ 3.273 39… × 10¹⁵⁰, never a number that looks smaller); another answer ends with "…" where it is cut
+  function keptCut() {
+    if (!kept) return;
+    previewEl.classList.remove('kept-cut', 'kept-more');
+    previewEl.style.maxHeight = '';
+    // (a matrix: as large and as high as the preview while typing, and it scrolls, style.css; ⤢)
+    previewEl.classList.toggle('kept-mx', !!previewEl.querySelector('.mx'));
+    if (previewEl.classList.contains('math') || previewEl.classList.contains('kept-mx')) return;
+    const first = previewEl.querySelector('.r-line');
+    if (!first) return;
+    const n = parseInt(getComputedStyle(entryEl).getPropertyValue('--kept-lines'), 10) || 1;
+    const lh = parseFloat(getComputedStyle(first).lineHeight) || 0;
+    if (lh) { previewEl.style.maxHeight = Math.ceil(n * lh) + 'px'; previewEl.style.setProperty('--kept-lh', lh + 'px'); }
+    // (too high, or a line that does not break wider than the screen)
+    const over = () => previewEl.scrollHeight > previewEl.clientHeight + 2 || Array.from(previewEl.querySelectorAll(':scope > .r-line')).some((l) => l.scrollWidth > l.clientWidth + 2);
+    if (!over()) return;
+    previewEl.classList.add('kept-cut');
+    for (const l of previewEl.querySelectorAll(':scope > .r-line')) {
+      const ex = l.querySelector(':scope > .r-exp');
+      if (!ex) continue;
+      if (!l.querySelector(':scope > .r-man')) {
+        const man = el('span', { class: 'r-man' });
+        while (l.firstChild && l.firstChild !== ex) man.append(l.firstChild);
+        l.insertBefore(man, ex);
+      }
+      l.classList.add('r-pow');
+      // (its digits first smaller, down to 60 %, so that some of them are seen beside the power with large text)
+      const man = l.querySelector(':scope > .r-man');
+      let k = parseFloat(l.style.fontSize) || 1;
+      for (let i = 0; i < 6 && k > 0.6 && man.scrollWidth > man.clientWidth + 1; i++) {
+        k = Math.max(0.6, k * (man.clientWidth + l.clientWidth) / (man.scrollWidth + l.clientWidth) - 0.01);
+        l.style.fontSize = k.toFixed(3) + 'em';
+      }
+    }
+    if (over()) previewEl.classList.add('kept-more');
+  }
+  // (from saveHistory) a line kept that is no longer the newest one (another line came by other means) or that is gone
+  function keptStillNewest() {
+    if (!kept) return;
+    if (history.indexOf(kept.h) < 0) { kept.h = null; releaseKept('clear', true); return; }
+    if (history[history.length - 1] !== kept.h) releaseKept('clear');
+  }
+
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
@@ -4316,6 +4625,8 @@
   }
   // (asRef, 1.16.0 feature/hist-excel: "#12", the line by its number, instead of its value; the same taps and marks)
   function insertResult(h, asRef) {
+    if (kept && tgt() === exprEl) releaseKept('clear'); // ((1.17.1) an answer tapped after =: a new calculation with its value)
+    if (autoFolded && keysFolded) foldKeys(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
     const t = asRef ? '#' + h.n : insertText(h);
     if (t === null) { toast(tr('This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
     const f = tgt(), text = asRef ? t : toDisplay(t);
@@ -4388,7 +4699,7 @@
     if (!history.length) {
       // nothing calculated yet: say what to do and offer a few examples to try
       const chips = el('div', { class: 'ex-chips' });
-      for (const x of STARTERS) chips.append(tapButton({ class: 'ex-chip', text: toDisplay(x) }, () => { setExpr(x); focusExpr(); }));
+      for (const x of STARTERS()) chips.append(tapButton(Object.assign({ class: 'ex-chip' + (x.expr ? '' : ' ex-open'), text: x.expr ? toDisplay(x.expr) : x.label }, x.say ? { 'aria-label': x.say + ' (' + toDisplay(x.expr) + ')', title: x.say } : {}), () => runStarter(x)));
       histEl.append(el('div', { class: 'empty' },
         el('div', { class: 'empty-t', html: tr('Type an expression and press <b>=</b>: the results stay here', '式を入力して <b>=</b> を押すと、ここに結果が残ります') }),
         el('div', { class: 'empty-sub', text: tr('Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップで式に挿入、長押しでコピーできます。') }),
@@ -4457,6 +4768,7 @@
     // ((1.16.2, R3) the expression with the groups of digits of the answers, 17,400,353,377,512 / 3: only as shown)
     const item = el('div', { class: 'h-item' + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, el('span', { class: 'wr', text: groupText(prettyExpr(toDisplay(h.expr)), true) })), res);
     item._h = h;
+    if (kept && kept.h === h) { item.hidden = true; item.classList.add('h-kept'); } // ((1.17.1) in the field for now)
     if (h.fs && h.fs !== 1) item.style.setProperty('--lfs', String(h.fs)); // (1.16.2, Z4: the size of this line)
     placeNumbers(); // (1.16.2, R4)
     if (histEdit && histEdit.h === h) queueLive(); // (1.16.2, E)
@@ -4522,6 +4834,8 @@
   // A matrix that is wider than the place it is shown in gets smaller characters (down to 60 %);
   // if it is still too wide it can be moved sideways.
   function fitMatrices(root) {
+    const inHist = root === histEl || !!(root.closest && root.closest('#history'));
+    if (inHist) oneLinesOff(root); // ((1.17.1, C①) measured in two rows first)
     fitLines(root); // (1.15.0: and the lines of the results)
     for (const g of root.querySelectorAll('.mx')) {
       g.style.fontSize = '';
@@ -4531,8 +4845,41 @@
         g.style.fontSize = (0.84 * scale).toFixed(3) + 'em'; // 0.84em is the size in style.css
       }
     }
+    if (inHist) oneLines(root);
     fadesIn(root); // (1.16.2, S2, S3)
-    if (root === histEl || (root.closest && root.closest('#history'))) placeNumbers(); // ((1.16.3, W2) ⤢ where something goes past the edge)
+    if (inHist) placeNumbers(); // ((1.16.3, W2) ⤢ where something goes past the edge)
+  }
+  // ((1.17.1, the owner's request of 11-29 16:03 (C①)) a short line of the history in one row: "#12  12 × 7 = 84", when its expression
+  // and its answer fit in one row at the size of now (nothing made smaller for it). Two rows as before for a line that does not
+  // fit, a matrix or math notation, the exact and the approximate answers, a note, a message, the line being edited (and the line
+  // kept in the field, until it is drawn). Taps, touching and holding, the number, the menu, a star, searching and choosing lines
+  // are those of the line as before (style.css: the expression takes the room left of the answer)
+  const oneItems = (root) => (root.classList && root.classList.contains('h-item') ? [root] : Array.from(root.querySelectorAll('.h-item')));
+  function oneLinesOff(root) { for (const it of oneItems(root)) if (it.classList.contains('h-one')) it.classList.remove('h-one'); }
+  function oneLineMay(it) {
+    const h = it._h;
+    if (!h || h.note || it.hidden || it.classList.contains('editing') || it.classList.contains('live') || !it.offsetParent) return false;
+    if (it.querySelector(':scope > .h-msg, :scope > .h-note, :scope > .h-live, .mx, .math, .katex')) return false;
+    const res = it.querySelector(':scope > .h-res');
+    if (!res || res.classList.contains('two') || res.classList.contains('brk')) return false;
+    const lines = res.querySelectorAll(':scope > .r-line');
+    if (lines.length !== 1 || lines[0].textContent.length > 60) return false;
+    const base = lines[0].classList.contains('r-ap') ? 0.86 : 1, f = lines[0].style.fontSize ? parseFloat(lines[0].style.fontSize) : 1;
+    return f >= base - 0.001; // (an answer made smaller to fit the width is a long one)
+  }
+  function oneLines(root) {
+    const cand = oneItems(root).filter(oneLineMay);
+    if (!cand.length) return;
+    for (const it of cand) it.classList.add('h-one');
+    // (the expression gives way to the answer: an answer too wide leaves it cut)
+    // (measured by the width of its text: what goes past the left edge of a box aligned right is not in its scrollWidth)
+    const no = cand.filter((it) => {
+      const ex = it.querySelector(':scope > .h-expr'), wr = ex && ex.querySelector(':scope > .wr');
+      if (!ex || !wr || ex.clientWidth < 8) return true;
+      const star = it.classList.contains('starred') ? parseFloat(getComputedStyle(ex).fontSize) * 1.3 : 0;
+      return wr.getBoundingClientRect().width + star > ex.clientWidth + 0.5;
+    });
+    for (const it of no) it.classList.remove('h-one');
   }
   // (1.16.2, S2 and S3, the review of 11-24 22:22) what is wider than the screen (a matrix, an answer or an expression in math
   // notation) scrolls sideways with a finger, and a soft edge shows on the side where more is hidden (cut-l, cut-r)
@@ -4542,7 +4889,7 @@
     b.classList.toggle('cut-l', more && b.scrollLeft > 2);
     b.classList.toggle('cut-r', more && b.scrollLeft < b.scrollWidth - b.clientWidth - 2);
   }
-  const FADE_SEL0 = '#mathview, .mx, .h-res.math, .preview.math, .wv-box';
+  const FADE_SEL0 = '#mathview, .mx, .h-res.math, .preview.math, .wv-box, .entry.kept #expr';
   // ((1.16.3, F1) with "after N characters" and "never": also the expressions, the answers, the result under the field and the
   // boxes to type in)
   const FADE_SEL1 = FADE_SEL0 + ', .h-expr, .h-res, .preview, .r-line.math, .wscroll, #expr, .h-cell';
@@ -4590,6 +4937,8 @@
       for (const it of histEl.querySelectorAll('.h-item')) {
         const no = it.querySelector(':scope > .h-no'), res = it.querySelector(':scope > .h-res');
         if (!no || !res || !res.offsetParent) continue;
+        // ((1.17.1, C①) a line in one row: its number in the row, nothing to place)
+        if (it.classList.contains('h-one') && !it.classList.contains('editing') && !it.classList.contains('live')) { if (no.style.top) no.style.top = ''; it.classList.remove('wv-on'); if (it.style.minHeight) it.style.minHeight = ''; continue; }
         const line1 = res.querySelector('.r-line') || res;
         let first = line1.getClientRects()[0];
         if (!first) continue;
@@ -4635,6 +4984,7 @@
     for (const it of histEl.querySelectorAll('.h-item')) {
       if (it._h !== h) continue;
       if (h.fs && h.fs !== 1) it.style.setProperty('--lfs', String(h.fs)); else it.style.removeProperty('--lfs');
+      fitLines(it); // ((1.17.0) its answer made to fit its new size)
     }
     placeNumbers();
   }
@@ -4712,7 +5062,7 @@
     else if (a === 'f-subst') openForm('subst', { f: fx, focus: 'a' });
     else if (a === 'details') openDetails(h);
     else if (a === 'whole') openWhole(h);
-    else if (a === 'copy-res') copyText(copyResultText(h));
+    else if (a === 'copy-res') { copyText(copyResultText(h)); reviewMoment('copy'); } // ((1.17.0, item 2) a moment that worked: the review)
     else if (a === 'copy-expr') copyText(h.expr);
     else if (a === 'edit') startHistEdit(h);
     else if (a === 'digits') recalcWithDigits(h);
@@ -4800,6 +5150,10 @@
       return out.slice(0, 6);
     }
     if (outerParens(t) && UNIT_RES.test(t.slice(1, -1))) t = t.slice(1, -1);
+    // ((1.17.0, item 6 of the list, the owner's choice of 11-29 00:30) money: to "Split the bill" and "Price: discount and tax"
+    // with its value, and to the conversion of currencies (until now a sum of money had no next step at all)
+    const money = moneyOf(t);
+    if (money) return [D, { id: 'split', label: tr('Split the bill', '割り勘'), money }, { id: 'price', label: tr('Price: discount and tax', '値段：割引と税'), money }, { id: 'convert', label: tr('Convert…', 'ほかの単位に換算…') }];
     if (UNIT_RES.test(t) && !/[πℯ]/u.test(t)) return [D, { id: 'convert', label: tr('Convert…', 'ほかの単位に換算…') }];
     const num = plainNumber(h);
     const SCI = { id: 'sci', label: tr('Scientific', '指数表記'), expr: t, opts: { notation: 'pure', approx: 'approx', fraction: 'decimal' }, note: tr('Scientific', '指数表記') };
@@ -4822,10 +5176,41 @@
     if (/^[\d\s+\-−×*/^().·√∛πℯ⁰¹²³⁴⁵⁶⁷⁸⁹=]+$/u.test(h.result) && /\d|π|ℯ/u.test(h.result)) return [D, { id: 'dec', label: tr('As a decimal', '小数で'), expr: t, opts: { approx: 'approx', fraction: 'decimal' }, note: tr('As a decimal', '小数で') }];
     return [];
   }
+  // (1.17.0, item 6) an amount of money as the engine writes it ("¥1782", "$12.50", "1782 JPY"): { v: '1782', code: 'JPY' } or null
+  const MONEY_SYM = { '¥': ['JPY', 'CNY'], $: ['USD', 'CAD', 'AUD', 'NZD', 'TWD', 'HKD', 'SGD', 'MXN'], '€': ['EUR'], '£': ['GBP'], '₩': ['KRW'], '₹': ['INR'] };
+  function moneyOf(t) {
+    const s = String(t || '').replace(/^\((.*)\)$/, '$1').replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
+    let m = /^([¥$€£₩₹])\s?(-?\d+(?:\.\d+)?)$/.exec(s);
+    if (m) { const list = MONEY_SYM[m[1]]; return { v: m[2], code: list.indexOf(MONEY().cur) >= 0 ? MONEY().cur : list[0] }; }
+    m = /^(-?\d+(?:\.\d+)?)\s+(JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD|NZD|HKD|SGD)$/.exec(s);
+    return m ? { v: m[1], code: m[2] } : null;
+  }
+  // a tool opened with some of its values (kept as the tool keeps what is typed in it)
+  function toolWith(id, vals, open) { store.set('qalc.tool.' + id, Object.assign({}, store.get('qalc.tool.' + id, null) || {}, vals)); open(); }
+  // (1.17.0, item 6) the conversion opened on the value and the unit of an answer (until now on what it showed the last time)
+  async function convertWith(h) {
+    const t = insertText(h) || '', money = moneyOf(t);
+    let x = money ? { v: money.v, unit: money.code } : await answerNumber(h);
+    if (!x || !x.unit) { openConverter(); return; }
+    let units = [];
+    try { units = await loadCatalog('units'); } catch (e) { units = []; }
+    const it = units.find((u) => u.name === x.unit || u.abbr === x.unit || u.display === x.unit);
+    if (!it) { openConverter(); return; }
+    const kind = JP_UNIT_KIND[it.name] || JP_UNIT_KIND[it.abbr] || Object.keys(KIND_ALIASES).find((k) => KIND_ALIASES[k].indexOf(it._top) >= 0) || it._top;
+    const saved = store.get('qalc.conv', null) || {};
+    store.set('qalc.conv', Object.assign({}, saved, { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) }));
+    openConverter();
+  }
   async function runStep(h, s) {
+    await runStepOnly(h, s);
+    reviewMoment('step'); // ((1.17.0, item 2) a next step used: a moment that worked, for the review)
+  }
+  async function runStepOnly(h, s) {
     if (s.id === 'details') { openDetails(h); return; }
     if (s.id === 'graph') { const fx = functionOfX(h); if (fx && !(await graphOf(fx))) openPlotWith(fx); return; }
-    if (s.id === 'convert') { openConverter(); return; }
+    if (s.id === 'convert') { await convertWith(h); return; }
+    if (s.id === 'split') { toolWith('split', { total: decSign(s.money.v) }, openSplitTool); return; }
+    if (s.id === 'price') { toolWith('price', { price: decSign(s.money.v) }, openPriceTool); return; }
     if (s.opts) { await keepWithOpts(s.expr, s.opts, s.note); return; }
     commit(s.expr); // (1.16.0, R5: the field is not touched)
   }
@@ -5238,10 +5623,12 @@
   // "Editing #51" (the region keeps its name); the tip of the first time is short and goes when the line is changed.
   editBand.append(el('span', { class: 'hedit-main' }, el('span', { class: 'hedit-t', text: tr('Editing a line of the history', '履歴の行を直しています') }),
     tapButton({ class: 'btn hedit-new', type: 'button', text: tr('As a new line', '新しい行にする') }, () => endHistEdit(true))),
-    tapButton({ class: 'icon-btn hedit-x', type: 'button', text: '✕', 'aria-label': tr('Stop editing (nothing changes)', '直すのをやめる（何も変わりません）') }, () => endHistEdit(false)),
+    // ((1.17.1, item 15 of the list for 1.17, the owner's report and choice of 11-29) "Cancel" in words: the owner did not find the
+    // small ✕ at the right of the band)
+    tapButton({ class: 'btn hedit-x hedit-cancel', type: 'button', text: tr('Cancel', 'やめる'), 'aria-label': tr('Stop editing (nothing changes)', '直すのをやめる（何も変わりません）') }, () => endHistEdit(false)),
     el('span', { class: 'hedit-n', hidden: true }),
     // (1.16.0, the review of 11-24, R9: until 1.14 touching an expression put it into the field for a new line; shown once)
-    el('span', { class: 'hedit-tip', hidden: true, text: tr('Touching an expression edits its line; = replaces it.', '式のタップはその行を直します。= で置き換わります。') }));
+    el('span', { class: 'hedit-tip', hidden: true, text: tr('Touching an expression edits its line; = replaces it. Cancel, Back, AC or Esc stops (the history stays as it is).', '式のタップはその行を直します。= で置き換わります。やめる・戻る・AC・Esc でやめられます（履歴は変わりません）。') }));
   $('.entry').insertBefore(editBand, $('.entry').firstChild);
   // (1.16.2, M1, the owner's report of 11-24 18:50) An answer tapped into the empty field makes a new line with its value
   // (= adds a line), but where the answer looks like its expression (a matrix of x/… with x not defined) it could not be
@@ -5285,6 +5672,7 @@
   }
   function startHistEdit(h) {
     if (history.indexOf(h) < 0) return;
+    if (kept) releaseKept('clear'); // ((1.17.1) the field empty under the band, as it was kept back by ✕)
     if (histSel) closeHistSelect();
     hideFromBand(); // (1.16.2, M1)
     if (!histEdit) histEdit = { h, keep: exprEl.value };
@@ -5731,6 +6119,7 @@
   let sheetResolve = null;
   function sheet(title, actions) {
     if (sheetResolve) closeSheet(null);
+    if (kept) releaseKept('clear'); // ((1.17.1) the field is left: the line back in the history)
     return new Promise((resolve) => {
       const sh = $('#sheet');
       sh.textContent = '';
@@ -5802,6 +6191,7 @@
     }
   }
   function openDrawer() {
+    if (kept) releaseKept('clear');
     $('#drawer').classList.add('open'); $('#drawer').inert = false; $('#scrim').classList.add('show');
     // the note on the moved items is shown once: seen when the menu is opened with it
     if ($('#drawer .moved-note')) store.set('qalc.moved112', true);
@@ -5821,6 +6211,7 @@
       ['h-search', tr('Search the history', '履歴を検索')],
       ['h-select', tr('Select lines: sum, average, copy', '行を選んで合計・平均・コピー')],
       ['export', tr('Export the history (CSV file)', '履歴を書き出す（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
+      ['import', tr('Read a history file (CSV file)', '履歴を読み込む（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
       ['clear', tr('Clear the whole history', '履歴をすべて消去')]]);
     if (k === 'h-search') openHistSearch();
     else if (k === 'h-select') openHistSelect();
@@ -5843,6 +6234,7 @@
     else if (k === 'language') chooseLanguage();
     else if (k === 'pro') openPro();
     else if (k === 'export') exportHistory();
+    else if (k === 'import') importHistory();
     else if (k === 'history') historyActions();
     else if (k === 'clear') {
       if (!history.length) { toast(tr('The history is empty', '履歴はありません'), 1400); return; }
@@ -5863,6 +6255,7 @@
   const panelStack = [];
   const panels = {};
   function panel(id, title, build) {
+    if (kept && id !== 'whole') releaseKept('clear'); // ((1.17.1) another screen; ⤢ of the kept line keeps it)
     let p = panels[id];
     if (!p) {
       const body = el('div', { class: 'panel-body' });
@@ -5873,6 +6266,7 @@
       document.body.append(p.node);
       panels[id] = p;
       build(p);
+      pinAnswer(p); // ((1.17.1, C②) the main answer at the bottom while its card is out of sight)
       // "?" (1.12.0, H): the section of the user manual about this panel or tool, at the right end
       if (HELP[id] !== undefined) {
         bar.append(el('button', { class: 'icon-btn help-btn', 'aria-label': tr('How to use this (opens the user manual)', '使い方（説明書を開く）'),
@@ -5888,9 +6282,79 @@
       document.body.append(p.node);
       p.body.scrollTop = y;
     }
-    requestAnimationFrame(() => { p.node.classList.add('open'); fitTitle(p); });
+    requestAnimationFrame(() => { p.node.classList.add('open'); fitTitle(p); if (p.pinLater) p.pinLater(); });
     panelStack.push(p);
     return p;
+  }
+  // ((1.17.1, the owner's request of 11-29 16:03 (C②)) In a tool with a card of results (the shapes, the tank, the conversions, the
+  // statistics, the money tools…), while the main answer of the card is out of sight (scrolled away, the fields typed at the top
+  // of a long screen), it is shown in one line at the bottom (just above the phone's keyboard when it is open): "Volume 1,234 L ↓".
+  // A tap brings the card into sight. Not shown while the card is seen, before there is an answer (nothing typed: the gray
+  // answers of the example sizes), or with an error: never twice on the screen. It is not read out at each change (no live
+  // region: the card itself says the new answers, as before); its name says where it leads
+  function pinAnswer(p) {
+    const pin = el('button', { class: 'pin-ans', type: 'button', hidden: true });
+    p.node.append(pin);
+    let target = null, queued = false;
+    const mainRow = () => {
+      const ex = p.body.querySelector('.geo-ex-note:not([hidden])');
+      if (ex && ex.offsetParent) return null; // (the gray example sizes: no answer of one's own yet)
+      for (const o of p.body.querySelectorAll('.geo-out')) {
+        if (o.hidden || o.classList.contains('bad') || !o.offsetParent) continue;
+        const row = o.querySelector('.geo-row'), v = row && row.querySelector('.geo-val');
+        if (row && v && v.textContent.trim() && row.offsetParent) return row;
+      }
+      return null;
+    };
+    const update = () => {
+      queued = false;
+      let row = p.node.classList.contains('open') ? mainRow() : null, dir = '';
+      if (row) {
+        const b = p.body.getBoundingClientRect(), r = row.getBoundingClientRect(), bottom = b.bottom - (pin.hidden ? 0 : pin.offsetHeight);
+        const seen = Math.min(r.bottom, bottom) - Math.max(r.top, b.top);
+        if (seen >= Math.min(r.height, 44) * 0.6) row = null; // (seen: no line at the bottom)
+        else dir = r.top >= bottom ? '↓' : '↑';
+      }
+      if (row) {
+        const nm = row.querySelector('.geo-name'), first = nm ? Array.from(nm.childNodes).filter((n) => n.nodeType === 3 || (n.tagName && n.tagName !== 'SMALL')).map((n) => n.textContent).join('').trim() : '';
+        const val = pinValue(row);
+        if (pin._t !== first + '\u0000' + val + dir) {
+          pin._t = first + '\u0000' + val + dir;
+          pin.textContent = '';
+          pin.append(el('span', { class: 'pin-name', text: first }), el('span', { class: 'pin-val', text: val }), el('span', { class: 'pin-dir', 'aria-hidden': 'true', text: dir }));
+          pin.setAttribute('aria-label', trf('{0} {1}: go to the result', '{0} {1}：結果へ移動', first, val));
+        }
+        target = row;
+      }
+      if (pin.hidden === !row) return;
+      pin.hidden = !row;
+      p.node.classList.toggle('has-pin', !!row);
+    };
+    // (the value as shown, in plain text: an exact value in math notation and its approximation → the approximation)
+    const pinValue = (row) => {
+      const v = row.querySelector('.geo-val');
+      let t = v.querySelector('.katex') ? row.dataset.value || '' : v.textContent;
+      if (!t) { const c = v.cloneNode(true); c.querySelectorAll('.katex-mathml, .sr-only, annotation').forEach((x) => x.remove()); t = c.textContent; }
+      t = t.replace(/\s+/g, ' ').trim();
+      const i = t.lastIndexOf('≈');
+      if (i > 0) t = t.slice(i);
+      return t.replace(/^=\s*/, '');
+    };
+    const later = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    p.pinLater = later;
+    p.body.addEventListener('scroll', later, { passive: true });
+    new MutationObserver(later).observe(p.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('resize', later);
+    if (window.visualViewport) {
+      const kb = () => { const d = Math.max(0, Math.round(window.innerHeight - visualViewport.height - visualViewport.offsetTop)); pin.style.bottom = d ? d + 'px' : ''; later(); };
+      visualViewport.addEventListener('resize', kb);
+      visualViewport.addEventListener('scroll', kb);
+    }
+    pin.addEventListener('click', () => {
+      if (!target || !target.isConnected) return;
+      target.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      try { target.focus({ preventScroll: true }); } catch (e) { }
+    });
   }
   // ((1.16.3, T1, the review of 11-25 07:40) a long title of a panel on two lines in a bar as high as it needs, smaller letters
   // (down to 13 px) when two lines are not enough, and only then "…": "Einheiten und Währungen umrechnen" at 320 px with large
@@ -5919,7 +6383,29 @@
   // ---------------------------------------------------------- examples
   // Expressions to try: tapping one puts it into the input field (the preview then shows the result).
   // They are written as the on-screen keys write them (×, −, π); a phone keyboard's * and - work too.
-  const STARTERS = ['60 mph to km/h', tr('100 USD to EUR', '100 USD to JPY'), 'solve(x^2 − 5x + 6 = 0)', 'diff(x^3)'];
+  // (1.17.0) options for the next = only (an example of the first screen)
+  // ((1.17.1, the review of 1.17.0, LOW) with the expression they belong to: an example tapped while another calculation ran
+  // (commit returns at once) left them for the next calculation, which came out in decimals once)
+  let nextOpts = null;
+  function takeNextOpts(raw) { const o = nextOpts && nextOpts.raw === raw ? nextOpts.opts : {}; nextOpts = null; return o; }
+  // ((1.17.0, item 3 of the list, the owner's choice of 11-29 00:30) the examples of the first screen, by language: a price with a
+  // discount or a tip, a conversion of units of that country, a loan (the tool, opened with its values) and a graph; a tap
+  // works the expression out at once (with its next steps), opens the tool or draws the graph. Until then 60 mph to km/h,
+  // 100 USD to JPY, solve(x^2 − 5x + 6 = 0) and diff(x^3), put into the field only
+  const STARTERS = () => {
+    const L = { ja: ['1980 − 10%', tr('1980 yen, 10% off', '1980 円の 10% 引き'), '30 坪 to m²', tr('30 tsubo in square metres', '30 坪を平方メートルに'), [tr('Loan 30,000,000 · 35 years', 'ローン 3000 万円・35 年'), { amount: '30000000', rate: '1', years: '35', method: 'equal' }]],
+      en: ['48 + 20%', tr('48 and a tip of 20%', '48 に 20% のチップ'), '60 mph to km/h', '', [tr('Loan 300,000 · 30 years', 'ローン 30 万・30 年'), { amount: '300000', rate: '6', years: '30', method: 'equal' }]],
+      'zh-TW': ['1980 − 10%', '', '30 坪 to m²', '', [tr('Loan 10,000,000 · 30 years', 'ローン 1000 万・30 年'), { amount: '10000000', rate: '2', years: '30', method: 'equal' }]],
+      ko: ['35000 − 10%', '', '100 km to mi', '', [tr('Loan 300,000,000 · 30 years', 'ローン 3 億・30 年'), { amount: '300000000', rate: '4', years: '30', method: 'equal' }]] }[LANG]
+      || ['80 − 15%', '', '100 km to mi', '', [tr('Loan 200,000 · 25 years', 'ローン 20 万・25 年'), { amount: '200000', rate: '3.5', years: '25', method: 'equal' }]];
+    return [{ expr: L[0], say: L[1] }, { expr: L[2], say: L[3] }, { tool: 'loan', label: L[4][0], vals: L[4][1] }, { graph: 'x^2 − 2x', label: '📈 y = x² − 2x' }];
+  };
+  function runStarter(x) {
+    // (a price and a percentage as a decimal, as money is read: 48 + 20% = 57.6, not 288/5 = 57.6)
+    if (x.expr) { setExpr(x.expr); nextOpts = /%/.test(x.expr) ? { raw: exprEl.value.trim(), opts: { fraction: 'decimal' } } : null; commit(); return; }
+    if (x.tool === 'loan') { toolWith('loan', Object.assign({}, x.vals, { amount: decSign(x.vals.amount), rate: decSign(x.vals.rate) }), openLoanTool); return; }
+    if (x.graph) openPlotWith(x.graph);
+  }
   // [title, [[expression, note], ...]]; a few expressions differ by language (the currencies)
   const EXAMPLES = [
     [tr('Basics', '基本の計算'), [
@@ -18704,6 +19190,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   hsInput.addEventListener('input', () => { histQuery = hsInput.value; filterHistory(); });
   function openHistSearch() {
     if (!proGate('history_tools')) return;
+    if (kept) releaseKept('clear');
     closeHistSelect();
     drawAllOlder();
     document.body.classList.add('hsearching');
@@ -18747,8 +19234,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   selBar.append(selInfo, el('div', { class: 'hs-btns' },
     el('button', { class: 'btn', type: 'button', text: tr('Copy', 'コピー'), onclick: () => copySelected() }),
     tblBtn,
-    // (1.16.2, Z4) the text size of the lines selected
-    el('button', { class: 'btn', type: 'button', text: tr('Text size', '文字の大きさ'), onclick: () => lineSizeSheet(history.filter((h) => histSel && histSel.has(h))) }),
+    // ((1.17.0, items 4 and 7 of the list for 1.17, the owner's choice of 11-29 00:30) ⋯: the lines selected to the statistics, to
+    // a graph and to the calculation notes, and the text size of 1.16.2 (Z4): four buttons as before, which fit in German too)
+    el('button', { class: 'btn hs-more', type: 'button', text: '⋯', 'aria-label': tr('More: statistics, graph, calculation notes, text size', 'その他：統計・グラフ・計算メモ・文字の大きさ'), onclick: () => selMore() }),
     el('button', { class: 'btn primary', type: 'button', text: tr('Done', '終わる'), onclick: () => closeHistSelect() })));
   document.body.append(selBar);
   // (1.16.0, fix/hist-selbar) the history ends above the bar however high it is (its buttons beside the numbers or under them,
@@ -18758,6 +19246,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   let selLast = null;
   function openHistSelect(first) {
     if (!proGate('history_tools')) return;
+    if (kept) releaseKept('clear');
     selLast = null;
     closeHistSearch();
     endHistEdit(true); // (1.15.0: selecting lines ends the editing of one; its expression stays in the field)
@@ -18835,10 +19324,81 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     selInfo.append(row(tr('Sum', '合計'), r, 'sum'));
     if (avg.ok && avg.result && !avg.timeout) selInfo.append(row(tr('Average', '平均'), avg, 'avg'));
   }
+  // (1.17.0, items 4 and 7) the value of an answer as a number for the statistics and a graph: { v (as the engine writes it), unit }
+  // or null. A fraction as a decimal (as tableAnswer); money and a unit apart ("¥1,782": 1782 and ¥); not a matrix, a text, a
+  // comparison, an answer shortened or of another base.
+  async function answerNumber(h) {
+    if (!h || typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return null;
+    let t = h.result.split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
+    if (/\d\s*\/\s*\d/.test(t) && !/^\[/.test(t)) {
+      const src = insertText(h);
+      const r = src ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: false }) : null;
+      if (!r || !r.ok || !r.result || r.timeout) return null;
+      t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
+    }
+    const m = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E-?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/.exec(t);
+    return m ? { v: m[2], unit: m[1] || m[3] || '' } : null;
+  }
+  // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
+  async function valueNumber(expr) {
+    const r = await Bridge.send('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }), timeout: 2000, store: false, preview: false });
+    if (!r || !r.ok || !r.result || r.timeout) return null;
+    return answerNumber({ result: String(r.result), base: 10 });
+  }
+  // the numbers of some items (the lines selected, the cells of a column): { vals: [{ x: item, v }], unit, note } (or { msg } when
+  // there are none, or their units differ)
+  async function numbersOf(items, get) {
+    const vals = [], units = new Set();
+    let skipped = 0;
+    for (const it of items) { const x = await get(it); if (x) { vals.push({ x: it, v: x.v }); units.add(x.unit); } else skipped++; }
+    if (!vals.length) return { msg: tr('None of the answers selected is a number', '選んだ答えに数がありません') };
+    if (units.size > 1) return { msg: tr('The units of the answers do not match', '答えの単位がそろっていません') };
+    const unit = Array.from(units)[0] || '';
+    const notes = [];
+    if (skipped) notes.push(trf('{0} answers that are not numbers were left out', '数でない答え {0} 個は入れていません', skipped));
+    if (unit) notes.push(trf('Without the unit ({0})', '単位（{0}）は外しました', unit));
+    return { vals, unit, note: notes.join('. ') };
+  }
+  async function selMore() {
+    const list = history.filter((h) => histSel && histSel.has(h));
+    if (!list.length) { toast(tr('Nothing is selected', '何も選ばれていません'), 1500); return; }
+    const k = await sheet(trf('{0} selected', '{0} 行を選択', list.length), [
+      ['stats', tr('See them in the statistics (the answers as data)', '統計で見る（答えをデータに）')],
+      ['graph', tr('Draw them in a graph (the number of each line and its answer)', 'グラフに描く（行の番号と答え）')],
+      ['notes', tr('Send them to the calculation notes', '計算メモに送る')],
+      ['size', tr('Text size', '文字の大きさ')]]);
+    if (!k) return;
+    if (k === 'size') { lineSizeSheet(list); return; }
+    if (k === 'notes') {
+      // each line as a line of the memo: its expression, or its answer when the expression uses other lines (ans, #12), which
+      // the memo does not have
+      const inner = (t) => { let d = 0; for (const c of t) { if (c === '(') d++; else if (c === ')' && --d < 0) return false; } return d === 0; };
+      const bare = (t) => (/^\(.*\)$/.test(t) && inner(t.slice(1, -1)) ? t.slice(1, -1) : t); // ("(6 kg)", as it is inserted: 6 kg)
+      const lines = list.slice(0, NOTE_MAX).map((h) => (/(^|[^\w])(ans\d?|#\d+)\b/.test(String(h.expr)) || !h.expr ? toDisplay(bare(insertText(h) || '')) : toDisplay(h.expr))).filter((l) => l.trim());
+      closeHistSelect();
+      const p = openNotesTool();
+      if (p.importLines) await p.importLines({ lines, csv: '', rows: null, title: tr('From the history', '履歴から'), name: '' });
+      reviewMoment('select');
+      return;
+    }
+    const got = await numbersOf(list, answerNumber);
+    if (got.msg) { toast(got.msg, 2600); return; }
+    if (k === 'graph' && got.vals.length < 2) { toast(tr('Select two lines or more to draw them', '描くには 2 行以上を選んでください'), 2400); return; }
+    closeHistSelect();
+    await numbersTo(k, got, (x) => x.n);
+    reviewMoment('select');
+  }
+  // the numbers to the statistics (one column) or to a graph (points: the number of the line or of the row, and the value)
+  async function numbersTo(k, got, xOf) {
+    if (k === 'stats') statsWith({ cols: 1, rows: got.vals.slice(0, STAT_MAX).map((q) => [toDisplay(q.v)]), mode: 'data', chart: 'hist' });
+    else await plotMatrixRows(got.vals.map((q) => [String(xOf(q.x)), q.v]));
+    if (got.note) toast(got.note, 3200);
+  }
   function copySelected() {
     const list = history.filter((h) => histSel && histSel.has(h));
     if (!list.length) { toast(tr('Nothing is selected', '何も選ばれていません'), 1500); return; }
     copyText(list.map((h) => toDisplay(h.expr) + ' ' + copyDisplayResult(h)).join('\n'));
+    reviewMoment('select'); // ((1.17.0, item 2) a moment that worked: the review)
   }
   // the answer of a line as a cell of a spreadsheet: the decimal value when there is one (1/5523 ≈ 0.000181… → 0.000181…, as
   // a spreadsheet would read 1/5523 as a date), without the groups of digits, with the decimal sign of the number format.
@@ -18882,12 +19442,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       for (const h of list) col.push(await tableAnswer(h));
       copyText(col.join('\n'));
       toast(trf('{0} answers copied as a column: paste them into a spreadsheet', '{0} 個の答えを 1 列でコピーしました（表計算ソフトに貼れます）', list.length), 2500);
+      reviewMoment('select');
       return;
     }
     const rows = [];
     for (const h of list) rows.push(tableExpr(h) + '\t' + await tableAnswer(h));
     copyText(rows.join('\n'));
     toast(trf('{0} lines copied as a table: paste them into a spreadsheet', '{0} 行を表としてコピーしました（表計算ソフトに貼れます）', list.length), 2500);
+    reviewMoment('select');
   }
   // a dialog with one line of text: the text, or null when cancelled
   function promptSheet(title, value, placeholder, okText, numeric) {
@@ -18955,7 +19517,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // 3D for those without QCalc Pro while it is left; 1.13.0 had none. 1.15.0: 1.14.0 went to the selected testers only on 11-23, before the fix of See-through, so the card
   // has both: the results easier to read, with the precision of the settings to set them back, a line of the history
   // edited in place (Try it: the newest line), and the 3D)
-  const NEWS_VERSION = '1.16';
+  // (1.17.1, item 16 of the list for 1.17, the owner's choice of 11-29: a card again, with Try it; 1.17.0 went to no one, so the card
+  // has what is new in both: the expression kept after = (the owner's request of 11-29 14:28), the ⋯ of the lines selected, the next
+  // steps of money, Keep in the history and Copy of the tools, a history file read back)
+  const NEWS_VERSION = '1.17';
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
   // tool on its distributions, on one column (histogram) and on two (the curves))
@@ -18963,16 +19528,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.16.0, 11-24: first the tools of stocks and investing, and the notes with "#3" and tables: Try it opens "Stock profit
   // and loss", and the notes (as a table with QCalc Pro))
   const NEWS = () => [
-    ['💹', tr('Stocks and investing: profit and loss with tax, average cost, the margin-call price, yield and more', '株・投資の道具：損益と税、平均取得単価、追証の株価、利回りなど'), () => { const t = TOOLS.find((x) => x[0] === 'pnl'); if (t) useTool(t); }],
-    ['▦', tr('Calculation notes: line numbers and #3, and tables with a formula column and totals', '計算メモ：行の番号と #3、式の列と合計のある表'), () => { const p = openNotesTool(); if (hasPro() && p.showTable) p.showTable(); }],
-    // (1.16.0, 11-24: the history with the ways of a spreadsheet; Try it puts the newest line into the field by its number, with
-    // its colored mark and the preview of the answer)
-    ['🕘', tr('History like a spreadsheet: tap an answer for its value, its number for #12; select to add up, copy as a table', '履歴を表計算のように：答えのタップで値、番号のタップで #12。選んで合計、表でコピー'), () => { const h = history[history.length - 1]; if (h && h.n) { setExpr(''); insertResult(h, true); } focusExpr(); }],
-    ['🔤', tr('Your variables and functions on one screen: the button "Variables" above the input field', '自分の変数と関数を 1 つの画面で：入力欄の上の「変数」のボタン'), () => { if (defCount) { store.set('qalc.lists.tab', 'defs'); openDefs(); return; } setExpr('k := 2'); Promise.resolve(commit()).then(() => { store.set('qalc.lists.tab', 'defs'); openDefs(); }); }],
-    ['💡', tr('The arguments of a function shown as you type it, under the input field', '入力中の関数の引数を、入力欄の下に表示'), () => { setExpr('normdist('); focusExpr(); }],
-    ['🎲', tr('Probability distributions: normal, binomial, Poisson, t and χ², the range shaded in a graph', '確率分布：正規・二項・ポアソン・t・χ²（範囲をグラフに色で表示）'), () => statsWith({ mode: 'dist' })],
-    ['📊', tr('Statistics: a histogram and a box plot of one column; a column read from a CSV file', '統計：1 列のデータのヒストグラムと箱ひげ図。CSV ファイルの列も読み込めます'), () => statsWith({ mode: 'data', cols: 1, chart: 'hist', rows: STAT_EX()[0][2] })],
-    ['📈', tr('Regression curves for two columns: degree 2 to 4, exponential, power and logarithmic', '2 列のデータの回帰曲線：2〜4 次・指数・累乗・対数'), () => statsWith({ mode: 'data', cols: 2, model: 'linear', rows: STAT_EX()[1][2] })]
+    // (Try it: an expression worked out, kept in the field with its answer)
+    ['🟰', tr('After =, the expression stays in the field with its answer: a number starts anew, an operator goes on from the answer', '＝ のあと、式と答えが入力欄に残ります。数字を打つと新しい計算、演算子を打つと答えから続けます'), () => { setExpr(LANG === 'ja' || LANG === 'zh-TW' ? '1980 × 3' : '48 × 3'); focusExpr(); commit(); }],
+    // ((1.17.1, the owner's request of 11-29 16:03 (C)) more room: Try it opens the settings at "Hide the keys when scrolling back")
+    ['📏', tr('More room on the screen: a short line of the history in one row, the main answer of a tool at the bottom while its card is out of sight, the keys hidden while reading back the history, two pages of keys on a large screen',
+      '画面を広く：短い計算の履歴は 1 行に、道具の主な答えはカードが見えないとき下に、履歴をさかのぼるとキーを隠す、大きい画面ではキーを 2 ページ並べる'),
+      () => { const p = openSettings(); setTimeout(() => { const i = p.inputs && p.inputs.fold_scroll, r = i && i.closest('.setting'); if (r) r.scrollIntoView({ block: 'center' }); }, 300); }],
+    // (Try it: the lines selected; the newest one chosen)
+    ['☑', tr('Selected lines to the statistics, a graph or the calculation notes: ⋯ on the bar of the lines selected', '選んだ行を統計・グラフ・計算メモへ：選んだ行のバーの ⋯ から'), () => openHistSelect()],
+    // (Try it: "Split the bill" with an amount, as from the next step of an answer in money)
+    ['💴', tr('From an amount of money: split the bill, the price with discount and tax, another currency', 'お金の答えから割り勘・値段（割引と税）・通貨の換算へ'), () => toolWith('split', { total: decSign(LANG === 'ja' || LANG === 'zh-TW' ? '12000' : LANG === 'ko' ? '120000' : '120') }, openSplitTool)],
+    ['🧰', tr('The tools: Keep in the history and Copy under the main answer', '道具：いちばん上の答えの下に「履歴に残す」「コピー」'), () => openTools()],
+    ['📥', tr('Read a history file (CSV) back, with ★ and notes (QCalc Pro)', '履歴の CSV ファイルを読み込む（★ とメモも。QCalc Pro）'), () => importHistory()],
+    ['✕', tr('Editing a line of the history: "Cancel" in words; Back, AC and Esc stop too', '履歴の行を直している途中は「やめる」で戻れます（戻る・AC・Esc でも）'), () => { const h = history[history.length - 1]; if (h) startHistEdit(h); }]
   ].filter(Boolean);
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
@@ -18989,7 +19557,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: tr('Try it', '試す'), 'aria-label': tr('Try it', '試す') + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.16.0 (user manual) ›', '1.16.0 の新しい機能（説明書）›') }, () => openManual('new-1-16'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.17.1 (user manual) ›', '1.17.1 の新しい機能（説明書）›') }, () => openManual('new-1-17'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)
@@ -19505,6 +20073,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
+          // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
+          // Keep it in the history and Copy (the other rows keep it behind a tap, as before)
+          if (i === 0 && row.expr) {
+            outs.append(el('div', { class: 'tool-acts' },
+              tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す'), 'aria-label': trf('Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { keepResult(row.expr, shownToEngine('= ' + row.value)); reviewMoment('tool'); }),
+              tapButton({ class: 'btn', text: tr('Copy', 'コピー'), 'aria-label': trf('Copy “{0}”', '「{0}」をコピー', row.name) }, () => { copyText(ungroupText(row.value)); reviewMoment('tool'); })));
+          }
         });
         if (r.table) showTable(tableBox, r.table);
       }, 120);
@@ -20589,6 +21164,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       : e === 'long' ? tr('A line is too long to read', '長すぎる行があるので読み込みませんでした')
       : e === 'empty' ? tr('There is nothing to read in it', '読み込む行がありません')
       : e === 'binary' ? tr('This is not a text file: QCalc reads .txt and .csv files', 'テキストのファイルではありません。読み込めるのは .txt と .csv のファイルです')
+      : e === 'histformat' ? tr('This is not a history file of QCalc: it has no columns Expression and Result', 'QCalc の履歴のファイルではありません（「式」と「結果」の列がありません）')
       : tr('Could not read the file', 'ファイルを読み込めませんでした');
   }
   // a sheet with only its message and OK (why a file was not read)
@@ -20608,7 +21184,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   let statImport = null;
   // the event "import" (from the phone, or from the browser's file picker in the same form)
   async function importArrived(ev) {
-    if (!ev || ev.cancelled) { statImport = null; return; }
+    // ((1.17.1, the review of 11-29 18:44, M1) a picker closed without a file ends a history import too: until then the flag stayed,
+    // and the next file opened in the calculation notes went into the history instead)
+    if (!ev || ev.cancelled) { statImport = null; clearHistImport(); return; }
     const share = ev.from === 'share';
     const forStats = !share && statImport;
     statImport = null;
@@ -20621,6 +21199,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       for (let i = 0; i < 20 && panelStack.length; i++) closePanel();
     }
     const fail = (e, n) => { if (share) openNotesTool(); messageSheet(importFailText(e, n)); };
+    // ((1.17.1, item 13) a history file: also when the page was loaded again while the file picker was open (the activity made again)
+    const forHist = !share && !forStats && (histImport || Date.now() - Number(store.get('qalc.histimport', 0)) < 600000);
+    clearHistImport();
+    if (forHist) {
+      if (ev.error) { fail(ev.error); return; }
+      let t = typeof ev.text === 'string' ? ev.text : null;
+      if (t === null) {
+        let bytes = ev.bytes;
+        if (!bytes && typeof ev.b64 === 'string') { try { const s0 = atob(ev.b64); bytes = new Uint8Array(s0.length); for (let i = 0; i < s0.length; i++) bytes[i] = s0.charCodeAt(i); } catch (e) { fail('read'); return; } }
+        if (!bytes) return;
+        if (bytes.length > IMPORT_MAX_BYTES) { fail('big'); return; }
+        const d = importDecode(bytes);
+        if (d.error) { fail(d.error); return; }
+        t = d.text;
+      }
+      if (t.length > IMPORT_MAX_BYTES) { fail('big'); return; }
+      await readHistoryFile(t);
+      return;
+    }
     if (forStats) {
       let t = typeof ev.text === 'string' ? ev.text : null;
       if (ev.error) { fail(ev.error); return; }
@@ -20891,6 +21488,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const colName = (j) => memo().table.cols[j].n || String.fromCharCode(65 + j);
       const colSheet = async (j) => {
         const t = memo().table, c = t.cols[j], acts = [['name', tr('Rename', '名前を変える')], ['f', c.f ? tr('Change the formula', '式を変える') : tr('Work it out by a formula', '式で計算する列にする')]];
+        // ((1.17.0, item 7) its values to the statistics and to a graph (the number of the row and the value))
+        acts.push(['stats', tr('See it in the statistics', '統計で見る')], ['graph', tr('Draw it in a graph (the number of each row and its value)', 'グラフに描く（行の番号と値）')]);
         if (c.f) acts.push(['typed', tr('Type its values instead', '式をやめて値を入れる')]);
         if (t.cols.length < NOTE_COLS) acts.push(['left', tr('Insert a column to the left', '左に列を入れる')], ['right', tr('Insert a column to the right', '右に列を入れる')]);
         if (j > 0) acts.push(['mleft', tr('Move left', '左へ移す')]);
@@ -20898,6 +21497,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (t.cols.length > 1) acts.push(['del', tr('Delete this column', 'この列を消す'), 'danger']);
         const k = await sheet(trf('Column “{0}”', '列「{0}」', colName(j)) + (c.f ? ' = ' + c.f : ''), acts);
         if (!k) return;
+        if (k === 'stats' || k === 'graph') {
+          const cells = [];
+          for (let i = 0; i < t.rows.length; i++) { const e = TB.ex && TB.ex[i] && TB.ex[i][j]; if (e != null) cells.push({ i, e }); }
+          const got = await numbersOf(cells, (q) => valueNumber(q.e));
+          if (got.msg) { toast(got.msg, 2600); return; }
+          if (k === 'graph' && got.vals.length < 2) { toast(tr('Two values or more are needed to draw them', '描くには値が 2 つ以上要ります'), 2400); return; }
+          await numbersTo(k, got, (q) => q.i + 1);
+          return;
+        }
         if (k === 'name') {
           const v = await promptSheet(tr('Name of the column', '列の名前'), c.n, tr('e.g. Qty', '例：数量'), tr('Save', '保存'));
           if (v === null || !v.trim()) return;
@@ -21079,6 +21687,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             paint(b, v);
           }
         }
+        TB.ex = ex; // ((1.17.0) for the statistics and the graph of a column)
         // the total and the average of each column of values (the words and the empty cells left out)
         for (let j = 0; j < nc; j++) {
           const f = TB.foot[j] || {}, parts = [];
@@ -21235,7 +21844,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (isTable()) { memo().kind = ''; save(); build(); run(0); }
         setTimeout(() => { const f = list.querySelectorAll('input')[line]; if (f) { f.scrollIntoView({ block: 'center' }); f.classList.add('note-flash'); setTimeout(() => f.classList.remove('note-flash'), 1800); } }, 150);
       };
-      const openBtn = tapButton({ class: 'btn', text: tr('Open a file', 'ファイルを開く') }, () => { statImport = null; openImportFile(); });
+      const openBtn = tapButton({ class: 'btn', text: tr('Open a file', 'ファイルを開く') }, () => { statImport = null; clearHistImport(); openImportFile(); });
       const txtBtn = tapButton({ class: 'btn', text: tr('Save as text', 'テキストで保存') + lock() }, () => exp('txt'));
       const csvBtn = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + lock() }, () => exp('csv'));
       const more = el('details', { class: 'sec-more note-more' }, el('summary', { text: tr('More ▾', '詳しく ▾') }),
@@ -21412,7 +22021,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const graph = tapButton({ class: 'btn geo-graph', text: tr('📈 Show in a graph', '📈 グラフで見る') }, () => showGraph());
       const hint = el('div', { class: 'form-hint stat-hint' });
       // (1.16.0) a column read from a CSV file (free), the table saved as a CSV file (QCalc Pro, as the other tables)
-      const csvRead = tapButton({ class: 'btn', text: tr('Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => takeCsv(text, name); openImportFile(); });
+      const csvRead = tapButton({ class: 'btn', text: tr('Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => takeCsv(text, name); clearHistImport(); openImportFile(); });
       const csvSave = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => {
         const rows = D.rows.filter((r) => String(r[0] || '').trim() || String(r[1] || '').trim()).map((r) => r.slice(0, D.cols).map((c) => String(c || '').trim()));
         saveTableCsv({ title: tr('Statistics', '統計'), name: 'statistics', head: D.cols === 2 ? ['x', 'y'] : [tr('Values', '値')], rows });
@@ -22201,6 +22810,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // a result of a tool as a line of the history, as the tool showed it ("= 8π ≈ 25.13274123")
   function keepResult(expr, shown) {
+    if (kept) releaseKept('clear');
     let t = String(shown || '').trim(), approx = false;
     if (t.indexOf('= ') === 0) t = t.slice(2);
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
@@ -22260,6 +22870,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (1.12.0, D7: "Digits of the tools" was here; feature/screen-digits: a row of "Digits shown by each tool")
     [tr('Input', '操作'), [
       ['preview', tr('Show the result while typing', '入力中に結果を表示'), 'bool'],
+      // (1.17.1, the owner's request of 11-29 14:28) as a calculator: the expression and its answer stay after =
+      ['keep_eq', tr('After =, keep the expression in the field with its answer', '＝ のあと、入力欄に式と答えを残す'), 'bool',
+        tr('A number or a function typed then starts a new calculation, an operator goes on from the answer (ans); ⌫ or a tap on the expression changes it. Off: the field is emptied after =, as up to 1.17.0',
+          '続けて数字や関数を打つと新しい計算、演算子を打つと答え（ans）から続けます。⌫ や式のタップで直せます。オフにすると、1.17.0 までのように ＝ のあと入力欄を空にします')],
+      // (1.17.1, the owner's request of 11-29 16:03 (C④)) the keys out of the way while older lines are read
+      ['fold_scroll', tr('Hide the keys when scrolling back the history', 'さかのぼるとキーを隠す'), 'bool',
+        tr('More than a screen above the newest answer with a finger: the keys fold away (as with ⌄). Back at the end, a tap on the field, ⌃ or an answer put into the field brings them back. Not in landscape or with two columns',
+          '指で履歴を 1 画面以上さかのぼると、キーを隠します（⌄ と同じ）。いちばん下まで戻る、入力欄をタップ、⌃、履歴の答えを入力欄に入れると戻ります。横向きや 2 列の画面では隠しません')],
       ['auto_ans', tr('An operator in an empty field continues from ans', '空欄で演算子を押すと ans から続ける'), 'bool'],
       ['haptics', tr('Vibrate when a key is pressed', 'キーを押したときに振動'), 'bool'],
       ['memkeys', tr('Show the memory keys (M+ M− MR MC)', 'メモリーキー（M+ M− MR MC）を出す'), 'bool'],
@@ -22647,6 +23265,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       el('div', {}, el('div', { class: 'n', text: info[1] }), el('div', { class: 'muted', text: info[2] }),
         // (1.12.0, H) how the feature is used: its section of the user manual
         tapButton({ class: 'linkish pro-how', text: tr('How to use ›', '使い方 ›'), 'aria-label': tr('How to use ›', '使い方 ›') + ' ' + info[1] }, () => { closeSheet(null); openManual(PRO_HELP[key] || 'pro'); }))));
+    if (try3dLeft()) sh.append(el('div', { class: 'pro-try', text: TRY3D_LINE() })); // ((1.17.0, item 8) the 3D graphs can still be tried once)
     sh.append(el('div', { class: 'pro-sheet-note', text: tr('One purchase unlocks every Pro feature, also those of later updates. No subscription, no ads.', '1 回の購入で、すべての Pro 機能が使えます（今後増える機能も）。サブスクリプションも広告もありません。') }));
     const done = (k) => closeSheet(k);
     if (PRO.state === 'pending') sh.append(el('div', { class: 'form-hint', text: tr('Your payment is being processed. QCalc Pro will be unlocked when it is complete.', '支払いの手続き中です。完了すると QCalc Pro が使えるようになります。') }));
@@ -22695,7 +23314,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['🎯', tr('High precision', '高精度'), tr('Up to 200000 significant digits (free: up to 1000)', '有効桁数は最大 200000 桁（無料版は 1000 桁まで）'), 'precision'],
     ['🧊', tr('3D graphs', '3D グラフ'), tr('Surfaces z = f(x, y) and solids that you can turn with a finger, also a solid of revolution growing in 3D', '指で回せる曲面 z = f(x, y) と立体（回転体が 3D でできていく様子も）'), '3d'],
     ['🎨', tr('Color themes', '配色テーマ'), tr('Seven colors for the keys and the highlights, in the light and the dark theme', 'キーや強調表示を 7 色から選べます（ライト・ダークの両方）'), 'themes'],
-    ['📤', tr('Export the history', '履歴の書き出し'), tr('Save the history as a CSV file that spreadsheets can open', '履歴を CSV ファイルに保存（表計算ソフトで開けます）'), 'export']
+    ['📤', tr('Export the history', '履歴の書き出し'), tr('Save the history as a CSV file that spreadsheets can open, and read it back', '履歴を CSV ファイルに保存（表計算ソフトで開けます）・読み込み'), 'export']
   ];
   // (feature/ratings) The photos of the Pro sheet: parts of the photos of the user manual, cut by manual/pro-photos.js
   // into app/assets/pro/<language>/<name>.webp (about 50 KB a language; the manual inside the app has no photos).
@@ -22747,10 +23366,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     stats_fit: ['📈', tr('Regression curves', '回帰曲線'), tr('For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')]
   });
   // the Pro features (the Pro panel): the fixed ones, the tools set to 'pro', and those still to come
+  // ((1.17.0, item 8 of the list, the owner's choice of 11-29 00:30) the Pro features in the order of those most people use:
+  // the 3D graphs first, high precision last (it was first)
+  const PRO_ORDER = ['3d', 'notes', 'notes_table', 'trading', 'stats_fit', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'precision'];
   function proFeatures() {
     const info = PRO_INFO();
     const gated = Object.keys(PRO_GATES).filter((k) => PRO_GATES[k] === 'pro' && info[k]).map((k) => info[k].concat([k]));
-    return PRO_FIXED().concat(gated, [
+    const at = (f) => { const i = PRO_ORDER.indexOf(f[3]); return i < 0 ? PRO_ORDER.length : i; };
+    return PRO_FIXED().concat(gated).map((f, i) => [f, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map((x) => x[0]).concat([
       ['✨', tr('Future Pro features', '今後の Pro 機能'), tr('The Pro features of later updates, at no extra cost', '今後のアップデートで増える Pro 機能も、追加料金なしで使えます'), 'future']]);
   }
   // The small pictures of the Pro features (1.12.0, 要判断 14: B, the line pictures, as the author decided):
@@ -22815,6 +23438,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (1.12.0, H) the section of the user manual about the feature
       list.append(el('div', { class: 'pro-feat' }, proIco(key, ico),
         el('div', {}, el('div', { class: 'n', text: name }), el('div', { class: 'muted', text: desc }),
+          // ((1.17.0, item 8) the 3D view can be tried once for free, while it has not been)
+          ...(key === '3d' && try3dLeft() ? [el('div', { class: 'pro-try', text: TRY3D_LINE() })] : []),
           tapButton({ class: 'linkish pro-how', text: tr('How to use ›', '使い方 ›'), 'aria-label': tr('How to use ›', '使い方 ›') + ' ' + name }, () => openManual(PRO_HELP[key] || 'pro')))));
     }
     body.append(list, el('div', { class: 'form-hint', text: tr('Everything else in QCalc stays free.', 'そのほかの機能は、すべて無料のまま使えます。') }));
@@ -22901,11 +23526,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (1.12.0) with a decimal comma the cells are separated by ";", as spreadsheets in such regions
     // (Excel in German, French, Spanish …) read a CSV file, and the numbers have the decimal comma
     const sep = commaMode ? ';' : ',';
-    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値')].map((x) => cell(x)).join(sep)];
+    // ((1.17.1, item 13) and ★ and the note of each line, which "Read a history file" takes back)
+    // ((1.17.1, the review of 11-29 18:44, M3) and the number of each line (#), so that "#12" in an expression read back points at the
+    // same line: the lines read get numbers of their own, and the references are changed to them)
+    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値'), '★', tr('Memo', 'メモ'), '#'].map((x) => cell(x)).join(sep)];
     for (const h of history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
-      rows.push([h.t ? when(h.t) : '', cell(toDisplay(h.expr), true), cell(shown, true), decSign(plainNumber(h))].map((x, i) => (i === 1 || i === 2 ? x : cell(x))).join(sep));
+      rows.push([h.t ? when(h.t) : '', cell(toDisplay(h.expr), true), cell(shown, true), decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || ''].map((x, i) => (i === 1 || i === 2 || i === 5 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }
@@ -22914,6 +23542,144 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return '';
     const t = h.result.split(/ [≈=] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-');
     return /^-?\d+(?:\.\d+)?(?:E-?\d+)?$/.test(t) ? t : '';
+  }
+  // ---- (1.17.1, item 13 of the list for 1.17: the owner's wish of 11-24, the choice of 11-29) a history file read back, QCalc Pro as
+  // exporting. A CSV file of "Export the history" in any of the 7 languages (its header), "," between the cells or ";" with the decimal
+  // comma, with or without ★ and Memo (1.17.1). Each time: added at the end, or in the place of the history (Undo for a while). The
+  // answers are kept as in the file, not worked out again (the rates, now, the settings of then); a line with the same time (minute)
+  // and expression as one already there is not added again. The history keeps 300 lines (and those with ★), as always.
+  let histImport = false;
+  // ((1.17.1, the review of 11-29 18:44, M1) the file picker is no longer for the history: a file came, the picker was closed without
+  // one, or another "Open a file" / "Read a CSV file" was tapped)
+  function clearHistImport() {
+    histImport = false;
+    if (store.get('qalc.histimport', 0)) store.set('qalc.histimport', 0);
+  }
+  function importHistory() {
+    if (!hasPro()) { proPrompt(tr('Reading a history file is a QCalc Pro feature', '履歴の読み込みは QCalc Pro の機能です'), 'export'); return; }
+    histImport = true;
+    store.set('qalc.histimport', Date.now()); // (the page loaded again while the file picker is open: the file is still for the history)
+    openImportFile();
+  }
+  const HIST_HEAD = {
+    date: ['date', '日時', 'datum', 'fecha', '날짜와 시간', '日期時間'], expr: ['expression', '式', 'ausdruck', 'expresión', '식', '運算式'],
+    result: ['result', '結果', 'ergebnis', 'resultado', 'résultat', '결과'], star: ['★'], note: ['memo', 'メモ', 'notiz', 'nota', 'note', '메모', '筆記'],
+    no: ['#']
+  };
+  // a text written with the decimal comma (";" between arguments) → the engine's form ("." and ",")
+  function histFromComma(x) {
+    return mapSeps(x, (c, i, inB) => {
+      if (c === ',') return (isDigit(x[i + 1] || '') && (isDigit(x[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(x[i - 1] || ''))) ? '.' : ',';
+      if (c === ';') return inB ? ';' : ',';
+      return c;
+    });
+  }
+  // a result as written in the file (as shown then: groups of digits, perhaps a decimal comma) → as the history keeps it
+  function histFromFile(t, comma) {
+    let x = String(t || '').trim().replace(/(\d)[    ](?=\d)/g, '$1');
+    if (comma) x = x.replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1');
+    else x = x.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+    return comma ? histFromComma(x) : x;
+  }
+  // ((1.17.1, the review of 11-29 18:44, M2) an expression as written in the file → as the history keeps it. An expression is written
+  // without groups of digits (toDisplay adds none), so none is taken out: max(1,234) became max(1234), round(2.5,100) round(2.5100)
+  // and [1 2 3] [123], when the groups of a result were taken out of it too)
+  function histExprFromFile(t, comma) {
+    const x = String(t || '').trim();
+    return comma ? histFromComma(x) : x;
+  }
+  // the key of a line for "already in the history": the minute and the expression, with the numbers of its references left out
+  // (they change when lines are read back, M3)
+  function histLineKey(h) { return Math.floor((Number(h.t) || 0) / 60000) + '|' + String(h.expr).replace(LINE_REF, '#'); }
+  // ((1.17.1, the review of 11-29 18:44, M3) the lines read get numbers of their own (never given twice, as always), and "#12" in their
+  // expressions is changed to the new number of the line that was #12 in the file (or of the same line already in the history). A
+  // reference to a line that is not in the file, or any reference in a file without the column "#" (written before 1.17.1), becomes
+  // "#?": the line then says that the line it used is not in the history, instead of pointing at another line with that number
+  function renumberRead(added, kept, numbered) {
+    const map = new Map();
+    for (const h of added) { h.n = ++histNo; if (numbered && h.old) map.set(h.old, h.n); }
+    for (const [old, n] of kept) if (numbered && !map.has(old)) map.set(old, n);
+    store.set('qalc.histno', histNo);
+    for (const h of added) {
+      if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+      delete h.old;
+    }
+  }
+  // "2026-11-29 14:28" (as written), also "2026/11/29 14:28" and with seconds; the time of the phone
+  function histTimeFromFile(t) {
+    const m = /^\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*$/.exec(String(t || ''));
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+    return isFinite(d) ? d : null;
+  }
+  // the lines of a history file: { lines, bad } or { error }
+  function parseHistoryFile(text) {
+    text = String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
+    const first = text.slice(0, text.indexOf('\n') < 0 ? text.length : text.indexOf('\n')).replace(/"[^"]*"/g, '');
+    const comma = first.split(';').length > first.split(',').length; // (";" between the cells: written with the decimal comma)
+    const rows = importCsvRows(text).filter((r) => r.some((c) => String(c).trim()));
+    if (rows.length < 2) return { error: rows.length ? 'histformat' : 'empty' };
+    const head = rows[0].map((c) => String(c || '').trim().toLowerCase());
+    const col = {};
+    for (const k of Object.keys(HIST_HEAD)) col[k] = head.findIndex((c) => HIST_HEAD[k].indexOf(c) >= 0);
+    if (col.expr < 0 || col.result < 0) return { error: 'histformat' };
+    const unguard = (c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
+    const lines = [];
+    let bad = 0;
+    const now = Date.now();
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const expr = histExprFromFile(unguard(r[col.expr]), comma);
+      let res = unguard(r[col.result]), approx = false;
+      if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
+      res = histFromFile(res, comma);
+      if (!expr || !res || expr.length > 20000 || res.length > MAX_RESULT + 100) { bad++; continue; }
+      const t = col.date >= 0 ? histTimeFromFile(r[col.date]) : null;
+      const h = { expr, result: res, approx, base: 10, angle: S.angle, msgs: [], t: t || now - (rows.length - i) };
+      if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
+      const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
+      if (note) h.note = note;
+      const old = col.no >= 0 ? String(r[col.no] || '').trim() : '';
+      if (/^\d{1,6}$/.test(old) && +old > 0) h.old = +old; // (its number in the file, M3)
+      lines.push(h);
+    }
+    return lines.length ? { lines, bad, numbered: col.no >= 0 } : { error: 'empty' };
+  }
+  async function readHistoryFile(text) {
+    const got = parseHistoryFile(text);
+    if (got.error) { messageSheet(importFailText(got.error)); return; }
+    const there = new Map(history.map((h) => [histLineKey(h), h]));
+    const fresh = got.lines.filter((h) => !there.has(histLineKey(h)));
+    const same = got.lines.length - fresh.length;
+    let how = 'add';
+    if (history.length) {
+      const title = trf('{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length)
+        + (same ? ' ' + trf('({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '');
+      how = await sheet(title, [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('Use them in place of the history', '今の履歴と置き換える')]]);
+      if (!how) return;
+      if (how === 'add' && !fresh.length) { toast(tr('Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
+    }
+    if (histEdit) endHistEdit(true);
+    if (kept) releaseKept('clear', true);
+    const old = history;
+    const added = how === 'replace' ? got.lines : fresh;
+    // (M3: the lines of the file already in the history keep their number there, for the references to them)
+    const keptNos = how === 'replace' ? [] : got.lines.filter((h) => h.old && there.has(histLineKey(h))).map((h) => [h.old, there.get(histLineKey(h)).n]);
+    renumberRead(added, keptNos, got.numbered);
+    history = trimHistory(how === 'replace' ? added.slice() : history.concat(added));
+    const lost = added.filter((h) => history.indexOf(h) < 0).length;
+    historyChanged();
+    histEl.scrollTop = histEl.scrollHeight;
+    histPinned = true;
+    const msg = (how === 'replace' ? trf('The history is now the {0} lines of the file', '履歴をファイルの {0} 行と置き換えました', added.length - lost) : trf('{0} lines added', '{0} 行を足しました', added.length - lost))
+      + (lost ? ' ' + trf('(the oldest {0} were not kept: 300 lines at most)', '（古い {0} 行は残しません。履歴は 300 行まで）', lost) : '')
+      + (got.bad ? ' ' + trf('({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '');
+    toast(msg, 6000, [tr('Undo', '元に戻す'), () => {
+      history = old.concat(history.filter((h) => added.indexOf(h) < 0 && old.indexOf(h) < 0)); // (with anything calculated meanwhile)
+      history = trimHistory(history);
+      historyChanged();
+      histEl.scrollTop = histEl.scrollHeight;
+    }]);
   }
   function exportHistory() {
     if (!hasPro()) { proPrompt(tr('Exporting the history is a QCalc Pro feature', '履歴の書き出しは QCalc Pro の機能です'), 'export'); return; }

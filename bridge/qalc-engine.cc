@@ -1172,6 +1172,7 @@ static bool continues_name(char c) { return is_digit(c) || (c >= 'a' && c <= 'z'
 // (exactly, as libqalculate reads them: digits / 10^decimals × 10^exponent) and put into the
 // expression as temporary variables, which are deleted again after the calculation.
 static const size_t LONG_NUMBER = 2000;
+static const long LONG_EXPONENT = 1000000; // (10^1,000,000 as a whole number: about 0.01 s and 0.4 MB)
 static string read_long_numbers(const string &s, vector<KnownVariable*> &vars) {
 	string out;
 	size_t i = 0, n = s.size();
@@ -1195,9 +1196,12 @@ static string read_long_numbers(const string &s, vector<KnownVariable*> &vars) {
 			if(k2 > k && k2 - k < 10) {exp10 = strtol(s.substr(k, k2 - k).c_str(), NULL, 10); if(neg) exp10 = -exp10; j = k2;}
 		}
 		size_t ndigits = (int_end - i) + (frac_end - frac_start);
-		if(ndigits < LONG_NUMBER || (j < n && continues_name(s[j]))) {out += s.substr(i, j - i); i = j; continue;}
-		string digits = s.substr(i, int_end - i) + s.substr(frac_start, frac_end - frac_start);
 		long e = exp10 - (long) (frac_end - frac_start);
+		// ((1.17.0, the ECC review of 1.16.5, HIGH) a huge power of ten is not built as a whole number: 10^999,997,000 took 36 s
+		// and over a gigabyte for one number of a saved ans (3.14…E999999990 at a precision of 3000), and every new engine began
+		// with it. libqalculate keeps such a number as digits × 10^exponent, at once)
+		if(ndigits < LONG_NUMBER || (j < n && continues_name(s[j])) || e > LONG_EXPONENT || e < -LONG_EXPONENT) {out += s.substr(i, j - i); i = j; continue;}
+		string digits = s.substr(i, int_end - i) + s.substr(frac_start, frac_end - frac_start);
 		mpz_t p;
 		mpq_t q;
 		mpz_init(p);
@@ -1224,6 +1228,23 @@ static string read_long_numbers(const string &s, vector<KnownVariable*> &vars) {
 // approximate value is saved with all its digits ("interval(3.14159…, 3.14159…)"); it is read
 // with at least that many digits of precision, otherwise the restored ans would keep only
 // about 38 of them (a new engine starts with precision 10).
+// ((1.17.1, item 11 of the list for 1.17, the ECC review of 1.16.4, LOW) the UTC offset of the phone now: the app gives it when it has
+// changed since the engine started (summer time, another time zone), so that now and today follow without a new engine (which
+// would lose the functions made with :=). Only "LOC+h:mm" / "LOC-h:mm" as Engine.posixTimeZone writes it.
+static string cmd_set_tz(const JVal &req, JOut &out) {
+	string tz = req.str("tz");
+	bool ok = tz.size() >= 8 && tz.size() <= 10 && tz.compare(0, 3, "LOC") == 0 && (tz[3] == '+' || tz[3] == '-');
+	size_t colon = tz.find(':');
+	if(ok) ok = colon != string::npos && colon >= 5 && colon <= 6 && tz.size() == colon + 3;
+	for(size_t i = 4; ok && i < tz.size(); i++) if(i != colon && (tz[i] < '0' || tz[i] > '9')) ok = false;
+	if(ok) ok = atoi(tz.c_str() + 4) <= 14 && atoi(tz.c_str() + colon + 1) < 60;
+	if(!ok) return "tz not valid";
+	setenv("TZ", tz.c_str(), 1);
+	tzset();
+	out.boolean("set", true);
+	return "";
+}
+
 static string cmd_set_ans(const JVal &req, JOut &out) {
 	string expr = req.str("expr");
 	if(expr.empty()) return "expr missing";
@@ -1851,7 +1872,9 @@ int main() {
 			id_json = id && id->t == JVal::NUM ? jnum(id->n) : (id && id->t == JVal::STR ? jstr(id->s) : "null");
 			out.raw("id", id_json);
 			string cmd = req.str("cmd");
-			if(cmd == "calc" || cmd == "plot" || cmd == "plot3d") {
+			// ((1.17.0, the ECC review of 1.16.5) set_ans too: the value the app gives back to a new engine; Engine.java forgets it when
+			// it is not set)
+			if(cmd == "calc" || cmd == "plot" || cmd == "plot3d" || cmd == "set_ans") {
 				// Time limit + 3 s. libqalculate's own abort() would wait 5 s + ∛precision s and then
 				// cancel the calculation thread, after which the engine must be restarted anyway;
 				// answering and restarting sooner keeps the app responsive.
@@ -1866,6 +1889,7 @@ int main() {
 			try {
 				if(cmd == "calc") err = cmd_calc(req, body);
 				else if(cmd == "set_ans") err = cmd_set_ans(req, body);
+				else if(cmd == "set_tz") err = cmd_set_tz(req, body);
 				else if(cmd == "plot") err = cmd_plot(req, body);
 				else if(cmd == "plot3d") err = cmd_plot3d(req, body);
 				else if(cmd == "catalog") err = cmd_catalog(req, body);

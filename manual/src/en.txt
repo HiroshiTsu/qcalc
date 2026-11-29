@@ -18,12 +18,29 @@ QCalc is a calculator where you type an expression as you would write it on pape
 ## first-steps | Your first three calculations
 :what: Type an expression with the keys and press [[!=]]: the answer goes into the history. While you type, the answer already shows under the input field.
 :step: Open the app and type `2 + 3 × 4` with the keys. "= 14" shows under the input field.
-:step: Press [[!=]]. The expression and "= 14" go into the history, and the input field is empty again.
+:step: Press [[!=]]. The expression and "= 14" go into the history. The expression stays in the field as one gray line (with the number of its line before it, such as "#1"), and "= 14" shows large under it.
+:tip: After [[!=]], a number typed starts a new calculation, and + and the like go on from the answer. A tap on the expression left in the field or ⌫ changes it, to work it out again ([[!=]] makes a new line). With [[After =, keep the expression in the field with its answer]] off in the settings, the field is emptied after [[!=]].
 :step: Next type `60 mph to km/h` ("to" is on the → key). "= 96.560 64 km/h" shows.
 :step: The third one is `sqrt(8)`, also on the √ key: "= 2√2" and under it "≈ 2.828 427 124 746 19", the exact value and the approximation on two lines.
 :example: `1/3 + 1/4` → `= 7/12`, then `≈ 0.583 333 333 333 333`
+:tip: With an empty history, examples of everyday calculations show (a tip, a conversion, a loan, a graph). A tap works one out at once, opens the loan tool or draws the graph.
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
+
+## new-1-17 | New in 1.17.1
+- **After =, the expression and its answer stay in the field**: [[!=]] leaves the expression in the field as one gray line (with the number of its line before it, such as "#12") and its answer large under it. The line goes into the history at once and shows at the end of the history when the field is left. A number or a function typed then starts a new calculation; + − × ÷ and the like go on from the answer (ans). Changed with ⌫ or a tap on the expression, [[!=]] makes a new line. Turn [[After =, keep the expression in the field with its answer]] off in the settings to have the field emptied as before ([Your first three calculations](#first-steps)).
+- **More room on the screen**: a short calculation whose expression and answer fit in one row shows in one row in the history (#12  12 × 7 = 84) ([History and memory](#history)). In a tool with a card of results, the main answer shows in one line at the bottom of the screen while the card is out of sight (a tap goes to the card; [Finding a tool](#find-tools)). Scrolling the history back a screen or more with a finger hides the keys ([[Hide the keys when scrolling back the history]] in the settings). On a large screen 840 dp wide or more, "123" and a page of functions show side by side ([The four pages of keys](#key-pages)).
+- **Reading a history file (CSV)** (QCalc Pro): [[Read a history file (CSV file)]] in 🕘 reads a file you exported, and you choose to add its lines at the end or to use them in place of the history. The exported file has columns for ★, notes and # (the number of the line) too ([Exporting and reading the history (CSV)](#export)).
+- **Stopping the editing of a line**: [[Cancel]] in words at the right end of the band. The back button, AC and Esc stop it too (the history stays as it was; [Editing a line of the history](#edit-line)).
+- **Fixed**: in places with a time difference and summer time, a calculation of times could be one hour off. With TalkBack, reading back the history could jump back to its end. With answers of 200,000 digits in the history, two fingers changing the text size were slow. With a decimal comma, the sum of the lines selected showed like "8;25". An example of the first screen tapped in the middle of another calculation could make the next answer a decimal.
+- **What came in 1.17.0**:
+- **Examples on the first screen**: with an empty history, examples of everyday calculations show. `48 + 20%` (a tip) and `60 mph to km/h` are worked out at once on a tap; the loan opens the [[Loan]] tool with its numbers in it, and 📈 draws the graph of `x² − 2x` ([Your first three calculations](#first-steps)).
+- **Lines selected to the statistics, a graph or the notes**: the ⋯ under [[Select lines: sum, average, copy]] offers [[See them in the statistics (the answers as data)]], [[Draw them in a graph (the number of each line and its answer)]] and [[Send them to the calculation notes]]. [[Text size]] for the lines selected is there too ([Adding up lines](#select-sum)).
+- **A column of a table to the statistics or a graph**: tap the name of a column of a table of the notes for [[See it in the statistics]] and [[Draw it in a graph (the number of each row and its value)]] ([Table mode](#notes-table)).
+- **From an answer to the tools and the conversion**: under an amount of money, [[Split the bill]], [[Price: discount and tax]] and [[Convert…]] open with the amount in them. [[Convert…]] under an answer with a unit opens the conversion with its value and unit ([Reading the answer: exact, approximate, fractions](#results), [Convert units and currencies](#convert)).
+- **Keeping a tool's answer**: [[Keep in the history]] and [[Copy]] under the main answer of a tool ([Finding a tool](#find-tools)).
+- **The QCalc Pro panel**: the features in the order most people use them (3D graphs, calculation notes, table mode…), with a line while the free trial of 3D is left ([What QCalc Pro adds](#pro-features)).
+- **Fixed**: after the text size was changed, answers of the history could stick out past the right edge (they are fitted again at once). An answer with a huge exponent (over 10 to the power of a million) kept in ans could stop every calculation each time the app was opened. Back from choosing a file, the file did not come into the notes when the phone had made the app again.
 
 ## new-1-16 | New in 1.16.0
 - **Stocks and investing**: [[Stocks and investing]] in [[Tools]] has the profit and loss of a stock with its tax (tax-free too), the average cost, the maintenance ratio and margin-call price of a margin account, the position size from a stop, yield, PER, PBR and compound growth, margin interest and lending fees by the day, and foreign stocks in your money. Only what you type is used ([Stocks and investing](#invest)).
@@ -131,7 +148,7 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :step: To see one line of the history with more digits, choose 30, 50, 100 or Other… in its ⋯ → [[Work it out with other digits]]. The answer shows in a sheet with [[Put the expression into the input field]], [[Keep it in the history]] and [[Copy the result]]. The precision of the settings and the line stay as they are.
 :pro: Up to 1000 digits are free. More than 1000, up to 200000 digits, is a QCalc Pro feature.
 :tip: A very long answer scrolls in the history so that every digit can be read; copying it copies every digit, without digit grouping.
-:step: Under the newest answer, buttons for what is often done next (6 at most): for an expression in x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]]; for a number [[Details]], [[As a fraction]], [[Scientific]] (an integer: [[Prime factors]], [[In hex]]); with a unit [[Convert…]]; for a matrix [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. A button's calculation becomes a new line of the history.
+:step: Under the newest answer, buttons for what is often done next (6 at most): for an expression in x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]]; for a number [[Details]], [[As a fraction]], [[Scientific]] (an integer: [[Prime factors]], [[In hex]]); for money [[Split the bill]], [[Price: discount and tax]], [[Convert…]] (they open with the amount in them); with a unit [[Convert…]] (the conversion opens with the value and the unit); for a matrix [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. A button's calculation becomes a new line of the history.
 :step: [[Details]] (or ⋯ → [[Details]]) shows the other forms of the answer together: for a number the exact value, the decimal, the fraction, the mixed fraction and the scientific notation (an integer in bases 2, 8 and 16 and its prime factors; with a unit, other units); for an expression in x a small graph, the zeros, the derivative, the integral, the Taylor series and the factored form. Tap a row for [[Put the expression in the field]], [[Keep it in the history]] or [[Copy result]].
 :tip: Without these buttons: [[Settings]] → [[Suggest the next steps under the newest answer]] off.
 :tip: A long expression or answer wraps at the right edge (math notation too, at its outermost + − × ÷ =, never inside a fraction, a root or brackets). A matrix is not wrapped: it gets smaller, or scrolls sideways with a finger (a soft edge shows where more is hidden). With [[Wrap]] in the settings, lines can instead wrap after a number of characters, counted as digits (they can be longer than the screen and scroll sideways; larger text keeps the number), or never wrap and scroll sideways. To read it whole and large, tap ⤢ above the input field, ⤢ at the left of a line that takes two lines or more or goes past the edge, or [[View whole]] in the ⋯ of a line: it fills the screen (two fingers make it larger or smaller, one finger scrolls, Back closes it). There, [[Edit expression]] edits it in large letters, with its answer just below; [[Done]] puts it in the line and works it out again (or back into the input field, when opened from there); [[Cancel]] or Back leaves it as it was.
@@ -159,6 +176,7 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :step: 🕘 offers [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]] and [[Clear the whole history]].
 :shot: history | The history menu of 🕘
 :tip: Lines pinned with a star stay when the history is full.
+:tip: A short calculation whose expression and answer fit in one row at the text size of now shows in one row: "#12  12 × 7 = 84". A line that does not fit, a matrix, the exact and the approximate answers, a line with a note and the line being edited keep two rows. In one row too, a tap on the expression edits the line, a tap on the answer puts it in, and the number, touching and holding and ⋯ work as before.
 
 ## tap-insert | Tap to insert a result
 :what: A tap on an answer in the history puts it into the input field at the cursor, as a click on a cell does while you type a formula in a spreadsheet.
@@ -178,7 +196,7 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :step: While you type, the line shows the expression and its new answer in its place, with the line as it was in small grey letters below it (“Before: …”). A line can be edited in the line itself or in the field below: tap the expression in the line to put the caret there, and the keys, ◀ ▶, ⌫, ⌨, pasting and taps on other answers work there; tap the field to go on typing there. What is typed in one shows at once in the other. The history itself changes only when you press [[!=]].
 :step: "[[Edited]]" and [[Undo]] show for a few seconds. [[Undo]] brings back the expression and answer as they were.
 :step: When the lines below use the answer of this line (ans or #12) or a variable it defines, the app asks whether to work them out again ("Also the 2 lines below") or [[Only this line]]. The lines worked out again flash for a moment, and [[Undo]] takes them back too. With [[Only this line]], the lines below get a note that their answer may be out of date. [[Cancel]] changes nothing: the new expression stays in the field and you go on editing.
-:step: To work it out as a new line below instead, press [[As a new line]] in the band, then [[!=]]. ✕ in the band, AC or the back button stops editing and changes nothing.
+:step: To work it out as a new line below instead, press [[As a new line]] in the band, then [[!=]]. [[Cancel]] in the band, AC, the back button or Esc stops editing and changes nothing (the tip of the first time says so too).
 :tip: A line keeps the angle unit (degrees, radians) it was worked out with. Editing it, working out the lines below again and other digits use that unit, and the band says so. Lines worked out before 1.16 use the unit set now; with a function of angles the band says so.
 :tip: The other settings (base and the like) are those of now. A line worked out in another base says so in the band and gets the base of now.
 :tip: Deleting the line being edited, or clearing the history, ends the editing; the expression in the field is then worked out as a new line.
@@ -207,14 +225,17 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :step: The sum and the average show below, with their unit when the units agree. Lines shown as decimals add up to a decimal. [[Copy]] copies the lines (without digit grouping).
 :step: [[Copy as a table]] copies the expressions and answers of the chosen lines in two columns, with a tab between them: pasted into a spreadsheet, they make a column of expressions and a column of answers.
 :step: [[Copy as a table]] lets you choose "Expression and answer (2 columns)" or "Answers only (1 column)"; the one chosen last comes first.
+:step: The ⋯ of the bar takes the answers of the lines selected to [[See them in the statistics (the answers as data)]] (one column of data, with a histogram), [[Draw them in a graph (the number of each line and its answer)]] (two lines or more: the number of the line across, the answer up) or [[Send them to the calculation notes]] (line by line; a line that uses ans or #12 sends its answer). The statistics and the graph take the numbers without their unit (when the units differ, the reason is shown). [[Text size]] for the lines selected is there too.
 :tip: [[Copy as a table]] is free. Saving the whole history as a CSV file ([Exporting the history](#export)) is a QCalc Pro feature.
 :mistake: Lines in different units (m and kg) cannot be added; the reason is shown.
 
-## export | Exporting the history (CSV)
+## export | Exporting and reading the history (CSV)
 :pro:
 :what: Saves the history as a CSV file that spreadsheets can open.
 :step: Choose [[Export the history (CSV file)]] in 🕘.
 :step: Choose where to save it on Android's save screen.
+:step: To read an exported file back, choose [[Read a history file (CSV file)]] in 🕘 and the file. Choose to add its lines at the end (a line with the same time and expression as one in the history is not added) or [[Use them in place of the history]]. Even then, [[Undo]] shown at once takes it back. The answers come as they are in the file (they are not worked out again).
+:step: Besides the time, the expression and the answer, the file has columns for ★, notes and # (the number of the line); ★ and notes come back when it is read. The lines read get new numbers, and #12 in their expressions is changed to the new number of that line (#12 of a line not in the file, or of an older file without the column #, becomes #?).
 :tip: To paste only the chosen lines into a spreadsheet, use [[Copy as a table]] ([Adding up lines](#select-sum)).
 
 ## memory-keys | Memory keys (M+ M− MR MC)
@@ -234,6 +255,8 @@ QCalc is a calculator where you type an expression as you would write it on pape
 | [[Matrix]] | Matrix ▦, determinant det, transpose, inverse |
 :tip: When you do not know the name of a function, look in [[Lists: functions, units, constants]] ([Lists](#lists)).
 :tip: To see more of the history, fold the keys away with ⌄ at the right end of the tabs, or swipe down on the row of tabs. ⌃, a swipe up or a tap on the input field brings them back (they are out again when the app is opened again).
+:tip: Scrolling the history back a screen or more with a finger folds the keys away by itself (as ⌄). They come back at the end of the history, with a tap on the input field, ⌃, or an answer of the history put into the field. Not in landscape or with two columns. [[Hide the keys when scrolling back the history]] in the settings turns it off.
+:tip: On a screen 840 dp wide or more where every key stays 48 dp or more with two pages (a tablet, a foldable opened, a wide window of a Chromebook), "123" and a page of functions show side by side. The tabs change the functions side only.
 
 ## boxes | Boxes □ (the forms)
 :what: The integral and limit keys open a form with boxes □. Fill in the boxes and the expression is made.
@@ -306,13 +329,15 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 ## find-tools | Finding a tool
 :what: [[Tools]] in the menu has the everyday tools and those for shapes, volumes and data. Search by what you want to do.
 :svg: tool | A tool (every tool has the same form)
-:legend: 1 "?": opens this manual at the tool; 2 Examples: a tap fills them in; 3 Boxes: type the numbers (a grey number is an example); 4 Results: a tap puts the expression into the input field, keeps the result in the history or copies it; 5 A line of caution (tools for money or safety); 6 One line of explanation
+:legend: 1 "?": opens this manual at the tool; 2 Examples: a tap fills them in; 3 Boxes: type the numbers (a grey number is an example); 4 Results: the buttons under the main one keep it in the history or copy it, and a tap on any of them puts the expression into the input field, keeps the result in the history or copies it; 5 A line of caution (tools for money or safety); 6 One line of explanation
 :step: Open [[Tools]] from ☰.
 :step: Type what you want to do in the box at the top, such as "loan", "tank" or "mean".
 :step: Tap the tool.
 :step: Tap an example or type the numbers. The answer appears at once.
 :shot: tools | The Tools screen: the search box and the groups of tools
 :tip: The tools used recently come first. [[Open QCalc quickly]] at the bottom adds the widget or the tile.
+:tip: [[Keep in the history]] under the main answer makes it a line of the history; [[Copy]] copies it without digit grouping.
+:tip: In a tool with a card of results (the shapes, the tanks, the conversions, the statistics…), while the card is out of sight, its main answer (such as Liquid ≈ 1.228 37) shows in one line at the bottom of the screen. A tap goes to the card. It does not show while the card is in sight, before there is an answer, or with an error.
 
 ## price | Price: discount and tax
 :what: The price with or without tax, one or two discounts, and how to round.
@@ -450,6 +475,7 @@ The formulas:
 :shot: convert | The conversion screen
 :example: 5 km → 3.106856 mi
 :tip: Tap the result row to put "5 km to mi" into the input field or keep it in the history.
+:tip: Opened from [[Convert…]] under an answer of the history, the conversion starts with the value and the unit of that answer (the currency for money).
 :tip: Rarely used units (Planck units, atomic units, old French measures and the like) are left out of the lists; typed in the input field, they still work.
 
 ## shapes | Shapes: area, volume, length
@@ -580,6 +606,7 @@ The formulas:
 :step: Tap the name of a column for [[Rename]], [[Work it out by a formula]] (for example Qty × Price), and to insert, move or delete a column; tap a row number to insert, move or delete a row.
 :step: [[+ Row]] and [[+ Column]] add a row and a column. A column added as "Amount = Qty × Price" is a formula column.
 :example: 3 apples at 120 JPY, 2 bread at 250 JPY, 1 milk at 180 JPY → amounts ¥360, ¥500, ¥180, total ¥1040, average ≈ ¥346.67
+:tip: Tap the name of a column, then [[See it in the statistics]]: the values of the column become one column of data. [[Draw it in a graph (the number of each row and its value)]] draws them with the number of the row across and the value up. Both take the numbers without their unit.
 :tip: A cell with words only (the name of an item) is left out of the totals. Values in different units (3 kg and 500 g) of the same kind are added up together.
 :tip: A cell with a digit that cannot be read as a value ("apples 2 pcs") is also left out of the total and the average.
 :tip: A table copied in a spreadsheet and pasted into one cell goes into the cells from there to the right and down; the rows and columns missing are added (up to 12 columns). Pasted into the top left cell with a first row of headings (no digits), the table becomes the one pasted, its first row the names of the columns. A formula column keeps its formula.
@@ -710,6 +737,8 @@ The formulas:
 | [[Wrap]] | At the right edge (the default), after a number of characters (20 to 500, 80 at first; counted as digits; lines can be longer than the screen and scroll sideways; larger text keeps the number), or never (scroll sideways). Matrices are not wrapped |
 | [[Color theme]] | The color of the keys (other than blue: QCalc Pro) |
 | [[Show the result while typing]] | The preview |
+| [[After =, keep the expression in the field with its answer]] | On (the default): after =, the expression and its answer stay in the field. Off: the field is emptied |
+| [[Hide the keys when scrolling back the history]] | On (the default): the keys fold away when the history is scrolled back a screen or more with a finger |
 | [[Update exchange rates now]] | Downloads the rates at once |
 :tip: [[Reset all settings]] sets everything back to the defaults (the language stays).
 
@@ -757,26 +786,27 @@ Numeric integration (areas, lengths and volumes of the graph) is certain to abou
 ## pro-free | What is free
 :what: Calculations, 2D graphs, areas and lengths, solids of revolution, shapes, tanks (flat heads), the everyday tools, conversion, statistics, the first calculation memo, the widget and this manual are all free, with no ads.
 - Without Pro, 3D can be tried once for free. The 3D view then says "A free trial of 3D, once only", and the trial ends when the 3D view is closed. GIF, STL and the other exports are not included.
+- While the trial is left, the QCalc Pro panel and the sheet of a locked feature say that the 3D graphs can be tried once for free.
 
 ## pro-features | What QCalc Pro adds
 :what: One purchase unlocks every Pro feature, also those of later updates. No subscription, no ads.
 :shot: pro | The QCalc Pro panel
 | Feature | Section of this manual |
-| More than 1000 significant digits (up to 200000) | [Reading the answer](#results) |
 | 3D graphs, View in 3D | [3D graph](#graph-3d) |
+| Solids and tanks in 3D | [Solids and tanks in 3D](#shapes-3d) |
+| More calculation notes, saved as files | [Calculation notes](#notes) |
+| Table mode of the calculation notes (formula columns, totals and averages, CSV) | [Table mode](#notes-table) |
+| Margin and position sizing (maintenance ratio and margin call, position size from a stop, interest and lending fee) | [Margin: maintenance ratio](#margin) |
+| Regression curves (other than the line) | [Statistics](#stats) |
 | Color themes (7 colors) | [Settings](#settings) |
-| Exporting the history (CSV) | [Exporting the history](#export) |
+| Exporting and reading the history (CSV) | [Exporting and reading the history](#export) |
 | Tables as CSV files (loan, savings) | [Loan](#loan) |
 | Tank heads and quick-reference tables | [Tank heads](#tank-heads) |
 | Solid from a profile | [Solid from a profile](#profile) |
-| Solids and tanks in 3D | [Solids and tanks in 3D](#shapes-3d) |
 | STL files | [STL files](#stl) |
-| Sliders in 3D | [3D graph](#graph-3d) |
 | GIF and pictures without the mark | [Sharing](#share) |
-| More calculation notes, saved as files | [Calculation notes](#notes) |
-| Regression curves (other than the line) | [Statistics](#stats) |
-| Margin and position sizing (maintenance ratio and margin call, position size from a stop, interest and lending fee) | [Margin: maintenance ratio](#margin) |
-| Table mode of the calculation notes (formula columns, totals and averages, CSV) | [Table mode](#notes-table) |
+| Sliders in 3D | [3D graph](#graph-3d) |
+| More than 1000 significant digits (up to 200000) | [Reading the answer](#results) |
 :tip: [[How to use ›]] on a row of the Pro features opens its section of this manual.
 
 ## pro-buy | Buying and restoring

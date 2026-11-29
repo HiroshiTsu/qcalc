@@ -91,6 +91,15 @@ public class MainActivity extends Activity {
     private final Review review = new Review();
     /** The text of a file being saved, while the system's file picker is open. */
     private String pendingSave;
+    /**
+     * (1.17.1, the review of 11-29, L1, there since 1.12.0) The same text in a file of the cache (PENDING_SAVE): when the system made
+     * the activity again while the picker was open (little memory, "Don't keep activities"), pendingSave was gone, the picker had
+     * made an empty file, and "Could not save the file" was shown. The text is read back from there, and the file is written. A
+     * number for each save (saveGen), so that a copy written late for a save already closed is not kept.
+     */
+    private static final String PENDING_SAVE = "pending-save.txt";
+    private final Object saveLock = new Object();
+    private int saveGen;
     /** The page's setting "Light or dark": "system" (the phone's setting), "light" or "dark". */
     private volatile String appearance = "system";
     /** The view behind the page; its colour shows behind the navigation bar. */
@@ -108,8 +117,13 @@ public class MainActivity extends Activity {
      * ready to be told (pageReady).
      */
     private String pendingOpen;
-    /** Text or a file shared to QCalc, read (the "import" event of NotesImport), until the page is ready (1.15.0). */
-    private String pendingImport;
+    /**
+     * The events for the page that came before it was ready, in order: text or a file shared to QCalc (the "import" event of
+     * NotesImport, 1.15.0), and (1.17.0, the ECC review of 1.16.5) what the file pickers send back: when the system made the
+     * activity again while the picker was open (little memory, "Don't keep activities"), the result came right after onCreate,
+     * before the page was loaded, and was lost (the file chosen never came into the notes, with no message).
+     */
+    private final java.util.ArrayList<String> pendingEvents = new java.util.ArrayList<String>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -473,18 +487,18 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                giveImport(NotesImport.fromShare(MainActivity.this, intent));
+                givePageEvent(NotesImport.fromShare(MainActivity.this, intent));
             }
         }, "qalc-import").start();
     }
 
-    /** The "import" event to the page now, or when it is ready (any thread). */
-    private void giveImport(final String json) {
+    /** An event to the page now, or when it is ready (any thread). */
+    private void givePageEvent(final String json) {
         ui.post(new Runnable() {
             @Override
             public void run() {
                 if (fullyDrawn && web != null) sendEvent(json);
-                else pendingImport = json;
+                else pendingEvents.add(json);
             }
         });
     }
@@ -659,33 +673,40 @@ public class MainActivity extends Activity {
             // "Open a file" in the calculation notes (1.15.0): the file read on a background thread
             final Uri picked = resultCode == RESULT_OK && data != null ? data.getData() : null;
             if (picked == null) {
-                sendEvent("{\"event\":\"import\",\"from\":\"file\",\"cancelled\":true}");
+                givePageEvent("{\"event\":\"import\",\"from\":\"file\",\"cancelled\":true}");
                 return;
             }
             new Thread(new Runnable() {
                 @Override
                 public void run() {
-                    sendEvent(NotesImport.read(MainActivity.this, picked, "file", null));
+                    givePageEvent(NotesImport.read(MainActivity.this, picked, "file", null));
                 }
             }, "qalc-import").start();
             return;
         }
         if (requestCode != REQUEST_SAVE) return;
-        final String text = pendingSave;
+        final String kept = pendingSave;
         pendingSave = null;
         final Uri uri = data != null ? data.getData() : null;
         if (resultCode != RESULT_OK || uri == null) {
-            sendEvent("{\"event\":\"saved\",\"ok\":false,\"cancelled\":true}");
-            return;
-        }
-        if (text == null) {
-            // the app was closed while the file picker was open
-            sendEvent("{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}");
+            new Thread(new Runnable() {
+                @Override
+                public void run() { dropPendingSave(); }
+            }, "qalc-save").start();
+            givePageEvent("{\"event\":\"saved\",\"ok\":false,\"cancelled\":true}");
             return;
         }
         new Thread(new Runnable() {
             @Override
             public void run() {
+                // (L1) the activity made again while the picker was open: the text from the cache
+                final String text = kept != null ? kept : readPendingSave();
+                dropPendingSave();
+                if (text == null) {
+                    // the app was closed while the file picker was open, and nothing was kept
+                    givePageEvent("{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}");
+                    return;
+                }
                 boolean ok = false;
                 try {
                     OutputStream out = getContentResolver().openOutputStream(uri, "wt");
@@ -701,10 +722,69 @@ public class MainActivity extends Activity {
                     Log.w(TAG, "save", e);
                     ok = false;
                 }
-                sendEvent(ok ? "{\"event\":\"saved\",\"ok\":true}"
+                givePageEvent(ok ? "{\"event\":\"saved\",\"ok\":true}"
                         : "{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}");
             }
         }, "qalc-save").start();
+    }
+
+    /** (L1) The text being saved, written to the cache on a background thread (a new file, then renamed: never half a text). */
+    private void keepPendingSave(final String text) {
+        final int gen;
+        synchronized (saveLock) { gen = ++saveGen; }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                synchronized (saveLock) {
+                    if (gen != saveGen) return; // (that save is closed already)
+                    File dir = getCacheDir(), part = new File(dir, PENDING_SAVE + ".part");
+                    try {
+                        FileOutputStream out = new FileOutputStream(part);
+                        try {
+                            out.write(text.getBytes(Charset.forName("UTF-8")));
+                        } finally {
+                            out.close();
+                        }
+                        if (!part.renameTo(new File(dir, PENDING_SAVE))) part.delete();
+                    } catch (Exception e) {
+                        Log.w(TAG, "keep the text being saved", e);
+                        part.delete();
+                    }
+                }
+            }
+        }, "qalc-save").start();
+    }
+
+    /** (L1) The text kept in the cache, or null (none, too old: more than a day, or too long). */
+    private String readPendingSave() {
+        synchronized (saveLock) {
+            File f = new File(getCacheDir(), PENDING_SAVE);
+            if (!f.isFile() || f.length() > 4L * MAX_SAVE || System.currentTimeMillis() - f.lastModified() > 24L * 3600 * 1000) return null;
+            try {
+                java.io.FileInputStream in = new java.io.FileInputStream(f);
+                try {
+                    java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream((int) f.length());
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+                    return new String(b.toByteArray(), Charset.forName("UTF-8"));
+                } finally {
+                    in.close();
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "read the text being saved", e);
+                return null;
+            }
+        }
+    }
+
+    /** (L1) The copy in the cache is no longer needed (the file was written, or the picker closed without one). */
+    private void dropPendingSave() {
+        synchronized (saveLock) {
+            saveGen++;
+            new File(getCacheDir(), PENDING_SAVE).delete();
+            new File(getCacheDir(), PENDING_SAVE + ".part").delete();
+        }
     }
 
     /** Android 13 and later: the system asks the user whether to add QCalc's tile to the quick settings. */
@@ -1069,10 +1149,8 @@ public class MainActivity extends Activity {
                         openPlace(pendingOpen);
                         pendingOpen = null;
                     }
-                    if (pendingImport != null) {
-                        sendEvent(pendingImport);
-                        pendingImport = null;
-                    }
+                    for (String ev : pendingEvents) sendEvent(ev);
+                    pendingEvents.clear();
                 }
             });
         }
@@ -1360,11 +1438,16 @@ public class MainActivity extends Activity {
                     i.setType(mime);
                     i.putExtra(Intent.EXTRA_TITLE, name);
                     pendingSave = text;
+                    keepPendingSave(text);
                     try {
                         startActivityForResult(i, REQUEST_SAVE);
                     } catch (RuntimeException e) {
                         // no file picker (ActivityNotFoundException), or the system refused
                         pendingSave = null;
+                        new Thread(new Runnable() {
+                            @Override
+                            public void run() { dropPendingSave(); }
+                        }, "qalc-save").start();
                         sendEvent("{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}");
                     }
                 }

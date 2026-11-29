@@ -1,0 +1,80 @@
+<en-US>
+• First screen: everyday examples (tip, conversion, loan, graph) in one tap
+• Selected lines: to the statistics, a graph or the notes
+• Note tables: a column to the statistics or a graph (QCalc Pro)
+• Money answers: split the bill, price with discount and tax, convert
+• Tools: Keep in the history and Copy under the main answer
+• Fixes: answers fit after the text size changes; a huge saved answer no longer stops the app; a chosen file reaches the notes
+</en-US>
+<en-GB>
+• First screen: everyday examples (tip, conversion, loan, graph) in one tap
+• Selected lines: to the statistics, a graph or the notes
+• Note tables: a column to the statistics or a graph (QCalc Pro)
+• Money answers: split the bill, price with discount and tax, convert
+• Tools: Keep in the history and Copy under the main answer
+• Fixes: answers fit after the text size changes; a huge saved answer no longer stops the app; a chosen file reaches the notes
+</en-GB>
+<ja-JP>
+・最初の画面に例：値引き・換算・ローン・グラフをタップ 1 回で
+・選んだ行を統計で見る・グラフに描く・計算メモに送る
+・計算メモの表の列を統計・グラフへ（QCalc Pro）
+・お金の答えから割り勘・値段（割引と税）・通貨の換算へ
+・道具の答えの下に「履歴に残す」「コピー」
+・直したこと：文字の大きさを変えても答えが画面に収まる、指数のとても大きな答えを残しても起動のたびに止まらない、選んだファイルが必ず計算メモに入る
+</ja-JP>
+<de-DE>
+• Erster Bildschirm: Beispiele (Rabatt, Umrechnung, Kredit, Graph) per Tippen
+• Ausgewählte Zeilen: in die Statistik, einen Graphen oder die Notizen
+• Notiztabellen: eine Spalte in Statistik oder Graph (QCalc Pro)
+• Geldbeträge: Rechnung teilen, Preis mit Rabatt und Steuer, umrechnen
+• Werkzeuge: Im Verlauf behalten und Kopieren unter der Hauptantwort
+• Korrekturen: Antworten passen nach neuer Textgröße; ein riesiges gespeichertes Ergebnis stoppt die App nicht; gewählte Dateien kommen an
+</de-DE>
+<es-ES>
+• Primera pantalla: ejemplos (descuento, conversión, préstamo, gráfica) con un toque
+• Líneas elegidas: a la estadística, a una gráfica o a las notas
+• Tablas de notas: una columna a la estadística o a una gráfica (QCalc Pro)
+• Dinero: dividir la cuenta, precio con descuento e impuesto, convertir
+• Herramientas: Guardar en el historial y Copiar bajo la respuesta
+• Correcciones: las respuestas caben al cambiar el texto; un resultado enorme guardado no detiene la app; el archivo elegido llega
+</es-ES>
+<es-419>
+• Primera pantalla: ejemplos (descuento, conversión, préstamo, gráfica) con un toque
+• Líneas elegidas: a la estadística, a una gráfica o a las notas
+• Tablas de notas: una columna a la estadística o a una gráfica (QCalc Pro)
+• Dinero: dividir la cuenta, precio con descuento e impuesto, convertir
+• Herramientas: Guardar en el historial y Copiar bajo la respuesta
+• Correcciones: las respuestas caben al cambiar el texto; un resultado enorme guardado no detiene la app; el archivo elegido llega
+</es-419>
+<fr-FR>
+• Premier écran : exemples (remise, conversion, prêt, graphique) d’un toucher
+• Lignes choisies : vers les statistiques, un graphique ou les notes
+• Tableaux des notes : une colonne vers statistiques ou graphique (QCalc Pro)
+• Argent : partager l’addition, prix avec remise et taxe, convertir
+• Outils : Garder dans l’historique et Copier sous la réponse
+• Corrections : réponses ajustées quand la taille du texte change ; un énorme résultat gardé ne bloque plus l’appli ; le fichier choisi arrive
+</fr-FR>
+<fr-CA>
+• Premier écran : exemples (remise, conversion, prêt, graphique) d’un toucher
+• Lignes choisies : vers les statistiques, un graphique ou les notes
+• Tableaux des notes : une colonne vers statistiques ou graphique (QCalc Pro)
+• Argent : partager l’addition, prix avec remise et taxe, convertir
+• Outils : Garder dans l’historique et Copier sous la réponse
+• Corrections : réponses ajustées quand la taille du texte change ; un énorme résultat gardé ne bloque plus l’appli ; le fichier choisi arrive
+</fr-CA>
+<ko-KR>
+• 첫 화면의 예: 할인·변환·대출·그래프를 탭 한 번으로
+• 선택한 줄을 통계로 보기·그래프로 그리기·계산 메모로 보내기
+• 계산 메모 표의 열을 통계·그래프로(QCalc Pro)
+• 금액의 답에서 더치페이·가격(할인과 세금)·통화 변환으로
+• 도구의 답 아래에 「기록에 남기기」「복사」
+• 고친 것: 글자 크기를 바꿔도 답이 화면에 맞음, 지수가 아주 큰 답을 남겨도 앱을 열 때마다 멈추지 않음, 고른 파일이 반드시 계산 메모에 들어감
+</ko-KR>
+<zh-TW>
+• 第一個畫面的範例：折扣、換算、貸款、圖形，點一下即可
+• 選取的行可以用統計檢視、畫成圖形、送到計算筆記
+• 計算筆記表格的欄可以送到統計或圖形（QCalc Pro）
+• 金額的答案可以平分帳單、算價格（折扣與稅）、換算貨幣
+• 工具的答案下方有「留在歷史紀錄」「複製」
+• 修正：改變文字大小後答案仍在畫面內、留下指數極大的答案也不會每次開啟都停住、選的檔案一定會進入計算筆記
+</zh-TW>
