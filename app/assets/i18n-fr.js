@@ -1,6 +1,15 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (1.18.0, the owner's request of 11-30 07:12) Reset everything
+    "Reset everything…": "Tout réinitialiser…",
+    "History, notes, variables, settings, study records: you choose; QCalc Pro stays": "Historique, notes, variables, réglages, suivi d’étude : vous choisissez ; QCalc Pro reste",
+    "History (the numbers start again at #1)": "Historique (les numéros recommencent à #1)",
+    "Settings: as at the first start (the language as the device), with what the tools and the graph keep": "Réglages : comme au premier lancement (la langue de l’appareil), avec ce que gardent les outils et le graphique",
+    "Study records: the practice problems, your own physics formulas": "Suivi d’étude : les exercices, vos formules de physique",
+    "Reset everything: choose what to clear": "Tout réinitialiser : choisissez quoi effacer",
+    "Your QCalc Pro purchase is not removed (nor the free trial of 3D, nor the marks of what you have seen). Undo shows for a few seconds after.": "Votre achat de QCalc Pro n’est pas supprimé (ni l’essai gratuit de la 3D, ni les marques de ce que vous avez vu). « Annuler » s’affiche ensuite quelques secondes.",
+    "Reset done": "Réinitialisé",
     // (1.18.0, the owner's request of 11-30 06:43) "In QCalc, type it like this", the links, Learn → Using QCalc
     "Keep these formulas as my graph (the values put in)": "Garder ces formules comme mon graphique (avec les valeurs)",
     "Kept as your graph: change it as you like": "Gardé comme votre graphique : modifiez-le à votre guise",

@@ -2,6 +2,15 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.18.0, the owner's request of 11-30 07:12) Reset everything
+    "Reset everything…": "全部重設…",
+    "History, notes, variables, settings, study records: you choose; QCalc Pro stays": "歷史紀錄、筆記、變數、設定、學習紀錄：由你選擇；QCalc Pro 保留",
+    "History (the numbers start again at #1)": "歷史紀錄（編號也從 #1 開始）",
+    "Settings: as at the first start (the language as the device), with what the tools and the graph keep": "設定：回到第一次開啟時（語言與裝置相同），包含工具與圖形保留的內容",
+    "Study records: the practice problems, your own physics formulas": "學習紀錄：練習題紀錄、自己的物理公式",
+    "Reset everything: choose what to clear": "全部重設：選擇要清除的項目",
+    "Your QCalc Pro purchase is not removed (nor the free trial of 3D, nor the marks of what you have seen). Undo shows for a few seconds after.": "QCalc Pro 的購買不會被清除（3D 免費試用紀錄與已看過的標記也會保留）。重設後會短暫顯示「復原」。",
+    "Reset done": "已重設",
     // (1.18.0, the owner's request of 11-30 06:43) "In QCalc, type it like this", the links, Learn → Using QCalc
     "Keep these formulas as my graph (the values put in)": "把這些值的式子留作我的圖形",
     "Kept as your graph: change it as you like": "已留作你的圖形：可自由修改",

@@ -27,6 +27,8 @@
   // versions used only localStorage, and a desktop browser has nothing else).
   const nativeState = window.QalcNative && window.QalcNative.loadState ? window.QalcNative : null;
   const stateName = (k) => k.toLowerCase().replace(/[^a-z0-9._-]/g, '_');
+  // ((1.18.0, Reset everything) true once the stored state was reset or brought back and the page starts again: nothing more is written)
+  let storeFrozen = false;
   const store = {
     get(k, d) {
       try {
@@ -36,12 +38,14 @@
       } catch (e) { return d; }
     },
     set(k, v) {
+      if (storeFrozen) return;
       const text = JSON.stringify(v);
       if (nativeState) { try { nativeState.saveState(stateName(k), text); } catch (e) { } }
       try { localStorage.setItem(k, text); } catch (e) { /* storage full or blocked */ }
     },
     // removed (1.12.0): saveState with null deletes the file (StateStore.save)
     del(k) {
+      if (storeFrozen) return;
       if (nativeState) { try { nativeState.saveState(stateName(k), null); } catch (e) { } }
       try { localStorage.removeItem(k); } catch (e) { }
     }
@@ -145,7 +149,9 @@
 
   let toastTimer;
   // A short message. With `action` ([label, function]) it also has a button, for example "Undo".
+  let toastHold = 0; // ((1.18.0) until then a message without a button does not replace the one shown: the Undo of a reset)
   function toast(msg, ms, action) {
+    if (!action && Date.now() < toastHold) return;
     const t = $('#toast');
     t.textContent = msg;
     t.classList.toggle('with-action', !!action);
@@ -25341,6 +25347,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         }
       }
+      // ((1.18.0, the owner's request of 11-30 07:12) the last row of More settings: Reset everything…)
+      const resetRow = tapButton({ class: 'setting reset-all-row' }, () => resetSheet());
+      resetRow.append(el('div', { class: 'lbl' }, tr('Reset everything…', 'すべてリセット…'), el('div', { class: 's', text: tr('History, notes, variables, settings, study records: you choose; QCalc Pro stays', '履歴・計算メモ・変数・設定・勉強の記録から選べます。QCalc Pro はそのまま') })),
+        el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
+      adv.append(el('div', { class: 'section-title', text: tr('Reset', 'リセット') }), resetRow);
       p.body.append(adv);
       // the digits shown by each tool (feature/screen-digits): the list, each opening its sheet, and "All back to
       // the recommended"; the calculator, the forms and the notes use "Precision" above
@@ -26179,6 +26190,109 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (exprEl.inputMode === 'text') { toggleKeyboard(false); return true; }
     return false;
   };
+  // ---- (1.18.0, the owner's request of 11-30 07:12) Reset everything (Settings → More settings, its last row): a sheet with what to
+  // clear, all on at first: the history (its numbers start again at #1), the calculation notes, your variables and functions, the
+  // settings (as at the first start, the language as the device's; with the digits of the tools, what the tools and the graph keep)
+  // and the study records (the practice problems got wrong, your physics formulas, the level of Learn). Kept: the purchase of QCalc Pro
+  // and the mark of those who used QCalc before Pro (both in Pro.java), the free trial of 3D, the marks of what was seen (what is new,
+  // the tips). What is cleared is kept first (qalc.resetundo, with the definitions), the page starts again, and "Undo" shows for
+  // about 10 s: it puts everything back and starts the page again.
+  const RESET_PARTS = () => [
+    ['history', tr('History (the numbers start again at #1)', '履歴（番号も #1 から）')],
+    ['notes', tr('Calculation notes', '計算メモ')],
+    ['defs', tr('Your variables and functions', '自分で決めた変数・関数')],
+    ['settings', tr('Settings: as at the first start (the language as the device), with what the tools and the graph keep', '設定：初めて開いたときの状態に（言語は端末に合わせる）。道具やグラフに残る入力も')],
+    ['study', tr('Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
+  ];
+  const RESET_UNDO = 'qalc.resetundo', RESET_UNDO_MS = 10000;
+  const RESET_PLOT = ['qalc.plot.exprs', 'qalc.plot.min', 'qalc.plot.max', 'qalc.plot.mode', 'qalc.plot.equal', 'qalc.plot.equalFor', 'qalc.plot.sliders', 'qalc.plot.param.min', 'qalc.plot.param.max',
+    'qalc.plot.polar.min', 'qalc.plot.polar.max', 'qalc.plot3d.exprs', 'qalc.plot3d.equal', 'qalc.plot3d.res', 'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.xmin', 'qalc.plot3d.xmax',
+    'qalc.plot3d.ymin', 'qalc.plot3d.ymax', 'qalc.plot3d.sliders'];
+  function resetKeys(part) {
+    const ls = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('qalc.') === 0) ls.push(k); } } catch (e) { }
+    const pre = (x) => ls.filter((k) => k.indexOf(x) === 0);
+    const study = ['qalc.practice.redo', 'qalc.physics.own', 'qalc.tool.physics', 'qalc.tool.practice', 'qalc.learn'];
+    if (part === 'history') return ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.histimport'];
+    if (part === 'notes') return ['qalc.notes'];
+    if (part === 'study') return study;
+    if (part !== 'settings') return [];
+    const all = ['qalc.settings', 'qalc.touched', 'qalc.lang', 'qalc.langsys', 'qalc.conv', 'qalc.conv.recent', 'qalc.tools.recent', 'qalc.lists.tab', 'qalc.area.mode', 'qalc.stats', 'qalc.shapes',
+      'qalc.sections', 'qalc.profile', 'qalc.stl', 'qalc.vol.custom', 'qalc.vol.signed', 'qalc.forms', 'qalc.tablecopy', 'qalc.tbopen']
+      .concat(RESET_PLOT, DIGIT_SCREENS().map((x) => 'qalc.digits.' + x[0]), TOOLS.map((t) => 'qalc.tool.' + t[0]), pre('qalc.digits.'), pre('qalc.tool.'), pre('qalc.plot.'), pre('qalc.plot3d.'));
+    return Array.from(new Set(all)).filter((k) => !/\.ok$/.test(k) && study.indexOf(k) < 0);
+  }
+  function resetSheet() {
+    if (sheetResolve) closeSheet(null);
+    if (kept) releaseKept('clear');
+    const sh = $('#sheet'), boxes = {};
+    sh.textContent = '';
+    const rows = RESET_PARTS().map(([k, label]) => {
+      const i = el('input', { type: 'checkbox', 'data-part': k });
+      i.checked = true;
+      boxes[k] = i;
+      return el('label', { class: 'reset-row' }, i, el('span', { text: label }));
+    });
+    const go = el('button', { class: 'danger reset-go', text: tr('Reset', 'リセットする') });
+    const upd = () => { go.disabled = !Object.values(boxes).some((b) => b.checked); };
+    for (const b of Object.values(boxes)) b.addEventListener('change', upd);
+    go.addEventListener('click', () => { const chosen = Object.keys(boxes).filter((k) => boxes[k].checked); closeSheet(null); if (chosen.length) resetAll(chosen); });
+    sh.append(el('div', { class: 'stitle', text: tr('Reset everything: choose what to clear', 'すべてリセット：消すものを選びます') }), ...rows,
+      el('div', { class: 'reset-note', text: tr('Your QCalc Pro purchase is not removed (nor the free trial of 3D, nor the marks of what you have seen). Undo shows for a few seconds after.', 'QCalc Pro の購入は消えません（3D のお試しの記録や、見たお知らせの印も残ります）。リセットのあと少しの間「元に戻す」が出ます。') }),
+      go, el('button', { text: tr('Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+    sheetResolve = () => { };
+    $('#scrim').classList.add('show', 'over-panels');
+    sh.classList.add('open');
+    sh.inert = false;
+  }
+  async function resetAll(chosen) {
+    const keys = [];
+    for (const part of chosen) keys.push(...resetKeys(part));
+    const data = {};
+    for (const k of keys) { const v = store.get(k, undefined); if (v !== undefined) data[k] = v; }
+    if (chosen.indexOf('history') >= 0) { data['qalc.history'] = trimHistory(history); data['qalc.histno'] = histNo; }
+    let defs = null;
+    if (chosen.indexOf('defs') >= 0) {
+      const d = await userDefs();
+      defs = { variables: d.ok ? d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })) : [], functions: d.ok ? d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) : [] };
+    }
+    store.set(RESET_UNDO, { at: Date.now(), keys, data, defs, parts: chosen });
+    if (defs) {
+      for (const v of defs.variables) await Bridge.send('delete_def', { kind: 'variable', name: v.name });
+      for (const f of defs.functions) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); }
+      invalidateCatalogs();
+    }
+    if (chosen.indexOf('settings') >= 0) { try { if (window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto(); } catch (e) { } }
+    for (const k of keys) store.del(k);
+    if (chosen.indexOf('history') >= 0) { history = []; histNo = 0; }
+    storeFrozen = true; // (a save waiting to be written, or the app paused, writes nothing old back)
+    location.reload();
+  }
+  async function resetUndo(ru) {
+    for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
+    for (const k of ru.keys || []) { if (Object.prototype.hasOwnProperty.call(ru.data || {}, k)) store.set(k, ru.data[k]); else store.del(k); }
+    if (ru.defs) {
+      for (const v of ru.defs.variables || []) await defineAgain('variable', v.name, v.name, v.value, v.temporary, true);
+      for (const f of ru.defs.functions || []) await defineAgain('function', f.name, f.sig || f.name + '(x)', f.expr, f.temporary, true);
+    }
+    if ((ru.parts || []).indexOf('settings') >= 0) {
+      const l = (ru.data || {})['qalc.lang'];
+      try { if (l && window.QalcNative && window.QalcNative.setLang) window.QalcNative.setLang(l); } catch (e) { }
+    }
+    store.del(RESET_UNDO);
+    storeFrozen = true;
+    location.reload();
+  }
+  // (at the start: a reset done a moment ago offers its Undo for what is left of the 10 s; an older one is forgotten)
+  (() => {
+    const ru = store.get(RESET_UNDO, null);
+    if (!ru || typeof ru !== 'object') return;
+    const left = RESET_UNDO_MS - (Date.now() - (Number(ru.at) || 0));
+    if (!(left > 1500) || left > RESET_UNDO_MS + 1000) { store.del(RESET_UNDO); return; }
+    toastHold = Date.now() + left;
+    setTimeout(() => toast(tr('Reset done', 'リセットしました'), Math.max(1500, left - 300), [tr('Undo', '元に戻す'), () => resetUndo(ru)]), 300);
+    setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) store.del(RESET_UNDO); }, left + 400);
+  })();
   window.qalcPause = function () {
     store.set('qalc.history', trimHistory(history));
     store.set('qalc.draft', toInternal(exprEl.value));

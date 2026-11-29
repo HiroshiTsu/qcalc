@@ -1,6 +1,15 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.18.0, the owner's request of 11-30 07:12) Reset everything
+    "Reset everything…": "모두 초기화…",
+    "History, notes, variables, settings, study records: you choose; QCalc Pro stays": "기록·메모·변수·설정·공부 기록 중에서 고릅니다. QCalc Pro는 그대로",
+    "History (the numbers start again at #1)": "기록(번호도 #1부터)",
+    "Settings: as at the first start (the language as the device), with what the tools and the graph keep": "설정: 처음 열었을 때처럼(언어는 기기에 맞춤). 도구와 그래프에 남은 입력도",
+    "Study records: the practice problems, your own physics formulas": "공부 기록: 연습 문제 기록·내 물리 공식 등",
+    "Reset everything: choose what to clear": "모두 초기화: 지울 것을 고릅니다",
+    "Your QCalc Pro purchase is not removed (nor the free trial of 3D, nor the marks of what you have seen). Undo shows for a few seconds after.": "QCalc Pro 구매는 지워지지 않습니다(3D 무료 체험 기록과 본 알림 표시도 남습니다). 초기화 뒤 잠시 “실행 취소”가 나옵니다.",
+    "Reset done": "초기화했습니다",
     // (1.18.0, the owner's request of 11-30 06:43) "In QCalc, type it like this", the links, Learn → Using QCalc
     "Keep these formulas as my graph (the values put in)": "이 값의 식을 내 그래프로 하기",
     "Kept as your graph: change it as you like": "내 그래프로 했습니다. 자유롭게 바꿀 수 있습니다",

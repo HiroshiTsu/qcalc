@@ -1,6 +1,15 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (1.18.0, the owner's request of 11-30 07:12) Reset everything
+    "Reset everything…": "Alles zurücksetzen…",
+    "History, notes, variables, settings, study records: you choose; QCalc Pro stays": "Verlauf, Notizen, Variablen, Einstellungen, Lernstand: du wählst; QCalc Pro bleibt",
+    "History (the numbers start again at #1)": "Verlauf (die Nummern beginnen wieder bei #1)",
+    "Settings: as at the first start (the language as the device), with what the tools and the graph keep": "Einstellungen: wie beim ersten Start (Sprache wie das Gerät), mit dem, was Werkzeuge und Graph behalten",
+    "Study records: the practice problems, your own physics formulas": "Lernstand: die Übungsaufgaben, deine eigenen Physikformeln",
+    "Reset everything: choose what to clear": "Alles zurücksetzen: wähle, was gelöscht wird",
+    "Your QCalc Pro purchase is not removed (nor the free trial of 3D, nor the marks of what you have seen). Undo shows for a few seconds after.": "Dein Kauf von QCalc Pro wird nicht entfernt (auch nicht die kostenlose 3D-Probe und die Zeichen, was du gesehen hast). Danach erscheint kurz „Rückgängig“.",
+    "Reset done": "Zurückgesetzt",
     // (1.18.0, the owner's request of 11-30 06:43) "In QCalc, type it like this", the links, Learn → Using QCalc
     "Keep these formulas as my graph (the values put in)": "Diese Formeln als meinen Graphen behalten (mit den Werten)",
     "Kept as your graph: change it as you like": "Als dein Graph behalten: ändere ihn, wie du willst",

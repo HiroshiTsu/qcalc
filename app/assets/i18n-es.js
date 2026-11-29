@@ -13,6 +13,15 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.18.0, the owner's request of 11-30 07:12) Reset everything
+    "Reset everything…": "Restablecer todo…",
+    "History, notes, variables, settings, study records: you choose; QCalc Pro stays": "Historial, notas, variables, ajustes, registros de estudio: tú eliges; QCalc Pro se queda",
+    "History (the numbers start again at #1)": "Historial (los números vuelven a empezar en #1)",
+    "Settings: as at the first start (the language as the device), with what the tools and the graph keep": "Ajustes: como al primer inicio (el idioma del dispositivo), con lo que guardan las herramientas y la gráfica",
+    "Study records: the practice problems, your own physics formulas": "Registros de estudio: los ejercicios, tus fórmulas de física",
+    "Reset everything: choose what to clear": "Restablecer todo: elige qué borrar",
+    "Your QCalc Pro purchase is not removed (nor the free trial of 3D, nor the marks of what you have seen). Undo shows for a few seconds after.": "Tu compra de QCalc Pro no se borra (ni la prueba gratis de 3D, ni las marcas de lo que ya viste). Después aparece «Deshacer» unos segundos.",
+    "Reset done": "Restablecido",
     // (1.18.0, the owner's request of 11-30 06:43) "In QCalc, type it like this", the links, Learn → Using QCalc
     "Keep these formulas as my graph (the values put in)": "Guardar estas fórmulas como mi gráfica (con los valores)",
     "Kept as your graph: change it as you like": "Guardada como tu gráfica: cámbiala como quieras",

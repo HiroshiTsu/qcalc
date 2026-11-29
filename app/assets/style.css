@@ -2301,3 +2301,10 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 .unit-line { position: relative; width: fit-content; max-width: 100%; margin-left: auto; padding-top: 31px; margin-top: -31px; cursor: pointer; border-radius: 6px; }
 .unit-line:focus-visible { outline: 2px solid var(--accent); }
 .panel-body .pr-redo::before { content: none; } /* (it is 48 dp high already: no wider touch area, which stuck out of it) */
+/* (1.18.0, the owner's request of 11-30 07:12) Reset everything: the sheet with what to clear (rows of 48 dp), the row in More settings */
+#sheet .reset-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 18px; font-size: 15px; line-height: 1.35; cursor: pointer; text-align: left; }
+#sheet .reset-row input { width: 22px; height: 22px; flex: 0 0 auto; margin: 0; accent-color: var(--accent); }
+#sheet .reset-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#sheet .reset-note { padding: 6px 18px 10px; font-size: 13px; color: var(--muted); line-height: 1.4; text-align: left; }
+#sheet .reset-go:disabled { opacity: 0.5; }
+.reset-all-row { min-height: 48px; width: 100%; text-align: left; }
