@@ -19262,7 +19262,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // 3D for those without QCalc Pro while it is left; 1.13.0 had none. 1.15.0: 1.14.0 went to the selected testers only on 11-23, before the fix of See-through, so the card
   // has both: the results easier to read, with the precision of the settings to set them back, a line of the history
   // edited in place (Try it: the newest line), and the 3D)
-  const NEWS_VERSION = '1.16';
+  // (1.17.1, item 16 of the list for 1.17, the owner's choice of 11-29: a card again, with Try it; 1.17.0 went to no one, so the card
+  // has what is new in both: the expression kept after = (the owner's request of 11-29 14:28), the ⋯ of the lines selected, the next
+  // steps of money, Keep in the history and Copy of the tools, a history file read back)
+  const NEWS_VERSION = '1.17';
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
   // tool on its distributions, on one column (histogram) and on two (the curves))
@@ -19270,16 +19273,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.16.0, 11-24: first the tools of stocks and investing, and the notes with "#3" and tables: Try it opens "Stock profit
   // and loss", and the notes (as a table with QCalc Pro))
   const NEWS = () => [
-    ['💹', tr('Stocks and investing: profit and loss with tax, average cost, the margin-call price, yield and more', '株・投資の道具：損益と税、平均取得単価、追証の株価、利回りなど'), () => { const t = TOOLS.find((x) => x[0] === 'pnl'); if (t) useTool(t); }],
-    ['▦', tr('Calculation notes: line numbers and #3, and tables with a formula column and totals', '計算メモ：行の番号と #3、式の列と合計のある表'), () => { const p = openNotesTool(); if (hasPro() && p.showTable) p.showTable(); }],
-    // (1.16.0, 11-24: the history with the ways of a spreadsheet; Try it puts the newest line into the field by its number, with
-    // its colored mark and the preview of the answer)
-    ['🕘', tr('History like a spreadsheet: tap an answer for its value, its number for #12; select to add up, copy as a table', '履歴を表計算のように：答えのタップで値、番号のタップで #12。選んで合計、表でコピー'), () => { const h = history[history.length - 1]; if (h && h.n) { setExpr(''); insertResult(h, true); } focusExpr(); }],
-    ['🔤', tr('Your variables and functions on one screen: the button "Variables" above the input field', '自分の変数と関数を 1 つの画面で：入力欄の上の「変数」のボタン'), () => { if (defCount) { store.set('qalc.lists.tab', 'defs'); openDefs(); return; } setExpr('k := 2'); Promise.resolve(commit()).then(() => { store.set('qalc.lists.tab', 'defs'); openDefs(); }); }],
-    ['💡', tr('The arguments of a function shown as you type it, under the input field', '入力中の関数の引数を、入力欄の下に表示'), () => { setExpr('normdist('); focusExpr(); }],
-    ['🎲', tr('Probability distributions: normal, binomial, Poisson, t and χ², the range shaded in a graph', '確率分布：正規・二項・ポアソン・t・χ²（範囲をグラフに色で表示）'), () => statsWith({ mode: 'dist' })],
-    ['📊', tr('Statistics: a histogram and a box plot of one column; a column read from a CSV file', '統計：1 列のデータのヒストグラムと箱ひげ図。CSV ファイルの列も読み込めます'), () => statsWith({ mode: 'data', cols: 1, chart: 'hist', rows: STAT_EX()[0][2] })],
-    ['📈', tr('Regression curves for two columns: degree 2 to 4, exponential, power and logarithmic', '2 列のデータの回帰曲線：2〜4 次・指数・累乗・対数'), () => statsWith({ mode: 'data', cols: 2, model: 'linear', rows: STAT_EX()[1][2] })]
+    // (Try it: an expression worked out, kept in the field with its answer)
+    ['🟰', tr('After =, the expression stays in the field with its answer: a number starts anew, an operator goes on from the answer', '＝ のあと、式と答えが入力欄に残ります。数字を打つと新しい計算、演算子を打つと答えから続けます'), () => { setExpr(LANG === 'ja' || LANG === 'zh-TW' ? '1980 × 3' : '48 × 3'); focusExpr(); commit(); }],
+    // (Try it: the lines selected; the newest one chosen)
+    ['☑', tr('Selected lines to the statistics, a graph or the calculation notes: ⋯ on the bar of the lines selected', '選んだ行を統計・グラフ・計算メモへ：選んだ行のバーの ⋯ から'), () => openHistSelect()],
+    // (Try it: "Split the bill" with an amount, as from the next step of an answer in money)
+    ['💴', tr('From an amount of money: split the bill, the price with discount and tax, another currency', 'お金の答えから割り勘・値段（割引と税）・通貨の換算へ'), () => toolWith('split', { total: decSign(LANG === 'ja' || LANG === 'zh-TW' ? '12000' : LANG === 'ko' ? '120000' : '120') }, openSplitTool)],
+    ['🧰', tr('The tools: Keep in the history and Copy under the main answer', '道具：いちばん上の答えの下に「履歴に残す」「コピー」'), () => openTools()],
+    ['📥', tr('Read a history file (CSV) back, with ★ and notes (QCalc Pro)', '履歴の CSV ファイルを読み込む（★ とメモも。QCalc Pro）'), () => importHistory()],
+    ['✕', tr('Editing a line of the history: "Cancel" in words; Back, AC and Esc stop too', '履歴の行を直している途中は「やめる」で戻れます（戻る・AC・Esc でも）'), () => { const h = history[history.length - 1]; if (h) startHistEdit(h); }]
   ].filter(Boolean);
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
@@ -19296,7 +19298,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: tr('Try it', '試す'), 'aria-label': tr('Try it', '試す') + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.16.0 (user manual) ›', '1.16.0 の新しい機能（説明書）›') }, () => openManual('new-1-16'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.17.1 (user manual) ›', '1.17.1 の新しい機能（説明書）›') }, () => openManual('new-1-17'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)
