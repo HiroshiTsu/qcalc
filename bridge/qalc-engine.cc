@@ -12,6 +12,7 @@
 //   {"id":8,"cmd":"delete_def","kind":"variable"|"function","name":"r"}
 //   {"id":9,"cmd":"user_defs"}
 //   {"id":10,"cmd":"set_ans","expr":"1/3"}       (the app restores "ans" in a new engine process)
+//   "input":true in calc: the reply has "input", the text to insert the result (1.15.0, a line of the history edited)
 //
 // After a calculation with "store":true, an event line follows the reply:
 //   {"event":"ans","id":<id of that calculation>,"value":"<ans, re-readable>","input":"<text to insert>"}
@@ -469,6 +470,7 @@ static Opts make_opts(const JVal *o) {
 	po.spell_out_logical_operators = true;            // "true"/"false", "and"/"or"
 	po.base_display = BASE_DISPLAY_NORMAL;            // 0xFF, 0b..., 0o...: results can be pasted back
 	po.exp_display = EXP_UPPERCASE_E;
+	po.show_ending_zeroes = false;                    // (1.15.0) √2 ≈ 1.4142135623731, not …310
 	r.af = AUTOMATIC_FRACTION_AUTO;
 	r.aa = AUTOMATIC_APPROXIMATION_AUTO;
 	int prec = 10;
@@ -519,6 +521,42 @@ static Opts make_opts(const JVal *o) {
 	return r;
 }
 
+// (1.15.0) The significant digits of an exact result whose numbers are whole numbers or decimals that end (a
+// denominator of only 2s and 5s), alone or with units: up to FULL_DIGITS they are all shown, even above the precision
+// set (30! = 265252859812191058636308480000000, 1234567890.12 + 1 = 1234567891.12 at 10 digits); 0 for anything else
+// (an approximation, a fraction such as 1/3 that does not end, a variable, a function).
+static const int FULL_DIGITS = 60;
+static int exact_full_digits(const MathStructure &m) {
+	if(m.isApproximate()) return 0;
+	if(m.isNumber()) {
+		const Number &n = m.number();
+		if(!n.isRational() || n.isApproximate()) return 0;
+		Number d(n.denominator());
+		while(d.isEven()) d.divide(2);
+		while(d.isIntegerDivisible(Number(5, 1))) d.divide(5);
+		if(!d.isOne()) return 0;
+		PrintOptions po;
+		po.base = 10; po.number_fraction_format = FRACTION_DECIMAL_EXACT; po.min_exp = EXP_NONE;
+		po.digit_grouping = DIGIT_GROUPING_NONE; po.restrict_fraction_length = false;
+		string s = n.print(po);
+		int digits = 0; bool lead = true;
+		for(char c : s) { if(c < '0' || c > '9') continue; if(lead && c == '0') continue; lead = false; digits++; }
+		return digits;
+	}
+	if(m.isUnit()) return 1;
+	if(m.isMultiplication() || m.isPower() || m.isDivision() || m.isInverse() || m.isNegate()) {
+		int most = 0;
+		for(size_t i = 0; i < m.size(); i++) {
+			if(m.isPower() && i == 1) { if(!m[1].isInteger()) return 0; continue; }
+			int d = exact_full_digits(m[i]);
+			if(d == 0) return 0;
+			if(d > most) most = d;
+		}
+		return most;
+	}
+	return 0;
+}
+
 // ---------------------------------------------------------------- commands
 static bool test_parsed_comparison(const MathStructure &m) {
 	if(m.isComparison()) return true;
@@ -564,6 +602,30 @@ static bool is_equation_solutions(const MathStructure &m) {
 static bool g_ans_changed = false;
 
 // same as qalc's "update ans variables"
+// (1.16.0, fix/insert-exact) The text to insert a result: from its exact form when the value shown was approximated
+// (√(8): "2 × √(2)", not "2.82842712474619", which the engine would then read as an exact decimal: (…)^2 gave
+// "= 7.999 999 999 999 999 447…"), else from the value with all the digits of the precision set (print_input). The
+// solutions of an equation are taken as values, as ans has them (store_ans).
+static MathStructure as_answer(MathStructure m) {
+	if(!is_equation_solutions(m)) return m;
+	if(m.isLogicalAnd()) {
+		for(size_t i = 0; i < m.size(); i++) if(m[i].comparisonType() == COMPARISON_EQUALS) return m[i][1];
+		return m;
+	}
+	if(m.isLogicalOr()) {
+		m.setType(STRUCT_VECTOR);
+		for(size_t i = 0; i < m.size(); i++) {
+			if(m[i].isLogicalAnd()) {
+				for(size_t i2 = 0; i2 < m[i].size(); i2++) if(m[i][i2].comparisonType() == COMPARISON_EQUALS) {m[i].setToChild(i2 + 1); break;}
+			}
+			m[i].setToChild(2);
+		}
+		return m;
+	}
+	return m[1];
+}
+static bool g_ans_exact_set = false;
+static MathStructure g_ans_exact;
 static void store_ans(MathStructure m) {
 	g_ans_changed = true;
 	MathStructure m4(vans[3]->get()); m4.replace(vans[4], vans[4]->get()); vans[4]->set(m4);
@@ -602,11 +664,170 @@ static void adaptive_interval_display(PrintOptions &po, const string &expr, cons
 	else po.interval_display = INTERVAL_DISPLAY_SIGNIFICANT_DIGITS;
 }
 
+// (1.15.0) taylor(f, x = x, a = 0, n = 5): the Taylor polynomial of f about x = a, up to degree n (20 at most): the
+// sum of f⁽ᵏ⁾(a)/k! · (x − a)ᵏ, the derivatives taken one after another by the engine and their values at a kept
+// exact where they can be (fractions, roots, π). When a derivative has no finite value at a (√x at 0, 1/x at 0) it says
+// so instead of giving a wrong polynomial. A calculation of taylor(…) alone prints its terms from the lowest degree
+// up, with the remainder O((x − a)ⁿ⁺¹) at the end (calculate_once); its value (ans, insert) is the polynomial.
+static const int TAYLOR_MAX = 20;
+struct TaylorLast { bool valid = false; MathStructure x, a; int n = 0; vector<MathStructure> c; };
+static TaylorLast g_taylor_last;
+class TaylorFunction : public MathFunction {
+  public:
+	TaylorFunction() : MathFunction("taylor", 1, 4, "Calculus", "Taylor polynomial", "The Taylor polynomial of f about x = a, up to degree n (at most 20).") {
+		setArgumentDefinition(2, new SymbolicArgument());
+		setDefaultValue(2, "x");
+		setDefaultValue(3, "0");
+		IntegerArgument *iarg = new IntegerArgument("", ARGUMENT_MIN_MAX_NONNEGATIVE, true, true, INTEGER_TYPE_SINT);
+		iarg->setHandleVector(false);
+		setArgumentDefinition(4, iarg);
+		setDefaultValue(4, "5");
+	}
+	TaylorFunction(const TaylorFunction *function) {set(function);}
+	ExpressionItem *copy() const {return new TaylorFunction(this);}
+	int calculate(MathStructure &mstruct, const MathStructure &vargs, const EvaluationOptions &eo) {
+		const MathStructure &x = vargs[1], &a = vargs[2];
+		int n = vargs[3].number().intValue();
+		if(n > TAYLOR_MAX) {
+			CALCULATOR->error(true, "Taylor series: the degree can be at most %s", i2s(TAYLOR_MAX).c_str(), NULL);
+			return 0;
+		}
+		if(a.contains(x)) return 0;
+		EvaluationOptions eo2 = eo;
+		eo2.approximation = APPROXIMATION_EXACT;
+		eo2.calculate_functions = true;
+		EvaluationOptions eod = eo2;
+		eod.calculate_functions = false;
+		MathStructure d(vargs[0]), sum(m_zero);
+		vector<MathStructure> cs;
+		Number fact(1, 1);
+		// a value of a derivative at a: substituted, or (0/0, as sin(x)/x at 0) its limit; NULL-like: false
+		auto bad = [&](const MathStructure &v) { return v.contains(x) || v.containsInfinity(true) || v.contains(m_undefined, true) || v.containsFunctionId(FUNCTION_ID_DIFFERENTIATE) || v.containsFunctionId(FUNCTION_ID_LIMIT) || v.isAborted(); };
+		for(int k = 0; k <= n; k++) {
+			if(CALCULATOR->aborted()) return 0;
+			if(k > 0) {
+				// as diff() does between its steps: exact, functions kept, factorized (the derivatives stay small)
+				if(!d.differentiate(x, eo2)) return 0;
+				d.eval(eod);
+				d.factorize(eod, false, 0, 0, false, 1, NULL, m_undefined, false, true);
+				fact *= k;
+			}
+			MathStructure v(d);
+			v.replace(x, a);
+			int nmsg = 0, nwarn = 0;
+			CALCULATOR->beginTemporaryStopMessages();
+			v.eval(eo2);
+			CALCULATOR->endTemporaryStopMessages(&nmsg, &nwarn);
+			if(CALCULATOR->aborted()) return 0;
+			if(nmsg > 0 || bad(v)) {
+				v = d;
+				CALCULATOR->beginTemporaryStopMessages();
+				bool lim = v.calculateLimit(x, a, eo2);
+				CALCULATOR->endTemporaryStopMessages(&nmsg, &nwarn);
+				if(CALCULATOR->aborted()) return 0;
+				if(!lim || nmsg > 0 || bad(v)) {
+					if(k == 0) CALCULATOR->error(true, "Taylor series: the function has no finite value at %s = %s", x.print().c_str(), a.print().c_str(), NULL);
+					else CALCULATOR->error(true, "Taylor series: the derivative of order %s has no finite value at %s = %s", i2s(k).c_str(), x.print().c_str(), a.print().c_str(), NULL);
+					return 0;
+				}
+			}
+			v.calculateDivide(fact, eo);
+			if(eo.approximation != APPROXIMATION_EXACT && eo.approximation != APPROXIMATION_TRY_EXACT) v.eval(eo);
+			cs.push_back(v);
+			if(v.isZero()) continue;
+			MathStructure term(v);
+			if(k > 0) {
+				MathStructure u(x);
+				if(!a.isZero()) u.subtract(a);
+				if(k > 1) u.raise(Number(k, 1));
+				term.multiply(u);
+			}
+			sum.add(term, true);
+		}
+		g_taylor_last.valid = true; g_taylor_last.x = x; g_taylor_last.a = a; g_taylor_last.n = n; g_taylor_last.c = cs;
+		mstruct = sum;
+		return 1;
+	}
+};
+static MathFunction *g_taylor = NULL;
+// the polynomial of the last taylor() from its lowest degree up, and + O((x − a)ⁿ⁺¹)
+static string taylor_ascending(const PrintOptions &po, const EvaluationOptions &eo) {
+	const TaylorLast &T = g_taylor_last;
+	string out;
+	MathStructure u(T.x);
+	if(!T.a.isZero()) u.subtract(T.a);
+	for(size_t k = 0; k < T.c.size(); k++) {
+		if(T.c[k].isZero()) continue;
+		// (a negative coefficient: " − " and the term with the coefficient made positive)
+		bool neg = T.c[k].representsNegative(true);
+		MathStructure term(T.c[k]);
+		if(neg) term.calculateNegate(eo);
+		if(k > 0) {
+			MathStructure p(u);
+			if(k > 1) p.raise(Number((long) k, 1));
+			term.multiply(p);
+		}
+		EvaluationOptions eo2 = eo;
+		eo2.expand = false;
+		eo2.approximation = APPROXIMATION_EXACT;
+		if(T.a.isZero()) term.eval(eo2);
+		PrintOptions po2 = po;
+		if(!term.isApproximate()) {po2.number_fraction_format = FRACTION_FRACTIONAL; po2.restrict_fraction_length = false;}
+		term.removeDefaultAngleUnit(eo);
+		term.format(po2);
+		string s = term.print(po2);
+		if(neg) s = SIGN_MINUS + s;
+		if(out.empty()) out = s;
+		else if(s.compare(0, strlen(SIGN_MINUS), SIGN_MINUS) == 0) out += " " SIGN_MINUS " " + s.substr(strlen(SIGN_MINUS));
+		else if(!s.empty() && s[0] == '-') out += " " SIGN_MINUS " " + s.substr(1);
+		else out += " + " + s;
+	}
+	if(out.empty()) out = "0";
+	MathStructure rem(u);
+	if(T.n + 1 > 1) rem.raise(Number(T.n + 1, 1));
+	PrintOptions po2 = po;
+	rem.format(po2);
+	out += " + O(" + rem.print(po2) + ")";
+	return out;
+}
+
+// Functions that change something (definitions, files) instead of only computing a value.
+static bool changes_something(const MathStructure &m, int depth = 0) {
+	if(depth > 200) return false;
+	if(m.isFunction() && m.function()) {
+		switch(m.function()->id()) {
+			case FUNCTION_ID_SAVE: case FUNCTION_ID_EXPORT: case FUNCTION_ID_COMMAND:
+			case FUNCTION_ID_REGISTER: case FUNCTION_ID_STACK: case FUNCTION_ID_PLOT:
+				return true;
+		}
+		if(m.function()->subtype() == SUBTYPE_USER_FUNCTION) {
+			const string formula = ((UserFunction*) m.function())->formula();
+			if(formula.find("save") != string::npos || formula.find("export") != string::npos || formula.find(":=") != string::npos) return true;
+		}
+	}
+	for(size_t i = 0; i < m.size(); i++) if(changes_something(m[i], depth + 1)) return true;
+	return false;
+}
+
+// (libqalculate, Calculator-calculate.cc, not in its headers) an expression that must not be worked out a second time
+// (save, plot, random numbers, time, …): used for the exact form of the text to insert a result (exact_again)
+bool contains_no_recalculate_exact_object(const MathStructure &m, int dual_approx);
+
 struct CalcResult {
 	string result, parsed;
-	bool approx = false, comparison = false, timed_out = false, forced = false, have_value = false;
+	bool approx = false, comparison = false, timed_out = false, forced = false, have_value = false, have_exact = false;
 	MathStructure value;
+	// (1.16.0, fix/insert-exact) the exact form of an approximate value (2 × √(2) for 2.828…, π, sin(1)), when the
+	// automatic approximation found one: the text to insert the result is made from it (exact_input)
+	MathStructure exact;
+	// (the expression as it was evaluated, without "to …", and whether it may be worked out again exactly: nothing that
+	// changes something, no random numbers or time, no "to …", bases or factors; exact_again)
+	string evaluated;
+	bool recalc_ok = false;
 };
+static string exact_input(const CalcResult &r) {
+	return print_input(r.have_exact ? as_answer(r.exact) : as_answer(r.value));
+}
 
 // The same steps as Calculator::calculateAndPrint(), but the expression is evaluated only once,
 // in libqalculate's calculation thread (so that the time limit and abort() work), and the
@@ -655,7 +876,11 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 	transform_expression_for_equals_save(str, evalops.parse_options);
 
 	MathStructure mstruct, parsed_struct;
+	g_taylor_last.valid = false;
 	bool finished = CALCULATOR->calculate(&mstruct, str, msecs, evalops, &parsed_struct);
+	r.evaluated = str;
+	r.recalc_ok = finished && !had_to && !do_bases && !do_calendars && !do_factors && !do_expand && !do_pfe && evalops.approximation != APPROXIMATION_EXACT
+	              && !contains_no_recalculate_exact_object(parsed_struct, -1) && !parsed_struct.containsInterval(true, false, false, false, true) && !changes_something(parsed_struct);
 	if(!finished) {
 		r.timed_out = true;
 		r.forced = mstruct.isAborted();  // the calculation thread had to be cancelled
@@ -691,11 +916,19 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 			}
 			r.value = mstruct;
 			r.have_value = true;
+			if(!mexact.isUndefined() && !CALCULATOR->aborted() && mstruct.isApproximate() && !mexact.isApproximate()) {r.exact = mexact; r.have_exact = true;}
 			adaptive_interval_display(printops, str, parsed_struct);
 			printops.allow_factorization = printops.allow_factorization || evalops.structuring == STRUCTURING_FACTORIZE || do_factors;
 			vector<string> alt_results;
 			bool exact_comparison = false;
 			string &result = r.result;
+			// (1.15.0) an exact whole number or ending decimal of up to FULL_DIGITS digits: all its digits (the precision is
+			// raised only while it is printed, and set back below)
+			const int prec_set = CALCULATOR->getPrecision(), min_exp_set = printops.min_exp;
+			if(printops.base == 10) {
+				int full = exact_full_digits(mstruct);
+				if(full > prec_set && full <= FULL_DIGITS) { CALCULATOR->setPrecision(full); printops.min_exp = EXP_NONE; }
+			}
 			if(do_calendars && mstruct.isDateTime()) {
 				static const struct {const char *title; CalendarSystem c;} cal[] = {{"Gregorian:", CALENDAR_GREGORIAN}, {"Hebrew:", CALENDAR_HEBREW}, {"Islamic:", CALENDAR_ISLAMIC}, {"Persian:", CALENDAR_PERSIAN}, {"Indian national:", CALENDAR_INDIAN}, {"Chinese:", CALENDAR_CHINESE}, {"Julian:", CALENDAR_JULIAN}, {"Revised julian:", CALENDAR_MILANKOVIC}, {"Coptic:", CALENDAR_COPTIC}, {"Ethiopian:", CALENDAR_ETHIOPIAN}};
 				for(size_t ic = 0; ic < sizeof(cal) / sizeof(cal[0]); ic++) {
@@ -769,6 +1002,14 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 				}
 			}
 			r.approx = (exact_comparison || !alt_results.empty()) ? false : (is_approx || r.value.isApproximate());
+			// (1.15.0) taylor(…) alone: its terms from the lowest degree up, and the remainder O(…)
+			if(g_taylor && g_taylor_last.valid && !had_to && !do_bases && !do_factors && parsed_struct.isFunction() && parsed_struct.function() == g_taylor && !CALCULATOR->aborted()) {
+				result = taylor_ascending(printops, evalops);
+				r.approx = false;
+				for(size_t ic = 0; ic < g_taylor_last.c.size(); ic++) if(g_taylor_last.c[ic].isApproximate()) r.approx = true;
+			}
+			if(CALCULATOR->getPrecision() != prec_set) CALCULATOR->setPrecision(prec_set);
+			printops.min_exp = min_exp_set;
 			if(CALCULATOR->aborted()) r.timed_out = true;
 		}
 		// parsed expression, printed as calculateAndPrint() does
@@ -823,22 +1064,24 @@ static bool too_deeply_nested(const string &s, int max_depth = 300) {
 
 static bool restart_after_reply = false;
 
-// Functions that change something (definitions, files) instead of only computing a value.
-static bool changes_something(const MathStructure &m, int depth = 0) {
-	if(depth > 200) return false;
-	if(m.isFunction() && m.function()) {
-		switch(m.function()->id()) {
-			case FUNCTION_ID_SAVE: case FUNCTION_ID_EXPORT: case FUNCTION_ID_COMMAND:
-			case FUNCTION_ID_REGISTER: case FUNCTION_ID_STACK: case FUNCTION_ID_PLOT:
-				return true;
-		}
-		if(m.function()->subtype() == SUBTYPE_USER_FUNCTION) {
-			const string formula = ((UserFunction*) m.function())->formula();
-			if(formula.find("save") != string::npos || formula.find("export") != string::npos || formula.find(":=") != string::npos) return true;
-		}
-	}
-	for(size_t i = 0; i < m.size(); i++) if(changes_something(m[i], depth + 1)) return true;
-	return false;
+
+// (1.16.0, fix/insert-exact) An approximate result whose exact form the automatic approximation did not give (π, e,
+// 2^(1/3), ln(2), 1/3 + √(2), a matrix with √(2): the exact form is the expression itself, or it was not shown): worked out
+// again exactly, briefly (400 ms), for the text to insert it. Kept only when it is exact, not long (60 parts, 2000
+// characters) and not a calculation left undone (an integral, a solution or a limit the engine could only approximate).
+static void exact_again(CalcResult &r, EvaluationOptions eo) {
+	if(!r.recalc_ok || !r.value.isApproximate()) return;
+	eo.approximation = APPROXIMATION_EXACT;
+	MathStructure mx;
+	CALCULATOR->beginTemporaryStopMessages();
+	bool ok = CALCULATOR->calculate(&mx, r.evaluated, 400, eo);
+	CALCULATOR->endTemporaryStopMessages();
+	if(!ok || mx.isAborted() || mx.isApproximate() || mx.isUndefined() || mx.countTotalChildren(false) > 60) return;
+	static const int undone[] = {FUNCTION_ID_INTEGRATE, FUNCTION_ID_ROMBERG, FUNCTION_ID_MONTE_CARLO, FUNCTION_ID_DIFFERENTIATE, FUNCTION_ID_SOLVE,
+	                             FUNCTION_ID_SOLVE_MULTIPLE, FUNCTION_ID_D_SOLVE, FUNCTION_ID_LIMIT, FUNCTION_ID_NEWTON_RAPHSON, FUNCTION_ID_SECANT_METHOD};
+	for(int id : undone) if(mx.containsFunctionId(id, true, true, true)) return;
+	if(print_input(as_answer(mx)).size() > 2000) return;
+	r.exact = mx; r.have_exact = true;
 }
 
 static string cmd_calc(const JVal &req, JOut &out) {
@@ -878,7 +1121,12 @@ static string cmd_calc(const JVal &req, JOut &out) {
 	CalcResult r;
 	calculate_once(uexpr, timeout, op.eo, op.po, op.af, op.aa, r);
 	string msgs = collect_messages();
-	if(store && r.have_value && !r.timed_out) store_ans(r.value);
+	if((store || req.boolean("input", false)) && r.have_value && !r.timed_out && !r.have_exact) exact_again(r, op.eo);
+	if(store && r.have_value && !r.timed_out) {
+		store_ans(r.value);
+		// (1.16.0) the event "ans" gives the text to insert from the exact form, when there is one
+		if(r.have_exact) {g_ans_exact = as_answer(r.exact); g_ans_exact_set = true;}
+	}
 	if(r.forced) restart_after_reply = true;  // libqalculate state is not safe after a forced thread cancel
 	string tail;
 	size_t full_chars = 0, full_digits = 0, head_bytes = (size_t) max_chars;
@@ -899,6 +1147,9 @@ static string cmd_calc(const JVal &req, JOut &out) {
 		if(!tail.empty()) out.str("tail", tail);
 	}
 	out.raw("messages", msgs);
+	// (1.15.0) a line of the history worked out again in place ("input":true, without "store", so that ans stays): the
+	// text to insert its result, as the event "ans" gives it after a calculation that is stored
+	if(req.boolean("input", false) && r.have_value && !r.timed_out) out.str("input", exact_input(r));
 	return "";
 }
 
@@ -1284,6 +1535,11 @@ static string cmd_catalog(const JVal &req, JOut &out) {
 			items += it.done();
 		}
 	} else if(kind == "units") {
+		// (1.16.5) The texts of the units are checked at 20 digits (as the graphs are drawn), not at the precision of the
+		// last calculation: at 200000 digits the list took 82 s on a computer and more on a phone, the engine answering
+		// nothing else meanwhile, and the app stopped the engine after 30 s, so that the list never came
+		int save_prec = CALCULATOR->getPrecision();
+		if(save_prec > 20) CALCULATOR->setPrecision(20);
 		for(size_t i = 0; i < CALCULATOR->units.size(); i++) {
 			Unit *u = CALCULATOR->units[i];
 			if(!u->isActive() || u->isHidden()) continue;
@@ -1301,6 +1557,7 @@ static string cmd_catalog(const JVal &req, JOut &out) {
 			  .boolean("composite", composite).boolean("insert", can_insert);
 			items += it.done();
 		}
+		if(CALCULATOR->getPrecision() != save_prec) CALCULATOR->setPrecision(save_prec);
 	} else {
 		return "unknown catalog kind";
 	}
@@ -1532,10 +1789,15 @@ class TraceFunction : public MathFunction {
 		return 1;
 	}
 };
+
 static void add_matrix_functions() {
 	if(CALCULATOR->getActiveFunction("trace")) return;
 	MathFunction *f = CALCULATOR->addFunction(new TraceFunction());
 	if(f) f->setChanged(false);
+	if(!CALCULATOR->getActiveFunction("taylor")) {
+		g_taylor = CALCULATOR->addFunction(new TaylorFunction());
+		if(g_taylor) g_taylor->setChanged(false);
+	}
 }
 
 // --------------------------------------------------------------------- main
@@ -1640,7 +1902,8 @@ int main() {
 			// into an expression; the id is that of the calculation that produced it
 			g_ans_changed = false;
 			string ev = "{\"event\":\"ans\",\"id\":" + id_json + ",\"value\":" + jstr(vans[0]->get().print(CALCULATOR->save_printoptions))
-			            + ",\"input\":" + jstr(print_input(vans[0]->get())) + "}";
+			            + ",\"input\":" + jstr(print_input(g_ans_exact_set ? g_ans_exact : vans[0]->get())) + "}";
+			g_ans_exact_set = false;
 			write_line(ev);
 		}
 		if(restart_after_reply) _exit(4);

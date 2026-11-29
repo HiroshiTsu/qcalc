@@ -13,6 +13,9 @@ import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.drawable.Icon;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,6 +24,7 @@ import android.os.LocaleList;
 import android.os.Looper;
 import android.os.StrictMode;
 import android.os.SystemClock;
+import android.telephony.TelephonyManager;
 import android.util.Base64;
 import android.util.Log;
 import android.view.Gravity;
@@ -58,6 +62,8 @@ public class MainActivity extends Activity {
     private static final String TAG = "QCalc";
     private static final String START_PAGE = "file:///android_asset/index.html";
     private static final int REQUEST_SAVE = 1;
+    /** Android's file picker for "Open a file" in the calculation notes (1.15.0, NotesImport). */
+    private static final int REQUEST_OPEN = 2;
     /** File names the page may suggest for a saved file (QCalc-history-20261112.csv). */
     private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,99}");
     private static final int MAX_SAVE = 16 * 1024 * 1024;
@@ -81,6 +87,8 @@ public class MainActivity extends Activity {
     };
     /** QCalc Pro (the purchase in Google Play, see Pro.java). */
     private Pro pro;
+    /** Google Play's in-app review sheet (only in the build for Google Play, see Review.java). */
+    private final Review review = new Review();
     /** The text of a file being saved, while the system's file picker is open. */
     private String pendingSave;
     /** The page's setting "Light or dark": "system" (the phone's setting), "light" or "dark". */
@@ -100,6 +108,8 @@ public class MainActivity extends Activity {
      * ready to be told (pageReady).
      */
     private String pendingOpen;
+    /** Text or a file shared to QCalc, read (the "import" event of NotesImport), until the page is ready (1.15.0). */
+    private String pendingImport;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -114,6 +124,7 @@ public class MainActivity extends Activity {
         // activity again or it is opened from the list of recent apps (the same intent once more)
         if (savedInstanceState == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
             pendingOpen = Quick.targetOf(getIntent());
+            if (NotesImport.isShare(getIntent())) takeShare(getIntent());
         }
         configLocales = getResources().getConfiguration().getLocales().toLanguageTags();
         // first: on its first start a build with billing looks for the data of older versions
@@ -447,10 +458,35 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (NotesImport.isShare(intent)) {
+            takeShare(intent);
+            return;
+        }
         String target = Quick.targetOf(intent);
         if (target == null) return;
         if (fullyDrawn && web != null) openPlace(target);
         else pendingOpen = target;
+    }
+
+    /** Text or a .txt or .csv file shared to QCalc (1.15.0): read on a background thread, then given to the page. */
+    private void takeShare(final Intent intent) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                giveImport(NotesImport.fromShare(MainActivity.this, intent));
+            }
+        }, "qalc-import").start();
+    }
+
+    /** The "import" event to the page now, or when it is ready (any thread). */
+    private void giveImport(final String json) {
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                if (fullyDrawn && web != null) sendEvent(json);
+                else pendingImport = json;
+            }
+        });
     }
 
     /** Tells the page to show a new calculation, Tools or Convert (window.qalcOpen in app.js). */
@@ -581,16 +617,27 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Opens web links in the browser and mailto: links in the mail app; other kinds of links are ignored. */
+    /** Opens web links in the browser, mailto: links in the mail app and the page of QCalc in the Play Store app; other kinds of links are ignored. */
     private void openExternal(String url) {
-        // a web page in the browser, or (1.12.0, "Send a bug report or an idea") a mail draft in the
-        // mail app; nothing else (Links)
+        // a web page in the browser, (1.12.0, "Send a bug report or an idea") a mail draft in the mail
+        // app, or (feature/ratings, "Rate on Google Play") the page of QCalc in the Play Store app, and
+        // the same page in the browser when no app opens it (a phone without the Play Store); nothing
+        // else (Links)
         String kind = Links.kind(url);
         if (kind == null) return;
         Uri u = Uri.parse(url);
         try {
-            startActivity(new Intent(Links.MAIL.equals(kind) ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW, u));
-        } catch (Exception ignored) {
+            Intent i = new Intent(Links.MAIL.equals(kind) ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW, u);
+            // the Play Store in a task of its own, so that Back comes back to QCalc
+            if (Links.STORE.equals(kind)) i.addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY | Intent.FLAG_ACTIVITY_NEW_DOCUMENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+            startActivity(i);
+        } catch (Exception e) {
+            String other = Links.fallback(url);
+            if (other == null) return;
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(other)));
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -608,6 +655,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_OPEN) {
+            // "Open a file" in the calculation notes (1.15.0): the file read on a background thread
+            final Uri picked = resultCode == RESULT_OK && data != null ? data.getData() : null;
+            if (picked == null) {
+                sendEvent("{\"event\":\"import\",\"from\":\"file\",\"cancelled\":true}");
+                return;
+            }
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    sendEvent(NotesImport.read(MainActivity.this, picked, "file", null));
+                }
+            }, "qalc-import").start();
+            return;
+        }
         if (requestCode != REQUEST_SAVE) return;
         final String text = pendingSave;
         pendingSave = null;
@@ -704,6 +766,66 @@ public class MainActivity extends Activity {
     }
 
     /**
+     * 1.12.1: the state of the network for AutoRates, read with the permission ACCESS_NETWORK_STATE. Each
+     * method may throw; AutoRates takes that part as unknown.
+     */
+    static final class DeviceNet implements AutoRates.Net {
+        private final Context context;
+
+        DeviceNet(Context context) {
+            this.context = context;
+        }
+
+        private ConnectivityManager cm() {
+            return (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        }
+
+        @Override
+        public int sdk() {
+            return Build.VERSION.SDK_INT;
+        }
+
+        /** The capabilities of the active network; null when there is none or they cannot be read. */
+        private NetworkCapabilities caps() {
+            ConnectivityManager cm = cm();
+            Network net = cm == null ? null : cm.getActiveNetwork();
+            return net == null ? null : cm.getNetworkCapabilities(net);
+        }
+
+        @Override
+        public Boolean notRoaming() {
+            if (Build.VERSION.SDK_INT < 28) return null;
+            NetworkCapabilities caps = caps();
+            return caps == null ? null : caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING);
+        }
+
+        @Override
+        public Boolean wifiOrEthernet() {
+            NetworkCapabilities caps = caps();
+            if (caps == null) return null;
+            return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET);
+        }
+
+        @Override
+        public boolean telephonyRoaming() {
+            TelephonyManager tm = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
+            return tm != null && tm.isNetworkRoaming();
+        }
+
+        @Override
+        public boolean metered() {
+            ConnectivityManager cm = cm();
+            return cm != null && cm.isActiveNetworkMetered();
+        }
+
+        @Override
+        public int restrictBackground() {
+            ConnectivityManager cm = cm();
+            return cm == null ? ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED : cm.getRestrictBackgroundStatus();
+        }
+    }
+
+    /**
      * Methods callable from the page as window.QalcNative.* (run on a background thread of the
      * WebView). 1.12.0: each one catches what it throws, so that a wrong value from the page or a
      * failure of the system never closes the app; the page gets an empty or "failed" answer.
@@ -742,6 +864,20 @@ public class MainActivity extends Activity {
             } catch (RuntimeException e) {
                 Log.e(TAG, "updateRates", e);
                 deliver("{\"id\":" + id + ",\"ok\":false,\"error\":\"Could not update the exchange rates\"}");
+            }
+        }
+
+        /**
+         * 1.12.1: whether the exchange rates may be updated by themselves now (at start): false while roaming
+         * abroad or in Data Saver, true otherwise and whenever that cannot be known (AutoRates).
+         */
+        @JavascriptInterface
+        public boolean autoRatesAllowed() {
+            try {
+                return AutoRates.allowed(new DeviceNet(MainActivity.this));
+            } catch (RuntimeException e) {
+                Log.e(TAG, "autoRatesAllowed", e);
+                return true;
             }
         }
 
@@ -933,6 +1069,10 @@ public class MainActivity extends Activity {
                         openPlace(pendingOpen);
                         pendingOpen = null;
                     }
+                    if (pendingImport != null) {
+                        sendEvent(pendingImport);
+                        pendingImport = null;
+                    }
                 }
             });
         }
@@ -983,6 +1123,53 @@ public class MainActivity extends Activity {
                 if (pro != null) pro.setTestUnlocked(unlocked);
             } catch (RuntimeException e) {
                 Log.e(TAG, "setTestPro", e);
+            }
+        }
+
+        /**
+         * Google Play's in-app review sheet (feature/ratings): whether this build can ask for it (the build for
+         * Google Play has the Play In-App Review Library; see Review.java).
+         */
+        @JavascriptInterface
+        public boolean reviewAvailable() {
+            try {
+                return review.available();
+            } catch (RuntimeException e) {
+                Log.e(TAG, "reviewAvailable", e);
+                return false;
+            }
+        }
+
+        /**
+         * Asks Google Play for the review sheet; the page has decided that the time is right (app.js). The end is
+         * reported as {"event":"review","state":"done"|"unavailable"|"none"}: "done" says only that Google Play
+         * went through the request, not that the sheet was shown. kind is what has just worked ("3d", a tool's
+         * result, "test" for the button of the test builds); it is not used here. (The page passes it, and WebView
+         * finds a method of this class by its name and its number of arguments: a call with one argument does not
+         * reach a method without one, and fails with "Method not found".)
+         */
+        @JavascriptInterface
+        public void requestReview(String kind) {
+            onUi("requestReview", new Runnable() {
+                @Override
+                public void run() {
+                    review.ask(MainActivity.this, new Review.Done() {
+                        @Override
+                        public void done(String state) {
+                            sendEvent("{\"event\":\"review\",\"state\":" + JSONObject.quote(state) + "}");
+                        }
+                    });
+                }
+            });
+        }
+
+        /** When the app was first installed on this phone (ms since 1970; an update keeps it), or 0. */
+        @JavascriptInterface
+        public double installTime() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).firstInstallTime;
+            } catch (Exception e) {
+                return 0;
             }
         }
 
@@ -1137,6 +1324,25 @@ public class MainActivity extends Activity {
          * printers (model/stl, .stl) and the text of a calculation memo (text/plain, .txt), with a plain
          * name, as the page makes them.
          */
+        /**
+         * "Open a file" in the calculation notes (1.15.0): Android's file picker for one text or CSV file; what is read
+         * comes as an "import" event (NotesImport).
+         */
+        @JavascriptInterface
+        public void openTextFile() {
+            onUi("openTextFile", new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivityForResult(NotesImport.pickerIntent(), REQUEST_OPEN);
+                    } catch (RuntimeException e) {
+                        // no file picker (ActivityNotFoundException), or the system refused
+                        sendEvent(NotesImport.error("file", "read"));
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface
         public void saveFile(final String name, final String mime, final String text) {
             if (name == null || text == null || !FILE_NAME.matcher(name).matches()

@@ -4,6 +4,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 1.12.1: whether the device is roaming or in Data Saver, before the exchange rates are updated by
+         themselves at start (AutoRates.java); a normal permission, with no question to the person -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- 1.11.0: the languages of the app are listed for the system settings (android:localeConfig,
@@ -30,6 +33,17 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- 1.15.0: text, or a .txt or .csv file, shared to QCalc from another app goes into the calculation
+                 notes (NotesImport.java). Only read, as text; no permission is needed for it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="text/x-csv" />
+                <data android:mimeType="application/csv" />
             </intent-filter>
         </activity>
 

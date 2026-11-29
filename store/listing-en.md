@@ -71,6 +71,14 @@ de-DE, fr-FR, ko-KR and zh-TW, after those translations have been added; listing
 The notes in German, French, Korean and Traditional Chinese were translated by machine (Claude) and
 have not been checked by native speakers.
 
+1.12.1 (when 1.12.0 was already released): paste store/release-notes-1.12.1.txt, the final notes for the
+12 locales of the Play listing (en-US, en-GB, en-AU, ja-JP, de-DE, es-ES, es-419, fr-FR, fr-CA, ko-KR, zh-TW,
+zh-HK). The words (Data Saver, roaming, "Update now" …) are those of the app's settings. Bitcoin and the
+precious metals were already updated with the rates in 1.12.0, so the notes only say that the manual explains
+it now. The Google Play version (with purchases) has had ACCESS_NETWORK_STATE since 1.3.0, because the Google
+Play Billing Library adds it (billing 8.3.0, through com.google.android.datatransport transport-runtime and
+transport-backend-cct); 1.12.1 only uses it in the app too. So there is no new permission on Play.
+
 1.12.0 (when 1.11.0 was already released):
 
 <en-US>
