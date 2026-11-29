@@ -2749,6 +2749,8 @@
     entryEl.style.setProperty('--kept-lines', histEl.clientHeight >= 300 ? '2' : '1');
     msgEl.textContent = ''; msgEl.className = 'msg';
     parsedEl.textContent = '';
+    // (the marks of the lines whose answers were tapped into it go, as when the field was emptied after =: the calculation is done)
+    if (tapMarks.length) { tapMarks = []; paintTapMarks(); }
     let t = displayResult(h);
     if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
     showResult(previewEl, t);
