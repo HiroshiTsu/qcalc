@@ -1481,7 +1481,7 @@
     // ((1.17.1) the owner's choices of 11-29 14:43: = again does nothing; ⌫ takes the last character away and the expression can be
     // changed (= then makes a new line), as ◀ ▶; AC empties the field; the line goes back to the history)
     if (kept && f === exprEl && !editTarget) {
-      if (a === 'eq') return;
+      if (a === 'eq') { commit(); return; } // ((1.18.0, 11-30 07:28) commit says that it is in the history as #n, or works it out again when a setting changed)
       if (a === 'del' || a === 'left' || a === 'right') releaseKept('edit');
       else if (a === 'clear') releaseKept('clear');
     }
@@ -2676,14 +2676,19 @@
   async function commit(given) {
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim();
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
-    if (kept && given === undefined) { if (raw === kept.raw) return; releaseKept('type'); }
-    if (!raw || committing) return;
+    if (kept && given === undefined) {
+      if (raw === kept.raw && !keptStale()) { toast(trf('Already in the history as #{0}', '履歴の #{0} に記録してあります', kept.h.n), 1800); return; }
+      releaseKept('type');
+    }
+    // ((1.18.0, 11-30 07:28) "=" that records nothing says why)
+    if (committing) { toast(tr('Still working out the calculation before: = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
+    if (!raw) { if (given === undefined) toast(tr('Type an expression first', '先に式を入れてください'), 1400); return; }
     // 1.12.0: "=" while the engine is starting is kept, and the expression in the field then is
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
     if (!engineReady && given !== undefined) { toast(tr('The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; }
     const expr = withoutOpenTo(normalizeExpr(raw));
-    if (!expr) return;
+    if (!expr) { msgEl.textContent = tr('Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
     const fp = formatProblem(raw);
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error'; return; }
     if (expr.indexOf('□') >= 0) {
@@ -2827,11 +2832,17 @@
   const keptNoEl = el('span', { id: 'keptno', class: 'kept-no', 'aria-hidden': 'true', hidden: true });
   exprEl.parentNode.insertBefore(keptNoEl, exprEl);
   const KEPT_MAX = 2000; // (the first characters of a long answer: the whole line is in the history, and ⤢)
+  // ((1.18.0, the owner's report of 11-30 07:28) the settings that make the answer, as the line kept was worked out with them: when they
+  // change (RAD → DEG, exact → approximate, another base, other digits …), the line goes back into the history as it was and the
+  // expression stays in the field as a new calculation, its answer under it with the new settings; "=" makes it a new line. Until
+  // then the answer under the field (the new settings) and the line #n (the old ones) differed, and "=" did nothing)
+  const keptOpts = () => { try { return JSON.stringify(engineOpts()); } catch (e) { return ''; } };
+  function keptStale() { return !!kept && kept.opts !== keptOpts(); }
   // what is typed goes on from the answer: an operator, a power, a factorial or a percentage, a conversion
   function keptGoesOn(text, isOp) { return !!isOp || /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
   function keepLine(h, raw) {
     if (!h.n) numberLines();
-    kept = { h, raw };
+    kept = { h, raw, opts: keptOpts() };
     entryEl.classList.add('kept');
     keptNoEl.textContent = '#' + h.n;
     keptNoEl.hidden = false;
@@ -25410,7 +25421,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     updateChips();
     applyTextSize();
     applyTheme();
-    exprChanged();
+    if (keptStale()) releaseKept('edit', false); // ((1.18.0, 11-30 07:28) the kept line back in the history; exprChanged in releaseKept)
+    else exprChanged();
     if (CF.id) formChanged();
     if (mathShown !== S.math_view || groupShown !== S.grouping || wrapShown !== wrapMode() + wrapChars()) { mathShown = S.math_view; groupShown = S.grouping; wrapShown = wrapMode() + wrapChars(); renderHistory(false); }
     refreshSteps(); // (1.15.0: "Suggest the next steps")
@@ -25474,7 +25486,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (panels.settings && panels.settings.inputs) panels.settings.inputs[key].value = String(S[key]);
   }
   for (const id of ['#chip-angle', '#chip-approx', '#chip-base', '#chip-prec']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
-  $('#chip-prec').addEventListener('click', () => { vibrate(); precisionSheet(); });
+  // ((1.18.0, 11-30 07:28) a line kept after =: back into the history, its expression left in the field to be worked out with the new digits;
+  // the sheet would empty the field)
+  $('#chip-prec').addEventListener('click', () => { vibrate(); if (kept) releaseKept('edit'); precisionSheet(); });
   $('#chip-angle').addEventListener('click', () => { vibrate(); cycle('angle', ['rad', 'deg', 'gra']); toast(tr('Angle: ', '角度：') + { rad: tr('radians', 'ラジアン'), deg: tr('degrees', '度'), gra: tr('gradians', 'グラード') }[S.angle], 1200); });
   $('#chip-approx').addEventListener('click', () => { vibrate(); cycle('approx', ['auto', 'exact', 'approx']); toast({ auto: tr('Exact and approximate values, automatically', '厳密値と近似値を自動で表示'), exact: tr('Always exact', '常に厳密に計算'), approx: tr('Always approximate (decimals)', '常に近似（小数）で計算') }[S.approx], 1400); });
   $('#chip-base').addEventListener('click', () => { vibrate(); cycle('base', ['10', '16', '2', '8']); toast(trf('Results in {0}', '結果を {0}で表示', BASE_NAME[String(S.base)]), 1200); });

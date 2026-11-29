@@ -1,6 +1,11 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.18.0, the owner's report of 11-30 07:28) = with the line kept after =, and = that records nothing
+    "Already in the history as #{0}": "이미 기록의 #{0}에 있습니다",
+    "Still working out the calculation before: = again when it is done": "앞의 계산 중입니다. 끝나면 =를 다시 누르세요",
+    "Type an expression first": "먼저 식을 입력하세요",
+    "Nothing to calculate yet": "아직 계산할 식이 없습니다",
     // (1.18.0, the owner's request of 11-30 07:12) Reset everything
     "Reset everything…": "모두 초기화…",
     "History, notes, variables, settings, study records: you choose; QCalc Pro stays": "기록·메모·변수·설정·공부 기록 중에서 고릅니다. QCalc Pro는 그대로",

@@ -2,6 +2,11 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.18.0, the owner's report of 11-30 07:28) = with the line kept after =, and = that records nothing
+    "Already in the history as #{0}": "已記錄在歷史紀錄的 #{0}",
+    "Still working out the calculation before: = again when it is done": "上一個計算還在進行：完成後再按一次 =",
+    "Type an expression first": "請先輸入算式",
+    "Nothing to calculate yet": "還沒有可計算的算式",
     // (1.18.0, the owner's request of 11-30 07:12) Reset everything
     "Reset everything…": "全部重設…",
     "History, notes, variables, settings, study records: you choose; QCalc Pro stays": "歷史紀錄、筆記、變數、設定、學習紀錄：由你選擇；QCalc Pro 保留",
