@@ -21,8 +21,22 @@ node manual/pro-photos.js            # (after shots.js) the parts of the photos 
 
 The check fails when a name of a button or a screen written as `[[...]]` is not a text of the app in that
 language, when a link goes to no section, when the ids differ between languages, when an id the app links
-to (the "?" of the panels and tools, the rows of QCalc Pro: `MANUAL_IDS` in app.js) is missing, or when
-the manuals inside the app are larger than 1.5 MB together.
+to (the "?" of the panels and tools, the rows of QCalc Pro: `MANUAL_IDS` in app.js) is missing.
+
+### The size (1.18.0)
+
+There is no limit on the size of the manual: write everything that is needed, and never shorten it to make
+it smaller. (Until 1.17 the check failed over 1.5 MB together; that was a mark of our own, not a rule of
+Google Play or Android.) The manuals are compressed in the AAB (the 1.48 MB of 1.18 are about 350 kB there,
+some 4 % of the AAB), and only the one language in use is read, when the manual is opened.
+
+What is checked instead:
+
+- `build.py` prints the size of each language and of all together, and a warning (`WARN`, not an error)
+  when the manuals inside the app are larger than 3 MB together.
+- How fast the manual opens: a test opens the largest language and measures the time until its first
+  screen shows; the report of each version gives it beside the version before.
+- The size of the AAB: the report of each version gives it, and the difference from the version before.
 
 ## The source: `manual/src/<lang>.txt`
 

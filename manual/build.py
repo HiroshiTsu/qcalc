@@ -489,9 +489,13 @@ def main():
         open(os.path.join(DOCS, d.lang, 'index.html'), 'w', encoding='utf-8').write(web_page(d, d.web_html))
         print('%-6s %3d sections  app %7d bytes  web %7d bytes' % (d.lang, len(d.chapters), os.path.getsize(p), os.path.getsize(os.path.join(DOCS, d.lang, 'index.html'))))
     open(os.path.join(DOCS, 'index.html'), 'w', encoding='utf-8').write(chooser())
-    print('inside the app, all languages: %d bytes (limit 1.5 MB)' % total)
-    if total > 1500000:
-        print('ERROR the manuals inside the app are larger than 1.5 MB'); errs.append('size')
+    # ((1.18.0, the owner's decision of 11-30) no limit on the size: the 1.5 MB was a mark of our own, not a rule of Google Play
+    # or Android. The manuals are compressed in the AAB (the 1.48 MB of 1.18 were about 350 kB there, 4 % of it), and only the one language
+    # used is read when the manual is opened. Over 3 MB together a warning, not an error: then see how fast the largest opens
+    # (test-manopen118.js) and how large the AAB is. The manual is never cut to make it smaller.)
+    print('inside the app, all languages: %d bytes (warning over 3 MB, no limit)' % total)
+    if total > 3000000:
+        print('WARN  the manuals inside the app are larger than 3 MB together (%d bytes): check how fast the largest opens and the size of the AAB' % total)
     sys.exit(1 if errs else 0)
 
 
