@@ -1,6 +1,14 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (1.18.0) the card of what is new in 1.18, with Try it
+    "Learn: the math of each calculation: 72 cards by level, also from a key touched and held, 📖 in the lists and \"?\" in a tool": "Lernen: die Mathematik jeder Rechnung: 72 Karten nach Stufe, auch über eine gedrückt gehaltene Taste, 📖 in den Listen und „?“ in einem Werkzeug",
+    "Steps of the working of an equation or a derivative, line by line with the reasons, each line checked by the engine": "Rechenweg einer Gleichung oder Ableitung, Zeile für Zeile mit den Gründen, jede Zeile von der Engine geprüft",
+    "Practice problems at three levels (equations and derivatives): the engine checks your answer": "Übungsaufgaben in drei Stufen (Gleichungen und Ableitungen): die Engine prüft deine Antwort",
+    "Physics formulas: 46 formulas of high-school physics, with units and checks": "Physikformeln: 46 Formeln der Schulphysik, mit Einheiten und Prüfungen",
+    "Learn by moving: seven graphs to move with sliders (a quadratic, a tangent, rectangles that come near an integral …)": "Lernen durch Bewegen: sieben Graphen zum Bewegen mit Schiebereglern (eine Parabel, eine Tangente, Rechtecke, die sich einem Integral nähern …)",
+    "Check with units: under an answer with units, its quantity and the answer in SI units": "Mit Einheiten prüfen: unter einem Ergebnis mit Einheiten seine Größe und das Ergebnis in SI-Einheiten",
+    "What is new in 1.18 (user manual) ›": "Neu in 1.18 (Handbuch) ›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life
     "Work and life": "Beruf und Alltag",
     // (1.18.0, ⑥) Learn: the levels, the search, the parts of a card, the cards made from the lists, "?" and 📖

@@ -20600,27 +20600,32 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.17.1, item 16 of the list for 1.17, the owner's choice of 11-29: a card again, with Try it; 1.17.0 went to no one, so the card
   // has what is new in both: the expression kept after = (the owner's request of 11-29 14:28), the ⋯ of the lines selected, the next
   // steps of money, Keep in the history and Copy of the tools, a history file read back)
-  const NEWS_VERSION = '1.17';
+  // (1.18.0, the owner's request of 11-29 19:40: a calculator to study math and physics with: a card with Try it for each part
+  // (④ the check with units, ③ Learn by moving, ② the physics formulas, ① the steps, ⑤ the practice problems, ⑥ Learn))
+  const NEWS_VERSION = '1.18';
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
   // tool on its distributions, on one column (histogram) and on two (the curves))
   const statsWith = (o) => { const s = store.get('qalc.stats', null) || {}; store.set('qalc.stats', Object.assign(s, o)); openStatsTool(); };
   // (1.16.0, 11-24: first the tools of stocks and investing, and the notes with "#3" and tables: Try it opens "Stock profit
   // and loss", and the notes (as a table with QCalc Pro))
+  // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
-    // (Try it: an expression worked out, kept in the field with its answer)
-    ['🟰', tr('After =, the expression stays in the field with its answer: a number starts anew, an operator goes on from the answer', '＝ のあと、式と答えが入力欄に残ります。数字を打つと新しい計算、演算子を打つと答えから続けます'), () => { setExpr(LANG === 'ja' || LANG === 'zh-TW' ? '1980 × 3' : '48 × 3'); focusExpr(); commit(); }],
-    // ((1.17.1, the owner's request of 11-29 16:03 (C)) more room: Try it opens the settings at "Hide the keys when scrolling back")
-    ['📏', tr('More room on the screen: a short line of the history in one row, the main answer of a tool at the bottom while its card is out of sight, the keys hidden while reading back the history, two pages of keys on a large screen',
-      '画面を広く：短い計算の履歴は 1 行に、道具の主な答えはカードが見えないとき下に、履歴をさかのぼるとキーを隠す、大きい画面ではキーを 2 ページ並べる'),
-      () => { const p = openSettings(); setTimeout(() => { const i = p.inputs && p.inputs.fold_scroll, r = i && i.closest('.setting'); if (r) r.scrollIntoView({ block: 'center' }); }, 300); }],
-    // (Try it: the lines selected; the newest one chosen)
-    ['☑', tr('Selected lines to the statistics, a graph or the calculation notes: ⋯ on the bar of the lines selected', '選んだ行を統計・グラフ・計算メモへ：選んだ行のバーの ⋯ から'), () => openHistSelect()],
-    // (Try it: "Split the bill" with an amount, as from the next step of an answer in money)
-    ['💴', tr('From an amount of money: split the bill, the price with discount and tax, another currency', 'お金の答えから割り勘・値段（割引と税）・通貨の換算へ'), () => toolWith('split', { total: decSign(LANG === 'ja' || LANG === 'zh-TW' ? '12000' : LANG === 'ko' ? '120000' : '120') }, openSplitTool)],
-    ['🧰', tr('The tools: Keep in the history and Copy under the main answer', '道具：いちばん上の答えの下に「履歴に残す」「コピー」'), () => openTools()],
-    ['📥', tr('Read a history file (CSV) back, with ★ and notes (QCalc Pro)', '履歴の CSV ファイルを読み込む（★ とメモも。QCalc Pro）'), () => importHistory()],
-    ['✕', tr('Editing a line of the history: "Cancel" in words; Back, AC and Esc stop too', '履歴の行を直している途中は「やめる」で戻れます（戻る・AC・Esc でも）'), () => { const h = history[history.length - 1]; if (h) startHistEdit(h); }]
+    // (Try it: Learn, its levels)
+    ['📖', tr('Learn: the math of each calculation: 72 cards by level, also from a key touched and held, 📖 in the lists and "?" in a tool',
+      '学ぶ（計算の数学）：段階別のカード 72 枚。キーの長押し・一覧の 📖・道具の「？」からも'), () => openLearn()],
+    // (Try it: an equation worked out, then its steps)
+    ['🪜', tr('Steps of the working of an equation or a derivative, line by line with the reasons, each line checked by the engine',
+      '方程式と微分の途中式：1 行ずつ理由つきで。どの行もエンジンで確かめます'),
+      async () => { setExpr('x^2 − 5x + 6 = 0'); focusExpr(); await commit(); const h = history[history.length - 1]; if (h && /= *0$/.test(h.expr)) openSteps(h); }],
+    ['✏️', tr('Practice problems at three levels (equations and derivatives): the engine checks your answer', '練習問題（方程式と微分、3 段階）：答えはエンジンが判定します'), () => openPracticeTool()],
+    ['🧲', tr('Physics formulas: 46 formulas of high-school physics, with units and checks', '物理の公式：高校物理の 46 の公式を、単位と確かめつきで'), () => openPhysicsTool()],
+    // (Try it: the first graph of the row, the quadratic with its vertex)
+    ['🎚', tr('Learn by moving: seven graphs to move with sliders (a quadratic, a tangent, rectangles that come near an integral …)', '動かして学ぶ：スライダーで動かす 7 つのグラフ（二次関数、接線、積分に近づく長方形など）'),
+      () => drawLesson2d(LESSONS2D[0])],
+    // (Try it: an answer with units, its quantity and the SI form under it)
+    ['📐', tr('Check with units: under an answer with units, its quantity and the answer in SI units', '単位で確かめる：単位のある答えの下に、量の名前と SI 単位での答え'),
+      () => { setExpr('5 kg × 9.8 m/s^2'); focusExpr(); commit(); }]
   ].filter(Boolean);
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
@@ -20637,7 +20642,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: tr('Try it', '試す'), 'aria-label': tr('Try it', '試す') + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.17.1 (user manual) ›', '1.17.1 の新しい機能（説明書）›') }, () => openManual('new-1-17'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.18 (user manual) ›', '1.18 の新しい機能（説明書）›') }, () => openManual('new-1-18'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)

@@ -1,6 +1,14 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.18.0) the card of what is new in 1.18, with Try it
+    "Learn: the math of each calculation: 72 cards by level, also from a key touched and held, 📖 in the lists and \"?\" in a tool": "배우기: 계산의 수학: 단계별 카드 72장. 키 길게 누르기, 목록의 📖, 도구의 “?”에서도",
+    "Steps of the working of an equation or a derivative, line by line with the reasons, each line checked by the engine": "방정식과 미분의 풀이 과정: 한 줄씩 이유와 함께, 모든 줄을 엔진으로 확인",
+    "Practice problems at three levels (equations and derivatives): the engine checks your answer": "연습 문제 3단계(방정식과 미분): 답은 엔진이 판정",
+    "Physics formulas: 46 formulas of high-school physics, with units and checks": "물리 공식: 고등학교 물리 공식 46개를 단위와 확인과 함께",
+    "Learn by moving: seven graphs to move with sliders (a quadratic, a tangent, rectangles that come near an integral …)": "움직이며 배우기: 슬라이더로 움직이는 그래프 7개(이차함수, 접선, 적분에 가까워지는 직사각형 등)",
+    "Check with units: under an answer with units, its quantity and the answer in SI units": "단위로 확인하기: 단위가 있는 답 아래에 양의 이름과 SI 단위로 쓴 답",
+    "What is new in 1.18 (user manual) ›": "1.18의 새 기능(설명서) ›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life
     "Work and life": "일과 생활",
     // (1.18.0, ⑥) Learn: the levels, the search, the parts of a card, the cards made from the lists, "?" and 📖

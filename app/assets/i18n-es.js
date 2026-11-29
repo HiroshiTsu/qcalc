@@ -13,6 +13,14 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.18.0) the card of what is new in 1.18, with Try it
+    "Learn: the math of each calculation: 72 cards by level, also from a key touched and held, 📖 in the lists and \"?\" in a tool": "Aprender: las matemáticas de cada cálculo: 72 tarjetas por nivel, también al mantener pulsada una tecla, con 📖 en las listas y con «?» en una herramienta",
+    "Steps of the working of an equation or a derivative, line by line with the reasons, each line checked by the engine": "Pasos del cálculo de una ecuación o una derivada, línea por línea con sus razones, cada línea comprobada por el motor",
+    "Practice problems at three levels (equations and derivatives): the engine checks your answer": "Ejercicios en tres niveles (ecuaciones y derivadas): el motor comprueba tu respuesta",
+    "Physics formulas: 46 formulas of high-school physics, with units and checks": "Fórmulas de física: 46 fórmulas de física de bachillerato, con unidades y comprobaciones",
+    "Learn by moving: seven graphs to move with sliders (a quadratic, a tangent, rectangles that come near an integral …)": "Aprender moviendo: siete gráficas que se mueven con deslizadores (una parábola, una tangente, rectángulos que se acercan a una integral…)",
+    "Check with units: under an answer with units, its quantity and the answer in SI units": "Comprobar con unidades: bajo un resultado con unidades, su magnitud y el resultado en unidades del SI",
+    "What is new in 1.18 (user manual) ›": "Novedades de 1.18 (manual) ›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life
     "Work and life": "Trabajo y vida diaria",
     // (1.18.0, ⑥) Learn: the levels, the search, the parts of a card, the cards made from the lists, "?" and 📖
