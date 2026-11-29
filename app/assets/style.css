@@ -239,6 +239,7 @@ input, select, textarea { font: inherit; color: inherit; }
 @keyframes h-back { from { transform: translateY(26px); opacity: .35; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .entry.kept .preview { transition: none; } .h-item.h-back { animation: none; } }
 .parsed-row { display: flex; align-items: center; gap: 8px; min-height: 18px; }
+.parsed.same { visibility: hidden; } /* ((1.17.1) the same as the field: not shown twice, app.js sameAsTyped) */
 .undo {
   flex: 0 0 auto;
   border: 1px solid var(--line);
