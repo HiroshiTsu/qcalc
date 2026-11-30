@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out
+    "#{0} was worked out with the settings before the change; = works it out again": "#{0} 是以變更前的設定計算的；按 = 重新計算",
     // (1.18.0, the owner's choice of 11-30) the mark that the line is recorded
     "✓ #{0} recorded": "✓ #{0} 已記錄",
     // (1.18.0, the owner's report of 11-30 07:28) = with the line kept after =, and = that records nothing

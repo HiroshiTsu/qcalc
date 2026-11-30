@@ -151,7 +151,7 @@
   // A short message. With `action` ([label, function]) it also has a button, for example "Undo".
   let toastHold = 0; // ((1.18.0) until then a message without a button does not replace the one shown: the Undo of a reset)
   function toast(msg, ms, action) {
-    if (!action && Date.now() < toastHold) return;
+    if (!action && Date.now() < toastHold) { heldNote(msg, ms); return; }
     const t = $('#toast');
     t.textContent = msg;
     t.classList.toggle('with-action', !!action);
@@ -159,6 +159,14 @@
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, ms || 2200);
+  }
+  // ((1.18.0, found by the table of states × operations of 11-30) while the Undo of a reset is shown, another message goes under the
+  // field for its time: until then it went nowhere, and "=" on the empty field said nothing for 10 s)
+  let heldTimer = null;
+  function heldNote(msg, ms) {
+    msgEl.textContent = msg; msgEl.className = 'msg';
+    clearTimeout(heldTimer);
+    heldTimer = setTimeout(() => { if (msgEl.textContent === msg) { msgEl.textContent = ''; msgEl.className = 'msg'; } }, ms || 2200);
   }
   function hideToast() {
     clearTimeout(toastTimer);
@@ -885,7 +893,10 @@
   const usedBefore = history.length > 0 || store.get('qalc.settings', null) !== null;
   if (!usedBefore && !store.get('qalc.moved112', false)) store.set('qalc.moved112', true);
   // (1.12.0) and the widget on the home screen shows the newest line (syncWidget)
-  const saveHistory = debounce(() => { keptStillNewest(); numberLines(); store.set('qalc.history', trimHistory(history)); syncWidget(); }, 300);
+  // ((1.18.0, found by the table of states × operations of 11-30) a line made or changed by "=" is stored at once (saveHistoryNow):
+  // the number shown in the field (#n) is in the stored history from the moment it shows; other changes 0.3 s after the last one)
+  function saveHistoryNow() { keptStillNewest(); numberLines(); store.set('qalc.history', trimHistory(history)); syncWidget(); }
+  const saveHistory = debounce(saveHistoryNow, 300);
   // the history cut to 300 lines: the oldest lines go, but not those pinned with a star (1.12.0)
   function trimHistory(list) {
     const extra = list.length - 300;
@@ -2718,6 +2729,9 @@
     // (1.16.0, feature/hist-excel: "#12", the answer of line 12, for the engine)
     const rx = editing ? null : expandHistRefs(expr, histNo + 1);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
+    // ((1.18.0, found by the table of states × operations of 11-30) the settings it is worked out with, as = is pressed: a chip
+    // changed while it is worked out does not make them the line's (the base, the angle, the settings of the kept line))
+    const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
     const r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
       : addNotes(await fixIntegral(plainerForms(await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(optsFor(rx.expr), takeNextOpts(raw)), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT })), rx.expr), rx.notes);
     if (editing) {
@@ -2756,7 +2770,7 @@
     }
     if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error'; return; } // (C5, H8, F1, G)
     const entry = {
-      expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: S.angle, // (angle: 1.16.0, R3)
+      expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
       msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: Date.now()
     };
     if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
@@ -2779,14 +2793,19 @@
     const gone = over ? history.findIndex((x) => !(x && x.star)) : -1;
     if (over) history = trimHistory(history);
     const shortened = fitHistory();
-    saveHistory();
+    saveHistoryNow();
     if (given === undefined) dropUndo();
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
     } else if (exprEl.value.trim() === raw && S.keep_eq !== false) {
-      keepLine(entry, raw); // ((1.17.1) the expression and the answer stay in the field)
-      flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
+      keepLine(entry, raw, optsAt); // ((1.17.1) the expression and the answer stay in the field)
+      if (keptStale()) {
+        // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
+        // a new calculation with the settings now, and = makes it a new line (as when a setting changes after =))
+        releaseKept('edit', false);
+        toast(trf('#{0} was worked out with the settings before the change; = works it out again', '#{0} は変える前の設定で計算しました。もう一度 = で今の設定で計算します', entry.n), 3000);
+      } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
     } else if (exprEl.value.trim() === raw) {
       exprEl.value = '';
       showPreview(null);
@@ -2851,9 +2870,9 @@
     keptNoEl.classList.add('kept-ok');
     flashTimer = setTimeout(() => { keptNoEl.classList.remove('kept-ok'); if (kept && kept.h === h) keptNoEl.textContent = '#' + h.n; }, 1500);
   }
-  function keepLine(h, raw) {
+  function keepLine(h, raw, opts) {
     if (!h.n) numberLines();
-    kept = { h, raw, opts: keptOpts() };
+    kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() };
     entryEl.classList.add('kept');
     keptNoEl.textContent = '#' + h.n;
     keptNoEl.hidden = false;
@@ -7042,7 +7061,7 @@
     exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
     updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
     // = on a new line: it stayed, showing the expression of the line just edited, over the empty field (since 1.15.0)
-    saveHistory();
+    saveHistoryNow(); // ((1.18.0) at once, as a new line)
     redrawEntries(new Set([h]));
     // (1.16.0, fix/hist-edit-scroll: as a cell after Enter, the line and its answer stay in sight while the band goes, the
     // field gets small and the history grows; until then it could go to the end of the history, out of sight)

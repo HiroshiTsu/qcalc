@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out
+    "#{0} was worked out with the settings before the change; = works it out again": "#{0} se calculó con los ajustes anteriores al cambio; = lo calcula de nuevo",
     // (1.18.0, the owner's choice of 11-30) the mark that the line is recorded
     "✓ #{0} recorded": "✓ #{0} guardado",
     // (1.18.0, the owner's report of 11-30 07:28) = with the line kept after =, and = that records nothing
