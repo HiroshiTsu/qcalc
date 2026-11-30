@@ -24557,7 +24557,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the parts of an answer typed: "2, −1/2", "x = 2 or x = 3", "2; 3" (the decimal comma read first)
   function prParts(t) {
     return toInternal(String(t || '')).split(/\s*(?:,|、|，|;|\bor\b|\boder\b|\bou\b|\bo\b|\by\b|\band\b|\bund\b|\bet\b|또는|或|または|と)\s*/i)
-      .map((s) => s.replace(/^\s*x\s*=\s*/i, '').trim()).filter(Boolean);
+      .map((s) => s.replace(/^\s*x\s*=\s*/i, '').trim()).filter(Boolean)
+      // ((1.18.1, the review of 11-30) "±3" and "(5 ± 1)/2", as the two solutions are written in the textbooks, are both solutions: the
+      // engine ignored the ± of "±3" (3 alone: "one of the two") and read "5 ± 1" as 5 with an uncertainty of 1)
+      .flatMap((s) => { const pm = s.replace(/\+\s*\/\s*[-−]/g, '±'); return pm.indexOf('±') >= 0 ? [pm.replace(/±/g, '+'), pm.replace(/±/g, '-')] : [s]; });
   }
   // whether the answer typed is right: { ok, some (one of two solutions), msg (it cannot be read), empty }
   async function prJudge(P, text) {
