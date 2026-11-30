@@ -1,6 +1,9 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
+    "This column has no numbers to work out (empty cells and words are left out)": "Cette colonne n’a pas de nombres à calculer (les cellules vides et les mots ne comptent pas)",
+    "No value in this row yet: fill in the columns the formula uses": "Cette ligne n’a pas encore de valeur : remplissez les colonnes qu’utilise la formule",
     // (1.18.1, the owner's report of 11-30 20:58) solids of parametric and polar lines
     "Line to turn": "Ligne à faire tourner",
     "The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.": "La région de la ligne tourne une fois autour de l’axe : une ligne ouverte avec l’axe, une ligne fermée son intérieur (des deux côtés de l’axe, la moitié d’un côté, celle qui contient l’autre une fois repliée). Touchez un axe pour tourner autour.",

@@ -1,6 +1,9 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
+    "This column has no numbers to work out (empty cells and words are left out)": "이 열에는 계산할 수 있는 수가 없습니다(빈 칸과 낱말은 들어가지 않습니다)",
+    "No value in this row yet: fill in the columns the formula uses": "이 행에는 아직 값이 없습니다(식이 쓰는 열을 채우세요)",
     // (1.18.1, the owner's report of 11-30 20:58) solids of parametric and polar lines
     "Line to turn": "돌릴 선",
     "The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.": "선의 영역을 축 둘레로 한 바퀴 돌린 입체입니다. 열린 선은 축과의 사이, 닫힌 선은 안쪽(축의 양쪽에 있으면 한쪽 절반: 접었을 때 다른 쪽이 들어가는 쪽). 축을 탭하면 돌리는 축이 바뀝니다.",

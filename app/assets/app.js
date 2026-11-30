@@ -12259,7 +12259,8 @@
     const cusText = el('div', { class: 'form-hint cus-text', 'aria-live': 'polite' });
     const saveC = () => store.set('qalc.vol.custom', { kind: C.kind, vals: C.vals, unit: C.unit });
     const bDeg = tapButton({ text: tr('degrees', '度') }, () => setUnit('deg')), bRad = tapButton({ text: tr('radians', 'ラジアン') }, () => setUnit('rad'));
-    const setUnit = (u) => { C.unit = u; bDeg.classList.toggle('on', u === 'deg'); bRad.classList.toggle('on', u === 'rad'); saveC(); if (Q3.volUI && Q3.volUI.region === 'custom') volumeAuto(); };
+    // ((1.18.1, found by the search for buttons that do nothing) with aria-pressed, as the other choices: the one chosen is said)
+    const setUnit = (u) => { C.unit = u; bDeg.classList.toggle('on', u === 'deg'); bRad.classList.toggle('on', u === 'rad'); bDeg.setAttribute('aria-pressed', String(u === 'deg')); bRad.setAttribute('aria-pressed', String(u === 'rad')); saveC(); if (Q3.volUI && Q3.volUI.region === 'custom') volumeAuto(); };
     const buildFields = () => {
       cusFields.textContent = ''; C.inputs = {};
       const v = C.vals[C.kind];
@@ -12469,7 +12470,7 @@
     for (const v of so.values()) {
       const val = el('span', { class: 'geo-val' });
       if (v.result) showResult(val, valueShown(v.result)); else val.textContent = v.text || '…';
-      const node = tapButton({ class: 'geo-row' }, () => { if (v.expr) resultSheet(v.name, v.expr, v.result ? valueShown(v.result) : v.text); });
+      const node = tapButton({ class: 'geo-row' }, () => { if (v.expr) resultSheet(v.name, v.expr, v.result ? valueShown(v.result) : v.text); else if (v.text) valueSheet(v.name, v.text); });
       node.append(el('span', { class: 'geo-name' }, v.name, v.small ? el('small', { text: v.small }) : ''), val);
       U.solidBox.append(node);
     }
@@ -19791,7 +19792,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       const build = () => { fillTable(table, tools, () => D.rows, false); fillTable(itable, itools, () => D.inner, true); };
       const row = (name, small, shown, expr) => {
-        const node = tapButton({ class: 'geo-row' }, () => { if (expr) resultSheet(name, expr, shown); });
+        const node = tapButton({ class: 'geo-row' }, () => { if (expr) resultSheet(name, expr, shown); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), el('span', { class: 'geo-val', text: shown }));
         outs.append(node);
         D.vals.push({ name, small, text: shown, expr }); // (BG21: for the 3D view)
@@ -20472,7 +20473,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const val = el('span', { class: 'geo-val', text: '…' });
         const r = { val, expr: '', result: '' };
         r.node = tapButton({ class: 'geo-row' }, async () => {
-          if (!r.expr) return;
+          // ((1.18.1, found by the search for buttons that do nothing) a row without a value (Simpson's rule with two sections) did
+          // nothing when tapped: it says its reason again)
+          if (!r.expr) { const t = val.textContent.trim(); if (t && t !== '…') toast(name + tr(': ', '：') + t, 3500); return; }
           resultSheet(name, r.expr, r.result);
         });
         r.node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
@@ -21764,6 +21767,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (r._f.when) r.hidden = !r._f.when(v);
           if (r._f.labelFor) { const t = r._f.labelFor(v), l = r.querySelector('.geo-lbl'), i = r.querySelector('input'); if (l) l.textContent = t; if (i) i.setAttribute('aria-label', t); }
         }
+        // ((1.18.1, found by the search for buttons that do nothing) "More ▾" with none of its fields for the choice made (Average cost:
+        // "To reach a target average") opened on nothing: it is not shown then)
+        if (more) more.hidden = moreRows.every((r) => r.hidden);
       };
       const values = () => { const v = {}; for (const f of spec.fields) v[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value; return v; };
       let seq = 0;
@@ -21777,7 +21783,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!r || r.msg) { msg.textContent = (r && r.msg) || ''; outs.hidden = true; if (r && r.bad && inputs[r.bad]) inputs[r.bad].setAttribute('aria-invalid', 'true'); return; }
         outs.hidden = false;
         r.rows.forEach((row, i) => {
-          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value); });
+          // ((1.18.1, found by the search for buttons that do nothing) a row without an expression (the tax, the interest in all…) did
+          // nothing when tapped, unlike the others: it offers to copy its value)
+          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value); else valueSheet(row.name, row.value); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
           // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
@@ -23309,7 +23317,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const body = t.rows.map((r, i) => el('tr', {}, el('th', { class: 'note-no-c', scope: 'row' }, tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('Row {0}: insert, move, delete', '{0} 行目：行を入れる・移す・消す', i + 1) }, () => rowSheet(i))),
           ...t.cols.map((c, j) => {
             if (c.f) {
-              const b = tapButton({ class: 'note-fx', 'aria-label': trf('{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (v && v.ok) resultSheet(colName(j) + ' ' + trf('(row {0})', '（{0} 行目）', i + 1), v.expr, v.shown); });
+              const b = tapButton({ class: 'note-fx', 'aria-label': trf('{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet(colName(j) + ' ' + trf('(row {0})', '（{0} 行目）', i + 1), v.expr, v.shown); });
               TB.fx[i][j] = b;
               return el('td', { class: 'note-fxc' }, b);
             }
@@ -23335,7 +23343,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           })));
         const footRow = (kind, label) => el('tr', { class: 'note-foot' }, el('th', { class: 'note-no-c', scope: 'row', text: label }),
           ...t.cols.map((c, j) => {
-            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (v && v.ok) resultSheet(label + ' ' + colName(j), v.expr, v.shown); });
+            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, true); return; } if (v && v.ok) resultSheet(label + ' ' + colName(j), v.expr, v.shown); });
             (TB.foot[j] || (TB.foot[j] = {}))[kind] = b;
             return el('td', {}, b);
           }));
@@ -23355,6 +23363,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           el('div', { class: 'form-hint', text: tr('A cell can have a unit or a currency (3 kg, 120 JPY). Tap the name of a column for its formula ("Qty × Price"), a row number or a column name to insert, move or delete; tap a result or a total for the three actions. Words (the name of an item) are left out of the totals.', 'セルには単位や通貨も書けます（3 kg、120 JPY）。列の名前をタップすると式（「数量 × 単価」）、行の番号や列の名前で行・列を入れる・移す・消す。結果や合計をタップすると 3 つの操作。言葉（品目の名前など）は合計に入りません。') }));
       };
       const runTableSoon = debounce(() => runTable(), 150);
+      // ((1.18.1, found by the search for buttons that do nothing) a cell of a formula or of the totals with no value did nothing when
+      // tapped: it says why (its error again, or that there is nothing to work out)
+      const noteCellWhy = (v, foot) => toast(v && v.err ? v.err : foot ? tr('This column has no numbers to work out (empty cells and words are left out)', 'この列には計算できる数がありません（空のセルと言葉は入りません）')
+        : tr('No value in this row yet: fill in the columns the formula uses', 'この行にはまだ値がありません（式が使う列を埋めてください）'), 3500);
       const paint = (b, v, blank) => {
         if (!b) return;
         b._v = v || null;
@@ -23796,7 +23808,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // a result row: a tap offers the three actions with the engine's expression
       const row = (box, name, small, shown, expr, main) => {
         const val = el('span', { class: 'geo-val', text: shown });
-        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= ')); });
+        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= ')); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         box.append(node);
         return node;
@@ -24242,7 +24254,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!list.length) return;
         const abbr = (kind, name) => (kind === 'fuel' ? (FUEL.find((f) => f[0] === name) || [0, name])[1] : ((catalogs.units || []).find((u) => u.name === name) || { abbr: name }).abbr);
         recentRow.append(el('span', { class: 'area-lbl', text: tr('Used last: ', '最近：') }),
-          ...list.map((q) => tapButton({ class: 'area-chip', text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { setKind(q.kind, [q.a, q.b]); C.from = 'a'; convert(); })));
+          // ((1.18.1, found by the search for buttons that do nothing) the pair on the screen (always the first) is marked as chosen: a
+          // tap on it changed nothing, and nothing said that it was the one shown)
+          ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { setKind(q.kind, [q.a, q.b]); C.from = 'a'; convert(); }); }));
       };
       vA.addEventListener('input', () => { C.from = 'a'; save(); convert(); });
       vB.addEventListener('input', () => { C.from = 'b'; convert(); });
@@ -25678,6 +25692,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the "= " or "≈ " in front when not given, like a result copied from the history). 1.12.0 (BG12): until the fix, some tools gave their text as shown and others in the
   // engine's form, and "Keep it in the history" put the shown text into the history, where it was taken for
   // the engine's: with a decimal comma 1.458 (yen) came back as 1,458 and 84.685,71 as 84,685;71.
+  // a value without an expression (a row of a tool): only to copy (1.18.1, found by the search for buttons that do nothing: the rows
+  // without an expression did nothing when tapped, unlike the others)
+  async function valueSheet(title, value) {
+    const k = await sheet(title + '  ' + clip(String(value || ''), 60), [['copy', tr('Copy the result', '結果をコピー'), 'accent']]);
+    if (k === 'copy') { copyText(ungroupText(value)); reviewMoment('tool'); }
+  }
   async function resultSheet(title, expr, result, copy, max, plain) {
     const shown = String(result || '');
     if (copy === undefined) copy = shown.replace(/^[=≈]\s*/, '');

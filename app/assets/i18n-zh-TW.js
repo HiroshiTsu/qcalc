@@ -2,6 +2,9 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
+    "This column has no numbers to work out (empty cells and words are left out)": "這一欄沒有可以計算的數（空白儲存格和文字不計入）",
+    "No value in this row yet: fill in the columns the formula uses": "這一列還沒有值（請填入公式用到的欄）",
     // (1.18.1, the owner's report of 11-30 20:58) solids of parametric and polar lines
     "Line to turn": "要旋轉的線",
     "The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.": "將線的區域繞軸旋轉一圈所得的立體：開放的線取線與軸之間，封閉的線取其內部（位於軸的兩側時取一側的一半：對摺後能包含另一側的那一側）。點一下軸即可改變旋轉軸。",
