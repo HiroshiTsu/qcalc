@@ -1,6 +1,26 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (1.18.1, the owner's report of 11-30 20:58) solids of parametric and polar lines
+    "Line to turn": "Ligne à faire tourner",
+    "The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.": "La région de la ligne tourne une fois autour de l’axe : une ligne ouverte avec l’axe, une ligne fermée son intérieur (des deux côtés de l’axe, la moitié d’un côté, celle qui contient l’autre une fois repliée). Touchez un axe pour tourner autour.",
+    "The parametric or polar line has no points in its range: check the range": "La ligne paramétrique ou polaire n’a aucun point dans son intervalle : vérifiez l’intervalle",
+    "For a parametric or polar line, its length and the area inside it are in its row under the graph (Length, Area). \"Make a solid\" turns it around an axis.": "Pour une ligne paramétrique ou polaire, sa longueur et l’aire qu’elle entoure sont dans sa rangée sous le graphique (Longueur, Aire). « Faire un solide » la fait tourner autour d’un axe.",
+    "An implicit line cannot be turned into a solid: draw y = f(x), or a parametric or polar line": "Une ligne implicite ne peut pas devenir un solide : tracez y = f(x), ou une ligne paramétrique ou polaire",
+    "The area tools are for lines y = f(x): an implicit line has none": "Les outils d’aire sont pour les lignes y = f(x) : une ligne implicite n’en a pas",
+    "Draw a line first: y = f(x), or a parametric or polar line": "Tracez d’abord une ligne : y = f(x), ou une ligne paramétrique ou polaire",
+    "The line has gaps (no real values in a part of its range): it cannot be turned into a solid": "La ligne a des trous (pas de valeurs réelles sur une partie de son intervalle) : elle ne peut pas devenir un solide",
+    "The line lies on the axis: turned, it makes no solid": "La ligne est sur l’axe : en tournant, elle ne forme pas de solide",
+    "The line goes back along the axis, so the region between it and the axis is not clear. Turn a closed line, or a line that goes one way along the axis.": "La ligne revient en arrière le long de l’axe : la région entre elle et l’axe n’est pas claire. Faites tourner une ligne fermée, ou une ligne qui avance dans un seul sens le long de l’axe.",
+    "The line crosses itself, so the region inside it is not clear": "La ligne se croise elle-même : la région intérieure n’est pas claire",
+    "Cross sections stand on a region between lines y = f(x). For a parametric or polar line, choose Revolution.": "Les sections se posent sur une région entre des lignes y = f(x). Pour une ligne paramétrique ou polaire, choisissez « Révolution ».",
+    "Along the line: V = π|∫u² dw| (u: the distance of the line from the axis, w: the place along the axis; Green's theorem, the same as π∫R² dx for y = f(x))": "Le long de la ligne : V = π|∫u² dw| (u : distance de la ligne à l’axe, w : position le long de l’axe ; théorème de Green, comme π∫R² dx pour y = f(x))",
+    "The region between the line and the axis": "La région entre la ligne et l’axe",
+    "The region inside the line (on one side of the axis)": "La région à l’intérieur de la ligne (d’un côté de l’axe)",
+    "The line is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn line": "La ligne est des deux côtés de l’axe et, une fois repliés, les deux côtés se croisent : les deux ensemble, d’après la ligne tracée",
+    "The line is on both sides of the axis: the half on one side, which holds the other side when folded": "La ligne est des deux côtés de l’axe : la moitié d’un côté, qui contient l’autre une fois repliée",
+    "The 3D view is not made for this region": "Cette région ne peut pas être vue en 3D",
+    "Solid of revolution": "Solide de révolution",
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "The history is empty (Undo brings back the lines just cleared)": "L’historique est vide (« Annuler » rétablit les lignes qui viennent d’être effacées)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out

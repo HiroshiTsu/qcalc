@@ -2,6 +2,26 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.18.1, the owner's report of 11-30 20:58) solids of parametric and polar lines
+    "Line to turn": "要旋轉的線",
+    "The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.": "將線的區域繞軸旋轉一圈所得的立體：開放的線取線與軸之間，封閉的線取其內部（位於軸的兩側時取一側的一半：對摺後能包含另一側的那一側）。點一下軸即可改變旋轉軸。",
+    "The parametric or polar line has no points in its range: check the range": "參數式或極式的線在範圍內沒有點，請確認範圍",
+    "For a parametric or polar line, its length and the area inside it are in its row under the graph (Length, Area). \"Make a solid\" turns it around an axis.": "參數式或極式的線，其長度與所圍面積在圖形下方該線的列（長度、面積）中求出。「做成立體」可將它繞軸旋轉。",
+    "An implicit line cannot be turned into a solid: draw y = f(x), or a parametric or polar line": "隱函數的線無法做成立體：請畫 y = f(x)、參數式或極式的線",
+    "The area tools are for lines y = f(x): an implicit line has none": "面積工具用於 y = f(x) 的線（隱函數的線不能用）",
+    "Draw a line first: y = f(x), or a parametric or polar line": "請先畫線（y = f(x)、參數式、極式）",
+    "The line has gaps (no real values in a part of its range): it cannot be turned into a solid": "線有斷開的地方（範圍的一部分沒有實數值），無法做成立體",
+    "The line lies on the axis: turned, it makes no solid": "線在軸上，旋轉後不會成為立體",
+    "The line goes back along the axis, so the region between it and the axis is not clear. Turn a closed line, or a line that goes one way along the axis.": "線沿著軸來回移動，因此線與軸之間的區域無法確定。請旋轉封閉的線，或沿軸只往一個方向前進的線。",
+    "The line crosses itself, so the region inside it is not clear": "線與自身相交，因此內部區域無法確定",
+    "Cross sections stand on a region between lines y = f(x). For a parametric or polar line, choose Revolution.": "截面立體立在 y = f(x) 的線之間的區域上。參數式或極式的線請選「旋轉體」。",
+    "Along the line: V = π|∫u² dw| (u: the distance of the line from the axis, w: the place along the axis; Green's theorem, the same as π∫R² dx for y = f(x))": "沿著線：V = π|∫u² dw|（u：線與軸的距離，w：沿軸的位置；格林定理，與 y = f(x) 的 π∫R² dx 相同）",
+    "The region between the line and the axis": "線與軸之間的區域",
+    "The region inside the line (on one side of the axis)": "線所圍的區域（在軸的一側）",
+    "The line is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn line": "線位於軸的兩側，對摺後兩側相交：兩側合在一起（依所畫的線）",
+    "The line is on both sides of the axis: the half on one side, which holds the other side when folded": "線位於軸的兩側：取一側的一半（對摺後能包含另一側的那一側）",
+    "The 3D view is not made for this region": "此區域無法以 3D 檢視",
+    "Solid of revolution": "旋轉體",
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "The history is empty (Undo brings back the lines just cleared)": "記錄是空的（按「復原」可找回剛清除的行）",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out

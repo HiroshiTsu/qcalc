@@ -1,6 +1,26 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (1.18.1, the owner's report of 11-30 20:58) solids of parametric and polar lines
+    "Line to turn": "Zu drehende Linie",
+    "The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.": "Der Bereich der Linie wird einmal um die Achse gedreht: eine offene Linie mit der Achse, eine geschlossene Linie ihr Inneres (auf beiden Seiten der Achse die Hälfte auf einer Seite, die beim Umklappen die andere enthält). Tippe auf eine Achse, um um sie zu drehen.",
+    "The parametric or polar line has no points in its range: check the range": "Die Parameter- oder Polarkurve hat in ihrem Bereich keine Punkte: prüfe den Bereich",
+    "For a parametric or polar line, its length and the area inside it are in its row under the graph (Length, Area). \"Make a solid\" turns it around an axis.": "Für eine Parameter- oder Polarkurve stehen Länge und eingeschlossene Fläche in ihrer Zeile unter dem Graphen (Länge, Fläche). „Körper bilden“ dreht sie um eine Achse.",
+    "An implicit line cannot be turned into a solid: draw y = f(x), or a parametric or polar line": "Eine implizite Kurve lässt sich nicht zu einem Körper drehen: zeichne y = f(x) oder eine Parameter- oder Polarkurve",
+    "The area tools are for lines y = f(x): an implicit line has none": "Die Flächenwerkzeuge sind für Linien y = f(x): für eine implizite Kurve gibt es keine",
+    "Draw a line first: y = f(x), or a parametric or polar line": "Zeichne zuerst eine Linie: y = f(x) oder eine Parameter- oder Polarkurve",
+    "The line has gaps (no real values in a part of its range): it cannot be turned into a solid": "Die Linie hat Lücken (in einem Teil ihres Bereichs keine reellen Werte): sie lässt sich nicht zu einem Körper drehen",
+    "The line lies on the axis: turned, it makes no solid": "Die Linie liegt auf der Achse: gedreht ergibt sie keinen Körper",
+    "The line goes back along the axis, so the region between it and the axis is not clear. Turn a closed line, or a line that goes one way along the axis.": "Die Linie läuft entlang der Achse vor und zurück, daher ist der Bereich zwischen ihr und der Achse nicht eindeutig. Drehe eine geschlossene Linie oder eine, die entlang der Achse in eine Richtung läuft.",
+    "The line crosses itself, so the region inside it is not clear": "Die Linie schneidet sich selbst, daher ist der Bereich in ihr nicht eindeutig",
+    "Cross sections stand on a region between lines y = f(x). For a parametric or polar line, choose Revolution.": "Querschnitte stehen auf einem Bereich zwischen Linien y = f(x). Wähle für eine Parameter- oder Polarkurve „Rotationskörper“.",
+    "Along the line: V = π|∫u² dw| (u: the distance of the line from the axis, w: the place along the axis; Green's theorem, the same as π∫R² dx for y = f(x))": "Entlang der Linie: V = π|∫u² dw| (u: Abstand der Linie von der Achse, w: Stelle entlang der Achse; Satz von Green, dasselbe wie π∫R² dx für y = f(x))",
+    "The region between the line and the axis": "Der Bereich zwischen der Linie und der Achse",
+    "The region inside the line (on one side of the axis)": "Der Bereich innerhalb der Linie (auf einer Seite der Achse)",
+    "The line is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn line": "Die Linie liegt auf beiden Seiten der Achse, und umgeklappt kreuzen sich die beiden Seiten: beide zusammen, aus der gezeichneten Linie",
+    "The line is on both sides of the axis: the half on one side, which holds the other side when folded": "Die Linie liegt auf beiden Seiten der Achse: die Hälfte auf einer Seite, die beim Umklappen die andere enthält",
+    "The 3D view is not made for this region": "Für diesen Bereich gibt es keine 3D-Ansicht",
+    "Solid of revolution": "Rotationskörper",
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "The history is empty (Undo brings back the lines just cleared)": "Der Verlauf ist leer („Rückgängig“ holt die eben gelöschten Zeilen zurück)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out
