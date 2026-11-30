@@ -24,6 +24,7 @@ import android.os.LocaleList;
 import android.os.Looper;
 import android.os.StrictMode;
 import android.os.SystemClock;
+import android.print.PrintManager;
 import android.telephony.TelephonyManager;
 import android.util.Base64;
 import android.util.Log;
@@ -37,6 +38,7 @@ import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -67,6 +69,8 @@ public class MainActivity extends Activity {
     /** File names the page may suggest for a saved file (QCalc-history-20261112.csv). */
     private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,99}");
     private static final int MAX_SAVE = 16 * 1024 * 1024;
+    /** The largest page the page may give to be printed (1.18.0, ⑤: 10 practice problems and their answers are about 5 KB). */
+    private static final int MAX_PRINT = 512 * 1024;
 
     /** When the page's renderer last went away (to stop a crash loop). */
     private static long lastRendererGone;
@@ -91,6 +95,8 @@ public class MainActivity extends Activity {
     private final Review review = new Review();
     /** The text of a file being saved, while the system's file picker is open. */
     private String pendingSave;
+    /** (1.18.0, ⑤) The page being printed: kept until the next printing, as the PrintManager reads it while its dialog is open. */
+    private WebView printView;
     /**
      * (1.17.1, the review of 11-29, L1, there since 1.12.0) The same text in a file of the cache (PENDING_SAVE): when the system made
      * the activity again while the picker was open (little memory, "Don't keep activities"), pendingSave was gone, the picker had
@@ -531,6 +537,10 @@ public class MainActivity extends Activity {
         destroyed = true;
         Engine.get(this).clearEventListener(events);
         if (pro != null) pro.end();
+        if (printView != null) {
+            printView.destroy();
+            printView = null;
+        }
         WebView w = web;
         web = null;
         if (w != null) {
@@ -1417,6 +1427,52 @@ public class MainActivity extends Activity {
                         // no file picker (ActivityNotFoundException), or the system refused
                         sendEvent(NotesImport.error("file", "read"));
                     }
+                }
+            });
+        }
+
+        /**
+         * (1.18.0, ⑤) The practice problems and their answers printed for a class (QCalc Pro, asked for by the page): Android's
+         * printing, which can also save a PDF ("Save as PDF"). The page made by the app is laid out in a WebView of its own,
+         * without JavaScript, files, content or the network, and given to the PrintManager when it has loaded.
+         */
+        @JavascriptInterface
+        public void printHtml(final String title, final String html) {
+            if (title == null || html == null || title.length() > 120 || html.length() > MAX_PRINT) return;
+            onUi("printHtml", new Runnable() {
+                @Override
+                public void run() {
+                    if (printView != null) printView.destroy();
+                    final WebView w = new WebView(MainActivity.this);
+                    WebSettings s = w.getSettings();
+                    s.setJavaScriptEnabled(false);
+                    s.setAllowFileAccess(false);
+                    s.setAllowContentAccess(false);
+                    s.setBlockNetworkLoads(true);
+                    w.setWebViewClient(new WebViewClient() {
+                        private boolean started;
+
+                        @Override
+                        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                            return true;
+                        }
+
+                        @Override
+                        public void onPageFinished(WebView view, String url) {
+                            if (started || view != printView || destroyed) return;
+                            started = true;
+                            try {
+                                String job = title.replaceAll("[^\\p{L}\\p{N} ()（）：:・.-]", "").trim();
+                                if (job.isEmpty()) job = "QCalc";
+                                PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                                if (pm != null) pm.print(job, view.createPrintDocumentAdapter(job), null);
+                            } catch (RuntimeException e) {
+                                Log.e(TAG, "printHtml", e);
+                            }
+                        }
+                    });
+                    printView = w;
+                    w.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
                 }
             });
         }

@@ -14,6 +14,7 @@
   --accent-soft: #e3ecfd;
   --danger: #c62828;
   --warn: #9a6700;
+  --ok: #15803d; /* (1.18.0) a check that passed: 5:1 on white */
   --key: #ffffff;
   --key-num: #ffffff;
   --key-op: #e3ecfd;
@@ -45,6 +46,7 @@
   --accent-soft: #1f2d4d;
   --danger: #ff8a80;
   --warn: #f2c94c;
+  --ok: #4ade80;
   --key: #232730;
   --key-num: #2a2f3a;
   --key-op: #1f2d4d;
@@ -299,6 +301,10 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .preview.dim { color: var(--muted); } /* (R1) "…", Calculating…, a hint: not a result */
 .msg { font-size: calc(12px * var(--fs)); color: var(--warn); text-align: right; min-height: 0; max-height: 3.2em; overflow-y: auto; }
+/* (1.18.0, ④ Check with units) under an answer with units: the quantity and the answer in the SI base units, one small line */
+.unit-line { font-size: calc(12.5px * var(--fs)); line-height: 1.4; color: var(--muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unit-line[hidden] { display: none; }
+.unit-line .u-q { color: var(--text); }
 .msg.error { color: var(--danger); }
 /* suggestions under the input field: names that complete the word being typed, or what the value
    can be converted to after "to" (app.js). The row scrolls sideways. */
@@ -1240,6 +1246,82 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 /* a row of small pictures below the graph; it scrolls sideways */
 .smp-wrap { margin: 8px 0 4px; }
 .smp-cap { font-size: 12px; color: var(--muted); margin: 0 2px 4px; }
+/* (1.18.0, ② Physics formulas) the formula, the quantity to find, the boxes with their units, the checks */
+.phys-pick select { flex: 1 1 auto; min-width: 0; min-height: 48px; }
+.phys-eq { font-size: calc(20px * var(--fs)); font-weight: 600; text-align: center; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+.phys-find .seg button { min-width: 48px; min-height: 48px; }
+.tool-fields .phys-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; }
+.tool-fields .phys-field .geo-lbl { grid-column: 1 / -1; }
+.phys-field input { min-width: 0; width: 100%; }
+.phys-unit { flex: 0 0 auto; min-width: 2.6em; color: var(--muted); font-size: 13px; }
+.phys-ex { margin: 2px 0 6px; min-height: 48px; }
+.phys-row .geo-name { flex: 0 0 auto; color: var(--muted); font-size: 13px; }
+.phys-row .geo-val { flex: 1 1 auto; text-align: right; overflow-wrap: anywhere; font-size: 14px; }
+.phys-ok .geo-val { color: var(--ok); }
+.phys-bad .geo-val { color: var(--danger); }
+/* (1.18 ⑤) practice problems: the problem in a card (the question small, the expression large), the answer box, the
+   result (✓ in green, ✗ in red), the hint (the first line of the steps), the score and the problems to try again */
+.pr-card { margin: 8px 12px; padding: 10px 12px 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.pr-badge { display: inline-block; font-size: 12px; color: var(--accent); border: 1px solid var(--accent); border-radius: 10px; padding: 1px 8px; margin-bottom: 6px; }
+.pr-badge[hidden] { display: none; }
+.pr-what { font-size: 13px; color: var(--muted); }
+.pr-math { font-size: 21px; margin: 4px 0 10px; overflow-wrap: anywhere; }
+.panel-body .pr-in { width: 100%; box-sizing: border-box; font-size: 18px; }
+.pr-acts, .pr-acts2 { padding: 8px 0 6px; }
+.pr-acts .pr-check { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 700; }
+.pr-res { font-size: 15px; min-height: 4px; }
+.pr-ok { color: var(--ok); font-weight: 700; overflow-wrap: anywhere; }
+.pr-bad, .pr-msg { color: var(--danger); font-weight: 600; }
+.pr-ans { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.pr-hint { margin: 6px 0 2px; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 6px; }
+.pr-hint[hidden] { display: none; }
+.pr-hint-h { font-size: 12px; font-weight: 700; color: var(--accent); }
+.pr-hint .st-why { font-size: 12.5px; color: var(--muted); }
+.pr-hint-m { font-size: 17px; overflow-wrap: anywhere; }
+.pr-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 12px 6px; }
+.pr-score { font-size: 13px; color: var(--muted); flex: 1 1 auto; }
+.pr-foot .pr-redo { min-height: 48px; border: 1px solid var(--line); border-radius: 24px; padding: 4px 14px; background: var(--surface-2); color: inherit; font-size: 14px; }
+.pr-foot .pr-redo[hidden] { display: none; }
+.pr-print-row { justify-content: flex-start; }
+.pr-choice .seg.mini button { min-height: 48px; }
+/* (1.18 ⑥) Learn: the levels side by side, a row for each card (its name and one sentence); a card: the level, the sentence in large,
+   sections with a small heading, the formula, the small graph, the examples as rows to tap, the related cards as chips */
+.learn-seg { display: flex; flex-wrap: wrap; margin: 4px 12px 6px; }
+.learn-seg button { flex: 1 1 auto; min-height: 48px; padding: 6px 8px; }
+.learn-list { padding: 0 8px 8px; }
+.learn-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 56px; padding: 8px 10px; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; }
+.learn-t { font-size: 16px; font-weight: 600; }
+.learn-one { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.learn-hint { padding: 4px 14px 14px; }
+.lc-top { padding: 10px 14px 0; }
+.lc-lv { display: inline-block; font-size: 12px; color: var(--accent); border: 1px solid var(--accent); border-radius: 10px; padding: 1px 8px; }
+.lc-one { font-size: 18px; line-height: 1.5; padding: 8px 14px 4px; }
+.lc-sec { padding: 6px 14px; }
+.lc-h { font-size: 13px; color: var(--muted); font-weight: 700; margin: 8px 0 4px; }
+.lc-text { font-size: 15px; line-height: 1.55; }
+.lc-f { font-size: 17px; line-height: 1.6; overflow-wrap: anywhere; padding: 8px 10px; background: var(--surface-2); border-radius: 10px; }
+.lc-graph-box { margin-top: 8px; }
+.lc-graph { display: block; width: 100%; height: 130px; }
+.lc-graph-cap { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.lc-exs { display: flex; flex-direction: column; gap: 6px; }
+.lc-ex { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; width: 100%; min-height: 48px; padding: 8px 12px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; }
+.lc-ex-e { font-size: 15px; overflow-wrap: anywhere; }
+.lc-ex-v { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; margin-left: auto; }
+.lc-rel { display: flex; flex-wrap: wrap; gap: 8px; }
+.lc-rel .lc-chip { min-height: 48px; max-width: 100%; padding: 4px 14px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface-2); color: inherit; font-size: 14px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+/* The chips are already 48 px high: no larger touch area around them (it would overlap the next chip). */
+.panel-body .lc-rel .lc-chip::before { content: none; }
+.lc-acts { justify-content: flex-start; padding: 10px 14px 18px; }
+.lc-auto-note { padding: 6px 14px 16px; }
+.item .acts .learn-btn { min-width: 48px; min-height: 48px; padding: 0 8px; font-size: 18px; }
+.phys-notes { font-size: 13px; line-height: 1.5; margin: 6px 2px; }
+.phys-notes b { font-weight: 600; }
+.phys-own-acts input { flex: 1 1 8em; min-width: 0; min-height: 48px; }
+/* (1.18.0, ③ Learn by moving) what the letters of a lesson mean, and the line worked out from the sliders */
+.lesson-box { margin: 2px 2px 8px; font-size: 13px; line-height: 1.45; }
+.lesson-box[hidden] { display: none; }
+.lesson-note { color: var(--muted); }
+.lesson-info { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .samples { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .sample {
   flex: 0 0 auto;
@@ -1958,6 +2040,23 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .sheet .dt-val { font-size: 16px; overflow-wrap: anywhere; }
 .sheet .dt-graph { display: block; width: 100%; height: 110px; }
 .sheet .dt-none { padding: 12px 8px; color: var(--muted); font-size: 14px; }
+/* (1.18 ①) the steps of the working: the ways of a quadratic equation side by side (a long name wraps between its words), the
+   lines one under another (the reason small above its line, the answer in the accent color), the buttons two in a row */
+.sheet .st-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px 8px; }
+.sheet .st-tabs button { flex: 1 1 auto; width: auto; min-width: min-content; text-align: center; padding: 8px 5px; font-size: 14px; line-height: 1.25; border: 1px solid var(--line); overflow-wrap: normal; word-break: normal; }
+.sheet .st-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.sheet .st-list { list-style: none; margin: 0; padding: 0 4px; max-height: 48vh; overflow-y: auto; }
+.sheet .st-line { padding: 8px 8px 10px; border-bottom: 1px solid var(--line); }
+.sheet .st-why { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.35; }
+.sheet .st-math { font-size: 18px; overflow-wrap: anywhere; margin-top: 3px; }
+.sheet .st-ans .st-math { font-weight: 700; color: var(--accent); }
+.sheet .st-msg { font-size: 12.5px; color: var(--muted); padding: 8px 10px 4px; line-height: 1.4; }
+.sheet .st-acts { display: flex; gap: 8px; padding: 4px 6px; }
+.sheet .st-acts[hidden] { display: none; }
+.sheet .st-acts button { flex: 1 1 0; width: auto; min-width: 0; text-align: center; padding: 10px 6px; font-size: 15px; border: 1px solid var(--line); overflow-wrap: break-word; }
+.sheet .st-acts button.st-next { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 700; }
+.sheet .st-acts button:disabled { opacity: .45; }
+.sheet button.st-close { text-align: center; }
 /* (1.16.0) the list of the user's variables and functions ("My own", and the button "Variables" above the input field):
    a row is the name with its value (a tap puts the name into the input field) and ⋯, 48 px high */
 .undo.vars { font-weight: 600; }
@@ -2184,3 +2283,29 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 .ex-chip.ex-open { font-family: inherit; }
 /* (1.17.0, item 8) the 3D graphs can be tried once for free (the Pro panel and the Pro sheet) */
 .pro-try { color: var(--accent); font-weight: 600; font-size: .92em; margin-top: 4px; }
+
+/* (1.18.0, the owner's request of 11-30 06:43) "In QCalc, type it like this": the expression a button of 48 dp, the key, the card */
+.how-row { margin: 10px 0 4px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface); }
+.how-t { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
+.how-ex { display: block; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text);
+  font-size: 15px; text-align: left; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.how-k { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.how-row .how-card { min-height: 48px; max-width: 100%; margin-top: 6px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface-2); color: inherit;
+  font-size: 14px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.panel-body .how-row .how-card::before { content: none; }
+.st-sheet .how-row, #sheet .how-row { text-align: left; }
+.lesson-how .lesson-keep { margin-top: 6px; min-height: 48px; white-space: normal; }
+.pr-acts .pr-card-btn { min-width: 48px; flex: 0 0 auto; }
+.lc-pro { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; font-size: 11px; font-weight: 600; color: var(--muted); vertical-align: middle; }
+/* ④ the line of the units is a button: 48 dp high, reaching up over the empty right of the answer (a tap there does nothing else) */
+.unit-line { position: relative; width: fit-content; max-width: 100%; margin-left: auto; padding-top: 31px; margin-top: -31px; cursor: pointer; border-radius: 6px; }
+.unit-line:focus-visible { outline: 2px solid var(--accent); }
+.panel-body .pr-redo::before { content: none; } /* (it is 48 dp high already: no wider touch area, which stuck out of it) */
+/* (1.18.0, the owner's request of 11-30 07:12) Reset everything: the sheet with what to clear (rows of 48 dp), the row in More settings */
+#sheet .reset-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 18px; font-size: 15px; line-height: 1.35; cursor: pointer; text-align: left; }
+#sheet .reset-row input { width: 22px; height: 22px; flex: 0 0 auto; margin: 0; accent-color: var(--accent); }
+#sheet .reset-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#sheet .reset-note { padding: 6px 18px 10px; font-size: 13px; color: var(--muted); line-height: 1.4; text-align: left; }
+#sheet .reset-go:disabled { opacity: 0.5; }
+.reset-all-row { min-height: 48px; width: 100%; text-align: left; }
+.kept-no.kept-ok { color: var(--accent); font-weight: 600; } /* (1.18.0) "✓ #12 recorded" for a moment after = */

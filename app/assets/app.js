@@ -27,6 +27,8 @@
   // versions used only localStorage, and a desktop browser has nothing else).
   const nativeState = window.QalcNative && window.QalcNative.loadState ? window.QalcNative : null;
   const stateName = (k) => k.toLowerCase().replace(/[^a-z0-9._-]/g, '_');
+  // ((1.18.0, Reset everything) true once the stored state was reset or brought back and the page starts again: nothing more is written)
+  let storeFrozen = false;
   const store = {
     get(k, d) {
       try {
@@ -36,12 +38,14 @@
       } catch (e) { return d; }
     },
     set(k, v) {
+      if (storeFrozen) return;
       const text = JSON.stringify(v);
       if (nativeState) { try { nativeState.saveState(stateName(k), text); } catch (e) { } }
       try { localStorage.setItem(k, text); } catch (e) { /* storage full or blocked */ }
     },
     // removed (1.12.0): saveState with null deletes the file (StateStore.save)
     del(k) {
+      if (storeFrozen) return;
       if (nativeState) { try { nativeState.saveState(stateName(k), null); } catch (e) { } }
       try { localStorage.removeItem(k); } catch (e) { }
     }
@@ -145,7 +149,9 @@
 
   let toastTimer;
   // A short message. With `action` ([label, function]) it also has a button, for example "Undo".
+  let toastHold = 0; // ((1.18.0) until then a message without a button does not replace the one shown: the Undo of a reset)
   function toast(msg, ms, action) {
+    if (!action && Date.now() < toastHold) { heldNote(msg, ms); return; }
     const t = $('#toast');
     t.textContent = msg;
     t.classList.toggle('with-action', !!action);
@@ -153,6 +159,14 @@
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, ms || 2200);
+  }
+  // ((1.18.0, found by the table of states × operations of 11-30) while the Undo of a reset is shown, another message goes under the
+  // field for its time: until then it went nowhere, and "=" on the empty field said nothing for 10 s)
+  let heldTimer = null;
+  function heldNote(msg, ms) {
+    msgEl.textContent = msg; msgEl.className = 'msg';
+    clearTimeout(heldTimer);
+    heldTimer = setTimeout(() => { if (msgEl.textContent === msg) { msgEl.textContent = ''; msgEl.className = 'msg'; } }, ms || 2200);
   }
   function hideToast() {
     clearTimeout(toastTimer);
@@ -252,7 +266,7 @@
   const HELP = {
     examples: 'examples', 'cat-functions': 'lists', 'cat-units': 'lists', 'cat-variables': 'lists', defs: 'variables',
     rates: 'currencies', plot: 'graph-2d', shapes: 'shapes', profile: 'profile', sections: 'measured', notes: 'notes',
-    stats: 'stats', convert: 'convert', tools: 'find-tools', settings: 'settings', about: 'about', licenses: 'about',
+    stats: 'stats', convert: 'convert', tools: 'find-tools', settings: 'settings', about: 'about', licenses: 'about', physics: 'physics', practice: 'practice',
     pro: 'pro', price: 'price', percent: 'percent', unitprice: 'unit-price', split: 'split', loan: 'loan',
     savings: 'savings', date: 'dates', time: 'times',
     pnl: 'pnl', avgcost: 'avg-cost', margin: 'margin', possize: 'position-size', yield: 'yield', carry: 'carry', fxstock: 'fx-stock'
@@ -261,11 +275,13 @@
     precision: 'results', '3d': 'graph-3d', themes: 'settings', export: 'history', tables: 'loan', tank_heads: 'tank-heads',
     profile: 'profile', stl: 'stl', share_pro: 'share', notes: 'notes', enclosed: 'area-length', tanks: 'tanks',
     revolution: 'solid', regions: 'volume-3d', sections: 'measured', history_tools: 'history', memkeys: 'memory-keys',
-    cross_sections: 'cross-sections', rev_lines: 'solid', everyday: 'price', convert: 'convert', quick: 'widget', stats: 'stats', stats_fit: 'stats', trading: 'margin', notes_table: 'notes-table'
+    cross_sections: 'cross-sections', rev_lines: 'solid', everyday: 'price', convert: 'convert', quick: 'widget', stats: 'stats', stats_fit: 'stats', trading: 'margin', notes_table: 'notes-table', physics_own: 'physics', practice_print: 'practice'
   };
   const FORM_HELP = { int: 'calculus', diff: 'calculus', lim: 'calculus', sum: 'calculus', prod: 'calculus', dsolve: 'calculus', subst: 'calculus', solve: 'equations', mat: 'matrices' };
   // every id the app links to (for the test of the links; '' is the top of the manual)
-  const MANUAL_IDS = Array.from(new Set(['', 'forms', 'pro-features', 'new-1-12', 'graph-3d', 'volume-3d', 'area-length', 'solid', 'tanks', 'stl', 'shapes-3d', 'digits']
+  const MANUAL_IDS = Array.from(new Set(['', 'forms', 'pro-features', 'new-1-12', 'graph-3d', 'volume-3d', 'area-length', 'solid', 'tanks', 'stl', 'shapes-3d', 'digits',
+    // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
+    'new-1-18', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages']
     .concat(Object.values(HELP), Object.values(PRO_HELP), Object.values(FORM_HELP))));
   window.QalcManual = { url: manualUrl, ids: MANUAL_IDS, langs: MANUAL_LANGS };
 
@@ -339,7 +355,7 @@
   const DEFAULTS = {
     angle: 'rad', approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1, time_limit: 20, math_view: true,
     base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect',
-    grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, haptics: true, auto_ans: true, auto_rates: true,
+    grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, show_units: true, haptics: true, auto_ans: true, auto_rates: true,
     text_size: 'normal', lang: 'en', theme: 'blue', appearance: 'system', numfmt: 'auto', memkeys: false, next_steps: true, arg_hints: true,
     wrap: 'edge', wrap_chars: 80 // (1.16.3, F1)
   };
@@ -631,6 +647,8 @@
     notes_table: 'pro',    // calculation notes as a table: columns with a formula, totals and averages with units, a CSV file in and out (1.16; the numbers of the lines and "#3" are free): Pro
     trading: 'pro',        // stocks: the maintenance ratio of a margin account, the position size from a stop, the margin interest and lending fees by the day (1.16; the profit and loss, the average cost, the yields and growth, the foreign stocks are free): Pro, the tools of a trader on margin
     stats_fit: 'pro',      // statistics: choosing a curve other than the line for two columns (degree 2 to 4, exponential, power, log) with its prediction and graph (1.16; the line, the distributions, the histogram, the box plot, reading a CSV file, and the formulas and R² of the curves under "More" as in 1.15 are free): Pro
+    physics_own: 'pro',    // physics formulas: your own formulas saved in the list (1.18 ②; the 46 formulas and using a formula of your own once are free): Pro
+    practice_print: 'pro', // practice problems: 10 problems and their answers printed for a class, or saved as a PDF (1.18 ⑤; practising, hints, steps and the problems asked again are free): Pro
     notes: 'pro'           // calculation notes: the second memo and more, and saving them as text or CSV (1.12 D5): Pro; the first memo, copying and sharing it are free
   };
   // the test page only (dev.js): a gate can be set to 'pro' to try the Pro sheet (qalc.dev.gates)
@@ -875,7 +893,10 @@
   const usedBefore = history.length > 0 || store.get('qalc.settings', null) !== null;
   if (!usedBefore && !store.get('qalc.moved112', false)) store.set('qalc.moved112', true);
   // (1.12.0) and the widget on the home screen shows the newest line (syncWidget)
-  const saveHistory = debounce(() => { keptStillNewest(); numberLines(); store.set('qalc.history', trimHistory(history)); syncWidget(); }, 300);
+  // ((1.18.0, found by the table of states × operations of 11-30) a line made or changed by "=" is stored at once (saveHistoryNow):
+  // the number shown in the field (#n) is in the stored history from the moment it shows; other changes 0.3 s after the last one)
+  function saveHistoryNow() { keptStillNewest(); numberLines(); store.set('qalc.history', trimHistory(history)); syncWidget(); }
+  const saveHistory = debounce(saveHistoryNow, 300);
   // the history cut to 300 lines: the oldest lines go, but not those pinned with a star (1.12.0)
   function trimHistory(list) {
     const extra = list.length - 300;
@@ -900,6 +921,7 @@
   const parsedEl = $('#parsed');
   const previewEl = $('#preview');
   const msgEl = $('#msg');
+  const unitEl = $('#unitline'); // (1.18.0, ④)
   const histEl = $('#history');
   // Keep the newest result in view when the history area gets smaller (a long preview, a taller
   // input box, the phone keyboard), unless the history has been scrolled up to read older results.
@@ -1115,6 +1137,8 @@
     ['x', { ins: 'x', long: () => openVarPop(), cls: 'has-more', title: tr('x (touch and hold for y, z, t and other letters)', 'x（長押しで y・z・t などの文字）') }], [',', { ins: ', ' }], ['a=b', { ins: ' = ', title: tr('Equals sign (for equations)', '等号（方程式の = を入力）') }], ['→', { ins: ' to ', op: true, title: tr('Convert units or number bases (to)', '単位・進数の変換') }],
     ['ans', { ins: 'ans' }], ['⌨', { act: 'kbd', id: 'k-kbd' }], ['◀', { act: 'left', repeat: true }], ['▶', { act: 'right', repeat: true }]
   ];
+  // ((1.18.0, ⑥) the keys whose touch and hold opens the card of "The math of this calculation"; ÷ and x keep theirs)
+  const KEY_CARD = {'a/b': 'frac', '%': 'percent', 'xʸ': 'pow', 'x²': 'pow', 'x⁻¹': 'pow', '√': 'sqrt', '∛': 'cbrt', 'π': 'pi', '|x|': 'abs', 'solve': 'eqlin', 'a=b': 'eqlin', '→': 'units', 'sin': 'sin', 'cos': 'cos', 'tan': 'tan', 'asin': 'asin', 'acos': 'asin', 'atan': 'asin', '°': 'rad', 'log': 'log', 'ln': 'ln', 'e': 'ln', 'eˣ': 'exp', 'n!': 'fact', 'i': 'complex', 'Σ': 'seq', 'd/dx': 'diff', 'd²/dx²': 'diff', '∫': 'int', '∫ₐᵇ': 'int', 'E': 'sci', 'lim': 'limit', '∞': 'limit', 'taylor': 'taylor', 'Π': 'prod', 'dsolve': 'dsolve', '▦': 'matrix', 'Aᵀ': 'matrix', 'det': 'det', 'A⁻¹': 'inverse', '∂/∂y': 'partial'};
   let page = 'num';
   // names of the keys for screen readers
   const KEY_NAMES = JA ? {
@@ -1162,7 +1186,7 @@
       else if (o.act) action(o.act);
       else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op);
     };
-    bindPress(b, run, o.repeat, o.long);
+    bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null));
     return b;
   }
 
@@ -1468,7 +1492,7 @@
     // ((1.17.1) the owner's choices of 11-29 14:43: = again does nothing; ⌫ takes the last character away and the expression can be
     // changed (= then makes a new line), as ◀ ▶; AC empties the field; the line goes back to the history)
     if (kept && f === exprEl && !editTarget) {
-      if (a === 'eq') return;
+      if (a === 'eq') { commit(); return; } // ((1.18.0, 11-30 07:28) commit says that it is in the history as #n, or works it out again when a setting changed)
       if (a === 'del' || a === 'left' || a === 'right') releaseKept('edit');
       else if (a === 'clear') releaseKept('clear');
     }
@@ -1881,6 +1905,8 @@
     let notes = [];
     try { notes = await inputNotes(expr); } catch (e) { notes = []; }
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn } : {})).concat(r.messages || []);
+    // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
+    if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
     r.srcExpr = expr;
     return r;
   }
@@ -2536,6 +2562,79 @@
     r.approx = r2.approx;
     return r;
   }
+  // ---- (1.18.0, ④ Check with units, the owner's choices of 11-30) Under an answer with units, one small line: the quantity it is and the
+  // answer in the SI base units ("force · SI: 49 kg·m/s²"; "length (SI units)" when it is in them already), under the answer being typed
+  // and the answer kept after = only (not in the lines of the history). The engine gives them (calc: units.base, units.dim: the powers of
+  // kg m s A K mol cd, "kg1 m1 s-2"); none for an angle, money or an unknown. A sum whose units do not match (1 m + 1 s, which the engine
+  // leaves as it is) is a warning (calc: mismatch), also with the setting off.
+  // (as a function: the names in the language of the page, tr())
+  const QUANTITY = () => ({
+    'm1': tr('length', '長さ'), 'm2': tr('area', '面積'), 'm3': tr('volume', '体積'),
+    'kg1': tr('mass', '質量'), 's1': tr('time', '時間'), 'K1': tr('temperature', '温度'),
+    'A1': tr('electric current', '電流'), 'mol1': tr('amount of substance', '物質量'), 'cd1': tr('luminous intensity', '光度'),
+    'm1 s-1': tr('speed', '速さ'), 'm1 s-2': tr('acceleration', '加速度'), 'kg1 m1 s-2': tr('force', '力'),
+    'kg1 m2 s-2': tr('energy (work, heat)', 'エネルギー（仕事・熱量）'), 'kg1 m2 s-3': tr('power', '仕事率（電力）'), 'kg1 m-1 s-2': tr('pressure', '圧力'),
+    'kg1 m1 s-1': tr('momentum (impulse)', '運動量（力積）'), 's-1': tr('frequency', '振動数（周波数）'), 's1 A1': tr('electric charge', '電気量'),
+    'kg1 m2 s-3 A-1': tr('voltage', '電圧'), 'kg1 m2 s-3 A-2': tr('resistance', '電気抵抗'), 'kg-1 m-2 s4 A2': tr('capacitance', '電気容量'),
+    'kg1 s-2 A-1': tr('magnetic flux density', '磁束密度'), 'kg1 m2 s-2 A-1': tr('magnetic flux', '磁束'), 'kg1 m2 s-2 A-2': tr('inductance', 'インダクタンス'),
+    'kg1 m-3': tr('density', '密度'), 'm3 s-1': tr('flow rate', '流量'), 'kg1 m2 s-1': tr('angular momentum', '角運動量'),
+    'kg1 m2': tr('moment of inertia', '慣性モーメント'), 'kg1 s-2': tr('spring constant', 'ばね定数'), 'kg1 m2 s-2 K-1': tr('heat capacity', '熱容量'),
+    'm2 s-2 K-1': tr('specific heat', '比熱'), 'kg1 m1 s-3 A-1': tr('electric field', '電場の強さ'), 'm-1 A1': tr('magnetic field', '磁場の強さ'),
+    'kg1 s-1': tr('mass flow rate', '質量流量'), 'kg1 m-1 s-1': tr('viscosity', '粘度'), 'kg1 m2 s-2 mol-1': tr('energy per mole', 'モルあたりのエネルギー'),
+    'mol1 m-3': tr('concentration', 'モル濃度'), 'm2 s-1': tr('kinematic viscosity', '動粘度'), 'kg-1 m3 s-2': tr('unit of the gravitational constant', '万有引力定数の単位')
+  });
+  const quantityName = (dim) => own(QUANTITY(), String(dim || '')) || '';
+  // a dimension as a unit: "kg1 m-1 s-2" → kg/(m·s²); "" → (a number without a unit)
+  function dimText(dim) {
+    const sup = (n) => (n === '1' ? '' : n === '2' ? '²' : n === '3' ? '³' : '^' + n);
+    const up = [], down = [];
+    for (const part of String(dim || '').split(' ').filter(Boolean)) {
+      const m = /^([a-zA-Z]+)(-?[\d/]+)$/.exec(part);
+      if (!m) continue;
+      if (m[2][0] === '-') down.push(m[1] + sup(m[2].slice(1))); else up.push(m[1] + sup(m[2]));
+    }
+    if (!up.length && !down.length) return tr('a number without a unit', '単位のない数');
+    const top = up.length ? up.join('·') : '1';
+    return down.length ? top + '/' + (down.length > 1 ? '(' + down.join('·') + ')' : down[0]) : top;
+  }
+  function mismatchNote(mm) {
+    return trf('Units that do not match are added ({0} and {1}): the answer is not one quantity',
+      '単位の合わない量の足し算です（{0} と {1}）。答えは 1 つの量になりません', dimText(mm.a), dimText(mm.b));
+  }
+  // the line for an answer (units: from the engine; result: the answer's text)
+  function showUnitLine(units, result, src) {
+    unitEl.textContent = '';
+    unitEl.hidden = true;
+    unitEl.dataset.for = '';
+    unitEl._src = src || null; // ((1.18.0, 11-30 06:43) the answer it is for: a tap gives the card of units, the conversion or "to")
+    if (S.show_units === false || !units || typeof units !== 'object' || !units.base || !units.dim) return;
+    const q = quantityName(units.dim);
+    let base = String(units.base);
+    const res = String(result || '').split(/ [=≈] /).pop().replace(/^[=≈]\s*/, '').trim();
+    // (an approximate value with 10 significant digits at most: the line is for the units, and stays on one line)
+    if (units.approx) base = base.replace(/^([−-]?)(\d+(?:\.\d+)?)/, (all, sg, num) => (num.replace(/[.0]/g, '').length > 10 ? sg + String(Number(Number(num).toPrecision(10))) : all));
+    const same = base.replace(/\s/g, '') === res.replace(/\s/g, '');
+    if (same && !q) return;
+    if (q) unitEl.append(el('span', { class: 'u-q', text: q }));
+    if (same) unitEl.append(tr(' (SI units)', '（SI の単位）'));
+    else {
+      unitEl.append(q ? tr(' · SI: ', '　SI：') : tr('SI: ', 'SI：'));
+      const v = el('span', { class: 'u-val' });
+      plainInto(v, groupText((units.approx ? '≈ ' : '') + displayText(base)), !!units.approx);
+      unitEl.append(v);
+    }
+    unitEl.hidden = false;
+    unitEl.dataset.for = previewEl.textContent;
+    unitEl.title = unitEl.textContent;
+  }
+  // ((1.18.0, 11-30 06:43) the line is a button: the card of converting units, the conversion with the value, or "to" typed after it)
+  unitEl.setAttribute('role', 'button');
+  unitEl.tabIndex = 0;
+  unitEl.addEventListener('click', () => unitSheet());
+  unitEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); unitSheet(); } });
+  // (the line goes with its answer: when the preview shows something else, it goes)
+  new MutationObserver(() => { if (!unitEl.hidden && previewEl.textContent !== unitEl.dataset.for) { unitEl.hidden = true; unitEl.textContent = ''; } })
+    .observe(previewEl, { childList: true, characterData: true, subtree: true });
   function showPreview(r) {
     showPreviewIn(r);
     // ((1.16.2, E) the same result for the line being edited, in its place)
@@ -2566,6 +2665,7 @@
     else {
       showResult(previewEl, resultText(r));
       fitMatrices(previewEl);
+      showUnitLine(r.units, r.result, { expr: exprEl.value, result: r.result, base: 10, approx: r.approx, units: r.units }); // (1.18.0, ④)
       const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2), warn = warns[0];
       const notes = warns.map((m) => localMessage(m.text));
       if (r.truncated) notes.push(localMessage(cutMessage(r)));
@@ -2587,14 +2687,19 @@
   async function commit(given) {
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim();
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
-    if (kept && given === undefined) { if (raw === kept.raw) return; releaseKept('type'); }
-    if (!raw || committing) return;
+    if (kept && given === undefined) {
+      if (raw === kept.raw && !keptStale()) { toast(trf('Already in the history as #{0}', '履歴の #{0} に記録してあります', kept.h.n), 1800); return; }
+      releaseKept('type');
+    }
+    // ((1.18.0, 11-30 07:28) "=" that records nothing says why)
+    if (committing) { toast(tr('Still working out the calculation before: = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
+    if (!raw) { if (given === undefined) toast(tr('Type an expression first', '先に式を入れてください'), 1400); return; }
     // 1.12.0: "=" while the engine is starting is kept, and the expression in the field then is
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
     if (!engineReady && given !== undefined) { toast(tr('The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; }
     const expr = withoutOpenTo(normalizeExpr(raw));
-    if (!expr) return;
+    if (!expr) { msgEl.textContent = tr('Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
     const fp = formatProblem(raw);
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error'; return; }
     if (expr.indexOf('□') >= 0) {
@@ -2624,6 +2729,9 @@
     // (1.16.0, feature/hist-excel: "#12", the answer of line 12, for the engine)
     const rx = editing ? null : expandHistRefs(expr, histNo + 1);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
+    // ((1.18.0, found by the table of states × operations of 11-30) the settings it is worked out with, as = is pressed: a chip
+    // changed while it is worked out does not make them the line's (the base, the angle, the settings of the kept line))
+    const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
     const r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
       : addNotes(await fixIntegral(plainerForms(await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(optsFor(rx.expr), takeNextOpts(raw)), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT })), rx.expr), rx.notes);
     if (editing) {
@@ -2662,9 +2770,10 @@
     }
     if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error'; return; } // (C5, H8, F1, G)
     const entry = {
-      expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: S.angle, // (angle: 1.16.0, R3)
+      expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
       msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: Date.now()
     };
+    if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
     if (r.truncated) { // longer than MAX_RESULT: the engine ended it with "…" and sent its end
       entry.cut = true;
       if (typeof r.tail === 'string' && r.tail) entry.tail = r.tail;
@@ -2684,13 +2793,19 @@
     const gone = over ? history.findIndex((x) => !(x && x.star)) : -1;
     if (over) history = trimHistory(history);
     const shortened = fitHistory();
-    saveHistory();
+    saveHistoryNow();
     if (given === undefined) dropUndo();
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
     } else if (exprEl.value.trim() === raw && S.keep_eq !== false) {
-      keepLine(entry, raw); // ((1.17.1) the expression and the answer stay in the field)
+      keepLine(entry, raw, optsAt); // ((1.17.1) the expression and the answer stay in the field)
+      if (keptStale()) {
+        // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
+        // a new calculation with the settings now, and = makes it a new line (as when a setting changes after =))
+        releaseKept('edit', false);
+        toast(trf('#{0} was worked out with the settings before the change; = works it out again', '#{0} は変える前の設定で計算しました。もう一度 = で今の設定で計算します', entry.n), 3000);
+      } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
     } else if (exprEl.value.trim() === raw) {
       exprEl.value = '';
       showPreview(null);
@@ -2737,11 +2852,27 @@
   const keptNoEl = el('span', { id: 'keptno', class: 'kept-no', 'aria-hidden': 'true', hidden: true });
   exprEl.parentNode.insertBefore(keptNoEl, exprEl);
   const KEPT_MAX = 2000; // (the first characters of a long answer: the whole line is in the history, and ⤢)
+  // ((1.18.0, the owner's report of 11-30 07:28) the settings that make the answer, as the line kept was worked out with them: when they
+  // change (RAD → DEG, exact → approximate, another base, other digits …), the line goes back into the history as it was and the
+  // expression stays in the field as a new calculation, its answer under it with the new settings; "=" makes it a new line. Until
+  // then the answer under the field (the new settings) and the line #n (the old ones) differed, and "=" did nothing)
+  const keptOpts = () => { try { return JSON.stringify(engineOpts()); } catch (e) { return ''; } };
+  function keptStale() { return !!kept && kept.opts !== keptOpts(); }
   // what is typed goes on from the answer: an operator, a power, a factorial or a percentage, a conversion
   function keptGoesOn(text, isOp) { return !!isOp || /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
-  function keepLine(h, raw) {
+  // ((1.18.0, the owner's report of 11-30 07:28 and choice of 11-30) the line kept after = is in the history at once but shows in the list
+  // only with the next calculation, which looked as if nothing was recorded: its number shows "✓ #12 recorded" for about 1.5 s)
+  let flashTimer = null;
+  function flashRecorded(h) {
+    if (!kept || kept.h !== h) return;
+    clearTimeout(flashTimer);
+    keptNoEl.textContent = trf('✓ #{0} recorded', '✓ #{0} 記録', h.n);
+    keptNoEl.classList.add('kept-ok');
+    flashTimer = setTimeout(() => { keptNoEl.classList.remove('kept-ok'); if (kept && kept.h === h) keptNoEl.textContent = '#' + h.n; }, 1500);
+  }
+  function keepLine(h, raw, opts) {
     if (!h.n) numberLines();
-    kept = { h, raw };
+    kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() };
     entryEl.classList.add('kept');
     keptNoEl.textContent = '#' + h.n;
     keptNoEl.hidden = false;
@@ -2757,6 +2888,7 @@
     if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
     showResult(previewEl, t);
     fitMatrices(previewEl);
+    showUnitLine(h.units, h.result, h); // (1.18.0, ④)
     keptCut();
     // (made to fit again at its new size: the preview grows into it in .16 s, style.css)
     setTimeout(() => { if (kept && kept.h === h) { fitMatrices(previewEl); keptCut(); } }, 220);
@@ -2799,6 +2931,7 @@
     kept = null;
     entryEl.classList.remove('kept');
     keptNoEl.hidden = true;
+    clearTimeout(flashTimer); keptNoEl.classList.remove('kept-ok');
     exprEl.style.marginRight = ''; wholeBtn.style.top = '';
     if (wrapMode() === 'edge') exprEl.classList.remove('cut-l', 'cut-r'); else edgeFade(exprEl);
     const it = Array.from(histEl.querySelectorAll(':scope > .h-item.h-kept')).find((x) => x._h === h);
@@ -4758,7 +4891,8 @@
       .replace(/(^|[^\p{L}\p{N}_])sqrt\(/gu, '$1√(')
       .replace(/(^|[^\p{L}\p{N}_])cbrt\(/gu, '$1∛(')
       .replace(/(^|[^\p{L}\p{N}_])pi(?![\p{L}\p{N}_])/gu, '$1π')
-      .replace(/\^\(?([−-]?)(\d{1,4})\)?(?![\d.,(])/g, (m, sg, d) => ((m[1] === '(') !== (m.endsWith(')')) ? m : supText(sg + d)))
+      // ((1.18.0) 4^2) also: a ")" that closes an outer group is not taken as part of the power)
+      .replace(/\^(?:\(([−-]?)(\d{1,4})\)|([−-]?)(\d{1,4}))(?![\d.,(])/g, (m, s1, d1, s2, d2) => supText(d1 !== undefined ? s1 + d1 : s2 + d2))
     )).join('');
   }
   // one line of the history: the expression, the result and its warnings
@@ -4902,6 +5036,20 @@
   }
   document.addEventListener('scroll', (e) => { const b = e.target; if (b && b.matches && b.matches(fadeSel())) edgeFade(b); }, true);
   window.addEventListener('resize', () => { fadesIn(histEl); fadesIn($('.entry')); });
+  // ((1.18.0, found by the independent test of 11-30) a tap handled on pointerup that opens something (the menu of ⋯, a view): the
+  // click the browser sends after a finger's tap goes to what is under the finger then, the dimmed background of the menu, which
+  // closed the menu at once (a mouse's click goes to what was pressed). The first click within 0.7 s, when it lands on the dimmed
+  // background, is dropped; any other click goes on as before (found by the full suite f118c: a click on the menu soon after a tap
+  // with no click of its own, as some tests send, was dropped too)
+  function dropStrayClick(node) {
+    const t0 = performance.now();
+    const once = (ev) => {
+      window.removeEventListener('click', once, true);
+      if (performance.now() - t0 < 700 && ev.target && ev.target.id === 'scrim' && !node.contains(ev.target)) { ev.stopPropagation(); ev.preventDefault(); }
+    };
+    window.addEventListener('click', once, true);
+    setTimeout(() => window.removeEventListener('click', once, true), 700);
+  }
   function bindLongPress(node, onLong, onTap) {
     let timer = null, sx = 0, sy = 0, long = false;
     node.addEventListener('pointerdown', (e) => {
@@ -4913,7 +5061,7 @@
       if (timer && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) { clearTimeout(timer); timer = null; }
     });
     node.addEventListener('pointerup', (e) => {
-      if (timer) { clearTimeout(timer); timer = null; if (!long && !pinchBusy()) onTap(e.target); }
+      if (timer) { clearTimeout(timer); timer = null; if (!long && !pinchBusy()) { onTap(e.target); dropStrayClick(node); } }
       if (long) {
         // the browser may still send a click, which would land on the menu's dimmed background
         const kill = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
@@ -5037,6 +5185,10 @@
     const mat = mx && parseMatrix(mx) ? mx : null;
     if (mat) more.push(['m-edit', tr('Matrix: edit and calculate', '行列を編集・計算する')]);
     const mcols = mat ? parseMatrix(mat).rows[0].length : 0;
+    if (stepJob(h)) more.unshift(['steps', tr('Steps of the working', '途中式を見る')]); // (1.18 ①)
+    // ((1.18.0, 11-30 06:43) the card of the math of the line)
+    const lcard = cardForLine(h), lco = lcard && cardOf(lcard);
+    if (lco) more.splice(stepJob(h) ? 1 : 0, 0, ['card', '📖 ' + trf('The math of this: {0}', 'この計算の数学：{0}', lco.t)]);
     if (mcols === 2) more.push(['m-plot', tr('Draw the rows as points (2D graph)', '各行を点としてグラフに描く（2D）')]);
     else if (mcols === 3) more.push(['m-plot', tr('Draw the rows as points (3D graph)', '各行を点としてグラフに描く（3D）')]);
     const a = await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf(' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300), more.concat([
@@ -5052,7 +5204,9 @@
       ['l-size', tr('Text size of this line', 'この行の文字の大きさ')],
       ['del', tr('Delete this line', 'この行を削除'), 'danger']
     ]));
-    if (a === 'm-edit') openForm('mat', { matrix: mat });
+    if (a === 'steps') openSteps(h);
+    else if (a === 'card') openCard(lcard);
+    else if (a === 'm-edit') openForm('mat', { matrix: mat });
     else if (a === 'm-plot') plotMatrixRows(parseMatrix(mat).rows);
     else if (a === 'f-diff') openForm('diff', { f: fx });
     else if (a === 'f-int') openForm('int', { f: fx });
@@ -5125,6 +5279,9 @@
   const POLY_X = /^[\dx\s+\-−×*/^().·⁰¹²³⁴⁵⁶⁷⁸⁹]+$/u; // (a polynomial or a quotient of them in x)
   const UNIT_RES = /^\(?[−-]?\d[\d.]*(?:E[−-]?\d+)?\)?\s+[^\d\s()[\]][^()[\]]*$/u; // ("5 m", "27.78 m/s", "3 mi + 188 yd")
   function nextSteps(h) {
+    // ((1.18 ①) an equation the steps can be written for: Steps only; a derivative: Steps after Details, in place of Integral)
+    const sj = stepJob(h), STEP = { id: 'steps', label: tr('Steps', '途中式') };
+    if (sj && sj.kind !== 'diff') return [STEP];
     if (!h || h.cut || h.big || h.cmp || typeof h.result !== 'string' || Number(h.base) !== 10) return [];
     let t = insertText(h);
     if (!t) return [];
@@ -5147,6 +5304,7 @@
       else out.push({ id: 'taylor', label: tr('Taylor', 'テイラー展開'), expr: `taylor(${fx}, x, 0, 5)` });
       out.push({ id: 'diff', label: tr('Derivative', '微分'), expr: `diff(${fx})` }, { id: 'int', label: tr('Integral', '積分'), expr: `integrate(${fx})` },
         { id: 'solve', label: tr('Solve = 0', '= 0 を解く'), expr: `solve(${fx} = 0)` });
+      if (sj) { out.splice(1, 0, STEP); out.splice(out.findIndex((s) => s.id === 'int'), 1); }
       return out.slice(0, 6);
     }
     if (outerParens(t) && UNIT_RES.test(t.slice(1, -1))) t = t.slice(1, -1);
@@ -5207,6 +5365,7 @@
   }
   async function runStepOnly(h, s) {
     if (s.id === 'details') { openDetails(h); return; }
+    if (s.id === 'steps') { openSteps(h); return; }
     if (s.id === 'graph') { const fx = functionOfX(h); if (fx && !(await graphOf(fx))) openPlotWith(fx); return; }
     if (s.id === 'convert') { await convertWith(h); return; }
     if (s.id === 'split') { toolWith('split', { total: decSign(s.money.v) }, openSplitTool); return; }
@@ -5600,6 +5759,897 @@
     else if (a === 'keep') { if (row.opts) await keepWithOpts(row.expr, row.opts, row.note); else { setExpr(row.expr); commit(); } }
     else if (a === 'copy') copyText(ungroupText(row.shown)); // (1.16.0, R8)
   }
+  // ---- 1.18 ① Steps of the working (途中式; free)
+  // The request of 11-29 19:40: linear equations, quadratic equations (factoring, the quadratic formula with the discriminant,
+  // completing the square) and derivatives (sum, constant factor, product, quotient, chain), one line at a time ("Next line",
+  // hidden at first; "Show all"), from "Steps" in the row under an answer and in the ⋯ of a line, only where the steps can be
+  // written. The lines are written here, from the engine's reading of the expression ("parsed", with × and the parentheses
+  // written out), with exact fractions; every line is checked with the engine before it is shown, against the expression as
+  // it was typed: an equation at five values of x (its L − R a constant, not 0, times that of the equation typed), a solution
+  // put into the equation typed (0), a derivative line at three values of x against diff(f, x, 1, a) of the function typed; a
+  // line that does not agree is left out, with the lines that come from it. The sheet covers the keys; the steps can be kept
+  // in the history (each line worked out by the engine, its reason as the note) and sent to the calculation notes.
+  const STEPX = { steps: 'no' };
+  const STEPS = (() => {
+    const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; };
+    const lcm = (a, b) => a / gcd(a, b) * b;
+    // exact rationals [numerator, denominator] (the denominator > 0, in lowest terms); too large: no steps
+    function Q(n, d) {
+      if (d === undefined) d = 1;
+      if (!Number.isSafeInteger(n) || !Number.isSafeInteger(d) || d === 0) throw STEPX;
+      if (d < 0) { n = -n; d = -d; }
+      const g = gcd(n, d) || 1;
+      n /= g; d /= g;
+      if (Math.abs(n) > 1e7 || d > 1e7) throw STEPX;
+      return [n, d];
+    }
+    const qa = (a, b) => Q(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+    const qm = (a, b) => Q(a[0] * b[0], a[1] * b[1]);
+    const qd = (a, b) => Q(a[0] * b[1], a[1] * b[0]);
+    const qn = (a) => [-a[0], a[1]];
+    const qz = (a) => a[0] === 0;
+    const qone = (a) => a[0] === 1 && a[1] === 1;
+    const qabs = (a) => [Math.abs(a[0]), a[1]];
+    // ---- expressions: { t: 'n', q } a number (s: as typed, 1.5), 'x', 'pi', 'e', 'u' (in the rules), add, mul (lists),
+    // neg, div, pow, fn (sin cos tan ln sqrt), D (the derivative of its argument, "(…)′")
+    const N = (q, s) => ({ t: 'n', q: Array.isArray(q) ? q : Q(q), s });
+    const X = () => ({ t: 'x' });
+    const U = { t: 'u' };
+    const Add = (a) => { const o = []; for (const t of a) if (t.t === 'add') o.push(...t.a); else o.push(t); return o.length === 1 ? o[0] : { t: 'add', a: o }; };
+    const Mul = (a) => { const o = []; for (const t of a) if (t.t === 'mul') o.push(...t.a); else o.push(t); return o.length === 1 ? o[0] : o.length ? { t: 'mul', a: o } : N(1); };
+    const Neg = (a) => ({ t: 'neg', a });
+    const Div = (a, b) => ({ t: 'div', a, b });
+    const Pow = (a, b) => ({ t: 'pow', a, b: b.t === 'neg' && b.a.t === 'n' ? N(qn(b.a.q)) : b });
+    const Fn = (f, a) => ({ t: 'fn', f, a });
+    const Dv = (a) => ({ t: 'D', a });
+    const kids = (n) => (n.t === 'add' || n.t === 'mul' ? n.a : n.t === 'div' || n.t === 'pow' ? [n.a, n.b] : n.t === 'neg' || n.t === 'fn' || n.t === 'D' ? [n.a] : []);
+    const hasX = (n) => n.t === 'x' || kids(n).some(hasX);
+    const hasD = (n) => n.t === 'D' || kids(n).some(hasD);
+    const size = (n) => 1 + kids(n).reduce((s, k) => s + size(k), 0);
+    // ---- reading: the engine's reading ("(3 × (x − 2)) = (x + 4)", "diff(sin(((3 × x²) + 1) radians))") or the text typed
+    const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+    const FNS = { sin: 1, cos: 1, tan: 1, ln: 1, sqrt: 1, exp: 1 };
+    function lex(s) {
+      s = String(s).replace(/\s+(?:radians?|degrees?|gradians?)(?=\s*\))/g, '').replace(/[−–]/g, '-').replace(/[×·⋅∙]/g, '*').replace(/÷/g, '/').replace(/ℯ/g, 'e').replace(/\*\*/g, '^');
+      const out = [];
+      let i = 0;
+      while (i < s.length) {
+        const c = s[i], rest = s.slice(i);
+        let m;
+        if (/\s/.test(c)) { i++; continue; }
+        if ((m = /^(?:\d+(?:\.\d+)?|\.\d+)/.exec(rest))) { if (m[0].replace('.', '').length > 7) throw STEPX; out.push({ k: 'n', v: m[0] }); i += m[0].length; continue; }
+        if ((m = /^[A-Za-z_][A-Za-z_0-9]*/.exec(rest))) { out.push({ k: 'id', v: m[0] }); i += m[0].length; continue; }
+        if (c === '⁻' || SUP.indexOf(c) >= 0) {
+          let j = i, t = '';
+          if (s[j] === '⁻') { t = '-'; j++; }
+          while (j < s.length && SUP.indexOf(s[j]) >= 0) t += SUP.indexOf(s[j++]);
+          if (t === '' || t === '-') throw STEPX;
+          out.push({ k: 'sup', v: Number(t) });
+          i = j;
+          continue;
+        }
+        if ('+-*/^()=,√π'.indexOf(c) >= 0) { out.push({ k: c }); i++; continue; }
+        throw STEPX;
+      }
+      return out;
+    }
+    function numOf(v) { const p = v.split('.'); const d = p[1] ? Math.pow(10, p[1].length) : 1; return N(Q(Number(p[0] + (p[1] || '')), d), p[1] ? v : undefined); }
+    function parse(tk) {
+      let i = 0;
+      const peek = () => tk[i], eat = (k) => (tk[i] && tk[i].k === k ? tk[i++] : null);
+      const starts = (t) => !!t && (t.k === 'n' || t.k === 'id' || t.k === '(' || t.k === '√' || t.k === 'π');
+      const close = (e) => { if (!eat(')')) throw STEPX; return e; };
+      function sum() {
+        const a = [prod()];
+        for (;;) { if (eat('+')) a.push(prod()); else if (eat('-')) a.push(Neg(prod())); else break; }
+        return Add(a);
+      }
+      function prod() {
+        let f = [unary()];
+        for (;;) {
+          if (eat('*')) f.push(unary());
+          else if (eat('/')) { const b = unary(); f = [Div(Mul(f), b)]; }
+          else if (starts(peek())) f.push(power());
+          else break;
+        }
+        return Mul(f);
+      }
+      function unary() {
+        if (eat('-')) { const a = unary(); return a.t === 'n' ? N(qn(a.q), a.s ? '−' + a.s : undefined) : Neg(a); }
+        if (eat('+')) return unary();
+        return power();
+      }
+      function power() { const b = postfix(); return eat('^') ? Pow(b, unary()) : b; }
+      function postfix() { let a = atom(); while (peek() && peek().k === 'sup') a = Pow(a, N(tk[i++].v)); return a; }
+      function atom() {
+        const t = tk[i++];
+        if (!t) throw STEPX;
+        if (t.k === 'n') return numOf(t.v);
+        if (t.k === 'π') return { t: 'pi' };
+        if (t.k === '(') return close(sum());
+        if (t.k === '√') { if (eat('(')) return Fn('sqrt', close(sum())); return Fn('sqrt', postfix()); }
+        if (t.k === 'id') {
+          if (t.v === 'x') return X();
+          if (t.v === 'pi') return { t: 'pi' };
+          if (t.v === 'e') return { t: 'e' };
+          if (FNS[t.v]) { if (!eat('(')) throw STEPX; const a = close(sum()); return t.v === 'exp' ? Pow({ t: 'e' }, a) : Fn(t.v, a); }
+        }
+        throw STEPX;
+      }
+      const e = sum();
+      if (i !== tk.length) throw STEPX;
+      return e;
+    }
+    function splitTop(tk, k) {
+      const parts = [[]];
+      let d = 0;
+      for (const t of tk) { if (t.k === '(') d++; else if (t.k === ')') d--; if (d === 0 && t.k === k) parts.push([]); else parts[parts.length - 1].push(t); }
+      return parts;
+    }
+    // what the steps are for: { kind: 'eq', L, R } or { kind: 'diff', F }, or null
+    function command(text) {
+      try {
+        let tk = lex(text), kind = 'eq';
+        if (tk.length > 3 && tk[0].k === 'id' && (tk[0].v === 'solve' || tk[0].v === 'diff') && tk[1].k === '(' && tk[tk.length - 1].k === ')') {
+          let d = 0, end = -1;
+          for (let j = 1; j < tk.length; j++) { if (tk[j].k === '(') d++; else if (tk[j].k === ')' && --d === 0) { end = j; break; } }
+          if (end !== tk.length - 1) return null;
+          kind = tk[0].v === 'diff' ? 'diff' : 'eq';
+          const args = splitTop(tk.slice(2, -1), ',');
+          if (args.length > 2 || (args.length === 2 && !(args[1].length === 1 && args[1][0].k === 'id' && args[1][0].v === 'x'))) return null;
+          tk = args[0];
+        }
+        if (kind === 'diff') {
+          if (tk.some((t) => t.k === '=' || t.k === ',')) return null;
+          const F = parse(tk);
+          return hasX(F) && size(F) <= 40 ? { kind, F } : null;
+        }
+        const sides = splitTop(tk, '=');
+        if (sides.length !== 2 || !sides[0].length || !sides[1].length) return null;
+        const L = parse(sides[0]), R = parse(sides[1]);
+        return hasX(L) || hasX(R) ? { kind, L, R } : null;
+      } catch (e) { if (e === STEPX) return null; throw e; }
+    }
+    // ---- polynomials in x: [c0, c1, c2, …] (exact), or null
+    const ptrim = (p) => { while (p.length > 1 && qz(p[p.length - 1])) p.pop(); return p; };
+    const padd = (p, q) => ptrim(Array.from({ length: Math.max(p.length, q.length) }, (_, k) => qa(p[k] || [0, 1], q[k] || [0, 1])));
+    const pneg = (p) => p.map(qn);
+    const pmul = (p, q) => { const r = Array.from({ length: p.length + q.length - 1 }, () => [0, 1]); p.forEach((a, j) => q.forEach((b, k) => { r[j + k] = qa(r[j + k], qm(a, b)); })); return ptrim(r); };
+    const pscale = (p, c) => ptrim(p.map((a) => qm(a, c)));
+    const pdiff = (p) => (p.length < 2 ? [[0, 1]] : ptrim(p.slice(1).map((c, k) => qm(c, [k + 1, 1]))));
+    function poly(n) {
+      switch (n.t) {
+        case 'n': return [n.q];
+        case 'x': return [[0, 1], [1, 1]];
+        case 'add': { let p = [[0, 1]]; for (const t of n.a) { const q = poly(t); if (!q) return null; p = padd(p, q); } return p; }
+        case 'neg': { const p = poly(n.a); return p && pneg(p); }
+        case 'mul': { let p = [[1, 1]]; for (const t of n.a) { const q = poly(t); if (!q) return null; p = pmul(p, q); if (p.length > 7) return null; } return p; }
+        case 'div': { const p = poly(n.a), q = poly(n.b); if (!p || !q || q.length !== 1 || qz(q[0])) return null; return pscale(p, qd([1, 1], q[0])); }
+        case 'pow': {
+          const p = poly(n.a);
+          if (!p || n.b.t !== 'n' || n.b.q[1] !== 1 || Math.abs(n.b.q[0]) > 30) return null;
+          const e = n.b.q[0];
+          if (p.length === 1) { if (e < 0 && qz(p[0])) return null; let r = [1, 1]; for (let k = 0; k < Math.abs(e); k++) r = qm(r, p[0]); return [e < 0 ? qd([1, 1], r) : r]; }
+          if (e < 0 || e > 6) return null;
+          let r = [[1, 1]];
+          for (let k = 0; k < e; k++) { r = pmul(r, p); if (r.length > 7) return null; }
+          return r;
+        }
+        default: return null;
+      }
+    }
+    // c xᵏ (c ≠ 0) with its sign in front: −x², −(5/2)x, 3
+    function mono(c, k) {
+      const xk = k === 0 ? null : k === 1 ? X() : Pow(X(), N(k));
+      if (!xk) return N(c);
+      if (qone(c)) return xk;
+      if (c[0] === -1 && c[1] === 1) return Neg(xk);
+      return c[0] < 0 ? Neg(Mul([N(qn(c)), xk])) : Mul([N(c), xk]);
+    }
+    function polyNode(p) {
+      const t = [];
+      for (let k = p.length - 1; k >= 0; k--) if (!qz(p[k])) t.push(mono(p[k], k));
+      return t.length ? Add(t) : N(0);
+    }
+    // ---- showing: as on the screen (show(n)) and as the history keeps it (show(n, true): typed again, it is worked out)
+    const supOf = (k) => String(k).replace(/-/g, '⁻').replace(/\d/g, (d) => SUP[d]);
+    const qtext = (q) => (q[0] < 0 ? '−' : '') + Math.abs(q[0]) + (q[1] === 1 ? '' : '/' + q[1]);
+    const isEpow = (n) => n.t === 'pow' && (n.a.t === 'e' || (n.a.t === 'n' && hasX(n.b)));
+    const fnLike = (n) => (n.t === 'fn' && n.f !== 'sqrt') || isEpow(n) || (n.t === 'pow' && n.a.t === 'fn');
+    const PREC = { add: 1, neg: 2, mul: 3, div: 3, pow: 5 };
+    const prec = (n) => PREC[n.t] || 9;
+    // a term shown after " − " in a sum (its positive part), or null
+    function negTerm(t) {
+      if (t.t === 'neg') return t.a;
+      if (t.t === 'n' && t.q[0] < 0) return N(qn(t.q));
+      if (t.t === 'mul' && t.a[0].t === 'n' && t.a[0].q[0] < 0) { const f = t.a.slice(); f[0] = N(qn(f[0].q)); return qone(f[0].q) ? Mul(f.slice(1)) : Mul(f); }
+      if (t.t === 'div') { const p = negTerm(t.a); return p ? Div(p, t.b) : null; }
+      return null;
+    }
+    function sep(a, b, h) {
+      const dot = h ? ' × ' : ' · ';
+      if (a.t === 'D' || b.t === 'D') return dot;
+      if (a.t === 'n') return b.t === 'n' || (b.t === 'pow' && b.a.t === 'n' && !hasX(b.b)) ? ' × ' : fnLike(b) && !isEpow(b) ? ' ' : '';
+      if (fnLike(a)) return b.t === 'add' || b.t === 'neg' || (b.t === 'pow' && b.a.t === 'add') ? dot : ' ';
+      if (fnLike(b)) return ' ';
+      if (b.t === 'n') return ' × ';
+      return '';
+    }
+    const simpleProd = (m) => m.a.length === 2 && m.a[0].t === 'n' && m.a[0].q[1] === 1 && (m.a[1].t === 'x' || (m.a[1].t === 'pow' && m.a[1].a.t === 'x'));
+    function show(n, h) {
+      const S = (m) => show(m, h), par = (m) => '(' + S(m) + ')';
+      switch (n.t) {
+        case 'n': return n.s || qtext(n.q);
+        case 'x': return 'x';
+        case 'u': return 'u';
+        case 'pi': return 'π';
+        case 'e': return 'e';
+        case 'add': return n.a.map((t, k) => { if (k === 0) return S(t); const p = negTerm(t); return p ? ' − ' + (prec(p) <= 1 ? par(p) : S(p)) : ' + ' + S(t); }).join('');
+        case 'neg': return '−' + (prec(n.a) <= 2 || (n.a.t === 'n' && n.a.q[0] < 0) ? par(n.a) : S(n.a));
+        case 'mul': return n.a.map((f, k) => {
+          const frac = f.t === 'n' && f.q[1] !== 1 && !f.s;
+          const s = prec(f) <= 2 || f.t === 'div' || (f.t === 'n' && (k > 0 ? f.q[0] < 0 || frac : frac)) ? par(f) : S(f);
+          return (k ? sep(n.a[k - 1], f, h) : '') + s;
+        }).join('');
+        case 'div': {
+          const a = n.a, b = n.b;
+          const sa = a.t === 'add' || a.t === 'neg' || a.t === 'div' || (a.t === 'mul' && (h || !simpleProd(a))) ? par(a) : S(a);
+          const sb = b.t === 'add' || b.t === 'neg' || b.t === 'mul' || b.t === 'div' || (b.t === 'n' && (b.q[1] !== 1 || b.q[0] < 0)) ? par(b) : S(b);
+          return sa + ' / ' + sb;
+        }
+        case 'pow': {
+          const a = n.a, b = n.b;
+          const sa = a.t === 'x' || a.t === 'u' || a.t === 'e' || a.t === 'pi' || (a.t === 'fn' && a.f !== 'sqrt') || (a.t === 'n' && a.q[0] >= 0 && a.q[1] === 1 && !a.s) ? S(a) : par(a);
+          if (b.t === 'n' && b.q[1] === 1 && Math.abs(b.q[0]) < 10 && b.q[0] !== 1 && !(h && b.q[0] < 0)) return sa + supOf(b.q[0]);
+          return sa + '^' + (b.t === 'x' || b.t === 'u' || (b.t === 'n' && b.q[1] === 1 && b.q[0] >= 0) ? S(b) : par(b));
+        }
+        case 'fn': return n.f === 'sqrt' ? '√' + (n.a.t === 'x' || n.a.t === 'u' || (n.a.t === 'n' && n.a.q[1] === 1 && n.a.q[0] >= 0) ? S(n.a) : par(n.a)) : n.f + par(n.a);
+        case 'D': return h ? 'diff(' + S(n.a) + ')' : '(' + S(n.a) + ')′';
+      }
+      throw STEPX;
+    }
+    // the engine's form, every operation in parentheses; x as a value (xv), and (…)′ as diff(…, x, 1, xv)
+    function ev(n, xv) {
+      const E = (m) => ev(m, xv);
+      switch (n.t) {
+        case 'n': return '(' + n.q[0] + (n.q[1] === 1 ? '' : '/' + n.q[1]) + ')';
+        case 'x': return xv === null ? 'x' : '(' + xv + ')';
+        case 'pi': return 'pi';
+        case 'e': return 'e';
+        case 'add': return '(' + n.a.map(E).join('+') + ')';
+        case 'neg': return '(-' + E(n.a) + ')';
+        case 'mul': return '(' + n.a.map(E).join('*') + ')';
+        case 'div': return '(' + E(n.a) + '/' + E(n.b) + ')';
+        case 'pow': return '(' + E(n.a) + '^' + E(n.b) + ')';
+        case 'fn': return n.f + '(' + E(n.a) + ')';
+        case 'D': return 'diff(' + ev(n.a, null) + ',x' + (xv === null ? '' : ',1,' + xv) + ')';
+      }
+      throw STEPX;
+    }
+    // ---- a line: { why, L, R } (an equation), { why, n } (an expression), or { why, text }; chk: how it is checked
+    const eqLine = (why, L, R, more) => Object.assign({ why, L, R, chk: { k: 'eq' } }, more || {});
+    const PROBLEM = () => tr('The equation', '問題の式');
+    const xIs = (list) => (list.length === 1 ? 'x = ' + list[0] : trf('x = {0} or x = {1}', 'x = {0}, {1}', list[0], list[1]));
+    // the terms c xᵏ of a side written as numbers, x, c x and x / c only (else null)
+    function monoOf(t) {
+      if (t.t === 'n') return { c: t.q, k: 0 };
+      if (t.t === 'x') return { c: [1, 1], k: 1 };
+      if (t.t === 'neg') { const m = monoOf(t.a); return m && { c: qn(m.c), k: m.k }; }
+      if (t.t === 'mul' && t.a.length === 2 && t.a[0].t === 'n' && t.a[1].t === 'x') return { c: t.a[0].q, k: 1 };
+      if (t.t === 'mul' && t.a.length === 2 && t.a[0].t === 'n' && t.a[1].t === 'pow' && t.a[1].a.t === 'x' && t.a[1].b.t === 'n' && t.a[1].b.q[1] === 1 && t.a[1].b.q[0] > 1) return { c: t.a[0].q, k: t.a[1].b.q[0] };
+      if (t.t === 'pow' && t.a.t === 'x' && t.b.t === 'n' && t.b.q[1] === 1 && t.b.q[0] > 1) return { c: [1, 1], k: t.b.q[0] };
+      if (t.t === 'div' && t.b.t === 'n' && !qz(t.b.q)) { const m = monoOf(t.a); return m && { c: qd(m.c, t.b.q), k: m.k }; }
+      return null;
+    }
+    function flatSide(n) { const out = []; for (const t of (n.t === 'add' ? n.a : [n])) { const m = monoOf(t); if (!m) return null; out.push(m); } return out; }
+    const termsOf = (p) => { const o = []; for (let k = p.length - 1; k >= 0; k--) if (!qz(p[k])) o.push({ c: p[k], k }); return o; };
+    const sideNode = (ts) => (ts.length ? Add(ts.map((m) => mono(m.c, m.k))) : N(0));
+    const sameTerms = (a, b) => a.length === b.length && a.every((m, j) => m.k === b[j].k && m.c[0] === b[j].c[0] && m.c[1] === b[j].c[1]);
+    function linear(L, R) {
+      const pL = poly(L), pR = poly(R), out = [eqLine(PROBLEM(), L, R)];
+      let sl = flatSide(L), sr = flatSide(R), den = 1;
+      for (const c of pL.concat(pR)) den = lcm(den, c[1]);
+      if (den > 1) {
+        sl = termsOf(pscale(pL, [den, 1])); sr = termsOf(pscale(pR, [den, 1]));
+        out.push(eqLine(trf('Multiply both sides by {0} to clear the fractions', '両辺に {0} を掛けて分母をはらう', den), sideNode(sl), sideNode(sr)));
+      } else if (!sl || !sr) {
+        sl = termsOf(pL); sr = termsOf(pR);
+        out.push(eqLine(tr('Remove the parentheses (the distributive law)', 'かっこを外す（分配法則）'), sideNode(sl), sideNode(sr)));
+      }
+      if (!sl.some((m) => m.k === 1) && sr.some((m) => m.k === 1)) {
+        [sl, sr] = [sr, sl];
+        out.push(eqLine(tr('Swap the two sides', '左辺と右辺を入れかえる'), sideNode(sl), sideNode(sr)));
+      }
+      const nl = sl.filter((m) => m.k === 1).concat(sr.filter((m) => m.k === 1).map((m) => ({ c: qn(m.c), k: 1 })));
+      const nr = sr.filter((m) => m.k === 0).concat(sl.filter((m) => m.k === 0).map((m) => ({ c: qn(m.c), k: 0 })));
+      if (!(sameTerms(nl, sl) && sameTerms(nr, sr))) out.push(eqLine(tr('Move the x terms to the left side and the numbers to the right side (a term that moves changes its sign)', '移項：x の項を左辺に、数を右辺に（移すと符号が変わる）'), sideNode(nl), sideNode(nr)));
+      const a = nl.reduce((s, m) => qa(s, m.c), [0, 1]), b = nr.reduce((s, m) => qa(s, m.c), [0, 1]);
+      if (nl.length > 1 || nr.length > 1) out.push(eqLine(tr('Collect the terms', 'まとめる'), qz(a) ? N(0) : mono(a, 1), N(b)));
+      if (qz(a)) {
+        out.push(qz(b) ? { why: tr('x is gone and 0 = 0 always holds: every number is a solution', 'x が消えて 0 = 0 はいつも成り立つ：どんな数も解'), text: tr('Every number x is a solution', 'x はすべての数'), chk: { k: 'all' }, ans: true }
+          : { why: trf('x is gone and 0 = {0} never holds', 'x が消えて 0 = {0} は成り立たない', qtext(b)), text: tr('No solution', '解なし'), chk: { k: 'none' }, ans: true });
+        return out;
+      }
+      const r = qd(b, a);
+      if (!qone(a)) out.push(eqLine(a[0] === -1 && a[1] === 1 ? tr('Multiply both sides by −1', '両辺に −1 を掛ける') : trf('Divide both sides by {0}', '両辺を {0} で割る', qtext(a)), X(), N(r)));
+      out[out.length - 1].ans = true;
+      out.push({ why: trf('Check: put x = {0} into the equation', '確かめ：元の式に x = {0} を入れる', qtext(r)), text: '', chk: { k: 'check', x: ev(N(r), null) } });
+      return out;
+    }
+    // ---- quadratic equations
+    const isqrt = (n) => { const r = Math.round(Math.sqrt(n)); return r * r === n ? r : -1; };
+    function sqfree(n) { let k = 1, m = n; for (let f = 2; f * f <= m; f++) while (m % (f * f) === 0) { m /= f * f; k *= f; } return [k, m]; }
+    // √q of a rational q > 0 as shown and as the engine reads it: { text, e, rat } (rat: when it is rational)
+    function rootOf(q) {
+      const [k, m] = sqfree(q[0] * q[1]), c = Q(k, q[1]);
+      if (m === 1) return { text: qtext(c), e: ev(N(c), null), rat: c };
+      const s = '√' + m;
+      return { text: (c[0] === 1 ? s : c[0] + s) + (c[1] === 1 ? '' : ' / ' + c[1]), e: '(' + c[0] + '*sqrt(' + m + ')/' + c[1] + ')', c, m };
+    }
+    function quadratic(L, R) {
+      const P = padd(poly(L), pneg(poly(R)));
+      const head = [eqLine(PROBLEM(), L, R)];
+      const fl = flatSide(L);
+      const std = R.t === 'n' && qz(R.q) && fl && fl.every((m, j) => j === 0 || m.k < fl[j - 1].k);
+      if (!std) head.push(eqLine(tr('Make the right side 0 and collect the terms', '右辺を 0 にして整理する（展開・移項）'), polyNode(P), N(0)));
+      let den = 1, g = 0;
+      for (const c of P) den = lcm(den, c[1]);
+      for (const c of pscale(P, [den, 1])) g = gcd(g, c[0]);
+      let k = Q(den, g);
+      if (P[2][0] < 0) k = qn(k);
+      const Pn = pscale(P, k);
+      if (!qone(k)) head.push(eqLine(k[1] === 1 ? (k[0] === -1 ? tr('Multiply both sides by −1', '両辺に −1 を掛ける') : trf('Multiply both sides by {0}', '両辺に {0} を掛ける', qtext(k))) : k[0] === 1 ? trf('Divide both sides by {0}', '両辺を {0} で割る', k[1]) : trf('Multiply both sides by {0}', '両辺に {0} を掛ける', qtext(k)), polyNode(Pn), N(0)));
+      const [c, b, a] = Pn.map((q) => q[0]);
+      const D = qa(qm([b, 1], [b, 1]), qn(qm([4 * a, 1], [c, 1])))[0];
+      const sD = D >= 0 ? isqrt(D) : -1;
+      const methods = {};
+      // factoring (when the solutions are rational)
+      if (sD >= 0) {
+        const r1 = Q(-b - sD, 2 * a), r2 = Q(-b + sD, 2 * a);
+        const fac = (r) => (qz(r) ? X() : Add([r[1] === 1 ? X() : Mul([N(r[1]), X()]), N(-r[0])]));
+        const lead = r1[1] * r2[1];
+        if (a % lead === 0) {
+          let f, why;
+          const kf = a / lead > 1 ? [N(a / lead)] : [];
+          if (D === 0) { f = Mul(kf.concat([Pow(fac(r1), N(2))])); why = tr('A perfect square: a² ± 2ab + b² = (a ± b)²', '平方の形：a² ± 2ab + b² = (a ± b)²'); }
+          else {
+            const zero = qz(r1) ? r1 : qz(r2) ? r2 : null, other = zero === r1 ? r2 : r1;
+            f = Mul(kf.concat(zero ? [X(), fac(other)] : [fac(r1), fac(r2)]));
+            why = zero ? tr('Take out the common factor x', '共通因数 x でくくる')
+              : b === 0 ? tr('A difference of squares: a² − b² = (a + b)(a − b)', '2 乗の差：a² − b² = (a + b)(a − b)')
+                : a === 1 ? trf('Two numbers that multiply to {0} and add up to {1}: {2} and {3}', 'かけて {0}、たして {1} になる 2 つの数は {2} と {3}', qtext([c, 1]), qtext([b, 1]), qtext(qn(r1)), qtext(qn(r2)))
+                  : tr('Factor (cross multiplication)', 'たすき掛けで因数分解する');
+          }
+          const ftext = (r) => show(qz(r) ? X() : fac(r)) + ' = 0';
+          const rs = D === 0 ? [r1] : [r1, r2];
+          methods.factor = [eqLine(why, f, N(0)),
+            { why: D === 0 ? tr('A square is 0 only when its base is 0', '2 乗して 0 になるのは 0 だけ') : tr('A product is 0 when one of its factors is 0', 'かけて 0 なら、どちらかが 0'),
+              text: D === 0 ? ftext(r1) : trf('{0} or {1}', '{0} または {1}', ftext(r1), ftext(r2)), chk: { k: 'roots', r: rs.map((r) => ev(N(r), null)) } },
+            { why: D === 0 ? tr('The answer (a double root)', '答え（重解）') : tr('The answer', '答え'), text: xIs(rs.map(qtext)), chk: { k: 'roots', r: rs.map((r) => ev(N(r), null)) }, ans: true }];
+        }
+      }
+      // the quadratic formula, with the discriminant
+      const F = [{ why: tr('The coefficients of ax² + bx + c = 0', 'ax² + bx + c = 0 の係数'), text: trf('a = {0}, b = {1}, c = {2}', 'a = {0}, b = {1}, c = {2}', a, qtext([b, 1]), qtext([c, 1])), L: polyNode(Pn), R: N(0), chk: { k: 'eq' } }];
+      const pb = (v) => (v < 0 ? '(' + qtext([v, 1]) + ')' : String(v));
+      F.push({ why: tr('The discriminant D = b² − 4ac', '判別式 D = b² − 4ac'), text: 'D = b² − 4ac = ' + pb(b) + '² − 4 × ' + a + ' × ' + pb(c) + ' = ' + qtext([D, 1]), chk: { k: 'val', e: '(' + b + ')^2-4*(' + a + ')*(' + c + ')', v: D } });
+      F.push({ why: D > 0 ? tr('Two different real solutions', '異なる 2 つの実数解がある') : D === 0 ? tr('One real solution (a double root)', '実数解は 1 つ（重解）') : tr('No real solution (two solutions in the complex numbers)', '実数の解はない（複素数の範囲では 2 つの虚数解）'), text: D > 0 ? 'D > 0' : D === 0 ? 'D = 0' : 'D < 0', chk: { k: 'dep' } });
+      const mb = -b, A2 = 2 * a;
+      const rootE = (sg) => '((' + mb + ')' + sg + 'sqrt(' + D + '))/(' + A2 + ')';
+      const both = { k: 'roots', r: [rootE('-'), rootE('+')] };
+      const top = (rt) => (mb === 0 ? '±' + rt : qtext([mb, 1]) + ' ± ' + rt);
+      if (D === 0) {
+        F.push({ why: tr('The quadratic formula: x = −b / (2a) when D = 0', '解の公式：D = 0 なので x = −b / (2a)'), text: 'x = ' + qtext([mb, 1]) + ' / ' + A2, chk: { k: 'roots', r: [rootE('+')] } });
+        const r = Q(mb, A2);
+        if (r[1] !== A2 || r[0] !== mb) F.push({ why: tr('The answer (a double root)', '答え（重解）'), text: 'x = ' + qtext(r), chk: { k: 'roots', r: [ev(N(r), null)] } });
+        else F[F.length - 1].why = tr('The answer (a double root): x = −b / (2a)', '答え（重解）：x = −b / (2a)');
+      } else {
+        const neg = D < 0, [kk, m] = sqfree(Math.abs(D));
+        F.push({ why: tr('The quadratic formula x = (−b ± √(b² − 4ac)) / (2a)', '解の公式 x = (−b ± √(b² − 4ac)) / (2a) に入れる'), text: 'x = (' + top(neg ? '√(' + qtext([D, 1]) + ')' : '√' + D) + ') / ' + A2, chk: both });
+        // k√m, as k√m i in the complex numbers (√(−8) = 2√2 i, √(−16) = 4i)
+        const im = (co, mm) => { const s = mm === 1 ? (co === 1 && neg ? '' : String(co)) : (co === 1 ? '' : co) + '√' + mm; return neg ? s + (mm === 1 ? 'i' : ' i') : s; };
+        const rt = im(kk, m);
+        if (neg || kk > 1 || m === 1) F.push({ why: neg ? trf('In the complex numbers: √({0}) = {1}', '複素数の範囲では √({0}) = {1}', qtext([D, 1]), rt) : m === 1 ? trf('Work out the square root: √{0} = {1}', '√ を計算する：√{0} = {1}', D, kk) : trf('Simplify the square root: √{0} = {1}', '√ を簡単にする：√{0} = {1}', D, rt), text: 'x = (' + top(rt) + ') / ' + A2, chk: both });
+        if (m === 1 && !neg) {
+          const r1 = Q(mb - kk, A2), r2 = Q(mb + kk, A2);
+          F.push({ why: tr('Work out each solution', 'それぞれ計算する'), text: xIs([qtext(r1), qtext(r2)]), chk: { k: 'roots', r: [ev(N(r1), null), ev(N(r2), null)] } });
+        } else {
+          const gg = gcd(gcd(Math.abs(mb), kk), A2);
+          if (gg > 1) {
+            const P0 = mb / gg, K = kk / gg, A = A2 / gg, ir = im(K, m), t = P0 === 0 ? '±' + ir : qtext([P0, 1]) + ' ± ' + ir;
+            F.push({ why: tr('Reduce the fraction', '約分する'), text: 'x = ' + (A === 1 ? t : '(' + t + ') / ' + A), chk: { k: 'roots', r: ['-', '+'].map((sg) => '((' + P0 + ')' + sg + '(' + K + ')*sqrt(' + (neg ? -m : m) + '))/(' + A + ')') } });
+          }
+        }
+      }
+      F[F.length - 1].ans = true;
+      methods.formula = F;
+      // completing the square
+      const p = Q(b, a), q = Q(c, a), C = [];
+      if (a !== 1) C.push(eqLine(trf('Divide both sides by {0}', '両辺を {0} で割る', a), polyNode([q, p, [1, 1]]), N(0)));
+      if (!qz(q)) C.push(eqLine(tr('Move the number term to the right side', '数の項を右辺に移す'), polyNode([[0, 1], p, [1, 1]]), N(qn(q))));
+      const hq = qd(p, [2, 1]), s = qa(qm(hq, hq), qn(q));
+      if (!qz(p)) {
+        const sq = Pow(N(qabs(hq)), N(2));
+        C.push(eqLine(trf('Add (half of the coefficient of x)² = {0} to both sides', '両辺に（x の係数の半分）² = {0} を足す', show(sq)), Add([polyNode([[0, 1], p, [1, 1]]), sq]), qz(q) ? sq : Add([N(qn(q)), sq])));
+        C.push(eqLine(tr('The left side is a square', '左辺を (x + p)² の形にまとめる'), Pow(Add([X(), N(hq)]), N(2)), N(s)));
+      }
+      const xh = qz(hq) ? X() : Add([X(), N(hq)]), mh = qn(hq);
+      const xhE = (sg, e) => '(' + ev(N(mh), null) + sg + e + ')';
+      if (qz(s)) {
+        C.push({ why: tr('A square is 0 only when its base is 0', '2 乗して 0 になるのは 0 だけ'), text: show(xh) + ' = 0', chk: { k: 'roots', r: [ev(N(mh), null)] } });
+        if (!qz(hq)) C.push({ why: tr('The answer (a double root)', '答え（重解）'), text: 'x = ' + qtext(mh), chk: { k: 'roots', r: [ev(N(mh), null)] } });
+      } else {
+        const neg = s[0] < 0, rt = rootOf(qabs(s));
+        const rtText = !neg ? rt.text : rt.rat ? (rt.rat[1] === 1 ? (rt.rat[0] === 1 ? '' : rt.rat[0]) + 'i' : (rt.rat[0] === 1 ? '' : rt.rat[0]) + 'i / ' + rt.rat[1]) : rt.text.replace(/√(\d+)/, '√$1 i');
+        const rtE = neg ? '(' + rt.e + '*i)' : rt.e;
+        if (neg) C.push({ why: tr('No real number has a negative square: no real solution (in the complex numbers, i² = −1)', '2 乗して負になる実数はない：実数の解はない（複素数の範囲では i² = −1）'), text: show(Pow(xh, N(2))) + ' = ' + qtext(s) + ' < 0', chk: { k: 'dep' } });
+        C.push({ why: trf('The numbers whose square is {0} are ±{1}', '2 乗して {0} になる数は ±{1}', qtext(s), rtText), text: show(xh) + ' = ±' + rtText, chk: { k: 'roots', r: [xhE('-', rtE), xhE('+', rtE)] } });
+        if (!qz(hq)) C.push({ why: tr('Move the number to the right side', '数を右辺に移す'), text: 'x = ' + qtext(mh) + ' ± ' + rtText, chk: { k: 'roots', r: [xhE('-', rtE), xhE('+', rtE)] } });
+        if (rt.rat && !neg) {
+          const r1 = qa(mh, qn(rt.rat)), r2 = qa(mh, rt.rat);
+          C.push({ why: tr('Work out each solution', 'それぞれ計算する'), text: xIs([qtext(r1), qtext(r2)]), chk: { k: 'roots', r: [ev(N(r1), null), ev(N(r2), null)] } });
+        } else if (!qz(hq) && (mh[1] !== 1 || (rt.c && rt.c[1] !== 1))) {
+          // over one denominator: −1/2 ± √5 / 2 = (−1 ± √5) / 2
+          const dd = lcm(mh[1], rt.rat ? rt.rat[1] : rt.c[1]), P0 = mh[0] * dd / mh[1];
+          const co = rt.rat ? rt.rat[0] * dd / rt.rat[1] : rt.c[0] * dd / rt.c[1];
+          const g2 = gcd(gcd(Math.abs(P0), co), dd), P1 = P0 / g2, K = co / g2, A = dd / g2;
+          const ir = (rt.rat ? (K === 1 ? '' : K) : (K === 1 ? '' : K) + '√' + rt.m) + (neg ? 'i' : '') || '1';
+          const t = (P1 === 0 ? '±' : qtext([P1, 1]) + ' ± ') + (neg && !rt.rat ? ir.replace(/√(\d+)i/, '√$1 i') : ir);
+          C.push({ why: tr('Write it over one denominator', '分母をそろえる'), text: 'x = ' + (A === 1 ? t : '(' + t + ') / ' + A), chk: { k: 'roots', r: ['-', '+'].map((sg) => '((' + P1 + ')' + sg + '(' + K + ')' + (rt.rat ? '' : '*sqrt(' + rt.m + ')') + (neg ? '*i' : '') + ')/(' + A + ')') } });
+        }
+      }
+      C[C.length - 1].ans = true;
+      methods.complete = C;
+      return { head, methods, order: ['factor', 'formula', 'complete'].filter((m) => methods[m]) };
+    }
+    // ---- derivatives
+    const isConst = (n) => !hasX(n);
+    // a function whose derivative is in the table: x, xⁿ, sin x, cos x, tan x, ln x, √x, eˣ, aˣ, a constant times one of them,
+    // and (inside another rule) a polynomial
+    function basicOf(u, top) {
+      if (isConst(u)) return true;
+      if (u.t === 'x') return true;
+      if (u.t === 'pow' && u.a.t === 'x' && isConst(u.b)) return true;
+      if (u.t === 'pow' && isConst(u.a) && u.b.t === 'x') return true;
+      if (u.t === 'fn' && u.a.t === 'x') return true;
+      if (u.t === 'neg') return basicOf(u.a, top);
+      if (u.t === 'mul') { const v = u.a.filter((f) => !isConst(f)); return v.length === 1 && basicOf(v[0], top) && !(top && v[0].t === 'add'); }
+      if (u.t === 'div' && isConst(u.b)) return basicOf(u.a, top);
+      if (!top) { const p = poly(u); if (p) return true; }
+      return false;
+    }
+    // the derivative of such a function
+    function basic(u) {
+      if (isConst(u)) return N(0);
+      if (u.t === 'x') return N(1);
+      if (u.t === 'pow' && u.a.t === 'x') { const n = u.b; if (n.t === 'n') return qz(qa(n.q, [-1, 1])) ? N(n.q) : Mul([N(n.q), Pow(X(), N(qa(n.q, [-1, 1])))]); return Mul([n, Pow(X(), Add([n, N(-1)]))]); }
+      if (u.t === 'pow') return u.a.t === 'e' ? u : Mul([u, Fn('ln', u.a)]);
+      if (u.t === 'fn') return { sin: () => Fn('cos', X()), cos: () => Neg(Fn('sin', X())), tan: () => Div(N(1), Pow(Fn('cos', X()), N(2))), ln: () => Div(N(1), X()), sqrt: () => Div(N(1), Mul([N(2), Fn('sqrt', X())])) }[u.f]();
+      if (u.t === 'neg') return Neg(basic(u.a));
+      if (u.t === 'mul') return Mul(u.a.map((f) => (isConst(f) ? f : basic(f))));
+      if (u.t === 'div') return Div(basic(u.a), u.b);
+      const p = poly(u);
+      if (p) return polyNode(pdiff(p));
+      throw STEPX;
+    }
+    const CHAIN = { sin: ['sin u', 'cos u'], cos: ['cos u', '−sin u'], tan: ['tan u', '1 / cos(u)²'], ln: ['ln u', '1 / u'], sqrt: ['√u', '1 / (2√u)'] };
+    const chainWhy = (o, v) => trf('The chain rule: ({0})′ = {1} · u′, with u = {2}', '合成関数の微分：({0})′ = {1} · u′（u = {2}）', o[0], o[1], show(v));
+    function rule(u) {
+      if (u.t === 'add') return [Add(u.a.map((t) => { const p = negTerm(t); return p ? Neg(Dv(p)) : Dv(t); })), tr('Sum and difference: (f ± g)′ = f′ ± g′', '和・差の微分：(f ± g)′ = f′ ± g′')];
+      if (u.t === 'neg') return [Neg(Dv(u.a)), tr('A constant factor: (c f)′ = c f′', '定数倍：(c f)′ = c f′')];
+      if (u.t === 'mul') {
+        const c = u.a.filter(isConst), v = u.a.filter((f) => !isConst(f));
+        if (c.length) return [Mul(c.concat([Dv(Mul(v))])), tr('A constant factor: (c f)′ = c f′', '定数倍：(c f)′ = c f′')];
+        const f = v[0], g = Mul(v.slice(1));
+        return [Add([Mul([Dv(f), g]), Mul([f, Dv(g)])]), tr('The product rule: (f g)′ = f′ g + f g′', '積の微分：(f g)′ = f′ g + f g′')];
+      }
+      if (u.t === 'div') {
+        if (isConst(u.b)) return [Div(Dv(u.a), u.b), tr('A constant factor: (f / c)′ = f′ / c', '定数倍：(f / c)′ = f′ / c')];
+        if (isConst(u.a)) return [Neg(Div(u.a.t === 'n' && qone(u.a.q) ? Dv(u.b) : Mul([u.a, Dv(u.b)]), Pow(u.b, N(2)))), tr('The reciprocal: (1 / g)′ = −g′ / g²', '逆数の微分：(1 / g)′ = −g′ / g²')];
+        return [Div(Add([Mul([Dv(u.a), u.b]), Neg(Mul([u.a, Dv(u.b)]))]), Pow(u.b, N(2))), tr('The quotient rule: (f / g)′ = (f′ g − f g′) / g²', '商の微分：(f / g)′ = (f′ g − f g′) / g²')];
+      }
+      if (u.t === 'pow') {
+        if (!isConst(u.a) && isConst(u.b)) {
+          const n = u.b, n1 = n.t === 'n' ? N(qa(n.q, [-1, 1])) : Add([n, N(-1)]);
+          const pw = n1.t === 'n' && qone(n1.q) ? u.a : Pow(u.a, n1);
+          return [Mul([n, pw, Dv(u.a)]), chainWhy([show(Pow(U, n)), show(Mul([n, n1.t === 'n' && qone(n1.q) ? U : Pow(U, n1)]))], u.a)];
+        }
+        if (isConst(u.a) && !isConst(u.b)) {
+          if (u.a.t === 'e') return [Mul([u, Dv(u.b)]), chainWhy(['e^u', 'e^u'], u.b)];
+          return [Mul([u, Fn('ln', u.a), Dv(u.b)]), chainWhy([show(Pow(u.a, U)), show(Mul([Pow(u.a, U), Fn('ln', u.a)]))], u.b)];
+        }
+        throw STEPX;
+      }
+      if (u.t === 'fn' && CHAIN[u.f]) {
+        const v = u.a;
+        const r = { sin: () => Mul([Fn('cos', v), Dv(v)]), cos: () => Neg(Mul([Fn('sin', v), Dv(v)])), tan: () => Div(Dv(v), Pow(Fn('cos', v), N(2))), ln: () => Div(Dv(v), v), sqrt: () => Div(Dv(v), Mul([N(2), Fn('sqrt', v)])) }[u.f]();
+        return [r, chainWhy(CHAIN[u.f], v)];
+      }
+      throw STEPX;
+    }
+    function mapKids(m, g) {
+      switch (m.t) {
+        case 'add': return Add(m.a.map(g));
+        case 'mul': return Mul(m.a.map(g));
+        case 'neg': return Neg(g(m.a));
+        case 'div': return Div(g(m.a), g(m.b));
+        case 'pow': return Pow(g(m.a), g(m.b));
+        case 'fn': return Fn(m.f, g(m.a));
+        default: return m;
+      }
+    }
+    // the first (…)′ that needs a rule, with the rule applied
+    function stepRule(n) {
+      let why = null;
+      const go = (m, root) => {
+        if (why) return m;
+        if (m.t === 'D') { if (basicOf(m.a, root)) return m; const [r, w] = rule(m.a); why = w; return r; }
+        return mapKids(m, (k) => go(k, false));
+      };
+      const out = go(n, true);
+      return why ? [out, why] : null;
+    }
+    function stepBasic(n) {
+      const used = [];
+      const go = (m) => {
+        if (m.t === 'D') { const r = tidy(basic(m.a)); const f = show(m) + ' = ' + show(r); if (used.indexOf(f) < 0) used.push(f); return r; }
+        return mapKids(m, go);
+      };
+      return [go(n), used];
+    }
+    // ---- tidying: 1 × and + 0 left out, the numbers of a product together in front, x · x² = x³, the number of a fraction
+    // in front (2x / (2√u) = x / √u); and (tidy(n, true)) the sums that are polynomials written out (x − 1 − (x + 1) = −2)
+    const ORDER = (f) => (f.t === 'n' ? 0 : f.t === 'pi' || f.t === 'e' ? 0.5 : f.t === 'x' || (f.t === 'pow' && f.a.t === 'x') ? 1 : f.t === 'add' || (f.t === 'pow' && f.a.t === 'add') ? 2 : isEpow(f) ? 3 : f.t === 'fn' || f.t === 'pow' ? 4 : 5);
+    function coefOf(n) { // [number, rest or null]
+      if (n.t === 'n') return [n.q, null];
+      if (n.t === 'neg') { const [c, r] = coefOf(n.a); return [qn(c), r]; }
+      if (n.t === 'mul' && n.a[0].t === 'n') return [n.a[0].q, Mul(n.a.slice(1))];
+      return [[1, 1], n];
+    }
+    const withCoef = (c, r) => (!r ? N(c) : qone(c) ? r : c[0] === -1 && c[1] === 1 ? Neg(r) : c[0] < 0 ? Neg(Mul([N(qn(c)), r])) : Mul([N(c), r]));
+    function tidy(n, full) {
+      const T = (m) => tidy(m, full);
+      switch (n.t) {
+        case 'neg': { const a = T(n.a); if (a.t === 'neg') return a.a; if (a.t === 'n') return N(qn(a.q)); return Neg(a); }
+        case 'add': {
+          let ts = Add(n.a.map(T));
+          ts = ts.t === 'add' ? ts.a : [ts];
+          // (+ 0 left out; the numbers added up only when the sum is tidied in full, x − 1 − (x + 1) stays as it is)
+          let rest = ts.filter((t) => !(t.t === 'n' && qz(t.q)));
+          if (full) {
+            let k = [0, 1];
+            const o = [];
+            for (const t of rest) { if (t.t === 'n') k = qa(k, t.q); else o.push(t); }
+            if (!qz(k)) o.push(N(k));
+            rest = o;
+            // (the terms that are polynomials, added up and written out, in front)
+            const pi = rest.map(poly), idx = pi.map((p, j) => (p ? j : -1)).filter((j) => j >= 0);
+            if (idx.length >= 2) {
+              let s = [[0, 1]];
+              for (const j of idx) s = padd(s, pi[j]);
+              const pn = polyNode(s), out = (pn.t === 'n' && qz(pn.q) ? [] : [pn]).concat(rest.filter((t, j) => idx.indexOf(j) < 0));
+              return out.length === 0 ? N(0) : out.length === 1 ? out[0] : Add(out);
+            }
+          }
+          return rest.length === 0 ? N(0) : rest.length === 1 ? rest[0] : Add(rest);
+        }
+        case 'mul': {
+          let fs = Mul(n.a.map(T));
+          fs = fs.t === 'mul' ? fs.a : [fs];
+          let c = [1, 1], xp = null;
+          const rest = [];
+          for (let j = 0; j < fs.length; j++) {
+            let f = fs[j];
+            while (f.t === 'neg') { c = qn(c); f = f.a; }
+            if (f.t === 'mul') { fs.splice(j + 1, 0, ...f.a); continue; }
+            if (f.t === 'n') { c = qm(c, f.q); continue; }
+            if (f.t === 'x' || (f.t === 'pow' && f.a.t === 'x' && f.b.t === 'n')) { const e = f.t === 'x' ? [1, 1] : f.b.q; xp = xp ? qa(xp, e) : e; continue; }
+            rest.push(f);
+          }
+          if (qz(c)) return N(0);
+          if (xp && !qz(xp)) rest.push(qone(xp) ? X() : Pow(X(), N(xp)));
+          rest.sort((p, q) => ORDER(p) - ORDER(q));
+          return withCoef(c, rest.length ? (rest.length === 1 ? rest[0] : Mul(rest)) : null);
+        }
+        case 'div': {
+          let a = T(n.a), b = T(n.b);
+          if (a.t === 'n' && qz(a.q)) return N(0);
+          if (b.t === 'n') return T(Mul([N(qd([1, 1], b.q)), a]));
+          const [ca, ra] = coefOf(a), [cb, rb] = coefOf(b), c = qd(ca, cb);
+          const num = ra ? (Math.abs(c[0]) === 1 ? ra : Mul([N(Math.abs(c[0])), ra])) : N(Math.abs(c[0]));
+          const den = c[1] === 1 ? rb : Mul([N(c[1]), rb]);
+          const d = Div(T(num), T(den));
+          return c[0] < 0 ? Neg(d) : d;
+        }
+        case 'pow': {
+          const a = T(n.a), b = T(n.b);
+          if (b.t === 'n' && qone(b.q)) return a;
+          if (b.t === 'n' && qz(b.q)) return N(1);
+          if (a.t === 'n' && b.t === 'n' && b.q[1] === 1 && Math.abs(b.q[0]) < 12) { const p = poly(Pow(a, b)); if (p) return N(p[0]); }
+          return Pow(a, b);
+        }
+        case 'fn': return Fn(n.f, T(n.a));
+        default: return n;
+      }
+    }
+    function deriv(F) {
+      let cur = Dv(F);
+      const out = [{ why: tr('The derivative to find', '求める導関数'), n: cur, chk: { k: 'd' } }];
+      for (let guard = 0; hasD(cur); guard++) {
+        if (guard > 14) throw STEPX;
+        const r = stepRule(cur);
+        if (r) { cur = r[0]; out.push({ why: r[1], n: cur, chk: { k: 'd' } }); continue; }
+        const [b, used] = stepBasic(cur);
+        cur = tidy(b);
+        out.push({ why: trf('The table of derivatives: {0}', '基本の微分：{0}', used.join(tr('; ', '、'))), n: cur, chk: { k: 'd' } });
+      }
+      const fin = tidy(tidy(cur, true), true);
+      if (show(fin) !== show(cur)) out.push({ why: tr('Simplify', '整理する'), n: fin, chk: { k: 'd' } });
+      out[out.length - 1].ans = true;
+      return out;
+    }
+    // ---- what to show: { kind: 'lin' | 'quad' | 'diff', cmd, head, methods: { name: lines }, order }
+    function build(cmd) {
+      try {
+        if (cmd.kind === 'diff') { if (!fnOk(cmd.F)) return null; return { kind: 'diff', cmd, methods: { diff: deriv(cmd.F) }, order: ['diff'], head: [] }; }
+        const pL = poly(cmd.L), pR = poly(cmd.R);
+        if (!pL || !pR) return null;
+        const d = padd(pL, pneg(pR)).length - 1;
+        if (d <= 1) return { kind: 'lin', cmd, methods: { lin: linear(cmd.L, cmd.R) }, order: ['lin'], head: [] };
+        if (d === 2) { const q = quadratic(cmd.L, cmd.R); return Object.assign({ kind: 'quad', cmd }, q); }
+        return null;
+      } catch (e) { if (e === STEPX) return null; throw e; }
+    }
+    // (x^x and the like: no steps; and π and e are numbers here)
+    function fnOk(n) { if (n.t === 'pow' && hasX(n.a) && hasX(n.b)) return false; return kids(n).every(fnOk); }
+    // the text of a line, as shown and as kept
+    function lineText(L) {
+      if (L.text !== undefined) return L.text;
+      if (L.n) return show(L.n);
+      return show(L.L) + ' = ' + show(L.R);
+    }
+    // (x = 5 is not kept: typed, it defines x)
+    function lineHist(L) {
+      if (L.n) return show(L.n, true);
+      if (L.L && L.text === undefined && L.L.t !== 'x') return show(L.L, true) + ' = ' + show(L.R, true);
+      return null;
+    }
+    return { command, build, lineText, lineHist, ev, show, qtext };
+  })();
+  // the expression typed, cut where the engine reads it: { L, R } (the two sides of the equation) or { F } (the function)
+  function stepSplit(s, ch) {
+    const out = [];
+    let d = 0, from = 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === '(' || c === '[' || c === '{') d++;
+      else if (c === ')' || c === ']' || c === '}') d--;
+      else if (d === 0 && c === ch && !(ch === '=' && (s[i + 1] === '=' || /[<>!≤≥=]/.test(s[i - 1] || '')))) { out.push(s.slice(from, i)); from = i + 1; }
+    }
+    out.push(s.slice(from));
+    return out.map((t) => t.trim());
+  }
+  function stepRaw(expr) {
+    let s = String(expr || '').trim(), kind = 'eq';
+    const m = /^(solve|diff)\s*\(/.exec(s);
+    if (m && s[s.length - 1] === ')') {
+      let d = 0, end = -1;
+      for (let i = m[0].length - 1; i < s.length; i++) { const c = s[i]; if (c === '(' || c === '[' || c === '{') d++; else if ((c === ')' || c === ']' || c === '}') && --d === 0) { end = i; break; } }
+      if (end === s.length - 1) { kind = m[1] === 'diff' ? 'diff' : 'eq'; s = stepSplit(s.slice(m[0].length, -1), ',')[0]; }
+    }
+    if (kind === 'diff') return s ? { F: s } : null;
+    const p = stepSplit(s, '=');
+    return p.length === 2 && p[0] && p[1] ? { L: p[0], R: p[1] } : null;
+  }
+  // a line of the history the steps can be written for: { kind, raw } (from the expression as typed; the sheet reads the
+  // expression again as the engine reads it)
+  const stepJobs = new WeakMap();
+  function stepJob(h) {
+    if (!h || typeof h !== 'object') return null;
+    if (stepJobs.has(h) && stepJobs.get(h).expr === h.expr) return stepJobs.get(h).job;
+    let job = null;
+    if (!h.cut && !h.big && typeof h.result === 'string' && h.result && Number(h.base) === 10 && h.expr && String(h.expr).length <= 200 && !(h.msgs || []).some((m) => m && m.type === 'error')) {
+      const cmd = STEPS.command(h.expr), raw = cmd && stepRaw(h.expr);
+      const b = raw && (cmd.kind === 'diff') === !!raw.F ? STEPS.build(cmd) : null;
+      if (b) job = { kind: b.kind, raw };
+    }
+    stepJobs.set(h, { expr: h.expr, job });
+    return job;
+  }
+  // the engine's values of several expressions (worked out as one vector): [{ re, im } or null]
+  const STEP_OPTS = () => Object.assign(engineOpts(), { approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10, angle: 'rad', complex: 'rect', max_decimals: -1 });
+  function stepNum(s) {
+    s = String(s || '').replace(/[−–]/g, '-').replace(/\s+/g, '');
+    if (/^\(.*\)$/.test(s)) s = s.slice(1, -1);
+    const R = '(?:\\d+\\.?\\d*|\\.\\d+)(?:E[-+]?\\d+)?';
+    let m = new RegExp('^([-+]?' + R + ')$').exec(s);
+    if (m) return { re: Number(m[1]), im: 0 };
+    m = new RegExp('^([-+]?(?:' + R + ')?)i$').exec(s);
+    if (m) return { re: 0, im: m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : Number(m[1]) };
+    m = new RegExp('^([-+]?' + R + ')([-+])(' + R + ')?i$').exec(s);
+    if (m) { const c = m[3] === undefined ? 1 : Number(m[3]); return { re: Number(m[1]), im: m[2] === '-' ? -c : c }; }
+    return null;
+  }
+  async function stepValues(exprs) {
+    const none = exprs.map(() => null);
+    const r = await Bridge.send('calc', { expr: '[' + exprs.join(', ') + ']', opts: STEP_OPTS(), timeout: 5000 });
+    if (!r || !r.ok || !r.result || r.timeout) return none;
+    const t = String(r.result).trim();
+    if (t[0] !== '[' || t[t.length - 1] !== ']') return exprs.length === 1 ? [stepNum(t)] : none;
+    const parts = t.slice(1, -1).trim().split(/\s{2,}/);
+    return parts.length === exprs.length ? parts.map((p) => { const v = stepNum(p); return v && isFinite(v.re) && isFinite(v.im) ? v : null; }) : none;
+  }
+  // which lines agree with the expression typed (see STEPS): [true/false, …], or null when it cannot be checked
+  const STEP_PTS = ['0.37', '1.29', '-0.71', '2.63', '-1.43', '0.83', '1.91', '-2.17'];
+  async function stepCheck(job, lines, live) {
+    const raw = job.raw, diff = job.kind === 'diff';
+    const at = (e) => (diff ? null : `replace((${raw.L}) - (${raw.R}), x, ${e})`);
+    let pts = [], ref = [];
+    if (diff) {
+      const vs = await stepValues(STEP_PTS.map((p) => `diff(${raw.F}, x, 1, ${p})`));
+      vs.forEach((v, j) => { if (v && v.im === 0 && pts.length < 3) { pts.push(STEP_PTS[j]); ref.push(v); } });
+      if (pts.length < 2) return null;
+    } else {
+      pts = STEP_PTS.slice(0, 5);
+      ref = await stepValues(pts.map(at));
+      if (ref.some((v) => !v || v.im !== 0)) return null;
+    }
+    const scale = Math.max(1, ...ref.map((v) => Math.abs(v.re)));
+    const zero = ref.every((v) => Math.abs(v.re) <= 1e-12 * scale);
+    const ok = [];
+    for (let j = 0; j < lines.length; j++) {
+      if (!live()) return null;
+      const L = lines[j], c = L.chk;
+      let good = false;
+      try {
+        if (c.k === 'eq') {
+          const vs = await stepValues(pts.map((p) => '(' + STEPS.ev(L.L, p) + ')-(' + STEPS.ev(L.R, p) + ')'));
+          if (vs.every((v) => v && v.im === 0)) {
+            const big = Math.max(1, ...vs.map((v) => Math.abs(v.re)));
+            if (zero) good = vs.every((v) => Math.abs(v.re) <= 1e-12 * big);
+            else {
+              const ks = [];
+              let bad = false;
+              vs.forEach((v, t) => { if (Math.abs(ref[t].re) > 1e-9 * scale) ks.push(v.re / ref[t].re); else if (Math.abs(v.re) > 1e-9 * big) bad = true; });
+              good = !bad && ks.length >= 3 && ks[0] !== 0 && ks.every((k) => Math.abs(k - ks[0]) <= 1e-9 * Math.abs(ks[0]));
+            }
+          }
+        } else if (c.k === 'd') {
+          const vs = await stepValues(pts.map((p) => STEPS.ev(L.n, p)));
+          good = vs.every((v, t) => v && Math.abs(v.re - ref[t].re) + Math.abs(v.im) <= 1e-9 * Math.max(1, Math.abs(ref[t].re)));
+        } else if (c.k === 'roots') {
+          const vs = await stepValues(c.r.map(at));
+          good = !zero && vs.every((v) => v && Math.hypot(v.re, v.im) <= 1e-9 * scale);
+        } else if (c.k === 'val') {
+          const [v] = await stepValues([c.e]);
+          good = !!v && v.im === 0 && Math.abs(v.re - c.v) <= 1e-9 * Math.max(1, Math.abs(c.v));
+        } else if (c.k === 'dep') good = j > 0 && ok[j - 1];
+        else if (c.k === 'all') good = zero;
+        else if (c.k === 'none') good = !zero && ref.every((v) => Math.abs(v.re - ref[0].re) <= 1e-9 * scale);
+        else if (c.k === 'check') {
+          // (the two sides with the solution put in, exactly as the engine works them out)
+          const ex = [`replace(${raw.L}, x, ${c.x})`, `replace(${raw.R}, x, ${c.x})`];
+          const [a, b] = await stepValues(ex);
+          const r = await Bridge.send('calc', { expr: '[' + ex.join(', ') + ']', opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction', grouping: false, base: 10, angle: 'rad', notation: 'auto' }), timeout: 4000 });
+          const parts = r && r.ok && r.result && /^\[.*\]$/.test(r.result.trim()) ? r.result.trim().slice(1, -1).trim().split(/\s{2,}/).map((p) => p.replace(/^\((.*)\)$/, '$1')) : null;
+          good = !!(a && b && parts && parts.length === 2 && Math.abs(a.re - b.re) + Math.abs(a.im - b.im) <= 1e-9 * Math.max(1, Math.abs(a.re)));
+          if (good) L.text = trf('left side = {0}, right side = {1}', '左辺 = {0}、右辺 = {1}', parts[0], parts[1]);
+        }
+      } catch (e) { good = false; }
+      ok.push(good);
+    }
+    return ok;
+  }
+  // ---- the sheet of the steps: the lines one at a time; for a quadratic equation, its three ways
+  let stepSeq = 0;
+  async function openSteps(h) {
+    const job = stepJob(h);
+    if (!job) { toast(tr('No steps for this line', 'この行の途中式はありません'), 2000); return; }
+    if (sheetResolve) closeSheet(null);
+    if (kept) releaseKept('clear');
+    const seq = ++stepSeq, live = () => seq === stepSeq;
+    const sh = $('#sheet');
+    sh.textContent = '';
+    const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('Way of solving', '解き方'), hidden: true });
+    const list = el('ol', { class: 'st-list', 'aria-live': 'polite' });
+    const msg = el('div', { class: 'st-msg', text: tr('Checking each line with the engine…', '1 行ずつエンジンで確かめています…') });
+    const bNext = tapButton({ class: 'st-next', text: tr('Next line', '次の 1 行'), disabled: true }, () => reveal(1));
+    const bAll = tapButton({ class: 'st-all', text: tr('Show all', '全部見る'), disabled: true }, () => reveal(1e9));
+    const bKeep = tapButton({ class: 'st-keep', text: tr('Keep in the history', '履歴に残す'), disabled: true }, () => keepSteps());
+    const bNotes = tapButton({ class: 'st-notes', text: tr('Send to the notes', '計算メモに送る'), disabled: true }, () => notesSteps());
+    const row1 = el('div', { class: 'st-acts' }, bNext, bAll), row2 = el('div', { class: 'st-acts' }, bKeep, bNotes);
+    sh.append(el('div', { class: 'stitle', text: tr('Steps', '途中式') }), tabs, list, msg, row1, row2, el('button', { class: 'st-close', text: tr('Close', '閉じる'), onclick: () => closeSheet(null) }));
+    // (the sheet as high as the keys at least: it hides them while it is open)
+    const kp = $('#keypad'), kt = kp && kp.offsetParent ? kp.getBoundingClientRect().top : 0;
+    if (kt > 0) sh.style.minHeight = Math.round(Math.min(window.innerHeight - kt, window.innerHeight * 0.8)) + 'px';
+    const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
+    done.then(() => { if (stepSeq === seq) stepSeq++; sh.style.minHeight = ''; });
+    // the engine's reading ("parsed": × and the parentheses written out), read again here
+    const r0 = await Bridge.send('calc', { expr: h.expr, opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 4000 });
+    if (!live()) return;
+    const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed)) || STEPS.command(h.expr);
+    const built = cmd && STEPS.build(cmd);
+    if (!built) { msg.textContent = tr('The steps could not be written for this expression', 'この式の途中式は出せませんでした'); return; }
+    // ((1.18.0, 11-30 06:43) the same calculation at once: solve(…) or diff(…), its key and the card of its math)
+    sh.insertBefore(howRow(job.raw.F ? 'diff(' + job.raw.F + ')' : 'solve(' + job.raw.L + ' = ' + job.raw.R + ')', keyWhere(job.raw.F ? 'd/dx' : 'solve'),
+      ({ lin: 'eqlin', quad: 'quad', diff: 'diff' })[built.kind]), row1);
+    const NAMES = { factor: tr('Factoring', '因数分解'), formula: tr('Quadratic formula', '解の公式'), complete: tr('Completing the square', '平方完成') };
+    const cache = {};
+    let way = built.order[0], vis = [], shown = 0;
+    const deg = job.kind === 'diff' && h.angle && h.angle !== 'rad' && /\b(?:sin|cos|tan)\b/.test(h.expr);
+    function render() {
+      list.textContent = '';
+      for (let j = 0; j < shown; j++) list.append(item(vis[j]));
+      row1.hidden = shown >= vis.length;
+    }
+    function item(L) {
+      return el('li', { class: 'st-line' + (L.ans ? ' st-ans' : '') }, el('div', { class: 'st-why', text: L.why }), el('div', { class: 'st-math', text: toDisplay(STEPS.lineText(L)) }));
+    }
+    function reveal(k) {
+      const from = shown;
+      shown = Math.min(vis.length, shown + k);
+      for (let j = from; j < shown; j++) list.append(item(vis[j]));
+      row1.hidden = shown >= vis.length;
+      if (list.lastChild) list.lastChild.scrollIntoView({ block: 'nearest' });
+    }
+    async function show(w) {
+      way = w;
+      for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.way === w));
+      list.textContent = '';
+      for (const b of [bNext, bAll, bKeep, bNotes]) b.disabled = true;
+      msg.textContent = tr('Checking each line with the engine…', '1 行ずつエンジンで確かめています…');
+      const lines = built.head.concat(built.methods[w]);
+      if (!cache[w]) cache[w] = { lines, ok: await stepCheck(job, lines, () => live() && way === w) };
+      if (!live() || way !== w) return;
+      const { ok } = cache[w], ans = lines.findIndex((L) => L.ans);
+      if (!ok || !ok[ans]) { vis = []; shown = 0; render(); msg.textContent = tr('The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); return; }
+      vis = lines.filter((L, j) => ok[j]);
+      const left = lines.length - vis.length;
+      shown = 1;
+      render();
+      msg.textContent = (deg ? tr('Derivatives are worked out in radians (in degrees each derivative of sin, cos and tan has a factor π/180). ', '微分は角度をラジアンで考えます（度のままだと sin・cos・tan の微分に π/180 が付きます）。') : '')
+        + tr('Each line was checked with the engine, with values put in for x', '各行は、x に値を入れてエンジンで確かめてあります')
+        + (left ? trf(' ({0} lines that could not be checked are left out)', '（確かめられなかった {0} 行は出していません）', left) : '');
+      for (const b of [bNext, bAll, bKeep, bNotes]) b.disabled = false;
+    }
+    if (built.order.length > 1) {
+      tabs.hidden = false;
+      for (const w of built.order) tabs.append(tapButton({ 'data-way': w, 'aria-pressed': 'false', text: NAMES[w] }, () => { if (w !== way || !cache[w]) show(w); }));
+    }
+    // (the lines kept: each worked out by the engine, the reason as its note)
+    async function keepSteps() {
+      const lines = vis.slice(), opts = Object.assign(engineOpts(), job.kind === 'diff' ? { angle: 'rad' } : {});
+      const add = [];
+      for (let j = 0; j < lines.length; j++) {
+        const e = STEPS.lineHist(lines[j]);
+        if (!e) continue;
+        const r = await Bridge.send('calc', { expr: e, opts, timeout: timeLimit() * 1000 });
+        const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+        if (!r || !r.ok || !r.result || r.timeout || err || r.truncated) continue;
+        add.push({ expr: e, result: r.result, approx: r.approx, cmp: r.comparison, base: 10, angle: opts.angle, msgs: [], t: Date.now(),
+          note: clip(j === 0 ? trf('Steps: {0}', '途中式：{0}', NAMES[way] || lines[j].why) : lines[j].why, 120) });
+      }
+      if (!add.length) { toast(tr('Could not calculate', '計算できませんでした'), 2000); return; }
+      if (live()) closeSheet(null);
+      if (kept) releaseKept('clear');
+      history.push(...add);
+      history = trimHistory(history);
+      historyChanged();
+      histEl.scrollTop = histEl.scrollHeight;
+      histPinned = true;
+      toast(trf('{0} lines kept in the history', '{0} 行を履歴に残しました', add.length), 2000);
+      reviewMoment('tool');
+    }
+    async function notesSteps() {
+      const lines = vis.map((L) => '# ' + trf('{0}: {1}', '{0}：{1}', L.why, toDisplay(STEPS.lineText(L))));
+      lines.push(toDisplay(h.expr));
+      closeSheet(null);
+      const p = openNotesTool();
+      if (p.importLines) await p.importLines({ lines: lines.slice(0, NOTE_MAX), csv: '', rows: null, title: tr('Steps', '途中式'), name: '' });
+      reviewMoment('tool');
+    }
+    await show(way);
+  }
+  if (window.QalcDev && !window.QalcNative) window.QalcSteps = { command: (s) => STEPS.command(s), build: (s) => { const c = STEPS.command(s); return c && STEPS.build(c); }, text: (L) => STEPS.lineText(L), hist: (L) => STEPS.lineHist(L), ev: (n, x) => STEPS.ev(n, x), job: (h) => stepJob(h), check: (job, lines) => stepCheck(job, lines, () => true), values: (exprs) => stepValues(exprs) };
   function historyChanged() {
     if (fromBand && history.indexOf(fromBand.h) < 0) hideFromBand(); // (1.16.2, M1: the line deleted)
     fitHistory();
@@ -6025,7 +7075,7 @@
     exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
     updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
     // = on a new line: it stayed, showing the expression of the line just edited, over the empty field (since 1.15.0)
-    saveHistory();
+    saveHistoryNow(); // ((1.18.0) at once, as a new line)
     redrawEntries(new Set([h]));
     // (1.16.0, fix/hist-edit-scroll: as a cell after Enter, the line and its answer stay in sight while the band goes, the
     // field gets small and the history grows; until then it could go to the end of the history, out of sight)
@@ -6156,6 +7206,7 @@
     ['tools', '🧰', tr('Tools', '道具')],
     ['plot', '📈', tr('Graph', 'グラフ')],
     ['lists', '📚', tr('Lists: functions, units, constants', '一覧（関数・単位・定数）')],
+    ['learn', '📖', tr('Learn: the math of each calculation', '学ぶ（計算の数学）')], // (1.18.0, ⑥; the owner's choice of 11-30)
     null,
     ['pro', '⭐', 'QCalc Pro', { when: proOffered }],
     ['settings', '⚙', tr('Settings', '設定')],
@@ -6223,6 +7274,7 @@
   async function menuAction(k) {
     if (k === 'functions' || k === 'units' || k === 'variables') openCatalog(k);
     else if (k === 'lists') openLists();
+    else if (k === 'learn') openLearn();
     else if (k === 'tools') openTools();
     else if (k === 'plot') openPlot();
     else if (k === 'shapes') openShapes();
@@ -6237,18 +7289,62 @@
     else if (k === 'import') importHistory();
     else if (k === 'history') historyActions();
     else if (k === 'clear') {
-      if (!history.length) { toast(tr('The history is empty', '履歴はありません'), 1400); return; }
+      if (!history.length) { emptyHistoryToast(); return; }
       if (!(await confirmSheet(tr('Clear the whole history?', '計算履歴をすべて消去しますか？'), tr('Clear', '消去する')))) return;
       if (histEdit) endHistEdit(true); // (1.16.0, R7: as for a deleted line)
-      const old = history;
-      history = [];
-      historyChanged();
-      toast(tr('History cleared', '履歴を消去しました'), 6000, [tr('Undo', '元に戻す'), () => {
-        history = trimHistory(old.concat(history)); // with anything calculated in the meantime
-        historyChanged();
-        histEl.scrollTop = histEl.scrollHeight;
-      }]);
+      clearAllHistory();
     }
+  }
+  // ((1.18.0, the owner's request of 11-30 07:08) "Clear the whole history" starts the numbers again: the next line is #1. A line
+  // deleted on its own and the old lines past 300 still never give their numbers again. Undo brings the old lines back with their
+  // numbers, and the lines worked out in the meantime get the numbers after them, with the "#2" in their expressions changed to match
+  // (as for a history file read back, renumberRead). A "#12" from before kept outside the history (the input field, its Undo, the
+  // boxes a form keeps) becomes "#?", so that it never points at a new line without a word ("#?: that line is no longer in the history").
+  // ((1.18.0) the Undo of the last clear while it is offered: { until, undo })
+  let clearUndo = null;
+  // "The history is empty" (clear again, export): while the Undo of a clear is offered, it stays offered for the rest of its time
+  function emptyHistoryToast() {
+    const left = clearUndo ? clearUndo.until - Date.now() : 0;
+    if (left > 300) toast(tr('The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, [tr('Undo', '元に戻す'), clearUndo.undo]);
+    else toast(tr('The history is empty', '履歴はありません'), 1400);
+  }
+  function clearAllHistory() {
+    const old = history, oldNo = histNo;
+    history = [];
+    histNo = 0;
+    store.set('qalc.histno', 0);
+    remapRefsOutside(new Map());
+    historyChanged();
+    const undo = () => {
+      clearUndo = null;
+      const added = history.filter((h) => old.indexOf(h) < 0), map = new Map();
+      let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
+      for (const h of added) if (h && h.n) map.set(h.n, ++no);
+      for (const h of added) {
+        if (!h || !h.n) continue;
+        h.n = map.get(h.n);
+        if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+      }
+      histNo = no;
+      store.set('qalc.histno', histNo);
+      remapRefsOutside(map);
+      history = trimHistory(old.concat(added)); // with anything calculated in the meantime
+      if (kept) keptNoEl.textContent = '#' + kept.h.n;
+      historyChanged();
+      histEl.scrollTop = histEl.scrollHeight;
+    };
+    clearUndo = { until: Date.now() + 6000, undo };
+    toast(tr('History cleared', '履歴を消去しました'), 6000, [tr('Undo', '元に戻す'), undo]);
+  }
+  // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
+  function remapRefsOutside(map) {
+    const f = (t) => String(t).replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+    if (!kept && lineRefs(exprEl.value).length) { exprEl.value = f(exprEl.value); exprChanged(); }
+    if (undoText !== null && lineRefs(undoText).length) undoText = f(undoText);
+    let changed = false;
+    const walk = (o) => { for (const k of Object.keys(o || {})) { const v = o[k]; if (typeof v === 'string' && lineRefs(v).length) { o[k] = f(v); changed = true; } else if (v && typeof v === 'object') walk(v); } };
+    walk(formDrafts);
+    if (changed) saveDrafts();
   }
 
   // ============================================================ panels
@@ -6268,9 +7364,15 @@
       build(p);
       pinAnswer(p); // ((1.17.1, C②) the main answer at the bottom while its card is out of sight)
       // "?" (1.12.0, H): the section of the user manual about this panel or tool, at the right end
+      // ((1.18.0, ⑥) a tool: its card of "The math of this calculation" first, and "How to use" on it opens this section)
       if (HELP[id] !== undefined) {
-        bar.append(el('button', { class: 'icon-btn help-btn', 'aria-label': tr('How to use this (opens the user manual)', '使い方（説明書を開く）'),
-          title: tr('How to use this (opens the user manual)', '使い方（説明書を開く）'), text: '?', onclick: () => openManual(p.help ? p.help() : HELP[id]) }));
+        const tool = !!(p.card || SECTION_CARD[p.help ? p.help() : HELP[id]]);
+        const label = tool ? tr('The math of this, and how to use it', 'この計算の数学と使い方') : tr('How to use this (opens the user manual)', '使い方（説明書を開く）');
+        bar.append(el('button', { class: 'icon-btn help-btn', 'aria-label': label, title: label, text: '?', onclick: () => {
+          const sec = p.help ? p.help() : HELP[id], card = (p.card && p.card()) || SECTION_CARD[sec];
+          if (card && openCard(card, sec)) return;
+          openManual(sec);
+        } }));
       }
     }
     // a panel is on the stack once; opened again from another panel (the graph of a shape, from the
@@ -6864,6 +7966,13 @@
     const acts = el('div', { class: 'acts' });
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
       el('div', { class: 't' }, it.title || it.name, it._ja ? el('span', { class: 'ja', text: it._ja.split(' ')[0] }) : null), acts));
+    // ((1.18.0, ⑥) 📖: the card of the function (its own, or one made from the list), of converting units, of the constant)
+    acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('The math of this', 'この計算の数学'), 'aria-label': trf('The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
+      e.stopPropagation();
+      if (kind === 'functions' && FN_CARD[it.name]) openCard(FN_CARD[it.name]);
+      else if (kind === 'units') openCard('units');
+      else openAutoCard(kind, it);
+    } }));
     if (kind === 'functions') {
       row.append(el('div', { class: 'n', text: it.syntax }));
       acts.append(el('button', { class: 'btn primary', text: tr('Insert', '挿入'), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
@@ -8059,7 +9168,11 @@
       P.toolsNote = el('div', { class: 'form-hint tools-note', hidden: true });
       f2.append(el('div', { class: 'plot-form' }, kindSeg, ta,
         el('div', { class: 'plot-range' }, rangeLbl, xmin, el('span', { text: tr(' to ', ' 〜 ').trim() }), xmax, go)),
-      wrap, P.sl.box, legend, msg, P.curveTools, P.toolsNote, el('div', { class: 'tools' }, buildCalc2d(), buildArea2d()), P.samples = buildSamples(SAMPLES2D, false, drawSample2d),
+      wrap, P.sl.box, P.lessonBox = el('div', { class: 'lesson-box', hidden: true }, el('div', { class: 'lesson-note' }), el('div', { class: 'lesson-info' }), el('div', { class: 'lesson-how' })), legend, msg, P.curveTools, P.toolsNote, el('div', { class: 'tools' }, buildCalc2d(), buildArea2d()),
+      P.samples = buildSamples(SAMPLES2D, false, drawSample2d),
+      // ((1.18.0, ③) the graphs to learn from with the sliders, after the samples (the owner's choice of 11-30: the samples stay where
+      // they were for those who use them))
+      P.lessons = buildSamples(LESSONS2D, false, drawLesson2d, { text: tr('Learn by moving (tap one, then move its sliders)', '動かして学ぶ（タップして、スライダーを動かします）'), label: tr('Learn by moving', '動かして学ぶ') }),
       el('div', { class: 'form-hint', text: tr('Drag to move, pinch to zoom, tap to show the coordinates. The functions are the same as on the calculator.', 'ドラッグで移動、2本指で拡大・縮小、タップで座標を表示します。式に使える関数は計算画面と同じです。') }));
       p.body.append(el('div', { class: 'seg', role: 'group', 'aria-label': tr('Type of graph', 'グラフの種類') }, b2, b3), f2, f3);
       P.canvas = canvas; P.tip = tip; P.legend = legend; P.msg = msg; P.wrap = wrap;
@@ -8078,6 +9191,7 @@
           if (plotItems(ta.value, 6).map((q) => q.text).join('\n') !== (P.items || []).map((q) => q.text).join('\n')) { P.equal = equal2dFor(ta.value); if (P.samples) P.samples.clearChoice(); }
         }
         P.keep = false;
+        if (P.lesson && lessonKey(ta.value) !== lessonKey(toDisplay(sampleExprs(P.lesson).join('\n')))) { P.lesson = null; if (P.lessons) P.lessons.clearChoice(); }
         setItems(ta.value);
         P.view = null;
         P.mark = null; P.tip.style.display = 'none'; // the point that was tapped belongs to the graph before
@@ -8107,6 +9221,7 @@
   //   roots true         the crossing points of the first two functions are marked
   function openPlotWith(exprs, opts) {
     opts = opts || {};
+    P.lesson = opts.lesson || null; // ((1.18.0, ③) a lesson of "Learn by moving", or none)
     // another graph than the sample whose card is marked (an example shape, a form): the mark goes (1.8.2)
     if (!opts.sample && P.samples) P.samples.clearChoice();
     const list = (Array.isArray(exprs) ? exprs : [exprs]).filter(Boolean).slice(0, 6);
@@ -8405,6 +9520,7 @@
       g.stroke();
     }
     drawCurves(g, sx, sy);
+    lessonUpdate(g, sx, sy, css); // ((1.18.0, ③) the marks and the line of a lesson)
     if (P.slVals) c.dataset.sliders = Object.keys(P.slVals).map((l) => l + '=' + P.slVals[l]).join(','); else delete c.dataset.sliders; // (the values drawn, for the tests)
     if (P.slDraws) c.dataset.slDraws = String(P.slDraws);
     if (P.curves && P.curves.length) c.dataset.lines = P.curves.map((C) => C.kind + ':' + (C.kind === 'implicit' ? (C.segs || []).length / 4 : (C.xs || []).filter((x) => x !== null).length)).join(','); else delete c.dataset.lines; // (what is drawn, for the tests)
@@ -12197,8 +13313,8 @@
     surfacePaint(g, tb, { W, H, q: dpr, dark: document.documentElement.classList.contains('dark'), mesh: [0, 0, 0, 0.16, 0.5], fade: null, cache: null });
   }
   // the row of samples; run(sample) draws one
-  function buildSamples(defs, is3d, run) {
-    const row = el('div', { class: 'samples', role: 'group', 'aria-label': tr('Samples', 'サンプル') });
+  function buildSamples(defs, is3d, run, cap) {
+    const row = el('div', { class: 'samples', role: 'group', 'aria-label': cap ? cap.label : tr('Samples', 'サンプル') });
     for (const d of defs) {
       const c = el('canvas', { 'aria-hidden': 'true' });
       const b = tapButton({ class: 'sample', title: d.t }, () => {
@@ -12207,14 +13323,119 @@
       });
       b.append(c, el('span', { text: d.t }));
       row.append(b);
-      try { (is3d ? thumb3d : thumb2d)(c, d); } catch (e) { /* a picture is not needed to use the sample */ }
+      try { (is3d ? thumb3d : thumb2d)(c, d.thumb || d); } catch (e) { /* a picture is not needed to use the sample */ }
     }
-    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: tr('Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), row);
+    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: cap ? cap.text : tr('Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), row);
     wrap.clearChoice = () => { for (const x of row.children) x.classList.remove('on'); };
     return wrap;
   }
   function drawSample2d(d) {
+    if (P.lessons) P.lessons.clearChoice(); // ((1.18.0) the mark of a lesson goes)
     openPlotWith(sampleExprs(d), { range: d.r, trange: d.tr, equal: !!d.eq, sample: true });
+  }
+  // ---- (1.18.0, ③ Learn by moving) Graphs to learn from with the sliders of the 2D graph (free): a quadratic a(x − p)² + q, a sine
+  // A sin(ωx + φ), a tangent and its slope, rectangles that come near an integral, a Taylor polynomial, a throw, simple and damped
+  // oscillation. A second row of the samples ("Learn by moving"). Each sets its sliders (range, step, first value) and, while its formulas
+  // are in the box, shows what the letters mean and a line worked out from them (the vertex, the slope …), and draws its own marks (the
+  // vertex, the point of the tangent, the rectangles). sl: letter → [min, max, step, first value]; note(): the letters; info(v): the line
+  // (v: the values of the sliders); over(g, sx, sy, v, css): marks; thumb: the small picture when it is not that of e. A letter before "(" is
+  // a function to the sliders (a(x − p): "a ×" is written).
+  const lnum = (x, d) => { if (!isFinite(x)) return '—'; const r = Number(Number(x).toPrecision(d || 4)); return decSign(String(Object.is(r, -0) ? 0 : r)).replace(/^-/, '−'); };
+  const lessonDot = (g, x, y, css, label) => {
+    if (!isFinite(x) || !isFinite(y)) return;
+    g.fillStyle = '#e11d48'; g.strokeStyle = css.getPropertyValue('--plot-bg').trim() || '#fff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, 5.5, 0, Math.PI * 2); g.fill(); g.stroke();
+    if (label) { g.fillStyle = css.getPropertyValue('--plot-axis').trim(); g.font = '12px system-ui, sans-serif'; g.textBaseline = 'bottom'; g.textAlign = 'left'; g.fillText(label, x + 7, Math.max(y - 5, 14)); }
+  };
+  const fact = (n) => { let f = 1; for (let k = 2; k <= n; k++) f *= k; return f; };
+  const LESSONS2D = [
+    { id: 'quad', t: tr('Quadratic', '二次関数'), e: ['a × (x − p)^2 + q'], r: ['-6', '6'], sl: { a: [-3, 3, 0.1, 1], p: [-4, 4, 0.1, 1], q: [-5, 5, 0.1, -2] },
+      f: [(x) => (x - 1) ** 2 - 2], note: () => tr('y = a(x − p)² + q: a is the opening, (p, q) the vertex', 'y = a(x − p)² + q：a は開き方、(p, q) は頂点'),
+      info: (v) => trf('Vertex ({0}, {1}), axis x = {0}. {2}', '頂点 ({0}, {1})、軸 x = {0}。{2}', lnum(v.p), lnum(v.q),
+        v.a > 0 ? tr('a > 0: it opens upward', 'a > 0：下に凸') : v.a < 0 ? tr('a < 0: it opens downward', 'a < 0：上に凸') : tr('a = 0: a straight line', 'a = 0：直線')),
+      over: (g, sx, sy, v, css) => {
+        g.save(); g.setLineDash([5, 4]); g.strokeStyle = css.getPropertyValue('--plot-axis').trim(); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(sx(v.p), 0); g.lineTo(sx(v.p), 4000); g.stroke(); g.restore();
+        lessonDot(g, sx(v.p), sy(v.q), css, '(' + lnum(v.p) + ', ' + lnum(v.q) + ')');
+      } },
+    { id: 'sine', t: tr('Sine wave', '三角関数の波'), e: ['A sin({w x + p})', 'sin(x@)'], r: ['-7', '7'], sl: { A: [-3, 3, 0.1, 2], w: [0.1, 4, 0.1, 2], p: [-3.2, 3.2, 0.1, 1] },
+      f: [(x) => 2 * Math.sin(2 * x + 1), Math.sin], note: () => tr('y = A sin(ωx + φ) (w is ω, p is φ in radians), and sin x', 'y = A sin(ωx + φ)（w が ω、p が φ。ラジアン）と sin x'),
+      info: (v) => trf('Amplitude {0}, period 2π/ω = {1}, shifted by −φ/ω = {2}', '振幅 {0}、周期 2π/ω = {1}、ずれ −φ/ω = {2}', lnum(Math.abs(v.A)), lnum(2 * Math.PI / v.w), lnum(-v.p / v.w)) },
+    { id: 'tangent', t: tr('Tangent and slope', '接線と傾き'), e: ['x^3 − 3x', '(3a^2 − 3)(x − a) + a^3 − 3a'], r: ['-3', '3'], sl: { a: [-2.5, 2.5, 0.05, 1.5] },
+      f: [(x) => x ** 3 - 3 * x, (x) => 3.75 * (x - 1.5) - 1.125], thumb: null,
+      note: () => tr('f(x) = x³ − 3x and its tangent at x = a: move a and watch the slope, the derivative f′(a)', 'f(x) = x³ − 3x と、x = a での接線。a を動かすと、傾き（微分係数 f′(a)）が変わります'),
+      info: (v) => trf('At x = {0}: f({0}) = {1}, slope f′({0}) = 3a² − 3 = {2}{3}', 'x = {0} で f({0}) = {1}、傾き f′({0}) = 3a² − 3 = {2}{3}', lnum(v.a), lnum(v.a ** 3 - 3 * v.a), lnum(3 * v.a * v.a - 3),
+        Math.abs(3 * v.a * v.a - 3) < 0.03 ? tr(' (0: a top or a bottom)', '（0：山か谷）') : ''),
+      over: (g, sx, sy, v, css) => lessonDot(g, sx(v.a), sy(v.a ** 3 - 3 * v.a), css) },
+    { id: 'riemann', t: tr('Rectangles → integral', '区分求積'), e: ['(2/n ceil(n x/2))^2', 'x^2'], r: ['0', '2'], sl: { n: [1, 40, 1, 4] },
+      f: [(x) => x * x], thumb: { f: [(x) => x * x, (x) => (Math.ceil(x * 2) / 2) ** 2], r: ['0', '2'] },
+      note: () => tr('n rectangles under y = x² from 0 to 2, each as high as its right end: their sum comes near the integral', 'y = x² の 0 から 2 までを n 個の長方形で（高さは右端の値）。n を増やすと、和が積分に近づきます'),
+      info: (v) => { const n = Math.max(1, Math.round(v.n)), S = 4 * (n + 1) * (2 * n + 1) / (3 * n * n);
+        return trf('{0} rectangles: their sum S = {1}; the integral ∫₀² x² dx = 8/3 ≈ 2.667; S − 8/3 = {2}', '長方形 {0} 個の面積の和 S = {1}、積分 ∫₀² x² dx = 8/3 ≈ 2.667、S − 8/3 = {2}', n, lnum(S, 5), lnum(S - 8 / 3, 3)); },
+      over: (g, sx, sy, v, css) => {
+        const n = Math.max(1, Math.round(v.n)), h = 2 / n;
+        g.save(); g.fillStyle = 'rgba(37, 99, 235, 0.16)'; g.strokeStyle = 'rgba(37, 99, 235, 0.55)'; g.lineWidth = 1;
+        for (let k = 1; k <= n; k++) { const x0 = sx((k - 1) * h), x1 = sx(k * h), y = sy((k * h) ** 2), y0 = sy(0); g.fillRect(x0, y, x1 - x0, y0 - y); g.strokeRect(x0 + 0.5, y + 0.5, x1 - x0 - 1, y0 - y); }
+        g.restore();
+      } },
+    { id: 'taylor', t: tr('Taylor polynomial', 'テイラー展開'), e: ['sin(x@)', 'sum((−1)^y x^(2y + 1)/(2y + 1)!, 0, n, y)'], r: ['-7', '7'], sl: { n: [0, 8, 1, 2] },
+      f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], thumb: { f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], r: ['-7', '7'], y: [-2, 2] },
+      note: () => tr('sin x and its Taylor polynomial x − x³/3! + x⁵/5! − …: more terms follow sin x farther (x in radians)', 'sin x と、テイラー展開の多項式 x − x³/3! + x⁵/5! − …。項を増やすと、遠くまで sin x に重なります（x はラジアン）'),
+      info: (v) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1);
+        return trf('Up to x^{0}: at x = 2 the polynomial is {1}, sin 2 = {2}', 'x^{0} の項まで：x = 2 で多項式は {1}、sin 2 = {2}', 2 * n + 1, lnum(P, 6), lnum(Math.sin(2), 6)); },
+      over: (g, sx, sy, v, css) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1); lessonDot(g, sx(2), sy(P), css); } },
+    { id: 'throw', t: tr('A throw', '放物運動'), e: ['x = 2 v^2 sin(q°) cos(q°) t / 9.8, y = 2 v^2 sin(q°)^2 (t − t^2) / 9.8'], tr: ['0', '1'], eq: true, sl: { v: [1, 30, 0.5, 15], q: [5, 85, 1, 45] },
+      f: [(x) => 0], thumb: { f: [(x) => x * (2 - x)], r: ['-0.2', '2.2'], eq: true },
+      note: () => tr('Thrown at v m/s and q° (no air, g = 9.8 m/s²): x = v cos θ · t, y = v sin θ · t − g t²/2', '速さ v m/s、角度 q° で投げる（空気の抵抗なし、g = 9.8 m/s²）：x = v cos θ · t、y = v sin θ · t − g t²/2'),
+      info: (v) => { const th = v.q * Math.PI / 180, g0 = 9.8;
+        return trf('Range {0} m, highest {1} m, {2} s in the air (the farthest at 45°)', '飛ぶ距離 {0} m、最高点 {1} m、滞空 {2} 秒（45° でいちばん遠く）', lnum(v.v * v.v * Math.sin(2 * th) / g0), lnum((v.v * Math.sin(th)) ** 2 / (2 * g0)), lnum(2 * v.v * Math.sin(th) / g0)); },
+      over: (g, sx, sy, v, css) => { const th = v.q * Math.PI / 180; lessonDot(g, sx(v.v * v.v * Math.sin(2 * th) / 19.6), sy((v.v * Math.sin(th)) ** 2 / 19.6), css); } },
+    { id: 'osc', t: tr('Oscillation', '単振動・減衰振動'), e: ['A e^(−b x) cos(w x@)', 'A e^(−b x)', '−A e^(−b x)'], r: ['0', '15'], sl: { A: [0.2, 3, 0.1, 2], b: [0, 1, 0.01, 0.15], w: [0.2, 6, 0.1, 2] },
+      f: [(x) => 2 * Math.exp(-0.15 * x) * Math.cos(2 * x), (x) => 2 * Math.exp(-0.15 * x), (x) => -2 * Math.exp(-0.15 * x)], thumb: null,
+      note: () => tr('y = A e^(−bx) cos(ωx) (w is ω): b = 0 is simple harmonic motion; a larger b dies away sooner', 'y = A e^(−bx) cos(ωx)（w が ω）：b = 0 は単振動。b を大きくすると早く小さくなります'),
+      info: (v) => (v.b === 0 ? trf('Simple harmonic motion: amplitude {0}, period 2π/ω = {1}', '単振動：振幅 {0}、周期 2π/ω = {1}', lnum(v.A), lnum(2 * Math.PI / v.w))
+        : trf('Damped: the amplitude falls to 1/e in 1/b = {0}; the zeros come every π/ω = {1}', '減衰振動：振幅が 1/e になるまで 1/b = {0}、0 になる間隔は π/ω = {1}', lnum(1 / v.b), lnum(Math.PI / v.w))) }
+  ];
+  // the formulas of a lesson as the box has them, to know whether it is still the lesson
+  const lessonKey = (text) => plotItems(text, 6).map((q) => q.text.replace(/\s+/g, '')).join('\n');
+  function drawLesson2d(d) {
+    if (P.samples) P.samples.clearChoice();
+    for (const [l, o] of Object.entries(d.sl)) sliderSet(SL_KEY2D, l, { min: o[0], max: o[1], step: o[2], v: o[3] }, true);
+    openPlotWith(sampleExprs(d), { range: d.r, trange: d.tr, equal: !!d.eq, sample: true, lesson: d });
+  }
+  // the box of the lesson under the sliders: what the letters mean and the line worked out from their values (drawn with the graph)
+  function lessonUpdate(g, sx, sy, css) {
+    const B = P.lessonBox;
+    if (!B) return;
+    const d = P.lesson;
+    if (!d || !P.slVals) { B.hidden = true; delete P.canvas.dataset.lesson; return; }
+    const v = {};
+    for (const l of Object.keys(d.sl)) v[l] = Number(String(P.slVals[l] !== undefined ? P.slVals[l] : d.sl[l][3]).replace('E', 'e'));
+    if (d.over) { try { d.over(g, sx, sy, v, css); } catch (e) { /* the marks are not needed */ } }
+    B.hidden = false;
+    B.querySelector('.lesson-note').textContent = d.note();
+    B.querySelector('.lesson-info').textContent = d.info(v);
+    P.canvas.dataset.lesson = d.id;
+    // ((1.18.0, 11-30 06:43) the same calculation at once with these values, the card, and the formulas kept as one's own graph)
+    const H = LESSON_HOW[d.id], hb = B.querySelector('.lesson-how');
+    if (H && hb) {
+      const e = H.how(v);
+      if (hb.dataset.e !== e || hb.dataset.id !== d.id) {
+        hb.dataset.e = e; hb.dataset.id = d.id;
+        hb.textContent = '';
+        hb.append(howRow(e, keyWhere(H.key), H.card), tapButton({ class: 'btn lesson-keep', text: tr('Keep these formulas as my graph (the values put in)', 'この値の式を自分のグラフにする') }, () => lessonKeep(d)));
+      }
+    }
+  }
+  // the formulas of the lesson with the values of its sliders now, as one's own graph (the lesson ends: they have no letters left)
+  function lessonKeep(d) {
+    const v = {};
+    for (const l of Object.keys(d.sl)) v[l] = Number(String(P.slVals && P.slVals[l] !== undefined ? P.slVals[l] : d.sl[l][3]).replace('E', 'e'));
+    const list = lessonFill(d, v);
+    P.ta.value = toDisplay(list.join('\n'));
+    if (P.syncKind) P.syncKind(true);
+    P.go.click();
+    toast(tr('Kept as your graph: change it as you like', '自分のグラフにしました。自由に変えられます'), 2200);
   }
   function drawSample3d(d) {
     Q3.ta.value = toDisplay(sampleExprs(d).join('\n'));
@@ -17855,6 +19076,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       b4.addEventListener('click', () => { if (cur().d !== 4 && proGate('tanks')) { typed(); choose(G.last[4] || 'htank'); } });
       p.showKind = (d) => { const b = { 2: b2, 3: b3, 4: b4 }[d]; if (b && cur().d !== d) b.click(); };
       p.help = () => (cur().d === 4 ? 'tanks' : 'shapes'); // "?" (1.12.0, H)
+      p.card = () => ({ 2: 'flat', 3: 'solids', 4: 'tanks' })[cur().d]; // ((1.18.0, ⑥) the card of the kind of shape)
       vUnit.addEventListener('change', () => { G.vu = vUnit.value; save(); run(); });
       aUnit.addEventListener('change', () => { G.au = aUnit.value; save(); run(); });
       const showCaution = () => { const d = cur().d; cautionTank.hidden = d !== 4; cautionWeight.hidden = d !== 3 || !G.dens; cautionHead.hidden = !cur().head; };
@@ -19520,27 +20742,32 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.17.1, item 16 of the list for 1.17, the owner's choice of 11-29: a card again, with Try it; 1.17.0 went to no one, so the card
   // has what is new in both: the expression kept after = (the owner's request of 11-29 14:28), the ⋯ of the lines selected, the next
   // steps of money, Keep in the history and Copy of the tools, a history file read back)
-  const NEWS_VERSION = '1.17';
+  // (1.18.0, the owner's request of 11-29 19:40: a calculator to study math and physics with: a card with Try it for each part
+  // (④ the check with units, ③ Learn by moving, ② the physics formulas, ① the steps, ⑤ the practice problems, ⑥ Learn))
+  const NEWS_VERSION = '1.18';
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
   // tool on its distributions, on one column (histogram) and on two (the curves))
   const statsWith = (o) => { const s = store.get('qalc.stats', null) || {}; store.set('qalc.stats', Object.assign(s, o)); openStatsTool(); };
   // (1.16.0, 11-24: first the tools of stocks and investing, and the notes with "#3" and tables: Try it opens "Stock profit
   // and loss", and the notes (as a table with QCalc Pro))
+  // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
-    // (Try it: an expression worked out, kept in the field with its answer)
-    ['🟰', tr('After =, the expression stays in the field with its answer: a number starts anew, an operator goes on from the answer', '＝ のあと、式と答えが入力欄に残ります。数字を打つと新しい計算、演算子を打つと答えから続けます'), () => { setExpr(LANG === 'ja' || LANG === 'zh-TW' ? '1980 × 3' : '48 × 3'); focusExpr(); commit(); }],
-    // ((1.17.1, the owner's request of 11-29 16:03 (C)) more room: Try it opens the settings at "Hide the keys when scrolling back")
-    ['📏', tr('More room on the screen: a short line of the history in one row, the main answer of a tool at the bottom while its card is out of sight, the keys hidden while reading back the history, two pages of keys on a large screen',
-      '画面を広く：短い計算の履歴は 1 行に、道具の主な答えはカードが見えないとき下に、履歴をさかのぼるとキーを隠す、大きい画面ではキーを 2 ページ並べる'),
-      () => { const p = openSettings(); setTimeout(() => { const i = p.inputs && p.inputs.fold_scroll, r = i && i.closest('.setting'); if (r) r.scrollIntoView({ block: 'center' }); }, 300); }],
-    // (Try it: the lines selected; the newest one chosen)
-    ['☑', tr('Selected lines to the statistics, a graph or the calculation notes: ⋯ on the bar of the lines selected', '選んだ行を統計・グラフ・計算メモへ：選んだ行のバーの ⋯ から'), () => openHistSelect()],
-    // (Try it: "Split the bill" with an amount, as from the next step of an answer in money)
-    ['💴', tr('From an amount of money: split the bill, the price with discount and tax, another currency', 'お金の答えから割り勘・値段（割引と税）・通貨の換算へ'), () => toolWith('split', { total: decSign(LANG === 'ja' || LANG === 'zh-TW' ? '12000' : LANG === 'ko' ? '120000' : '120') }, openSplitTool)],
-    ['🧰', tr('The tools: Keep in the history and Copy under the main answer', '道具：いちばん上の答えの下に「履歴に残す」「コピー」'), () => openTools()],
-    ['📥', tr('Read a history file (CSV) back, with ★ and notes (QCalc Pro)', '履歴の CSV ファイルを読み込む（★ とメモも。QCalc Pro）'), () => importHistory()],
-    ['✕', tr('Editing a line of the history: "Cancel" in words; Back, AC and Esc stop too', '履歴の行を直している途中は「やめる」で戻れます（戻る・AC・Esc でも）'), () => { const h = history[history.length - 1]; if (h) startHistEdit(h); }]
+    // (Try it: Learn, its levels)
+    ['📖', tr('Learn: the math of each calculation: 72 cards by level, also from a key touched and held, 📖 in the lists and "?" in a tool',
+      '学ぶ（計算の数学）：段階別のカード 72 枚。キーの長押し・一覧の 📖・道具の「？」からも'), () => openLearn()],
+    // (Try it: an equation worked out, then its steps)
+    ['🪜', tr('Steps of the working of an equation or a derivative, line by line with the reasons, each line checked by the engine',
+      '方程式と微分の途中式：1 行ずつ理由つきで。どの行もエンジンで確かめます'),
+      async () => { setExpr('x^2 − 5x + 6 = 0'); focusExpr(); await commit(); const h = history[history.length - 1]; if (h && /= *0$/.test(h.expr)) openSteps(h); }],
+    ['✏️', tr('Practice problems at three levels (equations and derivatives): the engine checks your answer', '練習問題（方程式と微分、3 段階）：答えはエンジンが判定します'), () => openPracticeTool()],
+    ['🧲', tr('Physics formulas: 46 formulas of high-school physics, with units and checks', '物理の公式：高校物理の 46 の公式を、単位と確かめつきで'), () => openPhysicsTool()],
+    // (Try it: the first graph of the row, the quadratic with its vertex)
+    ['🎚', tr('Learn by moving: seven graphs to move with sliders (a quadratic, a tangent, rectangles that come near an integral …)', '動かして学ぶ：スライダーで動かす 7 つのグラフ（二次関数、接線、積分に近づく長方形など）'),
+      () => drawLesson2d(LESSONS2D[0])],
+    // (Try it: an answer with units, its quantity and the SI form under it)
+    ['📐', tr('Check with units: under an answer with units, its quantity and the answer in SI units', '単位で確かめる：単位のある答えの下に、量の名前と SI 単位での答え'),
+      () => { setExpr('5 kg × 9.8 m/s^2'); focusExpr(); commit(); }]
   ].filter(Boolean);
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
@@ -19557,7 +20784,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: tr('Try it', '試す'), 'aria-label': tr('Try it', '試す') + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.17.1 (user manual) ›', '1.17.1 の新しい機能（説明書）›') }, () => openManual('new-1-17'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.18 (user manual) ›', '1.18 の新しい機能（説明書）›') }, () => openManual('new-1-18'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)
@@ -22567,7 +23794,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // yet is not shown. Each tool: [id, group, icon, name, what it does (one line), words to find it by,
   // how to open it]. Graph tools are listed too, so that "volume" also finds the solid of revolution.
   const TOOL_GROUPS = [['shop', tr('Shopping', '買い物')], ['money', tr('Money', 'お金')], ['invest', tr('Stocks and investing', '株・投資')], ['time', tr('Dates and times', '日付と時間')],
-    ['convert', tr('Conversion', '換算')], ['geo', tr('Shapes and volumes', '図形と体積')], ['data', tr('Data', 'データ')]];
+    ['convert', tr('Conversion', '換算')], ['geo', tr('Shapes and volumes', '図形と体積')], ['data', tr('Data', 'データ')], ['learn', tr('Study', '学習')]];
   const TOOLS = [
     // 1.12.0 (C2): conversion
     ['convert', 'convert', '⇄', tr('Convert units and currencies', '単位・通貨の換算'), tr('Length, weight, volume, temperature, fuel economy, currencies…', '長さ・重さ・体積・温度・燃費・通貨など'),
@@ -22649,7 +23876,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       () => openProfileTool()],
     ['area2d', 'geo', '📈', tr('Area and length in a graph', 'グラフの面積・長さ'), tr('Area between curves and the length of a curve', '曲線の間の面積、曲線の長さ'),
       'area integral between curves length curve graph 面積 積分 曲線 長さ めんせき Fläche Integral Kurvenlänge área integral longitud de curva aire intégrale longueur 넓이 적분 곡선 길이 面積 積分 曲線 長度',
-      () => openAreaTool()]
+      () => openAreaTool()],
+    // 1.18.0 (②): physics formulas (free; your own formulas saved: the key physics_own)
+    ['physics', 'learn', '⚛', tr('Physics formulas', '物理の公式'), tr('46 formulas: the quantity you want from the others, with units and checks', '46 の公式：分かっている値から知りたい量を、単位と確かめつきで'),
+      'physics formula formulas mechanics velocity acceleration force energy work power momentum pendulum gravity gas heat wave frequency refraction doppler lens ohm voltage current resistance capacitor coulomb lorentz photon 物理 公式 力学 速度 加速度 力 運動方程式 エネルギー 仕事 仕事率 運動量 振り子 万有引力 気体 熱量 波 振動数 屈折 ドップラー レンズ オーム 電圧 電流 抵抗 コンデンサー クーロン ローレンツ 光子 ぶつり こうしき Physik Formel Kraft Energie física fórmula fuerza energía physique formule force énergie 물리 공식 힘 에너지 物理 公式 力 能量',
+      () => openPhysicsTool()],
+    // 1.18.0 (⑤): practice problems (free; printing them for a class: the key practice_print)
+    ['practice', 'learn', '✏️', tr('Practice problems', '練習問題'), tr('Equations and derivatives at three levels: the engine checks your answer', '方程式と微分を 3 段階で：答えはエンジンが確かめます'),
+      'practice problems exercise quiz drill test homework equation linear quadratic derivative differentiate solve answer check hint teacher print worksheet 練習 問題 練習問題 ドリル テスト 宿題 方程式 一次方程式 二次方程式 微分 導関数 答え合わせ ヒント 先生 プリント れんしゅう もんだい Übung Aufgaben Gleichung Ableitung práctica ejercicios ecuación derivada exercices entraînement équation dérivée 연습 문제 방정식 미분 練習 題目 方程式 微分',
+      () => openPracticeTool()]
   ];
   // what is typed in the search box and the words of the tools, made comparable: width, case,
   // katakana as hiragana (タンク and たんく), no spaces
@@ -22709,6 +23944,1176 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
     p.refresh();
     return p;
+  }
+  // ---- (1.18.0, ② Physics formulas; free, your own formulas saved: QCalc Pro, the key 'physics_own') 46 formulas of high-school physics
+  // (mechanics, heat, waves and light, electricity and magnetism, atoms). Choose a formula and the quantity to find; the others are
+  // typed with any unit (72 km/h, 30 cm, 2 eV; a number alone has the unit shown). The answer: the formula changed for it (written by
+  // hand, checked in the tests: each one put back into the formula), the value worked out by the engine and given in the unit shown,
+  // rounded to the significant digits of the values typed, the check of its units (the dimension the engine gives, ④), when the formula
+  // may be used and a mistake often made. Temperatures are made kelvins first (27 °C → 300.15 K), a difference of temperature counts
+  // °C as K. The constants are those of the engine (CODATA 2022: G, h, c, ε₀, R); g is a box (9.8 m/s² at first, as in school).
+  // Your own formula (F = m a): the unknown becomes x and the engine solves for it (solve(…, x)): the letters of a formula would be
+  // read as units (a: are, v: volt), x is an unknown to the engine; saving it in the list is QCalc Pro.
+  const PH_CATS = () => [['mech', tr('Mechanics', '力学')], ['thermo', tr('Heat', '熱')], ['wave', tr('Waves and light', '波と光')],
+    ['em', tr('Electricity and magnetism', '電気と磁気')], ['modern', tr('Atoms and photons', '原子と光子')]];
+  // the names of the quantities
+  const PV = () => ({
+    v: tr('speed', '速さ'), v0: tr('initial speed', '初速度'), a: tr('acceleration', '加速度'), t: tr('time', '時間'), x: tr('displacement', '変位'),
+    h: tr('height', '高さ'), hf: tr('height fallen', '落ちた高さ'), g: tr('gravitational acceleration', '重力加速度'), F: tr('force', '力'), m: tr('mass', '質量'),
+    W: tr('weight', '重さ（重力）'), f: tr('friction', '摩擦力'), mu: tr('coefficient of friction', '摩擦係数'), N: tr('normal force', '垂直抗力'),
+    work: tr('work', '仕事'), dist: tr('distance moved', '移動距離'), th: tr('angle', '角度'), K: tr('kinetic energy', '運動エネルギー'),
+    U: tr('potential energy', '位置エネルギー'), k: tr('spring constant', 'ばね定数'), ext: tr('extension', '伸び'), Fs: tr('spring force', '弾性力'),
+    Us: tr('elastic energy', '弾性エネルギー'), P: tr('power', '仕事率'), p: tr('momentum', '運動量'), Fa: tr('average force', '平均の力'),
+    dv: tr('change of velocity', '速度の変化'), Fc: tr('centripetal force', '向心力'), r: tr('radius', '半径'), T: tr('period', '周期'),
+    L: tr('length of the string', '糸の長さ'), th0: tr('amplitude (angle)', '振れ幅（角度）'), Fg: tr('gravitational force', '万有引力'),
+    M: tr('mass of the large body', '大きい物体の質量'), m2: tr('mass of the small body', '小さい物体の質量'), d: tr('distance', '距離'),
+    vo: tr('orbital speed', '軌道の速さ'), pr: tr('pressure', '圧力'), V: tr('volume', '体積'), n: tr('amount of substance', '物質量'), Tk: tr('temperature', '温度'),
+    Q: tr('heat', '熱量'), c: tr('specific heat', '比熱'), dT: tr('change of temperature', '温度変化'), dL: tr('change of length', '伸び'),
+    al: tr('linear expansion coefficient', '線膨張率'), L0: tr('length', '長さ'), vw: tr('wave speed', '波の速さ'), fr: tr('frequency', '振動数'),
+    lam: tr('wavelength', '波長'), n1: tr('refractive index 1', '屈折率 1'), th1: tr('angle 1', '角度 1'), n2: tr('refractive index 2', '屈折率 2'),
+    th2: tr('angle 2', '角度 2'), fp: tr('frequency heard', '聞こえる振動数'), fs: tr('frequency of the source', '音源の振動数'), Vs: tr('speed of sound', '音の速さ'),
+    vob: tr('speed of the observer (toward: +)', '観測者の速さ（近づく向きが ＋）'), vsr: tr('speed of the source (toward: +)', '音源の速さ（近づく向きが ＋）'),
+    la: tr('distance to the object', '物体までの距離'), lb: tr('distance to the image', '像までの距離'), lf: tr('focal length', '焦点距離'),
+    Ve: tr('voltage', '電圧'), R: tr('resistance', '抵抗'), I: tr('current', '電流'), Pe: tr('electric power', '電力'), rho: tr('resistivity', '抵抗率'),
+    S: tr('cross-sectional area', '断面積'), Sp: tr('area of a plate', '極板の面積'), dp: tr('gap between the plates', '極板の間隔'), q: tr('charge', '電気量'),
+    C: tr('capacitance', '電気容量'), er: tr('relative permittivity', '比誘電率'), Uc: tr('energy stored', '静電エネルギー'), Fe: tr('electric force', '静電気力'),
+    q1: tr('charge 1', '電気量 1'), q2: tr('charge 2', '電気量 2'), B: tr('magnetic flux density', '磁束密度'), Lw: tr('length of the wire', '導線の長さ'),
+    emf: tr('induced voltage', '誘導起電力'), E: tr('energy', 'エネルギー'), Ep: tr('energy of a photon', '光子のエネルギー')
+  });
+  // [id, category, name, formula, [[key, symbol, name, unit, first value]], { key: [the formula for it, its calculation ({key}: a value)] },
+  //  when it may be used, a mistake often made, example values]
+  const PHYS = () => [
+    ['uam1', 'mech', tr('Uniform acceleration: velocity', '等加速度運動：速度'), 'v = v₀ + at', [['v', 'v', 'v', 'm/s'], ['v0', 'v₀', 'v0', 'm/s'], ['a', 'a', 'a', 'm/s^2'], ['t', 't', 't', 's']],
+      { v: ['v = v₀ + at', '{v0} + {a}*{t}'], v0: ['v₀ = v − at', '{v} - {a}*{t}'], a: ['a = (v − v₀) / t', '({v} - {v0})/{t}'], t: ['t = (v − v₀) / a', '({v} - {v0})/{a}'] },
+      tr('A straight line with a constant acceleration', '一直線上で、加速度が一定のとき'), tr('Choose the positive direction first: slowing down is a negative a', '先に正の向きを決めます。減速なら a は負'), { v0: '10', a: '2', t: '3', v: '16' }],
+    ['uam2', 'mech', tr('Uniform acceleration: displacement', '等加速度運動：変位'), 'x = v₀t + ½at²', [['x', 'x', 'x', 'm'], ['v0', 'v₀', 'v0', 'm/s'], ['t', 't', 't', 's'], ['a', 'a', 'a', 'm/s^2']],
+      { x: ['x = v₀t + ½at²', '{v0}*{t} + {a}*{t}^2/2'], v0: ['v₀ = x/t − ½at', '{x}/{t} - {a}*{t}/2'], a: ['a = 2(x − v₀t) / t²', '2*({x} - {v0}*{t})/{t}^2'],
+        t: ['t = (−v₀ + √(v₀² + 2ax)) / a', '(-{v0} + sqrt({v0}^2 + 2*{a}*{x}))/{a}'] },
+      tr('A constant acceleration; t is the first time it is at x (a ≠ 0; with a = 0, t = x / v₀)', '加速度が一定。t は x に初めて着く時刻（a ≠ 0。a = 0 なら t = x / v₀）'), tr('x is the displacement (from the start, with its sign), not the distance travelled', 'x は変位（出発点からの位置、向きも含む）で、道のりではありません'), { v0: '10', t: '4', a: '2', x: '56' }],
+    ['uam3', 'mech', tr('Uniform acceleration: without the time', '等加速度運動：時間を使わない式'), 'v² − v₀² = 2ax', [['v', 'v', 'v', 'm/s'], ['v0', 'v₀', 'v0', 'm/s'], ['a', 'a', 'a', 'm/s^2'], ['x', 'x', 'x', 'm']],
+      { v: ['v = √(v₀² + 2ax)', 'sqrt({v0}^2 + 2*{a}*{x})'], v0: ['v₀ = √(v² − 2ax)', 'sqrt({v}^2 - 2*{a}*{x})'], a: ['a = (v² − v₀²) / (2x)', '({v}^2 - {v0}^2)/(2*{x})'], x: ['x = (v² − v₀²) / (2a)', '({v}^2 - {v0}^2)/(2*{a})'] },
+      tr('A constant acceleration; v and v₀ here are speeds (√ gives the positive one)', '加速度が一定。ここでの v・v₀ は速さ（√ は正の値）'), tr('Forgetting the square of v₀, or the 2 of 2ax', 'v₀ の 2 乗や 2ax の 2 を忘れる'), { v0: '10', a: '2', x: '75', v: '20' }],
+    ['fall', 'mech', tr('Free fall: height and time', '自由落下：高さと時間'), 'h = ½gt²', [['h', 'h', 'hf', 'm'], ['t', 't', 't', 's'], ['g', 'g', 'g', 'm/s^2', '9.8']],
+      { h: ['h = ½gt²', '{g}*{t}^2/2'], t: ['t = √(2h / g)', 'sqrt(2*{h}/{g})'], g: ['g = 2h / t²', '2*{h}/{t}^2'] },
+      tr('Dropped from rest, no air resistance', '静かに落とす（初速度 0）、空気の抵抗なし'), tr('h is the height fallen, not the height above the ground', 'h は落ちた高さで、地面からの高さではありません'), { t: '2', h: '19.6' }],
+    ['fallv', 'mech', tr('Free fall: speed and height', '自由落下：速さと高さ'), 'v = √(2gh)', [['v', 'v', 'v', 'm/s'], ['g', 'g', 'g', 'm/s^2', '9.8'], ['h', 'h', 'hf', 'm']],
+      { v: ['v = √(2gh)', 'sqrt(2*{g}*{h})'], h: ['h = v² / (2g)', '{v}^2/(2*{g})'], g: ['g = v² / (2h)', '{v}^2/(2*{h})'] },
+      tr('From rest, no air resistance (energy: mgh = ½mv²)', '静かに落とす、空気の抵抗なし（エネルギー：mgh = ½mv²）'), tr('The speed does not depend on the mass', '速さは質量によりません'), { h: '10', v: '14' }],
+    ['newton', 'mech', tr('Equation of motion', '運動方程式'), 'F = ma', [['F', 'F', 'F', 'N'], ['m', 'm', 'm', 'kg'], ['a', 'a', 'a', 'm/s^2']],
+      { F: ['F = ma', '{m}*{a}'], m: ['m = F / a', '{F}/{a}'], a: ['a = F / m', '{F}/{m}'] },
+      tr('F is the sum of all the forces on the body', 'F は物体にはたらく力の合力'), tr('Using one force instead of the sum, or grams instead of kilograms', '合力でなく 1 つの力を使う、kg でなく g を使う'), { m: '2', a: '3', F: '6' }],
+    ['weight', 'mech', tr('Weight', '重力（重さ）'), 'W = mg', [['W', 'W', 'W', 'N'], ['m', 'm', 'm', 'kg'], ['g', 'g', 'g', 'm/s^2', '9.8']],
+      { W: ['W = mg', '{m}*{g}'], m: ['m = W / g', '{W}/{g}'], g: ['g = W / m', '{W}/{m}'] },
+      tr('Near the surface of the Earth', '地表の近く'), tr('Mass (kg) and weight (N) are different quantities', '質量（kg）と重さ（N）は別の量'), { m: '5', W: '49' }],
+    ['friction', 'mech', tr('Friction', '摩擦力'), 'f = μN', [['f', 'f', 'f', 'N'], ['mu', 'μ', 'mu', ''], ['N', 'N', 'N', 'N']],
+      { f: ['f = μN', '{mu}*{N}'], mu: ['μ = f / N', '{f}/{N}'], N: ['N = f / μ', '{f}/{mu}'] },
+      tr('Sliding friction, or the largest static friction; μ has no unit', '動摩擦力、または最大摩擦力。μ に単位はありません'), tr('N is the normal force, not always mg (a slope: mg cos θ)', 'N は垂直抗力で、いつも mg ではありません（斜面なら mg cos θ）'), { mu: '0.3', N: '20', f: '6' }],
+    ['work', 'mech', tr('Work', '仕事'), 'W = Fx cos θ', [['W', 'W', 'work', 'J'], ['F', 'F', 'F', 'N'], ['x', 'x', 'dist', 'm'], ['th', 'θ', 'th', '°', '0']],
+      { W: ['W = Fx cos θ', '{F}*{x}*cos({th})'], F: ['F = W / (x cos θ)', '{W}/({x}*cos({th}))'], x: ['x = W / (F cos θ)', '{W}/({F}*cos({th}))'], th: ['θ = arccos(W / (Fx))', 'acos({W}/({F}*{x}))'] },
+      tr('A constant force; θ is the angle between the force and the motion', '力が一定。θ は力と移動の向きのなす角'), tr('A force at right angles to the motion does no work (cos 90° = 0)', '移動に垂直な力は仕事をしません（cos 90° = 0）'), { F: '10', x: '5', th: '60', W: '25' }],
+    ['kinetic', 'mech', tr('Kinetic energy', '運動エネルギー'), 'K = ½mv²', [['K', 'K', 'K', 'J'], ['m', 'm', 'm', 'kg'], ['v', 'v', 'v', 'm/s']],
+      { K: ['K = ½mv²', '{m}*{v}^2/2'], m: ['m = 2K / v²', '2*{K}/{v}^2'], v: ['v = √(2K / m)', 'sqrt(2*{K}/{m})'] },
+      tr('Speeds much less than light', '光より十分遅いとき'), tr('Twice the speed is four times the energy', '速さが 2 倍でエネルギーは 4 倍'), { m: '2', v: '3', K: '9' }],
+    ['potential', 'mech', tr('Gravitational potential energy', '重力による位置エネルギー'), 'U = mgh', [['U', 'U', 'U', 'J'], ['m', 'm', 'm', 'kg'], ['g', 'g', 'g', 'm/s^2', '9.8'], ['h', 'h', 'h', 'm']],
+      { U: ['U = mgh', '{m}*{g}*{h}'], m: ['m = U / (gh)', '{U}/({g}*{h})'], g: ['g = U / (mh)', '{U}/({m}*{h})'], h: ['h = U / (mg)', '{U}/({m}*{g})'] },
+      tr('Near the surface of the Earth; h from the level you choose as 0', '地表の近く。h は基準に選んだ高さから'), tr('The level of h = 0 can be chosen; only differences of U matter', 'h = 0 の高さは選べます。意味があるのは U の差'), { m: '2', h: '5', U: '98' }],
+    ['spring', 'mech', tr('Hooke’s law', 'フックの法則'), 'F = kx', [['F', 'F', 'Fs', 'N'], ['k', 'k', 'k', 'N/m'], ['x', 'x', 'ext', 'm']],
+      { F: ['F = kx', '{k}*{x}'], k: ['k = F / x', '{F}/{x}'], x: ['x = F / k', '{F}/{k}'] },
+      tr('A spring stretched or pressed within its limit', 'ばねの弾性の範囲内'), tr('x is the extension from the natural length, not the length', 'x は自然の長さからの伸びで、ばねの長さではありません'), { k: '200', x: '0.05', F: '10' }],
+    ['springU', 'mech', tr('Elastic energy of a spring', 'ばねの弾性エネルギー'), 'U = ½kx²', [['U', 'U', 'Us', 'J'], ['k', 'k', 'k', 'N/m'], ['x', 'x', 'ext', 'm']],
+      { U: ['U = ½kx²', '{k}*{x}^2/2'], k: ['k = 2U / x²', '2*{U}/{x}^2'], x: ['x = √(2U / k)', 'sqrt(2*{U}/{k})'] },
+      tr('Within the limit of the spring', 'ばねの弾性の範囲内'), tr('Forgetting the ½', '½ を忘れる'), { k: '200', x: '0.1', U: '1' }],
+    ['power', 'mech', tr('Power', '仕事率'), 'P = W / t', [['P', 'P', 'P', 'W'], ['W', 'W', 'work', 'J'], ['t', 't', 't', 's']],
+      { P: ['P = W / t', '{W}/{t}'], W: ['W = Pt', '{P}*{t}'], t: ['t = W / P', '{W}/{P}'] },
+      tr('The average power over the time t', '時間 t の間の平均の仕事率'), tr('The watt W (a unit) is not the work W (a quantity)', '単位のワット W と、量の仕事 W を取り違える'), { W: '600', t: '30', P: '20' }],
+    ['momentum', 'mech', tr('Momentum', '運動量'), 'p = mv', [['p', 'p', 'p', 'kg*m/s'], ['m', 'm', 'm', 'kg'], ['v', 'v', 'v', 'm/s']],
+      { p: ['p = mv', '{m}*{v}'], m: ['m = p / v', '{p}/{v}'], v: ['v = p / m', '{p}/{m}'] },
+      tr('Momentum has a direction, as velocity', '運動量は速度と同じく向きを持ちます'), tr('Adding momenta of opposite directions without their signs', '逆向きの運動量を符号なしで足す'), { m: '0.5', v: '4', p: '2' }],
+    ['impulse', 'mech', tr('Impulse and momentum', '力積と運動量'), 'FΔt = mΔv', [['F', 'F', 'Fa', 'N'], ['dt', 'Δt', 't', 's'], ['m', 'm', 'm', 'kg'], ['dv', 'Δv', 'dv', 'm/s']],
+      { F: ['F = mΔv / Δt', '{m}*{dv}/{dt}'], dt: ['Δt = mΔv / F', '{m}*{dv}/{F}'], m: ['m = FΔt / Δv', '{F}*{dt}/{dv}'], dv: ['Δv = FΔt / m', '{F}*{dt}/{m}'] },
+      tr('F is the average force during Δt', 'F は Δt の間の平均の力'), tr('A bounce: Δv is the final minus the first velocity, with signs (10 → −8: Δv = −18)', 'はね返り：Δv は後の速度 − 前の速度（符号つき。10 → −8 なら −18）'), { m: '0.15', dv: '30', dt: '0.01', F: '450' }],
+    ['centripetal', 'mech', tr('Centripetal force', '向心力'), 'F = mv² / r', [['F', 'F', 'Fc', 'N'], ['m', 'm', 'm', 'kg'], ['v', 'v', 'v', 'm/s'], ['r', 'r', 'r', 'm']],
+      { F: ['F = mv² / r', '{m}*{v}^2/{r}'], m: ['m = Fr / v²', '{F}*{r}/{v}^2'], v: ['v = √(Fr / m)', 'sqrt({F}*{r}/{m})'], r: ['r = mv² / F', '{m}*{v}^2/{F}'] },
+      tr('Uniform circular motion (also F = mrω²)', '等速円運動（F = mrω² とも書けます）'), tr('The centripetal force is the sum of the real forces toward the centre, not another force', '向心力は中心向きの力の合力で、別の新しい力ではありません'), { m: '1', v: '4', r: '2', F: '8' }],
+    ['circleT', 'mech', tr('Circular motion: period', '円運動の周期'), 'T = 2πr / v', [['T', 'T', 'T', 's'], ['r', 'r', 'r', 'm'], ['v', 'v', 'v', 'm/s']],
+      { T: ['T = 2πr / v', '2*pi*{r}/{v}'], r: ['r = vT / (2π)', '{v}*{T}/(2*pi)'], v: ['v = 2πr / T', '2*pi*{r}/{T}'] },
+      tr('Uniform circular motion', '等速円運動'), tr('ω = 2π / T is the angular velocity, not the frequency 1/T', 'ω = 2π / T は角速度で、振動数 1/T とは違います'), { r: '2', v: '4', T: '3.14' }],
+    ['springT', 'mech', tr('Spring oscillation: period', 'ばね振り子の周期'), 'T = 2π√(m / k)', [['T', 'T', 'T', 's'], ['m', 'm', 'm', 'kg'], ['k', 'k', 'k', 'N/m']],
+      { T: ['T = 2π√(m / k)', '2*pi*sqrt({m}/{k})'], m: ['m = k (T / 2π)²', '{k}*({T}/(2*pi))^2'], k: ['k = m (2π / T)²', '{m}*(2*pi/{T})^2'] },
+      tr('Simple harmonic motion of a mass on a spring (no friction); the period does not depend on the amplitude', 'ばねにつけた物体の単振動（摩擦なし）。周期は振幅によりません'), tr('Using g: the period of a spring does not depend on g', 'g を使う：ばね振り子の周期は g によりません'), { m: '0.5', k: '50', T: '0.63' }],
+    ['pendulum', 'mech', tr('Pendulum: period (small swings)', '単振り子の周期（小さい振れ）'), 'T = 2π√(L / g)', [['T', 'T', 'T', 's'], ['L', 'L', 'L', 'm'], ['g', 'g', 'g', 'm/s^2', '9.8']],
+      { T: ['T = 2π√(L / g)', '2*pi*sqrt({L}/{g})'], L: ['L = g (T / 2π)²', '{g}*({T}/(2*pi))^2'], g: ['g = L (2π / T)²', '{L}*(2*pi/{T})^2'] },
+      tr('Small swings (sin θ ≈ θ): 10° makes the period 0.19 % longer, 30° 1.7 %, 60° 7.3 %; see the next formula for large swings', '振れが小さいとき（sin θ ≈ θ）。10° で周期は 0.19 %、30° で 1.7 %、60° で 7.3 % 長くなります。大きい振れは次の公式で'), tr('The period does not depend on the mass', '周期は質量によりません'), { L: '1', T: '2' }],
+    ['pendulumL', 'mech', tr('Pendulum: exact period (large swings)', '単振り子の正確な周期（大きい振れ）'), 'T = 4√(L / g) K(sin²(θ₀/2))', [['T', 'T', 'T', 's'], ['L', 'L', 'L', 'm'], ['g', 'g', 'g', 'm/s^2', '9.8'], ['th0', 'θ₀', 'th0', '°']],
+      { T: ['T = 4√(L / g) K(sin²(θ₀/2))', '4*sqrt({L}/{g})*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)'],
+        L: ['L = g (T / (4K))²', '{g}*({T}/(4*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)))^2'], g: ['g = L (4K / T)²', '{L}*(4*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)/{T})^2'] },
+      tr('Any swing below 180°, a string that does not stretch, no air; K(m) = ∫₀^{π/2} dφ / √(1 − m sin²φ), worked out by the engine', '180° 未満のどんな振れでも（糸は伸びない、空気なし）。K(m) = ∫₀^{π/2} dφ / √(1 − m sin²φ) はエンジンが数値で計算'), tr('θ₀ is the amplitude (the largest angle from the vertical), not the whole swing', 'θ₀ は振れ幅（鉛直からいちばん開いた角）で、端から端の角ではありません'), { L: '1', th0: '60', T: '2.2' }],
+    ['gravity', 'mech', tr('Universal gravitation', '万有引力'), 'F = GMm / r²', [['F', 'F', 'Fg', 'N'], ['M', 'M', 'M', 'kg'], ['m', 'm', 'm2', 'kg'], ['r', 'r', 'd', 'm']],
+      { F: ['F = GMm / r²', 'G*{M}*{m}/{r}^2'], M: ['M = Fr² / (Gm)', '{F}*{r}^2/(G*{m})'], m: ['m = Fr² / (GM)', '{F}*{r}^2/(G*{M})'], r: ['r = √(GMm / F)', 'sqrt(G*{M}*{m}/{F})'] },
+      tr('r between the centres of the two bodies (spheres or points); G from the engine (CODATA 2022)', 'r は 2 つの物体の中心の間の距離（球か点）。G はエンジンの値（CODATA 2022）'), tr('r from the surface instead of the centre (add the radius of the Earth, 6.37 × 10⁶ m)', '中心でなく地表からの距離を使う（地球の半径 6.37 × 10⁶ m を足す）'), { M: '5.97E24', m: '1', r: '6.37E6', F: '9.8' }],
+    ['orbit', 'mech', tr('Circular orbit: speed', '円軌道の速さ'), 'v = √(GM / r)', [['v', 'v', 'vo', 'm/s'], ['M', 'M', 'M', 'kg'], ['r', 'r', 'r', 'm']],
+      { v: ['v = √(GM / r)', 'sqrt(G*{M}/{r})'], M: ['M = v²r / G', '{v}^2*{r}/G'], r: ['r = GM / v²', 'G*{M}/{v}^2'] },
+      tr('A circular orbit around a much heavier body', 'ずっと重い物体のまわりの円軌道'), tr('The speed does not depend on the mass of the satellite', '速さは衛星の質量によりません'), { M: '5.97E24', r: '6.77E6', v: '7670' }],
+    ['gas', 'thermo', tr('Ideal gas', '理想気体の状態方程式'), 'pV = nRT', [['p', 'p', 'pr', 'Pa'], ['V', 'V', 'V', 'm^3'], ['n', 'n', 'n', 'mol'], ['T', 'T', 'Tk', 'K']],
+      { p: ['p = nRT / V', '{n}*gas_constant*{T}/{V}'], V: ['V = nRT / p', '{n}*gas_constant*{T}/{p}'], n: ['n = pV / (RT)', '{p}*{V}/(gas_constant*{T})'], T: ['T = pV / (nR)', '{p}*{V}/({n}*gas_constant)'] },
+      tr('A gas at low pressure and not too cold; R = 8.314 J/(mol·K) (the engine)', '圧力が低く、低すぎない温度の気体。R = 8.314 J/(mol·K)（エンジンの値）'), tr('Temperature in kelvins: 27 °C is 300.15 K (typed in °C, it is changed to K here)', '温度は K で：27 °C は 300.15 K（°C で入れると、ここで K にします）'), { n: '1', T: '273.15', p: '101325', V: '0.0224' }],
+    ['heat', 'thermo', tr('Heat and temperature', '熱量と温度変化'), 'Q = mcΔT', [['Q', 'Q', 'Q', 'J'], ['m', 'm', 'm', 'kg'], ['c', 'c', 'c', 'J/(kg*K)'], ['dT', 'ΔT', 'dT', 'K']],
+      { Q: ['Q = mcΔT', '{m}*{c}*{dT}'], m: ['m = Q / (cΔT)', '{Q}/({c}*{dT})'], c: ['c = Q / (mΔT)', '{Q}/({m}*{dT})'], dT: ['ΔT = Q / (mc)', '{Q}/({m}*{c})'] },
+      tr('No change of state (no melting or boiling) and c constant; water: c = 4.19 × 10³ J/(kg·K)', '状態が変わらない（とけない・沸とうしない）、c が一定。水は c = 4.19 × 10³ J/(kg·K)'), tr('ΔT is a difference: 10 °C warmer is ΔT = 10 K', 'ΔT は差：10 °C 上がったら ΔT = 10 K'), { m: '0.2', c: '4190', dT: '30', Q: '25000' }],
+    ['expansion', 'thermo', tr('Thermal expansion', '線膨張'), 'ΔL = αLΔT', [['dL', 'ΔL', 'dL', 'm'], ['al', 'α', 'al', 'K^-1'], ['L', 'L', 'L0', 'm'], ['dT', 'ΔT', 'dT', 'K']],
+      { dL: ['ΔL = αLΔT', '{al}*{L}*{dT}'], al: ['α = ΔL / (LΔT)', '{dL}/({L}*{dT})'], L: ['L = ΔL / (αΔT)', '{dL}/({al}*{dT})'], dT: ['ΔT = ΔL / (αL)', '{dL}/({al}*{L})'] },
+      tr('A small change of length (αΔT ≪ 1); iron: α ≈ 1.2 × 10⁻⁵ /K', '伸びが小さいとき（αΔT ≪ 1）。鉄は α ≈ 1.2 × 10⁻⁵ /K'), tr('ΔT is a difference of temperature', 'ΔT は温度の差'), { al: '1.2E-5', L: '100', dT: '40', dL: '0.048' }],
+    ['wave', 'wave', tr('Wave speed', '波の速さ'), 'v = fλ', [['v', 'v', 'vw', 'm/s'], ['f', 'f', 'fr', 'Hz'], ['lam', 'λ', 'lam', 'm']],
+      { v: ['v = fλ', '{f}*{lam}'], f: ['f = v / λ', '{v}/{lam}'], lam: ['λ = v / f', '{v}/{f}'] },
+      tr('Any wave (sound, light, a string)', 'どんな波でも（音・光・弦）'), tr('Going into another medium, f stays and v and λ change', '別の物質に入ると、f は変わらず v と λ が変わります'), { f: '440', lam: '0.77', v: '340' }],
+    ['period', 'wave', tr('Frequency and period', '振動数と周期'), 'f = 1 / T', [['f', 'f', 'fr', 'Hz'], ['T', 'T', 'T', 's']],
+      { f: ['f = 1 / T', '1/{T}'], T: ['T = 1 / f', '1/{f}'] },
+      tr('A repeating motion', 'くり返す運動'), tr('The angular frequency is ω = 2πf, not f', '角振動数は ω = 2πf で、f ではありません'), { T: '0.02', f: '50' }],
+    ['snell', 'wave', tr('Refraction (Snell’s law)', '屈折の法則'), 'n₁ sin θ₁ = n₂ sin θ₂', [['n1', 'n₁', 'n1', '', '1'], ['th1', 'θ₁', 'th1', '°'], ['n2', 'n₂', 'n2', '', '1.33'], ['th2', 'θ₂', 'th2', '°']],
+      { n1: ['n₁ = n₂ sin θ₂ / sin θ₁', '{n2}*sin({th2})/sin({th1})'], th1: ['θ₁ = arcsin(n₂ sin θ₂ / n₁)', 'asin({n2}*sin({th2})/{n1})'],
+        n2: ['n₂ = n₁ sin θ₁ / sin θ₂', '{n1}*sin({th1})/sin({th2})'], th2: ['θ₂ = arcsin(n₁ sin θ₁ / n₂)', 'asin({n1}*sin({th1})/{n2})'] },
+      tr('Angles from the normal (the line at right angles to the surface); no answer when the light is totally reflected', '角度は面の法線（面に垂直な線）から。全反射のときは答えがありません'), tr('Angles from the surface instead of the normal', '面からの角度を使う（法線からが正しい）'), { th1: '45', th2: '32' }],
+    ['doppler', 'wave', tr('Doppler effect (sound)', 'ドップラー効果（音）'), 'f′ = f (V + v₀) / (V − vₛ)', [['fp', 'f′', 'fp', 'Hz'], ['f', 'f', 'fs', 'Hz'], ['V', 'V', 'Vs', 'm/s', '340'], ['vo', 'v₀', 'vob', 'm/s', '0'], ['vs', 'vₛ', 'vsr', 'm/s', '0']],
+      { fp: ['f′ = f (V + v₀) / (V − vₛ)', '{f}*({V} + {vo})/({V} - {vs})'], f: ['f = f′ (V − vₛ) / (V + v₀)', '{fp}*({V} - {vs})/({V} + {vo})'],
+        vo: ['v₀ = f′ (V − vₛ) / f − V', '{fp}*({V} - {vs})/{f} - {V}'], vs: ['vₛ = V − f (V + v₀) / f′', '{V} - {f}*({V} + {vo})/{fp}'] },
+      tr('Moving along the line between them, slower than sound; toward each other is +, away is −', '2 つを結ぶ直線上を動き、音より遅いとき。近づく向きが ＋、遠ざかる向きが −'), tr('The signs: a source coming nearer makes the frequency higher', '符号の取り違え：近づく音源では高く聞こえます'), { f: '500', vs: '20', fp: '531' }],
+    ['lens', 'wave', tr('Thin lens', 'レンズの式'), '1/a + 1/b = 1/f', [['a', 'a', 'la', 'cm'], ['b', 'b', 'lb', 'cm'], ['f', 'f', 'lf', 'cm']],
+      { a: ['a = 1 / (1/f − 1/b)', '1/(1/{f} - 1/{b})'], b: ['b = 1 / (1/f − 1/a)', '1/(1/{f} - 1/{a})'], f: ['f = 1 / (1/a + 1/b)', '1/(1/{a} + 1/{b})'] },
+      tr('A thin lens; a convex lens has f > 0, a concave one f < 0; b < 0 is a virtual image', '薄いレンズ。凸レンズは f > 0、凹レンズは f < 0。b < 0 は虚像'), tr('Adding a + b instead of 1/a + 1/b', '1/a + 1/b でなく a + b を足す'), { a: '30', f: '10', b: '15' }],
+    ['ohm', 'em', tr('Ohm’s law', 'オームの法則'), 'V = RI', [['V', 'V', 'Ve', 'V'], ['R', 'R', 'R', 'Ω'], ['I', 'I', 'I', 'A']],
+      { V: ['V = RI', '{R}*{I}'], R: ['R = V / I', '{V}/{I}'], I: ['I = V / R', '{V}/{R}'] },
+      tr('A resistor at a constant temperature', '温度が一定の抵抗'), tr('Milliamperes: 20 mA is 0.02 A', 'mA の換算：20 mA は 0.02 A'), { R: '100', I: '0.02', V: '2' }],
+    ['epower', 'em', tr('Electric power', '電力'), 'P = VI', [['P', 'P', 'Pe', 'W'], ['V', 'V', 'Ve', 'V'], ['I', 'I', 'I', 'A']],
+      { P: ['P = VI', '{V}*{I}'], V: ['V = P / I', '{P}/{I}'], I: ['I = P / V', '{P}/{V}'] },
+      tr('Direct current (or effective values of alternating current with a resistor)', '直流（交流で抵抗なら実効値）'), tr('Energy is power × time: 1 kWh = 3.6 × 10⁶ J', 'エネルギーは電力 × 時間：1 kWh = 3.6 × 10⁶ J'), { V: '100', I: '2', P: '200' }],
+    ['joule', 'em', tr('Power in a resistor', '抵抗での電力（ジュール熱）'), 'P = RI²', [['P', 'P', 'Pe', 'W'], ['R', 'R', 'R', 'Ω'], ['I', 'I', 'I', 'A']],
+      { P: ['P = RI²', '{R}*{I}^2'], R: ['R = P / I²', '{P}/{I}^2'], I: ['I = √(P / R)', 'sqrt({P}/{R})'] },
+      tr('A resistor; also P = V² / R', '抵抗。P = V² / R とも書けます'), tr('Twice the current is four times the heat', '電流が 2 倍で熱は 4 倍'), { R: '10', I: '2', P: '40' }],
+    ['resistivity', 'em', tr('Resistance of a wire', '導線の抵抗'), 'R = ρL / S', [['R', 'R', 'R', 'Ω'], ['rho', 'ρ', 'rho', 'Ω*m'], ['L', 'L', 'Lw', 'm'], ['S', 'S', 'S', 'm^2']],
+      { R: ['R = ρL / S', '{rho}*{L}/{S}'], rho: ['ρ = RS / L', '{R}*{S}/{L}'], L: ['L = RS / ρ', '{R}*{S}/{rho}'], S: ['S = ρL / R', '{rho}*{L}/{R}'] },
+      tr('A uniform wire; copper: ρ ≈ 1.7 × 10⁻⁸ Ω·m', '太さが一様な導線。銅は ρ ≈ 1.7 × 10⁻⁸ Ω·m'), tr('mm² to m²: 1 mm² = 10⁻⁶ m²', 'mm² と m² の換算：1 mm² = 10⁻⁶ m²'), { rho: '1.7E-8', L: '10', S: '1 mm^2', R: '0.17' }],
+    ['cap', 'em', tr('Capacitor: charge', 'コンデンサーの電気量'), 'Q = CV', [['Q', 'Q', 'q', 'C'], ['C', 'C', 'C', 'F'], ['V', 'V', 'Ve', 'V']],
+      { Q: ['Q = CV', '{C}*{V}'], C: ['C = Q / V', '{Q}/{V}'], V: ['V = Q / C', '{Q}/{C}'] },
+      tr('Any capacitor', 'どんなコンデンサーでも'), tr('Microfarads: 10 μF is 10 × 10⁻⁶ F', 'μF の換算：10 μF は 10 × 10⁻⁶ F'), { C: '10 μF', V: '12', Q: '0.00012' }],
+    ['capPlate', 'em', tr('Parallel-plate capacitor', '平行板コンデンサー'), 'C = εᵣε₀S / d', [['C', 'C', 'C', 'F'], ['er', 'εᵣ', 'er', '', '1'], ['S', 'S', 'Sp', 'm^2'], ['d', 'd', 'dp', 'm']],
+      { C: ['C = εᵣε₀S / d', '{er}*ε_0*{S}/{d}'], er: ['εᵣ = Cd / (ε₀S)', '{C}*{d}/(ε_0*{S})'], S: ['S = Cd / (εᵣε₀)', '{C}*{d}/({er}*ε_0)'], d: ['d = εᵣε₀S / C', '{er}*ε_0*{S}/{C}'] },
+      tr('Plates much wider than the gap; ε₀ from the engine; air: εᵣ ≈ 1', '極板の広さが間隔より十分大きいとき。ε₀ はエンジンの値。空気は εᵣ ≈ 1'), tr('cm² to m²: 100 cm² = 0.01 m²', 'cm² と m² の換算：100 cm² = 0.01 m²'), { S: '0.01', d: '0.001', C: '8.85E-11' }],
+    ['capU', 'em', tr('Energy of a capacitor', 'コンデンサーのエネルギー'), 'U = ½CV²', [['U', 'U', 'Uc', 'J'], ['C', 'C', 'C', 'F'], ['V', 'V', 'Ve', 'V']],
+      { U: ['U = ½CV²', '{C}*{V}^2/2'], C: ['C = 2U / V²', '2*{U}/{V}^2'], V: ['V = √(2U / C)', 'sqrt(2*{U}/{C})'] },
+      tr('Any capacitor (also U = QV / 2 = Q² / 2C)', 'どんなコンデンサーでも（U = QV / 2 = Q² / 2C とも）'), tr('Forgetting the ½ (the battery gives QV, half is stored)', '½ を忘れる（電池がした仕事 QV の半分がたくわえられる）'), { C: '100 μF', V: '10', U: '0.005' }],
+    ['coulomb', 'em', tr('Coulomb’s law', 'クーロンの法則'), 'F = q₁q₂ / (4πε₀r²)', [['F', 'F', 'Fe', 'N'], ['q1', 'q₁', 'q1', 'C'], ['q2', 'q₂', 'q2', 'C'], ['r', 'r', 'd', 'm']],
+      { F: ['F = q₁q₂ / (4πε₀r²)', '{q1}*{q2}/(4*pi*ε_0*{r}^2)'], q1: ['q₁ = 4πε₀r²F / q₂', '4*pi*ε_0*{r}^2*{F}/{q2}'], q2: ['q₂ = 4πε₀r²F / q₁', '4*pi*ε_0*{r}^2*{F}/{q1}'], r: ['r = √(q₁q₂ / (4πε₀F))', 'sqrt({q1}*{q2}/(4*pi*ε_0*{F}))'] },
+      tr('Point charges in vacuum (or air); 1/(4πε₀) ≈ 8.99 × 10⁹ N·m²/C²; F > 0 pushes apart', '真空中（空気中）の点電荷。1/(4πε₀) ≈ 8.99 × 10⁹ N·m²/C²。F > 0 は反発'), tr('Forgetting the square of r', 'r の 2 乗を忘れる'), { q1: '1E-6', q2: '2E-6', r: '0.1', F: '1.8' }],
+    ['lorentz', 'em', tr('Lorentz force', 'ローレンツ力'), 'F = qvB', [['F', 'F', 'F', 'N'], ['q', 'q', 'q', 'C'], ['v', 'v', 'v', 'm/s'], ['B', 'B', 'B', 'T']],
+      { F: ['F = qvB', '{q}*{v}*{B}'], q: ['q = F / (vB)', '{F}/({v}*{B})'], v: ['v = F / (qB)', '{F}/({q}*{B})'], B: ['B = F / (qv)', '{F}/({q}*{v})'] },
+      tr('The velocity at right angles to the magnetic field (otherwise × sin θ)', '速度が磁場に垂直なとき（そうでなければ × sin θ）'), tr('The direction (Fleming’s left hand) for a negative charge is the other way', '負の電荷では力の向き（フレミングの左手）が逆'), { q: '1.6E-19', v: '1E6', B: '0.5', F: '8E-14' }],
+    ['currentForce', 'em', tr('Force on a current', '電流が磁場から受ける力'), 'F = IBL', [['F', 'F', 'F', 'N'], ['I', 'I', 'I', 'A'], ['B', 'B', 'B', 'T'], ['L', 'L', 'Lw', 'm']],
+      { F: ['F = IBL', '{I}*{B}*{L}'], I: ['I = F / (BL)', '{F}/({B}*{L})'], B: ['B = F / (IL)', '{F}/({I}*{L})'], L: ['L = F / (IB)', '{F}/({I}*{B})'] },
+      tr('A straight wire at right angles to the field', '磁場に垂直なまっすぐな導線'), tr('L is the length in the field only', 'L は磁場の中にある部分の長さだけ'), { I: '2', B: '0.3', L: '0.5', F: '0.3' }],
+    ['emf', 'em', tr('Voltage induced in a moving rod', '動く導体の誘導起電力'), 'V = vBL', [['V', 'V', 'emf', 'V'], ['v', 'v', 'v', 'm/s'], ['B', 'B', 'B', 'T'], ['L', 'L', 'Lw', 'm']],
+      { V: ['V = vBL', '{v}*{B}*{L}'], v: ['v = V / (BL)', '{V}/({B}*{L})'], B: ['B = V / (vL)', '{V}/({v}*{L})'], L: ['L = V / (vB)', '{V}/({v}*{B})'] },
+      tr('The rod, its motion and the field at right angles to each other', '導体・動き・磁場がたがいに垂直なとき'), tr('The direction of the current (Lenz’s law) opposes the change', '電流の向きは変化をさまたげる向き（レンツの法則）'), { v: '2', B: '0.5', L: '0.2', V: '0.2' }],
+    ['photon', 'modern', tr('Energy of a photon', '光子のエネルギー'), 'E = hf', [['E', 'E', 'Ep', 'J'], ['f', 'f', 'fr', 'Hz']],
+      { E: ['E = hf', 'planck*{f}'], f: ['f = E / h', '{E}/planck'] },
+      tr('h from the engine (6.62607015 × 10⁻³⁴ J·s, exact by definition)', 'h はエンジンの値（6.62607015 × 10⁻³⁴ J·s、定義で決まった値）'), tr('h, not ħ = h / 2π', 'ħ = h / 2π でなく h'), { f: '5E14', E: '3.3E-19' }],
+    ['photonL', 'modern', tr('Photon energy from the wavelength', '波長から光子のエネルギー'), 'E = hc / λ', [['E', 'E', 'Ep', 'J'], ['lam', 'λ', 'lam', 'm']],
+      { E: ['E = hc / λ', 'planck*c/{lam}'], lam: ['λ = hc / E', 'planck*c/{E}'] },
+      tr('In vacuum; 1 eV = 1.602 × 10⁻¹⁹ J (type 2 eV in the box)', '真空中。1 eV = 1.602 × 10⁻¹⁹ J（欄に 2 eV と入れられます）'), tr('nm to m: 500 nm = 5 × 10⁻⁷ m', 'nm と m の換算：500 nm = 5 × 10⁻⁷ m'), { lam: '500 nm', E: '4E-19' }],
+    ['debroglie', 'modern', tr('de Broglie wavelength', 'ド・ブロイ波長'), 'λ = h / (mv)', [['lam', 'λ', 'lam', 'm'], ['m', 'm', 'm', 'kg'], ['v', 'v', 'v', 'm/s']],
+      { lam: ['λ = h / (mv)', 'planck/({m}*{v})'], m: ['m = h / (λv)', 'planck/({lam}*{v})'], v: ['v = h / (λm)', 'planck/({lam}*{m})'] },
+      tr('Speeds much less than light', '光より十分遅いとき'), tr('Using the mass in grams', '質量を g で入れる（kg が正しい）'), { m: '9.109E-31', v: '1E6', lam: '7.3E-10' }],
+    ['emc2', 'modern', tr('Mass and energy', '質量とエネルギー'), 'E = mc²', [['E', 'E', 'E', 'J'], ['m', 'm', 'm', 'kg']],
+      { E: ['E = mc²', '{m}*c^2'], m: ['m = E / c²', '{E}/c^2'] },
+      tr('The energy of a mass at rest; c from the engine (exact)', '静止した質量のエネルギー。c はエンジンの値（正確な値）'), tr('c² is about 9 × 10¹⁶ m²/s²: 1 g is about 9 × 10¹³ J', 'c² は約 9 × 10¹⁶ m²/s²：1 g で約 9 × 10¹³ J'), { m: '0.001', E: '9E13' }]
+  ];
+  // the significant digits of a value as typed ("0.050" 2, "1.20E3" 3, "1500" 4, "7.5 m/s" 2); 0 when there is no number
+  function sigDigits(t) {
+    const m = /[−-]?(\d[\d\s .,]*)(?:[eE][−+-]?\d+)?/.exec(String(t || '').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)));
+    if (!m) return 0;
+    let s = m[1].replace(/[\s ]/g, '');
+    s = commaMode ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    const d = s.replace('.', '').replace(/^0+/, '');
+    return d.length || 1;
+  }
+  // a value rounded to n significant digits, in the number format: 2.0, 0.0031, 2.5 × 10⁴ (an integer part longer than the digits, or
+  // a very large or small value, with a power of ten); trim: no zeros at the end (the value not rounded)
+  function sigRound(x, n, trim) {
+    if (!isFinite(x)) return '';
+    if (x === 0) return '0';
+    const t = Number(x).toPrecision(n), m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(t);
+    let e = Math.floor(Math.log10(Math.abs(Number(t))));
+    const cut = (v) => (trim && v.indexOf('.') >= 0 ? v.replace(/0+$/, '').replace(/\.$/, '') : v);
+    if (m) e = Number(m[4]);
+    if (e >= n || e >= 6 || e <= -4) {
+      const mant = (Number(t) / Math.pow(10, e)).toFixed(Math.max(0, n - 1));
+      return decSign(cut(mant)).replace(/^-/, '−') + ' × 10' + supNum(e);
+    }
+    return decSign(cut(Number(t).toFixed(Math.max(0, n - 1 - e)))).replace(/^-/, '−');
+  }
+  // a unit as written for the engine, as shown: m/s^2 → m/s², J/(kg*K) → J/(kg·K)
+  const unitShow = (u) => (u === '°' ? '°' : toDisplay(String(u || '')).replace(/\^\(?-1\)?/g, '⁻¹').replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/\s*[*×]\s*/g, '·'));
+  const supNum = (e) => String(e).replace(/-/g, '⁻').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+  // the dimension of a unit as the engine gives it (cached): "m/s^2" → "m1 s-2"
+  const unitDims = new Map();
+  async function unitDim(u) {
+    if (!u) return '';
+    if (unitDims.has(u)) return unitDims.get(u);
+    const r = await Bridge.send('calc', { expr: '1 ' + u, opts: Object.assign(engineOpts(), { units: 'none' }), timeout: 1500 });
+    const d = r.ok && r.units ? String(r.units.dim || '') : null;
+    if (d !== null) unitDims.set(u, d);
+    return d;
+  }
+  // a value typed for a quantity → an expression for the engine: a number alone gets the unit shown; a temperature is made kelvins
+  // first (27 °C → 300.15 K; a difference of temperature counts °C as K); the angle unit "°" written without a space
+  function physValue(t, unit, key) {
+    const raw = String(t || '').trim();
+    // (a number alone, also with a power of ten: 5.97E24, 1.2e-5, 6.02 × 10^23)
+    const ex = /^([−-]?[\d.,\s\u202f]+?)\s*(?:[eE]([−+-]?\d+)|[×x*]\s*10\s*\^\s*\(?([−+-]?\d+)\)?)$/.exec(raw);
+    const n = ex ? boxNum(ex[1]) * Math.pow(10, Number(String(ex[2] || ex[3]).replace('−', '-'))) : boxNum(raw);
+    if (isFinite(n)) return { e: '(' + engineNum(n) + (unit ? (unit === '°' ? '°' : ' ' + unit) : '') + ')', assumed: !!unit };
+    let e = normalizeExpr(raw);
+    if (key === 'dT') e = e.replace(/°C|℃/g, 'K').replace(/°F|℉/g, '* (5/9) K');
+    else if (unit === 'K' && /°C|℃|°F|℉/.test(e)) e = '((' + e + ') to K)';
+    return { e: '(' + e + ')', assumed: false };
+  }
+  // the result of the engine: { num, unit (as shown), shown (the whole), approx }
+  function physParse(r) {
+    const s = String(r.result || '').split(' ≈ ').pop().replace(/^[≈=]\s*/, '').replace(/[  ]/g, '').trim();
+    const m = /^([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)\s*(.*)$/.exec(s);
+    if (!m) return null;
+    return { num: Number(m[1].replace('−', '-').replace(/E−/, 'E-')), unit: m[2], shown: s, approx: !!r.approx };
+  }
+  // the answer of a formula: rows, or a message
+  async function physSolve(F, find, vals) {
+    const PVn = PV();
+    const [, , , , vars, forms] = F;
+    const known = {};
+    let digits = 99;
+    const assumed = [];
+    for (const [k, sym, nk, unit] of vars) {
+      if (k === find) continue;
+      const t = String(vals[k] === undefined ? '' : vals[k]).trim();
+      if (!t) return { msg: trf('Enter {0}', '{0} を入れてください', sym + ' (' + PVn[nk] + ')'), bad: k };
+      const v = physValue(t, unit, k);
+      // (a temperature in °C or °F: made kelvins by the engine first, 27 °C → 300.15 K; "to" works only for a whole expression)
+      if (unit === 'K' && k !== 'dT' && /°C|℃|°F|℉/.test(t)) {
+        const rk = await Bridge.send('calc', { expr: '(' + normalizeExpr(t) + ') to K', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10 }), timeout: 2000 });
+        const pk = rk.ok && rk.result ? physParse(rk) : null;
+        if (!pk || pk.unit !== 'K') return { msg: tr('Write the temperature as 300 K or 27 °C', '温度は 300 K や 27 °C のように書いてください'), bad: k };
+        v.e = '(' + engineNum(pk.num) + ' K)';
+      }
+      known[k] = v.e;
+      if (v.assumed) assumed.push(sym + ' = ' + decSign(t) + (unit === '°' ? '°' : ' ' + unitShow(unit)));
+      const d = sigDigits(t);
+      if (d) digits = Math.min(digits, d);
+    }
+    const target = vars.find((v) => v[0] === find), unit = target[3];
+    const calc = forms[find][1].replace(/\{(\w+)\}/g, (m, k) => known[k]);
+    const expr = unit ? '(' + calc + ') to ' + unit : calc;
+    // (a quantity without a unit, as a refractive index: its units cancel in the base units, εᵣ = C d / (ε₀ S))
+    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', notation: 'auto', units: unit ? 'none' : 'base', base: 10, max_decimals: -1, complex: 'rect' }), timeout: 6000 });
+    if (!r.ok || r.timeout) return { msg: tr('Could not calculate this', '計算できませんでした') };
+    const err = (r.messages || []).find((m) => m.type === 'error');
+    if (err || !r.result) return { msg: localMessage(err ? err.text : '') || tr('Could not calculate this', '計算できませんでした') };
+    const pr = physParse(r);
+    const want = await unitDim(unit), got = r.units ? String(r.units.dim || '') : '';
+    // (a value that is not a real number, as arcsin of more than 1: no answer, as for total reflection)
+    if (!pr || /(?:^|[^A-Za-z])i(?![A-Za-z])|∞|undefined/.test(r.result)) return { msg: F[0] === 'snell' ? tr('No angle: the light is totally reflected (sin would be more than 1)', '角度がありません：全反射です（sin が 1 をこえます）') : tr('No real answer for these values', 'この値では実数の答えがありません') };
+    // (an angle: the engine gives no dimension for it, ④; it is right when the answer is in degrees)
+    const okUnit = unit === '°' ? /°$/.test(pr.unit) && !r.mismatch : unit ? (want !== null && got === want && !r.mismatch) : (!r.units && !r.mismatch && !pr.unit);
+    const nd = Math.max(2, Math.min(6, digits === 99 ? 3 : digits));
+    return { r, expr, pr, nd, okUnit, want, got, assumed, unit };
+  }
+  function openPhysicsTool() {
+    const p = panel('physics', tr('Physics formulas', '物理の公式'), (p) => {
+      const saved = store.get('qalc.tool.physics', null) || {};
+      const st = { id: typeof saved.id === 'string' ? saved.id : 'uam3', find: saved.find && typeof saved.find === 'object' ? saved.find : {}, vals: saved.vals && typeof saved.vals === 'object' ? saved.vals : {} };
+      const save = () => store.set('qalc.tool.physics', st);
+      const sel = el('select', { class: 'phys-sel', 'aria-label': tr('Formula', '公式') });
+      const fill = () => {
+        sel.textContent = '';
+        for (const [c, name] of PH_CATS()) {
+          const g = el('optgroup', { label: name });
+          for (const F of PHYS().filter((x) => x[1] === c)) g.append(el('option', { value: F[0], text: F[2] + tr(' — ', '　') + F[3] }));
+          sel.append(g);
+        }
+        const own = ownFormulas();
+        if (own.length) { const g = el('optgroup', { label: tr('My formulas', '自分の公式') }); own.forEach((o, i) => g.append(el('option', { value: 'own:' + i, text: o.name + tr(' — ', '　') + o.eq }))); sel.append(g); }
+        sel.append(el('option', { value: 'own:new', text: tr('My own formula…', '自分の公式を使う…') }));
+        sel.value = st.id;
+        if (sel.value !== st.id) { st.id = 'uam3'; sel.value = 'uam3'; }
+      };
+      const eqEl = el('div', { class: 'phys-eq', 'aria-live': 'off' });
+      const findRow = el('div', { class: 'geo-size tool-choice phys-find' });
+      const fields = el('div', { class: 'tool-fields' });
+      const exBtn = tapButton({ class: 'area-chip phys-ex', text: tr('Put in an example', '例を入れる') }, () => {
+        const F = cur(); if (!F) return;
+        const f = findOf(F);
+        for (const [k, v] of Object.entries(F[8] || {})) if (k !== f && inputs[k]) { inputs[k].value = decSign(v); vals()[k] = decSign(v); }
+        save(); run();
+      });
+      const msg = el('div', { class: 'geo-msg', role: 'alert' });
+      const outs = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
+      const notes = el('div', { class: 'phys-notes' });
+      const ownBox = el('div', { class: 'phys-own', hidden: true });
+      let inputs = {};
+      const cur = () => PHYS().find((F) => F[0] === st.id) || null;
+      const findOf = (F) => (F[5][st.find[F[0]]] ? st.find[F[0]] : F[4][0][0]);
+      const vals = () => (st.vals[st.id] = st.vals[st.id] && typeof st.vals[st.id] === 'object' ? st.vals[st.id] : {});
+      const build = () => {
+        inputs = {};
+        fields.textContent = ''; findRow.textContent = ''; outs.textContent = ''; notes.textContent = ''; msg.textContent = '';
+        const isOwn = /^own:/.test(st.id);
+        ownBox.hidden = !isOwn;
+        eqEl.hidden = findRow.hidden = fields.hidden = exBtn.hidden = isOwn;
+        if (isOwn) { buildOwn(); return; }
+        const F = cur(); if (!F) return;
+        const PVn = PV(), f = findOf(F);
+        eqEl.textContent = F[3];
+        const btns = F[4].filter((v) => F[5][v[0]]).map(([k, sym, nk]) => tapButton({ text: sym, title: PVn[nk], 'aria-label': trf('Find {0} ({1})', '{0}（{1}）を求める', sym, PVn[nk]), 'aria-pressed': String(k === f), class: k === f ? 'on' : '' }, () => {
+          st.find[F[0]] = k; save(); build(); run();
+        }));
+        findRow.append(el('span', { class: 'geo-lbl', text: tr('Find', '求める量') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('Find', '求める量') }, ...btns));
+        const v = vals();
+        for (const [k, sym, nk, unit, def] of F[4]) {
+          if (k === f) continue;
+          if (v[k] === undefined && def !== undefined) v[k] = decSign(def);
+          const label = sym + '　' + PVn[nk];
+          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: v[k] || '', placeholder: unit ? trf('e.g. 2 {0}', '例：2 {0}', unitShow(unit)) : tr('a number', '数'), 'aria-label': label + (unit ? ' (' + unitShow(unit) + ')' : '') });
+          inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); vals()[k] = inp.value; save(); run(); });
+          inputs[k] = inp;
+          fields.append(el('label', { class: 'geo-size phys-field', 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp, el('span', { class: 'phys-unit', text: unit ? unitShow(unit) : '' })));
+        }
+        notes.append(el('div', { class: 'phys-cond' }, el('b', { text: tr('When it may be used: ', '使える条件：') }), F[6]), el('div', { class: 'phys-err' }, el('b', { text: tr('A mistake often made: ', 'よくある間違い：') }), F[7]));
+      };
+      let seq = 0;
+      const run = debounce(async () => {
+        const my = ++seq;
+        if (/^own:/.test(st.id)) { runOwn(my); return; }
+        const F = cur(); if (!F) return;
+        const f = findOf(F), PVn = PV();
+        let res;
+        try { res = await physSolve(F, f, vals()); } catch (e) { res = { msg: tr('Could not calculate this', '計算できませんでした') }; }
+        if (my !== seq) return;
+        outs.textContent = ''; msg.textContent = '';
+        if (res.msg) { msg.textContent = res.msg; outs.hidden = true; if (res.bad && inputs[res.bad]) inputs[res.bad].setAttribute('aria-invalid', 'true'); return; }
+        outs.hidden = false;
+        const target = F[4].find((x) => x[0] === f), name = target[1] + '（' + PVn[target[2]] + '）';
+        const unitShown = res.pr.unit ? ' ' + res.pr.unit : '';
+        const value = sigRound(res.pr.num, res.nd) + unitShown;
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(name, res.expr, (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, res.pr.shown));
+        main.append(el('span', { class: 'geo-name' }, JA ? name : target[1] + ' (' + PVn[target[2]] + ')', el('small', { text: trf('{0} significant digits, as the values typed', '有効数字 {0} 桁（入れた値に合わせて）', res.nd) })), el('span', { class: 'geo-val', text: target[1] + ' = ' + value }));
+        main.dataset.value = value;
+        outs.append(main, el('div', { class: 'tool-acts' },
+          tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す') }, () => { keepResult(res.expr, (res.pr.approx ? '≈ ' : '= ') + res.pr.shown); reviewMoment('tool'); }),
+          tapButton({ class: 'btn', text: tr('Copy', 'コピー') }, () => { copyText(ungroupText(value)); reviewMoment('tool'); })));
+        const row = (n, v, cls) => { const r = el('div', { class: 'geo-row phys-row' + (cls ? ' ' + cls : '') }, el('span', { class: 'geo-name', text: n }), el('span', { class: 'geo-val', text: v })); outs.append(r); return r; };
+        row(tr('The formula for it', '変形した式'), F[5][f][0]);
+        const q = res.got ? quantityName(res.got) : '';
+        const sameUnit = res.unit && res.got && dimText(res.got) === (res.pr.unit || unitShow(res.unit));
+        row(tr('Units', '単位の確かめ'), res.okUnit ? '✓ ' + (res.unit ? (res.pr.unit || unitShow(res.unit)) + (res.got && !sameUnit ? ' = ' + dimText(res.got) : '') + (q ? tr(' (', '（') + q + tr(')', '）') : '') : tr('no unit', '単位なし'))
+          : '✗ ' + tr('the units of the values do not give this quantity: check them', '入れた値の単位からは、この量になりません。単位を確かめてください'), res.okUnit ? 'phys-ok' : 'phys-bad');
+        if (!res.okUnit) msg.textContent = tr('Check the units of the values: they do not give this quantity', '入れた値の単位を確かめてください（この量になりません）');
+        row(tr('Not rounded', '丸める前'), (res.pr.approx ? '≈ ' : '= ') + sigRound(res.pr.num, 15, true) + unitShown);
+        if (res.assumed.length) row(tr('Taken in the units shown', '単位を補ったもの'), res.assumed.join(tr(', ', '、')));
+        // ((1.18.0, 11-30 06:43) the same calculation in the input field at once (units after the numbers, "to" for the unit of the answer)
+        outs.append(howRow(res.expr, trf('{0} (to: the unit of the answer)', '{0}（to：答えの単位）', keyWhere('→')), 'physics'));
+      }, 150);
+      // ---- your own formula: the unknown becomes x for the engine (solve(…, x)); saving it in the list: QCalc Pro
+      const ownEq = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: tr('e.g. F = m a', '例：F = m a'), 'aria-label': tr('Your formula', '自分の公式') });
+      const ownName = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', placeholder: tr('Name (to save it)', '名前（保存するとき）'), 'aria-label': tr('Name of the formula', '公式の名前') });
+      const ownFind = el('div', { class: 'geo-size tool-choice phys-find' });
+      const ownFields = el('div', { class: 'tool-fields' });
+      const ownSave = tapButton({ class: 'btn', text: tr('Save in the list', '一覧に保存') + (PRO_GATES.physics_own === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => saveOwn());
+      const ownDel = tapButton({ class: 'btn', text: tr('Remove from the list', '一覧から外す'), hidden: true }, () => { const i = Number(st.id.slice(4)); const l = ownFormulas(); if (l[i]) { l.splice(i, 1); store.set('qalc.physics.own', l); st.id = 'own:new'; save(); fill(); build(); run(); } });
+      ownBox.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('Formula', '公式') }), ownEq), ownFind, ownFields, el('div', { class: 'tool-acts phys-own-acts' }, ownName, ownSave, ownDel),
+        el('div', { class: 'form-hint', text: tr('Letters and names are quantities (v0, mu); sin, cos, sqrt, ln, pi and e keep their meaning. Values can have units. The engine solves the formula for the quantity you choose.', '文字や名前が量です（v0、mu など）。sin・cos・sqrt・ln・pi・e はそのままの意味です。値には単位もつけられます。選んだ量について、エンジンが式を解きます。') }));
+      const OWN_NOT = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'sqrt', 'cbrt', 'ln', 'log', 'log10', 'exp', 'abs', 'pi', 'π', 'e']);
+      const ownVars = (eq) => { const out = []; for (const m of String(eq).matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g)) { const w = m[0]; if (OWN_NOT.has(w) || /^\s*\(/.test(eq.slice(m.index + w.length)) || out.includes(w)) continue; out.push(w); } return out.slice(0, 8); };
+      const ownState = () => (st.own = st.own && typeof st.own === 'object' ? st.own : { eq: '', vals: {}, find: '' });
+      const buildOwn = () => {
+        const o = ownState();
+        const i = st.id === 'own:new' ? -1 : Number(st.id.slice(4)), L = ownFormulas();
+        if (i >= 0 && L[i] && o.from !== i) { o.eq = L[i].eq; o.find = ''; o.vals = {}; o.from = i; ownName.value = L[i].name; }
+        if (i < 0 && o.from !== undefined) { o.from = undefined; }
+        ownDel.hidden = i < 0;
+        ownEq.value = o.eq || '';
+        buildOwnFields();
+      };
+      const buildOwnFields = () => {
+        const o = ownState(), names = ownVars(o.eq);
+        ownFind.textContent = ''; ownFields.textContent = '';
+        if (!names.length || (o.eq.match(/=/g) || []).length !== 1) return;
+        if (!names.includes(o.find)) o.find = names[0];
+        const btns = names.map((w) => tapButton({ text: w, 'aria-pressed': String(w === o.find), class: w === o.find ? 'on' : '' }, () => { o.find = w; save(); buildOwnFields(); run(); }));
+        ownFind.append(el('span', { class: 'geo-lbl', text: tr('Find', '求める量') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('Find', '求める量') }, ...btns));
+        for (const w of names) {
+          if (w === o.find) continue;
+          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: o.vals[w] || '', placeholder: tr('a value (units allowed)', '値（単位も可）'), 'aria-label': w });
+          inp.addEventListener('input', () => { o.vals[w] = inp.value; save(); run(); });
+          ownFields.append(el('label', { class: 'geo-size phys-field' }, el('span', { class: 'geo-lbl', text: w }), inp));
+        }
+      };
+      ownEq.addEventListener('input', () => { const o = ownState(); o.eq = ownEq.value; save(); buildOwnFields(); run(); });
+      const runOwn = async (my) => {
+        const o = ownState(), names = ownVars(o.eq);
+        outs.textContent = ''; msg.textContent = ''; outs.hidden = true;
+        if (!o.eq.trim()) return;
+        const parts = o.eq.split('=');
+        if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) { msg.textContent = tr('Write one "=" in the formula: F = m a', '式には「=」を 1 つ書いてください（例：F = m a）'); return; }
+        const sub = {};
+        for (const w of names) {
+          if (w === o.find) { sub[w] = 'x'; continue; }
+          const t = String(o.vals[w] || '').trim();
+          if (!t) { msg.textContent = trf('Enter {0}', '{0} を入れてください', w); return; }
+          sub[w] = physValue(t, '', w).e;
+        }
+        const put = (s) => s.replace(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g, (w, at, all) => (Object.prototype.hasOwnProperty.call(sub, w) && !/^\s*\(/.test(all.slice(at + w.length)) ? sub[w] : w));
+        const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
+        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10 }), timeout: 6000 });
+        if (my !== seq) return;
+        const err = (r.messages || []).find((m) => m.type === 'error');
+        if (!r.ok || r.timeout || err || !r.result || /solve\(/.test(r.result)) { msg.textContent = (err && localMessage(err.text)) || tr('The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
+        outs.hidden = false;
+        const shown = String(r.result).replace(/^[≈=]\s*/, '');
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(o.find, expr, (r.approx ? '≈ ' : '= ') + shown, shown));
+        main.append(el('span', { class: 'geo-name', text: o.find }), el('span', { class: 'geo-val', text: o.find + ' = ' + groupText(displayText(shown)) }));
+        main.dataset.value = shown;
+        outs.append(main, el('div', { class: 'tool-acts' },
+          tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す') }, () => { keepResult(expr, (r.approx ? '≈ ' : '= ') + shown); reviewMoment('tool'); }),
+          tapButton({ class: 'btn', text: tr('Copy', 'コピー') }, () => { copyText(ungroupText(shown)); reviewMoment('tool'); })));
+        if (r.units && r.units.dim) outs.append(el('div', { class: 'geo-row phys-row' }, el('span', { class: 'geo-name', text: tr('Units', '単位の確かめ') }), el('span', { class: 'geo-val', text: dimText(r.units.dim) + (quantityName(r.units.dim) ? tr(' (', '（') + quantityName(r.units.dim) + tr(')', '）') : '') })));
+        if (r.mismatch) msg.textContent = mismatchNote(r.mismatch);
+        outs.append(howRow(expr, keyWhere('solve'), 'eqlin'));
+      };
+      const saveOwn = () => {
+        const o = ownState();
+        if (!o.eq.trim() || (o.eq.match(/=/g) || []).length !== 1) { toast(tr('Write a formula with one "=" first', '先に「=」が 1 つの式を書いてください'), 2000); return; }
+        if (!proGate('physics_own')) return;
+        const L = ownFormulas(), name = ownName.value.trim() || o.eq.trim().slice(0, 24);
+        const i = st.id === 'own:new' ? -1 : Number(st.id.slice(4));
+        if (i >= 0 && L[i]) L[i] = { name, eq: o.eq.trim() }; else L.push({ name, eq: o.eq.trim() });
+        store.set('qalc.physics.own', L.slice(0, 50));
+        st.id = 'own:' + (i >= 0 ? i : L.length - 1); o.from = i >= 0 ? i : L.length - 1;
+        save(); fill(); build(); run();
+        toast(tr('Saved in the list of formulas', '公式の一覧に保存しました'), 1800);
+      };
+      sel.addEventListener('change', () => { st.id = sel.value; save(); build(); run(); });
+      fill();
+      p.body.append(el('label', { class: 'geo-size phys-pick' }, el('span', { class: 'geo-lbl', text: tr('Formula', '公式') }), sel), eqEl, findRow, fields, exBtn, ownBox, msg, outs, notes,
+        el('div', { class: 'form-hint', text: tr('Values can be typed with any unit (72 km/h, 30 cm, 2 eV, 27 °C); a number alone has the unit shown beside its box. The answer is in that unit, rounded to as many significant digits as the values typed have (the fewest).', '値はどの単位でも入れられます（72 km/h、30 cm、2 eV、27 °C など）。数だけなら欄の右の単位です。答えはその単位で、入れた値のいちばん少ない有効数字の桁に丸めます。') }));
+      build();
+      p.run = run;
+      run();
+    });
+    p.run && p.run();
+    return p;
+  }
+  // ---- (1.18.0, ⑤ Practice problems; free, a set of problems and their answers printed for a class: QCalc Pro, the key
+  // 'practice_print') The request of 11-29 19:40 and the owner's choice of 11-30 (three levels): a unit (linear equations,
+  // quadratic equations, derivatives) and a level (easy, medium, hard); the answers are whole numbers or simple fractions
+  // (a derivative: f′(x) with whole numbers, or at the hard level the value f′(a)); the engine says whether the answer
+  // typed is the same value (a solution put in as it is typed, 6/4 for 3/2; a derivative at three values of x against
+  // diff(f, x, 1, a)). A wrong answer: the first line of the steps (①, checked by the engine) as a hint, and the steps
+  // and the answer on a tap; the problem is kept on this device and asked again later (every third problem, or "Try the
+  // ones I got wrong"), until it is answered right.
+  const PR_UNITS = () => [['lin', tr('Linear equations', '一次方程式')], ['quad', tr('Quadratic equations', '二次方程式')], ['diff', tr('Derivatives', '微分')]];
+  const PR_LEVELS = () => [[1, tr('Easy', 'やさしい')], [2, tr('Medium', 'ふつう')], [3, tr('Hard', 'むずかしい')]];
+  const PR_REDO = 'qalc.practice.redo', PR_REDO_MAX = 40;
+  // a random number generator with a seed (the tests), else Math.random
+  function prRng(seed) {
+    if (seed === undefined || seed === null) return Math.random;
+    let a = (Number(seed) >>> 0) || 1;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const prGcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; };
+  const prQ = (n, d) => { const g = prGcd(n, d) || 1, s = d < 0 ? -1 : 1; return [s * n / g, s * d / g]; };
+  const prQtext = (q) => (q[0] < 0 ? '−' : '') + Math.abs(q[0]) + (q[1] === 1 ? '' : '/' + q[1]);
+  const PR_SUP = { 2: '²', 3: '³', 4: '⁴', 5: '⁵' };
+  // a sum of terms c·v with their signs ("x² − 5x + 6"); the terms that are 0 left out
+  function prPoly(cs) {
+    let out = '';
+    for (const [c, v] of cs) {
+      if (!c) continue;
+      const n = Math.abs(c), body = v ? (n === 1 ? v : n + v) : String(n);
+      out += out ? (c < 0 ? ' − ' : ' + ') + body : (c < 0 ? '−' : '') + body;
+    }
+    return out || '0';
+  }
+  // one problem: { u, lv, expr (the equation, or f), ask ('x' | 'fx' | 'fa'), ans (the solutions or f′(a), exact), a (the x of f′(a)) }
+  function prMake(u, lv, R) {
+    const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+    const nz = (a, b) => { let v = 0; while (!v) v = ri(a, b); return v; };
+    const pick = (l) => l[Math.floor(R() * l.length)];
+    if (u === 'lin') {
+      if (lv === 1) { const a = ri(2, 9), x = nz(-9, 9), b = nz(-15, 15); return { u, lv, ask: 'x', expr: prPoly([[a, 'x'], [b, '']]) + ' = ' + (a * x + b < 0 ? '−' + Math.abs(a * x + b) : a * x + b), ans: [[x, 1]] }; }
+      if (lv === 2) {
+        const x = nz(-9, 9);
+        if (R() < 0.5) { const a = ri(2, 5), p = nz(-6, 6); let c = a; while (c === a) c = ri(1, 9); const d = a * (x + p) - c * x; return { u, lv, ask: 'x', expr: a + '(' + prPoly([[1, 'x'], [p, '']]) + ') = ' + prPoly([[c, 'x'], [d, '']]), ans: [[x, 1]] }; }
+        let a = 0, c = 0;
+        while (a === c) { a = nz(-9, 9); c = nz(-9, 9); }
+        const b = nz(-12, 12), d = a * x + b - c * x;
+        return { u, lv, ask: 'x', expr: prPoly([[a, 'x'], [b, '']]) + ' = ' + prPoly([[c, 'x'], [d, '']]), ans: [[x, 1]] };
+      }
+      if (R() < 0.5) {
+        // x/p + q = x/r + s (a whole number for x)
+        let p = 0, r = 0;
+        while (p === r) { p = ri(2, 6); r = ri(2, 6); }
+        const L = p * r / prGcd(p, r), x = nz(-4, 4) * L, q = nz(-9, 9), s = x / p + q - x / r;
+        const side = (dd, k) => 'x/' + dd + (k ? (k < 0 ? ' − ' : ' + ') + Math.abs(k) : '');
+        return { u, lv, ask: 'x', expr: side(p, q) + ' = ' + side(r, s), ans: [[x, 1]] };
+      }
+      // a(x − p) = c x + d, x = N / D (a fraction)
+      const D = ri(2, 5);
+      let N = 0;
+      while (N % D === 0) N = nz(-20, 20);
+      const c = ri(1, 5), a = c + D, p = nz(-5, 5), d = N - a * p;
+      return { u, lv, ask: 'x', expr: a + '(' + prPoly([[1, 'x'], [-p, '']]) + ') = ' + prPoly([[c, 'x'], [d, '']]), ans: [prQ(N, D)] };
+    }
+    if (u === 'quad') {
+      let q1 = 1, q2 = 1, p1, p2;
+      if (lv === 1) {
+        if (R() < 0.2) { const m = ri(2, 9); return { u, lv, ask: 'x', expr: 'x² = ' + m * m, ans: [[-m, 1], [m, 1]] }; }
+        p1 = nz(-6, 6); p2 = p1;
+        while (p2 === p1) p2 = nz(-6, 6);
+      } else if (lv === 2) {
+        p1 = ri(-9, 9); p2 = R() < 0.15 ? p1 : ri(-9, 9);
+        if (!p1 && !p2) p2 = 3;
+      } else {
+        q1 = pick([1, 2, 3]); q2 = pick([2, 3]);
+        p1 = 0; while (!p1 || prGcd(p1, q1) !== 1) p1 = nz(-5, 5);
+        p2 = 0; while (!p2 || prGcd(p2, q2) !== 1) p2 = nz(-5, 5);
+      }
+      // (q1 x − p1)(q2 x − p2) = A x² + B x + C
+      const A = q1 * q2, B = -(q1 * p2 + q2 * p1), C = p1 * p2;
+      const r1 = prQ(p1, q1), r2 = prQ(p2, q2), ans = r1[0] * r2[1] === r2[0] * r1[1] ? [r1] : [r1, r2].sort((a, b) => a[0] / a[1] - b[0] / b[1]);
+      let expr = prPoly([[A, 'x²'], [B, 'x'], [C, '']]) + ' = 0';
+      if (lv === 2 && C && R() < 0.5) expr = R() < 0.5 || !B ? prPoly([[1, 'x²'], [B, 'x']]) + ' = ' + (C > 0 ? '−' + C : -C) : 'x(' + prPoly([[1, 'x'], [B, '']]) + ') = ' + (C > 0 ? '−' + C : -C);
+      return { u, lv, ask: 'x', expr, ans };
+    }
+    // derivatives
+    if (lv === 1) {
+      const n = ri(2, 4), m = ri(1, n - 1), a = nz(-6, 6), b = nz(-9, 9), c = ri(-9, 9);
+      return { u, lv, ask: 'fx', expr: prPoly([[a, 'x' + PR_SUP[n]], [b, m === 1 ? 'x' : 'x' + PR_SUP[m]], [c, '']]) };
+    }
+    if (lv === 2) {
+      const a = ri(2, 5), b = nz(-6, 6), n = ri(2, 4), k = ri(1, 3), t = ri(0, 6);
+      const f = [() => '(' + prPoly([[a, 'x'], [b, '']]) + ')' + PR_SUP[n], () => 'sin(' + a + 'x)', () => 'cos(' + a + 'x)', () => 'e^(' + a + 'x)',
+        () => (k === 1 ? 'x' : 'x' + PR_SUP[k]) + ' sin(x)', () => (k === 1 ? 'x' : 'x' + PR_SUP[k]) + ' e^x', () => 'x cos(x)', () => '(x² + ' + Math.abs(b) + ')' + PR_SUP[3]][t]();
+      return { u, lv, ask: 'fx', expr: f };
+    }
+    // the hard level: f′(a), a fraction
+    const t = ri(0, 3), x0 = ri(0, 3);
+    if (t === 0) {
+      let a = 0, b = 0, c = 0, d = 0;
+      while (a * d - b * c === 0 || c * x0 + d === 0) { a = nz(-5, 5); b = nz(-6, 6); c = ri(1, 3); d = nz(-6, 6); }
+      return { u, lv, ask: 'fa', a: x0, expr: '(' + prPoly([[a, 'x'], [b, '']]) + ') / (' + prPoly([[c, 'x'], [d, '']]) + ')', ans: [prQ(a * d - b * c, (c * x0 + d) * (c * x0 + d))] };
+    }
+    if (t === 1) { const k = ri(1, 9), x1 = x0 || 1; return { u, lv, ask: 'fa', a: x1, expr: 'ln(x² + ' + k + ')', ans: [prQ(2 * x1, x1 * x1 + k)] }; }
+    if (t === 2) { const [x1, k, s] = pick([[3, 16, 5], [4, 9, 5], [5, 144, 13], [12, 25, 13], [8, 36, 10], [6, 64, 10]]); return { u, lv, ask: 'fa', a: x1, expr: '√(x² + ' + k + ')', ans: [prQ(x1, s)] }; }
+    let c = 0;
+    while (!c || x0 + c === 0) c = nz(-4, 4);
+    return { u, lv, ask: 'fa', a: x0, expr: 'x² / (' + prPoly([[1, 'x'], [c, '']]) + ')', ans: [prQ(x0 * x0 + 2 * c * x0, (x0 + c) * (x0 + c))] };
+  }
+  // what is asked, and the expression of the steps (①)
+  const prSteps = (P) => (P.u === 'diff' ? 'diff(' + P.expr + ')' : P.expr);
+  function prAsk(P) {
+    if (P.ask === 'x') return { what: tr('Solve the equation', '方程式を解きなさい'), math: P.expr };
+    if (P.ask === 'fx') return { what: tr('Find the derivative f′(x)', '導関数 f′(x) を求めなさい'), math: 'f(x) = ' + P.expr };
+    return { what: trf('Find f′({0})', 'f′({0}) を求めなさい', P.a), math: 'f(x) = ' + P.expr };
+  }
+  // the answer as shown: x = 2, 3; f′(x) = …; f′(1) = 3/4
+  function prAnswer(P) {
+    if (P.ask === 'x') { const l = P.ans.map(prQtext); return l.length === 1 ? 'x = ' + l[0] : trf('x = {0} or x = {1}', 'x = {0}, {1}', l[0], l[1]); }
+    if (P.ask === 'fa') return 'f′(' + P.a + ') = ' + prQtext(P.ans[0]);
+    const b = STEPS.build(STEPS.command(prSteps(P)) || { kind: 'none' });
+    const L = b && b.methods.diff ? b.methods.diff.find((x) => x.ans) : null;
+    return 'f′(x) = ' + (L ? STEPS.lineText(L) : '');
+  }
+  // the parts of an answer typed: "2, −1/2", "x = 2 or x = 3", "2; 3" (the decimal comma read first)
+  function prParts(t) {
+    return toInternal(String(t || '')).split(/\s*(?:,|、|，|;|\bor\b|\boder\b|\bou\b|\bo\b|\by\b|\band\b|\bund\b|\bet\b|또는|或|または|と)\s*/i)
+      .map((s) => s.replace(/^\s*x\s*=\s*/i, '').trim()).filter(Boolean);
+  }
+  // whether the answer typed is right: { ok, some (one of two solutions), msg (it cannot be read), empty }
+  async function prJudge(P, text) {
+    // ("f′(x) = …", "y′ = …", "f′(1) = …" and "x = …" in front are left out)
+    const raw = String(text || '').trim().replace(/^\s*(?:f\s*['′]?\s*\(\s*[\dx.\/−-]*\s*\)|y\s*['′]?)\s*=\s*/i, '');
+    if (!raw) return { empty: true };
+    if (/(?:^|[^A-Za-z_])(?:diff|deriv|derivative|integrate|solve|dsolve|taylor|limit)\s*\(/i.test(raw) || /['′]/.test(raw)) return { msg: tr('Write the answer itself, without diff() or solve()', '答えそのものを書いてください（diff や solve は使わずに）') };
+    if (P.ask === 'fx') {
+      const t = toInternal(raw);
+      const pts = ['0.37', '1.29', '2.63'];
+      const vs = await stepValues(pts.map((p) => `replace(${t}, x, ${p})`).concat(pts.map((p) => `diff(${P.expr}, x, 1, ${p})`)));
+      if (vs.slice(0, 3).some((v) => !v)) return { msg: tr('Check the expression (write it with x)', '式を確かめてください（x を使って書きます）') };
+      return { ok: pts.every((p, j) => { const a = vs[j], b = vs[j + 3]; return !!b && Math.abs(a.re - b.re) + Math.abs(a.im - b.im) <= 1e-9 * Math.max(1, Math.abs(b.re)); }) };
+    }
+    const parts = prParts(raw);
+    if (!parts.length || parts.length > 4 || parts.some((s) => /(?:^|[^A-Za-z_])x(?![A-Za-z_])/.test(s))) return { msg: tr('Write the answer as numbers (2, or 2, 3 for two solutions)', '答えは数で書いてください（2 つなら「2, 3」のように）') };
+    const vs = await stepValues(parts.map((s) => '(' + s + ')'));
+    if (vs.some((v) => !v)) return { msg: tr('Check the answer: it could not be read as a number', '答えを確かめてください（数として読めませんでした）') };
+    const want = P.ans.map((q) => q[0] / q[1]);
+    const near = (v, w) => Math.abs(v.re - w) + Math.abs(v.im) <= 1e-9 * Math.max(1, Math.abs(w));
+    const uniq = vs.filter((v, j) => !vs.slice(0, j).some((w) => Math.abs(w.re - v.re) + Math.abs(w.im - v.im) < 1e-12));
+    const ok = uniq.length === want.length && want.every((w) => uniq.some((v) => near(v, w)));
+    return { ok, some: !ok && want.length > 1 && uniq.some((v) => want.some((w) => near(v, w))) };
+  }
+  // the hint: the first line of the steps after the problem (①), only when the engine agrees with it
+  async function prHint(P) {
+    const expr = prSteps(P), cmd = STEPS.command(expr), b = cmd && STEPS.build(cmd);
+    if (!b) return null;
+    const lines = b.head.concat(b.methods[b.order[0]]).slice(0, 2);
+    if (lines.length < 2) return null;
+    const job = stepJob({ expr, result: 'x', base: 10, msgs: [] });
+    if (!job) return null;
+    const ok = await stepCheck(job, lines, () => true);
+    return ok && ok[1] ? { why: lines[1].why, text: STEPS.lineText(lines[1]) } : null;
+  }
+  const prRedo = () => { const l = store.get(PR_REDO, null); return Array.isArray(l) ? l.filter((P) => P && typeof P.expr === 'string' && P.u && P.ask) : []; };
+  function prRedoAdd(P) { const l = prRedo().filter((x) => x.expr !== P.expr); l.push({ u: P.u, lv: P.lv, ask: P.ask, expr: P.expr, ans: P.ans, a: P.a }); store.set(PR_REDO, l.slice(-PR_REDO_MAX)); }
+  function prRedoDel(P) { store.set(PR_REDO, prRedo().filter((x) => x.expr !== P.expr)); }
+  // ---- the page printed for a class (QCalc Pro): 10 problems with room to work, and the answers on a page of their own
+  let prLastPrint = '';
+  function prPrintPage(u, lv, list) {
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const unit = (PR_UNITS().find((x) => x[0] === u) || [])[1], level = (PR_LEVELS().find((x) => x[0] === lv) || [])[1];
+    const title = trf('QCalc practice: {0} ({1})', 'QCalc 練習問題：{0}（{1}）', unit, level);
+    const q = list.map((P) => { const a = prAsk(P); return '<li><div class="w">' + esc(a.what) + '</div><div class="m">' + esc(toDisplay(a.math)) + '</div></li>'; }).join('');
+    const ans = list.map((P) => '<li>' + esc(toDisplay(prAnswer(P))) + '</li>').join('');
+    return { title, html: '<!doctype html><html lang="' + esc(document.documentElement.lang || 'en') + '"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>'
+      + 'body{font-family:sans-serif;margin:16mm 18mm;color:#000}h1{font-size:17pt;margin:0 0 4mm}.who{font-size:11pt;margin:0 0 8mm}'
+      + 'ol{padding-left:8mm}ol.q li{margin:0 0 20mm;page-break-inside:avoid}.w{font-size:10pt;color:#444}.m{font-size:15pt;margin-top:1mm}'
+      + '.ans{page-break-before:always}.ans h2{font-size:15pt}.ans li{font-size:13pt;margin:0 0 3mm}.foot{font-size:9pt;color:#666;margin-top:6mm}'
+      + '</style></head><body><h1>' + esc(title) + '</h1><p class="who">' + esc(tr('Name: ______________________   Date: ____________', '名前：＿＿＿＿＿＿＿＿＿＿　日付：＿＿＿＿＿＿')) + '</p><ol class="q">' + q
+      + '</ol><section class="ans"><h2>' + esc(trf('Answers: {0}', '答え：{0}', title)) + '</h2><ol>' + ans + '</ol><p class="foot">' + esc(tr('Made with QCalc; every answer was worked out with its calculation engine', 'QCalc で作りました。答えは計算エンジンで確かめています')) + '</p></section></body></html>' };
+  }
+  async function prPrint(u, lv) {
+    if (!proGate('practice_print')) return;
+    const list = [], seen = new Set();
+    for (let i = 0; list.length < 10 && i < 200; i++) { const P = prMake(u, lv, Math.random); if (!seen.has(P.expr)) { seen.add(P.expr); list.push(P); } }
+    const { title, html } = prPrintPage(u, lv, list);
+    prLastPrint = html;
+    reviewMoment('tool');
+    if (window.QalcNative && QalcNative.printHtml) { QalcNative.printHtml(title, html); return; }
+    toast(tr('Printing works in the app (Android: print, or save as PDF)', '印刷はアプリで使えます（Android の印刷、または PDF に保存）'), 2600);
+  }
+  function openPracticeTool() {
+    const p = panel('practice', tr('Practice problems', '練習問題'), (p) => {
+      const saved = store.get('qalc.tool.practice', null) || {};
+      const st = { u: ['lin', 'quad', 'diff'].indexOf(saved.u) >= 0 ? saved.u : 'lin', lv: [1, 2, 3].indexOf(saved.lv) >= 0 ? saved.lv : 1 };
+      const save = () => store.set('qalc.tool.practice', st);
+      let P = null, served = 0, tried = false, right = 0, done = 0, seq = 0;
+      const seg = (items, get, set, label) => {
+        const box = el('span', { class: 'seg mini', role: 'group', 'aria-label': label });
+        const draw = () => { for (const b of box.children) { const on = String(get()) === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); } };
+        for (const [v, name] of items) box.append(tapButton({ 'data-v': String(v), text: name }, () => { set(v); draw(); save(); next(); }));
+        draw();
+        return box;
+      };
+      const unitSeg = seg(PR_UNITS(), () => st.u, (v) => { st.u = v; }, tr('Topic', '単元'));
+      const levelSeg = seg(PR_LEVELS(), () => st.lv, (v) => { st.lv = v; }, tr('Difficulty', '難しさ'));
+      const badge = el('div', { class: 'pr-badge', hidden: true, text: tr('A problem you got wrong, once more', 'まちがえた問題をもう一度') });
+      const what = el('div', { class: 'pr-what' }), math = el('div', { class: 'pr-math' });
+      const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', class: 'pr-in', 'aria-label': tr('Your answer', 'あなたの答え') });
+      const bCheck = tapButton({ class: 'btn pr-check', text: tr('Check', '答え合わせ') }, () => check());
+      const bNext = tapButton({ class: 'btn pr-next', text: tr('Next problem', '次の問題') }, () => next());
+      const res = el('div', { class: 'pr-res', 'aria-live': 'polite' });
+      const hint = el('div', { class: 'pr-hint', hidden: true });
+      const bSteps = tapButton({ class: 'btn pr-steps', text: tr('Steps', '途中式'), hidden: true }, () => { if (P) openSteps({ expr: prSteps(P), result: 'x', base: 10, msgs: [], angle: 'rad' }); });
+      const bShow = tapButton({ class: 'btn pr-show', text: tr('Show the answer', '答えを見る'), hidden: true }, () => { if (P) { res.textContent = ''; res.append(el('div', { class: 'pr-ans', text: toDisplay(prAnswer(P)) })); bShow.hidden = true; showHow(P); } });
+      const score = el('div', { class: 'pr-score' });
+      const bRedo = tapButton({ class: 'area-chip pr-redo', hidden: true }, () => next(true));
+      // ((1.18.0, 11-30 06:43) the card of the topic, at any time; once answered, the same problem done at once in the input field)
+      const bCard = tapButton({ class: 'btn pr-card-btn', text: '📖', title: tr('The math of this', 'この計算の数学'), 'aria-label': tr('The math of this', 'この計算の数学') }, () => openCard(PR_CARD[st.u]));
+      const howBox = el('div', { class: 'pr-how', hidden: true });
+      const showHow = (Pn) => { howBox.textContent = ''; howBox.append(howRow(prHow(Pn), keyWhere(Pn.u === 'diff' ? 'd/dx' : 'solve'), PR_CARD[Pn.u])); howBox.hidden = false; };
+      const bPrint = tapButton({ class: 'btn pr-print', text: tr('Print 10 problems and their answers', '10 問と答えを印刷') + (PRO_GATES.practice_print === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => prPrint(st.u, st.lv));
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+      inp.addEventListener('input', () => inp.removeAttribute('aria-invalid'));
+      function drawScore() {
+        const n = prRedo().length;
+        score.textContent = trf('Right the first time: {0} of {1}', '1 回目で正解：{1} 問中 {0} 問', right, done) + (n ? tr(' · ', '・') + trf('to try again: {0}', 'もう一度出す問題：{0} 問', n) : '');
+        bRedo.hidden = !n;
+        bRedo.textContent = trf('Try the ones I got wrong ({0})', 'まちがえた問題を解く（{0}）', n);
+      }
+      function next(redo) {
+        const my = ++seq;
+        const l = prRedo(), mine = l.filter((x) => x.u === st.u && x.lv === st.lv);
+        served++;
+        if (redo && l.length) { P = mine[0] || l[0]; st.u = P.u; st.lv = P.lv; save(); }
+        else P = mine.length && served % 3 === 0 ? mine[0] : prMake(st.u, st.lv, Math.random);
+        P.redo = l.some((x) => x.expr === P.expr);
+        for (const box of [unitSeg, levelSeg]) for (const b of box.children) { const on = b.dataset.v === String(box === unitSeg ? st.u : st.lv); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+        tried = false;
+        const a = prAsk(P);
+        what.textContent = a.what;
+        math.textContent = toDisplay(a.math);
+        badge.hidden = !P.redo;
+        inp.value = ''; inp.removeAttribute('aria-invalid');
+        inp.placeholder = P.ask === 'fx' ? tr('e.g. 3x^2 − 2x', '例：3x^2 − 2x') : P.ask === 'fa' ? tr('a number, e.g. 3/4', '数（例：3/4）') : toDisplay(tr('e.g. 3, or 2, −1/2 for two', '例：3（2 つなら 2, −1/2）'));
+        res.textContent = ''; hint.hidden = true; hint.textContent = ''; bSteps.hidden = true; bShow.hidden = true; howBox.hidden = true; howBox.textContent = '';
+        drawScore();
+        return my;
+      }
+      async function check() {
+        if (!P) return;
+        const my = seq, Pn = P;
+        res.textContent = tr('Checking…', '確かめています…');
+        let r;
+        try { r = await prJudge(Pn, inp.value); } catch (e) { r = { msg: tr('Could not calculate', '計算できませんでした') }; }
+        if (my !== seq) return;
+        res.textContent = '';
+        if (r.empty) { res.append(el('div', { class: 'pr-msg', text: tr('Type your answer first', '先に答えを入れてください') })); inp.focus(); return; }
+        if (r.msg) { inp.setAttribute('aria-invalid', 'true'); res.append(el('div', { class: 'pr-msg', text: r.msg })); return; }
+        if (!tried) { tried = true; done++; if (r.ok) right++; }
+        if (r.ok) {
+          if (Pn.redo) prRedoDel(Pn);
+          res.append(el('div', { class: 'pr-ok', text: '✓ ' + tr('Right!', '正解です！') + '　' + toDisplay(prAnswer(Pn)) }));
+          hint.hidden = true; bShow.hidden = true; bSteps.hidden = false;
+          showHow(Pn);
+          drawScore();
+          reviewMoment('tool');
+          return;
+        }
+        prRedoAdd(Pn); Pn.redo = true;
+        res.append(el('div', { class: 'pr-bad', text: '✗ ' + (r.some ? tr('One of them is right: there is another solution', '1 つは合っています。もう 1 つの解があります') : tr('Not quite: try again', 'ちがいます。もう一度考えてみましょう')) }));
+        bSteps.hidden = false; bShow.hidden = false;
+        drawScore();
+        const h = await prHint(Pn);
+        if (my !== seq || !h) return;
+        hint.textContent = '';
+        hint.append(el('div', { class: 'pr-hint-h', text: tr('Hint: the first line of the steps', 'ヒント：途中式の最初の 1 行') }), el('div', { class: 'st-why', text: h.why }), el('div', { class: 'pr-hint-m', text: toDisplay(h.text) }));
+        hint.hidden = false;
+      }
+      p.body.append(
+        el('div', { class: 'geo-size tool-choice pr-choice' }, el('span', { class: 'geo-lbl', text: tr('Topic', '単元') }), unitSeg),
+        el('div', { class: 'geo-size tool-choice pr-choice' }, el('span', { class: 'geo-lbl', text: tr('Difficulty', '難しさ') }), levelSeg),
+        el('div', { class: 'pr-card' }, badge, what, math, inp, el('div', { class: 'tool-acts pr-acts' }, bCheck, bNext, bCard), res, hint, el('div', { class: 'tool-acts pr-acts2' }, bSteps, bShow), howBox),
+        el('div', { class: 'pr-foot' }, score, bRedo),
+        el('div', { class: 'tool-acts pr-print-row' }, bPrint),
+        el('div', { class: 'form-hint', text: tr('The answers are whole numbers or fractions (1/2); two solutions as 2, 3. The engine checks whether your answer is the same value. The problems you get wrong are kept on this device only and asked again later.', '答えは整数か分数（1/2 など）で入れます。解が 2 つなら「2, 3」のように。あなたの答えが同じ値かどうかを、エンジンが確かめます。まちがえた問題はこの端末にだけ残して、あとでもう一度出します。') }));
+      p.next = next;
+      next();
+    });
+    return p;
+  }
+  if (window.QalcDev && !window.QalcNative) window.QalcPractice = { make: (u, lv, seed) => prMake(u, lv, prRng(seed)), judge: (P, t) => prJudge(P, t), hint: (P) => prHint(P), answer: (P) => prAnswer(P), ask: (P) => prAsk(P), steps: (P) => prSteps(P), page: (u, lv, list) => prPrintPage(u, lv, list), lastPrint: () => prLastPrint, redo: () => prRedo() };
+  const LEARN_CARDS = () => [
+    { id: 'order', lv: 'jh', t: tr('Order of operations', '計算の順序'), one: tr('Parentheses first, then powers, then × and ÷, then + and − from left to right.', 'かっこ → 累乗 → × と ÷ → + と − の順に、左から計算します。'), life: tr('Three cakes at 300 and a drink at 150: 3 × 300 + 150 = 1050.', 'ケーキ 300 円を 3 個と飲み物 150 円：3 × 300 + 150 = 1050 円。'), f: '2 + 3 × 4 = 2 + 12 = 14', ex: ['2 + 3 × 4', '(2 + 3) × 4', '6 / 2 × 3'], err: tr('Working from left to right only: 2 + 3 × 4 is 14, not 20.', '左から順に計算してしまう：2 + 3 × 4 は 20 ではなく 14。'), rel: ['neg', 'pow', 'frac'] },
+    { id: 'neg', lv: 'jh', t: tr('Negative numbers', '正負の数'), one: tr('A number below 0. Minus times minus is plus.', '0 より小さい数。マイナス × マイナスはプラスです。'), life: tr('3 °C at noon and 8 degrees colder at night: 3 − 8 = −5 °C.', '昼 3 °C、夜は 8 度下がる：3 − 8 = −5 °C。'), f: '(−3) × (−4) = 12,   −2² = −(2²) = −4', ex: ['-3 - 5', '(-3) × (-4)', '-2^2'], err: tr('−2² is −4: the square comes before the minus. (−2)² is 4.', '−2² は −4（2 乗が先）。(−2)² は 4。'), rel: ['order', 'abs', 'pow'] },
+    { id: 'frac', lv: 'jh', t: tr('Fractions', '分数'), one: tr('A part of a whole: the top counts the parts, the bottom says into how many the whole is cut.', '全体を何等分したうちのいくつか。上が個数、下が分け方です。'), life: tr('A pizza in 8 slices, you eat 3: 3/8 of it.', '8 切れのピザを 3 切れ食べた：3/8。'), f: 'a/b + c/d = (ad + bc) / (bd)', ex: ['1/3 + 1/6', '(2/3) / (4/9)', '3/8 × 40'], err: tr('Adding the tops and the bottoms: 1/2 + 1/3 is 5/6, not 2/5.', '分子どうし・分母どうしを足す：1/2 + 1/3 は 2/5 ではなく 5/6。'), rel: ['gcd', 'percent', 'order'] },
+    { id: 'percent', lv: 'jh', t: tr('Percent (%)', 'パーセント（%）'), one: tr('Per hundred: 15% is 15/100 = 0.15.', '100 あたりいくつか。15% は 15/100 = 0.15。'), life: tr('30% off 2000: 2000 × (1 − 0.3) = 1400.', '2000 円の 3 割引：2000 × (1 − 0.3) = 1400 円。'), f: 'x% = x / 100,   A + B% = A × (1 + B/100)', ex: ['200 × 15%', '50 + 10%', '2000 × (1 - 30%)'], err: tr('20% off and then 20% more is not the first price: 100 → 80 → 96.', '20% 引いてから 20% 足しても元に戻らない：100 → 80 → 96。'), rel: ['frac', 'price', 'pnl'] },
+    { id: 'pow', lv: 'jh', t: tr('Powers', '累乗'), one: tr('aⁿ is a multiplied by itself n times.', 'aⁿ は a を n 回かけた数です。'), life: tr('A sheet folded 10 times is 2¹⁰ = 1024 sheets thick.', '紙を 10 回折ると 2¹⁰ = 1024 枚分の厚さ。'), f: 'aᵐ × aⁿ = aᵐ⁺ⁿ,   a⁰ = 1,   a⁻ⁿ = 1 / aⁿ', ex: ['2^10', '10^(-3)', '2^0.5'], err: tr('2³ is 2 × 2 × 2 = 8, not 2 × 3 = 6.', '2³ は 2 × 3 = 6 ではなく 2 × 2 × 2 = 8。'), rel: ['sqrt', 'sci', 'log'], g: ['2^x', -3, 3] },
+    { id: 'sqrt', lv: 'jh', t: tr('Square root (√)', '平方根（√）'), one: tr('√a is the number (not negative) whose square is a.', '√a は 2 乗すると a になる数（負でないほう）です。'), life: tr('A square room of 50 m² has sides of √50 ≈ 7.07 m.', '50 m² の正方形の部屋の 1 辺は √50 ≈ 7.07 m。'), f: '(√a)² = a,   √(ab) = √a × √b  (a, b ≥ 0)', ex: ['sqrt(2)', 'sqrt(144)', 'sqrt(8)'], err: tr('√(a + b) is not √a + √b: √(9 + 16) = 5, but 3 + 4 = 7.', '√(a + b) ≠ √a + √b：√(9 + 16) = 5 だが 3 + 4 = 7。'), rel: ['pow', 'pythag', 'cbrt'], g: ['sqrt(x)', 0, 9] },
+    { id: 'cbrt', lv: 'jh', t: tr('Cube root (∛)', '立方根（∛）'), one: tr('∛a is the number whose cube is a; negative numbers have one too.', '∛a は 3 乗すると a になる数。負の数にもあります。'), life: tr('A cube that holds 1 L (1000 cm³) has sides of ∛1000 = 10 cm.', '1 L（1000 cm³）入る立方体の 1 辺は ∛1000 = 10 cm。'), f: '(∛a)³ = a,   ∛(−8) = −2', ex: ['cbrt(27)', 'cbrt(-8)', 'cbrt(1000)'], err: tr('(−8)^(1/3) can be a complex number on calculators; ∛ gives the real −2.', '(−8)^(1/3) は電卓では複素数になることがある。∛ なら実数の −2。'), rel: ['sqrt', 'pow', 'solids'], g: ['cbrt(x)', -8, 8] },
+    { id: 'pi', lv: 'jh', t: tr('Pi (π)', '円周率（π）'), one: tr('The length around a circle divided by its width: always 3.14159…', '円周 ÷ 直径。どの円でも 3.14159… です。'), life: tr('A bicycle wheel 70 cm wide moves π × 70 ≈ 220 cm in one turn.', '直径 70 cm の自転車の車輪は 1 回転で π × 70 ≈ 220 cm 進む。'), f: 'C = 2πr,   S = πr²', ex: ['pi', '2 × pi × 5', 'pi × 5^2'], err: tr('Using the diameter for r: the area of a circle 10 wide is π × 5², not π × 10².', '直径を r に使う：直径 10 の円の面積は π × 10² ではなく π × 5²。'), rel: ['flat', 'rad', 'solids'] },
+    { id: 'abs', lv: 'jh', t: tr('Absolute value |x|', '絶対値 |x|'), one: tr('How far a number is from 0, without its sign.', '0 からの距離。符号をとった大きさです。'), life: tr('From −3 °C to 7 °C is |7 − (−3)| = 10 degrees.', '−3 °C から 7 °C までは |7 − (−3)| = 10 度。'), f: '|x| = x (x ≥ 0),  −x (x < 0)', ex: ['abs(-7)', 'abs(3 - 10)', 'abs(3 + 4i)'], err: tr('|a + b| is not always |a| + |b|: |3 + (−5)| = 2, but 3 + 5 = 8.', '|a + b| はいつも |a| + |b| ではない：|3 + (−5)| = 2、3 + 5 = 8。'), rel: ['neg', 'complex'], g: ['abs(x)', -5, 5] },
+    { id: 'round', lv: 'jh', t: tr('Rounding and significant digits', '四捨五入と有効数字'), one: tr('Keep the digits that mean something; 5 and up rounds up.', '意味のある桁だけ残します。5 以上は切り上げます。'), life: tr('A ruler marked in mm: 12.3 cm has 3 significant digits.', 'mm 目盛りの定規で 12.3 cm と読めば有効数字 3 桁。'), f: 'round(2.5) = 3,   trunc(−2.7) = −2', ex: ['round(2.5)', 'round(3.14159 × 100) / 100', 'trunc(-2.7)'], err: tr('Rounding in the middle of a calculation: keep all digits and round the answer.', '途中で丸める：途中はすべての桁で計算し、答えだけ丸めます。'), rel: ['sci', 'frac'] },
+    { id: 'gcd', lv: 'jh', t: tr('Greatest common divisor and least common multiple', '最大公約数と最小公倍数'), one: tr('The largest number dividing both, and the smallest number both divide.', '両方を割り切る最大の数と、両方で割り切れる最小の数です。'), life: tr('Buses every 12 and 18 minutes leave together again after lcm = 36 minutes.', '12 分おきと 18 分おきのバスは、最小公倍数の 36 分後にまた同時に出る。'), f: 'gcd(a, b) × lcm(a, b) = a × b', ex: ['gcd(12, 18)', 'lcm(12, 18)', 'gcd(84, 126)'], err: tr('Mixing them up: the lcm is never smaller than the numbers, the gcd never larger.', '取り違える：最小公倍数は元の数より小さくならず、最大公約数は大きくならない。'), rel: ['factors', 'frac', 'mod'] },
+    { id: 'factors', lv: 'jh', t: tr('Prime factorization', '素因数分解'), one: tr('Every whole number above 1 is a product of primes in only one way.', '1 より大きい整数は、素数のかけ算でただ 1 通りに表せます。'), life: tr('360 = 2³ × 3² × 5: so 360 has (3+1)(2+1)(1+1) = 24 divisors.', '360 = 2³ × 3² × 5：約数は (3+1)(2+1)(1+1) = 24 個。'), f: '360 = 2³ × 3² × 5', ex: ['360 to factors', 'isprime(97)', '1001 to factors'], err: tr('1 is not a prime; 2 is the only even prime.', '1 は素数ではない。偶数の素数は 2 だけ。'), rel: ['gcd', 'mod'] },
+    { id: 'mod', lv: 'jh', t: tr('Remainder (mod)', '余り（mod）'), one: tr('What is left after dividing whole numbers.', '整数どうしで割ったときの残りです。'), life: tr('100 days after a Monday: 100 mod 7 = 2, so a Wednesday.', '月曜の 100 日後：100 mod 7 = 2 なので水曜日。'), f: 'a = b × q + r,   0 ≤ r < b', ex: ['mod(17, 5)', 'mod(100, 7)', 'mod(-7, 3)'], err: tr('With negative numbers: mod(−7, 3) is 2 here (−7 = 3 × (−3) + 2), not −1.', '負の数：ここでは mod(−7, 3) は −1 ではなく 2（−7 = 3 × (−3) + 2）。'), rel: ['gcd', 'date'] },
+    { id: 'eqlin', lv: 'jh', t: tr('Linear equations', '一次方程式'), one: tr('Find the x that makes both sides equal; do the same thing to both sides.', '両辺が等しくなる x を求めます。両辺に同じことをします。'), life: tr('A taxi: 500 to start and 100 per km; 1700 paid: 500 + 100x = 1700, x = 12 km.', 'タクシー：初乗り 500 円、1 km 100 円で 1700 円：500 + 100x = 1700、x = 12 km。'), f: 'ax + b = c  →  x = (c − b) / a', ex: ['solve(500 + 100x = 1700)', 'solve(3(x - 2) = x + 4)'], err: tr('Not changing the sign when a term moves to the other side.', '移項するときに符号を変え忘れる。'), rel: ['system', 'quad', 'practice'] },
+    { id: 'system', lv: 'jh', t: tr('Systems of equations', '連立方程式'), one: tr('Two unknowns need two equations; remove one unknown to find the other.', '未知数が 2 つなら式も 2 つ。1 つを消してもう 1 つを求めます。'), life: tr('10 tickets, adults 800 and children 500, 6500 in all: x + y = 10, 800x + 500y = 6500.', '大人 800 円、子ども 500 円で 10 枚 6500 円：x + y = 10、800x + 500y = 6500。'), f: 'x + y = 10,  800x + 500y = 6500  →  x = 5, y = 5', ex: ['multisolve([x + y = 10, 800x + 500y = 6500], [x, y])', 'multisolve([x + y = 10, x - y = 2], [x, y])'], err: tr('Checking only one equation: put the answer into both.', '片方の式だけで確かめる：答えは両方の式に入れて確かめます。'), rel: ['eqlin', 'matrix'] },
+    { id: 'graph', lv: 'jh', t: tr('Functions and graphs', '関数とグラフ'), one: tr('y = f(x) gives one y for each x; the points (x, y) draw the graph.', 'y = f(x) は x ごとに y が 1 つ決まる式。点 (x, y) を集めるとグラフになります。'), life: tr('A phone plan: 1000 a month plus 200 per GB: y = 200x + 1000, a straight line.', 'スマホ料金：月 1000 円 + 1 GB 200 円：y = 200x + 1000 は直線。'), f: 'y = ax + b  (a: slope, b: where it meets the y axis)', ex: ['200 × 3 + 1000', 'solve(200x + 1000 = 2400)'], err: tr('Mixing up x and y when reading a point (3, 7): x = 3 across, y = 7 up.', '点 (3, 7) の読み違い：横が x = 3、縦が y = 7。'), rel: ['eqlin', 'quad', 'graph3d'], g: ['2x + 1', -4, 4] },
+    { id: 'pythag', lv: 'jh', t: tr('Pythagorean theorem', '三平方の定理'), one: tr('In a right triangle, a² + b² = c², with c the longest side.', '直角三角形では a² + b² = c²（c は斜辺）。'), life: tr('A TV 88 cm wide and 50 cm high: the diagonal is √(88² + 50²) ≈ 101 cm (40 inches).', '幅 88 cm、高さ 50 cm のテレビの対角線は √(88² + 50²) ≈ 101 cm（40 型）。'), f: 'c = √(a² + b²)', ex: ['sqrt(3^2 + 4^2)', 'hypot(88, 50)', 'sqrt(13^2 - 5^2)'], err: tr('It holds only with a right angle, and c must be the side opposite it.', '直角があるときだけ。c は直角の向かいの辺。'), rel: ['sqrt', 'sin', 'flat'] },
+    { id: 'units', lv: 'jh', t: tr('Converting units', '単位の換算'), one: tr('Multiply by a factor that equals 1 (1 km = 1000 m); temperatures also add an offset.', '1 に等しい比（1 km = 1000 m）をかけます。温度はずれも足します。'), life: tr('A 5 km run is about 3.11 miles; 100 °F is about 37.8 °C.', '5 km 走は約 3.11 マイル。100 °F は約 37.8 °C。'), f: '°C = (°F − 32) × 5/9,   1 mi = 1.609344 km', ex: ['5 km to mi', '100 °F to °C', '1 kWh to J'], err: tr('°F to °C is not only a factor: (100 − 32) × 5/9, not 100 × 5/9.', '°F → °C は比だけではない：100 × 5/9 ではなく (100 − 32) × 5/9。'), rel: ['sci', 'physics'], tool: 'convert' },
+    { id: 'expand', lv: 'jh', t: tr('Expanding and factoring', '展開と因数分解'), one: tr('Expanding opens the parentheses; factoring writes a sum as a product again.', '展開はかっこを外すこと、因数分解は和をかけ算の形に戻すことです。'), life: tr('98 × 102 = (100 − 2)(100 + 2) = 10000 − 4 = 9996, in your head.', '98 × 102 = (100 − 2)(100 + 2) = 10000 − 4 = 9996（暗算できる）。'), f: '(a + b)(a − b) = a² − b²,   (a + b)² = a² + 2ab + b²', ex: ['98 × 102', '(x^2 - 1) to factors', '(x^2 + 5x + 6) to factors'], err: tr('(a + b)² is not a² + b²: the middle term 2ab is forgotten.', '(a + b)² を a² + b² としてしまう（2ab を忘れる）。'), rel: ['quad', 'factors'] },
+    { id: 'flat', lv: 'jh', t: tr('Areas of flat shapes', '平面図形の面積'), one: tr('How many unit squares cover a shape: a triangle is half of a rectangle.', '単位の正方形が何個分か。三角形は長方形の半分です。'), life: tr('A room 3.6 m × 2.7 m is 9.72 m², about 6 tatami mats.', '3.6 m × 2.7 m の部屋は 9.72 m²、約 6 畳。'), f: tr('triangle ½ × base × height, trapezoid ½(a + b)h, circle πr²', '三角形 ½ × 底辺 × 高さ、台形 ½(a + b)h、円 πr²'), ex: ['3.6 × 2.7', '1/2 × 6 × 4', 'pi × 3^2'], err: tr('Using a slanted side instead of the height in ½ × base × height.', '½ × 底辺 × 高さ で、高さの代わりに斜めの辺を使う。'), rel: ['pi', 'pythag', 'solids'], tool: 'flat' },
+    { id: 'solids', lv: 'jh', t: tr('Volumes of solids', '立体の体積'), one: tr('A prism is base × height; a cone or pyramid is a third of that.', '柱体は 底面積 × 高さ、錐体はその 1/3 です。'), life: tr('A cup 8 cm wide and 10 cm high holds π × 4² × 10 ≈ 503 mL.', '直径 8 cm、高さ 10 cm のコップは π × 4² × 10 ≈ 503 mL。'), f: tr('cylinder πr²h, cone ⅓πr²h, sphere ⁴⁄₃πr³', '円柱 πr²h、円錐 ⅓πr²h、球 ⁴⁄₃πr³'), ex: ['pi × 4^2 × 10', '1/3 × pi × 3^2 × 4', '4/3 × pi × 2^3'], err: tr('Forgetting the ⅓ of a cone, or using the diameter as r.', '錐体の ⅓ を忘れる、直径を r に使う。'), rel: ['flat', 'pi', 'tanks'], tool: 'solids' },
+    { id: 'sin', lv: 'hs', t: tr('Sine (sin)', 'サイン（sin）'), one: tr('In a right triangle, the side opposite the angle divided by the longest side; on a circle, the height.', '直角三角形で 向かいの辺 ÷ 斜辺。円の上では点の高さです。'), life: tr('A ramp 4 m long at 5°: it rises 4 × sin 5° ≈ 0.35 m.', '長さ 4 m、5° のスロープは 4 × sin 5° ≈ 0.35 m 上がる。'), f: 'sin θ = a / c,   sin²θ + cos²θ = 1', ex: ['sin(30°)', '4 × sin(5°)', 'sin(pi/6 rad)'], err: tr('Degrees and radians: sin(30) in radians is −0.988, not 0.5; write 30°.', '度とラジアン：ラジアンの sin(30) は 0.5 ではなく −0.988。30° と書きます。'), rel: ['cos', 'tan', 'rad'], g: ['sin(x)', -7, 7] },
+    { id: 'cos', lv: 'hs', t: tr('Cosine (cos)', 'コサイン（cos）'), one: tr('The side next to the angle divided by the longest side; on a circle, the distance across.', '隣の辺 ÷ 斜辺。円の上では点の横の位置です。'), life: tr('A ladder 5 m long at 70° stands cos 70° × 5 ≈ 1.7 m from the wall.', '長さ 5 m のはしごを 70° に立てると、壁から 5 × cos 70° ≈ 1.7 m。'), f: 'cos θ = b / c,   c² = a² + b² − 2ab cos C', ex: ['cos(60°)', '5 × cos(70°)', 'cos(0°)'], err: tr('cos 60° is 1/2 and sin 60° is √3/2: not the other way round.', 'cos 60° は 1/2、sin 60° は √3/2（逆にしない）。'), rel: ['sin', 'tan', 'pythag'], g: ['cos(x)', -7, 7] },
+    { id: 'tan', lv: 'hs', t: tr('Tangent (tan)', 'タンジェント（tan）'), one: tr('The opposite side divided by the side next to the angle: the steepness of a slope.', '向かいの辺 ÷ 隣の辺。坂の傾きの大きさです。'), life: tr('You stand 20 m from a tree and look up at 35°: it is 20 × tan 35° ≈ 14 m tall.', '木から 20 m 離れて 35° 見上げると、高さは 20 × tan 35° ≈ 14 m。'), f: 'tan θ = sin θ / cos θ', ex: ['tan(45°)', '20 × tan(35°)', 'tan(60°)'], err: tr('tan 90° has no value: the slope is straight up.', 'tan 90° は値がない（真上を向いている）。'), rel: ['sin', 'cos', 'asin'], g: ['tan(x)', -4.5, 4.5] },
+    { id: 'asin', lv: 'hs', t: tr('Inverse trigonometric functions', '逆三角関数'), one: tr('They give the angle back: asin(0.5) is 30°.', '値から角度を求めます：asin(0.5) は 30°。'), life: tr('A road rises 1 m every 10 m: its angle is atan(0.1) ≈ 5.7°.', '10 m 進んで 1 m 上がる道の角度は atan(0.1) ≈ 5.7°。'), f: 'θ = asin(a / c) = atan(a / b)', ex: ['asin(0.5) to deg', 'atan(0.1) to deg', 'acos(0.5) to deg'], err: tr('asin only takes values from −1 to 1; sin⁻¹ means asin, not 1/sin.', 'asin は −1 〜 1 だけ。sin⁻¹ は asin のことで 1/sin ではない。'), rel: ['sin', 'tan', 'rad'], g: ['atan(x)', -6, 6] },
+    { id: 'rad', lv: 'hs', t: tr('Degrees and radians', '度とラジアン'), one: tr('A full turn is 360° or 2π radians; a radian is the angle of an arc as long as the radius.', '1 回転は 360°、つまり 2π ラジアン。半径と同じ長さの弧の角が 1 ラジアン。'), life: tr('Calculus (derivatives of sin and cos) uses radians: the setting RAD.', '微分・積分（sin や cos の微分）はラジアンで考えます：設定の RAD。'), f: '180° = π rad,   x° = x × π / 180 rad', ex: ['30° to rad', 'pi rad to deg', '1 rad to deg'], err: tr('Leaving the setting in degrees for calculus: diff(sin(x)) gets a factor π/180.', '度のまま微分する：diff(sin(x)) に π/180 が付く。'), rel: ['sin', 'pi', 'diff'] },
+    { id: 'log', lv: 'hs', t: tr('Logarithm (log₁₀)', '常用対数（log₁₀）'), one: tr('log₁₀ x asks: 10 to which power is x? It counts the digits.', 'log₁₀ x は「10 を何乗すると x か」。桁数を数えます。'), life: tr('Earthquakes and sound: 10 times stronger is +1 magnitude, +10 dB.', '地震や音：10 倍強いとマグニチュード +1、+10 dB。'), f: '10ˣ = y  ⇔  x = log₁₀ y,   log(ab) = log a + log b', ex: ['log10(1000)', 'log10(2)', 'log10(2^30)'], err: tr('log(a + b) is not log a + log b; only a product splits into a sum.', 'log(a + b) は log a + log b ではない。和になるのは積のとき。'), rel: ['ln', 'pow', 'sci'], g: ['log10(x)', 0.05, 10] },
+    { id: 'ln', lv: 'hs', t: tr('Natural logarithm (ln) and e', '自然対数（ln）と e'), one: tr('ln x asks: e (2.71828…) to which power is x?', 'ln x は「e（2.71828…）を何乗すると x か」。'), life: tr('Money doubles at 7% a year in ln 2 / ln 1.07 ≈ 10.2 years.', '年 7% で増えるお金が 2 倍になるのは ln 2 / ln 1.07 ≈ 10.2 年。'), f: 'eˣ = y  ⇔  x = ln y,   (ln x)′ = 1 / x', ex: ['ln(e^2)', 'ln(2) / ln(1.07)', 'e'], err: tr('ln of 0 or of a negative number has no real value.', '0 や負の数の ln は実数の値がない。'), rel: ['log', 'exp', 'savings'], g: ['ln(x)', 0.05, 10] },
+    { id: 'exp', lv: 'hs', t: tr('Exponential function (eˣ)', '指数関数（eˣ）'), one: tr('Growth that is proportional to what is there: it doubles again and again.', '今ある量に比例して増える変化。倍々で増えます。'), life: tr('Bacteria doubling every hour: 100 become 100 × 2¹⁰ = 102400 in 10 hours.', '1 時間で 2 倍になる細菌：100 個が 10 時間で 100 × 2¹⁰ = 102400 個。'), f: '(eˣ)′ = eˣ,   eᵃ × eᵇ = eᵃ⁺ᵇ', ex: ['exp(1)', '100 × 2^10', 'exp(ln(5))'], err: tr('e^(a + b) is eᵃ × eᵇ, not eᵃ + eᵇ.', 'e^(a + b) は eᵃ + eᵇ ではなく eᵃ × eᵇ。'), rel: ['ln', 'pow', 'dsolve'], g: ['exp(x)', -3, 2.5] },
+    { id: 'fact', lv: 'hs', t: tr('Factorial (n!)', '階乗（n!）'), one: tr('n! = n × (n − 1) × … × 1: the number of ways to line up n things.', 'n! = n × (n − 1) × … × 1。n 個を並べる並べ方の数です。'), life: tr('5 runners can finish in 5! = 120 orders.', '5 人のゴールの順番は 5! = 120 通り。'), f: 'n! = n × (n − 1)!,   0! = 1', ex: ['5!', '10!', '0!'], err: tr('0! is 1, not 0 (there is one way to line up nothing).', '0! は 0 ではなく 1（何も並べない並べ方が 1 通り）。'), rel: ['comb', 'prod'] },
+    { id: 'comb', lv: 'hs', t: tr('Permutations and combinations', '順列と組合せ'), one: tr('nPr counts ordered choices of r from n; nCr counts choices where the order does not matter.', 'nPr は n 個から r 個を並べる数、nCr は選ぶだけの数です。'), life: tr('A lottery of 6 numbers from 43: 43C6 = 6096454 tickets to cover them all.', '43 個から 6 個選ぶくじ：43C6 = 6096454 通り。'), f: 'nPr = n! / (n − r)!,   nCr = n! / (r! (n − r)!)', ex: ['perm(5, 2)', 'comb(5, 2)', 'comb(43, 6)'], err: tr('Using nPr when the order does not matter: choosing 2 of 5 is 10, not 20.', '順番が関係ないのに nPr を使う：5 人から 2 人選ぶのは 20 ではなく 10。'), rel: ['fact', 'stats'] },
+    { id: 'quad', lv: 'hs', t: tr('Quadratic equations', '二次方程式'), one: tr('ax² + bx + c = 0 has two solutions, one, or none in the real numbers, as the discriminant says.', 'ax² + bx + c = 0 の実数解は 2 つ・1 つ・なし。判別式で分かります。'), life: tr('A ball thrown up at 20 m/s is at 15 m when 5t² − 20t + 15 = 0: t = 1 s and 3 s.', '秒速 20 m で投げ上げたボールが 15 m の高さ：5t² − 20t + 15 = 0、t = 1 秒と 3 秒。'), f: 'x = (−b ± √(b² − 4ac)) / (2a)', ex: ['solve(x^2 - 5x + 6 = 0)', 'solve(5x^2 - 20x + 15 = 0)', 'solve(x^2 - 2x - 1 = 0)'], err: tr('Dividing both sides by x: the solution x = 0 is lost.', '両辺を x で割る：x = 0 の解がなくなる。'), rel: ['eqlin', 'expand', 'complex', 'graph'], g: ['x^2 - 5x + 6', -1, 6] },
+    { id: 'complex', lv: 'hs', t: tr('Complex numbers (i)', '複素数（i）'), one: tr('i is a number with i² = −1; a + bi are points of a plane.', 'i は i² = −1 となる数。a + bi は平面上の点です。'), life: tr('Alternating current in electronics is calculated with complex numbers.', '電気回路の交流は複素数で計算します。'), f: 'i² = −1,   |a + bi| = √(a² + b²)', ex: ['i^2', '(1 + 2i)(3 - i)', 'sqrt(-4)'], err: tr('√a × √b = √(ab) does not hold for negative a and b: √−1 × √−1 = −1.', 'a, b が負のとき √a × √b = √(ab) は成り立たない：√−1 × √−1 = −1。'), rel: ['quad', 'abs'] },
+    { id: 'seq', lv: 'hs', t: tr('Sums of sequences (Σ)', '数列の和（Σ）'), one: tr('Σ adds up the terms of a sequence from a first to a last index.', 'Σ は数列の項を、初めから終わりまで足し合わせる記号です。'), life: tr('Saving 100 more each day: 100 + 200 + … + 3000 = 46500 in a month.', '毎日 100 円ずつ増やして貯金：100 + 200 + … + 3000 = 46500 円。'), f: 'Σₖ₌₁ⁿ k = n(n + 1) / 2,   Σₖ₌₀ⁿ⁻¹ rᵏ = (rⁿ − 1) / (r − 1)', ex: ['sum(x, 1, 100)', 'sum(100x, 1, 30)', 'sum(2^x, 0, 10)'], err: tr('Counting the terms wrong: from 0 to 10 there are 11 terms.', '項の数え間違い：0 から 10 までは 11 項。'), rel: ['prod', 'int', 'savings'] },
+    { id: 'diff', lv: 'hs', t: tr('Derivatives', '微分'), one: tr('The slope of a curve at a point: how fast y changes when x changes.', '曲線のある点での傾き。x が変わると y がどれだけ速く変わるかです。'), life: tr('The derivative of the distance travelled is the speed.', '進んだ距離を微分すると速さになります。'), f: 'f′(x) = lim (h→0) (f(x + h) − f(x)) / h,   (xⁿ)′ = n xⁿ⁻¹', ex: ['diff(x^3)', 'diff(x^3, x, 1, 2)', 'diff(e^(2x))'], err: tr('The derivative of a product is not the product of the derivatives: (fg)′ = f′g + fg′.', '積の微分は微分の積ではない：(fg)′ = f′g + fg′。'), rel: ['int', 'limit', 'taylor', 'partial'], g: ['x^3 - 3x', -2.5, 2.5] },
+    { id: 'int', lv: 'hs', t: tr('Integrals', '積分'), one: tr('The area under a curve, added up from thin strips; the reverse of the derivative.', '曲線の下の面積を細い短冊で足し合わせたもの。微分の逆です。'), life: tr('Speed over time integrated gives the distance travelled.', '速さを時間で積分すると進んだ距離になります。'), f: '∫ₐᵇ f(x) dx = F(b) − F(a),   F′ = f', ex: ['integrate(x^2, 0, 3)', 'integrate(2x)', 'integrate(1/x, 1, e)'], err: tr('An area below the x axis counts as negative.', 'x 軸より下の面積はマイナスとして数えられる。'), rel: ['diff', 'area2d', 'revolution'], g: ['x^2', 0, 3] },
+    { id: 'sci', lv: 'hs', t: tr('Scientific notation (×10ⁿ)', '指数表記（×10ⁿ）'), one: tr('A number as a × 10ⁿ with 1 ≤ a < 10: very large and very small numbers fit.', 'a × 10ⁿ（1 ≤ a < 10）の形。とても大きい数・小さい数も書けます。'), life: tr('The Earth weighs 5.97 × 10²⁴ kg; a virus is about 1 × 10⁻⁷ m.', '地球の質量は 5.97 × 10²⁴ kg、ウイルスは約 1 × 10⁻⁷ m。'), f: 'aEn = a × 10ⁿ,   (a × 10ᵐ)(b × 10ⁿ) = ab × 10ᵐ⁺ⁿ', ex: ['6.02E23 × 2', '5.97E24 / 7.35E22', '1.5E-3 × 1000'], err: tr('E is ×10, not e (2.718…): 2E3 is 2000.', 'E は ×10 のことで e（2.718…）ではない：2E3 は 2000。'), rel: ['pow', 'log', 'round'] },
+    { id: 'base', lv: 'hs', t: tr('Number bases (binary, hex)', '進数（2 進・16 進）'), one: tr('The same number in other digits: binary uses 0 and 1, hexadecimal 0–9 and A–F.', '同じ数を別の数字で書く方法。2 進は 0 と 1、16 進は 0〜9 と A〜F。'), life: tr('Colors on screens: #FF8800 is red 255, green 136, blue 0.', '画面の色：#FF8800 は 赤 255、緑 136、青 0。'), f: '1011₂ = 1·8 + 0·4 + 1·2 + 1·1 = 11', ex: ['255 to hex', '0b1011', '0x88'], err: tr('Reading 10₂ as ten: in binary it is two.', '2 進の 10 を十と読む：2 進では 2。'), rel: ['pow', 'mod'] },
+    { id: 'vec', lv: 'hs', t: tr('Vectors', 'ベクトル'), one: tr('An arrow with a size and a direction; the dot product tells how much two arrows point the same way.', '大きさと向きをもつ矢印。内積は 2 本の向きのそろい具合です。'), life: tr('Work = force · displacement: pulling a cart at an angle does less work.', '仕事 = 力 · 変位：斜めに引くと仕事は小さくなる。'), f: 'a · b = |a||b| cos θ = a₁b₁ + a₂b₂', ex: ['dot([1, 2], [3, 4])', 'cross([1, 0, 0], [0, 1, 0])', 'sqrt(dot([3, 4], [3, 4]))'], err: tr('The dot product is a number, the cross product a vector.', '内積は数、外積はベクトル。'), rel: ['matrix', 'cos', 'physics'] },
+    { id: 'stats', lv: 'hs', t: tr('Statistics: mean and standard deviation', '統計：平均と標準偏差'), one: tr('The mean is the balance point of the data; the standard deviation says how spread out they are.', '平均はデータのつり合う点、標準偏差は散らばりの大きさです。'), life: tr('Two classes both average 60, but one has scores from 30 to 90: a larger standard deviation.', 'どちらのクラスも平均 60 点でも、30〜90 点に散らばる方が標準偏差は大きい。'), f: 'x̄ = Σx / n,   s = √(Σ(x − x̄)² / (n − 1))', ex: ['mean(2, 4, 4, 4, 5, 5, 7, 9)', 'stdev(2, 4, 4, 4, 5, 5, 7, 9)', 'median(3, 1, 4, 1, 5)'], err: tr('Dividing by n or by n − 1: the sample standard deviation divides by n − 1.', 'n で割るか n − 1 で割るか：標本の標準偏差は n − 1 で割る。'), rel: ['comb', 'graph'], tool: 'stats' },
+    { id: 'physics', lv: 'hs', t: tr('Physics formulas and units', '物理の公式と単位'), one: tr('A formula links quantities; the units must work out too (N = kg·m/s²).', '公式は量どうしの関係。単位もつじつまが合います（N = kg·m/s²）。'), life: tr('A 60 kg person weighs 60 × 9.8 = 588 N on Earth.', '60 kg の人にはたらく重力は 60 × 9.8 = 588 N。'), f: 'F = ma,   v² − v₀² = 2ax', ex: ['60 kg × 9.8 m/s^2 to N', '72 km/h to m/s', '(1/2) × 2 kg × (3 m/s)^2 to J'], err: tr('Mass in grams: use kilograms in F = ma.', '質量をグラムのまま使う：F = ma ではキログラム。'), rel: ['units', 'sci', 'vec'], tool: 'physics' },
+    { id: 'practice', lv: 'jh', t: tr('Is my answer the same value?', '答えは同じ値？'), one: tr('Different-looking answers can be equal: 6/4, 3/2 and 1.5 are one number.', '見た目が違っても同じ値の答えがあります：6/4、3/2、1.5 は同じ数。'), life: tr('Two expressions are the same function when they agree at every x: 2(x + 1) and 2x + 2.', '2 つの式がどの x でも同じ値なら同じ関数：2(x + 1) と 2x + 2。'), f: '6/4 = 3/2 = 1.5', ex: ['6/4 - 3/2', '2(3 + 1) - (2 × 3 + 2)'], err: tr('Rounding: 0.333 is not 1/3.', '丸めた答え：0.333 は 1/3 ではない。'), rel: ['eqlin', 'quad', 'diff'], tool: 'practice' },
+    { id: 'limit', lv: 'uni', t: tr('Limits', '極限'), one: tr('The value an expression comes near to as x comes near to a point, or grows without end.', 'x がある値に近づく（または限りなく大きくなる）とき、式が近づく値です。'), life: tr('Interest added more and more often: (1 + 1/n)ⁿ comes near to e = 2.718…', '利息をつける回数を増やすと (1 + 1/n)ⁿ は e = 2.718… に近づく。'), f: 'lim (x→∞) (1 + 1/x)ˣ = e', ex: ['limit((1 + 1/x)^x, ∞)', 'limit((x^2 - 1)/(x - 1), 1)', 'limit(1/x, ∞)'], err: tr('Putting the point in when it gives 0/0: the limit can still exist (here 2).', '0/0 になるのにそのまま代入する：それでも極限はある（ここでは 2）。'), rel: ['diff', 'seq', 'ln'], g: ['(x^2 - 1)/(x - 1)', -2, 4] },
+    { id: 'taylor', lv: 'uni', t: tr('Taylor series', 'テイラー展開'), one: tr('A smooth function written as a polynomial near a point, from its derivatives.', 'なめらかな関数を、ある点の近くで導関数から作る多項式で表すことです。'), life: tr('Calculators work out sin and eˣ with such polynomials; sin x ≈ x for small angles.', '電卓は sin や eˣ をこうした多項式で計算する。小さい角では sin x ≈ x。'), f: 'f(x) = f(a) + f′(a)(x − a) + f″(a)(x − a)²/2! + …', ex: ['taylor(e^x, x, 0, 4)', 'taylor(ln(1 + x), x, 0, 3)'], err: tr('Using a few terms far from the point: the error grows quickly.', '点から遠いところで少ない項を使う：誤差が急に大きくなる。'), rel: ['diff', 'exp', 'sin'], g: ['exp(x)', -2, 2] },
+    { id: 'prod', lv: 'uni', t: tr('Products of sequences (Π)', '数列の積（Π）'), one: tr('Π multiplies the terms of a sequence, as Σ adds them.', 'Σ が足すように、Π は数列の項をかけ合わせます。'), life: tr('Growth of 3%, 5% and 2% in three years: 1.03 × 1.05 × 1.02 ≈ 1.103, +10.3% in all.', '3 年で 3%・5%・2% の成長：1.03 × 1.05 × 1.02 ≈ 1.103、全体で +10.3%。'), f: 'Πₖ₌₁ⁿ k = n!', ex: ['product(x, 1, 5)', '1.03 × 1.05 × 1.02', 'product(2x - 1, 1, 4)'], err: tr('Adding the percentages (3 + 5 + 2 = 10%) instead of multiplying the factors.', '割合を足してしまう（3 + 5 + 2 = 10%）：かけ算で重ねます。'), rel: ['seq', 'fact', 'savings'] },
+    { id: 'dsolve', lv: 'uni', t: tr('Differential equations', '微分方程式'), one: tr('An equation for a function and its derivatives: it says how something changes.', '関数とその導関数の関係式。ものの変わり方を表します。'), life: tr('Coffee cools faster when hotter: dT/dt = −k(T − 20).', 'コーヒーは熱いほど速く冷める：dT/dt = −k(T − 20)。'), f: 'y′ = ky  →  y = C eᵏˣ', ex: ['dsolve(diff(y, x) = y)', 'dsolve(diff(y, x) = 2x)'], err: tr('Forgetting the constant C: many functions fit until a starting value is given.', '定数 C を忘れる：初めの値が決まるまで、答えはたくさんある。'), rel: ['exp', 'diff', 'int'] },
+    { id: 'matrix', lv: 'uni', t: tr('Matrices', '行列'), one: tr('A table of numbers; multiplying a matrix by a vector moves, turns or stretches it.', '数を表に並べたもの。行列とベクトルのかけ算で移動・回転・拡大ができます。'), life: tr('Game graphics turn every point of a 3D model with a matrix.', 'ゲームの画面は 3D の点を行列で回して描いています。'), f: '(AB)ᵢⱼ = Σₖ AᵢₖBₖⱼ', ex: ['[1, 2; 3, 4] × [5; 6]', 'transpose([1, 2; 3, 4])', '[1, 2; 3, 4] × [1, 0; 0, 1]'], err: tr('Order matters: AB is usually not BA.', '順番が大事：AB と BA はふつう違う。'), rel: ['det', 'inverse', 'system', 'vec'] },
+    { id: 'det', lv: 'uni', t: tr('Determinant', '行列式'), one: tr('A number of a square matrix: how much it stretches areas; 0 means it squashes flat.', '正方行列の値。面積を何倍にするかを表し、0 なら押しつぶします。'), life: tr('A system of equations has exactly one solution when the determinant is not 0.', '連立方程式の解がただ 1 つになるのは、行列式が 0 でないとき。'), f: 'det [a, b; c, d] = ad − bc', ex: ['det([1, 2; 3, 4])', 'det([2, 0, 0; 0, 3, 0; 0, 0, 4])', 'det([1, 2; 2, 4])'], err: tr('det(A + B) is not det A + det B.', 'det(A + B) は det A + det B ではない。'), rel: ['matrix', 'inverse', 'eigen'] },
+    { id: 'inverse', lv: 'uni', t: tr('Inverse matrix', '逆行列'), one: tr('The matrix that undoes A: A⁻¹A = I; it exists when det A ≠ 0.', 'A を元に戻す行列：A⁻¹A = I。det A ≠ 0 のときだけあります。'), life: tr('Solving Ax = b at once: x = A⁻¹b.', '連立方程式 Ax = b を一度に解く：x = A⁻¹b。'), f: '[a, b; c, d]⁻¹ = 1/(ad − bc) [d, −b; −c, a]', ex: ['inverse([1, 2; 3, 4])', 'inverse([2, 0; 0, 4])', 'inverse([1, 2; 3, 4]) × [5; 6]'], err: tr('Taking 1 over each element: that is not the inverse.', '要素ごとに逆数をとる：それは逆行列ではない。'), rel: ['det', 'matrix', 'system'] },
+    { id: 'eigen', lv: 'uni', t: tr('Eigenvalues', '固有値'), one: tr('Numbers λ with Av = λv: directions the matrix only stretches.', 'Av = λv となる λ。行列が向きを変えずに伸ばすだけの方向です。'), life: tr('Vibrations of a bridge and Google’s first ranking of pages come from eigenvalues.', '橋の揺れ方や、ウェブページの順位付けに使われます。'), f: 'det(A − λI) = 0', ex: ['solve(det([2, 1; 1, 2] - x × identity(2)) = 0)', 'solve(det([4, 1; 2, 3] - x × identity(2)) = 0)'], err: tr('Forgetting the λ on every diagonal element of A − λI.', 'A − λI で対角のすべてから λ を引き忘れる。'), rel: ['det', 'matrix'] },
+    { id: 'partial', lv: 'uni', t: tr('Partial derivatives', '偏微分'), one: tr('For a function of several letters: the derivative by one, the others held still.', '文字が複数ある関数を、1 つの文字で微分（ほかは止めて考える）。'), life: tr('How the area of a box’s base x·y changes with x alone: ∂(xy)/∂x = y.', '箱の底面積 x·y が x だけで変わる速さ：∂(xy)/∂x = y。'), f: '∂f/∂y,   ∂(x²y)/∂y = x²', ex: ['diff(x^2 y, y)', 'diff(x^2 y, x)'], err: tr('Treating the other letters as 0 instead of as constants.', 'ほかの文字を定数ではなく 0 として扱う。'), rel: ['diff', 'graph3d'] },
+    { id: 'graph3d', lv: 'uni', t: tr('Surfaces z = f(x, y)', '曲面 z = f(x, y)'), one: tr('A height for every point (x, y): a landscape you can turn around.', '点 (x, y) ごとの高さ。回して見られる地形のような面です。'), life: tr('A map of heights, or the cost of a product as two prices change.', '地図の標高や、2 つの値段で決まる費用のグラフ。'), f: 'z = x² + y²  (a bowl)', ex: ['3^2 + 4^2'], err: tr('Reading it from one side only: turn it to see its shape.', '一方向からだけ見る：回して形を確かめます。'), rel: ['graph', 'partial'] },
+    { id: 'area2d', lv: 'uni', t: tr('Area between curves and arc length', '曲線間の面積と曲線の長さ'), one: tr('Integrate the top curve minus the bottom one; a length adds up tiny straight pieces.', '上の曲線 − 下の曲線を積分します。長さは小さな直線を足し合わせます。'), life: tr('The area of a curved garden bed, or the length of a cable that sags.', '曲がった花壇の面積や、たるんだケーブルの長さ。'), f: 'S = ∫ₐᵇ (f − g) dx,   L = ∫ₐᵇ √(1 + f′²) dx', ex: ['integrate(x - x^2, 0, 1)', 'integrate(sqrt(1 + (2x)^2), 0, 1)'], err: tr('Not finding where the curves cross: the top and bottom can swap.', '交点を求めない：上と下が入れ替わることがある。'), rel: ['int', 'revolution'], g: ['x - x^2', -0.2, 1.2], tool: 'area2d' },
+    { id: 'revolution', lv: 'uni', t: tr('Solids of revolution', '回転体の体積'), one: tr('A curve turned around an axis makes a solid; add up thin discs of area πy².', '曲線を軸のまわりに回してできる立体。面積 πy² の薄い円板を足します。'), life: tr('Vases, bottles and turned parts on a lathe.', '花瓶やびん、旋盤で削った部品。'), f: 'V = π ∫ₐᵇ f(x)² dx', ex: ['pi × integrate(x, 0, 4)', 'pi × integrate((sqrt(4 - x^2))^2, -2, 2)'], err: tr('Forgetting to square f(x), or the π.', 'f(x) の 2 乗や π を忘れる。'), rel: ['int', 'solids', 'profile'], g: ['sqrt(x)', 0, 4], tool: 'revolution' },
+    { id: 'price', lv: 'work', t: tr('Discount and tax', '割引と税'), one: tr('A discount multiplies by (1 − d), a tax by (1 + t), one after the other.', '割引は (1 − d) 倍、税は (1 + t) 倍。順にかけます。'), life: tr('2980 with 20% off and 10% tax: 2980 × 0.8 × 1.1 = 2622.4.', '2980 円の 2 割引に消費税 10%：2980 × 0.8 × 1.1 = 2622.4 円。'), f: 'P × (1 − d) × (1 + t)', ex: ['2980 × 0.8 × 1.1', '1100 / 1.1'], err: tr('Taking the tax off by subtracting 10%: 1100 − 10% = 990, but the price before tax is 1100 / 1.1 = 1000.', '税抜きを 10% 引きで出す：1100 − 10% = 990 だが、税抜きは 1100 / 1.1 = 1000。'), rel: ['percent', 'unitprice'], tool: 'price' },
+    { id: 'unitprice', lv: 'work', t: tr('Unit price', '単価'), one: tr('Price divided by amount: compare per 100 g or per liter.', '値段 ÷ 量。100 g あたりや 1 L あたりで比べます。'), life: tr('500 g for 398 or 1.2 kg for 898: 79.6 and 74.8 per 100 g; the big pack is cheaper.', '500 g 398 円と 1.2 kg 898 円：100 g あたり 79.6 円と 74.8 円で大袋が安い。'), f: tr('unit price = price / amount', '単価 = 値段 ÷ 量'), ex: ['398 / 500 × 100', '898 / 1200 × 100'], err: tr('Comparing grams with kilograms without converting.', 'g と kg をそろえずに比べる。'), rel: ['price', 'frac'], tool: 'unitprice' },
+    { id: 'split', lv: 'work', t: tr('Splitting a bill', '割り勘'), one: tr('Total divided by people; rounding up leaves a little over.', '合計 ÷ 人数。切り上げると少し余ります。'), life: tr('12800 for 6 people: 2133.3…, so 2200 each leaves 400 over.', '12800 円を 6 人で：2133.3… なので 1 人 2200 円だと 400 円余る。'), f: 'ceil(total / n / 100) × 100', ex: ['12800 / 6', 'ceil(12800 / 6 / 100) × 100', '2200 × 6 - 12800'], err: tr('Rounding each share down: the total is then short.', '1 人分を切り捨てる：合計が足りなくなる。'), rel: ['round', 'mod'], tool: 'split' },
+    { id: 'loan', lv: 'work', t: tr('Loans: equal monthly payments', 'ローン（元利均等返済）'), one: tr('Each payment is the same; at first most of it is interest, later most is the loan itself.', '毎月の返済額は同じ。初めは利息が多く、後になるほど元金が多くなります。'), life: tr('30 million at 1% a year over 35 years: about 84686 a month.', '3000 万円を年 1%、35 年で借りると月約 84686 円。'), f: 'M = P r (1 + r)ⁿ / ((1 + r)ⁿ − 1),  r = year rate / 12', ex: ['30000000 × (0.01/12) × (1 + 0.01/12)^420 / ((1 + 0.01/12)^420 - 1)'], err: tr('Using the yearly rate as the monthly one: divide it by 12.', '年利をそのまま月利に使う：12 で割ります。'), rel: ['savings', 'pow', 'seq'], tool: 'loan' },
+    { id: 'savings', lv: 'work', t: tr('Saving and compound interest', '積立と複利'), one: tr('Interest earns interest: the money grows by a factor (1 + r) each period.', '利息にも利息がつきます。毎期 (1 + r) 倍に増えます。'), life: tr('1 million at 5% for 20 years becomes 1000000 × 1.05²⁰ ≈ 2.65 million.', '100 万円を年 5% で 20 年：1000000 × 1.05²⁰ ≈ 265 万円。'), f: 'A = P (1 + r)ⁿ,   monthly a: A = a((1 + r)ⁿ − 1) / r', ex: ['1000000 × 1.05^20', '10000 × ((1 + 0.03/12)^240 - 1) / (0.03/12)', '72 / 6'], err: tr('Simple and compound interest differ more and more with time: 5% for 20 years is ×2.65, not ×2.', '単利と複利の差は年とともに広がる：5% で 20 年は 2 倍ではなく 2.65 倍。'), rel: ['pow', 'ln', 'loan', 'yield'], tool: 'savings' },
+    { id: 'date', lv: 'work', t: tr('Days between dates', '日付の計算'), one: tr('Count days across months of different lengths and leap years; the weekday repeats every 7 days.', '長さの違う月やうるう年をまたいで日数を数えます。曜日は 7 日ごとにくり返します。'), life: tr('From 1 April to 30 June there are 90 days; 90 mod 7 = 6.', '4 月 1 日から 6 月 30 日までは 90 日。90 mod 7 = 6。'), f: tr('leap year: divisible by 4, not by 100 unless by 400', 'うるう年：4 で割り切れ、100 で割り切れない（400 で割り切れれば例外）'), ex: ['30 + 31 + 30 - 1', 'mod(90, 7)'], err: tr('Counting both the first and the last day, or neither: say which you mean.', '初日と最終日の両方を数えるか、どちらも数えないか：どちらかを決めます。'), rel: ['mod', 'time'], tool: 'date' },
+    { id: 'time', lv: 'work', t: tr('Hours and minutes', '時間の計算'), one: tr('Time counts in 60s: 1 h = 60 min, 1 min = 60 s.', '時間は 60 で繰り上がります：1 時間 = 60 分、1 分 = 60 秒。'), life: tr('Work from 9:15 to 17:45 with a 1 h break: 7.5 h, which is 7 h 30 min.', '9:15 から 17:45、休憩 1 時間：7.5 時間 = 7 時間 30 分。'), f: 'h + m/60 + s/3600', ex: ['(17 + 45/60) - (9 + 15/60) - 1', '7.5 h to min', '100 min to h'], err: tr('1.5 hours is 1 h 30 min, not 1 h 50 min.', '1.5 時間は 1 時間 50 分ではなく 1 時間 30 分。'), rel: ['date', 'units'], tool: 'time' },
+    { id: 'pnl', lv: 'work', t: tr('Profit and loss of a stock', '株の損益'), one: tr('(sell price − buy price) × shares − fees; tax is taken from a gain.', '（売値 − 買値）× 株数 − 手数料。利益には税がかかります。'), life: tr('100 shares bought at 1500, sold at 1680, 220 fees: 17780 before tax.', '1500 円で 100 株買い 1680 円で売る、手数料 220 円：税引前 17780 円。'), f: '(S − B) × n − fees', ex: ['(1680 - 1500) × 100 - 220', '17780 × (1 - 0.20315)'], err: tr('Forgetting the fees and the tax when comparing with a bank account.', '預金と比べるときに手数料と税を忘れる。'), rel: ['avgcost', 'percent', 'yield'], tool: 'pnl' },
+    { id: 'avgcost', lv: 'work', t: tr('Average cost', '平均取得単価'), one: tr('A weighted mean: the total paid divided by the total shares.', '加重平均：払った合計 ÷ 株数の合計です。'), life: tr('100 at 1200 and 300 at 1000: (120000 + 300000) / 400 = 1050.', '1200 円で 100 株、1000 円で 300 株：(120000 + 300000) / 400 = 1050 円。'), f: 'Σ(pᵢ nᵢ) / Σ nᵢ', ex: ['(1200 × 100 + 1000 × 300) / 400', '(1200 + 1000) / 2'], err: tr('Taking the plain mean of the prices (1100) without the numbers of shares.', '株数を考えずに値段の平均（1100）をとる。'), rel: ['stats', 'pnl'], tool: 'avgcost' },
+    { id: 'margin', lv: 'work', t: tr('Margin: maintenance ratio', '信用取引の維持率'), one: tr('Your money (deposit plus the profit or loss) divided by the size of the position.', '自分のお金（保証金 + 評価損益）÷ 建玉の大きさ。'), life: tr('1 million deposit, 3 million position, −400000: (1000000 − 400000) / 3000000 = 20%.', '保証金 100 万円で 300 万円の建玉、評価損 40 万円：(1000000 − 400000) / 3000000 = 20%。'), f: '(deposit + P/L) / position', ex: ['(1000000 - 400000) / 3000000 to %'], err: tr('Leverage works both ways: a 10% fall with ×3 is −30% of your money.', 'てこは両方向にはたらく：3 倍で 10% 下がると自分のお金の −30%。'), rel: ['possize', 'carry', 'percent'], tool: 'margin' },
+    { id: 'possize', lv: 'work', t: tr('Position size from a stop', '損切りから株数'), one: tr('Shares = the money you accept to lose ÷ the loss per share at the stop.', '株数 = 許せる損失 ÷ 損切りでの 1 株あたりの損。'), life: tr('Risk 20000, buy at 2500, stop at 2400: 20000 / 100 = 200 shares.', '損失 2 万円まで、2500 円で買い 2400 円で損切り：20000 / 100 = 200 株。'), f: 'n = R / (entry − stop)', ex: ['20000 / (2500 - 2400)', '(2800 - 2500) / (2500 - 2400)'], err: tr('Forgetting that a gap down can pass the stop: the loss can be larger.', '窓を開けて下がると損切りを飛び越えることがある：損は大きくなりうる。'), rel: ['margin', 'pnl'], tool: 'possize' },
+    { id: 'yield', lv: 'work', t: tr('Yield, PER, PBR and growth', '利回り・PER・PBR・成長率'), one: tr('Ratios that compare a price with what it earns or owns; growth over years is a geometric mean.', '株価を利益や資産と比べる比。何年もの成長率は相乗平均で出します。'), life: tr('A price of 2000 with a dividend of 60: 3% yield; 100 to 150 in 5 years: about 8.4% a year.', '株価 2000 円で配当 60 円：利回り 3%。5 年で 100 → 150 は年約 8.4%。'), f: 'yield = D / P,   PER = P / EPS,   CAGR = (end / start)^(1/n) − 1', ex: ['60 / 2000 to %', '(150 / 100)^(1/5) - 1', '2000 / 125'], err: tr('Averaging yearly growth rates plainly: +50% then −50% is −25%, not 0.', '年ごとの成長率をそのまま平均する：+50% のあと −50% は 0 ではなく −25%。'), rel: ['savings', 'pnl', 'prod'], tool: 'yield' },
+    { id: 'carry', lv: 'work', t: tr('Interest by the day', '日割りの金利'), one: tr('Amount × yearly rate × days / 365.', '金額 × 年率 × 日数 / 365。'), life: tr('3 million on margin at 2.8% for 45 days: 3000000 × 0.028 × 45 / 365 ≈ 10356.', '300 万円の信用買い、年 2.8% で 45 日：3000000 × 0.028 × 45 / 365 ≈ 10356 円。'), f: 'A × r × d / 365', ex: ['3000000 × 0.028 × 45 / 365'], err: tr('Counting the days wrong: brokers often count both the start and the settlement day.', '日数の数え間違い：証券会社は受渡日を含めて数えることが多い。'), rel: ['margin', 'date', 'percent'], tool: 'carry' },
+    { id: 'fxstock', lv: 'work', t: tr('Foreign stocks and exchange rates', '外国株と為替'), one: tr('Your return combines the stock and the currency: (1 + a)(1 + b) − 1.', 'リターンは株と為替のかけ算：(1 + a)(1 + b) − 1。'), life: tr('The stock +10% and the dollar −5% against your money: 1.1 × 0.95 − 1 = +4.5%.', '株が +10%、ドルが −5%：1.1 × 0.95 − 1 = +4.5%。'), f: 'value = price × shares × rate', ex: ['1.1 × 0.95 - 1', '185.5 × 20 × 150'], err: tr('Adding the two changes (10% − 5% = 5%) instead of multiplying them.', '2 つの変化を足す（10% − 5% = 5%）：かけ算で重ねます。'), rel: ['prod', 'units', 'pnl'], tool: 'fxstock' },
+    { id: 'tanks', lv: 'work', t: tr('Liquid in a tank', '容器の液量'), one: tr('In a lying cylinder the liquid’s cross-section is a segment of a circle; times the length gives the volume.', '横置きの円柱では液の断面は弓形。長さをかけると体積です。'), life: tr('A tank 1 m wide and 2 m long, filled 0.25 m high, holds about 0.31 m³ (307 L).', '直径 1 m、長さ 2 m のタンクに高さ 0.25 m：約 0.31 m³（307 L）。'), f: 'V = L (r² acos((r − h)/r) − (r − h)√(2rh − h²))', ex: ['pi × 0.5^2 × 2', 'pi × 0.5^2 × 2 / 2'], err: tr('Taking the level as a share of the volume: half the height is half full only in the middle.', '液面の高さの割合を体積の割合とする：高さ半分で半分になるのは真ん中だけ。'), rel: ['solids', 'int', 'sections'], tool: 'tanks' },
+    { id: 'sections', lv: 'work', t: tr('Volume from measured sections', '測った断面から体積'), one: tr('Areas measured at steps along a length, added like an integral (trapezoid or Simpson).', '長さ方向に一定間隔で測った断面積を、積分のように足し合わせます（台形・シンプソン）。'), life: tr('Earth for a road: sections of 12, 15 and 11 m² every 20 m: about 20 × (12 + 2 × 15 + 11) / 2 = 530 m³.', '道路の土量：20 m ごとに 12・15・11 m²：約 20 × (12 + 2 × 15 + 11) / 2 = 530 m³。'), f: 'V ≈ h (A₀/2 + A₁ + … + Aₙ/2)', ex: ['20 × (12 + 2 × 15 + 11) / 2', '20 / 3 × (12 + 4 × 15 + 11)'], err: tr('Steps that are too wide for a shape that changes quickly: measure more often.', '形が急に変わるのに間隔が広すぎる：もっと細かく測ります。'), rel: ['int', 'tanks', 'profile'], tool: 'sections' },
+    { id: 'profile', lv: 'work', t: tr('Solid from a measured profile', '輪郭から回転体'), one: tr('Diameters measured along an axis; each step is a frustum of a cone.', '軸に沿って測った直径。各区間を円錐台として足します。'), life: tr('A vase: diameters 8, 12 and 6 cm every 10 cm hold about 1.6 L.', '花瓶：10 cm ごとに直径 8・12・6 cm で約 1.6 L。'), f: 'V = π h (d₁² + d₁d₂ + d₂²) / 12', ex: ['pi × 10 × (8^2 + 8 × 12 + 12^2) / 12 + pi × 10 × (12^2 + 12 × 6 + 6^2) / 12'], err: tr('Using the radius in a formula written for the diameter (or the other way).', '直径の式に半径を入れる（またはその逆）。'), rel: ['revolution', 'solids', 'sections'], tool: 'profile' },
+    { id: 'memo', lv: 'work', t: tr('Names and totals in calculation notes', '計算メモの名前と合計'), one: tr('A name holds a value (rent = 85000) and later lines use it; a total adds the lines above.', '名前に値を入れ（家賃 = 85000）、下の行で使います。合計は上の行を足します。'), life: tr('Rent, electricity and water, then the total and × 12 for a year.', '家賃・電気・水道、合計、× 12 で 1 年分。'), f: 'total = Σ lines,   ans = the line above', ex: ['85000 + 6200 + 3100', '(85000 + 6200 + 3100) × 12'], err: tr('Changing a value and forgetting that the lines below follow it: here they do.', '値を変えたとき下の行も変わることを忘れる（このメモでは自動で変わります）。'), rel: ['order', 'stats'], tool: 'memo' }
+  ];
+  // the functions of the list that have a card of their own
+  const FN_CARD = {'sqrt': 'sqrt', 'root': 'sqrt', 'cbrt': 'cbrt', 'abs': 'abs', 'round': 'round', 'trunc': 'round', 'floor': 'round', 'ceil': 'round', 'gcd': 'gcd', 'lcm': 'gcd', 'isprime': 'factors', 'nextprime': 'factors', 'prevprime': 'factors', 'mod': 'mod', 'rem': 'mod', 'solve': 'eqlin', 'multisolve': 'system', 'solve2': 'system', 'hypot': 'pythag', 'sin': 'sin', 'cos': 'cos', 'tan': 'tan', 'asin': 'asin', 'acos': 'asin', 'atan': 'asin', 'arcsin': 'asin', 'arccos': 'asin', 'arctan': 'asin', 'atan2': 'asin', 'deg': 'rad', 'rad': 'rad', 'log10': 'log', 'log2': 'log', 'log': 'log', 'ln': 'ln', 'exp': 'exp', 'factorial': 'fact', 'gamma': 'fact', 'comb': 'comb', 'perm': 'comb', 'binomial': 'comb', 're': 'complex', 'im': 'complex', 'arg': 'complex', 'conj': 'complex', 'sum': 'seq', 'diff': 'diff', 'deriv': 'diff', 'integrate': 'int', 'dot': 'vec', 'cross': 'vec', 'norm': 'vec', 'magnitude': 'vec', 'mean': 'stats', 'stdev': 'stats', 'median': 'stats', 'var': 'stats', 'variance': 'stats', 'stdevs': 'stats', 'limit': 'limit', 'taylor': 'taylor', 'product': 'prod', 'dsolve': 'dsolve', 'transpose': 'matrix', 'identity': 'matrix', 'matrix': 'matrix', 'det': 'det', 'inverse': 'inverse', 'inv': 'inverse', 'eigenvalues': 'eigen', 'eigenvectors': 'eigen', 'days': 'date', 'weekday': 'date'};
+  // ---- (1.18.0, ⑥) "The math of this calculation": the request of 11-29 19:44 (the owner: "I often do not understand the
+  // math of the calculations the calculator does") and the owner's choice of 11-30 ("Learn" in the menu ☰). A card for every
+  // calculation QCalc does: 72 written by hand (the keys, the forms and every tool), each with what it is in one sentence, an
+  // example from everyday life, the formula and a small graph, examples worked out by the engine (a tap puts one into the
+  // input field), a mistake often made and the calculations it leads to; and for the other functions of the engine a card
+  // made from the list (its name, how it is written, an example the engine worked out, a small graph). "📖 Learn" in the menu:
+  // the cards by level (junior high, high school, university, work) with a search; a card also opens from a key touched and
+  // held (sin, √, ∫ …), from 📖 in the lists, and from "?" of a tool (with its user manual one tap further). Free.
+  const LEARN_LEVELS = () => [['jh', tr('Junior high', '中学')], ['hs', tr('High school', '高校')], ['uni', tr('University', '大学')], ['work', tr('Work and life', '仕事')], ['app', tr('Using QCalc', 'QCalc を使いこなす')]];
+  // the section of the user manual of a tool ("?") → its card; and the section of each card for "How to use"
+  const SECTION_CARD = { 'graph-2d': 'graph', 'graph-3d': 'graph3d', 'volume-3d': 'graph3d', 'shapes-3d': 'solids', solid: 'revolution', 'area-length': 'area2d', tanks: 'tanks',
+    shapes: 'flat', notes: 'memo', stats: 'stats', convert: 'units', currencies: 'units', physics: 'physics', practice: 'practice', price: 'price', percent: 'percent',
+    'unit-price': 'unitprice', split: 'split', loan: 'loan', savings: 'savings', dates: 'date', times: 'time', pnl: 'pnl', 'avg-cost': 'avgcost', margin: 'margin',
+    'position-size': 'possize', yield: 'yield', carry: 'carry', 'fx-stock': 'fxstock', profile: 'profile', measured: 'sections' };
+  const CARD_SECTION = { diff: 'calculus', int: 'calculus', limit: 'calculus', seq: 'calculus', prod: 'calculus', dsolve: 'calculus', taylor: 'calculus', partial: 'calculus',
+    eqlin: 'equations', system: 'equations', quad: 'equations', matrix: 'matrices', det: 'matrices', inverse: 'matrices', eigen: 'matrices', solids: 'shapes' };
+  for (const [s, c] of Object.entries(SECTION_CARD)) if (!(c in CARD_SECTION)) CARD_SECTION[c] = s;
+  const cardOf = (id) => LEARN_CARDS().find((c) => c.id === id) || APP_CARDS().find((c) => c.id === id) || null;
+  const levelName = (lv) => (LEARN_LEVELS().find((l) => l[0] === lv) || [])[1] || '';
+  function openLearn() {
+    const p = panel('learn', tr('Learn: the math of each calculation', '学ぶ：計算の数学'), (p) => {
+      const saved = store.get('qalc.learn', null) || {};
+      let lv = ['jh', 'hs', 'uni', 'work', 'app'].indexOf(saved.lv) >= 0 ? saved.lv : 'jh';
+      const search = el('input', { class: 'search', type: 'search', autocomplete: 'off', placeholder: tr('Search the cards (sin, loan, area…)', 'カードを検索（sin・ローン・面積…）'), 'aria-label': tr('Search the cards', 'カードを検索') });
+      const seg = el('div', { class: 'seg learn-seg', role: 'group', 'aria-label': tr('School level', '段階') });
+      const count = el('div', { class: 'count' });
+      const list = el('div', { class: 'learn-list' });
+      const draw = () => {
+        const q = toolNorm(search.value);
+        for (const b of seg.children) { const on = !q && b.dataset.lv === lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+        const cards = LEARN_CARDS().concat(APP_CARDS()).filter((c) => (q ? toolNorm([c.id, c.t, c.one, c.life || '', c.f || '', c.where || ''].join(' ')).indexOf(q) >= 0 : c.lv === lv));
+        count.textContent = trf('{0} cards', '{0} 枚', cards.length);
+        list.textContent = '';
+        for (const c of cards) {
+          const b = tapButton({ class: 'learn-row', 'data-card': c.id }, () => openCard(c.id));
+          b.append(el('span', { class: 'learn-t' }, c.t, ...(c.pro ? [el('span', { class: 'lc-pro', text: 'Pro' })] : [])), el('span', { class: 'learn-one', text: (q ? levelName(c.lv) + tr(' · ', '・') : '') + c.one }));
+          list.append(b);
+        }
+      };
+      for (const [k, name] of LEARN_LEVELS()) seg.append(tapButton({ 'data-lv': k, text: name }, () => { lv = k; search.value = ''; store.set('qalc.learn', { lv }); draw(); }));
+      search.addEventListener('input', debounce(draw, 120));
+      p.body.append(search, seg, count, list, el('div', { class: 'form-hint learn-hint', text: tr('A card also opens when you touch and hold a key (sin, √, ∫ …), from 📖 in the lists, and from "?" in a tool.', 'キー（sin・√・∫ など）の長押し、一覧の 📖、道具の「？」からもカードが開きます。') }));
+      draw();
+    });
+    return p;
+  }
+  // a small graph of f(x) from a to b (the engine's values, in radians); false when there is not enough to draw
+  async function cardGraph(box, fx, a, b) {
+    const r = await Bridge.send('plot', { exprs: [fx], min: String(a), max: String(b), steps: 160, var: 'x', opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 3000 });
+    if (!r.ok || !Array.isArray(r.series) || !r.series[0]) return false;
+    const s = r.series[0], ys = s.y.filter((y) => y !== null && isFinite(y)).sort((p, q) => p - q);
+    if (ys.length < 10) return false;
+    let y0 = ys[Math.floor(ys.length * 0.03)], y1 = ys[Math.ceil(ys.length * 0.97) - 1];
+    if (!(y1 > y0)) { y0 -= 1; y1 += 1; }
+    const pad = (y1 - y0) * 0.1; y0 -= pad; y1 += pad;
+    const c = el('canvas', { class: 'lc-graph', 'aria-hidden': 'true' });
+    box.textContent = '';
+    box.append(c);
+    const W = c.clientWidth || 300, H = 130, dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    const g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
+    g.scale(dpr, dpr);
+    const X = (x) => (x - a) / (b - a) * W, Y = (y) => H - (y - y0) / (y1 - y0) * H;
+    g.strokeStyle = cs.getPropertyValue('--line').trim() || '#ccc'; g.lineWidth = 1;
+    g.beginPath();
+    if (a < 0 && b > 0) { g.moveTo(X(0), 0); g.lineTo(X(0), H); }
+    if (y0 < 0 && y1 > 0) { g.moveTo(0, Y(0)); g.lineTo(W, Y(0)); }
+    g.stroke();
+    g.strokeStyle = cs.getPropertyValue('--accent').trim() || '#2563eb'; g.lineWidth = 2;
+    g.beginPath();
+    let pen = false;
+    for (let i = 0; i < s.x.length; i++) {
+      const y = s.y[i];
+      if (y === null || !isFinite(y) || y < y0 - (y1 - y0) || y > y1 + (y1 - y0)) { pen = false; continue; }
+      if (pen) g.lineTo(X(s.x[i]), Y(y)); else g.moveTo(X(s.x[i]), Y(y));
+      pen = true;
+    }
+    g.stroke();
+    box.append(el('div', { class: 'lc-graph-cap', text: 'y = ' + prettyExpr(toDisplay(fx)) + tr('  (x from ', '（x は ') + toDisplay(String(a)).replace('-', '−') + tr(' to ', ' 〜 ') + toDisplay(String(b)).replace('-', '−') + tr(')', '）') }));
+    return true;
+  }
+  // an example row: the expression and the engine's answer (as the calculator works it out); a tap puts it into the input field
+  function cardExample(list, expr, live) {
+    const val = el('span', { class: 'lc-ex-v', text: tr('Calculating…', '計算中…') });
+    const row = tapButton({ class: 'lc-ex', 'data-ex': expr }, () => useExample(toDisplay(expr)));
+    // shown with the real minus sign (−); the input field gets the expression as it is
+    const shown = prettyExpr(toDisplay(expr)).replace(/(^|[\s(])-(?=[\s\d(\p{L}])/gu, '$1−');
+    row.append(el('span', { class: 'lc-ex-e', text: shown }), val);
+    list.append(row);
+    return Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { mixed_units: false }), timeout: 4000 }).then((r) => {
+      if (!live()) return false;
+      const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+      if (!r || !r.ok || !r.result || r.timeout || err) { row.remove(); return false; }
+      val.textContent = '';
+      showResult(val, resultText(r));
+      row.dataset.res = r.result;
+      row.setAttribute('aria-label', shown + ' ' + resultText(r) + tr(': put it into the input field', '：入力欄に入れる'));
+      return true;
+    });
+  }
+  const cardSection = (title, ...kids) => el('section', { class: 'lc-sec' }, el('h3', { class: 'lc-h', text: title }), ...kids);
+  // a handwritten card; sec: the section of the manual it was opened for ("?" of a tool)
+  function openCard(id, sec) {
+    const c = cardOf(id);
+    if (!c) return null;
+    if (c.lv === 'app') return openAppCard(c);
+    const p = panel('card-' + id, c.t, (p) => {
+      const exList = el('div', { class: 'lc-exs' });
+      const graphBox = el('div', { class: 'lc-graph-box' });
+      const rel = el('div', { class: 'lc-rel' });
+      for (const r of c.rel) { const o = cardOf(r); if (o) rel.append(tapButton({ class: 'area-chip lc-chip', 'data-card': r, text: o.t }, () => openCard(r))); }
+      p.acts = el('div', { class: 'tool-acts lc-acts' });
+      p.body.append(...[el('div', { class: 'lc-top' }, el('span', { class: 'lc-lv', text: levelName(c.lv) })), el('div', { class: 'lc-one', text: c.one }),
+        cardSection(tr('From everyday life', '身近な例'), el('div', { class: 'lc-text', text: c.life })),
+        cardSection(tr('The formula', '式'), el('div', { class: 'lc-f', text: c.f }), graphBox),
+        cardSection(tr('Try it (worked out by the engine; a tap puts it into the input field)', '試してみる（エンジンで計算。タップで入力欄へ）'), exList),
+        cardSection(tr('A mistake often made', 'よくある間違い'), el('div', { class: 'lc-text', text: c.err })),
+        c.rel.length ? cardSection(tr('Related calculations', 'つながる計算'), rel) : null,
+        // ((1.18.0, 11-30 06:43) the same calculation in the input field at once, and the key that types it)
+        (() => { const hw = cardHow(c); return hw ? el('section', { class: 'lc-sec lc-how' }, hw) : null; })(), p.acts].filter(Boolean));
+      const live = () => panelStack.indexOf(p) >= 0 || p.node.isConnected;
+      for (const e of c.ex) cardExample(exList, e, live);
+      if (c.g) cardGraph(graphBox, c.g[0], c.g[1], c.g[2]).then((ok) => { if (!ok) graphBox.remove(); });
+      else graphBox.remove();
+    });
+    // (each time: "Open the tool" unless it was opened from the tool; "How to use" with the section it was opened for)
+    p.acts.textContent = '';
+    const section = sec || CARD_SECTION[id];
+    const T = c.tool && !sec ? TOOLS.find((t) => t[0] === c.tool) : null;
+    if (T) p.acts.append(tapButton({ class: 'btn lc-tool', text: trf('Open {0}', '{0} を開く', T[3]) }, () => T[6]()));
+    // ((1.18.0, 11-30 06:43) the other way from the "?" of a tool: the graph of its function, or the form that does it)
+    else if (!c.tool && c.g) p.acts.append(tapButton({ class: 'btn lc-plot', text: tr('See it in the graph', 'グラフで見る') }, () => openPlotWith([S.angle === 'rad' ? c.g[0] : c.g[0].replace(/\b(sin|cos|tan)\(x\)/g, '$1(x rad)')], { range: [c.g[1], c.g[2]] })));
+    if (!c.tool && CARD_FORM[id] && !sec) p.acts.append(tapButton({ class: 'btn lc-form', text: tr('Open the form', 'フォームで打つ') }, () => { while (panelStack.length) closePanel(); openForm(CARD_FORM[id][0], Object.assign({}, CARD_FORM[id][1] || {})); }));
+    if (section) p.acts.append(tapButton({ class: 'btn lc-manual', text: tr('How to use (user manual)', '使い方（説明書）') }, () => openManual(section)));
+    return p;
+  }
+  // a card made from the list (a function of the engine without a card of its own; a constant)
+  function autoArgs(it) {
+    const m = /\((.*)\)$/.exec(it.syntax || '');
+    if (!m) return 1;
+    let n = 0, d = 0, cur = '';
+    const parts = [];
+    for (const ch of m[1]) { if (ch === '[' || ch === '(') d++; else if (ch === ']' || ch === ')') d--; if (ch === ',' && d === 0) { parts.push(cur); cur = ''; } else cur += ch; }
+    parts.push(cur);
+    n = parts.filter((x) => x.trim() && x.trim()[0] !== '[' && x.trim() !== '…').length;
+    return n;
+  }
+  function openAutoCard(kind, it) {
+    const id = (kind === 'variables' ? 'var-' : 'fn-') + it.name;
+    const p = panel('card-' + id, it.title || it.name, (p) => {
+      const exList = el('div', { class: 'lc-exs' }), graphBox = el('div', { class: 'lc-graph-box' });
+      const live = () => panelStack.indexOf(p) >= 0 || p.node.isConnected;
+      p.body.append(...[el('div', { class: 'lc-top' }, el('span', { class: 'lc-lv', text: it._cat ? it._cat.split('/').map(catName).join(' / ') : '' })),
+        it.description ? el('div', { class: 'lc-one', text: it.description }) : null,
+        cardSection(kind === 'variables' ? tr('Its name and value', '名前と値') : tr('How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : it.syntax || it.name + '()' })),
+        cardSection(tr('Example worked out by the engine (a tap puts it into the input field)', 'エンジンで計算した例（タップで入力欄へ）'), exList, graphBox),
+        el('div', { class: 'form-hint lc-auto-note', text: tr('A card made from the list of the engine; the cards written by hand are in Learn.', 'エンジンの一覧から作ったカードです。手で書いたカードは「学ぶ」にあります。') })].filter(Boolean));
+      if (kind === 'variables') { cardExample(exList, it.name, live); graphBox.remove(); return; }
+      // (the first arguments that give a number: 2, 1.5, 0.5 …; one argument: its graph too)
+      const n = autoArgs(it), sets = n <= 1 ? [['2'], ['1.5'], ['0.5'], ['3'], ['10']] : n === 2 ? [['2', '3'], ['3', '2'], ['1', '2'], ['5', '2']] : [Array.from({ length: n }, (_, i) => String(i + 1)), Array.from({ length: n }, () => '2')];
+      (async () => {
+        for (const s of sets) {
+          if (!live()) return;
+          const e = it.name + '(' + s.join(', ') + ')';
+          const r = await Bridge.send('calc', { expr: e, opts: Object.assign(engineOpts(), { mixed_units: false }), timeout: 2500 });
+          const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+          if (r && r.ok && r.result && !r.timeout && !err && !/\b[a-z]{2,}\(/.test(r.result.replace(/[√∛]/g, ''))) { await cardExample(exList, e, live); break; }
+        }
+        if (!exList.children.length) exList.append(el('div', { class: 'lc-text muted', text: tr('No example could be worked out with plain numbers', '数だけの例は計算できませんでした') }));
+        if (n === 1 && exList.querySelector('.lc-ex')) { if (!(await cardGraph(graphBox, it.name + '(x)', -5, 5))) graphBox.remove(); } else graphBox.remove();
+      })();
+    });
+    return p;
+  }
+  // ---- (1.18.0, the owner's request of 11-30 06:43: the study features as a way into all of QCalc, each joined to the others)
+  // "In QCalc, type it like this": the same calculation done at once in the input field, in one line (a tap puts it there), with the
+  // key that types it and the card of its math: in the steps (①), the physics formulas (②), Learn by moving (③), the practice problems
+  // once answered (⑤) and at the end of each card (⑥). Every expression is checked with the engine (test link118).
+  function keyWhere(label) {
+    for (const [id, tab] of PAGE_TABS) {
+      const k = (PAGES[id] || []).find((x) => x[0] === label);
+      if (k) return trf('Key: {1} on the page "{0}"', 'キー：「{0}」のページの {1}', tab, (k[1] && k[1].label) || (label === 'a/b' ? '□/□' : label));
+    }
+    if (TOOLBAR.some((x) => x[0] === label)) return trf('Key: {0} in the row above the keys', 'キー：キーの上の列の {0}', label);
+    return '';
+  }
+  const howShown = (expr) => prettyExpr(toDisplay(expr)).replace(/(^|[\s(])-(?=[\s\d(\p{L}])/gu, '$1−');
+  function howGo(expr) { if (sheetResolve) closeSheet(null); useExample(toDisplay(expr)); }
+  function howRow(expr, hint, card) {
+    const shown = howShown(expr);
+    const box = el('div', { class: 'how-row' }, el('div', { class: 'how-t', text: tr('In QCalc, type it like this (a tap puts it into the input field)', 'QCalc ならこう打つ（タップで入力欄へ）') }),
+      tapButton({ class: 'how-ex', 'data-how': expr, text: shown, 'aria-label': shown + tr(': put it into the input field', '：入力欄に入れる') }, () => howGo(expr)));
+    if (hint) box.append(el('div', { class: 'how-k', text: hint }));
+    const o = card ? cardOf(card) : null;
+    if (o) box.append(tapButton({ class: 'area-chip how-card', 'data-card': card, text: '📖 ' + o.t, 'aria-label': trf('The math of this: {0}', 'この計算の数学：{0}', o.t) }, () => { if (sheetResolve) closeSheet(null); openCard(card); }));
+    return box;
+  }
+  // the card of the math of a line of the history (its first function with a card, an equation, a conversion, a unit, a sign)
+  function cardForLine(h) {
+    const s = String((h && h.expr) || '');
+    if (!s.trim()) return null;
+    const sq = /x\s*(?:\^\s*\(?2\b|²)/.test(s);
+    for (const m of s.matchAll(/([A-Za-z_][A-Za-z0-9_]*)\s*\(/g)) {
+      const c = FN_CARD[m[1]];
+      if (c) return c === 'eqlin' && sq ? 'quad' : c;
+    }
+    if (/(?:^|[^<>!=≤≥:])=(?!=)/.test(s)) return sq ? 'quad' : 'eqlin';
+    if (/\bto\s+factors\b/.test(s)) return 'factors';
+    if (/\bto\s+(?:hex|bin|oct|binary|octal|hexadecimal|base\b)/.test(s)) return 'base';
+    if (/\bto\s+%/.test(s) || /%/.test(s)) return 'percent';
+    if (/\bto\b|→/.test(s) || (h && (h.units || h.mismatch))) return 'units';
+    if (/√/.test(s)) return 'sqrt';
+    if (/∛/.test(s)) return 'cbrt';
+    if (/!/.test(s)) return 'fact';
+    if (/\[/.test(s)) return 'matrix';
+    if (/\^|[²³]/.test(s)) return 'pow';
+    if (/π|\bpi\b/.test(s)) return 'pi';
+    if (/\d\s*E\s*[−-]?\d/.test(s)) return 'sci';
+    if (/\d\s*\/\s*\d/.test(s)) return 'frac';
+    if (/[+−-]/.test(s) && /[×*÷]/.test(s)) return 'order';
+    return null;
+  }
+  // the keys of a card (touch and hold opens it), the form that does its calculation
+  const cardKeys = (id) => Object.keys(KEY_CARD).filter((k) => KEY_CARD[k] === id);
+  const CARD_FORM = { diff: ['diff'], partial: ['diff', { v: 'y' }], int: ['int'], limit: ['lim'], seq: ['sum'], prod: ['prod'], dsolve: ['dsolve'], taylor: ['taylor'],
+    eqlin: ['solve'], quad: ['solve'], matrix: ['mat'], det: ['mat', { op: 'det' }], inverse: ['mat', { op: 'inv' }] };
+  // the line of a card: the expression (its first example, or another for a few), and the key that types it
+  const CARD_HOW = { graph: ['2x + 1', () => tr('Then 📈 above the input field draws it', 'このあと入力欄の上の 📈 で描けます')], graph3d: ['x^2 + y^2', () => tr('Then 📈 above the input field draws it in 3D', 'このあと入力欄の上の 📈 で 3D に描けます')] };
+  function cardHow(c) {
+    const o = CARD_HOW[c.id], e = o ? o[0] : c.ex[0];
+    if (!e) return null;
+    const k = cardKeys(c.id)[0];
+    const hint = o ? o[1]() : k ? keyWhere(k) : c.tool ? '' : /[A-Za-z]{2,}\s*\(/.test(e) ? tr('Type the name with ⌨, or put it in from the lists', '名前は ⌨ で打つか、「一覧」から入れます') : tr('All with the keys of the page "123"', '「123」のページのキーで打てます');
+    return howRow(e, hint, null);
+  }
+  // ③: the line of each lesson, from the values of its sliders, the key and the card
+  const lsE = (v) => engineNum(Number(Number(v).toFixed(6)));
+  const lsS = (v) => (Number(v) < 0 ? ' − ' + lsE(-v) : ' + ' + lsE(v));
+  const LESSON_HOW = {
+    quad: { card: 'quad', key: 'solve', how: (v) => 'solve(' + lsE(v.a) + ' × (x' + lsS(-v.p) + ')^2' + lsS(v.q) + ' = 0)' },
+    sine: { card: 'sin', key: 'π', how: (v) => '2π / ' + lsE(v.w) },
+    tangent: { card: 'diff', key: 'd/dx', how: (v) => 'diff(x^3 − 3x, x, 1, ' + lsE(v.a) + ')' },
+    riemann: { card: 'int', key: '∫ₐᵇ', how: () => 'integrate(x^2, 0, 2)' },
+    taylor: { card: 'taylor', key: 'taylor', how: (v) => 'taylor(sin(x' + (S.angle === 'rad' ? '' : ' rad') + '), x, 0, ' + (2 * Math.max(0, Math.round(v.n)) + 1) + ')' },
+    throw: { card: 'physics', key: 'sin', how: (v) => '(' + lsE(v.v) + ' m/s)^2 × sin(2 × ' + lsE(v.q) + '°) / (9.8 m/s^2)' },
+    osc: { card: 'sin', key: 'π', how: (v) => '2π / ' + lsE(v.w) }
+  };
+  // the formulas of a lesson with the values of its sliders put in (kept as one's own graph)
+  function lessonFill(d, v) {
+    const names = Object.keys(d.sl);
+    // (a letter after a digit too: 3a is 3 × a; a negative value in parentheses, + (−2) written − 2 unless a power follows)
+    return sampleExprs(d).map((t) => t.replace(/(?<![\p{L}_])([A-Za-z])(?![\p{L}\p{N}_])/gu, (L, _l, at, all) => {
+      if (names.indexOf(L) < 0 || v[L] === undefined || !isFinite(v[L])) return L;
+      const n = Number(Number(v[L]).toFixed(6)), prev = all.slice(0, at).trimEnd().slice(-1);
+      const t1 = n < 0 ? '(−' + engineNum(-n) + ')' : engineNum(n);
+      return /[\d)]/.test(prev) ? '× ' + t1 : t1;
+    }).replace(/\+ \(−([\d.E]+)\)(?!\s*\^)/g, '− $1').replace(/− \(−([\d.E]+)\)(?!\s*\^)/g, '+ $1'));
+  }
+  // ⑤: the same problem done at once
+  const prHow = (P) => (P.ask === 'x' ? 'solve(' + P.expr + ')' : P.ask === 'fx' ? 'diff(' + P.expr + ')' : 'diff(' + P.expr + ', x, 1, ' + P.a + ')');
+  const PR_CARD = { lin: 'eqlin', quad: 'quad', diff: 'diff' };
+  // ④: the line of the units, tapped: the card of converting units, the conversion with the value, or "to" typed after it
+  async function unitSheet() {
+    const src = unitEl._src;
+    if (unitEl.hidden || !src) return;
+    const o = cardOf('units');
+    const a = await sheet(unitEl.textContent, [['card', '📖 ' + trf('The math of this: {0}', 'この計算の数学：{0}', o ? o.t : '')], ['convert', tr('Convert…', 'ほかの単位に換算…')],
+      ['to', tr('Type "to" and a unit after it (→)', 'うしろに「to 単位」を打つ（→）')]]);
+    if (a === 'card') openCard('units');
+    else if (a === 'convert') convertWith(src);
+    else if (a === 'to' && src.expr) { setExpr(toDisplay(String(src.expr)) + ' to '); focusExpr(); }
+  }
+  // ---- (1.18.0, the owner's request of 11-30 06:43, 3) Learn → "Using QCalc": cards of QCalc's own features: what it does in one
+  // line, where it is, Try it (the feature opened, or an example put in) and its section of the manual. The features of QCalc Pro
+  // have a small mark "Pro" and nothing more.
+  const newestLine = () => (history.length ? history[history.length - 1] : null);
+  function openToolId(id) { const T = TOOLS.find((t) => t[0] === id); if (T) T[6](); }
+  function open3dTry() {
+    if (!open3dOk(tr('3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
+    const built = !!panels.plot;
+    store.set('qalc.plot.mode', '3d');
+    openPlot();
+    if (built && P.setMode) P.setMode('3d');
+  }
+  const needLine = () => toast(tr('Calculate something first: each line of the history gets a number', '先に何か計算してください（履歴の行に番号が付きます）'), 2200);
+  const APP_CARDS = () => [
+    { id: 'app-next', t: tr('Next steps under an answer', '答えの下の「次の操作」'), one: tr('Under the newest answer, one tap draws it, differentiates it, factors it or converts it.', '最新の答えの下から、ワンタップでグラフ・微分・因数分解・換算ができます。'),
+      where: tr('The row of buttons under the newest answer', '最新の答えの下のボタンの列'), sec: 'results', run: () => { useExample(toDisplay('x^2 − 2x')); commit(); } },
+    { id: 'app-refs', t: tr('Line numbers: #12', '行の番号：#12'), one: tr('Use the answer of a line by its number (#12 × 1.1); change that line and the lines that use it are worked out again.', '行の答えを番号で使えます（#12 × 1.1）。その行を直すと、使っている行も計算し直されます。'),
+      where: tr('The number before each line of the history; ⋯ of a line → Insert #12', '履歴の各行の前の番号。行の ⋯ →「#12 を式に入れる」'), sec: 'hist-refs', run: () => { const h = newestLine(); if (!h) { needLine(); return; } useExample('#' + h.n + ' × 2'); } },
+    { id: 'app-select', t: tr('Adding up lines', '行を選んで合計'), one: tr('Select lines for their sum and average, then send them to the statistics, a graph or the calculation notes.', '行を選ぶと合計と平均が出ます。統計・グラフ・計算メモにも送れます。'),
+      where: tr('⋯ of a line → Select; or the menu of the history 🕘', '行の ⋯ →「選ぶ（合計・平均）」、または履歴のメニュー 🕘'), sec: 'select-sum', run: () => { if (!history.length) { needLine(); return; } openHistSelect(); } },
+    { id: 'app-edit', t: tr('Editing a line in place', '履歴の行をその場で直す'), one: tr('Change the expression of a line of the history; = puts the new answer in its place.', '履歴の行の式を直して ＝ を押すと、その場所の答えが新しくなります。'),
+      where: tr('Tap the expression of a line (Cancel, Back or AC stops)', '行の式をタップ（やめる・戻る・AC で中止）'), sec: 'edit-line', run: () => { const h = newestLine(); if (!h) { needLine(); return; } startHistEdit(h); } },
+    { id: 'app-pins', t: tr('Pins, notes and search', 'ピン・メモ・検索'), one: tr('Pin a line at the top, give it a short note, and find lines by a word or a number.', '行を上に固定したり、ひとことメモを付けたり、言葉や数で行を探したりできます。'),
+      where: tr('⋯ of a line (☆ Pin at the top, Add a short note); Search the history in 🕘', '行の ⋯（☆ 上に固定・ひとことメモ）、🕘 の「履歴を検索」'), sec: 'pins-notes', run: () => { if (!history.length) { needLine(); return; } openHistSearch(); } },
+    { id: 'app-notes', t: tr('Calculation notes', '計算メモ'), one: tr('A memo with one calculation on each line; give a value a name and use it in the lines below.', '1 行に 1 つの計算を書くメモ。値に名前を付けて、下の行で使えます。'),
+      where: tr('Tools → Calculation notes', '道具 → 計算メモ'), sec: 'notes', run: () => openNotesTool() },
+    { id: 'app-table', pro: true, t: tr('Table mode of the notes', '計算メモの表'), one: tr('Columns with names, a column worked out by a formula (Amount = Qty × Price), and the total and average of each column.', '名前のある列、式で計算する列（金額 = 数量 × 単価）、列ごとの合計と平均。'),
+      where: tr('Calculation notes → Table', '計算メモ →「表」'), sec: 'notes-table', run: () => openNotesTool() },
+    { id: 'app-graph', t: tr('2D graph', '2D グラフ'), one: tr('Graphs of y = f(x): several at once; drag to move, pinch to zoom, tap for the coordinates of a point.', 'y = f(x) のグラフを何本でも一度に。指で動かし、2 本指で拡大、タップで点の座標。'),
+      where: tr('Menu → Graph, or 📈 above the input field', 'メニュー → グラフ、または入力欄の上の 📈'), sec: 'graph-2d', run: () => openPlotWith(['x^2 − 2x']) },
+    { id: 'app-3d', pro: true, t: tr('3D graph', '3D グラフ'), one: tr('Surfaces z = f(x, y) and solids in 3D, turned with a finger.', 'z = f(x, y) の曲面や立体を 3D で。指で回せます。'),
+      where: tr('Graph → 3D z = f(x, y)', 'グラフ →「3D z = f(x, y)」'), sec: 'graph-3d', run: () => open3dTry() },
+    { id: 'app-convert', t: tr('Units and currencies', '単位と通貨の換算'), one: tr('Convert lengths, weights, temperatures, currencies and more; in the input field too: 5 km to mi.', '長さ・重さ・温度・通貨などを換算。入力欄でも 5 km to mi のように打てます。'),
+      where: tr('Tools → Convert units and currencies; → in the row above the keys', '道具 →「単位・通貨の換算」、キーの上の列の →'), sec: 'convert', run: () => openConverter() },
+    { id: 'app-invest', t: tr('Stocks and investing', '株と投資の道具'), one: tr('The profit and loss of a stock with its tax, the average cost, margin, position size, yield and foreign stocks.', '株の損益と税、平均取得単価、信用取引、建玉の大きさ、利回り、外国株。'),
+      where: tr('Tools → Stocks and investing', '道具 →「株・投資」'), sec: 'invest', run: () => openToolId('pnl') },
+    { id: 'app-vars', t: tr('Your variables and functions', '自分の変数と関数'), one: tr('Set k := 2 or f(x) := x^2 + 1 once and use them in every calculation.', 'k := 2 や f(x) := x^2 + 1 を一度決めると、どの計算でも使えます。'),
+      where: tr('Type := in the input field; Variables above the input field', '入力欄で := と打つ。入力欄の上の「変数」'), sec: 'variables', run: () => { useExample('k := 2'); } },
+    { id: 'app-csv', pro: true, t: tr('The history as a CSV file', '履歴の CSV ファイル'), one: tr('Save the history for a spreadsheet, and read a saved file back with its ★ and notes.', '履歴を表計算ソフト用に保存し、保存したファイルを ★ やメモごと読み込めます。'),
+      where: tr('🕘 → Export the history (CSV file)', '🕘 →「履歴を書き出す（CSV ファイル）」'), sec: 'export', run: () => exportHistory() },
+    { id: 'app-keys', t: tr('More room: hide the keys', 'キーを隠して広く'), one: tr('Fold the keys away to read more of the history; a tap on the input field brings them back.', 'キーをたたむと履歴が広く見えます。入力欄をタップすると戻ります。'),
+      where: tr('⌄ at the right end of the tabs, or a swipe down on the tabs', 'タブの右端の ⌄、またはタブの上で下へスワイプ'), sec: 'key-pages', run: () => foldKeys(true) },
+    { id: 'app-stats', t: tr('Statistics', '統計'), one: tr('Mean, median, standard deviation and quartiles with a histogram; regression for two columns.', '平均・中央値・標準偏差・四分位数とヒストグラム。2 列なら回帰。'),
+      where: tr('Tools → Statistics', '道具 → 統計'), sec: 'stats', run: () => openStatsTool() },
+    { id: 'app-shapes', t: tr('Shapes and tanks', '図形と容器'), one: tr('Areas, volumes and the liquid in a tank at a given level, with a picture.', '面積・体積や、液面の高さからの液量を、図つきで。'),
+      where: tr('Tools → Flat shapes; Tanks: liquid and level', '道具 →「平面の図形」「容器の液量」'), sec: 'shapes', run: () => openToolId('flat') },
+    { id: 'app-exact', t: tr('Exact answers and digits', '正確な答えと桁数'), one: tr('Fractions and roots stay exact (1/3, √2), ≈ gives the decimal; the chips at the top set the precision and the form.', '分数や √ は正確なまま（1/3、√2）、≈ は小数。上のチップで桁数や表し方を決めます。'),
+      where: tr('The chips at the top of the screen: the angle, exact or approximate, the base, the digits', '画面の上のチップ：角度・正確か近似か・進数・桁数'), sec: 'results', run: () => { useExample('1/3 + 1/6'); commit(); } }
+  ].map((c) => Object.assign(c, { lv: 'app' }));
+  function openAppCard(c) {
+    return panel('card-' + c.id, c.t, (p) => {
+      p.body.append(el('div', { class: 'lc-top' }, ...[el('span', { class: 'lc-lv', text: levelName('app') }), c.pro ? el('span', { class: 'lc-pro', text: 'Pro' }) : null].filter(Boolean)),
+        el('div', { class: 'lc-one', text: c.one }),
+        cardSection(tr('Where it is', 'どこにあるか'), el('div', { class: 'lc-text', text: c.where })),
+        el('div', { class: 'tool-acts lc-acts' }, tapButton({ class: 'btn lc-try', text: tr('Try it', '試す') }, () => { while (panelStack.length) closePanel(); c.run(); }),
+          tapButton({ class: 'btn lc-manual', text: tr('How to use (user manual)', '使い方（説明書）') }, () => openManual(c.sec))));
+    });
+  }
+  if (window.QalcDev && !window.QalcNative) window.QalcLearn = { cards: () => LEARN_CARDS(), app: () => APP_CARDS(), keyCard: KEY_CARD, fnCard: FN_CARD, sectionCard: SECTION_CARD, cardSection: CARD_SECTION, open: (id, sec) => openCard(id, sec),
+    // ((1.18.0, 11-30 06:43) the lines "In QCalc, type it like this" and the links, for the test link118)
+    lessonHow: LESSON_HOW, lessonFill: (id, v) => lessonFill(LESSONS2D.find((d) => d.id === id), v), lessons: () => LESSONS2D.map((d) => ({ id: d.id, sl: d.sl, f: d.f.length })), cardForLine: (h) => cardForLine(h), cardHow: (id) => { const c = cardOf(id); const b = c && c.ex ? cardHow(c) : null; return b ? b.querySelector('.how-ex').dataset.how : null; }, prHow: (P) => prHow(P), keyWhere: (k) => keyWhere(k),
+    calc: (expr, o) => Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), o || {}), timeout: 8000 }) };
+  // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
+  if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
+  // your saved formulas (QCalc Pro): [{ name, eq }]
+  function ownFormulas() {
+    const l = store.get('qalc.physics.own', []);
+    return Array.isArray(l) ? l.filter((o) => o && typeof o.eq === 'string' && typeof o.name === 'string') : [];
   }
   // the area and the solid of revolution of a 2D graph, opened from "Tools"
   function openAreaTool() {
@@ -22839,6 +25244,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['complex', tr('Complex number form', '複素数の形式'), [['rect', 'a + bi'], ['exp', tr('Exponential', '指数形式')], ['polar', tr('Polar', '極形式')], ['cis', tr('cis', 'cis 形式')]]],
       ['units', tr('Automatic unit conversion', '単位の自動変換'), [['optimal', tr('Best unit', '最適な単位')], ['si', tr('Best SI unit', 'SI 単位で最適')], ['base', tr('Base units', '基本単位')], ['none', tr('None', 'しない')]]],
       ['mixed_units', tr('Mixed units (3 ft + 2 in and the like)', '複合単位で表示（3 ft + 2 in など）'), 'bool'],
+      // (1.18.0, ④) the quantity and the SI base units of an answer with units, one line under it
+      ['show_units', tr('Check the units of the answer', '答えの単位を確かめる'), 'bool',
+        tr('One small line under the answer being typed and the answer kept after =: what it is (force) and the answer in the SI base units (49 kg·m/s²). A sum whose units do not match (1 m + 1 s) is said even when this is off',
+          '入力中の答えと ＝ のあとの答えの下に、何の量か（力）と SI の基本の単位で表した答え（49 kg·m/s²）を 1 行で出します。単位の合わない足し算（1 m + 1 s など）は、オフでも知らせます')],
       ['time_limit', tr('Time limit (seconds)', '計算の制限時間（秒）'), 'number',
         tr('1 to 3600 seconds (default 20). A calculation with = is stopped after this time; tap "Calculating…" to stop it sooner',
           '1〜3600 秒（既定 20）。「=」の計算がこの時間を過ぎると中止します。「計算中…」をタップすれば途中でも止められます')]
@@ -22893,7 +25302,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ]]
   ];
   // the settings that most people never change are under "More settings" (1.12.0), closed at first
-  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'auto_ans', 'haptics', 'memkeys'];
+  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'auto_ans', 'haptics', 'memkeys'];
   // the settings that are numbers: smallest, largest (now, and with QCalc Pro) and default value
   const NUMBER_RANGE = {
     precision: { min: 2, max: maxPrecision, limit: MAX_PRECISION, def: DEFAULTS.precision },
@@ -23006,6 +25415,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         }
       }
+      // ((1.18.0, the owner's request of 11-30 07:12) the last row of More settings: Reset everything…)
+      const resetRow = tapButton({ class: 'setting reset-all-row' }, () => resetSheet());
+      resetRow.append(el('div', { class: 'lbl' }, tr('Reset everything…', 'すべてリセット…'), el('div', { class: 's', text: tr('History, notes, variables, settings, study records: you choose; QCalc Pro stays', '履歴・計算メモ・変数・設定・勉強の記録から選べます。QCalc Pro はそのまま') })),
+        el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
+      adv.append(el('div', { class: 'section-title', text: tr('Reset', 'リセット') }), resetRow);
       p.body.append(adv);
       // the digits shown by each tool (feature/screen-digits): the list, each opening its sheet, and "All back to
       // the recommended"; the calculator, the forms and the notes use "Precision" above
@@ -23064,7 +25478,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     updateChips();
     applyTextSize();
     applyTheme();
-    exprChanged();
+    if (keptStale()) releaseKept('edit', false); // ((1.18.0, 11-30 07:28) the kept line back in the history; exprChanged in releaseKept)
+    else exprChanged();
     if (CF.id) formChanged();
     if (mathShown !== S.math_view || groupShown !== S.grouping || wrapShown !== wrapMode() + wrapChars()) { mathShown = S.math_view; groupShown = S.grouping; wrapShown = wrapMode() + wrapChars(); renderHistory(false); }
     refreshSteps(); // (1.15.0: "Suggest the next steps")
@@ -23128,7 +25543,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (panels.settings && panels.settings.inputs) panels.settings.inputs[key].value = String(S[key]);
   }
   for (const id of ['#chip-angle', '#chip-approx', '#chip-base', '#chip-prec']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
-  $('#chip-prec').addEventListener('click', () => { vibrate(); precisionSheet(); });
+  // ((1.18.0, 11-30 07:28) a line kept after =: back into the history, its expression left in the field to be worked out with the new digits;
+  // the sheet would empty the field)
+  $('#chip-prec').addEventListener('click', () => { vibrate(); if (kept) releaseKept('edit'); precisionSheet(); });
   $('#chip-angle').addEventListener('click', () => { vibrate(); cycle('angle', ['rad', 'deg', 'gra']); toast(tr('Angle: ', '角度：') + { rad: tr('radians', 'ラジアン'), deg: tr('degrees', '度'), gra: tr('gradians', 'グラード') }[S.angle], 1200); });
   $('#chip-approx').addEventListener('click', () => { vibrate(); cycle('approx', ['auto', 'exact', 'approx']); toast({ auto: tr('Exact and approximate values, automatically', '厳密値と近似値を自動で表示'), exact: tr('Always exact', '常に厳密に計算'), approx: tr('Always approximate (decimals)', '常に近似（小数）で計算') }[S.approx], 1400); });
   $('#chip-base').addEventListener('click', () => { vibrate(); cycle('base', ['10', '16', '2', '8']); toast(trf('Results in {0}', '結果を {0}で表示', BASE_NAME[String(S.base)]), 1200); });
@@ -23336,6 +25753,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     notes: tr('Keep several memos and save them as files', 'メモをいくつも作って、ファイルに保存できます'),
     sliders3d: tr('Move the letters of a 3D graph with sliders, and watch it change', '3D グラフの文字をスライダーで動かして、形の変わり方を見られます'),
     stats_fit: tr('Fit a curve of degree 2 to 4, exponential, power or logarithmic to your data, with its graph', 'データに 2〜4 次・指数・累乗・対数の曲線を当てはめ、グラフで見られます'),
+    physics_own: tr('Keep your own formulas in the list of physics formulas', '自分の公式を、物理の公式の一覧に保存できます'),
+    practice_print: tr('Print practice problems and their answers for a class, or save them as a PDF', '練習問題と答えを授業用に印刷できます（PDF にも保存できます）'),
     trading: tr('See the price of a margin call before it comes, and size a trade to the loss you allow', '追証になる株価を前もって知り、許す損失に合わせて株数を決められます'),
     notes_table: tr('Lists with a column worked out (amount = qty × price), totals and averages, and CSV files', '列を式で計算する表（金額 = 数量 × 単価）と合計・平均、CSV の読み書き')
   });
@@ -23363,12 +25782,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     sliders3d: ['🎛', tr('Sliders in 3D', '3D のスライダー'), tr('Change a letter such as a in a sin(x) cos(y) with a slider in the 3D graph (in 2D it is free)', '3D グラフで a sin(x) cos(y) の a などをスライダーで動かす（2D は無料）')],
     notes_table: ['▦', tr('Table mode of the calculation notes', '計算メモの表'), tr('Columns with names and a formula (amount = qty × price), the total and the average of each column with units, CSV files read in and saved', '名前と式のある列（金額 = 数量 × 単価）、列ごとの単位つきの合計と平均、CSV の読み込みと保存')],
     trading: ['🛡', tr('Margin and position sizing', '信用取引と建玉の計算'), tr('The maintenance ratio and the margin-call price, the shares from a stop with risk:reward, the interest and lending fee by the day', '委託保証金維持率と追証の株価、損切りからの株数とリスクリワード、金利・貸株料の日割り')],
-    stats_fit: ['📈', tr('Regression curves', '回帰曲線'), tr('For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')]
+    stats_fit: ['📈', tr('Regression curves', '回帰曲線'), tr('For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')],
+    physics_own: ['⚛', tr('Your own physics formulas', '自分の物理の公式'), tr('Save the formulas you write (F = m a) in the list of physics formulas; using one once is free', '自分で書いた公式（F = m a など）を物理の公式の一覧に保存できます（1 回使うだけなら無料）')],
+    practice_print: ['🖨', tr('Practice sheets for a class', '授業用の練習プリント'), tr('10 problems of the unit and level you choose, with room to work, and their answers on a page of their own; Android\'s printing can also save them as a PDF', '選んだ単元と難しさの 10 問を、解く場所つきで印刷します。答えは別のページです。Android の印刷で PDF にも保存できます')],
   });
   // the Pro features (the Pro panel): the fixed ones, the tools set to 'pro', and those still to come
   // ((1.17.0, item 8 of the list, the owner's choice of 11-29 00:30) the Pro features in the order of those most people use:
   // the 3D graphs first, high precision last (it was first)
-  const PRO_ORDER = ['3d', 'notes', 'notes_table', 'trading', 'stats_fit', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'precision'];
+  const PRO_ORDER = ['3d', 'notes', 'notes_table', 'trading', 'stats_fit', 'physics_own', 'practice_print', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'precision'];
   function proFeatures() {
     const info = PRO_INFO();
     const gated = Object.keys(PRO_GATES).filter((k) => PRO_GATES[k] === 'pro' && info[k]).map((k) => info[k].concat([k]));
@@ -23393,7 +25814,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     future: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',
     notes_table: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M10 4.5v15"/><path d="M13.5 12h4M15.5 10v4" />',
     trading: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M8.5 14l2.5-2.5 2 2 3-3.5"/>',
-    stats_fit: '<path d="M3.5 3.5v17h17"/><circle cx="7.5" cy="15" r="1.1"/><circle cx="11" cy="12.5" r="1.1"/><circle cx="14.5" cy="12" r="1.1"/><circle cx="18" cy="7" r="1.1"/><path d="M5.5 17c4-6 8-5 13.5-12"/>'
+    stats_fit: '<path d="M3.5 3.5v17h17"/><circle cx="7.5" cy="15" r="1.1"/><circle cx="11" cy="12.5" r="1.1"/><circle cx="14.5" cy="12" r="1.1"/><circle cx="18" cy="7" r="1.1"/><path d="M5.5 17c4-6 8-5 13.5-12"/>',
+    physics_own: '<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/>',
+    practice_print: '<path d="M7 8.5v-5h10v5"/><rect x="3.5" y="8.5" width="17" height="8" rx="2"/><path d="M7 13.5h10v7H7z"/><path d="M9.5 16.5h5M9.5 18.5h3"/>'
   };
   // the picture of a feature: its line picture, or its symbol
   function proIco(key, sym) {
@@ -23683,7 +26106,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   function exportHistory() {
     if (!hasPro()) { proPrompt(tr('Exporting the history is a QCalc Pro feature', '履歴の書き出しは QCalc Pro の機能です'), 'export'); return; }
-    if (!history.length) { toast(tr('The history is empty', '履歴はありません'), 1400); return; }
+    if (!history.length) { emptyHistoryToast(); return; }
     const d = new Date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-history-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     const csv = historyCsv();
@@ -23838,6 +26261,109 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (exprEl.inputMode === 'text') { toggleKeyboard(false); return true; }
     return false;
   };
+  // ---- (1.18.0, the owner's request of 11-30 07:12) Reset everything (Settings → More settings, its last row): a sheet with what to
+  // clear, all on at first: the history (its numbers start again at #1), the calculation notes, your variables and functions, the
+  // settings (as at the first start, the language as the device's; with the digits of the tools, what the tools and the graph keep)
+  // and the study records (the practice problems got wrong, your physics formulas, the level of Learn). Kept: the purchase of QCalc Pro
+  // and the mark of those who used QCalc before Pro (both in Pro.java), the free trial of 3D, the marks of what was seen (what is new,
+  // the tips). What is cleared is kept first (qalc.resetundo, with the definitions), the page starts again, and "Undo" shows for
+  // about 10 s: it puts everything back and starts the page again.
+  const RESET_PARTS = () => [
+    ['history', tr('History (the numbers start again at #1)', '履歴（番号も #1 から）')],
+    ['notes', tr('Calculation notes', '計算メモ')],
+    ['defs', tr('Your variables and functions', '自分で決めた変数・関数')],
+    ['settings', tr('Settings: as at the first start (the language as the device), with what the tools and the graph keep', '設定：初めて開いたときの状態に（言語は端末に合わせる）。道具やグラフに残る入力も')],
+    ['study', tr('Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
+  ];
+  const RESET_UNDO = 'qalc.resetundo', RESET_UNDO_MS = 10000;
+  const RESET_PLOT = ['qalc.plot.exprs', 'qalc.plot.min', 'qalc.plot.max', 'qalc.plot.mode', 'qalc.plot.equal', 'qalc.plot.equalFor', 'qalc.plot.sliders', 'qalc.plot.param.min', 'qalc.plot.param.max',
+    'qalc.plot.polar.min', 'qalc.plot.polar.max', 'qalc.plot3d.exprs', 'qalc.plot3d.equal', 'qalc.plot3d.res', 'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.xmin', 'qalc.plot3d.xmax',
+    'qalc.plot3d.ymin', 'qalc.plot3d.ymax', 'qalc.plot3d.sliders'];
+  function resetKeys(part) {
+    const ls = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('qalc.') === 0) ls.push(k); } } catch (e) { }
+    const pre = (x) => ls.filter((k) => k.indexOf(x) === 0);
+    const study = ['qalc.practice.redo', 'qalc.physics.own', 'qalc.tool.physics', 'qalc.tool.practice', 'qalc.learn'];
+    if (part === 'history') return ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.histimport'];
+    if (part === 'notes') return ['qalc.notes'];
+    if (part === 'study') return study;
+    if (part !== 'settings') return [];
+    const all = ['qalc.settings', 'qalc.touched', 'qalc.lang', 'qalc.langsys', 'qalc.conv', 'qalc.conv.recent', 'qalc.tools.recent', 'qalc.lists.tab', 'qalc.area.mode', 'qalc.stats', 'qalc.shapes',
+      'qalc.sections', 'qalc.profile', 'qalc.stl', 'qalc.vol.custom', 'qalc.vol.signed', 'qalc.forms', 'qalc.tablecopy', 'qalc.tbopen']
+      .concat(RESET_PLOT, DIGIT_SCREENS().map((x) => 'qalc.digits.' + x[0]), TOOLS.map((t) => 'qalc.tool.' + t[0]), pre('qalc.digits.'), pre('qalc.tool.'), pre('qalc.plot.'), pre('qalc.plot3d.'));
+    return Array.from(new Set(all)).filter((k) => !/\.ok$/.test(k) && study.indexOf(k) < 0);
+  }
+  function resetSheet() {
+    if (sheetResolve) closeSheet(null);
+    if (kept) releaseKept('clear');
+    const sh = $('#sheet'), boxes = {};
+    sh.textContent = '';
+    const rows = RESET_PARTS().map(([k, label]) => {
+      const i = el('input', { type: 'checkbox', 'data-part': k });
+      i.checked = true;
+      boxes[k] = i;
+      return el('label', { class: 'reset-row' }, i, el('span', { text: label }));
+    });
+    const go = el('button', { class: 'danger reset-go', text: tr('Reset', 'リセットする') });
+    const upd = () => { go.disabled = !Object.values(boxes).some((b) => b.checked); };
+    for (const b of Object.values(boxes)) b.addEventListener('change', upd);
+    go.addEventListener('click', () => { const chosen = Object.keys(boxes).filter((k) => boxes[k].checked); closeSheet(null); if (chosen.length) resetAll(chosen); });
+    sh.append(el('div', { class: 'stitle', text: tr('Reset everything: choose what to clear', 'すべてリセット：消すものを選びます') }), ...rows,
+      el('div', { class: 'reset-note', text: tr('Your QCalc Pro purchase is not removed (nor the free trial of 3D, nor the marks of what you have seen). Undo shows for a few seconds after.', 'QCalc Pro の購入は消えません（3D のお試しの記録や、見たお知らせの印も残ります）。リセットのあと少しの間「元に戻す」が出ます。') }),
+      go, el('button', { text: tr('Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+    sheetResolve = () => { };
+    $('#scrim').classList.add('show', 'over-panels');
+    sh.classList.add('open');
+    sh.inert = false;
+  }
+  async function resetAll(chosen) {
+    const keys = [];
+    for (const part of chosen) keys.push(...resetKeys(part));
+    const data = {};
+    for (const k of keys) { const v = store.get(k, undefined); if (v !== undefined) data[k] = v; }
+    if (chosen.indexOf('history') >= 0) { data['qalc.history'] = trimHistory(history); data['qalc.histno'] = histNo; }
+    let defs = null;
+    if (chosen.indexOf('defs') >= 0) {
+      const d = await userDefs();
+      defs = { variables: d.ok ? d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })) : [], functions: d.ok ? d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) : [] };
+    }
+    store.set(RESET_UNDO, { at: Date.now(), keys, data, defs, parts: chosen });
+    if (defs) {
+      for (const v of defs.variables) await Bridge.send('delete_def', { kind: 'variable', name: v.name });
+      for (const f of defs.functions) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); }
+      invalidateCatalogs();
+    }
+    if (chosen.indexOf('settings') >= 0) { try { if (window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto(); } catch (e) { } }
+    for (const k of keys) store.del(k);
+    if (chosen.indexOf('history') >= 0) { history = []; histNo = 0; }
+    storeFrozen = true; // (a save waiting to be written, or the app paused, writes nothing old back)
+    location.reload();
+  }
+  async function resetUndo(ru) {
+    for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
+    for (const k of ru.keys || []) { if (Object.prototype.hasOwnProperty.call(ru.data || {}, k)) store.set(k, ru.data[k]); else store.del(k); }
+    if (ru.defs) {
+      for (const v of ru.defs.variables || []) await defineAgain('variable', v.name, v.name, v.value, v.temporary, true);
+      for (const f of ru.defs.functions || []) await defineAgain('function', f.name, f.sig || f.name + '(x)', f.expr, f.temporary, true);
+    }
+    if ((ru.parts || []).indexOf('settings') >= 0) {
+      const l = (ru.data || {})['qalc.lang'];
+      try { if (l && window.QalcNative && window.QalcNative.setLang) window.QalcNative.setLang(l); } catch (e) { }
+    }
+    store.del(RESET_UNDO);
+    storeFrozen = true;
+    location.reload();
+  }
+  // (at the start: a reset done a moment ago offers its Undo for what is left of the 10 s; an older one is forgotten)
+  (() => {
+    const ru = store.get(RESET_UNDO, null);
+    if (!ru || typeof ru !== 'object') return;
+    const left = RESET_UNDO_MS - (Date.now() - (Number(ru.at) || 0));
+    if (!(left > 1500) || left > RESET_UNDO_MS + 1000) { store.del(RESET_UNDO); return; }
+    toastHold = Date.now() + left;
+    setTimeout(() => toast(tr('Reset done', 'リセットしました'), Math.max(1500, left - 300), [tr('Undo', '元に戻す'), () => resetUndo(ru)]), 300);
+    setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) store.del(RESET_UNDO); }, left + 400);
+  })();
   window.qalcPause = function () {
     store.set('qalc.history', trimHistory(history));
     store.set('qalc.draft', toInternal(exprEl.value));

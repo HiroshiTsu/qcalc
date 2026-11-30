@@ -20,12 +20,26 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :step: Öffnen Sie die App und tippen Sie `2 + 3 × 4`. Unter dem Eingabefeld erscheint „= 14“.
 :step: Drücken Sie [[!=]]. Ausdruck und „= 14“ kommen in den Verlauf. Der Ausdruck bleibt als eine graue Zeile im Feld (davor die Nummer seiner Zeile, etwa „#1“), und „= 14“ steht groß darunter.
 :tip: Nach [[!=]] beginnt eine getippte Zahl eine neue Rechnung, + und Ähnliches rechnen mit der Antwort weiter. Ein Tippen auf den im Feld gebliebenen Ausdruck oder ⌫ ändert ihn, um neu zu rechnen ([[!=]] macht eine neue Zeile). Mit [[After =, keep the expression in the field with its answer]] aus wird das Feld nach [[!=]] geleert.
+:tip: Die Zeile steht im Verlauf, sobald [[!=]] gedrückt ist (kurz erscheint „✓ #1 gespeichert“); in der Liste erscheint sie, wenn Sie zur nächsten Rechnung gehen. Eine oben geänderte Einstellung (RAD, AUTO, DEC, die Stellen) gibt die Zeile unverändert zurück und rechnet den Ausdruck mit der neuen Einstellung neu: [[!=]] macht daraus eine neue Zeile. Wird sie geändert, während die Zeile noch berechnet wird, behält die Zeile die Einstellungen vom Drücken von [[!=]], und eine Meldung sagt es.
 :step: Tippen Sie nun `60 mph to km/h` („to“ liegt auf der Taste →). Es erscheint „= 96,560 64 km/h“.
 :step: Die dritte Rechnung ist `sqrt(8)`, auch über die Taste √: „= 2√2“ und darunter „≈ 2,828 427 124 746 19“, der exakte Wert und die Näherung in zwei Zeilen.
 :example: `1/3 + 1/4` → `= 7/12`, darunter `≈ 0,583 333 333 333 333`
 :tip: Bei leerem Verlauf erscheinen Beispiele für alltägliche Rechnungen (ein Rabatt, eine Umrechnung, ein Kredit, ein Graph). Ein Tippen berechnet das Beispiel sofort, öffnet das Kreditwerkzeug oder zeichnet den Graphen.
 :tip: Tippen Sie auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multiplizieren Sie mit der Taste × (oder *).
+
+## new-1-18 | Neu in 1.18
+QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. Alles ist kostenlos; das Drucken von Übungsblättern und das Speichern eigener Physikformeln sind Funktionen von QCalc Pro.
+- **Lernen: die Mathematik jeder Rechnung**: [[Learn: the math of each calculation]] im Menü hat 72 Karten nach Stufe ([[Junior high]], [[High school]], [[University]], [[Work and life]]): was eine Rechnung bedeutet, in einfachen Worten, ein Beispiel aus dem Alltag, die Formel mit einem kleinen Graphen, von der Engine berechnete Beispiele, ein häufiger Fehler und verwandte Rechnungen. Jede andere Funktion der Engine hat eine Karte aus ihrer Liste. Eine Karte öffnet sich auch, wenn du eine Taste gedrückt hältst (sin, √, ∫ …), mit 📖 in den Listen und mit „?“ in einem Werkzeug ([Lernen: die Mathematik jeder Rechnung](#learn)).
+- **Rechenweg**: [[Steps]] unter dem Ergebnis einer Gleichung oder einer Ableitung zeigt den Rechenweg Zeile für Zeile, mit dem Grund jeder Zeile; jede Zeile wird mit der Engine geprüft ([Rechenweg](#steps)).
+- **Übungsaufgaben**: [[Practice problems]] in [[Tools]] hat lineare Gleichungen, quadratische Gleichungen und Ableitungen in drei Stufen. Die Engine prüft deine Antwort, bei einer falschen Antwort ist die erste Zeile des Rechenwegs der Hinweis, und die Aufgabe kommt später noch einmal ([Übungsaufgaben](#practice)).
+- **Physikformeln**: [[Physics formulas]] in [[Tools]] hat 46 Formeln der Schulphysik. Wähle die gesuchte Größe und gib die Werte mit ihren Einheiten ein ([Physikformeln](#physics)).
+- **Lernen durch Bewegen**: sieben Graphen des 2D-Graphen, die man mit Schiebereglern bewegt: eine quadratische Funktion, eine Sinuswelle, eine Tangente mit ihrer Steigung, Rechtecke, die sich einem Integral nähern, und mehr ([Lernen durch Bewegen](#learn-moving)).
+- **Mit Einheiten prüfen**: unter einem Ergebnis mit Einheiten die Größe und das Ergebnis in SI-Basiseinheiten („Kraft · SI: 49 kg·m/s²“); eine Summe, deren Einheiten nicht zusammenpassen, bekommt eine Warnung ([Mit Einheiten prüfen](#unit-check)).
+- **Mit dem Rest von QCalc verbunden**: Am Ende einer Karte, im Rechenweg, unter dem Ergebnis einer Physikformel, in Lernen durch Bewegen und in einer beantworteten Übungsaufgabe zeigt „In QCalc so eingeben“ dieselbe Rechnung in einer Zeile (ein Tippen setzt sie ins Eingabefeld) mit der Taste dafür. Eine Karte öffnet ihren Graphen, ihr Formular oder ihr Werkzeug; das ⋯ einer Zeile im Verlauf öffnet die Karte ihrer Mathematik; [[Using QCalc]] unter Lernen hat 17 Karten zu den Funktionen von QCalc mit Ausprobieren ([Lernen: die Mathematik jeder Rechnung](#learn)).
+- **Den ganzen Verlauf löschen** lässt die Nummern wieder bei #1 beginnen; Rückgängig gibt den alten Zeilen ihre Nummern zurück ([Zeilennummern und #12](#hist-refs)).
+- **Alles zurücksetzen** am Ende von [[More settings]]: wählen, was gelöscht wird; QCalc Pro bleibt, und Rückgängig erscheint einige Sekunden ([Einstellungen](#settings)).
+- **Behoben**: Nach = ließ eine mit den Chips oben geänderte Einstellung (RAD, AUTO, DEC, die Stellen) die Zeile im Verlauf mit dem alten Ergebnis, und = tat nichts. Jetzt kommt die Zeile unverändert in den Verlauf zurück, und = macht eine neue Zeile. Nach = erscheint kurz „✓ #12 gespeichert“ ([Ihre ersten drei Rechnungen](#first-steps)).
 
 ## new-1-17 | Neu in 1.17.1
 - **Nach = bleiben Ausdruck und Antwort im Feld**: [[!=]] lässt den Ausdruck als eine graue Zeile im Feld (davor die Nummer seiner Zeile, etwa „#12“) und die Antwort groß darunter. Die Zeile kommt sofort in den Verlauf und erscheint an seinem Ende, wenn das Feld verlassen wird. Eine Zahl oder Funktion beginnt dann eine neue Rechnung; + − × ÷ und Ähnliches rechnen mit der Antwort (ans) weiter. Mit ⌫ oder einem Tippen auf den Ausdruck geändert, macht [[!=]] eine neue Zeile. Schalten Sie [[After =, keep the expression in the field with its answer]] in den Einstellungen aus, damit das Feld wie bisher geleert wird ([Die ersten drei Rechnungen](#first-steps)).
@@ -207,6 +221,7 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :step: Wählen Sie „#12 einfügen (diese Zeile über ihre Nummer)“ im ⋯ einer Zeile: `#12` kommt ins Eingabefeld. `#` und die Nummer einzutippen geht auch.
 :step: Während Sie tippen, erscheint das Ergebnis mit `#12` unter dem Eingabefeld.
 :step: Eine Nummer gehört zu ihrer Zeile: Das Löschen anderer Zeilen ändert sie nicht, und keine Nummer wird zweimal vergeben.
+:step: [[Clear the whole history]] in 🕘 lässt die Nummern neu beginnen: Die nächste Zeile ist #1. [[Undo]] gleich danach bringt die alten Zeilen mit ihren Nummern zurück; die inzwischen gerechneten Zeilen bekommen die Nummern danach, und ihr #2 wird angepasst. Ein #12 von vorher im Eingabefeld wird zu #? (diese Zeile ist nicht mehr im Verlauf), damit es nie aus Versehen eine neue Zeile verwendet.
 :step: Wird Zeile 12 bearbeitet, fragt die App, ob die Zeilen darunter, die `#12` verwenden, neu berechnet werden sollen ([Eine Zeile des Verlaufs bearbeiten](#edit-line)).
 :example: Zeile 12 ist `= 250` und Zeile 13 ist `= 3`: `#12 × #13` → `= 750`
 :mistake: Die Nummer einer gelöschten Zeile oder einer Zeile unter der gerade bearbeiteten lässt sich nicht verwenden; eine Meldung sagt es. Wird eine verwendete Zeile gelöscht, sagt es ein Hinweis unter der Zeile.
@@ -300,6 +315,7 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :step: Wählen Sie einen Reiter und tippen Sie einen Teil eines Namens in das Feld oben.
 :step: Tippen Sie auf einen Eintrag, um die Beschreibung zu lesen; [[Insert]] setzt ihn ins Eingabefeld.
 :tip: Der Reiter der eigenen Definitionen ist die Liste Ihrer Variablen und Funktionen ([Eigene Variablen und Funktionen](#variables)). Mit den Feldern unten gespeicherte Variablen (r = 5 cm) und Funktionen bleiben für das nächste Mal erhalten.
+:tip: 📖 in einer Zeile öffnet die Karte dieser Funktion, Einheit oder Variablen ([Lernen: die Mathematik jeder Rechnung](#learn)).
 
 ## variables | Eigene Variablen und Funktionen
 :what: Die Variablen, die Sie mit `k := 2` oder `r = 5 cm` festlegen, und die Funktionen, die Sie mit `f(x) := x^2 + 1` festlegen, mit ihren Werten auf einem Bildschirm. Sobald es mindestens eine gibt, steht über dem Eingabefeld eine Schaltfläche wie [[!Variablen 2]] (die Zahl der Variablen und Funktionen).
@@ -719,6 +735,72 @@ Die Formeln:
 :step: Rechnen Sie mit det, Transponierte, Inverse und den anderen Tasten.
 :tip: Tabellen aus einer Tabellenkalkulation lassen sich einfügen; [[Copy as a table (for a spreadsheet)]] im ⋯ kopiert sie zurück.
 
+# study | Lernen: Mathematik und Physik
+
+## learn | Lernen: die Mathematik jeder Rechnung
+:what: Karten, die in einfachen Worten sagen, was eine Rechnung bedeutet: ein Satz, ein Beispiel aus dem Alltag, die Formel mit einem kleinen Graphen, von der Engine berechnete Beispiele, ein häufiger Fehler und verwandte Rechnungen. 72 von Hand geschriebene Karten decken die wichtigsten Tasten, jedes Werkzeug und die Rechnungen der Menüs ab; jede andere Funktion der Engine hat eine Karte aus ihrer Liste (Name, Schreibweise, ein von der Engine berechnetes Beispiel und ein kleiner Graph).
+:step: Öffne [[Learn: the math of each calculation]] im Menü (☰).
+:step: Wähle eine Stufe ([[Junior high]], [[High school]], [[University]], [[Work and life]]) oder suche die Karten mit einem Namen oder Wort (sin, Kredit, Fläche …).
+:step: Tippe auf eine Karte. Ein Tippen auf ein Beispiel setzt es ins Eingabefeld; ein Tippen auf eine verwandte Rechnung öffnet ihre Karte.
+:step: Eine Karte öffnet sich auch, wenn du eine Taste mit Karte gedrückt hältst (sin, √, log, ∫, π …), mit 📖 in einer Zeile von [[Lists: functions, units, constants]] und mit „?“ oben in einem Werkzeug (zuerst seine Karte; [[How to use (user manual)]] auf der Karte öffnet den Abschnitt dieser Anleitung).
+:example: [[!sin]] gedrückt halten → die Karte „Sinus (sin)“ mit sin θ = a / c, und `sin(30°)` = 1/2, von der Engine berechnet
+:tip: Die Beispiele berechnet die Engine beim Öffnen der Karte, mit deinen Einstellungen (Winkeleinheit, Zahlenformat). Sie wurden mit SymPy und mpmath geprüft.
+:note: Eine Taste, die beim Gedrückthalten etwas anderes tut, tut das weiter (÷ gibt einen Bruch); ihre Karte ist unter Lernen.
+:step: [[Using QCalc]] (der fünfte Teil) hat Karten zu den Funktionen von QCalc selbst: Zeilennummern #12, Zeilen addieren, eine Zeile bearbeiten, die Notizen, die Graphen, Einheiten und Währungen, Aktien, Variablen, CSV, Tasten ausblenden und mehr. Jede sagt, was sie tut und wo sie ist, mit [[Try it]] (die Funktion geöffnet oder ein Beispiel eingesetzt) und [[How to use (user manual)]]. Die Funktionen von QCalc Pro haben ein kleines „Pro“.
+:tip: Am Ende einer Karte zeigt „In QCalc so eingeben“ die Rechnung in einer Zeile mit der Taste dafür; ein Tippen setzt sie ins Eingabefeld. Darunter zeichnet [[See it in the graph]] ihre Funktion, und [[Open the form]] öffnet das Formular dafür (d/dx, ∫, lim, Σ, solve, Matrizen); eine Karte eines Werkzeugs öffnet das Werkzeug. Das ⋯ einer Zeile im Verlauf hat „📖 Die Mathematik dazu: …“.
+
+## steps | Rechenweg
+:what: Der Rechenweg einer Gleichung oder einer Ableitung, Zeile für Zeile, jede Zeile mit ihrem Grund: lineare Gleichungen (Brüche beseitigen, Klammern auflösen, Terme umstellen und zusammenfassen, teilen und die Probe), quadratische Gleichungen auf drei Wegen ([[Factoring]], [[Quadratic formula]], [[Completing the square]]) und Ableitungen (Summe, konstanter Faktor, Produkt-, Quotienten- und Kettenregel und die Tabelle der Ableitungen).
+:step: Rechne eine Gleichung wie `2(x − 3) = x + 4` oder eine Ableitung wie `diff(x^2 × sin(x), x)`.
+:step: Tippe auf [[Steps]] in der Zeile unter dem Ergebnis oder auf [[Steps of the working]] im ⋯ seiner Zeile im Verlauf.
+:step: Die erste Zeile erscheint. [[Next line]] zeigt eine weitere; [[Show all]] zeigt alle. Bei einer quadratischen Gleichung wählst du oben den Lösungsweg.
+:step: [[Keep in the history]] behält jede Zeile (von der Engine berechnet, mit ihrem Grund als Notiz); [[Send to the notes]] setzt sie in die Rechennotizen.
+:example: `x^2 − 5x + 6 = 0` → [[Factoring]]: die zwei Zahlen mit Produkt 6 und Summe −5 sind −2 und −3, also (x − 2)(x − 3) = 0 und x = 2 oder x = 3
+:tip: Jede Zeile wird vor dem Anzeigen mit der Engine gegen den eingegebenen Ausdruck geprüft (eine Gleichung an mehreren Werten von x, die Lösung in die Gleichung eingesetzt, eine Ableitung an drei Stellen). Eine Zeile, die nicht passt, wird weggelassen.
+:note: Ein Rechenweg erscheint nur, wo er sich schreiben lässt: lineare und quadratische Gleichungen in x und Ableitungen der üblichen Funktionen. Ableitungen werden im Bogenmaß gerechnet.
+:tip: Unter den Zeilen zeigt „In QCalc so eingeben“ solve(…) oder diff(…), dasselbe in einer Zeile, und 📖 öffnet die Karte der Mathematik dazu.
+
+## practice | Übungsaufgaben
+:what: Aufgaben zu [[Linear equations]], [[Quadratic equations]] und [[Derivatives]] in drei Stufen. Die Lösungen sind ganze Zahlen oder einfache Brüche, und die Engine prüft deine: für 3/2 sind 6/4 und 1,5 beide richtig.
+:step: Öffne [[Practice problems]] in [[Tools]] (die Gruppe [[Study]]).
+:step: Wähle [[Topic]] und [[Difficulty]]: [[Easy]], [[Medium]] oder [[Hard]].
+:step: Gib deine Antwort ein und drücke [[Check]] (oder Enter). Zwei Lösungen trennst du mit einem Semikolon (beim Dezimalpunkt mit einem Komma), in beliebiger Reihenfolge. Eine Ableitung gibst du als Ausdruck in x ein, etwa `3x^2 − 2x`.
+:step: Bei einer falschen Antwort erscheint die erste Zeile des Rechenwegs als Hinweis; [[Steps]] zeigt den ganzen Rechenweg und [[Show the answer]] die Lösung. [[Next problem]] gibt eine neue Aufgabe.
+:example: [[Linear equations]], [[Easy]]: `3x + 5 = 20` → `5` eingeben
+:tip: Eine falsch beantwortete Aufgabe bleibt auf diesem Gerät und kommt später wieder (jede dritte Aufgabe), bis sie richtig gelöst ist; **Falsch gelöste üben** stellt sie sofort. Die Zeile unten zählt die beim ersten Mal richtigen Antworten.
+:pro: 10 Aufgaben mit Platz zum Rechnen und ihre Lösungen auf einer eigenen Seite für eine Klasse drucken: [[Print 10 problems and their answers]] (der Druck von Android, der auch ein PDF speichern kann).
+:tip: Ist eine Aufgabe beantwortet (oder die Lösung gezeigt), zeigt „In QCalc so eingeben“ solve(…) oder diff(…). 📖 neben [[Check]] öffnet jederzeit die Karte des Themas.
+
+## physics | Physikformeln
+:what: 46 Formeln der Schulphysik in 5 Gruppen ([[Mechanics]], [[Heat]], [[Waves and light]], [[Electricity and magnetism]], [[Atoms and photons]]). Wähle die gesuchte Größe und gib die anderen ein; das Ergebnis kommt mit der nach ihr umgestellten Formel, der Prüfung der Einheiten, wann die Formel gilt und einem häufigen Fehler.
+:step: Öffne [[Physics formulas]] in [[Tools]] (die Gruppe [[Study]]).
+:step: Wähle eine Formel, dann bei [[Find]] die gesuchte Größe.
+:step: Gib die Werte ein. Jeder kann eine Einheit haben (`36 km/h`); eine Zahl allein hat die angezeigte Einheit. [[Put in an example]] setzt Beispielwerte ein.
+:step: Das Ergebnis steht in der angezeigten Einheit, gerundet auf die signifikanten Stellen der eingegebenen Werte ([[Not rounded]] gibt den vollen Wert). Darunter sind [[Keep in the history]] und [[Copy]].
+:example: [[Uniform acceleration: velocity]], v₀ = 10 m/s, a = 2 m/s², t = 3 s → v = 16 m/s
+:tip: Temperaturen werden zuerst in Kelvin umgerechnet (eine Temperaturdifferenz zählt °C wie K). Die Konstanten (G, c, h, e …) sind die Werte der Engine (CODATA 2022); g ist ein Feld mit 9,8.
+:tip: [[My own formula…]]: Schreibe eine Formel mit einem „=“ (`F = m a`), wähle den gesuchten Buchstaben, und die Engine löst die Formel danach auf.
+:mistake: ✗ bei den Einheiten: Die eingegebenen Einheiten ergeben die Größe nicht (etwa eine Geschwindigkeit in Metern). Prüfe die Einheiten der Werte.
+:pro: Eigene Formeln in der Liste speichern ([[Save in the list]]); eine einmal zu benutzen ist kostenlos.
+:tip: Unter dem Ergebnis steht bei „In QCalc so eingeben“ die Rechnung des Werkzeugs, mit den Einheiten und „to“: Im Eingabefeld gerechnet gibt sie dasselbe Ergebnis. 📖 öffnet die Karte zu Physikformeln und Einheiten.
+
+## learn-moving | Lernen durch Bewegen
+:what: Sieben Graphen, die man mit Schiebereglern bewegt: [[Quadratic]] a(x − p)² + q mit Scheitel und Achse, [[Sine wave]] A sin(ωx + φ) neben sin x, [[Tangent and slope]] von x³ − 3x, [[Rectangles → integral]] unter x² von 0 bis 2, [[Taylor polynomial]] von sin x, [[A throw]] (Weite, Höhe, Flugzeit) und [[Oscillation]] (ungedämpft und gedämpft).
+:step: Öffne [[Graph]] im Menü.
+:step: Tippe unter den Beispielen auf einen Graphen in der Reihe [[Learn by moving]].
+:step: Bewege die Schieberegler. Der Text unter dem Graphen sagt, was jeder Buchstabe bedeutet, und zeigt eine aus den Werten berechnete Zeile (der Scheitel, die Steigung f′(a), die Summe der Rechtecke …).
+:example: [[Rectangles → integral]]: 4 Rechtecke ergeben die Summe S = 3,75; 40 ergeben S = 2,7675, nahe am Integral ∫₀² x² dx = 8/3 ≈ 2,667
+:tip: Die Lektion endet, wenn andere Formeln gezeichnet werden oder ein anderes Beispiel angetippt wird. Die Zahlen wurden mit mpmath geprüft.
+:tip: Unter der Zeile der Lektion zeigt „In QCalc so eingeben“ die Rechnung mit den Werten der Schieberegler (solve(…), diff(x^3 − 3x, x, 1, a), integrate(x^2, 0, 2) …) und 📖 ihre Karte. [[Keep these formulas as my graph (the values put in)]] behält die Formeln mit diesen Werten als deinen eigenen Graphen; die Lektion endet.
+
+## unit-check | Mit Einheiten prüfen
+:what: Unter einem Ergebnis mit Einheiten nennt eine kleine Zeile die Größe und gibt das Ergebnis in SI-Basiseinheiten. Eine Summe, deren Einheiten nicht zusammenpassen und die die Engine so stehen lässt, bekommt eine Warnung.
+:example: `5 kg × 9.8 m/s^2` → 49 N, darunter „Kraft · SI: 49 kg·m/s²“
+:example: `1 m + 1 s` → „Nicht zusammenpassende Einheiten werden addiert (m und s): das Ergebnis ist keine einzelne Größe“
+:tip: Die Zeile erscheint unter dem Ergebnis während der Eingabe und unter dem Ergebnis, das nach = stehen bleibt; die Warnung steht auch in der Zeile des Verlaufs. Für einen Winkel, Geld, eine Unbekannte oder ein langes Ergebnis gibt es keine.
+:tip: Abschalten mit [[Check the units of the answer]] in [[More settings]].
+:tip: Ein Tippen auf die Zeile: die Karte zum Umrechnen von Einheiten, [[Convert…]] mit dem Wert, oder „to“ nach dem Ausdruck eingeben.
+
 # setup | Einstellungen, Sprache, Widget
 
 ## settings | Einstellungen
@@ -739,8 +821,10 @@ Die Formeln:
 | [[After =, keep the expression in the field with its answer]] | Ein (Standard): nach = bleiben Ausdruck und Antwort im Feld. Aus: das Feld wird geleert |
 | [[Hide the keys when scrolling back the history]] | Ein (Standard): die Tasten klappen weg, wenn der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert wird |
 | [[Update exchange rates now]] | Lädt die Kurse sofort |
+| [[Check the units of the answer]] | Ein (Standard): unter einem Ergebnis mit Einheiten die Größe und das Ergebnis in SI-Basiseinheiten, und eine Warnung bei nicht zusammenpassenden Einheiten ([Mit Einheiten prüfen](#unit-check)) |
 :shot: settings | Die Einstellungen
 :tip: [[Reset all settings]] setzt alles auf die Standardwerte zurück (die Sprache bleibt).
+:tip: [[Reset everything…]] am Ende von [[More settings]] löscht, was Sie wählen: den Verlauf (die Nummern beginnen wieder bei #1), die Rechennotizen, Ihre Variablen und Funktionen, die Einstellungen (wie beim ersten Start, die Sprache wie das Gerät) und den Lernstand. Der Kauf von QCalc Pro, die kostenlose 3D-Probe und die Zeichen, was Sie gesehen haben, bleiben. [[Undo]] erscheint etwa 10 Sekunden und stellt alles wieder her.
 
 ## digits | Angezeigte Stellen je Werkzeug
 :what: Jedes Werkzeug kann seine Ergebnisse mit eigener Stellenzahl zeigen. Öffnen Sie [[Digits shown…]] über ⋯ rechts neben dem Titel des Werkzeugs. Figuren (mit den Behältern), Körper aus einem Profil und der Graph (Fläche, Länge, Körper bilden, 3D) haben eine gemeinsame Einstellung.
@@ -787,6 +871,7 @@ Numerische Integration (Flächen, Längen und Volumen im Graphen) ist auf etwa 2
 :what: Rechnungen, 2D-Graphen, Flächen und Längen, Rotationskörper, Formen, Tanks (flache Böden), die Alltagswerkzeuge, Umrechnung, Statistik, die erste Rechennotiz, das Widget und diese Anleitung sind kostenlos, ohne Werbung.
 - Ohne Pro lässt sich 3D einmal kostenlos ausprobieren. Die 3D-Ansicht zeigt dann „Kostenloser 3D-Test, nur einmal“, und der Test endet, wenn die 3D-Ansicht geschlossen wird. GIF, STL und die anderen Exporte gehören nicht dazu.
 - Solange die Probe offen ist, sagen das Fenster von QCalc Pro und das Blatt einer gesperrten Funktion, dass die 3D-Graphen einmal kostenlos ausprobiert werden können.
+- Auch die Lernwerkzeuge sind kostenlos: Lernen, der Rechenweg, die Übungsaufgaben, die Physikformeln, Lernen durch Bewegen und das Prüfen mit Einheiten ([Lernen: Mathematik und Physik](#study)).
 
 ## pro-features | Was QCalc Pro hinzufügt
 :what: Ein Kauf schaltet alle Pro-Funktionen frei, auch die späterer Updates. Kein Abo, keine Werbung.
@@ -807,6 +892,8 @@ Numerische Integration (Flächen, Längen und Volumen im Graphen) ist auf etwa 2
 | GIF und Bilder ohne Kennzeichnung | [Teilen](#share) |
 | Schieberegler in 3D | [3D-Graph](#graph-3d) |
 | Mehr als 1000 signifikante Stellen (bis 200000) | [Das Ergebnis lesen](#results) |
+| Eigene Physikformeln, in der Liste gespeichert | [Physikformeln](#physics) |
+| Übungsblätter für eine Klasse (Drucken, PDF) | [Übungsaufgaben](#practice) |
 :tip: [[How to use ›]] in einer Zeile der Pro-Funktionen öffnet den Abschnitt dieser Anleitung.
 
 ## pro-buy | Kaufen und wiederherstellen
