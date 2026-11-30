@@ -22,6 +22,9 @@
     "The line is on both sides of the axis: the half on one side, which holds the other side when folded": "線位於軸的兩側：取一側的一半（對摺後能包含另一側的那一側）",
     "The 3D view is not made for this region": "此區域無法以 3D 檢視",
     "Solid of revolution": "旋轉體",
+    // (1.18.1, the review of 11-30) the tools for y = f(x) pressed with no such line, and the tangent without its x
+    "These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)": "這些工具用於 y = f(x) 的線：請先畫一條（不能用於參數式、極座標、隱函數的線）",
+    "Type the x of the tangent first": "請先輸入切線的 x",
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "The history is empty (Undo brings back the lines just cleared)": "記錄是空的（按「復原」可找回剛清除的行）",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out

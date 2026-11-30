@@ -33,6 +33,9 @@
     "The line is on both sides of the axis: the half on one side, which holds the other side when folded": "La línea está a ambos lados del eje: la mitad de un lado, que contiene al otro lado al doblarla",
     "The 3D view is not made for this region": "Esta región no se puede ver en 3D",
     "Solid of revolution": "Sólido de revolución",
+    // (1.18.1, the review of 11-30) the tools for y = f(x) pressed with no such line, and the tangent without its x
+    "These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)": "Estas herramientas son para líneas y = f(x): dibuje una primero (no para curvas paramétricas, polares o implícitas)",
+    "Type the x of the tangent first": "Escriba primero la x de la tangente",
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "The history is empty (Undo brings back the lines just cleared)": "El historial está vacío («Deshacer» recupera las líneas recién borradas)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out

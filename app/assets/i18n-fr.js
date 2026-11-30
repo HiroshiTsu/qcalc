@@ -21,6 +21,9 @@
     "The line is on both sides of the axis: the half on one side, which holds the other side when folded": "La ligne est des deux côtés de l’axe : la moitié d’un côté, qui contient l’autre une fois repliée",
     "The 3D view is not made for this region": "Cette région ne peut pas être vue en 3D",
     "Solid of revolution": "Solide de révolution",
+    // (1.18.1, the review of 11-30) the tools for y = f(x) pressed with no such line, and the tangent without its x
+    "These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)": "Ces outils sont pour les lignes y = f(x) : tracez-en une d’abord (pas pour les courbes paramétriques, polaires ou implicites)",
+    "Type the x of the tangent first": "Saisissez d’abord le x de la tangente",
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "The history is empty (Undo brings back the lines just cleared)": "L’historique est vide (« Annuler » rétablit les lignes qui viennent d’être effacées)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out

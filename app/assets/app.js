@@ -8464,7 +8464,11 @@
   function equal2dFor(text) {
     if (store.get('qalc.plot.equal', false) === true) return true;
     const kf = store.get('qalc.plot.equalFor', null);
-    return !!(kf && typeof kf === 'object' && kf.on === true && typeof kf.exprs === 'string' && kf.exprs === equal2dKey(text));
+    if (kf && typeof kf === 'object' && typeof kf.exprs === 'string' && kf.exprs === equal2dKey(text)) return kf.on === true;
+    // ((1.18.1, the review of 11-30) parametric, polar and implicit lines alone: the same scale unless 1:1 was turned off for them, as
+    // they were always drawn; until 1.18.0 autoView made them 1:1 whatever the button said, so that 1:1 did nothing for them)
+    const its = plotItems(text, 6);
+    return its.length > 0 && its.every((q) => q.kind !== 'fx');
   }
   function plotItems(text, max) {
     const all = [];
@@ -9147,8 +9151,9 @@
           P.equal = !P.equal;
           store.set('qalc.plot.equal', P.equal);
           // ((1.16.2, B3) and for the functions drawn, when their 1:1 was kept with them: the choice made now)
-          const kf = store.get('qalc.plot.equalFor', null);
-          if (kf && typeof kf === 'object' && kf.exprs === (P.items || []).map((q) => q.text).join('\n')) store.set('qalc.plot.equalFor', { exprs: kf.exprs, on: P.equal });
+          const kf = store.get('qalc.plot.equalFor', null), drawn = (P.items || []).map((q) => q.text).join('\n');
+          // ((1.18.1) and for parametric, polar and implicit lines alone, whose 1:1 is on unless turned off for them: equal2dFor)
+          if ((kf && typeof kf === 'object' && kf.exprs === drawn) || ((P.items || []).length && P.items.every((q) => q.kind !== 'fx'))) store.set('qalc.plot.equalFor', { exprs: drawn, on: P.equal });
           P.view = null; P.mark = null; P.tip.style.display = 'none';
           draw();
         } }),
@@ -9376,14 +9381,15 @@
   }
   function autoView() {
     if (!P.dataX) return { x0: -10, x1: 10, y0: -10, y1: 10 };
-    // (1.15.0) only parametric, polar and implicit lines: their box, with the same scale on both axes
+    // (1.15.0) only parametric, polar and implicit lines: their box, with the same scale on both axes ((1.18.1) when 1:1 is on: it
+    // is by default for them, equal2dFor)
     const cb = P.curves && P.curves.length ? curvesBox() : null;
     if (cb && !P.series.length) {
       const imp = P.curves.every((C) => C.kind === 'implicit');
       let x0 = cb.x0, x1 = cb.x1, y0 = cb.y0, y1 = cb.y1;
       if (!imp) { const mx = (x1 - x0) * 0.08 || 1, my = (y1 - y0) * 0.08 || 1; x0 -= mx; x1 += mx; y0 -= my; y1 += my; }
       const W = P.canvas && P.canvas.clientWidth, H = P.canvas && P.canvas.clientHeight;
-      if (W > 0 && H > 0) {
+      if (P.equal && W > 0 && H > 0) {
         const ux = (x1 - x0) / W, uy = (y1 - y0) / H;
         if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; y0 = c - h; y1 = c + h; } else { const c = (x0 + x1) / 2, h = uy * W / 2; x0 = c - h; x1 = c + h; }
       }
@@ -9452,7 +9458,12 @@
   }
   function draw() {
     const c = P.canvas;
-    if (P.eqBtn) { P.eqBtn.classList.toggle('on', !!P.equal); P.eqBtn.setAttribute('aria-pressed', String(!!P.equal)); }
+    if (P.eqBtn) {
+      P.eqBtn.classList.toggle('on', !!P.equal); P.eqBtn.setAttribute('aria-pressed', String(!!P.equal));
+      // ((1.18.1, the review of 11-30) implicit lines alone are always drawn with the same scale (their window is worked out so from the
+      // range of x): 1:1 would do nothing there, so it is not shown)
+      P.eqBtn.hidden = !P.series.length && !(P.points && P.points.length) && !!(P.curves && P.curves.length) && P.curves.every((C) => C.kind === 'implicit');
+    }
     if (!c || !c.clientWidth) return;
     const dpr = window.devicePixelRatio || 1;
     const W = c.clientWidth, H = c.clientHeight;
@@ -9782,6 +9793,13 @@
     const at = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('x of the tangent', '接線の x') });
     const out = el('div', { class: 'area-cross' });
     const sel = () => P.series[Number(f.value)];
+    // ((1.18.1, the review of 11-30) with no line y = f(x) (parametric, polar or implicit lines alone) the four buttons below did
+    // nothing, and the tangent without its x neither: they say why)
+    const need = () => {
+      const s1 = sel();
+      if (!s1) toast(tr('These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)', 'この道具は y = f(x) の線に使えます。先に y = f(x) の線を描いてください（媒介変数・極座標・陰関数の線には使えません）'), 3500);
+      return s1;
+    };
     const addLine = (expr) => {
       const lines = P.ta.value.split('\n').map((t) => t.trim()).filter(Boolean);
       if (lines.indexOf(expr) >= 0) return;
@@ -9793,11 +9811,17 @@
     const box = el('div', { class: 'area-box' },
       el('div', { class: 'plot-range calc-row' }, el('span', { text: tr('Function', '関数') }), f),
       el('div', { class: 'calc-btns' },
-        tapButton({ class: 'btn', text: tr("Draw f′", 'f′（導関数）を描く') }, () => { const s1 = sel(); if (s1) addLine(`diff(${s1.expr})`); }),
-        tapButton({ class: 'btn', text: tr('Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = sel(); if (s1) addLine(`integrate(${s1.expr})`); }),
-        tapButton({ class: 'btn', text: tr('Zeros and extrema', '零点・極値を表示') }, () => { const s1 = sel(); if (s1) markFeatures(s1, out); })),
+        tapButton({ class: 'btn', text: tr("Draw f′", 'f′（導関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`diff(${s1.expr})`); }),
+        tapButton({ class: 'btn', text: tr('Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`integrate(${s1.expr})`); }),
+        tapButton({ class: 'btn', text: tr('Zeros and extrema', '零点・極値を表示') }, () => { const s1 = need(); if (s1) markFeatures(s1, out); })),
       el('div', { class: 'plot-range' }, el('span', { text: tr('Tangent at x =', '接線 x =') }), at,
-        tapButton({ class: 'btn primary', text: tr('Draw', '描く') }, async () => { const s1 = sel(); if (s1 && at.value.trim()) { const line = await drawTangent(s1, normalizeExpr(at.value)); if (line) addLine(line); } })),
+        tapButton({ class: 'btn primary', text: tr('Draw', '描く') }, async () => {
+          const s1 = need();
+          if (!s1) return;
+          if (!at.value.trim()) { toast(tr('Type the x of the tangent first', '先に接線の x を入れてください'), 2500); at.focus(); return; }
+          const line = await drawTangent(s1, normalizeExpr(at.value));
+          if (line) addLine(line);
+        })),
       out);
     box.hidden = true;
     const toggle = el('button', { class: 'btn area-toggle', text: tr('Calculus ▾', '微分・接線・極値 ▾') });
@@ -24982,7 +25006,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the parts of an answer typed: "2, −1/2", "x = 2 or x = 3", "2; 3" (the decimal comma read first)
   function prParts(t) {
     return toInternal(String(t || '')).split(/\s*(?:,|、|，|;|\bor\b|\boder\b|\bou\b|\bo\b|\by\b|\band\b|\bund\b|\bet\b|또는|或|または|と)\s*/i)
-      .map((s) => s.replace(/^\s*x\s*=\s*/i, '').trim()).filter(Boolean);
+      .map((s) => s.replace(/^\s*x\s*=\s*/i, '').trim()).filter(Boolean)
+      // ((1.18.1, the review of 11-30) "±3" and "(5 ± 1)/2", as the two solutions are written in the textbooks, are both solutions: the
+      // engine ignored the ± of "±3" (3 alone: "one of the two") and read "5 ± 1" as 5 with an uncertainty of 1)
+      .flatMap((s) => { const pm = s.replace(/\+\s*\/\s*[-−]/g, '±'); return pm.indexOf('±') >= 0 ? [pm.replace(/±/g, '+'), pm.replace(/±/g, '-')] : [s]; });
   }
   // whether the answer typed is right: { ok, some (one of two solutions), msg (it cannot be read), empty }
   async function prJudge(P, text) {
