@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
+    "The history is empty (Undo brings back the lines just cleared)": "기록이 비어 있습니다(실행 취소로 방금 지운 줄을 되돌릴 수 있습니다)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out
     "#{0} was worked out with the settings before the change; = works it out again": "#{0}은(는) 바꾸기 전의 설정으로 계산했습니다. = 를 누르면 다시 계산합니다",
     // (1.18.0, the owner's choice of 11-30) the mark that the line is recorded

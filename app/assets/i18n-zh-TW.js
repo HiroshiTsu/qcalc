@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
+    "The history is empty (Undo brings back the lines just cleared)": "記錄是空的（按「復原」可找回剛清除的行）",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out
     "#{0} was worked out with the settings before the change; = works it out again": "#{0} 是以變更前的設定計算的；按 = 重新計算",
     // (1.18.0, the owner's choice of 11-30) the mark that the line is recorded

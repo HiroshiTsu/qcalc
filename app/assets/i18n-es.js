@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
+    "The history is empty (Undo brings back the lines just cleared)": "El historial está vacío («Deshacer» recupera las líneas recién borradas)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out
     "#{0} was worked out with the settings before the change; = works it out again": "#{0} se calculó con los ajustes anteriores al cambio; = lo calcula de nuevo",
     // (1.18.0, the owner's choice of 11-30) the mark that the line is recorded

@@ -1,6 +1,8 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
+    "The history is empty (Undo brings back the lines just cleared)": "L’historique est vide (« Annuler » rétablit les lignes qui viennent d’être effacées)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out
     "#{0} was worked out with the settings before the change; = works it out again": "#{0} a été calculé avec les réglages d’avant le changement ; = le recalcule",
     // (1.18.0, the owner's choice of 11-30) the mark that the line is recorded

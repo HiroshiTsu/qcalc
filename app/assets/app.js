@@ -7288,7 +7288,7 @@
     else if (k === 'import') importHistory();
     else if (k === 'history') historyActions();
     else if (k === 'clear') {
-      if (!history.length) { toast(tr('The history is empty', '履歴はありません'), 1400); return; }
+      if (!history.length) { emptyHistoryToast(); return; }
       if (!(await confirmSheet(tr('Clear the whole history?', '計算履歴をすべて消去しますか？'), tr('Clear', '消去する')))) return;
       if (histEdit) endHistEdit(true); // (1.16.0, R7: as for a deleted line)
       clearAllHistory();
@@ -7299,6 +7299,14 @@
   // numbers, and the lines worked out in the meantime get the numbers after them, with the "#2" in their expressions changed to match
   // (as for a history file read back, renumberRead). A "#12" from before kept outside the history (the input field, its Undo, the
   // boxes a form keeps) becomes "#?", so that it never points at a new line without a word ("#?: that line is no longer in the history").
+  // ((1.18.0) the Undo of the last clear while it is offered: { until, undo })
+  let clearUndo = null;
+  // "The history is empty" (clear again, export): while the Undo of a clear is offered, it stays offered for the rest of its time
+  function emptyHistoryToast() {
+    const left = clearUndo ? clearUndo.until - Date.now() : 0;
+    if (left > 300) toast(tr('The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, [tr('Undo', '元に戻す'), clearUndo.undo]);
+    else toast(tr('The history is empty', '履歴はありません'), 1400);
+  }
   function clearAllHistory() {
     const old = history, oldNo = histNo;
     history = [];
@@ -7306,7 +7314,8 @@
     store.set('qalc.histno', 0);
     remapRefsOutside(new Map());
     historyChanged();
-    toast(tr('History cleared', '履歴を消去しました'), 6000, [tr('Undo', '元に戻す'), () => {
+    const undo = () => {
+      clearUndo = null;
       const added = history.filter((h) => old.indexOf(h) < 0), map = new Map();
       let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
       for (const h of added) if (h && h.n) map.set(h.n, ++no);
@@ -7322,7 +7331,9 @@
       if (kept) keptNoEl.textContent = '#' + kept.h.n;
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;
-    }]);
+    };
+    clearUndo = { until: Date.now() + 6000, undo };
+    toast(tr('History cleared', '履歴を消去しました'), 6000, [tr('Undo', '元に戻す'), undo]);
   }
   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
   function remapRefsOutside(map) {
@@ -26093,7 +26104,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   function exportHistory() {
     if (!hasPro()) { proPrompt(tr('Exporting the history is a QCalc Pro feature', '履歴の書き出しは QCalc Pro の機能です'), 'export'); return; }
-    if (!history.length) { toast(tr('The history is empty', '履歴はありません'), 1400); return; }
+    if (!history.length) { emptyHistoryToast(); return; }
     const d = new Date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-history-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     const csv = historyCsv();
