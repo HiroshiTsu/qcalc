@@ -1186,6 +1186,9 @@ static void unit_info(const CalcResult &r, const EvaluationOptions &eo, PrintOpt
 	Number pw[7];
 	string dim;
 	bool ok = si_powers(mb, pw) && !(dim = si_dim(pw)).empty();
+	// (1.18.1, the review of 11-30) only whole powers: (1 m)^(1/3) gave the line "m^3.333333333E−11·m^0.3333333333", a quantity
+	// that has no name; a unit to a fractional power is not a quantity of physics, so it gets no line
+	for(int i = 0; ok && i < 7; i++) if(!pw[i].isInteger()) ok = false;
 	string base;
 	bool ap = false;
 	if(ok) {
