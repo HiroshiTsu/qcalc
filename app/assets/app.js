@@ -9790,6 +9790,13 @@
     const at = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('x of the tangent', '接線の x') });
     const out = el('div', { class: 'area-cross' });
     const sel = () => P.series[Number(f.value)];
+    // ((1.18.1, the review of 11-30) with no line y = f(x) (parametric, polar or implicit lines alone) the four buttons below did
+    // nothing, and the tangent without its x neither: they say why)
+    const need = () => {
+      const s1 = sel();
+      if (!s1) toast(tr('These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)', 'この道具は y = f(x) の線に使えます。先に y = f(x) の線を描いてください（媒介変数・極座標・陰関数の線には使えません）'), 3500);
+      return s1;
+    };
     const addLine = (expr) => {
       const lines = P.ta.value.split('\n').map((t) => t.trim()).filter(Boolean);
       if (lines.indexOf(expr) >= 0) return;
@@ -9801,11 +9808,17 @@
     const box = el('div', { class: 'area-box' },
       el('div', { class: 'plot-range calc-row' }, el('span', { text: tr('Function', '関数') }), f),
       el('div', { class: 'calc-btns' },
-        tapButton({ class: 'btn', text: tr("Draw f′", 'f′（導関数）を描く') }, () => { const s1 = sel(); if (s1) addLine(`diff(${s1.expr})`); }),
-        tapButton({ class: 'btn', text: tr('Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = sel(); if (s1) addLine(`integrate(${s1.expr})`); }),
-        tapButton({ class: 'btn', text: tr('Zeros and extrema', '零点・極値を表示') }, () => { const s1 = sel(); if (s1) markFeatures(s1, out); })),
+        tapButton({ class: 'btn', text: tr("Draw f′", 'f′（導関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`diff(${s1.expr})`); }),
+        tapButton({ class: 'btn', text: tr('Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`integrate(${s1.expr})`); }),
+        tapButton({ class: 'btn', text: tr('Zeros and extrema', '零点・極値を表示') }, () => { const s1 = need(); if (s1) markFeatures(s1, out); })),
       el('div', { class: 'plot-range' }, el('span', { text: tr('Tangent at x =', '接線 x =') }), at,
-        tapButton({ class: 'btn primary', text: tr('Draw', '描く') }, async () => { const s1 = sel(); if (s1 && at.value.trim()) { const line = await drawTangent(s1, normalizeExpr(at.value)); if (line) addLine(line); } })),
+        tapButton({ class: 'btn primary', text: tr('Draw', '描く') }, async () => {
+          const s1 = need();
+          if (!s1) return;
+          if (!at.value.trim()) { toast(tr('Type the x of the tangent first', '先に接線の x を入れてください'), 2500); at.focus(); return; }
+          const line = await drawTangent(s1, normalizeExpr(at.value));
+          if (line) addLine(line);
+        })),
       out);
     box.hidden = true;
     const toggle = el('button', { class: 'btn area-toggle', text: tr('Calculus ▾', '微分・接線・極値 ▾') });

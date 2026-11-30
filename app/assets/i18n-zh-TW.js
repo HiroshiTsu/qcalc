@@ -2,6 +2,9 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.18.1, the review of 11-30) the tools for y = f(x) pressed with no such line, and the tangent without its x
+    "These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)": "這些工具用於 y = f(x) 的線：請先畫一條（不能用於參數式、極座標、隱函數的線）",
+    "Type the x of the tangent first": "請先輸入切線的 x",
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "The history is empty (Undo brings back the lines just cleared)": "記錄是空的（按「復原」可找回剛清除的行）",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out

@@ -1,6 +1,9 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (1.18.1, the review of 11-30) the tools for y = f(x) pressed with no such line, and the tangent without its x
+    "These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)": "Diese Werkzeuge sind für Linien y = f(x): zeichnen Sie zuerst eine (nicht für Parameter-, Polar- oder implizite Kurven)",
+    "Type the x of the tangent first": "Geben Sie zuerst das x der Tangente ein",
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "The history is empty (Undo brings back the lines just cleared)": "Der Verlauf ist leer („Rückgängig“ holt die eben gelöschten Zeilen zurück)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out

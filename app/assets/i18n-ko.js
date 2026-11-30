@@ -1,6 +1,9 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.18.1, the review of 11-30) the tools for y = f(x) pressed with no such line, and the tangent without its x
+    "These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)": "이 도구는 y = f(x)의 선에 쓸 수 있습니다. 먼저 y = f(x)의 선을 그리세요(매개변수·극좌표·음함수의 선에는 쓸 수 없음)",
+    "Type the x of the tangent first": "먼저 접선의 x를 입력하세요",
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "The history is empty (Undo brings back the lines just cleared)": "기록이 비어 있습니다(실행 취소로 방금 지운 줄을 되돌릴 수 있습니다)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out

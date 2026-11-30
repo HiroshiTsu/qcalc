@@ -13,6 +13,9 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.18.1, the review of 11-30) the tools for y = f(x) pressed with no such line, and the tangent without its x
+    "These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)": "Estas herramientas son para líneas y = f(x): dibuje una primero (no para curvas paramétricas, polares o implícitas)",
+    "Type the x of the tangent first": "Escriba primero la x de la tangente",
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "The history is empty (Undo brings back the lines just cleared)": "El historial está vacío («Deshacer» recupera las líneas recién borradas)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out
