@@ -13,6 +13,32 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
+    "This column has no numbers to work out (empty cells and words are left out)": "Esta columna no tiene números que calcular (las celdas vacías y las palabras no cuentan)",
+    "No value in this row yet: fill in the columns the formula uses": "Esta fila aún no tiene valor: rellena las columnas que usa la fórmula",
+    // (1.18.1, the owner's report of 11-30 20:58) solids of parametric and polar lines
+    "Line to turn": "Línea que se gira",
+    "The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.": "La región de la línea gira una vez alrededor del eje: una línea abierta con el eje, una línea cerrada su interior (a ambos lados del eje, la mitad de un lado, la que contiene a la otra al doblarla). Toca un eje para girar alrededor de él.",
+    "The parametric or polar line has no points in its range: check the range": "La línea paramétrica o polar no tiene puntos en su intervalo: revisa el intervalo",
+    "For a parametric or polar line, its length and the area inside it are in its row under the graph (Length, Area). \"Make a solid\" turns it around an axis.": "Para una línea paramétrica o polar, su longitud y el área que encierra están en su fila bajo la gráfica (Longitud, Área). «Hacer un sólido» la gira alrededor de un eje.",
+    "An implicit line cannot be turned into a solid: draw y = f(x), or a parametric or polar line": "Una línea implícita no se puede convertir en sólido: dibuja y = f(x), o una línea paramétrica o polar",
+    "The area tools are for lines y = f(x): an implicit line has none": "Las herramientas de área son para líneas y = f(x): una línea implícita no tiene",
+    "Draw a line first: y = f(x), or a parametric or polar line": "Dibuja primero una línea: y = f(x), o una línea paramétrica o polar",
+    "The line has gaps (no real values in a part of its range): it cannot be turned into a solid": "La línea tiene huecos (sin valores reales en una parte de su intervalo): no se puede convertir en sólido",
+    "The line lies on the axis: turned, it makes no solid": "La línea está sobre el eje: al girarla no forma un sólido",
+    "The line goes back along the axis, so the region between it and the axis is not clear. Turn a closed line, or a line that goes one way along the axis.": "La línea va y vuelve a lo largo del eje, así que la región entre ella y el eje no está clara. Gira una línea cerrada, o una que avance en un solo sentido a lo largo del eje.",
+    "The line crosses itself, so the region inside it is not clear": "La línea se corta a sí misma, así que la región interior no está clara",
+    "Cross sections stand on a region between lines y = f(x). For a parametric or polar line, choose Revolution.": "Las secciones se levantan sobre una región entre líneas y = f(x). Para una línea paramétrica o polar, elige «Revolución».",
+    "Along the line: V = π|∫u² dw| (u: the distance of the line from the axis, w: the place along the axis; Green's theorem, the same as π∫R² dx for y = f(x))": "A lo largo de la línea: V = π|∫u² dw| (u: distancia de la línea al eje, w: posición a lo largo del eje; teorema de Green, igual que π∫R² dx para y = f(x))",
+    "The region between the line and the axis": "La región entre la línea y el eje",
+    "The region inside the line (on one side of the axis)": "La región dentro de la línea (a un lado del eje)",
+    "The line is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn line": "La línea está a ambos lados del eje y, al doblarla, los dos lados se cruzan: los dos juntos, a partir de la línea dibujada",
+    "The line is on both sides of the axis: the half on one side, which holds the other side when folded": "La línea está a ambos lados del eje: la mitad de un lado, que contiene al otro lado al doblarla",
+    "The 3D view is not made for this region": "Esta región no se puede ver en 3D",
+    "Solid of revolution": "Sólido de revolución",
+    // (1.18.1, the review of 11-30) the tools for y = f(x) pressed with no such line, and the tangent without its x
+    "These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)": "Estas herramientas son para líneas y = f(x): dibuje una primero (no para curvas paramétricas, polares o implícitas)",
+    "Type the x of the tangent first": "Escriba primero la x de la tangente",
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "The history is empty (Undo brings back the lines just cleared)": "El historial está vacío («Deshacer» recupera las líneas recién borradas)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out

@@ -1,6 +1,32 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
+    "This column has no numbers to work out (empty cells and words are left out)": "이 열에는 계산할 수 있는 수가 없습니다(빈 칸과 낱말은 들어가지 않습니다)",
+    "No value in this row yet: fill in the columns the formula uses": "이 행에는 아직 값이 없습니다(식이 쓰는 열을 채우세요)",
+    // (1.18.1, the owner's report of 11-30 20:58) solids of parametric and polar lines
+    "Line to turn": "돌릴 선",
+    "The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.": "선의 영역을 축 둘레로 한 바퀴 돌린 입체입니다. 열린 선은 축과의 사이, 닫힌 선은 안쪽(축의 양쪽에 있으면 한쪽 절반: 접었을 때 다른 쪽이 들어가는 쪽). 축을 탭하면 돌리는 축이 바뀝니다.",
+    "The parametric or polar line has no points in its range: check the range": "매개변수·극형식 선이 범위 안에 점이 없습니다. 범위를 확인하세요",
+    "For a parametric or polar line, its length and the area inside it are in its row under the graph (Length, Area). \"Make a solid\" turns it around an axis.": "매개변수·극형식 선의 길이와 둘러싼 넓이는 그래프 아래 선의 행(길이, 넓이)에서 구할 수 있습니다. “입체 만들기”로 축 둘레로 돌릴 수 있습니다.",
+    "An implicit line cannot be turned into a solid: draw y = f(x), or a parametric or polar line": "음함수 선은 입체로 만들 수 없습니다. y = f(x), 매개변수, 극형식 선을 그리세요",
+    "The area tools are for lines y = f(x): an implicit line has none": "넓이 도구는 y = f(x)의 선에 쓸 수 있습니다(음함수 선에는 쓸 수 없음)",
+    "Draw a line first: y = f(x), or a parametric or polar line": "먼저 선을 그리세요(y = f(x), 매개변수, 극형식)",
+    "The line has gaps (no real values in a part of its range): it cannot be turned into a solid": "선에 끊긴 곳이 있습니다(범위의 일부에 실수 값이 없음). 입체로 만들 수 없습니다",
+    "The line lies on the axis: turned, it makes no solid": "선이 축 위에 있으므로 돌려도 입체가 되지 않습니다",
+    "The line goes back along the axis, so the region between it and the axis is not clear. Turn a closed line, or a line that goes one way along the axis.": "선이 축을 따라 왔다 갔다 하므로 선과 축 사이의 영역이 정해지지 않습니다. 닫힌 선이나 축을 따라 한 방향으로 나아가는 선을 돌리세요.",
+    "The line crosses itself, so the region inside it is not clear": "선이 자기 자신과 교차하므로 안쪽 영역이 정해지지 않습니다",
+    "Cross sections stand on a region between lines y = f(x). For a parametric or polar line, choose Revolution.": "단면 입체는 y = f(x) 선 사이의 영역에 세웁니다. 매개변수·극형식 선은 “회전체”를 고르세요.",
+    "Along the line: V = π|∫u² dw| (u: the distance of the line from the axis, w: the place along the axis; Green's theorem, the same as π∫R² dx for y = f(x))": "선을 따라: V = π|∫u² dw|(u: 선과 축의 거리, w: 축을 따른 위치. 그린 정리로, y = f(x)의 π∫R² dx와 같음)",
+    "The region between the line and the axis": "선과 축 사이의 영역",
+    "The region inside the line (on one side of the axis)": "선이 둘러싼 영역(축의 한쪽)",
+    "The line is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn line": "선이 축의 양쪽에 있고 접으면 양쪽이 교차하므로, 양쪽을 합친 것(그린 선에서)",
+    "The line is on both sides of the axis: the half on one side, which holds the other side when folded": "선이 축의 양쪽에 있으므로 한쪽 절반(접었을 때 다른 쪽이 들어가는 쪽)",
+    "The 3D view is not made for this region": "이 영역은 3D로 볼 수 없습니다",
+    "Solid of revolution": "회전체",
+    // (1.18.1, the review of 11-30) the tools for y = f(x) pressed with no such line, and the tangent without its x
+    "These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)": "이 도구는 y = f(x)의 선에 쓸 수 있습니다. 먼저 y = f(x)의 선을 그리세요(매개변수·극좌표·음함수의 선에는 쓸 수 없음)",
+    "Type the x of the tangent first": "먼저 접선의 x를 입력하세요",
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "The history is empty (Undo brings back the lines just cleared)": "기록이 비어 있습니다(실행 취소로 방금 지운 줄을 되돌릴 수 있습니다)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out

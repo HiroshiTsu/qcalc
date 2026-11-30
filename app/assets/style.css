@@ -1400,6 +1400,8 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .rev-box .area-out:empty { display: none; }
 .rev-ex { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 4px; }
 .rev-ex .area-chip { border: 1px solid var(--line); border-radius: 15px; padding: 6px 12px; background: var(--surface-2); font-size: 13px; color: var(--text); }
+/* (1.18.1) the pair on the screen among the pairs used last of the converter */
+.rev-ex .area-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .rev-box .form-hint.warn { color: var(--warn); }
 
 /* 1.11.0: regions typed as formulas in "Volume and surface" (3D) */
