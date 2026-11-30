@@ -8464,7 +8464,11 @@
   function equal2dFor(text) {
     if (store.get('qalc.plot.equal', false) === true) return true;
     const kf = store.get('qalc.plot.equalFor', null);
-    return !!(kf && typeof kf === 'object' && kf.on === true && typeof kf.exprs === 'string' && kf.exprs === equal2dKey(text));
+    if (kf && typeof kf === 'object' && typeof kf.exprs === 'string' && kf.exprs === equal2dKey(text)) return kf.on === true;
+    // ((1.18.1, the review of 11-30) parametric, polar and implicit lines alone: the same scale unless 1:1 was turned off for them, as
+    // they were always drawn; until 1.18.0 autoView made them 1:1 whatever the button said, so that 1:1 did nothing for them)
+    const its = plotItems(text, 6);
+    return its.length > 0 && its.every((q) => q.kind !== 'fx');
   }
   function plotItems(text, max) {
     const all = [];
@@ -9145,8 +9149,9 @@
           P.equal = !P.equal;
           store.set('qalc.plot.equal', P.equal);
           // ((1.16.2, B3) and for the functions drawn, when their 1:1 was kept with them: the choice made now)
-          const kf = store.get('qalc.plot.equalFor', null);
-          if (kf && typeof kf === 'object' && kf.exprs === (P.items || []).map((q) => q.text).join('\n')) store.set('qalc.plot.equalFor', { exprs: kf.exprs, on: P.equal });
+          const kf = store.get('qalc.plot.equalFor', null), drawn = (P.items || []).map((q) => q.text).join('\n');
+          // ((1.18.1) and for parametric, polar and implicit lines alone, whose 1:1 is on unless turned off for them: equal2dFor)
+          if ((kf && typeof kf === 'object' && kf.exprs === drawn) || ((P.items || []).length && P.items.every((q) => q.kind !== 'fx'))) store.set('qalc.plot.equalFor', { exprs: drawn, on: P.equal });
           P.view = null; P.mark = null; P.tip.style.display = 'none';
           draw();
         } }),
@@ -9374,14 +9379,15 @@
   }
   function autoView() {
     if (!P.dataX) return { x0: -10, x1: 10, y0: -10, y1: 10 };
-    // (1.15.0) only parametric, polar and implicit lines: their box, with the same scale on both axes
+    // (1.15.0) only parametric, polar and implicit lines: their box, with the same scale on both axes ((1.18.1) when 1:1 is on: it
+    // is by default for them, equal2dFor)
     const cb = P.curves && P.curves.length ? curvesBox() : null;
     if (cb && !P.series.length) {
       const imp = P.curves.every((C) => C.kind === 'implicit');
       let x0 = cb.x0, x1 = cb.x1, y0 = cb.y0, y1 = cb.y1;
       if (!imp) { const mx = (x1 - x0) * 0.08 || 1, my = (y1 - y0) * 0.08 || 1; x0 -= mx; x1 += mx; y0 -= my; y1 += my; }
       const W = P.canvas && P.canvas.clientWidth, H = P.canvas && P.canvas.clientHeight;
-      if (W > 0 && H > 0) {
+      if (P.equal && W > 0 && H > 0) {
         const ux = (x1 - x0) / W, uy = (y1 - y0) / H;
         if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; y0 = c - h; y1 = c + h; } else { const c = (x0 + x1) / 2, h = uy * W / 2; x0 = c - h; x1 = c + h; }
       }
@@ -9450,7 +9456,12 @@
   }
   function draw() {
     const c = P.canvas;
-    if (P.eqBtn) { P.eqBtn.classList.toggle('on', !!P.equal); P.eqBtn.setAttribute('aria-pressed', String(!!P.equal)); }
+    if (P.eqBtn) {
+      P.eqBtn.classList.toggle('on', !!P.equal); P.eqBtn.setAttribute('aria-pressed', String(!!P.equal));
+      // ((1.18.1, the review of 11-30) implicit lines alone are always drawn with the same scale (their window is worked out so from the
+      // range of x): 1:1 would do nothing there, so it is not shown)
+      P.eqBtn.hidden = !P.series.length && !(P.points && P.points.length) && !!(P.curves && P.curves.length) && P.curves.every((C) => C.kind === 'implicit');
+    }
     if (!c || !c.clientWidth) return;
     const dpr = window.devicePixelRatio || 1;
     const W = c.clientWidth, H = c.clientHeight;
