@@ -5036,6 +5036,19 @@
   }
   document.addEventListener('scroll', (e) => { const b = e.target; if (b && b.matches && b.matches(fadeSel())) edgeFade(b); }, true);
   window.addEventListener('resize', () => { fadesIn(histEl); fadesIn($('.entry')); });
+  // ((1.18.0, found by the independent test of 11-30) a tap handled on pointerup that opens something (the menu of ⋯, a view): the
+  // click the browser sends after a finger's tap goes to what is under the finger then, the dimmed background of the menu, which
+  // closed the menu at once (a mouse's click goes to what was pressed). The first click within 0.7 s that lands outside what was
+  // tapped is dropped; a click on what was tapped goes on as before)
+  function dropStrayClick(node) {
+    const t0 = performance.now();
+    const once = (ev) => {
+      window.removeEventListener('click', once, true);
+      if (performance.now() - t0 < 700 && ev.target && !node.contains(ev.target)) { ev.stopPropagation(); ev.preventDefault(); }
+    };
+    window.addEventListener('click', once, true);
+    setTimeout(() => window.removeEventListener('click', once, true), 700);
+  }
   function bindLongPress(node, onLong, onTap) {
     let timer = null, sx = 0, sy = 0, long = false;
     node.addEventListener('pointerdown', (e) => {
@@ -5047,7 +5060,7 @@
       if (timer && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) { clearTimeout(timer); timer = null; }
     });
     node.addEventListener('pointerup', (e) => {
-      if (timer) { clearTimeout(timer); timer = null; if (!long && !pinchBusy()) onTap(e.target); }
+      if (timer) { clearTimeout(timer); timer = null; if (!long && !pinchBusy()) { onTap(e.target); dropStrayClick(node); } }
       if (long) {
         // the browser may still send a click, which would land on the menu's dimmed background
         const kill = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
