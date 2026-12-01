@@ -8965,6 +8965,43 @@
   // with their directions, 0 for a figure eight, and counts twice what is gone round twice: no area is given)
   // ((1.18.1) crossOnly: two pieces that cross, not a point come back to, as the cusp of the cardioid: for the solid of a
   // line, whose region stays clear there)
+  // ((1.18.3) the points where a line crosses itself (two segments crossing, as crossesItself finds them): [{ x, y }], or null for
+  // more than 64 (a line that crosses itself all over)
+  function selfCrossings(C) {
+    const pts = []; for (let i = 0; i < (C.xs || []).length; i++) if (C.xs[i] !== null) pts.push([C.xs[i], C.ys[i]]);
+    const n = pts.length, out = [];
+    if (n < 4) return out;
+    const b = curvesBoxOf(C), size = Math.max(b.x1 - b.x0, b.y1 - b.y0) || 1, eps = size * 1e-7;
+    const G = 64, cell = size / G * 1.0001, segs = new Map();
+    const orient = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    const seen = new Set();
+    for (let i = 0; i < n - 1; i++) {
+      const p = pts[i], q = pts[i + 1];
+      const i0 = Math.floor((Math.min(p[0], q[0]) - b.x0) / cell), i1 = Math.floor((Math.max(p[0], q[0]) - b.x0) / cell);
+      const j0 = Math.floor((Math.min(p[1], q[1]) - b.y0) / cell), j1 = Math.floor((Math.max(p[1], q[1]) - b.y0) / cell);
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) > 400) continue;
+      for (let a = i0; a <= i1; a++) for (let c = j0; c <= j1; c++) {
+        const k = a + ',' + c;
+        const l = segs.get(k) || []; segs.set(k, l);
+        for (const j of l) {
+          if (i - j < 2 || (j === 0 && i === n - 2) || seen.has(j + ':' + i)) continue;
+          const r = pts[j], s2 = pts[j + 1];
+          const d1 = orient(r, s2, p), d2 = orient(r, s2, q), d3 = orient(p, q, r), d4 = orient(p, q, s2);
+          if (((d1 > eps * size && d2 < -eps * size) || (d1 < -eps * size && d2 > eps * size)) && ((d3 > eps * size && d4 < -eps * size) || (d3 < -eps * size && d4 > eps * size))) {
+            seen.add(j + ':' + i);
+            const f = d1 / (d1 - d2);
+            out.push({ x: p[0] + f * (q[0] - p[0]), y: p[1] + f * (q[1] - p[1]) });
+            if (out.length > 64) return null;
+          }
+        }
+        l.push(i);
+      }
+    }
+    // (one crossing found in two cells of the grid, or by two pairs of segments around one point: once)
+    const one = [];
+    for (const p of out) if (!one.some((o) => Math.hypot(o.x - p.x, o.y - p.y) <= size * 1e-3)) one.push(p);
+    return one;
+  }
   function crossesItself(C, crossOnly) {
     const pts = []; for (let i = 0; i < (C.xs || []).length; i++) if (C.xs[i] !== null) pts.push([C.xs[i], C.ys[i]]);
     const n = pts.length;
@@ -10528,7 +10565,7 @@
     U.box.hidden = !(U.areaOpen || !U.rev.box.hidden);
     U.areaOnly.hidden = !U.areaOpen;
     U.toggle.classList.toggle('on', U.areaOpen); U.toggle.setAttribute('aria-expanded', String(U.areaOpen));
-    if (P.revBtn) P.revBtn.classList.toggle('on', !U.rev.box.hidden && canTurn()); // ((1.18.1) not lit when nothing can be turned)
+    revLit(U.rev); // ((1.18.1) not lit when nothing can be turned; (1.18.3) nor when the solid could not be made)
     syncCurveMode();
   }
   // "Area and length ▾" opened or closed: opened, the area between the first function and the x axis
@@ -10563,17 +10600,32 @@
   // solid grows from 0° to 360° and its volume is shown large; "← Back to 2D" goes back to the same region
   // and axis. Without Pro: the solid in 2D (its mirrored cut and its volume, free), with the row "Turn it in
   // 3D (QCalc Pro)" above the results, and the first time a line that says what happened.
+  // ((1.18.3) the solid could not be made: why, kept (R.failText); as a toast too when "⟳ 3D" asked for it within the last minute; and
+  // "⟳ 3D" not lit. A wrong k says why under its field (fail(' ')))
+  function revFailed(R, text) {
+    const t = String(text || '').trim() || (R.kErr && R.kErr.textContent.trim()) || tr('Could not calculate the solid', '回転体を計算できませんでした');
+    R.failText = t;
+    if (R.asked && Date.now() - R.asked < 60000) { R.asked = 0; toast(t, 4000); }
+    revLit(R);
+  }
+  function revLit(R) { if (P.revBtn && R) P.revBtn.classList.toggle('on', !R.box.hidden && canTurn() && !R.failText); }
   function revTo3d() {
     const U = P.areaUI, R = U && U.rev;
     if (!R) return;
     // ((1.18.1) nothing that can be turned (no line, or only implicit ones): it says why, and does not light)
     if (!canTurn()) { toast(noFnReason(true), 4000); return; }
+    // ((1.18.3, the owner's report of 12-01 14:04: the 8 x = cos t, y = sin 2t: "⟳ 3D" seemed to do nothing; why was in the box, out of
+    // sight) the solid that could not be made says why at the button too, each time: at once when it is known, else when the
+    // calculation ends (revFailed)
+    R.asked = Date.now();
+    if (!R.box.hidden && R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     const pro = may3d(), first = !pro && !store.get('qalc.rev3dfree', false); // (feature/ratings: or the free trial of 3D)
     // (the hint about the axes, shown the first time "Make a solid" opens, waits for a later time: it is
     // about the 2D graph, which is left at once with Pro, and the line below says more without it)
     const hint = store.get('qalc.revhint', false);
     if (R.box.hidden) { store.set('qalc.revhint', true); R.open(); store.set('qalc.revhint', hint); }
     if (R.box.hidden) return;
+    if (R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     if (!pro) {
       R.proRow.hidden = false; R.view.hidden = true;
       if (first) { store.set('qalc.rev3dfree', true); setTimeout(() => toast(tr('The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
@@ -10592,6 +10644,7 @@
   // the solid of "Make a solid" is calculated (the 3D view can be opened): with Pro, "⟳ 3D" pressed before
   // opens it now; without Pro, the row "Turn it in 3D (QCalc Pro)" stands for "View in 3D" (BG20)
   function revReady(R) {
+    R.asked = 0; // ((1.18.3) made: no reason to tell)
     if (!may3d() && !R.proRow.hidden) R.view.hidden = true;
     const t = R.go3d;
     R.go3d = 0;
@@ -11422,11 +11475,11 @@
   // V = ∫ A(s(x)) dx, s = f − g (exact when the engine can integrate it); a > b is the same range
   async function computeSections(auto) {
     const U = P.areaUI, R = U.rev;
-    const seq = ++R.seq, stale = () => seq !== R.seq;
+    const seq = ++R.seq, stale = () => seq !== R.seq; R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
     R.view.hidden = true; R.three = null; R.kErr.textContent = ''; R.outs.textContent = ''; R.method.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true;
     R.stlBtn.hidden = true; R.stlSpec = null;
     P.revVolText = ''; P.revAxis = null; draw();
-    const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('Could not calculate the solid', '立体を計算できませんでした'); R.outs.textContent = ''; } };
+    const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('Could not calculate the solid', '立体を計算できませんでした'); R.outs.textContent = ''; revFailed(R, text); } };
     const f = P.series[Number(U.f1.value)];
     if (!f) return fail(tr('Draw a function first', '先に関数を描いてください'));
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
@@ -11721,7 +11774,7 @@
     const U = P.areaUI, R = U && U.rev;
     if (!R || !R.curveRow) return;
     const cm = !(P.series && P.series.length);
-    if (P.revBtn) P.revBtn.classList.toggle('on', !R.box.hidden && canTurn()); // (the lines drawn again: lit only when one can be turned)
+    revLit(R); // (the lines drawn again: lit only when one can be turned and its solid could be made)
     if (U.common) U.common.hidden = cm;
     R.curveRow.hidden = !cm || revCurves().length < 2;
     R.slicesRow.hidden = cm || R.kind !== 'rev';
@@ -11806,7 +11859,15 @@
       // (a line that goes over itself, along a part across the axis and back: the volume is the same, its surface is not clear)
       return { kind: 'open', side: 0, uw, ends: [{ a: endA, b: endB }], sum: Math.PI * sum, surf, faces: [Math.abs(U[0]) > eps, Math.abs(U[n - 1]) > eps], noSurf: overlapShare(C) > 0.01 };
     }
-    if (crossesItself(C, true)) return { error: tr('The line crosses itself, so the region inside it is not clear', '線が自分と交わるので、内側の領域が決まりません') };
+    // ((1.18.3, the owner's report of 12-01 14:04: x = cos t, y = sin 2t, an 8) a line that crosses itself only on the axis is cut
+    // there into loops, each a closed line turned as before (below); crossing itself anywhere else, the region is not clear
+    const crossErr = { error: tr('The line crosses itself, so the region inside it is not clear', '線が自分と交わるので、内側の領域が決まりません') };
+    const cross = selfCrossings(C), tolA = size * 2e-3;
+    if (cross === null) return crossErr;
+    if (cross.length && !cross.every((p) => Math.abs((ax.kind === 'h' ? p.y : p.x) - ax.kv) <= tolA)) return crossErr;
+    const onAxis = cross.map((p) => (ax.kind === 'h' ? p.x : p.y));
+    // (crossing itself and going over itself too, as the rose r = cos(2θ) through the origin: it crosses itself, as before)
+    if (cross.length && overlapShare(C) > 0.01) return crossErr;
     // ((1.18.2) a closed line that goes over itself, as (|cos t|, sin t), up a half circle and back down it: no crossing is found, and
     // the inside was not clear (its volume "could not be calculated"))
     if (overlapShare(C) > 0.01) return { error: tr('The line goes over itself, so the region inside it is not clear', '線が自分と重なるので、内側の領域が決まりません') };
@@ -11856,21 +11917,14 @@
       // the part of the parameter: across the end of the range when the arc goes round it
       const a = rootEnd(r0), b = rootEnd(r1);
       const ends = r1.pos > r0.pos || r1.pos === 0 ? [{ a, b: r1.pos === 0 ? endB : b }] : [{ a, b: endB }, { a: endA, b }];
-      arcs.push({ side, pts, sum, ends });
+      arcs.push({ side, pts, sum, ends, q });
     }
     const sides = {};
     for (const sd of [1, -1]) {
       const A = arcs.filter((x) => x.side === sd);
       sides[sd] = { arcs: A, sum: A.reduce((t, x) => t + x.sum, 0) };
     }
-    if (!sides[1].arcs.length || !sides[-1].arcs.length) {
-      const sd = sides[1].arcs.length ? 1 : -1;
-      return { kind: 'inside', side: sd, uw: W.slice(0, m).map((w, i) => [w, U[i]]), ends: [{ a: endA, b: endB }], sum: Math.PI * sides[sd].sum };
-    }
-    // on both sides: at each place w along the axis, the distances where each side's arcs cross it, and the region of
-    // that side there (from the axis outwards, inside after an odd number of crossings beyond); the two folded together
     const segsOf = (A) => { const out = []; for (const x of A) for (let k = 1; k < x.pts.length; k++) out.push([x.pts[k - 1], x.pts[k]]); return out; };
-    const S1 = segsOf(sides[1].arcs), S2 = segsOf(sides[-1].arcs);
     const at = (S, c) => {
       const d = [];
       for (const [p, q] of S) if ((p[0] <= c && q[0] > c) || (q[0] <= c && p[0] > c)) d.push(Math.abs(p[1] + (q[1] - p[1]) * (c - p[0]) / (q[0] - p[0])));
@@ -11882,6 +11936,62 @@
     const measure = (iv) => iv.reduce((t, [a, b]) => t + b * b - a * a, 0);
     const union = (iv) => { const o = []; for (const [a, b] of iv.slice().sort((x, y) => x[0] - y[0])) { if (o.length && a <= o[o.length - 1][1]) o[o.length - 1][1] = Math.max(o[o.length - 1][1], b); else o.push([a, b]); } return o; };
     const N = 600, tol = um * um * 1e-3;
+    const places = Array.from({ length: N + 1 }, (_, j) => w0 + (w1 - w0) * (1 - Math.cos(Math.PI * (j + 0.5) / (N + 1))) / 2); // (more near the ends)
+    // π ∫ (the measure of the union of the regions of the segment lists Ss) dw
+    const volOf = (Ss) => { let v = 0, pc = null, pm = 0; for (const c of places) { const mu = measure(union(Ss.flatMap((S) => at(S, c)))); if (pc !== null) v += (c - pc) * (mu + pm) / 2; pc = c; pm = mu; } return Math.PI * v; };
+    // the side of a closed line on both sides that holds the other when folded (1, −1), or 0
+    const holdSide = (S1, S2) => {
+      let h1 = true, h2 = true;
+      for (const c of places) { const i1 = at(S1, c), i2 = at(S2, c), mu = measure(union(i1.concat(i2))); if (mu > measure(i1) + tol) h1 = false; if (mu > measure(i2) + tol) h2 = false; }
+      return h1 ? 1 : h2 ? -1 : 0;
+    };
+    if (onAxis.length) {
+      // ((1.18.3) the loops: the two crossings of the axis at each crossing of the line with itself, and the line cut there into
+      // cycles of arcs; each loop as a closed line (inside it on one side, or the half that holds the other); the solid is that of
+      // the loops together: loops apart (the 8 around the x axis) add their volumes, a loop that the others hold (the two loops of the
+      // 8 around the y axis make the same solid) is left out; other overlaps: the two together from the drawn line, ≈)
+      let cycles = [roots.map((r, q) => q)];
+      for (const w of onAxis) {
+        const pair = roots.map((r, q) => [q, Math.abs(r.w - w)]).filter(([, d]) => d <= tolA).map(([q]) => q);
+        if (pair.length !== 2) return crossErr;
+        const c = cycles.find((cy) => cy.includes(pair[0]) && cy.includes(pair[1]));
+        if (!c) return crossErr;
+        const i0 = Math.min(c.indexOf(pair[0]), c.indexOf(pair[1])), i1 = Math.max(c.indexOf(pair[0]), c.indexOf(pair[1]));
+        cycles = cycles.filter((x) => x !== c).concat([c.slice(i0, i1), c.slice(i1).concat(c.slice(0, i0))]);
+      }
+      const loops = [];
+      for (const cy of cycles) {
+        const A = arcs.filter((x) => cy.includes(x.q));
+        if (!A.length) continue;
+        const pos = A.filter((x) => x.side === 1), neg = A.filter((x) => x.side === -1);
+        let side = pos.length ? 1 : -1;
+        if (pos.length && neg.length) { side = holdSide(segsOf(pos), segsOf(neg)); if (!side) return { kind: 'union', side: 0, uw: W.slice(0, m).map((w, i) => [w, U[i]]), ends: [], sum: 0, vol: volOf([segsOf(arcs)]) }; }
+        const chosen = pos.length && neg.length ? (side === 1 ? pos : neg) : A;
+        const sum = chosen.reduce((t, x) => t + x.sum, 0);
+        loops.push({ arcs: chosen, side, sum, segs: segsOf(chosen), vol: Math.PI * Math.abs(sum) });
+      }
+      if (!loops.length) return crossErr;
+      // the loops that make the solid, the largest first: each one that adds to the solid of those before it
+      const volU = volOf(loops.map((L) => L.segs)), use = [];
+      let have = 0;
+      for (const L of loops.slice().sort((x, y) => y.vol - x.vol)) {
+        const v = volOf(use.concat([L]).map((x) => x.segs));
+        if (v - have > volU * 2e-3) { use.push(L); have = v; }
+      }
+      const added = use.reduce((t, L) => t + volOf([L.segs]), 0);
+      if (Math.abs(added - volU) > volU * 2e-3) return { kind: 'union', side: 0, uw: W.slice(0, m).map((w, i) => [w, U[i]]), ends: [], sum: 0, vol: volU };
+      const uw = [];
+      for (const L of use) for (const x of L.arcs) for (const pnt of x.pts) uw.push(pnt);
+      return { kind: 'loops', side: use[0].side, uw, loops: loops.length, used: use.length, sum: use.reduce((t, L) => t + L.vol, 0),
+        ends: use.flatMap((L) => L.arcs.flatMap((x) => x.ends.map((e) => Object.assign({ sg: L.sum < 0 ? -1 : 1, side: L.side }, e)))) };
+    }
+    if (!sides[1].arcs.length || !sides[-1].arcs.length) {
+      const sd = sides[1].arcs.length ? 1 : -1;
+      return { kind: 'inside', side: sd, uw: W.slice(0, m).map((w, i) => [w, U[i]]), ends: [{ a: endA, b: endB }], sum: Math.PI * sides[sd].sum };
+    }
+    // on both sides: at each place w along the axis, the distances where each side's arcs cross it, and the region of
+    // that side there (from the axis outwards, inside after an odd number of crossings beyond); the two folded together
+    const S1 = segsOf(sides[1].arcs), S2 = segsOf(sides[-1].arcs);
     let holds1 = true, holds2 = true, vol = 0, prevC = null, prevM = 0;
     for (let j = 0; j <= N; j++) {
       // (more places near the ends, where the region narrows)
@@ -11920,10 +12030,10 @@
   // the solid of a parametric or polar line (with "Make a solid" open and no function drawn)
   async function computeCurveSolid(auto) {
     const U = P.areaUI, R = U.rev;
-    const seq = ++R.seq, stale = () => seq !== R.seq;
+    const seq = ++R.seq, stale = () => seq !== R.seq; R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
     R.view.hidden = true; R.three = null; R.curveModel = null; R.kErr.textContent = ''; R.k.removeAttribute('aria-invalid'); R.outs.textContent = ''; R.method.textContent = '';
     R.stlBtn.hidden = true; R.stlSpec = null; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; R.pappus.textContent = ''; P.revVolText = ''; P.area = null;
-    const fail = (text) => { if (stale()) return; R.go3d = 0; P.revCurve = null; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; draw(); };
+    const fail = (text) => { if (stale()) return; R.go3d = 0; P.revCurve = null; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; draw(); revFailed(R, text); };
     const list = revCurves();
     // (the row of the line: which one, when there are several)
     R.curveSel.textContent = '';
@@ -11960,6 +12070,8 @@
     const what = sh.kind === 'open' ? tr('The region between the line and the axis', '線と軸の間の領域')
       : sh.kind === 'inside' ? tr('The region inside the line (on one side of the axis)', '線が囲む領域（軸の片側）')
       : sh.kind === 'union' ? tr('The line is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn line', '線が軸の両側にあり、折り返すと両側が交わるので、両側を合わせたもの（描いた線から）')
+      : sh.kind === 'loops' ? (sh.used < sh.loops ? tr('The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回しました。輪が同じ立体になるので、1 つだけ数えます')
+        : tr('The line crosses itself on the axis: cut there into loops, each turned, the solids added', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回し、立体を足しました'))
       : tr('The line is on both sides of the axis: the half on one side, which holds the other side when folded', '線が軸の両側にあるので、片側の半分（折り返すともう片側が入る側）');
     if (sh.kind === 'union') {
       revShow(vrow, { text: '≈ ' + fmtV(+sh.vol.toPrecision(4)), exact: '', v: sh.vol, digits: 4 }, String(+sh.vol.toPrecision(4)));
@@ -11971,7 +12083,7 @@
       const su = curveSurfRows(R, false);
       su.srow.val.textContent = noSurfText();
       R.rows = R.rows.slice(0, 1).concat(su.rows);
-      if (R.go3d) { R.go3d = 0; R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); }
+      if (R.go3d || R.asked) { R.go3d = 0; R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); if (R.asked && Date.now() - R.asked < 60000) toast(R.msg.textContent, 4000); R.asked = 0; }
       return;
     }
     const t0 = Date.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => Date.now() - t0 > limit;
@@ -11982,19 +12094,20 @@
       if (stale()) return;
       if (!dw) return fail();
       // (the direction: the integral is taken with the sign that makes the volume positive)
-      const F = (sh.sum < 0 ? '−' : '') + `π × (${ex.u})^2 × (${dw})`;
+      // ((1.18.3) a loop of a line crossing itself on the axis has its own direction: sg on its parts)
+      const Fof = (q) => ((q.sg ? q.sg < 0 : sh.sum < 0) ? '−' : '') + `π × (${ex.u})^2 × (${dw})`;
       const parts = [];
       for (const e of sh.ends) {
         const a = await curveEnd(e.a, ex.u), b = await curveEnd(e.b, ex.u);
         if (stale()) return;
         if (!a || !b) return fail();
         if (b.v - a.v <= 1e-12 * Math.max(1, Math.abs(a.v))) continue;
-        parts.push({ a: a.text, b: b.text, lo: a.v, hi: b.v });
+        parts.push({ a: a.text, b: b.text, lo: a.v, hi: b.v, sg: e.sg, side: e.side });
       }
       if (!parts.length) return fail();
       const vals = [], vexpr = [];
       for (const q of parts) {
-        const v = await revIntegral(F, q, []);
+        const F = Fof(q), v = await revIntegral(F, q, []);
         if (stale()) return;
         if (late()) return fail(tr('It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'));
         if (!v) { vrow.val.textContent = tr('could not be calculated', '計算できませんでした'); R.msg.textContent = ''; return; }
@@ -12026,7 +12139,7 @@
       const speed = await curveSpeed(C);
       if (stale()) return;
       if (!speed) return bad(tr('could not be calculated', '計算できませんでした'));
-      let pieces = parts.map((q) => Object.assign({ s: sh.side }, q));
+      let pieces = parts.map((q) => Object.assign({}, q, { s: q.side || sh.side }));
       if (sh.kind === 'open') {
         pieces = [];
         for (const e of sh.surf) {
@@ -12037,9 +12150,17 @@
           pieces.push({ a: a.text, b: b.text, lo: a.v, hi: b.v, s: e.s });
         }
       }
+      // ((1.18.3, the owner's request of 12-01 14:15) ds as a half angle: √(a + a cos x) = √(2a) |cos(x/2)| and √(a − a cos x) =
+      // √(2a) |sin(x/2)| (the cardioid, the cycloid), which the engine integrates exactly where it could not integrate the root;
+      // each part cut where the half angle changes sign, its absolute value taken off there. The exact value is still checked
+      // against the numeric one (revIntegral) before it is shown with "="; otherwise "≈" as before)
+      const half = await halfAngleSpeed(speed);
+      if (stale()) return;
+      if (half) pieces = halfAnglePieces(pieces, half.k);
       const curved = [], sexpr = [];
       for (const q of pieces) {
-        const Fs = `${q.s < 0 ? '−' : ''}2π × (${ex.u}) × ${revParen(speed)}`;
+        const sign = (q.s < 0 ? -1 : 1) * (q.h || 1);
+        const Fs = half ? `${sign < 0 ? '−' : ''}2π × (${ex.u}) × ${revParen(half.c)} × ${half.k}(x/2)` : `${q.s < 0 ? '−' : ''}2π × (${ex.u}) × ${revParen(speed)}`;
         const v = await revIntegral(Fs, q, []);
         if (stale()) return;
         if (late()) return bad(tr('took too long', '時間がかかりすぎました'));
@@ -12092,6 +12213,50 @@
     return { srow, erow, rows };
   }
   const noSurfText = () => tr('The surface area cannot be found for this shape', 'この形では表面積を出せません');
+  // (1.18.3) ds/dt = √(R) of the form √(a + a cos x) or √(a − a cos x) (a > 0), checked at points (with the angle in radians):
+  // { k: 'cos' | 'sin', c: √(2a) as the engine writes it }, or null
+  async function halfAngleSpeed(speed) {
+    const m = /^(?:√|sqrt)\((.*)\)$/.exec(String(speed).trim());
+    if (!m) return null;
+    const R = m[1];
+    let depth = 0;
+    for (const ch of R) { if (ch === '(') depth++; else if (ch === ')' && --depth < 0) return null; }
+    if (depth) return null;
+    const at = (t) => radValue(subXY(R, '(' + t + ')', 'y'));
+    const r0 = await at('0'), rpi = await at('π');
+    if (!isFinite(r0) || !isFinite(rpi)) return null;
+    const tol = 1e-10 * Math.max(1, Math.abs(r0), Math.abs(rpi));
+    let k, a, at0;
+    if (Math.abs(rpi) <= tol && r0 > tol) { k = 'cos'; a = r0 / 2; at0 = '0'; } else if (Math.abs(r0) <= tol && rpi > tol) { k = 'sin'; a = rpi / 2; at0 = 'π'; } else return null;
+    for (const t of [0.7, 1.9, 2.6, -1.3, 4.4]) {
+      const v = await radValue(subXY(R, '(' + t + ')', 'y')), want = a * (k === 'cos' ? 1 + Math.cos(t) : 1 - Math.cos(t));
+      if (!isFinite(v) || Math.abs(v - want) > 1e-9 * Math.max(1, Math.abs(want))) return null;
+    }
+    const c = await radText(`√(2 × (${subXY(R, '(' + at0 + ')', 'y')}) / 2)`);
+    const cv = c ? await radValue(c) : NaN;
+    if (!c || !(Math.abs(cv - Math.sqrt(2 * a)) <= 1e-9 * Math.max(1, cv))) return null;
+    return { k, c };
+  }
+  // the parts of the parameter cut where cos(x/2) (at x = π + 2nπ) or sin(x/2) (at x = 2nπ) changes sign: each with h, the sign
+  // of the half angle in it
+  function halfAnglePieces(pieces, k) {
+    const out = [];
+    const text = (m) => (m === 0 ? '0' : m === 1 ? 'π' : m === -1 ? '−π' : (m < 0 ? '−' : '') + Math.abs(m) + 'π');
+    for (const q of pieces) {
+      const span = q.hi - q.lo, cuts = [];
+      for (let n = Math.ceil((q.lo / Math.PI - (k === 'cos' ? 1 : 0)) / 2) - 1; ; n++) {
+        const m = 2 * n + (k === 'cos' ? 1 : 0), t = m * Math.PI;
+        if (t >= q.hi - span * 1e-9) break;
+        if (t > q.lo + span * 1e-9) cuts.push({ v: t, text: text(m) });
+      }
+      const bounds = [{ v: q.lo, text: q.a }].concat(cuts, [{ v: q.hi, text: q.b }]);
+      for (let i = 0; i + 1 < bounds.length; i++) {
+        const mid = (bounds[i].v + bounds[i + 1].v) / 2, h = (k === 'cos' ? Math.cos(mid / 2) : Math.sin(mid / 2)) < 0 ? -1 : 1;
+        out.push(Object.assign({}, q, { a: bounds[i].text, b: bounds[i + 1].text, lo: bounds[i].v, hi: bounds[i + 1].v, h }));
+      }
+    }
+    return out;
+  }
   // ds/dt of a line, in the engine's x (its parameter), with the angle in radians: √(r² + r′²) for a polar line, √(x′² + y′²) for a
   // parametric one, as the engine writes it (√(2cos(x) + 2) for the cardioid); '' when it cannot
   async function curveSpeed(C) {
@@ -12212,13 +12377,13 @@
     if (!(P.series && P.series.length)) return computeCurveSolid(auto); // ((1.18.1) a parametric or polar line)
     P.revCurve = null;
     if (R.kind === 'sec') return computeSections(auto);
-    const seq = ++R.seq, stale = () => seq !== R.seq;
+    const seq = ++R.seq, stale = () => seq !== R.seq; R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
     R.view.hidden = true; R.three = null; R.kErr.textContent = ''; R.k.removeAttribute('aria-invalid'); R.outs.textContent = ''; R.method.textContent = '';
     R.stlBtn.hidden = true; R.stlSpec = null;
     // ((1.18.1, found by the search for buttons that do nothing) "More: surface areas ▾" opened while the solid is calculated showed
     // nothing (its rows come at the end), and after a failure it stayed, empty: now "Calculating…" in it, and it goes with a failure)
     R.moreOuts.textContent = ''; R.moreOuts.append(el('div', { class: 'form-hint', text: tr('Calculating…', '計算中…') })); R.curveMore = false; R.more.hidden = false; R.pappus.textContent = ''; P.revVolText = '';
-    const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true; } };
+    const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true; revFailed(R, text); } };
     const f = P.series[Number(U.f1.value)];
     if (!f) return fail(tr('Draw a function first', '先に関数を描いてください'));
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
