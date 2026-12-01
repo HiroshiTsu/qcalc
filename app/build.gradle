@@ -111,5 +111,12 @@ dependencies {
         // Google Play's in-app review sheet (feature/ratings, the author's decision of 2026-11-22): the
         // Play In-App Review Library, the newest stable version
         implementation 'com.google.android.play:review:2.0.2'
+        // (1.18.2, the owner's requests of 2026-12-01 10:50 and 10:55) QCalc does not use fragments itself: billing 8.3.0
+        // brings play-services-basement 18.9.0 (and play-services-base 18.5.0; review 2.0.2 shares basement), and these
+        // bring androidx.fragment 1.1.0, which Play Console marks as old (update to 1.2.1 or later). The newest basement
+        // (18.12.1) and billing (9.1.0) still bring 1.1.0, so the version is raised here, to the newest stable one, 1.9.1.
+        // It brings the Kotlin standard library and newer lifecycle, activity, core and others with it (the owner agreed to
+        // that, and to this as the one exception to the rule on new libraries: the version of one already in the app).
+        implementation 'androidx.fragment:fragment:1.9.1'
     }
 }
