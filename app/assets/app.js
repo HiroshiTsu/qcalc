@@ -8959,6 +8959,45 @@
     }
     return false;
   }
+  // (1.18.2) the share of the length of a line that lies on another part of it (within 2/10 000 of its size, away from it along the
+  // line by more than 1/100 of its size, so that the two sides of a cusp, as that of the cardioid, do not count): about 1 for a
+  // line drawn twice over, 0 for one that does not go over itself
+  function overlapShare(C) {
+    const pts = [];
+    for (let i = 0; i < (C.xs || []).length; i++) if (C.xs[i] !== null && isFinite(C.xs[i]) && isFinite(C.ys[i])) pts.push([C.xs[i], C.ys[i]]);
+    const n = pts.length;
+    if (n < 4) return 0;
+    const b = curvesBoxOf(C), size = Math.max(b.x1 - b.x0, b.y1 - b.y0) || 1, tol = size * 2e-4, apart = size * 0.01;
+    const L = [0];
+    for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const total = L[n - 1];
+    if (!(total > 0)) return 0;
+    const closed = Math.hypot(pts[0][0] - pts[n - 1][0], pts[0][1] - pts[n - 1][1]) < size * 1e-3;
+    const along = (i, k) => { const d = Math.abs(L[i] - L[k]); return closed ? Math.min(d, total - d) : d; };
+    const G = 64, cell = size / G * 1.0001, grid = new Map(), gx = (x) => Math.floor((x - b.x0) / cell), gy = (y) => Math.floor((y - b.y0) / cell);
+    for (let j = 0; j < n - 1; j++) {
+      const p = pts[j], q = pts[j + 1], i0 = gx(Math.min(p[0], q[0])), i1 = gx(Math.max(p[0], q[0])), j0 = gy(Math.min(p[1], q[1])), j1 = gy(Math.max(p[1], q[1]));
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) > 400) continue; // (a jump across the picture)
+      for (let a = i0; a <= i1; a++) for (let c = j0; c <= j1; c++) { const k = a + ',' + c; const l = grid.get(k); if (l) l.push(j); else grid.set(k, [j]); }
+    }
+    const on = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const [px, py] = pts[i], cx = gx(px), cy = gy(py);
+      let hit = false;
+      for (let a = cx - 1; a <= cx + 1 && !hit; a++) for (let c = cy - 1; c <= cy + 1 && !hit; c++) {
+        for (const j of grid.get(a + ',' + c) || []) {
+          if (along(i, j) <= apart || along(i, j + 1) <= apart) continue;
+          const [ax, ay] = pts[j], [bx, by] = pts[j + 1], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+          const f = l2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+          if (Math.hypot(px - ax - f * dx, py - ay - f * dy) <= tol) { hit = true; break; }
+        }
+      }
+      on[i] = hit ? 1 : 0;
+    }
+    let lap = 0;
+    for (let i = 0; i + 1 < n; i++) if (on[i] && on[i + 1]) lap += L[i + 1] - L[i];
+    return lap / total;
+  }
   function curvesBoxOf(C) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let i = 0; i < C.xs.length; i++) { if (C.xs[i] === null) continue; x0 = Math.min(x0, C.xs[i]); x1 = Math.max(x1, C.xs[i]); y0 = Math.min(y0, C.ys[i]); y1 = Math.max(y1, C.ys[i]); } return { x0, x1, y0, y1 }; }
   async function curveValue(C, what, out) {
     const [a, b] = tRange(C.kind).map((s) => normalizeExpr(String(s)));
@@ -11643,7 +11682,7 @@
     R.curveRow.hidden = !cm || revCurves().length < 2;
     R.slicesRow.hidden = cm || R.kind !== 'rev';
     R.fxHint.hidden = cm; R.curveHint.hidden = !cm;
-    if (cm) { R.more.hidden = true; R.pappus.textContent = ''; }
+    if (cm) { R.more.hidden = !R.curveMore; R.pappus.textContent = ''; } // ((1.18.2) the surface areas of the solid of the line, once it has them)
   }
   // the expressions of a line in the engine's x (its parameter t or θ): the place along the axis w and the signed
   // distance from it u
@@ -11704,9 +11743,29 @@
       let sum = 0;
       for (let i = 1; i < n; i++) sum += seg(i - 1, i);
       const uw = W.map((w, i) => [w, U[i]]).concat([[W[n - 1], 0], [W[0], 0]]);
-      return { kind: 'open', side: 0, uw, ends: [{ a: endA, b: endB }], sum: Math.PI * sum };
+      // ((1.18.2) the surface area, 2π∫|u| ds: the parts of the parameter where the line is on one side of the axis, cut where it
+      // crosses the axis (refined later, as the ends of the arcs of a closed line), with the sign of u there; a part on the axis
+      // adds nothing. The flat faces at the ends: π u² where the line ends away from the axis)
+      const surf = [];
+      let from = endA, li = -1, ls = 0;
+      for (let i = 0; i < n; i++) {
+        const si = U[i] > eps ? 1 : U[i] < -eps ? -1 : 0;
+        if (!si) continue;
+        if (ls && si !== ls) {
+          const cut = i === li + 1 ? { t: T[li] + (T[i] - T[li]) * U[li] / (U[li] - U[i]), lo: T[li], hi: T[i], ulo: U[li], uhi: U[i] } : { t: T[Math.round((li + i) / 2)] };
+          surf.push({ a: from, b: cut, s: ls });
+          from = cut;
+        }
+        li = i; ls = si;
+      }
+      surf.push({ a: from, b: endB, s: ls });
+      // (a line that goes over itself, along a part across the axis and back: the volume is the same, its surface is not clear)
+      return { kind: 'open', side: 0, uw, ends: [{ a: endA, b: endB }], sum: Math.PI * sum, surf, faces: [Math.abs(U[0]) > eps, Math.abs(U[n - 1]) > eps], noSurf: overlapShare(C) > 0.01 };
     }
     if (crossesItself(C, true)) return { error: tr('The line crosses itself, so the region inside it is not clear', '線が自分と交わるので、内側の領域が決まりません') };
+    // ((1.18.2) a closed line that goes over itself, as (|cos t|, sin t), up a half circle and back down it: no crossing is found, and
+    // the inside was not clear (its volume "could not be calculated"))
+    if (overlapShare(C) > 0.01) return { error: tr('The line goes over itself, so the region inside it is not clear', '線が自分と重なるので、内側の領域が決まりません') };
     // a closed line: its points around (the last one is the first again)
     const m = Math.hypot(W[n - 1] - W[0], U[n - 1] - U[0]) <= size * 1e-6 ? n - 1 : n;
     const sgn = (v) => (v > eps ? 1 : v < -eps ? -1 : 0), s = U.slice(0, m).map(sgn);
@@ -11819,8 +11878,8 @@
     const U = P.areaUI, R = U.rev;
     const seq = ++R.seq, stale = () => seq !== R.seq;
     R.view.hidden = true; R.three = null; R.curveModel = null; R.kErr.textContent = ''; R.k.removeAttribute('aria-invalid'); R.outs.textContent = ''; R.method.textContent = '';
-    R.stlBtn.hidden = true; R.stlSpec = null; R.moreOuts.textContent = ''; R.more.hidden = true; R.pappus.textContent = ''; P.revVolText = ''; P.area = null;
-    const fail = (text) => { if (stale()) return; R.go3d = 0; P.revCurve = null; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; draw(); };
+    R.stlBtn.hidden = true; R.stlSpec = null; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; R.pappus.textContent = ''; P.revVolText = ''; P.area = null;
+    const fail = (text) => { if (stale()) return; R.go3d = 0; P.revCurve = null; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; draw(); };
     const list = revCurves();
     // (the row of the line: which one, when there are several)
     R.curveSel.textContent = '';
@@ -11863,6 +11922,11 @@
       R.msg.textContent = '';
       R.method.textContent = method + '\n' + what;
       P.revVolText = shortValue('V', vrow.result); draw();
+      // ((1.18.2) its surface: which parts of the line are outside the solid is not worked out for the two sides together; the row
+      // stays, with why)
+      const su = curveSurfRows(R, false);
+      su.srow.val.textContent = noSurfText();
+      R.rows = R.rows.slice(0, 1).concat(su.rows);
       if (R.go3d) { R.go3d = 0; R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); }
       return;
     }
@@ -11899,11 +11963,97 @@
       R.msg.textContent = '';
       R.method.textContent = method + '\n' + what + tr(': ', '：') + parts.map((q) => pv + ' = ' + toDisplay(q.a) + ' 〜 ' + toDisplay(q.b)).join(tr(', ', '、'));
       P.revVolText = shortValue('V', vrow.result); draw();
+      // ((1.18.2, the owner's report in the closed test of 1.18.1: the volume only, no surface area) the rows of the surface area,
+      // made before the 3D view takes the rows of the solid; filled below
+      const su = curveSurfRows(R, sh.kind === 'open');
+      R.rows = R.rows.slice(0, 1).concat(su.rows);
+      const waitText = sh.noSurf ? noSurfText() : tr('Calculating…', '計算中…');
+      for (const q of su.rows) q.row.val.textContent = waitText;
       // the 3D view (QCalc Pro): the solid turned from the outline of the region, folded across the axis
       R.curveModel = { Q: sh.uw.map(([w, u]) => [w, Math.abs(u)]), lying: ax.kind === 'h' };
       R.three = { model: true };
       R.view.hidden = false; revReady(R);
+      if (sh.noSurf) { solidRefresh(R); return; }
+      // The surface area: the line turned, S = 2π∫|u| ds, over the parts of the line that bound the solid: all of an open line (cut
+      // where it crosses the axis, u changing sign), of a closed line on one side, and of the half turned (the other half, folded,
+      // is inside the solid: the small loop of the cardioid around the y axis is not counted). ds = √(r² + r′²) dθ for a polar
+      // line, √(x′² + y′²) dt for a parametric one. Exact when the engine can, else numeric (as for y = f(x)).
+      const bad = (text) => { if (stale()) return; for (const q of su.rows) q.row.val.textContent = text; solidRefresh(R); };
+      const speed = await curveSpeed(C);
+      if (stale()) return;
+      if (!speed) return bad(tr('could not be calculated', '計算できませんでした'));
+      let pieces = parts.map((q) => Object.assign({ s: sh.side }, q));
+      if (sh.kind === 'open') {
+        pieces = [];
+        for (const e of sh.surf) {
+          const a = await curveEnd(e.a, ex.u), b = await curveEnd(e.b, ex.u);
+          if (stale()) return;
+          if (!a || !b) return bad(tr('could not be calculated', '計算できませんでした'));
+          if (b.v - a.v <= 1e-12 * Math.max(1, Math.abs(a.v))) continue;
+          pieces.push({ a: a.text, b: b.text, lo: a.v, hi: b.v, s: e.s });
+        }
+      }
+      const curved = [], sexpr = [];
+      for (const q of pieces) {
+        const Fs = `${q.s < 0 ? '−' : ''}2π × (${ex.u}) × ${revParen(speed)}`;
+        const v = await revIntegral(Fs, q, []);
+        if (stale()) return;
+        if (late()) return bad(tr('took too long', '時間がかかりすぎました'));
+        if (!v) return bad(tr('could not be calculated', '計算できませんでした'));
+        if (v.inf) return bad(tr('infinite', '無限大'));
+        curved.push(v); sexpr.push(`integrate(${Fs}, ${q.a}, ${q.b})`);
+      }
+      if (!curved.length) return bad(tr('could not be calculated', '計算できませんでした'));
+      const S1 = await sumValues(curved);
+      if (stale()) return;
+      revShow(su.srow, S1, sexpr.join(' + '));
+      R.method.textContent += '\n' + tr('Surface area: S = 2π∫|u| ds along the parts of the line on the outside of the solid (a part of the line inside the solid is not counted)', '表面積：S = 2π∫|u| ds（立体の外側に出ている線に沿って。立体の中に入る線は数えません）');
+      if (su.erow) {
+        // the flat faces at the ends of an open line, π u², where it ends away from the axis
+        const faces = [], fexpr = [];
+        for (const [i, e] of [[0, parts[0].a], [1, parts[parts.length - 1].b]]) {
+          if (!sh.faces[i]) continue;
+          const fe = `π × (${subXY(ex.u, e, 'y')})^2`, num = await radValue(fe);
+          if (stale()) return;
+          const v = bestValue(await exactIntegral(fe, 3000), num, 10);
+          if (stale()) return;
+          if (v && Math.abs(v.v) > 1e-13) { faces.push(v); fexpr.push(fe); }
+        }
+        const S2 = faces.length ? await sumValues(curved.concat(faces)) : S1;
+        if (stale()) return;
+        revShow(su.erow, S2, sexpr.concat(fexpr).join(' + '));
+      }
+      solidRefresh(R);
     } finally { iRad--; }
+  }
+  // (1.18.2) the rows of the surface area of the solid of a line, under "More: surface areas ▾" (shown) and for its 3D view: one for
+  // a closed line (its solid has no flat faces), two for an open one (the curved surface, and with the flat faces at its ends);
+  // { srow, erow, rows }
+  function curveSurfRows(R, open) {
+    const n1 = open ? tr('Surface area (curved surfaces)', '表面積（曲面だけ）') : tr('Surface area', '表面積');
+    const srow = revRow(R, n1, '2π∫|u| ds');
+    srow.kind = 'area';
+    R.moreOuts.textContent = '';
+    R.moreOuts.append(srow.node);
+    const rows = [{ row: srow, name: n1, small: '2π∫|u| ds' }];
+    let erow = null;
+    if (open) {
+      const n2 = tr('Surface area (with the end faces)', '表面積（端の面も含む）');
+      erow = revRow(R, n2, tr('+ the flat faces at the two ends', '＋ 両端の平らな面'));
+      erow.kind = 'area';
+      R.moreOuts.append(erow.node);
+      rows.push({ row: erow, name: n2, small: '' });
+    }
+    R.curveMore = true; R.more.hidden = false;
+    return { srow, erow, rows };
+  }
+  const noSurfText = () => tr('The surface area cannot be found for this shape', 'この形では表面積を出せません');
+  // ds/dt of a line, in the engine's x (its parameter), with the angle in radians: √(r² + r′²) for a polar line, √(x′² + y′²) for a
+  // parametric one, as the engine writes it (√(2cos(x) + 2) for the cardioid); '' when it cannot
+  async function curveSpeed(C) {
+    const sub = (e) => String(e).replace(/(?<![\p{L}_][\p{L}\p{N}_]*)t(?![\p{L}\p{N}_])/gu, 'x');
+    const e = C.kind === 'polar' ? `√((${sub(C.r)})^2 + (diff(${sub(C.r)}, x))^2)` : `√((diff(${sub(C.x)}, x))^2 + (diff(${sub(C.y)}, x))^2)`;
+    return radText(e);
   }
   // the region of the line and its mirror image across the axis in the 2D graph (the solid cut through its axis), and
   // the volume in the corner, as for y = f(x)
@@ -11936,7 +12086,7 @@
     const K = R.curveModel, M = K && curveSolidModel(K.Q, K.lying);
     if (!M) { R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); return; }
     const rows = R.rows || [];
-    openSolid3d({ model: M, title: tr('Solid of revolution', '回転体'), lines: () => [P.revVolText ? tr('Volume ', '体積 ') + P.revVolText : ''],
+    openSolid3d({ model: M, src: R, title: tr('Solid of revolution', '回転体'), lines: () => [P.revVolText ? tr('Volume ', '体積 ') + P.revVolText : ''],
       rows: () => rows.map((q) => ({ name: q.name, small: q.small, result: q.row.result, expr: q.row.expr, text: q.row.result ? '' : q.row.val.textContent })),
       valuesTitle: tr('Values of the solid of revolution', '回転体の値'),
       hint: tr('The values found in "Make a solid" of the 2D graph. Other formulas drawn here are measured as an ordinary 3D graph.', '2D グラフの「立体にする」で出した値です。ここで別の式を描くと、ふつうの 3D グラフとして測ります。'),
@@ -12023,7 +12173,7 @@
     R.stlBtn.hidden = true; R.stlSpec = null;
     // ((1.18.1, found by the search for buttons that do nothing) "More: surface areas ▾" opened while the solid is calculated showed
     // nothing (its rows come at the end), and after a failure it stayed, empty: now "Calculating…" in it, and it goes with a failure)
-    R.moreOuts.textContent = ''; R.moreOuts.append(el('div', { class: 'form-hint', text: tr('Calculating…', '計算中…') })); R.more.hidden = false; R.pappus.textContent = ''; P.revVolText = '';
+    R.moreOuts.textContent = ''; R.moreOuts.append(el('div', { class: 'form-hint', text: tr('Calculating…', '計算中…') })); R.curveMore = false; R.more.hidden = false; R.pappus.textContent = ''; P.revVolText = '';
     const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true; } };
     const f = P.series[Number(U.f1.value)];
     if (!f) return fail(tr('Draw a function first', '先に関数を描いてください'));
@@ -14309,7 +14459,7 @@
     Q3.from2d = { lines: link.lines, back: link.back || tr('← Back to the shape', '← 図形に戻る'), onBack: link.onBack || (() => closePanel()) }; // ((1.18.1) a solid of a line: back to 2D)
     // (the values of the tool for "Volume and surface", which opens closed; they stay while no other
     // formulas are drawn, BG21)
-    Q3.solid = { fresh: false, exprs: (Q3.exprs || []).join('\n'), src: link, model: true,
+    Q3.solid = { fresh: false, exprs: (Q3.exprs || []).join('\n'), src: link.src || link, model: true, // ((1.18.2) src: the solid of a line, R, whose surface areas come after the 3D view opens (solidRefresh))
       title: link.valuesTitle || tr('Values from "Shapes": ', '「図形」の値：') + link.title,
       hint: link.hint || tr('The values found in "Shapes". Other formulas drawn here are measured as an ordinary 3D graph.', '「図形」で出した値です。ここで別の式を描くと、ふつうの 3D グラフとして測ります。'),
       values: link.rows };

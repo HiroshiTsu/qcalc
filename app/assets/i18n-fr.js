@@ -4,6 +4,11 @@
     // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
     "This column has no numbers to work out (empty cells and words are left out)": "Cette colonne n’a pas de nombres à calculer (les cellules vides et les mots ne comptent pas)",
     "No value in this row yet: fill in the columns the formula uses": "Cette ligne n’a pas encore de valeur : remplissez les colonnes qu’utilise la formule",
+    // (1.18.2, the owner's report in the closed test of 1.18.1) the surface areas of the solids of lines
+    "The line goes over itself, so the region inside it is not clear": "La ligne repasse sur elle-même : la région intérieure n’est pas claire",
+    "The surface area cannot be found for this shape": "L’aire de la surface ne peut pas être trouvée pour cette forme",
+    "+ the flat faces at the two ends": "+ les faces planes aux deux extrémités",
+    "Surface area: S = 2π∫|u| ds along the parts of the line on the outside of the solid (a part of the line inside the solid is not counted)": "Aire de la surface : S = 2π∫|u| ds le long des parties de la ligne à l’extérieur du solide (une partie de la ligne à l’intérieur du solide n’est pas comptée)",
     // (1.18.1, the owner's report of 11-30 20:58) solids of parametric and polar lines
     "Line to turn": "Ligne à faire tourner",
     "The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.": "La région de la ligne tourne une fois autour de l’axe : une ligne ouverte avec l’axe, une ligne fermée son intérieur (des deux côtés de l’axe, la moitié d’un côté, celle qui contient l’autre une fois repliée). Touchez un axe pour tourner autour.",
