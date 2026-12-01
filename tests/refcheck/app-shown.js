@@ -10,14 +10,16 @@
 //
 // The page must be served with the engine behind it: index.html with a script that defines window.QalcDev.send(msg)
 // sending msg to POST /engine and passing the reply to QalcBridge (as the test tools of QCalc do).
-// Usage: node app-shown.js --url http://127.0.0.1:8820/ --cases cases.json --out shown.json [--lang en]
+// Usage: node app-shown.js --url http://127.0.0.1:8820/ --cases cases.json --out shown.json [--lang en] [--numfmt comma]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const URL = arg('url', 'http://127.0.0.1:8820/'), LANG = arg('lang', 'en');
+const URL = arg('url', 'http://127.0.0.1:8820/'), LANG = arg('lang', 'en'), NUMFMT = arg('numfmt', 'auto'); // (numfmt: auto, dot, comma (1.234,5), space (1 234,5))
 const CASES = JSON.parse(fs.readFileSync(arg('cases'), 'utf8')), OUT = arg('out', 'shown.json');
 const PER_PAGE = 80; // (a fresh page every 80 lines: a long history slows the page down)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// the expression as typed with the number format: with a decimal comma, 1,5 and ; between the arguments
+const typed = (e) => (NUMFMT === 'comma' || NUMFMT === 'space' ? e.replace(/,/g, ';').replace(/(\d)\.(?=\d)/g, '$1,') : e);
 
 async function openPage(browser, set) {
   const ctx = await browser.newContext({ viewport: { width: 411, height: 891 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
@@ -77,12 +79,12 @@ const shownOf = () => {
   for (const [k, list] of groups) {
     const [prec, angle] = k.split('|');
     for (let i0 = 0; i0 < list.length; i0 += PER_PAGE) {
-      const P = await openPage(browser, { auto_rates: false, precision: Number(prec), angle });
+      const P = await openPage(browser, { auto_rates: false, precision: Number(prec), angle, numfmt: NUMFMT });
       const { page } = P;
       for (const c of list.slice(i0, i0 + PER_PAGE)) {
         const before = await page.evaluate(() => document.querySelectorAll('#history .h-item').length);
         const known = new Set(P.answers.keys());
-        await page.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, c.expr);
+        await page.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, typed(c.expr));
         await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === '='); k.click(); });
         // the reply to = (or a message without asking the engine), then the line drawn
         const until = Date.now() + 45000;
@@ -97,7 +99,7 @@ const shownOf = () => {
         await page.waitForFunction(() => !/Calculating|計算中/.test(document.getElementById('preview').innerText), null, { timeout: 30000 }).catch(() => { });
         const sh = await page.evaluate(shownOf);
         const msg = await page.evaluate(() => ({ text: (document.getElementById('msg') || {}).innerText || '', cls: (document.getElementById('msg') || {}).className || '' }));
-        results.push({ id: c.id, sent: ans ? { expr: ans.req.expr, opts: ans.req.opts } : null, raw: ans ? ans.reply : null,
+        results.push({ id: c.id, typed: typed(c.expr), sent: ans ? { expr: ans.req.expr, opts: ans.req.opts } : null, raw: ans ? ans.reply : null,
           shown: sh && sh.n > before ? sh.segs : null, plain: sh && sh.n > before ? sh.plain : null, msg });
       }
       if (P.errors.length) results.push({ id: '_errors_' + k + '_' + i0, errors: P.errors });
@@ -105,6 +107,6 @@ const shownOf = () => {
     }
   }
   await browser.close();
-  fs.writeFileSync(OUT, JSON.stringify({ url: URL, lang: LANG, seconds: (Date.now() - t0) / 1000, results }, null, 1));
+  fs.writeFileSync(OUT, JSON.stringify({ url: URL, lang: LANG, numfmt: NUMFMT, seconds: (Date.now() - t0) / 1000, results }, null, 1));
   console.log(`app-shown: ${results.length} answers in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 })();

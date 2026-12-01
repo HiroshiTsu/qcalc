@@ -80,10 +80,12 @@ The design document set is in [design/](design/), in English and in Japanese wit
 | `fetch-sources.sh` | Extracts the sources in `third_party/` into `src/` |
 | `build-engine.sh` | Builds the engine statically for arm64 (with zig; the Android NDK is not needed) |
 | `engine-symbols.sh` | Makes `native-debug-symbols.zip` for Google Play: the same engine with its symbols, checked to have the same code as `app/jniLibs` |
+| `check-engine-libs.py` | The engine's libraries (libqalculate, GMP, MPFR, FLINT, libxml2): the versions in `third_party/` and the newest ones, as a table (a step of the check before a release) |
 | `build-common.sh` | The parts shared by `build-apk.sh` and `build-aab.sh` (location of the Android SDK, Java compilation and so on) |
 | `build-apk.sh` | Builds the test APK (package name `io.github.hiroshitsu.qcalc.debug`) |
 | `build-aab.sh` | Builds the App Bundle (`.aab`) for Google Play and signs it with the upload key |
 | `make-licenses.py` | Generates `app/assets/licenses.js` (run it after changing the version of a library) |
+| `tests/refcheck/` | QCalc's answers compared with mpmath: about 700 expressions, every digit shown checked ([details](tests/refcheck/README.md)) |
 | `version.properties` | The app version (read by the scripts and by Android Studio) |
 | `settings.gradle`, `build.gradle`, `app/build.gradle`, `gradle.properties`, `gradle/wrapper/` | Settings for Android Studio (Gradle) |
 | `keystore.properties.example` | A template for signing release builds in Android Studio |

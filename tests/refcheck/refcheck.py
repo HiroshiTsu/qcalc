@@ -462,19 +462,24 @@ def tex_to_plain(t):
     return ''.join(out)
 
 
-def shown_text(segs):
-    """The answer as shown (segments of text and TeX) → one text: (text, problems of reading)."""
+def shown_text(segs, numfmt='auto'):
+    """The answer as shown (segments of text and TeX) → one text: (text, problems of reading). numfmt: the app's number
+    format (comma: 1.234,5; space: 1 234,5), turned into the engine's (1234.5)."""
     parts, probs = [], []
     for sg in segs:
         if sg['t'] == 'tex':
             try:
-                parts.append(' ' + tex_to_plain(sg['v']) + ' ')
+                tx = re.sub(r'\{\\char"([0-9A-Fa-f]+)\}', lambda m: chr(int(m.group(1), 16)), sg['v'])  # ({\char"2C}: the decimal comma)
+                parts.append(' ' + tex_to_plain(tx.replace('{,}', ',').replace('{.}', '.')) + ' ')
             except (NotAValue, ValueError, IndexError, AssertionError) as e:
                 probs.append('formula not read: %s (%s)' % (sg['v'][:60], e))
                 parts.append(' ' + sg['v'] + ' ')
         else:
             parts.append(sg['v'])
     t = ''.join(parts).replace('​', '')
+    if numfmt in ('comma', 'space'):
+        t = re.sub(r'(?<=\d)[.\u202f\u2009](?=\d)', '', t)  # (the groups of digits)
+        t = re.sub(r'(?<=\d),(?=\d)', '.', t).replace(';', ',')  # (the decimal comma; ; between the arguments)
     # (2.6525E32 is shown as 2.6525 × 10³²)
     t = re.sub(r'(\d)[\s  ]*×[\s  ]*10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)', lambda m: m.group(1) + 'E' + m.group(2).translate(SUP).replace('-', '−'), t)
     t = re.sub(r'(\d)[\s  ]*×[\s  ]*10\^\(([−-]?\d+)\)', lambda m: m.group(1) + 'E' + m.group(2).replace('-', '−'), t)
@@ -649,7 +654,7 @@ def main():
             je = judge(c, raw.get('result', ''), raw.get('approx', False), raw.get('parsed'), ref, msgs)
             je.update(result=raw.get('result'), parsed=raw.get('parsed'), approx=raw.get('approx'), messages=msgs, sent=d.get('sent'))
             if d.get('shown'):
-                text, rprobs = shown_text(d['shown'])
+                text, rprobs = shown_text(d['shown'], data.get('numfmt', 'auto'))
             else:
                 text, rprobs = '', []
             js = judge(c, text, None, None, ref, [(d.get('msg') or {}).get('text', '')] if not text else ())

@@ -34,7 +34,12 @@ python3 tests/refcheck/refcheck.py engine --out /tmp/refcheck
 python3 tests/refcheck/refcheck.py shown --list > /tmp/cases.json
 node tests/refcheck/app-shown.js --url http://127.0.0.1:8820/ --cases /tmp/cases.json --out /tmp/shown.json
 python3 tests/refcheck/refcheck.py shown /tmp/shown.json --out /tmp/refcheck
+# the same with a decimal comma (1,5 and ; are typed, the answers read back): --lang de --numfmt comma
 ```
+
+Times (12-02, the engine under qemu): the engine alone 25 s for 693 cases (20 s of it is one integral stopped by the time
+limit); the app in English 207 s for 700 cases; the app in German with the decimal comma 125 s for the 390 cases written
+by hand.
 
 `--seed N` changes the random cases (the seed is written in the report), `--only D,L01` runs some of them. The report is
 `refcheck-engine.md` / `refcheck-shown.md` (and the same as JSON). Needs Python 3 with mpmath (`pip install mpmath`).
@@ -58,5 +63,7 @@ python3 tests/refcheck/refcheck.py shown /tmp/shown.json --out /tmp/refcheck
 - 正確な形（1/3、2 × √(2)、π² − 4、KaTeX で描いた式）は値に直して比べる。
 - 決まりで答えが変わる式（−2^2、6÷2(1+2)、引数 1 つの log など）は QCalc の決まり（libqalculate の決まり）で比べ、読み方（`parsed`）も確かめる。
 - 値のない式（1/0）では値を出さないこと。
+
+流し方は上の「Running it」と同じです（`--lang de --numfmt comma` で、小数点のコンマ・引数の ; で打ち、表示を読み直します）。時間（12-02、エンジンは qemu）：エンジンだけ 693 件 25 秒（うち 20 秒は時間切れの積分 1 つ）、アプリ英語 700 件 207 秒、アプリのドイツ語・小数点のコンマ 390 件 125 秒。
 
 食い違いは、**libqalculate**（エンジンのライブラリやそのデータの誤り）、**display**（QCalc 自身のコード：アプリか橋）、**reference**（基準の側の問題）、**rule**（決まりの違い）、**limit**（QCalc が計算できない。誤った値は出さない）に分けます。調べたものは `reviewed.py` にあり、新しい食い違いがあると試験は失敗します。食い違いのためにエンジンやパッチを直すのは、本人と相談してからです。
