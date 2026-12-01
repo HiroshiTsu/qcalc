@@ -104,19 +104,22 @@ components = [
 # and were not listed. The Google Play Billing Library, the Play In-App Review Library and Google Play services themselves are not
 # open source (Android Software Development Kit License, Play Core Software Development Kit Terms of Service) and are not listed.
 # The versions are those of the build with billing (gradle -Pqcalc.billing=true :app:dependencies, releaseRuntimeClasspath).
+# (1.18.3, the owner's requests of 2026-12-01 12:12 and 15:43) all raised to the newest stable versions (app/build.gradle,
+# constraints); activity 1.13.0 brings two more AndroidX parts, navigationevent 1.0.0 and the annotations of the Compose runtime
+# (runtime-annotation 1.9.0); play-services-location 21 no longer brings play-services-places-placereport (not open source either).
 PLAY = {'license': 'Apache License 2.0 (only in the version from Google Play)', 'license_ja': 'Apache License 2.0（Google Play で配る版だけに含まれます）', 'texts': ['apache2']}
 components += [dict(PLAY, **c) for c in [
     {'name': 'AndroidX libraries',
-     'version': 'fragment 1.9.1, activity 1.8.1, core 1.15.0, lifecycle 2.10.0, savedstate 1.4.0, collection 1.6.0, annotation 1.10.0, '
-                'annotation-experimental 1.4.1, arch core 2.2.0, tracing 2.0.0, profileinstaller 1.4.0, startup 1.1.1, '
-                'concurrent-futures 1.1.0, core-viewtree 1.0.0, customview 1.0.0, interpolator 1.0.0, loader 1.0.0, viewpager 1.0.0, '
-                'versionedparcelable 1.1.1',
+     'version': 'fragment 1.9.1, activity 1.13.0, core 1.19.1, lifecycle 2.11.1, savedstate 1.5.0, collection 1.7.0, annotation 1.11.0, '
+                'annotation-experimental 1.6.0, arch core 2.2.0, tracing 2.0.5, profileinstaller 1.4.1, startup 1.2.0, '
+                'concurrent-futures 1.3.0, core-viewtree 1.0.0, customview 1.2.0, interpolator 1.0.0, loader 1.2.0, viewpager 1.1.0, '
+                'versionedparcelable 1.2.1, navigationevent 1.0.0, Compose runtime-annotation 1.9.0',
      'copyright': 'Copyright The Android Open Source Project', 'url': 'https://developer.android.com/jetpack/androidx'},
-    {'name': 'Kotlin standard library', 'version': '2.1.20',
+    {'name': 'Kotlin standard library', 'version': '2.4.21',
      'copyright': 'Copyright JetBrains s.r.o. and Kotlin Programming Language contributors', 'url': 'https://kotlinlang.org/'},
-    {'name': 'kotlinx.coroutines', 'version': '1.9.0',
+    {'name': 'kotlinx.coroutines', 'version': '1.11.0',
      'copyright': 'Copyright JetBrains s.r.o. and contributors', 'url': 'https://github.com/Kotlin/kotlinx.coroutines'},
-    {'name': 'kotlinx.serialization', 'version': '1.7.3',
+    {'name': 'kotlinx.serialization', 'version': '1.13.0',
      'copyright': 'Copyright JetBrains s.r.o. and contributors', 'url': 'https://github.com/Kotlin/kotlinx.serialization'},
     {'name': 'JetBrains Java Annotations', 'version': '23.0.0',
      'copyright': 'Copyright JetBrains s.r.o.', 'url': 'https://github.com/JetBrains/java-annotations'},
@@ -127,8 +130,8 @@ components += [dict(PLAY, **c) for c in [
     {'name': 'javax.inject', 'version': '1',
      'copyright': 'Copyright The JSR-330 Expert Group', 'url': 'https://github.com/javax-inject/javax-inject'},
     {'name': 'Google Android DataTransport and Firebase encoders',
-     'version': 'transport-api 3.0.0, transport-runtime 3.1.8, transport-backend-cct 3.1.8, firebase-encoders 17.0.0, '
-                'firebase-encoders-json 18.0.0, firebase-encoders-proto 16.0.0',
+     'version': 'transport-api 5.0.0, transport-runtime 5.0.0, transport-backend-cct 5.0.0, firebase-encoders 18.0.0, '
+                'firebase-encoders-json 19.0.0, firebase-encoders-proto 17.0.0',
      'copyright': 'Copyright Google LLC', 'url': 'https://github.com/firebase/firebase-android-sdk'},
 ]]
 data = {'components': components, 'titles': titles, 'titles_ja': titles_ja, 'texts': texts}
