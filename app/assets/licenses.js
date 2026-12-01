@@ -73,7 +73,7 @@ window.QCALC_LICENSES = {
   },
   {
    "name": "KaTeX",
-   "version": "0.16.11",
+   "version": "0.19.1",
    "license": "MIT License",
    "license_ja": "MIT ライセンス",
    "copyright": "Copyright (c) 2013-2020 Khan Academy and other contributors",

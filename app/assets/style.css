@@ -2208,7 +2208,8 @@ body.hselect .h-item .h-wv { visibility: hidden; pointer-events: none; }
 .wscroll { display: block; min-width: 0; }
 /* the math notation breaks too, at its outermost + − × ÷ = (between KaTeX's parts: not in a fraction, a root or brackets) */
 html:not([data-wrap="none"]) .r-line.math:not(.nw), html:not([data-wrap="none"]) .wv-math { white-space: normal; }
-html:not([data-wrap="none"]) .wv-math .katex .base { margin-bottom: .15em; }
+/* ((1.18.3) KaTeX 0.18 and later call the lines of a formula .katex-base (until then .base; .mord and the other classes kept their names) */
+html:not([data-wrap="none"]) .wv-math .katex .katex-base { margin-bottom: .15em; }
 /* (in "View whole" the whole box scrolls: its parts do not scroll by themselves) */
 html[data-wrap="chars"] :is(.h-expr, .h-res, .preview) { overflow-x: auto; scrollbar-width: none; }
 html[data-wrap="chars"] .h-expr > .wr, html[data-wrap="chars"] :is(.h-res, .preview) > .r-line { width: max-content; min-width: 100%; max-width: max(100%, calc(var(--wrapch) * 1ch)); box-sizing: border-box; }
