@@ -11,6 +11,7 @@
     "The net amount does not match (the line with ⚠)": "Le net à payer ne correspond pas (la ligne avec ⚠)",
     "The lines were changed meanwhile: nothing was undone": "Les lignes ont changé entre-temps : rien n’a été annulé",
     "⚠ Does not match: {0} is {1}, {2} apart": "⚠ Ne correspond pas : {0} vaut {1}, {2} d’écart",
+    ". ": ". ",
     // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
     "This column has no numbers to work out (empty cells and words are left out)": "Cette colonne n’a pas de nombres à calculer (les cellules vides et les mots ne comptent pas)",
     "No value in this row yet: fill in the columns the formula uses": "Cette ligne n’a pas encore de valeur : remplissez les colonnes qu’utilise la formule",

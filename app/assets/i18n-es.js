@@ -23,6 +23,7 @@
     "The net amount does not match (the line with ⚠)": "El líquido a percibir no cuadra (la línea con ⚠)",
     "The lines were changed meanwhile: nothing was undone": "Las líneas cambiaron entretanto: no se deshizo nada",
     "⚠ Does not match: {0} is {1}, {2} apart": "⚠ No cuadra: {0} es {1}, {2} de diferencia",
+    ". ": ". ",
     // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
     "This column has no numbers to work out (empty cells and words are left out)": "Esta columna no tiene números que calcular (las celdas vacías y las palabras no cuentan)",
     "No value in this row yet: fill in the columns the formula uses": "Esta fila aún no tiene valor: rellena las columnas que usa la fórmula",

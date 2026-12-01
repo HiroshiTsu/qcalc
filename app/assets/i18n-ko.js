@@ -11,6 +11,7 @@
     "The net amount does not match (the line with ⚠)": "실수령액이 맞지 않습니다 (⚠ 줄)",
     "The lines were changed meanwhile: nothing was undone": "그 뒤에 줄이 바뀌어서 되돌리지 않았습니다",
     "⚠ Does not match: {0} is {1}, {2} apart": "⚠ 맞지 않습니다: {0}은(는) {1}, 차이 {2}",
+    ". ": ". ",
     // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
     "This column has no numbers to work out (empty cells and words are left out)": "이 열에는 계산할 수 있는 수가 없습니다(빈 칸과 낱말은 들어가지 않습니다)",
     "No value in this row yet: fill in the columns the formula uses": "이 행에는 아직 값이 없습니다(식이 쓰는 열을 채우세요)",
