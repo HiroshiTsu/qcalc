@@ -10,7 +10,7 @@
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
 ANDROID_JAR="${ANDROID_JAR:-$SDK/platforms/android-36/android.jar}"
 AAPT2_JAR="${AAPT2_JAR:-$SDK/platforms/android-34/android.jar}"
-# (1.18.3) Java 17 (the language of app/src), compiled with a JDK of 17 or later (25 is used) against Android's own core classes:
+# (1.18.3) Java 21 (the language of app/src), compiled with a JDK of 21 or later (27 is used) against Android's own core classes:
 #   CORE_JAR         core-for-system-modules.jar of API 36 (in the same SDK platform), made into a module java.base for javac
 #                    (--system), as the Android Gradle plugin does: javac allows no -bootclasspath for Java 9 and later
 #   D8               d8 of the Android SDK Build-Tools (sdkmanager "build-tools;35.0.0"; D8 8.6.2), which turns the classes
@@ -34,7 +34,7 @@ check_inputs() {
   [ -f "$CORE_JAR" ] || { echo "core-for-system-modules.jar (API 36) not found: $CORE_JAR (set CORE_JAR)"; exit 1; }
   [ -x "$D8" ] || { echo "d8 not found: $D8 (set D8; Android SDK Build-Tools)"; exit 1; }
   local v; v=$(javac -version 2>&1 | sed -n 's/^javac \([0-9]*\).*/\1/p')
-  [ -n "$v" ] && [ "$v" -ge 17 ] || { echo "javac of JDK 17 or later needed (found: $(javac -version 2>&1 | tail -n 1))"; exit 1; }
+  [ -n "$v" ] && [ "$v" -ge 21 ] || { echo "javac of JDK 21 or later needed (found: $(javac -version 2>&1 | tail -n 1))"; exit 1; }
 }
 
 # make_manifest <package> <output file> [application id]
@@ -59,7 +59,7 @@ make_manifest() {
 build_dex() {
   system_image "$1"
   mkdir -p "$1/classes"
-  find "$A/src" "$1/gen" -name '*.java' -print0 | xargs -0 javac -encoding UTF-8 -source 17 -target 17 \
+  find "$A/src" "$1/gen" -name '*.java' -print0 | xargs -0 javac -encoding UTF-8 -source 21 -target 21 \
     --system "$1/system" -classpath "$ANDROID_JAR" -d "$1/classes"
   find "$1/classes" -name '*.class' -print0 | xargs -0 "$D8" --release --min-api $MIN_SDK --lib "$ANDROID_JAR" --output "$1"
   [ -f "$1/classes.dex" ] || { echo "d8 made no classes.dex"; exit 1; }
@@ -79,6 +79,14 @@ system_image() {
     (cd "$s/classes" && find . -name '*.class' ! -name module-info.class | sed 's|^\./||; s|/[^/]*$||' | sort -u | tr / . | sed 's/.*/  exports &;/')
     echo '}'; } > "$s/module-info.java"
   javac --system=none --patch-module java.base="$s/classes" -d "$s/classes" "$s/module-info.java"
+  # (JDK 26 and later: jlink takes java.base only from the same JDK build, which it reads in jdk/internal/misc/resources/release.txt;
+  # that file of the JDK in use goes into the module, as the Android Gradle plugin does. JDK 25 has no such file and no such check)
+  mkdir -p "$s/release"
+  jimage extract --dir "$s/release" --include 'regex:/java.base/jdk/internal/misc/resources/release.txt' "$jdk/lib/modules" 2>/dev/null || true
+  if [ -f "$s/release/java.base/jdk/internal/misc/resources/release.txt" ]; then
+    mkdir -p "$s/classes/jdk/internal/misc/resources"
+    cp "$s/release/java.base/jdk/internal/misc/resources/release.txt" "$s/classes/jdk/internal/misc/resources/"
+  fi
   jmod create --module-version "$ver" --target-platform "$plat" --class-path "$s/classes" "$s/java.base.jmod"
   jlink --module-path "$s/java.base.jmod" --add-modules java.base --disable-plugin system-modules --output "$1/system"
   cp "$jdk/lib/jrt-fs.jar" "$1/system/lib/"
