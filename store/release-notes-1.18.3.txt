@@ -1,0 +1,80 @@
+<en-US>
+• Paste a payslip or a receipt into the calculation notes: lines of names and amounts, the sums of payments and deductions, and a check of the net pay
+• Lines that cross themselves on the axis, like a figure 8, can be turned into solids (loop by loop)
+• Exact surface areas with π (=) where they exist
+• Fixed: the grid and the numbers on the axes of the 2D graph were missing since 1.16.0
+• ⟳ 3D says why when a line cannot make a solid
+• A smaller app
+</en-US>
+<en-GB>
+• Paste a payslip or a receipt into the calculation notes: lines of names and amounts, the sums of payments and deductions, and a check of the net pay
+• Lines that cross themselves on the axis, like a figure 8, can be turned into solids (loop by loop)
+• Exact surface areas with π (=) where they exist
+• Fixed: the grid and the numbers on the axes of the 2D graph were missing since 1.16.0
+• ⟳ 3D says why when a line cannot make a solid
+• A smaller app
+</en-GB>
+<ja-JP>
+・給与明細やレシートを計算メモに貼ると、名前と金額の行に。支給・控除の合計と差引支給額の確認も
+・8 の字のように軸の上で交わる線も、輪ごとに回して立体に
+・表面積を π の式で正確に（＝）出せるときは出します
+・直したこと：1.16.0 から 2D グラフの格子線と軸の数字が出ていませんでした
+・立体にできない線で ⟳ 3D を押すと、理由を出します
+・アプリが小さくなりました
+</ja-JP>
+<de-DE>
+• Gehaltsabrechnung oder Kassenbon in die Rechennotizen einfügen: Zeilen mit Namen und Beträgen, die Summen der Bezüge und Abzüge und eine Prüfung des Auszahlungsbetrags
+• Linien, die sich auf der Achse schneiden, wie eine Acht, lassen sich zu Körpern drehen (Schleife für Schleife)
+• Genaue Oberflächen mit π (=), wo es sie gibt
+• Behoben: Seit 1.16.0 fehlten das Gitter und die Zahlen an den Achsen des 2D-Graphen
+• ⟳ 3D sagt, warum eine Linie keinen Körper ergibt
+• Eine kleinere App
+</de-DE>
+<es-ES>
+• Pega una nómina o un recibo en las notas de cálculo: líneas de nombres e importes, las sumas de devengos y deducciones y una comprobación del líquido
+• Las líneas que se cortan sobre el eje, como un ocho, se pueden girar para formar sólidos (lazo a lazo)
+• Áreas superficiales exactas con π (=) cuando existen
+• Corregido: desde 1.16.0 faltaban la cuadrícula y los números de los ejes del gráfico 2D
+• ⟳ 3D dice por qué una línea no puede formar un sólido
+• Una app más pequeña
+</es-ES>
+<es-419>
+• Pega una nómina o un recibo en las notas de cálculo: líneas de nombres e importes, las sumas de devengos y deducciones y una comprobación del líquido
+• Las líneas que se cortan sobre el eje, como un ocho, se pueden girar para formar sólidos (lazo a lazo)
+• Áreas superficiales exactas con π (=) cuando existen
+• Corregido: desde 1.16.0 faltaban la cuadrícula y los números de los ejes del gráfico 2D
+• ⟳ 3D dice por qué una línea no puede formar un sólido
+• Una app más pequeña
+</es-419>
+<fr-FR>
+• Collez un bulletin de paie ou un ticket dans les notes de calcul : lignes de noms et de montants, sommes des gains et des retenues, et vérification du net à payer
+• Les lignes qui se croisent sur l’axe, comme un huit, peuvent former des solides (boucle par boucle)
+• Aires de surface exactes avec π (=) quand elles existent
+• Corrigé : depuis 1.16.0, la grille et les nombres des axes du graphique 2D manquaient
+• ⟳ 3D dit pourquoi une ligne ne peut pas faire de solide
+• Une app plus petite
+</fr-FR>
+<fr-CA>
+• Collez un bulletin de paie ou un ticket dans les notes de calcul : lignes de noms et de montants, sommes des gains et des retenues, et vérification du net à payer
+• Les lignes qui se croisent sur l’axe, comme un huit, peuvent former des solides (boucle par boucle)
+• Aires de surface exactes avec π (=) quand elles existent
+• Corrigé : depuis 1.16.0, la grille et les nombres des axes du graphique 2D manquaient
+• ⟳ 3D dit pourquoi une ligne ne peut pas faire de solide
+• Une app plus petite
+</fr-CA>
+<ko-KR>
+• 급여 명세서나 영수증을 계산 메모에 붙여 넣으면 이름과 금액의 줄로. 지급·공제 합계와 실수령액 확인까지
+• 8자처럼 축 위에서 교차하는 선도 고리마다 돌려서 입체로
+• 겉넓이를 π의 식으로 정확히(=) 낼 수 있을 때는 냅니다
+• 수정: 1.16.0부터 2D 그래프의 격자선과 축의 숫자가 나오지 않았습니다
+• 입체로 만들 수 없는 선에서 ⟳ 3D를 누르면 이유를 알려 줍니다
+• 앱이 작아졌습니다
+</ko-KR>
+<zh-TW>
+• 把薪資單或收據貼到計算筆記，會變成名稱與金額的行，並加上應發、應扣的合計與實發金額的核對
+• 像 8 字形這樣在軸上相交的線，也能逐環旋轉成立體
+• 能以含 π 的式子精確（=）表示的表面積，就精確顯示
+• 修正：從 1.16.0 起 2D 圖形的格線與座標軸數字沒有顯示
+• 線無法做成立體時，按 ⟳ 3D 會說明原因
+• App 變小了
+</zh-TW>
