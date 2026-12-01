@@ -79,6 +79,7 @@ The design document set is in [design/](design/), in English and in Japanese wit
 | `patches/` | QCalc's changes to libqalculate: special functions at a high precision with FLINT's Arb ([details](patches/README.md)) |
 | `fetch-sources.sh` | Extracts the sources in `third_party/` into `src/` |
 | `build-engine.sh` | Builds the engine statically for arm64 (with zig; the Android NDK is not needed) |
+| `engine-symbols.sh` | Makes `native-debug-symbols.zip` for Google Play: the same engine with its symbols, checked to have the same code as `app/jniLibs` |
 | `build-common.sh` | The parts shared by `build-apk.sh` and `build-aab.sh` (location of the Android SDK, Java compilation and so on) |
 | `build-apk.sh` | Builds the test APK (package name `io.github.hiroshitsu.qcalc.debug`) |
 | `build-aab.sh` | Builds the App Bundle (`.aab`) for Google Play and signs it with the upload key |
@@ -95,11 +96,11 @@ The design document set is in [design/](design/), in English and in Japanese wit
 
 ```
 sudo apt install build-essential autoconf automake libtool intltool autopoint gettext pkg-config \
-  aapt dalvik-exchange zipalign apksigner openjdk-17-jdk-headless git curl xz-utils qemu-user-static
+  aapt zipalign apksigner openjdk-25-jdk-headless git curl xz-utils qemu-user-static
 pip install ziglang==0.17.1
 ```
 
-The Android SDK platform files are also needed (they are not in this repository). Install them with the SDK Manager of Android Studio or with `sdkmanager "platforms;android-36" "platforms;android-34"`. The scripts look under `$ANDROID_HOME` (or `~/Android/Sdk` when it is not set). If the files are somewhere else, set `ANDROID_JAR` (the android.jar of API 36, used to compile the Java code) and `AAPT2_JAR` (the android.jar of API 34, because the aapt2 of Ubuntu cannot read API 35 or later).
+The JDK is 27 (the newest; 21 or later works: Ubuntu 24.04 has no package of 27, and its `openjdk-25-jdk-headless` above works too), and the Java code is Java 21 (1.18.3; the app still runs on Android 7.0, API 24: d8 and R8 turn it into code for that). The Android SDK platform files and d8 are also needed (they are not in this repository). Install them with the SDK Manager of Android Studio or with `sdkmanager "platforms;android-36" "platforms;android-34" "build-tools;35.0.0"`: d8 (in Build-Tools 35.0.0: D8 8.6.2) turns the Java classes into `classes.dex` (dalvik-exchange, dx, reads Java 8 at most and is no longer used). The scripts look under `$ANDROID_HOME` (or `~/Android/Sdk` when it is not set). If the files are somewhere else, set `ANDROID_JAR` (the android.jar of API 36, used to compile the Java code), `CORE_JAR` (the core-for-system-modules.jar of API 36, the Java classes of Android that javac compiles against), `AAPT2_JAR` (the android.jar of API 34, because the aapt2 of Ubuntu cannot read API 35 or later) and `D8` (the d8 of the Build-Tools).
 
 `librsvg2-bin` and `imagemagick` are needed only to rebuild the icons (`icon/make-icons.sh`). Changing the drawing itself (`icon/draw-icon.py`) also needs the Python package `fonttools` and the font Inter.
 
@@ -142,14 +143,14 @@ QCalc uses Play App Signing: Google manages the key that signs the app, and the 
 
 ## Opening the project in Android Studio
 
-1. In Android Studio, choose "Open" and open this folder (the one that contains `settings.gradle`). The project uses Android Gradle Plugin 8.13.2, Gradle 8.14.8 and compileSdk 36.
+1. In Android Studio, choose "Open" and open this folder (the one that contains `settings.gradle`). The project uses Android Gradle Plugin 9.5.3, Gradle 9.9.3, JDK 27 (21 or later) and compileSdk 37.
 2. Connect a phone with USB debugging and run the app (▶) to install the debug build (`io.github.hiroshitsu.qcalc.debug`).
 3. For Google Play, choose "Generate Signed App Bundle or APK…" in the Build menu, select Android App Bundle, and give the upload key to build the release. If you copy `keystore.properties.example` to `keystore.properties` and fill it in, release builds are signed automatically (do not publish this file either).
 
 Notes:
 
 - Android Studio does not build the engine; it packages `app/jniLibs/arm64-v8a/libqalcengine.so` as it is. After changing `bridge/qalc-engine.cc` or libqalculate, run `./build-engine.sh` on Linux (WSL on Windows).
-- The Gradle build has been checked with the `gradle` command (8.14.3, offline): `gradle bundleRelease -Pqcalc.billing=true` makes the signed App Bundle with billing that is uploaded to Google Play. Android Studio itself has not been tried. If you use an `.aab` built with Gradle, check with `bundletool dump config --bundle=app-release.aab` that `uncompressNativeLibraries` is not enabled (there is no `"enabled": true`).
+- The Gradle build has been checked with the `gradle` command (9.9.3, with JDK 27): `gradle bundleRelease -Pqcalc.billing=true` makes the signed App Bundle with billing that is uploaded to Google Play. R8 shrinks it (`app/proguard-rules.pro`); to try the purchase on a phone with what R8 leaves, build the debug build with billing through R8 too: `gradle assembleDebug -Pqcalc.billing=true -Pqcalc.minifyDebug=true`. Android Studio itself has not been tried. If you use an `.aab` built with Gradle, check with `bundletool dump config --bundle=app-release.aab` that `uncompressNativeLibraries` is not enabled (there is no `"enabled": true`).
 - `gradlew` is not included (Android Studio does not need it).
 
 ## License

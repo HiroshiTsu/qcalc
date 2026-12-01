@@ -23,11 +23,6 @@
 • Corregido: al deslizar el historial con impulso hasta el final, a veces las teclas seguían ocultas
 • Una línea cerrada que pasa sobre sí misma ahora dice por qué no puede formar un sólido
 </es-ES>
-<es-419>
-• Los sólidos de curvas polares y paramétricas también muestran su área superficial (solo las superficies del exterior del sólido)
-• Corregido: al deslizar el historial con impulso hasta el final, a veces las teclas seguían ocultas
-• Una línea cerrada que pasa sobre sí misma ahora dice por qué no puede formar un sólido
-</es-419>
 <fr-FR>
 • Les solides des courbes polaires et paramétriques affichent aussi l’aire de leur surface (seulement les surfaces à l’extérieur du solide)
 • Corrigé : après un geste rapide de l’historique jusqu’en bas, les touches restaient parfois masquées

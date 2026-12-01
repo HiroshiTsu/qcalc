@@ -8965,6 +8965,43 @@
   // with their directions, 0 for a figure eight, and counts twice what is gone round twice: no area is given)
   // ((1.18.1) crossOnly: two pieces that cross, not a point come back to, as the cusp of the cardioid: for the solid of a
   // line, whose region stays clear there)
+  // ((1.18.3) the points where a line crosses itself (two segments crossing, as crossesItself finds them): [{ x, y }], or null for
+  // more than 64 (a line that crosses itself all over)
+  function selfCrossings(C) {
+    const pts = []; for (let i = 0; i < (C.xs || []).length; i++) if (C.xs[i] !== null) pts.push([C.xs[i], C.ys[i]]);
+    const n = pts.length, out = [];
+    if (n < 4) return out;
+    const b = curvesBoxOf(C), size = Math.max(b.x1 - b.x0, b.y1 - b.y0) || 1, eps = size * 1e-7;
+    const G = 64, cell = size / G * 1.0001, segs = new Map();
+    const orient = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    const seen = new Set();
+    for (let i = 0; i < n - 1; i++) {
+      const p = pts[i], q = pts[i + 1];
+      const i0 = Math.floor((Math.min(p[0], q[0]) - b.x0) / cell), i1 = Math.floor((Math.max(p[0], q[0]) - b.x0) / cell);
+      const j0 = Math.floor((Math.min(p[1], q[1]) - b.y0) / cell), j1 = Math.floor((Math.max(p[1], q[1]) - b.y0) / cell);
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) > 400) continue;
+      for (let a = i0; a <= i1; a++) for (let c = j0; c <= j1; c++) {
+        const k = a + ',' + c;
+        const l = segs.get(k) || []; segs.set(k, l);
+        for (const j of l) {
+          if (i - j < 2 || (j === 0 && i === n - 2) || seen.has(j + ':' + i)) continue;
+          const r = pts[j], s2 = pts[j + 1];
+          const d1 = orient(r, s2, p), d2 = orient(r, s2, q), d3 = orient(p, q, r), d4 = orient(p, q, s2);
+          if (((d1 > eps * size && d2 < -eps * size) || (d1 < -eps * size && d2 > eps * size)) && ((d3 > eps * size && d4 < -eps * size) || (d3 < -eps * size && d4 > eps * size))) {
+            seen.add(j + ':' + i);
+            const f = d1 / (d1 - d2);
+            out.push({ x: p[0] + f * (q[0] - p[0]), y: p[1] + f * (q[1] - p[1]) });
+            if (out.length > 64) return null;
+          }
+        }
+        l.push(i);
+      }
+    }
+    // (one crossing found in two cells of the grid, or by two pairs of segments around one point: once)
+    const one = [];
+    for (const p of out) if (!one.some((o) => Math.hypot(o.x - p.x, o.y - p.y) <= size * 1e-3)) one.push(p);
+    return one;
+  }
   function crossesItself(C, crossOnly) {
     const pts = []; for (let i = 0; i < (C.xs || []).length; i++) if (C.xs[i] !== null) pts.push([C.xs[i], C.ys[i]]);
     const n = pts.length;
@@ -9251,7 +9288,7 @@
       const wrap = el('div', { class: 'plot-wrap' }, canvas, ctl, tip);
       // (1.15.0) the sliders of the letters, under the graph
       P.sl = sliderBox({ key: SL_KEY2D, redraw: sliderRedraw2d,
-        gif: (l) => sliderGif(l, { key: SL_KEY2D, redraw: sliderRedraw2d, busy: (b) => (b === undefined ? !!P.gifBusy : (P.gifBusy = b)), capture: (t) => frameWithBand(P.canvas, t), canvas: () => P.canvas, words: () => legendWords(P.legend), box: () => P.sl }) });
+        gif: (l) => sliderGif(l, { key: SL_KEY2D, redraw: sliderRedraw2d, busy: (b) => (b === undefined ? !!P.gifBusy : gifRoom(P.gifBusy = b)), capture: (t) => frameWithBand(P.canvas, t), canvas: () => P.canvas, words: () => legendWords(P.legend), box: () => P.sl }) });
       const legend = el('div', { class: 'legend' });
       const msg = el('div', { class: 'form-hint' });
       P.curveTools = el('div', { class: 'curve-tools' });
@@ -9449,7 +9486,11 @@
       const s = q.kind === 'fx' ? P.series[P.exprs.indexOf(q.f)] : null;
       if (q.kind === 'fx' && !s) continue;
       const noVals = s ? !s.y.some((v) => v !== null) : q.kind === 'implicit' ? !!q.empty : !(q.xs || []).some((x) => x !== null);
-      P.legend.append(el('span', { style: '--c:' + q.color, text: toDisplay(q.kind === 'fx' ? shownExpr(s.expr) : q.text) + (noVals ? tr(' (no values)', '（値なし）') : '') }));
+      // ((1.18.3, the owner's request of 12-01 14:04) a parametric or polar line with values has its own row below, with its name and
+      // the buttons Length and Area (curveToolsChanged): it is not shown a second time here. The hidden name stays for the words under
+      // a shared picture (legendWords))
+      const dup = q.kind !== 'fx' && q.kind !== 'implicit' && !noVals;
+      P.legend.append(el('span', { style: '--c:' + q.color, hidden: dup, text: toDisplay(q.kind === 'fx' ? shownExpr(s.expr) : q.text) + (noVals ? tr(' (no values)', '（値なし）') : '') }));
     }
     // (while a slider moves, only the lines: the tools are worked out again when it stops)
     if (quick) { if (kept && P.series[kept[0]] && (kept[1] < 0 || P.series[kept[1]])) { P.area.f = P.series[kept[0]]; P.area.g = kept[1] < 0 ? null : P.series[kept[1]]; } draw(); return; }
@@ -9479,10 +9520,16 @@
       let x0 = cb.x0, x1 = cb.x1, y0 = cb.y0, y1 = cb.y1;
       if (!imp) { const mx = (x1 - x0) * 0.08 || 1, my = (y1 - y0) * 0.08 || 1; x0 -= mx; x1 += mx; y0 -= my; y1 += my; }
       const W = P.canvas && P.canvas.clientWidth, H = P.canvas && P.canvas.clientHeight;
-      if (P.equal && W > 0 && H > 0) {
-        const ux = (x1 - x0) / W, uy = (y1 - y0) / H;
-        if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; y0 = c - h; y1 = c + h; } else { const c = (x0 + x1) / 2, h = uy * W / 2; x0 = c - h; x1 = c + h; }
+      // ((1.18.3, the owner's choice of 12-01 18:27: A) parametric and polar lines, whose range both ways is QCalc's: the room of the
+      // column of the round buttons is kept free on the right, so that no part of a line is under them, with 1:1 too (the line fits in
+      // the part left of the buttons, and the view is widened to the right by the buttons' width). Not in a picture to share
+      // (P.noRoom, withoutRoom); a view moved or zoomed by the fingers is the fingers' own, as before)
+      const R = !imp && !P.noRoom ? ctlRoom() : 0, Wd = W > R + 120 ? W - R : W;
+      if (P.equal && Wd > 0 && H > 0) {
+        const ux = (x1 - x0) / Wd, uy = (y1 - y0) / H;
+        if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; y0 = c - h; y1 = c + h; } else { const c = (x0 + x1) / 2, h = uy * Wd / 2; x0 = c - h; x1 = c + h; }
       }
+      if (Wd < W) x1 = x0 + (x1 - x0) * W / Wd;
       return { x0, x1, y0, y1 };
     }
     const ys = [];
@@ -9512,6 +9559,23 @@
       else { const c = (x0 + x1) / 2, h = uy * W / 2; x0 = c - h; x1 = c + h; }
     }
     return { x0, x1, y0, y1 };
+  }
+  // ((1.18.3) the width on the right of the 2D graph taken by the column of its round buttons, with their margin and a little more)
+  function ctlRoom() {
+    const ctl = P.wrap && P.wrap.querySelector('.plot-ctl');
+    return ctl && ctl.offsetWidth ? ctl.offsetWidth + (P.wrap.clientWidth - ctl.offsetLeft - ctl.offsetWidth) + 4 : 0;
+  }
+  // ((1.18.3) a picture of the 2D graph without the room of the buttons: an automatic view is drawn without it for fn, then again with it)
+  function withoutRoom(fn) {
+    if (!P.view || P.view !== P.autoV || P.noRoom) return fn();
+    P.noRoom = true; P.view = P.autoV = autoView(); draw();
+    try { return fn(); } finally { P.noRoom = false; P.view = P.autoV = autoView(); draw(); }
+  }
+  // ((1.18.3) and the frames of a moving picture (the sliders): an automatic view without the room while they are made)
+  function gifRoom(on) {
+    if (on && !P.noRoom && P.view && P.view === P.autoV) { P.noRoom = P.gifNoRoom = true; P.view = P.autoV = autoView(); draw(); }
+    else if (!on && P.gifNoRoom) { P.noRoom = P.gifNoRoom = false; if (P.view && P.view === P.autoV) { P.view = P.autoV = autoView(); draw(); } }
+    return on;
   }
   function niceStep(range, n) {
     const raw = range / n;
@@ -9565,7 +9629,7 @@
     g.fillStyle = css.getPropertyValue('--plot-bg').trim() || '#fff';
     g.fillRect(0, 0, W, H);
     if (!P.series.length && !(P.points && P.points.length) && !(P.curves && P.curves.length)) return;
-    if (!P.view) P.view = autoView();
+    if (!P.view) P.view = P.autoV = autoView();
     const v = P.view;
     const sx = (x) => (x - v.x0) / (v.x1 - v.x0) * W;
     const sy = (y) => H - (y - v.y0) / (v.y1 - v.y0) * H;
@@ -10528,7 +10592,7 @@
     U.box.hidden = !(U.areaOpen || !U.rev.box.hidden);
     U.areaOnly.hidden = !U.areaOpen;
     U.toggle.classList.toggle('on', U.areaOpen); U.toggle.setAttribute('aria-expanded', String(U.areaOpen));
-    if (P.revBtn) P.revBtn.classList.toggle('on', !U.rev.box.hidden && canTurn()); // ((1.18.1) not lit when nothing can be turned)
+    revLit(U.rev); // ((1.18.1) not lit when nothing can be turned; (1.18.3) nor when the solid could not be made)
     syncCurveMode();
   }
   // "Area and length ▾" opened or closed: opened, the area between the first function and the x axis
@@ -10563,17 +10627,32 @@
   // solid grows from 0° to 360° and its volume is shown large; "← Back to 2D" goes back to the same region
   // and axis. Without Pro: the solid in 2D (its mirrored cut and its volume, free), with the row "Turn it in
   // 3D (QCalc Pro)" above the results, and the first time a line that says what happened.
+  // ((1.18.3) the solid could not be made: why, kept (R.failText); as a toast too when "⟳ 3D" asked for it within the last minute; and
+  // "⟳ 3D" not lit. A wrong k says why under its field (fail(' ')))
+  function revFailed(R, text) {
+    const t = String(text || '').trim() || (R.kErr && R.kErr.textContent.trim()) || tr('Could not calculate the solid', '回転体を計算できませんでした');
+    R.failText = t;
+    if (R.asked && Date.now() - R.asked < 60000) { R.asked = 0; toast(t, 4000); }
+    revLit(R);
+  }
+  function revLit(R) { if (P.revBtn && R) P.revBtn.classList.toggle('on', !R.box.hidden && canTurn() && !R.failText); }
   function revTo3d() {
     const U = P.areaUI, R = U && U.rev;
     if (!R) return;
     // ((1.18.1) nothing that can be turned (no line, or only implicit ones): it says why, and does not light)
     if (!canTurn()) { toast(noFnReason(true), 4000); return; }
+    // ((1.18.3, the owner's report of 12-01 14:04: the 8 x = cos t, y = sin 2t: "⟳ 3D" seemed to do nothing; why was in the box, out of
+    // sight) the solid that could not be made says why at the button too, each time: at once when it is known, else when the
+    // calculation ends (revFailed)
+    R.asked = Date.now();
+    if (!R.box.hidden && R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     const pro = may3d(), first = !pro && !store.get('qalc.rev3dfree', false); // (feature/ratings: or the free trial of 3D)
     // (the hint about the axes, shown the first time "Make a solid" opens, waits for a later time: it is
     // about the 2D graph, which is left at once with Pro, and the line below says more without it)
     const hint = store.get('qalc.revhint', false);
     if (R.box.hidden) { store.set('qalc.revhint', true); R.open(); store.set('qalc.revhint', hint); }
     if (R.box.hidden) return;
+    if (R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     if (!pro) {
       R.proRow.hidden = false; R.view.hidden = true;
       if (first) { store.set('qalc.rev3dfree', true); setTimeout(() => toast(tr('The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
@@ -10592,6 +10671,7 @@
   // the solid of "Make a solid" is calculated (the 3D view can be opened): with Pro, "⟳ 3D" pressed before
   // opens it now; without Pro, the row "Turn it in 3D (QCalc Pro)" stands for "View in 3D" (BG20)
   function revReady(R) {
+    R.asked = 0; // ((1.18.3) made: no reason to tell)
     if (!may3d() && !R.proRow.hidden) R.view.hidden = true;
     const t = R.go3d;
     R.go3d = 0;
@@ -11422,11 +11502,11 @@
   // V = ∫ A(s(x)) dx, s = f − g (exact when the engine can integrate it); a > b is the same range
   async function computeSections(auto) {
     const U = P.areaUI, R = U.rev;
-    const seq = ++R.seq, stale = () => seq !== R.seq;
+    const seq = ++R.seq, stale = () => seq !== R.seq; R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
     R.view.hidden = true; R.three = null; R.kErr.textContent = ''; R.outs.textContent = ''; R.method.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true;
     R.stlBtn.hidden = true; R.stlSpec = null;
     P.revVolText = ''; P.revAxis = null; draw();
-    const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('Could not calculate the solid', '立体を計算できませんでした'); R.outs.textContent = ''; } };
+    const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('Could not calculate the solid', '立体を計算できませんでした'); R.outs.textContent = ''; revFailed(R, text); } };
     const f = P.series[Number(U.f1.value)];
     if (!f) return fail(tr('Draw a function first', '先に関数を描いてください'));
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
@@ -11721,7 +11801,7 @@
     const U = P.areaUI, R = U && U.rev;
     if (!R || !R.curveRow) return;
     const cm = !(P.series && P.series.length);
-    if (P.revBtn) P.revBtn.classList.toggle('on', !R.box.hidden && canTurn()); // (the lines drawn again: lit only when one can be turned)
+    revLit(R); // (the lines drawn again: lit only when one can be turned and its solid could be made)
     if (U.common) U.common.hidden = cm;
     R.curveRow.hidden = !cm || revCurves().length < 2;
     R.slicesRow.hidden = cm || R.kind !== 'rev';
@@ -11806,7 +11886,15 @@
       // (a line that goes over itself, along a part across the axis and back: the volume is the same, its surface is not clear)
       return { kind: 'open', side: 0, uw, ends: [{ a: endA, b: endB }], sum: Math.PI * sum, surf, faces: [Math.abs(U[0]) > eps, Math.abs(U[n - 1]) > eps], noSurf: overlapShare(C) > 0.01 };
     }
-    if (crossesItself(C, true)) return { error: tr('The line crosses itself, so the region inside it is not clear', '線が自分と交わるので、内側の領域が決まりません') };
+    // ((1.18.3, the owner's report of 12-01 14:04: x = cos t, y = sin 2t, an 8) a line that crosses itself only on the axis is cut
+    // there into loops, each a closed line turned as before (below); crossing itself anywhere else, the region is not clear
+    const crossErr = { error: tr('The line crosses itself, so the region inside it is not clear', '線が自分と交わるので、内側の領域が決まりません') };
+    const cross = selfCrossings(C), tolA = size * 2e-3;
+    if (cross === null) return crossErr;
+    if (cross.length && !cross.every((p) => Math.abs((ax.kind === 'h' ? p.y : p.x) - ax.kv) <= tolA)) return crossErr;
+    const onAxis = cross.map((p) => (ax.kind === 'h' ? p.x : p.y));
+    // (crossing itself and going over itself too, as the rose r = cos(2θ) through the origin: it crosses itself, as before)
+    if (cross.length && overlapShare(C) > 0.01) return crossErr;
     // ((1.18.2) a closed line that goes over itself, as (|cos t|, sin t), up a half circle and back down it: no crossing is found, and
     // the inside was not clear (its volume "could not be calculated"))
     if (overlapShare(C) > 0.01) return { error: tr('The line goes over itself, so the region inside it is not clear', '線が自分と重なるので、内側の領域が決まりません') };
@@ -11856,21 +11944,14 @@
       // the part of the parameter: across the end of the range when the arc goes round it
       const a = rootEnd(r0), b = rootEnd(r1);
       const ends = r1.pos > r0.pos || r1.pos === 0 ? [{ a, b: r1.pos === 0 ? endB : b }] : [{ a, b: endB }, { a: endA, b }];
-      arcs.push({ side, pts, sum, ends });
+      arcs.push({ side, pts, sum, ends, q });
     }
     const sides = {};
     for (const sd of [1, -1]) {
       const A = arcs.filter((x) => x.side === sd);
       sides[sd] = { arcs: A, sum: A.reduce((t, x) => t + x.sum, 0) };
     }
-    if (!sides[1].arcs.length || !sides[-1].arcs.length) {
-      const sd = sides[1].arcs.length ? 1 : -1;
-      return { kind: 'inside', side: sd, uw: W.slice(0, m).map((w, i) => [w, U[i]]), ends: [{ a: endA, b: endB }], sum: Math.PI * sides[sd].sum };
-    }
-    // on both sides: at each place w along the axis, the distances where each side's arcs cross it, and the region of
-    // that side there (from the axis outwards, inside after an odd number of crossings beyond); the two folded together
     const segsOf = (A) => { const out = []; for (const x of A) for (let k = 1; k < x.pts.length; k++) out.push([x.pts[k - 1], x.pts[k]]); return out; };
-    const S1 = segsOf(sides[1].arcs), S2 = segsOf(sides[-1].arcs);
     const at = (S, c) => {
       const d = [];
       for (const [p, q] of S) if ((p[0] <= c && q[0] > c) || (q[0] <= c && p[0] > c)) d.push(Math.abs(p[1] + (q[1] - p[1]) * (c - p[0]) / (q[0] - p[0])));
@@ -11882,6 +11963,62 @@
     const measure = (iv) => iv.reduce((t, [a, b]) => t + b * b - a * a, 0);
     const union = (iv) => { const o = []; for (const [a, b] of iv.slice().sort((x, y) => x[0] - y[0])) { if (o.length && a <= o[o.length - 1][1]) o[o.length - 1][1] = Math.max(o[o.length - 1][1], b); else o.push([a, b]); } return o; };
     const N = 600, tol = um * um * 1e-3;
+    const places = Array.from({ length: N + 1 }, (_, j) => w0 + (w1 - w0) * (1 - Math.cos(Math.PI * (j + 0.5) / (N + 1))) / 2); // (more near the ends)
+    // π ∫ (the measure of the union of the regions of the segment lists Ss) dw
+    const volOf = (Ss) => { let v = 0, pc = null, pm = 0; for (const c of places) { const mu = measure(union(Ss.flatMap((S) => at(S, c)))); if (pc !== null) v += (c - pc) * (mu + pm) / 2; pc = c; pm = mu; } return Math.PI * v; };
+    // the side of a closed line on both sides that holds the other when folded (1, −1), or 0
+    const holdSide = (S1, S2) => {
+      let h1 = true, h2 = true;
+      for (const c of places) { const i1 = at(S1, c), i2 = at(S2, c), mu = measure(union(i1.concat(i2))); if (mu > measure(i1) + tol) h1 = false; if (mu > measure(i2) + tol) h2 = false; }
+      return h1 ? 1 : h2 ? -1 : 0;
+    };
+    if (onAxis.length) {
+      // ((1.18.3) the loops: the two crossings of the axis at each crossing of the line with itself, and the line cut there into
+      // cycles of arcs; each loop as a closed line (inside it on one side, or the half that holds the other); the solid is that of
+      // the loops together: loops apart (the 8 around the x axis) add their volumes, a loop that the others hold (the two loops of the
+      // 8 around the y axis make the same solid) is left out; other overlaps: the two together from the drawn line, ≈)
+      let cycles = [roots.map((r, q) => q)];
+      for (const w of onAxis) {
+        const pair = roots.map((r, q) => [q, Math.abs(r.w - w)]).filter(([, d]) => d <= tolA).map(([q]) => q);
+        if (pair.length !== 2) return crossErr;
+        const c = cycles.find((cy) => cy.includes(pair[0]) && cy.includes(pair[1]));
+        if (!c) return crossErr;
+        const i0 = Math.min(c.indexOf(pair[0]), c.indexOf(pair[1])), i1 = Math.max(c.indexOf(pair[0]), c.indexOf(pair[1]));
+        cycles = cycles.filter((x) => x !== c).concat([c.slice(i0, i1), c.slice(i1).concat(c.slice(0, i0))]);
+      }
+      const loops = [];
+      for (const cy of cycles) {
+        const A = arcs.filter((x) => cy.includes(x.q));
+        if (!A.length) continue;
+        const pos = A.filter((x) => x.side === 1), neg = A.filter((x) => x.side === -1);
+        let side = pos.length ? 1 : -1;
+        if (pos.length && neg.length) { side = holdSide(segsOf(pos), segsOf(neg)); if (!side) return { kind: 'union', side: 0, uw: W.slice(0, m).map((w, i) => [w, U[i]]), ends: [], sum: 0, vol: volOf([segsOf(arcs)]) }; }
+        const chosen = pos.length && neg.length ? (side === 1 ? pos : neg) : A;
+        const sum = chosen.reduce((t, x) => t + x.sum, 0);
+        loops.push({ arcs: chosen, side, sum, segs: segsOf(chosen), vol: Math.PI * Math.abs(sum) });
+      }
+      if (!loops.length) return crossErr;
+      // the loops that make the solid, the largest first: each one that adds to the solid of those before it
+      const volU = volOf(loops.map((L) => L.segs)), use = [];
+      let have = 0;
+      for (const L of loops.slice().sort((x, y) => y.vol - x.vol)) {
+        const v = volOf(use.concat([L]).map((x) => x.segs));
+        if (v - have > volU * 2e-3) { use.push(L); have = v; }
+      }
+      const added = use.reduce((t, L) => t + volOf([L.segs]), 0);
+      if (Math.abs(added - volU) > volU * 2e-3) return { kind: 'union', side: 0, uw: W.slice(0, m).map((w, i) => [w, U[i]]), ends: [], sum: 0, vol: volU };
+      const uw = [];
+      for (const L of use) for (const x of L.arcs) for (const pnt of x.pts) uw.push(pnt);
+      return { kind: 'loops', side: use[0].side, uw, loops: loops.length, used: use.length, sum: use.reduce((t, L) => t + L.vol, 0),
+        ends: use.flatMap((L) => L.arcs.flatMap((x) => x.ends.map((e) => Object.assign({ sg: L.sum < 0 ? -1 : 1, side: L.side }, e)))) };
+    }
+    if (!sides[1].arcs.length || !sides[-1].arcs.length) {
+      const sd = sides[1].arcs.length ? 1 : -1;
+      return { kind: 'inside', side: sd, uw: W.slice(0, m).map((w, i) => [w, U[i]]), ends: [{ a: endA, b: endB }], sum: Math.PI * sides[sd].sum };
+    }
+    // on both sides: at each place w along the axis, the distances where each side's arcs cross it, and the region of
+    // that side there (from the axis outwards, inside after an odd number of crossings beyond); the two folded together
+    const S1 = segsOf(sides[1].arcs), S2 = segsOf(sides[-1].arcs);
     let holds1 = true, holds2 = true, vol = 0, prevC = null, prevM = 0;
     for (let j = 0; j <= N; j++) {
       // (more places near the ends, where the region narrows)
@@ -11920,10 +12057,10 @@
   // the solid of a parametric or polar line (with "Make a solid" open and no function drawn)
   async function computeCurveSolid(auto) {
     const U = P.areaUI, R = U.rev;
-    const seq = ++R.seq, stale = () => seq !== R.seq;
+    const seq = ++R.seq, stale = () => seq !== R.seq; R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
     R.view.hidden = true; R.three = null; R.curveModel = null; R.kErr.textContent = ''; R.k.removeAttribute('aria-invalid'); R.outs.textContent = ''; R.method.textContent = '';
     R.stlBtn.hidden = true; R.stlSpec = null; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; R.pappus.textContent = ''; P.revVolText = ''; P.area = null;
-    const fail = (text) => { if (stale()) return; R.go3d = 0; P.revCurve = null; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; draw(); };
+    const fail = (text) => { if (stale()) return; R.go3d = 0; P.revCurve = null; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; draw(); revFailed(R, text); };
     const list = revCurves();
     // (the row of the line: which one, when there are several)
     R.curveSel.textContent = '';
@@ -11960,6 +12097,8 @@
     const what = sh.kind === 'open' ? tr('The region between the line and the axis', '線と軸の間の領域')
       : sh.kind === 'inside' ? tr('The region inside the line (on one side of the axis)', '線が囲む領域（軸の片側）')
       : sh.kind === 'union' ? tr('The line is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn line', '線が軸の両側にあり、折り返すと両側が交わるので、両側を合わせたもの（描いた線から）')
+      : sh.kind === 'loops' ? (sh.used < sh.loops ? tr('The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回しました。輪が同じ立体になるので、1 つだけ数えます')
+        : tr('The line crosses itself on the axis: cut there into loops, each turned, the solids added', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回し、立体を足しました'))
       : tr('The line is on both sides of the axis: the half on one side, which holds the other side when folded', '線が軸の両側にあるので、片側の半分（折り返すともう片側が入る側）');
     if (sh.kind === 'union') {
       revShow(vrow, { text: '≈ ' + fmtV(+sh.vol.toPrecision(4)), exact: '', v: sh.vol, digits: 4 }, String(+sh.vol.toPrecision(4)));
@@ -11971,7 +12110,7 @@
       const su = curveSurfRows(R, false);
       su.srow.val.textContent = noSurfText();
       R.rows = R.rows.slice(0, 1).concat(su.rows);
-      if (R.go3d) { R.go3d = 0; R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); }
+      if (R.go3d || R.asked) { R.go3d = 0; R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); if (R.asked && Date.now() - R.asked < 60000) toast(R.msg.textContent, 4000); R.asked = 0; }
       return;
     }
     const t0 = Date.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => Date.now() - t0 > limit;
@@ -11982,19 +12121,20 @@
       if (stale()) return;
       if (!dw) return fail();
       // (the direction: the integral is taken with the sign that makes the volume positive)
-      const F = (sh.sum < 0 ? '−' : '') + `π × (${ex.u})^2 × (${dw})`;
+      // ((1.18.3) a loop of a line crossing itself on the axis has its own direction: sg on its parts)
+      const Fof = (q) => ((q.sg ? q.sg < 0 : sh.sum < 0) ? '−' : '') + `π × (${ex.u})^2 × (${dw})`;
       const parts = [];
       for (const e of sh.ends) {
         const a = await curveEnd(e.a, ex.u), b = await curveEnd(e.b, ex.u);
         if (stale()) return;
         if (!a || !b) return fail();
         if (b.v - a.v <= 1e-12 * Math.max(1, Math.abs(a.v))) continue;
-        parts.push({ a: a.text, b: b.text, lo: a.v, hi: b.v });
+        parts.push({ a: a.text, b: b.text, lo: a.v, hi: b.v, sg: e.sg, side: e.side });
       }
       if (!parts.length) return fail();
       const vals = [], vexpr = [];
       for (const q of parts) {
-        const v = await revIntegral(F, q, []);
+        const F = Fof(q), v = await revIntegral(F, q, []);
         if (stale()) return;
         if (late()) return fail(tr('It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'));
         if (!v) { vrow.val.textContent = tr('could not be calculated', '計算できませんでした'); R.msg.textContent = ''; return; }
@@ -12026,7 +12166,7 @@
       const speed = await curveSpeed(C);
       if (stale()) return;
       if (!speed) return bad(tr('could not be calculated', '計算できませんでした'));
-      let pieces = parts.map((q) => Object.assign({ s: sh.side }, q));
+      let pieces = parts.map((q) => Object.assign({}, q, { s: q.side || sh.side }));
       if (sh.kind === 'open') {
         pieces = [];
         for (const e of sh.surf) {
@@ -12037,9 +12177,17 @@
           pieces.push({ a: a.text, b: b.text, lo: a.v, hi: b.v, s: e.s });
         }
       }
+      // ((1.18.3, the owner's request of 12-01 14:15) ds as a half angle: √(a + a cos x) = √(2a) |cos(x/2)| and √(a − a cos x) =
+      // √(2a) |sin(x/2)| (the cardioid, the cycloid), which the engine integrates exactly where it could not integrate the root;
+      // each part cut where the half angle changes sign, its absolute value taken off there. The exact value is still checked
+      // against the numeric one (revIntegral) before it is shown with "="; otherwise "≈" as before)
+      const half = await halfAngleSpeed(speed);
+      if (stale()) return;
+      if (half) pieces = halfAnglePieces(pieces, half.k);
       const curved = [], sexpr = [];
       for (const q of pieces) {
-        const Fs = `${q.s < 0 ? '−' : ''}2π × (${ex.u}) × ${revParen(speed)}`;
+        const sign = (q.s < 0 ? -1 : 1) * (q.h || 1);
+        const Fs = half ? `${sign < 0 ? '−' : ''}2π × (${ex.u}) × ${revParen(half.c)} × ${half.k}(x/2)` : `${q.s < 0 ? '−' : ''}2π × (${ex.u}) × ${revParen(speed)}`;
         const v = await revIntegral(Fs, q, []);
         if (stale()) return;
         if (late()) return bad(tr('took too long', '時間がかかりすぎました'));
@@ -12092,6 +12240,50 @@
     return { srow, erow, rows };
   }
   const noSurfText = () => tr('The surface area cannot be found for this shape', 'この形では表面積を出せません');
+  // (1.18.3) ds/dt = √(R) of the form √(a + a cos x) or √(a − a cos x) (a > 0), checked at points (with the angle in radians):
+  // { k: 'cos' | 'sin', c: √(2a) as the engine writes it }, or null
+  async function halfAngleSpeed(speed) {
+    const m = /^(?:√|sqrt)\((.*)\)$/.exec(String(speed).trim());
+    if (!m) return null;
+    const R = m[1];
+    let depth = 0;
+    for (const ch of R) { if (ch === '(') depth++; else if (ch === ')' && --depth < 0) return null; }
+    if (depth) return null;
+    const at = (t) => radValue(subXY(R, '(' + t + ')', 'y'));
+    const r0 = await at('0'), rpi = await at('π');
+    if (!isFinite(r0) || !isFinite(rpi)) return null;
+    const tol = 1e-10 * Math.max(1, Math.abs(r0), Math.abs(rpi));
+    let k, a, at0;
+    if (Math.abs(rpi) <= tol && r0 > tol) { k = 'cos'; a = r0 / 2; at0 = '0'; } else if (Math.abs(r0) <= tol && rpi > tol) { k = 'sin'; a = rpi / 2; at0 = 'π'; } else return null;
+    for (const t of [0.7, 1.9, 2.6, -1.3, 4.4]) {
+      const v = await radValue(subXY(R, '(' + t + ')', 'y')), want = a * (k === 'cos' ? 1 + Math.cos(t) : 1 - Math.cos(t));
+      if (!isFinite(v) || Math.abs(v - want) > 1e-9 * Math.max(1, Math.abs(want))) return null;
+    }
+    const c = await radText(`√(2 × (${subXY(R, '(' + at0 + ')', 'y')}) / 2)`);
+    const cv = c ? await radValue(c) : NaN;
+    if (!c || !(Math.abs(cv - Math.sqrt(2 * a)) <= 1e-9 * Math.max(1, cv))) return null;
+    return { k, c };
+  }
+  // the parts of the parameter cut where cos(x/2) (at x = π + 2nπ) or sin(x/2) (at x = 2nπ) changes sign: each with h, the sign
+  // of the half angle in it
+  function halfAnglePieces(pieces, k) {
+    const out = [];
+    const text = (m) => (m === 0 ? '0' : m === 1 ? 'π' : m === -1 ? '−π' : (m < 0 ? '−' : '') + Math.abs(m) + 'π');
+    for (const q of pieces) {
+      const span = q.hi - q.lo, cuts = [];
+      for (let n = Math.ceil((q.lo / Math.PI - (k === 'cos' ? 1 : 0)) / 2) - 1; ; n++) {
+        const m = 2 * n + (k === 'cos' ? 1 : 0), t = m * Math.PI;
+        if (t >= q.hi - span * 1e-9) break;
+        if (t > q.lo + span * 1e-9) cuts.push({ v: t, text: text(m) });
+      }
+      const bounds = [{ v: q.lo, text: q.a }].concat(cuts, [{ v: q.hi, text: q.b }]);
+      for (let i = 0; i + 1 < bounds.length; i++) {
+        const mid = (bounds[i].v + bounds[i + 1].v) / 2, h = (k === 'cos' ? Math.cos(mid / 2) : Math.sin(mid / 2)) < 0 ? -1 : 1;
+        out.push(Object.assign({}, q, { a: bounds[i].text, b: bounds[i + 1].text, lo: bounds[i].v, hi: bounds[i + 1].v, h }));
+      }
+    }
+    return out;
+  }
   // ds/dt of a line, in the engine's x (its parameter), with the angle in radians: √(r² + r′²) for a polar line, √(x′² + y′²) for a
   // parametric one, as the engine writes it (√(2cos(x) + 2) for the cardioid); '' when it cannot
   async function curveSpeed(C) {
@@ -12212,13 +12404,13 @@
     if (!(P.series && P.series.length)) return computeCurveSolid(auto); // ((1.18.1) a parametric or polar line)
     P.revCurve = null;
     if (R.kind === 'sec') return computeSections(auto);
-    const seq = ++R.seq, stale = () => seq !== R.seq;
+    const seq = ++R.seq, stale = () => seq !== R.seq; R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
     R.view.hidden = true; R.three = null; R.kErr.textContent = ''; R.k.removeAttribute('aria-invalid'); R.outs.textContent = ''; R.method.textContent = '';
     R.stlBtn.hidden = true; R.stlSpec = null;
     // ((1.18.1, found by the search for buttons that do nothing) "More: surface areas ▾" opened while the solid is calculated showed
     // nothing (its rows come at the end), and after a failure it stayed, empty: now "Calculating…" in it, and it goes with a failure)
     R.moreOuts.textContent = ''; R.moreOuts.append(el('div', { class: 'form-hint', text: tr('Calculating…', '計算中…') })); R.curveMore = false; R.more.hidden = false; R.pappus.textContent = ''; P.revVolText = '';
-    const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true; } };
+    const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true; revFailed(R, text); } };
     const f = P.series[Number(U.f1.value)];
     if (!f) return fail(tr('Draw a function first', '先に関数を描いてください'));
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
@@ -15059,8 +15251,10 @@
     const series = data.series;
     Q3.legend.textContent = '';
     if (data.oneSolid && any) {
+      // ((1.18.3) the ends with the digits of the grid's step, one more when the step is 1 or 2 × 10^k (−1.0 … 1.0, −2.0 … 2.0): as
+      // shown since 1.16.0, when another function of the same name gave the step (binStep); step / 10 before that showed −1.00 … 1.00)
       const step = niceStep(data.z1 - data.z0, 4);
-      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr(', ', '、')) + tr('   z: ', '　z：') + fmt(data.z0, step / 10), el('i'), fmt(data.z1, step / 10)));
+      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr(', ', '、')) + tr('   z: ', '　z：') + fmt(data.z0, step / 5), el('i'), fmt(data.z1, step / 5)));
       return;
     }
     const done = new Set();
@@ -20118,7 +20312,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function shareGraph2d() {
     const pro = hasPro() || PRO_GATES.share_pro !== 'pro';
     const words = legendWords(P.legend);
-    shareData(graphPng(P.canvas, words, pro), 'image/png', words ? words + ' — QCalc' : 'QCalc');
+    shareData(withoutRoom(() => graphPng(P.canvas, words, pro)), 'image/png', words ? words + ' — QCalc' : 'QCalc');
   }
   async function shareGraph3d() {
     if (!Q3.data) return;
@@ -22989,6 +23183,184 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     return { expr: s };
   }
+  // ---- (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the notes: a payslip, a receipt or a statement copied
+  // as text. Several lines pasted are read so (notePasteRead) when at least two of them are a name with an amount and no line is a
+  // calculation (=, + × ÷ * ^ between numbers, a function's parenthesis):
+  // 1. a line that ends in an amount (250,000 / ¥250,000 / 250,000円 / −1,475 / △1,475 or ▲1,475, which are minus) is "name = amount"
+  //    (基本給 = 250000): the words before the amount make the name (other signs and spaces become _, a name used twice gets _2), the
+  //    amount loses its marks and groups. Its decimal sign is the one of the number format (Settings), "." or ",".
+  // 2. lines of names only followed by lines of amounts only (a table copied by columns) are paired in order, the amounts with the names
+  //    just above them; so are a line of names in cells (tabs, or two spaces or more) and a line of as many amounts under it. The toast
+  //    says so, and its Undo puts the lines as they were pasted.
+  // 3. with the headings of a payslip (支給 and 控除, or one of them and 差引支給額; the words of the 7 languages in SLIP), the payments
+  //    and the deductions each get a line with their sum (支給の合計 = 基本給 + …), then come 支給の合計 − 控除の合計 and the net amount of
+  //    the slip; when the two differ, a line "# ⚠ …" under it says by how much. Totals in the slip (総支給額, 控除合計, … 計) stay as lines
+  //    and are not added. Deductions all written as minus amounts (△12,000) are added to the payments instead of taken from them.
+  // Other lines become notes (# …). Nothing is calculated here: the lines are worked out as typed lines are.
+  const SLIP = {
+    ja: { pay: '支給|支給項目|支給額|支給の部', ded: '控除|控除項目|控除額|控除の部', att: '勤怠|勤怠項目|勤務', net: '差引支給額|差引支給|差引額|手取り|手取り額|振込支給額|振込額|銀行振込額|現金支給額', given: /合計|総額|総支給|小計|計$/, tp: '支給の合計', td: '控除の合計' },
+    en: { pay: 'earnings|payments|gross pay|pay', ded: 'deductions', att: 'attendance|hours', net: 'net pay|net amount|take-home pay|net', given: /total|gross/i, tp: 'payments_total', td: 'deductions_total' },
+    de: { pay: 'bezüge|verdienst|brutto', ded: 'abzüge', att: 'arbeitszeit', net: 'auszahlungsbetrag|nettobetrag|nettolohn|netto|auszahlung', given: /summe|gesamt|brutto/i, tp: 'Bezüge_gesamt', td: 'Abzüge_gesamt' },
+    es: { pay: 'devengos|percepciones|ingresos', ded: 'deducciones|retenciones', att: 'asistencia', net: 'líquido a percibir|líquido total|neto a pagar|líquido|neto', given: /total|suma/i, tp: 'total_devengos', td: 'total_deducciones' },
+    fr: { pay: 'rémunération|gains|salaire brut|brut', ded: 'retenues|cotisations|déductions', att: 'temps de travail', net: 'net à payer|net payé|net', given: /total|brut/i, tp: 'total_gains', td: 'total_retenues' },
+    ko: { pay: '지급|지급내역|지급항목|지급 항목', ded: '공제|공제내역|공제항목|공제 항목', att: '근태', net: '실수령액|차인지급액|실지급액|차감지급액', given: /합계|총액|계$/, tp: '지급_합계', td: '공제_합계' },
+    'zh-TW': { pay: '應發|應發項目|應付|收入', ded: '應扣|應扣項目|扣除|扣款', att: '出勤', net: '實發|實發金額|實領|實發薪資|實付', given: /合計|總計|小計|計$/, tp: '應發合計', td: '應扣合計' }
+  };
+  // a heading or a name as compared with the words above: no brackets, marks or colons around it, small letters
+  const slipKey = (s) => String(s).replace(/^[\s【\[(（<〈■□●○◆◇・*#:：]+|[\s】\])）>〉:：]+$/g, '').toLowerCase();
+  // rows: the lines pasted. null (paste them as they are), or { lines, items, paired, slip, mismatch }
+  function notePasteRead(rows) {
+    const N = rows.map((r) => String(r).normalize('NFKC').trim());
+    const body = N.filter(Boolean);
+    if (body.length < 2) return null;
+    if (body.some((r) => /=/.test(r) || /\d\s*[+×÷*^]\s*[\d(]/.test(r) || /[A-Za-z]\(/.test(r))) return null;
+    const letter = new RegExp('[' + NOTE_NAME_CH.replace('_', '') + ']');
+    const mathWord = (s) => /^[A-Za-z]+$/.test(s) && (Object.prototype.hasOwnProperty.call(FUNC_JA, s.toLowerCase()) || /^(sin|cos|tan|log|ln|exp|sqrt|abs|pi|e)$/i.test(s));
+    // (the groups of digits: "," with a decimal point; "." or a space with a decimal comma: 250.000,50 or 2 500,50)
+    const dec = NF.dec === ',' ? ',' : '.', groups = dec === ',' ? ['.', ' '] : [','];
+    // "250,000" (or "250.000,50" with a decimal comma): { i: digits, f: digits after the decimal sign } or null
+    const num = (core) => {
+      let i = core, f = '';
+      const k = core.lastIndexOf(dec);
+      if (k >= 0) { i = core.slice(0, k); f = core.slice(k + 1); if (!/^\d{1,4}$/.test(f)) return null; }
+      const g = groups.find((x) => i.indexOf(x) >= 0);
+      if (g) { if (!new RegExp('^\\d{1,3}(' + (g === '.' ? '\\.' : g) + '\\d{3})+$').test(i)) return null; i = i.split(g).join(''); }
+      else if (!/^\d+$/.test(i)) return null;
+      return { i: i.replace(/^0+(?=\d)/, ''), f };
+    };
+    // (marks of money before the amount, NT$ too, or after it: 円, 원, 元, €, EUR …)
+    const AMOUNT = new RegExp('([▲△−-]?)\\s*(NT\\$|[¥$€£₩]?)\\s*([−-]?)(' + (dec === ',' ? '\\d{1,3}(?: \\d{3})+(?:,\\d{1,4})?|' : '') + '\\d(?:[\\d.,]*\\d)?)\\s*(円|원|元|€|£|EUR|USD|JPY|KRW|TWD)?$');
+    // the amount at the end of a line, and the words before it
+    const tail = (r) => {
+      const m = AMOUNT.exec(r);
+      if (!m) return null;
+      const n = num(m[4]);
+      if (!n) return null;
+      const head = r.slice(0, m.index), before = head.slice(-1);
+      // (the amount begins a word: after a space, a colon or a tab, after a name in CJK or Hangul, or with a mark of its own)
+      // ((the match may begin with the space before the amount))
+      if (head && !/^\s/.test(r.slice(m.index)) && !/[\s:：…]/.test(before) && !(m[1] || m[2]) && !/[\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF)）]/.test(before)) return null;
+      return { head: head.replace(/[\s:：….]+$/, '').replace(/^(\d{1,2}[.)]\s+|[・•●○◆◇■□*-]\s*)/, '').trim(), neg: !!(m[1] || m[3]), i: n.i, f: n.f };
+    };
+    const kind = (r) => {
+      if (!r) return { k: 'blank' };
+      const t = tail(r);
+      if (t && !t.head) return Object.assign({ k: 'amt' }, t);
+      if (t && letter.test(t.head) && !mathWord(t.head)) return Object.assign({ k: 'pair', label: t.head }, t);
+      if (!t && letter.test(r)) return { k: 'name', text: r };
+      return { k: 'note', text: r };
+    };
+    let K = [];
+    let paired = 0;
+    // (a line of names in cells, then a line of as many amounts)
+    for (let i = 0; i < N.length; i++) {
+      const cells = N[i].split(/\t+| {2,}/).map((c) => c.trim()).filter(Boolean);
+      const next = i + 1 < N.length ? N[i + 1].split(/\t+| {2,}/).map((c) => c.trim()).filter(Boolean) : [];
+      if (cells.length >= 2 && next.length === cells.length && cells.every((c) => kind(c).k === 'name') && next.every((c) => kind(c).k === 'amt')) {
+        cells.forEach((c, j) => K.push(Object.assign({}, kind(next[j]), { k: 'pair', label: c.replace(/[\s:：]+$/, '') })));
+        paired += cells.length; i++;
+        continue;
+      }
+      K.push(kind(N[i]));
+    }
+    // (names on their own lines, then amounts on theirs: the amounts with the names just above them)
+    for (let i = 0; i < K.length; i++) {
+      if (K[i].k !== 'name') continue;
+      let j = i; while (j < K.length && K[j].k === 'name') j++;
+      let a = j; while (a < K.length && K[a].k === 'amt') a++;
+      const n = a - j;
+      if (n >= 1 && j - i >= n) {
+        for (let q = 0; q < n; q++) { const nm = K[j - n + q], am = K[j + q]; K[j - n + q] = Object.assign({}, am, { k: 'pair', label: nm.text }); am.k = 'used'; }
+        paired += n;
+      }
+      i = a - 1;
+    }
+    K = K.filter((q) => q.k !== 'used' && q.k !== 'blank');
+    const items = K.filter((q) => q.k === 'pair').length;
+    if (items < 2) return null;
+    // a payslip: the words of the language of its headings (the app's language first)
+    let W = null;
+    const heads = (w, s) => w[s].split('|').map((x) => x.toLowerCase());
+    for (const l of [LANG].concat(Object.keys(SLIP))) {
+      const w = SLIP[l];
+      if (!w) continue;
+      const has = (s) => K.some((q) => q.k === 'name' && heads(w, s).indexOf(slipKey(q.text)) >= 0);
+      const net = K.some((q) => q.k === 'pair' && heads(w, 'net').indexOf(slipKey(q.label)) >= 0);
+      if ((has('pay') && has('ded')) || ((has('pay') || has('ded')) && net)) { W = w; break; }
+    }
+    const used = new Set(W ? [W.tp, W.td] : []);
+    const nameOf = (label) => {
+      let n = label.replace(new RegExp('[^' + NOTE_NAME_CH + '0-9]+', 'g'), '_').replace(/^_+|_+$/g, '');
+      if (!n) n = '_';
+      if (/^[0-9]/.test(n)) n = '_' + n;
+      if (/^ans$/i.test(n)) n += '_';
+      let k = n;
+      for (let i = 2; used.has(k); i++) k = n + '_' + i;
+      used.add(k);
+      return k;
+    };
+    const val = (q) => (q.neg ? '−' : '') + decSign(q.i + (q.f ? '.' + q.f : ''));
+    // (1) the entries with their sections
+    let cur = null, netE = null;
+    for (const q of K) {
+      if (q.k === 'name' && W) {
+        const key = slipKey(q.text);
+        const s = ['pay', 'ded', 'att'].find((x) => heads(W, x).indexOf(key) >= 0);
+        if (s) { q.k = 'head'; cur = s; }
+      }
+      if (q.k === 'pair' && W) {
+        const key = slipKey(q.label);
+        if (!netE && heads(W, 'net').indexOf(key) >= 0) { netE = q; q.net = true; cur = null; continue; }
+        if (W.given.test(q.label) || ['pay', 'ded', 'att'].some((x) => heads(W, x).indexOf(key) >= 0)) q.given = true;
+      }
+      q.sect = cur;
+    }
+    // (2) the lines
+    const L = [], sums = { pay: [], ded: [] }, ends = { pay: -1, ded: -1 };
+    for (const q of K) {
+      if (q.net) continue;
+      if (q.k === 'pair') { q.name = nameOf(q.label); L.push(q.name + ' = ' + val(q)); }
+      else if (q.k === 'amt') L.push(val(q));
+      else L.push('# ' + q.text);
+      if (q.sect === 'pay' || q.sect === 'ded') {
+        ends[q.sect] = L.length - 1;
+        if (q.k === 'pair' && !q.given) sums[q.sect].push(q);
+      }
+    }
+    let mismatch = false;
+    if (W) {
+      const sumLine = (s, n) => (sums[s].length ? n + ' = ' + sums[s].map((q) => q.name).join(' + ') : null);
+      const tpl = sumLine('pay', W.tp), tdl = sumLine('ded', W.td);
+      // (the later section first, so that the place of the earlier one does not move)
+      const order = [['pay', tpl], ['ded', tdl]].filter((x) => x[1]).sort((a, b) => ends[b[0]] - ends[a[0]]);
+      let at = -1;
+      for (const [s, line] of order) { L.splice(ends[s] + 1, 0, line); }
+      // (where the sum lines are now: the computed net amount and the slip's come after the later one)
+      if (order.length) at = Math.max(...order.map(([, line]) => L.indexOf(line)));
+      const negDed = sums.ded.length && sums.ded.every((q) => q.neg || !/[1-9]/.test(q.i + q.f));
+      const tail2 = [];
+      if (tpl && tdl) tail2.push(W.tp + (negDed ? ' + ' : ' − ') + W.td);
+      if (netE) {
+        netE.name = nameOf(netE.label);
+        tail2.push(netE.name + ' = ' + val(netE));
+        if (tpl && tdl) {
+          // (exactly, in the smallest unit of the amounts)
+          const all = sums.pay.concat(sums.ded, [netE]), sc = Math.max(...all.map((q) => q.f.length));
+          const big = (q) => BigInt(q.i + q.f.padEnd(sc, '0')) * (q.neg ? -1n : 1n);
+          const P = sums.pay.reduce((a, q) => a + big(q), 0n), D = sums.ded.reduce((a, q) => a + big(q), 0n);
+          const calc = negDed ? P + D : P - D, d = big(netE) - calc;
+          if (d !== 0n) {
+            mismatch = true;
+            const text = (b) => { const neg = b < 0n, s = (neg ? -b : b).toString().padStart(sc + 1, '0'); return (neg ? '−' : '') + groupText(decSign(sc ? s.slice(0, -sc) + '.' + s.slice(-sc) : s)); };
+            tail2.push('# ' + trf('⚠ Does not match: {0} is {1}, {2} apart', '⚠ 合いません：{0} は {1}（差 {2}）', W.tp + (negDed ? ' + ' : ' − ') + W.td, text(calc), text(d < 0n ? -d : d)));
+          }
+        }
+      }
+      if (at < 0) at = L.length - 1;
+      L.splice(at + 1, 0, ...tail2);
+    }
+    return { lines: L, items, paired, slip: !!W, mismatch };
+  }
   // ---- (1.15.0) calculation notes read in: a file opened in the notes ("Open a file": Android's file picker, or the
   // browser's), or text or a .txt or .csv file shared to QCalc from another app (MainActivity, NotesImport.java: the
   // event "import"). What is read is only text, put into a memo as its lines, which are worked out as typed lines are
@@ -23296,13 +23668,35 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!/\n/.test(t.trim())) return;
           e.preventDefault();
-          const add = t.replace(/\r/g, '').split('\n'), L0 = memo().lines;
+          const rows = t.replace(/\r/g, '').split('\n'), L0 = memo().lines;
           const before = inp.value.slice(0, inp.selectionStart), after = inp.value.slice(inp.selectionEnd);
-          add[0] = before + add[0]; add[add.length - 1] += after;
-          const put = add.slice(0, NOTE_MAX - L0.length + 1);
-          // (the lines below move down: their numbers in the lines follow; the lines pasted keep theirs)
-          const L = noteRenumber(L0, (k) => (k > i + 1 ? k + put.length - 1 : k));
-          L.splice(i, 1, ...put); relines(L, null, i);
+          // the lines of the memo with these lines in place of this one (the text before and after the caret stays with them)
+          const with_ = (add0, apart) => {
+            const add = add0.slice();
+            if (apart) { if (before.trim()) add.unshift(before); if (after.trim()) add.push(after); }
+            else { add[0] = before + add[0]; add[add.length - 1] += after; }
+            const put = add.slice(0, NOTE_MAX - L0.length + 1);
+            // (the lines below move down: their numbers in the lines follow; the lines pasted keep theirs)
+            const L = noteRenumber(L0, (k) => (k > i + 1 ? k + put.length - 1 : k));
+            L.splice(i, 1, ...put);
+            return L;
+          };
+          const plain = with_(rows, false);
+          // ((1.18.3) names and amounts (a payslip, a receipt): "name = amount" lines, with Undo: notePasteRead)
+          const read = notePasteRead(rows);
+          if (!read) { relines(plain, null, i); return; }
+          const made = with_(read.lines, true), madeText = JSON.stringify(made);
+          relines(made, null, i);
+          const said = [trf('Read as names and amounts ({0} lines)', '名前と金額の行として読みました（{0} 行）', read.items)];
+          if (read.paired) said.push(trf('Names and amounts in columns were paired in order ({0})', '名前の列と金額の列を、上から順に組にしました（{0} 組）', read.paired));
+          if (read.slip) said.push(tr('As a payslip: lines with the sums of the payments and the deductions were added', '給与明細として、支給と控除の合計の行を足しました'));
+          if (read.mismatch) said.push(tr('The net amount does not match (the line with ⚠)', '差引支給額が合いません（⚠ の行）'));
+          const memoNow = memo();
+          toast(said.join(tr('. ', '。')), 10000, [tr('Undo', '元に戻す'), () => {
+            // (only while the lines are still as they were made: otherwise what was typed since would be lost)
+            if (memo() !== memoNow || JSON.stringify(memo().lines) !== madeText) { toast(tr('The lines were changed meanwhile: nothing was undone', 'そのあと行が変わったので、元に戻していません')); return; }
+            relines(plain, null, i);
+          }]);
         });
         // (the result already known, when the lines are laid out again)
         const c = N.cache[i];
@@ -23874,14 +24268,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return out;
   }
   const tickNum = (v) => statNum(+v.toPrecision(6), 6);
-  // a nice width for the bins of a histogram: 1, 2 or 5 × 10^k, the next larger or smaller
-  function niceStep(w, dir) {
+  // a nice width for the bins of a histogram: 1, 2 or 5 × 10^k, the next larger or smaller. ((1.18.3) Named niceStep from 1.16.0 to
+  // 1.18.2, like the function of the graphs' grids above, which this one replaced in the whole page (the later of two functions of one
+  // name wins): the 2D graph had no grid lines or numbers on its axes, and the 3D box almost none)
+  function binStep(w, dir) {
     if (!(w > 0)) return 1;
     const p = Math.pow(10, Math.floor(Math.log10(w) + 1e-9)), r = w / p;
     const steps = [1, 2, 5, 10];
     if (!dir) return steps.find((s) => s >= r - 1e-9) * p;
     let i = steps.findIndex((s) => Math.abs(s - r) < 1e-6);
-    if (i < 0) return niceStep(w, 0);
+    if (i < 0) return binStep(w, 0);
     i += dir;
     return i < 0 ? 5 * p / 10 : i > 3 ? 2 * p * 10 : steps[i] * p;
   }
@@ -23956,7 +24352,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const chartArea = el('div', { class: 'stat-chart' });
       const chartBox = el('div', { class: 'stat-charts' }, el('div', { class: 'seg mini', role: 'group', 'aria-label': tr('Chart', 'グラフ') }, cHist, cBox), chartArea, bwRow, chartCap, chartShare);
       let binNow = 0;
-      const stepBins = (dir) => { const w = niceStep(binNow || 1, dir); if (w > 0) { D.bw = String(+w.toPrecision(6)); save(); run(); } };
+      const stepBins = (dir) => { const w = binStep(binNow || 1, dir); if (w > 0) { D.bw = String(+w.toPrecision(6)); save(); run(); } };
       // a value box: on paste of several values (tabs, commas, lines) the table becomes the pasted one from there
       const cell = (r, c) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
@@ -24122,7 +24518,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         bwRow.hidden = D.chart !== 'hist';
         const lo = s.min, hi = s.max;
         if (D.chart === 'hist') {
-          const auto = niceStep((hi - lo) / Math.max(1, Math.ceil(Math.log2(xs.length) + 1)), 0) || 1;
+          const auto = binStep((hi - lo) / Math.max(1, Math.ceil(Math.log2(xs.length) + 1)), 0) || 1;
           let w = statVal(D.bw);
           if (!(w > 0) || (hi - lo) / w > 200) w = auto;
           binNow = w;

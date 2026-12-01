@@ -1,6 +1,17 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (1.18.3, the owner's request of 12-01 14:04) a line that crosses itself on the axis (the figure 8): loop by loop
+    "The line crosses itself on the axis: cut there into loops, each turned, the solids added": "La ligne se croise elle-même sur l’axe : coupée là en boucles, chacune tournée, les solides additionnés",
+    "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "La ligne se croise elle-même sur l’axe : coupée là en boucles, chacune tournée ; les boucles donnent le même solide, compté une seule fois",
+    // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
+    "Read as names and amounts ({0} lines)": "Lu comme des noms et des montants ({0} lignes)",
+    "Names and amounts in columns were paired in order ({0})": "Les noms et les montants en colonnes ont été appariés dans l’ordre ({0})",
+    "As a payslip: lines with the sums of the payments and the deductions were added": "Comme un bulletin de paie : des lignes avec les sommes des gains et des retenues ont été ajoutées",
+    "The net amount does not match (the line with ⚠)": "Le net à payer ne correspond pas (la ligne avec ⚠)",
+    "The lines were changed meanwhile: nothing was undone": "Les lignes ont changé entre-temps : rien n’a été annulé",
+    "⚠ Does not match: {0} is {1}, {2} apart": "⚠ Ne correspond pas : {0} vaut {1}, {2} d’écart",
+    ". ": ". ",
     // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
     "This column has no numbers to work out (empty cells and words are left out)": "Cette colonne n’a pas de nombres à calculer (les cellules vides et les mots ne comptent pas)",
     "No value in this row yet: fill in the columns the formula uses": "Cette ligne n’a pas encore de valeur : remplissez les colonnes qu’utilise la formule",

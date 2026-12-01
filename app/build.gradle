@@ -25,7 +25,9 @@ if (keystoreFile.exists()) {
 
 android {
     namespace = 'io.github.hiroshitsu.qcalc'
-    compileSdk = 36
+    // (1.18.3) 37: androidx.core 1.19 (the newest) is compiled only by apps that compile against API 37 or later. Only what the code
+    // is compiled against: the app still targets 36 (targetSdk) and runs from 24 (minSdk)
+    compileSdk = 37
 
     defaultConfig {
         applicationId = 'io.github.hiroshitsu.qcalc'
@@ -73,18 +75,32 @@ android {
             // neither replaces it nor touches its history and settings.
             applicationIdSuffix = '.debug'
             versionNameSuffix = '-debug'
+            // (1.18.3, the owner's request of 2026-12-01 15:43: the purchase checked on the phone after R8) with
+            // -Pqcalc.minifyDebug=true the debug build is shrunk by R8 with the same rules as the release build, so that the
+            // debug build with billing tries what the bundle for Google Play will run. Off by default (quicker builds).
+            if ((findProperty('qcalc.minifyDebug') ?: 'false').toString().toBoolean()) {
+                minifyEnabled = true
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            }
         }
         release {
-            minifyEnabled = false
+            // (1.18.3, the owner's request of 2026-12-01 12:12) R8 shrinks the release build: the libraries of the build with
+            // billing (Kotlin, AndroidX, Google Play services) lose what QCalc never calls. QCalc's own classes are kept whole
+            // and no name is changed (proguard-rules.pro): the page calls the Java side by name (QalcNative), the purchase and
+            // the review sheet are made by name (Pro.java, Review.java), and crash reports keep readable names.
+            minifyEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystoreFile.exists()) {
                 signingConfig = signingConfigs.release
             }
         }
     }
 
+    // (1.18.3, the owner's requests of 2026-12-01 12:28 and 15:43) Java 21 (Java 8 until 1.18.2), built with JDK 27; minSdk stays 24
+    // (D8 and R8 make code for it)
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     packaging {
@@ -119,5 +135,54 @@ dependencies {
         // It brings the Kotlin standard library and newer lifecycle, activity, core and others with it (the owner agreed to
         // that, and to this as the one exception to the rule on new libraries: the version of one already in the app).
         implementation 'androidx.fragment:fragment:1.9.1'
+        // (1.18.3, the owner's requests of 2026-12-01 12:12 and 15:43) the libraries that billing, review and fragment bring, raised to
+        // the newest stable versions (constraints: the build takes these or newer), the major versions too (15:43): play-services-location
+        // 19 → 21, Google Android DataTransport 3 → 5, the Firebase encoders 17/18/16 → 18/19/17, and the Kotlin parts (the standard
+        // library, coroutines and serialization, which fragment 1.9.1 brings in older versions). Billing 9.1.0 is made with the older
+        // major versions: the purchase, a pending purchase and the restore are checked with these (the build, the package check after
+        // R8, and on the phone with the play debug build).
+        constraints {
+            implementation 'androidx.core:core:1.19.1'
+            implementation 'androidx.core:core-ktx:1.19.1'
+            implementation 'androidx.activity:activity:1.13.0'
+            implementation 'androidx.activity:activity-ktx:1.13.0'
+            implementation 'androidx.lifecycle:lifecycle-common:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-livedata:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-livedata-core:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-livedata-core-ktx:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-runtime:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-viewmodel:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.1'
+            implementation 'androidx.annotation:annotation:1.11.0'
+            implementation 'androidx.annotation:annotation-experimental:1.6.0'
+            implementation 'androidx.collection:collection:1.7.0'
+            implementation 'androidx.savedstate:savedstate:1.5.0'
+            implementation 'androidx.savedstate:savedstate-ktx:1.5.0'
+            implementation 'androidx.tracing:tracing:2.0.5'
+            implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
+            implementation 'androidx.startup:startup-runtime:1.2.0'
+            implementation 'androidx.concurrent:concurrent-futures:1.3.0'
+            implementation 'androidx.customview:customview:1.2.0'
+            implementation 'androidx.loader:loader:1.2.0'
+            implementation 'androidx.viewpager:viewpager:1.1.0'
+            implementation 'androidx.versionedparcelable:versionedparcelable:1.2.1'
+            implementation 'com.google.android.gms:play-services-base:18.11.1'
+            implementation 'com.google.android.gms:play-services-basement:18.12.1'
+            implementation 'com.google.android.gms:play-services-tasks:18.4.1'
+            implementation 'com.google.android.gms:play-services-places-placereport:17.1.0'
+            implementation 'com.google.android.gms:play-services-location:21.4.0'
+            implementation 'com.google.android.datatransport:transport-api:5.0.0'
+            implementation 'com.google.android.datatransport:transport-backend-cct:5.0.0'
+            implementation 'com.google.android.datatransport:transport-runtime:5.0.0'
+            implementation 'com.google.firebase:firebase-encoders:18.0.0'
+            implementation 'com.google.firebase:firebase-encoders-json:19.0.0'
+            implementation 'com.google.firebase:firebase-encoders-proto:17.0.0'
+            implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.4.21'
+            implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
+            implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
+            implementation 'org.jetbrains.kotlinx:kotlinx-serialization-core:1.13.0'
+        }
     }
 }

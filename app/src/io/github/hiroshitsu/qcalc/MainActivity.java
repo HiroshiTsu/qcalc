@@ -34,6 +34,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -246,9 +247,13 @@ public class MainActivity extends Activity {
 
     /**
      * The window: a root view, an area for the page, the system bar colours and the back key.
-     * Apps targeting Android 15 or later are always drawn edge to edge on Android 15 and later,
-     * so there the page is moved clear of the status bar, the navigation bar, display cutouts
-     * and the keyboard. Older versions keep the system's own layout.
+     * Apps targeting Android 15 or later are always drawn edge to edge on Android 15 and later.
+     * (1.18.3, the owner's request of 2026-12-01 12:12: edge to edge on every version) The window
+     * is drawn behind the system bars on older versions too (Android 7 to 14: the layout flags of the
+     * system UI; edgeToEdge), with see-through bars (the theme), and the page is moved clear of the
+     * status bar, the navigation bar, display cutouts and
+     * the keyboard in the same way: the scrim behind the status bar and the root behind the
+     * navigation bar give the bars the colours they had.
      */
     private void setUpWindow() {
         root = new FrameLayout(this);
@@ -261,22 +266,36 @@ public class MainActivity extends Activity {
         content.setBackgroundColor(backgroundColor());
         root.addView(content, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        if (Build.VERSION.SDK_INT >= 35) {
-            root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-                @Override
-                public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+        edgeToEdge();
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            @SuppressWarnings("deprecation")
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                int left, top, right, bottom;
+                if (Build.VERSION.SDK_INT >= 30) {
                     Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
                     Insets ime = insets.getInsets(WindowInsets.Type.ime());
-                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) content.getLayoutParams();
-                    lp.setMargins(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
-                    content.setLayoutParams(lp);
-                    FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) statusScrim.getLayoutParams();
-                    sp.height = bars.top;
-                    statusScrim.setLayoutParams(sp);
-                    return WindowInsets.CONSUMED;
+                    left = bars.left; top = bars.top; right = bars.right; bottom = Math.max(bars.bottom, ime.bottom);
+                } else {
+                    // (Android 7 to 10: the system window insets, the keyboard in the bottom one with adjustResize;
+                    // a display cutout, Android 9 and 10, lies inside the status bar in portrait)
+                    left = insets.getSystemWindowInsetLeft(); top = insets.getSystemWindowInsetTop();
+                    right = insets.getSystemWindowInsetRight(); bottom = insets.getSystemWindowInsetBottom();
+                    if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                        android.view.DisplayCutout cut = insets.getDisplayCutout();
+                        left = Math.max(left, cut.getSafeInsetLeft()); top = Math.max(top, cut.getSafeInsetTop());
+                        right = Math.max(right, cut.getSafeInsetRight()); bottom = Math.max(bottom, cut.getSafeInsetBottom());
+                    }
                 }
-            });
-        }
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) content.getLayoutParams();
+                lp.setMargins(left, top, right, bottom);
+                content.setLayoutParams(lp);
+                FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) statusScrim.getLayoutParams();
+                sp.height = top;
+                statusScrim.setLayoutParams(sp);
+                return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : insets.consumeSystemWindowInsets();
+            }
+        });
         setContentView(root);
         applySystemBarColors();
         if (Build.VERSION.SDK_INT >= 33) {
@@ -609,18 +628,37 @@ public class MainActivity extends Activity {
         return lightNav ? Color.rgb(246, 247, 249) : Color.rgb(18, 20, 24);
     }
 
+    /**
+     * (1.18.3) The window drawn behind the system bars on every version, with none of the APIs that Android 15 deprecated for edge
+     * to edge (Window.setDecorFitsSystemWindows, setStatusBarColor, setNavigationBarColor, the display cutout modes SHORT_EDGES and
+     * DEFAULT): Play Console warns about them wherever they are in the app (the owner's request of 2026-12-01 18:32). Android 15
+     * and later draw an app that targets them edge to edge by themselves. Before that, the layout flags of the system UI put the
+     * window behind the bars; the bars are see-through by the theme (res/values/styles.xml and res/values-night/styles.xml:
+     * statusBarColor and navigationBarColor transparent), and the views behind them give the colours (setUpWindow). From
+     * Android 11 the window goes into a display cutout on every side (ALWAYS, not deprecated); Android 9 and 10 keep the default
+     * (the cutout inside the status bar in portrait, as before 1.18.3).
+     */
+    @SuppressWarnings("deprecation")
+    private void edgeToEdge() {
+        if (Build.VERSION.SDK_INT >= 35) return;
+        Window w = getWindow();
+        View decor = w.getDecorView();
+        decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowManager.LayoutParams a = w.getAttributes();
+            a.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            w.setAttributes(a);
+        }
+    }
+
     @SuppressWarnings("deprecation")
     private void applySystemBarColors() {
         Window w = getWindow();
         boolean dark = isDark();
         boolean lightNav = !dark && Build.VERSION.SDK_INT >= 26;
-        if (Build.VERSION.SDK_INT >= 35) {
-            // the bars are see-through; the views behind them give the colour
-            w.setNavigationBarContrastEnforced(false);
-        } else {
-            w.setStatusBarColor(statusBarColor());
-            w.setNavigationBarColor(navigationBarColor());
-        }
+        // ((1.18.3) edge to edge on every version: the bars are see-through, the views behind them give the colour)
+        if (Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(false);
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController c = w.getInsetsController();
             if (c != null) {

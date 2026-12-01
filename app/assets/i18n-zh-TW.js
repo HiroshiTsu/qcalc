@@ -2,6 +2,17 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.18.3, the owner's request of 12-01 14:04) a line that crosses itself on the axis (the figure 8): loop by loop
+    "The line crosses itself on the axis: cut there into loops, each turned, the solids added": "線在軸上與自身相交：在那裡分成環，各自旋轉，再把立體相加",
+    "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "線在軸上與自身相交：在那裡分成環，各自旋轉；這些環形成同一個立體，只算一次",
+    // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
+    "Read as names and amounts ({0} lines)": "已讀成名稱與金額的行（{0} 行）",
+    "Names and amounts in columns were paired in order ({0})": "已將分欄的名稱與金額依序配對（{0} 組）",
+    "As a payslip: lines with the sums of the payments and the deductions were added": "視為薪資單：已加上應發與應扣的合計行",
+    "The net amount does not match (the line with ⚠)": "實發金額不符（⚠ 那一行）",
+    "The lines were changed meanwhile: nothing was undone": "之後行已變更，因此沒有復原",
+    "⚠ Does not match: {0} is {1}, {2} apart": "⚠ 不符：{0} 為 {1}（差 {2}）",
+    ". ": "。",
     // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
     "This column has no numbers to work out (empty cells and words are left out)": "這一欄沒有可以計算的數（空白儲存格和文字不計入）",
     "No value in this row yet: fill in the columns the formula uses": "這一列還沒有值（請填入公式用到的欄）",

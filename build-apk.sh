@@ -5,8 +5,8 @@
 # For Google Play use build-aab.sh.
 # Sources: app/AndroidManifest.xml, app/src (Java), app/res (+ app/res-debug), app/assets (UI),
 #   app/jniLibs/arm64-v8a/libqalcengine.so (engine, made by build-engine.sh), version.properties.
-# Tools: aapt2, javac, dalvik-exchange (dx), zipalign, apksigner (Ubuntu packages); see build-common.sh
-# for the Android SDK platform files.
+# Tools: aapt2, zipalign, apksigner (Ubuntu packages), a JDK of 21 or later (javac, jar, jmod, jlink; 27 is used) and d8
+# (Android SDK Build-Tools); see build-common.sh for them and for the Android SDK platform files.
 #
 # Signing: signing/qcalc-debug.keystore (created on the first build; only for these test APKs).
 set -euo pipefail
