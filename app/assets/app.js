@@ -23205,7 +23205,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       else if (!/^\d+$/.test(i)) return null;
       return { i: i.replace(/^0+(?=\d)/, ''), f };
     };
-    const AMOUNT = new RegExp('([▲△−-]?)\\s*([¥$€£₩]?)\\s*([−-]?)(' + (dec === ',' ? '\\d{1,3}(?: \\d{3})+(?:,\\d{1,4})?|' : '') + '\\d(?:[\\d.,]*\\d)?)\\s*(円|원|元)?$');
+    // (marks of money before the amount, NT$ too, or after it: 円, 원, 元, €, EUR …)
+    const AMOUNT = new RegExp('([▲△−-]?)\\s*(NT\\$|[¥$€£₩]?)\\s*([−-]?)(' + (dec === ',' ? '\\d{1,3}(?: \\d{3})+(?:,\\d{1,4})?|' : '') + '\\d(?:[\\d.,]*\\d)?)\\s*(円|원|元|€|£|EUR|USD|JPY|KRW|TWD)?$');
     // the amount at the end of a line, and the words before it
     const tail = (r) => {
       const m = AMOUNT.exec(r);
