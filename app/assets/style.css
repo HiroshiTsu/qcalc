@@ -1881,7 +1881,8 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .manual-card { display: flex; flex-direction: column; gap: 4px; }
 .manual-btn { min-height: 48px; font-weight: 700; }
 .news-more { margin-top: 2px; }
-.manual-link { display: inline-block; min-height: 48px; line-height: 48px; }
+/* .manual-link ("User manual" in About) has no height of its own: .panel-body .card a already makes it 48 dp. With line-height 48px
+   as well it was 76 dp high, and the card had a wider gap above and below it than between its other links. */
 /* the user manual inside the app (1.12.0, H; made by manual/build.py): text and simple SVG pictures */
 .manual-body { --m-accent: var(--accent); --m-on-accent: var(--accent-text, #fff); --m-soft: var(--accent-soft); line-height: 1.65; }
 .manual-top { display: flex; flex-wrap: wrap; gap: 4px 16px; }
