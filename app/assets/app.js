@@ -949,6 +949,22 @@
   // by the page (the browser keeping a line in place while those above change size, the app) no longer does; the app's own
   // scrolls to a line say so themselves (pinHistHere)
   let histTouching = false, histUserTill = 0;
+  // ((1.18.2) the fling: the time until which the history moving by itself is the fling of the finger that lifted (each scroll of it
+  // makes it longer), set only when the finger had moved the history (histDragged): the app's own scroll just after a tap is not one)
+  let histFlingTill = 0, histDragged = false, histTouchY = null, histTouchLow = 0;
+  // ((1.18.2) the keys just brought back at the end of the history (autoFold): the history grows shorter by their room, and the scroll
+  // of the finger or of its fling, still going on in the browser, kept its place (the end of the history as it was, 337 px from the
+  // new end on 360 × 740), over the app's move to the end. The history stays at its end until that scroll is over: histStickTill,
+  // longer with each scroll of it; given up when the finger goes back (down by 16 px from where it was, histStickY), a new touch, or
+  // the wheel going back)
+  let histStickTill = 0, histStickY = null, histStickT = 0, histFingerY = null, histScrollAt = 0;
+  // (to the end once that scroll is over, no finger on the history and no scroll for 100 ms: not against the browser's scroll)
+  function stickEnd() {
+    clearTimeout(histStickT);
+    if (!(performance.now() < histStickTill)) return;
+    if (!histTouching && performance.now() - histScrollAt >= 100 && histToEnd() > 0.5) histEl.scrollTop = histEl.scrollHeight;
+    histStickT = setTimeout(stickEnd, 60);
+  }
   const histToEnd = () => histEl.scrollHeight - histEl.scrollTop - histEl.clientHeight;
   const histUser = () => histTouching || performance.now() < histUserTill;
   function pinHistHere() { histPinned = histToEnd() < 24; }
@@ -962,10 +978,16 @@
     let user = histUser();
     if (!user && histEl.scrollHeight === histLastH && histEl.clientHeight === histLastCH && histEl.scrollTop < histLastTop - 1) user = true;
     histLastH = histEl.scrollHeight; histLastCH = histEl.clientHeight; histLastTop = histEl.scrollTop;
+    if (performance.now() < histStickTill) { histScrollAt = performance.now(); histStickTill = Math.max(histStickTill, histScrollAt + 400); histPinned = true; stickEnd(); return; }
     if (histToEnd() < 24) histPinned = true;
     else if (user) histPinned = false;
     if (user && !histTouching) histUserTill = Math.max(histUserTill, performance.now() + 400); // (a fling goes on after the finger)
-    if (user && (histTouching || histWheel)) autoFold(histEl.scrollTop > prevTop + 0.5);
+    // ((1.18.2, RM08, the owner's request of 12-01 09:34) the fling after a finger that moved the history: the history goes on by
+    // itself after the finger lifts, and the keys fold or come back by it as by the finger. Until then only a scroll with the finger
+    // on the history counted: a quick fling back to the end, the finger lifted at once, left the keys folded at the end)
+    const fling = !histTouching && performance.now() < histFlingTill;
+    if (fling) histFlingTill = performance.now() + 400;
+    if (user && (histTouching || histWheel || fling)) autoFold(histEl.scrollTop > prevTop + 0.5);
   }, { passive: true });
   // ((1.17.1, the owner's request of 11-29 16:03 (C④), setting "Hide the keys when scrolling back the history", on at first) The
   // history scrolled back with a finger (or the wheel) more than a screen above the newest answer: the keys fold away, as with ⌄
@@ -980,19 +1002,41 @@
   function autoFold(down) {
     const d = histToEnd();
     // (back at the end by scrolling down to it: not when the history, higher with the keys away, holds everything at once)
-    if (keysFolded) { if (autoFolded && down && d < 2) foldKeys(false); return; }
+    if (keysFolded) { if (autoFolded && down && d < 2) keysBackAtEnd(); return; }
     if (S.fold_scroll === false || histEdit || histSel || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
     if (window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches) return;
-    if (d >= histEl.clientHeight) { foldKeys(true); autoFolded = true; }
+    // ((1.18.2) only going back: the fling that brought the keys back at the end goes on a little after the history grew shorter by
+    // their room, more than a screen from the end again, and folded them at once, back and forth while it went on)
+    if (!down && d >= histEl.clientHeight) { foldKeys(true); autoFolded = true; }
   }
-  histEl.addEventListener('touchstart', () => { histTouching = true; }, { passive: true });
+  // the keys folded by scrolling back brought back at the end of the history, which stays there (histStickTill)
+  function keysBackAtEnd() {
+    foldKeys(false);
+    histPinned = true; histStickY = histTouching ? histFingerY : null; histStickTill = performance.now() + 600;
+    stickEnd();
+  }
+  histEl.addEventListener('touchstart', (e) => { histTouching = true; histDragged = false; histFlingTill = 0; histStickTill = 0; histTouchY = histTouchLow = histFingerY = e.touches && e.touches.length ? e.touches[0].clientY : null; }, { passive: true });
+  // ((1.18.2) the finger moved on the history, more than a tap moves (16 px: beyond it the browser takes no tap): what goes on after it
+  // lifts is its fling. The moves, not the scrolls: a quick flick can lift the finger before the first scroll of it comes.
+  // And the keys folded by scrolling back, with the history at its end: the finger pushing on towards the end (up by 16 px from the
+  // lowest place it reached) brings them back, as reaching the end would. A history scrolled back a little more than a screen came to
+  // its end when the keys folded (it grows by their room), and the keys could not be brought back by scrolling to the end)
+  histEl.addEventListener('touchmove', (e) => {
+    if (histTouchY === null || !e.touches || e.touches.length !== 1) return;
+    const y = e.touches[0].clientY;
+    histFingerY = y;
+    if (Math.abs(y - histTouchY) > 16) histDragged = true;
+    histTouchLow = Math.max(histTouchLow, y);
+    if (histStickTill && histStickY !== null && y - histStickY > 16) histStickTill = 0;
+    if (keysFolded && autoFolded && histTouchLow - y > 16 && histToEnd() < 2) keysBackAtEnd();
+  }, { passive: true });
   // ((1.17.1, item 12) what grew while a finger was on the history (keepHistEnd waits for it) is followed when it lifts, if the end
   // was still followed: a touch that did not scroll)
-  const histTouchEnd = (e) => { if (!e.touches || !e.touches.length) { histTouching = false; histUserTill = performance.now() + 400; keepHistEnd(); } };
+  const histTouchEnd = (e) => { if (!e.touches || !e.touches.length) { histTouching = false; histUserTill = performance.now() + 400; histFlingTill = histDragged ? performance.now() + 400 : 0; histDragged = false; keepHistEnd(); } };
   histEl.addEventListener('touchend', histTouchEnd, { passive: true });
   histEl.addEventListener('touchcancel', histTouchEnd, { passive: true });
   histEl.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { histTouching = true; window.addEventListener('pointerup', () => { histTouching = false; histUserTill = performance.now() + 400; }, { once: true }); } }, { passive: true });
-  histEl.addEventListener('wheel', () => { histUserTill = performance.now() + 400; }, { passive: true });
+  histEl.addEventListener('wheel', (e) => { histUserTill = performance.now() + 400; if (e.deltaY < 0) histStickTill = 0; }, { passive: true });
   histEl.addEventListener('keydown', () => { histUserTill = performance.now() + 600; }, { passive: true });
   function keepHistEnd() {
     if (histTouching || !histEl.clientHeight) return;
