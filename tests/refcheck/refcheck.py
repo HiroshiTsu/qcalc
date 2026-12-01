@@ -386,6 +386,103 @@ def judge_long(case, text, approx, ref):
     return dict(status='bad' if probs else 'ok', problems=probs, notes=['long answer: head and tail checked'])
 
 
+# ------------------------------------------------------------------ what the app draws with KaTeX
+def tex_groups(t, i):
+    """The text of the brace group that starts at t[i] ('{'), and the index after it."""
+    assert t[i] == '{'
+    d, j = 0, i
+    while j < len(t):
+        if t[j] == '{':
+            d += 1
+        elif t[j] == '}':
+            d -= 1
+            if d == 0:
+                return t[i + 1:j], j + 1
+        j += 1
+    raise NotAValue('brace')
+
+
+def tex_to_plain(t):
+    """The TeX source of a formula drawn by the app (mathview.js) → the plain syntax read by Exact."""
+    out, i = [], 0
+    names = {'times': '×', 'cdot': '×', 'approx': '≈', 'pi': 'π', 'gamma': 'γ', 'infty': '∞', 'ln': 'ln', 'log': 'log', 'sin': 'sin',
+             'cos': 'cos', 'tan': 'tan', 'arcsin': 'arcsin', 'arccos': 'arccos', 'arctan': 'arctan', 'sinh': 'sinh', 'cosh': 'cosh',
+             'tanh': 'tanh', 'exp': 'exp', 'displaystyle': '', 'left': '', 'right': '', 'mathrm': None, 'operatorname': None,
+             'text': None, 'mathit': None, 'mathbf': None, 'frac': None, 'dfrac': None, 'tfrac': None, 'sqrt': None, 'lvert': '|', 'rvert': '|',
+             'vert': '|', 'mid': '|', 'quad': ' ', 'qquad': ' ', 'mathrel': None, 'mathbin': None, 'mathord': None, 'mathpunct': None}
+    while i < len(t):
+        c = t[i]
+        if c == '\\':
+            m = re.match(r'\\([A-Za-z]+|.)', t[i:])
+            name = m.group(1)
+            i += len(m.group(0))
+            if name in (',', ';', ':', '!', ' '):
+                out.append(' ' if name != '!' else '')  # (a thin space: also between the groups of digits, removed by ungroup)
+            elif name in ('{', '}'):
+                out.append('(' if name == '{' else ')')
+            elif name in ('frac', 'dfrac', 'tfrac'):
+                while t[i] == ' ':
+                    i += 1
+                a, i = tex_groups(t, i)
+                while t[i] == ' ':
+                    i += 1
+                b, i = tex_groups(t, i)
+                out.append('((' + tex_to_plain(a) + ')/(' + tex_to_plain(b) + '))')
+            elif name == 'sqrt':
+                n = None
+                if i < len(t) and t[i] == '[':
+                    j = t.index(']', i)
+                    n, i = t[i + 1:j], j + 1
+                a, i = tex_groups(t, i)
+                a = tex_to_plain(a)
+                out.append('√(' + a + ')' if n is None else '∛(' + a + ')' if n.strip() == '3' else '(' + a + ')^(1/(' + n + '))')
+            elif name in ('mathrm', 'operatorname', 'text', 'mathit', 'mathbf', 'mathrel', 'mathbin', 'mathord', 'mathpunct'):
+                a, i = tex_groups(t, i)
+                out.append(tex_to_plain(a) if name in ('mathrel', 'mathbin', 'mathord', 'mathpunct') else a)
+            elif name in names:
+                out.append(names[name])
+            else:
+                raise NotAValue('\\' + name)
+        elif c == '{':
+            a, i = tex_groups(t, i)
+            out.append('(' + tex_to_plain(a) + ')')
+        elif c == '^':
+            i += 1
+            if t[i] == '{':
+                a, i = tex_groups(t, i)
+                out.append('^(' + tex_to_plain(a) + ')')
+            else:
+                out.append('^' + t[i])
+                i += 1
+        elif c == '_':
+            raise NotAValue('_')
+        else:
+            out.append(c)
+            i += 1
+    return ''.join(out)
+
+
+def shown_text(segs):
+    """The answer as shown (segments of text and TeX) → one text: (text, problems of reading)."""
+    parts, probs = [], []
+    for sg in segs:
+        if sg['t'] == 'tex':
+            try:
+                parts.append(' ' + tex_to_plain(sg['v']) + ' ')
+            except (NotAValue, ValueError, IndexError, AssertionError) as e:
+                probs.append('formula not read: %s (%s)' % (sg['v'][:60], e))
+                parts.append(' ' + sg['v'] + ' ')
+        else:
+            parts.append(sg['v'])
+    t = ''.join(parts).replace('​', '')
+    # (2.6525E32 is shown as 2.6525 × 10³²)
+    t = re.sub(r'(\d)[\s  ]*×[\s  ]*10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)', lambda m: m.group(1) + 'E' + m.group(2).translate(SUP).replace('-', '−'), t)
+    t = re.sub(r'(\d)[\s  ]*×[\s  ]*10\^\(([−-]?\d+)\)', lambda m: m.group(1) + 'E' + m.group(2).replace('-', '−'), t)
+    t = re.sub(r'\s*([=≈])\s*', r' \1 ', t)
+    t = re.sub(r'(?<![\d  ])[ \t\n]+|[ \t\n]+(?![\d  ])', ' ', t).strip()
+    return t, probs
+
+
 # ------------------------------------------------------------------ the engine
 class Engine:
     def __init__(self, cmd):
@@ -551,8 +648,14 @@ def main():
             msgs = [m.get('text', '') for m in raw.get('messages', [])]
             je = judge(c, raw.get('result', ''), raw.get('approx', False), raw.get('parsed'), ref, msgs)
             je.update(result=raw.get('result'), parsed=raw.get('parsed'), approx=raw.get('approx'), messages=msgs, sent=d.get('sent'))
-            js = judge(c, d.get('shown', ''), None, None, ref, msgs)
-            js.update(text=d.get('shown'))
+            if d.get('shown'):
+                text, rprobs = shown_text(d['shown'])
+            else:
+                text, rprobs = '', []
+            js = judge(c, text, None, None, ref, [(d.get('msg') or {}).get('text', '')] if not text else ())
+            if rprobs:
+                js['notes'] = js.get('notes', []) + rprobs
+            js.update(text=text, msg=(d.get('msg') or {}).get('text'))
             rows.append(verdict_row(c, ref, stable, {'engine': je, 'shown': js}))
     s = summarize(rows, a.seed, time.time() - t0, a.mode, engine_src)
     write_report(a.out, s, rows)
