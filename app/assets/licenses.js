@@ -123,7 +123,7 @@ window.QCALC_LICENSES = {
     "apache2"
    ],
    "name": "AndroidX libraries",
-   "version": "fragment 1.9.1, activity 1.8.1, core 1.13.1, lifecycle 2.10.0, savedstate 1.4.0, collection 1.6.0, annotation 1.10.0, annotation-experimental 1.4.1, arch core 2.2.0, tracing 2.0.0, profileinstaller 1.4.0, startup 1.1.1, concurrent-futures 1.1.0, core-viewtree 1.0.0, customview 1.0.0, interpolator 1.0.0, loader 1.0.0, viewpager 1.0.0, versionedparcelable 1.1.1",
+   "version": "fragment 1.9.1, activity 1.8.1, core 1.15.0, lifecycle 2.10.0, savedstate 1.4.0, collection 1.6.0, annotation 1.10.0, annotation-experimental 1.4.1, arch core 2.2.0, tracing 2.0.0, profileinstaller 1.4.0, startup 1.1.1, concurrent-futures 1.1.0, core-viewtree 1.0.0, customview 1.0.0, interpolator 1.0.0, loader 1.0.0, viewpager 1.0.0, versionedparcelable 1.1.1",
    "copyright": "Copyright The Android Open Source Project",
    "url": "https://developer.android.com/jetpack/androidx"
   },
@@ -167,7 +167,7 @@ window.QCALC_LICENSES = {
     "apache2"
    ],
    "name": "JetBrains Java Annotations",
-   "version": "13.0",
+   "version": "23.0.0",
    "copyright": "Copyright JetBrains s.r.o.",
    "url": "https://github.com/JetBrains/java-annotations"
   },
