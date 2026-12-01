@@ -1,105 +1,45 @@
 <en-US>
-• 📖 Learn: the math of each calculation, 72 cards by level
-• Steps of the working of equations and derivatives
-• Practice problems in three levels
-• 46 physics formulas with units
-• Learn by moving: 7 graphs with sliders
-• Check with units: quantity and SI units under an answer
-• Parametric and polar lines turn into solids (⟳ 3D)
-• QCalc Pro: practice sheets, your own formulas
-• Cleared history restarts at #1; Reset everything, with Undo
-• Fixes: surface area of those solids, silent buttons
+• Solids of polar and parametric lines now show their surface area too (only the surfaces on the outside of the solid)
+• Fixed: after a fling of the history back to its end, the keys sometimes stayed hidden
+• A closed line that goes over itself now says why it cannot be turned into a solid
 </en-US>
 <en-GB>
-• 📖 Learn: the math of each calculation, 72 cards by level
-• Steps of the working of equations and derivatives
-• Practice problems in three levels
-• 46 physics formulas with units
-• Learn by moving: 7 graphs with sliders
-• Check with units: quantity and SI units under an answer
-• Parametric and polar lines turn into solids (⟳ 3D)
-• QCalc Pro: practice sheets, your own formulas
-• Cleared history restarts at #1; Reset everything, with Undo
-• Fixes: surface area of those solids, silent buttons
+• Solids of polar and parametric lines now show their surface area too (only the surfaces on the outside of the solid)
+• Fixed: after a fling of the history back to its end, the keys sometimes stayed hidden
+• A closed line that goes over itself now says why it cannot be turned into a solid
 </en-GB>
 <ja-JP>
-・📖 学ぶ：計算の数学を段階別のカード 72 枚で。「QCalc を使いこなす」も
-・方程式と微分の途中式（どの行もエンジンで確かめます）
-・3 段階の練習問題、授業用の練習プリント（QCalc Pro）
-・高校物理の 46 の公式を単位つきで。自分の公式も（QCalc Pro）
-・動かして学ぶ：スライダーで動かす 7 つのグラフ
-・単位で確かめる：答えの下に量の名前と SI 単位での答え
-・極座標と媒介変数の線も ⟳ 3D で立体に（体積と表面積）
-・履歴をすべて消去すると番号は #1 から。すべてリセット（元に戻せます）
-・直したこと：極座標などの立体の表面積、押しても何も出なかったボタンが理由を出すように、設定を変えたあとの ＝ ほか
+・極座標・媒介変数の線を回した立体も、表面積を出します（立体の外に出ている面だけ）
+・直したこと：履歴を指ではじいていちばん下まで戻したとき、キーが隠れたままになることがありました
+・自分と重なる閉じた線は、立体にできない理由を出します
 </ja-JP>
 <de-DE>
-• 📖 Lernen: Mathematik jeder Rechnung, 72 Karten nach Stufe
-• Rechenweg für Gleichungen und Ableitungen
-• Übungsaufgaben in drei Stufen
-• 46 Physikformeln mit Einheiten
-• Lernen durch Bewegen: 7 Graphen mit Schiebereglern
-• Mit Einheiten prüfen: Größe und SI-Einheit unterm Ergebnis
-• Parameter- und Polarkurven werden zu Körpern (⟳ 3D)
-• QCalc Pro: Übungsblätter, eigene Formeln
-• Verlauf gelöscht: ab #1; Alles zurücksetzen mit Rückgängig
-• Korrekturen: Oberfläche dieser Körper, stumme Knöpfe
+• Körper aus Polar- und Parameterkurven zeigen jetzt auch ihre Oberfläche (nur die Flächen außen am Körper)
+• Behoben: Nach einem Wischen des Verlaufs bis zum Ende blieben die Tasten manchmal verborgen
+• Eine geschlossene Linie, die über sich selbst verläuft, sagt jetzt, warum sie kein Körper werden kann
 </de-DE>
 <es-ES>
-• 📖 Aprender: la matemática de cada cálculo, 72 tarjetas por nivel
-• Pasos del cálculo: ecuaciones y derivadas
-• Ejercicios en tres niveles
-• 46 fórmulas de física con unidades
-• Aprender moviendo: 7 gráficas con deslizadores
-• Comprobar unidades: magnitud y unidad SI bajo el resultado
-• Curvas paramétricas y polares a sólidos (⟳ 3D)
-• QCalc Pro: fichas de ejercicios, tus fórmulas
-• Historial borrado: desde #1; Restablecer todo con Deshacer
-• Arreglos: área de esos sólidos, botones sin efecto
+• Los sólidos de curvas polares y paramétricas también muestran su área superficial (solo las superficies del exterior del sólido)
+• Corregido: al deslizar el historial con impulso hasta el final, a veces las teclas seguían ocultas
+• Una línea cerrada que pasa sobre sí misma ahora dice por qué no puede formar un sólido
 </es-ES>
 <fr-FR>
-• 📖 Apprendre : les maths de chaque calcul en 72 cartes
-• Étapes du calcul : équations et dérivées
-• Exercices en 3 niveaux
-• 46 formules de physique avec unités
-• Apprendre en bougeant : 7 graphiques à curseurs
-• Vérifier les unités : grandeur et unité SI sous le résultat
-• Courbes paramétriques et polaires en solides (⟳ 3D)
-• QCalc Pro : fiches d’exercices, vos formules
-• Historique effacé : reprise à #1 ; Tout réinitialiser (annulable)
-• Corrections : aire de ces solides, boutons sans effet
+• Les solides des courbes polaires et paramétriques affichent aussi l’aire de leur surface (seulement les surfaces à l’extérieur du solide)
+• Corrigé : après un geste rapide de l’historique jusqu’en bas, les touches restaient parfois masquées
+• Une ligne fermée qui repasse sur elle-même dit maintenant pourquoi elle ne peut pas former un solide
 </fr-FR>
 <fr-CA>
-• 📖 Apprendre : les maths de chaque calcul en 72 cartes
-• Étapes du calcul : équations et dérivées
-• Exercices en 3 niveaux
-• 46 formules de physique avec unités
-• Apprendre en bougeant : 7 graphiques à curseurs
-• Vérifier les unités : grandeur et unité SI sous le résultat
-• Courbes paramétriques et polaires en solides (⟳ 3D)
-• QCalc Pro : fiches d’exercices, vos formules
-• Historique effacé : reprise à #1 ; Tout réinitialiser (annulable)
-• Corrections : aire de ces solides, boutons sans effet
+• Les solides des courbes polaires et paramétriques affichent aussi l’aire de leur surface (seulement les surfaces à l’extérieur du solide)
+• Corrigé : après un geste rapide de l’historique jusqu’en bas, les touches restaient parfois masquées
+• Une ligne fermée qui repasse sur elle-même dit maintenant pourquoi elle ne peut pas former un solide
 </fr-CA>
 <ko-KR>
-• 📖 배우기: 계산의 수학을 단계별 카드 72장으로, “QCalc 활용”도
-• 방정식과 미분의 풀이 과정(모든 줄을 엔진으로 확인)
-• 3단계 연습 문제, 수업용 연습지(QCalc Pro)
-• 단위가 있는 물리 공식 46개, 내 물리 공식도(QCalc Pro)
-• 움직이며 배우기: 슬라이더로 움직이는 그래프 7개
-• 단위로 확인하기: 답 아래에 양의 이름과 SI 단위로 쓴 답
-• 매개변수·극좌표 선도 ⟳ 3D로 입체로
-• 계산 기록을 모두 지우면 번호가 #1부터, 모두 초기화(되돌리기 가능)
-• 고친 점: 극좌표 등 입체의 겉넓이, 반응 없던 버튼이 이유를 알려 줌, 설정을 바꾼 뒤의 = 등
+• 극좌표·매개변수 선을 돌린 입체도 겉넓이를 냅니다(입체 바깥에 나와 있는 면만)
+• 고친 점: 계산 기록을 튕겨서 맨 아래로 되돌렸을 때 키가 숨겨진 채로 남는 경우가 있었습니다
+• 자기 자신과 겹치는 닫힌 선은 입체로 만들 수 없는 이유를 알려 줍니다
 </ko-KR>
 <zh-TW>
-• 📖 學習：以 72 張依階段分類的卡片說明每個計算的數學，還有「活用 QCalc」
-• 方程式與微分的計算過程（每一行都經引擎確認）
-• 三個難度的練習題、課堂用練習單（QCalc Pro）
-• 46 條附單位的物理公式，也能儲存自己的物理公式（QCalc Pro）
-• 動手學習：用滑桿移動的 7 個圖形
-• 用單位檢查：答案下方顯示量的名稱和以 SI 單位表示的答案
-• 參數式與極座標的線也能用 ⟳ 3D 變成立體
-• 清除全部歷史紀錄後編號從 #1 開始；全部重設（可復原）
-• 修正：極座標等立體的表面積、沒有反應的按鈕現在會說明原因、變更設定後的 = 等
+• 極座標與參數式的線旋轉成的立體，也會顯示表面積（只計算露在立體外側的面）
+• 修正：把歷史紀錄快速滑回最下面時，按鍵有時仍保持隱藏
+• 與自身重疊的封閉線會說明無法變成立體的原因
 </zh-TW>
