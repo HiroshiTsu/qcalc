@@ -13,6 +13,16 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.18.3, the owner's request of 12-01 14:04) a line that crosses itself on the axis (the figure 8): loop by loop
+    "The line crosses itself on the axis: cut there into loops, each turned, the solids added": "La línea se corta a sí misma sobre el eje: se divide ahí en lazos, se gira cada uno y se suman los sólidos",
+    "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "La línea se corta a sí misma sobre el eje: se divide ahí en lazos y se gira cada uno; los lazos forman el mismo sólido, que se cuenta una vez",
+    // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
+    "Read as names and amounts ({0} lines)": "Leído como nombres e importes ({0} líneas)",
+    "Names and amounts in columns were paired in order ({0})": "Los nombres y los importes en columnas se emparejaron en orden ({0})",
+    "As a payslip: lines with the sums of the payments and the deductions were added": "Como nómina: se añadieron líneas con las sumas de los devengos y de las deducciones",
+    "The net amount does not match (the line with ⚠)": "El líquido a percibir no cuadra (la línea con ⚠)",
+    "The lines were changed meanwhile: nothing was undone": "Las líneas cambiaron entretanto: no se deshizo nada",
+    "⚠ Does not match: {0} is {1}, {2} apart": "⚠ No cuadra: {0} es {1}, {2} de diferencia",
     // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
     "This column has no numbers to work out (empty cells and words are left out)": "Esta columna no tiene números que calcular (las celdas vacías y las palabras no cuentan)",
     "No value in this row yet: fill in the columns the formula uses": "Esta fila aún no tiene valor: rellena las columnas que usa la fórmula",

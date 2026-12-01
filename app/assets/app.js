@@ -23160,6 +23160,183 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     return { expr: s };
   }
+  // ---- (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the notes: a payslip, a receipt or a statement copied
+  // as text. Several lines pasted are read so (notePasteRead) when at least two of them are a name with an amount and no line is a
+  // calculation (=, + × ÷ * ^ between numbers, a function's parenthesis):
+  // 1. a line that ends in an amount (250,000 / ¥250,000 / 250,000円 / −1,475 / △1,475 or ▲1,475, which are minus) is "name = amount"
+  //    (基本給 = 250000): the words before the amount make the name (other signs and spaces become _, a name used twice gets _2), the
+  //    amount loses its marks and groups. Its decimal sign is the one of the number format (Settings), "." or ",".
+  // 2. lines of names only followed by lines of amounts only (a table copied by columns) are paired in order, the amounts with the names
+  //    just above them; so are a line of names in cells (tabs, or two spaces or more) and a line of as many amounts under it. The toast
+  //    says so, and its Undo puts the lines as they were pasted.
+  // 3. with the headings of a payslip (支給 and 控除, or one of them and 差引支給額; the words of the 7 languages in SLIP), the payments
+  //    and the deductions each get a line with their sum (支給の合計 = 基本給 + …), then come 支給の合計 − 控除の合計 and the net amount of
+  //    the slip; when the two differ, a line "# ⚠ …" under it says by how much. Totals in the slip (総支給額, 控除合計, … 計) stay as lines
+  //    and are not added. Deductions all written as minus amounts (△12,000) are added to the payments instead of taken from them.
+  // Other lines become notes (# …). Nothing is calculated here: the lines are worked out as typed lines are.
+  const SLIP = {
+    ja: { pay: '支給|支給項目|支給額|支給の部', ded: '控除|控除項目|控除額|控除の部', att: '勤怠|勤怠項目|勤務', net: '差引支給額|差引支給|差引額|手取り|手取り額|振込支給額|振込額|銀行振込額|現金支給額', given: /合計|総額|総支給|小計|計$/, tp: '支給の合計', td: '控除の合計' },
+    en: { pay: 'earnings|payments|gross pay|pay', ded: 'deductions', att: 'attendance|hours', net: 'net pay|net amount|take-home pay|net', given: /total|gross/i, tp: 'payments_total', td: 'deductions_total' },
+    de: { pay: 'bezüge|verdienst|brutto', ded: 'abzüge', att: 'arbeitszeit', net: 'auszahlungsbetrag|nettobetrag|nettolohn|netto|auszahlung', given: /summe|gesamt|brutto/i, tp: 'Bezüge_gesamt', td: 'Abzüge_gesamt' },
+    es: { pay: 'devengos|percepciones|ingresos', ded: 'deducciones|retenciones', att: 'asistencia', net: 'líquido a percibir|líquido total|neto a pagar|líquido|neto', given: /total|suma/i, tp: 'total_devengos', td: 'total_deducciones' },
+    fr: { pay: 'rémunération|gains|salaire brut|brut', ded: 'retenues|cotisations|déductions', att: 'temps de travail', net: 'net à payer|net payé|net', given: /total|brut/i, tp: 'total_gains', td: 'total_retenues' },
+    ko: { pay: '지급|지급내역|지급항목|지급 항목', ded: '공제|공제내역|공제항목|공제 항목', att: '근태', net: '실수령액|차인지급액|실지급액|차감지급액', given: /합계|총액|계$/, tp: '지급_합계', td: '공제_합계' },
+    'zh-TW': { pay: '應發|應發項目|應付|收入', ded: '應扣|應扣項目|扣除|扣款', att: '出勤', net: '實發|實發金額|實領|實發薪資|實付', given: /合計|總計|小計|計$/, tp: '應發合計', td: '應扣合計' }
+  };
+  // a heading or a name as compared with the words above: no brackets, marks or colons around it, small letters
+  const slipKey = (s) => String(s).replace(/^[\s【\[(（<〈■□●○◆◇・*#:：]+|[\s】\])）>〉:：]+$/g, '').toLowerCase();
+  // rows: the lines pasted. null (paste them as they are), or { lines, items, paired, slip, mismatch }
+  function notePasteRead(rows) {
+    const N = rows.map((r) => String(r).normalize('NFKC').trim());
+    const body = N.filter(Boolean);
+    if (body.length < 2) return null;
+    if (body.some((r) => /=/.test(r) || /\d\s*[+×÷*^]\s*[\d(]/.test(r) || /[A-Za-z]\(/.test(r))) return null;
+    const letter = new RegExp('[' + NOTE_NAME_CH.replace('_', '') + ']');
+    const mathWord = (s) => /^[A-Za-z]+$/.test(s) && (Object.prototype.hasOwnProperty.call(FUNC_JA, s.toLowerCase()) || /^(sin|cos|tan|log|ln|exp|sqrt|abs|pi|e)$/i.test(s));
+    // (the groups of digits: "," with a decimal point; "." or a space with a decimal comma: 250.000,50 or 2 500,50)
+    const dec = NF.dec === ',' ? ',' : '.', groups = dec === ',' ? ['.', ' '] : [','];
+    // "250,000" (or "250.000,50" with a decimal comma): { i: digits, f: digits after the decimal sign } or null
+    const num = (core) => {
+      let i = core, f = '';
+      const k = core.lastIndexOf(dec);
+      if (k >= 0) { i = core.slice(0, k); f = core.slice(k + 1); if (!/^\d{1,4}$/.test(f)) return null; }
+      const g = groups.find((x) => i.indexOf(x) >= 0);
+      if (g) { if (!new RegExp('^\\d{1,3}(' + (g === '.' ? '\\.' : g) + '\\d{3})+$').test(i)) return null; i = i.split(g).join(''); }
+      else if (!/^\d+$/.test(i)) return null;
+      return { i: i.replace(/^0+(?=\d)/, ''), f };
+    };
+    const AMOUNT = new RegExp('([▲△−-]?)\\s*([¥$€£₩]?)\\s*([−-]?)(' + (dec === ',' ? '\\d{1,3}(?: \\d{3})+(?:,\\d{1,4})?|' : '') + '\\d(?:[\\d.,]*\\d)?)\\s*(円|원|元)?$');
+    // the amount at the end of a line, and the words before it
+    const tail = (r) => {
+      const m = AMOUNT.exec(r);
+      if (!m) return null;
+      const n = num(m[4]);
+      if (!n) return null;
+      const head = r.slice(0, m.index), before = head.slice(-1);
+      // (the amount begins a word: after a space, a colon or a tab, after a name in CJK or Hangul, or with a mark of its own)
+      // ((the match may begin with the space before the amount))
+      if (head && !/^\s/.test(r.slice(m.index)) && !/[\s:：…]/.test(before) && !(m[1] || m[2]) && !/[\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF)）]/.test(before)) return null;
+      return { head: head.replace(/[\s:：….]+$/, '').replace(/^(\d{1,2}[.)]\s+|[・•●○◆◇■□*-]\s*)/, '').trim(), neg: !!(m[1] || m[3]), i: n.i, f: n.f };
+    };
+    const kind = (r) => {
+      if (!r) return { k: 'blank' };
+      const t = tail(r);
+      if (t && !t.head) return Object.assign({ k: 'amt' }, t);
+      if (t && letter.test(t.head) && !mathWord(t.head)) return Object.assign({ k: 'pair', label: t.head }, t);
+      if (!t && letter.test(r)) return { k: 'name', text: r };
+      return { k: 'note', text: r };
+    };
+    let K = [];
+    let paired = 0;
+    // (a line of names in cells, then a line of as many amounts)
+    for (let i = 0; i < N.length; i++) {
+      const cells = N[i].split(/\t+| {2,}/).map((c) => c.trim()).filter(Boolean);
+      const next = i + 1 < N.length ? N[i + 1].split(/\t+| {2,}/).map((c) => c.trim()).filter(Boolean) : [];
+      if (cells.length >= 2 && next.length === cells.length && cells.every((c) => kind(c).k === 'name') && next.every((c) => kind(c).k === 'amt')) {
+        cells.forEach((c, j) => K.push(Object.assign({}, kind(next[j]), { k: 'pair', label: c.replace(/[\s:：]+$/, '') })));
+        paired += cells.length; i++;
+        continue;
+      }
+      K.push(kind(N[i]));
+    }
+    // (names on their own lines, then amounts on theirs: the amounts with the names just above them)
+    for (let i = 0; i < K.length; i++) {
+      if (K[i].k !== 'name') continue;
+      let j = i; while (j < K.length && K[j].k === 'name') j++;
+      let a = j; while (a < K.length && K[a].k === 'amt') a++;
+      const n = a - j;
+      if (n >= 1 && j - i >= n) {
+        for (let q = 0; q < n; q++) { const nm = K[j - n + q], am = K[j + q]; K[j - n + q] = Object.assign({}, am, { k: 'pair', label: nm.text }); am.k = 'used'; }
+        paired += n;
+      }
+      i = a - 1;
+    }
+    K = K.filter((q) => q.k !== 'used' && q.k !== 'blank');
+    const items = K.filter((q) => q.k === 'pair').length;
+    if (items < 2) return null;
+    // a payslip: the words of the language of its headings (the app's language first)
+    let W = null;
+    const heads = (w, s) => w[s].split('|').map((x) => x.toLowerCase());
+    for (const l of [LANG].concat(Object.keys(SLIP))) {
+      const w = SLIP[l];
+      if (!w) continue;
+      const has = (s) => K.some((q) => q.k === 'name' && heads(w, s).indexOf(slipKey(q.text)) >= 0);
+      const net = K.some((q) => q.k === 'pair' && heads(w, 'net').indexOf(slipKey(q.label)) >= 0);
+      if ((has('pay') && has('ded')) || ((has('pay') || has('ded')) && net)) { W = w; break; }
+    }
+    const used = new Set(W ? [W.tp, W.td] : []);
+    const nameOf = (label) => {
+      let n = label.replace(new RegExp('[^' + NOTE_NAME_CH + '0-9]+', 'g'), '_').replace(/^_+|_+$/g, '');
+      if (!n) n = '_';
+      if (/^[0-9]/.test(n)) n = '_' + n;
+      if (/^ans$/i.test(n)) n += '_';
+      let k = n;
+      for (let i = 2; used.has(k); i++) k = n + '_' + i;
+      used.add(k);
+      return k;
+    };
+    const val = (q) => (q.neg ? '−' : '') + decSign(q.i + (q.f ? '.' + q.f : ''));
+    // (1) the entries with their sections
+    let cur = null, netE = null;
+    for (const q of K) {
+      if (q.k === 'name' && W) {
+        const key = slipKey(q.text);
+        const s = ['pay', 'ded', 'att'].find((x) => heads(W, x).indexOf(key) >= 0);
+        if (s) { q.k = 'head'; cur = s; }
+      }
+      if (q.k === 'pair' && W) {
+        const key = slipKey(q.label);
+        if (!netE && heads(W, 'net').indexOf(key) >= 0) { netE = q; q.net = true; cur = null; continue; }
+        if (W.given.test(q.label) || ['pay', 'ded', 'att'].some((x) => heads(W, x).indexOf(key) >= 0)) q.given = true;
+      }
+      q.sect = cur;
+    }
+    // (2) the lines
+    const L = [], sums = { pay: [], ded: [] }, ends = { pay: -1, ded: -1 };
+    for (const q of K) {
+      if (q.net) continue;
+      if (q.k === 'pair') { q.name = nameOf(q.label); L.push(q.name + ' = ' + val(q)); }
+      else if (q.k === 'amt') L.push(val(q));
+      else L.push('# ' + q.text);
+      if (q.sect === 'pay' || q.sect === 'ded') {
+        ends[q.sect] = L.length - 1;
+        if (q.k === 'pair' && !q.given) sums[q.sect].push(q);
+      }
+    }
+    let mismatch = false;
+    if (W) {
+      const sumLine = (s, n) => (sums[s].length ? n + ' = ' + sums[s].map((q) => q.name).join(' + ') : null);
+      const tpl = sumLine('pay', W.tp), tdl = sumLine('ded', W.td);
+      // (the later section first, so that the place of the earlier one does not move)
+      const order = [['pay', tpl], ['ded', tdl]].filter((x) => x[1]).sort((a, b) => ends[b[0]] - ends[a[0]]);
+      let at = -1;
+      for (const [s, line] of order) { L.splice(ends[s] + 1, 0, line); }
+      // (where the sum lines are now: the computed net amount and the slip's come after the later one)
+      if (order.length) at = Math.max(...order.map(([, line]) => L.indexOf(line)));
+      const negDed = sums.ded.length && sums.ded.every((q) => q.neg || !/[1-9]/.test(q.i + q.f));
+      const tail2 = [];
+      if (tpl && tdl) tail2.push(W.tp + (negDed ? ' + ' : ' − ') + W.td);
+      if (netE) {
+        netE.name = nameOf(netE.label);
+        tail2.push(netE.name + ' = ' + val(netE));
+        if (tpl && tdl) {
+          // (exactly, in the smallest unit of the amounts)
+          const all = sums.pay.concat(sums.ded, [netE]), sc = Math.max(...all.map((q) => q.f.length));
+          const big = (q) => BigInt(q.i + q.f.padEnd(sc, '0')) * (q.neg ? -1n : 1n);
+          const P = sums.pay.reduce((a, q) => a + big(q), 0n), D = sums.ded.reduce((a, q) => a + big(q), 0n);
+          const calc = negDed ? P + D : P - D, d = big(netE) - calc;
+          if (d !== 0n) {
+            mismatch = true;
+            const text = (b) => { const neg = b < 0n, s = (neg ? -b : b).toString().padStart(sc + 1, '0'); return (neg ? '−' : '') + groupText(decSign(sc ? s.slice(0, -sc) + '.' + s.slice(-sc) : s)); };
+            tail2.push('# ' + trf('⚠ Does not match: {0} is {1}, {2} apart', '⚠ 合いません：{0} は {1}（差 {2}）', W.tp + (negDed ? ' + ' : ' − ') + W.td, text(calc), text(d < 0n ? -d : d)));
+          }
+        }
+      }
+      if (at < 0) at = L.length - 1;
+      L.splice(at + 1, 0, ...tail2);
+    }
+    return { lines: L, items, paired, slip: !!W, mismatch };
+  }
   // ---- (1.15.0) calculation notes read in: a file opened in the notes ("Open a file": Android's file picker, or the
   // browser's), or text or a .txt or .csv file shared to QCalc from another app (MainActivity, NotesImport.java: the
   // event "import"). What is read is only text, put into a memo as its lines, which are worked out as typed lines are
@@ -23467,13 +23644,35 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!/\n/.test(t.trim())) return;
           e.preventDefault();
-          const add = t.replace(/\r/g, '').split('\n'), L0 = memo().lines;
+          const rows = t.replace(/\r/g, '').split('\n'), L0 = memo().lines;
           const before = inp.value.slice(0, inp.selectionStart), after = inp.value.slice(inp.selectionEnd);
-          add[0] = before + add[0]; add[add.length - 1] += after;
-          const put = add.slice(0, NOTE_MAX - L0.length + 1);
-          // (the lines below move down: their numbers in the lines follow; the lines pasted keep theirs)
-          const L = noteRenumber(L0, (k) => (k > i + 1 ? k + put.length - 1 : k));
-          L.splice(i, 1, ...put); relines(L, null, i);
+          // the lines of the memo with these lines in place of this one (the text before and after the caret stays with them)
+          const with_ = (add0, apart) => {
+            const add = add0.slice();
+            if (apart) { if (before.trim()) add.unshift(before); if (after.trim()) add.push(after); }
+            else { add[0] = before + add[0]; add[add.length - 1] += after; }
+            const put = add.slice(0, NOTE_MAX - L0.length + 1);
+            // (the lines below move down: their numbers in the lines follow; the lines pasted keep theirs)
+            const L = noteRenumber(L0, (k) => (k > i + 1 ? k + put.length - 1 : k));
+            L.splice(i, 1, ...put);
+            return L;
+          };
+          const plain = with_(rows, false);
+          // ((1.18.3) names and amounts (a payslip, a receipt): "name = amount" lines, with Undo: notePasteRead)
+          const read = notePasteRead(rows);
+          if (!read) { relines(plain, null, i); return; }
+          const made = with_(read.lines, true), madeText = JSON.stringify(made);
+          relines(made, null, i);
+          const said = [trf('Read as names and amounts ({0} lines)', '名前と金額の行として読みました（{0} 行）', read.items)];
+          if (read.paired) said.push(trf('Names and amounts in columns were paired in order ({0})', '名前の列と金額の列を、上から順に組にしました（{0} 組）', read.paired));
+          if (read.slip) said.push(tr('As a payslip: lines with the sums of the payments and the deductions were added', '給与明細として、支給と控除の合計の行を足しました'));
+          if (read.mismatch) said.push(tr('The net amount does not match (the line with ⚠)', '差引支給額が合いません（⚠ の行）'));
+          const memoNow = memo();
+          toast(said.join(tr('. ', '。')), 10000, [tr('Undo', '元に戻す'), () => {
+            // (only while the lines are still as they were made: otherwise what was typed since would be lost)
+            if (memo() !== memoNow || JSON.stringify(memo().lines) !== madeText) { toast(tr('The lines were changed meanwhile: nothing was undone', 'そのあと行が変わったので、元に戻していません')); return; }
+            relines(plain, null, i);
+          }]);
         });
         // (the result already known, when the lines are laid out again)
         const c = N.cache[i];

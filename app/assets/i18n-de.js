@@ -1,6 +1,16 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (1.18.3, the owner's request of 12-01 14:04) a line that crosses itself on the axis (the figure 8): loop by loop
+    "The line crosses itself on the axis: cut there into loops, each turned, the solids added": "Die Linie schneidet sich auf der Achse: dort in Schleifen geteilt, jede gedreht, die Körper addiert",
+    "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "Die Linie schneidet sich auf der Achse: dort in Schleifen geteilt, jede gedreht; die Schleifen ergeben denselben Körper, der einmal gezählt wird",
+    // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
+    "Read as names and amounts ({0} lines)": "Als Namen und Beträge gelesen ({0} Zeilen)",
+    "Names and amounts in columns were paired in order ({0})": "Namen und Beträge in Spalten wurden der Reihe nach gepaart ({0})",
+    "As a payslip: lines with the sums of the payments and the deductions were added": "Als Gehaltsabrechnung: Zeilen mit den Summen der Bezüge und der Abzüge wurden hinzugefügt",
+    "The net amount does not match (the line with ⚠)": "Der Auszahlungsbetrag stimmt nicht (die Zeile mit ⚠)",
+    "The lines were changed meanwhile: nothing was undone": "Die Zeilen wurden inzwischen geändert: nichts wurde rückgängig gemacht",
+    "⚠ Does not match: {0} is {1}, {2} apart": "⚠ Stimmt nicht: {0} ist {1}, {2} Unterschied",
     // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
     "This column has no numbers to work out (empty cells and words are left out)": "Diese Spalte hat keine Zahlen zum Rechnen (leere Zellen und Wörter zählen nicht)",
     "No value in this row yet: fill in the columns the formula uses": "In dieser Zeile gibt es noch keinen Wert: füllen Sie die Spalten aus, die die Formel verwendet",

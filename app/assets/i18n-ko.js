@@ -1,6 +1,16 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.18.3, the owner's request of 12-01 14:04) a line that crosses itself on the axis (the figure 8): loop by loop
+    "The line crosses itself on the axis: cut there into loops, each turned, the solids added": "선이 축 위에서 자기 자신과 교차하므로, 그곳에서 고리로 나누어 고리마다 회전하고 입체를 더했습니다",
+    "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "선이 축 위에서 자기 자신과 교차하므로, 그곳에서 고리로 나누어 고리마다 회전했습니다. 고리들이 같은 입체가 되므로 한 번만 셉니다",
+    // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
+    "Read as names and amounts ({0} lines)": "이름과 금액의 줄로 읽었습니다 ({0}줄)",
+    "Names and amounts in columns were paired in order ({0})": "열로 된 이름과 금액을 위에서부터 차례로 짝지었습니다 ({0}쌍)",
+    "As a payslip: lines with the sums of the payments and the deductions were added": "급여 명세서로 읽어 지급과 공제의 합계 줄을 더했습니다",
+    "The net amount does not match (the line with ⚠)": "실수령액이 맞지 않습니다 (⚠ 줄)",
+    "The lines were changed meanwhile: nothing was undone": "그 뒤에 줄이 바뀌어서 되돌리지 않았습니다",
+    "⚠ Does not match: {0} is {1}, {2} apart": "⚠ 맞지 않습니다: {0}은(는) {1}, 차이 {2}",
     // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
     "This column has no numbers to work out (empty cells and words are left out)": "이 열에는 계산할 수 있는 수가 없습니다(빈 칸과 낱말은 들어가지 않습니다)",
     "No value in this row yet: fill in the columns the formula uses": "이 행에는 아직 값이 없습니다(식이 쓰는 열을 채우세요)",
