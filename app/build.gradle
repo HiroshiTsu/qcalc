@@ -25,7 +25,9 @@ if (keystoreFile.exists()) {
 
 android {
     namespace = 'io.github.hiroshitsu.qcalc'
-    compileSdk = 36
+    // (1.18.3) 37: androidx.core 1.19 (the newest) is compiled only by apps that compile against API 37 or later. Only what the code
+    // is compiled against: the app still targets 36 (targetSdk) and runs from 24 (minSdk)
+    compileSdk = 37
 
     defaultConfig {
         applicationId = 'io.github.hiroshitsu.qcalc'
