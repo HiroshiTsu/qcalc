@@ -15059,8 +15059,11 @@
     const series = data.series;
     Q3.legend.textContent = '';
     if (data.oneSolid && any) {
+      // ((1.18.2, versionCode 44) the ends with the digits of the grid's step, one more when the step is 1 or 2 × 10^k (−1.0 … 1.0,
+      // −2.0 … 2.0): as shown since 1.16.0, when another function of the same name gave the step (binStep); step / 10 before that
+      // showed −1.00 … 1.00)
       const step = niceStep(data.z1 - data.z0, 4);
-      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr(', ', '、')) + tr('   z: ', '　z：') + fmt(data.z0, step / 10), el('i'), fmt(data.z1, step / 10)));
+      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr(', ', '、')) + tr('   z: ', '　z：') + fmt(data.z0, step / 5), el('i'), fmt(data.z1, step / 5)));
       return;
     }
     const done = new Set();
@@ -23874,14 +23877,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return out;
   }
   const tickNum = (v) => statNum(+v.toPrecision(6), 6);
-  // a nice width for the bins of a histogram: 1, 2 or 5 × 10^k, the next larger or smaller
-  function niceStep(w, dir) {
+  // a nice width for the bins of a histogram: 1, 2 or 5 × 10^k, the next larger or smaller. ((1.18.2, versionCode 44, the owner's
+  // request of 12-01 18:27) Named niceStep from 1.16.0 on, like the function of the graphs' grids above, which this one replaced in the
+  // whole page (the later of two functions of one name wins): the 2D graph had no grid lines or numbers on its axes, and the 3D box
+  // almost none)
+  function binStep(w, dir) {
     if (!(w > 0)) return 1;
     const p = Math.pow(10, Math.floor(Math.log10(w) + 1e-9)), r = w / p;
     const steps = [1, 2, 5, 10];
     if (!dir) return steps.find((s) => s >= r - 1e-9) * p;
     let i = steps.findIndex((s) => Math.abs(s - r) < 1e-6);
-    if (i < 0) return niceStep(w, 0);
+    if (i < 0) return binStep(w, 0);
     i += dir;
     return i < 0 ? 5 * p / 10 : i > 3 ? 2 * p * 10 : steps[i] * p;
   }
@@ -23956,7 +23962,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const chartArea = el('div', { class: 'stat-chart' });
       const chartBox = el('div', { class: 'stat-charts' }, el('div', { class: 'seg mini', role: 'group', 'aria-label': tr('Chart', 'グラフ') }, cHist, cBox), chartArea, bwRow, chartCap, chartShare);
       let binNow = 0;
-      const stepBins = (dir) => { const w = niceStep(binNow || 1, dir); if (w > 0) { D.bw = String(+w.toPrecision(6)); save(); run(); } };
+      const stepBins = (dir) => { const w = binStep(binNow || 1, dir); if (w > 0) { D.bw = String(+w.toPrecision(6)); save(); run(); } };
       // a value box: on paste of several values (tabs, commas, lines) the table becomes the pasted one from there
       const cell = (r, c) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
@@ -24122,7 +24128,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         bwRow.hidden = D.chart !== 'hist';
         const lo = s.min, hi = s.max;
         if (D.chart === 'hist') {
-          const auto = niceStep((hi - lo) / Math.max(1, Math.ceil(Math.log2(xs.length) + 1)), 0) || 1;
+          const auto = binStep((hi - lo) / Math.max(1, Math.ceil(Math.log2(xs.length) + 1)), 0) || 1;
           let w = statVal(D.bw);
           if (!(w > 0) || (hi - lo) / w > 200) w = auto;
           binNow = w;
