@@ -3,7 +3,7 @@
 (menu > About this app > Open source licenses; in Japanese このアプリについて > オープンソースライセンス).
 The names of the licenses are in English and in Japanese (license / license_ja, titles / titles_ja).
 
-Run it after fetch-sources.sh when a library version changes. It reads the license files from
+Run it after fetch-sources.sh when a library version changes (and when the libraries of the build with billing change: PLAY). It reads the license files from
 src/ (the upstream sources) and from the zig package that build-engine.sh compiles with
 (musl, libc++, libc++abi, libunwind and compiler_rt are compiled into the engine from zig's copies).
 """
@@ -34,6 +34,9 @@ texts = {
     'llvm': read(ZIG, 'lib', 'libcxx', 'LICENSE.TXT'),
     'zig': read(ZIG, 'LICENSE'),
     'katex': read(P, 'app', 'assets', 'katex', 'LICENSE'),
+    # (1.18.2) the Apache License 2.0 of the open source libraries in the version from Google Play (below), as Debian and Ubuntu
+    # keep it (/usr/share/common-licenses/Apache-2.0; the text of apache.org)
+    'apache2': read('/usr/share/common-licenses', 'Apache-2.0'),
 }
 titles = {
     'gpl2': 'GNU General Public License v2',
@@ -44,6 +47,7 @@ titles = {
     'llvm': 'Apache License v2.0 with LLVM Exceptions',
     'zig': 'Zig license (MIT)',
     'katex': 'KaTeX license (MIT)',
+    'apache2': 'Apache License 2.0',
 }
 titles_ja = {
     'libxml2': 'libxml2 のライセンス（MIT）',
@@ -93,6 +97,40 @@ components = [
      'copyright': 'Copyright (c) Zig contributors',
      'url': 'https://ziglang.org/', 'texts': ['zig']},
 ]
+# (1.18.2, the owner's request of 2026-12-01 10:55) the open source libraries of the version from Google Play (the build with
+# billing: QCalc Pro can be bought), all under the Apache License 2.0: the AndroidX libraries that the Google Play Billing
+# Library, Google Play services and androidx.fragment 1.9.1 (app/build.gradle) bring, the Kotlin standard library and the
+# others they bring. They were in that version before 1.18.2 too (AndroidX 1.x, DataTransport, Firebase encoders, javax.inject)
+# and were not listed. The Google Play Billing Library, the Play In-App Review Library and Google Play services themselves are not
+# open source (Android Software Development Kit License, Play Core Software Development Kit Terms of Service) and are not listed.
+# The versions are those of the build with billing (gradle -Pqcalc.billing=true :app:dependencies, releaseRuntimeClasspath).
+PLAY = {'license': 'Apache License 2.0 (only in the version from Google Play)', 'license_ja': 'Apache License 2.0（Google Play で配る版だけに含まれます）', 'texts': ['apache2']}
+components += [dict(PLAY, **c) for c in [
+    {'name': 'AndroidX libraries',
+     'version': 'fragment 1.9.1, activity 1.8.1, core 1.13.1, lifecycle 2.10.0, savedstate 1.4.0, collection 1.6.0, annotation 1.10.0, '
+                'annotation-experimental 1.4.1, arch core 2.2.0, tracing 2.0.0, profileinstaller 1.4.0, startup 1.1.1, '
+                'concurrent-futures 1.1.0, core-viewtree 1.0.0, customview 1.0.0, interpolator 1.0.0, loader 1.0.0, viewpager 1.0.0, '
+                'versionedparcelable 1.1.1',
+     'copyright': 'Copyright The Android Open Source Project', 'url': 'https://developer.android.com/jetpack/androidx'},
+    {'name': 'Kotlin standard library', 'version': '2.1.20',
+     'copyright': 'Copyright JetBrains s.r.o. and Kotlin Programming Language contributors', 'url': 'https://kotlinlang.org/'},
+    {'name': 'kotlinx.coroutines', 'version': '1.9.0',
+     'copyright': 'Copyright JetBrains s.r.o. and contributors', 'url': 'https://github.com/Kotlin/kotlinx.coroutines'},
+    {'name': 'kotlinx.serialization', 'version': '1.7.3',
+     'copyright': 'Copyright JetBrains s.r.o. and contributors', 'url': 'https://github.com/Kotlin/kotlinx.serialization'},
+    {'name': 'JetBrains Java Annotations', 'version': '13.0',
+     'copyright': 'Copyright JetBrains s.r.o.', 'url': 'https://github.com/JetBrains/java-annotations'},
+    {'name': 'JSpecify', 'version': '1.0.0',
+     'copyright': 'Copyright The JSpecify Authors', 'url': 'https://jspecify.dev/'},
+    {'name': 'Guava ListenableFuture', 'version': '1.0',
+     'copyright': 'Copyright The Guava Authors', 'url': 'https://github.com/google/guava'},
+    {'name': 'javax.inject', 'version': '1',
+     'copyright': 'Copyright The JSR-330 Expert Group', 'url': 'https://github.com/javax-inject/javax-inject'},
+    {'name': 'Google Android DataTransport and Firebase encoders',
+     'version': 'transport-api 3.0.0, transport-runtime 3.1.8, transport-backend-cct 3.1.8, firebase-encoders 17.0.0, '
+                'firebase-encoders-json 18.0.0, firebase-encoders-proto 16.0.0',
+     'copyright': 'Copyright Google LLC', 'url': 'https://github.com/firebase/firebase-android-sdk'},
+]]
 data = {'components': components, 'titles': titles, 'titles_ja': titles_ja, 'texts': texts}
 js = json.dumps(data, ensure_ascii=False, indent=1)
 js = js.replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
