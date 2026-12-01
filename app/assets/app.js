@@ -9288,7 +9288,7 @@
       const wrap = el('div', { class: 'plot-wrap' }, canvas, ctl, tip);
       // (1.15.0) the sliders of the letters, under the graph
       P.sl = sliderBox({ key: SL_KEY2D, redraw: sliderRedraw2d,
-        gif: (l) => sliderGif(l, { key: SL_KEY2D, redraw: sliderRedraw2d, busy: (b) => (b === undefined ? !!P.gifBusy : (P.gifBusy = b)), capture: (t) => frameWithBand(P.canvas, t), canvas: () => P.canvas, words: () => legendWords(P.legend), box: () => P.sl }) });
+        gif: (l) => sliderGif(l, { key: SL_KEY2D, redraw: sliderRedraw2d, busy: (b) => (b === undefined ? !!P.gifBusy : gifRoom(P.gifBusy = b)), capture: (t) => frameWithBand(P.canvas, t), canvas: () => P.canvas, words: () => legendWords(P.legend), box: () => P.sl }) });
       const legend = el('div', { class: 'legend' });
       const msg = el('div', { class: 'form-hint' });
       P.curveTools = el('div', { class: 'curve-tools' });
@@ -9520,10 +9520,16 @@
       let x0 = cb.x0, x1 = cb.x1, y0 = cb.y0, y1 = cb.y1;
       if (!imp) { const mx = (x1 - x0) * 0.08 || 1, my = (y1 - y0) * 0.08 || 1; x0 -= mx; x1 += mx; y0 -= my; y1 += my; }
       const W = P.canvas && P.canvas.clientWidth, H = P.canvas && P.canvas.clientHeight;
-      if (P.equal && W > 0 && H > 0) {
-        const ux = (x1 - x0) / W, uy = (y1 - y0) / H;
-        if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; y0 = c - h; y1 = c + h; } else { const c = (x0 + x1) / 2, h = uy * W / 2; x0 = c - h; x1 = c + h; }
+      // ((1.18.3, the owner's choice of 12-01 18:27: A) parametric and polar lines, whose range both ways is QCalc's: the room of the
+      // column of the round buttons is kept free on the right, so that no part of a line is under them, with 1:1 too (the line fits in
+      // the part left of the buttons, and the view is widened to the right by the buttons' width). Not in a picture to share
+      // (P.noRoom, withoutRoom); a view moved or zoomed by the fingers is the fingers' own, as before)
+      const R = !imp && !P.noRoom ? ctlRoom() : 0, Wd = W > R + 120 ? W - R : W;
+      if (P.equal && Wd > 0 && H > 0) {
+        const ux = (x1 - x0) / Wd, uy = (y1 - y0) / H;
+        if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; y0 = c - h; y1 = c + h; } else { const c = (x0 + x1) / 2, h = uy * Wd / 2; x0 = c - h; x1 = c + h; }
       }
+      if (Wd < W) x1 = x0 + (x1 - x0) * W / Wd;
       return { x0, x1, y0, y1 };
     }
     const ys = [];
@@ -9553,6 +9559,23 @@
       else { const c = (x0 + x1) / 2, h = uy * W / 2; x0 = c - h; x1 = c + h; }
     }
     return { x0, x1, y0, y1 };
+  }
+  // ((1.18.3) the width on the right of the 2D graph taken by the column of its round buttons, with their margin and a little more)
+  function ctlRoom() {
+    const ctl = P.wrap && P.wrap.querySelector('.plot-ctl');
+    return ctl && ctl.offsetWidth ? ctl.offsetWidth + (P.wrap.clientWidth - ctl.offsetLeft - ctl.offsetWidth) + 4 : 0;
+  }
+  // ((1.18.3) a picture of the 2D graph without the room of the buttons: an automatic view is drawn without it for fn, then again with it)
+  function withoutRoom(fn) {
+    if (!P.view || P.view !== P.autoV || P.noRoom) return fn();
+    P.noRoom = true; P.view = P.autoV = autoView(); draw();
+    try { return fn(); } finally { P.noRoom = false; P.view = P.autoV = autoView(); draw(); }
+  }
+  // ((1.18.3) and the frames of a moving picture (the sliders): an automatic view without the room while they are made)
+  function gifRoom(on) {
+    if (on && !P.noRoom && P.view && P.view === P.autoV) { P.noRoom = P.gifNoRoom = true; P.view = P.autoV = autoView(); draw(); }
+    else if (!on && P.gifNoRoom) { P.noRoom = P.gifNoRoom = false; if (P.view && P.view === P.autoV) { P.view = P.autoV = autoView(); draw(); } }
+    return on;
   }
   function niceStep(range, n) {
     const raw = range / n;
@@ -9606,7 +9629,7 @@
     g.fillStyle = css.getPropertyValue('--plot-bg').trim() || '#fff';
     g.fillRect(0, 0, W, H);
     if (!P.series.length && !(P.points && P.points.length) && !(P.curves && P.curves.length)) return;
-    if (!P.view) P.view = autoView();
+    if (!P.view) P.view = P.autoV = autoView();
     const v = P.view;
     const sx = (x) => (x - v.x0) / (v.x1 - v.x0) * W;
     const sy = (y) => H - (y - v.y0) / (v.y1 - v.y0) * H;
@@ -20289,7 +20312,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function shareGraph2d() {
     const pro = hasPro() || PRO_GATES.share_pro !== 'pro';
     const words = legendWords(P.legend);
-    shareData(graphPng(P.canvas, words, pro), 'image/png', words ? words + ' — QCalc' : 'QCalc');
+    shareData(withoutRoom(() => graphPng(P.canvas, words, pro)), 'image/png', words ? words + ' — QCalc' : 'QCalc');
   }
   async function shareGraph3d() {
     if (!Q3.data) return;
