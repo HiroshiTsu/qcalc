@@ -75,16 +75,22 @@ android {
             versionNameSuffix = '-debug'
         }
         release {
-            minifyEnabled = false
+            // (1.18.3, the owner's request of 2026-12-01 12:12) R8 shrinks the release build: the libraries of the build with
+            // billing (Kotlin, AndroidX, Google Play services) lose what QCalc never calls. QCalc's own classes are kept whole
+            // and no name is changed (proguard-rules.pro): the page calls the Java side by name (QalcNative), the purchase and
+            // the review sheet are made by name (Pro.java, Review.java), and crash reports keep readable names.
+            minifyEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystoreFile.exists()) {
                 signingConfig = signingConfigs.release
             }
         }
     }
 
+    // (1.18.3, the owner's request of 2026-12-01 12:28) Java 17 (Java 8 until 1.18.2), built with JDK 25
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     packaging {
