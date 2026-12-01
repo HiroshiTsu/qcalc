@@ -149,7 +149,7 @@ QCalc uses Play App Signing: Google manages the key that signs the app, and the 
 Notes:
 
 - Android Studio does not build the engine; it packages `app/jniLibs/arm64-v8a/libqalcengine.so` as it is. After changing `bridge/qalc-engine.cc` or libqalculate, run `./build-engine.sh` on Linux (WSL on Windows).
-- The Gradle build has been checked with the `gradle` command (8.14.3, offline): `gradle bundleRelease -Pqcalc.billing=true` makes the signed App Bundle with billing that is uploaded to Google Play. Android Studio itself has not been tried. If you use an `.aab` built with Gradle, check with `bundletool dump config --bundle=app-release.aab` that `uncompressNativeLibraries` is not enabled (there is no `"enabled": true`).
+- The Gradle build has been checked with the `gradle` command (9.9.3, with JDK 25): `gradle bundleRelease -Pqcalc.billing=true` makes the signed App Bundle with billing that is uploaded to Google Play. R8 shrinks it (`app/proguard-rules.pro`); to try the purchase on a phone with what R8 leaves, build the debug build with billing through R8 too: `gradle assembleDebug -Pqcalc.billing=true -Pqcalc.minifyDebug=true`. Android Studio itself has not been tried. If you use an `.aab` built with Gradle, check with `bundletool dump config --bundle=app-release.aab` that `uncompressNativeLibraries` is not enabled (there is no `"enabled": true`).
 - `gradlew` is not included (Android Studio does not need it).
 
 ## License

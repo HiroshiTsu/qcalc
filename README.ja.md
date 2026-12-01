@@ -148,7 +148,7 @@ QCalc は Google Play アプリ署名を使います。アプリに署名する�
 注意：
 
 - Android Studio は計算エンジンを作りません。`app/jniLibs/arm64-v8a/libqalcengine.so` をそのまま入れます。`bridge/qalc-engine.cc` や libqalculate を変えたときは、Linux（Windows では WSL）で `./build-engine.sh` を実行してください。
-- Gradle でのビルドは `gradle` コマンド（8.14.3、オフライン）で確かめています。`gradle bundleRelease -Pqcalc.billing=true` で、Google Play にアップロードする課金ありの署名済み App Bundle ができます。Android Studio そのものではまだ試していません。Gradle で作った `.aab` を使うときは、`bundletool dump config --bundle=app-release.aab` で `uncompressNativeLibraries` が有効になっていない（`"enabled": true` がない）ことを確かめてください。
+- Gradle でのビルドは `gradle` コマンド（9.9.3、JDK 25）で確かめています。`gradle bundleRelease -Pqcalc.billing=true` で、Google Play にアップロードする課金ありの署名済み App Bundle ができます。これは R8 で小さくします（`app/proguard-rules.pro`）。R8 のあとの形で購入を電話で試すときは、課金ありのデバッグ版も R8 を通して作ります：`gradle assembleDebug -Pqcalc.billing=true -Pqcalc.minifyDebug=true`。Android Studio そのものではまだ試していません。Gradle で作った `.aab` を使うときは、`bundletool dump config --bundle=app-release.aab` で `uncompressNativeLibraries` が有効になっていない（`"enabled": true` がない）ことを確かめてください。
 - `gradlew` は入っていません（Android Studio では不要です）。
 
 ## ライセンス

@@ -75,6 +75,13 @@ android {
             // neither replaces it nor touches its history and settings.
             applicationIdSuffix = '.debug'
             versionNameSuffix = '-debug'
+            // (1.18.3, the owner's request of 2026-12-01 15:43: the purchase checked on the phone after R8) with
+            // -Pqcalc.minifyDebug=true the debug build is shrunk by R8 with the same rules as the release build, so that the
+            // debug build with billing tries what the bundle for Google Play will run. Off by default (quicker builds).
+            if ((findProperty('qcalc.minifyDebug') ?: 'false').toString().toBoolean()) {
+                minifyEnabled = true
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            }
         }
         release {
             // (1.18.3, the owner's request of 2026-12-01 12:12) R8 shrinks the release build: the libraries of the build with
@@ -127,10 +134,12 @@ dependencies {
         // It brings the Kotlin standard library and newer lifecycle, activity, core and others with it (the owner agreed to
         // that, and to this as the one exception to the rule on new libraries: the version of one already in the app).
         implementation 'androidx.fragment:fragment:1.9.1'
-        // (1.18.3, the owner's request of 2026-12-01 12:12) the libraries that billing, review and fragment bring, raised to
-        // the newest stable versions where they keep their major version (constraints: the build takes these or newer). Not
-        // raised: play-services-location 19 (21 is newest), Google Android DataTransport 3 (5) and the Firebase encoders
-        // 17/18/16 (18/19/17): billing 9.1.0 is made with those major versions, and a new major version may change what it calls.
+        // (1.18.3, the owner's requests of 2026-12-01 12:12 and 15:43) the libraries that billing, review and fragment bring, raised to
+        // the newest stable versions (constraints: the build takes these or newer), the major versions too (15:43): play-services-location
+        // 19 → 21, Google Android DataTransport 3 → 5, the Firebase encoders 17/18/16 → 18/19/17, and the Kotlin parts (the standard
+        // library, coroutines and serialization, which fragment 1.9.1 brings in older versions). Billing 9.1.0 is made with the older
+        // major versions: the purchase, a pending purchase and the restore are checked with these (the build, the package check after
+        // R8, and on the phone with the play debug build).
         constraints {
             implementation 'androidx.core:core:1.19.1'
             implementation 'androidx.core:core-ktx:1.19.1'
@@ -162,6 +171,17 @@ dependencies {
             implementation 'com.google.android.gms:play-services-basement:18.12.1'
             implementation 'com.google.android.gms:play-services-tasks:18.4.1'
             implementation 'com.google.android.gms:play-services-places-placereport:17.1.0'
+            implementation 'com.google.android.gms:play-services-location:21.4.0'
+            implementation 'com.google.android.datatransport:transport-api:5.0.0'
+            implementation 'com.google.android.datatransport:transport-backend-cct:5.0.0'
+            implementation 'com.google.android.datatransport:transport-runtime:5.0.0'
+            implementation 'com.google.firebase:firebase-encoders:18.0.0'
+            implementation 'com.google.firebase:firebase-encoders-json:19.0.0'
+            implementation 'com.google.firebase:firebase-encoders-proto:17.0.0'
+            implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.4.21'
+            implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
+            implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
+            implementation 'org.jetbrains.kotlinx:kotlinx-serialization-core:1.13.0'
         }
     }
 }
