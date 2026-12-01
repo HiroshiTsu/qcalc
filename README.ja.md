@@ -94,11 +94,11 @@ QCalc Pro は Google Play での買い切りの購入（1 回限りのアイテ�
 
 ```
 sudo apt install build-essential autoconf automake libtool intltool autopoint gettext pkg-config \
-  aapt dalvik-exchange zipalign apksigner openjdk-17-jdk-headless git curl xz-utils qemu-user-static
+  aapt zipalign apksigner openjdk-25-jdk-headless git curl xz-utils qemu-user-static
 pip install ziglang==0.17.1
 ```
 
-Android SDK の platform ファイルも必要です（このリポジトリには入っていません）。Android Studio の SDK Manager か `sdkmanager "platforms;android-36" "platforms;android-34"` で入れてください。スクリプトは `$ANDROID_HOME`（なければ `~/Android/Sdk`）の下を探します。別の場所にあるときは `ANDROID_JAR`（API 36 の android.jar、Java のコンパイル用）と `AAPT2_JAR`（API 34 の android.jar、Ubuntu の aapt2 は API 35 以降を読めないため）で指定します。
+JDK は 25（最新の LTS。17 以降なら動きます）、Java のコードは Java 17 です（1.18.3）。Android SDK の platform ファイルと d8 も必要です（このリポジトリには入っていません）。Android Studio の SDK Manager か `sdkmanager "platforms;android-36" "platforms;android-34" "build-tools;35.0.0"` で入れてください。d8（Build-Tools 35.0.0 に入っている D8 8.6.2）が Java のクラスを `classes.dex` にします（dalvik-exchange（dx）は Java 8 までしか読めないので、使わなくなりました）。スクリプトは `$ANDROID_HOME`（なければ `~/Android/Sdk`）の下を探します。別の場所にあるときは `ANDROID_JAR`（API 36 の android.jar、Java のコンパイル用）、`CORE_JAR`（API 36 の core-for-system-modules.jar、javac がコンパイルのときに使う Android の Java のクラス）、`AAPT2_JAR`（API 34 の android.jar、Ubuntu の aapt2 は API 35 以降を読めないため）、`D8`（Build-Tools の d8）で指定します。
 
 アイコンを作り直すとき（`icon/make-icons.sh`）だけ、`librsvg2-bin` と `imagemagick` も必要です。絵そのものを変えるとき（`icon/draw-icon.py`）は、Python の `fonttools` とフォント Inter も使います。
 
@@ -141,7 +141,7 @@ QCalc は Google Play アプリ署名を使います。アプリに署名する�
 
 ## Android Studio で開く
 
-1. Android Studio で「Open」を選び、このフォルダ（`settings.gradle` があるフォルダ）を開きます。Android Gradle Plugin 8.13.2、Gradle 8.14.8、compileSdk 36 を使います。
+1. Android Studio で「Open」を選び、このフォルダ（`settings.gradle` があるフォルダ）を開きます。Android Gradle Plugin 9.5.3、Gradle 9.9.3、JDK 25、compileSdk 36 を使います。
 2. スマホを USB デバッグでつないで実行（▶）すると、デバッグ版（`io.github.hiroshitsu.qcalc.debug`）が入ります。
 3. Google Play 用には、Build メニューの「Generate Signed App Bundle or APK…」で Android App Bundle を選び、アップロード鍵を指定して release を作ります。`keystore.properties.example` を `keystore.properties` にコピーして書き込んでおくと、release に自動で署名されます（このファイルも公開しないでください）。
 

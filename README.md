@@ -95,11 +95,11 @@ The design document set is in [design/](design/), in English and in Japanese wit
 
 ```
 sudo apt install build-essential autoconf automake libtool intltool autopoint gettext pkg-config \
-  aapt dalvik-exchange zipalign apksigner openjdk-17-jdk-headless git curl xz-utils qemu-user-static
+  aapt zipalign apksigner openjdk-25-jdk-headless git curl xz-utils qemu-user-static
 pip install ziglang==0.17.1
 ```
 
-The Android SDK platform files are also needed (they are not in this repository). Install them with the SDK Manager of Android Studio or with `sdkmanager "platforms;android-36" "platforms;android-34"`. The scripts look under `$ANDROID_HOME` (or `~/Android/Sdk` when it is not set). If the files are somewhere else, set `ANDROID_JAR` (the android.jar of API 36, used to compile the Java code) and `AAPT2_JAR` (the android.jar of API 34, because the aapt2 of Ubuntu cannot read API 35 or later).
+The JDK is 25 (the newest LTS; 17 or later works), and the Java code is Java 17 (1.18.3). The Android SDK platform files and d8 are also needed (they are not in this repository). Install them with the SDK Manager of Android Studio or with `sdkmanager "platforms;android-36" "platforms;android-34" "build-tools;35.0.0"`: d8 (in Build-Tools 35.0.0: D8 8.6.2) turns the Java classes into `classes.dex` (dalvik-exchange, dx, reads Java 8 at most and is no longer used). The scripts look under `$ANDROID_HOME` (or `~/Android/Sdk` when it is not set). If the files are somewhere else, set `ANDROID_JAR` (the android.jar of API 36, used to compile the Java code), `CORE_JAR` (the core-for-system-modules.jar of API 36, the Java classes of Android that javac compiles against), `AAPT2_JAR` (the android.jar of API 34, because the aapt2 of Ubuntu cannot read API 35 or later) and `D8` (the d8 of the Build-Tools).
 
 `librsvg2-bin` and `imagemagick` are needed only to rebuild the icons (`icon/make-icons.sh`). Changing the drawing itself (`icon/draw-icon.py`) also needs the Python package `fonttools` and the font Inter.
 
@@ -142,7 +142,7 @@ QCalc uses Play App Signing: Google manages the key that signs the app, and the 
 
 ## Opening the project in Android Studio
 
-1. In Android Studio, choose "Open" and open this folder (the one that contains `settings.gradle`). The project uses Android Gradle Plugin 8.13.2, Gradle 8.14.8 and compileSdk 36.
+1. In Android Studio, choose "Open" and open this folder (the one that contains `settings.gradle`). The project uses Android Gradle Plugin 9.5.3, Gradle 9.9.3, JDK 25 and compileSdk 36.
 2. Connect a phone with USB debugging and run the app (▶) to install the debug build (`io.github.hiroshitsu.qcalc.debug`).
 3. For Google Play, choose "Generate Signed App Bundle or APK…" in the Build menu, select Android App Bundle, and give the upload key to build the release. If you copy `keystore.properties.example` to `keystore.properties` and fill it in, release builds are signed automatically (do not publish this file either).
 

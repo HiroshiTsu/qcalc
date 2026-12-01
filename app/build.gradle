@@ -125,5 +125,41 @@ dependencies {
         // It brings the Kotlin standard library and newer lifecycle, activity, core and others with it (the owner agreed to
         // that, and to this as the one exception to the rule on new libraries: the version of one already in the app).
         implementation 'androidx.fragment:fragment:1.9.1'
+        // (1.18.3, the owner's request of 2026-12-01 12:12) the libraries that billing, review and fragment bring, raised to
+        // the newest stable versions where they keep their major version (constraints: the build takes these or newer). Not
+        // raised: play-services-location 19 (21 is newest), Google Android DataTransport 3 (5) and the Firebase encoders
+        // 17/18/16 (18/19/17): billing 9.1.0 is made with those major versions, and a new major version may change what it calls.
+        constraints {
+            implementation 'androidx.core:core:1.19.1'
+            implementation 'androidx.core:core-ktx:1.19.1'
+            implementation 'androidx.activity:activity:1.13.0'
+            implementation 'androidx.activity:activity-ktx:1.13.0'
+            implementation 'androidx.lifecycle:lifecycle-common:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-livedata:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-livedata-core:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-livedata-core-ktx:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-runtime:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-viewmodel:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1'
+            implementation 'androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.1'
+            implementation 'androidx.annotation:annotation:1.11.0'
+            implementation 'androidx.annotation:annotation-experimental:1.6.0'
+            implementation 'androidx.collection:collection:1.7.0'
+            implementation 'androidx.savedstate:savedstate:1.5.0'
+            implementation 'androidx.savedstate:savedstate-ktx:1.5.0'
+            implementation 'androidx.tracing:tracing:2.0.5'
+            implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
+            implementation 'androidx.startup:startup-runtime:1.2.0'
+            implementation 'androidx.concurrent:concurrent-futures:1.3.0'
+            implementation 'androidx.customview:customview:1.2.0'
+            implementation 'androidx.loader:loader:1.2.0'
+            implementation 'androidx.viewpager:viewpager:1.1.0'
+            implementation 'androidx.versionedparcelable:versionedparcelable:1.2.1'
+            implementation 'com.google.android.gms:play-services-base:18.11.1'
+            implementation 'com.google.android.gms:play-services-basement:18.12.1'
+            implementation 'com.google.android.gms:play-services-tasks:18.4.1'
+            implementation 'com.google.android.gms:play-services-places-placereport:17.1.0'
+        }
     }
 }
