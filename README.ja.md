@@ -78,6 +78,7 @@ QCalc Pro は Google Play での買い切りの購入（1 回限りのアイテ�
 | `patches/` | QCalc が libqalculate に加えた変更：高い精度の特殊関数を FLINT の Arb で計算する（[説明](patches/README.md)） |
 | `fetch-sources.sh` | `third_party/` のソースを `src/` に展開 |
 | `build-engine.sh` | エンジンを arm64 向けに静的ビルド（zig を使用。Android NDK は不要） |
+| `engine-symbols.sh` | Google Play に上げる `native-debug-symbols.zip` を作る（記号つきの同じエンジン。`app/jniLibs` と同じコードであることを確かめる） |
 | `build-common.sh` | `build-apk.sh` と `build-aab.sh` の共通部分（Android SDK の場所、Java のコンパイルなど） |
 | `build-apk.sh` | テスト用 APK（パッケージ名 `io.github.hiroshitsu.qcalc.debug`）を作る |
 | `build-aab.sh` | Google Play に出す App Bundle（`.aab`）を作り、アップロード鍵で署名する |

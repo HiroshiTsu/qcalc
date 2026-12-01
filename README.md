@@ -79,6 +79,7 @@ The design document set is in [design/](design/), in English and in Japanese wit
 | `patches/` | QCalc's changes to libqalculate: special functions at a high precision with FLINT's Arb ([details](patches/README.md)) |
 | `fetch-sources.sh` | Extracts the sources in `third_party/` into `src/` |
 | `build-engine.sh` | Builds the engine statically for arm64 (with zig; the Android NDK is not needed) |
+| `engine-symbols.sh` | Makes `native-debug-symbols.zip` for Google Play: the same engine with its symbols, checked to have the same code as `app/jniLibs` |
 | `build-common.sh` | The parts shared by `build-apk.sh` and `build-aab.sh` (location of the Android SDK, Java compilation and so on) |
 | `build-apk.sh` | Builds the test APK (package name `io.github.hiroshitsu.qcalc.debug`) |
 | `build-aab.sh` | Builds the App Bundle (`.aab`) for Google Play and signs it with the upload key |
