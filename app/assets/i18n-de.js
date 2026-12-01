@@ -4,6 +4,11 @@
     // (1.18.1, found by the search for buttons that do nothing) the cells of the table of the calculation notes
     "This column has no numbers to work out (empty cells and words are left out)": "Diese Spalte hat keine Zahlen zum Rechnen (leere Zellen und Wörter zählen nicht)",
     "No value in this row yet: fill in the columns the formula uses": "In dieser Zeile gibt es noch keinen Wert: füllen Sie die Spalten aus, die die Formel verwendet",
+    // (1.18.2, the owner's report in the closed test of 1.18.1) the surface areas of the solids of lines
+    "The line goes over itself, so the region inside it is not clear": "Die Linie verläuft über sich selbst, daher ist der Bereich in ihr nicht eindeutig",
+    "The surface area cannot be found for this shape": "Für diese Form lässt sich die Oberfläche nicht bestimmen",
+    "+ the flat faces at the two ends": "+ die ebenen Flächen an den beiden Enden",
+    "Surface area: S = 2π∫|u| ds along the parts of the line on the outside of the solid (a part of the line inside the solid is not counted)": "Oberfläche: S = 2π∫|u| ds entlang der Teile der Linie außen am Körper (ein Teil der Linie im Inneren des Körpers zählt nicht)",
     // (1.18.1, the owner's report of 11-30 20:58) solids of parametric and polar lines
     "Line to turn": "Zu drehende Linie",
     "The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.": "Der Bereich der Linie wird einmal um die Achse gedreht: eine offene Linie mit der Achse, eine geschlossene Linie ihr Inneres (auf beiden Seiten der Achse die Hälfte auf einer Seite, die beim Umklappen die andere enthält). Tippe auf eine Achse, um um sie zu drehen.",

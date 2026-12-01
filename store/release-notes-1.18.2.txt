@@ -1,0 +1,50 @@
+<en-US>
+• Solids of polar and parametric lines now show their surface area too (only the surfaces on the outside of the solid)
+• Fixed: after a fling of the history back to its end, the keys sometimes stayed hidden
+• A closed line that goes over itself now says why it cannot be turned into a solid
+</en-US>
+<en-GB>
+• Solids of polar and parametric lines now show their surface area too (only the surfaces on the outside of the solid)
+• Fixed: after a fling of the history back to its end, the keys sometimes stayed hidden
+• A closed line that goes over itself now says why it cannot be turned into a solid
+</en-GB>
+<ja-JP>
+・極座標・媒介変数の線を回した立体も、表面積を出します（立体の外に出ている面だけ）
+・直したこと：履歴を指ではじいていちばん下まで戻したとき、キーが隠れたままになることがありました
+・自分と重なる閉じた線は、立体にできない理由を出します
+</ja-JP>
+<de-DE>
+• Körper aus Polar- und Parameterkurven zeigen jetzt auch ihre Oberfläche (nur die Flächen außen am Körper)
+• Behoben: Nach einem Wischen des Verlaufs bis zum Ende blieben die Tasten manchmal verborgen
+• Eine geschlossene Linie, die über sich selbst verläuft, sagt jetzt, warum sie kein Körper werden kann
+</de-DE>
+<es-ES>
+• Los sólidos de curvas polares y paramétricas también muestran su área superficial (solo las superficies del exterior del sólido)
+• Corregido: al deslizar el historial con impulso hasta el final, a veces las teclas seguían ocultas
+• Una línea cerrada que pasa sobre sí misma ahora dice por qué no puede formar un sólido
+</es-ES>
+<es-419>
+• Los sólidos de curvas polares y paramétricas también muestran su área superficial (solo las superficies del exterior del sólido)
+• Corregido: al deslizar el historial con impulso hasta el final, a veces las teclas seguían ocultas
+• Una línea cerrada que pasa sobre sí misma ahora dice por qué no puede formar un sólido
+</es-419>
+<fr-FR>
+• Les solides des courbes polaires et paramétriques affichent aussi l’aire de leur surface (seulement les surfaces à l’extérieur du solide)
+• Corrigé : après un geste rapide de l’historique jusqu’en bas, les touches restaient parfois masquées
+• Une ligne fermée qui repasse sur elle-même dit maintenant pourquoi elle ne peut pas former un solide
+</fr-FR>
+<fr-CA>
+• Les solides des courbes polaires et paramétriques affichent aussi l’aire de leur surface (seulement les surfaces à l’extérieur du solide)
+• Corrigé : après un geste rapide de l’historique jusqu’en bas, les touches restaient parfois masquées
+• Une ligne fermée qui repasse sur elle-même dit maintenant pourquoi elle ne peut pas former un solide
+</fr-CA>
+<ko-KR>
+• 극좌표·매개변수 선을 돌린 입체도 겉넓이를 냅니다(입체 바깥에 나와 있는 면만)
+• 고친 점: 계산 기록을 튕겨서 맨 아래로 되돌렸을 때 키가 숨겨진 채로 남는 경우가 있었습니다
+• 자기 자신과 겹치는 닫힌 선은 입체로 만들 수 없는 이유를 알려 줍니다
+</ko-KR>
+<zh-TW>
+• 極座標與參數式的線旋轉成的立體，也會顯示表面積（只計算露在立體外側的面）
+• 修正：把歷史紀錄快速滑回最下面時，按鍵有時仍保持隱藏
+• 與自身重疊的封閉線會說明無法變成立體的原因
+</zh-TW>
