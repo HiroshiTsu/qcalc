@@ -249,9 +249,9 @@ public class MainActivity extends Activity {
      * The window: a root view, an area for the page, the system bar colours and the back key.
      * Apps targeting Android 15 or later are always drawn edge to edge on Android 15 and later.
      * (1.18.3, the owner's request of 2026-12-01 12:12: edge to edge on every version) The window
-     * is drawn behind the system bars on older versions too (Android 11 to 14: the decor no longer
-     * fits the system windows; Android 7 to 10: the layout flags of the system UI), with see-through
-     * bars, and the page is moved clear of the status bar, the navigation bar, display cutouts and
+     * is drawn behind the system bars on older versions too (Android 7 to 14: the layout flags of the
+     * system UI; edgeToEdge), with see-through bars (the theme), and the page is moved clear of the
+     * status bar, the navigation bar, display cutouts and
      * the keyboard in the same way: the scrim behind the status bar and the root behind the
      * navigation bar give the bars the colours they had.
      */
@@ -629,30 +629,26 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * (1.18.3) The window drawn behind the system bars on every version (Android 15 and later do it by
-     * themselves for an app targeting them), with see-through bars: the views behind them give the colour.
+     * (1.18.3) The window drawn behind the system bars on every version, with none of the APIs that Android 15 deprecated for edge
+     * to edge (Window.setDecorFitsSystemWindows, setStatusBarColor, setNavigationBarColor, the display cutout modes SHORT_EDGES and
+     * DEFAULT): Play Console warns about them wherever they are in the app (the owner's request of 2026-12-01 18:32). Android 15
+     * and later draw an app that targets them edge to edge by themselves. Before that, the layout flags of the system UI put the
+     * window behind the bars; the bars are see-through by the theme (res/values/styles.xml and res/values-night/styles.xml:
+     * statusBarColor and navigationBarColor transparent), and the views behind them give the colours (setUpWindow). From
+     * Android 11 the window goes into a display cutout on every side (ALWAYS, not deprecated); Android 9 and 10 keep the default
+     * (the cutout inside the status bar in portrait, as before 1.18.3).
      */
     @SuppressWarnings("deprecation")
     private void edgeToEdge() {
+        if (Build.VERSION.SDK_INT >= 35) return;
         Window w = getWindow();
+        View decor = w.getDecorView();
+        decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         if (Build.VERSION.SDK_INT >= 30) {
-            w.setDecorFitsSystemWindows(false);
-        } else {
-            View decor = w.getDecorView();
-            decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        }
-        if (Build.VERSION.SDK_INT >= 28) {
-            // (into the area of a display cutout too, as Android 15 does; the insets keep the page clear of it)
             WindowManager.LayoutParams a = w.getAttributes();
-            a.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            a.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
             w.setAttributes(a);
-        }
-        if (Build.VERSION.SDK_INT < 35) {
-            w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            w.setStatusBarColor(Color.TRANSPARENT);
-            w.setNavigationBarColor(Color.TRANSPARENT);
         }
     }
 

@@ -2,7 +2,10 @@
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:statusBarColor">#1C1F26</item>
+        <!-- (1.18.3) see-through bars before Android 15 (from 15 on they always are): the views of the app behind them give the
+             colours (MainActivity.edgeToEdge, without the APIs that Android 15 deprecated for edge to edge) -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>
