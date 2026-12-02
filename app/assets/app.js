@@ -27511,7 +27511,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function skinFace(id) {
     return el('span', { class: 'skin-tile', 'data-skin': id, 'aria-hidden': 'true' },
       el('span', { class: 'st-lcd', text: '= 6.2029' }),
-      el('span', { class: 'st-keys' }, ...[['n', '7'], ['n', '8'], ['n', '9'], ['o', '÷'], ['n', '1'], ['n', '2'], ['c', 'AC'], ['e', '=']].map(([c, t]) => el('i', { class: c, text: t }))));
+      // (classes of their own, sk-…: "n" is the name of a row of the Pro panel (.pro-feat .n), where the tiles are shown too)
+      el('span', { class: 'st-keys' }, ...[['sk-n', '7'], ['sk-n', '8'], ['sk-n', '9'], ['sk-o', '÷'], ['sk-n', '1'], ['sk-n', '2'], ['sk-c', 'AC'], ['sk-e', '=']].map(([c, t]) => el('i', { class: c, text: t }))));
   }
   // Settings at the setting "Theme" (the card of the themes, what is new, the Pro panel)
   function openThemes() {

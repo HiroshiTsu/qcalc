@@ -1225,12 +1225,12 @@ public class MainActivity extends Activity {
          * background), or two empty strings for the standard look. Kept for the next start.
          */
         @JavascriptInterface
-        public void setBarColors(String top, String bottom) {
-            final int t = parseColor(top), b = parseColor(bottom);
-            final String kept = t != 0 && b != 0 ? String.format(java.util.Locale.ROOT, "#%06x,#%06x", t & 0xFFFFFF, b & 0xFFFFFF) : null;
-            onUi("setBarColors", new Runnable() {
+        public void setBarColors(final String top, final String bottom) {
+            onUi("setBarColors", new Runnable() { // (all of it in onUi, which catches what it throws, as the other methods)
                 @Override
                 public void run() {
+                    int t = parseColor(top), b = parseColor(bottom);
+                    String kept = t != 0 && b != 0 ? String.format(java.util.Locale.ROOT, "#%06x,#%06x", t & 0xFFFFFF, b & 0xFFFFFF) : null;
                     loadBarColors(kept);
                     StateStore.save(MainActivity.this, "qalc.barcolors", kept);
                     applyColors();
