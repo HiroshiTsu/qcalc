@@ -1232,9 +1232,12 @@
     };
     bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null));
     // ((1.19.0) the small letters above the key with a theme (html.key-hints): what touching and holding it does, from the same
-    // action as bindPress above: its own (o.long, with o.hint: ÷ a/b, x y z t), or else the card of Learn (KEY_CARD))
+    // action as bindPress above: its own (o.long, with o.hint: ÷ a/b, x y z t), or else the card of Learn (KEY_CARD). Kept on the
+    // key (data-hint); the letters themselves are put in only while a theme shows them (syncKeyHints), so that the keys of the
+    // standard look are what they were (their text, their children))
     const hint = o.long ? o.hint : KEY_CARD[label] ? tr('Learn', '学ぶ') : null;
-    if (hint) b.append(el('span', { class: 'khint' + (o.long ? '' : ' learn'), 'aria-hidden': 'true', text: hint }));
+    if (hint) { b.dataset.hint = hint; if (!o.long) b.dataset.hintLearn = '1'; }
+    if (hint && document.documentElement.classList.contains('key-hints')) addKeyHint(b);
     return b;
   }
 
@@ -27561,9 +27564,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const on = !!activeSkin() && !document.documentElement.classList.contains('big-keys') && window.innerHeight >= 720
       && !(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches);
     document.documentElement.classList.toggle('key-hints', on);
+    syncKeyHints(on);
     if (on) fitKeyHints();
   }
-  // (each small letter within the room of its key and the gap beside it, 6 px apart from the next: smaller (9 px) when it does not fit,
+  // the letters of a key (from its data-hint), and all of them in or out of the keys
+  function addKeyHint(b) {
+    if (b.querySelector(':scope > .khint')) return;
+    b.append(el('span', { class: 'khint' + (b.dataset.hintLearn ? ' learn' : ''), 'aria-hidden': 'true', text: b.dataset.hint }));
+  }
+  function syncKeyHints(on) {
+    for (const b of document.querySelectorAll('.key[data-hint]')) {
+      if (on) addKeyHint(b);
+      else { const h = b.querySelector(':scope > .khint'); if (h) h.remove(); }
+    }
+  }
+  // (each small letter within the room of its key and the gap beside it, 4 px apart from the next: smaller (9 px) when it does not fit,
   // and not shown when it still does not (the narrow keys of the row of x , a=b → on a narrow phone in a language with a long word))
   function fitKeyHints() {
     for (const h of document.querySelectorAll('.khint')) {
@@ -27571,7 +27586,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const k = h.parentElement;
       if (!k || !k.getClientRects().length) continue;
       const row = k.parentElement, gap = row ? parseFloat(getComputedStyle(row).columnGap) || 0 : 0;
-      const room = k.getBoundingClientRect().width + gap - 6;
+      const room = k.getBoundingClientRect().width + gap - 4;
       const r = document.createRange(); r.selectNodeContents(h);
       if (r.getBoundingClientRect().width <= room) continue;
       h.classList.add('tight');
