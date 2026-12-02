@@ -151,11 +151,6 @@
     "The chips at the top of the screen: the angle, exact or approximate, the base, the digits": "畫面上方的按鈕：角度、精確或近似、進位、位數",
     "Where it is": "在哪裡",
     // (1.18.0) the card of what is new in 1.18, with Try it
-    "Learn: the math of each calculation: 72 cards by level, also from a key touched and held, 📖 in the lists and \"?\" in a tool": "學習：每個計算的數學：依階段分類的 72 張卡片，也可長按按鍵、從清單的 📖 和工具的「?」開啟",
-    "Steps of the working of an equation or a derivative, line by line with the reasons, each line checked by the engine": "方程式與微分的計算過程：逐行附上理由，每一行都經引擎確認",
-    "Practice problems at three levels (equations and derivatives): the engine checks your answer": "三個難度的練習題（方程式與微分）：答案由引擎判定",
-    "Physics formulas: 46 formulas of high-school physics, with units and checks": "物理公式：46 條高中物理公式，附單位與檢查",
-    "Learn by moving: seven graphs to move with sliders (a quadratic, a tangent, rectangles that come near an integral …)": "動手學習：用滑桿移動的 7 個圖形（二次函數、切線、逐漸接近積分的長方形等）",
     "Check with units: under an answer with units, its quantity and the answer in SI units": "用單位檢查：帶單位的答案下方顯示量的名稱和以 SI 單位表示的答案",
     "What is new in 1.18 (user manual) ›": "1.18 的新功能（說明書）›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life

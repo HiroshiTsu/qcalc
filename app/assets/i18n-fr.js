@@ -150,11 +150,6 @@
     "The chips at the top of the screen: the angle, exact or approximate, the base, the digits": "Les puces en haut de l’écran : angle, exact ou approché, base, chiffres",
     "Where it is": "Où c’est",
     // (1.18.0) the card of what is new in 1.18, with Try it
-    "Learn: the math of each calculation: 72 cards by level, also from a key touched and held, 📖 in the lists and \"?\" in a tool": "Apprendre : les maths de chaque calcul : 72 cartes par niveau, aussi en maintenant une touche, avec 📖 dans les listes et « ? » dans un outil",
-    "Steps of the working of an equation or a derivative, line by line with the reasons, each line checked by the engine": "Étapes du calcul d’une équation ou d’une dérivée, ligne par ligne avec les raisons, chaque ligne vérifiée par le moteur",
-    "Practice problems at three levels (equations and derivatives): the engine checks your answer": "Exercices sur trois niveaux (équations et dérivées) : le moteur vérifie votre réponse",
-    "Physics formulas: 46 formulas of high-school physics, with units and checks": "Formules de physique : 46 formules de physique du lycée, avec unités et vérifications",
-    "Learn by moving: seven graphs to move with sliders (a quadratic, a tangent, rectangles that come near an integral …)": "Apprendre en bougeant : sept graphiques à bouger avec des curseurs (une parabole, une tangente, des rectangles qui s’approchent d’une intégrale…)",
     "Check with units: under an answer with units, its quantity and the answer in SI units": "Vérifier avec les unités : sous un résultat avec unités, sa grandeur et le résultat en unités SI",
     "What is new in 1.18 (user manual) ›": "Nouveautés de la 1.18 (manuel) ›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life
