@@ -151,8 +151,6 @@
     "The chips at the top of the screen: the angle, exact or approximate, the base, the digits": "畫面上方的按鈕：角度、精確或近似、進位、位數",
     "Where it is": "在哪裡",
     // (1.18.0) the card of what is new in 1.18, with Try it
-    "Check with units: under an answer with units, its quantity and the answer in SI units": "用單位檢查：帶單位的答案下方顯示量的名稱和以 SI 單位表示的答案",
-    "What is new in 1.18 (user manual) ›": "1.18 的新功能（說明書）›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life
     "Work and life": "工作與生活",
     // (1.18.0, ⑥) Learn: the levels, the search, the parts of a card, the cards made from the lists, "?" and 📖
@@ -2209,7 +2207,6 @@
     "The calculation took too long: only part of the graph was calculated": "計算花費的時間太長：只算出部分圖形",
     "The calculation was stopped": "已停止計算",
     "The calculus keys (d/dx, ∫, lim, Σ …) open a form with boxes where the mathematics is written: the limits above and below ∫, the variable under lim. Tap a box (or \"Next box ▶\") and type with the keys; the result is shown at once. \"Insert\" puts the expression into the input field.": "微積分按鍵（d/dx、∫、lim、Σ…）會開啟一個表單，各欄依數學式的寫法排列：∫ 的上下是上限與下限，lim 下方是變數。點一下某欄（或按「下一欄 ▶」）再用按鍵輸入，結果會立即顯示。「插入」會把運算式放進輸入欄。",
-    "The color of the keys and the highlights, in the light and the dark theme": "按鍵與強調顯示的顏色（淺色與深色主題皆適用）",
     "The date 100 days from today": "100 天後的日期",
     "The definition of {0} was taken back": "已取消 {0} 的定義",
     "The derivative at x = 2 (the fourth argument is the value of x)": "x = 2 處的導數（第四個引數是 x 的值）",

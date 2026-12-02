@@ -150,8 +150,6 @@
     "The chips at the top of the screen: the angle, exact or approximate, the base, the digits": "화면 위쪽의 버튼: 각도·정확/근사·진법·자릿수",
     "Where it is": "있는 곳",
     // (1.18.0) the card of what is new in 1.18, with Try it
-    "Check with units: under an answer with units, its quantity and the answer in SI units": "단위로 확인하기: 단위가 있는 답 아래에 양의 이름과 SI 단위로 쓴 답",
-    "What is new in 1.18 (user manual) ›": "1.18의 새 기능(설명서) ›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life
     "Work and life": "일과 생활",
     // (1.18.0, ⑥) Learn: the levels, the search, the parts of a card, the cards made from the lists, "?" and 📖
@@ -2208,7 +2206,6 @@
     "The calculation took too long: only part of the graph was calculated": "시간이 너무 오래 걸려 일부만 계산했습니다",
     "The calculation was stopped": "계산을 중단했습니다",
     "The calculus keys (d/dx, ∫, lim, Σ …) open a form with boxes where the mathematics is written: the limits above and below ∫, the variable under lim. Tap a box (or \"Next box ▶\") and type with the keys; the result is shown at once. \"Insert\" puts the expression into the input field.": "미적분 키(d/dx, ∫, lim, Σ 등)를 누르면 수식 모양으로 칸이 놓인 입력 양식이 열립니다(∫의 위아래에 위끝·아래끝, lim 아래에 변수 등). 칸을 탭하거나 ‘다음 칸 ▶’으로 골라 키로 입력하면 결과가 바로 표시됩니다. ‘식에 넣기’로 입력란에 들어갑니다.",
-    "The color of the keys and the highlights, in the light and the dark theme": "키와 강조 표시의 색(밝게·어둡게 모두)",
     "The date 100 days from today": "100일 뒤의 날짜",
     "The definition of {0} was taken back": "{0}의 정의를 취소했습니다",
     "The derivative at x = 2 (the fourth argument is the value of x)": "x = 2에서의 미분계수(네 번째 인수가 x의 값)",

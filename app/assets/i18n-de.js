@@ -150,8 +150,6 @@
     "The chips at the top of the screen: the angle, exact or approximate, the base, the digits": "Die Chips oben auf dem Bildschirm: Winkel, exakt oder näherungsweise, Zahlensystem, Stellen",
     "Where it is": "Wo es ist",
     // (1.18.0) the card of what is new in 1.18, with Try it
-    "Check with units: under an answer with units, its quantity and the answer in SI units": "Mit Einheiten prüfen: unter einem Ergebnis mit Einheiten seine Größe und das Ergebnis in SI-Einheiten",
-    "What is new in 1.18 (user manual) ›": "Neu in 1.18 (Handbuch) ›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life
     "Work and life": "Beruf und Alltag",
     // (1.18.0, ⑥) Learn: the levels, the search, the parts of a card, the cards made from the lists, "?" and 📖
@@ -2205,7 +2203,6 @@
     "The calculation took too long: only part of the graph was calculated": "Die Rechnung dauerte zu lange: Nur ein Teil des Graphen wurde berechnet",
     "The calculation was stopped": "Die Rechnung wurde abgebrochen",
     "The calculus keys (d/dx, ∫, lim, Σ …) open a form with boxes where the mathematics is written: the limits above and below ∫, the variable under lim. Tap a box (or \"Next box ▶\") and type with the keys; the result is shown at once. \"Insert\" puts the expression into the input field.": "Die Analysis-Tasten (d/dx, ∫, lim, Σ …) öffnen ein Formular mit Feldern dort, wo die Mathematik geschrieben wird: die Grenzen über und unter ∫, die Variable unter lim. Tippe auf ein Feld (oder „Nächstes Feld ▶“) und tippe mit den Tasten; das Ergebnis erscheint sofort. „Einfügen“ setzt den Ausdruck ins Eingabefeld.",
-    "The color of the keys and the highlights, in the light and the dark theme": "Die Farbe der Tasten und Hervorhebungen, im hellen und im dunklen Design",
     "The date 100 days from today": "Das Datum in 100 Tagen",
     "The definition of {0} was taken back": "Die Definition von {0} wurde zurückgenommen",
     "The derivative at x = 2 (the fourth argument is the value of x)": "Die Ableitung bei x = 2 (das vierte Argument ist der Wert von x)",

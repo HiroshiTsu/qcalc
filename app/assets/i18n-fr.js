@@ -150,8 +150,6 @@
     "The chips at the top of the screen: the angle, exact or approximate, the base, the digits": "Les puces en haut de l’écran : angle, exact ou approché, base, chiffres",
     "Where it is": "Où c’est",
     // (1.18.0) the card of what is new in 1.18, with Try it
-    "Check with units: under an answer with units, its quantity and the answer in SI units": "Vérifier avec les unités : sous un résultat avec unités, sa grandeur et le résultat en unités SI",
-    "What is new in 1.18 (user manual) ›": "Nouveautés de la 1.18 (manuel) ›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life
     "Work and life": "Travail et vie courante",
     // (1.18.0, ⑥) Learn: the levels, the search, the parts of a card, the cards made from the lists, "?" and 📖
@@ -2205,7 +2203,6 @@
     "The calculation took too long: only part of the graph was calculated": "Le calcul a pris trop de temps : seule une partie du graphique a été calculée",
     "The calculation was stopped": "Le calcul a été arrêté",
     "The calculus keys (d/dx, ∫, lim, Σ …) open a form with boxes where the mathematics is written: the limits above and below ∫, the variable under lim. Tap a box (or \"Next box ▶\") and type with the keys; the result is shown at once. \"Insert\" puts the expression into the input field.": "Les touches d’analyse (d/dx, ∫, lim, Σ…) ouvrent un formulaire dont les cases sont placées comme on écrit les mathématiques : les bornes au-dessus et au-dessous de ∫, la variable sous lim. Touchez une case (ou « Case suivante ▶ ») et tapez avec les touches ; le résultat s’affiche aussitôt. « Insérer » met l’expression dans le champ de saisie.",
-    "The color of the keys and the highlights, in the light and the dark theme": "La couleur des touches et des surlignages, en thème clair et sombre",
     "The date 100 days from today": "La date dans 100 jours",
     "The definition of {0} was taken back": "La définition de {0} a été annulée",
     "The derivative at x = 2 (the fourth argument is the value of x)": "La dérivée en x = 2 (le quatrième argument est la valeur de x)",

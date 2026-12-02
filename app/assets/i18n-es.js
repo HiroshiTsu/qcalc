@@ -162,8 +162,6 @@
     "The chips at the top of the screen: the angle, exact or approximate, the base, the digits": "Los chips de la parte superior: ángulo, exacto o aproximado, base, dígitos",
     "Where it is": "Dónde está",
     // (1.18.0) the card of what is new in 1.18, with Try it
-    "Check with units: under an answer with units, its quantity and the answer in SI units": "Comprobar con unidades: bajo un resultado con unidades, su magnitud y el resultado en unidades del SI",
-    "What is new in 1.18 (user manual) ›": "Novedades de 1.18 (manual) ›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life
     "Work and life": "Trabajo y vida diaria",
     // (1.18.0, ⑥) Learn: the levels, the search, the parts of a card, the cards made from the lists, "?" and 📖
@@ -2217,7 +2215,6 @@
     "The calculation took too long: only part of the graph was calculated": "El cálculo tardó demasiado: solo se calculó una parte del gráfico",
     "The calculation was stopped": "Se detuvo el cálculo",
     "The calculus keys (d/dx, ∫, lim, Σ …) open a form with boxes where the mathematics is written: the limits above and below ∫, the variable under lim. Tap a box (or \"Next box ▶\") and type with the keys; the result is shown at once. \"Insert\" puts the expression into the input field.": "Las teclas de cálculo (d/dx, ∫, lim, Σ …) abren un formulario con casillas dispuestas como se escribe en matemáticas: los límites arriba y abajo de ∫, la variable debajo de lim. Toca una casilla (o \"Siguiente ▶\") y escribe con las teclas; el resultado se muestra al instante. \"Insertar\" pone la expresión en el campo de entrada.",
-    "The color of the keys and the highlights, in the light and the dark theme": "El color de las teclas y los resaltados, en el tema claro y en el oscuro",
     "The date 100 days from today": "La fecha dentro de 100 días",
     "The definition of {0} was taken back": "Se deshizo la definición de {0}",
     "The derivative at x = 2 (the fourth argument is the value of x)": "La derivada en x = 2 (el cuarto argumento es el valor de x)",
