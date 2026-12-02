@@ -109,6 +109,12 @@ public class MainActivity extends Activity {
     private int saveGen;
     /** The page's setting "Light or dark": "system" (the phone's setting), "light" or "dark". */
     private volatile String appearance = "system";
+    /**
+     * (1.19.0) The colours of the system bars of a theme of the page (the top and the bottom of its background), or 0 for the
+     * standard look (then the colours of "Light or dark" below). The page tells them (setBarColors); they are kept for the next
+     * start (StateStore "qalc.barcolors"), so that the window has them from its first frame.
+     */
+    private volatile int skinStatus = 0, skinNav = 0;
     /** The view behind the page; its colour shows behind the navigation bar. */
     private FrameLayout root;
     /** The language of the app (see Lang), once the page has asked for it (QalcNative.startLang). */
@@ -141,6 +147,7 @@ public class MainActivity extends Activity {
             Log.i(TAG, "startup: onCreate " + (createdAt - android.os.Process.getStartElapsedRealtime()) + " ms after the process started");
         }
         appearance = savedAppearance();
+        loadBarColors(StateStore.load(this, "qalc.barcolors"));
         // opened from the widget, a shortcut of the icon or the tile; not when the system makes the
         // activity again or it is opened from the list of recent apps (the same intent once more)
         if (savedInstanceState == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
@@ -614,18 +621,61 @@ public class MainActivity extends Activity {
     }
 
     private int backgroundColor() {
+        if (skinNav != 0) return skinNav;
         return isDark() ? Color.rgb(18, 20, 24) : Color.rgb(246, 247, 249);
     }
 
-    /** Same colour as the top bar of the page. */
+    /** Same colour as the top bar of the page (with a theme: the top of its background). */
     private int statusBarColor() {
+        if (skinStatus != 0) return skinStatus;
         return isDark() ? Color.rgb(28, 31, 38) : Color.rgb(255, 255, 255);
     }
 
-    /** Same colour as the keypad area; dark icons on a light bar exist from Android 8.0. */
+    /**
+     * Same colour as the keypad area (with a theme: the bottom of its background); dark icons on a light bar exist from
+     * Android 8.0, so before it a light colour of a theme is made darker, for the white icons.
+     */
     private int navigationBarColor() {
+        if (skinNav != 0) return isLight(skinNav) && Build.VERSION.SDK_INT < 26 ? darker(skinNav) : skinNav;
         boolean lightNav = !isDark() && Build.VERSION.SDK_INT >= 26;
         return lightNav ? Color.rgb(246, 247, 249) : Color.rgb(18, 20, 24);
+    }
+
+    /** Whether a colour is light (dark icons on it): its relative luminance above 0.4. */
+    static boolean isLight(int c) {
+        double r = lin(Color.red(c)), g = lin(Color.green(c)), b = lin(Color.blue(c));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4;
+    }
+
+    private static double lin(int v) {
+        double c = v / 255.0;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+
+    /** A colour at 45 % of its brightness (a light bar of a theme before Android 8.0). */
+    static int darker(int c) {
+        return Color.rgb(Color.red(c) * 45 / 100, Color.green(c) * 45 / 100, Color.blue(c) * 45 / 100);
+    }
+
+    /** "#rrggbb,#rrggbb" (the top, the bottom) as kept, or null or anything else for the standard look. */
+    private void loadBarColors(String kept) {
+        skinStatus = 0;
+        skinNav = 0;
+        if (kept == null) return;
+        String[] p = kept.split(",", -1);
+        if (p.length != 2) return;
+        int top = parseColor(p[0]), bottom = parseColor(p[1]);
+        if (top == 0 || bottom == 0) return;
+        skinStatus = top;
+        skinNav = bottom;
+    }
+
+    /** "#rrggbb" → an opaque colour, or 0 when it is not one. */
+    static int parseColor(String s) {
+        if (s == null) return 0;
+        s = s.trim();
+        if (!s.matches("#[0-9a-fA-F]{6}")) return 0;
+        return 0xFF000000 | Integer.parseInt(s.substring(1), 16);
     }
 
     /**
@@ -655,8 +705,10 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     private void applySystemBarColors() {
         Window w = getWindow();
-        boolean dark = isDark();
-        boolean lightNav = !dark && Build.VERSION.SDK_INT >= 26;
+        // (1.19.0) the icons dark on a light bar, light on a dark one: from the colours of the bars (those of a theme, or of
+        // "Light or dark", which give the same as before)
+        boolean dark = !isLight(statusBarColor());
+        boolean lightNav = isLight(navigationBarColor()) && Build.VERSION.SDK_INT >= 26;
         // ((1.18.3) edge to edge on every version: the bars are see-through, the views behind them give the colour)
         if (Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(false);
         if (Build.VERSION.SDK_INT >= 30) {
@@ -1164,6 +1216,24 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     openExternal(url);
+                }
+            });
+        }
+
+        /**
+         * (1.19.0) The page's theme: the colours of the system bars ("#rrggbb" each: the top and the bottom of the theme's
+         * background), or two empty strings for the standard look. Kept for the next start.
+         */
+        @JavascriptInterface
+        public void setBarColors(String top, String bottom) {
+            final int t = parseColor(top), b = parseColor(bottom);
+            final String kept = t != 0 && b != 0 ? String.format(java.util.Locale.ROOT, "#%06x,#%06x", t & 0xFFFFFF, b & 0xFFFFFF) : null;
+            onUi("setBarColors", new Runnable() {
+                @Override
+                public void run() {
+                    loadBarColors(kept);
+                    StateStore.save(MainActivity.this, "qalc.barcolors", kept);
+                    applyColors();
                 }
             });
         }

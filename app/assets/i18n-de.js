@@ -1,6 +1,31 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
+    "Black & Gold": "Schwarz & Gold",
+    "Silver": "Silber",
+    "Navy": "Marineblau",
+    "Rose gold": "Roségold",
+    "Retro": "Retro",
+    "Carbon": "Carbon",
+    "Learn": "Lernen",
+    "Theme": "Design",
+    "The look of the whole calculator: the keys, their places and the calculations stay the same": "Das Aussehen des ganzen Rechners: die Tasten, ihre Plätze und die Rechnungen bleiben gleich",
+    "With a theme other than Standard, the colors of the theme are used": "Bei einem anderen Design als Standard gelten die Farben des Designs",
+    "The color of the keys and the highlights of the Standard theme, in the light and the dark look": "Die Farbe der Tasten und Hervorhebungen im Design Standard, hell und dunkel",
+    " (recommended)": " (empfohlen)",
+    "Themes are a QCalc Pro feature": "Designs sind eine Funktion von QCalc Pro",
+    "Light or dark as set below": "Hell oder dunkel wie unten eingestellt",
+    "You can choose a theme": "Du kannst ein Design wählen",
+    "Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)": "Sechs edle Looks für den ganzen Rechner, etwa Schwarz & Gold (QCalc Pro)",
+    "Take a look": "Ansehen",
+    "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "Edle Designs (QCalc Pro): sechs Looks für den ganzen Rechner: Schwarz & Gold, Silber, Marineblau, Roségold, Retro und Carbon",
+    "See the themes": "Designs ansehen",
+    "Corrected: the horsepower and the millimetre of mercury have their exact values (745.69987158227022 W, 133.322387415 Pa)": "Korrigiert: Pferdestärke (hp) und Millimeter Quecksilbersäule haben ihre genauen Werte (745,69987158227022 W, 133,322387415 Pa)",
+    "What is new in 1.19 (user manual) ›": "Neu in 1.19 (Handbuch) ›",
+    "6 luxury themes": "6 edle Designs",
+    "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "Das Aussehen des ganzen Rechners: Schwarz & Gold, Silber, Marineblau, Roségold, Retro oder Carbon",
+    "A calculator that looks the way you like, the keys where they were": "Ein Rechner, der aussieht, wie du magst – die Tasten bleiben, wo sie sind",
     // (1.18.3, the owner's request of 12-01 14:04) a line that crosses itself on the axis (the figure 8): loop by loop
     "The line crosses itself on the axis: cut there into loops, each turned, the solids added": "Die Linie schneidet sich auf der Achse: dort in Schleifen geteilt, jede gedreht, die Körper addiert",
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "Die Linie schneidet sich auf der Achse: dort in Schleifen geteilt, jede gedreht; die Schleifen ergeben denselben Körper, der einmal gezählt wird",

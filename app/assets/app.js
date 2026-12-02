@@ -272,7 +272,7 @@
     pnl: 'pnl', avgcost: 'avg-cost', margin: 'margin', possize: 'position-size', yield: 'yield', carry: 'carry', fxstock: 'fx-stock'
   };
   const PRO_HELP = {
-    precision: 'results', '3d': 'graph-3d', themes: 'settings', export: 'history', tables: 'loan', tank_heads: 'tank-heads',
+    precision: 'results', '3d': 'graph-3d', themes: 'settings', skins: 'themes', export: 'history', tables: 'loan', tank_heads: 'tank-heads',
     profile: 'profile', stl: 'stl', share_pro: 'share', notes: 'notes', enclosed: 'area-length', tanks: 'tanks',
     revolution: 'solid', regions: 'volume-3d', sections: 'measured', history_tools: 'history', memkeys: 'memory-keys',
     cross_sections: 'cross-sections', rev_lines: 'solid', everyday: 'price', convert: 'convert', quick: 'widget', stats: 'stats', stats_fit: 'stats', trading: 'margin', notes_table: 'notes-table', physics_own: 'physics', practice_print: 'practice'
@@ -356,7 +356,7 @@
     angle: 'rad', approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1, time_limit: 20, math_view: true,
     base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect',
     grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, show_units: true, haptics: true, auto_ans: true, auto_rates: true,
-    text_size: 'normal', lang: 'en', theme: 'blue', appearance: 'system', numfmt: 'auto', memkeys: false, next_steps: true, arg_hints: true,
+    text_size: 'normal', lang: 'en', theme: 'blue', skin: 'standard', appearance: 'system', numfmt: 'auto', memkeys: false, next_steps: true, arg_hints: true,
     wrap: 'edge', wrap_chars: 80 // (1.16.3, F1)
   };
   // size of the text in the history, the input field and the preview (setting "Text size")
@@ -1129,7 +1129,7 @@
   const PAGES = {
     num: [
       ['(', { ins: '(' }], [')', { ins: ')' }], ['%', { ins: '%' }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['AC', { act: 'clear', cls: 'ctl' }],
-      ['7'], ['8'], ['9'], ['÷', { ins: '÷', op: true, cls: 'op has-more', long: () => insert(FRACTION, 0, false), title: tr('Divide (touch and hold for a fraction □/□)', '割る（長押しで分数 □/□）') }], ['xʸ', { ins: '^', op: true, cls: 'op' }],
+      ['7'], ['8'], ['9'], ['÷', { ins: '÷', op: true, cls: 'op has-more', long: () => insert(FRACTION, 0, false), hint: 'a/b', title: tr('Divide (touch and hold for a fraction □/□)', '割る（長押しで分数 □/□）') }], ['xʸ', { ins: '^', op: true, cls: 'op' }],
       ['4'], ['5'], ['6'], ['×', { ins: '×', op: true, cls: 'op' }], ['√', { ins: '√()', back: 1, cls: 'op' }],
       ['1'], ['2'], ['3'], ['−', { ins: '−', cls: 'op' }], ['π', { ins: 'π', cls: 'op' }],
       ['0'], ['.'], ['E', { ins: 'E', label: '×10ⁿ', small: true }], ['+', { ins: '+', op: true, cls: 'op' }], ['=', { act: 'eq', cls: 'eq' }]
@@ -1178,7 +1178,7 @@
   const PLAIN_VARS = ['x', 'y', 'z', 'n'];
   const varText = (l) => (PLAIN_VARS.indexOf(l) >= 0 || l[0] === '\\' ? l : '\\' + l);
   const TOOLBAR = [
-    ['x', { ins: 'x', long: () => openVarPop(), cls: 'has-more', title: tr('x (touch and hold for y, z, t and other letters)', 'x（長押しで y・z・t などの文字）') }], [',', { ins: ', ' }], ['a=b', { ins: ' = ', title: tr('Equals sign (for equations)', '等号（方程式の = を入力）') }], ['→', { ins: ' to ', op: true, title: tr('Convert units or number bases (to)', '単位・進数の変換') }],
+    ['x', { ins: 'x', long: () => openVarPop(), cls: 'has-more', hint: 'y z t', title: tr('x (touch and hold for y, z, t and other letters)', 'x（長押しで y・z・t などの文字）') }], [',', { ins: ', ' }], ['a=b', { ins: ' = ', title: tr('Equals sign (for equations)', '等号（方程式の = を入力）') }], ['→', { ins: ' to ', op: true, title: tr('Convert units or number bases (to)', '単位・進数の変換') }],
     ['ans', { ins: 'ans' }], ['⌨', { act: 'kbd', id: 'k-kbd' }], ['◀', { act: 'left', repeat: true }], ['▶', { act: 'right', repeat: true }]
   ];
   // ((1.18.0, ⑥) the keys whose touch and hold opens the card of "The math of this calculation"; ÷ and x keep theirs)
@@ -1231,6 +1231,10 @@
       else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op);
     };
     bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null));
+    // ((1.19.0) the small letters above the key with a theme (html.key-hints): what touching and holding it does, from the same
+    // action as bindPress above: its own (o.long, with o.hint: ÷ a/b, x y z t), or else the card of Learn (KEY_CARD))
+    const hint = o.long ? o.hint : KEY_CARD[label] ? tr('Learn', '学ぶ') : null;
+    if (hint) b.append(el('span', { class: 'khint' + (o.long ? '' : ' learn'), 'aria-hidden': 'true', text: hint }));
     return b;
   }
 
@@ -1358,6 +1362,7 @@
     kp.classList.toggle('kb-compact', on);
     kp.classList.toggle('tb-open', open);
     document.documentElement.classList.toggle('big-keys', on);
+    try { applyKeyHints(); } catch (e) { } // ((1.19.0) no small letters with the compact keys; at the start the themes come later: applyTheme)
     t.hidden = !on;
     t.setAttribute('aria-expanded', String(open));
     t.classList.toggle('on', open);
@@ -2789,6 +2794,7 @@
     clearInterval(busyTimer);
     clearInterval(cancelTimer);
     // (feature/ratings, In-App Review: no error just before)
+    const hadCalcErr = REVIEW.calcErr; // ((1.19.0) the card of the themes: not just after an error)
     REVIEW.calcErr = !r.ok || !!r.timeout || !r.result;
     if ((!r.ok && r.code !== 'cancelled') || r.timeout) REVIEW.err = true;
     if (!r.ok) {
@@ -2829,9 +2835,10 @@
       if (sessionEntries.size > 20) sessionEntries.delete(sessionEntries.keys().next().value);
     }
     closeNews();
+    closeSkinTip(); // ((1.19.0) the card of the themes goes with the next calculation)
     if (kept) releaseKept('clear'); // ((1.17.1) a line made by a button (given) after a kept one)
     history.push(entry);
-    if (!entry.msgs.some((m) => m && m.type === 'error')) countGoodAnswer();
+    if (!entry.msgs.some((m) => m && m.type === 'error')) { countGoodAnswer(); setTimeout(() => maybeSkinTip(hadCalcErr), 400); }
     const over = history.length > 300;
     // the line that goes: the oldest one without a star
     const gone = over ? history.findIndex((x) => !(x && x.star)) : -1;
@@ -21615,7 +21622,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // steps of money, Keep in the history and Copy of the tools, a history file read back)
   // (1.18.0, the owner's request of 11-29 19:40: a calculator to study math and physics with: a card with Try it for each part
   // (④ the check with units, ③ Learn by moving, ② the physics formulas, ① the steps, ⑤ the practice problems, ⑥ Learn))
-  const NEWS_VERSION = '1.18';
+  // (1.19.0, the owner's request of 12-02 21:33, 3: the themes first, with a button that opens Settings at Theme)
+  const NEWS_VERSION = '1.19';
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
   // tool on its distributions, on one column (histogram) and on two (the curves))
@@ -21624,21 +21632,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
-    // (Try it: Learn, its levels)
-    ['📖', tr('Learn: the math of each calculation: 72 cards by level, also from a key touched and held, 📖 in the lists and "?" in a tool',
-      '学ぶ（計算の数学）：段階別のカード 72 枚。キーの長押し・一覧の 📖・道具の「？」からも'), () => openLearn()],
-    // (Try it: an equation worked out, then its steps)
-    ['🪜', tr('Steps of the working of an equation or a derivative, line by line with the reasons, each line checked by the engine',
-      '方程式と微分の途中式：1 行ずつ理由つきで。どの行もエンジンで確かめます'),
-      async () => { setExpr('x^2 − 5x + 6 = 0'); focusExpr(); await commit(); const h = history[history.length - 1]; if (h && /= *0$/.test(h.expr)) openSteps(h); }],
-    ['✏️', tr('Practice problems at three levels (equations and derivatives): the engine checks your answer', '練習問題（方程式と微分、3 段階）：答えはエンジンが判定します'), () => openPracticeTool()],
-    ['🧲', tr('Physics formulas: 46 formulas of high-school physics, with units and checks', '物理の公式：高校物理の 46 の公式を、単位と確かめつきで'), () => openPhysicsTool()],
-    // (Try it: the first graph of the row, the quadratic with its vertex)
-    ['🎚', tr('Learn by moving: seven graphs to move with sliders (a quadratic, a tangent, rectangles that come near an integral …)', '動かして学ぶ：スライダーで動かす 7 つのグラフ（二次関数、接線、積分に近づく長方形など）'),
-      () => drawLesson2d(LESSONS2D[0])],
-    // (Try it: an answer with units, its quantity and the SI form under it)
-    ['📐', tr('Check with units: under an answer with units, its quantity and the answer in SI units', '単位で確かめる：単位のある答えの下に、量の名前と SI 単位での答え'),
-      () => { setExpr('5 kg × 9.8 m/s^2'); focusExpr(); commit(); }]
+    ['🎨', tr('Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon',
+      '高級テーマ（QCalc Pro）：電卓全体の見た目を 6 種類から。ブラック＆ゴールド・シルバー・ネイビー・ローズゴールド・レトロ・カーボン'), () => openThemes(), tr('See the themes', 'テーマを見る')],
+    // (Try it: the horsepower in watts)
+    ['🔧', tr('Corrected: the horsepower and the millimetre of mercury have their exact values (745.69987158227022 W, 133.322387415 Pa)',
+      '直したこと：馬力と水銀柱ミリメートルの値を正確にしました（745.69987158227022 W、133.322387415 Pa）'), () => { setExpr('1 hp to W'); focusExpr(); commit(); }]
   ].filter(Boolean);
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
@@ -21650,12 +21648,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const card = el('div', { class: 'news-card', role: 'region', 'aria-label': tr('What is new', '新しい機能') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: tr('New in this version', 'この版の新しい機能') }),
       el('button', { class: 'icon-btn news-x', type: 'button', 'aria-label': tr('Close', '閉じる'), text: '×', onclick: () => closeNews() })));
-    for (const [ico, text, run] of NEWS()) {
+    for (const [ico, text, run, btn] of NEWS()) {
       card.append(el('div', { class: 'news-row' }, el('span', { class: 'ico', text: ico, 'aria-hidden': 'true' }), el('span', { class: 'news-x-t', text }),
-        el('button', { class: 'btn news-try', type: 'button', text: tr('Try it', '試す'), 'aria-label': tr('Try it', '試す') + ': ' + text, onclick: () => { closeNews(); run(); } })));
+        el('button', { class: 'btn news-try', type: 'button', text: btn || tr('Try it', '試す'), 'aria-label': (btn || tr('Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.18 (user manual) ›', '1.18 の新しい機能（説明書）›') }, () => openManual('new-1-18'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.19 (user manual) ›', '1.19 の新しい機能（説明書）›') }, () => openManual('new-1-18'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)
@@ -26360,14 +26358,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['grouping', tr('Digit grouping (1,000)', '3桁ごとに区切る'), 'bool'],
       ['math_view', tr('Math notation for expressions and results', '式と結果を数式の形で表示'), 'bool',
         tr('Fractions, powers, roots, integrals and the like: the expression above the input field, and results', '分数・べき乗・根号・積分などを、入力欄の上の式と結果に使います')],
-      ['appearance', tr('Light or dark', 'ライト／ダーク'), [['system', tr('Same as the phone', '端末の設定と同じ')], ['light', tr('Light', 'ライト')], ['dark', tr('Dark', 'ダーク')]]],
+      // ((1.19.0) the themes: tiles, the recommended first (QCalc Pro; Standard free))
+      ['skin', tr('Theme', 'テーマ'), 'skin', tr('The look of the whole calculator: the keys, their places and the calculations stay the same', '電卓全体の見た目です。キーの並びと計算は変わりません')],
+      ['appearance', tr('Light or dark', 'ライト／ダーク'), [['system', tr('Same as the phone', '端末の設定と同じ')], ['light', tr('Light', 'ライト')], ['dark', tr('Dark', 'ダーク')]],
+        tr('With a theme other than Standard, the colors of the theme are used', '標準以外のテーマを選んでいる間は、テーマの色を使います')],
       // (1.16.2, Z2) the history and the input field apart, each also with two fingers ("Custom (120%)" then)
       ['text_size_h', tr('Text size: history', '文字の大きさ：履歴'), 'textsize', tr('Also with two fingers on the history', '履歴の上で 2 本指でも変えられます')],
       ['text_size', tr('Text size: input field and result', '文字の大きさ：入力欄・結果'), 'textsize', tr('Also with two fingers on the input field', '入力欄の上で 2 本指でも変えられます')],
       // (1.16.3, F1) the wrapping of the history, the input field and "View whole"
       ['wrap', tr('Wrap', '折り返し'), 'wrap', tr('"After a number of characters": as many digits wide; it can be longer than the screen, and what goes past the right edge scrolls sideways. A matrix is not wrapped: it gets smaller or scrolls sideways',
         '「文字数で折り返す」は、数字の幅でその文字数のところで折り返します。右端より長くできます。はみ出た分は横にスクロールします。行列は折り返さず、小さくするか横にスクロールします')],
-      ['theme', tr('Color theme', '配色テーマ'), THEMES, tr('The color of the keys and the highlights, in the light and the dark theme', 'キーや強調表示の色（ライト・ダークの両方）')]
+      ['theme', tr('Color theme', '配色テーマ'), THEMES, tr('The color of the keys and the highlights of the Standard theme, in the light and the dark look', 'テーマが「標準」のときの、キーや強調表示の色（ライト・ダークの両方）')]
     ]],
     // (1.12.0, D7: "Digits of the tools" was here; feature/screen-digits: a row of "Digits shown by each tool")
     [tr('Input', '操作'), [
@@ -26419,7 +26420,30 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               .appendChild(el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' })).parentNode);
             continue;
           }
-          if (type === 'bool') {
+          if (type === 'skin') {
+            // ((1.19.0) the themes: a tile each, a small calculator in its theme, for everyone to see; choosing one of A–F needs
+            // QCalc Pro (the Pro sheet then, and nothing changes); the recommended one first, Standard (free) last)
+            const box = el('div', { class: 'skin-grid', role: 'radiogroup', 'aria-label': label });
+            const opts = [];
+            const face = skinFace;
+            const list = SKINS().map(([id, name]) => [id, name]).concat([['standard', tr('Standard', '標準')]]);
+            const mark = () => { const cur = activeSkin() || 'standard'; for (const o of opts) o.setAttribute('aria-checked', String(o.dataset.id === cur)); };
+            for (const [id, name] of list) {
+              const rec = id === 'black', pro = id !== 'standard';
+              const o = tapButton({ class: 'skin-opt', role: 'radio', 'data-id': id, 'aria-label': name + (rec ? tr(' (recommended)', '（おすすめ）') : '') + (pro && !hasPro() ? ' (QCalc Pro)' : '') }, () => {
+                if (pro && !hasPro()) { proPrompt(tr('Themes are a QCalc Pro feature', 'テーマは QCalc Pro の機能です'), 'skins'); return; }
+                S.skin = id; settingsChanged(); mark();
+              });
+              o.append(face(id), el('span', { class: 'st-name', text: name }));
+              if (rec) o.append(el('span', { class: 'st-badge', text: tr('Recommended', 'おすすめ') }));
+              if (id === 'standard') o.append(el('span', { class: 'st-note', text: tr('Light or dark as set below', '下のライト／ダークに合わせる') }));
+              opts.push(o); box.append(o);
+            }
+            mark();
+            p.skinMark = mark;
+            input = box;
+            input._box = box;
+          } else if (type === 'bool') {
             input = el('input', { type: 'checkbox' });
             input.checked = !!S[key];
             input.addEventListener('change', () => { S[key] = input.checked; settingsChanged(); });
@@ -26489,7 +26513,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             });
           }
           const name = el('div', { text: label });
-          if (key === 'theme' || key === 'precision') name.dataset.pro = '';
+          if (key === 'theme' || key === 'precision' || key === 'skin') name.dataset.pro = '';
           // the precision: "Back to the default (10)" beside it, only while it is not 10 (feature/screen-digits)
           let back = null;
           if (key === 'precision') {
@@ -26504,6 +26528,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }
           part.append(el(input._box ? 'div' : 'label', { class: 'setting' + (input._box ? (type === 'wrap' ? ' setting-wrap' : ' setting-ts') : '') },
             el('div', { class: 'lbl' }, name, sub ? el('div', { class: 's', text: sub }) : null), back ? el('div', { class: 'precision-box' }, input, back) : input._box || input));
+          if (type === 'skin') part.lastChild.classList.add('setting-skin');
           (p.inputs = p.inputs || {})[key] = input;
         }
         }
@@ -26550,6 +26575,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           for (const f of p.textShows || []) f(); // ((1.16.3) the sliders of the text sizes and the wrapping as they are now)
           if (p.precisionBack) p.precisionBack();
           if (p.digitsList) p.digitsList();
+          if (p.skinMark) p.skinMark(); // ((1.19.0) the theme chosen, also after QCalc Pro was bought)
         } }));
     });
     return p;
@@ -26821,6 +26847,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the Pro features that are not tools: icon, name, what it gives, key of the prompt
   const PRO_FIXED = () => [
+    ['✨', tr('6 luxury themes', '高級テーマ 6 種'), tr('The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon', '電卓全体の見た目を、ブラック＆ゴールド・シルバー・ネイビー・ローズゴールド・レトロ・カーボンから選べます'), 'skins'],
     ['🎯', tr('High precision', '高精度'), tr('Up to 200000 significant digits (free: up to 1000)', '有効桁数は最大 200000 桁（無料版は 1000 桁まで）'), 'precision'],
     ['🧊', tr('3D graphs', '3D グラフ'), tr('Surfaces z = f(x, y) and solids that you can turn with a finger, also a solid of revolution growing in 3D', '指で回せる曲面 z = f(x, y) と立体（回転体が 3D でできていく様子も）'), '3d'],
     ['🎨', tr('Color themes', '配色テーマ'), tr('Seven colors for the keys and the highlights, in the light and the dark theme', 'キーや強調表示を 7 色から選べます（ライト・ダークの両方）'), 'themes'],
@@ -26837,6 +26864,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     precision: tr('π or √2 to tens of thousands of digits', 'π や √2 を何万桁でも計算できます'),
     '3d': tr('Turn it with a finger and see it from every side', '指で回して、どの向きからでも見られます'),
     themes: tr('The keys and the highlights in the color you like', 'キーと強調の色を、好きな色にできます'),
+    skins: tr('A calculator that looks the way you like, the keys where they were', 'キーの並びはそのままに、好みの見た目の電卓に'),
     export: tr('Open the whole history in a spreadsheet', '履歴をまとめて表計算ソフトで開けます'),
     tables: tr('Use the loan and savings tables in a spreadsheet', 'ローンや積立の表を、表計算ソフトで使えます'),
     tank_heads: tr('Tanks with heads too: the amount of liquid from its level', '鏡板の付いたタンクでも、液面の高さから液量が分かります'),
@@ -26882,7 +26910,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the Pro features (the Pro panel): the fixed ones, the tools set to 'pro', and those still to come
   // ((1.17.0, item 8 of the list, the owner's choice of 11-29 00:30) the Pro features in the order of those most people use:
   // the 3D graphs first, high precision last (it was first)
-  const PRO_ORDER = ['3d', 'notes', 'notes_table', 'trading', 'stats_fit', 'physics_own', 'practice_print', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'precision'];
+  const PRO_ORDER = ['3d', 'skins', 'notes', 'notes_table', 'trading', 'stats_fit', 'physics_own', 'practice_print', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'precision'];
   function proFeatures() {
     const info = PRO_INFO();
     const gated = Object.keys(PRO_GATES).filter((k) => PRO_GATES[k] === 'pro' && info[k]).map((k) => info[k].concat([k]));
@@ -26956,6 +26984,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('div', {}, el('div', { class: 'n', text: name }), el('div', { class: 'muted', text: desc }),
           // ((1.17.0, item 8) the 3D view can be tried once for free, while it has not been)
           ...(key === '3d' && try3dLeft() ? [el('div', { class: 'pro-try', text: TRY3D_LINE() })] : []),
+          // ((1.19.0, the owner's request of 12-02 21:33, 2) the six themes in small, and Settings at Theme from them)
+          ...(key === 'skins' ? [tapButton({ class: 'pro-swatches', 'aria-label': tr('See the themes', 'テーマを見る') }, () => openThemes()).appendChild(
+            el('span', { class: 'pro-sw-row' }, ...SKINS().map(([id]) => skinFace(id)))).parentNode] : []),
           tapButton({ class: 'linkish pro-how', text: tr('How to use ›', '使い方 ›'), 'aria-label': tr('How to use ›', '使い方 ›') + ' ' + name }, () => openManual(PRO_HELP[key] || 'pro')))));
     }
     body.append(list, el('div', { class: 'form-hint', text: tr('Everything else in QCalc stays free.', 'そのほかの機能は、すべて無料のまま使えます。') }));
@@ -27466,11 +27497,76 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // The setting "Light or dark" (S.appearance): the phone's setting, or always light or dark. The app
   // colors the system bars to match: it reads the setting at its start and is told when it changes.
   let appearanceTold = S.appearance;
+  // ((1.19.0, the owner's request of 12-02 21:14) the themes: the look of the whole calculator (QCalc Pro; "Standard", the look of
+  // before, stays free and follows "Light or dark"). A theme has its own colors, light or dark whatever "Light or dark" says
+  // (the setting says so); its palette is in style.css (:root[data-skin]). [id, name, its base (the class "dark")]
+  const SKINS = () => [['black', tr('Black & Gold', 'ブラック＆ゴールド'), 'dark'], ['silver', tr('Silver', 'シルバー'), 'light'],
+    ['navy', tr('Navy', 'ネイビー'), 'dark'], ['rose', tr('Rose gold', 'ローズゴールド'), 'light'], ['retro', tr('Retro', 'レトロ'), 'dark'],
+    ['carbon', tr('Carbon', 'カーボン'), 'dark']];
+  const activeSkin = () => (hasPro() && SKINS().some(([v]) => v === S.skin) ? S.skin : '');
+  // a theme in small: a calculator with its display and a few keys, in its colors (style.css .skin-tile[data-skin])
+  function skinFace(id) {
+    return el('span', { class: 'skin-tile', 'data-skin': id, 'aria-hidden': 'true' },
+      el('span', { class: 'st-lcd', text: '= 6.2029' }),
+      el('span', { class: 'st-keys' }, ...[['n', '7'], ['n', '8'], ['n', '9'], ['o', '÷'], ['n', '1'], ['n', '2'], ['c', 'AC'], ['e', '=']].map(([c, t]) => el('i', { class: c, text: t }))));
+  }
+  // Settings at the setting "Theme" (the card of the themes, what is new, the Pro panel)
+  function openThemes() {
+    const p = openSettings();
+    const row = p && p.body && p.body.querySelector('.setting-skin');
+    if (row) requestAnimationFrame(() => row.scrollIntoView({ block: 'start' }));
+  }
+  // ((1.19.0, the owner's request of 12-02 21:33, 1) the card "You can choose a theme", once: when QCalc has become familiar (the
+  // third start or later), just after an answer that worked (not while typing: after =; not after an error), not on a day the
+  // review sheet was asked for, not with the card of what is new, and not when a theme is already used. A small calculator in
+  // Black & Gold, "Take a look" (Settings at Theme) and "Close"; it goes with the next calculation, like the card of what is new
+  let skinTip = null;
+  function closeSkinTip() { if (skinTip) { skinTip.remove(); skinTip = null; } }
+  function maybeSkinTip(hadErr) {
+    if (hadErr || skinTip || newsCard || activeSkin() || store.get('qalc.skintip', '')) return;
+    const r = reviewRec(), today = new Date().toDateString();
+    if ((Number(r.opens) || 0) < 3) return;
+    if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return;
+    if ($('#sheet').classList.contains('open')) return;
+    store.set('qalc.skintip', new Date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    const card = el('div', { class: 'news-card skin-tip', role: 'region', 'aria-label': tr('You can choose a theme', 'テーマを選べます') });
+    card.append(el('div', { class: 'skin-tip-row' }, skinFace('black'),
+      el('div', { class: 'skin-tip-t' }, el('div', { class: 'news-t' }, el('span', { text: tr('You can choose a theme', 'テーマを選べます') })),
+        el('div', { class: 'skin-tip-s', text: tr('Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)', 'ブラック＆ゴールドなど、電卓全体の見た目を 6 種類の高級テーマから（QCalc Pro）') }))),
+      el('div', { class: 'skin-tip-b' },
+        el('button', { class: 'btn primary skin-tip-see', type: 'button', text: tr('Take a look', '見てみる'), onclick: () => { closeSkinTip(); openThemes(); } }),
+        el('button', { class: 'btn skin-tip-close', type: 'button', text: tr('Close', '閉じる'), onclick: () => closeSkinTip() })));
+    skinTip = card;
+    histEl.append(card);
+    histEl.scrollTop = Math.max(0, card.offsetTop - histEl.offsetTop - 4);
+    pinHistHere();
+  }
+  let barsTold = null, skinShown = '';
+  // the colors of the system bars: those of the theme (the top and the bottom of its background), or '' for the standard look
+  // (the app's own colors then, with "Light or dark"); the app keeps them for its next start
+  function tellBars(skin) {
+    const css = getComputedStyle(document.documentElement);
+    const top = skin ? css.getPropertyValue('--sk-status').trim() : '', bottom = skin ? css.getPropertyValue('--sk-nav').trim() : '';
+    const key = top + ',' + bottom;
+    if (key === barsTold) return;
+    barsTold = key;
+    try { if (window.QalcNative && QalcNative.setBarColors) QalcNative.setBarColors(top, bottom); } catch (e) { }
+  }
+  // ((1.19.0) the small letters above the keys: with a theme, and only where the screen is high enough: not with large text
+  // (the compact keys of 1.12.0), not on a phone turned sideways, and not below 720 dp high (320 × 640: the history keeps its room))
+  function applyKeyHints() {
+    const on = !!activeSkin() && !document.documentElement.classList.contains('big-keys') && window.innerHeight >= 720
+      && !(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches);
+    document.documentElement.classList.toggle('key-hints', on);
+  }
+  window.addEventListener('resize', debounce(applyKeyHints, 120));
   function applyTheme() {
     let dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     try { if (window.QalcNative) dark = !!JSON.parse(QalcNative.appInfo()).dark; } catch (e) { }
     if (S.appearance === 'dark') dark = true;
     else if (S.appearance === 'light') dark = false;
+    const skin = activeSkin();
+    if (skin) dark = SKINS().find(([v]) => v === skin)[2] === 'dark';
     if (S.appearance !== appearanceTold) {
       appearanceTold = S.appearance;
       try { if (window.QalcNative && QalcNative.setAppearance) QalcNative.setAppearance(String(S.appearance)); } catch (e) { }
@@ -27478,11 +27574,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const root = document.documentElement;
     const was = root.classList.contains('dark');
     root.classList.toggle('dark', dark);
-    if (was !== dark) { draw(); draw3d(); } // graphs that are already drawn take the new colors
-    // the color theme (QCalc Pro); blue is the default of style.css
-    const theme = hasPro() && THEMES.some(([v]) => v === S.theme) && S.theme !== 'blue' ? S.theme : '';
+    // the color theme (QCalc Pro); blue is the default of style.css. ((1.19.0) not with a theme, which has its own colors)
+    const theme = !skin && hasPro() && THEMES.some(([v]) => v === S.theme) && S.theme !== 'blue' ? S.theme : '';
     if (theme) root.dataset.theme = theme; else delete root.dataset.theme;
+    if (skin) root.dataset.skin = skin; else delete root.dataset.skin;
+    if (was !== dark || skin !== skinShown) { skinShown = skin; draw(); draw3d(); } // graphs that are already drawn take the new colors
     root.classList.toggle('pro-locked', !hasPro()); // "PRO" marks on the locked features
+    tellBars(skin);
+    applyKeyHints();
   }
   // Update the exchange rates in the background when the app starts or is shown again (1.12.1): when they are more than an
   // hour old, at most one try an hour (also after a failed try), and not while roaming abroad or in Data

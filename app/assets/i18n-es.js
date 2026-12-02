@@ -13,6 +13,31 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
+    "Black & Gold": "Negro y oro",
+    "Silver": "Plata",
+    "Navy": "Azul marino",
+    "Rose gold": "Oro rosa",
+    "Retro": "Retro",
+    "Carbon": "Carbono",
+    "Learn": "Aprender",
+    "Theme": "Tema",
+    "The look of the whole calculator: the keys, their places and the calculations stay the same": "El aspecto de toda la calculadora: las teclas, su posición y los cálculos no cambian",
+    "With a theme other than Standard, the colors of the theme are used": "Con un tema distinto de Estándar, se usan los colores del tema",
+    "The color of the keys and the highlights of the Standard theme, in the light and the dark look": "El color de las teclas y de los resaltados del tema Estándar, en el aspecto claro y en el oscuro",
+    " (recommended)": " (recomendado)",
+    "Themes are a QCalc Pro feature": "Los temas son una función de QCalc Pro",
+    "Light or dark as set below": "Claro u oscuro según el ajuste de abajo",
+    "You can choose a theme": "Puedes elegir un tema",
+    "Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)": "Seis aspectos de lujo para toda la calculadora, como Negro y oro (QCalc Pro)",
+    "Take a look": "Ver",
+    "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "Temas de lujo (QCalc Pro): seis aspectos para toda la calculadora: negro y oro, plata, azul marino, oro rosa, retro y carbono",
+    "See the themes": "Ver los temas",
+    "Corrected: the horsepower and the millimetre of mercury have their exact values (745.69987158227022 W, 133.322387415 Pa)": "Corregido: el caballo de potencia (hp) y el milímetro de mercurio tienen su valor exacto (745,69987158227022 W, 133,322387415 Pa)",
+    "What is new in 1.19 (user manual) ›": "Novedades de 1.19 (manual) ›",
+    "6 luxury themes": "6 temas de lujo",
+    "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "El aspecto de toda la calculadora: negro y oro, plata, azul marino, oro rosa, retro o carbono",
+    "A calculator that looks the way you like, the keys where they were": "Una calculadora con el aspecto que te gusta, con las teclas en su sitio",
     // (1.18.3, the owner's request of 12-01 14:04) a line that crosses itself on the axis (the figure 8): loop by loop
     "The line crosses itself on the axis: cut there into loops, each turned, the solids added": "La línea se corta a sí misma sobre el eje: se divide ahí en lazos, se gira cada uno y se suman los sólidos",
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "La línea se corta a sí misma sobre el eje: se divide ahí en lazos y se gira cada uno; los lazos forman el mismo sólido, que se cuenta una vez",

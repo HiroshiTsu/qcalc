@@ -2,6 +2,31 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
+    "Black & Gold": "黑金",
+    "Silver": "銀色",
+    "Navy": "海軍藍",
+    "Rose gold": "玫瑰金",
+    "Retro": "復古",
+    "Carbon": "碳纖維",
+    "Learn": "學習",
+    "Theme": "主題",
+    "The look of the whole calculator: the keys, their places and the calculations stay the same": "整個計算機的外觀。按鍵、按鍵的位置與計算都不變",
+    "With a theme other than Standard, the colors of the theme are used": "選用「標準」以外的主題時，使用主題的顏色",
+    "The color of the keys and the highlights of the Standard theme, in the light and the dark look": "主題為「標準」時，按鍵與強調的顏色（淺色與深色皆適用）",
+    " (recommended)": "（建議）",
+    "Themes are a QCalc Pro feature": "主題是 QCalc Pro 的功能",
+    "Light or dark as set below": "依下方的淺色／深色設定",
+    "You can choose a theme": "可以選擇主題",
+    "Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)": "黑金等 6 種高級主題，改變整個計算機的外觀（QCalc Pro）",
+    "Take a look": "看看",
+    "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "高級主題（QCalc Pro）：整個計算機的外觀有 6 種可選：黑金、銀色、海軍藍、玫瑰金、復古、碳纖維",
+    "See the themes": "查看主題",
+    "Corrected: the horsepower and the millimetre of mercury have their exact values (745.69987158227022 W, 133.322387415 Pa)": "修正：馬力（hp）與毫米汞柱的數值改為精確值（745.69987158227022 W、133.322387415 Pa）",
+    "What is new in 1.19 (user manual) ›": "1.19 的新功能（說明書）›",
+    "6 luxury themes": "6 種高級主題",
+    "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "整個計算機的外觀可從黑金、銀色、海軍藍、玫瑰金、復古、碳纖維中選擇",
+    "A calculator that looks the way you like, the keys where they were": "按鍵配置不變，換成喜歡的外觀",
     // (1.18.3, the owner's request of 12-01 14:04) a line that crosses itself on the axis (the figure 8): loop by loop
     "The line crosses itself on the axis: cut there into loops, each turned, the solids added": "線在軸上與自身相交：在那裡分成環，各自旋轉，再把立體相加",
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "線在軸上與自身相交：在那裡分成環，各自旋轉；這些環形成同一個立體，只算一次",

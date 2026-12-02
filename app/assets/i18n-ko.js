@@ -1,6 +1,31 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
+    "Black & Gold": "블랙 & 골드",
+    "Silver": "실버",
+    "Navy": "네이비",
+    "Rose gold": "로즈 골드",
+    "Retro": "레트로",
+    "Carbon": "카본",
+    "Learn": "배우기",
+    "Theme": "테마",
+    "The look of the whole calculator: the keys, their places and the calculations stay the same": "계산기 전체의 모습입니다. 키와 그 위치, 계산은 그대로입니다",
+    "With a theme other than Standard, the colors of the theme are used": "표준이 아닌 테마를 쓰는 동안에는 테마의 색을 씁니다",
+    "The color of the keys and the highlights of the Standard theme, in the light and the dark look": "표준 테마일 때의 키와 강조 표시의 색(밝게·어둡게 모두)",
+    " (recommended)": " (권장)",
+    "Themes are a QCalc Pro feature": "테마는 QCalc Pro의 기능입니다",
+    "Light or dark as set below": "아래의 밝게/어둡게 설정을 따름",
+    "You can choose a theme": "테마를 고를 수 있습니다",
+    "Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)": "블랙 & 골드 등 6가지 고급 테마로 계산기 전체의 모습을(QCalc Pro)",
+    "Take a look": "보기",
+    "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "고급 테마(QCalc Pro): 계산기 전체의 모습을 6가지에서. 블랙 & 골드·실버·네이비·로즈 골드·레트로·카본",
+    "See the themes": "테마 보기",
+    "Corrected: the horsepower and the millimetre of mercury have their exact values (745.69987158227022 W, 133.322387415 Pa)": "수정: 마력(hp)과 수은주 밀리미터의 값을 정확하게 했습니다(745.69987158227022 W, 133.322387415 Pa)",
+    "What is new in 1.19 (user manual) ›": "1.19의 새 기능(설명서) ›",
+    "6 luxury themes": "고급 테마 6종",
+    "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "계산기 전체의 모습을 블랙 & 골드·실버·네이비·로즈 골드·레트로·카본 중에서 고를 수 있습니다",
+    "A calculator that looks the way you like, the keys where they were": "키 배열은 그대로, 원하는 모습의 계산기로",
     // (1.18.3, the owner's request of 12-01 14:04) a line that crosses itself on the axis (the figure 8): loop by loop
     "The line crosses itself on the axis: cut there into loops, each turned, the solids added": "선이 축 위에서 자기 자신과 교차하므로, 그곳에서 고리로 나누어 고리마다 회전하고 입체를 더했습니다",
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "선이 축 위에서 자기 자신과 교차하므로, 그곳에서 고리로 나누어 고리마다 회전했습니다. 고리들이 같은 입체가 되므로 한 번만 셉니다",
