@@ -1,0 +1,31 @@
+QCalc 1.19.0: two values of libqalculate 5.13.2's units, as libqalculate's own main branch has them since commit
+92ecde76923996f939656ad614229f031c48e632 (2026-10-19, "Fix horsepower value (issue #1043); Update mmHg value (using exact
+Pa relation) (issue #1044)"), which came after the release 5.13.2. Only the part of that commit for data/units.xml.in; its
+change of the uncertainties of constants (issue #1045, data/variables.xml.in) is not taken.
+- horsepower: 745.699987158227022 W had one 9 too many; 550 ft·lbf/s = 745.69987158227022 W exactly.
+- the metre of mercury (mmHg = 1/1000 of it): was 1000/760 atm (so 1 mmHg = 1 Torr = 133.322368… Pa); the conventional
+  millimetre of mercury is 133.322387415 Pa (13.5951 g/cm³ × 9.80665 m/s² × 1 mm).
+Found by tests/refcheck (cases G13 and G14). Drop this patch when QCalc takes a release of libqalculate that has 92ecde7.
+
+--- a/data/units.xml.in
++++ b/data/units.xml.in
+@@ -3756,8 +3756,8 @@
+         <names>ar:mHg</names>
+         <hidden>true</hidden>
+         <base>
+-          <unit>atm</unit>
+-          <relation>1000/760</relation>
++          <unit>Pa</unit>
++          <relation>133322.387415</relation>
+           <exponent>1</exponent>
+         </base>
+         <use_with_prefixes default="-3">true</use_with_prefixes>
+@@ -4265,7 +4265,7 @@
+         <names>ar:hp,horsepower,p:horsepowers</names>
+         <base>
+           <unit>W</unit>
+-          <relation>745.699987158227022</relation>
++          <relation>745.69987158227022</relation>
+           <exponent>1</exponent>
+         </base>
+       </unit>

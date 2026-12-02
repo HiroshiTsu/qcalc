@@ -75,7 +75,7 @@ QCalc Pro は Google Play での買い切りの購入（1 回限りのアイテ�
 | `app/assets/` | 画面（HTML / CSS / JavaScript）。`mathview.js` は式を数式の形に直し、KaTeX（`katex/`）で表示します。`licenses.js` はアプリに組み込んだソフトウェアのライセンス文 |
 | `app/jniLibs/arm64-v8a/libqalcengine.so` | ビルド済みの計算エンジン（arm64 の実行ファイル。`build-engine.sh` で作り直せます） |
 | `third_party/` | エンジンに組み込んだ libqalculate・GMP・MPFR・FLINT・libxml2 のソース（[説明](third_party/README.md)） |
-| `patches/` | QCalc が libqalculate に加えた変更：高い精度の特殊関数を FLINT の Arb で計算する（[説明](patches/README.md)） |
+| `patches/` | QCalc が libqalculate に加えた変更：高い精度の特殊関数を FLINT の Arb で計算する、（1.19.0）単位の値 2 つを libqalculate の main と同じにする（[説明](patches/README.md)） |
 | `fetch-sources.sh` | `third_party/` のソースを `src/` に展開 |
 | `build-engine.sh` | エンジンを arm64 向けに静的ビルド（zig を使用。Android NDK は不要） |
 | `engine-symbols.sh` | Google Play に上げる `native-debug-symbols.zip` を作る（記号つきの同じエンジン。`app/jniLibs` と同じコードであることを確かめる） |
@@ -128,7 +128,7 @@ echo '{"id":2,"cmd":"plot3d","exprs":["sin(x) cos(y)"],"nx":5,"ny":5}' | QALCULA
 
 ## libqalculate との違い
 
-QCalc 1.5.0 からは、`fetch-sources.sh` が libqalculate にパッチ `patches/libqalculate-5.13.2-arb.patch` を 1 つ当てます（[詳しく](patches/README.md)）。高い精度のとき、特殊関数（zeta、gamma、digamma、erf、erfc、erfinv、Ei、li、Si、Ci、Shi、Chi、polylog、airy、ベッセル関数）を、libqalculate 自身の級数ではなく、誤差の範囲を厳密に保証する FLINT の Arb で計算します。結果は公式の `qalc` と一致し、桁数が多いときにずっと早く出ます。このパッチのほかは、`third_party/` のものをそのままビルドします。次の 3 点だけ、`bridge/qalc-engine.cc` が実行中の計算エンジンに足しています。
+QCalc 1.5.0 からは、`fetch-sources.sh` が libqalculate にパッチ `patches/libqalculate-5.13.2-arb.patch` を 1 つ当てます（[詳しく](patches/README.md)）。高い精度のとき、特殊関数（zeta、gamma、digamma、erf、erfc、erfinv、Ei、li、Si、Ci、Shi、Chi、polylog、airy、ベッセル関数）を、libqalculate 自身の級数ではなく、誤差の範囲を厳密に保証する FLINT の Arb で計算します。結果は公式の `qalc` と一致し、桁数が多いときにずっと早く出ます。1.19.0 からは 2 つ目のパッチ `patches/libqalculate-5.13.2-units.patch` で、単位の値を 2 つ（馬力と水銀柱ミリメートル）、5.13.2 のあとの libqalculate の main と同じにしています（libqalculate の次のリリースで外します）。これらのパッチのほかは、`third_party/` のものをそのままビルドします。次の 3 点だけ、`bridge/qalc-engine.cc` が実行中の計算エンジンに足しています。
 
 - 日本の単位（坪・反・寸・尺・間・里・合・升・匁・貫）
 - 行列のトレース `trace()`（libqalculate には `det()` や `rk()` はありますが、トレースがありません）

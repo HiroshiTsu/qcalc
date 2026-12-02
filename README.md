@@ -76,7 +76,7 @@ The design document set is in [design/](design/), in English and in Japanese wit
 | `app/assets/` | The user interface (HTML / CSS / JavaScript). `mathview.js` turns expressions into math notation, shown with KaTeX (`katex/`). `licenses.js` holds the license texts of the bundled software |
 | `app/jniLibs/arm64-v8a/libqalcengine.so` | The prebuilt calculation engine (an arm64 executable; `build-engine.sh` rebuilds it) |
 | `third_party/` | Source archives of libqalculate, GMP, MPFR, FLINT and libxml2, which are built into the engine ([details](third_party/README.md)) |
-| `patches/` | QCalc's changes to libqalculate: special functions at a high precision with FLINT's Arb ([details](patches/README.md)) |
+| `patches/` | QCalc's changes to libqalculate: special functions at a high precision with FLINT's Arb, and (1.19.0) two values of units as libqalculate's main branch has them ([details](patches/README.md)) |
 | `fetch-sources.sh` | Extracts the sources in `third_party/` into `src/` |
 | `build-engine.sh` | Builds the engine statically for arm64 (with zig; the Android NDK is not needed) |
 | `engine-symbols.sh` | Makes `native-debug-symbols.zip` for Google Play: the same engine with its symbols, checked to have the same code as `app/jniLibs` |
@@ -129,7 +129,7 @@ echo '{"id":2,"cmd":"plot3d","exprs":["sin(x) cos(y)"],"nx":5,"ny":5}' | QALCULA
 
 ## Differences from libqalculate
 
-Since QCalc 1.5.0, `fetch-sources.sh` applies one patch to libqalculate, `patches/libqalculate-5.13.2-arb.patch` ([details](patches/README.md)): at a high precision, special functions (zeta, gamma, digamma, erf, erfc, erfinv, Ei, li, Si, Ci, Shi, Chi, polylog, airy and the Bessel functions) are calculated with FLINT's Arb, which gives rigorous error bounds, instead of libqalculate's own series. The results agree with those of the official `qalc`; they come much sooner with many digits. Apart from this patch, the archive in `third_party/` is built as it is. `bridge/qalc-engine.cc` adds only these three things to the running engine:
+Since QCalc 1.5.0, `fetch-sources.sh` applies one patch to libqalculate, `patches/libqalculate-5.13.2-arb.patch` ([details](patches/README.md)): at a high precision, special functions (zeta, gamma, digamma, erf, erfc, erfinv, Ei, li, Si, Ci, Shi, Chi, polylog, airy and the Bessel functions) are calculated with FLINT's Arb, which gives rigorous error bounds, instead of libqalculate's own series. The results agree with those of the official `qalc`; they come much sooner with many digits. Since 1.19.0 a second patch, `patches/libqalculate-5.13.2-units.patch`, gives two units the values libqalculate's main branch has had since 5.13.2 (the horsepower and the millimetre of mercury; to be dropped with the next release of libqalculate). Apart from these patches, the archive in `third_party/` is built as it is. `bridge/qalc-engine.cc` adds only these three things to the running engine:
 
 - Traditional Japanese units (坪, 反, 寸, 尺, 間, 里, 合, 升, 匁, 貫)
 - The matrix trace `trace()` (libqalculate has `det()` and `rk()`, but no trace)
