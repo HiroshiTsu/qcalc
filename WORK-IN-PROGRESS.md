@@ -1118,3 +1118,42 @@ QCalc を使ったことのない人に、デバッグ版（QCalc-1.12.0-debug.a
 
 - 作業環境のテストは $S（作業環境の一時フォルダー /tmp/claude-0/-home-claude/739bec72-2193-5e0d-95bf-04dd4e216794/scratchpad）にある。新しいテストは $S/v112/tests、全体の実行は $S/v112/suite.sh、ビルドの確認は $S/v112/build.sh。
 - 作業環境が作り直された場合は、テストの道具（PC 用のエンジン、テストのスクリプト）が消えている。その場合は、まずテストの道具を用意し直す必要がある（要判断に書いて進める）。
+
+## libqalculate への報告の下書き（∫ の +C、12-03。出すのは本人と一緒に）
+
+GitHub の Qalculate/libqalculate の Issues に出す案です（英語）。main の 4dc08d4 と 5.13.2 で確かめた結果です。
+
+**Title:** integrate() over an infinite interval returns the antiderivative with "+ C" for x⁴ + 1 and x⁶ + 1 in the denominator
+
+**Version:** libqalculate main at 4dc08d4 (2026-12-01); the same in the release 5.13.2. Linux x86-64, GMP/MPFR, built with `--with-readline=no` (the library only, see the note at the end).
+
+**What happens**
+
+A definite integral with an infinite bound of some rational functions gives back the antiderivative of the integrand, with "+ C" and the variable x, instead of a number. No message is shown (except for the last case).
+
+| Input | Result | Expected |
+|---|---|---|
+| `integrate(1/(x^4+1), 0, infinity)` | `(2 × arctan(√(2) × x + 1) + 2 × arctan(√(2) × x − 1) + ln(x² + √(2) × x + 1) − ln(\|x² − √(2) × x + 1\|)) / (√(2) × 4) + C` | π/(2√2) ≈ 1.11072073453959 |
+| `integrate(1/(x^4+1), -infinity, infinity)` | the same antiderivative + C | π/√2 ≈ 2.22144146907918 |
+| `integrate(1/(x^4+1), 1, infinity)` | the same antiderivative + C | ≈ 0.243747747199681 |
+| `integrate(x^2/(x^4+1), 0, infinity)` | `(2 × arctan(√(2) × x + 1) + 2 × arctan(√(2) × x − 1) − ln(x² + √(2) × x + 1) + ln(\|x² − √(2) × x + 1\|)) / (√(2) × 4) + C` | π/(2√2) ≈ 1.11072073453959 |
+| `integrate(1/(x^6+1), 0, infinity)` | `arctan(x) / 3 − ∫(x² / (x⁴ − x² + 1)) / 3 + (2/3) × ∫(1 / (x⁴ − x² + 1)) + C` with "Unable to integrate the expression." | π/3 ≈ 1.04719755119660 |
+
+(The expected values were checked with mpmath at 30 digits: `quad(lambda x: 1/(x**4+1), [0, inf])` and so on.)
+
+**What works**
+
+- With a large finite bound the value is right: `integrate(1/(x^4+1), 0, 1000000)` = 1.11072073453959.
+- `integrate(1/(x^2+1), 0, infinity)` = π/2.
+
+So it seems that the limit of the antiderivative at infinity is not taken when the antiderivative has the arctan and ln terms of the factors x² ± √2·x + 1, and the indefinite result is returned as it is.
+
+**Steps**
+
+```
+qalc "integrate(1/(x^4+1), 0, infinity)"
+```
+
+**A note on building (separate, minor):** with `./configure --with-readline=no`, `src/qalc.cc` does not compile at 4dc08d4: `mparsedf`, `rl_point` and `rl_end` are used outside the `#ifdef HAVE_LIBREADLINE` parts. The library itself builds and works.
+
+Found by a test of QCalc (an Android calculator using libqalculate, https://github.com/HiroshiTsu/qcalc) that compares answers with mpmath.
