@@ -22,7 +22,7 @@
     "Take a look": "看看",
     "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "高級主題（QCalc Pro）：整個計算機的外觀有 6 種可選：黑金、銀色、海軍藍、玫瑰金、復古、碳纖維",
     "See the themes": "查看主題",
-    "Corrected: the horsepower and the millimetre of mercury have their exact values (745.69987158227022 W, 133.322387415 Pa)": "修正：馬力（hp）與毫米汞柱的數值改為精確值（745.69987158227022 W、133.322387415 Pa）",
+    "Corrected: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values (745.69987158227022 W, 133.322387415 Pa)": "修正：英制馬力（hp）與毫米汞柱（mmHg）的數值改為精確值（745.69987158227022 W、133.322387415 Pa）",
     "What is new in 1.19 (user manual) ›": "1.19 的新功能（說明書）›",
     "6 luxury themes": "6 種高級主題",
     "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "整個計算機的外觀可從黑金、銀色、海軍藍、玫瑰金、復古、碳纖維中選擇",

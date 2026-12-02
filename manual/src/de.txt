@@ -28,6 +28,12 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :tip: Tippen Sie auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multiplizieren Sie mit der Taste × (oder *).
 
+## new-1-19 | Neu in 1.19
+- **Edle Designs** (QCalc Pro): das Aussehen des ganzen Rechners, in sechs Designs: [[Black & Gold]], [[Silver]], [[Navy]], [[Rose gold]], [[Retro]] und [[Carbon]]. Nur Farben und Oberflächen ändern sich; die Tasten, ihre Plätze und die Rechnungen bleiben gleich. Gewählt wird unter [[Settings]] → [[Theme]], wo alle die Muster sehen können. [[Standard]] bleibt kostenlos und folgt wie bisher [[Light or dark]] ([Designs](#themes)).
+- **Kleine Schrift über den Tasten** mit einem Design: was langes Drücken einer Taste tut: „a/b“ über ÷ (ein Bruch), „y z t“ über x (die Buchstaben) und „Lernen“ über den Tasten, die ihre Karte von Lernen öffnen. Nicht auf niedrigen Bildschirmen.
+- Die Leisten oben und unten am Bildschirm nehmen die Farben des Designs an.
+- **Behoben**: Die Horsepower (hp) ist 745,69987158227022 W (genau 550 ft·lbf/s) und der Millimeter Quecksilbersäule (mmHg) 133,322387415 Pa. Bisher hatte die Horsepower eine 9 zu viel (745,699987… W), und der Millimeter Quecksilbersäule hatte den Wert des Torr (133,322368… Pa). Die Entwicklungsversion der Rechen-Engine (libqalculate) hat dieselben Werte.
+
 ## new-1-18 | Neu in 1.18
 QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. Alles ist kostenlos; das Drucken von Übungsblättern und das Speichern eigener Physikformeln sind Funktionen von QCalc Pro.
 - **Lernen: die Mathematik jeder Rechnung**: [[Learn: the math of each calculation]] im Menü hat 72 Karten nach Stufe ([[Junior high]], [[High school]], [[University]], [[Work and life]]): was eine Rechnung bedeutet, in einfachen Worten, ein Beispiel aus dem Alltag, die Formel mit einem kleinen Graphen, von der Engine berechnete Beispiele, ein häufiger Fehler und verwandte Rechnungen. Jede andere Funktion der Engine hat eine Karte aus ihrer Liste. Eine Karte öffnet sich auch, wenn du eine Taste gedrückt hältst (sin, √, ∫ …), mit 📖 in den Listen und mit „?“ in einem Werkzeug ([Lernen: die Mathematik jeder Rechnung](#learn)).
@@ -820,11 +826,12 @@ Die Formeln:
 | [[Fractions]] | Automatisch, dezimal, Bruch, gemischter Bruch |
 | [[Precision (significant digits)]] | Die Rechengenauigkeit (Standard 15) |
 | [[Digits shown by each tool]] | Die Stellen jedes Werkzeugs und die gemeinsamen Stellen von Figuren, Behältern, Körpern und Graph ([Angezeigte Stellen je Werkzeug](#digits)) |
-| [[Light or dark]] | Die Farben des Bildschirms |
+| [[Theme]] | Das Aussehen des ganzen Rechners ([[Standard]] kostenlos, die anderen 6 mit QCalc Pro; [Designs](#themes)) |
+| [[Light or dark]] | Die Farben des Bildschirms (beim Design [[Standard]]; die anderen Designs haben ihre eigenen) |
 | [[Text size: history]] | Die Schrift des Verlaufs (ein Schieberegler; auch mit zwei Fingern auf dem Verlauf) |
 | [[Text size: input field and result]] | Die Schrift von Eingabefeld und Ergebnis (ein Schieberegler; auch mit zwei Fingern auf dem Feld) |
 | [[Wrap]] | Am rechten Rand (Standard), nach einer Anzahl Zeichen (20 bis 500, zuerst 80; als Ziffern gezählt; Zeilen dürfen länger als der Bildschirm sein und werden seitlich geblättert; größere Schrift behält die Anzahl) oder nie (seitlich blättern). Matrizen werden nicht umgebrochen |
-| [[Color theme]] | Die Farbe der Tasten (außer Blau: QCalc Pro) |
+| [[Color theme]] | Die Farbe der Tasten beim Design [[Standard]] (außer Blau: QCalc Pro) |
 | [[Show the result while typing]] | Die Vorschau |
 | [[After =, keep the expression in the field with its answer]] | Ein (Standard): nach = bleiben Ausdruck und Antwort im Feld. Aus: das Feld wird geleert |
 | [[Hide the keys when scrolling back the history]] | Ein (Standard): die Tasten klappen weg, wenn der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert wird |
@@ -833,6 +840,24 @@ Die Formeln:
 :shot: settings | Die Einstellungen
 :tip: [[Reset all settings]] setzt alles auf die Standardwerte zurück (die Sprache bleibt).
 :tip: [[Reset everything…]] am Ende von [[More settings]] löscht, was Sie wählen: den Verlauf (die Nummern beginnen wieder bei #1), die Rechennotizen, Ihre Variablen und Funktionen, die Einstellungen (wie beim ersten Start, die Sprache wie das Gerät) und den Lernstand. Der Kauf von QCalc Pro, die kostenlose 3D-Probe und die Zeichen, was Sie gesehen haben, bleiben. [[Undo]] erscheint etwa 10 Sekunden und stellt alles wieder her.
+
+## themes | Designs: das Aussehen des ganzen Rechners
+:what: Der ganze Rechner kann eines von 7 Designs annehmen. Nur Farben und Oberflächen ändern sich: die Tasten, ihre Plätze und was sie tun, die Rechnungen und die Einstellungen bleiben, wie sie sind.
+:step: Öffne [[Settings]] über ☰. [[Theme]] ganz oben zeigt einen kleinen Rechner in jedem Design.
+:step: Tippe auf eines: Der Rechner nimmt dieses Design an. [[Standard]] gibt das bisherige Aussehen zurück.
+:shot: themes | Die Designs in den Einstellungen (Schwarz & Gold)
+:pro: [[Standard]] ist kostenlos; die anderen 6 Designs sind eine Funktion von QCalc Pro. Ohne Pro sind die Muster trotzdem zu sehen, und ein Tippen darauf erklärt QCalc Pro.
+| Design | Aussehen |
+| [[Black & Gold]] (empfohlen) | Schwarzes Gehäuse mit goldener Schrift und goldener =-Taste; dunkel |
+| [[Silver]] | Silbernes Gehäuse mit weißen Tasten und grünlicher Anzeige; hell |
+| [[Navy]] | Marineblaues Gehäuse mit weißen Tasten und oranger =-Taste; dunkel |
+| [[Rose gold]] | Blassrosa Gehäuse mit kupferroter =-Taste; hell |
+| [[Retro]] | Braunes Gehäuse und eine Anzeige wie bei einem alten Rechner, die Ziffern in Festbreitenschrift; dunkel |
+| [[Carbon]] | Kohlefasermuster und eine blau leuchtende Anzeige; dunkel |
+:tip: Solange ein Design verwendet wird, gelten seine Farben statt [[Light or dark]] und [[Color theme]]. Mit [[Standard]] gelten diese beiden Einstellungen wieder wie eingestellt.
+:tip: Mit einem Design zeigt kleine Schrift über den Tasten, was langes Drücken tut („a/b“ über ÷, „y z t“ über x, „Lernen“ über den Tasten, die ihre Karte von Lernen öffnen). Sie fehlt auf Bildschirmen unter 720 dp Höhe, bei einem quer gehaltenen Telefon ohne genug Höhe und wenn große Schrift die oberste Tastenreihe ausblendet. Die kleine Schrift ist keine eigene Tippfläche: Tippe auf die Taste.
+:tip: Die Leisten oben und unten am Bildschirm nehmen die Farben des Designs an, ebenso die Graphen, die 3D-Ansicht, die Werkzeuge, die Rechennotizen und Lernen. In jedem Design hat die Schrift einen Kontrast von 4,5:1 oder mehr zu ihrem Hintergrund.
+:tip: Ab dem dritten Öffnen erscheint einmal nach einer gelungenen Rechnung die Karte „Du kannst ein Design wählen“. [[Take a look]] öffnet diese Einstellung.
 
 ## digits | Angezeigte Stellen je Werkzeug
 :what: Jedes Werkzeug kann seine Ergebnisse mit eigener Stellenzahl zeigen. Öffnen Sie [[Digits shown…]] über ⋯ rechts neben dem Titel des Werkzeugs. Figuren (mit den Behältern), Körper aus einem Profil und der Graph (Fläche, Länge, Körper bilden, 3D) haben eine gemeinsame Einstellung.
@@ -880,12 +905,14 @@ Numerische Integration (Flächen, Längen und Volumen im Graphen) ist auf etwa 2
 - Ohne Pro lässt sich 3D einmal kostenlos ausprobieren. Die 3D-Ansicht zeigt dann „Kostenloser 3D-Test, nur einmal“, und der Test endet, wenn die 3D-Ansicht geschlossen wird. GIF, STL und die anderen Exporte gehören nicht dazu.
 - Solange die Probe offen ist, sagen das Fenster von QCalc Pro und das Blatt einer gesperrten Funktion, dass die 3D-Graphen einmal kostenlos ausprobiert werden können.
 - Auch die Lernwerkzeuge sind kostenlos: Lernen, der Rechenweg, die Übungsaufgaben, die Physikformeln, Lernen durch Bewegen und das Prüfen mit Einheiten ([Lernen: Mathematik und Physik](#study)).
+- Das Design [[Standard]] ist kostenlos, und die Muster der anderen Designs sind in den Einstellungen zu sehen ([Designs](#themes)).
 
 ## pro-features | Was QCalc Pro hinzufügt
 :what: Ein Kauf schaltet alle Pro-Funktionen frei, auch die späterer Updates. Kein Abo, keine Werbung.
 :shot: pro | Das Fenster QCalc Pro
 | Funktion | Abschnitt dieser Anleitung |
 | 3D-Graphen, in 3D ansehen | [3D-Graph](#graph-3d) |
+| 6 edle Designs (Schwarz & Gold, Silber, Marineblau, Roségold, Retro, Carbon) | [Designs](#themes) |
 | Körper und Tanks in 3D | [Körper und Tanks in 3D](#shapes-3d) |
 | Weitere Rechennotizen, als Datei gespeichert | [Rechennotizen](#notes) |
 | Tabellenmodus der Rechennotizen (Formelspalten, Summen und Mittelwerte, CSV) | [Tabellenmodus](#notes-table) |

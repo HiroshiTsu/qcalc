@@ -28,6 +28,12 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
 
+## new-1-19 | New in 1.19
+- **Luxury themes** (QCalc Pro): the look of the whole calculator, in six themes: [[Black & Gold]], [[Silver]], [[Navy]], [[Rose gold]], [[Retro]] and [[Carbon]]. Only the colors and the surfaces change; the keys, their places and the calculations stay the same. Choose one in [[Settings]] → [[Theme]], where everyone can see the samples. [[Standard]] stays free and follows [[Light or dark]] as before ([Themes](#themes)).
+- **Small letters above the keys** with a theme: what touching and holding a key does: "a/b" above ÷ (a fraction), "y z t" above x (the letters) and "Learn" above the keys that open their card of Learn. Not on short screens.
+- The bars at the top and the bottom of the screen take the colors of the theme.
+- **Fixed**: the horsepower (hp) is 745.69987158227022 W (550 ft·lbf/s exactly) and the millimetre of mercury (mmHg) 133.322387415 Pa. Before, the horsepower had one 9 too many (745.699987… W) and the millimetre of mercury had the value of the torr (133.322368… Pa). The development version of the calculation engine (libqalculate) has the same values.
+
 ## new-1-18 | New in 1.18
 QCalc 1.18 is a calculator to study math and physics with. All of it is free; printing practice sheets and saving your own physics formulas are QCalc Pro features.
 - **Learn: the math of each calculation**: [[Learn: the math of each calculation]] in the menu has 72 cards by level ([[Junior high]], [[High school]], [[University]], [[Work and life]]): what a calculation means in simple words, an example from everyday life, the formula with a small graph, examples worked out by the engine, a mistake often made and related calculations. Every other function of the engine has a card made from its list. A card opens also when you touch and hold a key (sin, √, ∫ …), from 📖 in the lists and from "?" in a tool ([Learn: the math of each calculation](#learn)).
@@ -821,11 +827,12 @@ The formulas:
 | [[Fractions]] | Automatic, decimal, fraction, mixed fraction |
 | [[Precision (significant digits)]] | The precision of calculations (15 by default) |
 | [[Digits shown by each tool]] | The digits of each tool, and those shared by Shapes, Tanks, solids and the graph ([Digits shown by each tool](#digits)) |
-| [[Light or dark]] | The colors of the screen |
+| [[Theme]] | The look of the whole calculator ([[Standard]] is free, the other 6 are QCalc Pro; [Themes](#themes)) |
+| [[Light or dark]] | The colors of the screen (with the theme [[Standard]]; the other themes have their own) |
 | [[Text size: history]] | The text of the history (a slider; also two fingers on the history) |
 | [[Text size: input field and result]] | The text of the input field and the result (a slider; also two fingers on the field) |
 | [[Wrap]] | At the right edge (the default), after a number of characters (20 to 500, 80 at first; counted as digits; lines can be longer than the screen and scroll sideways; larger text keeps the number), or never (scroll sideways). Matrices are not wrapped |
-| [[Color theme]] | The color of the keys (other than blue: QCalc Pro) |
+| [[Color theme]] | The color of the keys with the theme [[Standard]] (other than blue: QCalc Pro) |
 | [[Show the result while typing]] | The preview |
 | [[After =, keep the expression in the field with its answer]] | On (the default): after =, the expression and its answer stay in the field. Off: the field is emptied |
 | [[Hide the keys when scrolling back the history]] | On (the default): the keys fold away when the history is scrolled back a screen or more with a finger |
@@ -833,6 +840,24 @@ The formulas:
 | [[Check the units of the answer]] | On (the default): under an answer with units, the quantity and the answer in SI base units, and a warning for units that do not match ([Check with units](#unit-check)) |
 :tip: [[Reset all settings]] sets everything back to the defaults (the language stays).
 :tip: [[Reset everything…]] at the end of [[More settings]] clears what you choose: the history (its numbers start again at #1), the calculation notes, your variables and functions, the settings (as at the first start, the language as the device) and the study records. Your QCalc Pro purchase, the free trial of 3D and the marks of what you have seen are kept. [[Undo]] shows for about 10 seconds and puts everything back.
+
+## themes | Themes: the look of the whole calculator
+:what: The whole calculator can take one of 7 themes. Only the colors and the surfaces change: the keys, their places and what they do, the calculations and the settings stay as they are.
+:step: Open [[Settings]] from ☰. [[Theme]], at the top, shows a small calculator in each theme.
+:step: Tap one: the calculator takes that theme. [[Standard]] gives back the look as before.
+:shot: themes | The themes in the settings (Black & Gold)
+:pro: [[Standard]] is free; the other 6 themes are a QCalc Pro feature. Without Pro the samples can still be seen, and a tap on one tells about QCalc Pro.
+| Theme | Look |
+| [[Black & Gold]] (recommended) | A black body with gold letters and a gold = key; dark |
+| [[Silver]] | A silver body with white keys and a greenish display; light |
+| [[Navy]] | A navy blue body with white keys and an orange = key; dark |
+| [[Rose gold]] | A pale pink body with a copper-red = key; light |
+| [[Retro]] | A brown body and a display like that of an old calculator, its digits in a fixed-width font; dark |
+| [[Carbon]] | A carbon fibre weave and a display glowing blue; dark |
+:tip: While a theme is used, its colors take the place of [[Light or dark]] and [[Color theme]]. With [[Standard]] again, those two settings are used as they are.
+:tip: With a theme, small letters above the keys tell what touching and holding a key does ("a/b" above ÷, "y z t" above x, "Learn" above the keys that open their card of Learn). They are not shown on screens less than 720 dp high, on a phone on its side that is not high enough, or when large text hides the top row of keys. The small letters are not a place to tap: tap the key.
+:tip: The bars at the top and the bottom of the screen take the colors of the theme, and so do the graphs, the 3D view, the tools, the calculation notes and Learn. In every theme the text has a contrast of 4.5:1 or more with what is behind it.
+:tip: From the third time QCalc is opened, a card "You can choose a theme" shows once, after a calculation that worked. [[Take a look]] opens this setting.
 
 ## digits | Digits shown by each tool
 :what: Each tool can show its results with its own number of digits. Open [[Digits shown…]] from ⋯ at the right of the tool's title. Shapes (with Tanks), Solid from a profile and the graph (area, length, Make a solid, 3D) share one setting.
@@ -880,12 +905,14 @@ Numeric integration (areas, lengths and volumes of the graph) is certain to abou
 - Without Pro, 3D can be tried once for free. The 3D view then says "A free trial of 3D, once only", and the trial ends when the 3D view is closed. GIF, STL and the other exports are not included.
 - While the trial is left, the QCalc Pro panel and the sheet of a locked feature say that the 3D graphs can be tried once for free.
 - The study tools are free too: Learn, the steps of the working, the practice problems, the physics formulas, Learn by moving and the check with units ([Study: math and physics](#study)).
+- The theme [[Standard]] is free, and the samples of the other themes can be seen in the settings ([Themes](#themes)).
 
 ## pro-features | What QCalc Pro adds
 :what: One purchase unlocks every Pro feature, also those of later updates. No subscription, no ads.
 :shot: pro | The QCalc Pro panel
 | Feature | Section of this manual |
 | 3D graphs, View in 3D | [3D graph](#graph-3d) |
+| 6 luxury themes (Black & Gold, Silver, Navy, Rose gold, Retro, Carbon) | [Themes](#themes) |
 | Solids and tanks in 3D | [Solids and tanks in 3D](#shapes-3d) |
 | More calculation notes, saved as files | [Calculation notes](#notes) |
 | Table mode of the calculation notes (formula columns, totals and averages, CSV) | [Table mode](#notes-table) |

@@ -21,7 +21,7 @@
     "Take a look": "Ansehen",
     "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "Edle Designs (QCalc Pro): sechs Looks für den ganzen Rechner: Schwarz & Gold, Silber, Marineblau, Roségold, Retro und Carbon",
     "See the themes": "Designs ansehen",
-    "Corrected: the horsepower and the millimetre of mercury have their exact values (745.69987158227022 W, 133.322387415 Pa)": "Korrigiert: Pferdestärke (hp) und Millimeter Quecksilbersäule haben ihre genauen Werte (745,69987158227022 W, 133,322387415 Pa)",
+    "Corrected: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values (745.69987158227022 W, 133.322387415 Pa)": "Korrigiert: Horsepower (hp) und Millimeter Quecksilbersäule (mmHg) haben ihre genauen Werte (745,69987158227022 W, 133,322387415 Pa)",
     "What is new in 1.19 (user manual) ›": "Neu in 1.19 (Handbuch) ›",
     "6 luxury themes": "6 edle Designs",
     "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "Das Aussehen des ganzen Rechners: Schwarz & Gold, Silber, Marineblau, Roségold, Retro oder Carbon",

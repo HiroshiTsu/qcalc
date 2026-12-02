@@ -159,8 +159,19 @@ const SHOTS = {
     await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === '∫'); if (k) k.click(); }); await sleep(1200);
     await page.keyboard.type('x^2'); await sleep(1500);
   },
-  async settings(page) { await menu(page, 5); },
-  async pro(page) { await menu(page, 4); }
+  // ((1.19.0) the menu has Learn since 1.18.0 (the 5th): Pro the 6th, Settings the 7th)
+  async settings(page) { await menu(page, 6); },
+  async pro(page) { await menu(page, 5); },
+  // ((1.19.0) the tiles of the themes, in Black & Gold: the setting at the top of the screen)
+  async themes(page) {
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('qalc.settings') || '{}'); s.skin = 'black'; localStorage.setItem('qalc.settings', JSON.stringify(s)); });
+    await page.reload();
+    await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 90000 });
+    await sleep(700);
+    await menu(page, 6);
+    await page.evaluate(() => { const r = document.querySelector('.panel.open .setting-skin'); const b = Array.from(document.querySelectorAll('.panel.open .panel-body')).pop(); if (r && b) b.scrollTop += r.getBoundingClientRect().top - b.getBoundingClientRect().top - 8; });
+    await sleep(400);
+  }
 };
 (async () => {
   const browser = await chromium.launch();

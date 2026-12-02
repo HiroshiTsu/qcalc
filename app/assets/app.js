@@ -281,7 +281,7 @@
   // every id the app links to (for the test of the links; '' is the top of the manual)
   const MANUAL_IDS = Array.from(new Set(['', 'forms', 'pro-features', 'new-1-12', 'graph-3d', 'volume-3d', 'area-length', 'solid', 'tanks', 'stl', 'shapes-3d', 'digits',
     // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
-    'new-1-18', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages']
+    'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages']
     .concat(Object.values(HELP), Object.values(PRO_HELP), Object.values(FORM_HELP))));
   window.QalcManual = { url: manualUrl, ids: MANUAL_IDS, langs: MANUAL_LANGS };
 
@@ -1447,6 +1447,7 @@
     fill($('#grid'), dualKeys ? 'num' : page);
     const g2 = $('#grid2');
     if (g2) { if (dualKeys) fill(g2, page2); else g2.textContent = ''; }
+    if (document.documentElement.classList.contains('key-hints')) { try { fitKeyHints(); } catch (e) { } } // ((1.19.0) the keys of the page made again)
   }
   function updateToolbar() {
     const cur = dualKeys ? page2 : page;
@@ -21635,8 +21636,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['🎨', tr('Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon',
       '高級テーマ（QCalc Pro）：電卓全体の見た目を 6 種類から。ブラック＆ゴールド・シルバー・ネイビー・ローズゴールド・レトロ・カーボン'), () => openThemes(), tr('See the themes', 'テーマを見る')],
     // (Try it: the horsepower in watts)
-    ['🔧', tr('Corrected: the horsepower and the millimetre of mercury have their exact values (745.69987158227022 W, 133.322387415 Pa)',
-      '直したこと：馬力と水銀柱ミリメートルの値を正確にしました（745.69987158227022 W、133.322387415 Pa）'), () => { setExpr('1 hp to W'); focusExpr(); commit(); }]
+    ['🔧', tr('Corrected: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values (745.69987158227022 W, 133.322387415 Pa)',
+      '直したこと：英馬力（hp）と水銀柱ミリメートル（mmHg）の値を正確にしました（745.69987158227022 W、133.322387415 Pa）'), () => { setExpr('1 hp to W'); focusExpr(); commit(); }]
   ].filter(Boolean);
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
@@ -21653,7 +21654,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: btn || tr('Try it', '試す'), 'aria-label': (btn || tr('Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.19 (user manual) ›', '1.19 の新しい機能（説明書）›') }, () => openManual('new-1-18'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.19 (user manual) ›', '1.19 の新しい機能（説明書）›') }, () => openManual('new-1-19'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)
@@ -27524,6 +27525,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function closeSkinTip() { if (skinTip) { skinTip.remove(); skinTip = null; } }
   function maybeSkinTip(hadErr) {
     if (hadErr || skinTip || newsCard || activeSkin() || store.get('qalc.skintip', '')) return;
+    // (not while typing: a new expression begun in the 0.4 s after = (the line kept let go, something else in the field))
+    if (!kept && exprEl.value.trim()) return;
     const r = reviewRec(), today = new Date().toDateString();
     if ((Number(r.opens) || 0) < 3) return;
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return;
@@ -27558,6 +27561,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const on = !!activeSkin() && !document.documentElement.classList.contains('big-keys') && window.innerHeight >= 720
       && !(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches);
     document.documentElement.classList.toggle('key-hints', on);
+    if (on) fitKeyHints();
+  }
+  // (each small letter within the room of its key and the gap beside it, 6 px apart from the next: smaller (9 px) when it does not fit,
+  // and not shown when it still does not (the narrow keys of the row of x , a=b → on a narrow phone in a language with a long word))
+  function fitKeyHints() {
+    for (const h of document.querySelectorAll('.khint')) {
+      h.classList.remove('tight', 'off');
+      const k = h.parentElement;
+      if (!k || !k.getClientRects().length) continue;
+      const row = k.parentElement, gap = row ? parseFloat(getComputedStyle(row).columnGap) || 0 : 0;
+      const room = k.getBoundingClientRect().width + gap - 6;
+      const r = document.createRange(); r.selectNodeContents(h);
+      if (r.getBoundingClientRect().width <= room) continue;
+      h.classList.add('tight');
+      if (r.getBoundingClientRect().width > room) h.classList.add('off');
+    }
   }
   window.addEventListener('resize', debounce(applyKeyHints, 120));
   function applyTheme() {

@@ -21,7 +21,7 @@
     "Take a look": "보기",
     "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "고급 테마(QCalc Pro): 계산기 전체의 모습을 6가지에서. 블랙 & 골드·실버·네이비·로즈 골드·레트로·카본",
     "See the themes": "테마 보기",
-    "Corrected: the horsepower and the millimetre of mercury have their exact values (745.69987158227022 W, 133.322387415 Pa)": "수정: 마력(hp)과 수은주 밀리미터의 값을 정확하게 했습니다(745.69987158227022 W, 133.322387415 Pa)",
+    "Corrected: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values (745.69987158227022 W, 133.322387415 Pa)": "수정: 영국 마력(hp)과 수은주 밀리미터(mmHg)의 값을 정확하게 했습니다(745.69987158227022 W, 133.322387415 Pa)",
     "What is new in 1.19 (user manual) ›": "1.19의 새 기능(설명서) ›",
     "6 luxury themes": "고급 테마 6종",
     "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "계산기 전체의 모습을 블랙 & 골드·실버·네이비·로즈 골드·레트로·카본 중에서 고를 수 있습니다",

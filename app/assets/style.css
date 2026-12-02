@@ -2377,6 +2377,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
   --sk-lcd-accent-text: #1a1306;
   --sk-status: #1c1d21;
   --sk-nav: #0d0e10;
+  --sk-soft-text: #e6c47e;
   color-scheme: dark;
 }
 :root[data-skin="silver"], .skin-tile[data-skin="silver"] {
@@ -2437,6 +2438,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
   --sk-lcd-accent-text: #ffffff;
   --sk-status: #eceef1;
   --sk-nav: #d3d7dc;
+  --sk-soft-text: #1f3c78;
   color-scheme: light;
 }
 :root[data-skin="navy"], .skin-tile[data-skin="navy"] {
@@ -2462,8 +2464,8 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
   --key-ctl-text: #ffffff;
   --key-press: #283a61;
   --shadow: none;
-  --plot-bg: #1d2c4d;
-  --plot-grid: #2c3e63;
+  --plot-bg: #141d34;
+  --plot-grid: #24324f;
   --plot-axis: #93a3bf;
   --sk-bg: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, rgba(0,0,0,.03) 1px 3px), linear-gradient(180deg, #24355a 0%, #131d33 100%);
   --sk-title: #f4f7fc;
@@ -2497,6 +2499,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
   --sk-lcd-accent-text: #ffffff;
   --sk-status: #24355a;
   --sk-nav: #131d33;
+  --sk-soft-text: #f2f5fa;
   color-scheme: dark;
 }
 :root[data-skin="rose"], .skin-tile[data-skin="rose"] {
@@ -2557,6 +2560,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
   --sk-lcd-accent-text: #ffffff;
   --sk-status: #f4ded5;
   --sk-nav: #e3c2b5;
+  --sk-soft-text: #3b1f17;
   color-scheme: light;
 }
 :root[data-skin="retro"], .skin-tile[data-skin="retro"] {
@@ -2569,7 +2573,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
   --line: #66543f;
   --accent: #e5b24f;
   --accent-text: #2b2118;
-  --accent-soft: #5a4a2e;
+  --accent-soft: #514227;
   --danger: #ffb4a0;
   --warn: #f5d27a;
   --ok: #9be3a8;
@@ -2582,8 +2586,8 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
   --key-ctl-text: #ffffff;
   --key-press: #55463a;
   --shadow: none;
-  --plot-bg: #46392d;
-  --plot-grid: #5a4a3b;
+  --plot-bg: #241d16;
+  --plot-grid: #3a2f24;
   --plot-axis: #b9a98e;
   --sk-bg: repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 2px, rgba(0,0,0,.035) 2px 4px), linear-gradient(180deg, #4d3e31 0%, #3a2e24 100%);
   --sk-title: #f2e8d4;
@@ -2617,6 +2621,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
   --sk-lcd-accent-text: #ffffff;
   --sk-status: #4d3e31;
   --sk-nav: #3a2e24;
+  --sk-soft-text: #f2e8d4;
   color-scheme: dark;
 }
 :root[data-skin="retro"] #expr, :root[data-skin="retro"] .h-expr, :root[data-skin="retro"] .preview:not(.math) { font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", "Droid Sans Mono", monospace; }
@@ -2678,6 +2683,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
   --sk-lcd-accent-text: #04121c;
   --sk-status: #1d1e22;
   --sk-nav: #111215;
+  --sk-soft-text: #93d6ff;
   color-scheme: dark;
 }
 :root[data-skin="carbon"] #history, :root[data-skin="carbon"] .entry { text-shadow: 0 0 6px rgba(120, 210, 255, .3); }
@@ -2693,7 +2699,8 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
   color: var(--sk-lcd-text);
   margin-left: 8px; margin-right: 8px;
 }
-:root[data-skin] #history { --surface: var(--sk-lcd-top); background: var(--sk-lcd-top); border-radius: 14px 14px 0 0; box-shadow: inset 0 3px 7px rgba(0, 0, 0, .28); }
+/* (a shallow shadow at the top of the display: a deeper one darkened the line under it (the muted numbers 4.3:1 on Silver and Navy)) */
+:root[data-skin] #history { --surface: var(--sk-lcd-top); background: var(--sk-lcd-top); border-radius: 14px 14px 0 0; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .16); }
 :root[data-skin] .entry { --surface: var(--sk-lcd-bottom); background: var(--sk-lcd-bottom); border-top-color: var(--sk-lcd-line); border-radius: 0 0 14px 14px; margin-bottom: 4px; }
 :root[data-skin] #cform { margin-left: 8px; margin-right: 8px; border-radius: 0 0 14px 14px; }
 /* the keys */
@@ -2713,6 +2720,10 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 :root[data-skin] .tb-toggle.on { background: var(--accent); color: var(--accent-text); }
 :root[data-skin] .chip { background: var(--sk-fn); color: var(--sk-fn-text); border-color: transparent; box-shadow: var(--sk-key-shadow); }
 :root[data-skin] .icon-btn { color: var(--sk-title); }
+/* (the chosen chips and toggles of the tools and the graph: the operator keys' text on the soft accent in the standard look; in a theme
+   --sk-soft-text, checked on it by skins.py (Retro's operator keys are light with dark letters: 1.84:1 there)) */
+:root[data-skin] .area-toggle.on, :root[data-skin] .rev-pro-row, :root[data-skin] .sec-shape.on, :root[data-skin] .btn.rev-slices.on,
+:root[data-skin] .conv-kinds .geo-chip.on, :root[data-skin] .geo-chips .geo-chip[aria-pressed="true"] { color: var(--sk-soft-text); }
 /* ((1.19.0) the small letters above the keys: what touching and holding the key does (÷ a/b, x y z t, "Learn"), from the key's own
    action (app.js makeKey). Only with a theme, and only where the screen is high enough (app.js applyKeyHints: html.key-hints);
    the gaps between the rows grow to hold them. Not a touch area of their own (the key's touch area stays the key) */
@@ -2723,6 +2734,9 @@ html.key-hints .khint {
   color: var(--sk-hint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
 }
 html.key-hints .khint.learn { color: var(--sk-learn); }
+/* (app.js fitKeyHints: a word too long for the room of its key smaller, and not shown when it still does not fit) */
+html.key-hints .khint.tight { font-size: 9px; letter-spacing: 0; }
+html.key-hints .khint.off { visibility: hidden; }
 html.key-hints .key { position: relative; }
 html.key-hints .grid { row-gap: 18px; margin-top: 14px; }
 html.key-hints .toolbar { margin-top: 14px; }
