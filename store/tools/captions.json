@@ -1,5 +1,5 @@
 {
- "_note": "Headlines on the store pictures of 1.16 (store/tools/shots.js, store/screenshots-1.16/). p1-p8: the phone pictures in the order of the listing of that language (ja: history, margin, 3D graph, notes table, tank, units, statistics, languages; the others: history, 3D graph, notes table, position size, tank, units, statistics, languages); pN_tag: the small label on a picture of a QCalc Pro feature; land: the 16:9 picture (the 3D graph); t1-t5: the tablets (history, notes table, 3D graph, stocks, tank: the headlines of those phone pictures); fg: the feature graphic. en-GB, es-419 and fr-CA have the texts of en, es and fr (es-419: its own p5 and p6), and the money of their region on the screens. No rank, price or promotion words (store/tools/listing_check.py checks them). (1.16.3, the owner's choice of 11-25 11:40: p5 is \"View whole\" of a long line instead of the tank in 3D, without a Pro label; t5 is still the tank.)",
+ "_note": "Headlines on the store pictures of 1.16 (store/tools/shots.js, store/screenshots-1.16/). p1-p8: the phone pictures in the order of the listing of that language (ja: history, margin, 3D graph, notes table, tank, units, statistics, languages; the others: history, 3D graph, notes table, position size, tank, units, statistics, languages); pN_tag: the small label on a picture of a QCalc Pro feature; land: the 16:9 picture (the 3D graph); t1-t5: the tablets (history, notes table, 3D graph, stocks, tank: the headlines of those phone pictures); fg: the feature graphic. en-GB, es-419 and fr-CA have the texts of en, es and fr (es-419: its own p5 and p6), and the money of their region on the screens. No rank, price or promotion words (store/tools/listing_check.py checks them). (1.16.3, the owner's choice of 11-25 11:40: p5 is \"View whole\" of a long line instead of the tank in 3D, without a Pro label; t5 is still the tank.) (1.19.0) \"theme\": the phone picture of the themes (shots-theme.js), the headline \"Luxury themes (QCalc Pro)\" (the owner's request of 12-02 21:33: never \"free\" or \"No. 1\").",
  "ja": {
   "p1": [
    "履歴がそのまま表計算に",
@@ -69,6 +69,10 @@
   "fg": [
    "計算・表計算・3D をひとつに",
    "履歴がそのまま表計算になる電卓"
+  ],
+  "theme": [
+   "高級テーマ（QCalc Pro）",
+   "ブラック＆ゴールドなど 6 種類。キーと計算はそのまま"
   ]
  },
  "en": {
@@ -140,6 +144,10 @@
   "fg": [
    "Calculator, spreadsheet and 3D in one",
    "Your history works like a spreadsheet"
+  ],
+  "theme": [
+   "Luxury themes (QCalc Pro)",
+   "Black & Gold and five more; the same keys and answers"
   ]
  },
  "en-GB": {
@@ -211,6 +219,10 @@
   "fg": [
    "Calculator, spreadsheet and 3D in one",
    "Your history works like a spreadsheet"
+  ],
+  "theme": [
+   "Luxury themes (QCalc Pro)",
+   "Black & Gold and five more; the same keys and answers"
   ]
  },
  "de": {
@@ -282,6 +294,10 @@
   "fg": [
    "Rechner, Tabelle und 3D in einem",
    "Der Verlauf rechnet wie eine Tabelle"
+  ],
+  "theme": [
+   "Edle Designs (QCalc Pro)",
+   "Schwarz & Gold und fünf weitere; Tasten und Rechnungen bleiben"
   ]
  },
  "es": {
@@ -353,6 +369,10 @@
   "fg": [
    "Calculadora, hoja de cálculo y 3D en una",
    "Tu historial funciona como una hoja de cálculo"
+  ],
+  "theme": [
+   "Temas de lujo (QCalc Pro)",
+   "Negro y oro y cinco más; las mismas teclas y cálculos"
   ]
  },
  "es-419": {
@@ -424,6 +444,10 @@
   "fg": [
    "Calculadora, hoja de cálculo y 3D en una",
    "Tu historial funciona como una hoja de cálculo"
+  ],
+  "theme": [
+   "Temas de lujo (QCalc Pro)",
+   "Negro y oro y cinco más; las mismas teclas y cálculos"
   ]
  },
  "fr": {
@@ -495,6 +519,10 @@
   "fg": [
    "Calculatrice, tableur et 3D réunis",
    "Votre historique fonctionne comme un tableur"
+  ],
+  "theme": [
+   "Thèmes de luxe (QCalc Pro)",
+   "Noir et or et cinq autres ; mêmes touches, mêmes calculs"
   ]
  },
  "fr-CA": {
@@ -566,6 +594,10 @@
   "fg": [
    "Calculatrice, tableur et 3D réunis",
    "Votre historique fonctionne comme un tableur"
+  ],
+  "theme": [
+   "Thèmes de luxe (QCalc Pro)",
+   "Noir et or et cinq autres ; mêmes touches, mêmes calculs"
   ]
  },
  "ko": {
@@ -637,6 +669,10 @@
   "fg": [
    "계산기, 표 계산, 3D를 하나로",
    "계산 기록이 그대로 표 계산이 되는 계산기"
+  ],
+  "theme": [
+   "고급 테마(QCalc Pro)",
+   "블랙 & 골드 등 6가지. 키와 계산은 그대로"
   ]
  },
  "zh-TW": {
@@ -708,6 +744,10 @@
   "fg": [
    "計算、試算表、3D 一次擁有",
    "歷史紀錄直接變成試算表的計算機"
+  ],
+  "theme": [
+   "高級主題（QCalc Pro）",
+   "黑金等 6 種外觀，按鍵與計算不變"
   ]
  }
 }
