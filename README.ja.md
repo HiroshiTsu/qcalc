@@ -79,10 +79,12 @@ QCalc Pro は Google Play での買い切りの購入（1 回限りのアイテ�
 | `fetch-sources.sh` | `third_party/` のソースを `src/` に展開 |
 | `build-engine.sh` | エンジンを arm64 向けに静的ビルド（zig を使用。Android NDK は不要） |
 | `engine-symbols.sh` | Google Play に上げる `native-debug-symbols.zip` を作る（記号つきの同じエンジン。`app/jniLibs` と同じコードであることを確かめる） |
+| `check-engine-libs.py` | エンジンのライブラリ（libqalculate・GMP・MPFR・FLINT・libxml2）の、`third_party/` の版と最新版の表（リリース前の点検の 1 つ） |
 | `build-common.sh` | `build-apk.sh` と `build-aab.sh` の共通部分（Android SDK の場所、Java のコンパイルなど） |
 | `build-apk.sh` | テスト用 APK（パッケージ名 `io.github.hiroshitsu.qcalc.debug`）を作る |
 | `build-aab.sh` | Google Play に出す App Bundle（`.aab`）を作り、アップロード鍵で署名する |
 | `make-licenses.py` | `app/assets/licenses.js` を作る（ライブラリの版を変えたとき） |
+| `tests/refcheck/` | QCalc の答えを mpmath と比べる試験：約 700 の式で、表示した桁をすべて確かめる（[詳しく](tests/refcheck/README.md)） |
 | `version.properties` | アプリの版（スクリプトと Android Studio の両方がここから読みます） |
 | `settings.gradle`, `build.gradle`, `app/build.gradle`, `gradle.properties`, `gradle/wrapper/` | Android Studio（Gradle）用の設定 |
 | `keystore.properties.example` | Android Studio で release に署名するときの設定の見本 |
