@@ -1,6 +1,31 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
+    "Black & Gold": "Noir et or",
+    "Silver": "Argent",
+    "Navy": "Marine",
+    "Rose gold": "Or rose",
+    "Retro": "Rétro",
+    "Carbon": "Carbone",
+    "Learn": "Leçon",
+    "Theme": "Thème",
+    "The look of the whole calculator: the keys, their places and the calculations stay the same": "L’apparence de toute la calculatrice : les touches, leur place et les calculs ne changent pas",
+    "With a theme other than Standard, the colors of the theme are used": "Avec un autre thème que Standard, les couleurs du thème sont utilisées",
+    "The color of the keys and the highlights of the Standard theme, in the light and the dark look": "La couleur des touches et des mises en évidence du thème Standard, en clair et en sombre",
+    " (recommended)": " (recommandé)",
+    "Themes are a QCalc Pro feature": "Les thèmes sont une fonction de QCalc Pro",
+    "Light or dark as set below": "Clair ou sombre selon le réglage ci-dessous",
+    "You can choose a theme": "Vous pouvez choisir un thème",
+    "Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)": "Six apparences de luxe pour toute la calculatrice, comme Noir et or (QCalc Pro)",
+    "Take a look": "Voir",
+    "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "Thèmes de luxe (QCalc Pro) : six apparences pour toute la calculatrice : noir et or, argent, marine, or rose, rétro et carbone",
+    "See the themes": "Voir les thèmes",
+    "Corrected: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values (745.69987158227022 W, 133.322387415 Pa)": "Corrigé : le horsepower (hp) et le millimètre de mercure (mmHg) ont leur valeur exacte (745,69987158227022 W, 133,322387415 Pa)",
+    "What is new in 1.19 (user manual) ›": "Nouveautés de la 1.19 (manuel) ›",
+    "6 luxury themes": "6 thèmes de luxe",
+    "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "L’apparence de toute la calculatrice : noir et or, argent, marine, or rose, rétro ou carbone",
+    "A calculator that looks the way you like, the keys where they were": "Une calculatrice à votre goût, les touches à leur place",
     // (1.18.3, the owner's request of 12-01 14:04) a line that crosses itself on the axis (the figure 8): loop by loop
     "The line crosses itself on the axis: cut there into loops, each turned, the solids added": "La ligne se croise elle-même sur l’axe : coupée là en boucles, chacune tournée, les solides additionnés",
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "La ligne se croise elle-même sur l’axe : coupée là en boucles, chacune tournée ; les boucles donnent le même solide, compté une seule fois",
@@ -125,13 +150,6 @@
     "The chips at the top of the screen: the angle, exact or approximate, the base, the digits": "Les puces en haut de l’écran : angle, exact ou approché, base, chiffres",
     "Where it is": "Où c’est",
     // (1.18.0) the card of what is new in 1.18, with Try it
-    "Learn: the math of each calculation: 72 cards by level, also from a key touched and held, 📖 in the lists and \"?\" in a tool": "Apprendre : les maths de chaque calcul : 72 cartes par niveau, aussi en maintenant une touche, avec 📖 dans les listes et « ? » dans un outil",
-    "Steps of the working of an equation or a derivative, line by line with the reasons, each line checked by the engine": "Étapes du calcul d’une équation ou d’une dérivée, ligne par ligne avec les raisons, chaque ligne vérifiée par le moteur",
-    "Practice problems at three levels (equations and derivatives): the engine checks your answer": "Exercices sur trois niveaux (équations et dérivées) : le moteur vérifie votre réponse",
-    "Physics formulas: 46 formulas of high-school physics, with units and checks": "Formules de physique : 46 formules de physique du lycée, avec unités et vérifications",
-    "Learn by moving: seven graphs to move with sliders (a quadratic, a tangent, rectangles that come near an integral …)": "Apprendre en bougeant : sept graphiques à bouger avec des curseurs (une parabole, une tangente, des rectangles qui s’approchent d’une intégrale…)",
-    "Check with units: under an answer with units, its quantity and the answer in SI units": "Vérifier avec les unités : sous un résultat avec unités, sa grandeur et le résultat en unités SI",
-    "What is new in 1.18 (user manual) ›": "Nouveautés de la 1.18 (manuel) ›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life
     "Work and life": "Travail et vie courante",
     // (1.18.0, ⑥) Learn: the levels, the search, the parts of a card, the cards made from the lists, "?" and 📖
@@ -2185,7 +2203,6 @@
     "The calculation took too long: only part of the graph was calculated": "Le calcul a pris trop de temps : seule une partie du graphique a été calculée",
     "The calculation was stopped": "Le calcul a été arrêté",
     "The calculus keys (d/dx, ∫, lim, Σ …) open a form with boxes where the mathematics is written: the limits above and below ∫, the variable under lim. Tap a box (or \"Next box ▶\") and type with the keys; the result is shown at once. \"Insert\" puts the expression into the input field.": "Les touches d’analyse (d/dx, ∫, lim, Σ…) ouvrent un formulaire dont les cases sont placées comme on écrit les mathématiques : les bornes au-dessus et au-dessous de ∫, la variable sous lim. Touchez une case (ou « Case suivante ▶ ») et tapez avec les touches ; le résultat s’affiche aussitôt. « Insérer » met l’expression dans le champ de saisie.",
-    "The color of the keys and the highlights, in the light and the dark theme": "La couleur des touches et des surlignages, en thème clair et sombre",
     "The date 100 days from today": "La date dans 100 jours",
     "The definition of {0} was taken back": "La définition de {0} a été annulée",
     "The derivative at x = 2 (the fourth argument is the value of x)": "La dérivée en x = 2 (le quatrième argument est la valeur de x)",

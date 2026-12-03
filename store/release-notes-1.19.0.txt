@@ -1,0 +1,54 @@
+<en-US>
+• Luxury themes (QCalc Pro): Black & Gold, Silver, Navy, Rose gold, Retro and Carbon change the look of the whole calculator; the keys and the calculations stay the same. The Standard look stays free
+• With a theme, small letters above the keys show what touching and holding does (a/b, y z t, Learn)
+• The system bars take the colors of the theme
+• Fixed: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values
+</en-US>
+<en-GB>
+• Luxury themes (QCalc Pro): Black & Gold, Silver, Navy, Rose gold, Retro and Carbon change the look of the whole calculator; the keys and the calculations stay the same. The Standard look stays free
+• With a theme, small letters above the keys show what touching and holding does (a/b, y z t, Learn)
+• The system bars take the colours of the theme
+• Fixed: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values
+</en-GB>
+<ja-JP>
+・高級テーマ（QCalc Pro）：ブラック＆ゴールド・シルバー・ネイビー・ローズゴールド・レトロ・カーボンで、電卓全体の見た目を変えられます。キーの並びと計算はそのまま。標準の見た目は無料です
+・テーマを使うと、長押しでできることをキーの上に小さく表示します（a/b、y z t、学ぶ）
+・画面の上と下のバーもテーマの色になります
+・直したこと：英馬力（hp）と水銀柱ミリメートル（mmHg）の値を正確にしました
+</ja-JP>
+<de-DE>
+• Edle Designs (QCalc Pro): Schwarz & Gold, Silber, Marineblau, Roségold, Retro und Carbon ändern das Aussehen des ganzen Rechners; Tasten und Rechnungen bleiben gleich. Standard bleibt kostenlos
+• Mit einem Design zeigt kleine Schrift über den Tasten, was langes Drücken tut (a/b, y z t, Lernen)
+• Die Systemleisten nehmen die Farben des Designs an
+• Behoben: Horsepower (hp) und Millimeter Quecksilbersäule (mmHg) haben ihre genauen Werte
+</de-DE>
+<es-ES>
+• Temas de lujo (QCalc Pro): Negro y oro, Plata, Azul marino, Oro rosa, Retro y Carbono cambian el aspecto de toda la calculadora; las teclas y los cálculos no cambian. Estándar sigue gratis
+• Con un tema, letras pequeñas sobre las teclas muestran lo que hace mantenerlas pulsadas (a/b, y z t, Lección)
+• Las barras del sistema toman los colores del tema
+• Corregido: el caballo de potencia (hp) y el milímetro de mercurio (mmHg) tienen su valor exacto
+</es-ES>
+<fr-FR>
+• Thèmes de luxe (QCalc Pro) : Noir et or, Argent, Marine, Or rose, Rétro et Carbone changent l’apparence de toute la calculatrice ; les touches et les calculs restent les mêmes. Standard reste gratuit
+• Avec un thème, de petites lettres au-dessus des touches montrent ce que fait un appui long (a/b, y z t, Leçon)
+• Les barres du système prennent les couleurs du thème
+• Corrigé : le horsepower (hp) et le millimètre de mercure (mmHg) ont leur valeur exacte
+</fr-FR>
+<fr-CA>
+• Thèmes de luxe (QCalc Pro) : Noir et or, Argent, Marine, Or rose, Rétro et Carbone changent l’apparence de toute la calculatrice ; les touches et les calculs restent les mêmes. Standard reste gratuit
+• Avec un thème, de petites lettres au-dessus des touches montrent ce que fait un appui long (a/b, y z t, Leçon)
+• Les barres du système prennent les couleurs du thème
+• Corrigé : le horsepower (hp) et le millimètre de mercure (mmHg) ont leur valeur exacte
+</fr-CA>
+<ko-KR>
+• 고급 테마(QCalc Pro): 블랙 & 골드·실버·네이비·로즈 골드·레트로·카본으로 계산기 전체의 모습을 바꿀 수 있습니다. 키 배열과 계산은 그대로입니다. 표준은 무료입니다
+• 테마를 쓰면 길게 누를 때의 기능을 키 위에 작게 표시합니다(a/b, y z t, 배우기)
+• 화면 위아래의 바도 테마의 색이 됩니다
+• 수정: 영국 마력(hp)과 수은주 밀리미터(mmHg)의 값을 정확하게 했습니다
+</ko-KR>
+<zh-TW>
+• 高級主題（QCalc Pro）：黑金、銀色、海軍藍、玫瑰金、復古、碳纖維，改變整個計算機的外觀；按鍵配置與計算不變。標準外觀免費
+• 使用主題時，按鍵上方以小字顯示長按的功能（a/b、y z t、學習）
+• 畫面上下的列也會換成主題的顏色
+• 修正：英制馬力（hp）與毫米汞柱（mmHg）改為精確值
+</zh-TW>

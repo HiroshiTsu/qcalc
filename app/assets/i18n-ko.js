@@ -1,6 +1,31 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
+    "Black & Gold": "블랙 & 골드",
+    "Silver": "실버",
+    "Navy": "네이비",
+    "Rose gold": "로즈 골드",
+    "Retro": "레트로",
+    "Carbon": "카본",
+    "Learn": "배우기",
+    "Theme": "테마",
+    "The look of the whole calculator: the keys, their places and the calculations stay the same": "계산기 전체의 모습입니다. 키와 그 위치, 계산은 그대로입니다",
+    "With a theme other than Standard, the colors of the theme are used": "표준이 아닌 테마를 쓰는 동안에는 테마의 색을 씁니다",
+    "The color of the keys and the highlights of the Standard theme, in the light and the dark look": "표준 테마일 때의 키와 강조 표시의 색(밝게·어둡게 모두)",
+    " (recommended)": " (권장)",
+    "Themes are a QCalc Pro feature": "테마는 QCalc Pro의 기능입니다",
+    "Light or dark as set below": "아래의 밝게/어둡게 설정을 따름",
+    "You can choose a theme": "테마를 고를 수 있습니다",
+    "Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)": "블랙 & 골드 등 6가지 고급 테마로 계산기 전체의 모습을(QCalc Pro)",
+    "Take a look": "보기",
+    "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "고급 테마(QCalc Pro): 계산기 전체의 모습을 6가지에서. 블랙 & 골드·실버·네이비·로즈 골드·레트로·카본",
+    "See the themes": "테마 보기",
+    "Corrected: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values (745.69987158227022 W, 133.322387415 Pa)": "수정: 영국 마력(hp)과 수은주 밀리미터(mmHg)의 값을 정확하게 했습니다(745.69987158227022 W, 133.322387415 Pa)",
+    "What is new in 1.19 (user manual) ›": "1.19의 새 기능(설명서) ›",
+    "6 luxury themes": "고급 테마 6종",
+    "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "계산기 전체의 모습을 블랙 & 골드·실버·네이비·로즈 골드·레트로·카본 중에서 고를 수 있습니다",
+    "A calculator that looks the way you like, the keys where they were": "키 배열은 그대로, 원하는 모습의 계산기로",
     // (1.18.3, the owner's request of 12-01 14:04) a line that crosses itself on the axis (the figure 8): loop by loop
     "The line crosses itself on the axis: cut there into loops, each turned, the solids added": "선이 축 위에서 자기 자신과 교차하므로, 그곳에서 고리로 나누어 고리마다 회전하고 입체를 더했습니다",
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "선이 축 위에서 자기 자신과 교차하므로, 그곳에서 고리로 나누어 고리마다 회전했습니다. 고리들이 같은 입체가 되므로 한 번만 셉니다",
@@ -125,13 +150,6 @@
     "The chips at the top of the screen: the angle, exact or approximate, the base, the digits": "화면 위쪽의 버튼: 각도·정확/근사·진법·자릿수",
     "Where it is": "있는 곳",
     // (1.18.0) the card of what is new in 1.18, with Try it
-    "Learn: the math of each calculation: 72 cards by level, also from a key touched and held, 📖 in the lists and \"?\" in a tool": "배우기: 계산의 수학: 단계별 카드 72장. 키 길게 누르기, 목록의 📖, 도구의 “?”에서도",
-    "Steps of the working of an equation or a derivative, line by line with the reasons, each line checked by the engine": "방정식과 미분의 풀이 과정: 한 줄씩 이유와 함께, 모든 줄을 엔진으로 확인",
-    "Practice problems at three levels (equations and derivatives): the engine checks your answer": "연습 문제 3단계(방정식과 미분): 답은 엔진이 판정",
-    "Physics formulas: 46 formulas of high-school physics, with units and checks": "물리 공식: 고등학교 물리 공식 46개를 단위와 확인과 함께",
-    "Learn by moving: seven graphs to move with sliders (a quadratic, a tangent, rectangles that come near an integral …)": "움직이며 배우기: 슬라이더로 움직이는 그래프 7개(이차함수, 접선, 적분에 가까워지는 직사각형 등)",
-    "Check with units: under an answer with units, its quantity and the answer in SI units": "단위로 확인하기: 단위가 있는 답 아래에 양의 이름과 SI 단위로 쓴 답",
-    "What is new in 1.18 (user manual) ›": "1.18의 새 기능(설명서) ›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life
     "Work and life": "일과 생활",
     // (1.18.0, ⑥) Learn: the levels, the search, the parts of a card, the cards made from the lists, "?" and 📖
@@ -2188,7 +2206,6 @@
     "The calculation took too long: only part of the graph was calculated": "시간이 너무 오래 걸려 일부만 계산했습니다",
     "The calculation was stopped": "계산을 중단했습니다",
     "The calculus keys (d/dx, ∫, lim, Σ …) open a form with boxes where the mathematics is written: the limits above and below ∫, the variable under lim. Tap a box (or \"Next box ▶\") and type with the keys; the result is shown at once. \"Insert\" puts the expression into the input field.": "미적분 키(d/dx, ∫, lim, Σ 등)를 누르면 수식 모양으로 칸이 놓인 입력 양식이 열립니다(∫의 위아래에 위끝·아래끝, lim 아래에 변수 등). 칸을 탭하거나 ‘다음 칸 ▶’으로 골라 키로 입력하면 결과가 바로 표시됩니다. ‘식에 넣기’로 입력란에 들어갑니다.",
-    "The color of the keys and the highlights, in the light and the dark theme": "키와 강조 표시의 색(밝게·어둡게 모두)",
     "The date 100 days from today": "100일 뒤의 날짜",
     "The definition of {0} was taken back": "{0}의 정의를 취소했습니다",
     "The derivative at x = 2 (the fourth argument is the value of x)": "x = 2에서의 미분계수(네 번째 인수가 x의 값)",

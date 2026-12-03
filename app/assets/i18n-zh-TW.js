@@ -2,6 +2,31 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
+    "Black & Gold": "黑金",
+    "Silver": "銀色",
+    "Navy": "海軍藍",
+    "Rose gold": "玫瑰金",
+    "Retro": "復古",
+    "Carbon": "碳纖維",
+    "Learn": "學習",
+    "Theme": "主題",
+    "The look of the whole calculator: the keys, their places and the calculations stay the same": "整個計算機的外觀。按鍵、按鍵的位置與計算都不變",
+    "With a theme other than Standard, the colors of the theme are used": "選用「標準」以外的主題時，使用主題的顏色",
+    "The color of the keys and the highlights of the Standard theme, in the light and the dark look": "主題為「標準」時，按鍵與強調的顏色（淺色與深色皆適用）",
+    " (recommended)": "（建議）",
+    "Themes are a QCalc Pro feature": "主題是 QCalc Pro 的功能",
+    "Light or dark as set below": "依下方的淺色／深色設定",
+    "You can choose a theme": "可以選擇主題",
+    "Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)": "黑金等 6 種高級主題，改變整個計算機的外觀（QCalc Pro）",
+    "Take a look": "看看",
+    "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "高級主題（QCalc Pro）：整個計算機的外觀有 6 種可選：黑金、銀色、海軍藍、玫瑰金、復古、碳纖維",
+    "See the themes": "查看主題",
+    "Corrected: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values (745.69987158227022 W, 133.322387415 Pa)": "修正：英制馬力（hp）與毫米汞柱（mmHg）的數值改為精確值（745.69987158227022 W、133.322387415 Pa）",
+    "What is new in 1.19 (user manual) ›": "1.19 的新功能（說明書）›",
+    "6 luxury themes": "6 種高級主題",
+    "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "整個計算機的外觀可從黑金、銀色、海軍藍、玫瑰金、復古、碳纖維中選擇",
+    "A calculator that looks the way you like, the keys where they were": "按鍵配置不變，換成喜歡的外觀",
     // (1.18.3, the owner's request of 12-01 14:04) a line that crosses itself on the axis (the figure 8): loop by loop
     "The line crosses itself on the axis: cut there into loops, each turned, the solids added": "線在軸上與自身相交：在那裡分成環，各自旋轉，再把立體相加",
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "線在軸上與自身相交：在那裡分成環，各自旋轉；這些環形成同一個立體，只算一次",
@@ -126,13 +151,6 @@
     "The chips at the top of the screen: the angle, exact or approximate, the base, the digits": "畫面上方的按鈕：角度、精確或近似、進位、位數",
     "Where it is": "在哪裡",
     // (1.18.0) the card of what is new in 1.18, with Try it
-    "Learn: the math of each calculation: 72 cards by level, also from a key touched and held, 📖 in the lists and \"?\" in a tool": "學習：每個計算的數學：依階段分類的 72 張卡片，也可長按按鍵、從清單的 📖 和工具的「?」開啟",
-    "Steps of the working of an equation or a derivative, line by line with the reasons, each line checked by the engine": "方程式與微分的計算過程：逐行附上理由，每一行都經引擎確認",
-    "Practice problems at three levels (equations and derivatives): the engine checks your answer": "三個難度的練習題（方程式與微分）：答案由引擎判定",
-    "Physics formulas: 46 formulas of high-school physics, with units and checks": "物理公式：46 條高中物理公式，附單位與檢查",
-    "Learn by moving: seven graphs to move with sliders (a quadratic, a tangent, rectangles that come near an integral …)": "動手學習：用滑桿移動的 7 個圖形（二次函數、切線、逐漸接近積分的長方形等）",
-    "Check with units: under an answer with units, its quantity and the answer in SI units": "用單位檢查：帶單位的答案下方顯示量的名稱和以 SI 單位表示的答案",
-    "What is new in 1.18 (user manual) ›": "1.18 的新功能（說明書）›",
     // (1.18.0, ⑥) Learn: the level of the cards of work and everyday life
     "Work and life": "工作與生活",
     // (1.18.0, ⑥) Learn: the levels, the search, the parts of a card, the cards made from the lists, "?" and 📖
@@ -2189,7 +2207,6 @@
     "The calculation took too long: only part of the graph was calculated": "計算花費的時間太長：只算出部分圖形",
     "The calculation was stopped": "已停止計算",
     "The calculus keys (d/dx, ∫, lim, Σ …) open a form with boxes where the mathematics is written: the limits above and below ∫, the variable under lim. Tap a box (or \"Next box ▶\") and type with the keys; the result is shown at once. \"Insert\" puts the expression into the input field.": "微積分按鍵（d/dx、∫、lim、Σ…）會開啟一個表單，各欄依數學式的寫法排列：∫ 的上下是上限與下限，lim 下方是變數。點一下某欄（或按「下一欄 ▶」）再用按鍵輸入，結果會立即顯示。「插入」會把運算式放進輸入欄。",
-    "The color of the keys and the highlights, in the light and the dark theme": "按鍵與強調顯示的顏色（淺色與深色主題皆適用）",
     "The date 100 days from today": "100 天後的日期",
     "The definition of {0} was taken back": "已取消 {0} 的定義",
     "The derivative at x = 2 (the fourth argument is the value of x)": "x = 2 處的導數（第四個引數是 x 的值）",

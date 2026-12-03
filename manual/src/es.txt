@@ -28,6 +28,12 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :tip: Toca un resultado del historial: entra en el campo de entrada, en la posición del cursor ([Insertar un resultado con un toque](#tap-insert)).
 :mistake: La letra x es una variable, no «por». Multiplica con la tecla × (o *).
 
+## new-1-19 | Novedades de 1.19
+- **Temas de lujo** (QCalc Pro): el aspecto de toda la calculadora, en seis temas: [[Black & Gold]], [[Silver]], [[Navy]], [[Rose gold]], [[Retro]] y [[Carbon]]. Solo cambian los colores y las superficies; las teclas, su posición y los cálculos no cambian. Se elige en [[Settings]] → [[Theme]], donde todos pueden ver las muestras. [[Standard]] sigue gratis y sigue [[Light or dark]] como antes ([Temas](#themes)).
+- **Letras pequeñas sobre las teclas** con un tema: lo que hace mantener pulsada una tecla: «a/b» sobre ÷ (una fracción), «y z t» sobre x (las letras) y «Lección» sobre las teclas que abren su tarjeta de Aprender. No en pantallas bajas.
+- Las barras de arriba y de abajo de la pantalla toman los colores del tema.
+- **Corregido**: el caballo de potencia (hp) es 745.69987158227022 W (550 ft·lbf/s exactos) y el milímetro de mercurio (mmHg) 133.322387415 Pa. Antes, el caballo de potencia tenía un 9 de más (745.699987… W) y el milímetro de mercurio tenía el valor del torr (133.322368… Pa). La versión en desarrollo del motor de cálculo (libqalculate) tiene los mismos valores.
+
 ## new-1-18 | Novedades de 1.18
 QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas y física. Todo es gratis; imprimir hojas de ejercicios y guardar tus propias fórmulas de física son funciones de QCalc Pro.
 - **Aprender: las matemáticas de cada cálculo**: [[Learn: the math of each calculation]] en el menú tiene 72 tarjetas por nivel ([[Junior high]], [[High school]], [[University]], [[Work and life]]): qué significa un cálculo, en palabras sencillas, un ejemplo de la vida diaria, la fórmula con una pequeña gráfica, ejemplos calculados por el motor, un error frecuente y cálculos relacionados. Cada una de las demás funciones del motor tiene una tarjeta hecha con su lista. Una tarjeta también se abre al mantener pulsada una tecla (sin, √, ∫…), con 📖 en las listas y con «?» en una herramienta ([Aprender: las matemáticas de cada cálculo](#learn)).
@@ -820,11 +826,12 @@ Las fórmulas:
 | [[Fractions]] | Automático, decimal, fracción, fracción mixta |
 | [[Precision (significant digits)]] | La precisión de los cálculos (15 por defecto) |
 | [[Digits shown by each tool]] | Las cifras de cada herramienta y las comunes de Figuras, Depósitos, sólidos y el gráfico ([Cifras mostradas en cada herramienta](#digits)) |
-| [[Light or dark]] | Los colores de la pantalla |
+| [[Theme]] | El aspecto de toda la calculadora ([[Standard]] gratis, los otros 6 con QCalc Pro; [Temas](#themes)) |
+| [[Light or dark]] | Los colores de la pantalla (con el tema [[Standard]]; los otros temas tienen los suyos) |
 | [[Text size: history]] | El texto del historial (un control deslizante; también con dos dedos sobre el historial) |
 | [[Text size: input field and result]] | El texto del campo de entrada y del resultado (un control deslizante; también con dos dedos sobre el campo) |
 | [[Wrap]] | En el borde derecho (predeterminado), tras un número de caracteres (20 a 500, 80 al principio; contados como cifras; las líneas pueden ser más largas que la pantalla y se desplazan de lado; el texto más grande conserva el número) o nunca (desplazar de lado). Las matrices no se cortan |
-| [[Color theme]] | El color de las teclas (salvo el azul: QCalc Pro) |
+| [[Color theme]] | El color de las teclas con el tema [[Standard]] (salvo el azul: QCalc Pro) |
 | [[Show the result while typing]] | La vista previa |
 | [[After =, keep the expression in the field with its answer]] | Activado (por defecto): tras =, la expresión y su respuesta se quedan en el campo. Desactivado: el campo se vacía |
 | [[Hide the keys when scrolling back the history]] | Activado (por defecto): las teclas se pliegan al volver atrás en el historial una pantalla o más con el dedo |
@@ -833,6 +840,24 @@ Las fórmulas:
 :shot: settings | Los ajustes
 :tip: [[Reset all settings]] devuelve todo a los valores iniciales (el idioma se mantiene).
 :tip: [[Reset everything…]] al final de [[More settings]] borra lo que elijas: el historial (los números vuelven a empezar en #1), las notas de cálculo, tus variables y funciones, los ajustes (como al primer inicio, el idioma del dispositivo) y los registros de estudio. Se conservan la compra de QCalc Pro, la prueba gratis de 3D y las marcas de lo que ya viste. [[Undo]] aparece unos 10 segundos y lo devuelve todo.
+
+## themes | Temas: el aspecto de toda la calculadora
+:what: Toda la calculadora puede tomar uno de 7 temas. Solo cambian los colores y las superficies: las teclas, su posición y lo que hacen, los cálculos y los ajustes quedan como están.
+:step: Abre [[Settings]] desde ☰. [[Theme]], arriba del todo, muestra una calculadora pequeña en cada tema.
+:step: Toca uno: la calculadora toma ese tema. [[Standard]] devuelve el aspecto de antes.
+:shot: themes | Los temas en los ajustes (Negro y oro)
+:pro: [[Standard]] es gratis; los otros 6 temas son una función de QCalc Pro. Sin Pro se pueden ver las muestras, y al tocar una se explica QCalc Pro.
+| Tema | Aspecto |
+| [[Black & Gold]] (recomendado) | Cuerpo negro con letras doradas y tecla = dorada; oscuro |
+| [[Silver]] | Cuerpo plateado con teclas blancas y una pantalla verdosa; claro |
+| [[Navy]] | Cuerpo azul marino con teclas blancas y tecla = naranja; oscuro |
+| [[Rose gold]] | Cuerpo rosa pálido con tecla = rojo cobre; claro |
+| [[Retro]] | Cuerpo marrón y una pantalla como la de una calculadora antigua, con las cifras en letra de ancho fijo; oscuro |
+| [[Carbon]] | Tejido de fibra de carbono y una pantalla que brilla en azul; oscuro |
+:tip: Mientras se usa un tema, sus colores ocupan el lugar de [[Light or dark]] y [[Color theme]]. Con [[Standard]] de nuevo, esos dos ajustes se usan tal como están.
+:tip: Con un tema, unas letras pequeñas sobre las teclas dicen lo que hace mantenerlas pulsadas («a/b» sobre ÷, «y z t» sobre x, «Lección» sobre las teclas que abren su tarjeta de Aprender). No se muestran en pantallas de menos de 720 dp de alto, en un teléfono en horizontal sin altura suficiente ni cuando el texto grande oculta la fila superior de teclas. Las letras pequeñas no son un lugar para tocar: toca la tecla.
+:tip: Las barras de arriba y de abajo de la pantalla toman los colores del tema, y también las gráficas, la vista 3D, las herramientas, las notas de cálculo y Aprender. En todos los temas el texto tiene un contraste de 4.5:1 o más con lo que hay detrás.
+:tip: Desde la tercera vez que se abre QCalc, una tarjeta «Puedes elegir un tema» sale una vez, tras un cálculo que funcionó. [[Take a look]] abre este ajuste.
 
 ## digits | Cifras mostradas en cada herramienta
 :what: Cada herramienta puede mostrar sus resultados con su propio número de cifras. Abre [[Digits shown…]] desde ⋯ a la derecha del título de la herramienta. Figuras (con los depósitos), Sólido a partir de un perfil y el gráfico (área, longitud, Hacer un sólido, 3D) comparten un ajuste.
@@ -880,12 +905,14 @@ La integración numérica (áreas, longitudes y volúmenes del gráfico) es segu
 - Sin Pro, el 3D se puede probar gratis una vez. La vista 3D dice entonces «Prueba gratuita del 3D, solo una vez», y la prueba termina al cerrar la vista 3D. GIF, STL y las demás exportaciones no se incluyen.
 - Mientras quede la prueba, el panel de QCalc Pro y la hoja de una función bloqueada dicen que las gráficas 3D se pueden probar una vez gratis.
 - Las herramientas para estudiar también son gratis: Aprender, los pasos del cálculo, los ejercicios, las fórmulas de física, Aprender moviendo y la comprobación con unidades ([Estudiar: matemáticas y física](#study)).
+- El tema [[Standard]] es gratis, y las muestras de los otros temas se pueden ver en los ajustes ([Temas](#themes)).
 
 ## pro-features | Qué añade QCalc Pro
 :what: Una sola compra desbloquea todas las funciones Pro, también las de futuras actualizaciones. Sin suscripción ni anuncios.
 :shot: pro | El panel de QCalc Pro
 | Función | Sección de este manual |
 | Gráficas 3D, ver en 3D | [Gráfica 3D](#graph-3d) |
+| 6 temas de lujo (Negro y oro, Plata, Azul marino, Oro rosa, Retro, Carbono) | [Temas](#themes) |
 | Sólidos y depósitos en 3D | [Sólidos y depósitos en 3D](#shapes-3d) |
 | Más notas de cálculo, guardadas como archivo | [Notas de cálculo](#notes) |
 | Modo tabla de las notas de cálculo (columnas con fórmula, totales y medias, CSV) | [Modo tabla](#notes-table) |

@@ -1881,7 +1881,8 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .manual-card { display: flex; flex-direction: column; gap: 4px; }
 .manual-btn { min-height: 48px; font-weight: 700; }
 .news-more { margin-top: 2px; }
-.manual-link { display: inline-block; min-height: 48px; line-height: 48px; }
+/* .manual-link ("User manual" in About) has no height of its own: .panel-body .card a already makes it 48 dp. With line-height 48px
+   as well it was 76 dp high, and the card had a wider gap above and below it than between its other links. */
 /* the user manual inside the app (1.12.0, H; made by manual/build.py): text and simple SVG pictures */
 .manual-body { --m-accent: var(--accent); --m-on-accent: var(--accent-text, #fff); --m-soft: var(--accent-soft); line-height: 1.65; }
 .manual-top { display: flex; flex-wrap: wrap; gap: 4px 16px; }
@@ -2312,3 +2313,464 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 #sheet .reset-go:disabled { opacity: 0.5; }
 .reset-all-row { min-height: 48px; width: 100%; text-align: left; }
 .kept-no.kept-ok { color: var(--accent); font-weight: 600; } /* (1.18.0) "✓ #12 recorded" for a moment after = */
+
+/* ((1.19.0, the owner's request of 12-02 21:14) the themes (QCalc Pro): the look of the whole calculator, made from the design
+   of the owner; the keys, their places and the calculations do not change. The palettes are made by scratchpad themes/skins.py,
+   which checks the contrast of every text against every background it is drawn on (4.5:1 or more, the small letters above the
+   keys too). The page sets data-skin on the root only for A–F with Pro (app.js applyTheme); the standard look has no data-skin
+   and none of these rules. A tile of the settings (.skin-tile) carries data-skin too, to show the theme in small. */
+:root[data-skin="black"], .skin-tile[data-skin="black"] {
+  --bg: #0d0e10;
+  --surface: #1c1d21;
+  --surface-2: #28292e;
+  --text: #f2efe7;
+  --muted: #bdb8aa;
+  --num: #bdb8aa;
+  --line: #3a3b41;
+  --accent: #dcb96f;
+  --accent-text: #1a1306;
+  --accent-soft: #3a3122;
+  --danger: #ff9d8f;
+  --warn: #f2c94c;
+  --ok: #7ee2a8;
+  --key: #26272c;
+  --key-num: #26272c;
+  --key-op: #2d2e33;
+  --key-op-text: #e6c47e;
+  --key-fn: #1f2024;
+  --key-ctl: #45221e;
+  --key-ctl-text: #f7c4b8;
+  --key-press: #28292e;
+  --shadow: none;
+  --plot-bg: #1c1d21;
+  --plot-grid: #2c2e33;
+  --plot-axis: #8d8a80;
+  --sk-bg: repeating-linear-gradient(45deg, rgba(255,255,255,.012) 0 2px, rgba(0,0,0,.03) 2px 4px), linear-gradient(180deg, #1c1d21 0%, #0d0e10 100%);
+  --sk-title: #dcb96f;
+  --sk-num: linear-gradient(#36373d, #26272c);
+  --sk-num-text: #f4f1ea;
+  --sk-op: linear-gradient(#3d3e44, #2d2e33);
+  --sk-fn: linear-gradient(#2c2d32, #1f2024);
+  --sk-fn-text: #d9d4c7;
+  --sk-ctl: linear-gradient(#5c302a, #45221e);
+  --sk-eq: linear-gradient(#e6c780, #b8913f);
+  --sk-eq-text: #1a1306;
+  --sk-key-shadow: 0 2px 0 #070708, 0 3px 6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.10);
+  --sk-radius: 12px;
+  --sk-hint: #e2ba6c;
+  --sk-learn: #a3c6ff;
+  --sk-strip: #0a0a0c;
+  --sk-tab-text: #bcb7aa;
+  --sk-tab-on: linear-gradient(#3b3c42, #2b2c31);
+  --sk-tab-on-text: #e6c47e;
+  --sk-lcd-top: #1b201e;
+  --sk-lcd-bottom: #0e1210;
+  --sk-lcd: linear-gradient(180deg, #1b201e, #0e1210);
+  --sk-lcd-text: #efe9d8;
+  --sk-lcd-muted: #aaa699;
+  --sk-lcd-accent: #e6c47e;
+  --sk-lcd-line: #2f3532;
+  --sk-lcd-danger: #ff9d8f;
+  --sk-lcd-warn: #f2c94c;
+  --sk-lcd-ok: #7ee2a8;
+  --sk-lcd-soft: #2a302c;
+  --sk-lcd-accent-text: #1a1306;
+  --sk-status: #1c1d21;
+  --sk-nav: #0d0e10;
+  --sk-soft-text: #e6c47e;
+  color-scheme: dark;
+}
+:root[data-skin="silver"], .skin-tile[data-skin="silver"] {
+  --bg: #d3d7dc;
+  --surface: #f4f5f7;
+  --surface-2: #e4e7eb;
+  --text: #1f2430;
+  --muted: #4a515c;
+  --num: #4a515c;
+  --line: #c3c8cf;
+  --accent: #2952b8;
+  --accent-text: #ffffff;
+  --accent-soft: #dde6f8;
+  --danger: #b42318;
+  --warn: #8a5a00;
+  --ok: #166534;
+  --key: #eceef1;
+  --key-num: #eceef1;
+  --key-op: #d2d8e1;
+  --key-op-text: #1f3c78;
+  --key-fn: #c6cbd3;
+  --key-ctl: #e6a898;
+  --key-ctl-text: #6e180c;
+  --key-press: #e4e7eb;
+  --shadow: none;
+  --plot-bg: #ffffff;
+  --plot-grid: #e3e6ea;
+  --plot-axis: #7d8592;
+  --sk-bg: repeating-linear-gradient(90deg, rgba(255,255,255,.18) 0 1px, rgba(0,0,0,.025) 1px 3px), linear-gradient(180deg, #eceef1 0%, #d3d7dc 100%);
+  --sk-title: #262b33;
+  --sk-num: linear-gradient(#ffffff, #eceef1);
+  --sk-num-text: #1b1f27;
+  --sk-op: linear-gradient(#e6eaf0, #d2d8e1);
+  --sk-fn: linear-gradient(#d8dce2, #c6cbd3);
+  --sk-fn-text: #262b34;
+  --sk-ctl: linear-gradient(#f4cabf, #e6a898);
+  --sk-eq: linear-gradient(#3e70e2, #2952b8);
+  --sk-eq-text: #ffffff;
+  --sk-key-shadow: 0 2px 0 #a4a9b1, 0 3px 6px rgba(0,0,0,.14), inset 0 1px 0 #ffffff;
+  --sk-radius: 12px;
+  --sk-hint: #8a3c00;
+  --sk-learn: #1f4fae;
+  --sk-strip: #c3c8cf;
+  --sk-tab-text: #2f353f;
+  --sk-tab-on: linear-gradient(#ffffff, #eef0f3);
+  --sk-tab-on-text: #2952b8;
+  --sk-lcd-top: #d5ddc9;
+  --sk-lcd-bottom: #c2ccb5;
+  --sk-lcd: linear-gradient(180deg, #d5ddc9, #c2ccb5);
+  --sk-lcd-text: #18221a;
+  --sk-lcd-muted: #3f4c3d;
+  --sk-lcd-accent: #1f3c78;
+  --sk-lcd-line: #aab49d;
+  --sk-lcd-danger: #8f1d10;
+  --sk-lcd-warn: #6b4500;
+  --sk-lcd-ok: #14532d;
+  --sk-lcd-soft: #bcc6ae;
+  --sk-lcd-accent-text: #ffffff;
+  --sk-status: #eceef1;
+  --sk-nav: #d3d7dc;
+  --sk-soft-text: #1f3c78;
+  color-scheme: light;
+}
+:root[data-skin="navy"], .skin-tile[data-skin="navy"] {
+  --bg: #131d33;
+  --surface: #1d2c4d;
+  --surface-2: #283a61;
+  --text: #eef2f8;
+  --muted: #c6d0e2;
+  --num: #c6d0e2;
+  --line: #3a4e76;
+  --accent: #f5a04d;
+  --accent-text: #1d1206;
+  --accent-soft: #3d3326;
+  --danger: #ffab9e;
+  --warn: #f2c94c;
+  --ok: #7ee2a8;
+  --key: #dce2ea;
+  --key-num: #dce2ea;
+  --key-op: #2c4169;
+  --key-op-text: #f2f5fa;
+  --key-fn: #3a4e76;
+  --key-ctl: #963b28;
+  --key-ctl-text: #ffffff;
+  --key-press: #283a61;
+  --shadow: none;
+  --plot-bg: #141d34;
+  --plot-grid: #24324f;
+  --plot-axis: #93a3bf;
+  --sk-bg: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, rgba(0,0,0,.03) 1px 3px), linear-gradient(180deg, #24355a 0%, #131d33 100%);
+  --sk-title: #f4f7fc;
+  --sk-num: linear-gradient(#f4f6f9, #dce2ea);
+  --sk-num-text: #13223a;
+  --sk-op: linear-gradient(#3b5586, #2c4169);
+  --sk-fn: linear-gradient(#4b608b, #3a4e76);
+  --sk-fn-text: #ffffff;
+  --sk-ctl: linear-gradient(#b04a34, #963b28);
+  --sk-eq: linear-gradient(#f5a04d, #dc7823);
+  --sk-eq-text: #1d1206;
+  --sk-key-shadow: 0 2px 0 #142039, 0 3px 6px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.14);
+  --sk-radius: 12px;
+  --sk-hint: #f4a961;
+  --sk-learn: #a6c6ff;
+  --sk-strip: #0f1828;
+  --sk-tab-text: #c6d0e2;
+  --sk-tab-on: linear-gradient(#f4f6f9, #dce2ea);
+  --sk-tab-on-text: #1c3d84;
+  --sk-lcd-top: #d5e0e8;
+  --sk-lcd-bottom: #bfccd6;
+  --sk-lcd: linear-gradient(180deg, #d5e0e8, #bfccd6);
+  --sk-lcd-text: #10213a;
+  --sk-lcd-muted: #3a4c63;
+  --sk-lcd-accent: #1c3d84;
+  --sk-lcd-line: #a6b5c2;
+  --sk-lcd-danger: #8f1d10;
+  --sk-lcd-warn: #6b4500;
+  --sk-lcd-ok: #14532d;
+  --sk-lcd-soft: #b9c7d3;
+  --sk-lcd-accent-text: #ffffff;
+  --sk-status: #24355a;
+  --sk-nav: #131d33;
+  --sk-soft-text: #f2f5fa;
+  color-scheme: dark;
+}
+:root[data-skin="rose"], .skin-tile[data-skin="rose"] {
+  --bg: #e3c2b5;
+  --surface: #fbf1ec;
+  --surface-2: #f1e2db;
+  --text: #3a2620;
+  --muted: #6b4a40;
+  --num: #6b4a40;
+  --line: #dcc3b8;
+  --accent: #843f30;
+  --accent-text: #ffffff;
+  --accent-soft: #f3dcd4;
+  --danger: #a3200f;
+  --warn: #7a4d00;
+  --ok: #166534;
+  --key: #f1e6e0;
+  --key-num: #f1e6e0;
+  --key-op: #e0ac9c;
+  --key-op-text: #3b1f17;
+  --key-fn: #dcc3b8;
+  --key-ctl: #ebb8aa;
+  --key-ctl-text: #6b1c10;
+  --key-press: #f1e2db;
+  --shadow: none;
+  --plot-bg: #fffaf7;
+  --plot-grid: #efe1da;
+  --plot-axis: #9a7f75;
+  --sk-bg: repeating-linear-gradient(90deg, rgba(255,255,255,.2) 0 1px, rgba(120,60,40,.025) 1px 3px), linear-gradient(180deg, #f4ded5 0%, #e3c2b5 100%);
+  --sk-title: #6e2f22;
+  --sk-num: linear-gradient(#fffaf7, #f1e6e0);
+  --sk-num-text: #3a2620;
+  --sk-op: linear-gradient(#efc9bd, #e0ac9c);
+  --sk-fn: linear-gradient(#ecd9d1, #dcc3b8);
+  --sk-fn-text: #3a2620;
+  --sk-ctl: linear-gradient(#f6d4cb, #ebb8aa);
+  --sk-eq: linear-gradient(#a3594a, #843f30);
+  --sk-eq-text: #ffffff;
+  --sk-key-shadow: 0 2px 0 #b99a8e, 0 3px 6px rgba(90,40,25,.14), inset 0 1px 0 #ffffff;
+  --sk-radius: 12px;
+  --sk-hint: #7d3420;
+  --sk-learn: #23498f;
+  --sk-strip: #d6b4a7;
+  --sk-tab-text: #4a2f27;
+  --sk-tab-on: linear-gradient(#fffaf7, #f1e6e0);
+  --sk-tab-on-text: #843f30;
+  --sk-lcd-top: #f2ebe1;
+  --sk-lcd-bottom: #e1d6c7;
+  --sk-lcd: linear-gradient(180deg, #f2ebe1, #e1d6c7);
+  --sk-lcd-text: #2e1d17;
+  --sk-lcd-muted: #5e453d;
+  --sk-lcd-accent: #843f30;
+  --sk-lcd-line: #cbbcaa;
+  --sk-lcd-danger: #8f1d10;
+  --sk-lcd-warn: #6b4500;
+  --sk-lcd-ok: #14532d;
+  --sk-lcd-soft: #e2d3c3;
+  --sk-lcd-accent-text: #ffffff;
+  --sk-status: #f4ded5;
+  --sk-nav: #e3c2b5;
+  --sk-soft-text: #3b1f17;
+  color-scheme: light;
+}
+:root[data-skin="retro"], .skin-tile[data-skin="retro"] {
+  --bg: #3a2e24;
+  --surface: #46392d;
+  --surface-2: #55463a;
+  --text: #f2e8d4;
+  --muted: #e3d6bd;
+  --num: #e3d6bd;
+  --line: #66543f;
+  --accent: #e5b24f;
+  --accent-text: #2b2118;
+  --accent-soft: #514227;
+  --danger: #ffb4a0;
+  --warn: #f5d27a;
+  --ok: #9be3a8;
+  --key: #e2d6bd;
+  --key-num: #e2d6bd;
+  --key-op: #bfa77d;
+  --key-op-text: #2b2118;
+  --key-fn: #53432f;
+  --key-ctl: #8d4119;
+  --key-ctl-text: #ffffff;
+  --key-press: #55463a;
+  --shadow: none;
+  --plot-bg: #241d16;
+  --plot-grid: #3a2f24;
+  --plot-axis: #b9a98e;
+  --sk-bg: repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 2px, rgba(0,0,0,.035) 2px 4px), linear-gradient(180deg, #4d3e31 0%, #3a2e24 100%);
+  --sk-title: #f2e8d4;
+  --sk-num: linear-gradient(#f3ebd9, #e2d6bd);
+  --sk-num-text: #2b2118;
+  --sk-op: linear-gradient(#d4c09b, #bfa77d);
+  --sk-fn: linear-gradient(#66543f, #53432f);
+  --sk-fn-text: #f2e8d4;
+  --sk-ctl: linear-gradient(#a8501f, #8d4119);
+  --sk-eq: linear-gradient(#e5b24f, #cc9533);
+  --sk-eq-text: #2b2118;
+  --sk-key-shadow: 0 3px 0 #241b12, 0 4px 6px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.12);
+  --sk-radius: 8px;
+  --sk-hint: #e8b85a;
+  --sk-learn: #a9c8ff;
+  --sk-strip: #2a221a;
+  --sk-tab-text: #e6dac2;
+  --sk-tab-on: linear-gradient(#d4c09b, #bfa77d);
+  --sk-tab-on-text: #2b2118;
+  --sk-lcd-top: #bcc6a8;
+  --sk-lcd-bottom: #a9b494;
+  --sk-lcd: linear-gradient(180deg, #bcc6a8, #a9b494);
+  --sk-lcd-text: #1d2717;
+  --sk-lcd-muted: #2f3a27;
+  --sk-lcd-accent: #1f3a1a;
+  --sk-lcd-line: #8e9a78;
+  --sk-lcd-danger: #7a1a0e;
+  --sk-lcd-warn: #4f3500;
+  --sk-lcd-ok: #123d1f;
+  --sk-lcd-soft: #a3ae8d;
+  --sk-lcd-accent-text: #ffffff;
+  --sk-status: #4d3e31;
+  --sk-nav: #3a2e24;
+  --sk-soft-text: #f2e8d4;
+  color-scheme: dark;
+}
+:root[data-skin="retro"] #expr, :root[data-skin="retro"] .h-expr, :root[data-skin="retro"] .preview:not(.math) { font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", "Droid Sans Mono", monospace; }
+:root[data-skin="carbon"], .skin-tile[data-skin="carbon"] {
+  --bg: #111215;
+  --surface: #1d1e22;
+  --surface-2: #292b30;
+  --text: #f2f5f8;
+  --muted: #b8c2ce;
+  --num: #b8c2ce;
+  --line: #33363d;
+  --accent: #45c2f0;
+  --accent-text: #04121c;
+  --accent-soft: #16303f;
+  --danger: #ffb7bd;
+  --warn: #f2c94c;
+  --ok: #7ee2a8;
+  --key: #222429;
+  --key-num: #222429;
+  --key-op: #1a273c;
+  --key-op-text: #93d6ff;
+  --key-fn: #1a1c20;
+  --key-ctl: #3d1a20;
+  --key-ctl-text: #ffb7bd;
+  --key-press: #292b30;
+  --shadow: none;
+  --plot-bg: #1d1e22;
+  --plot-grid: #2b2e34;
+  --plot-axis: #8e98a6;
+  --sk-bg: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 3px, rgba(0,0,0,0) 3px 6px), repeating-linear-gradient(-45deg, rgba(0,0,0,.25) 0 3px, rgba(0,0,0,0) 3px 6px), linear-gradient(180deg, #1d1e22 0%, #111215 100%);
+  --sk-title: #f2f5f8;
+  --sk-num: linear-gradient(#2e3036, #222429);
+  --sk-num-text: #f2f5f8;
+  --sk-op: linear-gradient(#22334d, #1a273c);
+  --sk-fn: linear-gradient(#24262b, #1a1c20);
+  --sk-fn-text: #cfd6df;
+  --sk-ctl: linear-gradient(#50232a, #3d1a20);
+  --sk-eq: linear-gradient(#45c2f0, #2196cb);
+  --sk-eq-text: #04121c;
+  --sk-key-shadow: 0 2px 0 #08090b, 0 3px 6px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.09);
+  --sk-radius: 12px;
+  --sk-hint: #f2b45c;
+  --sk-learn: #93d6ff;
+  --sk-strip: #0a0b0d;
+  --sk-tab-text: #b8c2ce;
+  --sk-tab-on: linear-gradient(#22334d, #1a273c);
+  --sk-tab-on-text: #93d6ff;
+  --sk-lcd-top: #12365c;
+  --sk-lcd-bottom: #081a31;
+  --sk-lcd: linear-gradient(180deg, #12365c, #081a31);
+  --sk-lcd-text: #d6f1ff;
+  --sk-lcd-muted: #8fc0df;
+  --sk-lcd-accent: #8fdcff;
+  --sk-lcd-line: #1d4670;
+  --sk-lcd-danger: #ffb7bd;
+  --sk-lcd-warn: #f2c94c;
+  --sk-lcd-ok: #7ee2a8;
+  --sk-lcd-soft: #1a4675;
+  --sk-lcd-accent-text: #04121c;
+  --sk-status: #1d1e22;
+  --sk-nav: #111215;
+  --sk-soft-text: #93d6ff;
+  color-scheme: dark;
+}
+:root[data-skin="carbon"] #history, :root[data-skin="carbon"] .entry { text-shadow: 0 0 6px rgba(120, 210, 255, .3); }
+/* ((1.19.0) the parts of the page drawn with a theme: only under :root[data-skin], so that the standard look stays as it was) */
+:root[data-skin] #app { background: var(--sk-bg); }
+:root[data-skin] .bar { background: transparent; border-bottom-color: transparent; }
+:root[data-skin] .title { color: var(--sk-title); }
+/* the history and the input field: the display, an LCD in a frame (its own colors for everything written in it) */
+:root[data-skin] #history, :root[data-skin] .entry {
+  --text: var(--sk-lcd-text); --muted: var(--sk-lcd-muted); --num: var(--sk-lcd-muted); --line: var(--sk-lcd-line);
+  --accent: var(--sk-lcd-accent); --accent-text: var(--sk-lcd-accent-text); --accent-soft: var(--sk-lcd-soft); --surface-2: var(--sk-lcd-soft);
+  --danger: var(--sk-lcd-danger); --warn: var(--sk-lcd-warn); --ok: var(--sk-lcd-ok); --key-press: var(--sk-lcd-soft);
+  color: var(--sk-lcd-text);
+  margin-left: 8px; margin-right: 8px;
+}
+/* (a shallow shadow at the top of the display: a deeper one darkened the line under it (the muted numbers 4.3:1 on Silver and Navy)) */
+:root[data-skin] #history { --surface: var(--sk-lcd-top); background: var(--sk-lcd-top); border-radius: 14px 14px 0 0; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .16); }
+:root[data-skin] .entry { --surface: var(--sk-lcd-bottom); background: var(--sk-lcd-bottom); border-top-color: var(--sk-lcd-line); border-radius: 0 0 14px 14px; margin-bottom: 4px; }
+:root[data-skin] #cform { margin-left: 8px; margin-right: 8px; border-radius: 0 0 14px 14px; }
+/* the keys */
+:root[data-skin] .keypad { background: transparent; border-top-color: transparent; }
+:root[data-skin] .key { background: var(--sk-num); color: var(--sk-num-text); box-shadow: var(--sk-key-shadow); border-radius: var(--sk-radius); }
+:root[data-skin] .key.fn, :root[data-skin] .toolbar .key { background: var(--sk-fn); color: var(--sk-fn-text); }
+:root[data-skin] .key.op { background: var(--sk-op); color: var(--key-op-text); }
+:root[data-skin] .key.ctl { background: var(--sk-ctl); color: var(--key-ctl-text); }
+:root[data-skin] .key.eq { background: var(--sk-eq); color: var(--sk-eq-text); }
+:root[data-skin] .key.on { background: var(--accent); color: var(--accent-text); }
+:root[data-skin] .key.pressed { filter: brightness(.9); transform: translateY(1px) scale(.98); }
+:root.dark[data-skin] .key.pressed { filter: brightness(1.25); }
+:root[data-skin] .pages { background: var(--sk-strip); }
+:root[data-skin] .ptab { color: var(--sk-tab-text); }
+:root[data-skin] .ptab.on { background: var(--sk-tab-on); color: var(--sk-tab-on-text); box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+:root[data-skin] .tb-toggle, :root[data-skin] .kb-fold, :root[data-skin] .kb-bar { background: var(--sk-fn); color: var(--sk-fn-text); box-shadow: var(--sk-key-shadow); }
+:root[data-skin] .tb-toggle.on { background: var(--accent); color: var(--accent-text); }
+:root[data-skin] .chip { background: var(--sk-fn); color: var(--sk-fn-text); border-color: transparent; box-shadow: var(--sk-key-shadow); }
+:root[data-skin] .icon-btn { color: var(--sk-title); }
+/* (the chosen chips and toggles of the tools and the graph: the operator keys' text on the soft accent in the standard look; in a theme
+   --sk-soft-text, checked on it by skins.py (Retro's operator keys are light with dark letters: 1.84:1 there)) */
+:root[data-skin] .area-toggle.on, :root[data-skin] .rev-pro-row, :root[data-skin] .sec-shape.on, :root[data-skin] .btn.rev-slices.on,
+:root[data-skin] .conv-kinds .geo-chip.on, :root[data-skin] .geo-chips .geo-chip[aria-pressed="true"] { color: var(--sk-soft-text); }
+/* ((1.19.0) the small letters above the keys: what touching and holding the key does (÷ a/b, x y z t, "Learn"), from the key's own
+   action (app.js makeKey). Only with a theme, and only where the screen is high enough (app.js applyKeyHints: html.key-hints);
+   the gaps between the rows grow to hold them. Not a touch area of their own (the key's touch area stays the key) */
+.khint { display: none; }
+html.key-hints .khint {
+  display: block; position: absolute; left: -6px; right: -6px; bottom: 100%; margin-bottom: 2px;
+  font: 700 10px/12px system-ui, -apple-system, "Roboto", sans-serif; letter-spacing: .2px; text-align: center;
+  color: var(--sk-hint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+html.key-hints .khint.learn { color: var(--sk-learn); }
+/* (app.js fitKeyHints: a word too long for the room of its key smaller, and not shown when it still does not fit) */
+html.key-hints .khint.tight { font-size: 9px; letter-spacing: 0; }
+html.key-hints .khint.off { visibility: hidden; }
+html.key-hints .key { position: relative; }
+html.key-hints .grid { row-gap: 18px; margin-top: 14px; }
+html.key-hints .toolbar { margin-top: 14px; }
+/* ((1.19.0) the tiles of the setting "Theme": each a small calculator in its theme, its name under it) */
+.skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; padding: 4px 0 2px; }
+.skin-opt { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; border: 0; padding: 6px; border-radius: 14px; background: transparent; text-align: center; min-height: 48px; }
+.skin-opt[aria-checked="true"] { box-shadow: 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.skin-opt.pressed { filter: brightness(.95); }
+.skin-tile { display: flex; flex-direction: column; gap: 5px; padding: 7px; border-radius: 11px; background: var(--sk-bg); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.skin-tile .st-lcd { display: block; border-radius: 5px; padding: 6px 6px; background: var(--sk-lcd); color: var(--sk-lcd-text); font-size: 12px; font-weight: 600; text-align: right; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .3); white-space: nowrap; overflow: hidden; }
+.skin-tile .st-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.skin-tile .st-keys i { font-style: normal; display: grid; place-items: center; height: 16px; border-radius: 4px; font-size: 10px; font-weight: 700; background: var(--sk-num); color: var(--sk-num-text); box-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+.skin-tile .st-keys i.sk-o { background: var(--sk-op); color: var(--key-op-text); }
+.skin-tile .st-keys i.sk-c { background: var(--sk-ctl); color: var(--key-ctl-text); }
+.skin-tile .st-keys i.sk-e { background: var(--sk-eq); color: var(--sk-eq-text); }
+.skin-tile[data-skin="standard"] {
+  --sk-bg: #f6f7f9; --sk-lcd: #ffffff; --sk-lcd-text: #1b2130; --sk-num: #ffffff; --sk-num-text: #1b2130; --sk-op: #e3ecfd; --key-op-text: #1d4ed8;
+  --sk-ctl: #fde8e8; --key-ctl-text: #b42318; --sk-eq: #2563eb; --sk-eq-text: #ffffff;
+}
+.skin-opt .st-name { font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--text); }
+.skin-opt .st-badge { align-self: center; font-size: 11px; font-weight: 700; line-height: 16px; padding: 0 6px; border-radius: 8px; background: var(--accent); color: var(--accent-text); }
+.skin-opt .st-note { font-size: 11px; line-height: 1.3; color: var(--muted); }
+/* ((1.19.0) the card "You can choose a theme" (once) and the six themes in small on the Pro panel) */
+.skin-tip-row { display: flex; gap: 12px; align-items: center; }
+.skin-tip .skin-tile { flex: 0 0 92px; }
+.skin-tip-t { flex: 1 1 auto; min-width: 0; }
+.skin-tip-s { font-size: 13px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
+.skin-tip-b { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.skin-tip-b .btn { min-height: 48px; padding: 0 16px; }
+.pro-swatches { display: block; border: 0; background: transparent; padding: 6px 0 0; margin: 0; min-height: 48px; text-align: left; }
+.pro-sw-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.pro-sw-row .skin-tile { width: 38px; padding: 3px; gap: 3px; border-radius: 6px; }
+.pro-sw-row .skin-tile .st-lcd { font-size: 0; height: 9px; padding: 0; border-radius: 3px; }
+.pro-sw-row .skin-tile .st-keys { gap: 2px; }
+.pro-sw-row .skin-tile .st-keys i { height: 6px; font-size: 0; border-radius: 2px; }
+.setting.setting-skin { flex-wrap: wrap; }
+.setting-skin .skin-grid { flex: 1 1 100%; }
