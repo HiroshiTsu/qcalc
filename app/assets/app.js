@@ -1182,6 +1182,16 @@
     ['x', { ins: 'x', long: () => openVarPop(), cls: 'has-more', hint: 'y z t', title: tr('x (touch and hold for y, z, t and other letters)', 'x（長押しで y・z・t などの文字）') }], [',', { ins: ', ' }], ['a=b', { ins: ' = ', title: tr('Equals sign (for equations)', '等号（方程式の = を入力）') }], ['→', { ins: ' to ', op: true, title: tr('Convert units or number bases (to)', '単位・進数の変換') }],
     ['ans', { ins: 'ans' }], ['⌨', { act: 'kbd', id: 'k-kbd' }], ['◀', { act: 'left', repeat: true }], ['▶', { act: 'right', repeat: true }]
   ];
+  // ((1.20.0) the row above the keys with the natural display on (the screen of canvas G; the owner's answer of 12-03 11:10: eight keys
+  // as the usual row, 40 to 45 px wide at 320 to 393 px, an exception to the 48 dp): the fraction, the root and the power as boxes
+  // first, then x, ans, ⌨ and the arrows. Their names, cards (touch and hold) and small letters are those of a/b, √ and xʸ; "," "a=b"
+  // and "→" are not in it (typed with ⌨, or with the natural display off))
+  const TOOLBAR_NAT = [
+    ['a/b', { ins: FRACTION, html: '<span class="fk"><i>□</i><i>□</i></span>' }],
+    ['√', { ins: '√()', back: 1, html: '√<span class="nbx">□</span>' }],
+    ['xʸ', { ins: '^', op: true, html: 'x<sup class="nbx">□</sup>' }]
+  ].concat(TOOLBAR.filter((d) => ['x', 'ans', '⌨', '◀', '▶'].indexOf(d[0]) >= 0));
+  let naturalRow = false; // (the row built by buildKeypad is that of the natural display)
   // ((1.18.0, ⑥) the keys whose touch and hold opens the card of "The math of this calculation"; ÷ and x keep theirs)
   const KEY_CARD = {'a/b': 'frac', '%': 'percent', 'xʸ': 'pow', 'x²': 'pow', 'x⁻¹': 'pow', '√': 'sqrt', '∛': 'cbrt', 'π': 'pi', '|x|': 'abs', 'solve': 'eqlin', 'a=b': 'eqlin', '→': 'units', 'sin': 'sin', 'cos': 'cos', 'tan': 'tan', 'asin': 'asin', 'acos': 'asin', 'atan': 'asin', '°': 'rad', 'log': 'log', 'ln': 'ln', 'e': 'ln', 'eˣ': 'exp', 'n!': 'fact', 'i': 'complex', 'Σ': 'seq', 'd/dx': 'diff', 'd²/dx²': 'diff', '∫': 'int', '∫ₐᵇ': 'int', 'E': 'sci', 'lim': 'limit', '∞': 'limit', 'taylor': 'taylor', 'Π': 'prod', 'dsolve': 'dsolve', '▦': 'matrix', 'Aᵀ': 'matrix', 'det': 'det', 'A⁻¹': 'inverse', '∂/∂y': 'partial'};
   let page = 'num';
@@ -1299,7 +1309,9 @@
     buildMemRow();
     const tb = $('#toolbar');
     tb.textContent = '';
-    for (const d of TOOLBAR) tb.append(makeKey(d, true));
+    for (const d of (S.natural ? TOOLBAR_NAT : TOOLBAR)) tb.append(makeKey(d, true));
+    tb.classList.toggle('natural', !!S.natural);
+    naturalRow = !!S.natural;
     const tabs = $('#pages');
     tabs.textContent = '';
     for (const [id, label, name] of PAGE_TABS) {
@@ -26694,6 +26706,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const field = toInternal(exprEl.value), wasNF = NF;
     applyNumFmt();
     if (!!$('#memrow') && $('#memrow').hidden === !!S.memkeys) buildKeypad(); // the memory keys shown or hidden
+    else if (naturalRow !== !!S.natural) buildKeypad(); // ((1.20.0) the row above the keys of the natural display, or the usual one)
     if (NF !== wasNF) {
       exprEl.value = toDisplay(field);
       buildKeypad();

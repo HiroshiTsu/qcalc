@@ -2810,3 +2810,6 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 #mathview .q-hole { color: var(--accent); }
 @keyframes qcaret { 50% { border-left-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { #mathview .q-caret::after { animation: none; } }
+/* ((1.20.0) the keys of the row of the natural display: the box □ drawn smaller beside √ and above x) */
+.toolbar.natural .nbx { font-size: .8em; }
+.toolbar.natural sup.nbx { font-size: .62em; line-height: 0; vertical-align: .55em; }
