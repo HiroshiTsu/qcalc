@@ -67,6 +67,8 @@ public class MainActivity extends Activity {
     private static final int REQUEST_SAVE = 1;
     /** Android's file picker for "Open a file" in the calculation notes (1.15.0, NotesImport). */
     private static final int REQUEST_OPEN = 2;
+    /** (1.21.0) Android's file picker for "Read data…" in More settings: a data file of QCalc (NotesImport.readBackup). */
+    private static final int REQUEST_OPEN_BACKUP = 3;
     /** File names the page may suggest for a saved file (QCalc-history-20261112.csv). */
     private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,99}");
     private static final int MAX_SAVE = 16 * 1024 * 1024;
@@ -782,6 +784,21 @@ public class MainActivity extends Activity {
                     givePageEvent(NotesImport.read(MainActivity.this, picked, "file", null));
                 }
             }, "qalc-import").start();
+            return;
+        }
+        if (requestCode == REQUEST_OPEN_BACKUP) {
+            // (1.21.0) "Read data…": the data file read on a background thread (16 MB at most); the page checks what is in it
+            final Uri picked = resultCode == RESULT_OK && data != null ? data.getData() : null;
+            if (picked == null) {
+                givePageEvent("{\"event\":\"backupfile\",\"cancelled\":true}");
+                return;
+            }
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    givePageEvent(NotesImport.readBackup(MainActivity.this, picked));
+                }
+            }, "qalc-backup").start();
             return;
         }
         if (requestCode != REQUEST_SAVE) return;
@@ -1540,6 +1557,25 @@ public class MainActivity extends Activity {
         }
 
         /**
+         * (1.21.0) "Read data…" in More settings: Android's file picker for one data file of QCalc (made with "Export data…");
+         * what is read comes as a "backupfile" event (NotesImport.readBackup).
+         */
+        @JavascriptInterface
+        public void openBackupFile() {
+            onUi("openBackupFile", new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivityForResult(NotesImport.backupPickerIntent(), REQUEST_OPEN_BACKUP);
+                    } catch (RuntimeException e) {
+                        // no file picker (ActivityNotFoundException), or the system refused
+                        sendEvent(NotesImport.backupError("read"));
+                    }
+                }
+            });
+        }
+
+        /**
          * (1.18.0, ⑤) The practice problems and their answers printed for a class (QCalc Pro, asked for by the page): Android's
          * printing, which can also save a PDF ("Save as PDF"). The page made by the app is laid out in a WebView of its own,
          * without JavaScript, files, content or the network, and given to the PrintManager when it has loaded.
@@ -1589,7 +1625,7 @@ public class MainActivity extends Activity {
         public void saveFile(final String name, final String mime, final String text) {
             if (name == null || text == null || !FILE_NAME.matcher(name).matches()
                     || !(("text/csv".equals(mime) && name.endsWith(".csv")) || ("model/stl".equals(mime) && name.endsWith(".stl"))
-                        || ("text/plain".equals(mime) && name.endsWith(".txt")))
+                        || ("text/plain".equals(mime) && name.endsWith(".txt")) || ("application/json".equals(mime) && name.endsWith(".json")))
                     || text.length() > MAX_SAVE) {
                 sendEvent("{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}");
                 return;

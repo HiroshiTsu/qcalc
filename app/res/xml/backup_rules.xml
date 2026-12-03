@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  (1.21.0) What Android 11 and earlier put in Google's backup of the phone: the same as data_extraction_rules.xml (Android 12
+  and later), where the reasons are written. pro.xml (in shared_prefs) never apart from files/state.
+-->
+<full-backup-content>
+    <include domain="file" path="state" />
+    <include domain="file" path="qalculate" />
+    <include domain="sharedpref" path="." />
+</full-backup-content>

@@ -90,7 +90,9 @@ final class StateStore {
     /** Stores the text (null removes it). */
     static void save(final Context ctx, final String name, String data) {
         if (!validName(name)) return;
-        if (data != null && data.length() > MAX_BYTES / 2) return;
+        // (1.21.0) a text too long for a file: the old file goes, so that the page reads its newer copy in localStorage (until then
+        // the old file stayed, and was read before localStorage at the next start: what was added since seemed lost)
+        if (data != null && data.length() > MAX_BYTES / 2) data = null;
         boolean schedule;
         synchronized (pending) {
             schedule = !pending.containsKey(name);

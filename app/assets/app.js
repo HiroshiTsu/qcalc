@@ -2948,9 +2948,11 @@
     }
     closeNews();
     closeSkinTip(); // ((1.19.0) the card of the themes goes with the next calculation)
+    closeBackupTip(); // ((1.21.0) and that of "Export data…")
     if (kept) releaseKept('clear'); // ((1.17.1) a line made by a button (given) after a kept one)
     history.push(entry);
-    if (!entry.msgs.some((m) => m && m.type === 'error')) { countGoodAnswer(); setTimeout(() => maybeSkinTip(hadCalcErr), 400); }
+    // ((1.21.0) the card that suggests "Export data…" first; the card of the themes only when it did not come)
+    if (!entry.msgs.some((m) => m && m.type === 'error')) { countGoodAnswer(); setTimeout(() => { if (!maybeBackupTip(hadCalcErr)) maybeSkinTip(hadCalcErr); }, 400); }
     const over = history.length > 300;
     // the line that goes: the oldest one without a star
     const gone = over ? history.findIndex((x) => !(x && x.star)) : -1;
@@ -3244,6 +3246,7 @@
     if (ev.event === 'review') { reviewDone(ev); return; }
     if (ev.event === 'quick') { quickAnswer(ev); return; }
     if (ev.event === 'import') { importArrived(ev); return; } // (1.15.0: calculation notes read in)
+    if (ev.event === 'backupfile') { backupArrived(ev); return; } // ((1.21.0) a data file read in: "Read data…")
     if (ev.event !== 'ans') return;
     const h = sessionEntries.get(ev.id);
     if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
@@ -21737,7 +21740,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.19.0, the owner's request of 12-02 21:33, 3: the themes first, with a button that opens Settings at Theme)
   // (1.20.0, the owner's answer of 12-03 11:10, 2: the natural display stays off at first, and the card brings it in with Try it; then
   // the keys 48 dp high on short screens and sideways)
-  const NEWS_VERSION = '1.20';
+  // (1.21.0, the owner's answers of 12-03 21:40: all the data in one file (Export: the save screen at once), and what Google's backup takes)
+  const NEWS_VERSION = '1.21';
+  let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
   // tool on its distributions, on one column (histogram) and on two (the curves))
@@ -21746,21 +21751,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
-    // (Try it: the natural display turned on, and a fraction with its first box selected in the field)
-    ['✏️', tr('Natural display: fractions, roots and powers typed in boxes; the expression drawn as written, with the caret and the box it is in (off at first)',
-      '自然表示：分数・根号・べき乗を箱で入力。式を書いたとおりの形で、カーソルと今の箱といっしょに見られます（初めはオフ）'), () => tryNatural()],
-    // (the manual's section of what is new)
-    ['👆', tr('Easier to touch: the keys 48 dp high on short screens and with the phone turned sideways (the bar at the top then over the history only)',
-      '押しやすく：縦の短い画面と横向きで、キーの高さを 48 dp にしました（横向きでは上の帯を履歴の上だけに）'), () => openManual('new-1-20'), tr('Details', '詳しく')]
+    // (Export: the file written at once, as "Export data…" in the settings does)
+    ['💾', tr('All your data in one file: the history, the notes, your variables and functions, the settings and the study records, to bring back after reinstalling QCalc or on a new phone (free; Settings › More settings › Data)',
+      'データを 1 つのファイルに：履歴・計算メモ・変数と関数・設定・勉強の記録を書き出して、入れ直したあとや新しい電話で戻せます（無料。設定 › 詳しい設定 › データ）'), () => backupExport(), tr('Export', '書き出す')],
+    // (the manual's section on keeping the data)
+    ['☁️', tr("Google's backup of the phone: now with QCalc's own data only (the history, the notes, the settings and the like)",
+      'Google のバックアップ：QCalc のデータ（履歴・メモ・設定など）だけを入れるようにしました'), () => openManual('backup'), tr('Details', '詳しく')]
   ].filter(Boolean);
-  function tryNatural() {
-    if (!S.natural) { S.natural = true; settingsChanged(); }
-    if (kept) releaseKept('clear');
-    setExpr('');
-    insert(FRACTION, 0, false);
-    focusExpr();
-    toast(tr('Natural display is on (Settings › Input)', '自然表示をオンにしました（設定の「操作」で切り替えられます）'), 3000);
-  }
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
   function closeNews() { if (newsCard) { newsCard.remove(); newsCard = null; } }
@@ -21768,6 +21765,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // not on an empty history (the first screen with its examples stays whole): shown when there is one
     if (!usedBefore || !history.length || store.get('qalc.news', '') === NEWS_VERSION) return;
     store.set('qalc.news', NEWS_VERSION); // once: also when it is not closed
+    newsShown = true;
     const card = el('div', { class: 'news-card', role: 'region', 'aria-label': tr('What is new', '新しい機能') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: tr('New in this version', 'この版の新しい機能') }),
       el('button', { class: 'icon-btn news-x', type: 'button', 'aria-label': tr('Close', '閉じる'), text: '×', onclick: () => closeNews() })));
@@ -21776,7 +21774,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: btn || tr('Try it', '試す'), 'aria-label': (btn || tr('Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.20 (user manual) ›', '1.20 の新しい機能（説明書）›') }, () => openManual('new-1-20'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.21 (user manual) ›', '1.21 の新しい機能（説明書）›') }, () => openManual('new-1-21'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)
@@ -26663,6 +26661,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const resetRow = tapButton({ class: 'setting reset-all-row' }, () => resetSheet());
       resetRow.append(el('div', { class: 'lbl' }, tr('Reset everything…', 'すべてリセット…'), el('div', { class: 's', text: tr('History, notes, variables, settings, study records: you choose; QCalc Pro stays', '履歴・計算メモ・変数・設定・勉強の記録から選べます。QCalc Pro はそのまま') })),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
+      // ((1.21.0, the owner's answers of 12-03 21:40) Data: all of it in one file, and back from one (free); when it was last written)
+      const lastOut = Number(store.get('qalc.backup.last', 0)) || 0;
+      const outRow = tapButton({ class: 'setting backup-out-row' }, () => backupExport());
+      outRow.append(el('div', { class: 'lbl' }, tr('Export data…', 'データを書き出す…'), el('div', { class: 's', text: tr('History, notes, variables and functions, settings, study records in one file: before you reinstall QCalc or change phones', '履歴・計算メモ・変数と関数・設定・勉強の記録を 1 つのファイルに。入れ直しや機種変更の前に') }),
+        lastOut ? el('div', { class: 's backup-last', text: trf('Last exported: {0}', '最後に書き出した日時：{0}', fmtTime(lastOut / 1000)) }) : null),
+        el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
+      const inRow = tapButton({ class: 'setting backup-in-row' }, () => backupImportPick());
+      inRow.append(el('div', { class: 'lbl' }, tr('Read data…', 'データを読み込む…'), el('div', { class: 's', text: tr('From a file made with "Export data…": what you choose replaces what is here', '「データを書き出す…」で作ったファイルから。選んだものは今のデータと置き換わります') })),
+        el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
+      adv.append(el('div', { class: 'section-title', text: tr('Data', 'データ') }), outRow, inRow);
       adv.append(el('div', { class: 'section-title', text: tr('Reset', 'リセット') }), resetRow);
       p.body.append(adv);
       // the digits shown by each tool (feature/screen-digits): the list, each opening its sheet, and "All back to
@@ -27494,7 +27502,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     else if (r !== 0) quickSteps('tile');
   }
   function fileSaved(ev) {
-    const what = savingWhat; savingWhat = '';
+    let what = savingWhat; savingWhat = '';
+    // ((1.21.0) the data file of "Export data…": also when the page was loaded again while Android's save screen was open)
+    if (!what && Date.now() - Number(store.get('qalc.backup.saving', 0)) < 600000) what = 'backup';
+    if (what === 'backup') {
+      store.del('qalc.backup.saving');
+      if (ev.ok) backupSaved();
+      else if (!ev.cancelled) toast(localMessage(ev.error) || tr('Could not save the file', 'ファイルを保存できませんでした'), 3500);
+      return;
+    }
     if (ev.ok) reviewMoment('tool');
     if (ev.ok) toast(what === 'table' ? tr('Table saved', '表を保存しました') : what === 'stl' ? tr('STL file saved', 'STL ファイルを保存しました') : what === 'notes' ? tr('Memo saved', 'メモを保存しました') : tr('History exported', '履歴を書き出しました'), 2000);
     else if (!ev.cancelled) toast(localMessage(ev.error) || tr('Could not save the file', 'ファイルを保存できませんでした'), 3500);
@@ -27591,8 +27607,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     storeFrozen = true; // (a save waiting to be written, or the app paused, writes nothing old back)
     location.reload();
   }
+  // (the user's variables and functions all deleted in the engine: before a reset, and before those of a data file or of Undo go in)
+  async function deleteUserDefs(d) {
+    for (const v of d.variables || []) await Bridge.send('delete_def', { kind: 'variable', name: v.name });
+    for (const f of d.functions || []) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); }
+    invalidateCatalogs();
+  }
   async function resetUndo(ru) {
     for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
+    // ((1.21.0) after a data file was read in: its variables and functions go first, then those of before come back)
+    if (ru.kind === 'import' && ru.defs) { const d = await userDefs(); if (d.ok) await deleteUserDefs(d); }
     for (const k of ru.keys || []) { if (Object.prototype.hasOwnProperty.call(ru.data || {}, k)) store.set(k, ru.data[k]); else store.del(k); }
     if (ru.defs) {
       for (const v of ru.defs.variables || []) await defineAgain('variable', v.name, v.name, v.value, v.temporary, true);
@@ -27600,22 +27624,309 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     if ((ru.parts || []).indexOf('settings') >= 0) {
       const l = (ru.data || {})['qalc.lang'];
-      try { if (l && window.QalcNative && window.QalcNative.setLang) window.QalcNative.setLang(l); } catch (e) { }
+      try {
+        if (l && window.QalcNative && window.QalcNative.setLang) window.QalcNative.setLang(l);
+        // ((1.21.0) the language of the device again, when there was no language of one's own before the file was read in)
+        else if (!l && ru.kind === 'import' && window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto();
+      } catch (e) { }
     }
     store.del(RESET_UNDO);
     storeFrozen = true;
     location.reload();
   }
-  // (at the start: a reset done a moment ago offers its Undo for what is left of the 10 s; an older one is forgotten)
+  // (at the start: a reset done a moment ago offers its Undo for what is left of the 10 s; an older one is forgotten. (1.21.0) The same
+  // after a data file was read in (kind 'import'), with the number of the variables and functions that could not be made again)
   (() => {
     const ru = store.get(RESET_UNDO, null);
     if (!ru || typeof ru !== 'object') return;
     const left = RESET_UNDO_MS - (Date.now() - (Number(ru.at) || 0));
     if (!(left > 1500) || left > RESET_UNDO_MS + 1000) { store.del(RESET_UNDO); return; }
     toastHold = Date.now() + left;
-    setTimeout(() => toast(tr('Reset done', 'リセットしました'), Math.max(1500, left - 300), [tr('Undo', '元に戻す'), () => resetUndo(ru)]), 300);
+    const failed = Math.max(0, Math.floor(Number(ru.failed) || 0));
+    const done = ru.kind !== 'import' ? tr('Reset done', 'リセットしました')
+      : failed ? trf('Data read in ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
+        : tr('Data read in', 'データを読み込みました');
+    setTimeout(() => toast(done, Math.max(1500, left - 300), [tr('Undo', '元に戻す'), () => resetUndo(ru)]), 300);
     setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) store.del(RESET_UNDO); }, left + 400);
   })();
+  // ---- (1.21.0, the owner's answers of 12-03 21:40) All the data in one file, free (Settings → More settings → Data). "Export data…" writes
+  // one JSON file (QCalc-backup-20261204.json; Android's save screen, which can put it in Google Drive: QCalc itself sends nothing) with the
+  // five parts of "Reset everything": the history, the calculation notes, your variables and functions, the settings (with what the tools
+  // and the graph keep) and the study records. "Read data…" reads such a file back: what is in it is shown, the parts chosen replace what is
+  // here (nothing is added to: adding history lines is the CSV file, QCalc Pro), and Undo shows for about 10 s (qalc.resetundo, kind
+  // 'import', as after Reset everything). Not in the file: the purchase of QCalc Pro and the mark of those who used QCalc before Pro (a file
+  // can be changed by anyone; Google Play keeps the purchase), the free trial of 3D, the marks of what was seen, the language set in the
+  // system (qalc.langsys) and what lasts only a moment (qalc.histimport). The file comes from outside: its form and version are checked,
+  // only the keys that "Export data…" writes are taken, each value is checked for its kind (backupValue), and the variables and functions go
+  // to the engine as typed ones do (defineAgain; the engine has no functions that reach files or commands: --disable-insecure).
+  const BACKUP_FORMAT = 'qcalc-backup', BACKUP_VERSION = 1, BACKUP_MAX = 16 * 1024 * 1024, BACKUP_KEY_MAX = 4000000, BACKUP_DEFS_MAX = 1000;
+  const BACKUP_PARTS = () => [
+    ['history', tr('History', '履歴')],
+    ['notes', tr('Calculation notes', '計算メモ')],
+    ['defs', tr('Your variables and functions', '自分で決めた変数・関数')],
+    ['settings', tr('Settings, with what the tools and the graph keep', '設定（道具やグラフに残る入力も）')],
+    ['study', tr('Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
+  ];
+  const BACKUP_HIST = ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory'];
+  // the part a key of the file belongs to, or '' when it is not one that "Export data…" writes
+  function backupPartOf(k) {
+    if (typeof k !== 'string' || k.length > 80 || k.indexOf('qalc.') !== 0) return '';
+    if (BACKUP_HIST.indexOf(k) >= 0) return 'history';
+    if (k === 'qalc.notes') return 'notes';
+    if (resetKeys('study').indexOf(k) >= 0) return 'study';
+    if (k === 'qalc.langsys' || /\.ok$/.test(k)) return '';
+    if (resetKeys('settings').indexOf(k) >= 0 || /^qalc\.(digits|tool|plot|plot3d)\.[A-Za-z0-9_-]{1,40}$/.test(k)) return 'settings';
+    return '';
+  }
+  const plainObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  // a value of the file as it may be kept, or undefined (left out): the kinds the app writes
+  function backupValue(k, v) {
+    if (v === null || v === undefined) return undefined;
+    if (k === 'qalc.history') {
+      if (!Array.isArray(v)) return undefined;
+      return trimHistory(v.filter((h) => plainObj(h) && typeof h.expr === 'string' && h.expr.length <= MAX_RESULT && (h.result === undefined || typeof h.result === 'string')));
+    }
+    if (k === 'qalc.histno') { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 0 && n < 1e12 ? n : undefined; }
+    if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
+    if (k === 'qalc.lang') return LANGS.indexOf(v) >= 0 ? v : undefined;
+    if (k === 'qalc.notes') {
+      if (!plainObj(v) || !Array.isArray(v.memos)) return undefined;
+      const memos = v.memos.filter((m) => plainObj(m) && (m.lines === undefined || (Array.isArray(m.lines) && m.lines.every((l) => typeof l === 'string'))));
+      return Object.assign({}, v, { memos });
+    }
+    if (k === 'qalc.settings') {
+      // (the settings: names as the app writes them, with values of the kind of their default; nothing but numbers, words and yes/no)
+      if (!plainObj(v)) return undefined;
+      const o = {};
+      for (const [n, x] of Object.entries(v)) {
+        if (!/^[a-z][a-z0-9_]{0,40}$/.test(n)) continue;
+        const t = typeof x;
+        if (!(t === 'boolean' || (t === 'number' && Number.isFinite(x)) || (t === 'string' && x.length <= 200))) continue;
+        if (Object.prototype.hasOwnProperty.call(DEFAULTS, n) && typeof DEFAULTS[n] !== t) continue;
+        o[n] = x;
+      }
+      return o;
+    }
+    return v;
+  }
+  // the file read and checked: { error } ('big', 'json', 'format', 'newer', 'empty'), or what can be read back: { keys: { part: { key:
+  // value } }, defs, has: { part: true }, counts: { part: '12 lines' }, created, app }
+  function backupCheck(text) {
+    if (typeof text !== 'string' || !text.trim()) return { error: 'empty' };
+    if (text.length > BACKUP_MAX) return { error: 'big' };
+    let f;
+    try { f = JSON.parse(text.replace(/^﻿/, '')); } catch (e) { return { error: 'json' }; }
+    if (!plainObj(f) || f.format !== BACKUP_FORMAT || !Number.isInteger(f.version) || f.version < 1) return { error: 'format' };
+    if (f.version > BACKUP_VERSION) return { error: 'newer' };
+    const keys = { history: {}, notes: {}, settings: {}, study: {} };
+    for (const [k, v] of Object.entries(plainObj(f.keys) ? f.keys : {})) {
+      const part = backupPartOf(k);
+      if (!part) continue;
+      const clean = backupValue(k, v);
+      if (clean === undefined) continue;
+      if (JSON.stringify(clean).length > BACKUP_KEY_MAX) return { error: 'big' };
+      keys[part][k] = clean;
+    }
+    const nameOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= 100;
+    const textOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_INPUT;
+    let defs = null;
+    if (plainObj(f.defs)) {
+      const vs = (Array.isArray(f.defs.variables) ? f.defs.variables : []).filter((v) => plainObj(v) && nameOk(v.name) && textOk(v.value))
+        .map((v) => ({ name: v.name, value: v.value, temporary: v.temporary === true })).slice(0, BACKUP_DEFS_MAX);
+      const fs = (Array.isArray(f.defs.functions) ? f.defs.functions : []).filter((x) => plainObj(x) && nameOk(x.name) && textOk(x.expr) && (x.sig === undefined || nameOk(x.sig)))
+        .map((x) => ({ name: x.name, sig: typeof x.sig === 'string' ? x.sig : x.name + '(x)', expr: x.expr, temporary: x.temporary === true })).slice(0, BACKUP_DEFS_MAX);
+      defs = { variables: vs, functions: fs };
+    }
+    const n = (o) => Object.keys(o).length;
+    const has = { history: n(keys.history) > 0, notes: n(keys.notes) > 0, defs: !!defs, settings: n(keys.settings) > 0, study: n(keys.study) > 0 };
+    if (!Object.values(has).some(Boolean)) return { error: 'empty' };
+    const lines = (keys.history['qalc.history'] || []).length, memos = keys.notes['qalc.notes'] ? keys.notes['qalc.notes'].memos.length : 0;
+    const counts = {
+      history: has.history ? trf('lines: {0}', '{0} 行', lines) : '',
+      notes: has.notes ? trf('memos: {0}', 'メモ {0} 件', memos) : '',
+      defs: defs ? trf('variables: {0}, functions: {1}', '変数 {0}・関数 {1}', defs.variables.length, defs.functions.length) : ''
+    };
+    const t = Date.parse(typeof f.created === 'string' ? f.created : '');
+    const app = typeof f.app === 'string' && /^[0-9][0-9.]{0,15}$/.test(f.app) ? f.app : '';
+    return { keys, defs, has, counts, created: Number.isFinite(t) ? t : 0, app };
+  }
+  // what is here now, as a file would hold it ("Export data…")
+  async function backupData() {
+    for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
+    const d = await userDefs();
+    if (!d.ok) return null;
+    const keys = {};
+    for (const [part] of BACKUP_PARTS()) {
+      if (part === 'defs') continue;
+      for (const k of resetKeys(part)) {
+        if (backupPartOf(k) !== part) continue;
+        const v = store.get(k, undefined);
+        if (v !== undefined && v !== null) keys[k] = v;
+      }
+    }
+    keys['qalc.history'] = trimHistory(history);
+    keys['qalc.histno'] = histNo;
+    let app = '';
+    try { if (window.QalcNative) app = String(JSON.parse(QalcNative.appInfo()).version || ''); } catch (e) { }
+    return {
+      format: BACKUP_FORMAT, version: BACKUP_VERSION, app, created: new Date().toISOString(), parts: BACKUP_PARTS().map((p) => p[0]), keys,
+      defs: { variables: d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) }
+    };
+  }
+  async function backupExport() {
+    if (backupTip) closeBackupTip();
+    let data = null;
+    try { data = await backupData(); } catch (e) { data = null; }
+    if (!data) { messageSheet(tr('The data could not be put together: the calculation engine is not ready. Try again in a moment', 'データをまとめられませんでした（計算エンジンの準備ができていません）。少し待ってから、もう一度試してください')); return; }
+    const text = JSON.stringify(data);
+    if (text.length > BACKUP_MAX) { messageSheet(tr('The data is too large for one file (more than 16 MB)', 'データが大きすぎて、1 つのファイルにできません（16 MB まで）')); return; }
+    const now = new Date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
+    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', Date.now()); QalcNative.saveFile(name, 'application/json', text); return; }
+    const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    backupSaved();
+  }
+  // the file written: when (shown under "Export data…"; the card that suggests it no longer comes)
+  function backupSaved() {
+    const now = Date.now();
+    store.set('qalc.backup.last', now);
+    store.del('qalc.backup.saving');
+    // (the row in the settings, when they are open: the time now)
+    for (const row of document.querySelectorAll('.backup-out-row .lbl')) {
+      let last = row.querySelector('.backup-last');
+      if (!last) { last = el('div', { class: 's backup-last' }); row.append(last); }
+      last.textContent = trf('Last exported: {0}', '最後に書き出した日時：{0}', fmtTime(now / 1000));
+    }
+    toast(tr('Data exported', 'データを書き出しました'), 2500);
+  }
+  // "Read data…": Android's file picker (the phone reads the file: the event "backupfile"), or the browser's
+  let backupPicker = null;
+  function backupImportPick() {
+    if (backupTip) closeBackupTip();
+    if (window.QalcNative && QalcNative.openBackupFile) { QalcNative.openBackupFile(); return; }
+    if (!backupPicker) {
+      backupPicker = el('input', { type: 'file', accept: '.json,application/json', hidden: '', 'aria-hidden': 'true' });
+      backupPicker.addEventListener('change', async () => {
+        const f = backupPicker.files && backupPicker.files[0];
+        backupPicker.value = '';
+        if (!f) return;
+        if (f.size > BACKUP_MAX) { backupArrived({ event: 'backupfile', error: 'too-big' }); return; }
+        let text;
+        try { text = await f.text(); } catch (e) { backupArrived({ event: 'backupfile', error: 'read' }); return; }
+        backupArrived({ event: 'backupfile', name: f.name, text });
+      });
+      document.body.append(backupPicker);
+    }
+    backupPicker.click();
+  }
+  function backupFailText(e) {
+    if (e === 'big' || e === 'too-big') return tr('The file is too large (16 MB at most)', 'ファイルが大きすぎます（16 MB まで）');
+    if (e === 'newer') return tr('This file was made by a newer version of QCalc. Update QCalc in Google Play, then read it again', 'このファイルは新しい版の QCalc で作られています。Google Play で QCalc を更新してから、もう一度読み込んでください');
+    if (e === 'format' || e === 'json') return tr('This is not a data file of QCalc (one made with "Export data…")', 'QCalc のデータのファイル（「データを書き出す…」で作ったもの）ではありません');
+    if (e === 'empty') return tr('There is nothing in this file to read back', 'このファイルには、戻せるものがありません');
+    return tr('The file could not be read', 'ファイルを読み込めませんでした');
+  }
+  // the event "backupfile" (from the phone, or from the browser's file picker in the same form)
+  function backupArrived(ev) {
+    if (!ev || ev.cancelled) return;
+    if (ev.error) { messageSheet(backupFailText(ev.error)); return; }
+    const got = backupCheck(typeof ev.text === 'string' ? ev.text : '');
+    if (got.error) { messageSheet(backupFailText(got.error)); return; }
+    backupSheet(got);
+  }
+  // what is in the file, the parts to bring back (all on at first), and Replace
+  function backupSheet(got) {
+    if (sheetResolve) closeSheet(null);
+    if (kept) releaseKept('clear');
+    const sh = $('#sheet'), boxes = {};
+    sh.textContent = '';
+    const rows = BACKUP_PARTS().filter(([k]) => got.has[k]).map(([k, label]) => {
+      const i = el('input', { type: 'checkbox', 'data-part': k });
+      i.checked = true;
+      boxes[k] = i;
+      return el('label', { class: 'reset-row' }, i, el('span', { text: got.counts[k] ? trf('{0} ({1})', '{0}（{1}）', label, got.counts[k]) : label }));
+    });
+    const go = el('button', { class: 'danger reset-go backup-go', text: tr('Replace', '置き換える') });
+    const upd = () => { go.disabled = !Object.values(boxes).some((b) => b.checked); };
+    for (const b of Object.values(boxes)) b.addEventListener('change', upd);
+    go.addEventListener('click', () => { const chosen = Object.keys(boxes).filter((k) => boxes[k].checked); closeSheet(null); if (chosen.length) backupApply(got, chosen); });
+    const made = got.created ? (got.app ? trf('Made on {0} with QCalc {1}', '{0} に QCalc {1} で作ったファイルです', fmtTime(got.created / 1000), got.app) : trf('Made on {0}', '{0} に作ったファイルです', fmtTime(got.created / 1000))) : '';
+    sh.append(el('div', { class: 'stitle', text: tr('Read data: choose what to bring back', 'データを読み込む：戻すものを選びます') }),
+      made ? el('div', { class: 'reset-note backup-made', text: made }) : null, ...rows,
+      el('div', { class: 'reset-note', text: tr('What you choose replaces what is here now (your QCalc Pro purchase stays). Undo shows for a few seconds after.', '選んだものは、今のデータと置き換わります（QCalc Pro の購入はそのまま）。読み込んだあと少しの間「元に戻す」が出ます。') }),
+      go, el('button', { text: tr('Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+    sheetResolve = () => { };
+    $('#scrim').classList.add('show', 'over-panels');
+    sh.classList.add('open');
+    sh.inert = false;
+  }
+  // the parts chosen replaced by those of the file; what was here is kept first for Undo (as Reset everything keeps it), and the page starts again
+  async function backupApply(got, chosen) {
+    for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
+    const all = [];
+    for (const part of chosen) if (part !== 'defs') all.push(...resetKeys(part).filter((k) => backupPartOf(k) === part), ...Object.keys(got.keys[part] || {}));
+    const keys = Array.from(new Set(all)), data = {};
+    for (const k of keys) { const v = store.get(k, undefined); if (v !== undefined) data[k] = v; }
+    if (chosen.indexOf('history') >= 0) { data['qalc.history'] = trimHistory(history); data['qalc.histno'] = histNo; }
+    let defs = null, now = null;
+    if (chosen.indexOf('defs') >= 0) {
+      now = await userDefs();
+      defs = { variables: now.ok ? now.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })) : [], functions: now.ok ? now.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) : [] };
+    }
+    const ru = { at: Date.now(), kind: 'import', keys, data, defs, parts: chosen, failed: 0 };
+    store.set(RESET_UNDO, ru);
+    if (defs && got.defs) {
+      if (now && now.ok) await deleteUserDefs(now);
+      for (const v of got.defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) ru.failed++;
+      for (const f of got.defs.functions) if (await defineAgain('function', f.name, f.sig, f.expr, f.temporary, true)) ru.failed++;
+      invalidateCatalogs();
+    }
+    for (const k of keys) {
+      const fk = got.keys[backupPartOf(k)] || {};
+      if (Object.prototype.hasOwnProperty.call(fk, k)) store.set(k, fk[k]); else store.del(k);
+    }
+    if (chosen.indexOf('settings') >= 0) {
+      // the language of the file: its own choice (also the language set for QCalc in the system, Android 13 and later), or that of the device
+      const l = got.keys.settings['qalc.lang'];
+      try {
+        if (LANGS.indexOf(l) >= 0) { if (window.QalcNative && window.QalcNative.setLang) window.QalcNative.setLang(l); }
+        else { store.del('qalc.langsys'); if (window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto(); }
+      } catch (e) { }
+    }
+    // (the 10 s of Undo from now: making many variables and functions again takes a while)
+    ru.at = Date.now();
+    store.set(RESET_UNDO, ru);
+    storeFrozen = true;
+    location.reload();
+  }
+  // ---- (1.21.0, the owner's answer of 12-03 21:40, 3) a card that suggests "Export data…", once: to those whose history has passed 100
+  // lines and who have never exported, after an answer that worked (as the card of the themes: not while typing, not on a day the review
+  // sheet was asked for, not with another card, and not when the card of what is new came in this run of the app)
+  let backupTip = null;
+  function closeBackupTip() { if (backupTip) { backupTip.remove(); backupTip = null; } }
+  function maybeBackupTip(hadErr) {
+    if (hadErr || backupTip || skinTip || newsCard || newsShown || history.length <= 100) return false;
+    if (store.get('qalc.backuptip', '') || store.get('qalc.backup.last', 0)) return false;
+    if (!kept && exprEl.value.trim()) return false;
+    const r = reviewRec(), today = new Date().toDateString();
+    if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return false;
+    if ($('#sheet').classList.contains('open')) return false;
+    store.set('qalc.backuptip', new Date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('Keep a copy of your data', 'データの控えを取っておけます') });
+    card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('Keep a copy of your data', 'データの控えを取っておけます') })),
+      el('div', { class: 'backup-tip-s', text: tr('Your history has passed 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
+        '履歴が 100 行を超えました。入れ直しや機種変更の前に、履歴・計算メモ・変数・設定を 1 つのファイルに保存できます（無料）。') }),
+      el('div', { class: 'skin-tip-b' },
+        el('button', { class: 'btn primary backup-tip-go', type: 'button', text: tr('Export', '書き出す'), onclick: () => { closeBackupTip(); backupExport(); } }),
+        el('button', { class: 'btn backup-tip-close', type: 'button', text: tr('Close', '閉じる'), onclick: () => closeBackupTip() })));
+    backupTip = card;
+    histEl.append(card);
+    histEl.scrollTop = Math.max(0, card.offsetTop - histEl.offsetTop - 4);
+    pinHistHere();
+    return true;
+  }
   window.qalcPause = function () {
     store.set('qalc.history', trimHistory(history));
     store.set('qalc.draft', toInternal(exprEl.value));
@@ -27652,7 +27963,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   let skinTip = null;
   function closeSkinTip() { if (skinTip) { skinTip.remove(); skinTip = null; } }
   function maybeSkinTip(hadErr) {
-    if (hadErr || skinTip || newsCard || activeSkin() || store.get('qalc.skintip', '')) return;
+    if (hadErr || skinTip || backupTip || newsCard || activeSkin() || store.get('qalc.skintip', '')) return;
     // (not while typing: a new expression begun in the 0.4 s after = (the line kept let go, something else in the field))
     if (!kept && exprEl.value.trim()) return;
     const r = reviewRec(), today = new Date().toDateString();

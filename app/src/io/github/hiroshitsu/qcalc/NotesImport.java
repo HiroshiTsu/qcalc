@@ -34,7 +34,70 @@ final class NotesImport {
         "text/plain", "text/csv", "text/comma-separated-values", "text/x-csv", "application/csv", "text/tab-separated-values"
     };
 
+    /** (1.21.0) The most of a data file of QCalc ("Read data…"): 16 MB, as much as the page may save in a file. */
+    static final int BACKUP_MAX_BYTES = 16 * 1024 * 1024;
+    /** The kinds of file the picker offers for a data file: JSON, and kinds a file manager may give it instead. */
+    private static final String[] BACKUP_TYPES = {"application/json", "text/json", "text/plain", "application/octet-stream"};
+
     private NotesImport() {
+    }
+
+    /** (1.21.0) Android's file picker for one data file of QCalc ("Read data…" in More settings). */
+    static Intent backupPickerIntent() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, BACKUP_TYPES);
+        return i;
+    }
+
+    /**
+     * (1.21.0) Reads a data file of QCalc (call it on a background thread): the "backupfile" event with its name and its text
+     * (UTF-8), or why it was not read ("too-big", "read"). Only reading: the page checks what is in it and asks what to bring back.
+     */
+    static String readBackup(Context c, Uri uri) {
+        if (uri == null || !"content".equals(uri.getScheme())) return backupError("read");
+        String name = null;
+        long size = -1;
+        try (Cursor cur = c.getContentResolver().query(uri, new String[] {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null)) {
+            if (cur != null && cur.moveToFirst()) {
+                int n = cur.getColumnIndex(OpenableColumns.DISPLAY_NAME), s = cur.getColumnIndex(OpenableColumns.SIZE);
+                if (n >= 0 && !cur.isNull(n)) name = cur.getString(n);
+                if (s >= 0 && !cur.isNull(s)) size = cur.getLong(s);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "backup: name", e);
+        }
+        if (size > BACKUP_MAX_BYTES) return backupError("too-big");
+        byte[] bytes;
+        try (InputStream in = c.getContentResolver().openInputStream(uri)) {
+            if (in == null) return backupError("read");
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[65536];
+            int k;
+            while ((k = in.read(buf)) > 0) {
+                out.write(buf, 0, k);
+                // (the size the provider gave may be missing or wrong: no more than BACKUP_MAX_BYTES is kept)
+                if (out.size() > BACKUP_MAX_BYTES) return backupError("too-big");
+            }
+            bytes = out.toByteArray();
+        } catch (Exception | OutOfMemoryError e) {
+            Log.w(TAG, "backup: read", e);
+            return backupError("read");
+        }
+        try {
+            JSONObject o = new JSONObject();
+            o.put("event", "backupfile");
+            if (name != null) o.put("name", clip(name, 200));
+            o.put("text", new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+            return o.toString();
+        } catch (JSONException | OutOfMemoryError e) {
+            return backupError("read");
+        }
+    }
+
+    static String backupError(String what) {
+        return "{\"event\":\"backupfile\",\"error\":\"" + ("too-big".equals(what) ? "too-big" : "read") + "\"}";
     }
 
     /** Android's file picker for one text or CSV file. */
