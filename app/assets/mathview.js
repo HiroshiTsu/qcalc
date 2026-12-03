@@ -235,7 +235,9 @@
   // other drawings stay as they were. A token gets the caret before it (cb) or after it (ca), or inside a number (cm, a digit
   // offset); the nodes draw it where it is.
   let K = null;
-  const CARET = '\\htmlClass{q-caret}{\\mathstrut}';
+  // ((the review of 12-03 11:10) no width of its own and no atom for KaTeX's spacing: the notation does not move with the caret; the
+  // line is drawn over it by style.css (.q-caret::after). \\mathstrut made the text move up to 11 px: the thin space after \\right))
+  const CARET = '\\htmlClass{q-caret}{\\kern0pt}';
   const cb = (tk) => (K && tk && tk.cb ? CARET : '');
   const ca = (tk) => (K && tk && tk.ca ? CARET : '');
   const boxIn = (node, t) => (K && K.box === node ? '\\htmlClass{q-box}{' + t + '}' : t);

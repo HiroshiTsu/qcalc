@@ -2803,7 +2803,10 @@ html.key-hints .toolbar { margin-top: 14px; }
    an answer in sight at 320 × 640) */
 html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padding: 5px 2px 3px; }
 #mathview .q-box { outline: 1.5px dashed var(--accent); outline-offset: 2px; border-radius: 3px; }
-#mathview .q-caret { border-left: 2px solid var(--accent); margin: 0 -1px; animation: qcaret 1.06s steps(1) infinite; }
+/* (the caret has no width: its line is drawn over the notation, from the depth of the letters to above them, in the size of the
+   letters around it (a numerator is smaller)) */
+#mathview .q-caret { position: relative; } /* (inline: an inline-block made KaTeX's text 4 px narrower beside it) */
+#mathview .q-caret::after { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; border-left: 2px solid var(--accent); animation: qcaret 1.06s steps(1) infinite; }
 #mathview .q-hole { color: var(--accent); }
 @keyframes qcaret { 50% { border-left-color: transparent; } }
-@media (prefers-reduced-motion: reduce) { #mathview .q-caret { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #mathview .q-caret::after { animation: none; } }
