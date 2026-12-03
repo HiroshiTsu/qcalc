@@ -1,6 +1,9 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (1.20.0) the natural display
+    "Natural display: fractions, roots and powers in boxes": "Affichage naturel : fractions, racines et puissances dans des cases",
+    "xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box": "xʸ, √, ∛, eˣ et |x| créent une case □ à remplir (une fraction : maintenir ÷). Au-dessus du champ, l’expression s’affiche comme on l’écrit, avec le curseur et la case où il se trouve ; ◀ ▶ passent d’une case à l’autre",
     // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
     "Black & Gold": "Noir et or",
     "Silver": "Argent",

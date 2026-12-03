@@ -12,10 +12,12 @@
 
   function tokenize(s) {
     const t = [];
-    let i = 0, sp = false;
+    let i = 0, sp = false, last = null;
     // ((1.16.3, ②) each token knows whether a space was before it: for the elements of a matrix written with spaces)
-    const push = (x) => { x.sp = sp; sp = false; t.push(x); };
+    // ((1.20.0, the natural display) and where it is in the text: i its first character, j after its last)
+    const push = (x) => { x.sp = sp; sp = false; x.i = i; t.push(x); last = x; };
     while (i < s.length) {
+      if (last) { last.j = i; last = null; }
       const c = s[i], rest = s.slice(i);
       if (/\s/.test(c)) { i++; sp = true; continue; }
       let m;
@@ -38,6 +40,7 @@
       if (c === '′' || c === "'") { push({ k: 'op', v: '′' }); i++; continue; }
       throw new Error('char');
     }
+    if (last) last.j = i;
     return matrixSpaces(t);
   }
   // ((1.16.3, ②, the review of 11-25 07:03; M1 of 07:40) a matrix written with spaces, [1 2 3; 4 5 6] as the engine writes it: a
@@ -87,50 +90,58 @@
       (tk.k === 'op' && '([√∛∜∞□'.indexOf(tk.v) >= 0));
     const KEYWORDS = new Set(['to', 'where', 'mod', 'and', 'or']);
 
+    // (the "," between the arguments and the closing bracket are kept on the list: a.seps, a.close)
     function args(close) {
       const a = [];
-      if (isOp(close)) { next(); return [{ t: 'hole' }]; }
+      a.seps = [];
+      if (isOp(close)) { a.close = next(); a.push({ t: 'hole' }); return a; }
       for (;;) {
         a.push(isOp(',') || isOp(close) || !peek() ? { t: 'hole' } : expr(0));
-        if (isOp(',')) { next(); continue; }
-        if (isOp(close)) { next(); return a; }
+        if (isOp(',')) { a.seps.push(next()); continue; }
+        if (isOp(close)) { a.close = next(); return a; }
         if (!peek()) return a;
         throw new Error('args');
       }
     }
-    function matrix() {
+    function matrix(o) {
       const rows = [[]];
-      if (isOp(']')) { next(); return { t: 'mat', rows: [[{ t: 'hole' }]] }; }
+      if (isOp(']')) return { t: 'mat', rows: [[{ t: 'hole' }]], o, c: next() };
       for (;;) {
         rows[rows.length - 1].push(isOp(',') || isOp(';') || isOp(']') ? { t: 'hole' } : expr(0));
         if (isOp(',')) { next(); continue; }
         if (isOp(';')) { next(); rows.push([]); continue; }
-        if (isOp(']') || !peek()) { if (peek()) next(); return { t: 'mat', rows }; }
+        if (isOp(']') || !peek()) return { t: 'mat', rows, o, c: peek() ? next() : null };
         throw new Error('matrix');
       }
     }
+    const callOf = (name, nt) => { const o = next(), a = args(')'); return { t: 'call', name, args: a, nt, o, c: a.close || null }; };
     function primary() {
       const tk = next();
       if (!tk) return { t: 'hole' };
-      if (tk.k === 'num') return { t: 'num', v: tk.v };
-      if (tk.k === 'str') return { t: 'str', v: tk.v };
+      if (tk.k === 'num') return { t: 'num', v: tk.v, tk };
+      if (tk.k === 'str') return { t: 'str', v: tk.v, tk };
       if (tk.k === 'id') {
         if (KEYWORDS.has(tk.v)) throw new Error('keyword');
-        if (isOp('(') && (tk.v.length > 1 || FUNCS_1.has(tk.v))) { next(); return { t: 'call', name: tk.v, args: args(')') }; }
-        return { t: 'id', v: tk.v };
+        if (isOp('(') && (tk.v.length > 1 || FUNCS_1.has(tk.v))) return callOf(tk.v, tk);
+        return { t: 'id', v: tk.v, tk };
       }
       switch (tk.v) {
-        case '(': { const e = isOp(')') ? { t: 'hole' } : expr(0); if (isOp(')')) next(); else if (peek()) throw new Error('paren'); return { t: 'paren', e }; }
-        case '[': return matrix();
+        case '(': {
+          const e = isOp(')') ? { t: 'hole' } : expr(0);
+          let c = null;
+          if (isOp(')')) c = next(); else if (peek()) throw new Error('paren');
+          return { t: 'paren', e, o: tk, c };
+        }
+        case '[': return matrix(tk);
         case '√': case '∛': case '∜': {
           const name = { '√': 'sqrt', '∛': 'cbrt', '∜': 'root4' }[tk.v];
-          if (isOp('(')) { next(); return { t: 'call', name, args: args(')') }; }
-          return { t: 'call', name, args: [unary(40)] };
+          if (isOp('(')) return callOf(name, tk);
+          return { t: 'call', name, args: [unary(40)], nt: tk };
         }
-        case '∞': return { t: 'inf' };
-        case '□': return { t: 'hole' };
-        case '−': return { t: 'neg', e: unary(22) };
-        case '+': return { t: 'pos', e: unary(22) };
+        case '∞': return { t: 'inf', tk };
+        case '□': return { t: 'hole', tk };
+        case '−': return { t: 'neg', e: unary(22), tk };
+        case '+': return { t: 'pos', e: unary(22), tk };
         case ')': case ',': case ';': case ']': p--; return { t: 'hole' };
       }
       throw new Error('primary');
@@ -144,16 +155,16 @@
         if (!tk) break;
         if (tk.k === 'op') {
           const v = tk.v;
-          if ('=≠<>≤≥≈'.indexOf(v) >= 0) { if (rbp >= 5) break; next(); left = { t: 'rel', op: v, a: left, b: expr(5) }; continue; }
-          if (v === '±') { if (rbp >= 9) break; next(); left = { t: 'bin', op: '±', a: left, b: expr(9) }; continue; }
-          if (v === '+' || v === '−') { if (rbp >= 10) break; next(); left = { t: 'bin', op: v, a: left, b: expr(10) }; continue; }
-          if (v === '×' || v === '÷' || v === '/') { if (rbp >= 20) break; next(); left = { t: v === '/' ? 'frac' : 'bin', op: v, a: left, b: expr(20) }; continue; }
-          if (v === '^') { if (rbp >= 30) break; next(); left = { t: 'pow', a: left, b: expr(29) }; continue; }
-          if (v === '!' || v === '%' || v === '°' || v === '′') { if (rbp >= 40) break; next(); left = { t: 'post', op: v, a: left }; continue; }
+          if ('=≠<>≤≥≈'.indexOf(v) >= 0) { if (rbp >= 5) break; next(); left = { t: 'rel', op: v, a: left, b: expr(5), tk }; continue; }
+          if (v === '±') { if (rbp >= 9) break; next(); left = { t: 'bin', op: '±', a: left, b: expr(9), tk }; continue; }
+          if (v === '+' || v === '−') { if (rbp >= 10) break; next(); left = { t: 'bin', op: v, a: left, b: expr(10), tk }; continue; }
+          if (v === '×' || v === '÷' || v === '/') { if (rbp >= 20) break; next(); left = { t: v === '/' ? 'frac' : 'bin', op: v, a: left, b: expr(20), tk }; continue; }
+          if (v === '^') { if (rbp >= 30) break; next(); left = { t: 'pow', a: left, b: expr(29), tk }; continue; }
+          if (v === '!' || v === '%' || v === '°' || v === '′') { if (rbp >= 40) break; next(); left = { t: 'post', op: v, a: left, tk }; continue; }
           if (v === '→') break;
         }
-        if (tk.k === 'sup') { if (rbp >= 40) break; next(); left = { t: 'pow', a: left, b: { t: 'num', v: tk.v }, sup: true }; continue; }
-        if (tk.k === 'id' && tk.v === 'mod') { if (rbp >= 15) break; next(); left = { t: 'bin', op: 'mod', a: left, b: expr(15) }; continue; }
+        if (tk.k === 'sup') { if (rbp >= 40) break; next(); left = { t: 'pow', a: left, b: { t: 'num', v: tk.v }, sup: true, tk }; continue; }
+        if (tk.k === 'id' && tk.v === 'mod') { if (rbp >= 15) break; next(); left = { t: 'bin', op: 'mod', a: left, b: expr(15), tk }; continue; }
         if (tk.k === 'id' && KEYWORDS.has(tk.v)) break;
         if (startsOperand(tk)) { if (rbp >= 25) break; left = { t: 'imul', a: left, b: expr(25) }; continue; }
         break;
@@ -163,9 +174,9 @@
     // top level: an expression, "to" a unit, or "where" a condition
     let e = expr(0);
     for (;;) {
-      if (isId('to') || isOp('→')) { next(); e = { t: 'conv', a: e, b: peek() ? expr(0) : { t: 'hole' } }; continue; }
-      if (isId('where')) { next(); e = { t: 'where', a: e, b: peek() ? expr(0) : { t: 'hole' } }; continue; }
-      if (isId('and') || isId('or')) { const op = next().v; e = { t: 'bin', op, a: e, b: expr(0) }; continue; }
+      if (isId('to') || isOp('→')) { const tk = next(); e = { t: 'conv', a: e, b: peek() ? expr(0) : { t: 'hole' }, tk }; continue; }
+      if (isId('where')) { const tk = next(); e = { t: 'where', a: e, b: peek() ? expr(0) : { t: 'hole' }, tk }; continue; }
+      if (isId('and') || isId('or')) { const tk = next(), op = tk.v; e = { t: 'bin', op, a: e, b: expr(0), tk }; continue; }
       break;
     }
     if (p < tokens.length) throw new Error('rest');
@@ -218,43 +229,171 @@
     return g(i, SEP.group) + (f === null ? '' : SEP.dec + g(f, '\\,'));
   }
 
+  // ---------------------------------------------------------------- the natural display (1.20.0)
+  // The caret of the input field drawn in the notation, and the box it is in (a part of a fraction, an exponent, what is under a
+  // root) framed, as on a calculator with natural display. K is set only while such a drawing is made (render with opts.sel): the
+  // other drawings stay as they were. A token gets the caret before it (cb) or after it (ca), or inside a number (cm, a digit
+  // offset); the nodes draw it where it is.
+  let K = null;
+  const CARET = '\\htmlClass{q-caret}{\\mathstrut}';
+  const cb = (tk) => (K && tk && tk.cb ? CARET : '');
+  const ca = (tk) => (K && tk && tk.ca ? CARET : '');
+  const boxIn = (node, t) => (K && K.box === node ? '\\htmlClass{q-box}{' + t + '}' : t);
+  // the functions drawn around a box of their own (√, ∛, ⁿ√, |x|, eˣ): their name and brackets are not drawn
+  const RADICAL = { sqrt: 1, cbrt: 1, root4: 1, root: 1, abs: 1, exp: 1 };
+  const kids = (n) => {
+    const out = [];
+    for (const k of ['e', 'a', 'b']) if (n[k] && typeof n[k] === 'object') out.push(n[k]);
+    if (n.args) out.push(...n.args);
+    if (n.rows) for (const r of n.rows) out.push(...r);
+    return out;
+  };
+  const toks = (n) => [n.tk, n.o, n.c, n.nt].concat(n.args && n.args.seps ? n.args.seps : []).filter((x) => x && x.i !== undefined);
+  // the place of a node in the text: [first character, after the last], or null for a node of no token (an empty box added)
+  function range(n) {
+    if (n._r !== undefined) return n._r;
+    let a = Infinity, b = -Infinity;
+    for (const t of toks(n)) { a = Math.min(a, t.i); b = Math.max(b, t.j); }
+    for (const x of kids(n)) { const r = range(x); if (r) { a = Math.min(a, r[0]); b = Math.max(b, r[1]); } }
+    n._r = a <= b ? [a, b] : null;
+    return n._r;
+  }
+  // the boxes: { node, r: the place of what is inside it } (a fraction's parts, an exponent, the arguments of the functions above)
+  function boxesOf(root) {
+    const out = [];
+    const inner = (x) => (x.t === 'paren' && x.o ? [x.o.j, x.c ? x.c.i : Infinity] : range(x));
+    (function walk(n) {
+      if (n.t === 'frac') out.push({ node: n.a, r: inner(n.a) }, { node: n.b, r: inner(n.b) });
+      if (n.t === 'pow' && !n.sup) out.push({ node: n.b, r: inner(n.b) });
+      if (n.t === 'call' && RADICAL[n.name]) {
+        const a = n.args, last = a.length - 1;
+        a.forEach((x, k) => {
+          let r = inner(x);
+          if (n.o) r = [k === 0 ? n.o.j : a.seps[k - 1].j, k === last ? (n.c ? n.c.i : Infinity) : a.seps[k].i];
+          out.push({ node: x, r });
+        });
+      }
+      for (const x of kids(n)) walk(x);
+    })(root);
+    return out.filter((b) => b.r);
+  }
+  // the tokens drawn as structure, not as signs: the "/" of a fraction, the "^" of a power, the brackets of their parts, the name
+  // and brackets of √ ∛ |x| eˣ (the caret never stops between two of them)
+  function hiddenOf(root) {
+    const h = new Set();
+    const add = (...xs) => { for (const x of xs) if (x) h.add(x); };
+    const part = (x) => { if (x.t === 'paren') add(x.o, x.c); };
+    (function walk(n) {
+      if (n.t === 'frac') { add(n.tk); part(n.a); part(n.b); }
+      if (n.t === 'pow' && !n.sup) { add(n.tk); part(n.b); }
+      if (n.t === 'call' && RADICAL[n.name] && n.o) { add(n.nt, n.o, n.c); if (n.args.seps) add(...n.args.seps); }
+      for (const x of kids(n)) walk(x);
+    })(root);
+    return h;
+  }
+  // the text read for the natural display: tokens and tree, with the ")" that are still missing added (as toTeX does)
+  function read(text) {
+    let depth = 0;
+    for (const c of text) { if (c === '(') depth++; else if (c === ')') depth = Math.max(0, depth - 1); }
+    const tokens = tokenize(text + ')'.repeat(Math.min(depth, 20)));
+    if (!tokens.length) return null;
+    return { tokens, root: parse(tokens) };
+  }
+  // The places where ◀ ▶ stop in the field: [start, end] of the selection to make; a □ is selected as a whole. Not between two
+  // tokens drawn as structure ("(1)|/(2)" and "(1)/|(2)" are the same place in the notation as "(1)/(|2)"), nor inside a name.
+  // null when the text cannot be read (the arrows then go one character at a time).
+  function stops(text) {
+    let rd;
+    try { rd = read(text); } catch (e) { return null; }
+    if (!rd) return [[0, 0]];
+    const hid = hiddenOf(rd.root), len = text.length;
+    const at = new Array(len).fill(null);
+    for (const t of rd.tokens) if (t.i !== undefined) for (let k = t.i; k < Math.min(t.j, len); k++) at[k] = t;
+    const out = [];
+    const put = (a, b) => { const l = out[out.length - 1]; if (!l || l[0] !== a || l[1] !== b) out.push([a, b]); };
+    for (let p = 0; p <= len; p++) {
+      const L = p > 0 ? at[p - 1] : null, R = p < len ? at[p] : null;
+      if (L && L === R && L.k === 'id' && Array.from(L.v).length > 1) continue;
+      if (L && R && hid.has(L) && hid.has(R)) continue;
+      if (R && R.k === 'op' && R.v === '□') put(p, p + 1);
+      else if (L && L.k === 'op' && L.v === '□') put(p - 1, p);
+      else put(p, p);
+    }
+    return out;
+  }
+  // where the caret of the field may be drawn, best first: inside a number, after the token before it when that one ends an
+  // operand, before the token after it, after the token before it; then after the nearest operand before it, before the nearest
+  // one after it (a "," of a matrix or of a function drawn in its own way, ∫ d/dx lim Σ, has no place of its own). [token, side]
+  function caretPlaces(tokens, c) {
+    let L = null, R = null, M = null;
+    const real = tokens.filter((t) => t.i !== undefined);
+    for (const t of real) {
+      if (t.j === c && t.i < c) L = t;
+      if (t.i === c && !R) R = t;
+      if (t.i < c && c < t.j) M = t;
+    }
+    const ends = (x) => x && (x.k === 'num' || x.k === 'id' || x.k === 'str' || x.k === 'sup' || (x.k === 'op' && '□∞)]!%°′'.indexOf(x.v) >= 0));
+    const leaf = (x) => x.k === 'num' || x.k === 'id' || x.k === 'str' || (x.k === 'op' && (x.v === '□' || x.v === '∞'));
+    const out = [];
+    if (M) out.push(M.k === 'num' && !/E/.test(M.v) ? [M, 'cm', c - M.i] : [M, 'ca']);
+    if (ends(L)) out.push([L, 'ca']);
+    if (R) out.push([R, 'cb']);
+    if (L) out.push([L, 'ca']);
+    // (then every operand, the nearest first)
+    const near = real.filter(leaf).map((t) => [t, t.j <= c ? c - t.j : t.i >= c ? t.i - c : 0]).sort((x, y) => x[1] - y[1]);
+    for (const [t] of near.slice(0, 24)) out.push([t, t.j <= c ? 'ca' : 'cb']);
+    return out;
+  }
+
   function tex(n, rich) {
     const T = (x) => tex(x, rich);
     const arg = (x) => (simpleArg(x) ? T(x) : paren(T(strip(x))));
     switch (n.t) {
       case 'num': {
         const m = /^(.*)E([−-]?\d+)$/.exec(n.v);
-        if (m) { rich.v = true; return numTeX(m[1]) + '\\times 10^{' + m[2].replace('−', '-') + '}'; }
-        return numTeX(n.v);
+        if (m) { rich.v = true; return cb(n.tk) + numTeX(m[1]) + '\\times 10^{' + m[2].replace('−', '-') + '}' + ca(n.tk); }
+        if (K && n.tk && n.tk.cm) return numTeX(n.v.slice(0, n.tk.cm)) + CARET + numTeX(n.v.slice(n.tk.cm));
+        return cb(n.tk) + numTeX(n.v) + ca(n.tk);
       }
-      case 'id': return texId(n.v);
-      case 'str': return '\\text{“' + esc(n.v) + '”}';
-      case 'inf': return '\\infty';
-      case 'hole': return '\\square';
-      case 'paren': return paren(T(n.e));
-      case 'neg': return '-' + T(n.e);
-      case 'pos': return '+' + T(n.e);
-      case 'bin': return T(n.a) + ' ' + BIN[n.op] + ' ' + T(n.b);
+      case 'id': return cb(n.tk) + texId(n.v) + ca(n.tk);
+      case 'str': return cb(n.tk) + '\\text{“' + esc(n.v) + '”}' + ca(n.tk);
+      case 'inf': return cb(n.tk) + '\\infty' + ca(n.tk);
+      case 'hole': return cb(n.tk) + (K && n.tk && K.hole === n.tk ? '\\htmlClass{q-hole}{\\square}' : '\\square') + ca(n.tk);
+      case 'paren': return cb(n.o) + paren(ca(n.o) + T(n.e) + cb(n.c)) + ca(n.c);
+      case 'neg': return cb(n.tk) + '-' + ca(n.tk) + T(n.e);
+      case 'pos': return cb(n.tk) + '+' + ca(n.tk) + T(n.e);
+      case 'bin': return T(n.a) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + T(n.b);
       case 'imul': {
         // (2/3)x³: the fraction needs no parentheses in front of what it multiplies
         const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : T(n.a), b = T(n.b);
         const sep = /\d$/.test(a) && /^[\d.]/.test(b) ? '\\cdot ' : (n.a.t === 'num' && (n.b.t === 'id' && n.b.v.length === 1 || n.b.t === 'paren' || n.b.t === 'pow')) ? '' : '\\,';
         return a + sep + b;
       }
-      case 'frac': rich.v = true; return '\\frac{' + T(strip(n.a)) + '}{' + T(strip(n.b)) + '}';
+      case 'frac': {
+        rich.v = true;
+        // (the brackets of the parts are not drawn: a caret right inside them is inside the part, one right outside before or
+        // after the fraction; one between ")" and "/" at the end of the numerator, between "/" and "(" at the start of the denominator)
+        const A = n.a, B = n.b, pa = A.t === 'paren', pb = B.t === 'paren';
+        const num = boxIn(A, (pa ? ca(A.o) + T(A.e) + cb(A.c) + ca(A.c) : T(A)) + cb(n.tk));
+        const den = boxIn(B, ca(n.tk) + (pb ? cb(B.o) + ca(B.o) + T(B.e) + cb(B.c) : T(B)));
+        return (pa ? cb(A.o) : '') + '\\frac{' + num + '}{' + den + '}' + (pb ? ca(B.c) : '');
+      }
       case 'pow': {
         rich.v = true;
         const b = complexBase(n.a) ? paren(T(n.a)) : T(n.a);
-        return b + '^{' + T(strip(n.b)).replace('−', '-') + '}';
+        if (n.sup) return b + cb(n.tk) + '^{' + T(n.b).replace('−', '-') + '}' + ca(n.tk);
+        const B = n.b, pb = B.t === 'paren';
+        const ex = boxIn(B, ca(n.tk) + (pb ? cb(B.o) + ca(B.o) + T(B.e) + cb(B.c) : T(B)));
+        return b + cb(n.tk) + '^{' + ex.replace('−', '-') + '}' + (pb ? ca(B.c) : '');
       }
       case 'post': {
         const a = complexBase(n.a) ? paren(T(n.a)) : T(n.a);
-        return a + { '!': '!', '%': '\\%', '°': '^{\\circ}', '′': "'" }[n.op];
+        return a + cb(n.tk) + { '!': '!', '%': '\\%', '°': '^{\\circ}', '′': "'" }[n.op] + ca(n.tk);
       }
-      case 'rel': return T(n.a) + ' ' + REL[n.op] + ' ' + T(n.b);
-      case 'conv': return T(n.a) + ' \\;\\rightarrow\\; ' + T(n.b);
-      case 'where': rich.v = true; return '\\left.' + T(n.a) + '\\right|_{' + T(n.b) + '}';
-      case 'mat': rich.v = true; return '\\begin{bmatrix}' + n.rows.map((r) => r.map(T).join(' & ')).join(' \\\\ ') + '\\end{bmatrix}';
+      case 'rel': return T(n.a) + ' ' + cb(n.tk) + REL[n.op] + ca(n.tk) + ' ' + T(n.b);
+      case 'conv': return T(n.a) + ' \\;' + cb(n.tk) + '\\rightarrow' + ca(n.tk) + '\\; ' + T(n.b);
+      case 'where': rich.v = true; return '\\left.' + T(n.a) + cb(n.tk) + '\\right|_{' + ca(n.tk) + T(n.b) + '}';
+      case 'mat': rich.v = true; return cb(n.o) + '\\begin{bmatrix}' + ca(n.o) + n.rows.map((r) => r.map(T).join(' & ')).join(' \\\\ ') + cb(n.c) + '\\end{bmatrix}' + ca(n.c);
       case 'call': return call(n, rich, T, arg);
     }
     throw new Error('node');
@@ -266,13 +405,22 @@
     const has = (i) => a[i] && a[i].t !== 'hole';
     const isVar = (x) => x && x.t === 'id' && Array.from(x.v).length === 1;
     const d = '\\mathrm{d}';
+    // ((1.20.0) the argument k of √ ∛ ⁿ√ |x| eˣ as a box: a caret after the name or "(", before ")" or around a "," inside it)
+    const last = a.length - 1, seps = a.seps || [];
+    const X = (k) => {
+      const x = a[k];
+      if (!x) return '\\square';
+      const t = (k === 0 ? ca(n.nt) + ca(n.o) : ca(seps[k - 1])) + (x.t === 'paren' ? cb(x.o) + ca(x.o) + T(x.e) + cb(x.c) + ca(x.c) : T(x)) + (k === last ? cb(n.c) : cb(seps[k]));
+      return boxIn(x, t);
+    };
+    const around = (t) => cb(n.nt) + t + ca(n.c);
     switch (name) {
-      case 'sqrt': rich.v = true; return '\\sqrt{' + A(0) + '}';
-      case 'cbrt': rich.v = true; return '\\sqrt[3]{' + A(0) + '}';
-      case 'root4': rich.v = true; return '\\sqrt[4]{' + A(0) + '}';
-      case 'root': rich.v = true; return '\\sqrt[' + A(1) + ']{' + A(0) + '}';
-      case 'abs': rich.v = true; return '\\left|' + A(0) + '\\right|';
-      case 'exp': rich.v = true; return 'e^{' + A(0) + '}';
+      case 'sqrt': rich.v = true; return around('\\sqrt{' + X(0) + '}');
+      case 'cbrt': rich.v = true; return around('\\sqrt[3]{' + X(0) + '}');
+      case 'root4': rich.v = true; return around('\\sqrt[4]{' + X(0) + '}');
+      case 'root': rich.v = true; return around('\\sqrt[' + X(1) + ']{' + X(0) + '}');
+      case 'abs': rich.v = true; return around('\\left|' + X(0) + '\\right|');
+      case 'exp': rich.v = true; return around('e^{' + X(0) + '}');
       case 'floor': return '\\left\\lfloor ' + A(0) + '\\right\\rfloor';
       case 'ceil': return '\\left\\lceil ' + A(0) + '\\right\\rceil';
       case 'factorial': return (complexBase(strip(a[0]) || { t: 'hole' }) ? paren(A(0)) : A(0)) + '!';
@@ -326,6 +474,7 @@
     const fn = NAMED[name];
     if (name === 'O') return fn + '(' + a.map((x) => T(strip(x))).join(',\\, ') + ')'; // (O(x⁸) close to its parentheses)
     const head = fn ? fn : Array.from(name).length === 1 ? texId(name) : '\\operatorname{' + esc(name) + '}';
+    if (K) return cb(n.nt) + head + ca(n.nt) + cb(n.o) + paren(ca(n.o) + a.map((x, k) => (k ? ca(seps[k - 1]) : '') + T(strip(x)) + (k < last ? cb(seps[k]) : '')).join(',\\, ') + cb(n.c)) + ca(n.c);
     return head + paren(a.map((x) => T(strip(x))).join(',\\, '));
   }
 
@@ -344,9 +493,33 @@
       const tokens = tokenize(s);
       if (!tokens.length) return null;
       const rich = { v: false };
-      const out = tex(parse(tokens), rich);
+      const root = parse(tokens);
+      // ((1.20.0) the natural display: opts.sel, the selection of the field [start, end] in the text: the caret, or a □ selected,
+      // and the box they are in)
+      K = null;
+      const sel = opts && opts.sel;
+      if (sel && !lead) {
+        const [a, b] = sel;
+        K = { box: null, hole: null };
+        if (b === a + 1 && text[a] === '□') K.hole = tokens.find((t) => t.i === a && t.k === 'op' && t.v === '□') || null;
+        let best = null;
+        for (const bx of boxesOf(root)) if (bx.r[0] <= a && b <= bx.r[1] && (!best || bx.r[1] - bx.r[0] < best.r[1] - best.r[0])) best = bx;
+        K.box = best && best.node;
+        if (a === b) {
+          // (the first place where the drawing shows the caret once)
+          for (const [t, side, v] of caretPlaces(tokens, a)) {
+            t[side] = v === undefined ? true : v;
+            const out = tex(root, { v: false });
+            delete t[side];
+            if ((out.match(/q-caret/g) || []).length === 1) { t[side] = v === undefined ? true : v; break; }
+          }
+        }
+      }
+      const out = tex(root, rich);
+      K = null;
       return { tex: lead + out, rich: rich.v };
     } catch (e) {
+      K = null;
       return null;
     }
   }
@@ -356,12 +529,12 @@
     const r = toTeX(text, opts);
     if (!r || !window.katex || (opts && opts.richOnly && !r.rich)) return false;
     try {
-      window.katex.render('\\displaystyle ' + r.tex, el, { throwOnError: false, strict: 'ignore', output: opts && opts.mathml ? 'htmlAndMathml' : 'html' });
+      window.katex.render('\\displaystyle ' + r.tex, el, { throwOnError: false, strict: 'ignore', output: opts && opts.mathml ? 'htmlAndMathml' : 'html', trust: (c) => c.command === '\\htmlClass' });
       return true;
     } catch (e) {
       return false;
     }
   }
 
-  window.QMath = { toTeX, render };
+  window.QMath = { toTeX, render, stops };
 })();

@@ -357,7 +357,8 @@
     base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect',
     grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, show_units: true, haptics: true, auto_ans: true, auto_rates: true,
     text_size: 'normal', lang: 'en', theme: 'blue', skin: 'standard', appearance: 'system', numfmt: 'auto', memkeys: false, next_steps: true, arg_hints: true,
-    wrap: 'edge', wrap_chars: 80 // (1.16.3, F1)
+    wrap: 'edge', wrap_chars: 80, // (1.16.3, F1)
+    natural: false // ((1.20.0) the natural display: fractions, roots and powers typed in boxes)
   };
   // size of the text in the history, the input field and the preview (setting "Text size")
   // (1.16.2, Z2) two sizes: the history (text_size_h, --hfs) and the input field with the result (text_size, --fs, also the
@@ -1228,7 +1229,11 @@
       // form opens empty (not filled in with the expression kept, which a tap on it, then the key, still does))
       if (o.form && !editTarget && (!o.formEmpty || !exprEl.value.trim() || kept)) { if (kept) releaseKept('clear'); openForm(o.form, o.init); }
       else if (o.act) action(o.act);
-      else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op);
+      else {
+        const nat = naturalKey(label); // ((1.20.0) the natural display: a power, a root … as a box to fill in)
+        if (nat) insert(nat, 0, o.op);
+        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op);
+      }
     };
     bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null));
     // ((1.19.0) the small letters above the key with a theme (html.key-hints): what touching and holding it does, from the same
@@ -1540,6 +1545,41 @@
     else f.setSelectionRange(pos, pos);
     targetChanged();
   }
+  // ((1.20.0) the natural display (setting "Natural display"): in the input field (not in the box of a form), xʸ, √, ∛, eˣ and |x|
+  // make a box □ to fill in, as ÷ held makes a fraction (□)/(□): the field stays one line of text, and the notation above it shows
+  // the boxes, the caret and the box it is in (updateMathView). xʸ after a number, a name or ")" makes its exponent; with nothing
+  // before it, a box for the base too; with a part of the expression selected, that part in brackets is the base)
+  const OPERAND_END = /[\p{L}\p{N}_)\]²³¹⁰⁴⁵⁶⁷⁸⁹!%°′□π∞"]$/u;
+  function naturalKey(label) {
+    if (!S.natural || editTarget) return null;
+    switch (label) {
+      case 'xʸ': {
+        const f = exprEl, v = f.value, s = f.selectionStart, e = f.selectionEnd;
+        // (after = and in an empty field with "continues from ans", insert puts ans before it)
+        if (kept || (!v.trim() && S.auto_ans && history.length)) return '^(□)';
+        if (s !== e && v.slice(s, e) !== '□') return '(□)^(□)';
+        return OPERAND_END.test(v.slice(0, s).replace(/\s+$/, '')) ? '^(□)' : '□^(□)';
+      }
+      case '√': return '√(□)';
+      case '∛': return 'cbrt(□)';
+      case 'eˣ': return 'exp(□)';
+      case '|x|': return 'abs(□)';
+    }
+    return null;
+  }
+  // ((1.20.0) ◀ ▶ in the natural display: from one place of the notation to the next (QMath.stops), a □ selected as a whole; the
+  // brackets and "/" drawn as a fraction are stepped over at once ("(1)/(|2)" after "(1|)/(2)"). false: the arrows as before)
+  function naturalMove(dir) {
+    if (!S.natural || editTarget || !window.QMath || !QMath.stops) return false;
+    const f = exprEl, v = f.value, s = f.selectionStart, e = f.selectionEnd;
+    if (s !== e && v.slice(s, e) !== '□') return false;
+    const st = QMath.stops(v);
+    if (!st) return false;
+    const to = dir > 0 ? st.find(([a]) => a > s) : st.filter(([a]) => a < s).pop();
+    if (!to) return false;
+    f.setSelectionRange(to[0], to[1]);
+    return true;
+  }
   function action(a) {
     const f = tgt();
     // ((1.17.1) the owner's choices of 11-29 14:43: = again does nothing; ⌫ takes the last character away and the expression can be
@@ -1589,6 +1629,7 @@
         // in a form: from the start of a box (or from a box selected as a whole) to the box before
         if (editTarget && (boxSelected(f) || (s === 0 && e === 0)) && formMove(f, 'prev')) break;
         CF.navSel = null;
+        if (naturalMove(-1)) { updateSuggest(false); updateNextBox(); updateMathView(); break; }
         // a selection collapses to its start; otherwise one character back (a surrogate pair counts as one)
         let p = s;
         if (s === e && p > 0) p -= /[\uDC00-\uDFFF]/.test(v[p - 1]) && p > 1 ? 2 : 1;
@@ -1599,6 +1640,7 @@
       case 'right': {
         if (editTarget && (boxSelected(f) || (s === v.length && e === v.length)) && formMove(f, 'next')) break;
         CF.navSel = null;
+        if (naturalMove(1)) { updateSuggest(false); updateNextBox(); updateMathView(); break; }
         let p = e;
         if (s === e && p < v.length) p += /[\uD800-\uDBFF]/.test(v[p]) && p + 1 < v.length ? 2 : 1;
         f.setSelectionRange(p, p);
@@ -1740,7 +1782,8 @@
     const wb = document.getElementById('wholebtn'); // (1.16.2, W: ⤢ while the field holds something, also after =)
     if (wb) wb.hidden = !exprEl.value.trim();
     if (kept) { keptFit(); return; } // ((1.17.1, the owner's request of 11-29 15:48) one gray line after =)
-    fitText(exprEl, 26 * textScale(), 1.25, 4);
+    // ((1.20.0) in the natural display the field is the expression's reading, smaller: the notation above it is the display)
+    fitText(exprEl, (exprEl.closest('.entry.natural') ? 17 : 26) * textScale(), 1.25, 4);
     wrapWidth(exprEl); // (1.16.3, F1: as wide as N characters)
     exprEl.style.height = 'auto';
     // ((1.16.2, S1, the review of 11-24 22:22) the highest it can be is also what style.css allows (3.9em: smaller with R2's
@@ -1882,13 +1925,40 @@
   function updateMathView() {
     const t = exprEl.value;
     let ok = false;
-    if (S.math_view && t.trim() && window.QMath) ok = QMath.render(mathEl, normalizeExpr(t), { richOnly: true });
+    // ((1.20.0) the natural display: the notation always (not only when it shows more than the text), with the caret of the field
+    // and the box it is in)
+    const nat = S.natural && !kept;
+    if ((S.math_view || nat) && t.trim() && window.QMath) {
+      const src = nat ? naturalSource(t) : null;
+      ok = src ? QMath.render(mathEl, src.text, { sel: src.sel }) : QMath.render(mathEl, normalizeExpr(t), { richOnly: true });
+    }
     if (ok) commaMath(mathEl);
     mathEl.hidden = !ok;
+    // (the notation big, as the display of a calculator; the field below it smaller, as the expression's reading)
+    const entry = mathEl.closest('.entry'), natOn = ok && nat;
+    if (entry && entry.classList.contains('natural') !== natOn) { entry.classList.toggle('natural', natOn); autosize(); }
     parsedEl.hidden = ok;
-    if (ok) mathEl.scrollLeft = mathEl.scrollWidth;
+    if (ok) { const c = nat && mathEl.querySelector('.q-caret, .q-hole'); if (c) revealIn(mathEl, c); else mathEl.scrollLeft = mathEl.scrollWidth; }
     edgeFade(mathEl); // (1.16.2, S2: the start hidden: a soft left edge)
   }
+  // ((1.20.0) the text of the field in the engine's form, with the place of its caret (or of the □ selected) in that text: marks put
+  // in at the caret before normalizeExpr, found and taken out after it; without the caret when the marks changed what it makes)
+  function naturalSource(t) {
+    const text = normalizeExpr(t), a = exprEl.selectionStart, b = exprEl.selectionEnd;
+    if (a === null || a === undefined) return { text, sel: null };
+    const marked = normalizeExpr(t.slice(0, a) + '\uE000' + t.slice(a, b) + (b > a ? '\uE001' : '') + t.slice(b));
+    const i = marked.indexOf('\uE000'), j = marked.indexOf('\uE001');
+    if (i < 0 || (b > a && j < i) || marked.replace(/[\uE000\uE001]/g, '') !== text) return { text, sel: null };
+    return { text, sel: b > a ? [i, j - 1] : [i, i] };
+  }
+  // (the caret or the selected box in sight, when the notation is wider than its place)
+  function revealIn(box, el) {
+    const r = el.getBoundingClientRect(), q = box.getBoundingClientRect();
+    if (r.right > q.right - 12) box.scrollLeft += r.right - q.right + 24;
+    else if (r.left < q.left + 12) box.scrollLeft -= q.left - r.left + 24;
+  }
+  // (and drawn again when the caret moves: a tap or a drag in the field, a keyboard's arrows)
+  document.addEventListener('selectionchange', () => { if (S.natural && !kept && document.activeElement === exprEl) updateMathView(); });
   // ---- notes on input that the engine reads in another way than it was probably meant. The
   // engine gives no message of its own in these cases:
   //   1,000 + 500      a "," outside parentheses separates values (the result is [1  500])
@@ -26381,6 +26451,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['keep_eq', tr('After =, keep the expression in the field with its answer', '＝ のあと、入力欄に式と答えを残す'), 'bool',
         tr('A number or a function typed then starts a new calculation, an operator goes on from the answer (ans); ⌫ or a tap on the expression changes it. Off: the field is emptied after =, as up to 1.17.0',
           '続けて数字や関数を打つと新しい計算、演算子を打つと答え（ans）から続けます。⌫ や式のタップで直せます。オフにすると、1.17.0 までのように ＝ のあと入力欄を空にします')],
+      // ((1.20.0) the natural display (light): boxes in the field, the notation above it with the caret)
+      ['natural', tr('Natural display: fractions, roots and powers in boxes', '自然表示：分数・根号・べき乗を箱で入力'), 'bool',
+        tr('xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box',
+          'xʸ・√・∛・eˣ・|x| で、埋める箱 □ ができます（分数は ÷ の長押し）。入力欄の上に、式を書いたとおりの形で、カーソルと今の箱を出します。◀ ▶ で箱から箱へ動きます')],
       // (1.17.1, the owner's request of 11-29 16:03 (C④)) the keys out of the way while older lines are read
       ['fold_scroll', tr('Hide the keys when scrolling back the history', 'さかのぼるとキーを隠す'), 'bool',
         tr('More than a screen above the newest answer with a finger: the keys fold away (as with ⌄). Back at the end, a tap on the field, ⌃ or an answer put into the field brings them back. Not in landscape or with two columns',

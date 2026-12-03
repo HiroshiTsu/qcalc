@@ -1,6 +1,9 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.20.0) the natural display
+    "Natural display: fractions, roots and powers in boxes": "자연 표시: 분수·제곱근·거듭제곱을 상자로 입력",
+    "xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box": "xʸ, √, ∛, eˣ, |x|를 누르면 채울 상자 □가 생깁니다(분수는 ÷를 길게 누르기). 입력란 위에 식을 쓴 모양 그대로, 커서와 지금 있는 상자와 함께 보여 줍니다. ◀ ▶로 상자에서 상자로 이동합니다",
     // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
     "Black & Gold": "블랙 & 골드",
     "Silver": "실버",

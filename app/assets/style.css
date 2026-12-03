@@ -2794,3 +2794,16 @@ html.key-hints .toolbar { margin-top: 14px; }
 .pro-sw-row .skin-tile .st-keys i { height: 6px; font-size: 0; border-radius: 2px; }
 .setting.setting-skin { flex-wrap: wrap; }
 .setting-skin .skin-grid { flex: 1 1 100%; }
+
+/* ((1.20.0) the natural display: in the notation above the field, the caret of the field and the box it is in (a part of a fraction,
+   an exponent, what is under a root), framed as on a calculator; the box □ selected in the accent color) */
+.entry.natural .mathview { font-size: calc(19px * var(--fs)); padding: 7px 2px 5px; }
+.entry.natural #expr { color: var(--muted); } /* (its size: app.js autosize, 17 px instead of 26) */
+/* (with the phone's large text on a phone (html.big-keys): the notation as without the natural display, so that the history keeps
+   an answer in sight at 320 × 640) */
+html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padding: 5px 2px 3px; }
+#mathview .q-box { outline: 1.5px dashed var(--accent); outline-offset: 2px; border-radius: 3px; }
+#mathview .q-caret { border-left: 2px solid var(--accent); margin: 0 -1px; animation: qcaret 1.06s steps(1) infinite; }
+#mathview .q-hole { color: var(--accent); }
+@keyframes qcaret { 50% { border-left-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { #mathview .q-caret { animation: none; } }

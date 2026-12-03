@@ -2,6 +2,9 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.20.0) the natural display
+    "Natural display: fractions, roots and powers in boxes": "自然顯示：以方框輸入分數、根號與次方",
+    "xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box": "按 xʸ、√、∛、eˣ、|x| 會出現要填寫的方框 □（分數：長按 ÷）。輸入欄上方會照書寫的樣子顯示算式，並標出游標和目前的方框；◀ ▶ 可在方框之間移動",
     // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
     "Black & Gold": "黑金",
     "Silver": "銀色",
