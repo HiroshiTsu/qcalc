@@ -42,6 +42,26 @@ function frameHtml(set, k) {
     for (const l of document.querySelectorAll('.l')) { let f = l.classList.contains('s') ? ${Math.round(k.fs * 0.58)} : ${k.fs}; while (l.scrollWidth > ${k.hw} && f > 16) { f -= 2; l.style.fontSize = f + 'px'; } }
   </script></body></html>`;
 }
+// ((12-03, the reviewer) no line of the history cut at the top edge of the display. The history is scrolled to its end, so the
+// first line in sight can only be moved out of sight by not drawing it: each entry whose top is above the top of the history
+// is made invisible (visibility, so that nothing moves); the space above the first whole entry stays empty, as in a history
+// that has only those entries. FIT=b (used): the row of the next steps under the last answer (Details, Convert to other units…)
+// left out too (display), so that the entry above it (#3, the integral) is whole and only 34 px stay empty; FIT=a keeps that
+// row, and then only #4 is in sight under 68 px of empty display.)
+async function fitHistory(page, mode) {
+  return page.evaluate((mode) => {
+    const h = document.getElementById('history');
+    if (mode === 'b') for (const x of h.querySelectorAll(':scope > .h-steps')) x.style.display = 'none';
+    h.scrollTop = h.scrollHeight;
+    const top = h.getBoundingClientRect().top + parseFloat(getComputedStyle(h).paddingTop) - 0.5;
+    let hidden = 0, first = null;
+    for (const c of h.children) {
+      const r = c.getBoundingClientRect();
+      if (r.height && r.top < top) { c.style.visibility = 'hidden'; hidden++; } else if (r.height && first === null) first = Math.round(r.top - top);
+    }
+    return { hidden, empty: first };
+  }, mode);
+}
 (async () => {
   const browser = await chromium.launch();
   for (const set of SETS) {
@@ -52,6 +72,7 @@ function frameHtml(set, k) {
     await page.reload(); await Q.ready(page);
     for (const x of Q.mainExamples(set)) { await Q.type(page, x); await Q.eq(page); }
     await Q.type(page, '1/3 + 1/4'); await sleep(800);
+    const fit = await fitHistory(page, process.env.FIT || 'b');
     const st = await page.evaluate(() => ({ skin: document.documentElement.dataset.skin || '', hints: Array.from(document.querySelectorAll('.khint')).filter((h) => h.getClientRects().length && getComputedStyle(h).display !== 'none').length }));
     const buf = await page.screenshot({ type: 'png' });
     await ctx.close();
@@ -66,7 +87,7 @@ function frameHtml(set, k) {
     fs.mkdirSync(path.dirname(out), { recursive: true });
     await p.screenshot({ path: out, type: 'png' });
     await c.close();
-    console.log(path.relative(STORE, out), st.hints + ' small letters');
+    console.log(path.relative(STORE, out), st.hints + ' small letters', 'history: ' + fit.hidden + ' entries not drawn, ' + fit.empty + ' px empty above');
   }
   await browser.close();
 })();
