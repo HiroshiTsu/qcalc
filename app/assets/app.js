@@ -1959,6 +1959,28 @@
   }
   // (and drawn again when the caret moves: a tap or a drag in the field, a keyboard's arrows)
   document.addEventListener('selectionchange', () => { if (S.natural && !kept && document.activeElement === exprEl) updateMathView(); });
+  // ((1.20.0) a tap on the notation puts the caret there: before or after the operand nearest to the finger (its left or right half),
+  // a box □ selected; when the field's text is not in the engine's form (normalizeExpr changes it), the places would differ: nothing)
+  mathEl.addEventListener('click', (e) => {
+    if (!S.natural || kept || mathEl.hidden || normalizeExpr(exprEl.value) !== exprEl.value) return;
+    let best = null, bd = Infinity;
+    for (const el of mathEl.querySelectorAll('[data-qi]')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) continue;
+      const dx = e.clientX < r.left ? r.left - e.clientX : e.clientX > r.right ? e.clientX - r.right : 0;
+      const dy = e.clientY < r.top ? r.top - e.clientY : e.clientY > r.bottom ? e.clientY - r.bottom : 0;
+      const d = dx * dx + 4 * dy * dy;
+      if (d < bd) { bd = d; best = { el, r }; }
+    }
+    if (!best) return;
+    const i = Number(best.el.dataset.qi), j = Number(best.el.dataset.qj), v = exprEl.value;
+    if (!(i >= 0 && j <= v.length && i < j)) return;
+    vibrate();
+    if (v.slice(i, j) === '□') exprEl.setSelectionRange(i, j);
+    else { const p = e.clientX < best.r.left + best.r.width / 2 ? i : j; exprEl.setSelectionRange(p, p); }
+    focusExpr();
+    updateMathView(); updateNextBox(); updateSuggest(false);
+  });
   // ---- notes on input that the engine reads in another way than it was probably meant. The
   // engine gives no message of its own in these cases:
   //   1,000 + 500      a "," outside parentheses separates values (the result is [1  500])

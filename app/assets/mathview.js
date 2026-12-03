@@ -239,6 +239,8 @@
   const cb = (tk) => (K && tk && tk.cb ? CARET : '');
   const ca = (tk) => (K && tk && tk.ca ? CARET : '');
   const boxIn = (node, t) => (K && K.box === node ? '\\htmlClass{q-box}{' + t + '}' : t);
+  // (and each operand knows its place in the text (data-qi, data-qj), so that a tap on the notation can put the caret there)
+  const at = (tk, t) => (K && tk && tk.i !== undefined ? '\\htmlData{qi=' + tk.i + ', qj=' + tk.j + '}{' + t + '}' : t);
   // the functions drawn around a box of their own (√, ∛, ⁿ√, |x|, eˣ): their name and brackets are not drawn
   const RADICAL = { sqrt: 1, cbrt: 1, root4: 1, root: 1, abs: 1, exp: 1 };
   const kids = (n) => {
@@ -351,14 +353,14 @@
     switch (n.t) {
       case 'num': {
         const m = /^(.*)E([−-]?\d+)$/.exec(n.v);
-        if (m) { rich.v = true; return cb(n.tk) + numTeX(m[1]) + '\\times 10^{' + m[2].replace('−', '-') + '}' + ca(n.tk); }
-        if (K && n.tk && n.tk.cm) return numTeX(n.v.slice(0, n.tk.cm)) + CARET + numTeX(n.v.slice(n.tk.cm));
-        return cb(n.tk) + numTeX(n.v) + ca(n.tk);
+        if (m) { rich.v = true; return cb(n.tk) + at(n.tk, numTeX(m[1]) + '\\times 10^{' + m[2].replace('−', '-') + '}') + ca(n.tk); }
+        if (K && n.tk && n.tk.cm) return at(n.tk, numTeX(n.v.slice(0, n.tk.cm)) + CARET + numTeX(n.v.slice(n.tk.cm)));
+        return cb(n.tk) + at(n.tk, numTeX(n.v)) + ca(n.tk);
       }
-      case 'id': return cb(n.tk) + texId(n.v) + ca(n.tk);
-      case 'str': return cb(n.tk) + '\\text{“' + esc(n.v) + '”}' + ca(n.tk);
-      case 'inf': return cb(n.tk) + '\\infty' + ca(n.tk);
-      case 'hole': return cb(n.tk) + (K && n.tk && K.hole === n.tk ? '\\htmlClass{q-hole}{\\square}' : '\\square') + ca(n.tk);
+      case 'id': return cb(n.tk) + at(n.tk, texId(n.v)) + ca(n.tk);
+      case 'str': return cb(n.tk) + at(n.tk, '\\text{“' + esc(n.v) + '”}') + ca(n.tk);
+      case 'inf': return cb(n.tk) + at(n.tk, '\\infty') + ca(n.tk);
+      case 'hole': return cb(n.tk) + at(n.tk, K && n.tk && K.hole === n.tk ? '\\htmlClass{q-hole}{\\square}' : '\\square') + ca(n.tk);
       case 'paren': return cb(n.o) + paren(ca(n.o) + T(n.e) + cb(n.c)) + ca(n.c);
       case 'neg': return cb(n.tk) + '-' + ca(n.tk) + T(n.e);
       case 'pos': return cb(n.tk) + '+' + ca(n.tk) + T(n.e);
@@ -529,7 +531,7 @@
     const r = toTeX(text, opts);
     if (!r || !window.katex || (opts && opts.richOnly && !r.rich)) return false;
     try {
-      window.katex.render('\\displaystyle ' + r.tex, el, { throwOnError: false, strict: 'ignore', output: opts && opts.mathml ? 'htmlAndMathml' : 'html', trust: (c) => c.command === '\\htmlClass' });
+      window.katex.render('\\displaystyle ' + r.tex, el, { throwOnError: false, strict: 'ignore', output: opts && opts.mathml ? 'htmlAndMathml' : 'html', trust: (c) => c.command === '\\htmlClass' || c.command === '\\htmlData' });
       return true;
     } catch (e) {
       return false;
