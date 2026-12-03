@@ -29,7 +29,7 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
 ## new-1-20 | Nouveautés de la 1.20
-- **Affichage naturel** (désactivé au départ) : fractions, racines et puissances se tapent dans des cases □, et l'expression s'affiche comme on l'écrit. Le curseur et sa case sont encadrés en pointillés. Activez-le dans [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]], ou avec [[Try it]] sur la carte des nouveautés ([Affichage naturel](#natural)).
+- **Affichage naturel** (désactivé au départ) : fractions, racines et puissances se tapent dans des cases □, et l'expression s'affiche comme on l'écrit. Le curseur et sa case sont encadrés en pointillés. La touche de fraction (□/□) prend la place de a=b dans la rangée du haut. Activez-le dans [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]], ou avec [[Try it]] sur la carte des nouveautés ([Affichage naturel](#natural)).
 - **Touches plus faciles à toucher** : sur les écrans bas (640 dp de haut ou moins), les touches font 48 dp de haut. Téléphone à l'horizontale, la barre du haut n'est plus qu'au-dessus de l'historique et les touches prennent toute la hauteur de l'écran (48 dp de haut ou plus). À l'horizontale et sur les tablettes tenues à la verticale, la colonne des touches est plus large quand il y a la place, si bien que sur plus d'écrans la rangée du haut fait aussi 48 dp de large. Les onglets, ☰, ⌨ et ⌄ acceptent des touchers de 48 dp ou plus ([L'écran](#screen)).
 
 ## new-1-19 | Nouveautés de la 1.19
@@ -305,7 +305,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :tip: √ et xʸ créent aussi des cases. xʸ après un nombre, une lettre ou « ) » crée la case de l'exposant ; sans rien avant, aussi une case pour la base. Si une partie de l'expression est sélectionnée, cette partie entre parenthèses devient la base. ∛, eˣ et |x| de la page des fonctions créent des cases, et ÷ maintenu crée une fraction.
 :tip: La case où est le curseur (un numérateur, un dénominateur, un exposant, ce qui est sous une racine) est encadrée en pointillés. ◀ ▶ vont à la place suivante de l'expression du haut (les parenthèses et la « / » d'une fraction sont franchies d'un coup). Toucher l'expression du haut y met aussi le curseur.
 :tip: ⌫ ne casse ni fraction ni puissance : au début d'une case, il va à la place d'avant, et une fraction ou une puissance dont toutes les cases sont vides s'efface en entier.
-:tip: Avec l'affichage naturel, la rangée du haut a 8 touches : la fraction, √□, x□, x, ans, ⌨, ◀ et ▶. Tapez « , », « a=b » et « → » avec le clavier du téléphone (⌨), ou désactivez l'affichage naturel pour eux.
+:tip: Avec l'affichage naturel, a=b de la rangée du haut devient la touche de fraction (□/□) ; les autres touches (x , → ans ⌨ ◀ ▶) restent à leur place. Tapez a=b avec le clavier du téléphone (⌨), ou désactivez l'affichage naturel pour cela.
 :mistake: Une case □ restée vide ne se calcule pas. [[!=]] sélectionne la case restante.
 
 ## suggestions | Suggestions

@@ -29,7 +29,7 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multiplizieren Sie mit der Taste × (oder *).
 
 ## new-1-20 | Neu in 1.20
-- **Natürliche Anzeige** (zuerst aus): Brüche, Wurzeln und Potenzen werden in Kästchen □ eingegeben, und der Ausdruck erscheint so, wie man ihn schreibt. Der Cursor und sein Kästchen sind gepunktet umrahmt. Einschalten unter [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]] oder mit [[Try it]] auf der Karte mit den Neuigkeiten ([Natürliche Anzeige](#natural)).
+- **Natürliche Anzeige** (zuerst aus): Brüche, Wurzeln und Potenzen werden in Kästchen □ eingegeben, und der Ausdruck erscheint so, wie man ihn schreibt. Der Cursor und sein Kästchen sind gepunktet umrahmt. Die Bruchtaste (□/□) tritt in der oberen Tastenreihe an die Stelle von a=b. Einschalten unter [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]] oder mit [[Try it]] auf der Karte mit den Neuigkeiten ([Natürliche Anzeige](#natural)).
 - **Leichter zu treffende Tasten**: Auf niedrigen Bildschirmen (640 dp hoch oder weniger) sind die Tasten 48 dp hoch. Im Querformat steht die Leiste oben nur über dem Verlauf, und die Tasten nutzen die ganze Höhe des Bildschirms (48 dp hoch oder mehr). Im Querformat und auf hochkant gehaltenen Tablets ist die Spalte der Tasten breiter, wo Platz ist, sodass auf mehr Bildschirmen auch die obere Tastenreihe 48 dp breit ist. Die Reiter, ☰, ⌨ und ⌄ nehmen Berührungen von 48 dp oder mehr an ([Der Bildschirm](#screen)).
 
 ## new-1-19 | Neu in 1.19
@@ -305,7 +305,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Auch √ und xʸ erzeugen Kästchen. xʸ nach einer Zahl, einem Buchstaben oder „)“ erzeugt das Kästchen des Exponenten, ohne etwas davor auch ein Kästchen für die Basis. Ist ein Teil des Ausdrucks ausgewählt, wird dieser Teil in Klammern zur Basis. ∛, eˣ und |x| auf der Seite der Funktionen erzeugen Kästchen, und langes Drücken von ÷ einen Bruch.
 :tip: Das Kästchen mit dem Cursor (Zähler, Nenner, Exponent, das unter der Wurzel) ist gepunktet umrahmt. ◀ ▶ gehen zur nächsten Stelle des Ausdrucks oben (die Klammern und der „/“ eines Bruchs werden in einem Schritt übersprungen). Ein Tippen auf den Ausdruck oben setzt den Cursor ebenfalls dorthin.
 :tip: ⌫ zerstört keinen Bruch und keine Potenz: Am Anfang eines Kästchens geht es zur Stelle davor, und ein Bruch oder eine Potenz mit lauter leeren Kästchen wird als Ganzes gelöscht.
-:tip: Mit der natürlichen Anzeige hat die obere Tastenreihe 8 Tasten: den Bruch, √□, x□, x, ans, ⌨, ◀ und ▶. „,“, „a=b“ und „→“ tippen Sie mit der Tastatur des Telefons (⌨), oder Sie schalten die natürliche Anzeige dafür aus.
+:tip: Mit der natürlichen Anzeige wird a=b in der oberen Tastenreihe zur Bruchtaste (□/□); die anderen Tasten (x , → ans ⌨ ◀ ▶) bleiben an ihrem Platz. a=b tippen Sie mit der Tastatur des Telefons (⌨), oder Sie schalten die natürliche Anzeige dafür aus.
 :mistake: Ein leeres Kästchen □ lässt sich nicht berechnen. [[!=]] wählt das übrige Kästchen aus.
 
 ## suggestions | Vorschläge

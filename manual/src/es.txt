@@ -29,7 +29,7 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :mistake: La letra x es una variable, no «por». Multiplica con la tecla × (o *).
 
 ## new-1-20 | Novedades de 1.20
-- **Visualización natural** (desactivada al principio): fracciones, raíces y potencias se escriben en casillas □, y la expresión se ve tal como se escribe. El cursor y su casilla aparecen enmarcados con una línea de puntos. Actívala en [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]], o con [[Try it]] en la tarjeta de novedades ([Visualización natural](#natural)).
+- **Visualización natural** (desactivada al principio): fracciones, raíces y potencias se escriben en casillas □, y la expresión se ve tal como se escribe. El cursor y su casilla aparecen enmarcados con una línea de puntos. La tecla de fracción (□/□) ocupa el lugar de a=b en la fila superior. Actívala en [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]], o con [[Try it]] en la tarjeta de novedades ([Visualización natural](#natural)).
 - **Teclas más fáciles de tocar**: en pantallas bajas (640 dp de alto o menos) las teclas miden 48 dp de alto. Con el teléfono en horizontal, la barra de arriba queda solo sobre el historial y las teclas usan toda la altura de la pantalla (48 dp de alto o más). En horizontal y en tabletas en vertical, la columna de teclas es más ancha cuando hay sitio, así que en más pantallas la fila superior de teclas también mide 48 dp de ancho. Las pestañas, ☰, ⌨ y ⌄ aceptan toques de 48 dp o más ([La pantalla](#screen)).
 
 ## new-1-19 | Novedades de 1.19
@@ -305,7 +305,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :tip: √ y xʸ también crean casillas. xʸ después de un número, una letra o «)» crea la casilla del exponente; sin nada delante, también una casilla para la base. Con una parte de la expresión seleccionada, esa parte entre paréntesis es la base. ∛, eˣ y |x| de la página de funciones crean casillas, y mantener pulsado ÷ crea una fracción.
 :tip: La casilla donde está el cursor (un numerador, un denominador, un exponente, lo que va bajo una raíz) aparece enmarcada con una línea de puntos. ◀ ▶ van al lugar siguiente de la expresión de arriba (los paréntesis y la «/» de una fracción se saltan de una vez). Tocar la expresión de arriba también pone el cursor allí.
 :tip: ⌫ no rompe una fracción ni una potencia: al principio de una casilla va al lugar anterior, y una fracción o potencia con todas las casillas vacías se borra entera.
-:tip: Con la visualización natural, la fila superior tiene 8 teclas: la fracción, √□, x□, x, ans, ⌨, ◀ y ▶. Escribe «,», «a=b» y «→» con el teclado del teléfono (⌨), o desactiva la visualización natural para ellos.
+:tip: Con la visualización natural, a=b de la fila superior pasa a ser la tecla de fracción (□/□); las demás teclas (x , → ans ⌨ ◀ ▶) quedan en su sitio. Escribe a=b con el teclado del teléfono (⌨), o desactiva la visualización natural para ello.
 :mistake: Una casilla □ vacía no se puede calcular. [[!=]] selecciona la casilla que queda.
 
 ## suggestions | Sugerencias

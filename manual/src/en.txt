@@ -29,7 +29,7 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
 
 ## new-1-20 | New in 1.20
-- **Natural display** (off at first): fractions, roots and powers typed in boxes □, and the expression drawn as written. The caret and the box it is in are framed with a dotted line. Turn it on in [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]], or with [[Try it]] on the card of what is new ([Natural display](#natural)).
+- **Natural display** (off at first): fractions, roots and powers typed in boxes □, and the expression drawn as written. The caret and the box it is in are framed with a dotted line. The fraction key (□/□) takes the place of a=b in the top row of keys. Turn it on in [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]], or with [[Try it]] on the card of what is new ([Natural display](#natural)).
 - **Keys easier to touch**: on short screens (640 dp high or less) the keys are 48 dp high. With the phone turned sideways, the bar at the top is over the history only and the keys use the whole height of the screen (48 dp high or more). Sideways and on tablets held upright the column of keys is wider where there is room, so that on more screens the top row of keys is 48 dp wide too. The tabs, ☰, ⌨ and ⌄ take touches of 48 dp or more ([The screen](#screen)).
 
 ## new-1-19 | New in 1.19
@@ -305,7 +305,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: √ and xʸ make boxes too. xʸ after a number, a letter or ")" makes the box of its exponent; with nothing before it, a box for the base too. With a part of the expression selected, that part in brackets is the base. ∛, eˣ and |x| on the page of functions make boxes, and holding ÷ makes a fraction.
 :tip: The box the caret is in (a numerator, a denominator, an exponent, what is under a root) is framed with a dotted line. ◀ ▶ go to the next place of the expression above (the brackets and the "/" of a fraction are stepped over at once). A tap on the expression above puts the caret there too.
 :tip: ⌫ does not break a fraction or a power: at the start of a box it goes to the place before, and a fraction or a power whose boxes are all empty goes as a whole.
-:tip: With the natural display, the top row of keys has 8 keys: the fraction, √□, x□, x, ans, ⌨, ◀ and ▶. Type ",", "a=b" and "→" with the phone's keyboard (⌨), or turn the natural display off for them.
+:tip: With the natural display, a=b in the top row of keys becomes the fraction key (□/□); the other keys (x , → ans ⌨ ◀ ▶) stay where they are. Type a=b with the phone's keyboard (⌨), or turn the natural display off for it.
 :mistake: A box □ left empty cannot be calculated. [[!=]] selects the box that is left.
 
 ## suggestions | Suggestions
