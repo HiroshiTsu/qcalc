@@ -293,6 +293,34 @@
     })(root);
     return h;
   }
+  // ((1.20.0) ⌫ right after a token drawn as structure (the "(" of a box, the "/" or "^", the name of √): what to do instead of
+  // taking that one character away, which would break the fraction or the power: { del: [a, b] } the whole structure when its boxes
+  // are empty (only □ or nothing; for a power its exponent, not the base), else { move: true } (the caret to the place before, as ◀).
+  // null: an ordinary character, ⌫ as before
+  function backspace(text, p) {
+    let rd;
+    try { rd = read(text); } catch (e) { return null; }
+    if (!rd || p <= 0) return null;
+    const owner = new Map();
+    (function walk(n) {
+      const own = (...xs) => { for (const x of xs) if (x) owner.set(x, n); };
+      const part = (x) => { if (x.t === 'paren') own(x.o, x.c); };
+      if (n.t === 'frac') { own(n.tk); part(n.a); part(n.b); }
+      if (n.t === 'pow' && !n.sup) { own(n.tk); part(n.b); }
+      if (n.t === 'call' && RADICAL[n.name] && n.o) { own(n.nt, n.o, n.c); if (n.args.seps) own(...n.args.seps); }
+      for (const x of kids(n)) walk(x);
+    })(rd.root);
+    const t = rd.tokens.find((x) => x.i !== undefined && x.i <= p - 1 && p - 1 < x.j);
+    const n = t && owner.get(t);
+    if (!n) return null;
+    const empty = (x) => !x || x.t === 'hole' || (x.t === 'paren' && (x.e.t === 'hole'));
+    let parts, a, b;
+    if (n.t === 'frac') { parts = [n.a, n.b]; [a, b] = range(n); }
+    else if (n.t === 'pow') { parts = [n.b]; a = n.tk.i; b = range(n)[1]; }
+    else { parts = n.args; [a, b] = range(n); }
+    if (parts.every(empty)) return { del: [a, Math.min(b, text.length)] };
+    return { move: true };
+  }
   // the text read for the natural display: tokens and tree, with the ")" that are still missing added (as toTeX does)
   function read(text) {
     let depth = 0;
@@ -538,5 +566,5 @@
     }
   }
 
-  window.QMath = { toTeX, render, stops };
+  window.QMath = { toTeX, render, stops, backspace };
 })();

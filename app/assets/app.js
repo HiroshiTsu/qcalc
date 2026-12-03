@@ -1593,6 +1593,13 @@
     const s = f.selectionStart, e = f.selectionEnd;
     switch (a) {
       case 'del':
+        // ((1.20.0) the natural display: ⌫ after a "(" of a box, a "/", a "^" or the name of √ does not break the fraction or the
+        // power: a structure whose boxes are empty goes as a whole, else the caret goes to the place before (as ◀))
+        if (S.natural && f === exprEl && !editTarget && window.QMath && QMath.backspace && (s === e || v.slice(s, e) === '□')) {
+          const b = QMath.backspace(v, s === e ? s : s);
+          if (b && b.del) { dropUndo(); f.value = v.slice(0, b.del[0]) + v.slice(b.del[1]); f.setSelectionRange(b.del[0], b.del[0]); targetChanged(); break; }
+          if (b && b.move) { naturalMove(-1); updateNextBox(); updateMathView(); break; }
+        }
         if (v && f === exprEl) dropUndo();
         if (s !== e) { f.value = v.slice(0, s) + v.slice(e); f.setSelectionRange(s, s); }
         else if (s > 0) {
