@@ -14,6 +14,10 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
     // (1.20.0) the natural display
+    "Natural display: fractions, roots and powers typed in boxes; the expression drawn as written, with the caret and the box it is in (off at first)": "Visualización natural: fracciones, raíces y potencias en casillas; la expresión tal como se escribe, con el cursor y su casilla (desactivada al principio)",
+    "Easier to touch: the keys 48 dp high on short screens and with the phone turned sideways (the bar at the top then over the history only)": "Más fácil de tocar: las teclas de 48 dp de alto en pantallas bajas y con el teléfono en horizontal (la barra de arriba, entonces, solo sobre el historial)",
+    "Natural display is on (Settings › Input)": "La visualización natural está activada (Ajustes › Entrada)",
+    "What is new in 1.20 (user manual) ›": "Novedades de 1.20 (manual) ›",
     "Natural display: fractions, roots and powers in boxes": "Visualización natural: fracciones, raíces y potencias en casillas",
     "xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box": "xʸ, √, ∛, eˣ y |x| crean una casilla □ para rellenar (una fracción: mantén pulsado ÷). Sobre el campo se ve la expresión tal como se escribe, con el cursor y la casilla en la que está; ◀ ▶ pasan de una casilla a otra",
     // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel

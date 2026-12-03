@@ -21738,7 +21738,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.18.0, the owner's request of 11-29 19:40: a calculator to study math and physics with: a card with Try it for each part
   // (④ the check with units, ③ Learn by moving, ② the physics formulas, ① the steps, ⑤ the practice problems, ⑥ Learn))
   // (1.19.0, the owner's request of 12-02 21:33, 3: the themes first, with a button that opens Settings at Theme)
-  const NEWS_VERSION = '1.19';
+  // (1.20.0, the owner's answer of 12-03 11:10, 2: the natural display stays off at first, and the card brings it in with Try it; then
+  // the keys 48 dp high on short screens and sideways)
+  const NEWS_VERSION = '1.20';
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
   // tool on its distributions, on one column (histogram) and on two (the curves))
@@ -21747,12 +21749,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
-    ['🎨', tr('Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon',
-      '高級テーマ（QCalc Pro）：電卓全体の見た目を 6 種類から。ブラック＆ゴールド・シルバー・ネイビー・ローズゴールド・レトロ・カーボン'), () => openThemes(), tr('See the themes', 'テーマを見る')],
-    // (Try it: the horsepower in watts)
-    ['🔧', tr('Corrected: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values (745.69987158227022 W, 133.322387415 Pa)',
-      '直したこと：英馬力（hp）と水銀柱ミリメートル（mmHg）の値を正確にしました（745.69987158227022 W、133.322387415 Pa）'), () => { setExpr('1 hp to W'); focusExpr(); commit(); }]
+    // (Try it: the natural display turned on, and a fraction with its first box selected in the field)
+    ['✏️', tr('Natural display: fractions, roots and powers typed in boxes; the expression drawn as written, with the caret and the box it is in (off at first)',
+      '自然表示：分数・根号・べき乗を箱で入力。式を書いたとおりの形で、カーソルと今の箱といっしょに見られます（初めはオフ）'), () => tryNatural()],
+    // (the manual's section of what is new)
+    ['👆', tr('Easier to touch: the keys 48 dp high on short screens and with the phone turned sideways (the bar at the top then over the history only)',
+      '押しやすく：縦の短い画面と横向きで、キーの高さを 48 dp にしました（横向きでは上の帯を履歴の上だけに）'), () => openManual('new-1-20'), tr('Details', '詳しく')]
   ].filter(Boolean);
+  function tryNatural() {
+    if (!S.natural) { S.natural = true; settingsChanged(); }
+    if (kept) releaseKept('clear');
+    setExpr('');
+    insert(FRACTION, 0, false);
+    focusExpr();
+    toast(tr('Natural display is on (Settings › Input)', '自然表示をオンにしました（設定の「操作」で切り替えられます）'), 3000);
+  }
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
   function closeNews() { if (newsCard) { newsCard.remove(); newsCard = null; } }
@@ -21768,7 +21779,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: btn || tr('Try it', '試す'), 'aria-label': (btn || tr('Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.19 (user manual) ›', '1.19 の新しい機能（説明書）›') }, () => openManual('new-1-19'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.20 (user manual) ›', '1.20 の新しい機能（説明書）›') }, () => openManual('new-1-20'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)

@@ -3,6 +3,10 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
     // (1.20.0) the natural display
+    "Natural display: fractions, roots and powers typed in boxes; the expression drawn as written, with the caret and the box it is in (off at first)": "自然顯示：以方框輸入分數、根號與次方；算式照書寫的樣子顯示，並標出游標和目前的方框（一開始為關閉）",
+    "Easier to touch: the keys 48 dp high on short screens and with the phone turned sideways (the bar at the top then over the history only)": "更好按：在較矮的螢幕和橫向時，按鍵高度為 48 dp（橫向時上方的列只在歷史紀錄上方）",
+    "Natural display is on (Settings › Input)": "已開啟自然顯示（設定 › 輸入）",
+    "What is new in 1.20 (user manual) ›": "1.20 的新功能（說明書）›",
     "Natural display: fractions, roots and powers in boxes": "自然顯示：以方框輸入分數、根號與次方",
     "xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box": "按 xʸ、√、∛、eˣ、|x| 會出現要填寫的方框 □（分數：長按 ÷）。輸入欄上方會照書寫的樣子顯示算式，並標出游標和目前的方框；◀ ▶ 可在方框之間移動",
     // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel

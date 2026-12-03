@@ -28,6 +28,10 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :tip: Tippen Sie auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multiplizieren Sie mit der Taste × (oder *).
 
+## new-1-20 | Neu in 1.20
+- **Natürliche Anzeige** (zuerst aus): Brüche, Wurzeln und Potenzen werden in Kästchen □ eingegeben, und der Ausdruck erscheint so, wie man ihn schreibt. Der Cursor und sein Kästchen sind gepunktet umrahmt. Einschalten unter [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]] oder mit [[Try it]] auf der Karte mit den Neuigkeiten ([Natürliche Anzeige](#natural)).
+- **Leichter zu treffende Tasten**: Auf niedrigen Bildschirmen (640 dp hoch oder weniger) sind die Tasten 48 dp hoch. Im Querformat steht die Leiste oben nur über dem Verlauf, und die Tasten nutzen die ganze Höhe des Bildschirms (48 dp hoch oder mehr). Im Querformat und auf hochkant gehaltenen Tablets ist die Spalte der Tasten breiter, wo Platz ist, sodass auf mehr Bildschirmen auch die obere Tastenreihe 48 dp breit ist. Die Reiter, ☰, ⌨ und ⌄ nehmen Berührungen von 48 dp oder mehr an ([Der Bildschirm](#screen)).
+
 ## new-1-19 | Neu in 1.19
 - **Edle Designs** (QCalc Pro): das Aussehen des ganzen Rechners, in sechs Designs: [[Black & Gold]], [[Silver]], [[Navy]], [[Rose gold]], [[Retro]] und [[Carbon]]. Nur Farben und Oberflächen ändern sich; die Tasten, ihre Plätze und die Rechnungen bleiben gleich. Gewählt wird unter [[Settings]] → [[Theme]], wo alle die Muster sehen können. [[Standard]] bleibt kostenlos und folgt wie bisher [[Light or dark]] ([Designs](#themes)).
 - **Kleine Schrift über den Tasten** mit einem Design: was langes Drücken einer Taste tut: „a/b“ über ÷ (ein Bruch), „y z t“ über x (die Buchstaben) und „Lernen“ über den Tasten, die ihre Karte von Lernen öffnen. Nicht auf niedrigen Bildschirmen.
@@ -143,6 +147,8 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 | 8 | Taste = | Rechnet und legt Ausdruck und Ergebnis im Verlauf ab |
 :shot: main | Der Hauptbildschirm (die Nummern entsprechen der Tabelle)
 :tip: Auf einem Telefon mit großer Schrift ist die obere Tastenreihe (x, ans, Pfeile, ⌨) ausgeblendet. ⌨ am rechten Ende der Reiter zeigt sie an.
+:tip: Die Tasten sind 48 dp groß oder größer, damit man sie gut trifft. Auf Bildschirmen schmaler als 394 dp (die meisten Telefone hochkant, ein Telefon mit 640 × 360 dp im Querformat, hochkant gehaltene Tablets mit 600 bis 729 dp Breite) sind die acht Tasten der oberen Reihe 37 bis 46 dp breit; sie sind 48 dp hoch, und eine Berührung neben ihnen zählt mit.
+:tip: Im Querformat steht die Leiste oben (☰, die Schalter, 🕘) nur über dem Verlauf, und die Tasten nutzen die ganze Höhe des Bildschirms.
 
 # basics | Grundrechnen
 
@@ -288,6 +294,19 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Tippen Sie Funktion, untere und obere Grenze. [[Next box ▶]] springt zum nächsten Kästchen.
 :step: Das Ergebnis erscheint darunter. [[!=]] legt es im Verlauf ab.
 :tip: Das ⋯ des Formulars enthält [[Clear all boxes]] und [[How to use this form ›]].
+
+## natural | Natürliche Anzeige (Brüche, Wurzeln und Potenzen in Kästchen)
+:what: Brüche, Wurzeln und Potenzen werden in Kästchen □ eingegeben, die wie im Mathebuch aussehen. Das Eingabefeld bleibt eine Zeile Text; darüber steht der Ausdruck groß, so wie man ihn schreibt.
+:step: Schalten Sie [[Natural display: fractions, roots and powers in boxes]] unter [[Settings]] → [[Input]] ein.
+:step: Die Bruchtaste (□/□) der oberen Reihe erzeugt einen Bruch mit ausgewähltem Zählerkästchen. Eine eingegebene Zahl tritt an die Stelle des Kästchens.
+:step: ▶ springt in den Nenner; geben Sie eine Zahl ein, und ▶ führt aus dem Bruch heraus.
+:step: [[!=]] rechnet.
+:example: Bruchtaste, 2, ▶, 3, ▶, +, Bruchtaste, 1, ▶, 6, ▶ → oben 2/3 + 1/6; [[!=]] → `= 5/6`
+:tip: Auch √ und xʸ erzeugen Kästchen. xʸ nach einer Zahl, einem Buchstaben oder „)“ erzeugt das Kästchen des Exponenten, ohne etwas davor auch ein Kästchen für die Basis. Ist ein Teil des Ausdrucks ausgewählt, wird dieser Teil in Klammern zur Basis. ∛, eˣ und |x| auf der Seite der Funktionen erzeugen Kästchen, und langes Drücken von ÷ einen Bruch.
+:tip: Das Kästchen mit dem Cursor (Zähler, Nenner, Exponent, das unter der Wurzel) ist gepunktet umrahmt. ◀ ▶ gehen zur nächsten Stelle des Ausdrucks oben (die Klammern und der „/“ eines Bruchs werden in einem Schritt übersprungen). Ein Tippen auf den Ausdruck oben setzt den Cursor ebenfalls dorthin.
+:tip: ⌫ zerstört keinen Bruch und keine Potenz: Am Anfang eines Kästchens geht es zur Stelle davor, und ein Bruch oder eine Potenz mit lauter leeren Kästchen wird als Ganzes gelöscht.
+:tip: Mit der natürlichen Anzeige hat die obere Tastenreihe 8 Tasten: den Bruch, √□, x□, x, ans, ⌨, ◀ und ▶. „,“, „a=b“ und „→“ tippen Sie mit der Tastatur des Telefons (⌨), oder Sie schalten die natürliche Anzeige dafür aus.
+:mistake: Ein leeres Kästchen □ lässt sich nicht berechnen. [[!=]] wählt das übrige Kästchen aus.
 
 ## suggestions | Vorschläge
 :what: Beim Tippen erscheinen Vorschläge unter dem Eingabefeld: nach „to“ die Zieleinheiten, mit der Tastatur die Namen von Funktionen und Einheiten.

@@ -2,6 +2,10 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
     // (1.20.0) the natural display
+    "Natural display: fractions, roots and powers typed in boxes; the expression drawn as written, with the caret and the box it is in (off at first)": "Natürliche Anzeige: Brüche, Wurzeln und Potenzen in Kästchen eingeben; der Ausdruck so, wie man ihn schreibt, mit dem Cursor und seinem Kästchen (zuerst aus)",
+    "Easier to touch: the keys 48 dp high on short screens and with the phone turned sideways (the bar at the top then over the history only)": "Leichter zu treffen: die Tasten 48 dp hoch auf niedrigen Bildschirmen und im Querformat (die Leiste oben dann nur über dem Verlauf)",
+    "Natural display is on (Settings › Input)": "Natürliche Anzeige ist an (Einstellungen › Eingabe)",
+    "What is new in 1.20 (user manual) ›": "Neu in 1.20 (Handbuch) ›",
     "Natural display: fractions, roots and powers in boxes": "Natürliche Anzeige: Brüche, Wurzeln und Potenzen in Kästchen",
     "xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box": "xʸ, √, ∛, eˣ und |x| erzeugen ein Kästchen □ zum Ausfüllen (einen Bruch: ÷ gedrückt halten). Über dem Eingabefeld steht der Ausdruck so, wie man ihn schreibt, mit dem Cursor und seinem Kästchen; ◀ ▶ gehen von Kästchen zu Kästchen",
     // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel

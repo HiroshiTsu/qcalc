@@ -28,6 +28,10 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :tip: Touchez un résultat de l'historique : il entre dans le champ de saisie, à la position du curseur ([Insérer un résultat d'un toucher](#tap-insert)).
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
+## new-1-20 | Nouveautés de la 1.20
+- **Affichage naturel** (désactivé au départ) : fractions, racines et puissances se tapent dans des cases □, et l'expression s'affiche comme on l'écrit. Le curseur et sa case sont encadrés en pointillés. Activez-le dans [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]], ou avec [[Try it]] sur la carte des nouveautés ([Affichage naturel](#natural)).
+- **Touches plus faciles à toucher** : sur les écrans bas (640 dp de haut ou moins), les touches font 48 dp de haut. Téléphone à l'horizontale, la barre du haut n'est plus qu'au-dessus de l'historique et les touches prennent toute la hauteur de l'écran (48 dp de haut ou plus). À l'horizontale et sur les tablettes tenues à la verticale, la colonne des touches est plus large quand il y a la place, si bien que sur plus d'écrans la rangée du haut fait aussi 48 dp de large. Les onglets, ☰, ⌨ et ⌄ acceptent des touchers de 48 dp ou plus ([L'écran](#screen)).
+
 ## new-1-19 | Nouveautés de la 1.19
 - **Thèmes de luxe** (QCalc Pro) : l'apparence de toute la calculatrice, en six thèmes : [[Black & Gold]], [[Silver]], [[Navy]], [[Rose gold]], [[Retro]] et [[Carbon]]. Seules les couleurs et les surfaces changent ; les touches, leur place et les calculs restent les mêmes. Le choix se fait dans [[Settings]] → [[Theme]], où chacun peut voir les aperçus. [[Standard]] reste gratuit et suit [[Light or dark]] comme avant ([Thèmes](#themes)).
 - **Petites lettres au-dessus des touches** avec un thème : ce que fait un appui long sur une touche : « a/b » au-dessus de ÷ (une fraction), « y z t » au-dessus de x (les lettres) et « Leçon » au-dessus des touches qui ouvrent leur fiche d'Apprendre. Pas sur les écrans bas.
@@ -143,6 +147,8 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 | 8 | Touche = | Calcule et garde le calcul et le résultat dans l'historique |
 :shot: main | L'écran principal (les numéros sont ceux du tableau)
 :tip: Sur un téléphone avec un grand texte, la rangée de touches du haut (x, ans, flèches, ⌨) est masquée. ⌨ au bout des onglets l'affiche.
+:tip: Les touches font 48 dp ou plus, pour être faciles à toucher. Sur les écrans de moins de 394 dp de large (la plupart des téléphones à la verticale, un téléphone de 640 × 360 dp à l'horizontale, les tablettes de 600 à 729 dp de large à la verticale), les huit touches de la rangée du haut font de 37 à 46 dp de large ; elles font 48 dp de haut, et un toucher autour d'elles compte aussi.
+:tip: Téléphone à l'horizontale, la barre du haut (☰, les boutons de réglage, 🕘) n'est qu'au-dessus de l'historique, et les touches prennent toute la hauteur de l'écran.
 
 # basics | Calculs de base
 
@@ -288,6 +294,19 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Tapez la fonction et les bornes inférieure et supérieure. [[Next box ▶]] passe à la case suivante.
 :step: Le résultat s'affiche en bas. [[!=]] le garde dans l'historique.
 :tip: Le ⋯ du formulaire contient [[Clear all boxes]] et [[How to use this form ›]].
+
+## natural | Affichage naturel (fractions, racines et puissances dans des cases)
+:what: Les fractions, racines et puissances se tapent dans des cases □ dessinées comme dans un livre de maths. Le champ de saisie reste une ligne de texte ; au-dessus, l'expression s'affiche en grand, comme on l'écrit.
+:step: Activez [[Natural display: fractions, roots and powers in boxes]] dans [[Settings]] → [[Input]].
+:step: La touche de fraction (□/□) de la rangée du haut crée une fraction dont la case du numérateur est sélectionnée. Un nombre tapé prend la place de la case.
+:step: ▶ passe au dénominateur ; tapez un nombre, et ▶ encore sort de la fraction.
+:step: [[!=]] calcule.
+:example: touche de fraction, 2, ▶, 3, ▶, +, touche de fraction, 1, ▶, 6, ▶ → en haut 2/3 + 1/6 ; [[!=]] → `= 5/6`
+:tip: √ et xʸ créent aussi des cases. xʸ après un nombre, une lettre ou « ) » crée la case de l'exposant ; sans rien avant, aussi une case pour la base. Si une partie de l'expression est sélectionnée, cette partie entre parenthèses devient la base. ∛, eˣ et |x| de la page des fonctions créent des cases, et ÷ maintenu crée une fraction.
+:tip: La case où est le curseur (un numérateur, un dénominateur, un exposant, ce qui est sous une racine) est encadrée en pointillés. ◀ ▶ vont à la place suivante de l'expression du haut (les parenthèses et la « / » d'une fraction sont franchies d'un coup). Toucher l'expression du haut y met aussi le curseur.
+:tip: ⌫ ne casse ni fraction ni puissance : au début d'une case, il va à la place d'avant, et une fraction ou une puissance dont toutes les cases sont vides s'efface en entier.
+:tip: Avec l'affichage naturel, la rangée du haut a 8 touches : la fraction, √□, x□, x, ans, ⌨, ◀ et ▶. Tapez « , », « a=b » et « → » avec le clavier du téléphone (⌨), ou désactivez l'affichage naturel pour eux.
+:mistake: Une case □ restée vide ne se calcule pas. [[!=]] sélectionne la case restante.
 
 ## suggestions | Suggestions
 :what: Pendant la saisie, des suggestions s'affichent sous le champ : après « to », les unités cibles ; avec le clavier, des noms de fonctions et d'unités.
