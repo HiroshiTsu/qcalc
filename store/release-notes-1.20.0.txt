@@ -1,0 +1,36 @@
+<en-US>
+• Natural display (Settings › Input, off at first): fractions, roots and powers typed in boxes, and the expression drawn as written with the caret and its box; ◀ ▶ go from box to box. Try it from the card of what is new
+• Easier to touch: the keys 48 dp high on short screens and with the phone turned sideways (the bar at the top then over the history only)
+</en-US>
+<en-GB>
+• Natural display (Settings › Input, off at first): fractions, roots and powers typed in boxes, and the expression drawn as written with the caret and its box; ◀ ▶ go from box to box. Try it from the card of what is new
+• Easier to touch: the keys 48 dp high on short screens and with the phone turned sideways (the bar at the top then over the history only)
+</en-GB>
+<ja-JP>
+・自然表示（設定の「操作」、初めはオフ）：分数・根号・べき乗を箱で入力し、式を書いたとおりの形で、カーソルと今の箱といっしょに見られます。◀ ▶ で箱から箱へ。新しいことのカードの「試す」で試せます
+・押しやすく：縦の短い画面と横向きで、キーの高さを 48 dp にしました（横向きでは上の帯を履歴の上だけに）
+</ja-JP>
+<de-DE>
+• Natürliche Anzeige (Einstellungen › Eingabe, zuerst aus): Brüche, Wurzeln und Potenzen in Kästchen eingeben; der Ausdruck so, wie man ihn schreibt, mit dem Cursor und seinem Kästchen; ◀ ▶ gehen von Kästchen zu Kästchen. Ausprobieren über die Karte mit den Neuigkeiten
+• Leichter zu treffen: die Tasten 48 dp hoch auf niedrigen Bildschirmen und im Querformat (die Leiste oben dann nur über dem Verlauf)
+</de-DE>
+<es-ES>
+• Visualización natural (Ajustes › Entrada, desactivada al principio): fracciones, raíces y potencias en casillas, y la expresión tal como se escribe, con el cursor y su casilla; ◀ ▶ pasan de casilla en casilla. Pruébala desde la tarjeta de novedades
+• Más fácil de tocar: las teclas de 48 dp de alto en pantallas bajas y con el teléfono en horizontal (la barra de arriba, entonces, solo sobre el historial)
+</es-ES>
+<fr-FR>
+• Affichage naturel (Paramètres › Saisie, désactivé au départ) : fractions, racines et puissances dans des cases, et l’expression telle qu’on l’écrit, avec le curseur et sa case ; ◀ ▶ passent d’une case à l’autre. À essayer depuis la carte des nouveautés
+• Plus facile à toucher : les touches de 48 dp de haut sur les écrans bas et le téléphone à l’horizontale (la barre du haut alors au-dessus de l’historique seulement)
+</fr-FR>
+<fr-CA>
+• Affichage naturel (Paramètres › Saisie, désactivé au départ) : fractions, racines et puissances dans des cases, et l’expression telle qu’on l’écrit, avec le curseur et sa case ; ◀ ▶ passent d’une case à l’autre. À essayer depuis la carte des nouveautés
+• Plus facile à toucher : les touches de 48 dp de haut sur les écrans bas et le téléphone à l’horizontale (la barre du haut alors au-dessus de l’historique seulement)
+</fr-CA>
+<ko-KR>
+• 자연 표시(설정 › 입력, 처음에는 꺼짐): 분수·제곱근·거듭제곱을 상자로 입력하고, 식을 쓴 모양 그대로 커서와 지금 있는 상자와 함께 볼 수 있습니다. ◀ ▶로 상자에서 상자로. 새 기능 카드에서 사용해 볼 수 있습니다
+• 누르기 쉽게: 세로가 짧은 화면과 가로 방향에서 키 높이를 48 dp로 했습니다(가로 방향에서는 위의 막대를 기록 위에만)
+</ko-KR>
+<zh-TW>
+• 自然顯示（設定 › 輸入，一開始為關閉）：以方框輸入分數、根號與次方，算式照書寫的樣子顯示，並標出游標和目前的方框；◀ ▶ 在方框之間移動。可從新功能卡片試試看
+• 更好按：在較矮的螢幕和橫向時，按鍵高度為 48 dp（橫向時上方的列只在歷史紀錄上方）
+</zh-TW>
