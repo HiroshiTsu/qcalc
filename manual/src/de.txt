@@ -28,8 +28,14 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :tip: Tippen Sie auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multiplizieren Sie mit der Taste × (oder *).
 
+## new-1-21 | Neu in 1.21
+- **Alle Daten in einer Datei** (kostenlos): Verlauf, Rechennotizen, Ihre Variablen und Funktionen, Einstellungen und Lernstand werden mit [[Export data…]] in [[More settings]] in einer Datei gespeichert und mit [[Read data…]] zurückgeholt: nach einer Neuinstallation von QCalc oder auf einem neuen Handy ([Ihre Daten sichern](#backup)).
+- **Eine Karte als Hinweis**: Hat der Verlauf mehr als 100 Zeilen, schlägt einmal eine Karte das Exportieren vor.
+- **Google-Sicherung**: Die Sicherung des Handys nimmt von QCalc jetzt nur die eigenen Daten von QCalc (Verlauf, Rechennotizen, Einstellungen, Ihre Variablen und Funktionen, den Stand des Kaufs), nicht die Daten des Teils, der den Bildschirm zeichnet (WebView).
+- **Behoben**: Ein sehr langer Verlauf oder eine sehr lange Notiz (mehr als etwa 4 Millionen Zeichen) konnte beim nächsten Öffnen von QCalc in einem älteren Stand erscheinen.
+
 ## new-1-20 | Neu in 1.20
-- **Natürliche Anzeige** (zuerst aus): Brüche, Wurzeln und Potenzen werden in Kästchen □ eingegeben, und der Ausdruck erscheint so, wie man ihn schreibt. Der Cursor und sein Kästchen sind gepunktet umrahmt. Die Bruchtaste (□/□) tritt in der oberen Tastenreihe an die Stelle von a=b. Einschalten unter [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]] oder mit [[Try it]] auf der Karte mit den Neuigkeiten ([Natürliche Anzeige](#natural)).
+- **Natürliche Anzeige** (zuerst aus): Brüche, Wurzeln und Potenzen werden in Kästchen □ eingegeben, und der Ausdruck erscheint so, wie man ihn schreibt. Der Cursor und sein Kästchen sind gepunktet umrahmt. Die Bruchtaste (□/□) tritt in der oberen Tastenreihe an die Stelle von a=b. Einschalten unter [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]] (in 1.20 auch mit „Ausprobieren“ auf der Karte mit den Neuigkeiten) ([Natürliche Anzeige](#natural)).
 - **Leichter zu treffende Tasten**: Auf niedrigen Bildschirmen (640 dp hoch oder weniger) sind die Tasten 48 dp hoch. Im Querformat steht die Leiste oben nur über dem Verlauf, und die Tasten nutzen die ganze Höhe des Bildschirms (48 dp hoch oder mehr). Im Querformat und auf hochkant gehaltenen Tablets ist die Spalte der Tasten breiter, wo Platz ist, sodass auf mehr Bildschirmen auch die obere Tastenreihe 48 dp breit ist. Die Reiter, ☰, ⌨ und ⌄ nehmen Berührungen von 48 dp oder mehr an ([Der Bildschirm](#screen)).
 
 ## new-1-19 | Neu in 1.19
@@ -267,6 +273,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Um eine exportierte Datei wieder einzulesen, wählen Sie [[Read a history file (CSV file)]] in 🕘 und die Datei. Wählen Sie, ob ihre Zeilen ans Ende kommen (eine Zeile mit derselben Zeit und demselben Ausdruck wie eine im Verlauf kommt nicht dazu) oder [[Use them in place of the history]]. Auch dann nimmt das sofort gezeigte [[Undo]] es zurück. Die Antworten kommen, wie sie in der Datei stehen (sie werden nicht neu berechnet).
 :step: Außer Zeit, Ausdruck und Antwort hat die Datei Spalten für ★, Notizen und # (die Nummer der Zeile); ★ und Notizen kommen beim Einlesen zurück. Die eingelesenen Zeilen bekommen neue Nummern, und #12 in ihren Ausdrücken wird auf die neue Nummer dieser Zeile umgestellt (#12 einer Zeile, die nicht in der Datei ist, oder einer älteren Datei ohne die Spalte #, wird zu #?).
 :tip: Um nur die gewählten Zeilen in eine Tabellenkalkulation einzufügen, verwenden Sie [[Copy as a table]] ([Zeilen addieren](#select-sum)).
+:tip: Um auch die Notizen und die Einstellungen zu sichern, nicht nur den Verlauf, nutzen Sie [[Export data…]] (kostenlos; [Ihre Daten sichern](#backup)).
 
 ## memory-keys | Speichertasten (M+ M− MR MC)
 :what: Die Speichertasten eines Taschenrechners. Der Wert wird in seiner exakten Form gespeichert.
@@ -901,6 +908,25 @@ Numerische Integration (Flächen, Längen und Volumen im Graphen) ist auf etwa 2
 :step: [[Same as device]] folgt wieder der Sprache des Telefons.
 :tip: Ab Android 13 lässt sich die Sprache auch für jede App in den Einstellungen des Telefons festlegen.
 
+## backup | Ihre Daten sichern (vor einer Neuinstallation oder einem Handywechsel)
+:what: Verlauf, Rechennotizen, Ihre Variablen und Funktionen, Einstellungen und Lernstand liegen auf diesem Handy. Exportieren Sie sie in eine Datei, bevor Sie QCalc deinstallieren oder das Handy wechseln.
+:step: Öffnen Sie [[Settings]] über ☰ und tippen Sie in [[More settings]] auf [[Export data…]].
+:step: Wählen Sie im Speicherdialog von Android, wohin die Datei soll. Ein Ort außerhalb des Handys, etwa Google Drive oder ein Computer, schützt sie auch, wenn das Handy verloren geht. Die Datei heißt QCalc-backup-Datum.json.
+:step: Zum Zurückholen (nach einer Neuinstallation oder auf einem neuen Handy) tippen Sie auf [[Read data…]] und wählen die Datei.
+:step: Der Inhalt der Datei wird angezeigt (wann sie erstellt wurde, die Zahl der Zeilen des Verlaufs usw.). Wählen Sie, was zurückkommen soll (Verlauf, Rechennotizen, Ihre Variablen und Funktionen, Einstellungen, Lernstand), und tippen Sie auf [[Replace]].
+:step: Was Sie wählen, ersetzt, was jetzt da ist. Etwa 10 Sekunden lang holt [[Undo]] danach den vorherigen Stand zurück.
+:tip: Um Zeilen an den vorhandenen Verlauf anzuhängen, nutzen Sie die CSV-Datei des Verlaufs (QCalc Pro, [Den Verlauf exportieren und einlesen](#export)).
+:tip: Der Kauf von QCalc Pro steht nicht in der Datei: Er gehört zu Ihrem Google-Konto, und [[Restore a purchase]] holt ihn mit demselben Konto zurück ([Kaufen und wiederherstellen](#pro-buy)).
+:note: Die Datei ist lesbarer Text (JSON) mit Ihrem Verlauf und Ihren Notizen, so wie sie sind. Geben Sie sie nur mit Bedacht weiter.
+
+### backup-google | Google-Sicherung und ein neues Handy
+Ist die Sicherung des Handys eingeschaltet, werden die Daten von QCalc (Verlauf, Rechennotizen, Einstellungen, Ihre Variablen und Funktionen) auch in Ihrem Google-Konto gespeichert.
+- Sie kommen zurück, wenn QCalc auf demselben Handy neu installiert wird und wenn Sie Ihre Daten beim Einrichten eines neuen Handys übertragen.
+- Gesichert wird meist etwa einmal am Tag, wenn das Handy nicht benutzt wird und im WLAN ist: Die letzten Rechnungen sind darin vielleicht noch nicht enthalten.
+- In eine ältere Version von QCalc als die, die die Sicherung erstellt hat, holt Android die Daten nicht zurück.
+- Nachsehen können Sie in den Einstellungen des Handys unter Google → Sicherung (Name und Ort sind je nach Handy verschieden).
+:tip: Auf jedem Handy sicher ist eine Datei, die Sie mit [[Export data…]] erstellt haben.
+
 ## widget | Widget, Kachel und Verknüpfungen
 :what: QCalc schnell öffnen über ein Widget auf dem Startbildschirm, eine Kachel der Schnelleinstellungen oder die Verknüpfungen am Symbol. Alles kostenlos.
 :step: Öffnen Sie [[Open QCalc quickly]] ganz unten in den [[Tools]].
@@ -965,6 +991,7 @@ Der Preis wird im Kaufbildschirm von Google Play angezeigt.
 - **Die Wechselkurse sind alt**: Drücken Sie [[Update exchange rates now]] (mit Internet).
 - **Die obere Tastenreihe fehlt**: Bei großer Schrift ist sie ausgeblendet; ⌨ am rechten Ende der Reiter zeigt sie.
 - **Der 3D-Graph öffnet sich nicht**: Der 3D-Graph ist eine Funktion von QCalc Pro; ohne Pro lässt er sich einmal kostenlos ausprobieren ([QCalc Pro](#pro)).
+- **Nach der Neuinstallation ist der Verlauf weg**: Die Sicherung des Handys holt ihn nicht immer zurück. Mit einer exportierten Datei holt [[Read data…]] ihn zurück ([Ihre Daten sichern](#backup)).
 
 ## errors | Fehlermeldungen und ihre Behebung
 :what: Eine Fehlermeldung sagt, was falsch ist und wie es zu beheben ist. Die häufigsten:

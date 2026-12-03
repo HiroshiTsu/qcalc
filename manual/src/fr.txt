@@ -28,8 +28,14 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :tip: Touchez un résultat de l'historique : il entre dans le champ de saisie, à la position du curseur ([Insérer un résultat d'un toucher](#tap-insert)).
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
+## new-1-21 | Nouveautés de la 1.21
+- **Toutes vos données dans un fichier** (gratuit) : l’historique, les notes de calcul, vos variables et fonctions, les paramètres et le suivi d’étude sont enregistrés dans un fichier avec [[Export data…]] dans [[More settings]], et récupérés avec [[Read data…]] : après avoir réinstallé QCalc, ou sur un nouveau téléphone ([Protéger vos données](#backup)).
+- **Une carte qui le suggère** : quand l’historique dépasse 100 lignes, une carte suggère d’exporter, une seule fois.
+- **Sauvegarde Google** : ce que la sauvegarde du téléphone prend de QCalc, ce sont désormais uniquement les données de QCalc (l’historique, les notes, les paramètres, vos variables et fonctions, l’état de l’achat) ; pas les données de la partie qui dessine l’écran (WebView).
+- **Corrigé** : un historique ou une note très longs (plus d’environ 4 millions de caractères) pouvaient revenir à un état plus ancien à la prochaine ouverture de QCalc.
+
 ## new-1-20 | Nouveautés de la 1.20
-- **Affichage naturel** (désactivé au départ) : fractions, racines et puissances se tapent dans des cases □, et l'expression s'affiche comme on l'écrit. Le curseur et sa case sont encadrés en pointillés. La touche de fraction (□/□) prend la place de a=b dans la rangée du haut. Activez-le dans [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]], ou avec [[Try it]] sur la carte des nouveautés ([Affichage naturel](#natural)).
+- **Affichage naturel** (désactivé au départ) : fractions, racines et puissances se tapent dans des cases □, et l'expression s'affiche comme on l'écrit. Le curseur et sa case sont encadrés en pointillés. La touche de fraction (□/□) prend la place de a=b dans la rangée du haut. Activez-le dans [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]] (dans la 1.20 aussi avec « Essayer » sur la carte des nouveautés) ([Affichage naturel](#natural)).
 - **Touches plus faciles à toucher** : sur les écrans bas (640 dp de haut ou moins), les touches font 48 dp de haut. Téléphone à l'horizontale, la barre du haut n'est plus qu'au-dessus de l'historique et les touches prennent toute la hauteur de l'écran (48 dp de haut ou plus). À l'horizontale et sur les tablettes tenues à la verticale, la colonne des touches est plus large quand il y a la place, si bien que sur plus d'écrans la rangée du haut fait aussi 48 dp de large. Les onglets, ☰, ⌨ et ⌄ acceptent des touchers de 48 dp ou plus ([L'écran](#screen)).
 
 ## new-1-19 | Nouveautés de la 1.19
@@ -267,6 +273,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Pour relire un fichier exporté, choisissez [[Read a history file (CSV file)]] dans 🕘 puis le fichier. Choisissez d'ajouter ses lignes à la fin (une ligne de même heure et de même calcul qu'une ligne de l'historique n'est pas ajoutée) ou [[Use them in place of the history]]. Même alors, [[Undo]], affiché aussitôt, revient en arrière. Les réponses arrivent telles qu'elles sont dans le fichier (elles ne sont pas recalculées).
 :step: En plus de l'heure, du calcul et de la réponse, le fichier a des colonnes pour ★, les notes et # (le numéro de la ligne) ; ★ et les notes reviennent à la lecture. Les lignes lues reçoivent de nouveaux numéros, et #12 dans leurs calculs passe au nouveau numéro de cette ligne (#12 d'une ligne absente du fichier, ou d'un ancien fichier sans la colonne #, devient #?).
 :tip: Pour coller seulement les lignes choisies dans un tableur, utilisez [[Copy as a table]] ([Additionner des lignes](#select-sum)).
+:tip: Pour protéger aussi les notes et les paramètres, pas seulement l’historique, utilisez [[Export data…]] (gratuit ; [Protéger vos données](#backup)).
 
 ## memory-keys | Touches mémoire (M+ M− MR MC)
 :what: Les touches mémoire d'une calculatrice de poche. La valeur est gardée sous sa forme exacte.
@@ -901,6 +908,25 @@ L'intégration numérique (aires, longueurs et volumes du graphique) est sûre �
 :step: [[Same as device]] revient à la langue du téléphone.
 :tip: Depuis Android 13, la langue peut aussi se choisir pour chaque app dans les réglages du téléphone.
 
+## backup | Protéger vos données (avant de réinstaller ou de changer de téléphone)
+:what: L’historique, les notes de calcul, vos variables et fonctions, les paramètres et le suivi d’étude sont gardés sur ce téléphone. Avant de désinstaller QCalc ou de changer de téléphone, exportez-les dans un fichier.
+:step: Ouvrez [[Settings]] depuis ☰ et touchez [[Export data…]] dans [[More settings]].
+:step: Dans l’écran d’enregistrement d’Android, choisissez où l’enregistrer. Un endroit hors du téléphone, comme Google Drive ou un ordinateur, le protège même si le téléphone est perdu. Le fichier s’appelle QCalc-backup-date.json.
+:step: Pour le récupérer (après une réinstallation, ou sur un nouveau téléphone), touchez [[Read data…]] et choisissez le fichier.
+:step: Le contenu du fichier s’affiche (sa date de création, le nombre de lignes de l’historique, etc.). Choisissez ce qu’il faut récupérer (l’historique, les notes de calcul, vos variables et fonctions, les paramètres, le suivi d’étude) et touchez [[Replace]].
+:step: Ce que vous choisissez remplace ce qui est ici. Pendant environ 10 secondes ensuite, [[Undo]] rétablit ce qui était là avant.
+:tip: Pour ajouter des lignes à la suite de votre historique, utilisez le fichier CSV de l’historique (QCalc Pro, [Exporter et lire l'historique](#export)).
+:tip: L’achat de QCalc Pro n’est pas dans le fichier : il appartient à votre compte Google, et [[Restore a purchase]] le récupère avec le même compte ([Acheter et restaurer](#pro-buy)).
+:note: Le fichier est du texte lisible (JSON), avec votre historique et vos notes tels quels. Faites attention si vous le donnez à quelqu’un.
+
+### backup-google | La sauvegarde Google et un nouveau téléphone
+Si la sauvegarde du téléphone est activée, les données de QCalc (l’historique, les notes de calcul, les paramètres, vos variables et fonctions) sont aussi enregistrées dans votre compte Google.
+- Elles reviennent quand QCalc est réinstallé sur le même téléphone, et quand vous copiez vos données en configurant un nouveau téléphone.
+- La sauvegarde se fait en général environ une fois par jour, quand le téléphone n’est pas utilisé et est en Wi-Fi : les derniers calculs peuvent ne pas y être.
+- Android ne remet pas les données dans une version de QCalc plus ancienne que celle qui a fait la sauvegarde.
+- Pour vérifier, regardez Google → Sauvegarde dans les paramètres du téléphone (le nom et l’endroit varient selon le téléphone).
+:tip: Ce qui marche sur tous les téléphones, c’est un fichier créé avec [[Export data…]].
+
 ## widget | Widget, vignette et raccourcis
 :what: Ouvrez QCalc vite depuis un widget sur l'écran d'accueil, une vignette des réglages rapides ou les raccourcis de l'icône. Tout est gratuit.
 :step: Ouvrez [[Open QCalc quickly]] tout en bas de [[Tools]].
@@ -965,6 +991,7 @@ Le prix s'affiche sur l'écran d'achat de Google Play.
 - **Les taux de change sont anciens** : appuyez sur [[Update exchange rates now]] (avec internet).
 - **La rangée de touches du haut manque** : avec un grand texte elle est masquée ; ⌨ au bout des onglets l'affiche.
 - **Le graphique 3D ne s'ouvre pas** : le graphique 3D est une fonction de QCalc Pro ; sans Pro, il peut être essayé gratuitement une fois ([QCalc Pro](#pro)).
+- **L’historique a disparu après une réinstallation** : la sauvegarde du téléphone ne le récupère pas toujours. Avec un fichier exporté, [[Read data…]] le récupère ([Protéger vos données](#backup)).
 
 ## errors | Messages d'erreur et comment corriger
 :what: Un message d'erreur dit ce qui ne va pas et comment le corriger. Les plus courants :
