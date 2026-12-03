@@ -26620,7 +26620,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // (1.15.0) the bar at the top on a narrow phone: with the four chips the title "QCalc" gives way first, then the chips
   // get narrower in steps (less space inside and between them, then a smaller letter); the words of the chips are never cut
-  const BAR_STEPS = ['notitle', 'tight', 'tighter', 'tightest'];
+  // ((1.20.0) snug: narrower gaps first, so that the chips and ☰ keep their 48 dp to touch)
+  const BAR_STEPS = ['notitle', 'snug', 'tight', 'tighter', 'tightest'];
   function fitBar() {
     const bar = $('.bar');
     if (!bar) return;

@@ -389,7 +389,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .kb-fold { flex: 0 0 40px; border: 0; border-radius: 10px; background: var(--key-fn); color: var(--text); font-size: 18px; line-height: 1; padding: 0; position: relative; touch-action: none; }
 .kb-fold::before { content: ""; position: absolute; left: -4px; right: -6px; top: -6px; bottom: -6px; } /* (1.16.3, UX01: over the gap beside the tabs) */
 .kb-fold.pressed, .kb-bar.pressed { filter: brightness(.9); }
-.pages-row .pages { grid-template-columns: minmax(44px, auto) auto auto auto; }
+.pages-row .pages { grid-template-columns: repeat(4, minmax(45px, auto)); } /* ((1.20.0) every tab, not only 123, 45 px or more: 48 to touch with ::before) */
 /* (1.16.3, UX01) the name is cut with "…" in its span (.ptab-t), not the tab: overflow: hidden on the tab cut its touch area
    (::before), 38 px high instead of 48 */
 .pages-row .ptab { padding: 0 4px; min-width: 0; }
@@ -397,11 +397,13 @@ input, select, textarea { font: inherit; color: inherit; }
 .keypad .toolbar, .keypad .pages-row { touch-action: none; }
 .kb-bar { display: block; width: 100%; height: 40px; border: 0; border-radius: 10px; background: var(--key-fn); color: var(--text); font-size: 22px; line-height: 1; padding: 0; touch-action: none; }
 .kb-bar[hidden] { display: none; }
+.kb-bar { position: relative; }
+.kb-bar::before { content: ""; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; } /* ((1.20.0) the thin bar 40 px high: 48 to touch) */
 .keypad.folded > :not(.kb-bar) { display: none; }
 .keypad.kb-compact:not(.tb-open) .toolbar { display: none; }
 /* (the tabs beside the ⌨ sized by their names, so that "Funktionen" keeps its room; the hint of the empty field
    smaller, so that it fits on its one line) */
-.keypad.kb-compact .pages { grid-template-columns: minmax(48px, auto) auto auto auto; }
+.keypad.kb-compact .pages { grid-template-columns: repeat(4, minmax(45px, auto)); }
 .keypad.kb-compact .ptab { padding: 0 4px; min-width: 0; }
 .tb-toggle { flex-basis: 44px; }
 html.big-keys #expr::placeholder { font-size: .8em; }
@@ -877,7 +879,9 @@ html.dark .plot-ms { background: rgba(0, 0, 0, .6); color: #e5e7eb; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 @media (max-height: 640px) {
-  .key { height: 46px; }
+  .key { height: 48px; } /* ((1.20.0, the review of 12-03 09:29) 46 before: 48 dp to touch) */
+  .grid { row-gap: 4px; } /* ((1.20.0) and the rows 2 px closer, the padding above the keys too: the history keeps the 10 px it had */
+  .keypad { padding-top: 4px; }
   .toolbar .key { height: 34px; }
   .ptab { height: 24px; }
   .pages { margin-bottom: 5px; }
@@ -1520,7 +1524,7 @@ body.hselect .h-no { pointer-events: none; }
 /* (::before: the x key draws its mark with ::after) */
 .toolbar .key::before { content: ""; position: absolute; left: -3px; right: -3px; top: -4px; bottom: -4px; }
 .ptab { height: 38px; position: relative; }
-.ptab::before { content: ""; position: absolute; left: 0; right: 0; top: -4px; bottom: -6px; }
+.ptab::before { content: ""; position: absolute; left: -1.5px; right: -1.5px; top: -4px; bottom: -6px; } /* ((1.20.0) over the half of the gaps: 45 px tabs, 48 to touch) */
 #expr { min-height: 48px; }
 input.search { min-height: 48px; box-sizing: border-box; }
 .h-more { width: 48px; height: 48px; left: -10px; top: -4px; border-radius: 24px; }
@@ -1536,7 +1540,9 @@ input.search { min-height: 48px; box-sizing: border-box; }
 @media (min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px) {
   #app {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 42%);
+    /* ((1.20.0, the review of 12-03 09:29) the keys 400 px wide where the history keeps 330 px (the eight keys of the top row 48 dp
+       wide: 730 to 950 px wide, a tablet held upright, a phone turned sideways), else as before: 42 %, and 300 px at least) */
+    grid-template-columns: minmax(0, 1fr) max(300px, min(max(42%, 400px), calc(100% - 330px)));
     grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas: "bar bar" "hist keys" "entry keys" "form keys";
   }
@@ -1560,10 +1566,18 @@ html.dual-keys .pages { grid-template-columns: repeat(3, 1fr); }
 html.dual-keys .ptab[hidden] { display: none; }
 .grid2[hidden] { display: none; }
 @media (orientation: landscape) and (max-height: 599px) {
-  /* a phone turned sideways: lower keys, so that all five rows fit beside the history */
-  .keypad .grid .key { height: 36px; font-size: 19px; }
-  .keypad .grid { gap: 4px; }
-  .keypad { padding-top: 4px; }
+  /* a phone turned sideways: the keys as high as the place gives (48 to 52 px), all five rows beside the history.
+     ((1.20.0, the review of 12-03 09:29) the keys were 36 px high, under the 48 dp to touch: the bar at the top is now over the
+     history only (below), and the keypad goes from the top of the screen to the bottom; with the row of memory keys too the keys
+     get lower, as they must, rather than going off the screen) */
+  .keypad { padding-top: 4px; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; }
+  .keypad .grid { flex: 0 1 auto; min-height: 0; grid-auto-rows: minmax(0, 52px); gap: 4px; }
+  .keypad .grid .key { height: auto; min-height: 0; font-size: 19px; }
+  .keypad.folded { justify-content: flex-end; }
+}
+@media (orientation: landscape) and (min-width: 480px) and (max-height: 599px) {
+  /* ((1.20.0) the bar over the history only, and the keys from the top of the screen to the bottom) */
+  #app { grid-template-areas: "bar keys" "hist keys" "entry keys" "form keys"; }
 }
 .toolbar .key:first-child::before { left: -8px; }
 .toolbar .key:last-child::before { right: -8px; }
@@ -1842,6 +1856,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 @media (max-height: 599px) {
   .ptab { height: 30px; }
   .ptab::before { top: -8px; bottom: -10px; }
+  .kb-fold::before, .tb-toggle::before { top: -7px; bottom: -7px; } /* ((1.20.0) beside the tabs 34 px high: 48 to touch, 46 before) */
   .toolbar .key { height: 36px; }
   .toolbar .key::before { top: -6px; bottom: -6px; }
   #expr { min-height: 40px; }
@@ -1994,8 +2009,13 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 
 /* (1.15.0) the chip of the precision; on a narrow phone the title gives way first, then the chips get narrower */
 .bar.notitle .title { visibility: hidden; min-width: 0; overflow: hidden; }
-.bar.tight .chips { gap: 4px; }
-.bar.tight .chip { padding: 4px 6px; min-width: 40px; }
+/* ((1.20.0, the review of 12-03 09:29) ☰ and the button of the history keep 48 px (☰ was squeezed to 36 px at 320 px); before the
+   chips get narrower, the gaps between them do (snug: the touch areas of the chips, 1 px wider than each side, then meet) */
+.bar .icon-btn { flex-shrink: 0; }
+.bar.snug { gap: 1px; padding: 0 4px 0 2px; }
+.bar.snug .chips { gap: 2px; }
+.bar.tight .chips { gap: 2px; }
+.bar.tight .chip { padding: 4px 8px; min-width: 46px; } /* ((1.20.0) 6 px and 40 px before: "RAD" 43 px to touch at 320 px in English) */
 .bar.tighter { gap: 2px; padding-right: 4px; }
 .bar.tighter .chips { gap: 2px; }
 .bar.tighter .chip { padding: 4px 4px; min-width: 36px; font-size: 12px; }
