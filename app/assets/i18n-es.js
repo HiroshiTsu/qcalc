@@ -13,6 +13,13 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.20.0) the natural display
+    "Natural display: fractions, roots and powers typed in boxes; the expression drawn as written, with the caret and the box it is in (off at first)": "Visualización natural: fracciones, raíces y potencias en casillas; la expresión tal como se escribe, con el cursor y su casilla (desactivada al principio)",
+    "Easier to touch: the keys 48 dp high on short screens and with the phone turned sideways (the bar at the top then over the history only)": "Más fácil de tocar: las teclas de 48 dp de alto en pantallas bajas y con el teléfono en horizontal (la barra de arriba, entonces, solo sobre el historial)",
+    "Natural display is on (Settings › Input)": "La visualización natural está activada (Ajustes › Entrada)",
+    "What is new in 1.20 (user manual) ›": "Novedades de 1.20 (manual) ›",
+    "Natural display: fractions, roots and powers in boxes": "Visualización natural: fracciones, raíces y potencias en casillas",
+    "xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box": "xʸ, √, ∛, eˣ y |x| crean una casilla □ para rellenar (una fracción: mantén pulsado ÷). Sobre el campo se ve la expresión tal como se escribe, con el cursor y la casilla en la que está; ◀ ▶ pasan de una casilla a otra",
     // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
     "Black & Gold": "Negro y oro",
     "Silver": "Plata",
@@ -31,10 +38,7 @@
     "You can choose a theme": "Puedes elegir un tema",
     "Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)": "Seis aspectos de lujo para toda la calculadora, como Negro y oro (QCalc Pro)",
     "Take a look": "Ver",
-    "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "Temas de lujo (QCalc Pro): seis aspectos para toda la calculadora: negro y oro, plata, azul marino, oro rosa, retro y carbono",
     "See the themes": "Ver los temas",
-    "Corrected: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values (745.69987158227022 W, 133.322387415 Pa)": "Corregido: el caballo de potencia (hp) y el milímetro de mercurio (mmHg) tienen su valor exacto (745,69987158227022 W, 133,322387415 Pa)",
-    "What is new in 1.19 (user manual) ›": "Novedades de 1.19 (manual) ›",
     "6 luxury themes": "6 temas de lujo",
     "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "El aspecto de toda la calculadora: negro y oro, plata, azul marino, oro rosa, retro o carbono",
     "A calculator that looks the way you like, the keys where they were": "Una calculadora con el aspecto que te gusta, con las teclas en su sitio",

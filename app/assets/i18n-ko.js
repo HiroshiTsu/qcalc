@@ -1,6 +1,13 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.20.0) the natural display
+    "Natural display: fractions, roots and powers typed in boxes; the expression drawn as written, with the caret and the box it is in (off at first)": "자연 표시: 분수·제곱근·거듭제곱을 상자로 입력. 식을 쓴 모양 그대로, 커서와 지금 있는 상자와 함께 볼 수 있습니다(처음에는 꺼짐)",
+    "Easier to touch: the keys 48 dp high on short screens and with the phone turned sideways (the bar at the top then over the history only)": "누르기 쉽게: 세로가 짧은 화면과 가로 방향에서 키 높이를 48 dp로 했습니다(가로 방향에서는 위의 막대를 기록 위에만)",
+    "Natural display is on (Settings › Input)": "자연 표시를 켰습니다(설정 › 입력에서 바꿀 수 있습니다)",
+    "What is new in 1.20 (user manual) ›": "1.20의 새 기능(설명서) ›",
+    "Natural display: fractions, roots and powers in boxes": "자연 표시: 분수·제곱근·거듭제곱을 상자로 입력",
+    "xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box": "xʸ, √, ∛, eˣ, |x|를 누르면 채울 상자 □가 생깁니다(분수는 ÷를 길게 누르기). 입력란 위에 식을 쓴 모양 그대로, 커서와 지금 있는 상자와 함께 보여 줍니다. ◀ ▶로 상자에서 상자로 이동합니다",
     // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
     "Black & Gold": "블랙 & 골드",
     "Silver": "실버",
@@ -19,10 +26,7 @@
     "You can choose a theme": "테마를 고를 수 있습니다",
     "Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)": "블랙 & 골드 등 6가지 고급 테마로 계산기 전체의 모습을(QCalc Pro)",
     "Take a look": "보기",
-    "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "고급 테마(QCalc Pro): 계산기 전체의 모습을 6가지에서. 블랙 & 골드·실버·네이비·로즈 골드·레트로·카본",
     "See the themes": "테마 보기",
-    "Corrected: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values (745.69987158227022 W, 133.322387415 Pa)": "수정: 영국 마력(hp)과 수은주 밀리미터(mmHg)의 값을 정확하게 했습니다(745.69987158227022 W, 133.322387415 Pa)",
-    "What is new in 1.19 (user manual) ›": "1.19의 새 기능(설명서) ›",
     "6 luxury themes": "고급 테마 6종",
     "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "계산기 전체의 모습을 블랙 & 골드·실버·네이비·로즈 골드·레트로·카본 중에서 고를 수 있습니다",
     "A calculator that looks the way you like, the keys where they were": "키 배열은 그대로, 원하는 모습의 계산기로",

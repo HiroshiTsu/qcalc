@@ -1,0 +1,36 @@
+<en-US>
+• Natural display (Settings › Input, off at first): type fractions, roots and powers in boxes and see the expression as it is written while you type. ◀ ▶ go from box to box. Try it right away with "Try it" on the card of what is new
+• Keys easier to press: on small screens and with the phone turned sideways, the keys are larger
+</en-US>
+<en-GB>
+• Natural display (Settings › Input, off at first): type fractions, roots and powers in boxes and see the expression as it is written while you type. ◀ ▶ go from box to box. Try it right away with "Try it" on the card of what is new
+• Keys easier to press: on small screens and with the phone turned sideways, the keys are larger
+</en-GB>
+<ja-JP>
+・自然表示（設定の「操作」、初めはオフ）：分数・根号・べき乗を箱に入れて、式を書いたとおりの形で見ながら打てます。◀ ▶ で箱から箱へ。「新しいこと」のカードの「試す」ですぐ試せます
+・キーを押しやすく：小さい画面と横向きのとき、キーを大きくしました
+</ja-JP>
+<de-DE>
+• Natürliche Anzeige (Einstellungen › Eingabe, zuerst aus): Brüche, Wurzeln und Potenzen in Kästchen eingeben und den Ausdruck beim Tippen so sehen, wie man ihn schreibt. ◀ ▶ gehen von Kästchen zu Kästchen. Mit „Ausprobieren“ auf der Karte mit den Neuigkeiten gleich testen
+• Tasten leichter zu treffen: auf kleinen Bildschirmen und im Querformat sind die Tasten größer
+</de-DE>
+<es-ES>
+• Visualización natural (Ajustes › Entrada, desactivada al principio): escribe fracciones, raíces y potencias en casillas y ve la expresión tal como se escribe mientras tecleas. ◀ ▶ pasan de casilla en casilla. Pruébala enseguida con «Probar» en la tarjeta de novedades
+• Teclas más fáciles de pulsar: en pantallas pequeñas y con el teléfono en horizontal, las teclas son más grandes
+</es-ES>
+<fr-FR>
+• Affichage naturel (Paramètres › Saisie, désactivé au départ) : tapez fractions, racines et puissances dans des cases et voyez l’expression telle qu’on l’écrit pendant la saisie. ◀ ▶ passent d’une case à l’autre. À essayer tout de suite avec « Essayer » sur la carte des nouveautés
+• Touches plus faciles à toucher : sur les petits écrans et le téléphone à l’horizontale, les touches sont plus grandes
+</fr-FR>
+<fr-CA>
+• Affichage naturel (Paramètres › Saisie, désactivé au départ) : tapez fractions, racines et puissances dans des cases et voyez l’expression telle qu’on l’écrit pendant la saisie. ◀ ▶ passent d’une case à l’autre. À essayer tout de suite avec « Essayer » sur la carte des nouveautés
+• Touches plus faciles à toucher : sur les petits écrans et le téléphone à l’horizontale, les touches sont plus grandes
+</fr-CA>
+<ko-KR>
+• 자연 표시(설정 › 입력, 처음에는 꺼짐): 분수·제곱근·거듭제곱을 상자에 넣어, 식을 쓴 모양 그대로 보면서 입력할 수 있습니다. ◀ ▶로 상자에서 상자로. 새 기능 카드의 「사용해 보기」로 바로 써 볼 수 있습니다
+• 키를 누르기 쉽게: 작은 화면과 가로 방향에서 키를 크게 했습니다
+</ko-KR>
+<zh-TW>
+• 自然顯示（設定 › 輸入，一開始為關閉）：把分數、根號與次方填進方框，一邊看著照書寫樣子顯示的算式一邊輸入。◀ ▶ 在方框之間移動。按新功能卡片的「試試看」即可馬上試用
+• 按鍵更好按：在小螢幕和橫向時，按鍵變大了
+</zh-TW>

@@ -2,6 +2,13 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.20.0) the natural display
+    "Natural display: fractions, roots and powers typed in boxes; the expression drawn as written, with the caret and the box it is in (off at first)": "自然顯示：以方框輸入分數、根號與次方；算式照書寫的樣子顯示，並標出游標和目前的方框（一開始為關閉）",
+    "Easier to touch: the keys 48 dp high on short screens and with the phone turned sideways (the bar at the top then over the history only)": "更好按：在較矮的螢幕和橫向時，按鍵高度為 48 dp（橫向時上方的列只在歷史紀錄上方）",
+    "Natural display is on (Settings › Input)": "已開啟自然顯示（設定 › 輸入）",
+    "What is new in 1.20 (user manual) ›": "1.20 的新功能（說明書）›",
+    "Natural display: fractions, roots and powers in boxes": "自然顯示：以方框輸入分數、根號與次方",
+    "xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box": "按 xʸ、√、∛、eˣ、|x| 會出現要填寫的方框 □（分數：長按 ÷）。輸入欄上方會照書寫的樣子顯示算式，並標出游標和目前的方框；◀ ▶ 可在方框之間移動",
     // (1.19.0, the owner's requests of 12-02 21:14 and 21:33) the themes, the card of the themes, what is new, the Pro panel
     "Black & Gold": "黑金",
     "Silver": "銀色",
@@ -20,10 +27,7 @@
     "You can choose a theme": "可以選擇主題",
     "Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)": "黑金等 6 種高級主題，改變整個計算機的外觀（QCalc Pro）",
     "Take a look": "看看",
-    "Luxury themes (QCalc Pro): six looks for the whole calculator: black and gold, silver, navy, rose gold, retro and carbon": "高級主題（QCalc Pro）：整個計算機的外觀有 6 種可選：黑金、銀色、海軍藍、玫瑰金、復古、碳纖維",
     "See the themes": "查看主題",
-    "Corrected: the horsepower (hp) and the millimetre of mercury (mmHg) have their exact values (745.69987158227022 W, 133.322387415 Pa)": "修正：英制馬力（hp）與毫米汞柱（mmHg）的數值改為精確值（745.69987158227022 W、133.322387415 Pa）",
-    "What is new in 1.19 (user manual) ›": "1.19 的新功能（說明書）›",
     "6 luxury themes": "6 種高級主題",
     "The look of the whole calculator: black and gold, silver, navy, rose gold, retro or carbon": "整個計算機的外觀可從黑金、銀色、海軍藍、玫瑰金、復古、碳纖維中選擇",
     "A calculator that looks the way you like, the keys where they were": "按鍵配置不變，換成喜歡的外觀",

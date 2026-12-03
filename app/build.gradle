@@ -85,9 +85,11 @@ android {
         }
         release {
             // (1.18.3, the owner's request of 2026-12-01 12:12) R8 shrinks the release build: the libraries of the build with
-            // billing (Kotlin, AndroidX, Google Play services) lose what QCalc never calls. QCalc's own classes are kept whole
-            // and no name is changed (proguard-rules.pro): the page calls the Java side by name (QalcNative), the purchase and
-            // the review sheet are made by name (Pro.java, Review.java), and crash reports keep readable names.
+            // billing (Kotlin, AndroidX, Google Play services) lose what QCalc never calls. (1.20.0, the review of 2026-12-03
+            // 11:10: Play Console recommended R8's optimization of QCalc's own code too) QCalc's classes are optimized as well;
+            // only what is reached by name is kept (proguard-rules.pro): the methods the page calls (QalcNative, @JavascriptInterface),
+            // PlayBilling and PlayReview, made by name (Pro.java, Review.java), and the class Links that the package check looks for.
+            // No name is changed: crash reports keep readable names.
             minifyEnabled = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystoreFile.exists()) {
