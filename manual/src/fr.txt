@@ -33,6 +33,7 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 - **Une carte qui le suggère** : quand l’historique dépasse 100 lignes, une carte suggère d’exporter, une seule fois.
 - **Sauvegarde Google** : ce que la sauvegarde du téléphone prend de QCalc, ce sont désormais uniquement les données de QCalc (l’historique, les notes, les paramètres, vos variables et fonctions, l’état de l’achat) ; pas les données de la partie qui dessine l’écran (WebView).
 - **Corrigé** : un historique ou une note très longs (plus d’environ 4 millions de caractères) pouvaient revenir à un état plus ancien à la prochaine ouverture de QCalc.
+- **1.21.1** : quand l’historique a d’autres lignes plus haut, une fine ombre sous la barre montre qu’il continue au-dessus.
 
 ## new-1-20 | Nouveautés de la 1.20
 - **Affichage naturel** (désactivé au départ) : fractions, racines et puissances se tapent dans des cases □, et l'expression s'affiche comme on l'écrit. Le curseur et sa case sont encadrés en pointillés. La touche de fraction (□/□) prend la place de a=b dans la rangée du haut. Activez-le dans [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]] (dans la 1.20 aussi avec « Essayer » sur la carte des nouveautés) ([Affichage naturel](#natural)).

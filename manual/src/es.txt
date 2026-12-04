@@ -33,6 +33,7 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 - **Una tarjeta que lo sugiere**: cuando el historial supera las 100 líneas, una tarjeta sugiere exportar, una sola vez.
 - **Copia de seguridad de Google**: lo que la copia del teléfono toma de QCalc son ahora solo los datos propios de QCalc (el historial, las notas, los ajustes, tus variables y funciones, el estado de la compra); no los datos de la parte que dibuja la pantalla (WebView).
 - **Corregido**: un historial o una nota muy largos (más de unos 4 millones de caracteres) podían volver a una versión anterior la siguiente vez que se abría QCalc.
+- **1.21.1**: cuando hay más líneas arriba en el historial, una sombra fina bajo la barra indica que continúa arriba.
 
 ## new-1-20 | Novedades de 1.20
 - **Visualización natural** (desactivada al principio): fracciones, raíces y potencias se escriben en casillas □, y la expresión se ve tal como se escribe. El cursor y su casilla aparecen enmarcados con una línea de puntos. La tecla de fracción (□/□) ocupa el lugar de a=b en la fila superior. Actívala en [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]] (en la 1.20 también con «Probar» en la tarjeta de novedades) ([Visualización natural](#natural)).

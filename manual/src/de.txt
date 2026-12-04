@@ -33,6 +33,7 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 - **Eine Karte als Hinweis**: Hat der Verlauf mehr als 100 Zeilen, schlägt einmal eine Karte das Exportieren vor.
 - **Google-Sicherung**: Die Sicherung des Handys nimmt von QCalc jetzt nur die eigenen Daten von QCalc (Verlauf, Rechennotizen, Einstellungen, Ihre Variablen und Funktionen, den Stand des Kaufs), nicht die Daten des Teils, der den Bildschirm zeichnet (WebView).
 - **Behoben**: Ein sehr langer Verlauf oder eine sehr lange Notiz (mehr als etwa 4 Millionen Zeichen) konnte beim nächsten Öffnen von QCalc in einem älteren Stand erscheinen.
+- **1.21.1**: Stehen im Verlauf oben noch weitere Zeilen, zeigt ein feiner Schatten unter der Leiste, dass es oben weitergeht.
 
 ## new-1-20 | Neu in 1.20
 - **Natürliche Anzeige** (zuerst aus): Brüche, Wurzeln und Potenzen werden in Kästchen □ eingegeben, und der Ausdruck erscheint so, wie man ihn schreibt. Der Cursor und sein Kästchen sind gepunktet umrahmt. Die Bruchtaste (□/□) tritt in der oberen Tastenreihe an die Stelle von a=b. Einschalten unter [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]] (in 1.20 auch mit „Ausprobieren“ auf der Karte mit den Neuigkeiten) ([Natürliche Anzeige](#natural)).
