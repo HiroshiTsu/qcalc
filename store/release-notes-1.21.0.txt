@@ -1,0 +1,45 @@
+<en-US>
+• Keep your data safe: export the history, the notes, your variables and functions and the settings to one file, and bring them back after reinstalling or on a new phone (free; Settings › More settings › Data)
+• Google's backup of the phone now takes QCalc's own data only (the history, the notes, the settings and the like)
+• Fixed: a very long history could come back older the next time QCalc was opened
+</en-US>
+<en-GB>
+• Keep your data safe: export the history, the notes, your variables and functions and the settings to one file, and bring them back after reinstalling or on a new phone (free; Settings › More settings › Data)
+• Google's backup of the phone now takes QCalc's own data only (the history, the notes, the settings and the like)
+• Fixed: a very long history could come back older the next time QCalc was opened
+</en-GB>
+<ja-JP>
+・データを守る：履歴・計算メモ・変数と関数・設定を 1 つのファイルに書き出して、入れ直したあとや新しい電話で戻せます（無料。設定 › 詳しい設定 › データ）
+・電話の Google のバックアップに入れるものを、QCalc のデータ（履歴・メモ・設定など）だけにしました
+・とても長い履歴が、次に開くと古い内容に戻ることがあったのを直しました
+</ja-JP>
+<de-DE>
+• Daten schützen: Verlauf, Notizen, eigene Variablen und Funktionen und Einstellungen in eine Datei exportieren und nach einer Neuinstallation oder auf einem neuen Handy zurückholen (kostenlos; Einstellungen › Weitere Einstellungen › Daten)
+• Die Google-Sicherung des Handys nimmt von QCalc jetzt nur dessen eigene Daten (Verlauf, Notizen, Einstellungen usw.)
+• Behoben: Ein sehr langer Verlauf konnte beim nächsten Öffnen in einem älteren Stand erscheinen
+</de-DE>
+<es-ES>
+• Protege tus datos: exporta el historial, las notas, tus variables y funciones y los ajustes a un archivo, y recupéralos tras reinstalar o en un teléfono nuevo (gratis; Ajustes › Más ajustes › Datos)
+• La copia de seguridad de Google del teléfono toma ahora solo los datos propios de QCalc (el historial, las notas, los ajustes, etc.)
+• Corregido: un historial muy largo podía volver a una versión anterior al abrir QCalc de nuevo
+</es-ES>
+<fr-FR>
+• Protégez vos données : exportez l’historique, les notes, vos variables et fonctions et les paramètres dans un fichier, et récupérez-les après une réinstallation ou sur un nouveau téléphone (gratuit ; Paramètres › Plus de paramètres › Données)
+• La sauvegarde Google du téléphone ne prend désormais que les données de QCalc (l’historique, les notes, les paramètres, etc.)
+• Corrigé : un historique très long pouvait revenir à un état plus ancien à la réouverture de QCalc
+</fr-FR>
+<fr-CA>
+• Protégez vos données : exportez l’historique, les notes, vos variables et fonctions et les paramètres dans un fichier, et récupérez-les après une réinstallation ou sur un nouveau téléphone (gratuit ; Paramètres › Plus de paramètres › Données)
+• La sauvegarde Google du téléphone ne prend désormais que les données de QCalc (l’historique, les notes, les paramètres, etc.)
+• Corrigé : un historique très long pouvait revenir à un état plus ancien à la réouverture de QCalc
+</fr-CA>
+<ko-KR>
+• 데이터 지키기: 계산 기록·메모·변수와 함수·설정을 파일 하나로 내보내, 다시 설치한 뒤나 새 휴대폰에서 되돌릴 수 있습니다(무료, 설정 › 자세한 설정 › 데이터)
+• 휴대폰의 Google 백업에 넣는 것을 QCalc의 데이터(계산 기록·메모·설정 등)로만 했습니다
+• 아주 긴 계산 기록이 다음에 열 때 예전 내용으로 돌아가는 일이 있던 것을 고쳤습니다
+</ko-KR>
+<zh-TW>
+• 保護資料：把計算歷史紀錄、筆記、變數與函數和設定匯出成一個檔案，重新安裝後或在新手機上都能還原（免費；設定 › 更多設定 › 資料）
+• 手機的 Google 備份現在只放入 QCalc 自己的資料（計算歷史紀錄、筆記、設定等）
+• 修正：非常長的歷史紀錄在下次開啟時可能回到舊內容的問題
+</zh-TW>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  (1.21.0, the owner's answer of 12-03 21:40) What Android 12 and later put in Google's backup of the phone and in the copy to a new
+  phone (device to device): QCalc's own data only.
+    files/state       the page's data: the history, the calculation notes, the settings, the study records (StateStore)
+    files/qalculate   your variables and functions, and the exchange rates (Engine.userDir)
+    shared_prefs      QCalc Pro (pro.xml: never apart from files/state, see Pro.java: the first start of a build with
+                      billing gives the mark of those who used QCalc before Pro when it finds data without it), the last
+                      "ans" (engine.xml), the tile and the widget (qcalc.quick.xml)
+  Not WebView's folder (app_webview): its localStorage holds a copy of files/state, and the rest is Chromium's own (caches of
+  the GPU and the like), of a size that cannot be known; with it the backup could pass its limit and not be made at all.
+  backup_rules.xml says the same for Android 11 and earlier.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="state" />
+        <include domain="file" path="qalculate" />
+        <include domain="sharedpref" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="state" />
+        <include domain="file" path="qalculate" />
+        <include domain="sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>

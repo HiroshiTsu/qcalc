@@ -28,8 +28,14 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
 
+## new-1-21 | New in 1.21
+- **All your data in one file** (free): the history, the calculation notes, your variables and functions, the settings and the study records are saved in one file with [[Export data…]] in [[More settings]], and brought back with [[Read data…]]: after reinstalling QCalc, or on a new phone ([Keeping your data](#backup)).
+- **A card that suggests it**: when the history passes 100 lines, a card suggests exporting, once.
+- **Google's backup**: what the phone's backup takes from QCalc is now QCalc's own data only (the history, the calculation notes, the settings, your variables and functions, the state of the purchase); not the data of the part that draws the screen (WebView).
+- **Fixed**: a very long history or memo (more than about 4 million characters) could come back older the next time QCalc was opened.
+
 ## new-1-20 | New in 1.20
-- **Natural display** (off at first): fractions, roots and powers typed in boxes □, and the expression drawn as written. The caret and the box it is in are framed with a dotted line. The fraction key (□/□) takes the place of a=b in the top row of keys. Turn it on in [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]], or with [[Try it]] on the card of what is new ([Natural display](#natural)).
+- **Natural display** (off at first): fractions, roots and powers typed in boxes □, and the expression drawn as written. The caret and the box it is in are framed with a dotted line. The fraction key (□/□) takes the place of a=b in the top row of keys. Turn it on in [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]] (in 1.20 also with Try it on the card of what is new) ([Natural display](#natural)).
 - **Keys easier to touch**: on short screens (640 dp high or less) the keys are 48 dp high. With the phone turned sideways, the bar at the top is over the history only and the keys use the whole height of the screen (48 dp high or more). Sideways and on tablets held upright the column of keys is wider where there is room, so that on more screens the top row of keys is 48 dp wide too. The tabs, ☰, ⌨ and ⌄ take touches of 48 dp or more ([The screen](#screen)).
 
 ## new-1-19 | New in 1.19
@@ -267,6 +273,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: To read an exported file back, choose [[Read a history file (CSV file)]] in 🕘 and the file. Choose to add its lines at the end (a line with the same time and expression as one in the history is not added) or [[Use them in place of the history]]. Even then, [[Undo]] shown at once takes it back. The answers come as they are in the file (they are not worked out again).
 :step: Besides the time, the expression and the answer, the file has columns for ★, notes and # (the number of the line); ★ and notes come back when it is read. The lines read get new numbers, and #12 in their expressions is changed to the new number of that line (#12 of a line not in the file, or of an older file without the column #, becomes #?).
 :tip: To paste only the chosen lines into a spreadsheet, use [[Copy as a table]] ([Adding up lines](#select-sum)).
+:tip: To keep the notes and the settings too, not only the history, use [[Export data…]] (free; [Keeping your data](#backup)).
 
 ## memory-keys | Memory keys (M+ M− MR MC)
 :what: The memory keys of a pocket calculator. The value is kept in its exact form.
@@ -901,6 +908,25 @@ Numeric integration (areas, lengths and volumes of the graph) is certain to abou
 :step: [[Same as device]] follows the phone's language again.
 :tip: On Android 13 and later, the language can also be set for each app in the phone's settings.
 
+## backup | Keeping your data (before reinstalling or changing phones)
+:what: The history, the calculation notes, your variables and functions, the settings and the study records are kept on this phone. Before you uninstall QCalc or change phones, export them to a file.
+:step: Open [[Settings]] from ☰ and press [[Export data…]] in [[More settings]].
+:step: In Android's save screen, choose where to save it. Somewhere off the phone, such as Google Drive or a computer, keeps it safe even if the phone is lost. The file is called QCalc-backup-date.json.
+:step: To bring it back (after reinstalling, or on a new phone), press [[Read data…]] and choose the file.
+:step: What is in the file is shown (when it was made, the number of history lines and so on). Choose what to bring back (the history, the calculation notes, your variables and functions, the settings, the study records) and press [[Replace]].
+:step: What you choose replaces what is here now. For about 10 seconds after, [[Undo]] brings back what was here before.
+:tip: To add history lines after those you have, use the history's CSV file (QCalc Pro, [Exporting and reading the history](#export)).
+:tip: Your QCalc Pro purchase is not in the file: it belongs to your Google account, and [[Restore a purchase]] brings it back on the same account ([Buying and restoring](#pro-buy)).
+:note: The file is plain text (JSON), with your history and notes in it as they are. Take care when you give it to someone.
+
+### backup-google | Google's backup and a new phone
+When the phone's backup is on, QCalc's data (the history, the calculation notes, the settings, your variables and functions) is saved in your Google account too.
+- It comes back when QCalc is installed again on the same phone, and when you copy your data while setting up a new phone.
+- The backup is usually made about once a day, while the phone is not in use and on Wi-Fi: the latest calculations may not be in it.
+- Android does not bring the data back into a version of QCalc older than the one that made the backup.
+- To check it, look at Google → Backup in the phone's settings (the name and the place differ from phone to phone).
+:tip: What works on every phone is a file made with [[Export data…]].
+
 ## widget | Widget, tile and shortcuts
 :what: Open QCalc quickly from a widget on the home screen, a tile of the quick settings or the shortcuts of the icon. All free.
 :step: Open [[Open QCalc quickly]] at the bottom of [[Tools]].
@@ -965,6 +991,7 @@ The price is shown on the Google Play purchase screen.
 - **The currency rates are old**: press [[Update exchange rates now]] (with the internet).
 - **The top row of keys is missing**: it is hidden with a large text size; ⌨ at the right end of the tabs shows it.
 - **The 3D graph does not open**: the 3D graph is a QCalc Pro feature; without Pro it can be tried once for free ([QCalc Pro](#pro)).
+- **The history is gone after reinstalling**: the phone's backup does not always bring it back. With a file you exported, [[Read data…]] brings it back ([Keeping your data](#backup)).
 
 ## errors | Error messages and how to fix them
 :what: An error message says what is wrong and how to fix it. The common ones:
