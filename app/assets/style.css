@@ -140,6 +140,29 @@ input, select, textarea { font: inherit; color: inherit; }
   padding: 8px 14px 4px;
   -webkit-overflow-scrolling: touch;
 }
+/* ((next version, the owner's choice of 12-04 15:10, plan A, after a tester's mail about 1.18.2 on a Galaxy S22: "the top line of the
+   history is partly hidden under the bar") a thin shadow along the top edge of the history while it is scrolled down, none at its top.
+   The bar and the history never overlap (test-histtop.js): a line at the top is cut by the history's own edge; the shadow shows that the
+   lines go on there. Drawn inside the history (sticky at its top edge, over the lines, not touched), so it is as wide as the history in
+   every layout (the bar over the history only sideways, the keys in their own column on a tablet) and takes the rounded corners of a
+   theme's display. app.js: .history.scrolled, set by a passive scroll listener only when it changes. The color: about 10 % darker at
+   the top than the background in the standard look, lighter on a theme's light display (the contrast of its text), deeper on a dark
+   background, where a shadow shows less (tests/ui/test-histshade.js measures each look; the screenshots were looked at) */
+.history { --hshade: rgba(15, 23, 42, .13); }
+:root.dark .history { --hshade: rgba(0, 0, 0, .6); }
+/* (a theme: by the color of its display, not by its own light or dark: Navy and Retro are dark themes with a light display. On a light
+   display only a light one: its muted numbers stand at about 5:1, and a line at the edge must keep 4.5:1 under the shadow (TH02 of
+   test-themes190.js measures the text against the pixels behind it); on a dark display a shadow raises the contrast) */
+:root[data-skin] #history { --hshade: rgba(0, 0, 0, .06); }
+:root[data-skin="black"] #history, :root[data-skin="carbon"] #history { --hshade: rgba(0, 0, 0, .6); }
+.history::before {
+  content: ""; display: block; position: sticky; top: -8px; z-index: 4;
+  height: 8px; margin: -8px -14px 0;
+  background: linear-gradient(var(--hshade), transparent);
+  opacity: 0; transition: opacity .15s; pointer-events: none;
+}
+.history.scrolled::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .history::before { transition: none; } }
 /* the first screen: short enough to be seen whole above the keypad on a small phone */
 .history .empty {
   color: var(--muted);

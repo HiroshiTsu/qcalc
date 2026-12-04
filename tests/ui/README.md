@@ -1,0 +1,47 @@
+# tests/ui — tests of the page in a browser
+
+**English** | [日本語](#日本語)
+
+Tests of what the app's page shows, run with [Playwright](https://playwright.dev/) in Chromium against the page served by the
+test server (the app's `app/assets` with the engine built for the computer). They are part of the full test run made before an
+AAB is built. Playwright is used only by the tests, not by the app.
+
+| File | What it checks |
+| --- | --- |
+| `test-histtop.js` | The bar and the history never overlap: at 360 × 780 (a Galaxy S22), 360 × 732, in German and English and sideways, at every scroll position of the history, the bar is seen above the line between them and the history below it. A line cut at the top is cut by the history's own edge (HT01–HT04). With `overlap` as the third argument it checks itself: the history put 20 px over the bar must fail. |
+| `test-histshade.js` | The thin shadow at the top of the history: none at its top, there when it is scrolled down (by 1 px already), after an answer; drawn only in the top 8 px of the history, over its whole width; seen and thin in the standard look (light and dark) and in the six themes; at 360 × 640, 360 × 780, 411 × 891, sideways, on a tablet with two columns (not over the keys) and with the phone's text at 200 %; the class changes only when the history leaves its top or comes back (SH01–SH05). |
+
+## Running them
+
+```sh
+# the test server on port 8787 (the page and the engine), then for example
+node tests/ui/test-histtop.js http://127.0.0.1:8787/ ja
+node tests/ui/test-histshade.js http://127.0.0.1:8787/ en
+```
+
+Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and what was measured) and at the end
+`N passed, M failed`; it exits with 1 when a check failed.
+
+---
+
+## 日本語
+
+アプリの画面（ページ）を、Playwright で Chromium に出して確かめる試験です。試験用のサーバー（アプリの `app/assets` と、
+パソコン用に作ったエンジン）のページに対して動かします。AAB を作る前の全体テストに入っています。Playwright は試験だけで使い、
+アプリには入りません。
+
+| ファイル | 確かめること |
+| --- | --- |
+| `test-histtop.js` | 上のバーと履歴が重ならないこと。360 × 780（Galaxy S22）、360 × 732、ドイツ語と英語、横向きで、履歴をどこまで動かしても、境目のすぐ上はバー、すぐ下は履歴（HT01〜HT04）。いちばん上の行が切れるのは、履歴そのものの枠の上の辺。3 つ目の引数に `overlap` を付けると、履歴をバーに 20 px 重ねて、試験が落ちることを確かめる。 |
+| `test-histshade.js` | 履歴の上の端の薄い影。履歴がいちばん上にあるときは出ず、少しでも（1 px）下に動いたら出る。計算のあとも出る。影は履歴の上の 8 px だけで、履歴の幅いっぱい。スタンダード（ライト・ダーク）と Pro の 6 つのテーマで、見えて、濃すぎない。360 × 640、360 × 780、411 × 891、横向き、タブレットの 2 列（キーの上には出ない）、文字 200 %。クラスが変わるのは、履歴がいちばん上を離れたときと戻ったときだけ（SH01〜SH05）。 |
+
+## 動かし方
+
+```sh
+# 試験用のサーバーを 8787 で動かしてから、たとえば
+node tests/ui/test-histtop.js http://127.0.0.1:8787/ ja
+node tests/ui/test-histshade.js http://127.0.0.1:8787/ en
+```
+
+確かめることごとに 1 行（`PASS` か `FAIL`、番号、確かめること、測った値）、最後に `N passed, M failed` を出します。
+落ちたものがあると、終わりのコードは 1 です。

@@ -990,6 +990,15 @@
     if (fling) histFlingTill = performance.now() + 400;
     if (user && (histTouching || histWheel || fling)) autoFold(histEl.scrollTop > prevTop + 0.5);
   }, { passive: true });
+  // ((next version, the owner's choice of 12-04 15:10, plan A) the thin shadow at the top of the history while it is scrolled down
+  // (style.css .history.scrolled::before): a passive listener that only compares and sets the class when it changes; markHistScrolled
+  // also after the history is drawn again (a scroll that the page's own changes make comes as a scroll event too)
+  let histScrolled = false;
+  function markHistScrolled() {
+    const s = histEl.scrollTop > 0.5;
+    if (s !== histScrolled) { histScrolled = s; histEl.classList.toggle('scrolled', s); }
+  }
+  histEl.addEventListener('scroll', markHistScrolled, { passive: true });
   // ((1.17.1, the owner's request of 11-29 16:03 (C④), setting "Hide the keys when scrolling back the history", on at first) The
   // history scrolled back with a finger (or the wheel) more than a screen above the newest answer: the keys fold away, as with ⌄
   // of 1.16.2, and the history takes their room. They come back at the end of the history (scrolled back to it), with a tap on
@@ -5006,6 +5015,7 @@
         tapButton({ class: 'btn', text: tr('Examples and tips', '使い方と例を見る') }, () => openExamples())));
       histEl.scrollTop = 0; // read from the top (results are followed at the bottom)
       histPinned = false;
+      markHistScrolled();
       return;
     }
     // lines pinned with a star (1.12.0): at the top, in the order they were calculated
@@ -5025,6 +5035,7 @@
     if (scroll) { histEl.scrollTop = histEl.scrollHeight; histPinned = true; }
     olderLeft = first;
     if (olderLeft) drawOlderLater(olderJob);
+    markHistScrolled();
   }
   function drawOlderLater(job) {
     if (window.requestIdleCallback) window.requestIdleCallback(() => drawOlder(job), { timeout: 400 });
