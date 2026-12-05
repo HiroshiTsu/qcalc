@@ -28,6 +28,17 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
 
+## new-1-22 | New in 1.22
+- **Programmer keys** (free): turn on [[Show the Bits page of keys (for programmers)]] in [[More settings]], or open [[Programmer keys (bits)]] in [[Tools]]. A fifth tab, [[Bits]], has AND, OR, XOR, NOT, the shifts << and >>, and A–F; the band above its keys shows the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or unsigned ([Programmer keys](#programmer)).
+- **RPN** (QCalc Pro): [[RPN: numbers onto a stack with ENTER (QCalc Pro)]] in [[More settings]] makes = into ENTER, with the stack X, Y, Z, T above the input field and x↔y, [[Drop]] and ↶ ([RPN](#rpn)).
+- **More steps of the working**: fractions (a common denominator, reducing), expanding and factoring polynomials, and integrals (the table of integrals, a substitution u = ax + b, integration by parts, definite integrals) ([Steps of the working](#steps)).
+- **Table of values** under an answer with x: from a start to an end by a step, with "—" where there is no real value; copy it as a table, put it into the calculation notes, draw it as points or send it to the statistics ([Table of values](#value-table)).
+- **Copy as LaTeX** in the ⋯ of a line of the history ([Copy as LaTeX](#latex)).
+- **Pictures of answers and tables** to share, and a small "QCalc" in the corner of the pictures you share, which [[A small "QCalc" in the corner of the pictures you share]] in [[More settings]] turns off ([Sharing](#share)).
+- **Natural display at first** for those who install QCalc now; the settings of an earlier version stay as they were. The first screen says where to turn it off ([Natural display](#natural)).
+- **Three more languages**: Português (Brasil), Bahasa Indonesia and Italiano (this manual opens in English for them). Numbers are written with the decimal comma, as in their regions.
+- **Fixed**: with the decimal comma, screen readers read the expression with a point (1.5 + 1 for 1,5 + 1).
+
 ## new-1-21 | New in 1.21
 - **All your data in one file** (free): the history, the calculation notes, your variables and functions, the settings and the study records are saved in one file with [[Export data…]] in [[More settings]], and brought back with [[Read data…]]: after reinstalling QCalc, or on a new phone ([Keeping your data](#backup)).
 - **A card that suggests it**: when the history passes 100 lines, a card suggests exporting, once.
@@ -249,6 +260,12 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :mistake: The number of a deleted line, or of a line below the one being edited, cannot be used; a message says so. When a line used is deleted, a note under the line says so.
 :tip: It is written as #3 is in the notes ([Line numbers and #3](#notes-refs)).
 
+## latex | Copy as LaTeX
+:what: Copies a line of the history as LaTeX, for a report or a paper: fractions, roots, powers, integrals and matrices as in the math display, with = and ≈ as shown.
+:step: Tap ⋯ on a line of the history and choose [[Copy as LaTeX]].
+:example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0.5`
+:tip: Units are written as \mathrm{…}; with the decimal comma, the numbers have {,}.
+
 ## pins-notes | Pins, notes and search
 :step: Choose [[☆ Pin at the top]] in the ⋯ of a line: it moves up with the other pinned lines.
 :step: Choose [[Add a short note]] in ⋯ and write a short note. It shows above the expression.
@@ -295,6 +312,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: To see more of the history, fold the keys away with ⌄ at the right end of the tabs, or swipe down on the row of tabs. ⌃, a swipe up or a tap on the input field brings them back (they are out again when the app is opened again).
 :tip: Scrolling the history back a screen or more with a finger folds the keys away by itself (as ⌄). They come back at the end of the history (after a fling too, or with the finger slid up there), with a tap on the input field, ⌃, or an answer of the history put into the field. Not in landscape or with two columns. [[Hide the keys when scrolling back the history]] in the settings turns it off.
 :tip: On a screen 840 dp wide or more where every key stays 48 dp or more with two pages (a tablet, a foldable opened, a wide window of a Chromebook), "123" and a page of functions show side by side. The tabs change the functions side only.
+:tip: A fifth page, [[Bits]], comes with [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Programmer keys](#programmer)).
 
 ## boxes | Boxes □ (the forms)
 :what: The integral and limit keys open a form with boxes □. Fill in the boxes and the expression is made.
@@ -305,6 +323,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 
 ## natural | Natural display (fractions, roots and powers in boxes)
 :what: Fractions, roots and powers are typed in boxes □ shaped as in a math book. The input field stays one line of text; above it the expression is drawn large, as written.
+:tip: From 1.22 it is on at first when QCalc is installed (a phone with the settings of an earlier version keeps them). The first screen has the line [[To type on one line: Settings › Input › Natural display]], which opens the setting.
 :step: Turn on [[Natural display: fractions, roots and powers in boxes]] in [[Settings]] → [[Input]].
 :step: The fraction key (□/□) of the top row makes a fraction with its numerator box selected. A number typed takes the place of the box.
 :step: ▶ goes to the denominator; type a number, and ▶ again goes out of the fraction.
@@ -315,6 +334,28 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: ⌫ does not break a fraction or a power: at the start of a box it goes to the place before, and a fraction or a power whose boxes are all empty goes as a whole.
 :tip: With the natural display, a=b in the top row of keys becomes the fraction key (□/□); the other keys (x , → ans ⌨ ◀ ▶) stay where they are. Type a=b with the phone's keyboard (⌨), or turn the natural display off for it.
 :mistake: A box □ left empty cannot be calculated. [[!=]] selects the box that is left.
+
+## programmer | Programmer keys (bits)
+:what: A page of keys for bits: AND, OR, XOR, NOT, the shifts and the digits A–F, with the answer in 16, 10, 8 and 2 and its bits.
+:step: Turn on [[Show the Bits page of keys (for programmers)]] in [[More settings]] (or open [[Programmer keys (bits)]] in [[Tools]]): the tab [[Bits]] comes after [[Matrix]].
+:step: The first chip of the band above the keys chooses the base the digits are typed in ([[DEC]], [[HEX]], [[BIN]], [[OCT]]). In HEX, F and 3 type `0xF3`; in BIN and OCT the keys of the digits that do not belong to the base are off.
+:step: The second chip chooses the width (8, 16, 32 or 64 bits), the third one [[signed]] (two's complement) or [[unsigned]].
+:step: Type the expression with AND, OR, XOR, NOT, << and >>, and press [[!=]].
+:example: In: HEX, F, 3, XOR, F, F, [[!=]] → `0xF3 xor 0xFF = 12`; the band: HEX 0000 000C, DEC 12, OCT 14, BIN 0000 … 1100
+:example: NOT, 0, [[!=]] in 8 bits: [[unsigned]] FF = 255, [[signed]] FF = −1
+:tip: A tap on a value of the band copies it with its prefix (0xF3, 0b…, 0o…). The answers are lines of the history, usable as #12.
+:note: The engine works out the whole number; the band shows its lowest bits in the width chosen, and says so when it does not fit. The band shows whole numbers only; ÷ and mod are on the page 123.
+
+## rpn | RPN
+:what: Reverse Polish notation: numbers go onto a stack with ENTER, and an operation takes the last numbers of the stack.
+:pro:
+:step: Turn on [[RPN: numbers onto a stack with ENTER (QCalc Pro)]] in [[More settings]]: = becomes ENTER, and the stack shows above the input field (X at the bottom, then Y, Z, T).
+:step: Type a number and press ENTER; then type the next number.
+:step: + − × ÷ and xʸ work out Y and X (a number in the field goes onto the stack first); √, x², sin and the other functions work on X.
+:step: x↔y swaps X and Y, [[Drop]] takes X away, ↶ takes the last change of the stack back. ENTER with an empty field puts X again.
+:example: 2, ENTER, 3, + → X = 5, and the history gets the line 2 + 3 = 5
+:tip: Each step is a line of the history, so its answer can be used as #12; a value of the stack that came from the history is written as its #n and stays exact.
+:note: The stack stays when QCalc is closed. ↶ takes back the stack only, not the lines of the history.
 
 ## suggestions | Suggestions
 :what: While you type, suggestions show under the input field: after "to" the units to convert to; with the keyboard, the names of functions and units.
@@ -742,12 +783,23 @@ The formulas:
 :tip: For a solid made in the 2D graph ([[!⟳ 3D]]) or in [[Solid from a profile]], [[Volume and surface ▾]] in its 3D view shows the values found there ([[Values of the solid of revolution]]). The tools for the region come back when other formulas are drawn.
 :tip: Where the surfaces have no real values in part of the region, [[Measure the enclosed part]] measures only where they are real.
 
+## value-table | Table of values
+:what: The values of a function of x from a start to an end by a step, as a table.
+:step: Calculate an expression with x, such as `x^2 − 2x`, and tap [[Table of values]] in the row under the answer (or in the ⋯ of its line).
+:step: Type [[From x =]], the end and the step (decimals, or values such as π/6); the table follows at once, up to 201 rows.
+:step: Under the table: [[Copy as a table]], [[Into the notes as a table]], [[Draw as points]], [[Into the statistics]] and [[Share as a picture]].
+:example: `x^2 − 2x` from 0 to 3 by 0.5 → 0, −0.75, −1, −0.75, 0, 1.25, 3
+:tip: "—" means that there is no real value there (1/x at 0, √x below 0). The values are shown with = and ≈ as in the history.
+:pro: [[Save as CSV]] and [[Into the notes as a table]] (the table mode of the calculation notes) are QCalc Pro features.
+
 ## share | Sharing pictures and GIFs
-:what: Sends a picture of a graph to another app; a 3D graph also as a moving GIF.
+:what: Sends a picture of a graph, a table or an answer to another app; a 3D graph also as a moving GIF.
 :step: Press ↗ ([[Share a picture of the graph]]) on the graph.
 :step: Choose the app in the share sheet.
 :step: [[Moving picture (GIF)]] in a slider's ⋯ makes a GIF of the slider moving from its start to its end (2D and 3D).
-:pro: Full-size pictures without the mark, and moving GIFs, are QCalc Pro features. Without Pro the picture is at most 800 px wide, with a small "QCalc".
+:step: An answer: [[Share as a picture]] in the ⋯ of its line of the history. A table (of a tool, or the table of values): [[Share as a picture]] under it.
+:tip: A small "QCalc" is put in the corner of the pictures; [[A small "QCalc" in the corner of the pictures you share]] in [[More settings]] turns it off. No address or link is put in the pictures or in their text.
+:pro: Full-resolution pictures and moving GIFs are QCalc Pro features. Without Pro a picture is at most 800 px wide.
 
 # forms | Forms: calculus, equations, matrices
 
@@ -791,14 +843,17 @@ The formulas:
 :tip: At the end of a card, "In QCalc, type it like this" gives the calculation in one line with the key that types it; a tap puts it into the input field. Below it, [[See it in the graph]] draws its function and [[Open the form]] opens the form that does it (d/dx, ∫, lim, Σ, solve, matrices); a card of a tool opens the tool. The ⋯ of a line of the history has "📖 The math of this: …".
 
 ## steps | Steps of the working
-:what: The working of an equation or a derivative, line by line, each line with its reason: linear equations (clearing the fractions, removing the parentheses, moving and collecting the terms, dividing, and the check), quadratic equations in three ways ([[Factoring]], [[Quadratic formula]], [[Completing the square]]) and derivatives (the sum, a constant factor, the product, quotient and chain rules, and the table of derivatives).
+:what: The working of a calculation, line by line, each line with its reason: linear equations (clearing the fractions, removing the parentheses, moving and collecting the terms, dividing, and the check), quadratic equations in three ways ([[Factoring]], [[Quadratic formula]], [[Completing the square]]), derivatives (the sum, a constant factor, the product, quotient and chain rules, and the table of derivatives), and from 1.22 fractions (a common denominator, reducing, dividing by a fraction), expanding and factoring polynomials (each term by each term, the formulas, the common factor, the two numbers, the factor theorem) and integrals (the sum and a constant factor, the table of integrals, a substitution u = ax + b, integration by parts, definite integrals with their limits).
 :step: Calculate an equation such as `2(x − 3) = x + 4` or a derivative such as `diff(x^2 × sin(x), x)`.
 :step: Tap [[Steps]] in the row under the answer, or [[Steps of the working]] in the ⋯ of its line of the history.
 :step: The first line shows. [[Next line]] shows one more; [[Show all]] shows them all. For a quadratic equation, choose the way of solving at the top.
 :step: [[Keep in the history]] keeps each line (worked out by the engine, with its reason as the note); [[Send to the notes]] puts them in the calculation notes.
 :example: `x^2 − 5x + 6 = 0` → [[Factoring]]: the two numbers whose product is 6 and sum is −5 are −2 and −3, so (x − 2)(x − 3) = 0 and x = 2 or x = 3
+:example: `1/3 + 1/4` → the common denominator 12: 4/12 + 3/12 = 7/12
+:example: `(x + 1)(x − 2)` → x · x + x · (−2) + 1 · x + 1 · (−2) = x² − 2x + x − 2 = x² − x − 2; for factoring, tap [[Factor]] in the row under an answer such as `x^2 − 5x + 6`, then [[Steps]]
+:example: `integrate(sin(3x + 1))` → u = 3x + 1, du = 3 dx: (1/3) ∫ sin(u) du = −(1/3) cos(u), so −(1/3) cos(3x + 1) + C
 :tip: Each line is checked with the engine against the expression you typed before it is shown (an equation at several values of x, the solution put into the equation, a derivative at three points). A line that does not agree is left out.
-:note: Steps are shown only where they can be written: linear and quadratic equations in x, and derivatives of the usual functions. Derivatives are worked out in radians.
+:note: Steps are shown only where they can be written: linear and quadratic equations in x, derivatives and integrals of the usual functions (integrals of the forms above), fractions of whole numbers, and polynomials (factoring: degree 2 or 3 with whole coefficients). Derivatives and integrals are worked out in radians. A line of an integral is checked through its derivative.
 :tip: Under the lines, "In QCalc, type it like this" gives solve(…) or diff(…), the same in one line, and 📖 opens the card of its math.
 
 ## practice | Practice problems
@@ -970,7 +1025,8 @@ When the phone's backup is on, QCalc's data (the history, the calculation notes,
 | Tank heads and quick-reference tables | [Tank heads](#tank-heads) |
 | Solid from a profile | [Solid from a profile](#profile) |
 | STL files | [STL files](#stl) |
-| GIF and pictures without the mark | [Sharing](#share) |
+| GIF and pictures at full resolution | [Sharing](#share) |
+| RPN | [RPN](#rpn) |
 | Sliders in 3D | [3D graph](#graph-3d) |
 | More than 1000 significant digits (up to 200000) | [Reading the answer](#results) |
 | Your own physics formulas, saved in the list | [Physics formulas](#physics) |

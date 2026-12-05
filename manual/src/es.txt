@@ -28,6 +28,17 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :tip: Toca un resultado del historial: entra en el campo de entrada, en la posición del cursor ([Insertar un resultado con un toque](#tap-insert)).
 :mistake: La letra x es una variable, no «por». Multiplica con la tecla × (o *).
 
+## new-1-22 | Novedades de la 1.22
+- **Teclas para programadores** (gratis): activa [[Show the Bits page of keys (for programmers)]] en [[More settings]] o abre [[Programmer keys (bits)]] en [[Tools]]. Una quinta pestaña, [[Bits]], tiene AND, OR, XOR, NOT, los desplazamientos << y >> y A–F; la franja sobre las teclas muestra el resultado en base 16, 10, 8 y 2 con sus bits, de 8 a 64 bits, con o sin signo ([Teclas para programadores](#programmer)).
+- **RPN** (QCalc Pro): [[RPN: numbers onto a stack with ENTER (QCalc Pro)]] en [[More settings]] convierte = en ENTER, con la pila X, Y, Z, T sobre el campo de entrada y x↔y, [[Drop]] y ↶ ([RPN](#rpn)).
+- **Más pasos del cálculo**: fracciones (denominador común, simplificar), desarrollar y factorizar polinomios, e integrales (tabla de integrales, sustitución u = ax + b, integración por partes, integrales definidas) ([Pasos del cálculo](#steps)).
+- **Tabla de valores** bajo un resultado con x: desde un inicio hasta un final con un paso, con «—» donde no hay valor real; cópiala como tabla, ponla en las notas de cálculo, dibújala como puntos o envíala a la estadística ([Tabla de valores](#value-table)).
+- **Copiar como LaTeX** en el ⋯ de una línea del historial ([Copiar como LaTeX](#latex)).
+- **Imágenes de resultados y tablas** para compartir, y un pequeño «QCalc» en la esquina de las imágenes que compartes, que [[A small "QCalc" in the corner of the pictures you share]] en [[More settings]] desactiva ([Compartir](#share)).
+- **Visualización natural desde el inicio** para quien instale QCalc ahora; los ajustes de una versión anterior se quedan como estaban. La primera pantalla dice dónde desactivarla ([Visualización natural](#natural)).
+- **Tres idiomas más**: Português (Brasil), Bahasa Indonesia e Italiano (este manual se abre en inglés para ellos). Los números se escriben con coma decimal, como en sus regiones.
+- **Corregido**: con la coma decimal, los lectores de pantalla leían la expresión con punto (1.5 + 1 por 1,5 + 1).
+
 ## new-1-21 | Novedades de la 1.21
 - **Todos tus datos en un archivo** (gratis): el historial, las notas de cálculo, tus variables y funciones, los ajustes y los registros de estudio se guardan en un archivo con [[Export data…]] en [[More settings]] y se recuperan con [[Read data…]]: tras reinstalar QCalc o en un teléfono nuevo ([Proteger tus datos](#backup)).
 - **Una tarjeta que lo sugiere**: cuando el historial supera las 100 líneas, una tarjeta sugiere exportar, una sola vez.
@@ -249,6 +260,12 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :mistake: No se puede usar el número de una línea borrada ni el de una línea debajo de la que se edita; un mensaje lo dice. Si se borra una línea usada, una nota bajo la línea lo dice.
 :tip: Se escribe igual que el #3 de las notas ([Números de línea y #3](#notes-refs)).
 
+## latex | Copiar como LaTeX
+:what: Copia una línea del historial como LaTeX, para un informe o un trabajo: fracciones, raíces, potencias, integrales y matrices como en la vista matemática, con = y ≈ como se muestran.
+:step: Toca ⋯ en una línea del historial y elige [[Copy as LaTeX]].
+:example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0.5`
+:tip: Las unidades se escriben como \mathrm{…}; con la coma decimal, los números llevan {,}.
+
 ## pins-notes | Fijar, notas y búsqueda
 :step: Elige [[☆ Pin at the top]] en el ⋯ de una línea: sube junto a las otras líneas fijadas.
 :step: Elige [[Add a short note]] en ⋯ y escribe una nota breve. Aparece sobre la expresión.
@@ -295,6 +312,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :tip: Para ver más historial, pliega las teclas con ⌄ a la derecha de las pestañas, o desliza hacia abajo sobre la fila de pestañas. ⌃, deslizar hacia arriba o tocar el campo de entrada las devuelve (al volver a abrir la app vuelven a estar).
 :tip: Al volver atrás en el historial una pantalla o más con el dedo, las teclas se pliegan solas (como con ⌄). Vuelven al llegar al final del historial (también tras deslizarlo con impulso, o al deslizar el dedo hacia arriba allí), al tocar el campo de entrada, con ⌃ o al poner una respuesta del historial en el campo. No en horizontal ni con dos columnas. [[Hide the keys when scrolling back the history]] en los ajustes lo desactiva.
 :tip: En una pantalla de 840 dp de ancho o más en la que, con dos páginas, cada tecla sigue midiendo 48 dp o más (una tableta, un plegable abierto, una ventana ancha de un Chromebook), «123» y una página de funciones aparecen una junto a otra. Las pestañas cambian solo el lado de las funciones.
+:tip: Una quinta página, [[Bits]], aparece con [[Show the Bits page of keys (for programmers)]] en [[More settings]] ([Teclas para programadores](#programmer)).
 
 ## boxes | Casillas □ (los formularios)
 :what: Las teclas de integral y límite abren un formulario con casillas □. Rellénalas y la expresión queda hecha.
@@ -305,6 +323,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 
 ## natural | Visualización natural (fracciones, raíces y potencias en casillas)
 :what: Las fracciones, raíces y potencias se escriben en casillas □ con la forma de un libro de matemáticas. El campo de entrada sigue siendo una línea de texto; encima, la expresión se ve en grande, tal como se escribe.
+:tip: Desde la 1.22 está activada desde el inicio al instalar QCalc (un teléfono con los ajustes de una versión anterior los conserva). La primera pantalla tiene la línea [[To type on one line: Settings › Input › Natural display]], que abre el ajuste.
 :step: Activa [[Natural display: fractions, roots and powers in boxes]] en [[Settings]] → [[Input]].
 :step: La tecla de fracción (□/□) de la fila superior crea una fracción con la casilla del numerador seleccionada. Un número escrito ocupa el lugar de la casilla.
 :step: ▶ pasa al denominador; escribe un número, y ▶ otra vez sale de la fracción.
@@ -315,6 +334,28 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :tip: ⌫ no rompe una fracción ni una potencia: al principio de una casilla va al lugar anterior, y una fracción o potencia con todas las casillas vacías se borra entera.
 :tip: Con la visualización natural, a=b de la fila superior pasa a ser la tecla de fracción (□/□); las demás teclas (x , → ans ⌨ ◀ ▶) quedan en su sitio. Escribe a=b con el teclado del teléfono (⌨), o desactiva la visualización natural para ello.
 :mistake: Una casilla □ vacía no se puede calcular. [[!=]] selecciona la casilla que queda.
+
+## programmer | Teclas para programadores (bits)
+:what: Una página de teclas para bits: AND, OR, XOR, NOT, los desplazamientos y los dígitos A–F, con el resultado en base 16, 10, 8 y 2 y sus bits.
+:step: Activa [[Show the Bits page of keys (for programmers)]] en [[More settings]] (o abre [[Programmer keys (bits)]] en [[Tools]]): la pestaña [[Bits]] aparece después de [[Matrix]].
+:step: La primera ficha de la franja sobre las teclas elige la base en la que se escriben los dígitos ([[DEC]], [[HEX]], [[BIN]], [[OCT]]). En HEX, F y 3 escriben `0xF3`; en BIN y OCT se apagan las teclas de los dígitos que no son de esa base.
+:step: La segunda ficha elige el ancho (8, 16, 32 o 64 bits) y la tercera [[signed]] (complemento a dos) o [[unsigned]].
+:step: Escribe la expresión con AND, OR, XOR, NOT, << y >>, y pulsa [[!=]].
+:example: Entrada: HEX, F, 3, XOR, F, F, [[!=]] → `0xF3 xor 0xFF = 12`; la franja: HEX 0000 000C, DEC 12, OCT 14, BIN 0000 … 1100
+:example: NOT, 0, [[!=]] en 8 bits: [[unsigned]] FF = 255, [[signed]] FF = −1
+:tip: Tocar un valor de la franja lo copia con su prefijo (0xF3, 0b…, 0o…). Los resultados son líneas del historial, utilizables como #12.
+:note: El motor calcula con el número entero; la franja muestra sus bits más bajos en el ancho elegido y lo avisa cuando no cabe. La franja muestra solo números enteros; ÷ y mod están en la página 123.
+
+## rpn | RPN
+:what: Notación polaca inversa: los números van a una pila con ENTER, y una operación toma los últimos números de la pila.
+:pro:
+:step: Activa [[RPN: numbers onto a stack with ENTER (QCalc Pro)]] en [[More settings]]: = pasa a ser ENTER, y la pila aparece sobre el campo de entrada (X abajo, luego Y, Z, T).
+:step: Escribe un número y pulsa ENTER; luego escribe el siguiente.
+:step: + − × ÷ y xʸ calculan con Y y X (un número en el campo va primero a la pila); √, x², sin y las demás funciones actúan sobre X.
+:step: x↔y intercambia X e Y, [[Drop]] quita X, ↶ deshace el último cambio de la pila. ENTER con el campo vacío pone X otra vez.
+:example: 2, ENTER, 3, + → X = 5, y el historial recibe la línea 2 + 3 = 5
+:tip: Cada paso es una línea del historial, así que su resultado se puede usar como #12; un valor de la pila que vino del historial se escribe como su #n y sigue siendo exacto.
+:note: La pila se conserva al cerrar QCalc. ↶ deshace solo la pila, no las líneas del historial.
 
 ## suggestions | Sugerencias
 :what: Mientras escribes, aparecen sugerencias bajo el campo: después de «to», las unidades de destino; con el teclado, nombres de funciones y unidades.
@@ -742,12 +783,23 @@ Las fórmulas:
 :tip: Para un sólido hecho en la gráfica 2D ([[!⟳ 3D]]) o en [[Solid from a profile]], [[Volume and surface ▾]] en su vista 3D muestra los valores hallados allí ([[Values of the solid of revolution]]). Las herramientas de la región vuelven cuando se dibujan otras fórmulas.
 :tip: Donde las superficies no tienen valores reales en parte de la región, [[Measure the enclosed part]] mide solo donde son reales.
 
+## value-table | Tabla de valores
+:what: Los valores de una función de x desde un inicio hasta un final con un paso, como una tabla.
+:step: Calcula una expresión con x, como `x^2 − 2x`, y toca [[Table of values]] en la fila bajo el resultado (o en el ⋯ de su línea).
+:step: Escribe [[From x =]], el final y el paso (decimales o valores como π/6); la tabla aparece al instante, hasta 201 filas.
+:step: Bajo la tabla: [[Copy as a table]], [[Into the notes as a table]], [[Draw as points]], [[Into the statistics]] y [[Share as a picture]].
+:example: `x^2 − 2x` de 0 a 3 con paso 0,5 → 0, −0,75, −1, −0,75, 0, 1,25, 3
+:tip: «—» significa que ahí no hay valor real (1/x en 0, √x por debajo de 0). Los valores se muestran con = y ≈ como en el historial.
+:pro: [[Save as CSV]] e [[Into the notes as a table]] (el modo tabla de las notas de cálculo) son funciones de QCalc Pro.
+
 ## share | Compartir imágenes y GIF
-:what: Envía una imagen de una gráfica a otra app; una gráfica 3D también como GIF animado.
+:what: Envía una imagen de una gráfica, una tabla o un resultado a otra app; una gráfica 3D también como GIF animado.
 :step: Pulsa ↗ ([[Share a picture of the graph]]) en la gráfica.
 :step: Elige la app en el menú de compartir.
 :step: [[Moving picture (GIF)]] en el ⋯ de un deslizador crea un GIF del deslizador moviéndose de su inicio a su final (2D y 3D).
-:pro: Las imágenes a tamaño completo sin la marca y los GIF animados son funciones de QCalc Pro. Sin Pro, la imagen mide como mucho 800 px de ancho, con un pequeño «QCalc».
+:step: Un resultado: [[Share as a picture]] en el ⋯ de su línea del historial. Una tabla (de una herramienta o la tabla de valores): [[Share as a picture]] debajo de ella.
+:tip: En la esquina de las imágenes va un pequeño «QCalc»; [[A small "QCalc" in the corner of the pictures you share]] en [[More settings]] lo quita. Ni en las imágenes ni en su texto se pone ninguna dirección ni enlace.
+:pro: Las imágenes a resolución completa y los GIF animados son funciones de QCalc Pro. Sin Pro una imagen mide como máximo 800 px de ancho.
 
 # forms | Formularios: cálculo, ecuaciones, matrices
 
@@ -791,14 +843,17 @@ Las fórmulas:
 :tip: Al final de una tarjeta, «En QCalc se escribe así» da el cálculo en una línea con la tecla que lo escribe; al tocarlo pasa al campo de entrada. Debajo, [[See it in the graph]] dibuja su función y [[Open the form]] abre el formulario que lo hace (d/dx, ∫, lim, Σ, solve, matrices); la tarjeta de una herramienta abre la herramienta. El ⋯ de una línea del historial tiene «📖 Las matemáticas de esto: …».
 
 ## steps | Pasos del cálculo
-:what: El desarrollo de una ecuación o una derivada, línea por línea, cada línea con su razón: ecuaciones lineales (quitar fracciones, quitar paréntesis, pasar y agrupar términos, dividir y la comprobación), ecuaciones cuadráticas de tres maneras ([[Factoring]], [[Quadratic formula]], [[Completing the square]]) y derivadas (la suma, un factor constante, las reglas del producto, del cociente y de la cadena, y la tabla de derivadas).
+:what: Los pasos de un cálculo, línea a línea, cada una con su razón: ecuaciones lineales (quitar fracciones, quitar paréntesis, trasponer y agrupar términos, dividir y la comprobación), ecuaciones cuadráticas de tres formas ([[Factoring]], [[Quadratic formula]], [[Completing the square]]), derivadas (suma, factor constante, reglas del producto, del cociente y de la cadena, y la tabla de derivadas) y, desde la 1.22, fracciones (denominador común, simplificar, dividir entre una fracción), desarrollo y factorización de polinomios (cada término por cada término, las fórmulas, el factor común, los dos números, el teorema del factor) e integrales (suma y factor constante, la tabla de integrales, sustitución u = ax + b, integración por partes, integrales definidas con sus límites).
 :step: Calcula una ecuación como `2(x − 3) = x + 4` o una derivada como `diff(x^2 × sin(x), x)`.
 :step: Toca [[Steps]] en la fila bajo el resultado, o [[Steps of the working]] en el ⋯ de su línea del historial.
 :step: Aparece la primera línea. [[Next line]] muestra una más; [[Show all]] las muestra todas. En una ecuación cuadrática, elige arriba la manera de resolverla.
 :step: [[Keep in the history]] guarda cada línea (calculada por el motor, con su razón como nota); [[Send to the notes]] las pone en las notas de cálculo.
 :example: `x^2 − 5x + 6 = 0` → [[Factoring]]: los dos números cuyo producto es 6 y cuya suma es −5 son −2 y −3, así que (x − 2)(x − 3) = 0 y x = 2 o x = 3
+:example: `1/3 + 1/4` → denominador común 12: 4/12 + 3/12 = 7/12
+:example: `(x + 1)(x − 2)` → x · x + x · (−2) + 1 · x + 1 · (−2) = x² − 2x + x − 2 = x² − x − 2; para factorizar, toca [[Factor]] en la fila bajo un resultado como `x^2 − 5x + 6` y luego [[Steps]]
+:example: `integrate(sin(3x + 1))` → u = 3x + 1, du = 3 dx: (1/3) ∫ sin(u) du = −(1/3) cos(u), así que −(1/3) cos(3x + 1) + C
 :tip: Cada línea se comprueba con el motor frente a la expresión que escribiste antes de mostrarla (una ecuación en varios valores de x, la solución puesta en la ecuación, una derivada en tres puntos). Una línea que no coincide se omite.
-:note: Los pasos solo aparecen donde se pueden escribir: ecuaciones lineales y cuadráticas en x, y derivadas de las funciones habituales. Las derivadas se calculan en radianes.
+:note: Los pasos solo aparecen donde se pueden escribir: ecuaciones lineales y cuadráticas en x, derivadas e integrales de las funciones usuales (integrales de las formas de arriba), fracciones de números enteros y polinomios (factorizar: grado 2 o 3 con coeficientes enteros). Las derivadas y las integrales se calculan en radianes. Una línea de una integral se comprueba mediante su derivada.
 :tip: Bajo las líneas, «En QCalc se escribe así» da solve(…) o diff(…), lo mismo en una línea, y 📖 abre la tarjeta de sus matemáticas.
 
 ## practice | Ejercicios
@@ -970,7 +1025,8 @@ Si la copia de seguridad del teléfono está activada, los datos de QCalc (el hi
 | Fondos de tanques y tablas de consulta | [Fondos de tanques](#tank-heads) |
 | Sólido a partir de un perfil | [Sólido a partir de un perfil](#profile) |
 | Archivos STL | [Archivos STL](#stl) |
-| GIF e imágenes sin la marca | [Compartir](#share) |
+| GIF e imágenes a resolución completa | [Compartir](#share) |
+| RPN | [RPN](#rpn) |
 | Deslizadores en 3D | [Gráfica 3D](#graph-3d) |
 | Más de 1000 cifras significativas (hasta 200000) | [Leer el resultado](#results) |
 | Tus propias fórmulas de física, guardadas en la lista | [Fórmulas de física](#physics) |

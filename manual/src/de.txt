@@ -28,6 +28,17 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :tip: Tippen Sie auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multiplizieren Sie mit der Taste × (oder *).
 
+## new-1-22 | Neu in 1.22
+- **Tasten für Programmierer** (kostenlos): Schalten Sie [[Show the Bits page of keys (for programmers)]] in [[More settings]] ein oder öffnen Sie [[Programmer keys (bits)]] in [[Tools]]. Ein fünfter Reiter, [[Bits]], hat AND, OR, XOR, NOT, die Verschiebungen << und >> und A–F; das Band über den Tasten zeigt das Ergebnis zur Basis 16, 10, 8 und 2 mit seinen Bits, in 8 bis 64 Bit, mit oder ohne Vorzeichen ([Tasten für Programmierer](#programmer)).
+- **UPN** (QCalc Pro): [[RPN: numbers onto a stack with ENTER (QCalc Pro)]] in [[More settings]] macht aus = die Taste ENTER, mit dem Stapel X, Y, Z, T über dem Eingabefeld und x↔y, [[Drop]] und ↶ ([UPN](#rpn)).
+- **Mehr Rechenwege**: Brüche (gemeinsamer Nenner, Kürzen), Ausmultiplizieren und Faktorisieren von Polynomen und Integrale (Grundintegrale, Substitution u = ax + b, partielle Integration, bestimmte Integrale) ([Rechenweg](#steps)).
+- **Wertetabelle** unter einem Ergebnis mit x: von einem Anfang bis zu einem Ende mit einer Schrittweite, mit „—“, wo es keinen reellen Wert gibt; als Tabelle kopieren, in die Rechennotizen, als Punkte zeichnen oder in die Statistik ([Wertetabelle](#value-table)).
+- **Als LaTeX kopieren** im ⋯ einer Zeile des Verlaufs ([Als LaTeX kopieren](#latex)).
+- **Bilder von Ergebnissen und Tabellen** zum Teilen, und ein kleines „QCalc“ in der Ecke geteilter Bilder, das [[A small "QCalc" in the corner of the pictures you share]] in [[More settings]] ausschaltet ([Teilen](#share)).
+- **Natürliche Darstellung von Anfang an** für alle, die QCalc jetzt installieren; die Einstellungen einer früheren Version bleiben, wie sie waren. Der erste Bildschirm zeigt, wo man sie ausschaltet ([Natürliche Darstellung](#natural)).
+- **Drei Sprachen mehr**: Português (Brasil), Bahasa Indonesia und Italiano (diese Anleitung öffnet sich für sie auf Englisch). Zahlen werden wie in ihren Regionen mit Dezimalkomma geschrieben.
+- **Behoben**: Mit Dezimalkomma lasen Screenreader den Ausdruck mit Punkt (1.5 + 1 für 1,5 + 1).
+
 ## new-1-21 | Neu in 1.21
 - **Alle Daten in einer Datei** (kostenlos): Verlauf, Rechennotizen, Ihre Variablen und Funktionen, Einstellungen und Lernstand werden mit [[Export data…]] in [[More settings]] in einer Datei gespeichert und mit [[Read data…]] zurückgeholt: nach einer Neuinstallation von QCalc oder auf einem neuen Handy ([Ihre Daten sichern](#backup)).
 - **Eine Karte als Hinweis**: Hat der Verlauf mehr als 100 Zeilen, schlägt einmal eine Karte das Exportieren vor.
@@ -249,6 +260,12 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :mistake: Die Nummer einer gelöschten Zeile oder einer Zeile unter der gerade bearbeiteten lässt sich nicht verwenden; eine Meldung sagt es. Wird eine verwendete Zeile gelöscht, sagt es ein Hinweis unter der Zeile.
 :tip: Es ist dieselbe Schreibweise wie #3 in den Notizen ([Zeilennummern und #3](#notes-refs)).
 
+## latex | Als LaTeX kopieren
+:what: Kopiert eine Zeile des Verlaufs als LaTeX, für einen Bericht oder eine Arbeit: Brüche, Wurzeln, Potenzen, Integrale und Matrizen wie in der mathematischen Darstellung, mit = und ≈ wie angezeigt.
+:step: Tippen Sie auf ⋯ an einer Zeile des Verlaufs und wählen Sie [[Copy as LaTeX]].
+:example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0.5`
+:tip: Einheiten werden als \mathrm{…} geschrieben; mit Dezimalkomma haben die Zahlen {,}.
+
 ## pins-notes | Anheften, Notizen und Suche
 :step: Wählen Sie [[☆ Pin at the top]] im ⋯ einer Zeile: Sie rückt zu den anderen angehefteten Zeilen nach oben.
 :step: Wählen Sie [[Add a short note]] im ⋯ und schreiben Sie eine kurze Notiz. Sie erscheint über dem Ausdruck.
@@ -295,6 +312,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Für mehr Verlauf die Tasten einklappen: ⌄ rechts neben den Reitern, oder auf der Reiterzeile nach unten wischen. ⌃, nach oben wischen oder ein Tippen ins Eingabefeld holt sie zurück (beim nächsten Öffnen sind sie wieder da).
 :tip: Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, klappen die Tasten von selbst weg (wie mit ⌄). Sie kommen zurück am Ende des Verlaufs (auch nach einem Wischen, oder wenn der Finger dort nach oben gleitet), mit einem Tippen ins Eingabefeld, mit ⌃ oder wenn eine Antwort des Verlaufs ins Feld gesetzt wird. Nicht im Querformat oder mit zwei Spalten. [[Hide the keys when scrolling back the history]] in den Einstellungen schaltet es aus.
 :tip: Auf einem Bildschirm ab 840 dp Breite, auf dem mit zwei Seiten jede Taste 48 dp oder mehr behält (ein Tablet, ein aufgeklapptes Foldable, ein breites Fenster eines Chromebooks), stehen „123“ und eine Funktionsseite nebeneinander. Die Reiter wechseln nur die Funktionsseite.
+:tip: Eine fünfte Seite, [[Bits]], kommt mit [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasten für Programmierer](#programmer)).
 
 ## boxes | Kästchen □ (die Formulare)
 :what: Die Tasten für Integral und Grenzwert öffnen ein Formular mit Kästchen □. Kästchen ausfüllen, und der Ausdruck ist fertig.
@@ -305,6 +323,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 
 ## natural | Natürliche Anzeige (Brüche, Wurzeln und Potenzen in Kästchen)
 :what: Brüche, Wurzeln und Potenzen werden in Kästchen □ eingegeben, die wie im Mathebuch aussehen. Das Eingabefeld bleibt eine Zeile Text; darüber steht der Ausdruck groß, so wie man ihn schreibt.
+:tip: Ab 1.22 ist sie beim Installieren von QCalc von Anfang an eingeschaltet (ein Telefon mit den Einstellungen einer früheren Version behält sie). Der erste Bildschirm hat die Zeile [[To type on one line: Settings › Input › Natural display]], die die Einstellung öffnet.
 :step: Schalten Sie [[Natural display: fractions, roots and powers in boxes]] unter [[Settings]] → [[Input]] ein.
 :step: Die Bruchtaste (□/□) der oberen Reihe erzeugt einen Bruch mit ausgewähltem Zählerkästchen. Eine eingegebene Zahl tritt an die Stelle des Kästchens.
 :step: ▶ springt in den Nenner; geben Sie eine Zahl ein, und ▶ führt aus dem Bruch heraus.
@@ -315,6 +334,28 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: ⌫ zerstört keinen Bruch und keine Potenz: Am Anfang eines Kästchens geht es zur Stelle davor, und ein Bruch oder eine Potenz mit lauter leeren Kästchen wird als Ganzes gelöscht.
 :tip: Mit der natürlichen Anzeige wird a=b in der oberen Tastenreihe zur Bruchtaste (□/□); die anderen Tasten (x , → ans ⌨ ◀ ▶) bleiben an ihrem Platz. a=b tippen Sie mit der Tastatur des Telefons (⌨), oder Sie schalten die natürliche Anzeige dafür aus.
 :mistake: Ein leeres Kästchen □ lässt sich nicht berechnen. [[!=]] wählt das übrige Kästchen aus.
+
+## programmer | Tasten für Programmierer (Bits)
+:what: Eine Tastenseite für Bits: AND, OR, XOR, NOT, die Verschiebungen und die Ziffern A–F, mit dem Ergebnis zur Basis 16, 10, 8 und 2 und seinen Bits.
+:step: Schalten Sie [[Show the Bits page of keys (for programmers)]] in [[More settings]] ein (oder öffnen Sie [[Programmer keys (bits)]] in [[Tools]]): Der Reiter [[Bits]] kommt nach [[Matrix]].
+:step: Der erste Chip des Bands über den Tasten wählt die Basis, in der die Ziffern eingegeben werden ([[DEC]], [[HEX]], [[BIN]], [[OCT]]). In HEX geben F und 3 `0xF3` ein; in BIN und OCT sind die Tasten der Ziffern, die es in der Basis nicht gibt, aus.
+:step: Der zweite Chip wählt die Breite (8, 16, 32 oder 64 Bit), der dritte [[signed]] (Zweierkomplement) oder [[unsigned]].
+:step: Geben Sie den Ausdruck mit AND, OR, XOR, NOT, << und >> ein und drücken Sie [[!=]].
+:example: Eingabe: HEX, F, 3, XOR, F, F, [[!=]] → `0xF3 xor 0xFF = 12`; das Band: HEX 0000 000C, DEC 12, OCT 14, BIN 0000 … 1100
+:example: NOT, 0, [[!=]] in 8 Bit: [[unsigned]] FF = 255, [[signed]] FF = −1
+:tip: Ein Tipp auf einen Wert des Bands kopiert ihn mit seinem Präfix (0xF3, 0b…, 0o…). Die Ergebnisse sind Zeilen des Verlaufs, nutzbar als #12.
+:note: Die Engine rechnet mit der ganzen Zahl; das Band zeigt ihre untersten Bits in der gewählten Breite und sagt es, wenn sie nicht hineinpasst. Das Band zeigt nur ganze Zahlen; ÷ und mod sind auf der Seite 123.
+
+## rpn | UPN
+:what: Umgekehrte polnische Notation: Zahlen kommen mit ENTER auf einen Stapel, und eine Rechenart nimmt die letzten Zahlen des Stapels.
+:pro:
+:step: Schalten Sie [[RPN: numbers onto a stack with ENTER (QCalc Pro)]] in [[More settings]] ein: = wird zu ENTER, und der Stapel steht über dem Eingabefeld (X unten, dann Y, Z, T).
+:step: Geben Sie eine Zahl ein und drücken Sie ENTER; dann die nächste Zahl.
+:step: + − × ÷ und xʸ rechnen mit Y und X (eine Zahl im Feld kommt zuerst auf den Stapel); √, x², sin und die anderen Funktionen wirken auf X.
+:step: x↔y tauscht X und Y, [[Drop]] entfernt X, ↶ nimmt die letzte Änderung des Stapels zurück. ENTER bei leerem Feld legt X noch einmal auf.
+:example: 2, ENTER, 3, + → X = 5, und der Verlauf bekommt die Zeile 2 + 3 = 5
+:tip: Jeder Schritt ist eine Zeile des Verlaufs, sein Ergebnis also als #12 nutzbar; ein Wert des Stapels aus dem Verlauf wird als sein #n geschrieben und bleibt exakt.
+:note: Der Stapel bleibt, wenn QCalc geschlossen wird. ↶ nimmt nur den Stapel zurück, nicht die Zeilen des Verlaufs.
 
 ## suggestions | Vorschläge
 :what: Beim Tippen erscheinen Vorschläge unter dem Eingabefeld: nach „to“ die Zieleinheiten, mit der Tastatur die Namen von Funktionen und Einheiten.
@@ -742,12 +783,23 @@ Die Formeln:
 :tip: Für einen im 2D-Graphen ([[!⟳ 3D]]) oder in [[Solid from a profile]] gebildeten Körper zeigt [[Volume and surface ▾]] in seiner 3D-Ansicht die dort gefundenen Werte ([[Values of the solid of revolution]]). Die Werkzeuge für den Bereich erscheinen wieder, wenn andere Formeln gezeichnet werden.
 :tip: Wo die Flächen in einem Teil des Bereichs keine reellen Werte haben, misst [[Measure the enclosed part]] nur dort, wo sie reell sind.
 
+## value-table | Wertetabelle
+:what: Die Werte einer Funktion von x von einem Anfang bis zu einem Ende mit einer Schrittweite, als Tabelle.
+:step: Rechnen Sie einen Ausdruck mit x wie `x^2 − 2x` und tippen Sie auf [[Table of values]] in der Zeile unter dem Ergebnis (oder im ⋯ seiner Zeile).
+:step: Geben Sie [[From x =]], das Ende und die Schrittweite ein (Dezimalzahlen oder Werte wie π/6); die Tabelle folgt sofort, bis zu 201 Zeilen.
+:step: Unter der Tabelle: [[Copy as a table]], [[Into the notes as a table]], [[Draw as points]], [[Into the statistics]] und [[Share as a picture]].
+:example: `x^2 − 2x` von 0 bis 3 mit Schrittweite 0,5 → 0, −0,75, −1, −0,75, 0, 1,25, 3
+:tip: „—“ bedeutet, dass es dort keinen reellen Wert gibt (1/x bei 0, √x unter 0). Die Werte stehen mit = und ≈ wie im Verlauf.
+:pro: [[Save as CSV]] und [[Into the notes as a table]] (der Tabellenmodus der Rechennotizen) sind Funktionen von QCalc Pro.
+
 ## share | Bilder und GIFs teilen
-:what: Sendet ein Bild eines Graphen an eine andere App; einen 3D-Graphen auch als bewegtes GIF.
+:what: Sendet ein Bild eines Graphen, einer Tabelle oder eines Ergebnisses an eine andere App; einen 3D-Graphen auch als bewegtes GIF.
 :step: Drücken Sie ↗ ([[Share a picture of the graph]]) am Graphen.
 :step: Wählen Sie die App im Teilen-Menü.
 :step: [[Moving picture (GIF)]] im ⋯ eines Schiebereglers macht ein GIF, in dem er vom Anfang bis zum Ende läuft (2D und 3D).
-:pro: Bilder in voller Größe ohne Kennzeichnung und bewegte GIFs sind Funktionen von QCalc Pro. Ohne Pro ist das Bild höchstens 800 px breit, mit einem kleinen „QCalc“.
+:step: Ein Ergebnis: [[Share as a picture]] im ⋯ seiner Zeile des Verlaufs. Eine Tabelle (eines Werkzeugs oder die Wertetabelle): [[Share as a picture]] darunter.
+:tip: In der Ecke der Bilder steht ein kleines „QCalc“; [[A small "QCalc" in the corner of the pictures you share]] in [[More settings]] schaltet es aus. Weder in die Bilder noch in ihren Text kommt eine Adresse oder ein Link.
+:pro: Bilder in voller Auflösung und bewegte GIFs sind Funktionen von QCalc Pro. Ohne Pro ist ein Bild höchstens 800 px breit.
 
 # forms | Formulare: Analysis, Gleichungen, Matrizen
 
@@ -791,14 +843,17 @@ Die Formeln:
 :tip: Am Ende einer Karte zeigt „In QCalc so eingeben“ die Rechnung in einer Zeile mit der Taste dafür; ein Tippen setzt sie ins Eingabefeld. Darunter zeichnet [[See it in the graph]] ihre Funktion, und [[Open the form]] öffnet das Formular dafür (d/dx, ∫, lim, Σ, solve, Matrizen); eine Karte eines Werkzeugs öffnet das Werkzeug. Das ⋯ einer Zeile im Verlauf hat „📖 Die Mathematik dazu: …“.
 
 ## steps | Rechenweg
-:what: Der Rechenweg einer Gleichung oder einer Ableitung, Zeile für Zeile, jede Zeile mit ihrem Grund: lineare Gleichungen (Brüche beseitigen, Klammern auflösen, Terme umstellen und zusammenfassen, teilen und die Probe), quadratische Gleichungen auf drei Wegen ([[Factoring]], [[Quadratic formula]], [[Completing the square]]) und Ableitungen (Summe, konstanter Faktor, Produkt-, Quotienten- und Kettenregel und die Tabelle der Ableitungen).
+:what: Der Rechenweg einer Rechnung, Zeile für Zeile, jede Zeile mit ihrem Grund: lineare Gleichungen (Brüche beseitigen, Klammern auflösen, Terme umstellen und zusammenfassen, teilen und die Probe), quadratische Gleichungen auf drei Wegen ([[Factoring]], [[Quadratic formula]], [[Completing the square]]), Ableitungen (Summe, konstanter Faktor, Produkt-, Quotienten- und Kettenregel und Grundableitungen) und ab 1.22 Brüche (gemeinsamer Nenner, Kürzen, Teilen durch einen Bruch), Ausmultiplizieren und Faktorisieren von Polynomen (jeder Term mit jedem Term, die Formeln, der gemeinsame Faktor, die zwei Zahlen, der Faktorsatz) und Integrale (Summe und konstanter Faktor, Grundintegrale, Substitution u = ax + b, partielle Integration, bestimmte Integrale mit ihren Grenzen).
 :step: Rechne eine Gleichung wie `2(x − 3) = x + 4` oder eine Ableitung wie `diff(x^2 × sin(x), x)`.
 :step: Tippe auf [[Steps]] in der Zeile unter dem Ergebnis oder auf [[Steps of the working]] im ⋯ seiner Zeile im Verlauf.
 :step: Die erste Zeile erscheint. [[Next line]] zeigt eine weitere; [[Show all]] zeigt alle. Bei einer quadratischen Gleichung wählst du oben den Lösungsweg.
 :step: [[Keep in the history]] behält jede Zeile (von der Engine berechnet, mit ihrem Grund als Notiz); [[Send to the notes]] setzt sie in die Rechennotizen.
 :example: `x^2 − 5x + 6 = 0` → [[Factoring]]: die zwei Zahlen mit Produkt 6 und Summe −5 sind −2 und −3, also (x − 2)(x − 3) = 0 und x = 2 oder x = 3
+:example: `1/3 + 1/4` → gemeinsamer Nenner 12: 4/12 + 3/12 = 7/12
+:example: `(x + 1)(x − 2)` → x · x + x · (−2) + 1 · x + 1 · (−2) = x² − 2x + x − 2 = x² − x − 2; zum Faktorisieren tippen Sie bei einem Ergebnis wie `x^2 − 5x + 6` auf [[Factor]] in der Zeile darunter, dann auf [[Steps]]
+:example: `integrate(sin(3x + 1))` → u = 3x + 1, du = 3 dx: (1/3) ∫ sin(u) du = −(1/3) cos(u), also −(1/3) cos(3x + 1) + C
 :tip: Jede Zeile wird vor dem Anzeigen mit der Engine gegen den eingegebenen Ausdruck geprüft (eine Gleichung an mehreren Werten von x, die Lösung in die Gleichung eingesetzt, eine Ableitung an drei Stellen). Eine Zeile, die nicht passt, wird weggelassen.
-:note: Ein Rechenweg erscheint nur, wo er sich schreiben lässt: lineare und quadratische Gleichungen in x und Ableitungen der üblichen Funktionen. Ableitungen werden im Bogenmaß gerechnet.
+:note: Ein Rechenweg erscheint nur, wo er sich schreiben lässt: lineare und quadratische Gleichungen in x, Ableitungen und Integrale der üblichen Funktionen (Integrale der Formen oben), Brüche ganzer Zahlen und Polynome (Faktorisieren: Grad 2 oder 3 mit ganzen Koeffizienten). Ableitungen und Integrale werden im Bogenmaß gerechnet. Eine Zeile eines Integrals wird über ihre Ableitung geprüft.
 :tip: Unter den Zeilen zeigt „In QCalc so eingeben“ solve(…) oder diff(…), dasselbe in einer Zeile, und 📖 öffnet die Karte der Mathematik dazu.
 
 ## practice | Übungsaufgaben
@@ -970,7 +1025,8 @@ Ist die Sicherung des Handys eingeschaltet, werden die Daten von QCalc (Verlauf,
 | Tankböden und Tabellen | [Tankböden](#tank-heads) |
 | Körper aus einem Profil | [Körper aus einem Profil](#profile) |
 | STL-Dateien | [STL-Dateien](#stl) |
-| GIF und Bilder ohne Kennzeichnung | [Teilen](#share) |
+| GIF und Bilder in voller Auflösung | [Teilen](#share) |
+| UPN | [UPN](#rpn) |
 | Schieberegler in 3D | [3D-Graph](#graph-3d) |
 | Mehr als 1000 signifikante Stellen (bis 200000) | [Das Ergebnis lesen](#results) |
 | Eigene Physikformeln, in der Liste gespeichert | [Physikformeln](#physics) |
