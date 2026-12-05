@@ -6475,13 +6475,20 @@
     const Pow = (a, b) => ({ t: 'pow', a, b: b.t === 'neg' && b.a.t === 'n' ? N(qn(b.a.q)) : b });
     const Fn = (f, a) => ({ t: 'fn', f, a });
     const Dv = (a) => ({ t: 'D', a });
-    const kids = (n) => (n.t === 'add' || n.t === 'mul' ? n.a : n.t === 'div' || n.t === 'pow' ? [n.a, n.b] : n.t === 'neg' || n.t === 'fn' || n.t === 'D' ? [n.a] : []);
+    // ((1.22.0, 8) a product written out with its dot (x · (−2), in the steps of expanding), an integral in x (I: "∫ … dx") and in u
+    // (Iu: "∫ … du", with u = g))
+    const Dot = (a) => ({ t: 'dot', a });
+    const Ig = (a) => ({ t: 'I', a });
+    const Iu = (a, g) => ({ t: 'Iu', a, g });
+    const kids = (n) => (n.t === 'add' || n.t === 'mul' || n.t === 'dot' ? n.a : n.t === 'div' || n.t === 'pow' ? [n.a, n.b] : n.t === 'neg' || n.t === 'fn' || n.t === 'D' || n.t === 'I' ? [n.a] : n.t === 'Iu' ? [n.a, n.g] : []);
     const hasX = (n) => n.t === 'x' || kids(n).some(hasX);
+    const hasU = (n) => n.t === 'u' || kids(n).some(hasU);
+    const hasI = (n) => n.t === 'I' || n.t === 'Iu' || kids(n).some(hasI);
     const hasD = (n) => n.t === 'D' || kids(n).some(hasD);
     const size = (n) => 1 + kids(n).reduce((s, k) => s + size(k), 0);
     // ---- reading: the engine's reading ("(3 × (x − 2)) = (x + 4)", "diff(sin(((3 × x²) + 1) radians))") or the text typed
     const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-    const FNS = { sin: 1, cos: 1, tan: 1, ln: 1, sqrt: 1, exp: 1 };
+    const FNS = { sin: 1, cos: 1, tan: 1, ln: 1, sqrt: 1, exp: 1, abs: 1 };
     function lex(s) {
       s = String(s).replace(/\s+(?:radians?|degrees?|gradians?)(?=\s*\))/g, '').replace(/[−–]/g, '-').replace(/[×·⋅∙]/g, '*').replace(/÷/g, '/').replace(/ℯ/g, 'e').replace(/\*\*/g, '^');
       const out = [];
@@ -6559,10 +6566,41 @@
       for (const t of tk) { if (t.k === '(') d++; else if (t.k === ')') d--; if (d === 0 && t.k === k) parts.push([]); else parts[parts.length - 1].push(t); }
       return parts;
     }
-    // what the steps are for: { kind: 'eq', L, R } or { kind: 'diff', F }, or null
-    function command(text) {
+    // what the steps are for: { kind: 'eq', L, R }, { kind: 'diff', F }, ((1.22.0, 8)) { kind: 'int', F, a, b }, { kind: 'factor', F },
+    // { kind: 'expand', F }, { kind: 'frac', F }, or null. want: 'factor' when the answer of the line was factored
+    function command(text, want) {
       try {
+        // ("Factor" in the row under an answer: "(x² − 5x + 6) to factors")
+        const tf = /\s+(?:to|→)\s+factors?\s*$/i;
+        if (tf.test(String(text))) { text = String(text).replace(tf, ''); want = 'factor'; }
         let tk = lex(text), kind = 'eq';
+        // ((1.22.0, 8) integrate(f), integrate(f, a, b) and integrate(f, a, b, x); factor(p))
+        if (tk.length > 3 && tk[0].k === 'id' && (tk[0].v === 'integrate' || tk[0].v === 'factor') && tk[1].k === '(' && tk[tk.length - 1].k === ')') {
+          let d = 0, end = -1;
+          for (let j = 1; j < tk.length; j++) { if (tk[j].k === '(') d++; else if (tk[j].k === ')' && --d === 0) { end = j; break; } }
+          if (end !== tk.length - 1) return null;
+          const args = splitTop(tk.slice(2, -1), ',');
+          if (args.some((x) => !x.length || x.some((t) => t.k === '='))) return null;
+          const F = parse(args[0]);
+          if (!hasX(F) || size(F) > 40) return null;
+          if (tk[0].v === 'factor') return args.length === 1 && poly(F) ? { kind: 'factor', F } : null;
+          if (args.length === 1) return { kind: 'int', F };
+          if ((args.length === 3 || (args.length === 4 && args[3].length === 1 && args[3][0].k === 'id' && args[3][0].v === 'x'))) {
+            const a = parse(args[1]), b = parse(args[2]);
+            return hasX(a) || hasX(b) ? null : { kind: 'int', F, a, b };
+          }
+          return null;
+        }
+        const wrapped = tk.length > 3 && tk[0].k === 'id' && (tk[0].v === 'solve' || tk[0].v === 'diff') && tk[1].k === '('; // (diff(f) and solve(…): below)
+        if (!wrapped && !tk.some((t) => t.k === '=' || t.k === ',')) {
+          if (tk.some((t) => t.k === 'id' && t.v !== 'x')) return null;
+          const F = parse(tk);
+          if (!hasX(F)) return fracOk(F) && hasDiv(F) && size(F) <= 30 ? { kind: 'frac', F } : null;
+          const p = poly(F);
+          if (!p || p.length > 7 || size(F) > 40) return null;
+          if (want === 'factor') return p.length >= 3 && p.length <= 4 ? { kind: 'factor', F } : null;
+          return needsExpand(F) ? { kind: 'expand', F } : null;
+        }
         if (tk.length > 3 && tk[0].k === 'id' && (tk[0].v === 'solve' || tk[0].v === 'diff') && tk[1].k === '(' && tk[tk.length - 1].k === ')') {
           let d = 0, end = -1;
           for (let j = 1; j < tk.length; j++) { if (tk[j].k === '(') d++; else if (tk[j].k === ')' && --d === 0) { end = j; break; } }
@@ -6596,7 +6634,7 @@
         case 'x': return [[0, 1], [1, 1]];
         case 'add': { let p = [[0, 1]]; for (const t of n.a) { const q = poly(t); if (!q) return null; p = padd(p, q); } return p; }
         case 'neg': { const p = poly(n.a); return p && pneg(p); }
-        case 'mul': { let p = [[1, 1]]; for (const t of n.a) { const q = poly(t); if (!q) return null; p = pmul(p, q); if (p.length > 7) return null; } return p; }
+        case 'mul': case 'dot': { let p = [[1, 1]]; for (const t of n.a) { const q = poly(t); if (!q) return null; p = pmul(p, q); if (p.length > 7) return null; } return p; }
         case 'div': { const p = poly(n.a), q = poly(n.b); if (!p || !q || q.length !== 1 || qz(q[0])) return null; return pscale(p, qd([1, 1], q[0])); }
         case 'pow': {
           const p = poly(n.a);
@@ -6641,6 +6679,8 @@
     }
     function sep(a, b, h) {
       const dot = h ? ' × ' : ' · ';
+      if (b.t === 'I' || b.t === 'Iu') return ' ';
+      if ((a.t === 'div' && !hasX(a)) || (b.t === 'div' && !hasX(b) && a.t !== 'x')) return ' × '; // ((1.22.0, 8) (2 / 3) × (9 / 4))
       if (a.t === 'D' || b.t === 'D') return dot;
       if (a.t === 'n') return b.t === 'n' || (b.t === 'pow' && b.a.t === 'n' && !hasX(b.b)) ? ' × ' : fnLike(b) && !isEpow(b) ? ' ' : '';
       if (fnLike(a)) return b.t === 'add' || b.t === 'neg' || (b.t === 'pow' && b.a.t === 'add') ? dot : ' ';
@@ -6657,7 +6697,7 @@
         case 'u': return 'u';
         case 'pi': return 'π';
         case 'e': return 'e';
-        case 'add': return n.a.map((t, k) => { if (k === 0) return S(t); const p = negTerm(t); return p ? ' − ' + (prec(p) <= 1 ? par(p) : S(p)) : ' + ' + S(t); }).join('');
+        case 'add': return n.a.map((t, k) => { if (k === 0) return S(t); const p = negTerm(t); return p ? ' − ' + (prec(p) <= 1 || p.t === 'neg' ? par(p) : S(p)) : ' + ' + S(t); }).join('');
         case 'neg': return '−' + (prec(n.a) <= 2 || (n.a.t === 'n' && n.a.q[0] < 0) ? par(n.a) : S(n.a));
         case 'mul': return n.a.map((f, k) => {
           const frac = f.t === 'n' && f.q[1] !== 1 && !f.s;
@@ -6676,8 +6716,10 @@
           if (b.t === 'n' && b.q[1] === 1 && Math.abs(b.q[0]) < 10 && b.q[0] !== 1 && !(h && b.q[0] < 0)) return sa + supOf(b.q[0]);
           return sa + '^' + (b.t === 'x' || b.t === 'u' || (b.t === 'n' && b.q[1] === 1 && b.q[0] >= 0) ? S(b) : par(b));
         }
-        case 'fn': return n.f === 'sqrt' ? '√' + (n.a.t === 'x' || n.a.t === 'u' || (n.a.t === 'n' && n.a.q[1] === 1 && n.a.q[0] >= 0) ? S(n.a) : par(n.a)) : n.f + par(n.a);
+        case 'fn': return n.f === 'sqrt' ? '√' + (n.a.t === 'x' || n.a.t === 'u' || (n.a.t === 'n' && n.a.q[1] === 1 && n.a.q[0] >= 0) ? S(n.a) : par(n.a)) : n.f === 'abs' ? (h ? 'abs' + par(n.a) : '|' + S(n.a) + '|') : !h && n.a.t === 'fn' && n.a.f === 'abs' ? n.f + S(n.a) : n.f + par(n.a);
         case 'D': return h ? 'diff(' + S(n.a) + ')' : '(' + S(n.a) + ')′';
+        case 'dot': return n.a.map((f) => (prec(f) <= 3 || f.t === 'dot' || (f.t === 'n' && (f.q[0] < 0 || (f.q[1] !== 1 && !f.s))) ? par(f) : S(f))).join(h ? ' × ' : ' · ');
+        case 'I': case 'Iu': return '∫ ' + (n.a.t === 'add' || n.a.t === 'neg' || n.a.t === 'div' ? par(n.a) : S(n.a)) + (n.t === 'I' ? ' dx' : ' du');
       }
       throw STEPX;
     }
@@ -6691,7 +6733,7 @@
         case 'e': return 'e';
         case 'add': return '(' + n.a.map(E).join('+') + ')';
         case 'neg': return '(-' + E(n.a) + ')';
-        case 'mul': return '(' + n.a.map(E).join('*') + ')';
+        case 'mul': case 'dot': return '(' + n.a.map(E).join('*') + ')';
         case 'div': return '(' + E(n.a) + '/' + E(n.b) + ')';
         case 'pow': return '(' + E(n.a) + '^' + E(n.b) + ')';
         case 'fn': return n.f + '(' + E(n.a) + ')';
@@ -6947,6 +6989,9 @@
         case 'div': return Div(g(m.a), g(m.b));
         case 'pow': return Pow(g(m.a), g(m.b));
         case 'fn': return Fn(m.f, g(m.a));
+        case 'dot': return Dot(m.a.map(g));
+        case 'I': return Ig(g(m.a));
+        case 'Iu': return Iu(g(m.a), m.g);
         default: return m;
       }
     }
@@ -7041,6 +7086,7 @@
           return Pow(a, b);
         }
         case 'fn': return Fn(n.f, T(n.a));
+        case 'dot': return T(Mul(n.a));
         default: return n;
       }
     }
@@ -7060,10 +7106,376 @@
       out[out.length - 1].ans = true;
       return out;
     }
-    // ---- what to show: { kind: 'lin' | 'quad' | 'diff', cmd, head, methods: { name: lines }, order }
+    // ---- (1.22.0, 8, the owner's request of 12-05) more steps: fractions (a common denominator, reducing), expanding and factoring
+    // polynomials, and simple integrals (polynomials, the basic functions, a substitution u = ax + b, integration by parts). Every line
+    // is checked with the engine as before (a fraction: its value; a polynomial: its values at five x; an integral: the derivative of
+    // the line at three x against the function under ∫); what cannot be written is not written.
+    // a subtree put in the place of another (found by identity)
+    function swapIn(root, target, by) { if (root === target) return by; return mapKids(root, (k) => swapIn(k, target, by)); }
+    const subNode = (n, t, by) => (n.t === t ? by : mapKids(n, (k) => subNode(k, t, by)));
+    // the lines of the working of one part of an expression: each step shown in the whole expression (base: the expression before)
+    function inWhole(out, base, target, steps, chk) {
+      let last = base;
+      for (const [why, by] of steps) { last = swapIn(base, target, by); out.push({ why, n: last, chk: Object.assign({}, chk) }); }
+      return last;
+    }
+    // -- fractions: numbers, + − × ÷ and parentheses, with a fraction in them
+    const isInt = (n) => n.t === 'n' && n.q[1] === 1 && !n.s;
+    const fracLit = (n) => isInt(n) || (n.t === 'div' && isInt(n.a) && isInt(n.b) && n.b.q[0] > 0 && n.a.q[0] >= 0) || (n.t === 'neg' && fracLit(n.a));
+    function numDen(n) { if (isInt(n)) return [n.q[0], 1]; if (n.t === 'neg') { const [a, b] = numDen(n.a); return [-a, b]; } return [n.a.q[0], n.b.q[0]]; }
+    function frac(a, b) { if (b < 0) { a = -a; b = -b; } if (b === 1) return N(a); const d = Div(N(Math.abs(a)), N(b)); return a < 0 ? Neg(d) : d; }
+    function fracOk(n) {
+      if (n.t === 'n') return isInt(n);
+      if (n.t === 'add' || n.t === 'mul' || n.t === 'neg' || n.t === 'div') return kids(n).every(fracOk);
+      return false;
+    }
+    const hasDiv = (n) => n.t === 'div' || kids(n).some(hasDiv);
+    // ((2 / 3) × 9) / 4, as the engine reads 2/3 × 9/4, written (2 / 3) × (9 / 4) (the same value)
+    function fracNorm(n) {
+      const m = mapKids(n, fracNorm);
+      if (m.t === 'div' && isInt(m.b) && m.a.t === 'mul' && isInt(m.a.a[m.a.a.length - 1])) return Mul(m.a.a.slice(0, -1).concat([Div(m.a.a[m.a.a.length - 1], m.b)]));
+      return m;
+    }
+    function fracSteps(E0) {
+      const E = fracNorm(E0);
+      const out = [{ why: tr('The expression', '問題の式'), n: E, chk: { k: 'same' } }];
+      let cur = E;
+      for (let guard = 0; !fracLit(cur); guard++) {
+        if (guard > 12) throw STEPX;
+        let t = null;
+        const find = (n) => { if (t) return; for (const k of kids(n)) find(k); if (!t && !fracLit(n) && kids(n).every(fracLit)) t = n; };
+        find(cur);
+        if (!t) throw STEPX;
+        const steps = [];
+        if (t.t === 'add') {
+          const nd = t.a.map(numDen), L = nd.reduce((m, [, d]) => lcm(m, d), 1);
+          if (L === 1) steps.push([tr('Work out the sum', '計算する'), N(nd.reduce((s0, [a]) => s0 + a, 0))]);
+          else {
+            if (!nd.every(([, d]) => d === L)) steps.push([trf('Write the fractions over the common denominator {0}', '通分する：分母を {0} にそろえる', L), Add(nd.map(([a, d]) => frac(a * (L / d), L)))]);
+            const top = nd.reduce((s0, [a, d]) => s0 + a * (L / d), 0);
+            steps.push([nd.some(([a]) => a < 0) ? tr('Add and subtract the numerators', '分子どうしを計算する') : tr('Add the numerators', '分子どうしを足す'), frac(top, L)]);
+            const g = gcd(Math.abs(top), L);
+            if (g > 1) steps.push([trf('Reduce: divide the numerator and the denominator by {0}', '約分：分子と分母を {0} で割る', g), frac(top / g, L / g)]);
+          }
+        } else if (t.t === 'mul') {
+          const nd = t.a.map(numDen), a = nd.reduce((m, [x]) => m * x, 1), b = nd.reduce((m, [, y]) => m * y, 1);
+          if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || Math.abs(a) > 1e7 || b > 1e7) throw STEPX;
+          if (b === 1) steps.push([tr('Work out the product', '計算する'), N(a)]);
+          else {
+            const tops = nd.map(([x]) => N(Math.abs(x))), bots = nd.filter(([, y]) => y !== 1).map(([, y]) => N(y));
+            const f = Div(tops.length > 1 ? Mul(tops) : tops[0], bots.length > 1 ? Mul(bots) : bots[0]);
+            steps.push([tr('Multiply the numerators together and the denominators together', '分子どうし、分母どうしを掛ける'), a < 0 ? Neg(f) : f]);
+            steps.push([tr('Work out the products', '計算する'), frac(a, b)]);
+            const g = gcd(Math.abs(a), b);
+            if (g > 1) steps.push([trf('Reduce: divide the numerator and the denominator by {0}', '約分：分子と分母を {0} で割る', g), frac(a / g, b / g)]);
+          }
+        } else if (t.t === 'div') {
+          const [c, d] = numDen(t.b);
+          if (c === 0) throw STEPX;
+          if (isInt(t.a) && isInt(t.b)) steps.push([tr('A division as a fraction', '割り算を分数にする'), frac(t.a.q[0], t.b.q[0])]);
+          else steps.push([tr('Dividing by a fraction is multiplying by its reciprocal', '分数で割るのは、逆数を掛けること'), Mul([t.a, frac(d, c)])]);
+        } else throw STEPX;
+        cur = inWhole(out, cur, t, steps, { k: 'same' });
+      }
+      const [a, b] = numDen(cur), g = gcd(Math.abs(a), b);
+      if (g > 1) { cur = frac(a / g, b / g); out.push({ why: trf('Reduce: divide the numerator and the denominator by {0}', '約分：分子と分母を {0} で割る', g), n: cur, chk: { k: 'same' } }); }
+      if (out.length < 2) return null;
+      out[out.length - 1].ans = true;
+      return out;
+    }
+    // -- expanding: products and powers of sums opened, one at a time, then the like terms collected
+    const openable = (n) => (n.t === 'mul' && n.a.some((f) => f.t === 'add' || (f.t === 'pow' && f.a.t === 'add'))) || (n.t === 'pow' && n.a.t === 'add' && n.b.t === 'n' && n.b.q[1] === 1 && n.b.q[0] >= 2);
+    function needsExpand(F) { let o = false; const go = (n) => { if (openable(n)) o = true; kids(n).forEach(go); }; go(F); return o; }
+    const termList = (S0) => (S0.t === 'add' ? S0.a : [S0]);
+    function openOne(t) {
+      const tidyOne = (x) => { const p = poly(x); return p ? polyNode(p) : tidy(x); };
+      const tidyAdd = (A) => Add(termList(A).map(tidyOne));
+      const collect = (n) => polyNode(poly(n));
+      const steps = [];
+      if (t.t === 'pow') {
+        const k = t.b.q[0], S0 = t.a, ts = termList(S0);
+        if (k === 2 && ts.length === 2) {
+          const p = ts[0], q = ts[1], r = negTerm(q);
+          steps.push(r ? [tr('(a − b)² = a² − 2ab + b²', '(a − b)² = a² − 2ab + b²'), Add([Pow(p, N(2)), Neg(Dot([N(2), p, r])), Pow(r, N(2))])]
+            : [tr('(a + b)² = a² + 2ab + b²', '(a + b)² = a² + 2ab + b²'), Add([Pow(p, N(2)), Dot([N(2), p, q]), Pow(q, N(2))])]);
+          steps.push([tr('Work out each term', 'それぞれの項を計算する'), tidyAdd(steps[0][1])]);
+        } else if (k === 2) steps.push([tr('A square is the sum times itself', '2 乗は同じ式を 2 回掛けること'), Mul([S0, S0])]);
+        else steps.push([trf('Write the power {0} as a square times the rest', '{0} 乗を、2 乗と残りの積にする', k), Mul([Pow(S0, N(2)), k === 3 ? S0 : Pow(S0, N(k - 2))])]);
+        const last = steps[steps.length - 1][1];
+        if (last.t !== 'mul' && show(collect(t)) !== show(last)) steps.push([tr('Collect like terms', '同類項をまとめる'), collect(t)]);
+        return steps;
+      }
+      // a product: the first factor that is a sum with the factor beside it (a power of a sum is opened first)
+      const fs = t.a, pi = fs.findIndex((f) => f.t === 'pow' && f.a.t === 'add');
+      if (pi >= 0) return openOne(fs[pi]).map(([w, by]) => [w, Mul(fs.map((f, j) => (j === pi ? by : f)))]);
+      const i = fs.findIndex((f) => f.t === 'add');
+      const j = fs.findIndex((f, m) => m !== i && f.t === 'add');
+      const consts = fs.filter((f, m) => m !== i && m !== j && !hasX(f)), others = fs.filter((f, m) => m !== i && m !== j && hasX(f));
+      const keep = (core) => Mul(consts.concat([core], others));
+      if (j < 0) {
+        // a number or a monomial times one sum: each term of the sum
+        const c = Mul(fs.filter((f, m) => m !== i)), A = fs[i];
+        steps.push([tr('Multiply each term in the parentheses (the distributive law)', 'かっこの中の各項に掛ける（分配法則）'), Add(termList(A).map((x) => { const r = negTerm(x); return r ? Neg(Dot([c, r])) : Dot([c, x]); }))]);
+        steps.push([tr('Work out each term', 'それぞれの項を計算する'), tidyAdd(steps[0][1])]);
+        if (show(collect(t)) !== show(steps[1][1])) steps.push([tr('Collect like terms', '同類項をまとめる'), collect(t)]);
+        return steps;
+      }
+      if (consts.length || others.length) {
+        // (a number or a monomial with two sums: multiplied into the first sum first, x(x + 2)(x − 1) = (x² + 2x)(x − 1))
+        const c = Mul(consts.concat(others)), A = fs[i], B = fs[j], rest = fs.filter((f, m) => m !== i && m !== j && f.t === 'add');
+        const with2 = (core) => Mul([core, B].concat(rest));
+        steps.push([tr('Multiply into the first parentheses (the distributive law)', '最初のかっこに掛ける（分配法則）'), with2(Add(termList(A).map((x) => { const r = negTerm(x); return r ? Neg(Dot([c, r])) : Dot([c, x]); })))]);
+        steps.push([tr('Work out each term', 'それぞれの項を計算する'), with2(polyNode(poly(Mul([c, A]))))]);
+        return steps;
+      }
+      const A = fs[i], B = fs[j], ta = termList(A), tb = termList(B);
+      const AB = Mul([A, B]);
+      if (ta.length === 2 && tb.length === 2 && show(ta[0]) === show(tb[0]) && ((negTerm(ta[1]) && show(negTerm(ta[1])) === show(tb[1])) || (negTerm(tb[1]) && show(negTerm(tb[1])) === show(ta[1])))) {
+        const b = negTerm(ta[1]) || ta[1];
+        steps.push([tr('(a + b)(a − b) = a² − b²', '(a + b)(a − b) = a² − b²'), keep(Add([Pow(ta[0], N(2)), Neg(Pow(b, N(2)))]))]);
+        steps.push([tr('Work out each term', 'それぞれの項を計算する'), keep(tidyAdd(Add([Pow(ta[0], N(2)), Neg(Pow(b, N(2)))])))]);
+      } else {
+        const prods = [];
+        for (const x of ta) for (const y of tb) {
+          const rx = negTerm(x), ry = negTerm(y), sg = !!rx !== !!ry;
+          prods.push({ d: Dot([x, y]), m: sg ? Neg(Mul([rx || x, ry || y])) : Mul([rx || x, ry || y]) });
+        }
+        steps.push([tr('Multiply each term by each term (the distributive law)', '各項を、それぞれの項に掛ける（分配法則）'), keep(Add(prods.map((q) => q.d)))]);
+        steps.push([tr('Work out each product', 'それぞれの積を計算する'), keep(Add(prods.map((q) => tidyOne(q.m))))]);
+      }
+      const coll = keep(collect(AB));
+      if (show(coll) !== show(steps[steps.length - 1][1])) steps.push([tr('Collect like terms', '同類項をまとめる'), coll]);
+      if (consts.length || others.length) steps.push([tr('Multiply out what is left', '残りを掛ける'), collect(t)]);
+      return steps;
+    }
+    function expandSteps(F) {
+      const P = poly(F);
+      if (!P || P.length < 2 || P.length > 7) throw STEPX;
+      const out = [{ why: tr('The expression', '問題の式'), n: F, chk: { k: 'f' } }];
+      let cur = F;
+      for (let guard = 0; guard < 12; guard++) {
+        let t = null;
+        const find = (n) => { if (t) return; for (const k of kids(n)) find(k); if (!t && openable(n)) t = n; };
+        find(cur);
+        if (!t) break;
+        cur = inWhole(out, cur, t, openOne(t), { k: 'f' });
+      }
+      const fin = polyNode(P);
+      if (show(fin) !== show(cur)) out.push({ why: tr('Remove the parentheses and collect like terms', 'かっこを外して同類項をまとめる'), n: fin, chk: { k: 'f' } });
+      if (out.length < 2) return null;
+      out[out.length - 1].ans = true;
+      return out;
+    }
+    // -- factoring: a common factor, then a quadratic (the forms and the two numbers) or a cubic (the sum or difference of two cubes,
+    // or a root found by the factor theorem); integer coefficients, degree 2 or 3
+    const linFac = (r) => (qz(r) ? X() : Add([r[1] === 1 ? X() : Mul([N(r[1]), X()]), N(-r[0])]));
+    function quadFactors(c, b, a) { // [{ why, f: [factors] }] of a x² + b x + c with integers, or null
+      const D = b * b - 4 * a * c, sD = D >= 0 ? isqrt(D) : -1;
+      if (sD < 0) return null;
+      const r1 = Q(-b - sD, 2 * a), r2 = Q(-b + sD, 2 * a), lead = r1[1] * r2[1];
+      if (a % lead !== 0) return null;
+      const k = a / lead, kf = k !== 1 ? [N(k)] : [];
+      if (D === 0) return { why: tr('A perfect square: a² ± 2ab + b² = (a ± b)²', '平方の形：a² ± 2ab + b² = (a ± b)²'), f: kf.concat([Pow(linFac(r1), N(2))]) };
+      const why = b === 0 ? tr('A difference of squares: a² − b² = (a + b)(a − b)', '2 乗の差：a² − b² = (a + b)(a − b)')
+        : a === 1 ? trf('Two numbers that multiply to {0} and add up to {1}: {2} and {3}', 'かけて {0}、たして {1} になる 2 つの数は {2} と {3}', qtext([c, 1]), qtext([b, 1]), qtext(qn(r1)), qtext(qn(r2)))
+          : tr('Factor (cross multiplication)', 'たすき掛けで因数分解する');
+      return { why, f: kf.concat([linFac(r1), linFac(r2)]) };
+    }
+    function pdivlin(P0, r) { // P0 / (q x − p) for a root r = p/q (exact), the coefficients from the constant
+      const d = [qn([r[0], 1]), [r[1], 1]];
+      const p = P0.slice(), out = Array.from({ length: p.length - 1 }, () => [0, 1]);
+      for (let k = p.length - 1; k >= 1; k--) { const c = qd(p[k], d[1]); out[k - 1] = c; p[k] = [0, 1]; p[k - 1] = qa(p[k - 1], qn(qm(c, d[0]))); }
+      if (!qz(p[0])) throw STEPX;
+      return out;
+    }
+    function factorSteps(F) {
+      const P = poly(F);
+      if (!P || P.length < 3 || P.length > 4 || P.some((c) => c[1] !== 1)) throw STEPX;
+      const out = [{ why: tr('The expression', '問題の式'), n: F, chk: { k: 'f' } }];
+      if (show(polyNode(P)) !== show(F)) out.push({ why: tr('Expand and collect the terms', '展開して整理する'), n: polyNode(P), chk: { k: 'f' } });
+      const ints = P.map((c) => c[0]);
+      let g = ints.reduce((m, c) => gcd(m, c), 0), k = ints.findIndex((c) => c !== 0);
+      if (ints[ints.length - 1] < 0) g = -g;
+      const Qp = ints.slice(k).map((c) => [c / g, 1]);
+      const head = g !== 1 || k > 0 ? (g < 0 ? Neg(mono([-g, 1], k)) : mono([g, 1], k)) : null;
+      const whole = (fs) => (!head ? (fs.length === 1 ? fs[0] : Mul(fs)) : head.t === 'neg' ? Neg(Mul([head.a].concat(fs))) : Mul([head].concat(fs)));
+      if (head) out.push({ why: trf('Take out the common factor {0}', '共通因数 {0} でくくる', show(head)), n: whole([polyNode(Qp)]), chk: { k: 'f' } });
+      const deg = Qp.length - 1, qi = Qp.map((c) => c[0]);
+      if (deg === 2) {
+        const f = quadFactors(qi[0], qi[1], qi[2]);
+        if (f) out.push({ why: f.why, n: whole(f.f), chk: { k: 'f' } });
+      } else if (deg === 3) {
+        const cube = (v) => { const r = Math.round(Math.cbrt(v)); return r * r * r === v ? r : null; };
+        const ca = cube(qi[3]), cd = cube(Math.abs(qi[0]));
+        if (qi[1] === 0 && qi[2] === 0 && ca && cd && qi[0] !== 0) {
+          const plus = qi[0] > 0, A = ca === 1 ? X() : Mul([N(ca), X()]), B = N(cd);
+          const f1 = Add([A, plus ? B : Neg(B)]), f2 = Add([Pow(A, N(2)), plus ? Neg(Mul([N(cd), A])) : Mul([N(cd), A]), Pow(B, N(2))]);
+          out.push({ why: plus ? tr('A sum of two cubes: a³ + b³ = (a + b)(a² − ab + b²)', '3 乗の和：a³ + b³ = (a + b)(a² − ab + b²)') : tr('A difference of two cubes: a³ − b³ = (a − b)(a² + ab + b²)', '3 乗の差：a³ − b³ = (a − b)(a² + ab + b²)'),
+            n: whole([f1, Add(termList(f2).map((x) => tidy(x)))]), chk: { k: 'f' } });
+        } else {
+          // the factor theorem: a root p/q among the divisors (p of the constant, q of the leading coefficient)
+          const divs = (v) => { const o = []; for (let d = 1; d <= Math.abs(v) && d <= 1000; d++) if (v % d === 0) o.push(d); return o; };
+          let root = null;
+          if (qi[0] === 0) root = [0, 1];
+          else for (const q of divs(qi[3])) { for (const pp of divs(qi[0])) for (const sg of [1, -1]) { const r = Q(sg * pp, q); const v = Qp.reduceRight((acc, c) => qa(qm(acc, r), c), [0, 1]); if (qz(v) && !root) root = r; } if (root) break; }
+          if (!root) return out.length > 1 && head ? (out[out.length - 1].ans = true, out) : null;
+          const Pn = polyNode(Qp), lf = linFac(root);
+          out.push({ why: trf('The factor theorem: P({0}) = 0, so {1} is a factor', '因数定理：P({0}) = 0 なので {1} が因数', qtext(root), show(lf)), text: 'P(' + qtext(root) + ') = 0', chk: { k: 'val', e: ev(Pn, ev(N(root), null)), v: 0 } });
+          const Q2 = pdivlin(Qp, root);
+          out.push({ why: trf('Divide by {0}', '{0} で割る', show(lf)), n: whole([lf, polyNode(Q2)]), chk: { k: 'f' } });
+          if (Q2.every((c) => c[1] === 1)) {
+            const f = quadFactors(Q2[0][0], Q2[1][0], Q2[2][0]);
+            if (f) out.push({ why: f.why, n: whole([lf].concat(f.f)), chk: { k: 'f' } });
+          }
+        }
+      }
+      if (out.length < 2 || show(out[out.length - 1].n || N(0)) === show(F)) return null;
+      out[out.length - 1].ans = true;
+      return out;
+    }
+    // -- integrals: the sum and the constant factor, the table (with f(ax + b) = F(ax + b) / a), expanding first, integration by
+    // parts (xⁿ times eᵏˣ, sin, cos; ln x and xⁿ ln x) and, for f(ax + b) alone, the substitution u = ax + b
+    const isC = (n) => !hasX(n) && !hasU(n) && !hasI(n);
+    const linOf = (g) => { if (g.t === 'x') return null; const p = poly(g); return p && p.length === 2 && !qz(p[1]) ? p[1] : null; };
+    // f(ax + b) of the table: { f: the same function of x, g: ax + b, a }
+    function linComp(u) {
+      let g = null, f = null;
+      if (u.t === 'fn' && u.f !== 'abs') { g = u.a; f = Fn(u.f, X()); }
+      else if (u.t === 'pow' && u.a.t === 'e') { g = u.b; f = Pow({ t: 'e' }, X()); }
+      else if (u.t === 'pow' && u.a.t === 'add' && isC(u.b)) { g = u.a; f = Pow(X(), u.b); }
+      else if (u.t === 'div' && u.a.t === 'n' && qone(u.a.q) && u.b.t === 'add') { g = u.b; f = Div(N(1), X()); }
+      else if (u.t === 'div' && u.a.t === 'n' && qone(u.a.q) && u.b.t === 'pow' && u.b.a.t === 'fn' && u.b.a.f === 'cos' && u.b.b.t === 'n' && u.b.b.q[0] === 2 && u.b.b.q[1] === 1) { g = u.b.a.a; f = Div(N(1), Pow(Fn('cos', X()), N(2))); }
+      const a = g && linOf(g);
+      return a && antider(f, true) ? { f, g, a } : null;
+    }
+    function antider(u, plain) {
+      if (isC(u)) return u.t === 'n' && qone(u.q) ? X() : Mul([u, X()]);
+      if (u.t === 'x') return Div(Pow(X(), N(2)), N(2));
+      if (u.t === 'pow' && u.a.t === 'x' && u.b.t === 'n') { const n1 = qa(u.b.q, [1, 1]); if (qz(n1)) return Fn('ln', Fn('abs', X())); return n1[1] === 1 && n1[0] > 0 ? Div(Pow(X(), N(n1)), N(n1)) : Mul([N(qd([1, 1], n1)), Pow(X(), N(n1))]); }
+      if (u.t === 'div' && u.a.t === 'n' && qone(u.a.q) && u.b.t === 'x') return Fn('ln', Fn('abs', X()));
+      if (u.t === 'fn' && u.a.t === 'x') { const T = { sin: () => Neg(Fn('cos', X())), cos: () => Fn('sin', X()), sqrt: () => Mul([N([2, 3]), Pow(X(), N([3, 2]))]) }[u.f]; if (T) return T(); }
+      if (u.t === 'pow' && u.a.t === 'e' && u.b.t === 'x') return u;
+      if (u.t === 'pow' && isC(u.a) && u.b.t === 'x') return Div(u, Fn('ln', u.a));
+      if (u.t === 'div' && u.a.t === 'n' && qone(u.a.q) && u.b.t === 'pow' && u.b.a.t === 'fn' && u.b.a.f === 'cos' && u.b.a.a.t === 'x' && u.b.b.t === 'n' && u.b.b.q[0] === 2 && u.b.b.q[1] === 1) return Fn('tan', X());
+      if (plain) return null;
+      const lc = linComp(u);
+      if (lc) return Mul([N(qd([1, 1], lc.a)), subNode(antider(lc.f, true), 'x', lc.g)]);
+      return null;
+    }
+    function partsOf(u) {
+      const isXn = (f) => f.t === 'x' || (f.t === 'pow' && f.a.t === 'x' && f.b.t === 'n' && f.b.q[1] === 1 && f.b.q[0] >= 2 && f.b.q[0] <= 3);
+      const dXn = (f) => (f.t === 'x' ? N(1) : f.b.q[0] === 2 ? Mul([N(2), X()]) : Mul([N(f.b.q[0]), Pow(X(), N(f.b.q[0] - 1))]));
+      const lnx = (f) => f.t === 'fn' && f.f === 'ln' && f.a.t === 'x';
+      const why = (f, gd) => trf('Integration by parts: ∫ f g′ dx = f g − ∫ f′ g dx, with f = {0} and g′ = {1}', '部分積分：∫ f g′ dx = f g − ∫ f′ g dx（f = {0}、g′ = {1}）', show(f), show(gd));
+      if (lnx(u)) return [Add([Mul([X(), Fn('ln', X())]), Neg(Ig(N(1)))]), why(u, N(1)) + tr(' (x · 1/x = 1)', '（x · 1/x = 1）')];
+      if (u.t !== 'mul' || u.a.length !== 2) return null;
+      let [p, e] = u.a;
+      if (!isXn(p)) [p, e] = [e, p];
+      if (!isXn(p)) return null;
+      if (lnx(e)) {
+        const n = p.t === 'x' ? 1 : p.b.q[0], gx = Div(Pow(X(), N(n + 1)), N(n + 1));
+        return [Add([Mul([gx, Fn('ln', X())]), Neg(Ig(n === 1 ? Mul([N([1, 2]), X()]) : Mul([N([1, n + 1]), Pow(X(), N(n))])))]), why(e, p)];
+      }
+      const ok = (e.t === 'pow' && e.a.t === 'e' && (e.b.t === 'x' || linOf(e.b))) || (e.t === 'fn' && (e.f === 'sin' || e.f === 'cos') && (e.a.t === 'x' || linOf(e.a)));
+      const g = ok && antider(e);
+      if (!g) return null;
+      const inner = tidy(Mul([dXn(p), g])), r = negTerm(inner);
+      return [Add([tidy(Mul([p, g])), r ? Ig(r) : Neg(Ig(inner))]), why(p, e)];
+    }
+    // the first ∫ that needs a rule, with the rule applied: [node, why] or null (every ∫ is in the table)
+    const noNeg2 = (n) => (n.t === 'neg' && n.a.t === 'neg' ? noNeg2(n.a.a) : mapKids(n, noNeg2));
+    function intRule(n) {
+      let why = null;
+      const rule = (u) => {
+        if (u.t === 'add') return [Add(u.a.map((t) => { const p = negTerm(t); return p ? Neg(Ig(p)) : Ig(t); })), tr('Sum and difference: ∫ (f ± g) dx = ∫ f dx ± ∫ g dx', '和・差：∫ (f ± g) dx = ∫ f dx ± ∫ g dx')];
+        if (u.t === 'neg') return [Neg(Ig(u.a)), tr('A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx')];
+        if (u.t === 'mul' && u.a.some(isC) && u.a.some((f) => !isC(f))) return [Mul(u.a.filter(isC).concat([Ig(Mul(u.a.filter((f) => !isC(f))))])), tr('A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx')];
+        if (u.t === 'div' && isC(u.b) && !isC(u.a) && !(u.a.t === 'n')) return [Mul([Div(N(1), u.b), Ig(u.a)]), tr('A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx')];
+        if (u.t === 'div' && u.a.t === 'n' && !qone(u.a.q) && !hasX(u.a)) return [Mul([u.a, Ig(Div(N(1), u.b))]), tr('A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx')];
+        const p = poly(u);
+        if (p && needsExpand(u)) return [Ig(polyNode(p)), tr('Expand the function first', '先に展開する')];
+        const pt = partsOf(u);
+        if (pt) return [pt[0], pt[1]];
+        throw STEPX;
+      };
+      const CF = tr('A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx');
+      const go = (m) => {
+        if (why && why !== CF) return m;
+        if (m.t === 'I') {
+          if (antider(m.a)) return m;
+          if (why === CF) { try { const [r, w] = rule(m.a); return w === CF ? r : m; } catch (e) { if (e === STEPX) return m; throw e; } }
+          const [r, w] = rule(m.a); why = w; return r;
+        }
+        return mapKids(m, go);
+      };
+      const out = go(n);
+      return why ? [noNeg2(out), why] : null;
+    }
+    function intTable(n) {
+      const used = [];
+      const go = (m) => {
+        if (m.t === 'I') { const r = tidy(antider(m.a)); const f = show(m) + ' = ' + show(r); if (used.indexOf(f) < 0) used.push(f); return r; }
+        return mapKids(m, go);
+      };
+      return [go(n), used];
+    }
+    function intSteps(F, a, b) {
+      if (!hasX(F) || size(F) > 30) throw STEPX;
+      const def = a !== undefined;
+      const out = [{ why: def ? trf('The integral to find, from x = {0} to x = {1}', '求める定積分（x = {0} から {1} まで）', show(a), show(b)) : tr('The integral to find', '求める積分'), n: Ig(F), chk: { k: 'I' } }];
+      let fin;
+      // f(ax + b) alone (or a number times it): the substitution u = ax + b, written out
+      const cf = F.t === 'mul' && F.a.length === 2 && isC(F.a[0]) ? [F.a[0], F.a[1]] : F.t === 'neg' ? [N(-1), F.a] : [N(1), F];
+      const lc = cf[0].t === 'n' ? linComp(cf[1]) : null;
+      if (lc) {
+        const k = qd(cf[0].q, lc.a), fu = subNode(lc.f, 'x', U), Fx = antider(lc.f, true);
+        out.push({ why: qone(lc.a) ? trf('Substitution: u = {0}, so du = dx', '置換積分：u = {0} とおくと du = dx', show(lc.g)) : trf('Substitution: u = {0}, so du = {1} dx, dx = du / {1}', '置換積分：u = {0} とおくと du = {1} dx、dx = du / {1}', show(lc.g), qtext(lc.a)), text: 'u = ' + show(lc.g), chk: { k: 'dep' } });
+        out.push({ why: tr('The integral in u', 'u の積分に書きかえる'), n: tidy(Mul([N(k), Iu(fu, lc.g)])), chk: { k: 'I' } });
+        out.push({ why: trf('The table of integrals: {0}', '基本の積分：{0}', show(Iu(fu, lc.g)) + ' = ' + show(tidy(subNode(Fx, 'x', U)))), n: tidy(Mul([N(k), subNode(Fx, 'x', U)])), g: lc.g, chk: { k: 'I' } });
+        fin = tidy(Mul([N(k), subNode(Fx, 'x', lc.g)]));
+        out.push({ why: trf('Put u = {0} back', 'u = {0} を戻す', show(lc.g)), n: fin, chk: { k: 'I' } });
+      } else {
+        let cur = Ig(F);
+        for (let guard = 0; hasI(cur); guard++) {
+          if (guard > 12) throw STEPX;
+          const r = intRule(cur);
+          if (r) { cur = r[0]; out.push({ why: r[1], n: cur, chk: { k: 'I' } }); continue; }
+          const [t, used] = intTable(cur);
+          cur = tidy(t);
+          out.push({ why: trf('The table of integrals: {0}', '基本の積分：{0}', used.join(tr('; ', '、'))), n: cur, chk: { k: 'I' } });
+        }
+        fin = tidy(tidy(cur, true), true);
+        if (show(fin) !== show(cur)) out.push({ why: tr('Simplify', '整理する'), n: fin, chk: { k: 'I' } });
+      }
+      if (!def) { out[out.length - 1].plusC = true; out[out.length - 1].ans = true; return out; }
+      const lim = Add([subNode(fin, 'x', b), Neg(subNode(fin, 'x', a))]);
+      out.push({ why: trf('Put in the limits: F({1}) − F({0}), with F = {2}', '上端と下端を入れる：F({1}) − F({0})（F = {2}）', show(a), show(b), show(fin)), n: lim, chk: { k: 'v', e: ev(lim, null) } });
+      out.push({ why: tr('The value', '値'), text: '', chk: { k: 'vexact', e: ev(lim, null) }, ans: true });
+      return out;
+    }
+    // the derivative of a line of an integral at x = xv, as the engine reads it: a ∫ gives its function; u is put back as g
+    function dval(n, xv, g) {
+      const D = (m) => dval(m, xv, g);
+      if (!hasI(n)) { const m = g ? subNode(n, 'u', g) : n; return hasX(m) ? 'diff(' + ev(m, null) + ',x,1,' + xv + ')' : '(0)'; }
+      switch (n.t) {
+        case 'I': return ev(n.a, xv);
+        case 'Iu': return '(' + ev(subNode(n.a, 'u', n.g), xv) + '*diff(' + ev(n.g, null) + ',x,1,' + xv + '))';
+        case 'add': return '(' + n.a.map(D).join('+') + ')';
+        case 'neg': return '(-' + D(n.a) + ')';
+        case 'mul': { const c = n.a.filter((f) => !hasI(f)), v = n.a.filter(hasI); if (v.length !== 1 || c.some((f) => hasX(f) || hasU(f))) throw STEPX; return '(' + c.map((f) => ev(f, xv)).concat([D(v[0])]).join('*') + ')'; }
+        case 'div': if (hasI(n.b) || hasX(n.b)) throw STEPX; return '(' + D(n.a) + '/' + ev(n.b, xv) + ')';
+      }
+      throw STEPX;
+    }
+    // ---- what to show: { kind: 'lin' | 'quad' | 'diff' | 'frac' | 'expand' | 'factor' | 'int', cmd, head, methods: { name: lines }, order }
     function build(cmd) {
       try {
         if (cmd.kind === 'diff') { if (!fnOk(cmd.F)) return null; return { kind: 'diff', cmd, methods: { diff: deriv(cmd.F) }, order: ['diff'], head: [] }; }
+        const one = (lines) => (lines ? { kind: cmd.kind, cmd, methods: { main: lines }, order: ['main'], head: [] } : null);
+        if (cmd.kind === 'frac') return one(fracSteps(cmd.F));
+        if (cmd.kind === 'expand') return one(expandSteps(cmd.F));
+        if (cmd.kind === 'factor') return one(factorSteps(cmd.F));
+        if (cmd.kind === 'int') return fnOk(cmd.F) ? one(intSteps(cmd.F, cmd.a, cmd.b)) : null;
         const pL = poly(cmd.L), pR = poly(cmd.R);
         if (!pL || !pR) return null;
         const d = padd(pL, pneg(pR)).length - 1;
@@ -7077,16 +7489,17 @@
     // the text of a line, as shown and as kept
     function lineText(L) {
       if (L.text !== undefined) return L.text;
-      if (L.n) return show(L.n);
+      if (L.n) return show(L.n) + (L.plusC ? ' + C' : '');
       return show(L.L) + ' = ' + show(L.R);
     }
-    // (x = 5 is not kept: typed, it defines x)
+    // (x = 5 is not kept: typed, it defines x; ((1.22.0, 8)) a line with ∫ or u in it neither)
     function lineHist(L) {
+      if (L.n && (hasI(L.n) || hasU(L.n))) return null;
       if (L.n) return show(L.n, true);
       if (L.L && L.text === undefined && L.L.t !== 'x') return show(L.L, true) + ' = ' + show(L.R, true);
       return null;
     }
-    return { command, build, lineText, lineHist, ev, show, qtext };
+    return { command, build, lineText, lineHist, ev, show, qtext, dv: (L, xv) => dval(L.n, xv, L.g) };
   })();
   // the expression typed, cut where the engine reads it: { L, R } (the two sides of the equation) or { F } (the function)
   function stepSplit(s, ch) {
@@ -7103,16 +7516,31 @@
   }
   function stepRaw(expr) {
     let s = String(expr || '').trim(), kind = 'eq';
+    // ((1.22.0, 8) integrate(f[, a, b]) and factor(p); an expression without "=": fractions, expanding, factoring; "… to factors")
+    const tf = /\s+(?:to|→)\s+factors?\s*$/i;
+    if (tf.test(s)) { s = s.replace(tf, '').trim(); if (s[0] === '(') { let d = 0, end = -1; for (let i = 0; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')' && --d === 0) { end = i; break; } } if (end === s.length - 1) s = s.slice(1, -1); } return s ? { kind: 'factor', F: s } : null; }
+    const mi = /^(integrate|factor)\s*\(/.exec(s);
+    if (mi && s[s.length - 1] === ')') {
+      const a = stepSplit(s.slice(mi[0].length, -1), ',');
+      if (mi[1] === 'factor') return a.length === 1 && a[0] ? { kind: 'factor', F: a[0] } : null;
+      return a[0] && (a.length === 1 || a.length >= 3) ? Object.assign({ kind: 'int', F: a[0] }, a.length >= 3 ? { a: a[1], b: a[2] } : {}) : null;
+    }
+    if (!/^(solve|diff)\s*\(/.test(s) && stepSplit(s, '=').length === 1) return s ? { kind: 'expr', F: s } : null;
     const m = /^(solve|diff)\s*\(/.exec(s);
     if (m && s[s.length - 1] === ')') {
       let d = 0, end = -1;
       for (let i = m[0].length - 1; i < s.length; i++) { const c = s[i]; if (c === '(' || c === '[' || c === '{') d++; else if ((c === ')' || c === ']' || c === '}') && --d === 0) { end = i; break; } }
       if (end === s.length - 1) { kind = m[1] === 'diff' ? 'diff' : 'eq'; s = stepSplit(s.slice(m[0].length, -1), ',')[0]; }
     }
-    if (kind === 'diff') return s ? { F: s } : null;
+    if (kind === 'diff') return s ? { kind: 'diff', F: s } : null;
     const p = stepSplit(s, '=');
-    return p.length === 2 && p[0] && p[1] ? { L: p[0], R: p[1] } : null;
+    return p.length === 2 && p[0] && p[1] ? { kind: 'eq', L: p[0], R: p[1] } : null;
   }
+  // ((1.22.0, 8) the kind of the steps and the kind of the expression typed go together)
+  const stepFits = (cmd, raw) => !!raw && (cmd.kind === 'eq' ? raw.kind === 'eq' : cmd.kind === 'diff' || cmd.kind === 'int' ? raw.kind === cmd.kind
+    : cmd.kind === 'factor' ? raw.kind === 'factor' || raw.kind === 'expr' : raw.kind === 'expr');
+  // an answer written as a product (factored): (x − 2)(x − 3), x(x + 2), 3(x − 1)²
+  const factoredAnswer = (r) => /\)\s*[(x√]|[x\d]\s*\(|\)\s*[²³]/.test(String(r || '').split(/ [=≈] /)[0]);
   // a line of the history the steps can be written for: { kind, raw } (from the expression as typed; the sheet reads the
   // expression again as the engine reads it)
   const stepJobs = new WeakMap();
@@ -7121,9 +7549,10 @@
     if (stepJobs.has(h) && stepJobs.get(h).expr === h.expr) return stepJobs.get(h).job;
     let job = null;
     if (!h.cut && !h.big && typeof h.result === 'string' && h.result && Number(h.base) === 10 && h.expr && String(h.expr).length <= 200 && !(h.msgs || []).some((m) => m && m.type === 'error')) {
-      const cmd = STEPS.command(h.expr), raw = cmd && stepRaw(h.expr);
-      const b = raw && (cmd.kind === 'diff') === !!raw.F ? STEPS.build(cmd) : null;
-      if (b) job = { kind: b.kind, raw };
+      const want = factoredAnswer(h.result) && !/^\s*factor\s*\(/.test(h.expr) ? 'factor' : undefined;
+      const cmd = STEPS.command(h.expr, want), raw = cmd && stepRaw(h.expr);
+      const b = raw && stepFits(cmd, raw) ? STEPS.build(cmd) : null;
+      if (b) job = { kind: b.kind, raw, want };
     }
     stepJobs.set(h, { expr: h.expr, job });
     return job;
@@ -7155,6 +7584,7 @@
   const STEP_PTS = ['0.37', '1.29', '-0.71', '2.63', '-1.43', '0.83', '1.91', '-2.17'];
   async function stepCheck(job, lines, live) {
     const raw = job.raw, diff = job.kind === 'diff';
+    if (job.kind === 'frac' || job.kind === 'expand' || job.kind === 'factor' || job.kind === 'int') return stepCheck2(job, lines, live);
     const at = (e) => (diff ? null : `replace((${raw.L}) - (${raw.R}), x, ${e})`);
     let pts = [], ref = [];
     if (diff) {
@@ -7212,6 +7642,45 @@
     }
     return ok;
   }
+  // ((1.22.0, 8) the lines of a fraction (its value), of expanding and factoring (the values at five x), of an integral (the derivative
+  // of each line at three x against the function under ∫; for a definite integral, the value against the engine's)
+  async function stepCheck2(job, lines, live) {
+    const raw = job.raw, close = (v, w) => !!v && !!w && Math.abs(v.re - w.re) + Math.abs(v.im - w.im) <= 1e-9 * Math.max(1, Math.abs(w.re));
+    let pts = [], ref = [], refV = null;
+    if (job.kind === 'frac') { [refV] = await stepValues([raw.F]); if (!refV) return null; }
+    else if (job.kind === 'int') {
+      const vs = await stepValues(STEP_PTS.map((p) => `replace(${raw.F}, x, ${p})`));
+      vs.forEach((v, j) => { if (v && v.im === 0 && pts.length < 3) { pts.push(STEP_PTS[j]); ref.push(v); } });
+      if (pts.length < 3) return null;
+      if (raw.a !== undefined) { [refV] = await stepValues([`integrate(${raw.F}, ${raw.a}, ${raw.b})`]); if (!refV) return null; }
+    } else {
+      pts = STEP_PTS.slice(0, 5);
+      ref = await stepValues(pts.map((p) => `replace(${raw.F}, x, ${p})`));
+      if (ref.some((v) => !v)) return null;
+    }
+    const ok = [];
+    for (let j = 0; j < lines.length; j++) {
+      if (!live()) return null;
+      const L = lines[j], c = L.chk;
+      let good = false;
+      try {
+        if (c.k === 'same') { const [v] = await stepValues([STEPS.ev(L.n, null)]); good = close(v, refV); }
+        else if (c.k === 'f') { const vs = await stepValues(pts.map((p) => STEPS.ev(L.n, p))); good = vs.every((v, t) => close(v, ref[t])); }
+        else if (c.k === 'I') { const vs = await stepValues(pts.map((p) => STEPS.dv(L, p))); good = vs.every((v, t) => close(v, ref[t])); }
+        else if (c.k === 'v') { const [v] = await stepValues([c.e]); good = close(v, refV); }
+        else if (c.k === 'val') { const [v] = await stepValues([c.e]); good = !!v && Math.abs(v.re - c.v) + Math.abs(v.im) <= 1e-9; }
+        else if (c.k === 'dep') good = j > 0 && ok[j - 1];
+        else if (c.k === 'vexact') {
+          const [v] = await stepValues([c.e]);
+          const r = await Bridge.send('calc', { expr: c.e, opts: Object.assign(engineOpts(), { approx: 'auto', fraction: 'auto', grouping: false, base: 10, angle: 'rad', notation: 'auto' }), timeout: 4000 });
+          good = close(v, refV) && !!(r && r.ok && r.result && !r.timeout);
+          if (good) L.text = String(r.result).replace(/ \+ C$/, '');
+        }
+      } catch (e) { good = false; }
+      ok.push(good);
+    }
+    return ok;
+  }
   // ---- the sheet of the steps: the lines one at a time; for a quadratic equation, its three ways
   let stepSeq = 0;
   async function openSteps(h) {
@@ -7239,16 +7708,18 @@
     // the engine's reading ("parsed": × and the parentheses written out), read again here
     const r0 = await Bridge.send('calc', { expr: h.expr, opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 4000 });
     if (!live()) return;
-    const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed)) || STEPS.command(h.expr);
+    const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || STEPS.command(h.expr, job.want);
     const built = cmd && STEPS.build(cmd);
     if (!built) { msg.textContent = tr('The steps could not be written for this expression', 'この式の途中式は出せませんでした'); return; }
     // ((1.18.0, 11-30 06:43) the same calculation at once: solve(…) or diff(…), its key and the card of its math)
-    sh.insertBefore(howRow(job.raw.F ? 'diff(' + job.raw.F + ')' : 'solve(' + job.raw.L + ' = ' + job.raw.R + ')', keyWhere(job.raw.F ? 'd/dx' : 'solve'),
-      ({ lin: 'eqlin', quad: 'quad', diff: 'diff' })[built.kind]), row1);
+    const R = job.raw;
+    const how = R.kind === 'diff' ? ['diff(' + R.F + ')', 'd/dx'] : R.kind === 'eq' ? ['solve(' + R.L + ' = ' + R.R + ')', 'solve']
+      : R.kind === 'int' ? [R.a !== undefined ? 'integrate(' + R.F + ', ' + R.a + ', ' + R.b + ')' : 'integrate(' + R.F + ')', R.a !== undefined ? '∫ₐᵇ' : '∫'] : [R.F, built.kind === 'frac' ? 'a/b' : ''];
+    sh.insertBefore(howRow(how[0], how[1] ? keyWhere(how[1]) : '', ({ lin: 'eqlin', quad: 'quad', diff: 'diff', int: 'int', frac: 'frac', expand: 'expand', factor: 'expand' })[built.kind]), row1);
     const NAMES = { factor: tr('Factoring', '因数分解'), formula: tr('Quadratic formula', '解の公式'), complete: tr('Completing the square', '平方完成') };
     const cache = {};
     let way = built.order[0], vis = [], shown = 0;
-    const deg = job.kind === 'diff' && h.angle && h.angle !== 'rad' && /\b(?:sin|cos|tan)\b/.test(h.expr);
+    const deg = (job.kind === 'diff' || job.kind === 'int') && h.angle && h.angle !== 'rad' && /\b(?:sin|cos|tan)\b/.test(h.expr);
     function render() {
       list.textContent = '';
       for (let j = 0; j < shown; j++) list.append(item(vis[j]));
@@ -7280,7 +7751,9 @@
       shown = 1;
       render();
       msg.textContent = (deg ? tr('Derivatives are worked out in radians (in degrees each derivative of sin, cos and tan has a factor π/180). ', '微分は角度をラジアンで考えます（度のままだと sin・cos・tan の微分に π/180 が付きます）。') : '')
-        + tr('Each line was checked with the engine, with values put in for x', '各行は、x に値を入れてエンジンで確かめてあります')
+        + (job.kind === 'frac' ? tr('Each line was checked with the engine: it has the value of the expression typed', '各行は、元の式と同じ値になることをエンジンで確かめてあります')
+          : job.kind === 'int' ? tr('Each line was checked with the engine: its derivative, with values put in for x, is the function under ∫', '各行は、x に値を入れて、その導関数が ∫ の中の関数になることをエンジンで確かめてあります')
+            : tr('Each line was checked with the engine, with values put in for x', '各行は、x に値を入れてエンジンで確かめてあります'))
         + (left ? trf(' ({0} lines that could not be checked are left out)', '（確かめられなかった {0} 行は出していません）', left) : '');
       for (const b of [bNext, bAll, bKeep, bNotes]) b.disabled = false;
     }
