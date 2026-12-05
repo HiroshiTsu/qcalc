@@ -2,6 +2,23 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.22.0, 3) the table of values of a function of x
+    "Table of values": "數值表",
+    "The step must not be 0": "間隔不可為 0",
+    "With this step the end is never reached: change the sign of the step": "以這個間隔到不了終點：請改變間隔的正負號",
+    "At most {0} rows: make the step larger or the range smaller": "最多 {0} 列：請加大間隔或縮小範圍",
+    "The start, the end and the step must be numbers (π/6 and the like can be used)": "起點、終點和間隔必須是數（也可用 π/6 等）",
+    "From x =": "x 起點",
+    "Into the notes as a table": "放進計算筆記的表格",
+    "Draw as points": "在圖上畫成點",
+    "Into the statistics": "放進統計",
+    "There is no value to draw": "沒有可畫的值",
+    "There is no value to use": "沒有可用的值",
+    "Values of {0}": "{0} 的值",
+    "Up to {0} rows. The start, the end and the step can be decimals or values such as π/6; \"—\": no real value there": "最多 {0} 列。起點、終點和間隔可用小數或 π/6 等值；「—」表示該點沒有實數值",
+    "Enter a function of x": "請輸入 x 的式子",
+    "{0} rows": "{0} 列",
+    "no real value": "沒有實數值",
     // (1.22.0, 2) Copy as LaTeX in the menu of a line of the history
     "Copy as LaTeX": "以 LaTeX 複製",
     "Copied as LaTeX": "已以 LaTeX 複製",

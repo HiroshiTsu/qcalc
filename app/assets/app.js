@@ -5415,7 +5415,7 @@
     const gsrc = [insertText(h), h.expr].find((s) => s && graphRoute(s)) || null, groute = gsrc ? graphRoute(gsrc) : null;
     const gItem = groute ? ['g-plot', graphLabel(groute)] : null;
     const more = fx ? [['f-diff', tr('Differentiate', '微分する')], ['f-int', tr('Integrate', '積分する')],
-      gItem || ['f-plot', tr('Draw a graph', 'グラフにする')], ['f-subst', tr('Substitute a value for x', 'x に値を代入する')],
+      gItem || ['f-plot', tr('Draw a graph', 'グラフにする')], ['f-table', tr('Table of values', '値の表')], ['f-subst', tr('Substitute a value for x', 'x に値を代入する')],
       ['f-solve', tr('Solve = 0 for x', '= 0 として x を求める')]] : [];
     if (!fx && gItem && !(groute.kind === 'points' && !h.cut && insertText(h) && parseMatrix(insertText(h)))) more.push(gItem);
     // a matrix result: edit it and calculate with it in the matrix form
@@ -5454,6 +5454,7 @@
     else if (a === 'g-plot') graphOf(gsrc);
     else if (a === 'f-solve') openForm('solve', { eqs: [fx + ' = 0'] });
     else if (a === 'f-subst') openForm('subst', { f: fx, focus: 'a' });
+    else if (a === 'f-table') openValueTable(fx);
     else if (a === 'details') openDetails(h);
     else if (a === 'whole') openWhole(h);
     else if (a === 'copy-res') { copyText(copyResultText(h)); reviewMoment('copy'); } // ((1.17.0, item 2) a moment that worked: the review)
@@ -5539,14 +5540,15 @@
     }
     const fx = functionOfX(h);
     if (fx) {
-      const out = [D, { id: 'graph', label: tr('Graph', 'グラフ') }];
+      // ((1.22.0, 3) the table of values after the graph)
+      const out = [D, { id: 'graph', label: tr('Graph', 'グラフ') }, { id: 'vtable', label: tr('Table of values', '値の表') }];
       const poly = POLY_X.test(fx);
       if (poly) out.push(/\)\s*(?:[(\^×*·²³⁴⁵⁶⁷⁸⁹]|$)/u.test(fx) ? { id: 'expand', label: tr('Expand', '展開'), expr: fx, opts: { structuring: 'expand' }, note: tr('Expanded', '展開') } : { id: 'factor', label: tr('Factor', '因数分解'), expr: `(${fx}) to factors` });
       else out.push({ id: 'taylor', label: tr('Taylor', 'テイラー展開'), expr: `taylor(${fx}, x, 0, 5)` });
       out.push({ id: 'diff', label: tr('Derivative', '微分'), expr: `diff(${fx})` }, { id: 'int', label: tr('Integral', '積分'), expr: `integrate(${fx})` },
         { id: 'solve', label: tr('Solve = 0', '= 0 を解く'), expr: `solve(${fx} = 0)` });
       if (sj) { out.splice(1, 0, STEP); out.splice(out.findIndex((s) => s.id === 'int'), 1); }
-      return out.slice(0, 6);
+      return out.slice(0, 7); // ((1.22.0) 7 with the table of values: the row scrolls sideways)
     }
     if (outerParens(t) && UNIT_RES.test(t.slice(1, -1))) t = t.slice(1, -1);
     // ((1.17.0, item 6 of the list, the owner's choice of 11-29 00:30) money: to "Split the bill" and "Price: discount and tax"
@@ -5608,6 +5610,7 @@
     if (s.id === 'details') { openDetails(h); return; }
     if (s.id === 'steps') { openSteps(h); return; }
     if (s.id === 'graph') { const fx = functionOfX(h); if (fx && !(await graphOf(fx))) openPlotWith(fx); return; }
+    if (s.id === 'vtable') { const fx = functionOfX(h); if (fx) openValueTable(fx); return; }
     if (s.id === 'convert') { await convertWith(h); return; }
     if (s.id === 'split') { toolWith('split', { total: decSign(s.money.v) }, openSplitTool); return; }
     if (s.id === 'price') { toolWith('price', { price: decSign(s.money.v) }, openPriceTool); return; }
@@ -5636,6 +5639,157 @@
     const row = el('div', { class: 'h-steps', role: 'group', 'aria-label': tr('Next steps', '次の操作') });
     for (const s of steps) row.append(tapButton({ class: 'step-chip', text: s.label, 'data-step': s.id }, () => runStep(h, s)));
     item.after(row);
+  }
+  // ((1.22.0, the owner's choice of 12-05, 3) The table of values of a function of x: from a start to an end by a step, x and f(x),
+  // each value worked out by the engine with the settings of now (= exact as now, ≈ an approximation; the number format of the
+  // screen). A point without a real value (1/x at 0, √x below 0, ln 0) shows "—" and says so. At most VT_MAX rows. Then: Copy as a
+  // table (for a spreadsheet: the decimal of a value that has both), into the notes as a table (QCalc Pro, as the tables of the
+  // notes), drawn as points, into the statistics (x and y), saved as CSV (QCalc Pro, as the tables of the tools). Free.
+  // The start, end and step: decimals (worked out here, exactly), or expressions such as π/6 (worked out by the engine).
+  const VT_MAX = 201;
+  function vtDec(t) {
+    const m = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(String(t).replace(/[\s  ]/g, '').replace(/−/g, '-'));
+    if (!m || (!m[2] && !m[3])) return null;
+    const f = m[3] || '';
+    return { n: BigInt((m[1] === '-' ? '-' : '') + ((m[2] || '0') + f).replace(/^0+(?=\d)/, '')), d: f.length };
+  }
+  const vtScale = (v, d) => v.n * 10n ** BigInt(d - v.d);
+  function vtText(n, d) {
+    const neg = n < 0n, a = (neg ? -n : n).toString().padStart(d + 1, '0');
+    let t = d ? a.slice(0, -d) + '.' + a.slice(-d) : a;
+    if (d) t = t.replace(/0+$/, '').replace(/\.$/, '');
+    return (neg && t !== '0' ? '-' : '') + t;
+  }
+  // the x values in the engine's form, or { msg }
+  async function vtXs(A, B, St) {
+    const a = vtDec(A), b = vtDec(B), st = vtDec(St);
+    if (a && b && st) {
+      const d = Math.max(a.d, b.d, st.d), na = vtScale(a, d), nb = vtScale(b, d), ns = vtScale(st, d);
+      if (ns === 0n) return { msg: tr('The step must not be 0', 'きざみは 0 以外にしてください'), bad: 'step' };
+      const span = nb - na;
+      if (span !== 0n && (span < 0n) !== (ns < 0n)) return { msg: tr('With this step the end is never reached: change the sign of the step', 'このきざみでは終わりに届きません。きざみの符号を変えてください'), bad: 'step' };
+      const n = span / ns + 1n;
+      if (n > BigInt(VT_MAX)) return { msg: trf('At most {0} rows: make the step larger or the range smaller', '行は {0} 行までです。きざみを大きくするか、範囲を狭くしてください', VT_MAX), bad: 'step' };
+      const xs = [];
+      for (let k = 0n; k < n; k++) xs.push(vtText(na + k * ns, d));
+      return { xs, exact: true };
+    }
+    // (expressions: π/6 and the like)
+    const [na, nb, ns] = [await numValue(A), await numValue(B), await numValue(St)];
+    if (![na, nb, ns].every(Number.isFinite)) return { msg: tr('The start, the end and the step must be numbers (π/6 and the like can be used)', '始め・終わり・きざみは数にしてください（π/6 なども使えます）') };
+    if (ns === 0) return { msg: tr('The step must not be 0', 'きざみは 0 以外にしてください'), bad: 'step' };
+    const q = (nb - na) / ns;
+    if (q < -1e-9) return { msg: tr('With this step the end is never reached: change the sign of the step', 'このきざみでは終わりに届きません。きざみの符号を変えてください'), bad: 'step' };
+    const n = Math.floor(q + 1e-9) + 1;
+    if (n > VT_MAX) return { msg: trf('At most {0} rows: make the step larger or the range smaller', '行は {0} 行までです。きざみを大きくするか、範囲を狭くしてください', VT_MAX), bad: 'step' };
+    const xs = [];
+    for (let k = 0; k < n; k++) xs.push(k ? `(${A}) + ${k} × (${St})` : `${A}`);
+    return { xs, exact: false };
+  }
+  // a value of f: { shown, copy, num } (shown as in the history: ≈ for an approximation; num for the graph and the statistics), or
+  // { none: true } when there is no real value there
+  async function vtValue(f, x) {
+    const r = await Bridge.send('calc', { expr: `(${f}) where x = (${x})`, opts: engineOpts(), timeout: 4000 });
+    const msgs = (r && r.messages) || [];
+    const t = r && r.ok ? String(r.result || '') : '';
+    if (!t || r.timeout || msgs.some((m) => m.type === 'error' || /division by zero|undefined/i.test(m.text || '')) || /∞|undefined|nan|\/ 0\b/i.test(t) ||
+      /(^|[^\p{L}_])i($|[^\p{L}_])/u.test(t) || /(^|[^\p{L}_])x($|[^\p{L}_])/u.test(t)) return { none: true };
+    const shown = resultText(r).replace(/^= /, '');
+    const plain = (v) => ungroupText(displayText(v)).trim();
+    const ap = t.split(/ [≈=] /);
+    const copy = plain(ap[ap.length - 1].replace(/^≈\s*/, ''));
+    const num = Number(numberPart(t));
+    return { shown, copy, num };
+  }
+  function openValueTable(fx) {
+    const p = panel('vtable', tr('Table of values', '値の表'), (p) => {
+      const saved = store.get('qalc.tool.vtable', null) || {};
+      const field = (k, label, def, wide) => {
+        const inp = el('input', { inputmode: wide ? 'text' : 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': label });
+        inp.value = typeof saved[k] === 'string' ? saved[k] : decSign(def);
+        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); if (k !== 'f') store.set('qalc.tool.vtable', { a: p.in.a.value, b: p.in.b.value, step: p.in.step.value }); p.status.textContent = tr('Calculating…', '計算中…'); p.msg.textContent = ''; run(); });
+        inp.addEventListener('focus', () => inp.select());
+        return [el('label', { class: 'geo-size' + (wide ? ' vt-f' : ''), 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp), inp];
+      };
+      const [rf, inF] = field('f', 'f(x) =', '', true), [ra, inA] = field('a', tr('From x =', 'x の始め'), '-5'), [rb, inB] = field('b', tr('To', '終わり'), '5'), [rs, inS] = field('step', tr('Step', 'きざみ'), '1');
+      p.in = { f: inF, a: inA, b: inB, step: inS };
+      const msg = el('div', { class: 'geo-msg', role: 'alert' });
+      p.msg = msg;
+      const status = el('div', { class: 'vt-status', 'aria-live': 'polite' });
+      p.status = status;
+      const head = el('tr', {}, el('th', { text: 'x' }), el('th', { text: 'f(x)' }));
+      const tbody = el('tbody');
+      const tbl = el('table', { class: 'tool-tbl vt-tbl' }, el('thead', {}, head), tbody);
+      p.rows = [];
+      // (for a spreadsheet: "-" as the minus sign)
+      const tablePart = () => ({ head: ['x', inF.value.trim() || 'f(x)'], rows: p.rows.map((r) => [r.xCopy, r.v.none ? '' : r.v.copy].map((c) => String(c).replace(/−/g, '-'))) });
+      const numRows = async () => {
+        const out = [];
+        for (const r of p.rows) {
+          if (r.v.none) continue;
+          const x = Number.isFinite(r.xNum) ? r.xNum : await numValue(r.x), y = Number.isFinite(r.v.num) ? r.v.num : await numValue(r.v.copy ? toInternal(r.v.copy) : 'nan');
+          if (Number.isFinite(x) && Number.isFinite(y)) out.push([x, y]);
+        }
+        return out;
+      };
+      const proMark = (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : '');
+      const btns = el('div', { class: 'tool-tbl-btns vt-btns' },
+        tapButton({ class: 'btn', text: tr('Copy as a table', '表としてコピー') }, () => { const t = tablePart(); copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); reviewMoment('tool'); }),
+        tapButton({ class: 'btn', text: tr('Into the notes as a table', '計算メモの表へ') + proMark('notes_table') }, async () => {
+          const t = tablePart();
+          const np = openNotesTool();
+          if (np.importLines) await np.importLines({ lines: [t.head].concat(t.rows).map((r) => r.join(', ')), csv: 'first', rows: [t.head].concat(t.rows), title: trf('Values of {0}', '{0} の値', t.head[1]), name: '', direct: 'table' });
+        }),
+        tapButton({ class: 'btn', text: tr('Draw as points', 'グラフに点で描く') }, async () => {
+          const pts = await numRows();
+          if (!pts.length) { toast(tr('There is no value to draw', '描ける値がありません'), 2200); return; }
+          openPlotWith([], { points: pts.map(([x, y]) => ({ x, y })) });
+        }),
+        tapButton({ class: 'btn', text: tr('Into the statistics', '統計へ') }, () => {
+          const rows = p.rows.filter((r) => !r.v.none).map((r) => [decSign(r.x0), r.v.copy]).slice(0, STAT_MAX);
+          if (!rows.length) { toast(tr('There is no value to use', '使える値がありません'), 2200); return; }
+          statsWith({ cols: 2, rows, mode: 'data' });
+        }),
+        tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + proMark('tables') }, () => { const t = tablePart(); saveTableCsv({ head: t.head, rows: t.rows, name: 'values', title: tr('Table of values', '値の表') }); }));
+      const note = el('div', { class: 'form-hint', text: trf('Up to {0} rows. The start, the end and the step can be decimals or values such as π/6; "—": no real value there', '{0} 行まで。始め・終わり・きざみは小数のほか π/6 なども使えます。「—」はその点に実数の値がないことを表します', VT_MAX) });
+      p.body.append(el('div', { class: 'tool-fields vt-fields' }, rf, ra, rb, rs), msg, status, el('div', { class: 'tool-table' }, el('div', { class: 'tbl-wrap vt-wrap' }, tbl)), btns, note);
+      let seq = 0;
+      const run = debounce(async () => {
+        const my = ++seq, live = () => my === seq && panelStack.indexOf(p) >= 0;
+        msg.textContent = ''; status.textContent = '';
+        const f = normalizeExpr(inF.value);
+        if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !/(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(f)) { msg.textContent = tr('Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        const X = await vtXs(toInternal(inA.value).trim(), toInternal(inB.value).trim(), toInternal(inS.value).trim());
+        if (!live()) return;
+        if (X.msg) { msg.textContent = X.msg; if (X.bad && p.in[X.bad]) p.in[X.bad].setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        tbody.textContent = ''; p.rows = []; btns.hidden = true;
+        for (let i = 0; i < X.xs.length; i++) {
+          status.textContent = trf('Calculating {0} / {1}', '計算中 {0} / {1}', i + 1, X.xs.length);
+          // (the x of a decimal step: as typed, with "−"; of π/6 and the like: as the engine writes it, = and ≈ as in the history)
+          let xShown = groupText(toDisplay(X.xs[i])).replace(/^-/, '−'), xNum = Number(X.xs[i]), xCopy = decSign(X.xs[i]);
+          if (!X.exact) {
+            const r = await Bridge.send('calc', { expr: X.xs[i], opts: engineOpts(), timeout: 3000 });
+            if (!live()) return;
+            const t = r && r.ok ? String(r.result || '') : '';
+            xShown = t ? resultText(r).replace(/^= /, '') : toDisplay(X.xs[i]);
+            xNum = Number(numberPart(t));
+            xCopy = t ? ungroupText(displayText(t.split(/ [≈=] /).pop().replace(/^≈\s*/, ''))).trim() : String(xNum);
+          }
+          const v = await vtValue(f, X.xs[i]);
+          if (!live()) return;
+          const row = { x: X.xs[i], x0: X.exact ? X.xs[i] : String(xNum), xNum, xCopy, v };
+          p.rows.push(row);
+          tbody.append(el('tr', {}, el('td', { text: xShown }),
+            v.none ? el('td', { class: 'vt-none', text: '—', title: tr('no real value', '実数の値なし'), 'aria-label': tr('no real value', '実数の値なし') }) : el('td', { text: v.shown })));
+        }
+        status.textContent = trf('{0} rows', '{0} 行', X.xs.length);
+        btns.hidden = false;
+      }, 350);
+      p.run = run;
+    });
+    p.in.f.value = toDisplay(fx);
+    p.run();
+    return p;
   }
   // ---- the sheet of details (from "Details" and ⋯ "Details"): rows worked out one after another after it opens
   // ("Calculating…"), each with a short time limit; a row that cannot be had is left out, and closing the sheet stops

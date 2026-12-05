@@ -13,6 +13,23 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.22.0, 3) the table of values of a function of x
+    "Table of values": "Tabla de valores",
+    "The step must not be 0": "El paso no puede ser 0",
+    "With this step the end is never reached: change the sign of the step": "Con este paso nunca se llega al final: cambia el signo del paso",
+    "At most {0} rows: make the step larger or the range smaller": "Como máximo {0} filas: aumenta el paso o reduce el intervalo",
+    "The start, the end and the step must be numbers (π/6 and the like can be used)": "El inicio, el final y el paso deben ser números (se puede usar π/6 y similares)",
+    "From x =": "Desde x =",
+    "Into the notes as a table": "A las notas como tabla",
+    "Draw as points": "Dibujar como puntos",
+    "Into the statistics": "A la estadística",
+    "There is no value to draw": "No hay valores para dibujar",
+    "There is no value to use": "No hay valores que usar",
+    "Values of {0}": "Valores de {0}",
+    "Up to {0} rows. The start, the end and the step can be decimals or values such as π/6; \"—\": no real value there": "Hasta {0} filas. El inicio, el final y el paso pueden ser decimales o valores como π/6; «—»: ahí no hay valor real",
+    "Enter a function of x": "Escribe una función de x",
+    "{0} rows": "{0} filas",
+    "no real value": "sin valor real",
     // (1.22.0, 2) Copy as LaTeX in the menu of a line of the history
     "Copy as LaTeX": "Copiar como LaTeX",
     "Copied as LaTeX": "Copiado como LaTeX",

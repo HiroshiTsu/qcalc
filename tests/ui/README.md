@@ -12,6 +12,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-histshade.js` | The thin shadow at the top of the history: none at its top, there when it is scrolled down (by 1 px already), after an answer; drawn only in the top 8 px of the history, over its whole width; seen and thin in the standard look (light and dark) and in the six themes; at 360 × 640, 360 × 780, 411 × 891, sideways, on a tablet with two columns (not over the keys) and with the phone's text at 200 %; the class changes only when the history leaves its top or comes back (SH01–SH05). |
 | `test-natdef122.js` | (1.22.0) The natural display (fractions, roots and powers in boxes) on for a new phone, off for a phone with settings or a history from before; the line on the first screen that leads to its setting; with it on, the examples, xʸ and fractions, `#n`, pasting, units with `to` and a line edited in place. The tests written before 1.22.0 type on one line: they write the setting `natural: false` (or settings of their own) |
 | `test-latex122.js` | (1.22.0) "Copy as LaTeX" in the menu of a line of the history: fractions, roots, an integral, = and ≈ as shown, matrices, units as `\mathrm{…}`, the decimal comma as `{,}`; no command that only the screen knows, braces balanced |
+| `test-vtable122.js` | (1.22.0) The table of values of a function of x: from the next steps and the menu of a line; the values as in the history (= and ≈); "—" where there is no real value; decimal steps exactly and steps such as π/6; at most 201 rows; copy as a table, the notes, the graph as points, the statistics, CSV (QCalc Pro); German at 360 px |
 
 ## Running them
 
@@ -38,6 +39,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-histshade.js` | 履歴の上の端の薄い影。履歴がいちばん上にあるときは出ず、少しでも（1 px）下に動いたら出る。計算のあとも出る。影は履歴の上の 8 px だけで、履歴の幅いっぱい。スタンダード（ライト・ダーク）と Pro の 6 つのテーマで、見えて、濃すぎない。360 × 640、360 × 780、411 × 891、横向き、タブレットの 2 列（キーの上には出ない）、文字 200 %。クラスが変わるのは、履歴がいちばん上を離れたときと戻ったときだけ（SH01〜SH05）。 |
 | `test-natdef122.js` | （1.22.0）自然表示（分数・根号・べきを箱で入れる）が、新しく入れた電話ではオン、前の版の設定や履歴がある電話ではそのまま（オフ）。最初の画面の、設定へ行く 1 行。オンのときの例・xʸ と分数・`#n`・貼り付け・`to` の単位・履歴の行の直し。1.22.0 より前の試験は 1 行で入れるので、設定に `natural: false`（または自分の設定）を書きます |
 | `test-latex122.js` | （1.22.0）履歴の行のメニューの「LaTeX でコピー」。分数・根号・積分、表示どおりの = と ≈、行列、単位は `\mathrm{…}`、小数点の「,」は `{,}`。画面だけで使う命令がなく、かっこの数が合うこと |
+| `test-vtable122.js` | （1.22.0）x の式の値の表。次の操作と行のメニューから開く。値は履歴と同じ（= と ≈）、実数の値のない点は「—」、小数のきざみは正確に、π/6 のようなきざみも。201 行まで。表としてコピー・計算メモ・グラフの点・統計・CSV（QCalc Pro）。ドイツ語の 360 px |
 
 ## 動かし方
 

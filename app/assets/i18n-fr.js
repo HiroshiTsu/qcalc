@@ -1,6 +1,23 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (1.22.0, 3) the table of values of a function of x
+    "Table of values": "Tableau de valeurs",
+    "The step must not be 0": "Le pas ne doit pas être 0",
+    "With this step the end is never reached: change the sign of the step": "Avec ce pas, la fin n’est jamais atteinte : change le signe du pas",
+    "At most {0} rows: make the step larger or the range smaller": "Au plus {0} lignes : augmente le pas ou réduis l’intervalle",
+    "The start, the end and the step must be numbers (π/6 and the like can be used)": "Le début, la fin et le pas doivent être des nombres (π/6 et autres possibles)",
+    "From x =": "De x =",
+    "Into the notes as a table": "Dans les notes en tableau",
+    "Draw as points": "Tracer en points",
+    "Into the statistics": "Vers les statistiques",
+    "There is no value to draw": "Aucune valeur à tracer",
+    "There is no value to use": "Aucune valeur utilisable",
+    "Values of {0}": "Valeurs de {0}",
+    "Up to {0} rows. The start, the end and the step can be decimals or values such as π/6; \"—\": no real value there": "Jusqu’à {0} lignes. Le début, la fin et le pas peuvent être des décimaux ou des valeurs comme π/6 ; « — » : pas de valeur réelle en ce point",
+    "Enter a function of x": "Saisis une fonction de x",
+    "{0} rows": "{0} lignes",
+    "no real value": "pas de valeur réelle",
     // (1.22.0, 2) Copy as LaTeX in the menu of a line of the history
     "Copy as LaTeX": "Copier en LaTeX",
     "Copied as LaTeX": "Copié en LaTeX",

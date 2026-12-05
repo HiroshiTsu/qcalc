@@ -1800,6 +1800,11 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .tool-tbl th, .tool-tbl td { padding: 6px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
 .tool-tbl th { background: var(--surface-2); position: sticky; top: 0; }
 .tool-tbl-btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+/* ((1.22.0, 3) the table of values: the rows scroll under their heading; "—" where there is no real value) */
+.tool-table .vt-wrap { max-height: 56vh; overflow: auto; }
+.vt-tbl td.vt-none { color: var(--muted); text-align: center; }
+.vt-status { color: var(--muted); font-size: 12.5px; min-height: 1.4em; margin: 2px 0 6px; }
+.vt-fields .vt-f input { font-family: var(--mono, ui-monospace, monospace); }
 
 /* the conversion (1.12.0, C2) */
 .conv-row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }

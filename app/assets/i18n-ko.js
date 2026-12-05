@@ -1,6 +1,23 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.22.0, 3) the table of values of a function of x
+    "Table of values": "값의 표",
+    "The step must not be 0": "간격은 0이 아니어야 합니다",
+    "With this step the end is never reached: change the sign of the step": "이 간격으로는 끝에 닿지 않습니다. 간격의 부호를 바꾸세요",
+    "At most {0} rows: make the step larger or the range smaller": "행은 {0}행까지입니다. 간격을 크게 하거나 범위를 좁히세요",
+    "The start, the end and the step must be numbers (π/6 and the like can be used)": "시작·끝·간격은 수여야 합니다(π/6 등도 쓸 수 있습니다)",
+    "From x =": "x 시작",
+    "Into the notes as a table": "계산 메모의 표로",
+    "Draw as points": "그래프에 점으로 그리기",
+    "Into the statistics": "통계로",
+    "There is no value to draw": "그릴 값이 없습니다",
+    "There is no value to use": "쓸 수 있는 값이 없습니다",
+    "Values of {0}": "{0}의 값",
+    "Up to {0} rows. The start, the end and the step can be decimals or values such as π/6; \"—\": no real value there": "{0}행까지. 시작·끝·간격은 소수나 π/6 같은 값도 됩니다. “—”는 그 점에 실수 값이 없다는 뜻입니다",
+    "Enter a function of x": "x의 식을 입력하세요",
+    "{0} rows": "{0}행",
+    "no real value": "실수 값 없음",
     // (1.22.0, 2) Copy as LaTeX in the menu of a line of the history
     "Copy as LaTeX": "LaTeX로 복사",
     "Copied as LaTeX": "LaTeX로 복사했습니다",
