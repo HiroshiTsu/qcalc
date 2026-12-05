@@ -1617,13 +1617,16 @@
     await commit(expr);
     const h = history[history.length - 1];
     if (!h || h === last || !h.result || (h.msgs || []).some((m) => m && m.type === 'error')) return null;
-    return { v: h.result, n: h.n };
+    return { v: h.result, n: h.n, a: !!h.approx }; // (a: an approximation, shown with ≈)
   }
   // the number or expression in the field onto the stack (a plain number as it is, without a line of the history)
   async function rpnTake() {
     const raw = exprEl.value.trim();
     if (!raw) return true;
     if (kept) releaseKept('clear');
+    // ((1.22.0, found while checking the review of 12-06) with the decimal comma "1.5" was taken as 1.5 here, where "=" refuses it)
+    const fp = formatProblem(raw);
+    if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error'; return false; }
     const t = toInternal(raw).replace(/^-/, '−');
     if (/^−?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) { RPN.stack.push({ v: t.replace(/\.$/, '') }); setExpr(''); return true; }
     const it = await rpnWork(raw);
@@ -1684,8 +1687,22 @@
     if (s === undefined) { toast(tr('Nothing to take back', '取り消すものはありません'), 1400); return; }
     RPN.stack = JSON.parse(s); rpnSave(); rpnPaint();
   }
-  // a value as the stack shows it: a number or a fraction as it is (2/3), else its decimal (ln(100) ≈ 4.605…: 4.605…)
-  function rpnShown(v) { const p = String(v).split(/ [=≈] /); return /^[−-]?[\d.]+(?:\/\d+)?$/.test(p[0].replace(/\s/g, '')) ? p[0] : p[p.length - 1]; }
+  // a value as the stack shows it, as its line of the history does ((1.22.0, the review of 12-06): until then the decimal without ≈ and
+  // without the groups of digits): exact, a number or a fraction as it is (7, 5/2 for "5/2 = 2.5"); an approximation, ≈ and its decimal
+  // with the digits of the setting (1/3: ≈ 0.333 333 333 333 333); an exact form that is not a number, as it is when it is short (√2 for
+  // "√2 ≈ 1.414…"), else ≈ and the decimal; the decimal sign and the groups of digits as set. A number typed is shown as typed (grouped)
+  function rpnShown(it) {
+    const h = it.n ? history.find((x) => x && x.n === it.n) : null;
+    const v = String(h ? h.result : it.v);
+    const approx = h ? !!h.approx : !!it.a;
+    const p = v.split(/ [=≈] /), first = p[0].trim(), last = p[p.length - 1].trim();
+    const num = /^[−-]?[\d.]+(?:\/\d+)?$/.test(first.replace(/\s/g, ''));
+    let t;
+    if (h && h.cmp) t = v;
+    else if (p.length > 1) t = num || (first.length <= 16 && / ≈ /.test(v)) ? first : '≈ ' + last;
+    else t = approx ? '≈ ' + v : v;
+    return groupText(displayText(t));
+  }
   let rpnEl = null;
   function rpnPaint() {
     const on = rpnKeys;
@@ -1709,7 +1726,7 @@
       const it = st[n - 1 - i];
       const name = ['X', 'Y', 'Z', 'T'][i];
       rows.append(el('div', { class: 'rpn-row' + (it ? '' : ' empty') }, el('span', { class: 'rpn-l', text: name }),
-        it && it.n ? el('span', { class: 'rpn-n', text: '#' + it.n }) : null, el('span', { class: 'rpn-v', text: it ? displayText(rpnShown(it.v)) : '' })));
+        it && it.n ? el('span', { class: 'rpn-n', text: '#' + it.n }) : null, el('span', { class: 'rpn-v', text: it ? rpnShown(it) : '' })));
     }
     rpnEl.append(rows);
   }
