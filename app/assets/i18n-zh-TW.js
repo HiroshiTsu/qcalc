@@ -2,6 +2,9 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.22.0, 2) Copy as LaTeX in the menu of a line of the history
+    "Copy as LaTeX": "以 LaTeX 複製",
+    "Copied as LaTeX": "已以 LaTeX 複製",
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
     "To type on one line: Settings › Input › Natural display": "想以一行輸入：設定 › 輸入 › 自然顯示",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new

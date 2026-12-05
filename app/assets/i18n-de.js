@@ -1,6 +1,9 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (1.22.0, 2) Copy as LaTeX in the menu of a line of the history
+    "Copy as LaTeX": "Als LaTeX kopieren",
+    "Copied as LaTeX": "Als LaTeX kopiert",
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
     "To type on one line: Settings › Input › Natural display": "Einzeilig eingeben: Einstellungen › Eingabe › Natürliche Anzeige",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new

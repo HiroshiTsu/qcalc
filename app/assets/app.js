@@ -2182,6 +2182,54 @@
     const t = plain(h.result);
     return typeof h.tail === 'string' && h.tail ? t.replace(/…$/, '') + ' … ' + plain(h.tail) : t;
   }
+  // ((1.22.0, the owner's choice of 12-05, 2) a line of the history as LaTeX: the expression and its answer made from the TeX that draws
+  // the math notation (mathview.js), with = and ≈ as shown (= π² − 11/3 ≈ 6.2029: both), the number format of the screen (a decimal
+  // comma as {,}) and the groups of digits as \, ; what the notation cannot read (a date, a text) as \text{…}. Free
+  function latexOf(h) {
+    if (!h || !window.QMath) return '';
+    const fix = (t) => t.replace(/\{\\char"2C\}/g, '{,}');
+    const txt = (t) => '\\text{' + String(t).replace(/[\\{}_^#$%&~]/g, (c) => ({ '\\': '\\textbackslash{}', '~': '\\textasciitilde{}', '^': '\\textasciicircum{}' }[c] || '\\' + c)) + '}';
+    const one = (t) => { const r = QMath.toTeX(t, { nf: NF }); return r ? fix(r.tex) : null; };
+    const disp = toDisplay(h.expr), src0 = normalizeExpr(disp);
+    // (an expression with units and no function: the numbers and \mathrm{units}, "to" as an arrow; otherwise the TeX of the notation)
+    const e = (hasUnits(disp) && !/[\p{L}_]\s*\(/u.test(src0) && unitsTeX(src0, one)) || one(src0) || txt(disp);
+    const shown = displayResult(h);
+    if (h.cmp) return e + ' \\;\\rightarrow\\; ' + txt(shown);
+    // (an answer drawn in math notation, or a number: its TeX; with units: the numbers and \mathrm{units}; else text, as shown)
+    const lines = resultLines(shown).map((l) => {
+      const m = /^\s*([=≈])\s*/.exec(l), lead = m ? (m[1] === '=' ? '= ' : '\\approx ') : '', body = m ? l.slice(m[0].length) : l;
+      const src = mathSource(groupText(body));
+      const parts = splitMatrices(body), mat = parts.length === 1 && typeof parts[0] !== 'string' ? parts[0] : null;
+      const t = mat ? '\\begin{bmatrix}' + mat.rows.map((r) => r.map((x) => one(mathSource(groupText(x))) || txt(x)).join(' & ')).join(' \\\\ ') + '\\end{bmatrix}'
+        : mathResult(body) || /^[−-]?\d[\d\u202f\u2009.]*(?:E[−-]?\d+)?$/.test(src) ? one(src) : hasUnits(body) ? unitsTeX(src, one) : null;
+      return lead + (t || txt(body));
+    });
+    return e + ' ' + lines.join(' ');
+  }
+  // (an answer with units in the engine's form (5000 m, 9.8 m/s², 3 ft + 2 in, 25 °C) as LaTeX; null when something in it is not read)
+  const SUP_TO_DIGIT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
+  const UNIT_SIGNS = { '−': ' - ', '-': ' - ', '+': ' + ', '/': '/', '·': '\\cdot ', '×': '\\times ', '*': '\\cdot ', '(': '(', ')': ')', '°': '^{\\circ}', '%': '\\%', '$': '\\$', '€': '\\text{€}', '£': '\\pounds ', '¥': '\\text{¥}', '₩': '\\text{₩}' };
+  function unitsTeX(src, one) {
+    const conv = String(src).split(/\s+(?:to|→)\s+/);
+    if (conv.length > 2) return null;
+    const outs = [];
+    for (const part of conv) {
+      let out = '';
+      for (const m of part.matchAll(/([−-]?\d[\d\u202f\u2009.]*(?:E[−-]?\d+)?)|([\p{L}µΩ_]+)|([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)|\^\(?([−-]?\d+)\)?|(\s+)|([−\-+/·×*()°%$€£¥₩])|(.)/gu)) {
+        if (m[1]) { const r = one(m[1]); if (!r) return null; out += r; }
+        else if (m[2]) out += '\\mathrm{' + m[2].replace(/µ/g, '\\mu ').replace(/Ω/g, '\\Omega ') + '}';
+        else if (m[3]) out += '^{' + Array.from(m[3]).map((c) => SUP_TO_DIGIT[c]).join('') + '}';
+        else if (m[4]) out += '^{' + m[4].replace('−', '-') + '}';
+        else if (m[5]) out += '\\,';
+        else if (m[6]) out += UNIT_SIGNS[m[6]];
+        else return null;
+      }
+      outs.push(out.replace(/(?<![{^])(?:\\,)?\s*([+-])\s*(?:\\,)?(?=\S)/g, (x, op, i) => (i === 0 ? x : ' ' + op + ' '))
+        .replace(/(?:\\,)?\s*(\\cdot|\\times)\s*(?:\\,)?/g, ' $1 ').replace(/\s+/g, ' ').trim());
+    }
+    return outs.join(' \\;\\rightarrow\\; ');
+  }
+
   // a text as shown without the groups of digits (1,234,567.5 → 1234567.5; 1.234,5 → 1234,5), for the results that are copied
   function ungroupText(t) {
     let x = String(t || '').replace(/(\d)[\u202f\u2009\u00a0](?=\d)/g, '$1');
@@ -5384,7 +5432,9 @@
     const a = await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf(' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300), more.concat([
       ['details', tr('Details', '詳しく見る')],
       ['whole', tr('View whole', '全体を見る')],
-      ['copy-res', tr('Copy result', '結果をコピー')], ['copy-expr', tr('Copy expression', '式をコピー')], ['edit', tr('Edit expression', '式を編集')],
+      ['copy-res', tr('Copy result', '結果をコピー')], ['copy-expr', tr('Copy expression', '式をコピー')],
+      ['copy-tex', tr('Copy as LaTeX', 'LaTeX でコピー')], // ((1.22.0, 2) the expression and its answer, from the TeX of the math notation)
+      ['edit', tr('Edit expression', '式を編集')],
       ['digits', tr('Work it out with other digits', '桁数を変えて計算し直す')],
       ['ins-ans', tr('Insert result', '結果を式に挿入')],
       ['ins-ref', trf('Insert #{0} (this line by its number)', '#{0} を式に入れる（番号でこの行を使う）', h.n)],
@@ -5408,6 +5458,7 @@
     else if (a === 'whole') openWhole(h);
     else if (a === 'copy-res') { copyText(copyResultText(h)); reviewMoment('copy'); } // ((1.17.0, item 2) a moment that worked: the review)
     else if (a === 'copy-expr') copyText(h.expr);
+    else if (a === 'copy-tex') { const t = latexOf(h); if (t) { copyText(t); toast(tr('Copied as LaTeX', 'LaTeX でコピーしました'), 1600); } }
     else if (a === 'edit') startHistEdit(h);
     else if (a === 'digits') recalcWithDigits(h);
     else if (a === 'ins-ans') insertResult(h);
