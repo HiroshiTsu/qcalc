@@ -361,7 +361,7 @@
     angle: 'rad', approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1, time_limit: 20, math_view: true,
     base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect',
     grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, show_units: true, haptics: true, auto_ans: true, auto_rates: true,
-    text_size: 'normal', lang: 'en', theme: 'blue', skin: 'standard', appearance: 'system', numfmt: 'auto', memkeys: false, prog_keys: false, next_steps: true, arg_hints: true,
+    text_size: 'normal', lang: 'en', theme: 'blue', skin: 'standard', appearance: 'system', numfmt: 'auto', memkeys: false, prog_keys: false, rpn: false, next_steps: true, arg_hints: true,
     wrap: 'edge', wrap_chars: 80, // (1.16.3, F1)
     // ((1.20.0) the natural display: fractions, roots and powers typed in boxes; (1.22.0) on by default (the setting after "Reset
     // everything…"); a phone with settings from before keeps them (natural122 below))
@@ -667,6 +667,7 @@
     stats_fit: 'pro',      // statistics: choosing a curve other than the line for two columns (degree 2 to 4, exponential, power, log) with its prediction and graph (1.16; the line, the distributions, the histogram, the box plot, reading a CSV file, and the formulas and R² of the curves under "More" as in 1.15 are free): Pro
     physics_own: 'pro',    // physics formulas: your own formulas saved in the list (1.18 ②; the 46 formulas and using a formula of your own once are free): Pro
     practice_print: 'pro', // practice problems: 10 problems and their answers printed for a class, or saved as a PDF (1.18 ⑤; practising, hints, steps and the problems asked again are free): Pro
+    rpn: 'pro',            // ((1.22.0, 7) RPN: Pro as proposed (work: the habit of the HP calculators of engineers and finance) — the owner's choice
     prog: 'free',          // ((1.22.0, 6) the programmer's page of keys (Bits) and its band: free for now, as study (Information, IT exams) — the owner's choice
     notes: 'pro'           // calculation notes: the second memo and more, and saving them as text or CSV (1.12 D5): Pro; the first memo, copying and sharing it are free
   };
@@ -1267,6 +1268,9 @@
     let cls = 'key';
     if (o.cls) cls += ' ' + o.cls;
     else if (!inToolbar && !/^[0-9.,]$/.test(label)) cls += ' fn';
+    // ((1.22.0, 7) RPN: = is ENTER)
+    if (o.act === 'eq' && rpnKeys) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに（空欄なら X をもう一度）') });
+    if (o.act === 'eq' && rpnKeys) cls += ' rpn-enter';
     const b = el('button', { class: cls, id: o.id, title: o.title, 'aria-label': o.title || KEY_NAMES[label] || label });
     if (o.small) b.append(el('small', { text: o.label }));
     else if (o.html) b.innerHTML = '<span>' + o.html + '</span>'; // a fixed label with <sub>/<sup>, from the tables above
@@ -1276,6 +1280,7 @@
     const run = () => {
       if (o.dig || o.hex) { if (progDigitOk(label)) { vibrate(); progType(label); } return; }
       vibrate();
+      if (rpnKeys && !editTarget && rpnKey(label, o)) return; // ((1.22.0, 7) an operation of RPN)
       // in a form's box the template is typed instead; formEmpty: only when the input field is empty
       // ((1.17.1) after =, a key of a form is a new calculation, as a function typed: the line kept goes back to the history and the
       // form opens empty (not filled in with the expression kept, which a tap on it, then the key, still does))
@@ -1347,7 +1352,9 @@
   // a touch anywhere else closes the letters
   document.addEventListener('pointerdown', (e) => { if (!varPopEl.hidden && !varPopEl.contains(e.target)) closeVarPop(); }, true);
 
+  let rpnKeys = false; // ((1.22.0, 7) the keys made with ENTER in the place of =)
   function buildKeypad() {
+    rpnKeys = !!S.rpn && rpnAllowed();
     buildMemRow();
     const tb = $('#toolbar');
     tb.textContent = '';
@@ -1576,6 +1583,134 @@
     if (on) progPaint();
   }
   function progSave() { store.set('qalc.prog', { ib: PROG.ib, w: PROG.w, signed: PROG.signed }); }
+  // ---- (1.22.0, 7, the owner's request of 12-05) RPN, a setting (off at first; QCalc Pro as proposed). ENTER puts the number typed
+  // onto a stack (an expression typed is worked out first); + − × ÷ xʸ take the last two values (Y, X), a function the last one (X);
+  // with a number in the field it goes onto the stack first, as on a calculator with RPN. The stack is kept by the page and each step
+  // is worked out by the engine as an expression ("#4 + 3": a value that came from the history is its line, so that it stays exact),
+  // and is a line of the history like any other (usable as #n). The engine has an RPN stack of its own, which the bridge does not reach
+  // (that needs the native engine built again). x↔y swaps X and Y, Drop takes X away (with a number typed: the number), ↶ takes the
+  // last change of the stack back (the lines of the history stay). The stack is kept on the phone (qalc.rpn).
+  const RPN = { stack: [], undo: [] };
+  try { const o = store.get('qalc.rpn', null); if (o && Array.isArray(o.stack)) RPN.stack = o.stack.filter((x) => x && typeof x.v === 'string').slice(-50); } catch (e) { }
+  const rpnAllowed = () => PRO_GATES.rpn !== 'pro' || hasPro();
+  let rpnBusy = false;
+  function rpnSave() { store.set('qalc.rpn', { stack: RPN.stack.slice(-50) }); }
+  function rpnSnap() { RPN.undo.push(JSON.stringify(RPN.stack)); if (RPN.undo.length > 30) RPN.undo.shift(); }
+  const RPN_BIN = { '+': '+', '−': '−', '×': '×', '÷': '/', 'xʸ': '^' };
+  const RPN_POST = { 'x²': '(□)^2', 'x⁻¹': '(□)^(−1)', 'n!': '(□)!', '√': 'sqrt(□)', '%': '(□)/100' };
+  // the key of an operation: true when RPN did it
+  function rpnKey(label, o) {
+    if (o.act || o.form || o.dig || o.hex) return false;
+    if (RPN_BIN[label]) { rpnOp((y, x) => y + ' ' + RPN_BIN[label] + ' ' + x, 2); return true; }
+    if (RPN_POST[label]) { rpnOp((x) => RPN_POST[label].replace('□', x), 1); return true; }
+    if (typeof o.ins === 'string' && o.back === 1 && /^[a-z][a-z0-9]*\(\)$/.test(o.ins)) { const f = o.ins.slice(0, -2); rpnOp((x) => f + '(' + x + ')', 1); return true; }
+    return false;
+  }
+  // the operand of a value of the stack: its line #n (exact), or the value itself
+  const rpnArg = (it) => (it.n && history.some((h) => h.n === it.n) ? '#' + it.n : /^−?\d+(?:\.\d+)?$/.test(it.v) ? it.v : '(' + it.v.split(/ [=≈] /)[0] + ')');
+  // an expression worked out as a line of the history; its value for the stack, or null (the error is said under the field)
+  async function rpnWork(expr) {
+    const last = history[history.length - 1];
+    await commit(expr);
+    const h = history[history.length - 1];
+    if (!h || h === last || !h.result || (h.msgs || []).some((m) => m && m.type === 'error')) return null;
+    return { v: h.result, n: h.n };
+  }
+  // the number or expression in the field onto the stack (a plain number as it is, without a line of the history)
+  async function rpnTake() {
+    const raw = exprEl.value.trim();
+    if (!raw) return true;
+    if (kept) releaseKept('clear');
+    const t = toInternal(raw).replace(/^-/, '−');
+    if (/^−?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) { RPN.stack.push({ v: t.replace(/\.$/, '') }); setExpr(''); return true; }
+    const it = await rpnWork(raw);
+    if (!it) return false;
+    RPN.stack.push(it);
+    setExpr('');
+    return true;
+  }
+  async function rpnOp(make, n) {
+    if (rpnBusy) return;
+    rpnBusy = true;
+    try {
+      rpnSnap();
+      if (!(await rpnTake())) { RPN.undo.pop(); return; }
+      if (RPN.stack.length < n) {
+        RPN.undo.pop();
+        toast(n === 2 ? tr('Two values are needed on the stack: type a number and ENTER', 'スタックに値が 2 つ必要です：数を入れて ENTER') : tr('A value is needed on the stack: type a number and ENTER', 'スタックに値が必要です：数を入れて ENTER'), 2400);
+        return;
+      }
+      const args = RPN.stack.splice(RPN.stack.length - n, n);
+      const it = await rpnWork(toDisplay(make(...args.map(rpnArg)))); // (as typed: with the decimal comma, 1,5 + 1)
+      if (!it) { RPN.stack.push(...args); RPN.undo.pop(); return; } // (as it was: the error says itself under the field)
+      RPN.stack.push(it);
+      rpnSave();
+    } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
+  }
+  async function rpnEnter() {
+    if (rpnBusy) return;
+    rpnBusy = true;
+    try {
+      rpnSnap();
+      if (exprEl.value.trim()) { if (!(await rpnTake())) RPN.undo.pop(); }
+      else if (RPN.stack.length) RPN.stack.push(Object.assign({}, RPN.stack[RPN.stack.length - 1])); // (an empty field: X again, as on a calculator with RPN)
+      else { RPN.undo.pop(); toast(tr('Type a number, then ENTER', '数を入れてから ENTER'), 1600); }
+      rpnSave();
+    } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
+  }
+  async function rpnSwap() {
+    if (rpnBusy) return;
+    rpnBusy = true;
+    try {
+      rpnSnap();
+      if (!(await rpnTake()) || RPN.stack.length < 2) { RPN.undo.pop(); return; }
+      const n = RPN.stack.length;
+      [RPN.stack[n - 2], RPN.stack[n - 1]] = [RPN.stack[n - 1], RPN.stack[n - 2]];
+      rpnSave();
+    } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
+  }
+  function rpnDrop() {
+    if (rpnBusy) return;
+    if (exprEl.value.trim()) { if (kept) releaseKept('clear'); setExpr(''); rpnPaint(); return; }
+    if (!RPN.stack.length) return;
+    rpnSnap(); RPN.stack.pop(); rpnSave(); rpnPaint();
+  }
+  function rpnUndo() {
+    if (rpnBusy) return;
+    const s = RPN.undo.pop();
+    if (s === undefined) { toast(tr('Nothing to take back', '取り消すものはありません'), 1400); return; }
+    RPN.stack = JSON.parse(s); rpnSave(); rpnPaint();
+  }
+  // a value as the stack shows it: a number or a fraction as it is (2/3), else its decimal (ln(100) ≈ 4.605…: 4.605…)
+  function rpnShown(v) { const p = String(v).split(/ [=≈] /); return /^[−-]?[\d.]+(?:\/\d+)?$/.test(p[0].replace(/\s/g, '')) ? p[0] : p[p.length - 1]; }
+  let rpnEl = null;
+  function rpnPaint() {
+    const on = rpnKeys;
+    if (!on && !rpnEl) return;
+    if (!rpnEl) {
+      rpnEl = el('div', { class: 'rpnstack', id: 'rpnstack', role: 'group', 'aria-label': tr('RPN stack', 'RPN のスタック') });
+      const entry = exprEl.closest('.entry');
+      entry.insertBefore(rpnEl, entry.firstChild); // (at the top of the section of the field)
+    }
+    rpnEl.hidden = !on;
+    if (!on) return;
+    rpnEl.textContent = '';
+    const btn = (text, label, f) => { const b = el('button', { class: 'chip rpn-b', type: 'button', text, 'aria-label': label }); bindPress(b, () => { vibrate(); f(); }); return b; };
+    rpnEl.append(el('div', { class: 'rpn-btns' },
+      btn('x↔y', tr('Swap X and Y', 'X と Y を入れ替え'), rpnSwap), btn(tr('Drop', 'ドロップ'), tr('Drop: take X away', 'ドロップ：X を取り除く'), rpnDrop),
+      btn('↶', tr('Take back the last change of the stack', 'スタックの最後の変更を取り消す'), rpnUndo)));
+    const st = RPN.stack, n = st.length, show = Math.max(2, Math.min(4, n));
+    const rows = el('div', { class: 'rpn-rows' });
+    if (n > 4) rows.append(el('div', { class: 'rpn-more', text: trf('{0} more', 'ほかに {0} 個', n - 4) }));
+    for (let i = show - 1; i >= 0; i--) {
+      const it = st[n - 1 - i];
+      const name = ['X', 'Y', 'Z', 'T'][i];
+      rows.append(el('div', { class: 'rpn-row' + (it ? '' : ' empty') }, el('span', { class: 'rpn-l', text: name }),
+        it && it.n ? el('span', { class: 'rpn-n', text: '#' + it.n }) : null, el('span', { class: 'rpn-v', text: it ? displayText(rpnShown(it.v)) : '' })));
+    }
+    rpnEl.append(rows);
+  }
+
   // the tool "Programmer keys": the setting turned on when it is off, the panels closed, the page in sight
   function openProgKeys() {
     if (!S.prog_keys) { S.prog_keys = true; settingsChanged(); toast(tr('The Bits page is on (Settings › More settings)', 'ビットのページを出しました（設定 › 詳しい設定）'), 3000); }
@@ -1741,6 +1876,7 @@
     return true;
   }
   function action(a) {
+    if (a === 'eq' && rpnKeys && !editTarget && !histEdit) { rpnEnter(); return; } // ((1.22.0, 7) RPN: ENTER)
     const f = tgt();
     // ((1.17.1) the owner's choices of 11-29 14:43: = again does nothing; ⌫ takes the last character away and the expression can be
     // changed (= then makes a new line), as ◀ ▶; AC empties the field; the line goes back to the history)
@@ -1841,7 +1977,7 @@
     else histEl.scrollTop = histEl.scrollHeight;
   });
   exprEl.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); commit(); }
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if (rpnKeys && !histEdit) rpnEnter(); else commit(); }
   });
   // A hardware keyboard (1.12.0; Chromebooks, tablets): Enter calculates (above), Esc closes what is
   // open or clears the field (with "Undo"), Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z) undo and redo the
@@ -26970,6 +27106,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['auto_ans', tr('An operator in an empty field continues from ans', '空欄で演算子を押すと ans から続ける'), 'bool'],
       ['haptics', tr('Vibrate when a key is pressed', 'キーを押したときに振動'), 'bool'],
       ['memkeys', tr('Show the memory keys (M+ M− MR MC)', 'メモリーキー（M+ M− MR MC）を出す'), 'bool'],
+      // ((1.22.0, 7) RPN: ENTER and a stack (QCalc Pro as proposed to the owner)
+      ['rpn', tr('RPN: numbers onto a stack with ENTER (QCalc Pro)', 'RPN：ENTER で数をスタックに（QCalc Pro）'), 'bool',
+        tr('= becomes ENTER; + − × ÷ xʸ take the last two numbers, a function the last one. The stack (X, Y, Z, T …) is shown above the field, with x↔y, Drop and ↶. Each step is a line of the history', '= が ENTER に。+ − × ÷ xʸ は最後の 2 つの数に、関数は最後の数に。スタック（X・Y・Z・T …）を入力欄の上に、x↔y・ドロップ・↶ と出します。1 回ごとに履歴の行になります')],
       // ((1.22.0, 6) the programmer's page of keys, a fifth tab: off at first, so that the four tabs keep their room)
       ['prog_keys', tr('Show the Bits page of keys (for programmers)', 'ビットのページ（プログラマー向けのキー）を出す'), 'bool',
         tr('A fifth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not', '5 つ目のタブ：AND・OR・XOR・NOT・シフトと A〜F。答えを 16・10・8・2 進とビットの並びで（8〜64 ビット、符号あり・なし）')],
@@ -26985,7 +27124,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ]]
   ];
   // the settings that most people never change are under "More settings" (1.12.0), closed at first
-  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys', 'prog_keys'];
+  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys', 'prog_keys', 'rpn'];
   // the settings that are numbers: smallest, largest (now, and with QCalc Pro) and default value
   const NUMBER_RANGE = {
     precision: { min: 2, max: maxPrecision, limit: MAX_PRECISION, def: DEFAULTS.precision },
@@ -27035,7 +27174,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           } else if (type === 'bool') {
             input = el('input', { type: 'checkbox' });
             input.checked = !!S[key];
-            input.addEventListener('change', () => { S[key] = input.checked; settingsChanged(); });
+            input.addEventListener('change', () => {
+              if (key === 'rpn' && input.checked && !proGate('rpn')) { input.checked = false; return; } // ((1.22.0, 7) RPN: QCalc Pro)
+              S[key] = input.checked; settingsChanged();
+            });
           } else if (type === 'number') {
             const R = NUMBER_RANGE[key];
             input = el('input', { type: 'number', min: R.min, max: R.max(), inputmode: 'numeric' });
@@ -27186,9 +27328,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const field = toInternal(exprEl.value), wasNF = NF;
     applyNumFmt();
     if (!!$('#memrow') && $('#memrow').hidden === !!S.memkeys) buildKeypad(); // the memory keys shown or hidden
+    else if (rpnKeys !== !!S.rpn) buildKeypad(); // ((1.22.0, 7) = or ENTER
     else if (!!$('#tab-prog') !== !!S.prog_keys) { if (!S.prog_keys && page === 'prog') page = 'num'; if (!S.prog_keys && page2 === 'prog') page2 = 'fn'; buildKeypad(); } // ((1.22.0, 6) the tab Bits
     else if (naturalRow !== !!S.natural) buildKeypad(); // ((1.20.0) the row above the keys of the natural display, or the usual one)
     if (!history.length && !!histEl.querySelector('.empty-nat') !== !!S.natural) renderHistory(false); // ((1.22.0) the line on the natural display)
+    rpnPaint();
     if (NF !== wasNF) {
       exprEl.value = toDisplay(field);
       buildKeypad();
@@ -27490,6 +27634,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     sections: ['📏', tr('Volume from measured values', '測った値から体積'), tr('Cross sections or a grid of heights (earthwork, ponds)', '断面積の表や、格子の点の高さから（土量・池など）')],
     history_tools: ['🕘', tr('History tools', '履歴の道具'), tr('Search, pin, notes, and the sum of lines', '検索・固定・メモ・選んだ行の合計')],
     memkeys: ['M+', tr('Memory keys', 'メモリーキー'), 'M+ M− MR MC'],
+    rpn: ['⏎', tr('RPN', 'RPN'), tr('ENTER and a stack of numbers (X, Y, Z, T …), x↔y, Drop and undo; each step a line of the history', 'ENTER と数のスタック（X・Y・Z・T …）、x↔y・ドロップ・取り消し。1 回ごとに履歴の行')],
     prog: ['⌗', tr('Programmer keys (bits)', 'プログラマー向けのキー（ビット）'), tr('AND, OR, XOR, NOT, shifts; the answer in 16, 10, 8 and 2 with its bits', 'AND・OR・XOR・NOT・シフト。答えを 16・10・8・2 進とビットで')],
     cross_sections: ['◪', tr('Cross sections', '断面の立体'), tr('Squares, triangles or half discs on a base region', '底面の上に正方形・三角形・半円を立てた立体')],
     rev_lines: ['☰', tr('Lines of the method and Pappus', '方法の線とパップスの定理'), tr('Disks or shells drawn in the graph; V = 2π d A', 'グラフに円板・殻の線、V = 2π d A')],
@@ -27513,7 +27658,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the Pro features (the Pro panel): the fixed ones, the tools set to 'pro', and those still to come
   // ((1.17.0, item 8 of the list, the owner's choice of 11-29 00:30) the Pro features in the order of those most people use:
   // the 3D graphs first, high precision last (it was first)
-  const PRO_ORDER = ['3d', 'skins', 'notes', 'notes_table', 'trading', 'stats_fit', 'physics_own', 'practice_print', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'precision'];
+  const PRO_ORDER = ['3d', 'skins', 'notes', 'notes_table', 'trading', 'stats_fit', 'physics_own', 'practice_print', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'rpn', 'precision']; // ((1.22.0, 7) RPN before high precision, which stays last)
   function proFeatures() {
     const info = PRO_INFO();
     const gated = Object.keys(PRO_GATES).filter((k) => PRO_GATES[k] === 'pro' && info[k]).map((k) => info[k].concat([k]));
@@ -28635,6 +28780,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     applyTextSize();
     buildDrawer();
     buildKeypad();
+    rpnPaint(); // ((1.22.0, 7) the stack of RPN, when it is on)
     updateChips();
     renderHistory(true);
     const draft = store.get('qalc.draft', '');

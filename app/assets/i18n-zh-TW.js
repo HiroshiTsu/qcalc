@@ -2,6 +2,22 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.22.0, 7) RPN: ENTER and a stack
+    "RPN: numbers onto a stack with ENTER (QCalc Pro)": "RPN：用 ENTER 把數放入堆疊（QCalc Pro）",
+    "= becomes ENTER; + − × ÷ xʸ take the last two numbers, a function the last one. The stack (X, Y, Z, T …) is shown above the field, with x↔y, Drop and ↶. Each step is a line of the history": "= 變成 ENTER；+ − × ÷ xʸ 用最後兩個數，函數用最後一個數。堆疊（X、Y、Z、T …）顯示在輸入欄上方，附 x↔y、丟棄與 ↶。每一步都是歷史記錄的一行",
+    "RPN": "RPN",
+    "ENTER and a stack of numbers (X, Y, Z, T …), x↔y, Drop and undo; each step a line of the history": "ENTER 與數的堆疊（X、Y、Z、T …）、x↔y、丟棄與復原；每一步都是歷史記錄的一行",
+    "ENTER: the number onto the stack (empty field: X again)": "ENTER：把數放入堆疊（空白時再放一次 X）",
+    "Two values are needed on the stack: type a number and ENTER": "堆疊需要兩個值：輸入數字後按 ENTER",
+    "A value is needed on the stack: type a number and ENTER": "堆疊需要一個值：輸入數字後按 ENTER",
+    "Type a number, then ENTER": "先輸入數字，再按 ENTER",
+    "Nothing to take back": "沒有可復原的動作",
+    "RPN stack": "RPN 堆疊",
+    "Swap X and Y": "交換 X 與 Y",
+    "Drop": "丟棄",
+    "Drop: take X away": "丟棄：移除 X",
+    "Take back the last change of the stack": "復原堆疊的最後一次變更",
+    "{0} more": "還有 {0} 個",
     // (1.22.0, 6) the programmer's page of keys (Bits)
     "Bitwise AND (&)": "位元 AND (&)",
     "Bitwise OR (|)": "位元 OR (|)",

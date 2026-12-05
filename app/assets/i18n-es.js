@@ -13,6 +13,22 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.22.0, 7) RPN: ENTER and a stack
+    "RPN: numbers onto a stack with ENTER (QCalc Pro)": "RPN: números a una pila con ENTER (QCalc Pro)",
+    "= becomes ENTER; + − × ÷ xʸ take the last two numbers, a function the last one. The stack (X, Y, Z, T …) is shown above the field, with x↔y, Drop and ↶. Each step is a line of the history": "= pasa a ser ENTER; + − × ÷ xʸ toman los dos últimos números, una función el último. La pila (X, Y, Z, T …) se muestra encima del campo, con x↔y, Quitar y ↶. Cada paso es una línea del historial",
+    "RPN": "RPN",
+    "ENTER and a stack of numbers (X, Y, Z, T …), x↔y, Drop and undo; each step a line of the history": "ENTER y una pila de números (X, Y, Z, T …), x↔y, Quitar y deshacer; cada paso, una línea del historial",
+    "ENTER: the number onto the stack (empty field: X again)": "ENTER: el número a la pila (campo vacío: X otra vez)",
+    "Two values are needed on the stack: type a number and ENTER": "Hacen falta dos valores en la pila: escribe un número y ENTER",
+    "A value is needed on the stack: type a number and ENTER": "Hace falta un valor en la pila: escribe un número y ENTER",
+    "Type a number, then ENTER": "Escribe un número y luego ENTER",
+    "Nothing to take back": "No hay nada que deshacer",
+    "RPN stack": "Pila RPN",
+    "Swap X and Y": "Intercambiar X e Y",
+    "Drop": "Quitar",
+    "Drop: take X away": "Quitar: elimina X",
+    "Take back the last change of the stack": "Deshacer el último cambio de la pila",
+    "{0} more": "{0} más",
     // (1.22.0, 6) the programmer's page of keys (Bits)
     "Bitwise AND (&)": "AND bit a bit (&)",
     "Bitwise OR (|)": "OR bit a bit (|)",

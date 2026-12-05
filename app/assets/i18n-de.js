@@ -1,6 +1,22 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (1.22.0, 7) RPN: ENTER and a stack
+    "RPN: numbers onto a stack with ENTER (QCalc Pro)": "UPN: Zahlen mit ENTER auf einen Stapel (QCalc Pro)",
+    "= becomes ENTER; + − × ÷ xʸ take the last two numbers, a function the last one. The stack (X, Y, Z, T …) is shown above the field, with x↔y, Drop and ↶. Each step is a line of the history": "= wird zu ENTER; + − × ÷ xʸ nehmen die letzten zwei Zahlen, eine Funktion die letzte. Der Stapel (X, Y, Z, T …) steht über dem Feld, mit x↔y, Weg und ↶. Jeder Schritt ist eine Zeile des Verlaufs",
+    "RPN": "UPN",
+    "ENTER and a stack of numbers (X, Y, Z, T …), x↔y, Drop and undo; each step a line of the history": "ENTER und ein Zahlenstapel (X, Y, Z, T …), x↔y, Weg und Rückgängig; jeder Schritt eine Zeile des Verlaufs",
+    "ENTER: the number onto the stack (empty field: X again)": "ENTER: die Zahl auf den Stapel (leeres Feld: X noch einmal)",
+    "Two values are needed on the stack: type a number and ENTER": "Auf dem Stapel werden zwei Werte gebraucht: Zahl eingeben und ENTER",
+    "A value is needed on the stack: type a number and ENTER": "Auf dem Stapel wird ein Wert gebraucht: Zahl eingeben und ENTER",
+    "Type a number, then ENTER": "Zahl eingeben, dann ENTER",
+    "Nothing to take back": "Nichts rückgängig zu machen",
+    "RPN stack": "UPN-Stapel",
+    "Swap X and Y": "X und Y tauschen",
+    "Drop": "Weg",
+    "Drop: take X away": "Weg: X entfernen",
+    "Take back the last change of the stack": "Die letzte Änderung des Stapels rückgängig machen",
+    "{0} more": "{0} weitere",
     // (1.22.0, 6) the programmer's page of keys (Bits)
     "Bitwise AND (&)": "Bitweises UND (&)",
     "Bitwise OR (|)": "Bitweises ODER (|)",

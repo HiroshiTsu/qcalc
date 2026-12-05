@@ -1,6 +1,22 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (1.22.0, 7) RPN: ENTER and a stack
+    "RPN: numbers onto a stack with ENTER (QCalc Pro)": "RPN : les nombres sur une pile avec ENTER (QCalc Pro)",
+    "= becomes ENTER; + − × ÷ xʸ take the last two numbers, a function the last one. The stack (X, Y, Z, T …) is shown above the field, with x↔y, Drop and ↶. Each step is a line of the history": "= devient ENTER ; + − × ÷ xʸ prennent les deux derniers nombres, une fonction le dernier. La pile (X, Y, Z, T …) s’affiche au-dessus du champ, avec x↔y, Retirer et ↶. Chaque étape est une ligne de l’historique",
+    "RPN": "RPN",
+    "ENTER and a stack of numbers (X, Y, Z, T …), x↔y, Drop and undo; each step a line of the history": "ENTER et une pile de nombres (X, Y, Z, T …), x↔y, Retirer et annuler ; chaque étape, une ligne de l’historique",
+    "ENTER: the number onto the stack (empty field: X again)": "ENTER : le nombre sur la pile (champ vide : X à nouveau)",
+    "Two values are needed on the stack: type a number and ENTER": "Il faut deux valeurs sur la pile : saisissez un nombre puis ENTER",
+    "A value is needed on the stack: type a number and ENTER": "Il faut une valeur sur la pile : saisissez un nombre puis ENTER",
+    "Type a number, then ENTER": "Saisissez un nombre, puis ENTER",
+    "Nothing to take back": "Rien à annuler",
+    "RPN stack": "Pile RPN",
+    "Swap X and Y": "Échanger X et Y",
+    "Drop": "Retirer",
+    "Drop: take X away": "Retirer : enlève X",
+    "Take back the last change of the stack": "Annuler la dernière modification de la pile",
+    "{0} more": "{0} de plus",
     // (1.22.0, 6) the programmer's page of keys (Bits)
     "Bitwise AND (&)": "ET bit à bit (&)",
     "Bitwise OR (|)": "OU bit à bit (|)",

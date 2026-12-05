@@ -1,6 +1,22 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.22.0, 7) RPN: ENTER and a stack
+    "RPN: numbers onto a stack with ENTER (QCalc Pro)": "RPN: ENTER로 수를 스택에 (QCalc Pro)",
+    "= becomes ENTER; + − × ÷ xʸ take the last two numbers, a function the last one. The stack (X, Y, Z, T …) is shown above the field, with x↔y, Drop and ↶. Each step is a line of the history": "=가 ENTER가 됩니다. + − × ÷ xʸ는 마지막 두 수에, 함수는 마지막 수에 적용합니다. 스택(X, Y, Z, T …)을 입력란 위에 x↔y, 버리기, ↶와 함께 표시합니다. 한 단계마다 계산 기록의 한 줄이 됩니다",
+    "RPN": "RPN",
+    "ENTER and a stack of numbers (X, Y, Z, T …), x↔y, Drop and undo; each step a line of the history": "ENTER와 수의 스택(X, Y, Z, T …), x↔y, 버리기, 취소. 한 단계마다 계산 기록의 한 줄",
+    "ENTER: the number onto the stack (empty field: X again)": "ENTER: 수를 스택에 (빈칸이면 X를 한 번 더)",
+    "Two values are needed on the stack: type a number and ENTER": "스택에 값이 두 개 필요합니다: 수를 입력하고 ENTER",
+    "A value is needed on the stack: type a number and ENTER": "스택에 값이 필요합니다: 수를 입력하고 ENTER",
+    "Type a number, then ENTER": "수를 입력한 뒤 ENTER",
+    "Nothing to take back": "취소할 것이 없습니다",
+    "RPN stack": "RPN 스택",
+    "Swap X and Y": "X와 Y 바꾸기",
+    "Drop": "버리기",
+    "Drop: take X away": "버리기: X를 없앰",
+    "Take back the last change of the stack": "스택의 마지막 변경 취소",
+    "{0} more": "{0}개 더",
     // (1.22.0, 6) the programmer's page of keys (Bits)
     "Bitwise AND (&)": "비트 AND (&)",
     "Bitwise OR (|)": "비트 OR (|)",

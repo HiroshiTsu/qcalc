@@ -1,6 +1,22 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // (1.22.0, 7) RPN: ENTER and a stack
+    "RPN: numbers onto a stack with ENTER (QCalc Pro)": "RPN: angka ke tumpukan dengan ENTER (QCalc Pro)",
+    "= becomes ENTER; + − × ÷ xʸ take the last two numbers, a function the last one. The stack (X, Y, Z, T …) is shown above the field, with x↔y, Drop and ↶. Each step is a line of the history": "= menjadi ENTER; + − × ÷ xʸ memakai dua angka terakhir, fungsi memakai angka terakhir. Tumpukan (X, Y, Z, T …) ditampilkan di atas kolom, dengan x↔y, Buang, dan ↶. Setiap langkah menjadi satu baris riwayat",
+    "RPN": "RPN",
+    "ENTER and a stack of numbers (X, Y, Z, T …), x↔y, Drop and undo; each step a line of the history": "ENTER dan tumpukan angka (X, Y, Z, T …), x↔y, Buang, dan urungkan; setiap langkah satu baris riwayat",
+    "ENTER: the number onto the stack (empty field: X again)": "ENTER: angka ke tumpukan (kolom kosong: X sekali lagi)",
+    "Two values are needed on the stack: type a number and ENTER": "Perlu dua nilai di tumpukan: ketik angka lalu ENTER",
+    "A value is needed on the stack: type a number and ENTER": "Perlu satu nilai di tumpukan: ketik angka lalu ENTER",
+    "Type a number, then ENTER": "Ketik angka, lalu ENTER",
+    "Nothing to take back": "Tidak ada yang bisa diurungkan",
+    "RPN stack": "Tumpukan RPN",
+    "Swap X and Y": "Tukar X dan Y",
+    "Drop": "Buang",
+    "Drop: take X away": "Buang: hapus X",
+    "Take back the last change of the stack": "Urungkan perubahan terakhir tumpukan",
+    "{0} more": "{0} lagi",
     // (1.22.0, 6) the programmer's page of keys (Bits)
     "Bitwise AND (&)": "AND per bit (&)",
     "Bitwise OR (|)": "OR per bit (|)",

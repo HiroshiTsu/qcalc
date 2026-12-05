@@ -15,6 +15,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-vtable122.js` | (1.22.0) The table of values of a function of x: from the next steps and the menu of a line; the values as in the history (= and ≈); "—" where there is no real value; decimal steps exactly and steps such as π/6; at most 201 rows; copy as a table, the notes, the graph as points, the statistics, CSV (QCalc Pro); German at 360 px |
 | `test-sharemark122.js` | (1.22.0) The small "QCalc" in the corner of the pictures shared or saved (graphs, tables, answers): the setting under More settings, on at first, for everyone; with it off no mark; no address in the picture or its text; QCalc Pro: full resolution |
 | `test-prog122.js` | (1.22.0) The programmer's page of keys (Bits, a setting, also from Tools): the fifth tab at 320 and 360 px, 30 keys in 6 columns; AND, OR, XOR, NOT and shifts; digits typed in 10, 16, 2 or 8 (0x…, 0b…, 0o… put in front), the keys of other bases off; the band with the answer in 16, 10, 8 and 2 with its bits, 8 to 64 bits, signed or not, and when it does not fit; whole numbers only; copying a value; `#n`; German and dark (PG01–PG11) |
+| `test-rpn122.js` | (1.22.0) RPN (a setting, QCalc Pro): off at first and asking for Pro; ENTER in the place of =; the stack (X, Y, Z, T …) above the field with x↔y, Drop and ↶; + − × ÷ and the functions on the stack, each step a line of the history (`#n` for a value from the history); an error leaves the stack as it was; kept after opening again; German and dark (RP01–RP11) |
 | `test-lang122.js` | (1.22.0) Portuguese of Brazil, Indonesian and Italian: chosen from the device (pt-PT, in-ID too); no English left on the first screen, Settings, Tools, the converter and the notes; the decimal comma ("," key, ";" between arguments, groups with "."); the manual in English; 360 px light and dark with no words cut; the currency of the region; the examples of the first screen; a message of the engine; the example memo (NL01–NL09) |
 
 ## Running them
@@ -45,6 +46,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-vtable122.js` | （1.22.0）x の式の値の表。次の操作と行のメニューから開く。値は履歴と同じ（= と ≈）、実数の値のない点は「—」、小数のきざみは正確に、π/6 のようなきざみも。201 行まで。表としてコピー・計算メモ・グラフの点・統計・CSV（QCalc Pro）。ドイツ語の 360 px |
 | `test-sharemark122.js` | （1.22.0）共有・保存する画像（グラフ・表・答え）の隅の小さな「QCalc」。詳しい設定の行（初めはオン、だれでも切り替えられる）、オフで入らないこと、画像と添える文に URL がないこと、QCalc Pro は高解像度 |
 | `test-prog122.js` | （1.22.0）プログラマー向けのキーのページ（ビット。設定で出す。ツールからも）。320・360 px の 5 つ目のタブ、6 列 30 個のキー。AND・OR・XOR・NOT・シフト。10・16・2・8 進の入力（前に 0x・0b・0o を付ける）、ほかの進数のキーはオフ。答えを 16・10・8・2 進とビットで出す帯（8〜64 ビット、符号あり・なし、入らないときの知らせ）。整数だけ、値のコピー、`#n`、ドイツ語とダーク（PG01〜PG11） |
+| `test-rpn122.js` | （1.22.0）RPN（設定、QCalc Pro）。初めはオフで、Pro を求めること。= の場所に ENTER。入力欄の上のスタック（X・Y・Z・T …）と x↔y・ドロップ・↶。+ − × ÷ と関数をスタックで計算し、1 回ごとに履歴の行（履歴から来た値は `#n`）。エラーのときスタックはそのまま。開き直しても残る。ドイツ語とダーク（RP01〜RP11） |
 | `test-lang122.js` | （1.22.0）ポルトガル語（ブラジル）・インドネシア語・イタリア語。端末の言語から選ばれる（pt-PT、in-ID も）。最初の画面・設定・ツール・換算・計算メモに英語が残らない。小数点の「,」（「,」のキー、引数の区切りは「;」、桁区切りは「.」）。説明書は英語で開く。360 px のライトとダークで文字が切れない。地域の通貨、最初の画面の例、エンジンのメッセージ、計算メモの例（NL01〜NL09） |
 
 ## 動かし方

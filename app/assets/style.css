@@ -2872,3 +2872,18 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .prog-vals .pv-bin { font-size: 12px; }
 .prog-vals .pv-bin .pv-n { white-space: pre-line; overflow-wrap: anywhere; }
 .prog-note { font-size: 12px; color: var(--warn); margin-top: 1px; }
+
+/* ((1.22.0, 7) RPN: the stack at the top of the section of the field (X at the bottom, as on a calculator with RPN), with x↔y, Drop
+   and ↶ beside it; ENTER in the place of =) */
+.rpnstack { display: flex; gap: 8px; align-items: flex-end; padding: 4px 2px 6px; margin-bottom: 4px; border-bottom: 1px dashed var(--line); }
+.rpn-btns { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+.rpn-b { min-height: 30px; padding: 2px 10px; position: relative; }
+.rpn-b::before { content: ""; position: absolute; left: -2px; right: -2px; top: -4px; bottom: -4px; }
+.rpn-rows { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rpn-row { display: flex; align-items: baseline; gap: 6px; min-height: 22px; font-size: calc(17px * var(--fs)); }
+.rpn-row .rpn-l { flex: 0 0 auto; width: 16px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.rpn-row .rpn-n { flex: 0 0 auto; font-size: 11px; color: var(--num); }
+.rpn-row .rpn-v { flex: 1 1 auto; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.rpn-row:last-child .rpn-v { font-weight: 600; }
+.rpn-more { font-size: 11px; color: var(--muted); text-align: right; }
+.key.rpn-enter { font-size: 15px; letter-spacing: .5px; }
