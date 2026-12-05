@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
+    "To type on one line: Settings › Input › Natural display": "想以一行輸入：設定 › 輸入 › 自然顯示",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
     "What is new in 1.21 (user manual) ›": "1.21 的新功能（說明書）›",
     "All your data in one file: the history, the notes, your variables and functions, the settings and the study records, to bring back after reinstalling QCalc or on a new phone (free; Settings › More settings › Data)": "所有資料存成一個檔案：計算歷史紀錄、筆記、我的變數與函數、設定和學習紀錄，重新安裝 QCalc 後或在新手機上都能還原（免費；設定 › 更多設定 › 資料）",

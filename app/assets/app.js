@@ -358,7 +358,9 @@
     grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, show_units: true, haptics: true, auto_ans: true, auto_rates: true,
     text_size: 'normal', lang: 'en', theme: 'blue', skin: 'standard', appearance: 'system', numfmt: 'auto', memkeys: false, next_steps: true, arg_hints: true,
     wrap: 'edge', wrap_chars: 80, // (1.16.3, F1)
-    natural: false // ((1.20.0) the natural display: fractions, roots and powers typed in boxes)
+    // ((1.20.0) the natural display: fractions, roots and powers typed in boxes; (1.22.0) on by default (the setting after "Reset
+    // everything…"); a phone with settings from before keeps them (natural122 below))
+    natural: true
   };
   // size of the text in the history, the input field and the preview (setting "Text size")
   // (1.16.2, Z2) two sizes: the history (text_size_h, --hfs) and the input field with the result (text_size, --fs, also the
@@ -433,6 +435,15 @@
     return f;
   }
   let S = Object.assign({}, DEFAULTS, store.get('qalc.settings', {}));
+  // ((1.22.0, the owner's choice of 12-05, 1) the natural display on from the start for those who install QCalc now; settings saved
+  // before stay as they were (off, unless it was turned on), as on a phone with a history and no settings saved. Decided once, at the
+  // first start of 1.22 or later (qalc.natural122: true for a new user), so that a new user's history does not turn it off later)
+  {
+    const saved = store.get('qalc.settings', null);
+    let nat = store.get('qalc.natural122', null);
+    if (nat === null) { nat = saved === null && store.get('qalc.history', null) === null; store.set('qalc.natural122', nat); }
+    S.natural = saved ? own(saved, 'natural') === true : !!nat;
+  }
   S.lang = LANG_AUTO ? 'auto' : LANG; // the language in use (qalc.lang, or 'auto'), whatever qalc.settings says
   // (1.16.2, Z2) the size of the history apart: until then one size for both, which the history keeps
   if (!own(S, 'text_size_h')) S.text_size_h = S.text_size;
@@ -5012,7 +5023,9 @@
         el('div', { class: 'empty-t', html: tr('Type an expression and press <b>=</b>: the results stay here', '式を入力して <b>=</b> を押すと、ここに結果が残ります') }),
         el('div', { class: 'empty-sub', text: tr('Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップで式に挿入、長押しでコピーできます。') }),
         el('div', { class: 'empty-try', text: tr('Tap an example to try it', '例をタップして試す') }), chips,
-        tapButton({ class: 'btn', text: tr('Examples and tips', '使い方と例を見る') }, () => openExamples())));
+        tapButton({ class: 'btn', text: tr('Examples and tips', '使い方と例を見る') }, () => openExamples()),
+        // ((1.22.0, 1) the natural display is on for a new user: where to turn it off, one tap to its row in Settings)
+        S.natural ? el('div', { class: 'empty-nat' }, tapButton({ class: 'linkish', text: tr('To type on one line: Settings › Input › Natural display', '1 行で入れたいときは：設定 › 操作 › 自然表示') }, () => openSettingAt('natural'))) : null));
       histEl.scrollTop = 0; // read from the top (results are followed at the bottom)
       histPinned = false;
       markHistScrolled();
@@ -26734,6 +26747,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     applyNumFmt();
     if (!!$('#memrow') && $('#memrow').hidden === !!S.memkeys) buildKeypad(); // the memory keys shown or hidden
     else if (naturalRow !== !!S.natural) buildKeypad(); // ((1.20.0) the row above the keys of the natural display, or the usual one)
+    if (!history.length && !!histEl.querySelector('.empty-nat') !== !!S.natural) renderHistory(false); // ((1.22.0) the line on the natural display)
     if (NF !== wasNF) {
       exprEl.value = toDisplay(field);
       buildKeypad();
@@ -27960,6 +27974,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       el('span', { class: 'st-lcd', text: '= 6.2029' }),
       // (classes of their own, sk-…: "n" is the name of a row of the Pro panel (.pro-feat .n), where the tiles are shown too)
       el('span', { class: 'st-keys' }, ...[['sk-n', '7'], ['sk-n', '8'], ['sk-n', '9'], ['sk-o', '÷'], ['sk-n', '1'], ['sk-n', '2'], ['sk-c', 'AC'], ['sk-e', '=']].map(([c, t]) => el('i', { class: c, text: t }))));
+  }
+  // ((1.22.0) Settings at one row (the line of the first screen on the natural display): in sight, marked a moment)
+  function openSettingAt(key) {
+    const p = openSettings();
+    const inp = p && p.inputs && p.inputs[key], row = inp && inp.closest('.setting');
+    if (!row) return;
+    const d = row.closest('details');
+    if (d) d.open = true;
+    requestAnimationFrame(() => { row.scrollIntoView({ block: 'center' }); row.classList.add('setting-hl'); setTimeout(() => row.classList.remove('setting-hl'), 1800); });
   }
   // Settings at the setting "Theme" (the card of the themes, what is new, the Pro panel)
   function openThemes() {

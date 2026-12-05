@@ -28,7 +28,7 @@ async function open(browser, o) {
       if (sessionStorage.getItem('sh')) return; sessionStorage.setItem('sh', '1'); localStorage.clear();
       localStorage.setItem('qalc.lang', JSON.stringify(a.lang)); localStorage.setItem('qalc.news', '"9.99"'); localStorage.setItem('qalc.defaults115', 'true'); localStorage.setItem('qalc.moved112', 'true'); localStorage.setItem('qalc.try3d', '"2026-11-01"');
       localStorage.setItem('qalc.skintip', '"2026-12-01"'); localStorage.setItem('qalc.backuptip', '"2026-12-01"');
-      localStorage.setItem('qalc.settings', JSON.stringify({ skin: a.skin || 'standard', appearance: a.dark ? 'dark' : 'light' }));
+      localStorage.setItem('qalc.settings', JSON.stringify({ skin: a.skin || 'standard', appearance: a.dark ? 'dark' : 'light', natural: false }));
       if (a.n) { localStorage.setItem('qalc.history', JSON.stringify(a.hist)); localStorage.setItem('qalc.histno', String(a.n)); }
       if (a.fs) localStorage.setItem('qalc.dev.fontscale', String(a.fs));
     } catch (e) { }

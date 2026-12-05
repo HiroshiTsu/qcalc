@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
+    "To type on one line: Settings › Input › Natural display": "Para escribir en una línea: Ajustes › Entrada › Visualización natural",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
     "What is new in 1.21 (user manual) ›": "Novedades de 1.21 (manual) ›",
     "All your data in one file: the history, the notes, your variables and functions, the settings and the study records, to bring back after reinstalling QCalc or on a new phone (free; Settings › More settings › Data)": "Todos tus datos en un archivo: el historial, las notas, tus variables y funciones, los ajustes y los registros de estudio, para recuperarlos tras reinstalar QCalc o en un teléfono nuevo (gratis; Ajustes › Más ajustes › Datos)",

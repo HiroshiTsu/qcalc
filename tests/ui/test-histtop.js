@@ -22,7 +22,7 @@ async function open(browser, w, h, lang) {
     try {
       if (sessionStorage.getItem('ht')) return; sessionStorage.setItem('ht', '1'); localStorage.clear();
       localStorage.setItem('qalc.lang', JSON.stringify(l)); localStorage.setItem('qalc.news', '"9.99"'); localStorage.setItem('qalc.defaults115', 'true'); localStorage.setItem('qalc.moved112', 'true'); localStorage.setItem('qalc.try3d', '"2026-11-01"');
-      localStorage.setItem('qalc.settings', JSON.stringify({ angle: 'rad', approx: 'approx', precision: 20 }));
+      localStorage.setItem('qalc.settings', JSON.stringify({ angle: 'rad', approx: 'approx', precision: 20, natural: false }));
     } catch (e) { }
   }, lang);
   const page = await ctx.newPage();

@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
+    "To type on one line: Settings › Input › Natural display": "한 줄로 입력하려면: 설정 › 입력 › 자연 표시",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
     "What is new in 1.21 (user manual) ›": "1.21의 새 기능(설명서) ›",
     "All your data in one file: the history, the notes, your variables and functions, the settings and the study records, to bring back after reinstalling QCalc or on a new phone (free; Settings › More settings › Data)": "모든 데이터를 파일 하나로: 계산 기록·메모·내 변수와 함수·설정·공부 기록을 내보내 두면, QCalc를 다시 설치한 뒤나 새 휴대폰에서 되돌릴 수 있습니다(무료, 설정 › 자세한 설정 › 데이터)",
