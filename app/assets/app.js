@@ -361,7 +361,7 @@
     angle: 'rad', approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1, time_limit: 20, math_view: true,
     base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect',
     grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, show_units: true, haptics: true, auto_ans: true, auto_rates: true,
-    text_size: 'normal', lang: 'en', theme: 'blue', skin: 'standard', appearance: 'system', numfmt: 'auto', memkeys: false, next_steps: true, arg_hints: true,
+    text_size: 'normal', lang: 'en', theme: 'blue', skin: 'standard', appearance: 'system', numfmt: 'auto', memkeys: false, prog_keys: false, next_steps: true, arg_hints: true,
     wrap: 'edge', wrap_chars: 80, // (1.16.3, F1)
     // ((1.20.0) the natural display: fractions, roots and powers typed in boxes; (1.22.0) on by default (the setting after "Reset
     // everything…"); a phone with settings from before keeps them (natural122 below))
@@ -667,6 +667,7 @@
     stats_fit: 'pro',      // statistics: choosing a curve other than the line for two columns (degree 2 to 4, exponential, power, log) with its prediction and graph (1.16; the line, the distributions, the histogram, the box plot, reading a CSV file, and the formulas and R² of the curves under "More" as in 1.15 are free): Pro
     physics_own: 'pro',    // physics formulas: your own formulas saved in the list (1.18 ②; the 46 formulas and using a formula of your own once are free): Pro
     practice_print: 'pro', // practice problems: 10 problems and their answers printed for a class, or saved as a PDF (1.18 ⑤; practising, hints, steps and the problems asked again are free): Pro
+    prog: 'free',          // ((1.22.0, 6) the programmer's page of keys (Bits) and its band: free for now, as study (Information, IT exams) — the owner's choice
     notes: 'pro'           // calculation notes: the second memo and more, and saving them as text or CSV (1.12 D5): Pro; the first memo, copying and sharing it are free
   };
   // the test page only (dev.js): a gate can be set to 'pro' to try the Pro sheet (qalc.dev.gates)
@@ -1189,13 +1190,28 @@
       ['4'], ['5'], ['6'], ['A⁻¹', { ins: '^(−1)', op: true, form: 'mat', formEmpty: true, init: { op: 'inv' } }], ['×', { ins: '×', op: true, cls: 'op' }],
       ['1'], ['2'], ['3'], ['−', { ins: '−', cls: 'op' }], ['+', { ins: '+', op: true, cls: 'op' }],
       ['0'], ['.'], [';', { ins: '; ' }], [tr('more…', 'ほか…'), { act: 'more', cls: 'fn sm' }], ['=', { act: 'eq', cls: 'eq' }]
+    ],
+    // ((1.22.0, 6, the owner's request of 12-05) the programmer's page: six keys in a row. The bit operations are the engine's
+    // (&, |, xor, ~, << and >>, as typed); the digits and A–F are typed in the base chosen in the band above the keys (0x…, 0b…, 0o…
+    // put in front of a number: the expression says itself what it is, in the history too); the band shows the answer in 2, 8, 10
+    // and 16 with the bits, in the width and sign chosen (PROG). ÷ and mod are on the page 123)
+    prog: [
+      ['AND', { ins: ' & ', op: true, cls: 'fn sm', title: tr('Bitwise AND (&)', 'ビットごとの AND（&）') }], ['OR', { ins: ' | ', op: true, cls: 'fn sm', title: tr('Bitwise OR (|)', 'ビットごとの OR（|）') }],
+      ['XOR', { ins: ' xor ', op: true, cls: 'fn sm', title: tr('Bitwise exclusive OR (xor)', 'ビットごとの排他的論理和（xor）') }], ['NOT', { ins: '~', cls: 'fn sm', title: tr('Bitwise NOT: every bit turned over (~)', 'ビットの反転 NOT（~）') }],
+      ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['AC', { act: 'clear', cls: 'ctl' }],
+      ['<<', { ins: ' << ', op: true, cls: 'fn', title: tr('Shift left (<<)', '左シフト（<<）') }], ['>>', { ins: ' >> ', op: true, cls: 'fn', title: tr('Shift right (>>)', '右シフト（>>）') }],
+      ['(', { ins: '(' }], [')', { ins: ')' }], ['A', { hex: 1 }], ['B', { hex: 1 }],
+      ['7', { dig: 1 }], ['8', { dig: 1 }], ['9', { dig: 1 }], ['×', { ins: '×', op: true, cls: 'op' }], ['C', { hex: 1 }], ['D', { hex: 1 }],
+      ['4', { dig: 1 }], ['5', { dig: 1 }], ['6', { dig: 1 }], ['−', { ins: '−', cls: 'op' }], ['E', { hex: 1 }], ['F', { hex: 1 }],
+      ['1', { dig: 1 }], ['2', { dig: 1 }], ['3', { dig: 1 }], ['0', { dig: 1 }], ['+', { ins: '+', op: true, cls: 'op' }], ['=', { act: 'eq', cls: 'eq' }]
     ]
   };
   // the pages of the keypad: [id, label of the tab, name for screen readers, category of the function list for "more…"]
   const PAGE_TABS = [
     ['num', '123', tr('Digit and arithmetic keys', '数字と四則演算のキー'), ''], ['fn', tr('Functions', '関数'), tr('Function keys', '関数のキー'), ''],
     ['calc', tr('Calculus', '解析'), tr('Calculus keys (derivatives, integrals, limits)', '解析（微分・積分・極限）のキー'), 'Calculus'],
-    ['mat', tr('Matrix', '行列'), tr('Matrix and vector keys', '行列・ベクトルのキー'), 'Matrices & Vectors']
+    ['mat', tr('Matrix', '行列'), tr('Matrix and vector keys', '行列・ベクトルのキー'), 'Matrices & Vectors'],
+    ['prog', tr('Bits', 'ビット'), tr('Programmer keys: bits, hexadecimal, AND, OR, shifts', 'プログラマー向けのキー：ビット・16 進・AND・OR・シフト'), '']
   ];
   // letters for variables: touch and hold the x key to choose one (also offered in a form's variable box).
   // libqalculate knows x, y, z and n as variables; other single letters are names of units or constants
@@ -1255,7 +1271,10 @@
     if (o.small) b.append(el('small', { text: o.label }));
     else if (o.html) b.innerHTML = '<span>' + o.html + '</span>'; // a fixed label with <sub>/<sup>, from the tables above
     else b.textContent = o.label || label;
+    // ((1.22.0, 6) a digit or a letter A–F of the programmer's page: not in the base chosen, the key is off)
+    if ((o.dig || o.hex) && !progDigitOk(label)) { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
     const run = () => {
+      if (o.dig || o.hex) { if (progDigitOk(label)) { vibrate(); progType(label); } return; }
       vibrate();
       // in a form's box the template is typed instead; formEmpty: only when the input field is empty
       // ((1.17.1) after =, a key of a form is a new calculation, as a function typed: the line kept goes back to the history and the
@@ -1338,6 +1357,7 @@
     const tabs = $('#pages');
     tabs.textContent = '';
     for (const [id, label, name] of PAGE_TABS) {
+      if (id === 'prog' && !S.prog_keys) continue; // ((1.22.0, 6) the programmer's page only when chosen in the settings)
       // (1.16.3, UX01) the name in a span of its own, which cuts a long one with "…": the tab itself keeps no overflow, so that
       // its touch area (::before, 48 dp high) is not cut
       const b = el('button', { class: 'ptab', id: 'tab-' + id, role: 'tab', 'aria-label': name }, el('span', { class: 'ptab-t', text: label }));
@@ -1470,13 +1490,13 @@
   }
   function setPage(id) {
     if (dualKeys) { // ((1.17.1, C③) the functions side only; "123" is always in sight)
-      if (id === 'num' || page2 === id || !PAGES[id]) return;
+      if (id === 'num' || page2 === id || !PAGES[id] || (id === 'prog' && (!S.prog_keys || !proGate('prog')))) return;
       page2 = id;
       renderPage();
       updateToolbar();
       return;
     }
-    if (page === id || !PAGES[id]) return;
+    if (page === id || !PAGES[id] || (id === 'prog' && (!S.prog_keys || !proGate('prog')))) return;
     page = id;
     renderPage();
     updateToolbar();
@@ -1485,11 +1505,13 @@
     const fill = (g, pg) => {
       g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === pg) || [])[2] || '');
       g.textContent = '';
+      g.classList.toggle('prog-grid', pg === 'prog');
       for (const d of PAGES[pg]) g.append(makeKey(d, false));
     };
     fill($('#grid'), dualKeys ? 'num' : page);
     const g2 = $('#grid2');
-    if (g2) { if (dualKeys) fill(g2, page2); else g2.textContent = ''; }
+    if (g2) { if (dualKeys) fill(g2, page2); else { g2.textContent = ''; g2.classList.remove('prog-grid'); } }
+    progBand();
     if (document.documentElement.classList.contains('key-hints')) { try { fitKeyHints(); } catch (e) { } } // ((1.19.0) the keys of the page made again)
   }
   function updateToolbar() {
@@ -1500,6 +1522,109 @@
     }
     const k = $('#k-kbd');
     if (k) k.classList.toggle('on', exprEl.inputMode === 'text');
+  }
+
+  // ---- (1.22.0, 6, the owner's request of 12-05) the programmer's page: the band above its keys. The base the digits are typed in
+  // (ib: 10, 16, 2, 8), the width of the numbers (w: 8, 16, 32, 64 bits) and signed or unsigned, kept on the phone (qalc.prog). The
+  // answer (of the preview, or the line kept after =) is a whole number of the engine; the band shows it in w bits: the lowest w
+  // bits, in two's complement when signed, in 16, 10, 8 and 2 (the bits in groups of 4), and says so when it does not fit in w bits.
+  // The engine works with the whole number as it is (no wrapping between the steps); the width is that of the answer shown.
+  const PROG = Object.assign({ ib: 10, w: 32, signed: true }, store.get('qalc.prog', {}));
+  if ([10, 16, 2, 8].indexOf(PROG.ib) < 0) PROG.ib = 10;
+  if ([8, 16, 32, 64].indexOf(PROG.w) < 0) PROG.w = 32;
+  const PROG_PREFIX = { 16: '0x', 2: '0b', 8: '0o' };
+  let progLast = null, progSeq = 0;
+  const progOn = () => S.prog_keys && (dualKeys ? page2 : page) === 'prog';
+  function progDigitOk(ch) {
+    const d = parseInt(ch, 16);
+    return !(d >= PROG.ib);
+  }
+  // a digit or A–F: the prefix of the base first when it starts a number (0xF3, 0b1010, 0o17); in a number of that base, the digit
+  function progType(ch) {
+    const f = tgt();
+    const pre = PROG_PREFIX[PROG.ib] || '';
+    const before = kept && f === exprEl ? '' : f.value.slice(0, f.selectionStart === null || f.selectionStart === undefined ? f.value.length : f.selectionStart);
+    const inNum = PROG.ib === 16 ? /0x[0-9A-Fa-f]*$/.test(before) : PROG.ib === 2 ? /0b[01]*$/.test(before) : PROG.ib === 8 ? /0o[0-7]*$/.test(before) : true;
+    insert(pre && !inNum ? pre + ch : ch, 0, false);
+  }
+  // the whole number of a result of the engine written in base 10 ("243", "−13"), else null (an approximation, a fraction, a unit …)
+  function progInt(result, approx) {
+    if (approx || result === null || result === undefined) return null;
+    const t = String(result).replace(/[\s\u202f\u2009]/g, '').replace(/^−/, '-');
+    return /^-?\d{1,90}$/.test(t) ? BigInt(t) : null;
+  }
+  function progParts(v) {
+    const w = BigInt(PROG.w), m = 1n << w, half = m >> 1n, u = ((v % m) + m) % m;
+    const grp = (x, n) => x.replace(new RegExp('\\B(?=(?:.{' + n + '})+$)', 'g'), ' ');
+    const sv = PROG.signed && u >= half ? u - m : u;
+    return {
+      fits: PROG.signed ? v >= -half && v < half : v >= 0n && v < m,
+      16: grp(u.toString(16).toUpperCase().padStart(PROG.w / 4, '0'), 4), 10: groupedNum(sv.toString()).replace('-', '−'),
+      8: u.toString(8), 2: grp(u.toString(2).padStart(PROG.w, '0'), 4).replace(/^((?:[01]{4} ){7}[01]{4}) (?=(?:[01]{4} ){7}[01]{4}$)/, '$1\n'), // (64 bits: two lines of 32)
+      copy: { 16: '0x' + u.toString(16).toUpperCase(), 10: sv.toString().replace('-', '−'), 8: '0o' + u.toString(8), 2: '0b' + u.toString(2) }
+    };
+  }
+  let progEl = null;
+  function progBand() {
+    const on = !!progOn();
+    if (!on && !progEl) return;
+    if (!progEl) {
+      progEl = el('div', { class: 'progbar', id: 'progbar', role: 'group', 'aria-label': tr('The answer in bits', 'ビットで見た答え') });
+      $('#grid').before(progEl);
+    }
+    progEl.hidden = !on;
+    if (on) progPaint();
+  }
+  function progSave() { store.set('qalc.prog', { ib: PROG.ib, w: PROG.w, signed: PROG.signed }); }
+  // the tool "Programmer keys": the setting turned on when it is off, the panels closed, the page in sight
+  function openProgKeys() {
+    if (!S.prog_keys) { S.prog_keys = true; settingsChanged(); toast(tr('The Bits page is on (Settings › More settings)', 'ビットのページを出しました（設定 › 詳しい設定）'), 3000); }
+    while (panelStack.length) closePanel();
+    if (keysFolded) foldKeys(false);
+    setPage('prog');
+  }
+  // the answer to show: the result of the preview (r), or the line kept after =; written in another base than 10, it is asked again
+  async function progRefresh(r) {
+    progLast = r || null;
+    if (!progOn()) return;
+    progPaint();
+  }
+  async function progPaint() {
+    if (!progEl) return;
+    let r = progLast;
+    if ((!r || !r.ok) && kept && kept.h) r = { ok: true, result: kept.h.result, approx: kept.h.approx, base: kept.h.base };
+    let v = r && r.ok && !r.timeout && !r.deferred && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
+    if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
+      const seq = ++progSeq, raw = exprEl.value.trim();
+      const rx = expandHistRefs(withoutOpenTo(normalizeExpr(raw)), histNo + 1);
+      if (!rx.error) {
+        const q = await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(engineOpts(), { base: 10 }), timeout: 1500 });
+        if (seq !== progSeq || exprEl.value.trim() !== raw) return;
+        v = q && q.ok && !q.timeout ? progInt(q.result, q.approx) : null;
+      }
+    }
+    const P = v === null ? null : progParts(v);
+    const chip = (text, label, act) => { const b = el('button', { class: 'chip prog-chip', type: 'button', text, 'aria-label': label }); bindPress(b, () => { vibrate(); act(); }); return b; };
+    const ibName = BASE_NAME[String(PROG.ib)];
+    progEl.textContent = '';
+    progEl.append(el('div', { class: 'prog-chips' },
+      chip(trf('In: {0}', '入力：{0}', BASE_LABEL[String(PROG.ib)]), trf('The digits are typed in {0} (tap for another base)', '数字は {0}で入力（タップで別の進数）', ibName),
+        () => { PROG.ib = { 10: 16, 16: 2, 2: 8, 8: 10 }[PROG.ib]; progSave(); renderPage(); toast(trf('Digits typed in {0}', '数字を {0}で入力', BASE_NAME[String(PROG.ib)]), 1200); }),
+      chip(trf('{0} bit', '{0} ビット', PROG.w), trf('{0} bits wide (tap for another width)', '{0} ビット（タップで別の幅）', PROG.w),
+        () => { PROG.w = { 8: 16, 16: 32, 32: 64, 64: 8 }[PROG.w]; progSave(); progPaint(); }),
+      chip(PROG.signed ? tr('signed', '符号あり') : tr('unsigned', '符号なし'), PROG.signed ? tr('Signed: two\'s complement (tap for unsigned)', '符号あり：2 の補数（タップで符号なし）') : tr('Unsigned (tap for signed)', '符号なし（タップで符号あり）'),
+        () => { PROG.signed = !PROG.signed; progSave(); progPaint(); })));
+    const vals = el('div', { class: 'prog-vals' });
+    for (const b of [16, 10, 8, 2]) {
+      const x = el('button', { class: 'pv' + (b === 2 ? ' pv-bin' : '') + (b === PROG.ib ? ' on' : ''), type: 'button', 'aria-label': BASE_NAME[String(b)] + ' ' + (P ? P[b] : tr('no whole number', '整数ではありません')) + (P ? ', ' + tr('tap to copy', 'タップでコピー') : '') },
+        el('b', { text: BASE_LABEL[String(b)] }), el('span', { class: 'pv-n', text: P ? P[b] : '—' }));
+      if (P) x.addEventListener('click', () => { copyText(P.copy[b]); toast(trf('Copied: {0}', 'コピーしました：{0}', P.copy[b]), 1500); });
+      vals.append(x);
+    }
+    progEl.append(vals);
+    const note = !exprEl.value.trim() && !kept ? '' : P === null ? tr('The band shows whole numbers', '帯には整数だけを表示します')
+      : !P.fits ? trf('Not within {0} bits: the lowest {0} bits are shown', '{0} ビットに入りません：下の {0} ビットを表示', PROG.w) : '';
+    if (note) progEl.append(el('div', { class: 'prog-note', text: note }));
   }
 
   // ================================================== expression editing
@@ -2872,6 +2997,7 @@
     .observe(previewEl, { childList: true, characterData: true, subtree: true });
   function showPreview(r) {
     showPreviewIn(r);
+    progRefresh(r); // ((1.22.0, 6) the band of the programmer's page)
     // ((1.16.2, E) the same result for the line being edited, in its place)
     livePending = false;
     liveRes = r && r.ok && !r.deferred && !r.timeout && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null;
@@ -3333,6 +3459,7 @@
     // ((1.22.0, found while checking the new languages) the expression as shown: with the decimal comma it was read out as the engine
     // keeps it, "1.5 + 1" for 1,5 + 1)
     if (st) st.textContent = clip(toDisplay(h.expr), 200) + tr(', ', '、') + clip(displayResult(h), 200);
+    progRefresh({ ok: true, result: h.result, approx: h.approx, base: h.base }); // ((1.22.0, 6) the band of the programmer's page)
   }
 
   // "Calculating… (tap here to stop)". The engine handles one request at a time, so a preview that was
@@ -25330,6 +25457,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['convert', 'convert', '⇄', tr('Convert units and currencies', '単位・通貨の換算'), tr('Length, weight, volume, temperature, fuel economy, currencies…', '長さ・重さ・体積・温度・燃費・通貨など'),
       'convert conversion unit units currency exchange mile km inch feet pound kg celsius fahrenheit fuel mpg 換算 変換 単位 通貨 為替 マイル インチ フィート ポンド 摂氏 華氏 燃費 尺 坪 升 かんさん たんい umrechnen Einheit Währung convertir unidad moneda convertir unité devise 변환 단위 환율 통화 換算 單位 貨幣 匯率',
       () => openConverter()],
+    // ((1.22.0, 6) the programmer's page of keys: turned on (it is a setting) and opened)
+    ['prog', 'convert', '⌗', tr('Programmer keys (bits)', 'プログラマー向けのキー（ビット）'), tr('AND, OR, XOR, NOT, shifts; the answer in 16, 10, 8 and 2 with its bits', 'AND・OR・XOR・NOT・シフト。答えを 16・10・8・2 進とビットで'),
+      'programmer bits bit binary hexadecimal hex octal and or xor not shift complement mask 2進 16進 8進 ビット プログラマー 論理演算 シフト 補数 マスク Bits binär hexadezimal Verschiebung binario hexadecimal desplazamiento binaire hexadécimal décalage binario esadecimale binário hexadecimal biner heksadesimal 비트 2진수 16진수 시프트 位元 二進位 十六進位 移位',
+      () => openProgKeys()],
     // 1.12.0 (C4): statistics
     // 1.12.0 (D5): calculation notes (the tool is free; more memos and saving them: the gate 'notes')
     ['memo', 'data', '📝', tr('Calculation notes', '計算メモ'), tr('A calculation on each line with its result; names, totals, units and currencies', '1 行ずつ計算して結果を右に。名前・合計・単位・通貨も'),
@@ -26839,6 +26970,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['auto_ans', tr('An operator in an empty field continues from ans', '空欄で演算子を押すと ans から続ける'), 'bool'],
       ['haptics', tr('Vibrate when a key is pressed', 'キーを押したときに振動'), 'bool'],
       ['memkeys', tr('Show the memory keys (M+ M− MR MC)', 'メモリーキー（M+ M− MR MC）を出す'), 'bool'],
+      // ((1.22.0, 6) the programmer's page of keys, a fifth tab: off at first, so that the four tabs keep their room)
+      ['prog_keys', tr('Show the Bits page of keys (for programmers)', 'ビットのページ（プログラマー向けのキー）を出す'), 'bool',
+        tr('A fifth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not', '5 つ目のタブ：AND・OR・XOR・NOT・シフトと A〜F。答えを 16・10・8・2 進とビットの並びで（8〜64 ビット、符号あり・なし）')],
       ['next_steps', tr('Suggest the next steps under the newest answer', '次の操作の候補を出す'), 'bool',
         tr('Buttons under the newest answer for what is often done next: details, graph, factor, derivative and the like', 'いちばん新しい答えの下に、次によく使う操作（詳しく・グラフ・因数分解・微分など）のボタンを出します')],
       ['arg_hints', tr('Show the arguments of a function while typing', '関数の引数のヒントを出す'), 'bool',
@@ -26851,7 +26985,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ]]
   ];
   // the settings that most people never change are under "More settings" (1.12.0), closed at first
-  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys'];
+  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys', 'prog_keys'];
   // the settings that are numbers: smallest, largest (now, and with QCalc Pro) and default value
   const NUMBER_RANGE = {
     precision: { min: 2, max: maxPrecision, limit: MAX_PRECISION, def: DEFAULTS.precision },
@@ -27052,6 +27186,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const field = toInternal(exprEl.value), wasNF = NF;
     applyNumFmt();
     if (!!$('#memrow') && $('#memrow').hidden === !!S.memkeys) buildKeypad(); // the memory keys shown or hidden
+    else if (!!$('#tab-prog') !== !!S.prog_keys) { if (!S.prog_keys && page === 'prog') page = 'num'; if (!S.prog_keys && page2 === 'prog') page2 = 'fn'; buildKeypad(); } // ((1.22.0, 6) the tab Bits
     else if (naturalRow !== !!S.natural) buildKeypad(); // ((1.20.0) the row above the keys of the natural display, or the usual one)
     if (!history.length && !!histEl.querySelector('.empty-nat') !== !!S.natural) renderHistory(false); // ((1.22.0) the line on the natural display)
     if (NF !== wasNF) {
@@ -27355,6 +27490,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     sections: ['📏', tr('Volume from measured values', '測った値から体積'), tr('Cross sections or a grid of heights (earthwork, ponds)', '断面積の表や、格子の点の高さから（土量・池など）')],
     history_tools: ['🕘', tr('History tools', '履歴の道具'), tr('Search, pin, notes, and the sum of lines', '検索・固定・メモ・選んだ行の合計')],
     memkeys: ['M+', tr('Memory keys', 'メモリーキー'), 'M+ M− MR MC'],
+    prog: ['⌗', tr('Programmer keys (bits)', 'プログラマー向けのキー（ビット）'), tr('AND, OR, XOR, NOT, shifts; the answer in 16, 10, 8 and 2 with its bits', 'AND・OR・XOR・NOT・シフト。答えを 16・10・8・2 進とビットで')],
     cross_sections: ['◪', tr('Cross sections', '断面の立体'), tr('Squares, triangles or half discs on a base region', '底面の上に正方形・三角形・半円を立てた立体')],
     rev_lines: ['☰', tr('Lines of the method and Pappus', '方法の線とパップスの定理'), tr('Disks or shells drawn in the graph; V = 2π d A', 'グラフに円板・殻の線、V = 2π d A')],
     everyday: ['🏷', tr('Everyday tools', '日常の計算'), tr('Price and tax, loan, savings, dates and times', '値段と税、ローン、積立、日付と時間')],

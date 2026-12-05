@@ -2,6 +2,35 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.22.0, 6) the programmer's page of keys (Bits)
+    "Bitwise AND (&)": "位元 AND (&)",
+    "Bitwise OR (|)": "位元 OR (|)",
+    "Bitwise exclusive OR (xor)": "位元互斥 OR (xor)",
+    "Bitwise NOT: every bit turned over (~)": "位元 NOT：每個位元反轉 (~)",
+    "Shift left (<<)": "左移 (<<)",
+    "Shift right (>>)": "右移 (>>)",
+    "Bits": "位元",
+    "Programmer keys: bits, hexadecimal, AND, OR, shifts": "程式設計師用按鍵：位元、十六進位、AND、OR、移位",
+    "The answer in bits": "以位元表示的結果",
+    "In: {0}": "輸入：{0}",
+    "The digits are typed in {0} (tap for another base)": "數字以{0}輸入（點一下換其他進位）",
+    "Digits typed in {0}": "以{0}輸入數字",
+    "{0} bit": "{0} 位元",
+    "{0} bits wide (tap for another width)": "{0} 位元寬（點一下換其他寬度）",
+    "signed": "有號",
+    "unsigned": "無號",
+    "Signed: two's complement (tap for unsigned)": "有號：二補數（點一下改為無號）",
+    "Unsigned (tap for signed)": "無號（點一下改為有號）",
+    "no whole number": "不是整數",
+    "tap to copy": "點一下即可複製",
+    "Copied: {0}": "已複製：{0}",
+    "The band shows whole numbers": "此列只顯示整數",
+    "Not within {0} bits: the lowest {0} bits are shown": "超出 {0} 位元：顯示最低的 {0} 位元",
+    "Show the Bits page of keys (for programmers)": "顯示「位元」按鍵頁（程式設計師用）",
+    "A fifth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not": "第五個分頁：AND、OR、XOR、NOT、移位與 A–F；結果以 16、10、8、2 進位和位元顯示（8 到 64 位元，有號或無號）",
+    "Programmer keys (bits)": "程式設計師用按鍵（位元）",
+    "AND, OR, XOR, NOT, shifts; the answer in 16, 10, 8 and 2 with its bits": "AND、OR、XOR、NOT、移位；結果以 16、10、8、2 進位和位元顯示",
+    "The Bits page is on (Settings › More settings)": "已開啟「位元」頁（設定 › 更多設定）",
     // (1.22.0, 5) the loan of the starters of the first screen in Indonesian
     "Loan 500,000,000 · 20 years": "貸款 5 億 · 20 年",
     // (1.22.0, 4) the small "QCalc" in the corner of the pictures shared: a setting for everyone; pictures of tables and answers

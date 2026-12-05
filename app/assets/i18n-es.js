@@ -13,6 +13,35 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.22.0, 6) the programmer's page of keys (Bits)
+    "Bitwise AND (&)": "AND bit a bit (&)",
+    "Bitwise OR (|)": "OR bit a bit (|)",
+    "Bitwise exclusive OR (xor)": "OR exclusivo bit a bit (xor)",
+    "Bitwise NOT: every bit turned over (~)": "NOT bit a bit: se invierte cada bit (~)",
+    "Shift left (<<)": "Desplazar a la izquierda (<<)",
+    "Shift right (>>)": "Desplazar a la derecha (>>)",
+    "Bits": "Bits",
+    "Programmer keys: bits, hexadecimal, AND, OR, shifts": "Teclas para programadores: bits, hexadecimal, AND, OR, desplazamientos",
+    "The answer in bits": "El resultado en bits",
+    "In: {0}": "Entrada: {0}",
+    "The digits are typed in {0} (tap for another base)": "Los dígitos se escriben en {0} (toca para otra base)",
+    "Digits typed in {0}": "Dígitos en {0}",
+    "{0} bit": "{0} bits",
+    "{0} bits wide (tap for another width)": "{0} bits de ancho (toca para otro ancho)",
+    "signed": "con signo",
+    "unsigned": "sin signo",
+    "Signed: two's complement (tap for unsigned)": "Con signo: complemento a dos (toca para sin signo)",
+    "Unsigned (tap for signed)": "Sin signo (toca para con signo)",
+    "no whole number": "no es un número entero",
+    "tap to copy": "toca para copiar",
+    "Copied: {0}": "Copiado: {0}",
+    "The band shows whole numbers": "La franja muestra solo números enteros",
+    "Not within {0} bits: the lowest {0} bits are shown": "No cabe en {0} bits: se muestran los {0} bits más bajos",
+    "Show the Bits page of keys (for programmers)": "Mostrar la página Bits de teclas (para programadores)",
+    "A fifth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not": "Una quinta pestaña: AND, OR, XOR, NOT, desplazamientos y A–F; el resultado en base 16, 10, 8 y 2 con sus bits, de 8 a 64 bits, con o sin signo",
+    "Programmer keys (bits)": "Teclas para programadores (bits)",
+    "AND, OR, XOR, NOT, shifts; the answer in 16, 10, 8 and 2 with its bits": "AND, OR, XOR, NOT, desplazamientos; el resultado en base 16, 10, 8 y 2 con sus bits",
+    "The Bits page is on (Settings › More settings)": "La página Bits está activada (Ajustes › Más ajustes)",
     // (1.22.0, 5) the loan of the starters of the first screen in Indonesian
     "Loan 500,000,000 · 20 years": "Préstamo 500.000.000 · 20 años",
     // (1.22.0, 4) the small "QCalc" in the corner of the pictures shared: a setting for everyone; pictures of tables and answers

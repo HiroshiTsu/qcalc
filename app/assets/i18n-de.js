@@ -1,6 +1,35 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (1.22.0, 6) the programmer's page of keys (Bits)
+    "Bitwise AND (&)": "Bitweises UND (&)",
+    "Bitwise OR (|)": "Bitweises ODER (|)",
+    "Bitwise exclusive OR (xor)": "Bitweises exklusives ODER (xor)",
+    "Bitwise NOT: every bit turned over (~)": "Bitweises NICHT: jedes Bit umgekehrt (~)",
+    "Shift left (<<)": "Nach links schieben (<<)",
+    "Shift right (>>)": "Nach rechts schieben (>>)",
+    "Bits": "Bits",
+    "Programmer keys: bits, hexadecimal, AND, OR, shifts": "Tasten für Programmierer: Bits, Hexadezimal, UND, ODER, Verschiebungen",
+    "The answer in bits": "Das Ergebnis in Bits",
+    "In: {0}": "Eingabe: {0}",
+    "The digits are typed in {0} (tap for another base)": "Die Ziffern werden {0} eingegeben (tippen für eine andere Basis)",
+    "Digits typed in {0}": "Ziffern {0}",
+    "{0} bit": "{0} Bit",
+    "{0} bits wide (tap for another width)": "{0} Bit breit (tippen für eine andere Breite)",
+    "signed": "mit Vorzeichen",
+    "unsigned": "ohne Vorzeichen",
+    "Signed: two's complement (tap for unsigned)": "Mit Vorzeichen: Zweierkomplement (tippen für ohne Vorzeichen)",
+    "Unsigned (tap for signed)": "Ohne Vorzeichen (tippen für mit Vorzeichen)",
+    "no whole number": "keine ganze Zahl",
+    "tap to copy": "tippen zum Kopieren",
+    "Copied: {0}": "Kopiert: {0}",
+    "The band shows whole numbers": "Das Band zeigt nur ganze Zahlen",
+    "Not within {0} bits: the lowest {0} bits are shown": "Passt nicht in {0} Bit: die untersten {0} Bit werden gezeigt",
+    "Show the Bits page of keys (for programmers)": "Die Tastenseite „Bits“ zeigen (für Programmierer)",
+    "A fifth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not": "Ein fünfter Reiter: UND, ODER, XOR, NICHT, Verschiebungen und A–F; das Ergebnis zur Basis 16, 10, 8 und 2 mit seinen Bits, in 8 bis 64 Bit, mit oder ohne Vorzeichen",
+    "Programmer keys (bits)": "Tasten für Programmierer (Bits)",
+    "AND, OR, XOR, NOT, shifts; the answer in 16, 10, 8 and 2 with its bits": "UND, ODER, XOR, NICHT, Verschiebungen; das Ergebnis zur Basis 16, 10, 8 und 2 mit seinen Bits",
+    "The Bits page is on (Settings › More settings)": "Die Seite „Bits“ ist an (Einstellungen › Weitere Einstellungen)",
     // (1.22.0, 5) the loan of the starters of the first screen in Indonesian
     "Loan 500,000,000 · 20 years": "Kredit 500.000.000 · 20 Jahre",
     // (1.22.0, 4) the small "QCalc" in the corner of the pictures shared: a setting for everyone; pictures of tables and answers

@@ -1,6 +1,35 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.22.0, 6) the programmer's page of keys (Bits)
+    "Bitwise AND (&)": "비트 AND (&)",
+    "Bitwise OR (|)": "비트 OR (|)",
+    "Bitwise exclusive OR (xor)": "비트 배타적 OR (xor)",
+    "Bitwise NOT: every bit turned over (~)": "비트 NOT: 모든 비트 반전 (~)",
+    "Shift left (<<)": "왼쪽 시프트 (<<)",
+    "Shift right (>>)": "오른쪽 시프트 (>>)",
+    "Bits": "비트",
+    "Programmer keys: bits, hexadecimal, AND, OR, shifts": "프로그래머용 키: 비트, 16진수, AND, OR, 시프트",
+    "The answer in bits": "비트로 본 결과",
+    "In: {0}": "입력: {0}",
+    "The digits are typed in {0} (tap for another base)": "숫자를 {0}로 입력 (탭하면 다른 진법)",
+    "Digits typed in {0}": "{0}로 입력",
+    "{0} bit": "{0}비트",
+    "{0} bits wide (tap for another width)": "{0}비트 너비 (탭하면 다른 너비)",
+    "signed": "부호 있음",
+    "unsigned": "부호 없음",
+    "Signed: two's complement (tap for unsigned)": "부호 있음: 2의 보수 (탭하면 부호 없음)",
+    "Unsigned (tap for signed)": "부호 없음 (탭하면 부호 있음)",
+    "no whole number": "정수가 아님",
+    "tap to copy": "탭하면 복사",
+    "Copied: {0}": "복사했습니다: {0}",
+    "The band shows whole numbers": "이 띠에는 정수만 표시됩니다",
+    "Not within {0} bits: the lowest {0} bits are shown": "{0}비트에 들어가지 않음: 하위 {0}비트를 표시",
+    "Show the Bits page of keys (for programmers)": "비트 키 페이지 표시 (프로그래머용)",
+    "A fifth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not": "다섯 번째 탭: AND, OR, XOR, NOT, 시프트와 A–F. 결과를 16·10·8·2진수와 비트로 (8~64비트, 부호 있음·없음)",
+    "Programmer keys (bits)": "프로그래머용 키 (비트)",
+    "AND, OR, XOR, NOT, shifts; the answer in 16, 10, 8 and 2 with its bits": "AND·OR·XOR·NOT·시프트. 결과를 16·10·8·2진수와 비트로",
+    "The Bits page is on (Settings › More settings)": "비트 페이지를 켰습니다 (설정 › 자세한 설정)",
     // (1.22.0, 5) the loan of the starters of the first screen in Indonesian
     "Loan 500,000,000 · 20 years": "대출 5억 · 20년",
     // (1.22.0, 4) the small "QCalc" in the corner of the pictures shared: a setting for everyone; pictures of tables and answers

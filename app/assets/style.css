@@ -418,7 +418,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .kb-fold { flex: 0 0 40px; border: 0; border-radius: 10px; background: var(--key-fn); color: var(--text); font-size: 18px; line-height: 1; padding: 0; position: relative; touch-action: none; }
 .kb-fold::before { content: ""; position: absolute; left: -4px; right: -6px; top: -6px; bottom: -6px; } /* (1.16.3, UX01: over the gap beside the tabs) */
 .kb-fold.pressed, .kb-bar.pressed { filter: brightness(.9); }
-.pages-row .pages { grid-template-columns: repeat(4, minmax(45px, auto)); } /* ((1.20.0) every tab, not only 123, 45 px or more: 48 to touch with ::before) */
+.pages-row .pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(45px, auto); } /* ((1.20.0) every tab, not only 123, 45 px or more: 48 to touch with ::before; (1.22.0) four or five tabs (Bits)) */
 /* (1.16.3, UX01) the name is cut with "…" in its span (.ptab-t), not the tab: overflow: hidden on the tab cut its touch area
    (::before), 38 px high instead of 48 */
 .pages-row .ptab { padding: 0 4px; min-width: 0; }
@@ -432,7 +432,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .keypad.kb-compact:not(.tb-open) .toolbar { display: none; }
 /* (the tabs beside the ⌨ sized by their names, so that "Funktionen" keeps its room; the hint of the empty field
    smaller, so that it fits on its one line) */
-.keypad.kb-compact .pages { grid-template-columns: repeat(4, minmax(45px, auto)); }
+.keypad.kb-compact .pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(45px, auto); }
 .keypad.kb-compact .ptab { padding: 0 4px; min-width: 0; }
 .tb-toggle { flex-basis: 44px; }
 html.big-keys #expr::placeholder { font-size: .8em; }
@@ -1584,14 +1584,15 @@ input.search { min-height: 48px; box-sizing: border-box; }
 /* ((1.17.1, C③) two pages of keys side by side on a large screen (app.js applyDualKeys: 840 dp or more and every key 48 dp or
    more): "123" on the left, the page of functions chosen on the right under its tabs */
 html.dual-keys #app { grid-template-columns: minmax(0, 1fr) var(--keys-w, 50vw); }
-html.dual-keys .keypad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; grid-template-areas: "kbbar kbbar" "mem mem" "tool tool" ". tabs" "g1 g2"; }
+html.dual-keys .keypad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; grid-template-areas: "kbbar kbbar" "mem mem" "tool tool" ". tabs" ". prog" "g1 g2"; }
+html.dual-keys .keypad > #progbar { grid-area: prog; }
 html.dual-keys .keypad > .kb-bar { grid-area: kbbar; }
 html.dual-keys .keypad > .memrow { grid-area: mem; }
 html.dual-keys .keypad > .toolbar { grid-area: tool; }
 html.dual-keys .keypad > .pages-row { grid-area: tabs; }
 html.dual-keys .keypad > #grid { grid-area: g1; align-self: end; }
 html.dual-keys .keypad > #grid2 { grid-area: g2; }
-html.dual-keys .pages { grid-template-columns: repeat(3, 1fr); }
+html.dual-keys .pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
 html.dual-keys .ptab[hidden] { display: none; }
 .grid2[hidden] { display: none; }
 @media (orientation: landscape) and (max-height: 599px) {
@@ -2850,3 +2851,24 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 #mathview .q-hole { color: var(--accent); }
 @keyframes qcaret { 50% { border-left-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { #mathview .q-caret::after { animation: none; } }
+
+/* ((1.22.0, 6) the programmer's page: six keys in a row, a little lower, and the band above them with the answer in 16, 10, 8 and
+   2 and the chips of the base typed, the width and the sign) */
+.grid.prog-grid { grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.grid.prog-grid .key { height: 48px; }
+.grid.prog-grid .key.op { font-size: 22px; }
+.grid.prog-grid .key.sm { font-size: 13px; font-weight: 700; letter-spacing: .3px; }
+.key.off { opacity: .32; box-shadow: none; }
+.progbar { margin: 0 0 6px; padding: 4px 6px 5px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.prog-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 3px; }
+.prog-chip { min-height: 30px; padding: 2px 10px; position: relative; }
+.prog-chip::before { content: ""; position: absolute; left: -2px; right: -2px; top: -9px; bottom: -9px; }
+.prog-vals { display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 0; }
+.prog-vals .pv { border: 0; background: transparent; color: var(--text); padding: 1px 0; min-height: 22px; display: inline-flex; align-items: baseline; gap: 5px; text-align: left;
+  font: 14px/1.35 ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; position: relative; }
+.prog-vals .pv b { font: 600 10.5px/1 system-ui, sans-serif; color: var(--muted); min-width: 24px; }
+.prog-vals .pv.on b { color: var(--accent); }
+.prog-vals .pv-bin { flex-basis: 100%; }
+.prog-vals .pv-bin { font-size: 12px; }
+.prog-vals .pv-bin .pv-n { white-space: pre-line; overflow-wrap: anywhere; }
+.prog-note { font-size: 12px; color: var(--warn); margin-top: 1px; }
