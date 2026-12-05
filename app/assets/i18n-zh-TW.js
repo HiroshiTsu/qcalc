@@ -2,6 +2,12 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.22.0, 4) the small "QCalc" in the corner of the pictures shared: a setting for everyone; pictures of tables and answers
+    "GIF and pictures at full resolution": "GIF 與高解析度圖片",
+    "The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution": "以動態圖片（GIF）分享 3D 圖形與滑桿的變化，並以高解析度分享圖形圖片",
+    "A small \"QCalc\" in the corner of the pictures you share": "在分享的圖片角落加上小小的「QCalc」",
+    "Graphs, tables and answers shared or saved as pictures. No address or link is put in them": "以圖片分享或儲存圖形、表格與答案時使用。不會放入網址或連結",
+    "Share as a picture": "以圖片分享",
     // (1.22.0, 3) the table of values of a function of x
     "Table of values": "數值表",
     "The step must not be 0": "間隔不可為 0",
@@ -1679,7 +1685,6 @@
     "The moving picture would be too large": "動態圖片會太大",
     "Sliders in 3D": "3D 滑桿",
     "Change a letter such as a in a sin(x) cos(y) with a slider in the 3D graph (in 2D it is free)": "在 3D 圖形中用滑桿改變 a sin(x) cos(y) 的 a 等字母（2D 免費）",
-    "The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution without \"QCalc\" in the corner": "以動態圖片（GIF）分享 3D 圖形與滑桿的變化，並以高解析度、無浮水印分享圖形圖片",
     // (1.15.0) the kinds of lines of the 2D graph
     "Polar (graph)": "極座標",
     "Parametric": "參數式",
@@ -3231,7 +3236,6 @@
     "The GIF shows the graph turning around once (3 seconds).": "GIF 是圖形旋轉一圈的樣子（3 秒）。",
     "Making the moving picture…": "正在製作動態圖片…",
     "Could not share the image": "無法分享圖片",
-    "GIF and pictures without the mark": "GIF 與無浮水印分享",
     "Rent and bills": "房租與水電",
     "rent": "房租",
     "electricity": "電費",

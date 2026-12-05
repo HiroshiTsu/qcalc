@@ -1,6 +1,12 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (1.22.0, 4) the small "QCalc" in the corner of the pictures shared: a setting for everyone; pictures of tables and answers
+    "GIF and pictures at full resolution": "GIF et images en pleine résolution",
+    "The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution": "Le graphe 3D et un curseur qui bouge en image animée (GIF), et des images des graphes en pleine résolution",
+    "A small \"QCalc\" in the corner of the pictures you share": "Un petit « QCalc » dans le coin des images partagées",
+    "Graphs, tables and answers shared or saved as pictures. No address or link is put in them": "Pour les graphes, tableaux et résultats partagés ou enregistrés en image. Aucune adresse ni aucun lien n’y est mis",
+    "Share as a picture": "Partager en image",
     // (1.22.0, 3) the table of values of a function of x
     "Table of values": "Tableau de valeurs",
     "The step must not be 0": "Le pas ne doit pas être 0",
@@ -1678,7 +1684,6 @@
     "The moving picture would be too large": "L’image animée serait trop grande",
     "Sliders in 3D": "Curseurs en 3D",
     "Change a letter such as a in a sin(x) cos(y) with a slider in the 3D graph (in 2D it is free)": "Faire varier une lettre comme a dans a sin(x) cos(y) avec un curseur dans le graphe 3D (gratuit en 2D)",
-    "The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution without \"QCalc\" in the corner": "Le graphe 3D et un curseur qui bouge en image animée (GIF), et des images des graphes en pleine résolution sans « QCalc » dans le coin",
     // (1.15.0) the kinds of lines of the 2D graph
     "Polar (graph)": "Polaire",
     "Parametric": "Paramétrique",
@@ -3227,7 +3232,6 @@
     "The GIF shows the graph turning around once (3 seconds).": "Le GIF montre le graphique faisant un tour (3 secondes).",
     "Making the moving picture…": "Création de l’image animée…",
     "Could not share the image": "Impossible de partager l’image",
-    "GIF and pictures without the mark": "GIF et images sans marque",
     "Rent and bills": "Loyer et factures",
     "rent": "loyer",
     "electricity": "électricité",

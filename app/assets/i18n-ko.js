@@ -1,6 +1,12 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.22.0, 4) the small "QCalc" in the corner of the pictures shared: a setting for everyone; pictures of tables and answers
+    "GIF and pictures at full resolution": "GIF와 고해상도 이미지",
+    "The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution": "3D 그래프와 슬라이더의 움직임을 움직이는 이미지(GIF)로, 그래프 이미지를 높은 해상도로 공유",
+    "A small \"QCalc\" in the corner of the pictures you share": "공유하는 이미지 구석에 작게 “QCalc” 넣기",
+    "Graphs, tables and answers shared or saved as pictures. No address or link is put in them": "그래프·표·답을 이미지로 공유·저장할 때입니다. URL이나 링크는 넣지 않습니다",
+    "Share as a picture": "이미지로 공유",
     // (1.22.0, 3) the table of values of a function of x
     "Table of values": "값의 표",
     "The step must not be 0": "간격은 0이 아니어야 합니다",
@@ -1678,7 +1684,6 @@
     "The moving picture would be too large": "움직이는 이미지가 너무 커집니다",
     "Sliders in 3D": "3D 슬라이더",
     "Change a letter such as a in a sin(x) cos(y) with a slider in the 3D graph (in 2D it is free)": "3D 그래프에서 a sin(x) cos(y)의 a 등을 슬라이더로 움직이기(2D는 무료)",
-    "The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution without \"QCalc\" in the corner": "3D 그래프와 슬라이더의 움직임을 움직이는 이미지(GIF)로, 그래프 이미지를 높은 해상도·워터마크 없이 공유",
     // (1.15.0) the kinds of lines of the 2D graph
     "Polar (graph)": "극좌표",
     "Parametric": "매개변수",
@@ -3230,7 +3235,6 @@
     "The GIF shows the graph turning around once (3 seconds).": "GIF는 그래프가 한 바퀴 도는 모습입니다(3초).",
     "Making the moving picture…": "움직이는 이미지를 만드는 중…",
     "Could not share the image": "이미지를 공유할 수 없습니다",
-    "GIF and pictures without the mark": "GIF와 워터마크 없는 공유",
     "Rent and bills": "월세와 공과금",
     "rent": "월세",
     "electricity": "전기",

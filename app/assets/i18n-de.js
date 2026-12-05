@@ -1,6 +1,12 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (1.22.0, 4) the small "QCalc" in the corner of the pictures shared: a setting for everyone; pictures of tables and answers
+    "GIF and pictures at full resolution": "GIF und Bilder in voller Auflösung",
+    "The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution": "Der 3D-Graph und ein bewegter Schieberegler als bewegtes Bild (GIF), und Bilder der Graphen in voller Auflösung",
+    "A small \"QCalc\" in the corner of the pictures you share": "Ein kleines „QCalc“ in der Ecke geteilter Bilder",
+    "Graphs, tables and answers shared or saved as pictures. No address or link is put in them": "Für Graphen, Tabellen und Ergebnisse, die als Bild geteilt oder gespeichert werden. Es kommt keine Adresse und kein Link hinein",
+    "Share as a picture": "Als Bild teilen",
     // (1.22.0, 3) the table of values of a function of x
     "Table of values": "Wertetabelle",
     "The step must not be 0": "Die Schrittweite darf nicht 0 sein",
@@ -1678,7 +1684,6 @@
     "The moving picture would be too large": "Das bewegte Bild würde zu groß",
     "Sliders in 3D": "Schieberegler in 3D",
     "Change a letter such as a in a sin(x) cos(y) with a slider in the 3D graph (in 2D it is free)": "Einen Buchstaben wie a in a sin(x) cos(y) im 3D-Graphen mit einem Schieberegler ändern (in 2D kostenlos)",
-    "The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution without \"QCalc\" in the corner": "Der 3D-Graph und ein bewegter Schieberegler als bewegtes Bild (GIF), und Bilder der Graphen in voller Auflösung ohne „QCalc“ in der Ecke",
     // (1.15.0) the kinds of lines of the 2D graph
     "Polar (graph)": "Polar",
     "Parametric": "Parameter",
@@ -3227,7 +3232,6 @@
     "The GIF shows the graph turning around once (3 seconds).": "Das GIF zeigt den Graphen, der sich einmal dreht (3 Sekunden).",
     "Making the moving picture…": "Das bewegte Bild wird erstellt…",
     "Could not share the image": "Das Bild konnte nicht geteilt werden",
-    "GIF and pictures without the mark": "GIF und Bilder ohne Zeichen",
     "Rent and bills": "Miete und Nebenkosten",
     "rent": "Miete",
     "electricity": "Strom",

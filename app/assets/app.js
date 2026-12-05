@@ -360,7 +360,8 @@
     wrap: 'edge', wrap_chars: 80, // (1.16.3, F1)
     // ((1.20.0) the natural display: fractions, roots and powers typed in boxes; (1.22.0) on by default (the setting after "Reset
     // everything…"); a phone with settings from before keeps them (natural122 below))
-    natural: true
+    natural: true,
+    share_mark: true // ((1.22.0, 4) the small "QCalc" in the corner of the pictures that are shared or saved)
   };
   // size of the text in the history, the input field and the preview (setting "Text size")
   // (1.16.2, Z2) two sizes: the history (text_size_h, --hfs) and the input field with the result (text_size, --fs, also the
@@ -654,7 +655,7 @@
     profile: 'pro',        // a solid from a measured profile: volume, capacity, weight, surface, its table (1.12 D2): Pro (work)
     stl: 'pro',            // the solids saved as STL files for 3D printers (1.12 D3): Pro (work)
     share: 'free',         // sharing a picture of a graph, with a small "QCalc" in the corner (1.12 D4)
-    share_pro: 'pro',      // the moving picture (GIF) of the 3D graph and of a slider, and pictures without the mark at full resolution (1.12 D4; sliders 1.15): Pro
+    share_pro: 'pro',      // the moving picture (GIF) of the 3D graph and of a slider, and pictures at full resolution (1.12 D4; sliders 1.15): Pro ((1.22.0) the mark is a setting for everyone now)
     sliders3d: 'pro',      // the sliders of the letters in the 3D graph (1.15; in 2D free): Pro
     notes_table: 'pro',    // calculation notes as a table: columns with a formula, totals and averages with units, a CSV file in and out (1.16; the numbers of the lines and "#3" are free): Pro
     trading: 'pro',        // stocks: the maintenance ratio of a margin account, the position size from a stop, the margin interest and lending fees by the day (1.16; the profit and loss, the average cost, the yields and growth, the foreign stocks are free): Pro, the tools of a trader on margin
@@ -5434,6 +5435,7 @@
       ['whole', tr('View whole', '全体を見る')],
       ['copy-res', tr('Copy result', '結果をコピー')], ['copy-expr', tr('Copy expression', '式をコピー')],
       ['copy-tex', tr('Copy as LaTeX', 'LaTeX でコピー')], // ((1.22.0, 2) the expression and its answer, from the TeX of the math notation)
+      ['share-img', tr('Share as a picture', '画像で共有')], // ((1.22.0, 4) with the small "QCalc" in the corner (setting))
       ['edit', tr('Edit expression', '式を編集')],
       ['digits', tr('Work it out with other digits', '桁数を変えて計算し直す')],
       ['ins-ans', tr('Insert result', '結果を式に挿入')],
@@ -5459,6 +5461,7 @@
     else if (a === 'whole') openWhole(h);
     else if (a === 'copy-res') { copyText(copyResultText(h)); reviewMoment('copy'); } // ((1.17.0, item 2) a moment that worked: the review)
     else if (a === 'copy-expr') copyText(h.expr);
+    else if (a === 'share-img') shareData(answerPng(h), 'image/png', 'QCalc', 'QCalc-answer');
     else if (a === 'copy-tex') { const t = latexOf(h); if (t) { copyText(t); toast(tr('Copied as LaTeX', 'LaTeX でコピーしました'), 1600); } }
     else if (a === 'edit') startHistEdit(h);
     else if (a === 'digits') recalcWithDigits(h);
@@ -5750,7 +5753,12 @@
           if (!rows.length) { toast(tr('There is no value to use', '使える値がありません'), 2200); return; }
           statsWith({ cols: 2, rows, mode: 'data' });
         }),
-        tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + proMark('tables') }, () => { const t = tablePart(); saveTableCsv({ head: t.head, rows: t.rows, name: 'values', title: tr('Table of values', '値の表') }); }));
+        tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + proMark('tables') }, () => { const t = tablePart(); saveTableCsv({ head: t.head, rows: t.rows, name: 'values', title: tr('Table of values', '値の表') }); }),
+        // ((1.22.0, 4) the table as shown, as a picture with the small "QCalc")
+        tapButton({ class: 'btn', text: tr('Share as a picture', '画像で共有') }, () => {
+          const head = ['x', inF.value.trim() || 'f(x)'], rows = Array.from(tbody.rows).map((tr) => Array.from(tr.cells).map((c) => c.textContent));
+          shareData(tablePng(trf('Values of {0}', '{0} の値', head[1]), head, rows), 'image/png', trf('Values of {0}', '{0} の値', head[1]) + ' — QCalc', 'QCalc-table');
+        }));
       const note = el('div', { class: 'form-hint', text: trf('Up to {0} rows. The start, the end and the step can be decimals or values such as π/6; "—": no real value there', '{0} 行まで。始め・終わり・きざみは小数のほか π/6 なども使えます。「—」はその点に実数の値がないことを表します', VT_MAX) });
       p.body.append(el('div', { class: 'tool-fields vt-fields' }, rf, ra, rb, rs), msg, status, el('div', { class: 'tool-table' }, el('div', { class: 'tbl-wrap vt-wrap' }, tbl)), btns, note);
       let seq = 0;
@@ -20628,10 +20636,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const SHARE_FREE_W = 800, GIF_W = 480, GIF_FRAMES = 24, GIF_DELAY = 12, GIF_MAX = 2 * 1024 * 1024;
   // the words of a legend: the functions, as shown under the graph
   const legendWords = (lg) => (lg ? Array.from(lg.children).map((s) => Array.from(s.childNodes).map((n) => n.textContent.trim()).filter(Boolean).join(' – ')).filter(Boolean).join('   ') : '');
-  // the image of a canvas with a band under it for the words, and the mark when not Pro: a data URL
-  function graphPng(canvas, words, pro) {
-    const css = canvas.clientWidth || canvas.width, k = pro ? 1 : Math.min(1, SHARE_FREE_W / canvas.width);
-    const W = Math.round(canvas.width * k), H = Math.round(canvas.height * k), s = W / css, band = words || !pro ? Math.round(30 * s) : 0;
+  // the image of a canvas with a band under it for the words and the mark: a data URL. full: at full resolution (QCalc Pro), else at
+  // most SHARE_FREE_W pixels wide; ((1.22.0, 4) the mark by the setting "share_mark", for everyone (until 1.21: without QCalc Pro))
+  const shareMark = () => S.share_mark !== false;
+  const shareFull = () => hasPro() || PRO_GATES.share_pro !== 'pro';
+  function graphPng(canvas, words, full) {
+    const mk = shareMark();
+    const css = canvas.clientWidth || canvas.width, k = full ? 1 : Math.min(1, SHARE_FREE_W / canvas.width);
+    const W = Math.round(canvas.width * k), H = Math.round(canvas.height * k), s = W / css, band = words || mk ? Math.round(30 * s) : 0;
     const c = el('canvas'); c.width = W; c.height = H + band;
     const g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
     g.fillStyle = cs.getPropertyValue('--plot-bg').trim() || '#fff'; g.fillRect(0, 0, W, H + band);
@@ -20645,25 +20657,95 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       g.fillStyle = cs.getPropertyValue('--surface').trim() || '#f4f6fa'; g.fillRect(0, H, W, band);
       g.textBaseline = 'middle'; g.font = Math.round(13 * s) + 'px system-ui, sans-serif';
       g.fillStyle = cs.getPropertyValue('--text').trim() || '#111';
-      const mark = pro ? 0 : Math.round(56 * s);
+      const mark = mk ? Math.round(56 * s) : 0;
       let t = words || '';
       while (t && g.measureText(t).width > W - mark - 16 * s) t = t.slice(0, -2) + '…';
       g.textAlign = 'left'; g.fillText(t, 8 * s, H + band / 2);
-      if (!pro) { g.textAlign = 'right'; g.font = '600 ' + Math.round(12 * s) + 'px system-ui, sans-serif'; g.globalAlpha = 0.6; g.fillText('QCalc', W - 8 * s, H + band / 2); g.globalAlpha = 1; }
+      if (mk) drawMark(g, W - 8 * s, H + band / 2, s);
     }
     return c.toDataURL('image/png');
   }
-  // hands an image (a data URL) to the share sheet, or downloads it in a browser
-  function shareData(dataUrl, mime, text) {
+  // the mark: "QCalc", small and light, its right end at x (no address, no link)
+  function drawMark(g, x, y, s) {
+    g.save(); g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = '600 ' + Math.round(12 * s) + 'px system-ui, sans-serif'; g.globalAlpha = 0.6;
+    g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#111';
+    g.fillText('QCalc', x, y); g.restore();
+  }
+  // ((1.22.0, 4) pictures of a table and of an answer: drawn on a canvas in the colors of the screen, the mark at the bottom right)
+  // lines of text broken to a width (at spaces, or anywhere in a long word)
+  function wrapText(g, t, w) {
+    const out = [];
+    for (const para of String(t).split('\n')) {
+      let line = '';
+      for (const word of para.split(/(\s+)/)) {
+        if (g.measureText(line + word).width <= w || !line.trim()) { line += word; while (g.measureText(line).width > w && line.length > 1) { let k = line.length - 1; while (k > 1 && g.measureText(line.slice(0, k)).width > w) k--; out.push(line.slice(0, k)); line = line.slice(k); } }
+        else { out.push(line.trimEnd()); line = word.trimStart(); }
+      }
+      out.push(line.trimEnd());
+    }
+    return out;
+  }
+  function cardCanvas(cssW, cssH, full) {
+    const s = full ? 2 : Math.min(2, SHARE_FREE_W / cssW);
+    const c = el('canvas'); c.width = Math.round(cssW * s); c.height = Math.round(cssH * s);
+    const g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
+    g.scale(s, s);
+    g.fillStyle = cs.getPropertyValue('--surface').trim() || '#fff'; g.fillRect(0, 0, cssW, cssH);
+    return { c, g, cs, s };
+  }
+  // an answer: the expression (muted), then its lines (= …, ≈ …)
+  function answerPng(h) {
+    const full = shareFull(), mk = shareMark(), W = 560, pad = 22;
+    const probe = el('canvas').getContext('2d');
+    probe.font = '17px system-ui, sans-serif';
+    const ex = wrapText(probe, groupText(prettyExpr(toDisplay(h.expr)), true), W - 2 * pad);
+    probe.font = '600 24px system-ui, sans-serif';
+    const res = [].concat(...resultLines(displayResult(h)).map((l) => wrapText(probe, l, W - 2 * pad)));
+    const H = pad + ex.length * 24 + 10 + res.length * 32 + (mk ? 34 : pad);
+    const { c, g, cs } = cardCanvas(W, H, full);
+    g.textBaseline = 'top'; g.textAlign = 'left';
+    let y = pad;
+    g.fillStyle = cs.getPropertyValue('--muted').trim() || '#666'; g.font = '17px system-ui, sans-serif';
+    for (const l of ex) { g.fillText(l, pad, y); y += 24; }
+    y += 10;
+    g.fillStyle = cs.getPropertyValue('--text').trim() || '#111'; g.font = '600 24px system-ui, sans-serif';
+    for (const l of res) { g.fillText(l, pad, y); y += 32; }
+    if (mk) drawMark(g, W - 12, H - 16, 1);
+    return c.toDataURL('image/png');
+  }
+  // a table: its title, its heading and its rows (at most VT_MAX + 1 rows are drawn; a cell too wide ends with …)
+  function tablePng(title, head, rows) {
+    const full = shareFull(), mk = shareMark(), pad = 16, rh = 26, maxCol = 360;
+    const probe = el('canvas').getContext('2d');
+    probe.font = '15px system-ui, sans-serif';
+    const cut = (t) => { t = String(t); while (t.length > 1 && probe.measureText(t).width > maxCol) t = t.slice(0, -2) + '…'; return t; };
+    const body = rows.slice(0, 400).map((r) => r.map(cut)), hd = head.map(cut);
+    const widths = hd.map((h, j) => Math.max(probe.measureText(h).width, ...body.map((r) => probe.measureText(r[j] || '').width)) + 20);
+    probe.font = '600 16px system-ui, sans-serif';
+    const W = Math.max(280, Math.min(1200, Math.max(widths.reduce((a, b) => a + b, 0) + 2 * pad, probe.measureText(title).width + 2 * pad)));
+    const H = pad + 28 + rh * (body.length + 1) + (mk ? 34 : pad);
+    const { c, g, cs } = cardCanvas(W, H, full);
+    const txt = cs.getPropertyValue('--text').trim() || '#111', line = cs.getPropertyValue('--line').trim() || '#ddd', alt = cs.getPropertyValue('--surface-2').trim() || '#f3f4f6';
+    g.textBaseline = 'middle';
+    g.fillStyle = txt; g.font = '600 16px system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(title, pad, pad + 12);
+    let y = pad + 28;
+    g.fillStyle = alt; g.fillRect(pad, y, W - 2 * pad, rh);
+    const cells = (r, bold) => { let x = pad; g.font = (bold ? '600 ' : '') + '15px system-ui, sans-serif'; g.fillStyle = txt; g.textAlign = 'right'; r.forEach((t, j) => { x += widths[j]; g.fillText(t, x - 10, y + rh / 2); }); };
+    cells(hd, true); y += rh;
+    for (const r of body) { g.strokeStyle = line; g.lineWidth = 1; g.beginPath(); g.moveTo(pad, y + 0.5); g.lineTo(W - pad, y + 0.5); g.stroke(); cells(r, false); y += rh; }
+    if (mk) drawMark(g, W - 12, H - 16, 1);
+    return c.toDataURL('image/png');
+  }
+  // hands an image (a data URL) to the share sheet, or downloads it in a browser (file: the name there, QCalc-graph by default)
+  function shareData(dataUrl, mime, text, file) {
     const api = shareApi(), b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
     if (api) { api.shareImage(b64, mime, text); return; }
-    const a = el('a', { href: dataUrl, download: 'QCalc-graph.' + (mime === 'image/gif' ? 'gif' : 'png') });
+    const a = el('a', { href: dataUrl, download: (file || 'QCalc-graph') + '.' + (mime === 'image/gif' ? 'gif' : 'png') });
     document.body.append(a); a.click(); a.remove();
   }
   function shareGraph2d() {
-    const pro = hasPro() || PRO_GATES.share_pro !== 'pro';
     const words = legendWords(P.legend);
-    shareData(withoutRoom(() => graphPng(P.canvas, words, pro)), 'image/png', words ? words + ' — QCalc' : 'QCalc');
+    shareData(withoutRoom(() => graphPng(P.canvas, words, shareFull())), 'image/png', words ? words + ' — QCalc' : 'QCalc');
   }
   async function shareGraph3d() {
     if (!Q3.data) return;
@@ -20678,7 +20760,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       el('div', { class: 'pro-sheet-note', text: Q3.revInfo ? tr('The GIF shows the solid turning into being (3 seconds).', 'GIF は、立体ができていく様子です（3 秒）。') : tr('The GIF shows the graph turning around once (3 seconds).', 'GIF は、グラフが 1 回転する様子です（3 秒）。') }),
       el('button', { text: tr('Not now', 'あとで'), onclick: () => closeSheet(null) }));
     const k = await new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
-    if (k === 'png') shareData(graphPng(Q3.canvas, words, !locked), 'image/png', text);
+    if (k === 'png') shareData(graphPng(Q3.canvas, words, shareFull()), 'image/png', text);
     else if (k === 'gif') { if (!proGate('share_pro')) return; const g = await gif3d(); if (g) shareData(g, 'image/gif', text); }
   }
   // The moving picture of the 3D graph: GIF_FRAMES frames drawn one after another (the angle of the solid
@@ -22554,7 +22636,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (all) all.addEventListener('toggle', () => { if (all.open && !all._done) { all._done = true; tbl.tBodies[0].append(...body(t.rows.slice(12))); } }, { once: false });
     const copy = tapButton({ class: 'btn', text: tr('Copy the table', '表をコピー') }, () => { copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); reviewMoment('tool'); });
     const csv = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => saveTableCsv(t));
-    box.append(el('div', { class: 'section-title', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv));
+    const pic = tapButton({ class: 'btn', text: tr('Share as a picture', '画像で共有') }, () => shareData(tablePng(t.title, t.head, t.rows), 'image/png', t.title + ' — QCalc', 'QCalc-table')); // ((1.22.0, 4))
+    box.append(el('div', { class: 'section-title', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
   }
   let savingWhat = '';
   function saveTableCsv(t) {
@@ -24696,7 +24779,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       bwIn.addEventListener('change', () => { const v = statVal(bwIn.value); if (v > 0) { D.bw = String(v); save(); run(); } else bwIn.setAttribute('aria-invalid', 'true'); });
       const bwRow = el('label', { class: 'geo-size stat-bwrow' }, el('span', { class: 'geo-lbl', text: tr('Width of the bins', '階級の幅') }), bwIn, bwMinus, bwPlus, bwAuto);
       const chartCap = el('div', { class: 'form-hint stat-cap' });
-      const chartShare = tapButton({ class: 'btn', text: tr('Share the picture', '画像で共有') }, () => { const c = chartArea.querySelector('canvas'); if (c) shareData(graphPng(c, chartCap.textContent, hasPro() || PRO_GATES.share_pro !== 'pro'), 'image/png', 'QCalc'); });
+      const chartShare = tapButton({ class: 'btn', text: tr('Share the picture', '画像で共有') }, () => { const c = chartArea.querySelector('canvas'); if (c) shareData(graphPng(c, chartCap.textContent, shareFull()), 'image/png', 'QCalc'); });
       const chartArea = el('div', { class: 'stat-chart' });
       const chartBox = el('div', { class: 'stat-charts' }, el('div', { class: 'seg mini', role: 'group', 'aria-label': tr('Chart', 'グラフ') }, cHist, cBox), chartArea, bwRow, chartCap, chartShare);
       let binNow = 0;
@@ -24955,7 +25038,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const distMsg = el('div', { class: 'geo-msg', role: 'alert' });
       const distChart = el('div', { class: 'stat-chart' });
       const distOut = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
-      const distShare = tapButton({ class: 'btn', text: tr('Share the picture', '画像で共有') }, () => { const c = distChart.querySelector('canvas'); if (c) shareData(graphPng(c, c.getAttribute('aria-label') || '', hasPro() || PRO_GATES.share_pro !== 'pro'), 'image/png', 'QCalc'); });
+      const distShare = tapButton({ class: 'btn', text: tr('Share the picture', '画像で共有') }, () => { const c = distChart.querySelector('canvas'); if (c) shareData(graphPng(c, c.getAttribute('aria-label') || '', shareFull()), 'image/png', 'QCalc'); });
       const distHint = el('div', { class: 'form-hint', text: tr('In the input field too: normdist(x, μ, σ, 1) is P(X ≤ x), normdistinv(P, μ, σ) its quantile; binomdist(k, n, p, 1), poisson(k, λ, 1), tdist(x, ν, 1), tdistinv(P, ν), chisqdist(x, k, 1), chisqdistinv(P, k). Without the last 1: the density (P(X = k) for the binomial and Poisson). Tap a result for its expression.',
         '入力欄でも使えます：normdist(x, μ, σ, 1) が P(X ≤ x)、normdistinv(P, μ, σ) がその分位点。binomdist(k, n, p, 1)・poisson(k, λ, 1)・tdist(x, ν, 1)・tdistinv(P, ν)・chisqdist(x, k, 1)・chisqdistinv(P, k)。最後の 1 を省くと密度（二項・ポアソンは P(X = k)）。結果をタップすると式を使えます。') });
       const distBox = el('div', { class: 'stat-dist' }, distSeg, distPars, rangeRow, qRow, distMsg, distChart, distOut, distShare, distHint);
@@ -26718,6 +26801,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (1.16.3, F1) the wrapping of the history, the input field and "View whole"
       ['wrap', tr('Wrap', '折り返し'), 'wrap', tr('"After a number of characters": as many digits wide; it can be longer than the screen, and what goes past the right edge scrolls sideways. A matrix is not wrapped: it gets smaller or scrolls sideways',
         '「文字数で折り返す」は、数字の幅でその文字数のところで折り返します。右端より長くできます。はみ出た分は横にスクロールします。行列は折り返さず、小さくするか横にスクロールします')],
+      // ((1.22.0, 4) the mark of the pictures shared: on at first, for everyone)
+      ['share_mark', tr('A small "QCalc" in the corner of the pictures you share', '共有する画像の隅に小さく「QCalc」を入れる'), 'bool',
+        tr('Graphs, tables and answers shared or saved as pictures. No address or link is put in them', 'グラフ・表・答えを画像で共有・保存するときです。URL やリンクは入れません')],
       ['theme', tr('Color theme', '配色テーマ'), THEMES, tr('The color of the keys and the highlights of the Standard theme, in the light and the dark look', 'テーマが「標準」のときの、キーや強調表示の色（ライト・ダークの両方）')]
     ]],
     // (1.12.0, D7: "Digits of the tools" was here; feature/screen-digits: a row of "Digits shown by each tool")
@@ -26750,7 +26836,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ]]
   ];
   // the settings that most people never change are under "More settings" (1.12.0), closed at first
-  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'auto_ans', 'haptics', 'memkeys'];
+  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys'];
   // the settings that are numbers: smallest, largest (now, and with QCalc Pro) and default value
   const NUMBER_RANGE = {
     precision: { min: 2, max: maxPrecision, limit: MAX_PRECISION, def: DEFAULTS.precision },
@@ -27265,7 +27351,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     profile: ['🏺', tr('Solid from a profile', '輪郭から回転体'), tr('Volume, capacity, weight and surface from positions and diameters (turned parts, pottery)', '位置と直径から体積・容量・重さ・表面積（旋盤の部品・陶芸）')],
     stl: ['🖨', tr('STL files for 3D printers', 'STL ファイル（3D プリンター）'), tr('Solids of revolution, solids with cross sections and solids from a profile, saved as closed meshes in millimetres', '回転体・断面の立体・輪郭から回転体を、閉じた立体の面（mm）として保存')],
     notes: ['📝', tr('More calculation notes, saved as files', '計算メモの 2 つ目以降と書き出し'), tr('Several memos of calculations, and saving them as text or CSV (the first memo is free)', '計算メモをいくつも作り、テキストや CSV で保存（1 つ目のメモは無料）')],
-    share_pro: ['🎞', tr('GIF and pictures without the mark', 'GIF と透かしなしの共有'), tr('The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution without "QCalc" in the corner', '3D グラフやスライダーの動きを動く画像（GIF）で、グラフの画像を高い解像度・透かしなしで共有')],
+    share_pro: ['🎞', tr('GIF and pictures at full resolution', 'GIF と高解像度の画像'), tr('The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution', '3D グラフやスライダーの動きを動く画像（GIF）で、グラフの画像を高い解像度で共有')],
     sliders3d: ['🎛', tr('Sliders in 3D', '3D のスライダー'), tr('Change a letter such as a in a sin(x) cos(y) with a slider in the 3D graph (in 2D it is free)', '3D グラフで a sin(x) cos(y) の a などをスライダーで動かす（2D は無料）')],
     notes_table: ['▦', tr('Table mode of the calculation notes', '計算メモの表'), tr('Columns with names and a formula (amount = qty × price), the total and the average of each column with units, CSV files read in and saved', '名前と式のある列（金額 = 数量 × 単価）、列ごとの単位つきの合計と平均、CSV の読み込みと保存')],
     trading: ['🛡', tr('Margin and position sizing', '信用取引と建玉の計算'), tr('The maintenance ratio and the margin-call price, the shares from a stop with risk:reward, the interest and lending fee by the day', '委託保証金維持率と追証の株価、損切りからの株数とリスクリワード、金利・貸株料の日割り')],
