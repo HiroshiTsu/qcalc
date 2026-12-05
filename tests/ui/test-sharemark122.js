@@ -6,9 +6,15 @@
 //   SM03 the setting off: the same picture without the mark (nothing drawn in that corner)
 //   SM04 the 2D graph without QCalc Pro: the mark in the band, at most 800 pixels wide; with the setting off, no mark (as with Pro
 //        until 1.21)
-//   SM05 QCalc Pro: the graph at full resolution (wider than 800 pixels on a phone of 3× pixels), with the mark (the setting is on)
+//   SM05 QCalc Pro: the graph at full resolution (wider than 800 pixels on a phone of 3× pixels), with the mark (the setting is on:
+//        saved on; (12-06) a phone of an earlier version with Pro starts with it off, SM08)
 //   SM06 the table of values and the table of a tool (Loan): "Share as a picture", with the mark
 //   SM07 the Pro panel: "GIF and pictures at full resolution" (no more "without the mark")
+//   SM08 (the owner's choice of 12-06) a phone of an earlier version (settings saved without the mark, a history) with QCalc Pro, at the
+//        first start of 1.22: the setting off and saved (qalc.mark122 "off"), the picture without the mark, as until 1.21; turned on, the
+//        mark; opened again, it stays on (decided once)
+//   SM09 the same phone without Pro: on (qalc.mark122 "on"), with the mark; a new phone with Pro: on
+//   SM10 a phone with Pro whose settings already have the mark on (a test build of 1.22): kept on
 //   SM--  no page errors
 // Usage: node test-sharemark122.js <url> [ja|en]
 const { chromium } = require('playwright');
@@ -28,6 +34,7 @@ async function open(browser, o) {
       localStorage.setItem('qalc.lang', JSON.stringify(l)); localStorage.setItem('qalc.moved112', 'true'); localStorage.setItem('qalc.news', '"9.99"');
       localStorage.setItem('qalc.defaults115', 'true'); localStorage.setItem('qalc.try3d', '"2026-11-01"');
       if (o.settings) localStorage.setItem('qalc.settings', JSON.stringify(o.settings));
+      if (o.hist) localStorage.setItem('qalc.history', JSON.stringify([{ expr: '12 * 3', result: '36', base: 10, n: 1, t: 1764300000000 }]));
     } catch (e) { }
   }, [LANG, o]);
   const page = await ctx.newPage();
@@ -123,7 +130,7 @@ const noUrl = (t) => !/https?:|www\.|play\.google|\.com\b/i.test(t || '');
   }
   // SM05: Pro, full resolution with the mark
   {
-    const H = await open(browser, { dpr: 3, pro: true, settings: { natural: false } });
+    const H = await open(browser, { dpr: 3, pro: true, settings: { natural: false, share_mark: true } });
     const { page } = H;
     await H.calc('sin(x)');
     await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#history .h-steps .step-chip')).find((x) => /^(Graph|グラフ)$/.test(x.textContent)); b.click(); });
@@ -149,7 +156,7 @@ const noUrl = (t) => !/https?:|www\.|play\.google|\.com\b/i.test(t || '');
     check('SM06a', 'the table of values: a picture with the mark', !!t1 && t1.ink > 20 && /QCalc/.test(t1.text) && noUrl(t1.text), t1);
   }
   {
-    const H = await open(browser, { pro: true, settings: { natural: false } });
+    const H = await open(browser, { pro: true, settings: { natural: false, share_mark: true } });
     const { page } = H;
     // the loan tool with its table (from the code of the tool list: the tool opened by its name in the menu of tools)
     await page.evaluate(() => { localStorage.setItem('qalc.tool.loan', JSON.stringify({ amount: '2000000', rate: '3', years: '5', method: 'equal' })); });
@@ -176,6 +183,41 @@ const noUrl = (t) => !/https?:|www\.|play\.google|\.com\b/i.test(t || '');
     const txt = await H.page.evaluate(async () => { const r = await fetch('app.js'); const s = await r.text(); return { old: s.indexOf("tr('GIF and pictures without the mark'") >= 0, now: s.indexOf("tr('GIF and pictures at full resolution'") >= 0 }; });
     check('SM07', 'QCalc Pro: "GIF and pictures at full resolution" (no "without the mark")', !txt.old && txt.now, txt);
     await H.ctx.close();
+  }
+  // SM08–SM10: the setting at the first start of 1.22
+  {
+    const st = (page) => page.evaluate(() => ({ mark: JSON.parse(localStorage.getItem('qalc.mark122') || 'null'), saved: JSON.parse(localStorage.getItem('qalc.settings') || '{}').share_mark }));
+    const shareAnswer = async (H) => { await H.page.evaluate(() => { window.__shared = []; if (window.QalcDev) window.QalcDev.shareImage = (b64, mime, text) => window.__shared.push({ b64, mime, text }); }); await H.calc('2 + 3'); await H.menuPick(new RegExp(T('Share as a picture', '画像で共有'))); return H.last(); };
+    const row = (page) => page.evaluate(async () => {
+      const b = Array.from(document.querySelectorAll('#drawer > button')).find((x) => /(Settings|設定)/.test(x.textContent)); if (b) b.click();
+      await new Promise((r) => setTimeout(r, 600));
+      const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const d = p.querySelector('details.adv-settings'); if (d) d.open = true;
+      const r = Array.from(p.querySelectorAll('.setting')).find((x) => /(A small "QCalc"|共有する画像の隅)/.test((x.querySelector('.lbl') || {}).textContent || '') && x.querySelector('input'));
+      return r ? r.querySelector('input').checked : null;
+    });
+    const H = await open(browser, { pro: true, hist: true, settings: { natural: false, auto_rates: false } });
+    const s8 = await st(H.page), r8 = await row(H.page);
+    await H.page.evaluate(() => { while (document.querySelector('.panel.open')) { window.qalcBack(); if (!document.querySelector('.panel.open')) break; } }); await sleep(300);
+    const p8 = await shareAnswer(H);
+    // turned on, then the app opened again
+    await H.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('qalc.settings')); s.share_mark = true; localStorage.setItem('qalc.settings', JSON.stringify(s)); });
+    await H.page.reload(); await H.page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(600);
+    const s8b = await st(H.page), p8b = await shareAnswer(H);
+    await H.ctx.close();
+    check('SM08', 'an earlier phone with Pro at the first start of 1.22: the setting off and saved (decided once), no mark; turned on: the mark, still on after opening again',
+      s8.mark === 'off' && s8.saved === false && r8 === false && !!p8 && p8.ink === 0 && s8b.mark === 'off' && s8b.saved === true && !!p8b && p8b.ink > 20, { s8, r8, p8, s8b, p8b });
+    const H9 = await open(browser, { hist: true, settings: { natural: false, auto_rates: false } });
+    const s9 = await st(H9.page), p9 = await shareAnswer(H9);
+    await H9.ctx.close();
+    const H9b = await open(browser, { pro: true });
+    const s9b = await st(H9b.page);
+    await H9b.ctx.close();
+    check('SM09', 'the same phone without Pro: on, with the mark; a new phone with Pro: on',
+      s9.mark === 'on' && s9.saved !== false && !!p9 && p9.ink > 20 && s9b.mark === 'on' && s9b.saved !== false, { s9, p9, s9b });
+    const H10 = await open(browser, { pro: true, hist: true, settings: { natural: false, share_mark: true } });
+    const s10 = await st(H10.page);
+    await H10.ctx.close();
+    check('SM10', 'Pro with the setting already saved on: kept on', s10.mark === 'on' && s10.saved === true, s10);
   }
   check('SM--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();

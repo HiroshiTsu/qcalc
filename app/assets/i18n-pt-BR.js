@@ -6,7 +6,7 @@
     "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "Uma tabela de valores abaixo de um resultado com x: copie, desenhe como pontos ou envie para a estatística; e “Copiar como LaTeX” no ⋯ de uma linha",
     "Programmer keys (free): AND, OR, XOR, NOT and shifts, the answer in 16, 10, 8 and 2 with its bits": "Teclas para programadores (grátis): AND, OR, XOR, NOT e deslocamentos; o resultado em base 16, 10, 8 e 2 com seus bits",
     "RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field": "RPN (QCalc Pro): números em uma pilha com ENTER, com a pilha X, Y, Z, T acima do campo de entrada",
-    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (on at first)": "Resultados e tabelas compartilhados como imagens. O pequeno “QCalc” no canto das imagens agora é uma configuração para todos (ativada no início)",
+    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (at first as before: off with QCalc Pro)": "Resultados e tabelas compartilhados como imagens. O pequeno “QCalc” no canto das imagens agora é uma configuração para todos (no início, como antes: desativada com o QCalc Pro)",
     "Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma": "Português (Brasil), Bahasa Indonesia e Italiano, com a vírgula decimal",
     "What is new in 1.22 (user manual) ›": "Novidades da 1.22 (manual) ›",
     // (1.22.0, 8) more steps: fractions, expanding and factoring, integrals

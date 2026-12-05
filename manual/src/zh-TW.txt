@@ -797,7 +797,7 @@ QCalc 1.18 是也能學數學和物理的計算機。全部免費；列印練習
 :step: 在分享選單中選擇 App。
 :step: 滑桿 ⋯ 中的 [[Moving picture (GIF)]] 會把滑桿從起點移到終點的樣子做成 GIF（2D 與 3D）。
 :step: 結果：歷史記錄該行 ⋯ 中的 [[Share as a picture]]。表格（工具的表格或數值表）：表格下方的 [[Share as a picture]]。
-:tip: 圖片角落會有小小的「QCalc」；可用 [[More settings]] 的 [[A small "QCalc" in the corner of the pictures you share]] 關閉。圖片和附帶的文字都不會放入網址或連結。
+:tip: 圖片角落會有小小的「QCalc」；可用 [[More settings]] 的 [[A small "QCalc" in the corner of the pictures you share]] 關閉（1.22 以前就有 QCalc Pro 的手機，一開始為關閉，與以前的圖片相同）。圖片和附帶的文字都不會放入網址或連結。
 :pro: 高解析度的圖片和動態 GIF 是 QCalc Pro 的功能。沒有 Pro 時，圖片寬度最多 800 px。
 
 # forms | 表單畫面：微積分、方程式、矩陣

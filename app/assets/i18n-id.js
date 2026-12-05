@@ -6,7 +6,7 @@
     "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "Tabel nilai di bawah hasil yang memuat x: salin, gambar sebagai titik, atau kirim ke statistik; dan “Salin sebagai LaTeX” di ⋯ sebuah baris",
     "Programmer keys (free): AND, OR, XOR, NOT and shifts, the answer in 16, 10, 8 and 2 with its bits": "Tombol pemrogram (gratis): AND, OR, XOR, NOT, dan geser; hasilnya dalam basis 16, 10, 8, dan 2 beserta bitnya",
     "RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field": "RPN (QCalc Pro): angka ke tumpukan dengan ENTER, dengan tumpukan X, Y, Z, T di atas kolom input",
-    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (on at first)": "Hasil dan tabel dibagikan sebagai gambar. Tulisan kecil “QCalc” di sudut gambar kini menjadi setelan untuk semua orang (aktif sejak awal)",
+    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (at first as before: off with QCalc Pro)": "Hasil dan tabel dibagikan sebagai gambar. Tulisan kecil “QCalc” di sudut gambar kini menjadi setelan untuk semua orang (awalnya seperti sebelumnya: nonaktif dengan QCalc Pro)",
     "Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma": "Português (Brasil), Bahasa Indonesia, dan Italiano, dengan koma desimal",
     "What is new in 1.22 (user manual) ›": "Yang baru di 1.22 (panduan) ›",
     // (1.22.0, 8) more steps: fractions, expanding and factoring, integrals

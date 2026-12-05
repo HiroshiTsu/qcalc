@@ -6,7 +6,7 @@
     "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "x가 있는 결과 아래에 값의 표: 복사, 점으로 그리기, 통계로. 줄의 ⋯에는 「LaTeX로 복사」",
     "Programmer keys (free): AND, OR, XOR, NOT and shifts, the answer in 16, 10, 8 and 2 with its bits": "프로그래머용 키(무료): AND, OR, XOR, NOT, 시프트. 결과를 16·10·8·2진수와 비트로",
     "RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field": "RPN(QCalc Pro): ENTER로 수를 스택에. 입력란 위에 스택 X, Y, Z, T",
-    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (on at first)": "결과와 표도 그림으로 공유할 수 있습니다. 그림 구석의 작은 「QCalc」는 이제 누구나 설정에서 끌 수 있습니다(처음에는 켜짐)",
+    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (at first as before: off with QCalc Pro)": "결과와 표도 그림으로 공유할 수 있습니다. 그림 구석의 작은 「QCalc」는 이제 누구나 설정에서 끌 수 있습니다(처음에는 이전과 같음: QCalc Pro는 꺼짐)",
     "Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma": "Português (Brasil), Bahasa Indonesia, Italiano 지원(소수점 쉼표)",
     "What is new in 1.22 (user manual) ›": "1.22의 새 기능(설명서) ›",
     // (1.22.0, 8) more steps: fractions, expanding and factoring, integrals

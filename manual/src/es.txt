@@ -798,7 +798,7 @@ Las fórmulas:
 :step: Elige la app en el menú de compartir.
 :step: [[Moving picture (GIF)]] en el ⋯ de un deslizador crea un GIF del deslizador moviéndose de su inicio a su final (2D y 3D).
 :step: Un resultado: [[Share as a picture]] en el ⋯ de su línea del historial. Una tabla (de una herramienta o la tabla de valores): [[Share as a picture]] debajo de ella.
-:tip: En la esquina de las imágenes va un pequeño «QCalc»; [[A small "QCalc" in the corner of the pictures you share]] en [[More settings]] lo quita. Ni en las imágenes ni en su texto se pone ninguna dirección ni enlace.
+:tip: En la esquina de las imágenes va un pequeño «QCalc»; [[A small "QCalc" in the corner of the pictures you share]] en [[More settings]] lo quita (en un teléfono que ya tenía QCalc Pro antes de la 1.22 empieza desactivado, como eran las imágenes). Ni en las imágenes ni en su texto se pone ninguna dirección ni enlace.
 :pro: Las imágenes a resolución completa y los GIF animados son funciones de QCalc Pro. Sin Pro una imagen mide como máximo 800 px de ancho.
 
 # forms | Formularios: cálculo, ecuaciones, matrices

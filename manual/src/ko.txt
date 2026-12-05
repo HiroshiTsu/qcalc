@@ -797,7 +797,7 @@ QCalc 1.18은 수학과 물리 공부도 할 수 있는 계산기입니다. 모�
 :step: 공유 시트에서 앱을 고릅니다.
 :step: 슬라이더의 ⋯에 있는 [[Moving picture (GIF)]]로 슬라이더가 처음부터 끝까지 움직이는 GIF를 만듭니다(2D와 3D).
 :step: 결과는 그 계산 기록 줄의 ⋯에 있는 [[Share as a picture]]. 표(도구의 표나 값의 표)는 그 아래의 [[Share as a picture]].
-:tip: 그림의 구석에 작은 "QCalc"가 들어갑니다. [[More settings]]의 [[A small "QCalc" in the corner of the pictures you share]]로 끌 수 있습니다. 그림에도 함께 보내는 글에도 주소나 링크는 넣지 않습니다.
+:tip: 그림의 구석에 작은 "QCalc"가 들어갑니다. [[More settings]]의 [[A small "QCalc" in the corner of the pictures you share]]로 끌 수 있습니다(1.22 이전부터 QCalc Pro가 있던 휴대전화에서는 지금까지의 그림처럼 처음에 꺼져 있습니다). 그림에도 함께 보내는 글에도 주소나 링크는 넣지 않습니다.
 :pro: 고해상도 그림과 움직이는 GIF는 QCalc Pro 기능입니다. Pro가 없으면 그림의 너비는 최대 800 px입니다.
 
 # forms | 서식 화면: 미적분, 방정식, 행렬

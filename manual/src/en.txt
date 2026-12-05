@@ -798,7 +798,7 @@ The formulas:
 :step: Choose the app in the share sheet.
 :step: [[Moving picture (GIF)]] in a slider's ⋯ makes a GIF of the slider moving from its start to its end (2D and 3D).
 :step: An answer: [[Share as a picture]] in the ⋯ of its line of the history. A table (of a tool, or the table of values): [[Share as a picture]] under it.
-:tip: A small "QCalc" is put in the corner of the pictures; [[A small "QCalc" in the corner of the pictures you share]] in [[More settings]] turns it off. No address or link is put in the pictures or in their text.
+:tip: A small "QCalc" is put in the corner of the pictures; [[A small "QCalc" in the corner of the pictures you share]] in [[More settings]] turns it off (on a phone that had QCalc Pro before 1.22 it starts off, as the pictures were). No address or link is put in the pictures or in their text.
 :pro: Full-resolution pictures and moving GIFs are QCalc Pro features. Without Pro a picture is at most 800 px wide.
 
 # forms | Forms: calculus, equations, matrices

@@ -625,6 +625,19 @@
   }
   function proOffered() { return PRO.billing === 'play' || PRO.billing === 'debug'; }
   function hasPro() { return !proOffered() || PRO.pro === true; }
+  // ((1.22.0, the owner's choice of 12-06) the small "QCalc" in the pictures shared: until 1.21 the pictures of those with QCalc Pro had
+  // none. So on a phone of an earlier version (settings or a history saved) that has Pro at the first start of 1.22, the setting starts
+  // off, so that the pictures look as before; it is decided and saved once (qalc.mark122), and what is set afterwards stays. Without Pro,
+  // and for a new user, it starts on (the default). A phone that already has the setting saved (a test build of 1.22) keeps it
+  {
+    if (store.get('qalc.mark122', null) === null) {
+      const saved = store.get('qalc.settings', null);
+      const earlier = saved !== null || store.get('qalc.history', null) !== null;
+      const off = earlier && hasPro() && !(saved && own(saved, 'share_mark'));
+      if (off) { S.share_mark = false; lastSaved.share_mark = false; store.set('qalc.settings', S); }
+      store.set('qalc.mark122', off ? 'off' : 'on');
+    }
+  }
   // Which features need QCalc Pro: 'free' or 'pro' (proGate asks for Pro where a 'pro' key is used,
   // and the Pro panel lists it, PRO_INFO). Decided by the author for 1.12.0 (2026-11-19):
   // - Free: what is for learning and for everyday calculations. The calculator and its usability
@@ -22843,9 +22856,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       'プログラマー向けのキー（無料）：AND・OR・XOR・NOT・シフト。答えを 16・10・8・2 進とビットで'), () => openProgKeys()],
     ['⏎', tr('RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field',
       'RPN（QCalc Pro）：ENTER で数をスタックに。入力欄の上にスタック X・Y・Z・T'), () => openSettingAt('rpn'), tr('Settings', '設定')],
-    // (with QCalc Pro the pictures had no mark until 1.21: said, with the setting)
-    ['🖼', tr('Answers and tables shared as pictures. The small "QCalc" in the corner of the pictures is a setting for everyone now (on at first)',
-      '答えと表も画像で共有できます。画像の隅の小さな「QCalc」は、だれでも設定で消せるようになりました（初めはオン）'), () => openSettingAt('share_mark'), tr('Settings', '設定')],
+    // (with QCalc Pro the pictures had no mark until 1.21: said, with the setting, which starts as before (12-06: off with Pro))
+    ['🖼', tr('Answers and tables shared as pictures. The small "QCalc" in the corner of the pictures is a setting for everyone now (at first as before: off with QCalc Pro)',
+      '答えと表も画像で共有できます。画像の隅の小さな「QCalc」は、だれでも設定で消せるようになりました（初めは今までどおりで、QCalc Pro ならオフ）'), () => openSettingAt('share_mark'), tr('Settings', '設定')],
     ['🌐', tr('Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma', 'ポルトガル語（ブラジル）・インドネシア語・イタリア語に対応しました（小数点は「,」）'),
       () => openSettingAt('lang'), tr('Language', '言語')]
   ].filter(Boolean);
