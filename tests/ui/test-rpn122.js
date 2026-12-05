@@ -14,6 +14,8 @@
 //        digits of the setting, the groups of digits); 10 ENTER 4 ÷ → "5/2" (exact); 1/3 ENTER (a line of the history) → "≈ …"; a number
 //        typed → as typed, grouped (1,234,567.5); with 10 digits set → "≈ 0.333 333 333 3"; German: "≈ 0,333 333 333 333 333", and
 //        "1.5" typed is refused as by "=" (the stack as it was)
+//   RP13 Portuguese (Brazil), Italian, Indonesian and German at 360 px, dark: two values "≈ 0,333 333 333 333 333" whole beside the buttons
+//        (made smaller if needed, not cut with "…")
 //   RP--  no page errors
 // Usage: node test-rpn122.js <url>
 const { chromium } = require('playwright');
@@ -191,6 +193,17 @@ async function open(browser, o) {
     check('RP12', 'the stack as the history: ≈ 0.333 333 333 333 333 (15 digits), 5/2, the line of 1/3 with ≈, 1,234,567.5; with 10 digits ≈ 0.333 333 333 3; German ≈ 0,333 333 333 333 333 and "1.5" refused',
       a === third15 && !!ha && ha[1] === true && b === '5/2' && c === third15 && d === '1,234,567.5' && e === '≈ 0.333' + N + '333' + N + '333' + N + '3'
         && f === third15.replace('0.', '0,') && after.saved.join() === before.saved.join() && /,/.test(after.msg) && after.field === '1.5', { a, ha, b, c, d, e, f, before: before.saved, after: { saved: after.saved, msg: after.msg, field: after.field } });
+  }
+  // RP13
+  {
+    const got = [];
+    for (const [lang, locale] of [['pt-BR', 'pt-BR'], ['it', 'it-IT'], ['id', 'id-ID'], ['de', 'de-DE']]) {
+      const G = await open(browser, { lang, locale, dark: true, settings: { rpn: true } });
+      await G.keys('1', 'ENTER', '3', '÷'); await G.type('1/3'); await sleep(200); await G.keys('ENTER');
+      got.push(Object.assign({ lang }, await G.page.evaluate(() => ({ vals: Array.from(document.querySelectorAll('#rpnstack .rpn-v')).map((v) => [v.textContent, v.scrollWidth <= v.clientWidth + 1, Math.round(parseFloat(getComputedStyle(v).fontSize))]), sw: document.documentElement.scrollWidth }))));
+      await G.ctx.close();
+    }
+    check('RP13', 'Portuguese (Brazil), Italian, Indonesian, German at 360 px: the values ≈ 0,333 333 333 333 333 whole (not cut), the page not wider', got.every((g) => g.sw <= 360 && g.vals.length === 2 && g.vals.every((v) => v[1] && v[0] === '≈ 0,333' + '\u202f333'.repeat(4))), got);
   }
   check('RP--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();

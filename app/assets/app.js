@@ -1742,6 +1742,9 @@
         it && it.n ? el('span', { class: 'rpn-n', text: '#' + it.n }) : null, el('span', { class: 'rpn-v', text: it ? rpnShown(it) : '' })));
     }
     rpnEl.append(rows);
+    // ((1.22.0, the review of 12-06) a long value (≈ and 15 digits in groups, beside a long "Drop" in some languages: Descartar at 360 px)
+    // smaller until it fits, rather than cut with "…")
+    for (const v of rows.querySelectorAll('.rpn-v')) for (const f of [0.9, 0.8, 0.72]) { if (v.scrollWidth <= v.clientWidth + 1) break; v.style.fontSize = f + 'em'; }
   }
 
   // the tool "Programmer keys": the setting turned on when it is off, the panels closed, the page in sight
