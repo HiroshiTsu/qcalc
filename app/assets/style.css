@@ -423,6 +423,8 @@ input, select, textarea { font: inherit; color: inherit; }
    (::before), 38 px high instead of 48 */
 .pages-row .ptab { padding: 0 4px; min-width: 0; }
 .ptab-t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ((1.22.0, 6) with the fifth tab (Bits) a little less room inside the tabs: "Funktionen" lacked 1 px at 360 px and ended in "…") */
+.pages-row .pages:has(#tab-prog) .ptab, .keypad.kb-compact .pages:has(#tab-prog) .ptab { padding: 0 3px; }
 .keypad .toolbar, .keypad .pages-row { touch-action: none; }
 .kb-bar { display: block; width: 100%; height: 40px; border: 0; border-radius: 10px; background: var(--key-fn); color: var(--text); font-size: 22px; line-height: 1; padding: 0; touch-action: none; }
 .kb-bar[hidden] { display: none; }

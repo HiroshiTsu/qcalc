@@ -75,7 +75,7 @@ async function open(browser, o) {
       await H.tab();
       const m = await H.page.evaluate(() => {
         const tabs = Array.from(document.querySelectorAll('#pages .ptab'));
-        const cut = tabs.filter((t) => { const s = t.querySelector('.ptab-t'); return s.scrollWidth > s.clientWidth + 1; }).map((t) => t.textContent);
+        const cut = tabs.filter((t) => { const s = t.querySelector('.ptab-t'); return s.scrollWidth > s.clientWidth; /* (1 px over already shows "…") */ }).map((t) => t.textContent);
         const g = document.getElementById('grid'), keys = Array.from(g.querySelectorAll('.key'));
         const cols = getComputedStyle(g).gridTemplateColumns.split(' ').length;
         const r = keys.map((k) => k.getBoundingClientRect());
