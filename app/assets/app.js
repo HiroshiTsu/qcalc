@@ -94,7 +94,8 @@
   // of the device, and Japanese gave English (Lang.legacy)
   function oldDeviceLang(tag) {
     const l = langOf(tag);
-    return l && l !== 'ja' ? l : 'en';
+    // ((1.22.0, found by the full suite of 12-06) Portuguese, Indonesian and Italian came in 1.22: up to 1.10.1 they gave English)
+    return l && ['ja', 'pt-BR', 'id', 'it'].indexOf(l) < 0 ? l : 'en';
   }
   const LANG = (() => {
     // history or settings of an earlier version (Java also looks at its own files)
@@ -28146,7 +28147,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     physics_own: tr('Keep your own formulas in the list of physics formulas', '自分の公式を、物理の公式の一覧に保存できます'),
     practice_print: tr('Print practice problems and their answers for a class, or save them as a PDF', '練習問題と答えを授業用に印刷できます（PDF にも保存できます）'),
     trading: tr('See the price of a margin call before it comes, and size a trade to the loss you allow', '追証になる株価を前もって知り、許す損失に合わせて株数を決められます'),
-    notes_table: tr('Lists with a column worked out (amount = qty × price), totals and averages, and CSV files', '列を式で計算する表（金額 = 数量 × 単価）と合計・平均、CSV の読み書き')
+    notes_table: tr('Lists with a column worked out (amount = qty × price), totals and averages, and CSV files', '列を式で計算する表（金額 = 数量 × 単価）と合計・平均、CSV の読み書き'),
+    rpn: tr('Calculate with ENTER and a stack, as on the calculators of engineers', 'エンジニアの電卓のように、ENTER とスタックで計算できます') // ((1.22.0, 7) found by the full suite of 12-06: no line until then)
   });
   // the features that PRO_GATES can make Pro: icon, name, what it gives
   const PRO_INFO = () => ({

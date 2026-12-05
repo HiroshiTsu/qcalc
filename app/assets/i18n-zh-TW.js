@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.22.0, 7) the line of RPN in the Pro sheet
+    "Calculate with ENTER and a stack, as on the calculators of engineers": "像工程師的計算機一樣，用 ENTER 和堆疊計算",
     // (1.22.0) the card of what is new
     "More steps of the working: fractions, expanding and factoring polynomials, and integrals (substitution, by parts), each line checked by the engine": "更多計算過程：分數、多項式的展開與因式分解，以及積分（代換、分部積分），每一行都由引擎驗證",
     "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "含 x 的結果下方有數值表：可複製、畫成點或放進統計；某行的 ⋯ 中有「以 LaTeX 複製」",
@@ -133,10 +135,7 @@
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
     "To type on one line: Settings › Input › Natural display": "想以一行輸入：設定 › 輸入 › 自然顯示",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
-    "What is new in 1.21 (user manual) ›": "1.21 的新功能（說明書）›",
-    "All your data in one file: the history, the notes, your variables and functions, the settings and the study records, to bring back after reinstalling QCalc or on a new phone (free; Settings › More settings › Data)": "所有資料存成一個檔案：計算歷史紀錄、筆記、我的變數與函數、設定和學習紀錄，重新安裝 QCalc 後或在新手機上都能還原（免費；設定 › 更多設定 › 資料）",
     "Export": "匯出",
-    "Google's backup of the phone: now with QCalc's own data only (the history, the notes, the settings and the like)": "手機的 Google 備份：現在只放入 QCalc 自己的資料（計算歷史紀錄、筆記、設定等）",
     "Export data…": "匯出資料…",
     "History, notes, variables and functions, settings, study records in one file: before you reinstall QCalc or change phones": "把計算歷史紀錄、筆記、變數與函數、設定、學習紀錄存成一個檔案：在重新安裝 QCalc 或換手機之前",
     "Last exported: {0}": "上次匯出：{0}",

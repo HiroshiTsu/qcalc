@@ -1,6 +1,8 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // (1.22.0, 7) the line of RPN in the Pro sheet
+    "Calculate with ENTER and a stack, as on the calculators of engineers": "Hitung dengan ENTER dan tumpukan, seperti pada kalkulator para insinyur",
     // (1.22.0) the card of what is new
     "More steps of the working: fractions, expanding and factoring polynomials, and integrals (substitution, by parts), each line checked by the engine": "Lebih banyak langkah-langkah: pecahan, menjabarkan dan memfaktorkan polinomial, serta integral (substitusi, parsial), setiap baris diperiksa oleh mesin",
     "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "Tabel nilai di bawah hasil yang memuat x: salin, gambar sebagai titik, atau kirim ke statistik; dan “Salin sebagai LaTeX” di ⋯ sebuah baris",
@@ -135,10 +137,7 @@
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
     "To type on one line: Settings › Input › Natural display": "Untuk mengetik dalam satu baris: Setelan › Input › Tampilan alami",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
-    "What is new in 1.21 (user manual) ›": "Yang baru di 1.21 (panduan) ›",
-    "All your data in one file: the history, the notes, your variables and functions, the settings and the study records, to bring back after reinstalling QCalc or on a new phone (free; Settings › More settings › Data)": "Semua data Anda dalam satu file: riwayat, catatan, variabel dan fungsi Anda, setelan, dan catatan belajar, untuk dipulihkan setelah memasang ulang QCalc atau di ponsel baru (gratis; Setelan › Setelan lainnya › Data)",
     "Export": "Ekspor",
-    "Google's backup of the phone: now with QCalc's own data only (the history, the notes, the settings and the like)": "Cadangan Google di ponsel: kini hanya berisi data QCalc sendiri (riwayat, catatan, setelan, dan sejenisnya)",
     "Export data…": "Ekspor data…",
     "History, notes, variables and functions, settings, study records in one file: before you reinstall QCalc or change phones": "Riwayat, catatan, variabel dan fungsi, setelan, catatan belajar dalam satu file: sebelum memasang ulang QCalc atau ganti ponsel",
     "Last exported: {0}": "Terakhir diekspor: {0}",

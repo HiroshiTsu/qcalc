@@ -1,12 +1,14 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.22.0, 7) the line of RPN in the Pro sheet
+    "Calculate with ENTER and a stack, as on the calculators of engineers": "엔지니어의 계산기처럼 ENTER와 스택으로 계산할 수 있습니다",
     // (1.22.0) the card of what is new
     "More steps of the working: fractions, expanding and factoring polynomials, and integrals (substitution, by parts), each line checked by the engine": "풀이 과정이 늘었습니다: 분수, 다항식의 전개와 인수분해, 적분(치환, 부분적분). 모든 줄을 엔진으로 확인합니다",
-    "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "x가 있는 결과 아래에 값의 표: 복사, 점으로 그리기, 통계로. 줄의 ⋯에는 「LaTeX로 복사」",
+    "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "x가 있는 결과 아래에 값의 표: 복사, 점으로 그리기, 통계로. 줄의 ⋯에는 ‘LaTeX로 복사’",
     "Programmer keys (free): AND, OR, XOR, NOT and shifts, the answer in 16, 10, 8 and 2 with its bits": "프로그래머용 키(무료): AND, OR, XOR, NOT, 시프트. 결과를 16·10·8·2진수와 비트로",
     "RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field": "RPN(QCalc Pro): ENTER로 수를 스택에. 입력란 위에 스택 X, Y, Z, T",
-    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (at first as before: off with QCalc Pro)": "결과와 표도 그림으로 공유할 수 있습니다. 그림 구석의 작은 「QCalc」는 이제 누구나 설정에서 끌 수 있습니다(처음에는 이전과 같음: QCalc Pro는 꺼짐)",
+    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (at first as before: off with QCalc Pro)": "결과와 표도 그림으로 공유할 수 있습니다. 그림 구석의 작은 ‘QCalc’는 이제 누구나 설정에서 끌 수 있습니다(처음에는 이전과 같음: QCalc Pro는 꺼짐)",
     "Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma": "Português (Brasil), Bahasa Indonesia, Italiano 지원(소수점 쉼표)",
     "What is new in 1.22 (user manual) ›": "1.22의 새 기능(설명서) ›",
     // (1.22.0, 8) more steps: fractions, expanding and factoring, integrals
@@ -132,10 +134,7 @@
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
     "To type on one line: Settings › Input › Natural display": "한 줄로 입력하려면: 설정 › 입력 › 자연 표시",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
-    "What is new in 1.21 (user manual) ›": "1.21의 새 기능(설명서) ›",
-    "All your data in one file: the history, the notes, your variables and functions, the settings and the study records, to bring back after reinstalling QCalc or on a new phone (free; Settings › More settings › Data)": "모든 데이터를 파일 하나로: 계산 기록·메모·내 변수와 함수·설정·공부 기록을 내보내 두면, QCalc를 다시 설치한 뒤나 새 휴대폰에서 되돌릴 수 있습니다(무료, 설정 › 자세한 설정 › 데이터)",
     "Export": "내보내기",
-    "Google's backup of the phone: now with QCalc's own data only (the history, the notes, the settings and the like)": "휴대폰의 Google 백업: 이제 QCalc 자체 데이터(계산 기록·메모·설정 등)만 넣습니다",
     "Export data…": "데이터 내보내기…",
     "History, notes, variables and functions, settings, study records in one file: before you reinstall QCalc or change phones": "계산 기록·메모·변수와 함수·설정·공부 기록을 파일 하나로. QCalc를 다시 설치하거나 휴대폰을 바꾸기 전에",
     "Last exported: {0}": "마지막으로 내보낸 날짜: {0}",

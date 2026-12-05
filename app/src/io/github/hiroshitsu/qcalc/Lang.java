@@ -85,7 +85,8 @@ final class Lang {
      */
     static String legacy(List<Locale> device) {
         String m = device == null || device.isEmpty() ? null : match(device.get(0));
-        return m == null || "ja".equals(m) ? "en" : m;
+        // (1.22.0, found by the full suite of 12-06) Portuguese, Indonesian and Italian came in 1.22: up to 1.10.1 they gave English
+        return m == null || "ja".equals(m) || "pt-BR".equals(m) || "id".equals(m) || "it".equals(m) ? "en" : m;
     }
 
     /** The language in a text saved by the page (the JSON text "ja"), or null. */

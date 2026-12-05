@@ -15,6 +15,8 @@
 //        the loan tool with its amount
 //   NL08 a message of the engine in the language: log(100) says that log() without a base is the natural logarithm
 //   NL09 the calculation notes: the example memo in the language ("totale", "total") adds the lines above it: 94.300 JPY
+//   NL10 (found by the full suite of 12-06) a user of 1.10.1 or earlier (history and settings saved, no language chosen) on a phone in
+//        Portuguese, Italian or Indonesian keeps English, which those versions showed (oldDeviceLang, Lang.legacy), saved as chosen
 //   NL--  no page errors
 // Usage: node test-lang122.js <url>
 const { chromium } = require('playwright');
@@ -43,6 +45,7 @@ async function open(browser, o) {
       localStorage.setItem('qalc.moved112', 'true'); localStorage.setItem('qalc.news', '"9.99"');
       localStorage.setItem('qalc.defaults115', 'true'); localStorage.setItem('qalc.try3d', '"2026-11-01"');
       if (o.dark) localStorage.setItem('qalc.settings', JSON.stringify({ theme: 'dark' }));
+      if (o.earlier) { localStorage.setItem('qalc.settings', '{"natural":false}'); localStorage.setItem('qalc.history', JSON.stringify([{ expr: '1+1', result: '2', base: 10, n: 1, t: 1764300000000 }])); }
     } catch (e) { }
   }, [o]);
   const page = await ctx.newPage();
@@ -240,6 +243,16 @@ async function overflow(page) {
     check('NL05 ' + lang + ' dark', '360 px (dark): nothing wider than the screen, no words cut', [].concat(...Object.values(od)).length === 0, od);
   }
   if (process.env.SHOTS) { const fs = require('fs'); for (const [k, v] of Object.entries(shots)) fs.writeFileSync(path.join(process.env.SHOTS, 'lang122-' + k + '.png'), v); }
+  // NL10
+  {
+    const out = {};
+    for (const [locale, langs] of [['pt-BR', ['pt-BR']], ['it-IT', ['it-IT']], ['id-ID', ['in-ID']]]) {
+      const H = await open(browser, { locale, langs, earlier: true });
+      out[langs[0]] = await H.page.evaluate(() => ({ lang: document.documentElement.lang, saved: localStorage.getItem('qalc.lang') }));
+      await H.ctx.close();
+    }
+    check('NL10', 'a user of 1.10.1 or earlier on a phone in Portuguese, Italian or Indonesian keeps English (saved as chosen)', Object.values(out).every((x) => x.lang === 'en' && x.saved === '"en"'), out);
+  }
   check('NL--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();
   console.log(`${passed} passed, ${failed} failed`);

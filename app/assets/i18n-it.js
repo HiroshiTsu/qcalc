@@ -1,6 +1,8 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // (1.22.0, 7) the line of RPN in the Pro sheet
+    "Calculate with ENTER and a stack, as on the calculators of engineers": "Calcola con ENTER e una pila, come sulle calcolatrici degli ingegneri",
     // (1.22.0) the card of what is new
     "More steps of the working: fractions, expanding and factoring polynomials, and integrals (substitution, by parts), each line checked by the engine": "Più passaggi: frazioni, sviluppo e scomposizione di polinomi, e integrali (sostituzione, per parti), ogni riga verificata dal motore",
     "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "Una tabella dei valori sotto un risultato con x: copiala, disegnala come punti o mandala alla statistica; e «Copia come LaTeX» nel ⋯ di una riga",
@@ -132,10 +134,7 @@
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
     "To type on one line: Settings › Input › Natural display": "Per scrivere su una riga: Impostazioni › Inserimento › Visualizzazione naturale",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
-    "What is new in 1.21 (user manual) ›": "Novità della 1.21 (manuale) ›",
-    "All your data in one file: the history, the notes, your variables and functions, the settings and the study records, to bring back after reinstalling QCalc or on a new phone (free; Settings › More settings › Data)": "Tutti i tuoi dati in un file: la cronologia, le note, le tue variabili e funzioni, le impostazioni e i progressi di studio, da ripristinare dopo aver reinstallato QCalc o su un nuovo telefono (gratis; Impostazioni › Altre impostazioni › Dati)",
     "Export": "Esporta",
-    "Google's backup of the phone: now with QCalc's own data only (the history, the notes, the settings and the like)": "Il backup Google del telefono: ora solo con i dati di QCalc (la cronologia, le note, le impostazioni e simili)",
     "Export data…": "Esporta i dati…",
     "History, notes, variables and functions, settings, study records in one file: before you reinstall QCalc or change phones": "Cronologia, note, variabili e funzioni, impostazioni, progressi di studio in un file: prima di reinstallare QCalc o cambiare telefono",
     "Last exported: {0}": "Ultima esportazione: {0}",
