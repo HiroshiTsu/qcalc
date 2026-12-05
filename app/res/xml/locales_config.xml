@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The languages of the app, for the language set for QCalc in the system settings (Android 13 and
-     later: Settings → Apps → QCalc → Language; 1.11.0). The same seven as Lang.CODES and LANGS in app.js. -->
+     later: Settings → Apps → QCalc → Language; 1.11.0). The same ten as Lang.CODES and LANGS in app.js ((1.22.0) Portuguese of
+     Brazil, Indonesian and Italian). -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
     <locale android:name="ja" />
@@ -9,4 +10,7 @@
     <locale android:name="fr" />
     <locale android:name="ko" />
     <locale android:name="zh-TW" />
+    <locale android:name="pt-BR" />
+    <locale android:name="id" />
+    <locale android:name="it" />
 </locale-config>

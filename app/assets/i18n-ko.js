@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (1.22.0, 5) the loan of the starters of the first screen in Indonesian
+    "Loan 500,000,000 · 20 years": "대출 5억 · 20년",
     // (1.22.0, 4) the small "QCalc" in the corner of the pictures shared: a setting for everyone; pictures of tables and answers
     "GIF and pictures at full resolution": "GIF와 고해상도 이미지",
     "The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution": "3D 그래프와 슬라이더의 움직임을 움직이는 이미지(GIF)로, 그래프 이미지를 높은 해상도로 공유",

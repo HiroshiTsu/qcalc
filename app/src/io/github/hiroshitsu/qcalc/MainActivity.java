@@ -185,7 +185,13 @@ public class MainActivity extends Activity {
                     "화면 표시에 필요한 ‘Android System WebView’를 쓸 수 없습니다. "
                     + "Play 스토어에서 업데이트하거나 설정 앱에서 사용 설정한 뒤 QCalc를 다시 여세요.",
                     "QCalc 需要 Android System WebView，但目前無法使用。"
-                    + "請在 Play 商店更新它，或在「設定」App 中啟用，然後再次開啟 QCalc。"));
+                    + "請在 Play 商店更新它，或在「設定」App 中啟用，然後再次開啟 QCalc。",
+                    "O QCalc precisa do Android System WebView, que não está disponível. "
+                    + "Atualize-o na Play Store ou ative-o no app Configurações e abra o QCalc de novo.",
+                    "QCalc memerlukan Android System WebView, yang tidak tersedia. "
+                    + "Perbarui di Play Store atau aktifkan di aplikasi Setelan, lalu buka QCalc lagi.",
+                    "QCalc ha bisogno di Android System WebView, che non è disponibile. "
+                    + "Aggiornalo dal Play Store o attivalo nell’app Impostazioni, poi riapri QCalc."));
             return;
         }
         WebSettings s = web.getSettings();
@@ -222,7 +228,10 @@ public class MainActivity extends Activity {
                         "Die Anzeige ist immer wieder abgestürzt. Schließe die App und öffne sie erneut.",
                         "L’écran s’est arrêté à plusieurs reprises. Fermez l’app et rouvrez-la.",
                         "화면 표시가 계속 멈췄습니다. 앱을 닫고 다시 여세요.",
-                        "畫面一再停止。請關閉 App 後再重新開啟。"));
+                        "畫面一再停止。請關閉 App 後再重新開啟。",
+                        "A tela parou várias vezes. Feche o app e abra de novo.",
+                        "Layar berhenti berulang kali. Tutup aplikasi lalu buka lagi.",
+                        "La schermata si è fermata più volte. Chiudi l’app e riaprila."));
                 else recreate();
                 return true;
             }
@@ -325,14 +334,13 @@ public class MainActivity extends Activity {
      * it; before the page has asked, the same choice is made without keeping anything). The texts
      * are given in the order of Lang.CODES.
      */
-    private String tr(String en, String ja, String es, String de, String fr, String ko, String zh) {
-        String[] texts = {en, ja, es, de, fr, ko, zh};
+    private String tr(String... texts) {
         String lang = appLang;
         if (lang == null) lang = chooseLang(false, false).lang;
-        for (int i = 0; i < Lang.CODES.length; i++) {
+        for (int i = 0; i < Lang.CODES.length && i < texts.length; i++) {
             if (Lang.CODES[i].equals(lang)) return texts[i];
         }
-        return en;
+        return texts[0];
     }
 
     /**
@@ -1204,11 +1212,12 @@ public class MainActivity extends Activity {
                     } catch (RuntimeException e) {
                         // the system passes the text in one transaction of at most about 1 MB
                         Toast.makeText(MainActivity.this, tr("Too long to copy", "長すぎてコピーできませんでした", "Es demasiado largo para copiarlo",
-                                "Zu lang zum Kopieren", "Trop long pour être copié", "너무 길어서 복사하지 못했습니다", "太長了，無法複製"), Toast.LENGTH_LONG).show();
+                                "Zu lang zum Kopieren", "Trop long pour être copié", "너무 길어서 복사하지 못했습니다", "太長了，無法複製",
+                                "Longo demais para copiar", "Terlalu panjang untuk disalin", "Troppo lungo da copiare"), Toast.LENGTH_LONG).show();
                         return;
                     }
                     // Android 13 and later show their own confirmation
-                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(MainActivity.this, tr("Copied", "コピーしました", "Copiado", "Kopiert", "Copié", "복사했습니다", "已複製"), Toast.LENGTH_SHORT).show();
+                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(MainActivity.this, tr("Copied", "コピーしました", "Copiado", "Kopiert", "Copié", "복사했습니다", "已複製", "Copiado", "Disalin", "Copiato"), Toast.LENGTH_SHORT).show();
                 }
             });
         }

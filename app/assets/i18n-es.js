@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (1.22.0, 5) the loan of the starters of the first screen in Indonesian
+    "Loan 500,000,000 · 20 years": "Préstamo 500.000.000 · 20 años",
     // (1.22.0, 4) the small "QCalc" in the corner of the pictures shared: a setting for everyone; pictures of tables and answers
     "GIF and pictures at full resolution": "GIF e imágenes a resolución completa",
     "The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution": "La gráfica 3D y un deslizador en movimiento como imagen animada (GIF), e imágenes de las gráficas a resolución completa",

@@ -14,6 +14,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-latex122.js` | (1.22.0) "Copy as LaTeX" in the menu of a line of the history: fractions, roots, an integral, = and ≈ as shown, matrices, units as `\mathrm{…}`, the decimal comma as `{,}`; no command that only the screen knows, braces balanced |
 | `test-vtable122.js` | (1.22.0) The table of values of a function of x: from the next steps and the menu of a line; the values as in the history (= and ≈); "—" where there is no real value; decimal steps exactly and steps such as π/6; at most 201 rows; copy as a table, the notes, the graph as points, the statistics, CSV (QCalc Pro); German at 360 px |
 | `test-sharemark122.js` | (1.22.0) The small "QCalc" in the corner of the pictures shared or saved (graphs, tables, answers): the setting under More settings, on at first, for everyone; with it off no mark; no address in the picture or its text; QCalc Pro: full resolution |
+| `test-lang122.js` | (1.22.0) Portuguese of Brazil, Indonesian and Italian: chosen from the device (pt-PT, in-ID too); no English left on the first screen, Settings, Tools, the converter and the notes; the decimal comma ("," key, ";" between arguments, groups with "."); the manual in English; 360 px light and dark with no words cut; the currency of the region; the examples of the first screen; a message of the engine; the example memo (NL01–NL09) |
 
 ## Running them
 
@@ -42,6 +43,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-latex122.js` | （1.22.0）履歴の行のメニューの「LaTeX でコピー」。分数・根号・積分、表示どおりの = と ≈、行列、単位は `\mathrm{…}`、小数点の「,」は `{,}`。画面だけで使う命令がなく、かっこの数が合うこと |
 | `test-vtable122.js` | （1.22.0）x の式の値の表。次の操作と行のメニューから開く。値は履歴と同じ（= と ≈）、実数の値のない点は「—」、小数のきざみは正確に、π/6 のようなきざみも。201 行まで。表としてコピー・計算メモ・グラフの点・統計・CSV（QCalc Pro）。ドイツ語の 360 px |
 | `test-sharemark122.js` | （1.22.0）共有・保存する画像（グラフ・表・答え）の隅の小さな「QCalc」。詳しい設定の行（初めはオン、だれでも切り替えられる）、オフで入らないこと、画像と添える文に URL がないこと、QCalc Pro は高解像度 |
+| `test-lang122.js` | （1.22.0）ポルトガル語（ブラジル）・インドネシア語・イタリア語。端末の言語から選ばれる（pt-PT、in-ID も）。最初の画面・設定・ツール・換算・計算メモに英語が残らない。小数点の「,」（「,」のキー、引数の区切りは「;」、桁区切りは「.」）。説明書は英語で開く。360 px のライトとダークで文字が切れない。地域の通貨、最初の画面の例、エンジンのメッセージ、計算メモの例（NL01〜NL09） |
 
 ## 動かし方
 

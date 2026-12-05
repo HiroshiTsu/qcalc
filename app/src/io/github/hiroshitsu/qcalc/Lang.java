@@ -15,9 +15,9 @@ import java.util.Locale;
  * <li>the language chosen in the app ("Language" in the menu or the settings), saved by the page
  * as qalc.lang (the JSON text "ja", "de" …);</li>
  * <li>the first language in the device's list of languages that the app has: English, Japanese,
- * Spanish, German, French, Korean, or Chinese in Traditional characters (Hant, or of Taiwan, Hong
- * Kong or Macau). Simplified Chinese (Hans, or of China or Singapore) and the languages the app
- * does not have are passed over;</li>
+ * Spanish, German, French, Korean, Chinese in Traditional characters (Hant, or of Taiwan, Hong
+ * Kong or Macau), and (1.22.0) Portuguese (as of Brazil), Indonesian and Italian. Simplified Chinese
+ * (Hans, or of China or Singapore) and the languages the app does not have are passed over;</li>
  * <li>English.</li>
  * </ol>
  * On Android 13 and later the language chosen in the app is set for QCalc in the system settings
@@ -37,7 +37,7 @@ import java.util.Locale;
 final class Lang {
 
     /** The languages of the app, in the order of the texts given to MainActivity.tr(). */
-    static final String[] CODES = {"en", "ja", "es", "de", "fr", "ko", "zh-TW"};
+    static final String[] CODES = {"en", "ja", "es", "de", "fr", "ko", "zh-TW", "pt-BR", "id", "it"};
 
     private Lang() {
     }
@@ -62,6 +62,10 @@ final class Lang {
         for (int i = 0; i < 6; i++) {
             if (CODES[i].equals(lang)) return CODES[i];
         }
+        // (1.22.0) any Portuguese is that of Brazil; Indonesian is "in" in the Locale of Android (the old code) or "id"
+        if ("pt".equals(lang)) return "pt-BR";
+        if ("in".equals(lang) || "id".equals(lang)) return "id";
+        if ("it".equals(lang)) return "it";
         return null;
     }
 

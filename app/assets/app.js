@@ -63,7 +63,9 @@
   // same choice from navigator.languages, without the system settings. The language that test
   // builds of 1.3.0 saved with the other settings (qalc.settings) is not used. It is read once when
   // the page starts; choosing another language reloads the page.
-  const LANG_NAMES = [['en', 'English'], ['ja', '日本語'], ['es', 'Español'], ['de', 'Deutsch'], ['fr', 'Français'], ['ko', '한국어'], ['zh-TW', '繁體中文']];
+  // ((1.22.0, the owner's choice of 12-05, 5) Portuguese of Brazil, Indonesian and Italian: the screen, the card of what is new and the
+  // store; the manual in English for them (manualLang); a decimal comma in their regions, as in German and French)
+  const LANG_NAMES = [['en', 'English'], ['ja', '日本語'], ['es', 'Español'], ['de', 'Deutsch'], ['fr', 'Français'], ['it', 'Italiano'], ['pt-BR', 'Português (Brasil)'], ['id', 'Bahasa Indonesia'], ['ko', '한국어'], ['zh-TW', '繁體中文']];
   const LANGS = LANG_NAMES.map((l) => l[0]);
   // the app's language for one language of the device ("es-PE", "de", "zh-Hant-TW" …), or '' when
   // the app does not have it: Chinese in Traditional characters (Hant) or of Taiwan, Hong Kong or
@@ -78,7 +80,10 @@
       const region = (rest.find((s) => /^[a-z]{2}$/i.test(s)) || '').toUpperCase();
       return ['TW', 'HK', 'MO'].indexOf(region) >= 0 ? 'zh-TW' : '';
     }
-    return ['en', 'ja', 'es', 'de', 'fr', 'ko'].indexOf(l) >= 0 ? l : '';
+    // ((1.22.0) any Portuguese is pt-BR; Indonesian is "id" (old systems write "in"))
+    if (l === 'pt') return 'pt-BR';
+    if (l === 'id' || l === 'in') return 'id';
+    return ['en', 'ja', 'es', 'de', 'fr', 'ko', 'it'].indexOf(l) >= 0 ? l : '';
   }
   // the first language of the device's list (navigator.languages) that the app has, else English (Lang.first)
   function pickLang(tags) {
@@ -3325,7 +3330,9 @@
   // screen readers hear only the newest result (and only the beginning of a long one)
   function announce(h) {
     const st = $('#status');
-    if (st) st.textContent = clip(h.expr, 200) + tr(', ', '、') + clip(displayResult(h), 200);
+    // ((1.22.0, found while checking the new languages) the expression as shown: with the decimal comma it was read out as the engine
+    // keeps it, "1.5 + 1" for 1,5 + 1)
+    if (st) st.textContent = clip(toDisplay(h.expr), 200) + tr(', ', '、') + clip(displayResult(h), 200);
   }
 
   // "Calculating… (tap here to stop)". The engine handles one request at a time, so a preview that was
@@ -7901,7 +7908,10 @@
     const L = { ja: ['1980 − 10%', tr('1980 yen, 10% off', '1980 円の 10% 引き'), '30 坪 to m²', tr('30 tsubo in square metres', '30 坪を平方メートルに'), [tr('Loan 30,000,000 · 35 years', 'ローン 3000 万円・35 年'), { amount: '30000000', rate: '1', years: '35', method: 'equal' }]],
       en: ['48 + 20%', tr('48 and a tip of 20%', '48 に 20% のチップ'), '60 mph to km/h', '', [tr('Loan 300,000 · 30 years', 'ローン 30 万・30 年'), { amount: '300000', rate: '6', years: '30', method: 'equal' }]],
       'zh-TW': ['1980 − 10%', '', '30 坪 to m²', '', [tr('Loan 10,000,000 · 30 years', 'ローン 1000 万・30 年'), { amount: '10000000', rate: '2', years: '30', method: 'equal' }]],
-      ko: ['35000 − 10%', '', '100 km to mi', '', [tr('Loan 300,000,000 · 30 years', 'ローン 3 億・30 年'), { amount: '300000000', rate: '4', years: '30', method: 'equal' }]] }[LANG]
+      ko: ['35000 − 10%', '', '100 km to mi', '', [tr('Loan 300,000,000 · 30 years', 'ローン 3 億・30 年'), { amount: '300000000', rate: '4', years: '30', method: 'equal' }]],
+      // ((1.22.0) a tip of 10 % in Brazil, a price in rupiah)
+      'pt-BR': ['80 + 10%', '', '100 km to mi', '', [tr('Loan 300,000 · 30 years', 'ローン 30 万・30 年'), { amount: '300000', rate: '10', years: '30', method: 'equal' }]],
+      id: ['150000 − 10%', '', '100 km to mi', '', [tr('Loan 500,000,000 · 20 years', 'ローン 5 億・20 年'), { amount: '500000000', rate: '8', years: '20', method: 'equal' }]] }[LANG]
       || ['80 − 15%', '', '100 km to mi', '', [tr('Loan 200,000 · 25 years', 'ローン 20 万・25 年'), { amount: '200000', rate: '3.5', years: '25', method: 'equal' }]];
     return [{ expr: L[0], say: L[1] }, { expr: L[2], say: L[3] }, { tool: 'loan', label: L[4][0], vals: L[4][1] }, { graph: 'x^2 − 2x', label: '📈 y = x² − 2x' }];
   };
@@ -13893,7 +13903,7 @@
   ];
   // the word that joins conditions, as each language writes it in mathematics (Spanish "y" would be
   // read as the variable y: "∧")
-  const AND_WORD = () => ({ ja: 'かつ', es: '∧', de: 'und', fr: 'et', ko: '그리고', 'zh-TW': '且' })[LANG] || 'and';
+  const AND_WORD = () => ({ ja: 'かつ', es: '∧', de: 'und', fr: 'et', ko: '그리고', 'zh-TW': '且', it: 'e', 'pt-BR': 'e', id: 'dan' })[LANG] || 'and';
   const CUS_DEF = () => ({ rect: {}, disk: { cx: '0', cy: '0', R: '1' }, ring: { cx: '0', cy: '0', r1: '1', r2: '2' }, sector: { cx: '0', cy: '0', R: '2', t1: '0', t2: '90' },
     xs: { a: '0', b: '1', g1: 'x^2', g2: 'x' }, ys: { c: '0', d: '1', h1: 'y', h2: '1' }, ineq: { ineq: 'x^2/4 + y^2 ≤ 1 ' + AND_WORD() + ' y ≥ 0' } });
   // the rows of fields of each kind: a field is [key, placeholder, aria-label], a text is put between
@@ -22182,7 +22192,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const reg = m ? m.map((x) => x.slice(1).toUpperCase()).find((r) => REGION_CURRENCY[r]) : '';
     if (reg) return REGION_CURRENCY[reg];
     const lang = tag.toLowerCase();
-    return /^ja/.test(lang) ? 'JPY' : /^ko/.test(lang) ? 'KRW' : /^zh.*(tw|hant)/.test(lang) ? 'TWD' : { ja: 'JPY', ko: 'KRW', 'zh-TW': 'TWD' }[LANG] || 'USD';
+    return /^ja/.test(lang) ? 'JPY' : /^ko/.test(lang) ? 'KRW' : /^zh.*(tw|hant)/.test(lang) ? 'TWD' : /^pt/.test(lang) ? 'BRL' : /^(id|in)\b/.test(lang) ? 'IDR' : /^it/.test(lang) ? 'EUR'
+      : { ja: 'JPY', ko: 'KRW', 'zh-TW': 'TWD', 'pt-BR': 'BRL', id: 'IDR', it: 'EUR' }[LANG] || 'USD';
   }
   // the decimals of a currency (its smallest unit): Intl's, the Taiwan dollar 0
   function currencyDecimals(c) {
@@ -22523,7 +22534,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // a plain number for an expression ("1500", "0.08")
   const exprNum = (v) => String(+(+v).toPrecision(12)).replace('-', '−');
   // the defaults of the language: the tax rates, and the unit of rounding money (1 yen, 0.01 euro)
-  const TAX_RATES = { ja: ['10', '8'], de: ['19', '7'], fr: ['20', '10', '5.5'], es: ['21', '10', '4'], ko: ['10'], 'zh-TW': ['5'], en: [] };
+  const TAX_RATES = { ja: ['10', '8'], de: ['19', '7'], fr: ['20', '10', '5.5'], es: ['21', '10', '4'], ko: ['10'], 'zh-TW': ['5'], it: ['22', '10', '4'], id: ['11', '12'], 'pt-BR': [], en: [] };
   // (MONEY_DEC, the decimals of money by the language, was replaced by those of the region's currency: MONEY)
   // money not set by a screen (the pay of "Time"): the decimals of the currency, with the zeros at the end
   const fmtMoney = (v) => (isFinite(v) ? groupedNum(roundDigits(jsDigits(v), 'dec', MONEY().dec, true)) : '');
@@ -23623,7 +23634,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // 2. lines of names only followed by lines of amounts only (a table copied by columns) are paired in order, the amounts with the names
   //    just above them; so are a line of names in cells (tabs, or two spaces or more) and a line of as many amounts under it. The toast
   //    says so, and its Undo puts the lines as they were pasted.
-  // 3. with the headings of a payslip (支給 and 控除, or one of them and 差引支給額; the words of the 7 languages in SLIP), the payments
+  // 3. with the headings of a payslip (支給 and 控除, or one of them and 差引支給額; the words of the 10 languages in SLIP), the payments
   //    and the deductions each get a line with their sum (支給の合計 = 基本給 + …), then come 支給の合計 − 控除の合計 and the net amount of
   //    the slip; when the two differ, a line "# ⚠ …" under it says by how much. Totals in the slip (総支給額, 控除合計, … 計) stay as lines
   //    and are not added. Deductions all written as minus amounts (△12,000) are added to the payments instead of taken from them.
@@ -23635,7 +23646,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     es: { pay: 'devengos|percepciones|ingresos', ded: 'deducciones|retenciones', att: 'asistencia', net: 'líquido a percibir|líquido total|neto a pagar|líquido|neto', given: /total|suma/i, tp: 'total_devengos', td: 'total_deducciones' },
     fr: { pay: 'rémunération|gains|salaire brut|brut', ded: 'retenues|cotisations|déductions', att: 'temps de travail', net: 'net à payer|net payé|net', given: /total|brut/i, tp: 'total_gains', td: 'total_retenues' },
     ko: { pay: '지급|지급내역|지급항목|지급 항목', ded: '공제|공제내역|공제항목|공제 항목', att: '근태', net: '실수령액|차인지급액|실지급액|차감지급액', given: /합계|총액|계$/, tp: '지급_합계', td: '공제_합계' },
-    'zh-TW': { pay: '應發|應發項目|應付|收入', ded: '應扣|應扣項目|扣除|扣款', att: '出勤', net: '實發|實發金額|實領|實發薪資|實付', given: /合計|總計|小計|計$/, tp: '應發合計', td: '應扣合計' }
+    'zh-TW': { pay: '應發|應發項目|應付|收入', ded: '應扣|應扣項目|扣除|扣款', att: '出勤', net: '實發|實發金額|實領|實發薪資|實付', given: /合計|總計|小計|計$/, tp: '應發合計', td: '應扣合計' },
+    // ((1.22.0) the busta paga, the holerite and the slip gaji)
+    it: { pay: 'competenze|retribuzione|elementi retributivi|lordo', ded: 'trattenute|ritenute', att: 'presenze', net: 'netto in busta|netto a pagare|netto del mese|netto', given: /totale|lordo/i, tp: 'totale_competenze', td: 'totale_trattenute' },
+    'pt-BR': { pay: 'proventos|vencimentos', ded: 'descontos', att: 'frequência', net: 'líquido a receber|valor líquido|salário líquido|líquido', given: /total|bruto/i, tp: 'total_proventos', td: 'total_descontos' },
+    id: { pay: 'pendapatan|penerimaan|penghasilan', ded: 'potongan', att: 'kehadiran', net: 'gaji bersih|take home pay|jumlah diterima|diterima|bersih', given: /total|jumlah/i, tp: 'total_pendapatan', td: 'total_potongan' }
   };
   // a heading or a name as compared with the words above: no brackets, marks or colons around it, small letters
   const slipKey = (s) => String(s).replace(/^[\s【\[(（<〈■□●○◆◇・*#:：]+|[\s】\])）>〉:：]+$/g, '').toLowerCase();
@@ -27543,7 +27558,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return /^-?\d+(?:\.\d+)?(?:E-?\d+)?$/.test(t) ? t : '';
   }
   // ---- (1.17.1, item 13 of the list for 1.17: the owner's wish of 11-24, the choice of 11-29) a history file read back, QCalc Pro as
-  // exporting. A CSV file of "Export the history" in any of the 7 languages (its header), "," between the cells or ";" with the decimal
+  // exporting. A CSV file of "Export the history" in any of the 10 languages (its header, 1.22.0), "," between the cells or ";" with the decimal
   // comma, with or without ★ and Memo (1.17.1). Each time: added at the end, or in the place of the history (Undo for a while). The
   // answers are kept as in the file, not worked out again (the rates, now, the settings of then); a line with the same time (minute)
   // and expression as one already there is not added again. The history keeps 300 lines (and those with ★), as always.
@@ -27561,8 +27576,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     openImportFile();
   }
   const HIST_HEAD = {
-    date: ['date', '日時', 'datum', 'fecha', '날짜와 시간', '日期時間'], expr: ['expression', '式', 'ausdruck', 'expresión', '식', '運算式'],
-    result: ['result', '結果', 'ergebnis', 'resultado', 'résultat', '결과'], star: ['★'], note: ['memo', 'メモ', 'notiz', 'nota', 'note', '메모', '筆記'],
+    date: ['date', '日時', 'datum', 'fecha', '날짜와 시간', '日期時間', 'data', 'tanggal'], expr: ['expression', '式', 'ausdruck', 'expresión', '식', '運算式', 'espressione', 'expressão', 'ekspresi'],
+    result: ['result', '結果', 'ergebnis', 'resultado', 'résultat', '결과', 'risultato', 'hasil'], star: ['★'], note: ['memo', 'メモ', 'notiz', 'nota', 'note', '메모', '筆記', 'catatan'],
     no: ['#']
   };
   // a text written with the decimal comma (";" between arguments) → the engine's form ("." and ",")
@@ -28548,7 +28563,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // 1.12.0: only the file of the texts of the language in use is loaded (each is about 90 KB of
   // script that the phone had to read at every start). Without it (it could not be loaded) the
   // page is in English, as tr() gives the English text for a text it does not find.
-  const I18N_FILE = { es: 'i18n-es.js', de: 'i18n-de.js', fr: 'i18n-fr.js', ko: 'i18n-ko.js', 'zh-TW': 'i18n-zh-TW.js' };
+  const I18N_FILE = { es: 'i18n-es.js', de: 'i18n-de.js', fr: 'i18n-fr.js', ko: 'i18n-ko.js', 'zh-TW': 'i18n-zh-TW.js', it: 'i18n-it.js', 'pt-BR': 'i18n-pt-BR.js', id: 'i18n-id.js' };
   if (Object.prototype.hasOwnProperty.call(I18N_FILE, LANG) && !(window.QCALC_I18N && window.QCALC_I18N[LANG])) {
     let started = false;
     const go = () => { if (!started) { started = true; start(); } };

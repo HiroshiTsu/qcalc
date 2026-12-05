@@ -1,6 +1,8 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (1.22.0, 5) the loan of the starters of the first screen in Indonesian
+    "Loan 500,000,000 · 20 years": "Prêt 500 000 000 · 20 ans",
     // (1.22.0, 4) the small "QCalc" in the corner of the pictures shared: a setting for everyone; pictures of tables and answers
     "GIF and pictures at full resolution": "GIF et images en pleine résolution",
     "The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution": "Le graphe 3D et un curseur qui bouge en image animée (GIF), et des images des graphes en pleine résolution",

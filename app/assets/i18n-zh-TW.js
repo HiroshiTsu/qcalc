@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.22.0, 5) the loan of the starters of the first screen in Indonesian
+    "Loan 500,000,000 · 20 years": "貸款 5 億 · 20 年",
     // (1.22.0, 4) the small "QCalc" in the corner of the pictures shared: a setting for everyone; pictures of tables and answers
     "GIF and pictures at full resolution": "GIF 與高解析度圖片",
     "The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution": "以動態圖片（GIF）分享 3D 圖形與滑桿的變化，並以高解析度分享圖形圖片",
