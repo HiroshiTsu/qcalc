@@ -2,6 +2,14 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (1.22.0) the card of what is new
+    "More steps of the working: fractions, expanding and factoring polynomials, and integrals (substitution, by parts), each line checked by the engine": "更多計算過程：分數、多項式的展開與因式分解，以及積分（代換、分部積分），每一行都由引擎驗證",
+    "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "含 x 的結果下方有數值表：可複製、畫成點或放進統計；某行的 ⋯ 中有「以 LaTeX 複製」",
+    "Programmer keys (free): AND, OR, XOR, NOT and shifts, the answer in 16, 10, 8 and 2 with its bits": "程式設計師用按鍵（免費）：AND、OR、XOR、NOT 與移位；結果以 16、10、8、2 進位和位元顯示",
+    "RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field": "RPN（QCalc Pro）：用 ENTER 把數放入堆疊，輸入欄上方顯示堆疊 X、Y、Z、T",
+    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (on at first)": "結果與表格也能以圖片分享。圖片角落的小「QCalc」現在每個人都能在設定中關閉（一開始為開啟）",
+    "Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma": "支援 Português (Brasil)、Bahasa Indonesia 與 Italiano（小數逗號）",
+    "What is new in 1.22 (user manual) ›": "1.22 的新功能（說明書）›",
     // (1.22.0, 8) more steps: fractions, expanding and factoring, integrals
     "The expression": "題目的式子",
     "Reduce: divide the numerator and the denominator by {0}": "約分：分子和分母同除以 {0}",

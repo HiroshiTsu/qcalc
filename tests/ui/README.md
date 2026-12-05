@@ -18,6 +18,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-rpn122.js` | (1.22.0) RPN (a setting, QCalc Pro): off at first and asking for Pro; ENTER in the place of =; the stack (X, Y, Z, T …) above the field with x↔y, Drop and ↶; + − × ÷ and the functions on the stack, each step a line of the history (`#n` for a value from the history); an error leaves the stack as it was; kept after opening again; German and dark (RP01–RP11) |
 | `test-steps122.js` | (1.22.0) More steps of the working: fractions (a common denominator, reducing, the reciprocal), expanding (each term by each term, the formulas), factoring (the common factor, the two numbers, the factor theorem, cubes), integrals (the sum, the constant factor, the table, the substitution u = ax + b, by parts, definite with the limits); every line checked by the engine; what cannot be written gets no "Steps" (SX01–SX12) |
 | `test-lang122.js` | (1.22.0) Portuguese of Brazil, Indonesian and Italian: chosen from the device (pt-PT, in-ID too); no English left on the first screen, Settings, Tools, the converter and the notes; the decimal comma ("," key, ";" between arguments, groups with "."); the manual in English; 360 px light and dark with no words cut; the currency of the region; the examples of the first screen; a message of the engine; the example memo (NL01–NL09) |
+| `test-news122.js` | (1.22.0) The card of what is new in 1.22 for those who used an earlier version: 6 rows (steps, table of values, programmer keys, RPN, pictures, languages), each button doing what it says (the steps of an integral, a table of values, the Bits page, the settings at RPN, at the small "QCalc", at the language), once only, the link to the manual, none for a new user; German and Italian at 360 px (NW01–NW09) |
 
 ## Running them
 
@@ -50,6 +51,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-rpn122.js` | （1.22.0）RPN（設定、QCalc Pro）。初めはオフで、Pro を求めること。= の場所に ENTER。入力欄の上のスタック（X・Y・Z・T …）と x↔y・ドロップ・↶。+ − × ÷ と関数をスタックで計算し、1 回ごとに履歴の行（履歴から来た値は `#n`）。エラーのときスタックはそのまま。開き直しても残る。ドイツ語とダーク（RP01〜RP11） |
 | `test-steps122.js` | （1.22.0）途中式の追加：分数（通分・約分・逆数）、展開（各項どうし・公式）、因数分解（共通因数・2 つの数・因数定理・3 乗）、積分（和・定数倍・基本の積分・置換 u = ax + b・部分積分・定積分の上端と下端）。各行をエンジンで確かめること、出せない式には「途中式」が出ないこと（SX01〜SX12） |
 | `test-lang122.js` | （1.22.0）ポルトガル語（ブラジル）・インドネシア語・イタリア語。端末の言語から選ばれる（pt-PT、in-ID も）。最初の画面・設定・ツール・換算・計算メモに英語が残らない。小数点の「,」（「,」のキー、引数の区切りは「;」、桁区切りは「.」）。説明書は英語で開く。360 px のライトとダークで文字が切れない。地域の通貨、最初の画面の例、エンジンのメッセージ、計算メモの例（NL01〜NL09） |
+| `test-news122.js` | （1.22.0）前の版を使った人への 1.22 の新しい機能のカード。6 行（途中式・値の表・プログラマー向けのキー・RPN・画像・言語）、ボタンがそれぞれのことをする（積分の途中式、値の表、ビットのページ、設定の RPN・小さな「QCalc」・言語の行）、1 回だけ出る、説明書へのリンク、新しく入れた人には出ない。ドイツ語とイタリア語の 360 px（NW01〜NW09） |
 
 ## 動かし方
 

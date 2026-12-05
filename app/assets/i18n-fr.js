@@ -1,6 +1,14 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (1.22.0) the card of what is new
+    "More steps of the working: fractions, expanding and factoring polynomials, and integrals (substitution, by parts), each line checked by the engine": "Plus d’étapes de calcul : fractions, développement et factorisation de polynômes, et intégrales (changement de variable, par parties) ; le moteur vérifie chaque ligne",
+    "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "Un tableau de valeurs sous un résultat avec x : à copier, à tracer en points ou à envoyer aux statistiques ; et « Copier en LaTeX » dans le ⋯ d’une ligne",
+    "Programmer keys (free): AND, OR, XOR, NOT and shifts, the answer in 16, 10, 8 and 2 with its bits": "Touches pour programmeurs (gratuit) : AND, OR, XOR, NOT et décalages ; le résultat en base 16, 10, 8 et 2 avec ses bits",
+    "RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field": "RPN (QCalc Pro) : les nombres sur une pile avec ENTER, avec la pile X, Y, Z, T au-dessus du champ de saisie",
+    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (on at first)": "Résultats et tableaux partagés en images. Le petit « QCalc » dans le coin des images est désormais un réglage pour tous (activé au départ)",
+    "Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma": "Português (Brasil), Bahasa Indonesia et Italiano, avec la virgule décimale",
+    "What is new in 1.22 (user manual) ›": "Nouveautés de la 1.22 (manuel) ›",
     // (1.22.0, 8) more steps: fractions, expanding and factoring, integrals
     "The expression": "L’expression",
     "Reduce: divide the numerator and the denominator by {0}": "Simplifier : diviser le numérateur et le dénominateur par {0}",

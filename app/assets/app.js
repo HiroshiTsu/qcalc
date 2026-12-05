@@ -274,19 +274,22 @@
     stats: 'stats', convert: 'convert', tools: 'find-tools', settings: 'settings', about: 'about', licenses: 'about', physics: 'physics', practice: 'practice',
     pro: 'pro', price: 'price', percent: 'percent', unitprice: 'unit-price', split: 'split', loan: 'loan',
     savings: 'savings', date: 'dates', time: 'times',
-    pnl: 'pnl', avgcost: 'avg-cost', margin: 'margin', possize: 'position-size', yield: 'yield', carry: 'carry', fxstock: 'fx-stock'
+    pnl: 'pnl', avgcost: 'avg-cost', margin: 'margin', possize: 'position-size', yield: 'yield', carry: 'carry', fxstock: 'fx-stock',
+    vtable: 'value-table' // ((1.22.0, 3) the table of values)
   };
   const PRO_HELP = {
     precision: 'results', '3d': 'graph-3d', themes: 'settings', skins: 'themes', export: 'history', tables: 'loan', tank_heads: 'tank-heads',
     profile: 'profile', stl: 'stl', share_pro: 'share', notes: 'notes', enclosed: 'area-length', tanks: 'tanks',
     revolution: 'solid', regions: 'volume-3d', sections: 'measured', history_tools: 'history', memkeys: 'memory-keys',
-    cross_sections: 'cross-sections', rev_lines: 'solid', everyday: 'price', convert: 'convert', quick: 'widget', stats: 'stats', stats_fit: 'stats', trading: 'margin', notes_table: 'notes-table', physics_own: 'physics', practice_print: 'practice'
+    cross_sections: 'cross-sections', rev_lines: 'solid', everyday: 'price', convert: 'convert', quick: 'widget', stats: 'stats', stats_fit: 'stats', trading: 'margin', notes_table: 'notes-table', physics_own: 'physics', practice_print: 'practice',
+    rpn: 'rpn', prog: 'programmer' // ((1.22.0, 6 and 7))
   };
   const FORM_HELP = { int: 'calculus', diff: 'calculus', lim: 'calculus', sum: 'calculus', prod: 'calculus', dsolve: 'calculus', subst: 'calculus', solve: 'equations', mat: 'matrices' };
   // every id the app links to (for the test of the links; '' is the top of the manual)
   const MANUAL_IDS = Array.from(new Set(['', 'forms', 'pro-features', 'new-1-12', 'graph-3d', 'volume-3d', 'area-length', 'solid', 'tanks', 'stl', 'shapes-3d', 'digits',
     // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
-    'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages']
+    'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages',
+    'new-1-22', 'value-table', 'latex', 'share'] // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)
     .concat(Object.values(HELP), Object.values(PRO_HELP), Object.values(FORM_HELP))));
   window.QalcManual = { url: manualUrl, ids: MANUAL_IDS, langs: MANUAL_LANGS };
 
@@ -22798,7 +22801,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.20.0, the owner's answer of 12-03 11:10, 2: the natural display stays off at first, and the card brings it in with Try it; then
   // the keys 48 dp high on short screens and sideways)
   // (1.21.0, the owner's answers of 12-03 21:40: all the data in one file (Export: the save screen at once), and what Google's backup takes)
-  const NEWS_VERSION = '1.21';
+  // (1.22.0, the owner's request of 12-05: the steps of fractions, polynomials and integrals; the table of values and Copy as LaTeX; the
+  // programmer keys; RPN (Pro); the pictures shared, with the small "QCalc" now a setting for everyone; three more languages. The natural
+  // display on at first is for new phones only, so it is not on the card, which is for those who used an earlier version)
+  const NEWS_VERSION = '1.22';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -22808,12 +22814,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
-    // (Export: the file written at once, as "Export data…" in the settings does)
-    ['💾', tr('All your data in one file: the history, the notes, your variables and functions, the settings and the study records, to bring back after reinstalling QCalc or on a new phone (free; Settings › More settings › Data)',
-      'データを 1 つのファイルに：履歴・計算メモ・変数と関数・設定・勉強の記録を書き出して、入れ直したあとや新しい電話で戻せます（無料。設定 › 詳しい設定 › データ）'), () => backupExport(), tr('Export', '書き出す')],
-    // (the manual's section on keeping the data)
-    ['☁️', tr("Google's backup of the phone: now with QCalc's own data only (the history, the notes, the settings and the like)",
-      'Google のバックアップ：QCalc のデータ（履歴・メモ・設定など）だけを入れるようにしました'), () => openManual('backup'), tr('Details', '詳しく')]
+    // (Try it: an integral worked out, then its steps)
+    ['🪜', tr('More steps of the working: fractions, expanding and factoring polynomials, and integrals (substitution, by parts), each line checked by the engine',
+      '途中式が増えました：分数、多項式の展開と因数分解、積分（置換・部分積分）。どの行もエンジンで確かめます'),
+      async () => { setExpr('integrate(sin(3x + 1))'); focusExpr(); await commit(); const h = history[history.length - 1]; if (h && /^integrate\(/.test(h.expr)) openSteps(h); }],
+    // (Try it: an answer with x, then its table)
+    ['📋', tr('A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line',
+      'x の式の答えの下に値の表：コピー・グラフに点で描く・統計へ。行の ⋯ には「LaTeX でコピー」'),
+      async () => { setExpr('x^2 − 2x'); focusExpr(); await commit(); const h = history[history.length - 1], fx = h && functionOfX(h); if (fx) openValueTable(fx); }],
+    ['⌗', tr('Programmer keys (free): AND, OR, XOR, NOT and shifts, the answer in 16, 10, 8 and 2 with its bits',
+      'プログラマー向けのキー（無料）：AND・OR・XOR・NOT・シフト。答えを 16・10・8・2 進とビットで'), () => openProgKeys()],
+    ['⏎', tr('RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field',
+      'RPN（QCalc Pro）：ENTER で数をスタックに。入力欄の上にスタック X・Y・Z・T'), () => openSettingAt('rpn'), tr('Settings', '設定')],
+    // (with QCalc Pro the pictures had no mark until 1.21: said, with the setting)
+    ['🖼', tr('Answers and tables shared as pictures. The small "QCalc" in the corner of the pictures is a setting for everyone now (on at first)',
+      '答えと表も画像で共有できます。画像の隅の小さな「QCalc」は、だれでも設定で消せるようになりました（初めはオン）'), () => openSettingAt('share_mark'), tr('Settings', '設定')],
+    ['🌐', tr('Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma', 'ポルトガル語（ブラジル）・インドネシア語・イタリア語に対応しました（小数点は「,」）'),
+      () => openSettingAt('lang'), tr('Language', '言語')]
   ].filter(Boolean);
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
@@ -22831,7 +22848,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: btn || tr('Try it', '試す'), 'aria-label': (btn || tr('Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.21 (user manual) ›', '1.21 の新しい機能（説明書）›') }, () => openManual('new-1-21'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.22 (user manual) ›', '1.22 の新しい機能（説明書）›') }, () => openManual('new-1-22'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)

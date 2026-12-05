@@ -43,10 +43,10 @@ QCalc is a calculator for Android built on libqalculate, the calculation engine 
 • Examples and tips in the app; lists of functions, units and constants; your own variables and functions
 • Suggestions while you type: units after "to", names of functions and units
 • Four pages of keys (123, Functions, Calculus, Matrix) or your phone's keyboard; three text sizes; light or dark
-• In English, Japanese, Spanish, German, French, Korean and Traditional Chinese
+• In 10 languages, now including Portuguese (Brazil), Indonesian and Italian
 
 ■ QCalc Pro
-A one-time purchase in the app unlocks a precision above 1000 digits, 3D graphs, color themes, exporting the history, tables as CSV files, the heads of tanks with quick-reference tables, solids from a measured profile (volume, capacity, weight), STL files for 3D printers, moving GIF pictures of 3D graphs and pictures without the mark, more calculation notes, and the Pro features of later versions. There is no subscription, and everything else is free.
+A one-time purchase in the app unlocks a precision above 1000 digits, 3D graphs, color themes, exporting the history, tables as CSV files, the heads of tanks with quick-reference tables, solids from a measured profile (volume, capacity, weight), STL files for 3D printers, moving GIF pictures and pictures at full resolution, RPN, more calculation notes, and the Pro features of later versions. There is no subscription, and everything else is free.
 
 ■ Privacy
 QCalc collects no personal data and sends nothing to the developer. There are no ads. The internet is used only for exchange rates; Google Play handles the purchase of QCalc Pro. The history and the settings stay on your device.
