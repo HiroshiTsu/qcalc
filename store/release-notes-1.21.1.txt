@@ -1,0 +1,27 @@
+<en-US>
+• Easier to see the history goes on: when there are more lines above, a thin shadow appears under the bar
+</en-US>
+<en-GB>
+• Easier to see the history goes on: when there are more lines above, a thin shadow appears under the bar
+</en-GB>
+<ja-JP>
+・履歴の続きが分かりやすく：上にまだ行があるとき、バーの下に薄い影が出るようになりました
+</ja-JP>
+<de-DE>
+• Leichter zu sehen, dass der Verlauf weitergeht: Stehen oben noch Zeilen, erscheint unter der Leiste ein feiner Schatten
+</de-DE>
+<es-ES>
+• Es más fácil ver que el historial continúa: cuando hay más líneas arriba, aparece una sombra fina bajo la barra
+</es-ES>
+<fr-FR>
+• On voit mieux que l’historique continue : quand il reste des lignes plus haut, une fine ombre apparaît sous la barre
+</fr-FR>
+<fr-CA>
+• On voit mieux que l’historique continue : quand il reste des lignes plus haut, une fine ombre apparaît sous la barre
+</fr-CA>
+<ko-KR>
+• 계산 기록이 이어지는 것을 알기 쉽게: 위에 행이 더 있을 때 막대 아래에 옅은 그림자가 나타납니다
+</ko-KR>
+<zh-TW>
+• 更容易看出歷史紀錄還有內容：上方還有其他行時，上方列下面會出現淡淡的陰影
+</zh-TW>

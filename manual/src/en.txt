@@ -33,6 +33,7 @@ QCalc is a calculator where you type an expression as you would write it on pape
 - **A card that suggests it**: when the history passes 100 lines, a card suggests exporting, once.
 - **Google's backup**: what the phone's backup takes from QCalc is now QCalc's own data only (the history, the calculation notes, the settings, your variables and functions, the state of the purchase); not the data of the part that draws the screen (WebView).
 - **Fixed**: a very long history or memo (more than about 4 million characters) could come back older the next time QCalc was opened.
+- **1.21.1**: when there are more lines above in the history, a thin shadow under the bar shows that it goes on above.
 
 ## new-1-20 | New in 1.20
 - **Natural display** (off at first): fractions, roots and powers typed in boxes □, and the expression drawn as written. The caret and the box it is in are framed with a dotted line. The fraction key (□/□) takes the place of a=b in the top row of keys. Turn it on in [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]] (in 1.20 also with Try it on the card of what is new) ([Natural display](#natural)).
