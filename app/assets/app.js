@@ -1637,6 +1637,7 @@
     if (Number.isFinite(x.t)) it.t = x.t;
     if (x.a) it.a = true;
     if (typeof x.x === 'string' && x.x && x.x.length <= SHORT_RESULT) it.x = x.x;
+    if (Number.isInteger(x.p) && x.p > 0) it.p = x.p;
     return it;
   }
   // the value of a line of the history for the stack
@@ -1645,6 +1646,7 @@
     const it = { v: r.length > SHORT_RESULT ? r.slice(0, SHORT_RESULT) + '…' : r, n: h.n, t: Number(h.t) || 0 };
     if (h.approx) it.a = true;
     if (x && x.length <= SHORT_RESULT) it.x = x;
+    if (h.prec) it.p = Number(h.prec); // ((2.0.0, 0-B) the digits its line was worked out with)
     return it;
   }
   // the line of the history a value came from, while it is there (its number and its time), or null
@@ -1653,7 +1655,7 @@
   function rpnFill(h) {
     if (!h || !h.n || !RPN.stack.length) return;
     let changed = false;
-    for (const it of RPN.stack) if (it.n === h.n && (Number(it.t) || 0) === (Number(h.t) || 0)) { delete it.a; delete it.x; Object.assign(it, rpnItem(h)); changed = true; }
+    for (const it of RPN.stack) if (it.n === h.n && (Number(it.t) || 0) === (Number(h.t) || 0)) { delete it.a; delete it.x; delete it.p; Object.assign(it, rpnItem(h)); changed = true; }
     if (changed) { rpnSave(); rpnPaint(); }
   }
   // ((2.0.0, 0-A-2) Undo of "Clear the whole history": the lines worked out since get new numbers, and the values that are them too
@@ -1692,11 +1694,11 @@
       if (!/^−?\d+(?:\.\d+)?$/.test(x)) x = wrapValue(x);
     }
     const d = approxDecimal(x, approx);
-    if (d) { unc.push(d); return /^−/.test(d) ? '(' + d + ')' : d; }
+    if (d) { unc.push({ d, p: Number(it.p) || 0 }); return /^−/.test(d) ? '(' + d + ')' : d; } // ((2.0.0, 0-B) p: the digits it was worked out with)
     return x;
   }
   // an expression worked out as a line of the history; its value for the stack, or null (the error is said under the field). unc: the
-  // approximate decimals in it (rpnArg)
+  // approximate decimals in it (rpnArg: { d, p })
   let commitUnc = null;
   async function rpnWork(expr, unc) {
     const last = history[history.length - 1];
@@ -2491,7 +2493,7 @@
     const rx = expandHistRefs(expr, edH ? edH.n : histNo + 1);
     if (rx.error) return { note: rx.error, error: true };
     if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
-    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr)), rx.expr), rx.notes);
+    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx)), rx.expr), rx.notes);
     if (!r || !r.ok) return { note: localMessage(r && r.error) || '', error: true };
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) return { note: tr('Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
@@ -2523,7 +2525,7 @@
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
     const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
     if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
-    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr)), rx.expr), rx.notes);
+    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx)), rx.expr), rx.notes);
     previewBusy = false;
     if (exprEl.value.trim() === raw && !committing) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
@@ -3344,16 +3346,21 @@
     const editing = given === undefined && histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
     if (given === undefined && histEdit && !editing) endHistEdit(true); // (the line was deleted meanwhile: a new line)
     // (1.16.0, feature/hist-excel: "#12", the answer of line 12, for the engine)
-    const rx = editing ? null : expandHistRefs(expr, histNo + 1);
+    // ((2.0.0, 0-B) the approximate lines it uses that were worked out with fewer digits than now: worked out again first, when they can be)
+    const precAt = curPrecision();
+    if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, Date.now() + Math.min(limit * 1000, 15000), 0);
+    const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
     // ((2.0.0, 0-A-2) a step of RPN with an approximate value whose line is gone: that decimal give or take half a unit of its last digit)
-    const unc = rx && given !== undefined && commitUnc ? commitUnc.filter((d) => applyUnc(rx.expr, [d]) !== rx.expr) : [];
+    const uncs = rx && given !== undefined && commitUnc ? commitUnc.filter((u) => applyUnc(rx.expr, [u.d]) !== rx.expr) : [];
+    const unc = uncs.map((u) => u.d);
     if (unc.length) rx.expr = applyUnc(rx.expr, unc);
+    const refs = rx ? rx.approx.concat(uncs.map((u) => ({ label: u.d, p: u.p, low: !!u.p && u.p < precAt }))) : [];
     // ((1.18.0, found by the table of states × operations of 11-30) the settings it is worked out with, as = is pressed: a chip
     // changed while it is worked out does not make them the line's (the base, the angle, the settings of the kept line))
     const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
     const r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
-      : addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(optsFor(rx.expr), takeNextOpts(raw)), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr)), rx.expr), rx.notes);
+      : addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(optsFor(rx.expr), takeNextOpts(raw)), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs)), rx.expr), rx.notes);
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
       if (r.error) { previewEl.textContent = ''; msgEl.textContent = r.error; msgEl.className = 'msg error'; return; }
@@ -3396,6 +3403,7 @@
     };
     if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
     if (unc.length) entry.unc = unc; // ((2.0.0, 0-A-2) the approximate decimals in it, for when it is worked out again)
+    entry.prec = precAt; // ((2.0.0, 0-B) the digits it was worked out with)
     if (r.truncated) { // longer than MAX_RESULT: the engine ended it with "…" and sent its end
       entry.cut = true;
       if (typeof r.tail === 'string' && r.tail) entry.tail = r.tail;
@@ -5302,16 +5310,22 @@
     return { expr: ef.expr, error: ef.error, notes: ef.notes };
   }
   // in the history: the line with that number, above the line own (the number of the line being worked out)
-  function expandHistRefs(expr, own) {
-    return expandLineRefs(expr, (n) => {
+  // ((2.0.0, 0-B) prec: the digits it is worked out with (the setting); rx.approx: the approximate lines it used, for settleUnc)
+  function expandHistRefs(expr, own, prec) {
+    const used = [], pr = prec || curPrecision();
+    const rx = expandLineRefs(expr, (n) => {
       const line = n === '?' ? null : history.find((x) => x && x.n === n);
       // (1.16.0, H7) a number never given (#999): no line has that number; one given before: the line was deleted
       if (!line && n !== '?' && n > histNo) return { error: trf('There is no line numbered #{0}', '#{0} という番号の行はありません', n) };
       if (!line) return { error: trf('#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', n === '?' ? '?' : n) };
       if (own && n >= own) return { error: trf('#{0} is not a line above this one', '#{0} はこの行より上の行ではありません', n) };
       const v = insertText(line);
+      const a = refApprox(line, v, pr); // ((2.0.0, 0-B) an approximate line with no exact form: with its uncertainty)
+      if (a) { if (!used.some((x) => x.label === a.label)) used.push(a); return a.text; }
       return v ? v.replace(/^\((.*)\)$/, '$1') : { error: trf('The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) };
     });
+    rx.approx = used;
+    return rx;
   }
   // Text to insert when a history result is reused. Normally the engine's exact text ("7/3"
   // where the screen shows "2 + 1/3 ≈ 2.333333333", "255" for a result shown as 0xFF), in
@@ -5407,12 +5421,97 @@
   }
   // an answer of the engine to an expression that got uncertainties from the app (not typed: "±" is not in the expression shown): its
   // digits that are right, and ≈ (as the engine's interval display writes "a±b" when the expression has ±)
-  function settleUnc(r, engineExpr, shownExpr) {
+  // ((2.0.0, 0-B) refs: the approximate values it used ({ label: "#12", p: the digits it was worked out with, low: fewer than now }): the
+  // note "#12 was worked out with 15 digits, so the answer is right to about 15 digits" when the answer has fewer digits than the setting)
+  function settleUnc(r, engineExpr, shownExpr, refs, prec) {
     if (!r || !r.ok || String(engineExpr || '').indexOf('±') < 0 || String(shownExpr || '').indexOf('±') >= 0) return r;
     if (typeof r.result === 'string' && r.result.indexOf('±') >= 0) r.result = settlePM(r.result);
     if (r.result && !r.comparison) r.approx = true; // (made from an approximate value: ≈, also when the engine's digits hide the uncertainty)
     if (typeof r.input === 'string' && r.input.indexOf('±') >= 0) r.input = settlePM(r.input);
+    const low = (refs || []).filter((x) => x && x.low);
+    if (low.length && r.result && !r.comparison) {
+      const m = /[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?/.exec(String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, ''));
+      const got = m ? sigDigits(m[0]) : 0;
+      if (got && got < (prec || curPrecision())) r.messages = (r.messages || []).concat(low.slice(0, 2).map((x) => ({ type: 'warning',
+        text: trf('{0} was worked out with {1} digits, so the answer is right to about {2} digits', '{0} は {1} 桁で計算した値なので、答えは約 {2} 桁まで正しい', x.label, x.p, got) })));
+    }
     return r;
+  }
+  // ((2.0.0, 0-B) decimals as whole numbers: "1.25E7" → { d: 125n, x: 5 } (125 × 10^5))
+  function decParts(dec) {
+    const m = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec || '').trim());
+    if (!m) return null;
+    const f = m[3] || '';
+    return { d: (m[1] ? -1n : 1n) * BigInt(m[2] + f), x: (m[4] ? Number(m[4].replace('−', '-')) : 0) - f.length, e: m[4] };
+  }
+  // the significant digits of a decimal: "0.7834305107" → 10, "1.25E7" → 3, "120" → 3
+  function sigDigits(dec) { const p = decParts(dec); if (!p) return 0; const t = (p.d < 0n ? -p.d : p.d).toString(); return p.d === 0n ? 1 : t.length; }
+  // a decimal rounded to k significant digits, and one unit of its last digit: { text, ulp } (as it was when it has k or fewer)
+  function roundSig(dec, k) {
+    const p = decParts(dec);
+    if (!p) return { text: dec, ulp: halfUlp(dec) };
+    const neg = p.d < 0n, t = (neg ? -p.d : p.d).toString();
+    if (t.length <= k) return { text: dec, ulp: halfUlp(dec) };
+    const drop = t.length - k, q = 10n ** BigInt(drop), r = ((neg ? -p.d : p.d) + q / 2n) / q, x = p.x + drop;
+    const E = p.e ? Number(p.e.replace('−', '-')) : 0, z = x - E, s0 = r.toString();
+    let s;
+    if (z >= 0) s = s0 + '0'.repeat(z);
+    else { const s1 = s0.padStart(-z + 1, '0'); s = s1.slice(0, s1.length + z) + '.' + s1.slice(s1.length + z); }
+    return { text: (neg ? '−' : '') + s + (p.e ? 'E' + p.e : ''), ulp: '1E' + x };
+  }
+  // two approximate decimals that can be the same value (each give or take half a unit of its last digit)
+  function decAgree(a, b) {
+    const A = decParts(a), B = decParts(b);
+    if (!A || !B || Math.abs(A.x - B.x) > 4000) return false;
+    const x = Math.min(A.x, B.x) - 1, k = (v, vx) => v * 10n ** BigInt(vx - x);
+    const diff = k(A.d, A.x) - k(B.d, B.x);
+    return (diff < 0n ? -diff : diff) <= k(5n, A.x - 1) + k(5n, B.x - 1);
+  }
+  // ((2.0.0, 0-B) the digits of the setting now, as the engine gets them
+  const curPrecision = () => Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision());
+  // An approximate line with no exact form, used as #n: its decimal give or take half a unit of its last digit (the answer ≈, its digits
+  // the right ones); worked out again with the digits of now when it had fewer and can be (refineRefs: hpCache); a decimal with many
+  // more digits than now rounded to the digits of now and 10 more (also a line too long to be put in whole, 20,000 characters: big)
+  const hpCache = new WeakMap();
+  const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
+  // the decimal of a line too long to be put in whole, from its answer (not one cut with "…")
+  function bigDecimal(h) {
+    if (!h.big || h.cut || h.base !== undefined && Number(h.base) !== 10) return '';
+    const t = String(h.result || '').split(/ [=≈] /).pop().replace(/[\s\u202f\u2009]/g, '');
+    return APPROX_DEC.test(t) ? t : '';
+  }
+  // #n of an approximate line: { text: "0.7834305107±5E-11", label, p, low } or null (exact: as it is)
+  function refApprox(h, v, prec) {
+    let d = v ? approxDecimal(v, h.approx) : '';
+    if (!d) d = bigDecimal(h);
+    if (!d) return null;
+    const p = Number(h.prec) || sigDigits(d), hp = hpGet(h, prec);
+    let use = hp || d, u = halfUlp(use);
+    if (sigDigits(use) > prec + 10) { const r = roundSig(use, prec + 10); use = r.text; u = r.ulp; }
+    return { text: use + '±' + u, label: '#' + h.n, p, low: !hp && p < prec };
+  }
+  // (what is never the same worked out again: random numbers, the time of now)
+  const NO_AGAIN = /(?<![\p{L}\p{N}_])(?:rand\w*|now|today|yesterday|tomorrow|timestamp|time|date)(?![\p{L}\p{N}_])/iu;
+  // the approximate lines that expr uses as #n, worked out again with prec digits when they were worked out with fewer (the lines they use
+  // first), in the time left; kept only when the new value agrees with the old one (a value that changed: rates, a variable defined again)
+  async function refineRefs(expr, own, prec, deadline, depth) {
+    for (const n of new Set(lineRefs(expr))) {
+      if (n === '?' || (own && n >= own) || stopping || Date.now() > deadline - 300) continue;
+      const i = history.findIndex((x) => x && x.n === n), h = history[i];
+      if (!h || h.cmp) continue;
+      const d = approxDecimal(insertText(h), h.approx);
+      if (!d || hpGet(h, prec) || (Number(h.prec) || sigDigits(d)) >= prec || NO_AGAIN.test(h.expr)) continue;
+      if ((depth || 0) < 4) await refineRefs(h.expr, h.n, prec + 5, deadline, (depth || 0) + 1);
+      const left = deadline - Date.now();
+      if (left < 300 || stopping) return;
+      try {
+        const ex = applyUnc(withAns(h.expr, i, prec + 5), h.unc);
+        const r = settleUnc(await Bridge.send('calc', { expr: ex, opts: Object.assign(lineOpts(h), { precision: prec + 5 }), timeout: Math.min(left, 8000), store: false, preview: false, input: true, max_chars: MAX_RESULT }), ex, h.expr); // (5 digits more, so that the answer has all its digits)
+        if (!r || !r.ok || r.timeout || !r.result || r.deferred || r.comparison) continue;
+        const got = approxDecimal(typeof r.input === 'string' && r.input ? r.input : String(r.result).split(/ [=≈] /).pop(), true);
+        if (got && decAgree(got, d)) hpCache.set(h, { p: prec + 5, v: got, src: h.result });
+      } catch (e) { try { console.warn('history: #' + n + ' not worked out again', e && e.message); } catch (e2) { } }
+    }
   }
   // (1.16.0, fix/hist-tap, the owner's report of 11-24 05:50) A tap on an answer works as a click on a cell while a formula
   // is typed in a spreadsheet:
@@ -8309,24 +8408,27 @@
   // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
   // error (a line that is gone, or not above line i)
-  const refsAt = (expr, i) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1);
-  function withAns(expr, i) {
-    const rx = refsAt(expr, i);
+  const refsAt = (expr, i, prec) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1, prec);
+  function withAns(expr, i, prec) {
+    const rx = refsAt(expr, i, prec);
     if (!rx.error) expr = rx.expr;
     return String(expr).replace(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu, (m, pre, d) => {
       const p = history[i - (d ? Number(d) : 1)], v = p ? insertText(p) : null;
-      return v ? pre + '(' + v + ')' : m;
+      const a = p ? refApprox(p, v, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
+      return a ? pre + '(' + a.text + ')' : v ? pre + '(' + v + ')' : m;
     });
   }
-  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited'];
+  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec'];
   const snapEntry = (h) => { const s = {}; for (const k of ENTRY_KEYS) if (k in h) s[k] = h[k]; return s; };
   function putEntry(h, s) { for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
   // a line worked out again in place (the settings of now): its new fields, or { error }
   async function recalcLine(i, expr) {
-    const rx = refsAt(expr, i);
+    const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
+    if (lineRefs(expr).length) await refineRefs(expr, own, prec, Date.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
+    const rx = refsAt(expr, i, prec);
     if (rx.error) return { error: rx.error };
-    const ex = applyUnc(withAns(expr, i), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
-    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts: optsFor(expr, lineOpts(history[i])), timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr)), ex), rx.notes);
+    const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
+    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts: optsFor(expr, lineOpts(history[i])), timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx)), ex), rx.notes);
     if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
@@ -8334,7 +8436,7 @@
     }
     const und = undoneMessage(r.result, r.messages, withAns(expr, i));
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
-    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: (history[i] && history[i].angle) || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3) };
+    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: (history[i] && history[i].angle) || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     if (typeof r.input === 'string' && r.input) { if (r.input.length > MAX_INPUT) s.big = true; else s.input = r.input; }
     return s;
@@ -27671,9 +27773,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // the settings of now with the digits chosen (as a line edited in place); nothing is defined or kept: a line that
     // defines a value ("a := 2/3") gives its value, a line that defines a function or changes something else is not worked out
     let expr = h.expr;
-    const rx0 = refsAt(expr, i);
+    const rx0 = refsAt(expr, i, n);
     if (rx0.error) { toast(rx0.error, 3500); return; } // (1.16.0: "#12" of a line that is gone)
-    const calc = (e) => Bridge.send('calc', { expr: withAns(e, i), opts: Object.assign(lineOpts(h), { precision: n }), timeout: timeLimit() * 1000, max_chars: MAX_RESULT });
+    // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
+    if (lineRefs(expr).length) await refineRefs(expr, h.n, n, Date.now() + Math.min(timeLimit() * 1000, 15000), 0);
+    const calc = async (e) => { const ex = applyUnc(withAns(e, i, n), h.unc); return settleUnc(await Bridge.send('calc', { expr: ex, opts: Object.assign(lineOpts(h), { precision: n }), timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, refsAt(e, i, n).approx, n); };
     let r = await calc(expr);
     const vd = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*(.+)$/su.exec(expr);
     if (r.ok && r.deferred && vd && defName(expr)) { expr = vd[1].trim(); r = await calc(expr); }

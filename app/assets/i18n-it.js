@@ -1,6 +1,8 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // (2.0.0, 0-B) the note under an answer made from a line worked out with fewer digits
+    "{0} was worked out with {1} digits, so the answer is right to about {2} digits": "{0} è stato calcolato con {1} cifre, quindi il risultato è giusto fino a circa {2} cifre",
     // (2.0.0, 0-A-2) a value of the RPN stack that cannot be used without its line
     "A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)": "Un valore della pila è troppo lungo per usarlo senza la sua riga della cronologia (Togli lo rimuove)",
     // (1.22.0, 7) the line of RPN in the Pro sheet

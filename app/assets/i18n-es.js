@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (2.0.0, 0-B) the note under an answer made from a line worked out with fewer digits
+    "{0} was worked out with {1} digits, so the answer is right to about {2} digits": "{0} se calculó con {1} dígitos, así que el resultado es correcto hasta unos {2} dígitos",
     // (2.0.0, 0-A-2) a value of the RPN stack that cannot be used without its line
     "A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)": "Un valor de la pila es demasiado largo para usarlo sin su línea del historial (Quitar lo elimina)",
     // (1.22.0, 7) the line of RPN in the Pro sheet

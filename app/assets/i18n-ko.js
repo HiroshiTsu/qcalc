@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (2.0.0, 0-B) the note under an answer made from a line worked out with fewer digits
+    "{0} was worked out with {1} digits, so the answer is right to about {2} digits": "{0}은(는) {1}자리로 계산한 값이므로 결과는 약 {2}자리까지 맞습니다",
     // (2.0.0, 0-A-2) a value of the RPN stack that cannot be used without its line
     "A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)": "스택의 값이 너무 길어서 기록에 그 줄이 없으면 쓸 수 없습니다(버리기로 없앨 수 있습니다)",
     // (1.22.0, 7) the line of RPN in the Pro sheet
