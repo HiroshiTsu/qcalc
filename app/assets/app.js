@@ -2577,9 +2577,16 @@
   function latexOf(h) {
     if (!h || !window.QMath) return '';
     const fix = (t) => t.replace(/\{\\char"2C\}/g, '{,}');
-    const txt = (t) => '\\text{' + String(t).replace(/[\\{}_^#$%&~]/g, (c) => ({ '\\': '\\textbackslash{}', '~': '\\textasciitilde{}', '^': '\\textasciicircum{}' }[c] || '\\' + c)) + '}';
+    // ((2.0.0, 0-C) <, > and | in a text are \textless{}, \textgreater{} and \textbar{}: in LaTeX's text mode they are other characters)
+    const txt = (t) => '\\text{' + String(t).replace(/[\\{}_^#$%&~<>|]/g, (c) => ({ '\\': '\\textbackslash{}', '~': '\\textasciitilde{}', '^': '\\textasciicircum{}', '<': '\\textless{}', '>': '\\textgreater{}', '|': '\\textbar{}' }[c] || '\\' + c)) + '}';
     const one = (t) => { const r = QMath.toTeX(t, { nf: NF }); return r ? fix(r.tex) : null; };
-    const disp = toDisplay(h.expr), src0 = normalizeExpr(disp);
+    // ((2.0.0, 0-C) "#12" of the expression: the value of line 12 (its exact form), or its expression when the value cannot be put in; the
+    // LaTeX is read without the history)
+    const ex0 = String(h.expr).replace(LINE_REF, (all, k) => {
+      const l = k === '?' ? null : history.find((x) => x && x.n === Number(k)), v = l ? insertText(l) : null;
+      return v && v.length <= 300 ? v : l && l.expr.length <= 300 ? '(' + l.expr + ')' : all;
+    });
+    const disp = toDisplay(ex0), src0 = normalizeExpr(disp);
     // (an expression with units and no function: the numbers and \mathrm{units}, "to" as an arrow; otherwise the TeX of the notation)
     const e = (hasUnits(disp) && !/[\p{L}_]\s*\(/u.test(src0) && unitsTeX(src0, one)) || one(src0) || txt(disp);
     const shown = displayResult(h);
@@ -2589,8 +2596,11 @@
       const m = /^\s*([=≈])\s*/.exec(l), lead = m ? (m[1] === '=' ? '= ' : '\\approx ') : '', body = m ? l.slice(m[0].length) : l;
       const src = mathSource(groupText(body));
       const parts = splitMatrices(body), mat = parts.length === 1 && typeof parts[0] !== 'string' ? parts[0] : null;
+      // ((2.0.0, 0-C) an answer with functions ((√(π) × erf(1)) / 2): the TeX of the notation (\operatorname{erf}), not a text)
+      const fnBody = /[\p{L}_][\p{L}\p{N}_]*\s*\(/u.test(body) && !/["\[\]…|]/.test(body) && !hasUnits(body) && body.length <= 400
+        && (body.match(/[\p{L}_][\p{L}\p{N}_]*(?!\s*\()(?![\p{L}\p{N}_])/gu) || []).every((w) => Array.from(w).length === 1 || MATH_WORDS.test(w) || w === 'pi');
       const t = mat ? '\\begin{bmatrix}' + mat.rows.map((r) => r.map((x) => one(mathSource(groupText(x))) || txt(x)).join(' & ')).join(' \\\\ ') + '\\end{bmatrix}'
-        : mathResult(body) || /^[−-]?\d[\d\u202f\u2009.]*(?:E[−-]?\d+)?$/.test(src) ? one(src) : hasUnits(body) ? unitsTeX(src, one) : null;
+        : mathResult(body) || fnBody || /^[−-]?\d[\d\u202f\u2009.]*(?:E[−-]?\d+)?$/.test(src) ? one(src) : hasUnits(body) ? unitsTeX(src, one) : null;
       return lead + (t || txt(body));
     });
     return e + ' ' + lines.join(' ');
