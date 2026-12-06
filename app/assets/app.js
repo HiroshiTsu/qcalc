@@ -26547,7 +26547,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       () => openIT('sets')],
     ['logic', 'it', '∧', tr('Logic and truth tables', '論理と真理値表'), tr('Truth tables with the columns between, tautologies, arguments, converse and contrapositive', '途中の列つきの真理値表、恒真式、推論、逆・裏・対偶'),
       'logic truth table tautology contradiction argument valid premise conclusion converse inverse contrapositive and or not xor nand nor implies iff boolean proposition 論理 真理値表 恒真式 トートロジー 矛盾 推論 妥当 前提 結論 逆 裏 対偶 論理積 論理和 否定 排他的論理和 否定論理積 否定論理和 ならば 同値 命題 ろんり しんりちひょう Logik Wahrheitstabelle Tautologie Widerspruch Schluss Kontraposition lógica tabla de verdad tautología contradicción argumento contrarrecíproco logique table de vérité tautologie contradiction raisonnement contraposée 논리 진리표 항진명제 모순 추론 대우 역 이 邏輯 真值表 恆真式 矛盾 推論 逆命題 否命題 逆否命題 logica tabella di verità tautologia contraddizione contronominale lógica tabela verdade tautologia contradição contrapositiva logika tabel kebenaran tautologi kontradiksi kontraposisi',
-      () => openIT('logic')]
+      () => openIT('logic')],
+    ['simplify', 'it', '▦', tr('Simplifying logic: Karnaugh map', '論理式の簡略化：カルノー図'), tr('The smallest sum of products (Quine–McCluskey), steps with the laws, canonical forms', '最小の積和形（クワイン・マクラスキー法）、法則つきの途中式、標準形'),
+      'karnaugh map kmap simplify minimize boolean logic quine mccluskey prime implicant essential minterm maxterm sum of products product of sums canonical don\'t care カルノー図 簡略化 簡単化 最小化 論理式 クワイン マクラスキー 主項 必須主項 最小項 最大項 積和形 和積形 主加法標準形 主乗法標準形 ドントケア かるのーず Karnaugh-Veith-Diagramm vereinfachen Primimplikant Minterm mapa de Karnaugh simplificar implicante primo minitérmino tableau de Karnaugh simplifier impliquant premier minterme 카르노 맵 간소화 주항 최소항 卡諾圖 化簡 質蘊涵項 最小項 mappa di Karnaugh semplificare implicante primo mapa de Karnaugh simplificar implicante primo peta Karnaugh penyederhanaan implikan prima minterm',
+      () => openIT('simplify')]
   ];
   // what is typed in the search box and the words of the tools, made comparable: width, case,
   // katakana as hiragana (タンク and たんく), no spaces

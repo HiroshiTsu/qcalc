@@ -2931,3 +2931,16 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-venn .it-v-e { fill: var(--muted); font: 12px sans-serif; }
 .it-venn .it-v-on { fill: var(--text); font-weight: 700; }
 .it-venn .it-v-more { fill: var(--muted); font: 11px sans-serif; }
+.it-ok { color: var(--ok); font-weight: 700; }
+.it-bad { color: var(--danger); font-weight: 700; }
+.it-step { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.it-step:last-child { border-bottom: 0; }
+.it-why { color: var(--muted); font-size: 12.5px; }
+.it-sx { font-size: calc(15px * var(--fs)); overflow-wrap: anywhere; }
+.it-kmap { max-width: 320px; }
+.it-kmap .it-k-c { fill: var(--surface); stroke: var(--muted); stroke-width: 1; }
+.it-kmap .it-k-v { fill: var(--muted); font: 17px sans-serif; }
+.it-kmap .it-k-v.one { fill: var(--text); font-weight: 700; }
+.it-kmap .it-k-m { fill: var(--muted); font: 9px sans-serif; }
+.it-kmap .it-k-h, .it-kmap .it-k-l { fill: var(--text); font: 13px sans-serif; }
+.it-kmap .it-k-g { fill: none; stroke-width: 2.5; }

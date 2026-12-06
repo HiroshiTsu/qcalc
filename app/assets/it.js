@@ -692,7 +692,8 @@
       case 'not': { const a = logShow(n.a, 'not'); return exam() ? (n.a.op === 'v' && Array.from(n.a.v).length === 1 ? n.a.v + '̄' : '¬' + (n.a.op === 'v' || n.a.op === 'k' || n.a.op === 'not' ? a : '(' + a + ')')) : '¬' + (n.a.op === 'v' || n.a.op === 'k' || n.a.op === 'not' ? a : '(' + a + ')'); }
       default: {
         const t = logShow(n.a, n.op, 'l') + logSign(n.op) + logShow(n.b, n.op, 'r');
-        if (!parent || parent === 'not') return parent === 'not' ? t : t;
+        if (!parent || parent === 'not') return t;
+        if (!exam() && (n.op === 'and' || n.op === 'nand') && parent !== 'and' && parent !== 'nand') return '(' + t + ')'; // ((p ∧ q) ∨ r: easier to read)
         const pp = LPREC[parent], mp = LPREC[n.op];
         return mp < pp || (mp === pp && (parent !== n.op || side === 'r' && n.op !== 'and' && n.op !== 'or' || parent === 'imp' && side === 'l')) ? '(' + t + ')' : t;
       }
@@ -707,6 +708,7 @@
       default: {
         const t = span(logDom(n.a, n.op, 'l'), logSign(n.op), logDom(n.b, n.op, 'r'));
         if (!parent || parent === 'not') return t;
+        if (!exam() && (n.op === 'and' || n.op === 'nand') && parent !== 'and' && parent !== 'nand') return span('(', t, ')');
         const pp = LPREC[parent], mp = LPREC[n.op];
         return mp < pp || (mp === pp && (parent !== n.op || side === 'r' && n.op !== 'and' && n.op !== 'or' || parent === 'imp' && side === 'l')) ? span('(', t, ')') : t;
       }
@@ -875,4 +877,234 @@
     names.forEach((nm, k) => s.append(svg('text', { x: NP[k][0], y: NP[k][1], class: 'it-v-n', 'text-anchor': 'middle' }, nm)));
     return s;
   }
+  // ================================================================ 3. simplifying a logic expression
+  // Quine–McCluskey: the prime implicants, then an exact search for the fewest of them that cover every 1 (then the fewest letters): the
+  // smallest sum of products is guaranteed. The product of sums: the same for the 0s (De Morgan). An implicant { b, m }: the bits b where
+  // the mask m is 0 (m: the variables it does not use, written −).
+  const popc = (x) => { let c = 0; while (x) { c += x & 1; x >>>= 1; } return c; };
+  function qm(n, ones, dcs) {
+    const all = Array.from(new Set(ones.concat(dcs))).sort((a, b) => a - b);
+    let cur = all.map((m) => ({ b: m, m: 0, from: [m] }));
+    const rounds = [cur.slice()], primes = [];
+    while (cur.length) {
+      const next = [], used = new Set(), seen = new Set();
+      for (let i = 0; i < cur.length; i++) for (let j = i + 1; j < cur.length; j++) {
+        const a = cur[i], c = cur[j];
+        if (a.m !== c.m) continue;
+        const d = a.b ^ c.b;
+        if (popc(d) !== 1) continue;
+        used.add(i); used.add(j);
+        const t = { b: a.b & ~d, m: a.m | d, from: Array.from(new Set(a.from.concat(c.from))).sort((x, y) => x - y) };
+        const k = t.b + ':' + t.m;
+        if (!seen.has(k)) { seen.add(k); next.push(t); }
+      }
+      cur.forEach((t, i) => { if (!used.has(i) && !primes.some((p) => p.b === t.b && p.m === t.m)) primes.push(t); });
+      if (next.length) rounds.push(next);
+      cur = next;
+    }
+    const covers = (p, x) => (x & ~p.m) === p.b;
+    const lits = (p) => n - popc(p.m);
+    // the essential prime implicants: the only one for some 1
+    const ess = [];
+    for (const x of ones) { const c = primes.filter((p) => covers(p, x)); if (c.length === 1 && ess.indexOf(c[0]) < 0) ess.push(c[0]); }
+    // the rest: an exact search (the 1 with the fewest primes first), the fewest terms, then the fewest letters
+    const left = ones.filter((x) => !ess.some((p) => covers(p, x)));
+    let best = null, steps = 0;
+    const search = (need, chosen) => {
+      if (++steps > 200000) return;
+      if (!need.length) {
+        const sz = chosen.length, lt = chosen.reduce((s, p) => s + lits(p), 0);
+        if (!best || sz < best.sz || sz === best.sz && lt < best.lt) best = { sz, lt, set: chosen.slice() };
+        return;
+      }
+      if (best && chosen.length >= best.sz) return;
+      let col = need[0], opts = null;
+      for (const x of need) { const o = primes.filter((p) => covers(p, x)); if (!opts || o.length < opts.length) { opts = o; col = x; } }
+      for (const p of opts) search(need.filter((x) => !covers(p, x)), chosen.concat([p]));
+    };
+    search(left, []);
+    const cover = ess.concat(best ? best.set : []);
+    return { primes, ess, cover, rounds, exact: steps <= 200000, covers, lits, left };
+  }
+  // an implicant as a tree (a product of letters); a cover as a sum
+  function impTree(p, vars, n) {
+    const fs = [];
+    vars.forEach((v, k) => { const bit = 1 << (n - 1 - k); if (p.m & bit) return; fs.push(p.b & bit ? { op: 'v', v } : { op: 'not', a: { op: 'v', v } }); });
+    if (!fs.length) return { op: 'k', v: 1 };
+    return fs.reduce((a, b) => ({ op: 'and', a, b }));
+  }
+  function sumTree(terms) { return terms.length ? terms.reduce((a, b) => ({ op: 'or', a, b })) : { op: 'k', v: 0 }; }
+  // a sum (factor of a product of sums): the letters of an implicant of the 0s, each turned over
+  function clauseTree(p, vars, n) {
+    const fs = [];
+    vars.forEach((v, k) => { const bit = 1 << (n - 1 - k); if (p.m & bit) return; fs.push(p.b & bit ? { op: 'not', a: { op: 'v', v } } : { op: 'v', v }); });
+    if (!fs.length) return { op: 'k', v: 0 };
+    return fs.reduce((a, b) => ({ op: 'or', a, b }));
+  }
+  const prodTree = (cs) => (cs.length ? cs.reduce((a, b) => ({ op: 'and', a, b })) : { op: 'k', v: 1 });
+  const impText = (p, n) => { let t = ''; for (let k = n - 1; k >= 0; k--) t += p.m >> k & 1 ? '−' : p.b >> k & 1 ? '1' : '0'; return t; };
+  // "Σm(1, 3, 5) + d(0, 7)", "m(…)" or "ΠM(0, 2)": the minterms (or maxterms) and the don't-cares
+  function mintermsOf(src) {
+    const t = String(src).replace(/\s+/g, '');
+    const m = /^(?:Σ|∑|sum)?m\(([\d,]*)\)(?:\+?d\(([\d,]*)\))?$/i.exec(t), M = /^(?:Π|∏|prod)?M\(([\d,]*)\)(?:\+?d\(([\d,]*)\))?$/.exec(t);
+    if (!m && !M) return null;
+    const list = (x) => (x ? x.split(',').filter(Boolean).map(Number) : []);
+    const g = m || M;
+    return { kind: m ? 'm' : 'M', list: list(g[1]), dcs: list(g[2]) };
+  }
+  // the steps of algebra from the sum of minterms to the smallest sum: each prime implicant made by joining pairs of terms that differ in one
+  // letter (XY + XȲ = X: the distributive law and the complement law), a minterm used twice written twice first (X = X + X: idempotent)
+  function simpSteps(n, vars, ones, cover) {
+    if (!ones.length || !cover.length || ones.length > 16) return [];
+    const termKey = (p) => p.b + ':' + p.m;
+    const sumOf = (terms) => sumTree(terms.map((p) => impTree(p, vars, n)));
+    const lines = [];
+    // the minterms each prime of the cover needs (only the 1s; a don't-care is not written)
+    const groups = cover.map((p) => ({ p, ms: ones.filter((x) => (x & ~p.m) === p.b) }));
+    const start = ones.map((x) => ({ b: x, m: 0 }));
+    lines.push({ why: T('The sum of the minterms (a row of the table with 1 is a term)', '主加法標準形（真理値表で 1 の行がそれぞれ 1 つの項）'), terms: start });
+    const used = {};
+    for (const g of groups) for (const x of g.ms) used[x] = (used[x] || 0) + 1;
+    if (Object.values(used).some((c) => c > 1)) {
+      const dup = [];
+      for (const g of groups) for (const x of g.ms) dup.push({ b: x, m: 0 });
+      lines.push({ why: T('Idempotent law: a term used twice is written twice (X = X + X)', 'べき等法則：2 回使う項を 2 つにする（X = X ＋ X）'), terms: dup });
+    }
+    // join level by level: in each group, pairs that differ in one letter
+    let state = groups.map((g) => g.ms.map((x) => ({ b: x, m: 0 })));
+    for (let level = 0; level < n; level++) {
+      let changed = false;
+      state = state.map((ts, gi) => {
+        const target = groups[gi].p;
+        if (ts.length <= 1) return ts;
+        const out = [], done = new Set();
+        for (let i = 0; i < ts.length; i++) {
+          if (done.has(i)) continue;
+          let joined = false;
+          for (let j = i + 1; j < ts.length; j++) {
+            if (done.has(j) || ts[i].m !== ts[j].m) continue;
+            const d = ts[i].b ^ ts[j].b;
+            if (popc(d) === 1 && (target.m & d)) { out.push({ b: ts[i].b & ~d, m: ts[i].m | d }); done.add(i); done.add(j); joined = true; changed = true; break; }
+          }
+          if (!joined) { out.push(ts[i]); done.add(i); }
+        }
+        return out;
+      });
+      if (!changed) break;
+      lines.push({ why: T('Distributive and complement laws: XY + XȲ = X(Y + Ȳ) = X', '分配法則と補元の法則：XY ＋ XȲ = X(Y ＋ Ȳ) = X'), terms: [].concat(...state) });
+    }
+    const last = [].concat(...state);
+    const uniq = last.filter((p, i) => last.findIndex((q) => termKey(q) === termKey(p)) === i);
+    if (uniq.length < last.length) lines.push({ why: T('Idempotent law: X + X = X', 'べき等法則：X ＋ X = X'), terms: uniq });
+    return lines.map((l) => ({ why: l.why, tree: sumOf(l.terms) }));
+  }
+  // the Karnaugh map of 2 to 4 variables: the rows and the columns in Gray code (00, 01, 11, 10); the implicants of the cover as frames
+  const GRAY = [0, 1, 3, 2];
+  function karnaugh(n, vars, ones, dcs, cover) {
+    const rb = n === 2 ? 1 : n === 3 ? 1 : 2, cb = n - rb;
+    const R = 1 << rb, C = 1 << cb;
+    const rowCode = (i) => (rb === 1 ? i : GRAY[i]), colCode = (j) => (cb === 1 ? j : GRAY[j]);
+    const cell = 46, x0 = 64, y0 = 52;
+    const W = x0 + C * cell + 12, H = y0 + R * cell + 12;
+    const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'it-svg it-kmap', role: 'img', 'aria-label': T('Karnaugh map', 'カルノー図'), width: W });
+    const bin = (x, k) => x.toString(2).padStart(k, '0');
+    s.append(svg('text', { x: x0 - 8, y: y0 - 30, class: 'it-k-l', 'text-anchor': 'end' }, vars.slice(0, rb).join('')));
+    s.append(svg('text', { x: x0 + 4, y: y0 - 30, class: 'it-k-l' }, '\\ ' + vars.slice(rb).join('')));
+    for (let j = 0; j < C; j++) s.append(svg('text', { x: x0 + j * cell + cell / 2, y: y0 - 10, class: 'it-k-h', 'text-anchor': 'middle' }, bin(colCode(j), cb)));
+    for (let i = 0; i < R; i++) s.append(svg('text', { x: x0 - 10, y: y0 + i * cell + cell / 2 + 5, class: 'it-k-h', 'text-anchor': 'end' }, bin(rowCode(i), rb)));
+    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
+      const m = rowCode(i) << cb | colCode(j);
+      const v = ones.indexOf(m) >= 0 ? '1' : dcs.indexOf(m) >= 0 ? '−' : '0';
+      s.append(svg('rect', { x: x0 + j * cell, y: y0 + i * cell, width: cell, height: cell, class: 'it-k-c' }));
+      s.append(svg('text', { x: x0 + j * cell + cell / 2, y: y0 + i * cell + cell / 2 + 6, class: 'it-k-v' + (v === '1' ? ' one' : ''), 'text-anchor': 'middle' }, v));
+      s.append(svg('text', { x: x0 + j * cell + 4, y: y0 + i * cell + 11, class: 'it-k-m' }, String(m)));
+    }
+    // the frames: for each implicant, the cells it covers, joined into runs of rows and columns (a frame across the edge is drawn in parts)
+    const COLS = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
+    cover.forEach((p, k) => {
+      const rows = [], cols = [];
+      for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) { const m = rowCode(i) << cb | colCode(j); if ((m & ~p.m) === p.b) { if (rows.indexOf(i) < 0) rows.push(i); if (cols.indexOf(j) < 0) cols.push(j); } }
+      const runs = (idx, N) => { const set = new Set(idx); const out = []; for (let i = 0; i < N; i++) if (set.has(i) && !set.has(i - 1)) { let e = i; while (set.has(e + 1)) e++; out.push([i, e]); } return out; };
+      const pad = 3 + (k % 4) * 3;
+      for (const [r0, r1] of runs(rows, R)) for (const [c0, c1] of runs(cols, C)) {
+        s.append(svg('rect', { x: x0 + c0 * cell + pad, y: y0 + r0 * cell + pad, width: (c1 - c0 + 1) * cell - 2 * pad, height: (r1 - r0 + 1) * cell - 2 * pad, rx: 10, class: 'it-k-g', stroke: COLS[k % COLS.length] }));
+      }
+    });
+    return s;
+  }
+  QIT._.simp = { qm, impTree, sumTree, mintermsOf, simpSteps };
+  tools.simplify = function () {
+    const p = toolPanel('simplify', T('Simplifying logic: Karnaugh map', '論理式の簡略化：カルノー図'), (p) => {
+      const sv = kept('simplify') || {};
+      const [rEx, inEx] = field(T('Expression, or minterms', '式、または最小項'), sv.ex !== undefined ? sv.ex : 'Σm(0, 2, 5, 7, 8, 10, 13, 15)', { ph: 'AB + ĀC, Σm(1, 3) + d(0)' });
+      const [rV, inV] = field(T('Variables (for minterms)', '変数（最小項のとき）'), sv.vars !== undefined ? sv.vars : 'A, B, C, D', { ph: 'A, B, C, D' });
+      const signs = signRow(inEx, [['¬', 'NOT'], ['∧', 'AND'], ['∨', 'OR'], ['⊕', 'XOR'], ['( )', T('parentheses', 'かっこ')], ['Σm(', T('minterms', '最小項')], ['d(', T("don't-cares", 'ドントケア')], ['ΠM(', T('maxterms', '最大項')]]);
+      const msg = msgEl();
+      const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const hint = el('div', { class: 'form-hint', text: T('The smallest sum of products by Quine–McCluskey and an exact search over the prime implicants (the fewest terms, then the fewest letters); the product of sums from the 0s. Each step and the answer are checked on every row of the truth table. Up to 6 variables; the map for 2 to 4.',
+        'クワイン・マクラスキー法と主項の全探索で、最小の積和形（項がいちばん少なく、次に文字が少ない形）を求めます。和積形は 0 の行から。途中の行と答えは真理値表のすべての行で確かめます。変数は 6 個まで、カルノー図は 2〜4 個。') });
+      const run = A.debounce(() => {
+        keep('simplify', { ex: inEx.value, vars: inV.value });
+        msg.textContent = ''; out.textContent = '';
+        if (!inEx.value.trim()) return;
+        let n, vars, ones, dcs = [], tree = null;
+        try {
+          const mt = mintermsOf(inEx.value);
+          if (mt) {
+            vars = inV.value.split(/[,、\s]+/).map((x) => x.trim()).filter(Boolean);
+            const top = Math.max(0, ...mt.list, ...mt.dcs);
+            const need = Math.max(2, Math.ceil(Math.log2(top + 1)));
+            if (vars.length < need) vars = ['A', 'B', 'C', 'D', 'E', 'F'].slice(0, Math.max(need, vars.length));
+            n = vars.length;
+            if (n > LOG_MAXV) throw SetErr('Up to {0} variables (this has {1})', '変数は {0} 個までです（この式は {1} 個）', LOG_MAXV, n);
+            if (mt.list.concat(mt.dcs).some((x) => x >= 1 << n)) throw SetErr('A number is too large for {0} variables', '{0} 変数には大きすぎる番号があります', n);
+            dcs = mt.dcs;
+            ones = mt.kind === 'm' ? mt.list.filter((x) => dcs.indexOf(x) < 0) : Array.from({ length: 1 << n }, (x, i) => i).filter((x) => mt.list.indexOf(x) < 0 && dcs.indexOf(x) < 0);
+          } else {
+            tree = logParse(inEx.value);
+            if (logBits(tree)) throw SetErr('Bit strings are worked out in “Logic and truth tables”', 'ビット列は「論理と真理値表」で計算できます');
+            const tb = logTable(tree);
+            vars = tb.vars; n = vars.length; ones = tb.ones;
+            if (n === 0) throw SetErr('Type an expression with variables', '変数のある式を入れてください');
+          }
+        } catch (e) { msg.textContent = errText(e); return; }
+        const zeros = Array.from({ length: 1 << n }, (x, i) => i).filter((x) => ones.indexOf(x) < 0 && dcs.indexOf(x) < 0);
+        const Q = qm(n, ones, dcs), Z = qm(n, zeros, dcs);
+        const sop = sumTree(Q.cover.map((p) => impTree(p, vars, n))), pos = prodTree(Z.cover.map((p) => clauseTree(p, vars, n)));
+        const truth = (t) => Array.from({ length: 1 << n }, (x, m) => { const env = {}; vars.forEach((v, k) => { env[v] = m >> (n - 1 - k) & 1; }); return logEval(t, env); });
+        const want = Array.from({ length: 1 << n }, (x, m) => (ones.indexOf(m) >= 0 ? 1 : 0));
+        const agree = (t) => truth(t).every((y, m) => dcs.indexOf(m) >= 0 || y === want[m]);
+        const okS = agree(sop), okP = agree(pos);
+        const check = (ok) => el('span', { class: ok ? 'it-ok' : 'it-bad', text: ok ? ' ✓' : ' ✗' });
+        out.append(block(T('Smallest sum of products', '最小の積和形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, logDom(sop)), check(okS)),
+          el('div', { class: 'it-note', text: TF('{0} terms, {1} letters', '項 {0} 個、文字 {1} 個', Q.cover.length, Q.cover.reduce((s0, p) => s0 + Q.lits(p), 0)) + ' · ' + (Q.exact ? T('the smallest, by an exact search', '全探索で最小を確認') : T('found by a long search (stopped at its limit)', '探索の上限で止めた結果')) + ' · ' + T('checked on every row', '全行で確認') })));
+        out.append(block(T('Smallest product of sums', '最小の和積形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, logDom(pos)), check(okP))));
+        out.append(block(T('Canonical forms', '標準形'), table(null, [
+          [T('Sum of minterms', '主加法標準形（積和標準形）'), 'Σm(' + ones.join(', ') + ')' + (dcs.length ? ' + d(' + dcs.join(', ') + ')' : '')],
+          [T('Product of maxterms', '主乗法標準形（和積標準形）'), 'ΠM(' + zeros.join(', ') + ')' + (dcs.length ? ' + d(' + dcs.join(', ') + ')' : '')]])));
+        if (n >= 2 && n <= 4) out.append(block(T('Karnaugh map', 'カルノー図'), karnaugh(n, vars, ones, dcs, Q.cover), el('div', { class: 'it-note', text: T('Rows and columns in Gray code (one bit changes at a time); each frame is a term of the smallest sum; the small number is the minterm.', '行と列はグレイコードの順（隣どうし 1 ビットだけ違う）。枠が最小の積和形の 1 つの項。小さい数字は最小項の番号です。') })));
+        // the steps of algebra, each checked on the table
+        const st = simpSteps(n, vars, ones, Q.cover);
+        if (st.length > 1) out.append(fold(T('Steps with the names of the laws', '法則の名前つきの途中式'), true, ...st.map((l) => el('div', { class: 'it-step' }, el('div', { class: 'it-why', text: l.why }), el('div', { class: 'it-sx' }, logDom(l.tree), check(agree(l.tree)))))));
+        // Quine–McCluskey
+        const qrows = [];
+        Q.rounds.forEach((r, k) => r.forEach((t) => qrows.push([String(k + 1), impText(t, n), t.from.join(', '), Q.primes.some((q) => q.b === t.b && q.m === t.m) ? '✱' : ''])));
+        const chartHead = [T('Prime implicant', '主項')].concat(ones.map(String));
+        const chart = Q.primes.map((pr) => ({ cls: Q.ess.indexOf(pr) >= 0 ? 'on' : '', cells: [logShow(impTree(pr, vars, n))].concat(ones.map((x) => (Q.covers(pr, x) ? (Q.primes.filter((q) => Q.covers(q, x)).length === 1 ? '◎' : '○') : ''))) }));
+        out.append(fold(T('Quine–McCluskey: joining and the prime implicant chart', 'クワイン・マクラスキー法：結合と主項表'), false,
+          table([T('Round', '回'), T('Implicant', '項'), T('Minterms', '最小項'), T('Prime', '主項')], qrows),
+          el('div', { class: 'it-note', text: T('✱: not joined any more, so a prime implicant. In the chart: ◎ the only prime for that 1 (an essential prime, marked), ○ another prime that covers it.', '✱：これ以上結合できないので主項。主項表の ◎ はその 1 を含む主項が 1 つだけ（必須主項、色付き）、○ はほかに含む主項があるところ。') }),
+          table(chartHead, chart)));
+        out.append(fold(T('As code (C, Java, JavaScript, Python, Verilog)', 'コードで書く（C・Java・JavaScript・Python・Verilog）'), false, codeBlock(logCode(sop, vars))));
+      }, 250);
+      inEx.addEventListener('input', run); inV.addEventListener('input', run);
+      p.body.append(el('div', { class: 'it-tool' }, exampleRow([
+        ['Σm(0, 2, 5, 7, 8, 10, 13, 15)', { ex: 'Σm(0, 2, 5, 7, 8, 10, 13, 15)', vars: 'A, B, C, D' }], ['Σm(1, 3, 7) + d(5)', { ex: 'Σm(1, 3, 7) + d(5)', vars: 'A, B, C' }],
+        [exam() ? 'AB + ĀC + BC' : '(A ∧ B) ∨ (¬A ∧ C) ∨ (B ∧ C)', { ex: 'AB + ĀC + BC' }], ['ΠM(0, 3, 5, 6)', { ex: 'ΠM(0, 3, 5, 6)', vars: 'A, B, C' }]
+      ], (v) => { inEx.value = v.ex; if (v.vars) inV.value = v.vars; run(); }), rEx, rV, signs, msg, out, hint));
+      p.run = run;
+    });
+    p.run();
+    return p;
+  };
 })();
