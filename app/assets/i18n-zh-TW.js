@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.0, 0-A-2) a value of the RPN stack that cannot be used without its line
+    "A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)": "堆疊中的值太長，歷史記錄中沒有它的那一行就無法使用（可用「丟棄」移除）",
     // (1.22.0, 7) the line of RPN in the Pro sheet
     "Calculate with ENTER and a stack, as on the calculators of engineers": "像工程師的計算機一樣，用 ENTER 和堆疊計算",
     // (1.22.0) the card of what is new

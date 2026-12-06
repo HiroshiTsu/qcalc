@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (2.0.0, 0-A-2) a value of the RPN stack that cannot be used without its line
+    "A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)": "Un valor de la pila es demasiado largo para usarlo sin su línea del historial (Quitar lo elimina)",
     // (1.22.0, 7) the line of RPN in the Pro sheet
     "Calculate with ENTER and a stack, as on the calculators of engineers": "Calcula con ENTER y una pila, como en las calculadoras de los ingenieros",
     // (1.22.0) the card of what is new

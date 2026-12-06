@@ -1623,8 +1623,47 @@
   // and is a line of the history like any other (usable as #n). The engine has an RPN stack of its own, which the bridge does not reach
   // (that needs the native engine built again). x↔y swaps X and Y, Drop takes X away (with a number typed: the number), ↶ takes the
   // last change of the stack back (the lines of the history stay). The stack is kept on the phone (qalc.rpn).
+  // ((2.0.0, 0-A-2, the review of 12-06) a value of the stack is { v, n, t, a, x }: v its answer as shown (at most SHORT_RESULT characters),
+  // n and t the number and the time of its line of the history (both must match: "Clear the whole history", a reset or a data file read in
+  // start the numbers again at #1, and a value never takes the line that has its number now), a an approximation, x its exact form (the
+  // engine's text, at most SHORT_RESULT characters). A value whose line is gone is used as x (3/7 stays 3/7); an approximate value with no
+  // exact form as its decimal give or take half a unit of its last digit, so that the answer is ≈ and has no more digits than it had.
   const RPN = { stack: [], undo: [] };
-  try { const o = store.get('qalc.rpn', null); if (o && Array.isArray(o.stack)) RPN.stack = o.stack.filter((x) => x && typeof x.v === 'string').slice(-50); } catch (e) { }
+  try { const o = store.get('qalc.rpn', null); if (o && Array.isArray(o.stack)) RPN.stack = o.stack.filter((x) => x && typeof x === 'object' && typeof x.v === 'string').map(rpnClean).slice(-50); } catch (e) { }
+  // a value of the stack as it may be kept (from the phone: only the fields and kinds the app writes, v and x not too long)
+  function rpnClean(x) {
+    const it = { v: String(x.v).slice(0, SHORT_RESULT + 1) };
+    if (Number.isInteger(x.n) && x.n > 0) it.n = x.n;
+    if (Number.isFinite(x.t)) it.t = x.t;
+    if (x.a) it.a = true;
+    if (typeof x.x === 'string' && x.x && x.x.length <= SHORT_RESULT) it.x = x.x;
+    return it;
+  }
+  // the value of a line of the history for the stack
+  function rpnItem(h) {
+    const r = String(h.result || ''), x = insertText(h);
+    const it = { v: r.length > SHORT_RESULT ? r.slice(0, SHORT_RESULT) + '…' : r, n: h.n, t: Number(h.t) || 0 };
+    if (h.approx) it.a = true;
+    if (x && x.length <= SHORT_RESULT) it.x = x;
+    return it;
+  }
+  // the line of the history a value came from, while it is there (its number and its time), or null
+  const rpnLine = (it) => (it && it.n ? history.find((h) => h && h.n === it.n && (Number(h.t) || 0) === (Number(it.t) || 0)) || null : null);
+  // a line of the history changed in place (edited, its exact form arrived): the values of the stack that are it follow it
+  function rpnFill(h) {
+    if (!h || !h.n || !RPN.stack.length) return;
+    let changed = false;
+    for (const it of RPN.stack) if (it.n === h.n && (Number(it.t) || 0) === (Number(h.t) || 0)) { delete it.a; delete it.x; Object.assign(it, rpnItem(h)); changed = true; }
+    if (changed) { rpnSave(); rpnPaint(); }
+  }
+  // ((2.0.0, 0-A-2) Undo of "Clear the whole history": the lines worked out since get new numbers, and the values that are them too
+  function rpnRenumber(moves) {
+    if (!moves.length) return;
+    const fix = (it) => { const m = it && moves.find((x) => x.from === it.n && x.t === (Number(it.t) || 0)); if (m) it.n = m.to; return it; };
+    RPN.stack.forEach(fix);
+    RPN.undo = RPN.undo.map((s) => { try { return JSON.stringify(JSON.parse(s).map(fix)); } catch (e) { return s; } });
+    rpnSave(); rpnPaint();
+  }
   const rpnAllowed = () => PRO_GATES.rpn !== 'pro' || hasPro();
   let rpnBusy = false;
   function rpnSave() { store.set('qalc.rpn', { stack: RPN.stack.slice(-50) }); }
@@ -1639,15 +1678,33 @@
     if (typeof o.ins === 'string' && o.back === 1 && /^[a-z][a-z0-9]*\(\)$/.test(o.ins)) { const f = o.ins.slice(0, -2); rpnOp((x) => f + '(' + x + ')', 1); return true; }
     return false;
   }
-  // the operand of a value of the stack: its line #n (exact), or the value itself
-  const rpnArg = (it) => (it.n && history.some((h) => h.n === it.n) ? '#' + it.n : /^−?\d+(?:\.\d+)?$/.test(it.v) ? it.v : '(' + it.v.split(/ [=≈] /)[0] + ')');
-  // an expression worked out as a line of the history; its value for the stack, or null (the error is said under the field)
-  async function rpnWork(expr) {
+  // the operand of a value of the stack: its line #n while that line is there (exact); else its exact form, or a number as typed; an
+  // approximate value with no exact form: its decimal, also put into unc (the engine gets it give or take half a unit of its last digit);
+  // null when it cannot be used (a long value whose line is gone)
+  function rpnArg(it, unc) {
+    const h = rpnLine(it);
+    if (h) return '#' + h.n;
+    let x = it.x, approx = !!it.a;
+    if (!x) {
+      const v = String(it.v || ''), p = v.split(/ [=≈] /);
+      if (!v || /…$/.test(v)) return null;
+      if (p.length > 1) { x = p[0]; approx = false; } else x = v; // ("3/7 ≈ 0.43": its exact form first)
+      if (!/^−?\d+(?:\.\d+)?$/.test(x)) x = wrapValue(x);
+    }
+    const d = approxDecimal(x, approx);
+    if (d) { unc.push(d); return /^−/.test(d) ? '(' + d + ')' : d; }
+    return x;
+  }
+  // an expression worked out as a line of the history; its value for the stack, or null (the error is said under the field). unc: the
+  // approximate decimals in it (rpnArg)
+  let commitUnc = null;
+  async function rpnWork(expr, unc) {
     const last = history[history.length - 1];
-    await commit(expr);
+    commitUnc = unc && unc.length ? unc.slice() : null;
+    try { await commit(expr); } finally { commitUnc = null; }
     const h = history[history.length - 1];
     if (!h || h === last || !h.result || (h.msgs || []).some((m) => m && m.type === 'error')) return null;
-    return { v: h.result, n: h.n, a: !!h.approx }; // (a: an approximation, shown with ≈)
+    return rpnItem(h);
   }
   // the number or expression in the field onto the stack (a plain number as it is, without a line of the history)
   async function rpnTake() {
@@ -1677,8 +1734,14 @@
         return;
       }
       const args = RPN.stack.splice(RPN.stack.length - n, n);
+      const unc = [], ops = args.map((a) => rpnArg(a, unc));
+      if (ops.some((o) => o === null)) {
+        RPN.stack.push(...args); RPN.undo.pop();
+        toast(tr('A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)', 'スタックの値が長すぎて、履歴の行がないので使えません（ドロップで取り除けます）'), 4000);
+        return;
+      }
       let it = null;
-      try { it = await rpnWork(toDisplay(make(...args.map(rpnArg)))); } catch (e) { it = null; try { console.error('rpn: step', e); } catch (e2) { } } // (as typed: with the decimal comma, 1,5 + 1; (2.0.0, 0-A-1) an error gives the values back)
+      try { it = await rpnWork(toDisplay(make(...ops)), unc); } catch (e) { it = null; try { console.error('rpn: step', e); } catch (e2) { } } // (as typed: with the decimal comma, 1,5 + 1; (2.0.0, 0-A-1) an error gives the values back)
       if (!it) { RPN.stack.push(...args); RPN.undo.pop(); return; } // (as it was: the error says itself under the field)
       RPN.stack.push(it);
       rpnSave();
@@ -1716,15 +1779,16 @@
     if (rpnBusy) return;
     const s = RPN.undo.pop();
     if (s === undefined) { toast(tr('Nothing to take back', '取り消すものはありません'), 1400); return; }
-    RPN.stack = JSON.parse(s); rpnSave(); rpnPaint();
+    try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean); } catch (e) { }
+    rpnSave(); rpnPaint();
   }
   // a value as the stack shows it, as its line of the history does ((1.22.0, the review of 12-06): until then the decimal without ≈ and
   // without the groups of digits): exact, a number or a fraction as it is (7, 5/2 for "5/2 = 2.5"); an approximation, ≈ and its decimal
   // with the digits of the setting (1/3: ≈ 0.333 333 333 333 333); an exact form that is not a number, as it is when it is short (√2 for
   // "√2 ≈ 1.414…"), else ≈ and the decimal; the decimal sign and the groups of digits as set. A number typed is shown as typed (grouped)
   function rpnShown(it) {
-    const h = it.n ? history.find((x) => x && x.n === it.n) : null;
-    const v = String(h ? h.result : it.v);
+    const h = rpnLine(it); // ((2.0.0, 0-A-2) its line while it is there; else the value it had)
+    const v = clip(h ? h.result : it.v, SHORT_RESULT);
     const approx = h ? !!h.approx : !!it.a;
     const p = v.split(/ [=≈] /), first = p[0].trim(), last = p[p.length - 1].trim();
     const num = /^[−-]?[\d.]+(?:\/\d+)?$/.test(first.replace(/\s/g, ''));
@@ -1757,7 +1821,7 @@
       const it = st[n - 1 - i];
       const name = ['X', 'Y', 'Z', 'T'][i];
       rows.append(el('div', { class: 'rpn-row' + (it ? '' : ' empty') }, el('span', { class: 'rpn-l', text: name }),
-        it && it.n ? el('span', { class: 'rpn-n', text: '#' + it.n }) : null, el('span', { class: 'rpn-v', text: it ? rpnShown(it) : '' })));
+        it && rpnLine(it) ? el('span', { class: 'rpn-n', text: '#' + it.n }) : null, el('span', { class: 'rpn-v', text: it ? rpnShown(it) : '' })));
     }
     rpnEl.append(rows);
     // ((1.22.0, the review of 12-06) a long value (≈ and 15 digits in groups, beside a long "Drop" in some languages: Descartar at 360 px)
@@ -2426,7 +2490,8 @@
     const edH = h && history.indexOf(h) >= 0 ? h : null;
     const rx = expandHistRefs(expr, edH ? edH.n : histNo + 1);
     if (rx.error) return { note: rx.error, error: true };
-    const r = addNotes(await fixIntegral(plainerForms(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr)), rx.expr), rx.notes);
+    if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
+    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr)), rx.expr), rx.notes);
     if (!r || !r.ok) return { note: localMessage(r && r.error) || '', error: true };
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) return { note: tr('Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
@@ -2457,7 +2522,8 @@
     // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
     const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
-    const r = addNotes(await fixIntegral(plainerForms(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr)), rx.expr), rx.notes);
+    if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
+    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr)), rx.expr), rx.notes);
     previewBusy = false;
     if (exprEl.value.trim() === raw && !committing) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
@@ -3280,11 +3346,14 @@
     // (1.16.0, feature/hist-excel: "#12", the answer of line 12, for the engine)
     const rx = editing ? null : expandHistRefs(expr, histNo + 1);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
+    // ((2.0.0, 0-A-2) a step of RPN with an approximate value whose line is gone: that decimal give or take half a unit of its last digit)
+    const unc = rx && given !== undefined && commitUnc ? commitUnc.filter((d) => applyUnc(rx.expr, [d]) !== rx.expr) : [];
+    if (unc.length) rx.expr = applyUnc(rx.expr, unc);
     // ((1.18.0, found by the table of states × operations of 11-30) the settings it is worked out with, as = is pressed: a chip
     // changed while it is worked out does not make them the line's (the base, the angle, the settings of the kept line))
     const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
     const r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
-      : addNotes(await fixIntegral(plainerForms(await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(optsFor(rx.expr), takeNextOpts(raw)), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT })), rx.expr), rx.notes);
+      : addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(optsFor(rx.expr), takeNextOpts(raw)), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr)), rx.expr), rx.notes);
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
       if (r.error) { previewEl.textContent = ''; msgEl.textContent = r.error; msgEl.className = 'msg error'; return; }
@@ -3326,6 +3395,7 @@
       msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: Date.now()
     };
     if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
+    if (unc.length) entry.unc = unc; // ((2.0.0, 0-A-2) the approximate decimals in it, for when it is worked out again)
     if (r.truncated) { // longer than MAX_RESULT: the engine ended it with "…" and sent its end
       entry.cut = true;
       if (typeof r.tail === 'string' && r.tail) entry.tail = r.tail;
@@ -3626,6 +3696,7 @@
     if (typeof input !== 'string' || !input) return;
     if (input.length > MAX_INPUT) h.big = true;
     else h.input = input;
+    rpnFill(h); // ((2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)
   }
   // The engine reports the exact text of each new ans after the result (see qalc-engine.cc).
   const sessionEntries = new Map(), earlyInputs = new Map();
@@ -5280,6 +5351,68 @@
       t = firstPart(t);
     }
     return wrapValue(t.replace(/[\u202f\u2009]/g, ''));
+  }
+  // ((2.0.0, 0-A-2) an approximate value with no exact form (a numerical integral, a root found by search …: the engine gives its decimal,
+  // with only the digits it is sure of) is used as that decimal give or take half a unit of its last digit, so that an answer made from it
+  // is ≈ and shows no more digits than it can be sure of. The expression shown keeps the plain decimal; the engine gets "(0.78343051±5E-9)".
+  const APPROX_DEC = /^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/;
+  // the decimal of a value that is approximate with no exact form, or '' ("0.78343051" for "0.78343051", '' for "3/7", "√(2)" or "5")
+  function approxDecimal(text, approx) {
+    const t = String(text || '').replace(/^\((.*)\)$/, '$1').replace(/[\s\u202f\u2009]/g, '');
+    return approx && APPROX_DEC.test(t) ? t.replace(/^-/, '−') : '';
+  }
+  // half a unit of the last digit of a decimal: "0.78343051" → "5E-9", "12" → "5E-1", "1.25E7" → "5E4"
+  function halfUlp(dec) {
+    const m = /^[−-]?\d+(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec));
+    if (!m) return '';
+    return '5E' + ((m[2] ? Number(m[2].replace('−', '-')) : 0) - (m[1] ? m[1].length : 0) - 1);
+  }
+  // the expression for the engine with each approximate decimal of the list given its uncertainty (a decimal that is a whole number token,
+  // not a part of a longer number or of a name)
+  function applyUnc(expr, unc) {
+    let e = String(expr);
+    if (!Array.isArray(unc) || !unc.length) return e;
+    for (const d of new Set(unc.map((x) => String(x || '').replace(/^[−-]/, '')).filter((x) => APPROX_DEC.test(x)))) {
+      const re = new RegExp('(?<![\\p{L}\\p{N}_.±])' + d.replace(/[.]/g, '\\.') + '(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
+      e = e.replace(re, () => '(' + d + '±' + halfUlp(d) + ')');
+    }
+    return e;
+  }
+  // "1.566861020±0.000000010" → "1.5668610": each "a±b" in an answer (also the parts of a complex number) as the digits that are right
+  // whatever the value is in a − b … a + b (rounded there, they all give the same digits), one digit at least; with its exponent if it has one
+  const PM_NUM = /([−-]?)(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
+  function settlePM(text) {
+    const parts = (m, e) => { const [i, f = ''] = m.split('.'); return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length }; };
+    return String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
+      try {
+        const A = parts(am, ae), B = parts(bm, be);
+        if (B.d === 0n || Math.abs(A.x - B.x) > 4000) return all.replace(/±.*$/, '');
+        const x = Math.min(A.x, B.x);
+        const a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x); // (both in units of 10^x)
+        const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x; // (the power of ten of the first digit)
+        const rnd = (v, p) => { const k = p - x; if (k <= 0) return v * 10n ** BigInt(-k); const q = 10n ** BigInt(k), h = q / 2n; return v >= 0n ? (v + h) / q : -((-v + h) / q); };
+        const lb = lead(b), top = a === 0n ? lb : Math.max(lb, lead(a));
+        let p = lb, got = null;
+        for (; p <= top; p++) { const lo = rnd(a - b, p); if (lo === rnd(a + b, p)) { got = lo; break; } }
+        if (got === null) { p = top; got = rnd(a, p); }
+        // got × 10^p, written with the exponent of a when it had one
+        const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
+        const neg = got < 0n, s0 = (neg ? -got : got).toString();
+        let s;
+        if (q >= 0) s = s0 + '0'.repeat(q);
+        else { const s1 = s0.padStart(-q + 1, '0'); s = s1.slice(0, s1.length + q) + '.' + s1.slice(s1.length + q); }
+        return (neg ? '−' : '') + s + (ae ? 'E' + ae : '');
+      } catch (e) { return all; }
+    });
+  }
+  // an answer of the engine to an expression that got uncertainties from the app (not typed: "±" is not in the expression shown): its
+  // digits that are right, and ≈ (as the engine's interval display writes "a±b" when the expression has ±)
+  function settleUnc(r, engineExpr, shownExpr) {
+    if (!r || !r.ok || String(engineExpr || '').indexOf('±') < 0 || String(shownExpr || '').indexOf('±') >= 0) return r;
+    if (typeof r.result === 'string' && r.result.indexOf('±') >= 0) r.result = settlePM(r.result);
+    if (r.result && !r.comparison) r.approx = true; // (made from an approximate value: ≈, also when the engine's digits hide the uncertainty)
+    if (typeof r.input === 'string' && r.input.indexOf('±') >= 0) r.input = settlePM(r.input);
+    return r;
   }
   // (1.16.0, fix/hist-tap, the owner's report of 11-24 05:50) A tap on an answer works as a click on a cell while a formula
   // is typed in a spreadsheet:
@@ -7877,6 +8010,7 @@
     fitHistory();
     saveHistory();
     renderHistory(false);
+    try { rpnPaint(); } catch (e) { } // ((2.0.0, 0-A-2) "#n" beside a value of the RPN stack only while its line is there)
   }
   // ------------------------------------------------- a line of the history edited in place (1.15.0)
   // The owner's design of 11-23 09:12: touching the expression of a line (or ⋯ "Edit expression") puts it into the field
@@ -8186,12 +8320,13 @@
   }
   const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited'];
   const snapEntry = (h) => { const s = {}; for (const k of ENTRY_KEYS) if (k in h) s[k] = h[k]; return s; };
-  function putEntry(h, s) { for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); }
+  function putEntry(h, s) { for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
   // a line worked out again in place (the settings of now): its new fields, or { error }
   async function recalcLine(i, expr) {
     const rx = refsAt(expr, i);
     if (rx.error) return { error: rx.error };
-    const r = addNotes(await fixIntegral(plainerForms(await Bridge.send('calc', { expr: withAns(expr, i), opts: optsFor(expr, lineOpts(history[i])), timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT })), withAns(expr, i)), rx.notes);
+    const ex = applyUnc(withAns(expr, i), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
+    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts: optsFor(expr, lineOpts(history[i])), timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr)), ex), rx.notes);
     if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
@@ -8542,6 +8677,7 @@
       const added = history.filter((h) => old.indexOf(h) < 0), map = new Map();
       let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
       for (const h of added) if (h && h.n) map.set(h.n, ++no);
+      const moves = added.filter((h) => h && h.n).map((h) => ({ from: h.n, t: Number(h.t) || 0, to: map.get(h.n) })); // ((2.0.0, 0-A-2) for the RPN stack)
       for (const h of added) {
         if (!h || !h.n) continue;
         h.n = map.get(h.n);
@@ -8553,6 +8689,7 @@
       history = trimHistory(old.concat(added)); // with anything calculated in the meantime
       if (kept) keptNoEl.textContent = '#' + kept.h.n;
       historyChanged();
+      rpnRenumber(moves); // ((2.0.0, 0-A-2) the values of the RPN stack are their lines again, with their new numbers)
       histEl.scrollTop = histEl.scrollHeight;
     };
     clearUndo = { until: Date.now() + 6000, undo };

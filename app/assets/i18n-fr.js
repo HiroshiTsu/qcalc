@@ -1,6 +1,8 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (2.0.0, 0-A-2) a value of the RPN stack that cannot be used without its line
+    "A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)": "Une valeur de la pile est trop longue pour être utilisée sans sa ligne de l’historique (Retirer l’enlève)",
     // (1.22.0, 7) the line of RPN in the Pro sheet
     "Calculate with ENTER and a stack, as on the calculators of engineers": "Calculez avec ENTER et une pile, comme sur les calculatrices des ingénieurs",
     // (1.22.0) the card of what is new
