@@ -2945,9 +2945,10 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-kmap .it-k-h, .it-kmap .it-k-l { fill: var(--text); font: 13px sans-serif; }
 .it-kmap .it-k-g { fill: none; stroke-width: 2.5; }
 .it-def { font-size: 14px; margin: 6px 0; overflow-wrap: anywhere; }
-.it-dia { touch-action: none; }
+.it-dia { touch-action: pan-x pan-y; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.it-auto .it-a-q { touch-action: none; }
 .it-auto { max-width: 420px; }
-.it-auto .it-a-e { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.it-auto .it-a-e { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
 .it-auto .it-a-head { fill: var(--text); }
 .it-auto .it-a-t { fill: var(--accent); font: 600 13px sans-serif; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
 .it-auto .it-a-c { fill: var(--surface); stroke: var(--text); stroke-width: 1.6; }
@@ -2984,3 +2985,10 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-check li { margin: 4px 0; line-height: 1.45; overflow-wrap: anywhere; }
 .it-check .it-warn { color: var(--danger); }
 .it-check .it-ok { color: var(--muted); }
+/* (2.0.0, the review of 12-06, 6 7 10) the arrows of a step lit, the dot that moves along them, the log of the tape */
+.it-auto .it-a-e.on { stroke: var(--accent); stroke-width: 2.8; }
+.it-auto .it-a-head.on { fill: var(--accent); }
+.it-auto .it-a-t.on { fill: var(--accent); font-weight: 700; }
+.it-auto .it-a-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; pointer-events: none; }
+.it-log { margin-top: 6px; max-height: 15em; overflow-y: auto; }
+.it-play[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }

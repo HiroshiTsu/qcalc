@@ -13,6 +13,12 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 10) the play of a tape
+    "Pause": "Pausa",
+    "Play": "Reproducir",
+    "Event": "Evento",
+    "Symbol": "Símbolo",
+    "Next state": "Estado siguiente",
     // (2.0.0, the review of 12-06, 2) events as words, the check of a specification, the tests
     "Empty cells of the table (no transition): {0}": "Celdas vacías de la tabla (sin transición): {0}",
     "Every state has a transition for every symbol": "Cada estado tiene una transición para cada símbolo",

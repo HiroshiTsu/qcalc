@@ -1259,53 +1259,166 @@
     return { line: 'A = ⟨K, Σ, δ, q₀, F⟩, K = ' + set(A0.K) + ', Σ = ' + set(A0.S) + ', q₀ = ' + A0.q0 + ', F = ' + set(A0.K.filter((q) => A0.F.has(q))),
       head: ['δ'].concat(syms), rows: A0.K.map((q) => [(q === A0.q0 ? '→' : '') + (A0.F.has(q) ? '◎' : '') + q].concat(syms.map((a) => { const l = A0.d.get(q).get(a === 'ε' ? '' : a) || []; return l.length === 0 ? '−' : l.length === 1 && !autoNFA(A0) ? l[0] : set(l); }))) };
   }
-  // the state diagram: the states on a circle (to be moved with a finger), arrows with their symbols, a loop above a state, two curves when
-  // both ways, the start arrow, ◎ for accepting; on: the states lit (a step of the run)
-  function autoDiagram(A0, pos, on, onMove, s0) {
-    const n = A0.K.length, W = 340, H = n <= 3 ? 190 : n <= 6 ? 270 : 330, r = 19;
-    if (!pos.size || A0.K.some((q) => !pos.has(q))) {
-      A0.K.forEach((q, i) => {
-        if (pos.has(q)) return;
-        if (n <= 4) pos.set(q, [50 + i * ((W - 100) / Math.max(1, n - 1)), H / 2 + (n === 4 ? (i % 2 ? 40 : -40) : 0)]);
-        else { const a = Math.PI + (2 * Math.PI * i) / n; pos.set(q, [W / 2 + Math.cos(a) * (W / 2 - 46), H / 2 + Math.sin(a) * (H / 2 - 40)]); }
+  // the state diagram: the states on a ring (or in layers from left to right: o.layout 'layers', for the automata made from a regular
+  // expression, then scrolled sideways when wide), moved with a finger; the arrows with their symbols, bent around the other states (the
+  // review of 12-06, 6: no arrow passes through a state), two curves when both ways, a loop on the outer side, the start arrow, ◎ accepting;
+  // on: the states lit, o.lit: the arrows lit (p→q), a step of the run
+  const EDGE_KEY = (p, q) => p + '→' + q;
+  function diaLayout(A0, o) {
+    const n = A0.K.length, pos = new Map();
+    if (o.layout === 'layers') {
+      // the layers: the fewest steps from q₀ (ε counts as a step); a state not reached at the end
+      const lay = new Map([[A0.q0, 0]]), qu = [A0.q0];
+      while (qu.length) { const q = qu.shift(); for (const l of A0.d.get(q).values()) for (const r of l) if (!lay.has(r)) { lay.set(r, lay.get(q) + 1); qu.push(r); } }
+      let mx = Math.max(0, ...lay.values());
+      for (const q of A0.K) if (!lay.has(q)) lay.set(q, ++mx);
+      const cols = [];
+      for (const q of A0.K) (cols[lay.get(q)] = cols[lay.get(q)] || []).push(q);
+      // in each layer, the states in the order of the places of the states before them (fewer crossings)
+      const y0 = new Map();
+      cols.forEach((col, i) => {
+        if (i > 0) {
+          const bary = (q) => { const ys = []; for (const p of A0.K) for (const l of A0.d.get(p).values()) if (l.indexOf(q) >= 0 && y0.has(p)) ys.push(y0.get(p)); return ys.length ? ys.reduce((a, b) => a + b) / ys.length : 0; };
+          col.sort((a, b) => bary(a) - bary(b));
+        }
+        col.forEach((q, j) => y0.set(q, j - (col.length - 1) / 2));
       });
+      const tall = Math.max(1, ...cols.map((c) => (c || []).length));
+      const W = Math.max(340, cols.length * 74 + 70), H = Math.max(210, tall * 64 + 150);
+      for (const q of A0.K) pos.set(q, [64 + lay.get(q) * 74, H / 2 + 10 + y0.get(q) * 64]);
+      return { pos, W, H };
     }
+    const W = 340, H = n <= 2 ? 190 : n <= 4 ? 280 : n <= 8 ? 320 : 340;
+    if (n === 1) pos.set(A0.K[0], [W / 2, H / 2 + 10]);
+    else if (n === 2) A0.K.forEach((q, i) => pos.set(q, [90 + i * 160, H / 2 + 10]));
+    else {
+      // around the ring in the order they are reached from q₀ (breadth first): an arrow mostly goes to a neighbour
+      const order = [A0.q0], qu = [A0.q0];
+      while (qu.length) { const q = qu.shift(); for (const l of A0.d.get(q).values()) for (const r of l) if (order.indexOf(r) < 0) { order.push(r); qu.push(r); } }
+      for (const q of A0.K) if (order.indexOf(q) < 0) order.push(q);
+      order.forEach((q, i) => { const a = Math.PI + (2 * Math.PI * i) / n; pos.set(q, [W / 2 + Math.cos(a) * (W / 2 - 52), H / 2 + 12 + Math.sin(a) * (H / 2 - 56)]); });
+    }
+    return { pos, W, H };
+  }
+  // the route of an arrow p → q: a straight line, or a curve bent to one side as little as keeps it off the other states
+  function diaRoute(pos, p, q, r, both, others, W, H, free) {
+    const [x1, y1] = pos.get(p), [x2, y2] = pos.get(q);
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    const offs = both ? [22, 34, 50, 70, 95, 125, 160, 200, 250] : [0, 26, -26, 42, -42, 62, -62, 88, -88, 120, -120, 160, -160, 200, -200, 250, -250];
+    let best = null;
+    for (const off of offs) {
+      const cx = (x1 + x2) / 2 + nx * off * 2, cy = (y1 + y2) / 2 + ny * off * 2;
+      let worst = Infinity;
+      for (let i = 1; i < 24; i++) {
+        const t = i / 24, bx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * cx + t * t * x2, by = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * cy + t * t * y2;
+        for (const s of others) { const d = Math.hypot(bx - s[0], by - s[1]); if (d < worst) worst = d; }
+        if (!free && (bx < 4 || bx > W - 4 || by < 4 || by > H - 4)) worst = Math.min(worst, 0);
+      }
+      const c = { off, cx, cy, worst };
+      if (!best || worst > best.worst + 0.5) best = c;
+      if (worst > r + 7) { best = c; break; }
+    }
+    const { cx, cy, off, worst } = best;
+    const sv = [cx - x1, cy - y1], sl = Math.hypot(sv[0], sv[1]) || 1, ev = [cx - x2, cy - y2], el2 = Math.hypot(ev[0], ev[1]) || 1;
+    const sx = x1 + sv[0] / sl * r, sy = y1 + sv[1] / sl * r, ex = x2 + ev[0] / el2 * (r + 2), ey = y2 + ev[1] / el2 * (r + 2);
+    const side = off === 0 ? 9 : 9 * Math.sign(off);
+    const at = (t) => [(1 - t) * (1 - t) * sx + 2 * (1 - t) * t * cx + t * t * ex + nx * side, (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * cy + t * t * ey + ny * side + 4];
+    // (how far up and down the curve goes: the picture is made taller when it goes out)
+    const ys = [sy, ey, 0.25 * sy + 0.5 * cy + 0.25 * ey];
+    return { d: off === 0 ? `M${sx},${sy} L${ex},${ey}` : `M${sx},${sy} Q${cx},${cy} ${ex},${ey}`, at, y0: Math.min(...ys) - 12, y1: Math.max(...ys) + 12, clear: worst > r + 7 };
+  }
+  // (in layers, an arrow no curve can take: out to the gap beside p, along a lane above or below all the states, down the gap before q, in;
+  // the gaps between the layers and the lanes have no state)
+  function diaLane(p1, p2, r, laneY) {
+    const [x1, y1] = p1, [x2, y2] = p2, g1 = x1 + 37, g2 = x2 - 37;
+    const pts = [[x1 + r, y1], [g1, y1], [g1, laneY], [g2, laneY], [g2, y2], [x2 - r - 2, y2]];
+    const d = 'M' + pts.map((pt) => pt[0] + ',' + pt[1]).join(' L');
+    const at = (t) => [g1 + (g2 - g1) * t, laneY + (laneY < y1 ? -5 : 14)];
+    return { d, at, y0: laneY - 18, y1: laneY + 18 };
+  }
+  // a place for the label of an arrow: along it, off the states and the labels placed before
+  function diaLabel(at, centres, placed, r, text) {
+    const w = Array.from(text).length * 7.4 + 6, h = 15;
+    let best = null;
+    for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78]) {
+      const [x, y] = at(t), cy = y - 4;
+      // the box of the text: off every circle and every box placed
+      const dC = Math.min(...centres.map((c) => Math.hypot(Math.max(Math.abs(x - c[0]) - w / 2, 0), Math.max(Math.abs(cy - c[1]) - h / 2, 0)) - r - 2), 99);
+      const dL = Math.min(...placed.map((b) => Math.max(Math.abs(x - b[0]) - (w + b[2]) / 2, Math.abs(cy - b[1]) - h)), 99);
+      const d = Math.min(dC, dL);
+      if (!best || d > best.d) best = { x, y, d };
+      if (d > 0) break;
+    }
+    placed.push([best.x, best.y - 4, w]);
+    return best;
+  }
+  function autoDiagram(A0, pos, on, onMove, s0, o) {
+    o = o || {};
+    const r = 19;
+    const L = diaLayout(A0, o);
+    if (!pos.size || A0.K.some((q) => !pos.has(q))) for (const q of A0.K) if (!pos.has(q)) pos.set(q, L.pos.get(q));
+    const W = Math.max(L.W, ...A0.K.map((q) => pos.get(q)[0] + r + 8)), H = L.H;
     // (drawn again in the same picture while a state is moved, so that the finger keeps it)
     const s = s0 || svg('svg', { class: 'it-svg it-auto', role: 'img', 'aria-label': T('State diagram', '状態遷移図') });
     s.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    if (W > 440) { s.style.width = W + 'px'; s.style.maxWidth = 'none'; } else { s.style.width = ''; s.style.maxWidth = ''; }
     while (s.firstChild) s.removeChild(s.firstChild);
-    s._W = W; s._H = H; s._r = r; s._pos = pos; s._redraw = onMove;
+    s._W = W; s._H = H; s._Hbase = H; s._r = r; s._pos = pos; s._redraw = onMove;
     const mk = svg('marker', { id: 'it-arr', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-a-head' }));
-    s.append(svg('defs', {}, mk));
+    const mk2 = svg('marker', { id: 'it-arr-on', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-a-head on' }));
+    s.append(svg('defs', {}, mk, mk2));
     // the edges, joined by their symbols
     const edges = new Map();
-    for (const p of A0.K) for (const [a, l] of A0.d.get(p)) for (const q of l) { const k = p + '\u0000' + q; if (!edges.has(k)) edges.set(k, []); edges.get(k).push(a === '' ? 'ε' : a); }
+    for (const p of A0.K) for (const [a, l] of A0.d.get(p)) for (const q of l) { const k = EDGE_KEY(p, q); if (!edges.has(k)) edges.set(k, { p, q, syms: [] }); edges.get(k).syms.push(a === '' ? 'ε' : a); }
+    const lit = o.lit || new Set();
+    const cx0 = A0.K.reduce((t, q) => t + pos.get(q)[0], 0) / A0.K.length, cy0 = A0.K.reduce((t, q) => t + pos.get(q)[1], 0) / A0.K.length;
+    const centres = A0.K.map((q) => pos.get(q)), placed = [];
+    let top = 0, bottom = H;
+    const lanes = { up: 0, down: 0 };
     const g = svg('g');
-    for (const [k, syms] of edges) {
-      const [p, q] = k.split('\u0000');
-      const [x1, y1] = pos.get(p), [x2, y2] = pos.get(q);
-      const label = syms.sort().join(', ');
+    for (const [k, e] of edges) {
+      const { p, q } = e, label = e.syms.sort().join(', '), isOn = lit.has(k);
+      const [x1, y1] = pos.get(p);
+      const cls = 'it-a-e' + (isOn ? ' on' : ''), head = isOn ? 'url(#it-arr-on)' : 'url(#it-arr)';
       if (p === q) {
-        g.append(svg('path', { d: `M${x1 - 9},${y1 - r + 3} C${x1 - 30},${y1 - r - 38} ${x1 + 30},${y1 - r - 38} ${x1 + 9},${y1 - r + 3}`, class: 'it-a-e', 'marker-end': 'url(#it-arr)' }));
-        g.append(svg('text', { x: x1, y: y1 - r - 30, class: 'it-a-t', 'text-anchor': 'middle' }, label));
+        // a loop on the side away from the middle of the states (above in a row or in layers)
+        let ax = x1 - cx0, ay = y1 - cy0;
+        if (o.layout === 'layers' || A0.K.length <= 2 || Math.hypot(ax, ay) < 1) { ax = 0; ay = -1; }
+        // (the side away from the middle first, then the others: the first side where the loop is off the other states and inside)
+        const others = A0.K.filter((x) => x !== p).map((x) => pos.get(x));
+        const loopAt = (ux, uy) => { const px = -uy, py = ux, bx = x1 + ux * (r - 3), by = y1 + uy * (r - 3); return { bx, by, ux, uy, P: [[bx + px * 9, by + py * 9], [bx + px * 30 + ux * 40, by + py * 30 + uy * 40], [bx - px * 30 + ux * 40, by - py * 30 + uy * 40], [bx - px * 9, by - py * 9]] }; };
+        const clear = (c) => { let worst = Infinity; for (let i = 0; i <= 16; i++) { const t = i / 16, m = 1 - t, x = m * m * m * c.P[0][0] + 3 * m * m * t * c.P[1][0] + 3 * m * t * t * c.P[2][0] + t * t * t * c.P[3][0], y = m * m * m * c.P[0][1] + 3 * m * m * t * c.P[1][1] + 3 * m * t * t * c.P[2][1] + t * t * t * c.P[3][1]; if (x < 2 || x > W - 2 || y < 2 || y > H - 2) return -1; for (const s2 of others) worst = Math.min(worst, Math.hypot(x - s2[0], y - s2[1])); } return worst; };
+        const al0 = Math.hypot(ax, ay), dirs = [[ax / al0, ay / al0], [0, -1], [0, 1], [1, 0], [0.707, -0.707], [0.707, 0.707], [-1, 0], [-0.707, -0.707], [-0.707, 0.707]].filter(([ux]) => !(p === A0.q0 && ux < -0.5)); // (the start arrow comes from the left)
+        let lp = null, lw = -Infinity;
+        for (const [ux, uy] of dirs) { const c = loopAt(ux, uy), w = clear(c); if (w > lw) { lp = c; lw = w; } if (w > r + 4) break; }
+        const { bx, by, ux, uy } = lp, P = lp.P;
+        top = Math.min(top, ...P.map((x) => x[1] - 14)); bottom = Math.max(bottom, ...P.map((x) => x[1] + 14));
+        const d = `M${P[0][0]},${P[0][1]} C${P[1][0]},${P[1][1]} ${P[2][0]},${P[2][1]} ${P[3][0]},${P[3][1]}`;
+        g.append(svg('path', { d, class: cls, 'marker-end': head, 'data-e': k }));
+        g.append(svg('text', { x: bx + ux * 42, y: by + uy * 42 + 4, class: 'it-a-t' + (isOn ? ' on' : ''), 'text-anchor': 'middle', 'data-e': k }, label));
+        placed.push([bx + ux * 42, by + uy * 42, Array.from(label).length * 7.4 + 6]);
         continue;
       }
-      const both = edges.has(q + '\u0000' + p);
-      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-      const sx = x1 + ux * r, sy = y1 + uy * r, ex = x2 - ux * (r + 2), ey = y2 - uy * (r + 2);
-      if (both) {
-        const off = 22, mx = (sx + ex) / 2 - uy * off, my = (sy + ey) / 2 + ux * off;
-        g.append(svg('path', { d: `M${sx},${sy} Q${mx},${my} ${ex},${ey}`, class: 'it-a-e', 'marker-end': 'url(#it-arr)' }));
-        g.append(svg('text', { x: (sx + ex) / 2 - uy * (off + 2), y: (sy + ey) / 2 + ux * (off + 2) + 4, class: 'it-a-t', 'text-anchor': 'middle' }, label));
-      } else {
-        g.append(svg('path', { d: `M${sx},${sy} L${ex},${ey}`, class: 'it-a-e', 'marker-end': 'url(#it-arr)' }));
-        g.append(svg('text', { x: (sx + ex) / 2 - uy * 9, y: (sy + ey) / 2 + ux * 9 + 4, class: 'it-a-t', 'text-anchor': 'middle' }, label));
+      const others = A0.K.filter((x) => x !== p && x !== q).map((x) => pos.get(x));
+      let R = diaRoute(pos, p, q, r, edges.has(EDGE_KEY(q, p)), others, W, H, o.layout === 'layers');
+      if (!R.clear && o.layout === 'layers') {
+        // the lane on the nearer side (above or below all the states), each arrow its own lane
+        const ys = centres.map((c) => c[1]), yT = Math.min(...ys) - r - 18, yB = Math.max(...ys) + r + 18;
+        const [, py] = pos.get(p), [, qy] = pos.get(q);
+        const up = (py - yT) + (qy - yT) <= (yB - py) + (yB - qy);
+        R = diaLane(pos.get(p), pos.get(q), r, up ? yT - 12 * lanes.up++ : yB + 12 * lanes.down++);
       }
+      top = Math.min(top, R.y0); bottom = Math.max(bottom, R.y1);
+      const lb = diaLabel(R.at, centres, placed, r, label);
+      g.append(svg('path', { d: R.d, class: cls, 'marker-end': head, 'data-e': k }));
+      g.append(svg('text', { x: lb.x, y: lb.y, class: 'it-a-t' + (isOn ? ' on' : ''), 'text-anchor': 'middle', 'data-e': k }, label));
     }
     s.append(g);
+    // (taller when an arrow goes out of the picture)
+    if (top < 0 || bottom > H) { s.setAttribute('viewBox', '0 ' + top + ' ' + W + ' ' + (bottom - top)); s._y0 = top; s._H = bottom - top; } else s._y0 = 0;
     // the start arrow
     const [qx, qy] = pos.get(A0.q0);
-    s.append(svg('path', { d: `M${qx - r - 26},${qy} L${qx - r - 2},${qy}`, class: 'it-a-e', 'marker-end': 'url(#it-arr)' }));
+    s.append(svg('path', { d: `M${qx - r - 26},${qy} L${qx - r - 2},${qy}`, class: 'it-a-e it-a-start', 'marker-end': 'url(#it-arr)' }));
     for (const q of A0.K) {
       const [x, y] = pos.get(q);
       const gq = svg('g', { class: 'it-a-q' + (on && on.has(q) ? ' on' : ''), 'data-q': q, tabindex: '0' });
@@ -1315,19 +1428,52 @@
       if (A0.sub && A0.sub.has(q)) {
         gq.append(svg('text', { x, y: y - 1, class: 'it-a-n', 'text-anchor': 'middle' }, clipT(q, 4)));
         gq.append(svg('text', { x, y: y + 12, class: 'it-a-o', 'text-anchor': 'middle' }, '/' + clipT(A0.sub.get(q), 3)));
-      } else gq.append(svg('text', { x, y: y + 5, class: 'it-a-n', 'text-anchor': 'middle' }, clipT(q, 4)));
+      } else { const nq = Array.from(q).length; gq.append(svg('text', { x, y: y + (nq <= 4 ? 5 : 4), class: 'it-a-n', 'text-anchor': 'middle', style: nq <= 3 ? null : nq <= 4 ? 'font-size:12px' : 'font-size:10.5px' }, clipT(q, 6))); }
+      gq.append(svg('title', {}, q));
       s.append(gq);
     }
     // moving a state with a finger
     if (!s0) {
       let drag = null;
-      const pt = (e) => { const b = s.getBoundingClientRect(); return [(e.clientX - b.left) * s._W / b.width, (e.clientY - b.top) * s._H / b.height]; };
+      const pt = (e) => { const b = s.getBoundingClientRect(); return [(e.clientX - b.left) * s._W / b.width, s._y0 + (e.clientY - b.top) * s._H / b.height]; };
       s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-a-q'); if (!gq) return; drag = gq.dataset.q; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
-      s.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = pt(e), R0 = s._r; s._pos.set(drag, [Math.max(R0 + 2, Math.min(s._W - R0 - 2, x)), Math.max(R0 + 40, Math.min(s._H - R0 - 2, y))]); s._redraw(); });
+      s.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = pt(e), R0 = s._r; s._pos.set(drag, [Math.max(R0 + 2, Math.min(s._W - R0 - 2, x)), Math.max(R0 + 40, Math.min(s._Hbase - R0 - 2, y))]); s._redraw(); });
       s.addEventListener('pointerup', () => { drag = null; });
       s.addEventListener('pointercancel', () => { drag = null; });
     }
     return s;
+  }
+  // the controls of a tape: ⏮ ◀ ▶ ⏭ and Play (one step every 0.5 s, the review of 12-06, 10); go(k) moves, at() the step now, end() the last
+  function tapeControls(wrap, go, at, end) {
+    let timer = null;
+    const playB = A.tapButton({ class: 'chip it-play', type: 'button', 'aria-pressed': 'false' }, () => (timer ? stop() : play()));
+    const label = () => { playB.textContent = timer ? '⏸ ' + T('Pause', '一時停止') : '▶ ' + T('Play', '再生'); playB.setAttribute('aria-pressed', String(!!timer)); };
+    const stop = () => { if (timer) clearTimeout(timer); timer = null; label(); };
+    const tick = () => { if (!wrap.isConnected || at() >= end()) { stop(); return; } go(at() + 1, true); timer = at() >= end() ? (stop(), null) : setTimeout(tick, 500); if (timer) label(); };
+    const play = () => { if (at() >= end()) go(0); timer = setTimeout(tick, 500); label(); };
+    label();
+    const row = el('div', { class: 'it-signs' },
+      A.tapButton({ class: 'chip', type: 'button', text: '⏮', 'aria-label': T('To the start', '最初へ') }, () => { stop(); go(0); }),
+      A.tapButton({ class: 'chip', type: 'button', text: '◀', 'aria-label': T('One step back', '1 手戻る') }, () => { stop(); go(at() - 1); }),
+      A.tapButton({ class: 'chip', type: 'button', text: '▶', 'aria-label': T('One step', '1 手進む') }, () => { stop(); go(at() + 1, true); }),
+      A.tapButton({ class: 'chip', type: 'button', text: '⏭', 'aria-label': T('To the end', '最後へ') }, () => { stop(); go(1e9); }), playB);
+    return { row, stop };
+  }
+  // a dot along the arrows of a step (the play of the tape); then done()
+  function diaDots(s, keys, done) {
+    const paths = s ? Array.from(s.querySelectorAll('path.it-a-e')).filter((x) => keys.has(x.getAttribute('data-e'))) : [];
+    let reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
+    if (!paths.length || reduce) { if (done) done(); return; }
+    const dots = paths.map(() => svg('circle', { r: 6, class: 'it-a-dot' }));
+    dots.forEach((d) => s.append(d));
+    const t0 = performance.now(), dur = 380;
+    const tick = (now) => {
+      const t = Math.min(1, (now - t0) / dur);
+      paths.forEach((pa, i) => { try { const L = pa.getTotalLength(), P = pa.getPointAtLength(L * t); dots[i].setAttribute('cx', P.x); dots[i].setAttribute('cy', P.y); } catch (e) { } });
+      if (t < 1 && s.isConnected) requestAnimationFrame(tick); else { dots.forEach((d) => d.remove()); if (done) done(); }
+    };
+    requestAnimationFrame(tick);
   }
   // the code: a DFA as a table (Python, JavaScript), as an enum and a switch (C, Java), a Verilog state machine; an NFA as sets (Python,
   // JavaScript). Words (login, ok) are compared as strings: an enum of the events too (C, Java)
@@ -1378,10 +1524,10 @@
     const wrap = el('div', { class: 'it-autoview' });
     const def = autoDef(A0);
     const pos = p.autoPos || (p.autoPos = new Map());
-    let on = null, pic = null;
+    let on = null, pic = null, lit = new Set();
     const dia = el('div', { class: 'it-dia' });
     const big = A0.K.length > DIA_MAXQ;
-    const draw = () => { if (big) return; pic = autoDiagram(A0, pos, on, draw, pic); if (!pic.parentNode) dia.append(pic); };
+    const draw = () => { if (big) return; pic = autoDiagram(A0, pos, on, draw, pic, { layout: o.layout, lit }); if (!pic.parentNode) dia.append(pic); };
     if (big) dia.append(el('div', { class: 'it-note', text: TF('The diagram is drawn for up to {0} states; the table has them all.', '状態遷移図は状態 {0} 個までです。表にはすべてあります。', DIA_MAXQ) }));
     draw();
     // (the empty cells of the table in red: the check of the specification)
@@ -1391,35 +1537,46 @@
       fold(T('Transition table δ', '状態遷移表 δ'), false, table(def.head, dRows)));
     // the tape: one symbol a step
     const [rw, inW] = field(isWords(A0.S) ? T('Input (events between spaces)', '入力（イベントを空白で区切る）') : T('Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: A0.S.slice(0, 3).join(autoSep(A0)) });
-    const tape = el('div', { class: 'it-tape', 'aria-live': 'polite' });
-    const res = el('div', { class: 'it-ans' });
-    let k = 0, run = null;
-    const show = () => {
+    const tape = el('div', { class: 'it-tape' });
+    const res = el('div', { class: 'it-ans', 'aria-live': 'polite' });
+    const log = el('div', { class: 'it-log' });
+    let k = 0, run = null, n = 0;
+    const setT = (st) => { const a = Array.from(st); return a.length === 1 && !autoNFA(A0) ? a[0] : a.length ? '{' + a.join(', ') + '}' : '∅'; };
+    const show = (anim) => {
       const w = autoInputs(A0, inW.value);
       run = autoRun(A0, w);
+      n = run.sets.length - 1;
       k = Math.max(0, Math.min(k, run.sets.length - 1));
+      // the arrows of the step into k (and the ε arrows inside the set reached)
+      lit = new Set();
+      if (k > 0) {
+        for (const p of run.sets[k - 1]) for (const q of A0.d.get(p).get(w[k - 1]) || []) lit.add(EDGE_KEY(p, q));
+        for (const p of run.sets[k]) for (const q of A0.d.get(p).get('') || []) if (run.sets[k].has(q)) lit.add(EDGE_KEY(p, q));
+      }
+      // the log: one row a step made (it grows while the tape plays)
+      log.textContent = '';
+      if (k > 0) log.append(table([T('Step', '手'), T('State', '状態'), isWords(A0.S) ? T('Event', 'イベント') : T('Symbol', '記号'), T('Next state', '次の状態')],
+        Array.from({ length: Math.min(k, 200) }, (x, i) => ({ cls: i === k - 1 ? 'on' : '', cells: [String(i + 1), setT(run.sets[i]), w[i], setT(run.sets[i + 1])] })), { cls: 'it-logt' }));
       tape.textContent = '';
       tape.append(...w.map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a })), el('span', { class: 'it-cell end' + (k === w.length ? ' head' : ''), text: '⊔' }));
       on = run.sets[k] || new Set();
       draw();
+      if (anim && lit.size) diaDots(pic, lit);
       const cur = Array.from(on);
       res.textContent = '';
       const step = TF('Step {0} of {1}: state {2}', '{1} 手中 {0} 手目：状態 {2}', k, w.length, cur.length ? (cur.length > 1 || autoNFA(A0) ? '{' + cur.join(', ') + '}' : cur[0]) : '∅');
       res.append(el('div', { text: step }), el('div', { class: 'it-ans-v', text: run.stuck && k >= run.sets.length - 1 ? TF('“{0}” is not in Σ: rejected', '「{0}」は Σ にないので受理しません', run.bad) : k < w.length ? '…' : run.ok ? T('Accepted', '受理する') : T('Rejected', '受理しない') }));
     };
-    const ctl = el('div', { class: 'it-signs' },
-      A.tapButton({ class: 'chip', type: 'button', text: '⏮', 'aria-label': T('To the start', '最初へ') }, () => { k = 0; show(); }),
-      A.tapButton({ class: 'chip', type: 'button', text: '◀', 'aria-label': T('One step back', '1 手戻る') }, () => { k--; show(); }),
-      A.tapButton({ class: 'chip', type: 'button', text: '▶', 'aria-label': T('One step', '1 手進む') }, () => { k++; show(); }),
-      A.tapButton({ class: 'chip', type: 'button', text: '⏭', 'aria-label': T('To the end', '最後へ') }, () => { k = 1e9; show(); }));
-    inW.addEventListener('input', () => { k = 1e9; show(); if (o.onWord) o.onWord(inW.value); });
+    const tc = tapeControls(wrap, (j, anim) => { k = j; show(anim); }, () => k, () => n);
+    const ctl = tc.row;
+    inW.addEventListener('input', () => { tc.stop(); k = 1e9; show(); if (o.onWord) o.onWord(inW.value); });
     k = 1e9;
     show();
     const words = autoWords(A0, 10, 60);
     const nfa = autoNFA(A0);
     const sc = specCheck(A0.K, A0.S, (q, a) => A0.d.get(q).get(a) || [], A0.q0, A0.F, true);
     const cover = nfa ? null : coverTests(A0.K, A0.S, (q, a) => (A0.d.get(q).get(a) || [])[0], A0.q0);
-    wrap.append(block(T('Run on a string (the tape)', '文字列で動かす（テープ）'), rw, tape, ctl, res),
+    wrap.append(block(T('Run on a string (the tape)', '文字列で動かす（テープ）'), rw, tape, ctl, res, log),
       o.noCheck ? null : specBlock(sc, A0.q0, cover, autoSep(A0)),
       fold(TF('Strings accepted, up to length {0}', '受理する文字列（長さ {0} まで）', 10), false, el('div', { class: 'it-words', text: words.length ? words.map((x) => (x === '' ? 'ε' : x)).join(', ') + (words.length >= 60 ? ', …' : '') : T('none', 'なし') })),
       fold(T('As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(autoCode(A0))));
@@ -1734,7 +1891,7 @@
               fold(T('Taking the states away one by one (S → … → E)', '状態を 1 つずつ消す（S → … → E）'), false, table([T('Taken away', '消した状態'), T('S to E now', 'いまの S から E')], R.steps.map((x) => [x.q, x.rx || 'ε']))),
               fold(T('In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(R.rx)))));
           }
-          out.append(...extra, block(title, autoView(p, A1, { word: sv.word || '', noCheck: true })),
+          out.append(...extra, block(title, autoView(p, A1, { word: sv.word || '', noCheck: true, layout: 'layers' })),
             A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', null, A); }));
           // the same language
           if (inB.value.trim()) {
@@ -1998,10 +2155,10 @@
     const def = machDef(M);
     const pos = p.machPos || (p.machPos = new Map());
     const model = machDiaModel(M);
-    let on = null, pic = null;
+    let on = null, pic = null, lit = new Set();
     const dia = el('div', { class: 'it-dia' });
     const big = M.K.length > DIA_MAXQ;
-    const draw = () => { if (big) return; pic = autoDiagram(model, pos, on, draw, pic); if (!pic.parentNode) dia.append(pic); };
+    const draw = () => { if (big) return; pic = autoDiagram(model, pos, on, draw, pic, { lit }); if (!pic.parentNode) dia.append(pic); };
     if (big) dia.append(el('div', { class: 'it-note', text: TF('The diagram is drawn for up to {0} states; the table has them all.', '状態遷移図は状態 {0} 個までです。表にはすべてあります。', DIA_MAXQ) }));
     draw();
     const missing = M.K.some((q) => M.S.some((a) => !M.d.get(q).has(a)));
@@ -2020,20 +2177,23 @@
     const res = el('div', { class: 'it-ans', 'aria-live': 'polite' });
     const outV = el('div', { class: 'it-ans' });
     const trace = el('div');
-    let k = 0, r = null, xs = [];
-    const show = () => {
+    let k = 0, r = null, xs = [], nSteps = 0;
+    const show = (anim) => {
       xs = machInputs(M, inW.value);
       const over = xs.length > MACH_RUN;
       if (over) xs = xs.slice(0, MACH_RUN);
       r = machRun(M, xs);
       const n = r.states.length - 1; // the steps made
+      nSteps = n;
       k = Math.max(0, Math.min(k, n));
+      lit = k > 0 ? new Set([EDGE_KEY(r.states[k - 1], r.states[k])]) : new Set();
       tapeI.textContent = ''; tapeO.textContent = '';
       tapeI.append(el('span', { class: 'it-tape-l', text: T('in', '入力') }), ...xs.slice(0, 60).map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a })), xs.length > 60 ? el('span', { class: 'it-cell end', text: '…' }) : el('span', { class: 'it-cell end' + (k === xs.length ? ' head' : ''), text: '⊔' }));
       const shownO = mealy ? r.outs.slice(0, k) : r.outs.slice(0, k + 1);
       tapeO.append(el('span', { class: 'it-tape-l', text: T('out', '出力') }), ...shownO.slice(0, 61).map((x) => el('span', { class: 'it-cell', text: x })), shownO.length > 61 ? el('span', { class: 'it-cell end', text: '…' }) : null);
       on = new Set([r.states[k]]);
       draw();
+      if (anim && lit.size) diaDots(pic, lit);
       res.textContent = '';
       res.append(el('div', { text: TF('Step {0} of {1}: state {2}', '{1} 手中 {0} 手目：状態 {2}', k, xs.length, r.states[k]) }),
         el('div', { class: 'it-ans-v', text: r.stop >= 0 && k === n ? (r.bad !== undefined ? TF('“{0}” is not an input of Σ: stopped', '「{0}」は Σ の入力ではないので止まります', r.bad) : TF('No transition from {0} with {1}: stopped', '{0} から入力 {1} の遷移がないので止まります', r.states[k], xs[r.stop])) : k < xs.length ? '…' : T('Done', '終わり') }));
@@ -2043,21 +2203,19 @@
       if (over) outV.append(el('div', { class: 'it-note', text: TF('Up to {0} inputs: the rest is left out', '入力は {0} 個までです（残りは使いません）', MACH_RUN) }));
       // the table of the states: t, q(t), x(t), z(t), q(t+1)
       const rowsT = [];
-      for (let t = 0; t <= n && rowsT.length < MACH_ROWS; t++) {
-        const last = t === n, cls = t === k ? 'on' : '';
-        if (mealy) { if (!last) rowsT.push({ cls, cells: [t, r.states[t], xs[t], r.outs[t], r.states[t + 1]] }); }
+      // (the rows up to the step now: the table grows while the tape plays)
+      for (let t = 0; t <= Math.max(k, mealy ? 0 : 0) && t <= n && rowsT.length < MACH_ROWS; t++) {
+        const last = t === n || t === k, cls = t === k - (mealy ? 1 : 0) ? 'on' : '';
+        if (mealy) { if (t < k) rowsT.push({ cls, cells: [t, r.states[t], xs[t], r.outs[t], r.states[t + 1]] }); }
         else rowsT.push({ cls, cells: [t, r.states[t], r.outs[t], last ? '' : xs[t], last ? '' : r.states[t + 1]] });
       }
       trace.textContent = '';
       trace.append(table(mealy ? ['t', T('State q(t)', '状態 q(t)'), T('Input x(t)', '入力 x(t)'), T('Output z(t)', '出力 z(t)'), T('Next q(t+1)', '次 q(t+1)')] : ['t', T('State q(t)', '状態 q(t)'), T('Output z(t) = λ(q(t))', '出力 z(t) = λ(q(t))'), T('Input x(t)', '入力 x(t)'), T('Next q(t+1)', '次 q(t+1)')], rowsT, { cls: 'it-trace' }));
       if (n + 1 > MACH_ROWS) trace.append(el('div', { class: 'it-note', text: TF('The first {0} rows', '最初の {0} 行', MACH_ROWS) }));
     };
-    const ctl = el('div', { class: 'it-signs' },
-      A.tapButton({ class: 'chip', type: 'button', text: '⏮', 'aria-label': T('To the start', '最初へ') }, () => { k = 0; show(); }),
-      A.tapButton({ class: 'chip', type: 'button', text: '◀', 'aria-label': T('One step back', '1 手戻る') }, () => { k--; show(); }),
-      A.tapButton({ class: 'chip', type: 'button', text: '▶', 'aria-label': T('One step', '1 手進む') }, () => { k++; show(); }),
-      A.tapButton({ class: 'chip', type: 'button', text: '⏭', 'aria-label': T('To the end', '最後へ') }, () => { k = 1e9; show(); }));
-    inW.addEventListener('input', () => { k = 1e9; show(); if (o.onWord) o.onWord(inW.value); });
+    const tc = tapeControls(wrap, (j, anim) => { k = j; show(anim); }, () => k, () => nSteps);
+    const ctl = tc.row;
+    inW.addEventListener('input', () => { tc.stop(); k = 1e9; show(); if (o.onWord) o.onWord(inW.value); });
     k = 1e9;
     show();
     wrap.append(block(T('Run on an input string', '入力の列で動かす'), rw, tapeI, tapeO, ctl, res, outV, el('h4', { class: 'it-h4', text: T('The states, one step a row', '状態の表（1 手 1 行）') }), trace));

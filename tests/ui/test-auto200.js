@@ -12,6 +12,8 @@
 //        passing every transition; the code with enums of the states and the events
 //   AU07 German, dark, 360 px, large text: nothing wider than the screen
 //   AU08 the note of the example in Japanese and German (the review of 12-06, 9)
+//   AU10 no arrow passes through a state (15 automata on the ring, the review of 12-06, 6)
+//   AU11 Play: one step every 0.5 s, the state and the arrow lit, a dot along the arrow, the log growing (the review of 12-06, 10)
 //   AU--  no page errors
 // Usage: node test-auto200.js <url>
 const { chromium } = require('playwright');
@@ -146,6 +148,36 @@ async function open(browser, o) {
   const notes = [];
   for (const [lang, loc] of [['ja', 'ja-JP'], ['de', 'de-DE']]) { const X = await open(browser, { lang, locale: loc }); await X.openTool(); notes.push(await X.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('textarea.it-in').value.split('\n')[0])); await X.ctx.close(); }
   check('AU08', 'the note of the example in the language of the page (the review of 12-06, 9): Japanese and German', notes[0] === '# 1 の数が 3 の倍数' && notes[1] === '# die Anzahl der 1 ist ein Vielfaches von 3', notes);
+  // AU10 (no arrow passes through a state: the review of 12-06, 6)
+  const H2 = await open(browser, { w: 360 });
+  await H2.openTool();
+  const through = [];
+  const texts = ['start a\naccept a\na 0 a\na 1 b\nb 0 b\nb 1 c\nc 0 c\nc 1 a',
+    'start idle\naccept home\nidle login try1\ntry1 ok home\ntry1 fail again\ntry1 timeout idle\nagain login try2\ntry2 ok home\ntry2 fail locked\ntry2 timeout idle\nhome logout idle',
+    'start y0\naccept sold\ny0 coin50 y50\ny0 coin100 y100\ny50 coin50 y100\ny50 coin100 y150\ny100 coin50 y150\ny150 push sold\ny50 cancel y0\ny100 cancel y0\ny150 cancel y0'];
+  for (let i = 0; i < 12; i++) { const n = 3 + (i % 6), L = ['start s0', 'accept s' + (n - 1)]; for (let a = 0; a < n; a++) for (const x of ['a', 'b']) L.push('s' + a + ' ' + x + ' s' + ((a * 7 + (x === 'a' ? 1 : 3) + i) % n)); texts.push(L.join('\n')); }
+  for (const t of texts) {
+    await H2.text(t);
+    through.push(await H2.page.evaluate(() => {
+      const s = Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.it-auto');
+      const qs = Array.from(s.querySelectorAll('.it-a-q')).map((g) => [g.dataset.q, +g.querySelector('circle').getAttribute('cx'), +g.querySelector('circle').getAttribute('cy')]);
+      const bad = [];
+      for (const pa of s.querySelectorAll('path.it-a-e[data-e]')) { const [p, q] = pa.getAttribute('data-e').split('→'); const L = pa.getTotalLength(); for (let i = 0; i <= 50; i++) { const P = pa.getPointAtLength(L * i / 50); for (const [n, x, y] of qs) if (n !== p && n !== q && Math.hypot(P.x - x, P.y - y) < 19) { bad.push(p + '→' + q + ' over ' + n); break; } } }
+      return Array.from(new Set(bad));
+    }));
+  }
+  // AU11 (play: one step every 0.5 s, the state and the arrow lit, a dot moving, the log growing: the review of 12-06, 10)
+  await H2.text(texts[1]);
+  await H2.word('login fail login ok');
+  await H2.step('⏮');
+  await H2.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); p.querySelector('.it-play').click(); });
+  const seenP = [];
+  for (let i = 0; i < 14; i++) { await sleep(200); seenP.push(await H2.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { on: Array.from(p.querySelectorAll('.it-auto .it-a-q.on')).map((g) => g.dataset.q).join(), lit: Array.from(p.querySelectorAll('.it-auto path.it-a-e.on')).map((x) => x.getAttribute('data-e')).join(), dot: p.querySelectorAll('.it-a-dot').length, log: p.querySelectorAll('.it-logt tbody tr').length, play: p.querySelector('.it-play').getAttribute('aria-pressed') }; })); }
+  await H2.ctx.close();
+  const ons = Array.from(new Set(seenP.map((x) => x.on)));
+  check('AU10', 'no arrow passes through a state (15 automata, 3 to 8 states, ring)', through.every((b) => b.length === 0), through.filter((b) => b.length).slice(0, 3));
+  check('AU11', 'Play: the states idle → try1 → again → try2 → home in turn, the arrow of each step lit, a dot moving, the log growing to 4 rows, then it stops',
+    ons.join('|') === 'idle|try1|again|try2|home' && seenP.some((x) => x.lit === 'try1→again') && seenP.some((x) => x.dot > 0) && seenP[seenP.length - 1].log === 4 && seenP.some((x) => x.log === 2) && seenP[seenP.length - 1].play === 'false', { ons, seen: seenP.slice(0, 14) });
   check('AU--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();
   console.log(`${passed} passed, ${failed} failed`);

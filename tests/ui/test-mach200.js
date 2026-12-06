@@ -12,6 +12,7 @@
 //   MA08 words for the inputs and the outputs (a login screen: login, ok, fail, timeout / ask, show, beep): typed with spaces; the cells auth/ask;
 //        the code with lists of words (C: strcmp)
 //   MA09 a Moore machine with words (a traffic light): the check of the specification and the tests with the outputs they should give
+//   MA10 Play: the arrow of each step lit, the outputs and the table of the states growing (the review of 12-06, 10)
 //   MA07 German, dark, 360 px, large text, the exam's signs: the table B1 (next state and output side by side); nothing wider than the screen
 //   MA--  no page errors
 // Usage: node test-mach200.js <url>
@@ -154,6 +155,14 @@ const outOf = (s) => (s.res.find((x) => /^Output string/.test(x)) || '').replace
   const ck9 = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); for (const d of p.querySelectorAll('details')) d.open = true; const tb = p.querySelector('.it-tests'); return { check: Array.from(p.querySelectorAll('.it-check li')).map((x) => x.textContent), miss: p.querySelectorAll('.it-machview .it-miss').length, head: tb ? Array.from(tb.querySelectorAll('th')).map((x) => x.textContent) : [], tests: tb ? Array.from(tb.querySelectorAll('tbody tr')).map((r) => Array.from(r.cells).map((c) => c.textContent)) : [] }; });
   check('MA09', 'Moore with words (a traffic light): go go slow stop walk go; the check: 3 empty cells red; the tests pass all 5 transitions with the outputs they should give',
     outOf(s9) === 'go go slow stop walk go' && ck9.miss === 3 && ck9.check.some((x) => /Empty cells of the table \(no transition\): 3/.test(x)) && ck9.head[3] === 'Expected outputs' && ck9.tests.length >= 1 && ck9.tests.every((r) => r[2].split(' → ')[0] === 'green') && ck9.tests.map((r) => r[1]).join(' ').split(' ').length >= 5, { out: outOf(s9), ck9 });
+  // MA10 (play with the arrow lit and the table of the states growing: the review of 12-06, 10)
+  await H.text('start A\nA 0/0 A\nA 1/0 B\nB 0/0 A\nB 1/1 B');
+  await H.word('0110');
+  await H.step('⏮');
+  await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); p.querySelector('.it-play').click(); });
+  const pl = [];
+  for (let i = 0; i < 12; i++) { await sleep(200); pl.push(await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { lit: Array.from(p.querySelectorAll('.it-auto path.it-a-e.on')).map((x) => x.getAttribute('data-e')).join(), rows: p.querySelectorAll('.it-trace tbody tr').length, out: Array.from(p.querySelectorAll('.it-tape-o .it-cell')).map((c) => c.textContent).join('') }; })); }
+  check('MA10', 'Play: the arrows A→B, B→B, B→A lit in turn, the outputs 0, 00, 001, 0010 growing, the table of the states growing to 4 rows', pl.some((x) => x.lit === 'A→B') && pl.some((x) => x.lit === 'B→B') && pl.some((x) => x.lit === 'B→A') && pl[pl.length - 1].out === '0010' && pl[pl.length - 1].rows === 4 && pl.some((x) => x.rows === 2), pl);
   // MA06
   const errs = [];
   for (const t of ['A 0/1 B\nout A 1', 'A 0 B', 'A 0/1 B\nA 0/1 C', 'out A 1\nA 0 B', 'state 0 1\nA AB B1\nAB A0 B0', 'A 0/1/2 B', Array.from({ length: 201 }, (x, i) => 'q' + i + ' 0/1 q' + (i + 1)).join('\n')]) errs.push((await H.text(t)).msg);

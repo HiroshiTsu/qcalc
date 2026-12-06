@@ -1,6 +1,12 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 10) the play of a tape
+    "Pause": "일시 정지",
+    "Play": "재생",
+    "Event": "이벤트",
+    "Symbol": "기호",
+    "Next state": "다음 상태",
     // (2.0.0, the review of 12-06, 2) events as words, the check of a specification, the tests
     "Empty cells of the table (no transition): {0}": "표의 빈칸(전이 없음): {0}",
     "Every state has a transition for every symbol": "모든 상태에 모든 기호의 전이가 있습니다",

@@ -7,6 +7,7 @@
 //   CV04 the same language: (ab)* and ε|a(ba)*b yes, a(b|c)* and a(b*c*)* yes, (a|b)*abb and (a|b)*ab no with a string accepted by one only
 //   CV05 what is wrong says why: "(" not closed, ")" alone, more than 300 characters; "Open in Finite automata" opens the automaton there
 //   CV06 German, dark, 360 px, large text: nothing wider than the screen
+//   CV07 the NFA, the DFA and the smallest DFA drawn in layers from left to right, the NFA scrolled sideways, no arrow through a state
 //   CV--  no page errors
 // Usage: node test-conv200.js <url>
 const { chromium } = require('playwright');
@@ -103,6 +104,24 @@ async function open(browser, o) {
   if (process.env.SHOTS) await D.page.screenshot({ path: require('path').join(process.env.SHOTS, 'conv200-de.png') });
   await D.ctx.close();
   check('CV06', 'German, dark, 360 px, large text: nothing wider than the screen', lay.sw <= 360 && lay.bw <= lay.cw + 1, lay);
+  // CV07 (the NFA, the DFA and the smallest DFA in layers from left to right, scrolled sideways: the review of 12-06, 7)
+  const V = await open(browser, { w: 360 });
+  await V.openTool();
+  await V.set('(a|b)*abb');
+  const lay7 = [];
+  for (const k of [0, 1, 2]) {
+    await V.mode(k);
+    lay7.push(await V.page.evaluate(() => {
+      const p = Array.from(document.querySelectorAll('.panel.open')).pop(), d = p.querySelector('.it-autoview .it-dia'), s = d.querySelector('svg');
+      const qs = Array.from(s.querySelectorAll('.it-a-q')).map((g) => [g.dataset.q, +g.querySelector('circle').getAttribute('cx'), +g.querySelector('circle').getAttribute('cy')]);
+      const bad = [];
+      for (const pa of s.querySelectorAll('path.it-a-e[data-e]')) { const [a, b] = pa.getAttribute('data-e').split('→'); const L = pa.getTotalLength(); for (let i = 0; i <= 50; i++) { const P = pa.getPointAtLength(L * i / 50); for (const [n, x, y] of qs) if (n !== a && n !== b && Math.hypot(P.x - x, P.y - y) < 19) { bad.push(a + '→' + b + ' over ' + n); break; } } }
+      const start = s.querySelector('.it-a-start').getAttribute('d'), x0 = Math.min(...qs.map((q) => q[1]));
+      return { n: qs.length, cw: d.clientWidth, sw: d.scrollWidth, page: document.documentElement.scrollWidth, bad: Array.from(new Set(bad)), startLeft: Number(start.match(/^M([\d.]+)/)[1]) >= 0 && Number(start.match(/L([\d.]+)/)[1]) < x0 };
+    }));
+  }
+  await V.ctx.close();
+  check('CV07', 'NFA (scrolled sideways, wider than the screen), DFA and smallest DFA in layers from the left: the start arrow at the left, no arrow through a state, the page not wider', lay7[0].sw > lay7[0].cw + 50 && lay7.every((l) => l.bad.length === 0 && l.startLeft && l.page <= 360) && lay7[2].n === 4, lay7);
   check('CV--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();
   console.log(`${passed} passed, ${failed} failed`);

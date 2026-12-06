@@ -1,6 +1,12 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 10) the play of a tape
+    "Pause": "Pausar",
+    "Play": "Reproduzir",
+    "Event": "Evento",
+    "Symbol": "Símbolo",
+    "Next state": "Próximo estado",
     // (2.0.0, the review of 12-06, 2) events as words, the check of a specification, the tests
     "Empty cells of the table (no transition): {0}": "Células vazias da tabela (sem transição): {0}",
     "Every state has a transition for every symbol": "Cada estado tem uma transição para cada símbolo",

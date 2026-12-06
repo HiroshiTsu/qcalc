@@ -1,6 +1,12 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 10) the play of a tape
+    "Pause": "Jeda",
+    "Play": "Putar",
+    "Event": "Kejadian",
+    "Symbol": "Simbol",
+    "Next state": "Keadaan berikut",
     // (2.0.0, the review of 12-06, 2) events as words, the check of a specification, the tests
     "Empty cells of the table (no transition): {0}": "Sel kosong tabel (tanpa transisi): {0}",
     "Every state has a transition for every symbol": "Setiap keadaan punya transisi untuk setiap simbol",

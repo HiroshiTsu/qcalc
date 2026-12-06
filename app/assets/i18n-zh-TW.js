@@ -2,6 +2,12 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 10) the play of a tape
+    "Pause": "暫停",
+    "Play": "播放",
+    "Event": "事件",
+    "Symbol": "符號",
+    "Next state": "下一狀態",
     // (2.0.0, the review of 12-06, 2) events as words, the check of a specification, the tests
     "Empty cells of the table (no transition): {0}": "表格的空格（沒有轉移）：{0}",
     "Every state has a transition for every symbol": "每個狀態都有每個符號的轉移",
