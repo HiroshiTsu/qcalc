@@ -65,7 +65,9 @@
     const t = el('table', { class: 'tool-tbl it-tbl' + (o.cls ? ' ' + o.cls : '') });
     if (head) t.append(el('thead', {}, el('tr', {}, ...head.map((h) => el('th', typeof h === 'object' && h && !(h instanceof Node) ? h : { text: String(h) })))));
     const tb = el('tbody');
-    for (const r of rows) tb.append(el('tr', r.cls ? { class: r.cls } : {}, ...(r.cells || r).map((c) => (c instanceof Node ? el('td', {}, c) : el('td', typeof c === 'object' && c ? c : { text: String(c) })))));
+    // (2.0.0) a short number is not broken between its digits ("1 0" for 10 in a narrow column)
+    const nb = (t) => (t.length <= 14 && /^[−\-+≈]?\s?[\d\s.,/%×·']+$/.test(t) ? { text: t, class: 'it-nb' } : { text: t });
+    for (const r of rows) tb.append(el('tr', Object.assign({}, r.attrs || {}, r.cls ? { class: r.cls } : {}), ...(r.cells || r).map((c) => (c instanceof Node ? el('td', {}, c) : el('td', typeof c === 'object' && c ? c : nb(String(c)))))));
     t.append(tb);
     return el('div', { class: 'tbl-wrap it-tw' }, t);
   }
@@ -4904,6 +4906,13 @@
     }
     const msg = msgEl(), out = el('div', { class: 'it-out', 'aria-live': 'polite' });
     const node = el('div', { class: 'it-form', 'data-mode': m.k });
+    // (the review of 12-06 18:11) the parts of the answer, the table and the diagram with the same data-lk light together when one of them
+    // is tapped (again: off); kept when the answer is worked out again
+    let lk = '';
+    const lkAll = (k) => out.querySelectorAll('[data-lk="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]');
+    const lightUp = (k) => { for (const x of out.querySelectorAll('.lk-on')) x.classList.remove('lk-on'); lk = k; if (k) for (const x of lkAll(k)) x.classList.add('lk-on'); };
+    out.addEventListener('click', (e) => { if (e.target.closest('button, a, input, .it-abar')) return; const t = e.target.closest('[data-lk]'); if (t && out.contains(t)) lightUp(lk === t.dataset.lk ? '' : t.dataset.lk); });
+    out.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const t = e.target; if (t && t.dataset && t.dataset.lk && t.getAttribute('role') !== 'slider') { e.preventDefault(); lightUp(lk === t.dataset.lk ? '' : t.dataset.lk); } });
     const get = () => { const v = {}; for (const k of Object.keys(ins)) v[k] = ins[k].get(); return v; };
     const set = (v) => { for (const k of Object.keys(v || {})) if (ins[k]) ins[k].set(v[k]); };
     let seq = 0;
@@ -4911,7 +4920,7 @@
       const my = ++seq, v = get();
       onSave(v);
       let r;
-      try { r = await m.compute(v, { stale: () => my !== seq, out }); } catch (e) {
+      try { r = await m.compute(v, { stale: () => my !== seq, out, set: (k, x) => { if (ins[k]) { ins[k].set(x); run(); } } }); } catch (e) {
         if (my !== seq) return;
         if (!(e && e.user)) { try { console.error(e); } catch (e2) { } }
         out.textContent = ''; msg.textContent = errText(e); node._last = null; node._err = errText(e); return;
@@ -4927,6 +4936,7 @@
       if (r.note) out.append(el('div', { class: 'it-note', text: tidyEq(r.note) }));
       if (r.steps && r.steps.length) out.append(stepsFold(r.steps, r.stepsTitle));
       for (const b of r.blocks || []) if (b) out.append(b);
+      if (lk) { if (lkAll(lk).length) lightUp(lk); else lk = ''; }
     }, 250);
     node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(vals); run(); }) : '', ...rows, msg, out, m.hint ? el('div', { class: 'form-hint', text: m.hint }) : '');
     return { node, run, get, set: (v) => { set(v); run(); }, ins };

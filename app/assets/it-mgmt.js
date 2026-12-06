@@ -353,6 +353,314 @@
     return el('div', { class: 'it-tw' }, s);
   }
 
+  // ------------------------------------------------------------ the diagrams of the review of 12-06 18:11: three-point estimate, EVM,
+  // depreciation, function points. The parts of the answer, the table and the diagram with the same data-lk light together (it.js form).
+  const DW = 320, txtW = (t, fs) => H.txtW(t, fs);
+  // a number on an axis: grouped as in the tables, at most 6 significant digits
+  const axN = (x) => { const r = Number(Number(x).toPrecision(6)); return show(String(Math.abs(r) < 1e-9 ? 0 : r), false); };
+  // lines of a text no wider than w (at the font size fs): at spaces, else between letters
+  function wrapT(t, fs, w) {
+    const out = [];
+    let cur = '';
+    for (const word of String(t).split(/(\s+)/)) {
+      if (txtW(cur + word, fs) <= w) { cur += word; continue; }
+      if (cur.trim()) out.push(cur.trim());
+      cur = '';
+      for (const ch of Array.from(word.trim())) { if (txtW(cur + ch, fs) > w && cur) { out.push(cur); cur = ''; } cur += ch; }
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out.length ? out : [''];
+  }
+  // a text kept inside the box: x moved so that the text (with its anchor) stays between 4 and DW − 4
+  const keepX = (x, t, fs, anchor) => { const w = txtW(t, fs); const l = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x; const d = l < 4 ? 4 - l : l + w > DW - 4 ? DW - 4 - (l + w) : 0; return x + d; };
+  const lkG = (k, title, cls) => { const g = svg('g', { 'data-lk': k, tabindex: '0', class: cls || '' }); if (title) g.append(svg('title', {}, title)); return g; };
+  const lkRow = (k, cells, cls) => ({ cells, attrs: { 'data-lk': k, tabindex: '0' }, cls: cls || '' });
+  // a legend: [class of the swatch, text] in rows that fit the width; returns the height used
+  function legend(s, y, items, fs) {
+    fs = fs || 10;
+    let x = 8, h = 0;
+    for (const [cls, t, k, kind] of items) {
+      const w = 18 + txtW(t, fs) + 10;
+      if (x + w > DW - 4 && x > 8) { x = 8; y += fs + 6; h += fs + 6; }
+      const g = k ? lkG(k) : svg('g', {});
+      g.append(kind === 'line' ? svg('line', { x1: x, x2: x + 13, y1: y - 3.5, y2: y - 3.5, class: cls }) : svg('rect', { x, y: y - 9, width: 12, height: 10, rx: 2, class: cls }), svg('text', { x: x + 17, y, class: 'it-ch-t' }, t));
+      s.append(g);
+      x += w;
+    }
+    return h + fs + 6;
+  }
+  const Tm = (s) => svg('title', {}, s);
+
+  // three-point estimate: the normal curve of the whole with te, ±1σ, ±2σ and the part up to the due time filled (the due line moved by a
+  // finger or the arrow keys, the probability follows; let go: the due time in its field and everything worked out again); each task as
+  // a bar from O to P with M and te
+  let threeRefocus = false;
+  function threeDraw(L, te, sdT, due, ctx) {
+    const out = el('div', { class: 'it-mgd-box' });
+    const ten = num(te);
+    if (sdT > 0) {
+      const Hh = 178, PL = 10, PR = DW - 10, top = 34, base = Hh - 40;
+      let x0 = ten - 3.5 * sdT, x1 = ten + 3.5 * sdT;
+      if (due !== null && isFinite(due)) { x0 = Math.min(x0, Math.max(due - 0.3 * sdT, ten - 6 * sdT)); x1 = Math.max(x1, Math.min(due + 0.3 * sdT, ten + 6 * sdT)); }
+      if (x0 < 0 && ten - 3.5 * sdT >= 0) x0 = 0;
+      const X = (x) => PL + (x - x0) / (x1 - x0) * (PR - PL), XI = (px) => x0 + (px - PL) / (PR - PL) * (x1 - x0);
+      const pk = 1 / (sdT * Math.sqrt(2 * Math.PI)), pdf = (x) => Math.exp(-0.5 * ((x - ten) / sdT) ** 2) / (sdT * Math.sqrt(2 * Math.PI));
+      const Y = (p) => base - p / pk * (base - top - 6);
+      const st = Math.pow(10, Math.floor(Math.log10(sdT / 5))), dec = Math.max(0, -Math.floor(Math.log10(st)));
+      const rnd = (x) => Number((Math.round(x / st) * st).toFixed(dec));
+      const s = svg('svg', { viewBox: `0 0 ${DW} ${Hh}`, width: DW, height: Hh, class: 'it-chart it-mgd it-mgd-norm', role: 'group', 'aria-label': T('Normal distribution of the whole time', '全体の時間の正規分布') });
+      const curve = (a, b) => { const pts = []; for (let i = 0; i <= 120; i++) { const x = a + (b - a) * i / 120; pts.push(X(x).toFixed(1) + ' ' + Y(pdf(x)).toFixed(1)); } return pts; };
+      const fill = svg('path', { class: 'it-mgd-fill', d: '' });
+      s.append(fill, svg('path', { class: 'it-mgd-curve', d: 'M' + curve(x0, x1).join(' L') }), svg('line', { x1: PL, x2: PR, y1: base, y2: base, class: 'it-ch-ax' }));
+      // te and the σ lines, their names under the axis (te with its value)
+      for (const k of [-2, -1, 1, 2]) {
+        const x = ten + k * sdT; if (x < x0 || x > x1) continue;
+        const g = lkG('sd', (k > 0 ? '+' : '−') + Math.abs(k) + 'σ = ' + S(x, 5));
+        g.append(svg('line', { x1: X(x), x2: X(x), y1: Y(pdf(x)), y2: base, class: 'it-mgd-sd' }), svg('text', { x: X(x), y: base + 12, 'text-anchor': 'middle', class: 'it-ch-t' }, (k > 0 ? '+' : '−') + Math.abs(k) + 'σ'));
+        s.append(g);
+      }
+      const teL = 'te ' + eqv(rDecStr(te) !== null ? rsD(te) : '≈ ' + axN(ten));
+      const gte = lkG('te', 'te = ' + rs(te));
+      gte.append(svg('line', { x1: X(ten), x2: X(ten), y1: Y(pk), y2: base, class: 'it-mgd-te' }), svg('text', { x: keepX(X(ten), teL, 10, 'middle'), y: base + 25, 'text-anchor': 'middle', class: 'it-ch-t2 it-mgd-tet' }, teL));
+      s.append(gte);
+      // ±2σ values at the ends of the axis row
+      const l2 = axN(ten - 2 * sdT), r2 = axN(ten + 2 * sdT);
+      if (ten - 2 * sdT >= x0) s.append(svg('text', { x: keepX(X(ten - 2 * sdT), l2, 10, 'middle'), y: base + 25, 'text-anchor': 'middle', class: 'it-ch-t' }, l2));
+      if (ten + 2 * sdT <= x1) s.append(svg('text', { x: keepX(X(ten + 2 * sdT), r2, 10, 'middle'), y: base + 25, 'text-anchor': 'middle', class: 'it-ch-t' }, r2));
+      // the due line with its handle and the probability
+      const dl = svg('line', { y1: 24, y2: base, class: 'it-mgd-due' }), hd = svg('circle', { cy: 24, r: 8, class: 'it-mgd-hd' });
+      const pt = svg('text', { y: 14, class: 'it-ch-t2' }), hint = svg('text', { x: DW / 2, y: 14, 'text-anchor': 'middle', class: 'it-ch-t' }, T('Drag to set the due time', '指で動かして期限を決める'));
+      const hg = svg('g', { class: 'it-mgd-hg', tabindex: '0', role: 'slider', 'aria-label': T('Due', '期限'), 'aria-valuemin': String(rnd(x0)), 'aria-valuemax': String(rnd(x1)) }, dl, hd);
+      s.append(pt, hint, hg);
+      let cur = due;
+      const paint = (d) => {
+        cur = d;
+        const on = d !== null && isFinite(d);
+        hg.style.display = on ? '' : 'none'; pt.style.display = on ? '' : 'none'; hint.style.display = on ? 'none' : '';
+        if (!on) { fill.setAttribute('d', ''); return; }
+        const xd = X(Math.max(x0, Math.min(x1, d)));
+        dl.setAttribute('x1', xd); dl.setAttribute('x2', xd); hd.setAttribute('cx', xd);
+        const b = Math.max(x0, Math.min(x1, d));
+        fill.setAttribute('d', b > x0 ? 'M' + X(x0).toFixed(1) + ' ' + base + ' L' + curve(x0, b).join(' L') + ' L' + X(b).toFixed(1) + ' ' + base + ' Z' : '');
+        const t = 'P(T ≤ ' + axN(d) + ') ' + eqv(pc(Phi((d - ten) / sdT), 4));
+        const anchor = xd > DW / 2 ? 'end' : 'start', x = anchor === 'end' ? xd - 12 : xd + 12;
+        pt.setAttribute('text-anchor', anchor); pt.setAttribute('x', keepX(x, t, 12, anchor)); pt.textContent = t;
+        hg.setAttribute('aria-valuenow', String(d)); hg.setAttribute('aria-valuetext', t);
+      };
+      paint(due);
+      const commit = () => { if (cur !== null && isFinite(cur) && cur !== due && ctx && ctx.set) ctx.set('due', A.toDisplay ? A.toDisplay(String(cur)) : String(cur)); };
+      const fromEv = (e) => { const r = s.getBoundingClientRect(); return rnd(Math.max(x0, Math.min(x1, XI((e.clientX - r.left) / r.width * DW)))); };
+      let drag = false;
+      s.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-lk]')) return; drag = true; try { s.setPointerCapture(e.pointerId); } catch (e2) { } paint(fromEv(e)); e.preventDefault(); });
+      s.addEventListener('pointermove', (e) => { if (drag) paint(fromEv(e)); });
+      const up = () => { if (!drag) return; drag = false; commit(); };
+      s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
+      hg.addEventListener('keydown', (e) => {
+        const d0 = cur !== null && isFinite(cur) ? cur : ten;
+        const k = { ArrowLeft: -st, ArrowDown: -st, ArrowRight: st, ArrowUp: st, PageDown: -sdT, PageUp: sdT }[e.key];
+        if (k !== undefined) paint(rnd(Math.max(x0, Math.min(x1, d0 + k)))); else if (e.key === 'Home') paint(rnd(x0)); else if (e.key === 'End') paint(rnd(x1)); else return;
+        e.preventDefault();
+      });
+      hg.addEventListener('keyup', (e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) { threeRefocus = true; commit(); } });
+      if (threeRefocus) { threeRefocus = false; setTimeout(() => { if (hg.isConnected) hg.focus(); }, 0); }
+      out.append(el('div', { class: 'it-tw' }, s));
+    }
+    // each task: O to P as a bar, M as a tick, te as a dot; its values under it
+    const shown = L.slice(0, 30);
+    let lo = Math.min(...shown.map((x) => num(x.o))), hi = Math.max(...shown.map((x) => num(x.p)));
+    if (hi === lo) hi = lo + 1;
+    const PL = 12, PR = DW - 12, X = (x) => PL + (x - lo) / (hi - lo) * (PR - PL);
+    const rowsY = []; let y = 6;
+    const lay = shown.map((x) => {
+      const nm = wrapT(x.name, 11, DW - 16), vals = wrapT('O ' + rs(x.o) + ' · M ' + rs(x.m) + ' · P ' + rs(x.p) + ' · te ' + eqv(rDecStr(x.te) !== null ? rsD(x.te) : '≈ ' + axN(num(x.te))), 10, DW - 16);
+      const r = { y, nm, vals }; y += nm.length * 14 + 18 + vals.length * 13 + 8; rowsY.push(r); return r;
+    });
+    const Hh = y + 40;
+    const s = svg('svg', { viewBox: `0 0 ${DW} ${Hh}`, width: DW, height: Hh, class: 'it-chart it-mgd', role: 'img', 'aria-label': T('The tasks: optimistic, most likely and pessimistic times', '作業ごとの楽観値・最頻値・悲観値') });
+    shown.forEach((x, i) => {
+      const r = lay[i], g = lkG('t' + i, x.name + ': O ' + rs(x.o) + ', M ' + rs(x.m) + ', P ' + rs(x.p) + ', te ' + rs(x.te));
+      let yy = r.y + 11;
+      for (const t of r.nm) { g.append(svg('text', { x: 8, y: yy, class: 'it-ch-t2' }, t)); yy += 14; }
+      const by = yy - 4;
+      g.append(svg('rect', { x: X(num(x.o)), y: by, width: Math.max(2, X(num(x.p)) - X(num(x.o))), height: 9, rx: 3, class: 'it-mgd-op' }),
+        svg('line', { x1: X(num(x.m)), x2: X(num(x.m)), y1: by - 3, y2: by + 12, class: 'it-mgd-m' }),
+        svg('circle', { cx: X(num(x.te)), cy: by + 4.5, r: 4, class: 'it-mgd-ted' }));
+      yy = by + 23;
+      for (const t of r.vals) { g.append(svg('text', { x: 8, y: yy, class: 'it-ch-t' }, t)); yy += 13; }
+      s.append(g);
+    });
+    s.append(svg('line', { x1: PL, x2: PR, y1: Hh - 34, y2: Hh - 34, class: 'it-ch-ax' }), svg('text', { x: PL, y: Hh - 22, class: 'it-ch-t' }, axN(lo)), svg('text', { x: PR, y: Hh - 22, 'text-anchor': 'end', class: 'it-ch-t' }, axN(hi)));
+    let ly = Hh - 6, lx = 8;
+    for (const [shape, t] of [['bar', T('optimistic to pessimistic', '楽観値〜悲観値')], ['tick', T('most likely', '最頻値')], ['dot', 'te']]) {
+      const w = 18 + txtW(t, 10) + 10;
+      if (lx + w > DW - 4 && lx > 8) { lx = 8; ly += 16; }
+      s.append(shape === 'bar' ? svg('rect', { x: lx, y: ly - 8, width: 13, height: 8, rx: 2, class: 'it-mgd-op' }) : shape === 'tick' ? svg('line', { x1: lx + 6, x2: lx + 6, y1: ly - 11, y2: ly + 1, class: 'it-mgd-m' }) : svg('circle', { cx: lx + 6, cy: ly - 4, r: 4, class: 'it-mgd-ted' }), svg('text', { x: lx + 17, y: ly, class: 'it-ch-t' }, t));
+      lx += w;
+    }
+    s.setAttribute('viewBox', `0 0 ${DW} ${ly + 6}`); s.setAttribute('height', ly + 6);
+    out.append(el('div', { class: 'it-tw' }, s));
+    if (L.length > shown.length) out.append(el('div', { class: 'it-note', text: TF('The first {0} drawn', '最初の {0} 件を描いています', shown.length) }));
+    return out;
+  }
+
+  // EVM: time and money; PV, EV and AC up to today (PV on to the planned end, dashed), BAC, the forecast EAC; SV and CV as arrows at today,
+  // green when ahead or under, red when behind or over
+  function evmDraw(o) {
+    const { bac, pvL, evL, acL, eac, spi, sv, cv } = o;
+    const k = evL.length, list = pvL.length > 1 || k > 1;
+    // the time of today and of the planned end: periods when lists are given, else today = 1 and the plan as if PV grew evenly
+    let tp; const today = list ? k : 1;
+    if (list) { const i = pvL.findIndex((x) => cmp(x, bac) >= 0); tp = i >= 0 ? i + 1 : pvL.length; } else tp = num(bac) / num(pvL[0]);
+    const tf = spi > 0 ? Math.max(today, tp / spi) : tp;
+    const xmax = Math.max(tp, tf, today) * 1.04, ymax = Math.max(num(bac), num(eac), ...pvL.map(num), ...evL.map(num), ...acL.map(num)) * 1.12;
+    const yl = [axN(0), axN(num(bac))], PLx = Math.max(...yl.map((t) => txtW(t, 10))) + 8, PR = DW - 34, top = 14, base = 168;
+    const X = (t) => PLx + t / xmax * (PR - PLx), Y = (v) => base - v / ymax * (base - top);
+    const s = svg('svg', { viewBox: `0 0 ${DW} 260`, width: DW, height: 260, class: 'it-chart it-mgd', role: 'img', 'aria-label': T('Earned value chart', 'EVM のグラフ') });
+    s.append(svg('line', { x1: PLx, y1: base, x2: PR, y2: base, class: 'it-ch-ax' }), svg('line', { x1: PLx, y1: top - 4, x2: PLx, y2: base, class: 'it-ch-ax' }),
+      svg('text', { x: PLx - 3, y: base, 'text-anchor': 'end', class: 'it-ch-t' }, yl[0]), svg('text', { x: PLx - 3, y: Y(num(bac)) + 4, 'text-anchor': 'end', class: 'it-ch-t' }, yl[1]));
+    // BAC to the planned end, EAC from today to the forecast end
+    const gb = lkG('bac', 'BAC = ' + rs(bac));
+    gb.append(svg('line', { x1: PLx, x2: X(tp), y1: Y(num(bac)), y2: Y(num(bac)), class: 'it-mgd-bac' }), svg('text', { x: X(tp) + 3, y: Y(num(bac)) + (num(eac) >= num(bac) ? 12 : -3), class: 'it-ch-t' }, 'BAC'));
+    s.append(gb);
+    const ge = lkG('eac', 'EAC = ' + rsD(eac));
+    const acNow = num(acL[k - 1]);
+    ge.append(svg('path', { d: `M${X(today)} ${Y(acNow)} L${X(tf)} ${Y(num(eac))}`, class: 'it-mgd-eac' }), svg('line', { x1: X(tf), x2: X(tf), y1: Y(num(eac)) - 4, y2: base, class: 'it-mgd-eacv' }),
+      svg('text', { x: X(tf) + 3, y: Y(num(eac)) + (num(eac) >= num(bac) ? -3 : 12), class: 'it-ch-t2' }, 'EAC'));
+    s.append(ge);
+    // the lines, from 0 at time 0
+    const pts = (L, upto) => [[0, 0]].concat(L.slice(0, upto).map((v, i) => [list ? i + 1 : 1, num(v)]));
+    const path = (P) => P.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+    const pvP = pts(pvL, pvL.length), pvNow = pvP.slice(0, k + 1), pvLater = pvP.slice(k);
+    if (!list) pvLater.push([tp, num(bac)]);
+    s.append(svg('path', { d: path(pvNow), class: 'it-ch-l c2' }), pvLater.length > 1 ? svg('path', { d: path(pvLater), class: 'it-ch-l c2 it-mgd-plan' }) : '',
+      svg('path', { d: path(pts(evL, k)), class: 'it-ch-l c4' }), svg('path', { d: path(pts(acL, k)), class: 'it-ch-l c6' }));
+    for (const [P, c] of [[pvNow, 2], [pts(evL, k), 4], [pts(acL, k), 6]]) for (const p of P.slice(1)) s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: 2.6, class: 'it-ch-d c' + c }));
+    // today, the planned end and the forecast end on the time axis
+    s.append(svg('line', { x1: X(today), x2: X(today), y1: top - 4, y2: base, class: 'it-mgd-today' }));
+    const tl = T('today', '今日'), pl = T('plan', '計画'), fl = T('forecast', '見通し');
+    const tx = (x, t, y, cls) => svg('text', { x: keepX(x, t, 10, 'middle'), y, 'text-anchor': 'middle', class: cls || 'it-ch-t' }, t);
+    s.append(tx(X(today), tl, base + 12, 'it-ch-t2'));
+    if (Math.abs(X(tp) - X(today)) > txtW(tl, 10) / 2 + txtW(pl, 10) / 2 + 4) s.append(tx(X(tp), pl, base + 12));
+    if (Math.abs(X(tf) - X(tp)) > txtW(fl, 10) / 2 + txtW(pl, 10) / 2 + 4 && Math.abs(X(tf) - X(today)) > txtW(tl, 10) / 2 + txtW(fl, 10) / 2 + 4) s.append(tx(X(tf), fl, base + 12, 'it-mgd-fct'));
+    else s.append(tx(X(tf), fl, base + 24, 'it-mgd-fct'));
+    // SV from PV to EV, CV from AC to EV, at today
+    const arrow = (key, x, from, to, good, lab, side) => {
+      const g = lkG(key, lab), y1 = Y(from), y2 = Y(to), dir = y2 < y1 ? -1 : 1;
+      if (Math.abs(y2 - y1) > 6) g.append(svg('line', { x1: x, x2: x, y1, y2: y2 - dir * 5, class: 'it-mgd-arr ' + (good ? 'good' : 'bad') }), svg('path', { d: `M${x - 4} ${y2 - dir * 6} L${x} ${y2} L${x + 4} ${y2 - dir * 6}Z`, class: 'it-mgd-arh ' + (good ? 'good' : 'bad') }));
+      else g.append(svg('circle', { cx: x, cy: y2, r: 3, class: 'it-mgd-arh ' + (good ? 'good' : 'bad') }));
+      const anchor = side < 0 ? 'end' : 'start', lx = x + side * 5;
+      if (Math.abs(y2 - y1) >= 14) g.append(svg('text', { x: keepX(lx, lab, 11, anchor), y: (y1 + y2) / 2 + 4, 'text-anchor': anchor, class: 'it-mgd-arl ' + (good ? 'good' : 'bad') }, lab));
+      s.append(g);
+    };
+    const xT = X(today);
+    arrow('sv', xT - 6, num(pvL[k - 1]), num(evL[k - 1]), sv.n >= 0n, 'SV ' + rs(sv), -1);
+    arrow('cv', xT + 6, acNow, num(evL[k - 1]), cv.n >= 0n, 'CV ' + rs(cv), 1);
+    // the legend
+    let ly = base + 40;
+    ly += legend(s, ly, [['it-ch-l c2', 'PV', null, 'line'], ['it-ch-l c4', 'EV', null, 'line'], ['it-ch-l c6', 'AC', null, 'line'], ['it-mgd-sw good', T('ahead, under budget', '先行・節約')], ['it-mgd-sw bad', T('behind, over budget', '遅れ・超過')]]);
+    if (!list) for (const t of wrapT(T('Time: today = 1; the plan as if PV grew evenly to BAC', '時間：今日 = 1、計画は PV が BAC まで一定に増えるとした場合'), 10, DW - 16)) { s.append(svg('text', { x: 8, y: ly, class: 'it-ch-t' }, t)); ly += 13; }
+    s.setAttribute('viewBox', `0 0 ${DW} ${ly}`); s.setAttribute('height', ly);
+    // today enlarged: the levels of PV, EV and AC with SV and CV as long arrows
+    const vP = num(pvL[k - 1]), vE = num(evL[k - 1]), vA = acNow, mn = Math.min(vP, vE, vA), mx = Math.max(vP, vE, vA), sp = mx - mn || Math.max(1, mx * 0.1);
+    const zlo = mn - sp * 0.3, zhi = mx + sp * 0.3, zt = 26, zb = 136, ZY = (v) => zb - (v - zlo) / (zhi - zlo) * (zb - zt);
+    const z = svg('svg', { viewBox: `0 0 ${DW} 150`, width: DW, height: 150, class: 'it-chart it-mgd', role: 'img', 'aria-label': T('Today, enlarged', '今日の所を拡大') });
+    z.append(svg('text', { x: 8, y: 13, class: 'it-ch-t2' }, T('Today, enlarged', '今日の所を拡大')));
+    // the names of the levels at the left, moved apart when they are close
+    const lv = [['PV', vP, 'c2'], ['EV', vE, 'c4'], ['AC', vA, 'c6']].map((x) => ({ n: x[0], v: x[1], c: x[2], y: ZY(x[1]) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < lv.length; i++) if (lv[i].y - lv[i - 1].y < 13) lv[i].ly = (lv[i - 1].ly || lv[i - 1].y) + 13;
+    const nameW = Math.max(...lv.map((x) => txtW(x.n + ' ' + axN(x.v), 11))) + 14;
+    for (const x of lv) z.append(svg('line', { x1: nameW, x2: DW - 8, y1: x.y, y2: x.y, class: 'it-ch-l ' + x.c + ' it-mgd-lvl' }), svg('text', { x: 8, y: (x.ly || x.y) + 4, class: 'it-mgd-lvt ' + x.c }, x.n + ' ' + axN(x.v)));
+    const big = (key, x, from, to, good, lab) => {
+      const g = lkG(key, lab), y1 = ZY(from), y2 = ZY(to), dir = y2 < y1 ? -1 : 1, cl = good ? 'good' : 'bad';
+      if (Math.abs(y2 - y1) > 8) g.append(svg('line', { x1: x, x2: x, y1, y2: y2 - dir * 7, class: 'it-mgd-arr big ' + cl }), svg('path', { d: `M${x - 6} ${y2 - dir * 9} L${x} ${y2} L${x + 6} ${y2 - dir * 9}Z`, class: 'it-mgd-arh ' + cl }));
+      else g.append(svg('circle', { cx: x, cy: y2, r: 4, class: 'it-mgd-arh ' + cl }));
+      g.append(svg('text', { x: keepX(x + 9, lab, 11, 'start'), y: (y1 + y2) / 2 + 4, class: 'it-mgd-arl ' + cl }, lab));
+      z.append(g);
+    };
+    const span = DW - 8 - nameW;
+    big('sv', nameW + span * 0.18, vP, vE, sv.n >= 0n, 'SV ' + rs(sv));
+    big('cv', nameW + span * 0.62, vA, vE, cv.n >= 0n, 'CV ' + rs(cv));
+    return el('div', { class: 'it-mgd-box' }, el('div', { class: 'it-tw' }, s), el('div', { class: 'it-tw' }, z));
+  }
+
+  // depreciation: the book value at the end of each year by the two methods (and the salvage value), the depreciation of each year as bars
+  function depDraw(c, n, sal, A1, A2, sel) {
+    const PR = DW - 8, top = 12, base = 168, cn = num(c);
+    const yl = [axN(0), axN(cn)], PL = Math.max(...yl.map((t) => txtW(t, 10))) + 8;
+    const X = (t) => PL + 8 + t / n * (PR - PL - 16), Y = (v) => base - v / cn * (base - top);
+    const s = svg('svg', { viewBox: `0 0 ${DW} 240`, width: DW, height: 240, class: 'it-chart it-mgd', role: 'img', 'aria-label': T('Book value and depreciation', '帳簿価額と償却額') });
+    s.append(svg('line', { x1: PL, y1: base, x2: PR, y2: base, class: 'it-ch-ax' }), svg('line', { x1: PL, y1: top - 4, x2: PL, y2: base, class: 'it-ch-ax' }),
+      svg('text', { x: PL - 3, y: base, 'text-anchor': 'end', class: 'it-ch-t' }, yl[0]), svg('text', { x: PL - 3, y: top + 4, 'text-anchor': 'end', class: 'it-ch-t' }, yl[1]));
+    if (num(sal) > 0) s.append(svg('line', { x1: PL, x2: PR, y1: Y(num(sal)), y2: Y(num(sal)), class: 'it-ch-l c5' }));
+    const bw = Math.max(1.5, Math.min(14, (PR - PL - 16) / n * 0.38));
+    const every = Math.ceil(n / 10);
+    for (let y = 1; y <= n; y++) {
+      const a = A1[y - 1], b = A2[y - 1], xm = (X(y - 1) + X(y)) / 2;
+      const g = lkG('y' + y, TF('Year {0}', '{0} 年目', y) + ': ' + T('Straight-line', '定額法') + ' ' + rsD(a.d) + ', ' + T('Declining balance', '定率法') + ' ' + rsD(b.d));
+      g.append(svg('rect', { x: xm - bw - 0.5, y: Y(num(a.d)), width: bw, height: Math.max(0, base - Y(num(a.d))), class: 'it-mgd-b1' + (sel === 'sl' ? ' sel' : '') }),
+        svg('rect', { x: xm + 0.5, y: Y(num(b.d)), width: bw, height: Math.max(0, base - Y(num(b.d))), class: 'it-mgd-b2' + (sel === 'db' ? ' sel' : '') }));
+      const e = (sel === 'sl' ? a : b).e;
+      g.append(svg('circle', { cx: X(y), cy: Y(num(e)), r: 3.4, class: 'it-mgd-pt ' + (sel === 'sl' ? 'm1' : 'm2') }));
+      if (y % every === 0 || y === n) g.append(svg('text', { x: xm, y: base + 12, 'text-anchor': 'middle', class: 'it-ch-t' }, String(y)));
+      s.append(g);
+    }
+    const line = (Ar, cls) => svg('path', { d: 'M' + X(0).toFixed(1) + ' ' + Y(cn).toFixed(1) + ' ' + Ar.map((r, i) => 'L' + X(i + 1).toFixed(1) + ' ' + Y(num(r.e)).toFixed(1)).join(' '), class: cls });
+    s.append(line(A1, 'it-mgd-l1' + (sel === 'sl' ? ' sel' : '')), line(A2, 'it-mgd-l2' + (sel === 'db' ? ' sel' : '')));
+    const yr = T('year', '年');
+    s.append(svg('text', { x: PR, y: base + 24, 'text-anchor': 'end', class: 'it-ch-t' }, yr));
+    let ly = base + 40;
+    const items = [['it-mgd-b1', T('Straight-line', '定額法'), null], ['it-mgd-b2', T('Declining balance', '定率法'), null]];
+    if (num(sal) > 0) items.push(['it-ch-l c5', T('Salvage value', '残存価額'), null, 'line']);
+    ly += legend(s, ly, items);
+    for (const t of wrapT(T('Bars: depreciation each year · lines: book value at the end of the year', '棒：各年の償却額・線：期末の帳簿価額'), 10, DW - 16)) { s.append(svg('text', { x: 8, y: ly, class: 'it-ch-t' }, t)); ly += 13; }
+    s.setAttribute('viewBox', `0 0 ${DW} ${ly}`); s.setAttribute('height', ly);
+    return el('div', { class: 'it-tw' }, s);
+  }
+
+  // function points: the unadjusted count stacked by type, then the adjusted one (each type × VAF) with the change
+  const FP_ORDER = ['EI', 'EO', 'EQ', 'ILF', 'EIF'];
+  function fpDraw(sub, ufp, vaf, fp) {
+    const types = FP_ORDER.filter((t) => sub[t]);
+    const fpn = num(fp), mx = Math.max(ufp, fpn) || 1, PL = 8, PR = DW - 8, X = (v) => PL + v / mx * (PR - PL);
+    const s = svg('svg', { viewBox: `0 0 ${DW} 200`, width: DW, height: 200, class: 'it-chart it-mgd', role: 'img', 'aria-label': T('Function points by type', '種類ごとのファンクションポイント') });
+    let y = 14;
+    const bar = (lab, k, scale, tag) => {
+      const g = tag ? lkG(tag, lab) : svg('g', {});
+      g.append(svg('text', { x: PL, y, class: 'it-ch-t2' }, lab));
+      y += 6;
+      let x = 0;
+      for (const t of types) {
+        const v = sub[t] * scale, w = X(x + v) - X(x), gg = lkG('fp' + t, t + ' ' + axN(v));
+        gg.append(svg('rect', { x: X(x), y, width: Math.max(0, w - 1), height: 22, class: 'it-mgd-fp ' + t }));
+        const lt = axN(v);
+        if (txtW(lt, 10) + 6 < w) gg.append(svg('text', { x: X(x) + w / 2, y: y + 15, 'text-anchor': 'middle', class: 'it-mgd-fpt' }, lt));
+        s.append(gg); x += v;
+      }
+      if (tag) g.append(svg('rect', { x: X(0) - 1, y: y - 1, width: X(x) - X(0) + 1, height: 24, class: 'it-mgd-fpo' }));
+      s.append(g);
+      y += 22 + 20;
+      return x;
+    };
+    bar(TF('Unadjusted UFP = {0}', '未調整 UFP = {0}', ufp), 'u', 1, vaf ? null : 'fpA');
+    if (vaf) {
+      const yA = y;
+      bar(TF('Adjusted FP = {0} × {1} = {2}', '調整後 FP = {0} × {1} = {2}', ufp, rs(vaf), rs(fp)), 'a', num(vaf), 'fpA');
+      // the change: a dashed line at the end of UFP over both bars, and the difference
+      // the change: a dashed line at the end of UFP over both bars, and under the adjusted bar a bracket from there to its end
+      const d = fpn - ufp, xu = X(ufp), xa = X(fpn), yb = yA + 39;
+      s.append(svg('line', { x1: xu, x2: xu, y1: 20, y2: yb + 4, class: 'it-mgd-fpd' }));
+      if (Math.abs(xa - xu) > 1) s.append(svg('path', { d: `M${xu} ${yb - 3} L${xu} ${yb + 3} M${xu} ${yb} L${xa} ${yb} M${xa} ${yb - 3} L${xa} ${yb + 3}`, class: 'it-mgd-fpc ' + (d >= 0 ? 'up' : 'down') }));
+      const dl = (d >= 0 ? '+' : '−') + axN(Math.abs(d)) + ' (VAF ' + rs(vaf) + ')';
+      const dx = Math.min(xu, xa) - 4;
+      s.append(svg('text', { x: keepX(dx, dl, 10, 'end'), y: yb + 4, 'text-anchor': 'end', class: 'it-ch-t' }, dl));
+      y += 6;
+    }
+    y += 6;
+    y += legend(s, y, types.map((t) => ['it-mgd-fp ' + t, t + ' ' + sub[t], 'fp' + t]));
+    s.setAttribute('viewBox', `0 0 ${DW} ${y}`); s.setAttribute('height', y);
+    return el('div', { class: 'it-tw' }, s);
+  }
+
   // ------------------------------------------------------------ the modes
   const FP_W = { EI: [3, 4, 6], EO: [4, 5, 7], EQ: [3, 4, 6], ILF: [7, 10, 15], EIF: [5, 7, 10] };
   const FP_NAMES = { '外部入力': 'EI', '外部出力': 'EO', '外部照会': 'EQ', '内部論理ファイル': 'ILF', '外部インタフェースファイル': 'EIF', '外部インターフェースファイル': 'EIF' };
@@ -525,36 +833,49 @@
       ex: [[T('Three tasks', '3 作業'), { x: 'Design 4 6 10\nBuild 8 12 22\nTest 3 5 9', due: '26' }], [T('One task', '1 作業'), { x: 'Migration 2 4 12', due: '6' }]],
       hint: T('The expected time (PERT) te = (O + 4M + P) ÷ 6 and the standard deviation σ = (P − O) ÷ 6. Along a path the times add and the variances add: σ = √Σσ². The probability to finish by the due time: normal distribution of (due − Σte) ÷ σ. For the critical path of a network: the PERT tool.', '期待値（PERT）te = (O + 4M + P) ÷ 6、標準偏差 σ = (P − O) ÷ 6。経路に沿って時間を足し、分散も足します：σ = √Σσ²。期限までに終わる確率は (期限 − Σte) ÷ σ の正規分布から。ネットワークのクリティカルパスは PERT の道具へ。'),
       input: (v) => H.oneLine(v.x),
-      compute: async (v) => {
+      compute: async (v, ctx) => {
         const L = H.lines(v.x, 200).map((l, i) => { const t = l.split(/\s+/); const nums = []; while (t.length && nums.length < 3 && /^[\d.,]+$/.test(t[t.length - 1])) nums.unshift(t.pop()); if (nums.length !== 3) throw SetErr('Line {0}: a name and three times (O M P)', '{0} 行目：名前と 3 つの時間（O M P）', i + 1); const [o, m, p] = nums.map((x) => rIn(x, T('Time', '時間'), { min: 0 })); if (cmp(o, m) > 0 || cmp(m, p) > 0) throw SetErr('Line {0}: O ≤ M ≤ P', '{0} 行目：O ≤ M ≤ P にしてください', i + 1); return { name: t.join(' ') || '#' + (i + 1), o, m, p }; });
         if (!L.length) return null;
         let te = ZERO, va = ZERO;
-        const rows = L.map((x) => { const e = div(add(add(x.o, mul(R(4n), x.m)), x.p), R(6n)), sd = div(sub(x.p, x.o), R(6n)); te = add(te, e); va = add(va, mul(sd, sd)); return [x.name, rs(x.o), rs(x.m), rs(x.p), rs(e), rs(sd)]; });
+        const rows = L.map((x) => { const e = div(add(add(x.o, mul(R(4n), x.m)), x.p), R(6n)), sd = div(sub(x.p, x.o), R(6n)); x.te = e; te = add(te, e); va = add(va, mul(sd, sd)); return [x.name, rs(x.o), rs(x.m), rs(x.p), rs(e), rs(sd)]; });
         const sdT = Math.sqrt(num(va));
         const steps = L.map((x) => TF('{0}: ({1} + 4 × {2} + {3}) ÷ 6 = {4}', '{0}：({1} + 4 × {2} + {3}) ÷ 6 = {4}', x.name, rs(x.o), rs(x.m), rs(x.p), rs(div(add(add(x.o, mul(R(4n), x.m)), x.p), R(6n)))));
         steps.push(TF('Total {0}; σ = √({1}) = {2}', '合計 {0}、σ = √({1}) = {2}', rs(te), rs(va), S(sdT)));
-        let note = '';
-        if (opt(v.due)) { const due = num(rIn(v.due, T('Due', '期限'))); const z = sdT > 0 ? (due - num(te)) / sdT : (due >= num(te) ? Infinity : -Infinity); note = TF('By {0}: z = {1}, probability {2}', '{0} までに終わる確率：z = {1}、{2}', S(due), S(z, 4), pc(Phi(z), 4)); steps.push(note); }
+        let note = '', dueN = null;
+        if (opt(v.due)) { const due = num(rIn(v.due, T('Due', '期限'))); dueN = due; const z = sdT > 0 ? (due - num(te)) / sdT : (due >= num(te) ? Infinity : -Infinity); note = TF('By {0}: z = {1}, probability {2}', '{0} までに終わる確率：z = {1}、{2}', S(due), S(z, 4), pc(Phi(z), 4)); steps.push(note); }
         rows.push([T('Total', '合計'), '', '', '', rs(te), S(sdT)]);
-        return { ans: 'te = ' + rs(te) + (rDecStr(te) === null ? ' ≈ ' + S(num(te), 6).replace(/^≈ /, '') : ''), sub: '(σ = ' + S(sdT) + ')', note, steps, blocks: [table([T('Task', '作業'), 'O', 'M', 'P', 'te', 'σ'], rows)], answer: 'te = ' + rs(te) + ', σ = ' + S(sdT) + (note ? '; ' + note : '') };
+        const teT = 'te = ' + rs(te) + (rDecStr(te) === null ? ' ≈ ' + S(num(te), 6).replace(/^≈ /, '') : '');
+        const lrows = rows.map((r, i) => lkRow(i < L.length ? 't' + i : 'te', r));
+        return { ans: el('span', { 'data-lk': 'te', tabindex: '0', text: teT }), sub: '(σ = ' + S(sdT) + ')', note, steps, blocks: [threeDraw(L, te, sdT, dueN, ctx), table([T('Task', '作業'), 'O', 'M', 'P', 'te', 'σ'], lrows)],
+          answer: 'te = ' + rs(te) + ', σ = ' + S(sdT) + (note ? '; ' + note : ''), table: { head: [T('Task', '作業'), 'O', 'M', 'P', 'te', 'σ'], rows, title: T('Three-point estimate', '三点見積り') } };
       } },
     { k: 'evm', label: 'EVM',
       fields: [['bac', T('Budget at completion BAC', '完成時総予算 BAC'), '1000', {}], ['pv', T('Planned value PV', '計画価値 PV'), '400', {}], ['ev', T('Earned value EV', '出来高 EV'), '350', {}], ['ac', T('Actual cost AC', '実コスト AC'), '420', {}]],
-      ex: [[T('Late and over', '遅れ・超過'), { bac: '1000', pv: '400', ev: '350', ac: '420' }], [T('Ahead and under', '先行・節約'), { bac: '2000', pv: '800', ev: '900', ac: '750' }]],
-      hint: T('SV = EV − PV (negative: behind schedule), CV = EV − AC (negative: over budget); SPI = EV ÷ PV, CPI = EV ÷ AC (below 1: worse). Forecast at completion EAC = BAC ÷ CPI (the same efficiency to the end); ETC = EAC − AC; VAC = BAC − EAC; TCPI = (BAC − EV) ÷ (BAC − AC) (the efficiency needed from now).', 'SV = EV − PV（負なら遅れ）、CV = EV − AC（負なら超過）、SPI = EV ÷ PV、CPI = EV ÷ AC（1 未満なら悪い）。完成時総コスト見積り EAC = BAC ÷ CPI（同じ効率が続く場合）、ETC = EAC − AC、VAC = BAC − EAC、TCPI = (BAC − EV) ÷ (BAC − AC)（これから要る効率）。'),
-      input: (v) => 'BAC ' + v.bac + ', PV ' + v.pv + ', EV ' + v.ev + ', AC ' + v.ac,
+      ex: [[T('Late and over', '遅れ・超過'), { bac: '1000', pv: '400', ev: '350', ac: '420' }], [T('Ahead and under', '先行・節約'), { bac: '2000', pv: '800', ev: '900', ac: '750' }],
+        [T('Monthly reports', '月ごとの報告'), { bac: '1200', pv: '100 250 450 700 950 1200', ev: '90 220 380', ac: '110 260 450' }]],
+      hint: T('SV = EV − PV (negative: behind schedule), CV = EV − AC (negative: over budget); SPI = EV ÷ PV, CPI = EV ÷ AC (below 1: worse). Forecast at completion EAC = BAC ÷ CPI (the same efficiency to the end); ETC = EAC − AC; VAC = BAC − EAC; TCPI = (BAC − EV) ÷ (BAC − AC) (the efficiency needed from now). PV, EV and AC can also be lists, a cumulative value for each period: PV to the planned end, EV and AC up to today.', 'SV = EV − PV（負なら遅れ）、CV = EV − AC（負なら超過）、SPI = EV ÷ PV、CPI = EV ÷ AC（1 未満なら悪い）。完成時総コスト見積り EAC = BAC ÷ CPI（同じ効率が続く場合）、ETC = EAC − AC、VAC = BAC − EAC、TCPI = (BAC − EV) ÷ (BAC − AC)（これから要る効率）。PV・EV・AC は、期間ごとの累計の値を並べてもかまいません：PV は計画の終わりまで、EV と AC は今日まで。'),
+      input: (v) => 'BAC ' + v.bac + ', PV ' + H.oneLine(v.pv) + ', EV ' + H.oneLine(v.ev) + ', AC ' + H.oneLine(v.ac),
       compute: async (v) => {
         if (![v.bac, v.pv, v.ev, v.ac].every(opt)) return null;
-        const bac = rIn(v.bac, 'BAC', { pos: true }), pv = rIn(v.pv, 'PV', { pos: true }), ev = rIn(v.ev, 'EV', { min: 0 }), ac = rIn(v.ac, 'AC', { pos: true });
+        const bac = rIn(v.bac, 'BAC', { pos: true }), pvL = rList(v.pv, 'PV', 120), evL = rList(v.ev, 'EV', 120), acL = rList(v.ac, 'AC', 120);
+        if (evL.length !== acL.length) throw SetErr('EV and AC need as many values (one for each period up to today)', 'EV と AC の値の数をそろえてください（今日までの期間ごとに 1 つ）');
+        if (pvL.length < evL.length) throw SetErr('PV needs at least as many values as EV (up to today, then the plan)', 'PV の値は EV と同じ数以上にしてください（今日まで、その先は計画）');
+        if (pvL.concat(evL, acL).some((x) => x.n < 0n)) throw SetErr('{0}: at least {1}', '{0}：{1} 以上にしてください', 'PV, EV, AC', '0');
+        const k = evL.length, pv = pvL[k - 1], ev = evL[k - 1], ac = acL[k - 1];
+        if (isZ(pv)) throw SetErr('{0}: more than 0', '{0}：0 より大きくしてください', 'PV');
+        if (isZ(ac)) throw SetErr('{0}: more than 0', '{0}：0 より大きくしてください', 'AC');
         const sv = sub(ev, pv), cv = sub(ev, ac), spi = div(ev, pv), cpi = div(ev, ac);
         if (isZ(ev)) throw SetErr('EV is 0: nothing done yet', 'EV が 0 です（まだ出来高がありません）');
         const eac = div(bac, cpi), etc = sub(eac, ac), vac = sub(bac, eac), tcpi = cmp(bac, ac) !== 0 ? div(sub(bac, ev), sub(bac, ac)) : null;
         const sch = sv.n < 0n ? T('behind schedule', 'スケジュール遅れ') : sv.n > 0n ? T('ahead of schedule', 'スケジュールより先行') : T('on schedule', 'スケジュールどおり'), bud = cv.n < 0n ? T('over budget', 'コスト超過') : cv.n > 0n ? T('under budget', 'コスト節約') : T('on budget', '予算どおり');
         const rows = [['SV = EV − PV', rs(sv)], ['CV = EV − AC', rs(cv)], ['SPI = EV ÷ PV', rsD(spi)], ['CPI = EV ÷ AC', rsD(cpi)], ['EAC = BAC ÷ CPI', rsD(eac)], ['ETC = EAC − AC', rsD(etc)], ['VAC = BAC − EAC', rsD(vac)], ['TCPI', tcpi ? rsD(tcpi) : '—'], ['EAC = AC + (BAC − EV)', rs(add(ac, sub(bac, ev)))]];
-        return { ans: sch + ', ' + bud, sub: '(SPI = ' + rsD(spi) + ', CPI = ' + rsD(cpi) + ')', note: TF('Forecast at completion EAC = {0} (VAC = {1})', '完成時の見積り EAC = {0}（VAC = {1}）', rsD(eac), rsD(vac)),
+        const lks = ['sv', 'cv', 'sv', 'cv', 'eac', 'eac', 'eac', '', 'eac2'];
+        const lrows = rows.map((r, i) => (lks[i] ? lkRow(lks[i], r) : r));
+        const ansN = el('span', {}, el('span', { 'data-lk': 'sv', tabindex: '0', text: sch }), ', ', el('span', { 'data-lk': 'cv', tabindex: '0', text: bud }));
+        return { ans: ansN, sub: '(SPI = ' + rsD(spi) + ', CPI = ' + rsD(cpi) + ')', note: TF('Forecast at completion EAC = {0} (VAC = {1})', '完成時の見積り EAC = {0}（VAC = {1}）', rsD(eac), rsD(vac)),
           steps: [TF('SV = {0} − {1} = {2}; CV = {0} − {3} = {4}', 'SV = {0} − {1} = {2}、CV = {0} − {3} = {4}', rs(ev), rs(pv), rs(sv), rs(ac), rs(cv)), TF('SPI = {0} ÷ {1} = {2}; CPI = {0} ÷ {3} = {4}', 'SPI = {0} ÷ {1} = {2}、CPI = {0} ÷ {3} = {4}', rs(ev), rs(pv), rsD(spi), rs(ac), rsD(cpi)), TF('EAC = {0} ÷ {1} = {2}', 'EAC = {0} ÷ {1} = {2}', rs(bac), rsD(cpi), rsD(eac))],
-          blocks: [chart([], { bars: [[0.5, num(pv), 40, 'b'], [1.5, num(ev), 40, 'a'], [2.5, num(ac), 40, 'c']], x0: 0, x1: 3, y0: 0, y1: Math.max(num(pv), num(ev), num(ac)) * 1.15, xl: 'PV · EV · AC', aria: 'PV, EV, AC' }), table([T('Measure', '指標'), T('Value', '値')], rows)],
-          answer: 'SPI ' + rsD(spi) + ', CPI ' + rsD(cpi) + ', EAC ' + rsD(eac) };
+          blocks: [evmDraw({ bac, pvL, evL, acL, eac, spi: num(spi), sv, cv }), table([T('Measure', '指標'), T('Value', '値')], lrows)],
+          answer: 'SPI ' + rsD(spi) + ', CPI ' + rsD(cpi) + ', EAC ' + rsD(eac), table: { head: [T('Measure', '指標'), T('Value', '値')], rows, title: 'EVM' } };
       } },
     { k: 'fp', label: T('Function points', 'ファンクションポイント'),
       fields: [['x', T('Counts a line: type, low, average, high (EI EO EQ ILF EIF)', '1 行に種類と 低・中・高 の個数（EI EO EQ ILF EIF）'), 'EI 3 2 1\nEO 2 3 0\nEQ 4 1 0\nILF 2 1 0\nEIF 1 0 0', { multi: true, rows: 5 }],
@@ -563,20 +884,20 @@
       hint: T('Unadjusted FP = Σ count × weight (IFPUG: EI 3/4/6, EO 4/5/7, EQ 3/4/6, ILF 7/10/15, EIF 5/7/10 for low/average/high). The value adjustment factor VAF = 0.65 + 0.01 × the total degree of influence of the 14 characteristics (each 0–5); FP = UFP × VAF.', '未調整 FP = Σ 個数 × 重み（IFPUG：低・中・高で EI 3/4/6、EO 4/5/7、EQ 3/4/6、ILF 7/10/15、EIF 5/7/10）。調整係数 VAF = 0.65 + 0.01 × 14 の一般システム特性の影響度の合計（各 0〜5）、FP = UFP × VAF。'),
       input: (v) => H.oneLine(v.x),
       compute: async (v) => {
-        let ufp = 0; const rows = [], terms = [];
+        let ufp = 0; const rows = [], terms = [], subT = {}, lks = [];
         for (const [i, l] of H.lines(v.x, 20).entries()) {
           const t = l.split(/\s+/); let ty = t[0].toUpperCase(); if (FP_NAMES[t[0]]) ty = FP_NAMES[t[0]];
           if (!FP_W[ty]) throw SetErr('Line {0}: the type is EI, EO, EQ, ILF or EIF', '{0} 行目：種類は EI・EO・EQ・ILF・EIF です', i + 1);
           const c = t.slice(1).map((x) => Number(numIn(x, ty, { int: true, min: 0, max: 100000 })));
           if (!c.length || c.length > 3) throw SetErr('Line {0}: one to three counts (low, average, high)', '{0} 行目：個数は 1〜3 個（低・中・高）', i + 1);
           while (c.length < 3) c.push(0);
-          const sub_ = c.reduce((s, x, j) => s + x * FP_W[ty][j], 0); ufp += sub_;
+          const sub_ = c.reduce((s, x, j) => s + x * FP_W[ty][j], 0); ufp += sub_; subT[ty] = (subT[ty] || 0) + sub_; lks.push('fp' + ty);
           rows.push([ty].concat(c.map((x, j) => x + ' × ' + FP_W[ty][j]), [String(sub_)]));
           terms.push(ty + ' ' + sub_);
         }
         if (!rows.length) return null;
         const steps = [TF('UFP = {0} = {1}', 'UFP = {0} = {1}', terms.join(' + '), ufp)];
-        let fp = R(BigInt(ufp)), note = '';
+        let fp = R(BigInt(ufp)), note = '', vafR = null;
         if (opt(v.tdi)) {
           const parts = rList(v.tdi, T('Degree of influence', '影響度'), 14);
           if (parts.length !== 1 && parts.length !== 14) throw SetErr('The total (0–70) or the 14 values', '合計（0〜70）か 14 個の値です');
@@ -584,11 +905,13 @@
           const tdi = parts.reduce(add, ZERO);
           if (num(tdi) < 0 || num(tdi) > 70) throw SetErr('The total degree of influence is 0 to 70', '影響度の合計は 0〜70 です');
           const vaf = add(R(65n, 100n), div(tdi, R(100n)));
-          fp = mul(fp, vaf);
+          fp = mul(fp, vaf); vafR = vaf;
           steps.push(TF('VAF = 0.65 + 0.01 × {0} = {1}; FP = {2} × {1} = {3}', 'VAF = 0.65 + 0.01 × {0} = {1}、FP = {2} × {1} = {3}', rs(tdi), rs(vaf), ufp, rs(fp)));
         }
         if (opt(v.prod)) { const pr = rIn(v.prod, T('Productivity', '生産性'), { pos: true }); note = TF('Effort {0} ÷ {1} = {2} person-months', '工数 {0} ÷ {1} = {2} 人月', rs(fp), rs(pr), rsD(div(fp, pr))); steps.push(note); }
-        return { ans: 'FP = ' + rs(fp), sub: '(UFP = ' + ufp + ')', note, steps, blocks: [table([T('Type', '種類'), T('Low', '低'), T('Average', '中'), T('High', '高'), T('Subtotal', '小計')], rows)], answer: 'FP = ' + rs(fp) + ' (UFP ' + ufp + ')' };
+        const head = [T('Type', '種類'), T('Low', '低'), T('Average', '中'), T('High', '高'), T('Subtotal', '小計')];
+        return { ans: el('span', { 'data-lk': 'fpA', tabindex: '0', text: 'FP = ' + rs(fp) }), sub: '(UFP = ' + ufp + ')', note, steps, blocks: [fpDraw(subT, ufp, vafR, fp), table(head, rows.map((r, i) => lkRow(lks[i], r)))],
+          answer: 'FP = ' + rs(fp) + ' (UFP ' + ufp + ')', table: { head, rows, title: T('Function points', 'ファンクションポイント') } };
       } },
     { k: 'cocomo', label: 'COCOMO',
       fields: [['kloc', T('Size (KLOC, thousands of lines)', '規模（KLOC、千行）'), '32', {}], ['mode', T('Kind of project', 'プロジェクトの種類'), 'org', { pick: [['org', T('Organic', '組織型')], ['semi', T('Semi-detached', '半組込み型')], ['emb', T('Embedded', '組込み型')]] }], ['eaf', T('Effort multiplier EAF (1 = basic)', '工数乗数 EAF（1 = 基本）'), '1', {}]],
@@ -654,18 +977,26 @@
         if (!opt(v.c) || !opt(v.n)) return null;
         const c = rIn(v.c, T('Cost', '取得価額'), { pos: true }), n = Number(numIn(v.n, T('Life', '耐用年数'), { int: true, min: 1, max: 100 })), sal = rIn(v.sal || '0', T('Salvage', '残存価額'), { min: 0 });
         if (cmp(sal, c) > 0) throw SetErr('The salvage value is more than the cost', '残存価額が取得価額より大きいです');
-        const rows = []; let bv = c, cum = ZERO; const steps = [];
-        const rate = v.m === 'db' ? (opt(v.r) ? rIn(v.r, T('Rate', '償却率'), { pos: true, max: 1 }) : R(2n, BigInt(n))) : null;
-        for (let y = 1; y <= n; y++) {
-          let dpr = v.m === 'sl' ? div(sub(c, sal), R(BigInt(n))) : mul(bv, rate);
-          if (v.m === 'db' && (y === n || cmp(sub(bv, dpr), sal) < 0)) dpr = sub(bv, sal);
-          const start = bv; bv = sub(bv, dpr); cum = add(cum, dpr);
-          rows.push([String(y), rsD(start), rsD(dpr), rsD(cum), rsD(bv)]);
-          if (y <= 2) steps.push(v.m === 'sl' ? TF('Year {0}: ({1} − {2}) ÷ {3} = {4}', '{0} 年目：({1} − {2}) ÷ {3} = {4}', y, rs(c), rs(sal), n, rsD(dpr)) : TF('Year {0}: {1} × {2} = {3}', '{0} 年目：{1} × {2} = {3}', y, rsD(start), rs(rate), rsD(dpr)));
-          if (bv.n === sal.n && bv.d === sal.d && y < n && v.m === 'db') { for (let z = y + 1; z <= n; z++) rows.push([String(z), rsD(bv), '0', rsD(cum), rsD(bv)]); break; }
-        }
-        return { ans: TF('Year 1: {0}', '1 年目：{0}', rows[0][2]), sub: v.m === 'db' ? TF('(rate {0})', '（償却率 {0}）', rs(rate)) : TF('(each year, {0} years)', '（毎年、{0} 年）', n), steps,
-          blocks: [table([T('Year', '年'), T('Book value at the start', '期首帳簿価額'), T('Depreciation', '償却額'), T('Total', '累計'), T('Book value at the end', '期末帳簿価額')], rows)],
+        const rate = opt(v.r) ? rIn(v.r, T('Rate', '償却率'), { pos: true, max: 1 }) : R(2n, BigInt(n));
+        // the schedule of a method: for each year the book value at the start, the depreciation, the total so far, the book value at the end
+        const sched = (m) => {
+          const out = []; let bv = c, cum = ZERO;
+          for (let y = 1; y <= n; y++) {
+            let dpr = m === 'sl' ? div(sub(c, sal), R(BigInt(n))) : mul(bv, rate);
+            if (m === 'db' && (y === n || cmp(sub(bv, dpr), sal) < 0)) dpr = sub(bv, sal);
+            const st = bv; bv = sub(bv, dpr); cum = add(cum, dpr);
+            out.push({ s: st, d: dpr, c: cum, e: bv });
+          }
+          return out;
+        };
+        const S1 = sched('sl'), S2 = sched('db'), mine = v.m === 'db' ? S2 : S1, other = v.m === 'db' ? S1 : S2;
+        const rows = mine.map((r, i) => [String(i + 1), rsD(r.s), rsD(r.d), rsD(r.c), rsD(r.e)]);
+        const steps = mine.slice(0, 2).map((r, i) => (v.m === 'sl' ? TF('Year {0}: ({1} − {2}) ÷ {3} = {4}', '{0} 年目：({1} − {2}) ÷ {3} = {4}', i + 1, rs(c), rs(sal), n, rsD(r.d)) : TF('Year {0}: {1} × {2} = {3}', '{0} 年目：{1} × {2} = {3}', i + 1, rsD(r.s), rs(rate), rsD(r.d))));
+        const oth = v.m === 'db' ? T('Straight-line', '定額法') : T('Declining balance', '定率法') + ' (' + rs(rate) + ')';
+        const note = TF('For comparison in the chart: {0}, year 1: {1}', '図の比較：{0}、1 年目 {1}', oth, rsD(other[0].d));
+        const head = [T('Year', '年'), T('Book value at the start', '期首帳簿価額'), T('Depreciation', '償却額'), T('Total', '累計'), T('Book value at the end', '期末帳簿価額')];
+        return { ans: el('span', { 'data-lk': 'y1', tabindex: '0', text: TF('Year 1: {0}', '1 年目：{0}', rows[0][2]) }), sub: v.m === 'db' ? TF('(rate {0})', '（償却率 {0}）', rs(rate)) : TF('(each year, {0} years)', '（毎年、{0} 年）', n), steps, note,
+          blocks: [depDraw(c, n, sal, S1, S2, v.m === 'db' ? 'db' : 'sl'), table(head, rows.map((r, i) => lkRow('y' + (i + 1), r)))],
           answer: (v.m === 'sl' ? T('Straight-line', '定額法') : T('Declining balance', '定率法')) + ': ' + rows.map((r) => r[2]).join(LJ()), table: { head: [T('Year', '年'), T('Start', '期首'), T('Depreciation', '償却額'), T('Total', '累計'), T('End', '期末')], rows, title: T('Depreciation', '減価償却') } };
       } },
     { k: 'npv', label: 'NPV, IRR',

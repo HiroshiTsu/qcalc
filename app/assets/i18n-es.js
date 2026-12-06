@@ -13,6 +13,31 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.0.0 item 20 diagrams
+    "Normal distribution of the whole time": "Distribución normal del tiempo total",
+    "Drag to set the due time": "Arrastre para fijar el plazo",
+    "The tasks: optimistic, most likely and pessimistic times": "Las tareas: tiempos optimista, más probable y pesimista",
+    "optimistic to pessimistic": "optimista a pesimista",
+    "most likely": "más probable",
+    "Earned value chart": "Gráfico del valor ganado",
+    "plan": "plan",
+    "forecast": "previsión",
+    "ahead, under budget": "adelantado, bajo presupuesto",
+    "behind, over budget": "atrasado, sobre presupuesto",
+    "Time: today = 1; the plan as if PV grew evenly to BAC": "Tiempo: hoy = 1; el plan como si el PV creciera de forma uniforme hasta el BAC",
+    "Today, enlarged": "Hoy, ampliado",
+    "Book value and depreciation": "Valor contable y depreciación",
+    "Year {0}": "Año {0}",
+    "year": "año",
+    "Bars: depreciation each year · lines: book value at the end of the year": "Barras: depreciación de cada año · líneas: valor contable al final del año",
+    "Function points by type": "Puntos de función por tipo",
+    "Unadjusted UFP = {0}": "Sin ajustar UFP = {0}",
+    "Adjusted FP = {0} × {1} = {2}": "Ajustados FP = {0} × {1} = {2}",
+    "Monthly reports": "Informes mensuales",
+    "SV = EV − PV (negative: behind schedule), CV = EV − AC (negative: over budget); SPI = EV ÷ PV, CPI = EV ÷ AC (below 1: worse). Forecast at completion EAC = BAC ÷ CPI (the same efficiency to the end); ETC = EAC − AC; VAC = BAC − EAC; TCPI = (BAC − EV) ÷ (BAC − AC) (the efficiency needed from now). PV, EV and AC can also be lists, a cumulative value for each period: PV to the planned end, EV and AC up to today.": "SV = EV − PV (negativo: retraso), CV = EV − AC (negativo: sobrecoste); SPI = EV ÷ PV, CPI = EV ÷ AC (por debajo de 1: peor). Previsión al terminar EAC = BAC ÷ CPI (la misma eficiencia hasta el final); ETC = EAC − AC; VAC = BAC − EAC; TCPI = (BAC − EV) ÷ (BAC − AC) (la eficiencia necesaria desde ahora). PV, EV y AC también pueden ser listas, un valor acumulado por período: PV hasta el final previsto, EV y AC hasta hoy.",
+    "EV and AC need as many values (one for each period up to today)": "EV y AC necesitan el mismo número de valores (uno por período hasta hoy)",
+    "PV needs at least as many values as EV (up to today, then the plan)": "PV necesita al menos tantos valores como EV (hasta hoy y luego el plan)",
+    "For comparison in the chart: {0}, year 1: {1}": "Para comparar en el gráfico: {0}, año 1: {1}",
     // 2.0.0 item 22 it-ml
     "A square matrix is needed: as many columns as rows": "Se necesita una matriz cuadrada: tantas columnas como filas",
     "The counts must be whole numbers 0 or more": "Los recuentos deben ser enteros de 0 o más",

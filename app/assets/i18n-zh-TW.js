@@ -2,6 +2,31 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.0.0 item 20 diagrams
+    "Normal distribution of the whole time": "全體時間的常態分布",
+    "Drag to set the due time": "拖曳以設定期限",
+    "The tasks: optimistic, most likely and pessimistic times": "各作業的樂觀值・最可能值・悲觀值",
+    "optimistic to pessimistic": "樂觀值〜悲觀值",
+    "most likely": "最可能值",
+    "Earned value chart": "實獲值圖",
+    "plan": "計畫",
+    "forecast": "預測",
+    "ahead, under budget": "超前・節省",
+    "behind, over budget": "落後・超支",
+    "Time: today = 1; the plan as if PV grew evenly to BAC": "時間：今天 = 1，計畫以 PV 等速增加到 BAC 計",
+    "Today, enlarged": "今天的部分放大",
+    "Book value and depreciation": "帳面價值與折舊額",
+    "Year {0}": "第 {0} 年",
+    "year": "年",
+    "Bars: depreciation each year · lines: book value at the end of the year": "長條：每年的折舊額・線：期末帳面價值",
+    "Function points by type": "依類型的功能點",
+    "Unadjusted UFP = {0}": "未調整 UFP = {0}",
+    "Adjusted FP = {0} × {1} = {2}": "調整後 FP = {0} × {1} = {2}",
+    "Monthly reports": "每月報告",
+    "SV = EV − PV (negative: behind schedule), CV = EV − AC (negative: over budget); SPI = EV ÷ PV, CPI = EV ÷ AC (below 1: worse). Forecast at completion EAC = BAC ÷ CPI (the same efficiency to the end); ETC = EAC − AC; VAC = BAC − EAC; TCPI = (BAC − EV) ÷ (BAC − AC) (the efficiency needed from now). PV, EV and AC can also be lists, a cumulative value for each period: PV to the planned end, EV and AC up to today.": "SV = EV − PV（負表示進度落後），CV = EV − AC（負表示成本超支），SPI = EV ÷ PV，CPI = EV ÷ AC（小於 1 表示較差）。完工預估 EAC = BAC ÷ CPI（以相同效率到最後），ETC = EAC − AC，VAC = BAC − EAC，TCPI = (BAC − EV) ÷ (BAC − AC)（今後所需的效率）。PV、EV、AC 也可以列出各期的累計值：PV 到計畫結束，EV 與 AC 到今天。",
+    "EV and AC need as many values (one for each period up to today)": "EV 與 AC 的值數須相同（到今天為止每期 1 個）",
+    "PV needs at least as many values as EV (up to today, then the plan)": "PV 的值數須不少於 EV（到今天，之後為計畫）",
+    "For comparison in the chart: {0}, year 1: {1}": "圖中比較：{0}，第 1 年 {1}",
     // 2.0.0 item 22 it-ml
     "A square matrix is needed: as many columns as rows": "請用方陣（行與列數相同）",
     "The counts must be whole numbers 0 or more": "筆數須為 0 以上的整數",

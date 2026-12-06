@@ -1,6 +1,31 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.0.0 item 20 diagrams
+    "Normal distribution of the whole time": "Distribusi normal waktu total",
+    "Drag to set the due time": "Seret untuk menetapkan tenggat",
+    "The tasks: optimistic, most likely and pessimistic times": "Tugas: waktu optimis, paling mungkin, dan pesimis",
+    "optimistic to pessimistic": "optimis sampai pesimis",
+    "most likely": "paling mungkin",
+    "Earned value chart": "Grafik nilai hasil",
+    "plan": "rencana",
+    "forecast": "prakiraan",
+    "ahead, under budget": "lebih cepat, di bawah anggaran",
+    "behind, over budget": "terlambat, melebihi anggaran",
+    "Time: today = 1; the plan as if PV grew evenly to BAC": "Waktu: hari ini = 1; rencana seolah PV naik merata sampai BAC",
+    "Today, enlarged": "Hari ini, diperbesar",
+    "Book value and depreciation": "Nilai buku dan penyusutan",
+    "Year {0}": "Tahun {0}",
+    "year": "tahun",
+    "Bars: depreciation each year · lines: book value at the end of the year": "Batang: penyusutan tiap tahun · garis: nilai buku akhir tahun",
+    "Function points by type": "Titik fungsi per jenis",
+    "Unadjusted UFP = {0}": "Belum disesuaikan UFP = {0}",
+    "Adjusted FP = {0} × {1} = {2}": "Disesuaikan FP = {0} × {1} = {2}",
+    "Monthly reports": "Laporan bulanan",
+    "SV = EV − PV (negative: behind schedule), CV = EV − AC (negative: over budget); SPI = EV ÷ PV, CPI = EV ÷ AC (below 1: worse). Forecast at completion EAC = BAC ÷ CPI (the same efficiency to the end); ETC = EAC − AC; VAC = BAC − EAC; TCPI = (BAC − EV) ÷ (BAC − AC) (the efficiency needed from now). PV, EV and AC can also be lists, a cumulative value for each period: PV to the planned end, EV and AC up to today.": "SV = EV − PV (negatif: terlambat), CV = EV − AC (negatif: melebihi anggaran); SPI = EV ÷ PV, CPI = EV ÷ AC (di bawah 1: lebih buruk). Prakiraan saat selesai EAC = BAC ÷ CPI (efisiensi sama sampai akhir); ETC = EAC − AC; VAC = BAC − EAC; TCPI = (BAC − EV) ÷ (BAC − AC) (efisiensi yang diperlukan mulai sekarang). PV, EV, dan AC juga boleh berupa daftar, satu nilai kumulatif per periode: PV sampai akhir rencana, EV dan AC sampai hari ini.",
+    "EV and AC need as many values (one for each period up to today)": "EV dan AC perlu jumlah nilai yang sama (satu per periode sampai hari ini)",
+    "PV needs at least as many values as EV (up to today, then the plan)": "PV perlu nilai setidaknya sebanyak EV (sampai hari ini, lalu rencana)",
+    "For comparison in the chart: {0}, year 1: {1}": "Sebagai pembanding di grafik: {0}, tahun 1: {1}",
     // 2.0.0 item 22 it-ml
     "A square matrix is needed: as many columns as rows": "Perlu matriks persegi: jumlah kolom sama dengan baris",
     "The counts must be whole numbers 0 or more": "Jumlah harus bilangan bulat 0 atau lebih",

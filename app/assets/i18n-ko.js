@@ -1,6 +1,31 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.0.0 item 20 diagrams
+    "Normal distribution of the whole time": "전체 시간의 정규 분포",
+    "Drag to set the due time": "끌어서 기한을 정하세요",
+    "The tasks: optimistic, most likely and pessimistic times": "작업별 낙관치·최빈치·비관치",
+    "optimistic to pessimistic": "낙관치~비관치",
+    "most likely": "최빈치",
+    "Earned value chart": "EVM 그래프",
+    "plan": "계획",
+    "forecast": "전망",
+    "ahead, under budget": "앞섬·절약",
+    "behind, over budget": "늦음·초과",
+    "Time: today = 1; the plan as if PV grew evenly to BAC": "시간: 오늘 = 1, 계획은 PV가 BAC까지 일정하게 늘어난다고 본 경우",
+    "Today, enlarged": "오늘 부분을 확대",
+    "Book value and depreciation": "장부가액과 상각액",
+    "Year {0}": "{0}년째",
+    "year": "년",
+    "Bars: depreciation each year · lines: book value at the end of the year": "막대: 해마다의 상각액 · 선: 기말 장부가액",
+    "Function points by type": "유형별 기능 점수",
+    "Unadjusted UFP = {0}": "미조정 UFP = {0}",
+    "Adjusted FP = {0} × {1} = {2}": "조정 후 FP = {0} × {1} = {2}",
+    "Monthly reports": "월별 보고",
+    "SV = EV − PV (negative: behind schedule), CV = EV − AC (negative: over budget); SPI = EV ÷ PV, CPI = EV ÷ AC (below 1: worse). Forecast at completion EAC = BAC ÷ CPI (the same efficiency to the end); ETC = EAC − AC; VAC = BAC − EAC; TCPI = (BAC − EV) ÷ (BAC − AC) (the efficiency needed from now). PV, EV and AC can also be lists, a cumulative value for each period: PV to the planned end, EV and AC up to today.": "SV = EV − PV(음수면 일정 지연), CV = EV − AC(음수면 비용 초과), SPI = EV ÷ PV, CPI = EV ÷ AC(1 미만이면 나쁨). 완료 시 예측 EAC = BAC ÷ CPI(같은 효율이 끝까지 이어질 때), ETC = EAC − AC, VAC = BAC − EAC, TCPI = (BAC − EV) ÷ (BAC − AC)(앞으로 필요한 효율). PV·EV·AC는 기간별 누계 값을 나열해도 됩니다: PV는 계획 끝까지, EV와 AC는 오늘까지.",
+    "EV and AC need as many values (one for each period up to today)": "EV와 AC의 값 수를 맞추세요(오늘까지 기간마다 1개)",
+    "PV needs at least as many values as EV (up to today, then the plan)": "PV의 값은 EV 이상의 수로 하세요(오늘까지, 그 뒤는 계획)",
+    "For comparison in the chart: {0}, year 1: {1}": "그래프의 비교: {0}, 1년째 {1}",
     // 2.0.0 item 22 it-ml
     "A square matrix is needed: as many columns as rows": "정사각 행렬로 하세요(행과 열의 수를 같게)",
     "The counts must be whole numbers 0 or more": "건수는 0 이상의 정수입니다",
