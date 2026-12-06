@@ -69,6 +69,8 @@ public class MainActivity extends Activity {
     private static final int REQUEST_OPEN = 2;
     /** (1.21.0) Android's file picker for "Read data…" in More settings: a data file of QCalc (NotesImport.readBackup). */
     private static final int REQUEST_OPEN_BACKUP = 3;
+    /** (2.0.0, group 4) Android's file picker for "Open a file…" of the CAD tool: a drawing or a model (CadImport). */
+    private static final int REQUEST_OPEN_CAD = 4;
     /** File names the page may suggest for a saved file (QCalc-history-20261112.csv). */
     private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,99}");
     private static final int MAX_SAVE = 16 * 1024 * 1024;
@@ -807,6 +809,22 @@ public class MainActivity extends Activity {
                     givePageEvent(NotesImport.readBackup(MainActivity.this, picked));
                 }
             }, "qalc-backup").start();
+            return;
+        }
+        if (requestCode == REQUEST_OPEN_CAD) {
+            // (2.0.0) "Open a file…" of the CAD tool: the file read on a background thread (64 MB at most) and kept for the page,
+            // which takes it in parts (CadImport)
+            final Uri picked = resultCode == RESULT_OK && data != null ? data.getData() : null;
+            if (picked == null) {
+                givePageEvent("{\"event\":\"cadfile\",\"cancelled\":true}");
+                return;
+            }
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    givePageEvent(CadImport.read(MainActivity.this, picked));
+                }
+            }, "qalc-cad").start();
             return;
         }
         if (requestCode != REQUEST_SAVE) return;
@@ -1582,6 +1600,37 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        /**
+         * (2.0.0, group 4) "Open a file…" of the CAD tool: Android's file picker for one file (no permission); what is read is
+         * announced by a "cadfile" event and taken by the page with {@link #cadPart} (CadImport).
+         */
+        @JavascriptInterface
+        public void openCadFile() {
+            onUi("openCadFile", new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivityForResult(CadImport.pickerIntent(), REQUEST_OPEN_CAD);
+                    } catch (RuntimeException e) {
+                        // no file picker (ActivityNotFoundException), or the system refused
+                        sendEvent(CadImport.error("read", null));
+                    }
+                }
+            });
+        }
+
+        /** (2.0.0) Part k of the CAD file read last, in Base64 ("" when there is none). */
+        @JavascriptInterface
+        public String cadPart(int k) {
+            return CadImport.part(k);
+        }
+
+        /** (2.0.0) The CAD file read last is let go. */
+        @JavascriptInterface
+        public void cadDone() {
+            CadImport.done();
         }
 
         /**

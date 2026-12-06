@@ -1,6 +1,15 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    // 2.0.0 item 31: CAD Pro and files from the phone
+    "A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).": "Teste grátis da ferramenta CAD, só uma vez. Termina quando você fecha a ferramenta (arquivos CSV continuam QCalc Pro).",
+    "The values are measured on the file as it is drawn.": "Os valores são medidos no arquivo como ele está desenhado.",
+    "A free trial of the CAD tool, once only. It ends when you close the tool.": "Teste grátis da ferramenta CAD, só uma vez. Termina quando você fecha a ferramenta.",
+    "The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature": "O teste grátis da ferramenta CAD terminou. Abrir e medir arquivos CAD é um recurso do QCalc Pro",
+    "Reading… {0} of {1} MB": "Lendo… {0} de {1} MB",
+    "The CAD tool can be tried once for free: Tools → CAD drawings and models": "A ferramenta CAD pode ser testada grátis uma vez: Ferramentas → Desenhos e modelos CAD",
+    "Open the drawings and 3D models of your work, and measure them": "Abra os desenhos e modelos 3D do seu trabalho e meça-os",
+    "Open DXF, SVG, STL, OBJ and PLY files; cut them and measure distances, diameters, areas, volume and weight": "Abrir arquivos DXF, SVG, STL, OBJ e PLY; cortá-los e medir distâncias, diâmetros, áreas, volume e peso",
     // 2.0.0 item 30: measuring title
     "Measuring": "Medir",
     // 2.0.0 item 30: CAD measuring
@@ -82,7 +91,7 @@
     "Where the cut is": "Posição do corte",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "Desenhos e modelos CAD",
-    "Open DXF and SVG drawings: layers, units, zoom": "Abrir desenhos DXF e SVG: camadas, unidades, zoom",
+    "Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring": "Abrir arquivos DXF, SVG, STL, OBJ e PLY: camadas, 3D, cortes, medição",
     "The drawing": "O desenho",
     "This DXF is binary: save it again as an ASCII DXF": "Este DXF é binário: salve-o de novo como DXF ASCII",
     "This DXF could not be read (a broken file?)": "Não foi possível ler este DXF (arquivo danificado?)",

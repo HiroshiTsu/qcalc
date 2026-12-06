@@ -322,10 +322,13 @@
       A.tapButton({ class: 'chip cad-sample', 'data-s': 'part', text: T('A part (STL)', '部品（STL）') }, () => sample('part')));
     const info = el('div', { class: 'cad-info', 'aria-live': 'polite' }), msg = el('div', { class: 'cad-msg', role: 'alert' });
     const area = el('div', { class: 'cad-area' });
-    p.body.append(el('div', { class: 'cad-top' }, open, ex), msg, info, area,
+    const trial = el('div', { class: 'try3d-row cad-trial', role: 'note', hidden: !A.trialOn() }, el('span', { class: 'try3d-i', 'aria-hidden': 'true', text: '🎁' }),
+      el('span', { text: T('A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります（CSV は QCalc Pro）') }));
+    p.body.append(trial, el('div', { class: 'cad-top' }, open, ex), msg, info, area,
+      A.cautionLine(T('The values are measured on the file as it is drawn.', 'ファイルに描かれたとおりに測った値です。')),
       el('div', { class: 'form-hint cad-hint', text: T('DXF (lines, circles, arcs, polylines, splines, texts, dimensions, blocks, layers) and SVG drawings. Drag to move, pinch or use the wheel to zoom, tap twice to see all. The units come from the file ($INSUNITS of a DXF, the size of an SVG); choose others when the file has none.', 'DXF（線・円・円弧・ポリライン・スプライン・文字・寸法・ブロック・レイヤー）と SVG の図面。ドラッグで移動、ピンチかホイールで拡大・縮小、2 回タップで全体。単位はファイルから（DXF の $INSUNITS、SVG の大きさ）。ファイルにないときは選べます。') }),
       el('div', { class: 'form-hint cad-hint', text: T('STL, OBJ and PLY models open in the 3D view: turn and zoom them with the fingers, and cut them with “Section”.', 'STL・OBJ・PLY のモデルは 3D の画面で開きます。指で回したり拡大したりでき、「断面」で切って見られます。') }));
-    S.ui = { info, msg, area };
+    S.ui = { info, msg, area, trial };
   }
   function showError(x) { if (!S.ui) return; S.ui.msg.textContent = errText(x); S.ui.msg.hidden = false; }
   // a file read: bytes and its name
@@ -442,7 +445,7 @@
       if (!extra) {
         Md.vals = valuesBox(doc, () => { if (S.vals && S.doc === doc) S.vals.redraw(); });
         Md.meas = measure3d(Md, doc);
-        extra = el('div', { class: 'cad-extra' }, Md.meas.whole(), Md.vals);
+        extra = el('div', { class: 'cad-extra' }, Md.meas.whole(), Md.vals, A.cautionLine(T('The values are measured on the file as it is drawn.', 'ファイルに描かれたとおりに測った値です。')));
       }
       return extra;
     };
@@ -1122,12 +1125,17 @@
       A = api;
       const p = A.panel('cad', T('CAD drawings and models', 'CAD の図面とモデル'), (pp) => build(pp));
       S.p = p;
+      // (the free trial: said at the top while it lasts, and over when the tool is closed)
+      p.onClose = () => A.cadClosed();
+      if (S.ui) S.ui.trial.hidden = !A.trialOn();
       if (arg && arg.sample) sample(arg.sample);
       else if (S.view) requestAnimationFrame(() => S.view.draw());
       return p;
     },
     load: (name, bytes) => load(name, bytes),
     error: (x) => showError(x),
+    // (a file being taken from the phone in parts: how much)
+    progress: (t) => { if (S.ui) { S.ui.msg.textContent = ''; S.ui.msg.hidden = true; S.ui.info.textContent = t; } },
     _: { readSvg, pathPts, parseTransform, bbox, clipMesh, plateStl, state: S }
   };
 })();

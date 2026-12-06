@@ -1,6 +1,15 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.0.0 item 31: CAD Pro and files from the phone
+    "A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).": "Uji coba gratis alat CAD, hanya sekali. Berakhir saat Anda menutup alat (berkas CSV tetap QCalc Pro).",
+    "The values are measured on the file as it is drawn.": "Nilai diukur pada berkas sebagaimana digambar.",
+    "A free trial of the CAD tool, once only. It ends when you close the tool.": "Uji coba gratis alat CAD, hanya sekali. Berakhir saat Anda menutup alat.",
+    "The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature": "Uji coba gratis alat CAD telah berakhir. Membuka dan mengukur berkas CAD adalah fitur QCalc Pro",
+    "Reading… {0} of {1} MB": "Membaca… {0} dari {1} MB",
+    "The CAD tool can be tried once for free: Tools → CAD drawings and models": "Alat CAD dapat dicoba gratis sekali: Alat → Gambar dan model CAD",
+    "Open the drawings and 3D models of your work, and measure them": "Buka gambar dan model 3D pekerjaan Anda, lalu ukur",
+    "Open DXF, SVG, STL, OBJ and PLY files; cut them and measure distances, diameters, areas, volume and weight": "Buka berkas DXF, SVG, STL, OBJ, dan PLY; potong dan ukur jarak, diameter, luas, volume, dan berat",
     // 2.0.0 item 30: measuring title
     "Measuring": "Mengukur",
     // 2.0.0 item 30: CAD measuring
@@ -82,7 +91,7 @@
     "Where the cut is": "Letak potongan",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "Gambar dan model CAD",
-    "Open DXF and SVG drawings: layers, units, zoom": "Buka gambar DXF dan SVG: lapisan, satuan, zoom",
+    "Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring": "Buka berkas DXF, SVG, STL, OBJ, dan PLY: lapisan, 3D, potongan, pengukuran",
     "The drawing": "Gambarnya",
     "This DXF is binary: save it again as an ASCII DXF": "DXF ini biner: simpan ulang sebagai DXF ASCII",
     "This DXF could not be read (a broken file?)": "DXF ini tidak dapat dibaca (berkas rusak?)",

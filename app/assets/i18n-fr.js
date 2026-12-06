@@ -1,6 +1,15 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // 2.0.0 item 31: CAD Pro and files from the phone
+    "A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).": "Essai gratuit de l’outil CAO, une seule fois. Il se termine quand vous fermez l’outil (les fichiers CSV restent QCalc Pro).",
+    "The values are measured on the file as it is drawn.": "Les valeurs sont mesurées sur le fichier tel qu’il est dessiné.",
+    "A free trial of the CAD tool, once only. It ends when you close the tool.": "Essai gratuit de l’outil CAO, une seule fois. Il se termine quand vous fermez l’outil.",
+    "The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature": "L’essai gratuit de l’outil CAO est terminé. Ouvrir et mesurer des fichiers CAO est une fonction de QCalc Pro",
+    "Reading… {0} of {1} MB": "Lecture… {0} sur {1} Mo",
+    "The CAD tool can be tried once for free: Tools → CAD drawings and models": "L’outil CAO peut être essayé gratuitement une fois : Outils → Plans et modèles CAO",
+    "Open the drawings and 3D models of your work, and measure them": "Ouvrez les plans et modèles 3D de votre travail, et mesurez-les",
+    "Open DXF, SVG, STL, OBJ and PLY files; cut them and measure distances, diameters, areas, volume and weight": "Ouvrir des fichiers DXF, SVG, STL, OBJ et PLY ; les couper et mesurer distances, diamètres, aires, volume et poids",
     // 2.0.0 item 30: measuring title
     "Measuring": "Mesurer",
     // 2.0.0 item 30: CAD measuring
@@ -82,7 +91,7 @@
     "Where the cut is": "Position de la coupe",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "Plans et modèles CAO",
-    "Open DXF and SVG drawings: layers, units, zoom": "Ouvrir des plans DXF et SVG : calques, unités, zoom",
+    "Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring": "Ouvrir des fichiers DXF, SVG, STL, OBJ et PLY : calques, 3D, coupes, mesures",
     "The drawing": "Le plan",
     "This DXF is binary: save it again as an ASCII DXF": "Ce DXF est binaire : enregistrez-le à nouveau en DXF ASCII",
     "This DXF could not be read (a broken file?)": "Ce DXF n’a pas pu être lu (fichier endommagé ?)",

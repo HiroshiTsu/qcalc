@@ -1,6 +1,15 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.0.0 item 31: CAD Pro and files from the phone
+    "A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).": "CAD 도구의 1회 한정 무료 체험입니다. 도구를 닫으면 끝납니다(CSV는 QCalc Pro).",
+    "The values are measured on the file as it is drawn.": "파일에 그려진 그대로 잰 값입니다.",
+    "A free trial of the CAD tool, once only. It ends when you close the tool.": "CAD 도구의 1회 한정 무료 체험입니다. 도구를 닫으면 끝납니다",
+    "The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature": "CAD 도구의 체험이 끝났습니다. CAD 파일을 열고 재는 것은 QCalc Pro의 기능입니다",
+    "Reading… {0} of {1} MB": "읽는 중… {1}MB 중 {0}MB",
+    "The CAD tool can be tried once for free: Tools → CAD drawings and models": "CAD 도구는 1회 무료로 체험할 수 있습니다(도구 → CAD 도면과 모델)",
+    "Open the drawings and 3D models of your work, and measure them": "업무용 도면과 3D 모델을 열고 치수나 부피를 잴 수 있습니다",
+    "Open DXF, SVG, STL, OBJ and PLY files; cut them and measure distances, diameters, areas, volume and weight": "DXF·SVG·STL·OBJ·PLY를 열고, 단면을 보며 거리·지름·넓이·부피·무게를 잽니다",
     // 2.0.0 item 30: measuring title
     "Measuring": "재기",
     // 2.0.0 item 30: CAD measuring
@@ -82,7 +91,7 @@
     "Where the cut is": "자르는 위치",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "CAD 도면과 모델",
-    "Open DXF and SVG drawings: layers, units, zoom": "DXF·SVG 도면 열기: 레이어, 단위, 확대",
+    "Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring": "DXF·SVG·STL·OBJ·PLY 파일 열기: 레이어, 3D, 단면, 계측",
     "The drawing": "도면",
     "This DXF is binary: save it again as an ASCII DXF": "바이너리 형식의 DXF입니다. ASCII 형식의 DXF로 다시 저장하세요",
     "This DXF could not be read (a broken file?)": "이 DXF는 읽을 수 없었습니다(손상된 파일?)",

@@ -2,6 +2,15 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.0.0 item 31: CAD Pro and files from the phone
+    "A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).": "CAD 工具的一次性免費試用。關閉工具即結束（CSV 檔仍為 QCalc Pro）。",
+    "The values are measured on the file as it is drawn.": "數值是依檔案所繪製的內容量測的。",
+    "A free trial of the CAD tool, once only. It ends when you close the tool.": "CAD 工具的一次性免費試用。關閉工具即結束",
+    "The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature": "CAD 工具的試用已結束。開啟並量測 CAD 檔是 QCalc Pro 的功能",
+    "Reading… {0} of {1} MB": "讀取中… {1} MB 中的 {0} MB",
+    "The CAD tool can be tried once for free: Tools → CAD drawings and models": "CAD 工具可免費試用一次：工具 → CAD 圖面與模型",
+    "Open the drawings and 3D models of your work, and measure them": "開啟工作用的圖面與 3D 模型並量測",
+    "Open DXF, SVG, STL, OBJ and PLY files; cut them and measure distances, diameters, areas, volume and weight": "開啟 DXF、SVG、STL、OBJ、PLY 檔，查看剖面並量測距離、直徑、面積、體積、重量",
     // 2.0.0 item 30: measuring title
     "Measuring": "量測",
     // 2.0.0 item 30: CAD measuring
@@ -83,7 +92,7 @@
     "Where the cut is": "切開位置",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "CAD 圖面與模型",
-    "Open DXF and SVG drawings: layers, units, zoom": "開啟 DXF・SVG 圖面：圖層、單位、縮放",
+    "Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring": "開啟 DXF・SVG・STL・OBJ・PLY 檔：圖層、3D、剖面、量測",
     "The drawing": "圖面",
     "This DXF is binary: save it again as an ASCII DXF": "這是二進位 DXF：請另存為 ASCII DXF",
     "This DXF could not be read (a broken file?)": "無法讀取此 DXF（檔案損毀？）",

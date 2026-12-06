@@ -283,7 +283,8 @@
     profile: 'profile', stl: 'stl', share_pro: 'share', notes: 'notes', enclosed: 'area-length', tanks: 'tanks',
     revolution: 'solid', regions: 'volume-3d', sections: 'measured', history_tools: 'history', memkeys: 'memory-keys',
     cross_sections: 'cross-sections', rev_lines: 'solid', everyday: 'price', convert: 'convert', quick: 'widget', stats: 'stats', stats_fit: 'stats', trading: 'margin', notes_table: 'notes-table', physics_own: 'physics', practice_print: 'practice',
-    rpn: 'rpn', prog: 'programmer' // ((1.22.0, 6 and 7))
+    rpn: 'rpn', prog: 'programmer', // ((1.22.0, 6 and 7))
+    cad: 'cad' // ((2.0.0, group 4) the CAD tool's section of the manual)
   };
   const FORM_HELP = { int: 'calculus', diff: 'calculus', lim: 'calculus', sum: 'calculus', prod: 'calculus', dsolve: 'calculus', subst: 'calculus', solve: 'equations', mat: 'matrices' };
   // every id the app links to (for the test of the links; '' is the top of the manual)
@@ -700,6 +701,7 @@
     practice_print: 'pro', // practice problems: 10 problems and their answers printed for a class, or saved as a PDF (1.18 ⑤; practising, hints, steps and the problems asked again are free): Pro
     rpn: 'pro',            // ((1.22.0, 7) RPN: Pro as proposed (work: the habit of the HP calculators of engineers and finance) — the owner's choice
     prog: 'free',          // ((1.22.0, 6) the programmer's page of keys (Bits) and its band: free for now, as study (Information, IT exams) — the owner's choice
+    cad: 'pro',            // ((2.0.0, group 4) the CAD tool: DXF, SVG, STL, OBJ and PLY read, cut and measured: Pro, tried once for free as 3D is (the owner's spec; cadOk)
     notes: 'pro'           // calculation notes: the second memo and more, and saving them as text or CSV (1.12 D5): Pro; the first memo, copying and sharing it are free
   };
   // the test page only (dev.js): a gate can be set to 'pro' to try the Pro sheet (qalc.dev.gates)
@@ -719,11 +721,12 @@
   // features keep their own gates. Whether it was used is kept on this phone only (qalc.try3d: the day; installing
   // again may give it again). The test builds reset it in the Pro panel.
   const TRY3D = { on: false, used: false };
+  const TRYCAD = { on: false }; // ((2.0.0) the free trial of the CAD tool (cadOk, below): its models may be seen in 3D while it lasts
   function try3dLeft() {
     if (!proOffered() || hasPro() || TRY3D.on) return false;
     return !store.get('qalc.try3d', '');
   }
-  function can3d() { return hasPro() || TRY3D.on; }
+  function can3d() { return hasPro() || TRY3D.on || (TRYCAD.on && !!(Q3.model && Q3.model.k === 'cad')); }
   // ((1.17.0, item 8) the line of the Pro panel and of the Pro sheet while the trial is left)
   const TRY3D_LINE = () => tr('The 3D graphs can be tried once for free: ⟳ 3D in a graph, or “View in 3D” of the shapes', '3D グラフは 1 回無料で試せます（グラフの「⟳ 3D」や、図形の「3D で見る」から）');
   // (a door that opens the 3D view only after more work, which may still fail: whether it may open)
@@ -750,6 +753,27 @@
     return true;
   }
   function showTry3d() { if (Q3.tryRow) Q3.tryRow.hidden = !TRY3D.on; }
+  // ((2.0.0, group 4) the CAD tool once for free, as 3D (the owner's spec: CAD の取り込みと計測は Pro、3D と同じく 1 回だけ無料で試せる). Who has
+  // no Pro, in a build that sells it, can open the tool once: it says so when it opens (a toast, and a line at the top of the tool), the 3D
+  // view of its models is part of it, and when the tool is closed the trial is over and the Pro sheet follows. Kept on this phone only
+  // (qalc.trycad: the day). CSV files and the notes as a table keep their own gates.
+  function trycadLeft() { return proOffered() && !hasPro() && !TRYCAD.on && !store.get('qalc.trycad', ''); }
+  function cadOk() {
+    if (hasPro() || TRYCAD.on) return true;
+    if (trycadLeft()) {
+      TRYCAD.on = true;
+      store.set('qalc.trycad', new Date().toISOString().slice(0, 10));
+      setTimeout(() => toast(tr('A free trial of the CAD tool, once only. It ends when you close the tool.', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります'), 6000), 300);
+      return true;
+    }
+    proPrompt(trf('{0} is a QCalc Pro feature', '{0}は QCalc Pro の機能です', PRO_INFO().cad[1]), 'cad');
+    return false;
+  }
+  function endTrycad() {
+    if (!TRYCAD.on) return;
+    TRYCAD.on = false;
+    setTimeout(() => proPrompt(tr('The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature', 'CAD の道具のお試しは終わりました。CAD ファイルを開いて測るのは QCalc Pro の機能です'), 'cad'), 400);
+  }
   // the 3D view was left (back to 2D, the graph closed): the end of a trial; with Pro, after a look of 10 s or more, a
   // moment for the review sheet (In-App Review, below)
   function left3d() {
@@ -3753,6 +3777,7 @@
     if (ev.event === 'quick') { quickAnswer(ev); return; }
     if (ev.event === 'import') { importArrived(ev); return; } // (1.15.0: calculation notes read in)
     if (ev.event === 'backupfile') { backupArrived(ev); return; } // ((1.21.0) a data file read in: "Read data…")
+    if (ev.event === 'cadfile') { cadArrived(ev); return; } // ((2.0.0, item 31) a file for the CAD tool read by the phone
     if (ev.event !== 'ans') return;
     const h = sessionEntries.get(ev.id);
     if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
@@ -26714,9 +26739,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       () => openRevolutionTool()],
     // 1.12.0 (D2, QCalc Pro): a solid from a measured profile
     // (2.0.0, group 4) CAD drawings and models
-    ['cad', 'geo', '🗂', tr('CAD drawings and models', 'CAD の図面とモデル'), tr('Open DXF and SVG drawings: layers, units, zoom', 'DXF・SVG の図面を開く：レイヤー、単位、拡大'),
-      'cad dxf svg drawing drawings plan blueprint layer layers units insunits autocad librecad jw_cad inkscape vector open file 図面 製図 CAD レイヤー 単位 ベクター ファイルを開く',
-      () => openCAD()],
+    // ((2.0.0, items 28–31) its gate is the tool's own: QCalc Pro, tried once for free (cadOk); the key 'cad_tool' is not a gate)
+    ['cad', 'geo', '🗂', tr('CAD drawings and models', 'CAD の図面とモデル'), tr('Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring', 'DXF・SVG・STL・OBJ・PLY を開く：レイヤー、3D、断面、計測'),
+      'cad dxf svg stl obj ply mesh model 3d drawing drawings plan blueprint layer layers units insunits autocad librecad jw_cad inkscape fusion freecad blender 3d printer vector open file measure measuring distance diameter hole area volume weight section cut 図面 製図 CAD レイヤー 単位 ベクター ファイルを開く 3D モデル メッシュ 3D プリンター 計測 寸法 距離 直径 穴 面積 体積 重さ 断面',
+      () => openCAD(), 'cad_tool'],
     ['profile', 'geo', '🏺', tr('Solid from a profile', '輪郭から回転体'), tr('Positions and diameters along an axis: volume, capacity, weight, surface', '軸に沿った位置と直径から：体積・容量・重さ・表面積'),
       'profile solid revolution turned part shaft vase pot cup capacity weight lathe pottery shrinkage 輪郭 回転体 旋盤 軸 段付き 花瓶 壺 コップ 器 容量 重さ 陶芸 収縮 りんかく Profil Drehteil Welle Vase Topf Volumen Gewicht Töpfern Schwindung perfil pieza torneada eje jarrón vasija capacidad peso cerámica contracción profil pièce tournée arbre vase pot capacité poids poterie retrait 윤곽 회전체 선반 축 꽃병 도자기 용량 무게 수축 輪廓 旋轉體 車床 軸 花瓶 陶藝 容量 重量 收縮',
       () => openProfileTool()],
@@ -26869,14 +26895,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       view3d: (link) => openSolid3d(Object.assign({ gated: true }, link)), colors: modelColors, redraw3d: () => requestDraw3d(), turning: () => !!Q3.turning,
       // ((2.0.0, item 30) a value measured: its sheet (into the input field, kept in the history with a note, copied); the materials
       resultSheet, copyText, densities: () => DENSITIES, density: pfDensity,
+      // ((2.0.0, item 31) the trial of the tool: going on (a line at its top), and ended when the tool is closed; the note of the tools whose
+      // results may be used for work (design, construction)
+      trialOn: () => TRYCAD.on, cadClosed: () => endTrycad(), cautionLine,
       toMemoTable: async (head, rows, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' }); } };
   }
   function openCAD(arg) {
+    if (!cadOk()) return Promise.resolve(null);
     return loadCAD().then((Q) => Q.open(cadApi(), arg)).catch((e) => { try { console.error('cad.js', e); } catch (e2) { } toast(tr('Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   // a CAD file chosen: in the browser (and the test page) the browser's picker; the bytes go to cad.js
   let cadPicker = null;
   function pickCad() {
+    // ((2.0.0, item 31) on the phone: Android's file picker, as the calculation notes open a file (no permission); the file comes as the
+    // event "cadfile" and is taken in parts (cadArrived)
+    if (window.QalcNative && QalcNative.openCadFile) { try { QalcNative.openCadFile(); } catch (e) { if (window.QCAD) window.QCAD.error({ code: 'read' }); } return; }
     if (!cadPicker) {
       cadPicker = el('input', { type: 'file', accept: '.dxf,.svg,.stl,.obj,.ply,.dwg,.step,.stp,.iges,.igs', hidden: '', 'aria-hidden': 'true' });
       cadPicker.addEventListener('change', async () => {
@@ -26891,6 +26924,35 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       document.body.append(cadPicker);
     }
     cadPicker.click();
+  }
+  // ((2.0.0, item 31) a file for the CAD tool read by the phone (CadImport): its parts taken one by one (Base64 of 1 MB each), a part a
+  // moment so that the screen goes on (the tool says how much is read), then given to the tool; the phone lets its bytes go
+  let cadSeq = 0;
+  async function cadArrived(ev) {
+    if (!ev || ev.cancelled) return;
+    const Q = await loadCAD().catch(() => null);
+    if (!Q) return;
+    if (ev.error) { Q.error({ code: ev.error === 'too-big' ? 'too-big' : 'read' }); return; }
+    const size = Number(ev.size), parts = Number(ev.parts), my = ++cadSeq;
+    if (!(size > 0) || !(parts > 0) || size > 64 * 1024 * 1024 || !window.QalcNative || !QalcNative.cadPart) { Q.error({ code: 'read' }); return; }
+    let bytes;
+    try { bytes = new Uint8Array(size); } catch (e) { Q.error({ code: 'too-big' }); return; }
+    let at = 0;
+    for (let k = 0; k < parts; k++) {
+      if (my !== cadSeq) return;
+      Q.progress(trf('Reading… {0} of {1} MB', '読み込み中… {1} MB のうち {0} MB', Math.round(at / 1048576), Math.max(1, Math.round(size / 1048576))));
+      await new Promise((r) => setTimeout(r, 0));
+      let b64 = '';
+      try { b64 = String(QalcNative.cadPart(k) || ''); } catch (e) { b64 = ''; }
+      let bin = '';
+      try { bin = b64 ? atob(b64) : ''; } catch (e) { bin = ''; }
+      if (!bin || at + bin.length > size) { try { QalcNative.cadDone(); } catch (e) { } Q.error({ code: 'read' }); return; }
+      for (let i = 0; i < bin.length; i++) bytes[at + i] = bin.charCodeAt(i);
+      at += bin.length;
+    }
+    try { QalcNative.cadDone(); } catch (e) { }
+    if (at !== size) { Q.error({ code: 'read' }); return; }
+    Q.load(String(ev.name || 'file').slice(0, 200), bytes);
   }
   // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
   // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
@@ -29199,6 +29261,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (1.12.0, H) how the feature is used: its section of the user manual
         tapButton({ class: 'linkish pro-how', text: tr('How to use ›', '使い方 ›'), 'aria-label': tr('How to use ›', '使い方 ›') + ' ' + info[1] }, () => { closeSheet(null); openManual(PRO_HELP[key] || 'pro'); }))));
     if (try3dLeft()) sh.append(el('div', { class: 'pro-try', text: TRY3D_LINE() })); // ((1.17.0, item 8) the 3D graphs can still be tried once)
+    if (key === 'cad' && trycadLeft()) sh.append(el('div', { class: 'pro-try', text: tr('The CAD tool can be tried once for free: Tools → CAD drawings and models', 'CAD の道具は 1 回無料で試せます（道具 → CAD の図面とモデル）') }));
     sh.append(el('div', { class: 'pro-sheet-note', text: tr('One purchase unlocks every Pro feature, also those of later updates. No subscription, no ads.', '1 回の購入で、すべての Pro 機能が使えます（今後増える機能も）。サブスクリプションも広告もありません。') }));
     const done = (k) => closeSheet(k);
     if (PRO.state === 'pending') sh.append(el('div', { class: 'form-hint', text: tr('Your payment is being processed. QCalc Pro will be unlocked when it is complete.', '支払いの手続き中です。完了すると QCalc Pro が使えるようになります。') }));
@@ -29275,6 +29338,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     practice_print: tr('Print practice problems and their answers for a class, or save them as a PDF', '練習問題と答えを授業用に印刷できます（PDF にも保存できます）'),
     trading: tr('See the price of a margin call before it comes, and size a trade to the loss you allow', '追証になる株価を前もって知り、許す損失に合わせて株数を決められます'),
     notes_table: tr('Lists with a column worked out (amount = qty × price), totals and averages, and CSV files', '列を式で計算する表（金額 = 数量 × 単価）と合計・平均、CSV の読み書き'),
+    cad: tr('Open the drawings and 3D models of your work, and measure them', '仕事の図面や 3D モデルを開いて、寸法や体積を測れます'),
     rpn: tr('Calculate with ENTER and a stack, as on the calculators of engineers', 'エンジニアの電卓のように、ENTER とスタックで計算できます') // ((1.22.0, 7) found by the full suite of 12-06: no line until then)
   });
   // the features that PRO_GATES can make Pro: icon, name, what it gives
@@ -29305,12 +29369,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     trading: ['🛡', tr('Margin and position sizing', '信用取引と建玉の計算'), tr('The maintenance ratio and the margin-call price, the shares from a stop with risk:reward, the interest and lending fee by the day', '委託保証金維持率と追証の株価、損切りからの株数とリスクリワード、金利・貸株料の日割り')],
     stats_fit: ['📈', tr('Regression curves', '回帰曲線'), tr('For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')],
     physics_own: ['⚛', tr('Your own physics formulas', '自分の物理の公式'), tr('Save the formulas you write (F = m a) in the list of physics formulas; using one once is free', '自分で書いた公式（F = m a など）を物理の公式の一覧に保存できます（1 回使うだけなら無料）')],
+    cad: ['🗂', tr('CAD drawings and models', 'CAD の図面とモデル'), tr('Open DXF, SVG, STL, OBJ and PLY files; cut them and measure distances, diameters, areas, volume and weight', 'DXF・SVG・STL・OBJ・PLY を開き、断面を見て、距離・直径・面積・体積・重さを測る')],
     practice_print: ['🖨', tr('Practice sheets for a class', '授業用の練習プリント'), tr('10 problems of the unit and level you choose, with room to work, and their answers on a page of their own; Android\'s printing can also save them as a PDF', '選んだ単元と難しさの 10 問を、解く場所つきで印刷します。答えは別のページです。Android の印刷で PDF にも保存できます')],
   });
   // the Pro features (the Pro panel): the fixed ones, the tools set to 'pro', and those still to come
   // ((1.17.0, item 8 of the list, the owner's choice of 11-29 00:30) the Pro features in the order of those most people use:
   // the 3D graphs first, high precision last (it was first)
-  const PRO_ORDER = ['3d', 'skins', 'notes', 'notes_table', 'trading', 'stats_fit', 'physics_own', 'practice_print', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'share_pro', 'sliders3d', 'rpn', 'precision']; // ((1.22.0, 7) RPN before high precision, which stays last)
+  const PRO_ORDER = ['3d', 'skins', 'notes', 'notes_table', 'trading', 'stats_fit', 'physics_own', 'practice_print', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'cad', 'share_pro', 'sliders3d', 'rpn', 'precision']; // ((1.22.0, 7) RPN before high precision, which stays last)
   function proFeatures() {
     const info = PRO_INFO();
     const gated = Object.keys(PRO_GATES).filter((k) => PRO_GATES[k] === 'pro' && info[k]).map((k) => info[k].concat([k]));
@@ -29330,6 +29395,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     tank_heads: '<path d="M7 7h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 7z"/><path d="M2.6 13.5h18.8"/>',
     profile: '<path d="M9 3h6M10 3c0 3-4 5-4 10s2 8 6 8 6-3 6-8-4-7-4-10"/><path d="M12 2v20" stroke-dasharray="2 2"/>',
     stl: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+    cad: '<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><circle cx="12" cy="12" r="3"/><path d="M3.5 21h17M3.5 20v2M20.5 20v2M7 9h0M17 15h0"/>',
     share_pro: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.2l5 2.8-5 2.8z"/><path d="M3 8.5h2M3 15.5h2M19 8.5h2M19 15.5h2"/>',
     notes: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',
     future: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',

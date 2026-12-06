@@ -1,6 +1,15 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.0.0 item 31: CAD Pro and files from the phone
+    "A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).": "Kostenloser Test des CAD-Werkzeugs, nur einmal. Er endet, wenn Sie das Werkzeug schließen (CSV-Dateien bleiben QCalc Pro).",
+    "The values are measured on the file as it is drawn.": "Die Werte sind an der Datei gemessen, so wie sie gezeichnet ist.",
+    "A free trial of the CAD tool, once only. It ends when you close the tool.": "Kostenloser Test des CAD-Werkzeugs, nur einmal. Er endet, wenn Sie das Werkzeug schließen.",
+    "The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature": "Der kostenlose Test des CAD-Werkzeugs ist vorbei. CAD-Dateien öffnen und messen ist eine Funktion von QCalc Pro",
+    "Reading… {0} of {1} MB": "Wird gelesen … {0} von {1} MB",
+    "The CAD tool can be tried once for free: Tools → CAD drawings and models": "Das CAD-Werkzeug kann einmal kostenlos getestet werden: Werkzeuge → CAD-Zeichnungen und -Modelle",
+    "Open the drawings and 3D models of your work, and measure them": "Öffnen Sie die Zeichnungen und 3D-Modelle Ihrer Arbeit und messen Sie sie",
+    "Open DXF, SVG, STL, OBJ and PLY files; cut them and measure distances, diameters, areas, volume and weight": "DXF-, SVG-, STL-, OBJ- und PLY-Dateien öffnen; aufschneiden und Abstände, Durchmesser, Flächen, Volumen und Gewicht messen",
     // 2.0.0 item 30: measuring title
     "Measuring": "Messen",
     // 2.0.0 item 30: CAD measuring
@@ -82,7 +91,7 @@
     "Where the cut is": "Lage des Schnitts",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "CAD-Zeichnungen und -Modelle",
-    "Open DXF and SVG drawings: layers, units, zoom": "DXF- und SVG-Zeichnungen öffnen: Ebenen, Einheiten, Zoom",
+    "Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring": "DXF-, SVG-, STL-, OBJ- und PLY-Dateien öffnen: Ebenen, 3D, Schnitte, Messen",
     "The drawing": "Die Zeichnung",
     "This DXF is binary: save it again as an ASCII DXF": "Diese DXF ist binär: speichern Sie sie als ASCII-DXF neu",
     "This DXF could not be read (a broken file?)": "Diese DXF konnte nicht gelesen werden (beschädigte Datei?)",
