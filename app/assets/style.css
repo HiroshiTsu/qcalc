@@ -3225,3 +3225,22 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-bigo-l { fill: none; stroke-width: 1.8; }
 .it-bigo-l.c0 { stroke: #9e9e9e; } .it-bigo-l.c1 { stroke: #00897b; } .it-bigo-l.c2 { stroke: #1e88e5; } .it-bigo-l.c3 { stroke: #3949ab; }
 .it-bigo-l.c4 { stroke: #8e24aa; } .it-bigo-l.c5 { stroke: #d81b60; } .it-bigo-l.c6 { stroke: #f4511e; } .it-bigo-l.c7 { stroke: #6d4c41; }
+/* (item 17) small charts and the tree of Bayes */
+.it-chart { display: block; max-width: 100%; height: auto; font: 11px system-ui, sans-serif; }
+.it-ch-ax { stroke: var(--muted); stroke-width: 1; }
+.it-ch-t { fill: var(--muted); font-size: 10px; }
+.it-ch-t2 { fill: var(--text); font-size: 12px; font-weight: 600; }
+.it-ch-h { stroke: var(--muted); stroke-dasharray: 4 3; }
+.it-ch-h.lim { stroke: var(--danger); }
+.it-ch-l { fill: none; stroke-width: 2; }
+.it-ch-d { stroke: none; }
+.it-ch-d.bad { fill: var(--danger) !important; r: 4.5; }
+.it-ch-l.c0, .it-ch-d.c0 { stroke: #1e88e5; fill: #1e88e5; } .it-ch-l.c0 { fill: none; }
+.it-ch-l.c2, .it-ch-d.c2 { stroke: #1e88e5; fill: #1e88e5; } .it-ch-l.c2 { fill: none; }
+.it-ch-l.c4, .it-ch-d.c4 { stroke: #8e24aa; fill: #8e24aa; } .it-ch-l.c4 { fill: none; }
+.it-ch-l.c5 { stroke: var(--danger); stroke-dasharray: 3 3; }
+.it-ch-l.c6, .it-ch-d.c6 { stroke: #f4511e; fill: #f4511e; } .it-ch-l.c6 { fill: none; }
+.it-bt2-n { fill: var(--surface-2); stroke: var(--line); }
+.it-bt2-n.hit { fill: var(--accent-soft); stroke: var(--accent); }
+.it-bt2-n.hit2 { fill: #fff3e0; stroke: #ef6c00; }
+:root.dark .it-bt2-n.hit2 { fill: #3e2a12; }
