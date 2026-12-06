@@ -1601,8 +1601,10 @@
       if (A0.F.has(q)) gq.append(svg('circle', { cx: x, cy: y, r: r - 4, class: 'it-a-c2' }));
       // (a Moore machine: the output of the state under its name, A/0)
       if (A0.sub && A0.sub.has(q)) {
-        gq.append(svg('text', { x, y: y - 1, class: 'it-a-n', 'text-anchor': 'middle' }, clipT(q, 4)));
-        gq.append(svg('text', { x, y: y + 12, class: 'it-a-o', 'text-anchor': 'middle' }, '/' + clipT(A0.sub.get(q), 3)));
+        // (names and outputs of words smaller, up to 6 and 5 letters: green /go, yellow /slow)
+        const nq = Array.from(q).length, ov = A0.sub.get(q), no = Array.from(ov).length + 1;
+        gq.append(svg('text', { x, y: y - 1, class: 'it-a-n', 'text-anchor': 'middle', style: nq <= 3 ? null : nq <= 4 ? 'font-size:11.5px' : 'font-size:10px' }, clipT(q, 6)));
+        gq.append(svg('text', { x, y: y + 12, class: 'it-a-o', 'text-anchor': 'middle', style: no <= 4 ? null : 'font-size:9px' }, '/' + clipT(ov, 5)));
       } else { const nq = Array.from(q).length; gq.append(svg('text', { x, y: y + (nq <= 4 ? 5 : 4), class: 'it-a-n', 'text-anchor': 'middle', style: nq <= 3 ? null : nq <= 4 ? 'font-size:12px' : 'font-size:10.5px' }, clipT(q, 6))); }
       gq.append(svg('title', {}, q));
       s.append(gq);
