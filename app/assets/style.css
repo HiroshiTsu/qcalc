@@ -3413,3 +3413,16 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-b0 { color: var(--muted); }
 .it-swatch { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); margin: 6px 0; }
 .it-sw-big { font-size: 22px; font-weight: 600; }
+/* (2.0.0, group 3, item 24) test design */
+.it-td-seg.ok { fill: #e3f2e6; stroke: #2e7d32; stroke-width: 1; }
+.it-td-seg.ng { fill: #fdecea; stroke: var(--danger); stroke-width: 1; stroke-dasharray: 3 2; }
+:root.dark .it-td-seg.ok { fill: #1b3a1f; stroke: #66bb6a; }
+:root.dark .it-td-seg.ng { fill: #3a1f24; }
+.it-td-segt { fill: var(--text); font-size: 10px; }
+.it-td-edge { stroke: var(--muted); stroke-width: 1; }
+.it-td-dot.ok { fill: #2e7d32; } .it-td-dot.ng { fill: var(--danger); }
+:root.dark .it-td-dot.ok { fill: #66bb6a; }
+.it-td-c { stroke: var(--surface); stroke-width: .6; }
+.it-td-c.a0 { fill: #1e88e5; } .it-td-c.a1 { fill: #2e7d32; } .it-td-c.a2 { fill: #ef6c00; } .it-td-c.a3 { fill: #8e24aa; } .it-td-c.a4 { fill: #00796b; } .it-td-c.a5 { fill: #c2185b; }
+.it-td-c.miss { fill: var(--surface-2); stroke: var(--muted); stroke-dasharray: 2 2; }
+.it-td-c.clash { fill: var(--danger); }
