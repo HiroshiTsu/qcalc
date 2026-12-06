@@ -1,6 +1,18 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 3) the answers used again
+    "Use the answer": "Utiliser la réponse",
+    "To the notes": "Vers les notes",
+    "Sets": "Ensembles",
+    "Simplified": "Simplifié",
+    "Finite automaton": "Automate fini",
+    "find": "chercher",
+    "{0} of {1} lines match": "{0} lignes sur {1} correspondent",
+    "Sequential machine": "Machine séquentielle",
+    "Open in the tool": "Ouvrir dans l’outil",
+    "Copy the answer": "Copier la réponse",
+    "Copy what was put in": "Copier ce qui a été saisi",
     // (2.0.0, the review of 12-06, 1) regular expressions, part 2
     "Phone number": "Numéro de téléphone",
     "Postal code": "Code postal",

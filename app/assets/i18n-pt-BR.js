@@ -1,6 +1,18 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 3) the answers used again
+    "Use the answer": "Usar a resposta",
+    "To the notes": "Para as notas",
+    "Sets": "Conjuntos",
+    "Simplified": "Simplificado",
+    "Finite automaton": "Autômato finito",
+    "find": "procurar",
+    "{0} of {1} lines match": "{0} de {1} linhas correspondem",
+    "Sequential machine": "Máquina sequencial",
+    "Open in the tool": "Abrir na ferramenta",
+    "Copy the answer": "Copiar a resposta",
+    "Copy what was put in": "Copiar o que foi digitado",
     // (2.0.0, the review of 12-06, 1) regular expressions, part 2
     "Phone number": "Número de telefone",
     "Postal code": "Código postal",

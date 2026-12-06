@@ -73,6 +73,22 @@
     return el('div', { class: 'it-codebox' }, chips, box, copy);
   }
   const msgEl = () => el('div', { class: 'geo-msg it-msg', role: 'alert' });
+  // (the review of 12-06, 3) beside every answer: Copy, Keep in the history (a line with the tool's mark, what was put in and the answer; a
+  // tap on it opens the tool so), To the notes; a table also as a table, into the notes as a table and as a CSV file (Pro, as elsewhere)
+  function answerBar(o) {
+    const b = (label, f) => A.tapButton({ class: 'chip it-abtn', type: 'button', text: label }, f);
+    const ans = () => (o.answer ? o.answer() : o.text());
+    const row = el('div', { class: 'it-abar', role: 'group', 'aria-label': T('Use the answer', '答えを使う') },
+      b(T('Copy', 'コピー'), () => { A.copyText(o.text()); A.toast(T('Copied', 'コピーしました'), 1200); }),
+      b(T('Keep in the history', '履歴に残す'), () => A.keepLine({ tool: o.tool, input: o.input(), answer: ans(), state: o.state() })),
+      b(T('To the notes', '計算メモへ'), () => A.toMemo((o.memo ? o.memo() : ['# ' + o.input(), '# = ' + ans()]).map((l) => String(l).replace(/\n/g, ' ')), o.title || '')));
+    if (o.table) row.append(
+      b(T('Copy as a table', '表としてコピー'), () => { const t = o.table(); A.copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); A.toast(T('Copied', 'コピーしました'), 1200); }),
+      b(T('Into the notes as a table', '計算メモの表へ') + A.proMark('notes_table'), () => { const t = o.table(); A.toMemoTable(t.head, t.rows, t.title || ''); }),
+      b(T('Save as CSV', 'CSV で保存') + A.proMark('tables'), () => { const t = o.table(); A.saveTableCsv({ head: t.head, rows: t.rows, name: t.name || o.tool, title: t.title || '' }); }));
+    return row;
+  }
+  const oneLine = (t) => String(t).split('\n').map((x) => x.trim()).filter(Boolean).join('; ');
   const svgNS = 'http://www.w3.org/2000/svg';
   function svg(tag, attrs, ...kids) {
     const e = document.createElementNS(svgNS, tag);
@@ -519,7 +535,7 @@
     ];
   }
   window.QIT._.sets = { setParse, setEval, setDefs, setText, setShow, setRegion, setPointwise, setNames, setCode, mkSet, parseElems };
-  tools.sets = function () {
+  tools.sets = function (arg) {
     const p = toolPanel('sets', T('Sets and Venn diagrams', '集合とベン図'), (p) => {
       const sv = kept('sets') || {};
       const [rDefs, inDefs] = field(T('Sets (one a line)', '集合（1 行に 1 つ）'), sv.defs !== undefined ? sv.defs : 'U = {1..10}\nA = {1, 2, 3, 4, 5}\nB = {2, 4, 6, 8}\nC = {3, 6, 9}', { multi: true, rows: 4 });
@@ -541,7 +557,8 @@
           tree = setParse(inEx.value);
           v = setEval(tree, D.defs, steps);
         } catch (e) { msg.textContent = errText(e); return; }
-        out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, setDom(tree)), el('span', { class: 'it-ans-eq', text: ' = ' }), el('span', { class: 'it-ans-v', text: setText(v) }))));
+        out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, setDom(tree)), el('span', { class: 'it-ans-eq', text: ' = ' }), el('span', { class: 'it-ans-v', text: setText(v) }))),
+          answerBar({ tool: 'sets', input: () => inEx.value.trim() + '  (' + oneLine(inDefs.value) + ')', text: () => inEx.value.trim() + ' = ' + setText(v), answer: () => setText(v), state: () => ({ defs: inDefs.value, ex: inEx.value }), title: T('Sets', '集合') }));
         if (isSet(v)) out.append(el('div', { class: 'it-note', text: TF('{0} elements', '要素の数：{0}', v.set.size) }));
         if (setUniverse(D.defs).made && JSON.stringify(tree).indexOf('"c"') >= 0) out.append(el('div', { class: 'it-note', text: T('There is no U: the complement is taken in the union of the sets above', 'U がないので、補集合は上の集合すべての和集合の中で考えました') }));
         const names = setNames(tree).filter((n) => n !== 'U');
@@ -555,8 +572,9 @@
         ['(A ∪ B) ∩ C', { ex: '(A ∪ B) ∩ C' }], ['A Δ B', { ex: 'A Δ B' }], ['(A ∩ B)ᶜ', { ex: '(A ∩ B)ᶜ' }], ['|A ∪ B|', { ex: '|A ∪ B|' }], ['P({a, b, c})', { ex: 'P({a, b, c})' }], ['3 ∈ A ∩ C', { ex: '3 ∈ A ∩ C' }]
       ], (v) => { inEx.value = v.ex; run(); }), rDefs, rEx, signs, msg, out, hint));
       p.run = run;
+      p.setState = (st) => { if (st.defs !== undefined) inDefs.value = st.defs; if (st.ex !== undefined) inEx.value = st.ex; run(); };
     });
-    p.run();
+    if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
     return p;
   };
   // ================================================================ 2. logic and truth tables
@@ -780,7 +798,7 @@
     return { w, out, bits };
   }
   window.QIT._.logic = { logParse, logEval, logTable, logVars, logShow, logCode, logBits, sortVars };
-  tools.logic = function () {
+  tools.logic = function (arg) {
     const p = toolPanel('logic', T('Logic and truth tables', '論理と真理値表'), (p) => {
       const sv = kept('logic') || {};
       const [rEx, inEx] = field(T('Expression', '式'), sv.ex !== undefined ? sv.ex : '(p → q) ∧ (q → r) → (p → r)', { ph: 'p ∧ ¬q' });
@@ -814,7 +832,10 @@
             : TF('True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length) })));
         const head = tb.vars.map((v) => ({ text: v, class: 'num' })).concat(parts.map((n) => ({ text: logShow(n), class: 'num' })), [{ text: logShow(tree), class: 'num it-final' }]);
         const rows = tb.rows.map((r) => ({ cls: r.y ? 'on' : '', cells: tb.vars.map((v) => ({ text: v01(r.env[v]), class: 'num' })).concat(parts.map((n) => ({ text: v01(logEval(n, r.env)), class: 'num' })), [{ text: v01(r.y), class: 'num it-final' }]) }));
-        out.append(block(T('Truth table', '真理値表'), table(head, rows, { cls: 'it-truth' }), el('div', { class: 'it-note', text: T('1: true, 0: false. The rows where it is true are marked.', '1：真、0：偽。真になる行に色を付けています。') })));
+        const kindT = all ? T('Always true: a tautology (true in every row)', '恒真式（トートロジー）：どの行でも真') : none ? T('Always false: a contradiction (false in every row)', '恒偽式（矛盾）：どの行でも偽') : TF('True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length);
+        out.append(block(T('Truth table', '真理値表'), table(head, rows, { cls: 'it-truth' }), el('div', { class: 'it-note', text: T('1: true, 0: false. The rows where it is true are marked.', '1：真、0：偽。真になる行に色を付けています。') }),
+          answerBar({ tool: 'logic', input: () => inEx.value.trim(), text: () => inEx.value.trim() + ': ' + kindT, answer: () => kindT, state: () => ({ ex: inEx.value, arg: inArg.value }), title: T('Truth table', '真理値表'),
+            table: () => ({ head: head.map((h) => h.text), rows: rows.map((r) => r.cells.map((c) => c.text)), title: inEx.value.trim(), name: 'truth-table' }) })));
         if (tb.vars.length >= 2 && tb.vars.length <= 3) out.append(block(T('Truth set', '真理集合'), logVenn(tree, tb.vars), el('div', { class: 'it-note', text: T('Each circle: where the variable is true. Filled: where the expression is true.', '円はその変数が真になるところ。塗った部分が式が真になるところです。') })));
         if (tree.op === 'imp') {
           const P = tree.a, Q = tree.b, N = (x) => ({ op: 'not', a: x });
@@ -847,8 +868,9 @@
         ['p → q, ¬q ⊢ ¬p', { arg: 'p → q, ¬q ⊢ ¬p' }], ['p → q, q ⊢ p', { arg: 'p → q, q ⊢ p' }], ['1011 ⊕ 0110', { ex: '1011 ⊕ 0110' }]
       ], (v) => { if (v.ex !== undefined) { inEx.value = v.ex; inArg.value = ''; } if (v.arg !== undefined) { inArg.value = v.arg; inEx.value = ''; } run(); }), rEx, signs, rArg, msg, out, hint));
       p.run = run;
+      p.setState = (st) => { if (st.ex !== undefined) inEx.value = st.ex; if (st.arg !== undefined) inArg.value = st.arg; run(); };
     });
-    p.run();
+    if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
     return p;
   };
   // the premises: split at the commas outside parentheses
@@ -1034,7 +1056,7 @@
     return s;
   }
   window.QIT._.simp = { qm, impTree, sumTree, mintermsOf, simpSteps };
-  tools.simplify = function () {
+  tools.simplify = function (arg) {
     const p = toolPanel('simplify', T('Simplifying logic: Karnaugh map', '論理式の簡略化：カルノー図'), (p) => {
       const sv = kept('simplify') || {};
       const [rEx, inEx] = field(T('Expression, or minterms', '式、または最小項'), sv.ex !== undefined ? sv.ex : 'Σm(0, 2, 5, 7, 8, 10, 13, 15)', { ph: 'AB + ĀC, Σm(1, 3) + d(0)' });
@@ -1080,6 +1102,8 @@
         out.append(block(T('Smallest sum of products', '最小の積和形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, logDom(sop)), check(okS)),
           el('div', { class: 'it-note', text: TF('{0} terms, {1} letters', '項 {0} 個、文字 {1} 個', Q.cover.length, Q.cover.reduce((s0, p) => s0 + Q.lits(p), 0)) + ' · ' + (Q.exact ? T('the smallest, by an exact search', '全探索で最小を確認') : T('found by a long search (stopped at its limit)', '探索の上限で止めた結果')) + ' · ' + T('checked on every row', '全行で確認') })));
         out.append(block(T('Smallest product of sums', '最小の和積形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, logDom(pos)), check(okP))));
+        out.children[0].append(answerBar({ tool: 'simplify', input: () => inEx.value.trim() + (mintermsOf(inEx.value) ? '  (' + vars.join(', ') + ')' : ''), text: () => logShow(sop), state: () => ({ ex: inEx.value, vars: inV.value }), title: T('Simplified', '簡略化'),
+          memo: () => ['# ' + inEx.value.trim(), '# = ' + logShow(sop), '# = ' + logShow(pos)] }));
         out.append(block(T('Canonical forms', '標準形'), table(null, [
           [T('Sum of minterms', '主加法標準形（積和標準形）'), 'Σm(' + ones.join(', ') + ')' + (dcs.length ? ' + d(' + dcs.join(', ') + ')' : '')],
           [T('Product of maxterms', '主乗法標準形（和積標準形）'), 'ΠM(' + zeros.join(', ') + ')' + (dcs.length ? ' + d(' + dcs.join(', ') + ')' : '')]])));
@@ -1104,8 +1128,9 @@
         [exam() ? 'AB + ĀC + BC' : '(A ∧ B) ∨ (¬A ∧ C) ∨ (B ∧ C)', { ex: 'AB + ĀC + BC' }], ['ΠM(0, 3, 5, 6)', { ex: 'ΠM(0, 3, 5, 6)', vars: 'A, B, C' }]
       ], (v) => { inEx.value = v.ex; if (v.vars) inV.value = v.vars; run(); }), rEx, rV, signs, msg, out, hint));
       p.run = run;
+      p.setState = (st) => { if (st.ex !== undefined) inEx.value = st.ex; if (st.vars !== undefined) inV.value = st.vars; run(); };
     });
-    p.run();
+    if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
     return p;
   };
   // ================================================================ 4. finite automata (DFA, NFA with ε)
@@ -1596,7 +1621,7 @@
     vend: '# ' + T('a drink for 150 yen: coins of 50 and 100, then push (no change given)', '150 円の飲み物：50 円玉と 100 円玉、そのあと push（おつりは出ない）') + '\nstart y0\naccept sold\ny0 coin50 y50\ny0 coin100 y100\ny50 coin50 y100\ny50 coin100 y150\ny100 coin50 y150\ny150 push sold\ny50 cancel y0\ny100 cancel y0\ny150 cancel y0',
     login: '# ' + T('a login screen: locked after two failures', 'ログイン画面：2 回失敗するとロック') + '\nstart idle\naccept home\nidle login try1\ntry1 ok home\ntry1 fail again\ntry1 timeout idle\nagain login try2\ntry2 ok home\ntry2 fail locked\ntry2 timeout idle\nhome logout idle'
   });
-  tools.automata = function () {
+  tools.automata = function (arg) {
     const p = toolPanel('automata', T('Finite automata (DFA, NFA)', '有限オートマトン（DFA・NFA）'), (p) => {
       const sv = kept('automata') || {};
       const [rT, inT] = field(T('Transitions (one a line)', '遷移（1 行に 1 つ）'), sv.text !== undefined ? sv.text : AUTO_EX().three, { multi: true, rows: 6 });
@@ -1611,6 +1636,10 @@
         let A0;
         try { A0 = autoParse(inT.value); } catch (e) { msg.textContent = errText(e); return; }
         out.append(autoView(p, A0, { word, onWord: (w) => { word = w; keep('automata', { text: inT.value, word }); } }));
+        const res = () => { const r = autoRun(A0, word); return r.ok ? T('Accepted', '受理する') : T('Rejected', '受理しない'); };
+        const def = autoDef(A0);
+        out.append(answerBar({ tool: 'automata', input: () => oneLine(inT.value.replace(/#.*$/gm, '')) + '  ⟵ ' + (word || 'ε'), text: () => (word || 'ε') + ': ' + res(), answer: () => (word || 'ε') + ': ' + res(), state: () => ({ text: inT.value, word }), title: T('Finite automaton', '有限オートマトン'),
+          table: () => ({ head: def.head, rows: def.rows, title: T('Transition table δ', '状態遷移表 δ'), name: 'automaton' }) }));
       }, 250);
       inT.addEventListener('input', () => { p.autoPos = new Map(); run(); });
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
@@ -1618,8 +1647,9 @@
         [T('Vending machine', '自動販売機'), { t: AUTO_EX().vend, w: 'coin50 coin100 push' }], [T('Login screen', 'ログイン画面'), { t: AUTO_EX().login, w: 'login fail login ok logout' }]
       ], (v) => { inT.value = v.t; word = v.w; p.autoPos = new Map(); run(); }), rT, msg, out, hint));
       p.run = run;
+      p.setState = (st) => { if (st.text !== undefined) inT.value = st.text; if (st.word !== undefined) word = st.word; p.autoPos = new Map(); run(); };
     });
-    p.run();
+    if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
     return p;
   };
   // ================================================================ 5. regular expressions: test, read and convert (NFA, DFA, smallest DFA, back)
@@ -2392,7 +2422,7 @@
     [T('E-mail (the shape)', 'メール（形）'), { a: '[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+', t: 'taro.yamada@example.com\nname+tag@mail.example.co.jp\nname@localhost\n@example.com', find: false }],
     ['(a|b)*abb', { a: '(a|b)*abb', t: 'abb\naabb\nbabb\nabab\nab', find: false }]
   ];
-  tools.regex = function () {
+  tools.regex = function (arg) {
     const p = toolPanel('regex', T('Regular expressions: test, read and convert', '正規表現：試す・読む・変換する'), (p) => {
       const sv = kept('regex') || {};
       const ex0 = RX_EX()[0][1];
@@ -2467,6 +2497,11 @@
               if (long) linesOut.append(el('div', { class: 'it-note', text: TF('Up to {0} characters a line: the rest is left out', '1 行は {0} 文字までです（残りは使いません）', RX_LINE) }));
             });
             if (lines.length) linesOut.append(el('div', { class: 'it-note', text: TF('{0} of {1} lines match. Tap a line to run it on the automaton.', '{1} 行のうち {0} 行が合います。行をタップするとオートマトンで動かします。', okN, lines.length) }));
+            const marks = () => lines.map((line) => (rxMatches(M, line, !find).list.length ? '✓ ' : '✗ ') + line);
+            const str2 = (cps, a, b) => (a < 0 || b < 0 ? '' : String.fromCodePoint(...cps.slice(a, b)));
+            if (lines.length) linesOut.append(answerBar({ tool: 'regex', input: () => tree.src + (find ? ' (' + T('find', '探す') + ')' : ''), text: () => [tree.src].concat(marks()).join('\n'), answer: () => TF('{0} of {1} lines match', '{1} 行のうち {0} 行が合う', okN, lines.length),
+              state: () => ({ a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find }), title: T('Regular expression', '正規表現'), memo: () => ['# ' + tree.src].concat(marks().map((l) => '# ' + l)),
+              table: all.length ? () => ({ head: [T('Line', '行'), T('Position', '位置'), T('Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1))), rows: all.slice(0, 2000).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str2(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str2(cps, m.caps[2 * g + 2], m.caps[2 * g + 3])))), title: tree.src, name: 'matches' }) : null }));
             // every match: a table (and CSV)
             if (all.length) {
               const head = [T('Line', '行'), T('Position', '位置'), T('Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1)));
@@ -2507,8 +2542,8 @@
           }
           view = autoView(p, A1, { word, noCheck: true, layout: 'layers' });
           autoOut.append(...extra, block(title, view),
-            A1.S.every((a) => Array.from(a).length === 1) && !A1.read ? A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', null, A); })
-              : L.kind === 'rx' && L.tree && rxSets(L.tree).every((s) => s.length === 1 && s[0][0] === s[0][1]) ? A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', null, A); }) : null);
+            A1.S.every((a) => Array.from(a).length === 1) && !A1.read ? A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); })
+              : L.kind === 'rx' && L.tree && rxSets(L.tree).every((s) => s.length === 1 && s[0][0] === s[0][1]) ? A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); }) : null);
           // the same language
           if (inB.value.trim()) {
             const L2 = readLang(inB.value);
@@ -2523,12 +2558,13 @@
       inA.addEventListener('input', () => { p.autoPos = new Map(); run(); });
       for (const i of [inT, inR, inB]) i.addEventListener('input', run);
       kinds(); chips();
+      p.setState = (st) => { if (st.a !== undefined) inA.value = st.a; if (st.t !== undefined) inT.value = st.t; if (st.r !== undefined) inR.value = st.r; if (st.b !== undefined) inB.value = st.b; if (st.mode) mode = st.mode; if (st.find !== undefined) find = !!st.find; kinds(); chips(); p.autoPos = new Map(); run(); };
       p.body.append(el('div', { class: 'it-tool' }, exampleRow(RX_EX(), (v) => { inA.value = v.a; inT.value = v.t; inR.value = v.r || ''; find = !!v.find; kinds(); p.autoPos = new Map(); run(); }), rA, signs, kindRow, msg, readOut,
         block(T('Try strings', '文字列で試す'), rT, linesOut), matchOut, fold(T('Replace', '置換'), !!inR.value, rR, replOut), codeOut,
         block(T('Automata', 'オートマトン'), steps, autoOut), fold(T('Compare with another expression', 'ほかの式と比べる'), !!inB.value, rB, cmpOut), hint));
       p.run = run;
     });
-    p.run();
+    if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
     return p;
   };
   // ================================================================ 6. sequential machines (Mealy, Moore)
@@ -2857,7 +2893,7 @@
     light: '# ' + T('a traffic light with a button for walkers (Moore: the lamps of each state)', '歩行者ボタンつきの信号機（ムーア型：状態ごとの灯火）') + '\nstart green\nout green go\nout yellow slow\nout red stop\nout walk walk\ngreen button yellow\ngreen timer green\nyellow timer red\nred timer walk\nwalk timer green',
     screen: '# ' + T('a login screen (Mealy: what is shown on each event)', 'ログイン画面（ミーリー型：イベントごとの表示）') + '\nstart idle\nidle login/ask auth\nauth ok/show home\nauth fail/beep idle\nauth timeout/beep idle\nhome logout/bye idle'
   });
-  tools.machines = function () {
+  tools.machines = function (arg) {
     const p = toolPanel('machines', T('Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), (p) => {
       const sv = kept('machines') || {};
       const [rT, inT] = field(T('The machine (one a line, or a table)', '機械（1 行に 1 つ、または表）'), sv.text !== undefined ? sv.text : MACH_EX().mealy, { multi: true, rows: 6 });
@@ -2871,7 +2907,11 @@
         msg.textContent = ''; out.textContent = '';
         let M;
         try { M = machParse(inT.value); } catch (e) { msg.textContent = errText(e); return; }
+        const mOut = () => machRun(M, machInputs(M, word)).outs.join(machSep(M));
+        const mRows = () => { const xs = machInputs(M, word), r = machRun(M, xs), rows = []; for (let t = 0; t < r.states.length; t++) rows.push(M.kind === 'mealy' ? (t < r.states.length - 1 ? [String(t), r.states[t], xs[t], r.outs[t], r.states[t + 1]] : null) : [String(t), r.states[t], r.outs[t], t < r.states.length - 1 ? xs[t] : '', t < r.states.length - 1 ? r.states[t + 1] : '']); return rows.filter(Boolean); };
         out.append(machView(p, M, { word, onWord: (w) => { word = w; keep('machines', { text: inT.value, word }); }, onOpen: (t) => { inT.value = t; p.machPos = new Map(); run(); inT.scrollIntoView({ block: 'nearest' }); } }));
+        out.append(answerBar({ tool: 'machines', input: () => oneLine(inT.value.replace(/#.*$/gm, '')) + '  ⟵ ' + (word || 'ε'), text: () => (word || 'ε') + ' → ' + (mOut() || '∅'), answer: () => mOut() || '∅', state: () => ({ text: inT.value, word }), title: T('Sequential machine', '順序機械'),
+          table: () => ({ head: M.kind === 'mealy' ? ['t', 'q(t)', 'x(t)', 'z(t)', 'q(t+1)'] : ['t', 'q(t)', 'z(t)', 'x(t)', 'q(t+1)'], rows: mRows(), title: T('The states, one step a row', '状態の表（1 手 1 行）'), name: 'machine' }) }));
       }, 250);
       inT.addEventListener('input', () => { p.machPos = new Map(); run(); });
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
@@ -2880,8 +2920,9 @@
         [T('Login screen', 'ログイン画面'), { t: MACH_EX().screen, w: 'login fail login ok logout' }]
       ], (v) => { inT.value = v.t; word = v.w; p.machPos = new Map(); run(); }), rT, msg, out, hint));
       p.run = run;
+      p.setState = (st) => { if (st.text !== undefined) inT.value = st.text; if (st.word !== undefined) word = st.word; p.machPos = new Map(); run(); };
     });
-    p.run();
+    if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
     return p;
   };
   // ================================================================ 7. PCM: the amount of data of sound
@@ -2919,7 +2960,7 @@
     return (ap ? '≈ ' : '') + A.groupText(A.toDisplay(s));
   }
   const PCM_EX = { cd: { f: '44.1 kHz', n: '16', ch: '2', t: '1 min', fm: '20 kHz' }, tel: { f: '8 kHz', n: '8', ch: '1', t: '1 s', fm: '3.4 kHz' }, voice: { f: '16 kHz', n: '16', ch: '1', t: '10 min', fm: '' } };
-  tools.pcm = function () {
+  tools.pcm = function (arg) {
     const p = toolPanel('pcm', T('PCM: the amount of data of sound', 'PCM（音のデータ量）'), (p) => {
       const sv = Object.assign({}, PCM_EX.cd, kept('pcm') || {});
       const [rF, inF] = field(T('Sampling frequency fs', '標本化周波数 fs'), sv.f, { ph: '44.1 kHz' });
@@ -2978,7 +3019,9 @@
             ok = Number(F) > Number(twice.v);
             thm += ' ' + (ok ? TF('{0} > 2 × {1} = {2}: the sound is kept.', '{0} > 2 × {1} = {2} なので、音は保たれます。', hz(f), hz(fm), hz(twice)) : TF('{0} ≤ 2 × {1} = {2}: too low, the high sounds turn into other sounds (aliasing).', '{0} ≤ 2 × {1} = {2} なので低すぎます。高い音は別の音になります（エイリアシング）。', hz(f), hz(fm), hz(twice)));
           }
-          out.append(block(T('Amount of data', 'データ量'), ans),
+          const pcmIn = () => inF.value + ', ' + inN.value + ' bit, ' + inC.value + ' ch, ' + inT.value + (inM.value.trim() ? ', fmax ' + inM.value : '');
+          out.append(block(T('Amount of data', 'データ量'), ans, answerBar({ tool: 'pcm', input: pcmIn, text: () => ans.textContent.replace(/\s+/g, ' ').trim(), answer: () => N(bytes) + ' B = ' + N(total) + ' bit', state: () => ({ f: inF.value, n: inN.value, ch: inC.value, t: inT.value, fm: inM.value }), title: 'PCM',
+            memo: () => ['# PCM: ' + pcmIn()].concat(steps.map((x) => '# ' + x)), table: () => ({ head: [T('Item', '項目'), T('Value', '値')], rows: [[T('Amount of data', 'データ量'), N(bytes) + ' B = ' + N(total) + ' bit']].concat(rows), title: 'PCM', name: 'pcm' }) })),
             block(T('Steps', '途中式'), el('ol', { class: 'it-steps3' }, ...steps.map((x) => el('li', { text: x })))),
             block('', table(null, rows)),
             el('div', { class: 'it-note it-thm' + (ok === false ? ' it-bad-t' : ''), text: (ok === null ? '' : ok ? '✓ ' : '✗ ') + thm }),
@@ -2991,8 +3034,9 @@
         [T('CD (1 min)', 'CD（1 分）'), PCM_EX.cd], [T('Telephone (1 s)', '電話（1 秒）'), PCM_EX.tel], [T('Voice (10 min)', '音声（10 分）'), PCM_EX.voice]
       ], (v) => { inF.value = v.f; inN.value = v.n; inC.value = v.ch; inT.value = v.t; inM.value = v.fm; run(); }), rF, rN, rC, rT, rM, msg, out, hint));
       p.run = run;
+      p.setState = (st) => { if (st.f !== undefined) inF.value = st.f; if (st.n !== undefined) inN.value = st.n; if (st.ch !== undefined) inC.value = st.ch; if (st.t !== undefined) inT.value = st.t; if (st.fm !== undefined) inM.value = st.fm; run(); };
     });
-    p.run();
+    if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
     return p;
   };
 })();

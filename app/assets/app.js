@@ -934,6 +934,8 @@
     let fixed = false;
     history = history.filter((h) => h && typeof h === 'object' && !Array.isArray(h)).filter((h) => {
       for (const k of ['expr', 'result']) if (typeof h[k] === 'number' && isFinite(h[k])) { h[k] = String(h[k]); fixed = true; }
+      // ((2.0.0) a line of a tool of IT: no expression, its input and its answer texts)
+      if (h.tool !== undefined) { if (typeof h.tool !== 'string' || typeof h.tin !== 'string' || typeof h.result !== 'string') return false; h.expr = ''; return true; }
       if (typeof h.expr !== 'string' || !h.expr.trim() || typeof h.result !== 'string') return false;
       for (const k of ['input', 'tail', 'note']) if (k in h && typeof h[k] !== 'string') { delete h[k]; fixed = true; }
       if ('n' in h && !(Number.isInteger(h.n) && h.n > 0)) { delete h.n; fixed = true; }
@@ -2576,6 +2578,7 @@
     return head + ' … ' + displayText(h.tail, /\.[\d\u202f\u2009]*$/.test(head));
   }
   function displayResult(h) {
+    if (h.tool) return h.result; // ((2.0.0) a line of a tool: its answer as the tool wrote it)
     const t = shownText(h);
     if (h.cmp) return t;
     return (h.approx && t.indexOf('≈') < 0 ? '≈ ' : '= ') + t;
@@ -5360,7 +5363,7 @@
   // where the screen shows "2 + 1/3 ≈ 2.333333333", "255" for a result shown as 0xFF), in
   // parentheses unless it is a single number or name. Returns null when it cannot be reused.
   function insertText(h) {
-    if (h.big || h.cut) return null;
+    if (h.big || h.cut || h.tool) return null; // ((2.0.0) a line of a tool of IT: its answer is text)
     // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]
     if (h.input) return wrapValue(h.input.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
     return legacyInsertText(h);
@@ -5722,9 +5725,11 @@
   // one line of the history: the expression, the result and its warnings
   function historyItem(h) {
     const res = el('div', { class: 'h-res' });
-    showResult(res, displayResult(h));
+    // ((2.0.0, the review of 12-06) a line kept by a tool of IT: its mark, what was put in and the answer, as text; a tap opens the tool)
+    if (h.tool) res.append(el('span', { class: 'h-tool-ans', text: h.result }));
+    else showResult(res, displayResult(h));
     // ((1.16.2, R3) the expression with the groups of digits of the answers, 17,400,353,377,512 / 3: only as shown)
-    const item = el('div', { class: 'h-item' + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, el('span', { class: 'wr', text: groupText(prettyExpr(toDisplay(h.expr)), true) })), res);
+    const item = el('div', { class: 'h-item' + (h.tool ? ' h-tool' : '') + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, h.tool ? el('span', { class: 'wr' }, el('span', { class: 'h-tool-ico', text: h.icon || '◆' }), el('span', { text: ' ' + clip(h.tin || '', 300) })) : el('span', { class: 'wr', text: groupText(prettyExpr(toDisplay(h.expr)), true) })), res);
     item._h = h;
     if (kept && kept.h === h) { item.hidden = true; item.classList.add('h-kept'); } // ((1.17.1) in the field for now)
     if (h.fs && h.fs !== 1) item.style.setProperty('--lfs', String(h.fs)); // (1.16.2, Z4: the size of this line)
@@ -5754,7 +5759,8 @@
       if (histSel) { toggleSelected(item); return; }
       if (target.closest('.h-more')) { historyMenu(h); return; }
       if (target.closest('.h-wv')) { openWhole(h); return; } // (1.16.3, W2)
-      if (target.closest('.h-no')) { insertResult(h, true); focusExpr(); return; } // (U1)
+      if (target.closest('.h-no')) { if (h.tool) { openToolLine(h); return; } insertResult(h, true); focusExpr(); return; } // (U1)
+      if (h.tool) { openToolLine(h); return; } // ((2.0.0) the tool, with what was put in)
       // ((1.16.2, E2) a tap on the line being edited, beside its box: the caret into the box)
       if (target.closest('.h-live')) { const c = histEdit && histEdit.cell; if (c) { try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); } } return; }
       if (target.closest('.h-expr')) startHistEdit(h); // (1.15.0: the line edited in place)
@@ -6015,7 +6021,10 @@
     if (lco) more.splice(stepJob(h) ? 1 : 0, 0, ['card', '📖 ' + trf('The math of this: {0}', 'この計算の数学：{0}', lco.t)]);
     if (mcols === 2) more.push(['m-plot', tr('Draw the rows as points (2D graph)', '各行を点としてグラフに描く（2D）')]);
     else if (mcols === 3) more.push(['m-plot', tr('Draw the rows as points (3D graph)', '各行を点としてグラフに描く（3D）')]);
-    const a = await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf(' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300), more.concat([
+    const a = h.tool ? await sheet((h.t ? fmtTime(h.t / 1000) + '\n' : '') + (h.icon || '') + ' ' + clip(h.tin || '', 300) + '\n' + clip(h.result || '', 300), [
+      ['open', tr('Open in the tool', '道具で開く'), 'accent'], ['copy-res', tr('Copy the answer', '答えをコピー')], ['copy-expr', tr('Copy what was put in', '入力をコピー')],
+      ['star', h.star ? tr('★ Unpin', '★ 固定を外す') : tr('☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('Change the note', 'メモを変える') : tr('Add a short note', 'ひとことメモ')],
+      ['del', tr('Delete this line', 'この行を削除'), 'danger']]) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf(' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300), more.concat([
       ['details', tr('Details', '詳しく見る')],
       ['whole', tr('View whole', '全体を見る')],
       ['copy-res', tr('Copy result', '結果をコピー')], ['copy-expr', tr('Copy expression', '式をコピー')],
@@ -6031,7 +6040,8 @@
       ['l-size', tr('Text size of this line', 'この行の文字の大きさ')],
       ['del', tr('Delete this line', 'この行を削除'), 'danger']
     ]));
-    if (a === 'steps') openSteps(h);
+    if (a === 'open') openToolLine(h);
+    else if (a === 'steps') openSteps(h);
     else if (a === 'card') openCard(lcard);
     else if (a === 'm-edit') openForm('mat', { matrix: mat });
     else if (a === 'm-plot') plotMatrixRows(parseMatrix(mat).rows);
@@ -6044,8 +6054,8 @@
     else if (a === 'f-table') openValueTable(fx);
     else if (a === 'details') openDetails(h);
     else if (a === 'whole') openWhole(h);
-    else if (a === 'copy-res') { copyText(copyResultText(h)); reviewMoment('copy'); } // ((1.17.0, item 2) a moment that worked: the review)
-    else if (a === 'copy-expr') copyText(h.expr);
+    else if (a === 'copy-res') { copyText(h.tool ? h.result : copyResultText(h)); reviewMoment('copy'); } // ((1.17.0, item 2) a moment that worked: the review)
+    else if (a === 'copy-expr') copyText(h.tool ? h.tin || '' : h.expr);
     else if (a === 'share-img') shareData(answerPng(h), 'image/png', 'QCalc', 'QCalc-answer');
     else if (a === 'copy-tex') { const t = latexOf(h); if (t) { copyText(t); toast(tr('Copied as LaTeX', 'LaTeX でコピーしました'), 1600); } }
     else if (a === 'edit') startHistEdit(h);
@@ -26597,8 +26607,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function itApi() {
     return { el, $, tr, trf, JA, LANG, S, store, toast, copyText, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
-      settingsChanged, engineOpts, sym: () => (S.it_sym === 'exam' || S.it_sym === 'math' ? S.it_sym : JA ? 'exam' : 'math') };
+      settingsChanged, engineOpts, keepLine: addToolLine, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
+      toMemo: async (lines, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' }); },
+      toMemoTable: async (head, rows, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' }); },
+      sym: () => (S.it_sym === 'exam' || S.it_sym === 'math' ? S.it_sym : JA ? 'exam' : 'math') };
   }
+  // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
+  // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
+  function addToolLine(o) {
+    if (histEdit) endHistEdit(true);
+    if (kept) releaseKept('clear');
+    const t = TOOLS.find((x) => x[0] === o.tool);
+    history.push({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state || null, base: 10, angle: S.angle, msgs: [], t: Date.now() });
+    history = trimHistory(history);
+    historyChanged();
+    histEl.scrollTop = histEl.scrollHeight;
+    histPinned = true;
+    toast(tr('Kept in the history', '履歴に残しました'), 1800);
+  }
+  function openToolLine(h) { openIT(h.tool, { state: h.state }); }
   function openIT(id, arg) {
     return loadIT().then((IT) => IT.open(id, arg, itApi())).catch((e) => { try { console.error('it.js', e); } catch (e2) { } toast(tr('Could not open the tool', '道具を開けませんでした'), 2500); });
   }
@@ -28744,7 +28771,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const h of history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
-      rows.push([h.t ? when(h.t) : '', cell(toDisplay(h.expr), true), cell(shown, true), decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || ''].map((x, i) => (i === 1 || i === 2 || i === 5 ? x : cell(x))).join(sep));
+      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || ''].map((x, i) => (i === 1 || i === 2 || i === 5 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }

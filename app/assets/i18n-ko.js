@@ -1,6 +1,18 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 3) the answers used again
+    "Use the answer": "답 사용",
+    "To the notes": "계산 메모로",
+    "Sets": "집합",
+    "Simplified": "간소화",
+    "Finite automaton": "유한 오토마타",
+    "find": "찾기",
+    "{0} of {1} lines match": "{1}줄 중 {0}줄이 맞음",
+    "Sequential machine": "순서 기계",
+    "Open in the tool": "도구에서 열기",
+    "Copy the answer": "답 복사",
+    "Copy what was put in": "입력 복사",
     // (2.0.0, the review of 12-06, 1) regular expressions, part 2
     "Phone number": "전화번호",
     "Postal code": "우편번호",

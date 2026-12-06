@@ -2,6 +2,18 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 3) the answers used again
+    "Use the answer": "使用答案",
+    "To the notes": "到計算筆記",
+    "Sets": "集合",
+    "Simplified": "化簡",
+    "Finite automaton": "有限自動機",
+    "find": "尋找",
+    "{0} of {1} lines match": "{1} 行中 {0} 行符合",
+    "Sequential machine": "循序機",
+    "Open in the tool": "在工具中開啟",
+    "Copy the answer": "複製答案",
+    "Copy what was put in": "複製輸入內容",
     // (2.0.0, the review of 12-06, 1) regular expressions, part 2
     "Phone number": "電話號碼",
     "Postal code": "郵遞區號",

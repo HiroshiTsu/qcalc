@@ -1,6 +1,18 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 3) the answers used again
+    "Use the answer": "Gunakan jawaban",
+    "To the notes": "Ke catatan",
+    "Sets": "Himpunan",
+    "Simplified": "Disederhanakan",
+    "Finite automaton": "Automata hingga",
+    "find": "cari",
+    "{0} of {1} lines match": "{0} dari {1} baris cocok",
+    "Sequential machine": "Mesin sekuensial",
+    "Open in the tool": "Buka di alat",
+    "Copy the answer": "Salin jawaban",
+    "Copy what was put in": "Salin masukan",
     // (2.0.0, the review of 12-06, 1) regular expressions, part 2
     "Phone number": "Nomor telepon",
     "Postal code": "Kode pos",

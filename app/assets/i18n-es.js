@@ -13,6 +13,18 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 3) the answers used again
+    "Use the answer": "Usar la respuesta",
+    "To the notes": "A las notas",
+    "Sets": "Conjuntos",
+    "Simplified": "Simplificado",
+    "Finite automaton": "Autómata finito",
+    "find": "buscar",
+    "{0} of {1} lines match": "coinciden {0} de {1} líneas",
+    "Sequential machine": "Máquina secuencial",
+    "Open in the tool": "Abrir en la herramienta",
+    "Copy the answer": "Copiar la respuesta",
+    "Copy what was put in": "Copiar lo introducido",
     // (2.0.0, the review of 12-06, 1) regular expressions, part 2
     "Phone number": "Número de teléfono",
     "Postal code": "Código postal",

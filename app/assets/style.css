@@ -3022,3 +3022,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-rxtext { white-space: pre-wrap; overflow-wrap: anywhere; flex: 1; }
 .it-rxn { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .it-rxempty { color: var(--muted); font-style: italic; }
+/* (2.0.0, the review of 12-06, 3) the answer used: Copy, Keep in the history, To the notes; a line of a tool in the history */
+.it-abar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.it-abtn { font-size: 13px; }
+.h-item.h-tool .h-tool-ico { display: inline-block; min-width: 1.4em; text-align: center; color: var(--accent); font-weight: 700; }
+.h-item.h-tool .h-tool-ans { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92em; }
