@@ -2916,7 +2916,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-tw { max-width: 100%; overflow-x: auto; }
 .it-tbl td, .it-tbl th { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .it-tbl td.num, .it-tbl th.num { text-align: right; white-space: nowrap; }
-.it-tbl td.it-nb { overflow-wrap: normal; white-space: nowrap; }
+.it-tbl td.it-nb, .it-tbl th.it-nb { overflow-wrap: normal; white-space: nowrap; }
 .it-tbl tr.on td { background: var(--accent-soft); font-weight: 600; }
 .it-tbl tr.bad td { color: var(--danger); font-weight: 600; }
 .it-codebox { display: flex; flex-direction: column; gap: 6px; }
@@ -3394,3 +3394,22 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-mgd-lvt.c2 { fill: #1e88e5; } .it-mgd-lvt.c4 { fill: #8e24aa; } .it-mgd-lvt.c6 { fill: #e64a19; }
 :root.dark .it-mgd-lvt.c2 { fill: #64b5f6; } :root.dark .it-mgd-lvt.c4 { fill: #ce93d8; } :root.dark .it-mgd-lvt.c6 { fill: #ff8a65; }
 :root.dark .it-mgd-b1 { fill: #64b5f6; } :root.dark .it-mgd-l1 { stroke: #64b5f6; } :root.dark .it-mgd-pt.m1 { fill: #64b5f6; }
+/* (2.0.0, group 3, item 23) practical IT calculations */
+.it-pr-free { fill: var(--surface-2); stroke: var(--line); }
+.it-pr-blk { stroke: var(--surface); stroke-width: .6; }
+.it-pr-blk.c0 { fill: #1e88e5; } .it-pr-blk.c1 { fill: #2e7d32; } .it-pr-blk.c2 { fill: #ef6c00; } .it-pr-blk.c3 { fill: #8e24aa; } .it-pr-blk.c4 { fill: #00796b; } .it-pr-blk.c5 { fill: #c2185b; }
+.it-pr-bt { fill: #ffffff; font-size: 10px; font-weight: 600; }
+.it-mgd-b1.it-pr-over { fill: var(--danger); opacity: .85; }
+.it-iprow-n { display: block; font-size: 12px; color: var(--muted); }
+.it-v6 { font: 13px/1.4 ui-monospace, "Roboto Mono", monospace; overflow-wrap: anywhere; }
+.it-ipm { color: var(--pick); font-weight: 700; text-decoration: underline; }
+.it-dump { font-size: 11px; white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+.it-tbl td.it-hex { font-family: ui-monospace, "Roboto Mono", monospace; font-size: 12px; overflow-wrap: anywhere; }
+.it-bits { font: 13px/1.6 ui-monospace, "Roboto Mono", monospace; overflow-x: auto; padding: 6px 0; }
+.it-bitrow { display: flex; gap: 8px; white-space: nowrap; }
+.it-bitlab { min-width: 4.5em; color: var(--muted); text-align: right; }
+.it-bitres { border-top: 1px solid var(--line); font-weight: 700; }
+.it-b1 { color: var(--accent); font-weight: 700; }
+.it-b0 { color: var(--muted); }
+.it-swatch { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); margin: 6px 0; }
+.it-sw-big { font-size: 22px; font-weight: 600; }

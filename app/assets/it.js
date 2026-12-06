@@ -11,7 +11,8 @@
       if (f) return f(arg);
       // ((2.0.0, group 3) a tool in a file of its own (it-*.js), read when first opened
       if (!EXT[id]) throw new Error('no tool ' + id);
-      return loadExt(EXT[id]).then(() => { A = api; if (!tools[id]) throw new Error('no tool ' + id); return tools[id](arg); });
+      // (a tool may need another file first: a list, read in order)
+      return [].concat(EXT[id]).reduce((p, f) => p.then(() => loadExt(f)), Promise.resolve()).then(() => { A = api; if (!tools[id]) throw new Error('no tool ' + id); return tools[id](arg); });
     },
     add(id, f) { tools[id] = f; },
     // (for the tests: the pure parts, without a page)
@@ -63,10 +64,11 @@
   function table(head, rows, o) {
     o = o || {};
     const t = el('table', { class: 'tool-tbl it-tbl' + (o.cls ? ' ' + o.cls : '') });
-    if (head) t.append(el('thead', {}, el('tr', {}, ...head.map((h) => el('th', typeof h === 'object' && h && !(h instanceof Node) ? h : { text: String(h) })))));
+    if (head) t.append(el('thead', {}, el('tr', {}, ...head.map((h) => el('th', typeof h === 'object' && h && !(h instanceof Node) ? h : String(h).length <= 10 ? { text: String(h), class: 'it-nb' } : { text: String(h) })))));
     const tb = el('tbody');
     // (2.0.0) a short number is not broken between its digits ("1 0" for 10 in a narrow column)
-    const nb = (t) => (t.length <= 14 && /^[−\-+≈]?\s?[\d\s.,/%×·']+$/.test(t) ? { text: t, class: 'it-nb' } : { text: t });
+    // (and a short word or name is not broken between its letters either: "東 京" in a narrow column)
+    const nb = (t) => ((t.length <= 14 && /^[−\-+≈]?\s?[\d\s.,/%×·']+$/.test(t)) || Array.from(t).length <= 8 ? { text: t, class: 'it-nb' } : { text: t });
     for (const r of rows) tb.append(el('tr', Object.assign({}, r.attrs || {}, r.cls ? { class: r.cls } : {}), ...(r.cells || r).map((c) => (c instanceof Node ? el('td', {}, c) : el('td', typeof c === 'object' && c ? c : nb(String(c)))))));
     t.append(tb);
     return el('div', { class: 'tbl-wrap it-tw' }, t);
@@ -4802,7 +4804,7 @@
   // Each tool of group 3 is in a file of its own (it-*.js), read when it is first opened, so that it.js stays as small as it is. The files
   // use the parts above (window.QIT.h) and a tool of modes: chips on top, one form a mode with its fields, the answer at once (the steps
   // folded), the answer bar (copy, history, notes, table) and what was typed kept.
-  const EXT = { numrep: 'it-num.js', circuit: 'it-circ.js', coding: 'it-code.js', syntax: 'it-syn.js', algo: 'it-algo.js', prob: 'it-prob.js', linalg: 'it-la.js', sysperf: 'it-sys.js', mgmt: 'it-mgmt.js', ntheory: 'it-nt.js', ml: 'it-ml.js' };
+  const EXT = { numrep: 'it-num.js', circuit: 'it-circ.js', coding: 'it-code.js', syntax: 'it-syn.js', algo: 'it-algo.js', prob: 'it-prob.js', linalg: 'it-la.js', sysperf: 'it-sys.js', mgmt: 'it-mgmt.js', ntheory: 'it-nt.js', ml: 'it-ml.js', prac: ['it-sys.js', 'it-prac.js'] };
   const extLoading = {};
   function loadExt(file) {
     if (!extLoading[file]) extLoading[file] = new Promise((resolve, reject) => {
