@@ -2945,7 +2945,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-kmap .it-k-h, .it-kmap .it-k-l { fill: var(--text); font: 13px sans-serif; }
 .it-kmap .it-k-g { fill: none; stroke-width: 2.5; }
 .it-def { font-size: 14px; margin: 6px 0; overflow-wrap: anywhere; }
-.it-dia { touch-action: pan-x pan-y; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.it-dia { overflow: hidden; max-width: 100%; } /* ((2.0.0, the review of 12-06 14:37) fitted to the width, zoomed with two fingers or + − ⤢) */
+.it-dia > svg { display: block; touch-action: pan-y; }
 .it-auto .it-a-q { touch-action: none; }
 .it-auto { max-width: 420px; }
 .it-auto .it-a-e { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
@@ -3082,8 +3083,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-graph .it-g-v.c0 .it-g-c { fill: #dbeafe; } .it-graph .it-g-v.c1 .it-g-c { fill: #fde68a; } .it-graph .it-g-v.c2 .it-g-c { fill: #bbf7d0; }
 .it-graph .it-g-v.c3 .it-g-c { fill: #fbcfe8; } .it-graph .it-g-v.c4 .it-g-c { fill: #ddd6fe; } .it-graph .it-g-v.c5 .it-g-c { fill: #fed7aa; }
 :root.dark .it-graph .it-g-v[class*=" c"] .it-g-n { fill: #111; }
-.it-reps { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; align-items: flex-start; }
-.it-rep { flex: none; max-width: 92%; min-width: 160px; }
+.it-reps { display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 6px; align-items: flex-start; } /* (narrow: one under another, the review of 12-06 14:37) */
+.it-rep { flex: 1 1 300px; min-width: 0; max-width: 100%; }
 .it-rep .tbl-wrap { max-width: 100%; overflow-x: auto; }
 .it-gtbl td, .it-gtbl th { cursor: pointer; text-align: center; }
 .it-gtbl .it-nz { font-weight: 700; }
@@ -3146,3 +3147,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .meas-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 3px 0; }
 .meas-n { font-weight: 600; }
 .meas-v { color: var(--accent); font-weight: 700; overflow-wrap: anywhere; }
+/* (the review of 12-06 14:37) the zoom of a diagram */
+.it-zoom { justify-content: flex-end; align-items: center; margin: 2px 0 0; }
+.it-zoom[hidden] { display: none; }
+.it-zoom-l { font-size: 12px; color: var(--muted); min-width: 3.2em; text-align: center; }

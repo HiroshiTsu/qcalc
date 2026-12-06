@@ -160,9 +160,11 @@ async function open(browser, o) {
     await H2.text(t);
     through.push(await H2.page.evaluate(() => {
       const s = Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.it-auto');
-      const qs = Array.from(s.querySelectorAll('.it-a-q')).map((g) => [g.dataset.q, +g.querySelector('circle').getAttribute('cx'), +g.querySelector('circle').getAttribute('cy')]);
+      // (a state: a circle, or a rounded box as wide as its name: the review of 12-06 14:37)
+      const qs = Array.from(s.querySelectorAll('.it-a-q')).map((g) => { const c = g.querySelector('.it-a-c'); return c.tagName === 'circle' ? [g.dataset.q, +c.getAttribute('cx'), +c.getAttribute('cy'), +c.getAttribute('r'), +c.getAttribute('r')] : [g.dataset.q, +c.getAttribute('x') + c.getAttribute('width') / 2, +c.getAttribute('y') + c.getAttribute('height') / 2, c.getAttribute('width') / 2, c.getAttribute('height') / 2]; });
+      const inside = (P, x, y, hw, hh) => Math.hypot(Math.max(Math.abs(P.x - x) - Math.max(0, hw - hh), 0), P.y - y) < hh;
       const bad = [];
-      for (const pa of s.querySelectorAll('path.it-a-e[data-e]')) { const [p, q] = pa.getAttribute('data-e').split('→'); const L = pa.getTotalLength(); for (let i = 0; i <= 50; i++) { const P = pa.getPointAtLength(L * i / 50); for (const [n, x, y] of qs) if (n !== p && n !== q && Math.hypot(P.x - x, P.y - y) < 19) { bad.push(p + '→' + q + ' over ' + n); break; } } }
+      for (const pa of s.querySelectorAll('path.it-a-e[data-e]')) { const [p, q] = pa.getAttribute('data-e').split('→'); const L = pa.getTotalLength(); for (let i = 0; i <= 50; i++) { const P = pa.getPointAtLength(L * i / 50); for (const [n, x, y, hw, hh] of qs) if (n !== p && n !== q && inside(P, x, y, hw, hh)) { bad.push(p + '→' + q + ' over ' + n); break; } } }
       return Array.from(new Set(bad));
     }));
   }

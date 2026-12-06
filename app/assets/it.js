@@ -1439,6 +1439,84 @@
   // review of 12-06, 6: no arrow passes through a state), two curves when both ways, a loop on the outer side, the start arrow, ◎ accepting;
   // on: the states lit, o.lit: the arrows lit (p→q), a step of the run
   const EDGE_KEY = (p, q) => p + '→' + q;
+  // (the review of 12-06 14:37) names in full: a node is a circle, or a rounded box (a stadium) as wide as its name; a node is
+  // [x, y, hw, hh] (half the width and the height). The width of a text is guessed from its characters (wide ones count double).
+  const txtW = (t, fs) => Array.from(String(t)).reduce((w, c) => w + fs * (/[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/.test(c) ? 1.02 : /[A-Z0-9_mwMW@#%&]/.test(c) ? 0.68 : /[ilj.,:;'|!]/.test(c) ? 0.32 : 0.57), 0);
+  const nodeHW = (name, r, sub) => { const w = Math.max(txtW(name, 13), sub ? txtW(sub, 11) : 0) / 2 + 9; return w <= r + 3 ? r : w; };
+  // the distance from the centre of a node to its outline in the direction (ux, uy) (a unit vector)
+  function nodeEdge(hw, hh, ux, uy) {
+    if (hw <= hh + 0.01) return hw;
+    const a = hw - hh;
+    if (Math.abs(uy) > 1e-9 && Math.abs(ux) * hh / Math.abs(uy) <= a) return hh / Math.abs(uy);
+    const sx = Math.abs(ux) * a;
+    return sx + Math.sqrt(Math.max(0, sx * sx - a * a + hh * hh));
+  }
+  // the distance of a point from the outline of a node (negative inside)
+  const nodeDist = (x, y, c) => Math.hypot(Math.max(Math.abs(x - c[0]) - Math.max(0, c[2] - c[3]), 0), y - c[1]) - c[3];
+  // the outline of a node drawn: a circle, or a stadium
+  const nodeShape = (x, y, hw, hh, cls, inset) => { const w = hw - (inset || 0), h = hh - (inset || 0); return hw <= hh + 0.01 ? svg('circle', { cx: x, cy: y, r: h, class: cls }) : svg('rect', { x: x - w, y: y - h, width: 2 * w, height: 2 * h, rx: h, class: cls }); };
+  // (the review of 12-06 14:37) a diagram fits the width of the screen (never larger than drawn), every label inside: its view is the
+  // box of all it draws (measured once it is on the page); two fingers zoom it (up to ×6) and move it, one finger moves it when zoomed,
+  // and + − ⤢ do the same with taps and keys
+  function diaView(s) {
+    const b = s._base;
+    if (!b) return;
+    const z = s._z || 1, w = b[2] / z, h = b[3] / z, c = s._c || [b[0] + b[2] / 2, b[1] + b[3] / 2];
+    const x = Math.max(b[0], Math.min(b[0] + b[2] - w, c[0] - w / 2)), y = Math.max(b[1], Math.min(b[1] + b[3] - h, c[1] - h / 2));
+    s._c = [x + w / 2, y + h / 2];
+    s.setAttribute('viewBox', x + ' ' + y + ' ' + w + ' ' + h);
+    const box = s.parentNode, cw = box && box.clientWidth ? box.clientWidth : b[2];
+    const dw = Math.max(40, Math.min(b[2], cw));
+    s.style.width = dw + 'px'; s.style.height = (dw * b[3] / b[2]) + 'px'; s.style.maxWidth = 'none';
+    s.style.touchAction = z > 1.01 ? 'none' : 'pan-y';
+    const zc = box && box.querySelector(':scope > .it-zoom');
+    if (zc) { zc.hidden = !(b[2] > cw + 1 || z > 1.01); const lb = zc.querySelector('.it-zoom-l'); if (lb) lb.textContent = Math.round(dw / b[2] * z * 100) + '%'; }
+  }
+  // the box of what is drawn (fb: the box worked out while drawing, used when the page cannot measure yet); redrawn while a node is
+  // moved, the view only grows
+  function diaFit(s, fb, keep) {
+    const apply = (bb) => {
+      if (keep && s._base) { const o = s._base, x0 = Math.min(o[0], bb[0]), y0 = Math.min(o[1], bb[1]); s._base = [x0, y0, Math.max(o[0] + o[2], bb[0] + bb[2]) - x0, Math.max(o[1] + o[3], bb[1] + bb[3]) - y0]; } else { const first = !s._base; s._base = bb; if (first) { s._z = 1; s._c = null; } }
+      diaZoomCtl(s); diaView(s);
+    };
+    apply(fb);
+    const measure = () => { if (!s.isConnected) return; let bb = null; try { bb = s.getBBox(); } catch (e) { bb = null; } if (!bb || !bb.width) return; apply([bb.x - 10, bb.y - 10, bb.width + 20, bb.height + 20]); };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(measure); else measure();
+  }
+  // the width a diagram can have: its box on the page, else the panel's
+  const diaCW = (dia, p) => (dia && dia.clientWidth) || (p && p.body && p.body.clientWidth - 24) || Math.min(window.innerWidth || 360, 900) - 40;
+  function diaZoomCtl(s) {
+    const box = s.parentNode;
+    if (!box || box.querySelector(':scope > .it-zoom')) return;
+    const zoom = (f, c) => { const b = s._base; if (!b) return; s._z = Math.max(1, Math.min(6, (s._z || 1) * f)); if (c) s._c = c; diaView(s); };
+    const zc = el('div', { class: 'it-zoom it-signs', role: 'group', 'aria-label': T('Zoom of the diagram', '図の拡大') },
+      A.tapButton({ class: 'chip', type: 'button', text: '−', 'aria-label': T('Smaller', '小さく') }, () => zoom(1 / 1.5)),
+      el('span', { class: 'it-zoom-l', 'aria-live': 'polite' }),
+      A.tapButton({ class: 'chip', type: 'button', text: '+', 'aria-label': T('Larger', '大きく') }, () => zoom(1.5)),
+      A.tapButton({ class: 'chip', type: 'button', text: '⤢', 'aria-label': T('The whole diagram', '図の全体') }, () => { s._z = 1; s._c = null; diaView(s); }));
+    box.append(zc);
+    // two fingers: zoom about their middle and move with it; one finger on the background moves the view when zoomed
+    const pts = new Map();
+    let g0 = null;
+    const svgPt = (x, y) => { const m = s.getScreenCTM(); if (!m) return null; const p = s.createSVGPoint(); p.x = x; p.y = y; const q = p.matrixTransform(m.inverse()); return [q.x, q.y]; };
+    const node = (e) => e.target.closest && e.target.closest('.it-a-q, .it-g-v, [data-h]');
+    s.addEventListener('pointerdown', (e) => {
+      if (node(e) && !pts.size) return;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2 || (pts.size === 1 && (s._z || 1) > 1.01)) { const a = Array.from(pts.values()); g0 = { z: s._z || 1, c: s._c.slice(), d: a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 0, m: a.length > 1 ? [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2] : a[0], vw: Number(s.getAttribute('viewBox').split(' ')[2]) }; try { s.setPointerCapture(e.pointerId); } catch (x) { } }
+    });
+    s.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId) || !g0) return;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      const a = Array.from(pts.values()), r = s.getBoundingClientRect(), k = g0.vw / r.width;
+      if (a.length > 1 && g0.d) { const d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), m = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; s._z = Math.max(1, Math.min(6, g0.z * d / g0.d)); s._c = [g0.c[0] - (m[0] - g0.m[0]) * k, g0.c[1] - (m[1] - g0.m[1]) * k]; }
+      else if (a.length === 1) s._c = [g0.c[0] - (a[0][0] - g0.m[0]) * k, g0.c[1] - (a[0][1] - g0.m[1]) * k];
+      diaView(s); e.preventDefault();
+    });
+    const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) g0 = null; };
+    s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
+    void svgPt;
+  }
   function diaLayout(A0, o) {
     const n = A0.K.length, pos = new Map();
     if (o.layout === 'layers') {
@@ -1459,25 +1537,31 @@
         col.forEach((q, j) => y0.set(q, j - (col.length - 1) / 2));
       });
       const tall = Math.max(1, ...cols.map((c) => (c || []).length));
-      const W = Math.max(340, cols.length * 74 + 70), H = Math.max(210, tall * 64 + 150);
-      for (const q of A0.K) pos.set(q, [64 + lay.get(q) * 74, H / 2 + 10 + y0.get(q) * 64]);
+      // (each layer as wide as its widest node)
+      const hw = o.hw || (() => 19), colW = cols.map((c) => Math.max(19, ...(c || []).map(hw))), xs = [];
+      colW.forEach((w, i) => xs.push(i ? xs[i - 1] + colW[i - 1] + 36 + w : 45 + w));
+      const W = Math.max(340, (xs.length ? xs[xs.length - 1] + colW[colW.length - 1] : 0) + 40), H = Math.max(210, tall * 64 + 150);
+      for (const q of A0.K) pos.set(q, [xs[lay.get(q)], H / 2 + 10 + y0.get(q) * 64]);
       return { pos, W, H };
     }
-    const W = 340, H = n <= 2 ? 190 : n <= 4 ? 280 : n <= 8 ? 320 : 340;
+    // (on a ring large enough for the widths of the names)
+    const hw = o.hw || (() => 19), mx = Math.max(19, ...A0.K.map(hw)), per = A0.K.reduce((t, q) => t + 2 * hw(q) + 26, 0);
+    const rq = per / (2 * Math.PI), rx = Math.max(170 - 52, rq * 1.08, n === 2 ? 80 + mx : 0), ry = Math.max((n <= 2 ? 190 : n <= 4 ? 280 : n <= 8 ? 320 : 340) / 2 - 56, rq * 0.78);
+    const W = Math.max(340, 2 * (rx + mx + 16)), H = n <= 2 ? 190 : Math.max(n <= 4 ? 280 : n <= 8 ? 320 : 340, 2 * (ry + 50));
     if (n === 1) pos.set(A0.K[0], [W / 2, H / 2 + 10]);
-    else if (n === 2) A0.K.forEach((q, i) => pos.set(q, [90 + i * 160, H / 2 + 10]));
+    else if (n === 2) A0.K.forEach((q, i) => pos.set(q, [W / 2 + (i ? 1 : -1) * rx, H / 2 + 10]));
     else {
       // around the ring in the order they are reached from q₀ (breadth first): an arrow mostly goes to a neighbour
       const order = [A0.q0], qu = [A0.q0];
       while (qu.length) { const q = qu.shift(); for (const l of A0.d.get(q).values()) for (const r of l) if (order.indexOf(r) < 0) { order.push(r); qu.push(r); } }
       for (const q of A0.K) if (order.indexOf(q) < 0) order.push(q);
-      order.forEach((q, i) => { const a = Math.PI + (2 * Math.PI * i) / n; pos.set(q, [W / 2 + Math.cos(a) * (W / 2 - 52), H / 2 + 12 + Math.sin(a) * (H / 2 - 56)]); });
+      order.forEach((q, i) => { const a = Math.PI + (2 * Math.PI * i) / n; pos.set(q, [W / 2 + Math.cos(a) * rx, H / 2 + 12 + Math.sin(a) * ry]); });
     }
     return { pos, W, H };
   }
   // the route of an arrow p → q: a straight line, or a curve bent to one side as little as keeps it off the other states
-  function diaRoute(pos, p, q, r, both, others, W, H, free) {
-    const [x1, y1] = pos.get(p), [x2, y2] = pos.get(q);
+  function diaRoute(pos, p, q, r, both, others, W, H, free, sz) {
+    const [x1, y1] = pos.get(p), [x2, y2] = pos.get(q), sp = sz ? sz(p) : [r, r], sq = sz ? sz(q) : [r, r];
     const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     const offs = both ? [22, 34, 50, 70, 95, 125, 160, 200, 250] : [0, 26, -26, 42, -42, 62, -62, 88, -88, 120, -120, 160, -160, 200, -200, 250, -250];
     let best = null;
@@ -1486,39 +1570,40 @@
       let worst = Infinity;
       for (let i = 1; i < 24; i++) {
         const t = i / 24, bx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * cx + t * t * x2, by = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * cy + t * t * y2;
-        for (const s of others) { const d = Math.hypot(bx - s[0], by - s[1]); if (d < worst) worst = d; }
-        if (!free && (bx < 4 || bx > W - 4 || by < 4 || by > H - 4)) worst = Math.min(worst, 0);
+        for (const s of others) { const d = nodeDist(bx, by, s.length > 2 ? s : [s[0], s[1], r, r]); if (d < worst) worst = d; }
+        if (!free && (bx < 4 || bx > W - 4 || by < 4 || by > H - 4)) worst = Math.min(worst, -1);
       }
       const c = { off, cx, cy, worst };
       if (!best || worst > best.worst + 0.5) best = c;
-      if (worst > r + 7) { best = c; break; }
+      if (worst > 7) { best = c; break; }
     }
     const { cx, cy, off, worst } = best;
     const sv = [cx - x1, cy - y1], sl = Math.hypot(sv[0], sv[1]) || 1, ev = [cx - x2, cy - y2], el2 = Math.hypot(ev[0], ev[1]) || 1;
-    const sx = x1 + sv[0] / sl * r, sy = y1 + sv[1] / sl * r, ex = x2 + ev[0] / el2 * (r + 2), ey = y2 + ev[1] / el2 * (r + 2);
+    const rs = nodeEdge(sp[0], sp[1], sv[0] / sl, sv[1] / sl), re = nodeEdge(sq[0], sq[1], ev[0] / el2, ev[1] / el2) + 2;
+    const sx = x1 + sv[0] / sl * rs, sy = y1 + sv[1] / sl * rs, ex = x2 + ev[0] / el2 * re, ey = y2 + ev[1] / el2 * re;
     const side = off === 0 ? 9 : 9 * Math.sign(off);
     const at = (t) => [(1 - t) * (1 - t) * sx + 2 * (1 - t) * t * cx + t * t * ex + nx * side, (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * cy + t * t * ey + ny * side + 4];
     // (how far up and down the curve goes: the picture is made taller when it goes out)
     const ys = [sy, ey, 0.25 * sy + 0.5 * cy + 0.25 * ey];
-    return { d: off === 0 ? `M${sx},${sy} L${ex},${ey}` : `M${sx},${sy} Q${cx},${cy} ${ex},${ey}`, at, y0: Math.min(...ys) - 12, y1: Math.max(...ys) + 12, clear: worst > r + 7 };
+    return { d: off === 0 ? `M${sx},${sy} L${ex},${ey}` : `M${sx},${sy} Q${cx},${cy} ${ex},${ey}`, at, y0: Math.min(...ys) - 12, y1: Math.max(...ys) + 12, clear: worst > 7 };
   }
   // (in layers, an arrow no curve can take: out to the gap beside p, along a lane above or below all the states, down the gap before q, in;
   // the gaps between the layers and the lanes have no state)
-  function diaLane(p1, p2, r, laneY) {
-    const [x1, y1] = p1, [x2, y2] = p2, g1 = x1 + 37, g2 = x2 - 37;
-    const pts = [[x1 + r, y1], [g1, y1], [g1, laneY], [g2, laneY], [g2, y2], [x2 - r - 2, y2]];
+  function diaLane(p1, p2, r, laneY, hw1, hw2) {
+    const a1 = hw1 || r, a2 = hw2 || r, [x1, y1] = p1, [x2, y2] = p2, g1 = x1 + a1 + 18, g2 = x2 - a2 - 18;
+    const pts = [[x1 + a1, y1], [g1, y1], [g1, laneY], [g2, laneY], [g2, y2], [x2 - a2 - 2, y2]];
     const d = 'M' + pts.map((pt) => pt[0] + ',' + pt[1]).join(' L');
     const at = (t) => [g1 + (g2 - g1) * t, laneY + (laneY < y1 ? -5 : 14)];
     return { d, at, y0: laneY - 18, y1: laneY + 18 };
   }
   // a place for the label of an arrow: along it, off the states and the labels placed before
   function diaLabel(at, centres, placed, r, text) {
-    const w = Array.from(text).length * 7.4 + 6, h = 15;
+    const w = txtW(text, 12.5) + 8, h = 15;
     let best = null;
     for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78]) {
       const [x, y] = at(t), cy = y - 4;
       // the box of the text: off every circle and every box placed
-      const dC = Math.min(...centres.map((c) => Math.hypot(Math.max(Math.abs(x - c[0]) - w / 2, 0), Math.max(Math.abs(cy - c[1]) - h / 2, 0)) - r - 2), 99);
+      const dC = Math.min(...centres.map((c) => (c.length > 2 ? Math.hypot(Math.max(Math.abs(x - c[0]) - w / 2 - c[2], 0), Math.max(Math.abs(cy - c[1]) - h / 2 - c[3], 0)) : Math.hypot(Math.max(Math.abs(x - c[0]) - w / 2, 0), Math.max(Math.abs(cy - c[1]) - h / 2, 0)) - r) - 2), 99);
       const dL = Math.min(...placed.map((b) => Math.max(Math.abs(x - b[0]) - (w + b[2]) / 2, Math.abs(cy - b[1]) - h)), 99);
       const d = Math.min(dC, dL);
       if (!best || d > best.d) best = { x, y, d };
@@ -1530,15 +1615,16 @@
   function autoDiagram(A0, pos, on, onMove, s0, o) {
     o = o || {};
     const r = 19;
-    const L = diaLayout(A0, o);
+    // (the review of 12-06 14:37: the names in full, the node as wide as its name)
+    const hwMap = new Map(A0.K.map((q) => [q, nodeHW(q, r, A0.sub && A0.sub.has(q) ? '/' + A0.sub.get(q) : '')]));
+    const hw = (q) => hwMap.get(q), sz = (q) => [hwMap.get(q), r], nodeOf = (q) => { const c = pos.get(q); return [c[0], c[1], hwMap.get(q), r]; };
+    const L = diaLayout(A0, Object.assign({}, o, { hw }));
     if (!pos.size || A0.K.some((q) => !pos.has(q))) for (const q of A0.K) if (!pos.has(q)) pos.set(q, L.pos.get(q));
-    const W = Math.max(L.W, ...A0.K.map((q) => pos.get(q)[0] + r + 8)), H = L.H;
+    const W = Math.max(L.W, ...A0.K.map((q) => pos.get(q)[0] + hw(q) + 8)), H = L.H;
     // (drawn again in the same picture while a state is moved, so that the finger keeps it)
     const s = s0 || svg('svg', { class: 'it-svg it-auto', role: 'img', 'aria-label': T('State diagram', '状態遷移図') });
-    s.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    if (W > 440) { s.style.width = W + 'px'; s.style.maxWidth = 'none'; } else { s.style.width = ''; s.style.maxWidth = ''; }
     while (s.firstChild) s.removeChild(s.firstChild);
-    s._W = W; s._H = H; s._Hbase = H; s._r = r; s._pos = pos; s._redraw = onMove;
+    s._W = W; s._H = H; s._Hbase = H; s._r = r; s._pos = pos; s._redraw = onMove; s._hw = hw;
     const mk = svg('marker', { id: 'it-arr', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-a-head' }));
     const mk2 = svg('marker', { id: 'it-arr-on', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-a-head on' }));
     s.append(svg('defs', {}, mk, mk2));
@@ -1555,12 +1641,12 @@
       return t;
     };
     const cx0 = A0.K.reduce((t, q) => t + pos.get(q)[0], 0) / A0.K.length, cy0 = A0.K.reduce((t, q) => t + pos.get(q)[1], 0) / A0.K.length;
-    const centres = A0.K.map((q) => pos.get(q)), placed = [];
+    const centres = A0.K.map(nodeOf), placed = [];
     let top = 0, bottom = H;
     const lanes = { up: 0, down: 0 };
     const g = svg('g');
     for (const [k, e] of edges) {
-      const { p, q } = e, label = e.syms.sort().join(o.join || ', '), isOn = lit.has(k);
+      const { p, q } = e, isOn = lit.has(k);
       const [x1, y1] = pos.get(p);
       const cls = 'it-a-e' + (isOn ? ' on' : ''), head = isOn ? 'url(#it-arr-on)' : 'url(#it-arr)';
       if (p === q) {
@@ -1568,77 +1654,74 @@
         let ax = x1 - cx0, ay = y1 - cy0;
         if (o.layout === 'layers' || A0.K.length <= 2 || Math.hypot(ax, ay) < 1) { ax = 0; ay = -1; }
         // (the side away from the middle first, then the others: the first side where the loop is off the other states and inside)
-        const others = A0.K.filter((x) => x !== p).map((x) => pos.get(x));
-        const loopAt = (ux, uy) => { const px = -uy, py = ux, bx = x1 + ux * (r - 3), by = y1 + uy * (r - 3); return { bx, by, ux, uy, P: [[bx + px * 9, by + py * 9], [bx + px * 30 + ux * 40, by + py * 30 + uy * 40], [bx - px * 30 + ux * 40, by - py * 30 + uy * 40], [bx - px * 9, by - py * 9]] }; };
-        const clear = (c) => { let worst = Infinity; for (let i = 0; i <= 16; i++) { const t = i / 16, m = 1 - t, x = m * m * m * c.P[0][0] + 3 * m * m * t * c.P[1][0] + 3 * m * t * t * c.P[2][0] + t * t * t * c.P[3][0], y = m * m * m * c.P[0][1] + 3 * m * m * t * c.P[1][1] + 3 * m * t * t * c.P[2][1] + t * t * t * c.P[3][1]; if (x < 2 || x > W - 2 || y < 2 || y > H - 2) return -1; for (const s2 of others) worst = Math.min(worst, Math.hypot(x - s2[0], y - s2[1])); } return worst; };
+        const others = A0.K.filter((x) => x !== p).map(nodeOf);
+        const loopAt = (ux, uy) => { const px = -uy, py = ux, ed = nodeEdge(hw(p), r, ux, uy), bx = x1 + ux * (ed - 3), by = y1 + uy * (ed - 3); return { bx, by, ux, uy, P: [[bx + px * 9, by + py * 9], [bx + px * 30 + ux * 40, by + py * 30 + uy * 40], [bx - px * 30 + ux * 40, by - py * 30 + uy * 40], [bx - px * 9, by - py * 9]] }; };
+        const clear = (c) => { let worst = Infinity; for (let i = 0; i <= 16; i++) { const t = i / 16, m = 1 - t, x = m * m * m * c.P[0][0] + 3 * m * m * t * c.P[1][0] + 3 * m * t * t * c.P[2][0] + t * t * t * c.P[3][0], y = m * m * m * c.P[0][1] + 3 * m * m * t * c.P[1][1] + 3 * m * t * t * c.P[2][1] + t * t * t * c.P[3][1]; if (x < 2 || x > W - 2 || y < 2 || y > H - 2) return -1; for (const s2 of others) worst = Math.min(worst, nodeDist(x, y, s2)); } return worst; };
         const al0 = Math.hypot(ax, ay), dirs = [[ax / al0, ay / al0], [0, -1], [0, 1], [1, 0], [0.707, -0.707], [0.707, 0.707], [-1, 0], [-0.707, -0.707], [-0.707, 0.707]].filter(([ux]) => !(p === A0.q0 && ux < -0.5)); // (the start arrow comes from the left)
         let lp = null, lw = -Infinity;
-        for (const [ux, uy] of dirs) { const c = loopAt(ux, uy), w = clear(c); if (w > lw) { lp = c; lw = w; } if (w > r + 4) break; }
+        for (const [ux, uy] of dirs) { const c = loopAt(ux, uy), w = clear(c); if (w > lw) { lp = c; lw = w; } if (w > 4) break; }
         const { bx, by, ux, uy } = lp, P = lp.P;
         top = Math.min(top, ...P.map((x) => x[1] - 14)); bottom = Math.max(bottom, ...P.map((x) => x[1] + 14));
         const d = `M${P[0][0]},${P[0][1]} C${P[1][0]},${P[1][1]} ${P[2][0]},${P[2][1]} ${P[3][0]},${P[3][1]}`;
         g.append(svg('path', { d, class: cls, 'marker-end': head, 'data-e': k }));
-        const lps = labParts(e), out2 = lps.length > 1 ? Math.max(...lps.map((x) => Array.from(x).length)) * 3.4 : 0, lx = bx + ux * (42 + out2), ly = by + uy * (42 + (lps.length - 1) * 7) + 4;
+        const lps = labParts(e), lwid = Math.max(...lps.map((x) => txtW(x, 12.5))), lx = bx + ux * (42 + (lps.length > 1 || lwid > 40 ? lwid / 2 - 12 : 0)), ly = by + uy * (42 + (lps.length - 1) * 7) + 4;
         g.append(labText(lx, ly, lps, 'it-a-t' + (isOn ? ' on' : ''), k));
         top = Math.min(top, ly - lps.length * 8 - 6); bottom = Math.max(bottom, ly + lps.length * 8);
-        placed.push([lx, ly, Math.max(...lps.map((x) => Array.from(x).length)) * 7.4 + 6]);
+        placed.push([lx, ly, lwid + 6]);
         continue;
       }
-      const others = A0.K.filter((x) => x !== p && x !== q).map((x) => pos.get(x));
-      let R = diaRoute(pos, p, q, r, edges.has(EDGE_KEY(q, p)), others, W, H, o.layout === 'layers');
+      const others = A0.K.filter((x) => x !== p && x !== q).map(nodeOf);
+      let R = diaRoute(pos, p, q, r, edges.has(EDGE_KEY(q, p)), others, W, H, o.layout === 'layers', sz);
       if (!R.clear && o.layout === 'layers') {
         // the lane on the nearer side (above or below all the states), each arrow its own lane
         const ys = centres.map((c) => c[1]), yT = Math.min(...ys) - r - 18, yB = Math.max(...ys) + r + 18;
         const [, py] = pos.get(p), [, qy] = pos.get(q);
         const up = (py - yT) + (qy - yT) <= (yB - py) + (yB - qy);
-        R = diaLane(pos.get(p), pos.get(q), r, up ? yT - 12 * lanes.up++ : yB + 12 * lanes.down++);
+        R = diaLane(pos.get(p), pos.get(q), r, up ? yT - 12 * lanes.up++ : yB + 12 * lanes.down++, hw(p), hw(q));
       }
       top = Math.min(top, R.y0); bottom = Math.max(bottom, R.y1);
-      const lp = labParts(e), lb = diaLabel(R.at, centres, placed, r, lp.reduce((a, b) => (Array.from(b).length > Array.from(a).length ? b : a), ''));
+      const lp = labParts(e), lb = diaLabel(R.at, centres, placed, r, lp.reduce((a, b) => (txtW(b, 12.5) > txtW(a, 12.5) ? b : a), ''));
       g.append(svg('path', { d: R.d, class: cls, 'marker-end': head, 'data-e': k }));
       g.append(labText(lb.x, lb.y, lp, 'it-a-t' + (isOn ? ' on' : ''), k));
       if (lp.length > 1) { top = Math.min(top, lb.y - lp.length * 7 - 8); bottom = Math.max(bottom, lb.y + lp.length * 7); }
     }
     s.append(g);
-    // (taller when an arrow goes out of the picture)
-    // (wider when a label goes out at a side)
-    const xl = Math.min(0, ...placed.map((b) => b[0] - b[2] / 2 - 4)), xr = Math.max(W, ...placed.map((b) => b[0] + b[2] / 2 + 4));
-    s._x0 = xl; s._W = xr - xl;
-    if (s._W > 440) { s.style.width = s._W + 'px'; s.style.maxWidth = 'none'; }
-    if (top < 0 || bottom > H) { s._y0 = top; s._H = bottom - top; } else { s._y0 = 0; s._H = H; }
-    s.setAttribute('viewBox', xl + ' ' + s._y0 + ' ' + s._W + ' ' + s._H);
     // the start arrow
-    const [qx, qy] = pos.get(A0.q0);
-    s.append(svg('path', { d: `M${qx - r - 26},${qy} L${qx - r - 2},${qy}`, class: 'it-a-e it-a-start', 'marker-end': 'url(#it-arr)' }));
+    const [qx, qy] = pos.get(A0.q0), h0 = hw(A0.q0);
+    s.append(svg('path', { d: `M${qx - h0 - 26},${qy} L${qx - h0 - 2},${qy}`, class: 'it-a-e it-a-start', 'marker-end': 'url(#it-arr)' }));
     for (const q of A0.K) {
-      const [x, y] = pos.get(q);
+      const [x, y] = pos.get(q), w = hw(q);
       const gq = svg('g', { class: 'it-a-q' + (on && on.has(q) ? ' on' : '') + (o.sel === q ? ' sel' : ''), 'data-q': q, tabindex: '0' });
-      gq.append(svg('circle', { cx: x, cy: y, r, class: 'it-a-c' }));
-      if (A0.F.has(q)) gq.append(svg('circle', { cx: x, cy: y, r: r - 4, class: 'it-a-c2' }));
+      gq.append(nodeShape(x, y, w, r, 'it-a-c'));
+      if (A0.F.has(q)) gq.append(nodeShape(x, y, w, r, 'it-a-c2', 4));
       // (a Moore machine: the output of the state under its name, A/0)
       if (A0.sub && A0.sub.has(q)) {
-        // (names and outputs of words smaller, up to 6 and 5 letters: green /go, yellow /slow)
-        const nq = Array.from(q).length, ov = A0.sub.get(q), no = Array.from(ov).length + 1;
-        gq.append(svg('text', { x, y: y - 1, class: 'it-a-n', 'text-anchor': 'middle', style: nq <= 3 ? null : nq <= 4 ? 'font-size:11.5px' : 'font-size:10px' }, clipT(q, 6)));
-        gq.append(svg('text', { x, y: y + 12, class: 'it-a-o', 'text-anchor': 'middle', style: no <= 4 ? null : 'font-size:9px' }, '/' + clipT(ov, 5)));
-      } else { const nq = Array.from(q).length; gq.append(svg('text', { x, y: y + (nq <= 4 ? 5 : 4), class: 'it-a-n', 'text-anchor': 'middle', style: nq <= 3 ? null : nq <= 4 ? 'font-size:12px' : 'font-size:10.5px' }, clipT(q, 6))); }
+        gq.append(svg('text', { x, y: y - 1, class: 'it-a-n', 'text-anchor': 'middle' }, q));
+        gq.append(svg('text', { x, y: y + 12, class: 'it-a-o', 'text-anchor': 'middle' }, '/' + A0.sub.get(q)));
+      } else gq.append(svg('text', { x, y: y + 5, class: 'it-a-n', 'text-anchor': 'middle' }, q));
       gq.append(svg('title', {}, q));
       s.append(gq);
     }
     s._onTap = o.onTap || null;
+    // the view: the box of all that is drawn (the labels too), fitted to the width of the screen
+    const xl = Math.min(0, ...placed.map((b) => b[0] - b[2] / 2 - 4), qx - h0 - 30), xr = Math.max(W, ...placed.map((b) => b[0] + b[2] / 2 + 4));
+    diaFit(s, [xl, Math.min(0, top), xr - xl, Math.max(H, bottom) - Math.min(0, top)], !!s0 && s._dragging);
     // moving a state with a finger; a tap without moving (or Enter) picks the state (o.onTap: its row of the table lit)
     if (!s0) {
       let drag = null, from = null, moved = false;
-      const pt = (e) => { const b = s.getBoundingClientRect(); return [(s._x0 || 0) + (e.clientX - b.left) * s._W / b.width, s._y0 + (e.clientY - b.top) * s._H / b.height]; };
-      s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-a-q'); if (!gq) return; drag = gq.dataset.q; from = [e.clientX, e.clientY]; moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+      const pt = (e) => { const m = s.getScreenCTM(); if (!m) return null; const p0 = s.createSVGPoint(); p0.x = e.clientX; p0.y = e.clientY; const q = p0.matrixTransform(m.inverse()); return [q.x, q.y]; };
+      s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-a-q'); if (!gq) return; drag = gq.dataset.q; from = [e.clientX, e.clientY]; moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); e.stopPropagation(); });
       s.addEventListener('pointermove', (e) => {
         if (!drag) return;
         if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return;
-        moved = true;
-        const [x, y] = pt(e), R0 = s._r; s._pos.set(drag, [Math.max(R0 + 2, Math.min(s._W - R0 - 2, x)), Math.max(R0 + 40, Math.min(s._Hbase - R0 - 2, y))]); s._redraw();
+        moved = true; s._dragging = true;
+        const xy = pt(e);
+        if (!xy) return;
+        const R0 = s._r, w = s._hw(drag);
+        s._pos.set(drag, [Math.max(w + 2, Math.min(s._W - w - 2, xy[0])), Math.max(R0 + 40, Math.min(s._Hbase - R0 - 2, xy[1]))]); s._redraw();
       });
-      s.addEventListener('pointerup', () => { const q = drag; drag = null; if (q !== null && !moved && s._onTap) s._onTap(q); });
-      s.addEventListener('pointercancel', () => { drag = null; });
+      s.addEventListener('pointerup', () => { const q = drag; drag = null; s._dragging = false; if (q !== null && !moved && s._onTap) s._onTap(q); });
+      s.addEventListener('pointercancel', () => { drag = null; s._dragging = false; });
       s.addEventListener('keydown', (e) => { const gq = e.target.closest && e.target.closest('.it-a-q'); if (gq && (e.key === 'Enter' || e.key === ' ') && s._onTap) { e.preventDefault(); s._onTap(gq.dataset.q); } });
     }
     return s;
@@ -1785,7 +1868,7 @@
     const sc = specCheck(A0.K, A0.S, (q, a) => A0.d.get(q).get(a) || [], A0.q0, A0.F, true);
     const cover = nfa ? null : coverTests(A0.K, A0.S, (q, a) => (A0.d.get(q).get(a) || [])[0], A0.q0);
     wrap.append(block(T('Run on a string (the tape)', '文字列で動かす（テープ）'), rw, tape, ctl, res, log),
-      o.noCheck ? null : specBlock(sc, A0.q0, cover, autoSep(A0)),
+      o.noCheck ? '' : specBlock(sc, A0.q0, cover, autoSep(A0)),
       fold(TF('Strings accepted, up to length {0}', '受理する文字列（長さ {0} まで）', 10), false, el('div', { class: 'it-words', text: words.length ? words.map((x) => (x === '' ? 'ε' : x)).join(', ') + (words.length >= 60 ? ', …' : '') : T('none', 'なし') })),
       fold(T('As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(autoCode(A0))));
     return wrap;
@@ -2721,7 +2804,7 @@
           view = autoView(p, A1, { word, noCheck: true, layout: 'layers' });
           autoOut.append(...extra, block(title, view),
             A1.S.every((a) => Array.from(a).length === 1) && !A1.read ? A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); })
-              : L.kind === 'rx' && L.tree && rxSets(L.tree).every((s) => s.length === 1 && s[0][0] === s[0][1]) ? A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); }) : null);
+              : L.kind === 'rx' && L.tree && rxSets(L.tree).every((s) => s.length === 1 && s[0][0] === s[0][1]) ? A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); }) : '');
           // the same language
           if (inB.value.trim()) {
             const L2 = readLang(inB.value);
@@ -3026,7 +3109,7 @@
       tapeI.textContent = ''; tapeO.textContent = '';
       tapeI.append(el('span', { class: 'it-tape-l', text: T('in', '入力') }), ...xs.slice(0, 60).map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a })), xs.length > 60 ? el('span', { class: 'it-cell end', text: '…' }) : el('span', { class: 'it-cell end' + (k === xs.length ? ' head' : ''), text: '⊔' }));
       const shownO = mealy ? r.outs.slice(0, k) : r.outs.slice(0, k + 1);
-      tapeO.append(el('span', { class: 'it-tape-l', text: T('out', '出力') }), ...shownO.slice(0, 61).map((x) => el('span', { class: 'it-cell', text: x })), shownO.length > 61 ? el('span', { class: 'it-cell end', text: '…' }) : null);
+      tapeO.append(el('span', { class: 'it-tape-l', text: T('out', '出力') }), ...shownO.slice(0, 61).map((x) => el('span', { class: 'it-cell', text: x })), shownO.length > 61 ? el('span', { class: 'it-cell end', text: '…' }) : '');
       on = new Set([r.states[k]]);
       draw();
       if (anim && lit.size) diaDots(pic, lit);
@@ -3636,15 +3719,18 @@
     return L.join('\n');
   }
   // the places: in layers from the left for a graph without cycles (directed), on a grid for the grids made, else on a ring (or rings)
+  // the half widths of the vertices (a circle for a short name, a rounded box as wide as a long one; the review of 12-06 14:37)
+  const GR_R = 17;
+  const grHW = (G) => G.V.map((x) => nodeHW(x, GR_R));
   function grLayout(G, o) {
-    const n = G.V.length, pos = new Map();
+    const n = G.V.length, pos = new Map(), hw = grHW(G), mx = Math.max(GR_R, ...hw);
     // (a grid as made by the button: A1 … names, every place of the rectangle, edges only between neighbours)
     const gr = G.V.every((x) => /^[A-Z]\d+$/.test(x)) ? { rows: new Set(G.V.map((x) => x[0])).size, cols: Math.max(...G.V.map((x) => Number(x.slice(1)))) } : null;
     const grid = gr && gr.rows >= 2 && gr.cols >= 2 && gr.rows * gr.cols === n && G.E.every((x) => { const a = G.V[x.u], b = G.V[x.v]; return Math.abs(a.charCodeAt(0) - b.charCodeAt(0)) + Math.abs(Number(a.slice(1)) - Number(b.slice(1))) === 1; });
     if (grid) {
-      const rows = gr.rows, cols = gr.cols;
-      const W = Math.max(340, cols * 70 + 50), H = Math.max(200, rows * 70 + 50);
-      for (const x of G.V) pos.set(x, [40 + (Number(x.slice(1)) - 1) * 70, 40 + (x.charCodeAt(0) - 65) * 70]);
+      const rows = gr.rows, cols = gr.cols, gx = Math.max(70, 2 * mx + 30);
+      const W = Math.max(300, cols * gx + 20), H = Math.max(200, rows * 70 + 50);
+      for (const x of G.V) pos.set(x, [mx + 20 + (Number(x.slice(1)) - 1) * gx, 40 + (x.charCodeAt(0) - 65) * 70]);
       return { pos, W, H };
     }
     const topo = G.dir && n > 1 ? grTopo(G) : null;
@@ -3655,40 +3741,48 @@
       topo.forEach((v) => (cols[lay[v]] = cols[lay[v]] || []).push(v));
       const y0 = new Map();
       cols.forEach((col, i) => { if (i > 0) { const bary = (q) => { const ys = G.E.filter((x) => x.v === q && y0.has(x.u)).map((x) => y0.get(x.u)); return ys.length ? ys.reduce((a, b) => a + b) / ys.length : 0; }; col.sort((a, b) => bary(a) - bary(b)); } col.forEach((q, j) => y0.set(q, j - (col.length - 1) / 2)); });
-      const tall = Math.max(1, ...cols.map((c) => c.length)), gap = grR(G) * 2 + 48;
-      const W = Math.max(340, cols.length * gap + 50), H = Math.max(200, tall * 66 + 70);
-      for (let v = 0; v < n; v++) pos.set(G.V[v], [grR(G) + 22 + lay[v] * gap, H / 2 + y0.get(v) * 66]);
-      return { pos, W, H };
+      // in layers from the left; when that is wider than the screen and from the top is narrower: from the top (the review of 12-06 14:37)
+      const colW = cols.map((c) => Math.max(...c.map((v) => hw[v]))), xs = [];
+      colW.forEach((w, i) => xs.push(i ? xs[i - 1] + colW[i - 1] + 40 + w : 22 + w));
+      const tall = Math.max(1, ...cols.map((c) => c.length)), Wh = Math.max(300, xs[xs.length - 1] + colW[colW.length - 1] + 30), Hh = Math.max(200, tall * 66 + 70);
+      const rowW = cols.map((c) => c.reduce((t, v) => t + 2 * hw[v] + 26, 0)), Wv = Math.max(300, Math.max(...rowW) + 30), Hv = cols.length * 74 + 50;
+      const cw = o && o.cw ? o.cw : 1e9;
+      if (Wh > cw && Wv < Wh) {
+        cols.forEach((col, i) => { let x = Wv / 2 - rowW[i] / 2; for (const v of col) { x += hw[v] + 13; pos.set(G.V[v], [x, 36 + i * 74]); x += hw[v] + 13; } });
+        return { pos, W: Wv, H: Hv, vert: true };
+      }
+      for (let v = 0; v < n; v++) pos.set(G.V[v], [xs[lay[v]], Hh / 2 + y0.get(v) * 66]);
+      return { pos, W: Wh, H: Hh };
     }
-    const W = n <= 8 ? 340 : Math.min(760, 340 + (n - 8) * 18), H = n <= 2 ? 180 : n <= 4 ? 260 : n <= 8 ? 320 : Math.min(700, 320 + (n - 8) * 14);
+    // on a ring large enough for the widths of the names
+    const per = hw.reduce((t, w) => t + 2 * w + 26, 0), rq = per / (2 * Math.PI);
+    const rx = Math.max(n <= 8 ? 130 : Math.min(340, 130 + (n - 8) * 9), rq * 1.08), ry = Math.max(n <= 2 ? 0 : n <= 4 ? 94 : n <= 8 ? 124 : Math.min(314, 124 + (n - 8) * 7), rq * 0.8);
+    const W = 2 * (rx + mx + 14), H = n <= 2 ? 160 : 2 * (ry + 40);
     if (n === 1) pos.set(G.V[0], [W / 2, H / 2]);
     else {
       // around the ring in the order reached from the first vertex (breadth first): an edge mostly goes to a neighbour
       const und = G.V.map(() => []);
       G.E.forEach((x) => { und[x.u].push(x.v); und[x.v].push(x.u); });
       const order = [];
-      for (let s = 0; s < n; s++) { if (order.indexOf(s) >= 0) continue; order.push(s); for (let k = order.length - 1; k < order.length; k++) for (const w of und[order[k]]) if (order.indexOf(w) < 0) order.push(w); }
-      order.forEach((v, i) => { const a = Math.PI + (2 * Math.PI * i) / n; pos.set(G.V[v], [W / 2 + Math.cos(a) * (W / 2 - 40), H / 2 + Math.sin(a) * (H / 2 - 36)]); });
+      for (let s0 = 0; s0 < n; s0++) { if (order.indexOf(s0) >= 0) continue; order.push(s0); for (let k = order.length - 1; k < order.length; k++) for (const w of und[order[k]]) if (order.indexOf(w) < 0) order.push(w); }
+      order.forEach((v, i) => { const a = Math.PI + (2 * Math.PI * i) / n; pos.set(G.V[v], [W / 2 + Math.cos(a) * rx, H / 2 + Math.sin(a) * ry]); });
     }
     return { pos, W, H };
   }
   // the picture: vertices (moved with a finger, picked with a tap), edges (picked with a tap), weights, arrows when directed.
-  // o: { litV, litE (Sets), red: { V, E }, col (two colours), fix (Set: Dijkstra), cur, onTapV, onTapE }
-  const grR = (G) => { const mx = Math.max(1, ...G.V.map((x) => Math.min(8, Array.from(x).length))); return mx <= 3 ? 17 : mx <= 5 ? 20 : 25; };
+  // o: { litV, litE (Sets), red: { V, E }, col (two colours), fix (Set: Dijkstra), cur, onTapV, onTapE, cw (the width of the screen) }
   function graphDiagram(G, pos, o, s0) {
-    const r = grR(G);
+    const r = GR_R, hw = grHW(G);
     const L = grLayout(G, o);
     for (const x of G.V) if (!pos.has(x)) pos.set(x, L.pos.get(x));
-    const W = Math.max(L.W, ...G.V.map((x) => pos.get(x)[0] + r + 8)), H = Math.max(L.H, ...G.V.map((x) => pos.get(x)[1] + r + 8));
+    const W = Math.max(L.W, ...G.V.map((x, v) => pos.get(x)[0] + hw[v] + 8)), H = Math.max(L.H, ...G.V.map((x) => pos.get(x)[1] + r + 8));
     const s = s0 || svg('svg', { class: 'it-svg it-graph', role: 'img', 'aria-label': T('Graph', 'グラフ') });
-    s.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    if (W > 440) { s.style.width = W + 'px'; s.style.maxWidth = 'none'; } else { s.style.width = ''; s.style.maxWidth = ''; }
     while (s.firstChild) s.removeChild(s.firstChild);
     s._W = W; s._H = H; s._r = r; s._pos = pos;
     if (G.dir) s.append(svg('defs', {}, svg('marker', { id: 'it-garr', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-g-head' })),
       svg('marker', { id: 'it-garr-on', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-g-head on' })),
       svg('marker', { id: 'it-garr-red', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-g-head red' }))));
-    const P = (v) => pos.get(G.V[v]), centres = G.V.map((x) => pos.get(x)), placed = [];
+    const P = (v) => pos.get(G.V[v]), node = (v) => { const c = P(v); return [c[0], c[1], hw[v], r]; }, centres = G.V.map((x, v) => node(v)), placed = [];
     const cx0 = centres.reduce((t, c) => t + c[0], 0) / centres.length, cy0 = centres.reduce((t, c) => t + c[1], 0) / centres.length;
     const litE = o.litE || new Set(), litV = o.litV || new Set(), redE = (o.red && o.red.E) || new Set(), redV = (o.red && o.red.V) || new Set();
     // the edges between the same two vertices: side by side
@@ -3702,15 +3796,15 @@
       if (x.u === x.v) {
         // a loop on the outer side
         const a = Math.atan2(y1 - cy0, x1 - cx0) || -Math.PI / 2, ux = Math.cos(a), uy = Math.sin(a);
-        const k = group.get(x.u + '-' + x.u).indexOf(e), R0 = 13 + k * 7;
-        const bx = x1 + ux * (r + R0), by = y1 + uy * (r + R0);
-        d = `M${x1 + Math.cos(a - 0.5) * r},${y1 + Math.sin(a - 0.5) * r} C${bx + Math.cos(a - 1.4) * (R0 + 6)},${by + Math.sin(a - 1.4) * (R0 + 6)} ${bx + Math.cos(a + 1.4) * (R0 + 6)},${by + Math.sin(a + 1.4) * (R0 + 6)} ${x1 + Math.cos(a + 0.5) * (r + 2)},${y1 + Math.sin(a + 0.5) * (r + 2)}`;
+        const k = group.get(x.u + '-' + x.u).indexOf(e), R0 = 13 + k * 7, ed = nodeEdge(hw[x.u], r, ux, uy);
+        const bx = x1 + ux * (ed + R0), by = y1 + uy * (ed + R0), e1 = nodeEdge(hw[x.u], r, Math.cos(a - 0.5), Math.sin(a - 0.5)), e2 = nodeEdge(hw[x.u], r, Math.cos(a + 0.5), Math.sin(a + 0.5));
+        d = `M${x1 + Math.cos(a - 0.5) * e1},${y1 + Math.sin(a - 0.5) * e1} C${bx + Math.cos(a - 1.4) * (R0 + 6)},${by + Math.sin(a - 1.4) * (R0 + 6)} ${bx + Math.cos(a + 1.4) * (R0 + 6)},${by + Math.sin(a + 1.4) * (R0 + 6)} ${x1 + Math.cos(a + 0.5) * (e2 + 2)},${y1 + Math.sin(a + 0.5) * (e2 + 2)}`;
         at = () => [bx + ux * 12, by + uy * 12 + 4];
       } else {
         const grp = group.get(Math.min(x.u, x.v) + '-' + Math.max(x.u, x.v));
         if (grp.length === 1) {
           const others = centres.filter((c, i) => i !== x.u && i !== x.v);
-          const rt = diaRoute(new Map([['a', P(x.u)], ['b', P(x.v)]]), 'a', 'b', G.dir ? r : r - 1, false, others, W, H, false);
+          const rt = diaRoute(new Map([['a', P(x.u)], ['b', P(x.v)]]), 'a', 'b', r, false, others, W, H, false, (k2) => [hw[k2 === 'a' ? x.u : x.v], r]);
           d = rt.d; at = rt.at;
         } else {
           // parallel edges (or both ways): bent apart, each the same amount from the straight line (in the direction of the pair)
@@ -3718,39 +3812,43 @@
           const off = (k - (c - 1) / 2) * 30 * lo, dx = x2 - x1, dy = y2 - y1, Ld = Math.hypot(dx, dy) || 1, nx = -dy / Ld, ny = dx / Ld;
           const qx = (x1 + x2) / 2 + nx * off * 2, qy = (y1 + y2) / 2 + ny * off * 2;
           const sv = [qx - x1, qy - y1], sl = Math.hypot(sv[0], sv[1]) || 1, ev = [qx - x2, qy - y2], el2 = Math.hypot(ev[0], ev[1]) || 1;
-          const sx = x1 + sv[0] / sl * r, sy = y1 + sv[1] / sl * r, ex = x2 + ev[0] / el2 * (r + 2), ey = y2 + ev[1] / el2 * (r + 2);
+          const rs = nodeEdge(hw[x.u], r, sv[0] / sl, sv[1] / sl), re = nodeEdge(hw[x.v], r, ev[0] / el2, ev[1] / el2) + 2;
+          const sx = x1 + sv[0] / sl * rs, sy = y1 + sv[1] / sl * rs, ex = x2 + ev[0] / el2 * re, ey = y2 + ev[1] / el2 * re;
           d = off === 0 ? `M${sx},${sy} L${ex},${ey}` : `M${sx},${sy} Q${qx},${qy} ${ex},${ey}`;
           at = (t) => [(1 - t) * (1 - t) * sx + 2 * (1 - t) * t * qx + t * t * ex + nx * 8 * Math.sign(off || 1), (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * qy + t * t * ey + ny * 8 * Math.sign(off || 1) + 4];
         }
       }
       g.append(svg('path', { d, class: cls, 'data-e': e, 'marker-end': G.dir ? (litE.has(e) ? 'url(#it-garr-on)' : redE.has(e) ? 'url(#it-garr-red)' : 'url(#it-garr)') : null }));
       g.append(svg('path', { d, class: 'it-g-hit', 'data-e': e }));
-      if (G.wt) { const lb = diaLabel(at, centres, placed, r, grW(G, Math.round(x.w * G.scale))); g.append(svg('text', { x: lb.x, y: lb.y, class: 'it-g-w' + (litE.has(e) ? ' on' : ''), 'text-anchor': 'middle', 'data-e': e }, grW(G, Math.round(x.w * G.scale)))); }
+      if (G.wt) { const wt = grW(G, Math.round(x.w * G.scale)), lb = diaLabel(at, centres, placed, r, wt); g.append(svg('text', { x: lb.x, y: lb.y, class: 'it-g-w' + (litE.has(e) ? ' on' : ''), 'text-anchor': 'middle', 'data-e': e }, wt)); }
     });
     s.append(g);
     G.V.forEach((nm, v) => {
       const [x, y] = P(v), cl = o.col ? ' c' + o.col[v] : '';
       const gq = svg('g', { class: 'it-g-v' + (litV.has(v) ? ' on' : '') + (redV.has(v) ? ' red' : '') + (o.fix && o.fix.has(v) ? ' fix' : '') + (o.cur === v ? ' cur' : '') + cl, 'data-v': v, tabindex: '0' });
-      gq.append(svg('circle', { cx: x, cy: y, r, class: 'it-g-c' }));
-      const nq = Array.from(nm).length, wide = /[^\u0000-\u024f]/.test(nm);
-      gq.append(svg('text', { x, y: y + (nq <= 3 ? 5 : 4), class: 'it-g-n', 'text-anchor': 'middle', style: nq <= 3 && !wide ? null : nq <= 4 && !wide ? 'font-size:12px' : wide ? 'font-size:' + (nq <= 3 ? 12 : 10) + 'px' : 'font-size:10.5px' }, clipT(nm, wide ? 4 : 8)));
-      if (o.label && o.label[v] !== undefined) gq.append(svg('text', { x, y: y - r - 5, class: 'it-g-d', 'text-anchor': 'middle' }, o.label[v]));
+      gq.append(nodeShape(x, y, hw[v], r, 'it-g-c'));
+      gq.append(svg('text', { x, y: y + 5, class: 'it-g-n', 'text-anchor': 'middle' }, nm));
+      // (the numbers of a vertex: above it, or beside it when the layers go down)
+      if (o.label && o.label[v] !== undefined) gq.append(L.vert ? svg('text', { x: x + hw[v] + 4, y: y - 6, class: 'it-g-d', 'text-anchor': 'start' }, o.label[v]) : svg('text', { x, y: y - r - 5, class: 'it-g-d', 'text-anchor': 'middle' }, o.label[v]));
       gq.append(svg('title', {}, nm));
       s.append(gq);
     });
-    s._onTapV = o.onTapV || null; s._onTapE = o.onTapE || null; s._redraw = o.redraw || null;
+    s._onTapV = o.onTapV || null; s._onTapE = o.onTapE || null; s._redraw = o.redraw || null; s._hwv = hw;
+    diaFit(s, [0, o.label ? -14 : 0, W, H + (o.label ? 14 : 0)], !!s0 && s._dragging);
     if (!s0) {
       let drag = null, from = null, moved = false;
-      const pt = (e) => { const b = s.getBoundingClientRect(); return [(e.clientX - b.left) * s._W / b.width, (e.clientY - b.top) * s._H / b.height]; };
+      const pt = (e) => { const m = s.getScreenCTM(); if (!m) return null; const p0 = s.createSVGPoint(); p0.x = e.clientX; p0.y = e.clientY; const q = p0.matrixTransform(m.inverse()); return [q.x, q.y]; };
       s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (!gq) return; drag = Number(gq.dataset.v); from = [e.clientX, e.clientY]; moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
       s.addEventListener('pointermove', (e) => {
         if (drag === null) return;
         if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return;
-        moved = true;
-        const [x, y] = pt(e), R0 = s._r; s._pos.set(G.V[drag], [Math.max(R0 + 2, Math.min(s._W - R0 - 2, x)), Math.max(R0 + 2, Math.min(s._H - R0 - 2, y))]); if (s._redraw) s._redraw();
+        moved = true; s._dragging = true;
+        const xy = pt(e);
+        if (!xy) return;
+        const R0 = s._r, w = s._hwv[drag]; s._pos.set(G.V[drag], [Math.max(w + 2, Math.min(s._W - w - 2, xy[0])), Math.max(R0 + 2, Math.min(s._H - R0 - 2, xy[1]))]); if (s._redraw) s._redraw();
       });
-      s.addEventListener('pointerup', () => { const v = drag; drag = null; if (v !== null && !moved && s._onTapV) s._onTapV(v); });
-      s.addEventListener('pointercancel', () => { drag = null; });
+      s.addEventListener('pointerup', () => { const v = drag; drag = null; s._dragging = false; if (v !== null && !moved && s._onTapV) s._onTapV(v); });
+      s.addEventListener('pointercancel', () => { drag = null; s._dragging = false; });
       s.addEventListener('click', (e) => { const p = e.target.closest && e.target.closest('[data-e]'); if (p && !e.target.closest('.it-g-v') && s._onTapE) s._onTapE(Number(p.getAttribute('data-e'))); });
       s.addEventListener('keydown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (gq && (e.key === 'Enter' || e.key === ' ') && s._onTapV) { e.preventDefault(); s._onTapV(Number(gq.dataset.v)); } });
     }
@@ -3815,7 +3913,7 @@
     const big = n > GR_DIA;
     const linked = [];
     const draw = () => {
-      if (!big) { pic = graphDiagram(G, pos, { litV: st.litV, litE: st.litE, red: st.red, col: st.col, fix: st.fix, cur: st.cur, label: st.label, onTapV: (v) => pickV(v), onTapE: (e) => pickE(e), redraw: draw }, pic); if (!pic.parentNode) dia.append(pic); }
+      if (!big) { pic = graphDiagram(G, pos, { litV: st.litV, litE: st.litE, red: st.red, col: st.col, fix: st.fix, cur: st.cur, label: st.label, onTapV: (v) => pickV(v), onTapE: (e) => pickE(e), redraw: draw, cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); } }
       for (const f of linked) f();
     };
     let player = null;
@@ -4205,7 +4303,7 @@
       const pos = p.graphPos || (p.graphPos = new Map());
       let pic = null;
       const dia = el('div', { class: 'it-dia' });
-      const draw = () => { pic = graphDiagram(G, pos, { red: { V: new Set(tasks.map((t, i) => (R.crit[i] ? i : -1)).filter((i) => i >= 0)), E: critE }, label: tasks.map((t, i) => f(R.ES[i]) + '–' + f(R.EF[i])), redraw: draw, onTapV: (v) => lightRow(v, true) }, pic); if (!pic.parentNode) dia.append(pic); };
+      const draw = () => { pic = graphDiagram(G, pos, { red: { V: new Set(tasks.map((t, i) => (R.crit[i] ? i : -1)).filter((i) => i >= 0)), E: critE }, label: tasks.map((t, i) => f(R.ES[i]) + '–' + f(R.EF[i])), redraw: draw, onTapV: (v) => lightRow(v, true), cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); } };
       draw();
       out.append(block(T('Network', 'ネットワーク'), dia, el('div', { class: 'it-note', text: T('Red: the critical path (no float: a day late there, the whole project a day late). Above each task: its earliest start–finish.', '赤がクリティカルパス（余裕がなく、遅れると全体が遅れる）。作業の上は最早開始–最早終了。') })));
     }

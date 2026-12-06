@@ -7,7 +7,7 @@
 //   CV04 the same language: (ab)* = ε|a(ba)*b, \d{3} = [0-9][0-9][0-9], \w+ ≠ [a-z]+ with a string accepted by one only
 //   CV05 what is not supported is said (\b, (?=, \1, a{, [[:digit:]], ^ in the middle, []a]); "Open in Finite automata" opens the automaton
 //   CV06 German, dark, 360 px, large text: nothing wider than the screen
-//   CV07 the NFA, the DFA and the smallest DFA drawn in layers from left to right, the NFA scrolled sideways, no arrow through a state
+//   CV07 the NFA, the DFA and the smallest DFA drawn in layers from left to right, the NFA fitted to the screen (zoomable), no arrow through a state
 //   CV08 find in the string (the postal code): the matches coloured inside the lines, every match in a table, copied as CSV
 //   CV09 replace (the date): $3/$2/$1 gives 06/12/2026, the lines that do not match unchanged; the code for Python with \g<3>
 //   CV10 a tap on a line puts it on the tape of the automaton and plays it: the characters one by one, then accepted
@@ -142,14 +142,18 @@ async function open(browser, o) {
     await V.mode(k);
     lay7.push(await V.page.evaluate(() => {
       const p = Array.from(document.querySelectorAll('.panel.open')).pop(), d = p.querySelector('.it-autoview .it-dia'), s = d.querySelector('svg');
-      const qs = Array.from(s.querySelectorAll('.it-a-q')).map((g) => [g.dataset.q, +g.querySelector('circle').getAttribute('cx'), +g.querySelector('circle').getAttribute('cy')]);
+      const qs = Array.from(s.querySelectorAll('.it-a-q')).map((g) => { const c = g.querySelector('.it-a-c'); return c.tagName === 'circle' ? [g.dataset.q, +c.getAttribute('cx'), +c.getAttribute('cy'), +c.getAttribute('r'), +c.getAttribute('r')] : [g.dataset.q, +c.getAttribute('x') + c.getAttribute('width') / 2, +c.getAttribute('y') + c.getAttribute('height') / 2, c.getAttribute('width') / 2, c.getAttribute('height') / 2]; });
+      const inside = (P, x, y, hw, hh) => Math.hypot(Math.max(Math.abs(P.x - x) - Math.max(0, hw - hh), 0), P.y - y) < hh;
       const bad = [];
-      for (const pa of s.querySelectorAll('path.it-a-e[data-e]')) { const [a, b] = pa.getAttribute('data-e').split('→'); const L = pa.getTotalLength(); for (let i = 0; i <= 50; i++) { const P = pa.getPointAtLength(L * i / 50); for (const [n, x, y] of qs) if (n !== a && n !== b && Math.hypot(P.x - x, P.y - y) < 19) { bad.push(a + '→' + b + ' over ' + n); break; } } }
-      const start = s.querySelector('.it-a-start').getAttribute('d'), x0 = Math.min(...qs.map((q) => q[1]));
-      return { n: qs.length, cw: d.clientWidth, sw: d.scrollWidth, page: document.documentElement.scrollWidth, bad: Array.from(new Set(bad)), startLeft: Number(start.match(/^M([\d.]+)/)[1]) >= 0 && Number(start.match(/L([\d.]+)/)[1]) < x0 };
+      for (const pa of s.querySelectorAll('path.it-a-e[data-e]')) { const [a, b] = pa.getAttribute('data-e').split('→'); const L = pa.getTotalLength(); for (let i = 0; i <= 50; i++) { const P = pa.getPointAtLength(L * i / 50); for (const [n, x, y, hw, hh] of qs) if (n !== a && n !== b && inside(P, x, y, hw, hh)) { bad.push(a + '→' + b + ' over ' + n); break; } } }
+      const start = s.querySelector('.it-a-start').getAttribute('d'), x0 = Math.min(...qs.map((q) => q[1] - q[3]));
+      const zc = d.querySelector('.it-zoom'), sr = s.getBoundingClientRect(), dr = d.getBoundingClientRect();
+      return { n: qs.length, cw: d.clientWidth, sw: d.scrollWidth, svgIn: sr.left >= dr.left - 1 && sr.right <= dr.right + 1, zoom: !!zc && !zc.hidden, page: document.documentElement.scrollWidth, bad: Array.from(new Set(bad)), startLeft: Number(start.match(/L(-?[\d.]+)/)[1]) <= x0 + 0.5 };
     }));
   }
-  check('CV07', 'NFA (scrolled sideways, wider than the screen), DFA and smallest DFA in layers from the left: the start arrow at the left, no arrow through a state, the page not wider', lay7[0].sw > lay7[0].cw + 50 && lay7.every((l) => l.bad.length === 0 && l.startLeft && l.page <= 360) && lay7[2].n === 4, lay7);
+  // (the review of 12-06 14:37: a diagram wider than the screen is fitted to its width, with + − ⤢ and two fingers to zoom, instead of
+  //  being scrolled sideways as asked at 11:42)
+  check('CV07', 'NFA (fitted to the width of the screen, + − ⤢ shown), DFA and smallest DFA in layers from the left: the start arrow at the left, no arrow through a state, the page not wider', lay7[0].sw <= lay7[0].cw + 1 && lay7[0].svgIn && lay7[0].zoom && lay7.every((l) => l.bad.length === 0 && l.startLeft && l.page <= 360) && lay7[2].n === 4, lay7);
   await V.mode(0);
   // CV08
   await V.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(p.querySelectorAll('.it-ex-b'))[1].click(); }); await sleep(900);

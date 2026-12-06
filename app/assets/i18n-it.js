@@ -1,6 +1,9 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.0.0, the review of 12-06 14:37: the diagrams fitted and zoomed
+    "Zoom of the diagram": "Zoom del diagramma",
+    "The whole diagram": "Tutto il diagramma",
     // 2.0.0, group 2, item 11: measuring on the graph
     "Slope": "Pendenza",
     "none (a vertical line)": "nessuna (una linea verticale)",

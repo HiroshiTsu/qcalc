@@ -103,7 +103,7 @@ function brute(text, s, dir) {
   const c5 = await H.st();
   await H.make('Grid', '3×3');
   const g3 = await H.st();
-  const gridPos = await H.ev(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.it-graph .it-g-v circle')).map((c) => [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))]); });
+  const gridPos = await H.ev(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.it-graph .it-g-v .it-g-c')).map((c) => { const b = c.getBBox(); return [Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2)]; }); });
   await H.make('Complete', '13');
   const k13 = await H.st();
   check('GR02', 'K5 complete, 4-regular, Euler circuit, Hamilton cycle; C6 bipartite (two colours); C5 an odd cycle of 5 red; the grid 3×3 bipartite on a grid; K13 refused', k5.kinds['Complete graph K5'].yes && /degree 4/.test(k5.kinds.Regular.why) && k5.kinds.Regular.yes && /circuit/.test(k5.kinds['Euler trail / circuit'].why) && k5.kinds['Hamilton cycle'].yes &&
@@ -154,9 +154,11 @@ function brute(text, s, dir) {
   const t6 = await H.st();
   const topo = (/topological order: (.*)$/.exec(t6.kinds['Without cycles (DAG)'].why) || ['', ''])[1].split(' → ');
   const fwd = TASKS.split('\n').every((l) => { const [a, b] = l.split(' → '); return topo.indexOf(a) >= 0 && topo.indexOf(a) < topo.indexOf(b); });
-  const xs = await H.ev(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const o = {}; for (const g of p.querySelectorAll('.it-graph .it-g-v')) o[g.querySelector('title').textContent] = Number(g.querySelector('circle').getAttribute('cx')); return o; });
-  check('GR06', 'screens: help not reached (red when shown), no way out of done, a cycle; tasks: a topological order with every edge forward, layers from the left', s6.blocks.some((t) => /Not reached from top: help/.test(t)) && s6.blocks.some((t) => /No way out of: done/.test(t)) && !s6.kinds['Without cycles (DAG)'].yes && s6b.redV.length === 1 &&
-    t6.kinds['Without cycles (DAG)'].yes && fwd && topo.length === 6 && xs.spec < xs.design && xs.design < xs.build && xs.build < xs.test && xs.test < xs.release, { s6k: s6.kinds['Without cycles (DAG)'], redV: s6b.redV, topo, xs });
+  // (the layers go from the left, or from the top when that is narrower than the screen: the review of 12-06 14:37)
+  const xs = await H.ev(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const o = {}; for (const g of p.querySelectorAll('.it-graph .it-g-v')) { const c = g.querySelector('.it-g-c'), b = c.getBBox(); o[g.querySelector('title').textContent] = [b.x + b.width / 2, b.y + b.height / 2]; } return o; });
+  const fw = (a, b) => xs[a][0] < xs[b][0] || xs[a][1] < xs[b][1];
+  check('GR06', 'screens: help not reached (red when shown), no way out of done, a cycle; tasks: a topological order with every edge forward, layers from the left or from the top', s6.blocks.some((t) => /Not reached from top: help/.test(t)) && s6.blocks.some((t) => /No way out of: done/.test(t)) && !s6.kinds['Without cycles (DAG)'].yes && s6b.redV.length === 1 &&
+    t6.kinds['Without cycles (DAG)'].yes && fwd && topo.length === 6 && fw('spec', 'design') && fw('design', 'build') && fw('build', 'test') && fw('test', 'release'), { s6k: s6.kinds['Without cycles (DAG)'], redV: s6b.redV, topo, xs });
   // GR07
   await H.state({ text: 'A → B 4\nA → C 2\nC → B -3', s: 'A', t: 'B', k: '2', w: '' });
   const n7 = await H.st();

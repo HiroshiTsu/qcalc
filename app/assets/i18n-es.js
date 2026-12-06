@@ -13,6 +13,9 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.0.0, the review of 12-06 14:37: the diagrams fitted and zoomed
+    "Zoom of the diagram": "Zoom del diagrama",
+    "The whole diagram": "Todo el diagrama",
     // 2.0.0, group 2, item 11: measuring on the graph
     "Slope": "Pendiente",
     "none (a vertical line)": "ninguna (una línea vertical)",

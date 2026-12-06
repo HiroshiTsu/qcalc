@@ -1,6 +1,9 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.0.0, the review of 12-06 14:37: the diagrams fitted and zoomed
+    "Zoom of the diagram": "그림 확대",
+    "The whole diagram": "그림 전체",
     // 2.0.0, group 2, item 11: measuring on the graph
     "Slope": "기울기",
     "none (a vertical line)": "없음(세로선)",

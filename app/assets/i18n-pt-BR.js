@@ -1,6 +1,9 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    // 2.0.0, the review of 12-06 14:37: the diagrams fitted and zoomed
+    "Zoom of the diagram": "Zoom do diagrama",
+    "The whole diagram": "O diagrama inteiro",
     // 2.0.0, group 2, item 11: measuring on the graph
     "Slope": "Inclinação",
     "none (a vertical line)": "nenhuma (uma linha vertical)",
