@@ -3206,6 +3206,1018 @@
     return p;
   };
 
+  // ================================================================ 8. Graph theory
+  // A graph: { V: [names], E: [{ u, v, w }] (u, v: places in V; w: the weight or null), dir: directed, wt: weighted }. Read from lines of
+  // edges (A → B, A - B, A → B 5, chains A → B → C, several on a line with commas), a CSV of edges (from,to,weight), an adjacency matrix
+  // (0/1 or weights, with the names or not), an adjacency list (A: B, C) or arrays (from = [1, 1, 2], to = [2, 3, 3]). The kinds (simple,
+  // Kₙ, bipartite, Euler, Hamilton, regular, tree, DAG) with their reasons, the four representations linked, walks of length k by Mᵏ
+  // (the engine), Dijkstra step by step (Bellman–Ford for negative weights), DFS, BFS, the topological order. (The review of 12-06, 12:04.)
+  const GR_MAXV = 200, GR_MAXE = 2000, GR_DIA = 40, GR_NAME = 20, GR_WALKS = 200, GR_K = 20, GR_HAM = 400000, GR_TBL = 40;
+  const GR_DIR = ['→', '->', '⇒', '=>'], GR_BOTH = ['↔', '<->'], GR_UND = ['—', '–', '--', '-', '―'];
+  const GR_OP = /\s*(<->|↔|->|→|⇒|=>|--|—|–|―|-)\s*/;
+  function grName(t) {
+    t = String(t).trim();
+    if (!t) throw SetErr('A name of a vertex is missing', '頂点の名前がありません');
+    if (Array.from(t).length > GR_NAME) throw SetErr('A name of a vertex is up to {0} letters: {1}', '頂点の名前は {0} 文字までです：{1}', GR_NAME, clipT(t, 12));
+    if (!/^[\p{L}\p{N}_.'’]+$/u.test(t)) throw SetErr('Not a name of a vertex: {0}', '頂点の名前として読めません：{0}', clipT(t, 16));
+    return t;
+  }
+  function grWeight(t) {
+    const s = A.toInternal(String(t).trim()).replace(/−/g, '-');
+    if (!/^-?\d+(?:\.\d+)?$/.test(s)) throw SetErr('Not a weight: {0}', '重みとして読めません：{0}', clipT(String(t), 16));
+    const x = Number(s);
+    if (!Number.isFinite(x) || Math.abs(x) > 1e12) throw SetErr('A weight is too large: {0}', '重みが大きすぎます：{0}', clipT(String(t), 16));
+    return x;
+  }
+  function graphParse(text) {
+    const lines = String(text).split('\n').map((l) => l.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean);
+    if (!lines.length) return null;
+    if (lines.length > GR_MAXE + GR_MAXV) throw SetErr('Up to {0} lines', '{0} 行までです', GR_MAXE + GR_MAXV);
+    const V = [], idx = new Map(), E = [], notes = [];
+    const vx = (t) => { const nm = grName(t); if (!idx.has(nm)) { if (V.length >= GR_MAXV) throw SetErr('Up to {0} vertices', '頂点は {0} 個までです', GR_MAXV); idx.set(nm, V.length); V.push(nm); } return idx.get(nm); };
+    const edge = (a, b, w) => { if (E.length >= GR_MAXE) throw SetErr('Up to {0} edges', '辺は {0} 本までです', GR_MAXE); E.push({ u: vx(a), v: vx(b), w: w === undefined ? null : w }); };
+    const sep = A.commaMode() ? /[\s;\t]+/ : /[\s,;\t]+/;
+    const isNum = (t) => /^[−-]?\d+(?:[.,]\d+)?$/.test(t);
+    const toks = lines.map((l) => l.split(sep).filter(Boolean));
+    // an adjacency matrix: n rows of n numbers (the names 1 … n), or a row of n names and n rows of a name and n numbers
+    const n0 = lines.length;
+    const plain = n0 >= 2 && toks.every((r) => r.length === n0 && r.every(isNum));
+    const named = !plain && n0 >= 3 && toks[0].length === n0 - 1 && toks.slice(1).every((r) => r.length === n0 && r.slice(1).every(isNum)) && !lines.some((l) => /[→⇒↔:：=]/.test(l));
+    if (plain || named) {
+      const n = plain ? n0 : n0 - 1;
+      const names = plain ? Array.from({ length: n }, (x, i) => String(i + 1)) : toks[0];
+      if (named && toks.slice(1).some((r, i) => r[0] !== names[i])) throw SetErr('The names of the rows are not those of the columns', '行の名前が列の名前と同じではありません');
+      const M = (plain ? toks : toks.slice(1).map((r) => r.slice(1))).map((r) => r.map(grWeight));
+      names.forEach(vx);
+      const sym = M.every((r, i) => r.every((x, j) => x === M[j][i]));
+      const w01 = M.every((r) => r.every((x) => x === 0 || x === 1));
+      if (!w01) notes.push(T('Numbers other than 0 and 1 are read as weights', '0 と 1 以外の数は重みとして読みました'));
+      for (let i = 0; i < n; i++) for (let j = sym ? i : 0; j < n; j++) if (M[i][j] !== 0) edge(names[i], names[j], w01 ? undefined : M[i][j]);
+      return grDone({ V, E, dir: !sym, notes, from: 'matrix' });
+    }
+    // arrays: from = [...], to = [...], weight = [...]
+    const arr = {};
+    for (const l of lines) { const m = /^(from|to|weight|始点|終点|重み|u|v|w)\s*[=:：]\s*\[?(.*?)\]?\s*;?$/i.exec(l); if (m) arr[{ 始点: 'from', 終点: 'to', 重み: 'weight', u: 'from', v: 'to', w: 'weight' }[m[1]] || m[1].toLowerCase()] = m[2].split(A.commaMode() ? /[\s;]+/ : /[\s,;]+/).filter(Boolean).map((x) => x.replace(/^["']|["']$/g, '')); }
+    if (arr.from && arr.to && Object.keys(arr).length === lines.length) {
+      if (arr.from.length !== arr.to.length || (arr.weight && arr.weight.length !== arr.from.length)) throw SetErr('The arrays are not of the same length', '配列の長さがそろっていません');
+      arr.from.forEach((a, i) => edge(a, arr.to[i], arr.weight ? grWeight(arr.weight[i]) : undefined));
+      return grDone({ V, E, dir: true, notes, from: 'arrays' });
+    }
+    // an adjacency list: A: B, C (directed, unless every arc has its way back)
+    if (lines.every((l) => /^[^:：→\-]+[:：]/.test(l))) {
+      for (const l of lines) {
+        const m = /^([^:：]+)[:：](.*)$/.exec(l), a = vx(m[1]);
+        for (const b of m[2].split(/[\s,;、]+/).filter(Boolean)) edge(V[a], b);
+      }
+      const key = (x) => x.u + '>' + x.v, cnt = new Map();
+      for (const x of E) cnt.set(key(x), (cnt.get(key(x)) || 0) + 1);
+      const back = E.every((x) => (cnt.get(x.v + '>' + x.u) || 0) === cnt.get(key(x)));
+      if (back) {
+        // each edge written from both ends: once
+        const left = new Map(), E2 = [];
+        for (const x of E) { const k = Math.min(x.u, x.v) + '-' + Math.max(x.u, x.v); const c = left.get(k) || 0; if (x.u === x.v || c % 2 === 0) E2.push(x); left.set(k, c + 1); }
+        return grDone({ V, E: E2, dir: false, notes, from: 'list' });
+      }
+      return grDone({ V, E, dir: true, notes, from: 'list' });
+    }
+    // lines of edges, or a CSV of edges (from,to[,weight]: directed; with the decimal comma ; or a tab between)
+    const hasOp = (t) => /[^\s\-<]\s*(?:<->|↔|->|→|⇒|=>|--|—|–|―|-)\s*[^\s\->]/.test(t);
+    let dirOps = 0, undOps = 0;
+    for (const l of lines) {
+      if (/^(from|始点)\s*[,;\t]/i.test(l)) continue; // the head of a CSV
+      if (!hasOp(l)) {
+        const parts = l.split(A.commaMode() || /[;\t]/.test(l) ? /\s*[;\t]\s*/ : /\s*,\s*/).filter((x) => x !== '').map((x) => x.replace(/^["']|["']$/g, ''));
+        if (parts.length === 1) { vx(parts[0]); continue; }
+        if (parts.length > 3) throw SetErr('Not understood: {0}', '読めません：{0}', clipT(l, 30));
+        dirOps++;
+        edge(parts[0], parts[1], parts[2] !== undefined ? grWeight(parts[2]) : undefined);
+        continue;
+      }
+      // several edges on a line: A - B, B - C
+      const pieces = l.split(A.commaMode() ? /\s*[;、]\s*/ : /\s*[,;、]\s*/);
+      const many = pieces.length > 1 && pieces.every(hasOp);
+      for (const piece of many ? pieces : [l]) {
+        let sx = piece, w;
+        // a weight at the end: A → B 5, A → B : 5, A → B (5) (not 1 - 2, where 2 is a vertex)
+        const mw = /\s*(?:[:：]\s*|\(\s*|\s)([−-]?\d+(?:[.,]\d+)?)\s*\)?$/.exec(sx);
+        if (mw) { const rest = sx.slice(0, mw.index); const r = rest.split(GR_OP); if (r.length >= 3 && r[r.length - 1].trim()) { sx = rest; w = grWeight(mw[1]); } }
+        const part = sx.split(GR_OP);
+        if (part.length < 3 || part.some((x, i) => i % 2 === 0 && !x.trim())) throw SetErr('Not understood: {0}', '読めません：{0}', clipT(piece, 30));
+        for (let i = 1; i < part.length; i += 2) {
+          const op = part[i], a = part[i - 1], b = part[i + 1];
+          const last = i === part.length - 2;
+          if (GR_DIR.indexOf(op) >= 0) { dirOps++; edge(a, b, last ? w : undefined); }
+          else if (GR_BOTH.indexOf(op) >= 0) { edge(a, b, last ? w : undefined); E[E.length - 1].both = true; }
+          else { undOps++; edge(a, b, last ? w : undefined); }
+        }
+      }
+    }
+    if (dirOps && undOps) throw SetErr('Either arrows (→, a directed graph) or lines (-, undirected), not both', '矢印（→、有向グラフ）か線（-、無向グラフ）のどちらかにしてください');
+    const dir = dirOps > 0;
+    // ↔ in a directed graph: both ways
+    if (dir) for (const x of E.slice()) if (x.both) { delete x.both; edge(V[x.v], V[x.u], x.w === null ? undefined : x.w); }
+    for (const x of E) delete x.both;
+    return grDone({ V, E, dir, notes, from: 'lines' });
+  }
+  function grDone(G) {
+    G.wt = G.E.some((x) => x.w !== null);
+    if (G.wt && G.E.some((x) => x.w === null)) { G.notes.push(T('An edge without a weight: weight 1', '重みのない辺は重み 1 にしました')); for (const x of G.E) if (x.w === null) x.w = 1; }
+    if (!G.wt) for (const x of G.E) x.w = 1;
+    // the weights as whole numbers (× 10^d): the sums exact
+    const dec = Math.max(0, ...G.E.map((x) => { const m = /\.(\d+)$/.exec(String(x.w)); return m ? m[1].length : 0; }));
+    G.scale = Math.pow(10, Math.min(dec, 9));
+    return G;
+  }
+  // a number of the weights as shown (whole numbers inside: back to the decimals)
+  const grW = (G, x) => (x === Infinity ? '∞' : num(String(Math.round(x) / G.scale).replace('-', '−')));
+  // the edges out of each vertex: [{ to, e }] (undirected: both ways, a loop once)
+  function grAdj(G) {
+    const out = G.V.map(() => []), inn = G.V.map(() => []);
+    G.E.forEach((x, e) => { out[x.u].push({ to: x.v, e }); if (G.dir) inn[x.v].push({ to: x.u, e }); else if (x.u !== x.v) out[x.v].push({ to: x.u, e }); });
+    return { out, inn };
+  }
+  function grDeg(G) {
+    const n = G.V.length, d = Array(n).fill(0), i = Array(n).fill(0), o = Array(n).fill(0);
+    for (const x of G.E) { if (G.dir) { o[x.u]++; i[x.v]++; } d[x.u]++; d[x.v]++; }
+    return { deg: d, in: i, out: o };
+  }
+  // the components (the directions left out)
+  function grComp(G) {
+    const n = G.V.length, und = G.V.map(() => []), comp = Array(n).fill(-1);
+    G.E.forEach((x) => { und[x.u].push(x.v); und[x.v].push(x.u); });
+    let nc = 0;
+    for (let s = 0; s < n; s++) if (comp[s] < 0) { const st = [s]; comp[s] = nc; while (st.length) { const a = st.pop(); for (const b of und[a]) if (comp[b] < 0) { comp[b] = nc; st.push(b); } } nc++; }
+    return { comp, nc };
+  }
+  // the strongly connected components (Tarjan, without recursion)
+  function grSCC(G) {
+    const n = G.V.length, { out } = grAdj(G), index = Array(n).fill(-1), low = Array(n).fill(0), on = Array(n).fill(false), st = [], comps = [];
+    let k = 0;
+    for (let s = 0; s < n; s++) {
+      if (index[s] >= 0) continue;
+      const call = [[s, 0]]; index[s] = low[s] = k++; st.push(s); on[s] = true;
+      while (call.length) {
+        const top = call[call.length - 1], [v, i] = top;
+        if (i < out[v].length) {
+          top[1]++;
+          const w = out[v][i].to;
+          if (index[w] < 0) { index[w] = low[w] = k++; st.push(w); on[w] = true; call.push([w, 0]); } else if (on[w]) low[v] = Math.min(low[v], index[w]);
+        } else {
+          call.pop();
+          if (call.length) { const p = call[call.length - 1][0]; low[p] = Math.min(low[p], low[v]); }
+          if (low[v] === index[v]) { const c = []; let w; do { w = st.pop(); on[w] = false; c.push(w); } while (w !== v); comps.push(c); }
+        }
+      }
+    }
+    return comps;
+  }
+  // a cycle as its vertices and edges: { V: [a, b, …, a], E: [e…] } (directed: along the arrows), or null
+  function grCycle(G) {
+    const n = G.V.length, { out } = grAdj(G);
+    const lp = G.E.findIndex((x) => x.u === x.v);
+    if (lp >= 0) return { E: [lp] };
+    const col = Array(n).fill(0), pv = Array(n).fill(-1), pe = Array(n).fill(-1);
+    for (let s0 = 0; s0 < n; s0++) {
+      if (col[s0]) continue;
+      const call = [[s0, 0]]; col[s0] = 1;
+      while (call.length) {
+        const top = call[call.length - 1], [v, i] = top;
+        if (i < out[v].length) {
+          top[1]++;
+          const { to: w, e } = out[v][i];
+          if (!G.dir && e === pe[v]) continue; // (not back along the same edge)
+          if (col[w] === 1) {
+            // the tree path w … v, then the edge v → w
+            const back = []; let a = v;
+            while (a !== w) { back.push(pe[a]); a = pv[a]; }
+            return { E: back.reverse().concat([e]) };
+          }
+          if (!col[w]) { col[w] = 1; pv[w] = v; pe[w] = e; call.push([w, 0]); }
+        } else { col[v] = 2; call.pop(); }
+      }
+    }
+    return null;
+  }
+  // the vertices of a cycle from its edges (in order): a → … → a
+  function grCycleVs(G, es) {
+    if (!es.length) return [];
+    const x0 = G.E[es[0]];
+    let a = es.length > 1 ? (x0.u === G.E[es[1]].u || x0.u === G.E[es[1]].v ? x0.v : x0.u) : x0.u;
+    if (G.dir) a = x0.u;
+    const vs = [a];
+    for (const e of es) { const x = G.E[e]; a = G.dir ? x.v : x.u === a ? x.v : x.u; vs.push(a); }
+    return vs;
+  }
+  // Kahn: the topological order, or null (a cycle)
+  function grTopo(G) {
+    const n = G.V.length, { out } = grAdj(G), indeg = Array(n).fill(0);
+    for (const x of G.E) indeg[x.v]++;
+    const q = [], order = [];
+    for (let i = 0; i < n; i++) if (!indeg[i]) q.push(i);
+    while (q.length) { q.sort((a, b) => a - b); const v = q.shift(); order.push(v); for (const { to } of out[v]) if (--indeg[to] === 0) q.push(to); }
+    return order.length === n ? order : null;
+  }
+  // two colours (the directions left out), or an odd cycle: { col } or { odd: { E: [...] } }
+  function grBip(G) {
+    const n = G.V.length, und = G.V.map(() => []);
+    G.E.forEach((x, e) => { und[x.u].push({ to: x.v, e }); if (x.u !== x.v) und[x.v].push({ to: x.u, e }); });
+    const col = Array(n).fill(-1), pv = Array(n).fill(-1), pe = Array(n).fill(-1), dep = Array(n).fill(0);
+    for (let s = 0; s < n; s++) {
+      if (col[s] >= 0) continue;
+      col[s] = 0; const q = [s];
+      while (q.length) {
+        const a = q.shift();
+        for (const { to: b, e } of und[a]) {
+          if (col[b] < 0) { col[b] = 1 - col[a]; pv[b] = a; pe[b] = e; dep[b] = dep[a] + 1; q.push(b); }
+          else if (col[b] === col[a]) {
+            // the paths up the tree from a and b to where they meet, and the edge a–b: a cycle of odd length
+            if (a === b) return { odd: { E: [e] } };
+            let x = a, y = b; const ex = [], ey = [];
+            while (dep[x] > dep[y]) { ex.push(pe[x]); x = pv[x]; }
+            while (dep[y] > dep[x]) { ey.push(pe[y]); y = pv[y]; }
+            while (x !== y) { ex.push(pe[x]); x = pv[x]; ey.push(pe[y]); y = pv[y]; }
+            return { odd: { E: ex.concat(ey, [e]) } };
+          }
+        }
+      }
+    }
+    return { col };
+  }
+  // Euler: { kind: 'circuit' | 'trail', E: [edges in order], start } or { kind: 'none', why, bad: [vertices] }
+  function grEuler(G) {
+    const n = G.V.length, d = grDeg(G), { comp } = grComp(G);
+    if (!G.E.length) return { kind: 'none', why: T('No edges', '辺がありません'), bad: [] };
+    const used = G.V.map((x, i) => d.deg[i] > 0), c0 = comp[used.indexOf(true)];
+    const apart = G.V.map((x, i) => i).filter((i) => used[i] && comp[i] !== c0);
+    if (apart.length) return { kind: 'none', why: T('The edges are not all joined (more than one component with edges)', '辺がつながっていません（辺のある成分が 2 つ以上）'), bad: apart };
+    let start = used.indexOf(true), kind = 'circuit';
+    if (!G.dir) {
+      const odd = G.V.map((x, i) => i).filter((i) => d.deg[i] % 2);
+      if (odd.length > 2) return { kind: 'none', why: TF('{0} vertices of odd degree (an Euler trail needs 0 or 2)', '次数が奇数の頂点が {0} 個（オイラー路には 0 個か 2 個）', odd.length), bad: odd };
+      if (odd.length === 2) { kind = 'trail'; start = odd[0]; }
+    } else {
+      const plus = [], minus = [], bad = [];
+      for (let i = 0; i < n; i++) { const df = d.out[i] - d.in[i]; if (df === 1) plus.push(i); else if (df === -1) minus.push(i); else if (df) bad.push(i); }
+      if (bad.length || plus.length > 1 || minus.length > 1 || plus.length !== minus.length) return { kind: 'none', why: T('The in-degree and the out-degree differ at too many vertices', '入次数と出次数の違う頂点が多すぎます'), bad: bad.concat(plus, minus) };
+      if (plus.length) { kind = 'trail'; start = plus[0]; }
+    }
+    // Hierholzer
+    const { out } = grAdj(G), usedE = Array(G.E.length).fill(false), ptr = Array(n).fill(0), st = [{ v: start, e: -1 }], path = [];
+    while (st.length) {
+      const top = st[st.length - 1];
+      while (ptr[top.v] < out[top.v].length && usedE[out[top.v][ptr[top.v]].e]) ptr[top.v]++;
+      if (ptr[top.v] === out[top.v].length) { path.push(st.pop()); continue; }
+      const { to, e } = out[top.v][ptr[top.v]]; usedE[e] = true; st.push({ v: to, e });
+    }
+    path.reverse();
+    return { kind, start, E: path.slice(1).map((p) => p.e), V: path.map((p) => p.v) };
+  }
+  // Hamilton: a cycle through every vertex once ({ cycle: [v…], E }), or a path, searched with a limit of steps
+  function grHamilton(G) {
+    const n = G.V.length;
+    if (n > 60) return { limit: true };
+    const adj = G.V.map(() => new Map());
+    G.E.forEach((x, e) => { if (x.u === x.v) return; if (!adj[x.u].has(x.v)) adj[x.u].set(x.v, e); if (!G.dir && !adj[x.v].has(x.u)) adj[x.v].set(x.u, e); });
+    let steps = 0, hit = false;
+    const t0 = Date.now();
+    const search = (start, cyc) => {
+      const path = [start], seen = Array(n).fill(false); seen[start] = true;
+      const go = () => {
+        if (++steps > GR_HAM || (steps % 2048 === 0 && Date.now() - t0 > 1500)) { hit = true; return false; }
+        const v = path[path.length - 1];
+        if (path.length === n) return !cyc || adj[v].has(start);
+        // (the vertex with the fewest ways on first)
+        const next = Array.from(adj[v].keys()).filter((w) => !seen[w]).sort((a, b) => adj[a].size - adj[b].size);
+        for (const w of next) { seen[w] = true; path.push(w); if (go()) return true; path.pop(); seen[w] = false; if (hit) return false; }
+        return false;
+      };
+      return go() ? path.slice() : null;
+    };
+    const edgesOf = (p, cyc) => { const es = []; for (let i = 0; i + 1 < p.length; i++) es.push(adj[p[i]].get(p[i + 1])); if (cyc) es.push(adj[p[p.length - 1]].get(p[0])); return es; };
+    if (n >= 3 || (n === 2 && G.dir)) { const c = search(0, true); if (c) return { cycle: c.concat([c[0]]), E: edgesOf(c, true) }; }
+    const cycLimit = hit;
+    if (cycLimit) return { limit: true };
+    for (let s = 0; s < n && !hit; s++) { const p = search(s, false); if (p) return { noCycle: true, path: p, E: edgesOf(p, false) }; }
+    return hit ? { noCycle: true, limit: true } : { none: true };
+  }
+  // the matrix of the numbers of edges i → j (an undirected edge both ways, a loop once)
+  function grMat(G, weights) {
+    const n = G.V.length, M = G.V.map(() => Array(n).fill(0));
+    for (const x of G.E) { const c = weights ? x.w : 1; M[x.u][x.v] += c; if (!G.dir && x.u !== x.v) M[x.v][x.u] += c; }
+    return M;
+  }
+  function grMatPow(M, k) {
+    const n = M.length, B = M.map((r) => r.map(BigInt));
+    let R = M.map((r, i) => r.map((x, j) => (i === j ? 1n : 0n)));
+    for (let t = 0; t < k; t++) R = R.map((r, i) => r.map((x, j) => { let s = 0n; for (let l = 0; l < n; l++) if (R[i][l] && B[l][j]) s += R[i][l] * B[l][j]; return s; }));
+    return R;
+  }
+  // the walks of length k from i to j: the lists of edges (up to max)
+  function grWalks(G, i, j, k, max) {
+    const { out } = grAdj(G), res = [], cur = [];
+    const go = (v, left) => {
+      if (res.length >= max) return;
+      if (!left) { if (v === j) res.push(cur.slice()); return; }
+      for (const { to, e } of out[v]) { cur.push({ e, to }); go(to, left - 1); cur.pop(); if (res.length >= max) return; }
+    };
+    go(i, k);
+    return res;
+  }
+  // Dijkstra step by step: { steps: [{ fix, d (after), rel: [[v, old, new, e]], drop: [[v, cand, e]] }], dist, prev (edges) }
+  function grDijkstra(G, s) {
+    const n = G.V.length, { out } = grAdj(G), W = (e) => Math.round(G.E[e].w * G.scale);
+    const dist = Array(n).fill(Infinity), prev = Array(n).fill(-1), done = Array(n).fill(false), steps = [];
+    dist[s] = 0;
+    for (;;) {
+      let u = -1;
+      for (let i = 0; i < n; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
+      if (u < 0) break;
+      done[u] = true;
+      const rel = [], drop = [];
+      for (const { to, e } of out[u]) {
+        if (done[to]) { if (to !== u) drop.push([to, dist[u] + W(e), e, true]); continue; }
+        const nd = dist[u] + W(e);
+        if (nd < dist[to]) { rel.push([to, dist[to], nd, e]); dist[to] = nd; prev[to] = e; } else drop.push([to, nd, e, false]);
+      }
+      steps.push({ fix: u, d: dist.slice(), done: done.slice(), rel, drop });
+    }
+    return { steps, dist, prev };
+  }
+  // Bellman–Ford: { dist, prev, neg: a negative cycle reached (its edges) or null, rounds }
+  function grBellman(G, s) {
+    const n = G.V.length, dist = Array(n).fill(Infinity), prev = Array(n).fill(-1), W = (e) => Math.round(G.E[e].w * G.scale);
+    const arcs = [];
+    G.E.forEach((x, e) => { arcs.push([x.u, x.v, e]); if (!G.dir && x.u !== x.v) arcs.push([x.v, x.u, e]); });
+    dist[s] = 0;
+    let rounds = 0, last = -1;
+    for (let r = 0; r < n; r++) {
+      let ch = false; last = -1;
+      for (const [a, b, e] of arcs) if (dist[a] < Infinity && dist[a] + W(e) < dist[b]) { dist[b] = dist[a] + W(e); prev[b] = e; ch = true; last = b; }
+      rounds = r + 1;
+      if (!ch) break;
+    }
+    if (last < 0) return { dist, prev, neg: null, rounds };
+    // a vertex on the negative cycle: n steps back along prev, then round the cycle
+    let v = last;
+    for (let i = 0; i < n; i++) { const x = G.E[prev[v]]; v = G.dir ? x.u : (x.u === v ? x.v : x.u); }
+    const es = []; let a = v;
+    do { const e = prev[a]; es.push(e); const x = G.E[e]; a = G.dir ? x.u : (x.u === a ? x.v : x.u); } while (a !== v && es.length <= n);
+    return { dist, prev, neg: es.reverse(), rounds };
+  }
+  // the path to t along prev: the edges from s
+  function grPath(G, prev, s, t) {
+    const es = []; let a = t;
+    while (a !== s) { const e = prev[a]; if (e < 0 || es.length > G.V.length) return null; es.push(e); const x = G.E[e]; a = G.dir ? x.u : (x.u === a ? x.v : x.u); }
+    return es.reverse();
+  }
+  function grBFS(G, s) {
+    const n = G.V.length, { out } = grAdj(G), dist = Array(n).fill(Infinity), prev = Array(n).fill(-1), order = [s];
+    dist[s] = 0;
+    for (let k = 0; k < order.length; k++) { const v = order[k]; for (const { to, e } of out[v].slice().sort((a, b) => a.to - b.to)) if (dist[to] === Infinity) { dist[to] = dist[v] + 1; prev[to] = e; order.push(to); } }
+    return { order, dist, prev };
+  }
+  function grDFS(G, s) {
+    const { out } = grAdj(G), seen = Array(G.V.length).fill(false), order = [], tree = [];
+    const st = [[s, -1]];
+    while (st.length) {
+      const [v, e] = st.pop();
+      if (seen[v]) continue;
+      seen[v] = true; order.push(v); if (e >= 0) tree.push(e);
+      const nx = out[v].slice().sort((a, b) => b.to - a.to);
+      for (const { to, e: e2 } of nx) if (!seen[to]) st.push([to, e2]);
+    }
+    return { order, tree };
+  }
+  // a sequence of vertices: a walk (any), a trail (no edge twice), a path (no vertex twice), a circuit (a closed trail), a cycle (a closed path)
+  function grWalkKind(G, names) {
+    const idx = new Map(G.V.map((x, i) => [x, i])), vs = names.map((nm) => { if (!idx.has(nm)) throw SetErr('No vertex {0}', '頂点 {0} はありません', nm); return idx.get(nm); });
+    if (vs.length < 2) throw SetErr('Write two vertices or more: A B C', '頂点を 2 つ以上書いてください：A B C');
+    const used = new Map(), es = [];
+    for (let i = 0; i + 1 < vs.length; i++) {
+      const a = vs[i], b = vs[i + 1];
+      // an edge a → b not used yet if there is one (parallel edges: another one)
+      const cand = G.E.map((x, e) => e).filter((e) => { const x = G.E[e]; return (x.u === a && x.v === b) || (!G.dir && x.u === b && x.v === a); });
+      if (!cand.length) return { ok: false, why: TF('No edge from {0} to {1}', '{0} から {1} への辺がありません', G.V[a], G.V[b]), at: i };
+      const e = cand.find((c) => !used.has(c)) !== undefined ? cand.find((c) => !used.has(c)) : cand[0];
+      used.set(e, (used.get(e) || 0) + 1); es.push(e);
+    }
+    const closed = vs[0] === vs[vs.length - 1], edgeTwice = Array.from(used.values()).some((c) => c > 1);
+    const inner = closed ? vs.slice(0, -1) : vs, vertTwice = new Set(inner).size < inner.length;
+    let kind;
+    if (closed) kind = edgeTwice ? 'walk' : vertTwice ? 'circuit' : 'cycle';
+    else kind = edgeTwice ? 'walk' : vertTwice ? 'trail' : 'path';
+    return { ok: true, kind, closed, edgeTwice, vertTwice, E: es, V: vs };
+  }
+  // the graphs made by the buttons
+  function grMake(kind, spec) {
+    const m = /^\s*(\d+)\s*(?:[×x*]\s*(\d+))?\s*$/i.exec(String(spec || ''));
+    if (!m) throw SetErr('Write a number (5) or a size (3×4)', '数（5）か大きさ（3×4）を書いてください');
+    const a = Number(m[1]), b = m[2] ? Number(m[2]) : a, L = [];
+    const nm = (i) => String(i + 1);
+    if (kind === 'K') { if (a < 1 || a > 12) throw SetErr('Kₙ for n from 1 to 12', 'Kₙ は n = 1〜12 です'); for (let i = 0; i < a; i++) for (let j = i + 1; j < a; j++) L.push(nm(i) + ' - ' + nm(j)); if (a === 1) L.push('1'); }
+    else if (kind === 'C') { if (a < 3 || a > 40) throw SetErr('Cₙ for n from 3 to 40', 'Cₙ は n = 3〜40 です'); for (let i = 0; i < a; i++) L.push(nm(i) + ' - ' + nm((i + 1) % a)); }
+    else { if (a < 1 || b < 1 || a * b > 100 || a * b < 2) throw SetErr('A grid of 2 to 100 vertices', '格子は頂点 2〜100 個です'); const g = (r, c) => String.fromCharCode(65 + (r % 26)) + (c + 1); for (let r = 0; r < a; r++) for (let c = 0; c < b; c++) { if (c + 1 < b) L.push(g(r, c) + ' - ' + g(r, c + 1)); if (r + 1 < a) L.push(g(r, c) + ' - ' + g(r + 1, c)); } }
+    return L.join('\n');
+  }
+  // the places: in layers from the left for a graph without cycles (directed), on a grid for the grids made, else on a ring (or rings)
+  function grLayout(G, o) {
+    const n = G.V.length, pos = new Map();
+    // (a grid as made by the button: A1 … names, every place of the rectangle, edges only between neighbours)
+    const gr = G.V.every((x) => /^[A-Z]\d+$/.test(x)) ? { rows: new Set(G.V.map((x) => x[0])).size, cols: Math.max(...G.V.map((x) => Number(x.slice(1)))) } : null;
+    const grid = gr && gr.rows >= 2 && gr.cols >= 2 && gr.rows * gr.cols === n && G.E.every((x) => { const a = G.V[x.u], b = G.V[x.v]; return Math.abs(a.charCodeAt(0) - b.charCodeAt(0)) + Math.abs(Number(a.slice(1)) - Number(b.slice(1))) === 1; });
+    if (grid) {
+      const rows = gr.rows, cols = gr.cols;
+      const W = Math.max(340, cols * 70 + 50), H = Math.max(200, rows * 70 + 50);
+      for (const x of G.V) pos.set(x, [40 + (Number(x.slice(1)) - 1) * 70, 40 + (x.charCodeAt(0) - 65) * 70]);
+      return { pos, W, H };
+    }
+    const topo = G.dir && n > 1 ? grTopo(G) : null;
+    if (topo) {
+      const lay = Array(n).fill(0);
+      for (const v of topo) for (const x of G.E) if (x.u === v && x.v !== v) lay[x.v] = Math.max(lay[x.v], lay[v] + 1);
+      const cols = [];
+      topo.forEach((v) => (cols[lay[v]] = cols[lay[v]] || []).push(v));
+      const y0 = new Map();
+      cols.forEach((col, i) => { if (i > 0) { const bary = (q) => { const ys = G.E.filter((x) => x.v === q && y0.has(x.u)).map((x) => y0.get(x.u)); return ys.length ? ys.reduce((a, b) => a + b) / ys.length : 0; }; col.sort((a, b) => bary(a) - bary(b)); } col.forEach((q, j) => y0.set(q, j - (col.length - 1) / 2)); });
+      const tall = Math.max(1, ...cols.map((c) => c.length)), gap = grR(G) * 2 + 48;
+      const W = Math.max(340, cols.length * gap + 50), H = Math.max(200, tall * 66 + 70);
+      for (let v = 0; v < n; v++) pos.set(G.V[v], [grR(G) + 22 + lay[v] * gap, H / 2 + y0.get(v) * 66]);
+      return { pos, W, H };
+    }
+    const W = n <= 8 ? 340 : Math.min(760, 340 + (n - 8) * 18), H = n <= 2 ? 180 : n <= 4 ? 260 : n <= 8 ? 320 : Math.min(700, 320 + (n - 8) * 14);
+    if (n === 1) pos.set(G.V[0], [W / 2, H / 2]);
+    else {
+      // around the ring in the order reached from the first vertex (breadth first): an edge mostly goes to a neighbour
+      const und = G.V.map(() => []);
+      G.E.forEach((x) => { und[x.u].push(x.v); und[x.v].push(x.u); });
+      const order = [];
+      for (let s = 0; s < n; s++) { if (order.indexOf(s) >= 0) continue; order.push(s); for (let k = order.length - 1; k < order.length; k++) for (const w of und[order[k]]) if (order.indexOf(w) < 0) order.push(w); }
+      order.forEach((v, i) => { const a = Math.PI + (2 * Math.PI * i) / n; pos.set(G.V[v], [W / 2 + Math.cos(a) * (W / 2 - 40), H / 2 + Math.sin(a) * (H / 2 - 36)]); });
+    }
+    return { pos, W, H };
+  }
+  // the picture: vertices (moved with a finger, picked with a tap), edges (picked with a tap), weights, arrows when directed.
+  // o: { litV, litE (Sets), red: { V, E }, col (two colours), fix (Set: Dijkstra), cur, onTapV, onTapE }
+  const grR = (G) => { const mx = Math.max(1, ...G.V.map((x) => Math.min(8, Array.from(x).length))); return mx <= 3 ? 17 : mx <= 5 ? 20 : 25; };
+  function graphDiagram(G, pos, o, s0) {
+    const r = grR(G);
+    const L = grLayout(G, o);
+    for (const x of G.V) if (!pos.has(x)) pos.set(x, L.pos.get(x));
+    const W = Math.max(L.W, ...G.V.map((x) => pos.get(x)[0] + r + 8)), H = Math.max(L.H, ...G.V.map((x) => pos.get(x)[1] + r + 8));
+    const s = s0 || svg('svg', { class: 'it-svg it-graph', role: 'img', 'aria-label': T('Graph', 'グラフ') });
+    s.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    if (W > 440) { s.style.width = W + 'px'; s.style.maxWidth = 'none'; } else { s.style.width = ''; s.style.maxWidth = ''; }
+    while (s.firstChild) s.removeChild(s.firstChild);
+    s._W = W; s._H = H; s._r = r; s._pos = pos;
+    if (G.dir) s.append(svg('defs', {}, svg('marker', { id: 'it-garr', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-g-head' })),
+      svg('marker', { id: 'it-garr-on', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-g-head on' })),
+      svg('marker', { id: 'it-garr-red', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-g-head red' }))));
+    const P = (v) => pos.get(G.V[v]), centres = G.V.map((x) => pos.get(x)), placed = [];
+    const cx0 = centres.reduce((t, c) => t + c[0], 0) / centres.length, cy0 = centres.reduce((t, c) => t + c[1], 0) / centres.length;
+    const litE = o.litE || new Set(), litV = o.litV || new Set(), redE = (o.red && o.red.E) || new Set(), redV = (o.red && o.red.V) || new Set();
+    // the edges between the same two vertices: side by side
+    const group = new Map();
+    G.E.forEach((x, e) => { const k = Math.min(x.u, x.v) + '-' + Math.max(x.u, x.v); if (!group.has(k)) group.set(k, []); group.get(k).push(e); });
+    const g = svg('g');
+    G.E.forEach((x, e) => {
+      const [x1, y1] = P(x.u), [x2, y2] = P(x.v);
+      const cls = 'it-g-e' + (litE.has(e) ? ' on' : '') + (redE.has(e) ? ' red' : '');
+      let d, at;
+      if (x.u === x.v) {
+        // a loop on the outer side
+        const a = Math.atan2(y1 - cy0, x1 - cx0) || -Math.PI / 2, ux = Math.cos(a), uy = Math.sin(a);
+        const k = group.get(x.u + '-' + x.u).indexOf(e), R0 = 13 + k * 7;
+        const bx = x1 + ux * (r + R0), by = y1 + uy * (r + R0);
+        d = `M${x1 + Math.cos(a - 0.5) * r},${y1 + Math.sin(a - 0.5) * r} C${bx + Math.cos(a - 1.4) * (R0 + 6)},${by + Math.sin(a - 1.4) * (R0 + 6)} ${bx + Math.cos(a + 1.4) * (R0 + 6)},${by + Math.sin(a + 1.4) * (R0 + 6)} ${x1 + Math.cos(a + 0.5) * (r + 2)},${y1 + Math.sin(a + 0.5) * (r + 2)}`;
+        at = () => [bx + ux * 12, by + uy * 12 + 4];
+      } else {
+        const grp = group.get(Math.min(x.u, x.v) + '-' + Math.max(x.u, x.v));
+        if (grp.length === 1) {
+          const others = centres.filter((c, i) => i !== x.u && i !== x.v);
+          const rt = diaRoute(new Map([['a', P(x.u)], ['b', P(x.v)]]), 'a', 'b', G.dir ? r : r - 1, false, others, W, H, false);
+          d = rt.d; at = rt.at;
+        } else {
+          // parallel edges (or both ways): bent apart, each the same amount from the straight line (in the direction of the pair)
+          const k = grp.indexOf(e), c = grp.length, lo = x.u < x.v ? 1 : -1;
+          const off = (k - (c - 1) / 2) * 30 * lo, dx = x2 - x1, dy = y2 - y1, Ld = Math.hypot(dx, dy) || 1, nx = -dy / Ld, ny = dx / Ld;
+          const qx = (x1 + x2) / 2 + nx * off * 2, qy = (y1 + y2) / 2 + ny * off * 2;
+          const sv = [qx - x1, qy - y1], sl = Math.hypot(sv[0], sv[1]) || 1, ev = [qx - x2, qy - y2], el2 = Math.hypot(ev[0], ev[1]) || 1;
+          const sx = x1 + sv[0] / sl * r, sy = y1 + sv[1] / sl * r, ex = x2 + ev[0] / el2 * (r + 2), ey = y2 + ev[1] / el2 * (r + 2);
+          d = off === 0 ? `M${sx},${sy} L${ex},${ey}` : `M${sx},${sy} Q${qx},${qy} ${ex},${ey}`;
+          at = (t) => [(1 - t) * (1 - t) * sx + 2 * (1 - t) * t * qx + t * t * ex + nx * 8 * Math.sign(off || 1), (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * qy + t * t * ey + ny * 8 * Math.sign(off || 1) + 4];
+        }
+      }
+      g.append(svg('path', { d, class: cls, 'data-e': e, 'marker-end': G.dir ? (litE.has(e) ? 'url(#it-garr-on)' : redE.has(e) ? 'url(#it-garr-red)' : 'url(#it-garr)') : null }));
+      g.append(svg('path', { d, class: 'it-g-hit', 'data-e': e }));
+      if (G.wt) { const lb = diaLabel(at, centres, placed, r, grW(G, Math.round(x.w * G.scale))); g.append(svg('text', { x: lb.x, y: lb.y, class: 'it-g-w' + (litE.has(e) ? ' on' : ''), 'text-anchor': 'middle', 'data-e': e }, grW(G, Math.round(x.w * G.scale)))); }
+    });
+    s.append(g);
+    G.V.forEach((nm, v) => {
+      const [x, y] = P(v), cl = o.col ? ' c' + o.col[v] : '';
+      const gq = svg('g', { class: 'it-g-v' + (litV.has(v) ? ' on' : '') + (redV.has(v) ? ' red' : '') + (o.fix && o.fix.has(v) ? ' fix' : '') + (o.cur === v ? ' cur' : '') + cl, 'data-v': v, tabindex: '0' });
+      gq.append(svg('circle', { cx: x, cy: y, r, class: 'it-g-c' }));
+      const nq = Array.from(nm).length, wide = /[^\u0000-\u024f]/.test(nm);
+      gq.append(svg('text', { x, y: y + (nq <= 3 ? 5 : 4), class: 'it-g-n', 'text-anchor': 'middle', style: nq <= 3 && !wide ? null : nq <= 4 && !wide ? 'font-size:12px' : wide ? 'font-size:' + (nq <= 3 ? 12 : 10) + 'px' : 'font-size:10.5px' }, clipT(nm, wide ? 4 : 8)));
+      if (o.label && o.label[v] !== undefined) gq.append(svg('text', { x, y: y - r - 5, class: 'it-g-d', 'text-anchor': 'middle' }, o.label[v]));
+      gq.append(svg('title', {}, nm));
+      s.append(gq);
+    });
+    s._onTapV = o.onTapV || null; s._onTapE = o.onTapE || null; s._redraw = o.redraw || null;
+    if (!s0) {
+      let drag = null, from = null, moved = false;
+      const pt = (e) => { const b = s.getBoundingClientRect(); return [(e.clientX - b.left) * s._W / b.width, (e.clientY - b.top) * s._H / b.height]; };
+      s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (!gq) return; drag = Number(gq.dataset.v); from = [e.clientX, e.clientY]; moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+      s.addEventListener('pointermove', (e) => {
+        if (drag === null) return;
+        if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return;
+        moved = true;
+        const [x, y] = pt(e), R0 = s._r; s._pos.set(G.V[drag], [Math.max(R0 + 2, Math.min(s._W - R0 - 2, x)), Math.max(R0 + 2, Math.min(s._H - R0 - 2, y))]); if (s._redraw) s._redraw();
+      });
+      s.addEventListener('pointerup', () => { const v = drag; drag = null; if (v !== null && !moved && s._onTapV) s._onTapV(v); });
+      s.addEventListener('pointercancel', () => { drag = null; });
+      s.addEventListener('click', (e) => { const p = e.target.closest && e.target.closest('[data-e]'); if (p && !e.target.closest('.it-g-v') && s._onTapE) s._onTapE(Number(p.getAttribute('data-e'))); });
+      s.addEventListener('keydown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (gq && (e.key === 'Enter' || e.key === ' ') && s._onTapV) { e.preventDefault(); s._onTapV(Number(gq.dataset.v)); } });
+    }
+    return s;
+  }
+  const GR_EX = () => ({
+    tasks: T('spec → design\ndesign → build\ndesign → test_plan\nbuild → test\ntest_plan → test\ntest → release', '要件定義 → 設計\n設計 → 実装\n設計 → テスト計画\n実装 → テスト\nテスト計画 → テスト\nテスト → リリース'),
+    net: 'R1 - R2 4\nR1 - R3 2\nR2 - R3 1\nR2 - R4 5\nR3 - R4 8\nR3 - R5 10\nR4 - R5 2\nR4 - R6 6\nR5 - R6 3',
+    screens: T('top → login\nlogin → home\nlogin → top\nhome → settings\nhome → cart\nsettings → home\ncart → pay\npay → done\nhelp → top', 'トップ → ログイン\nログイン → ホーム\nログイン → トップ\nホーム → 設定\nホーム → カート\n設定 → ホーム\nカート → 支払い\n支払い → 完了\nヘルプ → トップ'),
+    euler: 'A - B\nB - C\nC - A\nC - D\nD - E\nE - C',
+    matrix: '0 1 1 0\n1 0 1 1\n1 1 0 1\n0 1 1 0'
+  });
+  tools.graph = function (arg) {
+    const p = toolPanel('graph', T('Graph theory', 'グラフ理論'), (p) => {
+      const sv = kept('graph') || {};
+      const [rT, inT] = field(T('Edges (one a line: A - B, A → B, A - B 5), a matrix, a list (A: B, C) or a CSV', '辺（1 行に 1 本：A - B、A → B、A - B 5）、行列、リスト（A: B, C）、CSV'), sv.text !== undefined ? sv.text : GR_EX().net, { multi: true, rows: 6 });
+      const [rS, inS] = field(T('From', '始点'), sv.s !== undefined ? sv.s : '', { ph: T('first', '最初') });
+      const [rG, inG] = field(T('To', '終点'), sv.t !== undefined ? sv.t : '', { ph: T('last', '最後') });
+      const [rK, inK] = field(T('k of Mᵏ', 'Mᵏ の k'), sv.k !== undefined ? sv.k : '2', { mode: 'numeric', ph: '2' });
+      const [rW, inW] = field(T('A walk to check (vertices between spaces)', '確かめる歩道（頂点を空白で区切る）'), sv.w !== undefined ? sv.w : '', { ph: 'R1 R3 R2 R4' });
+      const [rM, inM] = field(T('Make a graph: n or m×n', 'グラフを作る：n か m×n'), '5', { ph: '5, 3×4' });
+      const mk = (kind) => () => { try { inT.value = grMake(kind, inM.value); inS.value = ''; inG.value = ''; inW.value = ''; p.graphPos = new Map(); run(); } catch (e) { msg.textContent = errText(e); } };
+      const makeRow = el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: T('Complete Kₙ', '完全グラフ Kₙ') }, mk('K')), A.tapButton({ class: 'chip', type: 'button', text: T('Cycle Cₙ', '閉路 Cₙ') }, mk('C')), A.tapButton({ class: 'chip', type: 'button', text: T('Grid m×n', '格子 m×n') }, mk('grid')));
+      const msg = msgEl();
+      const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const hint = el('div', { class: 'form-hint', text: TF('Up to {0} vertices and {1} edges; the picture up to {2} vertices. A name: letters and numbers, up to {3} (no “-”, the sign of an edge). Arrows make a directed graph, lines an undirected one. A vertex alone on a line has no edges.', '頂点 {0} 個・辺 {1} 本まで、図は頂点 {2} 個までです。名前は文字と数字で {3} 文字まで（「-」は辺の記号なので使えません）。矢印なら有向グラフ、線なら無向グラフ。1 行に頂点だけなら辺のない頂点です。', GR_MAXV, GR_MAXE, GR_DIA, GR_NAME) });
+      let seq = 0;
+      const run = A.debounce(() => {
+        keep('graph', { text: inT.value, s: inS.value, t: inG.value, k: inK.value, w: inW.value });
+        msg.textContent = ''; out.textContent = '';
+        const my = ++seq;
+        let G;
+        try { G = graphParse(inT.value); } catch (e) { msg.textContent = errText(e); return; }
+        if (!G) return;
+        graphView(p, G, out, { s: inS.value.trim(), t: inG.value.trim(), k: inK.value.trim(), w: inW.value.trim(), alive: () => my === seq, edit: (text) => { inT.value = text; p.graphPos = new Map(); run(); } });
+      }, 250);
+      for (const x of [inT, inS, inG, inK, inW]) x.addEventListener('input', run);
+      p.body.append(el('div', { class: 'it-tool' }, exampleRow([
+        [T('Network routes (shortest)', 'ネットワークの経路（最短）'), { t: GR_EX().net, s: 'R1', g: 'R6', w: 'R1 R3 R2 R4 R6' }],
+        [T('Task order (topological)', '作業の順序（トポロジカル順）'), { t: GR_EX().tasks, s: '', g: '' }],
+        [T('Screens (not reached)', '画面遷移（行けない画面）'), { t: GR_EX().screens, s: T('top', 'トップ'), g: T('done', '完了') }],
+        [T('Euler circuit', 'オイラー閉路'), { t: GR_EX().euler, s: '', g: '' }],
+        [T('Adjacency matrix', '隣接行列'), { t: GR_EX().matrix, s: '1', g: '4' }]
+      ], (v) => { inT.value = v.t; inS.value = v.s || ''; inG.value = v.g || ''; inW.value = v.w || ''; p.graphPos = new Map(); run(); }), rT,
+        fold(T('Make Kₙ, Cₙ or a grid', 'Kₙ・Cₙ・格子を作る'), false, rM, makeRow), el('div', { class: 'it-grow3' }, rS, rG, rK), rW, msg, out, hint));
+      p.run = run;
+      p.setState = (st) => { if (st.text !== undefined) inT.value = st.text; if (st.s !== undefined) inS.value = st.s; if (st.t !== undefined) inG.value = st.t; if (st.k !== undefined) inK.value = st.k; if (st.w !== undefined) inW.value = st.w; p.graphPos = new Map(); run(); };
+    });
+    if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
+    return p;
+  };
+  // the answer of a graph: the summary, the picture, the kinds, the degrees, the representations, the shortest path, Mᵏ, the orders
+  function graphView(p, G, out, o) {
+    const n = G.V.length, m = G.E.length, d = grDeg(G), idx = new Map(G.V.map((x, i) => [x, i]));
+    const pos = p.graphPos || (p.graphPos = new Map());
+    const vName = (v) => G.V[v], eText = (e) => { const x = G.E[e]; return vName(x.u) + (G.dir ? ' → ' : ' – ') + vName(x.v) + (G.wt ? ' (' + grW(G, Math.round(x.w * G.scale)) + ')' : ''); };
+    // the state of the picture: what is lit (all the parts that show the same vertex or edge light with it)
+    const st = { litV: new Set(), litE: new Set(), red: null, col: null, fix: null, cur: -1, label: null };
+    const info = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
+    const dia = el('div', { class: 'it-dia' });
+    let pic = null;
+    const big = n > GR_DIA;
+    const linked = [];
+    const draw = () => {
+      if (!big) { pic = graphDiagram(G, pos, { litV: st.litV, litE: st.litE, red: st.red, col: st.col, fix: st.fix, cur: st.cur, label: st.label, onTapV: (v) => pickV(v), onTapE: (e) => pickE(e), redraw: draw }, pic); if (!pic.parentNode) dia.append(pic); }
+      for (const f of linked) f();
+    };
+    let player = null;
+    const stopPlay = () => { if (player) player.stop(); };
+    const clear = () => { st.litV = new Set(); st.litE = new Set(); st.red = null; st.col = null; st.fix = null; st.cur = -1; st.label = null; };
+    const pickV = (v) => { stopPlay(); const same = st.litV.size === 1 && st.litV.has(v) && !st.litE.size; clear(); if (!same) { st.litV.add(v); info.textContent = G.dir ? TF('{0}: in-degree {1}, out-degree {2}', '{0}：入次数 {1}、出次数 {2}', vName(v), d.in[v], d.out[v]) : TF('{0}: degree {1}', '{0}：次数 {1}', vName(v), d.deg[v]); } else info.textContent = ''; draw(); };
+    const pickE = (e) => { stopPlay(); const same = st.litE.size === 1 && st.litE.has(e) && !st.litV.size; clear(); if (!same) { st.litE.add(e); info.textContent = 'e' + (e + 1) + ': ' + eText(e); } else info.textContent = ''; draw(); };
+    const show = (o2, text) => { stopPlay(); clear(); Object.assign(st, o2); info.textContent = text || ''; draw(); };
+    // a sequence of edges lit one at a time (an Euler trail, a Hamilton cycle, a walk): Play
+    const playSeq = (es, vs, text) => {
+      stopPlay(); clear(); let at = 0;
+      const go = (k) => { at = Math.max(0, Math.min(es.length, k)); st.litE = new Set(es.slice(0, at)); st.litV = new Set(vs.slice(0, at + 1)); st.cur = vs[at]; info.textContent = text + ' — ' + vs.slice(0, at + 1).map(vName).join(' → '); draw(); };
+      const c = tapeControls(out, go, () => at, () => es.length);
+      player = c;
+      ctl.textContent = ''; ctl.append(c.row);
+      go(0); c.play();
+    };
+    const ctl = el('div', { class: 'it-gctl' });
+    // the summary
+    const comps = grComp(G), kindsTxt = [];
+    const loops = G.E.map((x, e) => (x.u === x.v ? e : -1)).filter((e) => e >= 0);
+    const pairSeen = new Map(), multi = [];
+    G.E.forEach((x, e) => { const k = G.dir ? x.u + '>' + x.v : Math.min(x.u, x.v) + '-' + Math.max(x.u, x.v); if (pairSeen.has(k)) multi.push(e); else pairSeen.set(k, e); });
+    const simple = !loops.length && !multi.length;
+    kindsTxt.push(G.dir ? T('directed', '有向') : T('undirected', '無向'));
+    if (G.wt) kindsTxt.push(T('weighted', '重みつき'));
+    kindsTxt.push(simple ? T('simple', '単純') : T('multigraph', '多重グラフ'));
+    const summary = TF('{0} vertices, {1} edges', '頂点 {0} 個、辺 {1} 本', n, m) + ' · ' + kindsTxt.join(T(', ', '、'));
+    out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: summary })),
+      ...G.notes.map((t) => el('div', { class: 'it-note', text: t })),
+      answerBar({ tool: 'graph', input: () => oneLine(G.E.map(eText).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, s: o.s, t: o.t, k: o.k, w: o.w }), title: T('Graph', 'グラフ'),
+        table: () => ({ head: G.wt ? ['from', 'to', 'weight'] : ['from', 'to'], rows: G.E.map((x) => [vName(x.u), vName(x.v)].concat(G.wt ? [String(Math.round(x.w * G.scale) / G.scale)] : [])), title: T('Edges', '辺'), name: 'graph-edges' }) })));
+    if (big) dia.append(el('div', { class: 'it-note', text: TF('The picture is drawn for up to {0} vertices; the tables have them all.', '図は頂点 {0} 個までです。表にはすべてあります。', GR_DIA) }));
+    out.append(block(T('Graph', 'グラフ'), dia, ctl, info, el('div', { class: 'it-note', text: T('A vertex can be moved with a finger. A tap on a vertex or an edge lights it here and in the tables.', '頂点は指で動かせます。頂点や辺をタップすると、図と表の同じところが光ります。') })));
+    // the kinds, each with its reason and what shows it
+    const rows = [];
+    const add = (name, yes, why, showIt) => rows.push({ name, yes, why, showIt });
+    add(T('Simple graph', '単純グラフ'), simple, simple ? T('no loop, no two edges between the same vertices', '自己ループも多重辺もない') : [loops.length ? TF('loops: {0}', '自己ループ：{0}', loops.map((e) => vName(G.E[e].u)).join(', ')) : '', multi.length ? TF('parallel edges: {0}', '多重辺：{0}', multi.map(eText).join(', ')) : ''].filter(Boolean).join('; '),
+      simple ? null : () => show({ red: { V: new Set(), E: new Set(loops.concat(multi)) } }, T('Loops and parallel edges in red', '自己ループと多重辺を赤で')));
+    if (!G.dir) {
+      const kn = simple && m === n * (n - 1) / 2;
+      add(TF('Complete graph K{0}', '完全グラフ K{0}', n), kn, kn ? TF('every two of the {0} vertices joined: {1} = {0}({0}−1)/2 edges', '{0} 個の頂点のどの 2 つも結ばれている：辺 {1} = {0}({0}−1)/2', n, m) : TF('{0} edges; K{1} has {2}', '辺 {0} 本（K{1} は {2} 本）', m, n, n * (n - 1) / 2));
+    }
+    const degs = G.dir ? null : d.deg, reg = n > 0 && (G.dir ? d.in.every((x) => x === d.in[0]) && d.out.every((x) => x === d.in[0]) : degs.every((x) => x === degs[0]));
+    add(T('Regular', '正則'), reg, reg ? TF('every vertex has degree {0}', 'どの頂点も次数 {0}', G.dir ? d.in[0] : degs[0]) : G.dir ? T('the in- and out-degrees are not all the same', '入次数・出次数がすべて同じではない') : TF('degrees from {0} to {1}', '次数は {0}〜{1}', Math.min(...degs), Math.max(...degs)));
+    add(G.dir ? T('Weakly connected', '弱連結') : T('Connected', '連結'), comps.nc === 1, comps.nc === 1 ? T('one piece', 'ひとつながり') : TF('{0} components', '成分 {0} 個', comps.nc), comps.nc > 1 ? () => show({ col: comps.comp.map((c) => c % 6) }, TF('{0} components in colours', '成分 {0} 個を色分け', comps.nc)) : null);
+    if (G.dir) { const sc = grSCC(G); add(T('Strongly connected', '強連結'), sc.length === 1, sc.length === 1 ? T('every vertex reaches every other', 'どの頂点からもすべての頂点へ行ける') : TF('{0} strongly connected components: {1}', '強連結成分 {0} 個：{1}', sc.length, sc.slice(0, 6).map((c) => '{' + c.map(vName).join(', ') + '}').join(' ')), sc.length > 1 ? () => { const col = Array(n); sc.forEach((c, i) => c.forEach((v) => { col[v] = i % 6; })); show({ col }, TF('{0} strongly connected components in colours', '強連結成分 {0} 個を色分け', sc.length)); } : null); }
+    const cyc = grCycle(G);
+    if (!G.dir) {
+      const forest = simple && !cyc, tree = forest && comps.nc === 1;
+      add(T('Tree', '木'), tree, tree ? TF('connected, no cycle: {0} edges = {1} − 1', '連結で閉路がない：辺 {0} = {1} − 1', m, n) : forest ? TF('no cycle but {0} pieces: a forest', '閉路はないが {0} つに分かれている：森', comps.nc) : cyc ? T('it has a cycle', '閉路がある') : T('not simple', '単純でない'), cyc ? () => show({ red: { V: new Set(), E: new Set(cyc.E) } }, T('A cycle in red', '閉路を赤で')) : null);
+      const bp = grBip(G);
+      add(T('Bipartite', '2 部グラフ'), !!bp.col, bp.col ? T('two colours with no edge inside a colour', '同じ色の間に辺がない 2 色に塗れる') : TF('a cycle of odd length {0} (in red)', '長さ {0} の奇数の閉路がある（赤）', bp.odd.E.length), bp.col ? () => show({ col: bp.col }, T('The two colours', '2 色で塗り分け')) : () => show({ red: { V: new Set(), E: new Set(bp.odd.E) } }, TF('An odd cycle of length {0}', '長さ {0} の奇数の閉路', bp.odd.E.length)));
+    } else {
+      const topo = grTopo(G);
+      add(T('Without cycles (DAG)', '閉路なし（DAG）'), !!topo, topo ? TF('topological order: {0}', 'トポロジカル順：{0}', topo.map(vName).join(' → ')) : T('it has a cycle (in red): no topological order', '閉路がある（赤）ので、トポロジカル順はない'), topo ? () => show({ label: G.V.map((x, v) => String(topo.indexOf(v) + 1)) }, T('The topological order (the numbers above)', 'トポロジカル順（上の番号）')) : () => show({ red: { V: new Set(), E: new Set(cyc.E) } }, T('A cycle in red', '閉路を赤で')));
+    }
+    const eu = grEuler(G);
+    add(T('Euler trail / circuit', 'オイラー路・閉路'), eu.kind !== 'none', eu.kind === 'circuit' ? T('a circuit through every edge once (Play)', 'すべての辺を 1 回ずつ通る閉路（再生）') : eu.kind === 'trail' ? TF('a trail through every edge once from {0} (Play)', '{0} からすべての辺を 1 回ずつ通る路（再生）', vName(eu.start)) : eu.why + (eu.bad.length ? ': ' + eu.bad.slice(0, 8).map(vName).join(', ') : ''),
+      eu.kind !== 'none' ? () => playSeq(eu.E, eu.V, eu.kind === 'circuit' ? T('Euler circuit', 'オイラー閉路') : T('Euler trail', 'オイラー路')) : eu.bad.length ? () => show({ red: { V: new Set(eu.bad), E: new Set() } }, eu.why) : null);
+    const ham = n <= 60 ? grHamilton(G) : { limit: true };
+    add(T('Hamilton cycle', 'ハミルトン閉路'), !!ham.cycle, ham.cycle ? T('a cycle through every vertex once (Play)', 'すべての頂点を 1 回ずつ通る閉路（再生）') : ham.limit && !ham.path ? TF('not decided: the search stopped at its limit ({0} steps)', '探索の上限（{0} 手）で止めたので分かりません', GR_HAM) : ham.path ? T('none; a Hamilton path (Play)', 'ない。ハミルトン路はある（再生）') : T('none (every way searched)', 'ない（すべて調べました）'),
+      ham.cycle ? () => playSeq(ham.E, ham.cycle, T('Hamilton cycle', 'ハミルトン閉路')) : ham.path ? () => playSeq(ham.E, ham.path, T('Hamilton path', 'ハミルトン路')) : null);
+    const kt = table([T('Kind', '種類'), '', T('Why', '理由'), ''], rows.map((r) => [r.name, { text: r.yes ? '✓' : '✗', class: r.yes ? 'it-ok' : 'it-bad', 'aria-label': r.yes ? T('yes', 'はい') : T('no', 'いいえ') }, r.why, r.showIt ? A.tapButton({ class: 'chip it-gsh', type: 'button', text: T('Show', '見る') }, r.showIt) : '']), { cls: 'it-gkinds' });
+    out.append(block(T('Kinds and why', '種類と理由'), kt));
+    // the degrees
+    const degHead = G.dir ? [T('Vertex', '頂点'), T('In', '入次数'), T('Out', '出次数')] : [T('Vertex', '頂点'), T('Degree', '次数')];
+    const degRows = G.V.map((x, v) => (G.dir ? [x, String(d.in[v]), String(d.out[v])] : [x, String(d.deg[v])]));
+    const dtw = table(degHead, degRows);
+    const dRow = rowPick(dtw, (v) => pickV(v));
+    linked.push(() => dRow(st.litV.size === 1 && !st.litE.size ? Array.from(st.litV)[0] : null));
+    out.append(block(T('Degrees', '次数'), dtw, el('div', { class: 'it-note', text: G.dir ? TF('The in-degrees add up to {0}, the out-degrees too (the number of edges).', '入次数の合計も出次数の合計も {0}（辺の数）。', m) : TF('The degrees add up to {0} = 2 × {1} edges (each edge has two ends).', '次数の合計 {0} = 2 × 辺 {1} 本（辺には端が 2 つ）。', 2 * m, m) })));
+    // the four representations, linked: a tap on an edge or a vertex in any of them lights it in all; any can be edited
+    const M = grMat(G, G.wt);
+    const reps = el('div', { class: 'it-reps' });
+    const repBox = (title, body, text, note) => el('div', { class: 'it-rep' }, el('h4', { class: 'it-h4', text: title }), body, note ? el('div', { class: 'it-note', text: note }) : null,
+      el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: T('Copy', 'コピー') }, () => { A.copyText(text); A.toast(T('Copied', 'コピーしました'), 1200); }), A.tapButton({ class: 'chip', type: 'button', text: T('Edit as this', 'この形で直す') }, () => o.edit(text))));
+    const W1 = (x) => (G.wt ? String(Math.round(x * G.scale) / G.scale) : String(x));
+    // arrays
+    const arrText = 'from = [' + G.E.map((x) => vName(x.u)).join(', ') + ']\nto = [' + G.E.map((x) => vName(x.v)).join(', ') + ']' + (G.wt ? '\nweight = [' + G.E.map((x) => W1(x.w)).join(', ') + ']' : '');
+    let arrT = null;
+    if (m && m <= GR_TBL) {
+      arrT = table([''].concat(G.E.map((x, e) => ({ text: 'e' + (e + 1), class: 'num', 'data-e': e }))), [[T('from', '始点')].concat(G.E.map((x, e) => ({ text: vName(x.u), 'data-e': e }))), [T('to', '終点')].concat(G.E.map((x, e) => ({ text: vName(x.v), 'data-e': e })))].concat(G.wt ? [[T('weight', '重み')].concat(G.E.map((x, e) => ({ text: W1(x.w), 'data-e': e, class: 'num' })))] : []), { cls: 'it-gtbl' });
+    }
+    reps.append(repBox(T('Arrays of the ends', '端の配列'), arrT || el('pre', { class: 'it-code', text: arrText }), arrText, TF('{0} entries ({1} × {2})', '{0} 個（{1} × {2}）', (G.wt ? 3 : 2) * m, G.wt ? 3 : 2, m)));
+    // adjacency matrix
+    const matText = G.V.map((x, i) => M[i].map(W1).join(' ')).join('\n');
+    const matT = n <= GR_TBL ? table([''].concat(G.V.map((x, v) => ({ text: x, 'data-v': v }))), G.V.map((x, i) => [{ text: x, 'data-v': i }].concat(M[i].map((c, j) => ({ text: W1(c), class: 'num' + (c ? ' it-nz' : ''), 'data-ij': i + ',' + j })))), { cls: 'it-gtbl' }) : el('pre', { class: 'it-code', text: matText });
+    reps.append(repBox(T('Adjacency matrix', '隣接行列'), matT, matText, TF('{0} cells (n² = {1}²)', '{0} マス（n² = {1}²）', n * n, n)));
+    // incidence matrix: undirected 1 at each end (2 for a loop); directed +1 at the start, −1 at the end
+    const inc = G.V.map((x, v) => G.E.map((y) => (G.dir ? (y.u === v && y.v === v ? 0 : y.u === v ? 1 : y.v === v ? -1 : 0) : (y.u === v && y.v === v ? 2 : y.u === v || y.v === v ? 1 : 0))));
+    const incText = inc.map((r) => r.join(' ')).join('\n');
+    const incT = n <= GR_TBL && m <= GR_TBL && m ? table([''].concat(G.E.map((x, e) => ({ text: 'e' + (e + 1), 'data-e': e }))), G.V.map((x, v) => [{ text: x, 'data-v': v }].concat(inc[v].map((c, e) => ({ text: String(c).replace('-', '−'), class: 'num' + (c ? ' it-nz' : ''), 'data-e': e, 'data-v2': v })))), { cls: 'it-gtbl' }) : el('pre', { class: 'it-code', text: incText });
+    reps.append(repBox(T('Incidence matrix', '接続行列'), incT, incText, (G.dir ? T('+1 where an edge starts, −1 where it ends. ', '辺の始まりに +1、終わりに −1。') : T('1 at each end of an edge (2 for a loop). ', '辺の両端に 1（自己ループは 2）。')) + TF('{0} cells (n × m = {1} × {2})', '{0} マス（n × m = {1} × {2}）', n * m, n, m)));
+    // adjacency list
+    const { out: adjOut } = grAdj(G);
+    const listText = G.V.map((x, v) => x + ': ' + adjOut[v].map((a) => vName(a.to) + (G.wt ? '(' + W1(G.E[a.e].w) + ')' : '')).join(', ')).join('\n');
+    const listEl = el('div', { class: 'it-adjl' }, ...G.V.slice(0, 300).map((x, v) => el('div', { class: 'it-adjl-r' }, el('span', { class: 'it-adjl-v', 'data-v': v, text: x + ': ' }), ...adjOut[v].map((a, k) => el('span', { class: 'it-adjl-e', 'data-e': a.e, text: (k ? ', ' : '') + vName(a.to) + (G.wt ? '(' + W1(G.E[a.e].w) + ')' : '') })))));
+    reps.append(repBox(T('Adjacency list', '隣接リスト'), listEl, listText.replace(/\(([^)]*)\)/g, ''), TF('{0} entries (n + {1}m = {2} + {3})', '{0} 個（n + {1}m = {2} + {3}）', n + (G.dir ? m : 2 * m - loops.length), G.dir ? '' : '2', n, G.dir ? m : 2 * m - loops.length)));
+    out.append(block(T('Four ways to keep it', '4 つの表し方'), reps, el('div', { class: 'it-note', text: TF('The memory: the matrix {0} cells, the incidence matrix {1}, the arrays {2}, the list {3}. Few edges: the list or the arrays; many: the matrix.', 'メモリ：隣接行列 {0} マス、接続行列 {1}、配列 {2}、リスト {3}。辺が少なければリストか配列、多ければ行列が向きます。', n * n, n * m, (G.wt ? 3 : 2) * m, n + (G.dir ? m : 2 * m - loops.length)) })));
+    // the links of the representations: a tap lights; the lit parts get .on
+    reps.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-e], [data-v], [data-ij]');
+      if (!t || t.closest('button')) return;
+      if (t.dataset.ij) { const [i, j] = t.dataset.ij.split(',').map(Number); const es = G.E.map((x, k) => k).filter((k) => { const x = G.E[k]; return (x.u === i && x.v === j) || (!G.dir && x.u === j && x.v === i); }); if (es.length) { stopPlay(); clear(); es.forEach((k) => st.litE.add(k)); info.textContent = es.map((k) => 'e' + (k + 1) + ': ' + eText(k)).join('; '); draw(); } else { stopPlay(); clear(); info.textContent = TF('No edge from {0} to {1}', '{0} から {1} への辺がありません', vName(i), vName(j)); draw(); } return; }
+      if (t.dataset.e !== undefined) pickE(Number(t.dataset.e)); else pickV(Number(t.dataset.v));
+    });
+    linked.push(() => {
+      for (const x of reps.querySelectorAll('.on')) x.classList.remove('on');
+      for (const e of st.litE) for (const x of reps.querySelectorAll('[data-e="' + e + '"]')) x.classList.add('on');
+      for (const e of st.litE) { const y = G.E[e]; for (const x of reps.querySelectorAll('[data-ij="' + y.u + ',' + y.v + '"]' + (G.dir ? '' : ', [data-ij="' + y.v + ',' + y.u + '"]'))) x.classList.add('on'); }
+      for (const v of st.litV) for (const x of reps.querySelectorAll('[data-v="' + v + '"], [data-v2="' + v + '"]')) x.classList.add('on');
+    });
+    // the shortest path
+    const sv = o.s ? idx.get(o.s) : 0, tv = o.t ? idx.get(o.t) : n - 1;
+    if (o.s && sv === undefined) out.append(el('div', { class: 'it-msg geo-msg', text: TF('No vertex {0}', '頂点 {0} はありません', o.s) }));
+    else if (o.t && tv === undefined) out.append(el('div', { class: 'it-msg geo-msg', text: TF('No vertex {0}', '頂点 {0} はありません', o.t) }));
+    else if (n >= 2) out.append(grShortest(G, sv, tv, { show, playSeq, vName, eText, linked, st }));
+    // walks of length k: Mᵏ by the engine
+    out.append(grWalksBlock(G, o, { show, playSeq, vName, eText, alive: o.alive }));
+    // orders from the start
+    if (n >= 1 && sv !== undefined) {
+      const bf = grBFS(G, sv), df = grDFS(G, sv), unreached = G.V.map((x, v) => v).filter((v) => bf.dist[v] === Infinity);
+      out.append(block(TF('Searches from {0}', '{0} からの探索', vName(sv)),
+        table([T('Search', '探索'), T('Order of the visits', '訪れる順')], [
+          [T('Breadth first (BFS)', '幅優先（BFS）'), A.tapButton({ class: 'chip it-gshow', type: 'button', text: bf.order.map(vName).join(' → ') }, () => playSeq(bf.order.slice(1).map((v) => bf.prev[v]), bf.order, T('Breadth first', '幅優先')))],
+          [T('Depth first (DFS)', '深さ優先（DFS）'), A.tapButton({ class: 'chip it-gshow', type: 'button', text: df.order.map(vName).join(' → ') }, () => { const es = df.order.slice(1).map((v) => df.tree.find((e) => G.E[e].v === v || (!G.dir && G.E[e].u === v))); playSeq(es, df.order, T('Depth first', '深さ優先')); })]]),
+        el('div', { class: 'it-note', text: T('The vertices next to one are taken in the order they were written.', '隣の頂点は書いた順にたどります。') }),
+        unreached.length ? el('div', { class: 'it-check' }, el('div', { class: 'it-bad', text: '⚠ ' + TF('Not reached from {0}: {1}', '{0} から行けない頂点：{1}', vName(sv), unreached.map(vName).join(', ')) }), A.tapButton({ class: 'chip it-gsh', type: 'button', text: T('Show', '見る') }, () => show({ red: { V: new Set(unreached), E: new Set() } }, TF('Not reached from {0}', '{0} から行けない頂点', vName(sv))))) : el('div', { class: 'it-check' }, el('div', { class: 'it-ok', text: '✓ ' + TF('Every vertex is reached from {0}', 'どの頂点にも {0} から行けます', vName(sv)) })),
+        G.dir ? (() => { const dead = G.V.map((x, v) => v).filter((v) => !d.out[v]); return dead.length ? el('div', { class: 'it-note', text: TF('No way out of: {0}', '出る辺のない頂点：{0}', dead.map(vName).join(', ')) }) : null; })() : null));
+    }
+    // a walk to check
+    if (o.w) {
+      try {
+        const r = grWalkKind(G, o.w.split(/[\s,→\-]+/).filter(Boolean));
+        const names = { walk: T('a walk (an edge used twice)', '歩道（同じ辺を 2 回通る）'), trail: T('a trail (no edge twice, a vertex twice)', '小道（同じ辺は通らないが、同じ頂点を 2 回通る）'), path: T('a path (no vertex twice)', '道（経路：同じ頂点を通らない）'), circuit: T('a circuit (closed, no edge twice, a vertex twice)', '回路（閉じていて、同じ辺は通らないが同じ頂点を通る）'), cycle: T('a cycle (closed, no vertex twice)', '閉路（閉じていて、同じ頂点を通らない）') };
+        out.append(block(T('The walk', '歩道の判定'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: r.ok ? o.w + ': ' + names[r.kind] : '✗ ' + r.why })),
+          r.ok ? el('div', { class: 'it-note', text: TF('{0} edges; {1}', '辺 {0} 本。{1}', r.E.length, [r.closed ? T('closed', '閉じている') : T('open', '閉じていない'), r.edgeTwice ? T('an edge twice', '同じ辺を 2 回') : T('no edge twice', '同じ辺は 1 回'), r.vertTwice ? T('a vertex twice', '同じ頂点を 2 回') : T('no vertex twice', '同じ頂点は 1 回')].join(T(', ', '、'))) }) : null,
+          r.ok ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('Play', '再生') }, () => playSeq(r.E, r.V, o.w)) : null));
+      } catch (e) { out.append(el('div', { class: 'it-msg geo-msg', text: errText(e) })); }
+    }
+    draw();
+  }
+  // the shortest path from s to t: BFS (no weights), Dijkstra step by step (weights of 0 or more), Bellman–Ford (a negative weight)
+  function grShortest(G, s, t, H) {
+    const n = G.V.length, box = block(TF('Shortest path from {0} to {1}', '{0} から {1} への最短経路', G.V[s], G.V[t]));
+    const neg = G.E.some((x) => x.w < 0);
+    if (!G.wt) {
+      const b = grBFS(G, s), pth = grPath(G, b.prev, s, t);
+      box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('{0} edges: {1}', '辺 {0} 本：{1}', pth.length, grVs(G, s, pth).map(H.vName).join(' → ')) : TF('{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
+        el('div', { class: 'it-note', text: T('No weights: the fewest edges, by breadth-first search.', '重みがないので、辺の数がいちばん少ない経路（幅優先探索）。') }),
+        pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('Shortest path', '最短経路'))) : null);
+      return box;
+    }
+    if (neg) {
+      const bf = grBellman(G, s);
+      box.append(el('div', { class: 'it-msg geo-msg', text: T('A weight is negative: Dijkstra’s method does not work (a vertex fixed early could get shorter later). Bellman–Ford instead:', '負の重みがあるので、ダイクストラ法は使えません（先に確定した頂点が、あとで短くなることがあるため）。代わりにベルマン・フォード法：') }));
+      if (bf.neg) {
+        box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: T('A cycle of negative total weight is reached: no shortest path (going round makes it shorter without end)', '合計の重みが負の閉路に行けるので、最短経路はありません（回るたびに短くなる）') })),
+          A.tapButton({ class: 'chip it-gsh', type: 'button', text: T('Show', '見る') }, () => H.show({ red: { V: new Set(), E: new Set(bf.neg) } }, T('The negative cycle in red', '負の閉路を赤で'))));
+        return box;
+      }
+      const pth = grPath(G, bf.prev, s, t);
+      box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('Distance {0}: {1}', '距離 {0}：{1}', grW(G, bf.dist[t]), grVs(G, s, pth).map(H.vName).join(' → ')) : TF('{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
+        table([T('Vertex', '頂点'), T('Distance', '距離')], G.V.map((x, v) => [x, grW(G, bf.dist[v])])), el('div', { class: 'it-note', text: TF('Every edge relaxed in rounds until nothing changes ({0} rounds).', 'すべての辺を、変わらなくなるまで繰り返し緩和しました（{0} 回）。', bf.rounds) }),
+        pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('Shortest path', '最短経路'))) : null);
+      return box;
+    }
+    const dj = grDijkstra(G, s), pth = grPath(G, dj.prev, s, t);
+    box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('Distance {0}: {1}', '距離 {0}：{1}', grW(G, dj.dist[t]), grVs(G, s, pth).map(H.vName).join(' → ')) : TF('{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
+      pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('Shortest path', '最短経路'))) : null);
+    // the table of the steps: each step fixes the nearest vertex not fixed; the distances it changes, and the ways dropped (×)
+    const showV = n <= 12;
+    const head = [T('Step', '手'), T('Fixed', '確定')].concat(showV ? G.V : [T('Changed', '更新')]);
+    const rows = dj.steps.map((stp, k) => {
+      const ch = new Set(stp.rel.map((r) => r[0]));
+      return [String(k + 1), G.V[stp.fix] + ' (' + grW(G, stp.d[stp.fix]) + ')'].concat(showV ? G.V.map((x, v) => ({ text: stp.done[v] && v !== stp.fix ? '✓' : grW(G, stp.d[v]), class: 'num' + (ch.has(v) ? ' it-nz' : '') + (v === stp.fix ? ' it-final' : '') }))
+        : [stp.rel.map((r) => G.V[r[0]] + ' ' + grW(G, r[1]) + '→' + grW(G, r[2])).join(', ')]);
+    });
+    const tw = table(head, rows, { cls: 'it-dijk' });
+    const stepInfo = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
+    let at = -1;
+    const go = (k) => {
+      at = Math.max(-1, Math.min(dj.steps.length - 1, k));
+      const stp = dj.steps[at];
+      if (!stp) { H.show({}, ''); stepInfo.textContent = ''; return; }
+      // the fixed vertices, the edges of the tree so far, the edges tried this step (changed: lit, dropped: red)
+      const fix = new Set(stp.done.map((x, v) => (x ? v : -1)).filter((v) => v >= 0));
+      const prevE = Array(n).fill(-1);
+      for (let j = 0; j <= at; j++) for (const r of dj.steps[j].rel) prevE[r[0]] = r[3];
+      const tree = new Set(Array.from(fix).filter((v) => v !== s && prevE[v] >= 0).map((v) => prevE[v]));
+      H.show({ fix, cur: stp.fix, litE: new Set(stp.rel.map((r) => r[3]).concat(Array.from(tree))), red: { V: new Set(), E: new Set(stp.drop.filter((r) => !r[3]).map((r) => r[2])) }, label: stp.d.map((x) => grW(G, x)) }, '');
+      stepInfo.textContent = TF('Step {0}: {1} fixed at {2}.', '{0} 手目：{1} を {2} で確定。', at + 1, G.V[stp.fix], grW(G, stp.d[stp.fix])) + (stp.rel.length ? ' ' + stp.rel.map((r) => G.V[r[0]] + ': ' + grW(G, r[1]) + ' → ' + grW(G, r[2])).join(', ') + '.' : '') + (stp.drop.filter((r) => !r[3]).length ? ' × ' + stp.drop.filter((r) => !r[3]).map((r) => G.V[r[0]] + ' (' + grW(G, r[1]) + ' ≥ ' + grW(G, stp.d[r[0]]) + ')').join(', ') : '');
+      const trs = tw.querySelectorAll('tbody tr'); trs.forEach((tr, j) => tr.classList.toggle('sel', j === at));
+    };
+    const c = tapeControls(box, go, () => at, () => dj.steps.length - 1);
+    rowPick(tw, (k) => { c.stop(); go(k); });
+    box.append(fold(T('Dijkstra’s method step by step', 'ダイクストラ法を 1 手ずつ'), true, el('div', { class: 'it-note', text: T('Each step fixes the nearest vertex not yet fixed, then tries the edges out of it: a shorter way changes the distance (lit), a longer one is dropped (red, ×). Above each vertex: its distance so far.', '各手で、まだ確定していない頂点のうちいちばん近いものを確定し、そこから出る辺を試します。短くなれば距離を更新（光る）、長ければ捨てます（赤、×）。頂点の上の数はその時点の距離。') }),
+      c.row, stepInfo, tw));
+    return box;
+  }
+  // the vertices along the edges from s
+  function grVs(G, s, es) { const vs = [s]; let a = s; for (const e of es) { const x = G.E[e]; a = G.dir ? x.v : x.u === a ? x.v : x.u; vs.push(a); } return vs; }
+  // Mᵏ by the engine (checked by counting): a tap on a cell lists its walks, played one at a time; for k = 2 the sum term by term
+  function grWalksBlock(G, o, H) {
+    const n = G.V.length, box = block(T('Walks of length k: Mᵏ', '長さ k の歩道：Mᵏ'));
+    const k = Number(o.k);
+    if (!/^\d+$/.test(o.k) || k < 1 || k > GR_K) { box.append(el('div', { class: 'it-msg geo-msg', text: TF('k from 1 to {0}', 'k は 1〜{0} です', GR_K) })); return box; }
+    if (n > GR_TBL) { box.append(el('div', { class: 'it-note', text: TF('Mᵏ is shown for up to {0} vertices.', 'Mᵏ は頂点 {0} 個までです。', GR_TBL) })); return box; }
+    const M = grMat(G, false), R = grMatPow(M, k);
+    const expr = '[' + M.map((r) => '[' + r.join(',') + ']').join(',') + ']^' + k;
+    const res = el('div', { class: 'it-mk' }, el('div', { class: 'it-note', text: T('Working out with the engine…', 'エンジンで計算しています…') }));
+    box.append(el('div', { class: 'it-note', text: TF('M: the adjacency matrix (the number of edges from i to j). The cell (i, j) of Mᵏ is the number of walks of length {0} from i to j. Tap a cell.', 'M は隣接行列（i から j への辺の数）。Mᵏ の (i, j) は、i から j への長さ {0} の歩道の数です。マスをタップしてください。', k) }), res);
+    const list = el('div', { class: 'it-walks' });
+    box.append(list);
+    (async () => {
+      let eng = null;
+      try {
+        const r = await A.Bridge.send('calc', { expr, opts: Object.assign(A.engineOpts(), { approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 60, units: 'none' }), timeout: 4000 });
+        if (r && r.ok && r.result && !r.approx) { const t = r.result.replace(/^[=≈]\s*/, '').trim(); const mm = /^\[(.*)\]$/.exec(t); if (mm) eng = mm[1].split(/\s*;\s*/).map((row) => row.trim().split(/\s+/).map((x) => x.replace(/−/g, '-'))); else if (n === 1 && /^\d+$/.test(t)) eng = [[t]]; }
+      } catch (e) { eng = null; }
+      if (o.alive && !o.alive()) return;
+      const same = eng && eng.length === n && eng.every((row, i) => row.length === n && row.every((x, j) => x === R[i][j].toString()));
+      res.textContent = '';
+      const tw = table([''].concat(G.V), G.V.map((x, i) => [x].concat(R[i].map((c, j) => ({ text: c.toString(), class: 'num it-pickc' + (c ? ' it-nz' : ''), 'data-ij': i + ',' + j })))), { cls: 'it-gtbl' });
+      const Mk = 'M' + String(k).split('').map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
+      res.append(el('div', { class: same ? 'it-ok' : 'it-bad', text: same ? '✓ ' + TF('{0} by the engine; the same as counted', '{0} はエンジンで計算し、数えた結果と一致', Mk) : eng ? '✗ ' + T('The engine and the count differ', 'エンジンと数えた結果が違います') : TF('{0} by counting (the engine did not answer)', '{0} は数えて求めました（エンジンが答えませんでした）', Mk) }), tw);
+      tw.addEventListener('click', (e) => {
+        const c = e.target.closest('[data-ij]'); if (!c) return;
+        for (const x of tw.querySelectorAll('.sel')) x.classList.remove('sel');
+        c.classList.add('sel');
+        const [i, j] = c.dataset.ij.split(',').map(Number), cnt = R[i][j], ws = grWalks(G, i, j, k, GR_WALKS);
+        list.textContent = '';
+        list.append(el('div', { class: 'it-note', text: TF('{0} walks of length {1} from {2} to {3}', '{2} から {3} への長さ {1} の歩道：{0} 本', cnt.toString(), k, G.V[i], G.V[j]) + (BigInt(ws.length) < cnt ? ' ' + TF('(the first {0} listed)', '（最初の {0} 本）', ws.length) : '') }));
+        if (k === 2) {
+          const terms = G.V.map((x, l) => [l, M[i][l] * M[l][j]]).filter((t) => t[1]);
+          list.append(el('div', { class: 'it-sx', text: 'M²(' + G.V[i] + ', ' + G.V[j] + ') = Σ m(' + G.V[i] + ', l)·m(l, ' + G.V[j] + ') = ' + (terms.length ? terms.map(([l]) => M[i][l] + '·' + M[l][j]).join(' + ') + ' = ' + cnt : '0') }),
+            terms.length ? table(['l', 'm(i, l)·m(l, j)', T('Through', '経由')], terms.map(([l, v]) => [G.V[l], M[i][l] + '·' + M[l][j] + ' = ' + v, G.V[i] + ' → ' + G.V[l] + ' → ' + G.V[j]])) : null);
+        }
+        if (ws.length) {
+          const wl = el('ol', { class: 'it-walkl' }, ...ws.map((w) => el('li', {}, A.tapButton({ class: 'chip it-gshow', type: 'button', text: [G.V[i]].concat(w.map((s2) => G.V[s2.to])).join(' → ') }, () => H.playSeq(w.map((s2) => s2.e), [i].concat(w.map((s2) => s2.to)), T('Walk', '歩道'))))));
+          list.append(wl, A.tapButton({ class: 'chip it-play', type: 'button', text: '▶ ' + T('Play them one by one', '1 本ずつ再生') }, () => {
+            let q = 0;
+            const next = () => { if (q >= ws.length || !list.isConnected) return; const w = ws[q++]; for (const li of wl.children) li.classList.remove('on'); wl.children[q - 1].classList.add('on'); H.show({ litE: new Set(w.map((s2) => s2.e)), litV: new Set([i].concat(w.map((s2) => s2.to))) }, [G.V[i]].concat(w.map((s2) => G.V[s2.to])).join(' → ')); setTimeout(next, 900); };
+            next();
+          }));
+        }
+      });
+    })();
+    return box;
+  }
+  // ---------------------------------------------------------------- PERT: the critical path on working days
+  // Lines "task duration predecessors" (A 3, B 2 A, D 2 B C); a duration a/m/b is the three-point estimate (a + 4m + b) / 6. The earliest and
+  // latest start and finish, the total and free float, the critical path (float 0), the dates on the working days from a start date (the
+  // days of the week chosen, the holidays left out), a Gantt chart; the network drawn as a graph in layers.
+  const PERT_MAX = 200, PERT_DUR = 10000;
+  function pertParse(text) {
+    const lines = String(text).split('\n').map((l) => l.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean);
+    if (lines.length > PERT_MAX) throw SetErr('Up to {0} tasks', '作業は {0} 個までです', PERT_MAX);
+    const tasks = [], idx = new Map();
+    for (const l of lines) {
+      const m = /^(\S+)\s+(\S+)\s*(.*)$/.exec(l.replace(/[:：]/, ' '));
+      if (!m) throw SetErr('Write a task, its days and what it waits for: B 2 A', '作業・日数・先行作業の順に書いてください：B 2 A');
+      const name = grName(m[1]);
+      if (idx.has(name)) throw SetErr('{0} is written twice', '{0} が 2 回あります', name);
+      let dur, three = null;
+      const t3 = /^([\d.,]+)\/([\d.,]+)\/([\d.,]+)$/.exec(m[2]);
+      if (t3) { const [a, mm, b] = [t3[1], t3[2], t3[3]].map(grWeight); if (!(a <= mm && mm <= b)) throw SetErr('{0}: a ≤ m ≤ b in a/m/b', '{0}：a/m/b は a ≤ m ≤ b にしてください', name); three = [a, mm, b]; dur = (a + 4 * mm + b) / 6; }
+      else dur = grWeight(m[2]);
+      if (dur < 0 || dur > PERT_DUR) throw SetErr('{0}: days from 0 to {1}', '{0}：日数は 0〜{1} です', name, PERT_DUR);
+      const pre = m[3].split(/[\s,;、]+/).filter((x) => x && !/^[−\-—–]$/.test(x));
+      idx.set(name, tasks.length);
+      tasks.push({ name, dur, three, preN: pre });
+    }
+    for (const t of tasks) t.pre = t.preN.map((p) => { if (!idx.has(p)) throw SetErr('{0} waits for {1}, which is not a task', '{0} の先行作業 {1} がありません', t.name, p); return idx.get(p); });
+    return tasks;
+  }
+  function pertCalc(tasks) {
+    const n = tasks.length;
+    // the order: Kahn on the predecessors; a cycle is an error
+    const succ = tasks.map(() => []), indeg = tasks.map((t) => t.pre.length);
+    tasks.forEach((t, i) => t.pre.forEach((p) => succ[p].push(i)));
+    const q = [], order = [];
+    for (let i = 0; i < n; i++) if (!indeg[i]) q.push(i);
+    while (q.length) { const v = q.shift(); order.push(v); for (const w of succ[v]) if (--indeg[w] === 0) q.push(w); }
+    if (order.length < n) { const left = tasks.filter((t, i) => order.indexOf(i) < 0).map((t) => t.name); throw SetErr('The tasks wait for each other in a circle: {0}', '作業が輪になって待っています：{0}', left.slice(0, 8).join(', ')); }
+    const r6 = (x) => Math.round(x * 1e6) / 1e6;
+    const ES = Array(n).fill(0), EF = Array(n).fill(0);
+    for (const v of order) { ES[v] = r6(Math.max(0, ...tasks[v].pre.map((p) => EF[p]))); EF[v] = r6(ES[v] + tasks[v].dur); }
+    const end = Math.max(0, ...EF), LF = Array(n).fill(end), LS = Array(n).fill(0);
+    for (const v of order.slice().reverse()) { LF[v] = r6(Math.min(end, ...succ[v].map((w) => LS[w]))); LS[v] = r6(LF[v] - tasks[v].dur); }
+    const TF = tasks.map((t, i) => r6(LS[i] - ES[i])), FF = tasks.map((t, i) => r6((succ[i].length ? Math.min(...succ[i].map((w) => ES[w])) : end) - EF[i]));
+    // the critical path(s): float 0, joined from a start to an end
+    const crit = tasks.map((t, i) => TF[i] === 0);
+    const path = [];
+    let cur = order.find((i) => crit[i] && !tasks[i].pre.length);
+    while (cur !== undefined) { path.push(cur); const nx = succ[cur].filter((w) => crit[w] && ES[w] === EF[cur]); cur = nx[0]; }
+    return { order, ES, EF, LS, LF, TF, FF, end, crit, path, succ };
+  }
+  // the working days: day k (0, 1, …) → a date (UTC), from the first working day on or after the start
+  function workDays(start, days, holidays) {
+    const out = [];
+    const d = new Date(start.getTime());
+    let guard = 0;
+    return (k) => {
+      while (out.length <= k && guard < 40000) { const iso = d.toISOString().slice(0, 10); if (days.has(d.getUTCDay()) && !holidays.has(iso)) out.push(new Date(d.getTime())); d.setUTCDate(d.getUTCDate() + 1); guard++; }
+      return out[k] || null;
+    };
+  }
+  function pertDate(text) {
+    const m = /^\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\s*$/.exec(String(text || ''));
+    if (!m) return null;
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    return d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCFullYear() >= 1900 && d.getUTCFullYear() <= 2200 ? d : null;
+  }
+  const PERT_EX = () => T('spec 3\ndesign 5 spec\nbuild 8 design\ntest_plan 2 design\ntest 4 build test_plan\nmanual 3 design\nrelease 1 test manual', '要件定義 3\n設計 5 要件定義\n実装 8 設計\nテスト計画 2 設計\nテスト 4 実装 テスト計画\n説明書 3 設計\nリリース 1 テスト 説明書');
+  tools.pert = function (arg) {
+    const p = toolPanel('pert', T('PERT: the critical path on working days', 'PERT：稼働日でクリティカルパス'), (p) => {
+      const sv = kept('pert') || {};
+      const today = new Date(), iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+      const [rT, inT] = field(T('Tasks (one a line: task, days, what it waits for)', '作業（1 行に 1 つ：作業、日数、先行作業）'), sv.text !== undefined ? sv.text : PERT_EX(), { multi: true, rows: 6 });
+      const [rD, inD] = field(T('Start date', '開始日'), sv.start || iso, { ph: 'YYYY-MM-DD' });
+      const [rH, inH] = field(T('Holidays (dates, optional)', '休日（日付、なくてもよい）'), sv.hol || '', { ph: 'YYYY-MM-DD, YYYY-MM-DD' });
+      let days = new Set(sv.days || [1, 2, 3, 4, 5]);
+      const dayNames = [T('Sun', '日'), T('Mon', '月'), T('Tue', '火'), T('Wed', '水'), T('Thu', '木'), T('Fri', '金'), T('Sat', '土')];
+      const dayRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('Working days of the week', '稼働する曜日') }, ...[1, 2, 3, 4, 5, 6, 0].map((k) => {
+        const b = A.tapButton({ class: 'chip it-day', type: 'button', text: dayNames[k], 'aria-pressed': String(days.has(k)) }, () => { if (days.has(k)) { if (days.size > 1) days.delete(k); } else days.add(k); b.setAttribute('aria-pressed', String(days.has(k))); run(); });
+        return b;
+      }));
+      const msg = msgEl();
+      const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const hint = el('div', { class: 'form-hint', text: TF('Up to {0} tasks. Days: whole or decimal, or a/m/b (optimistic/most likely/pessimistic) for the three-point estimate. A task without what it waits for starts on the first day. A task of 0 days is a milestone.', '作業は {0} 個まで。日数は整数か小数、または a/m/b（楽観値/最可能値/悲観値）で三点見積り。先行作業のない作業は初日に始まります。0 日の作業はマイルストーン。', PERT_MAX) });
+      const run = A.debounce(() => {
+        keep('pert', { text: inT.value, start: inD.value, hol: inH.value, days: Array.from(days) });
+        msg.textContent = ''; out.textContent = '';
+        let tasks, R, start, hol;
+        try {
+          tasks = pertParse(inT.value);
+          if (!tasks.length) return;
+          R = pertCalc(tasks);
+          start = pertDate(inD.value);
+          if (inD.value.trim() && !start) throw SetErr('A date as 2026-12-07', '日付は 2026-12-07 の形で書いてください');
+          hol = new Set();
+          for (const h of inH.value.split(/[\s,;、]+/).filter(Boolean)) { const d = pertDate(h); if (!d) throw SetErr('Not a date: {0}', '日付として読めません：{0}', h); hol.add(d.toISOString().slice(0, 10)); }
+        } catch (e) { msg.textContent = errText(e); return; }
+        pertView(p, tasks, R, out, { start, hol, days, dayNames });
+      }, 250);
+      for (const x of [inT, inD, inH]) x.addEventListener('input', run);
+      p.body.append(el('div', { class: 'it-tool' }, exampleRow([
+        [T('A small project', '小さなプロジェクト'), { t: PERT_EX() }],
+        [T('Three-point estimates', '三点見積り'), { t: T('order 1/2/4\nmake 3/5/10 order\npaint 2/2/3 make\nship 1/1/2 paint', '発注 1/2/4\n製作 3/5/10 発注\n塗装 2/2/3 製作\n出荷 1/1/2 塗装') }]
+      ], (v) => { inT.value = v.t; p.graphPos = new Map(); run(); }), rT, rD, el('div', { class: 'it-lbl', text: T('Working days', '稼働日') }), dayRow, rH, msg, out, hint));
+      p.run = run;
+      p.setState = (st) => { if (st.text !== undefined) inT.value = st.text; if (st.start !== undefined) inD.value = st.start; if (st.hol !== undefined) inH.value = st.hol; if (st.days) { days = new Set(st.days); for (const b of dayRow.children) b.setAttribute('aria-pressed', String(days.has([1, 2, 3, 4, 5, 6, 0][Array.from(dayRow.children).indexOf(b)]))); } p.graphPos = new Map(); run(); };
+    });
+    if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
+    return p;
+  };
+  function pertView(p, tasks, R, out, o) {
+    const n = tasks.length, f = (x) => num(String(Math.round(x * 100) / 100));
+    const whole = tasks.every((t) => Number.isInteger(t.dur));
+    const wd = o.start ? workDays(o.start, o.days, o.hol) : null;
+    const lang = A.LANG || 'en';
+    let fmt = null;
+    try { fmt = new Intl.DateTimeFormat(lang, { month: '2-digit', day: '2-digit', weekday: 'short', timeZone: 'UTC' }); } catch (e) { fmt = null; }
+    const dt = (d) => (d ? (fmt ? fmt.format(d) : d.toISOString().slice(0, 10)) : '—');
+    const isoD = (d) => (d ? d.toISOString().slice(0, 10) : '');
+    const sDay = (i) => (wd ? wd(Math.floor(R.ES[i])) : null), fDay = (i) => (wd ? wd(Math.max(Math.floor(R.ES[i]), Math.ceil(R.EF[i]) - 1)) : null);
+    const endD = wd && R.end > 0 ? wd(Math.ceil(R.end) - 1) : wd ? wd(0) : null;
+    const pathT = R.path.map((i) => tasks[i].name).join(' → ');
+    const three = tasks.some((t) => t.three);
+    const sigma = three ? Math.sqrt(R.path.reduce((s, i) => s + (tasks[i].three ? Math.pow((tasks[i].three[2] - tasks[i].three[0]) / 6, 2) : 0), 0)) : 0;
+    const summary = TF('{0} working days', '{0} 稼働日', f(R.end)) + (wd ? ' · ' + TF('{0} to {1}', '{0}〜{1}', dt(wd(0)), dt(endD)) : '') + ' · ' + TF('critical path: {0}', 'クリティカルパス：{0}', pathT);
+    const head = [T('Task', '作業'), T('Days', '日数'), 'ES', 'EF', 'LS', 'LF', T('Total float', '全余裕'), T('Free float', '自由余裕')].concat(wd ? [T('Start', '開始'), T('Finish', '終了')] : []);
+    const rows = tasks.map((t, i) => [t.name, f(t.dur), f(R.ES[i]), f(R.EF[i]), f(R.LS[i]), f(R.LF[i]), f(R.TF[i]), f(R.FF[i])].concat(wd ? [dt(sDay(i)), dt(fDay(i))] : []));
+    const csvRows = tasks.map((t, i) => [t.name, String(Math.round(t.dur * 1e6) / 1e6), String(R.ES[i]), String(R.EF[i]), String(R.LS[i]), String(R.LF[i]), String(R.TF[i]), String(R.FF[i])].concat(wd ? [isoD(sDay(i)), isoD(fDay(i))] : []));
+    out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: summary })),
+      three ? el('div', { class: 'it-note', text: TF('Three-point estimates: the expected days (a + 4m + b) / 6; the standard deviation of the critical path σ = {0} days (about 95%: {1} ± {2})', '三点見積り：期待日数 (a + 4m + b) / 6。クリティカルパスの標準偏差 σ = {0} 日（約 95%：{1} ± {2}）', f(sigma), f(R.end), f(2 * sigma)) }) : null,
+      !whole && wd ? el('div', { class: 'it-note', text: T('The dates count whole working days (a part of a day: that day).', '日付は稼働日の単位で数えます（1 日に満たない分もその日）。') }) : null,
+      answerBar({ tool: 'pert', input: () => oneLine(tasks.map((t) => t.name + ' ' + f(t.dur) + (t.preN.length ? ' ' + t.preN.join(',') : '')).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, start: o.start ? isoD(o.start) : '', days: Array.from(o.days) }), title: 'PERT',
+        table: () => ({ head: ['task', 'days', 'ES', 'EF', 'LS', 'LF', 'total float', 'free float'].concat(wd ? ['start', 'finish'] : []), rows: csvRows, title: 'PERT', name: 'pert' }) })));
+    // the network: the tasks as vertices in layers, the critical ones red
+    const G = { V: tasks.map((t) => t.name), E: [], dir: true, wt: false, notes: [], scale: 1 };
+    tasks.forEach((t, i) => t.pre.forEach((q) => G.E.push({ u: q, v: i, w: 1 })));
+    const critE = new Set(G.E.map((x, e) => (R.crit[x.u] && R.crit[x.v] && R.ES[x.v] === R.EF[x.u] ? e : -1)).filter((e) => e >= 0));
+    if (n <= GR_DIA) {
+      const pos = p.graphPos || (p.graphPos = new Map());
+      let pic = null;
+      const dia = el('div', { class: 'it-dia' });
+      const draw = () => { pic = graphDiagram(G, pos, { red: { V: new Set(tasks.map((t, i) => (R.crit[i] ? i : -1)).filter((i) => i >= 0)), E: critE }, label: tasks.map((t, i) => f(R.ES[i]) + '–' + f(R.EF[i])), redraw: draw, onTapV: (v) => lightRow(v, true) }, pic); if (!pic.parentNode) dia.append(pic); };
+      draw();
+      out.append(block(T('Network', 'ネットワーク'), dia, el('div', { class: 'it-note', text: T('Red: the critical path (no float: a day late there, the whole project a day late). Above each task: its earliest start–finish.', '赤がクリティカルパス（余裕がなく、遅れると全体が遅れる）。作業の上は最早開始–最早終了。') })));
+    }
+    // the Gantt chart: a bar from ES to EF, the float after it (light)
+    const dayW = Math.max(6, Math.min(28, 300 / Math.max(1, R.end))), rowH = 22, lw = 92;
+    const W = lw + Math.ceil(Math.max(R.end, 1) * dayW) + 16, Hh = 26 + n * rowH + 8;
+    const g = svg('svg', { class: 'it-svg it-gantt', viewBox: '0 0 ' + W + ' ' + Hh, role: 'img', 'aria-label': T('Gantt chart', 'ガントチャート') });
+    if (W > 440) { g.style.width = W + 'px'; g.style.maxWidth = 'none'; }
+    const step = Math.max(1, Math.ceil(30 / dayW));
+    for (let k = 0; k <= Math.ceil(R.end); k += step) {
+      g.append(svg('line', { x1: lw + k * dayW, y1: 20, x2: lw + k * dayW, y2: Hh - 4, class: 'it-gt-grid' }));
+      const d = wd ? wd(k) : null;
+      g.append(svg('text', { x: lw + k * dayW + 2, y: 14, class: 'it-gt-ax' }, wd && d && k < Math.ceil(R.end) ? (d.getUTCMonth() + 1) + '/' + d.getUTCDate() : String(k)));
+    }
+    tasks.forEach((t, i) => {
+      const y = 26 + i * rowH;
+      g.append(svg('text', { x: lw - 6, y: y + 14, class: 'it-gt-n', 'text-anchor': 'end' }, clipT(t.name, 10)));
+      if (R.TF[i] > 0) g.append(svg('rect', { x: lw + R.EF[i] * dayW, y: y + 5, width: R.TF[i] * dayW, height: rowH - 10, class: 'it-gt-fl' }));
+      g.append(svg('rect', { x: lw + R.ES[i] * dayW, y: y + 3, width: Math.max(2, t.dur * dayW), height: rowH - 6, rx: 3, class: 'it-gt-b' + (R.crit[i] ? ' crit' : ''), 'data-i': i }));
+    });
+    const tw = table(head, rows.map((r, i) => ({ cls: R.crit[i] ? 'it-crit' : '', cells: r })), { cls: 'it-ptbl' });
+    const lightRow = rowPick(tw, (i) => { lightRow(i); });
+    out.append(block(T('Gantt chart', 'ガントチャート'), el('div', { class: 'it-dia' }, g), el('div', { class: 'it-note', text: T('Bar: the task from its earliest start; light: its total float. Red: critical.', '棒は最早開始からの作業、薄い部分は全余裕。赤はクリティカル。') + (wd ? ' ' + TF('Working days: {0}', '稼働日：{0}', [1, 2, 3, 4, 5, 6, 0].filter((k) => o.days.has(k)).map((k) => o.dayNames[k]).join(T(', ', '・'))) + (o.hol.size ? T('; holidays left out', '。休日を除く') : '') : '') })));
+    out.append(block(T('Times and floats', '日程と余裕'), tw, el('div', { class: 'it-note', text: T('ES/EF: the earliest start and finish (forward from the start); LS/LF: the latest (backward from the end). Total float = LS − ES; free float: how late a task can be without making the next one late.', 'ES/EF は最早開始・最早終了（始めから前向きに）、LS/LF は最遅開始・最遅終了（終わりから後ろ向きに）。全余裕 = LS − ES、自由余裕は次の作業を遅らせずに遅れてよい日数。') })));
+  }
+  window.QIT._.pert = { pertParse, pertCalc, workDays, pertDate };
+  window.QIT._.graph = { graphParse, grDeg, grComp, grSCC, grCycle, grTopo, grBip, grEuler, grHamilton, grMat, grMatPow, grWalks, grDijkstra, grBellman, grPath, grBFS, grDFS, grWalkKind, grMake, grVs };
+
   // ================================================================ the input field of the calculator (the review of 12-06, 4)
   // { } with ∪ ∩ − Δ ᶜ ∈ ⊆ worked out as sets, ∧ ∨ ¬ → ↔ ⊕ as logic: the answer, a line of the history (the tool's), and a small picture.
   // A set defined there (A = {1, 2, 3}) is kept and used by the next expressions, as a variable (qalc.it.setvars), not by the engine.

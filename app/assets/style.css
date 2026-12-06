@@ -3059,3 +3059,61 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-auto .it-a-q.sel .it-a-c { stroke: var(--pick); stroke-width: 4; }
 .it-v-info { min-height: 1.3em; color: var(--text); }
 .it-v-info:empty { display: none; }
+/* (2.0.0, group 2, item 8) graph theory: the picture, the four representations side by side, the steps of Dijkstra */
+.it-graph .it-g-e { fill: none; stroke: var(--text); stroke-width: 1.6; }
+.it-graph .it-g-e.on { stroke: var(--accent); stroke-width: 3.2; }
+.it-graph .it-g-e.red { stroke: #dc2626; stroke-width: 3; stroke-dasharray: 6 3; }
+:root.dark .it-graph .it-g-e.red { stroke: #f87171; }
+.it-graph .it-g-hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.it-graph .it-g-head { fill: var(--text); }
+.it-graph .it-g-head.on { fill: var(--accent); }
+.it-graph .it-g-w { fill: var(--muted); font: 600 12px sans-serif; pointer-events: none; }
+.it-graph .it-g-w.on { fill: var(--accent); }
+.it-graph .it-g-v { cursor: grab; touch-action: none; }
+.it-graph .it-g-c { fill: var(--surface); stroke: var(--text); stroke-width: 1.8; }
+.it-graph .it-g-n { fill: var(--text); font: 600 13px sans-serif; pointer-events: none; }
+.it-graph .it-g-d { fill: var(--accent); font: 700 11px sans-serif; pointer-events: none; }
+.it-graph .it-g-v.on .it-g-c { stroke: var(--pick); stroke-width: 4; }
+.it-graph .it-g-v.cur .it-g-c { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 3.4; }
+.it-graph .it-g-v.fix .it-g-c { fill: var(--accent); }
+.it-graph .it-g-v.fix .it-g-n { fill: var(--accent-text, #fff); }
+.it-graph .it-g-v.red .it-g-c { stroke: #dc2626; stroke-width: 3.4; fill: #fee2e2; }
+:root.dark .it-graph .it-g-v.red .it-g-c { stroke: #f87171; fill: #3f1d1d; }
+.it-graph .it-g-v.c0 .it-g-c { fill: #dbeafe; } .it-graph .it-g-v.c1 .it-g-c { fill: #fde68a; } .it-graph .it-g-v.c2 .it-g-c { fill: #bbf7d0; }
+.it-graph .it-g-v.c3 .it-g-c { fill: #fbcfe8; } .it-graph .it-g-v.c4 .it-g-c { fill: #ddd6fe; } .it-graph .it-g-v.c5 .it-g-c { fill: #fed7aa; }
+:root.dark .it-graph .it-g-v[class*=" c"] .it-g-n { fill: #111; }
+.it-reps { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; align-items: flex-start; }
+.it-rep { flex: none; max-width: 92%; min-width: 160px; }
+.it-rep .tbl-wrap { max-width: 100%; overflow-x: auto; }
+.it-gtbl td, .it-gtbl th { cursor: pointer; text-align: center; }
+.it-gtbl .it-nz { font-weight: 700; }
+.it-gtbl td.on, .it-gtbl th.on, .it-adjl .on { background: var(--pick); color: var(--pick-text); }
+.it-gtbl td.sel { outline: 2px solid var(--pick); outline-offset: -2px; }
+.it-adjl { font-size: 14px; line-height: 1.7; }
+.it-adjl-v { font-weight: 700; cursor: pointer; } .it-adjl-e { cursor: pointer; border-radius: 3px; }
+.it-gshow { white-space: normal; text-align: left; height: auto; min-height: 32px; }
+.it-dijk td.it-nz { color: var(--accent); font-weight: 700; }
+.it-dijk td.it-final { background: var(--accent-soft); }
+.it-walkl { margin: 4px 0; padding-left: 22px; } .it-walkl li.on .chip { background: var(--accent-soft); }
+.it-gsh { white-space: nowrap; min-height: 32px; }
+.it-gkinds td:first-child { min-width: 6.5em; overflow-wrap: normal; word-break: normal; }
+.it-gkinds td:nth-child(2) { font-weight: 700; text-align: center; }
+.it-gtbl th { white-space: nowrap; }
+.it-grow3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.it-grow3 .it-field { flex-direction: column; align-items: stretch; gap: 2px; }
+.it-grow3 .it-lbl { font-size: 13px; min-width: 0; }
+.it-grow3 .it-in { min-width: 0; width: 100%; }
+/* PERT: the Gantt chart */
+.it-gantt .it-gt-grid { stroke: var(--line); stroke-width: 1; }
+.it-gantt .it-gt-ax { fill: var(--muted); font: 10px sans-serif; }
+.it-gantt .it-gt-n { fill: var(--text); font: 12px sans-serif; }
+.it-gantt .it-gt-b { fill: var(--accent); }
+.it-gantt .it-gt-b.crit { fill: #dc2626; }
+:root.dark .it-gantt .it-gt-b.crit { fill: #f87171; }
+.it-gantt .it-gt-fl { fill: var(--accent); fill-opacity: .22; }
+.it-tbl tr.it-crit td:first-child { color: #dc2626; font-weight: 700; }
+:root.dark .it-tbl tr.it-crit td:first-child { color: #f87171; }
+.it-day[aria-pressed="true"] { background: var(--accent); color: var(--accent-text, #fff); }
+.it-graph .it-g-head.red { fill: #dc2626; }
+:root.dark .it-graph .it-g-head.red { fill: #f87171; }
+.it-ptbl td, .it-ptbl th { white-space: nowrap; }
