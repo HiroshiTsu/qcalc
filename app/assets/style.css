@@ -3200,3 +3200,11 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-ht-w { fill: var(--muted); font-size: 10px; }
 .it-mono { margin: 4px 0; padding: 8px 10px; max-width: 100%; overflow: auto; border-radius: 8px; background: var(--surface-2); color: var(--text); font: 13px/1.35 ui-monospace, "Roboto Mono", monospace; white-space: pre; }
 .it-partbl tr.it-par-row td, .it-partbl td:last-child { background: var(--accent-soft); font-weight: 600; }
+/* (item 15) syntax trees and derivation trees */
+.it-stree { display: block; font: 13px system-ui, sans-serif; }
+.it-st-e { stroke: var(--muted); stroke-width: 1.4; }
+.it-st-n rect { fill: var(--surface-2); stroke: var(--line); }
+.it-st-n.leaf rect { fill: var(--accent-soft); stroke: var(--accent); }
+.it-st-n.nt rect { fill: var(--surface); stroke: var(--text); }
+.it-st-n text { fill: var(--text); font-weight: 600; }
+.it-st-k { fill: var(--accent) !important; font-size: 11px; font-weight: 700; }
