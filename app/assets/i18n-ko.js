@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (2.0.0, 0-C) a bit operation on a number that is not whole
+    "AND, OR, XOR and the shifts work on whole numbers": "AND, OR, XOR, 시프트는 정수에만 쓸 수 있습니다",
     // (2.0.0, 0-C) the table of values: a row that took too long, an expression with another letter
     "It took too long, so it was stopped": "시간이 너무 걸려 멈췄습니다",
     "(“…”: {0} rows took too long, so they were stopped)": "(“…”: {0}개 행은 시간이 너무 걸려 멈췄습니다)",

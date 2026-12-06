@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.0, 0-C) a bit operation on a number that is not whole
+    "AND, OR, XOR and the shifts work on whole numbers": "AND、OR、XOR 和移位只能用於整數",
     // (2.0.0, 0-C) the table of values: a row that took too long, an expression with another letter
     "It took too long, so it was stopped": "花費時間太長，已停止",
     "(“…”: {0} rows took too long, so they were stopped)": "（「…」：{0} 列花費時間太長，已停止）",

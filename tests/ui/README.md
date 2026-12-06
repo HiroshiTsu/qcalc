@@ -22,6 +22,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-prec200.js` | (2.0.0, 0-B) A line with no exact form used with other digits: worked out again with the digits of now when it can be (the lines it uses first), else its decimal give or take half a unit of its last digit with only the right digits and a note; a line of 25,000 digits usable with 15; an answer from an approximate line always ≈; the same for the RPN stack (PB01–PB06) |
 | `test-latex200.js` | (2.0.0, 0-C) Copy as LaTeX: an answer with functions as math TeX (\operatorname{erf}), < > \| in a text as \textless{} \textgreater{} \textbar{}, #n of an expression as the value of that line (LT01–LT03) |
 | `test-vtable200.js` | (2.0.0, 0-C) The table of values: a row that took too long is “…” (it took too long, so it was stopped), not “—”; another letter (x*y): “Use an expression in x only” (VTB01–VTB02) |
+| `test-bits200.js` | (2.0.0, 0-C) A bit operation on a number that is not whole (5.5 & 3, \|, xor, ~, <<): “AND, OR, XOR and the shifts work on whole numbers”, no line; DEC of the band copies “-13” (BI01–BI02) |
 | `test-lang122.js` | (1.22.0) Portuguese of Brazil, Indonesian and Italian: chosen from the device (pt-PT, in-ID too); no English left on the first screen, Settings, Tools, the converter and the notes; the decimal comma ("," key, ";" between arguments, groups with "."); the manual in English; 360 px light and dark with no words cut; the currency of the region; the examples of the first screen; a message of the engine; the example memo (NL01–NL09) |
 | `test-news122.js` | (1.22.0) The card of what is new in 1.22 for those who used an earlier version: 6 rows (steps, table of values, programmer keys, RPN, pictures, languages), each button doing what it says (the steps of an integral, a table of values, the Bits page, the settings at RPN, at the small "QCalc", at the language), once only, the link to the manual, none for a new user; German and Italian at 360 px (NW01–NW09) |
 
@@ -60,6 +61,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-prec200.js` | （2.0.0、0-B）正確な形のない行を別の桁数で使う：計算し直せるときは今の桁数で（その行が使う行から）、できないときは最後の桁の半分の誤差付きで正しい桁だけと注意。25,000 桁の行を 15 桁で使える。近似値の行を使った答えは必ず ≈。RPN のスタックも同じ（PB01〜PB06） |
 | `test-latex200.js` | （2.0.0、0-C）LaTeX でコピー：関数を含む答えを数式の TeX に（\operatorname{erf}）、文字の中の < > \| を \textless{} \textgreater{} \textbar{} に、式の #n をその行の値に（LT01〜LT03） |
 | `test-vtable200.js` | （2.0.0、0-C）値の表：時間切れの行は「—」でなく「…」（時間がかかるので止めました）、x 以外の文字（x*y）は「x だけの式にしてください」（VTB01〜VTB02） |
+| `test-bits200.js` | （2.0.0、0-C）整数でない値のビット演算（5.5 & 3、\|、xor、~、<<）：「AND・OR・XOR・シフトは整数で使えます」、行は作らない。帯の 10 進のコピーは「-13」（BI01〜BI02） |
 | `test-lang122.js` | （1.22.0）ポルトガル語（ブラジル）・インドネシア語・イタリア語。端末の言語から選ばれる（pt-PT、in-ID も）。最初の画面・設定・ツール・換算・計算メモに英語が残らない。小数点の「,」（「,」のキー、引数の区切りは「;」、桁区切りは「.」）。説明書は英語で開く。360 px のライトとダークで文字が切れない。地域の通貨、最初の画面の例、エンジンのメッセージ、計算メモの例（NL01〜NL09） |
 | `test-news122.js` | （1.22.0）前の版を使った人への 1.22 の新しい機能のカード。6 行（途中式・値の表・プログラマー向けのキー・RPN・画像・言語）、ボタンがそれぞれのことをする（積分の途中式、値の表、ビットのページ、設定の RPN・小さな「QCalc」・言語の行）、1 回だけ出る、説明書へのリンク、新しく入れた人には出ない。ドイツ語とイタリア語の 360 px（NW01〜NW09） |
 

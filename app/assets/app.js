@@ -1601,7 +1601,7 @@
       fits: PROG.signed ? v >= -half && v < half : v >= 0n && v < m,
       16: grp(u.toString(16).toUpperCase().padStart(PROG.w / 4, '0'), 4), 10: groupedNum(sv.toString()).replace('-', '−'),
       8: u.toString(8), 2: grp(u.toString(2).padStart(PROG.w, '0'), 4).replace(/^((?:[01]{4} ){7}[01]{4}) (?=(?:[01]{4} ){7}[01]{4}$)/, '$1\n'), // (64 bits: two lines of 32)
-      copy: { 16: '0x' + u.toString(16).toUpperCase(), 10: sv.toString().replace('-', '−'), 8: '0o' + u.toString(8), 2: '0b' + u.toString(2) }
+      copy: { 16: '0x' + u.toString(16).toUpperCase(), 10: sv.toString(), 8: '0o' + u.toString(8), 2: '0b' + u.toString(2) } // ((2.0.0, 0-C) "-13" as a program reads it)
     };
   }
   let progEl = null;
@@ -3048,6 +3048,9 @@
     if (M.some((m) => /^Division by zero/.test(String(m.text || ''))) && /\/\s*0(?![\d.,])/.test(t)) return tr('Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
     if (/\]\s*[+−-]\s*\[/.test(t)) return tr('Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
     if (/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t)) return tr('Could not calculate: the factorial of a negative integer is not defined', '計算できませんでした（負の整数の階乗は定義されていません）');
+    // ((2.0.0, 0-C) a bit operation on a number that is not whole: the engine leaves it as it is (5.5 & 3, ~5.5), or says so of shift())
+    if (/&|\||xor|~|<<|>>|shift\(/i.test(String(expr || '')) && (/(?:^|[^&|])\s(?:&|\||xor)\s(?![&|])|(?:^|[^\p{L}\p{N}_])~|(?:^|[^\p{L}\p{N}_])(?:shift|xor)\(/u.test(last) || M.some((m) => /in shift\(\) must be an integer/.test(String(m.text || '')))))
+      return tr('AND, OR, XOR and the shifts work on whole numbers', 'AND・OR・XOR・シフトは整数で使えます');
     // (G8, G2) an error of the engine: no answer (until then = made a line of it: prime(10^15) = 0, 2.5!! = factorial2(2.5)); a name that
     // is not a function says so
     const err = M.find((m) => m.type === 'error');

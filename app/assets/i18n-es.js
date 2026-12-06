@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (2.0.0, 0-C) a bit operation on a number that is not whole
+    "AND, OR, XOR and the shifts work on whole numbers": "AND, OR, XOR y los desplazamientos solo funcionan con números enteros",
     // (2.0.0, 0-C) the table of values: a row that took too long, an expression with another letter
     "It took too long, so it was stopped": "Tardaba demasiado y se detuvo",
     "(“…”: {0} rows took too long, so they were stopped)": "(«…»: {0} filas tardaban demasiado y se detuvieron)",
