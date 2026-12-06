@@ -1,6 +1,34 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    // 2.0.0 item 32: About, LGPL
+    "The CAD tool reads STEP and IGES files with occt-import-js and Open CASCADE Technology (GNU LGPL v2.1), loaded only for those files; their source is given under “Open source licenses”.": "A ferramenta CAD lê arquivos STEP e IGES com occt-import-js e Open CASCADE Technology (GNU LGPL v2.1), carregados só para esses arquivos; onde obter o código-fonte está em «Licenças de código aberto».",
+    // 2.0.0 item 32: STEP and IGES
+    "This STEP or IGES file could not be read (a broken file, or no solid in it?)": "Não foi possível ler este arquivo STEP ou IGES (arquivo danificado ou sem sólido?)",
+    "The reader of STEP and IGES could not be loaded": "Não foi possível carregar o leitor de STEP e IGES",
+    "A plate with holes (STEP)": "Uma placa com furos (STEP)",
+    "Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)": "Lendo… (o leitor de STEP e IGES é carregado na primeira vez: alguns segundos)",
+    "{0} faces, {1} edges, {2} holes": "{0} faces, {1} arestas, {2} furos",
+    "Read in mm from the units of the file (Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "Lido em mm a partir das unidades do arquivo (Open CASCADE, GNU LGPL 2.1: veja Licenças de código aberto)",
+    "Holes ⌀ (× {0})": "Furos ⌀ (× {0})",
+    "Holes": "Furos",
+    "None (no round face looking toward its axis)": "Nenhum (nenhuma face redonda voltada para o seu eixo)",
+    "Face": "Face",
+    "Tap a face: its area; a hole or a round face, its diameter": "Toque uma face: sua área; num furo ou face redonda, o diâmetro",
+    "No face there: tap on the model": "Não há face aí: toque no modelo",
+    "Hole: diameter": "Furo: diâmetro",
+    "Round face: diameter": "Face redonda: diâmetro",
+    "Depth of the hole": "Profundidade do furo",
+    "Length along its axis": "Comprimento ao longo do eixo",
+    "Angle around": "Ângulo em volta",
+    "Flat face": "Face plana",
+    "(its normal)": "(sua normal)",
+    "Area of the face": "Área da face",
+    "round face": "face redonda",
+    "flat face": "face plana",
+    "curved face": "face curva",
+    "A curved face: its area from its triangles (close)": "Uma face curva: a área a partir dos triângulos (aproximada)",
+    "Edge (a curve)": "Aresta (curva)",
     // 2.0.0 item 31: CAD Pro and files from the phone
     "A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).": "Teste grátis da ferramenta CAD, só uma vez. Termina quando você fecha a ferramenta (arquivos CSV continuam QCalc Pro).",
     "The values are measured on the file as it is drawn.": "Os valores são medidos no arquivo como ele está desenhado.",

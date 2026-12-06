@@ -1634,6 +1634,25 @@ public class MainActivity extends Activity {
         }
 
         /**
+         * (2.0.0, item 32) The reader of STEP and IGES (occt-import-js, GNU LGPL 2.1) is loaded by the page only when such a file is opened:
+         * its two files in the app ("js" or "wasm", no other), whose size is asked first and whose parts are then taken in Base64.
+         */
+        @JavascriptInterface
+        public long occtSize(String which) {
+            return CadImport.occtSize(MainActivity.this, which);
+        }
+
+        @JavascriptInterface
+        public String occtPart(String which, int k) {
+            return CadImport.occtPart(which, k);
+        }
+
+        @JavascriptInterface
+        public void occtDone() {
+            CadImport.occtDone();
+        }
+
+        /**
          * (1.18.0, ⑤) The practice problems and their answers printed for a class (QCalc Pro, asked for by the page): Android's
          * printing, which can also save a PDF ("Save as PDF"). The page made by the app is laid out in a WebView of its own,
          * without JavaScript, files, content or the network, and given to the PrintManager when it has loaded.

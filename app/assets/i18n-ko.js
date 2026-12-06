@@ -1,6 +1,34 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.0.0 item 32: About, LGPL
+    "The CAD tool reads STEP and IGES files with occt-import-js and Open CASCADE Technology (GNU LGPL v2.1), loaded only for those files; their source is given under “Open source licenses”.": "CAD 도구는 STEP·IGES 파일을 occt-import-js와 Open CASCADE Technology(GNU LGPL v2.1)로 읽습니다(그 파일을 열 때만 불러옵니다). 소스를 얻는 곳은 「오픈 소스 라이선스」에 있습니다.",
+    // 2.0.0 item 32: STEP and IGES
+    "This STEP or IGES file could not be read (a broken file, or no solid in it?)": "이 STEP·IGES 파일은 읽을 수 없었습니다(손상된 파일이거나 입체가 없음?)",
+    "The reader of STEP and IGES could not be loaded": "STEP·IGES 읽기를 준비할 수 없었습니다",
+    "A plate with holes (STEP)": "구멍 뚫린 판(STEP)",
+    "Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)": "읽는 중…(STEP·IGES 읽기는 처음에 준비합니다: 몇 초)",
+    "{0} faces, {1} edges, {2} holes": "면 {0}, 모서리 {1}, 구멍 {2}",
+    "Read in mm from the units of the file (Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "파일의 단위에서 mm로 읽었습니다(Open CASCADE, GNU LGPL 2.1: 「오픈 소스 라이선스」 참조)",
+    "Holes ⌀ (× {0})": "구멍 지름(× {0})",
+    "Holes": "구멍",
+    "None (no round face looking toward its axis)": "없음(축 쪽을 향한 둥근 면이 없습니다)",
+    "Face": "면",
+    "Tap a face: its area; a hole or a round face, its diameter": "면을 탭하세요: 넓이. 구멍이나 둥근 면은 지름도",
+    "No face there: tap on the model": "그곳에 면이 없습니다. 모델 위를 탭하세요",
+    "Hole: diameter": "구멍: 지름",
+    "Round face: diameter": "둥근 면: 지름",
+    "Depth of the hole": "구멍의 깊이",
+    "Length along its axis": "축 방향의 길이",
+    "Angle around": "도는 각도",
+    "Flat face": "평평한 면",
+    "(its normal)": "(법선)",
+    "Area of the face": "면의 넓이",
+    "round face": "둥근 면",
+    "flat face": "평평한 면",
+    "curved face": "곡면",
+    "A curved face: its area from its triangles (close)": "곡면이라 넓이는 삼각형에서 구한 근삿값입니다",
+    "Edge (a curve)": "모서리(곡선)",
     // 2.0.0 item 31: CAD Pro and files from the phone
     "A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).": "CAD 도구의 1회 한정 무료 체험입니다. 도구를 닫으면 끝납니다(CSV는 QCalc Pro).",
     "The values are measured on the file as it is drawn.": "파일에 그려진 그대로 잰 값입니다.",

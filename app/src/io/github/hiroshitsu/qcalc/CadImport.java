@@ -122,6 +122,60 @@ final class CadImport {
         }
     }
 
+    /** (2.0.0, item 32) The two files of occt-import-js in the app (the page cannot fetch them from file:///android_asset). */
+    private static final String[] OCCT = {"occt/occt-import-js.js", "occt/occt-import-js.wasm"};
+    private static final byte[][] occtHeld = new byte[2][];
+
+    private static int occtIndex(String which) {
+        return "js".equals(which) ? 0 : "wasm".equals(which) ? 1 : -1;
+    }
+
+    /** The size of a file of occt-import-js ("js" or "wasm"), read and kept for its parts; -1 when it cannot be read. */
+    static long occtSize(Context c, String which) {
+        int i = occtIndex(which);
+        if (i < 0) return -1;
+        synchronized (CadImport.class) {
+            if (occtHeld[i] == null) {
+                try (InputStream in = c.getAssets().open(OCCT[i])) {
+                    ByteArrayOutputStream out = new ByteArrayOutputStream(i == 1 ? 8 * 1024 * 1024 : 128 * 1024);
+                    byte[] buf = new byte[65536];
+                    int k;
+                    while ((k = in.read(buf)) > 0) out.write(buf, 0, k);
+                    occtHeld[i] = out.toByteArray();
+                } catch (Exception | OutOfMemoryError e) {
+                    Log.w(TAG, "occt: " + which, e);
+                    return -1;
+                }
+            }
+            return occtHeld[i].length;
+        }
+    }
+
+    /** Part k of a file of occt-import-js, in Base64 ("" when there is none: call occtSize first). */
+    static String occtPart(String which, int k) {
+        int i = occtIndex(which);
+        if (i < 0) return "";
+        byte[] b;
+        synchronized (CadImport.class) {
+            b = occtHeld[i];
+        }
+        if (b == null || k < 0 || (long) k * PART >= b.length) return "";
+        int from = k * PART, len = Math.min(PART, b.length - from);
+        try {
+            return Base64.encodeToString(b, from, len, Base64.NO_WRAP);
+        } catch (OutOfMemoryError e) {
+            return "";
+        }
+    }
+
+    /** The files of occt-import-js are let go (the page has them). */
+    static void occtDone() {
+        synchronized (CadImport.class) {
+            occtHeld[0] = null;
+            occtHeld[1] = null;
+        }
+    }
+
     static String error(String what, String name) {
         try {
             JSONObject o = new JSONObject();

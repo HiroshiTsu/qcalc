@@ -1,6 +1,34 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.0.0 item 32: About, LGPL
+    "The CAD tool reads STEP and IGES files with occt-import-js and Open CASCADE Technology (GNU LGPL v2.1), loaded only for those files; their source is given under “Open source licenses”.": "Das CAD-Werkzeug liest STEP- und IGES-Dateien mit occt-import-js und Open CASCADE Technology (GNU LGPL v2.1), die nur für diese Dateien geladen werden; ihre Quellen stehen unter „Open-Source-Lizenzen“.",
+    // 2.0.0 item 32: STEP and IGES
+    "This STEP or IGES file could not be read (a broken file, or no solid in it?)": "Diese STEP- oder IGES-Datei konnte nicht gelesen werden (beschädigte Datei oder kein Körper darin?)",
+    "The reader of STEP and IGES could not be loaded": "Der Leser für STEP und IGES konnte nicht geladen werden",
+    "A plate with holes (STEP)": "Eine Platte mit Löchern (STEP)",
+    "Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)": "Wird gelesen … (der Leser für STEP und IGES wird beim ersten Mal geladen: einige Sekunden)",
+    "{0} faces, {1} edges, {2} holes": "{0} Flächen, {1} Kanten, {2} Löcher",
+    "Read in mm from the units of the file (Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "In mm aus den Einheiten der Datei gelesen (Open CASCADE, GNU LGPL 2.1: siehe Open-Source-Lizenzen)",
+    "Holes ⌀ (× {0})": "Löcher ⌀ (× {0})",
+    "Holes": "Löcher",
+    "None (no round face looking toward its axis)": "Keine (keine runde Fläche, die zu ihrer Achse zeigt)",
+    "Face": "Fläche",
+    "Tap a face: its area; a hole or a round face, its diameter": "Tippen Sie auf eine Fläche: ihr Flächeninhalt; bei einem Loch oder einer runden Fläche der Durchmesser",
+    "No face there: tap on the model": "Dort ist keine Fläche: tippen Sie auf das Modell",
+    "Hole: diameter": "Loch: Durchmesser",
+    "Round face: diameter": "Runde Fläche: Durchmesser",
+    "Depth of the hole": "Tiefe des Lochs",
+    "Length along its axis": "Länge entlang der Achse",
+    "Angle around": "Umlaufwinkel",
+    "Flat face": "Ebene Fläche",
+    "(its normal)": "(ihre Normale)",
+    "Area of the face": "Flächeninhalt der Fläche",
+    "round face": "runde Fläche",
+    "flat face": "ebene Fläche",
+    "curved face": "gekrümmte Fläche",
+    "A curved face: its area from its triangles (close)": "Eine gekrümmte Fläche: ihr Flächeninhalt aus ihren Dreiecken (Näherung)",
+    "Edge (a curve)": "Kante (Kurve)",
     // 2.0.0 item 31: CAD Pro and files from the phone
     "A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).": "Kostenloser Test des CAD-Werkzeugs, nur einmal. Er endet, wenn Sie das Werkzeug schließen (CSV-Dateien bleiben QCalc Pro).",
     "The values are measured on the file as it is drawn.": "Die Werte sind an der Datei gemessen, so wie sie gezeichnet ist.",

@@ -2,6 +2,34 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.0.0 item 32: About, LGPL
+    "The CAD tool reads STEP and IGES files with occt-import-js and Open CASCADE Technology (GNU LGPL v2.1), loaded only for those files; their source is given under “Open source licenses”.": "CAD 工具以 occt-import-js 與 Open CASCADE Technology（GNU LGPL v2.1）讀取 STEP、IGES 檔（只在開啟這些檔案時載入）；原始碼的取得方式見「開放原始碼授權」。",
+    // 2.0.0 item 32: STEP and IGES
+    "This STEP or IGES file could not be read (a broken file, or no solid in it?)": "無法讀取此 STEP・IGES 檔（檔案損毀，或沒有實體？）",
+    "The reader of STEP and IGES could not be loaded": "無法載入 STEP・IGES 讀取器",
+    "A plate with holes (STEP)": "有孔的板（STEP）",
+    "Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)": "讀取中…（第一次會載入 STEP・IGES 讀取器：需數秒）",
+    "{0} faces, {1} edges, {2} holes": "面 {0}、邊 {1}、孔 {2}",
+    "Read in mm from the units of the file (Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "依檔案的單位以 mm 讀取（Open CASCADE，GNU LGPL 2.1：請見「開放原始碼授權」）",
+    "Holes ⌀ (× {0})": "孔的直徑（× {0}）",
+    "Holes": "孔",
+    "None (no round face looking toward its axis)": "無（沒有朝向軸的圓面）",
+    "Face": "面",
+    "Tap a face: its area; a hole or a round face, its diameter": "點一個面：面積；孔或圓面還有直徑",
+    "No face there: tap on the model": "那裡沒有面：請點模型",
+    "Hole: diameter": "孔：直徑",
+    "Round face: diameter": "圓面：直徑",
+    "Depth of the hole": "孔的深度",
+    "Length along its axis": "沿軸方向的長度",
+    "Angle around": "繞行角度",
+    "Flat face": "平面",
+    "(its normal)": "（法線）",
+    "Area of the face": "面的面積",
+    "round face": "圓面",
+    "flat face": "平面",
+    "curved face": "曲面",
+    "A curved face: its area from its triangles (close)": "曲面：面積由三角形求得（近似值）",
+    "Edge (a curve)": "邊（曲線）",
     // 2.0.0 item 31: CAD Pro and files from the phone
     "A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).": "CAD 工具的一次性免費試用。關閉工具即結束（CSV 檔仍為 QCalc Pro）。",
     "The values are measured on the file as it is drawn.": "數值是依檔案所繪製的內容量測的。",

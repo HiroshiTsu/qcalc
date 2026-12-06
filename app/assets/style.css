@@ -3464,7 +3464,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .pr-print-row .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto; padding-top: 8px; padding-bottom: 8px; text-align: center; }
 /* (2.0.0, group 4) CAD drawings and models */
 .cad-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
-.cad-ex { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cad-ex { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 100%; min-width: 0; }
+.cad-sample { max-width: 100%; white-space: normal; text-align: start; } /* ((2.0.0) German at text 200 %: “Eine Platte mit Löchern (STEP)” wider than the screen) */
 .cad-msg { color: var(--danger); margin: 6px 0; }
 .cad-msg:empty { display: none; }
 .cad-info { margin: 6px 0; }

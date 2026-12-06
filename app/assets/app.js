@@ -29196,6 +29196,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('div', { class: 'card' },
           el('div', { text: tr('License: GNU GPL v2 or later (the same as libqalculate)', 'ライセンス：GNU GPL v2 以降（libqalculate と同じ）') }),
           el('div', { class: 'muted', style: 'font-size:13px', text: tr('The calculation engine also contains GMP, MPFR, libxml2 and more. Because MPFR is LGPL v3 or later, the engine as a whole is distributed under the GNU GPL v3 or later.', '計算エンジンには GMP・MPFR・libxml2 なども組み込んでいます。MPFR が LGPL v3 以降のため、エンジン全体は GNU GPL v3 以降の条件で配布しています。') }),
+          // ((2.0.0, item 32) the library under the LGPL 2.1 for STEP and IGES files, loaded only for them
+          el('div', { class: 'muted', style: 'font-size:13px', text: tr('The CAD tool reads STEP and IGES files with occt-import-js and Open CASCADE Technology (GNU LGPL v2.1), loaded only for those files; their source is given under “Open source licenses”.', 'CAD の道具は、STEP・IGES ファイルを occt-import-js と Open CASCADE Technology（GNU LGPL v2.1）で読みます（そのファイルを開いたときだけ読み込みます）。ソースの入手先は「オープンソースライセンス」にあります。') }),
           el('div', { style: 'margin-top:6px' }, el('a', { href: '#', text: tr('Open source licenses', 'オープンソースライセンス'), onclick: (e) => { e.preventDefault(); openLicenses(); } })),
           el('div', {}, el('a', { href: '#', text: tr('QCalc source code (GitHub)', 'QCalc のソースコード（GitHub）'), onclick: (e) => { e.preventDefault(); openUrl(SOURCE_URL); } })),
           el('div', {}, el('a', { href: '#', text: tr('Qalculate! website', 'Qalculate! 公式サイト'), onclick: (e) => { e.preventDefault(); openUrl('https://qalculate.github.io/'); } })))
@@ -29226,6 +29228,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             el('div', { style: 'font-weight:700', text: c.name + (c.version ? ' ' + ((JA && c.version_ja) || c.version) : '') }),
             el('div', { class: 'muted', text: (JA && c.license_ja) || c.license }),
             c.copyright ? el('div', { class: 'muted', style: 'font-size:12px', text: c.copyright }) : null,
+            // ((2.0.0, item 32) how a library under the LGPL is used and where its source is: occt-import-js and Open CASCADE)
+            c.source ? el('div', { class: 'muted lic-src', style: 'font-size:12px', text: (JA && c.source_ja) || c.source }) : null,
             c.url ? el('div', { style: 'font-size:13px' }, el('a', { href: '#', text: c.url, onclick: (e) => { e.preventDefault(); openUrl(c.url); } })) : null);
           for (const t of c.texts) {
             const pre = el('pre', { class: 'lic-text' });

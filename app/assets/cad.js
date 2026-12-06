@@ -41,7 +41,8 @@
       const src = window.CADP.toString() + '\n' + handle.toString() + '\nconst C = CADP(), H = {};\nonmessage = (e) => { const m = e.data; try { const r = handle(C, H, m); const tr = r && r.disp ? [r.disp.v.buffer, r.disp.t.buffer].concat(r.dispLo ? [r.dispLo.v.buffer, r.dispLo.t.buffer] : []) : []; postMessage({ id: m.id, ok: true, r }, tr); } catch (x) { postMessage({ id: m.id, ok: false, code: x.code || "broken", extra: x.extra, msg: String(x.message || x) }); } };';
       worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       worker.onmessage = (e) => { const j = wjobs.get(e.data.id); if (!j) return; wjobs.delete(e.data.id); clearTimeout(j.timer); if (e.data.ok) j.res(e.data.r); else { const x = new Error(e.data.code); x.code = e.data.code; x.extra = e.data.extra; j.rej(x); } };
-      worker.onerror = () => { for (const [, j] of wjobs) { clearTimeout(j.timer); const x = new Error('worker'); x.code = 'worker'; j.rej(x); } wjobs.clear(); };
+      // (a worker that cannot start or breaks: its jobs, and the next ones, on the page)
+      worker.onerror = () => { worker = false; for (const [, j] of wjobs) { clearTimeout(j.timer); j.page(); } wjobs.clear(); };
     } catch (e) { worker = false; }
     return worker;
   }
@@ -52,9 +53,78 @@
     return new Promise((res, rej) => {
       const id = ++wseq;
       const timer = setTimeout(() => { wjobs.delete(id); try { worker.terminate(); } catch (e) { /* gone */ } worker = null; const x = new Error('timeout'); x.code = 'timeout'; rej(x); }, ms || 60000);
-      wjobs.set(id, { res, rej, timer });
+      wjobs.set(id, { res, rej, timer, page: () => setTimeout(() => { try { res(handle(window.CADP(), pageH, msg)); } catch (x) { rej(x); } }, 30) });
       w.postMessage(Object.assign({ id }, msg), transfer || []);
     });
+  }
+
+  // ------------------------------------------------------------ STEP and IGES (item 32): read with occt-import-js (Open CASCADE Technology,
+  // GNU LGPL 2.1), loaded only when such a file is opened: its two files as they are published (occt/occt-import-js.js and its .wasm),
+  // taken from the app's files by the phone (the page cannot fetch them there) or by the browser, and run in a worker of their own with the
+  // readers of cadp.js (on the page when a worker cannot be made)
+  let occtFiles = null, occtWorker = null, oseq = 0;
+  const ojobs = new Map();
+  async function occtGet() {
+    if (occtFiles) return occtFiles;
+    let js, wasm;
+    const N = window.QalcNative;
+    if (N && N.occtPart && N.occtSize) {
+      const take = async (which) => {
+        const size = Number(N.occtSize(which));
+        if (!(size > 0)) { const x = new Error('occt-load'); x.code = 'occt-load'; throw x; }
+        const out = new Uint8Array(size);
+        let at = 0;
+        for (let k = 0; at < size; k++) {
+          await new Promise((r) => setTimeout(r, 0));
+          const bin = atob(String(N.occtPart(which, k) || ''));
+          if (!bin || at + bin.length > size) break;
+          for (let i = 0; i < bin.length; i++) out[at + i] = bin.charCodeAt(i);
+          at += bin.length;
+        }
+        if (at !== size) { const x = new Error('occt-load'); x.code = 'occt-load'; throw x; }
+        return out;
+      };
+      try { js = new TextDecoder().decode(await take('js')); wasm = (await take('wasm')).buffer; } finally { try { N.occtDone(); } catch (e) { /* gone */ } }
+    } else {
+      const get = async (u, how) => { const r = await fetch(u); if (!r.ok) { const x = new Error('occt-load'); x.code = 'occt-load'; throw x; } return r[how](); };
+      js = await get('occt/occt-import-js.js', 'text'); wasm = await get('occt/occt-import-js.wasm', 'arrayBuffer');
+    }
+    occtFiles = { js, wasm };
+    return occtFiles;
+  }
+  // the job of the worker of OCCT (and on the page): the file read into triangles for each face, then made ready as a mesh with its faces
+  function occtHandle(occt, C, m) {
+    const params = { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: 0.0008, angularDeflection: 0.25 };
+    let r;
+    try { r = m.format === 'iges' ? occt.ReadIgesFile(m.bytes, params) : occt.ReadStepFile(m.bytes, params); } catch (e) { r = null; }
+    if (!r || !r.success) { const x = new Error('step-broken'); x.code = 'step-broken'; throw x; }
+    return C.fromOcct(r, m.format, m.target, m.lo);
+  }
+  function occtRun(msg) {
+    return occtGet().then((files) => new Promise((res, rej) => {
+      const onPage = () => {
+        // (the script of OCCT on the page: its factory occtimportjs, with the wasm given)
+        const go = () => window.occtimportjs({ wasmBinary: files.wasm.slice(0), print: () => {}, printErr: () => {} }).then((occt) => { try { res(occtHandle(occt, window.CADP(), msg)); } catch (x) { rej(x); } }, () => { const x = new Error('occt-load'); x.code = 'occt-load'; rej(x); });
+        if (window.occtimportjs) { go(); return; }
+        const sc = document.createElement('script');
+        sc.textContent = files.js; document.head.append(sc);
+        if (window.occtimportjs) go(); else { const x = new Error('occt-load'); x.code = 'occt-load'; rej(x); }
+      };
+      if (occtWorker === false) { onPage(); return; }
+      try {
+        if (!occtWorker) {
+          const src = files.js + '\n' + window.CADP.toString() + '\n' + occtHandle.toString() + '\nlet occtP = null;\nonmessage = (e) => { const m = e.data; if (!occtP) occtP = occtimportjs({ wasmBinary: m.wasm, print: () => {}, printErr: () => {} }); occtP.then((occt) => { try { const r = occtHandle(occt, CADP(), m); const tr = [r.disp.v.buffer, r.disp.t.buffer, r.pos.buffer, r.faceOf.buffer].concat(r.dispLo ? [r.dispLo.v.buffer, r.dispLo.t.buffer] : []); postMessage({ id: m.id, ok: true, r }, tr); } catch (x) { postMessage({ id: m.id, ok: false, code: x.code || "step-broken" }); } }, () => postMessage({ id: m.id, ok: false, code: "occt-load" })); };';
+          occtWorker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+          occtWorker.onmessage = (e) => { const j = ojobs.get(e.data.id); if (!j) return; ojobs.delete(e.data.id); clearTimeout(j.timer); if (e.data.ok) j.res(e.data.r); else { const x = new Error(e.data.code); x.code = e.data.code; j.rej(x); } };
+          // (a worker that cannot start: the page does it)
+          occtWorker.onerror = () => { occtWorker = false; for (const [, j] of ojobs) { clearTimeout(j.timer); j.page(); } ojobs.clear(); };
+        }
+        const id = ++oseq;
+        const timer = setTimeout(() => { ojobs.delete(id); try { occtWorker.terminate(); } catch (e) { /* gone */ } occtWorker = null; const x = new Error('timeout'); x.code = 'timeout'; rej(x); }, 180000);
+        ojobs.set(id, { res, rej, timer, page: onPage });
+        occtWorker.postMessage(Object.assign({ id, wasm: files.wasm.slice(0) }, msg));
+      } catch (e) { occtWorker = false; onPage(); }
+    }));
   }
 
   // ------------------------------------------------------------ SVG (on the page: DOMParser, nothing of it put into the page)
@@ -309,7 +379,9 @@
       'stl-broken': T('This STL could not be read (a broken file?)', 'この STL は読めませんでした（壊れたファイル？）'),
       'obj-index': T('This OBJ uses vertices that it does not have (a broken file?)', 'この OBJ は、ない頂点を使っています（壊れたファイル？）'),
       'ply-broken': T('This PLY could not be read (a broken file?)', 'この PLY は読めませんでした（壊れたファイル？）'),
-      'bad-number': T('The file has numbers that cannot be used (not a number, or infinite)', 'ファイルに使えない数（数でない値や無限大）があります')
+      'bad-number': T('The file has numbers that cannot be used (not a number, or infinite)', 'ファイルに使えない数（数でない値や無限大）があります'),
+      'step-broken': T('This STEP or IGES file could not be read (a broken file, or no solid in it?)', 'この STEP・IGES ファイルは読めませんでした（壊れたファイル、または立体がない？）'),
+      'occt-load': T('The reader of STEP and IGES could not be loaded', 'STEP・IGES の読み取りを準備できませんでした')
     };
     return M[c] || T('The file could not be read', 'ファイルを読めませんでした');
   }
@@ -319,7 +391,8 @@
     const ex = el('div', { class: 'cad-ex' }, el('span', { class: 'it-ex-l', text: T('Try:', '例：') }),
       A.tapButton({ class: 'chip cad-sample', 'data-s': 'plate', text: T('A plate (DXF)', '板（DXF）') }, () => sample('plate')),
       A.tapButton({ class: 'chip cad-sample', 'data-s': 'logo', text: T('A logo (SVG)', 'ロゴ（SVG）') }, () => sample('logo')),
-      A.tapButton({ class: 'chip cad-sample', 'data-s': 'part', text: T('A part (STL)', '部品（STL）') }, () => sample('part')));
+      A.tapButton({ class: 'chip cad-sample', 'data-s': 'part', text: T('A part (STL)', '部品（STL）') }, () => sample('part')),
+      A.tapButton({ class: 'chip cad-sample', 'data-s': 'step', text: T('A plate with holes (STEP)', '穴のある板（STEP）') }, () => sample('step')));
     const info = el('div', { class: 'cad-info', 'aria-live': 'polite' }), msg = el('div', { class: 'cad-msg', role: 'alert' });
     const area = el('div', { class: 'cad-area' });
     const trial = el('div', { class: 'try3d-row cad-trial', role: 'note', hidden: !A.trialOn() }, el('span', { class: 'try3d-i', 'aria-hidden': 'true', text: '🎁' }),
@@ -344,6 +417,10 @@
       if (kind === 'svg') doc = readSvg(C.decodeText(bytes));
       else if (kind === 'dxf') doc = await job({ op: 'read', name, bytes }, [], 60000);
       else if (kind === 'stl' || kind === 'obj' || kind === 'ply') doc = await job({ op: 'read', name, bytes, target: DISP_TRIS, lo: LO_TRIS }, [], 120000);
+      else if (kind === 'step' || kind === 'iges') {
+        S.ui.info.textContent = T('Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)', '読み込み中…（STEP・IGES の読み取りは初回に準備します：数秒）');
+        doc = await occtRun({ format: kind, bytes: bytes.slice(0), target: DISP_TRIS, lo: LO_TRIS });
+      }
       else { const x = new Error('kind'); x.code = 'kind'; throw x; }
     } catch (x) { S.ui.info.textContent = ''; showError(x); return; }
     doc.name = String(name || '').slice(0, 120);
@@ -393,7 +470,7 @@
   const AXN = ['x', 'y', 'z'];
   function sizeText(doc) { const b = doc.stats.box; return fmtN(b[1] - b[0]) + ' × ' + fmtN(b[3] - b[2]) + ' × ' + fmtN(b[5] - b[4]) + ' ' + doc.unit; }
   function show3d(doc) {
-    doc.fileUnit = ''; // (STL, OBJ and PLY never say their units)
+    doc.fileUnit = doc.brep ? 'mm' : ''; // (STL, OBJ and PLY never say their units; STEP and IGES are read in mm)
     doc.unit = 'mm';
     S.doc = doc;
     S.model = makeModel(doc);
@@ -408,7 +485,8 @@
         el('div', { class: 'cad-sub cad-shape', text: st.closed ? T('A closed shape (no gaps): its volume can be measured', '閉じた形（すき間なし）なので、体積を測れます')
           : TF('Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume', '閉じていない形です（開いた辺 {0}、3 面以上の辺 {1}、向きが逆の辺 {2}）。体積は出せません', A.groupText(String(st.open)), A.groupText(String(st.bad)), A.groupText(String(st.flipped))) }),
         doc.simplified ? el('div', { class: 'cad-sub cad-simp', text: TF('Drawn with {0} of its {1} triangles; measured on all of them', '{1} 個の三角形のうち {0} 個で描き、計測はすべての三角形で行います', A.groupText(String(doc.shown)), A.groupText(String(doc.tris))) }) : '',
-        el('div', { class: 'cad-sub', text: T('The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）') }));
+        doc.brep ? el('div', { class: 'cad-sub cad-brep', text: TF('{0} faces, {1} edges, {2} holes', '面 {0}、辺 {1}、穴 {2}', doc.brep.faces.length, doc.brep.edges.length, doc.brep.holes.length) }) : '',
+        el('div', { class: 'cad-sub', text: doc.brep ? T('Read in mm from the units of the file (Open CASCADE, GNU LGPL 2.1: see Open source licenses)', 'ファイルの単位から mm で読みました（Open CASCADE、GNU LGPL 2.1：「オープンソースライセンス」を参照）') : T('The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）') }));
       if (S.vals && S.doc === doc) S.vals.redraw();
       if (S.model && S.model.vals) S.model.vals.redraw();
     };
@@ -417,7 +495,8 @@
     const go = A.tapButton({ class: 'btn primary cad-3d', text: T('View in 3D and measure', '3D で見て測る') }, () => open3d());
     const vals = valuesBox(doc, () => { if (S.model && S.model.vals) S.model.vals.redraw(); });
     S.vals = vals;
-    area.append(unitRow, el('div', { class: 'tool-acts cad-acts' }, go), vals);
+    // (STEP and IGES are read in mm: no other unit to choose)
+    area.append(doc.brep ? '' : unitRow, el('div', { class: 'tool-acts cad-acts' }, go), vals);
     open3d();
   }
   // the model for the 3D view (as the solids of "Shapes" are: box, mesh(), colors, and here the cut and what is drawn over it)
@@ -436,7 +515,7 @@
     Md.overlay = (g, P3, o) => {
       Md.P3 = P3;
       const r = Md.cut.on ? Md.cut.paint(g, P3, o) : {}, m = Md.marks ? Md.marks(g, P3) : null;
-      if (m && (m.pts || m.chain)) r.marks = m;
+      if (m && (m.pts || m.chain || m.face >= 0)) r.marks = m;
       return Object.keys(r).length ? r : null;
     };
     // (what the 3D view shows under the model: the values, and measuring on it)
@@ -502,6 +581,8 @@
     C.value = () => b[C.axis * 2] + (b[C.axis * 2 + 1] - b[C.axis * 2]) * C.f;
     const ask = () => {
       if (!doc.simplified) return;
+      // (STEP: the triangles of the file are on the page)
+      if (doc.pos) { const r = window.CADP().section(doc.pos, C.value(), C.axis); C.exact = { area: r.area, per: r.per, open: r.open, loops: r.loops.length, axis: r.axis, c: r.c }; if (C.onChange) C.onChange(); return; }
       if (busy) { again = true; return; }
       busy = true; again = false;
       const want = [C.axis, C.value()];
@@ -892,7 +973,16 @@
       row(T('Width (x)', '幅（x）'), { x: b[1] - b[0], dim: 1, unit: u });
       row(T('Depth (y)', '奥行き（y）'), { x: b[3] - b[2], dim: 1, unit: u });
       row(T('Height (z)', '高さ（z）'), { x: b[5] - b[4], dim: 1, unit: u });
-      row(T('Surface area', '表面積'), { x: st.area, dim: 2, unit: u, approx: true });
+      const Bp = doc.brep;
+      if (Bp) {
+        // (STEP: the surface as the sum of its faces, exact when every face is; the holes by their diameters)
+        const areaF = Bp.faces.reduce((a, f) => a + f.area, 0);
+        row(T('Surface area', '表面積'), { x: areaF, dim: 2, unit: u, approx: !Bp.faces.every((f) => f.exact) });
+        const byD = new Map();
+        for (const h of Bp.holes) { const k = Number(h.d.toPrecision(9)); byD.set(k, (byD.get(k) || 0) + 1); }
+        for (const [dd, n] of [...byD.entries()].sort((p, q) => p[0] - q[0])) row(TF('Holes ⌀ (× {0})', '穴の直径（× {0}）', n), { x: dd, dim: 1, unit: u });
+        if (!byD.size) row(T('Holes', '穴'), null, T('None (no round face looking toward its axis)', 'なし（軸のほうを向いた丸い面がありません）'));
+      } else row(T('Surface area', '表面積'), { x: st.area, dim: 2, unit: u, approx: true });
       if (st.closed) {
         row(T('Volume', '体積'), { x: st.vol, dim: 3, unit: u, approx: true });
         // (a coordinate a billionth of the size from 0 is 0: the sums leave such crumbs)
@@ -939,11 +1029,13 @@
   function measure3d(Md, doc) {
     const u = () => doc.unit;
     const st = { pts: [], chain: null, done: false };
+    const B = doc.brep; // (STEP, IGES: the faces and edges of the solid)
     const MODES = [['dist', T('Distance', '距離'), T('Tap two vertices of the model', 'モデルの頂点を 2 つタップします')],
-      ['edge', T('Edge', '辺'), T('Tap an edge: its length (a straight edge), or its diameter (a round one, such as a hole)', '辺をタップします：まっすぐな辺は長さ、穴のような丸い辺は直径')],
-      ['ang', T('Angle', '角度'), T('Tap three vertices: one end, the corner, the other end', '頂点を 3 つタップします：片方の端、角、もう片方の端')],
-      ['pt', T('Point', '座標'), T('Tap a vertex: its coordinates', '頂点をタップします：その座標')]];
-    const Mb = measureBox({ modes: MODES, name: () => doc.name, onMode: () => { st.pts = []; st.chain = null; st.done = false; A.redraw3d(); } });
+      ['edge', T('Edge', '辺'), T('Tap an edge: its length (a straight edge), or its diameter (a round one, such as a hole)', '辺をタップします：まっすぐな辺は長さ、穴のような丸い辺は直径')]]
+      .concat(B ? [['face', T('Face', '面'), T('Tap a face: its area; a hole or a round face, its diameter', '面をタップします：面積。穴や丸い面は直径も')]] : [])
+      .concat([['ang', T('Angle', '角度'), T('Tap three vertices: one end, the corner, the other end', '頂点を 3 つタップします：片方の端、角、もう片方の端')],
+        ['pt', T('Point', '座標'), T('Tap a vertex: its coordinates', '頂点をタップします：その座標')]]);
+    const Mb = measureBox({ modes: MODES, name: () => doc.name, onMode: () => { st.pts = []; st.chain = null; st.face = null; st.done = false; A.redraw3d(); } });
     const span = () => { const b = doc.stats.box; return Math.max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) || 1; };
     const cutKeeps = (p) => { const C = Md.cut; return !C.on || C.side * (p[C.axis] - C.value()) <= span() * 1e-9; };
     // (the 3D view projects in parallel: P3 is p → J p + o. The direction toward the eye in the model's axes: where the depth falls and the
@@ -1044,9 +1136,78 @@
       const round = flat && rs.every((x) => Math.abs(x - r) <= 0.015 * r);
       return { kind: round ? 'round' : 'loop', pts: L, r, c, per };
     }
+    // (STEP: the point of the model under the finger, nearest the eye: a ray against the triangles of the file)
+    function pickFace(x, y) {
+      const P3 = Md.P3, d = eyeDir(P3);
+      if (!d) return -1;
+      const o = P3([0, 0, 0]), a = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e) => { const q = P3(e); return [q[0] - o[0], q[1] - o[1], q[2] - o[2]]; });
+      const m3 = (c0, c1, c2) => c0[0] * (c1[1] * c2[2] - c2[1] * c1[2]) - c1[0] * (c0[1] * c2[2] - c2[1] * c0[2]) + c2[0] * (c0[1] * c1[2] - c1[1] * c0[2]);
+      const det = m3(a[0], a[1], a[2]), r = [x - o[0], y - o[1], -o[2]];
+      if (!det) return -1;
+      const p0 = [m3(r, a[1], a[2]) / det, m3(a[0], r, a[2]) / det, m3(a[0], a[1], r) / det], far = span() * 10, org = [p0[0] + d[0] * far, p0[1] + d[1] * far, p0[2] + d[2] * far], dir = [-d[0], -d[1], -d[2]];
+      const V = doc.pos;
+      let best = Infinity, face = -1;
+      for (let t = 0; t < doc.faceOf.length; t++) {
+        const o9 = t * 9, e1 = [V[o9 + 3] - V[o9], V[o9 + 4] - V[o9 + 1], V[o9 + 5] - V[o9 + 2]], e2 = [V[o9 + 6] - V[o9], V[o9 + 7] - V[o9 + 1], V[o9 + 8] - V[o9 + 2]];
+        const pv = [dir[1] * e2[2] - dir[2] * e2[1], dir[2] * e2[0] - dir[0] * e2[2], dir[0] * e2[1] - dir[1] * e2[0]], dt = e1[0] * pv[0] + e1[1] * pv[1] + e1[2] * pv[2];
+        if (Math.abs(dt) < 1e-20) continue;
+        const inv = 1 / dt, sv = [org[0] - V[o9], org[1] - V[o9 + 1], org[2] - V[o9 + 2]], uu = (sv[0] * pv[0] + sv[1] * pv[1] + sv[2] * pv[2]) * inv;
+        if (uu < 0 || uu > 1) continue;
+        const qv = [sv[1] * e1[2] - sv[2] * e1[1], sv[2] * e1[0] - sv[0] * e1[2], sv[0] * e1[1] - sv[1] * e1[0]], vv = (dir[0] * qv[0] + dir[1] * qv[1] + dir[2] * qv[2]) * inv;
+        if (vv < 0 || uu + vv > 1) continue;
+        const tt = (e2[0] * qv[0] + e2[1] * qv[1] + e2[2] * qv[2]) * inv;
+        if (tt > 0 && tt < best && cutKeeps([org[0] + dir[0] * tt, org[1] + dir[1] * tt, org[2] + dir[2] * tt])) { best = tt; face = doc.faceOf[t]; }
+      }
+      return face;
+    }
+    // (STEP: the edge of the solid near the finger that the eye sees)
+    function pickBrepEdge(x, y) {
+      const P3 = Md.P3, d = eyeDir(P3), cand = [];
+      B.edges.forEach((e, i) => {
+        let best = null;
+        for (let k = 1; k < e.pts.length; k++) {
+          const A3 = e.pts[k - 1], B3 = e.pts[k];
+          if (!cutKeeps(A3) || !cutKeeps(B3)) continue;
+          const a = P3(A3), b = P3(B3), dd = dSeg([x, y], a, b);
+          if (dd <= SNAP_PX && (!best || dd < best.dd)) { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0; best = { dd, m: [A3[0] + (B3[0] - A3[0]) * t, A3[1] + (B3[1] - A3[1]) * t, A3[2] + (B3[2] - A3[2]) * t] }; }
+        }
+        if (best) cand.push({ i, dd: best.dd, m: best.m });
+      });
+      cand.sort((p, q) => p.dd - q.dd);
+      for (const c of cand.slice(0, 24)) if (!d || !hidden(c.m, d, span() * 1e-5)) return c.i;
+      return -1;
+    }
     Md.tap = (x, y) => {
       const mode = Mb.mode;
       if (!mode || !Md.P3) return false;
+      if (mode === 'face' && B) {
+        const f = pickFace(x, y), F = f >= 0 ? B.faces[f] : null;
+        st.face = F;
+        if (!F) { Mb.say(T('No face there: tap on the model', 'そこに面がありません。モデルの上をタップしてください')); A.redraw3d(); return true; }
+        const vals = [];
+        if (F.kind === 'cyl') {
+          const hole = B.holes.find((h) => h.faces.indexOf(F.id) >= 0);
+          vals.push({ what: (F.hole ? T('Hole: diameter', '穴：直径') : T('Round face: diameter', '丸い面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(F.c)) },
+            { what: F.hole ? T('Depth of the hole', '穴の深さ') : T('Length along its axis', '軸の向きの長さ'), x: hole ? hole.len : F.len, dim: 1, unit: u(), table: !!F.hole },
+            { what: T('Angle around', '回る角度'), x: F.sweep * 180 / Math.PI, dim: 'deg', table: false });
+        } else if (F.kind === 'plane') vals.push({ what: T('Flat face', '平らな面'), dim: 'pt', p: F.n.map((v) => Math.round(v * 1e9) / 1e9), unit: T('(its normal)', '（法線）'), table: false });
+        vals.unshift({ what: T('Area of the face', '面の面積'), x: F.area, dim: 2, unit: u(), approx: !F.exact, where: F.kind === 'cyl' ? T('round face', '丸い面') : F.kind === 'plane' ? T('flat face', '平らな面') : T('curved face', '曲面') });
+        Mb.show(vals, F.exact ? '' : T('A curved face: its area from its triangles (close)', '曲面なので、面積は三角形から求めた近い値です'));
+        A.redraw3d();
+        return true;
+      }
+      if (mode === 'edge' && B) {
+        const i = pickBrepEdge(x, y), E = i >= 0 ? B.edges[i] : null;
+        if (!E) { st.chain = null; Mb.say(T('No edge there: tap on an edge of the model', 'そこに辺がありません。モデルの辺をタップしてください')); A.redraw3d(); return true; }
+        st.chain = { kind: E.closed ? 'loop' : 'line', pts: E.pts };
+        const a = E.pts[0], b = E.pts[E.pts.length - 1];
+        if (E.kind === 'line') Mb.show([{ what: T('Edge', '辺'), x: E.len, dim: 1, unit: u(), where: fmtPt(a) + ' – ' + fmtPt(b) }]);
+        else if (E.kind === 'circle') Mb.show([{ what: T('Round edge: diameter', '丸い辺：直径') + ' ⌀', x: 2 * E.r, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('Length around', '周の長さ'), x: E.len, dim: 1, unit: u(), table: false }]);
+        else if (E.kind === 'arc') Mb.show([{ what: T('Arc length', '円弧の長さ'), x: E.len, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('Radius', '半径') + ' r', x: E.r, dim: 1, unit: u() }, { what: T('Angle of the arc', '円弧の角度'), x: E.sweep * 180 / Math.PI, dim: 'deg', table: false }]);
+        else Mb.show([{ what: T('Edge (a curve)', '辺（曲線）'), x: E.len, dim: 1, unit: u(), approx: true, where: fmtPt(a) + ' – ' + fmtPt(b) }]);
+        A.redraw3d();
+        return true;
+      }
       if (mode === 'edge') {
         const i = pickEdge(x, y);
         if (i < 0) { st.chain = null; Mb.say(T('No edge there: tap on an edge of the model', 'そこに辺がありません。モデルの辺をタップしてください')); A.redraw3d(); return true; }
@@ -1083,14 +1244,80 @@
     Md.marks = (g, P3) => {
       const cs = getComputedStyle(document.documentElement), pick = cs.getPropertyValue('--pick').trim() || '#e11d48';
       g.save();
+      if (st.face) {
+        // (the face picked: its triangles filled a little)
+        const V = doc.pos;
+        g.beginPath();
+        for (let t = st.face.first; t <= st.face.last; t++) { const a = P3([V[t * 9], V[t * 9 + 1], V[t * 9 + 2]]), b = P3([V[t * 9 + 3], V[t * 9 + 4], V[t * 9 + 5]]), c = P3([V[t * 9 + 6], V[t * 9 + 7], V[t * 9 + 8]]); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.closePath(); }
+        g.globalAlpha = 0.45; g.fillStyle = pick; g.fill(); g.globalAlpha = 1;
+      }
       if (st.chain) { g.beginPath(); st.chain.pts.forEach((p, i) => { const s = P3(p); if (i) g.lineTo(s[0], s[1]); else g.moveTo(s[0], s[1]); }); if (st.chain.kind !== 'line') g.closePath(); g.strokeStyle = pick; g.lineWidth = 3.5; g.lineJoin = 'round'; g.stroke(); }
       const S3 = st.pts.map(P3);
       if (S3.length > 1) { g.beginPath(); S3.forEach((s, i) => (i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]))); g.strokeStyle = pick; g.lineWidth = 2; g.stroke(); }
       for (const s of S3) { g.beginPath(); g.arc(s[0], s[1], 5, 0, 2 * Math.PI); g.fillStyle = pick; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); }
       g.restore();
-      return { pts: st.pts.length, chain: st.chain ? st.chain.kind : '' };
+      return { pts: st.pts.length, chain: st.chain ? st.chain.kind : '', face: st.face ? st.face.id : -1 };
     };
     return Mb;
+  }
+
+  // a STEP file (AP214) of a plate 80 × 50 × 10 with four holes ⌀8.6 and one ⌀22, made here: planes and cylinders, the edges lines and circles
+  function plateStep() {
+    const W = 80, D = 50, H = 10, HOLES = [[15, 15, 4.3], [65, 15, 4.3], [15, 35, 4.3], [65, 35, 4.3], [40, 25, 11]], out = [];
+    let n = 0;
+    const E = (s) => { n++; out.push('#' + n + '=' + s + ';'); return '#' + n; };
+    const f = (x) => { const t = String(Number(x.toPrecision(10))); return /[.e]/.test(t) ? t : t + '.'; };
+    const P = (x, y, z) => E("CARTESIAN_POINT('',(" + f(x) + ',' + f(y) + ',' + f(z) + '))');
+    const Dr = (x, y, z) => E("DIRECTION('',(" + f(x) + ',' + f(y) + ',' + f(z) + '))');
+    const AX = (p, z, x) => E("AXIS2_PLACEMENT_3D(''," + P(...p) + ',' + Dr(...z) + ',' + Dr(...x) + ')');
+    const app = E("APPLICATION_CONTEXT('automotive design')");
+    E("APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000," + app + ')');
+    const pc = E("PRODUCT_CONTEXT(''," + app + ",'mechanical')");
+    const prod = E("PRODUCT('QCalc plate','QCalc plate','',(" + pc + '))');
+    const pdf = E("PRODUCT_DEFINITION_FORMATION('',''," + prod + ')');
+    const pdc = E("PRODUCT_DEFINITION_CONTEXT('part definition'," + app + ",'design')");
+    const pds = E("PRODUCT_DEFINITION_SHAPE('',''," + E("PRODUCT_DEFINITION('design',''," + pdf + ',' + pdc + ')') + ')');
+    const lu = E('(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))'), au = E('(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))'), su = E('(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())');
+    const unc = E("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07)," + lu + ",'distance_accuracy_value','confusion accuracy')");
+    const gctx = E('(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((' + unc + '))GLOBAL_UNIT_ASSIGNED_CONTEXT((' + lu + ',' + au + ',' + su + "))REPRESENTATION_CONTEXT('Context #1','3D Context with UNIT and UNCERTAINTY'))");
+    const V = new Map(), key = (p) => p.join(',');
+    for (const x of [0, W]) for (const y of [0, D]) for (const z of [0, H]) V.set(key([x, y, z]), E("VERTEX_POINT(''," + P(x, y, z) + ')'));
+    const EC = new Map();
+    const edge = (a, b) => {
+      if (EC.has(key(a) + '|' + key(b))) return [EC.get(key(a) + '|' + key(b)), true];
+      if (EC.has(key(b) + '|' + key(a))) return [EC.get(key(b) + '|' + key(a)), false];
+      const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d);
+      const e = E("EDGE_CURVE(''," + V.get(key(a)) + ',' + V.get(key(b)) + ',' + E("LINE(''," + P(...a) + ',' + E("VECTOR(''," + Dr(...d.map((t) => t / L)) + ',' + f(L) + ')') + ')') + ',.T.)');
+      EC.set(key(a) + '|' + key(b), e);
+      return [e, true];
+    };
+    const loop = (pts) => E("EDGE_LOOP('',(" + pts.map((p, i) => { const [e, s] = edge(p, pts[(i + 1) % pts.length]); return E("ORIENTED_EDGE('',*,*," + e + ',' + (s ? '.T.' : '.F.') + ')'); }).join(',') + '))');
+    const holes = HOLES.map(([cx, cy, r]) => {
+      const vt = E("VERTEX_POINT(''," + P(cx + r, cy, H) + ')'), vb = E("VERTEX_POINT(''," + P(cx + r, cy, 0) + ')');
+      const ct = E("EDGE_CURVE(''," + vt + ',' + vt + ',' + E("CIRCLE(''," + AX([cx, cy, H], [0, 0, 1], [1, 0, 0]) + ',' + f(r) + ')') + ',.T.)');
+      const cb = E("EDGE_CURVE(''," + vb + ',' + vb + ',' + E("CIRCLE(''," + AX([cx, cy, 0], [0, 0, 1], [1, 0, 0]) + ',' + f(r) + ')') + ',.T.)');
+      const seam = E("EDGE_CURVE(''," + vb + ',' + vt + ',' + E("LINE(''," + P(cx + r, cy, 0) + ',' + E("VECTOR(''," + Dr(0, 0, 1) + ',' + f(H) + ')') + ')') + ',.T.)');
+      const oe = (e, sg) => E("ORIENTED_EDGE('',*,*," + e + ',' + sg + ')');
+      const lp = E("EDGE_LOOP('',(" + [oe(seam, '.T.'), oe(ct, '.T.'), oe(seam, '.F.'), oe(cb, '.F.')].join(',') + '))');
+      const face = E("ADVANCED_FACE('',(" + E("FACE_OUTER_BOUND(''," + lp + ',.T.)') + '),' + E("CYLINDRICAL_SURFACE(''," + AX([cx, cy, 0], [0, 0, 1], [1, 0, 0]) + ',' + f(r) + ')') + ',.F.)');
+      return { ct, cb, face, oe };
+    });
+    const faces = [];
+    const face = (pts, nrm, inner) => {
+      const bounds = [E("FACE_OUTER_BOUND(''," + loop(pts) + ',.T.)')].concat((inner || []).map((l) => E("FACE_BOUND(''," + l + ',.T.)')));
+      faces.push(E("ADVANCED_FACE('',(" + bounds.join(',') + '),' + E("PLANE(''," + AX(pts[0], nrm, Math.abs(nrm[0]) < 0.5 ? [1, 0, 0] : [0, 1, 0]) + ')') + ',.T.)'));
+    };
+    face([[0, 0, 0], [0, D, 0], [W, D, 0], [W, 0, 0]], [0, 0, -1], holes.map((h) => E("EDGE_LOOP('',(" + h.oe(h.cb, '.T.') + '))')));
+    face([[0, 0, H], [W, 0, H], [W, D, H], [0, D, H]], [0, 0, 1], holes.map((h) => E("EDGE_LOOP('',(" + h.oe(h.ct, '.F.') + '))')));
+    face([[0, 0, 0], [W, 0, 0], [W, 0, H], [0, 0, H]], [0, -1, 0]);
+    face([[W, D, 0], [0, D, 0], [0, D, H], [W, D, H]], [0, 1, 0]);
+    face([[0, D, 0], [0, 0, 0], [0, 0, H], [0, D, H]], [-1, 0, 0]);
+    face([[W, 0, 0], [W, D, 0], [W, D, H], [W, 0, H]], [1, 0, 0]);
+    for (const h of holes) faces.push(h.face);
+    const solid = E("MANIFOLD_SOLID_BREP('QCalc plate'," + E("CLOSED_SHELL('',(" + faces.join(',') + '))') + ')');
+    E('SHAPE_DEFINITION_REPRESENTATION(' + pds + ',' + E("ADVANCED_BREP_SHAPE_REPRESENTATION('',(" + solid + ',' + AX([0, 0, 0], [0, 0, 1], [1, 0, 0]) + '),' + gctx + ')') + ')');
+    const txt = "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('A plate with five holes, a sample of QCalc'),'2;1');\nFILE_NAME('qcalc-plate.step','2026-12-06T00:00:00',('QCalc'),(''),'','QCalc sample','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\nENDSEC;\nDATA;\n" + out.join('\n') + '\nENDSEC;\nEND-ISO-10303-21;\n';
+    return new TextEncoder().encode(txt);
   }
 
   // ------------------------------------------------------------ samples (own drawings, made here)
@@ -1112,6 +1339,8 @@
       load('sample-plate.dxf', new TextEncoder().encode(L.join('\n')));
     } else if (k === 'part') {
       load('sample-part.stl', plateStl());
+    } else if (k === 'step') {
+      load('sample-plate.step', plateStep());
     } else if (k === 'logo') {
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="50mm" viewBox="0 0 80 50"><g id="frame"><rect x="2" y="2" width="76" height="46" rx="0" stroke="#1e88e5" fill="none"/></g>'
         + '<g id="mark" transform="translate(40 25)"><circle cx="0" cy="0" r="15" stroke="#f4511e" fill="none"/><path d="M -10 0 L 0 -10 L 10 0 Q 0 14 -10 0 Z" stroke="#2e7d32" fill="none"/></g>'
@@ -1136,6 +1365,6 @@
     error: (x) => showError(x),
     // (a file being taken from the phone in parts: how much)
     progress: (t) => { if (S.ui) { S.ui.msg.textContent = ''; S.ui.msg.hidden = true; S.ui.info.textContent = t; } },
-    _: { readSvg, pathPts, parseTransform, bbox, clipMesh, plateStl, state: S }
+    _: { readSvg, pathPts, parseTransform, bbox, clipMesh, plateStl, plateStep, state: S }
   };
 })();

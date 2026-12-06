@@ -1,6 +1,34 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.0.0 item 32: About, LGPL
+    "The CAD tool reads STEP and IGES files with occt-import-js and Open CASCADE Technology (GNU LGPL v2.1), loaded only for those files; their source is given under “Open source licenses”.": "Alat CAD membaca berkas STEP dan IGES dengan occt-import-js dan Open CASCADE Technology (GNU LGPL v2.1), yang dimuat hanya untuk berkas itu; sumbernya ada di “Lisensi sumber terbuka”.",
+    // 2.0.0 item 32: STEP and IGES
+    "This STEP or IGES file could not be read (a broken file, or no solid in it?)": "Berkas STEP atau IGES ini tidak dapat dibaca (berkas rusak, atau tanpa benda padat?)",
+    "The reader of STEP and IGES could not be loaded": "Pembaca STEP dan IGES tidak dapat dimuat",
+    "A plate with holes (STEP)": "Pelat berlubang (STEP)",
+    "Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)": "Membaca… (pembaca STEP dan IGES dimuat pertama kali: beberapa detik)",
+    "{0} faces, {1} edges, {2} holes": "{0} sisi, {1} rusuk, {2} lubang",
+    "Read in mm from the units of the file (Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "Dibaca dalam mm dari satuan berkas (Open CASCADE, GNU LGPL 2.1: lihat Lisensi sumber terbuka)",
+    "Holes ⌀ (× {0})": "Lubang ⌀ (× {0})",
+    "Holes": "Lubang",
+    "None (no round face looking toward its axis)": "Tidak ada (tidak ada sisi bundar yang menghadap porosnya)",
+    "Face": "Sisi",
+    "Tap a face: its area; a hole or a round face, its diameter": "Ketuk sebuah sisi: luasnya; untuk lubang atau sisi bundar, diameternya",
+    "No face there: tap on the model": "Tidak ada sisi di sana: ketuk modelnya",
+    "Hole: diameter": "Lubang: diameter",
+    "Round face: diameter": "Sisi bundar: diameter",
+    "Depth of the hole": "Kedalaman lubang",
+    "Length along its axis": "Panjang sepanjang porosnya",
+    "Angle around": "Sudut keliling",
+    "Flat face": "Sisi datar",
+    "(its normal)": "(normalnya)",
+    "Area of the face": "Luas sisi",
+    "round face": "sisi bundar",
+    "flat face": "sisi datar",
+    "curved face": "sisi lengkung",
+    "A curved face: its area from its triangles (close)": "Sisi lengkung: luasnya dari segitiganya (mendekati)",
+    "Edge (a curve)": "Rusuk (lengkung)",
     // 2.0.0 item 31: CAD Pro and files from the phone
     "A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).": "Uji coba gratis alat CAD, hanya sekali. Berakhir saat Anda menutup alat (berkas CSV tetap QCalc Pro).",
     "The values are measured on the file as it is drawn.": "Nilai diukur pada berkas sebagaimana digambar.",

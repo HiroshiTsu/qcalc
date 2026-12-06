@@ -10,6 +10,7 @@ src/ (the upstream sources) and from the zig package that build-engine.sh compil
 import json
 import os
 import sys
+import tarfile
 
 P = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(P, 'src')
@@ -25,6 +26,15 @@ def read(*parts):
         return f.read().replace('\r\n', '\n').strip('\n') + '\n'
 
 
+# (2.0.0) occt-import-js: its license from its npm package as kept in third_party/
+OCCT_TGZ = os.path.join(P, 'third_party', 'occt-import-js-0.0.23.tgz')
+
+
+def from_tgz(name):
+    with tarfile.open(OCCT_TGZ) as t:
+        return t.extractfile('package/dist/' + name).read().decode('utf-8').replace('\r\n', '\n').strip('\n') + '\n'
+
+
 texts = {
     'gpl2': read(SRC, 'libqalculate-5.13.2', 'COPYING'),
     'gpl3': read(SRC, 'mpfr-4.2.2', 'COPYING'),
@@ -37,6 +47,9 @@ texts = {
     # (1.18.2) the Apache License 2.0 of the open source libraries in the version from Google Play (below), as Debian and Ubuntu
     # keep it (/usr/share/common-licenses/Apache-2.0; the text of apache.org)
     'apache2': read('/usr/share/common-licenses', 'Apache-2.0'),
+    # (2.0.0) occt-import-js and Open CASCADE Technology (STEP and IGES files): the LGPL 2.1 and the Open CASCADE exception
+    'lgpl21': from_tgz('license.occt-import-js.txt'),
+    'occt_exception': read(P, 'third_party', 'OCCT_LGPL_EXCEPTION-7.6.1.txt'),
 }
 titles = {
     'gpl2': 'GNU General Public License v2',
@@ -48,12 +61,15 @@ titles = {
     'zig': 'Zig license (MIT)',
     'katex': 'KaTeX license (MIT)',
     'apache2': 'Apache License 2.0',
+    'lgpl21': 'GNU Lesser General Public License v2.1',
+    'occt_exception': 'Open CASCADE exception (version 1.0) to the GNU LGPL v2.1',
 }
 titles_ja = {
     'libxml2': 'libxml2 のライセンス（MIT）',
     'musl': 'musl のライセンス（MIT）',
     'zig': 'Zig のライセンス（MIT）',
     'katex': 'KaTeX のライセンス（MIT）',
+    'occt_exception': 'GNU LGPL v2.1 に対する Open CASCADE の例外（第 1.0 版）',
 }
 components = [
     {'name': 'QCalc', 'version': '',
@@ -96,6 +112,19 @@ components = [
      'license': 'MIT License', 'license_ja': 'MIT ライセンス',
      'copyright': 'Copyright (c) Zig contributors',
      'url': 'https://ziglang.org/', 'texts': ['zig']},
+    # (2.0.0, item 32) STEP and IGES files of the CAD tool: loaded only when such a file is opened, its two files as published
+    {'name': 'occt-import-js', 'version': '0.0.23',
+     'license': 'GNU LGPL v2.1', 'license_ja': 'GNU LGPL v2.1',
+     'copyright': 'The occt-import-js contributors (github.com/kovacsv)',
+     'url': 'https://github.com/kovacsv/occt-import-js', 'texts': ['lgpl21'],
+     'source': 'Used only to read STEP and IGES files. Its two files (occt/occt-import-js.js and occt-import-js.wasm in the app) are those of the npm package occt-import-js 0.0.23, unchanged, and can be replaced by another build. Its source and build files: the package, also in the repository of QCalc (third_party/occt-import-js-0.0.23.tgz), and the tag 0.0.23 at the address above. If you cannot get them, write to hiroshitsu.apps@gmail.com.',
+     'source_ja': 'STEP・IGES ファイルを読むときだけ使います。アプリの 2 つのファイル（occt/occt-import-js.js と occt-import-js.wasm）は npm のパッケージ occt-import-js 0.0.23 のものそのままで、別のビルドに置き換えられます。ソースとビルドの設定：そのパッケージ（QCalc のリポジトリの third_party/occt-import-js-0.0.23.tgz にもあります）と、上のアドレスのタグ 0.0.23。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。'},
+    {'name': 'Open CASCADE Technology', 'version': '7.6.1 (in occt-import-js)', 'version_ja': '7.6.1（occt-import-js に含まれる）',
+     'license': 'GNU LGPL v2.1 with the Open CASCADE exception', 'license_ja': 'GNU LGPL v2.1 と Open CASCADE の例外',
+     'copyright': 'Copyright (c) Matra Datavision and OPEN CASCADE SAS',
+     'url': 'https://dev.opencascade.org/', 'texts': ['lgpl21', 'occt_exception'],
+     'source': 'QCalc reads STEP and IGES files with the facilities of Open CASCADE Technology. Its source: the tag V7_6_1 (commit d2abb6d844231cb8f29be6894440874a4700e4a5) of https://github.com/Open-Cascade-SAS/OCCT (also https://git.dev.opencascade.org/repos/occt.git). If you cannot get it, write to hiroshitsu.apps@gmail.com.',
+     'source_ja': 'QCalc は Open CASCADE Technology の機能を使って STEP・IGES ファイルを読みます。ソース：https://github.com/Open-Cascade-SAS/OCCT のタグ V7_6_1（コミット d2abb6d844231cb8f29be6894440874a4700e4a5、https://git.dev.opencascade.org/repos/occt.git にもあります）。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。'},
 ]
 # (1.18.2, the owner's request of 2026-12-01 10:55) the open source libraries of the version from Google Play (the build with
 # billing: QCalc Pro can be bought), all under the Apache License 2.0: the AndroidX libraries that the Google Play Billing

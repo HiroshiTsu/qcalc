@@ -12,7 +12,18 @@ These are the exact sources used to build the libraries inside the QCalc calcula
 | `libxml2_2.15.4+dfsg.orig.tar.xz` | libxml2 2.15.4 | Ubuntu archive (https://archive.ubuntu.com/ubuntu/pool/main/libx/libxml2/) | MIT |
 | `flint-3.6.0.tar.gz` | FLINT 3.6.0 (with Arb, used for special functions at a high precision) | The release tarball of https://github.com/flintlib/flint (https://github.com/flintlib/flint/releases/tag/v3.6.0) | GNU LGPL v3 or later |
 
-`SHA256SUMS` holds the checksums of the three files from Ubuntu and of the FLINT release (check them with `sha256sum -c SHA256SUMS`).
+`SHA256SUMS` holds the checksums of the three files from Ubuntu, of the FLINT release and of the occt-import-js package (check them with `sha256sum -c SHA256SUMS`).
+
+### occt-import-js (2.0.0: STEP and IGES files of the CAD tool)
+
+Not part of the engine: the CAD tool loads it only when a STEP or IGES file is opened. `app/assets/occt/occt-import-js.js` and `app/assets/occt/occt-import-js.wasm` are the two files of `dist/` of the npm package, unchanged (a user may replace them with another build of the same interface).
+
+| File | Contents | Origin | License |
+| --- | --- | --- | --- |
+| `occt-import-js-0.0.23.tgz` | occt-import-js 0.0.23: its JavaScript and C++ source, its build files (`CMakeLists.txt`) and the built files of `dist/` | The npm registry (https://registry.npmjs.org/occt-import-js/-/occt-import-js-0.0.23.tgz, integrity `sha512-RFfYQXYFX5C1mB1Aywm0ShcUKzXOr/VzTnlzhBSDJOR6YCAPt1HYCzeXWg1vwwjn/cUxwqRNhhtf1dlewoZYCQ==`); the tag `0.0.23` (commit `c2148e54b456b571238d35cac037d304053d64b2`) of https://github.com/kovacsv/occt-import-js | GNU LGPL v2.1 |
+| `OCCT_LGPL_EXCEPTION-7.6.1.txt` | The Open CASCADE exception to the LGPL, from Open CASCADE Technology 7.6.1 | https://github.com/Open-Cascade-SAS/OCCT, tag `V7_6_1` | — |
+
+occt-import-js 0.0.23 is built from Open CASCADE Technology 7.6.1: its submodule `occt` is the commit `d2abb6d844231cb8f29be6894440874a4700e4a5` (the tag `V7_6_1`) of https://git.dev.opencascade.org/repos/occt.git, also at https://github.com/Open-Cascade-SAS/OCCT (GNU LGPL v2.1 with the Open CASCADE exception). Its source is not kept here (it is large); it is published there.
 
 QCalc changes two files of libqalculate (`Number.cc` and `Number.h`: special functions at a high precision are calculated with FLINT's Arb). The change is `patches/libqalculate-5.13.2-arb.patch`, which `fetch-sources.sh` applies after unpacking; see `patches/README.md`.
 
@@ -32,7 +43,18 @@ QCalc の計算エンジン（`app/jniLibs/arm64-v8a/libqalcengine.so`）に組�
 | `libxml2_2.15.4+dfsg.orig.tar.xz` | libxml2 2.15.4 | Ubuntu の配布物（https://archive.ubuntu.com/ubuntu/pool/main/libx/libxml2/） | MIT |
 | `flint-3.6.0.tar.gz` | FLINT 3.6.0（Arb を含む。高い精度の特殊関数に使用） | https://github.com/flintlib/flint のリリース版（https://github.com/flintlib/flint/releases/tag/v3.6.0） | GNU LGPL v3 以降 |
 
-`SHA256SUMS` は Ubuntu から入手した 3 つのファイルと FLINT のリリース版のチェックサムです（`sha256sum -c SHA256SUMS` で確認できます）。
+`SHA256SUMS` は Ubuntu から入手した 3 つのファイル、FLINT のリリース版、occt-import-js のパッケージのチェックサムです（`sha256sum -c SHA256SUMS` で確認できます）。
+
+### occt-import-js（2.0.0：CAD の道具の STEP・IGES ファイル）
+
+計算エンジンには含まれません。CAD の道具が、STEP・IGES のファイルを開いたときだけ読み込みます。`app/assets/occt/occt-import-js.js` と `app/assets/occt/occt-import-js.wasm` は、npm のパッケージの `dist/` の 2 つのファイルそのままです（同じ使い方の別のビルドに置き換えられます）。
+
+| ファイル | 内容 | 入手元 | ライセンス |
+| --- | --- | --- | --- |
+| `occt-import-js-0.0.23.tgz` | occt-import-js 0.0.23：JavaScript と C++ のソース、ビルドの設定（`CMakeLists.txt`）、`dist/` のビルド済みファイル | npm のレジストリ（https://registry.npmjs.org/occt-import-js/-/occt-import-js-0.0.23.tgz、integrity `sha512-RFfYQXYFX5C1mB1Aywm0ShcUKzXOr/VzTnlzhBSDJOR6YCAPt1HYCzeXWg1vwwjn/cUxwqRNhhtf1dlewoZYCQ==`）。https://github.com/kovacsv/occt-import-js のタグ `0.0.23`（コミット `c2148e54b456b571238d35cac037d304053d64b2`） | GNU LGPL v2.1 |
+| `OCCT_LGPL_EXCEPTION-7.6.1.txt` | LGPL に対する Open CASCADE の例外（Open CASCADE Technology 7.6.1 から） | https://github.com/Open-Cascade-SAS/OCCT のタグ `V7_6_1` | — |
+
+occt-import-js 0.0.23 は Open CASCADE Technology 7.6.1 から作られています。サブモジュール `occt` は https://git.dev.opencascade.org/repos/occt.git のコミット `d2abb6d844231cb8f29be6894440874a4700e4a5`（タグ `V7_6_1`）で、https://github.com/Open-Cascade-SAS/OCCT にもあります（GNU LGPL v2.1 と Open CASCADE の例外）。そのソースは大きいのでここには置かず、そちらで公開されています。
 
 QCalc は libqalculate の 2 つのファイル（`Number.cc` と `Number.h`）を変更しています（高い精度の特殊関数を FLINT の Arb で計算する）。変更内容は `patches/libqalculate-5.13.2-arb.patch` で、`fetch-sources.sh` が展開のあとに当てます。詳しくは `patches/README.md` を見てください。
 

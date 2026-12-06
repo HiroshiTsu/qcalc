@@ -13,6 +13,34 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.0.0 item 32: About, LGPL
+    "The CAD tool reads STEP and IGES files with occt-import-js and Open CASCADE Technology (GNU LGPL v2.1), loaded only for those files; their source is given under “Open source licenses”.": "La herramienta CAD lee archivos STEP e IGES con occt-import-js y Open CASCADE Technology (GNU LGPL v2.1), que se cargan solo para esos archivos; su código fuente se indica en «Licencias de código abierto».",
+    // 2.0.0 item 32: STEP and IGES
+    "This STEP or IGES file could not be read (a broken file, or no solid in it?)": "No se pudo leer este archivo STEP o IGES (¿archivo dañado o sin sólido?)",
+    "The reader of STEP and IGES could not be loaded": "No se pudo cargar el lector de STEP e IGES",
+    "A plate with holes (STEP)": "Una placa con agujeros (STEP)",
+    "Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)": "Leyendo… (el lector de STEP e IGES se carga la primera vez: unos segundos)",
+    "{0} faces, {1} edges, {2} holes": "{0} caras, {1} aristas, {2} agujeros",
+    "Read in mm from the units of the file (Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "Leído en mm según las unidades del archivo (Open CASCADE, GNU LGPL 2.1: vea Licencias de código abierto)",
+    "Holes ⌀ (× {0})": "Agujeros ⌀ (× {0})",
+    "Holes": "Agujeros",
+    "None (no round face looking toward its axis)": "Ninguno (ninguna cara redonda orientada hacia su eje)",
+    "Face": "Cara",
+    "Tap a face: its area; a hole or a round face, its diameter": "Toque una cara: su área; si es un agujero o una cara redonda, su diámetro",
+    "No face there: tap on the model": "No hay ninguna cara ahí: toque el modelo",
+    "Hole: diameter": "Agujero: diámetro",
+    "Round face: diameter": "Cara redonda: diámetro",
+    "Depth of the hole": "Profundidad del agujero",
+    "Length along its axis": "Longitud a lo largo de su eje",
+    "Angle around": "Ángulo alrededor",
+    "Flat face": "Cara plana",
+    "(its normal)": "(su normal)",
+    "Area of the face": "Área de la cara",
+    "round face": "cara redonda",
+    "flat face": "cara plana",
+    "curved face": "cara curva",
+    "A curved face: its area from its triangles (close)": "Una cara curva: su área a partir de sus triángulos (aproximada)",
+    "Edge (a curve)": "Arista (curva)",
     // 2.0.0 item 31: CAD Pro and files from the phone
     "A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).": "Prueba gratuita de la herramienta CAD, solo una vez. Termina al cerrar la herramienta (los archivos CSV siguen siendo QCalc Pro).",
     "The values are measured on the file as it is drawn.": "Los valores se miden en el archivo tal como está dibujado.",
