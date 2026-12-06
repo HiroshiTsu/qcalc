@@ -7,7 +7,9 @@
 //        the Python written runs and agrees (python3)
 //   AU04 ε: a*b* accepts ε, aab, bb and rejects ba
 //   AU05 a state moved with a finger: it moves, the diagram stays the same picture
-//   AU06 what is wrong says why: a line not understood, a symbol of two characters, 41 states
+//   AU06 what is wrong says why: a line not understood, a symbol with “/”, 202 states (the review of 12-06: words are symbols, up to 200 states)
+//   AU09 events as words (a login screen), typed with spaces or commas; the check of the specification (empty cells red, no way out); the tests
+//        passing every transition; the code with enums of the states and the events
 //   AU07 German, dark, 360 px, large text: nothing wider than the screen
 //   AU08 the note of the example in Japanese and German (the review of 12-06, 9)
 //   AU--  no page errors
@@ -109,10 +111,28 @@ async function open(browser, o) {
   });
   check('AU05', 'a state moved with a finger: it moves; the same picture', mv.same && Number(mv.c1) < Number(mv.c0) - 30, mv);
   // AU06
-  await H.text('this is not a transition at all here'); const x1 = await H.state();
-  await H.text('q0 ab q1'); const x2 = await H.state();
-  await H.text(Array.from({ length: 41 }, (x, i) => 'q' + i + ' a q' + (i + 1)).join('\n')); const x3 = await H.state();
-  check('AU06', 'a line not understood, a symbol of 2 characters, 41 states: each said', /Write a transition|one character/.test(x1.msg) && /one character/.test(x2.msg) && /Up to 40 states/.test(x3.msg), [x1.msg, x2.msg, x3.msg]);
+  await H.text('(q0) 0 q1'); const x1 = await H.state();
+  await H.text('q0 a/b q1'); const x2 = await H.state();
+  await H.text(Array.from({ length: 201 }, (x, i) => 'q' + i + ' a q' + (i + 1)).join('\n')); const x3 = await H.state();
+  check('AU06', 'a line not understood, a symbol with “/”, 202 states: each said', /Write a transition/.test(x1.msg) && /Not a symbol: a\/b/.test(x2.msg) && /Up to 200 states/.test(x3.msg), [x1.msg, x2.msg, x3.msg]);
+  // AU09
+  await H.text('# login\nstart idle\naccept home\nidle login try1\ntry1 ok home\ntry1 fail again\ntry1 timeout idle\nagain login try2\ntry2 ok home\ntry2 fail locked\ntry2 timeout idle\nhome logout idle');
+  const w9 = await H.word('login fail login  ok'), w9b = await H.word('login, fail, login, fail');
+  const ck = await page.evaluate(() => {
+    const p = Array.from(document.querySelectorAll('.panel.open')).pop();
+    for (const d of p.querySelectorAll('details')) d.open = true;
+    const tb = p.querySelector('.it-tests');
+    const Au = window.QIT._.auto, A = Au.autoParse(p.querySelector('textarea.it-in').value);
+    const code = Object.fromEntries(Au.autoCode(A).map((c) => [c[0], c[2]]));
+    return { check: Array.from(p.querySelectorAll('.it-check li')).map((x) => x.textContent), miss: p.querySelectorAll('.it-miss').length,
+      tests: tb ? Array.from(tb.querySelectorAll('tbody tr')).map((r) => Array.from(r.cells).map((c) => c.textContent)) : [], js: new Function(code.js + '\nreturn accepts;')()(['login', 'ok']), c: code.c, java: code.java };
+  });
+  const T9 = { 'idle login': 'try1', 'try1 ok': 'home', 'try1 fail': 'again', 'try1 timeout': 'idle', 'again login': 'try2', 'try2 ok': 'home', 'try2 fail': 'locked', 'try2 timeout': 'idle', 'home logout': 'idle' };
+  const seen = new Set(); let pathOK = true;
+  for (const r of ck.tests) { let q = 'idle'; const st = r[2].split(' → '); if (st[0] !== 'idle') pathOK = false; r[1].split(' ').forEach((e, i) => { const n = T9[q + ' ' + e]; if (!n || n !== st[i + 1]) pathOK = false; seen.add(q + ' ' + e); q = n; }); }
+  check('AU09', 'events as words (a login screen): login fail login ok accepted (spaces, commas), 4 cells; the check: 21 empty cells red, locked has no way out; the tests pass all 9 transitions; code with an enum of the events',
+    /Accepted/.test(w9.res) && /Rejected/.test(w9b.res) && w9.tape === 'loginfailloginok⊔^' && ck.miss === 21 && ck.check.some((x) => /^⚠ Empty cells of the table \(no transition\): 21/.test(x)) && ck.check.some((x) => /^✓ Every state is reached from idle/.test(x)) && ck.check.some((x) => /^⚠ No way out .*: locked$/.test(x)) &&
+    pathOK && seen.size === 9 && ck.js === true && /enum event \{ EV_fail, EV_login, EV_logout, EV_ok, EV_timeout, EV_NONE \}/.test(ck.c) && /switch \(e\)/.test(ck.c) && /enum Event/.test(ck.java), { w9: [w9.res, w9.tape], w9b: w9b.res, ck: Object.assign({}, ck, { c: ck.c.slice(0, 200), java: '' }), pathOK, seen: seen.size });
   await H.ctx.close();
   // AU07
   const D = await open(browser, { lang: 'de', locale: 'de-DE', dark: true, w: 360, settings: { text_size: 'xlarge' } });

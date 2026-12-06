@@ -1,6 +1,31 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 2) events as words, the check of a specification, the tests
+    "Empty cells of the table (no transition): {0}": "Cases vides du tableau (pas de transition) : {0}",
+    "Every state has a transition for every symbol": "Chaque état a une transition pour chaque symbole",
+    "Not reached from {0}: {1}": "Non atteints depuis {0} : {1}",
+    "Every state is reached from {0}": "Chaque état est atteint depuis {0}",
+    "No way out (only to itself, or no transition): {0}": "Sans issue (seulement vers lui-même, ou pas de transition) : {0}",
+    "No accepting state is reached from: {0}": "Aucun état acceptant n’est atteint depuis : {0}",
+    "Tests passing every transition (state transition testing)": "Tests passant par chaque transition (test de transition d’états)",
+    "{0} transitions in {1} tests ({2} events): every transition is passed at least once.": "{0} transitions en {1} tests ({2} événements) : chaque transition est parcourue au moins une fois.",
+    "Test": "Test",
+    "Events": "Événements",
+    "States passed": "États parcourus",
+    "Expected outputs": "Sorties attendues",
+    "Check of the specification": "Vérification de la spécification",
+    "Not a symbol: {0} (a character or a word without spaces, commas, / or brackets)": "Pas un symbole : {0} (un caractère ou un mot sans espaces, virgules, / ni parenthèses)",
+    "No transition": "Pas de transition",
+    "Input (events between spaces)": "Entrée (événements séparés par des espaces)",
+    "a drink for 150 yen: coins of 50 and 100, then push (no change given)": "une boisson à 150 yens : pièces de 50 et 100, puis push (pas de monnaie rendue)",
+    "a login screen: locked after two failures": "un écran de connexion : bloqué après deux échecs",
+    "A transition: “q0 0 q1”, “q0 -0-> q1” or “δ(q0, 0) = q1”; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”; without “start”, the first state. A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.": "Une transition : « q0 0 q1 », « q0 -0-> q1 » ou « δ(q0, 0) = q1 » ; plusieurs états suivants ou ε font un AFN (« q0 ε q1 »). « start q0 » et « accept q2 q3 » ; sans « start », le premier état. Un symbole est un caractère ou un mot (login, ok, timeout : un événement ; l’entrée se tape alors séparée par des espaces). Jusqu’à 200 états et 64 symboles.",
+    "Vending machine": "Distributeur automatique",
+    "Login screen": "Écran de connexion",
+    "a traffic light with a button for walkers (Moore: the lamps of each state)": "un feu tricolore avec bouton pour piétons (Moore : les feux de chaque état)",
+    "a login screen (Mealy: what is shown on each event)": "un écran de connexion (Mealy : ce qui s’affiche à chaque événement)",
+    "Traffic light": "Feu tricolore",
     // (2.0.0, the review of 12-06, 9) the notes of the examples
     "the number of 1s is a multiple of 3": "le nombre de 1 est un multiple de 3",
     "ends with “ab” (an NFA)": "se termine par « ab » (un AFN)",

@@ -2978,3 +2978,9 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-truth th.it-final, .it-truth td.it-final { position: sticky; right: 0; z-index: 1; background: var(--surface); box-shadow: -6px 0 6px -6px rgba(0, 0, 0, .45); border-left: 2px solid var(--accent); }
 .it-truth th.it-final { max-width: 8.5em; white-space: normal; overflow-wrap: anywhere; }
 .it-truth tr.on td.it-final { background: var(--accent-soft); }
+/* (2.0.0, the review of 12-06) the check of a specification: the empty cells of a table, the list of what to look at */
+.it-tbl td.it-miss { color: var(--danger); background: rgba(220, 38, 38, .12); font-weight: 600; }
+.it-check { list-style: none; padding: 0; margin: 4px 0; }
+.it-check li { margin: 4px 0; line-height: 1.45; overflow-wrap: anywhere; }
+.it-check .it-warn { color: var(--danger); }
+.it-check .it-ok { color: var(--muted); }

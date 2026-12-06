@@ -11,6 +11,7 @@
 //        an input not in Σ and a missing transition stop the run, said; more than 500 inputs: said
 //   MA08 words for the inputs and the outputs (a login screen: login, ok, fail, timeout / ask, show, beep): typed with spaces; the cells auth/ask;
 //        the code with lists of words (C: strcmp)
+//   MA09 a Moore machine with words (a traffic light): the check of the specification and the tests with the outputs they should give
 //   MA07 German, dark, 360 px, large text, the exam's signs: the table B1 (next state and output side by side); nothing wider than the screen
 //   MA--  no page errors
 // Usage: node test-mach200.js <url>
@@ -102,6 +103,7 @@ const outOf = (s) => (s.res.find((x) => /^Output string/.test(x)) || '').replace
       const moore = i % 2 === 1, lines = ['start ' + names[0]];
       if (moore) names.forEach((q) => lines.push('out ' + q + ' ' + pick(outs)));
       for (const q of names) for (const a of ins) if (Math.random() > 0.1) lines.push(q + ' ' + a + (moore ? '' : '/' + pick(outs)) + ' ' + pick(names));
+      if (!moore && lines.length === 1) lines.push(names[0] + ' ' + ins[0] + '/' + outs[0] + ' ' + names[0]); // (at least one transition: a machine with no output at all is refused)
       let M; try { M = Mc.machParse(lines.join('\n')); } catch (e) { res.bad.push(['parse', lines.join('\\n'), e.message]); continue; }
       res.n++;
       const wi = M.S.some((a) => a.length > 1);
@@ -146,6 +148,12 @@ const outOf = (s) => (s.res.find((x) => /^Output string/.test(x)) || '').replace
   const code8 = await page.evaluate(() => { const Mc = window.QIT._.mach; const M = Mc.machParse('start idle\nidle login/ask auth\nauth ok/show home\nauth fail/beep idle\nauth timeout/beep idle\nhome logout/bye idle'); const c = Object.fromEntries(Mc.machCode(M).map((x) => [x[0], x[2]])); return { r: new Function(c.js + '\nreturn run;')()(['login', 'timeout', 'login', 'ok']), c: c.c.slice(0, 400) }; });
   check('MA08', 'words (a login screen): login fail login ok logout (spaces, a comma) → ask beep ask show bye; 5 cells on the tape; the cell auth/ask; the code takes ["login", …]; C with strcmp',
     outOf(s8) === 'ask beep ask show bye' && s8.tapeI === 'loginfailloginoklogout⊔^' && s8.tbls[0][1][s8.tbls[0][0].indexOf('login')] === 'auth/ask' && s8.labels.indexOf('login/ask') >= 0 && code8.r === 'ask beep ask show' && /strcmp\(x, "login"\) == 0/.test(code8.c), { out: outOf(s8), tape: s8.tapeI, t: s8.tbls[0], labels: s8.labels, code8 });
+  // MA09
+  await H.text('# light\nstart green\nout green go\nout yellow slow\nout red stop\nout walk walk\ngreen button yellow\ngreen timer green\nyellow timer red\nred timer walk\nwalk timer green');
+  const s9 = await H.word('timer button timer timer timer');
+  const ck9 = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); for (const d of p.querySelectorAll('details')) d.open = true; const tb = p.querySelector('.it-tests'); return { check: Array.from(p.querySelectorAll('.it-check li')).map((x) => x.textContent), miss: p.querySelectorAll('.it-machview .it-miss').length, head: tb ? Array.from(tb.querySelectorAll('th')).map((x) => x.textContent) : [], tests: tb ? Array.from(tb.querySelectorAll('tbody tr')).map((r) => Array.from(r.cells).map((c) => c.textContent)) : [] }; });
+  check('MA09', 'Moore with words (a traffic light): go go slow stop walk go; the check: 3 empty cells red; the tests pass all 5 transitions with the outputs they should give',
+    outOf(s9) === 'go go slow stop walk go' && ck9.miss === 3 && ck9.check.some((x) => /Empty cells of the table \(no transition\): 3/.test(x)) && ck9.head[3] === 'Expected outputs' && ck9.tests.length >= 1 && ck9.tests.every((r) => r[2].split(' → ')[0] === 'green') && ck9.tests.map((r) => r[1]).join(' ').split(' ').length >= 5, { out: outOf(s9), ck9 });
   // MA06
   const errs = [];
   for (const t of ['A 0/1 B\nout A 1', 'A 0 B', 'A 0/1 B\nA 0/1 C', 'out A 1\nA 0 B', 'state 0 1\nA AB B1\nAB A0 B0', 'A 0/1/2 B', Array.from({ length: 201 }, (x, i) => 'q' + i + ' 0/1 q' + (i + 1)).join('\n')]) errs.push((await H.text(t)).msg);

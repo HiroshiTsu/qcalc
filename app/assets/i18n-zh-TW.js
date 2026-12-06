@@ -2,6 +2,31 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 2) events as words, the check of a specification, the tests
+    "Empty cells of the table (no transition): {0}": "表格的空格（沒有轉移）：{0}",
+    "Every state has a transition for every symbol": "每個狀態都有每個符號的轉移",
+    "Not reached from {0}: {1}": "從 {0} 無法到達的狀態：{1}",
+    "Every state is reached from {0}": "每個狀態都能從 {0} 到達",
+    "No way out (only to itself, or no transition): {0}": "無法離開的狀態（只到自己，或沒有轉移）：{0}",
+    "No accepting state is reached from: {0}": "無法到達接受狀態的狀態：{0}",
+    "Tests passing every transition (state transition testing)": "通過每個轉移的測試（狀態轉移測試）",
+    "{0} transitions in {1} tests ({2} events): every transition is passed at least once.": "以 {1} 個測試（{2} 個事件）涵蓋 {0} 個轉移：每個轉移至少通過一次。",
+    "Test": "測試",
+    "Events": "事件序列",
+    "States passed": "經過的狀態",
+    "Expected outputs": "預期輸出",
+    "Check of the specification": "規格檢查",
+    "Not a symbol: {0} (a character or a word without spaces, commas, / or brackets)": "無法當作符號：{0}（一個字元，或不含空白、逗號、/、括號的單字）",
+    "No transition": "沒有轉移",
+    "Input (events between spaces)": "輸入（事件以空白分隔）",
+    "a drink for 150 yen: coins of 50 and 100, then push (no change given)": "150 日圓的飲料：50 與 100 日圓硬幣，之後 push（不找零）",
+    "a login screen: locked after two failures": "登入畫面：失敗兩次就鎖定",
+    "A transition: “q0 0 q1”, “q0 -0-> q1” or “δ(q0, 0) = q1”; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”; without “start”, the first state. A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.": "轉移可寫成「q0 0 q1」「q0 -0-> q1」或「δ(q0, 0) = q1」；有兩個以上下一狀態或 ε（「q0 ε q1」）時為 NFA。「start q0」與「accept q2 q3」；沒有 start 時為第一個狀態。符號是一個字元或一個單字（login、ok、timeout 等事件；此時輸入以空白分隔）。狀態最多 200 個，符號最多 64 種。",
+    "Vending machine": "自動販賣機",
+    "Login screen": "登入畫面",
+    "a traffic light with a button for walkers (Moore: the lamps of each state)": "有行人按鈕的紅綠燈（摩爾：每個狀態的燈號）",
+    "a login screen (Mealy: what is shown on each event)": "登入畫面（米利：每個事件的顯示）",
+    "Traffic light": "紅綠燈",
     // (2.0.0, the review of 12-06, 9) the notes of the examples
     "the number of 1s is a multiple of 3": "1 的個數是 3 的倍數",
     "ends with “ab” (an NFA)": "以「ab」結尾（NFA）",

@@ -1,6 +1,31 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 2) events as words, the check of a specification, the tests
+    "Empty cells of the table (no transition): {0}": "표의 빈칸(전이 없음): {0}",
+    "Every state has a transition for every symbol": "모든 상태에 모든 기호의 전이가 있습니다",
+    "Not reached from {0}: {1}": "{0}에서 갈 수 없는 상태: {1}",
+    "Every state is reached from {0}": "모든 상태에 {0}에서 갈 수 있습니다",
+    "No way out (only to itself, or no transition): {0}": "빠져나올 수 없는 상태(자기 자신으로만, 또는 전이 없음): {0}",
+    "No accepting state is reached from: {0}": "수락 상태로 갈 수 없는 상태: {0}",
+    "Tests passing every transition (state transition testing)": "모든 전이를 지나는 테스트(상태 전이 테스트)",
+    "{0} transitions in {1} tests ({2} events): every transition is passed at least once.": "전이 {0}개를 테스트 {1}개(이벤트 {2}개)로, 모든 전이를 한 번 이상 지납니다.",
+    "Test": "테스트",
+    "Events": "이벤트열",
+    "States passed": "지나는 상태",
+    "Expected outputs": "기대하는 출력",
+    "Check of the specification": "사양 점검",
+    "Not a symbol: {0} (a character or a word without spaces, commas, / or brackets)": "기호로 읽을 수 없습니다: {0}(한 글자, 또는 공백·쉼표·/·괄호가 없는 낱말)",
+    "No transition": "전이 없음",
+    "Input (events between spaces)": "입력(이벤트를 공백으로 구분)",
+    "a drink for 150 yen: coins of 50 and 100, then push (no change given)": "150엔 음료: 50엔과 100엔 동전, 그다음 push(거스름돈 없음)",
+    "a login screen: locked after two failures": "로그인 화면: 두 번 실패하면 잠김",
+    "A transition: “q0 0 q1”, “q0 -0-> q1” or “δ(q0, 0) = q1”; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”; without “start”, the first state. A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.": "전이는 ‘q0 0 q1’, ‘q0 -0-> q1’, ‘δ(q0, 0) = q1’ 중 아무것이나. 다음 상태가 둘 이상이거나 ε(‘q0 ε q1’)가 있으면 NFA입니다. ‘start q0’와 ‘accept q2 q3’. start가 없으면 첫 상태. 기호는 한 글자나 낱말(login, ok, timeout 등의 이벤트. 그때는 입력을 공백으로 구분합니다). 상태는 200개, 기호는 64종류까지.",
+    "Vending machine": "자동판매기",
+    "Login screen": "로그인 화면",
+    "a traffic light with a button for walkers (Moore: the lamps of each state)": "보행자 버튼이 있는 신호등(무어: 상태마다의 등)",
+    "a login screen (Mealy: what is shown on each event)": "로그인 화면(밀리: 이벤트마다의 표시)",
+    "Traffic light": "신호등",
     // (2.0.0, the review of 12-06, 9) the notes of the examples
     "the number of 1s is a multiple of 3": "1의 개수가 3의 배수",
     "ends with “ab” (an NFA)": "‘ab’로 끝남(NFA)",

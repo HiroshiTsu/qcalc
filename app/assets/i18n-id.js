@@ -1,6 +1,31 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 2) events as words, the check of a specification, the tests
+    "Empty cells of the table (no transition): {0}": "Sel kosong tabel (tanpa transisi): {0}",
+    "Every state has a transition for every symbol": "Setiap keadaan punya transisi untuk setiap simbol",
+    "Not reached from {0}: {1}": "Tidak terjangkau dari {0}: {1}",
+    "Every state is reached from {0}": "Setiap keadaan terjangkau dari {0}",
+    "No way out (only to itself, or no transition): {0}": "Tanpa jalan keluar (hanya ke dirinya, atau tanpa transisi): {0}",
+    "No accepting state is reached from: {0}": "Tidak ada keadaan penerima yang terjangkau dari: {0}",
+    "Tests passing every transition (state transition testing)": "Uji yang melewati setiap transisi (pengujian transisi keadaan)",
+    "{0} transitions in {1} tests ({2} events): every transition is passed at least once.": "{0} transisi dalam {1} uji ({2} kejadian): setiap transisi dilewati minimal sekali.",
+    "Test": "Uji",
+    "Events": "Kejadian",
+    "States passed": "Keadaan yang dilewati",
+    "Expected outputs": "Keluaran yang diharapkan",
+    "Check of the specification": "Pemeriksaan spesifikasi",
+    "Not a symbol: {0} (a character or a word without spaces, commas, / or brackets)": "Bukan simbol: {0} (satu karakter atau kata tanpa spasi, koma, / atau kurung)",
+    "No transition": "Tanpa transisi",
+    "Input (events between spaces)": "Masukan (kejadian dipisah spasi)",
+    "a drink for 150 yen: coins of 50 and 100, then push (no change given)": "minuman 150 yen: koin 50 dan 100, lalu push (tanpa kembalian)",
+    "a login screen: locked after two failures": "layar login: terkunci setelah dua kali gagal",
+    "A transition: “q0 0 q1”, “q0 -0-> q1” or “δ(q0, 0) = q1”; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”; without “start”, the first state. A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.": "Transisi: “q0 0 q1”, “q0 -0-> q1” atau “δ(q0, 0) = q1”; beberapa keadaan berikut atau ε membuat NFA (“q0 ε q1”). “start q0” dan “accept q2 q3”; tanpa “start”, keadaan pertama. Simbol berupa satu karakter atau satu kata (login, ok, timeout: sebuah kejadian; maka masukan diketik dipisah spasi). Paling banyak 200 keadaan dan 64 simbol.",
+    "Vending machine": "Mesin penjual otomatis",
+    "Login screen": "Layar login",
+    "a traffic light with a button for walkers (Moore: the lamps of each state)": "lampu lalu lintas dengan tombol pejalan kaki (Moore: lampu tiap keadaan)",
+    "a login screen (Mealy: what is shown on each event)": "layar login (Mealy: yang tampil pada tiap kejadian)",
+    "Traffic light": "Lampu lalu lintas",
     // (2.0.0, the review of 12-06, 9) the notes of the examples
     "the number of 1s is a multiple of 3": "jumlah 1 kelipatan 3",
     "ends with “ab” (an NFA)": "berakhir dengan “ab” (NFA)",

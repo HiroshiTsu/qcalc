@@ -1110,21 +1110,102 @@
   // ================================================================ 4. finite automata (DFA, NFA with ε)
   // An automaton: { K: [states], S: [symbols], d: Map(state → Map(symbol → [states])) (symbol '' is ε), q0, F: Set }. Written one line each:
   // "q0 0 q1", "q0 -0-> q1", "δ(q0, 0) = q1" or "= {q1, q2}" (several: an NFA), "q0 ε q1"; "start q0" (q₀ = q0) and "accept q2" (F = {q2}).
-  const AUTO_MAXQ = 40, AUTO_MAXS = 12;
+  const AUTO_MAXQ = 200, AUTO_MAXS = 64;
   const EPS = ['ε', 'eps', 'λ', 'e?'];
   // a symbol (of an automaton, an input or an output of a machine): a character or a word (login, ok, timeout)
   const SYMW = /^[^\s,/{}()#|]+$/u;
+  const DIA_MAXQ = 30; // (the diagram is drawn up to this many states; the tables have them all)
+  // words (login, ok) rather than characters: typed and written with spaces between
+  const isWords = (list) => list.some((a) => Array.from(a).length > 1);
+  // a character the code of C and Java can switch on (ASCII, one unit)
+  const plainChars = (list) => list.every((a) => a.length === 1 && a.charCodeAt(0) < 128);
+  // names for code: the states (or the events) as identifiers, each different
+  function codeIds(K, pre) {
+    const raw = K.map((q) => pre + q.replace(/[^A-Za-z0-9_]/g, '_'));
+    return new Set(raw).size === raw.length ? raw : K.map((q, i) => pre + i);
+  }
+  const chLit = (c) => "'" + (c === '\\' ? '\\\\' : c === "'" ? "\\'" : c) + "'";
+  const sLit = (x) => JSON.stringify(x);
+  // the check of a specification (the review of 12-06): the empty cells (a state with no transition for a symbol), the states not reached
+  // from q₀, the states with no way out (only to themselves or nowhere) and, when there are accepting states, those from which none is reached.
+  // next(p, a): the next states (a list)
+  function specCheck(K, S, next, q0, F, eps) {
+    const missing = [];
+    for (const q of K) for (const a of S) if (!next(q, a).length) missing.push([q, a]);
+    const all = (q) => S.concat(eps ? [''] : []).flatMap((a) => next(q, a));
+    const seen = new Set([q0]), st = [q0];
+    while (st.length) { const q = st.pop(); for (const r of all(q)) if (!seen.has(r)) { seen.add(r); st.push(r); } }
+    const unreachable = K.filter((q) => !seen.has(q));
+    const noWayOut = K.filter((q) => all(q).every((r) => r === q));
+    let dead = [];
+    if (F && F.size) {
+      const rev = new Map(K.map((q) => [q, []]));
+      for (const q of K) for (const r of all(q)) rev.get(r).push(q);
+      const good = new Set(F), s2 = Array.from(F);
+      while (s2.length) { const q = s2.pop(); for (const r of rev.get(q)) if (!good.has(r)) { good.add(r); s2.push(r); } }
+      dead = K.filter((q) => !good.has(q) && noWayOut.indexOf(q) < 0);
+    }
+    return { missing, unreachable, noWayOut, dead };
+  }
+  // tests that pass every transition at least once (state transition testing): from q₀, the nearest transition not yet passed, then on;
+  // a new test from q₀ when none is reached any more. next1(p, a): the next state or undefined (a deterministic machine)
+  function coverTests(K, S, next1, q0) {
+    const key = (p, a) => p + '\u0000' + a;
+    const reach = new Set([q0]), st = [q0];
+    while (st.length) { const q = st.pop(); for (const a of S) { const r = next1(q, a); if (r !== undefined && !reach.has(r)) { reach.add(r); st.push(r); } } }
+    const left = new Set();
+    for (const q of K) if (reach.has(q)) for (const a of S) if (next1(q, a) !== undefined) left.add(key(q, a));
+    const total = left.size, tests = [];
+    let cur = null, t = null, guard = 0;
+    while (left.size && guard++ < 100000) {
+      if (cur === null) { cur = q0; t = { events: [], states: [q0] }; }
+      // the nearest state with a transition not passed (breadth first)
+      const prev = new Map([[cur, null]]), qu = [cur];
+      let found = null;
+      while (qu.length && !found) {
+        const q = qu.shift();
+        const a = S.find((x) => left.has(key(q, x)));
+        if (a !== undefined) { found = [q, a]; break; }
+        for (const x of S) { const r = next1(q, x); if (r !== undefined && !prev.has(r)) { prev.set(r, [q, x]); qu.push(r); } }
+      }
+      if (!found) { tests.push(t); cur = null; continue; }
+      const path = [];
+      for (let q = found[0]; prev.get(q); q = prev.get(q)[0]) path.unshift(prev.get(q)[1]);
+      for (const a of path.concat([found[1]])) { left.delete(key(cur, a)); cur = next1(cur, a); t.events.push(a); t.states.push(cur); }
+    }
+    if (t && t.events.length) tests.push(t);
+    return { tests, total, steps: tests.reduce((n, x) => n + x.events.length, 0) };
+  }
+  // the block of the check and the tests (automata and machines); cover: the tests, or null (an NFA)
+  function specBlock(sc, q0, cover, sep, outCol) {
+    const lines = [];
+    const li = (ok, text) => el('li', { class: ok ? 'it-ok' : 'it-warn', text: (ok ? '✓ ' : '⚠ ') + text });
+    lines.push(sc.missing.length ? li(false, TF('Empty cells of the table (no transition): {0}', '表の空き（遷移なし）：{0}', sc.missing.length) + ' — ' + sc.missing.slice(0, 12).map(([q, a]) => '(' + q + ', ' + a + ')').join(' ') + (sc.missing.length > 12 ? ' …' : ''))
+      : li(true, T('Every state has a transition for every symbol', 'どの状態にもすべての記号の遷移があります')));
+    lines.push(sc.unreachable.length ? li(false, TF('Not reached from {0}: {1}', '{0} からたどり着けない状態：{1}', q0, sc.unreachable.join(', '))) : li(true, TF('Every state is reached from {0}', 'どの状態にも {0} からたどり着けます', q0)));
+    if (sc.noWayOut.length) lines.push(li(false, TF('No way out (only to itself, or no transition): {0}', '抜け出せない状態（自分へだけ、または遷移なし）：{0}', sc.noWayOut.join(', '))));
+    if (sc.dead.length) lines.push(li(false, TF('No accepting state is reached from: {0}', '受理状態に行けない状態：{0}', sc.dead.join(', '))));
+    const kids = [el('ul', { class: 'it-check' }, ...lines)];
+    if (cover) {
+      const rows = cover.tests.map((t, i) => [String(i + 1), t.events.join(' ') || '—', t.states.join(' → ')].concat(outCol ? [outCol(t.events)] : []));
+      kids.push(fold(T('Tests passing every transition (state transition testing)', 'すべての遷移を通るテスト（状態遷移テスト）'), false,
+        el('div', { class: 'it-note', text: TF('{0} transitions in {1} tests ({2} events): every transition is passed at least once.', '遷移 {0} 個を {1} 本のテスト（イベント {2} 個）で、どの遷移も 1 回以上通ります。', cover.total, cover.tests.length, cover.steps) }),
+        table([T('Test', 'テスト'), T('Events', 'イベント列'), T('States passed', '通る状態')].concat(outCol ? [T('Expected outputs', '期待する出力')] : []), rows, { cls: 'it-tests' })));
+    }
+    return block(T('Check of the specification', '仕様の点検'), ...kids);
+  }
   function autoParse(text) {
     const K = [], S = [], d = new Map(), F = new Set();
     let q0 = null;
     const st = (q) => { q = String(q).trim(); if (!/^[\p{L}\p{N}_'’]+$/u.test(q)) throw SetErr('Not a state: {0}', '状態として読めません：{0}', q); if (K.indexOf(q) < 0) { if (K.length >= AUTO_MAXQ) throw SetErr('Up to {0} states', '状態は {0} 個までです', AUTO_MAXQ); K.push(q); d.set(q, new Map()); } return q; };
-    const sym = (a) => { a = String(a).trim(); if (EPS.indexOf(a) >= 0 || a === '') return ''; if (Array.from(a).length !== 1) throw SetErr('A symbol is one character: {0}', '記号は 1 文字です：{0}', a); if (S.indexOf(a) < 0) { if (S.length >= AUTO_MAXS) throw SetErr('Up to {0} symbols', '記号は {0} 種類までです', AUTO_MAXS); S.push(a); } return a; };
+    const sym = (a) => { a = String(a).trim(); if (EPS.indexOf(a) >= 0 || a === '') return ''; if (!SYMW.test(a) || Array.from(a).length > 24) throw SetErr('Not a symbol: {0} (a character or a word without spaces, commas, / or brackets)', '記号として読めません：{0}（1 文字か、空白・カンマ・/・かっこを含まない語）', a); if (S.indexOf(a) < 0) { if (S.length >= AUTO_MAXS) throw SetErr('Up to {0} symbols', '記号は {0} 種類までです', AUTO_MAXS); S.push(a); } return a; };
     const add = (p, a, qs) => { const m = d.get(p); const l = m.get(a) || []; for (const q of qs) if (l.indexOf(q) < 0) l.push(q); m.set(a, l); };
     const lines = String(text).split(/\n/).map((l) => l.replace(/#.*$/, '').trim()).filter(Boolean);
     for (const l of lines) {
       let m;
       if ((m = /^(?:start|initial|開始|初期|q₀|q0\s*=)\s*[:=]?\s*([\p{L}\p{N}_'’]+)$/iu.exec(l))) { q0 = st(m[1]); continue; }
-      if ((m = /^(?:accept|final|受理|F)\s*[:=]?\s*\{?([^}]*)\}?$/iu.exec(l))) { for (const q of m[1].split(/[,\s]+/).filter(Boolean)) F.add(st(q)); continue; }
+      // (a state may be named F: "F = {q2}" or "F: q2" is the set of accepting states, "F 0 q1" a transition)
+      if ((m = /^(?:(?:accept|final|受理)\s*[:=]?|F\s*[:=])\s*\{?([^}]*)\}?$/iu.exec(l))) { for (const q of m[1].split(/[,\s]+/).filter(Boolean)) F.add(st(q)); continue; }
       if ((m = /^(?:δ|delta)\s*\(\s*([^,\s]+)\s*,\s*([^)\s]*)\s*\)\s*=\s*\{?([^}]*)\}?$/iu.exec(l))) { const p = st(m[1]), a = sym(m[2]); add(p, a, m[3].split(/[,\s]+/).filter(Boolean).map(st)); continue; }
       if ((m = /^([\p{L}\p{N}_'’]+)\s*-+\s*([^\s>-]+)\s*-+>\s*([\p{L}\p{N}_'’]+)$/u.exec(l))) { add(st(m[1]), sym(m[2]), [st(m[3])]); continue; }
       if ((m = /^([\p{L}\p{N}_'’]+)\s*[,\s]\s*([^\s,]+)\s*[,\s]\s*(?:->|→)?\s*\{?([^}]*)\}?$/u.exec(l))) { const p = st(m[1]), a = sym(m[2]); add(p, a, m[3].split(/[,\s]+/).filter(Boolean).map(st)); continue; }
@@ -1142,10 +1223,13 @@
     while (stack.length) { const q = stack.pop(); for (const r of A0.d.get(q).get('') || []) if (!out.has(r)) { out.add(r); stack.push(r); } }
     return out;
   }
+  // the symbols typed: characters (spaces and commas between left out), or words between spaces when a symbol is a word
+  const autoInputs = (A0, t) => (A0.read ? A0.read(String(t)) : isWords(A0.S) ? String(t).split(/[\s,]+/).filter(Boolean) : Array.from(String(t)).filter((c) => !/[\s,]/.test(c)));
+  const autoSep = (A0) => (isWords(A0.S) ? ' ' : '');
   // the run on a string: the states after each symbol (sets, with ε); accepted when a state of the last set is in F
   function autoRun(A0, w) {
     const sets = [epsClose(A0, [A0.q0])];
-    for (const a of Array.from(w)) {
+    for (const a of Array.isArray(w) ? w : autoInputs(A0, w)) {
       if (A0.S.indexOf(a) < 0) return { sets, stuck: true, bad: a, ok: false };
       const next = new Set();
       for (const q of sets[sets.length - 1]) for (const r of A0.d.get(q).get(a) || []) next.add(r);
@@ -1156,13 +1240,13 @@
   }
   // the strings accepted, up to a length (in order of length, then of the symbols), at most lim of them
   function autoWords(A0, maxLen, lim) {
-    const out = [];
+    const out = [], sep = autoSep(A0);
     let level = [{ w: '', set: epsClose(A0, [A0.q0]) }];
     for (let L = 0; L <= maxLen && out.length < lim; L++) {
       for (const x of level) if (Array.from(x.set).some((q) => A0.F.has(q))) { out.push(x.w); if (out.length >= lim) break; }
       if (L === maxLen) break;
       const next = [];
-      for (const x of level) for (const a of A0.S) { const n2 = new Set(); for (const q of x.set) for (const r of A0.d.get(q).get(a) || []) n2.add(r); if (n2.size) next.push({ w: x.w + a, set: epsClose(A0, n2) }); }
+      for (const x of level) for (const a of A0.S) { const n2 = new Set(); for (const q of x.set) for (const r of A0.d.get(q).get(a) || []) n2.add(r); if (n2.size) next.push({ w: x.w + (x.w && sep) + a, set: epsClose(A0, n2) }); }
       if (next.length > 20000) break;
       level = next;
     }
@@ -1245,33 +1329,49 @@
     }
     return s;
   }
-  // the code: a DFA as a table (Python, JavaScript) and as a switch (C, Java), a Verilog state machine; an NFA as sets (Python, JavaScript)
+  // the code: a DFA as a table (Python, JavaScript), as an enum and a switch (C, Java), a Verilog state machine; an NFA as sets (Python,
+  // JavaScript). Words (login, ok) are compared as strings: an enum of the events too (C, Java)
   function autoCode(A0) {
-    const nfa = autoNFA(A0);
-    const id = (q) => q.replace(/[^A-Za-z0-9_]/g, '_');
+    const nfa = autoNFA(A0), words = isWords(A0.S), sep = autoSep(A0);
     const acc = A0.K.filter((q) => A0.F.has(q));
+    const eg = words ? '# accepts(' + sLit(A0.S.slice(0, 2)) + ')\n' : '';
     if (nfa) {
-      const tbl = A0.K.map((q) => '    ' + JSON.stringify(q) + ': {' + Array.from(A0.d.get(q).entries()).map(([a, l]) => JSON.stringify(a) + ': ' + JSON.stringify(l)).join(', ') + '}').join(',\n');
+      const tbl = A0.K.map((q) => '    ' + sLit(q) + ': {' + Array.from(A0.d.get(q).entries()).map(([a, l]) => sLit(a) + ': ' + sLit(l)).join(', ') + '}').join(',\n');
       return [
-        ['py', 'Python', '# NFA ("" is ε)\nDELTA = {\n' + tbl + '\n}\nSTART, ACCEPT = ' + JSON.stringify(A0.q0) + ', ' + JSON.stringify(acc) + '\n\ndef close(s):\n    s, todo = set(s), list(s)\n    while todo:\n        for r in DELTA[todo.pop()].get("", []):\n            if r not in s:\n                s.add(r); todo.append(r)\n    return s\n\ndef accepts(w):\n    cur = close([START])\n    for a in w:\n        cur = close([r for q in cur for r in DELTA[q].get(a, [])])\n    return any(q in ACCEPT for q in cur)'],
-        ['js', 'JavaScript', '// NFA ("" is ε)\nconst DELTA = {\n' + tbl + '\n};\nconst START = ' + JSON.stringify(A0.q0) + ', ACCEPT = new Set(' + JSON.stringify(acc) + ');\nconst close = (s) => { const out = new Set(s), todo = [...s]; while (todo.length) for (const r of DELTA[todo.pop()][""] || []) if (!out.has(r)) { out.add(r); todo.push(r); } return out; };\nfunction accepts(w) {\n  let cur = close([START]);\n  for (const a of w) cur = close([...cur].flatMap((q) => DELTA[q][a] || []));\n  return [...cur].some((q) => ACCEPT.has(q));\n}']
+        ['py', 'Python', '# NFA ("" is ε)\nDELTA = {\n' + tbl + '\n}\nSTART, ACCEPT = ' + sLit(A0.q0) + ', ' + sLit(acc) + '\n\ndef close(s):\n    s, todo = set(s), list(s)\n    while todo:\n        for r in DELTA[todo.pop()].get("", []):\n            if r not in s:\n                s.add(r); todo.append(r)\n    return s\n\n' + eg + 'def accepts(w):\n    cur = close([START])\n    for a in w:\n        cur = close([r for q in cur for r in DELTA[q].get(a, [])])\n    return any(q in ACCEPT for q in cur)'],
+        ['js', 'JavaScript', '// NFA ("" is ε)\nconst DELTA = {\n' + tbl + '\n};\nconst START = ' + sLit(A0.q0) + ', ACCEPT = new Set(' + sLit(acc) + ');\nconst close = (s) => { const out = new Set(s), todo = [...s]; while (todo.length) for (const r of DELTA[todo.pop()][""] || []) if (!out.has(r)) { out.add(r); todo.push(r); } return out; };\n' + eg.replace('#', '//') + 'function accepts(w) {\n  let cur = close([START]);\n  for (const a of w) cur = close([...cur].flatMap((q) => DELTA[q][a] || []));\n  return [...cur].some((q) => ACCEPT.has(q));\n}']
       ];
     }
     const to = (q, a) => (A0.d.get(q).get(a) || [])[0];
-    const pyT = A0.K.map((q) => '    ' + JSON.stringify(q) + ': {' + A0.S.filter((a) => to(q, a)).map((a) => JSON.stringify(a) + ': ' + JSON.stringify(to(q, a))).join(', ') + '}').join(',\n');
-    const cases = (indent, ret) => A0.K.map((q) => indent + 'case ' + id(q).toUpperCase() + ':\n' + A0.S.filter((a) => to(q, a)).map((a) => indent + "  if (c == '" + a.replace(/'/g, "\\'") + "') { s = " + id(to(q, a)).toUpperCase() + '; break; }').join('\n') + '\n' + indent + '  ' + ret + '\n').join('');
+    const has = (q) => A0.S.some((a) => to(q, a));
+    const sid = codeIds(A0.K, 'S_'), I = (q) => sid[A0.K.indexOf(q)];
+    const eid = codeIds(A0.S, 'EV_'), E = (a) => eid[A0.S.indexOf(a)];
+    const pyT = A0.K.map((q) => '    ' + sLit(q) + ': {' + A0.S.filter((a) => to(q, a)).map((a) => sLit(a) + ': ' + sLit(to(q, a))).join(', ') + '}').join(',\n');
+    const strC = words || !plainChars(A0.S), strJ = words || A0.S.some((a) => a.length !== 1);
+    // C: a switch on the state, in it a switch on the character (or on the event of a word)
+    const cIn = (q, ind) => has(q) ? ind + 'switch (' + (strC ? 'e' : '*w') + ') {\n' + A0.S.filter((a) => to(q, a)).map((a) => ind + 'case ' + (strC ? E(a) : chLit(a)) + ': s = ' + I(to(q, a)) + '; break;').join('\n') + '\n' + ind + 'default: s = DEAD;\n' + ind + '}\n' : ind + 's = DEAD;\n';
+    const cCases = A0.K.map((q) => '    case ' + I(q) + ':\n' + cIn(q, '      ') + '      break;\n').join('');
+    const cAcc = acc.length ? acc.map((q) => 's == ' + I(q)).join(' || ') : '0';
+    const c = strC
+      ? '#include <string.h>\nenum state { ' + sid.join(', ') + ', DEAD };\nenum event { ' + eid.join(', ') + ', EV_NONE };\nstatic enum event event_of(const char *x) {\n' + A0.S.map((a) => '  if (strcmp(x, ' + sLit(a) + ') == 0) return ' + E(a) + ';').join('\n') + '\n  return EV_NONE;\n}\n/* accepts(w, n): w the events, as strings */\nint accepts(const char *const w[], int n) {\n  enum state s = ' + I(A0.q0) + ';\n  for (int i = 0; i < n; i++) {\n    enum event e = event_of(w[i]);\n    switch (s) {\n' + cCases + '    default:\n      return 0;\n    }\n  }\n  return ' + cAcc + ';\n}'
+      : 'enum state { ' + sid.join(', ') + ', DEAD };\nint accepts(const char *w) {\n  enum state s = ' + I(A0.q0) + ';\n  for (; *w; w++) {\n    switch (s) {\n' + cCases + '    default:\n      return 0;\n    }\n  }\n  return ' + cAcc + ';\n}';
+    // Java: enums of the states (and the events), a switch on each
+    const jIn = (q, ind) => has(q) ? ind + 'switch (' + (strJ ? 'e' : 'c') + ') {\n' + A0.S.filter((a) => to(q, a)).map((a) => ind + '  case ' + (strJ ? E(a) : chLit(a)) + ': s = State.' + I(to(q, a)) + '; break;').join('\n') + '\n' + ind + '  default: s = State.DEAD;\n' + ind + '}\n' : ind + 's = State.DEAD;\n';
+    const jCases = A0.K.map((q) => '      case ' + I(q) + ':\n' + jIn(q, '        ') + '        break;\n').join('');
+    const jAcc = acc.length ? acc.map((q) => 's == State.' + I(q)).join(' || ') : 'false';
+    const java = 'enum State { ' + sid.join(', ') + ', DEAD }\n' + (strJ ? 'enum Event { ' + eid.join(', ') + ' }\nstatic Event event(String x) {\n  switch (x) {\n' + A0.S.map((a) => '    case ' + sLit(a) + ': return Event.' + E(a) + ';').join('\n') + '\n    default: return null;\n  }\n}\n// accepts(' + A0.S.slice(0, 2).map(sLit).join(', ') + ')\nstatic boolean accepts(String... w) {\n  State s = State.' + I(A0.q0) + ';\n  for (String x : w) {\n    Event e = event(x);\n    if (e == null) return false;\n' : 'static boolean accepts(String w) {\n  State s = State.' + I(A0.q0) + ';\n  for (char c : w.toCharArray()) {\n') + '    switch (s) {\n' + jCases + '      default:\n        return false;\n    }\n  }\n  return ' + jAcc + ';\n}';
     const bits = Math.max(1, Math.ceil(Math.log2(A0.K.length)));
     const sb = Math.max(1, Math.ceil(Math.log2(A0.S.length)));
-    const vcase = A0.K.map((q, i) => '      ' + bits + "'d" + i + ': case (in)\n' + A0.S.map((a, j) => to(q, a) ? '        ' + sb + "'d" + j + ': state <= ' + bits + "'d" + A0.K.indexOf(to(q, a)) + ';  // ' + q + ' -' + a + '-> ' + to(q, a) : '').filter(Boolean).join('\n') + '\n        default: state <= state;\n      endcase').join('\n');
+    const vcase = A0.K.map((q, i) => '      ' + bits + "'d" + i + ': case (in)\n' + A0.S.map((a, j) => to(q, a) ? '        ' + sb + "'d" + j + ': state <= ' + bits + "'d" + A0.K.indexOf(to(q, a)) + ';  // ' + q + ' -' + a + '-> ' + to(q, a) : '').filter(Boolean).join('\n') + (has(q) ? '\n' : '') + '        default: state <= state;\n      endcase').join('\n');
     return [
-      ['py', 'Python', 'DELTA = {\n' + pyT + '\n}\nSTART, ACCEPT = ' + JSON.stringify(A0.q0) + ', ' + JSON.stringify(acc) + '\n\ndef accepts(w):\n    q = START\n    for a in w:\n        q = DELTA[q].get(a)\n        if q is None:\n            return False\n    return q in ACCEPT'],
-      ['js', 'JavaScript', 'const DELTA = {\n' + pyT + '\n};\nconst START = ' + JSON.stringify(A0.q0) + ', ACCEPT = new Set(' + JSON.stringify(acc) + ');\nfunction accepts(w) {\n  let q = START;\n  for (const a of w) { q = DELTA[q][a]; if (q === undefined) return false; }\n  return ACCEPT.has(q);\n}'],
-      ['c', 'C', 'enum { ' + A0.K.map((q) => id(q).toUpperCase()).join(', ') + ', DEAD };\nint accepts(const char *w) {\n  int s = ' + id(A0.q0).toUpperCase() + ';\n  for (; *w; w++) {\n    char c = *w;\n    switch (s) {\n' + cases('    ', 's = DEAD; break;') + '    default: return 0;\n    }\n  }\n  return ' + (acc.length ? acc.map((q) => 's == ' + id(q).toUpperCase()).join(' || ') : '0') + ';\n}'],
-      ['java', 'Java', 'static boolean accepts(String w) {\n  final int ' + A0.K.map((q, i) => id(q).toUpperCase() + ' = ' + i).join(', ') + ', DEAD = ' + A0.K.length + ';\n  int s = ' + id(A0.q0).toUpperCase() + ';\n  for (char c : w.toCharArray()) {\n    switch (s) {\n' + cases('    ', 's = DEAD; break;') + '    default: return false;\n    }\n  }\n  return ' + (acc.length ? acc.map((q) => 's == ' + id(q).toUpperCase()).join(' || ') : 'false') + ';\n}'],
+      ['py', 'Python', 'DELTA = {\n' + pyT + '\n}\nSTART, ACCEPT = ' + sLit(A0.q0) + ', ' + sLit(acc) + '\n\n' + eg + 'def accepts(w):\n    q = START\n    for a in w:\n        q = DELTA[q].get(a)\n        if q is None:\n            return False\n    return q in ACCEPT'],
+      ['js', 'JavaScript', 'const DELTA = {\n' + pyT + '\n};\nconst START = ' + sLit(A0.q0) + ', ACCEPT = new Set(' + sLit(acc) + ');\n' + eg.replace('#', '//') + 'function accepts(w) {\n  let q = START;\n  for (const a of w) { q = DELTA[q][a]; if (q === undefined) return false; }\n  return ACCEPT.has(q);\n}'],
+      ['c', 'C', c],
+      ['java', 'Java', java],
       ['v', 'Verilog', '// the states: ' + A0.K.map((q, i) => i + ' = ' + q).join(', ') + '; the input: ' + A0.S.map((a, j) => j + ' = ' + a).join(', ') + '\nmodule fsm(input clk, input rst, input [' + (sb - 1) + ':0] in, output acc);\n  reg [' + (bits - 1) + ':0] state;\n  always @(posedge clk) begin\n    if (rst) state <= ' + bits + "'d" + A0.K.indexOf(A0.q0) + ';\n    else case (state)\n' + vcase + '\n      default: state <= state;\n    endcase\n  end\n  assign acc = ' + (acc.length ? acc.map((q) => '(state == ' + bits + "'d" + A0.K.indexOf(q) + ')').join(' | ') : "1'b0") + ';\nendmodule']
     ];
   }
-  window.QIT._.auto = { autoParse, autoRun, autoWords, autoNFA, epsClose, autoDef, autoCode };
+  window.QIT._.auto = { autoParse, autoRun, autoWords, autoNFA, epsClose, autoDef, autoCode, autoInputs, specCheck, coverTests };
   // the panel of an automaton, shared by the tools of items 4 and 5: the text, the definition, the diagram, the tape
   function autoView(p, A0, o) {
     o = o || {};
@@ -1280,19 +1380,23 @@
     const pos = p.autoPos || (p.autoPos = new Map());
     let on = null, pic = null;
     const dia = el('div', { class: 'it-dia' });
-    const draw = () => { pic = autoDiagram(A0, pos, on, draw, pic); if (!pic.parentNode) dia.append(pic); };
+    const big = A0.K.length > DIA_MAXQ;
+    const draw = () => { if (big) return; pic = autoDiagram(A0, pos, on, draw, pic); if (!pic.parentNode) dia.append(pic); };
+    if (big) dia.append(el('div', { class: 'it-note', text: TF('The diagram is drawn for up to {0} states; the table has them all.', '状態遷移図は状態 {0} 個までです。表にはすべてあります。', DIA_MAXQ) }));
     draw();
+    // (the empty cells of the table in red: the check of the specification)
+    const dRows = def.rows.map((r) => r.map((c, i) => (i > 0 && c === '−' ? { text: '−', class: 'it-miss', title: T('No transition', '遷移なし') } : c)));
     wrap.append(el('div', { class: 'it-note it-kind', text: autoNFA(A0) ? T('An NFA (some state has more than one next state, or ε)', 'NFA（次の状態が 2 つ以上ある、または ε がある状態があります）') : autoComplete(A0) ? T('A DFA (one next state for each state and symbol)', 'DFA（どの状態と記号にも次の状態が 1 つ）') : T('A DFA without some transitions (a missing one rejects)', '遷移が足りない DFA（ない遷移では受理しません）') }),
       el('div', { class: 'it-def', text: def.line }), dia, el('div', { class: 'it-note', text: T('→: the start state, ◎: an accepting state. A state can be moved with a finger.', '→ が初期状態、◎ が受理状態。状態の円は指で動かせます。') }),
-      fold(T('Transition table δ', '状態遷移表 δ'), false, table(def.head, def.rows)));
+      fold(T('Transition table δ', '状態遷移表 δ'), false, table(def.head, dRows)));
     // the tape: one symbol a step
-    const [rw, inW] = field(T('Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: A0.S.slice(0, 3).join('') });
+    const [rw, inW] = field(isWords(A0.S) ? T('Input (events between spaces)', '入力（イベントを空白で区切る）') : T('Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: A0.S.slice(0, 3).join(autoSep(A0)) });
     const tape = el('div', { class: 'it-tape', 'aria-live': 'polite' });
     const res = el('div', { class: 'it-ans' });
     let k = 0, run = null;
     const show = () => {
-      run = autoRun(A0, inW.value);
-      const w = Array.from(inW.value);
+      const w = autoInputs(A0, inW.value);
+      run = autoRun(A0, w);
       k = Math.max(0, Math.min(k, run.sets.length - 1));
       tape.textContent = '';
       tape.append(...w.map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a })), el('span', { class: 'it-cell end' + (k === w.length ? ' head' : ''), text: '⊔' }));
@@ -1308,11 +1412,15 @@
       A.tapButton({ class: 'chip', type: 'button', text: '◀', 'aria-label': T('One step back', '1 手戻る') }, () => { k--; show(); }),
       A.tapButton({ class: 'chip', type: 'button', text: '▶', 'aria-label': T('One step', '1 手進む') }, () => { k++; show(); }),
       A.tapButton({ class: 'chip', type: 'button', text: '⏭', 'aria-label': T('To the end', '最後へ') }, () => { k = 1e9; show(); }));
-    inW.addEventListener('input', () => { k = Array.from(inW.value).length; show(); if (o.onWord) o.onWord(inW.value); });
-    k = Array.from(inW.value).length;
+    inW.addEventListener('input', () => { k = 1e9; show(); if (o.onWord) o.onWord(inW.value); });
+    k = 1e9;
     show();
     const words = autoWords(A0, 10, 60);
+    const nfa = autoNFA(A0);
+    const sc = specCheck(A0.K, A0.S, (q, a) => A0.d.get(q).get(a) || [], A0.q0, A0.F, true);
+    const cover = nfa ? null : coverTests(A0.K, A0.S, (q, a) => (A0.d.get(q).get(a) || [])[0], A0.q0);
     wrap.append(block(T('Run on a string (the tape)', '文字列で動かす（テープ）'), rw, tape, ctl, res),
+      o.noCheck ? null : specBlock(sc, A0.q0, cover, autoSep(A0)),
       fold(TF('Strings accepted, up to length {0}', '受理する文字列（長さ {0} まで）', 10), false, el('div', { class: 'it-words', text: words.length ? words.map((x) => (x === '' ? 'ε' : x)).join(', ') + (words.length >= 60 ? ', …' : '') : T('none', 'なし') })),
       fold(T('As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(autoCode(A0))));
     return wrap;
@@ -1321,7 +1429,10 @@
   const AUTO_EX = () => ({
     three: '# ' + T('the number of 1s is a multiple of 3', '1 の数が 3 の倍数') + '\nstart a\naccept a\na 0 a\na 1 b\nb 0 b\nb 1 c\nc 0 c\nc 1 a',
     nfa: '# ' + T('ends with “ab” (an NFA)', '「ab」で終わる（NFA）') + '\nstart s\naccept u\ns a s\ns b s\ns a t\nt b u',
-    eps: '# ' + T('a* then b* (ε)', 'a* のあとに b*（ε）') + '\nstart p\naccept q\np a p\np ε q\nq b q'
+    eps: '# ' + T('a* then b* (ε)', 'a* のあとに b*（ε）') + '\nstart p\naccept q\np a p\np ε q\nq b q',
+    // (the review of 12-06: the events as words; QCalc's own examples)
+    vend: '# ' + T('a drink for 150 yen: coins of 50 and 100, then push (no change given)', '150 円の飲み物：50 円玉と 100 円玉、そのあと push（おつりは出ない）') + '\nstart y0\naccept sold\ny0 coin50 y50\ny0 coin100 y100\ny50 coin50 y100\ny50 coin100 y150\ny100 coin50 y150\ny150 push sold\ny50 cancel y0\ny100 cancel y0\ny150 cancel y0',
+    login: '# ' + T('a login screen: locked after two failures', 'ログイン画面：2 回失敗するとロック') + '\nstart idle\naccept home\nidle login try1\ntry1 ok home\ntry1 fail again\ntry1 timeout idle\nagain login try2\ntry2 ok home\ntry2 fail locked\ntry2 timeout idle\nhome logout idle'
   });
   tools.automata = function () {
     const p = toolPanel('automata', T('Finite automata (DFA, NFA)', '有限オートマトン（DFA・NFA）'), (p) => {
@@ -1329,8 +1440,8 @@
       const [rT, inT] = field(T('Transitions (one a line)', '遷移（1 行に 1 つ）'), sv.text !== undefined ? sv.text : AUTO_EX().three, { multi: true, rows: 6 });
       const msg = msgEl();
       const out = el('div', { class: 'it-out' });
-      const hint = el('div', { class: 'form-hint', text: T('A transition: “q0 0 q1”, “q0 -0-> q1” or “δ(q0, 0) = q1”; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”; without “start”, the first state. Up to 40 states and 12 symbols.',
-        '遷移は「q0 0 q1」「q0 -0-> q1」「δ(q0, 0) = q1」のどれでも。次の状態が 2 つ以上や ε（「q0 ε q1」）があると NFA です。「start q0」と「accept q2 q3」。start がなければ最初の状態。状態は 40 個、記号は 12 種類まで。') });
+      const hint = el('div', { class: 'form-hint', text: T('A transition: “q0 0 q1”, “q0 -0-> q1” or “δ(q0, 0) = q1”; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”; without “start”, the first state. A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.',
+        '遷移は「q0 0 q1」「q0 -0-> q1」「δ(q0, 0) = q1」のどれでも。次の状態が 2 つ以上や ε（「q0 ε q1」）があると NFA です。「start q0」と「accept q2 q3」。start がなければ最初の状態。記号は 1 文字か語（login、ok、timeout などのイベント。そのときは入力を空白で区切ります）。状態は 200 個、記号は 64 種類まで。') });
       let word = sv.word || '1011';
       const run = A.debounce(() => {
         keep('automata', { text: inT.value, word });
@@ -1341,7 +1452,8 @@
       }, 250);
       inT.addEventListener('input', () => { p.autoPos = new Map(); run(); });
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
-        [T('1s a multiple of 3', '1 の数が 3 の倍数'), { t: AUTO_EX().three, w: '1011' }], [T('ends with ab (NFA)', 'ab で終わる（NFA）'), { t: AUTO_EX().nfa, w: 'abab' }], ['a*b* (ε)', { t: AUTO_EX().eps, w: 'aab' }]
+        [T('1s a multiple of 3', '1 の数が 3 の倍数'), { t: AUTO_EX().three, w: '1011' }], [T('ends with ab (NFA)', 'ab で終わる（NFA）'), { t: AUTO_EX().nfa, w: 'abab' }], ['a*b* (ε)', { t: AUTO_EX().eps, w: 'aab' }],
+        [T('Vending machine', '自動販売機'), { t: AUTO_EX().vend, w: 'coin50 coin100 push' }], [T('Login screen', 'ログイン画面'), { t: AUTO_EX().login, w: 'login fail login ok logout' }]
       ], (v) => { inT.value = v.t; word = v.w; p.autoPos = new Map(); run(); }), rT, msg, out, hint));
       p.run = run;
     });
@@ -1622,7 +1734,7 @@
               fold(T('Taking the states away one by one (S → … → E)', '状態を 1 つずつ消す（S → … → E）'), false, table([T('Taken away', '消した状態'), T('S to E now', 'いまの S から E')], R.steps.map((x) => [x.q, x.rx || 'ε']))),
               fold(T('In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(R.rx)))));
           }
-          out.append(...extra, block(title, autoView(p, A1, { word: sv.word || '' })),
+          out.append(...extra, block(title, autoView(p, A1, { word: sv.word || '', noCheck: true })),
             A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', null, A); }));
           // the same language
           if (inB.value.trim()) {
@@ -1650,7 +1762,7 @@
   // Mealy "A 0/1 B" (input 0, output 1), "A -0/1-> B", "A 0 B 1" (state, input, next, output), "δ(A, 0) = B" with "λ(A, 0) = 1";
   // Moore "A 0 B" with "out A 1" (or "λ(A) = 1", or the states written A/1); or a table: a first line "state 0 1" (Moore: "state 0 1 out"),
   // then a row a state, its cells the next state and the output (B/1, B,1 or B1) or, for Moore, the next state (and the output last).
-  const MACH_MAXQ = 200, MACH_MAXS = 64, MACH_MAXO = 64, MACH_RUN = 500, MACH_ROWS = 200, DIA_MAXQ = 30;
+  const MACH_MAXQ = 200, MACH_MAXS = 64, MACH_MAXO = 64, MACH_RUN = 500, MACH_ROWS = 200;
   const MNAME = /^[\p{L}\p{N}_'’]+$/u;
   const NONE = ['−', '-', '—', '–', '∅', ''];
   function machParse(text) {
@@ -1747,7 +1859,6 @@
     return { kind: mealy ? 'mealy' : 'moore', K, S, O, d, mo, so, q0 };
   }
   // the inputs typed: one character each (spaces and commas between are left out), or words between spaces when an input is a word
-  const isWords = (list) => list.some((a) => Array.from(a).length > 1);
   const machInputs = (M, t) => (isWords(M.S) ? String(t).split(/[\s,]+/).filter(Boolean) : Array.from(String(t)).filter((c) => !/[\s,]/.test(c)));
   const machSep = (M) => (isWords(M.O) ? ' ' : '');
   // the run: the states (q(0) … q(n)) and the outputs (Mealy: one a transition; Moore: λ(q(0)) first, then one a state)
@@ -1838,12 +1949,6 @@
     }
     return { K: M.K, S: [], d, q0: M.q0, F: new Set(), sub: M.kind === 'moore' ? M.so : null };
   }
-  // names for code: the states as identifiers, each different
-  function codeIds(K, pre) {
-    const raw = K.map((q) => pre + q.replace(/[^A-Za-z0-9_]/g, '_'));
-    return new Set(raw).size === raw.length ? raw : K.map((q, i) => pre + i);
-  }
-  const chLit = (c) => "'" + (c === '\\' ? '\\\\' : c === "'" ? "\\'" : c) + "'";
   function machCode(M) {
     const mealy = M.kind === 'mealy', ids = codeIds(M.K, 'S_'), I = (q) => ids[M.K.indexOf(q)];
     const words = isWords(M.S) || isWords(M.O), sep = JSON.stringify(machSep(M));
@@ -1853,13 +1958,26 @@
     const eg = JSON.stringify(M.S.slice(0, 2));
     const py = 'NEXT = {\n' + nextT + '\n}\nOUT = {  # ' + (mealy ? 'Mealy: the output of each transition' : 'Moore: the output of each state') + '\n' + outT + '\n}\nSTART = ' + JSON.stringify(M.q0) + '\n\n' + (words ? '# inputs: a list, run(' + eg + ')\n' : '') + 'def run(inputs):\n    q = START\n    out = ' + (mealy ? '[]' : '[OUT[q]]') + '\n    for x in inputs:\n        if x not in NEXT[q]:\n            break  # no transition: the machine stops\n' + (mealy ? '        out.append(OUT[q][x])\n        q = NEXT[q][x]\n' : '        q = NEXT[q][x]\n        out.append(OUT[q])\n') + '    return ' + sep + '.join(out)';
     const js = 'const NEXT = {\n' + nextT + '\n};\nconst OUT = { // ' + (mealy ? 'Mealy: the output of each transition' : 'Moore: the output of each state') + '\n' + outT + '\n};\nconst START = ' + JSON.stringify(M.q0) + ';\n' + (words ? '// inputs: an array, run(' + eg + ')\n' : '') + 'function run(inputs) {\n  let q = START;\n  const out = ' + (mealy ? '[]' : '[OUT[q]]') + ';\n  for (const x of inputs) {\n    if (!(x in NEXT[q])) break; // no transition: the machine stops\n' + (mealy ? '    out.push(OUT[q][x]);\n    q = NEXT[q][x];\n' : '    q = NEXT[q][x];\n    out.push(OUT[q]);\n') + '  }\n  return out.join(' + sep + ');\n}';
-    // C and Java: a switch on the state, an if for each input
-    const branch = (q, a, ind, put, go) => ind + 'if (c == ' + chLit(a) + ') { ' + (mealy ? put(chLit(M.mo.get(q).get(a))) + ' ' : '') + 's = ' + I(M.d.get(q).get(a)) + '; ' + (mealy ? '' : put('OUT[s]') + ' ') + go + ' }';
-    const cCases = M.K.map((q) => '    case ' + I(q) + ':\n' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => branch(q, a, '      ', (v) => '*out++ = ' + v + ';', 'break;')).join('\n') + (M.S.some((a) => M.d.get(q).has(a)) ? '\n' : '') + '      goto stop;\n').join('');
-    const c = 'enum { ' + ids.map((x, i) => x + (i === 0 ? ' = 0' : '')).join(', ') + ' };\n' + (mealy ? '' : 'static const char OUT[] = { ' + M.K.map((q) => chLit(M.so.get(q))).join(', ') + ' };  /* the output of each state */\n') +
-      '/* the outputs into out, then \'\\0\' (out: room for strlen(in) + ' + (mealy ? '1' : '2') + ' chars) */\nvoid run(const char *in, char *out) {\n  int s = ' + I(M.q0) + ';\n' + (mealy ? '' : '  *out++ = OUT[s];\n') + '  for (; *in; in++) {\n    char c = *in;\n    switch (s) {\n' + cCases + '    default:\n      goto stop;\n    }\n  }\nstop:\n  *out = \'\\0\';\n}';
-    const jCases = M.K.map((q) => '      case ' + I(q) + ':\n' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => branch(q, a, '        ', (v) => 'out.append(' + v + ');', 'continue loop;')).join('\n') + (M.S.some((a) => M.d.get(q).has(a)) ? '\n' : '') + '        break loop;\n').join('');
-    const java = 'static String run(String in) {\n  final int ' + ids.map((x, i) => x + ' = ' + i).join(', ') + ';\n' + (mealy ? '' : '  final char[] OUT = { ' + M.K.map((q) => chLit(M.so.get(q))).join(', ') + ' };  // the output of each state\n') + '  int s = ' + I(M.q0) + ';\n  StringBuilder out = new StringBuilder();\n' + (mealy ? '' : '  out.append(OUT[s]);\n') + '  loop:\n  for (char c : in.toCharArray()) {\n    switch (s) {\n' + jCases + '      default:\n        break loop;\n    }\n  }\n  return out.toString();\n}';
+    // C and Java: an enum of the states and a switch on it, in it a switch on the input (a character, or the event of a word: an enum too)
+    const has = (q) => M.S.some((a) => M.d.get(q).has(a));
+    const strC = isWords(M.S) || !plainChars(M.S), strJ = isWords(M.S) || M.S.some((a) => a.length !== 1);
+    const oC = isWords(M.O) || !plainChars(M.O), oJ = isWords(M.O) || M.O.some((a) => a.length !== 1);
+    const eid = codeIds(M.S, 'EV_'), E = (a) => eid[M.S.indexOf(a)];
+    const strOut = strC || oC;
+    const cOut = (v) => (strOut ? 'out[k++] = ' + sLit(v) + ';' : '*out++ = ' + chLit(v) + ';'), cOutS = strOut ? 'out[k++] = OUT[s];' : '*out++ = OUT[s];';
+    const cIn = (q, ind) => has(q) ? ind + 'switch (' + (strC ? 'e' : 'c') + ') {\n' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => ind + 'case ' + (strC ? E(a) : chLit(a)) + ': ' + (mealy ? cOut(M.mo.get(q).get(a)) + ' ' : '') + 's = ' + I(M.d.get(q).get(a)) + ';' + (mealy ? '' : ' ' + cOutS) + ' break;').join('\n') + '\n' + ind + 'default: goto stop;\n' + ind + '}\n' : ind + 'goto stop;\n';
+    const cCases = M.K.map((q) => '    case ' + I(q) + ':\n' + cIn(q, '      ') + '      break;\n').join('');
+    const outArr = mealy ? '' : (strOut ? 'static const char *const OUT[] = { ' + M.K.map((q) => sLit(M.so.get(q))).join(', ') + ' };' : 'static const char OUT[] = { ' + M.K.map((q) => chLit(M.so.get(q))).join(', ') + ' };') + '  /* the output of each state */\n';
+    const evC = strC ? 'enum event { ' + eid.join(', ') + ', EV_NONE };\nstatic enum event event_of(const char *x) {\n' + M.S.map((a) => '  if (strcmp(x, ' + sLit(a) + ') == 0) return ' + E(a) + ';').join('\n') + '\n  return EV_NONE;\n}\n' : '';
+    const c = (strC || oC ? '#include <string.h>\n' : '') + 'enum state { ' + ids.join(', ') + ' };\n' + evC + outArr +
+      (strC || oC
+        ? '/* in: the inputs (' + (strC ? 'strings' : 'characters as strings') + '), n of them; the outputs into out (room for n + 1); returns how many */\nint run(const char *const in[], int n, const char *out[]) {\n  enum state s = ' + I(M.q0) + ';\n  int k = 0;\n' + (mealy ? '' : '  out[k++] = OUT[s];\n') + '  for (int i = 0; i < n; i++) {\n' + (strC ? '    enum event e = event_of(in[i]);\n' : '    char c = in[i][0];\n') + '    switch (s) {\n' + cCases + '    default:\n      goto stop;\n    }\n  }\nstop:\n  return k;\n}'
+        : '/* the outputs into out, then \'\\0\' (out: room for strlen(in) + ' + (mealy ? '1' : '2') + ' chars) */\nvoid run(const char *in, char *out) {\n  enum state s = ' + I(M.q0) + ';\n' + (mealy ? '' : '  *out++ = OUT[s];\n') + '  for (; *in; in++) {\n    char c = *in;\n    switch (s) {\n' + cCases + '    default:\n      goto stop;\n    }\n  }\nstop:\n  *out = \'\\0\';\n}');
+    const jOut = (v) => 'out.add(' + (oJ ? sLit(v) : 'String.valueOf(' + chLit(v) + ')') + ');';
+    const jIn = (q, ind) => has(q) ? ind + 'switch (' + (strJ ? 'e' : 'c') + ') {\n' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => ind + '  case ' + (strJ ? E(a) : chLit(a)) + ': ' + (mealy ? jOut(M.mo.get(q).get(a)) + ' ' : '') + 's = State.' + I(M.d.get(q).get(a)) + ';' + (mealy ? '' : ' out.add(OUT[s.ordinal()]);') + ' continue loop;').join('\n') + '\n' + ind + '  default: break loop;\n' + ind + '}\n' : ind + 'break loop;\n';
+    const jCases = M.K.map((q) => '      case ' + I(q) + ':\n' + jIn(q, '        ')).join('');
+    const java = 'enum State { ' + ids.join(', ') + ' }\n' + (strJ ? 'enum Event { ' + eid.join(', ') + ' }\nstatic Event event(String x) {\n  switch (x) {\n' + M.S.map((a) => '    case ' + sLit(a) + ': return Event.' + E(a) + ';').join('\n') + '\n    default: return null;\n  }\n}\n' : '') +
+      '// the outputs ' + (machSep(M) ? 'between spaces' : 'side by side') + ', run(' + (strJ ? M.S.slice(0, 2).map(sLit).join(', ') : sLit(M.S.slice(0, 2).join(''))) + ')\nstatic String run(' + (strJ ? 'String... in' : 'String in') + ') {\n' + (mealy ? '' : '  final String[] OUT = { ' + M.K.map((q) => sLit(M.so.get(q))).join(', ') + ' };  // the output of each state\n') + '  State s = State.' + I(M.q0) + ';\n  java.util.List<String> out = new java.util.ArrayList<>();\n' + (mealy ? '' : '  out.add(OUT[s.ordinal()]);\n') + '  loop:\n  for (' + (strJ ? 'String x : in' : 'char c : in.toCharArray()') + ') {\n' + (strJ ? '    Event e = event(x);\n    if (e == null) break;\n' : '') + '    switch (s) {\n' + jCases + '      default:\n        break loop;\n    }\n  }\n  return String.join(' + sep + ', out);\n}';
     // Verilog: the state in a register; the output by assign (Mealy: from the state and the input; Moore: from the state)
     const code = (list) => (list.every((x) => /^[0-9]$/.test(x)) ? { w: Math.max(1, Math.ceil(Math.log2(Math.max(...list.map(Number)) + 1))), v: (x) => Number(x), note: '' } : { w: Math.max(1, Math.ceil(Math.log2(list.length))), v: (x) => list.indexOf(x), note: list.map((x, i) => i + ' = ' + x).join(', ') });
     const sb = Math.max(1, Math.ceil(Math.log2(M.K.length))), ci = code(M.S), co = code(M.O);
@@ -1870,18 +1988,6 @@
       : M.K.filter((q) => co.v(M.so.get(q)) !== 0).map((q) => ['(state == ' + sv(q) + ')', M.so.get(q)]);
     const assign = !terms.length ? co.w + "'d0" : co.w === 1 && M.O.every((o) => /^[01]$/.test(o)) ? terms.map((t) => t[0]).join('\n                | ') : terms.map((t) => t[0] + ' ? ' + ov(t[1])).join('\n             : ') + '\n             : ' + co.w + "'d0";
     const v = '// ' + (mealy ? 'a Mealy machine' : 'a Moore machine') + '; the states: ' + M.K.map((q, i) => i + ' = ' + q).join(', ') + (ci.note ? '; the input: ' + ci.note : '') + (co.note ? '; the output: ' + co.note : '') + (zero === undefined && terms.length ? '; 0: none' : '') + '\nmodule ' + (mealy ? 'mealy' : 'moore') + '(input clk, input rst, input [' + (ci.w - 1) + ':0] in, output [' + (co.w - 1) + ':0] out);\n  reg [' + (sb - 1) + ':0] state;\n  always @(posedge clk) begin\n    if (rst) state <= ' + sv(M.q0) + ';\n    else case (state)\n' + vcase + '\n      default: state <= state;\n    endcase\n  end\n  assign out = ' + assign + ';\nendmodule';
-    if (words) {
-      // the inputs and the outputs are words: strings (strcmp in C, equals in Java)
-      const sLit = (x) => JSON.stringify(x);
-      const wb = (q, a, ind, put, go) => ind + (put === 'c' ? 'if (strcmp(x, ' + sLit(a) + ') == 0) { ' : 'if (x.equals(' + sLit(a) + ')) { ') + (mealy ? (put === 'c' ? 'out[k++] = ' : 'out.add(') + sLit(M.mo.get(q).get(a)) + (put === 'c' ? '; ' : '); ') : '') + 's = ' + I(M.d.get(q).get(a)) + '; ' + (mealy ? '' : put === 'c' ? 'out[k++] = OUT[s]; ' : 'out.add(OUT[s]); ') + go + ' }';
-      const has = (q) => M.S.some((a) => M.d.get(q).has(a));
-      const cw = M.K.map((q) => '    case ' + I(q) + ':\n' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => wb(q, a, '      ', 'c', 'break;')).join('\n') + (has(q) ? '\n' : '') + '      goto stop;\n').join('');
-      const c2 = '#include <string.h>\nenum { ' + ids.map((x, i) => x + (i === 0 ? ' = 0' : '')).join(', ') + ' };\n' + (mealy ? '' : 'static const char *const OUT[] = { ' + M.K.map((q) => sLit(M.so.get(q))).join(', ') + ' };  /* the output of each state */\n') +
-        '/* the outputs into out (room for n + 1); returns how many */\nint run(const char *const in[], int n, const char *out[]) {\n  int s = ' + I(M.q0) + ', k = 0;\n' + (mealy ? '' : '  out[k++] = OUT[s];\n') + '  for (int i = 0; i < n; i++) {\n    const char *x = in[i];\n    switch (s) {\n' + cw + '    default:\n      goto stop;\n    }\n  }\nstop:\n  return k;\n}';
-      const jw = M.K.map((q) => '      case ' + I(q) + ':\n' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => wb(q, a, '        ', 'j', 'continue loop;')).join('\n') + (has(q) ? '\n' : '') + '        break loop;\n').join('');
-      const j2 = '// the outputs between spaces, run(' + M.S.slice(0, 2).map(sLit).join(', ') + ')\nstatic String run(String... in) {\n  final int ' + ids.map((x, i) => x + ' = ' + i).join(', ') + ';\n' + (mealy ? '' : '  final String[] OUT = { ' + M.K.map((q) => sLit(M.so.get(q))).join(', ') + ' };  // the output of each state\n') + '  int s = ' + I(M.q0) + ';\n  java.util.List<String> out = new java.util.ArrayList<>();\n' + (mealy ? '' : '  out.add(OUT[s]);\n') + '  loop:\n  for (String x : in) {\n    switch (s) {\n' + jw + '      default:\n        break loop;\n    }\n  }\n  return String.join(' + sep + ', out);\n}';
-      return [['py', 'Python', py], ['js', 'JavaScript', js], ['c', 'C', c2], ['java', 'Java', j2], ['v', 'Verilog', v]];
-    }
     return [['py', 'Python', py], ['js', 'JavaScript', js], ['c', 'C', c], ['java', 'Java', java], ['v', 'Verilog', v]];
   }
   window.QIT._.mach = { machParse, machRun, machInputs, machSep, mealyToMoore, mooreToMealy, machText, machDef, machCode, machJoin };
@@ -1904,7 +2010,7 @@
       el('div', { class: 'it-note', text: mealy ? T('→: the start state. On each arrow, input/output (1/0: the input 1 gives the output 0). A state can be moved with a finger.', '→ が初期状態。矢印に「入力/出力」（1/0 は入力 1 で出力 0）。状態の円は指で動かせます。') : T('→: the start state. In each state, its output (/0). On each arrow, the input. A state can be moved with a finger.', '→ が初期状態。円の中に状態の出力（/0）、矢印に入力。状態の円は指で動かせます。') }));
     const join = machJoin(M);
     const ex = M.K.length && M.S.length && M.d.get(M.K[0]).size ? (() => { const a = M.S.find((x) => M.d.get(M.K[0]).has(x)); return mealy ? join(M.d.get(M.K[0]).get(a), M.mo.get(M.K[0]).get(a)) : ''; })() : '';
-    wrap.append(block(T('State transition table', '状態遷移表'), table(def.head, def.rows),
+    wrap.append(block(T('State transition table', '状態遷移表'), table(def.head, def.rows.map((r) => r.map((c, i) => (i > 0 && c === '−' ? { text: '−', class: 'it-miss', title: T('No transition', '遷移なし') } : c)))),
       el('div', { class: 'it-note', text: mealy ? TF('Each cell: the next state and the output ({0}).', 'マスは次の状態と出力（{0}）。', ex) + (missing ? ' ' + T('−: no transition (the machine stops).', '−：遷移なし（そこで止まります）。') : '') : T('The cells: the next state; the last column: the output of the state.', 'マスは次の状態、最後の列は状態の出力。') + (missing ? ' ' + T('−: no transition (the machine stops).', '−：遷移なし（そこで止まります）。') : '') }),
       fold(T('Next states δ and outputs λ apart', '次の状態 δ と出力 λ を分けた表'), false, table(def.dHead, def.dRows), table(def.lHead, def.lRows))));
     // the run on an input string: the input tape, the output tape, the table of the states
@@ -1955,6 +2061,9 @@
     k = 1e9;
     show();
     wrap.append(block(T('Run on an input string', '入力の列で動かす'), rw, tapeI, tapeO, ctl, res, outV, el('h4', { class: 'it-h4', text: T('The states, one step a row', '状態の表（1 手 1 行）') }), trace));
+    // the check of the specification and the tests passing every transition, with the outputs they should give
+    const next1 = (q, a) => M.d.get(q).get(a);
+    wrap.append(specBlock(specCheck(M.K, M.S, (q, a) => (M.d.get(q).has(a) ? [M.d.get(q).get(a)] : []), M.q0, null, false), M.q0, coverTests(M.K, M.S, next1, M.q0), machSep(M), (ev) => machRun(M, ev).outs.join(machSep(M) || ' ')));
     // the other kind of machine, with the same outputs
     const N = mealy ? mealyToMoore(M) : mooreToMealy(M);
     const nd = machDef(N);
@@ -1968,7 +2077,9 @@
   const MACH_EX = () => ({
     mealy: '# ' + T('the output is 1 when the last two inputs are 1', '直前の 2 つの入力が 1 のとき出力 1') + '\nstart A\nA 0/0 A\nA 1/0 B\nB 0/0 A\nB 1/1 B',
     moore: '# ' + T('the output is 1 while the number of 1s is odd', '1 の数が奇数の間は出力 1') + '\nstart E\nout E 0\nout O 1\nE 0 E\nE 1 O\nO 0 O\nO 1 E',
-    twos: '# ' + T('the two’s complement, the lowest bit first:', '2 の補数（下の桁から）：') + '\n# ' + T('the bits up to the first 1 as they are, then each bit turned over', '最初の 1 まではそのまま、そのあとは各ビットを反転') + '\nstate 0 1\nA A0 B1\nB B1 B0'
+    twos: '# ' + T('the two’s complement, the lowest bit first:', '2 の補数（下の桁から）：') + '\n# ' + T('the bits up to the first 1 as they are, then each bit turned over', '最初の 1 まではそのまま、そのあとは各ビットを反転') + '\nstate 0 1\nA A0 B1\nB B1 B0',
+    light: '# ' + T('a traffic light with a button for walkers (Moore: the lamps of each state)', '歩行者ボタンつきの信号機（ムーア型：状態ごとの灯火）') + '\nstart green\nout green go\nout yellow slow\nout red stop\nout walk walk\ngreen button yellow\ngreen timer green\nyellow timer red\nred timer walk\nwalk timer green',
+    screen: '# ' + T('a login screen (Mealy: what is shown on each event)', 'ログイン画面（ミーリー型：イベントごとの表示）') + '\nstart idle\nidle login/ask auth\nauth ok/show home\nauth fail/beep idle\nauth timeout/beep idle\nhome logout/bye idle'
   });
   tools.machines = function () {
     const p = toolPanel('machines', T('Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), (p) => {
@@ -1989,7 +2100,8 @@
       inT.addEventListener('input', () => { p.machPos = new Map(); run(); });
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
         [T('Mealy: two 1s in a row', 'ミーリー型：1 が 2 つ続く'), { t: MACH_EX().mealy, w: '0110111' }], [T('Moore: odd number of 1s', 'ムーア型：1 の数が奇数'), { t: MACH_EX().moore, w: '1101' }],
-        [T('Table: two’s complement', '表：2 の補数'), { t: MACH_EX().twos, w: '01100' }]
+        [T('Table: two’s complement', '表：2 の補数'), { t: MACH_EX().twos, w: '01100' }], [T('Traffic light', '信号機'), { t: MACH_EX().light, w: 'timer button timer timer timer' }],
+        [T('Login screen', 'ログイン画面'), { t: MACH_EX().screen, w: 'login fail login ok logout' }]
       ], (v) => { inT.value = v.t; word = v.w; p.machPos = new Map(); run(); }), rT, msg, out, hint));
       p.run = run;
     });
