@@ -11556,10 +11556,18 @@
     }
     return rows;
   }
+  // ((2.0.0, found by the full suite f200a: the search for buttons that do nothing, DB118) "Tap two points" (and "Measure ▾", which starts it)
+  // showed nothing when the graph or the line of help was out of sight (the line already said "Tap point A"): the graph comes into sight
+  // and the message says what to tap; the answer comes into sight when it is there
+  function measBegin(canvas, msg) {
+    if (canvas) { const r = canvas.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) canvas.scrollIntoView({ block: 'nearest' }); }
+    toast(msg, 2600);
+  }
+  const measSeen = (box) => { const r = box.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) box.scrollIntoView({ block: 'nearest' }); };
   function buildMeasure2d() {
     const out = el('div', { class: 'area-cross meas-out', 'aria-live': 'polite' });
     const info = el('div', { class: 'meas-info' });
-    const go = tapButton({ class: 'btn', text: tr('Tap two points', '2 点をタップ') }, () => { P.meas = { pts: [] }; info.textContent = tr('Tap point A on the graph (a line or anywhere)', 'グラフの上の点 A をタップ（線の上でも、どこでも）'); out.textContent = ''; draw(); });
+    const go = tapButton({ class: 'btn', text: tr('Tap two points', '2 点をタップ') }, () => { P.meas = { pts: [] }; info.textContent = tr('Tap point A on the graph (a line or anywhere)', 'グラフの上の点 A をタップ（線の上でも、どこでも）'); measBegin(P.canvas, info.textContent); out.textContent = ''; draw(); });
     const clr = tapButton({ class: 'btn', text: tr('Clear', '消す') }, () => { P.meas = null; info.textContent = ''; out.textContent = ''; draw(); });
     const box = el('div', { class: 'area-box' }, el('div', { class: 'calc-btns' }, go, clr), info, out,
       el('div', { class: 'form-hint', text: tr('On a line, the point is on the line: its x is made round for the view and its y is worked out exactly. The answers are worked out by the engine: = exact, ≈ rounded. Lengths of curves and areas: “Area and length”.', '線の近くをタップすると線の上の点になり、x は表示に合わせて丸め、y は正確に計算します。答えはエンジンで計算します（= は正確、≈ は丸めた値）。曲線の長さと面積は「面積・長さ」で。') }));
@@ -11593,6 +11601,7 @@
       U.out.textContent = '';
       for (const [name, expr, val] of rows) U.out.append(el('div', { class: 'meas-row' }, el('span', { class: 'meas-n', text: name + ' ' }), el('span', { class: 'meas-v', text: val || '—' }),
         expr ? tapButton({ class: 'chip meas-use', text: tr('Into the history', '履歴へ'), 'aria-label': name + ': ' + tr('into the history', '履歴へ') }, () => { closePanel(); commit(toDisplay(expr)); }) : null));
+      measSeen(U.out);
     }
     return true;
   }
@@ -20574,7 +20583,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // tap: the grid point nearest to the finger; among close ones, the one in front
   function buildMeasure3d() {
     const out = el('div', { class: 'area-cross meas-out', 'aria-live': 'polite' }), info = el('div', { class: 'meas-info' });
-    const go = tapButton({ class: 'btn', text: tr('Tap two points', '2 点をタップ') }, () => { Q3.meas = { pts: [] }; info.textContent = tr('Tap point A on a surface', '面の上の点 A をタップ'); out.textContent = ''; draw3d(); });
+    const go = tapButton({ class: 'btn', text: tr('Tap two points', '2 点をタップ') }, () => { Q3.meas = { pts: [] }; info.textContent = tr('Tap point A on a surface', '面の上の点 A をタップ'); out.textContent = ''; draw3d(); measBegin(Q3.canvas, info.textContent); });
     const clr = tapButton({ class: 'btn', text: tr('Clear', '消す') }, () => { Q3.meas = null; info.textContent = ''; out.textContent = ''; draw3d(); });
     const box = el('div', { class: 'area-box' }, el('div', { class: 'calc-btns' }, go, clr), info, out,
       el('div', { class: 'form-hint', text: tr('A point is on the surface tapped: x and y are made round for the grid, z is worked out exactly. The distance by the engine: = exact, ≈ rounded.', '点はタップした面の上：x と y は格子に合わせて丸め、z は正確に計算します。距離はエンジンで計算します（= は正確、≈ は丸めた値）。') }));
@@ -20603,6 +20612,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       U.out.textContent = '';
       for (const [name, expr, val] of rows) U.out.append(el('div', { class: 'meas-row' }, el('span', { class: 'meas-n', text: name + ' ' }), el('span', { class: 'meas-v', text: val || '—' }),
         tapButton({ class: 'chip meas-use', text: tr('Into the history', '履歴へ'), 'aria-label': name + ': ' + tr('into the history', '履歴へ') }, () => { closePanel(); commit(toDisplay(expr)); })));
+      measSeen(U.out);
     }
   }
   function pick3d(clientX, clientY) {
