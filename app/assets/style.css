@@ -3297,3 +3297,21 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-dt-c { fill: var(--surface-2); stroke: var(--text); stroke-width: 1.5; }
 .it-dt-f { fill: var(--muted); }
 .it-dt-v { fill: var(--accent); font-weight: 700; font-size: 11px; }
+/* (item 21) the clock of mod n, the sieve, the avalanche of SHA-256 */
+.it-clock { display: block; font: 12px system-ui, sans-serif; }
+.it-ck-r { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.it-ck-d { fill: var(--surface-2); stroke: var(--line); }
+.it-ck-d.on { fill: var(--accent); stroke: var(--accent); }
+.it-ck-t { fill: var(--text); font-weight: 600; }
+.it-ck-t.on { fill: #fff; }
+.it-sieve { display: block; font: 11px system-ui, sans-serif; }
+.it-sv-c { fill: var(--surface-2); stroke: none; }
+.it-sv-c.p { fill: var(--accent); }
+.it-sv-c.one { fill: none; stroke: var(--line); }
+.it-sv-c.x0 { fill: #e3f2fd; } .it-sv-c.x1 { fill: #e8f5e9; } .it-sv-c.x2 { fill: #fff3e0; } .it-sv-c.x3 { fill: #f3e5f5; } .it-sv-c.x4 { fill: #fce4ec; } .it-sv-c.x5 { fill: #eceff1; }
+:root.dark .it-sv-c.x0 { fill: #17324a; } :root.dark .it-sv-c.x1 { fill: #1b3a1f; } :root.dark .it-sv-c.x2 { fill: #3e2a12; } :root.dark .it-sv-c.x3 { fill: #33213a; } :root.dark .it-sv-c.x4 { fill: #3a1f2a; } :root.dark .it-sv-c.x5 { fill: #263238; }
+.it-sv-t { fill: var(--muted); }
+.it-sv-t.p { fill: #fff; font-weight: 700; }
+.it-avl { display: block; }
+.it-avl-c { fill: var(--surface-2); stroke: var(--line); stroke-width: .5; }
+.it-avl-c.d { fill: #f4511e; stroke: none; }
