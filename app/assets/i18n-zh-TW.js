@@ -2,6 +2,10 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.0, 0-C) the table of values: a row that took too long, an expression with another letter
+    "It took too long, so it was stopped": "花費時間太長，已停止",
+    "(“…”: {0} rows took too long, so they were stopped)": "（「…」：{0} 列花費時間太長，已停止）",
+    "Use an expression in x only": "請只用含 x 的式子",
     // (2.0.0, 0-B) the note under an answer made from a line worked out with fewer digits
     "{0} was worked out with {1} digits, so the answer is right to about {2} digits": "{0} 是以 {1} 位數計算的值，所以結果約正確到 {2} 位",
     // (2.0.0, 0-A-2) a value of the RPN stack that cannot be used without its line

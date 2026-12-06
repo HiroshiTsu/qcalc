@@ -6266,7 +6266,8 @@
     const r = await Bridge.send('calc', { expr: `(${f}) where x = (${x})`, opts: engineOpts(), timeout: 4000 });
     const msgs = (r && r.messages) || [];
     const t = r && r.ok ? String(r.result || '') : '';
-    if (!t || r.timeout || msgs.some((m) => m.type === 'error' || /division by zero|undefined/i.test(m.text || '')) || /∞|undefined|nan|\/ 0\b/i.test(t) ||
+    if (r && r.timeout) return { none: true, slow: true }; // ((2.0.0, 0-C) "…": it took too long, not "—" (no real value))
+    if (!t || msgs.some((m) => m.type === 'error' || /division by zero|undefined/i.test(m.text || '')) || /∞|undefined|nan|\/ 0\b/i.test(t) ||
       /(^|[^\p{L}_])i($|[^\p{L}_])/u.test(t) || /(^|[^\p{L}_])x($|[^\p{L}_])/u.test(t)) return { none: true };
     const shown = resultText(r).replace(/^= /, '');
     const plain = (v) => ungroupText(displayText(v)).trim();
@@ -6338,6 +6339,8 @@
         msg.textContent = ''; status.textContent = '';
         const f = normalizeExpr(inF.value);
         if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !/(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(f)) { msg.textContent = tr('Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        // ((2.0.0, 0-C) another letter (x*y): the table is of x only; until then each row was "—" or "−5 y" without a word)
+        if (/(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         const X = await vtXs(toInternal(inA.value).trim(), toInternal(inB.value).trim(), toInternal(inS.value).trim());
         if (!live()) return;
         if (X.msg) { msg.textContent = X.msg; if (X.bad && p.in[X.bad]) p.in[X.bad].setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
@@ -6358,10 +6361,13 @@
           if (!live()) return;
           const row = { x: X.xs[i], x0: X.exact ? X.xs[i] : String(xNum), xNum, xCopy, v };
           p.rows.push(row);
+          const slowT = tr('It took too long, so it was stopped', '時間がかかるので止めました');
           tbody.append(el('tr', {}, el('td', { text: xShown }),
-            v.none ? el('td', { class: 'vt-none', text: '—', title: tr('no real value', '実数の値なし'), 'aria-label': tr('no real value', '実数の値なし') }) : el('td', { text: v.shown })));
+            v.slow ? el('td', { class: 'vt-none vt-slow', text: '…', title: slowT, 'aria-label': slowT })
+              : v.none ? el('td', { class: 'vt-none', text: '—', title: tr('no real value', '実数の値なし'), 'aria-label': tr('no real value', '実数の値なし') }) : el('td', { text: v.shown })));
         }
-        status.textContent = trf('{0} rows', '{0} 行', X.xs.length);
+        const slow = p.rows.filter((r) => r.v.slow).length;
+        status.textContent = trf('{0} rows', '{0} 行', X.xs.length) + (slow ? tr(' ', '') + trf('(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は時間がかかるので止めました）', slow) : '');
         btns.hidden = false;
       }, 350);
       p.run = run;

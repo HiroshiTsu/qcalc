@@ -13,6 +13,10 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (2.0.0, 0-C) the table of values: a row that took too long, an expression with another letter
+    "It took too long, so it was stopped": "Tardaba demasiado y se detuvo",
+    "(“…”: {0} rows took too long, so they were stopped)": "(«…»: {0} filas tardaban demasiado y se detuvieron)",
+    "Use an expression in x only": "Usa una expresión solo en x",
     // (2.0.0, 0-B) the note under an answer made from a line worked out with fewer digits
     "{0} was worked out with {1} digits, so the answer is right to about {2} digits": "{0} se calculó con {1} dígitos, así que el resultado es correcto hasta unos {2} dígitos",
     // (2.0.0, 0-A-2) a value of the RPN stack that cannot be used without its line

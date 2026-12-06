@@ -1,6 +1,10 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (2.0.0, 0-C) the table of values: a row that took too long, an expression with another letter
+    "It took too long, so it was stopped": "C’était trop long, le calcul a été arrêté",
+    "(“…”: {0} rows took too long, so they were stopped)": "(« … » : {0} lignes étaient trop longues et ont été arrêtées)",
+    "Use an expression in x only": "Utilisez une expression en x seulement",
     // (2.0.0, 0-B) the note under an answer made from a line worked out with fewer digits
     "{0} was worked out with {1} digits, so the answer is right to about {2} digits": "{0} a été calculé avec {1} chiffres, donc le résultat est juste à environ {2} chiffres",
     // (2.0.0, 0-A-2) a value of the RPN stack that cannot be used without its line
