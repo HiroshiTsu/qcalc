@@ -13,6 +13,16 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
+    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer": "TI e computación (gratis): 27 herramientas, desde conjuntos, lógica y autómatas hasta subredes, colas y diseño de pruebas, con diagramas enlazados con la respuesta",
+    "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "Planos y modelos CAD (QCalc Pro, se prueba una vez gratis): DXF, SVG, STL, OBJ, PLY, STEP e IGES, con cortes y mediciones",
+    "AR measuring (free for now): a distance, a height, the area of a floor and a box with its volume, with the camera of a phone that supports ARCore": "Medición AR (gratis por ahora): una distancia, una altura, la superficie de un suelo y una caja con su volumen, con la cámara de un teléfono compatible con ARCore",
+    "A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs": "Una regla y un transportador en la pantalla, y medir entre puntos en las gráficas 2D y 3D",
+    "More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures": "Más pasos del cálculo (fracciones, polinomios, integrales), una tabla de valores bajo una respuesta con x, Copiar como LaTeX y respuestas compartidas como imágenes",
+    "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "Teclas de programador (gratis): AND, OR, XOR, NOT y desplazamientos en base 16, 10, 8 y 2; y RPN (QCalc Pro)",
+    "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "Italiano, Português (Brasil) y Bahasa Indonesia, con la coma decimal; el manual en diez idiomas",
+    "What is new in 2.0 (user manual) ›": "Novedades de 2.0 (manual) ›",
+    "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "Abrir archivos DXF, SVG, STL, OBJ, PLY, STEP e IGES: capas, 3D, cortes, mediciones",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Privacidad</b><br>QCalc en sí no recopila datos personales y no envía nada a ninguna parte. Solo cuando usas la medición AR, Google Play Services for AR trata datos según la Política de Privacidad de Google (abajo). QCalc usa internet solo para descargar tipos de cambio (de tres fuentes, como el Banco Central Europeo), y tampoco entonces envía información sobre ti. El historial y los ajustes se guardan en tu dispositivo y nunca se envían al desarrollador.",
     // 2.0.0 group 6: the edge of a model (CAD), not of a graph
@@ -220,7 +230,6 @@
     "Where the cut is": "Posición del corte",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "Planos y modelos CAD",
-    "Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring": "Abrir archivos DXF, SVG, STL, OBJ y PLY: capas, 3D, cortes, medición",
     "The drawing": "El plano",
     "This DXF is binary: save it again as an ASCII DXF": "Este DXF es binario: guárdelo de nuevo como DXF ASCII",
     "This DXF could not be read (a broken file?)": "No se pudo leer este DXF (¿archivo dañado?)",
@@ -3767,13 +3776,6 @@
     // (1.22.0, 7) the line of RPN in the Pro sheet
     "Calculate with ENTER and a stack, as on the calculators of engineers": "Calcula con ENTER y una pila, como en las calculadoras de los ingenieros",
     // (1.22.0) the card of what is new
-    "More steps of the working: fractions, expanding and factoring polynomials, and integrals (substitution, by parts), each line checked by the engine": "Más pasos del cálculo: fracciones, desarrollar y factorizar polinomios, e integrales (sustitución, por partes); el motor comprueba cada línea",
-    "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "Una tabla de valores bajo un resultado con x: cópiala, dibújala como puntos o envíala a la estadística; y «Copiar como LaTeX» en el ⋯ de una línea",
-    "Programmer keys (free): AND, OR, XOR, NOT and shifts, the answer in 16, 10, 8 and 2 with its bits": "Teclas para programadores (gratis): AND, OR, XOR, NOT y desplazamientos; el resultado en base 16, 10, 8 y 2 con sus bits",
-    "RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field": "RPN (QCalc Pro): números a una pila con ENTER, con la pila X, Y, Z, T sobre el campo de entrada",
-    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (at first as before: off with QCalc Pro)": "Resultados y tablas compartidos como imágenes. El pequeño «QCalc» en la esquina de las imágenes es ahora un ajuste para todos (al inicio, como antes: desactivado con QCalc Pro)",
-    "Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma": "Português (Brasil), Bahasa Indonesia e Italiano, con coma decimal",
-    "What is new in 1.22 (user manual) ›": "Novedades de 1.22 (manual) ›",
     // (1.22.0, 8) more steps: fractions, expanding and factoring, integrals
     "The expression": "La expresión",
     "Reduce: divide the numerator and the denominator by {0}": "Simplifica: divide el numerador y el denominador entre {0}",

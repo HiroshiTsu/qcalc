@@ -23395,7 +23395,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.22.0, the owner's request of 12-05: the steps of fractions, polynomials and integrals; the table of values and Copy as LaTeX; the
   // programmer keys; RPN (Pro); the pictures shared, with the small "QCalc" now a setting for everyone; three more languages. The natural
   // display on at first is for new phones only, so it is not on the card, which is for those who used an earlier version)
-  const NEWS_VERSION = '1.22';
+  // (2.0.0, group 6) the card of 2.0, for those who used 1.21.1 or earlier: 1.22.0 went to no one, so the card has the new things of 2.0
+  // (IT and computing, CAD, AR measuring, the ruler and measuring on the graphs) and the main ones of 1.22 (the steps and the table of
+  // values, the programmer keys and RPN, the three languages). The natural display on at first is for new phones only: not on the card
+  const NEWS_VERSION = '2.0';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -23405,23 +23408,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
+    ['💻', tr('IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer',
+      'IT・情報（無料）：集合・論理・オートマトンからサブネット・待ち行列・テスト設計まで 27 の道具。答えと図がつながります'), () => openITIndex()],
+    // (the CAD tool can be tried once only: its button opens its section of the manual, so that a look does not spend the trial)
+    ['🗂', tr('CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured',
+      'CAD の図面とモデル（QCalc Pro、1 回は無料で試せます）：DXF・SVG・STL・OBJ・PLY・STEP・IGES を開いて、断面と計測'),
+      () => openManual('cad'), tr('How to use ›', '使い方 ›')],
+    ['📷', tr('AR measuring (free for now): a distance, a height, the area of a floor and a box with its volume, with the camera of a phone that supports ARCore',
+      'AR 計測（今は無料）：ARCore に対応したスマホのカメラで、距離・高さ・床の面積・箱の体積を測ります'), () => openAR()],
+    ['📏', tr('A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs',
+      '画面の定規と分度器、2D・3D のグラフの上での計測'), () => openIT('ruler')],
     // (Try it: an integral worked out, then its steps)
-    ['🪜', tr('More steps of the working: fractions, expanding and factoring polynomials, and integrals (substitution, by parts), each line checked by the engine',
-      '途中式が増えました：分数、多項式の展開と因数分解、積分（置換・部分積分）。どの行もエンジンで確かめます'),
+    ['🪜', tr('More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures',
+      '途中式が増えました（分数・多項式・積分）。x の式の答えの下に値の表、LaTeX でコピー、答えを画像で共有'),
       async () => { setExpr('integrate(sin(3x + 1))'); focusExpr(); await commit(); const h = history[history.length - 1]; if (h && /^integrate\(/.test(h.expr)) openSteps(h); }],
-    // (Try it: an answer with x, then its table)
-    ['📋', tr('A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line',
-      'x の式の答えの下に値の表：コピー・グラフに点で描く・統計へ。行の ⋯ には「LaTeX でコピー」'),
-      async () => { setExpr('x^2 − 2x'); focusExpr(); await commit(); const h = history[history.length - 1], fx = h && functionOfX(h); if (fx) openValueTable(fx); }],
-    ['⌗', tr('Programmer keys (free): AND, OR, XOR, NOT and shifts, the answer in 16, 10, 8 and 2 with its bits',
-      'プログラマー向けのキー（無料）：AND・OR・XOR・NOT・シフト。答えを 16・10・8・2 進とビットで'), () => openProgKeys()],
-    ['⏎', tr('RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field',
-      'RPN（QCalc Pro）：ENTER で数をスタックに。入力欄の上にスタック X・Y・Z・T'), () => openSettingAt('rpn'), tr('Settings', '設定')],
-    // (with QCalc Pro the pictures had no mark until 1.21: said, with the setting, which starts as before (12-06: off with Pro))
-    ['🖼', tr('Answers and tables shared as pictures. The small "QCalc" in the corner of the pictures is a setting for everyone now (at first as before: off with QCalc Pro)',
-      '答えと表も画像で共有できます。画像の隅の小さな「QCalc」は、だれでも設定で消せるようになりました（初めは今までどおりで、QCalc Pro ならオフ）'), () => openSettingAt('share_mark'), tr('Settings', '設定')],
-    ['🌐', tr('Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma', 'ポルトガル語（ブラジル）・インドネシア語・イタリア語に対応しました（小数点は「,」）'),
-      () => openSettingAt('lang'), tr('Language', '言語')]
+    ['⌗', tr('Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)',
+      'プログラマー向けのキー（無料）：AND・OR・XOR・NOT・シフトを 16・10・8・2 進で。RPN（QCalc Pro）も'), () => openProgKeys()],
+    ['🌐', tr('Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages',
+      'イタリア語・ポルトガル語（ブラジル）・インドネシア語に対応（小数点は「,」）。説明書は 10 言語に'), () => openSettingAt('lang'), tr('Language', '言語')]
   ].filter(Boolean);
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
@@ -23439,7 +23443,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: btn || tr('Try it', '試す'), 'aria-label': (btn || tr('Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 1.22 (user manual) ›', '1.22 の新しい機能（説明書）›') }, () => openManual('new-1-22'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 2.0 (user manual) ›', '2.0 の新しい機能（説明書）›') }, () => openManual('new-2-0'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)
@@ -26752,8 +26756,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // 1.12.0 (D2, QCalc Pro): a solid from a measured profile
     // (2.0.0, group 4) CAD drawings and models
     // ((2.0.0, items 28–31) its gate is the tool's own: QCalc Pro, tried once for free (cadOk); the key 'cad_tool' is not a gate)
-    ['cad', 'geo', '🗂', tr('CAD drawings and models', 'CAD の図面とモデル'), tr('Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring', 'DXF・SVG・STL・OBJ・PLY を開く：レイヤー、3D、断面、計測'),
-      'cad dxf svg stl obj ply mesh model 3d drawing drawings plan blueprint layer layers units insunits autocad librecad jw_cad inkscape fusion freecad blender 3d printer vector open file measure measuring distance diameter hole area volume weight section cut 図面 製図 CAD レイヤー 単位 ベクター ファイルを開く 3D モデル メッシュ 3D プリンター 計測 寸法 距離 直径 穴 面積 体積 重さ 断面',
+    ['cad', 'geo', '🗂', tr('CAD drawings and models', 'CAD の図面とモデル'), tr('Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring', 'DXF・SVG・STL・OBJ・PLY・STEP・IGES を開く：レイヤー、3D、断面、計測'),
+      'cad dxf svg stl obj ply step stp iges igs mesh model 3d drawing drawings plan blueprint layer layers units insunits autocad librecad jw_cad inkscape fusion freecad blender 3d printer vector open file measure measuring distance diameter hole area volume weight section cut 図面 製図 CAD レイヤー 単位 ベクター ファイルを開く 3D モデル メッシュ 3D プリンター 計測 寸法 距離 直径 穴 面積 体積 重さ 断面',
       () => openCAD(), 'cad_tool'],
     // ((2.0.0, item 33) AR measuring with the camera (ARCore): free (floors and boxes: 'ar_work', free for now)
     ['ar', 'geo', '📷', tr('AR measuring (camera)', 'AR 計測（カメラ）'), tr('Distance, height, floor area and boxes (volume, weight) with the camera', 'カメラで距離・高さ・床の面積・箱（体積・重さ）を測る'),

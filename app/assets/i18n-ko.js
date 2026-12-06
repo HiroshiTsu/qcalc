@@ -1,6 +1,16 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
+    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer": "IT·정보(무료): 집합·논리·오토마타부터 서브넷·대기행렬·테스트 설계까지 27가지 도구. 답과 그림이 연결됩니다",
+    "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "CAD 도면과 모델(QCalc Pro, 한 번 무료 체험): DXF·SVG·STL·OBJ·PLY·STEP·IGES를 열어 단면과 측정",
+    "AR measuring (free for now): a distance, a height, the area of a floor and a box with its volume, with the camera of a phone that supports ARCore": "AR 측정(지금은 무료): ARCore를 지원하는 휴대폰의 카메라로 거리·높이·바닥 면적·상자의 부피를 잽니다",
+    "A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs": "화면의 자와 각도기, 그리고 2D·3D 그래프 위의 점 사이 측정",
+    "More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures": "풀이 과정이 늘었습니다(분수·다항식·적분). x가 있는 답 아래의 값의 표, LaTeX로 복사, 답을 그림으로 공유",
+    "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "프로그래머용 키(무료): AND·OR·XOR·NOT·시프트를 16·10·8·2진법으로. RPN(QCalc Pro)도",
+    "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "Italiano·Português (Brasil)·Bahasa Indonesia 지원(소수점은 「,」). 사용 설명서는 10개 언어로",
+    "What is new in 2.0 (user manual) ›": "2.0의 새 기능(사용 설명서) ›",
+    "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "DXF·SVG·STL·OBJ·PLY·STEP·IGES 파일 열기: 레이어, 3D, 단면, 측정",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>개인정보 보호</b><br>QCalc 자체는 개인정보를 수집하지 않으며 어디에도 아무것도 보내지 않습니다. AR 측정을 사용할 때만 Google Play Services for AR이 Google 개인정보처리방침에 따라 데이터를 처리합니다(아래). QCalc는 환율을 내려받을 때(유럽중앙은행 등 세 곳에서)만 인터넷을 사용하며, 그때도 사용자에 관한 정보는 보내지 않습니다. 계산 기록과 설정은 기기에 저장되며 개발자에게 보내지 않습니다.",
     // 2.0.0 group 6: the edge of a model (CAD), not of a graph
@@ -208,7 +218,6 @@
     "Where the cut is": "자르는 위치",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "CAD 도면과 모델",
-    "Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring": "DXF·SVG·STL·OBJ·PLY 파일 열기: 레이어, 3D, 단면, 계측",
     "The drawing": "도면",
     "This DXF is binary: save it again as an ASCII DXF": "바이너리 형식의 DXF입니다. ASCII 형식의 DXF로 다시 저장하세요",
     "This DXF could not be read (a broken file?)": "이 DXF는 읽을 수 없었습니다(손상된 파일?)",
@@ -3755,13 +3764,6 @@
     // (1.22.0, 7) the line of RPN in the Pro sheet
     "Calculate with ENTER and a stack, as on the calculators of engineers": "엔지니어의 계산기처럼 ENTER와 스택으로 계산할 수 있습니다",
     // (1.22.0) the card of what is new
-    "More steps of the working: fractions, expanding and factoring polynomials, and integrals (substitution, by parts), each line checked by the engine": "풀이 과정이 늘었습니다: 분수, 다항식의 전개와 인수분해, 적분(치환, 부분적분). 모든 줄을 엔진으로 확인합니다",
-    "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "x가 있는 결과 아래에 값의 표: 복사, 점으로 그리기, 통계로. 줄의 ⋯에는 ‘LaTeX로 복사’",
-    "Programmer keys (free): AND, OR, XOR, NOT and shifts, the answer in 16, 10, 8 and 2 with its bits": "프로그래머용 키(무료): AND, OR, XOR, NOT, 시프트. 결과를 16·10·8·2진수와 비트로",
-    "RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field": "RPN(QCalc Pro): ENTER로 수를 스택에. 입력란 위에 스택 X, Y, Z, T",
-    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (at first as before: off with QCalc Pro)": "결과와 표도 그림으로 공유할 수 있습니다. 그림 구석의 작은 ‘QCalc’는 이제 누구나 설정에서 끌 수 있습니다(처음에는 이전과 같음: QCalc Pro는 꺼짐)",
-    "Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma": "Português (Brasil), Bahasa Indonesia, Italiano 지원(소수점 쉼표)",
-    "What is new in 1.22 (user manual) ›": "1.22의 새 기능(설명서) ›",
     // (1.22.0, 8) more steps: fractions, expanding and factoring, integrals
     "The expression": "주어진 식",
     "Reduce: divide the numerator and the denominator by {0}": "약분: 분자와 분모를 {0}로 나눔",

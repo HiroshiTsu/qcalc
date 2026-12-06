@@ -2,6 +2,16 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
+    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer": "資訊科技（免費）：從集合、邏輯、自動機到子網路、等候理論、測試設計共 27 個工具，答案和圖互相連動",
+    "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "CAD 圖面與模型（QCalc Pro，可免費試用一次）：開啟 DXF、SVG、STL、OBJ、PLY、STEP、IGES，查看剖面並測量",
+    "AR measuring (free for now): a distance, a height, the area of a floor and a box with its volume, with the camera of a phone that supports ARCore": "AR 測量（目前免費）：用支援 ARCore 的手機的相機，測量距離、高度、地板面積和箱子的體積",
+    "A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs": "螢幕上的尺與量角器，以及在 2D、3D 圖形上測量點與點之間",
+    "More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures": "計算過程增加了（分數、多項式、積分）。含 x 的答案下方有數值表，還能以 LaTeX 複製、把答案分享成圖片",
+    "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "程式設計師用按鍵（免費）：以 16、10、8、2 進位使用 AND、OR、XOR、NOT 和位移；還有 RPN（QCalc Pro）",
+    "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "支援 Italiano、Português (Brasil)、Bahasa Indonesia（小數點為「,」）；使用說明書有 10 種語言",
+    "What is new in 2.0 (user manual) ›": "2.0 的新功能（使用說明書）›",
+    "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "開啟 DXF、SVG、STL、OBJ、PLY、STEP、IGES 檔案：圖層、3D、剖面、測量",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>隱私權</b><br>QCalc 本身不會收集個人資料，也不會把任何東西傳送到任何地方。只有在使用 AR 測量時，Google Play Services for AR 才會依照 Google 隱私權政策處理資料（見下方）。QCalc 只有在下載匯率時才會使用網路（從歐洲中央銀行等三個來源下載），這時也不會傳送任何與您有關的資訊。計算的歷史紀錄和設定都儲存在您的裝置中，絕不會傳送給開發者。",
     // 2.0.0 group 6: the edge of a model (CAD), not of a graph
@@ -209,7 +219,6 @@
     "Where the cut is": "切開位置",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "CAD 圖面與模型",
-    "Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring": "開啟 DXF・SVG・STL・OBJ・PLY 檔：圖層、3D、剖面、量測",
     "The drawing": "圖面",
     "This DXF is binary: save it again as an ASCII DXF": "這是二進位 DXF：請另存為 ASCII DXF",
     "This DXF could not be read (a broken file?)": "無法讀取此 DXF（檔案損毀？）",
@@ -3756,13 +3765,6 @@
     // (1.22.0, 7) the line of RPN in the Pro sheet
     "Calculate with ENTER and a stack, as on the calculators of engineers": "像工程師的計算機一樣，用 ENTER 和堆疊計算",
     // (1.22.0) the card of what is new
-    "More steps of the working: fractions, expanding and factoring polynomials, and integrals (substitution, by parts), each line checked by the engine": "更多計算過程：分數、多項式的展開與因式分解，以及積分（代換、分部積分），每一行都由引擎驗證",
-    "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "含 x 的結果下方有數值表：可複製、畫成點或放進統計；某行的 ⋯ 中有「以 LaTeX 複製」",
-    "Programmer keys (free): AND, OR, XOR, NOT and shifts, the answer in 16, 10, 8 and 2 with its bits": "程式設計師用按鍵（免費）：AND、OR、XOR、NOT 與移位；結果以 16、10、8、2 進位和位元顯示",
-    "RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field": "RPN（QCalc Pro）：用 ENTER 把數放入堆疊，輸入欄上方顯示堆疊 X、Y、Z、T",
-    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (at first as before: off with QCalc Pro)": "結果與表格也能以圖片分享。圖片角落的小「QCalc」現在每個人都能在設定中關閉（一開始與以前相同：QCalc Pro 為關閉）",
-    "Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma": "支援 Português (Brasil)、Bahasa Indonesia 與 Italiano（小數逗號）",
-    "What is new in 1.22 (user manual) ›": "1.22 的新功能（說明書）›",
     // (1.22.0, 8) more steps: fractions, expanding and factoring, integrals
     "The expression": "題目的式子",
     "Reduce: divide the numerator and the denominator by {0}": "約分：分子和分母同除以 {0}",

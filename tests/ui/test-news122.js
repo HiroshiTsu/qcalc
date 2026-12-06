@@ -1,3 +1,6 @@
+// (2.0.0, group 6) SUPERSEDED: 1.22.0 went to no one, and the card of what is new is the card of 2.0 (NEWS_VERSION '2.0', with the main
+// things of 1.22), tested by test-news200.js. This test of the card of 1.22 only says so and passes; it is kept for its history.
+if (!process.env.NEWS122_FORCE) { console.log('SKIP NW01–NW09: the card of 1.22 is replaced by the card of 2.0 (test-news200.js)'); console.log('0 passed, 0 failed'); process.exit(0); }
 // QCalc 1.22.0 (the owner's request of 12-05): the card of what is new in 1.22, for those who used an earlier version (the natural
 // display on at first is for new phones only, so it is not on the card); in place of the card of 1.21 and its test (test-news121.js)
 //   NW01 one who used an earlier version (a history, an earlier card seen): the card of 1.22 with 6 rows (steps, table of values,

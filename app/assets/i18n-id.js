@@ -1,6 +1,16 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
+    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer": "TI dan komputasi (gratis): 27 alat, dari himpunan, logika, dan automata sampai subnet, antrean, dan desain pengujian, dengan diagram yang terhubung ke jawaban",
+    "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "Gambar dan model CAD (QCalc Pro, bisa dicoba gratis sekali): DXF, SVG, STL, OBJ, PLY, STEP, dan IGES, dipotong dan diukur",
+    "AR measuring (free for now): a distance, a height, the area of a floor and a box with its volume, with the camera of a phone that supports ARCore": "Pengukuran AR (gratis untuk saat ini): jarak, tinggi, luas lantai, dan kotak beserta volumenya, dengan kamera ponsel yang mendukung ARCore",
+    "A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs": "Penggaris dan busur derajat di layar, serta pengukuran antartitik di grafik 2D dan 3D",
+    "More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures": "Langkah pengerjaan lebih banyak (pecahan, polinomial, integral), tabel nilai di bawah jawaban yang memuat x, Salin sebagai LaTeX, dan jawaban dibagikan sebagai gambar",
+    "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "Tombol pemrogram (gratis): AND, OR, XOR, NOT, dan pergeseran dalam basis 16, 10, 8, dan 2; serta RPN (QCalc Pro)",
+    "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "Italiano, Português (Brasil), dan Bahasa Indonesia, dengan koma desimal; panduan dalam sepuluh bahasa",
+    "What is new in 2.0 (user manual) ›": "Yang baru di 2.0 (panduan) ›",
+    "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "Buka berkas DXF, SVG, STL, OBJ, PLY, STEP, dan IGES: lapisan, 3D, potongan, pengukuran",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Privasi</b><br>QCalc sendiri tidak mengumpulkan data pribadi dan tidak mengirim apa pun ke mana pun. Hanya saat Anda memakai pengukuran AR, Google Play Services for AR menangani data sesuai Kebijakan Privasi Google (di bawah). QCalc hanya memakai internet untuk mengunduh kurs (dari tiga sumber seperti Bank Sentral Eropa), dan saat itu pun tidak mengirim informasi tentang Anda. Riwayat dan setelan disimpan di perangkat Anda dan tidak pernah dikirim ke pengembang.",
     // 2.0.0 group 6: the edge of a model (CAD), not of a graph
@@ -208,7 +218,6 @@
     "Where the cut is": "Letak potongan",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "Gambar dan model CAD",
-    "Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring": "Buka berkas DXF, SVG, STL, OBJ, dan PLY: lapisan, 3D, potongan, pengukuran",
     "The drawing": "Gambarnya",
     "This DXF is binary: save it again as an ASCII DXF": "DXF ini biner: simpan ulang sebagai DXF ASCII",
     "This DXF could not be read (a broken file?)": "DXF ini tidak dapat dibaca (berkas rusak?)",
@@ -3755,13 +3764,6 @@
     // (1.22.0, 7) the line of RPN in the Pro sheet
     "Calculate with ENTER and a stack, as on the calculators of engineers": "Hitung dengan ENTER dan tumpukan, seperti pada kalkulator para insinyur",
     // (1.22.0) the card of what is new
-    "More steps of the working: fractions, expanding and factoring polynomials, and integrals (substitution, by parts), each line checked by the engine": "Lebih banyak langkah-langkah: pecahan, menjabarkan dan memfaktorkan polinomial, serta integral (substitusi, parsial), setiap baris diperiksa oleh mesin",
-    "A table of values under an answer with x: copy it, draw it as points or send it to the statistics; and Copy as LaTeX in the ⋯ of a line": "Tabel nilai di bawah hasil yang memuat x: salin, gambar sebagai titik, atau kirim ke statistik; dan “Salin sebagai LaTeX” di ⋯ sebuah baris",
-    "Programmer keys (free): AND, OR, XOR, NOT and shifts, the answer in 16, 10, 8 and 2 with its bits": "Tombol pemrogram (gratis): AND, OR, XOR, NOT, dan geser; hasilnya dalam basis 16, 10, 8, dan 2 beserta bitnya",
-    "RPN (QCalc Pro): numbers onto a stack with ENTER, with the stack X, Y, Z, T above the field": "RPN (QCalc Pro): angka ke tumpukan dengan ENTER, dengan tumpukan X, Y, Z, T di atas kolom input",
-    "Answers and tables shared as pictures. The small \"QCalc\" in the corner of the pictures is a setting for everyone now (at first as before: off with QCalc Pro)": "Hasil dan tabel dibagikan sebagai gambar. Tulisan kecil “QCalc” di sudut gambar kini menjadi setelan untuk semua orang (awalnya seperti sebelumnya: nonaktif dengan QCalc Pro)",
-    "Português (Brasil), Bahasa Indonesia and Italiano, with the decimal comma": "Português (Brasil), Bahasa Indonesia, dan Italiano, dengan koma desimal",
-    "What is new in 1.22 (user manual) ›": "Yang baru di 1.22 (panduan) ›",
     // (1.22.0, 8) more steps: fractions, expanding and factoring, integrals
     "The expression": "Ekspresinya",
     "Reduce: divide the numerator and the denominator by {0}": "Sederhanakan: bagi pembilang dan penyebut dengan {0}",
