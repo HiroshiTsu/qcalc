@@ -912,6 +912,22 @@
   }
   let history = store.get('qalc.history', []);
   if (!Array.isArray(history)) history = [];
+  // ((2.0.0, 0-A-1, the review of 12-06) the lines checked at the start, so that a line broken while it was saved never stops the start:
+  // a line that is not an object, or whose expression or answer is not a text (nor a number, made a text), is left out; the other
+  // parts that should be texts and are not are taken away)
+  {
+    const n0 = history.length;
+    let fixed = false;
+    history = history.filter((h) => h && typeof h === 'object' && !Array.isArray(h)).filter((h) => {
+      for (const k of ['expr', 'result']) if (typeof h[k] === 'number' && isFinite(h[k])) { h[k] = String(h[k]); fixed = true; }
+      if (typeof h.expr !== 'string' || !h.expr.trim() || typeof h.result !== 'string') return false;
+      for (const k of ['input', 'tail', 'note']) if (k in h && typeof h[k] !== 'string') { delete h[k]; fixed = true; }
+      if ('n' in h && !(Number.isInteger(h.n) && h.n > 0)) { delete h.n; fixed = true; }
+      if ('msgs' in h && !Array.isArray(h.msgs)) { delete h.msgs; fixed = true; }
+      return true;
+    });
+    if (fixed || history.length !== n0) { try { console.warn('history: ' + (n0 - history.length) + ' broken line(s) left out'); } catch (e) { } store.set('qalc.history', history); }
+  }
   fitHistory();
   // (1.16.0, feature/hist-excel, the owner's request of 11-24 05:50) Every line has a number of its own, h.n, shown beside it
   // and written "#12" in an expression for its answer (expandHistRefs). A number is never given twice: when old lines go
@@ -1661,7 +1677,8 @@
         return;
       }
       const args = RPN.stack.splice(RPN.stack.length - n, n);
-      const it = await rpnWork(toDisplay(make(...args.map(rpnArg)))); // (as typed: with the decimal comma, 1,5 + 1)
+      let it = null;
+      try { it = await rpnWork(toDisplay(make(...args.map(rpnArg)))); } catch (e) { it = null; try { console.error('rpn: step', e); } catch (e2) { } } // (as typed: with the decimal comma, 1,5 + 1; (2.0.0, 0-A-1) an error gives the values back)
       if (!it) { RPN.stack.push(...args); RPN.undo.pop(); return; } // (as it was: the error says itself under the field)
       RPN.stack.push(it);
       rpnSave();
@@ -5937,7 +5954,12 @@
     if (k && note) { k.note = note; historyChanged(); }
   }
   // the row under the newest answer (drawn again with the history, after a result, and when its value comes)
+  // ((2.0.0, 0-A-1) the row of the next steps never stops what calls it (a calculation, the start, the history drawn again): an error
+  // leaves no row, and is noted in the console)
   function refreshSteps() {
+    try { refreshStepsNow(); } catch (e) { try { console.warn('next steps: no row', e && e.message); } catch (e2) { } }
+  }
+  function refreshStepsNow() {
     for (const n of histEl.querySelectorAll('.h-steps')) n.remove();
     if (S.next_steps === false || histSel || histFiltered() || histEdit) return;
     const items = histEl.querySelectorAll(':scope > .h-item');
@@ -6530,10 +6552,13 @@
       s = String(s).replace(/\s+(?:radians?|degrees?|gradians?)(?=\s*\))/g, '').replace(/[−–]/g, '-').replace(/[×·⋅∙]/g, '*').replace(/÷/g, '/').replace(/ℯ/g, 'e').replace(/\*\*/g, '^');
       const out = [];
       let i = 0;
+      let sp = false; // ((2.0.0) a space before the token: "1/2 x" is (1/2)x, "1/2x" is 1/(2x), as the engine reads them)
+      const push0 = out.push.bind(out);
+      out.push = (t) => { t.sp = sp; sp = false; return push0(t); };
       while (i < s.length) {
         const c = s[i], rest = s.slice(i);
         let m;
-        if (/\s/.test(c)) { i++; continue; }
+        if (/\s/.test(c)) { sp = true; i++; continue; }
         if ((m = /^(?:\d+(?:\.\d+)?|\.\d+)/.exec(rest))) { if (m[0].replace('.', '').length > 7) throw STEPX; out.push({ k: 'n', v: m[0] }); i += m[0].length; continue; }
         if ((m = /^[A-Za-z_][A-Za-z_0-9]*/.exec(rest))) { out.push({ k: 'id', v: m[0] }); i += m[0].length; continue; }
         if (c === '⁻' || SUP.indexOf(c) >= 0) {
@@ -6565,7 +6590,9 @@
         let f = [unary()];
         for (;;) {
           if (eat('*')) f.push(unary());
-          else if (eat('/')) { const b = unary(); f = [Div(Mul(f), b)]; }
+          // ((2.0.0, found with the review's (x+3)(1/2x−3)^3) what follows the divisor without a space belongs to it, as the engine reads
+          // it: 1/2x = 1/(2x), 6/2(1+2) = 6/(2(1+2)); with a space it is a factor of its own: 1/2 x = (1/2)x
+          else if (eat('/')) { let b = unary(); while (starts(peek()) && !peek().sp) b = Mul([b, power()]); f = [Div(Mul(f), b)]; }
           else if (starts(peek())) f.push(power());
           else break;
         }
@@ -6695,6 +6722,7 @@
       return c[0] < 0 ? Neg(Mul([N(qn(c)), xk])) : Mul([N(c), xk]);
     }
     function polyNode(p) {
+      if (!p) throw STEPX; // ((2.0.0, 0-A-1) not a polynomial: no steps, never an error)
       const t = [];
       for (let k = p.length - 1; k >= 0; k--) if (!qz(p[k])) t.push(mono(p[k], k));
       return t.length ? Add(t) : N(0);
@@ -7247,8 +7275,13 @@
       if (pi >= 0) return openOne(fs[pi]).map(([w, by]) => [w, Mul(fs.map((f, j) => (j === pi ? by : f)))]);
       const i = fs.findIndex((f) => f.t === 'add');
       const j = fs.findIndex((f, m) => m !== i && f.t === 'add');
-      const consts = fs.filter((f, m) => m !== i && m !== j && !hasX(f)), others = fs.filter((f, m) => m !== i && m !== j && hasX(f));
-      const keep = (core) => Mul(consts.concat([core], others));
+      // ((2.0.0, 0-A-1, the review of 12-06) a third sum and more are not a monomial: they stay as they are while the first two are
+      // multiplied, (x − 1)(x + 1)(x + 2) = (x² − 1)(x + 2), and are opened in the next steps; until then they went into "others", and
+      // poly(c × A) was null, so that the steps threw a TypeError, at every start too when that line was the last one)
+      const isSum = (f) => f.t === 'add';
+      const consts = fs.filter((f, m) => m !== i && m !== j && !isSum(f) && !hasX(f)), others = fs.filter((f, m) => m !== i && m !== j && !isSum(f) && hasX(f));
+      const rest = fs.filter((f, m) => m !== i && m !== j && isSum(f));
+      const keep = (core) => Mul(consts.concat([core], others, rest));
       if (j < 0) {
         // a number or a monomial times one sum: each term of the sum
         const c = Mul(fs.filter((f, m) => m !== i)), A = fs[i];
@@ -7259,7 +7292,7 @@
       }
       if (consts.length || others.length) {
         // (a number or a monomial with two sums: multiplied into the first sum first, x(x + 2)(x − 1) = (x² + 2x)(x − 1))
-        const c = Mul(consts.concat(others)), A = fs[i], B = fs[j], rest = fs.filter((f, m) => m !== i && m !== j && f.t === 'add');
+        const c = Mul(consts.concat(others)), A = fs[i], B = fs[j];
         const with2 = (core) => Mul([core, B].concat(rest));
         steps.push([tr('Multiply into the first parentheses (the distributive law)', '最初のかっこに掛ける（分配法則）'), with2(Add(termList(A).map((x) => { const r = negTerm(x); return r ? Neg(Dot([c, r])) : Dot([c, x]); })))]);
         steps.push([tr('Work out each term', 'それぞれの項を計算する'), with2(polyNode(poly(Mul([c, A]))))]);
@@ -7282,7 +7315,6 @@
       }
       const coll = keep(collect(AB));
       if (show(coll) !== show(steps[steps.length - 1][1])) steps.push([tr('Collect like terms', '同類項をまとめる'), coll]);
-      if (consts.length || others.length) steps.push([tr('Multiply out what is left', '残りを掛ける'), collect(t)]);
       return steps;
     }
     function expandSteps(F) {
@@ -7519,7 +7551,11 @@
         if (d <= 1) return { kind: 'lin', cmd, methods: { lin: linear(cmd.L, cmd.R) }, order: ['lin'], head: [] };
         if (d === 2) { const q = quadratic(cmd.L, cmd.R); return Object.assign({ kind: 'quad', cmd }, q); }
         return null;
-      } catch (e) { if (e === STEPX) return null; throw e; }
+      } catch (e) {
+        // ((2.0.0, 0-A-1) any error is "no steps" (noted in the console): the steps never stop a calculation, nor the start)
+        if (e !== STEPX) { try { console.warn('steps: no steps for this line', e && e.message); } catch (e2) { } }
+        return null;
+      }
     }
     // (x^x and the like: no steps; and π and e are numbers here)
     function fnOk(n) { if (n.t === 'pow' && hasX(n.a) && hasX(n.b)) return false; return kids(n).every(fnOk); }
@@ -7586,10 +7622,13 @@
     if (stepJobs.has(h) && stepJobs.get(h).expr === h.expr) return stepJobs.get(h).job;
     let job = null;
     if (!h.cut && !h.big && typeof h.result === 'string' && h.result && Number(h.base) === 10 && h.expr && String(h.expr).length <= 200 && !(h.msgs || []).some((m) => m && m.type === 'error')) {
-      const want = factoredAnswer(h.result) && !/^\s*factor\s*\(/.test(h.expr) ? 'factor' : undefined;
-      const cmd = STEPS.command(h.expr, want), raw = cmd && stepRaw(h.expr);
-      const b = raw && stepFits(cmd, raw) ? STEPS.build(cmd) : null;
-      if (b) job = { kind: b.kind, raw, want };
+      // ((2.0.0, 0-A-1) any error here is "no steps", noted in the console)
+      try {
+        const want = factoredAnswer(h.result) && !/^\s*factor\s*\(/.test(h.expr) ? 'factor' : undefined;
+        const cmd = STEPS.command(h.expr, want), raw = cmd && stepRaw(h.expr);
+        const b = raw && stepFits(cmd, raw) ? STEPS.build(cmd) : null;
+        if (b) job = { kind: b.kind, raw, want };
+      } catch (e) { job = null; try { console.warn('steps: no steps for this line', e && e.message); } catch (e2) { } }
     }
     stepJobs.set(h, { expr: h.expr, job });
     return job;
@@ -29300,25 +29339,30 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     location.reload();
   };
   async function boot() {
-    localizeStatic();
-    applyTheme();
-    applyTextSize();
-    buildDrawer();
-    buildKeypad();
-    rpnPaint(); // ((1.22.0, 7) the stack of RPN, when it is on)
-    updateChips();
-    renderHistory(true);
-    const draft = store.get('qalc.draft', '');
-    if (draft && typeof draft === 'string' && !exprEl.value) {
-      exprEl.value = toDisplay(draft);
-      exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
-    }
-    autosize();
-    focusExpr();
-    startEngine();
-    startupMark('ui');
-    showNews();
-    syncQuick();
+    // ((2.0.0, 0-A-1, the review of 12-06) each step of the start on its own: an error in one (the history drawn, the card of what is new)
+    // is noted in the console and the others go on; the engine is always started (until then an error in drawing the history stopped
+    // the start before startEngine, and "Starting the calculation engine…" stayed at every start)
+    const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
+    step('texts', localizeStatic);
+    step('theme', applyTheme);
+    step('text size', applyTextSize);
+    step('menu', buildDrawer);
+    step('keys', buildKeypad);
+    step('rpn', rpnPaint); // ((1.22.0, 7) the stack of RPN, when it is on)
+    step('chips', updateChips);
+    step('history', () => renderHistory(true));
+    step('draft', () => {
+      const draft = store.get('qalc.draft', '');
+      if (draft && typeof draft === 'string' && !exprEl.value) {
+        exprEl.value = toDisplay(draft);
+        exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+      }
+    });
+    step('field', () => { autosize(); focusExpr(); });
+    startEngine().catch((e) => { try { console.error('start: engine', e); } catch (e2) { } });
+    step('mark', () => startupMark('ui'));
+    step('news', showNews);
+    step('quick', syncQuick);
     // the test page: ?open=tools (or calc, convert) as the app does for the widget
     try { const o = new URLSearchParams(location.search).get('open'); if (!window.QalcNative && /^(calc|tools|convert)$/.test(o || '')) setTimeout(() => window.qalcOpen(o), 0); } catch (e) { }
   }
@@ -29347,21 +29391,26 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return;
     }
     engineReady = true;
-    refreshDefined();
-    if (r.ans_defined === false && history.length) {
-      const t = insertText(history[history.length - 1]);
-      if (t) Bridge.send('set_ans', { expr: t });
-    }
-    if (r.defs_error) toast(tr('The saved user definitions could not be read, so their file was moved aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000);
+    // ((2.0.0, 0-A-1) what follows the engine's start goes on whatever one step throws: the engine ready, its version in the menu, and
+    // "=" pressed while it was starting worked out)
+    const step = (name, f) => { try { f(); } catch (e) { try { console.error('engine start: ' + name, e); } catch (e2) { } } };
+    step('definitions', refreshDefined);
+    step('ans', () => {
+      if (r.ans_defined === false && history.length) {
+        const t = insertText(history[history.length - 1]);
+        if (t) Bridge.send('set_ans', { expr: t });
+      }
+    });
+    if (r.defs_error) step('defs toast', () => toast(tr('The saved user definitions could not be read, so their file was moved aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));
     engineName = r.engine || '';
     ratesTime = r.rates_time || 0;
-    autoUpdateRates();
+    step('rates', autoUpdateRates);
     const sub = $('#drawer-sub');
     if (sub) sub.textContent = tr('Calculation engine ', '計算エンジン ') + engineName;
-    startupMark('engine');
-    if (commitWaiting) { commitWaiting = false; commit(); } // "=" was pressed while the engine was starting
-    else if (exprEl.value.trim()) exprChanged();
-    if (CF.id) formChanged();
+    step('mark', () => startupMark('engine'));
+    if (commitWaiting) { commitWaiting = false; step('commit', () => { const p = commit(); if (p && p.catch) p.catch((e) => console.error('engine start: commit', e)); }); } // "=" pressed while the engine was starting
+    else if (exprEl.value.trim()) step('preview', exprChanged);
+    if (CF.id) step('form', formChanged);
     // the lists of names for the suggestions, once the first calculations are out of the way
     setTimeout(() => { if (!sugData) loadSugData(); }, 2500);
   }
