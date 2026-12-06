@@ -558,4 +558,321 @@
     p.run();
     return p;
   };
+  // ================================================================ 2. logic and truth tables
+  // The tree: { op: 'v', v }, { op: 'k', v: 0|1 }, { op: 'not', a }, { op: 'and'|'or'|'xor'|'nand'|'nor'|'imp'|'iff', a, b }.
+  // Signs understood: ¬ ~ ! NOT, a line over (p̄, p'), ∧ ・ · & && AND (and letters side by side when every name is one letter: AB),
+  // ∨ ＋ + | || OR, ⊕ XOR, ↑ NAND, ↓ NOR, → ⇒ -> =>, ↔ ⇔ ≡ <-> <=>, 0 1. Order: ¬, then ∧ ↑, then ⊕, then ∨ ↓, then →, then ↔.
+  const LOG_MAXV = 6;
+  const LOP = { '∧': 'and', '・': 'and', '·': 'and', '&': 'and', '&&': 'and', '∨': 'or', '＋': 'or', '+': 'or', '|': 'or', '||': 'or', '⊕': 'xor', '↑': 'nand', '↓': 'nor',
+    '→': 'imp', '⇒': 'imp', '->': 'imp', '=>': 'imp', '↔': 'iff', '⇔': 'iff', '≡': 'iff', '<->': 'iff', '<=>': 'iff' };
+  const LWORD = { and: 'and', or: 'or', xor: 'xor', nand: 'nand', nor: 'nor', imp: 'imp', iff: 'iff', xnor: 'iff' };
+  function logTokens(src) {
+    const out = [];
+    const s = String(src);
+    let i = 0;
+    while (i < s.length) {
+      const c = s[i];
+      if (/\s/.test(c)) { i++; continue; }
+      const two = s.slice(i, i + 3);
+      const sym = ['<=>', '<->', '&&', '||', '->', '=>'].find((x) => two.startsWith(x));
+      if (sym) { out.push({ t: 'op', v: LOP[sym] }); i += sym.length; continue; }
+      if (LOP[c]) { out.push({ t: 'op', v: LOP[c] }); i++; continue; }
+      if (c === '¬' || c === '~' || c === '!' || c === '￢') { out.push({ t: 'not' }); i++; continue; }
+      if (c === '̄' || c === '̅' || c === "'" || c === '’' || c === '¯') { out.push({ t: 'bar' }); i++; continue; }
+      if (c === '(' || c === ')') { out.push({ t: c }); i++; continue; }
+      const w = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(s.slice(i));
+      if (w) {
+        const lw = w[0].toLowerCase();
+        if (lw === 'not') out.push({ t: 'not' });
+        else if (LWORD[lw]) out.push({ t: 'op', v: LWORD[lw] });
+        else if (lw === 'true') out.push({ t: 'k', v: 1 });
+        else if (lw === 'false') out.push({ t: 'k', v: 0 });
+        else out.push({ t: 'v', v: w[0] });
+        i += w[0].length; continue;
+      }
+      const d = /^[01]+/.exec(s.slice(i));
+      if (d) { out.push(d[0].length === 1 ? { t: 'k', v: Number(d[0]) } : { t: 'bits', v: d[0] }); i += d[0].length; continue; }
+      throw SetErr('Not understood: {0}', '読めない文字：{0}', c);
+    }
+    // letters side by side (AB): when every name is one letter, a name of more letters is split, and side by side is ∧
+    const one = out.filter((x) => x.t === 'v').every((x) => Array.from(x.v).length === 1 || /^[A-Za-z]+$/.test(x.v) && x.v === x.v.toUpperCase());
+    const tk = [];
+    for (const x of out) {
+      if (x.t === 'v' && one && Array.from(x.v).length > 1) { for (const ch of Array.from(x.v)) tk.push({ t: 'v', v: ch }); }
+      else tk.push(x);
+    }
+    const res = [];
+    for (let k = 0; k < tk.length; k++) {
+      const a = res[res.length - 1], b = tk[k];
+      if (a && (a.t === 'v' || a.t === 'k' || a.t === ')' || a.t === 'bar') && (b.t === 'v' || b.t === 'k' || b.t === '(' || b.t === 'not')) res.push({ t: 'op', v: 'and', implicit: true });
+      res.push(b);
+    }
+    return res;
+  }
+  function logParse(src) {
+    const tk = logTokens(src);
+    if (!tk.length) throw SetErr('Type an expression', '式を入れてください');
+    let i = 0;
+    const peek = () => tk[i];
+    const bin = (ops, next, right) => () => {
+      let a = next();
+      while (peek() && peek().t === 'op' && ops.indexOf(peek().v) >= 0) {
+        const o = tk[i++].v;
+        if (right) return { op: o, a, b: bin(ops, next, right)() };
+        a = { op: o, a, b: next() };
+      }
+      return a;
+    };
+    const unary = () => {
+      if (peek() && peek().t === 'not') { i++; return bar({ op: 'not', a: unary() }); }
+      return bar(prim());
+    };
+    const bar = (a) => { while (peek() && peek().t === 'bar') { i++; a = { op: 'not', a }; } return a; };
+    const prim = () => {
+      const t = peek();
+      if (!t) throw SetErr('The expression ends too soon', '式が途中で終わっています');
+      if (t.t === '(') { i++; const a = iff(); if (!peek() || peek().t !== ')') throw SetErr('A “(” is not closed', '「(」が閉じていません'); i++; return a; }
+      if (t.t === 'v') { i++; return { op: 'v', v: t.v }; }
+      if (t.t === 'k') { i++; return { op: 'k', v: t.v }; }
+      if (t.t === 'bits') { i++; return { op: 'bits', v: t.v }; }
+      throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', t.v || t.t);
+    };
+    const and = bin(['and', 'nand'], unary), xor = bin(['xor'], and), or = bin(['or', 'nor'], xor), imp = bin(['imp'], or, true), iff = bin(['iff'], imp);
+    const tree = iff();
+    if (i < tk.length) throw SetErr('Not understood from here: {0}', 'ここから読めません：{0}', tk[i].v || tk[i].t);
+    return tree;
+  }
+  function logVars(n, out) { out = out || []; if (!n) return out; if (n.op === 'v' && out.indexOf(n.v) < 0) out.push(n.v); logVars(n.a, out); logVars(n.b, out); return out; }
+  const sortVars = (vs) => vs.slice().sort((x, y) => (x.toLowerCase() < y.toLowerCase() ? -1 : x.toLowerCase() > y.toLowerCase() ? 1 : x < y ? -1 : 1));
+  // the value in a row: env maps a name to 0 or 1
+  function logEval(n, env) {
+    switch (n.op) {
+      case 'v': return env[n.v]; case 'k': return n.v;
+      case 'not': return 1 - logEval(n.a, env);
+      case 'and': return logEval(n.a, env) & logEval(n.b, env);
+      case 'or': return logEval(n.a, env) | logEval(n.b, env);
+      case 'xor': return logEval(n.a, env) ^ logEval(n.b, env);
+      case 'nand': return 1 - (logEval(n.a, env) & logEval(n.b, env));
+      case 'nor': return 1 - (logEval(n.a, env) | logEval(n.b, env));
+      case 'imp': return (1 - logEval(n.a, env)) | logEval(n.b, env);
+      case 'iff': return logEval(n.a, env) === logEval(n.b, env) ? 1 : 0;
+      default: throw SetErr('?', '?');
+    }
+  }
+  // the truth table: rows from all 0 to all 1 (the first name the highest bit); the minterms (rows of 1)
+  function logTable(tree, vars) {
+    vars = vars || sortVars(logVars(tree));
+    if (vars.length > LOG_MAXV) throw SetErr('Up to {0} variables (this has {1})', '変数は {0} 個までです（この式は {1} 個）', LOG_MAXV, vars.length);
+    const rows = [], ones = [];
+    for (let m = 0; m < 1 << vars.length; m++) {
+      const env = {};
+      vars.forEach((v, k) => { env[v] = m >> (vars.length - 1 - k) & 1; });
+      const y = logEval(tree, env);
+      rows.push({ m, env, y });
+      if (y) ones.push(m);
+    }
+    return { vars, rows, ones };
+  }
+  // the parts worked out in the columns between (each operation once, inner first; up to 10)
+  function logParts(tree) {
+    const out = [];
+    const go = (n) => { if (n.a) go(n.a); if (n.b) go(n.b); if (n.op !== 'v' && n.op !== 'k' && n !== tree && !out.some((x) => logShow(x) === logShow(n))) out.push(n); };
+    go(tree);
+    return out.slice(0, 10);
+  }
+  // as written with the signs of the setting
+  const LPREC = { iff: 1, imp: 2, or: 3, nor: 3, xor: 4, and: 5, nand: 5 };
+  function logSign(op) {
+    const e = exam();
+    return { and: e ? '・' : ' ∧ ', or: e ? ' ＋ ' : ' ∨ ', xor: ' ⊕ ', nand: ' ↑ ', nor: ' ↓ ', imp: ' → ', iff: ' ↔ ' }[op];
+  }
+  function logShow(n, parent, side) {
+    switch (n.op) {
+      case 'v': return n.v; case 'k': return String(n.v); case 'bits': return n.v;
+      case 'not': { const a = logShow(n.a, 'not'); return exam() ? (n.a.op === 'v' && Array.from(n.a.v).length === 1 ? n.a.v + '̄' : '¬' + (n.a.op === 'v' || n.a.op === 'k' || n.a.op === 'not' ? a : '(' + a + ')')) : '¬' + (n.a.op === 'v' || n.a.op === 'k' || n.a.op === 'not' ? a : '(' + a + ')'); }
+      default: {
+        const t = logShow(n.a, n.op, 'l') + logSign(n.op) + logShow(n.b, n.op, 'r');
+        if (!parent || parent === 'not') return parent === 'not' ? t : t;
+        const pp = LPREC[parent], mp = LPREC[n.op];
+        return mp < pp || (mp === pp && (parent !== n.op || side === 'r' && n.op !== 'and' && n.op !== 'or' || parent === 'imp' && side === 'l')) ? '(' + t + ')' : t;
+      }
+    }
+  }
+  // as a node: a line over a negation in the signs of the IT exams (over the whole part)
+  function logDom(n, parent, side) {
+    const span = (...k) => el('span', {}, ...k);
+    switch (n.op) {
+      case 'v': case 'k': case 'bits': return document.createTextNode(logShow(n));
+      case 'not': return exam() ? el('span', { class: 'it-ov' }, logDom(n.a)) : span('¬', n.a.op === 'v' || n.a.op === 'k' || n.a.op === 'not' ? logDom(n.a, 'not') : span('(', logDom(n.a), ')'));
+      default: {
+        const t = span(logDom(n.a, n.op, 'l'), logSign(n.op), logDom(n.b, n.op, 'r'));
+        if (!parent || parent === 'not') return t;
+        const pp = LPREC[parent], mp = LPREC[n.op];
+        return mp < pp || (mp === pp && (parent !== n.op || side === 'r' && n.op !== 'and' && n.op !== 'or' || parent === 'imp' && side === 'l')) ? span('(', t, ')') : t;
+      }
+    }
+  }
+  // the code: C, Java and JavaScript (&& || !), Python (and or not), Verilog (an assign of bits)
+  function logCode(tree, vars) {
+    const c = (n) => {
+      switch (n.op) {
+        case 'v': return n.v; case 'k': return n.v ? 'true' : 'false';
+        case 'not': return '!' + (n.a.op === 'v' || n.a.op === 'k' ? c(n.a) : '(' + c(n.a) + ')');
+        case 'and': return '(' + c(n.a) + ' && ' + c(n.b) + ')'; case 'or': return '(' + c(n.a) + ' || ' + c(n.b) + ')';
+        case 'xor': return '(' + c(n.a) + ' != ' + c(n.b) + ')'; case 'nand': return '!(' + c(n.a) + ' && ' + c(n.b) + ')'; case 'nor': return '!(' + c(n.a) + ' || ' + c(n.b) + ')';
+        case 'imp': return '(!' + (n.a.op === 'v' ? c(n.a) : '(' + c(n.a) + ')') + ' || ' + c(n.b) + ')'; case 'iff': return '(' + c(n.a) + ' == ' + c(n.b) + ')';
+        default: return '?';
+      }
+    };
+    const py = (n) => {
+      switch (n.op) {
+        case 'v': return n.v; case 'k': return n.v ? 'True' : 'False';
+        case 'not': return '(not ' + py(n.a) + ')';
+        case 'and': return '(' + py(n.a) + ' and ' + py(n.b) + ')'; case 'or': return '(' + py(n.a) + ' or ' + py(n.b) + ')';
+        case 'xor': return '(' + py(n.a) + ' != ' + py(n.b) + ')'; case 'nand': return '(not (' + py(n.a) + ' and ' + py(n.b) + '))'; case 'nor': return '(not (' + py(n.a) + ' or ' + py(n.b) + '))';
+        case 'imp': return '((not ' + py(n.a) + ') or ' + py(n.b) + ')'; case 'iff': return '(' + py(n.a) + ' == ' + py(n.b) + ')';
+        default: return '?';
+      }
+    };
+    const v = (n) => {
+      switch (n.op) {
+        case 'v': return n.v; case 'k': return "1'b" + n.v;
+        case 'not': return '~' + (n.a.op === 'v' || n.a.op === 'k' ? v(n.a) : '(' + v(n.a) + ')');
+        case 'and': return '(' + v(n.a) + ' & ' + v(n.b) + ')'; case 'or': return '(' + v(n.a) + ' | ' + v(n.b) + ')';
+        case 'xor': return '(' + v(n.a) + ' ^ ' + v(n.b) + ')'; case 'nand': return '~(' + v(n.a) + ' & ' + v(n.b) + ')'; case 'nor': return '~(' + v(n.a) + ' | ' + v(n.b) + ')';
+        case 'imp': return '(~' + (n.a.op === 'v' ? v(n.a) : '(' + v(n.a) + ')') + ' | ' + v(n.b) + ')'; case 'iff': return '~(' + v(n.a) + ' ^ ' + v(n.b) + ')';
+        default: return '?';
+      }
+    };
+    const strip = (t) => (/^\(.*\)$/.test(t) && balancedInner(t) ? t.slice(1, -1) : t);
+    const args = vars.join(', ');
+    return [
+      ['c', 'C', '#include <stdbool.h>\nbool f(' + vars.map((x) => 'bool ' + x).join(', ') + ') {\n  return ' + strip(c(tree)) + ';\n}'],
+      ['java', 'Java', 'static boolean f(' + vars.map((x) => 'boolean ' + x).join(', ') + ') {\n  return ' + strip(c(tree)) + ';\n}'],
+      ['js', 'JavaScript', 'const f = (' + args + ') => ' + strip(c(tree)) + ';'],
+      ['py', 'Python', 'def f(' + args + '):\n    return ' + strip(py(tree))],
+      ['v', 'Verilog', 'module f(input ' + args + ', output Y);\n  assign Y = ' + strip(v(tree)) + ';\nendmodule']
+    ];
+  }
+  function balancedInner(t) { let d = 0; for (let i = 0; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')') { d--; if (d === 0 && i < t.length - 1) return false; } } return d === 0; }
+  // bit strings side by side (1011 ∧ 0110): worked out bit by bit, each the length of the longest
+  function logBits(tree) {
+    const bits = [];
+    let named = false;
+    const go = (n) => { if (n.op === 'bits') bits.push(n.v); else if (n.op === 'v') named = true; if (n.a) go(n.a); if (n.b) go(n.b); };
+    go(tree);
+    if (!bits.length) return null;
+    if (named) throw SetErr('Bit strings and names cannot be mixed', 'ビット列と変数は混ぜられません');
+    const w = Math.max(...bits.map((b) => b.length));
+    if (w > 64) throw SetErr('Bit strings of up to 64 bits', 'ビット列は 64 ビットまでです');
+    const at = (n, k) => {
+      switch (n.op) {
+        case 'bits': { const b = n.v.padStart(w, '0'); return Number(b[k]); }
+        case 'k': return n.v; case 'not': return 1 - at(n.a, k);
+        default: return logEval({ op: n.op, a: { op: 'k', v: at(n.a, k) }, b: { op: 'k', v: at(n.b, k) } }, {});
+      }
+    };
+    let out = '';
+    for (let k = 0; k < w; k++) out += at(tree, k);
+    return { w, out, bits };
+  }
+  QIT._.logic = { logParse, logEval, logTable, logVars, logShow, logCode, logBits, sortVars };
+  tools.logic = function () {
+    const p = toolPanel('logic', T('Logic and truth tables', '論理と真理値表'), (p) => {
+      const sv = kept('logic') || {};
+      const [rEx, inEx] = field(T('Expression', '式'), sv.ex !== undefined ? sv.ex : '(p → q) ∧ (q → r) → (p → r)', { ph: 'p ∧ ¬q' });
+      const signs = signRow(inEx, [['¬', 'NOT'], ['∧', 'AND'], ['∨', 'OR'], ['⊕', 'XOR'], ['↑', 'NAND'], ['↓', 'NOR'], ['→', T('implies', 'ならば')], ['↔', T('if and only if', '同値')], ['( )', T('parentheses', 'かっこ')], ['p', 'p'], ['q', 'q'], ['r', 'r']]);
+      const [rArg, inArg] = field(T('Argument (premises ⊢ conclusion)', '推論（前提 ⊢ 結論）'), sv.arg !== undefined ? sv.arg : '', { ph: 'p → q, ¬q ⊢ ¬p' });
+      const msg = msgEl();
+      const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const hint = el('div', { class: 'form-hint', text: T('Signs: ¬ ~ NOT, ∧ ・ & AND (AB when the names are single letters), ∨ ＋ | OR, ⊕ XOR, ↑ NAND, ↓ NOR, → ->, ↔ <->. Order: ¬, ∧ ↑, ⊕, ∨ ↓, →, ↔. Up to 6 variables. Bit strings (1011 ∧ 0110) are worked out bit by bit.',
+        '記号：¬ ~ NOT、∧ ・ & AND（変数が 1 文字なら AB でも）、∨ ＋ | OR、⊕ XOR、↑ NAND、↓ NOR、→ ->、↔ <->。計算の順は ¬、∧ ↑、⊕、∨ ↓、→、↔。変数は 6 個まで。ビット列（1011 ∧ 0110）はビットごとに計算します。') });
+      const v01 = (x) => String(x);
+      const run = A.debounce(() => {
+        keep('logic', { ex: inEx.value, arg: inArg.value });
+        msg.textContent = ''; out.textContent = '';
+        if (inArg.value.trim()) { argument(inArg.value); }
+        if (!inEx.value.trim()) return;
+        let tree, tb, bits;
+        try { tree = logParse(inEx.value); bits = logBits(tree); if (!bits) tb = logTable(tree); } catch (e) { msg.textContent = errText(e); return; }
+        if (bits) {
+          out.append(block(T('Bit by bit', 'ビットごと'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, logDom(tree)), el('span', { text: ' = ' }), el('span', { class: 'it-ans-v', text: bits.out })),
+            A.tapButton({ class: 'btn', type: 'button', text: T('Open in the Bits page', 'ビットのページで開く') }, () => {
+              const map = { and: ' & ', or: ' | ', xor: ' xor ', nand: ' & ', nor: ' | ' };
+              const e = (n) => (n.op === 'bits' ? '0b' + n.v : n.op === 'k' ? String(n.v) : n.op === 'not' ? '~(' + e(n.a) + ')' : n.op === 'nand' || n.op === 'nor' ? '~(' + e(n.a) + map[n.op] + e(n.b) + ')' : '(' + e(n.a) + (map[n.op] || ' & ') + e(n.b) + ')');
+              A.closePanel(); A.openProgKeys(); A.setExpr(e(tree)); A.focusExpr();
+            })));
+          return;
+        }
+        const parts = logParts(tree);
+        const all = tb.rows.every((r) => r.y), none = tb.rows.every((r) => !r.y);
+        out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, logDom(tree))),
+          el('div', { class: 'it-note it-kind', text: all ? T('Always true: a tautology (true in every row)', '恒真式（トートロジー）：どの行でも真') : none ? T('Always false: a contradiction (false in every row)', '恒偽式（矛盾）：どの行でも偽')
+            : TF('True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length) })));
+        const head = tb.vars.map((v) => ({ text: v, class: 'num' })).concat(parts.map((n) => ({ text: logShow(n), class: 'num' })), [{ text: logShow(tree), class: 'num it-final' }]);
+        const rows = tb.rows.map((r) => ({ cls: r.y ? 'on' : '', cells: tb.vars.map((v) => ({ text: v01(r.env[v]), class: 'num' })).concat(parts.map((n) => ({ text: v01(logEval(n, r.env)), class: 'num' })), [{ text: v01(r.y), class: 'num' }]) }));
+        out.append(block(T('Truth table', '真理値表'), table(head, rows, { cls: 'it-truth' }), el('div', { class: 'it-note', text: T('1: true, 0: false. The rows where it is true are marked.', '1：真、0：偽。真になる行に色を付けています。') })));
+        if (tb.vars.length >= 2 && tb.vars.length <= 3) out.append(block(T('Truth set', '真理集合'), logVenn(tree, tb.vars), el('div', { class: 'it-note', text: T('Each circle: where the variable is true. Filled: where the expression is true.', '円はその変数が真になるところ。塗った部分が式が真になるところです。') })));
+        if (tree.op === 'imp') {
+          const P = tree.a, Q = tree.b, N = (x) => ({ op: 'not', a: x });
+          const forms = [[T('The converse', '逆'), { op: 'imp', a: Q, b: P }], [T('The inverse', '裏'), { op: 'imp', a: N(P), b: N(Q) }], [T('The contrapositive', '対偶'), { op: 'imp', a: N(Q), b: N(P) }]];
+          const same = (f) => tb.rows.every((r) => logEval(f, r.env) === r.y);
+          out.append(block(T('Converse, inverse and contrapositive', '逆・裏・対偶'), table([T('Name', '名前'), T('Statement', '命題'), T('The same truth as the original', 'もとの命題と真偽が同じ')],
+            forms.map(([nm, f]) => [nm, logShow(f), same(f) ? T('yes (always)', 'いつも同じ') : T('not always', 'いつも同じではない')]))));
+        }
+        out.append(fold(T('As code (C, Java, JavaScript, Python, Verilog)', 'コードで書く（C・Java・JavaScript・Python・Verilog）'), false, codeBlock(logCode(tree, tb.vars))));
+      }, 200);
+      // an argument: valid when no row makes every premise true and the conclusion false (those rows are counterexamples)
+      function argument(text) {
+        const m = /^(.*?)(?:⊢|∴|\|-|therefore|ゆえに|よって)(.*)$/i.exec(text);
+        try {
+          if (!m || !m[2].trim()) throw SetErr('Write the premises, then ⊢ and the conclusion: p → q, p ⊢ q', '前提、⊢、結論の順に書いてください：p → q, p ⊢ q');
+          const prem = splitTop(m[1]).map(logParse), concl = logParse(m[2]);
+          const vars = sortVars(Array.from(new Set([].concat(...prem.map((x) => logVars(x)), logVars(concl)))));
+          const tb = logTable(concl, vars);
+          const bad = tb.rows.filter((r) => prem.every((x) => logEval(x, r.env)) && !r.y);
+          const head = vars.map((v) => ({ text: v, class: 'num' })).concat(prem.map((x) => ({ text: logShow(x), class: 'num' })), [{ text: logShow(concl), class: 'num it-final' }]);
+          const rows = tb.rows.map((r) => { const ps = prem.map((x) => logEval(x, r.env)); const allP = ps.every(Boolean); return { cls: allP && !r.y ? 'bad' : allP ? 'on' : '', cells: vars.map((v) => ({ text: String(r.env[v]), class: 'num' })).concat(ps.map((x) => ({ text: String(x), class: 'num' })), [{ text: String(r.y), class: 'num' }]) }; });
+          out.prepend(block(T('Argument', '推論'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: bad.length ? T('Not valid: the conclusion does not follow', '妥当でない：結論は導けません') : T('Valid: the conclusion follows from the premises', '妥当：前提から結論が導けます') })),
+            el('div', { class: 'it-note', text: bad.length ? TF('Counterexample: {0} (every premise true, the conclusion false; in red)', '反例：{0}（前提がすべて真で結論が偽の行。赤）', bad.map((r) => vars.map((v) => v + '=' + r.env[v]).join(', ')).slice(0, 3).join('; ')) : T('In every row where all the premises are true, the conclusion is true (marked).', '前提がすべて真の行（色付き）では、結論もすべて真です。') }),
+            table(head, rows, { cls: 'it-truth' })));
+        } catch (e) { msg.textContent = errText(e); }
+      }
+      inEx.addEventListener('input', run); inArg.addEventListener('input', run);
+      p.body.append(el('div', { class: 'it-tool' }, exampleRow([
+        [exam() ? 'A・B ＋ Ā・C' : '(p ∧ q) ∨ (¬p ∧ r)', { ex: exam() ? 'AB + ĀC' : '(p ∧ q) ∨ (¬p ∧ r)' }], ['¬(p ∧ q) ↔ ¬p ∨ ¬q', { ex: '¬(p ∧ q) ↔ ¬p ∨ ¬q' }], ['p → q', { ex: 'p → q' }],
+        ['p → q, ¬q ⊢ ¬p', { arg: 'p → q, ¬q ⊢ ¬p' }], ['p → q, q ⊢ p', { arg: 'p → q, q ⊢ p' }], ['1011 ⊕ 0110', { ex: '1011 ⊕ 0110' }]
+      ], (v) => { if (v.ex !== undefined) { inEx.value = v.ex; inArg.value = ''; } if (v.arg !== undefined) { inArg.value = v.arg; inEx.value = ''; } run(); }), rEx, signs, rArg, msg, out, hint));
+      p.run = run;
+    });
+    p.run();
+    return p;
+  };
+  // the premises: split at the commas outside parentheses
+  function splitTop(t) { const out = []; let d = 0, from = 0; for (let i = 0; i < t.length; i++) { const c = t[i]; if (c === '(') d++; else if (c === ')') d--; else if ((c === ',' || c === ';' || c === '、') && d === 0) { out.push(t.slice(from, i)); from = i + 1; } } out.push(t.slice(from)); return out.map((x) => x.trim()).filter(Boolean); }
+  // the truth set of 2 or 3 variables: the regions where the expression is true filled
+  function logVenn(tree, vars) {
+    const names = vars;
+    const W = 320, H = names.length === 3 ? 250 : 200;
+    const C = names.length === 3 ? [[120, 100], [200, 100], [160, 165]] : [[125, 100], [195, 100]];
+    const R = names.length === 3 ? 66 : 70;
+    const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'it-venn', role: 'img', 'aria-label': T('Truth set', '真理集合') });
+    const defsEl = svg('defs');
+    s.append(defsEl);
+    const id = 'l' + Math.random().toString(36).slice(2, 8);
+    names.forEach((nm, k) => { defsEl.append(svg('clipPath', { id: id + 'c' + k }, svg('circle', { cx: C[k][0], cy: C[k][1], r: R }))); defsEl.append(svg('mask', { id: id + 'm' + k }, svg('rect', { x: 0, y: 0, width: W, height: H, fill: 'white' }), svg('circle', { cx: C[k][0], cy: C[k][1], r: R, fill: 'black' }))); });
+    s.append(svg('rect', { x: 4, y: 4, width: W - 8, height: H - 8, rx: 6, class: 'it-v-u' }));
+    for (let mask = 0; mask < 1 << names.length; mask++) {
+      const env = {};
+      names.forEach((v, k) => { env[v] = mask >> k & 1; });
+      if (!logEval(tree, env)) continue;
+      let node = svg('rect', { x: 4, y: 4, width: W - 8, height: H - 8, rx: 6, class: 'it-v-fill' });
+      names.forEach((nm, k) => { const g = svg('g', mask >> k & 1 ? { 'clip-path': 'url(#' + id + 'c' + k + ')' } : { mask: 'url(#' + id + 'm' + k + ')' }); g.append(node); node = g; });
+      s.append(node);
+    }
+    names.forEach((nm, k) => s.append(svg('circle', { cx: C[k][0], cy: C[k][1], r: R, class: 'it-v-c' })));
+    const NP = names.length === 3 ? [[62, 38], [258, 38], [160, 245]] : [[62, 36], [258, 36]];
+    names.forEach((nm, k) => s.append(svg('text', { x: NP[k][0], y: NP[k][1], class: 'it-v-n', 'text-anchor': 'middle' }, nm)));
+    return s;
+  }
 })();

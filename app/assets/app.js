@@ -26544,7 +26544,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.0.0, group 1) IT and computing: it.js, free (the reviewer's rules of 12-06: what is learnt is free)
     ['sets', 'it', '∪', tr('Sets and Venn diagrams', '集合とベン図'), tr('∪ ∩ − Δ, complement, ∈ ⊆, power set and product, with a Venn diagram', '∪・∩・差・対称差・補集合・∈・⊆・べき集合・直積とベン図'),
       'set sets union intersection difference symmetric complement venn diagram subset element power product cardinality 集合 和集合 積集合 共通部分 差集合 対称差 補集合 ベン図 部分集合 真部分集合 要素 べき集合 直積 要素の数 しゅうごう べんず Menge Vereinigung Schnittmenge Differenz Komplement Venn-Diagramm Teilmenge Potenzmenge conjunto unión intersección diferencia complemento diagrama de Venn subconjunto ensemble union intersection différence complémentaire diagramme de Venn sous-ensemble 집합 합집합 교집합 차집합 여집합 벤다이어그램 부분집합 集合 聯集 交集 差集 補集 文氏圖 子集 insieme unione intersezione differenza complemento diagramma di Venn conjunto união interseção diferença complemento diagrama de Venn himpunan gabungan irisan selisih komplemen diagram Venn',
-      () => openIT('sets')]
+      () => openIT('sets')],
+    ['logic', 'it', '∧', tr('Logic and truth tables', '論理と真理値表'), tr('Truth tables with the columns between, tautologies, arguments, converse and contrapositive', '途中の列つきの真理値表、恒真式、推論、逆・裏・対偶'),
+      'logic truth table tautology contradiction argument valid premise conclusion converse inverse contrapositive and or not xor nand nor implies iff boolean proposition 論理 真理値表 恒真式 トートロジー 矛盾 推論 妥当 前提 結論 逆 裏 対偶 論理積 論理和 否定 排他的論理和 否定論理積 否定論理和 ならば 同値 命題 ろんり しんりちひょう Logik Wahrheitstabelle Tautologie Widerspruch Schluss Kontraposition lógica tabla de verdad tautología contradicción argumento contrarrecíproco logique table de vérité tautologie contradiction raisonnement contraposée 논리 진리표 항진명제 모순 추론 대우 역 이 邏輯 真值表 恆真式 矛盾 推論 逆命題 否命題 逆否命題 logica tabella di verità tautologia contraddizione contronominale lógica tabela verdade tautologia contradição contrapositiva logika tabel kebenaran tautologi kontradiksi kontraposisi',
+      () => openIT('logic')]
   ];
   // what is typed in the search box and the words of the tools, made comparable: width, case,
   // katakana as hiragana (タンク and たんく), no spaces
