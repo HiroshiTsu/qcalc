@@ -3448,3 +3448,17 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-gx-lvd0 { fill: #8e24aa; } .it-gx-lvd1 { fill: #2e7d32; } .it-gx-lvd2 { fill: #f4511e; }
 .it-gx-strip { stroke: var(--line); stroke-width: 1; }
 .it-gx-sw { display: inline-flex; align-items: center; gap: 6px; } .it-gx-sw i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); }
+.itx-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.itx-f { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); }
+.itx-f.itx-on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.itx-h { margin: 0 0 2px; font-size: 16px; }
+.itx-one { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+.itx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.itx-chips .area-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.itx-more { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.learn-list .itx-f { margin-bottom: 8px; }
+.itx-chips .area-chip { border: 1px solid var(--line); border-radius: 15px; padding: 6px 12px; background: var(--surface-2); font-size: 13px; color: var(--text); min-height: 34px; }
+.itx-chips .area-chip.itx-card, .itx-chips .area-chip.itx-pr { background: var(--accent-soft); }
+.itx-chips { row-gap: 10px; }
+/* (2.0.0, item 27: in German at 360 px with text 200 % "10 Aufgaben … drucken ⭐ Pro" was wider than the screen) */
+.pr-print-row .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto; padding-top: 8px; padding-bottom: 8px; text-align: center; }

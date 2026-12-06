@@ -26686,10 +26686,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       'physics formula formulas mechanics velocity acceleration force energy work power momentum pendulum gravity gas heat wave frequency refraction doppler lens ohm voltage current resistance capacitor coulomb lorentz photon 物理 公式 力学 速度 加速度 力 運動方程式 エネルギー 仕事 仕事率 運動量 振り子 万有引力 気体 熱量 波 振動数 屈折 ドップラー レンズ オーム 電圧 電流 抵抗 コンデンサー クーロン ローレンツ 光子 ぶつり こうしき Physik Formel Kraft Energie física fórmula fuerza energía physique formule force énergie 물리 공식 힘 에너지 物理 公式 力 能量',
       () => openPhysicsTool()],
     // 1.18.0 (⑤): practice problems (free; printing them for a class: the key practice_print)
-    ['practice', 'learn', '✏️', tr('Practice problems', '練習問題'), tr('Equations and derivatives at three levels: the engine checks your answer', '方程式と微分を 3 段階で：答えはエンジンが確かめます'),
-      'practice problems exercise quiz drill test homework equation linear quadratic derivative differentiate solve answer check hint teacher print worksheet 練習 問題 練習問題 ドリル テスト 宿題 方程式 一次方程式 二次方程式 微分 導関数 答え合わせ ヒント 先生 プリント れんしゅう もんだい Übung Aufgaben Gleichung Ableitung práctica ejercicios ecuación derivada exercices entraînement équation dérivée 연습 문제 방정식 미분 練習 題目 方程式 微分',
+    ['practice', 'learn', '✏️', tr('Practice problems', '練習問題'), tr('Equations, derivatives and IT math (bases, two’s complement, probability, availability, subnets, queues) at three levels: the engine checks your answer', '方程式・微分・IT の数学（基数変換・2 の補数・確率・稼働率・サブネット・待ち行列）を 3 段階で：答えはエンジンが確かめます'),
+      'binary decimal hexadecimal base conversion two’s complement probability dice bayes availability mtbf subnet hosts broadcast queue m/m/1 utilization 基数変換 2 進数 16 進数 補数 確率 さいころ ベイズ 稼働率 サブネット ホスト数 ブロードキャスト 待ち行列 利用率 practice problems exercise quiz drill test homework equation linear quadratic derivative differentiate solve answer check hint teacher print worksheet 練習 問題 練習問題 ドリル テスト 宿題 方程式 一次方程式 二次方程式 微分 導関数 答え合わせ ヒント 先生 プリント れんしゅう もんだい Übung Aufgaben Gleichung Ableitung práctica ejercicios ecuación derivada exercices entraînement équation dérivée 연습 문제 방정식 미분 練習 題目 方程式 微分',
       () => openPracticeTool()],
     // ((2.0.0, group 1) IT and computing: it.js, free (the reviewer's rules of 12-06: what is learnt is free)
+    // (2.0.0, item 27) the index of IT math
+    ['itmath', 'it', '🗺', tr('IT math: the index', 'IT の数学：目次'), tr('The fields of computing, each with its tools, the cards of its math and practice problems', '情報の分野ごとに、道具・数学のカード・練習問題'),
+      'it math index fields contents syllabus computing information technology exam fundamental applied information technology engineer study map 目次 分野 IT の数学 情報 数学 基本情報 応用情報 情報処理 試験 勉強 学習 一覧',
+      () => openITIndex()],
     ['sets', 'it', '∪', tr('Sets and Venn diagrams', '集合とベン図'), tr('∪ ∩ − Δ, complement, ∈ ⊆, power set and product, with a Venn diagram', '∪・∩・差・対称差・補集合・∈・⊆・べき集合・直積とベン図'),
       'set sets union intersection difference symmetric complement venn diagram subset element power product cardinality 集合 和集合 積集合 共通部分 差集合 対称差 補集合 ベン図 部分集合 真部分集合 要素 べき集合 直積 要素の数 しゅうごう べんず Menge Vereinigung Schnittmenge Differenz Komplement Venn-Diagramm Teilmenge Potenzmenge conjunto unión intersección diferencia complemento diagrama de Venn subconjunto ensemble union intersection différence complémentaire diagramme de Venn sous-ensemble 집합 합집합 교집합 차집합 여집합 벤다이어그램 부분집합 集合 聯集 交集 差集 補集 文氏圖 子集 insieme unione intersezione differenza complemento diagramma di Venn conjunto união interseção diferença complemento diagrama de Venn himpunan gabungan irisan selisih komplemen diagram Venn',
       () => openIT('sets')],
@@ -27420,6 +27424,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // one problem: { u, lv, expr (the equation, or f), ask ('x' | 'fx' | 'fa'), ans (the solutions or f′(a), exact), a (the x of f′(a)) }
   function prMake(u, lv, R) {
+    if (prIsIT(u)) return prMakeIT(u, lv, R);
     const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
     const nz = (a, b) => { let v = 0; while (!v) v = ri(a, b); return v; };
     const pick = (l) => l[Math.floor(R() * l.length)];
@@ -27496,12 +27501,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // what is asked, and the expression of the steps (①)
   const prSteps = (P) => (P.u === 'diff' ? 'diff(' + P.expr + ')' : P.expr);
   function prAsk(P) {
+    if (prIsIT(P.u)) return prAskIT(P);
     if (P.ask === 'x') return { what: tr('Solve the equation', '方程式を解きなさい'), math: P.expr };
     if (P.ask === 'fx') return { what: tr('Find the derivative f′(x)', '導関数 f′(x) を求めなさい'), math: 'f(x) = ' + P.expr };
     return { what: trf('Find f′({0})', 'f′({0}) を求めなさい', P.a), math: 'f(x) = ' + P.expr };
   }
   // the answer as shown: x = 2, 3; f′(x) = …; f′(1) = 3/4
   function prAnswer(P) {
+    if (prIsIT(P.u)) return prAnswerIT(P);
     if (P.ask === 'x') { const l = P.ans.map(prQtext); return l.length === 1 ? 'x = ' + l[0] : trf('x = {0} or x = {1}', 'x = {0}, {1}', l[0], l[1]); }
     if (P.ask === 'fa') return 'f′(' + P.a + ') = ' + prQtext(P.ans[0]);
     const b = STEPS.build(STEPS.command(prSteps(P)) || { kind: 'none' });
@@ -27518,6 +27525,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // whether the answer typed is right: { ok, some (one of two solutions), msg (it cannot be read), empty }
   async function prJudge(P, text) {
+    if (prIsIT(P.u)) return prJudgeIT(P, text);
     // ("f′(x) = …", "y′ = …", "f′(1) = …" and "x = …" in front are left out)
     const raw = String(text || '').trim().replace(/^\s*(?:f\s*['′]?\s*\(\s*[\dx.\/−-]*\s*\)|y\s*['′]?)\s*=\s*/i, '');
     if (!raw) return { empty: true };
@@ -27541,6 +27549,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the hint: the first line of the steps after the problem (①), only when the engine agrees with it
   async function prHint(P) {
+    if (prIsIT(P.u)) return prHintIT(P);
     const expr = prSteps(P), cmd = STEPS.command(expr), b = cmd && STEPS.build(cmd);
     if (!b) return null;
     const lines = b.head.concat(b.methods[b.order[0]]).slice(0, 2);
@@ -27551,15 +27560,376 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return ok && ok[1] ? { why: lines[1].why, text: STEPS.lineText(lines[1]) } : null;
   }
   const prRedo = () => { const l = store.get(PR_REDO, null); return Array.isArray(l) ? l.filter((P) => P && typeof P.expr === 'string' && P.u && P.ask) : []; };
-  function prRedoAdd(P) { const l = prRedo().filter((x) => x.expr !== P.expr); l.push({ u: P.u, lv: P.lv, ask: P.ask, expr: P.expr, ans: P.ans, a: P.a }); store.set(PR_REDO, l.slice(-PR_REDO_MAX)); }
+  function prRedoAdd(P) { const l = prRedo().filter((x) => x.expr !== P.expr); const o = Object.assign({}, P); delete o.redo; l.push(o); store.set(PR_REDO, l.slice(-PR_REDO_MAX)); }
   function prRedoDel(P) { store.set(PR_REDO, prRedo().filter((x) => x.expr !== P.expr)); }
+  // ---- (2.0.0, group 3, item 27) practice problems of IT math: bases, two's complement, probability, availability, subnets and M/M/1
+  // queues at three levels. Each answer is exact (a whole number, a fraction or a decimal; bases in their digits), the answer typed is
+  // checked by the engine, and "Steps" opens the tool that works the problem out (the test itmath200 checks every kind with the engine).
+  const PR_IT_UNITS = () => [['bin', tr('Bases', '基数変換')], ['cmp', tr('Two’s complement', '2 の補数')], ['prob', tr('Probability', '確率')], ['avl', tr('Availability', '稼働率')],
+    ['net', tr('Subnets', 'サブネット')], ['que', tr('Queues (M/M/1)', '待ち行列（M/M/1）')]];
+  const prIsIT = (u) => ['bin', 'cmp', 'prob', 'avl', 'net', 'que'].indexOf(u) >= 0;
+  const prSub = (b) => String(b).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]);
+  const prGroup4 = (s) => { const [i, f] = String(s).split('.'); return i.replace(/\B(?=([0-9A-F]{4})+$)/g, ' ') + (f !== undefined ? '.' + f : ''); };
+  function prMakeIT(u, lv, R) {
+    const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+    const pick = (l) => l[Math.floor(R() * l.length)];
+    const B = (n, b) => n.toString(b).toUpperCase();
+    const P0 = (o) => Object.assign({ u, lv }, o);
+    const nb = (x, from, to) => ['numrep', { m: 'base', v: { x, from: String(from), to: String(to) } }];
+    if (u === 'bin') {
+      if (lv === 1) {
+        const n = ri(20, 255), b = B(n, 2);
+        return R() < 0.5 ? P0({ ask: 'n', q: 'tod', expr: prGroup4(b) + '₂', ans: [[n, 1]], how: '0b' + b, tool: nb(b, 2, 10), card: 'base' })
+          : P0({ ask: 'b', base: 2, q: 'tob', expr: String(n), ans: [[n, 1]], how: n + ' to bin', tool: nb(String(n), 10, 2), card: 'base' });
+      }
+      if (lv === 2) {
+        const n = ri(256, 65535), h = B(n, 16), k = ri(0, 2);
+        if (k === 0) return P0({ ask: 'n', q: 'tod', expr: h + '₁₆', ans: [[n, 1]], how: '0x' + h, tool: nb(h, 16, 10), card: 'base' });
+        if (k === 1) return P0({ ask: 'b', base: 16, q: 'toh', expr: String(n), ans: [[n, 1]], how: n + ' to hex', tool: nb(String(n), 10, 16), card: 'base' });
+        const b = B(n, 2).padStart(16, '0');
+        return P0({ ask: 'b', base: 16, q: 'toh', expr: prGroup4(b) + '₂', ans: [[n, 1]], how: '0b' + b + ' to hex', tool: nb(b, 2, 16), card: 'base' });
+      }
+      // a whole part and 4 bits after the point: 5.375 = 101.011₂
+      const ip = ri(1, 31), f = ri(1, 15), num = ip * 16 + f, fb = B(f, 2).padStart(4, '0').replace(/0+$/, ''), dec = String(ip + f / 16);
+      return R() < 0.5 ? P0({ ask: 'n', q: 'tod', expr: B(ip, 2) + '.' + fb + '₂', ans: [prQ(num, 16)], dec: true, how: '0b' + B(ip, 2) + '.' + fb, tool: nb(B(ip, 2) + '.' + fb, 2, 10), card: 'base' })
+        : P0({ ask: 'b', base: 2, q: 'tob', expr: dec, ans: [prQ(num, 16)], how: dec + ' to bin', tool: nb(dec, 10, 2), card: 'base' });
+    }
+    if (u === 'cmp') {
+      const cp = (x, n) => ['numrep', { m: 'compl', v: { x, n: String(n) } }];
+      if (lv === 1) { const x = ri(1, 127); return P0({ ask: 'b', base: 2, bits: 8, q: 'tc', p: [8], expr: '−' + x, ans: [[256 - x, 1]], how: '0b' + B(256 - x, 2), tool: cp('-' + x, 8), card: 'base' }); }
+      if (lv === 2) { const x = ri(1, 128), pat = B(256 - x, 2); return P0({ ask: 'n', q: 'tcr', p: [8], expr: prGroup4(pat) + '₂', ans: [[-x, 1]], how: '0b' + pat + ' - 256', tool: cp('0b' + pat, 8), card: 'base' }); }
+      const x = ri(129, 32768), h = B(65536 - x, 16);
+      return P0({ ask: 'n', q: 'tcr', p: [16], expr: h + '₁₆', ans: [[-x, 1]], how: '0x' + h + ' - 65536', tool: cp('0b' + B(65536 - x, 2), 16), card: 'base' });
+    }
+    if (u === 'prob') {
+      if (lv === 1) {
+        const ge = R() < 0.4, s = ge ? ri(8, 11) : ri(3, 11);
+        let c = 0;
+        for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (ge ? a + b >= s : a + b === s) c++;
+        return P0({ ask: 'n', q: 'dice', expr: 'P(X ' + (ge ? '≥' : '=') + ' ' + s + ')', ans: [prQ(c, 36)], how: c + '/36', lhs: 'P = ', card: 'comb' });
+      }
+      if (lv === 2) {
+        if (R() < 0.5) { const n = ri(6, 12), d = ri(1, 3), g = n - d; return P0({ ask: 'n', q: 'good', p: [n, d], expr: 'P = ?', ans: [prQ(g * (g - 1), n * (n - 1))], how: 'comb(' + g + ', 2)/comb(' + n + ', 2)', lhs: 'P = ', card: 'comb' }); }
+        const k = ri(2, 4);
+        return P0({ ask: 'n', q: 'six', p: [k], expr: 'P = ?', ans: [prQ(6 ** k - 5 ** k, 6 ** k)], how: '1 - (5/6)^' + k, lhs: 'P = ', card: 'comb' });
+      }
+      const k = pick([1, 2, 5, 10]), a = pick([90, 95, 99]), b = pick([5, 10]);
+      return P0({ ask: 'n', q: 'bayes', p: [k, a, b], expr: 'P = ?', ans: [prQ(k * a, k * a + (100 - k) * b)], tol: 0.0005, lhs: 'P = ',
+        how: '(' + k + '/100*' + a + '/100)/(' + k + '/100*' + a + '/100 + ' + (100 - k) + '/100*' + b + '/100)', tool: ['prob', { m: 'bayes', v: { pa: String(k / 100), pba: String(a / 100), pbn: String(b / 100) } }] });
+    }
+    if (u === 'avl') {
+      const L = [0.8, 0.85, 0.9, 0.95, 0.98, 0.99], a = pick(L), b = pick(L);
+      const rel = (s) => ['sysperf', { m: 'rel', v: { s, vals: '' } }], q8 = (v) => prQ(Math.round(v * 1e8), 1e8);
+      if (lv === 1) {
+        const par = R() < 0.5, s = par ? '(' + a + ' | ' + b + ')' : a + ' ' + b;
+        return P0({ ask: 'n', q: 'sys', expr: s, ans: [q8(par ? 1 - (1 - a) * (1 - b) : a * b)], dec: true, how: par ? '1 - (1 - ' + a + ')*(1 - ' + b + ')' : a + '*' + b, lhs: 'A = ', tool: rel(s) });
+      }
+      if (lv === 2) {
+        if (R() < 0.5) { const s = a + ' (' + b + ' | ' + b + ')'; return P0({ ask: 'n', q: 'sys', expr: s, ans: [q8(a * (1 - (1 - b) * (1 - b)))], dec: true, how: a + '*(1 - (1 - ' + b + ')^2)', lhs: 'A = ', tool: rel(s) }); }
+        const [mb, mr] = pick([[450, 50], [950, 50], [990, 10], [1990, 10], [380, 20], [480, 20]]);
+        return P0({ ask: 'n', q: 'mtbf', p: [mb, mr], expr: 'A = ?', ans: [prQ(mb, mb + mr)], dec: true, how: mb + '/(' + mb + ' + ' + mr + ')', lhs: 'A = ', tool: ['sysperf', { m: 'mtbf' }] });
+      }
+      return P0({ ask: 'n', q: 'k23', p: [a], expr: '2/3(' + a + ')', ans: [q8(3 * a * a - 2 * a ** 3)], dec: true, how: '3*' + a + '^2 - 2*' + a + '^3', lhs: 'A = ', tool: rel('2/3(' + a + ')') });
+    }
+    if (u === 'net') {
+      const v4 = (ip) => ['sysperf', { m: 'ipv4', v: { ip, test: '' } }];
+      if (lv === 1) { const n = ri(20, 30); return P0({ ask: 'n', q: 'hosts', expr: '/' + n, raw: true, ans: [[2 ** (32 - n) - 2, 1]], how: '2^(32 - ' + n + ') - 2', tool: v4('192.168.0.0/' + n) }); }
+      if (lv === 2) { const n = ri(16, 24), m = n + ri(2, 6); return P0({ ask: 'n', q: 'subs', p: [m, n], expr: '/' + n + ' → /' + m, raw: true, ans: [[2 ** (m - n), 1]], how: '2^(' + m + ' - ' + n + ')', tool: ['prac', { m: 'v4s' }] }); }
+      const n = ri(25, 30), blk = 2 ** (32 - n), c = ri(0, 255), d = ri(1, 254), net = Math.floor(d / blk) * blk, bc = R() < 0.5, ip = '192.168.' + c + '.' + d + '/' + n;
+      return P0({ ask: 'n', q: bc ? 'bcast' : 'netad', expr: ip, raw: true, ans: [[bc ? net + blk - 1 : net, 1]], how: 'floor(' + d + '/' + blk + ')*' + blk + (bc ? ' + ' + (blk - 1) : ''), tool: v4(ip) });
+    }
+    // M/M/1: λ an hour and Ts in minutes with ρ = λ·Ts/60 one of 0.5, 0.6, 0.75, 0.8 (and λ whole)
+    const C = [];
+    for (const ts of [2, 3, 4, 5, 6, 8, 10, 12, 15]) for (const rho of [0.5, 0.6, 0.75, 0.8]) { const lam = rho * 60 / ts; if (Number.isInteger(lam)) C.push([lam, ts, rho]); }
+    const [lam, ts, rho] = pick(C), tool = ['sysperf', { m: 'mm1', v: { lam: lam + '/h', ts: ts + ' min' } }];
+    if (lv === 1) return P0({ ask: 'n', q: 'rho', p: [lam, ts], expr: 'ρ = ?', ans: [prQ(Math.round(rho * 100), 100)], dec: true, how: lam + '/60*' + ts, lhs: 'ρ = ', tool });
+    if (lv === 2) return P0({ ask: 'n', q: 'wq', p: [lam, ts], expr: 'Wq = ?', ans: [prQ(Math.round(rho / (1 - rho) * ts * 100), 100)], dec: true, how: '(' + lam + '/60*' + ts + ')/(1 - ' + lam + '/60*' + ts + ')*' + ts, lhs: 'Wq = ', unit: ' min', tool });
+    return P0({ ask: 'n', q: 'w', p: [lam, ts], expr: 'W = ?', ans: [prQ(Math.round(ts / (1 - rho) * 100), 100)], dec: true, how: ts + '/(1 - ' + lam + '/60*' + ts + ')', lhs: 'W = ', unit: ' min', tool });
+  }
+  function prAskIT(P) {
+    const p = P.p || [], d = (x) => toDisplay(String(x));
+    const W = {
+      tod: () => tr('Write it in decimal', '10 進数で表しなさい'),
+      tob: () => tr('Write it in binary', '2 進数で表しなさい'),
+      toh: () => tr('Write it in hexadecimal', '16 進数で表しなさい'),
+      tc: () => trf('Write it in {0}-bit two’s complement', '{0} ビットの 2 の補数で表しなさい', p[0]),
+      tcr: () => trf('A signed number in {0}-bit two’s complement: write it in decimal', '{0} ビットの 2 の補数で表した符号付きの数です。10 進数で表しなさい', p[0]),
+      dice: () => tr('Two dice are rolled and X is the sum of the two. Find the probability', 'さいころを 2 つ振り、出た目の和を X とします。確率を求めなさい'),
+      good: () => trf('{0} items, {1} of them faulty; 2 are taken at random. Find the probability that both are good', '{0} 個のうち {1} 個が不良品です。2 個を無作為に取り出すとき、2 個とも良品である確率を求めなさい', p[0], p[1]),
+      six: () => trf('A die is rolled {0} times. Find the probability of at least one 6', 'さいころを {0} 回振るとき、6 が少なくとも 1 回出る確率を求めなさい', p[0]),
+      bayes: () => trf('{0}% have an illness. A test is positive for {1}% of them and for {2}% of the others. Find the probability of the illness when the test is positive (a fraction, or 3 decimals)',
+        '{0}% の人が病気です。検査は病気の人の {1}%、病気でない人の {2}% で陽性になります。陽性のとき病気である確率を求めなさい（分数か小数第 3 位まで）', p[0], p[1], p[2]),
+      sys: () => tr('Find the availability of the system (written as in the tool: a space is in series, | in parallel)', 'システムの稼働率を求めなさい（道具と同じ書き方：空白は直列、| は並列）'),
+      mtbf: () => trf('MTBF {0} hours, MTTR {1} hours. Find the availability', 'MTBF {0} 時間、MTTR {1} 時間です。稼働率を求めなさい', p[0], p[1]),
+      k23: () => trf('Three devices of availability {0}; the system works when 2 of the 3 work. Find its availability', '稼働率 {0} の装置 3 台のうち 2 台が動けば動くシステムです。稼働率を求めなさい', d(p[0])),
+      hosts: () => tr('How many hosts can a subnet with this prefix have?', 'このプレフィックスのサブネットに割り当てられるホストはいくつですか'),
+      subs: () => trf('How many /{0} subnets fit in one /{1} network?', '/{1} のネットワークに /{0} のサブネットはいくつ作れますか', p[0], p[1]),
+      bcast: () => tr('Find the last number of the broadcast address', 'ブロードキャストアドレスの最後の数を求めなさい'),
+      netad: () => tr('Find the last number of the network address', 'ネットワークアドレスの最後の数を求めなさい'),
+      rho: () => trf('{0} arrive an hour, and each is served in {1} minutes on average (M/M/1). Find the utilization ρ', '1 時間に {0} 人が到着し、平均サービス時間は {1} 分です（M/M/1）。利用率 ρ を求めなさい', p[0], p[1]),
+      wq: () => trf('{0} arrive an hour, and each is served in {1} minutes on average (M/M/1). Find the mean wait in the queue Wq in minutes', '1 時間に {0} 人が到着し、平均サービス時間は {1} 分です（M/M/1）。平均待ち時間 Wq を分で求めなさい', p[0], p[1]),
+      w: () => trf('{0} arrive an hour, and each is served in {1} minutes on average (M/M/1). Find the mean time in the system W in minutes', '1 時間に {0} 人が到着し、平均サービス時間は {1} 分です（M/M/1）。平均応答時間 W を分で求めなさい', p[0], p[1])
+    };
+    return { what: (W[P.q] || W.tod)(), math: P.expr };
+  }
+  function prAnswerIT(P) {
+    const q = P.ans[0], v = q[0] / q[1];
+    if (P.ask === 'b') {
+      let s = Math.floor(v).toString(P.base).toUpperCase();
+      if (P.bits) s = s.padStart(P.bits, '0');
+      let f = v - Math.floor(v), fb = '';
+      while (f > 1e-12 && fb.length < 16) { f *= 2; const bit = Math.floor(f); fb += bit; f -= bit; }
+      return (P.base === 2 ? prGroup4(s + (fb ? '.' + fb : '')) : s) + prSub(P.base);
+    }
+    const body = P.dec ? String(Number(v.toPrecision(12))) : prQtext(q) + (q[1] === 1 ? '' : ' ≈ ' + Number(v.toPrecision(3)));
+    return (P.lhs || '') + body + (P.unit || '');
+  }
+  async function prJudgeIT(P, text) {
+    const raw = String(text || '').trim().replace(/^\s*(?:[A-Za-zρ]{1,2}\s*=\s*)/, '').replace(/\s*(?:min|minutes?|分)\s*$/i, '').trim();
+    if (!raw) return { empty: true };
+    if (P.ask === 'b') {
+      let s = toInternal(raw.replace(/[\s_]/g, '').replace(/[₀-₉]+$/, '').replace(/\((?:2|16)\)$/, ''));
+      s = P.base === 2 ? s.replace(/^0b/i, '').replace(/b$/i, '') : s.replace(/^0x/i, '').replace(/h$/i, '');
+      if (!(P.base === 2 ? /^[01]+(?:\.[01]+)?$/ : /^[0-9A-F]+$/i).test(s)) return { msg: P.base === 2 ? tr('Write the answer in binary digits (0 and 1)', '答えは 2 進数（0 と 1）で書いてください') : tr('Write the answer in hexadecimal digits (0 to 9 and A to F)', '答えは 16 進数（0〜9 と A〜F）で書いてください') };
+      const vs = await stepValues([(P.base === 2 ? '0b' : '0x') + s]);
+      if (!vs[0]) return { msg: tr('Check the answer: it could not be read as a number', '答えを確かめてください（数として読めませんでした）') };
+      const w = P.ans[0][0] / P.ans[0][1];
+      return { ok: Math.abs(vs[0].re - w) <= 1e-9 * Math.max(1, Math.abs(w)) };
+    }
+    if (/[^\d\s.,/+\-−×*()%:]/.test(raw)) return { msg: tr('Write the answer as a number (0.72, 5/36)', '答えは数で書いてください（0.72、5/36）') };
+    const vs = await stepValues(['(' + toInternal(raw) + ')']);
+    if (!vs[0]) return { msg: tr('Check the answer: it could not be read as a number', '答えを確かめてください（数として読めませんでした）') };
+    const w = P.ans[0][0] / P.ans[0][1];
+    return { ok: Math.abs(vs[0].re - w) + Math.abs(vs[0].im) <= (P.tol || 1e-9 * Math.max(1, Math.abs(w))) };
+  }
+  // the hint after a wrong answer: the rule in words and its formula
+  function prHintIT(P) {
+    const H = {
+      tod: [tr('Add up each digit times the weight of its place', '各桁 × 位の重みを足します'), P.expr.indexOf('₁₆') >= 0 ? '… + d₂×16² + d₁×16 + d₀' : '… + d₂×4 + d₁×2 + d₀ + d₋₁×0.5 + d₋₂×0.25 …'],
+      tob: [tr('Divide by 2 again and again and read the remainders from the bottom (after the point: multiply by 2 and take the whole parts)', '2 で割り続けて余りを下から読みます（小数部は 2 を掛けて整数部を取る）'), 'n = 2q + r'],
+      toh: [tr('Group the bits by 4 from the right, or divide by 16 again and again', '2 進数を右から 4 桁ずつ区切るか、16 で割り続けます'), '1111₂ = F₁₆'],
+      tc: [tr('Turn every bit over and add 1 (that is 2ⁿ − x)', '全ビットを反転して 1 を足します（2ⁿ − x）'), '2⁸ − x'],
+      tcr: [tr('The top bit 1 means negative: the value as unsigned minus 2ⁿ', '先頭のビットが 1 なら負：符号なしの値 − 2ⁿ'), P.p && P.p[0] === 16 ? 'v − 2¹⁶' : 'v − 2⁸'],
+      dice: [tr('Count the pairs out of 6 × 6 = 36', '6 × 6 = 36 通りのうち何通りか数えます'), 'P = n / 36'],
+      good: [tr('Ways to take 2 good ones ÷ ways to take any 2', '良品 2 個の選び方 ÷ 2 個の選び方'), 'C(good, 2) ÷ C(all, 2)'],
+      six: [tr('1 minus the probability of no 6 at all', '1 から「一度も 6 が出ない確率」を引きます'), '1 − (5/6)ⁿ'],
+      bayes: [tr('The positives who are ill ÷ all the positives (Bayes)', '病気で陽性 ÷ 陽性全体（ベイズ）'), 'P(A)P(B|A) ÷ (P(A)P(B|A) + P(¬A)P(B|¬A))'],
+      sys: [tr('In series multiply; in parallel 1 − (1 − a)(1 − b)', '直列は掛け算、並列は 1 − (1 − a)(1 − b)'), 'a × b  /  1 − (1 − a)(1 − b)'],
+      mtbf: [tr('The share of the time it works', '動いている時間の割合'), 'A = MTBF ÷ (MTBF + MTTR)'],
+      k23: [tr('2 or all 3 of the 3 working', '3 台中 2 台か 3 台が動く'), 'A = 3a² − 2a³'],
+      hosts: [tr('The host part has 32 − prefix bits; all 0 (the network) and all 1 (the broadcast) are not given to hosts', 'ホスト部は 32 − プレフィックスのビット。全部 0（ネットワーク）と全部 1（ブロードキャスト）は使えません'), '2^(32 − n) − 2'],
+      subs: [tr('Each bit more in the prefix halves the subnet', 'プレフィックスが 1 ビット増えるごとに半分'), '2^(m − n)'],
+      bcast: [tr('Blocks of 2^(32 − prefix) addresses: the broadcast is the last of the block', '2^(32 − プレフィックス) 個ずつのブロック：ブロードキャストはブロックの最後'), 'block × ⌊d ÷ block⌋ + block − 1'],
+      netad: [tr('Blocks of 2^(32 − prefix) addresses: the network is the first of the block', '2^(32 − プレフィックス) 個ずつのブロック：ネットワークはブロックの最初'), 'block × ⌊d ÷ block⌋'],
+      rho: [tr('Arrivals × service time, in the same unit of time', '到着率 × サービス時間（時間の単位をそろえる）'), 'ρ = λ × Ts'],
+      wq: [tr('ρ first, then the mean wait in the queue', '先に ρ、それから平均待ち時間'), 'Wq = ρ ÷ (1 − ρ) × Ts'],
+      w: [tr('The wait in the queue plus the service', '待ち時間 + サービス時間'), 'W = Ts ÷ (1 − ρ)']
+    };
+    const h = H[P.q] || H.tod;
+    return { why: h[0], text: h[1] };
+  }
+  // ---- (2.0.0, group 3, item 27) "IT math": the fields of computing (named by field, not by exam), each with its tools and the
+  // calculations in them, the cards of its math and its practice problems; from Tools, from Learn (a tab of its own) and from 📖 of a
+  // practice problem of IT
+  const IT_FIELDS = () => [
+    { id: 'num', t: tr('Numbers and their representation', '数と表現'), one: tr('Bases, complements, floating point and its errors, fixed point, sizes in bytes', '基数、補数、浮動小数点と誤差、固定小数点、バイト数'),
+      go: ['numrep.base', 'numrep.compl', 'numrep.ieee', 'numrep.err', 'numrep.abs', 'emb.q', 'emb.ovf', 'prac.size', 'prac.mask'], cards: ['base', 'sci', 'round'], pr: ['bin', 'cmp'] },
+    { id: 'logic', t: tr('Logic and sets', '論理と集合'), one: tr('Sets and Venn diagrams, truth tables, Karnaugh maps, predicates, gates and flip-flops', '集合とベン図、真理値表、カルノー図、述語、論理回路とフリップフロップ'),
+      go: ['sets', 'logic', 'simplify', 'circuit.pred', 'circuit.gates', 'circuit.adder', 'circuit.ff'], cards: [], pr: [] },
+    { id: 'lang', t: tr('Automata and formal languages', 'オートマトンと形式言語'), one: tr('State machines, regular expressions, grammars, Polish notation and syntax trees', '状態遷移、正規表現、文法、ポーランド記法と構文木'),
+      go: ['automata', 'regex', 'machines', 'pda', 'turing', 'syntax.rpn', 'syntax.tree', 'syntax.bnf'], cards: [], pr: [] },
+    { id: 'algo', t: tr('Algorithms and data structures', 'アルゴリズムとデータ構造'), one: tr('Sorting and searching, hashing, trees and heaps, the order O( ), dynamic programming, graphs', '整列と探索、ハッシュ、木とヒープ、計算量 O( )、動的計画法、グラフ'),
+      go: ['algo.sort', 'algo.search', 'algo.hash', 'algo.bst', 'algo.heap', 'algo.big', 'algo.knap', 'algo.mst', 'graph', 'pert'], cards: [], pr: [] },
+    { id: 'prob', t: tr('Probability and statistics', '確率と統計'), one: tr('Counting, Bayes, expected values, Markov chains, tests, correlation, control charts', '場合の数、ベイズ、期待値、マルコフ連鎖、検定、相関、管理図'),
+      go: ['prob.bayes', 'prob.exp', 'prob.markov', 'prob.z', 'prob.chi', 'prob.corr', 'prob.xr', 'prob.mc'], cards: ['comb', 'fact', 'stats'], pr: ['prob'] },
+    { id: 'la', t: tr('Linear algebra and numerical methods', '線形代数と数値解析'), one: tr('Matrices, eigenvalues, vectors, equations solved step by step, interpolation and integration', '行列、固有値、ベクトル、方程式の数値解法、補間と数値積分'),
+      go: ['linalg.gauss', 'linalg.mat', 'linalg.eig', 'linalg.cos', 'linalg.root', 'linalg.interp', 'linalg.integ', 'gfx.vec'], cards: ['matrix', 'det', 'inverse', 'eigen', 'vec'], pr: [] },
+    { id: 'code', t: tr('Information theory and codes', '情報理論と符号'), one: tr('Information and entropy, Huffman, error detection and correction, check digits, text as bytes', '情報量とエントロピー、ハフマン、誤り検出・訂正、チェックディジット、文字コード'),
+      go: ['coding.info', 'coding.huff', 'coding.parity', 'coding.ham', 'coding.crc', 'coding.cd', 'pcm', 'prac.text', 'prac.hash'], cards: ['log'], pr: [] },
+    { id: 'sys', t: tr('Queues, reliability and performance', '待ち行列・信頼性・性能'), one: tr('M/M/1 and Erlang, availability, MTBF, CPU, cache and disk times, RAID, SLAs', 'M/M/1 とアーラン、稼働率、MTBF、CPU・キャッシュ・ディスクの時間、RAID、SLA'),
+      go: ['sysperf.mm1', 'sysperf.erl', 'sysperf.rel', 'sysperf.mtbf', 'sysperf.cpu', 'sysperf.cache', 'sysperf.disk', 'sysperf.raid', 'prac.mmc', 'prac.sla'], cards: [], pr: ['avl', 'que'] },
+    { id: 'net', t: tr('Networks', 'ネットワーク'), one: tr('IPv4 and IPv6 subnets, transfer times and line use, backups', 'IPv4・IPv6 のサブネット、伝送時間と回線利用率、バックアップ'),
+      go: ['sysperf.ipv4', 'prac.v4s', 'prac.v4a', 'prac.v4c', 'prac.v6', 'sysperf.xfer', 'sysperf.util', 'prac.backup'], cards: [], pr: ['net'] },
+    { id: 'nt', t: tr('Number theory and cryptography', '整数論と暗号'), one: tr('Remainders, Euclid, primes, powers mod n, RSA and Diffie–Hellman, hashes', '余り、互除法、素数、べき乗の余り、RSA と DH、ハッシュ'),
+      go: ['ntheory.mod', 'ntheory.gcd', 'ntheory.prime', 'ntheory.pow', 'ntheory.rsa', 'ntheory.dh', 'ntheory.hash'], cards: ['mod', 'gcd', 'factors'], pr: [] },
+    { id: 'mgmt', t: tr('OR, management and accounting', 'OR・マネジメント・会計'), one: tr('Linear programming, games and decisions, stock, estimates, EVM, break-even, depreciation, NPV', '線形計画法、ゲームと意思決定、在庫、見積もり、EVM、損益分岐点、減価償却、NPV'),
+      go: ['mgmt.lp', 'mgmt.game', 'mgmt.tree', 'mgmt.eoq', 'mgmt.three', 'mgmt.evm', 'mgmt.fp', 'mgmt.bep', 'mgmt.dep', 'mgmt.npv'], cards: ['loan'], pr: [] },
+    { id: 'ml', t: tr('AI and machine learning', 'AI・機械学習'), one: tr('Confusion matrices and ROC, errors of regression, k-means, gradient descent, activations, entropy', '混同行列と ROC、回帰の誤差、k-means、勾配降下法、活性化関数、エントロピー'),
+      go: ['ml.conf', 'ml.roc', 'ml.reg', 'ml.km', 'ml.gd', 'ml.perc', 'ml.act', 'ml.imp'], cards: ['exp', 'stats'], pr: [] },
+    { id: 'test', t: tr('Test design', 'テスト設計'), one: tr('Equivalence classes and boundaries, decision tables, pairwise, coverage', '同値分割と境界値、デシジョンテーブル、ペアワイズ、網羅率'),
+      go: ['testd.ep', 'testd.dt', 'testd.pw', 'testd.cov'], cards: [], pr: [] },
+    { id: 'emb', t: tr('Embedded, control and signals', '組込み・制御・信号'), one: tr('A/D, dB, baud rates and timers, DFT, filters, sampling, PID', 'A/D、dB、ボーレートとタイマー、DFT、フィルター、標本化、PID'),
+      go: ['emb.adc', 'emb.db', 'emb.baud', 'emb.timer', 'emb.dft', 'emb.filt', 'emb.samp', 'emb.pid'], cards: ['log', 'complex'], pr: [] },
+    { id: 'gfx', t: tr('Graphics and games', 'グラフィックス・ゲーム'), one: tr('Transforms, vectors, distances, lerp, Bézier curves, quaternions', '座標変換、ベクトル、距離、lerp、ベジェ曲線、クォータニオン'),
+      go: ['gfx.xf2', 'gfx.xf3', 'gfx.pl', 'gfx.lerp', 'gfx.bez', 'gfx.quat'], cards: ['vec', 'matrix', 'sin'], pr: [] }
+  ];
+  // the names of the calculations of the tools of group 3 as their tools show them (the same words: the same translations)
+  const IT_MODE_NAMES = {
+    'algo.big': () => tr('O( ) and time', '計算量と時間'),
+    'algo.bst': () => tr('Binary search tree', '2 分探索木'),
+    'algo.hash': () => tr('Hashing', 'ハッシュ'),
+    'algo.heap': () => tr('Heap', 'ヒープ'),
+    'algo.knap': () => tr('Knapsack (DP)', 'ナップサック（DP）'),
+    'algo.mst': () => tr('Minimum spanning tree', '最小全域木'),
+    'algo.search': () => tr('Searching', '探索'),
+    'algo.sort': () => tr('Sorting', '整列（ソート）'),
+    'circuit.adder': () => tr('Adders', '加算器'),
+    'circuit.ff': () => tr('Flip-flops', 'フリップフロップ'),
+    'circuit.gates': () => tr('Gates', 'ゲート'),
+    'circuit.pred': () => tr('∀ and ∃', '∀ と ∃（述語論理）'),
+    'coding.cd': () => tr('Check digits', 'チェックディジット'),
+    'coding.crc': () => 'CRC',
+    'coding.ham': () => tr('Hamming (7,4)', 'ハミング符号 (7,4)'),
+    'coding.huff': () => tr('Huffman code', 'ハフマン符号'),
+    'coding.info': () => tr('Information and entropy', '情報量とエントロピー'),
+    'coding.parity': () => tr('Parity', 'パリティ'),
+    'emb.adc': () => tr('A/D, D/A converters', 'A/D・D/A 変換'),
+    'emb.baud': () => tr('Baud rate error', 'ボーレート誤差'),
+    'emb.db': () => 'dB, dBm',
+    'emb.dft': () => tr('DFT, FFT', 'DFT・FFT'),
+    'emb.filt': () => tr('Moving average, IIR', '移動平均・IIR'),
+    'emb.ovf': () => tr('Integer overflow', '整数のあふれ'),
+    'emb.pid': () => tr('PID response', 'PID の応答'),
+    'emb.q': () => tr('Q format (fixed point)', 'Q 形式（固定小数点）'),
+    'emb.samp': () => tr('Sampling, aliasing', '標本化・エイリアス'),
+    'emb.timer': () => tr('Timer prescaler', 'タイマーの分周'),
+    'gfx.bez': () => tr('Bézier', 'ベジェ'),
+    'gfx.lerp': () => 'lerp',
+    'gfx.pl': () => tr('Point and line', '点と直線'),
+    'gfx.quat': () => tr('Quaternion', 'クォータニオン'),
+    'gfx.vec': () => tr('Vectors', 'ベクトル'),
+    'gfx.xf2': () => tr('2D transform', '2D の変換'),
+    'gfx.xf3': () => tr('3D transform', '3D の変換'),
+    'linalg.cos': () => tr('Cosine similarity', 'コサイン類似度'),
+    'linalg.eig': () => tr('Eigenvalues', '固有値'),
+    'linalg.gauss': () => tr('Gauss–Jordan', '掃き出し法'),
+    'linalg.integ': () => tr('Trapezoid, Simpson', '台形・シンプソン'),
+    'linalg.interp': () => tr('Interpolation', '補間'),
+    'linalg.mat': () => tr('Determinant, inverse', '行列式・逆行列'),
+    'linalg.root': () => tr('Bisection, Newton', '二分法・ニュートン法'),
+    'mgmt.bep': () => tr('Break-even point', '損益分岐点'),
+    'mgmt.dep': () => tr('Depreciation', '減価償却'),
+    'mgmt.eoq': () => tr('Order quantity, order point', '経済的発注量・発注点'),
+    'mgmt.evm': () => 'EVM',
+    'mgmt.fp': () => tr('Function points', 'ファンクションポイント'),
+    'mgmt.game': () => tr('Zero-sum games', 'ゲーム理論'),
+    'mgmt.lp': () => tr('Linear programming', '線形計画法'),
+    'mgmt.npv': () => 'NPV, IRR',
+    'mgmt.three': () => tr('Three-point estimate', '三点見積り'),
+    'mgmt.tree': () => tr('Decision tree', 'デシジョンツリー'),
+    'ml.act': () => tr('Activations, softmax', '活性化関数・ソフトマックス'),
+    'ml.conf': () => tr('Confusion matrix', '混同行列'),
+    'ml.gd': () => tr('Gradient descent', '勾配降下法'),
+    'ml.imp': () => tr('Entropy, Gini', 'エントロピー・ジニ'),
+    'ml.km': () => 'k-means',
+    'ml.perc': () => tr('Perceptron', 'パーセプトロン'),
+    'ml.reg': () => tr('Regression errors', '回帰の誤差'),
+    'ml.roc': () => 'ROC, AUC',
+    'ntheory.dh': () => 'Diffie–Hellman',
+    'ntheory.gcd': () => tr('Euclid’s algorithm', 'ユークリッドの互除法'),
+    'ntheory.hash': () => tr('Hashing: the ideas', 'ハッシュの考え方'),
+    'ntheory.mod': () => tr('Modular arithmetic', '合同算術（mod）'),
+    'ntheory.pow': () => tr('Power mod n', 'べき乗の mod'),
+    'ntheory.prime': () => tr('Primes and factors', '素数判定・素因数分解'),
+    'ntheory.rsa': () => tr('RSA (small)', 'RSA（小さな数）'),
+    'numrep.abs': () => tr('Absolute and relative error', '絶対誤差・相対誤差'),
+    'numrep.base': () => tr('Bases 2–36', '基数変換'),
+    'numrep.compl': () => tr('Complements', '補数'),
+    'numrep.err': () => tr('Errors of floating point', '浮動小数点の誤差'),
+    'numrep.ieee': () => 'IEEE 754',
+    'prac.backup': () => tr('Backup time', 'バックアップ時間'),
+    'prac.hash': () => 'CRC-32, SHA',
+    'prac.mask': () => tr('Bit masks', 'ビットマスク'),
+    'prac.mmc': () => tr('Servers needed (M/M/c)', '必要な台数（M/M/c）'),
+    'prac.size': () => tr('KB and KiB', 'KB と KiB'),
+    'prac.sla': () => tr('SLA and downtime', 'SLA と停止時間'),
+    'prac.text': () => tr('Text as bytes', '文字とバイト'),
+    'prac.v4a': () => tr('IPv4: aggregate', 'IPv4：集約'),
+    'prac.v4c': () => tr('IPv4: which network', 'IPv4：どのネットワーク'),
+    'prac.v4s': () => tr('IPv4: split, VLSM', 'IPv4：分割・VLSM'),
+    'prac.v6': () => 'IPv6',
+    'prob.bayes': () => tr('Bayes', 'ベイズ'),
+    'prob.chi': () => tr('χ² test', 'χ² 検定'),
+    'prob.corr': () => tr('Correlation and R²', '相関と決定係数'),
+    'prob.exp': () => tr('Expected value', '期待値'),
+    'prob.markov': () => tr('Markov chain', 'マルコフ連鎖'),
+    'prob.mc': () => tr('Monte Carlo', 'モンテカルロ法'),
+    'prob.xr': () => tr('x̄-R control chart', 'x̄-R 管理図'),
+    'prob.z': () => tr('z-test and power', 'z 検定と検出力'),
+    'syntax.bnf': () => 'BNF',
+    'syntax.rpn': () => tr('Reverse Polish (RPN)', '逆ポーランド記法'),
+    'syntax.tree': () => tr('Syntax tree and orders', '構文木となぞる順'),
+    'sysperf.cache': () => tr('Cache access time', 'キャッシュの実効アクセス時間'),
+    'sysperf.cpu': () => tr('CPI, MIPS, clock', 'CPI・MIPS・クロック'),
+    'sysperf.disk': () => tr('Disk access time', 'ディスクのアクセス時間'),
+    'sysperf.erl': () => tr('Erlang B, C', 'アーラン B・C'),
+    'sysperf.ipv4': () => tr('IPv4 subnet', 'IPv4 サブネット'),
+    'sysperf.mm1': () => 'M/M/1',
+    'sysperf.mtbf': () => 'MTBF, MTTR',
+    'sysperf.raid': () => 'RAID',
+    'sysperf.rel': () => tr('Availability of systems', 'システムの稼働率'),
+    'sysperf.util': () => tr('Line utilization', '回線利用率'),
+    'sysperf.xfer': () => tr('Transfer time', '伝送時間'),
+    'testd.cov': () => tr('Coverage of a decision', '判定の網羅'),
+    'testd.dt': () => tr('Decision table', 'デシジョンテーブル'),
+    'testd.ep': () => tr('Equivalence classes, boundaries', '同値分割・境界値'),
+    'testd.pw': () => tr('Pairwise', 'ペアワイズ')
+  };
+  const PR_FIELD = { bin: 'num', cmp: 'num', prob: 'prob', avl: 'sys', net: 'net', que: 'sys' };
+  // the name of a calculation of a tool ("sysperf.mm1"): its mode's name as the tool shows it, or the tool's name
+  function itGoName(g) {
+    const [id, m] = g.split('.');
+    if (m && IT_MODE_NAMES[g]) return IT_MODE_NAMES[g]();
+    const t = TOOLS.find((x) => x[0] === id);
+    return t ? t[3] : g;
+  }
+  function itGo(g) {
+    const [id, m] = g.split('.');
+    return openIT(id, m ? { state: { m } } : undefined);
+  }
+  // the fields drawn into a box (the panel, or the tab of Learn); q: words to look for
+  function itIndexInto(box, q, only) {
+    box.textContent = '';
+    let n = 0;
+    for (const F of IT_FIELDS()) {
+      const goes = F.go.map((g) => [g, itGoName(g)]), cards = F.cards.map((c) => cardOf(c)).filter(Boolean), prs = F.pr.map((u) => PR_IT_UNITS().find((x) => x[0] === u)).filter(Boolean);
+      if (q && toolNorm([F.t, F.one].concat(goes.map((x) => x[1]), cards.map((c) => c.t), prs.map((x) => x[1])).join(' ')).indexOf(q) < 0) continue;
+      n++;
+      const sec = el('section', { class: 'itx-f', 'data-field': F.id, id: 'itx-' + F.id });
+      const tools = el('div', { class: 'itx-chips' });
+      for (const [g, name] of goes) tools.append(tapButton({ class: 'area-chip itx-go', 'data-go': g, text: name }, () => itGo(g)));
+      sec.append(el('h3', { class: 'itx-h', text: F.t }), el('div', { class: 'itx-one', text: F.one }), tools);
+      if (cards.length || prs.length) {
+        const more = el('div', { class: 'itx-chips itx-more' });
+        for (const c of cards) more.append(tapButton({ class: 'area-chip itx-card', 'data-card': c.id, text: '📖 ' + c.t }, () => openCard(c.id)));
+        for (const [u, name] of prs) more.append(tapButton({ class: 'area-chip itx-pr', 'data-pr': u, text: '✏️ ' + name }, () => openPracticeTool(u)));
+        sec.append(more);
+      }
+      box.append(sec);
+    }
+    if (!n) box.append(el('div', { class: 'form-hint', text: tr('Nothing found', '見つかりません') }));
+    if (only) { const s = box.querySelector('[data-field="' + only + '"]'); if (s) setTimeout(() => { s.scrollIntoView({ block: 'start' }); s.classList.add('itx-on'); }, 60); }
+    return n;
+  }
+  function openITIndex(field) {
+    const p = panel('itindex', tr('IT math', 'IT の数学'), (p) => {
+      const search = el('input', { class: 'search', type: 'search', autocomplete: 'off', placeholder: tr('Search (subnet, Bayes, Huffman…)', '検索（サブネット・ベイズ・ハフマン…）'), 'aria-label': tr('Search the fields', '分野を検索') });
+      const box = el('div', { class: 'itx-list' });
+      p.draw = (only) => itIndexInto(box, toolNorm(search.value), only);
+      search.addEventListener('input', debounce(() => p.draw(), 120));
+      p.body.append(el('div', { class: 'form-hint itx-intro', text: tr('The fields of computing, each with its tools (the calculation opens at once), the cards of its math and its practice problems. Everything here is free.', '情報の分野ごとに、道具（その計算がすぐ開く）、数学のカード、練習問題をまとめました。ここにあるものはすべて無料です。') }), search, box);
+    });
+    for (const x of p.body.querySelectorAll('.itx-on')) x.classList.remove('itx-on');
+    p.draw(field || null);
+    return p;
+  }
   // ---- the page printed for a class (QCalc Pro): 10 problems with room to work, and the answers on a page of their own
   let prLastPrint = '';
   function prPrintPage(u, lv, list) {
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const unit = (PR_UNITS().find((x) => x[0] === u) || [])[1], level = (PR_LEVELS().find((x) => x[0] === lv) || [])[1];
+    const unit = (PR_UNITS().concat(PR_IT_UNITS()).find((x) => x[0] === u) || [])[1], level = (PR_LEVELS().find((x) => x[0] === lv) || [])[1];
     const title = trf('QCalc practice: {0} ({1})', 'QCalc 練習問題：{0}（{1}）', unit, level);
-    const q = list.map((P) => { const a = prAsk(P); return '<li><div class="w">' + esc(a.what) + '</div><div class="m">' + esc(toDisplay(a.math)) + '</div></li>'; }).join('');
+    const q = list.map((P) => { const a = prAsk(P); return '<li><div class="w">' + esc(a.what) + '</div><div class="m">' + esc(P.raw ? a.math : toDisplay(a.math)) + '</div></li>'; }).join('');
     const ans = list.map((P) => '<li>' + esc(toDisplay(prAnswer(P))) + '</li>').join('');
     return { title, html: '<!doctype html><html lang="' + esc(document.documentElement.lang || 'en') + '"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>'
       + 'body{font-family:sans-serif;margin:16mm 18mm;color:#000}h1{font-size:17pt;margin:0 0 4mm}.who{font-size:11pt;margin:0 0 8mm}'
@@ -27578,10 +27948,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (window.QalcNative && QalcNative.printHtml) { QalcNative.printHtml(title, html); return; }
     toast(tr('Printing works in the app (Android: print, or save as PDF)', '印刷はアプリで使えます（Android の印刷、または PDF に保存）'), 2600);
   }
-  function openPracticeTool() {
+  function openPracticeTool(unit) {
+    // (2.0.0, item 27: a unit of IT math chosen from the index)
+    const existed = !!panels.practice;
+    if (unit && prIsIT(unit)) store.set('qalc.tool.practice', Object.assign({}, store.get('qalc.tool.practice', null) || {}, { u: unit }));
     const p = panel('practice', tr('Practice problems', '練習問題'), (p) => {
       const saved = store.get('qalc.tool.practice', null) || {};
-      const st = { u: ['lin', 'quad', 'diff'].indexOf(saved.u) >= 0 ? saved.u : 'lin', lv: [1, 2, 3].indexOf(saved.lv) >= 0 ? saved.lv : 1 };
+      const st = { u: ['lin', 'quad', 'diff'].indexOf(saved.u) >= 0 || prIsIT(saved.u) ? saved.u : 'lin', lv: [1, 2, 3].indexOf(saved.lv) >= 0 ? saved.lv : 1 };
       const save = () => store.set('qalc.tool.practice', st);
       let P = null, served = 0, tried = false, right = 0, done = 0, seq = 0;
       const seg = (items, get, set, label) => {
@@ -27592,6 +27965,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         return box;
       };
       const unitSeg = seg(PR_UNITS(), () => st.u, (v) => { st.u = v; }, tr('Topic', '単元'));
+      const itSeg = seg(PR_IT_UNITS(), () => st.u, (v) => { st.u = v; }, tr('IT math', 'IT の数学'));
       const levelSeg = seg(PR_LEVELS(), () => st.lv, (v) => { st.lv = v; }, tr('Difficulty', '難しさ'));
       const badge = el('div', { class: 'pr-badge', hidden: true, text: tr('A problem you got wrong, once more', 'まちがえた問題をもう一度') });
       const what = el('div', { class: 'pr-what' }), math = el('div', { class: 'pr-math' });
@@ -27600,14 +27974,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const bNext = tapButton({ class: 'btn pr-next', text: tr('Next problem', '次の問題') }, () => next());
       const res = el('div', { class: 'pr-res', 'aria-live': 'polite' });
       const hint = el('div', { class: 'pr-hint', hidden: true });
-      const bSteps = tapButton({ class: 'btn pr-steps', text: tr('Steps', '途中式'), hidden: true }, () => { if (P) openSteps({ expr: prSteps(P), result: 'x', base: 10, msgs: [], angle: 'rad' }); });
+      const bSteps = tapButton({ class: 'btn pr-steps', text: tr('Steps', '途中式'), hidden: true }, () => { if (!P) return; if (prIsIT(P.u)) { if (P.tool) openIT(P.tool[0], { state: P.tool[1] }); return; } openSteps({ expr: prSteps(P), result: 'x', base: 10, msgs: [], angle: 'rad' }); });
       const bShow = tapButton({ class: 'btn pr-show', text: tr('Show the answer', '答えを見る'), hidden: true }, () => { if (P) { res.textContent = ''; res.append(el('div', { class: 'pr-ans', text: toDisplay(prAnswer(P)) })); bShow.hidden = true; showHow(P); } });
       const score = el('div', { class: 'pr-score' });
       const bRedo = tapButton({ class: 'area-chip pr-redo', hidden: true }, () => next(true));
       // ((1.18.0, 11-30 06:43) the card of the topic, at any time; once answered, the same problem done at once in the input field)
-      const bCard = tapButton({ class: 'btn pr-card-btn', text: '📖', title: tr('The math of this', 'この計算の数学'), 'aria-label': tr('The math of this', 'この計算の数学') }, () => openCard(PR_CARD[st.u]));
+      const bCard = tapButton({ class: 'btn pr-card-btn', text: '📖', title: tr('The math of this', 'この計算の数学'), 'aria-label': tr('The math of this', 'この計算の数学') }, () => (PR_CARD[st.u] ? openCard(PR_CARD[st.u]) : openITIndex(PR_FIELD[st.u])));
       const howBox = el('div', { class: 'pr-how', hidden: true });
-      const showHow = (Pn) => { howBox.textContent = ''; howBox.append(howRow(prHow(Pn), keyWhere(Pn.u === 'diff' ? 'd/dx' : 'solve'), PR_CARD[Pn.u])); howBox.hidden = false; };
+      const showHow = (Pn) => { howBox.textContent = ''; howBox.append(howRow(prHow(Pn), prIsIT(Pn.u) ? '' : keyWhere(Pn.u === 'diff' ? 'd/dx' : 'solve'), PR_CARD[Pn.u])); howBox.hidden = false; };
       const bPrint = tapButton({ class: 'btn pr-print', text: tr('Print 10 problems and their answers', '10 問と答えを印刷') + (PRO_GATES.practice_print === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => prPrint(st.u, st.lv));
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
       inp.addEventListener('input', () => inp.removeAttribute('aria-invalid'));
@@ -27624,14 +27998,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (redo && l.length) { P = mine[0] || l[0]; st.u = P.u; st.lv = P.lv; save(); }
         else P = mine.length && served % 3 === 0 ? mine[0] : prMake(st.u, st.lv, Math.random);
         P.redo = l.some((x) => x.expr === P.expr);
-        for (const box of [unitSeg, levelSeg]) for (const b of box.children) { const on = b.dataset.v === String(box === unitSeg ? st.u : st.lv); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+        for (const box of [unitSeg, itSeg, levelSeg]) for (const b of box.children) { const on = b.dataset.v === String(box === levelSeg ? st.lv : st.u); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
         tried = false;
         const a = prAsk(P);
         what.textContent = a.what;
-        math.textContent = toDisplay(a.math);
+        math.textContent = P.raw ? a.math : toDisplay(a.math);
         badge.hidden = !P.redo;
         inp.value = ''; inp.removeAttribute('aria-invalid');
-        inp.placeholder = P.ask === 'fx' ? tr('e.g. 3x^2 − 2x', '例：3x^2 − 2x') : P.ask === 'fa' ? tr('a number, e.g. 3/4', '数（例：3/4）') : toDisplay(tr('e.g. 3, or 2, −1/2 for two', '例：3（2 つなら 2, −1/2）'));
+        inp.placeholder = P.ask === 'b' ? (P.base === 2 ? tr('binary digits, e.g. 1011 0101', '2 進数（例：1011 0101）') : tr('hexadecimal digits, e.g. 3F2A', '16 進数（例：3F2A）')) : P.ask === 'n' ? tr('a number, e.g. 0.72 or 5/36', '数（例：0.72、5/36）') : P.ask === 'fx' ? tr('e.g. 3x^2 − 2x', '例：3x^2 − 2x') : P.ask === 'fa' ? tr('a number, e.g. 3/4', '数（例：3/4）') : toDisplay(tr('e.g. 3, or 2, −1/2 for two', '例：3（2 つなら 2, −1/2）'));
         res.textContent = ''; hint.hidden = true; hint.textContent = ''; bSteps.hidden = true; bShow.hidden = true; howBox.hidden = true; howBox.textContent = '';
         drawScore();
         return my;
@@ -27650,7 +28024,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (r.ok) {
           if (Pn.redo) prRedoDel(Pn);
           res.append(el('div', { class: 'pr-ok', text: '✓ ' + tr('Right!', '正解です！') + '　' + toDisplay(prAnswer(Pn)) }));
-          hint.hidden = true; bShow.hidden = true; bSteps.hidden = false;
+          hint.hidden = true; bShow.hidden = true; bSteps.hidden = prIsIT(Pn.u) && !Pn.tool;
           showHow(Pn);
           drawScore();
           reviewMoment('tool');
@@ -27658,27 +28032,30 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         prRedoAdd(Pn); Pn.redo = true;
         res.append(el('div', { class: 'pr-bad', text: '✗ ' + (r.some ? tr('One of them is right: there is another solution', '1 つは合っています。もう 1 つの解があります') : tr('Not quite: try again', 'ちがいます。もう一度考えてみましょう')) }));
-        bSteps.hidden = false; bShow.hidden = false;
+        bSteps.hidden = prIsIT(Pn.u) && !Pn.tool; bShow.hidden = false;
         drawScore();
         const h = await prHint(Pn);
         if (my !== seq || !h) return;
         hint.textContent = '';
-        hint.append(el('div', { class: 'pr-hint-h', text: tr('Hint: the first line of the steps', 'ヒント：途中式の最初の 1 行') }), el('div', { class: 'st-why', text: h.why }), el('div', { class: 'pr-hint-m', text: toDisplay(h.text) }));
+        hint.append(el('div', { class: 'pr-hint-h', text: prIsIT(Pn.u) ? tr('Hint', 'ヒント') : tr('Hint: the first line of the steps', 'ヒント：途中式の最初の 1 行') }), el('div', { class: 'st-why', text: h.why }), el('div', { class: 'pr-hint-m', text: toDisplay(h.text) }));
         hint.hidden = false;
       }
       p.body.append(
         el('div', { class: 'geo-size tool-choice pr-choice' }, el('span', { class: 'geo-lbl', text: tr('Topic', '単元') }), unitSeg),
+        el('div', { class: 'geo-size tool-choice pr-choice pr-it' }, el('span', { class: 'geo-lbl', text: tr('IT math', 'IT の数学') }), itSeg),
         el('div', { class: 'geo-size tool-choice pr-choice' }, el('span', { class: 'geo-lbl', text: tr('Difficulty', '難しさ') }), levelSeg),
         el('div', { class: 'pr-card' }, badge, what, math, inp, el('div', { class: 'tool-acts pr-acts' }, bCheck, bNext, bCard), res, hint, el('div', { class: 'tool-acts pr-acts2' }, bSteps, bShow), howBox),
         el('div', { class: 'pr-foot' }, score, bRedo),
         el('div', { class: 'tool-acts pr-print-row' }, bPrint),
         el('div', { class: 'form-hint', text: tr('The answers are whole numbers or fractions (1/2); two solutions as 2, 3. The engine checks whether your answer is the same value. The problems you get wrong are kept on this device only and asked again later.', '答えは整数か分数（1/2 など）で入れます。解が 2 つなら「2, 3」のように。あなたの答えが同じ値かどうかを、エンジンが確かめます。まちがえた問題はこの端末にだけ残して、あとでもう一度出します。') }));
       p.next = next;
+      p.pick = (u) => { st.u = u; save(); next(); };
       next();
     });
+    if (existed && unit && prIsIT(unit) && p.pick) p.pick(unit);
     return p;
   }
-  if (window.QalcDev && !window.QalcNative) window.QalcPractice = { make: (u, lv, seed) => prMake(u, lv, prRng(seed)), judge: (P, t) => prJudge(P, t), hint: (P) => prHint(P), answer: (P) => prAnswer(P), ask: (P) => prAsk(P), steps: (P) => prSteps(P), page: (u, lv, list) => prPrintPage(u, lv, list), lastPrint: () => prLastPrint, redo: () => prRedo() };
+  if (window.QalcDev && !window.QalcNative) window.QalcPractice = { units: () => PR_UNITS().concat(PR_IT_UNITS()).map((x) => x[0]), itIndex: (f) => openITIndex(f), learn: () => openLearn(), open: (u) => openPracticeTool(u), make: (u, lv, seed) => prMake(u, lv, prRng(seed)), judge: (P, t) => prJudge(P, t), hint: (P) => prHint(P), answer: (P) => prAnswer(P), ask: (P) => prAsk(P), steps: (P) => prSteps(P), page: (u, lv, list) => prPrintPage(u, lv, list), lastPrint: () => prLastPrint, redo: () => prRedo() };
   const LEARN_CARDS = () => [
     { id: 'order', lv: 'jh', t: tr('Order of operations', '計算の順序'), one: tr('Parentheses first, then powers, then × and ÷, then + and − from left to right.', 'かっこ → 累乗 → × と ÷ → + と − の順に、左から計算します。'), life: tr('Three cakes at 300 and a drink at 150: 3 × 300 + 150 = 1050.', 'ケーキ 300 円を 3 個と飲み物 150 円：3 × 300 + 150 = 1050 円。'), f: '2 + 3 × 4 = 2 + 12 = 14', ex: ['2 + 3 × 4', '(2 + 3) × 4', '6 / 2 × 3'], err: tr('Working from left to right only: 2 + 3 × 4 is 14, not 20.', '左から順に計算してしまう：2 + 3 × 4 は 20 ではなく 14。'), rel: ['neg', 'pow', 'frac'] },
     { id: 'neg', lv: 'jh', t: tr('Negative numbers', '正負の数'), one: tr('A number below 0. Minus times minus is plus.', '0 より小さい数。マイナス × マイナスはプラスです。'), life: tr('3 °C at noon and 8 degrees colder at night: 3 − 8 = −5 °C.', '昼 3 °C、夜は 8 度下がる：3 − 8 = −5 °C。'), f: '(−3) × (−4) = 12,   −2² = −(2²) = −4', ex: ['-3 - 5', '(-3) × (-4)', '-2^2'], err: tr('−2² is −4: the square comes before the minus. (−2)² is 4.', '−2² は −4（2 乗が先）。(−2)² は 4。'), rel: ['order', 'abs', 'pow'] },
@@ -27763,7 +28140,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // made from the list (its name, how it is written, an example the engine worked out, a small graph). "📖 Learn" in the menu:
   // the cards by level (junior high, high school, university, work) with a search; a card also opens from a key touched and
   // held (sin, √, ∫ …), from 📖 in the lists, and from "?" of a tool (with its user manual one tap further). Free.
-  const LEARN_LEVELS = () => [['jh', tr('Junior high', '中学')], ['hs', tr('High school', '高校')], ['uni', tr('University', '大学')], ['work', tr('Work and life', '仕事')], ['app', tr('Using QCalc', 'QCalc を使いこなす')]];
+  const LEARN_LEVELS = () => [['jh', tr('Junior high', '中学')], ['hs', tr('High school', '高校')], ['uni', tr('University', '大学')], ['work', tr('Work and life', '仕事')], ['it', tr('IT math', 'IT の数学')], ['app', tr('Using QCalc', 'QCalc を使いこなす')]];
   // the section of the user manual of a tool ("?") → its card; and the section of each card for "How to use"
   const SECTION_CARD = { 'graph-2d': 'graph', 'graph-3d': 'graph3d', 'volume-3d': 'graph3d', 'shapes-3d': 'solids', solid: 'revolution', 'area-length': 'area2d', tanks: 'tanks',
     shapes: 'flat', notes: 'memo', stats: 'stats', convert: 'units', currencies: 'units', physics: 'physics', practice: 'practice', price: 'price', percent: 'percent',
@@ -27777,7 +28154,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openLearn() {
     const p = panel('learn', tr('Learn: the math of each calculation', '学ぶ：計算の数学'), (p) => {
       const saved = store.get('qalc.learn', null) || {};
-      let lv = ['jh', 'hs', 'uni', 'work', 'app'].indexOf(saved.lv) >= 0 ? saved.lv : 'jh';
+      let lv = ['jh', 'hs', 'uni', 'work', 'it', 'app'].indexOf(saved.lv) >= 0 ? saved.lv : 'jh';
       const search = el('input', { class: 'search', type: 'search', autocomplete: 'off', placeholder: tr('Search the cards (sin, loan, area…)', 'カードを検索（sin・ローン・面積…）'), 'aria-label': tr('Search the cards', 'カードを検索') });
       const seg = el('div', { class: 'seg learn-seg', role: 'group', 'aria-label': tr('School level', '段階') });
       const count = el('div', { class: 'count' });
@@ -27785,6 +28162,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const draw = () => {
         const q = toolNorm(search.value);
         for (const b of seg.children) { const on = !q && b.dataset.lv === lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+        // (2.0.0, item 27) the tab of IT math: the fields with their tools, cards and practice problems
+        if (!q && lv === 'it') { list.textContent = ''; count.textContent = trf('{0} fields', '{0} 分野', itIndexInto(list, '')); return; }
         const cards = LEARN_CARDS().concat(APP_CARDS()).filter((c) => (q ? toolNorm([c.id, c.t, c.one, c.life || '', c.f || '', c.where || ''].join(' ')).indexOf(q) >= 0 : c.lv === lv));
         count.textContent = trf('{0} cards', '{0} 枚', cards.length);
         list.textContent = '';
@@ -28014,7 +28393,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }).replace(/\+ \(−([\d.E]+)\)(?!\s*\^)/g, '− $1').replace(/− \(−([\d.E]+)\)(?!\s*\^)/g, '+ $1'));
   }
   // ⑤: the same problem done at once
-  const prHow = (P) => (P.ask === 'x' ? 'solve(' + P.expr + ')' : P.ask === 'fx' ? 'diff(' + P.expr + ')' : 'diff(' + P.expr + ', x, 1, ' + P.a + ')');
+  const prHow = (P) => (prIsIT(P.u) ? P.how : P.ask === 'x' ? 'solve(' + P.expr + ')' : P.ask === 'fx' ? 'diff(' + P.expr + ')' : 'diff(' + P.expr + ', x, 1, ' + P.a + ')');
   const PR_CARD = { lin: 'eqlin', quad: 'quad', diff: 'diff' };
   // ④: the line of the units, tapped: the card of converting units, the conversion with the value, or "to" typed after it
   async function unitSheet() {
