@@ -370,7 +370,8 @@
     // ((1.20.0) the natural display: fractions, roots and powers typed in boxes; (1.22.0) on by default (the setting after "Reset
     // everything…"); a phone with settings from before keeps them (natural122 below))
     natural: true,
-    share_mark: true // ((1.22.0, 4) the small "QCalc" in the corner of the pictures that are shared or saved)
+    share_mark: true, // ((1.22.0, 4) the small "QCalc" in the corner of the pictures that are shared or saved)
+    it_sym: JA ? 'exam' : 'math' // ((2.0.0) the signs of logic and sets in the tools of IT: X・Y, X＋Y, X̄ (the IT exams of Japan) or ∧ ∨ ¬ ᶜ
   };
   // size of the text in the history, the input field and the preview (setting "Text size")
   // (1.16.2, Z2) two sizes: the history (text_size_h, --hfs) and the input field with the result (text_size, --fs, also the
@@ -26444,7 +26445,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // yet is not shown. Each tool: [id, group, icon, name, what it does (one line), words to find it by,
   // how to open it]. Graph tools are listed too, so that "volume" also finds the solid of revolution.
   const TOOL_GROUPS = [['shop', tr('Shopping', '買い物')], ['money', tr('Money', 'お金')], ['invest', tr('Stocks and investing', '株・投資')], ['time', tr('Dates and times', '日付と時間')],
-    ['convert', tr('Conversion', '換算')], ['geo', tr('Shapes and volumes', '図形と体積')], ['data', tr('Data', 'データ')], ['learn', tr('Study', '学習')]];
+    ['convert', tr('Conversion', '換算')], ['geo', tr('Shapes and volumes', '図形と体積')], ['data', tr('Data', 'データ')], ['learn', tr('Study', '学習')],
+    ['it', tr('IT and computing', 'IT・情報')]]; // ((2.0.0) the math of IT exams and of work in IT: it.js)
   const TOOLS = [
     // 1.12.0 (C2): conversion
     ['convert', 'convert', '⇄', tr('Convert units and currencies', '単位・通貨の換算'), tr('Length, weight, volume, temperature, fuel economy, currencies…', '長さ・重さ・体積・温度・燃費・通貨など'),
@@ -26538,7 +26540,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // 1.18.0 (⑤): practice problems (free; printing them for a class: the key practice_print)
     ['practice', 'learn', '✏️', tr('Practice problems', '練習問題'), tr('Equations and derivatives at three levels: the engine checks your answer', '方程式と微分を 3 段階で：答えはエンジンが確かめます'),
       'practice problems exercise quiz drill test homework equation linear quadratic derivative differentiate solve answer check hint teacher print worksheet 練習 問題 練習問題 ドリル テスト 宿題 方程式 一次方程式 二次方程式 微分 導関数 答え合わせ ヒント 先生 プリント れんしゅう もんだい Übung Aufgaben Gleichung Ableitung práctica ejercicios ecuación derivada exercices entraînement équation dérivée 연습 문제 방정식 미분 練習 題目 方程式 微分',
-      () => openPracticeTool()]
+      () => openPracticeTool()],
+    // ((2.0.0, group 1) IT and computing: it.js, free (the reviewer's rules of 12-06: what is learnt is free)
+    ['sets', 'it', '∪', tr('Sets and Venn diagrams', '集合とベン図'), tr('∪ ∩ − Δ, complement, ∈ ⊆, power set and product, with a Venn diagram', '∪・∩・差・対称差・補集合・∈・⊆・べき集合・直積とベン図'),
+      'set sets union intersection difference symmetric complement venn diagram subset element power product cardinality 集合 和集合 積集合 共通部分 差集合 対称差 補集合 ベン図 部分集合 真部分集合 要素 べき集合 直積 要素の数 しゅうごう べんず Menge Vereinigung Schnittmenge Differenz Komplement Venn-Diagramm Teilmenge Potenzmenge conjunto unión intersección diferencia complemento diagrama de Venn subconjunto ensemble union intersection différence complémentaire diagramme de Venn sous-ensemble 집합 합집합 교집합 차집합 여집합 벤다이어그램 부분집합 集合 聯集 交集 差集 補集 文氏圖 子集 insieme unione intersezione differenza complemento diagramma di Venn conjunto união interseção diferença complemento diagrama de Venn himpunan gabungan irisan selisih komplemen diagram Venn',
+      () => openIT('sets')]
   ];
   // what is typed in the search box and the words of the tools, made comparable: width, case,
   // katakana as hiragana (タンク and たんく), no spaces
@@ -26548,6 +26554,28 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!words.length) return false;
     const hay = toolNorm(t[3] + ' ' + t[4] + ' ' + t[5]);
     return words.every((w) => hay.indexOf(w) >= 0);
+  }
+  // ((2.0.0) the tools of IT and computing are in it.js, read when one of them is opened (the start stays as fast); what they use of the
+  // page is given to them (itApi)
+  let itLoading = null;
+  function loadIT() {
+    if (window.QIT) return Promise.resolve(window.QIT);
+    if (!itLoading) itLoading = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'it.js';
+      s.onload = () => (window.QIT ? resolve(window.QIT) : reject(new Error('it.js')));
+      s.onerror = () => { s.remove(); itLoading = null; reject(new Error('it.js')); };
+      document.head.append(s);
+    });
+    return itLoading;
+  }
+  function itApi() {
+    return { el, $, tr, trf, JA, LANG, S, store, toast, copyText, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
+      decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
+      settingsChanged, sym: () => (S.it_sym === 'exam' || S.it_sym === 'math' ? S.it_sym : JA ? 'exam' : 'math') };
+  }
+  function openIT(id, arg) {
+    return loadIT().then((IT) => IT.open(id, arg, itApi())).catch((e) => { try { console.error('it.js', e); } catch (e2) { } toast(tr('Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   function useTool(t) {
     const gate = t[7] || t[0];
@@ -27761,7 +27789,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           tapButton({ class: 'btn lc-manual', text: tr('How to use (user manual)', '使い方（説明書）') }, () => openManual(c.sec))));
     });
   }
-  if (window.QalcDev && !window.QalcNative) window.QalcLearn = { cards: () => LEARN_CARDS(), app: () => APP_CARDS(), keyCard: KEY_CARD, fnCard: FN_CARD, sectionCard: SECTION_CARD, cardSection: CARD_SECTION, open: (id, sec) => openCard(id, sec),
+  if (window.QalcDev && !window.QalcNative) window.QalcLearn = { it: (id, arg) => openIT(id, arg), cards: () => LEARN_CARDS(), app: () => APP_CARDS(), keyCard: KEY_CARD, fnCard: FN_CARD, sectionCard: SECTION_CARD, cardSection: CARD_SECTION, open: (id, sec) => openCard(id, sec),
     // ((1.18.0, 11-30 06:43) the lines "In QCalc, type it like this" and the links, for the test link118)
     lessonHow: LESSON_HOW, lessonFill: (id, v) => lessonFill(LESSONS2D.find((d) => d.id === id), v), lessons: () => LESSONS2D.map((d) => ({ id: d.id, sl: d.sl, f: d.f.length })), cardForLine: (h) => cardForLine(h), cardHow: (id) => { const c = cardOf(id); const b = c && c.ex ? cardHow(c) : null; return b ? b.querySelector('.how-ex').dataset.how : null; }, prHow: (P) => prHow(P), keyWhere: (k) => keyWhere(k),
     calc: (expr, o) => Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), o || {}), timeout: 8000 }) };
@@ -27945,6 +27973,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((1.22.0, 4) the mark of the pictures shared: on at first, for everyone)
       ['share_mark', tr('A small "QCalc" in the corner of the pictures you share', '共有する画像の隅に小さく「QCalc」を入れる'), 'bool',
         tr('Graphs, tables and answers shared or saved as pictures. No address or link is put in them', 'グラフ・表・答えを画像で共有・保存するときです。URL やリンクは入れません')],
+      // ((2.0.0) the signs of logic and sets in the tools of IT and computing
+      ['it_sym', tr('Signs of logic and sets (IT tools)', '論理・集合の記号（IT の道具）'), [['exam', tr('X・Y, X＋Y, X̄, Ā (the IT exams of Japan)', 'X・Y、X＋Y、X̄、Ā（情報処理技術者試験）')], ['math', tr('p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)', 'p ∧ q、p ∨ q、¬p、Aᶜ（数学）')]],
+        tr('How the tools of IT write AND, OR, NOT and the complement. Both are understood when typed', 'IT の道具での AND・OR・NOT・補集合の書き方です。入力はどちらでも読めます')],
       ['theme', tr('Color theme', '配色テーマ'), THEMES, tr('The color of the keys and the highlights of the Standard theme, in the light and the dark look', 'テーマが「標準」のときの、キーや強調表示の色（ライト・ダークの両方）')]
     ]],
     // (1.12.0, D7: "Digits of the tools" was here; feature/screen-digits: a row of "Digits shown by each tool")
