@@ -3027,3 +3027,13 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-abtn { font-size: 13px; }
 .h-item.h-tool .h-tool-ico { display: inline-block; min-width: 1.4em; text-align: center; color: var(--accent); font-weight: 700; }
 .h-item.h-tool .h-tool-ans { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92em; }
+/* (2.0.0, the review of 12-06, 4) sets and logic in the input field: the band of signs, the small pictures in the history */
+.it-band { display: flex; gap: 4px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
+.it-band[hidden] { display: none; }
+.it-band-b { flex: none; min-width: 40px; font-size: 16px; }
+.it-band-open { font-size: 13px; }
+.h-mini { display: block; margin-top: 4px; }
+.h-mini .it-mini { width: 150px; max-width: 60%; height: auto; display: block; }
+.it-mini-tt { display: inline-flex; flex-wrap: wrap; gap: 2px; max-width: 220px; }
+.it-mini-c { width: 12px; height: 12px; border: 1px solid var(--line); border-radius: 2px; background: var(--surface); }
+.it-mini-c.on { background: var(--accent); border-color: var(--accent); }

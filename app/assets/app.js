@@ -2353,6 +2353,7 @@
     updateNextBox();
     plotBtnEl.hidden = !plottable(exprEl.value);
     clearTimeout(previewTimer);
+    updateItBand(); // ((2.0.0) the signs of sets or of logic)
     if (!exprEl.value.trim() || !S.preview) { showPreview(null); return; }
     if (histEdit) { livePending = true; syncLiveRow(); } // (1.16.2, E: "…" until the preview comes)
     previewTimer = setTimeout(runPreview, 160);
@@ -2526,6 +2527,8 @@
     if (!engineReady) return;
     if (previewBusy) { previewAgain = true; return; }
     const raw = exprEl.value.trim();
+    // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
+    if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
     const expr = raw && withoutOpenTo(normalizeExpr(raw));
     if (!expr) { showPreview(null); return; }
     const fp = formatProblem(raw);
@@ -3348,6 +3351,8 @@
     // 1.12.0: "=" while the engine is starting is kept, and the expression in the field then is
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
     if (!engineReady && given !== undefined) { toast(tr('The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
+    // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT, a line of theirs)
+    if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
     if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; }
     const expr = withoutOpenTo(normalizeExpr(raw));
     if (!expr) { msgEl.textContent = tr('Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
@@ -5726,7 +5731,11 @@
   function historyItem(h) {
     const res = el('div', { class: 'h-res' });
     // ((2.0.0, the review of 12-06) a line kept by a tool of IT: its mark, what was put in and the answer, as text; a tap opens the tool)
-    if (h.tool) res.append(el('span', { class: 'h-tool-ans', text: h.result }));
+    if (h.tool) {
+      res.append(el('span', { class: 'h-tool-ans', text: h.result }));
+      // (the small picture: a Venn diagram, the rows of a truth table; drawn by the tools of IT once they are read)
+      if (h.mini) { const ph = el('span', { class: 'h-mini' }); res.append(ph); loadIT().then((IT) => { const e = IT.mini(h.mini, itApi()); if (e) ph.append(e); }).catch(() => { }); }
+    }
     else showResult(res, displayResult(h));
     // ((1.16.2, R3) the expression with the groups of digits of the answers, 17,400,353,377,512 / 3: only as shown)
     const item = el('div', { class: 'h-item' + (h.tool ? ' h-tool' : '') + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, h.tool ? el('span', { class: 'wr' }, el('span', { class: 'h-tool-ico', text: h.icon || '◆' }), el('span', { text: ' ' + clip(h.tin || '', 300) })) : el('span', { class: 'wr', text: groupText(prettyExpr(toDisplay(h.expr)), true) })), res);
@@ -26618,7 +26627,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear');
     const t = TOOLS.find((x) => x[0] === o.tool);
-    history.push({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state || null, base: 10, angle: S.angle, msgs: [], t: Date.now() });
+    history.push(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state || null, base: 10, angle: S.angle, msgs: [], t: Date.now() }, o.mini ? { mini: o.mini } : {}));
     history = trimHistory(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
@@ -26626,6 +26635,58 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     toast(tr('Kept in the history', '履歴に残しました'), 1800);
   }
   function openToolLine(h) { openIT(h.tool, { state: h.state }); }
+  // ((2.0.0, the review of 12-06, 4) the input field: an expression of sets or of logic is worked out by the tools of IT, not by the engine
+  // (which read {1,2,3} ∪ {3,4} as vectors and spoke of cross()). Sets: ∪ ∩ ∈ ∉ ⊆ ⊂ ⊇ ⊃ ᶜ, Δ between two sets, − between two { }, |{…}|,
+  // P({…}), and Name = {…} (a set kept for the next expressions). Logic: ∧ ∨ ¬ ⊕ ↔ ⇔ ⇒ ↑ ↓ with names or only 0 and 1, and p → q of single
+  // letters (→ otherwise converts units, as before)
+  function itKindOf(raw) {
+    const t = String(raw || '');
+    if (!t.trim() || t.length > 2000) return null;
+    if (/[∪∩∈∉⊆⊂⊇⊃ᶜ]/.test(t) || /[}\p{L})]\s*Δ\s*[{(\p{L}]/u.test(t) || /\}\s*[−-]\s*\{/.test(t) || /^\s*\|\s*\{.*\}\s*\|\s*$/.test(t) || /^\s*P\(\s*\{/.test(t) ||
+      /^\s*[\p{L}_][\p{L}\p{N}_]*\s*=\s*\{[^{}]*\}\s*$/u.test(t)) return 'sets';
+    const words = t.replace(/\b(and|or|not|xor|nand|nor|AND|OR|NOT|XOR|NAND|NOR)\b/g, '');
+    if (/[∧∨¬⊕↔⇔⇒↑↓]/.test(t) && (/\p{L}/u.test(words) || /^[\s01()∧∨¬⊕↔⇔⇒↑↓→]+$/.test(t))) return 'logic';
+    if (/→/.test(t) && /^[\s()A-Za-z¬→↔∧∨]+$/.test(t) && !/[A-Za-z]{2}/.test(t)) return 'logic';
+    return null;
+  }
+  async function itWork(kind, raw, dry) {
+    const IT = await loadIT();
+    try { return { ok: true, r: IT.calc(kind, raw, itApi(), dry) }; } catch (e) { return { ok: false, error: IT.errText(e, itApi()) }; }
+  }
+  let itSeq = 0;
+  async function itPreview(kind, raw) {
+    const my = ++itSeq;
+    const w = await itWork(kind, raw, true);
+    if (my !== itSeq || exprEl.value.trim() !== raw) return;
+    showPreview(null);
+    if (w.ok) { previewEl.textContent = (/=/.test(w.r.answer) ? '' : '= ') + w.r.answer; msgEl.textContent = w.r.note || ''; msgEl.className = 'msg'; }
+    else { msgEl.textContent = w.error; msgEl.className = 'msg error'; }
+  }
+  async function itCommit(kind, raw) {
+    const w = await itWork(kind, raw, false);
+    if (!w.ok) { msgEl.textContent = w.error; msgEl.className = 'msg error'; return; }
+    addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null }));
+    exprEl.value = ''; exprChanged(); showPreview(null); msgEl.textContent = '';
+  }
+  // the band of the signs of sets or of logic above the field, while such an expression is typed
+  // (made when first needed: exprChanged may come before this part of the file has run)
+  let itBand = null, itBandKind = null;
+  function updateItBand() {
+    const k = itKindOf(exprEl.value);
+    if (!itBand) { if (!k) return; itBand = el('div', { class: 'it-band', role: 'group' }); exprEl.parentNode.insertBefore(itBand, exprEl); }
+    itBand.hidden = !k;
+    if (!k || k === itBandKind) return;
+    itBandKind = k;
+    itBand.textContent = '';
+    itBand.setAttribute('aria-label', k === 'sets' ? tr('Signs of sets', '集合の記号') : tr('Signs of logic', '論理の記号'));
+    const signs = k === 'sets' ? ['∪', '∩', '−', 'Δ', 'ᶜ', '∈', '⊆', '{ }', '|'] : ['¬', '∧', '∨', '⊕', '→', '↔', '( )'];
+    for (const sg of signs) itBand.append(tapButton({ class: 'chip it-band-b', type: 'button', text: sg }, () => { const pair = { '{ }': '{}', '( )': '()' }; if (pair[sg]) insert(pair[sg], 1); else insert(sg); exprChanged(true); }));
+    itBand.append(tapButton({ class: 'chip it-band-b it-band-open', type: 'button', text: k === 'sets' ? tr('Sets and Venn diagrams', '集合とベン図') + ' ›' : tr('Logic and truth tables', '論理と真理値表') + ' ›' }, async () => {
+      // the tool opened with the expression (the sets written in it named as in the line of the history)
+      const raw = exprEl.value.trim(), kk = itKindOf(raw) || k, w = await itWork(kk, raw, true);
+      openIT(kk, { state: w.ok ? w.r.state : kk === 'sets' ? { defs: '', ex: raw } : { ex: raw, arg: '' } });
+    }));
+  }
   function openIT(id, arg) {
     return loadIT().then((IT) => IT.open(id, arg, itApi())).catch((e) => { try { console.error('it.js', e); } catch (e2) { } toast(tr('Could not open the tool', '道具を開けませんでした'), 2500); });
   }

@@ -1,6 +1,15 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // 2.0.0, the review of 12-06 (4): sets and logic in the input field
+    "A set (for a vector, [ ])": "Un ensemble (pour un vecteur, [ ])",
+    "Always true (a tautology)": "Toujours vrai (une tautologie)",
+    "Always false (a contradiction)": "Toujours faux (une contradiction)",
+    "1 (true)": "1 (vrai)",
+    "0 (false)": "0 (faux)",
+    "In { }, “,” separates the elements": "Dans { }, « , » sépare les éléments",
+    "Signs of sets": "Signes des ensembles",
+    "Signs of logic": "Signes de logique",
     // (2.0.0, the review of 12-06, 3) the answers used again
     "Use the answer": "Utiliser la réponse",
     "To the notes": "Vers les notes",

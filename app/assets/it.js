@@ -3039,4 +3039,69 @@
     if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
     return p;
   };
+
+  // ================================================================ the input field of the calculator (the review of 12-06, 4)
+  // { } with ∪ ∩ − Δ ᶜ ∈ ⊆ worked out as sets, ∧ ∨ ¬ → ↔ ⊕ as logic: the answer, a line of the history (the tool's), and a small picture.
+  // A set defined there (A = {1, 2, 3}) is kept and used by the next expressions, as a variable (qalc.it.setvars), not by the engine.
+  function setVarsText() { const v = kept('setvars') || {}; return Object.keys(v).map((k) => k + ' = ' + v[k]).join('\n'); }
+  // the sets written in the expression get the names left (A, B, … not defined), so that the picture can show them
+  function nameLits(tree, defsText) {
+    const D = setDefs(defsText), used = new Set(D.order), extra = [];
+    const free = 'ABCDEFGHIJKLMNOPQRSTVWXYZ'.split('').filter((x) => !used.has(x));
+    const walk = (n) => { if (!n) return n; if (n.op === 'lit' && free.length) { const nm = free.shift(); extra.push(nm + ' = {' + n.v + '}'); return { op: 'name', v: nm }; } return Object.assign({}, n, { a: walk(n.a), b: walk(n.b) }); };
+    const t2 = walk(tree);
+    return { tree: t2, defs: [defsText].concat(extra).filter(Boolean).join('\n') };
+  }
+  window.QIT.calc = function (kind, expr, api, dry) {
+    A = api;
+    const x = String(expr).trim();
+    if (kind === 'sets') {
+      const vars = kept('setvars') || {};
+      const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*[=＝]\s*(.+)$/u.exec(x);
+      const defsText = setVarsText();
+      if (m && !/[=＝]/.test(m[2])) {
+        // a set defined: kept for the next expressions
+        const tree = setParse(m[2]);
+        const v = setEval(tree, setDefs(defsText).defs, []);
+        if (!isSet(v)) throw SetErr('{0} needs a set', '{0} には集合が要ります', m[1]);
+        vars[m[1]] = setText(v) === '∅' ? '{}' : setText(v);
+        if (!dry) keep('setvars', vars); // (not by the preview)
+        return { tool: 'sets', input: x, answer: m[1] + ' = ' + setText(v), state: { defs: setVarsText(), ex: m[1] }, note: /^\s*\{[^{}]*\}\s*$/.test(m[2]) ? T('A set (for a vector, [ ])', '集合として（ベクトルは [ ]）') : '' };
+      }
+      const tree0 = setParse(x);
+      const v = setEval(tree0, setDefs(defsText).defs, []);
+      const N = nameLits(tree0, defsText), names = setNames(N.tree).filter((n) => n !== 'U');
+      // with the decimal comma (German, …) “1,5” in { } is two elements: said
+      const note = A.commaMode() && /\{[^{}]*\d,\d[^{}]*\}/.test(x) ? T('In { }, “,” separates the elements', '{ } の中の「,」は要素の区切りです') : '';
+      return { tool: 'sets', input: x, answer: setText(v), note, state: { defs: N.defs, ex: N.defs !== defsText ? setShow(N.tree) : x }, mini: names.length >= 2 && names.length <= 3 ? { kind: 'venn', defs: N.defs, tree: N.tree } : null };
+    }
+    if (kind === 'logic') {
+      const tree = logParse(x), bits = logBits(tree);
+      if (bits) return { tool: 'logic', input: x, answer: bits.out, state: { ex: x, arg: '' } };
+      const tb = logTable(tree), all = tb.rows.every((r) => r.y), none = tb.rows.every((r) => !r.y);
+      // only 0 and 1 (no names): the value itself
+      if (!tb.vars.length) return { tool: 'logic', input: x, answer: all ? T('1 (true)', '1（真）') : T('0 (false)', '0（偽）'), state: { ex: x, arg: '' } };
+      const ans = all ? T('Always true (a tautology)', '恒真式（いつも真）') : none ? T('Always false (a contradiction)', '恒偽式（いつも偽）') : TF('True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length);
+      // the small strip of the rows up to 6 names (64 rows)
+      return { tool: 'logic', input: x, answer: ans, state: { ex: x, arg: '' }, mini: tb.rows.length <= 64 ? { kind: 'truth', n: tb.rows.length, ones: tb.ones, vars: tb.vars } : null };
+    }
+    throw new Error('no kind ' + kind);
+  };
+  // the small picture of a line: a Venn diagram of 2 or 3 sets, or the rows of a truth table (true filled)
+  window.QIT.mini = function (m, api) {
+    A = api;
+    if (m.kind === 'venn') {
+      const D = setDefs(m.defs), names = setNames(m.tree).filter((n) => n !== 'U');
+      const pic = venn(names, D.defs, m.tree, setEval(m.tree, D.defs, []));
+      pic.classList.add('it-mini');
+      return pic;
+    }
+    if (m.kind === 'truth') {
+      const box = el('span', { class: 'it-mini-tt', role: 'img', 'aria-label': TF('True in {0} of {1} rows', '{1} 行のうち {0} 行で真', m.ones.length, m.n) });
+      for (let i = 0; i < m.n; i++) box.append(el('span', { class: 'it-mini-c' + (m.ones.indexOf(i) >= 0 ? ' on' : ''), title: (m.vars || []).map((x, k) => x + '=' + ((i >> (m.vars.length - 1 - k)) & 1)).join(' ') }));
+      return box;
+    }
+    return null;
+  };
+  window.QIT.errText = (e, api) => { A = api; return errText(e); };
 })();

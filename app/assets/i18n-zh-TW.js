@@ -2,6 +2,15 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.0.0, the review of 12-06 (4): sets and logic in the input field
+    "A set (for a vector, [ ])": "當作集合（向量請用 [ ]）",
+    "Always true (a tautology)": "永遠為真（恆真式）",
+    "Always false (a contradiction)": "永遠為假（矛盾式）",
+    "1 (true)": "1（真）",
+    "0 (false)": "0（假）",
+    "In { }, “,” separates the elements": "{ } 中的「,」是元素的分隔",
+    "Signs of sets": "集合符號",
+    "Signs of logic": "邏輯符號",
     // (2.0.0, the review of 12-06, 3) the answers used again
     "Use the answer": "使用答案",
     "To the notes": "到計算筆記",

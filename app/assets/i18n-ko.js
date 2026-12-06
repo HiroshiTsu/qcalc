@@ -1,6 +1,15 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.0.0, the review of 12-06 (4): sets and logic in the input field
+    "A set (for a vector, [ ])": "집합으로 계산(벡터는 [ ])",
+    "Always true (a tautology)": "항상 참(항진식)",
+    "Always false (a contradiction)": "항상 거짓(모순식)",
+    "1 (true)": "1(참)",
+    "0 (false)": "0(거짓)",
+    "In { }, “,” separates the elements": "{ } 안의 “,”는 원소의 구분입니다",
+    "Signs of sets": "집합 기호",
+    "Signs of logic": "논리 기호",
     // (2.0.0, the review of 12-06, 3) the answers used again
     "Use the answer": "답 사용",
     "To the notes": "계산 메모로",

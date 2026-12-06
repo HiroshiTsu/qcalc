@@ -13,6 +13,15 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.0.0, the review of 12-06 (4): sets and logic in the input field
+    "A set (for a vector, [ ])": "Un conjunto (para un vector, [ ])",
+    "Always true (a tautology)": "Siempre verdadero (una tautología)",
+    "Always false (a contradiction)": "Siempre falso (una contradicción)",
+    "1 (true)": "1 (verdadero)",
+    "0 (false)": "0 (falso)",
+    "In { }, “,” separates the elements": "Dentro de { }, «,» separa los elementos",
+    "Signs of sets": "Signos de conjuntos",
+    "Signs of logic": "Signos de lógica",
     // (2.0.0, the review of 12-06, 3) the answers used again
     "Use the answer": "Usar la respuesta",
     "To the notes": "A las notas",

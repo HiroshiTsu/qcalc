@@ -1,6 +1,15 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.0.0, the review of 12-06 (4): sets and logic in the input field
+    "A set (for a vector, [ ])": "Sebuah himpunan (untuk vektor, [ ])",
+    "Always true (a tautology)": "Selalu benar (tautologi)",
+    "Always false (a contradiction)": "Selalu salah (kontradiksi)",
+    "1 (true)": "1 (benar)",
+    "0 (false)": "0 (salah)",
+    "In { }, “,” separates the elements": "Di dalam { }, “,” memisahkan elemen",
+    "Signs of sets": "Tanda himpunan",
+    "Signs of logic": "Tanda logika",
     // (2.0.0, the review of 12-06, 3) the answers used again
     "Use the answer": "Gunakan jawaban",
     "To the notes": "Ke catatan",
