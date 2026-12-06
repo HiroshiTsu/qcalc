@@ -2944,3 +2944,20 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-kmap .it-k-m { fill: var(--muted); font: 9px sans-serif; }
 .it-kmap .it-k-h, .it-kmap .it-k-l { fill: var(--text); font: 13px sans-serif; }
 .it-kmap .it-k-g { fill: none; stroke-width: 2.5; }
+.it-def { font-size: 14px; margin: 6px 0; overflow-wrap: anywhere; }
+.it-dia { touch-action: none; }
+.it-auto { max-width: 420px; }
+.it-auto .it-a-e { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.it-auto .it-a-head { fill: var(--text); }
+.it-auto .it-a-t { fill: var(--accent); font: 600 13px sans-serif; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.it-auto .it-a-c { fill: var(--surface); stroke: var(--text); stroke-width: 1.6; }
+.it-auto .it-a-c2 { fill: none; stroke: var(--text); stroke-width: 1.2; }
+.it-auto .it-a-n { fill: var(--text); font: 13px sans-serif; pointer-events: none; }
+.it-auto .it-a-q { cursor: grab; }
+.it-auto .it-a-q.on .it-a-c { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.6; }
+.it-tape { display: flex; flex-wrap: wrap; gap: 3px; margin: 8px 0; }
+.it-cell { min-width: 30px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font: 16px ui-monospace, monospace; }
+.it-cell.read { color: var(--muted); background: var(--surface-2); }
+.it-cell.head { border: 2px solid var(--accent); box-shadow: 0 2px 0 var(--accent); }
+.it-cell.end { color: var(--muted); }
+.it-words { font: 14px/1.6 ui-monospace, monospace; overflow-wrap: anywhere; }

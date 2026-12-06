@@ -1107,4 +1107,238 @@
     p.run();
     return p;
   };
+  // ================================================================ 4. finite automata (DFA, NFA with ε)
+  // An automaton: { K: [states], S: [symbols], d: Map(state → Map(symbol → [states])) (symbol '' is ε), q0, F: Set }. Written one line each:
+  // "q0 0 q1", "q0 -0-> q1", "δ(q0, 0) = q1" or "= {q1, q2}" (several: an NFA), "q0 ε q1"; "start q0" (q₀ = q0) and "accept q2" (F = {q2}).
+  const AUTO_MAXQ = 40, AUTO_MAXS = 12;
+  const EPS = ['ε', 'eps', 'λ', 'e?'];
+  function autoParse(text) {
+    const K = [], S = [], d = new Map(), F = new Set();
+    let q0 = null;
+    const st = (q) => { q = String(q).trim(); if (!/^[\p{L}\p{N}_'’]+$/u.test(q)) throw SetErr('Not a state: {0}', '状態として読めません：{0}', q); if (K.indexOf(q) < 0) { if (K.length >= AUTO_MAXQ) throw SetErr('Up to {0} states', '状態は {0} 個までです', AUTO_MAXQ); K.push(q); d.set(q, new Map()); } return q; };
+    const sym = (a) => { a = String(a).trim(); if (EPS.indexOf(a) >= 0 || a === '') return ''; if (Array.from(a).length !== 1) throw SetErr('A symbol is one character: {0}', '記号は 1 文字です：{0}', a); if (S.indexOf(a) < 0) { if (S.length >= AUTO_MAXS) throw SetErr('Up to {0} symbols', '記号は {0} 種類までです', AUTO_MAXS); S.push(a); } return a; };
+    const add = (p, a, qs) => { const m = d.get(p); const l = m.get(a) || []; for (const q of qs) if (l.indexOf(q) < 0) l.push(q); m.set(a, l); };
+    const lines = String(text).split(/\n/).map((l) => l.replace(/#.*$/, '').trim()).filter(Boolean);
+    for (const l of lines) {
+      let m;
+      if ((m = /^(?:start|initial|開始|初期|q₀|q0\s*=)\s*[:=]?\s*([\p{L}\p{N}_'’]+)$/iu.exec(l))) { q0 = st(m[1]); continue; }
+      if ((m = /^(?:accept|final|受理|F)\s*[:=]?\s*\{?([^}]*)\}?$/iu.exec(l))) { for (const q of m[1].split(/[,\s]+/).filter(Boolean)) F.add(st(q)); continue; }
+      if ((m = /^(?:δ|delta)\s*\(\s*([^,\s]+)\s*,\s*([^)\s]*)\s*\)\s*=\s*\{?([^}]*)\}?$/iu.exec(l))) { const p = st(m[1]), a = sym(m[2]); add(p, a, m[3].split(/[,\s]+/).filter(Boolean).map(st)); continue; }
+      if ((m = /^([\p{L}\p{N}_'’]+)\s*-+\s*([^\s>-]+)\s*-+>\s*([\p{L}\p{N}_'’]+)$/u.exec(l))) { add(st(m[1]), sym(m[2]), [st(m[3])]); continue; }
+      if ((m = /^([\p{L}\p{N}_'’]+)\s*[,\s]\s*([^\s,]+)\s*[,\s]\s*(?:->|→)?\s*\{?([^}]*)\}?$/u.exec(l))) { const p = st(m[1]), a = sym(m[2]); add(p, a, m[3].split(/[,\s]+/).filter(Boolean).map(st)); continue; }
+      throw SetErr('Write a transition as “q0 0 q1”, or start q0 / accept q2: {0}', '遷移は「q0 0 q1」、または start q0・accept q2 の形で書いてください：{0}', l);
+    }
+    if (!K.length) throw SetErr('Write the transitions, one a line', '遷移を 1 行に 1 つ書いてください');
+    if (q0 === null) q0 = K[0];
+    S.sort();
+    return { K, S, d, q0, F };
+  }
+  const autoNFA = (A0) => Array.from(A0.d.values()).some((m) => (m.get('') || []).length || Array.from(m.entries()).some(([a, l]) => l.length > 1));
+  const autoComplete = (A0) => !autoNFA(A0) && A0.K.every((q) => A0.S.every((a) => (A0.d.get(q).get(a) || []).length === 1));
+  function epsClose(A0, set) {
+    const out = new Set(set), stack = Array.from(set);
+    while (stack.length) { const q = stack.pop(); for (const r of A0.d.get(q).get('') || []) if (!out.has(r)) { out.add(r); stack.push(r); } }
+    return out;
+  }
+  // the run on a string: the states after each symbol (sets, with ε); accepted when a state of the last set is in F
+  function autoRun(A0, w) {
+    const sets = [epsClose(A0, [A0.q0])];
+    for (const a of Array.from(w)) {
+      if (A0.S.indexOf(a) < 0) return { sets, stuck: true, bad: a, ok: false };
+      const next = new Set();
+      for (const q of sets[sets.length - 1]) for (const r of A0.d.get(q).get(a) || []) next.add(r);
+      sets.push(epsClose(A0, next));
+    }
+    const last = sets[sets.length - 1];
+    return { sets, ok: Array.from(last).some((q) => A0.F.has(q)) };
+  }
+  // the strings accepted, up to a length (in order of length, then of the symbols), at most lim of them
+  function autoWords(A0, maxLen, lim) {
+    const out = [];
+    let level = [{ w: '', set: epsClose(A0, [A0.q0]) }];
+    for (let L = 0; L <= maxLen && out.length < lim; L++) {
+      for (const x of level) if (Array.from(x.set).some((q) => A0.F.has(q))) { out.push(x.w); if (out.length >= lim) break; }
+      if (L === maxLen) break;
+      const next = [];
+      for (const x of level) for (const a of A0.S) { const n2 = new Set(); for (const q of x.set) for (const r of A0.d.get(q).get(a) || []) n2.add(r); if (n2.size) next.push({ w: x.w + a, set: epsClose(A0, n2) }); }
+      if (next.length > 20000) break;
+      level = next;
+    }
+    return out;
+  }
+  // the definition A = ⟨K, Σ, δ, q₀, F⟩ and the table of δ
+  function autoDef(A0) {
+    const set = (xs) => '{' + xs.join(', ') + '}';
+    const syms = A0.S.concat(Array.from(A0.d.values()).some((m) => (m.get('') || []).length) ? ['ε'] : []);
+    return { line: 'A = ⟨K, Σ, δ, q₀, F⟩, K = ' + set(A0.K) + ', Σ = ' + set(A0.S) + ', q₀ = ' + A0.q0 + ', F = ' + set(A0.K.filter((q) => A0.F.has(q))),
+      head: ['δ'].concat(syms), rows: A0.K.map((q) => [(q === A0.q0 ? '→' : '') + (A0.F.has(q) ? '◎' : '') + q].concat(syms.map((a) => { const l = A0.d.get(q).get(a === 'ε' ? '' : a) || []; return l.length === 0 ? '−' : l.length === 1 && !autoNFA(A0) ? l[0] : set(l); }))) };
+  }
+  // the state diagram: the states on a circle (to be moved with a finger), arrows with their symbols, a loop above a state, two curves when
+  // both ways, the start arrow, ◎ for accepting; on: the states lit (a step of the run)
+  function autoDiagram(A0, pos, on, onMove, s0) {
+    const n = A0.K.length, W = 340, H = n <= 3 ? 190 : n <= 6 ? 270 : 330, r = 19;
+    if (!pos.size || A0.K.some((q) => !pos.has(q))) {
+      A0.K.forEach((q, i) => {
+        if (pos.has(q)) return;
+        if (n <= 4) pos.set(q, [50 + i * ((W - 100) / Math.max(1, n - 1)), H / 2 + (n === 4 ? (i % 2 ? 40 : -40) : 0)]);
+        else { const a = Math.PI + (2 * Math.PI * i) / n; pos.set(q, [W / 2 + Math.cos(a) * (W / 2 - 46), H / 2 + Math.sin(a) * (H / 2 - 40)]); }
+      });
+    }
+    // (drawn again in the same picture while a state is moved, so that the finger keeps it)
+    const s = s0 || svg('svg', { class: 'it-svg it-auto', role: 'img', 'aria-label': T('State diagram', '状態遷移図') });
+    s.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    while (s.firstChild) s.removeChild(s.firstChild);
+    s._W = W; s._H = H; s._r = r; s._pos = pos; s._redraw = onMove;
+    const mk = svg('marker', { id: 'it-arr', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-a-head' }));
+    s.append(svg('defs', {}, mk));
+    // the edges, joined by their symbols
+    const edges = new Map();
+    for (const p of A0.K) for (const [a, l] of A0.d.get(p)) for (const q of l) { const k = p + '\u0000' + q; if (!edges.has(k)) edges.set(k, []); edges.get(k).push(a === '' ? 'ε' : a); }
+    const g = svg('g');
+    for (const [k, syms] of edges) {
+      const [p, q] = k.split('\u0000');
+      const [x1, y1] = pos.get(p), [x2, y2] = pos.get(q);
+      const label = syms.sort().join(', ');
+      if (p === q) {
+        g.append(svg('path', { d: `M${x1 - 9},${y1 - r + 3} C${x1 - 30},${y1 - r - 38} ${x1 + 30},${y1 - r - 38} ${x1 + 9},${y1 - r + 3}`, class: 'it-a-e', 'marker-end': 'url(#it-arr)' }));
+        g.append(svg('text', { x: x1, y: y1 - r - 30, class: 'it-a-t', 'text-anchor': 'middle' }, label));
+        continue;
+      }
+      const both = edges.has(q + '\u0000' + p);
+      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+      const sx = x1 + ux * r, sy = y1 + uy * r, ex = x2 - ux * (r + 2), ey = y2 - uy * (r + 2);
+      if (both) {
+        const off = 22, mx = (sx + ex) / 2 - uy * off, my = (sy + ey) / 2 + ux * off;
+        g.append(svg('path', { d: `M${sx},${sy} Q${mx},${my} ${ex},${ey}`, class: 'it-a-e', 'marker-end': 'url(#it-arr)' }));
+        g.append(svg('text', { x: (sx + ex) / 2 - uy * (off + 2), y: (sy + ey) / 2 + ux * (off + 2) + 4, class: 'it-a-t', 'text-anchor': 'middle' }, label));
+      } else {
+        g.append(svg('path', { d: `M${sx},${sy} L${ex},${ey}`, class: 'it-a-e', 'marker-end': 'url(#it-arr)' }));
+        g.append(svg('text', { x: (sx + ex) / 2 - uy * 9, y: (sy + ey) / 2 + ux * 9 + 4, class: 'it-a-t', 'text-anchor': 'middle' }, label));
+      }
+    }
+    s.append(g);
+    // the start arrow
+    const [qx, qy] = pos.get(A0.q0);
+    s.append(svg('path', { d: `M${qx - r - 26},${qy} L${qx - r - 2},${qy}`, class: 'it-a-e', 'marker-end': 'url(#it-arr)' }));
+    for (const q of A0.K) {
+      const [x, y] = pos.get(q);
+      const gq = svg('g', { class: 'it-a-q' + (on && on.has(q) ? ' on' : ''), 'data-q': q, tabindex: '0' });
+      gq.append(svg('circle', { cx: x, cy: y, r, class: 'it-a-c' }));
+      if (A0.F.has(q)) gq.append(svg('circle', { cx: x, cy: y, r: r - 4, class: 'it-a-c2' }));
+      gq.append(svg('text', { x, y: y + 5, class: 'it-a-n', 'text-anchor': 'middle' }, clipT(q, 4)));
+      s.append(gq);
+    }
+    // moving a state with a finger
+    if (!s0) {
+      let drag = null;
+      const pt = (e) => { const b = s.getBoundingClientRect(); return [(e.clientX - b.left) * s._W / b.width, (e.clientY - b.top) * s._H / b.height]; };
+      s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-a-q'); if (!gq) return; drag = gq.dataset.q; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+      s.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = pt(e), R0 = s._r; s._pos.set(drag, [Math.max(R0 + 2, Math.min(s._W - R0 - 2, x)), Math.max(R0 + 40, Math.min(s._H - R0 - 2, y))]); s._redraw(); });
+      s.addEventListener('pointerup', () => { drag = null; });
+      s.addEventListener('pointercancel', () => { drag = null; });
+    }
+    return s;
+  }
+  // the code: a DFA as a table (Python, JavaScript) and as a switch (C, Java), a Verilog state machine; an NFA as sets (Python, JavaScript)
+  function autoCode(A0) {
+    const nfa = autoNFA(A0);
+    const id = (q) => q.replace(/[^A-Za-z0-9_]/g, '_');
+    const acc = A0.K.filter((q) => A0.F.has(q));
+    if (nfa) {
+      const tbl = A0.K.map((q) => '    ' + JSON.stringify(q) + ': {' + Array.from(A0.d.get(q).entries()).map(([a, l]) => JSON.stringify(a) + ': ' + JSON.stringify(l)).join(', ') + '}').join(',\n');
+      return [
+        ['py', 'Python', '# NFA ("" is ε)\nDELTA = {\n' + tbl + '\n}\nSTART, ACCEPT = ' + JSON.stringify(A0.q0) + ', ' + JSON.stringify(acc) + '\n\ndef close(s):\n    s, todo = set(s), list(s)\n    while todo:\n        for r in DELTA[todo.pop()].get("", []):\n            if r not in s:\n                s.add(r); todo.append(r)\n    return s\n\ndef accepts(w):\n    cur = close([START])\n    for a in w:\n        cur = close([r for q in cur for r in DELTA[q].get(a, [])])\n    return any(q in ACCEPT for q in cur)'],
+        ['js', 'JavaScript', '// NFA ("" is ε)\nconst DELTA = {\n' + tbl + '\n};\nconst START = ' + JSON.stringify(A0.q0) + ', ACCEPT = new Set(' + JSON.stringify(acc) + ');\nconst close = (s) => { const out = new Set(s), todo = [...s]; while (todo.length) for (const r of DELTA[todo.pop()][""] || []) if (!out.has(r)) { out.add(r); todo.push(r); } return out; };\nfunction accepts(w) {\n  let cur = close([START]);\n  for (const a of w) cur = close([...cur].flatMap((q) => DELTA[q][a] || []));\n  return [...cur].some((q) => ACCEPT.has(q));\n}']
+      ];
+    }
+    const to = (q, a) => (A0.d.get(q).get(a) || [])[0];
+    const pyT = A0.K.map((q) => '    ' + JSON.stringify(q) + ': {' + A0.S.filter((a) => to(q, a)).map((a) => JSON.stringify(a) + ': ' + JSON.stringify(to(q, a))).join(', ') + '}').join(',\n');
+    const cases = (indent, ret) => A0.K.map((q) => indent + 'case ' + id(q).toUpperCase() + ':\n' + A0.S.filter((a) => to(q, a)).map((a) => indent + "  if (c == '" + a.replace(/'/g, "\\'") + "') { s = " + id(to(q, a)).toUpperCase() + '; break; }').join('\n') + '\n' + indent + '  ' + ret + '\n').join('');
+    const bits = Math.max(1, Math.ceil(Math.log2(A0.K.length)));
+    const sb = Math.max(1, Math.ceil(Math.log2(A0.S.length)));
+    const vcase = A0.K.map((q, i) => '      ' + bits + "'d" + i + ': case (in)\n' + A0.S.map((a, j) => to(q, a) ? '        ' + sb + "'d" + j + ': state <= ' + bits + "'d" + A0.K.indexOf(to(q, a)) + ';  // ' + q + ' -' + a + '-> ' + to(q, a) : '').filter(Boolean).join('\n') + '\n        default: state <= state;\n      endcase').join('\n');
+    return [
+      ['py', 'Python', 'DELTA = {\n' + pyT + '\n}\nSTART, ACCEPT = ' + JSON.stringify(A0.q0) + ', ' + JSON.stringify(acc) + '\n\ndef accepts(w):\n    q = START\n    for a in w:\n        q = DELTA[q].get(a)\n        if q is None:\n            return False\n    return q in ACCEPT'],
+      ['js', 'JavaScript', 'const DELTA = {\n' + pyT + '\n};\nconst START = ' + JSON.stringify(A0.q0) + ', ACCEPT = new Set(' + JSON.stringify(acc) + ');\nfunction accepts(w) {\n  let q = START;\n  for (const a of w) { q = DELTA[q][a]; if (q === undefined) return false; }\n  return ACCEPT.has(q);\n}'],
+      ['c', 'C', 'enum { ' + A0.K.map((q) => id(q).toUpperCase()).join(', ') + ', DEAD };\nint accepts(const char *w) {\n  int s = ' + id(A0.q0).toUpperCase() + ';\n  for (; *w; w++) {\n    char c = *w;\n    switch (s) {\n' + cases('    ', 's = DEAD; break;') + '    default: return 0;\n    }\n  }\n  return ' + (acc.length ? acc.map((q) => 's == ' + id(q).toUpperCase()).join(' || ') : '0') + ';\n}'],
+      ['java', 'Java', 'static boolean accepts(String w) {\n  final int ' + A0.K.map((q, i) => id(q).toUpperCase() + ' = ' + i).join(', ') + ', DEAD = ' + A0.K.length + ';\n  int s = ' + id(A0.q0).toUpperCase() + ';\n  for (char c : w.toCharArray()) {\n    switch (s) {\n' + cases('    ', 's = DEAD; break;') + '    default: return false;\n    }\n  }\n  return ' + (acc.length ? acc.map((q) => 's == ' + id(q).toUpperCase()).join(' || ') : 'false') + ';\n}'],
+      ['v', 'Verilog', '// the states: ' + A0.K.map((q, i) => i + ' = ' + q).join(', ') + '; the input: ' + A0.S.map((a, j) => j + ' = ' + a).join(', ') + '\nmodule fsm(input clk, input rst, input [' + (sb - 1) + ':0] in, output acc);\n  reg [' + (bits - 1) + ':0] state;\n  always @(posedge clk) begin\n    if (rst) state <= ' + bits + "'d" + A0.K.indexOf(A0.q0) + ';\n    else case (state)\n' + vcase + '\n      default: state <= state;\n    endcase\n  end\n  assign acc = ' + (acc.length ? acc.map((q) => '(state == ' + bits + "'d" + A0.K.indexOf(q) + ')').join(' | ') : "1'b0") + ';\nendmodule']
+    ];
+  }
+  QIT._.auto = { autoParse, autoRun, autoWords, autoNFA, epsClose, autoDef, autoCode };
+  // the panel of an automaton, shared by the tools of items 4 and 5: the text, the definition, the diagram, the tape
+  function autoView(p, A0, o) {
+    o = o || {};
+    const wrap = el('div', { class: 'it-autoview' });
+    const def = autoDef(A0);
+    const pos = p.autoPos || (p.autoPos = new Map());
+    let on = null, pic = null;
+    const dia = el('div', { class: 'it-dia' });
+    const draw = () => { pic = autoDiagram(A0, pos, on, draw, pic); if (!pic.parentNode) dia.append(pic); };
+    draw();
+    wrap.append(el('div', { class: 'it-note it-kind', text: autoNFA(A0) ? T('An NFA (some state has more than one next state, or ε)', 'NFA（次の状態が 2 つ以上ある、または ε がある状態があります）') : autoComplete(A0) ? T('A DFA (one next state for each state and symbol)', 'DFA（どの状態と記号にも次の状態が 1 つ）') : T('A DFA without some transitions (a missing one rejects)', '遷移が足りない DFA（ない遷移では受理しません）') }),
+      el('div', { class: 'it-def', text: def.line }), dia, el('div', { class: 'it-note', text: T('→: the start state, ◎: an accepting state. A state can be moved with a finger.', '→ が初期状態、◎ が受理状態。状態の円は指で動かせます。') }),
+      fold(T('Transition table δ', '状態遷移表 δ'), false, table(def.head, def.rows)));
+    // the tape: one symbol a step
+    const [rw, inW] = field(T('Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: A0.S.slice(0, 3).join('') });
+    const tape = el('div', { class: 'it-tape', 'aria-live': 'polite' });
+    const res = el('div', { class: 'it-ans' });
+    let k = 0, run = null;
+    const show = () => {
+      run = autoRun(A0, inW.value);
+      const w = Array.from(inW.value);
+      k = Math.max(0, Math.min(k, run.sets.length - 1));
+      tape.textContent = '';
+      tape.append(...w.map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a })), el('span', { class: 'it-cell end' + (k === w.length ? ' head' : ''), text: '⊔' }));
+      on = run.sets[k] || new Set();
+      draw();
+      const cur = Array.from(on);
+      res.textContent = '';
+      const step = TF('Step {0} of {1}: state {2}', '{1} 手中 {0} 手目：状態 {2}', k, w.length, cur.length ? (cur.length > 1 || autoNFA(A0) ? '{' + cur.join(', ') + '}' : cur[0]) : '∅');
+      res.append(el('div', { text: step }), el('div', { class: 'it-ans-v', text: run.stuck && k >= run.sets.length - 1 ? TF('“{0}” is not in Σ: rejected', '「{0}」は Σ にないので受理しません', run.bad) : k < w.length ? '…' : run.ok ? T('Accepted', '受理する') : T('Rejected', '受理しない') }));
+    };
+    const ctl = el('div', { class: 'it-signs' },
+      A.tapButton({ class: 'chip', type: 'button', text: '⏮', 'aria-label': T('To the start', '最初へ') }, () => { k = 0; show(); }),
+      A.tapButton({ class: 'chip', type: 'button', text: '◀', 'aria-label': T('One step back', '1 手戻る') }, () => { k--; show(); }),
+      A.tapButton({ class: 'chip', type: 'button', text: '▶', 'aria-label': T('One step', '1 手進む') }, () => { k++; show(); }),
+      A.tapButton({ class: 'chip', type: 'button', text: '⏭', 'aria-label': T('To the end', '最後へ') }, () => { k = 1e9; show(); }));
+    inW.addEventListener('input', () => { k = Array.from(inW.value).length; show(); if (o.onWord) o.onWord(inW.value); });
+    k = Array.from(inW.value).length;
+    show();
+    const words = autoWords(A0, 10, 60);
+    wrap.append(block(T('Run on a string (the tape)', '文字列で動かす（テープ）'), rw, tape, ctl, res),
+      fold(TF('Strings accepted, up to length {0}', '受理する文字列（長さ {0} まで）', 10), false, el('div', { class: 'it-words', text: words.length ? words.map((x) => (x === '' ? 'ε' : x)).join(', ') + (words.length >= 60 ? ', …' : '') : T('none', 'なし') })),
+      fold(T('As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(autoCode(A0))));
+    return wrap;
+  }
+  const AUTO_EX = {
+    three: '# the number of 1s is a multiple of 3\nstart a\naccept a\na 0 a\na 1 b\nb 0 b\nb 1 c\nc 0 c\nc 1 a',
+    nfa: '# ends with “ab” (an NFA)\nstart s\naccept u\ns a s\ns b s\ns a t\nt b u',
+    eps: '# a* then b*  (ε)\nstart p\naccept q\np a p\np ε q\nq b q'
+  };
+  tools.automata = function () {
+    const p = toolPanel('automata', T('Finite automata (DFA, NFA)', '有限オートマトン（DFA・NFA）'), (p) => {
+      const sv = kept('automata') || {};
+      const [rT, inT] = field(T('Transitions (one a line)', '遷移（1 行に 1 つ）'), sv.text !== undefined ? sv.text : AUTO_EX.three, { multi: true, rows: 6 });
+      const msg = msgEl();
+      const out = el('div', { class: 'it-out' });
+      const hint = el('div', { class: 'form-hint', text: T('A transition: “q0 0 q1”, “q0 -0-> q1” or “δ(q0, 0) = q1”; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”; without “start”, the first state. Up to 40 states and 12 symbols.',
+        '遷移は「q0 0 q1」「q0 -0-> q1」「δ(q0, 0) = q1」のどれでも。次の状態が 2 つ以上や ε（「q0 ε q1」）があると NFA です。「start q0」と「accept q2 q3」。start がなければ最初の状態。状態は 40 個、記号は 12 種類まで。') });
+      let word = sv.word || '1011';
+      const run = A.debounce(() => {
+        keep('automata', { text: inT.value, word });
+        msg.textContent = ''; out.textContent = '';
+        let A0;
+        try { A0 = autoParse(inT.value); } catch (e) { msg.textContent = errText(e); return; }
+        out.append(autoView(p, A0, { word, onWord: (w) => { word = w; keep('automata', { text: inT.value, word }); } }));
+      }, 250);
+      inT.addEventListener('input', () => { p.autoPos = new Map(); run(); });
+      p.body.append(el('div', { class: 'it-tool' }, exampleRow([
+        [T('1s a multiple of 3', '1 の数が 3 の倍数'), { t: AUTO_EX.three, w: '1011' }], [T('ends with ab (NFA)', 'ab で終わる（NFA）'), { t: AUTO_EX.nfa, w: 'abab' }], ['a*b* (ε)', { t: AUTO_EX.eps, w: 'aab' }]
+      ], (v) => { inT.value = v.t; word = v.w; p.autoPos = new Map(); run(); }), rT, msg, out, hint));
+      p.run = run;
+    });
+    p.run();
+    return p;
+  };
 })();

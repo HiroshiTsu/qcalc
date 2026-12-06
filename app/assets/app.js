@@ -26550,7 +26550,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       () => openIT('logic')],
     ['simplify', 'it', '▦', tr('Simplifying logic: Karnaugh map', '論理式の簡略化：カルノー図'), tr('The smallest sum of products (Quine–McCluskey), steps with the laws, canonical forms', '最小の積和形（クワイン・マクラスキー法）、法則つきの途中式、標準形'),
       'karnaugh map kmap simplify minimize boolean logic quine mccluskey prime implicant essential minterm maxterm sum of products product of sums canonical don\'t care カルノー図 簡略化 簡単化 最小化 論理式 クワイン マクラスキー 主項 必須主項 最小項 最大項 積和形 和積形 主加法標準形 主乗法標準形 ドントケア かるのーず Karnaugh-Veith-Diagramm vereinfachen Primimplikant Minterm mapa de Karnaugh simplificar implicante primo minitérmino tableau de Karnaugh simplifier impliquant premier minterme 카르노 맵 간소화 주항 최소항 卡諾圖 化簡 質蘊涵項 最小項 mappa di Karnaugh semplificare implicante primo mapa de Karnaugh simplificar implicante primo peta Karnaugh penyederhanaan implikan prima minterm',
-      () => openIT('simplify')]
+      () => openIT('simplify')],
+    ['automata', 'it', '◎', tr('Finite automata (DFA, NFA)', '有限オートマトン（DFA・NFA）'), tr('A = ⟨K, Σ, δ, q₀, F⟩, the state diagram, run a string one symbol at a time', 'A = ⟨K, Σ, δ, q₀, F⟩、状態遷移図、文字列を 1 文字ずつ動かす'),
+      'automaton automata finite state machine dfa nfa epsilon transition diagram state accept reject tape alphabet delta regular language オートマトン 有限オートマトン 状態遷移図 状態遷移表 決定性 非決定性 受理 状態 遷移 初期状態 受理状態 テープ 正規言語 おーとまとん じょうたいせんいず Automat endlicher Automat Zustandsdiagramm Übergang akzeptieren autómata finito diagrama de estados transición aceptar automate fini diagramme d’états transition accepter 오토마타 유한 오토마톤 상태 전이도 수락 自動機 有限自動機 狀態轉移圖 接受 automa a stati finiti diagramma degli stati transizione autômato finito diagrama de estados transição aceitar automata hingga diagram keadaan transisi diterima',
+      () => openIT('automata')]
   ];
   // what is typed in the search box and the words of the tools, made comparable: width, case,
   // katakana as hiragana (タンク and たんく), no spaces
