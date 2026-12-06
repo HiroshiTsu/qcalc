@@ -1,6 +1,30 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.0.0 item 28: CAD drawings (cad.js)
+    "CAD drawings and models": "Gambar dan model CAD",
+    "Open DXF and SVG drawings: layers, units, zoom": "Buka gambar DXF dan SVG: lapisan, satuan, zoom",
+    "The drawing": "Gambarnya",
+    "This DXF is binary: save it again as an ASCII DXF": "DXF ini biner: simpan ulang sebagai DXF ASCII",
+    "This DXF could not be read (a broken file?)": "DXF ini tidak dapat dibaca (berkas rusak?)",
+    "This SVG could not be read (a broken file?)": "SVG ini tidak dapat dibaca (berkas rusak?)",
+    "Too many shapes in this file (up to 300,000)": "Terlalu banyak bentuk dalam berkas ini (hingga 300.000)",
+    "The file is too big (up to 64 MB)": "Berkas terlalu besar (hingga 64 MB)",
+    "DWG files cannot be read: save the drawing as DXF in your CAD program (“Save as” → DXF) and open that": "Berkas DWG tidak dapat dibaca: simpan gambar sebagai DXF di program CAD Anda („Simpan sebagai“ → DXF) lalu buka itu",
+    "Reading the file took too long and was stopped": "Membaca berkas terlalu lama dan dihentikan",
+    "This kind of file cannot be read (DXF, SVG, STL, OBJ and PLY can)": "Jenis berkas ini tidak dapat dibaca (DXF, SVG, STL, OBJ, dan PLY bisa)",
+    "Open a file…": "Buka berkas…",
+    "A plate (DXF)": "Sebuah pelat (DXF)",
+    "A logo (SVG)": "Sebuah logo (SVG)",
+    "DXF (lines, circles, arcs, polylines, splines, texts, dimensions, blocks, layers) and SVG drawings. Drag to move, pinch or use the wheel to zoom, tap twice to see all. The units come from the file ($INSUNITS of a DXF, the size of an SVG); choose others when the file has none.": "Gambar DXF (garis, lingkaran, busur, polyline, spline, teks, dimensi, blok, lapisan) dan SVG. Seret untuk menggeser, cubit atau gunakan roda untuk zoom, ketuk dua kali untuk melihat semuanya. Satuan diambil dari berkas ($INSUNITS pada DXF, ukuran SVG); pilih yang lain bila berkas tidak punya.",
+    "Reading…": "Membaca…",
+    "{0} shapes": "{0} bentuk",
+    "{0} layers": "{0} lapisan",
+    "size {0}": "ukuran {0}",
+    "Units of the file: {0}": "Satuan berkas: {0}",
+    "The file says no units: mm is assumed (choose below)": "Berkas tidak menyebut satuan: dianggap mm (pilih di bawah)",
+    "Layers": "Lapisan",
+    "See all": "Lihat semua",
     // 2.0.0 group 3: the header of the tables of values
     "Quantity": "Besaran",
     // 2.0.0 item 27: the index of IT math and practice problems of IT (app.js)

@@ -3462,3 +3462,19 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .itx-chips { row-gap: 10px; }
 /* (2.0.0, item 27: in German at 360 px with text 200 % "10 Aufgaben … drucken ⭐ Pro" was wider than the screen) */
 .pr-print-row .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto; padding-top: 8px; padding-bottom: 8px; text-align: center; }
+/* (2.0.0, group 4) CAD drawings and models */
+.cad-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.cad-ex { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cad-msg { color: var(--danger); margin: 6px 0; }
+.cad-msg:empty { display: none; }
+.cad-info { margin: 6px 0; }
+.cad-name { font-weight: 700; overflow-wrap: anywhere; }
+.cad-sub { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.cad-units, .cad-lrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.cad-layers { display: flex; flex-wrap: wrap; gap: 6px; }
+.cad-layer { opacity: .55; } .cad-layer.on { opacity: 1; border-color: var(--accent); }
+.cad-unit.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.cad-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--text); vertical-align: middle; border: 1px solid var(--line); }
+.cad-wrap { position: relative; width: 100%; height: min(60vh, 520px); min-height: 240px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--plot-bg); }
+.cad-cv { display: block; width: 100%; height: 100%; touch-action: none; }
+.cad-acts { padding: 8px 0; justify-content: flex-start; }

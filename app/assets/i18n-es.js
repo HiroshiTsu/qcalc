@@ -13,6 +13,30 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.0.0 item 28: CAD drawings (cad.js)
+    "CAD drawings and models": "Planos y modelos CAD",
+    "Open DXF and SVG drawings: layers, units, zoom": "Abrir planos DXF y SVG: capas, unidades, zoom",
+    "The drawing": "El plano",
+    "This DXF is binary: save it again as an ASCII DXF": "Este DXF es binario: guárdelo de nuevo como DXF ASCII",
+    "This DXF could not be read (a broken file?)": "No se pudo leer este DXF (¿archivo dañado?)",
+    "This SVG could not be read (a broken file?)": "No se pudo leer este SVG (¿archivo dañado?)",
+    "Too many shapes in this file (up to 300,000)": "Demasiadas formas en este archivo (hasta 300.000)",
+    "The file is too big (up to 64 MB)": "El archivo es demasiado grande (hasta 64 MB)",
+    "DWG files cannot be read: save the drawing as DXF in your CAD program (“Save as” → DXF) and open that": "Los archivos DWG no se pueden leer: guarde el plano como DXF en su programa CAD («Guardar como» → DXF) y abra ese",
+    "Reading the file took too long and was stopped": "La lectura del archivo tardó demasiado y se detuvo",
+    "This kind of file cannot be read (DXF, SVG, STL, OBJ and PLY can)": "Este tipo de archivo no se puede leer (DXF, SVG, STL, OBJ y PLY sí)",
+    "Open a file…": "Abrir un archivo…",
+    "A plate (DXF)": "Una placa (DXF)",
+    "A logo (SVG)": "Un logotipo (SVG)",
+    "DXF (lines, circles, arcs, polylines, splines, texts, dimensions, blocks, layers) and SVG drawings. Drag to move, pinch or use the wheel to zoom, tap twice to see all. The units come from the file ($INSUNITS of a DXF, the size of an SVG); choose others when the file has none.": "Planos DXF (líneas, círculos, arcos, polilíneas, splines, textos, cotas, bloques, capas) y SVG. Arrastre para mover, pellizque o use la rueda para el zoom, toque dos veces para verlo todo. Las unidades vienen del archivo ($INSUNITS de un DXF, el tamaño de un SVG); elija otras si el archivo no las tiene.",
+    "Reading…": "Leyendo…",
+    "{0} shapes": "{0} formas",
+    "{0} layers": "{0} capas",
+    "size {0}": "tamaño {0}",
+    "Units of the file: {0}": "Unidades del archivo: {0}",
+    "The file says no units: mm is assumed (choose below)": "El archivo no indica unidades: se supone mm (elija abajo)",
+    "Layers": "Capas",
+    "See all": "Ver todo",
     // 2.0.0 group 3: the header of the tables of values
     "Quantity": "Magnitud",
     // 2.0.0 item 27: the index of IT math and practice problems of IT (app.js)

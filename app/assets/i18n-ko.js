@@ -1,6 +1,30 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.0.0 item 28: CAD drawings (cad.js)
+    "CAD drawings and models": "CAD 도면과 모델",
+    "Open DXF and SVG drawings: layers, units, zoom": "DXF·SVG 도면 열기: 레이어, 단위, 확대",
+    "The drawing": "도면",
+    "This DXF is binary: save it again as an ASCII DXF": "바이너리 형식의 DXF입니다. ASCII 형식의 DXF로 다시 저장하세요",
+    "This DXF could not be read (a broken file?)": "이 DXF는 읽을 수 없었습니다(손상된 파일?)",
+    "This SVG could not be read (a broken file?)": "이 SVG는 읽을 수 없었습니다(손상된 파일?)",
+    "Too many shapes in this file (up to 300,000)": "도형이 너무 많습니다(30만 개까지)",
+    "The file is too big (up to 64 MB)": "파일이 너무 큽니다(64MB까지)",
+    "DWG files cannot be read: save the drawing as DXF in your CAD program (“Save as” → DXF) and open that": "DWG 파일은 읽을 수 없습니다. CAD 프로그램에서 DXF로 저장하고(「다른 이름으로 저장」→ DXF) 그 파일을 여세요",
+    "Reading the file took too long and was stopped": "파일 읽기에 시간이 너무 걸려 중단했습니다",
+    "This kind of file cannot be read (DXF, SVG, STL, OBJ and PLY can)": "이 종류의 파일은 읽을 수 없습니다(DXF·SVG·STL·OBJ·PLY는 가능)",
+    "Open a file…": "파일 열기…",
+    "A plate (DXF)": "판(DXF)",
+    "A logo (SVG)": "로고(SVG)",
+    "DXF (lines, circles, arcs, polylines, splines, texts, dimensions, blocks, layers) and SVG drawings. Drag to move, pinch or use the wheel to zoom, tap twice to see all. The units come from the file ($INSUNITS of a DXF, the size of an SVG); choose others when the file has none.": "DXF(선·원·호·폴리라인·스플라인·문자·치수·블록·레이어)와 SVG 도면. 드래그로 이동, 핀치나 휠로 확대·축소, 두 번 탭하면 전체. 단위는 파일에서(DXF의 $INSUNITS, SVG의 크기). 파일에 없으면 고를 수 있습니다.",
+    "Reading…": "읽는 중…",
+    "{0} shapes": "도형 {0}개",
+    "{0} layers": "레이어 {0}개",
+    "size {0}": "크기 {0}",
+    "Units of the file: {0}": "파일의 단위: {0}",
+    "The file says no units: mm is assumed (choose below)": "파일에 단위가 없어 mm로 합니다(아래에서 선택)",
+    "Layers": "레이어",
+    "See all": "전체",
     // 2.0.0 group 3: the header of the tables of values
     "Quantity": "항목",
     // 2.0.0 item 27: the index of IT math and practice problems of IT (app.js)

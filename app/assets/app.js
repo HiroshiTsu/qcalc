@@ -26671,6 +26671,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       'revolution solid rotate axis washer shell volume make 回転体 回転 体積 軸 立体 立体にする かいてんたい りったい Rotationskörper Drehkörper Körper Volumen sólido de revolución sólido volumen solide de révolution solide volume 회전체 입체 부피 旋轉體 立體 體積',
       () => openRevolutionTool()],
     // 1.12.0 (D2, QCalc Pro): a solid from a measured profile
+    // (2.0.0, group 4) CAD drawings and models
+    ['cad', 'geo', '🗂', tr('CAD drawings and models', 'CAD の図面とモデル'), tr('Open DXF and SVG drawings: layers, units, zoom', 'DXF・SVG の図面を開く：レイヤー、単位、拡大'),
+      'cad dxf svg drawing drawings plan blueprint layer layers units insunits autocad librecad jw_cad inkscape vector open file 図面 製図 CAD レイヤー 単位 ベクター ファイルを開く',
+      () => openCAD()],
     ['profile', 'geo', '🏺', tr('Solid from a profile', '輪郭から回転体'), tr('Positions and diameters along an axis: volume, capacity, weight, surface', '軸に沿った位置と直径から：体積・容量・重さ・表面積'),
       'profile solid revolution turned part shaft vase pot cup capacity weight lathe pottery shrinkage 輪郭 回転体 旋盤 軸 段付き 花瓶 壺 コップ 器 容量 重さ 陶芸 収縮 りんかく Profil Drehteil Welle Vase Topf Volumen Gewicht Töpfern Schwindung perfil pieza torneada eje jarrón vasija capacidad peso cerámica contracción profil pièce tournée arbre vase pot capacité poids poterie retrait 윤곽 회전체 선반 축 꽃병 도자기 용량 무게 수축 輪廓 旋轉體 車床 軸 花瓶 陶藝 容量 重量 收縮',
       () => openProfileTool()],
@@ -26807,6 +26811,40 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       toMemoTable: async (head, rows, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' }); },
       sym: () => (S.it_sym === 'exam' || S.it_sym === 'math' ? S.it_sym : JA ? 'exam' : 'math'),
       toShapes: (v, u) => { const sp = openShapes(); if (sp && sp.putLength) sp.putLength(v, u); } };
+  }
+  // ---- (2.0.0, group 4) CAD drawings and models: cadp.js (the readers, also run in a worker) and cad.js (the tool), read when it opens
+  let cadLoading = null;
+  function loadCAD() {
+    if (window.QCAD && window.CADP) return Promise.resolve(window.QCAD);
+    const one = (src, ok) => new Promise((res, rej) => { if (ok()) { res(); return; } const sc = document.createElement('script'); sc.src = src; sc.onload = () => (ok() ? res() : rej(new Error(src))); sc.onerror = () => { sc.remove(); rej(new Error(src)); }; document.head.append(sc); });
+    if (!cadLoading) cadLoading = one('cadp.js', () => !!window.CADP).then(() => one('cad.js', () => !!window.QCAD)).then(() => window.QCAD).catch((e) => { cadLoading = null; throw e; });
+    return cadLoading;
+  }
+  function cadApi() {
+    return { el, tr, trf, tapButton, panel, closePanel, toast, store, groupText, toDisplay, toInternal, commit, proGate, hasPro, engineOpts, Bridge,
+      pickCad, saveTableCsv, keepLine: addToolLine, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
+      toMemoTable: async (head, rows, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' }); } };
+  }
+  function openCAD(arg) {
+    return loadCAD().then((Q) => Q.open(cadApi(), arg)).catch((e) => { try { console.error('cad.js', e); } catch (e2) { } toast(tr('Could not open the tool', '道具を開けませんでした'), 2500); });
+  }
+  // a CAD file chosen: in the browser (and the test page) the browser's picker; the bytes go to cad.js
+  let cadPicker = null;
+  function pickCad() {
+    if (!cadPicker) {
+      cadPicker = el('input', { type: 'file', accept: '.dxf,.svg,.stl,.obj,.ply,.dwg,.step,.stp,.iges,.igs', hidden: '', 'aria-hidden': 'true' });
+      cadPicker.addEventListener('change', async () => {
+        const f = cadPicker.files && cadPicker.files[0];
+        cadPicker.value = '';
+        if (!f) return;
+        if (f.size > 64 * 1024 * 1024) { if (window.QCAD) window.QCAD.error({ code: 'too-big' }); return; }
+        let bytes;
+        try { bytes = new Uint8Array(await f.arrayBuffer()); } catch (e) { if (window.QCAD) window.QCAD.error({ code: 'read' }); return; }
+        if (window.QCAD) window.QCAD.load(f.name, bytes);
+      });
+      document.body.append(cadPicker);
+    }
+    cadPicker.click();
   }
   // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
   // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
@@ -28055,6 +28093,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (existed && unit && prIsIT(unit) && p.pick) p.pick(unit);
     return p;
   }
+  if (window.QalcDev && !window.QalcNative) window.QalcCad = { open: (arg) => openCAD(arg), load: (name, bytes) => loadCAD().then((Q) => Q.load(name, bytes)) };
   if (window.QalcDev && !window.QalcNative) window.QalcPractice = { units: () => PR_UNITS().concat(PR_IT_UNITS()).map((x) => x[0]), itIndex: (f) => openITIndex(f), learn: () => openLearn(), open: (u) => openPracticeTool(u), make: (u, lv, seed) => prMake(u, lv, prRng(seed)), judge: (P, t) => prJudge(P, t), hint: (P) => prHint(P), answer: (P) => prAnswer(P), ask: (P) => prAsk(P), steps: (P) => prSteps(P), page: (u, lv, list) => prPrintPage(u, lv, list), lastPrint: () => prLastPrint, redo: () => prRedo() };
   const LEARN_CARDS = () => [
     { id: 'order', lv: 'jh', t: tr('Order of operations', '計算の順序'), one: tr('Parentheses first, then powers, then × and ÷, then + and − from left to right.', 'かっこ → 累乗 → × と ÷ → + と − の順に、左から計算します。'), life: tr('Three cakes at 300 and a drink at 150: 3 × 300 + 150 = 1050.', 'ケーキ 300 円を 3 個と飲み物 150 円：3 × 300 + 150 = 1050 円。'), f: '2 + 3 × 4 = 2 + 12 = 14', ex: ['2 + 3 × 4', '(2 + 3) × 4', '6 / 2 × 3'], err: tr('Working from left to right only: 2 + 3 × 4 is 14, not 20.', '左から順に計算してしまう：2 + 3 × 4 は 20 ではなく 14。'), rel: ['neg', 'pow', 'frac'] },

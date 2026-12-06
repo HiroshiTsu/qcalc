@@ -1,6 +1,30 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.0.0 item 28: CAD drawings (cad.js)
+    "CAD drawings and models": "Disegni e modelli CAD",
+    "Open DXF and SVG drawings: layers, units, zoom": "Aprire disegni DXF e SVG: livelli, unità, zoom",
+    "The drawing": "Il disegno",
+    "This DXF is binary: save it again as an ASCII DXF": "Questo DXF è binario: salvalo di nuovo come DXF ASCII",
+    "This DXF could not be read (a broken file?)": "Impossibile leggere questo DXF (file danneggiato?)",
+    "This SVG could not be read (a broken file?)": "Impossibile leggere questo SVG (file danneggiato?)",
+    "Too many shapes in this file (up to 300,000)": "Troppe forme in questo file (fino a 300.000)",
+    "The file is too big (up to 64 MB)": "Il file è troppo grande (fino a 64 MB)",
+    "DWG files cannot be read: save the drawing as DXF in your CAD program (“Save as” → DXF) and open that": "I file DWG non si possono leggere: salva il disegno come DXF nel tuo programma CAD («Salva con nome» → DXF) e apri quello",
+    "Reading the file took too long and was stopped": "La lettura del file ha richiesto troppo tempo ed è stata fermata",
+    "This kind of file cannot be read (DXF, SVG, STL, OBJ and PLY can)": "Questo tipo di file non si può leggere (DXF, SVG, STL, OBJ e PLY sì)",
+    "Open a file…": "Apri un file…",
+    "A plate (DXF)": "Una piastra (DXF)",
+    "A logo (SVG)": "Un logo (SVG)",
+    "DXF (lines, circles, arcs, polylines, splines, texts, dimensions, blocks, layers) and SVG drawings. Drag to move, pinch or use the wheel to zoom, tap twice to see all. The units come from the file ($INSUNITS of a DXF, the size of an SVG); choose others when the file has none.": "Disegni DXF (linee, cerchi, archi, polilinee, spline, testi, quote, blocchi, livelli) e SVG. Trascina per spostare, pizzica o usa la rotella per lo zoom, tocca due volte per vedere tutto. Le unità vengono dal file ($INSUNITS di un DXF, la dimensione di un SVG); scegline altre se il file non le ha.",
+    "Reading…": "Lettura…",
+    "{0} shapes": "{0} forme",
+    "{0} layers": "{0} livelli",
+    "size {0}": "dimensioni {0}",
+    "Units of the file: {0}": "Unità del file: {0}",
+    "The file says no units: mm is assumed (choose below)": "Il file non indica unità: si assume mm (scegli sotto)",
+    "Layers": "Livelli",
+    "See all": "Vedi tutto",
     // 2.0.0 group 3: the header of the tables of values
     "Quantity": "Grandezza",
     // 2.0.0 item 27: the index of IT math and practice problems of IT (app.js)

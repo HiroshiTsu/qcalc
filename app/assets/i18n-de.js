@@ -1,6 +1,30 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.0.0 item 28: CAD drawings (cad.js)
+    "CAD drawings and models": "CAD-Zeichnungen und -Modelle",
+    "Open DXF and SVG drawings: layers, units, zoom": "DXF- und SVG-Zeichnungen öffnen: Ebenen, Einheiten, Zoom",
+    "The drawing": "Die Zeichnung",
+    "This DXF is binary: save it again as an ASCII DXF": "Diese DXF ist binär: speichern Sie sie als ASCII-DXF neu",
+    "This DXF could not be read (a broken file?)": "Diese DXF konnte nicht gelesen werden (beschädigte Datei?)",
+    "This SVG could not be read (a broken file?)": "Diese SVG konnte nicht gelesen werden (beschädigte Datei?)",
+    "Too many shapes in this file (up to 300,000)": "Zu viele Formen in dieser Datei (bis 300.000)",
+    "The file is too big (up to 64 MB)": "Die Datei ist zu groß (bis 64 MB)",
+    "DWG files cannot be read: save the drawing as DXF in your CAD program (“Save as” → DXF) and open that": "DWG-Dateien können nicht gelesen werden: speichern Sie die Zeichnung in Ihrem CAD-Programm als DXF („Speichern unter“ → DXF) und öffnen Sie diese",
+    "Reading the file took too long and was stopped": "Das Lesen der Datei dauerte zu lange und wurde abgebrochen",
+    "This kind of file cannot be read (DXF, SVG, STL, OBJ and PLY can)": "Diese Dateiart kann nicht gelesen werden (DXF, SVG, STL, OBJ und PLY schon)",
+    "Open a file…": "Datei öffnen …",
+    "A plate (DXF)": "Eine Platte (DXF)",
+    "A logo (SVG)": "Ein Logo (SVG)",
+    "DXF (lines, circles, arcs, polylines, splines, texts, dimensions, blocks, layers) and SVG drawings. Drag to move, pinch or use the wheel to zoom, tap twice to see all. The units come from the file ($INSUNITS of a DXF, the size of an SVG); choose others when the file has none.": "DXF- (Linien, Kreise, Bögen, Polylinien, Splines, Texte, Bemaßungen, Blöcke, Ebenen) und SVG-Zeichnungen. Ziehen zum Verschieben, Zweifingergeste oder Mausrad zum Zoomen, zweimal tippen für alles. Die Einheiten kommen aus der Datei ($INSUNITS einer DXF, die Größe einer SVG); wählen Sie andere, wenn die Datei keine hat.",
+    "Reading…": "Wird gelesen …",
+    "{0} shapes": "{0} Formen",
+    "{0} layers": "{0} Ebenen",
+    "size {0}": "Größe {0}",
+    "Units of the file: {0}": "Einheiten der Datei: {0}",
+    "The file says no units: mm is assumed (choose below)": "Die Datei nennt keine Einheiten: mm wird angenommen (unten wählbar)",
+    "Layers": "Ebenen",
+    "See all": "Alles zeigen",
     // 2.0.0 group 3: the header of the tables of values
     "Quantity": "Größe",
     // 2.0.0 item 27: the index of IT math and practice problems of IT (app.js)

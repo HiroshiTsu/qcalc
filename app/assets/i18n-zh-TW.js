@@ -2,6 +2,30 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.0.0 item 28: CAD drawings (cad.js)
+    "CAD drawings and models": "CAD 圖面與模型",
+    "Open DXF and SVG drawings: layers, units, zoom": "開啟 DXF・SVG 圖面：圖層、單位、縮放",
+    "The drawing": "圖面",
+    "This DXF is binary: save it again as an ASCII DXF": "這是二進位 DXF：請另存為 ASCII DXF",
+    "This DXF could not be read (a broken file?)": "無法讀取此 DXF（檔案損毀？）",
+    "This SVG could not be read (a broken file?)": "無法讀取此 SVG（檔案損毀？）",
+    "Too many shapes in this file (up to 300,000)": "此檔案的圖形太多（最多 30 萬個）",
+    "The file is too big (up to 64 MB)": "檔案太大（最多 64 MB）",
+    "DWG files cannot be read: save the drawing as DXF in your CAD program (“Save as” → DXF) and open that": "無法讀取 DWG 檔：請在 CAD 軟體中另存為 DXF（「另存新檔」→ DXF）再開啟",
+    "Reading the file took too long and was stopped": "讀取檔案太久，已停止",
+    "This kind of file cannot be read (DXF, SVG, STL, OBJ and PLY can)": "無法讀取此類檔案（可讀 DXF、SVG、STL、OBJ、PLY）",
+    "Open a file…": "開啟檔案…",
+    "A plate (DXF)": "板（DXF）",
+    "A logo (SVG)": "標誌（SVG）",
+    "DXF (lines, circles, arcs, polylines, splines, texts, dimensions, blocks, layers) and SVG drawings. Drag to move, pinch or use the wheel to zoom, tap twice to see all. The units come from the file ($INSUNITS of a DXF, the size of an SVG); choose others when the file has none.": "DXF（線、圓、圓弧、聚合線、雲形線、文字、尺寸、圖塊、圖層）與 SVG 圖面。拖曳移動，雙指或滾輪縮放，點兩下看全部。單位取自檔案（DXF 的 $INSUNITS、SVG 的大小）；檔案沒有時可以選。",
+    "Reading…": "讀取中…",
+    "{0} shapes": "圖形 {0} 個",
+    "{0} layers": "圖層 {0} 個",
+    "size {0}": "大小 {0}",
+    "Units of the file: {0}": "檔案的單位：{0}",
+    "The file says no units: mm is assumed (choose below)": "檔案沒有單位：假設為 mm（可在下方選擇）",
+    "Layers": "圖層",
+    "See all": "看全部",
     // 2.0.0 group 3: the header of the tables of values
     "Quantity": "項目",
     // 2.0.0 item 27: the index of IT math and practice problems of IT (app.js)

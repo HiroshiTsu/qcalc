@@ -1,0 +1,492 @@
+'use strict';
+/* QCalc 2.0.0 (group 4) — the readers of CAD files, with nothing of the page: DXF (ASCII: lines, circles, arcs, polylines with bulges,
+ * ellipses, splines, points, texts, dimensions, blocks inserted, layers and their colours, $INSUNITS), STL (ASCII and binary), OBJ and PLY
+ * (ASCII and binary) into one mesh, and what is measured on a mesh (its size, surface, volume when closed, centroid, the cut at a height).
+ * The function CADP is self-contained: cad.js runs it in a Web Worker made from its source (so a big file does not stop the screen), or
+ * on the page when a worker cannot be made. Files from outside: sizes limited, numbers checked, a broken file gives a message, never a
+ * crash. */
+function CADP() {
+  const LIM = { tris: 1000000, ents: 300000, verts: 3000000, insertDepth: 8, insertEnts: 600000 };
+  const err = (code, extra) => { const e = new Error(code); e.code = code; e.extra = extra; return e; };
+  const fin = (x) => typeof x === 'number' && isFinite(x);
+
+  // ------------------------------------------------------------ text of a file (DXF, OBJ, ASCII STL and PLY headers)
+  function decodeText(bytes, hint) {
+    const td = (enc, fatal) => new TextDecoder(enc, { fatal: !!fatal }).decode(bytes);
+    if (hint === 'sjis') { try { return td('shift_jis'); } catch (e) { /* below */ } }
+    try { return td('utf-8', true); } catch (e) { /* not UTF-8 */ }
+    try { return td('windows-1252'); } catch (e) { return td('utf-8'); }
+  }
+
+  // ------------------------------------------------------------ DXF
+  // the colours of the AutoCAD Colour Index: 1–9 as they are, the rest by hue and shade (close enough to tell layers apart)
+  function aci(n) {
+    const base = { 1: '#ff0000', 2: '#ffff00', 3: '#00ff00', 4: '#00ffff', 5: '#0000ff', 6: '#ff00ff', 7: '', 8: '#808080', 9: '#c0c0c0' };
+    if (base[n] !== undefined) return base[n];
+    if (n >= 250 && n <= 255) { const g = Math.round(51 + (n - 250) * 40.8).toString(16).padStart(2, '0'); return '#' + g + g + g; }
+    if (n >= 10 && n <= 249) {
+      const h = Math.floor((n - 10) / 10) * 15, k = (n - 10) % 10, sh = [1, 1, 0.8, 0.8, 0.6, 0.6, 0.5, 0.5, 0.3, 0.3][k], sat = k % 2 ? 0.5 : 1;
+      const f = (m) => { const kk = (m + h / 60) % 6; return sh * (1 - sat * Math.max(0, Math.min(kk, 4 - kk, 1))); };
+      return '#' + [f(5), f(3), f(1)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+    }
+    return '';
+  }
+  const UNITS = { 0: '', 1: 'in', 2: 'ft', 3: 'mi', 4: 'mm', 5: 'cm', 6: 'm', 7: 'km', 8: 'µin', 9: 'mil', 10: 'yd', 11: 'Å', 12: 'nm', 13: 'µm', 14: 'dm' };
+  // the pairs (code, value) of an ASCII DXF
+  function pairs(text) {
+    const L = text.split(/\r\n|\n|\r/), out = [];
+    for (let i = 0; i + 1 < L.length; i += 2) {
+      const c = parseInt(L[i].trim(), 10);
+      if (!Number.isInteger(c)) throw err('dxf-broken', i + 1);
+      out.push([c, L[i + 1].replace(/\s+$/, '')]);
+    }
+    return out;
+  }
+  // a bulge between two points → points along the arc (a polyline with curves)
+  function bulgeArc(a, b, bulge, out) {
+    const th = 4 * Math.atan(bulge), dx = b[0] - a[0], dy = b[1] - a[1], ch = Math.hypot(dx, dy);
+    if (!ch || !fin(th)) return;
+    const r = ch / (2 * Math.sin(Math.abs(th) / 2)), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    const h = r * Math.cos(Math.abs(th) / 2), sg = bulge > 0 ? 1 : -1;
+    const cx = mx - sg * h * dy / ch, cy = my + sg * h * dx / ch;
+    const a0 = Math.atan2(a[1] - cy, a[0] - cx), n = Math.max(2, Math.ceil(Math.abs(th) / (Math.PI / 36)));
+    for (let k = 1; k < n; k++) { const t = a0 + th * k / n; out.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); }
+    return { c: [cx, cy], r, a0, th };
+  }
+  // a B-spline (degree p, knots U, control points P with weights W) at about n points
+  function spline(p, U, P, W, n) {
+    const m = P.length;
+    if (m < 2) return P.slice();
+    if (!U.length || U.length !== m + p + 1) { U = []; for (let i = 0; i <= m + p; i++) U.push(i <= p ? 0 : i >= m ? m - p : i - p); }
+    const lo = U[p], hi = U[m], out = [];
+    for (let s = 0; s <= n; s++) {
+      const t = s === n ? hi - 1e-12 * (hi - lo || 1) : lo + (hi - lo) * s / n;
+      let k = p; while (k < m - 1 && !(t >= U[k] && t < U[k + 1])) k++;
+      const d = [];
+      for (let j = 0; j <= p; j++) { const q = P[k - p + j] || P[m - 1], w = W ? W[k - p + j] || 1 : 1; d.push([q[0] * w, q[1] * w, w]); }
+      for (let r = 1; r <= p; r++) for (let j = p; j >= r; j--) {
+        const i = k - p + j, den = U[i + p - r + 1] - U[i], a = den ? (t - U[i]) / den : 0;
+        d[j] = [(1 - a) * d[j - 1][0] + a * d[j][0], (1 - a) * d[j - 1][1] + a * d[j][1], (1 - a) * d[j - 1][2] + a * d[j][2]];
+      }
+      const q = d[p]; out.push([q[0] / q[2], q[1] / q[2]]);
+    }
+    return out;
+  }
+  // the text of an MTEXT without its formatting (\P new line, {\f…;…}, \S fractions …)
+  const mtext = (s) => s.replace(/\\P/g, '\n').replace(/\\[ACFHQTW][^;]*;/gi, '').replace(/\\S([^;^]*)\^([^;]*);/g, '$1/$2').replace(/\\[LlOoKk]/g, '')
+    .replace(/\\~/g, ' ').replace(/[{}]/g, '').replace(/%%[cC]/g, '⌀').replace(/%%[dD]/g, '°').replace(/%%[pP]/g, '±');
+  const plainText = (s) => s.replace(/%%[cC]/g, '⌀').replace(/%%[dD]/g, '°').replace(/%%[pP]/g, '±').replace(/%%[uUoO]/g, '');
+  function dxf(bytes) {
+    const head = new TextDecoder('latin1').decode(bytes.subarray(0, 22));
+    if (/^AutoCAD Binary DXF/.test(head)) throw err('dxf-binary');
+    let text = decodeText(bytes);
+    const cp = /\$DWGCODEPAGE\s*\r?\n\s*3\s*\r?\n\s*(\S+)/.exec(text.slice(0, 20000));
+    if (cp && /932|SJIS|SHIFT/i.test(cp[1])) text = decodeText(bytes, 'sjis');
+    const P = pairs(text);
+    const layers = {}, blocks = {}, header = {};
+    let i = 0;
+    const layerOf = (name) => { if (!layers[name]) layers[name] = { name, color: '', on: true, n: 0 }; return layers[name]; };
+    layerOf('0');
+    // the entities read from i on until ENDSEC / ENDBLK; each as the codes it has
+    function readEnts(endWord) {
+      const list = [];
+      while (i < P.length) {
+        const [c, v] = P[i];
+        if (c === 0 && (v === endWord || v === 'ENDSEC')) break;
+        if (c !== 0) { i++; continue; }
+        const e = { type: v, g: [] };
+        i++;
+        while (i < P.length && P[i][0] !== 0) { e.g.push(P[i]); i++; }
+        list.push(e);
+        if (list.length > LIM.ents) throw err('too-many', LIM.ents);
+      }
+      return list;
+    }
+    while (i < P.length) {
+      const [c, v] = P[i];
+      if (c === 0 && v === 'SECTION') {
+        const name = P[i + 1] && P[i + 1][0] === 2 ? P[i + 1][1] : '';
+        i += 2;
+        if (name === 'HEADER') {
+          let key = '';
+          while (i < P.length && !(P[i][0] === 0 && P[i][1] === 'ENDSEC')) {
+            const [c2, v2] = P[i];
+            if (c2 === 9) key = v2; else if (key) { (header[key] = header[key] || {})[c2] = v2; }
+            i++;
+          }
+        } else if (name === 'TABLES') {
+          while (i < P.length && !(P[i][0] === 0 && P[i][1] === 'ENDSEC')) {
+            if (P[i][0] === 0 && P[i][1] === 'LAYER') {
+              i++;
+              const g = {};
+              while (i < P.length && P[i][0] !== 0) { if (g[P[i][0]] === undefined) g[P[i][0]] = P[i][1]; i++; }
+              if (g[2] !== undefined) { const L = layerOf(g[2]); const col = parseInt(g[62] || '7', 10); L.color = aci(Math.abs(col)); L.on = col >= 0 && !(parseInt(g[70] || '0', 10) & 1); L.aci = Math.abs(col); }
+            } else i++;
+          }
+        } else if (name === 'BLOCKS') {
+          while (i < P.length && !(P[i][0] === 0 && P[i][1] === 'ENDSEC')) {
+            if (P[i][0] === 0 && P[i][1] === 'BLOCK') {
+              i++;
+              const g = {};
+              while (i < P.length && P[i][0] !== 0) { if (g[P[i][0]] === undefined) g[P[i][0]] = P[i][1]; i++; }
+              const ents = readEnts('ENDBLK');
+              if (g[2] !== undefined) blocks[g[2]] = { base: [Number(g[10]) || 0, Number(g[20]) || 0], ents };
+              while (i < P.length && !(P[i][0] === 0 && P[i][1] === 'ENDBLK')) i++;
+              i++;
+            } else i++;
+          }
+        } else if (name === 'ENTITIES') {
+          const ents = readEnts('ENDSEC');
+          header._ents = ents;
+        } else {
+          while (i < P.length && !(P[i][0] === 0 && P[i][1] === 'ENDSEC')) i++;
+        }
+      }
+      i++;
+    }
+    const ents = header._ents || [];
+    delete header._ents;
+    const out = [];
+    let count = 0;
+    // a transform: [a, b, c, d, e, f] for x' = a x + c y + e, y' = b x + d y + f
+    const I = [1, 0, 0, 1, 0, 0];
+    const mul = (A, B) => [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
+    const ap = (M, p) => [M[0] * p[0] + M[2] * p[1] + M[4], M[1] * p[0] + M[3] * p[1] + M[5]];
+    const det = (M) => M[0] * M[3] - M[1] * M[2];
+    const sc = (M) => Math.sqrt(Math.abs(det(M)));
+    const uniform = (M) => Math.abs(Math.hypot(M[0], M[1]) - Math.hypot(M[2], M[3])) < 1e-9 * Math.max(1, Math.hypot(M[0], M[1])) && Math.abs(M[0] * M[2] + M[1] * M[3]) < 1e-9 * Math.max(1, Math.hypot(M[0], M[1]) ** 2);
+    function push(o) { out.push(o); count++; if (count > LIM.insertEnts) throw err('too-many', LIM.insertEnts); }
+    function one(e, M, inLayer, inColor, depth, dimOf) {
+      const g = {}, all = {};
+      for (const [c, v] of e.g) { if (g[c] === undefined) g[c] = v; (all[c] = all[c] || []).push(v); }
+      const num = (c, d) => { const x = Number(g[c]); return fin(x) ? x : d === undefined ? 0 : d; };
+      let layer = g[8] !== undefined ? g[8] : '0';
+      if (layer === '0' && inLayer) layer = inLayer;
+      const L = layerOf(layer);
+      const ci = g[62] !== undefined ? parseInt(g[62], 10) : 256;
+      const color = ci === 0 ? (inColor || '') : ci === 256 || !Number.isFinite(ci) ? '' : aci(Math.abs(ci));
+      const base = { layer, color, dim: dimOf || null };
+      const pt = (cx, cy) => ap(M, [num(cx), num(cy)]);
+      const t = e.type;
+      if (t === 'LINE') { push(Object.assign({ t: 'line', a: pt(10, 20), b: pt(11, 21) }, base)); L.n++; return; }
+      if (t === 'POINT') { push(Object.assign({ t: 'point', p: pt(10, 20) }, base)); L.n++; return; }
+      if (t === 'CIRCLE' || t === 'ARC') {
+        const c = [num(10), num(20)], r = num(40);
+        if (!(r > 0)) return;
+        let a0 = t === 'ARC' ? num(50) * Math.PI / 180 : 0, a1 = t === 'ARC' ? num(51) * Math.PI / 180 : 2 * Math.PI;
+        if (a1 <= a0) a1 += 2 * Math.PI;
+        if (uniform(M)) {
+          const cc = ap(M, c), s = Math.hypot(M[0], M[1]), rot = Math.atan2(M[1], M[0]), flip = det(M) < 0;
+          if (t === 'CIRCLE') push(Object.assign({ t: 'circle', c: cc, r: r * s }, base));
+          else push(Object.assign({ t: 'arc', c: cc, r: r * s, a0: flip ? rot - a1 : rot + a0, a1: flip ? rot - a0 : rot + a1 }, base));
+        } else {
+          const n = Math.max(12, Math.ceil((a1 - a0) / (Math.PI / 36))), pts = [];
+          for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; pts.push(ap(M, [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)])); }
+          push(Object.assign({ t: 'poly', pts, closed: t === 'CIRCLE', curve: true }, base));
+        }
+        L.n++; return;
+      }
+      if (t === 'ELLIPSE') {
+        const c = [num(10), num(20)], ax = [num(11), num(21)], ratio = num(40, 1);
+        let s0 = num(41, 0), s1 = num(42, 2 * Math.PI);
+        if (s1 <= s0) s1 += 2 * Math.PI;
+        const a = Math.hypot(ax[0], ax[1]); if (!a) return;
+        const rot = Math.atan2(ax[1], ax[0]), b = a * ratio, n = Math.max(24, Math.ceil((s1 - s0) / (Math.PI / 48))), pts = [];
+        for (let k = 0; k <= n; k++) { const s = s0 + (s1 - s0) * k / n, x = a * Math.cos(s), y = b * Math.sin(s); pts.push(ap(M, [c[0] + x * Math.cos(rot) - y * Math.sin(rot), c[1] + x * Math.sin(rot) + y * Math.cos(rot)])); }
+        push(Object.assign({ t: 'poly', pts, closed: Math.abs(s1 - s0 - 2 * Math.PI) < 1e-9, curve: true, ellipse: { a: a * sc(M), b: b * sc(M) } }, base));
+        L.n++; return;
+      }
+      if (t === 'LWPOLYLINE') {
+        const xs = (all[10] || []).map(Number), ys = (all[20] || []).map(Number), closed = !!(parseInt(g[70] || '0', 10) & 1);
+        // the bulges belong to the vertex before them: read in order
+        const verts = []; let cur = null;
+        for (const [c, v] of e.g) { if (c === 10) { cur = [Number(v), 0, 0]; verts.push(cur); } else if (c === 20 && cur) cur[1] = Number(v); else if (c === 42 && cur) cur[2] = Number(v); }
+        void xs; void ys;
+        polyOut(verts, closed, M, base, L);
+        return;
+      }
+      if (t === '3DFACE' || t === 'SOLID') {
+        const q = [pt(10, 20), pt(11, 21), pt(13, 23), pt(12, 22)];
+        push(Object.assign({ t: 'poly', pts: t === 'SOLID' ? [q[0], q[1], q[3], q[2]] : q, closed: true }, base)); L.n++; return;
+      }
+      if (t === 'SPLINE') {
+        const p = parseInt(g[71] || '3', 10), U = (all[40] || []).map(Number), W = (all[41] || []).map(Number);
+        const cps = []; let cur = null;
+        for (const [c, v] of e.g) { if (c === 10) { cur = [Number(v), 0]; cps.push(cur); } else if (c === 20 && cur) cur[1] = Number(v); }
+        const fit = []; cur = null;
+        for (const [c, v] of e.g) { if (c === 11) { cur = [Number(v), 0]; fit.push(cur); } else if (c === 21 && cur) cur[1] = Number(v); }
+        const pts = cps.length >= 2 ? spline(Math.max(1, Math.min(p, cps.length - 1)), U, cps, W.length === cps.length ? W : null, Math.min(400, 24 * cps.length)) : fit;
+        if (pts.length >= 2) { push(Object.assign({ t: 'poly', pts: pts.map((q) => ap(M, q)), closed: !!(parseInt(g[70] || '0', 10) & 1), curve: true }, base)); L.n++; }
+        return;
+      }
+      if (t === 'TEXT' || t === 'MTEXT' || t === 'ATTRIB') {
+        let s = g[1] || '';
+        if (t === 'MTEXT') s = mtext((all[3] || []).join('') + s); else s = plainText(s);
+        if (!s.trim()) return;
+        const h = num(40, 2.5) * sc(M);
+        const al = t === 'TEXT' && (num(72) || num(73)) && g[11] !== undefined ? pt(11, 21) : pt(10, 20);
+        const rot = (num(50) * Math.PI / 180) + Math.atan2(M[1], M[0]);
+        push(Object.assign({ t: 'text', p: al, h, rot, s: s.slice(0, 500), hal: t === 'TEXT' ? num(72) : [0, 0, 1, 2, 0, 1, 2, 0, 1, 2][num(71, 1)] || 0 }, base)); L.n++; return;
+      }
+      if (t === 'DIMENSION') {
+        const bn = g[2], val = num(42, NaN), over = g[1] || '';
+        const dim = { kind: parseInt(g[70] || '0', 10) & 7, value: val, text: over };
+        if (bn && blocks[bn] && depth < LIM.insertDepth) { for (const be of blocks[bn].ents) one(be, M, layer, color, depth + 1, dim); }
+        else {
+          const a = pt(13, 23), b = pt(14, 24), d = pt(10, 20);
+          push(Object.assign({ t: 'line', a, b: d }, base, { dim }));
+          if (fin(val)) push(Object.assign({ t: 'text', p: pt(11, 21), h: 2.5 * sc(M), rot: 0, s: over && over !== '<>' ? plainText(over.replace('<>', String(val))) : String(+val.toPrecision(8)), hal: 1 }, base, { dim }));
+          void b;
+        }
+        L.n++; return;
+      }
+      if (t === 'INSERT') {
+        const bn = g[2], B = blocks[bn];
+        if (!B || depth >= LIM.insertDepth) return;
+        const sx = num(41, 1), sy = num(42, 1), rot = num(50) * Math.PI / 180, nc = Math.max(1, Math.min(100, parseInt(g[70] || '1', 10) || 1)), nr = Math.max(1, Math.min(100, parseInt(g[71] || '1', 10) || 1));
+        const cs = num(44), rs = num(45);
+        for (let r = 0; r < nr; r++) for (let cI = 0; cI < nc; cI++) {
+          const ox = num(10) + Math.cos(rot) * cI * cs - Math.sin(rot) * r * rs, oy = num(20) + Math.sin(rot) * cI * cs + Math.cos(rot) * r * rs;
+          // x' = T(insert) · R(rot) · S(sx, sy) · T(−base) x
+          const Mb = mul(mul([1, 0, 0, 1, ox, oy], [Math.cos(rot), Math.sin(rot), -Math.sin(rot), Math.cos(rot), 0, 0]), mul([sx, 0, 0, sy, 0, 0], [1, 0, 0, 1, -B.base[0], -B.base[1]]));
+          const MM = mul(M, Mb);
+          for (const be of B.ents) one(be, MM, layer, color, depth + 1, dimOf);
+        }
+        return;
+      }
+    }
+    function polyOut(verts, closed, M, base, L) {
+      const pts = [];
+      const vs = verts.filter((v) => fin(v[0]) && fin(v[1]));
+      if (vs.length < 2) return;
+      const n = vs.length, curve = vs.some((v) => v[2]);
+      const arcs = [];
+      for (let k = 0; k < (closed ? n : n - 1); k++) {
+        const a = vs[k], b = vs[(k + 1) % n];
+        pts.push(ap(M, [a[0], a[1]]));
+        if (a[2]) {
+          const tmp = [];
+          const A = bulgeArc([a[0], a[1]], [b[0], b[1]], a[2], tmp);
+          for (const q of tmp) pts.push(ap(M, q));
+          if (A && uniform(M)) arcs.push({ c: ap(M, A.c), r: A.r * Math.hypot(M[0], M[1]), from: pts.length - tmp.length - 1, to: pts.length });
+        }
+      }
+      if (!closed) pts.push(ap(M, [vs[n - 1][0], vs[n - 1][1]]));
+      push(Object.assign({ t: 'poly', pts, closed, curve, arcs, verts: vs.length }, base)); L.n++;
+    }
+    // the old POLYLINE with VERTEX entities after it, until SEQEND
+    for (let k = 0; k < ents.length; k++) {
+      const e = ents[k];
+      if (e.type === 'POLYLINE') {
+        const g = {}; for (const [c, v] of e.g) if (g[c] === undefined) g[c] = v;
+        const flags = parseInt(g[70] || '0', 10), verts = [];
+        let j = k + 1;
+        for (; j < ents.length && ents[j].type === 'VERTEX'; j++) { const h = {}; for (const [c, v] of ents[j].g) if (h[c] === undefined) h[c] = v; if (parseInt(h[70] || '0', 10) & 128 && !(parseInt(h[70] || '0', 10) & 64)) continue; verts.push([Number(h[10]), Number(h[20]), Number(h[42]) || 0]); }
+        if (j < ents.length && ents[j].type === 'SEQEND') j++;
+        k = j - 1;
+        if (flags & (16 | 64)) continue; // (polyface and polygon meshes: 3D, not drawn in 2D)
+        const layer = g[8] !== undefined ? g[8] : '0', ci = g[62] !== undefined ? parseInt(g[62], 10) : 256;
+        polyOut(verts, !!(flags & 1), I, { layer, color: ci === 256 || ci === 0 ? '' : aci(Math.abs(ci)), dim: null }, layerOf(layer));
+        continue;
+      }
+      one(e, I, null, '', 0, null);
+    }
+    const unitCode = header.$INSUNITS ? parseInt(header.$INSUNITS[70], 10) : 0;
+    return { kind: '2d', format: 'DXF', ents: out, layers: Object.values(layers).filter((L) => L.n > 0 || out.some((o) => o.layer === L.name)), unit: UNITS[unitCode] || '', unitCode, header: { acad: header.$ACADVER ? header.$ACADVER[1] : '' } };
+  }
+
+  // ------------------------------------------------------------ 3D meshes: positions (x, y, z for each corner, 3 corners a triangle)
+  function meshOut(pos, n, fmt, extra) {
+    if (!n) throw err('no-triangles');
+    return Object.assign({ kind: '3d', format: fmt, pos: n * 9 === pos.length ? pos : pos.subarray(0, n * 9), tris: n }, extra || {});
+  }
+  function stl(bytes) {
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (bytes.length >= 84) {
+      const n = dv.getUint32(80, true);
+      if (84 + n * 50 === bytes.length) {
+        if (n > LIM.tris) throw err('too-many-tris', n);
+        const pos = new Float32Array(n * 9);
+        for (let t = 0; t < n; t++) { const o = 84 + t * 50 + 12; for (let k = 0; k < 9; k++) pos[t * 9 + k] = dv.getFloat32(o + k * 4, true); }
+        return meshOut(checkPos(pos), n, 'STL', { binary: true });
+      }
+    }
+    const text = new TextDecoder('latin1').decode(bytes);
+    if (!/^\s*solid/i.test(text) || !/facet/i.test(text)) { if (bytes.length >= 84) throw err('stl-size'); throw err('stl-broken'); }
+    const re = /vertex\s+(\S+)\s+(\S+)\s+(\S+)/gi, v = [];
+    let m;
+    while ((m = re.exec(text))) { v.push(Number(m[1]), Number(m[2]), Number(m[3])); if (v.length > LIM.tris * 9) throw err('too-many-tris', Math.floor(v.length / 9)); }
+    const n = Math.floor(v.length / 9);
+    return meshOut(checkPos(Float32Array.from(v.slice(0, n * 9))), n, 'STL', { binary: false });
+  }
+  function checkPos(pos) { for (let k = 0; k < pos.length; k++) if (!fin(pos[k])) throw err('bad-number'); return pos; }
+  function obj(bytes) {
+    const text = decodeText(bytes), V = [], tri = [];
+    let groups = 0;
+    for (const line of text.split(/\r?\n/)) {
+      const s = line.trim();
+      if (s.startsWith('v ')) { const a = s.split(/\s+/); const x = Number(a[1]), y = Number(a[2]), z = Number(a[3]); if (!fin(x) || !fin(y) || !fin(z)) throw err('bad-number'); V.push(x, y, z); if (V.length > LIM.verts * 3) throw err('too-many-verts'); }
+      else if (s.startsWith('f ')) {
+        const idx = s.split(/\s+/).slice(1).map((w) => { const k = parseInt(w.split('/')[0], 10); return k < 0 ? V.length / 3 + k : k - 1; });
+        if (idx.some((k) => !Number.isInteger(k) || k < 0 || k >= V.length / 3)) throw err('obj-index');
+        for (let j = 1; j + 1 < idx.length; j++) { tri.push(idx[0], idx[j], idx[j + 1]); if (tri.length > LIM.tris * 3) throw err('too-many-tris', tri.length / 3); }
+      } else if (s.startsWith('o ') || s.startsWith('g ')) groups++;
+    }
+    const n = tri.length / 3, pos = new Float32Array(n * 9);
+    for (let k = 0; k < tri.length; k++) { const o = tri[k] * 3; pos[k * 3] = V[o]; pos[k * 3 + 1] = V[o + 1]; pos[k * 3 + 2] = V[o + 2]; }
+    return meshOut(pos, n, 'OBJ', { groups });
+  }
+  function ply(bytes) {
+    // the header in ASCII up to end_header
+    const lim = Math.min(bytes.length, 65536), headText = new TextDecoder('latin1').decode(bytes.subarray(0, lim));
+    const he = headText.indexOf('end_header');
+    if (!/^ply/.test(headText) || he < 0) throw err('ply-broken');
+    const nl = headText.indexOf('\n', he), body = nl + 1;
+    const lines = headText.slice(0, he).split(/\r?\n/);
+    let fmt = 'ascii';
+    const elems = [];
+    for (const l of lines) {
+      const a = l.trim().split(/\s+/);
+      if (a[0] === 'format') fmt = a[1];
+      else if (a[0] === 'element') elems.push({ name: a[1], n: parseInt(a[2], 10), props: [] });
+      else if (a[0] === 'property' && elems.length) elems[elems.length - 1].props.push(a[1] === 'list' ? { list: true, ct: a[2], it: a[3], name: a[4] } : { t: a[1], name: a[2] });
+    }
+    const ve = elems.find((e) => e.name === 'vertex'), fe = elems.find((e) => e.name === 'face');
+    if (!ve || !fe) throw err('ply-broken');
+    if (ve.n > LIM.verts) throw err('too-many-verts');
+    const SZ = { char: 1, uchar: 1, int8: 1, uint8: 1, short: 2, ushort: 2, int16: 2, uint16: 2, int: 4, uint: 4, int32: 4, uint32: 4, float: 4, float32: 4, double: 8, float64: 8 };
+    const V = new Float64Array(ve.n * 3), tri = [];
+    const xi = ve.props.findIndex((p) => p.name === 'x'), yi = ve.props.findIndex((p) => p.name === 'y'), zi = ve.props.findIndex((p) => p.name === 'z');
+    if (xi < 0 || yi < 0 || zi < 0) throw err('ply-broken');
+    const faceProp = fe.props.find((p) => p.list && /vertex_ind/.test(p.name)) || fe.props.find((p) => p.list);
+    if (!faceProp) throw err('ply-broken');
+    if (fmt === 'ascii') {
+      const words = new TextDecoder('latin1').decode(bytes.subarray(body)).split(/\s+/).filter(Boolean);
+      let w = 0;
+      for (const e of elems) {
+        for (let k = 0; k < e.n; k++) {
+          if (e === ve) { for (let j = 0; j < e.props.length; j++) { const x = Number(words[w++]); if (j === xi) V[k * 3] = x; else if (j === yi) V[k * 3 + 1] = x; else if (j === zi) V[k * 3 + 2] = x; } }
+          else for (const p of e.props) {
+            if (p.list) { const c = parseInt(words[w++], 10); const ids = []; for (let j = 0; j < c; j++) ids.push(parseInt(words[w++], 10)); if (e === fe && p === faceProp) for (let j = 1; j + 1 < c; j++) tri.push(ids[0], ids[j], ids[j + 1]); }
+            else w++;
+          }
+          if (w > words.length) throw err('ply-broken');
+        }
+        if (tri.length > LIM.tris * 3) throw err('too-many-tris', tri.length / 3);
+      }
+    } else {
+      const le = fmt === 'binary_little_endian', dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      let o = body;
+      const rd = (t) => { const s = SZ[t]; if (!s || o + s > bytes.length) throw err('ply-broken'); let v; switch (t) { case 'char': case 'int8': v = dv.getInt8(o); break; case 'uchar': case 'uint8': v = dv.getUint8(o); break; case 'short': case 'int16': v = dv.getInt16(o, le); break; case 'ushort': case 'uint16': v = dv.getUint16(o, le); break; case 'int': case 'int32': v = dv.getInt32(o, le); break; case 'uint': case 'uint32': v = dv.getUint32(o, le); break; case 'float': case 'float32': v = dv.getFloat32(o, le); break; default: v = dv.getFloat64(o, le); } o += s; return v; };
+      for (const e of elems) {
+        for (let k = 0; k < e.n; k++) {
+          if (e === ve) { for (let j = 0; j < e.props.length; j++) { const p = e.props[j]; if (p.list) { const c = rd(p.ct); for (let q = 0; q < c; q++) rd(p.it); continue; } const x = rd(p.t); if (j === xi) V[k * 3] = x; else if (j === yi) V[k * 3 + 1] = x; else if (j === zi) V[k * 3 + 2] = x; } }
+          else for (const p of e.props) {
+            if (p.list) { const c = rd(p.ct); if (c > 64) throw err('ply-broken'); const ids = []; for (let j = 0; j < c; j++) ids.push(rd(p.it)); if (e === fe && p === faceProp) for (let j = 1; j + 1 < c; j++) tri.push(ids[0], ids[j], ids[j + 1]); }
+            else rd(p.t);
+          }
+          if (tri.length > LIM.tris * 3) throw err('too-many-tris', tri.length / 3);
+        }
+      }
+    }
+    const n = tri.length / 3, pos = new Float32Array(n * 9);
+    for (let k = 0; k < tri.length; k++) { const id = tri[k]; if (!(id >= 0 && id < ve.n)) throw err('ply-broken'); pos[k * 3] = V[id * 3]; pos[k * 3 + 1] = V[id * 3 + 1]; pos[k * 3 + 2] = V[id * 3 + 2]; }
+    return meshOut(checkPos(pos), n, 'PLY', { binary: fmt !== 'ascii' });
+  }
+
+  // ------------------------------------------------------------ what a mesh measures
+  // closed: every edge between exactly two triangles, taken once each way (the triangles turned the same way)
+  function analyze(pos) {
+    const n = pos.length / 9;
+    let area = 0, vol = 0, cx = 0, cy = 0, cz = 0;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let k = 0; k < pos.length; k += 3) { const x = pos[k], y = pos[k + 1], z = pos[k + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    // (the volume about the centre of the box: fewer digits lost far from the origin)
+    const ox = (x0 + x1) / 2, oy = (y0 + y1) / 2, oz = (z0 + z1) / 2;
+    for (let t = 0; t < n; t++) {
+      const o = t * 9, ax = pos[o] - ox, ay = pos[o + 1] - oy, az = pos[o + 2] - oz, bx = pos[o + 3] - ox, by = pos[o + 4] - oy, bz = pos[o + 5] - oz, qx = pos[o + 6] - ox, qy = pos[o + 7] - oy, qz = pos[o + 8] - oz;
+      const ux = bx - ax, uy = by - ay, uz = bz - az, wx = qx - ax, wy = qy - ay, wz = qz - az;
+      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+      area += Math.hypot(nx, ny, nz) / 2;
+      const v6 = ax * (by * qz - bz * qy) - ay * (bx * qz - bz * qx) + az * (bx * qy - by * qx);
+      vol += v6; cx += v6 * (ax + bx + qx); cy += v6 * (ay + by + qy); cz += v6 * (az + bz + qz);
+    }
+    vol /= 6;
+    const c = vol ? [cx / (24 * vol) + ox, cy / (24 * vol) + oy, cz / (24 * vol) + oz] : null;
+    // the edges: vertices joined by position (a tolerance of 1e-6 of the size of the box)
+    const tol = Math.max(x1 - x0, y1 - y0, z1 - z0) * 1e-6 || 1e-12, key = (k) => Math.round(pos[k] / tol) + ',' + Math.round(pos[k + 1] / tol) + ',' + Math.round(pos[k + 2] / tol);
+    const ids = new Map(), vid = new Int32Array(n * 3);
+    for (let k = 0; k < n * 3; k++) { const s = key(k * 3); let id = ids.get(s); if (id === undefined) { id = ids.size; ids.set(s, id); } vid[k] = id; }
+    const E = new Map();
+    let bad = 0, degen = 0;
+    for (let t = 0; t < n; t++) {
+      const a = vid[t * 3], b = vid[t * 3 + 1], q = vid[t * 3 + 2];
+      if (a === b || b === q || a === q) { degen++; continue; }
+      for (const [u, v] of [[a, b], [b, q], [q, a]]) { const k2 = u < v ? u * 4294967296 + v : v * 4294967296 + u, d = u < v ? 1 : -1; const e = E.get(k2); if (!e) E.set(k2, [d, 1]); else { e[0] += d; e[1]++; } }
+    }
+    let open = 0, flipped = 0;
+    for (const [, e] of E) { if (e[1] !== 2) { if (e[1] === 1) open++; else bad++; } else if (e[0] !== 0) flipped++; }
+    const closed = open === 0 && bad === 0 && flipped === 0 && E.size > 0;
+    return { tris: n, verts: ids.size, area, vol: Math.abs(vol), volSign: Math.sign(vol), centroid: c, box: [x0, x1, y0, y1, z0, z1], closed, open, bad, flipped, degen, edges: E.size };
+  }
+  // the cut at height z: the segments where the triangles cross the plane, joined into loops; the area of the cut (inside: signed sum)
+  function section(pos, z) {
+    const segs = [];
+    for (let t = 0; t < pos.length; t += 9) {
+      const P = [[pos[t], pos[t + 1], pos[t + 2]], [pos[t + 3], pos[t + 4], pos[t + 5]], [pos[t + 6], pos[t + 7], pos[t + 8]]], pts = [];
+      for (let k = 0; k < 3; k++) {
+        const a = P[k], b = P[(k + 1) % 3], da = a[2] - z, db = b[2] - z;
+        if ((da < 0 && db >= 0) || (da >= 0 && db < 0)) { const f = da / (da - db); pts.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }
+      }
+      if (pts.length === 2) {
+        // (turned so that the inside is on the left, from the normal of the triangle)
+        const ux = P[1][0] - P[0][0], uy = P[1][1] - P[0][1], uz = P[1][2] - P[0][2], wx = P[2][0] - P[0][0], wy = P[2][1] - P[0][1], wz = P[2][2] - P[0][2];
+        const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz;
+        const dx = pts[1][0] - pts[0][0], dy = pts[1][1] - pts[0][1];
+        segs.push(dx * ny - dy * nx > 0 ? [pts[1], pts[0]] : [pts[0], pts[1]]);
+      }
+    }
+    // the loops: end to start, by position
+    const tol = 1e-7, k = (p) => Math.round(p[0] / tol) + ',' + Math.round(p[1] / tol), start = new Map();
+    segs.forEach((s, i) => { const kk = k(s[0]); if (!start.has(kk)) start.set(kk, []); start.get(kk).push(i); });
+    const used = new Uint8Array(segs.length), loops = [];
+    for (let i = 0; i < segs.length; i++) {
+      if (used[i]) continue;
+      const loop = [segs[i][0]]; let cur = i, guard = 0;
+      while (cur >= 0 && !used[cur] && guard++ < segs.length + 2) {
+        used[cur] = 1; const e = segs[cur][1]; loop.push(e);
+        const cand = (start.get(k(e)) || []).find((j) => !used[j]); cur = cand === undefined ? -1 : cand;
+      }
+      if (loop.length > 2) loops.push(loop);
+    }
+    let area = 0, per = 0;
+    for (const L of loops) { let a = 0; for (let j = 0; j + 1 < L.length; j++) { a += L[j][0] * L[j + 1][1] - L[j + 1][0] * L[j][1]; per += Math.hypot(L[j + 1][0] - L[j][0], L[j + 1][1] - L[j][1]); } area += a / 2; }
+    return { loops, area: Math.abs(area), per, segs: segs.length };
+  }
+  // the kind of a file from its name and its first bytes
+  function kindOf(name, bytes) {
+    const ext = (/\.([a-z0-9]+)$/i.exec(name || '') || [])[1];
+    const e = ext ? ext.toLowerCase() : '';
+    const head = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(256, bytes.length)));
+    if (e === 'dwg' || /^AC10\d\d/.test(head)) return 'dwg';
+    if (e === 'dxf' || /^\s*0\s*\r?\n\s*SECTION/.test(head) || /^AutoCAD Binary DXF/.test(head)) return 'dxf';
+    if (e === 'svg' || /<svg[\s>]/i.test(head)) return 'svg';
+    if (e === 'stl') return 'stl';
+    if (e === 'obj') return 'obj';
+    if (e === 'ply' || /^ply\r?\n/.test(head)) return 'ply';
+    if (e === 'step' || e === 'stp' || /^ISO-10303-21/.test(head)) return 'step';
+    if (e === 'iges' || e === 'igs') return 'iges';
+    if (/^\s*solid\s/i.test(head)) return 'stl';
+    return e || '';
+  }
+  function read(name, bytes) {
+    const k = kindOf(name, bytes);
+    if (k === 'dxf') return dxf(bytes);
+    if (k === 'stl') return stl(bytes);
+    if (k === 'obj') return obj(bytes);
+    if (k === 'ply') return ply(bytes);
+    throw err('kind', k);
+  }
+  return { read, kindOf, dxf, stl, obj, ply, analyze, section, decodeText, LIM };
+}
+if (typeof window !== 'undefined') window.CADP = CADP;
