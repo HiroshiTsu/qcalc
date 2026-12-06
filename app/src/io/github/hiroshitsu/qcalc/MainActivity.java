@@ -7,7 +7,9 @@ import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.Manifest;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
@@ -24,6 +26,7 @@ import android.os.LocaleList;
 import android.os.Looper;
 import android.os.StrictMode;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.print.PrintManager;
 import android.telephony.TelephonyManager;
 import android.util.Base64;
@@ -71,9 +74,14 @@ public class MainActivity extends Activity {
     private static final int REQUEST_OPEN_BACKUP = 3;
     /** (2.0.0, group 4) Android's file picker for "Open a file…" of the CAD tool: a drawing or a model (CadImport). */
     private static final int REQUEST_OPEN_CAD = 4;
+    /** (2.0.0, item 33) The AR screen (ArMeasureActivity), and the camera permission asked for it first (only when measuring starts). */
+    private static final int REQUEST_AR = 5;
+    private static final int REQUEST_CAMERA = 6;
     /** File names the page may suggest for a saved file (QCalc-history-20261112.csv). */
     private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,99}");
     private static final int MAX_SAVE = 16 * 1024 * 1024;
+    /** (2.0.0, item 33) What the page asked the AR screen for, kept while the camera permission is asked. */
+    private String arSetup;
     /** The largest page the page may give to be printed (1.18.0, ⑤: 10 practice problems and their answers are about 5 KB). */
     private static final int MAX_PRINT = 512 * 1024;
 
@@ -777,6 +785,33 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** (2.0.0, item 33) The AR screen opened, with the camera permission given. */
+    private void startAr() {
+        String setup = arSetup;
+        arSetup = null;
+        if (setup == null) return;
+        try {
+            startActivityForResult(Ar.measure(this, setup), REQUEST_AR);
+        } catch (RuntimeException e) {
+            sendEvent(Ar.error("absent"));
+        }
+    }
+
+    /** (2.0.0, item 33) The answer to the camera permission, asked when AR measuring starts: then the AR screen, or the page is told. */
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_CAMERA) return;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            startAr();
+            return;
+        }
+        boolean asked = grantResults.length > 0; // (none: the question was closed without an answer)
+        arSetup = null;
+        // ("Don't ask again", or refused twice: Android no longer asks, and only the app's settings can give it)
+        givePageEvent(Ar.error(asked && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) ? "camera-never" : "camera"));
+    }
+
     /** The system's file picker for saving a file has closed: write the file (on a background thread). */
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -825,6 +860,12 @@ public class MainActivity extends Activity {
                     givePageEvent(CadImport.read(MainActivity.this, picked));
                 }
             }, "qalc-cad").start();
+            return;
+        }
+        if (requestCode == REQUEST_AR) {
+            // (2.0.0, item 33) the values measured (metres), an error, or Close / Back
+            String r = resultCode == RESULT_OK && data != null ? data.getStringExtra("result") : null;
+            givePageEvent(r == null ? Ar.cancelled() : Ar.event(r));
             return;
         }
         if (requestCode != REQUEST_SAVE) return;
@@ -1650,6 +1691,71 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void occtDone() {
             CadImport.occtDone();
+        }
+
+        /**
+         * (2.0.0, item 33) Whether AR measuring can be used on this phone (asked when the AR tool opens, not before): "ready",
+         * "notinstalled", "old", "unsupported", "checking" (ask again soon), "absent" (a build without ARCore) or "error".
+         */
+        @JavascriptInterface
+        public String arState() {
+            // (asked of ARCore on the main thread, as its own samples do; this thread of the page waits for it at most 2 s: then
+            // "checking", and the page asks again)
+            final String[] out = { "checking" };
+            final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        out[0] = Ar.state(getApplicationContext());
+                    } finally {
+                        done.countDown();
+                    }
+                }
+            });
+            try {
+                if (!done.await(2, java.util.concurrent.TimeUnit.SECONDS)) return "checking";
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return "error";
+            }
+            return out[0];
+        }
+
+        /**
+         * (2.0.0, item 33) AR measuring started by the person (setup: what to measure, the units, the texts; JSON): the camera permission
+         * is asked first if it was not given (only here), then the AR screen opens; what it measured comes back as an "armeasure" event.
+         */
+        @JavascriptInterface
+        public void arStart(final String setup) {
+            if (setup == null || setup.length() > 20000) return;
+            onUi("arStart", new Runnable() {
+                @Override
+                public void run() {
+                    if (!Ar.built()) {
+                        sendEvent(Ar.error("absent"));
+                        return;
+                    }
+                    arSetup = setup;
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startAr();
+                    else requestPermissions(new String[] { Manifest.permission.CAMERA }, REQUEST_CAMERA);
+                }
+            });
+        }
+
+        /** (2.0.0, item 33) The app's page in Android's settings, where the camera permission can be given after "Don't ask again". */
+        @JavascriptInterface
+        public void arSettings() {
+            onUi("arSettings", new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+                    } catch (RuntimeException e) {
+                        // (no settings app)
+                    }
+                }
+            });
         }
 
         /**

@@ -276,7 +276,8 @@
     pro: 'pro', price: 'price', percent: 'percent', unitprice: 'unit-price', split: 'split', loan: 'loan',
     savings: 'savings', date: 'dates', time: 'times',
     pnl: 'pnl', avgcost: 'avg-cost', margin: 'margin', possize: 'position-size', yield: 'yield', carry: 'carry', fxstock: 'fx-stock',
-    vtable: 'value-table' // ((1.22.0, 3) the table of values)
+    vtable: 'value-table', // ((1.22.0, 3) the table of values)
+    ar: 'ar' // ((2.0.0, item 33) AR measuring)
   };
   const PRO_HELP = {
     precision: 'results', '3d': 'graph-3d', themes: 'settings', skins: 'themes', export: 'history', tables: 'loan', tank_heads: 'tank-heads',
@@ -701,6 +702,9 @@
     practice_print: 'pro', // practice problems: 10 problems and their answers printed for a class, or saved as a PDF (1.18 ⑤; practising, hints, steps and the problems asked again are free): Pro
     rpn: 'pro',            // ((1.22.0, 7) RPN: Pro as proposed (work: the habit of the HP calculators of engineers and finance) — the owner's choice
     prog: 'free',          // ((1.22.0, 6) the programmer's page of keys (Bits) and its band: free for now, as study (Information, IT exams) — the owner's choice
+    ar: 'free',            // ((2.0.0, item 33) AR measuring: the distance between 2 points and a height: free (proposal: always free)
+    ar_work: 'free',       // ((2.0.0, item 33) AR measuring of a floor's area and of a box (its volume and weight): free for now; the proposal: Pro
+                           // (work: rooms, parcels, stock) — the owner's choice, before 2.0.0 is out (what has been free stays free)
     cad: 'pro',            // ((2.0.0, group 4) the CAD tool: DXF, SVG, STL, OBJ and PLY read, cut and measured: Pro, tried once for free as 3D is (the owner's spec; cadOk)
     notes: 'pro'           // calculation notes: the second memo and more, and saving them as text or CSV (1.12 D5): Pro; the first memo, copying and sharing it are free
   };
@@ -3778,6 +3782,7 @@
     if (ev.event === 'import') { importArrived(ev); return; } // (1.15.0: calculation notes read in)
     if (ev.event === 'backupfile') { backupArrived(ev); return; } // ((1.21.0) a data file read in: "Read data…")
     if (ev.event === 'cadfile') { cadArrived(ev); return; } // ((2.0.0, item 31) a file for the CAD tool read by the phone
+    if (ev.event === 'armeasure') { loadAR().then((Q) => Q.result(ev)).catch(() => { }); return; } // ((2.0.0, item 33) what the AR screen measured
     if (ev.event !== 'ans') return;
     const h = sessionEntries.get(ev.id);
     if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
@@ -26743,6 +26748,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['cad', 'geo', '🗂', tr('CAD drawings and models', 'CAD の図面とモデル'), tr('Open DXF, SVG, STL, OBJ and PLY files: layers, 3D, cuts, measuring', 'DXF・SVG・STL・OBJ・PLY を開く：レイヤー、3D、断面、計測'),
       'cad dxf svg stl obj ply mesh model 3d drawing drawings plan blueprint layer layers units insunits autocad librecad jw_cad inkscape fusion freecad blender 3d printer vector open file measure measuring distance diameter hole area volume weight section cut 図面 製図 CAD レイヤー 単位 ベクター ファイルを開く 3D モデル メッシュ 3D プリンター 計測 寸法 距離 直径 穴 面積 体積 重さ 断面',
       () => openCAD(), 'cad_tool'],
+    // ((2.0.0, item 33) AR measuring with the camera (ARCore): free (floors and boxes: 'ar_work', free for now)
+    ['ar', 'geo', '📷', tr('AR measuring (camera)', 'AR 計測（カメラ）'), tr('Distance, height, floor area and boxes (volume, weight) with the camera', 'カメラで距離・高さ・床の面積・箱（体積・重さ）を測る'),
+      'ar augmented reality arcore camera measure measuring tape measure distance length height floor area room box volume weight size dimensions width depth 拡張現実 AR カメラ 計測 測る 巻き尺 メジャー 距離 長さ 高さ 床 面積 部屋 箱 体積 重さ 寸法 幅 奥行き かくちょうげんじつ けいそく Kamera messen Maßband Entfernung Höhe Bodenfläche Raum Kiste Volumen realidad aumentada cámara medir cinta métrica distancia altura superficie habitación caja réalité augmentée caméra mesurer mètre ruban distance hauteur surface pièce boîte 증강현실 카메라 측정 줄자 거리 높이 바닥 면적 상자 부피 擴增實境 相機 測量 捲尺 距離 高度 地板 面積 箱子 體積 realtà aumentata fotocamera misurare metro distanza altezza superficie scatola realidade aumentada câmera medir trena distância altura área caixa realitas tertambah kamera mengukur meteran jarak tinggi luas lantai kotak',
+      () => openAR(), 'ar'],
     ['profile', 'geo', '🏺', tr('Solid from a profile', '輪郭から回転体'), tr('Positions and diameters along an axis: volume, capacity, weight, surface', '軸に沿った位置と直径から：体積・容量・重さ・表面積'),
       'profile solid revolution turned part shaft vase pot cup capacity weight lathe pottery shrinkage 輪郭 回転体 旋盤 軸 段付き 花瓶 壺 コップ 器 容量 重さ 陶芸 収縮 りんかく Profil Drehteil Welle Vase Topf Volumen Gewicht Töpfern Schwindung perfil pieza torneada eje jarrón vasija capacidad peso cerámica contracción profil pièce tournée arbre vase pot capacité poids poterie retrait 윤곽 회전체 선반 축 꽃병 도자기 용량 무게 수축 輪廓 旋轉體 車床 軸 花瓶 陶藝 容量 重量 收縮',
       () => openProfileTool()],
@@ -26953,6 +26962,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     try { QalcNative.cadDone(); } catch (e) { }
     if (at !== size) { Q.error({ code: 'read' }); return; }
     Q.load(String(ev.name || 'file').slice(0, 200), bytes);
+  }
+  // ---- (2.0.0, item 33) AR measuring: ar.js, read when the tool opens; the AR screen is the phone's (ArMeasureActivity)
+  let arLoading = null;
+  function loadAR() {
+    if (window.QAR) return Promise.resolve(window.QAR);
+    if (!arLoading) arLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'ar.js'; sc.onload = () => (window.QAR ? res(window.QAR) : rej(new Error('ar.js'))); sc.onerror = () => { sc.remove(); rej(new Error('ar.js')); }; document.head.append(sc); }).catch((e) => { arLoading = null; throw e; });
+    return arLoading;
+  }
+  function arApi() {
+    return { el, tr, trf, tapButton, panel, toast, store, proGate, resultSheet, copyText, cautionLine, openUrl,
+      densities: () => DENSITIES, density: pfDensity, dec: () => NF.dec, openRuler: () => openIT('ruler') };
+  }
+  function openAR() {
+    return loadAR().then((Q) => Q.open(arApi())).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } toast(tr('Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
   // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
@@ -28201,6 +28224,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (existed && unit && prIsIT(unit) && p.pick) p.pick(unit);
     return p;
   }
+  if (window.QalcDev && !window.QalcNative) window.QalcAR = { open: () => openAR(), state: (st) => loadAR().then((Q) => Q.force(st)), result: (ev) => loadAR().then((Q) => Q.result(Object.assign({ event: 'armeasure' }, ev))) };
   if (window.QalcDev && !window.QalcNative) window.QalcCad = { open: (arg) => openCAD(arg), load: (name, bytes) => loadCAD().then((Q) => Q.load(name, bytes)) };
   if (window.QalcDev && !window.QalcNative) window.QalcPractice = { units: () => PR_UNITS().concat(PR_IT_UNITS()).map((x) => x[0]), itIndex: (f) => openITIndex(f), learn: () => openLearn(), open: (u) => openPracticeTool(u), make: (u, lv, seed) => prMake(u, lv, prRng(seed)), judge: (P, t) => prJudge(P, t), hint: (P) => prHint(P), answer: (P) => prAnswer(P), ask: (P) => prAsk(P), steps: (P) => prSteps(P), page: (u, lv, list) => prPrintPage(u, lv, list), lastPrint: () => prLastPrint, redo: () => prRedo() };
   const LEARN_CARDS = () => [
@@ -29190,6 +29214,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('div', { class: 'card', html: tr(
           '<b>Privacy</b><br>QCalc collects no personal data and sends nothing anywhere. It uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.',
           '<b>プライバシー</b><br>QCalc は個人情報を集めず、どこにも送りません。インターネットを使うのは為替レートの取得（欧州中央銀行など 3 か所からのダウンロード）だけで、そのときもあなたの情報は送りません。計算の履歴や設定は端末の中に保存し、開発者に送ることはありません。') },
+          // ((2.0.0, item 33) AR measuring: Google's rules for apps with ARCore (the notice, also in the tool) and what Google collects then
+          el('div', { class: 'muted ar-about', style: 'font-size:13px;margin-top:6px', text: tr('AR measuring (only when you use it) runs on Google Play Services for AR (ARCore), which is provided by Google and governed by the Google Privacy Policy; Google may collect information about the device and how ARCore is used. The camera is used only while measuring; QCalc does not save or send the pictures.', 'AR 計測（使うときだけ）は Google Play Services for AR（ARCore）で動きます。Google が提供し、Google のプライバシーポリシーが適用されます。このとき Google が、端末の情報や ARCore の使われ方を集めることがあります。カメラは測っている間だけ使い、QCalc は画像を保存も送信もしません。') }),
           el('div', { style: 'margin-top:6px' }, el('a', { href: '#', text: tr('Privacy policy', 'プライバシーポリシー'), onclick: (e) => { e.preventDefault(); openUrl(PRIVACY_URL); } })),
           // the terms of use: shown when they have been read by a lawyer (TERMS_READY, A7)
           TERMS_READY ? el('div', {}, el('a', { href: '#', text: tr('Terms of use', '利用規約'), onclick: (e) => { e.preventDefault(); openTerms(); } })) : null),
@@ -29374,6 +29400,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     stats_fit: ['📈', tr('Regression curves', '回帰曲線'), tr('For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')],
     physics_own: ['⚛', tr('Your own physics formulas', '自分の物理の公式'), tr('Save the formulas you write (F = m a) in the list of physics formulas; using one once is free', '自分で書いた公式（F = m a など）を物理の公式の一覧に保存できます（1 回使うだけなら無料）')],
     cad: ['🗂', tr('CAD drawings and models', 'CAD の図面とモデル'), tr('Open DXF, SVG, STL, OBJ and PLY files; cut them and measure distances, diameters, areas, volume and weight', 'DXF・SVG・STL・OBJ・PLY を開き、断面を見て、距離・直径・面積・体積・重さを測る')],
+    ar_work: ['📐', tr('AR measuring of floors and boxes', '床と箱の AR 計測'), tr('The area of a floor, and the width, depth and height of a box with its volume and weight, measured with the camera', 'カメラで、床の面積と、箱の幅・奥行き・高さ（体積・重さも）を測る')],
     practice_print: ['🖨', tr('Practice sheets for a class', '授業用の練習プリント'), tr('10 problems of the unit and level you choose, with room to work, and their answers on a page of their own; Android\'s printing can also save them as a PDF', '選んだ単元と難しさの 10 問を、解く場所つきで印刷します。答えは別のページです。Android の印刷で PDF にも保存できます')],
   });
   // the Pro features (the Pro panel): the fixed ones, the tools set to 'pro', and those still to come

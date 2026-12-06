@@ -10,6 +10,9 @@
 #   Review.Asker, and only these objects implement them.
 -keep class io.github.hiroshitsu.qcalc.PlayBilling { *; }
 -keep class io.github.hiroshitsu.qcalc.PlayReview { *; }
+# - (2.0.0, item 33) AR measuring is reached by name (Ar.java: Class.forName and the method state), so that app/src builds without
+#   ARCore; the AR screen is kept by the manifest. ARCore keeps what it needs with its own rules (proguard.txt in its AAR).
+-keep class io.github.hiroshitsu.qcalc.ArSupport { public static java.lang.String state(android.content.Context); }
 # - The package check of each version looks for the class Links (the links of "Send feedback") in the dex.
 -keep class io.github.hiroshitsu.qcalc.Links
 # The activity, the widget, the share provider and the tile are kept by the rules that AAPT writes from the manifest. All the rest of

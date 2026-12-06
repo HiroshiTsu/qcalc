@@ -136,6 +136,9 @@ components = [
 # (1.18.3, the owner's requests of 2026-12-01 12:12 and 15:43) all raised to the newest stable versions (app/build.gradle,
 # constraints); activity 1.13.0 brings two more AndroidX parts, navigationevent 1.0.0 and the annotations of the Compose runtime
 # (runtime-annotation 1.9.0); play-services-location 21 no longer brings play-services-places-placereport (not open source either).
+# (2.0.0, item 33) ARCore (com.google.ar:core 1.57.0, AR measuring: Gradle always, build-apk.sh and build-aab.sh with ARCORE_AAR) is not
+# open source either (ARCore Additional Terms of Service, https://developers.google.com/ar/develop/terms) and is not listed; what it
+# brings, androidx.annotation, is in the AndroidX libraries below. Google's notice about it is in the AR tool and in About this app.
 PLAY = {'license': 'Apache License 2.0 (only in the version from Google Play)', 'license_ja': 'Apache License 2.0（Google Play で配る版だけに含まれます）', 'texts': ['apache2']}
 components += [dict(PLAY, **c) for c in [
     {'name': 'AndroidX libraries',

@@ -37,12 +37,18 @@ android {
         targetSdk = 36
         versionCode = appVersion.getProperty('VERSION_CODE').trim().toInteger()
         versionName = appVersion.getProperty('VERSION_NAME').trim()
+        // ((2.0.0, item 33) only arm64-v8a, the one ABI of the engine: ARCore brings its libraries for armeabi-v7a, x86 and x86_64 too,
+        // which would make Google Play offer QCalc to phones the engine cannot run on)
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
     }
 
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'
-            java.srcDirs = withBilling ? ['src', 'src-billing'] : ['src']
+            // ((2.0.0, item 33) app/src-ar: AR measuring with ARCore, in every build made by Gradle)
+            java.srcDirs = withBilling ? ['src', 'src-billing', 'src-ar'] : ['src', 'src-ar']
             res.srcDirs = ['res']
             assets.srcDirs = ['assets']
             // The engine: a static arm64 executable named like a library, so that Android
@@ -123,6 +129,10 @@ android {
 }
 
 dependencies {
+    // (2.0.0, item 33, the owner's spec: one of the two new libraries of 2.0.0) ARCore, for AR measuring (app/src-ar), "AR optional"
+    // (AndroidManifest.xml): Google Play Services for AR is installed from Google Play only when measuring starts. It brings
+    // androidx.annotation. Not open source (ARCore Additional Terms of Service): not in licenses.js, as Google Play services.
+    implementation 'com.google.ar:core:1.57.0'
     if (withBilling) {
         // Google Play requires version 8 or later (from August 31, 2026). 9.1.0 since 1.18.2 (the owner's request of
         // 2026-12-01 12:00: the newest; no API that PlayBilling.java uses was removed or changed in 9.0 and 9.1)

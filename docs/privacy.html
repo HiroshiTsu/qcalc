@@ -26,17 +26,17 @@
 <body>
 
 <h1>QCalc Privacy Policy</h1>
-<p class="meta">Effective date: November 11, 2026<br>Updated: November 12, 2026 (changed the contact email address); November 13, 2026 (QCalc Pro purchases and exporting the history); November 21, 2026 (when exchange rates are updated automatically, and the permission to view network connections, from version 1.12.1; "Update exchange rates now" is in the settings); November 24, 2026 (the review window in the version from Google Play, and, from version 1.15.0, reading a file you choose or text shared to QCalc in the calculation notes)</p>
+<p class="meta">Effective date: November 11, 2026<br>Updated: November 12, 2026 (changed the contact email address); November 13, 2026 (QCalc Pro purchases and exporting the history); November 21, 2026 (when exchange rates are updated automatically, and the permission to view network connections, from version 1.12.1; "Update exchange rates now" is in the settings); November 24, 2026 (the review window in the version from Google Play, and, from version 1.15.0, reading a file you choose or text shared to QCalc in the calculation notes); December 7, 2026 (from version 2.0.0: AR measuring with the camera and Google Play Services for AR, and opening a file in the CAD tool)</p>
 <p class="lang"><a href="#ja" lang="ja">日本語</a></p>
 
 <p>This privacy policy explains how QCalc (package name <code>io.github.hiroshitsu.qcalc</code>, "the app"), a calculator app for Android, handles information. The app is developed and published by an individual developer (HiroshiTsu).</p>
 
 <h2>1. Information we collect</h2>
-<p>The app does not collect any personal information or device information, and it does not send any such information to the developer or to third parties.</p>
+<p>The app does not collect any personal information or device information, and it does not send any such information to the developer or to third parties. AR measuring (version 2.0.0 and later, only when you use it) runs on Google Play Services for AR, provided by Google, which collects some data itself: see 5.</p>
 <ul>
   <li>There are no accounts or sign-in.</li>
-  <li>The app uses no advertising, analytics, crash reporting or other third-party services. Google Play is used only for buying QCalc Pro (3) and for its review window (4).</li>
-  <li>The app does not access location, contacts, photos, the camera or the microphone.</li>
+  <li>The app uses no advertising, analytics, crash reporting or other third-party services. Google Play is used only for buying QCalc Pro (3) and for its review window (4), and Google Play Services for AR only for AR measuring (5).</li>
+  <li>The app does not access location, contacts, photos or the microphone. It uses the camera only for AR measuring, while you measure, and saves and sends no pictures (5).</li>
 </ul>
 
 <h2>2. Internet use (exchange rates)</h2>
@@ -59,7 +59,16 @@
 <h2>4. Rating the app (the version from Google Play)</h2>
 <p>In the version from Google Play, after the app has been used for a while (installed 3 days ago or more and opened 5 times or more), the app may ask Google Play to show its review window, where you can rate the app. It asks at most once in 30 days. Google Play decides whether the window is shown. A rating or review you write there is handled by Google Play under Google's terms and privacy policy, and is published on Google Play as your review. The app receives nothing from it: not your rating, not your text, not even whether the window was shown.</p>
 
-<h2>5. Information stored on the device</h2>
+<h2>5. AR measuring (version 2.0.0 and later)</h2>
+<p>AR measuring (Tools → "AR measuring (camera)") measures a distance, a height, the area of a floor or the size of a box with the camera. Nothing of it runs until you start measuring.</p>
+<ul>
+  <li>The camera permission is asked for the first time you start measuring. The camera is used only while the AR screen is open. Its pictures are only shown on the screen: the app does not save them, and they are not sent to the developer.</li>
+  <li>AR measuring runs on Google Play Services for AR (ARCore), which is provided by Google LLC and governed by the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. If it is not on the device, Google Play offers to install it when you start measuring. According to Google (<a href="https://developers.google.com/ar/develop/privacy-requirements">ARCore privacy requirements</a>), when ARCore is used Google collects device identifiers (your Google account identifier when you are signed in), performance and diagnostic data, and records of the ARCore features that the app uses, for analytics and to make ARCore work correctly; this data is encrypted in transit and is not shared with third parties. The developer does not receive it.</li>
+  <li>The app does not use ARCore's Cloud Anchors or Geospatial API, the features for which, according to Google, ARCore collects camera images or the precise location.</li>
+  <li>The values measured (numbers in metres, no pictures) are kept on the device (6).</li>
+</ul>
+
+<h2>6. Information stored on the device</h2>
 <p>The app stores the following in its private storage on the device. None of it is sent to the developer.</p>
 <ul>
   <li>Calculation history and the expression being typed</li>
@@ -67,28 +76,31 @@
   <li>Variables and functions you define</li>
   <li>Downloaded exchange rates</li>
   <li>Whether QCalc Pro is unlocked, and its price as shown by Google Play</li>
-  <li>When the app was first opened, how many times it has been opened, when it asked Google Play for the review window, when "Rate on Google Play" and "Send a bug report or an idea" were last used, and whether the free trial of 3D has been used</li>
+  <li>When the app was first opened, how many times it has been opened, when it asked Google Play for the review window, when "Rate on Google Play" and "Send a bug report or an idea" were last used, and whether the free trial of 3D has been used (and, from version 2.0.0, of the CAD tool)</li>
+  <li>From version 2.0.0: the last values of AR measuring (the kind, the units, the material and the values in metres; no pictures)</li>
 </ul>
 <p>You can delete the history with "Clear history" in the menu. All of this data is deleted when you uninstall the app or clear its data in Android's settings. A purchase of QCalc Pro stays with your Google account.</p>
 <p>When you use "Export history (CSV)", the app saves the history as a file in the place you choose in Android's file picker. The app does not send that file anywhere, and the file stays when the app is uninstalled.</p>
 <p>In version 1.15.0 and later, "Open a file" in the calculation notes reads the one file you choose in Android's file picker, and text or a file that you share to QCalc from another app is read in the same way. What is read is kept as a memo in the app's private storage on the device; the app does not send it anywhere.</p>
+<p>In version 2.0.0 and later, "Open a file…" in the CAD tool reads the one drawing or model you choose in Android's file picker. It is kept only in the app's memory while the tool shows it, is not saved by the app, and is not sent anywhere.</p>
 <p>If Android backup is turned on for your device, Android may back up this data to your own Google account. The developer has no access to these backups.</p>
 
-<h2>6. Permissions</h2>
+<h2>7. Permissions</h2>
 <ul>
   <li>Internet (<code>INTERNET</code>): to download exchange rates.</li>
   <li>View network connections (<code>ACCESS_NETWORK_STATE</code>): in version 1.12.1 and later, to check whether the device is roaming or in Data Saver (then the exchange rates are not downloaded by themselves). In versions where QCalc Pro can be bought, the Google Play Billing Library also includes this permission.</li>
   <li>Vibration (<code>VIBRATE</code>): for key-press feedback (can be turned off in the settings).</li>
   <li>Google Play billing (<code>com.android.vending.BILLING</code>), in versions where QCalc Pro can be bought: to buy QCalc Pro through Google Play.</li>
+  <li>Camera (<code>CAMERA</code>), in version 2.0.0 and later: for AR measuring only (5). It is asked for when you first start measuring, and is used only while the AR screen is open. The app can be installed and used on a device without a camera, and without giving this permission.</li>
 </ul>
 
-<h2>7. Children's privacy</h2>
-<p>The app does not collect personal information from anyone, of any age.</p>
+<h2>8. Children's privacy</h2>
+<p>The app does not collect personal information from anyone, of any age. For the data that Google Play Services for AR collects when AR measuring is used, see 5.</p>
 
-<h2>8. Changes to this policy</h2>
+<h2>9. Changes to this policy</h2>
 <p>If this policy changes, this page will be updated and the date of the change will be shown below the effective date.</p>
 
-<h2>9. Contact</h2>
+<h2>10. Contact</h2>
 <p>For questions about the app or this policy, please contact:</p>
 <ul>
   <li>Email: <a href="mailto:hiroshitsu.apps@gmail.com">hiroshitsu.apps@gmail.com</a></li>
@@ -99,16 +111,16 @@
 
 <h1 id="ja" lang="ja">QCalc プライバシーポリシー</h1>
 <div lang="ja">
-<p class="meta">制定日：2026年11月11日<br>改定日：2026年11月12日（お問い合わせ先のメールアドレスを変更）、2026年11月13日（QCalc Pro の購入と履歴の書き出しについて追記）、2026年11月21日（バージョン 1.12.1 からの為替レートの自動更新のタイミングと、ネットワーク接続の表示の権限について追記。「為替レートを今すぐ更新」の場所を設定に直す）、2026年11月24日（Google Play 版の評価の画面と、バージョン 1.15.0 からの計算メモのファイルと共有の読み込みについて追記）</p>
+<p class="meta">制定日：2026年11月11日<br>改定日：2026年11月12日（お問い合わせ先のメールアドレスを変更）、2026年11月13日（QCalc Pro の購入と履歴の書き出しについて追記）、2026年11月21日（バージョン 1.12.1 からの為替レートの自動更新のタイミングと、ネットワーク接続の表示の権限について追記。「為替レートを今すぐ更新」の場所を設定に直す）、2026年11月24日（Google Play 版の評価の画面と、バージョン 1.15.0 からの計算メモのファイルと共有の読み込みについて追記）、2026年12月7日（バージョン 2.0.0 からの、カメラと Google Play Services for AR による AR 計測と、CAD の道具でのファイルの読み込みについて追記）</p>
 
 <p>このプライバシーポリシーは、Android 用の電卓アプリ「QCalc」（パッケージ名 <code>io.github.hiroshitsu.qcalc</code>、以下「本アプリ」）が、利用者の情報をどのように扱うかを説明するものです。本アプリは個人の開発者（HiroshiTsu）が作成・公開しています。</p>
 
 <h2>1. 集める情報</h2>
-<p>本アプリは、利用者の個人情報や端末の情報を集めません。開発者や第三者に送ることもありません。</p>
+<p>本アプリは、利用者の個人情報や端末の情報を集めません。開発者や第三者に送ることもありません。なお、AR 計測（バージョン 2.0.0 以降、使うときだけ）は Google が提供する Google Play Services for AR で動き、これが一部のデータを集めます（5 を参照）。</p>
 <ul>
   <li>アカウント登録やログインはありません。</li>
-  <li>広告、アクセス解析、クラッシュ報告などの外部サービスは使っていません。Google Play は、QCalc Pro の購入（3）と評価の画面（4）にだけ使います。</li>
-  <li>位置情報、連絡先、写真、カメラ、マイクなどにはアクセスしません。</li>
+  <li>広告、アクセス解析、クラッシュ報告などの外部サービスは使っていません。Google Play は、QCalc Pro の購入（3）と評価の画面（4）にだけ使い、Google Play Services for AR は AR 計測（5）にだけ使います。</li>
+  <li>位置情報、連絡先、写真、マイクなどにはアクセスしません。カメラは AR 計測で測っている間だけ使い、画像を保存も送信もしません（5）。</li>
 </ul>
 
 <h2>2. インターネットの使用（為替レートの取得）</h2>
@@ -131,7 +143,16 @@
 <h2>4. アプリの評価（Google Play 版）</h2>
 <p>Google Play から入れた版では、しばらく使ったあと（入れてから 3 日以上たち、5 回以上開いたあと）、本アプリが Google Play に評価の画面を出すように頼むことがあります。頼むのは 30 日に 1 回までです。画面を出すかどうかは Google Play が決めます。そこで付けた評価や書いたレビューは、Google の規約とプライバシーポリシーに従って Google Play が扱い、利用者のレビューとして Google Play に公開されます。本アプリが受け取るものはありません（評価もレビューの文も、画面が出たかどうかも受け取りません）。</p>
 
-<h2>5. 端末に保存する情報</h2>
+<h2>5. AR 計測（バージョン 2.0.0 以降）</h2>
+<p>AR 計測（道具 →「AR 計測（カメラ）」）は、カメラで 2 点の距離・高さ・床の面積・箱の大きさを測ります。測り始めるまで、何も動きません。</p>
+<ul>
+  <li>カメラの権限は、初めて測り始めるときに確認します。カメラは AR の画面を開いている間だけ使います。カメラの画像は画面に映すだけで、本アプリは保存せず、開発者にも送りません。</li>
+  <li>AR 計測は Google Play Services for AR（ARCore）で動きます。Google LLC が提供し、<a href="https://policies.google.com/privacy">Google のプライバシーポリシー</a>が適用されます。端末に入っていない場合は、測り始めるときに Google Play がインストールを案内します。Google の説明（<a href="https://developers.google.com/ar/develop/privacy-requirements">ARCore のプライバシーの要件</a>）によると、ARCore を使うと、Google が端末の識別子（ログインしている場合は Google アカウントの識別子）、性能と診断のデータ、本アプリが使う ARCore の機能の記録を、分析と ARCore を正しく動かすために集めます。このデータは送信中に暗号化され、第三者とは共有されません。開発者がこのデータを受け取ることはありません。</li>
+  <li>本アプリは ARCore のクラウドアンカーと Geospatial API を使いません。Google の説明では、ARCore がカメラの画像や正確な位置情報を集めるのは、これらの機能を使うときです。</li>
+  <li>測った値（メートルの数値。画像は含みません）は端末に保存します（6）。</li>
+</ul>
+
+<h2>6. 端末に保存する情報</h2>
 <p>本アプリは、次の情報を端末内のアプリ専用の領域に保存します。これらが開発者に送られることはありません。</p>
 <ul>
   <li>計算の履歴と、入力途中の式</li>
@@ -139,28 +160,31 @@
   <li>利用者が定義した変数と関数</li>
   <li>ダウンロードした為替レート</li>
   <li>QCalc Pro が使えるかどうかと、Google Play が示す価格</li>
-  <li>最初に開いた日時、開いた回数、Google Play に評価の画面を頼んだ日時、「Google Play で評価」と「不具合・要望を送る」を最後に使った日時、3D の無料のお試しを使ったかどうか</li>
+  <li>最初に開いた日時、開いた回数、Google Play に評価の画面を頼んだ日時、「Google Play で評価」と「不具合・要望を送る」を最後に使った日時、3D の無料のお試しを使ったかどうか（バージョン 2.0.0 からは CAD の道具のお試しも）</li>
+  <li>バージョン 2.0.0 以降：AR 計測で最後に測った値（測ったものの種類、単位、材料、メートルの数値。画像は含みません）</li>
 </ul>
 <p>履歴はメニューの「履歴を消去」で消せます。すべての情報は、本アプリをアンインストールするか、Android の設定でアプリのデータを削除すると消えます。QCalc Pro の購入は、利用者の Google アカウントに記録されたまま残ります。</p>
 <p>メニューの「履歴を書き出す（CSV）」を使うと、本アプリは Android のファイル選択画面で利用者が選んだ場所に、履歴をファイルとして保存します。本アプリがこのファイルをどこかに送ることはありません。このファイルは本アプリをアンインストールしても残ります。</p>
 <p>バージョン 1.15.0 以降では、計算メモの「ファイルを開く」で、Android のファイル選択画面で利用者が選んだファイルを 1 つ読み込みます。ほかのアプリから「共有」で QCalc に送られた文字やファイルも、同じように読み込みます。読み込んだ内容は計算メモとして端末内の本アプリの保存領域に保存し、どこにも送りません。</p>
+<p>バージョン 2.0.0 以降では、CAD の道具の「ファイルを開く…」で、Android のファイル選択画面で利用者が選んだ図面かモデルを 1 つ読み込みます。読み込んだ内容は、道具が表示している間だけ本アプリのメモリーに置き、保存も送信もしません。</p>
 <p>端末で Android のバックアップが有効になっている場合、これらの情報は Android の機能によって、利用者ご自身の Google アカウントにバックアップされることがあります。開発者がバックアップにアクセスすることはできません。</p>
 
-<h2>6. 権限</h2>
+<h2>7. 権限</h2>
 <ul>
   <li>インターネット（<code>INTERNET</code>）：為替レートのダウンロードに使います。</li>
   <li>ネットワーク接続の表示（<code>ACCESS_NETWORK_STATE</code>）：バージョン 1.12.1 以降は、ローミング中かどうかとデータセーバーを確かめるために使います（そのあいだは為替レートを自動では取りません）。QCalc Pro を購入できる版では、Google Play の課金ライブラリにもこの権限が含まれています。</li>
   <li>バイブレーション（<code>VIBRATE</code>）：キーを押したときの振動に使います（設定で止められます）。</li>
   <li>Google Play の課金（<code>com.android.vending.BILLING</code>。QCalc Pro を購入できる版だけ）：Google Play で QCalc Pro を購入するために使います。</li>
+  <li>カメラ（<code>CAMERA</code>。バージョン 2.0.0 以降）：AR 計測（5）にだけ使います。初めて測り始めるときに確認し、AR の画面を開いている間だけ使います。カメラがない端末でも、許可しなくても、本アプリは入れて使えます。</li>
 </ul>
 
-<h2>7. お子様のプライバシー</h2>
-<p>本アプリは、年齢にかかわらず、どの利用者からも個人情報を集めません。</p>
+<h2>8. お子様のプライバシー</h2>
+<p>本アプリは、年齢にかかわらず、どの利用者からも個人情報を集めません。AR 計測を使うときに Google Play Services for AR が集めるデータについては、5 を参照してください。</p>
 
-<h2>8. このポリシーの変更</h2>
+<h2>9. このポリシーの変更</h2>
 <p>このポリシーを変更するときは、このページを更新し、上の制定日の下に改定日を記載します。</p>
 
-<h2>9. お問い合わせ</h2>
+<h2>10. お問い合わせ</h2>
 <p>本アプリとこのポリシーについてのお問い合わせは、次の連絡先までお願いします。</p>
 <ul>
   <li>メール：<a href="mailto:hiroshitsu.apps@gmail.com">hiroshitsu.apps@gmail.com</a></li>

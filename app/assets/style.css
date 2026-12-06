@@ -3519,3 +3519,36 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .cad-mres .geo-row, .cad-vrows .geo-row { flex-wrap: wrap; row-gap: 2px; }
 .cad-mres .geo-name, .cad-vrows .geo-name { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
 .cad-mres .geo-val, .cad-vrows .geo-val { flex: 1 1 auto; }
+/* (2.0.0, item 33) AR measuring: what to measure, how, the units, whether the phone can, Start, the values measured, Google's notice */
+.ar-intro { margin-bottom: 6px; overflow-wrap: anywhere; }
+.ar-modes, .ar-units { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.ar-mode, .ar-unit { max-width: 100%; white-space: normal; text-align: start; }
+.ar-mode.on, .ar-unit.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.ar-how { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.ar-pic { flex: 0 0 auto; color: var(--accent); }
+.ar-steps { margin: 0; padding-inline-start: 1.3em; min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
+.ar-steps li + li { margin-top: 3px; }
+.ar-state { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); overflow-wrap: anywhere; }
+.ar-state[hidden] { display: none; }
+.ar-state .ar-ruler { margin-top: 6px; max-width: 100%; white-space: normal; }
+.ar-start { width: 100%; min-height: 52px; font-size: 17px; margin: 8px 0; white-space: normal; }
+.ar-start[disabled] { opacity: 0.45; }
+.ar-msg { color: var(--danger); margin: 6px 0; overflow-wrap: anywhere; }
+.ar-msg[hidden] { display: none; }
+.ar-msg .ar-settings { margin-top: 4px; max-width: 100%; white-space: normal; }
+.ar-res { margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.ar-res[hidden] { display: none; }
+.ar-rtitle { font-weight: 700; margin-bottom: 6px; overflow-wrap: anywhere; }
+.ar-res .geo-row { width: 100%; flex-wrap: wrap; row-gap: 2px; }
+.ar-res .geo-name { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+.ar-res .geo-val { flex: 1 1 auto; overflow-wrap: anywhere; }
+.ar-matrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.ar-mat { max-width: 100%; min-height: 44px; flex: 1 1 200px; min-width: 0; }
+.ar-own { width: 9em; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; }
+.ar-own[hidden] { display: none; }
+.ar-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ar-acts .btn { max-width: 100%; white-space: normal; }
+.ar-notice { margin: 8px 0; padding: 8px 10px; border-left: 3px solid var(--line); background: var(--surface-2); border-radius: 0 8px 8px 0; font-size: 13px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.ar-notice p { margin: 0 0 4px; }
+.ar-notice .ar-links a { display: inline-block; min-height: 44px; line-height: 44px; }
+.ar-tips { overflow-wrap: anywhere; }

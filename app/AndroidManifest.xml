@@ -8,6 +8,15 @@
          themselves at start (AutoRates.java); a normal permission, with no question to the person -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- (2.0.0, item 33) AR measuring (ARCore, "AR optional"): the camera, asked for only when measuring starts (MainActivity.arStart).
+         QCalc installs on phones without a camera or without ARCore: the camera is not required (it would be, implied by the
+         permission) and there is no android.hardware.camera.ar. build-apk.sh and build-aab.sh leave out the lines between AR-BEGIN
+         and AR-END when they build without ARCore (no ARCORE_AAR). -->
+    <!--AR-BEGIN-->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <!--AR-END-->
 
     <!-- 1.11.0: the languages of the app are listed for the system settings (android:localeConfig,
          Android 13 and later), and a change of the languages (locale) no longer makes the activity
@@ -48,6 +57,18 @@
                 <data android:mimeType="application/csv" />
             </intent-filter>
         </activity>
+
+        <!-- (2.0.0, item 33) the AR screen (app/src-ar), opened only by MainActivity; Google Play Services for AR is optional: installed
+             from Google Play when measuring starts on a phone that supports it. The ARCore library adds its own entries (Gradle merges
+             them; build-apk.sh and build-aab.sh copy them from its AndroidManifest.xml). -->
+        <!--AR-BEGIN-->
+        <meta-data android:name="com.google.ar.core" android:value="optional" />
+        <activity
+            android:name=".ArMeasureActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
+        <!--AR-END-->
 
         <!-- 1.12.0: the widget on the home screen (Widget.java), the tile of the quick settings
              (QuickTile.java, Android 7 and later). Both open MainActivity at a place (Quick.java);
