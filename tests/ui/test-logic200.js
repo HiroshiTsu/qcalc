@@ -8,7 +8,7 @@
 //   LO05 arguments: p → q, ¬q ⊢ ¬p valid; p → q, q ⊢ p not valid with the counterexample p=0, q=1 (in red)
 //   LO06 the truth set of 2 variables: p ∧ ¬q fills one region; 1011 ⊕ 0110 = 1101 and "Open in the Bits page" puts 0b1011 xor 0b0110 there
 //   LO07 the code: the Python written runs (python3) and agrees with the table; Verilog has assign
-//   LO08 the signs of the IT exams (Japanese): A・B ＋ with a line over; mathematics: ∧ ∨ ¬; German, dark, 360 px: the table scrolls inside,
+//   LO08 (the answer column stays in sight at the right, the review of 12-06, 8) the signs of the IT exams (Japanese): A・B ＋ with a line over; mathematics: ∧ ∨ ¬; German, dark, 360 px: the table scrolls inside,
 //        nothing wider than the screen
 //   LO--  no page errors
 // Usage: node test-logic200.js <url>
@@ -135,10 +135,10 @@ async function open(browser, o) {
   const D = await open(browser, { lang: 'de', locale: 'de-DE', dark: true, w: 360, settings: { text_size: 'xlarge' } });
   await D.openTool();
   await D.set('(a ∧ b) ∨ (c ⊕ d) → (e ↔ f)');
-  const lay = await D.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const tw = p.querySelector('.it-tw'); return { sw: document.documentElement.scrollWidth, bw: p.querySelector('.panel-body').scrollWidth, cw: p.querySelector('.panel-body').clientWidth, tw: tw ? tw.clientWidth : 0, inner: tw ? tw.scrollWidth : 0 }; });
+  const lay = await D.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const tw = p.querySelector('.it-tw'); const fin = Array.from(p.querySelectorAll('.it-truth td.it-final')).slice(0, 3).map((c) => c.getBoundingClientRect()); return { sw: document.documentElement.scrollWidth, bw: p.querySelector('.panel-body').scrollWidth, cw: p.querySelector('.panel-body').clientWidth, tw: tw ? tw.clientWidth : 0, inner: tw ? tw.scrollWidth : 0, fin: fin.map((r) => [Math.round(r.left), Math.round(r.right)]) }; });
   if (process.env.SHOTS) await D.page.screenshot({ path: require('path').join(process.env.SHOTS, 'logic200-de.png') });
   await D.ctx.close();
-  check('LO08', 'IT exams (Japanese): A・B ＋ with a line over; mathematics: ∧ ∨ ¬; German, dark, 360 px: the table of 64 rows scrolls inside, nothing wider', j1.ov && /A・B ＋/.test(j1.ans[0]) && /\(A ∧ B\) ∨ \(¬A ∧ C\)|A ∧ B ∨ ¬A ∧ C/.test(m1.ans[0]) && lay.sw <= 360 && lay.bw <= lay.cw + 1 && lay.tw <= 360, { j: j1.ans[0], m: m1.ans[0], lay });
+  check('LO08', 'IT exams (Japanese): A・B ＋ with a line over; mathematics: ∧ ∨ ¬; German, dark, 360 px: the table of 64 rows scrolls inside, nothing wider; the answer column in sight without scrolling (the review of 12-06, 8)', j1.ov && /A・B ＋/.test(j1.ans[0]) && /\(A ∧ B\) ∨ \(¬A ∧ C\)|A ∧ B ∨ ¬A ∧ C/.test(m1.ans[0]) && lay.sw <= 360 && lay.bw <= lay.cw + 1 && lay.tw <= 360 && lay.inner > lay.tw && lay.fin.length === 3 && lay.fin.every((r) => r[0] >= 0 && r[1] <= 360), { j: j1.ans[0], m: m1.ans[0], lay });
   check('LO--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();
   console.log(`${passed} passed, ${failed} failed`);
