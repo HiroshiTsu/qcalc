@@ -3163,4 +3163,30 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-ieee-key > span { font-weight: 600; }
 :root.dark .it-ieee-s { color: #ef9a9a; } :root.dark .it-ieee-e { color: #90caf9; } :root.dark .it-ieee-f { color: #a5d6a7; }
 /* a chip never wider than the screen (long German labels with large text wrap inside it) */
-.it-abar .chip, .it-ex .chip, .it-picks .chip, .it-signs .chip { max-width: 100%; overflow-wrap: anywhere; }
+.it-abar .chip, .it-ex .chip, .it-picks .chip, .it-signs .chip, .it-modes .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+/* (item 13) circuits: gates, wires lit when 1, switches, the lamp; the timing chart */
+.it-circ { display: block; max-width: none; font: 12px system-ui, sans-serif; }
+.it-gate-b { fill: var(--surface); stroke: var(--text); stroke-width: 1.6; }
+.it-gate-l { fill: none; stroke: var(--text); stroke-width: 1.6; }
+.it-gate.on .it-gate-b { fill: var(--accent-soft); }
+.it-gate-id { fill: var(--muted); font-size: 11px; }
+.it-wire { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.it-wire.on { stroke: var(--accent); stroke-width: 2.6; }
+.it-sw { cursor: pointer; }
+.it-sw-b { fill: var(--surface-2); stroke: var(--line); }
+.it-sw.on .it-sw-b { fill: var(--accent); stroke: var(--accent); }
+.it-sw-t { fill: var(--text); font-size: 12px; font-weight: 600; }
+.it-sw.on .it-sw-t { fill: var(--accent-text); }
+.it-sw:focus-visible .it-sw-b { stroke: var(--accent); stroke-width: 3; }
+.it-lamp { fill: var(--surface-2); stroke: var(--text); }
+.it-lamp.on { fill: #fbc02d; }
+.it-circbox { margin: 6px 0; }
+.it-one td:last-child { font-weight: 700; color: var(--accent); }
+.it-timing { display: block; font: 12px system-ui, sans-serif; }
+.it-tm-l { fill: var(--text); font-weight: 600; }
+.it-tm-w { fill: none; stroke: var(--text); stroke-width: 1.6; }
+.it-tm-w.q { stroke: var(--accent); stroke-width: 2.4; }
+.it-tm-edge { stroke: var(--line); stroke-dasharray: 2 3; }
+.it-tm-edge.bad { stroke: var(--danger); stroke-dasharray: none; stroke-width: 2; }
+.it-tm-n { fill: var(--muted); font-size: 10px; }
+.it-tbl tr.it-bad-r td { color: var(--danger); font-weight: 600; }
