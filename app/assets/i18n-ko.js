@@ -1,6 +1,34 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.0.0 item 29: cut side
+    "Keep the other side": "반대쪽 남기기",
+    // 2.0.0 item 29: CAD models in 3D
+    "Too many triangles in this file (up to 1,000,000)": "삼각형이 너무 많습니다(100만 개까지)",
+    "Too many vertices in this file (up to 3,000,000)": "꼭짓점이 너무 많습니다(300만 개까지)",
+    "This file has no triangles": "이 파일에는 삼각형이 없습니다",
+    "This STL could not be read: its size does not match its number of triangles (a file cut short?)": "이 STL은 읽을 수 없었습니다. 크기가 삼각형의 수와 맞지 않습니다(중간에 잘린 파일?)",
+    "This STL could not be read (a broken file?)": "이 STL은 읽을 수 없었습니다(손상된 파일?)",
+    "This OBJ uses vertices that it does not have (a broken file?)": "이 OBJ는 없는 꼭짓점을 사용합니다(손상된 파일?)",
+    "This PLY could not be read (a broken file?)": "이 PLY는 읽을 수 없었습니다(손상된 파일?)",
+    "The file has numbers that cannot be used (not a number, or infinite)": "파일에 사용할 수 없는 수(수가 아닌 값이나 무한대)가 있습니다",
+    "A part (STL)": "부품(STL)",
+    "STL, OBJ and PLY models open in the 3D view: turn and zoom them with the fingers, and cut them with “Section”.": "STL·OBJ·PLY 모델은 3D 화면에서 열립니다. 손가락으로 돌리고 확대할 수 있으며, 「단면」으로 잘라 볼 수 있습니다.",
+    "{0} triangles": "삼각형 {0}개",
+    "A closed shape (no gaps): its volume can be measured": "닫힌 형태(틈 없음)이므로 부피를 잴 수 있습니다",
+    "Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume": "닫히지 않은 형태입니다(열린 모서리 {0}, 세 면 이상의 모서리 {1}, 방향이 반대인 모서리 {2}). 부피는 낼 수 없습니다",
+    "Drawn with {0} of its {1} triangles; measured on all of them": "{1}개의 삼각형 중 {0}개로 그리고, 계측은 모든 삼각형으로 합니다",
+    "← Back to the file": "← 파일로 돌아가기",
+    "The file {0}": "파일 {0}",
+    "The values of the file. Cut it with “Section” under the view.": "파일의 값입니다. 그림 아래의 「단면」으로 잘라 볼 수 있습니다.",
+    "The cut: measuring…": "단면: 계측 중…",
+    "The cut could not be measured": "단면을 계측할 수 없었습니다",
+    "The plane does not cut the shape here": "이 위치에서는 형태를 자르지 않습니다",
+    "The cut: area ≈ {0} {1}², around ≈ {2} {1}": "단면: 넓이 ≈ {0} {1}², 둘레 ≈ {2} {1}",
+    " (not closed: the mesh has gaps)": " (닫히지 않음: 메시에 틈이 있습니다)",
+    "Section": "단면",
+    "Cut across": "자르는 방향",
+    "Where the cut is": "자르는 위치",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "CAD 도면과 모델",
     "Open DXF and SVG drawings: layers, units, zoom": "DXF·SVG 도면 열기: 레이어, 단위, 확대",

@@ -1,6 +1,34 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.0.0 item 29: cut side
+    "Keep the other side": "Simpan sisi lainnya",
+    // 2.0.0 item 29: CAD models in 3D
+    "Too many triangles in this file (up to 1,000,000)": "Terlalu banyak segitiga dalam berkas ini (hingga 1.000.000)",
+    "Too many vertices in this file (up to 3,000,000)": "Terlalu banyak titik sudut dalam berkas ini (hingga 3.000.000)",
+    "This file has no triangles": "Berkas ini tidak berisi segitiga",
+    "This STL could not be read: its size does not match its number of triangles (a file cut short?)": "STL ini tidak dapat dibaca: ukurannya tidak cocok dengan jumlah segitiganya (berkas terpotong?)",
+    "This STL could not be read (a broken file?)": "STL ini tidak dapat dibaca (berkas rusak?)",
+    "This OBJ uses vertices that it does not have (a broken file?)": "OBJ ini memakai titik sudut yang tidak dimilikinya (berkas rusak?)",
+    "This PLY could not be read (a broken file?)": "PLY ini tidak dapat dibaca (berkas rusak?)",
+    "The file has numbers that cannot be used (not a number, or infinite)": "Berkas berisi angka yang tidak dapat dipakai (bukan angka atau tak hingga)",
+    "A part (STL)": "Sebuah komponen (STL)",
+    "STL, OBJ and PLY models open in the 3D view: turn and zoom them with the fingers, and cut them with “Section”.": "Model STL, OBJ, dan PLY terbuka di tampilan 3D: putar dan perbesar dengan jari, dan potong dengan “Potongan”.",
+    "{0} triangles": "{0} segitiga",
+    "A closed shape (no gaps): its volume can be measured": "Bentuk tertutup (tanpa celah): volumenya dapat diukur",
+    "Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume": "Bukan bentuk tertutup ({0} rusuk terbuka, {1} rusuk dengan tiga sisi atau lebih, {2} terbalik): tidak ada volume",
+    "Drawn with {0} of its {1} triangles; measured on all of them": "Digambar dengan {0} dari {1} segitiganya; diukur dengan semuanya",
+    "← Back to the file": "← Kembali ke berkas",
+    "The file {0}": "Berkas {0}",
+    "The values of the file. Cut it with “Section” under the view.": "Nilai-nilai berkas. Potong dengan “Potongan” di bawah tampilan.",
+    "The cut: measuring…": "Potongan: mengukur…",
+    "The cut could not be measured": "Potongan tidak dapat diukur",
+    "The plane does not cut the shape here": "Bidang tidak memotong bentuk di sini",
+    "The cut: area ≈ {0} {1}², around ≈ {2} {1}": "Potongan: luas ≈ {0} {1}², keliling ≈ {2} {1}",
+    " (not closed: the mesh has gaps)": " (tidak tertutup: mesh memiliki celah)",
+    "Section": "Potongan",
+    "Cut across": "Arah potong",
+    "Where the cut is": "Letak potongan",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "Gambar dan model CAD",
     "Open DXF and SVG drawings: layers, units, zoom": "Buka gambar DXF dan SVG: lapisan, satuan, zoom",

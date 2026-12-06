@@ -1,6 +1,34 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.0.0 item 29: cut side
+    "Keep the other side": "Die andere Seite behalten",
+    // 2.0.0 item 29: CAD models in 3D
+    "Too many triangles in this file (up to 1,000,000)": "Zu viele Dreiecke in dieser Datei (bis 1.000.000)",
+    "Too many vertices in this file (up to 3,000,000)": "Zu viele Eckpunkte in dieser Datei (bis 3.000.000)",
+    "This file has no triangles": "Diese Datei enthält keine Dreiecke",
+    "This STL could not be read: its size does not match its number of triangles (a file cut short?)": "Diese STL konnte nicht gelesen werden: ihre Größe passt nicht zur Zahl der Dreiecke (eine abgeschnittene Datei?)",
+    "This STL could not be read (a broken file?)": "Diese STL konnte nicht gelesen werden (beschädigte Datei?)",
+    "This OBJ uses vertices that it does not have (a broken file?)": "Diese OBJ verwendet Eckpunkte, die sie nicht enthält (beschädigte Datei?)",
+    "This PLY could not be read (a broken file?)": "Diese PLY konnte nicht gelesen werden (beschädigte Datei?)",
+    "The file has numbers that cannot be used (not a number, or infinite)": "Die Datei enthält unbrauchbare Zahlen (keine Zahl oder unendlich)",
+    "A part (STL)": "Ein Bauteil (STL)",
+    "STL, OBJ and PLY models open in the 3D view: turn and zoom them with the fingers, and cut them with “Section”.": "STL-, OBJ- und PLY-Modelle öffnen sich in der 3D-Ansicht: mit den Fingern drehen und zoomen, mit „Schnitt“ aufschneiden.",
+    "{0} triangles": "{0} Dreiecke",
+    "A closed shape (no gaps): its volume can be measured": "Eine geschlossene Form (ohne Lücken): ihr Volumen kann gemessen werden",
+    "Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume": "Keine geschlossene Form ({0} offene Kanten, {1} Kanten mit drei oder mehr Flächen, {2} falsch herum): kein Volumen",
+    "Drawn with {0} of its {1} triangles; measured on all of them": "Gezeichnet mit {0} der {1} Dreiecke; gemessen an allen",
+    "← Back to the file": "← Zurück zur Datei",
+    "The file {0}": "Die Datei {0}",
+    "The values of the file. Cut it with “Section” under the view.": "Die Werte der Datei. Mit „Schnitt“ unter der Ansicht aufschneiden.",
+    "The cut: measuring…": "Schnitt: wird gemessen …",
+    "The cut could not be measured": "Der Schnitt konnte nicht gemessen werden",
+    "The plane does not cut the shape here": "Die Ebene schneidet die Form hier nicht",
+    "The cut: area ≈ {0} {1}², around ≈ {2} {1}": "Schnitt: Fläche ≈ {0} {1}², Umfang ≈ {2} {1}",
+    " (not closed: the mesh has gaps)": " (nicht geschlossen: das Netz hat Lücken)",
+    "Section": "Schnitt",
+    "Cut across": "Schnittrichtung",
+    "Where the cut is": "Lage des Schnitts",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "CAD-Zeichnungen und -Modelle",
     "Open DXF and SVG drawings: layers, units, zoom": "DXF- und SVG-Zeichnungen öffnen: Ebenen, Einheiten, Zoom",

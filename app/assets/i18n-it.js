@@ -1,6 +1,34 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.0.0 item 29: cut side
+    "Keep the other side": "Tieni l’altro lato",
+    // 2.0.0 item 29: CAD models in 3D
+    "Too many triangles in this file (up to 1,000,000)": "Troppi triangoli in questo file (fino a 1.000.000)",
+    "Too many vertices in this file (up to 3,000,000)": "Troppi vertici in questo file (fino a 3.000.000)",
+    "This file has no triangles": "Questo file non ha triangoli",
+    "This STL could not be read: its size does not match its number of triangles (a file cut short?)": "Impossibile leggere questo STL: la dimensione non corrisponde al numero di triangoli (un file troncato?)",
+    "This STL could not be read (a broken file?)": "Impossibile leggere questo STL (file danneggiato?)",
+    "This OBJ uses vertices that it does not have (a broken file?)": "Questo OBJ usa vertici che non contiene (file danneggiato?)",
+    "This PLY could not be read (a broken file?)": "Impossibile leggere questo PLY (file danneggiato?)",
+    "The file has numbers that cannot be used (not a number, or infinite)": "Il file contiene numeri non utilizzabili (non numeri o infiniti)",
+    "A part (STL)": "Un pezzo (STL)",
+    "STL, OBJ and PLY models open in the 3D view: turn and zoom them with the fingers, and cut them with “Section”.": "I modelli STL, OBJ e PLY si aprono nella vista 3D: ruotali e ingranditi con le dita, e tagliali con «Sezione».",
+    "{0} triangles": "{0} triangoli",
+    "A closed shape (no gaps): its volume can be measured": "Una forma chiusa (senza buchi): se ne può misurare il volume",
+    "Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume": "Non è una forma chiusa ({0} spigoli aperti, {1} spigoli di tre facce o più, {2} girati al contrario): niente volume",
+    "Drawn with {0} of its {1} triangles; measured on all of them": "Disegnato con {0} dei suoi {1} triangoli; misurato su tutti",
+    "← Back to the file": "← Torna al file",
+    "The file {0}": "Il file {0}",
+    "The values of the file. Cut it with “Section” under the view.": "I valori del file. Taglialo con «Sezione» sotto la vista.",
+    "The cut: measuring…": "Sezione: misurazione…",
+    "The cut could not be measured": "Impossibile misurare la sezione",
+    "The plane does not cut the shape here": "Il piano non taglia la forma qui",
+    "The cut: area ≈ {0} {1}², around ≈ {2} {1}": "Sezione: area ≈ {0} {1}², perimetro ≈ {2} {1}",
+    " (not closed: the mesh has gaps)": " (non chiusa: la mesh ha dei buchi)",
+    "Section": "Sezione",
+    "Cut across": "Taglio lungo",
+    "Where the cut is": "Posizione del taglio",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "Disegni e modelli CAD",
     "Open DXF and SVG drawings: layers, units, zoom": "Aprire disegni DXF e SVG: livelli, unità, zoom",

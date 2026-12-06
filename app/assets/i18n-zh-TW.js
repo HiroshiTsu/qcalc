@@ -2,6 +2,34 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.0.0 item 29: cut side
+    "Keep the other side": "保留另一側",
+    // 2.0.0 item 29: CAD models in 3D
+    "Too many triangles in this file (up to 1,000,000)": "此檔案的三角形太多（最多 100 萬個）",
+    "Too many vertices in this file (up to 3,000,000)": "此檔案的頂點太多（最多 300 萬個）",
+    "This file has no triangles": "此檔案沒有三角形",
+    "This STL could not be read: its size does not match its number of triangles (a file cut short?)": "無法讀取此 STL：檔案大小與三角形數量不符（檔案不完整？）",
+    "This STL could not be read (a broken file?)": "無法讀取此 STL（檔案損毀？）",
+    "This OBJ uses vertices that it does not have (a broken file?)": "此 OBJ 使用了不存在的頂點（檔案損毀？）",
+    "This PLY could not be read (a broken file?)": "無法讀取此 PLY（檔案損毀？）",
+    "The file has numbers that cannot be used (not a number, or infinite)": "檔案含有無法使用的數（非數值或無限大）",
+    "A part (STL)": "零件（STL）",
+    "STL, OBJ and PLY models open in the 3D view: turn and zoom them with the fingers, and cut them with “Section”.": "STL、OBJ、PLY 模型會在 3D 畫面開啟：可用手指旋轉、縮放，並用「剖面」切開來看。",
+    "{0} triangles": "三角形 {0} 個",
+    "A closed shape (no gaps): its volume can be measured": "封閉的形狀（無縫隙），可以量測體積",
+    "Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume": "不是封閉的形狀（開放的邊 {0}、三個面以上的邊 {1}、方向相反的邊 {2}）：無法求體積",
+    "Drawn with {0} of its {1} triangles; measured on all of them": "以 {1} 個三角形中的 {0} 個繪製，量測使用全部三角形",
+    "← Back to the file": "← 回到檔案",
+    "The file {0}": "檔案 {0}",
+    "The values of the file. Cut it with “Section” under the view.": "檔案的值。可用畫面下方的「剖面」切開來看。",
+    "The cut: measuring…": "剖面：量測中…",
+    "The cut could not be measured": "無法量測剖面",
+    "The plane does not cut the shape here": "在此位置平面不會切到形狀",
+    "The cut: area ≈ {0} {1}², around ≈ {2} {1}": "剖面：面積 ≈ {0} {1}²，周長 ≈ {2} {1}",
+    " (not closed: the mesh has gaps)": "（未封閉：網格有縫隙）",
+    "Section": "剖面",
+    "Cut across": "切開方向",
+    "Where the cut is": "切開位置",
     // 2.0.0 item 28: CAD drawings (cad.js)
     "CAD drawings and models": "CAD 圖面與模型",
     "Open DXF and SVG drawings: layers, units, zoom": "開啟 DXF・SVG 圖面：圖層、單位、縮放",

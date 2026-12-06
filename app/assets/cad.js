@@ -11,25 +11,44 @@
   const MAXB = 64 * 1024 * 1024;
   const MM = { mm: 1, cm: 10, m: 1000, km: 1e6, in: 25.4, ft: 304.8, yd: 914.4, mi: 1609344, µm: 1e-3, nm: 1e-6, dm: 100, mil: 0.0254, µin: 2.54e-5, Å: 1e-7 };
   const UNIT_CHOICES = ['mm', 'cm', 'm', 'in', 'ft'];
-  const S = { doc: null, view: null, p: null };
+  const S = { doc: null, view: null, p: null, model: null };
 
   // ------------------------------------------------------------ reading: in a worker made from the source of CADP (cadp.js)
+  // A job (the same in the worker and on the page): read a file (a mesh is made ready there, and kept there with H.held for its cuts,
+  // so that a million triangles are not sent back and forth), or cut the mesh kept. Nothing here may use the names around it: its
+  // source is put into the worker.
+  function handle(C, H, m) {
+    if (m.op === 'read') {
+      const r = C.read(m.name, m.bytes);
+      if (r.kind !== '3d') { H.held = null; return r; }
+      const p = C.prep3d(r, m.target, m.lo);
+      H.held = { W: p.W };
+      delete p.W;
+      return p;
+    }
+    if (m.op === 'section') {
+      if (!H.held) { const x = new Error('nohold'); x.code = 'nohold'; throw x; }
+      const r = C.section(null, m.c, m.axis, H.held.W);
+      return { area: r.area, per: r.per, open: r.open, loops: r.loops.length, axis: r.axis, c: r.c };
+    }
+    const x = new Error('op'); x.code = 'op'; throw x;
+  }
   let worker = null, wseq = 0;
-  const wjobs = new Map();
+  const wjobs = new Map(), pageH = {};
   function getWorker() {
     if (worker !== null) return worker;
     try {
-      const src = window.CADP.toString() + '\nconst C = CADP();\nonmessage = (e) => { const m = e.data; try { let r; if (m.op === "read") r = C.read(m.name, m.bytes); else if (m.op === "analyze") r = C.analyze(m.pos); else if (m.op === "section") r = C.section(m.pos, m.z); const tr = r && r.pos ? [r.pos.buffer] : []; postMessage({ id: m.id, ok: true, r }, tr); } catch (x) { postMessage({ id: m.id, ok: false, code: x.code || "broken", extra: x.extra, msg: String(x.message || x) }); } };';
+      const src = window.CADP.toString() + '\n' + handle.toString() + '\nconst C = CADP(), H = {};\nonmessage = (e) => { const m = e.data; try { const r = handle(C, H, m); const tr = r && r.disp ? [r.disp.v.buffer, r.disp.t.buffer].concat(r.dispLo ? [r.dispLo.v.buffer, r.dispLo.t.buffer] : []) : []; postMessage({ id: m.id, ok: true, r }, tr); } catch (x) { postMessage({ id: m.id, ok: false, code: x.code || "broken", extra: x.extra, msg: String(x.message || x) }); } };';
       worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       worker.onmessage = (e) => { const j = wjobs.get(e.data.id); if (!j) return; wjobs.delete(e.data.id); clearTimeout(j.timer); if (e.data.ok) j.res(e.data.r); else { const x = new Error(e.data.code); x.code = e.data.code; x.extra = e.data.extra; j.rej(x); } };
       worker.onerror = () => { for (const [, j] of wjobs) { clearTimeout(j.timer); const x = new Error('worker'); x.code = 'worker'; j.rej(x); } wjobs.clear(); };
     } catch (e) { worker = false; }
     return worker;
   }
-  // a job for the reader: in the worker (with a time limit: the worker is stopped and made again), or on the page
+  // a job for the reader: in the worker (with a time limit: the worker is stopped and made again, and what it kept is gone), or on the page
   function job(msg, transfer, ms) {
     const w = getWorker();
-    if (!w) return new Promise((res, rej) => setTimeout(() => { try { const C = window.CADP(); res(msg.op === 'read' ? C.read(msg.name, msg.bytes) : msg.op === 'analyze' ? C.analyze(msg.pos) : C.section(msg.pos, msg.z)); } catch (x) { rej(x); } }, 30));
+    if (!w) return new Promise((res, rej) => setTimeout(() => { try { res(handle(window.CADP(), pageH, msg)); } catch (x) { rej(x); } }, 30));
     return new Promise((res, rej) => {
       const id = ++wseq;
       const timer = setTimeout(() => { wjobs.delete(id); try { worker.terminate(); } catch (e) { /* gone */ } worker = null; const x = new Error('timeout'); x.code = 'timeout'; rej(x); }, ms || 60000);
@@ -276,7 +295,15 @@
       'too-big': T('The file is too big (up to 64 MB)', 'ファイルが大きすぎます（64 MB まで）'),
       dwg: T('DWG files cannot be read: save the drawing as DXF in your CAD program (“Save as” → DXF) and open that', 'DWG ファイルは読めません。CAD ソフトで DXF として保存し（「名前を付けて保存」→ DXF）、それを開いてください'),
       timeout: T('Reading the file took too long and was stopped', 'ファイルの読み込みに時間がかかりすぎたため止めました'),
-      kind: T('This kind of file cannot be read (DXF, SVG, STL, OBJ and PLY can)', 'この種類のファイルは読めません（DXF・SVG・STL・OBJ・PLY が読めます）')
+      kind: T('This kind of file cannot be read (DXF, SVG, STL, OBJ and PLY can)', 'この種類のファイルは読めません（DXF・SVG・STL・OBJ・PLY が読めます）'),
+      'too-many-tris': T('Too many triangles in this file (up to 1,000,000)', '三角形が多すぎます（100 万個まで）'),
+      'too-many-verts': T('Too many vertices in this file (up to 3,000,000)', '頂点が多すぎます（300 万個まで）'),
+      'no-triangles': T('This file has no triangles', 'このファイルには三角形がありません'),
+      'stl-size': T('This STL could not be read: its size does not match its number of triangles (a file cut short?)', 'この STL は読めませんでした。大きさが三角形の数と合いません（途中で切れたファイル？）'),
+      'stl-broken': T('This STL could not be read (a broken file?)', 'この STL は読めませんでした（壊れたファイル？）'),
+      'obj-index': T('This OBJ uses vertices that it does not have (a broken file?)', 'この OBJ は、ない頂点を使っています（壊れたファイル？）'),
+      'ply-broken': T('This PLY could not be read (a broken file?)', 'この PLY は読めませんでした（壊れたファイル？）'),
+      'bad-number': T('The file has numbers that cannot be used (not a number, or infinite)', 'ファイルに使えない数（数でない値や無限大）があります')
     };
     return M[c] || T('The file could not be read', 'ファイルを読めませんでした');
   }
@@ -285,11 +312,13 @@
     const open = A.tapButton({ class: 'btn cad-open', text: '📂 ' + T('Open a file…', 'ファイルを開く…') }, () => A.pickCad());
     const ex = el('div', { class: 'cad-ex' }, el('span', { class: 'it-ex-l', text: T('Try:', '例：') }),
       A.tapButton({ class: 'chip cad-sample', 'data-s': 'plate', text: T('A plate (DXF)', '板（DXF）') }, () => sample('plate')),
-      A.tapButton({ class: 'chip cad-sample', 'data-s': 'logo', text: T('A logo (SVG)', 'ロゴ（SVG）') }, () => sample('logo')));
+      A.tapButton({ class: 'chip cad-sample', 'data-s': 'logo', text: T('A logo (SVG)', 'ロゴ（SVG）') }, () => sample('logo')),
+      A.tapButton({ class: 'chip cad-sample', 'data-s': 'part', text: T('A part (STL)', '部品（STL）') }, () => sample('part')));
     const info = el('div', { class: 'cad-info', 'aria-live': 'polite' }), msg = el('div', { class: 'cad-msg', role: 'alert' });
     const area = el('div', { class: 'cad-area' });
     p.body.append(el('div', { class: 'cad-top' }, open, ex), msg, info, area,
-      el('div', { class: 'form-hint cad-hint', text: T('DXF (lines, circles, arcs, polylines, splines, texts, dimensions, blocks, layers) and SVG drawings. Drag to move, pinch or use the wheel to zoom, tap twice to see all. The units come from the file ($INSUNITS of a DXF, the size of an SVG); choose others when the file has none.', 'DXF（線・円・円弧・ポリライン・スプライン・文字・寸法・ブロック・レイヤー）と SVG の図面。ドラッグで移動、ピンチかホイールで拡大・縮小、2 回タップで全体。単位はファイルから（DXF の $INSUNITS、SVG の大きさ）。ファイルにないときは選べます。') }));
+      el('div', { class: 'form-hint cad-hint', text: T('DXF (lines, circles, arcs, polylines, splines, texts, dimensions, blocks, layers) and SVG drawings. Drag to move, pinch or use the wheel to zoom, tap twice to see all. The units come from the file ($INSUNITS of a DXF, the size of an SVG); choose others when the file has none.', 'DXF（線・円・円弧・ポリライン・スプライン・文字・寸法・ブロック・レイヤー）と SVG の図面。ドラッグで移動、ピンチかホイールで拡大・縮小、2 回タップで全体。単位はファイルから（DXF の $INSUNITS、SVG の大きさ）。ファイルにないときは選べます。') }),
+      el('div', { class: 'form-hint cad-hint', text: T('STL, OBJ and PLY models open in the 3D view: turn and zoom them with the fingers, and cut them with “Section”.', 'STL・OBJ・PLY のモデルは 3D の画面で開きます。指で回したり拡大したりでき、「断面」で切って見られます。') }));
     S.ui = { info, msg, area };
   }
   function showError(x) { if (!S.ui) return; S.ui.msg.textContent = errText(x); S.ui.msg.hidden = false; }
@@ -305,10 +334,12 @@
     try {
       if (kind === 'svg') doc = readSvg(C.decodeText(bytes));
       else if (kind === 'dxf') doc = await job({ op: 'read', name, bytes }, [], 60000);
+      else if (kind === 'stl' || kind === 'obj' || kind === 'ply') doc = await job({ op: 'read', name, bytes, target: DISP_TRIS, lo: LO_TRIS }, [], 120000);
       else { const x = new Error('kind'); x.code = 'kind'; throw x; }
     } catch (x) { S.ui.info.textContent = ''; showError(x); return; }
     doc.name = String(name || '').slice(0, 120);
-    show2d(doc);
+    if (doc.kind === '3d') show3d(doc);
+    else { S.model = null; show2d(doc); }
   }
   function show2d(doc) {
     doc.layerMap = {};
@@ -342,6 +373,178 @@
     requestAnimationFrame(() => V.fit());
   }
 
+  // ------------------------------------------------------------ 3D: a mesh (STL, OBJ, PLY) in the 3D view of the app (the same drawing
+  // as the solids of "Shapes": turned and zoomed with the fingers, see-through, the set views), with a cut along x, y or z
+  // (the most triangles drawn: more are drawn with fewer, and measured on all. The 3D view projects each corner itself, made for some
+  // ten thousand triangles: a mesh of 75,000 took 36 ms of it a frame on a desktop. While it is turned, no more than LO_TRIS.)
+  const DISP_TRIS = 40000, LO_TRIS = 12000;
+  const AXN = ['x', 'y', 'z'];
+  function sizeText(doc) { const b = doc.stats.box; return fmtN(b[1] - b[0]) + ' × ' + fmtN(b[3] - b[2]) + ' × ' + fmtN(b[5] - b[4]) + ' ' + doc.unit; }
+  function show3d(doc) {
+    doc.fileUnit = ''; // (STL, OBJ and PLY never say their units)
+    doc.unit = 'mm';
+    S.doc = doc;
+    S.model = makeModel(doc);
+    const { info, area } = S.ui, st = doc.stats;
+    area.textContent = '';
+    const unitRow = el('div', { class: 'cad-units', role: 'radiogroup', 'aria-label': T('Units', '単位') }, el('span', { class: 'geo-lbl', text: T('Units', '単位') }));
+    for (const u of UNIT_CHOICES) unitRow.append(A.tapButton({ class: 'chip cad-unit' + (doc.unit === u ? ' on' : ''), 'data-u': u, role: 'radio', 'aria-checked': String(doc.unit === u), text: u }, () => { doc.unit = u; for (const c of unitRow.querySelectorAll('.cad-unit')) { const on = c.dataset.u === u; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); } drawInfo(); }));
+    const drawInfo = () => {
+      info.textContent = '';
+      info.append(el('div', { class: 'cad-name', text: doc.name || doc.format }),
+        el('div', { class: 'cad-sub', text: [doc.format + (doc.format === 'STL' || doc.format === 'PLY' ? (doc.binary ? ' (binary)' : ' (ASCII)') : ''), TF('{0} triangles', '三角形 {0} 個', A.groupText(String(doc.tris))), TF('size {0}', '大きさ {0}', sizeText(doc))].join(' · ') }),
+        el('div', { class: 'cad-sub cad-shape', text: st.closed ? T('A closed shape (no gaps): its volume can be measured', '閉じた形（すき間なし）なので、体積を測れます')
+          : TF('Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume', '閉じていない形です（開いた辺 {0}、3 面以上の辺 {1}、向きが逆の辺 {2}）。体積は出せません', A.groupText(String(st.open)), A.groupText(String(st.bad)), A.groupText(String(st.flipped))) }),
+        doc.simplified ? el('div', { class: 'cad-sub cad-simp', text: TF('Drawn with {0} of its {1} triangles; measured on all of them', '{1} 個の三角形のうち {0} 個で描き、計測はすべての三角形で行います', A.groupText(String(doc.shown)), A.groupText(String(doc.tris))) }) : '',
+        el('div', { class: 'cad-sub', text: T('The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）') }));
+    };
+    drawInfo();
+    const go = A.tapButton({ class: 'btn primary cad-3d', text: T('View in 3D', '3D で見る') }, () => open3d());
+    area.append(unitRow, el('div', { class: 'tool-acts cad-acts' }, go));
+    open3d();
+  }
+  // the model for the 3D view (as the solids of "Shapes" are: box, mesh(), colors, and here the cut and what is drawn over it)
+  function makeModel(doc) {
+    const b = doc.stats.box, colors = A.colors(), D = doc.disp, V = D.v, rgb = colors.solid;
+    for (const X of [D, doc.dispLo]) if (X) for (let o = 0; o < X.v.length; o += 11) { X.v[o + 6] = rgb[0]; X.v[o + 7] = rgb[1]; X.v[o + 8] = rgb[2]; }
+    const span = Math.max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) || 1, m = span * 0.06;
+    const full = { v: V, t: D.t, lines: [] }, lo = doc.dispLo ? { v: doc.dispLo.v, t: doc.dispLo.t, lines: [] } : null;
+    const Md = { k: 'cad', s: {}, lab: {}, colors, box: [b[0] - m, b[1] + m, b[2] - m, b[3] + m, b[4] - m, b[5] + m], doc, info: { tris: doc.tris, shown: doc.shown, lo: doc.shownLo } };
+    Md.cut = cutOf(Md, doc, full, lo);
+    Md.mesh = () => {
+      const fast = lo && A.turning();
+      if (Md.cut.on && Md.cut.cm) return fast ? Md.cut.lo() : Md.cut.cm;
+      return fast ? lo : full;
+    };
+    Md.overlay = (g, P3, o) => { Md.P3 = P3; return Md.cut.on ? Md.cut.paint(g, P3, o) : null; };
+    return Md;
+  }
+  function open3d() {
+    const doc = S.doc, Md = S.model;
+    if (!doc || !Md) return;
+    A.view3d({ model: Md, title: doc.name || doc.format, back: T('← Back to the file', '← ファイルに戻る'), onBack: () => A.closePanel(),
+      lines: () => [doc.name || doc.format, TF('size {0}', '大きさ {0}', sizeText(doc))],
+      valuesTitle: TF('The file {0}', 'ファイル {0}', doc.name || doc.format),
+      hint: T('The values of the file. Cut it with “Section” under the view.', 'ファイルの値です。図の下の「断面」で切って見られます。'),
+      rows: () => [{ name: T('Size', '大きさ'), text: sizeText(doc) }, { name: T('Triangles', '三角形'), text: A.groupText(String(doc.tris)) }] });
+  }
+  // the part of a mesh for the screen on one side of the plane where the coordinate ax is c (side 1: where it is c or less; −1: c or
+  // more): the triangles that cross the plane cut there (one new vertex on each edge cut, shared by its two triangles)
+  function clipMesh(M, ax, c, side) {
+    const sg = side === -1 ? -1 : 1;
+    const V = M.v, Tt = M.t, MV = 11, nv = V.length / MV, out = [], tri = [], keep = new Int32Array(nv).fill(-1), mid = new Map();
+    const vid = (i) => { if (keep[i] < 0) { keep[i] = out.length / MV; for (let k = 0; k < MV; k++) out.push(V[i * MV + k]); } return keep[i]; };
+    const cut = (i, j) => {
+      const key = i < j ? i * nv + j : j * nv + i;
+      let id = mid.get(key);
+      if (id === undefined) {
+        const a = V[i * MV + ax] - c, b = V[j * MV + ax] - c, f = a / (a - b);
+        id = out.length / MV;
+        for (let k = 0; k < MV; k++) out.push(V[i * MV + k] + (V[j * MV + k] - V[i * MV + k]) * f);
+        out[id * MV + ax] = c;
+        mid.set(key, id);
+      }
+      return id;
+    };
+    for (let t = 0; t < Tt.length; t += 3) {
+      const I = [Tt[t], Tt[t + 1], Tt[t + 2]], inn = I.map((i) => sg * (V[i * MV + ax] - c) <= 0), n = inn[0] + inn[1] + inn[2];
+      if (n === 3) { tri.push(vid(I[0]), vid(I[1]), vid(I[2])); continue; }
+      if (n === 0) continue;
+      // (turned so that the odd one is first, the order kept: the triangle faces the same way)
+      let r = 0;
+      if (n === 1) r = inn.indexOf(true); else r = inn.indexOf(false);
+      const a = I[r], b = I[(r + 1) % 3], d = I[(r + 2) % 3];
+      if (n === 1) tri.push(vid(a), cut(a, b), cut(a, d));
+      else { const p = cut(d, a), q = cut(a, b); tri.push(vid(b), vid(d), p); tri.push(vid(b), p, q); }
+    }
+    return { v: out, t: tri, lines: [] };
+  }
+  // the cut: on or off, the axis, where (f: 0 to 1 across the box), the side kept (1: below c; −1: above; when the cut is turned on or
+  // its axis changes, the side away from the eye, so that its face is seen); the mesh cut for the screen, its outline for the face of the cut,
+  // and the area and the length around measured on all the triangles (in the worker, the newest asked for; at once when the mesh
+  // shown is the whole mesh)
+  function cutOf(Md, doc, full, lo) {
+    const b = doc.stats.box, C = { on: false, axis: 2, f: 0.5, side: 1, cm: null, cmLo: null, cap: null, exact: null, onChange: null };
+    let busy = false, again = false;
+    C.value = () => b[C.axis * 2] + (b[C.axis * 2 + 1] - b[C.axis * 2]) * C.f;
+    const ask = () => {
+      if (!doc.simplified) return;
+      if (busy) { again = true; return; }
+      busy = true; again = false;
+      const want = [C.axis, C.value()];
+      job({ op: 'section', axis: want[0], c: want[1] }, [], 30000).then((r) => {
+        busy = false;
+        if (C.axis === r.axis && C.value() === r.c) { C.exact = r; if (C.onChange) C.onChange(); }
+        if (again && C.on) ask();
+      }, (x) => { busy = false; C.exact = { err: x.code || 'broken' }; if (C.onChange) C.onChange(); });
+    };
+    C.set = (o) => {
+      const was = [C.on, C.axis, C.f, C.side];
+      if (o.on !== undefined) C.on = !!o.on;
+      if (o.axis === 0 || o.axis === 1 || o.axis === 2) C.axis = o.axis;
+      if (typeof o.f === 'number' && isFinite(o.f)) C.f = Math.max(0, Math.min(1, o.f));
+      if (o.side === 1 || o.side === -1) C.side = o.side;
+      else if (C.on && (!was[0] || was[1] !== C.axis) && Md.P3) C.side = toEye(C.axis) ? 1 : -1;
+      if (!C.on) { C.cm = null; C.cmLo = null; C.cap = null; return; }
+      if (C.cm && was[0] === C.on && was[1] === C.axis && was[2] === C.f && was[3] === C.side) return;
+      const c = C.value();
+      C.cm = clipMesh(full, C.axis, c, C.side); C.cmLo = null;
+      C.cap = window.CADP().section(null, c, C.axis, { verts: full.v, idx: full.t, stride: 11 });
+      if (doc.simplified) { if (!C.exact || C.exact.axis !== C.axis || C.exact.c !== c) C.exact = null; ask(); }
+      else C.exact = { area: C.cap.area, per: C.cap.per, open: C.cap.open, loops: C.cap.loops.length, axis: C.axis, c };
+    };
+    C.lo = () => (C.cmLo || (C.cmLo = clipMesh(lo, C.axis, C.value(), C.side)));
+    // (whether the direction +axis points toward the eye, in the last drawing)
+    const mid = () => [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2];
+    function toEye(ax, P3) { P3 = P3 || Md.P3; const m0 = mid(), m1 = m0.slice(); m1[ax] += Math.max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) || 1; return P3(m1)[2] < P3(m0)[2]; }
+    C.label = () => AXN[C.axis] + ' = ' + fmtN(C.value()) + ' ' + doc.unit;
+    C.text = () => {
+      if (!C.on) return '';
+      const E = C.exact;
+      if (!E) return T('The cut: measuring…', '断面：計測中…');
+      if (E.err) return T('The cut could not be measured', '断面を計測できませんでした');
+      if (!E.loops) return T('The plane does not cut the shape here', 'この位置では形を切りません');
+      const u = doc.unit;
+      return TF('The cut: area ≈ {0} {1}², around ≈ {2} {1}', '断面：面積 ≈ {0} {1}²、周の長さ ≈ {2} {1}', fmtN(E.area), u, fmtN(E.per)) + (E.open ? T(' (not closed: the mesh has gaps)', '（閉じていません：メッシュにすき間があります）') : '');
+    };
+    // the face of the cut over the drawing: filled where the eye sees it (from the side the part was taken away), else only its outline
+    C.paint = (g, P3, o) => {
+      const cap = C.cap;
+      if (!cap || !cap.loops.length) return { axis: C.axis, c: C.value(), loops: 0, fill: false };
+      const c = C.value(), ax = C.axis, ua = (ax + 1) % 3, wa = (ax + 2) % 3;
+      const to3 = (p) => { const q = [0, 0, 0]; q[ax] = c; q[ua] = p[0]; q[wa] = p[1]; return q; };
+      const seen = toEye(ax, P3) === (C.side === 1);
+      g.save();
+      g.beginPath();
+      for (const L of cap.loops) L.pts.forEach((p, i) => { const s = P3(to3(p)); if (i) g.lineTo(s[0], s[1]); else g.moveTo(s[0], s[1]); });
+      if (seen) { const k = Md.colors.cut; g.fillStyle = 'rgba(' + k[0] + ',' + k[1] + ',' + k[2] + ',0.92)'; g.fill('evenodd'); }
+      g.strokeStyle = o.ink; g.lineWidth = seen ? 1.6 : 1.2; g.lineJoin = 'round';
+      if (!seen) g.setLineDash([4, 3]);
+      g.stroke();
+      g.restore();
+      return { axis: ax, c, side: C.side, loops: cap.loops.length, fill: seen };
+    };
+    return C;
+  }
+  // a binary STL of a plate with a round hole (60 × 60 × 8, a hole of radius 10 as 48 straight pieces), made here: a closed shape
+  function plateStl() {
+    const N = 48, L = 30, r = 10, h = 8, tris = [];
+    const O = [], I = [];
+    for (let i = 0; i < N; i++) { const a = 2 * Math.PI * i / N, c = Math.cos(a), s = Math.sin(a), t = L / Math.max(Math.abs(c), Math.abs(s)); O.push([t * c, t * s]); I.push([r * c, r * s]); }
+    const P = (p, z) => [p[0], p[1], z];
+    for (let i = 0; i < N; i++) {
+      const j = (i + 1) % N;
+      tris.push([P(O[i], h), P(O[j], h), P(I[j], h)], [P(O[i], h), P(I[j], h), P(I[i], h)]);
+      tris.push([P(O[i], 0), P(I[j], 0), P(O[j], 0)], [P(O[i], 0), P(I[i], 0), P(I[j], 0)]);
+      tris.push([P(O[i], 0), P(O[j], 0), P(O[j], h)], [P(O[i], 0), P(O[j], h), P(O[i], h)]);
+      tris.push([P(I[i], 0), P(I[j], h), P(I[j], 0)], [P(I[i], 0), P(I[i], h), P(I[j], h)]);
+    }
+    const buf = new ArrayBuffer(84 + tris.length * 50), dv = new DataView(buf);
+    dv.setUint32(80, tris.length, true);
+    tris.forEach((T3, k) => { let o = 84 + k * 50 + 12; for (const p of T3) for (const x of p) { dv.setFloat32(o, x, true); o += 4; } });
+    return new Uint8Array(buf);
+  }
+
   // ------------------------------------------------------------ samples (own drawings, made here)
   function sample(k) {
     if (k === 'plate') {
@@ -359,6 +562,8 @@
         '0', 'TEXT', '8', 'TEXT', '10', '4', '20', '72', '40', '5', '1', 'PLATE t6 %%c32',
         '0', 'ENDSEC', '0', 'EOF'];
       load('sample-plate.dxf', new TextEncoder().encode(L.join('\n')));
+    } else if (k === 'part') {
+      load('sample-part.stl', plateStl());
     } else if (k === 'logo') {
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="50mm" viewBox="0 0 80 50"><g id="frame"><rect x="2" y="2" width="76" height="46" rx="0" stroke="#1e88e5" fill="none"/></g>'
         + '<g id="mark" transform="translate(40 25)"><circle cx="0" cy="0" r="15" stroke="#f4511e" fill="none"/><path d="M -10 0 L 0 -10 L 10 0 Q 0 14 -10 0 Z" stroke="#2e7d32" fill="none"/></g>'
@@ -378,6 +583,6 @@
     },
     load: (name, bytes) => load(name, bytes),
     error: (x) => showError(x),
-    _: { readSvg, pathPts, parseTransform, bbox, state: S }
+    _: { readSvg, pathPts, parseTransform, bbox, clipMesh, plateStl, state: S }
   };
 })();

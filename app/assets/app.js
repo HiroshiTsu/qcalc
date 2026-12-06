@@ -16082,6 +16082,19 @@
     levelRange.addEventListener('input', () => { const T = Q3.model && Q3.model.tank; if (T) setLevel3d(Number(levelRange.value) * levelStep(T), false); });
     levelRange.addEventListener('change', () => { const T = Q3.model && Q3.model.tank; if (T) setLevel3d(Number(levelRange.value) * levelStep(T), true); });
     const levelRow = el('div', { class: 'plot-range rev-angle tank-level', hidden: true }, el('span', { text: tr('Level', '液面') }), levelRange, levelVal);
+    // ((2.0.0, item 29) a model of the CAD tool cut across x, y or z: on or off (a switch drawn as "See-through"), the axis, where (a slider,
+    // also for the keyboard and a screen reader) and the area of the cut; the model cuts and measures (Md.cut, cad.js)
+    const secCut = () => Q3.model && Q3.model.cut;
+    const secBtn = tapButton({ class: 'btn cut-btn', 'aria-pressed': 'false', text: tr('Section', '断面') }, () => { const C = secCut(); if (!C) return; C.set({ on: !C.on }); syncSecRow(); requestDraw3d(); });
+    const secAxes = el('div', { class: 'cut-axes', role: 'radiogroup', 'aria-label': tr('Cut across', '切る向き') });
+    ['x', 'y', 'z'].forEach((a, i) => secAxes.append(tapButton({ class: 'chip cut-ax', role: 'radio', 'aria-checked': 'false', 'data-ax': String(i), text: a }, () => { const C = secCut(); if (!C) return; C.set({ axis: i, on: true }); syncSecRow(); requestDraw3d(); })));
+    const secRange = el('input', { type: 'range', min: '0', max: '1000', step: '1', value: '500', 'aria-label': tr('Where the cut is', '切る位置') });
+    const secVal = el('span', { class: 'rev-angle-v cut-v' });
+    const secFlip = tapButton({ class: 'chip cut-flip', 'aria-label': tr('Keep the other side', '反対側を残す'), text: '⇄' }, () => { const C = secCut(); if (!C) return; C.set({ side: -C.side, on: true }); syncSecRow(); requestDraw3d(); });
+    const secOut = el('div', { class: 'cut-out', 'aria-live': 'polite' });
+    secRange.addEventListener('input', () => { const C = secCut(); if (!C) return; C.set({ f: Number(secRange.value) / 1000, on: true }); syncSecRow(); requestDraw3d(); });
+    const secRow = el('div', { class: 'plot-range rev-angle cut-row', hidden: true }, secBtn, secAxes, secFlip, el('div', { class: 'cut-slide' }, secRange, secVal), secOut);
+    Object.assign(Q3, { secRow, secBtn, secAxes, secRange, secVal, secOut });
     Object.assign(Q3, { canvas, tip, legend, msg, ta, go, inputs: [xmin, xmax, ymin, ymax], resEl: res, angle, angleVal, angleRow, backRow, backVol, backBtn, levelRow, levelRange, levelVal, tryRow });
     // (feature/3d-view, every 3D view drawn with WebGL 2) see-through and how opaque, what is see-through (each formula,
     // the solid, the container and the liquid of a tank: off, the keys taken out of it), and the box with its grid and
@@ -16168,7 +16181,7 @@
           el('div', { class: 'plot-range' }, el('span', { text: tr('x:', 'x：') }), xmin, el('span', { text: tr(' to ', ' 〜 ').trim() }), xmax),
           el('div', { class: 'plot-range' }, el('span', { text: tr('y:', 'y：') }), ymin, el('span', { text: tr(' to ', ' 〜 ').trim() }), ymax)),
         el('div', { class: 'plot-range' }, el('span', { text: tr('Grid:', '細かさ：') }), res, go)),
-      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, seeRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
+      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, seeRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
       el('div', { class: 'form-hint', text: tr('Drag to rotate, pinch to zoom, tap to show the coordinates. The range of z is chosen automatically (extremely large values are not drawn).', 'ドラッグで回転、2本指で拡大・縮小、タップで座標を表示します。z の範囲は自動で決まります（極端に大きな値の部分は描きません）。') }));
   }
   // the z range: all values, or without the extreme ones when a few values are huge (poles)
@@ -16254,7 +16267,7 @@
   // the height of the liquid into the tool). "← Back to the shape" closes the graph: the tool is under it,
   // with the same shape and sizes.
   function openSolid3d(link) {
-    if (!open3dOk(tr('Turning the solid in 3D is a QCalc Pro feature', '3D で回して見るのは QCalc Pro の機能です'))) return;
+    if (!link.gated && !open3dOk(tr('Turning the solid in 3D is a QCalc Pro feature', '3D で回して見るのは QCalc Pro の機能です'))) return;
     const Md = link.model;
     Md.levelText = link.levelText;
     if (Md.tank) { Md.tank.hShow = Md.tank.h; Md.scale = link.scale || null; }
@@ -16294,7 +16307,24 @@
     if (Q3.partialEl) Q3.partialEl.hidden = !!Md;
     if (Q3.levelRow) Q3.levelRow.hidden = !(Md && Md.tank);
     syncLevelRow();
+    syncSecRow();
     syncSeeRow();
+  }
+  // the row of the cut (a model of the CAD tool): its state from the model, and the numbers when they come (Md.cut.onChange)
+  function syncSecRow() {
+    if (!Q3.secRow) return;
+    const C = Q3.model && Q3.model.cut;
+    Q3.secRow.hidden = !C;
+    if (!C) return;
+    C.onChange = () => { if (Q3.model && Q3.model.cut === C) syncSecRow(); };
+    Q3.secBtn.setAttribute('aria-pressed', String(C.on)); Q3.secBtn.classList.toggle('on', C.on);
+    for (const b of Q3.secAxes.querySelectorAll('.cut-ax')) { const on = C.on && Number(b.dataset.ax) === C.axis; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }
+    Q3.secRange.value = String(Math.round(C.f * 1000));
+    const lab = C.label();
+    Q3.secRange.setAttribute('aria-valuetext', lab);
+    Q3.secVal.textContent = C.on ? lab : '';
+    Q3.secOut.textContent = C.text();
+    Q3.secOut.hidden = !C.on;
   }
   // the row of see-through and the box (feature/3d-view): shown in every 3D view (since 11-22 20:40); the see-through
   // button cannot be pressed without WebGL 2 (or with the test switch "3D with WebGL" off), with a note, and the slider
@@ -19705,6 +19735,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       Q3.levelHit = { box: hit, ring: ring.map((p) => [p[0], p[1]]), perH: (p1[1] - p0[1]) / top, wallY: lv[1] };
       out.level = { h: +h.toPrecision(12), text: txt, box: hit ? [Math.round(hit.x), Math.round(hit.y), Math.round(hit.w), Math.round(hit.h)] : null, y: Math.round(lv[1] * 10) / 10 };
     } else Q3.levelHit = null;
+    // ((2.0.0, item 29) what a model of the CAD tool draws over itself: the face of its cut)
+    if (Md.overlay) { try { const r = Md.overlay(g, P3, { ink, bg, dark }); if (r) out.cad = r; } catch (e) { /* (a drawing over the model only) */ } }
     return out;
   }
   // the box of the 3D graph for a model (its data, as from the engine for surfaces)
@@ -26823,6 +26855,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function cadApi() {
     return { el, tr, trf, tapButton, panel, closePanel, toast, store, groupText, toDisplay, toInternal, commit, proGate, hasPro, engineOpts, Bridge,
       pickCad, saveTableCsv, keepLine: addToolLine, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
+      // ((2.0.0, item 29) a mesh of the tool in the 3D view, as a solid of "Shapes"; the gate of the tool was passed when it opened)
+      view3d: (link) => openSolid3d(Object.assign({ gated: true }, link)), colors: modelColors, redraw3d: () => requestDraw3d(), turning: () => !!Q3.turning,
       toMemoTable: async (head, rows, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' }); } };
   }
   function openCAD(arg) {

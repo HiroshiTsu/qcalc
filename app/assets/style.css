@@ -1400,7 +1400,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 /* the tools of a graph: their buttons side by side, the opened box below them */
 .tools { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 8px 0 4px; }
 .tools .area-wrap { display: contents; }
-.tools .area-toggle { order: 1; }
+.tools .area-toggle { order: 1; max-width: 100%; white-space: normal; text-align: start; } /* ((2.0.0) German at text 200 %: “Volumen und Oberfläche ▾” was wider than the screen) */
 .tools .area-box { order: 2; flex: 1 0 100%; margin-top: 0; min-width: 0; }
 /* takes one equation away */
 .cf-eq-del { flex: 0 0 auto; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface-2); color: var(--muted); font-size: 16px; line-height: 1; }
@@ -3478,3 +3478,21 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .cad-wrap { position: relative; width: 100%; height: min(60vh, 520px); min-height: 240px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--plot-bg); }
 .cad-cv { display: block; width: 100%; height: 100%; touch-action: none; }
 .cad-acts { padding: 8px 0; justify-content: flex-start; }
+/* (2.0.0, item 29) the cut of a model of the CAD tool in the 3D view: the switch, the axis, the slider and the area of the cut */
+.cut-row[hidden] { display: none; }
+.cut-row .cut-btn { position: relative; padding-left: 50px; }
+.cut-row .cut-btn::before { content: ""; position: absolute; left: 12px; top: 50%; width: 30px; height: 18px; margin-top: -9px; border-radius: 9px; background: var(--muted); }
+.cut-row .cut-btn::after { content: ""; position: absolute; left: 14px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 7px; background: var(--surface); }
+.cut-row .cut-btn.on { border-color: var(--accent); }
+.cut-row .cut-btn.on::before { background: var(--accent); }
+.cut-row .cut-btn.on::after { left: 26px; background: var(--accent-text); }
+.cut-row .cut-axes { display: flex; gap: 6px; }
+.cut-row .cut-ax { min-width: 48px; font-style: italic; }
+.cut-row .cut-ax.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.cut-row .cut-slide { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
+.cut-row .cut-slide input[type="range"] { flex: 1 1 140px; min-width: 100px; min-height: 48px; }
+.cut-row .cut-v { overflow-wrap: anywhere; }
+.cut-row .cut-out { flex-basis: 100%; overflow-wrap: anywhere; }
+.cut-row .cut-out[hidden] { display: none; }
+.cad-simp, .cad-shape { overflow-wrap: anywhere; }
+.cut-row .cut-flip { min-width: 48px; }

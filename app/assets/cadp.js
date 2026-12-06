@@ -395,12 +395,42 @@ function CADP() {
   }
 
   // ------------------------------------------------------------ what a mesh measures
-  // closed: every edge between exactly two triangles, taken once each way (the triangles turned the same way)
-  function analyze(pos) {
-    const n = pos.length / 9;
-    let area = 0, vol = 0, cx = 0, cy = 0, cz = 0;
+  // The corners joined into vertices by position (a tolerance of 1e-6 of the size of the box), with a hash table of typed arrays: a
+  // million triangles in a few tens of MB. verts: x, y, z of each vertex; idx: the vertex of each corner; box.
+  function boxOf(V, n3) {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-    for (let k = 0; k < pos.length; k += 3) { const x = pos[k], y = pos[k + 1], z = pos[k + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    for (let k = 0; k < n3; k += 3) { const x = V[k], y = V[k + 1], z = V[k + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    return [x0, x1, y0, y1, z0, z1];
+  }
+  const hash3 = (a, b, c) => Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791);
+  function weld(pos) {
+    const nc = pos.length / 3, box = boxOf(pos, pos.length), [x0, x1, y0, y1, z0, z1] = box;
+    const size = Math.max(x1 - x0, y1 - y0, z1 - z0), tol = size > 0 ? size * 1e-6 : 1e-12, inv = 1 / tol;
+    const cap = 1 << Math.max(10, Math.ceil(Math.log2(nc * 1.5 + 1))), mask = cap - 1, tab = new Int32Array(cap).fill(-1);
+    const first = new Int32Array(nc), idx = new Uint32Array(nc);
+    const q = (k, o, lo) => Math.round((pos[k * 3 + o] - lo) * inv);
+    let m = 0;
+    for (let k = 0; k < nc; k++) {
+      const ix = q(k, 0, x0), iy = q(k, 1, y0), iz = q(k, 2, z0);
+      let h = hash3(ix, iy, iz) & mask;
+      for (;;) {
+        const v = tab[h];
+        if (v < 0) { tab[h] = m; first[m] = k; idx[k] = m; m++; break; }
+        const f = first[v];
+        if (q(f, 0, x0) === ix && q(f, 1, y0) === iy && q(f, 2, z0) === iz) { idx[k] = v; break; }
+        h = (h + 1) & mask;
+      }
+    }
+    const verts = new Float32Array(m * 3);
+    for (let v = 0; v < m; v++) { const f = first[v] * 3; verts[v * 3] = pos[f]; verts[v * 3 + 1] = pos[f + 1]; verts[v * 3 + 2] = pos[f + 2]; }
+    return { verts, idx, m, box, tol };
+  }
+  // size, surface, volume (closed: every edge between exactly two triangles, taken once each way), centroid; the edges by sorting
+  // their keys (no map of a million edges)
+  function analyze(pos, W) {
+    W = W || weld(pos);
+    const n = pos.length / 9, [x0, x1, y0, y1, z0, z1] = W.box;
+    let area = 0, vol = 0, cx = 0, cy = 0, cz = 0;
     // (the volume about the centre of the box: fewer digits lost far from the origin)
     const ox = (x0 + x1) / 2, oy = (y0 + y1) / 2, oz = (z0 + z1) / 2;
     for (let t = 0; t < n; t++) {
@@ -413,55 +443,183 @@ function CADP() {
     }
     vol /= 6;
     const c = vol ? [cx / (24 * vol) + ox, cy / (24 * vol) + oy, cz / (24 * vol) + oz] : null;
-    // the edges: vertices joined by position (a tolerance of 1e-6 of the size of the box)
-    const tol = Math.max(x1 - x0, y1 - y0, z1 - z0) * 1e-6 || 1e-12, key = (k) => Math.round(pos[k] / tol) + ',' + Math.round(pos[k + 1] / tol) + ',' + Math.round(pos[k + 2] / tol);
-    const ids = new Map(), vid = new Int32Array(n * 3);
-    for (let k = 0; k < n * 3; k++) { const s = key(k * 3); let id = ids.get(s); if (id === undefined) { id = ids.size; ids.set(s, id); } vid[k] = id; }
-    const E = new Map();
-    let bad = 0, degen = 0;
+    const I = W.idx, M = W.m, keys = new Float64Array(n * 3);
+    let ne = 0, degen = 0;
     for (let t = 0; t < n; t++) {
-      const a = vid[t * 3], b = vid[t * 3 + 1], q = vid[t * 3 + 2];
-      if (a === b || b === q || a === q) { degen++; continue; }
-      for (const [u, v] of [[a, b], [b, q], [q, a]]) { const k2 = u < v ? u * 4294967296 + v : v * 4294967296 + u, d = u < v ? 1 : -1; const e = E.get(k2); if (!e) E.set(k2, [d, 1]); else { e[0] += d; e[1]++; } }
+      const a = I[t * 3], b = I[t * 3 + 1], d = I[t * 3 + 2];
+      if (a === b || b === d || a === d) { degen++; continue; }
+      keys[ne++] = a < b ? (a * M + b) * 2 : (b * M + a) * 2 + 1;
+      keys[ne++] = b < d ? (b * M + d) * 2 : (d * M + b) * 2 + 1;
+      keys[ne++] = d < a ? (d * M + a) * 2 : (a * M + d) * 2 + 1;
     }
-    let open = 0, flipped = 0;
-    for (const [, e] of E) { if (e[1] !== 2) { if (e[1] === 1) open++; else bad++; } else if (e[0] !== 0) flipped++; }
-    const closed = open === 0 && bad === 0 && flipped === 0 && E.size > 0;
-    return { tris: n, verts: ids.size, area, vol: Math.abs(vol), volSign: Math.sign(vol), centroid: c, box: [x0, x1, y0, y1, z0, z1], closed, open, bad, flipped, degen, edges: E.size };
+    const K = keys.subarray(0, ne).sort();
+    let open = 0, bad = 0, flipped = 0, edges = 0;
+    for (let i = 0; i < ne;) {
+      const e = Math.floor(K[i] / 2);
+      let j = i, s = 0;
+      while (j < ne && Math.floor(K[j] / 2) === e) { s += K[j] % 2 === 0 ? 1 : -1; j++; }
+      const cnt = j - i;
+      edges++;
+      if (cnt === 1) open++; else if (cnt > 2) bad++; else if (s !== 0) flipped++;
+      i = j;
+    }
+    const closed = open === 0 && bad === 0 && flipped === 0 && edges > 0;
+    return { tris: n, verts: M, area, vol: Math.abs(vol), volSign: Math.sign(vol), centroid: c, box: W.box, closed, open, bad, flipped, degen, edges };
   }
-  // the cut at height z: the segments where the triangles cross the plane, joined into loops; the area of the cut (inside: signed sum)
-  function section(pos, z) {
+  // a mesh with fewer triangles for the screen, by joining the vertices in each cell of a grid (vertex clustering); the vertex kept for a
+  // cell is the one nearest the mean of its vertices, so every vertex shown is a vertex of the file (measured exactly). Returns the mesh
+  // as it is when it has no more than target triangles.
+  function simplify(W, target, area) {
+    const I = W.idx, n = I.length / 3;
+    if (n <= target) return { verts: W.verts, idx: I, m: W.m, simplified: false, cell: 0 };
+    const b = W.box, size = Math.max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) || 1;
+    let s = Math.sqrt((area || size * size) / (target * 0.45)) || size / 100, r = null;
+    for (let tries = 0; tries < 12; tries++) {
+      r = cluster(W, s);
+      if (r.idx.length / 3 <= target) break;
+      s *= 1.25;
+    }
+    return r;
+  }
+  function cluster(W, s) {
+    const V = W.verts, I = W.idx, m = W.m, n = I.length / 3, b = W.box, inv = 1 / s;
+    const cap = 1 << Math.max(10, Math.ceil(Math.log2(m * 1.5 + 1))), mask = cap - 1, tab = new Int32Array(cap).fill(-1);
+    const cid = new Int32Array(m), firstV = new Int32Array(m);
+    const q = (v, o) => Math.floor((V[v * 3 + o] - b[o * 2]) * inv);
+    let C = 0;
+    for (let v = 0; v < m; v++) {
+      const ix = q(v, 0), iy = q(v, 1), iz = q(v, 2);
+      let h = hash3(ix, iy, iz) & mask;
+      for (;;) {
+        const c = tab[h];
+        if (c < 0) { tab[h] = C; firstV[C] = v; cid[v] = C; C++; break; }
+        const f = firstV[c];
+        if (q(f, 0) === ix && q(f, 1) === iy && q(f, 2) === iz) { cid[v] = c; break; }
+        h = (h + 1) & mask;
+      }
+    }
+    const sum = new Float64Array(C * 3), cnt = new Uint32Array(C);
+    for (let v = 0; v < m; v++) { const c = cid[v]; sum[c * 3] += V[v * 3]; sum[c * 3 + 1] += V[v * 3 + 1]; sum[c * 3 + 2] += V[v * 3 + 2]; cnt[c]++; }
+    const best = new Float64Array(C).fill(Infinity), rep = new Int32Array(C);
+    for (let v = 0; v < m; v++) {
+      const c = cid[v], k = cnt[c], d = (V[v * 3] - sum[c * 3] / k) ** 2 + (V[v * 3 + 1] - sum[c * 3 + 1] / k) ** 2 + (V[v * 3 + 2] - sum[c * 3 + 2] / k) ** 2;
+      if (d < best[c]) { best[c] = d; rep[c] = v; }
+    }
+    const out = new Uint32Array(n * 3), nid = new Int32Array(C).fill(-1);
+    let nt = 0, k = 0;
+    for (let t = 0; t < n; t++) {
+      const a = cid[I[t * 3]], bb = cid[I[t * 3 + 1]], c = cid[I[t * 3 + 2]];
+      if (a === bb || bb === c || a === c) continue;
+      for (const x of [a, bb, c]) { if (nid[x] < 0) nid[x] = k++; out[nt * 3 + (x === a ? 0 : x === bb ? 1 : 2)] = nid[x]; }
+      nt++;
+    }
+    const verts = new Float32Array(k * 3), src = new Int32Array(k);
+    for (let c = 0; c < C; c++) { const j = nid[c]; if (j < 0) continue; const v = rep[c]; verts[j * 3] = V[v * 3]; verts[j * 3 + 1] = V[v * 3 + 1]; verts[j * 3 + 2] = V[v * 3 + 2]; src[j] = v; }
+    return { verts, idx: out.slice(0, nt * 3), m: k, src, simplified: true, cell: s };
+  }
+  // the mesh for the screen: 11 numbers for each vertex (x, y, z, the normal, r, g, b to be filled by the page, and NaN, NaN for no lines
+  // of a grid), the normals smooth across the faces that meet at less than 40° and split at sharper edges (the edges of a part stay sharp)
+  function display(D) {
+    const V = D.verts, I = D.idx, n = I.length / 3, m = D.m, MV = 11, cosT = Math.cos(40 * Math.PI / 180);
+    const fn = new Float32Array(n * 3), fa = new Float32Array(n);
+    for (let t = 0; t < n; t++) {
+      const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+      const ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], wx = V[c] - V[a], wy = V[c + 1] - V[a + 1], wz = V[c + 2] - V[a + 2];
+      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, L = Math.hypot(nx, ny, nz);
+      fa[t] = L / 2;
+      if (L > 0) { fn[t * 3] = nx / L; fn[t * 3 + 1] = ny / L; fn[t * 3 + 2] = nz / L; }
+    }
+    const start = new Uint32Array(m + 1);
+    for (let k = 0; k < n * 3; k++) start[I[k] + 1]++;
+    for (let v = 0; v < m; v++) start[v + 1] += start[v];
+    const fill = start.slice(0, m), faces = new Uint32Array(n * 3);
+    for (let k = 0; k < n * 3; k++) faces[fill[I[k]]++] = k; // (the corner: face k / 3, slot k % 3)
+    let cap = Math.max(1024, Math.ceil(m * 1.3)), out = new Float32Array(cap * MV), no = 0;
+    const tri = new Uint32Array(n * 3), mine = [];
+    for (let v = 0; v < m; v++) {
+      mine.length = 0;
+      for (let p = start[v]; p < start[v + 1]; p++) {
+        const k = faces[p], f = (k / 3) | 0;
+        let sx = 0, sy = 0, sz = 0;
+        for (let p2 = start[v]; p2 < start[v + 1]; p2++) {
+          const g = (faces[p2] / 3) | 0, d = fn[f * 3] * fn[g * 3] + fn[f * 3 + 1] * fn[g * 3 + 1] + fn[f * 3 + 2] * fn[g * 3 + 2];
+          if (g === f || d >= cosT) { sx += fn[g * 3] * fa[g]; sy += fn[g * 3 + 1] * fa[g]; sz += fn[g * 3 + 2] * fa[g]; }
+        }
+        let L = Math.hypot(sx, sy, sz);
+        if (!(L > 0)) { sx = fn[f * 3]; sy = fn[f * 3 + 1]; sz = fn[f * 3 + 2]; L = Math.hypot(sx, sy, sz); if (!(L > 0)) { sx = 0; sy = 0; sz = 1; L = 1; } }
+        sx /= L; sy /= L; sz /= L;
+        let id = -1;
+        for (const j of mine) { const o = j * MV; if (out[o + 3] * sx + out[o + 4] * sy + out[o + 5] * sz > 0.9995) { id = j; break; } }
+        if (id < 0) {
+          if (no >= cap) { cap = Math.ceil(cap * 1.5); const b2 = new Float32Array(cap * MV); b2.set(out); out = b2; }
+          id = no++;
+          const o = id * MV;
+          out[o] = V[v * 3]; out[o + 1] = V[v * 3 + 1]; out[o + 2] = V[v * 3 + 2]; out[o + 3] = sx; out[o + 4] = sy; out[o + 5] = sz; out[o + 9] = NaN; out[o + 10] = NaN;
+          mine.push(id);
+        }
+        tri[k] = id;
+      }
+    }
+    return { v: out.slice(0, no * MV), t: tri, n: no };
+  }
+  // the cut by the plane where the coordinate axis (0 x, 1 y, 2 z) is c: the segments where the triangles cross it, joined into loops in
+  // the plane's two coordinates (z: x, y; x: y, z; y: z, x), each turned with the inside on its left; the area (the signed sum: holes
+  // taken away) and the length around. Triangles as positions (pos, 9 a triangle) or as W (verts, idx, and stride: the numbers of a
+  // vertex, 3 or the 11 of a mesh for the screen). A loop that does not close
+  // (an open mesh) is counted in open.
+  function section(pos, c, axis, W) {
+    const ax = axis === 0 || axis === 1 ? axis : 2, ua = (ax + 1) % 3, wa = (ax + 2) % 3;
+    const V = W ? W.verts : pos, I = W ? W.idx : null, nt = W ? W.idx.length / 3 : pos.length / 9, st = (W && W.stride) || 3;
+    const at = (k) => (I ? I[k] : k) * st;
     const segs = [];
-    for (let t = 0; t < pos.length; t += 9) {
-      const P = [[pos[t], pos[t + 1], pos[t + 2]], [pos[t + 3], pos[t + 4], pos[t + 5]], [pos[t + 6], pos[t + 7], pos[t + 8]]], pts = [];
+    let lo = Infinity, hi = -Infinity;
+    for (let t = 0; t < nt; t++) {
+      const o = [at(t * 3), at(t * 3 + 1), at(t * 3 + 2)], pts = [];
       for (let k = 0; k < 3; k++) {
-        const a = P[k], b = P[(k + 1) % 3], da = a[2] - z, db = b[2] - z;
-        if ((da < 0 && db >= 0) || (da >= 0 && db < 0)) { const f = da / (da - db); pts.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }
+        // (each edge from the same end, so that the two triangles of an edge give the same point)
+        let a = o[k], b = o[(k + 1) % 3];
+        if (V[a + ax] > V[b + ax] || (V[a + ax] === V[b + ax] && a > b)) { const x = a; a = b; b = x; }
+        const da = V[a + ax] - c, db = V[b + ax] - c;
+        if (da < 0 && db >= 0) { const f = da / (da - db); pts.push([V[a + ua] + (V[b + ua] - V[a + ua]) * f, V[a + wa] + (V[b + wa] - V[a + wa]) * f]); }
       }
       if (pts.length === 2) {
-        // (turned so that the inside is on the left, from the normal of the triangle)
-        const ux = P[1][0] - P[0][0], uy = P[1][1] - P[0][1], uz = P[1][2] - P[0][2], wx = P[2][0] - P[0][0], wy = P[2][1] - P[0][1], wz = P[2][2] - P[0][2];
-        const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz;
-        const dx = pts[1][0] - pts[0][0], dy = pts[1][1] - pts[0][1];
-        segs.push(dx * ny - dy * nx > 0 ? [pts[1], pts[0]] : [pts[0], pts[1]]);
+        const P0 = o[0], P1 = o[1], P2 = o[2];
+        const ux = V[P1] - V[P0], uy = V[P1 + 1] - V[P0 + 1], uz = V[P1 + 2] - V[P0 + 2], wx = V[P2] - V[P0], wy = V[P2 + 1] - V[P0 + 1], wz = V[P2 + 2] - V[P0 + 2];
+        const N = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx], nu = N[ua], nw = N[wa];
+        const du = pts[1][0] - pts[0][0], dw = pts[1][1] - pts[0][1];
+        segs.push(du * nw - dw * nu > 0 ? [pts[1], pts[0]] : [pts[0], pts[1]]);
+        for (const p of pts) { if (p[0] < lo) lo = p[0]; if (p[0] > hi) hi = p[0]; if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
       }
     }
-    // the loops: end to start, by position
-    const tol = 1e-7, k = (p) => Math.round(p[0] / tol) + ',' + Math.round(p[1] / tol), start = new Map();
-    segs.forEach((s, i) => { const kk = k(s[0]); if (!start.has(kk)) start.set(kk, []); start.get(kk).push(i); });
+    // the loops: end to start, by position (a tolerance of 1e-9 of the size of the cut)
+    const tol = Math.max(1e-12, (hi - lo) * 1e-9 || 1e-12), key = (p) => Math.round(p[0] / tol) + ',' + Math.round(p[1] / tol), starts = new Map();
+    segs.forEach((s, i) => { const kk = key(s[0]); const l = starts.get(kk); if (l) l.push(i); else starts.set(kk, [i]); });
     const used = new Uint8Array(segs.length), loops = [];
+    let open = 0;
     for (let i = 0; i < segs.length; i++) {
       if (used[i]) continue;
-      const loop = [segs[i][0]]; let cur = i, guard = 0;
+      const loop = [segs[i][0]], k0 = key(segs[i][0]);
+      let cur = i, guard = 0, shut = false;
       while (cur >= 0 && !used[cur] && guard++ < segs.length + 2) {
         used[cur] = 1; const e = segs[cur][1]; loop.push(e);
-        const cand = (start.get(k(e)) || []).find((j) => !used[j]); cur = cand === undefined ? -1 : cand;
+        if (key(e) === k0) { shut = true; break; }
+        const l = starts.get(key(e)), cand = l ? l.find((j) => !used[j]) : undefined;
+        cur = cand === undefined ? -1 : cand;
       }
-      if (loop.length > 2) loops.push(loop);
+      if (!shut) open++;
+      if (loop.length > 2) { loop.shut = shut; loops.push(loop); }
     }
     let area = 0, per = 0;
     for (const L of loops) { let a = 0; for (let j = 0; j + 1 < L.length; j++) { a += L[j][0] * L[j + 1][1] - L[j + 1][0] * L[j][1]; per += Math.hypot(L[j + 1][0] - L[j][0], L[j + 1][1] - L[j][1]); } area += a / 2; }
-    return { loops, area: Math.abs(area), per, segs: segs.length };
+    return { loops: loops.map((L) => ({ pts: L, shut: L.shut })), area: Math.abs(area), per, segs: segs.length, open, axis: ax, c };
+  }
+  // a mesh read, made ready: joined, measured, and its mesh for the screen (no more than target triangles), with a coarser one (lo, no
+  // more than loTarget) for the frames while it is turned when the first has many more
+  function prep3d(doc, target, loTarget) {
+    const W = weld(doc.pos), a = analyze(doc.pos, W), D = simplify(W, target || 40000, a.area), disp = display(D), shown = D.idx.length / 3;
+    const lo = loTarget && shown > loTarget * 1.3 ? simplify(W, loTarget, a.area) : null;
+    return { kind: '3d', format: doc.format, tris: doc.tris, binary: doc.binary, groups: doc.groups, stats: a, disp, shown, simplified: D.simplified, cell: D.cell,
+      dispLo: lo ? display(lo) : null, shownLo: lo ? lo.idx.length / 3 : 0, W };
   }
   // the kind of a file from its name and its first bytes
   function kindOf(name, bytes) {
@@ -487,6 +645,6 @@ function CADP() {
     if (k === 'ply') return ply(bytes);
     throw err('kind', k);
   }
-  return { read, kindOf, dxf, stl, obj, ply, analyze, section, decodeText, LIM };
+  return { read, kindOf, dxf, stl, obj, ply, weld, analyze, simplify, display, section, prep3d, decodeText, LIM };
 }
 if (typeof window !== 'undefined') window.CADP = CADP;
