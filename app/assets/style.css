@@ -3248,3 +3248,28 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-mat { white-space: pre; font-size: 13px; }
 .it-op { font-weight: 700; color: var(--accent); margin-top: 4px; }
 .it-ch-fill { fill: var(--accent-soft); stroke: var(--accent); stroke-width: .8; opacity: .8; }
+/* (item 19) reliability block diagrams, RAID blocks, IPv4 bits */
+.it-rel { display: block; max-width: none; font: 12px system-ui, sans-serif; }
+.it-rel-b { fill: var(--surface-2); stroke: var(--text); }
+.it-rel-l { stroke: var(--text); stroke-width: 1.4; }
+.it-rel-p { fill: var(--text); }
+.it-rel-t { fill: var(--text); }
+.it-rel-n { font-weight: 700; }
+.it-rel-k { fill: var(--accent); font-weight: 700; font-size: 11px; }
+.it-raid { display: block; font: 11px system-ui, sans-serif; }
+.it-raid-d { fill: var(--surface-2); stroke: var(--line); }
+.it-raid-m { fill: var(--accent-soft); stroke: var(--accent); }
+.it-raid-p { fill: #fff3e0; stroke: #ef6c00; }
+:root.dark .it-raid-p { fill: #3e2a12; }
+.it-raid-t { fill: var(--text); font-weight: 600; }
+.it-raid-h { fill: var(--muted); font-size: 10px; }
+.it-ipb { font: 12px/1.3 ui-monospace, "Roboto Mono", monospace; white-space: nowrap; letter-spacing: 0; }
+.it-ipn { color: var(--accent); font-weight: 700; }
+.it-iph { color: var(--text); }
+.it-ipd { color: var(--muted); }
+.it-tbl tr.it-ok td { background: #e8f5e9; }
+:root.dark .it-tbl tr.it-ok td { background: #1b3a1f; }
+.it-iprow { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.it-iprow:last-child { border-bottom: 0; }
+.it-iplbl { color: var(--muted); font-size: 13px; }
+.it-ipdec { font-weight: 600; }

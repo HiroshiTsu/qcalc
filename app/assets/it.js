@@ -4800,7 +4800,7 @@
   // Each tool of group 3 is in a file of its own (it-*.js), read when it is first opened, so that it.js stays as small as it is. The files
   // use the parts above (window.QIT.h) and a tool of modes: chips on top, one form a mode with its fields, the answer at once (the steps
   // folded), the answer bar (copy, history, notes, table) and what was typed kept.
-  const EXT = { numrep: 'it-num.js', circuit: 'it-circ.js', coding: 'it-code.js', syntax: 'it-syn.js', algo: 'it-algo.js', prob: 'it-prob.js', linalg: 'it-la.js' };
+  const EXT = { numrep: 'it-num.js', circuit: 'it-circ.js', coding: 'it-code.js', syntax: 'it-syn.js', algo: 'it-algo.js', prob: 'it-prob.js', linalg: 'it-la.js', sysperf: 'it-sys.js' };
   const extLoading = {};
   function loadExt(file) {
     if (!extLoading[file]) extLoading[file] = new Promise((resolve, reject) => {
@@ -4922,7 +4922,7 @@
       if (!r) return;
       const ansEl = el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, r.ans instanceof Node ? r.ans : tidyEq(r.ans)), r.sub ? el('span', { class: 'it-ans-n', text: ' ' + tidyEq(r.sub) }) : '');
       const inputText = () => (m.input ? m.input(v) : m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => oneLine(v[f[0]] || '')).filter(Boolean).join(', '));
-      out.append(block(null, ansEl, answerBar({ tool: id, input: inputText, text: () => r.copy || ansEl.textContent.replace(/\s+/g, ' ').trim(), answer: () => r.answer || ansEl.textContent.replace(/\s+/g, ' ').trim(),
+      out.append(block(null, ansEl, answerBar({ tool: id, input: inputText, text: () => r.copy || ansEl.textContent.replace(/\s+/g, ' ').trim(), answer: () => tidyEq(r.answer || ansEl.textContent.replace(/\s+/g, ' ').trim()),
         state: () => ({ m: m.k, v }), memo: r.memo ? () => r.memo : undefined, table: r.table ? () => r.table : undefined, title: m.label })));
       if (r.note) out.append(el('div', { class: 'it-note', text: tidyEq(r.note) }));
       if (r.steps && r.steps.length) out.append(stepsFold(r.steps, r.stepsTitle));
