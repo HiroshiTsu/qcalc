@@ -1,6 +1,9 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 5) the table of values: too large
+    "Too large to work out": "Terlalu besar untuk dihitung",
+    "(“…”: {0} rows too large to work out)": "(“…”: {0} baris terlalu besar untuk dihitung)",
     // (2.0.0, group 1, item 7) PCM
     "PCM: the amount of data of sound": "PCM: jumlah data suara",
     "Sampling frequency fs": "Frekuensi sampling fs",

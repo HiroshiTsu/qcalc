@@ -6282,10 +6282,16 @@
   // a value of f: { shown, copy, num } (shown as in the history: ≈ for an approximation; num for the graph and the statistics), or
   // { none: true } when there is no real value there
   async function vtValue(f, x) {
-    const r = await Bridge.send('calc', { expr: `(${f}) where x = (${x})`, opts: engineOpts(), timeout: 4000 });
+    const ask = () => Bridge.send('calc', { expr: `(${f}) where x = (${x})`, opts: engineOpts(), timeout: 4000 });
+    let r = await ask();
+    // ((2.0.0, the review of 12-06, 5) after a row that took too long the engine starts again: the next row had no answer and showed "no
+    // real value"; it is asked again a little later)
+    for (let k = 0; k < 3 && r && !r.ok && !r.timeout && r.error && !(r.messages || []).length; k++) { await new Promise((res) => setTimeout(res, 400 * (k + 1))); r = await ask(); }
     const msgs = (r && r.messages) || [];
     const t = r && r.ok ? String(r.result || '') : '';
     if (r && r.timeout) return { none: true, slow: true }; // ((2.0.0, 0-C) "…": it took too long, not "—" (no real value))
+    // ((2.0.0, the review of 12-06, 5) the engine gave the expression back (3^1000000000, "Floating point overflow"): too large, "…" too)
+    if (t && (msgs.some((m) => /overflow/i.test(m.text || '')) || /\^\(?[−-]?\d{5,}/.test(t.split(/ [≈=] /).pop()))) return { none: true, slow: true, big: true };
     if (!t || msgs.some((m) => m.type === 'error' || /division by zero|undefined/i.test(m.text || '')) || /∞|undefined|nan|\/ 0\b/i.test(t) ||
       /(^|[^\p{L}_])i($|[^\p{L}_])/u.test(t) || /(^|[^\p{L}_])x($|[^\p{L}_])/u.test(t)) return { none: true };
     const shown = resultText(r).replace(/^= /, '');
@@ -6380,13 +6386,14 @@
           if (!live()) return;
           const row = { x: X.xs[i], x0: X.exact ? X.xs[i] : String(xNum), xNum, xCopy, v };
           p.rows.push(row);
-          const slowT = tr('It took too long, so it was stopped', '時間がかかるので止めました');
+          const slowT = v.big ? tr('Too large to work out', '大きすぎて計算できません') : tr('It took too long, so it was stopped', '時間がかかるので止めました');
           tbody.append(el('tr', {}, el('td', { text: xShown }),
             v.slow ? el('td', { class: 'vt-none vt-slow', text: '…', title: slowT, 'aria-label': slowT })
               : v.none ? el('td', { class: 'vt-none', text: '—', title: tr('no real value', '実数の値なし'), 'aria-label': tr('no real value', '実数の値なし') }) : el('td', { text: v.shown })));
         }
-        const slow = p.rows.filter((r) => r.v.slow).length;
-        status.textContent = trf('{0} rows', '{0} 行', X.xs.length) + (slow ? tr(' ', '') + trf('(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は時間がかかるので止めました）', slow) : '');
+        const slow = p.rows.filter((r) => r.v.slow && !r.v.big).length, big = p.rows.filter((r) => r.v.big).length;
+        status.textContent = trf('{0} rows', '{0} 行', X.xs.length) + (slow ? tr(' ', '') + trf('(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は時間がかかるので止めました）', slow) : '') +
+          (big ? tr(' ', '') + trf('(“…”: {0} rows too large to work out)', '（「…」の {0} 行は大きすぎて計算できません）', big) : '');
         btns.hidden = false;
       }, 350);
       p.run = run;

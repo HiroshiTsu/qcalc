@@ -1,6 +1,6 @@
 // QCalc 2.0.0 (0-C, the review of 12-06): the table of values
-//   VTB01 x^(10^9) from 1 to 3: x = 1 → 1; x = 2 takes too long: "…" (said "時間がかかるので止めました"), not "—" (no real value); the
-//         status says how many rows were stopped
+//   VTB01 x^(10^9) from 1 to 3: x = 1 → 1; x = 2 takes too long: "…" (said "時間がかかるので止めました"), not "—" (no real value); x = 3, which
+//         the engine gives back as 3^1000000000 (the review of 12-06, 5): "…" (said "大きすぎて計算できません"); the status says how many of each
 //   VTB02 x*y: "x だけの式にしてください", no rows (until then each row "—" or a value with y); sin(x)·e^x and 2x + 1 still make their tables
 //   VTB--  no page errors
 // Usage: node test-vtable200.js <url>
@@ -63,8 +63,8 @@ async function open(browser, o) {
   await H.set('f', 'x^(10^9)'); await H.set('a', '1'); await H.set('b', '3'); await H.set('step', '1');
   await sleep(500);
   const t1 = await H.table();
-  check('VTB01', 'x^(10^9), 1 to 3: 1, then "…" (時間がかかるので止めました) for 2 (3: what the engine gives at once); the status says so', t1.rows.length === 3 && t1.rows[0][1] === '1' && t1.rows[1][1] === '時間がかかるので止めました'
-    && /^3 行（「…」の \d 行は時間がかかるので止めました）$/.test(t1.status) && !t1.rows.some((r) => r[1] === '実数の値なし'), t1);
+  check('VTB01', 'x^(10^9), 1 to 3: 1, then "…" for 2 (時間がかかるので止めました) and for 3 (大きすぎて計算できません, not 3^1000000000); the status says so', t1.rows.length === 3 && t1.rows[0][1] === '1' && /^(時間がかかるので止めました|大きすぎて計算できません)$/.test(t1.rows[1][1]) && t1.rows[2][1] === '大きすぎて計算できません'
+    && /^3 行(（「…」の 1 行は時間がかかるので止めました）)?（「…」の [12] 行は大きすぎて計算できません）$/.test(t1.status) && !t1.rows.some((r) => r[1] === '実数の値なし' || /\^/.test(r[1])), t1);
   const cells = await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .vt-tbl tbody td.vt-slow')).map((c) => c.textContent));
   // VTB02
   await H.set('f', 'x*y'); await sleep(800);

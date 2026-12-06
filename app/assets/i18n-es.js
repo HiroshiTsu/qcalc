@@ -13,6 +13,9 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 5) the table of values: too large
+    "Too large to work out": "Demasiado grande para calcularlo",
+    "(“…”: {0} rows too large to work out)": "(«…»: {0} filas demasiado grandes para calcularlas)",
     // (2.0.0, group 1, item 7) PCM
     "PCM: the amount of data of sound": "PCM: la cantidad de datos del sonido",
     "Sampling frequency fs": "Frecuencia de muestreo fs",

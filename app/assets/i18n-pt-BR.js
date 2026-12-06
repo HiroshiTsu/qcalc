@@ -1,6 +1,9 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 5) the table of values: too large
+    "Too large to work out": "Grande demais para calcular",
+    "(“…”: {0} rows too large to work out)": "(“…”: {0} linhas grandes demais para calcular)",
     // (2.0.0, group 1, item 7) PCM
     "PCM: the amount of data of sound": "PCM: a quantidade de dados do som",
     "Sampling frequency fs": "Frequência de amostragem fs",

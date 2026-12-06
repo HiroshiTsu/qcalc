@@ -2,6 +2,9 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 5) the table of values: too large
+    "Too large to work out": "太大，無法計算",
+    "(“…”: {0} rows too large to work out)": "（「…」的 {0} 列太大，無法計算）",
     // (2.0.0, group 1, item 7) PCM
     "PCM: the amount of data of sound": "PCM（聲音的資料量）",
     "Sampling frequency fs": "取樣頻率 fs",

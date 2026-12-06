@@ -1,6 +1,9 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 5) the table of values: too large
+    "Too large to work out": "Troppo grande da calcolare",
+    "(“…”: {0} rows too large to work out)": "(«…»: {0} righe troppo grandi da calcolare)",
     // (2.0.0, group 1, item 7) PCM
     "PCM: the amount of data of sound": "PCM: la quantità di dati del suono",
     "Sampling frequency fs": "Frequenza di campionamento fs",

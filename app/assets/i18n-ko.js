@@ -1,6 +1,9 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 5) the table of values: too large
+    "Too large to work out": "너무 커서 계산할 수 없습니다",
+    "(“…”: {0} rows too large to work out)": "(‘…’인 {0}행은 너무 커서 계산할 수 없습니다)",
     // (2.0.0, group 1, item 7) PCM
     "PCM: the amount of data of sound": "PCM(소리의 데이터양)",
     "Sampling frequency fs": "표본화 주파수 fs",
