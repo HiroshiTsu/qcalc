@@ -3190,3 +3190,13 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-tm-edge.bad { stroke: var(--danger); stroke-dasharray: none; stroke-width: 2; }
 .it-tm-n { fill: var(--muted); font-size: 10px; }
 .it-tbl tr.it-bad-r td { color: var(--danger); font-weight: 600; }
+/* (item 14) the Huffman tree, monospace blocks (the long division of CRC), parity tables */
+.it-htree { display: block; font: 12px system-ui, sans-serif; }
+.it-ht-e { stroke: var(--muted); stroke-width: 1.4; }
+.it-ht-b { fill: var(--accent); font-weight: 700; font-size: 12px; }
+.it-ht-n { fill: var(--surface-2); stroke: var(--line); }
+.it-ht-l { fill: var(--accent-soft); stroke: var(--accent); }
+.it-ht-k { fill: var(--text); font-weight: 700; }
+.it-ht-w { fill: var(--muted); font-size: 10px; }
+.it-mono { margin: 4px 0; padding: 8px 10px; max-width: 100%; overflow: auto; border-radius: 8px; background: var(--surface-2); color: var(--text); font: 13px/1.35 ui-monospace, "Roboto Mono", monospace; white-space: pre; }
+.it-partbl tr.it-par-row td, .it-partbl td:last-child { background: var(--accent-soft); font-weight: 600; }
