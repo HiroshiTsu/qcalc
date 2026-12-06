@@ -945,6 +945,7 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 :step: Apri [[IT math: the index]] in [[Tools]] (o Impara → Matematica dell'informatica).
 :step: Cerca una parola (sottorete, Bayes, Huffman) o apri un campo.
 :step: Tocca uno strumento per calcolare, una scheda per leggere la matematica, o una serie di esercizi da risolvere con il controllo del motore.
+:shot: itindex | L’indice della matematica dell’informatica: i campi con strumenti, schede ed esercizi
 :tip: Gli esercizi di informatica (basi, complemento a due, probabilità, disponibilità, sottoreti, M/M/1) hanno tre livelli e si possono stampare per una classe con QCalc Pro ([Esercizi](#practice)).
 
 ## sets | Insiemi e diagrammi di Venn
@@ -981,6 +982,7 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 :step: Leggi Accettata o Rifiutata, e la tabella dei passi.
 :example: L'esempio “numero di 1 multiplo di 3” accetta 1011 (tre 1): a → b → b → c → a, Accettata.
 :tip: Esempio di lavoro “Schermata di accesso”: stati idle, try1, again, try2, locked, home ed eventi login, ok, fail, timeout, logout. L'esecuzione login fail login ok logout finisce in idle (rifiutata: accetta solo home), e la verifica della specifica mostra le celle vuote e che da locked non si esce, un punto da decidere nella progettazione.
+:shot: automata | La schermata di accesso come automa a stati finiti (l’esempio di lavoro)
 :tip: [[Check of the specification]] elenca le transizioni mancanti e gli stati irraggiungibili; i test di transizione di stato percorrono ogni freccia una volta. L'automa si può scrivere come codice (Python, JavaScript, C, Java, Verilog).
 :mistake: In un DFA ogni stato ha bisogno di uno stato successivo per ogni simbolo; uno mancante fa rifiutare la stringa.
 
@@ -1169,6 +1171,7 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 :step: I valori compaiono sotto la vista; un tocco su uno mette la sua espressione nel campo di inserimento, lo tiene nella cronologia o lo copia.
 :step: Ogni valore viene aggiunto alla tabella, che si può copiare ([[Copy as a table]]), mettere nelle note come tabella o salvare come CSV (QCalc Pro).
 :example: Sulla piastra STEP di esempio, un tocco sulla parete del foro grande: diametro 22 mm, profondità 10 mm, area 2π × 11 × 10 = 220π ≈ 691,15 mm².
+:shot: cadstep | La piastra STEP di esempio: la parete del foro grande misurata
 :mistake: In una mesh (STL, OBJ, PLY) un foro tondo è fatto di tratti dritti: il suo diametro è quello del cerchio che passa per i suoi vertici, vicino a quello reale.
 
 ## cad-values | Valori di un modello
@@ -1225,6 +1228,7 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 :step: Alza il telefono e tocca + in cima (l'altezza).
 :step: Nello strumento, scegli il materiale: il volume e il peso si calcolano dalle misure arrotondate.
 :example: 62 × 41 × 35 cm: ≈ 89,0 L; se di legno (0,5 g/cm³) ≈ 44,5 kg.
+:shot: ar | Una scatola misurata con l’AR: misure, volume e peso in legno
 :mistake: Il peso è quello di un blocco pieno del materiale; una scatola con dentro aria o altre cose pesa meno.
 
 ## ar-accuracy | Precisione e consigli

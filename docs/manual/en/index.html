@@ -20,6 +20,7 @@ body.m-web { margin: 0 auto; max-width: 820px; padding: 24px 16px 48px; backgrou
 a { color: var(--accent); }
 .m-cover { display: flex; gap: 16px; align-items: center; }
 .m-cover img { width: 64px; height: 64px; border-radius: 16px; }
+.m-cover > div { min-width: 0; overflow-wrap: break-word; } /* ((2.0.0, group 6) a long title, as the German one with large text, wraps beside the icon) */
 .m-cover h1 { margin: 0; font-size: 1.8em; line-height: 1.2; }
 .m-subt, .m-ver { margin: 2px 0; color: var(--muted); }
 .m-bar { margin: 16px 0 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -30,6 +31,7 @@ a { color: var(--accent); }
 .m-langs a, .m-langs b { display: inline-block; padding: 8px 2px; }
 .manual-search { box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 14px; font: inherit; color: var(--text); background: var(--box); border: 1px solid var(--line); border-radius: 12px; }
 .m-none { color: var(--muted); }
+.m-doc { overflow-wrap: break-word; } /* ((2.0.0, group 6) a long word or number breaks at the edge of a narrow screen with large text) */
 .m-doc h2 { font-size: 1.45em; margin: 2em 0 .5em; padding-top: .5em; border-top: 2px solid var(--line); line-height: 1.3; }
 .m-doc h3 { font-size: 1.18em; margin: 1.6em 0 .4em; line-height: 1.35; }
 .m-doc h4 { font-size: 1.04em; margin: 1.2em 0 .3em; }
@@ -910,6 +912,7 @@ th { background: var(--box); }
 <h3>IT math: the index</h3>
 <p class="m-what"><span class="m-lbl">What it does</span> <b class="ui">IT math: the index</b> groups the tools by field (numbers, logic, algorithms, networks, management, AI…), each with its tools, the cards of its math (in Learn) and its practice problems.</p>
 <div class="m-steps"><div class="m-lbl">Steps</div><ol><li>Open <b class="ui">IT math: the index</b> in <b class="ui">Tools</b> (or Learn → IT math).</li><li>Search a word (subnet, Bayes, Huffman) or open a field.</li><li>Tap a tool to calculate, a card to read the math, or a practice set to answer problems that the engine checks.</li></ol></div>
+<figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/itindex.jpg" alt="The index of IT math: the fields with their tools, cards and practice problems" width="360"></div><figcaption>The index of IT math: the fields with their tools, cards and practice problems</figcaption></figure>
 <div class="m-box m-tip"><div class="m-lbl">Tip</div><p>The practice problems of IT (bases, two's complement, probability, availability, subnets, M/M/1) come in three levels and can be printed for a class with QCalc Pro (<a href="#practice">Practice problems</a>).</p></div>
 </section>
 <section class="m-sec" id="sets">
@@ -943,6 +946,7 @@ th { background: var(--box); }
 <div class="m-steps"><div class="m-lbl">Steps</div><ol><li>Open <b class="ui">Finite automata (DFA, NFA)</b> and write the transitions, one a line: <code>q0 1 q1</code> (with <code>start q0</code> and <code>accept q1</code>).</li><li>Type a string (symbols may be words between spaces) and press ▶ or step with ◀ ▶.</li><li>Read Accepted or Rejected, and the table of the steps.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Example</div><p>The example "1s a multiple of 3" accepts 1011 (three 1s): a → b → b → c → a, Accepted.</p></div>
 <div class="m-box m-tip"><div class="m-lbl">Tip</div><p>Work example "Login screen": states idle, try1, again, try2, locked, home and events login, ok, fail, timeout, logout. The run login fail login ok logout ends in idle (rejected: only home accepts), and the check of the specification shows the empty cells and that locked has no way out, a point to decide in the design.</p></div>
+<figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/automata.jpg" alt="The login screen as a finite automaton (the work example)" width="360"></div><figcaption>The login screen as a finite automaton (the work example)</figcaption></figure>
 <div class="m-box m-tip"><div class="m-lbl">Tip</div><p><b class="ui">Check of the specification</b> lists the missing transitions and the states that cannot be reached; the tests of state transition testing pass every arrow once. The automaton can be written as code (Python, JavaScript, C, Java, Verilog).</p></div>
 <div class="m-box m-mis"><div class="m-lbl">Common mistakes</div><ul><li>In a DFA every state needs one next state for each symbol; a missing one makes the string rejected.</li></ul></div>
 </section>
@@ -1142,6 +1146,7 @@ th { background: var(--box); }
 <p class="m-what"><span class="m-lbl">What it does</span> The chips choose what to measure: in a drawing the distance (snapped to ends, middles and centres), a circle or an arc, an angle, an area and a point; on a model the distance between vertices, an edge, a face, an angle and a point.</p>
 <div class="m-steps"><div class="m-lbl">Steps</div><ol><li>Choose a chip, then tap the points, the edge or the face.</li><li>The values show under the view; a tap on one puts its expression into the input field, keeps it in the history or copies it.</li><li>Every value is added to the table, which can be copied (<b class="ui">Copy as a table</b>), put into the notes as a table or saved as CSV (QCalc Pro).</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Example</div><p>On the sample STEP plate, a tap on the wall of the big hole: diameter 22 mm, depth 10 mm, area 2π × 11 × 10 = 220π ≈ 691.15 mm².</p></div>
+<figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/cadstep.jpg" alt="The STEP sample plate: the wall of the big hole measured" width="360"></div><figcaption>The STEP sample plate: the wall of the big hole measured</figcaption></figure>
 <div class="m-box m-mis"><div class="m-lbl">Common mistakes</div><ul><li>On a mesh (STL, OBJ, PLY) a round hole is made of straight pieces: its diameter is that of the circle through its corners, close to the real one.</li></ul></div>
 </section>
 <section class="m-sec" id="cad-values">
@@ -1193,6 +1198,7 @@ th { background: var(--box); }
 <h3>Box: volume and weight</h3>
 <div class="m-steps"><div class="m-lbl">Steps</div><ol><li>Tap + at a bottom corner, then at the next bottom corner (the width).</li><li>Tap + on the far side of the bottom (the depth).</li><li>Raise the phone and tap + at the top (the height).</li><li>In the tool, choose the material: the volume and the weight are worked out from the rounded sizes.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Example</div><p>62 × 41 × 35 cm: ≈ 89.0 L; as wood (0.5 g/cm³) ≈ 44.5 kg.</p></div>
+<figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/ar.jpg" alt="A box measured with AR: its sizes, volume and weight in wood" width="360"></div><figcaption>A box measured with AR: its sizes, volume and weight in wood</figcaption></figure>
 <div class="m-box m-mis"><div class="m-lbl">Common mistakes</div><ul><li>The weight is that of a solid block of the material; a box with air or other things in it weighs less.</li></ul></div>
 </section>
 <section class="m-sec" id="ar-accuracy">

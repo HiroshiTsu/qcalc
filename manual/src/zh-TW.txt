@@ -944,6 +944,7 @@ QCalc 2.0 有 27 個資訊數學的工具。可以當作工作用的計算機（
 :step: 開啟 [[Tools]] 的 [[IT math: the index]]（也可從 學習 → IT 的數學 開啟）。
 :step: 用詞語（子網路、貝氏、霍夫曼）搜尋，或打開一個領域。
 :step: 點工具就能計算，點卡片可以讀數學的說明，點練習題則開啟由引擎批改的題目。
+:shot: itindex | IT 的數學目錄：各領域的工具、卡片和練習題
 :tip: IT 的練習題（進位轉換、二補數、機率、可用率、子網路、M/M/1）分三個程度，有 QCalc Pro 就能為課堂列印（[練習題](#practice)）。
 
 ## sets | 集合與范氏圖
@@ -980,6 +981,7 @@ QCalc 2.0 有 27 個資訊數學的工具。可以當作工作用的計算機（
 :step: 讀「接受」或「拒絕」，以及步驟的表格。
 :example: 例子「1 的個數是 3 的倍數」接受 1011（三個 1）：a → b → b → c → a。
 :tip: 工作的例子「登入畫面」：狀態 idle、try1、again、try2、locked、home，事件 login、ok、fail、timeout、logout。login fail login ok logout 會停在 idle（只有 home 接受，所以拒絕）。規格檢查會顯示空白的格子和「locked 出不去」，看出設計上要決定的地方。
+:shot: automata | 用有限自動機表示登入畫面（工作的例子）
 :tip: [[Check of the specification]] 會列出缺少的轉移和到不了的狀態；狀態轉移測試會把每個箭頭各走一次。自動機也能寫成程式碼（Python、JavaScript、C、Java、Verilog）。
 :mistake: DFA 的每個狀態對每個符號都需要一個下一個狀態；缺少的話，那個字串會被拒絕。
 
@@ -1168,6 +1170,7 @@ QCalc 2.0 有 27 個資訊數學的工具。可以當作工作用的計算機（
 :step: 數值會顯示在畫面下方；點一下數值可以把式子放進輸入欄、留在歷史紀錄或複製。
 :step: 每個數值都會加進表格，可以用 [[Copy as a table]] 複製，也能放進計算筆記的表格或存成 CSV（QCalc Pro）。
 :example: 在範例的 STEP 板上點大孔的壁：直徑 22 mm、深度 10 mm、面積 2π × 11 × 10 = 220π ≈ 691.15 mm²。
+:shot: cadstep | 範例的 STEP 板：量了大孔的壁
 :mistake: 網格（STL、OBJ、PLY）的圓孔是由直線段組成的：它的直徑是通過角點的圓的直徑，接近真正的值。
 
 ## cad-values | 模型的數值
@@ -1224,6 +1227,7 @@ QCalc 2.0 有 27 個資訊數學的工具。可以當作工作用的計算機（
 :step: 把手機往上抬，在頂端點 +（高度）。
 :step: 在工具中選擇材料：會用四捨五入後的尺寸計算體積和重量。
 :example: 62 × 41 × 35 cm：≈ 89.0 L；若是木頭（0.5 g/cm³）≈ 44.5 kg。
+:shot: ar | 用 AR 量的箱子：尺寸、體積和木頭的重量
 :mistake: 重量是把它當作該材料的實心塊的值；裡面有空氣或其他東西的箱子會比較輕。
 
 ## ar-accuracy | 精確度與訣竅

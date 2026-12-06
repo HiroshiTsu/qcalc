@@ -536,7 +536,8 @@
   function open3d() {
     const doc = S.doc, Md = S.model;
     if (!doc || !Md) return;
-    A.view3d({ model: Md, title: doc.name || doc.format, back: T('← Back to the file', '← ファイルに戻る'), onBack: () => A.closePanel(),
+    // (help: the section of the manual that "?" of the 3D view opens, (2.0.0, group 6))
+    A.view3d({ model: Md, title: doc.name || doc.format, help: 'cad-3d', back: T('← Back to the file', '← ファイルに戻る'), onBack: () => A.closePanel(),
       lines: () => [doc.name || doc.format, TF('size {0}', '大きさ {0}', sizeText(doc))],
       valuesTitle: TF('The file {0}', 'ファイル {0}', doc.name || doc.format),
       hint: T('The values of the file. Cut it with “Section” under the view.', 'ファイルの値です。図の下の「断面」で切って見られます。'),

@@ -945,6 +945,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Ouvrez [[IT math: the index]] dans [[Tools]] (ou Apprendre → Mathématiques de l’informatique).
 :step: Cherchez un mot (sous-réseau, Bayes, Huffman) ou ouvrez un domaine.
 :step: Touchez un outil pour calculer, une fiche pour lire les mathématiques ou une série d’exercices que le moteur corrige.
+:shot: itindex | L’index des maths de l’informatique : les domaines avec leurs outils, fiches et exercices
 :tip: Les exercices d’informatique (bases, complément à deux, probabilités, disponibilité, sous-réseaux, M/M/1) ont trois niveaux et peuvent être imprimés pour une classe avec QCalc Pro ([Exercices](#practice)).
 
 ## sets | Ensembles et diagrammes de Venn
@@ -981,6 +982,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Lisez Accepté ou Refusé, et la table des étapes.
 :example: L’exemple « nombre de 1 multiple de 3 » accepte 1011 (trois 1) : a → b → b → c → a, accepté.
 :tip: Exemple du travail « Écran de connexion » : états idle, try1, again, try2, locked, home et événements login, ok, fail, timeout, logout. L’exécution login fail login ok logout finit en idle (refusée : seul home accepte), et le contrôle de la spécification montre les cases vides et que locked n’a pas d’issue, un point à décider dans la conception.
+:shot: automata | L’écran de connexion comme automate fini (l’exemple de travail)
 :tip: [[Check of the specification]] liste les transitions manquantes et les états inaccessibles ; les tests de transitions d’états passent une fois par chaque flèche. L’automate peut être écrit en code (Python, JavaScript, C, Java, Verilog).
 :mistake: Dans un AFD, chaque état a besoin d’un état suivant pour chaque symbole ; s’il en manque un, le mot est refusé.
 
@@ -1169,6 +1171,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Les valeurs s’affichent sous la vue ; toucher une valeur met son expression dans le champ de saisie, la garde dans l’historique ou la copie.
 :step: Chaque valeur s’ajoute au tableau, qu’on peut copier ([[Copy as a table]]), mettre dans les notes comme tableau ou enregistrer en CSV (QCalc Pro).
 :example: Sur la plaque STEP d’exemple, un toucher sur la paroi du grand trou : diamètre 22 mm, profondeur 10 mm, aire 2π × 11 × 10 = 220π ≈ 691,15 mm².
+:shot: cadstep | La plaque STEP d’exemple : la paroi du grand trou mesurée
 :mistake: Sur un maillage (STL, OBJ, PLY), un trou rond est fait de segments droits : son diamètre est celui du cercle passant par ses coins, proche du vrai.
 
 ## cad-values | Valeurs d’un modèle
@@ -1225,6 +1228,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Levez le téléphone et touchez + en haut (la hauteur).
 :step: Dans l’outil, choisissez le matériau : le volume et le poids sont calculés à partir des dimensions arrondies.
 :example: 62 × 41 × 35 cm : ≈ 89,0 L ; en bois (0,5 g/cm³) ≈ 44,5 kg.
+:shot: ar | Une boîte mesurée en AR : ses dimensions, son volume et son poids en bois
 :mistake: Le poids est celui d’un bloc plein du matériau ; une boîte contenant de l’air ou autre chose pèse moins.
 
 ## ar-accuracy | Précision et conseils

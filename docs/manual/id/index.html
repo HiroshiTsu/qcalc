@@ -20,6 +20,7 @@ body.m-web { margin: 0 auto; max-width: 820px; padding: 24px 16px 48px; backgrou
 a { color: var(--accent); }
 .m-cover { display: flex; gap: 16px; align-items: center; }
 .m-cover img { width: 64px; height: 64px; border-radius: 16px; }
+.m-cover > div { min-width: 0; overflow-wrap: break-word; } /* ((2.0.0, group 6) a long title, as the German one with large text, wraps beside the icon) */
 .m-cover h1 { margin: 0; font-size: 1.8em; line-height: 1.2; }
 .m-subt, .m-ver { margin: 2px 0; color: var(--muted); }
 .m-bar { margin: 16px 0 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -30,6 +31,7 @@ a { color: var(--accent); }
 .m-langs a, .m-langs b { display: inline-block; padding: 8px 2px; }
 .manual-search { box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 14px; font: inherit; color: var(--text); background: var(--box); border: 1px solid var(--line); border-radius: 12px; }
 .m-none { color: var(--muted); }
+.m-doc { overflow-wrap: break-word; } /* ((2.0.0, group 6) a long word or number breaks at the edge of a narrow screen with large text) */
 .m-doc h2 { font-size: 1.45em; margin: 2em 0 .5em; padding-top: .5em; border-top: 2px solid var(--line); line-height: 1.3; }
 .m-doc h3 { font-size: 1.18em; margin: 1.6em 0 .4em; line-height: 1.35; }
 .m-doc h4 { font-size: 1.04em; margin: 1.2em 0 .3em; }
@@ -910,6 +912,7 @@ th { background: var(--box); }
 <h3>Matematika TI: daftar isi</h3>
 <p class="m-what"><span class="m-lbl">Fungsinya</span> <b class="ui">Matematika TI: daftar isi</b> mengelompokkan alat per bidang (bilangan, logika, algoritme, jaringan, manajemen, AI…), masing-masing dengan alatnya, kartu matematikanya (di Belajar), dan latihan soalnya.</p>
 <div class="m-steps"><div class="m-lbl">Langkah</div><ol><li>Buka <b class="ui">Matematika TI: daftar isi</b> di <b class="ui">Alat</b> (atau Belajar → Matematika TI).</li><li>Cari sebuah kata (subnet, Bayes, Huffman) atau buka suatu bidang.</li><li>Ketuk alat untuk menghitung, kartu untuk membaca matematikanya, atau set latihan untuk menjawab soal yang diperiksa mesin.</li></ol></div>
+<figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/itindex.jpg" alt="Daftar isi matematika TI: bidang beserta alat, kartu, dan latihan soalnya" width="360"></div><figcaption>Daftar isi matematika TI: bidang beserta alat, kartu, dan latihan soalnya</figcaption></figure>
 <div class="m-box m-tip"><div class="m-lbl">Tips</div><p>Latihan soal TI (basis bilangan, komplemen dua, peluang, ketersediaan, subnet, M/M/1) tersedia dalam tiga tingkat dan bisa dicetak untuk kelas dengan QCalc Pro (<a href="#practice">Latihan soal</a>).</p></div>
 </section>
 <section class="m-sec" id="sets">
@@ -943,6 +946,7 @@ th { background: var(--box); }
 <div class="m-steps"><div class="m-lbl">Langkah</div><ol><li>Buka <b class="ui">Automata hingga (DFA, NFA)</b> dan tulis transisinya, satu per baris: <code>q0 1 q1</code> (dengan <code>start q0</code> dan <code>accept q1</code>).</li><li>Ketik string (simbol boleh berupa kata yang dipisah spasi) lalu tekan ▶ atau melangkah dengan ◀ ▶.</li><li>Baca Diterima atau Ditolak, serta tabel langkahnya.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Contoh</div><p>Contoh “banyak 1 kelipatan 3” menerima 1011 (tiga angka 1): a → b → b → c → a, Diterima.</p></div>
 <div class="m-box m-tip"><div class="m-lbl">Tips</div><p>Contoh kerja “Layar login”: keadaan idle, try1, again, try2, locked, home dan kejadian login, ok, fail, timeout, logout. Jalannya login fail login ok logout berakhir di idle (ditolak: hanya home yang menerima), dan pemeriksaan spesifikasi menampilkan sel-sel kosong serta bahwa locked tidak punya jalan keluar, hal yang perlu diputuskan dalam desain.</p></div>
+<figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/automata.jpg" alt="Layar login sebagai automata hingga (contoh kerja)" width="360"></div><figcaption>Layar login sebagai automata hingga (contoh kerja)</figcaption></figure>
 <div class="m-box m-tip"><div class="m-lbl">Tips</div><p><b class="ui">Pemeriksaan spesifikasi</b> mendaftar transisi yang hilang dan keadaan yang tidak bisa dicapai; pengujian transisi keadaan melewati setiap panah sekali. Automata bisa ditulis sebagai kode (Python, JavaScript, C, Java, Verilog).</p></div>
 <div class="m-box m-mis"><div class="m-lbl">Kesalahan umum</div><ul><li>Dalam DFA setiap keadaan membutuhkan satu keadaan berikutnya untuk setiap simbol; jika ada yang hilang, string-nya ditolak.</li></ul></div>
 </section>
@@ -1142,6 +1146,7 @@ th { background: var(--box); }
 <p class="m-what"><span class="m-lbl">Fungsinya</span> Chip memilih apa yang diukur: di gambar, jarak (menempel ke ujung, titik tengah, dan pusat), lingkaran atau busur, sudut, luas, dan titik; di model, jarak antartitik sudut, rusuk, sisi, sudut, dan titik.</p>
 <div class="m-steps"><div class="m-lbl">Langkah</div><ol><li>Pilih chip, lalu ketuk titik, rusuk, atau sisinya.</li><li>Nilainya tampil di bawah tampilan; ketukan pada salah satunya menaruh ekspresinya di kolom input, menyimpannya di riwayat, atau menyalinnya.</li><li>Setiap nilai ditambahkan ke tabel, yang bisa disalin (<b class="ui">Salin sebagai tabel</b>), dimasukkan ke catatan sebagai tabel, atau disimpan sebagai CSV (QCalc Pro).</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Contoh</div><p>Pada contoh pelat STEP, ketukan di dinding lubang besar: diameter 22 mm, kedalaman 10 mm, luas 2π × 11 × 10 = 220π ≈ 691,15 mm².</p></div>
+<figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/cadstep.jpg" alt="Contoh pelat STEP: dinding lubang besar yang diukur" width="360"></div><figcaption>Contoh pelat STEP: dinding lubang besar yang diukur</figcaption></figure>
 <div class="m-box m-mis"><div class="m-lbl">Kesalahan umum</div><ul><li>Pada mesh (STL, OBJ, PLY), lubang bundar tersusun dari potongan lurus: diameternya adalah diameter lingkaran yang melalui sudut-sudutnya, mendekati diameter sebenarnya.</li></ul></div>
 </section>
 <section class="m-sec" id="cad-values">
@@ -1193,6 +1198,7 @@ th { background: var(--box); }
 <h3>Kotak: volume dan berat</h3>
 <div class="m-steps"><div class="m-lbl">Langkah</div><ol><li>Ketuk + di satu sudut bawah, lalu di sudut bawah berikutnya (lebar).</li><li>Ketuk + di sisi seberang bagian bawah (kedalaman).</li><li>Angkat ponsel dan ketuk + di bagian atas (tinggi).</li><li>Di alat, pilih bahannya: volume dan berat dihitung dari ukuran yang sudah dibulatkan.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Contoh</div><p>62 × 41 × 35 cm: ≈ 89,0 L; jika dari kayu (0,5 g/cm³) ≈ 44,5 kg.</p></div>
+<figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/ar.jpg" alt="Kotak yang diukur dengan AR: ukuran, volume, dan beratnya jika dari kayu" width="360"></div><figcaption>Kotak yang diukur dengan AR: ukuran, volume, dan beratnya jika dari kayu</figcaption></figure>
 <div class="m-box m-mis"><div class="m-lbl">Kesalahan umum</div><ul><li>Beratnya adalah berat balok padat dari bahan itu; kotak yang berisi udara atau barang lain lebih ringan.</li></ul></div>
 </section>
 <section class="m-sec" id="ar-accuracy">

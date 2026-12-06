@@ -159,6 +159,40 @@ const SHOTS = {
     await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === '∫'); if (k) k.click(); }); await sleep(1200);
     await page.keyboard.type('x^2'); await sleep(1500);
   },
+  // ((2.0.0, group 6) the photos of 2.0: the index of IT math, the login screen as a finite automaton (a work example), the STEP plate
+  // in the CAD tool with the wall of its big hole measured, and AR measuring with a box measured (the result as the AR screen gives it)
+  async itindex(page) { await tool(page, 'itmath'); await sleep(800); },
+  async automata(page) {
+    await tool(page, 'automata');
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .it-ex-b')).pop(); if (b) b.click(); });
+    await sleep(2500);
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .panel-body')).pop(), s = b && b.querySelector('.it-auto'); if (s) b.scrollTop += s.getBoundingClientRect().top - b.getBoundingClientRect().top - 150; });
+    await sleep(600);
+  },
+  async cadstep(page) {
+    await home(page);
+    await page.evaluate(() => window.QalcCad.open({ sample: 'step' }));
+    await page.waitForFunction(() => { const S = window.QCAD && window.QCAD._.state; return !!(S && S.doc && S.doc.stats && S.model); }, null, { timeout: 90000 });
+    await sleep(3000);
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.cad-mode[data-m="face"]'); if (b && !b.classList.contains('on')) b.click(); });
+    await sleep(500);
+    const at = await page.evaluate(() => { const M = window.QCAD._.state.model, c = Array.from(document.querySelectorAll('.panel.open canvas')).find((x) => x.dataset.model), r = c.getBoundingClientRect(), q = M.P3([40, 36, 6]); return [r.left + q[0], r.top + q[1]]; });
+    await page.mouse.click(at[0], at[1]);
+    await sleep(1500);
+    // (the face measured in sight under the lower part of the model)
+    await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), b = Array.from(p.querySelectorAll('.panel-body')).pop() || p, r = p.querySelector('.cad-mres'); if (b && r) b.scrollTop += r.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom + 24; });
+    await sleep(600);
+  },
+  async ar(page) {
+    await home(page);
+    await page.evaluate(() => window.QalcAR.open()); await sleep(1200);
+    await page.evaluate(() => window.QalcAR.state('ready')); await sleep(300);
+    await page.evaluate(() => { const u = document.querySelector('.panel.open .ar-unit[data-u="metric"]'); if (u) u.click(); const m = document.querySelector('.panel.open .ar-mode[data-m="box"]'); if (m) m.click(); });
+    await sleep(300);
+    await page.evaluate(() => window.QalcAR.result({ mode: 'box', w: 0.6213, d: 0.4089, h: 0.3504 })); await sleep(800);
+    await page.evaluate(() => { const s = document.querySelector('.panel.open .ar-mat'); if (s) { s.value = 'wood'; s.dispatchEvent(new Event('change')); } });
+    await sleep(600);
+  },
   // ((1.19.0) the menu has Learn since 1.18.0 (the 5th): Pro the 6th, Settings the 7th)
   async settings(page) { await menu(page, 6); },
   async pro(page) { await menu(page, 5); },

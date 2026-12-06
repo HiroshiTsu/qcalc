@@ -945,6 +945,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :step: Abre [[IT math: the index]] en [[Tools]] (o Aprender → Matemáticas de TI).
 :step: Busca una palabra (subred, Bayes, Huffman) o abre un campo.
 :step: Toca una herramienta para calcular, una tarjeta para leer las matemáticas o un grupo de ejercicios que el motor corrige.
+:shot: itindex | El índice de matemáticas de TI: los campos con sus herramientas, tarjetas y ejercicios
 :tip: Los ejercicios de TI (bases, complemento a dos, probabilidad, disponibilidad, subredes, M/M/1) tienen tres niveles y, con QCalc Pro, se pueden imprimir para una clase ([Ejercicios](#practice)).
 
 ## sets | Conjuntos y diagramas de Venn
@@ -981,6 +982,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :step: Lee Aceptada o Rechazada y la tabla de los pasos.
 :example: El ejemplo «número de 1 múltiplo de 3» acepta 1011 (tres 1): a → b → b → c → a, aceptada.
 :tip: Ejemplo de trabajo «Pantalla de inicio de sesión»: estados idle, try1, again, try2, locked, home y eventos login, ok, fail, timeout, logout. La ejecución login fail login ok logout termina en idle (rechazada: solo home acepta), y la revisión de la especificación muestra las celdas vacías y que locked no tiene salida, un punto que decidir en el diseño.
+:shot: automata | La pantalla de inicio de sesión como autómata finito (el ejemplo de trabajo)
 :tip: [[Check of the specification]] lista las transiciones que faltan y los estados que no se alcanzan; las pruebas de transición de estados recorren cada flecha una vez. El autómata se puede escribir como código (Python, JavaScript, C, Java, Verilog).
 :mistake: En un AFD cada estado necesita un estado siguiente para cada símbolo; si falta uno, la cadena se rechaza.
 
@@ -1169,6 +1171,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :step: Los valores aparecen bajo la vista; tocar uno lleva su expresión al campo de entrada, la guarda en el historial o la copia.
 :step: Cada valor se añade a la tabla, que se puede copiar ([[Copy as a table]]), llevar a las notas como tabla o guardar como CSV (QCalc Pro).
 :example: En la placa STEP de ejemplo, un toque en la pared del agujero grande: diámetro 22 mm, profundidad 10 mm, área 2π × 11 × 10 = 220π ≈ 691,15 mm².
+:shot: cadstep | La placa STEP de ejemplo: la pared del agujero grande medida
 :mistake: En una malla (STL, OBJ, PLY) un agujero redondo está hecho de tramos rectos: su diámetro es el del círculo que pasa por sus esquinas, cercano al real.
 
 ## cad-values | Valores de un modelo
@@ -1225,6 +1228,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :step: Levanta el teléfono y toca + en la parte superior (la altura).
 :step: En la herramienta, elige el material: el volumen y el peso se calculan con las medidas redondeadas.
 :example: 62 × 41 × 35 cm: ≈ 89,0 L; como madera (0,5 g/cm³) ≈ 44,5 kg.
+:shot: ar | Una caja medida con AR: sus medidas, su volumen y su peso en madera
 :mistake: El peso es el de un bloque macizo del material; una caja con aire u otras cosas dentro pesa menos.
 
 ## ar-accuracy | Precisión y consejos

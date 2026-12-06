@@ -945,6 +945,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Buka [[IT math: the index]] di [[Tools]] (atau Belajar → Matematika TI).
 :step: Cari sebuah kata (subnet, Bayes, Huffman) atau buka suatu bidang.
 :step: Ketuk alat untuk menghitung, kartu untuk membaca matematikanya, atau set latihan untuk menjawab soal yang diperiksa mesin.
+:shot: itindex | Daftar isi matematika TI: bidang beserta alat, kartu, dan latihan soalnya
 :tip: Latihan soal TI (basis bilangan, komplemen dua, peluang, ketersediaan, subnet, M/M/1) tersedia dalam tiga tingkat dan bisa dicetak untuk kelas dengan QCalc Pro ([Latihan soal](#practice)).
 
 ## sets | Himpunan dan diagram Venn
@@ -981,6 +982,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Baca Diterima atau Ditolak, serta tabel langkahnya.
 :example: Contoh “banyak 1 kelipatan 3” menerima 1011 (tiga angka 1): a → b → b → c → a, Diterima.
 :tip: Contoh kerja “Layar login”: keadaan idle, try1, again, try2, locked, home dan kejadian login, ok, fail, timeout, logout. Jalannya login fail login ok logout berakhir di idle (ditolak: hanya home yang menerima), dan pemeriksaan spesifikasi menampilkan sel-sel kosong serta bahwa locked tidak punya jalan keluar, hal yang perlu diputuskan dalam desain.
+:shot: automata | Layar login sebagai automata hingga (contoh kerja)
 :tip: [[Check of the specification]] mendaftar transisi yang hilang dan keadaan yang tidak bisa dicapai; pengujian transisi keadaan melewati setiap panah sekali. Automata bisa ditulis sebagai kode (Python, JavaScript, C, Java, Verilog).
 :mistake: Dalam DFA setiap keadaan membutuhkan satu keadaan berikutnya untuk setiap simbol; jika ada yang hilang, string-nya ditolak.
 
@@ -1169,6 +1171,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Nilainya tampil di bawah tampilan; ketukan pada salah satunya menaruh ekspresinya di kolom input, menyimpannya di riwayat, atau menyalinnya.
 :step: Setiap nilai ditambahkan ke tabel, yang bisa disalin ([[Copy as a table]]), dimasukkan ke catatan sebagai tabel, atau disimpan sebagai CSV (QCalc Pro).
 :example: Pada contoh pelat STEP, ketukan di dinding lubang besar: diameter 22 mm, kedalaman 10 mm, luas 2π × 11 × 10 = 220π ≈ 691,15 mm².
+:shot: cadstep | Contoh pelat STEP: dinding lubang besar yang diukur
 :mistake: Pada mesh (STL, OBJ, PLY), lubang bundar tersusun dari potongan lurus: diameternya adalah diameter lingkaran yang melalui sudut-sudutnya, mendekati diameter sebenarnya.
 
 ## cad-values | Nilai suatu model
@@ -1225,6 +1228,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Angkat ponsel dan ketuk + di bagian atas (tinggi).
 :step: Di alat, pilih bahannya: volume dan berat dihitung dari ukuran yang sudah dibulatkan.
 :example: 62 × 41 × 35 cm: ≈ 89,0 L; jika dari kayu (0,5 g/cm³) ≈ 44,5 kg.
+:shot: ar | Kotak yang diukur dengan AR: ukuran, volume, dan beratnya jika dari kayu
 :mistake: Beratnya adalah berat balok padat dari bahan itu; kotak yang berisi udara atau barang lain lebih ringan.
 
 ## ar-accuracy | Ketelitian dan tips

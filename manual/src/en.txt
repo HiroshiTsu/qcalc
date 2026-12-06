@@ -945,6 +945,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :step: Open [[IT math: the index]] in [[Tools]] (or Learn → IT math).
 :step: Search a word (subnet, Bayes, Huffman) or open a field.
 :step: Tap a tool to calculate, a card to read the math, or a practice set to answer problems that the engine checks.
+:shot: itindex | The index of IT math: the fields with their tools, cards and practice problems
 :tip: The practice problems of IT (bases, two's complement, probability, availability, subnets, M/M/1) come in three levels and can be printed for a class with QCalc Pro ([Practice problems](#practice)).
 
 ## sets | Sets and Venn diagrams
@@ -981,6 +982,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :step: Read Accepted or Rejected, and the table of the steps.
 :example: The example "1s a multiple of 3" accepts 1011 (three 1s): a → b → b → c → a, Accepted.
 :tip: Work example "Login screen": states idle, try1, again, try2, locked, home and events login, ok, fail, timeout, logout. The run login fail login ok logout ends in idle (rejected: only home accepts), and the check of the specification shows the empty cells and that locked has no way out, a point to decide in the design.
+:shot: automata | The login screen as a finite automaton (the work example)
 :tip: [[Check of the specification]] lists the missing transitions and the states that cannot be reached; the tests of state transition testing pass every arrow once. The automaton can be written as code (Python, JavaScript, C, Java, Verilog).
 :mistake: In a DFA every state needs one next state for each symbol; a missing one makes the string rejected.
 
@@ -1169,6 +1171,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :step: The values show under the view; a tap on one puts its expression into the input field, keeps it in the history or copies it.
 :step: Every value is added to the table, which can be copied ([[Copy as a table]]), put into the notes as a table or saved as CSV (QCalc Pro).
 :example: On the sample STEP plate, a tap on the wall of the big hole: diameter 22 mm, depth 10 mm, area 2π × 11 × 10 = 220π ≈ 691.15 mm².
+:shot: cadstep | The STEP sample plate: the wall of the big hole measured
 :mistake: On a mesh (STL, OBJ, PLY) a round hole is made of straight pieces: its diameter is that of the circle through its corners, close to the real one.
 
 ## cad-values | Values of a model
@@ -1225,6 +1228,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :step: Raise the phone and tap + at the top (the height).
 :step: In the tool, choose the material: the volume and the weight are worked out from the rounded sizes.
 :example: 62 × 41 × 35 cm: ≈ 89.0 L; as wood (0.5 g/cm³) ≈ 44.5 kg.
+:shot: ar | A box measured with AR: its sizes, volume and weight in wood
 :mistake: The weight is that of a solid block of the material; a box with air or other things in it weighs less.
 
 ## ar-accuracy | Accuracy and tips

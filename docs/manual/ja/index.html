@@ -20,6 +20,7 @@ body.m-web { margin: 0 auto; max-width: 820px; padding: 24px 16px 48px; backgrou
 a { color: var(--accent); }
 .m-cover { display: flex; gap: 16px; align-items: center; }
 .m-cover img { width: 64px; height: 64px; border-radius: 16px; }
+.m-cover > div { min-width: 0; overflow-wrap: break-word; } /* ((2.0.0, group 6) a long title, as the German one with large text, wraps beside the icon) */
 .m-cover h1 { margin: 0; font-size: 1.8em; line-height: 1.2; }
 .m-subt, .m-ver { margin: 2px 0; color: var(--muted); }
 .m-bar { margin: 16px 0 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -30,6 +31,7 @@ a { color: var(--accent); }
 .m-langs a, .m-langs b { display: inline-block; padding: 8px 2px; }
 .manual-search { box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 14px; font: inherit; color: var(--text); background: var(--box); border: 1px solid var(--line); border-radius: 12px; }
 .m-none { color: var(--muted); }
+.m-doc { overflow-wrap: break-word; } /* ((2.0.0, group 6) a long word or number breaks at the edge of a narrow screen with large text) */
 .m-doc h2 { font-size: 1.45em; margin: 2em 0 .5em; padding-top: .5em; border-top: 2px solid var(--line); line-height: 1.3; }
 .m-doc h3 { font-size: 1.18em; margin: 1.6em 0 .4em; line-height: 1.35; }
 .m-doc h4 { font-size: 1.04em; margin: 1.2em 0 .3em; }
@@ -913,6 +915,7 @@ th { background: var(--box); }
 <h3>IT の数学：目次</h3>
 <p class="m-what"><span class="m-lbl">できること</span> <b class="ui">IT の数学：目次</b> は、道具を分野（数・論理・アルゴリズム・ネットワーク・マネジメント・AI など）ごとにまとめ、道具・数学のカード（学ぶ）・練習問題を並べています。</p>
 <div class="m-steps"><div class="m-lbl">手順</div><ol><li><b class="ui">道具</b> の <b class="ui">IT の数学：目次</b> を開きます（学ぶ → IT の数学 からも）。</li><li>言葉（サブネット、ベイズ、ハフマン）で探すか、分野を開きます。</li><li>道具をタップすると計算、カードをタップすると数学の説明、練習問題をタップするとエンジンが答え合わせする問題が開きます。</li></ol></div>
+<figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/itindex.jpg" alt="IT の数学の目次：分野ごとの道具・カード・練習問題" width="360"></div><figcaption>IT の数学の目次：分野ごとの道具・カード・練習問題</figcaption></figure>
 <div class="m-box m-tip"><div class="m-lbl">ヒント</div><p>IT の練習問題（基数変換、2 の補数、確率、稼働率、サブネット、M/M/1）は 3 段階で、QCalc Pro なら授業用に印刷できます（<a href="#practice">練習問題</a>）。</p></div>
 </section>
 <section class="m-sec" id="sets">
@@ -946,6 +949,7 @@ th { background: var(--box); }
 <div class="m-steps"><div class="m-lbl">手順</div><ol><li><b class="ui">有限オートマトン（DFA・NFA）</b> を開き、遷移を 1 行に 1 つ書きます：<code>q0 1 q1</code>（<code>start q0</code>、<code>accept q1</code> も）。</li><li>文字列を入れて ▶ を押すか、◀ ▶ で 1 手ずつ進めます（記号は空白で区切った言葉でもかまいません）。</li><li>受理か不受理かと、手順の表を読みます。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例</div><p>例「1 の数が 3 の倍数」は 1011（1 が 3 個）を受理します：a → b → b → c → a。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">ヒント</div><p>仕事の例「ログイン画面」：状態 idle・try1・again・try2・locked・home、イベント login・ok・fail・timeout・logout。login fail login ok logout は idle で終わります（受理は home だけなので不受理）。仕様の点検で、空いたマスと「locked から出られない」ことが分かり、設計で決めるべき点が見えます。</p></div>
+<figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/automata.jpg" alt="ログイン画面を有限オートマトンで（仕事の例）" width="360"></div><figcaption>ログイン画面を有限オートマトンで（仕事の例）</figcaption></figure>
 <div class="m-box m-tip"><div class="m-lbl">ヒント</div><p><b class="ui">仕様の点検</b> は、足りない遷移とたどり着けない状態を挙げます。状態遷移テストのテストは、すべての矢印を 1 回ずつ通ります。オートマトンはコード（Python・JavaScript・C・Java・Verilog）にもできます。</p></div>
 <div class="m-box m-mis"><div class="m-lbl">よくある間違い</div><ul><li>DFA では、どの状態にも記号ごとに次の状態が 1 つ必要です。足りないと、その文字列は不受理になります。</li></ul></div>
 </section>
@@ -1145,6 +1149,7 @@ th { background: var(--box); }
 <p class="m-what"><span class="m-lbl">できること</span> チップで測るものを選びます。図面では距離（端・中点・中心に吸い付く）、円や円弧、角度、面積、座標。モデルでは頂点の間の距離、辺、面、角度、座標。</p>
 <div class="m-steps"><div class="m-lbl">手順</div><ol><li>チップを選び、点・辺・面をタップします。</li><li>値が画面の下に出ます。値をタップすると、式を入力欄に入れる・履歴に残す・コピーができます。</li><li>測った値は表にたまり、<b class="ui">表としてコピー</b> でコピーでき、計算メモの表や CSV にもできます（QCalc Pro）。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例</div><p>サンプルの STEP の板で、大きな穴の壁をタップ：直径 22 mm、深さ 10 mm、面積 2π × 11 × 10 = 220π ≈ 691.15 mm²。</p></div>
+<figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/cadstep.jpg" alt="STEP の見本の板：大きな穴の壁を測ったところ" width="360"></div><figcaption>STEP の見本の板：大きな穴の壁を測ったところ</figcaption></figure>
 <div class="m-box m-mis"><div class="m-lbl">よくある間違い</div><ul><li>メッシュ（STL・OBJ・PLY）の丸い穴は直線の組み合わせなので、直径は角を通る円の直径で、本当の値に近い値です。</li></ul></div>
 </section>
 <section class="m-sec" id="cad-values">
@@ -1196,6 +1201,7 @@ th { background: var(--box); }
 <h3>箱：体積と重さ</h3>
 <div class="m-steps"><div class="m-lbl">手順</div><ol><li>下の角で ＋、隣の下の角で ＋ をタップします（幅）。</li><li>底の奥の辺で ＋ をタップします（奥行き）。</li><li>端末を上に向けて、上の端で ＋ をタップします（高さ）。</li><li>道具で材料を選ぶと、丸めた寸法から体積と重さを計算します。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例</div><p>62 × 41 × 35 cm：≈ 89.0 L。木（0.5 g/cm³）なら ≈ 44.5 kg。</p></div>
+<figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/ar.jpg" alt="AR で測った箱：寸法・体積・木材での重さ" width="360"></div><figcaption>AR で測った箱：寸法・体積・木材での重さ</figcaption></figure>
 <div class="m-box m-mis"><div class="m-lbl">よくある間違い</div><ul><li>重さは、その材料が詰まった塊としての値です。中に空気やほかの物が入った箱は軽くなります。</li></ul></div>
 </section>
 <section class="m-sec" id="ar-accuracy">

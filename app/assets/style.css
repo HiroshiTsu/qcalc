@@ -1939,6 +1939,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .manual-body { --m-accent: var(--accent); --m-on-accent: var(--accent-text, #fff); --m-soft: var(--accent-soft); line-height: 1.65; }
 .manual-top { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .manual-search { box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 12px; margin: 4px 0 8px; font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
+.manual-doc { overflow-wrap: break-word; } /* ((2.0.0, group 6) a long word, number or list (German compounds, 745.69987158227022 W, DXF·SVG·STL… in Korean) breaks at the edge of a narrow screen with large text instead of going past it; a table keeps its width and scrolls in .m-tw) */
 .manual-doc h2 { font-size: 1.3em; margin: 1.6em 0 .4em; padding-top: .5em; border-top: 2px solid var(--line); line-height: 1.3; }
 .manual-doc h3 { font-size: 1.12em; margin: 1.4em 0 .35em; line-height: 1.35; }
 .manual-doc h4 { font-size: 1em; margin: 1em 0 .3em; }

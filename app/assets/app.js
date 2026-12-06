@@ -299,7 +299,7 @@
     // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
     'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages',
     'new-1-22', 'value-table', 'latex', 'share', // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)
-    'new-2-0', 'it', 'graph-measure'] // ((2.0.0, group 6) the card of what is new, IT and measuring on graphs
+    'new-2-0', 'it', 'graph-measure', 'cad-3d'] // ((2.0.0, group 6) the card of what is new, IT, measuring on graphs, "?" of a CAD model in 3D
     .concat(Object.values(HELP), Object.values(PRO_HELP), Object.values(FORM_HELP))));
   window.QalcManual = { url: manualUrl, ids: MANUAL_IDS, langs: MANUAL_LANGS };
 
@@ -10717,7 +10717,8 @@
       let started2d = false, mode3d = false;
       // "?" of the graph: the section of what is open (the solid, the area, "Volume and surface")
       p.help = () => {
-        if (!f3.hidden) return Q3.model ? 'shapes-3d' : f3.querySelector('.vol-toggle.on') ? 'volume-3d' : 'graph-3d';
+        // ((2.0.0, group 6) a model of the CAD tool: the section of its 3D view, given by the link (cad.js: open3d))
+        if (!f3.hidden) return Q3.model ? ((Q3.link && Q3.link.help) || 'shapes-3d') : f3.querySelector('.vol-toggle.on') ? 'volume-3d' : 'graph-3d';
         const U = P.areaUI;
         if (U && U.rev && !U.rev.box.hidden) return 'solid';
         if (U && U.areaOpen) return 'area-length';
@@ -29361,7 +29362,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // The features whose screen the manual shows; the others (high precision, colour themes, tables as CSV files)
   // have only their line until the manual has a photo of them.
   const PRO_PHOTO = { '3d': 'graph3d', share_pro: 'graph3d', tank_heads: 'tank', profile: 'profile', stl: 'stl', notes: 'notes', export: 'history' };
-  const PRO_PHOTO_LANG = () => (['ja', 'en', 'de', 'es', 'fr', 'ko', 'zh-TW'].indexOf(LANG) >= 0 ? LANG : 'en');
+  const PRO_PHOTO_LANG = () => (['ja', 'en', 'de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id'].indexOf(LANG) >= 0 ? LANG : 'en'); // ((2.0.0, group 6) ten languages)
   // one line of what each Pro feature gives, under its photo (PRO_INFO and PRO_FIXED say what it is)
   const PRO_LINE = () => ({
     precision: tr('π or √2 to tens of thousands of digits', 'π や √2 を何万桁でも計算できます'),

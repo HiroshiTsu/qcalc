@@ -945,6 +945,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :step: Öffnen Sie [[IT math: the index]] unter [[Tools]] (oder Lernen → IT-Mathematik).
 :step: Suchen Sie ein Wort (Subnetz, Bayes, Huffman) oder öffnen Sie ein Gebiet.
 :step: Tippen Sie ein Werkzeug zum Rechnen, eine Karte zum Lesen der Mathematik oder einen Übungssatz für Aufgaben, die die Engine prüft.
+:shot: itindex | Das Verzeichnis der IT-Mathematik: die Gebiete mit Werkzeugen, Karten und Übungsaufgaben
 :tip: Die IT-Übungsaufgaben (Zahlensysteme, Zweierkomplement, Wahrscheinlichkeit, Verfügbarkeit, Subnetze, M/M/1) gibt es in drei Stufen; mit QCalc Pro lassen sie sich für eine Klasse drucken ([Übungsaufgaben](#practice)).
 
 ## sets | Mengen und Venn-Diagramme
@@ -981,6 +982,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :step: Lesen Sie Akzeptiert oder Abgelehnt und die Tabelle der Schritte.
 :example: Das Beispiel „Anzahl der 1en durch 3 teilbar“ akzeptiert 1011 (drei 1en): a → b → b → c → a, akzeptiert.
 :tip: Beispiel aus der Arbeit „Anmeldebildschirm“: Zustände idle, try1, again, try2, locked, home und Ereignisse login, ok, fail, timeout, logout. Der Lauf login fail login ok logout endet in idle (abgelehnt: nur home akzeptiert), und die Prüfung der Spezifikation zeigt die leeren Felder und dass locked keinen Ausweg hat – ein Punkt, der im Entwurf zu entscheiden ist.
+:shot: automata | Der Anmeldebildschirm als endlicher Automat (das Arbeitsbeispiel)
 :tip: [[Check of the specification]] listet fehlende Übergänge und unerreichbare Zustände; die Tests des Zustandsübergangstests durchlaufen jeden Pfeil einmal. Der Automat lässt sich als Code schreiben (Python, JavaScript, C, Java, Verilog).
 :mistake: In einem DEA braucht jeder Zustand für jedes Symbol genau einen Folgezustand; fehlt einer, wird das Wort abgelehnt.
 
@@ -1169,6 +1171,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :step: Die Werte erscheinen unter der Ansicht; ein Tippen auf einen Wert legt seinen Ausdruck ins Eingabefeld, behält ihn im Verlauf oder kopiert ihn.
 :step: Jeder Wert kommt in die Tabelle, die sich kopieren ([[Copy as a table]]), als Tabelle in die Notizen legen oder als CSV speichern lässt (QCalc Pro).
 :example: An der STEP-Musterplatte ein Tippen auf die Wand des großen Lochs: Durchmesser 22 mm, Tiefe 10 mm, Fläche 2π × 11 × 10 = 220π ≈ 691,15 mm².
+:shot: cadstep | Die STEP-Beispielplatte: die Wand des großen Lochs gemessen
 :mistake: An einem Netz (STL, OBJ, PLY) besteht ein rundes Loch aus geraden Stücken: Sein Durchmesser ist der des Kreises durch seine Ecken, nahe am wirklichen.
 
 ## cad-values | Werte eines Modells
@@ -1225,6 +1228,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :step: Heben Sie das Telefon an und tippen Sie + an der Oberkante (die Höhe).
 :step: Wählen Sie im Werkzeug das Material: Volumen und Gewicht werden aus den gerundeten Maßen berechnet.
 :example: 62 × 41 × 35 cm: ≈ 89,0 L; als Holz (0,5 g/cm³) ≈ 44,5 kg.
+:shot: ar | Eine mit AR gemessene Kiste: Maße, Volumen und Gewicht aus Holz
 :mistake: Das Gewicht ist das eines massiven Blocks aus dem Material; eine Kiste mit Luft oder anderem darin wiegt weniger.
 
 ## ar-accuracy | Genauigkeit und Tipps
