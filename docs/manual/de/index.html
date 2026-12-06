@@ -1158,10 +1158,13 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="step">
 <h3>STEP und IGES</h3>
-<p class="m-what"><span class="m-lbl">Was es kann</span> STEP- und IGES-Dateien werden mit occt-import-js (Open CASCADE Technology, GNU LGPL 2.1) gelesen, das nur beim Öffnen einer solchen Datei geladen wird. Ihre Flächen und Kanten sind bekannt: Ebenen und Zylinder, Löcher nach Durchmesser, Kanten als Linien, Kreise und Bögen.</p>
+<p class="m-what"><span class="m-lbl">Was es kann</span> STEP- und IGES-Dateien werden mit occt-import-js (Open CASCADE Technology, GNU LGPL 2.1) gelesen, das nur beim Öffnen einer solchen Datei geladen wird. Ihre Flächen und Kanten sind bekannt: Ebenen, Zylinder und Kugeln, Löcher und runde Außenflächen nach Durchmesser, Kanten als Linien, Kreise und Bögen.</p>
 <div class="m-steps"><div class="m-lbl">Schritte</div><ol><li>Öffnen Sie eine Datei .step, .stp, .iges oder .igs (beim ersten Mal dauert das Vorbereiten des Lesers einige Sekunden).</li><li><b class="ui">Fläche</b> misst eine Fläche: ihren Inhalt, bei einem Loch Durchmesser und Tiefe; <b class="ui">Kante</b> misst eine Kante: die Länge einer geraden, den Durchmesser eines Kreises.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Beispiel</div><p>Die STEP-Musterplatte 80 × 50 × 10 mm: 11 Flächen, 22 Kanten, Löcher ⌀8,6 × 4 und ⌀22, die obere Fläche 4000 − π(4 × 4,3² + 11²) mm², exakt.</p></div>
-<div class="m-box m-tip"><div class="m-lbl">Tipp</div><p>Die Maße werden in mm aus den Einheiten der Datei gelesen.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tipp</div><p>Die Maße stehen in der Einheit der Datei (ein STEP in Zoll zeigt Zoll); die Einheiten über den Werten ändern die gezeigte Einheit (mm, cm, m, in, ft).</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tipp</div><p>Die Größe eines runden Teils kommt auch aus seinen runden Kanten und Kugeln, nicht nur aus den Ecken seiner Dreiecke: Eine Welle ⌀30 ist 30 breit.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tipp</div><p>Volumen und Oberfläche werden aus den exakten Flächen berechnet, wenn jede Fläche eine Ebene, ein voller Zylinder oder ein Teil einer Kugel ist; sonst kommen sie aus den Dreiecken, mit weniger Stellen und der möglichen Abweichung.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tipp</div><p>Ein IGES aus einzelnen Flächen (nicht verbunden) wird als eine geschlossene Form gemessen, wenn die Lücken zwischen den Flächen im Fehler der Dreiecke liegen; die Anzeige sagt es.</p></div>
 </section>
 <section class="m-sec" id="cad-trial">
 <h3>Die kostenlose Testversion und QCalc Pro</h3>

@@ -1182,11 +1182,14 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :mistake: El volumen, el centro de gravedad y el peso necesitan una forma cerrada (sin huecos). Una malla abierta lo indica.
 
 ## step | STEP e IGES
-:what: Los archivos STEP e IGES se leen con occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), que se carga solo al abrir uno de ellos. Se conocen sus caras y aristas: planos y cilindros, agujeros por su diámetro, aristas como líneas, círculos y arcos.
+:what: Los archivos STEP e IGES se leen con occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), que se carga solo al abrir uno de ellos. Se conocen sus caras y aristas: planos, cilindros y esferas, agujeros y redondos exteriores por su diámetro, aristas como líneas, círculos y arcos.
 :step: Abre un archivo .step, .stp, .iges o .igs (la primera vez se tarda unos segundos en preparar el lector).
 :step: [[Face]] mide una cara: su área y, en un agujero, su diámetro y profundidad; [[Edge]] mide una arista: la longitud de una recta, el diámetro de un círculo.
 :example: La placa STEP de ejemplo de 80 × 50 × 10 mm: 11 caras, 22 aristas, agujeros ⌀8,6 × 4 y ⌀22, la cara superior 4000 − π(4 × 4,3² + 11²) mm², exacta.
-:tip: Las medidas se leen en mm a partir de las unidades del archivo.
+:tip: Las medidas están en la unidad del archivo (un STEP en pulgadas muestra pulgadas); las unidades sobre los valores cambian la unidad mostrada (mm, cm, m, in, ft).
+:tip: El tamaño de una pieza redonda sale también de sus aristas redondas y esferas, no solo de los vértices de sus triángulos: un eje de ⌀30 mide 30 de ancho.
+:tip: El volumen y la superficie se calculan con las caras exactas cuando cada cara es un plano, un cilindro completo o parte de una esfera; si no, salen de los triángulos, con menos cifras y cuánto pueden desviarse.
+:tip: Un IGES de caras sueltas (no unidas) se mide como una sola forma cerrada cuando los huecos entre sus caras están dentro del error de los triángulos; el panel lo indica.
 
 ## cad-trial | La prueba gratis y QCalc Pro
 :what: La herramienta CAD es una función de QCalc Pro. Sin Pro se puede probar una vez: la herramienta indica que es una prueba gratis de una sola vez, y la prueba termina al cerrar la herramienta.

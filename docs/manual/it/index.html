@@ -1158,10 +1158,13 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="step">
 <h3>STEP e IGES</h3>
-<p class="m-what"><span class="m-lbl">Che cosa fa</span> I file STEP e IGES si leggono con occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), caricato solo quando si apre un file di questo tipo. Le loro facce e i loro spigoli sono noti: piani e cilindri, fori con il loro diametro, spigoli come linee, cerchi e archi.</p>
+<p class="m-what"><span class="m-lbl">Che cosa fa</span> I file STEP e IGES si leggono con occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), caricato solo quando si apre un file di questo tipo. Le loro facce e i loro spigoli sono noti: piani, cilindri e sfere, fori e tondi esterni con il loro diametro, spigoli come linee, cerchi e archi.</p>
 <div class="m-steps"><div class="m-lbl">Passaggi</div><ol><li>Apri un file .step, .stp, .iges o .igs (la prima volta ci vogliono alcuni secondi per preparare il lettore).</li><li><b class="ui">Faccia</b> misura una faccia: la sua area e, per un foro, il diametro e la profondità; <b class="ui">Spigolo</b> misura uno spigolo: la lunghezza di uno dritto, il diametro di un cerchio.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Esempio</div><p>La piastra STEP di esempio 80 × 50 × 10 mm: 11 facce, 22 spigoli, fori ⌀8,6 × 4 e ⌀22, la faccia superiore 4000 − π(4 × 4,3² + 11²) mm², esatta.</p></div>
-<div class="m-box m-tip"><div class="m-lbl">Consiglio</div><p>Le misure si leggono in mm dalle unità del file.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Consiglio</div><p>Le misure sono nell’unità del file (uno STEP in pollici mostra pollici); le unità sopra i valori cambiano l’unità mostrata (mm, cm, m, in, ft).</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Consiglio</div><p>La dimensione di un pezzo tondo viene anche dai suoi spigoli tondi e dalle sfere, non solo dai vertici dei triangoli: un albero ⌀30 è largo 30.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Consiglio</div><p>Il volume e la superficie si calcolano dalle facce esatte quando ogni faccia è un piano, un cilindro completo o parte di una sfera; altrimenti vengono dai triangoli, con meno cifre e di quanto possono scostarsi.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Consiglio</div><p>Un IGES di facce separate (non unite) si misura come una sola forma chiusa quando gli spazi tra le facce sono entro l’errore dei triangoli; il pannello lo dice.</p></div>
 </section>
 <section class="m-sec" id="cad-trial">
 <h3>La prova gratuita e QCalc Pro</h3>

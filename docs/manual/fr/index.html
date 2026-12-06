@@ -1158,10 +1158,13 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="step">
 <h3>STEP et IGES</h3>
-<p class="m-what"><span class="m-lbl">Ce qu’il fait</span> Les fichiers STEP et IGES sont lus avec occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), chargé seulement à l’ouverture d’un tel fichier. Leurs faces et arêtes sont connues : plans et cylindres, trous par diamètre, arêtes en lignes, cercles et arcs.</p>
+<p class="m-what"><span class="m-lbl">Ce qu’il fait</span> Les fichiers STEP et IGES sont lus avec occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), chargé seulement à l’ouverture d’un tel fichier. Leurs faces et arêtes sont connues : plans, cylindres et sphères, trous et ronds extérieurs par diamètre, arêtes en lignes, cercles et arcs.</p>
 <div class="m-steps"><div class="m-lbl">Étapes</div><ol><li>Ouvrez un fichier .step, .stp, .iges ou .igs (la première fois, préparer le lecteur prend quelques secondes).</li><li><b class="ui">Face</b> mesure une face : son aire et, pour un trou, son diamètre et sa profondeur ; <b class="ui">Arête</b> mesure une arête : la longueur d’une droite, le diamètre d’un cercle.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Exemple</div><p>La plaque STEP d’exemple de 80 × 50 × 10 mm : 11 faces, 22 arêtes, trous ⌀8,6 × 4 et ⌀22, la face du dessus 4000 − π(4 × 4,3² + 11²) mm², exacte.</p></div>
-<div class="m-box m-tip"><div class="m-lbl">Astuce</div><p>Les dimensions sont lues en mm à partir des unités du fichier.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Astuce</div><p>Les dimensions sont dans l’unité du fichier (un STEP en pouces affiche des pouces) ; les unités au-dessus des valeurs changent l’unité affichée (mm, cm, m, in, ft).</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Astuce</div><p>La taille d’une pièce ronde vient aussi de ses arêtes rondes et de ses sphères, pas seulement des sommets de ses triangles : un arbre ⌀30 fait 30 de large.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Astuce</div><p>Le volume et la surface sont calculés à partir des faces exactes quand chaque face est un plan, un cylindre complet ou une partie de sphère ; sinon ils viennent des triangles, avec moins de chiffres et l’écart possible.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Astuce</div><p>Un IGES de faces séparées (non jointes) est mesuré comme une seule forme fermée quand les écarts entre ses faces restent dans l’erreur des triangles ; le panneau l’indique.</p></div>
 </section>
 <section class="m-sec" id="cad-trial">
 <h3>L’essai gratuit et QCalc Pro</h3>

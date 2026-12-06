@@ -1158,10 +1158,13 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="step">
 <h3>STEP 與 IGES</h3>
-<p class="m-what"><span class="m-lbl">可以做什麼</span> STEP 和 IGES 用 occt-import-js（Open CASCADE Technology，GNU LGPL 2.1）讀取，只有開啟這類檔案時才載入。因為知道它的面和邊，所以能量平面和圓柱、孔的直徑，以及直線、圓、弧的邊。</p>
+<p class="m-what"><span class="m-lbl">可以做什麼</span> STEP 和 IGES 用 occt-import-js（Open CASCADE Technology，GNU LGPL 2.1）讀取，只有開啟這類檔案時才載入。因為知道它的面和邊，所以能量平面、圓柱和球面，孔與外側圓的直徑，以及直線、圓、弧的邊。</p>
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>開啟 .step、.stp、.iges 或 .igs 檔案（第一次準備讀取要幾秒鐘）。</li><li><b class="ui">面</b> 量一個面：面積，孔則有直徑和深度；<b class="ui">邊</b> 量一條邊：直的邊是長度，圓是直徑。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>範例的 STEP 板 80 × 50 × 10 mm：11 個面、22 條邊，孔 ⌀8.6 × 4 和 ⌀22；上面是 4000 − π(4 × 4.3² + 11²) mm²，是精確的。</p></div>
-<div class="m-box m-tip"><div class="m-lbl">提示</div><p>大小會由檔案的單位以 mm 讀入。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">提示</div><p>大小以檔案的單位顯示（英寸的 STEP 就顯示英寸）；用數值上方的單位可以改變顯示的單位（mm、cm、m、in、ft）。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">提示</div><p>圓形零件的大小不只由三角形的頂點，也由圓的邊和球面求得：⌀30 的軸寬度就是 30。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">提示</div><p>每個面都是平面、整圈的圓柱或球面的一部分時，體積和表面積由精確的面計算；否則由三角形求得，會減少位數，並寫出可能相差多少。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">提示</div><p>各面分開的 IGES（面沒有相連）在面之間的縫隙位於三角形的誤差之內時，會當作一個封閉的形狀量測；畫面上也會這樣顯示。</p></div>
 </section>
 <section class="m-sec" id="cad-trial">
 <h3>免費試用與 QCalc Pro</h3>

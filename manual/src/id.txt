@@ -1182,11 +1182,14 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :mistake: Volume, titik berat, dan berat memerlukan bentuk tertutup (tanpa celah). Mesh yang terbuka memberitahukannya.
 
 ## step | STEP dan IGES
-:what: File STEP dan IGES dibaca dengan occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), yang dimuat hanya saat file seperti itu dibuka. Sisi dan rusuknya diketahui: bidang datar dan silinder, lubang menurut diameternya, rusuk sebagai garis, lingkaran, dan busur.
+:what: File STEP dan IGES dibaca dengan occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), yang dimuat hanya saat file seperti itu dibuka. Sisi dan rusuknya diketahui: bidang datar, silinder, dan bola, lubang dan bundar luar menurut diameternya, rusuk sebagai garis, lingkaran, dan busur.
 :step: Buka file .step, .stp, .iges, atau .igs (pertama kali perlu beberapa detik untuk menyiapkan pembacanya).
 :step: [[Face]] mengukur sisi: luasnya, dan untuk lubang diameter dan kedalamannya; [[Edge (CAD)]] mengukur rusuk: panjang rusuk lurus, diameter lingkaran.
 :example: Contoh pelat STEP 80 × 50 × 10 mm: 11 sisi, 22 rusuk, lubang ⌀8,6 × 4 dan ⌀22, sisi atasnya 4000 − π(4 × 4,3² + 11²) mm², eksak.
-:tip: Ukurannya dibaca dalam mm dari satuan file.
+:tip: Ukurannya dalam satuan file (STEP dalam inci ditampilkan dalam inci); satuan di atas nilai mengubah satuan yang ditampilkan (mm, cm, m, in, ft).
+:tip: Ukuran benda bundar juga diambil dari rusuk bundar dan bolanya, bukan hanya dari titik sudut segitiganya: poros ⌀30 lebarnya 30.
+:tip: Volume dan luas permukaan dihitung dari sisi yang eksak bila setiap sisi berupa bidang datar, silinder penuh, atau bagian bola; jika tidak, diambil dari segitiga, dengan digit lebih sedikit dan seberapa jauh bisa meleset.
+:tip: IGES berupa sisi-sisi terpisah (tidak tersambung) diukur sebagai satu bentuk tertutup bila celah di antara sisinya masih dalam galat segitiga; panel mengatakannya.
 
 ## cad-trial | Uji coba gratis dan QCalc Pro
 :what: Alat CAD adalah fitur QCalc Pro. Tanpa Pro, alat ini bisa dicoba sekali: alat memberi tahu bahwa ini uji coba gratis yang hanya sekali, dan uji coba berakhir saat alat ditutup.

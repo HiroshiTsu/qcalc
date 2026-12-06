@@ -1,6 +1,17 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (2.0.0) Units (CAD)
+    "Units (CAD)": "단위",
+    // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
+    "A closed shape: its faces are not joined in the file, but the gaps between them (at most {0}) are within the error of its triangles, so it is measured as one closed shape": "닫힌 형태: 파일에서는 면이 이어져 있지 않지만, 면 사이의 틈(최대 {0})이 삼각형의 오차 안에 있으므로 하나의 닫힌 형태로 잽니다",
+    "Units of the file: {0}, read with Open CASCADE (GNU LGPL 2.1: see Open source licenses); another unit can be chosen below": "파일의 단위: {0}. Open CASCADE(GNU LGPL 2.1: ‘오픈 소스 라이선스’ 참조)로 읽었습니다. 아래에서 다른 단위로 바꿀 수 있습니다",
+    "The file says no unit of length that is known: mm is assumed (read with Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "파일에 알 수 있는 길이 단위가 없어 mm로 봅니다(Open CASCADE(GNU LGPL 2.1: ‘오픈 소스 라이선스’ 참조)로 읽었습니다)",
+    "The round faces are drawn with triangles: it may be off by up to about {0}": "둥근 면을 삼각형으로 나타낸 값이므로 최대 약 {0} 어긋날 수 있습니다",
+    "Outside round ⌀ (× {0})": "바깥 둥근 면 지름(× {0})",
+    "Round hollow: diameter": "둥근 오목면: 지름",
+    "Sphere: diameter": "구면: 지름",
+    "spherical face": "구면",
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
     "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer": "IT·정보(무료): 집합·논리·오토마타부터 서브넷·대기행렬·테스트 설계까지 27가지 도구. 답과 그림이 연결됩니다",
     "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "CAD 도면과 모델(QCalc Pro, 한 번 무료 체험): DXF·SVG·STL·OBJ·PLY·STEP·IGES를 열어 단면과 측정",
@@ -108,7 +119,6 @@
     "A plate with holes (STEP)": "구멍 뚫린 판(STEP)",
     "Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)": "읽는 중…(STEP·IGES 읽기는 처음에 준비합니다: 몇 초)",
     "{0} faces, {1} edges, {2} holes": "면 {0}, 모서리 {1}, 구멍 {2}",
-    "Read in mm from the units of the file (Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "파일의 단위에서 mm로 읽었습니다(Open CASCADE, GNU LGPL 2.1: 「오픈 소스 라이선스」 참조)",
     "Holes ⌀ (× {0})": "구멍 지름(× {0})",
     "Holes": "구멍",
     "None (no round face looking toward its axis)": "없음(축 쪽을 향한 둥근 면이 없습니다)",

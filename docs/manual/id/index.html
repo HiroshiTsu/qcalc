@@ -1158,10 +1158,13 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="step">
 <h3>STEP dan IGES</h3>
-<p class="m-what"><span class="m-lbl">Fungsinya</span> File STEP dan IGES dibaca dengan occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), yang dimuat hanya saat file seperti itu dibuka. Sisi dan rusuknya diketahui: bidang datar dan silinder, lubang menurut diameternya, rusuk sebagai garis, lingkaran, dan busur.</p>
+<p class="m-what"><span class="m-lbl">Fungsinya</span> File STEP dan IGES dibaca dengan occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), yang dimuat hanya saat file seperti itu dibuka. Sisi dan rusuknya diketahui: bidang datar, silinder, dan bola, lubang dan bundar luar menurut diameternya, rusuk sebagai garis, lingkaran, dan busur.</p>
 <div class="m-steps"><div class="m-lbl">Langkah</div><ol><li>Buka file .step, .stp, .iges, atau .igs (pertama kali perlu beberapa detik untuk menyiapkan pembacanya).</li><li><b class="ui">Sisi</b> mengukur sisi: luasnya, dan untuk lubang diameter dan kedalamannya; <b class="ui">Rusuk</b> mengukur rusuk: panjang rusuk lurus, diameter lingkaran.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Contoh</div><p>Contoh pelat STEP 80 × 50 × 10 mm: 11 sisi, 22 rusuk, lubang ⌀8,6 × 4 dan ⌀22, sisi atasnya 4000 − π(4 × 4,3² + 11²) mm², eksak.</p></div>
-<div class="m-box m-tip"><div class="m-lbl">Tips</div><p>Ukurannya dibaca dalam mm dari satuan file.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tips</div><p>Ukurannya dalam satuan file (STEP dalam inci ditampilkan dalam inci); satuan di atas nilai mengubah satuan yang ditampilkan (mm, cm, m, in, ft).</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tips</div><p>Ukuran benda bundar juga diambil dari rusuk bundar dan bolanya, bukan hanya dari titik sudut segitiganya: poros ⌀30 lebarnya 30.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tips</div><p>Volume dan luas permukaan dihitung dari sisi yang eksak bila setiap sisi berupa bidang datar, silinder penuh, atau bagian bola; jika tidak, diambil dari segitiga, dengan digit lebih sedikit dan seberapa jauh bisa meleset.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tips</div><p>IGES berupa sisi-sisi terpisah (tidak tersambung) diukur sebagai satu bentuk tertutup bila celah di antara sisinya masih dalam galat segitiga; panel mengatakannya.</p></div>
 </section>
 <section class="m-sec" id="cad-trial">
 <h3>Uji coba gratis dan QCalc Pro</h3>

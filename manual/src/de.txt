@@ -1182,11 +1182,14 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :mistake: Volumen, Schwerpunkt und Gewicht brauchen eine geschlossene Form (ohne Lücken). Ein offenes Netz sagt es.
 
 ## step | STEP und IGES
-:what: STEP- und IGES-Dateien werden mit occt-import-js (Open CASCADE Technology, GNU LGPL 2.1) gelesen, das nur beim Öffnen einer solchen Datei geladen wird. Ihre Flächen und Kanten sind bekannt: Ebenen und Zylinder, Löcher nach Durchmesser, Kanten als Linien, Kreise und Bögen.
+:what: STEP- und IGES-Dateien werden mit occt-import-js (Open CASCADE Technology, GNU LGPL 2.1) gelesen, das nur beim Öffnen einer solchen Datei geladen wird. Ihre Flächen und Kanten sind bekannt: Ebenen, Zylinder und Kugeln, Löcher und runde Außenflächen nach Durchmesser, Kanten als Linien, Kreise und Bögen.
 :step: Öffnen Sie eine Datei .step, .stp, .iges oder .igs (beim ersten Mal dauert das Vorbereiten des Lesers einige Sekunden).
 :step: [[Face]] misst eine Fläche: ihren Inhalt, bei einem Loch Durchmesser und Tiefe; [[Edge]] misst eine Kante: die Länge einer geraden, den Durchmesser eines Kreises.
 :example: Die STEP-Musterplatte 80 × 50 × 10 mm: 11 Flächen, 22 Kanten, Löcher ⌀8,6 × 4 und ⌀22, die obere Fläche 4000 − π(4 × 4,3² + 11²) mm², exakt.
-:tip: Die Maße werden in mm aus den Einheiten der Datei gelesen.
+:tip: Die Maße stehen in der Einheit der Datei (ein STEP in Zoll zeigt Zoll); die Einheiten über den Werten ändern die gezeigte Einheit (mm, cm, m, in, ft).
+:tip: Die Größe eines runden Teils kommt auch aus seinen runden Kanten und Kugeln, nicht nur aus den Ecken seiner Dreiecke: Eine Welle ⌀30 ist 30 breit.
+:tip: Volumen und Oberfläche werden aus den exakten Flächen berechnet, wenn jede Fläche eine Ebene, ein voller Zylinder oder ein Teil einer Kugel ist; sonst kommen sie aus den Dreiecken, mit weniger Stellen und der möglichen Abweichung.
+:tip: Ein IGES aus einzelnen Flächen (nicht verbunden) wird als eine geschlossene Form gemessen, wenn die Lücken zwischen den Flächen im Fehler der Dreiecke liegen; die Anzeige sagt es.
 
 ## cad-trial | Die kostenlose Testversion und QCalc Pro
 :what: Das CAD-Werkzeug ist eine Funktion von QCalc Pro. Ohne Pro lässt es sich einmal testen: Das Werkzeug zeigt eine Zeile zur einmaligen kostenlosen Testversion, und die Testversion endet, wenn das Werkzeug geschlossen wird.

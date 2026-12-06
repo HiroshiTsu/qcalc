@@ -1158,10 +1158,13 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="step">
 <h3>STEP e IGES</h3>
-<p class="m-what"><span class="m-lbl">O que faz</span> Arquivos STEP e IGES são lidos com o occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), carregado só quando um arquivo desses é aberto. Suas faces e arestas são conhecidas: planos e cilindros, furos pelo diâmetro, arestas como linhas, círculos e arcos.</p>
+<p class="m-what"><span class="m-lbl">O que faz</span> Arquivos STEP e IGES são lidos com o occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), carregado só quando um arquivo desses é aberto. Suas faces e arestas são conhecidas: planos, cilindros e esferas, furos e redondos externos pelo diâmetro, arestas como linhas, círculos e arcos.</p>
 <div class="m-steps"><div class="m-lbl">Passos</div><ol><li>Abra um arquivo .step, .stp, .iges ou .igs (na primeira vez leva alguns segundos para preparar o leitor).</li><li><b class="ui">Face</b> mede uma face: a área e, num furo, o diâmetro e a profundidade; <b class="ui">Aresta</b> mede uma aresta: o comprimento de uma reta, o diâmetro de um círculo.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Exemplo</div><p>A placa STEP de exemplo 80 × 50 × 10 mm: 11 faces, 22 arestas, furos ⌀8,6 × 4 e ⌀22, a face de cima 4000 − π(4 × 4,3² + 11²) mm², exata.</p></div>
-<div class="m-box m-tip"><div class="m-lbl">Dica</div><p>As medidas são lidas em mm a partir das unidades do arquivo.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Dica</div><p>As medidas ficam na unidade do arquivo (um STEP em polegadas mostra polegadas); as unidades acima dos valores mudam a unidade mostrada (mm, cm, m, in, ft).</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Dica</div><p>O tamanho de uma peça redonda vem também das arestas redondas e das esferas, não só dos vértices dos triângulos: um eixo de ⌀30 tem 30 de largura.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Dica</div><p>O volume e a área da superfície são calculados pelas faces exatas quando toda face é um plano, um cilindro completo ou parte de uma esfera; senão vêm dos triângulos, com menos dígitos e quanto podem diferir.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Dica</div><p>Um IGES de faces soltas (não unidas) é medido como uma única forma fechada quando as frestas entre as faces estão dentro do erro dos triângulos; o painel avisa.</p></div>
 </section>
 <section class="m-sec" id="cad-trial">
 <h3>O teste grátis e o QCalc Pro</h3>

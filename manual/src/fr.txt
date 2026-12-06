@@ -1182,11 +1182,14 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :mistake: Le volume, le centre de gravité et le poids demandent une forme fermée (sans trous). Un maillage ouvert le signale.
 
 ## step | STEP et IGES
-:what: Les fichiers STEP et IGES sont lus avec occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), chargé seulement à l’ouverture d’un tel fichier. Leurs faces et arêtes sont connues : plans et cylindres, trous par diamètre, arêtes en lignes, cercles et arcs.
+:what: Les fichiers STEP et IGES sont lus avec occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), chargé seulement à l’ouverture d’un tel fichier. Leurs faces et arêtes sont connues : plans, cylindres et sphères, trous et ronds extérieurs par diamètre, arêtes en lignes, cercles et arcs.
 :step: Ouvrez un fichier .step, .stp, .iges ou .igs (la première fois, préparer le lecteur prend quelques secondes).
 :step: [[Face]] mesure une face : son aire et, pour un trou, son diamètre et sa profondeur ; [[Edge]] mesure une arête : la longueur d’une droite, le diamètre d’un cercle.
 :example: La plaque STEP d’exemple de 80 × 50 × 10 mm : 11 faces, 22 arêtes, trous ⌀8,6 × 4 et ⌀22, la face du dessus 4000 − π(4 × 4,3² + 11²) mm², exacte.
-:tip: Les dimensions sont lues en mm à partir des unités du fichier.
+:tip: Les dimensions sont dans l’unité du fichier (un STEP en pouces affiche des pouces) ; les unités au-dessus des valeurs changent l’unité affichée (mm, cm, m, in, ft).
+:tip: La taille d’une pièce ronde vient aussi de ses arêtes rondes et de ses sphères, pas seulement des sommets de ses triangles : un arbre ⌀30 fait 30 de large.
+:tip: Le volume et la surface sont calculés à partir des faces exactes quand chaque face est un plan, un cylindre complet ou une partie de sphère ; sinon ils viennent des triangles, avec moins de chiffres et l’écart possible.
+:tip: Un IGES de faces séparées (non jointes) est mesuré comme une seule forme fermée quand les écarts entre ses faces restent dans l’erreur des triangles ; le panneau l’indique.
 
 ## cad-trial | L’essai gratuit et QCalc Pro
 :what: L’outil de CAO est une fonction de QCalc Pro. Sans Pro, il peut être essayé une fois : l’outil indique qu’il s’agit d’un essai gratuit unique, et l’essai se termine à la fermeture de l’outil.

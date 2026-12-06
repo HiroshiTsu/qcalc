@@ -1,6 +1,17 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // (2.0.0) Units (CAD)
+    "Units (CAD)": "Satuan",
+    // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
+    "A closed shape: its faces are not joined in the file, but the gaps between them (at most {0}) are within the error of its triangles, so it is measured as one closed shape": "Bentuk tertutup: di berkas, sisi-sisinya tidak tersambung, tetapi celah di antaranya (paling besar {0}) masih dalam galat segitiganya, jadi diukur sebagai satu bentuk tertutup",
+    "Units of the file: {0}, read with Open CASCADE (GNU LGPL 2.1: see Open source licenses); another unit can be chosen below": "Satuan berkas: {0}, dibaca dengan Open CASCADE (GNU LGPL 2.1: lihat Lisensi sumber terbuka); satuan lain bisa dipilih di bawah",
+    "The file says no unit of length that is known: mm is assumed (read with Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "Berkas tidak menyebut satuan panjang yang dikenal: dianggap mm (dibaca dengan Open CASCADE, GNU LGPL 2.1: lihat Lisensi sumber terbuka)",
+    "The round faces are drawn with triangles: it may be off by up to about {0}": "Sisi bundar digambar dengan segitiga: nilainya bisa meleset sampai sekitar {0}",
+    "Outside round ⌀ (× {0})": "Bundar luar ⌀ (× {0})",
+    "Round hollow: diameter": "Cekungan bundar: diameter",
+    "Sphere: diameter": "Bola: diameter",
+    "spherical face": "sisi bola",
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
     "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer": "TI dan komputasi (gratis): 27 alat, dari himpunan, logika, dan automata sampai subnet, antrean, dan desain pengujian, dengan diagram yang terhubung ke jawaban",
     "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "Gambar dan model CAD (QCalc Pro, bisa dicoba gratis sekali): DXF, SVG, STL, OBJ, PLY, STEP, dan IGES, dipotong dan diukur",
@@ -108,7 +119,6 @@
     "A plate with holes (STEP)": "Pelat berlubang (STEP)",
     "Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)": "Membaca… (pembaca STEP dan IGES dimuat pertama kali: beberapa detik)",
     "{0} faces, {1} edges, {2} holes": "{0} sisi, {1} rusuk, {2} lubang",
-    "Read in mm from the units of the file (Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "Dibaca dalam mm dari satuan berkas (Open CASCADE, GNU LGPL 2.1: lihat Lisensi sumber terbuka)",
     "Holes ⌀ (× {0})": "Lubang ⌀ (× {0})",
     "Holes": "Lubang",
     "None (no round face looking toward its axis)": "Tidak ada (tidak ada sisi bundar yang menghadap porosnya)",

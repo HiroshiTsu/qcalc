@@ -1158,10 +1158,13 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="step">
 <h3>STEP and IGES</h3>
-<p class="m-what"><span class="m-lbl">What it does</span> STEP and IGES files are read with occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), loaded only when such a file is opened. Their faces and edges are known: planes and cylinders, holes by diameter, edges as lines, circles and arcs.</p>
+<p class="m-what"><span class="m-lbl">What it does</span> STEP and IGES files are read with occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), loaded only when such a file is opened. Their faces and edges are known: planes, cylinders and spheres, holes and outside round faces by diameter, edges as lines, circles and arcs.</p>
 <div class="m-steps"><div class="m-lbl">Steps</div><ol><li>Open a .step, .stp, .iges or .igs file (the first time takes a few seconds to prepare the reader).</li><li><b class="ui">Face</b> measures a face: its area, and for a hole its diameter and depth; <b class="ui">Edge</b> measures an edge: a straight one's length, a circle's diameter.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Example</div><p>The sample STEP plate 80 × 50 × 10 mm: 11 faces, 22 edges, holes ⌀8.6 × 4 and ⌀22, the top face 4000 − π(4 × 4.3² + 11²) mm², exact.</p></div>
-<div class="m-box m-tip"><div class="m-lbl">Tip</div><p>The sizes are read in mm from the units of the file.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tip</div><p>The sizes are in the unit of the file (a STEP in inches shows inches); the units above the values change the unit shown (mm, cm, m, in, ft).</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tip</div><p>The size of a round part comes from its round edges and spheres, not only from the corners of its triangles: a shaft ⌀30 is 30 wide.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tip</div><p>The volume and the surface are worked out from the exact faces when every face is a plane, a cylinder all around or part of a sphere; otherwise they come from the triangles, with fewer digits and how far they may be off.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tip</div><p>An IGES of faces (each face on its own, not joined) is measured as one closed shape when the gaps between its faces are within the error of the triangles; the panel says so.</p></div>
 </section>
 <section class="m-sec" id="cad-trial">
 <h3>The free trial and QCalc Pro</h3>

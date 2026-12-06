@@ -671,6 +671,17 @@ function CADP() {
   }
   function brepOf(P, faceOf, faces) {
     const nt = faceOf.length, NF = faces.length;
+    // ((2.0.0, the review of 12-07, 3–5) a face on a sphere: its centre and radius fitted to its points (they lie on the exact surface),
+    // inward (a round hollow) when its triangles look toward the centre)
+    const sphereOf = (f) => {
+      const pts = Array.from(fv[f.id], (k) => V[k]);
+      if (pts.length < 10) return;
+      const C = sphereFit(pts);
+      if (!C || C.dev > 1e-7 * Math.max(C.r, size * 1e-3)) return;
+      let inward = 0;
+      for (const [x, y, z, n, ar] of cen[f.id]) inward += ((x - C.c[0]) * n[0] + (y - C.c[1]) * n[1] + (z - C.c[2]) * n[2]) * ar;
+      Object.assign(f, { kind: 'sph', r: Number(C.r.toPrecision(9)), c: C.c, hollow: inward < 0, pts });
+    };
     const tri = (t, k) => [P[t * 9 + k * 3], P[t * 9 + k * 3 + 1], P[t * 9 + k * 3 + 2]];
     // the vertices joined by position (the faces of OCCT share the points of their edges)
     const ids = new Map(), V = [], vid = new Int32Array(nt * 3);
@@ -696,7 +707,7 @@ function CADP() {
       const m = nAcc[f.id].map((x) => x / A), lm = Math.hypot(m[0], m[1], m[2]);
       if (lm > 1 - 1e-9) { f.kind = 'plane'; f.n = m.map((x) => x / lm); continue; }
       const E = eig3(M3[f.id].map((r) => r.map((x) => x / A)));
-      if (E[0].val > 1e-9 || E[1].val < 1e-6) continue; // (the normals not all across one direction: not a cylinder)
+      if (E[0].val > 1e-9 || E[1].val < 1e-6) { sphereOf(f); continue; } // (the normals not all across one direction: not a cylinder; a sphere?)
       const ax = E[0].vec, pts = Array.from(fv[f.id], (k) => V[k]), C = circleFit(pts, ax);
       if (!C || C.dev > 1e-7 * Math.max(C.r, size * 1e-3)) continue;
       // (a hole when the faces look toward the axis)
@@ -708,7 +719,7 @@ function CADP() {
       for (let i = 1; i < ang.length; i++) gap = Math.max(gap, ang[i] - ang[i - 1]);
       const ts = pts.map((p) => (p[0] - C.c[0]) * ax[0] + (p[1] - C.c[1]) * ax[1] + (p[2] - C.c[2]) * ax[2]);
       // (all around when no gap is wider than 60°: the points of a whole circle are some 15° apart)
-      Object.assign(f, { kind: 'cyl', r: C.r, axis: ax, c: C.c, hole: inward < 0, sweep: gap < Math.PI / 3 ? 2 * Math.PI : 2 * Math.PI - gap, len: Math.max(...ts) - Math.min(...ts) });
+      Object.assign(f, { kind: 'cyl', r: Number(C.r.toPrecision(9)), axis: ax, c: C.c, hole: inward < 0, sweep: gap < Math.PI / 3 ? 2 * Math.PI : 2 * Math.PI - gap, len: Math.max(...ts) - Math.min(...ts) });
     }
     // the edges: pieces of triangles of two faces, joined into lines
     const pair = new Map(), EK = new Map();
@@ -757,6 +768,27 @@ function CADP() {
         for (let k = 0; k + 1 < cuts.length; k++) edges.push(edgeKind(pts.slice(cuts[k], cuts[k + 1] + 1), false, fs, size));
       }
     }
+    // ((2.0.0, the review of 12-07, 5) a sphere bounded by whole circles across one axis through its centre: a zone (or a cap, or half a
+    // sphere) between two planes t0 < t1 along the axis (a plane of its circles, or a pole): its area 2πr(t1 − t0) and the sum of its
+    // normals π(t1² − t0²) along the axis (outward; the other way for a hollow)
+    // (a short open line of the face itself is left out: the triangles at a pole sometimes leave one)
+    const crumb = (f, e) => e.kind === 'line' && e.f[1] === -1 && e.len < 0.2 * f.r;
+    const sphereArea = (f, es0) => {
+      const es = es0.filter((e) => !crumb(f, e));
+      if (!es.length || es.some((e) => e.kind !== 'circle')) return;
+      const a = es[0].n, par = (v) => Math.abs(Math.abs(v[0] * a[0] + v[1] * a[1] + v[2] * a[2]) - 1) < 1e-7;
+      const off = (q) => { const d = [q[0] - f.c[0], q[1] - f.c[1], q[2] - f.c[2]], t = d[0] * a[0] + d[1] * a[1] + d[2] * a[2]; return [t, Math.hypot(d[0] - t * a[0], d[1] - t * a[1], d[2] - t * a[2])]; };
+      if (!es.every((e) => par(e.n) && off(e.c)[1] <= 1e-7 * size)) return;
+      const tc = es.map((e) => off(e.c)[0]), tv = f.pts.map((q) => off(q)[0]);
+      const v0 = Math.min(...tv), v1 = Math.max(...tv), tol = 1e-6 * Math.max(f.r, size * 1e-3);
+      const snap = (v) => { const c = tc.find((t) => Math.abs(t - v) <= tol); if (c !== undefined) return c; if (Math.abs(Math.abs(v) - f.r) <= Math.max(tol, f.r * 0.02)) return Math.sign(v) * f.r; return null; };
+      const t0 = snap(v0), t1 = snap(v1);
+      if (t0 === null || t1 === null || !(t1 > t0)) return;
+      const A = 2 * Math.PI * f.r * (t1 - t0);
+      if (Math.abs(f.area / A - 1) > 0.02) return;
+      const k = (f.hollow ? -1 : 1) * Math.PI * (t1 * t1 - t0 * t0);
+      f.areaT = f.area; f.area = A; f.exact = true; f.va = [a[0] * k, a[1] * k, a[2] * k]; f.t01 = [t0, t1]; f.axis = a;
+    };
     // the faces' edges; the exact area of a plane bounded by lines, circles and arcs (its triangles, and for each arc the pieces of the
     // circle beyond its chords: added where the arc's centre is inside the face, taken away where it is outside, as for a hole), and of a
     // cylinder bounded by circles across its axis and lines along it (r × the angle around × its length)
@@ -782,15 +814,22 @@ function CADP() {
           if (Math.abs(d[0] * f.n[0] + d[1] * f.n[1] + d[2] * f.n[2]) > 1e-7 * size) { ok = false; break; }
           let corr = 0;
           for (let k = 1; k < e.pts.length; k++) { const ch = Math.hypot(e.pts[k][0] - e.pts[k - 1][0], e.pts[k][1] - e.pts[k - 1][1], e.pts[k][2] - e.pts[k - 1][2]), ph = 2 * Math.asin(Math.min(1, ch / (2 * e.r))); corr += e.r * e.r / 2 * (ph - Math.sin(ph)); }
-          A += inFace(f, e.c) ? corr : -corr;
+          // ((2.0.0, the review of 12-07, 5) the face on the centre's side of the arc (a disk, the outside circle of a ring): the pieces
+          // beyond its chords are added; on the other side (a hole): taken away. Until then the side was where the centre is, wrong for
+          // the outside circle of a ring, whose centre is not on the face (the step of a shaft lost twice those pieces)
+          const k = Math.max(1, Math.floor(e.pts.length / 2)), a = e.pts[k - 1], b = e.pts[k], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+          const dc = [e.c[0] - m[0], e.c[1] - m[1], e.c[2] - m[2]], dl = Math.hypot(dc[0], dc[1], dc[2]) || 1, ch = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), st = Math.min(ch * 1e-3, dl / 2);
+          A += inFace(f, [m[0] + dc[0] / dl * st, m[1] + dc[1] / dl * st, m[2] + dc[2] / dl * st]) ? corr : -corr;
         }
         if (ok) { f.areaT = f.area; f.area = A; f.exact = true; }
       } else if (f.kind === 'cyl') {
         const ax = f.axis, par = (v) => Math.abs(Math.abs(v[0] * ax[0] + v[1] * ax[1] + v[2] * ax[2]) - 1) < 1e-9;
         const ok = es.every((e) => (e.kind === 'line' ? par(dirOf(e.pts)) : par(e.n) && Math.abs(e.r - f.r) <= 1e-7 * f.r));
-        if (ok) { f.areaT = f.area; f.area = f.r * f.sweep * f.len; f.exact = true; }
-      }
+        if (ok) { f.areaT = f.area; f.area = f.r * f.sweep * f.len; f.exact = true; f.va = f.sweep > 2 * Math.PI * (1 - 1e-6) ? [0, 0, 0] : null; }
+      } else if (f.kind === 'sph') sphereArea(f, es);
     }
+    // (a face of no edges: the whole sphere when its triangles cover it)
+    for (const f of F) if (f.kind === 'sph' && !f.exact && !FE[f.id].some((i) => !crumb(f, edges[i])) && Math.abs(f.area / (4 * Math.PI * f.r * f.r) - 1) < 0.02) { f.areaT = f.area; f.area = 4 * Math.PI * f.r * f.r; f.exact = true; f.va = [0, 0, 0]; f.t01 = [-f.r, f.r]; }
     // the holes: cylinders looking toward their axis, one hole for each axis and radius (a hole may be two faces)
     const holes = [];
     for (const f of F) {
@@ -799,7 +838,39 @@ function CADP() {
       if (same) { same.faces.push(f.id); same.sweep += f.sweep; same.len = Math.max(same.len, f.len); }
       else holes.push({ r: f.r, axis: f.axis, c: f.c, faces: [f.id], sweep: f.sweep, len: f.len });
     }
-    return { faces: F, edges, holes: holes.map((h) => Object.assign(h, { d: 2 * h.r, full: h.sweep > 2 * Math.PI * (1 - 1e-6) })) };
+    // ((2.0.0, the review of 12-07, 3) the outside round faces all around (a shaft, a boss), one for each axis and radius, as the holes
+    const bosses = [];
+    for (const f of F) {
+      if (f.kind !== 'cyl' || f.hole || f.sweep < 2 * Math.PI * (1 - 1e-6)) continue;
+      const same = bosses.find((h) => Math.abs(h.r - f.r) <= 1e-7 * Math.max(1, f.r) && Math.abs(Math.abs(h.axis[0] * f.axis[0] + h.axis[1] * f.axis[1] + h.axis[2] * f.axis[2]) - 1) < 1e-9 && (() => { const d = [f.c[0] - h.c[0], f.c[1] - h.c[1], f.c[2] - h.c[2]], t = d[0] * h.axis[0] + d[1] * h.axis[1] + d[2] * h.axis[2]; return Math.hypot(d[0] - t * h.axis[0], d[1] - t * h.axis[1], d[2] - t * h.axis[2]) <= 1e-7 * size; })());
+      if (same) { same.faces.push(f.id); same.len += f.len; } else bosses.push({ r: f.r, d: 2 * f.r, axis: f.axis, c: f.c, faces: [f.id], len: f.len });
+    }
+    for (const f of F) delete f.pts;
+    const edgesK = edges.filter((e) => !(F[e.f[0]] && F[e.f[0]].kind === 'sph' && crumb(F[e.f[0]], e)));
+    return { faces: F, edges: edgesK, holes: holes.map((h) => Object.assign(h, { d: 2 * h.r, full: h.sweep > 2 * Math.PI * (1 - 1e-6) })), bosses };
+  }
+  // ((2.0.0, the review of 12-07) a sphere through the points: centre and radius (the algebraic fit, about the mean) and the largest
+  // distance from it
+  function sphereFit(pts) {
+    const N = pts.length, m = [0, 1, 2].map((k) => pts.reduce((s, p) => s + p[k], 0) / N);
+    const A = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], B = [0, 0, 0, 0];
+    for (const p of pts) {
+      const x = p[0] - m[0], y = p[1] - m[1], z = p[2] - m[2], w = x * x + y * y + z * z, row = [2 * x, 2 * y, 2 * z, 1];
+      for (let i = 0; i < 4; i++) { B[i] += row[i] * w; for (let j = 0; j < 4; j++) A[i][j] += row[i] * row[j]; }
+    }
+    // (Gauss with the largest pivot)
+    for (let c = 0; c < 4; c++) {
+      let piv = c; for (let r = c + 1; r < 4; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+      if (!A[piv][c]) return null;
+      [A[c], A[piv]] = [A[piv], A[c]]; [B[c], B[piv]] = [B[piv], B[c]];
+      for (let r = 0; r < 4; r++) if (r !== c) { const q = A[r][c] / A[c][c]; for (let j = c; j < 4; j++) A[r][j] -= q * A[c][j]; B[r] -= q * B[c]; }
+    }
+    const cx = B[0] / A[0][0], cy = B[1] / A[1][1], cz = B[2] / A[2][2], k = B[3] / A[3][3], r = Math.sqrt(k + cx * cx + cy * cy + cz * cz);
+    if (!(r > 0)) return null;
+    const c = [m[0] + cx, m[1] + cy, m[2] + cz];
+    let dev = 0;
+    for (const p of pts) dev = Math.max(dev, Math.abs(Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) - r));
+    return { c, r, dev };
   }
   // a line of an edge (its points): straight (its exact length from its ends), a circle or an arc (from the fitted circle), or a curve
   function edgeKind(pts, closed, fs, size) {
@@ -824,7 +895,8 @@ function CADP() {
         if (C && C.dev <= 1e-7 * Math.max(C.r, size * 1e-3)) {
           let th = 0;
           for (let k = 1; k < pts.length; k++) { const A1 = Math.atan2(...proj2(pts[k - 1], C)), A2 = Math.atan2(...proj2(pts[k], C)); let dA = A2 - A1; while (dA > Math.PI) dA -= 2 * Math.PI; while (dA < -Math.PI) dA += 2 * Math.PI; th += dA; }
-          Object.assign(e, { kind: closed ? 'circle' : 'arc', r: C.r, c: C.c, n, sweep: Math.abs(th), len: C.r * Math.abs(th) });
+          const rr = Number(C.r.toPrecision(9));
+          Object.assign(e, { kind: closed ? 'circle' : 'arc', r: rr, c: C.c, n, sweep: Math.abs(th), len: rr * Math.abs(th) });
         }
       }
     }
@@ -836,7 +908,7 @@ function CADP() {
   function proj2(p, C) { const d = [p[0] - C.c[0], p[1] - C.c[1], p[2] - C.c[2]]; return [d[0] * C.w[0] + d[1] * C.w[1] + d[2] * C.w[2], d[0] * C.u[0] + d[1] * C.u[1] + d[2] * C.u[2]]; }
   // the result of occt-import-js (its meshes, each with the triangles of each face of the solid) → a mesh made ready (prep3d) with what
   // its faces and edges are; pos (the triangles) and faceOf (the face of each) kept for picking a face
-  function fromOcct(r, format, target, loTarget) {
+  function fromOcct(r, format, target, loTarget, unit) {
     let nt = 0;
     for (const m of r.meshes || []) nt += Math.floor(((m.index && m.index.array) || []).length / 3);
     if (!nt) throw err('no-triangles');
@@ -852,12 +924,235 @@ function CADP() {
       if (covered.some((x) => !x)) { const id = faces.length; faces.push({ first: t0, last: t0 + n - 1 }); for (let t = 0; t < n; t++) if (!covered[t]) faceOf[t0 + t] = id; }
       t0 += n;
     }
+    // ((2.0.0, the review of 12-07, 2) the points made round to a billionth of the largest coordinate: the units changed by Open CASCADE
+    // (inches through mm) leave 3.9999999999999996 for 4)
+    let big = 0; for (let k = 0; k < P.length; k++) { const a = Math.abs(P[k]); if (a > big) big = a; }
+    const dg = 9 - Math.floor(Math.log10(big || 1));
+    if (dg > 0 && dg < 300) { const sc = Math.pow(10, dg); for (let k = 0; k < P.length; k++) P[k] = Math.round(P[k] * sc) / sc; }
+    else if (dg <= 0) { const q = Math.pow(10, -dg); for (let k = 0; k < P.length; k++) P[k] = Math.round(P[k] / q) * q; }
+    const box0 = boxOf(P, P.length), dims = [box0[1] - box0[0], box0[3] - box0[2], box0[5] - box0[4]], size = Math.max(...dims) || 1;
+    // (the largest distance of a triangle from the surface, as occtHandle asks Open CASCADE: 0.0008 of the mean side of the box)
+    const defl = OCCT_DEFL * (dims[0] + dims[1] + dims[2]) / 3 || size * OCCT_DEFL;
+    // ((2.0.0, the review of 12-07, 1) faces that are not joined (an IGES of faces, the most usual kind): turned the same way and their
+    // gaps looked at; within the mesh's own error they are taken as one closed shape)
+    const sew = analyze(P).closed ? { closed: false, turned: 0 } : sewOrient(P, faceOf, faces.length, size, defl);
     const pos = new Float32Array(P);
     const doc = prep3d({ pos, tris: nt, format: format === 'iges' ? 'IGES' : 'STEP', binary: false }, target, loTarget);
     delete doc.W;
+    // (the values from the points as read, not their copy in 32 bits for the screen: 101.6 stays 101.6)
+    const st = analyze(P);
+    if (!st.closed && sew.closed) { st.closed = true; st.sewn = sew.gap; st.vol = Math.abs(st.vol); }
+    doc.stats = st;
     doc.brep = brepOf(P, faceOf, faces);
-    doc.pos = pos; doc.faceOf = faceOf; doc.unit0 = 'mm';
+    exactOf(doc.brep, st, P, faceOf, defl, size, dg);
+    doc.pos = pos; doc.faceOf = faceOf; doc.unit0 = unit || 'mm'; doc.unitSaid = !!unit; doc.defl = defl; doc.sew = sew;
     return doc;
+  }
+  const OCCT_DEFL = 0.0008;
+  // the faces turned one way (outward) and the gaps between them: two faces meeting at an edge go along it the other way round each;
+  // an edge of one face only (open) is matched with the open edges of the other faces within the gap allowed (twice the mesh's error:
+  // each face's edge lies within it of the exact curve); the faces are turned so that every pair agrees, then each group of joined
+  // faces outward (a ray from it crosses the faces an even number of times). Turned faces are written back into P.
+  function sewOrient(P, faceOf, NF, size, defl) {
+    const nt = faceOf.length, W = weld(P), I = W.idx, VV = W.verts;
+    const res = { closed: false, gap: 0, open: 0, bad: 0, conflicts: 0 };
+    if (NF < 2 || NF > 20000) return res;
+    // the edges by sorted keys: (vertex a, vertex b, triangle, the way)
+    const M = W.m, ek = new Float64Array(nt * 3), ef = new Int32Array(nt * 3);
+    let ne = 0;
+    for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) {
+      const a = I[t * 3 + k], b = I[t * 3 + (k + 1) % 3];
+      if (a === b) continue;
+      ek[ne] = a < b ? (a * M + b) * 2 : (b * M + a) * 2 + 1; ef[ne] = t; ne++;
+    }
+    const ord = Array.from({ length: ne }, (_, i) => i).sort((x, y) => ek[x] - ek[y]);
+    const pairs = []; // [face 1, face 2, same way (the faces disagree)]
+    const open = [];
+    for (let i = 0; i < ne;) {
+      const e = Math.floor(ek[ord[i]] / 2);
+      let j = i; while (j < ne && Math.floor(ek[ord[j]] / 2) === e) j++;
+      const cnt = j - i;
+      if (cnt === 1) { const q = ord[i], a = Math.floor(e / M), b = e % M, fw = ek[q] % 2 === 0; open.push({ f: faceOf[ef[q]], a: fw ? a : b, b: fw ? b : a }); }
+      else if (cnt === 2) { const q1 = ord[i], q2 = ord[i + 1], f1 = faceOf[ef[q1]], f2 = faceOf[ef[q2]]; if (f1 !== f2) pairs.push([f1, f2, ek[q1] % 2 === ek[q2] % 2]); }
+      else res.bad++;
+      i = j;
+    }
+    res.open = open.length;
+    // the open edges: each end and its middle within the gap of an open edge of another face
+    const tol = 2.5 * defl + W.tol * 2, cell = Math.max(tol * 4, size / 2000);
+    const pt = (v) => [VV[v * 3], VV[v * 3 + 1], VV[v * 3 + 2]];
+    const segs = open.map((o) => ({ f: o.f, p: pt(o.a), q: pt(o.b) }));
+    const grid = new Map(), ck = (x, y, z) => Math.floor(x / cell) + ',' + Math.floor(y / cell) + ',' + Math.floor(z / cell);
+    segs.forEach((g, i) => {
+      const lo = [0, 1, 2].map((k) => Math.floor((Math.min(g.p[k], g.q[k]) - tol) / cell)), hi = [0, 1, 2].map((k) => Math.floor((Math.max(g.p[k], g.q[k]) + tol) / cell));
+      if ((hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1) * (hi[2] - lo[2] + 1) > 4096) { g.big = true; return; }
+      for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const k = x + ',' + y + ',' + z, l = grid.get(k); if (l) l.push(i); else grid.set(k, [i]); }
+    });
+    const bigs = segs.map((g, i) => (g.big ? i : -1)).filter((i) => i >= 0);
+    const dSeg = (q, g) => { const d = [g.q[0] - g.p[0], g.q[1] - g.p[1], g.q[2] - g.p[2]], L = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], t = L ? Math.max(0, Math.min(1, ((q[0] - g.p[0]) * d[0] + (q[1] - g.p[1]) * d[1] + (q[2] - g.p[2]) * d[2]) / L)) : 0; return Math.hypot(q[0] - g.p[0] - t * d[0], q[1] - g.p[1] - t * d[1], q[2] - g.p[2] - t * d[2]); };
+    const near = (q, f) => { let best = Infinity, bi = -1; for (const i of (grid.get(ck(q[0], q[1], q[2])) || []).concat(bigs)) { if (segs[i].f === f) continue; const d = dSeg(q, segs[i]); if (d < best) { best = d; bi = i; } } return [best, bi]; };
+    let unmatched = 0;
+    for (const g of segs) {
+      const m = [(g.p[0] + g.q[0]) / 2, (g.p[1] + g.q[1]) / 2, (g.p[2] + g.q[2]) / 2];
+      const [d0] = near(g.p, g.f), [d1] = near(g.q, g.f), [dm, im] = near(m, g.f), gmax = Math.max(d0, d1, dm);
+      if (!(gmax <= tol)) { unmatched++; continue; }
+      res.gap = Math.max(res.gap, gmax);
+      const h = segs[im], u = [g.q[0] - g.p[0], g.q[1] - g.p[1], g.q[2] - g.p[2]], w = [h.q[0] - h.p[0], h.q[1] - h.p[1], h.q[2] - h.p[2]];
+      pairs.push([g.f, h.f, u[0] * w[0] + u[1] * w[1] + u[2] * w[2] > 0]);
+    }
+    // the faces turned so that the pairs agree (the most of them: a face meeting the others the wrong way is counted)
+    const adj = Array.from({ length: NF }, () => []);
+    for (const [a, b, same] of pairs) { adj[a].push([b, same]); adj[b].push([a, same]); }
+    const flip = new Int8Array(NF).fill(-1), comp = new Int32Array(NF).fill(-1), comps = [];
+    for (let s0 = 0; s0 < NF; s0++) {
+      if (flip[s0] >= 0) continue;
+      const list = [s0]; flip[s0] = 0; comp[s0] = comps.length;
+      for (let i = 0; i < list.length; i++) for (const [g, same] of adj[list[i]]) { const want = flip[list[i]] ^ (same ? 1 : 0); if (flip[g] < 0) { flip[g] = want; comp[g] = comps.length; list.push(g); } else if (flip[g] !== want) res.conflicts++; }
+      comps.push(list);
+    }
+    res.conflicts = Math.round(res.conflicts / 2);
+    // each group outward: rays from the middle of its largest triangle along its normal (as turned), three a little apart
+    const tri = (t, k) => { const o = t * 9 + k * 3; return [P[o], P[o + 1], P[o + 2]]; };
+    const rayHits = (o, d, skip, inComp) => {
+      let n = 0;
+      for (let t = 0; t < nt; t++) {
+        if (t === skip || !inComp[faceOf[t]]) continue;
+        const a = tri(t, 0), b = tri(t, 1), c = tri(t, 2), e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const pv = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * pv[0] + e1[1] * pv[1] + e1[2] * pv[2];
+        if (Math.abs(det) < 1e-300) continue;
+        const iv = 1 / det, tv = [o[0] - a[0], o[1] - a[1], o[2] - a[2]], u = (tv[0] * pv[0] + tv[1] * pv[1] + tv[2] * pv[2]) * iv;
+        if (u < 0 || u > 1) continue;
+        const qv = [tv[1] * e1[2] - tv[2] * e1[1], tv[2] * e1[0] - tv[0] * e1[2], tv[0] * e1[1] - tv[1] * e1[0]], v = (d[0] * qv[0] + d[1] * qv[1] + d[2] * qv[2]) * iv;
+        if (v < 0 || u + v > 1) continue;
+        if ((e2[0] * qv[0] + e2[1] * qv[1] + e2[2] * qv[2]) * iv > 0) n++;
+      }
+      return n;
+    };
+    const work = comps.reduce((s, l) => s + l.length, 0) * nt;
+    for (const list of comps) {
+      if (work > 3e8) break;
+      const inComp = new Uint8Array(NF); for (const f of list) inComp[f] = 1;
+      let bt = -1, ba = 0;
+      for (let t = 0; t < nt; t++) if (inComp[faceOf[t]]) { const a = tri(t, 0), b = tri(t, 1), c = tri(t, 2), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], A = Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]); if (A > ba) { ba = A; bt = t; } }
+      if (bt < 0) continue;
+      const a = tri(bt, 0), b = tri(bt, 1), c = tri(bt, 2), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const L = Math.hypot(n[0], n[1], n[2]); n = n.map((x) => x / L * (flip[faceOf[bt]] ? -1 : 1));
+      const m = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], [p1, p2] = across(n);
+      let odd = 0;
+      for (const [s1, s2] of [[0.013, 0.007], [-0.011, 0.017], [0.005, -0.019]]) {
+        const d = [n[0] + s1 * p1[0] + s2 * p2[0], n[1] + s1 * p1[1] + s2 * p2[1], n[2] + s1 * p1[2] + s2 * p2[2]], o = [m[0] + n[0] * size * 1e-7, m[1] + n[1] * size * 1e-7, m[2] + n[2] * size * 1e-7];
+        if (rayHits(o, d, bt, inComp) % 2) odd++;
+      }
+      if (odd >= 2) for (const f of list) flip[f] ^= 1;
+    }
+    for (let t = 0; t < nt; t++) if (flip[faceOf[t]] === 1) for (let c = 0; c < 3; c++) { const o = t * 9; const x = P[o + 3 + c]; P[o + 3 + c] = P[o + 6 + c]; P[o + 6 + c] = x; }
+    res.closed = unmatched === 0 && res.bad === 0 && res.conflicts === 0 && segs.length > 0;
+    res.turned = Array.from(flip).filter((x) => x === 1).length;
+    return res;
+  }
+  // ((2.0.0, the review of 12-07, 3–5) the values of a part from what its faces are: the size from its round edges and spheres (not
+  // only from the corners of its triangles), the volume from the faces when every face is known (a plane, a cylinder all around, a
+  // sphere zone: V = ⅓ Σ ∫ x·n dA, each face's from its exact area), the surface as the sum of the exact faces; otherwise the error the
+  // triangles may make (the volume: the mesh's error × the area of the round faces not known; the surface: an angle of 0.25 between the
+  // normals of two triangles leaves at most 0.25²/12 of a round face); the centroid's crumbs below a twentieth of the mesh's error are 0
+  function exactOf(B, st, P, faceOf, defl, size, dg) {
+    const box = st.box.slice();
+    // (made round as the points are: a circle fitted to 9.999999999 reaches 10)
+    const snap = (x) => (dg > 0 && dg < 300 ? Math.round(x * Math.pow(10, dg)) / Math.pow(10, dg) : dg <= 0 ? Math.round(x / Math.pow(10, -dg)) * Math.pow(10, -dg) : x);
+    const grow = (q0) => { const q = q0.map(snap); for (let k = 0; k < 3; k++) { if (q[k] < box[2 * k]) box[2 * k] = q[k]; if (q[k] > box[2 * k + 1]) box[2 * k + 1] = q[k]; } };
+    for (const e of B.edges) {
+      if (e.kind !== 'circle' && e.kind !== 'arc') continue;
+      const U0 = [e.pts[0][0] - e.c[0], e.pts[0][1] - e.c[1], e.pts[0][2] - e.c[2]], L0 = Math.hypot(U0[0], U0[1], U0[2]) || 1, U = U0.map((x) => x / L0);
+      const Wv = [e.n[1] * U[2] - e.n[2] * U[1], e.n[2] * U[0] - e.n[0] * U[2], e.n[0] * U[1] - e.n[1] * U[0]];
+      const at = (th) => [e.c[0] + e.r * (Math.cos(th) * U[0] + Math.sin(th) * Wv[0]), e.c[1] + e.r * (Math.cos(th) * U[1] + Math.sin(th) * Wv[1]), e.c[2] + e.r * (Math.cos(th) * U[2] + Math.sin(th) * Wv[2])];
+      // (the angles the arc goes through, from its first point, unwound)
+      let lo = 0, hi = 0, prev = 0;
+      if (e.kind === 'circle') { lo = -Math.PI; hi = 3 * Math.PI; }
+      else for (const q of e.pts) { const d = [q[0] - e.c[0], q[1] - e.c[1], q[2] - e.c[2]]; let th = Math.atan2(d[0] * Wv[0] + d[1] * Wv[1] + d[2] * Wv[2], d[0] * U[0] + d[1] * U[1] + d[2] * U[2]); while (th - prev > Math.PI) th -= 2 * Math.PI; while (th - prev < -Math.PI) th += 2 * Math.PI; prev = th; lo = Math.min(lo, th); hi = Math.max(hi, th); }
+      for (let k = 0; k < 3; k++) {
+        const th0 = Math.atan2(Wv[k], U[k]);
+        for (const base of [th0, th0 + Math.PI]) for (let j = -2; j <= 2; j++) { const th = base + 2 * Math.PI * j; if (th >= lo - 1e-12 && th <= hi + 1e-12) grow(at(th)); }
+      }
+    }
+    for (const f of B.faces) {
+      if (f.kind !== 'sph' || f.hollow) continue;
+      for (let k = 0; k < 3; k++) for (const sg of [-1, 1]) {
+        // (the point of the sphere farthest along ±x, y or z, when the face is there: a triangle of it looks within 0.35 of that way)
+        let ok = false;
+        for (let t = f.first; t <= f.last && !ok; t++) { const o = t * 9, u = [P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]], w = [P[o + 6] - P[o], P[o + 7] - P[o + 1], P[o + 8] - P[o + 2]], n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], L = Math.hypot(n[0], n[1], n[2]); if (L > 0 && sg * n[k] / L > Math.cos(0.35)) ok = true; }
+        if (ok) { const q = f.c.slice(); q[k] += sg * f.r; grow(q); }
+      }
+    }
+    st.boxT = st.box; st.box = box;
+    // the volume and the surface
+    const known = (f) => f.exact && (f.kind === 'plane' || (f.kind === 'cyl' && f.va) || (f.kind === 'sph' && f.va));
+    const areaAll = B.faces.reduce((s, f) => s + f.area, 0);
+    // (how far a face's triangles may be from it: the mesh's error, or less on a small round face, where the angle of 0.25 between two
+    // triangles' normals keeps them within r × 0.25² / 8; on the whole face some two thirds of it)
+    const dev = (f) => (f.kind === 'plane' ? 0 : (f.r ? Math.min(defl, f.r * 0.25 * 0.25 / 8) : defl) * 2 / 3);
+    if (B.faces.length && B.faces.every((f) => f.exact)) st.areaX = areaAll;
+    else st.areaErr = areaAll ? B.faces.filter((f) => !f.exact && f.kind !== 'plane').reduce((s, f) => s + f.area * (f.r ? dev(f) / (3 * f.r) * (f.kind === 'sph' ? 2 : 1) : 0.25 * 0.25 / 12), 0) / areaAll : 0;
+    if (st.closed) {
+      if (B.faces.length && B.faces.every(known)) {
+        let V = 0;
+        for (const f of B.faces) {
+          if (f.kind === 'plane') {
+            // (a point of the plane: the mean of its triangles' corners)
+            let sx = 0, sy = 0, sz = 0, n = 0;
+            for (let t = f.first; t <= f.last; t++) for (let k = 0; k < 3; k++) { sx += P[t * 9 + k * 3]; sy += P[t * 9 + k * 3 + 1]; sz += P[t * 9 + k * 3 + 2]; n++; }
+            V += f.area * (f.n[0] * sx + f.n[1] * sy + f.n[2] * sz) / n;
+          } else if (f.kind === 'cyl') V += (f.hole ? -1 : 1) * f.r * f.area + f.c[0] * f.va[0] + f.c[1] * f.va[1] + f.c[2] * f.va[2];
+          else V += (f.hollow ? -1 : 1) * f.r * f.area + f.c[0] * f.va[0] + f.c[1] * f.va[1] + f.c[2] * f.va[2];
+        }
+        V /= 3;
+        // (it must agree with the triangles' volume: within what the triangles can miss)
+        if (V > 0 && Math.abs(V - st.vol) <= Math.max(0.03 * st.vol, defl * areaAll * 2)) st.volX = V;
+      }
+      if (st.volX === undefined) st.volErr = st.vol ? Math.min(1, B.faces.reduce((s, f) => s + dev(f) * f.area, 0) / st.vol) : 0;
+    }
+    st.zeroEps = defl * 0.05;
+  }
+  // ((2.0.0, the review of 12-07, 2) the unit of length of a STEP or IGES file: in, ft, mm, cm or m (null when it says none that is known)
+  function fileUnit(format, bytes) {
+    const t = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.length, 8 << 20)));
+    const byName = (s) => ({ IN: 'in', INCH: 'in', INCHES: 'in', FT: 'ft', FOOT: 'ft', FEET: 'ft', MM: 'mm', MILLIMETRE: 'mm', MILLIMETER: 'mm', CM: 'cm', CENTIMETRE: 'cm', CENTIMETER: 'cm', M: 'm', METRE: 'm', METER: 'm' })[String(s || '').trim().toUpperCase()] || null;
+    if (format === 'iges') {
+      const g = t.split(/\r?\n/).filter((l) => l.length >= 73 && l.charAt(72) === 'G').map((l) => l.slice(0, 72)).join('');
+      if (!g) return null;
+      let i = 0, pd = ',', rd = ';';
+      const m1 = /^\s*1H(.)/.exec(g); if (m1) pd = m1[1];
+      const params = [];
+      while (i < g.length && params.length < 16) {
+        const h = /^\s*(\d+)H/.exec(g.slice(i));
+        let v = '';
+        if (h) { const st = i + h[0].length; v = g.substr(st, Number(h[1])); i = st + Number(h[1]); while (i < g.length && g[i] !== pd && g[i] !== rd) i++; }
+        else { while (i < g.length && g[i] !== pd && g[i] !== rd) v += g[i++]; v = v.trim(); }
+        params.push(v);
+        if (params.length === 2 && params[1]) rd = params[1];
+        if (g[i] === rd) break;
+        i++;
+      }
+      const flag = Number(params[13]);
+      return ({ 1: 'in', 2: 'mm', 4: 'ft', 6: 'm', 10: 'cm' })[flag] || (flag === 3 ? byName(params[14]) : null);
+    }
+    // STEP: the unit of length that the geometric context gives (GLOBAL_UNIT_ASSIGNED_CONTEXT), else the first unit of length in the file
+    const ents = new Map();
+    for (const m of t.matchAll(/#(\d+)\s*=\s*([^;]*);/g)) ents.set(m[1], m[2]);
+    const unitOf = (body) => {
+      if (!/LENGTH_UNIT\s*\(\s*\)/i.test(body)) return null;
+      const cb = /CONVERSION_BASED_UNIT\s*\(\s*'([^']*)'/i.exec(body);
+      if (cb) return byName(cb[1]);
+      const si = /SI_UNIT\s*\(\s*(\$|\.[A-Z]+\.)\s*,\s*\.METRE\.\s*\)/i.exec(body);
+      if (si) return ({ '$': 'm', '.MILLI.': 'mm', '.CENTI.': 'cm' })[si[1].toUpperCase()] || null;
+      return null;
+    };
+    for (const [, body] of ents) {
+      const g = /GLOBAL_UNIT_ASSIGNED_CONTEXT\s*\(\s*\(([^)]*)\)/i.exec(body);
+      if (!g) continue;
+      for (const ref of g[1].split(',')) { const b = ents.get(ref.trim().replace('#', '')); const u = b && unitOf(b); if (u) return u; }
+    }
+    for (const [, body] of ents) { const u = unitOf(body); if (u) return u; }
+    return null;
   }
   // the kind of a file from its name and its first bytes
   function kindOf(name, bytes) {
@@ -883,6 +1178,6 @@ function CADP() {
     if (k === 'ply') return ply(bytes);
     throw err('kind', k);
   }
-  return { read, kindOf, dxf, stl, obj, ply, weld, analyze, simplify, display, section, prep3d, brepOf, fromOcct, circleFit, decodeText, LIM };
+  return { read, kindOf, dxf, stl, obj, ply, weld, analyze, simplify, display, section, prep3d, brepOf, fromOcct, circleFit, sphereFit, fileUnit, sewOrient, decodeText, LIM, OCCT_DEFL };
 }
 if (typeof window !== 'undefined') window.CADP = CADP;

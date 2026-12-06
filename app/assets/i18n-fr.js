@@ -1,6 +1,17 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (2.0.0) Units (CAD)
+    "Units (CAD)": "Unités",
+    // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
+    "A closed shape: its faces are not joined in the file, but the gaps between them (at most {0}) are within the error of its triangles, so it is measured as one closed shape": "Une forme fermée : dans le fichier, ses faces ne sont pas jointes, mais les écarts entre elles (au plus {0}) restent dans l’erreur de ses triangles : elle est mesurée comme une seule forme fermée",
+    "Units of the file: {0}, read with Open CASCADE (GNU LGPL 2.1: see Open source licenses); another unit can be chosen below": "Unités du fichier : {0}, lu avec Open CASCADE (GNU LGPL 2.1 : voir Licences open source) ; une autre unité peut être choisie ci-dessous",
+    "The file says no unit of length that is known: mm is assumed (read with Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "Le fichier n’indique aucune unité de longueur connue : mm est supposé (lu avec Open CASCADE, GNU LGPL 2.1 : voir Licences open source)",
+    "The round faces are drawn with triangles: it may be off by up to about {0}": "Les faces rondes sont faites de triangles : la valeur peut s’écarter jusqu’à environ {0}",
+    "Outside round ⌀ (× {0})": "Rond extérieur ⌀ (× {0})",
+    "Round hollow: diameter": "Creux rond : diamètre",
+    "Sphere: diameter": "Sphère : diamètre",
+    "spherical face": "face sphérique",
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
     "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer": "Informatique (gratuit) : 27 outils, des ensembles, de la logique et des automates aux sous-réseaux, aux files d’attente et à la conception de tests, avec des diagrammes liés au résultat",
     "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "Plans et modèles CAO (QCalc Pro, à essayer une fois gratuitement) : DXF, SVG, STL, OBJ, PLY, STEP et IGES, coupés et mesurés",
@@ -108,7 +119,6 @@
     "A plate with holes (STEP)": "Une plaque percée (STEP)",
     "Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)": "Lecture… (le lecteur STEP et IGES se charge la première fois : quelques secondes)",
     "{0} faces, {1} edges, {2} holes": "{0} faces, {1} arêtes, {2} trous",
-    "Read in mm from the units of the file (Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "Lu en mm d’après les unités du fichier (Open CASCADE, GNU LGPL 2.1 : voir Licences open source)",
     "Holes ⌀ (× {0})": "Trous ⌀ (× {0})",
     "Holes": "Trous",
     "None (no round face looking toward its axis)": "Aucun (aucune face ronde tournée vers son axe)",

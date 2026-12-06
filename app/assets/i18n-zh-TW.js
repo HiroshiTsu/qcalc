@@ -2,6 +2,17 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.0) Units (CAD)
+    "Units (CAD)": "單位",
+    // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
+    "A closed shape: its faces are not joined in the file, but the gaps between them (at most {0}) are within the error of its triangles, so it is measured as one closed shape": "封閉的形狀：檔案中的面沒有相連，但面之間的縫隙（最多 {0}）在三角形的誤差之內，因此當作一個封閉的形狀量測",
+    "Units of the file: {0}, read with Open CASCADE (GNU LGPL 2.1: see Open source licenses); another unit can be chosen below": "檔案的單位：{0}，以 Open CASCADE（GNU LGPL 2.1：請見「開放原始碼授權」）讀取；可以在下方改用其他單位",
+    "The file says no unit of length that is known: mm is assumed (read with Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "檔案沒有可辨識的長度單位，因此視為 mm（以 Open CASCADE（GNU LGPL 2.1：請見「開放原始碼授權」）讀取）",
+    "The round faces are drawn with triangles: it may be off by up to about {0}": "圓的面是用三角形表示的，因此最多可能相差約 {0}",
+    "Outside round ⌀ (× {0})": "外側圓的直徑（× {0}）",
+    "Round hollow: diameter": "圓形凹面：直徑",
+    "Sphere: diameter": "球面：直徑",
+    "spherical face": "球面",
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
     "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer": "資訊科技（免費）：從集合、邏輯、自動機到子網路、等候理論、測試設計共 27 個工具，答案和圖互相連動",
     "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "CAD 圖面與模型（QCalc Pro，可免費試用一次）：開啟 DXF、SVG、STL、OBJ、PLY、STEP、IGES，查看剖面並測量",
@@ -109,7 +120,6 @@
     "A plate with holes (STEP)": "有孔的板（STEP）",
     "Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)": "讀取中…（第一次會載入 STEP・IGES 讀取器：需數秒）",
     "{0} faces, {1} edges, {2} holes": "面 {0}、邊 {1}、孔 {2}",
-    "Read in mm from the units of the file (Open CASCADE, GNU LGPL 2.1: see Open source licenses)": "依檔案的單位以 mm 讀取（Open CASCADE，GNU LGPL 2.1：請見「開放原始碼授權」）",
     "Holes ⌀ (× {0})": "孔的直徑（× {0}）",
     "Holes": "孔",
     "None (no round face looking toward its axis)": "無（沒有朝向軸的圓面）",

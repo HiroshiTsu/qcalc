@@ -1158,10 +1158,13 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="step">
 <h3>STEP e IGES</h3>
-<p class="m-what"><span class="m-lbl">Qué hace</span> Los archivos STEP e IGES se leen con occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), que se carga solo al abrir uno de ellos. Se conocen sus caras y aristas: planos y cilindros, agujeros por su diámetro, aristas como líneas, círculos y arcos.</p>
+<p class="m-what"><span class="m-lbl">Qué hace</span> Los archivos STEP e IGES se leen con occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), que se carga solo al abrir uno de ellos. Se conocen sus caras y aristas: planos, cilindros y esferas, agujeros y redondos exteriores por su diámetro, aristas como líneas, círculos y arcos.</p>
 <div class="m-steps"><div class="m-lbl">Pasos</div><ol><li>Abre un archivo .step, .stp, .iges o .igs (la primera vez se tarda unos segundos en preparar el lector).</li><li><b class="ui">Cara</b> mide una cara: su área y, en un agujero, su diámetro y profundidad; <b class="ui">Arista</b> mide una arista: la longitud de una recta, el diámetro de un círculo.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Ejemplo</div><p>La placa STEP de ejemplo de 80 × 50 × 10 mm: 11 caras, 22 aristas, agujeros ⌀8,6 × 4 y ⌀22, la cara superior 4000 − π(4 × 4,3² + 11²) mm², exacta.</p></div>
-<div class="m-box m-tip"><div class="m-lbl">Consejo</div><p>Las medidas se leen en mm a partir de las unidades del archivo.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Consejo</div><p>Las medidas están en la unidad del archivo (un STEP en pulgadas muestra pulgadas); las unidades sobre los valores cambian la unidad mostrada (mm, cm, m, in, ft).</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Consejo</div><p>El tamaño de una pieza redonda sale también de sus aristas redondas y esferas, no solo de los vértices de sus triángulos: un eje de ⌀30 mide 30 de ancho.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Consejo</div><p>El volumen y la superficie se calculan con las caras exactas cuando cada cara es un plano, un cilindro completo o parte de una esfera; si no, salen de los triángulos, con menos cifras y cuánto pueden desviarse.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Consejo</div><p>Un IGES de caras sueltas (no unidas) se mide como una sola forma cerrada cuando los huecos entre sus caras están dentro del error de los triángulos; el panel lo indica.</p></div>
 </section>
 <section class="m-sec" id="cad-trial">
 <h3>La prueba gratis y QCalc Pro</h3>

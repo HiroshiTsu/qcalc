@@ -14,6 +14,10 @@
   const MAXB = 64 * 1024 * 1024;
   const MM = { mm: 1, cm: 10, m: 1000, km: 1e6, in: 25.4, ft: 304.8, yd: 914.4, mi: 1609344, µm: 1e-3, nm: 1e-6, dm: 100, mil: 0.0254, µin: 2.54e-5, Å: 1e-7 };
   const UNIT_CHOICES = ['mm', 'cm', 'm', 'in', 'ft'];
+  // ((2.0.0, the review of 12-07, 2) a STEP or IGES is measured in the unit of its file (doc.base); another unit chosen converts what is
+  // shown (CUR.k: the length of the file's unit in the unit shown). STL, OBJ, PLY and drawings say no units: their unit is a name only
+  const CUR = { k: 1 };
+  const unitK = (doc) => (doc && doc.brep && doc.base && doc.unit !== doc.base && MM[doc.base] && MM[doc.unit] ? MM[doc.base] / MM[doc.unit] : 1);
   const S = { doc: null, view: null, p: null, model: null };
 
   // ------------------------------------------------------------ reading: in a worker made from the source of CADP (cadp.js)
@@ -97,11 +101,13 @@
   }
   // the job of the worker of OCCT (and on the page): the file read into triangles for each face, then made ready as a mesh with its faces
   function occtHandle(occt, C, m) {
-    const params = { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: 0.0008, angularDeflection: 0.25 };
+    // ((2.0.0, the review of 12-07, 2) read in the unit of the file (inches stay inches; mm when it says none that is known)
+    const said = C.fileUnit(m.format, m.bytes), unit = said || 'mm';
+    const params = { linearUnit: { in: 'inch', ft: 'foot', mm: 'millimeter', cm: 'centimeter', m: 'meter' }[unit], linearDeflectionType: 'bounding_box_ratio', linearDeflection: C.OCCT_DEFL, angularDeflection: 0.25 };
     let r;
     try { r = m.format === 'iges' ? occt.ReadIgesFile(m.bytes, params) : occt.ReadStepFile(m.bytes, params); } catch (e) { r = null; }
     if (!r || !r.success) { const x = new Error('step-broken'); x.code = 'step-broken'; throw x; }
-    return C.fromOcct(r, m.format, m.target, m.lo);
+    return C.fromOcct(r, m.format, m.target, m.lo, said);
   }
   function occtRun(msg) {
     return occtGet().then((files) => new Promise((res, rej) => {
@@ -435,11 +441,11 @@
     for (const L of doc.layers) doc.layerMap[L.name] = L;
     doc.fileUnit = doc.unit;
     if (!doc.unit) doc.unit = 'mm';
-    S.doc = doc;
+    S.doc = doc; CUR.k = 1;
     const { info, area } = S.ui;
     area.textContent = '';
     const b = bbox(doc.ents);
-    const unitRow = el('div', { class: 'cad-units', role: 'radiogroup', 'aria-label': T('Units', '単位') }, el('span', { class: 'geo-lbl', text: T('Units', '単位') }));
+    const unitRow = el('div', { class: 'cad-units', role: 'radiogroup', 'aria-label': TC('CAD', 'Units', '単位') }, el('span', { class: 'geo-lbl', text: TC('CAD', 'Units', '単位') }));
     for (const u of UNIT_CHOICES) unitRow.append(A.tapButton({ class: 'chip cad-unit' + (doc.unit === u ? ' on' : ''), 'data-u': u, role: 'radio', 'aria-checked': String(doc.unit === u), text: u }, () => { doc.unit = u; for (const c of unitRow.querySelectorAll('.cad-unit')) { const on = c.dataset.u === u; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); } drawInfo(); }));
     const drawInfo = () => {
       info.textContent = '';
@@ -471,25 +477,29 @@
   // ten thousand triangles: a mesh of 75,000 took 36 ms of it a frame on a desktop. While it is turned, no more than LO_TRIS.)
   const DISP_TRIS = 40000, LO_TRIS = 12000;
   const AXN = ['x', 'y', 'z'];
-  function sizeText(doc) { const b = doc.stats.box; return fmtN(b[1] - b[0]) + ' × ' + fmtN(b[3] - b[2]) + ' × ' + fmtN(b[5] - b[4]) + ' ' + doc.unit; }
+  function sizeText(doc) { const b = doc.stats.box, k = CUR.k; return fmtN((b[1] - b[0]) * k) + ' × ' + fmtN((b[3] - b[2]) * k) + ' × ' + fmtN((b[5] - b[4]) * k) + ' ' + doc.unit; }
   function show3d(doc) {
-    doc.fileUnit = doc.brep ? 'mm' : ''; // (STL, OBJ and PLY never say their units; STEP and IGES are read in mm)
-    doc.unit = 'mm';
-    S.doc = doc;
+    // (STL, OBJ and PLY never say their units; STEP and IGES are read in the unit of the file, mm when it says none)
+    doc.fileUnit = doc.brep && doc.unitSaid ? doc.unit0 : '';
+    doc.unit = doc.base = doc.brep ? doc.unit0 || 'mm' : 'mm';
+    S.doc = doc; CUR.k = 1;
     S.model = makeModel(doc);
     const { info, area } = S.ui, st = doc.stats;
     area.textContent = '';
-    const unitRow = el('div', { class: 'cad-units', role: 'radiogroup', 'aria-label': T('Units', '単位') }, el('span', { class: 'geo-lbl', text: T('Units', '単位') }));
-    for (const u of UNIT_CHOICES) unitRow.append(A.tapButton({ class: 'chip cad-unit' + (doc.unit === u ? ' on' : ''), 'data-u': u, role: 'radio', 'aria-checked': String(doc.unit === u), text: u }, () => { doc.unit = u; for (const c of unitRow.querySelectorAll('.cad-unit')) { const on = c.dataset.u === u; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); } drawInfo(); }));
+    const unitRow = el('div', { class: 'cad-units', role: 'radiogroup', 'aria-label': TC('CAD', 'Units', '単位') }, el('span', { class: 'geo-lbl', text: TC('CAD', 'Units', '単位') }));
+    for (const u of UNIT_CHOICES) unitRow.append(A.tapButton({ class: 'chip cad-unit' + (doc.unit === u ? ' on' : ''), 'data-u': u, role: 'radio', 'aria-checked': String(doc.unit === u), text: u }, () => { doc.unit = u; if (!doc.brep) doc.base = u; CUR.k = unitK(doc); for (const c of unitRow.querySelectorAll('.cad-unit')) { const on = c.dataset.u === u; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); } drawInfo(); }));
     const drawInfo = () => {
       info.textContent = '';
+      const gapText = st.sewn !== undefined ? fmtN(st.sewn * CUR.k, 2) + ' ' + doc.unit : '';
       info.append(el('div', { class: 'cad-name', text: doc.name || doc.format }),
         el('div', { class: 'cad-sub', text: [doc.format + (doc.format === 'STL' || doc.format === 'PLY' ? (doc.binary ? ' (binary)' : ' (ASCII)') : ''), TF('{0} triangles', '三角形 {0} 個', A.groupText(String(doc.tris))), TF('size {0}', '大きさ {0}', sizeText(doc))].join(' · ') }),
-        el('div', { class: 'cad-sub cad-shape', text: st.closed ? T('A closed shape (no gaps): its volume can be measured', '閉じた形（すき間なし）なので、体積を測れます')
+        el('div', { class: 'cad-sub cad-shape', text: st.closed && st.sewn !== undefined ? TF('A closed shape: its faces are not joined in the file, but the gaps between them (at most {0}) are within the error of its triangles, so it is measured as one closed shape', '閉じた形：ファイルでは面がつながっていませんが、面の間のすき間（最大 {0}）は三角形の誤差の中なので、閉じた形として測ります', gapText)
+          : st.closed ? T('A closed shape (no gaps): its volume can be measured', '閉じた形（すき間なし）なので、体積を測れます')
           : TF('Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume', '閉じていない形です（開いた辺 {0}、3 面以上の辺 {1}、向きが逆の辺 {2}）。体積は出せません', A.groupText(String(st.open)), A.groupText(String(st.bad)), A.groupText(String(st.flipped))) }),
         doc.simplified ? el('div', { class: 'cad-sub cad-simp', text: TF('Drawn with {0} of its {1} triangles; measured on all of them', '{1} 個の三角形のうち {0} 個で描き、計測はすべての三角形で行います', A.groupText(String(doc.shown)), A.groupText(String(doc.tris))) }) : '',
         doc.brep ? el('div', { class: 'cad-sub cad-brep', text: TF('{0} faces, {1} edges, {2} holes', '面 {0}、辺 {1}、穴 {2}', doc.brep.faces.length, doc.brep.edges.length, doc.brep.holes.length) }) : '',
-        el('div', { class: 'cad-sub', text: doc.brep ? T('Read in mm from the units of the file (Open CASCADE, GNU LGPL 2.1: see Open source licenses)', 'ファイルの単位から mm で読みました（Open CASCADE、GNU LGPL 2.1：「オープンソースライセンス」を参照）') : T('The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）') }));
+        el('div', { class: 'cad-sub', text: doc.brep ? (doc.fileUnit ? TF('Units of the file: {0}, read with Open CASCADE (GNU LGPL 2.1: see Open source licenses); another unit can be chosen below', 'ファイルの単位：{0}。Open CASCADE（GNU LGPL 2.1：「オープンソースライセンス」を参照）で読みました。下でほかの単位にもできます', doc.fileUnit)
+          : T('The file says no unit of length that is known: mm is assumed (read with Open CASCADE, GNU LGPL 2.1: see Open source licenses)', 'ファイルの長さの単位が分からないので mm とします（Open CASCADE（GNU LGPL 2.1：「オープンソースライセンス」を参照）で読みました）')) : T('The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）') }));
       if (S.vals && S.doc === doc) S.vals.redraw();
       if (S.model && S.model.vals) S.model.vals.redraw();
     };
@@ -498,8 +508,8 @@
     const go = A.tapButton({ class: 'btn primary cad-3d', text: T('View in 3D and measure', '3D で見て測る') }, () => open3d());
     const vals = valuesBox(doc, () => { if (S.model && S.model.vals) S.model.vals.redraw(); });
     S.vals = vals;
-    // (STEP and IGES are read in mm: no other unit to choose)
-    area.append(doc.brep ? '' : unitRow, el('div', { class: 'tool-acts cad-acts' }, go), vals);
+    // (STEP and IGES: shown in the unit of the file, or converted to another)
+    area.append(unitRow, el('div', { class: 'tool-acts cad-acts' }, go), vals);
     open3d();
   }
   // the model for the 3D view (as the solids of "Shapes" are: box, mesh(), colors, and here the cut and what is drawn over it)
@@ -542,7 +552,7 @@
       valuesTitle: TF('The file {0}', 'ファイル {0}', doc.name || doc.format),
       hint: T('The values of the file. Cut it with “Section” under the view.', 'ファイルの値です。図の下の「断面」で切って見られます。'),
       rows: () => [{ name: T('Size', '大きさ'), text: sizeText(doc) }, { name: T('Triangles', '三角形'), text: A.groupText(String(doc.tris)) },
-        { name: T('Surface area', '表面積'), text: valOf({ x: doc.stats.area, dim: 2, unit: doc.unit, approx: true }).text }].concat(doc.stats.closed ? [{ name: T('Volume', '体積'), text: valOf({ x: doc.stats.vol, dim: 3, unit: doc.unit, approx: true }).text }] : []) });
+        { name: T('Surface area', '表面積'), text: valOf(areaVal(doc)).text }].concat(doc.stats.closed ? [{ name: T('Volume', '体積'), text: valOf(volVal(doc)).text }] : []) });
   }
   // the part of a mesh for the screen on one side of the plane where the coordinate ax is c (side 1: where it is c or less; −1: c or
   // more): the triangles that cross the plane cut there (one new vertex on each edge cut, shared by its two triangles)
@@ -615,7 +625,7 @@
     // (whether the direction +axis points toward the eye, in the last drawing)
     const mid = () => [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2];
     function toEye(ax, P3) { P3 = P3 || Md.P3; const m0 = mid(), m1 = m0.slice(); m1[ax] += Math.max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) || 1; return P3(m1)[2] < P3(m0)[2]; }
-    C.label = () => AXN[C.axis] + ' = ' + fmtN(C.value()) + ' ' + doc.unit;
+    C.label = () => AXN[C.axis] + ' = ' + fmtN(C.value() * CUR.k) + ' ' + doc.unit;
     C.text = () => {
       if (!C.on) return '';
       const E = C.exact;
@@ -623,7 +633,7 @@
       if (E.err) return T('The cut could not be measured', '断面を計測できませんでした');
       if (!E.loops) return T('The plane does not cut the shape here', 'この位置では形を切りません');
       const u = doc.unit;
-      return TF('The cut: area ≈ {0} {1}², around ≈ {2} {1}', '断面：面積 ≈ {0} {1}²、周の長さ ≈ {2} {1}', fmtN(E.area), u, fmtN(E.per)) + (E.open ? T(' (not closed: the mesh has gaps)', '（閉じていません：メッシュにすき間があります）') : '');
+      return TF('The cut: area ≈ {0} {1}², around ≈ {2} {1}', '断面：面積 ≈ {0} {1}²、周の長さ ≈ {2} {1}', fmtN(E.area * CUR.k * CUR.k), u, fmtN(E.per * CUR.k)) + (E.open ? T(' (not closed: the mesh has gaps)', '（閉じていません：メッシュにすき間があります）') : '');
     };
     // the face of the cut over the drawing: filled where the eye sees it (from the side the part was taken away), else only its outline
     C.paint = (g, P3, o) => {
@@ -668,18 +678,20 @@
   const SIG = 6;
   // a value as shown: “=” when the digits shown are all of it, “≈” when rounded, and always “≈” on a mesh (its flat faces stand for the
   // surface of the part); a value for the engine (a history line, #12): 12 digits and its unit
-  function shown(x, approx) { const r = Number(Number(x).toPrecision(SIG)); return (!approx && Math.abs(r - x) <= 1e-12 * Math.max(1, Math.abs(x)) ? '= ' : '≈ ') + fmtN(x, SIG); }
+  function shown(x, approx, sig) { const d = sig || SIG, r = Number(Number(x).toPrecision(d)); return (!approx && Math.abs(r - x) <= 1e-12 * Math.max(1, Math.abs(x)) ? '= ' : '≈ ') + fmtN(x, d); }
   const eNum = (x) => String(Number(Number(x).toPrecision(12)));
   const uPow = (u, k) => u + (k === 2 ? '²' : k === 3 ? '³' : '');
   const uEng = (u, k) => u + (k === 2 ? '^2' : k === 3 ? '^3' : '');
-  const fmtPt = (p) => '(' + p.map((x) => fmtN(x, SIG)).join(', ') + ')';
+  const fmtPt = (p, k) => '(' + p.map((x) => fmtN(x * (k === undefined ? CUR.k : k), SIG)).join(', ') + ')';
   // a measured value: { what, x (a number), dim (1 a length, 2 an area, 3 a volume, 'deg' an angle, 'kg' a weight, 'pt' a point: p),
   // approx, unit } → its text, its expression, and its row of the table
   function valOf(v) {
-    if (v.dim === 'pt') return { text: fmtPt(v.p) + ' ' + v.unit, expr: '', cells: [v.what, fmtPt(v.p), v.unit] };
+    if (v.dim === 'pt') { const k = v.raw ? 1 : undefined; return { text: fmtPt(v.p, k) + ' ' + v.unit, expr: '', cells: [v.what, fmtPt(v.p, k), v.unit] }; }
     const u = v.dim === 'deg' ? '°' : v.dim === 'kg' ? v.unit : uPow(v.unit, v.dim), ue = v.dim === 'deg' ? '°' : v.dim === 'kg' ? v.unit : uEng(v.unit, v.dim);
-    const t = shown(v.x, v.approx);
-    return { text: t + (u === '°' ? '' : ' ') + u, expr: eNum(v.x) + (ue === '°' ? '°' : ' ' + ue), cells: [v.what, t.replace(/^[=≈] /, (m) => (m === '≈ ' ? '≈ ' : '')), u] };
+    const x = typeof v.dim === 'number' ? v.x * Math.pow(CUR.k, v.dim) : v.x;
+    // (a value of fewer digits (the volume of round faces drawn with triangles) goes to the engine with those digits)
+    const t = shown(x, v.approx, v.sig);
+    return { text: t + (u === '°' ? '' : ' ') + u, expr: (v.sig ? String(Number(x.toPrecision(v.sig))) : eNum(x)) + (ue === '°' ? '°' : ' ' + ue), cells: [v.what, t.replace(/^[=≈] /, (m) => (m === '≈ ' ? '≈ ' : '')), u] };
   }
   // the panel of a measurement: the kinds (chips), what to tap, the values found (a tap: into the input field, the history or copied), and
   // the table of all the values measured (copied, into the notes as a table, saved as CSV: Pro as elsewhere)
@@ -951,8 +963,23 @@
     if (!st.closed || !(st.vol > 0)) return null;
     const rho = mat.k === 'own' ? A.density('own', mat.own) : A.density(mat.k);
     if (!(rho > 0)) return { err: true };
-    const cm3 = st.vol * Math.pow(MM[doc.unit] / 10, 3), g = cm3 * rho;
+    const cm3 = (st.volX !== undefined ? st.volX : st.vol) * Math.pow(MM[doc.base || doc.unit] / 10, 3), g = cm3 * rho;
     return { kg: g / 1000, g };
+  }
+  // ((2.0.0, the review of 12-07, 5) the surface and the volume of a STEP or IGES: from the exact faces when every face is known (planes,
+  // cylinders, spheres), else from the triangles with the digits that their error leaves (their error said under the value)
+  const sigOf = (e) => (e > 0 ? Math.max(3, Math.min(SIG, Math.floor(-Math.log10(e)) + 1)) : SIG);
+  const pctOf = (e) => fmtN(Math.max(e * 100, 0.01), 1) + ' %';
+  function areaVal(doc) {
+    const st = doc.stats, B = doc.brep;
+    if (!B) return { x: st.area, dim: 2, unit: doc.unit, approx: true };
+    if (st.areaX !== undefined) return { x: st.areaX, dim: 2, unit: doc.unit, approx: false };
+    return { x: B.faces.reduce((a, f) => a + f.area, 0), dim: 2, unit: doc.unit, approx: true, sig: sigOf(st.areaErr), err: st.areaErr };
+  }
+  function volVal(doc) {
+    const st = doc.stats;
+    if (st.volX !== undefined) return { x: st.volX, dim: 3, unit: doc.unit, approx: true };
+    return { x: st.vol, dim: 3, unit: doc.unit, approx: true, sig: doc.brep ? sigOf(st.volErr) : undefined, err: doc.brep ? st.volErr : undefined };
   }
   // the values block (in the panel of the file and in the 3D view): size, surface, volume, centroid, weight with a material
   function valuesBox(doc, onChange) {
@@ -978,20 +1005,26 @@
       row(T('Depth (y)', '奥行き（y）'), { x: b[3] - b[2], dim: 1, unit: u });
       row(T('Height (z)', '高さ（z）'), { x: b[5] - b[4], dim: 1, unit: u });
       const Bp = doc.brep;
+      const offBy = (v) => (v.err ? TF('The round faces are drawn with triangles: it may be off by up to about {0}', '丸い面を三角形で表した値なので、最大で約 {0} ずれることがあります', pctOf(v.err)) : '');
       if (Bp) {
-        // (STEP: the surface as the sum of its faces, exact when every face is; the holes by their diameters)
-        const areaF = Bp.faces.reduce((a, f) => a + f.area, 0);
-        row(T('Surface area', '表面積'), { x: areaF, dim: 2, unit: u, approx: !Bp.faces.every((f) => f.exact) });
-        const byD = new Map();
-        for (const h of Bp.holes) { const k = Number(h.d.toPrecision(9)); byD.set(k, (byD.get(k) || 0) + 1); }
-        for (const [dd, n] of [...byD.entries()].sort((p, q) => p[0] - q[0])) row(TF('Holes ⌀ (× {0})', '穴の直径（× {0}）', n), { x: dd, dim: 1, unit: u });
-        if (!byD.size) row(T('Holes', '穴'), null, T('None (no round face looking toward its axis)', 'なし（軸のほうを向いた丸い面がありません）'));
+        // (STEP: the surface as the sum of its faces, exact when every face is; the holes and the outside round faces by their diameters)
+        const av = areaVal(doc);
+        row(T('Surface area', '表面積'), av, offBy(av));
+        const rowsD = (list, what) => {
+          const byD = new Map();
+          for (const h of list) { const k = Number(h.d.toPrecision(9)); byD.set(k, (byD.get(k) || 0) + 1); }
+          for (const [dd, n] of [...byD.entries()].sort((p, q) => p[0] - q[0])) row(what(n), { x: dd, dim: 1, unit: u });
+          return byD.size;
+        };
+        if (!rowsD(Bp.holes, (n) => TF('Holes ⌀ (× {0})', '穴の直径（× {0}）', n))) row(T('Holes', '穴'), null, T('None (no round face looking toward its axis)', 'なし（軸のほうを向いた丸い面がありません）'));
+        rowsD(Bp.bosses || [], (n) => TF('Outside round ⌀ (× {0})', '外側の丸の直径（× {0}）', n));
       } else row(T('Surface area', '表面積'), { x: st.area, dim: 2, unit: u, approx: true });
       if (st.closed) {
-        row(T('Volume', '体積'), { x: st.vol, dim: 3, unit: u, approx: true });
-        // (a coordinate a billionth of the size from 0 is 0: the sums leave such crumbs)
-        const sz = Math.max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) || 1;
-        row(T('Centroid', '重心'), st.centroid ? { dim: 'pt', p: st.centroid.map((x) => (Math.abs(x) < sz * 1e-9 ? 0 : x)), unit: u } : null);
+        const vv = volVal(doc);
+        row(T('Volume', '体積'), vv, offBy(vv));
+        // (a coordinate nearer 0 than what the sums leave is 0: a twentieth of the error of a STEP's triangles, a billionth of the size)
+        const sz = Math.max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) || 1, eps = Math.max(st.zeroEps || 0, sz * 1e-9);
+        row(T('Centroid', '重心'), st.centroid ? { dim: 'pt', p: st.centroid.map((x) => (Math.abs(x) < eps ? 0 : x)), unit: u } : null);
         const w = weightOf(doc, mat);
         if (w && !w.err) row(T('Weight', '重さ'), w.kg >= 1 ? { x: w.kg, dim: 'kg', unit: 'kg', approx: true } : { x: w.g, dim: 'kg', unit: 'g', approx: true }, mat.k !== 'own' && mat.k !== 'water' ? T('(a typical density)', '（密度は目安）') : '');
         else row(T('Weight', '重さ'), null, T('Type the density (g/cm³)', '密度（g/cm³）を入れてください'));
@@ -1194,8 +1227,9 @@
           vals.push({ what: (F.hole ? T('Hole: diameter', '穴：直径') : T('Round face: diameter', '丸い面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(F.c)) },
             { what: F.hole ? T('Depth of the hole', '穴の深さ') : T('Length along its axis', '軸の向きの長さ'), x: hole ? hole.len : F.len, dim: 1, unit: u(), table: !!F.hole },
             { what: T('Angle around', '回る角度'), x: F.sweep * 180 / Math.PI, dim: 'deg', table: false });
-        } else if (F.kind === 'plane') vals.push({ what: T('Flat face', '平らな面'), dim: 'pt', p: F.n.map((v) => Math.round(v * 1e9) / 1e9), unit: T('(its normal)', '（法線）'), table: false });
-        vals.unshift({ what: T('Area of the face', '面の面積'), x: F.area, dim: 2, unit: u(), approx: !F.exact, where: F.kind === 'cyl' ? T('round face', '丸い面') : F.kind === 'plane' ? T('flat face', '平らな面') : T('curved face', '曲面') });
+        } else if (F.kind === 'sph') vals.push({ what: (F.hollow ? T('Round hollow: diameter', '丸いくぼみ：直径') : T('Sphere: diameter', '球面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(F.c)) });
+        else if (F.kind === 'plane') vals.push({ what: T('Flat face', '平らな面'), dim: 'pt', p: F.n.map((v) => Math.round(v * 1e9) / 1e9), raw: true, unit: T('(its normal)', '（法線）'), table: false });
+        vals.unshift({ what: T('Area of the face', '面の面積'), x: F.area, dim: 2, unit: u(), approx: !F.exact, where: F.kind === 'cyl' ? T('round face', '丸い面') : F.kind === 'sph' ? T('spherical face', '球面') : F.kind === 'plane' ? T('flat face', '平らな面') : T('curved face', '曲面') });
         Mb.show(vals, F.exact ? '' : T('A curved face: its area from its triangles (close)', '曲面なので、面積は三角形から求めた近い値です'));
         A.redraw3d();
         return true;

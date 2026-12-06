@@ -1161,10 +1161,13 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="step">
 <h3>STEP と IGES</h3>
-<p class="m-what"><span class="m-lbl">できること</span> STEP・IGES は occt-import-js（Open CASCADE Technology、GNU LGPL 2.1）で読みます。このファイルを開いたときだけ読み込みます。面と辺が分かるので、平面と円柱、穴の直径、直線・円・円弧の辺を測れます。</p>
+<p class="m-what"><span class="m-lbl">できること</span> STEP・IGES は occt-import-js（Open CASCADE Technology、GNU LGPL 2.1）で読みます。このファイルを開いたときだけ読み込みます。面と辺が分かるので、平面・円柱・球、穴と外側の丸の直径、直線・円・円弧の辺を測れます。</p>
 <div class="m-steps"><div class="m-lbl">手順</div><ol><li>.step・.stp・.iges・.igs のファイルを開きます（初めは読み取りの準備に数秒かかります）。</li><li><b class="ui">面</b> で面を測ります：面積、穴なら直径と深さ。<b class="ui">辺</b> で辺を測ります：まっすぐな辺は長さ、円は直径。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例</div><p>サンプルの STEP の板 80 × 50 × 10 mm：面 11、辺 22、穴 ⌀8.6 × 4 と ⌀22。上の面は 4000 − π(4 × 4.3² + 11²) mm² で正確です。</p></div>
-<div class="m-box m-tip"><div class="m-lbl">ヒント</div><p>大きさはファイルの単位から mm で読みます。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">ヒント</div><p>大きさはファイルの単位のまま出します（インチの STEP ならインチ）。値の上の単位で、表示の単位を変えられます（mm・cm・m・in・ft）。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">ヒント</div><p>丸い部品の大きさは、三角形の頂点だけでなく丸い辺と球から出します。⌀30 の軸なら幅は 30 です。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">ヒント</div><p>体積と表面積は、どの面も平面・一周の円柱・球の一部のときは正確な面から計算します。それ以外は三角形から出し、けたを減らして、どのくらいずれるかも書きます。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">ヒント</div><p>面ごとに分かれた IGES（面がつながっていないもの）は、面の間のすき間が三角形の誤差の中なら、閉じた形として測ります。画面にもそう出ます。</p></div>
 </section>
 <section class="m-sec" id="cad-trial">
 <h3>無料のお試しと QCalc Pro</h3>
