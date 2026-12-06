@@ -193,7 +193,8 @@ function CADP() {
         const a = Math.hypot(ax[0], ax[1]); if (!a) return;
         const rot = Math.atan2(ax[1], ax[0]), b = a * ratio, n = Math.max(24, Math.ceil((s1 - s0) / (Math.PI / 48))), pts = [];
         for (let k = 0; k <= n; k++) { const s = s0 + (s1 - s0) * k / n, x = a * Math.cos(s), y = b * Math.sin(s); pts.push(ap(M, [c[0] + x * Math.cos(rot) - y * Math.sin(rot), c[1] + x * Math.sin(rot) + y * Math.cos(rot)])); }
-        push(Object.assign({ t: 'poly', pts, closed: Math.abs(s1 - s0 - 2 * Math.PI) < 1e-9, curve: true, ellipse: { a: a * sc(M), b: b * sc(M) } }, base));
+        // (its sizes for measuring, when the drawing is not stretched one way more than the other: area π a b)
+        push(Object.assign({ t: 'poly', pts, closed: Math.abs(s1 - s0 - 2 * Math.PI) < 1e-9, curve: true, ellipse: uniform(M) ? { a: a * sc(M), b: b * sc(M), c: ap(M, c) } : null }, base));
         L.n++; return;
       }
       if (t === 'LWPOLYLINE') {
@@ -268,7 +269,8 @@ function CADP() {
           const tmp = [];
           const A = bulgeArc([a[0], a[1]], [b[0], b[1]], a[2], tmp);
           for (const q of tmp) pts.push(ap(M, q));
-          if (A && uniform(M)) arcs.push({ c: ap(M, A.c), r: A.r * Math.hypot(M[0], M[1]), from: pts.length - tmp.length - 1, to: pts.length });
+          // (th: the angle turned, negative clockwise, as drawn: a mirror turns it the other way)
+          if (A && uniform(M)) arcs.push({ c: ap(M, A.c), r: A.r * Math.hypot(M[0], M[1]), th: det(M) < 0 ? -A.th : A.th, from: pts.length - tmp.length - 1, to: pts.length });
         }
       }
       if (!closed) pts.push(ap(M, [vs[n - 1][0], vs[n - 1][1]]));

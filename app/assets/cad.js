@@ -169,7 +169,13 @@
           const cx = n('cx'), cy = n('cy'), rx = tag === 'circle' ? n('r') : n('rx'), ry = tag === 'circle' ? n('r') : n('ry');
           if (!(rx > 0 && ry > 0)) continue;
           if (rx === ry && uniform) { push(Object.assign({ t: 'circle', c: apM(MM2, [cx, cy]), r: rx * Math.hypot(MM2[0], MM2[1]) }, base)); lay.n++; }
-          else { const pts = []; for (let k = 0; k < 96; k++) { const t = 2 * Math.PI * k / 96; pts.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]); } polyOf(pts, true, true); }
+          else {
+            const pts = []; for (let k = 0; k < 96; k++) { const t = 2 * Math.PI * k / 96; pts.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]); }
+            const was = ents.length;
+            polyOf(pts, true, true);
+            // (its sizes for measuring, when not stretched one way more than the other)
+            if (uniform && ents.length > was) { const s = Math.hypot(MM2[0], MM2[1]); ents[ents.length - 1].ellipse = { a: rx * s, b: ry * s, c: apM(MM2, [cx, cy]) }; }
+          }
         } else if (tag === 'polyline' || tag === 'polygon') {
           const a = (e.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number), pts = [];
           for (let k = 0; k + 1 < a.length; k += 2) if (fin(a[k]) && fin(a[k + 1])) pts.push([a[k], a[k + 1]]);
@@ -284,7 +290,7 @@
   }
 
   // ------------------------------------------------------------ the panel
-  const fmtN = (x, d) => A.groupText(A.toDisplay(String(Number(Number(x).toPrecision(d || 6))))).replace(/-/g, '−');
+  const fmtN = (x, d) => { const t = String(Number(Number(x).toPrecision(d || 6))); return (/e/.test(t) ? A.toDisplay(t) : A.groupText(A.toDisplay(t))).replace(/-/g, '−'); };
   function errText(x) {
     const c = x && x.code;
     const M = {
@@ -369,7 +375,10 @@
       lay.append(c);
     }
     const fitB = A.tapButton({ class: 'btn cad-fit', text: T('See all', '全体') }, () => V.fit());
-    area.append(unitRow, doc.layers.length > 1 ? el('div', { class: 'cad-lrow' }, el('span', { class: 'geo-lbl', text: T('Layers', 'レイヤー') }), lay) : '', V.wrap, el('div', { class: 'tool-acts cad-acts' }, fitB));
+    const Mb = measure2d(doc, V);
+    S.meas = Mb;
+    const mp = Mb.parts();
+    area.append(unitRow, doc.layers.length > 1 ? el('div', { class: 'cad-lrow' }, el('span', { class: 'geo-lbl', text: T('Layers', 'レイヤー') }), lay) : '', mp.top, V.wrap, el('div', { class: 'tool-acts cad-acts' }, fitB), mp.bot);
     requestAnimationFrame(() => V.fit());
   }
 
@@ -397,10 +406,15 @@
           : TF('Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume', '閉じていない形です（開いた辺 {0}、3 面以上の辺 {1}、向きが逆の辺 {2}）。体積は出せません', A.groupText(String(st.open)), A.groupText(String(st.bad)), A.groupText(String(st.flipped))) }),
         doc.simplified ? el('div', { class: 'cad-sub cad-simp', text: TF('Drawn with {0} of its {1} triangles; measured on all of them', '{1} 個の三角形のうち {0} 個で描き、計測はすべての三角形で行います', A.groupText(String(doc.shown)), A.groupText(String(doc.tris))) }) : '',
         el('div', { class: 'cad-sub', text: T('The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）') }));
+      if (S.vals && S.doc === doc) S.vals.redraw();
+      if (S.model && S.model.vals) S.model.vals.redraw();
     };
+    S.vals = null;
     drawInfo();
-    const go = A.tapButton({ class: 'btn primary cad-3d', text: T('View in 3D', '3D で見る') }, () => open3d());
-    area.append(unitRow, el('div', { class: 'tool-acts cad-acts' }, go));
+    const go = A.tapButton({ class: 'btn primary cad-3d', text: T('View in 3D and measure', '3D で見て測る') }, () => open3d());
+    const vals = valuesBox(doc, () => { if (S.model && S.model.vals) S.model.vals.redraw(); });
+    S.vals = vals;
+    area.append(unitRow, el('div', { class: 'tool-acts cad-acts' }, go), vals);
     open3d();
   }
   // the model for the 3D view (as the solids of "Shapes" are: box, mesh(), colors, and here the cut and what is drawn over it)
@@ -413,10 +427,25 @@
     Md.cut = cutOf(Md, doc, full, lo);
     Md.mesh = () => {
       const fast = lo && A.turning();
-      if (Md.cut.on && Md.cut.cm) return fast ? Md.cut.lo() : Md.cut.cm;
-      return fast ? lo : full;
+      if (Md.cut.on && Md.cut.cm) return fast ? Md.cut.lo() : (Md.drawn = Md.cut.cm);
+      return fast ? lo : (Md.drawn = full);
     };
-    Md.overlay = (g, P3, o) => { Md.P3 = P3; return Md.cut.on ? Md.cut.paint(g, P3, o) : null; };
+    Md.overlay = (g, P3, o) => {
+      Md.P3 = P3;
+      const r = Md.cut.on ? Md.cut.paint(g, P3, o) : {}, m = Md.marks ? Md.marks(g, P3) : null;
+      if (m && (m.pts || m.chain)) r.marks = m;
+      return Object.keys(r).length ? r : null;
+    };
+    // (what the 3D view shows under the model: the values, and measuring on it)
+    let extra = null;
+    Md.extra = () => {
+      if (!extra) {
+        Md.vals = valuesBox(doc, () => { if (S.vals && S.doc === doc) S.vals.redraw(); });
+        Md.meas = measure3d(Md, doc);
+        extra = el('div', { class: 'cad-extra' }, Md.meas.whole(), Md.vals);
+      }
+      return extra;
+    };
     return Md;
   }
   function open3d() {
@@ -426,7 +455,8 @@
       lines: () => [doc.name || doc.format, TF('size {0}', '大きさ {0}', sizeText(doc))],
       valuesTitle: TF('The file {0}', 'ファイル {0}', doc.name || doc.format),
       hint: T('The values of the file. Cut it with “Section” under the view.', 'ファイルの値です。図の下の「断面」で切って見られます。'),
-      rows: () => [{ name: T('Size', '大きさ'), text: sizeText(doc) }, { name: T('Triangles', '三角形'), text: A.groupText(String(doc.tris)) }] });
+      rows: () => [{ name: T('Size', '大きさ'), text: sizeText(doc) }, { name: T('Triangles', '三角形'), text: A.groupText(String(doc.tris)) },
+        { name: T('Surface area', '表面積'), text: valOf({ x: doc.stats.area, dim: 2, unit: doc.unit, approx: true }).text }].concat(doc.stats.closed ? [{ name: T('Volume', '体積'), text: valOf({ x: doc.stats.vol, dim: 3, unit: doc.unit, approx: true }).text }] : []) });
   }
   // the part of a mesh for the screen on one side of the plane where the coordinate ax is c (side 1: where it is c or less; −1: c or
   // more): the triangles that cross the plane cut there (one new vertex on each edge cut, shared by its two triangles)
@@ -543,6 +573,521 @@
     dv.setUint32(80, tris.length, true);
     tris.forEach((T3, k) => { let o = 84 + k * 50 + 12; for (const p of T3) for (const x of p) { dv.setFloat32(o, x, true); o += 4; } });
     return new Uint8Array(buf);
+  }
+
+  // ------------------------------------------------------------ measuring (item 30): on a drawing (2D, snapped to the ends, middles and
+  // centres of its shapes) and on a model (3D, on its vertices and edges); the values of a model (size, surface, volume, centroid, weight)
+  const SIG = 6;
+  // a value as shown: “=” when the digits shown are all of it, “≈” when rounded, and always “≈” on a mesh (its flat faces stand for the
+  // surface of the part); a value for the engine (a history line, #12): 12 digits and its unit
+  function shown(x, approx) { const r = Number(Number(x).toPrecision(SIG)); return (!approx && Math.abs(r - x) <= 1e-12 * Math.max(1, Math.abs(x)) ? '= ' : '≈ ') + fmtN(x, SIG); }
+  const eNum = (x) => String(Number(Number(x).toPrecision(12)));
+  const uPow = (u, k) => u + (k === 2 ? '²' : k === 3 ? '³' : '');
+  const uEng = (u, k) => u + (k === 2 ? '^2' : k === 3 ? '^3' : '');
+  const fmtPt = (p) => '(' + p.map((x) => fmtN(x, SIG)).join(', ') + ')';
+  // a measured value: { what, x (a number), dim (1 a length, 2 an area, 3 a volume, 'deg' an angle, 'kg' a weight, 'pt' a point: p),
+  // approx, unit } → its text, its expression, and its row of the table
+  function valOf(v) {
+    if (v.dim === 'pt') return { text: fmtPt(v.p) + ' ' + v.unit, expr: '', cells: [v.what, fmtPt(v.p), v.unit] };
+    const u = v.dim === 'deg' ? '°' : v.dim === 'kg' ? v.unit : uPow(v.unit, v.dim), ue = v.dim === 'deg' ? '°' : v.dim === 'kg' ? v.unit : uEng(v.unit, v.dim);
+    const t = shown(v.x, v.approx);
+    return { text: t + (u === '°' ? '' : ' ') + u, expr: eNum(v.x) + (ue === '°' ? '°' : ' ' + ue), cells: [v.what, t.replace(/^[=≈] /, (m) => (m === '≈ ' ? '≈ ' : '')), u] };
+  }
+  // the panel of a measurement: the kinds (chips), what to tap, the values found (a tap: into the input field, the history or copied), and
+  // the table of all the values measured (copied, into the notes as a table, saved as CSV: Pro as elsewhere)
+  function measureBox(o) {
+    const M = { mode: '', rows: [], cur: [] };
+    const chips = el('div', { class: 'cad-mchips', role: 'radiogroup', 'aria-label': T('Measuring', '計測') });
+    const hint = el('div', { class: 'form-hint cad-mhint', 'aria-live': 'polite' });
+    const res = el('div', { class: 'cad-mres', 'aria-live': 'polite' });
+    const tab = el('div', { class: 'cad-mtab', hidden: true });
+    for (const [k, label] of o.modes) {
+      chips.append(A.tapButton({ class: 'chip cad-mode', role: 'radio', 'aria-checked': 'false', 'data-m': k, text: label }, () => setMode(M.mode === k ? '' : k)));
+    }
+    function setMode(k) {
+      M.mode = k;
+      for (const c of chips.querySelectorAll('.cad-mode')) { const on = c.dataset.m === k; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); }
+      hint.textContent = k ? o.modes.find((x) => x[0] === k)[2] : T('Choose what to measure, then tap the drawing', '測るものを選んで、図をタップしてください');
+      res.textContent = '';
+      M.cur = [];
+      if (o.onMode) o.onMode(k);
+    }
+    // the values of one measurement: shown, and added to the table
+    M.show = (vals, note) => {
+      res.textContent = '';
+      for (const v of vals) {
+        const V = valOf(v);
+        const row = A.tapButton({ class: 'geo-row cad-mrow' }, () => {
+          if (V.expr) A.resultSheet(v.what, V.expr, V.text, undefined, undefined, undefined, (o.name() ? o.name() + ': ' : '') + v.what);
+          else { A.copyText(V.text); A.toast(T('Copied', 'コピーしました'), 1200); }
+        });
+        row.append(el('span', { class: 'geo-name', text: v.what }), el('span', { class: 'geo-val', text: V.text }));
+        res.append(row);
+        if (v.table !== false) M.rows.push([String(M.rows.length + 1)].concat(V.cells, [v.where || '']));
+      }
+      if (note) res.append(el('div', { class: 'form-hint cad-mnote', text: note }));
+      drawTable();
+    };
+    M.say = (t) => { res.textContent = ''; if (t) res.append(el('div', { class: 'form-hint', text: t })); };
+    const head = () => [T('No.', '番号'), T('Measured', '測ったもの'), T('Value', '値'), T('Unit', '単位'), T('Where', '場所')];
+    function drawTable() {
+      tab.textContent = '';
+      tab.hidden = !M.rows.length;
+      if (!M.rows.length) return;
+      const t = el('table', { class: 'tool-tbl it-tbl cad-tbl' });
+      // (short words and numbers not broken between their letters: “N o.”, “m m” in a narrow column)
+      t.append(el('thead', {}, el('tr', {}, ...head().map((h) => el('th', { text: h, class: Array.from(h).length <= 10 ? 'it-nb' : '' })))));
+      const tb = el('tbody');
+      for (const r of M.rows) tb.append(el('tr', {}, ...r.map((c, i) => el('td', { text: c, class: i === 2 ? 'num' : i === 0 || i === 3 ? 'it-nb' : '' }))));
+      t.append(tb);
+      const b = (label, f) => A.tapButton({ class: 'chip it-abtn', type: 'button', text: label }, f);
+      const title = () => TF('Measured on {0}', '{0} の計測', o.name() || '');
+      tab.append(el('div', { class: 'tbl-wrap it-tw' }, t), el('div', { class: 'it-abar', role: 'group', 'aria-label': T('Use the table', '表を使う') },
+        b(T('Copy as a table', '表としてコピー'), () => { A.copyText([head()].concat(M.rows).map((r) => r.join('\t')).join('\n')); A.toast(T('Copied', 'コピーしました'), 1200); }),
+        b(T('Into the notes as a table', '計算メモの表へ') + A.proMark('notes_table'), () => A.toMemoTable(head(), M.rows, title())),
+        b(T('Save as CSV', 'CSV で保存') + A.proMark('tables'), () => A.saveTableCsv({ head: head(), rows: M.rows, name: 'cad', title: title() })),
+        b(T('Clear the table', '表を消す'), () => { M.rows = []; drawTable(); })));
+    }
+    M.setMode = setMode;
+    // (the kinds above the drawing and the values under it, on a drawing; together under the 3D view)
+    M.parts = () => ({ top: el('div', { class: 'cad-meas cad-mtop' }, el('div', { class: 'cad-mtitle', text: T('Measuring', '計測') }), chips, hint), bot: el('div', { class: 'cad-mbot' }, res, tab) });
+    M.whole = () => el('div', { class: 'cad-meas' }, el('div', { class: 'cad-mtitle', text: T('Measuring', '計測') }), chips, hint, res, tab);
+    setMode('');
+    return M;
+  }
+
+  // ---- 2D: the points it snaps to, and the shapes it picks
+  const SNAP_PX = 18;
+  function arcInfo(e, A1) {
+    // (an arc of a polyline: from its first point to its last, turning th)
+    const n = e.pts.length, p0 = e.pts[A1.from], p1 = e.pts[A1.to % n];
+    return { c: A1.c, r: A1.r, a0: Math.atan2(p0[1] - A1.c[1], p0[0] - A1.c[0]), th: A1.th, p0, p1 };
+  }
+  function arcsOf(e) {
+    if (e.t === 'arc') return [{ c: e.c, r: e.r, a0: e.a0, th: e.a1 - e.a0, p0: [e.c[0] + e.r * Math.cos(e.a0), e.c[1] + e.r * Math.sin(e.a0)], p1: [e.c[0] + e.r * Math.cos(e.a1), e.c[1] + e.r * Math.sin(e.a1)] }];
+    if (e.t === 'poly' && e.arcs) return e.arcs.filter((a) => typeof a.th === 'number').map((a) => arcInfo(e, a));
+    return [];
+  }
+  // the points of the poly that are its corners (not points along its arcs)
+  function cornersOf(e) {
+    const n = e.pts.length, inner = new Uint8Array(n);
+    if (e.arcs) for (const a of e.arcs) for (let k = a.from + 1; k < a.to && k < n; k++) inner[k] = 1;
+    const out = [];
+    for (let k = 0; k < n; k++) if (!inner[k]) out.push(k);
+    return out;
+  }
+  function snapsOf(doc, layerOn) {
+    const out = [];
+    const add = (p, kind) => { if (p && fin(p[0]) && fin(p[1])) out.push([p[0], p[1], kind]); };
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    for (const e of doc.ents) {
+      if (!layerOn(e)) continue;
+      if (e.t === 'line') { add(e.a, 'end'); add(e.b, 'end'); add(mid(e.a, e.b), 'mid'); }
+      else if (e.t === 'point') add(e.p, 'end');
+      else if (e.t === 'circle') add(e.c, 'ctr');
+      else if (e.t === 'arc') { const A1 = arcsOf(e)[0]; add(A1.p0, 'end'); add(A1.p1, 'end'); const am = e.a0 + A1.th / 2; add([e.c[0] + e.r * Math.cos(am), e.c[1] + e.r * Math.sin(am)], 'mid'); add(e.c, 'ctr'); }
+      else if (e.t === 'poly') {
+        if (e.ellipse) { add(e.ellipse.c, 'ctr'); if (!e.closed) { add(e.pts[0], 'end'); add(e.pts[e.pts.length - 1], 'end'); } continue; }
+        if (e.curve && !(e.arcs && e.arcs.length)) { if (!e.closed) { add(e.pts[0], 'end'); add(e.pts[e.pts.length - 1], 'end'); } continue; }
+        const C = cornersOf(e), n = e.pts.length, arcAt = new Map((e.arcs || []).map((a) => [a.from, a]));
+        for (const k of C) add(e.pts[k], 'end');
+        for (let j = 0; j < (e.closed ? C.length : C.length - 1); j++) {
+          const k = C[j], k2 = C[(j + 1) % C.length], a = arcAt.get(k);
+          if (a && typeof a.th === 'number') { const I = arcInfo(e, a), am = I.a0 + I.th / 2; add([I.c[0] + I.r * Math.cos(am), I.c[1] + I.r * Math.sin(am)], 'mid'); add(I.c, 'ctr'); }
+          else if (!a) add(mid(e.pts[k], e.pts[k2 % n]), 'mid');
+        }
+      }
+    }
+    return out;
+  }
+  const dSeg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+  // the distance of a point from an arc (from its circle where the arc is, else from its nearer end)
+  function dArc(p, A1) {
+    const ang = Math.atan2(p[1] - A1.c[1], p[0] - A1.c[0]);
+    let t = (ang - A1.a0) / (A1.th || 1e-12);
+    const span = 2 * Math.PI / Math.abs(A1.th || 1e-12);
+    t = ((t % span) + span) % span;
+    if (t <= 1) return Math.abs(Math.hypot(p[0] - A1.c[0], p[1] - A1.c[1]) - A1.r);
+    return Math.min(Math.hypot(p[0] - A1.p0[0], p[1] - A1.p0[1]), Math.hypot(p[0] - A1.p1[0], p[1] - A1.p1[1]));
+  }
+  // the exact area (signed: counterclockwise positive) and length around of a closed shape; approx when its curves are only points along them
+  function shapeMeasure(e) {
+    if (e.t === 'circle') return { area: Math.PI * e.r * e.r, per: 2 * Math.PI * e.r, approx: false };
+    if (e.t !== 'poly' || !e.closed) return null;
+    if (e.ellipse) {
+      const a = e.ellipse.a, b = e.ellipse.b, N = 2048;
+      let per = 0; for (let k = 0; k < N; k++) { const t = 2 * Math.PI * (k + 0.5) / N; per += Math.hypot(a * Math.sin(t), b * Math.cos(t)); }
+      return { area: Math.PI * a * b, per: per * 2 * Math.PI / N, approx: false };
+    }
+    const P = e.pts, n = P.length;
+    let s = 0, per = 0;
+    for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n]; s += a[0] * b[1] - b[0] * a[1]; }
+    s /= 2;
+    const onArc = new Uint8Array(n);
+    for (const a of e.arcs || []) {
+      if (typeof a.th !== 'number') continue;
+      const m = a.to - a.from, phi = Math.abs(a.th) / m;
+      s += Math.sign(a.th) * m * a.r * a.r / 2 * (phi - Math.sin(phi));
+      per += a.r * Math.abs(a.th);
+      for (let k = a.from; k < a.to; k++) onArc[k % n] = 1;
+    }
+    for (let k = 0; k < n; k++) if (!onArc[k]) per += Math.hypot(P[(k + 1) % n][0] - P[k][0], P[(k + 1) % n][1] - P[k][1]);
+    return { area: Math.abs(s), per, approx: !!(e.curve && !(e.arcs && e.arcs.length)) };
+  }
+  function inPoly(p, P) {
+    let inside = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside; }
+    return inside;
+  }
+  function measure2d(doc, V) {
+    const layerOn = (e) => { const L = doc.layerMap[e.layer]; return !L || L.on; };
+    let snapKey = '', snaps = [];
+    const snapList = () => { const k = doc.layers.map((L) => (L.on ? 1 : 0)).join(''); if (k !== snapKey) { snapKey = k; snaps = snapsOf(doc, layerOn); } return snaps; };
+    const st = { pts: [], sel: null, poly: null, done: false };
+    const u = () => doc.unit;
+    const MODES = [['dist', T('Distance', '距離'), T('Tap two points (they snap to the ends, middles and centres of the shapes)', '2 点をタップします（図形の端・中点・中心に吸い付きます）')],
+      ['ang', T('Angle', '角度'), T('Tap three points: one end, the corner, the other end', '3 点をタップします：片方の端、角、もう片方の端')],
+      ['circ', T('Circle or arc', '円・円弧'), T('Tap a circle or an arc: its diameter, radius and length', '円か円弧をタップします：直径・半径・長さ')],
+      ['area', T('Area', '面積'), T('Tap inside a closed shape, or tap the corners of an outline and the first one again to close it', '閉じた図形の内側をタップします。または輪郭の角を順にタップし、最初の点をもう一度タップして閉じます')],
+      ['pt', T('Point', '座標'), T('Tap a point: its coordinates', '点をタップします：その座標')]];
+    const Mb = measureBox({ modes: MODES, name: () => doc.name, onMode: (k) => { st.pts = []; st.sel = null; st.poly = null; st.done = false; V.onTap = k ? tap : null; V.draw(); } });
+    function snapAt(x, y) {
+      let best = null;
+      for (const s of snapList()) { const q = V.toScreen(s), d = Math.hypot(q[0] - x, q[1] - y); if (d <= SNAP_PX && (!best || d < best.d)) best = { d, p: [s[0], s[1]], kind: s[2] }; }
+      return best || { p: V.toWorld(x, y), kind: 'free' };
+    }
+    const KIND = { end: T('end', '端点'), mid: T('middle', '中点'), ctr: T('centre', '中心'), free: T('not snapped', '吸い付きなし') };
+    const where = (pts) => pts.map((q) => fmtPt(q.p)).join(' – ');
+    function tap(x, y) {
+      const mode = Mb.mode, tol = SNAP_PX / V.k, w = V.toWorld(x, y);
+      if (mode === 'dist' || mode === 'ang' || mode === 'pt') {
+        const need = mode === 'dist' ? 2 : mode === 'ang' ? 3 : 1;
+        if (st.done) { st.pts = []; st.done = false; }
+        st.pts.push(snapAt(x, y));
+        if (st.pts.length < need) { Mb.say(TF('Point {0}: {1} ({2})', '{0} 点目：{1}（{2}）', st.pts.length, fmtPt(st.pts[st.pts.length - 1].p), KIND[st.pts[st.pts.length - 1].kind])); V.draw(); return; }
+        st.done = true;
+        const P = st.pts.map((q) => q.p), wh = where(st.pts), free = st.pts.some((q) => q.kind === 'free');
+        const note = free ? T('A point not snapped to a shape is where the finger was', '吸い付かなかった点は、指の位置です') : '';
+        if (mode === 'pt') Mb.show([{ what: T('Point', '座標') + ' (' + KIND[st.pts[0].kind] + ')', dim: 'pt', p: P[0], unit: u(), where: '' }], note);
+        else if (mode === 'dist') {
+          const dx = P[1][0] - P[0][0], dy = P[1][1] - P[0][1];
+          Mb.show([{ what: T('Distance', '距離'), x: Math.hypot(dx, dy), dim: 1, unit: u(), where: wh }, { what: 'Δx', x: Math.abs(dx), dim: 1, unit: u(), table: false }, { what: 'Δy', x: Math.abs(dy), dim: 1, unit: u(), table: false }], note);
+        } else {
+          const a = [P[0][0] - P[1][0], P[0][1] - P[1][1]], b = [P[2][0] - P[1][0], P[2][1] - P[1][1]];
+          const deg = Math.atan2(Math.abs(a[0] * b[1] - a[1] * b[0]), a[0] * b[0] + a[1] * b[1]) * 180 / Math.PI;
+          Mb.show([{ what: T('Angle', '角度'), x: deg, dim: 'deg', where: wh }, { what: T('The other side', '外側'), x: 360 - deg, dim: 'deg', table: false }], note);
+        }
+        V.draw();
+        return;
+      }
+      if (mode === 'circ') {
+        let best = null;
+        for (const e of doc.ents) {
+          if (!layerOn(e)) continue;
+          if (e.t === 'circle') { const d = Math.abs(Math.hypot(w[0] - e.c[0], w[1] - e.c[1]) - e.r); if (d <= tol && (!best || d < best.d)) best = { d, c: e.c, r: e.r, full: true }; }
+          for (const A1 of arcsOf(e)) { const d = dArc(w, A1); if (d <= tol && (!best || d < best.d)) best = { d, c: A1.c, r: A1.r, A1 }; }
+        }
+        if (!best) { st.sel = null; Mb.say(T('No circle or arc there: tap on its line', 'そこに円や円弧がありません。線の上をタップしてください')); V.draw(); return; }
+        st.sel = best;
+        const vals = [{ what: T('Diameter', '直径') + ' ⌀', x: 2 * best.r, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(best.c)) }, { what: T('Radius', '半径') + ' r', x: best.r, dim: 1, unit: u() }];
+        if (best.full) vals.push({ what: T('Circumference', '円周'), x: 2 * Math.PI * best.r, dim: 1, unit: u(), table: false });
+        else vals.push({ what: T('Arc length', '円弧の長さ'), x: best.r * Math.abs(best.A1.th), dim: 1, unit: u() }, { what: T('Angle of the arc', '円弧の角度'), x: Math.abs(best.A1.th) * 180 / Math.PI, dim: 'deg', table: false });
+        vals.push({ what: T('Centre', '中心'), dim: 'pt', p: best.c, unit: u(), table: false });
+        Mb.show(vals);
+        V.draw();
+        return;
+      }
+      if (mode === 'area') {
+        // (an outline being tapped: a corner more, or closed on its first point)
+        if (st.poly && !st.done) {
+          const q = snapAt(x, y), f = V.toScreen(st.poly[0].p);
+          if (st.poly.length >= 3 && Math.hypot(f[0] - x, f[1] - y) <= SNAP_PX) {
+            st.done = true;
+            const P = st.poly.map((s) => s.p);
+            let s2 = 0, per = 0; for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length]; s2 += a[0] * b[1] - b[0] * a[1]; per += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+            Mb.show([{ what: T('Area', '面積'), x: Math.abs(s2) / 2, dim: 2, unit: u(), where: TF('{0} corners', '角 {0} 個', P.length) }, { what: T('Length around', '周の長さ'), x: per, dim: 1, unit: u() }]);
+          } else { st.poly.push(q); Mb.say(TF('{0} corners: tap the first one again to close the outline', '角 {0} 個。最初の点をもう一度タップすると閉じます', st.poly.length)); }
+          V.draw();
+          return;
+        }
+        let best = null;
+        for (const e of doc.ents) {
+          if (!layerOn(e)) continue;
+          const m = shapeMeasure(e);
+          if (!m) continue;
+          const inside = e.t === 'circle' ? Math.hypot(w[0] - e.c[0], w[1] - e.c[1]) <= e.r : inPoly(w, e.pts);
+          if (inside && (!best || m.area < best.m.area)) best = { e, m };
+        }
+        if (best) {
+          st.sel = best.e.t === 'circle' ? { c: best.e.c, r: best.e.r, full: true } : { pts: best.e.pts };
+          st.poly = null; st.done = true;
+          Mb.show([{ what: T('Area', '面積'), x: best.m.area, dim: 2, unit: u(), approx: best.m.approx, where: best.e.layer || '' }, { what: T('Length around', '周の長さ'), x: best.m.per, dim: 1, unit: u(), approx: best.m.approx }],
+            T('The shape that holds the point tapped (its holes not taken away)', 'タップした点を囲む図形です（中の穴は引いていません）'));
+        } else {
+          st.sel = null; st.done = false; st.poly = [snapAt(x, y)];
+          Mb.say(T('Not inside a closed shape: an outline is started; tap its next corners', '閉じた図形の内側ではありません。輪郭を始めます。次の角をタップしてください'));
+        }
+        V.draw();
+      }
+    }
+    // the points and the shape picked, over the drawing
+    V.paintMarks = (g, X, Y) => {
+      const cs = getComputedStyle(document.documentElement), pick = cs.getPropertyValue('--pick').trim() || '#e11d48', acc = cs.getPropertyValue('--accent').trim() || '#2563eb';
+      g.save();
+      g.lineWidth = 2.5; g.strokeStyle = acc;
+      const S2 = st.sel;
+      if (S2 && S2.pts) { g.beginPath(); S2.pts.forEach((p, i) => (i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p)))); g.closePath(); g.globalAlpha = 0.18; g.fillStyle = acc; g.fill(); g.globalAlpha = 1; g.stroke(); }
+      else if (S2) {
+        g.beginPath();
+        if (S2.full) g.arc(X(S2.c), Y(S2.c), S2.r * V.k, 0, 2 * Math.PI); else g.arc(X(S2.c), Y(S2.c), S2.r * V.k, -S2.A1.a0, -(S2.A1.a0 + S2.A1.th), S2.A1.th > 0);
+        g.stroke();
+        g.beginPath(); g.moveTo(X(S2.c), Y(S2.c)); const ang = S2.full ? 0 : S2.A1.a0 + S2.A1.th / 2; g.lineTo(X([S2.c[0] + S2.r * Math.cos(ang), 0]), Y([0, S2.c[1] + S2.r * Math.sin(ang)])); g.setLineDash([4, 3]); g.lineWidth = 1.5; g.stroke(); g.setLineDash([]);
+      }
+      const pts = st.poly || st.pts;
+      if (pts.length > 1) { g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(X(q.p), Y(q.p)) : g.moveTo(X(q.p), Y(q.p)))); if (st.poly && st.done) g.closePath(); g.strokeStyle = pick; g.lineWidth = 2; g.stroke(); }
+      for (const q of pts) {
+        const x = X(q.p), y = Y(q.p);
+        g.fillStyle = pick; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+        g.beginPath();
+        if (q.kind === 'end') g.rect(x - 5, y - 5, 10, 10); else if (q.kind === 'mid') { g.moveTo(x, y - 6); g.lineTo(x + 6, y + 5); g.lineTo(x - 6, y + 5); g.closePath(); } else g.arc(x, y, 5, 0, 2 * Math.PI);
+        g.fill(); g.stroke();
+      }
+      g.restore();
+    };
+    return Mb;
+  }
+
+  // ---- 3D: the values of a model, and measuring on its vertices and edges (on the mesh drawn: every vertex of it is a vertex of the file)
+  function weightOf(doc, mat) {
+    const st = doc.stats;
+    if (!st.closed || !(st.vol > 0)) return null;
+    const rho = mat.k === 'own' ? A.density('own', mat.own) : A.density(mat.k);
+    if (!(rho > 0)) return { err: true };
+    const cm3 = st.vol * Math.pow(MM[doc.unit] / 10, 3), g = cm3 * rho;
+    return { kg: g / 1000, g };
+  }
+  // the values block (in the panel of the file and in the 3D view): size, surface, volume, centroid, weight with a material
+  function valuesBox(doc, onChange) {
+    const box = el('div', { class: 'cad-vals' });
+    const mat = doc.mat || (doc.mat = { k: 'aluminium', own: '' });
+    const sel = el('select', { class: 'cad-mat', 'aria-label': T('Material (density)', '材料（密度）') });
+    for (const [k, label] of A.densities()) sel.append(el('option', { value: k, text: label }));
+    sel.append(el('option', { value: 'own', text: T('Another density…', 'ほかの密度…') }));
+    sel.value = mat.k;
+    const own = el('input', { class: 'cad-own', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
+    const rows = el('div', { class: 'cad-vrows' });
+    const draw = () => {
+      rows.textContent = '';
+      const st = doc.stats, b = st.box, u = doc.unit, name = doc.name || doc.format;
+      const row = (what, v, extra) => {
+        const V = v ? valOf(v) : null;
+        const r = A.tapButton({ class: 'geo-row cad-vrow' }, () => { if (V && V.expr) A.resultSheet(what, V.expr, V.text, undefined, undefined, undefined, name + ': ' + what); else if (V) { A.copyText(V.text); A.toast(T('Copied', 'コピーしました'), 1200); } });
+        r.append(el('span', { class: 'geo-name', text: what }), el('span', { class: 'geo-val', text: V ? V.text : extra || '—' }));
+        if (V && extra) r.append(el('small', { class: 'cad-vx', text: extra }));
+        rows.append(r);
+      };
+      row(T('Width (x)', '幅（x）'), { x: b[1] - b[0], dim: 1, unit: u });
+      row(T('Depth (y)', '奥行き（y）'), { x: b[3] - b[2], dim: 1, unit: u });
+      row(T('Height (z)', '高さ（z）'), { x: b[5] - b[4], dim: 1, unit: u });
+      row(T('Surface area', '表面積'), { x: st.area, dim: 2, unit: u, approx: true });
+      if (st.closed) {
+        row(T('Volume', '体積'), { x: st.vol, dim: 3, unit: u, approx: true });
+        // (a coordinate a billionth of the size from 0 is 0: the sums leave such crumbs)
+        const sz = Math.max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) || 1;
+        row(T('Centroid', '重心'), st.centroid ? { dim: 'pt', p: st.centroid.map((x) => (Math.abs(x) < sz * 1e-9 ? 0 : x)), unit: u } : null);
+        const w = weightOf(doc, mat);
+        if (w && !w.err) row(T('Weight', '重さ'), w.kg >= 1 ? { x: w.kg, dim: 'kg', unit: 'kg', approx: true } : { x: w.g, dim: 'kg', unit: 'g', approx: true }, mat.k !== 'own' && mat.k !== 'water' ? T('(a typical density)', '（密度は目安）') : '');
+        else row(T('Weight', '重さ'), null, T('Type the density (g/cm³)', '密度（g/cm³）を入れてください'));
+      } else row(T('Volume', '体積'), null, T('Not a closed shape: no volume, centroid or weight', '閉じていない形なので、体積・重心・重さは出せません'));
+    };
+    sel.addEventListener('change', () => { mat.k = sel.value; own.hidden = mat.k !== 'own'; draw(); if (onChange) onChange(); });
+    own.addEventListener('input', () => { mat.own = own.value; draw(); if (onChange) onChange(); });
+    box.append(el('div', { class: 'cad-mtitle', text: T('Values (on all the triangles)', '値（すべての三角形で）') }), rows,
+      el('div', { class: 'cad-matrow' }, el('span', { class: 'geo-lbl', text: T('Material', '材料') }), sel, own),
+      el('div', { class: 'form-hint', text: T('A mesh is flat faces standing for the surface of the part: its values are close (≈), not exact. Volume, centroid and weight need a closed shape.', 'メッシュは部品の表面を平らな面で表したものなので、値は近い値（≈）です。体積・重心・重さは閉じた形でだけ出せます。') }));
+    draw();
+    box.redraw = draw;
+    return box;
+  }
+  // the edges of the mesh drawn where its faces meet at more than 30° (and its open edges): for picking an edge
+  function creasesOf(doc) {
+    if (doc.cr) return doc.cr;
+    const V = doc.disp.v, Tt = doc.disp.t, n = V.length / 11, wid = new Int32Array(n), map = new Map(), P = [];
+    for (let i = 0; i < n; i++) { const k = V[i * 11] + ',' + V[i * 11 + 1] + ',' + V[i * 11 + 2]; let id = map.get(k); if (id === undefined) { id = P.length; map.set(k, id); P.push([V[i * 11], V[i * 11 + 1], V[i * 11 + 2]]); } wid[i] = id; }
+    const m = P.length, E = new Map(), fn = [];
+    for (let t = 0; t < Tt.length; t += 3) {
+      const a = wid[Tt[t]], b = wid[Tt[t + 1]], c = wid[Tt[t + 2]];
+      const u = [P[b][0] - P[a][0], P[b][1] - P[a][1], P[b][2] - P[a][2]], w = [P[c][0] - P[a][0], P[c][1] - P[a][1], P[c][2] - P[a][2]];
+      const N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], L = Math.hypot(N[0], N[1], N[2]) || 1;
+      const f = fn.length; fn.push([N[0] / L, N[1] / L, N[2] / L]);
+      for (const [x, y] of [[a, b], [b, c], [c, a]]) { if (x === y) continue; const k = x < y ? x * m + y : y * m + x; const e = E.get(k); if (e) e.push(f); else E.set(k, [f]); }
+    }
+    const cos30 = Math.cos(30 * Math.PI / 180), edges = [], adj = new Map();
+    for (const [k, F] of E) {
+      const x = Math.floor(k / m), y = k - x * m;
+      const sharp = F.length !== 2 || fn[F[0]][0] * fn[F[1]][0] + fn[F[0]][1] * fn[F[1]][1] + fn[F[0]][2] * fn[F[1]][2] < cos30;
+      if (!sharp) continue;
+      const id = edges.length;
+      edges.push({ a: x, b: y, n: F.map((f) => fn[f]) });
+      for (const v of [x, y]) { const l = adj.get(v); if (l) l.push(id); else adj.set(v, [id]); }
+    }
+    return (doc.cr = { P, edges, adj });
+  }
+  function measure3d(Md, doc) {
+    const u = () => doc.unit;
+    const st = { pts: [], chain: null, done: false };
+    const MODES = [['dist', T('Distance', '距離'), T('Tap two vertices of the model', 'モデルの頂点を 2 つタップします')],
+      ['edge', T('Edge', '辺'), T('Tap an edge: its length (a straight edge), or its diameter (a round one, such as a hole)', '辺をタップします：まっすぐな辺は長さ、穴のような丸い辺は直径')],
+      ['ang', T('Angle', '角度'), T('Tap three vertices: one end, the corner, the other end', '頂点を 3 つタップします：片方の端、角、もう片方の端')],
+      ['pt', T('Point', '座標'), T('Tap a vertex: its coordinates', '頂点をタップします：その座標')]];
+    const Mb = measureBox({ modes: MODES, name: () => doc.name, onMode: () => { st.pts = []; st.chain = null; st.done = false; A.redraw3d(); } });
+    const span = () => { const b = doc.stats.box; return Math.max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) || 1; };
+    const cutKeeps = (p) => { const C = Md.cut; return !C.on || C.side * (p[C.axis] - C.value()) <= span() * 1e-9; };
+    // (the 3D view projects in parallel: P3 is p → J p + o. The direction toward the eye in the model's axes: where the depth falls and the
+    // place on the screen stays)
+    function eyeDir(P3) {
+      // (the images of the three axes are the columns a[0], a[1], a[2]; J·d = (0, 0, −1) by Cramer's rule)
+      const o = P3([0, 0, 0]), a = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e) => { const q = P3(e); return [q[0] - o[0], q[1] - o[1], q[2] - o[2]]; });
+      const m3 = (c0, c1, c2) => c0[0] * (c1[1] * c2[2] - c2[1] * c1[2]) - c1[0] * (c0[1] * c2[2] - c2[1] * c0[2]) + c2[0] * (c0[1] * c1[2] - c1[1] * c0[2]);
+      const det = m3(a[0], a[1], a[2]), r = [0, 0, -1];
+      if (!det) return null;
+      const d = [m3(r, a[1], a[2]) / det, m3(a[0], r, a[2]) / det, m3(a[0], a[1], r) / det], L = Math.hypot(d[0], d[1], d[2]) || 1;
+      return [d[0] / L, d[1] / L, d[2] / L];
+    }
+    // does the ray from p toward the eye meet a triangle of the mesh drawn (further than eps)?
+    function hidden(p, d, eps) {
+      const M = Md.drawn || { v: doc.disp.v, t: doc.disp.t }, V = M.v, Tt = M.t;
+      for (let t = 0; t < Tt.length; t += 3) {
+        const a = Tt[t] * 11, b = Tt[t + 1] * 11, c = Tt[t + 2] * 11;
+        const e1x = V[b] - V[a], e1y = V[b + 1] - V[a + 1], e1z = V[b + 2] - V[a + 2], e2x = V[c] - V[a], e2y = V[c + 1] - V[a + 1], e2z = V[c + 2] - V[a + 2];
+        const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x, det = e1x * px + e1y * py + e1z * pz;
+        if (Math.abs(det) < 1e-20) continue;
+        const inv = 1 / det, sx = p[0] - V[a], sy = p[1] - V[a + 1], sz = p[2] - V[a + 2], uu = (sx * px + sy * py + sz * pz) * inv;
+        if (uu < -1e-9 || uu > 1 + 1e-9) continue;
+        const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, vv = (d[0] * qx + d[1] * qy + d[2] * qz) * inv;
+        if (vv < -1e-9 || uu + vv > 1 + 1e-9) continue;
+        if ((e2x * qx + e2y * qy + e2z * qz) * inv > eps) return true;
+      }
+      return false;
+    }
+    // a vertex near the tap that the eye sees (its normal toward the eye, nothing in front of it), the nearest to the finger
+    function pickVertex(x, y) {
+      const P3 = Md.P3, V = doc.disp.v, eps = span() * 0.01, R2 = 22 * 22, d = eyeDir(P3), cand = [];
+      for (let o = 0; o < V.length; o += 11) {
+        const p = [V[o], V[o + 1], V[o + 2]], s = P3(p), d2 = (s[0] - x) ** 2 + (s[1] - y) ** 2;
+        if (d2 > R2 || !cutKeeps(p)) continue;
+        const q = P3([p[0] + V[o + 3] * eps, p[1] + V[o + 4] * eps, p[2] + V[o + 5] * eps]);
+        if (!(q[2] < s[2])) continue;
+        cand.push({ p, d2 });
+      }
+      cand.sort((a, b) => a.d2 - b.d2);
+      for (const c of cand.slice(0, 24)) if (!d || !hidden(c.p, d, span() * 1e-5)) return c;
+      return null;
+    }
+    function pickEdge(x, y) {
+      const P3 = Md.P3, C = creasesOf(doc), eps = span() * 0.01, d = eyeDir(P3), cand = [];
+      for (let i = 0; i < C.edges.length; i++) {
+        const e = C.edges[i], A3 = C.P[e.a], B3 = C.P[e.b];
+        if (!cutKeeps(A3) || !cutKeeps(B3)) continue;
+        const a = P3(A3), b = P3(B3), dd = dSeg([x, y], a, b);
+        if (dd > SNAP_PX) continue;
+        // (the point of the edge nearest the finger)
+        const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0;
+        const m = [A3[0] + (B3[0] - A3[0]) * t, A3[1] + (B3[1] - A3[1]) * t, A3[2] + (B3[2] - A3[2]) * t], zm = P3(m)[2];
+        if (!e.n.some((N) => P3([m[0] + N[0] * eps, m[1] + N[1] * eps, m[2] + N[2] * eps])[2] < zm)) continue;
+        cand.push({ i, m, dd });
+      }
+      cand.sort((a, b) => a.dd - b.dd);
+      for (const c of cand.slice(0, 24)) if (!d || !hidden(c.m, d, span() * 1e-5)) return c.i;
+      return -1;
+    }
+    // the straight edge through it (its pieces in one line), or the loop it is part of
+    function edgeOf(i) {
+      const C = creasesOf(doc), P = C.P, e0 = C.edges[i];
+      const dir = (a, b) => { const d = [P[b][0] - P[a][0], P[b][1] - P[a][1], P[b][2] - P[a][2]], L = Math.hypot(d[0], d[1], d[2]) || 1; return [d[0] / L, d[1] / L, d[2] / L]; };
+      const cos1 = Math.cos(Math.PI / 180);
+      const walk = (from, to, d) => {
+        const out = [to];
+        let prev = from, cur = to, guard = 0;
+        for (;;) {
+          if (guard++ > 100000) break;
+          const next = (C.adj.get(cur) || []).map((k) => C.edges[k]).map((e) => (e.a === cur ? e.b : e.a)).find((w) => w !== prev && dir(cur, w).reduce((s, x, k) => s + x * d[k], 0) > cos1);
+          if (next === undefined) break;
+          out.push(next); prev = cur; cur = next;
+        }
+        return out;
+      };
+      const d = dir(e0.a, e0.b), fw = walk(e0.a, e0.b, d), bw = walk(e0.b, e0.a, d.map((x) => -x));
+      const line = bw.reverse().concat(fw);
+      if (line.length > 2) return { kind: 'line', pts: line.map((k) => P[k]) };
+      // a loop: each of its vertices on two of these edges
+      const loop = [e0.a, e0.b];
+      let prev = e0.a, cur = e0.b, shut = false;
+      for (let g = 0; g < 100000; g++) {
+        const ks = C.adj.get(cur) || [];
+        if (ks.length !== 2) break;
+        const e = C.edges[ks[0]].a === prev || C.edges[ks[0]].b === prev ? C.edges[ks[1]] : C.edges[ks[0]], w = e.a === cur ? e.b : e.a;
+        if (w === e0.a) { shut = true; break; }
+        loop.push(w); prev = cur; cur = w;
+      }
+      if (!shut || loop.length < 6) return { kind: 'line', pts: [P[e0.a], P[e0.b]] };
+      const L = loop.map((k) => P[k]), c = [0, 1, 2].map((k) => L.reduce((s, p) => s + p[k], 0) / L.length), rs = L.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]));
+      const r = rs.reduce((s, x) => s + x, 0) / rs.length;
+      let per = 0; for (let k = 0; k < L.length; k++) { const p = L[k], q = L[(k + 1) % L.length]; per += Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); }
+      // (round: every point within 1.5 % of the mean distance from the middle, and in one plane)
+      let nx = 0, ny = 0, nz = 0;
+      for (let k = 0; k < L.length; k++) { const p = L[k], q = L[(k + 1) % L.length]; nx += (p[1] - q[1]) * (p[2] + q[2]); ny += (p[2] - q[2]) * (p[0] + q[0]); nz += (p[0] - q[0]) * (p[1] + q[1]); }
+      const nl = Math.hypot(nx, ny, nz) || 1, flat = L.every((p) => Math.abs(((p[0] - c[0]) * nx + (p[1] - c[1]) * ny + (p[2] - c[2]) * nz) / nl) <= 0.015 * r);
+      const round = flat && rs.every((x) => Math.abs(x - r) <= 0.015 * r);
+      return { kind: round ? 'round' : 'loop', pts: L, r, c, per };
+    }
+    Md.tap = (x, y) => {
+      const mode = Mb.mode;
+      if (!mode || !Md.P3) return false;
+      if (mode === 'edge') {
+        const i = pickEdge(x, y);
+        if (i < 0) { st.chain = null; Mb.say(T('No edge there: tap on an edge of the model', 'そこに辺がありません。モデルの辺をタップしてください')); A.redraw3d(); return true; }
+        const E = edgeOf(i);
+        st.chain = E;
+        if (E.kind === 'line') { const a = E.pts[0], b = E.pts[E.pts.length - 1]; Mb.show([{ what: T('Edge', '辺'), x: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), dim: 1, unit: u(), approx: true, where: fmtPt(a) + ' – ' + fmtPt(b) }]); }
+        else if (E.kind === 'round') Mb.show([{ what: T('Round edge: diameter', '丸い辺：直径') + ' ⌀', x: 2 * E.r, dim: 1, unit: u(), approx: true, where: TF('centre {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('Length around', '周の長さ'), x: E.per, dim: 1, unit: u(), approx: true, table: false }],
+          T('The diameter of the circle through the corners of the edge (a mesh has straight pieces)', '辺の角を通る円の直径です（メッシュは直線の組み合わせです）'));
+        else Mb.show([{ what: T('Edge all around', '一周の辺'), x: E.per, dim: 1, unit: u(), approx: true, where: '' }]);
+        A.redraw3d();
+        return true;
+      }
+      const need = mode === 'dist' ? 2 : mode === 'ang' ? 3 : 1;
+      const v = pickVertex(x, y);
+      if (!v) { Mb.say(T('No vertex there: tap nearer a corner of the model (it measures on its vertices)', 'そこに頂点がありません。モデルの角の近くをタップしてください（頂点で測ります）')); return true; }
+      if (st.done) { st.pts = []; st.done = false; }
+      st.pts.push(v.p);
+      if (st.pts.length < need) { Mb.say(TF('Point {0}: {1}', '{0} 点目：{1}', st.pts.length, fmtPt(v.p))); A.redraw3d(); return true; }
+      st.done = true;
+      const P = st.pts, wh = P.map(fmtPt).join(' – ');
+      if (mode === 'pt') Mb.show([{ what: T('Point', '座標'), dim: 'pt', p: P[0], unit: u() }]);
+      else if (mode === 'dist') {
+        const d = [0, 1, 2].map((k) => P[1][k] - P[0][k]);
+        Mb.show([{ what: T('Distance', '距離'), x: Math.hypot(d[0], d[1], d[2]), dim: 1, unit: u(), approx: true, where: wh }].concat(['Δx', 'Δy', 'Δz'].map((w, k) => ({ what: w, x: Math.abs(d[k]), dim: 1, unit: u(), approx: true, table: false }))));
+      } else {
+        const a = [0, 1, 2].map((k) => P[0][k] - P[1][k]), b = [0, 1, 2].map((k) => P[2][k] - P[1][k]);
+        const cr = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        Mb.show([{ what: T('Angle', '角度'), x: Math.atan2(Math.hypot(cr[0], cr[1], cr[2]), a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * 180 / Math.PI, dim: 'deg', approx: true, where: wh }]);
+      }
+      A.redraw3d();
+      return true;
+    };
+    // the points and the edge picked, over the model
+    Md.marks = (g, P3) => {
+      const cs = getComputedStyle(document.documentElement), pick = cs.getPropertyValue('--pick').trim() || '#e11d48';
+      g.save();
+      if (st.chain) { g.beginPath(); st.chain.pts.forEach((p, i) => { const s = P3(p); if (i) g.lineTo(s[0], s[1]); else g.moveTo(s[0], s[1]); }); if (st.chain.kind !== 'line') g.closePath(); g.strokeStyle = pick; g.lineWidth = 3.5; g.lineJoin = 'round'; g.stroke(); }
+      const S3 = st.pts.map(P3);
+      if (S3.length > 1) { g.beginPath(); S3.forEach((s, i) => (i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]))); g.strokeStyle = pick; g.lineWidth = 2; g.stroke(); }
+      for (const s of S3) { g.beginPath(); g.arc(s[0], s[1], 5, 0, 2 * Math.PI); g.fillStyle = pick; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); }
+      g.restore();
+      return { pts: st.pts.length, chain: st.chain ? st.chain.kind : '' };
+    };
+    return Mb;
   }
 
   // ------------------------------------------------------------ samples (own drawings, made here)

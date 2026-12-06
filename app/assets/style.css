@@ -3496,3 +3496,25 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .cut-row .cut-out[hidden] { display: none; }
 .cad-simp, .cad-shape { overflow-wrap: anywhere; }
 .cut-row .cut-flip { min-width: 48px; }
+/* (2.0.0, item 30) measuring on a drawing or a model of the CAD tool, and the values of a model */
+.cad-meas, .cad-vals { margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.cad-mtitle { font-weight: 700; margin-bottom: 6px; overflow-wrap: anywhere; }
+.cad-mchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cad-mode { max-width: 100%; white-space: normal; }
+.cad-mode.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.cad-mhint, .cad-mnote { overflow-wrap: anywhere; }
+.cad-mres:empty { display: none; }
+.cad-mres .geo-row, .cad-vrows .geo-row { width: 100%; }
+.cad-mres .geo-val, .cad-vrows .geo-val { overflow-wrap: anywhere; }
+.cad-mtab { margin-top: 8px; }
+.cad-matrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.cad-mat { max-width: 100%; min-height: 44px; flex: 1 1 200px; min-width: 0; }
+.cad-own { width: 9em; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; }
+.cad-own[hidden] { display: none; }
+.cad-vx { display: block; color: var(--muted); font-size: 12px; }
+.model-extra[hidden] { display: none; }
+.cad-mbot .cad-mres:not(:empty) { margin-top: 8px; padding: 4px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.cut-row .cut-flip[hidden] { display: none; }
+.cad-mres .geo-row, .cad-vrows .geo-row { flex-wrap: wrap; row-gap: 2px; }
+.cad-mres .geo-name, .cad-vrows .geo-name { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+.cad-mres .geo-val, .cad-vrows .geo-val { flex: 1 1 auto; }

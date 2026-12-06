@@ -16094,7 +16094,9 @@
     const secOut = el('div', { class: 'cut-out', 'aria-live': 'polite' });
     secRange.addEventListener('input', () => { const C = secCut(); if (!C) return; C.set({ f: Number(secRange.value) / 1000, on: true }); syncSecRow(); requestDraw3d(); });
     const secRow = el('div', { class: 'plot-range rev-angle cut-row', hidden: true }, secBtn, secAxes, secFlip, el('div', { class: 'cut-slide' }, secRange, secVal), secOut);
-    Object.assign(Q3, { secRow, secBtn, secAxes, secRange, secVal, secOut });
+    // ((2.0.0, item 30) what a model shows under itself (the CAD tool: measuring on it, its values): Md.extra()
+    const modelExtra = el('div', { class: 'model-extra', hidden: true });
+    Object.assign(Q3, { secRow, secBtn, secAxes, secFlip, secRange, secVal, secOut, modelExtra });
     Object.assign(Q3, { canvas, tip, legend, msg, ta, go, inputs: [xmin, xmax, ymin, ymax], resEl: res, angle, angleVal, angleRow, backRow, backVol, backBtn, levelRow, levelRange, levelVal, tryRow });
     // (feature/3d-view, every 3D view drawn with WebGL 2) see-through and how opaque, what is see-through (each formula,
     // the solid, the container and the liquid of a tank: off, the keys taken out of it), and the box with its grid and
@@ -16181,7 +16183,7 @@
           el('div', { class: 'plot-range' }, el('span', { text: tr('x:', 'x：') }), xmin, el('span', { text: tr(' to ', ' 〜 ').trim() }), xmax),
           el('div', { class: 'plot-range' }, el('span', { text: tr('y:', 'y：') }), ymin, el('span', { text: tr(' to ', ' 〜 ').trim() }), ymax)),
         el('div', { class: 'plot-range' }, el('span', { text: tr('Grid:', '細かさ：') }), res, go)),
-      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, seeRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
+      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, modelExtra, seeRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
       el('div', { class: 'form-hint', text: tr('Drag to rotate, pinch to zoom, tap to show the coordinates. The range of z is chosen automatically (extremely large values are not drawn).', 'ドラッグで回転、2本指で拡大・縮小、タップで座標を表示します。z の範囲は自動で決まります（極端に大きな値の部分は描きません）。') }));
   }
   // the z range: all values, or without the extreme ones when a few values are huge (poles)
@@ -16306,6 +16308,11 @@
     if (Q3.samples) Q3.samples.hidden = !!Md;
     if (Q3.partialEl) Q3.partialEl.hidden = !!Md;
     if (Q3.levelRow) Q3.levelRow.hidden = !(Md && Md.tank);
+    if (Q3.modelExtra) {
+      const x = Md && Md.extra ? Md.extra() : null;
+      if (Q3.modelExtra.firstChild !== x) { Q3.modelExtra.textContent = ''; if (x) Q3.modelExtra.append(x); }
+      Q3.modelExtra.hidden = !x;
+    }
     syncLevelRow();
     syncSecRow();
     syncSeeRow();
@@ -16325,6 +16332,7 @@
     Q3.secVal.textContent = C.on ? lab : '';
     Q3.secOut.textContent = C.text();
     Q3.secOut.hidden = !C.on;
+    Q3.secFlip.hidden = !C.on;
   }
   // the row of see-through and the box (feature/3d-view): shown in every 3D view (since 11-22 20:40); the see-through
   // button cannot be pressed without WebGL 2 (or with the test switch "3D with WebGL" off), with a note, and the slider
@@ -20563,6 +20571,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const D = Q3.data;
     if (!D) return;
     const r = Q3.canvas.getBoundingClientRect(), mx = clientX - r.left, my = clientY - r.top;
+    // ((2.0.0, item 30) a model that measures on itself: the tap is its own while it measures)
+    if (Q3.model && Q3.model.tap && Q3.model.tap(mx, my)) return;
     let best = null;
     for (const s of D.series) {
       const pr = s.proj;
@@ -26857,6 +26867,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       pickCad, saveTableCsv, keepLine: addToolLine, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       // ((2.0.0, item 29) a mesh of the tool in the 3D view, as a solid of "Shapes"; the gate of the tool was passed when it opened)
       view3d: (link) => openSolid3d(Object.assign({ gated: true }, link)), colors: modelColors, redraw3d: () => requestDraw3d(), turning: () => !!Q3.turning,
+      // ((2.0.0, item 30) a value measured: its sheet (into the input field, kept in the history with a note, copied); the materials
+      resultSheet, copyText, densities: () => DENSITIES, density: pfDensity,
       toMemoTable: async (head, rows, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' }); } };
   }
   function openCAD(arg) {
@@ -28636,13 +28648,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const k = await sheet(title + '  ' + clip(String(value || ''), 60), [['copy', tr('Copy the result', '結果をコピー'), 'accent']]);
     if (k === 'copy') { copyText(ungroupText(value)); reviewMoment('tool'); }
   }
-  async function resultSheet(title, expr, result, copy, max, plain) {
+  async function resultSheet(title, expr, result, copy, max, plain, note) {
     const shown = String(result || '');
     if (copy === undefined) copy = shown.replace(/^[=≈]\s*/, '');
     const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60), [['use', tr('Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
       ['keep', tr('Keep it in the history', '履歴に残す')], ['copy', tr('Copy the result', '結果をコピー')]]);
     if (k === 'use') useExample(expr);
-    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown)); reviewMoment('tool'); }
+    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note); reviewMoment('tool'); }
     else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
   }
   // a text as shown (the number format) → the engine's form, as the history keeps its results: the digit
@@ -28654,14 +28666,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (commaMode) t = t.replace(/(\d),(?=\d)/g, '$1.').replace(/;/g, ',');
     return t;
   }
-  // a result of a tool as a line of the history, as the tool showed it ("= 8π ≈ 25.13274123")
-  function keepResult(expr, shown) {
+  // a result of a tool as a line of the history, as the tool showed it ("= 8π ≈ 25.13274123"); note: its short note ((2.0.0) what was
+  // measured, and on which file)
+  function keepResult(expr, shown, note) {
     if (kept) releaseKept('clear');
     let t = String(shown || '').trim(), approx = false;
     if (t.indexOf('= ') === 0) t = t.slice(2);
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
     if (!expr || !t) return;
-    history.push({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now() });
+    history.push(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now() }, note ? { note: String(note).slice(0, 120) } : {}));
     history = trimHistory(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
