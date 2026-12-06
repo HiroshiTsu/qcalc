@@ -13,13 +13,18 @@
 //   CF06 a frustum of a cone (a round face not known exactly): its volume from the triangles with fewer digits, the true value within
 //        the error said under it ("may be off by up to about … %"), and the same for the surface
 //   CF07 German at 360 px, text 200 %: the shaft's values and the note of the IGES, nothing wider; no page errors
+//   CF08 (the review of 12-07 06:51) an IGES of faces whose hole walls are B-spline surfaces with their numbers rounded to 32 bits (the
+//        points off the true circle by some 0.000 003 mm), a hole far from 0 (x = 261.3): the walls are round faces, holes ⌀8 and ⌀12.7,
+//        the volume 480000 − 563.225π, a wall tapped gives "Hole: diameter ⌀ = …" (until then "Holes: none")
+//   CF09 (the same review) faces of points on their two edges only, as OCCT makes them (the cylinders of the CAx-IF file as1-oc-214):
+//        a half cylinder whose triangles lean is a cylinder r 5 with its exact area; a band of a cone is not taken for a sphere
 // Usage: node test-cadfix200.js <url>
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
 const L = require('./lib-cadfiles.js');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const C = counter(), check = C.check;
 const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-9) * Math.max(1, Math.abs(b));
-const num = (s) => { const m = String(s).replace(/[\s   ]/g, '').replace(/,(?=\d{3}\b)/g, '').replace(/−/g, '-').match(/-?[\d.]+(e-?\d+)?/); return m ? Number(m[0]) : NaN; };
+const num = (s) => { const m = String(s).replace(/[\s   ]/g, '').replace(/,(?=\d{3}(?!\d))/g, '').replace(/−/g, '-').match(/-?[\d.]+(e-?\d+)?/); return m ? Number(m[0]) : NaN; };
 const PI = Math.PI;
 (async () => {
   const browser = await chromium.launch();
@@ -104,6 +109,30 @@ const PI = Math.PI;
   check('CF06', 'a frustum of a cone: volume ' + g(v6, 'Volume') + ' (' + volC.toFixed(3) + ') ' + gx(v6, 'Volume') + '; surface ' + g(v6, 'Surface area') + ' (' + surfC.toFixed(3) + ') ' + gx(v6, 'Surface area'),
     pv > 0 && ps > 0 && Math.abs(ev6 - volC) / volC * 100 <= pv + 0.5 * 10 ** (Math.log10(volC) - digits(g(v6, 'Volume')) + 1) / volC * 100 && Math.abs(es6 - surfC) / surfC * 100 <= ps + 1 / surfC * 100 * 10 ** (Math.floor(Math.log10(surfC)) - 2) &&
     digits(g(v6, 'Volume')) <= 4 && /^≈ /.test(g(v6, 'Volume')) && /drawn with triangles: it may be off by up to about/.test(gx(v6, 'Volume')), [v6, volC, surfC]);
+  // CF08 (the review of 12-07 06:51) an IGES of faces whose hole walls are B-spline surfaces with their numbers in 32 bits, the holes
+  // far from 0 (one at x = 261.3)
+  await load('faces3.igs', L.igesFacePlate(300, 160, 10, [[261.3, 123.7, 6.35], [38.9, 41.3, 4]], 'f32'));
+  const d8 = await doc(), v8 = await vals();
+  const vol8 = 480000 - 10 * PI * (6.35 ** 2 + 16);
+  const wall = (x, y, r) => [2, 5, 8].flatMap((z) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [x + r * Math.cos(k * PI / 4), y + r * Math.sin(k * PI / 4), z]));
+  let f8 = [];
+  await mode('face');
+  for (const p of wall(261.3, 123.7, 6.35).concat(wall(38.9, 41.3, 4))) {
+    const s = await ev((p) => { const M = window.QCAD._.state.model, c = Array.from(document.querySelectorAll('.panel.open canvas')).find((x) => x.dataset.model), r = c.getBoundingClientRect(), s = M.P3(p); return [r.left + s[0], r.top + s[1]]; }, p);
+    await page.mouse.click(s[0], s[1]); await sleep(400);
+    const r = await res();
+    if (r.some((x) => x[0] === 'Hole: diameter ⌀')) { f8 = r.find((x) => x[0] === 'Hole: diameter ⌀'); break; }
+  }
+  const holes8 = v8.filter((r) => /^Holes ⌀/.test(r[0])).map((r) => r[0] + ' ' + r[1]);
+  check('CF08', 'an IGES of faces, the walls of its holes B-spline surfaces in 32 bits, a hole at x = 261.3: closed, ' + holes8.join(', ') + '; volume ' + g(v8, 'Volume') + ' (' + vol8.toFixed(3) + '); a wall tapped: ' + JSON.stringify(f8),
+    d8.closed && JSON.stringify(d8.holes.slice().sort((a, b) => a - b)) === '[8,12.7]' && holes8.join() === 'Holes ⌀ (× 1) = 8 mm,Holes ⌀ (× 1) = 12.7 mm' &&
+    near(num(g(v8, 'Volume')), vol8, 2e-6) && f8[0] === 'Hole: diameter ⌀' && /^= (8|12\.7) mm$/.test(f8[1]), [d8, v8, f8]);
+  // CF09 (the review of 12-07 06:51) faces with points on their two edges only (as OCCT makes them): a half cylinder whose triangles lean
+  // is a cylinder (its axis put right by its points), a band of a cone is not taken for a sphere (points on two circles lie on one too)
+  const bands = [['half cylinder', L.band(5, 5, 3, 30, PI, 0.5, 61.3, 23.7)], ['cylinder', L.band(5, 5, 3, 30, 2 * PI, 0.5, 61.3, 23.7)], ['cone', L.band(5, 6, 1, 30, 2 * PI, 0.5, 61.3, 23.7)], ['half cone', L.band(5, 6, 1, 30, PI, 0.5, 61.3, 23.7)]];
+  const k9 = await ev((bands) => bands.map(([name, t]) => { const P = new Float64Array(t), nt = t.length / 9, B = window.CADP().brepOf(P, new Uint32Array(nt), [{ first: 0, last: nt - 1 }], 0.016, 7), f = B.faces[0]; return [name, f.kind, f.r || 0, !!f.exact]; }), bands);
+  check('CF09', 'faces with points on their two edges only: ' + k9.map((x) => x[0] + ' ' + x[1] + (x[2] ? ' r ' + x[2] : '') + (x[3] ? ' exact' : '')).join(', '),
+    k9[0][1] === 'cyl' && k9[0][2] === 5 && k9[0][3] && k9[1][1] === 'cyl' && k9[1][2] === 5 && k9[2][1] !== 'sph' && k9[3][1] !== 'sph', k9);
   // CF07 German, 360 px, text 200 %
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', w: 360, h: 780, big: true, pro: true });
   await G.page.evaluate(() => window.QalcCad.open()); await sleep(800);

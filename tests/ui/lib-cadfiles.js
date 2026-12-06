@@ -107,7 +107,8 @@ function sphere(r) {
 }
 // IGES of faces: the plate W × D × T with two holes, each face its own: the four sides and the two ends of the holes as bilinear
 // B-spline patches (entity 128), the top and the bottom as such a patch trimmed by the circles of the holes (144 with 142 and 100), and
-// each hole a surface of revolution (120 of two lines 110), as faces that share no edges
+// each hole a surface of revolution (120 of two lines 110), as faces that share no edges; mixed: some faces the other way round;
+// mixed 'f32' (the review of 12-07 06:51): each hole a rational B-spline surface with its numbers in 32 bits
 function igesFacePlate(W, D, T, holes, mixed) {
   const ents = []; // [type, params (string), form]
   const add = (type, params, form) => { ents.push({ type, params, form: form || 0 }); return ents.length * 2 - 1; }; // its DE line number
@@ -128,6 +129,17 @@ function igesFacePlate(W, D, T, holes, mixed) {
     faces.push(add(144, [String(base), '0', String(inner.length), '0'].concat(inner.map(String)).join(',')));
   }
   holes.forEach(([x, y, r], i) => {
+    if (mixed === 'f32') {
+      // ((2.0.0, the review of 12-07 06:51) the wall as a rational B-spline surface (entity 128: the circle of degree 2 with 9 control
+      // points and weights 1 and √2/2, a line of degree 1 along z), its numbers rounded to 32 bits (Math.fround), as files of faces
+      // may have them: the points of the wall are then off the true circle by about 0.000 004 mm (the reviewer measured 0.000 01)
+      const f = (v) => n(Math.fround(v)), w2 = Math.SQRT1_2;
+      const ring = [[1, 0, 1], [1, 1, w2], [0, 1, 1], [-1, 1, w2], [-1, 0, 1], [-1, -1, w2], [0, -1, 1], [1, -1, w2], [1, 0, 1]];
+      const W8 = ring.map((q) => q[2]), pts = (z) => ring.flatMap(([a, b]) => [f(x + a * r), f(y + b * r), f(z)]);
+      faces.push(add(128, ['8', '1', '2', '1', '1', '0', '0', '0', '0', '0.', '0.', '0.', '0.25', '0.25', '0.5', '0.5', '0.75', '0.75', '1.', '1.', '1.', '0.', '0.', '1.', '1.']
+        .concat(W8.concat(W8).map(f), pts(0), pts(T), ['0.', '1.', '0.', '1.']).join(',')));
+      return;
+    }
     const axis = add(110, [x, y, 0, x, y, T].map(n).join(',')), gen = add(110, (mixed && i === 0 ? [x + r, y, T, x + r, y, 0] : [x + r, y, 0, x + r, y, T]).map(n).join(','));
     faces.push(add(120, [String(axis), String(gen), '0.', n(2 * Math.PI)].join(',')));
   });
@@ -160,7 +172,19 @@ function igesFacePlate(W, D, T, holes, mixed) {
   lines.push(pad('S' + String(1).padStart(7) + 'G' + String(gl.length).padStart(7) + 'D' + String(ents.length * 2).padStart(7) + 'P' + String(plines.length).padStart(7), 72) + 'T' + String(1).padStart(7));
   return lines.join('\n') + '\n';
 }
-module.exports = { stepFile, boxWithHoles, shaft, sphere, frustum, igesFacePlate };
+// ((the review of 12-07 06:51) triangles of one face whose points are on its two edges only, as OCCT makes a cylinder or a cone between
+// two circles: radius r0 at z = 0 and r1 at z = L about (cx, cy), N pieces through the angle sweep, the points of the lower edge turned by
+// skew of a piece (they do not face those of the upper edge, so the triangles lean); a flat list of corners, 9 numbers a triangle
+function band(r0, r1, L, N, sweep, skew, cx, cy) {
+  const T = [], top = [], bot = [[cx + r0, cy, 0]];
+  for (let k = 0; k <= N; k++) { const a = sweep * k / N, b = sweep * Math.min(N, k + skew) / N; top.push([cx + r1 * Math.cos(a), cy + r1 * Math.sin(a), L]); bot.push([cx + r0 * Math.cos(b), cy + r0 * Math.sin(b), 0]); }
+  let i = 0, j = 0;
+  while (i < N || j < bot.length - 1) {
+    if (j < bot.length - 1 && (i >= N || j <= i)) { T.push(bot[j], bot[j + 1], top[i]); j++; } else { T.push(top[i], bot[j], top[i + 1]); i++; }
+  }
+  return T.flat();
+}
+module.exports = { stepFile, boxWithHoles, shaft, sphere, frustum, igesFacePlate, band };
 if (require.main === module) {
   const fs = require('fs');
   const d = process.argv[2] || '.';
@@ -171,4 +195,5 @@ if (require.main === module) {
   fs.writeFileSync(d + '/cone.step', stepFile('cone', frustum(10, 5, 10)));
   fs.writeFileSync(d + '/faces.igs', igesFacePlate(100, 60, 8, [[25, 30, 5], [75, 30, 5]]));
   fs.writeFileSync(d + '/faces2.igs', igesFacePlate(100, 60, 8, [[25, 30, 5], [75, 30, 5]], true));
+  fs.writeFileSync(d + '/faces3.igs', igesFacePlate(300, 160, 10, [[261.3, 123.7, 6.35], [38.9, 41.3, 4]], 'f32'));
 }

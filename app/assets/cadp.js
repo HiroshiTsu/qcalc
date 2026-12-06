@@ -669,7 +669,7 @@ function CADP() {
     for (const [x, y] of xy) dev = Math.max(dev, Math.abs(Math.hypot(x - cx, y - cy) - r));
     return { c: [m[0] + cx * u[0] + cy * w[0], m[1] + cx * u[1] + cy * w[1], m[2] + cx * u[2] + cy * w[2]], r, dev, u, w, xy, cx, cy };
   }
-  function brepOf(P, faceOf, faces) {
+  function brepOf(P, faceOf, faces, defl, dg) {
     const nt = faceOf.length, NF = faces.length;
     // ((2.0.0, the review of 12-07, 3–5) a face on a sphere: its centre and radius fitted to its points (they lie on the exact surface),
     // inward (a round hollow) when its triangles look toward the centre)
@@ -677,10 +677,14 @@ function CADP() {
       const pts = Array.from(fv[f.id], (k) => V[k]);
       if (pts.length < 10) return;
       const C = sphereFit(pts);
-      if (!C || C.dev > 1e-7 * Math.max(C.r, size * 1e-3)) return;
-      let inward = 0;
-      for (const [x, y, z, n, ar] of cen[f.id]) inward += ((x - C.c[0]) * n[0] + (y - C.c[1]) * n[1] + (z - C.c[2]) * n[2]) * ar;
-      Object.assign(f, { kind: 'sph', r: Number(C.r.toPrecision(9)), c: C.c, hollow: inward < 0, pts });
+      if (!C || C.dev > rt(C.r)) return;
+      // ((2.0.0, the review of 12-07 06:51) its triangles look away from the centre (or toward it): the points of a face of OCCT on two
+      // circles only (a cylinder or a cone between its two edges) lie on a sphere too, but its triangles lean from it (0.07 to 1.4 of an
+      // angle on the cylinders of the CAx-IF file as1-oc-214; 0.008 on a sphere)
+      let inward = 0, along = 0;
+      for (const [x, y, z, n, ar] of cen[f.id]) { const d = [x - C.c[0], y - C.c[1], z - C.c[2]], t = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; inward += t * ar; along += Math.abs(t) / (Math.hypot(d[0], d[1], d[2]) || 1) * ar; }
+      if (Math.acos(Math.min(1, along / f.area)) > 0.05) return;
+      Object.assign(f, { kind: 'sph', r: snapR(C.r, C.dev, q), c: C.c, hollow: inward < 0, pts });
     };
     const tri = (t, k) => [P[t * 9 + k * 3], P[t * 9 + k * 3 + 1], P[t * 9 + k * 3 + 2]];
     // the vertices joined by position (the faces of OCCT share the points of their edges)
@@ -688,6 +692,19 @@ function CADP() {
     for (let k = 0; k < nt * 3; k++) { const key = P[k * 3] + ',' + P[k * 3 + 1] + ',' + P[k * 3 + 2]; let id = ids.get(key); if (id === undefined) { id = V.length; ids.set(key, id); V.push([P[k * 3], P[k * 3 + 1], P[k * 3 + 2]]); } vid[k] = id; }
     let size = 0;
     { let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (const p of V) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; } size = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1; }
+    // ((2.0.0, the review of 12-07 06:51) how far the points may be off the exact surfaces and curves: by a few units of 32 bits of the
+    // coordinates (a file of faces may give them so: 0.000 01 mm at x = 75) and by the rounding to 10^-dg of fromOcct (fTol); and by the
+    // error of the file's own curves (0.000 01 in on the spheres of the CAx-IF file HEAD_BACK), up to 0.005 of the mesh's error but not
+    // more than 0.000 02 of the radius, so that a value from the radius stays good to its digits (mTol). A face is still a cylinder or a
+    // sphere, a line of pieces still straight or a circle, within it (until then 1e-7 of the radius only: the walls of the holes of
+    // such a file were not round faces, and "Holes: none")
+    let big = 0; for (const p of V) for (let k = 0; k < 3; k++) if (Math.abs(p[k]) > big) big = Math.abs(p[k]);
+    const q = dg !== undefined && dg < 300 ? Math.pow(10, -dg) : 0;
+    const fTol = Math.max(size * 1e-9, 2 * q, 8 * Math.pow(2, -24) * big), mTol = 5e-3 * (defl || 0), gtol = Math.max(fTol, mTol);
+    const rt = (r) => Math.max(1e-7 * Math.max(r, size * 1e-3), fTol, Math.min(mTol, 2e-5 * r));
+    const TT = { g: gtol, q, rt };
+    // (two directions the same (unit vectors), the sine of their angle within the tolerance over the length L)
+    const parL = (v, a, L) => { const c = [v[1] * a[2] - v[2] * a[1], v[2] * a[0] - v[0] * a[2], v[0] * a[1] - v[1] * a[0]]; return Math.hypot(c[0], c[1], c[2]) <= Math.max(4.5e-5, 2 * gtol / (L || 1)); };
     const F = faces.map((f, i) => ({ id: i, area: 0, kind: 'other', first: f.first, last: f.last }));
     const nAcc = F.map(() => [0, 0, 0]), M3 = F.map(() => [[0, 0, 0], [0, 0, 0], [0, 0, 0]]), fv = F.map(() => new Set()), cen = F.map(() => []);
     for (let t = 0; t < nt; t++) {
@@ -707,9 +724,15 @@ function CADP() {
       const m = nAcc[f.id].map((x) => x / A), lm = Math.hypot(m[0], m[1], m[2]);
       if (lm > 1 - 1e-9) { f.kind = 'plane'; f.n = m.map((x) => x / lm); continue; }
       const E = eig3(M3[f.id].map((r) => r.map((x) => x / A)));
-      if (E[0].val > 1e-9 || E[1].val < 1e-6) { sphereOf(f); continue; } // (the normals not all across one direction: not a cylinder; a sphere?)
-      const ax = E[0].vec, pts = Array.from(fv[f.id], (k) => V[k]), C = circleFit(pts, ax);
-      if (!C || C.dev > 1e-7 * Math.max(C.r, size * 1e-3)) continue;
+      if (E[1].val < 1e-6) { sphereOf(f); continue; } // (the normals nearly one way: a thin band of a sphere?)
+      // a cylinder: its axis across the normals of its triangles, its points on a circle about it
+      const pts = Array.from(fv[f.id], (k) => V[k]);
+      let ax = E[0].vec, C = circleFit(pts, ax);
+      // ((2.0.0, the review of 12-07 06:51) the axis put right by the points: the triangles of a face whose points are on its two edges
+      // only lean when the points of the two circles do not face each other (as OCCT makes the cylinders of the CAx-IF file as1-oc-214:
+      // the axis from their normals off by 0.002, the points off its circle by 0.001 mm, the faces taken for spheres or nothing)
+      if (C && C.dev > rt(C.r) && C.dev < 0.01 * C.r) { const R = axisFit(pts, ax, C); ax = R.ax; C = R.C; }
+      if (!C || C.dev > rt(C.r)) { if (E[0].val > 1e-9) sphereOf(f); continue; } // (the normals not all across one direction: a sphere?)
       // (a hole when the faces look toward the axis)
       let inward = 0;
       for (const [x, y, z, n, ar] of cen[f.id]) { const d = [x - C.c[0], y - C.c[1], z - C.c[2]], t = d[0] * ax[0] + d[1] * ax[1] + d[2] * ax[2], r = [d[0] - t * ax[0], d[1] - t * ax[1], d[2] - t * ax[2]]; inward += (r[0] * n[0] + r[1] * n[1] + r[2] * n[2]) * ar; }
@@ -719,7 +742,7 @@ function CADP() {
       for (let i = 1; i < ang.length; i++) gap = Math.max(gap, ang[i] - ang[i - 1]);
       const ts = pts.map((p) => (p[0] - C.c[0]) * ax[0] + (p[1] - C.c[1]) * ax[1] + (p[2] - C.c[2]) * ax[2]);
       // (all around when no gap is wider than 60°: the points of a whole circle are some 15° apart)
-      Object.assign(f, { kind: 'cyl', r: Number(C.r.toPrecision(9)), axis: ax, c: C.c, hole: inward < 0, sweep: gap < Math.PI / 3 ? 2 * Math.PI : 2 * Math.PI - gap, len: Math.max(...ts) - Math.min(...ts) });
+      Object.assign(f, { kind: 'cyl', r: snapR(C.r, C.dev, q), axis: ax, c: C.c, hole: inward < 0, sweep: gap < Math.PI / 3 ? 2 * Math.PI : 2 * Math.PI - gap, len: Math.max(...ts) - Math.min(...ts) });
     }
     // the edges: pieces of triangles of two faces, joined into lines
     const pair = new Map(), EK = new Map();
@@ -754,7 +777,7 @@ function CADP() {
         while (guard++ < segs.length + 2) { const nx = (adj.get(cur) || []).find((i) => !used[i]); if (nx === undefined) break; used[nx] = 1; const [p, q] = segs[nx]; cur = p === cur ? q : p; line.push(cur); }
         const pts = line.map((k) => V[k]), closed = line.length > 3 && line[0] === line[line.length - 1];
         const fs = pk.split(',').map((x) => (x === '-' ? -1 : Number(x)));
-        const e = edgeKind(pts, closed, fs, size);
+        const e = edgeKind(pts, closed, fs, size, TT);
         if (e.kind !== 'curve') { edges.push(e); continue; }
         // (a line of pieces that is neither straight nor round: cut at its corners (a turn of more than 20°), each part looked at again)
         const cuts = [0];
@@ -765,7 +788,7 @@ function CADP() {
         }
         cuts.push(pts.length - 1);
         if (cuts.length <= 2) { edges.push(e); continue; }
-        for (let k = 0; k + 1 < cuts.length; k++) edges.push(edgeKind(pts.slice(cuts[k], cuts[k + 1] + 1), false, fs, size));
+        for (let k = 0; k + 1 < cuts.length; k++) edges.push(edgeKind(pts.slice(cuts[k], cuts[k + 1] + 1), false, fs, size, TT));
       }
     }
     // ((2.0.0, the review of 12-07, 5) a sphere bounded by whole circles across one axis through its centre: a zone (or a cap, or half a
@@ -776,11 +799,11 @@ function CADP() {
     const sphereArea = (f, es0) => {
       const es = es0.filter((e) => !crumb(f, e));
       if (!es.length || es.some((e) => e.kind !== 'circle')) return;
-      const a = es[0].n, par = (v) => Math.abs(Math.abs(v[0] * a[0] + v[1] * a[1] + v[2] * a[2]) - 1) < 1e-7;
+      const a = es[0].n, par = (v) => Math.abs(Math.abs(v[0] * a[0] + v[1] * a[1] + v[2] * a[2]) - 1) < 1e-7 || parL(v, a, f.r);
       const off = (q) => { const d = [q[0] - f.c[0], q[1] - f.c[1], q[2] - f.c[2]], t = d[0] * a[0] + d[1] * a[1] + d[2] * a[2]; return [t, Math.hypot(d[0] - t * a[0], d[1] - t * a[1], d[2] - t * a[2])]; };
-      if (!es.every((e) => par(e.n) && off(e.c)[1] <= 1e-7 * size)) return;
+      if (!es.every((e) => par(e.n) && off(e.c)[1] <= Math.max(1e-7 * size, 4 * gtol))) return;
       const tc = es.map((e) => off(e.c)[0]), tv = f.pts.map((q) => off(q)[0]);
-      const v0 = Math.min(...tv), v1 = Math.max(...tv), tol = 1e-6 * Math.max(f.r, size * 1e-3);
+      const v0 = Math.min(...tv), v1 = Math.max(...tv), tol = Math.max(1e-6 * Math.max(f.r, size * 1e-3), 4 * gtol);
       const snap = (v) => { const c = tc.find((t) => Math.abs(t - v) <= tol); if (c !== undefined) return c; if (Math.abs(Math.abs(v) - f.r) <= Math.max(tol, f.r * 0.02)) return Math.sign(v) * f.r; return null; };
       const t0 = snap(v0), t1 = snap(v1);
       if (t0 === null || t1 === null || !(t1 > t0)) return;
@@ -789,6 +812,12 @@ function CADP() {
       const k = (f.hollow ? -1 : 1) * Math.PI * (t1 * t1 - t0 * t0);
       f.areaT = f.area; f.area = A; f.exact = true; f.va = [a[0] * k, a[1] * k, a[2] * k]; f.t01 = [t0, t1]; f.axis = a;
     };
+    // ((2.0.0, the review of 12-07 06:51) a face whose points are all on its edges is not taken for a sphere: points on two circles lie on
+    // a sphere, but as well on a cone or a cylinder (a chamfer or a short band between two edges, as OCCT makes them), and a face of a
+    // sphere has points inside it (the triangles of a surface round both ways are kept within the mesh's error)
+    if (F.some((f) => f.kind === 'sph')) { const onEdge = F.map(() => new Set());
+      for (const [key, fs] of EK) { const [a, b] = key.split(',').map(Number); for (const fi of new Set(fs)) if (fs.filter((x) => x === fi).length === 1 && onEdge[fi]) { onEdge[fi].add(a); onEdge[fi].add(b); } }
+      for (const f of F) if (f.kind === 'sph' && [...fv[f.id]].every((v) => onEdge[f.id].has(v))) { f.kind = 'other'; delete f.r; delete f.c; delete f.hollow; delete f.pts; } }
     // the faces' edges; the exact area of a plane bounded by lines, circles and arcs (its triangles, and for each arc the pieces of the
     // circle beyond its chords: added where the arc's centre is inside the face, taken away where it is outside, as for a hole), and of a
     // cylinder bounded by circles across its axis and lines along it (r × the angle around × its length)
@@ -811,7 +840,7 @@ function CADP() {
           if (e.kind === 'line') continue;
           // (the arc's centre on the plane of the face)
           const d = [e.c[0] - e.pts[0][0], e.c[1] - e.pts[0][1], e.c[2] - e.pts[0][2]];
-          if (Math.abs(d[0] * f.n[0] + d[1] * f.n[1] + d[2] * f.n[2]) > 1e-7 * size) { ok = false; break; }
+          if (Math.abs(d[0] * f.n[0] + d[1] * f.n[1] + d[2] * f.n[2]) > Math.max(1e-7 * size, 4 * gtol)) { ok = false; break; }
           let corr = 0;
           for (let k = 1; k < e.pts.length; k++) { const ch = Math.hypot(e.pts[k][0] - e.pts[k - 1][0], e.pts[k][1] - e.pts[k - 1][1], e.pts[k][2] - e.pts[k - 1][2]), ph = 2 * Math.asin(Math.min(1, ch / (2 * e.r))); corr += e.r * e.r / 2 * (ph - Math.sin(ph)); }
           // ((2.0.0, the review of 12-07, 5) the face on the centre's side of the arc (a disk, the outside circle of a ring): the pieces
@@ -823,18 +852,19 @@ function CADP() {
         }
         if (ok) { f.areaT = f.area; f.area = A; f.exact = true; }
       } else if (f.kind === 'cyl') {
-        const ax = f.axis, par = (v) => Math.abs(Math.abs(v[0] * ax[0] + v[1] * ax[1] + v[2] * ax[2]) - 1) < 1e-9;
-        const ok = es.every((e) => (e.kind === 'line' ? par(dirOf(e.pts)) : par(e.n) && Math.abs(e.r - f.r) <= 1e-7 * f.r));
+        const ax = f.axis, par = (v, L) => Math.abs(Math.abs(v[0] * ax[0] + v[1] * ax[1] + v[2] * ax[2]) - 1) < 1e-9 || parL(v, ax, L);
+        const ok = es.every((e) => (e.kind === 'line' ? par(dirOf(e.pts), e.len) : par(e.n, f.r) && Math.abs(e.r - f.r) <= Math.max(1e-7 * f.r, 2 * rt(f.r))));
         if (ok) { f.areaT = f.area; f.area = f.r * f.sweep * f.len; f.exact = true; f.va = f.sweep > 2 * Math.PI * (1 - 1e-6) ? [0, 0, 0] : null; }
       } else if (f.kind === 'sph') sphereArea(f, es);
     }
     // (a face of no edges: the whole sphere when its triangles cover it)
     for (const f of F) if (f.kind === 'sph' && !f.exact && !FE[f.id].some((i) => !crumb(f, edges[i])) && Math.abs(f.area / (4 * Math.PI * f.r * f.r) - 1) < 0.02) { f.areaT = f.area; f.area = 4 * Math.PI * f.r * f.r; f.exact = true; f.va = [0, 0, 0]; f.t01 = [-f.r, f.r]; }
     // the holes: cylinders looking toward their axis, one hole for each axis and radius (a hole may be two faces)
+    const sameRound = (h, f) => Math.abs(h.r - f.r) <= Math.max(1e-7 * Math.max(1, f.r), 2 * rt(f.r)) && (Math.abs(Math.abs(h.axis[0] * f.axis[0] + h.axis[1] * f.axis[1] + h.axis[2] * f.axis[2]) - 1) < 1e-9 || parL(h.axis, f.axis, Math.max(h.len, f.len))) && (() => { const d = [f.c[0] - h.c[0], f.c[1] - h.c[1], f.c[2] - h.c[2]], t = d[0] * h.axis[0] + d[1] * h.axis[1] + d[2] * h.axis[2]; return Math.hypot(d[0] - t * h.axis[0], d[1] - t * h.axis[1], d[2] - t * h.axis[2]) <= Math.max(1e-7 * size, 4 * gtol); })();
     const holes = [];
     for (const f of F) {
       if (f.kind !== 'cyl' || !f.hole) continue;
-      const same = holes.find((h) => Math.abs(h.r - f.r) <= 1e-7 * Math.max(1, f.r) && Math.abs(Math.abs(h.axis[0] * f.axis[0] + h.axis[1] * f.axis[1] + h.axis[2] * f.axis[2]) - 1) < 1e-9 && (() => { const d = [f.c[0] - h.c[0], f.c[1] - h.c[1], f.c[2] - h.c[2]], t = d[0] * h.axis[0] + d[1] * h.axis[1] + d[2] * h.axis[2]; return Math.hypot(d[0] - t * h.axis[0], d[1] - t * h.axis[1], d[2] - t * h.axis[2]) <= 1e-7 * size; })());
+      const same = holes.find((h) => sameRound(h, f));
       if (same) { same.faces.push(f.id); same.sweep += f.sweep; same.len = Math.max(same.len, f.len); }
       else holes.push({ r: f.r, axis: f.axis, c: f.c, faces: [f.id], sweep: f.sweep, len: f.len });
     }
@@ -842,7 +872,7 @@ function CADP() {
     const bosses = [];
     for (const f of F) {
       if (f.kind !== 'cyl' || f.hole || f.sweep < 2 * Math.PI * (1 - 1e-6)) continue;
-      const same = bosses.find((h) => Math.abs(h.r - f.r) <= 1e-7 * Math.max(1, f.r) && Math.abs(Math.abs(h.axis[0] * f.axis[0] + h.axis[1] * f.axis[1] + h.axis[2] * f.axis[2]) - 1) < 1e-9 && (() => { const d = [f.c[0] - h.c[0], f.c[1] - h.c[1], f.c[2] - h.c[2]], t = d[0] * h.axis[0] + d[1] * h.axis[1] + d[2] * h.axis[2]; return Math.hypot(d[0] - t * h.axis[0], d[1] - t * h.axis[1], d[2] - t * h.axis[2]) <= 1e-7 * size; })());
+      const same = bosses.find((h) => sameRound(h, f));
       if (same) { same.faces.push(f.id); same.len += f.len; } else bosses.push({ r: f.r, d: 2 * f.r, axis: f.axis, c: f.c, faces: [f.id], len: f.len });
     }
     for (const f of F) delete f.pts;
@@ -873,34 +903,55 @@ function CADP() {
     return { c, r, dev };
   }
   // a line of an edge (its points): straight (its exact length from its ends), a circle or an arc (from the fitted circle), or a curve
-  function edgeKind(pts, closed, fs, size) {
+  function edgeKind(pts, closed, fs, size, TT) {
+    const lt = Math.max(1e-9 * size, TT ? TT.g : 0), q = TT ? TT.q : 0;
     let poly = 0; for (let k = 1; k < pts.length; k++) poly += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2]);
     const e = { f: fs, kind: 'curve', len: poly, pts, closed };
     // a straight line: every point on the line through its ends
     const p0 = pts[0], p1 = pts[pts.length - 1], d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], dl = Math.hypot(d[0], d[1], d[2]);
-    if (!closed && dl > 0 && pts.every((p) => { const q = [p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]], t = (q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) / dl; return Math.hypot(q[0] - t * d[0] / dl, q[1] - t * d[1] / dl, q[2] - t * d[2] / dl) <= 1e-9 * size; })) { e.kind = 'line'; e.len = dl; }
+    if (!closed && dl > 0 && pts.every((p) => { const q = [p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]], t = (q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) / dl; return Math.hypot(q[0] - t * d[0] / dl, q[1] - t * d[1] / dl, q[2] - t * d[2] / dl) <= lt; })) { e.kind = 'line'; e.len = dl; }
     else if (pts.length >= (closed ? 7 : 4)) {
       // a circle or an arc: in one plane (Newell) and on a circle (of enough points: any three points, and the four corners of a
       // rectangle, lie on a circle)
       let n = [0, 0, 0];
-      const q = closed ? pts.slice(0, -1) : pts;
-      const o = [0, 1, 2].map((k) => q.reduce((s, p) => s + p[k], 0) / q.length);
-      for (let k = 0; k < q.length; k++) { const p = q[k], r = q[(k + 1) % q.length]; n[0] += (p[1] - r[1]) * (p[2] + r[2]); n[1] += (p[2] - r[2]) * (p[0] + r[0]); n[2] += (p[0] - r[0]) * (p[1] + r[1]); }
+      const qs = closed ? pts.slice(0, -1) : pts;
+      const o = [0, 1, 2].map((k) => qs.reduce((s, p) => s + p[k], 0) / qs.length);
+      for (let k = 0; k < qs.length; k++) { const p = qs[k], r = qs[(k + 1) % qs.length]; n[0] += (p[1] - r[1]) * (p[2] + r[2]); n[1] += (p[2] - r[2]) * (p[0] + r[0]); n[2] += (p[0] - r[0]) * (p[1] + r[1]); }
       let nl = Math.hypot(n[0], n[1], n[2]);
-      if (!closed && nl < 1e-12 * size * size) { const a1 = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]], a2 = [q[q.length - 1][0] - q[0][0], q[q.length - 1][1] - q[0][1], q[q.length - 1][2] - q[0][2]]; n = [a1[1] * a2[2] - a1[2] * a2[1], a1[2] * a2[0] - a1[0] * a2[2], a1[0] * a2[1] - a1[1] * a2[0]]; nl = Math.hypot(n[0], n[1], n[2]); }
+      if (!closed && nl < 1e-12 * size * size) { const a1 = [qs[1][0] - qs[0][0], qs[1][1] - qs[0][1], qs[1][2] - qs[0][2]], a2 = [qs[qs.length - 1][0] - qs[0][0], qs[qs.length - 1][1] - qs[0][1], qs[qs.length - 1][2] - qs[0][2]]; n = [a1[1] * a2[2] - a1[2] * a2[1], a1[2] * a2[0] - a1[0] * a2[2], a1[0] * a2[1] - a1[1] * a2[0]]; nl = Math.hypot(n[0], n[1], n[2]); }
       if (nl > 0) {
         n = n.map((x) => x / nl);
-        const flat = q.every((p) => Math.abs((p[0] - o[0]) * n[0] + (p[1] - o[1]) * n[1] + (p[2] - o[2]) * n[2]) <= 1e-9 * size);
-        const C = flat ? circleFit(q, n) : null;
-        if (C && C.dev <= 1e-7 * Math.max(C.r, size * 1e-3)) {
+        const flat = qs.every((p) => Math.abs((p[0] - o[0]) * n[0] + (p[1] - o[1]) * n[1] + (p[2] - o[2]) * n[2]) <= lt);
+        const C = flat ? circleFit(qs, n) : null;
+        if (C && C.dev <= (TT ? TT.rt(C.r) : 1e-7 * Math.max(C.r, size * 1e-3))) {
           let th = 0;
           for (let k = 1; k < pts.length; k++) { const A1 = Math.atan2(...proj2(pts[k - 1], C)), A2 = Math.atan2(...proj2(pts[k], C)); let dA = A2 - A1; while (dA > Math.PI) dA -= 2 * Math.PI; while (dA < -Math.PI) dA += 2 * Math.PI; th += dA; }
-          const rr = Number(C.r.toPrecision(9));
+          const rr = snapR(C.r, C.dev, q);
           Object.assign(e, { kind: closed ? 'circle' : 'arc', r: rr, c: C.c, n, sweep: Math.abs(th), len: rr * Math.abs(th) });
         }
       }
     }
     return e;
+  }
+  // ((2.0.0, the review of 12-07 06:51) the axis of a cylinder through the points (from a first axis ax and its circle C): turned a little
+  // at a time (from 0.004 down to 1e-8) while the points come nearer to the circle about it
+  function axisFit(pts, ax, C) {
+    const [u, w] = across(ax);
+    const at = (a, b) => { const v = [ax[0] + a * u[0] + b * w[0], ax[1] + a * u[1] + b * w[1], ax[2] + a * u[2] + b * w[2]], L = Math.hypot(v[0], v[1], v[2]), n = [v[0] / L, v[1] / L, v[2] / L]; return { ax: n, C: circleFit(pts, n) }; };
+    let best = { ax, C }, a = 0, b = 0, st = 4e-3, it = 0;
+    while (st > 1e-8 && it++ < 400) {
+      let moved = false;
+      for (const [da, db] of [[st, 0], [-st, 0], [0, st], [0, -st]]) { const R = at(a + da, b + db); if (R.C && R.C.dev < best.C.dev) { best = R; a += da; b += db; moved = true; break; } }
+      if (!moved) st /= 2;
+    }
+    return best;
+  }
+  // ((2.0.0, the review of 12-07 06:51) a radius fitted to points that are within dev of its circle (and made round to q): the shortest
+  // decimal within that (6.35 for 6.349 999 4 of a file whose points are off by 0.000 001), else 9 digits as before
+  function snapR(r, dev, q) {
+    const tol = 1.5 * Math.max(dev || 0, q || 0);
+    for (let k = 0; k <= 12; k++) { const s = Math.pow(10, k), v = Math.round(r * s) / s; if (v > 0 && Math.abs(v - r) <= tol) return Number(v.toPrecision(12)); }
+    return Number(r.toPrecision(9));
   }
   // (the side of q from the line a → b, about the normal n)
   function orient(a, b, q, n) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [q[0] - a[0], q[1] - a[1], q[2] - a[2]]; return (u[1] * w[2] - u[2] * w[1]) * n[0] + (u[2] * w[0] - u[0] * w[2]) * n[1] + (u[0] * w[1] - u[1] * w[0]) * n[2]; }
@@ -943,7 +994,7 @@ function CADP() {
     const st = analyze(P);
     if (!st.closed && sew.closed) { st.closed = true; st.sewn = sew.gap; st.vol = Math.abs(st.vol); }
     doc.stats = st;
-    doc.brep = brepOf(P, faceOf, faces);
+    doc.brep = brepOf(P, faceOf, faces, defl, dg);
     exactOf(doc.brep, st, P, faceOf, defl, size, dg);
     doc.pos = pos; doc.faceOf = faceOf; doc.unit0 = unit || 'mm'; doc.unitSaid = !!unit; doc.defl = defl; doc.sew = sew;
     return doc;
