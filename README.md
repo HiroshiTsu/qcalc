@@ -34,7 +34,7 @@ The app is in English, Japanese, Spanish, German, French, Italian, Portuguese (B
 - Built-in examples and instructions (tap an example to try it). The lists of functions, units and constants can be searched (in Japanese too).
 - User-defined variables and functions, calculation history, undo for a cleared expression or a deleted history item, three text sizes, seven color themes, light or dark display (the phone's setting or your own choice). Every control is at least 48 dp to touch and has a name for TalkBack; on a large screen or in landscape the keys are beside the history.
 - Export of the history as a CSV file (UTF-8 with a byte order mark, so that Excel reads it correctly)
-- No personal data is collected, and there are no ads ([privacy policy](https://hiroshitsu.github.io/qcalc/privacy.html)).
+- QCalc itself collects no personal data, and there are no ads. Only when AR measuring (2.0.0 and later) is used, Google Play Services for AR handles data under Google’s privacy policy ([privacy policy](https://hiroshitsu.github.io/qcalc/privacy.html)).
 - Requirements: Android 7.0 or later on a 64-bit ARM (arm64) device
 
 ## QCalc Pro

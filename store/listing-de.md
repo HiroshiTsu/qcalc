@@ -48,7 +48,7 @@ QCalc ist ein Rechner für Android auf der Grundlage von libqalculate, dem Reche
 Ein einmaliger Kauf in der App schaltet frei: über 1000 Stellen, 3D-Graphen, Farbschemata, den Export des Verlaufs, Tabellen als CSV, Behälterböden mit Füllstandstabellen, Körper aus einem gemessenen Profil (Volumen, Inhalt, Gewicht), STL-Dateien für 3D-Drucker, bewegte GIF-Bilder und Bilder in voller Auflösung, UPN, weitere Rechennotizen und die Pro-Funktionen künftiger Versionen. Es gibt kein Abo, alles andere ist kostenlos.
 
 ■ Datenschutz
-QCalc sammelt keine personenbezogenen Daten und sendet nichts an den Entwickler. Keine Werbung. Das Internet dient nur den Wechselkursen; den Kauf von QCalc Pro wickelt Google Play ab. Verlauf und Einstellungen bleiben auf deinem Gerät.
+QCalc selbst sammelt keine Daten und sendet nichts an den Entwickler. Nur bei der AR-Messung verarbeitet Google Play Services for AR Daten nach der Datenschutzerklärung von Google. Keine Werbung. Das Internet dient nur den Wechselkursen; den Kauf von QCalc Pro wickelt Google Play ab. Verlauf und Einstellungen bleiben auf deinem Gerät.
 
 ■ Open Source
 QCalc ist freie Software unter der GNU GPL Version 2 oder später. Der Quellcode ist auf GitHub:

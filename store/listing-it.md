@@ -46,7 +46,7 @@ QCalc è una calcolatrice per Android basata su libqalculate, il motore di calco
 Un acquisto unico nell’app sblocca una precisione oltre 1000 cifre, i grafici 3D, i temi, RPN, l’esportazione della cronologia, le tabelle in CSV, la modalità tabella delle note, i fondi dei serbatoi, i solidi da un profilo misurato, i file STL per stampanti 3D, le GIF animate e le immagini a piena risoluzione, e le funzioni Pro delle versioni future. Nessun abbonamento: tutto il resto è gratis.
 
 ■ Privacy
-QCalc non raccoglie dati personali e non invia nulla allo sviluppatore. Niente pubblicità. Internet serve solo per i tassi di cambio; l’acquisto di QCalc Pro è gestito da Google Play. La cronologia e le impostazioni restano sul tuo dispositivo.
+QCalc stesso non raccoglie dati e non invia nulla allo sviluppatore. Solo quando usi la misura AR, Google Play Services for AR tratta dei dati secondo le Norme sulla privacy di Google. Niente pubblicità. Internet serve solo per i tassi di cambio; l’acquisto di QCalc Pro è gestito da Google Play. La cronologia e le impostazioni restano sul tuo dispositivo.
 
 ■ Open source
 QCalc è software libero con licenza GNU GPL versione 2 o successiva. Il codice sorgente è su GitHub:

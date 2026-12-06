@@ -1,6 +1,8 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
+    "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Confidentialité</b><br>QCalc lui-même ne collecte aucune donnée personnelle et n’envoie rien nulle part. Seulement quand vous utilisez la mesure AR, Google Play Services for AR traite des données selon les Règles de confidentialité de Google (ci-dessous). QCalc n’utilise Internet que pour télécharger les taux de change (depuis trois sources, dont la Banque centrale européenne), et n’envoie alors non plus aucune information vous concernant. L’historique et les paramètres restent sur votre appareil et ne sont jamais envoyés au développeur.",
     // 2.0.0 group 6: the edge of a model (CAD), not of a graph
     "Edge (CAD)": "Arête",
     // 2.0.0 item 33: AR measuring
@@ -5592,7 +5594,6 @@
     "3D graph": "Graphique 3D",
     "3D graphs": "Graphiques 3D",
     "3D graphs are a QCalc Pro feature": "Les graphiques 3D sont une fonctionnalité de QCalc Pro",
-    "<b>Privacy</b><br>QCalc collects no personal data and sends nothing anywhere. It uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Confidentialité</b><br>QCalc ne collecte aucune donnée personnelle et n’envoie rien nulle part. Il n’utilise Internet que pour télécharger les taux de change (depuis trois sources, dont la Banque centrale européenne), et n’envoie alors non plus aucune information vous concernant. L’historique et les paramètres restent sur votre appareil et ne sont jamais envoyés au développeur.",
     "A cell takes one number or expression, not a matrix": "Une cellule contient un nombre ou une expression, pas une matrice",
     "A cell takes one number or expression: \",\" and \";\" cannot be used (the decimal point is \".\")": "Une cellule contient un nombre ou une expression : « , » et « ; » ne peuvent pas être utilisés (le séparateur décimal est « . »)",
     "A fraction: the □/□ key on the Functions page, or touch and hold ÷. Type the numerator, \"Next box ▶\", then the denominator. Selected text becomes the numerator. Results such as 1/6 are shown as fractions.": "Une fraction : la touche □/□ de la page Fonctions, ou un appui long sur ÷. Saisissez le numérateur, « Case suivante ▶ », puis le dénominateur. Le texte sélectionné devient le numérateur. Les résultats comme 1/6 s’affichent en fractions.",

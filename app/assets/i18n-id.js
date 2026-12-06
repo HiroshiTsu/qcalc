@@ -1,6 +1,8 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
+    "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Privasi</b><br>QCalc sendiri tidak mengumpulkan data pribadi dan tidak mengirim apa pun ke mana pun. Hanya saat Anda memakai pengukuran AR, Google Play Services for AR menangani data sesuai Kebijakan Privasi Google (di bawah). QCalc hanya memakai internet untuk mengunduh kurs (dari tiga sumber seperti Bank Sentral Eropa), dan saat itu pun tidak mengirim informasi tentang Anda. Riwayat dan setelan disimpan di perangkat Anda dan tidak pernah dikirim ke pengembang.",
     // 2.0.0 group 6: the edge of a model (CAD), not of a graph
     "Edge (CAD)": "Rusuk",
     // 2.0.0 item 33: AR measuring
@@ -5591,7 +5593,6 @@
     "3D graph": "Grafik 3D",
     "3D graphs": "Grafik 3D",
     "3D graphs are a QCalc Pro feature": "Grafik 3D adalah fitur QCalc Pro",
-    "<b>Privacy</b><br>QCalc collects no personal data and sends nothing anywhere. It uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Privasi</b><br>QCalc tidak mengumpulkan data pribadi dan tidak mengirim apa pun ke mana pun. Aplikasi hanya memakai internet untuk mengunduh kurs (dari tiga sumber seperti Bank Sentral Eropa), dan saat itu pun tidak mengirim informasi tentang Anda. Riwayat dan setelan disimpan di perangkat Anda dan tidak pernah dikirim ke pengembang.",
     "A cell takes one number or expression, not a matrix": "Sel berisi satu angka atau ekspresi, bukan matriks",
     "A cell takes one number or expression: \",\" and \";\" cannot be used (the decimal point is \".\")": "Sel berisi satu angka atau ekspresi: “,” dan “;” tidak dapat dipakai (tanda desimalnya “.”)",
     "A fraction: the □/□ key on the Functions page, or touch and hold ÷. Type the numerator, \"Next box ▶\", then the denominator. Selected text becomes the numerator. Results such as 1/6 are shown as fractions.": "Pecahan: tombol □/□ di halaman Fungsi, atau tahan ÷. Ketik pembilang, “Kotak berikutnya ▶”, lalu penyebut. Teks yang dipilih menjadi pembilang. Hasil seperti 1/6 ditampilkan sebagai pecahan.",

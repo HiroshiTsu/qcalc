@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
+    "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>隱私權</b><br>QCalc 本身不會收集個人資料，也不會把任何東西傳送到任何地方。只有在使用 AR 測量時，Google Play Services for AR 才會依照 Google 隱私權政策處理資料（見下方）。QCalc 只有在下載匯率時才會使用網路（從歐洲中央銀行等三個來源下載），這時也不會傳送任何與您有關的資訊。計算的歷史紀錄和設定都儲存在您的裝置中，絕不會傳送給開發者。",
     // 2.0.0 group 6: the edge of a model (CAD), not of a graph
     "Edge (CAD)": "邊",
     // 2.0.0 item 33: AR measuring
@@ -5596,7 +5598,6 @@
     "3D graphs": "3D 圖形",
     "3D graphs are a QCalc Pro feature": "3D 圖形是 QCalc Pro 的功能",
     "50 EUR to GBP": "50 EUR to TWD",
-    "<b>Privacy</b><br>QCalc collects no personal data and sends nothing anywhere. It uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>隱私權</b><br>QCalc 不會收集個人資料，也不會把任何東西傳送到任何地方。只有在下載匯率時才會使用網路（從歐洲中央銀行等三個來源下載），這時也不會傳送任何與您有關的資訊。計算的歷史紀錄和設定都儲存在您的裝置中，絕不會傳送給開發者。",
     "A cell takes one number or expression, not a matrix": "一格只能填一個數或運算式，不能填矩陣",
     "A cell takes one number or expression: \",\" and \";\" cannot be used (the decimal point is \".\")": "一格只能填一個數或運算式：不能使用「,」或「;」（小數點是「.」）",
     "A fraction: the □/□ key on the Functions page, or touch and hold ÷. Type the numerator, \"Next box ▶\", then the denominator. Selected text becomes the numerator. Results such as 1/6 are shown as fractions.": "分數：使用「函數」頁的 □/□ 鍵，或長按 ÷。先輸入分子，按「下一欄 ▶」，再輸入分母。選取的文字會成為分子。像 1/6 這樣的結果也會以分數顯示。",

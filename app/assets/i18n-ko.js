@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
+    "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>개인정보 보호</b><br>QCalc 자체는 개인정보를 수집하지 않으며 어디에도 아무것도 보내지 않습니다. AR 측정을 사용할 때만 Google Play Services for AR이 Google 개인정보처리방침에 따라 데이터를 처리합니다(아래). QCalc는 환율을 내려받을 때(유럽중앙은행 등 세 곳에서)만 인터넷을 사용하며, 그때도 사용자에 관한 정보는 보내지 않습니다. 계산 기록과 설정은 기기에 저장되며 개발자에게 보내지 않습니다.",
     // 2.0.0 group 6: the edge of a model (CAD), not of a graph
     "Edge (CAD)": "모서리",
     // 2.0.0 item 33: AR measuring
@@ -5595,7 +5597,6 @@
     "3D graphs": "3D 그래프",
     "3D graphs are a QCalc Pro feature": "3D 그래프는 QCalc Pro 기능입니다",
     "50 EUR to GBP": "50 EUR to KRW",
-    "<b>Privacy</b><br>QCalc collects no personal data and sends nothing anywhere. It uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>개인정보 보호</b><br>QCalc는 개인정보를 수집하지 않으며 어디에도 아무것도 보내지 않습니다. 인터넷은 환율을 내려받을 때(유럽중앙은행 등 세 곳에서)만 사용하며, 그때도 사용자에 관한 정보는 보내지 않습니다. 계산 기록과 설정은 기기에 저장되며 개발자에게 보내지 않습니다.",
     "A cell takes one number or expression, not a matrix": "칸에는 행렬([ ])을 넣을 수 없습니다",
     "A cell takes one number or expression: \",\" and \";\" cannot be used (the decimal point is \".\")": "한 칸에는 수나 식을 하나만 넣습니다. ‘,’와 ‘;’는 쓸 수 없습니다(소수점은 ‘.’)",
     "A fraction: the □/□ key on the Functions page, or touch and hold ÷. Type the numerator, \"Next box ▶\", then the denominator. Selected text becomes the numerator. Results such as 1/6 are shown as fractions.": "분수는 ‘함수’ 페이지의 □/□ 키나 ÷ 키를 길게 눌러 입력합니다. 분자를 넣고 ‘다음 칸 ▶’, 그다음 분모를 넣습니다. 선택한 부분은 분자가 됩니다. 1/6 같은 결과도 분수로 표시합니다.",

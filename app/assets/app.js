@@ -29161,7 +29161,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
 
   // --------------------------------------------------------------- about
   let engineName = '';
-  const PRIVACY_URL = 'https://hiroshitsu.github.io/qcalc/privacy.html' + (JA ? '#ja' : ''); // English first, then Japanese (English for the other languages)
+  // ((2.0.0, group 6) the policy in the ten languages of the app, each at its anchor; English at the top)
+  const PRIVACY_URL = 'https://hiroshitsu.github.io/qcalc/privacy.html' + (['ja', 'de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id'].indexOf(LANG) >= 0 ? '#' + LANG : '');
   const SOURCE_URL = 'https://github.com/HiroshiTsu/qcalc';
   const PLAY_URL = 'https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc';
   const PLAY_APP_URL = 'market://details?id=io.github.hiroshitsu.qcalc'; // the same page in the Play Store app (Links.STORE_APP)
@@ -29219,8 +29220,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // (1.12.0, H)
           el('div', {}, el('a', { href: '#', class: 'manual-link', text: tr('User manual', '取扱説明書'), onclick: (e) => { e.preventDefault(); openManual(''); } }))),
         el('div', { class: 'card', html: tr(
-          '<b>Privacy</b><br>QCalc collects no personal data and sends nothing anywhere. It uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.',
-          '<b>プライバシー</b><br>QCalc は個人情報を集めず、どこにも送りません。インターネットを使うのは為替レートの取得（欧州中央銀行など 3 か所からのダウンロード）だけで、そのときもあなたの情報は送りません。計算の履歴や設定は端末の中に保存し、開発者に送ることはありません。') },
+          // ((2.0.0, group 6, the review of 12-07) QCalc itself collects nothing; AR measuring uses Google Play Services for AR under Google's policy)
+          '<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.',
+          '<b>プライバシー</b><br>QCalc 自体は個人情報を集めず、どこにも送りません。AR 計測を使うときだけ、Google Play Services for AR が Google のプライバシーポリシーに従ってデータを扱います（下記）。QCalc がインターネットを使うのは為替レートの取得（欧州中央銀行など 3 か所からのダウンロード）だけで、そのときもあなたの情報は送りません。計算の履歴や設定は端末の中に保存し、開発者に送ることはありません。') },
           // ((2.0.0, item 33) AR measuring: Google's rules for apps with ARCore (the notice, also in the tool) and what Google collects then
           el('div', { class: 'muted ar-about', style: 'font-size:13px;margin-top:6px', text: tr('AR measuring (only when you use it) runs on Google Play Services for AR (ARCore), which is provided by Google and governed by the Google Privacy Policy; Google may collect information about the device and how ARCore is used. The camera is used only while measuring; QCalc does not save or send the pictures.', 'AR 計測（使うときだけ）は Google Play Services for AR（ARCore）で動きます。Google が提供し、Google のプライバシーポリシーが適用されます。このとき Google が、端末の情報や ARCore の使われ方を集めることがあります。カメラは測っている間だけ使い、QCalc は画像を保存も送信もしません。') }),
           el('div', { style: 'margin-top:6px' }, el('a', { href: '#', text: tr('Privacy policy', 'プライバシーポリシー'), onclick: (e) => { e.preventDefault(); openUrl(PRIVACY_URL); } })),

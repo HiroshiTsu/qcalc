@@ -46,7 +46,7 @@ QCalc adalah kalkulator untuk Android yang dibangun di atas libqalculate, mesin 
 Sekali beli di aplikasi membuka presisi di atas 1000 digit, grafik 3D, tema, RPN, ekspor riwayat, tabel sebagai CSV, mode tabel catatan, kepala tangki, benda dari profil yang diukur, file STL untuk printer 3D, GIF bergerak dan gambar resolusi penuh, serta fitur Pro versi berikutnya. Tanpa langganan; semua yang lain gratis.
 
 ■ Privasi
-QCalc tidak mengumpulkan data pribadi dan tidak mengirim apa pun ke pengembang. Tanpa iklan. Internet hanya dipakai untuk kurs; pembelian QCalc Pro ditangani oleh Google Play. Riwayat dan setelan tetap di perangkat Anda.
+QCalc sendiri tidak mengumpulkan data dan tidak mengirim apa pun ke pengembang. Hanya saat memakai pengukuran AR, Google Play Services for AR menangani data sesuai Kebijakan Privasi Google. Tanpa iklan. Internet hanya dipakai untuk kurs; pembelian QCalc Pro ditangani oleh Google Play. Riwayat dan setelan tetap di perangkat Anda.
 
 ■ Sumber terbuka
 QCalc adalah perangkat lunak bebas di bawah GNU GPL versi 2 atau yang lebih baru. Kode sumbernya ada di GitHub:

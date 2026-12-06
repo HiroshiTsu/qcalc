@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
+    "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Privacidad</b><br>QCalc en sí no recopila datos personales y no envía nada a ninguna parte. Solo cuando usas la medición AR, Google Play Services for AR trata datos según la Política de Privacidad de Google (abajo). QCalc usa internet solo para descargar tipos de cambio (de tres fuentes, como el Banco Central Europeo), y tampoco entonces envía información sobre ti. El historial y los ajustes se guardan en tu dispositivo y nunca se envían al desarrollador.",
     // 2.0.0 group 6: the edge of a model (CAD), not of a graph
     "Edge (CAD)": "Arista",
     // 2.0.0 item 33: AR measuring
@@ -5604,7 +5606,6 @@
     "3D graph": "Gráfico 3D",
     "3D graphs": "Gráficos 3D",
     "3D graphs are a QCalc Pro feature": "Los gráficos 3D son una función de QCalc Pro",
-    "<b>Privacy</b><br>QCalc collects no personal data and sends nothing anywhere. It uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Privacidad</b><br>QCalc no recopila datos personales y no envía nada a ninguna parte. Usa internet solo para descargar tipos de cambio (de tres fuentes, como el Banco Central Europeo), y tampoco entonces envía información sobre ti. El historial y los ajustes se guardan en tu dispositivo y nunca se envían al desarrollador.",
     "A cell takes one number or expression, not a matrix": "Una celda lleva un número o una expresión, no una matriz",
     "A cell takes one number or expression: \",\" and \";\" cannot be used (the decimal point is \".\")": "Una celda lleva un número o una expresión: no se pueden usar \",\" ni \";\" (el punto decimal es \".\")",
     "A fraction: the □/□ key on the Functions page, or touch and hold ÷. Type the numerator, \"Next box ▶\", then the denominator. Selected text becomes the numerator. Results such as 1/6 are shown as fractions.": "Una fracción: la tecla □/□ de la página Funciones, o mantén presionado ÷. Escribe el numerador, \"Siguiente ▶\" y luego el denominador. El texto seleccionado pasa a ser el numerador. Resultados como 1/6 se muestran como fracciones.",
