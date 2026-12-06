@@ -22,9 +22,9 @@ SRC = os.path.join(R, 'manual', 'src')
 SVG = os.path.join(R, 'manual', 'svg')
 ASSETS = os.path.join(R, 'app', 'assets')
 DOCS = os.path.join(R, 'docs', 'manual')
-LANGS = ['ja', 'en', 'de', 'es', 'fr', 'ko', 'zh-TW']
-NAMES = {'en': 'English', 'ja': '日本語', 'es': 'Español', 'de': 'Deutsch', 'fr': 'Français', 'ko': '한국어', 'zh-TW': '繁體中文'}
-VERSION, DATE = '1.12.0', '2026-11-19'
+LANGS = ['ja', 'en', 'de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id']  # ((2.0.0, group 6) Italian, Portuguese of Brazil, Indonesian)
+NAMES = {'en': 'English', 'ja': '日本語', 'es': 'Español', 'de': 'Deutsch', 'fr': 'Français', 'ko': '한국어', 'zh-TW': '繁體中文', 'it': 'Italiano', 'pt-BR': 'Português (Brasil)', 'id': 'Bahasa Indonesia'}
+VERSION, DATE = '2.0.0', '2026-12-07'
 BASE = 'https://hiroshitsu.github.io/qcalc/manual/'
 
 # the words of the page in each language (labels of the blocks, the contents, the search)
@@ -57,6 +57,18 @@ W = {
             toc='目錄', search='搜尋說明書', none='找不到。請換個詞試試。', pdf='存成 PDF',
             index='索引', top='回到頂端', version='版本', web='附照片的詳細版（網頁）', photo='畫面照片', note='注意',
             lang='語言', app='與 App 內的說明書內容相同。'),
+ 'it': dict(what='Che cosa fa', steps='Passaggi', example='Esempio', tip='Consiglio', mistakes='Errori frequenti', pro='È una funzione di QCalc Pro.',
+            toc='Indice', search='Cerca nel manuale', none='Nessun risultato. Prova un’altra parola.', pdf='Salva in PDF',
+            index='Indice analitico', top='Torna su', version='Versione', web='Versione dettagliata con foto (web)', photo='Foto dello schermo', note='Nota',
+            lang='Lingua', app='Lo stesso testo del manuale nell’app.'),
+ 'pt-BR': dict(what='O que faz', steps='Passos', example='Exemplo', tip='Dica', mistakes='Erros comuns', pro='Este é um recurso do QCalc Pro.',
+            toc='Sumário', search='Pesquisar no manual', none='Nada encontrado. Tente outra palavra.', pdf='Salvar em PDF',
+            index='Índice remissivo', top='Voltar ao topo', version='Versão', web='Versão detalhada com fotos (web)', photo='Foto da tela', note='Observação',
+            lang='Idioma', app='O mesmo texto do manual dentro do app.'),
+ 'id': dict(what='Fungsinya', steps='Langkah', example='Contoh', tip='Tips', mistakes='Kesalahan umum', pro='Ini fitur QCalc Pro.',
+            toc='Daftar isi', search='Cari di panduan', none='Tidak ditemukan. Coba kata lain.', pdf='Simpan sebagai PDF',
+            index='Indeks', top='Kembali ke atas', version='Versi', web='Versi lengkap dengan foto (web)', photo='Foto layar', note='Catatan',
+            lang='Bahasa', app='Teksnya sama dengan panduan di dalam aplikasi.'),
 }
 
 
@@ -70,9 +82,17 @@ def app_texts():
         en.add(unesc(m.group(1))); ja.add(unesc(m.group(2)))
     for m in re.finditer(lit, js):  # other literal texts (key labels, names)
         en.add(unesc(m.group(1)))
+    # ((2.0.0, group 6) the texts of the tools read when they open: it.js and it-*.js (IT), cad.js (CAD), ar.js (AR measuring):
+    # T(en, ja), TF(en, ja, …) and the errors of it.js with the same two texts)
+    for name in sorted(os.listdir(ASSETS)):
+        if not (name.endswith('.js') and (name.startswith('it') or name in ('cad.js', 'ar.js'))):
+            continue
+        src = open(os.path.join(ASSETS, name), encoding='utf-8').read()
+        for m in re.finditer(r"\b(?:T|TF|SetErr|Err|E)\(\s*" + lit + r"\s*,\s*" + lit, src):
+            en.add(unesc(m.group(1))); ja.add(unesc(m.group(2)))
     out = {'en': en, 'ja': ja | {t for t in en if not re.search('[A-Za-z]{3}', t)}}
     maps = {}
-    for l in ['de', 'es', 'fr', 'ko', 'zh-TW']:
+    for l in ['de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id']:
         s = open(os.path.join(ASSETS, 'i18n-%s.js' % l), encoding='utf-8').read()
         a = s.index('  texts: {\n') + len('  texts: {\n'); b = s.index('\n  },\n  messages: {', a)
         m = {}
@@ -350,7 +370,7 @@ JS = r'''
 
 def web_page(d, body):
     w = W[d.lang]
-    langs = ' · '.join(('<b>%s</b>' % NAMES[l]) if l == d.lang else '<a href="../%s/" hreflang="%s" lang="%s">%s</a>' % (l, l, l, NAMES[l]) for l in LANGS)
+    langs = ' · '.join(('<b>%s</b>' % NAMES[l]) if l == d.lang else '<a href="../%s/" hreflang="%s" lang="%s">%s</a>' % (l, l, l, NAMES[l]) for l in built_langs())
     pdf = 'QCalc-manual-%s.pdf' % d.lang
     return '''<!doctype html>
 <html lang="%(lang)s">
@@ -384,7 +404,7 @@ def web_page(d, body):
 
 
 def chooser():
-    links = '\n'.join('<li><a href="%s/" hreflang="%s" lang="%s">%s</a></li>' % (l, l, l, NAMES[l]) for l in LANGS)
+    links = '\n'.join('<li><a href="%s/" hreflang="%s" lang="%s">%s</a></li>' % (l, l, l, NAMES[l]) for l in built_langs())
     return '''<!doctype html>
 <html lang="en">
 <head>
@@ -396,7 +416,7 @@ def chooser():
 <script>
 (function () {
   var have = %s, l = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
-  l = /^zh-(TW|HK|MO|Hant)/i.test(l) ? 'zh-TW' : l.split('-')[0];
+  l = /^zh-(TW|HK|MO|Hant)/i.test(l) ? 'zh-TW' : /^pt/i.test(l) ? 'pt-BR' : /^(id|in)\b/i.test(l) ? 'id' : l.split('-')[0];
   if (!/[?&]stay/.test(location.search) && have.indexOf(l) >= 0) location.replace(l + '/' + location.hash);
 })();
 </script>
@@ -408,7 +428,7 @@ def chooser():
 </ul>
 </body>
 </html>
-''' % (json.dumps(LANGS), links)
+''' % (json.dumps(built_langs()), links)
 
 
 def app_file(d, body):
@@ -463,9 +483,14 @@ def check(docs, texts):
     return errs
 
 
+def built_langs():
+    """The languages that have a manual (manual/src/<lang>.txt): only these are linked from the pages and the choice of the language."""
+    return [l for l in LANGS if os.path.exists(os.path.join(SRC, l + '.txt'))]
+
+
 def main():
     only_check = '--check' in sys.argv
-    langs = [l for l in LANGS if os.path.exists(os.path.join(SRC, l + '.txt'))]
+    langs = built_langs()
     texts, maps = app_texts()
     docs = [parse(l) for l in langs]
     for d in docs:

@@ -277,7 +277,13 @@
     savings: 'savings', date: 'dates', time: 'times',
     pnl: 'pnl', avgcost: 'avg-cost', margin: 'margin', possize: 'position-size', yield: 'yield', carry: 'carry', fxstock: 'fx-stock',
     vtable: 'value-table', // ((1.22.0, 3) the table of values)
-    ar: 'ar' // ((2.0.0, item 33) AR measuring)
+    ar: 'ar', // ((2.0.0, item 33) AR measuring)
+    // ((2.0.0, group 6) the "?" of the tools of 2.0: CAD, the index of IT math and every tool of IT (their panels are 'it-' + the tool)
+    cad: 'cad', itindex: 'it-index', 'it-ruler': 'ruler', 'it-sets': 'sets', 'it-logic': 'logic', 'it-simplify': 'simplify', 'it-automata': 'automata',
+    'it-regex': 'regex', 'it-machines': 'machines', 'it-pcm': 'pcm', 'it-graph': 'graph-theory', 'it-pert': 'pert', 'it-pda': 'pda', 'it-turing': 'turing',
+    'it-numrep': 'numrep', 'it-circuit': 'circuit', 'it-coding': 'coding', 'it-syntax': 'syntax', 'it-algo': 'algo', 'it-prob': 'prob-more',
+    'it-linalg': 'linalg', 'it-sysperf': 'sysperf', 'it-mgmt': 'mgmt', 'it-ntheory': 'ntheory', 'it-ml': 'ml', 'it-prac': 'prac', 'it-testd': 'testd',
+    'it-emb': 'emb', 'it-gfx': 'gfx'
   };
   const PRO_HELP = {
     precision: 'results', '3d': 'graph-3d', themes: 'settings', skins: 'themes', export: 'history', tables: 'loan', tank_heads: 'tank-heads',
@@ -292,7 +298,8 @@
   const MANUAL_IDS = Array.from(new Set(['', 'forms', 'pro-features', 'new-1-12', 'graph-3d', 'volume-3d', 'area-length', 'solid', 'tanks', 'stl', 'shapes-3d', 'digits',
     // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
     'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages',
-    'new-1-22', 'value-table', 'latex', 'share'] // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)
+    'new-1-22', 'value-table', 'latex', 'share', // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)
+    'new-2-0', 'it', 'graph-measure'] // ((2.0.0, group 6) the card of what is new, IT and measuring on graphs
     .concat(Object.values(HELP), Object.values(PRO_HELP), Object.values(FORM_HELP))));
   window.QalcManual = { url: manualUrl, ids: MANUAL_IDS, langs: MANUAL_LANGS };
 

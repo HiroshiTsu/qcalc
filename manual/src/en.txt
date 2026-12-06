@@ -1,5 +1,5 @@
 // The source of the QCalc user manual in English. The format is described in manual/README.md.
-// The ids of the headings (English names) are the same in the seven languages and never change
+// The ids of the headings (English names) are the same in the ten languages and never change
 // (the "?" of the app points to them).
 = QCalc user manual
 @sub A multi-function calculator for Android: type an expression the way you would write it
@@ -12,7 +12,7 @@ QCalc is a calculator where you type an expression as you would write it on pape
 - When it can, the answer is exact (√2, π/2, 7/12), with a decimal approximation under it.
 - Everyday calculations such as prices, loans, dates, conversions, statistics and tanks are in "Tools": type the numbers and the answer appears.
 - 2D and 3D graphs, with areas, lengths and the volumes of solids of revolution.
-- QCalc collects no personal data. It uses the internet only to download exchange rates.
+- QCalc itself collects no personal data and uses the internet only to download exchange rates. Only when you use AR measuring, Google Play Services for AR handles data under Google's privacy policy ([AR measuring](#ar)).
 :note: The results are for reference. Do not use them where a mistake is not allowed, such as trade or certification, design and construction, or tax returns ([notes of caution](#caution)).
 
 ## first-steps | Your first three calculations
@@ -27,6 +27,17 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :tip: With an empty history, examples of everyday calculations show (a tip, a conversion, a loan, a graph). A tap works one out at once, opens the loan tool or draws the graph.
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
+
+## new-2-0 | New in 2.0
+QCalc 2.0 adds the math of computing, CAD files and AR measuring. Each tool works as a calculator for work as well as a way to learn: type your own values, get the answer with the working and a diagram, then copy it, keep it in the history or send it to the calculation notes.
+- **IT and computing** (free): 27 tools in [[Tools]] → IT and computing, from sets, logic and automata to subnets, queues, test design, number theory, machine learning and embedded systems, with [[IT math: the index]] that groups them by field with cards and practice problems ([IT and computing](#it)).
+- **Diagrams linked to the answer**: a tap on a part of the answer lights the same thing in the Venn diagram, the truth table, the Karnaugh map, the state diagram or the graph, and the other way round. Diagrams fit the screen and can be zoomed.
+- **Sets and logic in the input field**: `{1, 2, 3} ∪ {3, 4}` or `p → q` typed on the main screen is worked out as sets or logic, with a small diagram in the history ([Sets and logic in the input field](#it-input)).
+- **CAD drawings and models** (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES files opened, cut and measured: distances, diameters of holes, areas, volume and weight ([CAD drawings and models](#cad)).
+- **AR measuring** (free for now): the distance between 2 points, a height, the area of a floor and a box with its volume and weight, measured with the camera on phones that support ARCore ([AR measuring](#ar)).
+- **Ruler and protractor on the screen**, set once with a coin, and **measuring on the graphs** in 2D and 3D ([Ruler](#ruler), [Measuring on the graphs](#graph-measure)).
+- **Fixed**: the steps of a product of three sums or more could stop the start; the RPN stack kept the right line after the history was cleared; a line with no exact form used again with other digits keeps only its right digits; Copy as LaTeX writes functions as math; the table of values says when a row took too long; bit operations on numbers that are not whole are refused with a message; with the decimal comma, 1.000,5 is read as one thousand and a half.
+- **This manual** is now also in Italiano, Português (Brasil) and Bahasa Indonesia, and the "?" of every new tool opens its section.
 
 ## new-1-22 | New in 1.22
 - **Programmer keys** (free): turn on [[Show the Bits page of keys (for programmers)]] in [[More settings]], or open [[Programmer keys (bits)]] in [[Tools]]. A fifth tab, [[Bits]], has AND, OR, XOR, NOT, the shifts << and >>, and A–F; the band above its keys shows the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or unsigned ([Programmer keys](#programmer)).
@@ -646,6 +657,16 @@ The formulas:
 :step: Press [[Save the STL file]] and choose where to save it.
 :tip: Before printing, check the size and the walls in your slicer.
 
+## ruler | Ruler and protractor on the screen
+:what: Measures a small length or an angle on the screen. The ruler is set once with a coin, so that its millimetres are real ones on your phone.
+:step: Open [[Ruler and protractor on the screen]] in [[Tools]].
+:step: The first time, press [[Set the size]], lay a coin on the circle and move the slider until the circle is as large as the coin (or measure the line shown with a real ruler and type its length).
+:step: Lay the thing on the screen and move the two ends A and B: the length shows in mm, cm and inches.
+:step: For an angle, switch to [[Protractor]] and move the two arms.
+:example: Set with a 1-yen coin (20 mm): two ends 63 pixels apart read 10.0 mm (1.0 cm, 0.39 in).
+:tip: [[Add to the total and go on]] adds lengths measured one after another. A length can be put into Shapes and tanks, the input field, the calculation notes or the history.
+:mistake: A length measured before the size is set is only rough. The screen glass and your eye's angle make an error of about a millimetre.
+
 ## stats | Statistics
 :what: For one column: the mean, the median, the standard deviation, the quartiles and more, with a histogram and a box plot; for two columns: the regression line and the correlation. [[Distributions]] at the top gives the probabilities of distributions ([Probability distributions](#distributions)).
 :step: Open [[Statistics]] in [[Tools]].
@@ -783,6 +804,14 @@ The formulas:
 :tip: For a solid made in the 2D graph ([[!⟳ 3D]]) or in [[Solid from a profile]], [[Volume and surface ▾]] in its 3D view shows the values found there ([[Values of the solid of revolution]]). The tools for the region come back when other formulas are drawn.
 :tip: Where the surfaces have no real values in part of the region, [[Measure the enclosed part]] measures only where they are real.
 
+## graph-measure | Measuring on the graphs
+:what: In the 2D and 3D graphs, [[Measure ▾]] measures between points on the curves or the surface: the points, the distance, and in 2D the slope and the angle, each worked out by the engine.
+:step: Draw a function and press [[Measure ▾]] under the graph.
+:step: Tap near a curve: the point snaps onto the curve. Tap a second point.
+:step: The points, the distance, the slope and the angle show; a tap on a value puts it into the history.
+:example: The 2D graph of `x^2`, a tap near (1, 1) and near (2, 4): distance = √10 ≈ 3.162, slope = 3, angle ≈ 71.565°.
+:tip: A tap away from the curves measures the place tapped. In 3D, two taps on the surface give the two points (x, y, z) and the distance.
+
 ## value-table | Table of values
 :what: The values of a function of x from a start to an end by a step, as a table.
 :step: Calculate an expression with x, such as `x^2 − 2x`, and tap [[Table of values]] in the row under the answer (or in the ⋯ of its line).
@@ -897,6 +926,312 @@ The formulas:
 :tip: Turn it off with [[Check the units of the answer]] in [[More settings]].
 :tip: Tap the line: the card of converting units, [[Convert…]] with the value, or "to" typed after the expression.
 
+# it | IT and computing
+QCalc 2.0 has 27 tools for the math of computing. They are calculators for work (subnets, queues, test design, state diagrams of screens, the order of tasks, checks of codes) and help to learn the subjects of IT exams. All of them are free.
+
+## it-start | Using the IT tools
+:what: Every IT tool has examples to tap, boxes or lines to type your own values, the answer with the working, and a diagram linked to the answer.
+:step: Open [[Tools]] from ☰ and choose a tool under IT and computing (or search: "subnet", "Huffman", "state").
+:step: Tap an example under "Try:" to see it work, then type your own values.
+:step: A tool with several calculations has chips at the top (the modes): choose one.
+:step: Under the answer, [[Copy]], [[Keep in the history]] and [[To the notes]] use it again; a table also has [[Copy as a table]], [[Into the notes as a table]] and [[Save as CSV]] (the last two are QCalc Pro features).
+:tip: A line kept in the history shows the tool's mark, what you typed and the answer; a tap on it opens the tool again with the same input.
+:tip: A tap on a part of the answer lights the same thing in the diagram and the tables, and the other way round. ▶ Play goes through a run one step every half second.
+:tip: [[Signs of logic and sets (IT tools)]] in the settings chooses the signs of the exams (A・B, A＋B, Ā) or those of mathematics (∧, ∨, ¬).
+:mistake: The answer of an IT tool is text (a set, a table, a word): #12 of such a line cannot be used in an expression. Copy the number you need instead.
+
+## it-index | IT math: the index
+:what: [[IT math: the index]] groups the tools by field (numbers, logic, algorithms, networks, management, AI…), each with its tools, the cards of its math (in Learn) and its practice problems.
+:step: Open [[IT math: the index]] in [[Tools]] (or Learn → IT math).
+:step: Search a word (subnet, Bayes, Huffman) or open a field.
+:step: Tap a tool to calculate, a card to read the math, or a practice set to answer problems that the engine checks.
+:tip: The practice problems of IT (bases, two's complement, probability, availability, subnets, M/M/1) come in three levels and can be printed for a class with QCalc Pro ([Practice problems](#practice)).
+
+## sets | Sets and Venn diagrams
+:what: Union ∪, intersection ∩, difference −, symmetric difference Δ, complement ᶜ, ∈, ⊆, the power set P( ) and the product ×, with a Venn diagram of up to 3 sets.
+:step: Open [[Sets and Venn diagrams]] and write the sets, one a line (`A = {1, 2, 3, 4, 5}`).
+:step: Write the expression with the keys above the box: `(A ∪ B) ∩ C`.
+:step: The answer shows with its number of elements; the filled regions of the Venn diagram are the answer.
+:example: U = {1..10}, A = {1, 2, 3, 4, 5}, B = {2, 4, 6, 8}, C = {3, 6, 9}: `(A ∪ B) ∩ C` = {3, 6} (2 elements).
+:tip: A range is written {1..10}, a pattern {2, 4, …, 20}. Tap an element or a region: it lights in the answer and in the diagram, with where it belongs.
+:tip: Work example: customers of two campaigns, `A ∩ B` (both) and `A Δ B` (only one), counted with |…|.
+:mistake: Without U, the complement is taken in the union of the sets written. Write U = … when the whole set is larger.
+
+## logic | Logic and truth tables
+:what: The truth table with the columns between, tautologies and contradictions, arguments (premises ⊢ conclusion), and the converse, inverse and contrapositive.
+:step: Open [[Logic and truth tables]] and write an expression with ¬ ∧ ∨ ⊕ → ↔ (or `not`, `and`, `or`).
+:step: Read the truth table: 1 true, 0 false; the rows where it is true are marked.
+:step: For an argument, write the premises, then ⊢ and the conclusion: `p → q, ¬q ⊢ ¬p`.
+:example: `((p → q) ∧ (q → r)) → (p → r)` is true in all 8 rows: a tautology.
+:tip: Names may be words: `(in_stock ∧ paid) ∨ reserved` gives the rows where an order is shipped. A tap on a row lights its region in the diagram of the truth set.
+:mistake: p → q is false only when p is true and q false. Its converse q → p is not the same statement.
+
+## simplify | Simplifying logic: Karnaugh map
+:what: The smallest sum of products and product of sums (Quine–McCluskey and an exact search), the Karnaugh map with frames, the canonical forms and the steps with the names of the laws.
+:step: Open [[Simplifying logic: Karnaugh map]] and write an expression, or minterms such as `Σm(0, 2, 5, 7)` (with d( ) for don't cares).
+:step: Read the smallest form; each frame of the map is one of its terms.
+:example: `Σm(0, 2, 5, 7, 8, 10, 13, 15)` of A, B, C, D → `(¬B ∧ ¬D) ∨ (B ∧ D)` (2 terms, 4 letters), checked on every row.
+:tip: Tap a term or a cell: the frame, the term and its minterms light together.
+:mistake: The rows and columns of a Karnaugh map are in Gray code (00, 01, 11, 10), not in counting order.
+
+## automata | Finite automata (DFA, NFA)
+:what: A = ⟨K, Σ, δ, q₀, F⟩ from its transitions: the state diagram, the transition table, a string run one symbol at a time, a check of the specification and tests that pass every transition.
+:step: Open [[Finite automata (DFA, NFA)]] and write the transitions, one a line: `q0 1 q1` (with `start q0` and `accept q1`).
+:step: Type a string (symbols may be words between spaces) and press ▶ or step with ◀ ▶.
+:step: Read Accepted or Rejected, and the table of the steps.
+:example: The example "1s a multiple of 3" accepts 1011 (three 1s): a → b → b → c → a, Accepted.
+:tip: Work example "Login screen": states idle, try1, again, try2, locked, home and events login, ok, fail, timeout, logout. The run login fail login ok logout ends in idle (rejected: only home accepts), and the check of the specification shows the empty cells and that locked has no way out, a point to decide in the design.
+:tip: [[Check of the specification]] lists the missing transitions and the states that cannot be reached; the tests of state transition testing pass every arrow once. The automaton can be written as code (Python, JavaScript, C, Java, Verilog).
+:mistake: In a DFA every state needs one next state for each symbol; a missing one makes the string rejected.
+
+## regex | Regular expressions
+:what: Tests a regular expression on strings, reads it part by part, finds and replaces, and converts it into an NFA (Thompson), a DFA (subsets), the smallest DFA and back.
+:step: Open [[Regular expressions: test, read and convert]] and write the expression: | * + ? ( ) [ ] \d . { } are understood.
+:step: Choose "The whole string" or "Find in the string", and type the strings to try, one a line.
+:step: Each line shows ✓ or ✗ with its parts in colours; "How it reads" explains each part.
+:example: Work example "Phone number": `0\d{1,4}-\d{1,4}-\d{4}` matches 03-1234-5678, 090-1234-5678 and 0120-12-3456, not 03-1234-567 nor 3-1234-5678 (3 of 5 lines).
+:tip: The same expression is written for JavaScript, Python, Java and grep. A tap on a line runs it on the automaton.
+:mistake: What a feature does not support is said ("… is not supported"); it is never read with another meaning. A space is a character to match.
+
+## machines | Sequential machines (Mealy, Moore)
+:what: Machines with an output: Mealy (the output on each arrow, input/output) and Moore (the output in each state), with the state table, the outputs of an input string and code.
+:step: Open [[Sequential machines (Mealy, Moore)]] and write the machine (`A 1/0 B`), or a table.
+:step: Type the input string and press ▶.
+:example: The Mealy machine "two 1s in a row" gives the output 0010011 for the input 0110111.
+:tip: Work example "Login screen" (Mealy): the events login fail login ok logout show ask, beep, ask, show, bye: what the screen shows at each event.
+:mistake: In a Mealy machine the output belongs to the transition, in a Moore machine to the state: the same behaviour needs more states in Moore.
+
+## pcm | PCM: the amount of data of sound
+:what: The amount of data of sampled sound: sampling frequency × bits × channels × time, with the bit rate, the levels and the sampling theorem.
+:step: Open [[PCM: the amount of data of sound]] and type the sampling frequency, the bits, the channels and the time (units such as 44.1 kHz, 3 min 20 s work).
+:example: A CD for 1 minute (44.1 kHz, 16 bits, stereo): 10,584,000 B = 10.584 MB (≈ 10.09 MiB), 1411.2 kbit/s.
+:mistake: MB in exams is 1,000,000 bytes; MiB is 1,048,576 bytes. Both are shown.
+
+## graph-theory | Graph theory
+:what: A graph from its edges, a matrix or a list: its kinds with the reasons (simple, complete, bipartite, Euler, Hamilton, a tree, without cycles), the four representations, powers of the adjacency matrix, and the shortest paths step by step (Dijkstra).
+:step: Open [[Graph theory]] and write the edges, one a line: `A - B 4` (undirected), `A → B` (directed).
+:step: Read the kinds and why; [[Kinds and why]] has a ▶ to show a trail, a cycle or the colours.
+:step: For a shortest path, choose From and To and press ▶ to see each step of Dijkstra.
+:example: Work example "Task order": spec → design → build, design → test_plan, build → test, test_plan → test, test → release has no cycle: the order spec → design → build → test_plan → test → release.
+:tip: Work example "Screens": the screens of an app as a directed graph show which screens cannot be reached from the top and which go round in a cycle.
+:mistake: Dijkstra needs weights of 0 or more; with negative weights, use Bellman–Ford in [[Algorithms and data structures]].
+
+## pert | PERT: the critical path
+:what: The critical path of tasks on working days: the earliest and latest starts, the floats, the network and a Gantt chart with dates.
+:step: Open [[PERT: the critical path on working days]] and write the tasks, one a line: the task, its days and what it waits for.
+:step: Choose the start date, the working days and the holidays.
+:example: The small project (spec 3, design 5, build 8, test plan 2, test 4, manual 3, release 1 days) takes 21 working days; the critical path is spec → design → build → test → release. Started on Monday 7 December 2026, Mon–Fri, it ends on Monday 4 January 2027.
+:tip: Three times for a task (optimistic, most likely, pessimistic) give its expected time and the chance to finish by a date.
+:mistake: A task on the critical path has no float: a day late there makes the whole project a day late.
+
+## pda | Pushdown automata
+:what: Automata with a stack: the rules, a run with the stack drawn step by step, acceptance by a state or by the empty stack, and deterministic or not.
+:step: Open [[Pushdown automata (PDA)]] and write the rules: `q0, a, Z → q1, AZ` (ε: nothing read or pushed).
+:step: Type the input and press ▶.
+:example: The example aⁿbⁿ accepts aaabbb in 7 steps.
+:mistake: What is pushed is written top first: AZ puts A on top of Z.
+
+## turing | Turing machines
+:what: A Turing machine from its rules, run on a tape step by step with the head drawn.
+:step: Open [[Turing machines]] and write the rules: `q0, 1 → q1, 0, R` (_ is the blank).
+:step: Type the tape and press ▶.
+:example: "Binary +1" turns 1011 into 1100 in 8 steps.
+:mistake: The machine stops in an accepting or rejecting state, or when no rule fits; set the steps at most for a machine that may not stop.
+
+## numrep | Number representation and errors
+:what: Bases 2 to 36 with recurring fractions, complements, IEEE 754, zoned and packed decimals, the errors of floating point and absolute and relative errors.
+:step: Open [[Number representation and errors]] and choose a mode.
+:example: 0.1 in base 2 is 0.0(0011) (recurring); −5 in 8 bits is 1111 1011 (two's complement, 0xFB); 0.1 in single precision is 0x3DCCCCCD.
+:tip: "Errors of floating point" compares the exact value with double and single precision: √1000001 − √1000000 loses digits by cancellation (single precision is already 2 % off), and the example "Better form" keeps them.
+:mistake: A fraction ends in base 2 only when its denominator is a power of 2: 0.1 does not.
+
+## circuit | Predicate logic and logic circuits
+:what: ∀ and ∃ over a range, gates, a circuit drawn from an expression, adders and flip-flops.
+:step: Open [[Predicate logic and logic circuits]] and choose a mode.
+:example: ∀x (x² ≥ x) over {1..10} is True; 1011 + 0110 in the adder gives 10001 (= 17).
+:mistake: ∀x ∃y and ∃y ∀x are different: the order of the quantifiers matters.
+
+## coding | Information theory and codes
+:what: Entropy, Huffman codes, run-length, parity, Hamming (7,4), CRC, checksums and check digits.
+:step: Open [[Information theory and codes]] and choose a mode.
+:example: A 0.5, B 0.25, C 0.125, D 0.125 has an entropy of 1.75 bit; Hamming (7,4) of 1011 is 0110011; the CRC of 11010011101100 with x³ + x + 1 is 100.
+:tip: "Check digits" works out the digit of a JAN, an ISBN or a Luhn number, or with your own weights and modulus.
+
+## syntax | Formal languages and syntax
+:what: Infix to reverse Polish (RPN) and Polish with the stack, syntax trees and their orders, BNF derivations and regular expression tests.
+:step: Open [[Formal languages and syntax]] and choose a mode.
+:example: (A + B) × (C − D) in RPN is A B + C D − ×.
+:mistake: ^ goes from the right: 2 ^ 3 ^ 2 is 2 ^ (3 ^ 2).
+
+## algo | Algorithms and data structures
+:what: Sorting (7 ways, step by step), searching, hashing, stacks and queues, binary search trees, heaps, B-trees, recursion, O( ) and time, knapsack and LCS by DP, greedy, minimum spanning trees and Bellman–Ford.
+:step: Open [[Algorithms and data structures]] and choose a mode.
+:example: 5 3 8 1 9 2 7 4 6 sorted with 30 comparisons and 17 swaps (bubble sort); 42 found at place 7 in 4 looks by binary search.
+:tip: "O( ) and time" shows how long n = 1000 takes in each order at 10⁹ steps a second.
+
+## prob-more | Probability and statistics (more)
+:what: Bayes, expected values, Markov chains, z- and t-tests, χ² tests, correlation, smoothing, x̄-R control charts, OC curves and Monte Carlo.
+:step: Open [[Probability and statistics (more)]] and choose a mode.
+:example: A test with 1 % ill, 90 % found and 5 % false alarms: P(ill | positive) ≈ 15.38 %.
+:mistake: A p-value is not the chance that the hypothesis is true; "not rejected" does not prove it.
+
+## linalg | Linear algebra and numerical analysis
+:what: Gauss–Jordan elimination with fractions, determinants and inverses, eigenvalues, cosine similarity, bisection and Newton's method, interpolation, Euler's method and the trapezoid and Simpson rules.
+:step: Open [[Linear algebra and numerical analysis]] and choose a mode.
+:example: ∫₀¹ e^(−x²) dx with 4 intervals: trapezoid ≈ 0.742984, Simpson ≈ 0.746855.
+
+## sysperf | Queues, reliability, performance and networks
+:what: M/M/1 and Erlang queues, availability of systems in series and parallel, MTBF and MTTR, CPI and MIPS, cache and disk access times, RAID, transfer times, line utilization, IPv4 subnets and the size of images and video.
+:step: Open [[Queues, reliability, performance and networks]] and choose a mode. Values may have units: 6/h, 6 min, 100 Mbps.
+:example: 6 arrivals an hour and 6 minutes of service: Wq = 9 min (ρ = 0.6); 192.168.10.77/26 is in 192.168.10.64/26 with 62 hosts.
+:tip: Availability: `0.9 (0.8 | 0.8) 0.95` is a device of 0.9, two of 0.8 in parallel and one of 0.95 in series: 0.8208.
+
+## mgmt | OR, projects and accounting
+:what: Linear programming, zero-sum games, decisions under uncertainty, decision trees, order quantities, ABC analysis, three-point estimates, EVM, function points, COCOMO, break-even points, depreciation, NPV and IRR, and financial ratios.
+:step: Open [[OR, projects and accounting]] and choose a mode.
+:example: Sales 5000, variable costs 3000, fixed costs 1500: break-even sales 3750; max 3x + 2y with x + y ≤ 4, x + 3y ≤ 6, 2x + y ≤ 7: 11 at x = 3, y = 1.
+:tip: The three-point estimate, EVM, depreciation and function points are drawn: drag the due date on the normal curve to see the chance change.
+:mistake: The depreciation follows the general straight-line and declining-balance formulas; the rules of a country's tax law are not built in.
+
+## ntheory | Number theory and cryptography
+:what: Modular arithmetic, congruences and the Chinese remainder theorem, Euclid's algorithm, primes and factors, a sieve, power mod n, small RSA, Diffie–Hellman and the ideas of hashing.
+:step: Open [[Number theory and cryptography]] and choose a mode.
+:example: gcd(252, 198) = 18 = 4 × 252 − 5 × 198; x ≡ 1 (mod 4), x ≡ 2 (mod 5), x ≡ 3 (mod 9) gives x ≡ 57 (mod 180).
+:mistake: The primality test of large numbers says "probably prime" above the size where it is sure; factoring large numbers stops after a time limit.
+
+## ml | AI and machine learning
+:what: Confusion matrices, ROC and AUC, regression errors, scaling, k-means, gradient descent, perceptrons, cross-validation, activations and softmax, entropy and Gini.
+:step: Open [[AI and machine learning]] and choose a mode.
+:example: A spam filter with 42 spam caught, 8 missed, 6 false alarms and 144 normal: F1 = 6/7 ≈ 0.857 (precision 0.875, recall 0.84).
+:mistake: With a rare class, accuracy misleads: look at the precision and the recall.
+
+## prac | Practical IT calculations
+:what: Calculations of daily IT work: IPv4 split (VLSM), aggregation and lookup, IPv6, KB and KiB, backup time, SLA and downtime, servers needed (M/M/c), text as bytes and bytes as text, CRC-32 and SHA, UNIX time, chmod and umask, bit masks, and colour contrast.
+:step: Open [[Practical IT calculations]] and choose a mode.
+:example: 10.20.0.0/22 split by hosts (Tokyo 400, Osaka 200, Lab 50, a WAN link 2): 4 subnets using 836 addresses; 99.95 % availability is 4 h 22 min 48 s of downtime a year.
+:tip: Many lines can be typed at once (addresses, times, texts), and the tables copied or saved.
+:mistake: Shift_JIS has several variants; the bytes shown are those of the WHATWG encoder that browsers use.
+
+## testd | Test design
+:what: Equivalence classes and boundary values, decision tables (missing and contradictory rules), pairwise tests and the coverage of a decision (MC/DC).
+:step: Open [[Test design]] and choose a mode.
+:example: Ages in four classes (child 0–12, youth 13–17, adult 18–64, senior 65–120): 16 test values for 6 classes and 5 boundaries; 4 parameters with 72 combinations need 13 pairwise tests.
+:tip: Decision tables say which combinations of conditions have no rule and which rules contradict each other.
+
+## emb | Embedded, control and signals
+:what: Q format, integer overflow, A/D and D/A converters, dB and dBm, baud rate error, timer prescalers, DFT, moving averages and IIR filters, sampling and aliasing, and the response of a PID controller.
+:step: Open [[Embedded, control and signals]] and choose a mode.
+:example: 16 MHz and 115200 baud: an error of −3.549 % (too large); a 1 kHz timer at 16 MHz: prescaler 64, N = 250.
+:mistake: The PID response is simulated (a first-order plant with dead time, 10 ms steps); a real plant differs.
+
+## gfx | Graphics and games
+:what: 2D and 3D transforms in homogeneous coordinates, vectors, points and lines, lerp, Bézier curves and quaternions.
+:step: Open [[Graphics and games]] and choose a mode.
+:example: Translate by (2, 1), then rotate 90°: (0, 0) goes to (−1, 2); the angle between (1, 2, 3) and (4, 5, 6) is ≈ 12.93°.
+:mistake: The order of the operations matters: rotate then translate is not translate then rotate.
+
+## it-input | Sets and logic in the input field
+:what: On the main screen, sets and logic typed in the input field are worked out as sets or logic.
+:step: Type `{1, 2, 3} ∪ {3, 4}`: {1, 2, 3, 4} shows before [[!=]]. A band of the signs (∪ ∩ − Δ { }) shows above the field.
+:step: Press [[!=]]: the line of the history has a small Venn diagram; a tap on it opens [[Sets and Venn diagrams]] with the same sets.
+:example: `A = {1, 2, 3}` keeps the set A; then `A ∩ {2, 3, 4}` is {2, 3}. `p → q` is true in 3 of 4 rows.
+:mistake: In { }, “,” always separates the elements, also where the decimal sign is a comma: {1,5} is the set of 1 and 5, not one and a half.
+
+# cad | CAD drawings and models
+:pro: It can be tried once for free.
+:what: Opens drawings (DXF, SVG) and models (STL, OBJ, PLY, STEP, IGES) on the phone: their layers and units, models turned and cut in 3D, and measuring distances, diameters, areas, angles, volume and weight.
+:note: The values are measured on the file as it is drawn. Check the sizes that matter on the original drawing.
+
+## cad-open | Opening a file
+:step: Open [[CAD drawings and models]] in [[Tools]].
+:step: Press [[Open a file…]] and choose the file in Android's file picker (up to 64 MB). Or tap a sample under "Try:".
+:step: A drawing shows on the screen; a model opens in the 3D view.
+:tip: The file is read on the phone only, kept in memory while the tool shows it, and sent nowhere.
+:mistake: DWG cannot be read: save it as DXF in your CAD program first.
+
+## cad-2d | Drawings: layers and units
+:what: A DXF or SVG drawing with its lines, circles, arcs, polylines, splines, texts, dimensions and blocks.
+:step: Move the drawing with a finger, pinch to zoom, and tap twice (or [[See all]]) to see all of it.
+:step: The chips of [[Layers]] turn each layer off and on.
+:step: The units come from the file ($INSUNITS of a DXF, the size of an SVG); when the file has none, mm is assumed and other units can be chosen.
+:example: The sample plate (DXF) is in mm, with 4 layers, a block repeated 2 × 2, a rounded corner and a text with ⌀.
+
+## cad-3d | Models in 3D: turning and cutting
+:what: STL, OBJ and PLY models (and STEP, IGES) in the 3D view, turned and zoomed with the fingers, with a cut along x, y or z.
+:step: Turn the model with one finger and zoom with two.
+:step: Turn on [[Section]] under the view, choose x, y or z and move the slider: the cut face shows with its area and length around.
+:step: [[← Back to the file]] goes back to the tool.
+:tip: A very large model is drawn with fewer triangles (40,000 at most, 12,000 while it turns) and measured on all of them.
+
+## cad-measure | Measuring
+:what: The chips choose what to measure: in a drawing the distance (snapped to ends, middles and centres), a circle or an arc, an angle, an area and a point; on a model the distance between vertices, an edge, a face, an angle and a point.
+:step: Choose a chip, then tap the points, the edge or the face.
+:step: The values show under the view; a tap on one puts its expression into the input field, keeps it in the history or copies it.
+:step: Every value is added to the table, which can be copied ([[Copy as a table]]), put into the notes as a table or saved as CSV (QCalc Pro).
+:example: On the sample STEP plate, a tap on the wall of the big hole: diameter 22 mm, depth 10 mm, area 2π × 11 × 10 = 220π ≈ 691.15 mm².
+:mistake: On a mesh (STL, OBJ, PLY) a round hole is made of straight pieces: its diameter is that of the circle through its corners, close to the real one.
+
+## cad-values | Values of a model
+:what: The width, depth and height, the surface area, the holes, the volume, the centroid and the weight with a material.
+:step: Read the values under the view or in the tool.
+:step: Choose the material (or type another density in g/cm³) for the weight.
+:example: The sample STL part: its volume from all its triangles, and its weight in aluminium (2.70 g/cm³).
+:mistake: The volume, the centroid and the weight need a closed shape (no gaps). An open mesh says so.
+
+## step | STEP and IGES
+:what: STEP and IGES files are read with occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), loaded only when such a file is opened. Their faces and edges are known: planes and cylinders, holes by diameter, edges as lines, circles and arcs.
+:step: Open a .step, .stp, .iges or .igs file (the first time takes a few seconds to prepare the reader).
+:step: [[Face]] measures a face: its area, and for a hole its diameter and depth; [[Edge]] measures an edge: a straight one's length, a circle's diameter.
+:example: The sample STEP plate 80 × 50 × 10 mm: 11 faces, 22 edges, holes ⌀8.6 × 4 and ⌀22, the top face 4000 − π(4 × 4.3² + 11²) mm², exact.
+:tip: The sizes are read in mm from the units of the file.
+
+## cad-trial | The free trial and QCalc Pro
+:what: The CAD tool is a QCalc Pro feature. Without Pro it can be tried once: the tool says "A free trial of the CAD tool, once only", and the trial ends when the tool is closed.
+:tip: Saving the table as CSV and putting it into the notes as a table are QCalc Pro features, also during the trial.
+
+# ar | AR measuring (camera)
+:what: Measures with the camera on a phone that supports ARCore: the distance between 2 points, a height, the area of a floor, and a box with its width, depth and height, volume and weight. Aim the ring in the middle of the screen at a point and tap +.
+:note: AR values are approximate (≈): errors of a few cm are common, larger on plain, shiny or dark surfaces, in poor light and far away. Check important sizes with a tape measure.
+
+## ar-start | Before you start
+- The phone must support ARCore. If Google Play Services for AR (free, from Google) is not installed, Google Play offers to install it when you start.
+- The camera is asked for the first time you start measuring and is used only while the AR screen is open. QCalc does not save or send the pictures.
+- AR measuring runs on Google Play Services for AR (ARCore), which is provided by Google and governed by the Google Privacy Policy; Google may collect information about the device and how ARCore is used ([About this app and privacy](#about)).
+- On a phone without ARCore the tool says so; small things can be measured with the [ruler on the screen](#ruler).
+:step: Open [[AR measuring (camera)]] in [[Tools]].
+:step: Choose what to measure and the units (metric or imperial), and press [[Start measuring]].
+:step: Move the phone slowly until it finds the floor and the surfaces; then follow the line at the top of the screen.
+:step: Tap ✓ to use the values: they come back to the tool.
+
+## ar-dist | Distance between 2 points
+:step: Aim the ring at the first point and tap +, then at the second point and tap +.
+:step: The distance, the horizontal distance and the difference in height show.
+:example: Two corners of a table about 1.2 m apart: "≈ 1.23 m" with "↔ 1.20 m ↕ 29 cm".
+
+## ar-height | Height
+:step: Aim at the bottom, where it stands on the floor, and tap +.
+:step: Raise the phone: a line goes up from that point. Aim at the top and tap +.
+:tip: The top need not be a surface: the height is where the line through the middle of the screen passes the vertical line.
+
+## ar-area | Floor area
+:step: Tap + at each corner of the floor, in order around it.
+:step: Tap ✓ when all the corners are in (3 or more): the area seen from above, the length around and the number of corners.
+:example: A room 4 × 3 m with one corner cut off 0.5 × 0.5 m: ≈ 11.9 m², around ≈ 13.71 m, 5 corners.
+:mistake: The corners must go around the floor in order; sides that cross are said, and ↶ undoes the last point.
+
+## ar-box | Box: volume and weight
+:step: Tap + at a bottom corner, then at the next bottom corner (the width).
+:step: Tap + on the far side of the bottom (the depth).
+:step: Raise the phone and tap + at the top (the height).
+:step: In the tool, choose the material: the volume and the weight are worked out from the rounded sizes.
+:example: 62 × 41 × 35 cm: ≈ 89.0 L; as wood (0.5 g/cm³) ≈ 44.5 kg.
+:mistake: The weight is that of a solid block of the material; a box with air or other things in it weighs less.
+
+## ar-accuracy | Accuracy and tips
+- Lengths are shown to the centimetre (or the inch), areas, volumes and weights to 3 digits, always with ≈.
+- Good light, surfaces with some pattern and a distance of about 0.5 to 3 m help.
+- A tap on a value in the tool puts its expression into the input field, keeps it in the history (with the note "AR: …") or copies it; [[Copy all]] copies every value.
+
 # setup | Settings, language, widget
 
 ## settings | Settings
@@ -958,7 +1293,7 @@ Numeric integration (areas, lengths and volumes of the graph) is certain to abou
 :tip: The calculator, the forms and the notes use [[Precision (significant digits)]] in the [[Settings]].
 
 ## language | Language
-:what: The app is in English, 日本語, Español, Deutsch, Français, 한국어 or 繁體中文.
+:what: The app is in English, 日本語, Español, Deutsch, Français, 한국어, 繁體中文, Italiano, Português (Brasil) or Bahasa Indonesia, and this manual is in the same ten languages.
 :step: Choose [[Language]] in ☰.
 :step: Choose a language: the app opens again in it, with the history and the expression being typed.
 :step: [[Same as device]] follows the phone's language again.
@@ -995,7 +1330,7 @@ When the phone's backup is on, QCalc's data (the history, the calculation notes,
 - [[Rate on Google Play]] opens the page of QCalc on Google Play, where you can give stars and write a review.
 - [[Tell someone about QCalc]] shares the address of QCalc on Google Play.
 - [[Send a bug report or an idea]] opens a draft in your mail app with only the version, the phone and the language; you decide whether to send it.
-- QCalc collects no personal data and sends nothing anywhere.
+- QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR (ARCore), provided by Google, handles data under the Google Privacy Policy ([Before you start](#ar-start)).
 - It uses the internet only to download exchange rates.
 - The calculation engine is under the GNU GPL v2 or later ([[Open source licenses]]).
 
@@ -1007,6 +1342,7 @@ When the phone's backup is on, QCalc's data (the history, the calculation notes,
 - While the trial is left, the QCalc Pro panel and the sheet of a locked feature say that the 3D graphs can be tried once for free.
 - The study tools are free too: Learn, the steps of the working, the practice problems, the physics formulas, Learn by moving and the check with units ([Study: math and physics](#study)).
 - The theme [[Standard]] is free, and the samples of the other themes can be seen in the settings ([Themes](#themes)).
+- The tools of IT and computing, the ruler and protractor on the screen, measuring on the graphs and AR measuring are free ([IT and computing](#it), [AR measuring](#ar)).
 
 ## pro-features | What QCalc Pro adds
 :what: One purchase unlocks every Pro feature, also those of later updates. No subscription, no ads.
@@ -1031,6 +1367,7 @@ When the phone's backup is on, QCalc's data (the history, the calculation notes,
 | More than 1000 significant digits (up to 200000) | [Reading the answer](#results) |
 | Your own physics formulas, saved in the list | [Physics formulas](#physics) |
 | Practice sheets for a class (printing, PDF) | [Practice problems](#practice) |
+| CAD drawings and models (tried once for free) | [CAD drawings and models](#cad) |
 :tip: [[How to use ›]] on a row of the Pro features opens its section of this manual.
 
 ## pro-buy | Buying and restoring
@@ -1048,6 +1385,8 @@ The price is shown on the Google Play purchase screen.
 - **The currency rates are old**: press [[Update exchange rates now]] (with the internet).
 - **The top row of keys is missing**: it is hidden with a large text size; ⌨ at the right end of the tabs shows it.
 - **The 3D graph does not open**: the 3D graph is a QCalc Pro feature; without Pro it can be tried once for free ([QCalc Pro](#pro)).
+- **The CAD tool does not open**: it is a QCalc Pro feature; without Pro it can be tried once for free ([The free trial](#cad-trial)).
+- **AR measuring cannot be started**: the phone must support ARCore, and the camera must be allowed (Android's settings → Apps → QCalc → Permissions) ([Before you start](#ar-start)).
 - **The history is gone after reinstalling**: the phone's backup does not always bring it back. With a file you exported, [[Read data…]] brings it back ([Keeping your data](#backup)).
 
 ## errors | Error messages and how to fix them
@@ -1071,6 +1410,7 @@ The price is shown on the Google Play purchase screen.
 - The tax rates are the common rates of November 2026 and can be changed in the box.
 - Exchange rates are those downloaded, not the rates of a real trade.
 - The tools for money or safety show a line of caution under the results.
+- AR measurements are approximate, and the values of the CAD tool are measured on the file as it is drawn.
 
 # glossary | Glossary
 | Word | Meaning |
@@ -1085,3 +1425,6 @@ The price is shown on the Google Play purchase screen.
 | STL | A file format of solids for 3D printers |
 | CSV | A table in a text file that spreadsheets can open |
 | QCalc Pro | The features for work, unlocked by one purchase |
+| DXF, STEP, IGES | File formats of drawings and models made by CAD programs |
+| Mesh | A surface made of small flat triangles (STL, OBJ, PLY) |
+| ARCore | Google's software that lets a phone measure with its camera (AR) |

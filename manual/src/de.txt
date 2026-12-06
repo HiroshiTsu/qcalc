@@ -12,7 +12,7 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 - Wenn möglich ist das Ergebnis exakt (√2, π/2, 7/12), mit einem Dezimalnäherungswert darunter.
 - Alltägliche Rechnungen wie Preise, Kredite, Daten, Umrechnungen, Statistik und Tanks finden Sie unter „Werkzeuge“: Zahlen eingeben, das Ergebnis erscheint.
 - 2D- und 3D-Graphen mit Flächen, Längen und dem Volumen von Rotationskörpern.
-- QCalc sammelt keine persönlichen Daten. Das Internet wird nur für die Wechselkurse genutzt.
+- QCalc selbst sammelt keine persönlichen Daten und nutzt das Internet nur für die Wechselkurse. Nur wenn Sie die AR-Messung verwenden, verarbeitet Google Play Services for AR Daten nach der Datenschutzerklärung von Google ([AR-Messung](#ar)).
 :note: Die Ergebnisse dienen zur Orientierung. Verwenden Sie sie nicht, wo kein Fehler erlaubt ist, etwa im Handel oder bei Bescheinigungen, bei Planung und Bau oder für Steuererklärungen ([Hinweise](#caution)).
 
 ## first-steps | Die ersten drei Rechnungen
@@ -27,6 +27,17 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :tip: Bei leerem Verlauf erscheinen Beispiele für alltägliche Rechnungen (ein Rabatt, eine Umrechnung, ein Kredit, ein Graph). Ein Tippen berechnet das Beispiel sofort, öffnet das Kreditwerkzeug oder zeichnet den Graphen.
 :tip: Tippen Sie auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multiplizieren Sie mit der Taste × (oder *).
+
+## new-2-0 | Neu in 2.0
+QCalc 2.0 bringt die Mathematik der Informatik, CAD-Dateien und die AR-Messung. Jedes Werkzeug ist ein Rechner für die Arbeit und zugleich eine Hilfe zum Lernen: Geben Sie eigene Werte ein, erhalten Sie das Ergebnis mit dem Rechenweg und einem Bild, und kopieren Sie es, behalten Sie es im Verlauf oder schicken Sie es in die Rechennotizen.
+- **IT und Informatik** (kostenlos): 27 Werkzeuge unter [[Tools]] → [[IT and computing]], von Mengen, Logik und Automaten bis zu Subnetzen, Warteschlangen, Testentwurf, Zahlentheorie, maschinellem Lernen und eingebetteten Systemen, dazu [[IT math: the index]], das sie nach Gebieten mit Karten und Übungsaufgaben ordnet ([IT und Informatik](#it)).
+- **Bilder mit dem Ergebnis verbunden**: Ein Tippen auf einen Teil des Ergebnisses hebt dasselbe im Venn-Diagramm, in der Wahrheitstabelle, im KV-Diagramm, im Zustandsdiagramm oder im Graphen hervor, und umgekehrt. Die Bilder passen auf den Bildschirm und lassen sich vergrößern.
+- **Mengen und Logik im Eingabefeld**: `{1, 2, 3} ∪ {3, 4}` oder `p → q` auf dem Hauptbildschirm wird als Menge oder Logik berechnet, mit einem kleinen Bild im Verlauf ([Mengen und Logik im Eingabefeld](#it-input)).
+- **CAD-Zeichnungen und -Modelle** (QCalc Pro, einmal kostenlos testbar): DXF, SVG, STL, OBJ, PLY, STEP und IGES öffnen, schneiden und messen: Abstände, Durchmesser von Löchern, Flächen, Volumen und Gewicht ([CAD-Zeichnungen und -Modelle](#cad)).
+- **AR-Messung** (zurzeit kostenlos): der Abstand zweier Punkte, eine Höhe, eine Bodenfläche und eine Kiste mit Volumen und Gewicht, mit der Kamera gemessen, auf Telefonen, die ARCore unterstützen ([AR-Messung](#ar)).
+- **Lineal und Winkelmesser auf dem Bildschirm**, einmal mit einer Münze eingestellt, und **Messen in den Graphen** in 2D und 3D ([Lineal](#ruler), [Messen in den Graphen](#graph-measure)).
+- **Behoben**: Der Rechenweg eines Produkts aus drei oder mehr Summen konnte den Start anhalten; der RPN-Stapel behält nach dem Löschen des Verlaufs die richtige Zeile; eine Zeile ohne exakte Form, mit anderen Stellen wiederverwendet, zeigt nur ihre richtigen Stellen; „Als LaTeX kopieren“ schreibt Funktionen als Mathematik; die Wertetabelle sagt, wenn eine Zeile zu lange dauerte; Bitoperationen mit nicht ganzen Zahlen werden mit einer Meldung abgelehnt; mit dem Dezimalkomma wird 1.000,5 als eintausend und ein halb gelesen.
+- **Diese Anleitung** gibt es jetzt auch auf Italiano, Português (Brasil) und Bahasa Indonesia, und das „?“ jedes neuen Werkzeugs öffnet seinen Abschnitt.
 
 ## new-1-22 | Neu in 1.22
 - **Tasten für Programmierer** (kostenlos): Schalten Sie [[Show the Bits page of keys (for programmers)]] in [[More settings]] ein oder öffnen Sie [[Programmer keys (bits)]] in [[Tools]]. Ein fünfter Reiter, [[Bits]], hat AND, OR, XOR, NOT, die Verschiebungen << und >> und A–F; das Band über den Tasten zeigt das Ergebnis zur Basis 16, 10, 8 und 2 mit seinen Bits, in 8 bis 64 Bit, mit oder ohne Vorzeichen ([Tasten für Programmierer](#programmer)).
@@ -646,6 +657,16 @@ Die Formeln:
 :step: Drücken Sie [[Save the STL file]] und wählen Sie den Speicherort.
 :tip: Prüfen Sie vor dem Drucken Größe und Wände in Ihrem Slicer.
 
+## ruler | Lineal und Winkelmesser auf dem Bildschirm
+:what: Misst eine kleine Länge oder einen Winkel auf dem Bildschirm. Das Lineal wird einmal mit einer Münze eingestellt, damit seine Millimeter auf Ihrem Telefon echt sind.
+:step: Öffnen Sie [[Ruler and protractor on the screen]] unter [[Tools]].
+:step: Beim ersten Mal drücken Sie [[Set the size]], legen eine Münze auf den Kreis und verschieben den Regler, bis der Kreis so groß wie die Münze ist (oder messen Sie die gezeigte Linie mit einem echten Lineal und geben Sie ihre Länge ein).
+:step: Legen Sie den Gegenstand auf den Bildschirm und verschieben Sie die Enden A und B: Die Länge erscheint in mm, cm und Zoll.
+:step: Für einen Winkel wechseln Sie zu [[Protractor]] und verschieben die beiden Schenkel.
+:example: Mit einer 1-Yen-Münze (20 mm) eingestellt: zwei Enden 63 Pixel auseinander zeigen 10,0 mm (1,0 cm, 0,39 in).
+:tip: [[Add to the total and go on]] zählt nacheinander gemessene Längen zusammen. Eine Länge kann in Formen und Behälter, ins Eingabefeld, in die Rechennotizen oder in den Verlauf.
+:mistake: Vor dem Einstellen gemessene Längen sind nur grob. Das Glas des Bildschirms und der Blickwinkel ergeben einen Fehler von etwa einem Millimeter.
+
 ## stats | Statistik
 :what: Für eine Spalte: Mittelwert, Median, Standardabweichung, Quartile und mehr, mit Histogramm und Boxplot; für zwei Spalten: Regressionsgerade und Korrelation. [[Distributions]] oben gibt die Wahrscheinlichkeiten von Verteilungen ([Wahrscheinlichkeitsverteilungen](#distributions)).
 :step: Öffnen Sie [[Statistics]] in den [[Tools]].
@@ -783,6 +804,14 @@ Die Formeln:
 :tip: Für einen im 2D-Graphen ([[!⟳ 3D]]) oder in [[Solid from a profile]] gebildeten Körper zeigt [[Volume and surface ▾]] in seiner 3D-Ansicht die dort gefundenen Werte ([[Values of the solid of revolution]]). Die Werkzeuge für den Bereich erscheinen wieder, wenn andere Formeln gezeichnet werden.
 :tip: Wo die Flächen in einem Teil des Bereichs keine reellen Werte haben, misst [[Measure the enclosed part]] nur dort, wo sie reell sind.
 
+## graph-measure | Messen in den Graphen
+:what: In den 2D- und 3D-Graphen misst [[Measure ▾]] zwischen Punkten auf den Kurven oder der Fläche: die Punkte, den Abstand und in 2D die Steigung und den Winkel, jeweils von der Rechen-Engine berechnet.
+:step: Zeichnen Sie eine Funktion und drücken Sie [[Measure ▾]] unter dem Graphen.
+:step: Tippen Sie nahe an eine Kurve: Der Punkt springt auf die Kurve. Tippen Sie einen zweiten Punkt.
+:step: Punkte, Abstand, Steigung und Winkel erscheinen; ein Tippen auf einen Wert legt ihn im Verlauf ab.
+:example: Der 2D-Graph von `x^2`, Tippen nahe (1, 1) und nahe (2, 4): Abstand = √10 ≈ 3,162, Steigung = 3, Winkel ≈ 71,565°.
+:tip: Ein Tippen abseits der Kurven misst die getippte Stelle. In 3D ergeben zwei Tipps auf die Fläche die beiden Punkte (x, y, z) und den Abstand.
+
 ## value-table | Wertetabelle
 :what: Die Werte einer Funktion von x von einem Anfang bis zu einem Ende mit einer Schrittweite, als Tabelle.
 :step: Rechnen Sie einen Ausdruck mit x wie `x^2 − 2x` und tippen Sie auf [[Table of values]] in der Zeile unter dem Ergebnis (oder im ⋯ seiner Zeile).
@@ -897,6 +926,312 @@ Die Formeln:
 :tip: Abschalten mit [[Check the units of the answer]] in [[More settings]].
 :tip: Ein Tippen auf die Zeile: die Karte zum Umrechnen von Einheiten, [[Convert…]] mit dem Wert, oder „to“ nach dem Ausdruck eingeben.
 
+# it | IT und Informatik
+QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner für die Arbeit (Subnetze, Warteschlangen, Testentwurf, Zustandsdiagramme von Bildschirmen, die Reihenfolge von Aufgaben, Prüfungen von Codes) und helfen beim Lernen für IT-Prüfungen. Alle sind kostenlos.
+
+## it-start | Die IT-Werkzeuge benutzen
+:what: Jedes IT-Werkzeug hat Beispiele zum Antippen, Felder oder Zeilen für eigene Werte, das Ergebnis mit dem Rechenweg und ein mit dem Ergebnis verbundenes Bild.
+:step: Öffnen Sie [[Tools]] über ☰ und wählen Sie ein Werkzeug unter [[IT and computing]] (oder suchen Sie: „Subnetz“, „Huffman“, „Zustand“).
+:step: Tippen Sie ein Beispiel unter „Beispiel:“ an, um es arbeiten zu sehen, und geben Sie dann eigene Werte ein.
+:step: Ein Werkzeug mit mehreren Rechnungen hat oben Chips (die Modi): Wählen Sie einen.
+:step: Unter dem Ergebnis nutzen [[Copy]], [[Keep in the history]] und [[To the notes]] es weiter; eine Tabelle hat dazu [[Copy as a table]], [[Into the notes as a table]] und [[Save as CSV]] (die letzten beiden sind Funktionen von QCalc Pro).
+:tip: Eine im Verlauf behaltene Zeile zeigt das Zeichen des Werkzeugs, die Eingabe und das Ergebnis; ein Tippen öffnet das Werkzeug wieder mit derselben Eingabe.
+:tip: Ein Tippen auf einen Teil des Ergebnisses hebt dasselbe im Bild und in den Tabellen hervor, und umgekehrt. ▶ spielt einen Lauf ab, alle halbe Sekunde einen Schritt.
+:tip: [[Signs of logic and sets (IT tools)]] in den Einstellungen wählt die Zeichen der Prüfungen (A・B, A＋B, Ā) oder die der Mathematik (∧, ∨, ¬).
+:mistake: Das Ergebnis eines IT-Werkzeugs ist Text (eine Menge, eine Tabelle, ein Wort): #12 einer solchen Zeile kann nicht in einem Ausdruck stehen. Kopieren Sie stattdessen die benötigte Zahl.
+
+## it-index | IT-Mathematik: die Übersicht
+:what: [[IT math: the index]] ordnet die Werkzeuge nach Gebieten (Zahlen, Logik, Algorithmen, Netze, Management, KI …), jedes mit seinen Werkzeugen, den Karten seiner Mathematik (unter Lernen) und seinen Übungsaufgaben.
+:step: Öffnen Sie [[IT math: the index]] unter [[Tools]] (oder Lernen → IT-Mathematik).
+:step: Suchen Sie ein Wort (Subnetz, Bayes, Huffman) oder öffnen Sie ein Gebiet.
+:step: Tippen Sie ein Werkzeug zum Rechnen, eine Karte zum Lesen der Mathematik oder einen Übungssatz für Aufgaben, die die Engine prüft.
+:tip: Die IT-Übungsaufgaben (Zahlensysteme, Zweierkomplement, Wahrscheinlichkeit, Verfügbarkeit, Subnetze, M/M/1) gibt es in drei Stufen; mit QCalc Pro lassen sie sich für eine Klasse drucken ([Übungsaufgaben](#practice)).
+
+## sets | Mengen und Venn-Diagramme
+:what: Vereinigung ∪, Schnitt ∩, Differenz −, symmetrische Differenz Δ, Komplement ᶜ, ∈, ⊆, Potenzmenge P( ) und Produkt ×, mit einem Venn-Diagramm für bis zu 3 Mengen.
+:step: Öffnen Sie [[Sets and Venn diagrams]] und schreiben Sie die Mengen, eine pro Zeile (`A = {1, 2, 3, 4, 5}`).
+:step: Schreiben Sie den Ausdruck mit den Tasten über dem Feld: `(A ∪ B) ∩ C`.
+:step: Das Ergebnis erscheint mit der Zahl seiner Elemente; die gefüllten Bereiche des Venn-Diagramms sind das Ergebnis.
+:example: U = {1..10}, A = {1, 2, 3, 4, 5}, B = {2, 4, 6, 8}, C = {3, 6, 9}: `(A ∪ B) ∩ C` = {3, 6} (2 Elemente).
+:tip: Ein Bereich wird {1..10} geschrieben, ein Muster {2, 4, …, 20}. Tippen Sie ein Element oder einen Bereich an: Es leuchtet im Ergebnis und im Bild auf, mit seiner Zugehörigkeit.
+:tip: Beispiel aus der Arbeit: Kunden zweier Aktionen, `A ∩ B` (beide) und `A Δ B` (nur eine), mit |…| gezählt.
+:mistake: Ohne U wird das Komplement in der Vereinigung der geschriebenen Mengen gebildet. Schreiben Sie U = …, wenn die Gesamtmenge größer ist.
+
+## logic | Logik und Wahrheitstabellen
+:what: Die Wahrheitstabelle mit den Zwischenspalten, Tautologien und Widersprüche, Schlüsse (Prämissen ⊢ Schluss) sowie Umkehrung, Inversion und Kontraposition.
+:step: Öffnen Sie [[Logic and truth tables]] und schreiben Sie einen Ausdruck mit ¬ ∧ ∨ ⊕ → ↔ (oder `not`, `and`, `or`).
+:step: Lesen Sie die Wahrheitstabelle: 1 wahr, 0 falsch; die Zeilen, in denen er wahr ist, sind markiert.
+:step: Für einen Schluss schreiben Sie die Prämissen, dann ⊢ und den Schluss: `p → q, ¬q ⊢ ¬p`.
+:example: `((p → q) ∧ (q → r)) → (p → r)` ist in allen 8 Zeilen wahr: eine Tautologie.
+:tip: Namen dürfen Wörter sein: `(auf_Lager ∧ bezahlt) ∨ reserviert` zeigt die Zeilen, in denen eine Bestellung versandt wird. Ein Tippen auf eine Zeile hebt ihren Bereich im Bild der Wahrheitsmenge hervor.
+:mistake: p → q ist nur falsch, wenn p wahr und q falsch ist. Die Umkehrung q → p ist nicht dieselbe Aussage.
+
+## simplify | Logik vereinfachen: KV-Diagramm
+:what: Die kleinste Summe von Produkten und das kleinste Produkt von Summen (Quine–McCluskey und eine vollständige Suche), das KV-Diagramm mit Rahmen, die Normalformen und der Rechenweg mit den Namen der Gesetze.
+:step: Öffnen Sie [[Simplifying logic: Karnaugh map]] und schreiben Sie einen Ausdruck oder Minterme wie `Σm(0, 2, 5, 7)` (mit d( ) für Don’t-Cares).
+:step: Lesen Sie die kleinste Form; jeder Rahmen des Diagramms ist einer ihrer Terme.
+:example: `Σm(0, 2, 5, 7, 8, 10, 13, 15)` von A, B, C, D → `(¬B ∧ ¬D) ∨ (B ∧ D)` (2 Terme, 4 Buchstaben), in jeder Zeile geprüft.
+:tip: Tippen Sie einen Term oder ein Feld an: Rahmen, Term und Minterme leuchten zusammen.
+:mistake: Die Zeilen und Spalten eines KV-Diagramms stehen im Gray-Code (00, 01, 11, 10), nicht in Zählreihenfolge.
+
+## automata | Endliche Automaten (DEA, NEA)
+:what: A = ⟨K, Σ, δ, q₀, F⟩ aus seinen Übergängen: das Zustandsdiagramm, die Übergangstabelle, ein Wort Symbol für Symbol, eine Prüfung der Spezifikation und Tests, die jeden Übergang durchlaufen.
+:step: Öffnen Sie [[Finite automata (DFA, NFA)]] und schreiben Sie die Übergänge, einen pro Zeile: `q0 1 q1` (mit `start q0` und `accept q1`).
+:step: Geben Sie ein Wort ein (Symbole dürfen Wörter zwischen Leerzeichen sein) und drücken Sie ▶ oder gehen Sie mit ◀ ▶ Schritt für Schritt.
+:step: Lesen Sie Akzeptiert oder Abgelehnt und die Tabelle der Schritte.
+:example: Das Beispiel „Anzahl der 1en durch 3 teilbar“ akzeptiert 1011 (drei 1en): a → b → b → c → a, akzeptiert.
+:tip: Beispiel aus der Arbeit „Anmeldebildschirm“: Zustände idle, try1, again, try2, locked, home und Ereignisse login, ok, fail, timeout, logout. Der Lauf login fail login ok logout endet in idle (abgelehnt: nur home akzeptiert), und die Prüfung der Spezifikation zeigt die leeren Felder und dass locked keinen Ausweg hat – ein Punkt, der im Entwurf zu entscheiden ist.
+:tip: [[Check of the specification]] listet fehlende Übergänge und unerreichbare Zustände; die Tests des Zustandsübergangstests durchlaufen jeden Pfeil einmal. Der Automat lässt sich als Code schreiben (Python, JavaScript, C, Java, Verilog).
+:mistake: In einem DEA braucht jeder Zustand für jedes Symbol genau einen Folgezustand; fehlt einer, wird das Wort abgelehnt.
+
+## regex | Reguläre Ausdrücke
+:what: Testet einen regulären Ausdruck an Zeichenketten, liest ihn Teil für Teil, sucht und ersetzt und wandelt ihn in einen NEA (Thompson), einen DEA (Teilmengen), den kleinsten DEA und zurück.
+:step: Öffnen Sie [[Regular expressions: test, read and convert]] und schreiben Sie den Ausdruck: | * + ? ( ) [ ] \d . { } werden verstanden.
+:step: Wählen Sie „Die ganze Zeichenkette“ oder „In der Zeichenkette suchen“ und geben Sie die zu testenden Zeichenketten ein, eine pro Zeile.
+:step: Jede Zeile zeigt ✓ oder ✗ mit ihren Teilen in Farben; „Wie er sich liest“ erklärt jeden Teil.
+:example: Beispiel aus der Arbeit „Telefonnummer“: `0\d{1,4}-\d{1,4}-\d{4}` passt auf 03-1234-5678, 090-1234-5678 und 0120-12-3456, nicht auf 03-1234-567 und 3-1234-5678 (3 von 5 Zeilen).
+:tip: Derselbe Ausdruck wird für JavaScript, Python, Java und grep geschrieben. Ein Tippen auf eine Zeile lässt sie im Automaten laufen.
+:mistake: Was nicht unterstützt wird, wird gesagt („… wird nicht unterstützt“); es wird nie anders gelesen. Ein Leerzeichen ist ein zu findendes Zeichen.
+
+## machines | Schaltwerke (Mealy, Moore)
+:what: Automaten mit Ausgabe: Mealy (die Ausgabe an jedem Pfeil, Eingabe/Ausgabe) und Moore (die Ausgabe in jedem Zustand), mit der Zustandstabelle, den Ausgaben einer Eingabefolge und Code.
+:step: Öffnen Sie [[Sequential machines (Mealy, Moore)]] und schreiben Sie den Automaten (`A 1/0 B`) oder eine Tabelle.
+:step: Geben Sie die Eingabefolge ein und drücken Sie ▶.
+:example: Der Mealy-Automat „zwei 1en hintereinander“ gibt für die Eingabe 0110111 die Ausgabe 0010011.
+:tip: Beispiel aus der Arbeit „Anmeldebildschirm“ (Mealy): Die Ereignisse login fail login ok logout zeigen ask, beep, ask, show, bye: was der Bildschirm bei jedem Ereignis zeigt.
+:mistake: Bei Mealy gehört die Ausgabe zum Übergang, bei Moore zum Zustand: Dasselbe Verhalten braucht bei Moore mehr Zustände.
+
+## pcm | PCM: die Datenmenge von Ton
+:what: Die Datenmenge abgetasteten Tons: Abtastfrequenz × Bits × Kanäle × Zeit, mit Bitrate, Stufen und Abtasttheorem.
+:step: Öffnen Sie [[PCM: the amount of data of sound]] und geben Sie Abtastfrequenz, Bits, Kanäle und Zeit ein (Einheiten wie 44,1 kHz oder 3 min 20 s gehen).
+:example: Eine CD für 1 Minute (44,1 kHz, 16 Bit, Stereo): 10.584.000 B = 10,584 MB (≈ 10,09 MiB), 1411,2 kbit/s.
+:mistake: MB in Prüfungen sind 1.000.000 Bytes; MiB sind 1.048.576 Bytes. Beides wird gezeigt.
+
+## graph-theory | Graphentheorie
+:what: Ein Graph aus Kanten, einer Matrix oder einer Liste: seine Arten mit Begründung (einfach, vollständig, bipartit, Euler, Hamilton, Baum, kreisfrei), die vier Darstellungen, Potenzen der Adjazenzmatrix und kürzeste Wege Schritt für Schritt (Dijkstra).
+:step: Öffnen Sie [[Graph theory]] und schreiben Sie die Kanten, eine pro Zeile: `A - B 4` (ungerichtet), `A → B` (gerichtet).
+:step: Lesen Sie die Arten und Gründe; [[Kinds and why]] hat ein ▶, um einen Weg, einen Kreis oder die Farben zu zeigen.
+:step: Für einen kürzesten Weg wählen Sie Von und Nach und drücken ▶, um jeden Schritt von Dijkstra zu sehen.
+:example: Beispiel aus der Arbeit „Reihenfolge von Aufgaben“: spec → design → build, design → test_plan, build → test, test_plan → test, test → release hat keinen Kreis: die Reihenfolge spec → design → build → test_plan → test → release.
+:tip: Beispiel aus der Arbeit „Bildschirme“: Die Bildschirme einer App als gerichteter Graph zeigen, welche vom ersten Bildschirm nicht erreichbar sind und welche im Kreis laufen.
+:mistake: Dijkstra braucht Gewichte von 0 oder mehr; bei negativen Gewichten nehmen Sie Bellman–Ford in [[Algorithms and data structures]].
+
+## pert | PERT: der kritische Pfad
+:what: Der kritische Pfad von Aufgaben in Arbeitstagen: früheste und späteste Anfänge, Puffer, das Netz und ein Gantt-Diagramm mit Daten.
+:step: Öffnen Sie [[PERT: the critical path on working days]] und schreiben Sie die Aufgaben, eine pro Zeile: die Aufgabe, ihre Tage und worauf sie wartet.
+:step: Wählen Sie das Anfangsdatum, die Arbeitstage und die Feiertage.
+:example: Das kleine Projekt (spec 3, design 5, build 8, test_plan 2, test 4, manual 3, release 1 Tage) dauert 21 Arbeitstage; der kritische Pfad ist spec → design → build → test → release. Begonnen am Montag, 7. Dezember 2026, Mo–Fr, endet es am Montag, 4. Januar 2027.
+:tip: Drei Zeiten für eine Aufgabe (optimistisch, wahrscheinlich, pessimistisch) ergeben ihre erwartete Dauer und die Wahrscheinlichkeit, bis zu einem Datum fertig zu sein.
+:mistake: Eine Aufgabe auf dem kritischen Pfad hat keinen Puffer: Ein Tag Verzug dort verzögert das ganze Projekt um einen Tag.
+
+## pda | Kellerautomaten
+:what: Automaten mit einem Keller: die Regeln, ein Lauf mit dem Keller Schritt für Schritt gezeichnet, Akzeptanz durch einen Zustand oder den leeren Keller, deterministisch oder nicht.
+:step: Öffnen Sie [[Pushdown automata (PDA)]] und schreiben Sie die Regeln: `q0, a, Z → q1, AZ` (ε: nichts gelesen oder gekellert).
+:step: Geben Sie die Eingabe ein und drücken Sie ▶.
+:example: Das Beispiel aⁿbⁿ akzeptiert aaabbb in 7 Schritten.
+:mistake: Was gekellert wird, wird von oben geschrieben: AZ legt A auf Z.
+
+## turing | Turingmaschinen
+:what: Eine Turingmaschine aus ihren Regeln, Schritt für Schritt auf einem Band mit gezeichnetem Kopf.
+:step: Öffnen Sie [[Turing machines]] und schreiben Sie die Regeln: `q0, 1 → q1, 0, R` (_ ist das Leerzeichen).
+:step: Geben Sie das Band ein und drücken Sie ▶.
+:example: „Binär +1“ macht aus 1011 in 8 Schritten 1100.
+:mistake: Die Maschine hält in einem akzeptierenden oder ablehnenden Zustand oder wenn keine Regel passt; setzen Sie die Höchstzahl der Schritte für eine Maschine, die vielleicht nicht hält.
+
+## numrep | Zahlendarstellung und Fehler
+:what: Basen 2 bis 36 mit periodischen Brüchen, Komplemente, IEEE 754, gezonte und gepackte Dezimalzahlen, Fehler der Gleitkommazahlen sowie absolute und relative Fehler.
+:step: Öffnen Sie [[Number representation and errors]] und wählen Sie einen Modus.
+:example: 0,1 zur Basis 2 ist 0,0(0011) (periodisch); −5 in 8 Bit ist 1111 1011 (Zweierkomplement, 0xFB); 0,1 in einfacher Genauigkeit ist 0x3DCCCCCD.
+:tip: „Fehler der Gleitkommazahlen“ vergleicht den exakten Wert mit doppelter und einfacher Genauigkeit: √1000001 − √1000000 verliert durch Auslöschung Stellen (einfache Genauigkeit liegt schon 2 % daneben), und das Beispiel „Bessere Form“ behält sie.
+:mistake: Ein Bruch endet zur Basis 2 nur, wenn sein Nenner eine Zweierpotenz ist: 0,1 nicht.
+
+## circuit | Prädikatenlogik und Schaltungen
+:what: ∀ und ∃ über einem Bereich, Gatter, eine aus einem Ausdruck gezeichnete Schaltung, Addierer und Flipflops.
+:step: Öffnen Sie [[Predicate logic and logic circuits]] und wählen Sie einen Modus.
+:example: ∀x (x² ≥ x) über {1..10} ist wahr; 1011 + 0110 im Addierer ergibt 10001 (= 17).
+:mistake: ∀x ∃y und ∃y ∀x sind verschieden: Die Reihenfolge der Quantoren zählt.
+
+## coding | Informationstheorie und Codes
+:what: Entropie, Huffman-Codes, Lauflängen, Parität, Hamming (7,4), CRC, Prüfsummen und Prüfziffern.
+:step: Öffnen Sie [[Information theory and codes]] und wählen Sie einen Modus.
+:example: A 0,5, B 0,25, C 0,125, D 0,125 hat die Entropie 1,75 bit; Hamming (7,4) von 1011 ist 0110011; die CRC von 11010011101100 mit x³ + x + 1 ist 100.
+:tip: „Prüfziffern“ berechnet die Ziffer einer EAN (JAN), ISBN oder Luhn-Zahl, oder mit eigenen Gewichten und eigenem Modul.
+
+## syntax | Formale Sprachen und Syntax
+:what: Infix in umgekehrte polnische Notation (RPN) und polnische Notation mit dem Stapel, Syntaxbäume und ihre Reihenfolgen, BNF-Ableitungen und Tests regulärer Ausdrücke.
+:step: Öffnen Sie [[Formal languages and syntax]] und wählen Sie einen Modus.
+:example: (A + B) × (C − D) in RPN ist A B + C D − ×.
+:mistake: ^ wird von rechts gerechnet: 2 ^ 3 ^ 2 ist 2 ^ (3 ^ 2).
+
+## algo | Algorithmen und Datenstrukturen
+:what: Sortieren (7 Verfahren, Schritt für Schritt), Suchen, Hashing, Stapel und Warteschlangen, binäre Suchbäume, Heaps, B-Bäume, Rekursion, O( ) und Zeit, Rucksack und LCS mit DP, Greedy, minimale Spannbäume und Bellman–Ford.
+:step: Öffnen Sie [[Algorithms and data structures]] und wählen Sie einen Modus.
+:example: 5 3 8 1 9 2 7 4 6 mit Bubblesort sortiert: 30 Vergleiche und 17 Vertauschungen; 42 mit binärer Suche an Stelle 7 nach 4 Blicken gefunden.
+:tip: „O( ) und Zeit“ zeigt, wie lange n = 1000 in jeder Ordnung bei 10⁹ Schritten pro Sekunde dauert.
+
+## prob-more | Wahrscheinlichkeit und Statistik (mehr)
+:what: Bayes, Erwartungswerte, Markow-Ketten, z- und t-Tests, χ²-Tests, Korrelation, Glättung, x̄-R-Regelkarten, OC-Kurven und Monte Carlo.
+:step: Öffnen Sie [[Probability and statistics (more)]] und wählen Sie einen Modus.
+:example: Ein Test mit 1 % Kranken, 90 % erkannt und 5 % Fehlalarmen: P(krank | positiv) ≈ 15,38 %.
+:mistake: Ein p-Wert ist nicht die Wahrscheinlichkeit, dass die Hypothese stimmt; „nicht abgelehnt“ beweist sie nicht.
+
+## linalg | Lineare Algebra und Numerik
+:what: Gauß-Jordan-Verfahren mit Brüchen, Determinanten und Inverse, Eigenwerte, Kosinus-Ähnlichkeit, Bisektion und Newton-Verfahren, Interpolation, Euler-Verfahren sowie Trapez- und Simpsonregel.
+:step: Öffnen Sie [[Linear algebra and numerical analysis]] und wählen Sie einen Modus.
+:example: ∫₀¹ e^(−x²) dx mit 4 Intervallen: Trapez ≈ 0,742984, Simpson ≈ 0,746855.
+
+## sysperf | Warteschlangen, Zuverlässigkeit, Leistung und Netze
+:what: M/M/1- und Erlang-Warteschlangen, Verfügbarkeit in Reihe und parallel, MTBF und MTTR, CPI und MIPS, Zugriffszeiten von Cache und Platte, RAID, Übertragungszeiten, Leitungsauslastung, IPv4-Subnetze und die Größe von Bildern und Videos.
+:step: Öffnen Sie [[Queues, reliability, performance and networks]] und wählen Sie einen Modus. Werte dürfen Einheiten haben: 6/h, 6 min, 100 Mbps.
+:example: 6 Ankünfte pro Stunde und 6 Minuten Bedienzeit: Wq = 9 min (ρ = 0,6); 192.168.10.77/26 liegt in 192.168.10.64/26 mit 62 Hosts.
+:tip: Verfügbarkeit: `0.9 (0.8 | 0.8) 0.95` ist ein Gerät mit 0,9, zwei mit 0,8 parallel und eines mit 0,95 in Reihe: 0,8208.
+
+## mgmt | OR, Projekte und Rechnungswesen
+:what: Lineare Optimierung, Nullsummenspiele, Entscheidungen unter Unsicherheit, Entscheidungsbäume, Bestellmengen, ABC-Analyse, Dreipunktschätzung, EVM, Function Points, COCOMO, Gewinnschwelle, Abschreibung, Kapitalwert und interner Zinsfuß sowie Kennzahlen.
+:step: Öffnen Sie [[OR, projects and accounting]] und wählen Sie einen Modus.
+:example: Umsatz 5000, variable Kosten 3000, Fixkosten 1500: Gewinnschwelle 3750; max 3x + 2y mit x + y ≤ 4, x + 3y ≤ 6, 2x + y ≤ 7: 11 bei x = 3, y = 1.
+:tip: Dreipunktschätzung, EVM, Abschreibung und Function Points werden gezeichnet: Ziehen Sie den Termin auf der Normalverteilung, um die Wahrscheinlichkeit zu ändern.
+:mistake: Die Abschreibung folgt den allgemeinen Formeln der linearen und degressiven Abschreibung; die Regeln des Steuerrechts eines Landes sind nicht eingebaut.
+
+## ntheory | Zahlentheorie und Kryptographie
+:what: Modulare Arithmetik, Kongruenzen und der chinesische Restsatz, euklidischer Algorithmus, Primzahlen und Faktoren, ein Sieb, Potenz mod n, kleines RSA, Diffie–Hellman und die Ideen des Hashings.
+:step: Öffnen Sie [[Number theory and cryptography]] und wählen Sie einen Modus.
+:example: ggT(252, 198) = 18 = 4 × 252 − 5 × 198; x ≡ 1 (mod 4), x ≡ 2 (mod 5), x ≡ 3 (mod 9) ergibt x ≡ 57 (mod 180).
+:mistake: Der Primzahltest großer Zahlen sagt „wahrscheinlich prim“ oberhalb der Größe, bis zu der er sicher ist; das Zerlegen großer Zahlen hält nach einer Zeitgrenze an.
+
+## ml | KI und maschinelles Lernen
+:what: Konfusionsmatrizen, ROC und AUC, Regressionsfehler, Skalierung, k-Means, Gradientenabstieg, Perzeptrons, Kreuzvalidierung, Aktivierungen und Softmax, Entropie und Gini.
+:step: Öffnen Sie [[AI and machine learning]] und wählen Sie einen Modus.
+:example: Ein Spamfilter mit 42 erkannten Spams, 8 übersehenen, 6 Fehlalarmen und 144 normalen: F1 = 6/7 ≈ 0,857 (Präzision 0,875, Recall 0,84).
+:mistake: Bei einer seltenen Klasse täuscht die Genauigkeit: Sehen Sie auf Präzision und Recall.
+
+## prac | Praktische IT-Rechnungen
+:what: Rechnungen der täglichen IT-Arbeit: IPv4 aufteilen (VLSM), zusammenfassen und zuordnen, IPv6, KB und KiB, Sicherungszeit, SLA und Ausfallzeit, benötigte Server (M/M/c), Text als Bytes und Bytes als Text, CRC-32 und SHA, UNIX-Zeit, chmod und umask, Bitmasken und Farbkontrast.
+:step: Öffnen Sie [[Practical IT calculations]] und wählen Sie einen Modus.
+:example: 10.20.0.0/22 nach Hosts aufgeteilt (Tokyo 400, Osaka 200, Lab 50, eine WAN-Verbindung 2): 4 Subnetze mit 836 Adressen; 99,95 % Verfügbarkeit sind 4 h 22 min 48 s Ausfall im Jahr.
+:tip: Viele Zeilen lassen sich auf einmal eingeben (Adressen, Zeiten, Texte), und die Tabellen lassen sich kopieren oder speichern.
+:mistake: Shift_JIS hat mehrere Varianten; die gezeigten Bytes sind die des WHATWG-Kodierers, den Browser verwenden.
+
+## testd | Testentwurf
+:what: Äquivalenzklassen und Grenzwerte, Entscheidungstabellen (fehlende und widersprüchliche Regeln), paarweise Tests und die Überdeckung einer Entscheidung (MC/DC).
+:step: Öffnen Sie [[Test design]] und wählen Sie einen Modus.
+:example: Alter in vier Klassen (Kind 0–12, Jugend 13–17, Erwachsen 18–64, Senior 65–120): 16 Testwerte für 6 Klassen und 5 Grenzen; 4 Parameter mit 72 Kombinationen brauchen 13 paarweise Tests.
+:tip: Entscheidungstabellen sagen, welche Kombinationen von Bedingungen keine Regel haben und welche Regeln sich widersprechen.
+
+## emb | Eingebettete Systeme, Regelung und Signale
+:what: Q-Format, Ganzzahlüberlauf, A/D- und D/A-Wandler, dB und dBm, Baudratenfehler, Timer-Vorteiler, DFT, gleitender Mittelwert und IIR-Filter, Abtastung und Aliasing sowie die Antwort eines PID-Reglers.
+:step: Öffnen Sie [[Embedded, control and signals]] und wählen Sie einen Modus.
+:example: 16 MHz und 115200 Baud: ein Fehler von −3,549 % (zu groß); ein 1-kHz-Timer bei 16 MHz: Vorteiler 64, N = 250.
+:mistake: Die PID-Antwort wird simuliert (eine Strecke erster Ordnung mit Totzeit, Schritte von 10 ms); eine echte Strecke weicht ab.
+
+## gfx | Grafik und Spiele
+:what: 2D- und 3D-Transformationen in homogenen Koordinaten, Vektoren, Punkte und Geraden, lerp, Bézierkurven und Quaternionen.
+:step: Öffnen Sie [[Graphics and games]] und wählen Sie einen Modus.
+:example: Um (2, 1) verschieben, dann um 90° drehen: (0, 0) geht nach (−1, 2); der Winkel zwischen (1, 2, 3) und (4, 5, 6) ist ≈ 12,93°.
+:mistake: Die Reihenfolge der Operationen zählt: Drehen dann Verschieben ist nicht Verschieben dann Drehen.
+
+## it-input | Mengen und Logik im Eingabefeld
+:what: Auf dem Hauptbildschirm werden Mengen und Logik im Eingabefeld als Mengen oder Logik berechnet.
+:step: Tippen Sie `{1, 2, 3} ∪ {3, 4}`: {1, 2, 3, 4} erscheint vor [[!=]]. Über dem Feld erscheint ein Band der Zeichen (∪ ∩ − Δ { }).
+:step: Drücken Sie [[!=]]: Die Zeile im Verlauf hat ein kleines Venn-Diagramm; ein Tippen darauf öffnet [[Sets and Venn diagrams]] mit denselben Mengen.
+:example: `A = {1, 2, 3}` behält die Menge A; danach ist `A ∩ {2, 3, 4}` gleich {2, 3}. `p → q` ist in 3 von 4 Zeilen wahr.
+:mistake: In { } trennt „,“ immer die Elemente, auch mit dem Dezimalkomma: {1,5} ist die Menge aus 1 und 5, nicht eins Komma fünf.
+
+# cad | CAD-Zeichnungen und -Modelle
+:pro: Einmal kostenlos testbar.
+:what: Öffnet Zeichnungen (DXF, SVG) und Modelle (STL, OBJ, PLY, STEP, IGES) auf dem Telefon: Ebenen und Einheiten, Modelle in 3D gedreht und geschnitten, und das Messen von Abständen, Durchmessern, Flächen, Winkeln, Volumen und Gewicht.
+:note: Die Werte werden an der Datei gemessen, wie sie gezeichnet ist. Prüfen Sie wichtige Maße an der ursprünglichen Zeichnung.
+
+## cad-open | Eine Datei öffnen
+:step: Öffnen Sie [[CAD drawings and models]] unter [[Tools]].
+:step: Drücken Sie [[Open a file…]] und wählen Sie die Datei in der Dateiauswahl von Android (bis 64 MB). Oder tippen Sie ein Muster unter „Beispiel:“ an.
+:step: Eine Zeichnung erscheint auf dem Bildschirm; ein Modell öffnet sich in der 3D-Ansicht.
+:tip: Die Datei wird nur auf dem Telefon gelesen, nur im Speicher gehalten, solange das Werkzeug sie zeigt, und nirgendwohin gesendet.
+:mistake: DWG kann nicht gelesen werden: Speichern Sie es zuerst in Ihrem CAD-Programm als DXF.
+
+## cad-2d | Zeichnungen: Ebenen und Einheiten
+:what: Eine DXF- oder SVG-Zeichnung mit Linien, Kreisen, Bögen, Polylinien, Splines, Texten, Bemaßungen und Blöcken.
+:step: Verschieben Sie die Zeichnung mit einem Finger, zoomen Sie mit zwei, und tippen Sie zweimal (oder [[See all]]), um alles zu sehen.
+:step: Die Chips von [[Layers]] schalten jede Ebene aus und ein.
+:step: Die Einheiten kommen aus der Datei ($INSUNITS einer DXF, die Größe einer SVG); hat die Datei keine, wird mm angenommen, und andere Einheiten lassen sich wählen.
+:example: Die Musterplatte (DXF) ist in mm, mit 4 Ebenen, einem 2 × 2 wiederholten Block, einer abgerundeten Ecke und einem Text mit ⌀.
+
+## cad-3d | Modelle in 3D: drehen und schneiden
+:what: STL-, OBJ- und PLY-Modelle (und STEP, IGES) in der 3D-Ansicht, mit den Fingern gedreht und gezoomt, mit einem Schnitt entlang x, y oder z.
+:step: Drehen Sie das Modell mit einem Finger und zoomen Sie mit zwei.
+:step: Schalten Sie [[Section]] unter der Ansicht ein, wählen Sie x, y oder z und verschieben Sie den Regler: Die Schnittfläche erscheint mit Fläche und Umfang.
+:step: [[← Back to the file]] führt zurück zum Werkzeug.
+:tip: Ein sehr großes Modell wird mit weniger Dreiecken gezeichnet (höchstens 40.000, beim Drehen 12.000) und an allen gemessen.
+
+## cad-measure | Messen
+:what: Die Chips wählen, was gemessen wird: in einer Zeichnung der Abstand (an Enden, Mitten und Zentren gefangen), ein Kreis oder Bogen, ein Winkel, eine Fläche und ein Punkt; an einem Modell der Abstand zwischen Eckpunkten, eine Kante, eine Fläche, ein Winkel und ein Punkt.
+:step: Wählen Sie einen Chip und tippen Sie die Punkte, die Kante oder die Fläche an.
+:step: Die Werte erscheinen unter der Ansicht; ein Tippen auf einen Wert legt seinen Ausdruck ins Eingabefeld, behält ihn im Verlauf oder kopiert ihn.
+:step: Jeder Wert kommt in die Tabelle, die sich kopieren ([[Copy as a table]]), als Tabelle in die Notizen legen oder als CSV speichern lässt (QCalc Pro).
+:example: An der STEP-Musterplatte ein Tippen auf die Wand des großen Lochs: Durchmesser 22 mm, Tiefe 10 mm, Fläche 2π × 11 × 10 = 220π ≈ 691,15 mm².
+:mistake: An einem Netz (STL, OBJ, PLY) besteht ein rundes Loch aus geraden Stücken: Sein Durchmesser ist der des Kreises durch seine Ecken, nahe am wirklichen.
+
+## cad-values | Werte eines Modells
+:what: Breite, Tiefe und Höhe, Oberfläche, Löcher, Volumen, Schwerpunkt und Gewicht mit einem Material.
+:step: Lesen Sie die Werte unter der Ansicht oder im Werkzeug.
+:step: Wählen Sie das Material (oder geben Sie eine andere Dichte in g/cm³ ein) für das Gewicht.
+:example: Das STL-Musterteil: sein Volumen aus allen Dreiecken und sein Gewicht in Aluminium (2,70 g/cm³).
+:mistake: Volumen, Schwerpunkt und Gewicht brauchen eine geschlossene Form (ohne Lücken). Ein offenes Netz sagt es.
+
+## step | STEP und IGES
+:what: STEP- und IGES-Dateien werden mit occt-import-js (Open CASCADE Technology, GNU LGPL 2.1) gelesen, das nur beim Öffnen einer solchen Datei geladen wird. Ihre Flächen und Kanten sind bekannt: Ebenen und Zylinder, Löcher nach Durchmesser, Kanten als Linien, Kreise und Bögen.
+:step: Öffnen Sie eine Datei .step, .stp, .iges oder .igs (beim ersten Mal dauert das Vorbereiten des Lesers einige Sekunden).
+:step: [[Face]] misst eine Fläche: ihren Inhalt, bei einem Loch Durchmesser und Tiefe; [[Edge]] misst eine Kante: die Länge einer geraden, den Durchmesser eines Kreises.
+:example: Die STEP-Musterplatte 80 × 50 × 10 mm: 11 Flächen, 22 Kanten, Löcher ⌀8,6 × 4 und ⌀22, die obere Fläche 4000 − π(4 × 4,3² + 11²) mm², exakt.
+:tip: Die Maße werden in mm aus den Einheiten der Datei gelesen.
+
+## cad-trial | Die kostenlose Testversion und QCalc Pro
+:what: Das CAD-Werkzeug ist eine Funktion von QCalc Pro. Ohne Pro lässt es sich einmal testen: Das Werkzeug zeigt eine Zeile zur einmaligen kostenlosen Testversion, und die Testversion endet, wenn das Werkzeug geschlossen wird.
+:tip: Das Speichern der Tabelle als CSV und das Einfügen als Tabelle in die Notizen sind auch in der Testversion Funktionen von QCalc Pro.
+
+# ar | AR-Messung (Kamera)
+:what: Misst mit der Kamera auf einem Telefon, das ARCore unterstützt: den Abstand zweier Punkte, eine Höhe, eine Bodenfläche und eine Kiste mit Breite, Tiefe und Höhe, Volumen und Gewicht. Richten Sie den Ring in der Mitte des Bildschirms auf einen Punkt und tippen Sie +.
+:note: AR-Werte sind ungefähr (≈): Fehler von einigen cm sind üblich, größer bei einfarbigen, glänzenden oder dunklen Flächen, bei wenig Licht und in großer Entfernung. Prüfen Sie wichtige Maße mit einem Maßband.
+
+## ar-start | Bevor Sie anfangen
+- Das Telefon muss ARCore unterstützen. Ist Google Play Services for AR (kostenlos, von Google) nicht installiert, bietet Google Play beim Start die Installation an.
+- Die Kamera wird beim ersten Start der Messung erfragt und nur verwendet, solange der AR-Bildschirm offen ist. QCalc speichert und sendet die Bilder nicht.
+- Die AR-Messung läuft mit Google Play Services for AR (ARCore), das von Google bereitgestellt wird und der Google-Datenschutzerklärung unterliegt; Google kann dabei Informationen über das Gerät und die Nutzung von ARCore erheben ([Über diese App und Datenschutz](#about)).
+- Auf einem Telefon ohne ARCore sagt das Werkzeug es; kleine Dinge lassen sich mit dem [Lineal auf dem Bildschirm](#ruler) messen.
+:step: Öffnen Sie [[AR measuring (camera)]] unter [[Tools]].
+:step: Wählen Sie, was gemessen wird, und die Einheiten (metrisch oder imperial), und drücken Sie [[Start measuring]].
+:step: Bewegen Sie das Telefon langsam, bis es den Boden und die Flächen findet; folgen Sie dann der Zeile oben auf dem Bildschirm.
+:step: Tippen Sie ✓, um die Werte zu verwenden: Sie kommen ins Werkzeug zurück.
+
+## ar-dist | Abstand zweier Punkte
+:step: Richten Sie den Ring auf den ersten Punkt und tippen Sie +, dann auf den zweiten Punkt und tippen Sie +.
+:step: Der Abstand, der horizontale Abstand und der Höhenunterschied erscheinen.
+:example: Zwei Ecken eines Tisches etwa 1,2 m auseinander: „≈ 1,23 m“ mit „↔ 1,20 m ↕ 29 cm“.
+
+## ar-height | Höhe
+:step: Richten Sie den Ring auf das untere Ende, wo es auf dem Boden steht, und tippen Sie +.
+:step: Heben Sie das Telefon an: Von diesem Punkt geht eine Linie nach oben. Richten Sie ihn auf die Oberkante und tippen Sie +.
+:tip: Die Oberkante muss keine Fläche sein: Die Höhe ist dort, wo die Linie durch die Bildschirmmitte der senkrechten Linie am nächsten kommt.
+
+## ar-area | Bodenfläche
+:step: Tippen Sie an jeder Ecke des Bodens der Reihe nach rundherum +.
+:step: Tippen Sie ✓, wenn alle Ecken drin sind (3 oder mehr): die Fläche von oben gesehen, der Umfang und die Zahl der Ecken.
+:example: Ein Raum 4 × 3 m mit einer abgeschnittenen Ecke 0,5 × 0,5 m: ≈ 11,9 m², Umfang ≈ 13,71 m, 5 Ecken.
+:mistake: Die Ecken müssen der Reihe nach um den Boden gehen; sich kreuzende Seiten werden gemeldet, und ↶ nimmt den letzten Punkt zurück.
+
+## ar-box | Kiste: Volumen und Gewicht
+:step: Tippen Sie + an einer unteren Ecke, dann an der nächsten unteren Ecke (die Breite).
+:step: Tippen Sie + an der hinteren Kante der Unterseite (die Tiefe).
+:step: Heben Sie das Telefon an und tippen Sie + an der Oberkante (die Höhe).
+:step: Wählen Sie im Werkzeug das Material: Volumen und Gewicht werden aus den gerundeten Maßen berechnet.
+:example: 62 × 41 × 35 cm: ≈ 89,0 L; als Holz (0,5 g/cm³) ≈ 44,5 kg.
+:mistake: Das Gewicht ist das eines massiven Blocks aus dem Material; eine Kiste mit Luft oder anderem darin wiegt weniger.
+
+## ar-accuracy | Genauigkeit und Tipps
+- Längen werden auf den Zentimeter (oder Zoll) gezeigt, Flächen, Volumen und Gewichte mit 3 Stellen, immer mit ≈.
+- Gutes Licht, Flächen mit etwas Muster und ein Abstand von etwa 0,5 bis 3 m helfen.
+- Ein Tippen auf einen Wert im Werkzeug legt seinen Ausdruck ins Eingabefeld, behält ihn im Verlauf (mit der Notiz „AR: …“) oder kopiert ihn; [[Copy all]] kopiert alle Werte.
+
 # setup | Einstellungen, Sprache, Widget
 
 ## settings | Einstellungen
@@ -958,7 +1293,7 @@ Numerische Integration (Flächen, Längen und Volumen im Graphen) ist auf etwa 2
 :tip: Rechner, Formulare und Notizen verwenden [[Precision (significant digits)]] in den [[Settings]].
 
 ## language | Sprache
-:what: Die App gibt es auf English, 日本語, Español, Deutsch, Français, 한국어 und 繁體中文.
+:what: Die App gibt es auf English, 日本語, Español, Deutsch, Français, 한국어, 繁體中文, Italiano, Português (Brasil) und Bahasa Indonesia, und diese Anleitung in denselben zehn Sprachen.
 :step: Wählen Sie [[Language]] in ☰.
 :step: Wählen Sie eine Sprache: Die App öffnet sich darin neu, mit Verlauf und dem gerade getippten Ausdruck.
 :step: [[Same as device]] folgt wieder der Sprache des Telefons.
@@ -995,7 +1330,7 @@ Ist die Sicherung des Handys eingeschaltet, werden die Daten von QCalc (Verlauf,
 - [[Rate on Google Play]] öffnet die Seite von QCalc bei Google Play; dort kannst du Sterne vergeben und eine Rezension schreiben.
 - [[Tell someone about QCalc]] teilt die Adresse von QCalc bei Google Play.
 - [[Send a bug report or an idea]] öffnet einen Entwurf in der Mail-App, nur mit Version, Gerät und Sprache; ob du ihn sendest, entscheidest du.
-- QCalc sammelt keine persönlichen Daten und sendet nichts.
+- QCalc selbst sammelt keine persönlichen Daten und sendet nichts. Nur wenn Sie die AR-Messung verwenden, verarbeitet Google Play Services for AR (ARCore), bereitgestellt von Google, Daten nach der Google-Datenschutzerklärung ([Bevor Sie anfangen](#ar-start)).
 - Das Internet wird nur für die Wechselkurse genutzt.
 - Die Rechenmaschine steht unter der GNU GPL v2 oder später ([[Open source licenses]]).
 
@@ -1007,6 +1342,7 @@ Ist die Sicherung des Handys eingeschaltet, werden die Daten von QCalc (Verlauf,
 - Solange die Probe offen ist, sagen das Fenster von QCalc Pro und das Blatt einer gesperrten Funktion, dass die 3D-Graphen einmal kostenlos ausprobiert werden können.
 - Auch die Lernwerkzeuge sind kostenlos: Lernen, der Rechenweg, die Übungsaufgaben, die Physikformeln, Lernen durch Bewegen und das Prüfen mit Einheiten ([Lernen: Mathematik und Physik](#study)).
 - Das Design [[Standard]] ist kostenlos, und die Muster der anderen Designs sind in den Einstellungen zu sehen ([Designs](#themes)).
+- Die Werkzeuge für IT und Informatik, Lineal und Winkelmesser auf dem Bildschirm, das Messen in den Graphen und die AR-Messung sind kostenlos ([IT und Informatik](#it), [AR-Messung](#ar)).
 
 ## pro-features | Was QCalc Pro hinzufügt
 :what: Ein Kauf schaltet alle Pro-Funktionen frei, auch die späterer Updates. Kein Abo, keine Werbung.
@@ -1031,6 +1367,7 @@ Ist die Sicherung des Handys eingeschaltet, werden die Daten von QCalc (Verlauf,
 | Mehr als 1000 signifikante Stellen (bis 200000) | [Das Ergebnis lesen](#results) |
 | Eigene Physikformeln, in der Liste gespeichert | [Physikformeln](#physics) |
 | Übungsblätter für eine Klasse (Drucken, PDF) | [Übungsaufgaben](#practice) |
+| CAD-Zeichnungen und -Modelle (einmal kostenlos testbar) | [CAD-Zeichnungen und -Modelle](#cad) |
 :tip: [[How to use ›]] in einer Zeile der Pro-Funktionen öffnet den Abschnitt dieser Anleitung.
 
 ## pro-buy | Kaufen und wiederherstellen
@@ -1048,6 +1385,8 @@ Der Preis wird im Kaufbildschirm von Google Play angezeigt.
 - **Die Wechselkurse sind alt**: Drücken Sie [[Update exchange rates now]] (mit Internet).
 - **Die obere Tastenreihe fehlt**: Bei großer Schrift ist sie ausgeblendet; ⌨ am rechten Ende der Reiter zeigt sie.
 - **Der 3D-Graph öffnet sich nicht**: Der 3D-Graph ist eine Funktion von QCalc Pro; ohne Pro lässt er sich einmal kostenlos ausprobieren ([QCalc Pro](#pro)).
+- **Das CAD-Werkzeug öffnet sich nicht**: Es ist eine Funktion von QCalc Pro; ohne Pro lässt es sich einmal kostenlos testen ([Die kostenlose Testversion](#cad-trial)).
+- **Die AR-Messung startet nicht**: Das Telefon muss ARCore unterstützen, und die Kamera muss erlaubt sein (Android-Einstellungen → Apps → QCalc → Berechtigungen) ([Bevor Sie anfangen](#ar-start)).
 - **Nach der Neuinstallation ist der Verlauf weg**: Die Sicherung des Handys holt ihn nicht immer zurück. Mit einer exportierten Datei holt [[Read data…]] ihn zurück ([Ihre Daten sichern](#backup)).
 
 ## errors | Fehlermeldungen und ihre Behebung
@@ -1071,6 +1410,7 @@ Der Preis wird im Kaufbildschirm von Google Play angezeigt.
 - Die Steuersätze sind die üblichen Sätze vom November 2026 und können im Feld geändert werden.
 - Wechselkurse sind die geladenen, nicht die Kurse eines echten Geschäfts.
 - Die Werkzeuge für Geld oder Sicherheit zeigen unter den Ergebnissen eine Hinweiszeile.
+- AR-Messungen sind ungefähr, und die Werte des CAD-Werkzeugs werden an der Datei gemessen, wie sie gezeichnet ist.
 
 # glossary | Glossar
 | Wort | Bedeutung |
@@ -1085,3 +1425,6 @@ Der Preis wird im Kaufbildschirm von Google Play angezeigt.
 | STL | Ein Dateiformat für Körper für 3D-Drucker |
 | CSV | Eine Tabelle in einer Textdatei, die Tabellenkalkulationen öffnen |
 | QCalc Pro | Die Funktionen für die Arbeit, freigeschaltet mit einem Kauf |
+| DXF, STEP, IGES | Dateiformate von Zeichnungen und Modellen aus CAD-Programmen |
+| Netz (Mesh) | Eine Fläche aus kleinen ebenen Dreiecken (STL, OBJ, PLY) |
+| ARCore | Software von Google, mit der ein Telefon mit der Kamera messen kann (AR) |
