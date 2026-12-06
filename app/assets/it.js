@@ -517,7 +517,7 @@
       ['v', 'Verilog', vText]
     ];
   }
-  QIT._.sets = { setParse, setEval, setDefs, setText, setShow, setRegion, setPointwise, setNames, setCode, mkSet, parseElems };
+  window.QIT._.sets = { setParse, setEval, setDefs, setText, setShow, setRegion, setPointwise, setNames, setCode, mkSet, parseElems };
   tools.sets = function () {
     const p = toolPanel('sets', T('Sets and Venn diagrams', '集合とベン図'), (p) => {
       const sv = kept('sets') || {};
@@ -778,7 +778,7 @@
     for (let k = 0; k < w; k++) out += at(tree, k);
     return { w, out, bits };
   }
-  QIT._.logic = { logParse, logEval, logTable, logVars, logShow, logCode, logBits, sortVars };
+  window.QIT._.logic = { logParse, logEval, logTable, logVars, logShow, logCode, logBits, sortVars };
   tools.logic = function () {
     const p = toolPanel('logic', T('Logic and truth tables', '論理と真理値表'), (p) => {
       const sv = kept('logic') || {};
@@ -1032,7 +1032,7 @@
     });
     return s;
   }
-  QIT._.simp = { qm, impTree, sumTree, mintermsOf, simpSteps };
+  window.QIT._.simp = { qm, impTree, sumTree, mintermsOf, simpSteps };
   tools.simplify = function () {
     const p = toolPanel('simplify', T('Simplifying logic: Karnaugh map', '論理式の簡略化：カルノー図'), (p) => {
       const sv = kept('simplify') || {};
@@ -1265,7 +1265,7 @@
       ['v', 'Verilog', '// the states: ' + A0.K.map((q, i) => i + ' = ' + q).join(', ') + '; the input: ' + A0.S.map((a, j) => j + ' = ' + a).join(', ') + '\nmodule fsm(input clk, input rst, input [' + (sb - 1) + ':0] in, output acc);\n  reg [' + (bits - 1) + ':0] state;\n  always @(posedge clk) begin\n    if (rst) state <= ' + bits + "'d" + A0.K.indexOf(A0.q0) + ';\n    else case (state)\n' + vcase + '\n      default: state <= state;\n    endcase\n  end\n  assign acc = ' + (acc.length ? acc.map((q) => '(state == ' + bits + "'d" + A0.K.indexOf(q) + ')').join(' | ') : "1'b0") + ';\nendmodule']
     ];
   }
-  QIT._.auto = { autoParse, autoRun, autoWords, autoNFA, epsClose, autoDef, autoCode };
+  window.QIT._.auto = { autoParse, autoRun, autoWords, autoNFA, epsClose, autoDef, autoCode };
   // the panel of an automaton, shared by the tools of items 4 and 5: the text, the definition, the diagram, the tape
   function autoView(p, A0, o) {
     o = o || {};
@@ -1336,6 +1336,302 @@
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
         [T('1s a multiple of 3', '1 の数が 3 の倍数'), { t: AUTO_EX.three, w: '1011' }], [T('ends with ab (NFA)', 'ab で終わる（NFA）'), { t: AUTO_EX.nfa, w: 'abab' }], ['a*b* (ε)', { t: AUTO_EX.eps, w: 'aab' }]
       ], (v) => { inT.value = v.t; word = v.w; p.autoPos = new Map(); run(); }), rT, msg, out, hint));
+      p.run = run;
+    });
+    p.run();
+    return p;
+  };
+  // ================================================================ 5. conversions: regular expression → NFA → DFA → smallest DFA → regular expression
+  // A regular expression: a symbol, ε, ∅, ( ), | (or), * (0 or more), + (1 or more), ? (0 or 1); a sign as a symbol after \ (\*).
+  // The tree: { t: 'sym', a } { t: 'eps' } { t: 'empty' } { t: 'or', a, b } { t: 'cat', a, b } { t: 'star', a }.
+  const RX_MAX = 300;
+  function rxParse(src) {
+    const s = Array.from(String(src).replace(/\s+/g, ''));
+    if (!s.length) throw SetErr('Type a regular expression', '正規表現を入れてください');
+    if (s.length > RX_MAX) throw SetErr('Up to {0} characters', '{0} 文字までです', RX_MAX);
+    let i = 0;
+    const peek = () => s[i];
+    function alt() { let a = cat(); while (peek() === '|') { i++; a = { t: 'or', a, b: cat() }; } return a; }
+    function cat() {
+      let a = null;
+      while (i < s.length && peek() !== '|' && peek() !== ')') { const b = post(); a = a ? { t: 'cat', a, b } : b; }
+      return a || { t: 'eps' };
+    }
+    function post() {
+      let a = atom();
+      while (peek() === '*' || peek() === '+' || peek() === '?') {
+        const o = s[i++];
+        a = o === '*' ? { t: 'star', a } : o === '+' ? { t: 'cat', a, b: { t: 'star', a } } : { t: 'or', a, b: { t: 'eps' } };
+      }
+      return a;
+    }
+    function atom() {
+      const c = peek();
+      if (c === '(') { i++; const a = alt(); if (peek() !== ')') throw SetErr('A “(” is not closed', '「(」が閉じていません'); i++; return a; }
+      if (c === ')' || c === '*' || c === '+' || c === '?' || c === '|') throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', c);
+      i++;
+      if (c === 'ε') return { t: 'eps' };
+      if (c === '∅') return { t: 'empty' };
+      if (c === '\\') { const d = s[i++]; if (d === undefined) throw SetErr('The expression ends too soon', '式が途中で終わっています'); return { t: 'sym', a: d }; }
+      return { t: 'sym', a: c };
+    }
+    const tree = alt();
+    if (i < s.length) throw SetErr('Not understood from here: {0}', 'ここから読めません：{0}', s[i]);
+    return tree;
+  }
+  const RXP = { or: 1, cat: 2, star: 3, sym: 4, eps: 4, empty: 4 };
+  function rxShow(n, parent) {
+    let t;
+    switch (n.t) {
+      case 'sym': return /[|*+?()\\ε∅]/.test(n.a) ? '\\' + n.a : n.a;
+      case 'eps': return 'ε'; case 'empty': return '∅';
+      case 'or': t = rxShow(n.a, 'or') + '|' + rxShow(n.b, 'or'); break;
+      case 'cat': t = rxShow(n.a, 'cat') + rxShow(n.b, 'cat'); break;
+      case 'star': { const a = rxShow(n.a, 'star'); return (n.a.t === 'sym' || n.a.t === 'eps' || n.a.t === 'empty' || /^\(.*\)$/.test(a) && balancedInner(a) ? a : '(' + a + ')') + '*'; }
+    }
+    return parent && RXP[n.t] < RXP[parent] ? '(' + t + ')' : t;
+  }
+  // a little tidying: ∅ and ε in unions and products, (r*)* = r*, the same branch twice
+  function rxTidy(n) {
+    if (!n) return n;
+    if (n.t === 'or') {
+      const a = rxTidy(n.a), b = rxTidy(n.b);
+      if (a.t === 'empty') return b; if (b.t === 'empty') return a;
+      if (rxShow(a) === rxShow(b)) return a;
+      if (a.t === 'eps' && b.t === 'star' || b.t === 'eps' && a.t === 'star') return a.t === 'star' ? a : b;
+      return { t: 'or', a, b };
+    }
+    if (n.t === 'cat') {
+      const a = rxTidy(n.a), b = rxTidy(n.b);
+      if (a.t === 'empty' || b.t === 'empty') return { t: 'empty' };
+      if (a.t === 'eps') return b; if (b.t === 'eps') return a;
+      return { t: 'cat', a, b };
+    }
+    if (n.t === 'star') {
+      const a = rxTidy(n.a);
+      if (a.t === 'eps' || a.t === 'empty') return { t: 'eps' };
+      if (a.t === 'star') return a;
+      return { t: 'star', a };
+    }
+    return n;
+  }
+  // Thompson's construction: each part an NFA with one start and one end, joined by ε
+  function rxToNFA(tree) {
+    let k = 0;
+    const K = [], d = new Map(), S = new Set();
+    const st = () => { const q = 'q' + k++; K.push(q); d.set(q, new Map()); if (K.length > 400) throw SetErr('The NFA has more than {0} states', 'NFA の状態が {0} 個を超えます', 400); return q; };
+    const add = (p, a, q) => { const m = d.get(p); const l = m.get(a) || []; l.push(q); m.set(a, l); if (a) S.add(a); };
+    const go = (n) => {
+      const i = st(), f = st();
+      switch (n.t) {
+        case 'sym': add(i, n.a, f); break;
+        case 'eps': add(i, '', f); break;
+        case 'empty': break;
+        case 'cat': { const a = go(n.a), b = go(n.b); add(i, '', a[0]); add(a[1], '', b[0]); add(b[1], '', f); break; }
+        case 'or': { const a = go(n.a), b = go(n.b); add(i, '', a[0]); add(i, '', b[0]); add(a[1], '', f); add(b[1], '', f); break; }
+        case 'star': { const a = go(n.a); add(i, '', a[0]); add(i, '', f); add(a[1], '', a[0]); add(a[1], '', f); break; }
+      }
+      return [i, f];
+    };
+    const [q0, qf] = go(tree);
+    return { K, S: Array.from(S).sort(), d, q0, F: new Set([qf]) };
+  }
+  // the subsets: from ε-closure({q₀}); each new set gets a name (A, B, …); ∅ is a state when needed (to make the DFA complete)
+  function subsetDFA(N) {
+    const name = (i) => (i < 26 ? String.fromCharCode(65 + i) : 'S' + i);
+    const key = (set) => Array.from(set).sort((a, b) => N.K.indexOf(a) - N.K.indexOf(b)).join(',');
+    const start = epsClose(N, [N.q0]);
+    const sets = [start], keys = [key(start)], rows = [];
+    for (let i = 0; i < sets.length; i++) {
+      const row = { from: sets[i], to: {} };
+      for (const a of N.S) {
+        const n2 = new Set();
+        for (const q of sets[i]) for (const r of N.d.get(q).get(a) || []) n2.add(r);
+        const c = epsClose(N, n2), kk = key(c);
+        let j = keys.indexOf(kk);
+        if (j < 0) { if (sets.length >= 200) throw SetErr('The DFA has more than {0} states', 'DFA の状態が {0} 個を超えます', 200); sets.push(c); keys.push(kk); j = sets.length - 1; }
+        row.to[a] = j;
+      }
+      rows.push(row);
+    }
+    const K = sets.map((x, i) => (x.size ? name(i) : '∅'));
+    const d = new Map(K.map((q) => [q, new Map()]));
+    rows.forEach((r, i) => { for (const a of N.S) d.get(K[i]).set(a, [K[r.to[a]]]); });
+    const F = new Set(K.filter((q, i) => Array.from(sets[i]).some((x) => N.F.has(x))));
+    return { A: { K, S: N.S.slice(), d, q0: K[0], F }, sets, rows, K, key };
+  }
+  // the smallest DFA: the states reached from q₀, made complete (a dead state), then split into groups until no group splits (Moore)
+  function minimize(D0) {
+    const to = (q, a) => (D0.d.get(q).get(a) || [])[0];
+    const reach = [D0.q0];
+    for (let i = 0; i < reach.length; i++) for (const a of D0.S) { const r = to(reach[i], a); if (r !== undefined && reach.indexOf(r) < 0) reach.push(r); }
+    let dead = null;
+    const T0 = (q, a) => { const r = to(q, a); if (r !== undefined && reach.indexOf(r) >= 0) return r; if (!dead) dead = '∅'; return dead; };
+    const Q = reach.slice();
+    const allTo = new Map(Q.map((q) => [q, D0.S.map((a) => T0(q, a))]));
+    if (dead && Q.indexOf(dead) < 0) { Q.push(dead); allTo.set(dead, D0.S.map(() => dead)); }
+    let block = new Map(Q.map((q) => [q, D0.F.has(q) ? 0 : 1]));
+    const rounds = [new Map(block)];
+    for (let it = 0; it < Q.length + 1; it++) {
+      const sig = new Map(Q.map((q) => [q, block.get(q) + '|' + allTo.get(q).map((r) => block.get(r)).join(',')]));
+      const ids = new Map(), nb = new Map();
+      for (const q of Q) { const k = sig.get(q); if (!ids.has(k)) ids.set(k, ids.size); nb.set(q, ids.get(k)); }
+      const same = new Set(nb.values()).size === new Set(block.values()).size;
+      block = nb;
+      if (same) break;
+      rounds.push(new Map(block));
+    }
+    // the groups as states, named by their states
+    const groups = new Map();
+    for (const q of Q) { const b = block.get(q); if (!groups.has(b)) groups.set(b, []); groups.get(b).push(q); }
+    const nm = (b) => (groups.get(b).length === 1 ? groups.get(b)[0] : '{' + groups.get(b).join(',') + '}');
+    const K = Array.from(groups.keys()).map(nm);
+    const d = new Map(K.map((q) => [q, new Map()]));
+    for (const [b, qs] of groups) D0.S.forEach((a, j) => d.get(nm(b)).set(a, [nm(block.get(allTo.get(qs[0])[j]))]));
+    const F = new Set(Array.from(groups.entries()).filter(([b, qs]) => D0.F.has(qs[0])).map(([b]) => nm(b)));
+    return { A: { K, S: D0.S.slice(), d, q0: nm(block.get(D0.q0)), F }, rounds, Q, unreachable: D0.K.filter((q) => reach.indexOf(q) < 0) };
+  }
+  // the regular expression of an automaton: the states taken away one by one (a new start S and end E with ε), each label a regular expression
+  function autoToRx(A0) {
+    const R = new Map();
+    const key = (p, q) => p + '\u0000' + q;
+    const get = (p, q) => R.get(key(p, q)) || { t: 'empty' };
+    const put = (p, q, r) => { const r2 = rxTidy(r); if (r2.t === 'empty') R.delete(key(p, q)); else R.set(key(p, q), r2); };
+    const orr = (a, b) => rxTidy({ t: 'or', a, b });
+    for (const p of A0.K) for (const [a, l] of A0.d.get(p)) for (const q of l) put(p, q, orr(get(p, q), a === '' ? { t: 'eps' } : { t: 'sym', a }));
+    const SS = '\u0001S', EE = '\u0001E'; // (names no state has: a state may be called S or E)
+    put(SS, A0.q0, { t: 'eps' });
+    for (const f of A0.F) put(f, EE, orr(get(f, EE), { t: 'eps' }));
+    const steps = [];
+    let left = A0.K.slice();
+    while (left.length) {
+      // the state with the fewest arrows first (shorter expressions)
+      left.sort((x, y) => cnt(x) - cnt(y));
+      const k = left.shift();
+      const loop = get(k, k), ins = [SS].concat(left).filter((p) => R.has(key(p, k))), outs = left.concat([EE]).filter((q) => R.has(key(k, q)));
+      for (const p of ins) for (const q of outs) put(p, q, orr(get(p, q), { t: 'cat', a: get(p, k), b: { t: 'cat', a: { t: 'star', a: loop }, b: get(k, q) } }));
+      for (const p of ins) R.delete(key(p, k));
+      for (const q of outs) R.delete(key(k, q));
+      R.delete(key(k, k));
+      steps.push({ q: k, rx: rxShow(get(SS, EE)), n: R.size });
+      if (rxShow(get(SS, EE)).length > 4000) throw SetErr('The expression is too long (more than {0} characters)', '式が長すぎます（{0} 文字を超えます）', 4000);
+    }
+    function cnt(x) { let c = 0; for (const k of R.keys()) { const [p, q] = k.split('\u0000'); if (p === x || q === x) c++; } return c; }
+    return { rx: rxTidy(get(SS, EE)), steps };
+  }
+  // the same language: the two smallest DFAs walked together; the first string that one accepts and the other not (null: the same)
+  function sameLang(A1, A2) {
+    const S = Array.from(new Set(A1.S.concat(A2.S))).sort();
+    const pad = (A0) => ({ K: A0.K, S, d: A0.d, q0: A0.q0, F: A0.F });
+    const B1 = pad(A1), B2 = pad(A2);
+    const start = [epsClose(B1, [B1.q0]), epsClose(B2, [B2.q0])];
+    const k2 = (x) => Array.from(x[0]).sort().join(',') + '|' + Array.from(x[1]).sort().join(',');
+    const seen = new Set([k2(start)]), queue = [{ s: start, w: '' }];
+    while (queue.length) {
+      const { s: cur, w } = queue.shift();
+      const a1 = Array.from(cur[0]).some((q) => B1.F.has(q)), a2 = Array.from(cur[1]).some((q) => B2.F.has(q));
+      if (a1 !== a2) return { w, a1, a2 };
+      if (seen.size > 20000) return { w: null, unknown: true };
+      for (const a of S) {
+        const step = (B, set) => { const n2 = new Set(); for (const q of set) for (const r of (B.d.get(q) && B.d.get(q).get(a)) || []) n2.add(r); return epsClose(B, n2); };
+        const nx = [step(B1, cur[0]), step(B2, cur[1])], k = k2(nx);
+        if (!seen.has(k)) { seen.add(k); queue.push({ s: nx, w: w + a }); }
+      }
+    }
+    return null;
+  }
+  // a regular expression for programs: anchored, in the forms of JavaScript, Python, Java and POSIX ERE (grep -E)
+  function rxCode(tree) {
+    const body = (n, parent) => {
+      let t;
+      switch (n.t) {
+        case 'sym': return n.a.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+        case 'eps': return '';
+        case 'empty': return '(?!)';
+        case 'or': t = body(n.a, 'or') + '|' + body(n.b, 'or'); break;
+        case 'cat': t = body(n.a, 'cat') + body(n.b, 'cat'); break;
+        case 'star': { const a = body(n.a, 'star'); return (n.a.t === 'sym' ? a : '(?:' + a + ')') + '*'; }
+      }
+      return parent && RXP[n.t] < RXP[parent] ? '(?:' + t + ')' : t;
+    };
+    const b = body(tree), posix = b.replace(/\(\?:/g, '(').replace(/\(\?!\)/g, '[^\\s\\S]');
+    return [
+      ['js', 'JavaScript', '// ' + T('the whole string: ^ and $', '文字列全体：^ と $') + '\nconst re = /^(?:' + b + ')$/;\nre.test("…");'],
+      ['py', 'Python', '# ' + T('fullmatch: the whole string', 'fullmatch で文字列全体') + '\nimport re\nre.fullmatch(r"' + b.replace(/"/g, '\\"') + '", "…")'],
+      ['java', 'Java', '// ' + T('matches(): the whole string; \\ is written \\\\ in a string', 'matches() は文字列全体。文字列の中では \\ を \\\\ と書く') + '\njava.util.regex.Pattern.matches("' + b.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '", s);'],
+      ['posix', 'POSIX ERE (grep -E)', '# ' + T('no (?: ), so plain ( ); the whole line: ^ and $', '(?: ) がないので ( ) のまま。行全体：^ と $') + "\ngrep -E '^(" + posix.replace(/'/g, "'\\''") + ")$'"]
+    ];
+  }
+  window.QIT._.conv = { rxParse, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode };
+  // a text: a regular expression (one line, not a transition) or an automaton
+  function readLang(t) {
+    const x = String(t).trim();
+    if (!x) throw SetErr('Type a regular expression or an automaton', '正規表現かオートマトンを入れてください');
+    if (/\n/.test(x) || /^(start|accept|δ|delta)\b/i.test(x) || /^\S+\s+\S+\s+\S+/.test(x) || /->/.test(x)) return { kind: 'auto', A: autoParse(x) };
+    const tree = rxParse(x);
+    return { kind: 'rx', tree, A: rxToNFA(tree) };
+  }
+  const autoText = (A0) => ['start ' + A0.q0, 'accept ' + A0.K.filter((q) => A0.F.has(q)).join(' ')].concat(...A0.K.map((p) => [].concat(...Array.from(A0.d.get(p).entries()).map(([a, l]) => l.map((q) => p + ' ' + (a === '' ? 'ε' : a) + ' ' + q))))).join('\n');
+  tools.regex = function () {
+    const p = toolPanel('regex', T('Regular expressions and automata: conversions', '正規表現とオートマトンの変換'), (p) => {
+      const sv = kept('regex') || {};
+      const [rA, inA] = field(T('Regular expression or automaton', '正規表現またはオートマトン'), sv.a !== undefined ? sv.a : '(a|b)*abb', { multi: true, rows: 2, ph: '(a|b)*abb' });
+      const signs = signRow(inA, [['|', T('or', 'または')], ['*', T('0 or more times', '0 回以上')], ['+', T('1 or more times', '1 回以上')], ['?', T('0 or 1 time', '0 回か 1 回')], ['( )', T('parentheses', 'かっこ')], ['ε', T('the empty string', '空文字列')]]);
+      const [rB, inB] = field(T('Same language as (optional)', '同じ言語か調べる相手（任意）'), sv.b !== undefined ? sv.b : '', { multi: true, rows: 1, ph: '(a|b)*a(b|ε)b' });
+      const steps = el('div', { class: 'it-ex', role: 'tablist' });
+      const msg = msgEl();
+      const out = el('div', { class: 'it-out' });
+      const hint = el('div', { class: 'form-hint', text: T('A regular expression: a symbol, ( ), | (or), * (0 or more), + (1 or more), ? (0 or 1), ε; a sign as a symbol after \\. In textbooks a + b often means a | b: write it with |. An automaton is written as in “Finite automata”. Each step can be run on strings; the strings accepted up to length 10 are compared.',
+        '正規表現：記号、( )、|（または）、*（0 回以上）、+（1 回以上）、?（0 回か 1 回）、ε。記号として使う符号は \\ の後に。教科書の a + b（または）は | で書いてください。オートマトンは「有限オートマトン」と同じ書き方です。どの段階も文字列で動かせます。長さ 10 までの受理する文字列で比べます。') });
+      let mode = sv.mode || 'nfa';
+      const MODES = [['nfa', T('→ NFA (Thompson)', '→ NFA（トンプソン法）')], ['dfa', T('NFA → DFA (subsets)', 'NFA → DFA（部分集合構成法）')], ['min', T('Smallest DFA', '最小の DFA')], ['rx', T('→ regular expression', '→ 正規表現')]];
+      const chips = () => { steps.textContent = ''; for (const [k, label] of MODES) steps.append(A.tapButton({ class: 'chip it-mode' + (k === mode ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(k === mode), text: label }, () => { mode = k; chips(); run(); })); };
+      const run = A.debounce(() => {
+        keep('regex', { a: inA.value, b: inB.value, mode });
+        msg.textContent = ''; out.textContent = '';
+        let L;
+        try { L = readLang(inA.value); } catch (e) { msg.textContent = errText(e); return; }
+        try {
+          if (L.kind === 'rx') out.append(block(T('Regular expression', '正規表現'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: rxShow(L.tree) })),
+            fold(T('In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(L.tree)))));
+          let A1 = L.A, title = L.kind === 'rx' ? T('NFA by Thompson’s construction', 'トンプソン法の NFA') : T('The automaton', 'オートマトン');
+          const extra = [];
+          if (mode === 'dfa' || mode === 'min') {
+            const D = subsetDFA(A1);
+            extra.push(fold(T('Subset construction: each set of NFA states a DFA state', '部分集合構成法：NFA の状態の集合を DFA の 1 つの状態に'), mode === 'dfa',
+              table([T('DFA state', 'DFA の状態'), T('Set of NFA states (with ε)', 'NFA の状態の集合（ε を含む）')].concat(A1.S), D.rows.map((r, i) => [D.K[i], '{' + Array.from(r.from).join(', ') + '}'].concat(A1.S.map((a) => D.K[r.to[a]]))))));
+            A1 = D.A; title = T('DFA by subsets', '部分集合構成法の DFA');
+            if (mode === 'min') {
+              const M = minimize(A1);
+              const rr = M.rounds.map((b, i) => [String(i)].concat(M.Q.map((q) => String(b.get(q) + 1))));
+              extra.push(fold(T('Smallest: the states split into groups until no group splits (the same number: the same group)', '最小化：グループが分かれなくなるまで分ける（同じ番号は同じグループ）'), true,
+                table([T('Round', '回')].concat(M.Q), rr), M.unreachable.length ? el('div', { class: 'it-note', text: TF('Not reached from q₀, left out: {0}', 'q₀ から行けないので外した状態：{0}', M.unreachable.join(', ')) }) : null));
+              A1 = M.A; title = TF('The smallest DFA ({0} states)', '最小の DFA（状態 {0} 個）', M.A.K.length);
+            }
+          }
+          if (mode === 'rx') {
+            const R = autoToRx(A1);
+            out.append(block(T('Regular expression of the automaton', 'オートマトンの正規表現'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: rxShow(R.rx) })),
+              fold(T('Taking the states away one by one (S → … → E)', '状態を 1 つずつ消す（S → … → E）'), false, table([T('Taken away', '消した状態'), T('S to E now', 'いまの S から E')], R.steps.map((x) => [x.q, x.rx || 'ε']))),
+              fold(T('In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(R.rx)))));
+          }
+          out.append(...extra, block(title, autoView(p, A1, { word: sv.word || '' })),
+            A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', null, A); }));
+          // the same language
+          if (inB.value.trim()) {
+            const L2 = readLang(inB.value);
+            const r = sameLang(L.A, L2.A);
+            const w1 = autoWords(L.A, 10, 400), w2 = autoWords(L2.A, 10, 400);
+            out.prepend(block(T('Same language?', '同じ言語か'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: r === null ? T('Yes: the same language', '同じ言語です') : r.unknown ? T('Not decided (too many states)', '決められません（状態が多すぎます）') : TF('No: “{0}” is accepted by {1} only', '違います：「{0}」は {1} だけが受理します', r.w === '' ? 'ε' : r.w, r.a1 ? T('the first', '上') : T('the second', '下')) })),
+              el('div', { class: 'it-note', text: TF('Strings up to length 10: {0} and {1} accepted, {2}', '長さ 10 までの文字列：上 {0} 個、下 {1} 個を受理、{2}', w1.length >= 400 ? '400+' : w1.length, w2.length >= 400 ? '400+' : w2.length, w1.join() === w2.join() ? T('the same', '同じ') : T('not the same', '違う')) })));
+          }
+        } catch (e) { msg.textContent = errText(e); }
+      }, 300);
+      inA.addEventListener('input', () => { p.autoPos = new Map(); run(); }); inB.addEventListener('input', run);
+      chips();
+      p.body.append(el('div', { class: 'it-tool' }, exampleRow([
+        ['(a|b)*abb', { a: '(a|b)*abb', b: '' }], ['0(0|1)*1', { a: '0(0|1)*1', b: '' }], ['(ab)*', { a: '(ab)*', b: 'ε|a(ba)*b' }], ['a(b|c)*', { a: 'a(b|c)*', b: 'a(b*c*)*' }]
+      ], (v) => { inA.value = v.a; inB.value = v.b; p.autoPos = new Map(); run(); }), rA, signs, steps, rB, msg, out, hint));
       p.run = run;
     });
     p.run();

@@ -2961,3 +2961,4 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-cell.head { border: 2px solid var(--accent); box-shadow: 0 2px 0 var(--accent); }
 .it-cell.end { color: var(--muted); }
 .it-words { font: 14px/1.6 ui-monospace, monospace; overflow-wrap: anywhere; }
+.it-mode.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
