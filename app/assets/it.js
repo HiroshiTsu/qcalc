@@ -1546,13 +1546,21 @@
     const edges = new Map();
     for (const p of A0.K) for (const [a, l] of A0.d.get(p)) for (const q of l) { const k = EDGE_KEY(p, q); if (!edges.has(k)) edges.set(k, { p, q, syms: [] }); edges.get(k).syms.push(a === '' ? 'ε' : a); }
     const lit = o.lit || new Set();
+    // (the rules of a PDA or a Turing machine on one arrow: one a line when long)
+    const labParts = (e) => { const l = e.syms.slice().sort(); return o.join && l.length > 1 && l.join(o.join).length > 14 ? l : [l.join(o.join || ', ')]; };
+    const labText = (x, y, parts, cls, k) => {
+      const t = svg('text', { x, y, class: cls, 'text-anchor': 'middle', 'data-e': k });
+      if (parts.length === 1) t.textContent = parts[0];
+      else parts.forEach((pt, i) => t.append(svg('tspan', { x, dy: i === 0 ? String(-(parts.length - 1) * 6.5) : '13' }, pt)));
+      return t;
+    };
     const cx0 = A0.K.reduce((t, q) => t + pos.get(q)[0], 0) / A0.K.length, cy0 = A0.K.reduce((t, q) => t + pos.get(q)[1], 0) / A0.K.length;
     const centres = A0.K.map((q) => pos.get(q)), placed = [];
     let top = 0, bottom = H;
     const lanes = { up: 0, down: 0 };
     const g = svg('g');
     for (const [k, e] of edges) {
-      const { p, q } = e, label = e.syms.sort().join(', '), isOn = lit.has(k);
+      const { p, q } = e, label = e.syms.sort().join(o.join || ', '), isOn = lit.has(k);
       const [x1, y1] = pos.get(p);
       const cls = 'it-a-e' + (isOn ? ' on' : ''), head = isOn ? 'url(#it-arr-on)' : 'url(#it-arr)';
       if (p === q) {
@@ -1570,8 +1578,10 @@
         top = Math.min(top, ...P.map((x) => x[1] - 14)); bottom = Math.max(bottom, ...P.map((x) => x[1] + 14));
         const d = `M${P[0][0]},${P[0][1]} C${P[1][0]},${P[1][1]} ${P[2][0]},${P[2][1]} ${P[3][0]},${P[3][1]}`;
         g.append(svg('path', { d, class: cls, 'marker-end': head, 'data-e': k }));
-        g.append(svg('text', { x: bx + ux * 42, y: by + uy * 42 + 4, class: 'it-a-t' + (isOn ? ' on' : ''), 'text-anchor': 'middle', 'data-e': k }, label));
-        placed.push([bx + ux * 42, by + uy * 42, Array.from(label).length * 7.4 + 6]);
+        const lps = labParts(e), out2 = lps.length > 1 ? Math.max(...lps.map((x) => Array.from(x).length)) * 3.4 : 0, lx = bx + ux * (42 + out2), ly = by + uy * (42 + (lps.length - 1) * 7) + 4;
+        g.append(labText(lx, ly, lps, 'it-a-t' + (isOn ? ' on' : ''), k));
+        top = Math.min(top, ly - lps.length * 8 - 6); bottom = Math.max(bottom, ly + lps.length * 8);
+        placed.push([lx, ly, Math.max(...lps.map((x) => Array.from(x).length)) * 7.4 + 6]);
         continue;
       }
       const others = A0.K.filter((x) => x !== p && x !== q).map((x) => pos.get(x));
@@ -1584,13 +1594,19 @@
         R = diaLane(pos.get(p), pos.get(q), r, up ? yT - 12 * lanes.up++ : yB + 12 * lanes.down++);
       }
       top = Math.min(top, R.y0); bottom = Math.max(bottom, R.y1);
-      const lb = diaLabel(R.at, centres, placed, r, label);
+      const lp = labParts(e), lb = diaLabel(R.at, centres, placed, r, lp.reduce((a, b) => (Array.from(b).length > Array.from(a).length ? b : a), ''));
       g.append(svg('path', { d: R.d, class: cls, 'marker-end': head, 'data-e': k }));
-      g.append(svg('text', { x: lb.x, y: lb.y, class: 'it-a-t' + (isOn ? ' on' : ''), 'text-anchor': 'middle', 'data-e': k }, label));
+      g.append(labText(lb.x, lb.y, lp, 'it-a-t' + (isOn ? ' on' : ''), k));
+      if (lp.length > 1) { top = Math.min(top, lb.y - lp.length * 7 - 8); bottom = Math.max(bottom, lb.y + lp.length * 7); }
     }
     s.append(g);
     // (taller when an arrow goes out of the picture)
-    if (top < 0 || bottom > H) { s.setAttribute('viewBox', '0 ' + top + ' ' + W + ' ' + (bottom - top)); s._y0 = top; s._H = bottom - top; } else s._y0 = 0;
+    // (wider when a label goes out at a side)
+    const xl = Math.min(0, ...placed.map((b) => b[0] - b[2] / 2 - 4)), xr = Math.max(W, ...placed.map((b) => b[0] + b[2] / 2 + 4));
+    s._x0 = xl; s._W = xr - xl;
+    if (s._W > 440) { s.style.width = s._W + 'px'; s.style.maxWidth = 'none'; }
+    if (top < 0 || bottom > H) { s._y0 = top; s._H = bottom - top; } else { s._y0 = 0; s._H = H; }
+    s.setAttribute('viewBox', xl + ' ' + s._y0 + ' ' + s._W + ' ' + s._H);
     // the start arrow
     const [qx, qy] = pos.get(A0.q0);
     s.append(svg('path', { d: `M${qx - r - 26},${qy} L${qx - r - 2},${qy}`, class: 'it-a-e it-a-start', 'marker-end': 'url(#it-arr)' }));
@@ -1613,7 +1629,7 @@
     // moving a state with a finger; a tap without moving (or Enter) picks the state (o.onTap: its row of the table lit)
     if (!s0) {
       let drag = null, from = null, moved = false;
-      const pt = (e) => { const b = s.getBoundingClientRect(); return [(e.clientX - b.left) * s._W / b.width, s._y0 + (e.clientY - b.top) * s._H / b.height]; };
+      const pt = (e) => { const b = s.getBoundingClientRect(); return [(s._x0 || 0) + (e.clientX - b.left) * s._W / b.width, s._y0 + (e.clientY - b.top) * s._H / b.height]; };
       s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-a-q'); if (!gq) return; drag = gq.dataset.q; from = [e.clientX, e.clientY]; moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
       s.addEventListener('pointermove', (e) => {
         if (!drag) return;
@@ -4218,6 +4234,297 @@
   window.QIT._.pert = { pertParse, pertCalc, workDays, pertDate };
   window.QIT._.graph = { graphParse, grDeg, grComp, grSCC, grCycle, grTopo, grBip, grEuler, grHamilton, grMat, grMatPow, grWalks, grDijkstra, grBellman, grPath, grBFS, grDFS, grWalkKind, grMake, grVs };
 
+  // ================================================================ 9. Pushdown automata and Turing machines
+  // The stack and the tape drawn, one step at a time forwards and backwards (⏮ ◀ ▶ ⏭, Play), the step lit on the state diagram. A PDA:
+  // lines "q0, a, Z → q0, AZ" (state, input or ε, the top of the stack → state, what is pushed instead: ε pops), accepted by an accepting
+  // state or by the empty stack; a nondeterministic one is searched breadth first (with limits). A Turing machine: "q0, 1 → q0, 0, R"
+  // (state, read → state, write, L/R/S), the blank _ ; it runs up to a limit of steps.
+  const PDA_CFG = 50000, PDA_STACK = 300, PDA_IN = 200, TM_RUN = 100000, TM_REC = 5000, TM_TAPE = 4000, MC_MAXQ = 100, MC_MAXT = 500;
+  const MC_EPS = (a) => a === '' || EPS.indexOf(a) >= 0;
+  function mcHead(lines) {
+    // start: q0, accept: q2 q3, reject: qr, stack: Z, blank: _
+    const o = { rules: [] };
+    for (const l of lines) {
+      const m = /^(start|初期|開始|accept|final|受理|reject|拒否|stack|スタック|blank|空白)\s*[:：=]\s*(.*)$/i.exec(l);
+      if (!m) { o.rules.push(l); continue; }
+      const k = { 初期: 'start', 開始: 'start', final: 'accept', 受理: 'accept', 拒否: 'reject', スタック: 'stack', 空白: 'blank' }[m[1]] || m[1].toLowerCase();
+      o[k] = m[2].split(/[\s,;、{}]+/).filter(Boolean);
+    }
+    return o;
+  }
+  // a rule "p, a, X → q, γ" (or δ(p, a, X) = (q, γ)): the parts split at the commas (a symbol may be a parenthesis), [whole, …parts]
+  function mcRule(piece, nl, nr) {
+    const mm = /^(.*?)\s*(?:→|->|⊢|=)\s*(.*)$/.exec(piece);
+    if (!mm) return null;
+    let L = mm[1].trim().replace(/^δ\s*/, ''), R = mm[2].trim();
+    if (/^\(.*\)$/.test(L) && L.split(',').length === nl) L = L.slice(1, -1);
+    if (/^\(.*\)$/.test(R) && R.split(',').length === nr) R = R.slice(1, -1);
+    const lp = L.split(',').map((x) => x.trim()), rp = R.split(',').map((x) => x.trim());
+    if (lp.length !== nl || rp.length !== nr || !lp[0] || !rp[0]) return null;
+    return [piece].concat(lp, rp);
+  }
+  const mcState = (q) => { q = String(q).trim(); if (!/^[\p{L}\p{N}_'’]+$/u.test(q) || Array.from(q).length > 20) throw SetErr('Not a state: {0}', '状態として読めません：{0}', clipT(q, 16)); return q; };
+  const mcSym = (a) => { a = String(a).trim(); if (Array.from(a).length !== 1 || /[\s,;]/.test(a)) throw SetErr('A symbol is one character: {0}', '記号は 1 文字です：{0}', clipT(a, 12)); return a; };
+  function pdaParse(text) {
+    const lines = String(text).split('\n').map((l) => l.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean);
+    const h = mcHead(lines), K = [], R = [];
+    const st = (q) => { q = mcState(q); if (K.indexOf(q) < 0) { if (K.length >= MC_MAXQ) throw SetErr('Up to {0} states', '状態は {0} 個までです', MC_MAXQ); K.push(q); } return q; };
+    for (const l of h.rules) {
+      for (const piece of l.split(/\s*;\s*/).filter(Boolean)) {
+        const m = mcRule(piece, 3, 2);
+        if (!m) throw SetErr('Write a rule as q0, a, Z → q1, AZ', '規則は q0, a, Z → q1, AZ の形で書いてください');
+        if (R.length >= MC_MAXT) throw SetErr('Up to {0} rules', '規則は {0} 個までです', MC_MAXT);
+        const a = MC_EPS(m[2]) ? '' : mcSym(m[2]), push = MC_EPS(m[5]) ? '' : Array.from(m[5].replace(/\s+/g, ''));
+        for (const c of push) mcSym(c);
+        R.push({ p: st(m[1]), a, x: mcSym(m[3]), q: st(m[4]), push: Array.isArray(push) ? push.join('') : '' });
+      }
+    }
+    if (!R.length) throw SetErr('Write the rules of the automaton', 'オートマトンの規則を書いてください');
+    const q0 = h.start ? st(h.start[0]) : R[0].p, F = new Set((h.accept || []).map(st)), Z = h.stack ? mcSym(h.stack[0]) : 'Z';
+    const S = Array.from(new Set(R.map((r) => r.a).filter(Boolean))).sort();
+    // deterministic: one rule for each (q, a, X), and no input rule beside an ε rule for (q, X)
+    const key = (r) => r.p + '\u0001' + r.a + '\u0001' + r.x, seen = new Map();
+    let det = true;
+    for (const r of R) { seen.set(key(r), (seen.get(key(r)) || 0) + 1); if (seen.get(key(r)) > 1) det = false; }
+    for (const r of R) if (r.a === '' && R.some((t) => t.p === r.p && t.x === r.x && t.a !== '')) det = false;
+    return { K, R, q0, F, Z, S, det };
+  }
+  // breadth first over (state, position, stack): an accepting run (the configurations and the rules), or the longest one tried
+  function pdaRun(P, w, byEmpty) {
+    const W = Array.from(w), n = W.length;
+    if (n > PDA_IN) throw SetErr('Up to {0} input symbols', '入力は {0} 文字までです', PDA_IN);
+    for (const c of W) if (P.S.indexOf(c) < 0 && !P.R.some((r) => r.a === c)) return { ok: false, why: TF('{0} is not an input symbol', '{0} は入力記号ではありません', c), path: [{ q: P.q0, i: 0, st: P.Z, r: -1 }] };
+    const start = { q: P.q0, i: 0, st: P.Z, r: -1, par: null }, seen = new Set([P.q0 + '|0|' + P.Z]), qu = [start];
+    let best = start, n0 = 0, cut = false;
+    const acc = (c) => c.i === n && (byEmpty ? c.st === '' : P.F.has(c.q));
+    while (qu.length) {
+      const c = qu.shift();
+      if (acc(c)) { best = c; break; }
+      if (c.i > best.i || (c.i === best.i && !best.par)) best = c;
+      if (++n0 > PDA_CFG) { cut = true; break; }
+      if (!c.st.length) continue;
+      const top = c.st[0];
+      P.R.forEach((r, k) => {
+        if (r.p !== c.q || r.x !== top) return;
+        if (r.a !== '' && W[c.i] !== r.a) return;
+        const st = r.push + c.st.slice(1);
+        if (st.length > PDA_STACK) { cut = true; return; }
+        const nc = { q: r.q, i: c.i + (r.a === '' ? 0 : 1), st, r: k, par: c }, key = nc.q + '|' + nc.i + '|' + st;
+        if (seen.has(key)) return;
+        seen.add(key); qu.push(nc);
+      });
+    }
+    const path = []; for (let c = best; c; c = c.par) path.push(c); path.reverse();
+    const ok = acc(best);
+    return { ok, path, cut, tried: n0, why: ok ? '' : cut ? TF('Not found within the limit ({0} configurations)', '上限（{0} 個の状況）までに見つかりません', PDA_CFG) : best.i < n ? TF('Stuck at {0} after {1} symbols', '{1} 文字読んだところ（{0}）で進めません', best.q, best.i) : byEmpty ? T('All read, but the stack is not empty', '全部読んだが、スタックが空でない') : TF('All read, but no accepting state reached ({0})', '全部読んだが、受理状態に行けない（{0}）', best.q) };
+  }
+  function tmParse(text) {
+    const lines = String(text).split('\n').map((l) => l.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean);
+    const h = mcHead(lines), K = [], R = new Map(), list = [];
+    const blank = h.blank ? mcSym(h.blank[0]) : '_';
+    const st = (q) => { q = mcState(q); if (K.indexOf(q) < 0) { if (K.length >= MC_MAXQ) throw SetErr('Up to {0} states', '状態は {0} 個までです', MC_MAXQ); K.push(q); } return q; };
+    const sy = (a) => (a === '□' || a === '␣' ? blank : mcSym(a));
+    for (const l of h.rules) for (const piece of l.split(/\s*;\s*/).filter(Boolean)) {
+      const m = mcRule(piece, 2, 3);
+      if (!m || !/^(?:[LRSN←→]|left|right|stay)$/i.test(m[5])) throw SetErr('Write a rule as q0, 1 → q1, 0, R', '規則は q0, 1 → q1, 0, R の形で書いてください');
+      if (list.length >= MC_MAXT) throw SetErr('Up to {0} rules', '規則は {0} 個までです', MC_MAXT);
+      const p = st(m[1]), a = sy(m[2]), k = p + '\u0001' + a;
+      if (R.has(k)) throw SetErr('Two rules for {0} reading {1} (a Turing machine here has one)', '{0} で {1} を読む規則が 2 つあります（ここでのチューリング機械は 1 つ）', p, a);
+      const mv = { l: 'L', left: 'L', '←': 'L', r: 'R', right: 'R', '→': 'R', s: 'S', n: 'S', stay: 'S' }[m[5].toLowerCase()] || m[5].toUpperCase();
+      const r = { p, a, q: st(m[3]), b: sy(m[4]), mv };
+      R.set(k, r); list.push(r);
+    }
+    if (!list.length) throw SetErr('Write the rules of the machine', '機械の規則を書いてください');
+    const q0 = h.start ? st(h.start[0]) : list[0].p;
+    return { K, R, list, q0, blank, F: new Set((h.accept || []).map(st)), X: new Set((h.reject || []).map(st)) };
+  }
+  // the run: the snapshots of the first TM_REC steps ({ q, head, tape (string from lo), lo, rule }), the end
+  function tmRun(M, w, limit) {
+    const tape = new Map(), W = Array.from(w);
+    W.forEach((c, i) => { if (c !== M.blank) tape.set(i, c); });
+    let q = M.q0, head = 0, steps = 0, lo = 0, hi = Math.max(0, W.length - 1);
+    const snap = (rule) => { let t = ''; for (let i = lo; i <= hi; i++) t += tape.get(i) || M.blank; return { q, head, lo, t, rule }; };
+    const rec = [snap(null)];
+    let end = 'limit';
+    while (steps < limit) {
+      if (M.F.has(q)) { end = 'accept'; break; }
+      if (M.X.has(q)) { end = 'reject'; break; }
+      const r = M.R.get(q + '\u0001' + (tape.get(head) || M.blank));
+      if (!r) { end = 'halt'; break; }
+      if (r.b === M.blank) tape.delete(head); else tape.set(head, r.b);
+      q = r.q; head += r.mv === 'L' ? -1 : r.mv === 'R' ? 1 : 0; steps++;
+      lo = Math.min(lo, head); hi = Math.max(hi, head);
+      if (hi - lo > TM_TAPE) { end = 'tape'; break; }
+      if (rec.length <= TM_REC) rec.push(snap(r));
+    }
+    if (end === 'limit' && (M.F.has(q) || M.X.has(q) || !M.R.get(q + '\u0001' + (tape.get(head) || M.blank)))) end = M.F.has(q) ? 'accept' : M.X.has(q) ? 'reject' : 'halt';
+    let t = ''; for (let i = lo; i <= hi; i++) t += tape.get(i) || M.blank;
+    const bl = M.blank.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return { rec, steps, end, q, head, lo, tape: t, out: t.replace(new RegExp('^(?:' + bl + ')+|(?:' + bl + ')+$', 'g'), '') };
+  }
+  // the cells of a tape around the head (a window), the head marked
+  function tapeCells(t, lo, head, blank, from, to) {
+    const row = el('div', { class: 'it-tape it-tm-tape', role: 'img', 'aria-label': T('Tape', 'テープ') });
+    for (let i = from; i <= to; i++) { const c = i - lo >= 0 && i - lo < t.length ? t[i - lo] : blank; row.append(el('span', { class: 'it-cell' + (i === head ? ' head' : '') + (c === blank ? ' end' : ''), text: c === blank ? '□' : c })); }
+    return row;
+  }
+  const PDA_EX = () => ({
+    anbn: 'start: q0\naccept: q0, q3\nq0, a, Z → q1, AZ\nq1, a, A → q1, AA\nq1, b, A → q2, ε\nq2, b, A → q2, ε\nq2, ε, Z → q3, Z',
+    paren: 'start: q0\naccept: q0\nq0, (, Z → q1, (Z\nq1, (, ( → q1, ((\nq1, ), ( → q1, ε\nq1, ε, Z → q0, Z',
+    pal: 'start: p\naccept: f\np, a, Z → p, aZ\np, a, a → p, aa\np, a, b → p, ab\np, b, Z → p, bZ\np, b, a → p, ba\np, b, b → p, bb\np, ε, Z → q, Z\np, ε, a → q, a\np, ε, b → q, b\nq, a, a → q, ε\nq, b, b → q, ε\nq, ε, Z → f, Z'
+  });
+  const TM_EX = () => ({
+    inc: 'start: right\naccept: done\nright, 0 → right, 0, R\nright, 1 → right, 1, R\nright, _ → carry, _, L\ncarry, 1 → carry, 0, L\ncarry, 0 → done, 1, S\ncarry, _ → done, 1, S',
+    add: 'start: a\naccept: done\na, 1 → a, 1, R\na, + → b, 1, R\nb, 1 → b, 1, R\nb, _ → c, _, L\nc, 1 → done, _, S',
+    pal: 'start: q0\naccept: yes\nreject: no\nq0, a → ra, _, R\nq0, b → rb, _, R\nq0, _ → yes, _, S\nra, a → ra, a, R\nra, b → ra, b, R\nra, _ → ca, _, L\nrb, a → rb, a, R\nrb, b → rb, b, R\nrb, _ → cb, _, L\nca, a → back, _, L\nca, _ → yes, _, S\nca, b → no, b, S\ncb, b → back, _, L\ncb, _ → yes, _, S\ncb, a → no, a, S\nback, a → back, a, L\nback, b → back, b, L\nback, _ → q0, _, R'
+  });
+  // the steps shared by both: a picture (diagram), the controls, what one step shows
+  function mcSteps(box, n, show) {
+    let at = 0;
+    const go = (k) => { at = Math.max(0, Math.min(n - 1, k)); show(at); };
+    const c = tapeControls(box, go, () => at, () => n - 1);
+    return { row: c.row, go, stop: c.stop };
+  }
+  tools.pda = function (arg) {
+    const p = toolPanel('pda', T('Pushdown automata (PDA)', 'プッシュダウン・オートマトン（PDA）'), (p) => {
+      const sv = kept('pda') || {};
+      const [rT, inT] = field(T('Rules (q0, a, Z → q1, AZ; ε: nothing read or pushed)', '規則（q0, a, Z → q1, AZ。ε は読まない・積まない）'), sv.text !== undefined ? sv.text : PDA_EX().anbn, { multi: true, rows: 6 });
+      const [rW, inW] = field(T('Input string', '入力の文字列'), sv.w !== undefined ? sv.w : 'aaabbb', { ph: 'aabb' });
+      let byEmpty = !!sv.empty;
+      const modeRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('Accepted by', '受理の決め方') });
+      const modes = () => { modeRow.textContent = ''; for (const [v, label] of [[false, T('By an accepting state', '受理状態で')], [true, T('By the empty stack', 'スタックが空で')]]) modeRow.append(A.tapButton({ class: 'chip it-mode' + (byEmpty === v ? ' on' : ''), type: 'button', text: label, 'aria-pressed': String(byEmpty === v) }, () => { byEmpty = v; modes(); run(); })); };
+      modes();
+      const msg = msgEl(), out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const hint = el('div', { class: 'form-hint', text: TF('Lines “start: q0”, “accept: q2” and “stack: Z” (the first symbol of the stack, Z if not written). Symbols are one character; what is pushed is written top first (AZ: A on top of Z). Up to {0} states, {1} rules, {2} input symbols; a nondeterministic automaton is searched breadth first up to {3} configurations.', '「start: q0」「accept: q2」「stack: Z」（スタックの最初の記号。書かなければ Z）の行も書けます。記号は 1 文字、積む列は上から書きます（AZ は Z の上に A）。状態 {0} 個・規則 {1} 個・入力 {2} 文字まで。非決定性のものは状況 {3} 個まで幅優先で探します。', MC_MAXQ, MC_MAXT, PDA_IN, PDA_CFG) });
+      const run = A.debounce(() => {
+        keep('pda', { text: inT.value, w: inW.value, empty: byEmpty });
+        msg.textContent = ''; out.textContent = '';
+        let P, R;
+        try { P = pdaParse(inT.value); R = pdaRun(P, inW.value.replace(/\s+/g, ''), byEmpty); } catch (e) { msg.textContent = errText(e); return; }
+        pdaView(p, P, R, out, { w: inW.value.replace(/\s+/g, ''), byEmpty, state: () => ({ text: inT.value, w: inW.value, empty: byEmpty }) });
+      }, 250);
+      inT.addEventListener('input', run); inW.addEventListener('input', run);
+      p.body.append(el('div', { class: 'it-tool' }, exampleRow([
+        ['aⁿbⁿ', { t: PDA_EX().anbn, w: 'aaabbb' }], [T('Balanced ( )', '対応する ( )'), { t: PDA_EX().paren, w: '(()(()))' }], [T('Even palindromes (nondeterministic)', '偶数の回文（非決定性）'), { t: PDA_EX().pal, w: 'abbaabba' }]
+      ], (v) => { inT.value = v.t; inW.value = v.w; p.autoPos = new Map(); run(); }), rT, rW, modeRow, msg, out, hint));
+      p.run = run;
+      p.setState = (st) => { if (st.text !== undefined) inT.value = st.text; if (st.w !== undefined) inW.value = st.w; if (st.empty !== undefined) { byEmpty = !!st.empty; modes(); } p.autoPos = new Map(); run(); };
+    });
+    if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
+    return p;
+  };
+  function pdaView(p, P, R, out, o) {
+    const W = Array.from(o.w), rl = (r) => (r.a || 'ε') + ',' + r.x + '/' + (r.push || 'ε');
+    const ans = R.ok ? TF('Accepted ({0} steps)', '受理（{0} 手）', R.path.length - 1) : T('Not accepted', '受理しない') + ': ' + R.why;
+    out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: (o.w || 'ε') + ': ' + ans })),
+      el('div', { class: 'it-note it-kind', text: P.det ? T('Deterministic (DPDA): at most one move at each step', '決定性（DPDA）：各時点で動き方は 1 つ以下') : T('Nondeterministic: several moves are tried (breadth first); the run shown is one that accepts', '非決定性：複数の動き方を試します（幅優先）。表示するのは受理する道筋の 1 つです') }),
+      answerBar({ tool: 'pda', input: () => o.w || 'ε', text: () => (o.w || 'ε') + ': ' + ans, state: o.state, title: 'PDA',
+        table: () => ({ head: ['step', 'state', 'rest of input', 'stack (top first)', 'rule'], rows: R.path.map((c, i) => [String(i), c.q, W.slice(c.i).join('') || 'ε', c.st || 'ε', c.r >= 0 ? P.R[c.r].p + ', ' + (P.R[c.r].a || 'ε') + ', ' + P.R[c.r].x + ' → ' + P.R[c.r].q + ', ' + (P.R[c.r].push || 'ε') : '']), title: 'PDA', name: 'pda' }) })));
+    // the diagram: the rules as arrows "a,Z/AZ"
+    const d = new Map(P.K.map((q) => [q, new Map()]));
+    for (const r of P.R) { const m = d.get(r.p), l = m.get(rl(r)) || []; if (l.indexOf(r.q) < 0) l.push(r.q); m.set(rl(r), l); }
+    const A0 = { K: P.K, S: [], d, q0: P.q0, F: P.F };
+    const pos = p.autoPos || (p.autoPos = new Map());
+    let pic = null, on = new Set([P.q0]), lit = new Set();
+    const dia = el('div', { class: 'it-dia' });
+    const draw = () => { if (P.K.length > DIA_MAXQ) return; pic = autoDiagram(A0, pos, on, draw, pic, { lit, join: ' ; ' }); if (!pic.parentNode) dia.append(pic); };
+    draw();
+    const view = el('div', { class: 'it-pdaview' }), stepInfo = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
+    const tw = table([T('Step', '手'), T('State', '状態'), T('Rest of the input', '残りの入力'), T('Stack (top first)', 'スタック（上から）'), T('Rule', '規則')], R.path.slice(0, 500).map((c, i) => [String(i), c.q, W.slice(c.i).join('') || 'ε', c.st || 'ε', c.r >= 0 ? rl(P.R[c.r]) + ' → ' + P.R[c.r].q : '']), { cls: 'it-trace' });
+    const show = (k) => {
+      const c = R.path[k];
+      on = new Set([c.q]); lit = new Set(c.r >= 0 ? [EDGE_KEY(P.R[c.r].p, P.R[c.r].q)] : []); draw();
+      view.textContent = '';
+      const tape = el('div', { class: 'it-tape' }, el('span', { class: 'it-tape-l', text: T('Input', '入力') }), ...W.map((ch, i) => el('span', { class: 'it-cell' + (i < c.i ? ' read' : '') + (i === c.i ? ' head' : ''), text: ch })), el('span', { class: 'it-cell end' + (c.i === W.length ? ' head' : ''), text: '⊣' }));
+      const stack = el('div', { class: 'it-stack', role: 'img', 'aria-label': T('Stack', 'スタック') + ': ' + (c.st || 'ε') }, el('div', { class: 'it-stack-l', text: T('Stack', 'スタック') }), ...(c.st ? Array.from(c.st).slice(0, 40).map((x, i) => el('span', { class: 'it-cell' + (i === 0 ? ' head' : ''), text: x })) : [el('span', { class: 'it-cell end', text: T('empty', '空') })]), c.st.length > 40 ? el('span', { class: 'it-note', text: '… ' + c.st.length }) : null);
+      view.append(tape, stack);
+      stepInfo.textContent = TF('Step {0} of {1}', '{1} 手中 {0} 手目', k, R.path.length - 1) + ': ' + c.q + (c.r >= 0 ? ' — ' + T('rule', '規則') + ' ' + P.R[c.r].p + ', ' + (P.R[c.r].a || 'ε') + ', ' + P.R[c.r].x + ' → ' + P.R[c.r].q + ', ' + (P.R[c.r].push || 'ε') : '');
+      tw.querySelectorAll('tbody tr').forEach((tr, j) => tr.classList.toggle('on', j === k));
+    };
+    const ctl = mcSteps(out, R.path.length, show);
+    out.append(block(T('Step by step', '1 手ずつ'), ctl.row, stepInfo, view, dia, el('div', { class: 'it-note', text: T('On each arrow: input, top of the stack / what is pushed (ε: nothing). ◎: an accepting state.', '矢印には「入力, スタックの上 / 積むもの」（ε はなし）。◎ は受理状態。') })), fold(T('The configurations', '状況の列'), false, tw));
+    rowPick(tw, (k) => { ctl.stop(); ctl.go(k); });
+    show(0);
+    // the strings accepted, up to length 8
+    if (P.S.length && P.S.length <= 6) {
+      const acc = [];
+      let total = 0;
+      for (let L = 0; L <= 8 && acc.length < 60 && total < 3000; L++) {
+        const idx = Array(L).fill(0);
+        for (;;) { const w = idx.map((i) => P.S[i]).join(''); total++; try { if (pdaRun(P, w, o.byEmpty).ok) acc.push(w || 'ε'); } catch (e) { } let j = L - 1; while (j >= 0 && ++idx[j] === P.S.length) { idx[j] = 0; j--; } if (j < 0 || acc.length >= 60 || total >= 3000) break; }
+      }
+      out.append(fold(T('Strings accepted, up to length 8', '受理する文字列（長さ 8 まで）'), false, el('div', { class: 'it-words', text: acc.join(', ') || T('none', 'なし') })));
+    }
+  }
+  tools.turing = function (arg) {
+    const p = toolPanel('turing', T('Turing machines', 'チューリング機械'), (p) => {
+      const sv = kept('turing') || {};
+      const [rT, inT] = field(T('Rules (q0, 1 → q1, 0, R; _ the blank)', '規則（q0, 1 → q1, 0, R。_ は空白）'), sv.text !== undefined ? sv.text : TM_EX().inc, { multi: true, rows: 6 });
+      const [rW, inW] = field(T('Tape at the start', '最初のテープ'), sv.w !== undefined ? sv.w : '1011', { ph: '1011' });
+      const [rL, inL] = field(T('Steps at most', '最大の手数'), sv.lim || '10000', { mode: 'numeric', ph: '10000' });
+      const msg = msgEl(), out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const hint = el('div', { class: 'form-hint', text: TF('Lines “start: q0”, “accept: q”, “reject: q” and “blank: _”. A move: L, R or S (stay). The machine stops in an accepting or rejecting state, or when no rule fits. The head starts on the first symbol. Up to {0} steps ({1} kept for stepping back), a tape of {2} cells.', '「start: q0」「accept: q」「reject: q」「blank: _」の行も書けます。動きは L・R・S（とどまる）。受理・拒否の状態に入るか、合う規則がないと止まります。ヘッドは最初の記号から。{0} 手まで（戻れるのは {1} 手まで）、テープは {2} マスまで。', TM_RUN, TM_REC, TM_TAPE) });
+      const run = A.debounce(() => {
+        keep('turing', { text: inT.value, w: inW.value, lim: inL.value });
+        msg.textContent = ''; out.textContent = '';
+        let M, R;
+        try {
+          const lim = Number(inL.value || 10000);
+          if (!Number.isInteger(lim) || lim < 1 || lim > TM_RUN) throw SetErr('Steps from 1 to {0}', '手数は 1〜{0} です', TM_RUN);
+          M = tmParse(inT.value);
+          const w = inW.value.replace(/\s+/g, '');
+          if (Array.from(w).length > 500) throw SetErr('Up to {0} symbols at the start', '最初のテープは {0} 文字までです', 500);
+          R = tmRun(M, w, lim);
+        } catch (e) { msg.textContent = errText(e); return; }
+        tmView(p, M, R, out, { w: inW.value.replace(/\s+/g, ''), state: () => ({ text: inT.value, w: inW.value, lim: inL.value }) });
+      }, 250);
+      for (const x of [inT, inW, inL]) x.addEventListener('input', run);
+      p.body.append(el('div', { class: 'it-tool' }, exampleRow([
+        [T('Binary +1', '2 進数に 1 を足す'), { t: TM_EX().inc, w: '1011' }], [T('Unary addition', '1 進法の足し算'), { t: TM_EX().add, w: '111+11' }], [T('Palindromes of a, b', 'a・b の回文'), { t: TM_EX().pal, w: 'abba' }]
+      ], (v) => { inT.value = v.t; inW.value = v.w; p.autoPos = new Map(); run(); }), rT, rW, rL, msg, out, hint));
+      p.run = run;
+      p.setState = (st) => { if (st.text !== undefined) inT.value = st.text; if (st.w !== undefined) inW.value = st.w; if (st.lim !== undefined) inL.value = st.lim; p.autoPos = new Map(); run(); };
+    });
+    if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
+    return p;
+  };
+  function tmView(p, M, R, out, o) {
+    const endT = { accept: T('Accepted', '受理'), reject: T('Rejected', '拒否'), halt: TF('Stopped in {0} (no rule fits)', '{0} で停止（合う規則がない）', R.q), limit: TF('Did not stop within {0} steps (it may never stop)', '{0} 手以内に止まりません（止まらない機械かもしれません）', R.steps), tape: TF('The tape grew past {0} cells', 'テープが {0} マスを超えました', TM_TAPE) }[R.end];
+    const outT = R.out || '□';
+    const ans = endT + ' · ' + TF('{0} steps', '{0} 手', R.steps) + ' · ' + T('tape', 'テープ') + ': ' + outT;
+    const rec = R.rec;
+    out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: ans })),
+      rec.length - 1 < R.steps ? el('div', { class: 'it-note', text: TF('The first {0} steps can be stepped through; the answer is after all {1}.', '最初の {0} 手まで 1 手ずつ見られます。答えは {1} 手すべてのあとです。', rec.length - 1, R.steps) }) : null,
+      answerBar({ tool: 'turing', input: () => o.w || '□', text: () => (o.w || '□') + ': ' + ans, answer: () => ans, state: o.state, title: T('Turing machine', 'チューリング機械'),
+        table: () => ({ head: ['step', 'state', 'head', 'tape'], rows: rec.map((c, i) => [String(i), c.q, String(c.head), c.t]), title: T('Turing machine', 'チューリング機械'), name: 'turing' }) })));
+    const d = new Map(M.K.map((q) => [q, new Map()]));
+    const rl = (r) => (r.a === M.blank ? '□' : r.a) + '/' + (r.b === M.blank ? '□' : r.b) + ',' + r.mv;
+    for (const r of M.list) { const m = d.get(r.p), l = m.get(rl(r)) || []; if (l.indexOf(r.q) < 0) l.push(r.q); m.set(rl(r), l); }
+    const A0 = { K: M.K, S: [], d, q0: M.q0, F: M.F };
+    const pos = p.autoPos || (p.autoPos = new Map());
+    let pic = null, on = new Set([M.q0]), lit = new Set();
+    const dia = el('div', { class: 'it-dia' });
+    const draw = () => { if (M.K.length > DIA_MAXQ) return; pic = autoDiagram(A0, pos, on, draw, pic, { lit, join: ' ; ' }); if (!pic.parentNode) dia.append(pic); };
+    draw();
+    const view = el('div', { class: 'it-tmview' }), stepInfo = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
+    const show = (k) => {
+      const c = rec[k];
+      on = new Set([c.q]); lit = new Set(c.rule ? [EDGE_KEY(c.rule.p, c.rule.q)] : []); draw();
+      view.textContent = '';
+      // a window of the tape around the head (wider when the tape is short)
+      const from = Math.min(c.head - 5, c.lo), to = Math.max(c.head + 5, c.lo + c.t.length - 1);
+      const a = Math.max(from, c.head - 9), b = Math.min(to, a + 18);
+      view.append(el('div', { class: 'it-tm-state', text: T('State', '状態') + ': ' + c.q + (M.F.has(c.q) ? ' ◎' : M.X.has(c.q) ? ' ✗' : '') }), tapeCells(c.t, c.lo, c.head, M.blank, a, b));
+      stepInfo.textContent = TF('Step {0} of {1}', '{1} 手中 {0} 手目', k, rec.length - 1) + (c.rule ? ': ' + c.rule.p + ', ' + (c.rule.a === M.blank ? '□' : c.rule.a) + ' → ' + c.rule.q + ', ' + (c.rule.b === M.blank ? '□' : c.rule.b) + ', ' + c.rule.mv : '');
+    };
+    const ctl = mcSteps(out, rec.length, show);
+    out.append(block(T('Step by step', '1 手ずつ'), ctl.row, stepInfo, view, dia, el('div', { class: 'it-note', text: T('On each arrow: read / written, move (□: the blank). ◎: an accepting state.', '矢印には「読む / 書く, 動き」（□ は空白）。◎ は受理状態。') })));
+    const tw = table([T('Step', '手'), T('State', '状態'), T('Head', 'ヘッド'), T('Tape', 'テープ')], rec.slice(0, 300).map((c, i) => [String(i), c.q, String(c.head), c.t.replace(new RegExp(M.blank.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '□')]), { cls: 'it-trace' });
+    out.append(fold(T('The steps', '手の列'), false, tw));
+    rowPick(tw, (k) => { ctl.stop(); ctl.go(k); });
+    show(0);
+  }
+  window.QIT._.mc = { pdaParse, pdaRun, tmParse, tmRun };
   // ================================================================ the input field of the calculator (the review of 12-06, 4)
   // { } with ∪ ∩ − Δ ᶜ ∈ ⊆ worked out as sets, ∧ ∨ ¬ → ↔ ⊕ as logic: the answer, a line of the history (the tool's), and a small picture.
   // A set defined there (A = {1, 2, 3}) is kept and used by the next expressions, as a variable (qalc.it.setvars), not by the engine.

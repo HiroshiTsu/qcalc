@@ -26595,7 +26595,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       () => openIT('graph')],
     ['pert', 'it', '⧗', tr('PERT: the critical path on working days', 'PERT：稼働日でクリティカルパス'), tr('Earliest and latest times, floats, the critical path, dates on working days, a Gantt chart', '最早・最遅の日程、余裕日数、クリティカルパス、稼働日の日付、ガントチャート'),
       'pert cpm critical path method project schedule task tasks dependency predecessor duration earliest latest start finish float slack total free gantt chart working days holidays milestone three point estimate クリティカルパス パート PERT アローダイアグラム 日程 工程 作業 先行作業 所要日数 最早開始 最遅開始 余裕日数 全余裕 自由余裕 ガントチャート 稼働日 休日 マイルストーン 三点見積り くりてぃかるぱす Netzplan kritischer Pfad Puffer Gantt Arbeitstage ruta crítica holgura diagrama de Gantt chemin critique marge diagramme de Gantt 주공정 크리티컬 패스 간트 차트 要徑 甘特圖 percorso critico margine diagramma di Gantt caminho crítico folga gráfico de Gantt jalur kritis',
-      () => openIT('pert')]
+      () => openIT('pert')],
+    // ((2.0.0, group 2, item 9) pushdown automata and Turing machines: the stack and the tape drawn, step by step (free)
+    ['pda', 'it', '⊻', tr('Pushdown automata (PDA)', 'プッシュダウン・オートマトン（PDA）'), tr('The stack drawn, one step at a time forwards and backwards; deterministic or not, the strings accepted', 'スタックを絵で、1 手ずつ進む・戻る。決定性かどうか、受理する文字列'),
+      'pushdown automaton automata pda dpda stack context free language push pop epsilon accept empty stack final state anbn parentheses palindrome プッシュダウン オートマトン スタック 文脈自由 言語 積む 降ろす 受理 空 ぷっしゅだうん Kellerautomat Stapel kontextfrei autómata de pila pila autómate à pile pile 푸시다운 오토마타 스택 下推自動機 堆疊 automa a pila pilha autômato de pilha automata pushdown tumpukan',
+      () => openIT('pda')],
+    ['turing', 'it', '▭', tr('Turing machines', 'チューリング機械'), tr('The tape and the head drawn, one step at a time forwards and backwards, a limit of steps', 'テープとヘッドを絵で、1 手ずつ進む・戻る、手数の上限'),
+      'turing machine tm tape head state move left right blank halt accept reject computation algorithm binary increment addition palindrome チューリング機械 チューリングマシン テープ ヘッド 状態 停止 受理 拒否 計算 ちゅーりんぐ Turingmaschine Band Kopf máquina de Turing cinta cabezal machine de Turing ruban tête 튜링 기계 테이프 헤드 圖靈機 紙帶 讀寫頭 macchina di Turing nastro testina máquina de Turing fita cabeçote mesin Turing pita kepala',
+      () => openIT('turing')]
   ];
   // what is typed in the search box and the words of the tools, made comparable: width, case,
   // katakana as hiragana (タンク and たんく), no spaces
