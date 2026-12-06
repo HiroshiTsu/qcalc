@@ -1,6 +1,8 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (2.0.0, 0-C) the example of the decimal comma is the number typed
+    "The decimal sign is \",\" in your number format: type {0}, and no \".\" between digits (Settings → Number format)": "In deinem Zahlenformat ist das Dezimalzeichen „,“: Gib {0} ein, ohne „.“ zwischen Ziffern (Einstellungen → Zahlenformat)",
     // (2.0.0, 0-C) a bit operation on a number that is not whole
     "AND, OR, XOR and the shifts work on whole numbers": "AND, OR, XOR und die Verschiebungen gehen nur mit ganzen Zahlen",
     // (2.0.0, 0-C) the table of values: a row that took too long, an expression with another letter
@@ -2825,7 +2827,6 @@
     "Number format": "Zahlenformat",
     "Automatic: as in your region ({0})": "Automatisch: wie in deiner Region ({0})",
     "The decimal sign of the numbers you type and see. With 1,5 the arguments are separated by \";\": max(1,5; 2)": "Das Dezimalzeichen der Zahlen, die du eingibst und siehst. Bei 1,5 werden die Argumente mit „;“ getrennt: max(1,5; 2)",
-    "The decimal sign is \",\" in your number format: type 1,5, and no \".\" between digits (Settings → Number format)": "In deinem Zahlenformat ist das Dezimalzeichen „,“: Gib 1,5 ein, ohne „.“ zwischen Ziffern (Einstellungen → Zahlenformat)",
     "A space between digits would multiply them: type 1234,5 without spaces": "Ein Leerzeichen zwischen Ziffern würde sie multiplizieren: Gib 1234,5 ohne Leerzeichen ein",
     "Decimal comma": "Dezimalkomma",
     "Separator of the arguments (;)": "Trennzeichen der Argumente (;)",

@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (2.0.0, 0-C) the example of the decimal comma is the number typed
+    "The decimal sign is \",\" in your number format: type {0}, and no \".\" between digits (Settings → Number format)": "숫자 표기 설정에서 소수점은 ‘,’입니다. {0}처럼 입력하세요(숫자 사이에 ‘.’는 쓸 수 없습니다. 설정 → 숫자 표기)",
     // (2.0.0, 0-C) a bit operation on a number that is not whole
     "AND, OR, XOR and the shifts work on whole numbers": "AND, OR, XOR, 시프트는 정수에만 쓸 수 있습니다",
     // (2.0.0, 0-C) the table of values: a row that took too long, an expression with another letter
@@ -2828,7 +2830,6 @@
     "Number format": "숫자 표기",
     "Automatic: as in your region ({0})": "자동: 지역의 표기({0})",
     "The decimal sign of the numbers you type and see. With 1,5 the arguments are separated by \";\": max(1,5; 2)": "입력하고 표시하는 수의 소수점입니다. 1,5 표기에서는 인수를 ‘;’로 구분합니다: max(1,5; 2)",
-    "The decimal sign is \",\" in your number format: type 1,5, and no \".\" between digits (Settings → Number format)": "숫자 표기 설정에서 소수점은 ‘,’입니다. 1,5처럼 입력하세요(숫자 사이에 ‘.’는 쓸 수 없습니다. 설정 → 숫자 표기)",
     "A space between digits would multiply them: type 1234,5 without spaces": "숫자 사이의 공백은 곱셈이 됩니다. 1234,5처럼 공백 없이 입력하세요",
     "Decimal comma": "소수점(,)",
     "Separator of the arguments (;)": "인수 구분(;)",

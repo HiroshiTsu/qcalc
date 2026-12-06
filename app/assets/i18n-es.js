@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (2.0.0, 0-C) the example of the decimal comma is the number typed
+    "The decimal sign is \",\" in your number format: type {0}, and no \".\" between digits (Settings → Number format)": "En tu formato de números el signo decimal es \",\": escribe {0}, sin \".\" entre las cifras (Ajustes → Formato de números)",
     // (2.0.0, 0-C) a bit operation on a number that is not whole
     "AND, OR, XOR and the shifts work on whole numbers": "AND, OR, XOR y los desplazamientos solo funcionan con números enteros",
     // (2.0.0, 0-C) the table of values: a row that took too long, an expression with another letter
@@ -2837,7 +2839,6 @@
     "Number format": "Formato de números",
     "Automatic: as in your region ({0})": "Automático: como en tu región ({0})",
     "The decimal sign of the numbers you type and see. With 1,5 the arguments are separated by \";\": max(1,5; 2)": "El signo decimal de los números que escribes y ves. Con 1,5 los argumentos se separan con \";\": max(1,5; 2)",
-    "The decimal sign is \",\" in your number format: type 1,5, and no \".\" between digits (Settings → Number format)": "En tu formato de números el signo decimal es \",\": escribe 1,5, sin \".\" entre las cifras (Ajustes → Formato de números)",
     "A space between digits would multiply them: type 1234,5 without spaces": "Un espacio entre cifras las multiplicaría: escribe 1234,5 sin espacios",
     "Decimal comma": "Coma decimal",
     "Separator of the arguments (;)": "Separador de los argumentos (;)",

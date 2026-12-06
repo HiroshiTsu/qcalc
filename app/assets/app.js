@@ -538,8 +538,17 @@
   }
   const isDigit = (c) => c >= '0' && c <= '9';
   // typed (with a decimal comma) → the engine's form
+  // ((2.0.0, 0-C, the review of 12-06) with the decimal comma and "." between the groups of digits, as the answers are shown (1.000.000,25),
+  // a number whose reading is certain is taken: groups of three digits after each "." and a decimal comma (1.000,5), or two "." or more
+  // (1.000.000); its "." go. 1.000 alone (1000 or 1,000?) and 1.5 are still refused (formatProblem)
+  const GROUP_DOTS = /(?<![\p{L}\p{N}_.,])(\d{1,3})((?:\.\d{3})+)(,\d+)?(?![\p{N}.])/gu;
+  function ungroupDots(t) {
+    if (!commaMode || NF.group !== '.' || !t || String(t).indexOf('.') < 0) return t;
+    return String(t).split(/("[^"]*"|'[^']*')/).map((p, i) => (i % 2 ? p : p.replace(GROUP_DOTS, (all, a, g, c) => (c || g.split('.').length > 2 ? a + g.replace(/\./g, '') + (c || '') : all)))).join('');
+  }
   function toInternal(t) {
     if (!commaMode || !t) return t;
+    t = ungroupDots(t);
     return mapSeps(t, (c, i, inB) => {
       if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
@@ -594,8 +603,12 @@
   const decSign = (t) => (commaMode ? String(t).replace(/(\d)\.(?=\d)/g, '$1,') : String(t));
   // input that would mean something else than meant with a decimal comma: "1.5" (or 1.234 grouped)
   function formatProblem(raw) {
-    if (commaMode && /\d\.\d/.test(raw.replace(/"[^"]*"|'[^']*'/g, ''))) {
-      return tr('The decimal sign is "," in your number format: type 1,5, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。1,5 のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）');
+    const r0 = commaMode ? ungroupDots(raw.replace(/"[^"]*"|'[^']*'/g, '')) : '';
+    if (commaMode && /\d\.\d/.test(r0)) {
+      // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
+      const tok = (/\d[\d.,]*\.\d[\d.,]*/.exec(r0) || ['1.5'])[0];
+      const ex = /,/.test(tok) || /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
+      return trf('The decimal sign is "," in your number format: type {0}, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。{0} のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）', clip(ex, 24));
     }
     // "1 234" would be 1 × 234: digit groups are not typed
     if (NF.group === '\u202f' && /\d[ \u00a0\u202f]\d{3}(?![\d,])/.test(raw)) {

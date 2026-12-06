@@ -1,6 +1,8 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // (2.0.0, 0-C) the example of the decimal comma is the number typed
+    "The decimal sign is \",\" in your number format: type {0}, and no \".\" between digits (Settings → Number format)": "Dans votre format des nombres, le séparateur décimal est « , » : saisissez {0}, sans « . » entre les chiffres (Paramètres → Format des nombres)",
     // (2.0.0, 0-C) a bit operation on a number that is not whole
     "AND, OR, XOR and the shifts work on whole numbers": "AND, OR, XOR et les décalages ne s’appliquent qu’aux nombres entiers",
     // (2.0.0, 0-C) the table of values: a row that took too long, an expression with another letter
@@ -2825,7 +2827,6 @@
     "Number format": "Format des nombres",
     "Automatic: as in your region ({0})": "Automatique : comme dans votre région ({0})",
     "The decimal sign of the numbers you type and see. With 1,5 the arguments are separated by \";\": max(1,5; 2)": "Le séparateur décimal des nombres saisis et affichés. Avec 1,5, les arguments sont séparés par « ; » : max(1,5; 2)",
-    "The decimal sign is \",\" in your number format: type 1,5, and no \".\" between digits (Settings → Number format)": "Dans votre format des nombres, le séparateur décimal est « , » : saisissez 1,5, sans « . » entre les chiffres (Paramètres → Format des nombres)",
     "A space between digits would multiply them: type 1234,5 without spaces": "Une espace entre des chiffres les multiplierait : saisissez 1234,5 sans espace",
     "Decimal comma": "Virgule décimale",
     "Separator of the arguments (;)": "Séparateur des arguments (;)",

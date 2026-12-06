@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.0, 0-C) the example of the decimal comma is the number typed
+    "The decimal sign is \",\" in your number format: type {0}, and no \".\" between digits (Settings → Number format)": "目前的數字格式中，小數點是「,」：請輸入 {0}，數字之間不能使用「.」（設定 → 數字格式）",
     // (2.0.0, 0-C) a bit operation on a number that is not whole
     "AND, OR, XOR and the shifts work on whole numbers": "AND、OR、XOR 和移位只能用於整數",
     // (2.0.0, 0-C) the table of values: a row that took too long, an expression with another letter
@@ -2829,7 +2831,6 @@
     "Number format": "數字格式",
     "Automatic: as in your region ({0})": "自動：依所在地區（{0}）",
     "The decimal sign of the numbers you type and see. With 1,5 the arguments are separated by \";\": max(1,5; 2)": "輸入與顯示的數字所用的小數點。使用 1,5 時，引數以「;」分隔：max(1,5; 2)",
-    "The decimal sign is \",\" in your number format: type 1,5, and no \".\" between digits (Settings → Number format)": "目前的數字格式中，小數點是「,」：請輸入 1,5，數字之間不能使用「.」（設定 → 數字格式）",
     "A space between digits would multiply them: type 1234,5 without spaces": "數字之間的空格會變成乘法：請輸入 1234,5，不要加空格",
     "Decimal comma": "小數點（,）",
     "Separator of the arguments (;)": "引數分隔（;）",

@@ -1,6 +1,8 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // (2.0.0, 0-C) the example of the decimal comma is the number typed
+    "The decimal sign is \",\" in your number format: type {0}, and no \".\" between digits (Settings → Number format)": "Tanda desimalnya “,” dalam format angka Anda: ketik {0}, tanpa “.” di antara digit (Setelan → Format angka)",
     // (2.0.0, 0-C) a bit operation on a number that is not whole
     "AND, OR, XOR and the shifts work on whole numbers": "AND, OR, XOR, dan geser hanya untuk bilangan bulat",
     // (2.0.0, 0-C) the table of values: a row that took too long, an expression with another letter
@@ -2824,7 +2826,6 @@
     "Number format": "Format angka",
     "Automatic: as in your region ({0})": "Otomatis: seperti di wilayah Anda ({0})",
     "The decimal sign of the numbers you type and see. With 1,5 the arguments are separated by \";\": max(1,5; 2)": "Tanda desimal angka yang Anda ketik dan lihat. Dengan 1,5 argumen dipisahkan dengan “;”: max(1,5; 2)",
-    "The decimal sign is \",\" in your number format: type 1,5, and no \".\" between digits (Settings → Number format)": "Tanda desimalnya “,” dalam format angka Anda: ketik 1,5, tanpa “.” di antara digit (Setelan → Format angka)",
     "A space between digits would multiply them: type 1234,5 without spaces": "Spasi di antara digit akan mengalikannya: ketik 1234,5 tanpa spasi",
     "Decimal comma": "Koma desimal",
     "Separator of the arguments (;)": "Pemisah argumen (;)",
