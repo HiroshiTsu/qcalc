@@ -3273,3 +3273,27 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-iprow:last-child { border-bottom: 0; }
 .it-iplbl { color: var(--muted); font-size: 13px; }
 .it-ipdec { font-weight: 600; }
+/* (item 20) linear programming, Pareto bars, simplex tables, decision trees */
+.it-lp-r { fill: var(--accent-soft); stroke: none; opacity: .85; }
+.it-lp-c { stroke: var(--muted); stroke-width: 1.3; }
+.it-lp-n { fill: var(--muted); font-size: 10px; }
+.it-lp-z { stroke: #f4511e; stroke-width: 1.6; stroke-dasharray: 5 3; }
+.it-lp-v { fill: var(--text); }
+.it-lp-v.best { fill: #f4511e; }
+.it-lp-t { fill: var(--text); font-size: 10px; }
+.it-mg-bar { fill: var(--muted); opacity: .6; }
+.it-mg-bar.a { fill: #1e88e5; opacity: .85; }
+.it-mg-bar.b { fill: #43a047; opacity: .8; }
+.it-mg-bar.c { fill: #9e9e9e; opacity: .7; }
+.it-tbl tr.it-zrow td { border-top: 2px solid var(--line); font-weight: 600; }
+.it-simplex td { text-align: right; white-space: nowrap; }
+.it-simplex td:first-child { text-align: left; font-weight: 600; }
+.it-tbl td.it-best { background: var(--accent-soft); font-weight: 700; }
+.it-dtree { display: block; font: 11px system-ui, sans-serif; }
+.it-dt-e { fill: none; stroke: var(--muted); stroke-width: 1.3; }
+.it-dt-e.hot { stroke: #f4511e; stroke-width: 2.2; }
+.it-dt-l { fill: var(--text); font-size: 11px; }
+.it-dt-d { fill: var(--surface-2); stroke: var(--text); stroke-width: 1.5; }
+.it-dt-c { fill: var(--surface-2); stroke: var(--text); stroke-width: 1.5; }
+.it-dt-f { fill: var(--muted); }
+.it-dt-v { fill: var(--accent); font-weight: 700; font-size: 11px; }
