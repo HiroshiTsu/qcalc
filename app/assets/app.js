@@ -7788,7 +7788,28 @@
       throw STEPX;
     }
     // ---- what to show: { kind: 'lin' | 'quad' | 'diff' | 'frac' | 'expand' | 'factor' | 'int', cmd, head, methods: { name: lines }, order }
+    // ((2.0.0, 0-C, the review of 12-06) a line that shows the same as the line before it is left out (−1/3 + 1/4: "A division as a
+    // fraction" gave −1/3 again); a way of working left with one line is none
     function build(cmd) {
+      const r = buildAll(cmd);
+      if (!r || !r.methods) return r;
+      for (const k of Object.keys(r.methods)) {
+        const ls = r.methods[k];
+        if (!Array.isArray(ls)) continue;
+        const out = [];
+        for (const L of ls) {
+          const prev = out[out.length - 1];
+          let same = false;
+          try { same = !!prev && L.text === undefined && prev.text === undefined && lineText(L) === lineText(prev); } catch (e) { same = false; }
+          if (same) { if (L.ans) prev.ans = true; continue; }
+          out.push(L);
+        }
+        r.methods[k] = out;
+      }
+      const order = (r.order || []).filter((k) => !Array.isArray(r.methods[k]) || r.methods[k].length >= 2);
+      return order.length ? Object.assign(r, { order }) : null;
+    }
+    function buildAll(cmd) {
       try {
         if (cmd.kind === 'diff') { if (!fnOk(cmd.F)) return null; return { kind: 'diff', cmd, methods: { diff: deriv(cmd.F) }, order: ['diff'], head: [] }; }
         const one = (lines) => (lines ? { kind: cmd.kind, cmd, methods: { main: lines }, order: ['main'], head: [] } : null);
