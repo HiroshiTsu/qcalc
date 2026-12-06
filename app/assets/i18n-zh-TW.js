@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.0.0 group 6: the edge of a model (CAD), not of a graph
+    "Edge (CAD)": "邊",
     // 2.0.0 item 33: AR measuring
     "Horizontal distance": "水平距離",
     "Difference in height": "高度差",

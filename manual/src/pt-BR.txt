@@ -1,0 +1,1430 @@
+// O código-fonte do manual do usuário do QCalc em português do Brasil. O formato está descrito em manual/README.md.
+// Os ids dos títulos (nomes em inglês) são os mesmos nos dez idiomas e nunca mudam
+// (o "?" do app aponta para eles). Os rótulos [[...]] são escritos em inglês e trocados pelo texto em português do app.
+= Manual do usuário do QCalc
+@sub Uma calculadora multifuncional para Android: digite uma expressão do jeito que você a escreveria
+
+# intro | Introdução
+
+## what-qcalc-does | O que o QCalc faz
+O QCalc é uma calculadora em que você digita uma expressão como a escreveria no papel e recebe a resposta na hora. Os cálculos são feitos pela libqalculate, o motor da calculadora para computador Qalculate!.
+- Da aritmética a frações, raízes, unidades, moedas, derivadas, integrais, equações e matrizes, tudo em uma linha.
+- Quando possível, a resposta é exata (√2, π/2, 7/12), com uma aproximação decimal embaixo.
+- Cálculos do dia a dia, como preços, empréstimos, datas, conversões, estatística e tanques, estão em “Ferramentas”: digite os números e a resposta aparece.
+- Gráficos 2D e 3D, com áreas, comprimentos e volumes de sólidos de revolução.
+- O próprio QCalc não coleta dados pessoais e só usa a internet para baixar as taxas de câmbio. Somente quando você usa a medição AR, o Google Play Services for AR trata dados conforme a Política de Privacidade do Google ([Medição AR](#ar)).
+:note: Os resultados são para referência. Não os use onde um erro não é permitido, como em comércio ou certificação, projeto e construção, ou declarações de imposto ([avisos de cuidado](#caution)).
+
+## first-steps | Seus três primeiros cálculos
+:what: Digite uma expressão com as teclas e pressione [[!=]]: a resposta vai para o histórico. Enquanto você digita, a resposta já aparece embaixo do campo de entrada.
+:step: Abra o app e digite `2 + 3 × 4` com as teclas. Embaixo do campo aparece “= 14”.
+:step: Pressione [[!=]]. A expressão e “= 14” vão para o histórico. A expressão fica no campo como uma linha cinza (com o número da linha antes dela, como “#1”), e “= 14” aparece grande embaixo.
+:tip: Depois de [[!=]], um número digitado começa um novo cálculo, e + e parecidos continuam a partir da resposta. Um toque na expressão que ficou no campo, ou ⌫, a altera para calcular de novo ([[!=]] cria uma nova linha). Com [[After =, keep the expression in the field with its answer]] desligado nas configurações, o campo é esvaziado depois de [[!=]].
+:tip: A linha entra no histórico assim que [[!=]] é pressionado (“✓ #1 registrada” aparece por um instante); ela aparece na lista quando você passa para o próximo cálculo. Uma configuração alterada no topo (RAD, AUTO, DEC, os dígitos) devolve a linha ao que era e calcula a expressão de novo com a nova configuração: [[!=]] a transforma em uma nova linha. Se for alterada enquanto a linha ainda está sendo calculada, a linha mantém as configurações do momento em que [[!=]] foi pressionado, e uma mensagem avisa.
+:step: Em seguida digite `60 mph to km/h` (“to” fica na tecla →). Aparece “= 96,560 64 km/h”.
+:step: O terceiro é `sqrt(8)`, também na tecla √: “= 2√2” e embaixo “≈ 2,828 427 124 746 19”, o valor exato e a aproximação em duas linhas.
+:example: `1/3 + 1/4` → `= 7/12`, depois `≈ 0,583 333 333 333 333`
+:tip: Com o histórico vazio, aparecem exemplos de cálculos do dia a dia (uma gorjeta, uma conversão, um empréstimo, um gráfico). Um toque calcula um na hora, abre a ferramenta de empréstimo ou desenha o gráfico.
+:tip: Toque em uma resposta do histórico: ela vai para o campo de entrada, na posição do cursor ([Tocar para inserir um resultado](#tap-insert)).
+:mistake: A letra x é uma variável, não “vezes”. Multiplique com a tecla × (ou *).
+
+## new-2-0 | Novidades da 2.0
+O QCalc 2.0 traz a matemática da computação, arquivos CAD e a medição AR. Cada ferramenta funciona como calculadora para o trabalho e também como forma de aprender: digite seus próprios valores, receba a resposta com as contas e um diagrama, e depois copie, guarde no histórico ou envie para as notas de cálculo.
+- **TI e computação** (grátis): 27 ferramentas em [[Tools]] → TI e computação, de conjuntos, lógica e autômatos a sub-redes, filas, projeto de testes, teoria dos números, aprendizado de máquina e sistemas embarcados, com [[IT math: the index]], que as agrupa por área com cartões e exercícios ([TI e computação](#it)).
+- **Diagramas ligados à resposta**: um toque em uma parte da resposta destaca a mesma coisa no diagrama de Venn, na tabela-verdade, no mapa de Karnaugh, no diagrama de estados ou no grafo, e vice-versa. Os diagramas se ajustam à tela e podem ser ampliados.
+- **Conjuntos e lógica no campo de entrada**: `{1, 2, 3} ∪ {3, 4}` ou `p → q` digitados na tela principal são calculados como conjuntos ou lógica, com um pequeno diagrama no histórico ([Conjuntos e lógica no campo de entrada](#it-input)).
+- **Desenhos e modelos CAD** (QCalc Pro, com um teste grátis): arquivos DXF, SVG, STL, OBJ, PLY, STEP e IGES abertos, cortados e medidos: distâncias, diâmetros de furos, áreas, volume e peso ([Desenhos e modelos CAD](#cad)).
+- **Medição AR** (grátis por enquanto): a distância entre 2 pontos, uma altura, a área de um piso e uma caixa com seu volume e peso, medidos com a câmera em celulares compatíveis com o ARCore ([Medição AR](#ar)).
+- **Régua e transferidor na tela**, calibrados uma vez com uma moeda, e **medição nos gráficos** em 2D e 3D ([Régua](#ruler), [Medir nos gráficos](#graph-measure)).
+- **Correções**: as etapas de um produto de três somas ou mais podiam travar a abertura; a pilha RPN mantém a linha certa depois que o histórico é apagado; uma linha sem forma exata usada de novo com outros dígitos mantém só os dígitos corretos; Copiar como LaTeX escreve as funções como matemática; a tabela de valores avisa quando uma linha demorou demais; operações de bits com números não inteiros são recusadas com uma mensagem; com a vírgula decimal, 1.000,5 é lido como mil e meio.
+- **Este manual** agora também existe em italiano, português (Brasil) e indonésio, e o “?” de cada nova ferramenta abre a sua seção.
+
+## new-1-22 | Novidades da 1.22
+- **Teclas para programadores** (grátis): ative [[Show the Bits page of keys (for programmers)]] em [[More settings]] ou abra [[Programmer keys (bits)]] em [[Tools]]. Uma quinta aba, [[Bits]], tem AND, OR, XOR, NOT, os deslocamentos << e >>, e A–F; a faixa acima das teclas mostra a resposta nas bases 16, 10, 8 e 2 com seus bits, de 8 a 64 bits, com ou sem sinal ([Teclas para programadores](#programmer)).
+- **RPN** (QCalc Pro): [[RPN: numbers onto a stack with ENTER (QCalc Pro)]] em [[More settings]] transforma = em ENTER, com a pilha X, Y, Z, T acima do campo de entrada e x↔y, [[Drop]] e ↶ ([RPN](#rpn)).
+- **Mais etapas nas contas**: frações (um denominador comum, a simplificação), expansão e fatoração de polinômios, e integrais (a tabela de integrais, uma substituição u = ax + b, integração por partes, integrais definidas) ([Passo a passo das contas](#steps)).
+- **Tabela de valores** embaixo de uma resposta com x: de um início a um fim com um passo, com “—” onde não há valor real; copie como tabela, coloque nas notas de cálculo, desenhe como pontos ou envie para a estatística ([Tabela de valores](#value-table)).
+- **Copiar como LaTeX** no ⋯ de uma linha do histórico ([Copiar como LaTeX](#latex)).
+- **Imagens de respostas e tabelas** para compartilhar, e um pequeno “QCalc” no canto das imagens compartilhadas, que [[A small "QCalc" in the corner of the pictures you share]] em [[More settings]] desliga ([Compartilhar](#share)).
+- **Exibição natural desde o início** para quem instala o QCalc agora; as configurações de uma versão anterior continuam como estavam. A primeira tela diz onde desligá-la ([Exibição natural](#natural)).
+- **Mais três idiomas**: português (Brasil), Bahasa Indonesia e italiano (naquela época este manual abria em inglês). Os números são escritos com a vírgula decimal, como nessas regiões.
+- **Correções**: com a vírgula decimal, os leitores de tela liam a expressão com um ponto (1.5 + 1 em vez de 1,5 + 1).
+
+## new-1-21 | Novidades da 1.21
+- **Todos os seus dados em um arquivo** (grátis): o histórico, as notas de cálculo, suas variáveis e funções, as configurações e os registros de estudo são salvos em um arquivo com [[Export data…]] em [[More settings]] e trazidos de volta com [[Read data…]]: depois de reinstalar o QCalc ou em um celular novo ([Guardar seus dados](#backup)).
+- **Um cartão que sugere isso**: quando o histórico passa de 100 linhas, um cartão sugere exportar, uma vez.
+- **O backup do Google**: o que o backup do celular leva do QCalc agora são só os dados do próprio QCalc (o histórico, as notas de cálculo, as configurações, suas variáveis e funções, o estado da compra); não os dados da parte que desenha a tela (WebView).
+- **Correções**: um histórico ou uma nota muito longos (mais de uns 4 milhões de caracteres) podiam voltar numa versão mais antiga na próxima vez que o QCalc fosse aberto.
+- **1.21.1**: quando há mais linhas acima no histórico, uma sombra fina embaixo da barra mostra que ele continua para cima.
+
+## new-1-20 | Novidades da 1.20
+- **Exibição natural** (desligada no início): frações, raízes e potências digitadas em caixas □, e a expressão desenhada como se escreve. O cursor e a caixa em que ele está ficam com uma moldura pontilhada. A tecla de fração (□/□) toma o lugar de a=b na fileira de cima das teclas. Ative em [[Settings]] → [[Input]] → [[Natural display: fractions, roots and powers in boxes]] (na 1.20 também com Experimentar no cartão de novidades) ([Exibição natural](#natural)).
+- **Teclas mais fáceis de tocar**: em telas baixas (640 dp de altura ou menos) as teclas têm 48 dp de altura. Com o celular na horizontal, a barra do topo fica só sobre o histórico e as teclas usam toda a altura da tela (48 dp ou mais). Na horizontal e em tablets na vertical, a coluna de teclas fica mais larga onde há espaço, para que em mais telas a fileira de cima também tenha 48 dp de largura. As abas, ☰, ⌨ e ⌄ recebem toques de 48 dp ou mais ([A tela](#screen)).
+
+## new-1-19 | Novidades da 1.19
+- **Temas de luxo** (QCalc Pro): a aparência de toda a calculadora, em seis temas: [[Black & Gold]], [[Silver]], [[Navy]], [[Rose gold]], [[Retro]] e [[Carbon]]. Só mudam as cores e as superfícies; as teclas, seus lugares e os cálculos continuam iguais. Escolha um em [[Settings]] → [[Theme]], onde todos podem ver as amostras. [[Standard]] continua grátis e segue [[Light or dark]] como antes ([Temas](#themes)).
+- **Letrinhas acima das teclas** com um tema: o que faz tocar e segurar uma tecla: “a/b” acima de ÷ (uma fração), “y z t” acima de x (as letras) e “Aprender” acima das teclas que abrem seu cartão de Aprender. Não aparecem em telas baixas.
+- As barras do topo e da base da tela ficam com as cores do tema.
+- **Correções**: o cavalo-vapor (hp) é 745,69987158227022 W (exatamente 550 ft·lbf/s) e o milímetro de mercúrio (mmHg) 133,322387415 Pa. Antes, o cavalo-vapor tinha um 9 a mais (745,699987… W) e o milímetro de mercúrio tinha o valor do torr (133,322368… Pa). A versão de desenvolvimento do motor de cálculo (libqalculate) tem os mesmos valores.
+
+## new-1-18 | Novidades da 1.18
+O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grátis; imprimir folhas de exercícios e salvar suas próprias fórmulas de física são recursos do QCalc Pro.
+- **Aprender: a matemática de cada cálculo**: [[Learn: the math of each calculation]] no menu tem 72 cartões por nível ([[Junior high]], [[High school]], [[University]], [[Work and life]]): o que um cálculo significa em palavras simples, um exemplo do dia a dia, a fórmula com um pequeno gráfico, exemplos calculados pelo motor, um erro comum e cálculos relacionados. Todas as outras funções do motor têm um cartão feito a partir da sua lista. Um cartão também abre quando você toca e segura uma tecla (sin, √, ∫ …), pelo 📖 nas listas e pelo “?” de uma ferramenta ([Aprender: a matemática de cada cálculo](#learn)).
+- **Passo a passo das contas**: [[Steps]] embaixo da resposta de uma equação ou de uma derivada mostra as contas linha por linha, com o motivo de cada linha; cada linha é conferida com o motor ([Passo a passo das contas](#steps)).
+- **Exercícios**: [[Practice problems]] em [[Tools]] tem equações do 1º grau, equações do 2º grau e derivadas em três níveis. O motor confere sua resposta, uma resposta errada recebe a primeira linha do passo a passo como dica, e o exercício volta mais tarde ([Exercícios](#practice)).
+- **Fórmulas de física**: [[Physics formulas]] em [[Tools]] tem 46 fórmulas da física do ensino médio. Escolha a grandeza a encontrar e digite os valores com suas unidades ([Fórmulas de física](#physics)).
+- **Aprender movendo**: sete gráficos do gráfico 2D para mexer com controles deslizantes: uma parábola, uma onda senoidal, uma tangente e sua inclinação, retângulos que se aproximam de uma integral e mais ([Aprender movendo](#learn-moving)).
+- **Conferir com unidades**: embaixo de uma resposta com unidades, a grandeza e a resposta nas unidades de base do SI (“força · SI: 49 kg·m/s²”); uma soma cujas unidades não combinam recebe um aviso ([Conferir com unidades](#unit-check)).
+- **Ligado ao resto do QCalc**: no fim de um cartão, no passo a passo, embaixo da resposta de uma fórmula de física, em Aprender movendo e em um exercício respondido, “No QCalc, digite assim” dá o mesmo cálculo em uma linha (um toque o coloca no campo de entrada) com a tecla que o digita. Um cartão abre seu gráfico, formulário ou ferramenta; o ⋯ de uma linha do histórico abre o cartão da sua matemática; [[Using QCalc]] em Aprender tem 17 cartões sobre os recursos do próprio QCalc com Experimentar ([Aprender: a matemática de cada cálculo](#learn)).
+- **Apagar todo o histórico** recomeça os números em #1; Desfazer devolve às linhas antigas os seus números ([Números das linhas e #12](#hist-refs)).
+- **Redefinir tudo** no fim de [[More settings]]: escolha o que apagar; o QCalc Pro continua, e Desfazer aparece por alguns segundos ([Configurações](#settings)).
+- **Correções**: depois de =, uma configuração alterada com os chips do topo (RAD, AUTO, DEC, os dígitos) deixava a linha do histórico com a resposta antiga, e = não fazia nada. Agora a linha volta ao histórico como era e = cria uma nova linha. “✓ #12 registrada” aparece por um instante depois de = ([Seus três primeiros cálculos](#first-steps)).
+- **1.18.1**: Curvas paramétricas e polares podem ser giradas em torno de um eixo para formar um sólido com [[!⟳ 3D]] e [[Make a solid ▾]] ([Criar um sólido](#solid)). Quando nenhuma curva pode ser girada, os botões não acendem e uma linha diz por quê. Botões que não faziam nada agora mostram um resultado ou um motivo: os quatro de [[Calculus ▾]] sem uma curva y = f(x), [[!1:1]] com curvas paramétricas e polares, um exemplo tocado com o gráfico fora de vista, [[More: surface areas ▾]] enquanto o sólido é calculado. Os exercícios leem “x = ±3” e “(5 ± 1)/2” como as duas soluções. Uma unidade elevada a uma potência fracionária, como em (1 m)^(1/3), não recebe a linha de unidades. Dois desenhos ao mesmo tempo não mostram mais a imagem antiga por cima da nova. Uma linha de resultado de uma ferramenta sem expressão (o imposto, os juros totais…) oferece copiar seu valor quando tocada; na tabela das notas de cálculo, um total, uma média ou uma célula de fórmula sem valor, e a linha da regra de Simpson quando não pode ser usada, dizem por quê. Entre os pares usados por último no conversor, o que está na tela fica marcado, e um “Mais ▾” vazio não aparece.
+- **1.18.2**: Sólidos de curvas paramétricas e polares também mostram sua área da superfície, em [[More: surface areas ▾]]: só contam as superfícies do lado de fora do sólido, e uma forma cuja superfície não pode ser encontrada avisa. Uma curva fechada que passa por cima de si mesma não é girada (uma linha diz por quê). Depois de arrastar rapidamente o histórico até o fim, as teclas recolhidas ao rolar para trás às vezes continuavam recolhidas (no fim, deslizar o dedo para cima também as traz de volta).
+- **1.18.3**: Uma curva que se cruza sobre o eixo, como o número 8 (`(cos(t), sin(2t))`), é cortada em laços onde se cruza, e cada laço é girado: o volume e a área da superfície. Uma área da superfície que tem forma exata com π aparece com “=” (os 32π/5 da cardioide e outras). [[!⟳ 3D]] em uma curva que não pode formar um sólido diz por quê, cada vez que é pressionado. Para que os botões redondos à direita do gráfico não escondam mais uma curva paramétrica ou polar, seu intervalo automático deixa livre à direita a largura da coluna deles (uma vista movida com os dedos fica como antes, e uma imagem para compartilhar não tem esse espaço). Embaixo do gráfico, uma curva paramétrica ou polar é nomeada uma vez, na sua linha com [[Length]] e [[Area]]. O texto de um holerite ou de um recibo colado nas notas de cálculo vira linhas de nomes e valores como `Salario_base = 3000` ([Notas de cálculo](#notes)). As linhas da grade e os números nos eixos do gráfico 2D, e as marcas da caixa 3D, faltavam desde a 1.16.0; voltaram. O app ficou menor.
+
+## new-1-17 | Novidades da 1.17.1
+- **Depois de =, a expressão e sua resposta ficam no campo**: [[!=]] deixa a expressão no campo como uma linha cinza (com o número da linha antes dela, como “#12”) e a resposta grande embaixo. A linha vai na hora para o histórico e aparece no fim do histórico quando você sai do campo. Um número ou uma função digitados então começam um novo cálculo; + − × ÷ e parecidos continuam a partir da resposta (ans). Se for alterada com ⌫ ou com um toque na expressão, [[!=]] cria uma nova linha. Desligue [[After =, keep the expression in the field with its answer]] nas configurações para que o campo seja esvaziado como antes ([Seus três primeiros cálculos](#first-steps)).
+- **Mais espaço na tela**: um cálculo curto cuja expressão e resposta cabem em uma linha aparece em uma linha no histórico (#12  12 × 7 = 84) ([Histórico e memória](#history)). Em uma ferramenta com um cartão de resultados, a resposta principal aparece em uma linha na parte de baixo da tela enquanto o cartão está fora de vista (um toque leva ao cartão; [Encontrar uma ferramenta](#find-tools)). Rolar o histórico para trás uma tela ou mais com o dedo esconde as teclas ([[Hide the keys when scrolling back the history]] nas configurações). Em uma tela grande, com 840 dp de largura ou mais, “123” e uma página de funções aparecem lado a lado ([As quatro páginas de teclas](#key-pages)).
+- **Ler um arquivo do histórico (CSV)** (QCalc Pro): [[Read a history file (CSV file)]] em 🕘 lê um arquivo que você exportou, e você escolhe se adiciona as linhas dele no fim ou se as usa no lugar do histórico. O arquivo exportado também tem colunas para ★, as notas e # (o número da linha) ([Exportar e ler o histórico (CSV)](#export)).
+- **Parar de editar uma linha**: [[Cancel]] por extenso na ponta direita da faixa. O botão Voltar, AC e Esc também param a edição (o histórico continua como estava; [Editar uma linha do histórico](#edit-line)).
+- **Correções**: em lugares com fuso horário e horário de verão, um cálculo de horários podia errar por uma hora. Com o TalkBack, reler o histórico podia pular de volta para o fim. Com respostas de 200.000 dígitos no histórico, mudar o tamanho do texto com dois dedos era lento. Com a vírgula decimal, a soma das linhas selecionadas aparecia como “8;25”. Um exemplo da primeira tela tocado no meio de outro cálculo podia deixar decimal a resposta seguinte.
+- **O que veio na 1.17.0**:
+- **Exemplos na primeira tela**: com o histórico vazio, aparecem exemplos de cálculos do dia a dia. `48 + 20%` (uma gorjeta) e `60 mph to km/h` são calculados na hora com um toque; o empréstimo abre a ferramenta [[Loan]] com os números já preenchidos, e 📈 desenha o gráfico de `x² − 2x` ([Seus três primeiros cálculos](#first-steps)).
+- **Linhas selecionadas para a estatística, um gráfico ou as notas**: o ⋯ embaixo de [[Select lines: sum, average, copy]] oferece [[See them in the statistics (the answers as data)]], [[Draw them in a graph (the number of each line and its answer)]] e [[Send them to the calculation notes]]. Ali também está [[Text size]] para as linhas selecionadas ([Somar linhas](#select-sum)).
+- **Uma coluna de uma tabela para a estatística ou um gráfico**: toque no nome de uma coluna de uma tabela das notas para [[See it in the statistics]] e [[Draw it in a graph (the number of each row and its value)]] ([Modo tabela](#notes-table)).
+- **De uma resposta para as ferramentas e a conversão**: embaixo de um valor em dinheiro, [[Split the bill]], [[Price: discount and tax]] e [[Convert…]] abrem com o valor preenchido. [[Convert…]] embaixo de uma resposta com unidade abre a conversão com seu valor e unidade ([Ler a resposta: exata, aproximada, frações](#results), [Converter unidades e moedas](#convert)).
+- **Guardar a resposta de uma ferramenta**: [[Keep in the history]] e [[Copy]] embaixo da resposta principal de uma ferramenta ([Encontrar uma ferramenta](#find-tools)).
+- **O painel do QCalc Pro**: os recursos na ordem em que a maioria das pessoas os usa (gráficos 3D, notas de cálculo, modo tabela…), com uma linha enquanto sobra o teste grátis do 3D ([O que o QCalc Pro acrescenta](#pro-features)).
+- **Correções**: depois de mudar o tamanho do texto, respostas do histórico podiam passar da borda direita (agora se ajustam de novo na hora). Uma resposta com um expoente enorme (acima de 10 elevado a um milhão) guardada em ans podia travar todos os cálculos cada vez que o app era aberto. Ao voltar da escolha de um arquivo, o arquivo não entrava nas notas quando o celular tinha recriado o app.
+
+## new-1-16 | Novidades da 1.16.0
+- **Ações e investimentos**: [[Stocks and investing]] em [[Tools]] tem o lucro e o prejuízo de uma ação com seu imposto (também isento), o preço médio, o índice de manutenção e o preço de chamada de margem de uma conta de margem, o tamanho da posição a partir de um stop, o rendimento, P/L, P/VP e o crescimento composto, os juros de margem e as taxas de aluguel por dia, e ações estrangeiras na sua moeda. Só é usado o que você digita ([Ações e investimentos](#invest)).
+- **Números das linhas, #3 e tabelas nas notas**: as linhas têm números, e #3 usa o resultado da linha 3; os números acompanham quando linhas são inseridas, apagadas ou movidas. No modo tabela (QCalc Pro): colunas de fórmula (Valor = Qtd × Preço), o total e a média de cada coluna, arquivos CSV lidos e salvos ([Números das linhas e #3](#notes-refs), [Modo tabela](#notes-table)).
+- **Correções**: em Formas e em Tanques o peso é a última linha dos resultados (sem unidade, um toque escolhe uma). No gráfico 3D, a esfera e o toro são um só sólido colorido pela altura desde o primeiro desenho.
+- **Suas variáveis e funções**: as variáveis e funções que você define com `k := 2` e parecidos, com seus valores, em uma tela. Abra com o botão [[Variables]] acima do campo de entrada; um toque em um nome o coloca no campo, e ⋯ muda o valor ou o nome ou o apaga (tudo pode ser desfeito) ([Suas variáveis e funções](#variables)).
+- **Distribuições de probabilidade**: [[Distributions]] em [[Statistics]] dá a probabilidade de um intervalo, a densidade e os quantis das distribuições normal, binomial, de Poisson, t e χ², com o intervalo sombreado em um gráfico ([Distribuições de probabilidade](#distributions)).
+- **Histograma e box plot**: para uma coluna de dados, um histograma (com uma largura de classe que você pode mudar) e um box plot (valores atípicos como pontos) ([Estatística](#stats)).
+- **Curvas de regressão e CSV**: para duas colunas, escolha uma curva de grau 2 a 4, uma curva exponencial, logarítmica ou de potência (além da reta: QCalc Pro). [[Read a CSV file]] lê uma coluna de um arquivo CSV ([Estatística](#stats)).
+- **Dicas para os argumentos das funções**: depois do nome de uma função e de “(”, seus argumentos (o atual em negrito), o que ela faz e um exemplo aparecem embaixo do campo de entrada. Para umas 60 funções; ✕ fecha a dica ([Dicas para os argumentos](#arg-hints)).
+- **Tocar para inserir um resultado**: um toque em uma resposta do histórico a coloca no cursor, como um clique em uma célula numa planilha. Outro toque antes de digitar qualquer coisa a substitui, e logo depois de um número entra antes um × visível. As linhas usadas ganham marcas coloridas. Respostas com √ ou π entram na forma exata, não como decimais arredondados ([Tocar para inserir um resultado](#tap-insert)).
+- **Números das linhas e #12 no histórico**: as linhas do histórico têm números, e `#12` em uma expressão é a resposta da linha 12; editar a linha 12 pode recalcular as linhas que usam #12. [[Select: sum and average]] no ⋯ começa por essa linha e mostra a soma na hora, e tocar e segurar uma linha escolhe um intervalo. [[Copy as a table]] copia as expressões e respostas como duas colunas para uma planilha ([Números das linhas e #12](#hist-refs), [Somar linhas](#select-sum)). Um toque no número de uma linha insere #12, e Copiar como tabela pode copiar só as respostas (1 coluna).
+- **As formas das respostas**: uma expressão só com decimais mantém uma resposta decimal (123.456,789, 2,5, 0,5; a fração com [[As a fraction]]), e uma resposta tem no máximo duas formas (10/4 = 5/2 = 2,5) ([Ler a resposta](#results)).
+- **Editar uma linha**: a linha e sua resposta ficam à vista, e as linhas recalculadas piscam por um instante. Uma linha mantém a unidade de ângulo com que foi calculada e é editada com ela. AC também para a edição, e [[Cancel]] na pergunta sobre as linhas de baixo volta à edição ([Editar uma linha do histórico](#edit-line)).
+- **Outras correções**: enquanto “Volume e superfície” está aberto no gráfico 3D, a legenda mostra a cor do sólido que está sendo medido. Dinheiro arredonda meio centavo para cima corretamente (algumas somas ficavam um centavo abaixo). Os resultados são copiados sem separadores de milhar. `nPr(5, 2)` e `nCr(5, 2)` funcionam. Mais mensagens do motor (a nota sobre 6/2(1+2) e outras) estão no seu idioma. O conversor deixa de fora unidades raramente usadas (elas ainda podem ser digitadas).
+
+## new-1-15 | Novidades da 1.15.0
+- **Resultados mais fáceis**: os resultados têm 15 algarismos significativos, em grupos de três. Celulares que ainda tinham os padrões anteriores (10 algarismos, sem grupos) mudam uma vez com esta versão. [[Precision (significant digits)]] e [[Digit grouping (1,000)]] nas [[Settings]] voltam ao que era ([Ler a resposta](#results)).
+- **Ler para as notas de cálculo**: [[More ▾]] → [[Open a file]] nas notas lê um arquivo .txt ou .csv, e também aceita texto ou um arquivo enviado com “Compartilhar” → QCalc de outro app ([Notas de cálculo](#notes)).
+- **Série de Taylor**: taylor na página [[Calculus]] dá o polinômio de Taylor em torno de um centro até um grau (coeficientes exatos; também dá para digitar `taylor(sin(x); x; 0; 5)`). [[Compare in a graph]] o desenha junto com a função ([Derivadas, integrais, limites, somas](#calculus)).
+- **Três novos tipos de gráfico 2D**: curvas paramétricas (`x = cos(t), y = sin(2t)`), polares (`r = 1 + cos(θ)`) e implícitas (`x^2 + y^2 = 1`), reconhecidas pela forma ou escolhidas no topo; seu comprimento e área (polares), e novos exemplos: uma cardioide, uma rosácea, uma curva de Lissajous e mais ([Gráfico 2D](#graph-2d)).
+- **Controles deslizantes**: letras como a e b nas fórmulas de um gráfico ganham controles deslizantes, e mover um muda o gráfico na hora; ▶ o mantém em movimento. Grátis em 2D; os controles em 3D e o GIF de um controle são QCalc Pro ([Gráfico 2D](#graph-2d)).
+- **Próximos passos**: botões embaixo da resposta mais recente para detalhes, um gráfico, fatoração, a derivada e mais; o cálculo de um botão vira uma nova linha ([Ler as respostas](#results)).
+- **Detalhes**: o valor exato, o decimal, a fração, as bases e os fatores primos de uma resposta, ou o gráfico, os zeros, a derivada, a integral e a série de Taylor de uma expressão, em uma só folha ([Ler as respostas](#results)).
+- **Duas linhas**: um resultado exato com sua aproximação mostra “= exato” em uma linha e “≈ aproximação” na seguinte. Frações e raízes são desenhadas com as mesmas letras dos outros resultados.
+- **Números**: sem zeros finais nas aproximações; números muito grandes ou pequenos como 1,606 938 × 10⁶⁰ (copiados como 1,606938E60); números inteiros e decimais finitos mostrados por completo até 60 dígitos, mesmo além da precisão (por exemplo 30!).
+- **Resultados longos e unidades**: um resultado longo demais para uma linha ganha letras menores, e só então quebra entre grupos de três dígitos; um resultado com unidades fica em uma linha (m/s).
+- **O histórico**: suas expressões são escritas com ×, √, π e potências elevadas (2^10 → 2¹⁰).
+- **Editar uma linha do histórico**: toque na expressão de uma linha para editá-la no lugar; = coloca ali a nova resposta, e as linhas de baixo podem ser recalculadas ([Editar uma linha do histórico](#edit-line)).
+- **A precisão à mão**: a linha do topo mostra a precisão (ex.: 15 alg.); pressione para escolher 10, 15, 20, 30, 50, 100 ou Outro…, e a expressão que está sendo digitada é recalculada na hora. ⋯ → [[Work it out with other digits]] no histórico mostra uma linha com outros dígitos ([Ler a resposta](#results)).
+- **3D perto das coisas reais**: o 3D é desenhado pela GPU do aparelho (WebGL 2), com luz e sombras reais: o gráfico 3D, [[!⟳ 3D]] no gráfico 2D, os sólidos e tanques das formas, e o sólido a partir de um perfil ([Gráfico 3D](#graph-3d)).
+- **Transparência**: [[See-through]] deixa ver através de superfícies e sólidos: o verso, as faces internas e onde duas superfícies se encontram. O controle deslizante define a opacidade, e movê-lo com a transparência desligada a liga; com duas coisas ou mais, escolha quais ficam transparentes (por exemplo só o [[Container]] de um tanque).
+- **Gire como quiser**: um dedo gira o 3D em qualquer direção, também por cima do topo e por baixo da base. O botão do cubo dá na hora [[From the front]], [[From above]] ou [[From the side]].
+- **Materiais**: um sólido fica com a aparência do material escolhido em [[Material (density)]], e o líquido de um tanque como água, água do mar, querosene ou gasolina. Novos materiais: aço inoxidável, alumínio, cobre, latão, madeira, PLA, ABS e acrílico.
+- **3D uma vez grátis**: sem o QCalc Pro, o 3D pode ser aberto uma vez de graça ([O que é grátis](#pro-free)).
+- **Avaliar no Google Play**: [[Rate on Google Play]] em [[About this app]] abre a página do QCalc no Google Play para suas estrelas e sua avaliação.
+- **O intervalo de um gráfico**: a e b digitados logo depois de desenhar um gráfico não são mais trocados pelo intervalo que o app encontra ([Área e comprimento](#area-length)).
+
+## new-1-13 | Novidades da 1.13.0
+- **Dígitos mostrados por cada ferramenta**: cada ferramenta mostra seus resultados com seu próprio número de dígitos. Abra [[Digits shown…]] pelo ⋯ à direita do título da ferramenta ([Dígitos mostrados por cada ferramenta](#digits)).
+- **Três formas de escolher**: [[Recommended (automatic)]], [[Significant digits]] ou [[Decimals]]; defina o número com + e −.
+- **Zeros finais**: com os dígitos escolhidos, [[Keep (2.50)]] ou [[Drop (2.5)]].
+- **Uma marca**: uma ferramenta que não usa seus dígitos padrão tem a marca “[[changed]]” em ⋯ → [[Digits shown…]] e na lista das configurações.
+- **De volta aos padrões**: [[Back to the default (recommended)]] para uma ferramenta; [[All back to the default (recommended)]] em [[Digits shown by each tool]] nas configurações para todas as ferramentas.
+- **Dinheiro**: valores em dinheiro têm as casas decimais da moeda da região do celular (nenhuma para o iene, duas para o real). Quem decide é a região, não o idioma (reais em um celular no Brasil, em qualquer idioma).
+
+## new-1-12 | Novidades da 1.12.0
+- **Mais claro**: o menu tem oito itens, e as ferramentas ficam juntas em [[Tools]]. Em cada ferramenta, toque em um exemplo para preenchê-la; a resposta aparece na hora.
+- **Ferramentas do dia a dia**: [[Price: discount and tax]], [[Percentages]], [[Unit price: which is cheaper]], [[Split the bill]], [[Loan]], [[Savings and compound interest]], [[Dates]], [[Times]], [[Convert units and currencies]], [[Statistics]], [[Calculation notes]].
+- **Formato dos números**: escolha 1,234.5, 1.234,5 ou 1 234,5 ([Formato dos números](#number-format)).
+- **Histórico**: busca, fixar com uma estrela, notas curtas, a soma das linhas que você escolher; teclas de memória ([Histórico e memória](#history)).
+- **Do 2D ao 3D**: [[!⟳ 3D]] transforma uma região do gráfico em um sólido de revolução e o mostra em 3D na hora (3D: QCalc Pro); também sólidos com seções conhecidas, as linhas do método e o teorema de Pappus ([Criar um sólido](#solid)).
+- **Abrir rápido**: um widget, um bloco nas configurações rápidas e atalhos no ícone ([Widget, bloco e atalhos](#widget)).
+- **Compartilhar**: imagens de gráficos e GIFs animados de gráficos 3D ([Compartilhar](#share)).
+- **Sólidos e tanques em 3D**: [[!⟳ 3D]] no canto superior esquerdo da imagem em [[Solids]] e [[Tanks]] mostra a forma em 3D com as medidas digitadas; em um tanque, dá para arrastar o nível e ver a quantidade ([Sólidos e tanques em 3D](#shapes-3d); o 3D é QCalc Pro).
+- **Dígitos dos resultados**: os dígitos dos resultados de Formas, Tanques e afins, como casas decimais ou algarismos significativos, para cada tipo de grandeza, com o arredondamento; cada % tem uma casa decimal no início ([Dígitos mostrados por cada ferramenta](#digits)).
+- **QCalc Pro**: o CSV das tabelas, os fundos de tanques com tabelas de consulta rápida, sólidos a partir de um perfil, arquivos STL, mais notas de cálculo e mais ([QCalc Pro](#pro)).
+- **Este manual**: ele fica dentro do app. O “?” no canto superior direito de uma ferramenta ou de um painel abre a sua seção.
+
+## examples | Exemplos e dicas no app
+:what: [[Examples and tips]] no menu tem expressões que vão para o campo de entrada com um toque, e dicas. [[User manual]] no topo abre este manual.
+:step: Pressione ☰ no canto superior esquerdo e escolha [[Examples and tips]].
+:step: Toque em uma expressão. O painel fecha e a expressão fica no campo de entrada.
+:step: Pressione [[!=]] para calculá-la.
+:tip: Este manual pode ser lido sem internet. A versão detalhada com fotos (web) e o PDF abrem pelos links no topo.
+
+# screen | A tela
+:svg: main | As partes da tela principal (os números são os da tabela)
+| Nº | Nome | Para que serve |
+| 1 | ☰ (menu) | Abre as ferramentas, os gráficos, as listas, as configurações e mais |
+| 2 | Chips | Trocam com um toque a unidade de ângulo (RAD, DEG), exato ou aproximado ([[!EXACT]] e outros), decimal ou hexadecimal; “15 alg.” deixa escolher a precisão |
+| 3 | 🕘 (menu do histórico) | Busca no histórico, seleciona linhas, exporta, apaga |
+| 4 | Histórico | As expressões e suas respostas, as mais novas embaixo |
+| 5 | Campo de entrada | Onde você digita. A resposta enquanto você digita (a prévia) aparece embaixo |
+| 6 | Páginas de teclas | Alternam entre as quatro páginas 123, Funções, Cálculo e Matriz |
+| 7 | Teclas | Dígitos, operadores e funções |
+| 8 | Tecla = | Calcula e guarda a expressão e a resposta no histórico |
+:shot: main | A tela principal (os números são os da tabela)
+:tip: Em um celular com tamanho de texto grande, a fileira de cima das teclas (x, ans, as setas, ⌨) fica escondida. ⌨ na ponta direita das abas a mostra.
+:tip: As teclas têm 48 dp ou mais, para serem fáceis de tocar. Em telas mais estreitas que 394 dp (a maioria dos celulares na vertical, um celular de 640 × 360 dp na horizontal, tablets de 600 a 729 dp de largura na vertical), as oito teclas da fileira de cima têm de 37 a 46 dp de largura; elas têm 48 dp de altura, e um toque ao redor delas também vale.
+:tip: Com o celular na horizontal, a barra do topo (☰, os seletores, 🕘) fica só sobre o histórico, e as teclas usam toda a altura da tela.
+
+# basics | Cálculos básicos
+
+## typing | Digitar uma expressão
+:what: Digite uma expressão como um livro de matemática a escreve, com as teclas ou, depois de ⌨, com o teclado do celular.
+:step: Digite a expressão com as teclas de dígitos e operadores. Os parênteses ficam nas teclas ( ).
+:step: Uma tecla de função da página Funções (sin, log, √ e outras) digita “sin(” e parecidos.
+:step: Escreva unidades e moedas pelo nome (`5 km`, `100 USD`). Converta com “to” (`5 km to mi`).
+:step: Pressione [[!=]] para calcular.
+:example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
+:tip: ÷ × + e parecidos em um campo de entrada vazio continuam a partir da última resposta, “ans”.
+:tip: Uma coluna ou uma tabela copiada de uma planilha (Excel, Planilhas Google) — dois ou mais valores em linhas ou separados por tabulação — colada no campo de entrada pergunta o que fazer: somá-los com +, colocá-los como linhas nas notas de cálculo, usá-los como dados da estatística ou montar uma matriz (duas ou mais colunas). Células só de palavras (os cabeçalhos) ficam de fora. Uma linha só é colada como está.
+:tip: [[Make them lines of the history (worked out one by one)]] pega uma expressão de cada linha e as calcula de cima para baixo como se cada uma fosse digitada e [[!=]] pressionado, adicionando-as ao histórico (do [[Copy as a table]] do QCalc, a coluna das expressões). Linhas que não podem ser calculadas ficam de fora e são indicadas; [[⤶ Undo]] retira todas as linhas colocadas.
+:mistake: Parênteses que não fecham dão erro. A mensagem diz o que corrigir.
+
+## results | Ler a resposta: exata, aproximada, frações
+:what: Uma resposta que começa com “=” é exata; uma que começa com “≈” é aproximada. Respostas com frações ou √ também mostram o decimal, na linha seguinte.
+- `1/3 + 1/4` → `= 7/12`, depois `≈ 0,583 333 333 333 333` (a fração fica, com seu decimal)
+- `sqrt(8)` → `= 2√2`, depois `≈ 2,828 427 124 746 19`
+- `30!` → `= 265.252.859.812.191.058.636.308.480.000.000` (números inteiros por completo até 60 dígitos)
+- `2^200` → `≈ 1,606 938 044 258 99 × 10⁶⁰` (um número muito grande)
+- `2,5`, `0,1 + 0,2` → `= 2,5`, `= 0,3` (uma expressão só com decimais tem resposta decimal; [[As a fraction]] mostra a fração)
+- `10/4` → `= 5/2 = 2,5` (no máximo duas formas)
+:step: O chip do topo alterna entre [[!EXACT]], aproximado e automático.
+:step: A precisão (15 algarismos por padrão) pode ser mudada com o chip “15 alg.” na linha do topo. Ele oferece 10, 15, 20, 30, 50, 100 e Outro… (digite um número); a resposta da expressão que está sendo digitada é recalculada na hora, e as respostas do histórico ficam como estão. [[Precision (significant digits)]] nas [[Settings]] também muda a precisão. Os resultados aparecem com os dígitos em grupos de três ([[Digit grouping (1,000)]] desliga isso).
+:step: Para ver uma linha do histórico com mais dígitos, escolha 30, 50, 100 ou Outro… no ⋯ dela → [[Work it out with other digits]]. A resposta aparece em uma folha com [[Put the expression into the input field]], [[Keep it in the history]] e [[Copy the result]]. A precisão das configurações e a linha ficam como estão.
+:pro: Até 1000 dígitos é grátis. Mais de 1000, até 200000 dígitos, é um recurso do QCalc Pro.
+:tip: Uma resposta muito longa rola no histórico para que cada dígito possa ser lido; copiá-la copia todos os dígitos, sem separadores de milhar.
+:step: Embaixo da resposta mais nova, botões para o que costuma vir em seguida (no máximo 6): para uma expressão em x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]]; para um número [[Details]], [[As a fraction]], [[Scientific]] (um inteiro: [[Prime factors]], [[In hex]]); para dinheiro [[Split the bill]], [[Price: discount and tax]], [[Convert…]] (abrem com o valor preenchido); com uma unidade [[Convert…]] (a conversão abre com o valor e a unidade); para uma matriz [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. O cálculo de um botão vira uma nova linha do histórico.
+:step: [[Details]] (ou ⋯ → [[Details]]) mostra juntas as outras formas da resposta: para um número o valor exato, o decimal, a fração, o número misto e a notação científica (um inteiro nas bases 2, 8 e 16 e seus fatores primos; com unidade, outras unidades); para uma expressão em x um pequeno gráfico, os zeros, a derivada, a integral, a série de Taylor e a forma fatorada. Toque em uma linha para [[Put the expression in the field]], [[Keep it in the history]] ou [[Copy result]].
+:tip: Sem esses botões: [[Settings]] → [[Suggest the next steps under the newest answer]] desligado.
+:tip: Uma expressão ou resposta longa quebra na borda direita (também a notação matemática, no seu + − × ÷ = mais externo, nunca dentro de uma fração, de uma raiz ou de parênteses). Uma matriz não quebra: fica menor, ou rola de lado com o dedo (uma borda esmaecida mostra onde há mais escondido). Com [[Wrap]] nas configurações, as linhas podem quebrar depois de um número de caracteres, contados como dígitos (podem ser mais longas que a tela e rolar de lado; um texto maior mantém o número), ou nunca quebrar e rolar de lado. Para ler tudo em tamanho grande, toque em ⤢ acima do campo de entrada, em ⤢ à esquerda de uma linha que ocupa duas linhas ou mais ou passa da borda, ou em [[View whole]] no ⋯ de uma linha: ela ocupa a tela toda (dois dedos aumentam ou diminuem, um dedo rola, Voltar fecha). Ali, [[Edit expression]] a edita em letras grandes, com a resposta logo embaixo; [[Done]] a coloca na linha e recalcula (ou de volta no campo de entrada, quando aberta de lá); [[Cancel]] ou Voltar a deixa como estava.
+
+## undo | Apagar e desfazer
+:what: ⌫ apaga um caractere, AC esvazia o campo de entrada. Logo depois, [[Undo]] acima do campo traz de volta.
+:step: ⌫ apaga o caractere antes do cursor; segure para continuar apagando.
+:step: AC esvazia o campo de entrada, e [[Undo]] aparece acima dele.
+:step: [[Undo]] traz a expressão de volta.
+:tip: Uma linha apagada do histórico também pode voltar por alguns segundos com [[Undo]] na parte de baixo da tela.
+
+## number-format | Formato dos números: o separador decimal
+:what: Escolha se o separador decimal é “.” ou “,” e como os dígitos são agrupados. No início, o QCalc escreve os números como a região do seu celular.
+:step: Abra as [[Settings]].
+:step: Em [[Number format]], escolha [[Automatic]], 1,234.5, 1.234,5 ou 1 234,5.
+:step: O que você digita e o que você vê seguem o formato escolhido.
+:example: Com 1.234,5, dois e meio se digita `2,5`: `2,5 + 3,75` → `= 6,25`
+:tip: Com a vírgula decimal, separe os argumentos de uma função com “;”: `max(1,5; 2)`.
+:mistake: Digitar `1.5` com a vírgula decimal dá erro; a mensagem mostra o jeito certo de escrever.
+
+# history | Histórico e memória
+:what: As expressões e respostas ficam no histórico, até 300 linhas. 🕘 no canto superior direito busca, soma as linhas escolhidas, exporta e apaga.
+:step: Uma linha funciona de dois jeitos, conforme onde você toca: **toque na resposta** para usar o valor ([[!=]] cria uma nova linha; [Tocar para inserir um resultado](#tap-insert)); **toque na expressão** para editar a linha ([[!=]] a substitui; [Editar uma linha do histórico](#edit-line)).
+:step: ⋯ à esquerda de uma linha oferece [[☆ Pin at the top]] e [[Add a short note]].
+:step: 🕘 oferece [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]] e [[Clear the whole history]].
+:shot: history | O menu do histórico em 🕘
+:tip: Linhas fixadas com uma estrela ficam quando o histórico está cheio.
+:tip: Um cálculo curto cuja expressão e resposta cabem em uma linha no tamanho de texto atual aparece em uma linha: “#12  12 × 7 = 84”. Uma linha que não cabe, uma matriz, as respostas exata e aproximada, uma linha com nota e a linha em edição ficam em duas linhas. Também em uma linha, um toque na expressão edita a linha, um toque na resposta a insere, e o número, o toque longo e o ⋯ funcionam como antes.
+
+## tap-insert | Tocar para inserir um resultado
+:what: Um toque em uma resposta do histórico a coloca no campo de entrada, no cursor, como um clique em uma célula enquanto você digita uma fórmula numa planilha.
+:step: Quando o campo está vazio, ou logo depois de um cálculo, a resposta simplesmente entra.
+:step: Uma resposta tocada com o campo vazio mostra uma faixa clara acima do campo, “Criando uma linha nova a partir do resultado de #51”: [[!=]] cria uma nova linha. Para alterar aquela linha em vez disso, pressione [[Edit this line]] na faixa (também depois de mudar números no campo: a linha é então editada com o campo como está). A faixa também some com ✕, AC ou com o campo vazio.
+:step: Outro toque em uma resposta antes de digitar qualquer coisa substitui a que foi tocada antes.
+:step: Depois de um operador como + ou ×, a resposta entra depois dele. Logo depois de um número, de uma letra ou de “)”, entra antes um × visível.
+:step: As linhas usadas na expressão ganham marcas coloridas; apagar a resposta do campo tira a marca dela.
+:example: Toque na linha `120`, pressione ×, toque na linha `3` → o campo fica com `120 × 3`, e a resposta é `= 360`
+:tip: Respostas com √ ou π entram na forma exata, não como decimais arredondados: a resposta de `sqrt(8)` entra como `(2 × √(2))`, então seu quadrado é `= 8`. Uma resposta sem forma exata entra com todos os dígitos da precisão.
+:tip: Para usar uma linha pelo número, escolha “Inserir #12” no ⋯ dela; para copiar uma resposta, [[Copy result]] no ⋯ (copiada sem separadores de milhar).
+:tip: Um toque no número à esquerda de uma linha (#12) coloca #12 na expressão em vez do valor, como apontar para uma célula numa planilha ([Números das linhas e #12](#hist-refs)).
+
+## edit-line | Editar uma linha do histórico
+:what: Toque na expressão de uma linha (a pequena acima da resposta), ou em [[Edit expression]] no ⋯ dela, para editar essa linha. A expressão vai para o campo de entrada, com a faixa “Editando #12” acima (12: o número da linha). O histórico rola para que a linha e sua resposta fiquem à vista.
+:step: Mude a expressão e pressione [[!=]]. A linha recebe a nova expressão e a nova resposta no mesmo lugar. A ★ e a nota curta ficam, e o menu ⋯ mostra o horário da alteração ao lado do horário da linha.
+:step: Enquanto você digita, a linha mostra no lugar dela a expressão e sua nova resposta, com a linha como era em letras cinza pequenas embaixo (“Antes: …”). Uma linha pode ser editada na própria linha ou no campo de baixo: toque na expressão na linha para colocar o cursor ali, e as teclas, ◀ ▶, ⌫, ⌨, colar e toques em outras respostas funcionam ali; toque no campo para continuar digitando lá. O que é digitado em um aparece na hora no outro. O histórico só muda quando você pressiona [[!=]].
+:step: “[[Edited]]” e [[Undo]] aparecem por alguns segundos. [[Undo]] traz de volta a expressão e a resposta como eram.
+:step: Quando as linhas de baixo usam a resposta desta linha (ans ou #12) ou uma variável que ela define, o app pergunta se deve recalculá-las (“Também as 2 linhas abaixo”) ou [[Only this line]]. As linhas recalculadas piscam por um instante, e [[Undo]] as desfaz também. Com [[Only this line]], as linhas de baixo ganham uma nota de que a resposta delas pode estar desatualizada. [[Cancel]] não muda nada: a nova expressão fica no campo e você continua editando.
+:step: Para calcular como uma nova linha embaixo, pressione [[As a new line]] na faixa e depois [[!=]]. [[Cancel]] na faixa, AC, o botão Voltar ou Esc param a edição sem mudar nada (a dica da primeira vez também diz isso).
+:tip: Uma linha mantém a unidade de ângulo (graus, radianos) com que foi calculada. A edição, o recálculo das linhas de baixo e os outros dígitos usam essa unidade, e a faixa avisa. Linhas calculadas antes da 1.16 usam a unidade definida agora; com uma função de ângulos, a faixa avisa.
+:tip: As outras configurações (a base e parecidas) são as de agora. Uma linha calculada em outra base avisa na faixa e recebe a base de agora.
+:tip: Apagar a linha em edição, ou apagar o histórico, encerra a edição; a expressão no campo é então calculada como uma nova linha.
+:tip: Um toque na resposta de uma linha a coloca no campo de entrada ([Tocar para inserir um resultado](#tap-insert)).
+
+## hist-refs | Números das linhas e #12
+:what: Cada linha do histórico tem um número (o pequeno “#12” embaixo do ⋯ dela). `#12` em uma expressão é a resposta da linha 12, como uma referência a uma célula numa planilha.
+:step: Escolha “Inserir #12 (esta linha pelo número)” no ⋯ de uma linha: `#12` vai para o campo de entrada. Digitar `#` e o número também funciona.
+:step: A resposta com `#12` aparece embaixo do campo enquanto você digita.
+:step: Um número pertence à sua linha: apagar outras linhas não o muda, e nenhum número é dado duas vezes.
+:step: [[Clear the whole history]] em 🕘 recomeça os números: a próxima linha é a #1. [[Undo]] logo depois traz de volta as linhas antigas com seus números; as linhas calculadas nesse meio-tempo recebem os números depois delas, e o #2 delas muda para acompanhar. Um #12 que ficou de antes no campo de entrada vira #? (aquela linha não está mais no histórico), para nunca usar uma linha nova por engano.
+:step: Quando a linha 12 é editada, o app pergunta se deve recalcular as linhas de baixo que usam `#12` ([Editar uma linha do histórico](#edit-line)).
+:example: A linha 12 é `= 250` e a linha 13 é `= 3`: `#12 × #13` → `= 750`
+:mistake: O número de uma linha apagada, ou de uma linha abaixo da que está em edição, não pode ser usado; uma mensagem avisa. Quando uma linha usada é apagada, uma nota embaixo da linha avisa.
+:tip: Escreve-se como o #3 nas notas ([Números das linhas e #3](#notes-refs)).
+
+## latex | Copiar como LaTeX
+:what: Copia uma linha do histórico como LaTeX, para um relatório ou um artigo: frações, raízes, potências, integrais e matrizes como na exibição matemática, com = e ≈ como aparecem.
+:step: Toque em ⋯ em uma linha do histórico e escolha [[Copy as LaTeX]].
+:example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0{,}5`
+:tip: As unidades são escritas como \mathrm{…}; com a vírgula decimal, os números têm {,}.
+
+## pins-notes | Fixar, notas e busca
+:step: Escolha [[☆ Pin at the top]] no ⋯ de uma linha: ela sobe junto com as outras linhas fixadas.
+:step: Escolha [[Add a short note]] no ⋯ e escreva uma nota curta. Ela aparece acima da expressão.
+:step: Em 🕘, [[Search the history]] mostra só as linhas cuja expressão, resposta ou nota tem as palavras que você digita.
+:example: Uma linha com a nota “aluguel” é encontrada buscando “aluguel”.
+:tip: Afaste ou aproxime dois dedos sobre o histórico ou o campo de entrada para aumentar ou diminuir o texto (cada um por conta própria; [[Text size: history]] e [[Text size: input field and result]] nas configurações voltam ao normal). Para uma linha só, [[Text size of this line]] no ⋯ dela.
+
+## select-sum | Somar linhas
+:step: Escolha [[Select lines: sum, average, copy]] em 🕘. [[Select: sum and average]] no ⋯ de uma linha começa com essa linha escolhida e mostra a soma na hora.
+:step: Toque nas linhas a somar. Tocar e segurar uma linha escolhe todas as linhas desde a última escolhida até ela.
+:step: A soma e a média aparecem embaixo, com a unidade quando as unidades combinam. Linhas mostradas como decimais somam um decimal. [[Copy]] copia as linhas (sem separadores de milhar).
+:step: [[Copy as a table]] copia as expressões e respostas das linhas escolhidas em duas colunas, com uma tabulação entre elas: coladas numa planilha, formam uma coluna de expressões e uma coluna de respostas.
+:step: [[Copy as a table]] deixa escolher “Expressão e resultado (2 colunas)” ou “Só resultados (1 coluna)”; a escolhida por último vem primeiro.
+:step: O ⋯ da barra leva as respostas das linhas selecionadas para [[See them in the statistics (the answers as data)]] (uma coluna de dados, com um histograma), [[Draw them in a graph (the number of each line and its answer)]] (duas linhas ou mais: o número da linha na horizontal, a resposta na vertical) ou [[Send them to the calculation notes]] (linha por linha; uma linha que usa ans ou #12 envia sua resposta). A estatística e o gráfico pegam os números sem a unidade (quando as unidades são diferentes, o motivo aparece). Ali também está [[Text size]] para as linhas selecionadas.
+:tip: [[Copy as a table]] é grátis. Salvar todo o histórico como arquivo CSV ([Exportar o histórico](#export)) é um recurso do QCalc Pro.
+:mistake: Linhas em unidades diferentes (m e kg) não podem ser somadas; o motivo aparece.
+
+## export | Exportar e ler o histórico (CSV)
+:pro:
+:what: Salva o histórico como um arquivo CSV que as planilhas abrem.
+:step: Escolha [[Export the history (CSV file)]] em 🕘.
+:step: Escolha onde salvar na tela de salvamento do Android.
+:step: Para ler de volta um arquivo exportado, escolha [[Read a history file (CSV file)]] em 🕘 e o arquivo. Escolha adicionar as linhas dele no fim (uma linha com o mesmo horário e a mesma expressão de uma do histórico não é adicionada) ou [[Use them in place of the history]]. Mesmo assim, [[Undo]], mostrado na hora, desfaz. As respostas vêm como estão no arquivo (não são recalculadas).
+:step: Além do horário, da expressão e da resposta, o arquivo tem colunas para ★, notas e # (o número da linha); ★ e as notas voltam quando ele é lido. As linhas lidas recebem números novos, e o #12 nas expressões delas vira o novo número daquela linha (#12 de uma linha que não está no arquivo, ou de um arquivo mais antigo sem a coluna #, vira #?).
+:tip: Para colar numa planilha só as linhas escolhidas, use [[Copy as a table]] ([Somar linhas](#select-sum)).
+:tip: Para guardar também as notas e as configurações, não só o histórico, use [[Export data…]] (grátis; [Guardar seus dados](#backup)).
+
+## memory-keys | Teclas de memória (M+ M− MR MC)
+:what: As teclas de memória de uma calculadora de bolso. O valor é guardado na forma exata.
+:step: Abra [[More settings]] nas [[Settings]] e ative [[Show the memory keys (M+ M− MR MC)]].
+:step: Com uma resposta na tela, M+ a soma à memória e M− a subtrai.
+:step: MR coloca a memória no campo de entrada; MC a apaga.
+
+# keys | Teclas e ajuda para digitar
+
+## key-pages | As quatro páginas de teclas
+:what: As teclas ficam em quatro páginas, trocadas com as abas acima delas.
+| Página | Teclas principais |
+| 123 | Dígitos, + − × ÷, parênteses, %, ^, √ |
+| [[Functions]] | sin, cos, tan, log, ln, valor absoluto, fatorial e mais |
+| [[Calculus]] | Derivada d/dx, integral ∫, limite lim, soma Σ, produto Π, equações |
+| [[Matrix]] | Matriz ▦, determinante det, transposta, inversa |
+:tip: Quando você não souber o nome de uma função, procure em [[Lists: functions, units, constants]] ([Listas](#lists)).
+:tip: Para ver mais do histórico, recolha as teclas com ⌄ na ponta direita das abas, ou deslize para baixo na fileira das abas. ⌃, um deslize para cima ou um toque no campo de entrada as traz de volta (elas reaparecem quando o app é aberto de novo).
+:tip: Rolar o histórico para trás uma tela ou mais com o dedo recolhe as teclas sozinho (como ⌄). Elas voltam no fim do histórico (também depois de arrastar rápido, ou deslizando o dedo para cima ali), com um toque no campo de entrada, com ⌃ ou ao colocar no campo uma resposta do histórico. Não na horizontal nem com duas colunas. [[Hide the keys when scrolling back the history]] nas configurações desliga isso.
+:tip: Em uma tela com 840 dp de largura ou mais, onde cada tecla continua com 48 dp ou mais com duas páginas (um tablet, um dobrável aberto, uma janela larga de Chromebook), “123” e uma página de funções aparecem lado a lado. As abas mudam só o lado das funções.
+:tip: Uma quinta página, [[Bits]], aparece com [[Show the Bits page of keys (for programmers)]] em [[More settings]] ([Teclas para programadores](#programmer)).
+
+## boxes | Caixas □ (os formulários)
+:what: As teclas de integral e de limite abrem um formulário com caixas □. Preencha as caixas e a expressão é montada.
+:step: Pressione ∫ na página [[Calculus]].
+:step: Digite a função, o limite inferior e o superior. [[Next box ▶]] passa para a próxima caixa.
+:step: A resposta aparece embaixo. [[!=]] a guarda no histórico.
+:tip: O ⋯ do formulário tem [[Clear all boxes]] e [[How to use this form ›]].
+
+## natural | Exibição natural (frações, raízes e potências em caixas)
+:what: Frações, raízes e potências são digitadas em caixas □ no formato de um livro de matemática. O campo de entrada continua sendo uma linha de texto; acima dele a expressão é desenhada grande, como se escreve.
+:tip: Desde a 1.22, ela vem ligada quando o QCalc é instalado (um celular com as configurações de uma versão anterior as mantém). A primeira tela tem a linha [[To type on one line: Settings › Input › Natural display]], que abre a configuração.
+:step: Ative [[Natural display: fractions, roots and powers in boxes]] em [[Settings]] → [[Input]].
+:step: A tecla de fração (□/□) da fileira de cima cria uma fração com a caixa do numerador selecionada. Um número digitado toma o lugar da caixa.
+:step: ▶ vai para o denominador; digite um número, e ▶ de novo sai da fração.
+:step: [[!=]] calcula.
+:example: tecla de fração, 2, ▶, 3, ▶, +, tecla de fração, 1, ▶, 6, ▶ → 2/3 + 1/6 desenhado acima; [[!=]] → `= 5/6`
+:tip: √ e xʸ também criam caixas. xʸ depois de um número, de uma letra ou de “)” cria a caixa do expoente; sem nada antes, também uma caixa para a base. Com uma parte da expressão selecionada, essa parte entre parênteses é a base. ∛, eˣ e |x| na página de funções criam caixas, e segurar ÷ cria uma fração.
+:tip: A caixa em que o cursor está (um numerador, um denominador, um expoente, o que está sob uma raiz) fica com uma moldura pontilhada. ◀ ▶ vão para o próximo lugar da expressão acima (os parênteses e a “/” de uma fração são pulados de uma vez). Um toque na expressão acima também coloca o cursor ali.
+:tip: ⌫ não quebra uma fração ou uma potência: no início de uma caixa vai para o lugar anterior, e uma fração ou potência com todas as caixas vazias sai inteira.
+:tip: Com a exibição natural, a=b na fileira de cima das teclas vira a tecla de fração (□/□); as outras teclas (x , → ans ⌨ ◀ ▶) ficam onde estão. Digite a=b com o teclado do celular (⌨), ou desligue a exibição natural para isso.
+:mistake: Uma caixa □ deixada vazia não pode ser calculada. [[!=]] seleciona a caixa que ficou.
+
+## programmer | Teclas para programadores (bits)
+:what: Uma página de teclas para bits: AND, OR, XOR, NOT, os deslocamentos e os dígitos A–F, com a resposta nas bases 16, 10, 8 e 2 e seus bits.
+:step: Ative [[Show the Bits page of keys (for programmers)]] em [[More settings]] (ou abra [[Programmer keys (bits)]] em [[Tools]]): a aba [[Bits]] vem depois de [[Matrix]].
+:step: O primeiro chip da faixa acima das teclas escolhe a base em que os dígitos são digitados ([[DEC]], [[HEX]], [[BIN]], [[OCT]]). Em HEX, F e 3 digitam `0xF3`; em BIN e OCT as teclas dos dígitos que não pertencem à base ficam desligadas.
+:step: O segundo chip escolhe a largura (8, 16, 32 ou 64 bits), o terceiro [[signed]] (complemento de dois) ou [[unsigned]].
+:step: Digite a expressão com AND, OR, XOR, NOT, << e >>, e pressione [[!=]].
+:example: Em: HEX, F, 3, XOR, F, F, [[!=]] → `0xF3 xor 0xFF = 12`; a faixa: HEX 0000 000C, DEC 12, OCT 14, BIN 0000 … 1100
+:example: NOT, 0, [[!=]] em 8 bits: [[unsigned]] FF = 255, [[signed]] FF = −1
+:tip: Um toque em um valor da faixa o copia com o prefixo (0xF3, 0b…, 0o…). As respostas são linhas do histórico, utilizáveis como #12.
+:note: O motor calcula o número inteiro; a faixa mostra os bits mais baixos na largura escolhida, e avisa quando ele não cabe. A faixa mostra só números inteiros; ÷ e mod ficam na página 123.
+
+## rpn | RPN
+:what: Notação polonesa reversa: os números vão para uma pilha com ENTER, e uma operação pega os últimos números da pilha.
+:pro:
+:step: Ative [[RPN: numbers onto a stack with ENTER (QCalc Pro)]] em [[More settings]]: = vira ENTER, e a pilha aparece acima do campo de entrada (X embaixo, depois Y, Z, T).
+:step: Digite um número e pressione ENTER; depois digite o próximo número.
+:step: + − × ÷ e xʸ calculam com Y e X (um número no campo vai antes para a pilha); √, x², sin e as outras funções agem sobre X.
+:step: x↔y troca X e Y, [[Drop]] tira X, ↶ desfaz a última mudança da pilha. ENTER com o campo vazio coloca X de novo.
+:example: 2, ENTER, 3, + → X = 5, e o histórico recebe a linha 2 + 3 = 5
+:tip: Cada passo é uma linha do histórico, então sua resposta pode ser usada como #12; um valor da pilha que veio do histórico é escrito como seu #n e continua exato.
+:note: A pilha continua quando o QCalc é fechado. ↶ desfaz só a pilha, não as linhas do histórico.
+
+## suggestions | Sugestões
+:what: Enquanto você digita, aparecem sugestões embaixo do campo de entrada: depois de “to”, as unidades para converter; com o teclado, os nomes de funções e unidades.
+:step: Digite `5 km to`: são sugeridos mi, m, ft e outros.
+:step: Toque em um para digitá-lo.
+
+### arg-hints | Dicas para os argumentos
+:what: Depois do nome de uma função e de “(”, seus argumentos, o que ela faz e um exemplo aparecem onde ficam as sugestões (embaixo do campo de entrada, acima das teclas). O argumento que você está digitando fica em negrito.
+:step: Digite `round(`: aparece “round(valor; [casas decimais])”, com o valor em negrito.
+:step: Depois de “;”, o próximo argumento (as casas decimais) fica em negrito. Um argumento entre [ ] pode ser omitido.
+:step: ✕ à direita fecha a dica daquela função. [[Show the arguments of a function while typing]] nas [[Settings]] desliga as dicas.
+:example: `round(3,14159; 2)` → 3,14 (como no exemplo da dica)
+:tip: Umas 60 funções têm dicas: trigonometria, logaritmos, raízes, arredondamentos, restos, o máximo divisor comum, somas, derivadas, integrais, limites, equações, séries de Taylor, matrizes, estatística e distribuições. Uma dica só lê o campo de entrada: ela nunca muda a expressão.
+
+## writing | Escrever funções, unidades e moedas
+:what: As expressões são escritas como no Qalculate!. As formas mais comuns:
+| Escreva | Significado |
+| `sqrt(x)`, `√x` | Raiz quadrada |
+| `x^2` | Potência |
+| `5 km to mi` | Converter uma unidade |
+| `100 USD to EUR` | Converter uma moeda (com as taxas de câmbio) |
+| `solve(x^2 − 5x + 6 = 0)` | Resolver uma equação |
+| `diff(x^3)` | Derivada |
+| `integrate(x^2; 0; 1)` | Integral definida (com a vírgula decimal, separe os argumentos com “;”) |
+| `integrate(x^2; x)`, `sum(k; k; 1; 10)` | Integral indefinida, soma. Com a variável em segundo lugar, é lido na ordem integrate(expressão; limite inferior; limite superior; variável) |
+| `5!`, `(5!)!` | fatorial (5 × 4 × 3 × 2 × 1), o fatorial de um fatorial |
+| `9!!`, `9!!!` | fatorial duplo (9 × 7 × 5 × 3 × 1), multifatorial (9 × 6 × 3); “!!” não é um fatorial aplicado duas vezes |
+| `ans` | A última resposta |
+:tip: Dez unidades tradicionais japonesas (tsubo, shaku, shō, kan e outras) também funcionam: `30 tsubo to m^2`.
+
+## lists | Listas: funções, unidades, constantes, suas definições
+:what: [[Lists: functions, units, constants]] no menu tem quatro abas: funções, unidades e moedas, variáveis e constantes, e suas próprias definições, cada uma com uma busca.
+:step: Abra [[Lists: functions, units, constants]] pelo ☰.
+:step: Escolha uma aba e digite parte de um nome na caixa do topo.
+:step: Toque em um item para ler sobre ele; [[Insert]] o coloca no campo de entrada.
+:tip: A aba das suas definições é a lista das suas variáveis e funções ([Suas variáveis e funções](#variables)). Variáveis (r = 5 cm) e funções salvas com os campos da parte de baixo ficam guardadas para a próxima vez.
+:tip: 📖 em uma linha abre o cartão daquela função, unidade ou variável ([Aprender: a matemática de cada cálculo](#learn)).
+
+## variables | Suas variáveis e funções
+:what: As variáveis que você define com `k := 2` ou `r = 5 cm` e as funções que você define com `f(x) := x^2 + 1`, com seus valores, em uma tela. Quando você tem pelo menos uma, um botão como [[!Variables 2]] (o número de variáveis e funções) fica acima do campo de entrada.
+:step: Pressione o botão [[Variables]] acima do campo de entrada. A aba [[My own]] de [[Lists: functions, units, constants]] no menu é a mesma tela.
+:step: As variáveis vêm primeiro, com seus valores. Uma variável definida por uma expressão também mostra o valor calculado (w = 3 k = 6).
+:step: Toque em um nome para colocá-lo no campo de entrada (uma função com o cursor entre os parênteses).
+:step: ⋯ à direita: [[Change the value]] ([[Change the expression]] para uma função), [[Rename]] ou [[Delete]]. Cada um pode ser desfeito com [[Undo]] logo em seguida.
+:example: `k := 2` → [[Variables]] → ⋯ de k → [[Change the value]] → 3. Agora `k + 1` é 4.
+:tip: O que `:=` ou `=` define fica marcado como “temporária” e some quando o app é fechado. O que você salva com [[Save variable]] nos campos de baixo fica. Uma mudança de valor ou de nome a mantém temporária ou salva.
+:tip: Os nomes nas notas de cálculo (`aluguel = 1500 BRL`) valem só na sua nota e não são variáveis da calculadora. Eles são listados embaixo, nota por nota; um toque abre a nota naquela linha.
+:mistake: Um nome que o QCalc já usa (m para o metro, pi …) não pode ser dado: escolha outro.
+
+## currencies | Moedas e taxas de câmbio
+:what: As moedas se convertem como `100 USD to EUR`. As taxas de câmbio se atualizam sozinhas quando o app é aberto (ao iniciar ou quando você volta a ele; é preciso conexão com a internet). Em roaming no exterior ou no modo Economia de dados elas não se atualizam sozinhas; pressione [[Update now]] quando precisar de taxas novas.
+:step: Para atualizá-las agora, pressione [[Update exchange rates now]] nas [[Settings]].
+:step: O horário da última atualização fica na mesma linha.
+:mistake: Sem internet, as taxas não podem ser atualizadas; as últimas são usadas.
+
+Os preços do Bitcoin (BTC) e do ouro (XAU), da prata (XAG), da platina (XPT) e do paládio (XPD) também são atualizados com as taxas de câmbio.
+
+As taxas ficam guardadas no aparelho, então onde não há internet você ainda pode converter com as últimas taxas. Abrir o app uma vez antes de uma viagem é uma boa ideia.
+
+As constantes físicas são os valores do CODATA 2022 incluídos no motor de cálculo; elas não vêm da internet. Novos valores recomendados chegam com as atualizações do app.
+
+# tools | Ferramentas
+
+## find-tools | Encontrar uma ferramenta
+:what: [[Tools]] no menu tem as ferramentas do dia a dia e as de formas, volumes e dados. Busque pelo que você quer fazer.
+:svg: tool | Uma ferramenta (todas têm o mesmo formato)
+:legend: 1 “?”: abre este manual na ferramenta; 2 Exemplos: um toque os preenche; 3 Caixas: digite os números (um número cinza é um exemplo); 4 Resultados: os botões embaixo do principal o guardam no histórico ou o copiam, e um toque em qualquer um coloca a expressão no campo de entrada, guarda o resultado no histórico ou o copia; 5 Uma linha de cuidado (ferramentas de dinheiro ou segurança); 6 Uma linha de explicação
+:step: Abra [[Tools]] pelo ☰.
+:step: Digite o que você quer fazer na caixa do topo, como “empréstimo”, “tanque” ou “média”.
+:step: Toque na ferramenta.
+:step: Toque em um exemplo ou digite os números. A resposta aparece na hora.
+:shot: tools | A tela Ferramentas: a caixa de busca e os grupos de ferramentas
+:tip: As ferramentas usadas recentemente vêm primeiro. [[Open QCalc quickly]] embaixo adiciona o widget ou o bloco.
+:tip: [[Keep in the history]] embaixo da resposta principal a transforma em uma linha do histórico; [[Copy]] a copia sem separadores de milhar.
+:tip: Em uma ferramenta com um cartão de resultados (as formas, os tanques, as conversões, a estatística…), enquanto o cartão está fora de vista, a resposta principal dele (como Líquido ≈ 1,228 37) aparece em uma linha na parte de baixo da tela. Um toque leva ao cartão. Ela não aparece enquanto o cartão está à vista, antes de haver uma resposta ou com um erro.
+
+## price | Preço: desconto e imposto
+:what: O preço com ou sem imposto, um ou dois descontos, e como arredondar.
+:step: Abra [[Price: discount and tax]] em [[Tools]].
+:step: Digite o preço, o desconto (%) e a alíquota.
+:step: Escolha se o preço inclui imposto, e como arredondar.
+:shot: price | [[Price: discount and tax]] com um exemplo
+:example: 1500 com 10% de desconto e imposto de 8% → 1.458 com imposto (1.350 antes do imposto, imposto 108)
+:mistake: Para achar o preço sem imposto a partir de um preço com imposto, escolha antes “com imposto”.
+
+## percent | Porcentagens
+:what: A é quantos por cento de B, e a variação de A para B em porcentagem.
+:step: Abra [[Percentages]] e escolha o que calcular.
+:step: Digite A e B.
+:example: 30 de 120 → 25 %. De 80 para 100 → alta de 25 %
+
+## unit-price | Preço unitário: qual sai mais barato
+:what: Compara o preço por 100 g (100 mL, uma unidade) de dois produtos.
+:step: Abra [[Unit price: which is cheaper]].
+:step: Digite o preço e a quantidade (500 g, 1 kg) de A e de B.
+:example: 298 por 500 g e 498 por 1 kg → B sai mais barato (59,6 e 49,8 por 100 g, 16,4 % a menos)
+
+## split | Dividir a conta
+:what: A parte de cada pessoa, arredondada como você escolher.
+:step: Abra [[Split the bill]] e digite o total e o número de pessoas.
+:step: Escolha arredondar para cima ou para baixo.
+:example: 10000 para 3 → cada um 3.333,34 (para cima; 0,02 a mais)
+
+## loan | Financiamento
+:what: A parcela mensal, os juros totais e a tabela de pagamentos, com parcelas iguais (Price) ou amortização constante (SAC).
+:step: Abra [[Loan]].
+:step: Digite o valor, a taxa anual e os anos.
+:step: Escolha como será pago.
+:step: Abra [[Payments, month by month]] para a tabela.
+:shot: loan | [[Loan]] com um exemplo (30.000.000 a 1 % por 35 anos)
+:example: 30.000.000 a 1 % por 35 anos (parcelas iguais) → 84.685,71 por mês, juros totais 5.567.998,07
+:pro: Salvar a tabela como arquivo CSV é um recurso do QCalc Pro (ver e copiar são grátis).
+:mistake: Digitar 0,01 para 1 % dá 0,01 %. Digite o número de pontos percentuais.
+
+## savings | Poupança e juros compostos
+:what: Quanto rende uma economia mensal ou uma quantia com juros compostos.
+:step: Abra [[Savings and compound interest]] e digite o valor mensal (ou a quantia inicial), a taxa anual e os anos.
+:example: 30.000 por mês, 3 %, 20 anos → 9.849.059,94 (depositado 7.200.000; juros 2.649.059,94)
+
+## invest | Ações e investimentos
+:what: Lucro e prejuízo com o imposto, o preço médio, o índice de manutenção de uma conta de margem e sua chamada de margem, o tamanho da posição a partir de um stop, rendimentos, P/L, P/VP e crescimento composto, juros de margem e taxas de aluguel, e ações estrangeiras na sua moeda. Nenhuma cotação é baixada: tudo vem dos números que você digita.
+:step: Em [[Tools]], escolha uma ferramenta em [[Stocks and investing]].
+:step: Toque em um exemplo ou digite os números. Os resultados vêm na hora.
+:step: Toque em um resultado para colocar a expressão dele no campo de entrada, guardá-lo no histórico ou copiá-lo. ⋯ no canto superior direito muda os dígitos mostrados.
+:note: Um cálculo para referência, não uma recomendação de investimento. As corretoras podem calcular imposto e margem de outro jeito.
+:pro: O índice de manutenção e a chamada de margem, o tamanho da posição a partir de um stop e os juros e a taxa de aluguel por dia são recursos do QCalc Pro. Lucro e prejuízo, preço médio, rendimento/P/L/P/VP/crescimento e ações estrangeiras são grátis.
+
+### pnl | Lucro e prejuízo de ações
+:what: A partir dos preços de compra e de venda, da quantidade de ações e das taxas de compra e venda: o lucro ou prejuízo, em %, o imposto, depois do imposto, o que a venda rende e o preço de equilíbrio.
+:step: Abra [[Stock profit and loss]] e digite os preços e a quantidade de ações.
+:step: Uma taxa pode ser um valor (500) ou uma parte da operação (0,1%).
+:step: Escolha [[Taxed]] ou [[Tax-free account]]. A alíquota é de 20,315 % (a do Japão), a menos que você digite outra.
+:example: Compradas a 1000, vendidas a 1200, 100 ações, sem taxas → +20.000,00, imposto 4.063,00, depois do imposto +15.937,00
+:tip: A % é sobre o que foi pago, com a taxa. O preço de equilíbrio é aquele em que vender não deixa prejuízo depois das taxas.
+:note: O imposto é calculado só sobre esta operação. A 20,315 %, os impostos de renda (15,315 %) e o imposto de residência (5 %) são arredondados para baixo cada um e somados, como uma corretora os retém (um lucro de 19 ienes paga 2). A compensação de prejuízos no ano não é considerada.
+
+### avg-cost | Preço médio
+:what: O preço médio de ações compradas em várias compras, e quantas ações a que preço levam a média a um alvo.
+:step: Abra [[Average cost]] e escolha [[The average of the buys]] ou [[How to reach an average]].
+:step: A média das compras: uma compra por linha, “preço quantidade” (por exemplo 1000 100).
+:step: Para chegar a uma média: digite as ações que você tem, a média delas e o alvo, e depois o preço ou as ações a comprar.
+:example: 100 a 1000 e 200 a 900 → média 933,33 (300 ações, 280.000,00)
+:example: 100 a uma média de 1200 → comprando a 900, 200 ações levam a média a 1000
+- Média = (preço × ações + …) / todas as ações
+- Ações para chegar a um alvo T = N × (A − T) / (T − P) (N: ações que você tem, A: a média delas, P: o preço; arredondado para cima até o lote de negociação)
+:tip: O lote de negociação é de 100 ações, a menos que você digite outro; para ações negociadas uma a uma, digite 1.
+
+### margin | Margem: índice de manutenção
+:what: A partir da margem e da posição: o índice de manutenção, e o preço em que ele cai até a chamada de margem.
+:step: Abra [[Margin: maintenance ratio]] e digite o dinheiro e, se houver, as ações dadas como garantia (depois do deságio).
+:step: Escolha [[Bought]] ou [[Sold short]], e digite o preço de entrada, as ações e o preço atual. Custos (juros, taxas) também podem ser digitados.
+:step: A linha da chamada de margem é de 20 %, a menos que você digite outra.
+:example: 1.000.000 em dinheiro, 3.000 ações compradas a 1000, agora 900 → 23,33 %, chamada de margem em 866,67 (−3,70 % a partir de agora)
+As fórmulas:
+- Índice = (dinheiro + ações como garantia + lucro ou prejuízo − custos) / valor das posições × 100
+- Valor das posições = preço de entrada × ações (em [[More ▾]], outras posições podem ser adicionadas com seu lucro ou prejuízo)
+- Lucro ou prejuízo: comprado (agora − entrada) × ações, vendido a descoberto (entrada − agora) × ações. Um ganho não é contado, a menos que seja escolhido em [[More ▾]], [[Unrealized gains]]
+- Preço da chamada de margem: comprado, entrada − (dinheiro + ações como garantia − custos − linha × valor) / ações; vendido a descoberto, entrada + (o mesmo) / ações
+:note: As corretoras contam ganhos, deságios e custos de formas diferentes, e conferem em momentos diferentes (geralmente no fechamento).
+:pro:
+
+### position-size | Tamanho da posição a partir do stop
+:what: A partir do capital, da perda que você aceita em uma operação (% do capital), da entrada e do stop: as ações (arredondadas para baixo até o lote) e a perda no stop. Com um preço de realização de lucro, a relação risco:retorno.
+:step: Abra [[Position size from a stop]] e digite o capital, o risco, a entrada e o stop.
+:step: Um stop abaixo da entrada é uma compra; acima, uma venda a descoberto.
+:example: Capital de 3.000.000, 1 %, compra a 1000, stop em 950 (lote de 100) → 600 ações, perda no stop 30.000,00; realização em 1150: risco:retorno 1 : 3,00
+- Ações = capital × risco % / |entrada − stop| (arredondado para baixo até o lote)
+- Risco:retorno = 1 : |realização − entrada| / |entrada − stop|
+:pro:
+
+### yield | Rendimento, P/L, P/VP, crescimento
+:what: O dividend yield, P/L, P/VP e ROE; o crescimento composto com uma economia mensal; o crescimento por ano entre dois valores.
+:step: Abra [[Yield, PER, PBR, growth]], escolha o que encontrar e digite os números.
+:example: Preço 2000, dividendo 60, LPA 150, VPA 1600 → yield 3,00 %, P/L 13,33 ×, P/VP 1,25 ×, ROE 9,38 %
+:example: 1.000.000 → 1.800.000 em 6 anos → +10,29 % ao ano
+:tip: O crescimento pode ser composto uma vez por ano ou todo mês; uma vez por ano, um mês cresce (1 + o retorno anual)^(1/12).
+
+### carry | Juros de margem e taxa de aluguel
+:what: Os juros de uma compra na margem, ou a taxa de aluguel de uma venda a descoberto, por dia.
+:step: Abra [[Margin interest and lending fee]] e digite o valor da posição, a taxa anual e os dias.
+:step: Escolha os dias de um ano (365 ou 360).
+:example: 3.000.000 a 2,8 % por 30 dias → 6.904,10 (230,14 por dia)
+- Custo = valor × taxa anual × dias / dias do ano (arredondado para baixo)
+:pro:
+
+### fx-stock | Ações estrangeiras na sua moeda
+:what: O valor de uma ação estrangeira na sua moeda, com as taxas de câmbio do app ou uma taxa que você digita; com o preço e a taxa da compra, o lucro ou prejuízo dividido na parte do preço e na parte do câmbio.
+:step: Abra [[Foreign stocks in your money]] e digite a moeda (EUR, por exemplo), o preço atual e as ações.
+:step: Com a taxa em branco, são usadas as taxas de câmbio do app (como em [[Convert units and currencies]]).
+:example: 10 ações a 150, taxa 155; compradas a 120 com taxa de 140 → valor 232.500,00, lucro +64.500,00 (+42.000,00 do preço, +22.500,00 do câmbio)
+
+## dates | Datas
+:what: Os dias entre duas datas, n dias depois ou antes, uma idade, o dia da semana.
+:step: Abra [[Dates]] e escolha o que calcular.
+:step: Digite as datas e os dias.
+:example: 100 dias a partir de hoje → a data e o dia da semana
+
+## times | Horários
+:what: Soma e subtrai h:mm, e dá as horas trabalhadas sem os intervalos e o pagamento.
+:step: Abra [[Times]] e digite o início, o fim e o intervalo.
+:step: Digite o valor da hora para ter o pagamento.
+:example: Das 9:00 às 17:30 com 1:00 de intervalo → 7:30 trabalhadas (7,5 horas)
+
+## convert | Converter unidades e moedas
+:what: Digite um número em qualquer uma das duas linhas; a outra converte. Comprimento, peso, volume, temperatura, consumo de combustível, moedas e mais.
+:step: Abra [[Convert units and currencies]] e escolha o tipo de grandeza com os chips do topo.
+:step: Escolha as unidades das duas linhas.
+:step: Digite um número em qualquer uma das linhas.
+:step: ⇅ troca as linhas.
+:shot: convert | A tela de conversão
+:example: 5 km → 3,106856 mi
+:tip: Toque na linha do resultado para colocar “5 km to mi” no campo de entrada ou guardá-lo no histórico.
+:tip: Aberta por [[Convert…]] embaixo de uma resposta do histórico, a conversão começa com o valor e a unidade dessa resposta (a moeda, para dinheiro).
+:tip: Unidades raramente usadas (unidades de Planck, unidades atômicas, antigas medidas francesas e parecidas) ficam fora das listas; digitadas no campo de entrada, elas ainda funcionam.
+
+## shapes | Formas: área, volume, comprimento
+:what: Escolha uma forma pela imagem e digite suas medidas: aparecem a área, o perímetro, o volume e a área da superfície.
+:step: Abra [[Flat shapes]] ou [[Solids]] em [[Tools]].
+:step: Toque na imagem de uma forma.
+:step: Digite as medidas indicadas na imagem (r, h). Medidas redondas podem ser um raio ou um diâmetro.
+:step: Os resultados mudam enquanto você digita; toque em um para usar ou copiar a expressão dele.
+:example: Uma esfera de raio 2 → volume 32π/3 ≈ 33,5103, superfície 16π
+:tip: O peso é a última linha dos resultados (volume × densidade). Escolha um material logo abaixo em [[Material (density)]], ou digite uma densidade com [[Another density…]]. Quando os comprimentos não têm unidade, a linha diz “Mostrado quando os comprimentos têm unidade”: toque nela e escolha uma unidade. Como as outras linhas, um toque no peso coloca a expressão dele no campo de entrada ou a copia.
+:tip: [[!⟳ 3D]] no canto superior esquerdo da imagem mostra o sólido em 3D, para girar ([Sólidos e tanques em 3D](#shapes-3d)).
+
+## tanks | Tanques: líquido e nível
+:what: A quantidade de líquido em um tanque deitado ou em pé ou em um recipiente redondo a partir da altura do líquido, e a altura para uma quantidade.
+:svg: tank | Um tanque deitado (L o comprimento, D o diâmetro, h a altura do líquido)
+:step: Abra [[Tanks: liquid and level]] em [[Tools]].
+:step: Escolha a forma e digite o diâmetro (ou o raio) e o comprimento.
+:step: Digite a altura do líquido e escolha a unidade dos comprimentos.
+:shot: tanks | O líquido em um tanque deitado
+:example: Deitado, diâmetro 1 m, comprimento 2 m, líquido 30 cm → 0,396337 m³ (cerca de 396 L)
+:tip: [[Quick-reference table ▾]] lista a quantidade para cada altura.
+:mistake: Um raio digitado na caixa do diâmetro dá cerca de um quarto da quantidade. Confira se é raio ou diâmetro.
+:tip: Escolha um material (água, água do mar, querosene, gasolina e outros): o peso do líquido é a última linha dos resultados (líquido × densidade).
+
+## tank-heads | Tampos de tanques e tabelas de consulta rápida
+:pro:
+:what: Soma os tampos das duas pontas de um tanque (hemisféricos, semielípticos 2:1, torisféricos) à quantidade de líquido e ao volume total, com uma tabela da quantidade para cada altura.
+:step: Em [[Tanks: liquid and level]], escolha um cilindro deitado ou em pé.
+:step: Escolha [[Hemispherical]] ou [[Semi-elliptical 2:1]] em [[Heads]]; os tampos torisféricos ficam em [[Other heads ▾]].
+:step: L é o comprimento do costado (sem os tampos).
+:step: Em [[Quick-reference table ▾]], digite o passo: uma tabela de alturas e quantidades, para copiar ou salvar como CSV.
+:tip: Tampos planos (um cilindro simples, como antes) são grátis.
+
+## shapes-3d | Sólidos e tanques em 3D
+:pro:
+:what: A forma de [[Solids]] ou [[Tanks]], com as medidas digitadas, em 3D para girar. Acima dela, em tamanho grande, o volume e a área da superfície da ferramenta (para um tanque, a quantidade de líquido e a capacidade).
+:step: Em [[Solids]] ou [[Tanks]] das ferramentas, escolha uma forma e digite as medidas.
+:step: Pressione [[!⟳ 3D]] no canto superior esquerdo da imagem (lido como [[View in 3D]]). A forma cresce em 3D.
+:step: Gire como quiser com um dedo (também por cima do topo e por baixo da base). Com dois dedos, faça pinça para ampliar, mova-os juntos para deslocar a imagem e gire-os para girá-la na tela. Um sólido de revolução mostra seu corte com [[Cut in half]].
+:step: O botão do cubo dá na hora [[From the front]], [[From above]] ou [[From the side]]. [[!⟲]] devolve a primeira vista e o primeiro tamanho.
+:step: [[← Back to the shape]] volta à ferramenta com a mesma forma e as mesmas medidas.
+:shot: shapes3d | Um tanque deitado com tampos em 3D
+:example: Um cilindro de diâmetro 30 cm e altura 50 cm → volume 11.250π ≈ 35.342,9 cm³
+:tip: Um tanque é desenhado como vidro transparente, e o líquido como um sólido com a aparência do que ele é (água, água do mar, querosene ou gasolina; outras escolhas têm a cor do app). Arraste para cima ou para baixo a partir do nível (a caixa com a quantidade) para movê-lo: [[Height of the liquid]] na ferramenta muda também. Arrastar em outro lugar gira o gráfico. O controle [[Level]] embaixo também o move.
+:tip: Um sólido é desenhado com a aparência do material escolhido para o peso ([[Material (density)]]: ferro, aço inoxidável, alumínio, cobre, latão, madeira, PLA, ABS, acrílico e outros); sem escolha, em azul. [[See-through]] e os botões embaixo dele também funcionam aqui ([Gráfico 3D](#graph-3d)).
+:tip: As marcas na parede são quantidades redondas: em um tanque deitado ou esférico, os espaços entre elas são visivelmente desiguais.
+:tip: Os números no nível são arredondados para leitura (3 algarismos significativos, % com uma casa decimal); os valores exatos ficam acima do gráfico e na ferramenta ([Dígitos mostrados por cada ferramenta](#digits)).
+:note: Sem o QCalc Pro, a linha [[Turn it in 3D (QCalc Pro)]] aparece logo acima dos resultados.
+
+## measured | Volume a partir de valores medidos
+:what: O volume de uma terraplenagem ou de um lago a partir de uma tabela de seções (média das áreas, regra de Simpson) ou de uma malha de cotas de pontos.
+:step: Abra [[Volume from measured values]] em [[Tools]].
+:step: Escolha seções ou cotas de pontos, e digite as distâncias e as áreas (ou as cotas).
+:step: Escolha a unidade dos comprimentos: o volume é dado em m³ e em L.
+:example: Seções x² (de 0 a 4, a cada 1 m) → média das áreas 22 m³, regra de Simpson 64/3 m³ ≈ 21,33 m³
+:tip: Duas colunas copiadas de uma planilha podem ser coladas na tabela.
+
+## profile | Sólido a partir de um perfil
+:pro:
+:what: O volume, a capacidade, o peso e a superfície de uma peça torneada ou de um recipiente a partir de uma tabela de posições e diâmetros ao longo do eixo.
+:svg: profile | Um eixo escalonado (uma tabela de posições z e diâmetros d dá sua forma)
+:step: Abra [[Solid from a profile]] em [[Tools]].
+:step: Digite as posições e os diâmetros (ou raios). Duas linhas na mesma posição fazem um degrau.
+:step: Escolha a unidade (mm, cm, m, in).
+:step: [[More ▾]] acrescenta o perfil interno de um recipiente e a retração da cerâmica.
+:shot: profile | O eixo escalonado de exemplo
+:example: O eixo escalonado de exemplo → volume externo 4440π mm³ ≈ 13,95 cm³, cerca de 109,5 g em ferro
+:tip: [[View in 3D]] mostra o sólido girado em torno do eixo, com os degraus, as pontas planas e o interior desenhados como no arquivo STL; gire com um dedo, e [[Cut in half]] mostra o corte. [[← Back to the profile]] volta à tabela. Um arquivo STL pode ser impresso numa impressora 3D ([Arquivos STL](#stl)).
+
+## stl | Arquivos STL para impressoras 3D
+:pro:
+:what: Salva um sólido de revolução, um sólido com seções conhecidas ou um sólido a partir de um perfil como arquivo STL para impressoras 3D.
+:step: Pressione [[Save as STL]] embaixo dos resultados do sólido.
+:step: Escolha “1 unidade = □ mm” e o quão finos são os triângulos.
+:step: Pressione [[Save the STL file]] e escolha onde salvar.
+:tip: Antes de imprimir, confira o tamanho e as paredes no seu fatiador.
+
+## ruler | Régua e transferidor na tela
+:what: Mede um comprimento pequeno ou um ângulo na tela. A régua é calibrada uma vez com uma moeda, para que os milímetros dela sejam reais no seu celular.
+:step: Abra [[Ruler and protractor on the screen]] em [[Tools]].
+:step: Na primeira vez, pressione [[Set the size]], coloque uma moeda sobre o círculo e mova o controle até o círculo ficar do tamanho da moeda (ou meça a linha mostrada com uma régua de verdade e digite o comprimento dela).
+:step: Coloque o objeto sobre a tela e mova as duas pontas A e B: o comprimento aparece em mm, cm e polegadas.
+:step: Para um ângulo, passe para [[Protractor]] e mova os dois braços.
+:example: Calibrada com uma moeda de 1 iene (20 mm): duas pontas a 63 pixels uma da outra medem 10,0 mm (1,0 cm, 0,39 in).
+:tip: [[Add to the total and go on]] soma comprimentos medidos um depois do outro. Um comprimento pode ir para Formas e tanques, o campo de entrada, as notas de cálculo ou o histórico.
+:mistake: Um comprimento medido antes da calibração é só aproximado. O vidro da tela e o ângulo do seu olhar dão um erro de cerca de um milímetro.
+
+## stats | Estatística
+:what: Para uma coluna: a média, a mediana, o desvio padrão, os quartis e mais, com um histograma e um diagrama de caixa; para duas colunas: a reta de regressão e a correlação. [[Distributions]] no topo dá as probabilidades das distribuições ([Distribuições de probabilidade](#distributions)).
+:step: Abra [[Statistics]] em [[Tools]].
+:step: Digite os valores, cole-os de uma planilha, ou leia uma coluna de um arquivo CSV com [[Read a CSV file]] (uma linha de cabeçalhos e células que não são números são puladas).
+:step: Com uma coluna, um [[Histogram]] e um [[Box plot]] ficam embaixo dos resultados. − e + mudam a [[Width of the bins]] do histograma; [[Auto]] volta à largura da regra de Sturges.
+:step: Com duas colunas, [[📈 Show in a graph]] desenha os pontos e a reta (ou a curva escolhida).
+:shot: stats | [[Statistics]] com um exemplo
+:example: Notas de uma prova de 10 pessoas → média 73,90, mediana 74,00, desvio padrão (amostral) 9,94; o histograma tem 5 classes de largura 10
+:tip: Os quartis vêm primeiro pelo método dos livros didáticos do ensino médio japonês; o método das planilhas fica em “Mais”. Os bigodes do diagrama de caixa vão até os valores mais distantes entre Q1 − 1,5 × IQR e Q3 + 1,5 × IQR; valores além disso são atípicos, desenhados como pontos (× é a média).
+:tip: Com duas colunas, escolha uma curva acima dos resultados: reta, grau 2, 3 ou 4, exponencial, logarítmica ou de potência. A fórmula, o R² e a previsão aparecem, e [[📈 Show in a graph]] a desenha.
+:pro: Escolher uma curva diferente da reta e salvar a tabela como arquivo CSV são recursos do QCalc Pro (as fórmulas e o R² das outras curvas ficam em “Mais” também sem ele).
+:mistake: Um valor que não é número aparece com sua linha e como corrigi-lo.
+
+### distributions | Distribuições de probabilidade
+:what: Para as distribuições normal, binomial, de Poisson, t e χ²: a probabilidade de um intervalo a ≤ X ≤ b, a densidade (P(X = a) para a binomial e a Poisson) e o quantil, com o intervalo sombreado num gráfico.
+:step: Pressione [[Distributions]] no topo de [[Statistics]] e escolha uma distribuição.
+:step: Digite os parâmetros (a média μ e o desvio padrão σ para a normal, os ensaios n e a probabilidade de sucesso p para a binomial).
+:step: Digite a e b do intervalo. Deixe um vazio para não ter limite daquele lado (P(X ≤ b) ou P(a ≤ X)).
+:step: Digite uma probabilidade acumulada depois de [[Quantile: P(X ≤ x) =]] para ter o x dela (para a binomial e a Poisson, o menor k com P(X ≤ k) pelo menos igual a ela), tracejado no gráfico.
+:example: Normal, μ = 0, σ = 1, de −1,96 a 1,96 → 0,950004; x com P(X ≤ x) = 0,975 → 1,95996
+:tip: As mesmas funções funcionam no campo de entrada: `normdist(1,96; 0; 1; 1)` (P(X ≤ 1,96)), `normdistinv(0,975; 0; 1)`, `binomdist(3; 10; 0,5)` (P(X = 3)), `poisson(2; 3; 1)`, `tdist(2; 10; 1)`, `tdistinv(0,975; 10)`, `chisqdist(7,81; 3; 1)`, `chisqdistinv(0,95; 3)`. Sem o último 1, elas dão a densidade. Toque em um resultado para colocar a expressão dele no campo de entrada.
+
+## notes | Notas de cálculo
+:what: Uma nota com um cálculo por linha e a resposta à direita. Dê um nome a um valor e use-o nas linhas de baixo.
+:step: Abra [[Calculation notes]] em [[Tools]].
+:step: Escreva um cálculo por linha, como `aluguel = 85000 JPY`.
+:step: Use o nome em uma linha seguinte: `aluguel × 12`.
+:step: Uma linha “total” soma as respostas acima dela.
+:shot: notes | [[Calculation notes]] com um exemplo
+:example: aluguel 85000, luz 6200, água 3100 (JPY) → a linha “total” mostra “total = ¥94300”
+:pro: A primeira nota é grátis, e também ler um arquivo ou um compartilhamento nela (numa nota vazia, ou no fim dela). Mais notas (também ler como nota nova) e salvar como texto ou CSV são recursos do QCalc Pro.
+:tip: Uma linha que começa com # (mas não # seguido de dígito) ou com // é um comentário (não é calculada). #3, com um dígito logo depois de #, é o resultado da linha 3.
+:step: Para ler um arquivo, pressione [[Open a file]] em [[More ▾]] e escolha um arquivo .txt ou .csv. Um .txt dá uma linha para cada linha; um .csv salvo pelo QCalc dá sua coluna “Cálculo”, outro .csv a primeira coluna. É possível ler UTF-8 e Shift_JIS (um CSV japonês feito no Excel).
+:step: Em outro app (um app de notas, e-mail …), escolha um texto ou um arquivo .txt ou .csv e depois o QCalc em “Compartilhar” desse app: as notas de cálculo abrem.
+:step: Depois escolha [[As a new memo]] ou [[At the end of this memo]]; para uma linha só, também [[Put it into the input field]]. Uma nota nova recebe o nome do arquivo (sem a extensão).
+:tip: O que é lido é só texto, calculado pelas mesmas regras das linhas digitadas. Um arquivo acima de 1 MB, ou com mais de 300 linhas (o que cabe numa nota), não é lido, e o app avisa.
+:tip: O texto de um holerite ou de um recibo colado vira linhas como `Salario_base = 3000`: o valor no fim de cada linha é o valor, e as palavras antes dele, o nome. São lidos 250.000, ¥250.000, 250.000円, −1.475 e △1.475 (△ e ▲ são o sinal de menos); o separador decimal é o do formato dos números. Linhas de nomes seguidas de linhas de valores (uma tabela copiada por colunas) são pareadas na ordem. Um holerite com proventos, descontos e líquido recebe linhas com as somas dos proventos e dos descontos e a linha “total_proventos − total_descontos”, e uma linha “⚠ Não corresponde” quando o líquido é diferente. [[Undo]] na mensagem devolve as linhas como foram coladas (1.18.3).
+
+### notes-refs | Números das linhas e #3
+:what: As linhas das notas têm números. #3 usa o resultado da linha 3 (uma linha acima). Quando uma linha acima muda, as linhas que a usam são recalculadas na hora.
+:step: Toque no número de uma linha para [[Insert a line above]], [[Insert a line below]], [[Move up]], [[Move down]] e [[Delete this line]].
+:step: Enquanto outra linha está sendo escrita, toque no número de uma linha para escrever #3 (ou o número dela) nela.
+:example: linhas 1 a 3 aluguel, luz e água, linha 4 “total”, linha 5 `#4 / 2` → ¥47.150 (94.300 / 2)
+:tip: Quando linhas são inseridas, apagadas ou movidas, os números escritos nas linhas acompanham, então continuam indicando as mesmas linhas. Uma referência a uma linha apagada vira #?, e a linha avisa.
+:note: #3 só pode ser uma linha acima daquela em que está.
+:tip: Uma linha movida para cima de uma linha que ela usa (o #4 dela) não pode ser calculada: o app avisa (“A linha 1 usa #2, então não pode ser calculada acima de #2”) com [[Undo]].
+
+### notes-table | Modo tabela
+:what: Uma nota como tabela: colunas com nomes, uma coluna calculada a partir das outras por uma fórmula (como Valor = Qtd × Preço), e o total e a média de cada coluna. Uma célula pode ter uma unidade ou uma moeda, como 3 kg ou 120 JPY.
+:step: Pressione [[Table]] acima da nota. Ela começa com um exemplo: Item, Qtd, Preço e Valor (Qtd × Preço).
+:step: Digite um valor em uma célula: as colunas de fórmula, os totais e as médias são recalculados na hora.
+:step: Toque no nome de uma coluna para [[Rename]], [[Work it out by a formula]] (por exemplo Qtd × Preço), e para inserir, mover ou apagar uma coluna; toque no número de uma linha para inserir, mover ou apagar uma linha.
+:step: [[+ Row]] e [[+ Column]] adicionam uma linha e uma coluna. Uma coluna adicionada como “Valor = Qtd × Preço” é uma coluna de fórmula.
+:example: 3 maçãs a 120 JPY, 2 pães a 250 JPY, 1 leite a 180 JPY → valores ¥360, ¥500, ¥180, total ¥1040, média ≈ ¥346,67
+:tip: Toque no nome de uma coluna e depois em [[See it in the statistics]]: os valores da coluna viram uma coluna de dados. [[Draw it in a graph (the number of each row and its value)]] os desenha com o número da linha na horizontal e o valor na vertical. Os dois pegam os números sem a unidade.
+:tip: Uma célula só de palavras (o nome de um item) fica fora dos totais. Valores em unidades diferentes (3 kg e 500 g) do mesmo tipo são somados juntos.
+:tip: Uma célula com um dígito que não pode ser lido como valor (“maçãs 2 un.”) também fica fora do total e da média.
+:tip: Uma tabela copiada de uma planilha e colada em uma célula entra nas células dali para a direita e para baixo; as linhas e colunas que faltam são adicionadas (até 12 colunas). Colada na célula do canto superior esquerdo com uma primeira linha de cabeçalhos (sem dígitos), a tabela vira a que foi colada, com a primeira linha como nomes das colunas. Uma coluna de fórmula mantém a fórmula.
+:tip: Valores de tipos diferentes em uma coluna (3 kg e 2) fazem o total e a média dizerem “Valores de unidades diferentes estão misturados”. A média de uma coluna de dinheiro tem 2 casas decimais (≈ ¥346,67).
+:step: [[Save as CSV]] em [[More ▾]] salva a tabela como arquivo CSV (os números das linhas, os nomes das colunas, os valores, o total e a média). Um arquivo CSV escolhido com [[Open a file]] pode ser lido [[As a table (the first row: the names of the columns)]].
+:tip: Em uma tela estreita, deslize a tabela de lado para ver as outras colunas; a coluna dos números das linhas fica à esquerda.
+:pro: O modo tabela (com salvar como CSV e ler um arquivo CSV como tabela) é um recurso do QCalc Pro. Os números das linhas e o #3 são grátis.
+
+# graphs | Gráficos
+
+## graph-2d | Gráfico 2D
+:what: Desenha gráficos de y = f(x). Arraste para movê-los, faça pinça para ampliar.
+:step: Abra [[Graph]] pelo ☰ (ou 📈 acima do campo de entrada).
+:step: Digite as funções, uma por linha, e o intervalo de x.
+:step: Pressione [[Draw]].
+:step: Toque no gráfico para ver as coordenadas de um ponto.
+:step: O tipo de cada curva é reconhecido pela forma; [[!y = f(x)]], [[Parametric]], [[Polar]] e [[Implicit]] no topo também o escolhem (um tipo diferente do da caixa coloca nela um exemplo dele).
+:example: paramétrica `x = cos(t), y = sin(2t)` (com um intervalo de t), polar `r = 1 + cos(θ)` (um intervalo de θ, de 0 a 2π no início; t funciona no lugar de θ), implícita `x^2 + y^2 = 1`, `x^3 + y^3 = 3x y` (uma equação com x e y juntos)
+:tip: Curvas paramétricas e polares usam ângulos em radianos. Uma curva implícita liga os pontos de uma malha onde lado esquerdo − lado direito muda de sinal, com uma malha mais fina onde a curva é complicada; mover ou ampliar a redesenha para a nova vista.
+:tip: Uma curva paramétrica ou polar tem botões para seu [[Length]] e sua [[Area]] (polar, ou uma paramétrica que se fecha). A área polar é ½∫r² dθ no intervalo de θ (o que é percorrido duas vezes conta duas vezes); uma paramétrica que se cruza não tem área. [[Calculus ▾]] e [[Area and length ▾]] são para curvas y = f(x) (sem uma delas, um toque diz por quê). Curvas paramétricas e polares podem ser giradas em torno de um eixo para formar um sólido com [[!⟳ 3D]] ou [[Make a solid ▾]] ([Criar um sólido](#solid)). Curvas paramétricas e polares são desenhadas no início com a mesma escala nos dois eixos ([[!1:1]] alterna, e a escolha fica guardada para elas); só curvas implícitas são sempre desenhadas assim, e [[!1:1]] não aparece.
+:tip: Letras como a e b nas fórmulas ganham controles deslizantes embaixo do gráfico (no máximo 6). Mover um redesenha o gráfico na hora. Toque no valor para digitar um número; ▶ o move para lá e para cá. ⋯ muda o intervalo (de −5 a 5 no início) e o passo (0,1).
+:tip: As letras com controle deslizante vão de a a z e de A a Z, uma letra cada, exceto e, i, t, x, y e E, I, X, Y. Os valores delas valem só neste gráfico: na calculadora, a continua sendo o are, c a velocidade da luz e g o grama. Uma variável com um valor seu (como k := 2) mantém esse valor, e uma letra usada como função, como f em f(x), não ganha controle. Escreva uma letra separada de x: `a x` ou `a*x` (`ax` é um nome só).
+:tip: [[Calculus ▾]] dá a derivada, as tangentes, os zeros e os extremos.
+:tip: Toque em um exemplo embaixo do gráfico para desenhá-lo. Quando o gráfico está fora de vista, a página volta até ele.
+
+## area-length | Área e comprimento
+:what: A área entre uma curva e o eixo x ou entre duas curvas, e o comprimento de uma curva. Arraste com o dedo as pontas do intervalo.
+:step: Desenhe as funções no gráfico 2D.
+:step: Abra [[Area and length ▾]].
+:step: Digite o intervalo a e b, ou arraste as linhas nas pontas dele.
+:shot: area | A área sob √x de 0 a 2
+:example: √x de 0 a 2 → área 1,8856181
+:tip: Passe para [[Length]] para o comprimento da curva.
+
+## solid | Criar um sólido (sólidos de revolução)
+:what: O volume e a superfície do sólido formado ao girar uma região do gráfico 2D em torno de um eixo.
+:svg: solid | A região entre y = x e y = x² girada em torno do eixo x
+:step: Desenhe as funções no gráfico 2D (por exemplo `x` e `x^2`).
+:step: Pressione o botão redondo [[!⟳ 3D]] no gráfico. O sólido em torno do eixo x aparece em 3D na hora, com o volume grande acima (QCalc Pro). Sem o Pro, o gráfico 2D mostra o corte do sólido (espelhado pelo eixo) e seu volume.
+:step: Para outro eixo, volte com [[← Back to 2D]] e toque na linha dele; arraste com o dedo a linha y = k. [[View in 3D]] o mostra de novo em 3D.
+:step: [[↶ Undo]] volta ao eixo anterior.
+:shot: solid | A região entre y = x e y = x² girada em torno do eixo x
+:example: Entre y = x e y = x², em torno do eixo x → volume 2π/15 ≈ 0,418 879
+:example: A curva polar `r = 1 + cos(θ)` (uma cardioide) em torno do eixo x → volume 8π/3 ≈ 8,377 580 4
+:example: O número 8 `(cos(t), sin(2t))` (t de 0 a 2π) em torno do eixo x → volume 16π/15 ≈ 3,351 032, área da superfície ≈ 16,057 028
+:tip: Curvas paramétricas e polares também podem ser giradas, com [[!⟳ 3D]] ou [[Make a solid ▾]] (1.18.1). Uma curva aberta gira a região entre ela e o eixo, uma curva fechada a região dentro dela. Uma curva fechada dos dois lados do eixo gira a metade de um lado, como para y = f(x): o lado que contém o outro quando dobrado; quando os dois lados se cruzam ao dobrar, o volume dos dois juntos vem da curva desenhada (um valor ≈, sem 3D). O volume é V = π|∫u² dw| ao longo da curva (u: a distância ao eixo, w: a posição ao longo dele); o corte em 2D, a vista 3D e o volume aparecem como para y = f(x). Com duas curvas ou mais, escolha uma em [[Line to turn]]. A área da superfície fica em [[More: surface areas ▾]] (1.18.2): só as partes da curva do lado de fora do sólido são giradas, S = 2π∫|u| ds (o pequeno laço de dentro, quando a cardioide gira em torno do eixo y, não conta); para uma curva aberta, também o valor com as faces planas nas pontas. Quando o volume é o dos dois lados juntos, aparece “Não é possível encontrar a área da superfície desta forma”. Uma curva que se cruza sobre o eixo (o número 8 e outras) é cortada em laços onde se cruza, cada laço é girado, e os volumes e as áreas da superfície são somados; quando os laços formam o mesmo sólido, ele conta uma vez (1.18.3). Uma área da superfície aparece com “=” quando tem forma exata com π, encontrada escrevendo √(a + a·cos t) e parecidos com ângulos pela metade (a cardioide em torno do eixo x 32π/5, a cicloide 64π/3; 1.18.3).
+:tip: Quando uma curva não pode ser girada, uma linha diz por quê: só curvas implícitas ([[!⟳ 3D]] e [[Make a solid ▾]] não acendem), uma curva que se cruza (a rosácea `r = cos(2θ)`), uma curva que passa por cima de si mesma (`(abs(cos(t)), sin(t))`, 1.18.2), uma curva que vai e volta ao longo do eixo (a espiral `r = θ` em torno do eixo x). [[Cross sections (shapes standing on the region)]] é para curvas y = f(x). Uma curva que se cruza fora do eixo não é girada (1.18.3). [[!⟳ 3D]] em uma curva que não pode ser girada mostra o mesmo motivo cada vez que é pressionado (1.18.3).
+:tip: [[Show the method with lines]] desenha os discos (arruelas) ou as cascas. A linha [[Pappus–Guldinus theorem: ]] compara o volume a partir do centroide com a integral.
+:pro: Girar o sólido com o dedo em 3D é um recurso do QCalc Pro, como o gráfico 3D. Sem o Pro, aparece a linha [[Turn it in 3D (QCalc Pro)]] no lugar.
+
+## cross-sections | Sólidos com seções conhecidas
+:what: O volume de um sólido cuja base é a região entre duas curvas, com quadrados, triângulos equiláteros ou semicírculos apoiados sobre ela.
+:step: Abra [[Make a solid ▾]].
+:step: Escolha [[Cross sections (shapes standing on the region)]].
+:step: Escolha a forma (□ △ ◠); outras ficam em [[More shapes ▾]].
+:example: Quadrados sobre a região entre y = x e y = x² → volume 1/30
+
+## graph-3d | Gráfico 3D
+:pro:
+:what: Desenha superfícies z = f(x, y) e sólidos em 3D que você pode girar com o dedo.
+:step: Escolha [[!3D  z = f(x, y)]] em [[Graph]].
+:step: Digite até quatro funções e os intervalos de x e y, e pressione [[Draw]].
+:step: Gire como quiser com um dedo (também por cima do topo e por baixo da base). Com dois dedos, faça pinça para ampliar, mova-os juntos para deslocar a imagem e gire-os para girá-la na tela.
+:step: O botão do cubo dá na hora [[From the front]], [[From above]] ou [[From the side]]. [[!⟲]] devolve a primeira vista e o primeiro tamanho.
+:step: [[See-through]] deixa superfícies e sólidos transparentes: aparecem o verso, as faces internas e onde duas superfícies se encontram, e as bordas ficam. O controle ao lado define a opacidade; movê-lo com a transparência desligada também a liga (o seletor de [[See-through]] aparece ligado). Pressione [[See-through]] de novo para desligar. Com duas coisas ou mais, os botões embaixo escolhem quais ficam transparentes (por exemplo só o [[Container]] de um tanque, com o sólido [[Liquid]]).
+:step: [[Box and axes]] esconde ou mostra a caixa com a grade e os eixos.
+:shot: graph3d | O gráfico 3D (a esfera de exemplo)
+:tip: O 3D é desenhado pela GPU do aparelho (WebGL 2), com luz e sombras próximas das reais; as cores pela altura continuam. Quando fica lento, ele é desenhado um pouco mais grosseiro enquanto você gira e volta a ficar nítido quando você levanta o dedo.
+:tip: Em um aparelho sem WebGL 2, o 3D é desenhado como antes; então [[See-through]] não pode ser pressionado e diz “[[Not available on this device]]”.
+:tip: [[Partial derivatives ▾]] desenha ∂f/∂x e ∂f/∂y.
+:tip: As letras das fórmulas também ganham controles deslizantes no gráfico 3D (QCalc Pro).
+
+## volume-3d | Volume e superfície (3D)
+:what: O volume sob uma superfície do gráfico 3D (ou entre duas superfícies) e a área da superfície.
+:step: Desenhe as superfícies no gráfico 3D.
+:step: Abra [[Volume and surface ▾]]: o volume e a área da superfície aparecem na hora.
+:step: Escolha a região: um retângulo, um disco, a parte delimitada, ou uma dada por fórmulas.
+:example: A esfera de exemplo (raio 2) → volume 32π/3, superfície 16π
+:tip: Em [[Example]] na parte de baixo, dá para escolher qualquer sólido: [[Draw]] o desenha em 3D com os valores de Formas, e [[Change the numbers]] abre Formas.
+:tip: Para um sólido feito no gráfico 2D ([[!⟳ 3D]]) ou em [[Solid from a profile]], [[Volume and surface ▾]] na vista 3D dele mostra os valores encontrados ali ([[Values of the solid of revolution]]). As ferramentas para a região voltam quando outras fórmulas são desenhadas.
+:tip: Onde as superfícies não têm valores reais em parte da região, [[Measure the enclosed part]] mede só onde elas são reais.
+
+## graph-measure | Medir nos gráficos
+:what: Nos gráficos 2D e 3D, [[Measure ▾]] mede entre pontos nas curvas ou na superfície: os pontos, a distância e, em 2D, a inclinação e o ângulo, cada um calculado pelo motor.
+:step: Desenhe uma função e pressione [[Measure ▾]] embaixo do gráfico.
+:step: Toque perto de uma curva: o ponto se prende à curva. Toque em um segundo ponto.
+:step: Aparecem os pontos, a distância, a inclinação e o ângulo; um toque em um valor o coloca no histórico.
+:example: O gráfico 2D de `x^2`, um toque perto de (1, 1) e perto de (2, 4): distância = √10 ≈ 3,162, inclinação = 3, ângulo ≈ 71,565°.
+:tip: Um toque longe das curvas mede o lugar tocado. Em 3D, dois toques na superfície dão os dois pontos (x, y, z) e a distância.
+
+## value-table | Tabela de valores
+:what: Os valores de uma função de x de um início a um fim com um passo, como tabela.
+:step: Calcule uma expressão com x, como `x^2 − 2x`, e toque em [[Table of values]] na linha embaixo da resposta (ou no ⋯ da linha dela).
+:step: Digite [[From x =]], o fim e o passo (decimais, ou valores como π/6); a tabela acompanha na hora, até 201 linhas.
+:step: Embaixo da tabela: [[Copy as a table]], [[Into the notes as a table]], [[Draw as points]], [[Into the statistics]] e [[Share as a picture]].
+:example: `x^2 − 2x` de 0 a 3 com passo 0,5 → 0; −0,75; −1; −0,75; 0; 1,25; 3
+:tip: “—” quer dizer que ali não há valor real (1/x em 0, √x abaixo de 0). Os valores aparecem com = e ≈ como no histórico.
+:pro: [[Save as CSV]] e [[Into the notes as a table]] (o modo tabela das notas de cálculo) são recursos do QCalc Pro.
+
+## share | Compartilhar imagens e GIFs
+:what: Envia para outro app uma imagem de um gráfico, de uma tabela ou de uma resposta; um gráfico 3D também como GIF animado.
+:step: Pressione ↗ ([[Share a picture of the graph]]) no gráfico.
+:step: Escolha o app na folha de compartilhamento.
+:step: [[Moving picture (GIF)]] no ⋯ de um controle deslizante faz um GIF do controle se movendo do início ao fim (2D e 3D).
+:step: Uma resposta: [[Share as a picture]] no ⋯ da linha dela no histórico. Uma tabela (de uma ferramenta, ou a tabela de valores): [[Share as a picture]] embaixo dela.
+:tip: Um pequeno “QCalc” é colocado no canto das imagens; [[A small "QCalc" in the corner of the pictures you share]] em [[More settings]] o desliga (em um celular que tinha QCalc Pro antes da 1.22 ele começa desligado, como eram as imagens). Nenhum endereço ou link é colocado nas imagens nem no texto delas.
+:pro: Imagens em resolução total e GIFs animados são recursos do QCalc Pro. Sem o Pro, uma imagem tem no máximo 800 px de largura.
+
+# forms | Formulários: cálculo, equações, matrizes
+
+## calculus | Derivadas, integrais, limites, somas
+:what: As teclas da página [[Calculus]] abrem um formulário com caixas □.
+:step: Pressione d/dx, ∫, lim, Σ ou outra tecla da página [[Calculus]].
+:step: Preencha as caixas. A variável pode continuar sendo x.
+:step: A resposta aparece embaixo; [[!=]] a guarda no histórico.
+:shot: form | O formulário de uma integral
+:example: ∫ x² sin(x) dx de 0 a π → `= π² − 4`, depois `≈ 5,869 604 401 089 36`
+:tip: Um limite pode ser [[Both sides]], [[From the right (+)]] ou [[From the left (−)]].
+:step: taylor ([[Taylor series]]) na página [[Calculus]] recebe uma função f(x), um centro a (0 no início) e um grau n (5 no início, até 20) e dá o polinômio de Taylor do menor grau para cima, como `x − x³/6 + x⁵/120 + O(x⁶)`. Os coeficientes ficam exatos onde possível (frações, √, π). `taylor(sin(x); x; 0; 5)` digitado no campo de entrada também funciona.
+:step: [[Compare in a graph]] desenha juntos no gráfico 2D a função e seu polinômio de Taylor.
+:tip: Quando a função ou uma derivada não tem valor finito no centro (√x ou 1/x em x = 0), o app avisa; um valor dado por um limite, como sin(x)/x em x = 0, funciona. Quando demorar, tente um grau menor.
+
+## equations | Equações
+:what: Resolve equações e sistemas de equações.
+:step: Pressione a tecla de equação na página [[Calculus]], ou digite `solve(x^2 − 5x + 6 = 0)`.
+:step: A resposta aparece como “x = 2 ou x = 3”.
+:example: `solve(x^2 − 5x + 6 = 0)` → x = 2, x = 3
+
+## matrices | Matrizes e vetores
+:what: ▦ na página [[Matrix]] digita uma matriz como tabela (até 30 × 30).
+:step: Pressione ▦ na página [[Matrix]].
+:step: Escolha as linhas e as colunas e preencha as caixas.
+:step: Calcule com det, transposta, inversa e as outras teclas.
+:tip: Tabelas de uma planilha podem ser coladas; [[Copy as a table (for a spreadsheet)]] no ⋯ as copia de volta.
+
+# study | Estudo: matemática e física
+
+## learn | Aprender: a matemática de cada cálculo
+:what: Cartões que dizem em palavras simples o que um cálculo significa: uma linha, um exemplo do dia a dia, a fórmula com um pequeno gráfico, exemplos calculados pelo motor, um erro comum e cálculos relacionados. 72 cartões escritos à mão cobrem as teclas principais, cada ferramenta e os cálculos dos menus; todas as outras funções do motor têm um cartão feito a partir da sua lista (o nome, como se escreve, um exemplo calculado pelo motor e um pequeno gráfico).
+:step: Abra [[Learn: the math of each calculation]] no menu (☰).
+:step: Escolha um nível ([[Junior high]], [[High school]], [[University]], [[Work and life]]), ou busque os cartões por um nome ou uma palavra (sin, empréstimo, área …).
+:step: Toque em um cartão. Toque em um exemplo dele para colocá-lo no campo de entrada; toque em um cálculo relacionado para abrir o cartão dele.
+:step: Um cartão também abre quando você toca e segura uma tecla que tem um (sin, √, log, ∫, π …), pelo 📖 em uma linha de [[Lists: functions, units, constants]] e pelo “?” no topo de uma ferramenta (primeiro o cartão dela; [[How to use (user manual)]] no cartão abre a seção dela neste manual).
+:example: Toque e segure [[!sin]] → o cartão “Seno (sin)” com sin θ = a / c, e `sin(30°)` = 1/2 calculado pelo motor
+:tip: Os exemplos são calculados pelo motor quando o cartão abre, com as suas configurações (a unidade de ângulo, o formato dos números). Eles foram conferidos com SymPy e mpmath.
+:note: Uma tecla que faz outra coisa ao ser tocada e segurada continua fazendo isso (÷ dá uma fração); o cartão dela fica em Aprender.
+:step: [[Using QCalc]] (a quinta parte) tem cartões dos recursos do próprio QCalc: números das linhas #12, somar linhas, editar uma linha, as notas, os gráficos, unidades e moedas, ações, variáveis, CSV, esconder as teclas e mais. Cada um diz o que faz e onde fica, com [[Try it]] (o recurso aberto, ou um exemplo colocado) e [[How to use (user manual)]]. Os recursos do QCalc Pro têm um pequeno “Pro”.
+:tip: No fim de um cartão, “No QCalc, digite assim” dá o cálculo em uma linha com a tecla que o digita; um toque o coloca no campo de entrada. Embaixo, [[See it in the graph]] desenha a função dele e [[Open the form]] abre o formulário que o faz (d/dx, ∫, lim, Σ, solve, matrizes); o cartão de uma ferramenta abre a ferramenta. O ⋯ de uma linha do histórico tem “📖 A matemática disto: …”.
+
+## steps | Passo a passo das contas
+:what: As contas de um cálculo, linha por linha, cada linha com seu motivo: equações do 1º grau (tirar as frações, tirar os parênteses, mover e juntar os termos, dividir, e a verificação), equações do 2º grau de três jeitos ([[Factoring]], [[Quadratic formula]], [[Completing the square]]), derivadas (a soma, um fator constante, as regras do produto, do quociente e da cadeia, e a tabela de derivadas), e desde a 1.22 frações (um denominador comum, a simplificação, a divisão por uma fração), expansão e fatoração de polinômios (cada termo por cada termo, os produtos notáveis, o fator comum, os dois números, o teorema do fator) e integrais (a soma e um fator constante, a tabela de integrais, uma substituição u = ax + b, integração por partes, integrais definidas com seus limites).
+:step: Calcule uma equação como `2(x − 3) = x + 4` ou uma derivada como `diff(x^2 × sin(x); x)`.
+:step: Toque em [[Steps]] na linha embaixo da resposta, ou em [[Steps of the working]] no ⋯ da linha dela no histórico.
+:step: A primeira linha aparece. [[Next line]] mostra mais uma; [[Show all]] mostra todas. Para uma equação do 2º grau, escolha no topo o jeito de resolver.
+:step: [[Keep in the history]] guarda cada linha (calculada pelo motor, com seu motivo como nota); [[Send to the notes]] as coloca nas notas de cálculo.
+:example: `x^2 − 5x + 6 = 0` → [[Factoring]]: os dois números cujo produto é 6 e a soma é −5 são −2 e −3, então (x − 2)(x − 3) = 0 e x = 2 ou x = 3
+:example: `1/3 + 1/4` → o denominador comum 12: 4/12 + 3/12 = 7/12
+:example: `(x + 1)(x − 2)` → x · x + x · (−2) + 1 · x + 1 · (−2) = x² − 2x + x − 2 = x² − x − 2; para fatorar, toque em [[Factor]] na linha embaixo de uma resposta como `x^2 − 5x + 6`, e depois em [[Steps]]
+:example: `integrate(sin(3x + 1))` → u = 3x + 1, du = 3 dx: (1/3) ∫ sin(u) du = −(1/3) cos(u), então −(1/3) cos(3x + 1) + C
+:tip: Cada linha é conferida com o motor contra a expressão que você digitou antes de aparecer (uma equação em vários valores de x, a solução colocada na equação, uma derivada em três pontos). Uma linha que não confere fica de fora.
+:note: O passo a passo só aparece onde pode ser escrito: equações do 1º e 2º grau em x, derivadas e integrais das funções usuais (integrais das formas acima), frações de números inteiros e polinômios (fatoração: grau 2 ou 3 com coeficientes inteiros). Derivadas e integrais são calculadas em radianos. Uma linha de integral é conferida pela sua derivada.
+:tip: Embaixo das linhas, “No QCalc, digite assim” dá solve(…) ou diff(…), o mesmo em uma linha, e 📖 abre o cartão da sua matemática.
+
+## practice | Exercícios
+:what: Exercícios de [[Linear equations]], [[Quadratic equations]] e [[Derivatives]] em três níveis. As respostas são números inteiros ou frações simples, e o motor confere a sua: para 3/2, tanto 6/4 quanto 1,5 estão certos.
+:step: Abra [[Practice problems]] em [[Tools]] (o grupo [[Study]]).
+:step: Escolha o [[Topic]] e a [[Difficulty]]: [[Easy]], [[Medium]] ou [[Hard]].
+:step: Digite sua resposta e pressione [[Check]] (ou Enter). Duas soluções são digitadas com um ponto e vírgula entre elas, em qualquer ordem (com o ponto decimal, uma vírgula). Uma derivada é digitada como uma expressão em x, como `3x^2 − 2x`.
+:step: Uma resposta errada mostra a primeira linha do passo a passo como dica; [[Steps]] mostra todas as contas e [[Show the answer]] a resposta. [[Next problem]] dá um novo.
+:example: [[Linear equations]], [[Easy]]: `3x + 5 = 20` → digite `5`
+:tip: Um exercício errado fica guardado neste aparelho e volta mais tarde (a cada três exercícios) até ser acertado; **Tentar os que errei** os pergunta agora. A linha de baixo conta as respostas certas na primeira tentativa.
+:pro: Imprimir 10 exercícios com espaço para as contas, e as respostas numa página separada, para uma turma: [[Print 10 problems and their answers]] (a impressão do Android, que também pode salvar um PDF).
+:tip: Depois que um exercício é respondido (ou a resposta é mostrada), “No QCalc, digite assim” dá solve(…) ou diff(…). 📖 ao lado de [[Check]] abre o cartão do tema a qualquer momento.
+
+## physics | Fórmulas de física
+:what: 46 fórmulas da física do ensino médio em 5 grupos ([[Mechanics]], [[Heat]], [[Waves and light]], [[Electricity and magnetism]], [[Atoms and photons]]). Escolha a grandeza a encontrar e digite as outras; a resposta vem com a fórmula isolada para ela, a conferência das unidades, quando a fórmula pode ser usada e um erro comum.
+:step: Abra [[Physics formulas]] em [[Tools]] (o grupo [[Study]]).
+:step: Escolha uma fórmula e depois a grandeza a encontrar depois de [[Find]].
+:step: Digite os valores. Cada um pode ter uma unidade (`36 km/h`); um número sozinho fica com a unidade mostrada. [[Put in an example]] preenche valores de exemplo.
+:step: A resposta vem na unidade mostrada, arredondada aos algarismos significativos dos valores digitados ([[Not rounded]] dá o valor completo). [[Keep in the history]] e [[Copy]] ficam embaixo.
+:example: [[Uniform acceleration: velocity]], v₀ = 10 m/s, a = 2 m/s², t = 3 s → v = 16 m/s
+:tip: As temperaturas são convertidas antes para kelvin (uma diferença de temperaturas conta °C como K). As constantes (G, c, h, e …) são os valores do motor (CODATA 2022); g é uma caixa com 9,8 dentro.
+:tip: [[My own formula…]]: escreva uma fórmula com um só “=” (`F = m a`), escolha a letra a encontrar, e o motor isola a fórmula para ela.
+:mistake: ✗ ao lado das unidades: as unidades digitadas não dão a grandeza (uma velocidade digitada em metros, por exemplo). Confira as unidades dos valores.
+:pro: Salvar suas próprias fórmulas na lista ([[Save in the list]]); usar uma uma vez é grátis.
+:tip: Embaixo da resposta, “No QCalc, digite assim” é o cálculo que a ferramenta fez, com as unidades e “to”: digitado no campo de entrada, dá a mesma resposta. 📖 abre o cartão de fórmulas de física e unidades.
+
+## learn-moving | Aprender movendo
+:what: Sete gráficos para mexer com controles deslizantes: [[Quadratic]] a(x − p)² + q com o vértice e o eixo, [[Sine wave]] A sin(ωx + φ) ao lado de sin x, [[Tangent and slope]] de x³ − 3x, [[Rectangles → integral]] sob x² de 0 a 2, [[Taylor polynomial]] de sin x, [[A throw]] (alcance, altura, tempo no ar) e [[Oscillation]] (simples e amortecida).
+:step: Abra [[Graph]] no menu.
+:step: Embaixo dos exemplos, toque em um gráfico na linha [[Learn by moving]].
+:step: Mova os controles. O texto embaixo do gráfico diz o que cada letra significa e mostra uma linha calculada a partir dos valores delas (o vértice, a inclinação f′(a), a soma dos retângulos …).
+:example: [[Rectangles → integral]]: 4 retângulos dão a soma S = 3,75; 40 dão S = 2,7675, perto da integral ∫₀² x² dx = 8/3 ≈ 2,667
+:tip: A lição termina quando outras fórmulas são desenhadas ou outro exemplo é tocado. Os números foram conferidos com mpmath.
+:tip: Embaixo da linha da lição, “No QCalc, digite assim” dá o cálculo com os valores dos controles (solve(…), diff(x^3 − 3x; x; 1; a), integrate(x^2; 0; 2) …) e 📖 o cartão dele. [[Keep these formulas as my graph (the values put in)]] guarda as fórmulas com esses valores como seu próprio gráfico; a lição termina.
+
+## unit-check | Conferir com unidades
+:what: Embaixo de uma resposta com unidades, uma pequena linha diz a grandeza e dá a resposta nas unidades de base do SI. Uma soma cujas unidades não combinam, que o motor deixa como está, recebe um aviso.
+:example: `5 kg × 9,8 m/s^2` → 49 N, e embaixo “força · SI: 49 kg·m/s²”
+:example: `1 m + 1 s` → “Unidades que não combinam são somadas (m e s): o resultado não é uma só grandeza”
+:tip: A linha aparece embaixo da resposta que está sendo digitada e embaixo da resposta guardada depois de =; o aviso também aparece na linha do histórico. Não há linha para um ângulo, dinheiro, uma incógnita ou uma resposta longa.
+:tip: Desligue com [[Check the units of the answer]] em [[More settings]].
+:tip: Toque na linha: o cartão de conversão de unidades, [[Convert…]] com o valor, ou “to” digitado depois da expressão.
+
+# it | TI e computação
+O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são calculadoras para o trabalho (sub-redes, filas, projeto de testes, diagramas de estados de telas, a ordem das tarefas, verificação de códigos) e ajudam a estudar as matérias de provas de TI. Todas são grátis.
+
+## it-start | Usar as ferramentas de TI
+:what: Cada ferramenta de TI tem exemplos para tocar, caixas ou linhas para digitar seus próprios valores, a resposta com as contas e um diagrama ligado à resposta.
+:step: Abra [[Tools]] pelo ☰ e escolha uma ferramenta em TI e computação (ou busque: “sub-rede”, “Huffman”, “estado”).
+:step: Toque em um exemplo em “Experimente:” para ver como funciona, e depois digite seus próprios valores.
+:step: Uma ferramenta com vários cálculos tem chips no topo (os modos): escolha um.
+:step: Embaixo da resposta, [[Copy]], [[Keep in the history]] e [[To the notes]] a reutilizam; uma tabela também tem [[Copy as a table]], [[Into the notes as a table]] e [[Save as CSV]] (os dois últimos são recursos do QCalc Pro).
+:tip: Uma linha guardada no histórico mostra a marca da ferramenta, o que você digitou e a resposta; um toque nela abre a ferramenta de novo com a mesma entrada.
+:tip: Um toque em uma parte da resposta destaca a mesma coisa no diagrama e nas tabelas, e vice-versa. ▶ avança uma execução um passo a cada meio segundo.
+:tip: [[Signs of logic and sets (IT tools)]] nas configurações escolhe os símbolos das provas (A・B, A＋B, Ā) ou os da matemática (∧, ∨, ¬).
+:mistake: A resposta de uma ferramenta de TI é texto (um conjunto, uma tabela, uma palavra): o #12 dessa linha não pode ser usado em uma expressão. Copie o número de que precisa.
+
+## it-index | Matemática de TI: índice
+:what: [[IT math: the index]] agrupa as ferramentas por área (números, lógica, algoritmos, redes, gestão, IA…), cada uma com suas ferramentas, os cartões da sua matemática (em Aprender) e seus exercícios.
+:step: Abra [[IT math: the index]] em [[Tools]] (ou Aprender → Matemática de TI).
+:step: Busque uma palavra (sub-rede, Bayes, Huffman) ou abra uma área.
+:step: Toque em uma ferramenta para calcular, em um cartão para ler a matemática, ou em uma série de exercícios para responder problemas que o motor confere.
+:tip: Os exercícios de TI (bases, complemento de dois, probabilidade, disponibilidade, sub-redes, M/M/1) vêm em três níveis e podem ser impressos para uma turma com o QCalc Pro ([Exercícios](#practice)).
+
+## sets | Conjuntos e diagramas de Venn
+:what: União ∪, interseção ∩, diferença −, diferença simétrica Δ, complementar ᶜ, ∈, ⊆, o conjunto das partes P( ) e o produto ×, com um diagrama de Venn de até 3 conjuntos.
+:step: Abra [[Sets and Venn diagrams]] e escreva os conjuntos, um por linha (`A = {1, 2, 3, 4, 5}`).
+:step: Escreva a expressão com as teclas acima da caixa: `(A ∪ B) ∩ C`.
+:step: A resposta aparece com o número de elementos; as regiões pintadas do diagrama de Venn são a resposta.
+:example: U = {1..10}, A = {1, 2, 3, 4, 5}, B = {2, 4, 6, 8}, C = {3, 6, 9}: `(A ∪ B) ∩ C` = {3, 6} (2 elementos).
+:tip: Um intervalo se escreve {1..10}, uma sequência {2, 4, …, 20}. Toque em um elemento ou em uma região: ele se destaca na resposta e no diagrama, com onde ele pertence.
+:tip: Exemplo de trabalho: clientes de duas campanhas, `A ∩ B` (as duas) e `A Δ B` (só uma), contados com |…|.
+:mistake: Sem U, o complementar é tomado na união dos conjuntos escritos. Escreva U = … quando o conjunto universo for maior.
+
+## logic | Lógica e tabelas-verdade
+:what: A tabela-verdade com as colunas intermediárias, tautologias e contradições, argumentos (premissas ⊢ conclusão), e a recíproca, a inversa e a contrapositiva.
+:step: Abra [[Logic and truth tables]] e escreva uma expressão com ¬ ∧ ∨ ⊕ → ↔ (ou `not`, `and`, `or`).
+:step: Leia a tabela-verdade: 1 verdadeiro, 0 falso; as linhas em que ela é verdadeira ficam marcadas.
+:step: Para um argumento, escreva as premissas, depois ⊢ e a conclusão: `p → q, ¬q ⊢ ¬p`.
+:example: `((p → q) ∧ (q → r)) → (p → r)` é verdadeira em todas as 8 linhas: uma tautologia.
+:tip: Os nomes podem ser palavras: `(em_estoque ∧ pago) ∨ reservado` dá as linhas em que um pedido é enviado. Um toque em uma linha destaca sua região no diagrama do conjunto-verdade.
+:mistake: p → q só é falsa quando p é verdadeira e q é falsa. A recíproca q → p não é a mesma afirmação.
+
+## simplify | Simplificar lógica: mapa de Karnaugh
+:what: A menor soma de produtos e o menor produto de somas (Quine–McCluskey e uma busca exata), o mapa de Karnaugh com os agrupamentos, as formas canônicas e os passos com os nomes das leis.
+:step: Abra [[Simplifying logic: Karnaugh map]] e escreva uma expressão, ou mintermos como `Σm(0, 2, 5, 7)` (com d( ) para as irrelevâncias).
+:step: Leia a menor forma; cada agrupamento do mapa é um dos termos dela.
+:example: `Σm(0, 2, 5, 7, 8, 10, 13, 15)` de A, B, C, D → `(¬B ∧ ¬D) ∨ (B ∧ D)` (2 termos, 4 letras), conferida em cada linha.
+:tip: Toque em um termo ou em uma célula: o agrupamento, o termo e seus mintermos se destacam juntos.
+:mistake: As linhas e colunas de um mapa de Karnaugh estão em código Gray (00, 01, 11, 10), não na ordem de contagem.
+
+## automata | Autômatos finitos (AFD, AFN)
+:what: A = ⟨K, Σ, δ, q₀, F⟩ a partir das transições: o diagrama de estados, a tabela de transições, uma cadeia executada um símbolo por vez, uma verificação da especificação e testes que passam por cada transição.
+:step: Abra [[Finite automata (DFA, NFA)]] e escreva as transições, uma por linha: `q0 1 q1` (com `start q0` e `accept q1`).
+:step: Digite uma cadeia (os símbolos podem ser palavras separadas por espaços) e pressione ▶ ou avance com ◀ ▶.
+:step: Leia Aceita ou Rejeitada, e a tabela dos passos.
+:example: O exemplo “número de 1 múltiplo de 3” aceita 1011 (três 1): a → b → b → c → a, Aceita.
+:tip: Exemplo de trabalho “Tela de login”: estados idle, try1, again, try2, locked, home e eventos login, ok, fail, timeout, logout. A execução login fail login ok logout termina em idle (rejeitada: só home aceita), e a verificação da especificação mostra as células vazias e que locked não tem saída, um ponto a decidir no projeto.
+:tip: [[Check of the specification]] lista as transições que faltam e os estados inalcançáveis; os testes de transição de estados passam por cada seta uma vez. O autômato pode ser escrito como código (Python, JavaScript, C, Java, Verilog).
+:mistake: Em um AFD, cada estado precisa de um próximo estado para cada símbolo; um que falte faz a cadeia ser rejeitada.
+
+## regex | Expressões regulares
+:what: Testa uma expressão regular em cadeias, lê parte por parte, encontra e substitui, e converte em um AFN (Thompson), um AFD (subconjuntos), o menor AFD e de volta.
+:step: Abra [[Regular expressions: test, read and convert]] e escreva a expressão: | * + ? ( ) [ ] \d . { } são reconhecidos.
+:step: Escolha “A cadeia inteira” ou “Procurar na cadeia”, e digite as cadeias para testar, uma por linha.
+:step: Cada linha mostra ✓ ou ✗ com suas partes em cores; “Como se lê” explica cada parte.
+:example: Exemplo de trabalho “Número de telefone”: `0\d{1,4}-\d{1,4}-\d{4}` combina com 03-1234-5678, 090-1234-5678 e 0120-12-3456, não com 03-1234-567 nem com 3-1234-5678 (3 de 5 linhas).
+:tip: A mesma expressão é escrita para JavaScript, Python, Java e grep. Um toque em uma linha a executa no autômato.
+:mistake: O que não é suportado é avisado (“… não é suportado”); nunca é lido com outro significado. Um espaço é um caractere a combinar.
+
+## machines | Máquinas sequenciais (Mealy, Moore)
+:what: Máquinas com saída: Mealy (a saída em cada seta, entrada/saída) e Moore (a saída em cada estado), com a tabela de estados, as saídas de uma cadeia de entrada e código.
+:step: Abra [[Sequential machines (Mealy, Moore)]] e escreva a máquina (`A 1/0 B`), ou uma tabela.
+:step: Digite a cadeia de entrada e pressione ▶.
+:example: A máquina de Mealy “dois 1 seguidos” dá a saída 0010011 para a entrada 0110111.
+:tip: Exemplo de trabalho “Tela de login” (Mealy): os eventos login fail login ok logout mostram ask, beep, ask, show, bye: o que a tela mostra em cada evento.
+:mistake: Em uma máquina de Mealy a saída pertence à transição, em uma de Moore ao estado: o mesmo comportamento precisa de mais estados em Moore.
+
+## pcm | PCM: a quantidade de dados do som
+:what: A quantidade de dados de um som amostrado: frequência de amostragem × bits × canais × tempo, com a taxa de bits, os níveis e o teorema da amostragem.
+:step: Abra [[PCM: the amount of data of sound]] e digite a frequência de amostragem, os bits, os canais e o tempo (unidades como 44,1 kHz e 3 min 20 s funcionam).
+:example: Um CD por 1 minuto (44,1 kHz, 16 bits, estéreo): 10.584.000 B = 10,584 MB (≈ 10,09 MiB), 1411,2 kbit/s.
+:mistake: O MB das provas é 1.000.000 de bytes; o MiB é 1.048.576 bytes. Os dois aparecem.
+
+## graph-theory | Teoria dos grafos
+:what: Um grafo a partir das arestas, de uma matriz ou de uma lista: seus tipos com os motivos (simples, completo, bipartido, euleriano, hamiltoniano, uma árvore, sem ciclos), as quatro representações, potências da matriz de adjacência e os caminhos mínimos passo a passo (Dijkstra).
+:step: Abra [[Graph theory]] e escreva as arestas, uma por linha: `A - B 4` (não orientada), `A → B` (orientada).
+:step: Leia os tipos e o porquê; [[Kinds and why]] tem um ▶ para mostrar uma trilha, um ciclo ou as cores.
+:step: Para um caminho mínimo, escolha De e Até e pressione ▶ para ver cada passo de Dijkstra.
+:example: Exemplo de trabalho “Ordem das tarefas”: spec → design → build, design → test_plan, build → test, test_plan → test, test → release não tem ciclo: a ordem é spec → design → build → test_plan → test → release.
+:tip: Exemplo de trabalho “Telas”: as telas de um app como grafo orientado mostram quais telas não podem ser alcançadas a partir do início e quais andam em círculo.
+:mistake: Dijkstra precisa de pesos iguais a 0 ou maiores; com pesos negativos, use Bellman–Ford em [[Algorithms and data structures]].
+
+## pert | PERT: o caminho crítico
+:what: O caminho crítico das tarefas em dias úteis: os inícios mais cedo e mais tarde, as folgas, a rede e um gráfico de Gantt com datas.
+:step: Abra [[PERT: the critical path on working days]] e escreva as tarefas, uma por linha: a tarefa, seus dias e o que ela espera.
+:step: Escolha a data de início, os dias úteis e os feriados.
+:example: O pequeno projeto (spec 3, design 5, build 8, test plan 2, test 4, manual 3, release 1 dias) leva 21 dias úteis; o caminho crítico é spec → design → build → test → release. Começando na segunda-feira, 7 de dezembro de 2026, de segunda a sexta, termina na segunda-feira, 4 de janeiro de 2027.
+:tip: Três tempos para uma tarefa (otimista, mais provável, pessimista) dão o tempo esperado e a chance de terminar até uma data.
+:mistake: Uma tarefa no caminho crítico não tem folga: um dia de atraso nela atrasa o projeto inteiro em um dia.
+
+## pda | Autômatos de pilha
+:what: Autômatos com uma pilha: as regras, uma execução com a pilha desenhada passo a passo, a aceitação por estado ou por pilha vazia, e se é determinístico ou não.
+:step: Abra [[Pushdown automata (PDA)]] e escreva as regras: `q0, a, Z → q1, AZ` (ε: nada lido ou empilhado).
+:step: Digite a entrada e pressione ▶.
+:example: O exemplo aⁿbⁿ aceita aaabbb em 7 passos.
+:mistake: O que é empilhado se escreve com o topo primeiro: AZ coloca A em cima de Z.
+
+## turing | Máquinas de Turing
+:what: Uma máquina de Turing a partir das regras, executada numa fita passo a passo com a cabeça desenhada.
+:step: Abra [[Turing machines]] e escreva as regras: `q0, 1 → q1, 0, R` (_ é o branco).
+:step: Digite a fita e pressione ▶.
+:example: “Binário +1” transforma 1011 em 1100 em 8 passos.
+:mistake: A máquina para em um estado de aceitação ou de rejeição, ou quando nenhuma regra se aplica; defina o número máximo de passos para uma máquina que pode não parar.
+
+## numrep | Representação de números e erros
+:what: Bases de 2 a 36 com dízimas periódicas, complementos, IEEE 754, decimais zonados e compactados, os erros de ponto flutuante e os erros absoluto e relativo.
+:step: Abra [[Number representation and errors]] e escolha um modo.
+:example: 0,1 na base 2 é 0,0(0011) (periódico); −5 em 8 bits é 1111 1011 (complemento de dois, 0xFB); 0,1 em precisão simples é 0x3DCCCCCD.
+:tip: “Erros de ponto flutuante” compara o valor exato com as precisões dupla e simples: √1000001 − √1000000 perde dígitos por cancelamento (a precisão simples já erra 2 %), e o exemplo “Forma melhor” os mantém.
+:mistake: Uma fração só termina na base 2 quando o denominador é uma potência de 2: 0,1 não termina.
+
+## circuit | Lógica de predicados e circuitos lógicos
+:what: ∀ e ∃ sobre um intervalo, portas, um circuito desenhado a partir de uma expressão, somadores e flip-flops.
+:step: Abra [[Predicate logic and logic circuits]] e escolha um modo.
+:example: ∀x (x² ≥ x) sobre {1..10} é Verdadeiro; 1011 + 0110 no somador dá 10001 (= 17).
+:mistake: ∀x ∃y e ∃y ∀x são diferentes: a ordem dos quantificadores importa.
+
+## coding | Teoria da informação e códigos
+:what: Entropia, códigos de Huffman, codificação run-length, paridade, Hamming (7,4), CRC, somas de verificação e dígitos verificadores.
+:step: Abra [[Information theory and codes]] e escolha um modo.
+:example: A 0,5, B 0,25, C 0,125, D 0,125 tem entropia de 1,75 bit; o Hamming (7,4) de 1011 é 0110011; o CRC de 11010011101100 com x³ + x + 1 é 100.
+:tip: “Dígitos verificadores” calcula o dígito de um código JAN/EAN, de um ISBN ou de um número Luhn, ou com seus próprios pesos e módulo.
+
+## syntax | Linguagens formais e sintaxe
+:what: De infixa para notação polonesa reversa (RPN) e polonesa com a pilha, árvores sintáticas e suas ordens de percurso, derivações BNF e testes de expressões regulares.
+:step: Abra [[Formal languages and syntax]] e escolha um modo.
+:example: (A + B) × (C − D) em RPN é A B + C D − ×.
+:mistake: ^ vai da direita para a esquerda: 2 ^ 3 ^ 2 é 2 ^ (3 ^ 2).
+
+## algo | Algoritmos e estruturas de dados
+:what: Ordenação (7 métodos, passo a passo), busca, hashing, pilhas e filas, árvores binárias de busca, heaps, árvores B, recursão, O( ) e tempo, mochila e LCS por programação dinâmica, algoritmos gulosos, árvores geradoras mínimas e Bellman–Ford.
+:step: Abra [[Algorithms and data structures]] e escolha um modo.
+:example: 5 3 8 1 9 2 7 4 6 ordenados com 30 comparações e 17 trocas (bubble sort); 42 encontrado na posição 7 em 4 tentativas por busca binária.
+:tip: “O( ) e tempo” mostra quanto tempo n = 1000 leva em cada ordem a 10⁹ passos por segundo.
+
+## prob-more | Probabilidade e estatística (mais)
+:what: Bayes, valores esperados, cadeias de Markov, testes z e t, testes χ², correlação, suavização, cartas de controle x̄-R, curvas CO e Monte Carlo.
+:step: Abra [[Probability and statistics (more)]] e escolha um modo.
+:example: Um exame com 1 % de doentes, 90 % detectados e 5 % de falsos alarmes: P(doente | positivo) ≈ 15,38 %.
+:mistake: Um valor-p não é a chance de a hipótese ser verdadeira; “não rejeitada” não a prova.
+
+## linalg | Álgebra linear e análise numérica
+:what: Eliminação de Gauss–Jordan com frações, determinantes e inversas, autovalores, similaridade do cosseno, bissecção e método de Newton, interpolação, método de Euler e as regras do trapézio e de Simpson.
+:step: Abra [[Linear algebra and numerical analysis]] e escolha um modo.
+:example: ∫₀¹ e^(−x²) dx com 4 intervalos: trapézio ≈ 0,742984, Simpson ≈ 0,746855.
+
+## sysperf | Filas, confiabilidade, desempenho e redes
+:what: Filas M/M/1 e Erlang, disponibilidade de sistemas em série e em paralelo, MTBF e MTTR, CPI e MIPS, tempos de acesso de cache e disco, RAID, tempos de transferência, utilização de linha, sub-redes IPv4 e o tamanho de imagens e vídeo.
+:step: Abra [[Queues, reliability, performance and networks]] e escolha um modo. Os valores podem ter unidades: 6/h, 6 min, 100 Mbps.
+:example: 6 chegadas por hora e 6 minutos de atendimento: Wq = 9 min (ρ = 0,6); 192.168.10.77/26 está em 192.168.10.64/26, com 62 hosts.
+:tip: Disponibilidade: `0.9 (0.8 | 0.8) 0.95` é um equipamento de 0,9, dois de 0,8 em paralelo e um de 0,95 em série: 0,8208.
+
+## mgmt | PO, projetos e contabilidade
+:what: Programação linear, jogos de soma zero, decisões sob incerteza, árvores de decisão, quantidades de pedido, análise ABC, estimativas de três pontos, EVM, pontos de função, COCOMO, ponto de equilíbrio, depreciação, VPL e TIR, e índices financeiros.
+:step: Abra [[OR, projects and accounting]] e escolha um modo.
+:example: Vendas 5000, custos variáveis 3000, custos fixos 1500: vendas de equilíbrio 3750; máx. 3x + 2y com x + y ≤ 4, x + 3y ≤ 6, 2x + y ≤ 7: 11 em x = 3, y = 1.
+:tip: A estimativa de três pontos, o EVM, a depreciação e os pontos de função são desenhados: arraste o prazo na curva normal para ver a chance mudar.
+:mistake: A depreciação segue as fórmulas gerais de linha reta e de saldo decrescente; as regras da legislação tributária de um país não estão incluídas.
+
+## ntheory | Teoria dos números e criptografia
+:what: Aritmética modular, congruências e o teorema chinês do resto, o algoritmo de Euclides, primos e fatores, um crivo, potência mod n, RSA com números pequenos, Diffie–Hellman e as ideias de hashing.
+:step: Abra [[Number theory and cryptography]] e escolha um modo.
+:example: mdc(252, 198) = 18 = 4 × 252 − 5 × 198; x ≡ 1 (mod 4), x ≡ 2 (mod 5), x ≡ 3 (mod 9) dá x ≡ 57 (mod 180).
+:mistake: O teste de primalidade de números grandes diz “provavelmente primo” acima do tamanho em que tem certeza; a fatoração de números grandes para depois de um limite de tempo.
+
+## ml | IA e aprendizado de máquina
+:what: Matrizes de confusão, ROC e AUC, erros de regressão, normalização, k-means, descida do gradiente, perceptrons, validação cruzada, funções de ativação e softmax, entropia e Gini.
+:step: Abra [[AI and machine learning]] e escolha um modo.
+:example: Um filtro de spam com 42 spams pegos, 8 que escaparam, 6 falsos alarmes e 144 normais: F1 = 6/7 ≈ 0,857 (precisão 0,875, revocação 0,84).
+:mistake: Com uma classe rara, a acurácia engana: olhe a precisão e a revocação.
+
+## prac | Cálculos práticos de TI
+:what: Cálculos do dia a dia de TI: divisão IPv4 (VLSM), agregação e pertencimento, IPv6, KB e KiB, tempo de backup, SLA e tempo de inatividade, servidores necessários (M/M/c), texto como bytes e bytes como texto, CRC-32 e SHA, tempo UNIX, chmod e umask, máscaras de bits e contraste de cores.
+:step: Abra [[Practical IT calculations]] e escolha um modo.
+:example: 10.20.0.0/22 dividida por hosts (Tokyo 400, Osaka 200, Lab 50, um link WAN 2): 4 sub-redes usando 836 endereços; uma disponibilidade de 99,95 % são 4 h 22 min 48 s de inatividade por ano.
+:tip: Muitas linhas podem ser digitadas de uma vez (endereços, horários, textos), e as tabelas podem ser copiadas ou salvas.
+:mistake: O Shift_JIS tem várias variantes; os bytes mostrados são os do codificador WHATWG que os navegadores usam.
+
+## testd | Projeto de testes
+:what: Classes de equivalência e valores-limite, tabelas de decisão (regras que faltam e regras contraditórias), testes em pares (pairwise) e a cobertura de uma decisão (MC/DC).
+:step: Abra [[Test design]] e escolha um modo.
+:example: Idades em quatro classes (criança 0–12, jovem 13–17, adulto 18–64, idoso 65–120): 16 valores de teste para 6 classes e 5 limites; 4 parâmetros com 72 combinações precisam de 13 testes em pares.
+:tip: As tabelas de decisão dizem quais combinações de condições não têm regra e quais regras se contradizem.
+
+## emb | Embarcados, controle e sinais
+:what: Formato Q, estouro de inteiros, conversores A/D e D/A, dB e dBm, erro de baud rate, prescalers de timer, DFT, médias móveis e filtros IIR, amostragem e aliasing, e a resposta de um controlador PID.
+:step: Abra [[Embedded, control and signals]] e escolha um modo.
+:example: 16 MHz e 115200 baud: um erro de −3,549 % (grande demais); um timer de 1 kHz a 16 MHz: prescaler 64, N = 250.
+:mistake: A resposta PID é simulada (uma planta de primeira ordem com tempo morto, passos de 10 ms); uma planta real é diferente.
+
+## gfx | Gráficos e jogos
+:what: Transformações 2D e 3D em coordenadas homogêneas, vetores, pontos e retas, lerp, curvas de Bézier e quatérnios.
+:step: Abra [[Graphics and games]] e escolha um modo.
+:example: Transladar por (2, 1) e depois girar 90°: (0, 0) vai para (−1, 2); o ângulo entre (1, 2, 3) e (4, 5, 6) é ≈ 12,93°.
+:mistake: A ordem das operações importa: girar e depois transladar não é transladar e depois girar.
+
+## it-input | Conjuntos e lógica no campo de entrada
+:what: Na tela principal, conjuntos e lógica digitados no campo de entrada são calculados como conjuntos ou lógica.
+:step: Digite `{1, 2, 3} ∪ {3, 4}`: {1, 2, 3, 4} aparece antes de [[!=]]. Uma faixa de símbolos (∪ ∩ − Δ { }) aparece acima do campo.
+:step: Pressione [[!=]]: a linha do histórico tem um pequeno diagrama de Venn; um toque nela abre [[Sets and Venn diagrams]] com os mesmos conjuntos.
+:example: `A = {1, 2, 3}` guarda o conjunto A; depois `A ∩ {2, 3, 4}` é {2, 3}. `p → q` é verdadeira em 3 de 4 linhas.
+:mistake: Dentro de { }, a “,” sempre separa os elementos, também onde o separador decimal é a vírgula: {1,5} é o conjunto de 1 e 5, não um e meio.
+
+# cad | Desenhos e modelos CAD
+:pro: Pode ser testado uma vez de graça.
+:what: Abre no celular desenhos (DXF, SVG) e modelos (STL, OBJ, PLY, STEP, IGES): suas camadas e unidades, modelos girados e cortados em 3D, e a medição de distâncias, diâmetros, áreas, ângulos, volume e peso.
+:note: Os valores são medidos no arquivo como ele está desenhado. Confira as medidas importantes no desenho original.
+
+## cad-open | Abrir um arquivo
+:step: Abra [[CAD drawings and models]] em [[Tools]].
+:step: Pressione [[Open a file…]] e escolha o arquivo no seletor de arquivos do Android (até 64 MB). Ou toque em um exemplo em “Experimente:”.
+:step: Um desenho aparece na tela; um modelo abre na vista 3D.
+:tip: O arquivo é lido só no celular, fica na memória enquanto a ferramenta o mostra e não é enviado a lugar nenhum.
+:mistake: Arquivos DWG não podem ser lidos: salve-os antes como DXF no seu programa de CAD.
+
+## cad-2d | Desenhos: camadas e unidades
+:what: Um desenho DXF ou SVG com suas linhas, círculos, arcos, polilinhas, splines, textos, cotas e blocos.
+:step: Mova o desenho com um dedo, faça pinça para ampliar e toque duas vezes (ou em [[See all]]) para ver tudo.
+:step: Os chips de [[Layers]] desligam e ligam cada camada.
+:step: As unidades vêm do arquivo ($INSUNITS de um DXF, o tamanho de um SVG); quando o arquivo não tem, presume-se mm e outras unidades podem ser escolhidas.
+:example: A placa de exemplo (DXF) está em mm, com 4 camadas, um bloco repetido 2 × 2, um canto arredondado e um texto com ⌀.
+
+## cad-3d | Modelos em 3D: girar e cortar
+:what: Modelos STL, OBJ e PLY (e STEP, IGES) na vista 3D, girados e ampliados com os dedos, com um corte ao longo de x, y ou z.
+:step: Gire o modelo com um dedo e amplie com dois.
+:step: Ative [[Section]] embaixo da vista, escolha x, y ou z e mova o controle: a face do corte aparece com sua área e seu perímetro.
+:step: [[← Back to the file]] volta à ferramenta.
+:tip: Um modelo muito grande é desenhado com menos triângulos (no máximo 40.000, 12.000 enquanto gira) e medido em todos eles.
+
+## cad-measure | Medir
+:what: Os chips escolhem o que medir: num desenho, a distância (presa a pontas, pontos médios e centros), um círculo ou um arco, um ângulo, uma área e um ponto; num modelo, a distância entre vértices, uma aresta, uma face, um ângulo e um ponto.
+:step: Escolha um chip e toque nos pontos, na aresta ou na face.
+:step: Os valores aparecem embaixo da vista; um toque em um deles coloca a expressão no campo de entrada, guarda no histórico ou copia.
+:step: Cada valor é adicionado à tabela, que pode ser copiada ([[Copy as a table]]), colocada nas notas como tabela ou salva como CSV (QCalc Pro).
+:example: Na placa STEP de exemplo, um toque na parede do furo grande: diâmetro 22 mm, profundidade 10 mm, área 2π × 11 × 10 = 220π ≈ 691,15 mm².
+:mistake: Em uma malha (STL, OBJ, PLY), um furo redondo é feito de trechos retos: o diâmetro dele é o do círculo que passa pelos cantos, perto do real.
+
+## cad-values | Valores de um modelo
+:what: A largura, a profundidade e a altura, a área da superfície, os furos, o volume, o centroide e o peso com um material.
+:step: Leia os valores embaixo da vista ou na ferramenta.
+:step: Escolha o material (ou digite outra densidade em g/cm³) para o peso.
+:example: A peça STL de exemplo: o volume a partir de todos os triângulos, e o peso em alumínio (2,70 g/cm³).
+:mistake: O volume, o centroide e o peso precisam de uma forma fechada (sem frestas). Uma malha aberta avisa.
+
+## step | STEP e IGES
+:what: Arquivos STEP e IGES são lidos com o occt-import-js (Open CASCADE Technology, GNU LGPL 2.1), carregado só quando um arquivo desses é aberto. Suas faces e arestas são conhecidas: planos e cilindros, furos pelo diâmetro, arestas como linhas, círculos e arcos.
+:step: Abra um arquivo .step, .stp, .iges ou .igs (na primeira vez leva alguns segundos para preparar o leitor).
+:step: [[Face]] mede uma face: a área e, num furo, o diâmetro e a profundidade; [[Edge (CAD)]] mede uma aresta: o comprimento de uma reta, o diâmetro de um círculo.
+:example: A placa STEP de exemplo 80 × 50 × 10 mm: 11 faces, 22 arestas, furos ⌀8,6 × 4 e ⌀22, a face de cima 4000 − π(4 × 4,3² + 11²) mm², exata.
+:tip: As medidas são lidas em mm a partir das unidades do arquivo.
+
+## cad-trial | O teste grátis e o QCalc Pro
+:what: A ferramenta CAD é um recurso do QCalc Pro. Sem o Pro, ela pode ser testada uma vez: a ferramenta avisa que é um teste grátis, só uma vez, e o teste termina quando a ferramenta é fechada.
+:tip: Salvar a tabela como CSV e colocá-la nas notas como tabela são recursos do QCalc Pro, também durante o teste.
+
+# ar | Medição AR (câmera)
+:what: Mede com a câmera em um celular compatível com o ARCore: a distância entre 2 pontos, uma altura, a área de um piso e uma caixa com largura, profundidade e altura, volume e peso. Aponte o anel no meio da tela para um ponto e toque em +.
+:note: Os valores de AR são aproximados (≈): erros de alguns cm são comuns, maiores em superfícies lisas, brilhantes ou escuras, com pouca luz e de longe. Confira as medidas importantes com uma trena.
+
+## ar-start | Antes de começar
+- O celular precisa ser compatível com o ARCore. Se o Google Play Services for AR (gratuito, do Google) não estiver instalado, o Google Play oferece a instalação quando você começar.
+- A câmera é pedida na primeira vez que você começa a medir e só é usada enquanto a tela de AR está aberta. O QCalc não salva nem envia as imagens.
+- A medição AR funciona com o Google Play Services for AR (ARCore), fornecido pelo Google e regido pela Política de Privacidade do Google; o Google pode coletar informações sobre o aparelho e sobre o uso do ARCore ([Sobre o app e privacidade](#about)).
+- Em um celular sem ARCore, a ferramenta avisa; coisas pequenas podem ser medidas com a [régua na tela](#ruler).
+:step: Abra [[AR measuring (camera)]] em [[Tools]].
+:step: Escolha o que medir e as unidades (métricas ou imperiais), e pressione [[Start measuring]].
+:step: Mova o celular devagar até ele encontrar o piso e as superfícies; depois siga a linha no topo da tela.
+:step: Toque em ✓ para usar os valores: eles voltam para a ferramenta.
+
+## ar-dist | Distância entre 2 pontos
+:step: Aponte o anel para o primeiro ponto e toque em +, depois para o segundo ponto e toque em +.
+:step: Aparecem a distância, a distância horizontal e a diferença de altura.
+:example: Dois cantos de uma mesa a cerca de 1,2 m um do outro: “≈ 1,23 m” com “↔ 1,20 m ↕ 29 cm”.
+
+## ar-height | Altura
+:step: Aponte para a base, onde o objeto fica sobre o piso, e toque em +.
+:step: Levante o celular: uma linha sobe a partir desse ponto. Aponte para o topo e toque em +.
+:tip: O topo não precisa ser uma superfície: a altura é onde a linha que passa pelo meio da tela cruza a linha vertical.
+
+## ar-area | Área do piso
+:step: Toque em + em cada canto do piso, em ordem ao redor dele.
+:step: Toque em ✓ quando todos os cantos estiverem marcados (3 ou mais): a área vista de cima, o perímetro e o número de cantos.
+:example: Um cômodo de 4 × 3 m com um canto cortado de 0,5 × 0,5 m: ≈ 11,9 m², perímetro ≈ 13,71 m, 5 cantos.
+:mistake: Os cantos precisam seguir o piso em ordem; lados que se cruzam são avisados, e ↶ desfaz o último ponto.
+
+## ar-box | Caixa: volume e peso
+:step: Toque em + em um canto de baixo, depois no canto de baixo ao lado (a largura).
+:step: Toque em + no lado oposto da base (a profundidade).
+:step: Levante o celular e toque em + no topo (a altura).
+:step: Na ferramenta, escolha o material: o volume e o peso são calculados a partir das medidas arredondadas.
+:example: 62 × 41 × 35 cm: ≈ 89,0 L; se for de madeira (0,5 g/cm³) ≈ 44,5 kg.
+:mistake: O peso é o de um bloco maciço do material; uma caixa com ar ou outras coisas dentro pesa menos.
+
+## ar-accuracy | Precisão e dicas
+- Os comprimentos aparecem no centímetro (ou na polegada), áreas, volumes e pesos com 3 algarismos, sempre com ≈.
+- Ajudam boa luz, superfícies com alguma textura e uma distância de cerca de 0,5 a 3 m.
+- Um toque em um valor na ferramenta coloca a expressão no campo de entrada, guarda no histórico (com a nota “AR: …”) ou copia; [[Copy all]] copia todos os valores.
+
+# setup | Configurações, idioma, widget
+
+## settings | Configurações
+:what: As configurações mais usadas ficam no topo; as que a maioria das pessoas nunca muda ficam em [[More settings]]. Uma mudança vale na hora.
+:shot: settings | As configurações
+| Configuração | O que muda |
+| [[Angle unit]] | Radianos, graus, grados |
+| [[Exact or approximate]] | Automático, sempre exato, sempre aproximado |
+| [[Number format]] | O separador decimal e os grupos de dígitos ([Formato dos números](#number-format)) |
+| [[Fractions]] | Automático, decimal, fração, número misto |
+| [[Precision (significant digits)]] | A precisão dos cálculos (15 por padrão) |
+| [[Digits shown by each tool]] | Os dígitos de cada ferramenta, e os compartilhados por Formas, Tanques, sólidos e gráfico ([Dígitos mostrados por cada ferramenta](#digits)) |
+| [[Theme]] | A aparência de toda a calculadora ([[Standard]] é grátis, os outros 6 são QCalc Pro; [Temas](#themes)) |
+| [[Light or dark]] | As cores da tela (com o tema [[Standard]]; os outros temas têm as suas) |
+| [[Text size: history]] | O texto do histórico (um controle deslizante; também dois dedos no histórico) |
+| [[Text size: input field and result]] | O texto do campo de entrada e do resultado (um controle deslizante; também dois dedos no campo) |
+| [[Wrap]] | Na borda direita (o padrão), depois de um número de caracteres (de 20 a 500, 80 no início; contados como dígitos; as linhas podem ser mais longas que a tela e rolar de lado; um texto maior mantém o número), ou nunca (rolagem lateral). Matrizes não quebram |
+| [[Color theme]] | A cor das teclas com o tema [[Standard]] (outras além do azul: QCalc Pro) |
+| [[Show the result while typing]] | A prévia |
+| [[After =, keep the expression in the field with its answer]] | Ligado (o padrão): depois de =, a expressão e sua resposta ficam no campo. Desligado: o campo é esvaziado |
+| [[Hide the keys when scrolling back the history]] | Ligado (o padrão): as teclas se recolhem quando o histórico é rolado para trás uma tela ou mais com o dedo |
+| [[Update exchange rates now]] | Baixa as taxas na hora |
+| [[Check the units of the answer]] | Ligado (o padrão): embaixo de uma resposta com unidades, a grandeza e a resposta nas unidades de base do SI, e um aviso para unidades que não combinam ([Conferir com unidades](#unit-check)) |
+:tip: [[Reset all settings]] volta tudo aos padrões (o idioma continua).
+:tip: [[Reset everything…]] no fim de [[More settings]] apaga o que você escolher: o histórico (os números recomeçam em #1), as notas de cálculo, suas variáveis e funções, as configurações (como na primeira abertura, o idioma como o do aparelho) e os registros de estudo. Sua compra do QCalc Pro, o teste grátis do 3D e as marcas do que você já viu continuam. [[Undo]] aparece por cerca de 10 segundos e devolve tudo.
+
+## themes | Temas: a aparência de toda a calculadora
+:what: Toda a calculadora pode ter um de 7 temas. Só mudam as cores e as superfícies: as teclas, seus lugares e o que fazem, os cálculos e as configurações continuam como estão.
+:step: Abra as [[Settings]] pelo ☰. [[Theme]], no topo, mostra uma pequena calculadora em cada tema.
+:step: Toque em um: a calculadora fica com aquele tema. [[Standard]] devolve a aparência de antes.
+:shot: themes | Os temas nas configurações (Preto e dourado)
+:pro: [[Standard]] é grátis; os outros 6 temas são um recurso do QCalc Pro. Sem o Pro, as amostras ainda podem ser vistas, e um toque em uma fala do QCalc Pro.
+| Tema | Aparência |
+| [[Black & Gold]] (recomendado) | Um corpo preto com letras douradas e uma tecla = dourada; escuro |
+| [[Silver]] | Um corpo prateado com teclas brancas e um visor esverdeado; claro |
+| [[Navy]] | Um corpo azul-marinho com teclas brancas e uma tecla = laranja; escuro |
+| [[Rose gold]] | Um corpo rosa-claro com uma tecla = vermelho-cobre; claro |
+| [[Retro]] | Um corpo marrom e um visor como o de uma calculadora antiga, com os dígitos numa fonte de largura fixa; escuro |
+| [[Carbon]] | Uma trama de fibra de carbono e um visor que brilha em azul; escuro |
+:tip: Enquanto um tema está em uso, as cores dele tomam o lugar de [[Light or dark]] e [[Color theme]]. Com [[Standard]] de novo, essas duas configurações são usadas como estão.
+:tip: Com um tema, letrinhas acima das teclas dizem o que faz tocar e segurar uma tecla (“a/b” acima de ÷, “y z t” acima de x, “Aprender” acima das teclas que abrem seu cartão de Aprender). Elas não aparecem em telas com menos de 720 dp de altura, num celular deitado que não seja alto o suficiente, ou quando um texto grande esconde a fileira de cima das teclas. As letrinhas não são um lugar para tocar: toque na tecla.
+:tip: As barras do topo e da base da tela ficam com as cores do tema, assim como os gráficos, a vista 3D, as ferramentas, as notas de cálculo e Aprender. Em todos os temas o texto tem contraste de 4,5:1 ou mais com o que está atrás dele.
+:tip: A partir da terceira vez que o QCalc é aberto, um cartão “Você pode escolher um tema” aparece uma vez, depois de um cálculo que deu certo. [[Take a look]] abre esta configuração.
+
+## digits | Dígitos mostrados por cada ferramenta
+:what: Cada ferramenta pode mostrar seus resultados com seu próprio número de dígitos. Abra [[Digits shown…]] pelo ⋯ à direita do título da ferramenta. Formas (com Tanques), Sólido a partir de um perfil e o gráfico (área, comprimento, Criar um sólido, 3D) compartilham uma só configuração.
+:step: Em uma ferramenta, pressione ⋯ e escolha [[Digits shown…]].
+:step: Escolha [[Recommended (automatic)]], [[Significant digits]] ou [[Decimals]], e defina o número com + e −. Cada ferramenta guarda sua própria escolha.
+:step: Com os dígitos escolhidos, os [[Trailing zeros]] são [[Keep (2.50)]] (no início: exatamente tantos dígitos quantos escolhidos, 1,000000000) ou [[Drop (2.5)]] (1).
+:step: Uma ferramenta que não usa seus dígitos padrão tem a marca “[[changed]]” na lista das configurações e em [[Digits shown…]] do seu ⋯.
+:example: O volume de um cilindro 11.250π cm³ → recomendado 11.250π ≈ 35.342,9 cm³; com 2 casas decimais 11.250π ≈ 35.342,92 cm³; com 4 algarismos significativos 11.250π ≈ 35.340 cm³
+:tip: Para Formas, Tanques, Sólido a partir de um perfil e o gráfico, [[More: each kind, the 3D picture, rounding, CSV ▾]] também define [[Each kind of quantity on its own]] (volume, área, comprimento, peso e %), os números [[In the 3D picture]] (recomendado: 3 algarismos significativos, % com uma casa decimal), o arredondamento ([[Round half up]], [[Round down]] ou [[Round up]]) e as tabelas de consulta rápida salvas como CSV ([[All the digits]] ou [[As shown]]). Os valores exatos (11250π) ficam; só mudam os números depois de “≈”.
+Há três jeitos de voltar. Para uma ferramenta, pressione [[Back to the default (recommended)]] em ⋯ → [[Digits shown…]]. Para todas as ferramentas, pressione [[All back to the default (recommended)]] em [[Digits shown by each tool]] nas configurações (a [[Precision (significant digits)]] da calculadora também volta a 15 e o [[Maximum decimal places]] volta a não ter limite). Para tudo, pressione [[Reset all settings]] nas configurações (as configurações e os dígitos de cada ferramenta voltam aos padrões; o idioma continua).
+Os dígitos recomendados são um ou dois a mais do que normalmente se precisa (nenhum dígito é acrescentado a valores exatos). O dinheiro aparece até a menor unidade da moeda da sua região (1 iene, 0,01 real), com seus zeros (19,90); Formas, Tanques e Sólido a partir de um perfil têm 6 algarismos significativos depois de “≈”, a área, o comprimento, Criar um sólido e os valores 3D do gráfico 8 (pelo menos 5 casas decimais), e a % uma casa decimal. Os dígitos recomendados não têm zeros no fim, exceto para dinheiro, preços unitários e estatística.
+
+O cálculo é feito com 12 dígitos a mais do que os mostrados (pelo menos 4 perto do limite da precisão; a integração numérica 4 a mais, no máximo 24 dígitos); o resultado é arredondado para ser mostrado.
+
+A integração numérica (áreas, comprimentos e volumes do gráfico) é confiável até cerca de 20 dígitos: mais de 20 não são mostrados. Os números calculados em precisão dupla (as ferramentas que calculam em JavaScript: preço, porcentagens, preço unitário, estatística e outras; a altura de um líquido, as tabelas dos tanques, Sólido a partir de um perfil, a imagem 3D) mostram no máximo 12 dígitos.
+:tip: A calculadora, os formulários e as notas usam a [[Precision (significant digits)]] nas [[Settings]].
+
+## language | Idioma
+:what: O app existe em English, 日本語, Español, Deutsch, Français, 한국어, 繁體中文, Italiano, Português (Brasil) e Bahasa Indonesia, e este manual está nos mesmos dez idiomas.
+:step: Escolha [[Language]] no ☰.
+:step: Escolha um idioma: o app abre de novo nele, com o histórico e a expressão que estava sendo digitada.
+:step: [[Same as device]] volta a seguir o idioma do celular.
+:tip: No Android 13 e posteriores, o idioma também pode ser definido para cada app nas configurações do celular.
+
+## backup | Guardar seus dados (antes de reinstalar ou trocar de celular)
+:what: O histórico, as notas de cálculo, suas variáveis e funções, as configurações e os registros de estudo ficam guardados neste celular. Antes de desinstalar o QCalc ou trocar de celular, exporte-os para um arquivo.
+:step: Abra as [[Settings]] pelo ☰ e pressione [[Export data…]] em [[More settings]].
+:step: Na tela de salvamento do Android, escolha onde salvar. Um lugar fora do celular, como o Google Drive ou um computador, mantém o arquivo seguro mesmo se o celular for perdido. O arquivo se chama QCalc-backup-data.json.
+:step: Para trazer de volta (depois de reinstalar, ou em um celular novo), pressione [[Read data…]] e escolha o arquivo.
+:step: O conteúdo do arquivo é mostrado (quando foi feito, o número de linhas do histórico e assim por diante). Escolha o que trazer de volta (o histórico, as notas de cálculo, suas variáveis e funções, as configurações, os registros de estudo) e pressione [[Replace]].
+:step: O que você escolher substitui o que está aqui agora. Por cerca de 10 segundos depois, [[Undo]] traz de volta o que havia antes.
+:tip: Para adicionar linhas de histórico depois das que você já tem, use o arquivo CSV do histórico (QCalc Pro, [Exportar e ler o histórico](#export)).
+:tip: Sua compra do QCalc Pro não está no arquivo: ela pertence à sua conta Google, e [[Restore a purchase]] a traz de volta na mesma conta ([Comprar e restaurar](#pro-buy)).
+:note: O arquivo é texto simples (JSON), com seu histórico e suas notas como estão. Cuidado ao entregá-lo a alguém.
+
+### backup-google | O backup do Google e um celular novo
+Quando o backup do celular está ligado, os dados do QCalc (o histórico, as notas de cálculo, as configurações, suas variáveis e funções) também são salvos na sua conta Google.
+- Eles voltam quando o QCalc é instalado de novo no mesmo celular, e quando você copia seus dados ao configurar um celular novo.
+- O backup costuma ser feito cerca de uma vez por dia, enquanto o celular não está em uso e está no Wi-Fi: os cálculos mais recentes podem não estar nele.
+- O Android não traz os dados de volta para uma versão do QCalc mais antiga do que a que fez o backup.
+- Para conferir, veja Google → Backup nas configurações do celular (o nome e o lugar variam de celular para celular).
+:tip: O que funciona em qualquer celular é um arquivo feito com [[Export data…]].
+
+## widget | Widget, bloco e atalhos
+:what: Abra o QCalc rápido por um widget na tela inicial, um bloco das configurações rápidas ou os atalhos do ícone. Tudo grátis.
+:step: Abra [[Open QCalc quickly]] na parte de baixo de [[Tools]].
+:step: Escolha o widget ou o bloco e siga a tela.
+:step: Toque e segure o ícone para os atalhos [[New calculation]], [[Tools]] e [[Convert]].
+:tip: O widget mostra a última resposta e botões para Calcular, Ferramentas e Converter.
+
+## about | Sobre o app e privacidade
+:what: [[About this app]] mostra a versão, as notas de privacidade, as licenças e links para o código-fonte.
+- [[Rate on Google Play]] abre a página do QCalc no Google Play, onde você pode dar estrelas e escrever uma avaliação.
+- [[Tell someone about QCalc]] compartilha o endereço do QCalc no Google Play.
+- [[Send a bug report or an idea]] abre um rascunho no seu app de e-mail só com a versão, o celular e o idioma; você decide se envia.
+- O próprio QCalc não coleta dados pessoais e não envia nada. Somente quando você usa a medição AR, o Google Play Services for AR (ARCore), fornecido pelo Google, trata dados conforme a Política de Privacidade do Google ([Antes de começar](#ar-start)).
+- Ele só usa a internet para baixar as taxas de câmbio.
+- O motor de cálculo está sob a GNU GPL v2 ou posterior ([[Open source licenses]]).
+
+# pro | QCalc Pro
+
+## pro-free | O que é grátis
+:what: Cálculos, gráficos 2D, áreas e comprimentos, sólidos de revolução, formas, tanques (tampos planos), as ferramentas do dia a dia, a conversão, a estatística, a primeira nota de cálculo, o widget e este manual são todos grátis, sem anúncios.
+- Sem o Pro, o 3D pode ser testado uma vez de graça. A vista 3D diz então “Um teste grátis do 3D, só uma vez”, e o teste termina quando a vista 3D é fechada. GIF, STL e as outras exportações não estão incluídos.
+- Enquanto sobra o teste, o painel do QCalc Pro e a folha de um recurso bloqueado dizem que os gráficos 3D podem ser testados uma vez de graça.
+- As ferramentas de estudo também são grátis: Aprender, o passo a passo das contas, os exercícios, as fórmulas de física, Aprender movendo e a conferência com unidades ([Estudo: matemática e física](#study)).
+- O tema [[Standard]] é grátis, e as amostras dos outros temas podem ser vistas nas configurações ([Temas](#themes)).
+- As ferramentas de TI e computação, a régua e o transferidor na tela, a medição nos gráficos e a medição AR são grátis ([TI e computação](#it), [Medição AR](#ar)).
+
+## pro-features | O que o QCalc Pro acrescenta
+:what: Uma só compra desbloqueia todos os recursos Pro, também os das próximas atualizações. Sem assinatura, sem anúncios.
+:shot: pro | O painel do QCalc Pro
+| Recurso | Seção deste manual |
+| Gráficos 3D, Ver em 3D | [Gráfico 3D](#graph-3d) |
+| 6 temas de luxo (Preto e dourado, Prata, Azul-marinho, Ouro rosé, Retrô, Carbono) | [Temas](#themes) |
+| Sólidos e tanques em 3D | [Sólidos e tanques em 3D](#shapes-3d) |
+| Mais notas de cálculo, salvas como arquivos | [Notas de cálculo](#notes) |
+| Modo tabela das notas de cálculo (colunas de fórmula, totais e médias, CSV) | [Modo tabela](#notes-table) |
+| Margem e tamanho de posição (índice de manutenção e chamada de margem, tamanho da posição a partir do stop, juros e taxa de aluguel) | [Margem: índice de manutenção](#margin) |
+| Curvas de regressão (além da reta) | [Estatística](#stats) |
+| Temas de cores (7 cores) | [Configurações](#settings) |
+| Exportar e ler o histórico (CSV) | [Exportar e ler o histórico](#export) |
+| Tabelas como arquivos CSV (financiamento, poupança) | [Financiamento](#loan) |
+| Tampos de tanques e tabelas de consulta rápida | [Tampos de tanques](#tank-heads) |
+| Sólido a partir de um perfil | [Sólido a partir de um perfil](#profile) |
+| Arquivos STL | [Arquivos STL](#stl) |
+| GIF e imagens em resolução total | [Compartilhar](#share) |
+| RPN | [RPN](#rpn) |
+| Controles deslizantes em 3D | [Gráfico 3D](#graph-3d) |
+| Mais de 1000 algarismos significativos (até 200000) | [Ler a resposta](#results) |
+| Suas próprias fórmulas de física, salvas na lista | [Fórmulas de física](#physics) |
+| Folhas de exercícios para uma turma (impressão, PDF) | [Exercícios](#practice) |
+| Desenhos e modelos CAD (com um teste grátis) | [Desenhos e modelos CAD](#cad) |
+:tip: [[How to use ›]] em uma linha dos recursos Pro abre a seção dele neste manual.
+
+## pro-buy | Comprar e restaurar
+O preço aparece na tela de compra do Google Play.
+:step: Abra [[!QCalc Pro]] pelo ☰ (ou pela folha mostrada por um recurso bloqueado).
+:step: Pressione [[Buy QCalc Pro]] e compre na tela do Google Play.
+:step: Em um celular onde você já comprou, ou depois de reinstalar, pressione [[Restore a purchase]].
+:tip: A compra pertence à sua conta Google, então também funciona nos seus outros aparelhos.
+
+# trouble | Solução de problemas
+
+## faq | Perguntas frequentes
+- **A resposta não é um decimal**: confira o chip do topo ou [[Exact or approximate]].
+- **x dá respostas estranhas**: x é uma variável; multiplique com a tecla ×.
+- **As taxas de câmbio estão velhas**: pressione [[Update exchange rates now]] (com internet).
+- **A fileira de cima das teclas sumiu**: ela fica escondida com um tamanho de texto grande; ⌨ na ponta direita das abas a mostra.
+- **O gráfico 3D não abre**: o gráfico 3D é um recurso do QCalc Pro; sem o Pro, ele pode ser testado uma vez de graça ([QCalc Pro](#pro)).
+- **A ferramenta CAD não abre**: ela é um recurso do QCalc Pro; sem o Pro, pode ser testada uma vez de graça ([O teste grátis](#cad-trial)).
+- **A medição AR não começa**: o celular precisa ser compatível com o ARCore, e a câmera precisa estar permitida (Configurações do Android → Apps → QCalc → Permissões) ([Antes de começar](#ar-start)).
+- **O histórico sumiu depois de reinstalar**: o backup do celular nem sempre o traz de volta. Com um arquivo que você exportou, [[Read data…]] o traz de volta ([Guardar seus dados](#backup)).
+
+## errors | Mensagens de erro e como corrigi-las
+:what: Uma mensagem de erro diz o que está errado e como corrigir. As mais comuns:
+| Mensagem | Como corrigir |
+| Os parênteses não fecham | Coloque o mesmo número de ( e de ) |
+| 1.5 não pode ser lido (com a vírgula decimal) | Digite 1,5; separe os argumentos com “;” |
+| As unidades não combinam | Some grandezas com o mesmo tipo de unidade (m e kg não podem ser somados) |
+| Desenhe uma função antes | Pressione [[Draw]] no gráfico antes de abrir a área ou o sólido |
+| O limite de tempo foi atingido | Aumente o [limite de tempo](#time-limit), ou simplifique a expressão |
+
+## time-limit | O limite de tempo de um cálculo
+:what: Um cálculo muito longo para depois do [[Time limit (seconds)]] (20 segundos por padrão, de 1 a 3600).
+:step: “Calculando…” aparece enquanto ele roda; toque para parar.
+:step: Para permitir mais tempo, mude o [[Time limit (seconds)]] em [[More settings]] nas [[Settings]].
+
+## caution | Avisos de cuidado: como usar os resultados
+:note: Os resultados do QCalc são para referência. Não os use para comércio ou certificação (incluindo metrologia legal), projeto e construção, declarações de imposto, medicina ou decisões sobre segurança.
+- A quantidade em um tanque supõe a forma ideal do tanque; um tanque real pode ser diferente.
+- Os pesos usam densidades típicas.
+- As alíquotas são as comuns de novembro de 2026 e podem ser mudadas na caixa.
+- As taxas de câmbio são as baixadas, não as de uma operação real.
+- As ferramentas de dinheiro ou segurança mostram uma linha de cuidado embaixo dos resultados.
+- As medições AR são aproximadas, e os valores da ferramenta CAD são medidos no arquivo como ele está desenhado.
+
+# glossary | Glossário
+| Palavra | Significado |
+| Valor exato | Um valor guardado como frações, √ e π. Começa com “=” |
+| Aproximação | Um valor como decimal. Começa com “≈” |
+| Algarismos significativos | O número de dígitos de uma resposta (a precisão) |
+| ans | A última resposta |
+| Prévia | A resposta mostrada embaixo do campo de entrada enquanto você digita |
+| Sólido de revolução | Um sólido formado ao girar uma região em torno de um eixo |
+| Tampo | A tampa em cada ponta de um tanque |
+| Tabela de consulta rápida | Uma tabela da quantidade para cada altura do líquido |
+| STL | Um formato de arquivo de sólidos para impressoras 3D |
+| CSV | Uma tabela num arquivo de texto que as planilhas abrem |
+| QCalc Pro | Os recursos para o trabalho, desbloqueados com uma só compra |
+| DXF, STEP, IGES | Formatos de arquivo de desenhos e modelos feitos em programas de CAD |
+| Malha | Uma superfície feita de pequenos triângulos planos (STL, OBJ, PLY) |
+| ARCore | O software do Google que permite a um celular medir com a câmera (AR) |

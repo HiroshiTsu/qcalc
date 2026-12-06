@@ -375,10 +375,10 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 
 ### arg-hints | Aide sur les arguments
 :what: Après le nom d'une fonction et « ( », ses arguments, ce qu'elle fait et un exemple s'affichent là où sont les suggestions (sous le champ de saisie, au-dessus des touches). L'argument en cours de saisie est en gras.
-:step: Tapez `round(` : « round(valeur, [décimales]) » s'affiche, la valeur en gras.
+:step: Tapez `round(` : « round(valeur; [décimales]) » s'affiche, la valeur en gras.
 :step: Après le séparateur, l'argument suivant (les décimales) est en gras. Un argument entre [ ] peut être omis.
 :step: ✕ à droite ferme l'aide de cette fonction. [[Show the arguments of a function while typing]] dans [[Settings]] désactive l'aide.
-:example: `round(3.14159, 2)` → 3,14 (comme dans l'exemple de l'aide)
+:example: `round(3,14159; 2)` → 3,14 (comme dans l'exemple de l'aide)
 :tip: Environ 60 fonctions ont une aide : trigonométrie, logarithmes, racines, arrondis, restes, plus grand commun diviseur, sommes, dérivées, intégrales, limites, équations, séries de Taylor, matrices, statistiques et lois. L'aide ne fait que lire le champ de saisie : elle ne change jamais l'expression.
 
 ## writing | Écrire des fonctions, des unités et des devises
@@ -687,7 +687,7 @@ Les formules :
 :step: Saisissez a et b de l'intervalle. Laissez-en un vide pour aucune limite de ce côté (P(X ≤ b) ou P(a ≤ X)).
 :step: Une probabilité cumulée après [[Quantile: P(X ≤ x) =]] donne son x (pour la binomiale et Poisson, le plus petit k avec P(X ≤ k) au moins égal), en pointillés sur le graphique.
 :example: Normale, μ = 0, σ = 1, de −1,96 à 1,96 → 0,950004 ; x tel que P(X ≤ x) = 0,975 → 1,95996
-:tip: Les mêmes fonctions marchent dans le champ de saisie : `normdist(1.96, 0, 1, 1)` (P(X ≤ 1,96)), `normdistinv(0.975, 0, 1)`, `binomdist(3, 10, 0.5)` (P(X = 3)), `poisson(2, 3, 1)`, `tdist(2, 10, 1)`, `tdistinv(0.975, 10)`, `chisqdist(7.81, 3, 1)`, `chisqdistinv(0.95, 3)`. Sans le dernier 1, elles donnent la densité. Touchez un résultat pour mettre son expression dans le champ de saisie.
+:tip: Les mêmes fonctions marchent dans le champ de saisie : `normdist(1,96; 0; 1; 1)` (P(X ≤ 1,96)), `normdistinv(0,975; 0; 1)`, `binomdist(3; 10; 0,5)` (P(X = 3)), `poisson(2; 3; 1)`, `tdist(2; 10; 1)`, `tdistinv(0,975; 10)`, `chisqdist(7,81; 3; 1)`, `chisqdistinv(0,95; 3)`. Sans le dernier 1, elles donnent la densité. Touchez un résultat pour mettre son expression dans le champ de saisie.
 
 ## notes | Notes de calcul
 :what: Une note avec un calcul par ligne et son résultat à droite. Donnez un nom à une valeur et utilisez-le dans les lignes du dessous.

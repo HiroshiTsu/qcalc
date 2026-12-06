@@ -193,9 +193,9 @@
   // browser (openUrl; the WebView, which has QalcNative, never loads an outside page). Both are in the
   // language of the app (English for a language without a manual). The ids of the sections are the same
   // in every language and must not change: the "?" of the panels and the tools point to them (MANUAL_IDS
-  // lists them all; the tests MN check that each is in the seven manuals, in the app and on the site).
+  // lists them all; the tests MN check that each is in the ten manuals, in the app and on the site).
   const MANUAL_URL = 'https://hiroshitsu.github.io/qcalc/manual/';
-  const MANUAL_LANGS = ['en', 'ja', 'es', 'de', 'fr', 'ko', 'zh-TW'];
+  const MANUAL_LANGS = ['en', 'ja', 'es', 'de', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id']; // ((2.0.0, group 6) ten languages
   const manualLang = () => (MANUAL_LANGS.indexOf(LANG) >= 0 ? LANG : 'en');
   function manualUrl(id) { return MANUAL_URL + manualLang() + '/' + (id ? '#' + id : ''); }
   const manualPdf = () => MANUAL_URL + manualLang() + '/QCalc-manual-' + manualLang() + '.pdf';

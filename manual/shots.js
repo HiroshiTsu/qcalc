@@ -9,10 +9,10 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const BASE = process.argv[2] || 'http://127.0.0.1:8790/';
-const LANGS = (process.argv[3] || 'ja,en,de,es,fr,ko,zh-TW').split(',');
+const LANGS = (process.argv[3] || 'ja,en,de,es,fr,ko,zh-TW,it,pt-BR,id').split(',');
 const ONLY = process.argv[4] ? process.argv[4].split(',') : null;
 const OUT = path.join(__dirname, '..', 'docs', 'manual');
-const LOCALE = { ja: 'ja-JP', en: 'en-US', de: 'de-DE', es: 'es-MX', fr: 'fr-FR', ko: 'ko-KR', 'zh-TW': 'zh-TW' };
+const LOCALE = { ja: 'ja-JP', en: 'en-US', de: 'de-DE', es: 'es-MX', fr: 'fr-FR', ko: 'ko-KR', 'zh-TW': 'zh-TW', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID' }; // ((2.0.0, group 6) ten languages
 const W = 360, H = 720;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const HIST = {
@@ -83,7 +83,7 @@ const SHOTS = {
     await tool(page, 'tanks');
     await page.evaluate(async () => {
       const b = Array.from(document.querySelectorAll('.panel.open .panel-body')).pop(), wait = (ms) => new Promise((x) => setTimeout(x, ms));
-      const d = Array.from(b.querySelectorAll('button')).find((x) => /^(直径|Diameter|Durchmesser|Diámetro|Diamètre|지름|直徑)$/.test(x.textContent.trim()));
+      const d = Array.from(b.querySelectorAll('button')).find((x) => /^(直径|Diameter|Durchmesser|Diámetro|Diamètre|지름|直徑|Diametro|Diâmetro)$/.test(x.textContent.trim()));
       if (d) { d.click(); await wait(300); }
       const ins = Array.from(b.querySelectorAll('.geo-size input')).slice(0, 3);
       ['1', '2', '0.3'].forEach((v, i) => { if (ins[i]) { ins[i].value = v; ins[i].dispatchEvent(new Event('input', { bubbles: true })); } });
@@ -100,7 +100,7 @@ const SHOTS = {
     await page.evaluate(async () => {
       const b = Array.from(document.querySelectorAll('.panel.open .panel-body')).pop(), wait = (ms) => new Promise((x) => setTimeout(x, ms));
       const head = Array.from(b.querySelectorAll('.head-row button')).find((x) => /2:1/.test(x.textContent)); if (head) { head.click(); await wait(800); }
-      const d = Array.from(b.querySelectorAll('button')).find((x) => /^(直径|Diameter|Durchmesser|Diámetro|Diamètre|지름|直徑)$/.test(x.textContent.trim()));
+      const d = Array.from(b.querySelectorAll('button')).find((x) => /^(直径|Diameter|Durchmesser|Diámetro|Diamètre|지름|直徑|Diametro|Diâmetro)$/.test(x.textContent.trim()));
       if (d) { d.click(); await wait(300); }
       const u = Array.from(b.querySelectorAll('select')).find((s) => Array.from(s.options).some((o) => o.value === 'm'));
       if (u) { u.value = 'm'; u.dispatchEvent(new Event('change', { bubbles: true })); await wait(400); }
@@ -145,7 +145,7 @@ const SHOTS = {
   async graph3d(page) {
     await menu(page, 2);
     await page.evaluate(() => Array.from(document.querySelectorAll('.panel.open button')).find((b) => /^3D/.test(b.textContent.trim())).click()); await sleep(1500);
-    await page.evaluate(() => { const c = Array.from(document.querySelectorAll('.panel.open .plot-mode'))[1]; const s = c && Array.from(c.querySelectorAll('.area-chip, .sample, button')).find((b) => /球|Sphere|Kugel|Esfera|Sphère|구|球體/.test(b.textContent)); if (s) s.click(); });
+    await page.evaluate(() => { const c = Array.from(document.querySelectorAll('.panel.open .plot-mode'))[1]; const s = c && Array.from(c.querySelectorAll('.area-chip, .sample, button')).find((b) => /球|Sphere|Kugel|Esfera|Sphère|구|球體|Sfera|Bola/.test(b.textContent)); if (s) s.click(); });
     await sleep(6000);
   },
   async history(page) {
@@ -155,7 +155,7 @@ const SHOTS = {
   },
   async form(page) {
     await home(page);
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.ptab, .pages button')).find((x) => /解析|Calculus|Analysis|Análisis|Analyse|해석|미적분|微積分|Kalkül|Cálculo|Calcul/.test(x.textContent)); if (b) b.click(); }); await sleep(500);
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.ptab, .pages button')).find((x) => /解析|Calculus|Analysis|Análisis|Analyse|해석|미적분|微積分|Kalkül|Cálculo|Calcul|Analisi|Kalkulus/.test(x.textContent)); if (b) b.click(); }); await sleep(500);
     await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === '∫'); if (k) k.click(); }); await sleep(1200);
     await page.keyboard.type('x^2'); await sleep(1500);
   },

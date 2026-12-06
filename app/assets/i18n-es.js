@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.0.0 group 6: the edge of a model (CAD), not of a graph
+    "Edge (CAD)": "Arista",
     // 2.0.0 item 33: AR measuring
     "Horizontal distance": "Distancia horizontal",
     "Difference in height": "Diferencia de altura",

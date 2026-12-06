@@ -1,6 +1,8 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.0.0 group 6: the edge of a model (CAD), not of a graph
+    "Edge (CAD)": "Spigolo",
     // 2.0.0 item 33: AR measuring
     "Horizontal distance": "Distanza orizzontale",
     "Difference in height": "Differenza di altezza",

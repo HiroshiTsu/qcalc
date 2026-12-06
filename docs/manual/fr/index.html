@@ -96,7 +96,7 @@ th { background: var(--box); }
 </header>
 <div class="m-bar">
   <p class="m-dl"><a href="QCalc-manual-fr.pdf" download>Enregistrer en PDF</a> <span class="m-dl-n">(A4)</span></p>
-  <p class="m-langs" aria-label="Langue"><a href="../ja/" hreflang="ja" lang="ja">日本語</a> · <a href="../en/" hreflang="en" lang="en">English</a> · <a href="../de/" hreflang="de" lang="de">Deutsch</a> · <a href="../es/" hreflang="es" lang="es">Español</a> · <b>Français</b> · <a href="../ko/" hreflang="ko" lang="ko">한국어</a> · <a href="../zh-TW/" hreflang="zh-TW" lang="zh-TW">繁體中文</a></p>
+  <p class="m-langs" aria-label="Langue"><a href="../ja/" hreflang="ja" lang="ja">日本語</a> · <a href="../en/" hreflang="en" lang="en">English</a> · <a href="../de/" hreflang="de" lang="de">Deutsch</a> · <a href="../es/" hreflang="es" lang="es">Español</a> · <b>Français</b> · <a href="../ko/" hreflang="ko" lang="ko">한국어</a> · <a href="../zh-TW/" hreflang="zh-TW" lang="zh-TW">繁體中文</a> · <a href="../it/" hreflang="it" lang="it">Italiano</a> · <a href="../pt-BR/" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a> · <a href="../id/" hreflang="id" lang="id">Bahasa Indonesia</a></p>
   <input id="m-q" type="search" class="manual-search" placeholder="Chercher dans le mode d’emploi" aria-label="Chercher dans le mode d’emploi">
   <p id="m-none" class="m-none" hidden>Rien trouvé. Essayez un autre mot.</p>
 </div>
@@ -370,8 +370,8 @@ th { background: var(--box); }
 <section class="m-sub" id="arg-hints">
 <h4>Aide sur les arguments</h4>
 <p class="m-what"><span class="m-lbl">Ce qu’il fait</span> Après le nom d'une fonction et « ( », ses arguments, ce qu'elle fait et un exemple s'affichent là où sont les suggestions (sous le champ de saisie, au-dessus des touches). L'argument en cours de saisie est en gras.</p>
-<div class="m-steps"><div class="m-lbl">Étapes</div><ol><li>Tapez <code>round(</code> : « round(valeur, [décimales]) » s'affiche, la valeur en gras.</li><li>Après le séparateur, l'argument suivant (les décimales) est en gras. Un argument entre [ ] peut être omis.</li><li>✕ à droite ferme l'aide de cette fonction. <b class="ui">Afficher les arguments d’une fonction pendant la saisie</b> dans <b class="ui">Paramètres</b> désactive l'aide.</li></ol></div>
-<div class="m-box m-ex"><div class="m-lbl">Exemple</div><p><code>round(3.14159, 2)</code> → 3,14 (comme dans l'exemple de l'aide)</p></div>
+<div class="m-steps"><div class="m-lbl">Étapes</div><ol><li>Tapez <code>round(</code> : « round(valeur; [décimales]) » s'affiche, la valeur en gras.</li><li>Après le séparateur, l'argument suivant (les décimales) est en gras. Un argument entre [ ] peut être omis.</li><li>✕ à droite ferme l'aide de cette fonction. <b class="ui">Afficher les arguments d’une fonction pendant la saisie</b> dans <b class="ui">Paramètres</b> désactive l'aide.</li></ol></div>
+<div class="m-box m-ex"><div class="m-lbl">Exemple</div><p><code>round(3,14159; 2)</code> → 3,14 (comme dans l'exemple de l'aide)</p></div>
 <div class="m-box m-tip"><div class="m-lbl">Astuce</div><p>Environ 60 fonctions ont une aide : trigonométrie, logarithmes, racines, arrondis, restes, plus grand commun diviseur, sommes, dérivées, intégrales, limites, équations, séries de Taylor, matrices, statistiques et lois. L'aide ne fait que lire le champ de saisie : elle ne change jamais l'expression.</p></div>
 </section>
 </section>
@@ -667,7 +667,7 @@ th { background: var(--box); }
 <p class="m-what"><span class="m-lbl">Ce qu’il fait</span> Pour les lois normale, binomiale, de Poisson, t et χ² : la probabilité d'un intervalle a ≤ X ≤ b, la densité (P(X = a) pour la binomiale et Poisson) et le quantile, avec l'intervalle coloré sur un graphique.</p>
 <div class="m-steps"><div class="m-lbl">Étapes</div><ol><li>Appuyez sur <b class="ui">Lois de probabilité</b> en haut de <b class="ui">Statistiques</b> et choisissez une loi.</li><li>Saisissez ses paramètres (la moyenne μ et l'écart type σ pour la loi normale, les essais n et la probabilité de succès p pour la binomiale).</li><li>Saisissez a et b de l'intervalle. Laissez-en un vide pour aucune limite de ce côté (P(X ≤ b) ou P(a ≤ X)).</li><li>Une probabilité cumulée après <b class="ui">Quantile : P(X ≤ x) =</b> donne son x (pour la binomiale et Poisson, le plus petit k avec P(X ≤ k) au moins égal), en pointillés sur le graphique.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Exemple</div><p>Normale, μ = 0, σ = 1, de −1,96 à 1,96 → 0,950004 ; x tel que P(X ≤ x) = 0,975 → 1,95996</p></div>
-<div class="m-box m-tip"><div class="m-lbl">Astuce</div><p>Les mêmes fonctions marchent dans le champ de saisie : <code>normdist(1.96, 0, 1, 1)</code> (P(X ≤ 1,96)), <code>normdistinv(0.975, 0, 1)</code>, <code>binomdist(3, 10, 0.5)</code> (P(X = 3)), <code>poisson(2, 3, 1)</code>, <code>tdist(2, 10, 1)</code>, <code>tdistinv(0.975, 10)</code>, <code>chisqdist(7.81, 3, 1)</code>, <code>chisqdistinv(0.95, 3)</code>. Sans le dernier 1, elles donnent la densité. Touchez un résultat pour mettre son expression dans le champ de saisie.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Astuce</div><p>Les mêmes fonctions marchent dans le champ de saisie : <code>normdist(1,96; 0; 1; 1)</code> (P(X ≤ 1,96)), <code>normdistinv(0,975; 0; 1)</code>, <code>binomdist(3; 10; 0,5)</code> (P(X = 3)), <code>poisson(2; 3; 1)</code>, <code>tdist(2; 10; 1)</code>, <code>tdistinv(0,975; 10)</code>, <code>chisqdist(7,81; 3; 1)</code>, <code>chisqdistinv(0,95; 3)</code>. Sans le dernier 1, elles donnent la densité. Touchez un résultat pour mettre son expression dans le champ de saisie.</p></div>
 </section>
 </section>
 <section class="m-sec" id="notes">

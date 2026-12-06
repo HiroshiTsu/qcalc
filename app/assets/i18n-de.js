@@ -1,6 +1,8 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.0.0 group 6: the edge of a model (CAD), not of a graph
+    "Edge (CAD)": "Kante",
     // 2.0.0 item 33: AR measuring
     "Horizontal distance": "Horizontaler Abstand",
     "Difference in height": "Höhenunterschied",

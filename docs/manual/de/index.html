@@ -96,7 +96,7 @@ th { background: var(--box); }
 </header>
 <div class="m-bar">
   <p class="m-dl"><a href="QCalc-manual-de.pdf" download>Als PDF speichern</a> <span class="m-dl-n">(A4)</span></p>
-  <p class="m-langs" aria-label="Sprache"><a href="../ja/" hreflang="ja" lang="ja">日本語</a> · <a href="../en/" hreflang="en" lang="en">English</a> · <b>Deutsch</b> · <a href="../es/" hreflang="es" lang="es">Español</a> · <a href="../fr/" hreflang="fr" lang="fr">Français</a> · <a href="../ko/" hreflang="ko" lang="ko">한국어</a> · <a href="../zh-TW/" hreflang="zh-TW" lang="zh-TW">繁體中文</a></p>
+  <p class="m-langs" aria-label="Sprache"><a href="../ja/" hreflang="ja" lang="ja">日本語</a> · <a href="../en/" hreflang="en" lang="en">English</a> · <b>Deutsch</b> · <a href="../es/" hreflang="es" lang="es">Español</a> · <a href="../fr/" hreflang="fr" lang="fr">Français</a> · <a href="../ko/" hreflang="ko" lang="ko">한국어</a> · <a href="../zh-TW/" hreflang="zh-TW" lang="zh-TW">繁體中文</a> · <a href="../it/" hreflang="it" lang="it">Italiano</a> · <a href="../pt-BR/" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a> · <a href="../id/" hreflang="id" lang="id">Bahasa Indonesia</a></p>
   <input id="m-q" type="search" class="manual-search" placeholder="In der Anleitung suchen" aria-label="In der Anleitung suchen">
   <p id="m-none" class="m-none" hidden>Nichts gefunden. Versuchen Sie ein anderes Wort.</p>
 </div>
@@ -370,8 +370,8 @@ th { background: var(--box); }
 <section class="m-sub" id="arg-hints">
 <h4>Hinweise zu den Argumenten</h4>
 <p class="m-what"><span class="m-lbl">Was es kann</span> Nach einem Funktionsnamen und „(“ erscheinen dort, wo die Vorschläge stehen (unter dem Eingabefeld, über den Tasten), die Argumente, was die Funktion tut und ein Beispiel. Das Argument, das Sie gerade eingeben, ist fett.</p>
-<div class="m-steps"><div class="m-lbl">Schritte</div><ol><li>Tippen Sie <code>round(</code>: „round(Wert, [Nachkommastellen])“ erscheint, der Wert fett.</li><li>Nach dem Trennzeichen ist das nächste Argument (die Nachkommastellen) fett. Ein Argument in [ ] kann wegfallen.</li><li>✕ rechts schließt den Hinweis dieser Funktion. <b class="ui">Argumente einer Funktion beim Tippen zeigen</b> in den <b class="ui">Einstellungen</b> schaltet die Hinweise aus.</li></ol></div>
-<div class="m-box m-ex"><div class="m-lbl">Beispiel</div><p><code>round(3.14159, 2)</code> → 3,14 (wie im Beispiel des Hinweises)</p></div>
+<div class="m-steps"><div class="m-lbl">Schritte</div><ol><li>Tippen Sie <code>round(</code>: „round(Wert; [Nachkommastellen])“ erscheint, der Wert fett.</li><li>Nach dem Trennzeichen ist das nächste Argument (die Nachkommastellen) fett. Ein Argument in [ ] kann wegfallen.</li><li>✕ rechts schließt den Hinweis dieser Funktion. <b class="ui">Argumente einer Funktion beim Tippen zeigen</b> in den <b class="ui">Einstellungen</b> schaltet die Hinweise aus.</li></ol></div>
+<div class="m-box m-ex"><div class="m-lbl">Beispiel</div><p><code>round(3,14159; 2)</code> → 3,14 (wie im Beispiel des Hinweises)</p></div>
 <div class="m-box m-tip"><div class="m-lbl">Tipp</div><p>Etwa 60 Funktionen haben Hinweise: Trigonometrie, Logarithmen, Wurzeln, Runden, Reste, größter gemeinsamer Teiler, Summen, Ableitungen, Integrale, Grenzwerte, Gleichungen, Taylorreihen, Matrizen, Statistik und Verteilungen. Ein Hinweis liest nur das Eingabefeld und ändert den Ausdruck nie.</p></div>
 </section>
 </section>
@@ -667,7 +667,7 @@ th { background: var(--box); }
 <p class="m-what"><span class="m-lbl">Was es kann</span> Für die Normal-, Binomial-, Poisson-, t- und χ²-Verteilung: die Wahrscheinlichkeit eines Bereichs a ≤ X ≤ b, die Dichte (P(X = a) bei Binomial und Poisson) und das Quantil, mit dem Bereich farbig im Graphen.</p>
 <div class="m-steps"><div class="m-lbl">Schritte</div><ol><li>Drücken Sie <b class="ui">Verteilungen</b> oben in <b class="ui">Statistik</b> und wählen Sie eine Verteilung.</li><li>Geben Sie die Parameter ein (Mittelwert μ und Standardabweichung σ bei der Normalverteilung, Versuche n und Erfolgswahrscheinlichkeit p bei der Binomialverteilung).</li><li>Geben Sie a und b des Bereichs ein. Ein leeres Feld heißt keine Grenze auf dieser Seite (P(X ≤ b) oder P(a ≤ X)).</li><li>Eine kumulierte Wahrscheinlichkeit nach <b class="ui">Quantil: P(X ≤ x) =</b> gibt ihr x (bei Binomial und Poisson das kleinste k mit P(X ≤ k) mindestens so groß), gestrichelt im Graphen.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Beispiel</div><p>Normal, μ = 0, σ = 1, von −1,96 bis 1,96 → 0,950004; x mit P(X ≤ x) = 0,975 → 1,95996</p></div>
-<div class="m-box m-tip"><div class="m-lbl">Tipp</div><p>Dieselben Funktionen gehen im Eingabefeld: <code>normdist(1.96, 0, 1, 1)</code> (P(X ≤ 1,96)), <code>normdistinv(0.975, 0, 1)</code>, <code>binomdist(3, 10, 0.5)</code> (P(X = 3)), <code>poisson(2, 3, 1)</code>, <code>tdist(2, 10, 1)</code>, <code>tdistinv(0.975, 10)</code>, <code>chisqdist(7.81, 3, 1)</code>, <code>chisqdistinv(0.95, 3)</code>. Ohne die letzte 1 geben sie die Dichte. Tippen Sie auf ein Ergebnis, um seinen Ausdruck ins Eingabefeld zu setzen.</p></div>
+<div class="m-box m-tip"><div class="m-lbl">Tipp</div><p>Dieselben Funktionen gehen im Eingabefeld: <code>normdist(1,96; 0; 1; 1)</code> (P(X ≤ 1,96)), <code>normdistinv(0,975; 0; 1)</code>, <code>binomdist(3; 10; 0,5)</code> (P(X = 3)), <code>poisson(2; 3; 1)</code>, <code>tdist(2; 10; 1)</code>, <code>tdistinv(0,975; 10)</code>, <code>chisqdist(7,81; 3; 1)</code>, <code>chisqdistinv(0,95; 3)</code>. Ohne die letzte 1 geben sie die Dichte. Tippen Sie auf ein Ergebnis, um seinen Ausdruck ins Eingabefeld zu setzen.</p></div>
 </section>
 </section>
 <section class="m-sec" id="notes">

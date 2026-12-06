@@ -5,6 +5,9 @@
 (function () {
   let A = null; // the parts of app.js (cadApi)
   const T = (en, ja) => A.tr(en, ja), TF = (en, ja, ...a) => A.trf(en, ja, ...a);
+  // ((2.0.0, group 6) a word whose translation depends on where it is used: the edge of a model is not the edge of a graph
+  // (Indonesian "Sisi" was both Face and Edge, Italian "Arco" is the edge of a graph). "Edge (CAD)" is looked up first, then "Edge".)
+  const TC = (ctx, en, ja) => { const k = en + ' (' + ctx + ')', t = A.tr(k, ja); return t === k ? A.tr(en, ja) : t; };
   const el = (...a) => A.el(...a);
   const NS = 'http://www.w3.org/2000/svg';
   const fin = (x) => typeof x === 'number' && isFinite(x);
@@ -1031,7 +1034,7 @@
     const st = { pts: [], chain: null, done: false };
     const B = doc.brep; // (STEP, IGES: the faces and edges of the solid)
     const MODES = [['dist', T('Distance', '距離'), T('Tap two vertices of the model', 'モデルの頂点を 2 つタップします')],
-      ['edge', T('Edge', '辺'), T('Tap an edge: its length (a straight edge), or its diameter (a round one, such as a hole)', '辺をタップします：まっすぐな辺は長さ、穴のような丸い辺は直径')]]
+      ['edge', TC('CAD', 'Edge', '辺'), T('Tap an edge: its length (a straight edge), or its diameter (a round one, such as a hole)', '辺をタップします：まっすぐな辺は長さ、穴のような丸い辺は直径')]]
       .concat(B ? [['face', T('Face', '面'), T('Tap a face: its area; a hole or a round face, its diameter', '面をタップします：面積。穴や丸い面は直径も')]] : [])
       .concat([['ang', T('Angle', '角度'), T('Tap three vertices: one end, the corner, the other end', '頂点を 3 つタップします：片方の端、角、もう片方の端')],
         ['pt', T('Point', '座標'), T('Tap a vertex: its coordinates', '頂点をタップします：その座標')]]);
@@ -1201,7 +1204,7 @@
         if (!E) { st.chain = null; Mb.say(T('No edge there: tap on an edge of the model', 'そこに辺がありません。モデルの辺をタップしてください')); A.redraw3d(); return true; }
         st.chain = { kind: E.closed ? 'loop' : 'line', pts: E.pts };
         const a = E.pts[0], b = E.pts[E.pts.length - 1];
-        if (E.kind === 'line') Mb.show([{ what: T('Edge', '辺'), x: E.len, dim: 1, unit: u(), where: fmtPt(a) + ' – ' + fmtPt(b) }]);
+        if (E.kind === 'line') Mb.show([{ what: TC('CAD', 'Edge', '辺'), x: E.len, dim: 1, unit: u(), where: fmtPt(a) + ' – ' + fmtPt(b) }]);
         else if (E.kind === 'circle') Mb.show([{ what: T('Round edge: diameter', '丸い辺：直径') + ' ⌀', x: 2 * E.r, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('Length around', '周の長さ'), x: E.len, dim: 1, unit: u(), table: false }]);
         else if (E.kind === 'arc') Mb.show([{ what: T('Arc length', '円弧の長さ'), x: E.len, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('Radius', '半径') + ' r', x: E.r, dim: 1, unit: u() }, { what: T('Angle of the arc', '円弧の角度'), x: E.sweep * 180 / Math.PI, dim: 'deg', table: false }]);
         else Mb.show([{ what: T('Edge (a curve)', '辺（曲線）'), x: E.len, dim: 1, unit: u(), approx: true, where: fmtPt(a) + ' – ' + fmtPt(b) }]);
@@ -1213,7 +1216,7 @@
         if (i < 0) { st.chain = null; Mb.say(T('No edge there: tap on an edge of the model', 'そこに辺がありません。モデルの辺をタップしてください')); A.redraw3d(); return true; }
         const E = edgeOf(i);
         st.chain = E;
-        if (E.kind === 'line') { const a = E.pts[0], b = E.pts[E.pts.length - 1]; Mb.show([{ what: T('Edge', '辺'), x: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), dim: 1, unit: u(), approx: true, where: fmtPt(a) + ' – ' + fmtPt(b) }]); }
+        if (E.kind === 'line') { const a = E.pts[0], b = E.pts[E.pts.length - 1]; Mb.show([{ what: TC('CAD', 'Edge', '辺'), x: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), dim: 1, unit: u(), approx: true, where: fmtPt(a) + ' – ' + fmtPt(b) }]); }
         else if (E.kind === 'round') Mb.show([{ what: T('Round edge: diameter', '丸い辺：直径') + ' ⌀', x: 2 * E.r, dim: 1, unit: u(), approx: true, where: TF('centre {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('Length around', '周の長さ'), x: E.per, dim: 1, unit: u(), approx: true, table: false }],
           T('The diameter of the circle through the corners of the edge (a mesh has straight pieces)', '辺の角を通る円の直径です（メッシュは直線の組み合わせです）'));
         else Mb.show([{ what: T('Edge all around', '一周の辺'), x: E.per, dim: 1, unit: u(), approx: true, where: '' }]);
