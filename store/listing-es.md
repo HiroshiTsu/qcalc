@@ -17,34 +17,35 @@ QCalc - Calculadora científica
 
 ## Descripción breve
 
-Escribe la matemática como en papel: unidades, monedas, ecuaciones y gráficos.
+Escribe matemáticas como en papel: unidades, ecuaciones, gráficos, TI, CAD, AR
 
 ## Descripción completa
 
-QCalc es una calculadora para Android basada en libqalculate, el motor de cálculo de la calculadora de código abierto Qalculate!. Escribe las expresiones como las escribirías en papel, por ejemplo «60 mph to km/h» o «solve(x^2 − 5x + 6 = 0)».
+QCalc es una calculadora para Android basada en libqalculate, el motor de la calculadora de código abierto Qalculate!. Escribe la matemática como en papel, por ejemplo «60 mph to km/h» o «solve(x^2 − 5x + 6 = 0)».
+
+■ Novedades de la 2.0
+• Matemáticas de TI (gratis): 27 herramientas con pasos y diagramas: conjuntos y diagramas de Venn, tablas de verdad y mapas de Karnaugh, autómatas y diagramas de estados, expresiones regulares, teoría de grafos y PERT, cambio de base, complemento a dos y coma flotante (IEEE 754), código de Hamming y CRC, notación polaca inversa (RPN), colas (M/M/1), disponibilidad y MTBF, subredes IPv4 e IPv6, RSA, punto de equilibrio y VAN, pruebas de hipótesis, aprendizaje automático (matriz de confusión, ROC, k-means) y diseño de pruebas
+• Planos y modelos CAD (QCalc Pro, una prueba gratis): DXF, SVG, STL, OBJ, PLY, STEP e IGES; capas, 3D y cortes; distancias, ángulos, diámetros de agujeros, áreas, volumen, centroide y peso
+• Medición AR con la cámara: distancias, alturas, superficies y cajas con volumen y peso (teléfonos con ARCore)
+• Regla y transportador en pantalla; medir en gráficos 2D y 3D
+• Más pasos del cálculo (fracciones, polinomios, integrales por sustitución y por partes), tabla de valores, Copiar como LaTeX
+• Teclas de programador (AND, OR, XOR, NOT, desplazamientos y bits, gratis) y RPN con pila (QCalc Pro)
+• Ahora en italiano, portugués (Brasil) e indonesio
 
 ■ Funciones
-• Unidades y monedas: longitud, masa, velocidad, temperatura, energía… (5 km to mi, 100 USD to EUR), escritas o en un conversor; tipos de cambio del BCE y otras fuentes
-• Herramientas con ejemplos y resultado al instante: precio con descuento e impuestos, porcentajes, precio por unidad, dividir la cuenta, préstamos con tabla de pagos, ahorro con interés compuesto, fechas, horas y jornada, estadística con regresión, notas de cálculo (un cálculo por línea, con nombres y totales)
-• Ecuaciones y sistemas; derivadas, integrales, límites, sumas y ecuaciones diferenciales en formularios como en papel, con deshacer y rehacer
-• La expresión en notación matemática mientras escribes
-• Matrices de hasta 30 × 30 en una cuadrícula: determinante, inversa, rango, valores propios, sistemas lineales
-• Figuras: área, longitudes, volumen y superficie de 22 figuras con dibujo y fórmula; líquido en depósitos; peso por densidad; volumen a partir de secciones
-• Números complejos; binario, octal y hexadecimal; fechas (today + 100 days); propagación de incertidumbres
-• Resultados exactos con fracciones y raíces, hasta 200 000 cifras (más de 1000 con QCalc Pro); funciones especiales rápidas (zeta, gamma, erf, Bessel…)
-• Gráficos 2D: varias funciones, arrastrar y ampliar; derivadas, tangentes, ceros y extremos; áreas con bordes que se arrastran, longitudes; «⟳ 3D» convierte una región en un sólido de revolución al instante, con secciones y el teorema de Pappus; 17 muestras
-• Gráficos 3D de z = f(x, y) con sombras, que giras con un dedo: derivadas parciales, volumen y superficie sobre un rectángulo, un disco, la parte entre dos superficies o una región escrita; 14 muestras (QCalc Pro)
-• Compartir un gráfico como imagen; widget, mosaico de ajustes rápidos y accesos directos
-• Toca un resultado: a la entrada, al historial o copiarlo. Historial con búsqueda, fijar, notas y sumas; teclas de memoria
+• Unidades y monedas (5 km to mi, 100 USD to EUR), escritas o en un conversor; tipos de cambio del BCE y otros
+• Herramientas cotidianas: descuentos e impuestos, porcentajes, precio por unidad, dividir la cuenta, préstamos, ahorro, fechas y horas, estadística con regresión, notas de cálculo
+• Ecuaciones y sistemas; derivadas, integrales, límites, sumas y ecuaciones diferenciales en formularios como en papel
+• Matrices hasta 30 × 30: determinante, inversa, rango, valores propios
+• 22 figuras con fórmulas (área, volumen, superficie); líquido en depósitos
+• Resultados exactos con fracciones y raíces, hasta 200 000 cifras (más de 1000 con QCalc Pro); números complejos; binario, octal, hexadecimal
+• Gráficos 2D: derivadas, tangentes, ceros, extremos, áreas y longitudes; «⟳ 3D» convierte una región en un sólido de revolución
+• Gráficos 3D de z = f(x, y), que giras con un dedo, con volúmenes y superficies (QCalc Pro)
+• Historial con búsqueda, fijar, notas y sumas; widget y mosaico de ajustes rápidos
 • Números como 1.234,5, 1,234.5 o 1 234,5, según tu región
-• Unidades tradicionales japonesas (30 tsubo to m²)
-• Ejemplos y consejos en la app; listas de funciones, unidades y constantes; tus propias variables y funciones
-• Sugerencias al escribir: unidades tras «to», nombres de funciones y unidades
-• Cuatro páginas de teclas (123, Funciones, Cálculo, Matriz) o el teclado del teléfono; tres tamaños de texto; claro u oscuro
-• En 10 idiomas, ahora también portugués (Brasil), indonesio e italiano
 
 ■ QCalc Pro
-Una compra única en la app desbloquea: más de 1000 cifras, gráficos 3D, temas de color, exportar el historial, tablas en CSV, fondos de depósitos con tablas de nivel, sólidos a partir de un perfil medido (volumen, capacidad, peso), archivos STL para impresoras 3D, imágenes GIF animadas e imágenes a resolución completa, RPN, más notas de cálculo y las funciones Pro de versiones futuras. No hay suscripción y todo lo demás es gratis.
+Una compra única desbloquea la herramienta CAD, gráficos 3D, más de 1000 cifras, RPN, temas de color, exportar el historial, tablas CSV, fondos de depósitos, sólidos a partir de un perfil medido, archivos STL, GIF animados, más notas de cálculo y las funciones Pro de versiones futuras. Sin suscripción; todo lo demás es gratis.
 
 ■ Privacidad
 QCalc en sí no recopila datos ni envía nada al desarrollador, y no tiene anuncios. Solo al usar la medición AR, Google Play Services for AR trata datos según la Política de Privacidad de Google. Internet se usa solo para los tipos de cambio; Google Play se encarga de la compra de QCalc Pro. El historial y los ajustes se quedan en tu dispositivo.
@@ -53,12 +54,12 @@ QCalc en sí no recopila datos ni envía nada al desarrollador, y no tiene anunc
 QCalc es software libre bajo la GNU GPL versión 2 o posterior. El código fuente está en GitHub:
 https://github.com/HiroshiTsu/qcalc
 
-libqalculate es software de código abierto desarrollado por Hanna Knutsson y otros (https://qalculate.github.io/). QCalc no es una app oficial de Qalculate! y la hace una persona sin relación con los desarrolladores de Qalculate!.
+libqalculate es software de código abierto desarrollado por Hanna Knutsson y otros (https://qalculate.github.io/). QCalc no es una app oficial de Qalculate! y la hace una persona sin relación con los desarrolladores de Qalculate!. Los archivos STEP e IGES se leen con occt-import-js y Open CASCADE Technology (GNU LGPL 2.1); su código fuente: ver «Licencias de código abierto» en la app.
 
 ■ Requisitos
 Android 7.0 o posterior en un dispositivo ARM de 64 bits (arm64).
 
-Los resultados son orientativos: no los uses para comercio o certificación, diseño y obra, ni impuestos; comprueba los resultados importantes con un método oficial.
+Los resultados son orientativos: no los uses para comercio o certificación, diseño y obra, ni impuestos; comprueba lo importante con un método oficial.
 
 ## Notas de la versión
 

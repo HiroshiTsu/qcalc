@@ -19,34 +19,35 @@ QCalc - Scientific Calculator
 
 ## Short description
 
-Type math as you write it: units, currencies, equations, everyday tools, graphs.
+Type math as you write it: units, equations, graphs, IT math, CAD, AR measuring
 
 ## Full description
 
-QCalc is a calculator for Android built on libqalculate, the calculation engine of the open-source calculator Qalculate!. Type expressions as you would write them, such as "60 mph to km/h" or "solve(x^2 − 5x + 6 = 0)".
+QCalc is a calculator for Android built on libqalculate, the engine of the open-source calculator Qalculate!. Type math as you would write it, such as "60 mph to km/h" or "solve(x^2 − 5x + 6 = 0)".
+
+■ New in 2.0
+• IT math (free): 27 tools that work as calculators, with steps and diagrams linked to the answer: sets and Venn diagrams, truth tables and Karnaugh maps, automata and state diagrams, regular expressions, graph theory and PERT, base conversion, two's complement and floating point (IEEE 754), Hamming codes and CRC, reverse Polish notation, queues (M/M/1), availability and MTBF, IPv4 and IPv6 subnets, RSA, break-even point and NPV, hypothesis tests, machine learning (confusion matrix, ROC, k-means) and test design
+• CAD drawings and models (QCalc Pro, one free trial): open DXF, SVG, STL, OBJ, PLY, STEP and IGES files; layers, 3D and cuts; distances, angles, hole diameters, areas, volume, centroid and weight
+• AR measuring with the camera: distances, heights, floor areas, and boxes with their volume and weight (phones with ARCore)
+• A ruler and protractor on the screen; measuring between points on 2D and 3D graphs
+• More steps of the working (fractions, polynomials, integrals by substitution and by parts), a table of values, Copy as LaTeX
+• Programmer keys (AND, OR, XOR, NOT, shifts and bits, free) and RPN with a stack (QCalc Pro)
+• Now in Italian, Portuguese (Brazil) and Indonesian, with the user manual in 10 languages
 
 ■ Features
-• Units and currencies: length, mass, speed, temperature, energy and many more (5 km to mi, 100 USD to EUR), typed or on a conversion screen; exchange rates from the European Central Bank and others
-• Tools with examples that give the result at once: price with discount and tax, percentages, unit prices, splitting a bill, loans with a repayment table, savings with compound interest, dates, times and hours worked, statistics with regression, calculation notes (a calculation on each line, with names and totals)
-• Equations and systems; derivatives, integrals, limits, sums and differential equations in forms laid out like the math, with Undo and Redo
-• The expression in math notation (fractions, powers, roots, integrals) while you type
-• Matrices up to 30 × 30 in a grid (paste from a spreadsheet): determinant, inverse, rank, eigenvalues, linear systems
-• Shapes: area, lengths, volume and surface of 22 shapes with pictures and formulas; liquid in tanks; weight from a density; volume from measured sections
-• Complex numbers; binary, octal and hexadecimal; dates (today + 100 days); uncertainty ((5 ± 0.2) m × (3 ± 0.1) m)
-• Exact results with fractions and roots, up to 200,000 digits (above 1000 with QCalc Pro); fast special functions (zeta, gamma, erf, Bessel…)
-• 2D graphs: several functions, drag and pinch; derivatives, tangents, zeros and extrema; areas with edges you drag, lengths; "⟳ 3D" turns a region into a solid of revolution at once, with cross sections and Pappus's theorem; 17 samples
-• 3D graphs of z = f(x, y) with shadows, turned with a finger: partial derivatives, volume and surface over a rectangle, a disk, the part between two surfaces or a typed region; 14 samples (QCalc Pro)
-• Share a graph as a picture; a widget, a quick settings tile and shortcuts
-• A tap on a result: put it into the input field, keep it in the history or copy it. History search, pins, notes and sums; memory keys
+• Units and currencies (5 km to mi, 100 USD to EUR), typed or on a conversion screen; exchange rates from the European Central Bank and others
+• Everyday tools: discounts and tax, percentages, unit prices, splitting a bill, loans, savings, dates, hours worked, statistics with regression, calculation notes
+• Equations and systems; derivatives, integrals, limits, sums and differential equations in forms laid out like the math
+• Matrices up to 30 × 30 in a grid: determinant, inverse, rank, eigenvalues
+• 22 shapes with formulas (area, volume, surface); liquid in tanks
+• Exact results with fractions and roots, up to 200,000 digits (above 1000 with QCalc Pro); complex numbers; binary, octal and hexadecimal; uncertainty
+• 2D graphs: derivatives, tangents, zeros, extrema, areas and lengths; "⟳ 3D" turns a region into a solid of revolution
+• 3D graphs of z = f(x, y), turned with a finger, with volumes and surfaces (QCalc Pro)
+• History with search, pins, notes and sums; a widget and a quick settings tile
 • Numbers written as 1,234.5, 1.234,5 or 1 234,5, following your region
-• Traditional Japanese units such as tsubo, shaku and kan (30 tsubo to m²)
-• Examples and tips in the app; lists of functions, units and constants; your own variables and functions
-• Suggestions while you type: units after "to", names of functions and units
-• Four pages of keys (123, Functions, Calculus, Matrix) or your phone's keyboard; three text sizes; light or dark
-• In 10 languages, now including Portuguese (Brazil), Indonesian and Italian
 
 ■ QCalc Pro
-A one-time purchase in the app unlocks a precision above 1000 digits, 3D graphs, color themes, exporting the history, tables as CSV files, the heads of tanks with quick-reference tables, solids from a measured profile (volume, capacity, weight), STL files for 3D printers, moving GIF pictures and pictures at full resolution, RPN, more calculation notes, and the Pro features of later versions. There is no subscription, and everything else is free.
+A one-time purchase unlocks the CAD tool, 3D graphs, more than 1000 digits, RPN, color themes, history export, CSV tables, tank heads, solids from a measured profile, STL files, moving GIFs, more calculation notes, and the Pro features of later versions. There is no subscription, and everything else is free.
 
 ■ Privacy
 QCalc itself collects no data and sends nothing to the developer. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy. There are no ads. The internet is used only for exchange rates; Google Play handles the purchase of QCalc Pro. The history and the settings stay on your device.
@@ -55,7 +56,7 @@ QCalc itself collects no data and sends nothing to the developer. Only when you 
 QCalc is free software under the GNU GPL version 2 or later. The source code is on GitHub:
 https://github.com/HiroshiTsu/qcalc
 
-libqalculate is open-source software developed by Hanna Knutsson and others (https://qalculate.github.io/). QCalc is not an official Qalculate! app and is made by an individual who is not related to the developers of Qalculate!.
+libqalculate is open-source software developed by Hanna Knutsson and others (https://qalculate.github.io/). QCalc is not an official Qalculate! app and is made by an individual who is not related to the developers of Qalculate!. STEP and IGES files are read with occt-import-js and Open CASCADE Technology (GNU LGPL 2.1); for their source, see "Open source licenses" in the app.
 
 ■ Requirements
 Android 7.0 or later on a 64-bit ARM (arm64) device.
@@ -70,6 +71,11 @@ es-419, after the Spanish translation of the listing has been added; listing-es.
 de-DE, fr-FR, ko-KR and zh-TW, after those translations have been added; listing-de.md …).
 The notes in German, French, Korean and Traditional Chinese were translated by machine (Claude) and
 have not been checked by native speakers.
+
+2.0.0 (when 1.21.1 was the last release; 1.22.0 was never released, so the notes have its main changes too):
+paste store/release-notes-2.0.0.txt, the notes for the 12 locales (en-US, en-GB, ja-JP, de-DE, es-ES, fr-FR, fr-CA,
+ko-KR, zh-TW, it-IT, pt-BR, id), each under 500 characters. They do not say whether AR measuring is free or
+QCalc Pro (to be decided before the release); the CAD tool is QCalc Pro with one free trial.
 
 1.12.1 (when 1.12.0 was already released): paste store/release-notes-1.12.1.txt, the final notes for the
 12 locales of the Play listing (en-US, en-GB, en-AU, ja-JP, de-DE, es-ES, es-419, fr-FR, fr-CA, ko-KR, zh-TW,
