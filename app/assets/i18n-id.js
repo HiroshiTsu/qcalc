@@ -1,6 +1,25 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.0.0: a region inside all its sets
+    "Inside {0}": "Di dalam {0}",
+    // 2.0.0, the review of 12-06 (11:50): the pictures linked to the calculation
+    "Tap an element, a region or a part of the answer: they light together.": "Ketuk elemen, wilayah, atau bagian jawaban: semuanya menyala bersama.",
+    "{0}: in {1}": "{0}: di {1}",
+    "{0}: in none of {1}": "{0}: tidak di {1} mana pun",
+    "not in {0}": "tidak di {0}",
+    "in the answer": "di jawaban",
+    "not in the answer": "tidak di jawaban",
+    "Outside {0}": "Di luar {0}",
+    "In {0}, not in {1}": "Di {0}, tidak di {1}",
+    "no elements": "tidak ada elemen",
+    "part of the answer": "bagian dari jawaban",
+    "not part of the answer": "bukan bagian dari jawaban",
+    "Tap a row of the table or a region: they light together.": "Ketuk baris tabel atau wilayah: keduanya menyala bersama.",
+    "{0}: the minterms {1}": "{0}: minterm {1}",
+    "in {0}": "di {0}",
+    "Tap a term of the answer or a cell: the frame, the term and the minterms light together.": "Ketuk suku jawaban atau sel: bingkai, suku, dan minterm menyala bersama.",
+    "A tap on a state lights its row of the table (and a row its state).": "Mengetuk keadaan menyalakan barisnya di tabel (dan baris menyalakan keadaannya).",
     // 2.0.0, the review of 12-06 (4): sets and logic in the input field
     "A set (for a vector, [ ])": "Sebuah himpunan (untuk vektor, [ ])",
     "Always true (a tautology)": "Selalu benar (tautologi)",

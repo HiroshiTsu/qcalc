@@ -2,6 +2,25 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.0.0: a region inside all its sets
+    "Inside {0}": "在 {0} 之中",
+    // 2.0.0, the review of 12-06 (11:50): the pictures linked to the calculation
+    "Tap an element, a region or a part of the answer: they light together.": "點一下元素、區域或答案的一部分，對應的地方會一起亮起。",
+    "{0}: in {1}": "{0}：屬於 {1}",
+    "{0}: in none of {1}": "{0}：不屬於 {1} 中任何一個",
+    "not in {0}": "不屬於 {0}",
+    "in the answer": "在答案中",
+    "not in the answer": "不在答案中",
+    "Outside {0}": "{0} 之外",
+    "In {0}, not in {1}": "在 {0} 之中、{1} 之外",
+    "no elements": "沒有元素",
+    "part of the answer": "答案的部分",
+    "not part of the answer": "答案之外",
+    "Tap a row of the table or a region: they light together.": "點一下表格的列或區域，會一起亮起。",
+    "{0}: the minterms {1}": "{0}：最小項 {1}",
+    "in {0}": "屬於 {0}",
+    "Tap a term of the answer or a cell: the frame, the term and the minterms light together.": "點一下答案的項或格子，框、項和最小項會一起亮起。",
+    "A tap on a state lights its row of the table (and a row its state).": "點一下狀態會讓表格中的那一列亮起（點一下列則是狀態亮起）。",
     // 2.0.0, the review of 12-06 (4): sets and logic in the input field
     "A set (for a vector, [ ])": "當作集合（向量請用 [ ]）",
     "Always true (a tautology)": "永遠為真（恆真式）",
@@ -2532,7 +2551,7 @@
     "Exponential notation": "指數記數法",
     "Export the history": "匯出歷史紀錄",
     "Exporting the history is a QCalc Pro feature": "匯出歷史紀錄是 QCalc Pro 的功能",
-    "Expression": "式子",
+    "Expression": "運算式",
     "Extra large": "特大",
     "Factorial (Functions → n!)": "階乘（函數 → n!）",
     "Factorize": "因式分解",
@@ -3146,7 +3165,7 @@
     "sin x: integral and volume": "sin x：積分值與體積",
     "Volume: parts below count as positive": "體積：下方部分也算正值",
     "Integral: parts below count as negative": "積分值：下方部分算負值",
-    "Value": "值",
+    "Value": "數值",
     "parts below count as negative": "下方部分算負值",
     "parts below count as positive": "下方部分也算正值",
     "Could not calculate the integral": "無法計算積分值",

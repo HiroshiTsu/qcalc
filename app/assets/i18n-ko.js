@@ -1,6 +1,25 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.0.0: a region inside all its sets
+    "Inside {0}": "{0} 모두의 안",
+    // 2.0.0, the review of 12-06 (11:50): the pictures linked to the calculation
+    "Tap an element, a region or a part of the answer: they light together.": "원소, 영역 또는 답의 일부를 탭하면 대응하는 곳이 함께 표시됩니다.",
+    "{0}: in {1}": "{0}: {1}에 속함",
+    "{0}: in none of {1}": "{0}: {1} 어디에도 속하지 않음",
+    "not in {0}": "{0}에는 속하지 않음",
+    "in the answer": "답에 속함",
+    "not in the answer": "답에 속하지 않음",
+    "Outside {0}": "{0}의 바깥",
+    "In {0}, not in {1}": "{0}의 안, {1}의 바깥",
+    "no elements": "원소 없음",
+    "part of the answer": "답의 부분",
+    "not part of the answer": "답의 바깥",
+    "Tap a row of the table or a region: they light together.": "표의 행이나 영역을 탭하면 함께 표시됩니다.",
+    "{0}: the minterms {1}": "{0}: 최소항 {1}",
+    "in {0}": "{0}에 속함",
+    "Tap a term of the answer or a cell: the frame, the term and the minterms light together.": "답의 항이나 칸을 탭하면 테두리, 항, 최소항이 함께 표시됩니다.",
+    "A tap on a state lights its row of the table (and a row its state).": "상태를 탭하면 표의 행이, 표의 행을 탭하면 상태가 표시됩니다.",
     // 2.0.0, the review of 12-06 (4): sets and logic in the input field
     "A set (for a vector, [ ])": "집합으로 계산(벡터는 [ ])",
     "Always true (a tautology)": "항상 참(항진식)",

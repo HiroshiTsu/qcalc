@@ -1,6 +1,25 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.0.0: a region inside all its sets
+    "Inside {0}": "Dentro {0}",
+    // 2.0.0, the review of 12-06 (11:50): the pictures linked to the calculation
+    "Tap an element, a region or a part of the answer: they light together.": "Tocca un elemento, una regione o una parte della risposta: si illuminano insieme.",
+    "{0}: in {1}": "{0}: in {1}",
+    "{0}: in none of {1}": "{0}: in nessuno di {1}",
+    "not in {0}": "non in {0}",
+    "in the answer": "nella risposta",
+    "not in the answer": "non nella risposta",
+    "Outside {0}": "Fuori da {0}",
+    "In {0}, not in {1}": "In {0}, non in {1}",
+    "no elements": "nessun elemento",
+    "part of the answer": "parte della risposta",
+    "not part of the answer": "fuori dalla risposta",
+    "Tap a row of the table or a region: they light together.": "Tocca una riga della tabella o una regione: si illuminano insieme.",
+    "{0}: the minterms {1}": "{0}: i mintermini {1}",
+    "in {0}": "in {0}",
+    "Tap a term of the answer or a cell: the frame, the term and the minterms light together.": "Tocca un termine della risposta o una cella: la cornice, il termine e i mintermini si illuminano insieme.",
+    "A tap on a state lights its row of the table (and a row its state).": "Toccando uno stato si illumina la sua riga della tabella (e una riga, il suo stato).",
     // 2.0.0, the review of 12-06 (4): sets and logic in the input field
     "A set (for a vector, [ ])": "Un insieme (per un vettore, [ ])",
     "Always true (a tautology)": "Sempre vero (una tautologia)",

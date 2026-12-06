@@ -1,6 +1,25 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // 2.0.0: a region inside all its sets
+    "Inside {0}": "À l’intérieur de {0}",
+    // 2.0.0, the review of 12-06 (11:50): the pictures linked to the calculation
+    "Tap an element, a region or a part of the answer: they light together.": "Touchez un élément, une région ou une partie de la réponse : ils s’allument ensemble.",
+    "{0}: in {1}": "{0} : dans {1}",
+    "{0}: in none of {1}": "{0} : dans aucun de {1}",
+    "not in {0}": "pas dans {0}",
+    "in the answer": "dans la réponse",
+    "not in the answer": "pas dans la réponse",
+    "Outside {0}": "En dehors de {0}",
+    "In {0}, not in {1}": "Dans {0}, pas dans {1}",
+    "no elements": "aucun élément",
+    "part of the answer": "partie de la réponse",
+    "not part of the answer": "hors de la réponse",
+    "Tap a row of the table or a region: they light together.": "Touchez une ligne du tableau ou une région : elles s’allument ensemble.",
+    "{0}: the minterms {1}": "{0} : les mintermes {1}",
+    "in {0}": "dans {0}",
+    "Tap a term of the answer or a cell: the frame, the term and the minterms light together.": "Touchez un terme de la réponse ou une case : le cadre, le terme et les mintermes s’allument ensemble.",
+    "A tap on a state lights its row of the table (and a row its state).": "Toucher un état allume sa ligne du tableau (et une ligne, son état).",
     // 2.0.0, the review of 12-06 (4): sets and logic in the input field
     "A set (for a vector, [ ])": "Un ensemble (pour un vecteur, [ ])",
     "Always true (a tautology)": "Toujours vrai (une tautologie)",

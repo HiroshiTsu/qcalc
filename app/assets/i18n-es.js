@@ -13,6 +13,25 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.0.0: a region inside all its sets
+    "Inside {0}": "Dentro de {0}",
+    // 2.0.0, the review of 12-06 (11:50): the pictures linked to the calculation
+    "Tap an element, a region or a part of the answer: they light together.": "Toque un elemento, una región o una parte de la respuesta: se iluminan juntos.",
+    "{0}: in {1}": "{0}: en {1}",
+    "{0}: in none of {1}": "{0}: en ninguno de {1}",
+    "not in {0}": "no en {0}",
+    "in the answer": "en la respuesta",
+    "not in the answer": "no en la respuesta",
+    "Outside {0}": "Fuera de {0}",
+    "In {0}, not in {1}": "En {0}, no en {1}",
+    "no elements": "ningún elemento",
+    "part of the answer": "parte de la respuesta",
+    "not part of the answer": "fuera de la respuesta",
+    "Tap a row of the table or a region: they light together.": "Toque una fila de la tabla o una región: se iluminan juntas.",
+    "{0}: the minterms {1}": "{0}: los minitérminos {1}",
+    "in {0}": "en {0}",
+    "Tap a term of the answer or a cell: the frame, the term and the minterms light together.": "Toque un término de la respuesta o una celda: el marco, el término y los minitérminos se iluminan juntos.",
+    "A tap on a state lights its row of the table (and a row its state).": "Al tocar un estado se ilumina su fila de la tabla (y una fila, su estado).",
     // 2.0.0, the review of 12-06 (4): sets and logic in the input field
     "A set (for a vector, [ ])": "Un conjunto (para un vector, [ ])",
     "Always true (a tautology)": "Siempre verdadero (una tautología)",

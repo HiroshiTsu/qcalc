@@ -1,6 +1,25 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    // 2.0.0: a region inside all its sets
+    "Inside {0}": "Dentro de {0}",
+    // 2.0.0, the review of 12-06 (11:50): the pictures linked to the calculation
+    "Tap an element, a region or a part of the answer: they light together.": "Toque em um elemento, uma região ou uma parte da resposta: eles se acendem juntos.",
+    "{0}: in {1}": "{0}: em {1}",
+    "{0}: in none of {1}": "{0}: em nenhum de {1}",
+    "not in {0}": "não em {0}",
+    "in the answer": "na resposta",
+    "not in the answer": "não na resposta",
+    "Outside {0}": "Fora de {0}",
+    "In {0}, not in {1}": "Em {0}, não em {1}",
+    "no elements": "nenhum elemento",
+    "part of the answer": "parte da resposta",
+    "not part of the answer": "fora da resposta",
+    "Tap a row of the table or a region: they light together.": "Toque em uma linha da tabela ou em uma região: elas se acendem juntas.",
+    "{0}: the minterms {1}": "{0}: os mintermos {1}",
+    "in {0}": "em {0}",
+    "Tap a term of the answer or a cell: the frame, the term and the minterms light together.": "Toque em um termo da resposta ou em uma célula: o contorno, o termo e os mintermos se acendem juntos.",
+    "A tap on a state lights its row of the table (and a row its state).": "Tocar em um estado acende sua linha da tabela (e uma linha, seu estado).",
     // 2.0.0, the review of 12-06 (4): sets and logic in the input field
     "A set (for a vector, [ ])": "Um conjunto (para um vetor, [ ])",
     "Always true (a tautology)": "Sempre verdadeiro (uma tautologia)",

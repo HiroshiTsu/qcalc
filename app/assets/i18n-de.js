@@ -1,6 +1,25 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.0.0: a region inside all its sets
+    "Inside {0}": "Innerhalb von {0}",
+    // 2.0.0, the review of 12-06 (11:50): the pictures linked to the calculation
+    "Tap an element, a region or a part of the answer: they light together.": "Tippen Sie auf ein Element, einen Bereich oder einen Teil der Antwort: Was zusammengehört, leuchtet gemeinsam auf.",
+    "{0}: in {1}": "{0}: in {1}",
+    "{0}: in none of {1}": "{0}: in keiner von {1}",
+    "not in {0}": "nicht in {0}",
+    "in the answer": "in der Antwort",
+    "not in the answer": "nicht in der Antwort",
+    "Outside {0}": "Außerhalb von {0}",
+    "In {0}, not in {1}": "In {0}, nicht in {1}",
+    "no elements": "keine Elemente",
+    "part of the answer": "Teil der Antwort",
+    "not part of the answer": "nicht Teil der Antwort",
+    "Tap a row of the table or a region: they light together.": "Tippen Sie auf eine Zeile der Tabelle oder einen Bereich: Beide leuchten gemeinsam auf.",
+    "{0}: the minterms {1}": "{0}: die Minterme {1}",
+    "in {0}": "in {0}",
+    "Tap a term of the answer or a cell: the frame, the term and the minterms light together.": "Tippen Sie auf einen Term der Antwort oder eine Zelle: Rahmen, Term und Minterme leuchten gemeinsam auf.",
+    "A tap on a state lights its row of the table (and a row its state).": "Ein Tippen auf einen Zustand hebt seine Zeile der Tabelle hervor (und eine Zeile ihren Zustand).",
     // 2.0.0, the review of 12-06 (4): sets and logic in the input field
     "A set (for a vector, [ ])": "Eine Menge (für einen Vektor [ ])",
     "Always true (a tautology)": "Immer wahr (eine Tautologie)",

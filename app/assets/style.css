@@ -3037,3 +3037,25 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-mini-tt { display: inline-flex; flex-wrap: wrap; gap: 2px; max-width: 220px; }
 .it-mini-c { width: 12px; height: 12px; border: 1px solid var(--line); border-radius: 2px; background: var(--surface); }
 .it-mini-c.on { background: var(--accent); border-color: var(--accent); }
+/* (2.0.0, the review of 12-06, 11:50) the pictures and the calculation lit together: a tap on a part of the answer, an element, a region,
+   a row, a frame or a state lights what goes with it (in orange, apart from the blue of the answer and of a run) */
+:root { --pick: #c2410c; --pick-text: #ffffff; }
+:root.dark { --pick: #fb923c; --pick-text: #1a1206; }
+.it-pickable { cursor: pointer; }
+.it-venn .it-v-sel { fill: var(--pick); fill-opacity: .32; }
+.it-venn .it-v-c.on { stroke: var(--pick); stroke-width: 3.2; }
+.it-venn .it-v-n.on { fill: var(--pick); }
+.it-venn tspan.sel { fill: var(--pick); font-weight: 800; text-decoration: underline; }
+.it-el, .it-nm { cursor: pointer; border-radius: 3px; }
+.it-el.sel, .it-nm.sel { background: var(--pick); color: var(--pick-text); }
+.it-tbl tr.it-pick { cursor: pointer; }
+.it-tbl tr.sel td { box-shadow: inset 0 2px 0 var(--pick), inset 0 -2px 0 var(--pick); }
+.it-tbl tr.it-pick:focus-visible { outline: 2px solid var(--pick); outline-offset: -2px; }
+.it-kmap .it-k-c.lit { fill: var(--pick); fill-opacity: .24; }
+.it-kmap .it-k-g.on { stroke-width: 4.5; }
+.it-kmap .it-k-g.dim { opacity: .25; }
+.it-term { cursor: pointer; border-radius: 3px; box-shadow: inset 0 -2px 0 var(--term, transparent); }
+.it-term.sel { background: var(--accent-soft); background: color-mix(in srgb, var(--term, var(--pick)) 24%, transparent); }
+.it-auto .it-a-q.sel .it-a-c { stroke: var(--pick); stroke-width: 4; }
+.it-v-info { min-height: 1.3em; color: var(--text); }
+.it-v-info:empty { display: none; }

@@ -45,6 +45,12 @@
   // a block of the answer: a title and its content
   function block(title, ...kids) { return el('section', { class: 'it-block' }, title ? el('h3', { class: 'it-h', text: title }) : null, ...kids); }
   // a part that can be opened (the steps, the code)
+  // the rows of a table that answer a tap (and Enter): onPick(i); the function returned marks one row (null: none), scrolled into sight
+  function rowPick(tw, onPick) {
+    const trs = Array.from(tw.querySelectorAll('tbody tr'));
+    trs.forEach((tr, i) => { tr.classList.add('it-pick'); tr.tabIndex = 0; tr.addEventListener('click', () => onPick(i)); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(i); } }); });
+    return (i, scroll) => { trs.forEach((tr, k) => tr.classList.toggle('sel', k === i)); if (scroll && trs[i]) trs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
+  }
   function fold(title, open, ...kids) { const d = el('details', { class: 'it-fold' }, el('summary', { text: title }), ...kids); if (open) d.open = true; return d; }
   function table(head, rows, o) {
     o = o || {};
@@ -344,7 +350,8 @@
     const S = { or: ' ∪ ', and: ' ∩ ', diff: ' − ', xor: ' Δ ', prod: ' × ' };
     const span = (...k) => el('span', {}, ...k);
     switch (n.op) {
-      case 'name': case 'el': case 'lit': return document.createTextNode(setShow(n));
+      case 'name': return el('span', { class: 'it-nm', 'data-n': n.v, text: setShow(n) });
+      case 'el': case 'lit': return document.createTextNode(setShow(n));
       case 'c': if (exam()) return el('span', { class: 'it-ov' }, setDom(n.a)); return span(n.a.op === 'name' || n.a.op === 'lit' ? setDom(n.a) : span('(', setDom(n.a), ')'), 'ᶜ');
       case 'card': return span('|', setDom(n.a), '|');
       case 'pow': return span('P(', setDom(n.a), ')');
@@ -378,10 +385,89 @@
     }
   }
   // the Venn diagram of 2 or 3 sets: the elements in their regions, the regions of the answer filled
+  // the places of a Venn diagram of 2 or 3 circles; a region (inside the circles of its mask, outside the others) made by clipping
+  function vennGeo(n) { return n === 3 ? { W: 320, H: 250, C: [[120, 100], [200, 100], [160, 165]], R: 66, NP: [[62, 38], [258, 38], [160, 245]] } : { W: 320, H: 200, C: [[125, 100], [195, 100]], R: 70, NP: [[62, 36], [258, 36]] }; }
+  function vennClips(defsEl, g, id, n) { for (let k = 0; k < n; k++) { const [cx, cy] = g.C[k]; defsEl.append(svg('clipPath', { id: id + 'c' + k }, svg('circle', { cx, cy, r: g.R }))); defsEl.append(svg('mask', { id: id + 'm' + k }, svg('rect', { x: 0, y: 0, width: g.W, height: g.H, fill: 'white' }), svg('circle', { cx, cy, r: g.R, fill: 'black' }))); } }
+  function vennRegion(g, id, n, mask, cls) {
+    let node = svg('rect', { x: 4, y: 4, width: g.W - 8, height: g.H - 8, rx: 6, class: cls });
+    for (let k = 0; k < n; k++) { const gg = svg('g', mask >> k & 1 ? { 'clip-path': 'url(#' + id + 'c' + k + ')' } : { mask: 'url(#' + id + 'm' + k + ')' }); gg.append(node); node = gg; }
+    return node;
+  }
+  // (the review of 12-06, 11:50: the pictures linked to the calculation) a Venn diagram that answers a tap: on an element (onPick({ k })) or
+  // in a region (onPick({ mask })); s.light({ mask, region, k, ks, circle } or null) lights it from the outside: the region, the circles of
+  // the sets (an element: the sets it is in), the elements
+  function vennPickable(s, g, id, n, onPick) {
+    s.classList.add('it-pickable');
+    const selG = svg('g', { class: 'it-v-selg', 'pointer-events': 'none' });
+    s.insertBefore(selG, s.querySelector('.it-v-c'));
+    const circles = Array.from(s.querySelectorAll('.it-v-c')), labels = Array.from(s.querySelectorAll('.it-v-n')).slice(0, n);
+    s.light = (w) => {
+      selG.textContent = '';
+      for (const t of s.querySelectorAll('tspan.sel')) t.classList.remove('sel');
+      circles.forEach((c, k) => { const on = !!w && (w.circle !== undefined ? w.circle === k : w.mask !== undefined && (w.mask >> k & 1) === 1); c.classList.toggle('on', on); if (labels[k]) labels[k].classList.toggle('on', on); });
+      if (!w) return;
+      if (w.region) selG.append(vennRegion(g, id, n, w.mask, 'it-v-sel'));
+      const ks = new Set(w.ks || (w.k !== undefined ? [w.k] : []));
+      if (ks.size) for (const t of s.querySelectorAll('tspan[data-k]')) if (ks.has(t.dataset.k)) t.classList.add('sel');
+    };
+    s.addEventListener('click', (ev) => {
+      const t = ev.target.closest && ev.target.closest('tspan[data-k]');
+      if (t) { onPick({ k: t.dataset.k }); return; }
+      const m = s.getScreenCTM();
+      if (!m) return;
+      const pt = s.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const q = pt.matrixTransform(m.inverse());
+      if (q.x < 4 || q.y < 4 || q.x > g.W - 4 || q.y > g.H - 4) return;
+      let mask = 0;
+      for (let k = 0; k < n; k++) if (Math.hypot(q.x - g.C[k][0], q.y - g.C[k][1]) <= g.R) mask |= 1 << k;
+      onPick({ mask });
+    });
+  }
+  // the sets tool: the diagram, the answer and the names in the expression lit together
+  function setLink(pic, info, vn, D, tree, v, chips, exDom) {
+    const n = vn.length, uni = setUniverse(D.defs), all = sortElems(Array.from(uni.u.set.values()));
+    const maskOf = (k) => vn.reduce((m, nm, i) => m | (D.defs.get(nm).set.has(k) ? 1 << i : 0), 0);
+    const byK = new Map(all.map((e) => [e.k, e]));
+    const inRes = (k) => isSet(v) && v.set.has(k);
+    const jn = (xs) => xs.join(T(', ', '、'));
+    const where = (mask) => { const ins = vn.filter((x, i) => mask >> i & 1), outs = vn.filter((x, i) => !(mask >> i & 1)); return { ins, outs }; };
+    const pw = tree && setPointwise(tree, vn);
+    const lightChips = (ks) => { for (const [k, c] of chips) c.classList.toggle('sel', ks.has(k)); };
+    const nms = !exDom.querySelectorAll ? [] : exDom.matches('.it-nm') ? [exDom] : Array.from(exDom.querySelectorAll('.it-nm'));
+    const pick = (w) => {
+      for (const x of nms) x.classList.toggle('sel', w.name !== undefined && x.dataset.n === w.name);
+      if (w.k !== undefined) {
+        const e = byK.get(w.k) || (isSet(v) && v.set.get(w.k));
+        if (!e) return;
+        const mask = maskOf(w.k), { ins, outs } = where(mask);
+        pic.light({ mask, k: w.k }); lightChips(new Set([w.k]));
+        info.textContent = (ins.length ? TF('{0}: in {1}', '{0}：{1} に入る', e.t, jn(ins)) + (outs.length ? T('; ', '。') + TF('not in {0}', '{0} には入らない', jn(outs)) : '') : TF('{0}: in none of {1}', '{0}：{1} のどれにも入らない', e.t, jn(vn))) +
+          ' · ' + (inRes(w.k) ? T('in the answer', '答えに入る') : T('not in the answer', '答えには入らない'));
+        return;
+      }
+      if (w.mask !== undefined) {
+        const list = all.filter((e) => maskOf(e.k) === w.mask), { ins, outs } = where(w.mask);
+        pic.light({ mask: w.mask, region: true, ks: list.map((e) => e.k) }); lightChips(new Set(list.map((e) => e.k).filter(inRes)));
+        const place = !ins.length ? TF('Outside {0}', '{0} の外', jn(outs)) : !outs.length ? TF('Inside {0}', '{0} のすべての中', jn(ins)) : TF('In {0}, not in {1}', '{0} の中で {1} の外', jn(ins), jn(outs));
+        const els = list.length ? list.slice(0, 20).map((e) => e.t).join(', ') + (list.length > 20 ? ', …' : '') : T('no elements', '要素なし');
+        info.textContent = place + ': ' + els + (pw ? ' · ' + (setRegion(tree, vn, w.mask) ? T('part of the answer', '答えの部分') : T('not part of the answer', '答えの外')) : '');
+        return;
+      }
+      if (w.name !== undefined) {
+        const i = vn.indexOf(w.name);
+        const set = D.defs.get(w.name);
+        if (!set) return;
+        const ks = Array.from(set.set.keys());
+        pic.light(i >= 0 ? { circle: i, ks } : { ks }); lightChips(new Set(ks.filter(inRes)));
+        info.textContent = w.name + ' = ' + setText(set);
+      }
+    };
+    vennPickable(pic, pic._geo, pic._id, n, pick);
+    for (const [k, c] of chips) { c.addEventListener('click', () => pick({ k })); }
+    for (const x of nms) x.addEventListener('click', () => pick({ name: x.dataset.n }));
+  }
   function venn(names, defs, tree, result) {
-    const W = 320, H = names.length === 3 ? 250 : 200;
-    const C = names.length === 3 ? [[120, 100], [200, 100], [160, 165]] : [[125, 100], [195, 100]];
-    const R = names.length === 3 ? 66 : 70;
+    const g = vennGeo(names.length), { W, H, C, R } = g;
     const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'it-venn', role: 'img', 'aria-label': T('Venn diagram', 'ベン図') });
     const defsEl = svg('defs');
     s.append(defsEl);
@@ -389,22 +475,13 @@
     const pw = tree && setPointwise(tree, names);
     // the regions filled: an image of each region made by clipping (a region: inside the sets of its mask, outside the others)
     const id = 'v' + Math.random().toString(36).slice(2, 8);
-    names.forEach((nm, k) => { defsEl.append(svg('clipPath', { id: id + 'c' + k }, svg('circle', { cx: C[k][0], cy: C[k][1], r: R }))); defsEl.append(svg('mask', { id: id + 'm' + k }, svg('rect', { x: 0, y: 0, width: W, height: H, fill: 'white' }), svg('circle', { cx: C[k][0], cy: C[k][1], r: R, fill: 'black' }))); });
+    s._geo = g; s._id = id;
+    vennClips(defsEl, g, id, names.length);
     s.append(svg('rect', { x: 4, y: 4, width: W - 8, height: H - 8, rx: 6, class: 'it-v-u' }));
-    if (pw) {
-      for (let mask = 0; mask < 1 << names.length; mask++) {
-        if (!setRegion(tree, names, mask)) continue;
-        let node = svg('rect', { x: 4, y: 4, width: W - 8, height: H - 8, rx: 6, class: 'it-v-fill' });
-        names.forEach((nm, k) => {
-          const g = svg('g', mask >> k & 1 ? { 'clip-path': 'url(#' + id + 'c' + k + ')' } : { mask: 'url(#' + id + 'm' + k + ')' });
-          g.append(node); node = g;
-        });
-        s.append(node);
-      }
-    }
+    if (pw) for (let mask = 0; mask < 1 << names.length; mask++) if (setRegion(tree, names, mask)) s.append(vennRegion(g, id, names.length, mask, 'it-v-fill'));
     names.forEach((nm, k) => s.append(svg('circle', { cx: C[k][0], cy: C[k][1], r: R, class: 'it-v-c' })));
     // the names
-    const NP = names.length === 3 ? [[62, 38], [258, 38], [160, 245]] : [[62, 36], [258, 36]];
+    const NP = g.NP;
     names.forEach((nm, k) => s.append(svg('text', { x: NP[k][0], y: NP[k][1], class: 'it-v-n', 'text-anchor': 'middle' }, nm)));
     s.append(svg('text', { x: 14, y: 22, class: 'it-v-n' }, 'U'));
     // the elements: the place of each region
@@ -427,7 +504,7 @@
       for (let k = 0; k < shown.length; k += 3) lines.push(shown.slice(k, k + 3));
       lines.forEach((ln, li) => {
         const t = svg('text', { x, y: y - (lines.length - 1) * 7 + li * 14, 'text-anchor': mask === 0 && names.length === 3 ? 'end' : 'middle', class: 'it-v-e' });
-        ln.forEach((e, k) => { t.append(svg('tspan', { class: inRes(e) ? 'it-v-on' : '' }, (k ? ' ' : '') + clipT(e.t, 6))); });
+        ln.forEach((e, k) => { if (k) t.append(' '); t.append(svg('tspan', { class: inRes(e) ? 'it-v-on' : '', 'data-k': e.k }, clipT(e.t, 6))); });
         s.append(t);
       });
       if (more > 0) s.append(svg('text', { x, y: y + lines.length * 7 + 6, 'text-anchor': 'middle', class: 'it-v-more' }, '+' + more));
@@ -557,13 +634,28 @@
           tree = setParse(inEx.value);
           v = setEval(tree, D.defs, steps);
         } catch (e) { msg.textContent = errText(e); return; }
-        out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, setDom(tree)), el('span', { class: 'it-ans-eq', text: ' = ' }), el('span', { class: 'it-ans-v', text: setText(v) }))),
+        // the answer: each element a part that lights the diagram (up to 300 elements)
+        const chips = new Map();
+        const ansV = el('span', { class: 'it-ans-v' });
+        const arr = isSet(v) ? (v.ordered ? Array.from(v.set.values()) : sortElems(Array.from(v.set.values()))) : null;
+        if (arr && arr.length && arr.length <= 300) {
+          ansV.append('{');
+          arr.forEach((e, i) => { if (i) ansV.append(', '); const c = el('span', { class: 'it-el', 'data-k': e.k, text: e.t }); chips.set(e.k, c); ansV.append(c); });
+          ansV.append('}');
+        } else ansV.textContent = setText(v);
+        const exDom = setDom(tree);
+        out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, exDom), el('span', { class: 'it-ans-eq', text: ' = ' }), ansV)),
           answerBar({ tool: 'sets', input: () => inEx.value.trim() + '  (' + oneLine(inDefs.value) + ')', text: () => inEx.value.trim() + ' = ' + setText(v), answer: () => setText(v), state: () => ({ defs: inDefs.value, ex: inEx.value }), title: T('Sets', '集合') }));
         if (isSet(v)) out.append(el('div', { class: 'it-note', text: TF('{0} elements', '要素の数：{0}', v.set.size) }));
         if (setUniverse(D.defs).made && JSON.stringify(tree).indexOf('"c"') >= 0) out.append(el('div', { class: 'it-note', text: T('There is no U: the complement is taken in the union of the sets above', 'U がないので、補集合は上の集合すべての和集合の中で考えました') }));
         const names = setNames(tree).filter((n) => n !== 'U');
-        if (names.length >= 2 && names.length <= 3) out.append(block(T('Venn diagram', 'ベン図'), venn(names, D.defs, tree, v), el('div', { class: 'it-note', text: setPointwise(tree, names) ? T('Filled: the answer. The elements of the answer are in bold.', '塗った部分が答え。答えの要素は太字です。') : T('The elements of the answer are in bold.', '答えの要素は太字です。') })));
-        else if (names.length === 1) { const other = D.order.find((n) => n !== names[0] && n !== 'U'); if (other) out.append(block(T('Venn diagram', 'ベン図'), venn([names[0], other], D.defs, tree, v), el('div', { class: 'it-note', text: T('Filled: the answer. The elements of the answer are in bold.', '塗った部分が答え。答えの要素は太字です。') }))); }
+        const other = names.length === 1 ? D.order.find((n) => n !== names[0] && n !== 'U') : null;
+        const vn = names.length >= 2 && names.length <= 3 ? names : other ? [names[0], other] : null;
+        if (vn) {
+          const pic = venn(vn, D.defs, tree, v), info = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
+          out.append(block(T('Venn diagram', 'ベン図'), pic, info, el('div', { class: 'it-note', text: (setPointwise(tree, vn) ? T('Filled: the answer. The elements of the answer are in bold.', '塗った部分が答え。答えの要素は太字です。') : T('The elements of the answer are in bold.', '答えの要素は太字です。')) + ' ' + T('Tap an element, a region or a part of the answer: they light together.', '要素・領域・答えの部分をタップすると、対応するところが一緒に光ります。') })));
+          setLink(pic, info, vn, D, tree, v, chips, exDom);
+        }
         if (steps.length > 1) out.append(fold(T('Step by step', '途中の計算'), false, table([T('Part', '部分'), T('Value', '値')], steps.map(([t, x]) => [t, setText(x)]))));
         out.append(fold(T('As code (Python, JavaScript, Java, C, Verilog)', 'コードで書く（Python・JavaScript・Java・C・Verilog）'), false, codeBlock(setCode(tree, D.defs, D.order))));
       }, 200);
@@ -719,7 +811,14 @@
     }
   }
   // as a node: a line over a negation in the signs of the IT exams (over the whole part)
+  // (marks: a Map of the parts to wrap in a span with data-term, the terms of an answer that light the K-map)
+  let DOM_MARKS = null;
   function logDom(n, parent, side) {
+    const r = logDom0(n, parent, side), k = DOM_MARKS && DOM_MARKS.get(n);
+    return k === undefined || !DOM_MARKS ? r : el('span', { class: 'it-term', 'data-term': String(k) }, r);
+  }
+  function logDomMarked(tree, marks) { DOM_MARKS = marks; try { return logDom(tree); } finally { DOM_MARKS = null; } }
+  function logDom0(n, parent, side) {
     const span = (...k) => el('span', {}, ...k);
     switch (n.op) {
       case 'v': case 'k': case 'bits': return document.createTextNode(logShow(n));
@@ -833,10 +932,19 @@
         const head = tb.vars.map((v) => ({ text: v, class: 'num' })).concat(parts.map((n) => ({ text: logShow(n), class: 'num' })), [{ text: logShow(tree), class: 'num it-final' }]);
         const rows = tb.rows.map((r) => ({ cls: r.y ? 'on' : '', cells: tb.vars.map((v) => ({ text: v01(r.env[v]), class: 'num' })).concat(parts.map((n) => ({ text: v01(logEval(n, r.env)), class: 'num' })), [{ text: v01(r.y), class: 'num it-final' }]) }));
         const kindT = all ? T('Always true: a tautology (true in every row)', '恒真式（トートロジー）：どの行でも真') : none ? T('Always false: a contradiction (false in every row)', '恒偽式（矛盾）：どの行でも偽') : TF('True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length);
-        out.append(block(T('Truth table', '真理値表'), table(head, rows, { cls: 'it-truth' }), el('div', { class: 'it-note', text: T('1: true, 0: false. The rows where it is true are marked.', '1：真、0：偽。真になる行に色を付けています。') }),
+        const tw = table(head, rows, { cls: 'it-truth' });
+        out.append(block(T('Truth table', '真理値表'), tw, el('div', { class: 'it-note', text: T('1: true, 0: false. The rows where it is true are marked.', '1：真、0：偽。真になる行に色を付けています。') }),
           answerBar({ tool: 'logic', input: () => inEx.value.trim(), text: () => inEx.value.trim() + ': ' + kindT, answer: () => kindT, state: () => ({ ex: inEx.value, arg: inArg.value }), title: T('Truth table', '真理値表'),
             table: () => ({ head: head.map((h) => h.text), rows: rows.map((r) => r.cells.map((c) => c.text)), title: inEx.value.trim(), name: 'truth-table' }) })));
-        if (tb.vars.length >= 2 && tb.vars.length <= 3) out.append(block(T('Truth set', '真理集合'), logVenn(tree, tb.vars), el('div', { class: 'it-note', text: T('Each circle: where the variable is true. Filled: where the expression is true.', '円はその変数が真になるところ。塗った部分が式が真になるところです。') })));
+        if (tb.vars.length >= 2 && tb.vars.length <= 3) {
+          // (the review of 12-06, 11:50) a row of the truth table and its region of the truth set lit together
+          const lv = logVenn(tree, tb.vars), info = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
+          out.append(block(T('Truth set', '真理集合'), lv, info, el('div', { class: 'it-note', text: T('Each circle: where the variable is true. Filled: where the expression is true.', '円はその変数が真になるところ。塗った部分が式が真になるところです。') + ' ' + T('Tap a row of the table or a region: they light together.', '表の行か領域をタップすると、一緒に光ります。') })));
+          const maskOfRow = (r) => tb.vars.reduce((m, x, k) => m | (r.env[x] ? 1 << k : 0), 0);
+          const say = (i) => { const r = tb.rows[i]; info.textContent = tb.vars.map((x) => x + ' = ' + v01(r.env[x])).join(', ') + ' → ' + (r.y ? T('true', '真') : T('false', '偽')); };
+          const lightRow = rowPick(tw, (i) => { lightRow(i); lv.light({ mask: maskOfRow(tb.rows[i]), region: true }); say(i); });
+          vennPickable(lv, lv._geo, lv._id, tb.vars.length, (w) => { if (w.mask === undefined) return; const i = tb.rows.findIndex((r) => maskOfRow(r) === w.mask); lv.light({ mask: w.mask, region: true }); lightRow(i, true); say(i); });
+        }
         if (tree.op === 'imp') {
           const P = tree.a, Q = tree.b, N = (x) => ({ op: 'not', a: x });
           const forms = [[T('The converse', '逆'), { op: 'imp', a: Q, b: P }], [T('The inverse', '裏'), { op: 'imp', a: N(P), b: N(Q) }], [T('The contrapositive', '対偶'), { op: 'imp', a: N(Q), b: N(P) }]];
@@ -878,26 +986,21 @@
   // the truth set of 2 or 3 variables: the regions where the expression is true filled
   function logVenn(tree, vars) {
     const names = vars;
-    const W = 320, H = names.length === 3 ? 250 : 200;
-    const C = names.length === 3 ? [[120, 100], [200, 100], [160, 165]] : [[125, 100], [195, 100]];
-    const R = names.length === 3 ? 66 : 70;
+    const g = vennGeo(names.length), { W, H, C, R } = g;
     const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'it-venn', role: 'img', 'aria-label': T('Truth set', '真理集合') });
     const defsEl = svg('defs');
     s.append(defsEl);
     const id = 'l' + Math.random().toString(36).slice(2, 8);
-    names.forEach((nm, k) => { defsEl.append(svg('clipPath', { id: id + 'c' + k }, svg('circle', { cx: C[k][0], cy: C[k][1], r: R }))); defsEl.append(svg('mask', { id: id + 'm' + k }, svg('rect', { x: 0, y: 0, width: W, height: H, fill: 'white' }), svg('circle', { cx: C[k][0], cy: C[k][1], r: R, fill: 'black' }))); });
+    s._geo = g; s._id = id;
+    vennClips(defsEl, g, id, names.length);
     s.append(svg('rect', { x: 4, y: 4, width: W - 8, height: H - 8, rx: 6, class: 'it-v-u' }));
     for (let mask = 0; mask < 1 << names.length; mask++) {
       const env = {};
       names.forEach((v, k) => { env[v] = mask >> k & 1; });
-      if (!logEval(tree, env)) continue;
-      let node = svg('rect', { x: 4, y: 4, width: W - 8, height: H - 8, rx: 6, class: 'it-v-fill' });
-      names.forEach((nm, k) => { const g = svg('g', mask >> k & 1 ? { 'clip-path': 'url(#' + id + 'c' + k + ')' } : { mask: 'url(#' + id + 'm' + k + ')' }); g.append(node); node = g; });
-      s.append(node);
+      if (logEval(tree, env)) s.append(vennRegion(g, id, names.length, mask, 'it-v-fill'));
     }
     names.forEach((nm, k) => s.append(svg('circle', { cx: C[k][0], cy: C[k][1], r: R, class: 'it-v-c' })));
-    const NP = names.length === 3 ? [[62, 38], [258, 38], [160, 245]] : [[62, 36], [258, 36]];
-    names.forEach((nm, k) => s.append(svg('text', { x: NP[k][0], y: NP[k][1], class: 'it-v-n', 'text-anchor': 'middle' }, nm)));
+    names.forEach((nm, k) => s.append(svg('text', { x: g.NP[k][0], y: g.NP[k][1], class: 'it-v-n', 'text-anchor': 'middle' }, nm)));
     return s;
   }
   // ================================================================ 3. simplifying a logic expression
@@ -1038,7 +1141,7 @@
     for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
       const m = rowCode(i) << cb | colCode(j);
       const v = ones.indexOf(m) >= 0 ? '1' : dcs.indexOf(m) >= 0 ? '−' : '0';
-      s.append(svg('rect', { x: x0 + j * cell, y: y0 + i * cell, width: cell, height: cell, class: 'it-k-c' }));
+      s.append(svg('rect', { x: x0 + j * cell, y: y0 + i * cell, width: cell, height: cell, class: 'it-k-c', 'data-m': m }));
       s.append(svg('text', { x: x0 + j * cell + cell / 2, y: y0 + i * cell + cell / 2 + 6, class: 'it-k-v' + (v === '1' ? ' one' : ''), 'text-anchor': 'middle' }, v));
       s.append(svg('text', { x: x0 + j * cell + 4, y: y0 + i * cell + 11, class: 'it-k-m' }, String(m)));
     }
@@ -1050,10 +1153,49 @@
       const runs = (idx, N) => { const set = new Set(idx); const out = []; for (let i = 0; i < N; i++) if (set.has(i) && !set.has(i - 1)) { let e = i; while (set.has(e + 1)) e++; out.push([i, e]); } return out; };
       const pad = 3 + (k % 4) * 3;
       for (const [r0, r1] of runs(rows, R)) for (const [c0, c1] of runs(cols, C)) {
-        s.append(svg('rect', { x: x0 + c0 * cell + pad, y: y0 + r0 * cell + pad, width: (c1 - c0 + 1) * cell - 2 * pad, height: (r1 - r0 + 1) * cell - 2 * pad, rx: 10, class: 'it-k-g', stroke: COLS[k % COLS.length] }));
+        s.append(svg('rect', { x: x0 + c0 * cell + pad, y: y0 + r0 * cell + pad, width: (c1 - c0 + 1) * cell - 2 * pad, height: (r1 - r0 + 1) * cell - 2 * pad, rx: 10, class: 'it-k-g', stroke: COLS[k % COLS.length], 'data-term': k }));
       }
     });
+    s._km = { x0, y0, cell, R, C, cellAt: (i, j) => rowCode(i) << cb | colCode(j), cols: COLS };
     return s;
+  }
+  // the Karnaugh map linked to the answer: a term of the smallest sum lights its frame and its cells; a cell lights the frames (and terms)
+  // that cover it (a second tap on the same cell: one frame after another)
+  function kmapLink(km, info, sopDom, Q, terms, vars, n, ones, dcs) {
+    const tEls = !sopDom.querySelectorAll ? [] : sopDom.matches('.it-term') ? [sopDom] : Array.from(sopDom.querySelectorAll('.it-term'));
+    const covers = (p, m) => (m & ~p.m) === p.b;
+    const frames = Array.from(km.querySelectorAll('.it-k-g')), cells = Array.from(km.querySelectorAll('.it-k-c'));
+    km.classList.add('it-pickable');
+    const light = (ks, ms) => {
+      frames.forEach((f) => { const on = ks.has(Number(f.dataset.term)); f.classList.toggle('on', on); f.classList.toggle('dim', ks.size > 0 && !on); });
+      cells.forEach((c) => c.classList.toggle('lit', ms.has(Number(c.dataset.m))));
+      tEls.forEach((t) => { const k = Number(t.dataset.term); t.classList.toggle('sel', ks.has(k)); t.style.setProperty('--term', km._km.cols[k % km._km.cols.length]); });
+    };
+    const termInfo = (k) => {
+      const p = Q.cover[k], all = Array.from({ length: 1 << n }, (x, m) => m).filter((m) => covers(p, m));
+      const o1 = all.filter((m) => ones.indexOf(m) >= 0), od = all.filter((m) => dcs.indexOf(m) >= 0);
+      return { ms: new Set(all), text: TF('{0}: the minterms {1}', '{0}：最小項 {1}', logShow(terms[k]), o1.join(', ')) + (od.length ? ' + d(' + od.join(', ') + ')' : '') };
+    };
+    let lastM = -1, turn = 0;
+    const pick = (w) => {
+      if (w.term !== undefined) { const ti = termInfo(w.term); light(new Set([w.term]), ti.ms); info.textContent = ti.text; lastM = -1; return; }
+      const m = w.m, by = Q.cover.map((p, k) => (covers(p, m) ? k : -1)).filter((k) => k >= 0);
+      turn = m === lastM && by.length > 1 ? (turn + 1) % (by.length + 1) : 0; lastM = m;
+      const ks = turn === 0 ? by : [by[turn - 1]];
+      const ms = new Set([m]); for (const k of ks) for (const x of termInfo(k).ms) ms.add(x);
+      light(new Set(ks), ms);
+      const v = ones.indexOf(m) >= 0 ? '1' : dcs.indexOf(m) >= 0 ? '−' : '0';
+      info.textContent = 'm' + m + ' (' + vars.map((x, k) => x + '=' + (m >> (n - 1 - k) & 1)).join(', ') + '): ' + v + (ks.length ? ' · ' + TF('in {0}', '{0} に入る', ks.map((k) => logShow(terms[k])).join(T(', ', '、'))) : '');
+    };
+    km.addEventListener('click', (ev) => {
+      const M = km.getScreenCTM(); if (!M) return;
+      const pt = km.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const q = pt.matrixTransform(M.inverse()), g = km._km;
+      const j = Math.floor((q.x - g.x0) / g.cell), i = Math.floor((q.y - g.y0) / g.cell);
+      if (i < 0 || j < 0 || i >= g.R || j >= g.C) return;
+      pick({ m: g.cellAt(i, j) });
+    });
+    tEls.forEach((t) => { t.addEventListener('click', () => pick({ term: Number(t.dataset.term) })); t.style.setProperty('--term', km._km.cols[Number(t.dataset.term) % km._km.cols.length]); });
   }
   window.QIT._.simp = { qm, impTree, sumTree, mintermsOf, simpSteps };
   tools.simplify = function (arg) {
@@ -1093,13 +1235,15 @@
         } catch (e) { msg.textContent = errText(e); return; }
         const zeros = Array.from({ length: 1 << n }, (x, i) => i).filter((x) => ones.indexOf(x) < 0 && dcs.indexOf(x) < 0);
         const Q = qm(n, ones, dcs), Z = qm(n, zeros, dcs);
-        const sop = sumTree(Q.cover.map((p) => impTree(p, vars, n))), pos = prodTree(Z.cover.map((p) => clauseTree(p, vars, n)));
+        const terms = Q.cover.map((p) => impTree(p, vars, n));
+        const sop = sumTree(terms), pos = prodTree(Z.cover.map((p) => clauseTree(p, vars, n)));
         const truth = (t) => Array.from({ length: 1 << n }, (x, m) => { const env = {}; vars.forEach((v, k) => { env[v] = m >> (n - 1 - k) & 1; }); return logEval(t, env); });
         const want = Array.from({ length: 1 << n }, (x, m) => (ones.indexOf(m) >= 0 ? 1 : 0));
         const agree = (t) => truth(t).every((y, m) => dcs.indexOf(m) >= 0 || y === want[m]);
         const okS = agree(sop), okP = agree(pos);
         const check = (ok) => el('span', { class: ok ? 'it-ok' : 'it-bad', text: ok ? ' ✓' : ' ✗' });
-        out.append(block(T('Smallest sum of products', '最小の積和形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, logDom(sop)), check(okS)),
+        const sopDom = n >= 2 && n <= 4 ? logDomMarked(sop, new Map(terms.map((t, k) => [t, k]))) : logDom(sop);
+        out.append(block(T('Smallest sum of products', '最小の積和形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, sopDom), check(okS)),
           el('div', { class: 'it-note', text: TF('{0} terms, {1} letters', '項 {0} 個、文字 {1} 個', Q.cover.length, Q.cover.reduce((s0, p) => s0 + Q.lits(p), 0)) + ' · ' + (Q.exact ? T('the smallest, by an exact search', '全探索で最小を確認') : T('found by a long search (stopped at its limit)', '探索の上限で止めた結果')) + ' · ' + T('checked on every row', '全行で確認') })));
         out.append(block(T('Smallest product of sums', '最小の和積形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, logDom(pos)), check(okP))));
         out.children[0].append(answerBar({ tool: 'simplify', input: () => inEx.value.trim() + (mintermsOf(inEx.value) ? '  (' + vars.join(', ') + ')' : ''), text: () => logShow(sop), state: () => ({ ex: inEx.value, vars: inV.value }), title: T('Simplified', '簡略化'),
@@ -1107,7 +1251,12 @@
         out.append(block(T('Canonical forms', '標準形'), table(null, [
           [T('Sum of minterms', '主加法標準形（積和標準形）'), 'Σm(' + ones.join(', ') + ')' + (dcs.length ? ' + d(' + dcs.join(', ') + ')' : '')],
           [T('Product of maxterms', '主乗法標準形（和積標準形）'), 'ΠM(' + zeros.join(', ') + ')' + (dcs.length ? ' + d(' + dcs.join(', ') + ')' : '')]])));
-        if (n >= 2 && n <= 4) out.append(block(T('Karnaugh map', 'カルノー図'), karnaugh(n, vars, ones, dcs, Q.cover), el('div', { class: 'it-note', text: T('Rows and columns in Gray code (one bit changes at a time); each frame is a term of the smallest sum; the small number is the minterm.', '行と列はグレイコードの順（隣どうし 1 ビットだけ違う）。枠が最小の積和形の 1 つの項。小さい数字は最小項の番号です。') })));
+        if (n >= 2 && n <= 4) {
+          // (the review of 12-06, 11:50) a frame of the map, its term in the answer and its minterms lit together
+          const km = karnaugh(n, vars, ones, dcs, Q.cover), info = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
+          out.append(block(T('Karnaugh map', 'カルノー図'), km, info, el('div', { class: 'it-note', text: T('Rows and columns in Gray code (one bit changes at a time); each frame is a term of the smallest sum; the small number is the minterm.', '行と列はグレイコードの順（隣どうし 1 ビットだけ違う）。枠が最小の積和形の 1 つの項。小さい数字は最小項の番号です。') + ' ' + T('Tap a term of the answer or a cell: the frame, the term and the minterms light together.', '答えの項かマスをタップすると、枠・項・最小項が一緒に光ります。') })));
+          kmapLink(km, info, sopDom, Q, terms, vars, n, ones, dcs);
+        }
         // the steps of algebra, each checked on the table
         const st = simpSteps(n, vars, ones, Q.cover);
         if (st.length > 1) out.append(fold(T('Steps with the names of the laws', '法則の名前つきの途中式'), true, ...st.map((l) => el('div', { class: 'it-step' }, el('div', { class: 'it-why', text: l.why }), el('div', { class: 'it-sx' }, logDom(l.tree), check(agree(l.tree)))))));
@@ -1447,7 +1596,7 @@
     s.append(svg('path', { d: `M${qx - r - 26},${qy} L${qx - r - 2},${qy}`, class: 'it-a-e it-a-start', 'marker-end': 'url(#it-arr)' }));
     for (const q of A0.K) {
       const [x, y] = pos.get(q);
-      const gq = svg('g', { class: 'it-a-q' + (on && on.has(q) ? ' on' : ''), 'data-q': q, tabindex: '0' });
+      const gq = svg('g', { class: 'it-a-q' + (on && on.has(q) ? ' on' : '') + (o.sel === q ? ' sel' : ''), 'data-q': q, tabindex: '0' });
       gq.append(svg('circle', { cx: x, cy: y, r, class: 'it-a-c' }));
       if (A0.F.has(q)) gq.append(svg('circle', { cx: x, cy: y, r: r - 4, class: 'it-a-c2' }));
       // (a Moore machine: the output of the state under its name, A/0)
@@ -1458,14 +1607,21 @@
       gq.append(svg('title', {}, q));
       s.append(gq);
     }
-    // moving a state with a finger
+    s._onTap = o.onTap || null;
+    // moving a state with a finger; a tap without moving (or Enter) picks the state (o.onTap: its row of the table lit)
     if (!s0) {
-      let drag = null;
+      let drag = null, from = null, moved = false;
       const pt = (e) => { const b = s.getBoundingClientRect(); return [(e.clientX - b.left) * s._W / b.width, s._y0 + (e.clientY - b.top) * s._H / b.height]; };
-      s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-a-q'); if (!gq) return; drag = gq.dataset.q; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
-      s.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = pt(e), R0 = s._r; s._pos.set(drag, [Math.max(R0 + 2, Math.min(s._W - R0 - 2, x)), Math.max(R0 + 40, Math.min(s._Hbase - R0 - 2, y))]); s._redraw(); });
-      s.addEventListener('pointerup', () => { drag = null; });
+      s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-a-q'); if (!gq) return; drag = gq.dataset.q; from = [e.clientX, e.clientY]; moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+      s.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return;
+        moved = true;
+        const [x, y] = pt(e), R0 = s._r; s._pos.set(drag, [Math.max(R0 + 2, Math.min(s._W - R0 - 2, x)), Math.max(R0 + 40, Math.min(s._Hbase - R0 - 2, y))]); s._redraw();
+      });
+      s.addEventListener('pointerup', () => { const q = drag; drag = null; if (q !== null && !moved && s._onTap) s._onTap(q); });
       s.addEventListener('pointercancel', () => { drag = null; });
+      s.addEventListener('keydown', (e) => { const gq = e.target.closest && e.target.closest('.it-a-q'); if (gq && (e.key === 'Enter' || e.key === ' ') && s._onTap) { e.preventDefault(); s._onTap(gq.dataset.q); } });
     }
     return s;
   }
@@ -1550,17 +1706,21 @@
     const wrap = el('div', { class: 'it-autoview' });
     const def = autoDef(A0);
     const pos = p.autoPos || (p.autoPos = new Map());
-    let on = null, pic = null, lit = new Set();
+    let on = null, pic = null, lit = new Set(), sel = null, lightRow = () => {};
     const dia = el('div', { class: 'it-dia' });
     const big = A0.K.length > DIA_MAXQ;
-    const draw = () => { if (big) return; pic = autoDiagram(A0, pos, on, draw, pic, { layout: o.layout, lit }); if (!pic.parentNode) dia.append(pic); };
+    // (the review of 12-06, 11:50) a state of the diagram and its row of the transition table lit together
+    const pickQ = (q, fromDia) => { sel = sel === q ? null : q; draw(); const i = A0.K.indexOf(sel); if (fromDia && sel !== null) tFold.open = true; lightRow(i < 0 ? null : i, fromDia); };
+    const draw = () => { if (big) return; pic = autoDiagram(A0, pos, on, draw, pic, { layout: o.layout, lit, sel, onTap: (q) => pickQ(q, true) }); if (!pic.parentNode) dia.append(pic); };
     if (big) dia.append(el('div', { class: 'it-note', text: TF('The diagram is drawn for up to {0} states; the table has them all.', '状態遷移図は状態 {0} 個までです。表にはすべてあります。', DIA_MAXQ) }));
-    draw();
     // (the empty cells of the table in red: the check of the specification)
     const dRows = def.rows.map((r) => r.map((c, i) => (i > 0 && c === '−' ? { text: '−', class: 'it-miss', title: T('No transition', '遷移なし') } : c)));
+    const tw = table(def.head, dRows), tFold = fold(T('Transition table δ', '状態遷移表 δ'), false, tw);
+    lightRow = rowPick(tw, (i) => pickQ(A0.K[i], false));
+    draw();
     wrap.append(el('div', { class: 'it-note it-kind', text: autoNFA(A0) ? T('An NFA (some state has more than one next state, or ε)', 'NFA（次の状態が 2 つ以上ある、または ε がある状態があります）') : autoComplete(A0) ? T('A DFA (one next state for each state and symbol)', 'DFA（どの状態と記号にも次の状態が 1 つ）') : T('A DFA without some transitions (a missing one rejects)', '遷移が足りない DFA（ない遷移では受理しません）') }),
-      el('div', { class: 'it-def', text: def.line }), dia, el('div', { class: 'it-note', text: T('→: the start state, ◎: an accepting state. A state can be moved with a finger.', '→ が初期状態、◎ が受理状態。状態の円は指で動かせます。') }),
-      fold(T('Transition table δ', '状態遷移表 δ'), false, table(def.head, dRows)));
+      el('div', { class: 'it-def', text: def.line }), dia, el('div', { class: 'it-note', text: T('→: the start state, ◎: an accepting state. A state can be moved with a finger.', '→ が初期状態、◎ が受理状態。状態の円は指で動かせます。') + ' ' + T('A tap on a state lights its row of the table (and a row its state).', '状態をタップすると表の行が、表の行をタップすると状態が光ります。') }),
+      tFold);
     // the tape: one symbol a step
     const [rw, inW] = field(isWords(A0.S) ? T('Input (events between spaces)', '入力（イベントを空白で区切る）') : T('Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: A0.S.slice(0, 3).join(autoSep(A0)) });
     const tape = el('div', { class: 'it-tape' });
@@ -2809,19 +2969,23 @@
     const def = machDef(M);
     const pos = p.machPos || (p.machPos = new Map());
     const model = machDiaModel(M);
-    let on = null, pic = null, lit = new Set();
+    let on = null, pic = null, lit = new Set(), sel = null, lightRow = () => {};
     const dia = el('div', { class: 'it-dia' });
     const big = M.K.length > DIA_MAXQ;
-    const draw = () => { if (big) return; pic = autoDiagram(model, pos, on, draw, pic, { lit }); if (!pic.parentNode) dia.append(pic); };
+    // (the review of 12-06, 11:50) a state of the diagram and its row of the state transition table lit together
+    const pickQ = (q, fromDia) => { sel = sel === q ? null : q; draw(); const i = M.K.indexOf(sel); lightRow(i < 0 ? null : i, fromDia); };
+    const draw = () => { if (big) return; pic = autoDiagram(model, pos, on, draw, pic, { lit, sel, onTap: (q) => pickQ(q, true) }); if (!pic.parentNode) dia.append(pic); };
     if (big) dia.append(el('div', { class: 'it-note', text: TF('The diagram is drawn for up to {0} states; the table has them all.', '状態遷移図は状態 {0} 個までです。表にはすべてあります。', DIA_MAXQ) }));
     draw();
     const missing = M.K.some((q) => M.S.some((a) => !M.d.get(q).has(a)));
     wrap.append(el('div', { class: 'it-note it-kind', text: mealy ? T('A Mealy machine: the output on each transition (input/output)', 'ミーリー型：出力は遷移ごと（入力/出力）') : T('A Moore machine: the output of each state', 'ムーア型：出力は状態ごと') }),
       el('div', { class: 'it-def', text: def.line }), el('div', { class: 'it-def', text: def.fn }), dia,
-      el('div', { class: 'it-note', text: mealy ? T('→: the start state. On each arrow, input/output (1/0: the input 1 gives the output 0). A state can be moved with a finger.', '→ が初期状態。矢印に「入力/出力」（1/0 は入力 1 で出力 0）。状態の円は指で動かせます。') : T('→: the start state. In each state, its output (/0). On each arrow, the input. A state can be moved with a finger.', '→ が初期状態。円の中に状態の出力（/0）、矢印に入力。状態の円は指で動かせます。') }));
+      el('div', { class: 'it-note', text: mealy ? T('→: the start state. On each arrow, input/output (1/0: the input 1 gives the output 0). A state can be moved with a finger.', '→ が初期状態。矢印に「入力/出力」（1/0 は入力 1 で出力 0）。状態の円は指で動かせます。') : T('→: the start state. In each state, its output (/0). On each arrow, the input. A state can be moved with a finger.', '→ が初期状態。円の中に状態の出力（/0）、矢印に入力。状態の円は指で動かせます。') + ' ' + T('A tap on a state lights its row of the table (and a row its state).', '状態をタップすると表の行が、表の行をタップすると状態が光ります。') }));
     const join = machJoin(M);
     const ex = M.K.length && M.S.length && M.d.get(M.K[0]).size ? (() => { const a = M.S.find((x) => M.d.get(M.K[0]).has(x)); return mealy ? join(M.d.get(M.K[0]).get(a), M.mo.get(M.K[0]).get(a)) : ''; })() : '';
-    wrap.append(block(T('State transition table', '状態遷移表'), table(def.head, def.rows.map((r) => r.map((c, i) => (i > 0 && c === '−' ? { text: '−', class: 'it-miss', title: T('No transition', '遷移なし') } : c)))),
+    const mtw = table(def.head, def.rows.map((r) => r.map((c, i) => (i > 0 && c === '−' ? { text: '−', class: 'it-miss', title: T('No transition', '遷移なし') } : c))));
+    lightRow = rowPick(mtw, (i) => pickQ(M.K[i], false));
+    wrap.append(block(T('State transition table', '状態遷移表'), mtw,
       el('div', { class: 'it-note', text: mealy ? TF('Each cell: the next state and the output ({0}).', 'マスは次の状態と出力（{0}）。', ex) + (missing ? ' ' + T('−: no transition (the machine stops).', '−：遷移なし（そこで止まります）。') : '') : T('The cells: the next state; the last column: the output of the state.', 'マスは次の状態、最後の列は状態の出力。') + (missing ? ' ' + T('−: no transition (the machine stops).', '−：遷移なし（そこで止まります）。') : '') }),
       fold(T('Next states δ and outputs λ apart', '次の状態 δ と出力 λ を分けた表'), false, table(def.dHead, def.dRows), table(def.lHead, def.lRows))));
     // the run on an input string: the input tape, the output tape, the table of the states
