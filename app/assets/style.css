@@ -3244,3 +3244,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-bt2-n.hit { fill: var(--accent-soft); stroke: var(--accent); }
 .it-bt2-n.hit2 { fill: #fff3e0; stroke: #ef6c00; }
 :root.dark .it-bt2-n.hit2 { fill: #3e2a12; }
+/* (item 18) matrices in steps, the area under a curve */
+.it-mat { white-space: pre; font-size: 13px; }
+.it-op { font-weight: 700; color: var(--accent); margin-top: 4px; }
+.it-ch-fill { fill: var(--accent-soft); stroke: var(--accent); stroke-width: .8; opacity: .8; }

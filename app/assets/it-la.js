@@ -1,0 +1,388 @@
+'use strict';
+/* QCalc 2.0.0 (group 3, item 18) — linear algebra and numerical analysis: Gauss–Jordan elimination step by step with exact fractions, the
+ * determinant, the inverse, the transpose and the rank, eigenvalues and eigenvectors of 2×2 and 3×3 matrices with the characteristic polynomial,
+ * cosine similarity, the bisection and Newton methods with their tables, linear and Lagrange interpolation, Euler's method, the trapezoidal and
+ * Simpson rules — each against the exact value of the engine. Read by it.js. */
+(function () {
+  const Q = window.QIT, H = Q.h;
+  const A = new Proxy({}, { get: (o, k) => H.A()[k] });
+  const { T, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, numIn } = H;
+  Q._.la = Q._.la || {};
+  const S = (x, d) => showN(x, d || 10);
+
+  // ------------------------------------------------------------ exact fractions { n, d } (BigInt, d > 0, lowest terms)
+  const babs = (x) => (x < 0n ? -x : x);
+  const bgcd = (a, b) => { a = babs(a); b = babs(b); while (b) [a, b] = [b, a % b]; return a || 1n; };
+  const F = (n, d) => { d = d === undefined ? 1n : d; if (d === 0n) throw SetErr('Divided by 0', '0 で割っています'); if (d < 0n) { n = -n; d = -d; } const g = bgcd(n, d); return { n: n / g, d: d / g }; };
+  const fadd = (a, b) => F(a.n * b.d + b.n * a.d, a.d * b.d), fsub = (a, b) => F(a.n * b.d - b.n * a.d, a.d * b.d), fmul = (a, b) => F(a.n * b.n, a.d * b.d), fdiv = (a, b) => F(a.n * b.d, a.d * b.n);
+  const fzero = (a) => a.n === 0n, fnum = (a) => Number(a.n) / Number(a.d);
+  const ftext = (a) => (a.d === 1n ? a.n.toString() : a.n.toString() + '/' + a.d.toString()).replace('-', '−');
+  const fshow = (a) => { const t = ftext(a); return t.length > 24 ? S(fnum(a)) : A.toDisplay(t); };
+  function fparse(t) {
+    const s = A.toInternal(String(t).trim()).replace(/[−–]/g, '-');
+    let m = /^(-?\d+)\/(\d+)$/.exec(s);
+    if (m) return F(BigInt(m[1]), BigInt(m[2]));
+    m = /^(-?)(\d*)(?:\.(\d+))?$/.exec(s);
+    if (!m || !(m[2] + (m[3] || '')).length) throw SetErr('Not a number: {0}', '数として読めません：{0}', clipT(String(t), 12));
+    const dec = m[3] || '';
+    if (dec.length + m[2].length > 30) throw SetErr('Up to {0} digits', '{0} 桁までです', 30);
+    return F(BigInt((m[1] || '') + (m[2] || '0') + dec), 10n ** BigInt(dec.length));
+  }
+  // a matrix typed: rows on lines, numbers with spaces (or ; with the decimal comma); a "|" before the right-hand side
+  function matParse(text, o) {
+    o = o || {};
+    const rows = H.lines(text, 8).map((l) => l.replace(/[[\]]/g, ' ').trim());
+    if (!rows.length) return null;
+    let aug = -1;
+    const M = rows.map((l, i) => {
+      const parts = l.split('|');
+      const toks = parts.join(' ').trim().split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean);
+      if (parts.length === 2) { const k = parts[0].trim().split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean).length; if (aug >= 0 && aug !== k) throw SetErr('The “|” must be at the same place in every row', '「|」はどの行も同じ位置にしてください'); aug = k; }
+      if (toks.length > 9) throw SetErr('Up to {0} columns', '列は {0} までです', 9);
+      return toks.map(fparse);
+    });
+    const c = M[0].length;
+    if (M.some((r) => r.length !== c)) throw SetErr('Every row needs the same number of entries', 'どの行も同じ個数にしてください');
+    if (o.square && M.length !== c) throw SetErr('A square matrix is needed ({0} × {1} now)', '正方行列にしてください（今は {0} × {1}）', M.length, c);
+    return { M, aug };
+  }
+  const matText = (M) => M.map((r) => r.map(fshow).join('  ')).join('\n');
+  const engMat = (M) => '[' + M.map((r) => '[' + r.map((x) => '(' + x.n + '/' + x.d + ')').join(',') + ']').join(',') + ']';
+  // Gauss–Jordan on a copy; the steps: { op: text, M } ; the pivots
+  function gaussJordan(M0, ncoef) {
+    const M = M0.map((r) => r.slice()), m = M.length, n = ncoef === undefined ? M[0].length : ncoef, steps = [], piv = [];
+    let r = 0;
+    for (let c = 0; c < n && r < m; c++) {
+      let p = -1;
+      for (let i = r; i < m; i++) if (!fzero(M[i][c])) { p = i; break; }
+      if (p < 0) continue;
+      if (p !== r) { [M[p], M[r]] = [M[r], M[p]]; steps.push({ op: 'R' + (r + 1) + ' ↔ R' + (p + 1), M: M.map((x) => x.slice()) }); }
+      const pv = M[r][c];
+      if (!(pv.n === 1n && pv.d === 1n)) { M[r] = M[r].map((x) => fdiv(x, pv)); steps.push({ op: 'R' + (r + 1) + ' ← R' + (r + 1) + ' ÷ ' + ftext(pv), M: M.map((x) => x.slice()) }); }
+      for (let i = 0; i < m; i++) if (i !== r && !fzero(M[i][c])) { const f = M[i][c]; M[i] = M[i].map((x, j) => fsub(x, fmul(f, M[r][j]))); steps.push({ op: 'R' + (i + 1) + ' ← R' + (i + 1) + ' − (' + ftext(f) + ')·R' + (r + 1), M: M.map((x) => x.slice()) }); }
+      piv.push(c); r++;
+    }
+    return { M, steps, piv, rank: piv.length };
+  }
+  function det(M) {
+    const n = M.length, a = M.map((r) => r.slice());
+    let d = F(1n), sw = false;
+    for (let c = 0; c < n; c++) {
+      let p = -1; for (let i = c; i < n; i++) if (!fzero(a[i][c])) { p = i; break; }
+      if (p < 0) return F(0n);
+      if (p !== c) { [a[p], a[c]] = [a[c], a[p]]; sw = !sw; }
+      d = fmul(d, a[c][c]);
+      for (let i = c + 1; i < n; i++) { const f = fdiv(a[i][c], a[c][c]); a[i] = a[i].map((x, j) => fsub(x, fmul(f, a[c][j]))); }
+    }
+    return sw ? F(-d.n, d.d) : d;
+  }
+  Object.assign(Q._.la, { F, fparse, ftext, matParse, gaussJordan, det });
+
+  // ------------------------------------------------------------ a function of x (and y) in JavaScript, for the tables (the engine checks)
+  const FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log10, sqrt: Math.sqrt, abs: Math.abs, atan: Math.atan, asin: Math.asin, acos: Math.acos };
+  function fxParse(src, vars) {
+    vars = vars || ['x'];
+    let s = A.toInternal(String(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/√/g, 'sqrt').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3');
+    if (s.length > 200) throw SetErr('Up to {0} letters', '{0} 文字までです', 200);
+    let i = 0;
+    const ws = () => { while (s[i] === ' ') i++; };
+    const peek = () => { ws(); return s[i]; };
+    const prim = () => {
+      ws();
+      const m = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(s.slice(i));
+      if (m) { i += m[0].length; const v = Number(m[0]); return mulNext(() => v); }
+      const w = /^[a-z]+/i.exec(s.slice(i));
+      if (w) {
+        i += w[0].length;
+        const nm = w[0].toLowerCase();
+        if (vars.indexOf(nm) >= 0) return mulNext((e) => e[nm]);
+        if (nm === 'pi') return mulNext(() => Math.PI);
+        if (nm === 'e') return mulNext(() => Math.E);
+        if (!FN[nm]) throw SetErr('Not known here: {0}', 'ここでは使えません：{0}', nm);
+        const a = peek() === '(' ? prim() : pow();
+        return mulNext((e) => FN[nm](a(e)));
+      }
+      if (peek() === '(') { i++; const a = add(); if (peek() !== ')') throw SetErr('A “)” is missing', '「)」がありません'); i++; return mulNext(a); }
+      throw SetErr('Not understood at “{0}”', '「{0}」のところが読めません', clipT(s.slice(i) || '…', 8));
+    };
+    // 2x, 2(x + 1), x(…): side by side is a product
+    const mulNext = (a) => { const c = peek(); if (c && (/[a-z(]/i.test(c)) && !/^(e[-+]?\d)/i.test(s.slice(i))) { const b = pow(); return (e) => a(e) * b(e); } return a; };
+    const pow = () => { const a = prim(); if (peek() === '^') { i++; const b = unary(); return (e) => Math.pow(a(e), b(e)); } return a; };
+    const unary = () => { if (peek() === '-') { i++; const a = unary(); return (e) => -a(e); } if (peek() === '+') { i++; return unary(); } return pow(); };
+    const mul = () => { let a = unary(); for (;;) { const c = peek(); if (c === '*' || c === '/') { i++; const b = unary(), l = a; a = c === '*' ? (e) => l(e) * b(e) : (e) => l(e) / b(e); } else return a; } };
+    const add = () => { let a = mul(); for (;;) { const c = peek(); if (c === '+' || c === '-') { i++; const b = mul(), l = a; a = c === '+' ? (e) => l(e) + b(e) : (e) => l(e) - b(e); } else return a; } };
+    if (!s.trim()) return null;
+    const f = add();
+    if (peek() !== undefined) throw SetErr('Not understood at “{0}”', '「{0}」のところが読めません', clipT(s.slice(i), 8));
+    return f;
+  }
+  // the same function for the engine (x as a number put in): the text with the decimal point
+  const engF = (src) => A.toInternal(String(src)).replace(/[−–]/g, '-').replace(/\bln\(/g, 'ln(').replace(/\blog\(/g, 'log10(');
+  Object.assign(Q._.la, { fxParse });
+  // a small chart of y = f(x) with points
+  function plot(f, a, b, pts, o) {
+    o = o || {};
+    const W = 320, Hh = 180, L = 36, B = 20, N = 120, xs = [], ys = [];
+    for (let k = 0; k <= N; k++) { const x = a + (b - a) * k / N; const y = f(x); if (Number.isFinite(y)) { xs.push(x); ys.push(y); } }
+    const all = ys.concat((pts || []).map((p) => p[1]));
+    let y0 = Math.min(0, ...all), y1 = Math.max(0, ...all);
+    if (!Number.isFinite(y0) || !Number.isFinite(y1)) return '';
+    if (y1 - y0 < 1e-12) { y1 = y0 + 1; }
+    const X = (x) => L + (x - a) / (b - a) * (W - L - 6), Y = (y) => Hh - B - (y - y0) / (y1 - y0) * (Hh - B - 8);
+    const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart', role: 'img', 'aria-label': o.aria || 'y = f(x)' });
+    s.append(svg('line', { x1: L, x2: W - 6, y1: Y(0), y2: Y(0), class: 'it-ch-ax' }), svg('line', { x1: L, x2: L, y1: 6, y2: Hh - B, class: 'it-ch-ax' }),
+      svg('text', { x: L, y: Hh - 5, class: 'it-ch-t' }, S(a, 4).replace(/^≈ /, '')), svg('text', { x: W - 6, y: Hh - 5, 'text-anchor': 'end', class: 'it-ch-t' }, S(b, 4).replace(/^≈ /, '')));
+    if (o.fill) for (const poly of o.fill) s.append(svg('path', { d: poly.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ') + 'Z', class: 'it-ch-fill' }));
+    s.append(svg('path', { d: xs.map((x, k) => (k ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(ys[k]).toFixed(1)).join(' '), class: 'it-ch-l c2' }));
+    if (o.lines) for (const ln of o.lines) s.append(svg('path', { d: ln.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c6' }));
+    (pts || []).forEach((p, k) => s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: 3, class: 'it-ch-d c6' })));
+    return el('div', { class: 'it-tw' }, s);
+  }
+
+  // ------------------------------------------------------------ the modes
+  const MODES = () => [
+    { k: 'gauss', label: T('Gauss–Jordan', '掃き出し法'),
+      fields: [['m', T('Augmented matrix [A | b] (one row a line)', '拡大係数行列 [A | b]（1 行に 1 つ）'), '2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3', { multi: true, rows: 4 }]],
+      ex: [[T('3 equations', '3 元'), { m: '2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3' }], [T('Fractions', '分数'), { m: '1 2 | 1\n3 4 | 2' }], [T('No solution', '解なし'), { m: '1 1 | 2\n2 2 | 5' }], [T('Infinitely many', '解が無数'), { m: '1 2 3 | 6\n2 4 6 | 12\n1 1 1 | 3' }]],
+      hint: T('Row operations: swap two rows, divide a row by its pivot, subtract a multiple of the pivot row from the others, until the left side is the identity (reduced row echelon form). Exact fractions all the way. A row 0 … 0 | c (c ≠ 0): no solution; fewer pivots than unknowns: infinitely many.', '行の基本変形：2 行の入れ替え、行をピボットで割る、ほかの行からピボット行の倍数を引く、を左側が単位行列になるまで（簡約階段形）。最後まで分数で正確に計算します。0 … 0 | c（c ≠ 0）の行があれば解なし、ピボットが未知数より少なければ解は無数。'),
+      input: (v) => H.oneLine(v.m),
+      compute: async (v, ctx) => {
+        const P = matParse(v.m);
+        if (!P) return null;
+        const n = P.aug >= 0 ? P.aug : P.M[0].length - 1;
+        if (n < 1) throw SetErr('At least one unknown and the right-hand side', '未知数 1 つと右辺が要ります');
+        const g = gaussJordan(P.M, n);
+        const M = g.M, m = M.length, xs = ['x', 'y', 'z', 'w', 'v', 'u', 't', 's'];
+        const incons = M.some((r) => r.slice(0, n).every(fzero) && !fzero(r[n]));
+        const steps = g.steps.slice(0, 40).map((s) => el('div', {}, el('div', { class: 'it-op', text: s.op }), el('pre', { class: 'it-mono it-mat', text: s.M.map((r) => r.slice(0, n).map(fshow).join('  ') + '  |  ' + r.slice(n).map(fshow).join('  ')).join('\n') })));
+        if (g.steps.length > 40) steps.push(TF('… {0} more steps', '…あと {0} 手', g.steps.length - 40));
+        let ans, sub = '';
+        if (incons) ans = T('No solution', '解なし');
+        else if (g.rank < n) { ans = T('Infinitely many solutions', '解は無数'); sub = TF('(rank {0} < {1} unknowns; {2} free)', '（階数 {0} < 未知数 {1}、自由な変数 {2} 個）', g.rank, n, n - g.rank); }
+        else ans = Array.from({ length: n }, (z, j) => xs[j] + ' = ' + fshow(M[g.piv.indexOf(j)][n])).join(', ');
+        // the engine checks a unique solution: A·x − b = 0
+        let check = '';
+        if (!incons && g.rank === n && m === n) {
+          const sol = Array.from({ length: n }, (z, j) => M[g.piv.indexOf(j)][n]);
+          const r = await eng('det(' + engMat(P.M.map((row) => row.slice(0, n))) + ')');
+          if (ctx.stale()) return null;
+          const resid = P.M.every((row) => fzero(fsub(row.slice(0, n).reduce((s, a, j) => fadd(s, fmul(a, sol[j])), F(0n)), row[n])));
+          check = (resid ? T('Checked: A·x = b exactly', '確認：A・x = b（正確）') : '') + (r ? ' · det(A) = ' + show(r.v, r.approx) + ' (' + T('the engine', 'エンジン') + ')' : '');
+        }
+        return { ans, sub, note: check, steps, stepsTitle: TF('Row operations ({0})', '行の基本変形（{0} 手）', g.steps.length), blocks: [block(T('Reduced row echelon form', '簡約階段形'), el('pre', { class: 'it-mono it-mat', text: matText(M) }))], answer: H.oneLine(v.m) + ' → ' + ans };
+      } },
+    { k: 'mat', label: T('Determinant, inverse', '行列式・逆行列'),
+      fields: [['m', T('Matrix (one row a line)', '行列（1 行に 1 つ）'), '2 1 3\n0 -1 4\n1 2 0', { multi: true, rows: 3 }], ['op', T('Find', '求めるもの'), 'det', { pick: [['det', T('Determinant', '行列式')], ['inv', T('Inverse', '逆行列')], ['tr', T('Transpose', '転置')], ['rank', T('Rank', '階数')]] }]],
+      ex: [['3 × 3', { m: '2 1 3\n0 -1 4\n1 2 0' }], ['2 × 2', { m: '4 7\n2 6' }], [T('Singular', '特異'), { m: '1 2 3\n4 5 6\n7 8 9' }], ['4 × 4', { m: '1 0 2 -1\n3 0 0 5\n2 1 4 -3\n1 0 5 0' }]],
+      hint: T('2 × 2: ad − bc. 3 × 3: Sarrus’ rule (three products down minus three up). Larger: elimination to a triangle, the product of the diagonal (a swap changes the sign). The inverse: Gauss–Jordan on [A | I]; none when det = 0. The engine checks det and the inverse.', '2 × 2：ad − bc。3 × 3：サラスの方法（右下がりの 3 つの積 − 右上がりの 3 つの積）。それより大きいとき：掃き出しで三角行列にして対角の積（行を入れ替えると符号が変わる）。逆行列：[A | I] を掃き出し法で。det = 0 なら逆行列はありません。行列式と逆行列はエンジンで確かめます。'),
+      input: (v) => v.op + ': ' + H.oneLine(v.m),
+      compute: async (v, ctx) => {
+        const P = matParse(v.m, { square: v.op === 'det' || v.op === 'inv' });
+        if (!P) return null;
+        const M = P.M, n = M.length;
+        if (v.op === 'tr') { const Tm = M[0].map((z, j) => M.map((r) => r[j])); return { ans: el('pre', { class: 'it-mono it-mat', text: matText(Tm) }), answer: 'transpose: ' + Tm.map((r) => r.map(ftext).join(' ')).join('; '), copy: Tm.map((r) => r.map(ftext).join(' ')).join('\n') }; }
+        if (v.op === 'rank') { const g = gaussJordan(M); return { ans: TF('Rank {0}', '階数 {0}', g.rank), sub: '(' + M.length + ' × ' + M[0].length + ')', blocks: [el('pre', { class: 'it-mono it-mat', text: matText(g.M) })], answer: 'rank ' + g.rank }; }
+        const d = det(M);
+        const ed = await eng('det(' + engMat(M) + ')');
+        if (ctx.stale()) return null;
+        const steps = [];
+        if (n === 2) steps.push(TF('ad − bc = {0}×{1} − {2}×{3} = {4}', 'ad − bc = {0}×{1} − {2}×{3} = {4}', fshow(M[0][0]), fshow(M[1][1]), fshow(M[0][1]), fshow(M[1][0]), fshow(d)));
+        else if (n === 3) {
+          const p = (i, j, k) => fmul(fmul(M[0][i], M[1][j]), M[2][k]);
+          const plus = [p(0, 1, 2), p(1, 2, 0), p(2, 0, 1)], minus = [p(2, 1, 0), p(0, 2, 1), p(1, 0, 2)];
+          steps.push(TF('Sarrus: ({0}) − ({1}) = {2}', 'サラスの方法：({0}) − ({1}) = {2}', plus.map(fshow).join(' + '), minus.map(fshow).join(' + '), fshow(d)));
+        } else steps.push(T('By elimination to a triangle: the product of the diagonal', '掃き出しで三角行列にして、対角成分の積'));
+        if (v.op === 'det') return { ans: 'det = ' + fshow(d), note: ed ? TF('The engine: {0}', 'エンジン：{0}', show(ed.v, ed.approx)) : '', steps, answer: 'det = ' + ftext(d) };
+        if (fzero(d)) return { ans: T('No inverse (det = 0)', '逆行列はありません（det = 0）'), steps, answer: 'no inverse' };
+        const aug = M.map((r, i) => r.concat(Array.from({ length: n }, (z, j) => F(i === j ? 1n : 0n))));
+        const g = gaussJordan(aug, n);
+        const inv = g.M.map((r) => r.slice(n));
+        // check A·A⁻¹ = I exactly
+        const ok = M.every((r, i) => inv[0].every((z, j) => { const s = r.reduce((acc, a, k) => fadd(acc, fmul(a, inv[k][j])), F(0n)); return s.n === (i === j ? 1n : 0n) && s.d === 1n; }));
+        return { ans: el('pre', { class: 'it-mono it-mat', text: matText(inv) }), sub: '', note: (ok ? T('Checked: A·A⁻¹ = I exactly', '確認：A・A⁻¹ = I（正確）') : '') + ' · det = ' + fshow(d), steps: steps.concat(g.steps.slice(0, 30).map((s) => s.op)), answer: 'inverse: ' + inv.map((r) => r.map(ftext).join(' ')).join('; '), copy: inv.map((r) => r.map(ftext).join(' ')).join('\n') };
+      } },
+    { k: 'eig', label: T('Eigenvalues', '固有値'),
+      fields: [['m', T('Matrix 2 × 2 or 3 × 3', '行列 2 × 2 または 3 × 3'), '4 1\n2 3', { multi: true, rows: 3 }]],
+      ex: [['2 × 2', { m: '4 1\n2 3' }], [T('Symmetric 3 × 3', '対称 3 × 3'), { m: '2 1 0\n1 2 1\n0 1 2' }], [T('Complex', '複素数'), { m: '0 -1\n1 0' }], [T('Repeated', '重解'), { m: '3 1\n0 3' }]],
+      hint: T('The eigenvalues λ are the roots of det(A − λI) = 0 (the characteristic polynomial). For each λ, the eigenvectors solve (A − λI)v = 0. 2 × 2: λ² − (a + d)λ + (ad − bc) = 0. The roots are found by the engine.', '固有値 λ は det(A − λI) = 0（固有多項式）の根。各 λ について (A − λI)v = 0 を解いた v が固有ベクトル。2 × 2：λ² − (a + d)λ + (ad − bc) = 0。根はエンジンで求めます。'),
+      input: (v) => H.oneLine(v.m),
+      compute: async (v, ctx) => {
+        const P = matParse(v.m, { square: true });
+        if (!P) return null;
+        const M = P.M, n = M.length;
+        if (n < 2 || n > 3) throw SetErr('A 2 × 2 or 3 × 3 matrix', '2 × 2 か 3 × 3 の行列です');
+        // the characteristic polynomial λⁿ + c₁λⁿ⁻¹ + … (Faddeev–LeVerrier with fractions)
+        const tr = (X) => X.reduce((s, r, i) => fadd(s, r[i]), F(0n));
+        const mm = (X, Y) => X.map((r) => Y[0].map((z, j) => r.reduce((s, a, k) => fadd(s, fmul(a, Y[k][j])), F(0n))));
+        let Mk = M.map((r) => r.slice()), c = [F(1n)];
+        for (let k = 1; k <= n; k++) {
+          const ck = F(-tr(Mk).n, tr(Mk).d * BigInt(k));
+          c.push(ck);
+          if (k < n) Mk = mm(M, Mk.map((r, i) => r.map((x, j) => (i === j ? fadd(x, ck) : x))));
+        }
+        const term = (co, p) => { if (fzero(co)) return ''; const sg = co.n < 0n ? ' − ' : ' + ', a = F(babs(co.n), co.d), coef = a.n === 1n && a.d === 1n && p ? '' : ftext(a); return sg + coef + (p ? 'λ' + (p > 1 ? (p === 2 ? '²' : '³') : '') : ''); };
+        const poly = ('λ' + (n === 2 ? '²' : '³') + c.slice(1).map((co, k) => term(co, n - 1 - k)).join('')).replace(/^\s*\+\s*/, '');
+        const eP = c.map((co, k) => '(' + co.n + '/' + co.d + ')*x^' + (n - k)).join('+');
+        const r = await A.Bridge.send('calc', { expr: 'solve(' + eP + '=0;x)', opts: Object.assign(A.engineOpts(), { approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 20, units: 'none', complex: 'rect' }), timeout: 4000 });
+        if (ctx.stale()) return null;
+        const resTxt = r && r.ok && r.result ? r.result : '';
+        // the roots in JavaScript as well, for the eigenvectors (real ones)
+        const cf = c.map(fnum);
+        let roots = [], cplx = [];
+        if (n === 2) { const D = cf[1] * cf[1] - 4 * cf[2]; if (D >= 0) roots = [(-cf[1] + Math.sqrt(D)) / 2, (-cf[1] - Math.sqrt(D)) / 2]; else cplx = [[-cf[1] / 2, Math.sqrt(-D) / 2]]; }
+        else {
+          // a cubic: one real root by bisection on a wide range, then the quadratic left
+          const f = (x) => ((x + cf[1]) * x + cf[2]) * x + cf[3];
+          let lo = -1e6, hi = 1e6; for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (f(lo) * f(mid) <= 0) hi = mid; else lo = mid; }
+          const r1 = (lo + hi) / 2, b2 = cf[1] + r1, c2 = cf[2] + r1 * b2, D = b2 * b2 - 4 * c2;
+          roots = [r1].concat(D >= -1e-12 ? [(-b2 + Math.sqrt(Math.max(0, D))) / 2, (-b2 - Math.sqrt(Math.max(0, D))) / 2] : []);
+          if (D < -1e-12) cplx = [[-b2 / 2, Math.sqrt(-D) / 2]];
+        }
+        // an eigenvector of each real root: the null space of A − λI (floats, the largest pivot)
+        const vecs = [];
+        const uniq = [];
+        for (const lam of roots) if (!uniq.some((u) => Math.abs(u - lam) < 1e-7)) uniq.push(lam);
+        for (const lam of uniq) {
+          const B = M.map((row, i) => row.map((x, j) => fnum(x) - (i === j ? lam : 0)));
+          const used = [], pivc = [];
+          for (let col = 0, row = 0; col < n && row < n; col++) {
+            let p = -1, best = 1e-9; for (let i = row; i < n; i++) if (Math.abs(B[i][col]) > best) { best = Math.abs(B[i][col]); p = i; }
+            if (p < 0) continue;
+            [B[p], B[row]] = [B[row], B[p]];
+            const pv = B[row][col]; B[row] = B[row].map((x) => x / pv);
+            for (let i = 0; i < n; i++) if (i !== row) { const f = B[i][col]; B[i] = B[i].map((x, j) => x - f * B[row][j]); }
+            pivc.push(col); used.push(row); row++;
+          }
+          const free = Array.from({ length: n }, (z, j) => j).find((j) => pivc.indexOf(j) < 0);
+          if (free === undefined) continue;
+          const vv = Array(n).fill(0); vv[free] = 1;
+          pivc.forEach((col, k) => { vv[col] = -B[k][free]; });
+          const big = Math.max(...vv.map(Math.abs));
+          vecs.push([lam, vv.map((x) => x / big)]);
+        }
+        const rows = vecs.map(([lam, vv]) => [S(lam, 8).replace(/^≈ /, '≈ '), '(' + vv.map((x) => S(Math.abs(x) < 1e-12 ? 0 : x, 6).replace(/^≈ /, '')).join(', ') + ')']);
+        const lamT = roots.map((x) => S(Math.abs(x) < 1e-12 ? 0 : x, 10)).concat(cplx.flatMap(([re, im]) => [S(re, 8).replace(/^≈ /, '') + ' + ' + S(im, 8).replace(/^≈ /, '') + 'i', S(re, 8).replace(/^≈ /, '') + ' − ' + S(im, 8).replace(/^≈ /, '') + 'i']));
+        const engT = resTxt ? resTxt.replace(/^.*?(=|≈)\s*/, '').replace(/^\[|\]$/g, '').split(/\s{2,}/).join(', ') : '';
+        return { ans: 'λ = ' + lamT.join(', '), sub: '', note: TF('Characteristic polynomial: {0} = 0', '固有多項式：{0} = 0', poly) + (engT ? ' · ' + TF('The engine: {0}', 'エンジン：{0}', engT) : ''),
+          steps: [TF('det(A − λI) = {0}', 'det(A − λI) = {0}', poly), TF('trace = {0}, det = {1}', 'トレース = {0}、det = {1}', fshow(tr(M)), fshow(det(M)))],
+          blocks: rows.length ? [table(['λ', T('Eigenvector', '固有ベクトル')], rows)] : [el('div', { class: 'it-note', text: T('No real eigenvalue: no real eigenvector', '実数の固有値がないので、実数の固有ベクトルはありません') })], answer: 'eigenvalues ' + resTxt };
+      } },
+    { k: 'cos', label: T('Cosine similarity', 'コサイン類似度'),
+      fields: [['a', 'a', '1 2 3', {}], ['b', 'b', '2 4 5', {}]],
+      ex: [[T('Close', '近い'), { a: '1 2 3', b: '2 4 5' }], [T('Orthogonal', '直交'), { a: '1 0 2', b: '0 3 0' }], [T('Word counts', '単語の数'), { a: '3 0 1 2', b: '1 1 0 2' }]],
+      hint: T('cos θ = a·b ÷ (|a|·|b|): 1 the same direction, 0 at right angles, −1 opposite. Used to compare documents (word counts) and in recommendation.', 'cos θ = a・b ÷ (|a|・|b|)：1 なら同じ向き、0 なら直角、−1 なら逆向き。文書の比較（単語の数）や推薦に使われます。'),
+      input: (v) => v.a + ' · ' + v.b,
+      compute: async (v, ctx) => {
+        const a = H.numList(v.a, 'a', 1000), b = H.numList(v.b, 'b', 1000);
+        if (!a.length || !b.length) return null;
+        if (a.length !== b.length) throw SetErr('a and b need the same number of entries ({0} and {1})', 'a と b の個数をそろえてください（{0} と {1}）', a.length, b.length);
+        const dot = a.reduce((s, x, i) => s + x * b[i], 0), na = Math.hypot(...a), nb = Math.hypot(...b);
+        if (!na || !nb) throw SetErr('A zero vector has no direction', '零ベクトルには向きがありません');
+        const ec = await eng('(' + a.map((x, i) => '(' + x + ')*(' + b[i] + ')').join('+') + ')/(sqrt(' + a.map((x) => '(' + x + ')^2').join('+') + ')*sqrt(' + b.map((x) => '(' + x + ')^2').join('+') + '))');
+        if (ctx.stale()) return null;
+        const c = dot / (na * nb);
+        return { ans: 'cos θ = ' + (ec ? show(ec.v, ec.approx) : S(c)), sub: TF('(θ ≈ {0}°)', '（θ ≈ {0}°）', S(Math.acos(Math.max(-1, Math.min(1, c))) * 180 / Math.PI, 5).replace(/^≈ /, '')),
+          steps: [TF('a·b = {0}', 'a・b = {0}', S(dot)), TF('|a| = {0}, |b| = {1}', '|a| = {0}、|b| = {1}', S(na), S(nb)), TF('cos θ = {0} ÷ ({1} × {2}) = {3}', 'cos θ = {0} ÷ ({1} × {2}) = {3}', S(dot), S(na), S(nb), S(c))], answer: 'cos = ' + S(c) };
+      } },
+    { k: 'root', label: T('Bisection, Newton', '二分法・ニュートン法'),
+      fields: [['f', 'f(x)', 'x^3 - 2x - 5', {}], ['m', T('Method', '方法'), 'newton', { pick: [['bis', T('Bisection', '二分法')], ['newton', T('Newton', 'ニュートン法')]] }], ['a', T('a (start for Newton)', 'a（ニュートン法の初期値）'), '2', {}], ['b', T('b (bisection)', 'b（二分法）'), '3', {}], ['tol', T('Stop when the change is under', '変化がこれより小さくなったら停止'), '1e-10', {}]],
+      ex: [['x³ − 2x − 5', { f: 'x^3 - 2x - 5', a: '2', b: '3' }], ['√2: x² − 2', { f: 'x^2 - 2', a: '1', b: '2' }], ['cos x − x', { f: 'cos(x) - x', a: '0', b: '1' }]],
+      hint: T('Bisection: f(a) and f(b) of opposite signs; halve the interval keeping the sign change (slow but sure; the error halves each step). Newton: xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ) (fast near the root; f′ by a small difference). The engine gives the root to compare.', '二分法：f(a) と f(b) が異符号；符号が変わる側を残して区間を半分に（遅いが確実、誤差は 1 回で半分）。ニュートン法：xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ)（根の近くでとても速い。f′ は小さな差で求める）。比べる根はエンジンで求めます。'),
+      input: (v) => v.f + ' (' + v.m + ')',
+      compute: async (v, ctx) => {
+        const f = fxParse(v.f);
+        if (!f) return null;
+        const g = (x) => f({ x });
+        const tol = Number(numIn(v.tol, T('Tolerance', '許容誤差'), { min: 1e-15, max: 1 }));
+        const rows = []; let root = NaN, a = Number(numIn(v.a, 'a'));
+        if (v.m === 'bis') {
+          let b = Number(numIn(v.b, 'b')), fa = g(a), fb = g(b);
+          if (!(fa * fb <= 0)) throw SetErr('f(a) and f(b) need opposite signs (now {0} and {1})', 'f(a) と f(b) を異符号にしてください（今は {0} と {1}）', S(fa, 4), S(fb, 4));
+          for (let k = 1; k <= 200; k++) { const mid = (a + b) / 2, fm = g(mid); rows.push([String(k), S(a), S(b), S(mid), S(fm, 4)]); if (fa * fm <= 0) { b = mid; fb = fm; } else { a = mid; fa = fm; } root = mid; if (b - a < tol || fm === 0) break; }
+        } else {
+          let x = a;
+          for (let k = 1; k <= 60; k++) { const fx = g(x), h = 1e-6 * Math.max(1, Math.abs(x)), d = (g(x + h) - g(x - h)) / (2 * h); if (!d || !Number.isFinite(d)) throw SetErr('f′(x) is 0 at x = {0}: Newton stops', 'x = {0} で f′(x) = 0 になり、ニュートン法が止まりました', S(x, 6)); const nx = x - fx / d; rows.push([String(k), S(x), S(fx, 4), S(d, 6), S(nx)]); root = nx; if (Math.abs(nx - x) < tol) break; x = nx; if (!Number.isFinite(x)) throw SetErr('Newton does not converge from this start', 'この初期値ではニュートン法が収束しません'); }
+        }
+        // the engine's root near the one found (a numeric solve near it)
+        const er = await A.Bridge.send('calc', { expr: 'newtonsolve(' + engF(v.f) + ';' + root + ')', opts: Object.assign(A.engineOpts(), { approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 20, units: 'none' }), timeout: 4000 });
+        if (ctx.stale()) return null;
+        const et = er && er.ok && er.result ? er.result.split(/ = | ≈ /).pop() : '';
+        const head = v.m === 'bis' ? ['n', 'a', 'b', 'm', 'f(m)'] : ['n', 'xₙ', 'f(xₙ)', 'f′(xₙ)', 'xₙ₊₁'];
+        const span = Math.max(1, Math.abs(root) * 0.5);
+        return { ans: 'x ≈ ' + S(root, 12).replace(/^≈ /, ''), sub: TF('({0} steps)', '（{0} 回）', rows.length), note: et ? TF('The engine: {0}', 'エンジン：{0}', et) : '',
+          blocks: [plot(g, root - span, root + span, [[root, 0]]), table(head, rows)], answer: v.f + ' = 0: x ≈ ' + S(root, 12) + ' (' + rows.length + ')', table: { head, rows, title: v.f } };
+      } },
+    { k: 'interp', label: T('Interpolation', '補間'),
+      fields: [['p', T('Points x y (one a line)', '点 x y（1 行に 1 つ）'), '1 1\n2 8\n4 64', { multi: true, rows: 3 }], ['x', T('x to find', '求める x'), '3', {}]],
+      ex: [[T('3 points', '3 点'), { p: '1 1\n2 8\n4 64', x: '3' }], [T('2 points (linear)', '2 点（線形）'), { p: '10 20\n30 50', x: '18' }], [T('A table of sin', 'sin の表'), { p: '0 0\n0.5 0.4794\n1 0.8415\n1.5 0.9975', x: '0.8' }]],
+      hint: T('Linear interpolation: the straight line through two points. Lagrange: the polynomial of degree n − 1 through the n points, P(x) = Σ yᵢ·Πⱼ≠ᵢ (x − xⱼ)/(xᵢ − xⱼ). Exact fractions; many points of a smooth function can swing between them (Runge).', '線形補間：2 点を通る直線。ラグランジュ補間：n 点を通る n − 1 次の多項式、P(x) = Σ yᵢ・Πⱼ≠ᵢ (x − xⱼ)/(xᵢ − xⱼ)。分数で正確に計算します。点を増やすと点の間で大きく揺れることがあります（ルンゲ現象）。'),
+      input: (v) => H.oneLine(v.p) + '; x = ' + v.x,
+      compute: async (v) => {
+        const pts = H.lines(v.p, 12).map((l, i) => { const t = l.split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean); if (t.length < 2) throw SetErr('Line {0}: x and y', '{0} 行目：x と y を書いてください', i + 1); return [fparse(t[0]), fparse(t[1])]; });
+        if (pts.length < 2 || !String(v.x).trim()) return null;
+        for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (fzero(fsub(pts[i][0], pts[j][0]))) throw SetErr('Two points with the same x', '同じ x の点が 2 つあります');
+        const X = fparse(v.x);
+        let val = F(0n);
+        const terms = [];
+        pts.forEach(([xi, yi], i) => { let L = F(1n); pts.forEach(([xj], j) => { if (j !== i) L = fmul(L, fdiv(fsub(X, xj), fsub(xi, xj))); }); val = fadd(val, fmul(yi, L)); terms.push(TF('{0} × L{1}({2}) = {0} × {3}', '{0} × L{1}({2}) = {0} × {3}', fshow(yi), i, fshow(X), fshow(L))); });
+        // the coefficients of P (fractions): Σ yᵢ Lᵢ(x) expanded
+        const n = pts.length; let coef = Array(n).fill(F(0n));
+        pts.forEach(([xi, yi], i) => { let poly = [F(1n)], den = F(1n); pts.forEach(([xj], j) => { if (j === i) return; const np = Array(poly.length + 1).fill(F(0n)); poly.forEach((c, k) => { np[k + 1] = fadd(np[k + 1], c); np[k] = fsub(np[k], fmul(c, xj)); }); poly = np; den = fmul(den, fsub(xi, xj)); }); poly.forEach((c, k) => { coef[k] = fadd(coef[k], fdiv(fmul(c, yi), den)); }); });
+        const pTxt = coef.map((c, k) => ({ c, k })).reverse().filter((t) => !fzero(t.c)).map((t, i) => { const neg = t.c.n < 0n, a = F(babs(t.c.n), t.c.d), co = a.n === 1n && a.d === 1n && t.k ? '' : ftext(a); return (i ? (neg ? ' − ' : ' + ') : (neg ? '−' : '')) + co + (t.k ? 'x' + (t.k > 1 ? '^' + t.k : '') : ''); }).join('') || '0';
+        const fP = (x) => coef.reduce((s, c, k) => s + fnum(c) * Math.pow(x, k), 0);
+        const xs = pts.map((p) => fnum(p[0])), lo = Math.min(...xs, fnum(X)), hi = Math.max(...xs, fnum(X)), pad = (hi - lo) * 0.1 || 1;
+        return { ans: 'P(' + fshow(X) + ') = ' + fshow(val), sub: val.d !== 1n ? '(≈ ' + S(fnum(val)).replace(/^≈ /, '') + ')' : '', note: 'P(x) = ' + pTxt, steps: terms,
+          blocks: [plot(fP, lo - pad, hi + pad, pts.map((p) => [fnum(p[0]), fnum(p[1])]).concat([[fnum(X), fnum(val)]]))], answer: 'P(' + ftext(X) + ') = ' + ftext(val) + '; P(x) = ' + pTxt };
+      } },
+    { k: 'euler', label: T('Euler’s method', 'オイラー法'),
+      fields: [['f', 'dy/dx = f(x, y)', 'x + y', {}], ['x0', 'x₀', '0', {}], ['y0', 'y₀', '1', {}], ['h', T('Step h', '刻み h'), '0.1', {}], ['xe', T('To x', '終わりの x'), '1', {}], ['ex', T('Exact y(x) to compare (optional)', '比べる正確な解 y(x)（なくてもよい）'), '2exp(x) - x - 1', {}]],
+      ex: [["y' = x + y", { f: 'x + y', x0: '0', y0: '1', h: '0.1', xe: '1', ex: '2exp(x) - x - 1' }], ["y' = y (h = 0.25)", { f: 'y', x0: '0', y0: '1', h: '0.25', xe: '1', ex: 'exp(x)' }], [T('Cooling', '冷却'), { f: '-0.2*(y - 20)', x0: '0', y0: '90', h: '1', xe: '10', ex: '20 + 70exp(-0.2x)' }]],
+      hint: T('yₙ₊₁ = yₙ + h·f(xₙ, yₙ): the slope at the start of each step. The error of one step is about h², at the end about h (halve h, halve the error). The improved method (Heun) is shown beside it.', 'yₙ₊₁ = yₙ ＋ h・f(xₙ, yₙ)：各刻みの最初の傾きで進みます。1 回の誤差は約 h²、最後では約 h（h を半分にすると誤差も約半分）。改良オイラー法（ホイン法）も並べます。'),
+      input: (v) => "y' = " + v.f + ', y(' + v.x0 + ') = ' + v.y0 + ', h = ' + v.h,
+      compute: async (v) => {
+        const f = fxParse(v.f, ['x', 'y']);
+        if (!f) return null;
+        const x0 = Number(numIn(v.x0, 'x₀')), y0 = Number(numIn(v.y0, 'y₀')), h = Number(numIn(v.h, 'h')), xe = Number(numIn(v.xe, T('To x', '終わりの x')));
+        if (!(h !== 0) || (xe - x0) / h < 0) throw SetErr('h must lead from x₀ to the end', 'h は x₀ から終わりへ向かう値にしてください');
+        const N = Math.round((xe - x0) / h);
+        if (N > 2000) throw SetErr('Up to {0} steps', '{0} 回までです', 2000);
+        const exact = String(v.ex || '').trim() ? fxParse(v.ex) : null;
+        let x = x0, y = y0, yh = y0;
+        const rows = [[String(0), S(x, 6), S(y, 8), S(yh, 8), exact ? S(exact({ x }), 8) : '']];
+        for (let k = 1; k <= N; k++) {
+          const s = f({ x, y }); const yn = y + h * s;
+          const s1 = f({ x, y: yh }), s2 = f({ x: x + h, y: yh + h * s1 }); const yhn = yh + h * (s1 + s2) / 2;
+          x = x0 + k * h; y = yn; yh = yhn;
+          if (k <= 40 || k === N) rows.push([String(k), S(x, 6), S(y, 8), S(yh, 8), exact ? S(exact({ x }), 8) : '']);
+        }
+        const ey = exact ? exact({ x }) : null;
+        return { ans: 'y(' + S(x, 6).replace(/^≈ /, '') + ') ≈ ' + S(y, 8).replace(/^≈ /, ''), sub: '(' + TF('{0} steps', '{0} 回', N) + ')', note: exact ? TF('Exact {0}: error of Euler {1}, of Heun {2}', '正確な値 {0}：オイラー法の誤差 {1}、ホイン法の誤差 {2}', S(ey, 8), S(y - ey, 3), S(yh - ey, 3)) : '',
+          blocks: [table(['n', 'x', T('Euler', 'オイラー'), T('Heun', 'ホイン'), T('Exact', '正確')], rows)], answer: "Euler y' = " + v.f + ': y(' + S(x, 6) + ') ≈ ' + S(y, 8) };
+      } },
+    { k: 'integ', label: T('Trapezoid, Simpson', '台形・シンプソン'),
+      fields: [['f', 'f(x)', 'exp(-x^2)', {}], ['a', 'a', '0', {}], ['b', 'b', '1', {}], ['n', T('Intervals n', '区間の数 n'), '4', { mode: 'numeric' }]],
+      ex: [['e^(−x²), 0–1', { f: 'exp(-x^2)', a: '0', b: '1', n: '4' }], ['x³, 0–2', { f: 'x^3', a: '0', b: '2', n: '2' }], ['sin x, 0–π', { f: 'sin(x)', a: '0', b: 'pi', n: '6' }], ['1/x, 1–2', { f: '1/x', a: '1', b: '2', n: '10' }]],
+      hint: T('Trapezoid: h·(f₀/2 + f₁ + … + fₙ₋₁ + fₙ/2), error about h². Simpson (n even): h/3·(f₀ + 4f₁ + 2f₂ + 4f₃ + … + fₙ), error about h⁴ — exact for polynomials up to x³. The exact value by the engine’s integral.', '台形公式：h・(f₀/2 + f₁ + … + fₙ₋₁ + fₙ/2)、誤差は約 h²。シンプソンの公式（n は偶数）：h/3・(f₀ + 4f₁ + 2f₂ + 4f₃ + … + fₙ)、誤差は約 h⁴（3 次までの多項式なら正確）。正確な値はエンジンの積分で求めます。'),
+      input: (v) => '∫ ' + v.f + ' (' + v.a + ' … ' + v.b + ', n = ' + v.n + ')',
+      compute: async (v, ctx) => {
+        const f = fxParse(v.f);
+        if (!f) return null;
+        const pa = fxParse(v.a, []), pb = fxParse(v.b, []);
+        const a = pa({}), b = pb({}), n = Number(numIn(v.n, 'n', { int: true, min: 1, max: 100000 }));
+        if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) throw SetErr('a and b: two different numbers', 'a と b は異なる 2 つの数です');
+        const h = (b - a) / n, ys = Array.from({ length: n + 1 }, (z, k) => f({ x: a + k * h }));
+        if (ys.some((y) => !Number.isFinite(y))) throw SetErr('f is not defined at a point of the division', '分点のどこかで f が定義されていません');
+        const trap = h * (ys[0] / 2 + ys.slice(1, -1).reduce((s, y) => s + y, 0) + ys[n] / 2);
+        const simp = n % 2 ? null : h / 3 * ys.reduce((s, y, k) => s + y * (k === 0 || k === n ? 1 : k % 2 ? 4 : 2), 0);
+        const ex = await eng('integrate(' + engF(v.f) + ';' + engF(v.a) + ';' + engF(v.b) + ')');
+        if (ctx.stale()) return null;
+        const exN = ex ? Number(ex.v) : NaN;
+        const rows = [[T('Trapezoid', '台形'), S(trap, 12), Number.isFinite(exN) ? S(trap - exN, 3) : '—'], [T('Simpson', 'シンプソン'), simp === null ? T('n must be even', 'n は偶数') : S(simp, 12), simp !== null && Number.isFinite(exN) ? S(simp - exN, 3) : '—'], [T('Exact (engine)', '正確（エンジン）'), ex ? show(ex.v, ex.approx) : '—', '']];
+        const fill = [];
+        for (let k = 0; k < Math.min(n, 60); k++) fill.push([[a + k * h, 0], [a + k * h, ys[k]], [a + (k + 1) * h, ys[k + 1]], [a + (k + 1) * h, 0]]);
+        return { ans: TF('Trapezoid {0}', '台形 {0}', S(trap, 10)), sub: simp !== null ? TF('(Simpson {0})', '（シンプソン {0}）', S(simp, 10)) : '',
+          blocks: [table([T('Rule', '公式'), T('Value', '値'), T('Error', '誤差')], rows), plot((x) => f({ x }), a, b, null, { fill })], answer: '∫ ' + v.f + ': trapezoid ' + S(trap, 10) + (simp !== null ? ', Simpson ' + S(simp, 10) : '') + (ex ? ', exact ' + show(ex.v, ex.approx) : ''), table: { head: [T('Rule', '公式'), T('Value', '値'), T('Error', '誤差')], rows, title: '∫ ' + v.f } };
+      } }
+  ];
+  Q.add('linalg', (arg) => H.modeTool('linalg', T('Linear algebra and numerical analysis', '線形代数と数値解析'), MODES(), arg));
+})();
