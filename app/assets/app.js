@@ -26556,7 +26556,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       () => openIT('automata')],
     ['regex', 'it', '⇆', tr('Regular expressions and automata: conversions', '正規表現とオートマトンの変換'), tr('Regular expression → NFA → DFA → smallest DFA → regular expression, the same language', '正規表現 → NFA → DFA → 最小 DFA → 正規表現、同じ言語か'),
       'regular expression regex thompson nfa dfa subset construction powerset minimize minimization state elimination equivalent language grep 正規表現 トンプソン 部分集合構成法 最小化 状態消去 同値 言語 せいきひょうげん regulärer Ausdruck Teilmengenkonstruktion Minimierung expresión regular construcción de subconjuntos minimización expression régulière construction des sous-ensembles minimisation 정규 표현식 부분집합 구성 최소화 正規表示式 子集構造 最小化 espressione regolare costruzione dei sottoinsiemi minimizzazione expressão regular construção de subconjuntos minimização ekspresi reguler konstruksi subhimpunan minimisasi',
-      () => openIT('regex')]
+      () => openIT('regex')],
+    ['machines', 'it', '↻', tr('Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), tr('The state table (B/1), the diagram (1/0), the outputs of an input string step by step', '状態遷移表（B/1）、状態遷移図（1/0）、入力の列から出力の列を 1 手ずつ'),
+      'sequential machine mealy moore finite state machine transducer output state table transition diagram input output trace flip flop 順序機械 順序回路 ミーリー ムーア ミーリー型 ムーア型 状態遷移表 状態遷移図 出力 入力系列 出力系列 じゅんじょきかい みーりー むーあ Mealy-Automat Moore-Automat Zustandstabelle Schaltwerk máquina de Mealy máquina de Moore tabla de estados machine de Mealy machine de Moore table d’états 밀리 머신 무어 머신 순차 회로 상태표 米利機 摩爾機 循序機 狀態表 macchina di Mealy macchina di Moore máquina de Mealy máquina de Moore mesin Mealy mesin Moore',
+      () => openIT('machines')]
   ];
   // what is typed in the search box and the words of the tools, made comparable: width, case,
   // katakana as hiragana (タンク and たんく), no spaces

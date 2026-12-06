@@ -1112,6 +1112,8 @@
   // "q0 0 q1", "q0 -0-> q1", "δ(q0, 0) = q1" or "= {q1, q2}" (several: an NFA), "q0 ε q1"; "start q0" (q₀ = q0) and "accept q2" (F = {q2}).
   const AUTO_MAXQ = 40, AUTO_MAXS = 12;
   const EPS = ['ε', 'eps', 'λ', 'e?'];
+  // a symbol (of an automaton, an input or an output of a machine): a character or a word (login, ok, timeout)
+  const SYMW = /^[^\s,/{}()#|]+$/u;
   function autoParse(text) {
     const K = [], S = [], d = new Map(), F = new Set();
     let q0 = null;
@@ -1225,7 +1227,11 @@
       const gq = svg('g', { class: 'it-a-q' + (on && on.has(q) ? ' on' : ''), 'data-q': q, tabindex: '0' });
       gq.append(svg('circle', { cx: x, cy: y, r, class: 'it-a-c' }));
       if (A0.F.has(q)) gq.append(svg('circle', { cx: x, cy: y, r: r - 4, class: 'it-a-c2' }));
-      gq.append(svg('text', { x, y: y + 5, class: 'it-a-n', 'text-anchor': 'middle' }, clipT(q, 4)));
+      // (a Moore machine: the output of the state under its name, A/0)
+      if (A0.sub && A0.sub.has(q)) {
+        gq.append(svg('text', { x, y: y - 1, class: 'it-a-n', 'text-anchor': 'middle' }, clipT(q, 4)));
+        gq.append(svg('text', { x, y: y + 12, class: 'it-a-o', 'text-anchor': 'middle' }, '/' + clipT(A0.sub.get(q), 3)));
+      } else gq.append(svg('text', { x, y: y + 5, class: 'it-a-n', 'text-anchor': 'middle' }, clipT(q, 4)));
       s.append(gq);
     }
     // moving a state with a finger
@@ -1632,6 +1638,358 @@
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
         ['(a|b)*abb', { a: '(a|b)*abb', b: '' }], ['0(0|1)*1', { a: '0(0|1)*1', b: '' }], ['(ab)*', { a: '(ab)*', b: 'ε|a(ba)*b' }], ['a(b|c)*', { a: 'a(b|c)*', b: 'a(b*c*)*' }]
       ], (v) => { inA.value = v.a; inB.value = v.b; p.autoPos = new Map(); run(); }), rA, signs, steps, rB, msg, out, hint));
+      p.run = run;
+    });
+    p.run();
+    return p;
+  };
+  // ================================================================ 6. sequential machines (Mealy, Moore)
+  // A machine: { kind: 'mealy' | 'moore', K: [states], S: [inputs], O: [outputs], d: Map(state → Map(input → state)), mo: Map(state → Map(input →
+  // output)) (Mealy: the output on the transition), so: Map(state → output) (Moore: the output of the state), q0 }. Written one line each:
+  // Mealy "A 0/1 B" (input 0, output 1), "A -0/1-> B", "A 0 B 1" (state, input, next, output), "δ(A, 0) = B" with "λ(A, 0) = 1";
+  // Moore "A 0 B" with "out A 1" (or "λ(A) = 1", or the states written A/1); or a table: a first line "state 0 1" (Moore: "state 0 1 out"),
+  // then a row a state, its cells the next state and the output (B/1, B,1 or B1) or, for Moore, the next state (and the output last).
+  const MACH_MAXQ = 200, MACH_MAXS = 64, MACH_MAXO = 64, MACH_RUN = 500, MACH_ROWS = 200, DIA_MAXQ = 30;
+  const MNAME = /^[\p{L}\p{N}_'’]+$/u;
+  const NONE = ['−', '-', '—', '–', '∅', ''];
+  function machParse(text) {
+    const K = [], S = [], O = [], d = new Map(), mo = new Map(), so = new Map();
+    let q0 = null;
+    const st = (q) => {
+      q = String(q).trim();
+      if (!MNAME.test(q)) throw SetErr('Not a state: {0}', '状態として読めません：{0}', q);
+      if (K.indexOf(q) < 0) { if (K.length >= MACH_MAXQ) throw SetErr('Up to {0} states', '状態は {0} 個までです', MACH_MAXQ); K.push(q); d.set(q, new Map()); mo.set(q, new Map()); }
+      return q;
+    };
+    const sym = (a, list, max) => {
+      a = String(a).trim();
+      if (!SYMW.test(a) || Array.from(a).length > 24) throw SetErr('Not an input or an output: {0} (a word without spaces, commas, / or brackets)', '入力・出力として読めません：{0}（空白・カンマ・/・かっこを含まない語）', a);
+      if (list.indexOf(a) < 0) { if (list.length >= max) throw SetErr('Up to {0} kinds of inputs and {1} of outputs', '入力は {0} 種類、出力は {1} 種類までです', MACH_MAXS, MACH_MAXO); list.push(a); }
+      return a;
+    };
+    const inp = (a) => sym(a, S, MACH_MAXS), outp = (o) => sym(o, O, MACH_MAXO);
+    const setO = (q, o) => { if (so.has(q) && so.get(q) !== o) throw SetErr('Two outputs for the state {0}', '状態 {0} の出力が 2 つあります', q); so.set(q, o); };
+    const setT = (p, a, q, o) => {
+      const m = d.get(p);
+      if (m.has(a) && m.get(a) !== q) throw SetErr('Two next states for {0} and the input {1}: a sequential machine has one', '{0} と入力 {1} の次の状態が 2 つあります（順序機械では 1 つ）', p, a);
+      m.set(a, q);
+      if (o !== undefined) { const mm = mo.get(p); if (mm.has(a) && mm.get(a) !== o) throw SetErr('Two outputs for {0} and the input {1}', '{0} と入力 {1} の出力が 2 つあります', p, a); mm.set(a, o); }
+    };
+    // a state with its output (Moore): A/0
+    const stO = (t) => { const m = /^([^/]+)\/(.+)$/.exec(t); if (m) { const q = st(m[1]); setO(q, outp(m[2])); return q; } return st(t); };
+    // the input and the output of a Mealy transition: 0/1
+    const io = (t) => { const m = /^([^/]+)\/(.+)$/.exec(t); return m ? [inp(m[1]), outp(m[2])] : [inp(t), undefined]; };
+    let head = null; const rows = [];
+    const lines = String(text).split(/\n/).map((l) => l.replace(/#.*$/, '').trim()).filter(Boolean);
+    for (const l0 of lines) {
+      let m, l = l0;
+      if (/^[|\s:\-–—=+]+$/.test(l) && /[-–—=]/.test(l)) continue; // |---|---| of a table
+      if ((m = /^(?:start|initial|開始|初期状態|初期|q₀|q0\s*=)\s*[:=]?\s*(\S+)$/iu.exec(l))) { q0 = stO(m[1]); continue; }
+      if ((m = /^(?:out|output|出力)\s*[:=]?\s*([^\s:=]+)\s*[:=]?\s*(\S+)$/iu.exec(l))) { setO(st(m[1]), outp(m[2])); continue; }
+      if ((m = /^(?:λ|ω|lambda)\s*\(\s*([^,\s)]+)\s*\)\s*=\s*(\S+)$/iu.exec(l))) { setO(st(m[1]), outp(m[2])); continue; }
+      if ((m = /^(?:λ|ω|lambda)\s*\(\s*([^,\s]+)\s*,\s*([^)\s]+)\s*\)\s*=\s*(\S+)$/iu.exec(l))) { const p = st(m[1]), a = inp(m[2]), mm = mo.get(p); const o = outp(m[3]); if (mm.has(a) && mm.get(a) !== o) throw SetErr('Two outputs for {0} and the input {1}', '{0} と入力 {1} の出力が 2 つあります', p, a); mm.set(a, o); continue; }
+      if ((m = /^(?:δ|delta)\s*\(\s*([^,\s]+)\s*,\s*([^)\s]+)\s*\)\s*=\s*(\S+)$/iu.exec(l))) {
+        const p = st(m[1]), a = inp(m[2]), r = /^([^/]+)\/(.+)$/.exec(m[3]);
+        if (r) setT(p, a, st(r[1]), outp(r[2])); else setT(p, a, st(m[3]));
+        continue;
+      }
+      // a table: the first line (state 0 1 [out]), then the rows
+      const cells = l.indexOf('|') >= 0 ? l.replace(/^\|/, '').replace(/\|$/, '').split('|').map((x) => x.trim()) : l.split(/\s+/);
+      if (!head && (/^(?:state|states|δ|δ\/λ|状態|現状態|現在の状態|現在)$/iu.test(cells[0]) || (l.indexOf('|') >= 0 && cells[0] === ''))) {
+        const syms = cells.slice(1);
+        let outCol = false;
+        if (syms.length > 1 && /^(?:out|output|λ|ω|z|y|出力)$/iu.test(syms[syms.length - 1])) { outCol = true; syms.pop(); }
+        if (!syms.length) throw SetErr('Write the inputs after “state”: state 0 1', '「state」のあとに入力を書いてください：state 0 1');
+        head = { syms: syms.map(inp), outCol };
+        continue;
+      }
+      if (head) { rows.push({ l, cells }); continue; }
+      // a transition
+      const tk = l.replace(/\s*(?:->|→)\s*/g, ' ').split(/[\s,]+/).filter(Boolean);
+      if ((m = /^(\S+?)\s*-+\s*([^\s>-]+?)\s*-+>\s*(\S+)$/u.exec(l))) { const [a, o] = io(m[2]); const p = stO(m[1]), q = stO(m[3]); setT(p, a, q, o); continue; }
+      if (tk.length === 3) { const p = stO(tk[0]); const [a, o] = io(tk[1]); setT(p, a, stO(tk[2]), o); continue; }
+      if (tk.length === 4 && tk.every((x) => x.indexOf('/') < 0)) { setT(st(tk[0]), inp(tk[1]), st(tk[2]), outp(tk[3])); continue; }
+      throw SetErr('Write a transition as “A 0/1 B” (Mealy) or “A 0 B” with “out A 1” (Moore): {0}', '遷移は「A 0/1 B」（ミーリー）、または「A 0 B」と「out A 1」（ムーア）の形で書いてください：{0}', l);
+    }
+    // the rows of the table (the states of the rows first, so that B1 can be read as B and 1)
+    if (head) {
+      for (const r of rows) st(r.cells[0]);
+      for (const r of rows) {
+        const p = r.cells[0], want = head.syms.length + (head.outCol ? 1 : 0);
+        if (r.cells.length - 1 !== want) throw SetErr('{0} cells, not {1}: {2}', 'マスが {1} 個でなく {0} 個です：{2}', r.cells.length - 1, want, r.l);
+        if (head.outCol) setO(p, outp(r.cells[want]));
+        head.syms.forEach((a, i) => {
+          const c = r.cells[i + 1];
+          if (NONE.indexOf(c) >= 0) return;
+          if (head.outCol) { setT(p, a, st(c)); return; }
+          let mm = /^([^/,]+)[/,](.+)$/.exec(c);
+          if (mm) { setT(p, a, st(mm[1]), outp(mm[2])); return; }
+          // B1: a state of the table, then the output
+          const ways = K.filter((q) => c.length > q.length && c.startsWith(q));
+          if (ways.length !== 1) throw SetErr('Not understood as the next state and the output: {0} (write B/1)', '次の状態と出力として読めません：{0}（B/1 の形で書いてください）', c);
+          setT(p, a, ways[0], outp(c.slice(ways[0].length)));
+        });
+      }
+    }
+    if (!K.length) throw SetErr('Write the transitions, one a line', '遷移を 1 行に 1 つ書いてください');
+    if (q0 === null) q0 = K[0];
+    const mealy = K.some((q) => mo.get(q).size > 0), moore = so.size > 0;
+    if (mealy && moore) throw SetErr('Write the outputs either on the transitions (Mealy: A 0/1 B) or on the states (Moore: out A 1), not both', '出力は遷移（ミーリー：A 0/1 B）か状態（ムーア：out A 1）のどちらかに書いてください');
+    if (!mealy && !moore) throw SetErr('Write the outputs: on the transitions (Mealy: A 0/1 B) or on the states (Moore: out A 1)', '出力を書いてください：遷移に（ミーリー：A 0/1 B）、または状態に（ムーア：out A 1）');
+    for (const q of K) {
+      if (mealy) {
+        for (const a of d.get(q).keys()) if (!mo.get(q).has(a)) throw SetErr('No output for {0} and the input {1}', '{0} と入力 {1} の出力がありません', q, a);
+        for (const a of mo.get(q).keys()) if (!d.get(q).has(a)) throw SetErr('No next state for {0} and the input {1}', '{0} と入力 {1} の次の状態がありません', q, a);
+      } else if (!so.has(q)) throw SetErr('No output for the state {0}', '状態 {0} の出力がありません', q);
+    }
+    S.sort(); O.sort();
+    return { kind: mealy ? 'mealy' : 'moore', K, S, O, d, mo, so, q0 };
+  }
+  // the inputs typed: one character each (spaces and commas between are left out), or words between spaces when an input is a word
+  const isWords = (list) => list.some((a) => Array.from(a).length > 1);
+  const machInputs = (M, t) => (isWords(M.S) ? String(t).split(/[\s,]+/).filter(Boolean) : Array.from(String(t)).filter((c) => !/[\s,]/.test(c)));
+  const machSep = (M) => (isWords(M.O) ? ' ' : '');
+  // the run: the states (q(0) … q(n)) and the outputs (Mealy: one a transition; Moore: λ(q(0)) first, then one a state)
+  function machRun(M, xs) {
+    let q = M.q0;
+    const states = [q], outs = M.kind === 'moore' ? [M.so.get(q)] : [];
+    for (let t = 0; t < xs.length; t++) {
+      const a = xs[t];
+      if (M.S.indexOf(a) < 0) return { states, outs, stop: t, bad: a };
+      const r = M.d.get(q).get(a);
+      if (r === undefined) return { states, outs, stop: t };
+      if (M.kind === 'mealy') outs.push(M.mo.get(q).get(a));
+      q = r; states.push(q);
+      if (M.kind === 'moore') outs.push(M.so.get(q));
+    }
+    return { states, outs, stop: -1 };
+  }
+  // Mealy → Moore: a state for each (state, output) arriving there; the start (q₀, an output of an arrow into q₀, or the first output)
+  function mealyToMoore(M) {
+    const key = (q, o) => q + '\u0000' + o, names = new Map(), used = new Set(M.K);
+    const name = (q, o) => {
+      const k = key(q, o);
+      if (!names.has(k)) {
+        let n = q + (Array.from(o).length > 1 ? '_' : '') + o;
+        if (!MNAME.test(n) || (used.has(n) && n !== q)) n = q + '_' + o;
+        if (!MNAME.test(n)) n = q + '_' + names.size;
+        while (Array.from(names.values()).indexOf(n) >= 0) n += '’';
+        names.set(k, n);
+      }
+      return names.get(k);
+    };
+    let o0 = null;
+    for (const p of M.K) for (const [a, q] of M.d.get(p)) if (q === M.q0) { const o = M.mo.get(p).get(a); if (o0 === null || o < o0) o0 = o; }
+    if (o0 === null) o0 = M.O[0];
+    const K = [], d = new Map(), so = new Map(), todo = [[M.q0, o0]];
+    const seen = new Set([key(M.q0, o0)]);
+    while (todo.length) {
+      const [q, o] = todo.shift(), n = name(q, o);
+      K.push(n); so.set(n, o); d.set(n, new Map());
+      for (const a of M.S) {
+        const r = M.d.get(q).get(a);
+        if (r === undefined) continue;
+        const ro = M.mo.get(q).get(a);
+        d.get(n).set(a, name(r, ro));
+        if (!seen.has(key(r, ro))) { seen.add(key(r, ro)); todo.push([r, ro]); }
+      }
+    }
+    return { kind: 'moore', K, S: M.S.slice(), O: M.O.slice(), d, mo: new Map(K.map((q) => [q, new Map()])), so, q0: K[0] };
+  }
+  // Moore → Mealy: the output of a transition is the output of the state it goes to
+  function mooreToMealy(M) {
+    const d = new Map(), mo = new Map();
+    for (const q of M.K) { d.set(q, new Map(M.d.get(q))); mo.set(q, new Map(Array.from(M.d.get(q)).map(([a, r]) => [a, M.so.get(r)]))); }
+    const O = Array.from(new Set(Array.from(mo.values()).flatMap((m) => Array.from(m.values())))).sort();
+    return { kind: 'mealy', K: M.K.slice(), S: M.S.slice(), O, d, mo, so: new Map(), q0: M.q0 };
+  }
+  const machText = (M) => ['start ' + M.q0].concat(M.kind === 'moore' ? M.K.map((q) => 'out ' + q + ' ' + M.so.get(q)) : [],
+    ...M.K.map((p) => M.S.filter((a) => M.d.get(p).has(a)).map((a) => p + ' ' + a + (M.kind === 'mealy' ? '/' + M.mo.get(p).get(a) : '') + ' ' + M.d.get(p).get(a)))).join('\n');
+  // B1 for B and 1 (the exam's way) when each such text is read only one way; else B/1
+  function machJoin(M) {
+    if (!exam() || isWords(M.O)) return (q, o) => q + '/' + o;
+    const seen = new Map();
+    for (const q of M.K) for (const o of M.O) { const t = q + o; seen.set(t, (seen.get(t) || 0) + 1); }
+    const one = Array.from(seen.values()).every((n) => n === 1) && !M.K.some((q) => seen.has(q));
+    return one ? (q, o) => q + o : (q, o) => q + '/' + o;
+  }
+  function machDef(M) {
+    const set = (xs) => '{' + xs.join(', ') + '}';
+    const join = machJoin(M), mealy = M.kind === 'mealy';
+    const mark = (q) => (q === M.q0 ? '→' : '') + q;
+    const cell = (q, a) => { const r = M.d.get(q).get(a); return r === undefined ? '−' : mealy ? join(r, M.mo.get(q).get(a)) : r; };
+    return {
+      line: 'M = ⟨K, Σ, Λ, δ, λ, q₀⟩, K = ' + set(M.K) + ', Σ = ' + set(M.S) + ', Λ = ' + set(M.O) + ', q₀ = ' + M.q0,
+      fn: mealy ? 'δ: K × Σ → K, λ: K × Σ → Λ' : 'δ: K × Σ → K, λ: K → Λ',
+      head: [T('State', '状態')].concat(M.S, mealy ? [] : [T('Output λ', '出力 λ')]),
+      rows: M.K.map((q) => [mark(q)].concat(M.S.map((a) => cell(q, a)), mealy ? [] : [M.so.get(q)])),
+      dHead: ['δ'].concat(M.S), dRows: M.K.map((q) => [mark(q)].concat(M.S.map((a) => (M.d.get(q).has(a) ? M.d.get(q).get(a) : '−')))),
+      lHead: mealy ? ['λ'].concat(M.S) : ['λ', ''], lRows: M.K.map((q) => [mark(q)].concat(mealy ? M.S.map((a) => (M.mo.get(q).has(a) ? M.mo.get(q).get(a) : '−')) : [M.so.get(q)]))
+    };
+  }
+  // the diagram: the automata's, the arrows "input/output" (Mealy) or the outputs in the states (Moore)
+  function machDiaModel(M) {
+    const d = new Map();
+    for (const p of M.K) {
+      const m = new Map();
+      for (const [a, q] of M.d.get(p)) { const lab = M.kind === 'mealy' ? a + '/' + M.mo.get(p).get(a) : a; m.set(lab, [q]); }
+      d.set(p, m);
+    }
+    return { K: M.K, S: [], d, q0: M.q0, F: new Set(), sub: M.kind === 'moore' ? M.so : null };
+  }
+  // names for code: the states as identifiers, each different
+  function codeIds(K, pre) {
+    const raw = K.map((q) => pre + q.replace(/[^A-Za-z0-9_]/g, '_'));
+    return new Set(raw).size === raw.length ? raw : K.map((q, i) => pre + i);
+  }
+  const chLit = (c) => "'" + (c === '\\' ? '\\\\' : c === "'" ? "\\'" : c) + "'";
+  function machCode(M) {
+    const mealy = M.kind === 'mealy', ids = codeIds(M.K, 'S_'), I = (q) => ids[M.K.indexOf(q)];
+    const words = isWords(M.S) || isWords(M.O), sep = JSON.stringify(machSep(M));
+    const nextT = M.K.map((q) => '    ' + JSON.stringify(q) + ': {' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => JSON.stringify(a) + ': ' + JSON.stringify(M.d.get(q).get(a))).join(', ') + '}').join(',\n');
+    const outT = mealy ? M.K.map((q) => '    ' + JSON.stringify(q) + ': {' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => JSON.stringify(a) + ': ' + JSON.stringify(M.mo.get(q).get(a))).join(', ') + '}').join(',\n')
+      : M.K.map((q) => '    ' + JSON.stringify(q) + ': ' + JSON.stringify(M.so.get(q))).join(',\n');
+    const eg = JSON.stringify(M.S.slice(0, 2));
+    const py = 'NEXT = {\n' + nextT + '\n}\nOUT = {  # ' + (mealy ? 'Mealy: the output of each transition' : 'Moore: the output of each state') + '\n' + outT + '\n}\nSTART = ' + JSON.stringify(M.q0) + '\n\n' + (words ? '# inputs: a list, run(' + eg + ')\n' : '') + 'def run(inputs):\n    q = START\n    out = ' + (mealy ? '[]' : '[OUT[q]]') + '\n    for x in inputs:\n        if x not in NEXT[q]:\n            break  # no transition: the machine stops\n' + (mealy ? '        out.append(OUT[q][x])\n        q = NEXT[q][x]\n' : '        q = NEXT[q][x]\n        out.append(OUT[q])\n') + '    return ' + sep + '.join(out)';
+    const js = 'const NEXT = {\n' + nextT + '\n};\nconst OUT = { // ' + (mealy ? 'Mealy: the output of each transition' : 'Moore: the output of each state') + '\n' + outT + '\n};\nconst START = ' + JSON.stringify(M.q0) + ';\n' + (words ? '// inputs: an array, run(' + eg + ')\n' : '') + 'function run(inputs) {\n  let q = START;\n  const out = ' + (mealy ? '[]' : '[OUT[q]]') + ';\n  for (const x of inputs) {\n    if (!(x in NEXT[q])) break; // no transition: the machine stops\n' + (mealy ? '    out.push(OUT[q][x]);\n    q = NEXT[q][x];\n' : '    q = NEXT[q][x];\n    out.push(OUT[q]);\n') + '  }\n  return out.join(' + sep + ');\n}';
+    // C and Java: a switch on the state, an if for each input
+    const branch = (q, a, ind, put, go) => ind + 'if (c == ' + chLit(a) + ') { ' + (mealy ? put(chLit(M.mo.get(q).get(a))) + ' ' : '') + 's = ' + I(M.d.get(q).get(a)) + '; ' + (mealy ? '' : put('OUT[s]') + ' ') + go + ' }';
+    const cCases = M.K.map((q) => '    case ' + I(q) + ':\n' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => branch(q, a, '      ', (v) => '*out++ = ' + v + ';', 'break;')).join('\n') + (M.S.some((a) => M.d.get(q).has(a)) ? '\n' : '') + '      goto stop;\n').join('');
+    const c = 'enum { ' + ids.map((x, i) => x + (i === 0 ? ' = 0' : '')).join(', ') + ' };\n' + (mealy ? '' : 'static const char OUT[] = { ' + M.K.map((q) => chLit(M.so.get(q))).join(', ') + ' };  /* the output of each state */\n') +
+      '/* the outputs into out, then \'\\0\' (out: room for strlen(in) + ' + (mealy ? '1' : '2') + ' chars) */\nvoid run(const char *in, char *out) {\n  int s = ' + I(M.q0) + ';\n' + (mealy ? '' : '  *out++ = OUT[s];\n') + '  for (; *in; in++) {\n    char c = *in;\n    switch (s) {\n' + cCases + '    default:\n      goto stop;\n    }\n  }\nstop:\n  *out = \'\\0\';\n}';
+    const jCases = M.K.map((q) => '      case ' + I(q) + ':\n' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => branch(q, a, '        ', (v) => 'out.append(' + v + ');', 'continue loop;')).join('\n') + (M.S.some((a) => M.d.get(q).has(a)) ? '\n' : '') + '        break loop;\n').join('');
+    const java = 'static String run(String in) {\n  final int ' + ids.map((x, i) => x + ' = ' + i).join(', ') + ';\n' + (mealy ? '' : '  final char[] OUT = { ' + M.K.map((q) => chLit(M.so.get(q))).join(', ') + ' };  // the output of each state\n') + '  int s = ' + I(M.q0) + ';\n  StringBuilder out = new StringBuilder();\n' + (mealy ? '' : '  out.append(OUT[s]);\n') + '  loop:\n  for (char c : in.toCharArray()) {\n    switch (s) {\n' + jCases + '      default:\n        break loop;\n    }\n  }\n  return out.toString();\n}';
+    // Verilog: the state in a register; the output by assign (Mealy: from the state and the input; Moore: from the state)
+    const code = (list) => (list.every((x) => /^[0-9]$/.test(x)) ? { w: Math.max(1, Math.ceil(Math.log2(Math.max(...list.map(Number)) + 1))), v: (x) => Number(x), note: '' } : { w: Math.max(1, Math.ceil(Math.log2(list.length))), v: (x) => list.indexOf(x), note: list.map((x, i) => i + ' = ' + x).join(', ') });
+    const sb = Math.max(1, Math.ceil(Math.log2(M.K.length))), ci = code(M.S), co = code(M.O);
+    const sv = (q) => sb + "'d" + M.K.indexOf(q), iv = (a) => ci.w + "'d" + ci.v(a), ov = (o) => co.w + "'d" + co.v(o);
+    const vcase = M.K.map((q) => '      ' + sv(q) + ': case (in)\n' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => '        ' + iv(a) + ': state <= ' + sv(M.d.get(q).get(a)) + ';  // ' + q + ' -' + a + '-> ' + M.d.get(q).get(a)).join('\n') + (M.S.some((a) => M.d.get(q).has(a)) ? '\n' : '') + '        default: state <= state;\n      endcase').join('\n');
+    const zero = M.O.find((o) => co.v(o) === 0);
+    const terms = mealy ? [].concat(...M.K.map((q) => M.S.filter((a) => M.d.get(q).has(a) && co.v(M.mo.get(q).get(a)) !== 0).map((a) => ['(state == ' + sv(q) + ' && in == ' + iv(a) + ')', M.mo.get(q).get(a)])))
+      : M.K.filter((q) => co.v(M.so.get(q)) !== 0).map((q) => ['(state == ' + sv(q) + ')', M.so.get(q)]);
+    const assign = !terms.length ? co.w + "'d0" : co.w === 1 && M.O.every((o) => /^[01]$/.test(o)) ? terms.map((t) => t[0]).join('\n                | ') : terms.map((t) => t[0] + ' ? ' + ov(t[1])).join('\n             : ') + '\n             : ' + co.w + "'d0";
+    const v = '// ' + (mealy ? 'a Mealy machine' : 'a Moore machine') + '; the states: ' + M.K.map((q, i) => i + ' = ' + q).join(', ') + (ci.note ? '; the input: ' + ci.note : '') + (co.note ? '; the output: ' + co.note : '') + (zero === undefined && terms.length ? '; 0: none' : '') + '\nmodule ' + (mealy ? 'mealy' : 'moore') + '(input clk, input rst, input [' + (ci.w - 1) + ':0] in, output [' + (co.w - 1) + ':0] out);\n  reg [' + (sb - 1) + ':0] state;\n  always @(posedge clk) begin\n    if (rst) state <= ' + sv(M.q0) + ';\n    else case (state)\n' + vcase + '\n      default: state <= state;\n    endcase\n  end\n  assign out = ' + assign + ';\nendmodule';
+    if (words) {
+      // the inputs and the outputs are words: strings (strcmp in C, equals in Java)
+      const sLit = (x) => JSON.stringify(x);
+      const wb = (q, a, ind, put, go) => ind + (put === 'c' ? 'if (strcmp(x, ' + sLit(a) + ') == 0) { ' : 'if (x.equals(' + sLit(a) + ')) { ') + (mealy ? (put === 'c' ? 'out[k++] = ' : 'out.add(') + sLit(M.mo.get(q).get(a)) + (put === 'c' ? '; ' : '); ') : '') + 's = ' + I(M.d.get(q).get(a)) + '; ' + (mealy ? '' : put === 'c' ? 'out[k++] = OUT[s]; ' : 'out.add(OUT[s]); ') + go + ' }';
+      const has = (q) => M.S.some((a) => M.d.get(q).has(a));
+      const cw = M.K.map((q) => '    case ' + I(q) + ':\n' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => wb(q, a, '      ', 'c', 'break;')).join('\n') + (has(q) ? '\n' : '') + '      goto stop;\n').join('');
+      const c2 = '#include <string.h>\nenum { ' + ids.map((x, i) => x + (i === 0 ? ' = 0' : '')).join(', ') + ' };\n' + (mealy ? '' : 'static const char *const OUT[] = { ' + M.K.map((q) => sLit(M.so.get(q))).join(', ') + ' };  /* the output of each state */\n') +
+        '/* the outputs into out (room for n + 1); returns how many */\nint run(const char *const in[], int n, const char *out[]) {\n  int s = ' + I(M.q0) + ', k = 0;\n' + (mealy ? '' : '  out[k++] = OUT[s];\n') + '  for (int i = 0; i < n; i++) {\n    const char *x = in[i];\n    switch (s) {\n' + cw + '    default:\n      goto stop;\n    }\n  }\nstop:\n  return k;\n}';
+      const jw = M.K.map((q) => '      case ' + I(q) + ':\n' + M.S.filter((a) => M.d.get(q).has(a)).map((a) => wb(q, a, '        ', 'j', 'continue loop;')).join('\n') + (has(q) ? '\n' : '') + '        break loop;\n').join('');
+      const j2 = '// the outputs between spaces, run(' + M.S.slice(0, 2).map(sLit).join(', ') + ')\nstatic String run(String... in) {\n  final int ' + ids.map((x, i) => x + ' = ' + i).join(', ') + ';\n' + (mealy ? '' : '  final String[] OUT = { ' + M.K.map((q) => sLit(M.so.get(q))).join(', ') + ' };  // the output of each state\n') + '  int s = ' + I(M.q0) + ';\n  java.util.List<String> out = new java.util.ArrayList<>();\n' + (mealy ? '' : '  out.add(OUT[s]);\n') + '  loop:\n  for (String x : in) {\n    switch (s) {\n' + jw + '      default:\n        break loop;\n    }\n  }\n  return String.join(' + sep + ', out);\n}';
+      return [['py', 'Python', py], ['js', 'JavaScript', js], ['c', 'C', c2], ['java', 'Java', j2], ['v', 'Verilog', v]];
+    }
+    return [['py', 'Python', py], ['js', 'JavaScript', js], ['c', 'C', c], ['java', 'Java', java], ['v', 'Verilog', v]];
+  }
+  window.QIT._.mach = { machParse, machRun, machInputs, machSep, mealyToMoore, mooreToMealy, machText, machDef, machCode, machJoin };
+  function machView(p, M, o) {
+    o = o || {};
+    const mealy = M.kind === 'mealy';
+    const wrap = el('div', { class: 'it-machview' });
+    const def = machDef(M);
+    const pos = p.machPos || (p.machPos = new Map());
+    const model = machDiaModel(M);
+    let on = null, pic = null;
+    const dia = el('div', { class: 'it-dia' });
+    const big = M.K.length > DIA_MAXQ;
+    const draw = () => { if (big) return; pic = autoDiagram(model, pos, on, draw, pic); if (!pic.parentNode) dia.append(pic); };
+    if (big) dia.append(el('div', { class: 'it-note', text: TF('The diagram is drawn for up to {0} states; the table has them all.', '状態遷移図は状態 {0} 個までです。表にはすべてあります。', DIA_MAXQ) }));
+    draw();
+    const missing = M.K.some((q) => M.S.some((a) => !M.d.get(q).has(a)));
+    wrap.append(el('div', { class: 'it-note it-kind', text: mealy ? T('A Mealy machine: the output on each transition (input/output)', 'ミーリー型：出力は遷移ごと（入力/出力）') : T('A Moore machine: the output of each state', 'ムーア型：出力は状態ごと') }),
+      el('div', { class: 'it-def', text: def.line }), el('div', { class: 'it-def', text: def.fn }), dia,
+      el('div', { class: 'it-note', text: mealy ? T('→: the start state. On each arrow, input/output (1/0: the input 1 gives the output 0). A state can be moved with a finger.', '→ が初期状態。矢印に「入力/出力」（1/0 は入力 1 で出力 0）。状態の円は指で動かせます。') : T('→: the start state. In each state, its output (/0). On each arrow, the input. A state can be moved with a finger.', '→ が初期状態。円の中に状態の出力（/0）、矢印に入力。状態の円は指で動かせます。') }));
+    const join = machJoin(M);
+    const ex = M.K.length && M.S.length && M.d.get(M.K[0]).size ? (() => { const a = M.S.find((x) => M.d.get(M.K[0]).has(x)); return mealy ? join(M.d.get(M.K[0]).get(a), M.mo.get(M.K[0]).get(a)) : ''; })() : '';
+    wrap.append(block(T('State transition table', '状態遷移表'), table(def.head, def.rows),
+      el('div', { class: 'it-note', text: mealy ? TF('Each cell: the next state and the output ({0}).', 'マスは次の状態と出力（{0}）。', ex) + (missing ? ' ' + T('−: no transition (the machine stops).', '−：遷移なし（そこで止まります）。') : '') : T('The cells: the next state; the last column: the output of the state.', 'マスは次の状態、最後の列は状態の出力。') + (missing ? ' ' + T('−: no transition (the machine stops).', '−：遷移なし（そこで止まります）。') : '') }),
+      fold(T('Next states δ and outputs λ apart', '次の状態 δ と出力 λ を分けた表'), false, table(def.dHead, def.dRows), table(def.lHead, def.lRows))));
+    // the run on an input string: the input tape, the output tape, the table of the states
+    const [rw, inW] = field(T('Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: M.S.slice(0, 2).concat(M.S.slice(0, 2)).join(isWords(M.S) ? ' ' : '') });
+    const tapeI = el('div', { class: 'it-tape', 'aria-label': T('Input', '入力') });
+    const tapeO = el('div', { class: 'it-tape it-tape-o', 'aria-label': T('Output', '出力') });
+    const res = el('div', { class: 'it-ans', 'aria-live': 'polite' });
+    const outV = el('div', { class: 'it-ans' });
+    const trace = el('div');
+    let k = 0, r = null, xs = [];
+    const show = () => {
+      xs = machInputs(M, inW.value);
+      const over = xs.length > MACH_RUN;
+      if (over) xs = xs.slice(0, MACH_RUN);
+      r = machRun(M, xs);
+      const n = r.states.length - 1; // the steps made
+      k = Math.max(0, Math.min(k, n));
+      tapeI.textContent = ''; tapeO.textContent = '';
+      tapeI.append(el('span', { class: 'it-tape-l', text: T('in', '入力') }), ...xs.slice(0, 60).map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a })), xs.length > 60 ? el('span', { class: 'it-cell end', text: '…' }) : el('span', { class: 'it-cell end' + (k === xs.length ? ' head' : ''), text: '⊔' }));
+      const shownO = mealy ? r.outs.slice(0, k) : r.outs.slice(0, k + 1);
+      tapeO.append(el('span', { class: 'it-tape-l', text: T('out', '出力') }), ...shownO.slice(0, 61).map((x) => el('span', { class: 'it-cell', text: x })), shownO.length > 61 ? el('span', { class: 'it-cell end', text: '…' }) : null);
+      on = new Set([r.states[k]]);
+      draw();
+      res.textContent = '';
+      res.append(el('div', { text: TF('Step {0} of {1}: state {2}', '{1} 手中 {0} 手目：状態 {2}', k, xs.length, r.states[k]) }),
+        el('div', { class: 'it-ans-v', text: r.stop >= 0 && k === n ? (r.bad !== undefined ? TF('“{0}” is not an input of Σ: stopped', '「{0}」は Σ の入力ではないので止まります', r.bad) : TF('No transition from {0} with {1}: stopped', '{0} から入力 {1} の遷移がないので止まります', r.states[k], xs[r.stop])) : k < xs.length ? '…' : T('Done', '終わり') }));
+      outV.textContent = '';
+      outV.append(el('span', { class: 'it-ans-l', text: T('Output string', '出力の列') + ' ' }), el('span', { class: 'it-ans-v', text: r.outs.join(machSep(M)) || T('(none)', '（なし）') }));
+      if (!mealy) outV.append(el('div', { class: 'it-note', text: T('A Moore machine gives the output of q₀ first, before any input: one more output than inputs.', 'ムーア型は入力の前に q₀ の出力を出すので、出力は入力より 1 つ多くなります。') }));
+      if (over) outV.append(el('div', { class: 'it-note', text: TF('Up to {0} inputs: the rest is left out', '入力は {0} 個までです（残りは使いません）', MACH_RUN) }));
+      // the table of the states: t, q(t), x(t), z(t), q(t+1)
+      const rowsT = [];
+      for (let t = 0; t <= n && rowsT.length < MACH_ROWS; t++) {
+        const last = t === n, cls = t === k ? 'on' : '';
+        if (mealy) { if (!last) rowsT.push({ cls, cells: [t, r.states[t], xs[t], r.outs[t], r.states[t + 1]] }); }
+        else rowsT.push({ cls, cells: [t, r.states[t], r.outs[t], last ? '' : xs[t], last ? '' : r.states[t + 1]] });
+      }
+      trace.textContent = '';
+      trace.append(table(mealy ? ['t', T('State q(t)', '状態 q(t)'), T('Input x(t)', '入力 x(t)'), T('Output z(t)', '出力 z(t)'), T('Next q(t+1)', '次 q(t+1)')] : ['t', T('State q(t)', '状態 q(t)'), T('Output z(t) = λ(q(t))', '出力 z(t) = λ(q(t))'), T('Input x(t)', '入力 x(t)'), T('Next q(t+1)', '次 q(t+1)')], rowsT, { cls: 'it-trace' }));
+      if (n + 1 > MACH_ROWS) trace.append(el('div', { class: 'it-note', text: TF('The first {0} rows', '最初の {0} 行', MACH_ROWS) }));
+    };
+    const ctl = el('div', { class: 'it-signs' },
+      A.tapButton({ class: 'chip', type: 'button', text: '⏮', 'aria-label': T('To the start', '最初へ') }, () => { k = 0; show(); }),
+      A.tapButton({ class: 'chip', type: 'button', text: '◀', 'aria-label': T('One step back', '1 手戻る') }, () => { k--; show(); }),
+      A.tapButton({ class: 'chip', type: 'button', text: '▶', 'aria-label': T('One step', '1 手進む') }, () => { k++; show(); }),
+      A.tapButton({ class: 'chip', type: 'button', text: '⏭', 'aria-label': T('To the end', '最後へ') }, () => { k = 1e9; show(); }));
+    inW.addEventListener('input', () => { k = 1e9; show(); if (o.onWord) o.onWord(inW.value); });
+    k = 1e9;
+    show();
+    wrap.append(block(T('Run on an input string', '入力の列で動かす'), rw, tapeI, tapeO, ctl, res, outV, el('h4', { class: 'it-h4', text: T('The states, one step a row', '状態の表（1 手 1 行）') }), trace));
+    // the other kind of machine, with the same outputs
+    const N = mealy ? mealyToMoore(M) : mooreToMealy(M);
+    const nd = machDef(N);
+    wrap.append(fold(mealy ? T('As a Moore machine', 'ムーア型にすると') : T('As a Mealy machine', 'ミーリー型にすると'), false,
+      el('div', { class: 'it-note', text: mealy ? T('A state for each state and output arriving there (B with the output 1: B1). The outputs are the same, after the output of q₀ (not used).', '状態と、そこへ入るときの出力の組を 1 つの状態にします（出力 1 で入る B は B1）。出力は、最初の q₀ の出力（使いません）のあとが同じになります。') : T('The output of a transition is the output of the state it goes to. The outputs are the same, without the output of q₀ at the start.', '遷移の出力は、行き先の状態の出力です。出力は、最初の q₀ の出力を除いて同じになります。') }),
+      N.K.length > 300 ? el('div', { class: 'it-note', text: TF('{0} states: too many to show', '状態が {0} 個で、表示しきれません', N.K.length) }) : table(nd.head, nd.rows),
+      A.tapButton({ class: 'btn', type: 'button', text: T('Use this machine', 'この機械を使う') }, () => { if (o.onOpen) o.onOpen(machText(N)); })));
+    wrap.append(fold(T('As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(machCode(M))));
+    return wrap;
+  }
+  const MACH_EX = {
+    mealy: '# the output is 1 when the last two inputs are 1\nstart A\nA 0/0 A\nA 1/0 B\nB 0/0 A\nB 1/1 B',
+    moore: '# the output is 1 while the number of 1s is odd\nstart E\nout E 0\nout O 1\nE 0 E\nE 1 O\nO 0 O\nO 1 E',
+    twos: '# the two’s complement, the lowest bit first:\n# the bits up to the first 1 as they are, then each bit turned over\nstate 0 1\nA A0 B1\nB B1 B0'
+  };
+  tools.machines = function () {
+    const p = toolPanel('machines', T('Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), (p) => {
+      const sv = kept('machines') || {};
+      const [rT, inT] = field(T('The machine (one a line, or a table)', '機械（1 行に 1 つ、または表）'), sv.text !== undefined ? sv.text : MACH_EX.mealy, { multi: true, rows: 6 });
+      const msg = msgEl();
+      const out = el('div', { class: 'it-out' });
+      const hint = el('div', { class: 'form-hint', text: T('Mealy: “A 0/1 B” (from A, the input 0 gives the output 1 and goes to B), or “A 0 B 1”. Moore: “A 0 B” with “out A 1” for the output of each state (or the states written A/1). Or a table: a first line “state 0 1” (Moore: “state 0 1 out”), then a row a state with the next state and the output in each cell (B/1 or B1). “start A”; without it, the first state. An input or an output is a character or a word (login, ok, timeout; then the inputs are typed with spaces between). Up to 200 states and 64 kinds of inputs.',
+        'ミーリー型は「A 0/1 B」（A で入力 0 なら出力 1 で B へ）、または「A 0 B 1」。ムーア型は「A 0 B」と、状態ごとの出力「out A 1」（または状態を A/1 と書く）。表でも書けます：1 行目に「state 0 1」（ムーア型は「state 0 1 out」）、そのあと 1 行に 1 状態で、マスに次の状態と出力（B/1 か B1）。「start A」がなければ最初の状態。入力と出力は 1 文字か語（login、ok、timeout など。そのときは入力を空白で区切ります）。状態は 200 個、入力は 64 種類まで。') });
+      let word = sv.word !== undefined ? sv.word : '0110111';
+      const run = A.debounce(() => {
+        keep('machines', { text: inT.value, word });
+        msg.textContent = ''; out.textContent = '';
+        let M;
+        try { M = machParse(inT.value); } catch (e) { msg.textContent = errText(e); return; }
+        out.append(machView(p, M, { word, onWord: (w) => { word = w; keep('machines', { text: inT.value, word }); }, onOpen: (t) => { inT.value = t; p.machPos = new Map(); run(); inT.scrollIntoView({ block: 'nearest' }); } }));
+      }, 250);
+      inT.addEventListener('input', () => { p.machPos = new Map(); run(); });
+      p.body.append(el('div', { class: 'it-tool' }, exampleRow([
+        [T('Mealy: two 1s in a row', 'ミーリー型：1 が 2 つ続く'), { t: MACH_EX.mealy, w: '0110111' }], [T('Moore: odd number of 1s', 'ムーア型：1 の数が奇数'), { t: MACH_EX.moore, w: '1101' }],
+        [T('Table: two’s complement', '表：2 の補数'), { t: MACH_EX.twos, w: '01100' }]
+      ], (v) => { inT.value = v.t; word = v.w; p.machPos = new Map(); run(); }), rT, msg, out, hint));
       p.run = run;
     });
     p.run();
