@@ -3426,3 +3426,5 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-td-c.a0 { fill: #1e88e5; } .it-td-c.a1 { fill: #2e7d32; } .it-td-c.a2 { fill: #ef6c00; } .it-td-c.a3 { fill: #8e24aa; } .it-td-c.a4 { fill: #00796b; } .it-td-c.a5 { fill: #c2185b; }
 .it-td-c.miss { fill: var(--surface-2); stroke: var(--muted); stroke-dasharray: 2 2; }
 .it-td-c.clash { fill: var(--danger); }
+.it-q-s { color: var(--danger); font-weight: 700; } .it-q-i { color: var(--accent); font-weight: 700; } .it-q-p { color: var(--muted); padding: 0 2px; } .it-q-f { color: var(--text); }
+.it-q-cap { color: var(--muted); font-size: 12px; }

@@ -4804,7 +4804,7 @@
   // Each tool of group 3 is in a file of its own (it-*.js), read when it is first opened, so that it.js stays as small as it is. The files
   // use the parts above (window.QIT.h) and a tool of modes: chips on top, one form a mode with its fields, the answer at once (the steps
   // folded), the answer bar (copy, history, notes, table) and what was typed kept.
-  const EXT = { numrep: 'it-num.js', circuit: 'it-circ.js', coding: 'it-code.js', syntax: 'it-syn.js', algo: 'it-algo.js', prob: 'it-prob.js', linalg: 'it-la.js', sysperf: 'it-sys.js', mgmt: 'it-mgmt.js', ntheory: 'it-nt.js', ml: 'it-ml.js', prac: ['it-sys.js', 'it-prac.js'], testd: 'it-test.js' };
+  const EXT = { numrep: 'it-num.js', circuit: 'it-circ.js', coding: 'it-code.js', syntax: 'it-syn.js', algo: 'it-algo.js', prob: 'it-prob.js', linalg: 'it-la.js', sysperf: 'it-sys.js', mgmt: 'it-mgmt.js', ntheory: 'it-nt.js', ml: 'it-ml.js', prac: ['it-sys.js', 'it-prac.js'], testd: 'it-test.js', emb: 'it-emb.js' };
   const extLoading = {};
   function loadExt(file) {
     if (!extLoading[file]) extLoading[file] = new Promise((resolve, reject) => {
