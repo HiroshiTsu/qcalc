@@ -2969,3 +2969,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-tape-o .it-cell { background: var(--surface-2); }
 .it-trace tr.on td { background: var(--accent-soft); }
 .it-h4 { font-size: 13px; font-weight: 600; margin: 10px 0 4px; color: var(--muted); }
+/* (2.0.0, group 1, item 7) PCM */
+.it-steps3 { margin: 4px 0; padding-left: 1.5em; }
+.it-steps3 li { margin: 3px 0; line-height: 1.45; }
+.it-ans-n { color: var(--muted); }
+.it-thm.it-bad-t { color: var(--danger); }

@@ -26559,7 +26559,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       () => openIT('regex')],
     ['machines', 'it', '↻', tr('Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), tr('The state table (B/1), the diagram (1/0), the outputs of an input string step by step', '状態遷移表（B/1）、状態遷移図（1/0）、入力の列から出力の列を 1 手ずつ'),
       'sequential machine mealy moore finite state machine transducer output state table transition diagram input output trace flip flop 順序機械 順序回路 ミーリー ムーア ミーリー型 ムーア型 状態遷移表 状態遷移図 出力 入力系列 出力系列 じゅんじょきかい みーりー むーあ Mealy-Automat Moore-Automat Zustandstabelle Schaltwerk máquina de Mealy máquina de Moore tabla de estados machine de Mealy machine de Moore table d’états 밀리 머신 무어 머신 순차 회로 상태표 米利機 摩爾機 循序機 狀態表 macchina di Mealy macchina di Moore máquina de Mealy máquina de Moore mesin Mealy mesin Moore',
-      () => openIT('machines')]
+      () => openIT('machines')],
+    ['pcm', 'it', '∿', tr('PCM: the amount of data of sound', 'PCM（音のデータ量）'), tr('Sampling frequency, bits and channels: the amount of data, the bit rate, 2ⁿ, the sampling theorem', '標本化周波数・量子化ビット数・チャンネル数からデータ量、ビットレート、2ⁿ、標本化定理'),
+      'pcm sound audio data amount size sampling frequency rate quantization bits channels stereo mono bit rate sampling theorem nyquist aliasing period cd telephone wav 音 音声 データ量 標本化 サンプリング 標本化周波数 量子化 量子化ビット数 チャンネル ステレオ モノラル ビットレート 標本化定理 ナイキスト エイリアシング 周期 おと ひょうほんか りょうしか Abtastrate Abtastfrequenz Quantisierung Bittiefe Datenmenge Abtasttheorem frecuencia de muestreo cuantificación cantidad de datos teorema de muestreo fréquence d’échantillonnage quantification quantité de données théorème d’échantillonnage 표본화 양자화 데이터양 샘플링 정리 取樣頻率 量化 資料量 取樣定理 frequenza di campionamento quantizzazione quantità di dati teorema del campionamento frequência de amostragem quantização quantidade de dados teorema da amostragem frekuensi sampling kuantisasi jumlah data teorema sampling',
+      () => openIT('pcm')]
   ];
   // what is typed in the search box and the words of the tools, made comparable: width, case,
   // katakana as hiragana (タンク and たんく), no spaces
@@ -26587,7 +26590,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function itApi() {
     return { el, $, tr, trf, JA, LANG, S, store, toast, copyText, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
-      settingsChanged, sym: () => (S.it_sym === 'exam' || S.it_sym === 'math' ? S.it_sym : JA ? 'exam' : 'math') };
+      settingsChanged, engineOpts, sym: () => (S.it_sym === 'exam' || S.it_sym === 'math' ? S.it_sym : JA ? 'exam' : 'math') };
   }
   function openIT(id, arg) {
     return loadIT().then((IT) => IT.open(id, arg, itApi())).catch((e) => { try { console.error('it.js', e); } catch (e2) { } toast(tr('Could not open the tool', '道具を開けませんでした'), 2500); });

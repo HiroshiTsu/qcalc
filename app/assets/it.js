@@ -1995,4 +1995,115 @@
     p.run();
     return p;
   };
+  // ================================================================ 7. PCM: the amount of data of sound
+  // The sampling frequency, the bits a sample, the channels and the time give the amount of data (bit = fs × n × ch × t, ÷ 8 for bytes);
+  // also the bit rate, the sampling period 1/fs, the levels 2ⁿ and the sampling theorem (fs > 2 fmax). Every number is worked out by the engine.
+  const PCM_LIM = { f: 1e12, t: 1e9, n: 64, ch: 1024 };
+  // the engine: a value as a decimal (internal), approx when it is not exact
+  async function eng(expr) {
+    const r = await A.Bridge.send('calc', { expr, opts: Object.assign(A.engineOpts(), { approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none' }), timeout: 3000 });
+    if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
+    const v = r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '').replace(/−/g, '-').trim();
+    if (!/^-?\d+(?:\.\d+)?(?:E[-+]?\d+)?$/i.test(v)) return null;
+    return { v, approx: !!r.approx || / ≈ /.test(r.result) };
+  }
+  // a number typed (with a unit or not) as a number of the unit: "44.1 kHz" → 44100 (Hz)
+  async function qty(text, unit) {
+    const t = A.toInternal(String(text).trim());
+    if (!t) return null;
+    if (/^\d+(?:\.\d+)?(?:e[-+]?\d+)?$/i.test(t)) return { v: t, approx: false };
+    if (t.length > 60 || /[;{}[\]]/.test(t)) throw SetErr('Not understood: {0}', '読めません：{0}', text);
+    const r = await eng('(' + t + ') / (1 ' + unit + ')');
+    if (!r) throw SetErr('Not understood: {0}', '読めません：{0}', text);
+    return r;
+  }
+  // a decimal shown: whole and short as it is, else ≈ with 10 significant digits; the decimal sign and the groups of the settings
+  function pcmNum(x) {
+    let s = x.v, ap = x.approx;
+    const [i, f] = s.replace('-', '').split(/E/i)[0].split('.');
+    if (/E/i.test(s) || (f && f.length > 10) || (i.length > 15)) {
+      const n = Number(s), r = n.toPrecision(10);
+      ap = ap || Number(r) !== n || /E/i.test(s) && !/e/.test(r) && String(n) !== s.toLowerCase().replace('+', '');
+      s = r.replace(/(\.\d*?)0+(e|$)/, '$1$2').replace(/\.(e|$)/, '$1');
+      if (/e/.test(s)) s = s.replace(/e\+?(-?)(\d+)/, ' × 10^$1$2');
+    }
+    return (ap ? '≈ ' : '') + A.groupText(A.toDisplay(s));
+  }
+  const PCM_EX = { cd: { f: '44.1 kHz', n: '16', ch: '2', t: '1 min', fm: '20 kHz' }, tel: { f: '8 kHz', n: '8', ch: '1', t: '1 s', fm: '3.4 kHz' }, voice: { f: '16 kHz', n: '16', ch: '1', t: '10 min', fm: '' } };
+  tools.pcm = function () {
+    const p = toolPanel('pcm', T('PCM: the amount of data of sound', 'PCM（音のデータ量）'), (p) => {
+      const sv = Object.assign({}, PCM_EX.cd, kept('pcm') || {});
+      const [rF, inF] = field(T('Sampling frequency fs', '標本化周波数 fs'), sv.f, { ph: '44.1 kHz' });
+      const [rN, inN] = field(T('Bits a sample (quantization)', '量子化ビット数'), sv.n, { mode: 'numeric', ph: '16' });
+      const [rC, inC] = field(T('Channels (1 mono, 2 stereo)', 'チャンネル数（1 モノラル、2 ステレオ）'), sv.ch, { mode: 'numeric', ph: '2' });
+      const [rT, inT] = field(T('Time', '時間'), sv.t, { ph: '1 min' });
+      const [rM, inM] = field(T('Highest frequency of the sound (optional)', '音の最高周波数（なくてもよい）'), sv.fm, { ph: '20 kHz' });
+      const msg = msgEl();
+      const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const hint = el('div', { class: 'form-hint', text: T('A frequency in Hz, or with its unit (44.1 kHz); a time in seconds, or with units (3 min 20 s). The amount of data = fs × bits × channels × time (bits), ÷ 8 for bytes. MB here is 1,000,000 bytes (as in the exams), MiB 1,048,576 bytes. Every number is worked out by the engine.',
+        '周波数は Hz、または単位つき（44.1 kHz）。時間は秒、または単位つき（3 min 20 s）。データ量 = fs × ビット数 × チャンネル数 × 時間（ビット）、÷ 8 でバイト。ここでの MB は 1,000,000 バイト（試験と同じ）、MiB は 1,048,576 バイト。数はすべてエンジンで計算します。') });
+      let seq = 0;
+      const run = A.debounce(async () => {
+        const my = ++seq;
+        keep('pcm', { f: inF.value, n: inN.value, ch: inC.value, t: inT.value, fm: inM.value });
+        msg.textContent = '';
+        try {
+          const n = Number(A.toInternal(inN.value.trim())), ch = Number(A.toInternal(inC.value.trim()));
+          if (!Number.isInteger(n) || n < 1 || n > PCM_LIM.n) throw SetErr('Bits a sample: a whole number from 1 to {0}', '量子化ビット数は 1〜{0} の整数です', PCM_LIM.n);
+          if (!Number.isInteger(ch) || ch < 1 || ch > PCM_LIM.ch) throw SetErr('Channels: a whole number from 1 to {0}', 'チャンネル数は 1〜{0} の整数です', PCM_LIM.ch);
+          const f = await qty(inF.value, 'Hz'), t = await qty(inT.value, 's'), fm = inM.value.trim() ? await qty(inM.value, 'Hz') : null;
+          if (my !== seq) return;
+          if (!f || !(Number(f.v) > 0) || Number(f.v) > PCM_LIM.f) throw SetErr('The sampling frequency: more than 0 Hz, up to 10¹² Hz', '標本化周波数は 0 Hz より大きく 10¹² Hz までです');
+          if (!t || !(Number(t.v) >= 0) || Number(t.v) > PCM_LIM.t) throw SetErr('The time: from 0 s to 10⁹ s', '時間は 0〜10⁹ 秒です');
+          if (fm && !(Number(fm.v) > 0)) throw SetErr('The highest frequency: more than 0 Hz', '最高周波数は 0 Hz より大きくしてください');
+          const F = f.v, Tt = t.v, per = n * ch;
+          const bytesUnit = (b) => { const x = Number(b); return x >= 1e12 ? ['TB', '1e12', 'TiB', '1099511627776'] : x >= 1e9 ? ['GB', '1e9', 'GiB', '1073741824'] : x >= 1e6 ? ['MB', '1e6', 'MiB', '1048576'] : ['kB', '1e3', 'KiB', '1024']; };
+          const [rate, total, bytes, lev, half] = await Promise.all([eng(F + ' * ' + per), eng(F + ' * ' + per + ' * ' + Tt), eng(F + ' * ' + per + ' * ' + Tt + ' / 8'), eng('2^' + n), eng(F + ' / 2')]);
+          if (my !== seq) return;
+          if (!rate || !total || !bytes || !lev || !half) throw SetErr('Not worked out (too large?)', '計算できません（大きすぎませんか）');
+          const bu = bytesUnit(bytes.v);
+          const pu = Number(F) >= 1e7 ? ['ns', '1e9'] : Number(F) >= 1e3 ? ['µs', '1e6'] : Number(F) >= 1 ? ['ms', '1e3'] : ['s', '1'];
+          const [dec, bin, kbit, per1] = await Promise.all([eng(bytes.v + ' / ' + bu[1]), eng(bytes.v + ' / ' + bu[3]), eng(rate.v + ' / 1000'), eng(pu[1] + ' / ' + F)]);
+          const twice = fm ? await eng('2 * ' + fm.v) : null;
+          if (my !== seq) return;
+          if (!dec || !bin || !kbit || !per1) throw SetErr('Not worked out (too large?)', '計算できません（大きすぎませんか）');
+          const N = pcmNum, hz = (x) => (Number(x.v) >= 1000 ? N({ v: String(Number(x.v) / 1000), approx: x.approx }) + ' kHz' : N(x) + ' Hz');
+          const fT = N(f), tT = N(t);
+          out.textContent = '';
+          const ans = el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: N(bytes) + ' B' }), el('span', { class: 'it-ans-n', text: ' = ' + N(total) + ' bit' }),
+            el('div', { class: 'it-note', text: N(dec) + ' ' + bu[0] + ' (' + N(bin) + ' ' + bu[2] + ')' }));
+          const steps = [
+            TF('One sample: {0} bit × {1} channel(s) = {2} bit', '1 回の標本化：{0} ビット × {1} チャンネル = {2} ビット', N({ v: String(n) }), N({ v: String(ch) }), N({ v: String(per) })),
+            TF('One second: {0} bit × {1} times = {2} bit/s', '1 秒間：{0} ビット × {1} 回 = {2} ビット/秒', N({ v: String(per) }), fT, N(rate)),
+            TF('{0} s: {1} bit/s × {0} s = {2} bit, ÷ 8 = {3} B', '{0} 秒間：{1} ビット/秒 × {0} 秒 = {2} ビット、÷ 8 = {3} バイト', tT, N(rate), N(total), N(bytes))
+          ];
+          const rows = [
+            [T('Bit rate', 'ビットレート'), N(rate) + ' bit/s = ' + N(kbit) + ' kbit/s'],
+            [T('Sampling period T = 1/fs', '標本化周期 T = 1/fs'), N(per1) + ' ' + pu[0]],
+            [T('Levels of quantization 2ⁿ', '量子化の段階 2ⁿ'), '2^' + n + ' = ' + N(lev)],
+            [T('Highest frequency taken (fs/2)', '再現できる最高周波数（fs/2）'), hz(half)]
+          ];
+          let thm = T('The sampling theorem: sample at more than twice the highest frequency of the sound (fs > 2 fmax).', '標本化定理：音の最高周波数の 2 倍より高い周波数で標本化します（fs > 2 fmax）。');
+          let ok = null;
+          if (fm && twice) {
+            ok = Number(F) > Number(twice.v);
+            thm += ' ' + (ok ? TF('{0} > 2 × {1} = {2}: the sound is kept.', '{0} > 2 × {1} = {2} なので、音は保たれます。', hz(f), hz(fm), hz(twice)) : TF('{0} ≤ 2 × {1} = {2}: too low, the high sounds turn into other sounds (aliasing).', '{0} ≤ 2 × {1} = {2} なので低すぎます。高い音は別の音になります（エイリアシング）。', hz(f), hz(fm), hz(twice)));
+          }
+          out.append(block(T('Amount of data', 'データ量'), ans),
+            block(T('Steps', '途中式'), el('ol', { class: 'it-steps3' }, ...steps.map((x) => el('li', { text: x })))),
+            block('', table(null, rows)),
+            el('div', { class: 'it-note it-thm' + (ok === false ? ' it-bad-t' : ''), text: (ok === null ? '' : ok ? '✓ ' : '✗ ') + thm }),
+            el('div', { class: 'it-note', text: T('MB: 1,000,000 bytes (as in the exams); MiB: 1,048,576 bytes.', 'MB は 1,000,000 バイト（試験と同じ）、MiB は 1,048,576 バイト。') }));
+          out._last = { bytes: bytes.v, total: total.v, rate: rate.v, lev: lev.v, per1: per1.v, half: half.v, ok };
+        } catch (e) { if (my !== seq) return; out.textContent = ''; msg.textContent = errText(e); out._last = null; }
+      }, 300);
+      for (const i of [inF, inN, inC, inT, inM]) i.addEventListener('input', run);
+      p.body.append(el('div', { class: 'it-tool' }, exampleRow([
+        [T('CD (1 min)', 'CD（1 分）'), PCM_EX.cd], [T('Telephone (1 s)', '電話（1 秒）'), PCM_EX.tel], [T('Voice (10 min)', '音声（10 分）'), PCM_EX.voice]
+      ], (v) => { inF.value = v.f; inN.value = v.n; inC.value = v.ch; inT.value = v.t; inM.value = v.fm; run(); }), rF, rN, rC, rT, rM, msg, out, hint));
+      p.run = run;
+    });
+    p.run();
+    return p;
+  };
 })();
