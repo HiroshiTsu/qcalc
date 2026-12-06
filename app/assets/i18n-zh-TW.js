@@ -2,6 +2,14 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 9) the notes of the examples
+    "the number of 1s is a multiple of 3": "1 的個數是 3 的倍數",
+    "ends with “ab” (an NFA)": "以「ab」結尾（NFA）",
+    "a* then b* (ε)": "a* 之後 b*（ε）",
+    "the output is 1 when the last two inputs are 1": "最近兩個輸入都是 1 時輸出 1",
+    "the output is 1 while the number of 1s is odd": "1 的個數為奇數時輸出 1",
+    "the two’s complement, the lowest bit first:": "二補數（從最低位開始）：",
+    "the bits up to the first 1 as they are, then each bit turned over": "到第一個 1 為止不變，之後每個位元反轉",
     // (2.0.0, the review of 12-06, 5) the table of values: too large
     "Too large to work out": "太大，無法計算",
     "(“…”: {0} rows too large to work out)": "（「…」的 {0} 列太大，無法計算）",

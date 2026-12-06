@@ -1,6 +1,14 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 9) the notes of the examples
+    "the number of 1s is a multiple of 3": "o número de 1 é múltiplo de 3",
+    "ends with “ab” (an NFA)": "termina em “ab” (um AFN)",
+    "a* then b* (ε)": "a* e depois b* (ε)",
+    "the output is 1 when the last two inputs are 1": "a saída é 1 quando as duas últimas entradas são 1",
+    "the output is 1 while the number of 1s is odd": "a saída é 1 enquanto o número de 1 é ímpar",
+    "the two’s complement, the lowest bit first:": "o complemento de dois, o bit mais baixo primeiro:",
+    "the bits up to the first 1 as they are, then each bit turned over": "os bits até o primeiro 1 como estão, depois cada bit invertido",
     // (2.0.0, the review of 12-06, 5) the table of values: too large
     "Too large to work out": "Grande demais para calcular",
     "(“…”: {0} rows too large to work out)": "(“…”: {0} linhas grandes demais para calcular)",

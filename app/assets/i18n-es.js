@@ -13,6 +13,14 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 9) the notes of the examples
+    "the number of 1s is a multiple of 3": "el número de 1 es múltiplo de 3",
+    "ends with “ab” (an NFA)": "termina en «ab» (un AFN)",
+    "a* then b* (ε)": "a* y luego b* (ε)",
+    "the output is 1 when the last two inputs are 1": "la salida es 1 cuando las dos últimas entradas son 1",
+    "the output is 1 while the number of 1s is odd": "la salida es 1 mientras el número de 1 es impar",
+    "the two’s complement, the lowest bit first:": "el complemento a dos, el bit más bajo primero:",
+    "the bits up to the first 1 as they are, then each bit turned over": "los bits hasta el primer 1 tal cual, después cada bit invertido",
     // (2.0.0, the review of 12-06, 5) the table of values: too large
     "Too large to work out": "Demasiado grande para calcularlo",
     "(“…”: {0} rows too large to work out)": "(«…»: {0} filas demasiado grandes para calcularlas)",

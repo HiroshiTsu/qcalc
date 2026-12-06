@@ -9,6 +9,7 @@
 //   AU05 a state moved with a finger: it moves, the diagram stays the same picture
 //   AU06 what is wrong says why: a line not understood, a symbol of two characters, 41 states
 //   AU07 German, dark, 360 px, large text: nothing wider than the screen
+//   AU08 the note of the example in Japanese and German (the review of 12-06, 9)
 //   AU--  no page errors
 // Usage: node test-auto200.js <url>
 const { chromium } = require('playwright');
@@ -121,6 +122,10 @@ async function open(browser, o) {
   if (process.env.SHOTS) await D.page.screenshot({ path: require('path').join(process.env.SHOTS, 'auto200-de.png') });
   await D.ctx.close();
   check('AU07', 'German, dark, 360 px, large text: nothing wider than the screen', lay.sw <= 360 && lay.bw <= lay.cw + 1, lay);
+  // AU08
+  const notes = [];
+  for (const [lang, loc] of [['ja', 'ja-JP'], ['de', 'de-DE']]) { const X = await open(browser, { lang, locale: loc }); await X.openTool(); notes.push(await X.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('textarea.it-in').value.split('\n')[0])); await X.ctx.close(); }
+  check('AU08', 'the note of the example in the language of the page (the review of 12-06, 9): Japanese and German', notes[0] === '# 1 の数が 3 の倍数' && notes[1] === '# die Anzahl der 1 ist ein Vielfaches von 3', notes);
   check('AU--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();
   console.log(`${passed} passed, ${failed} failed`);

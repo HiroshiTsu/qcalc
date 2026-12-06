@@ -1,6 +1,14 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 9) the notes of the examples
+    "the number of 1s is a multiple of 3": "jumlah 1 kelipatan 3",
+    "ends with “ab” (an NFA)": "berakhir dengan “ab” (NFA)",
+    "a* then b* (ε)": "a* lalu b* (ε)",
+    "the output is 1 when the last two inputs are 1": "keluaran 1 bila dua masukan terakhir 1",
+    "the output is 1 while the number of 1s is odd": "keluaran 1 selama jumlah 1 ganjil",
+    "the two’s complement, the lowest bit first:": "komplemen dua, bit terendah lebih dulu:",
+    "the bits up to the first 1 as they are, then each bit turned over": "bit sampai 1 pertama tetap, lalu tiap bit dibalik",
     // (2.0.0, the review of 12-06, 5) the table of values: too large
     "Too large to work out": "Terlalu besar untuk dihitung",
     "(“…”: {0} rows too large to work out)": "(“…”: {0} baris terlalu besar untuk dihitung)",

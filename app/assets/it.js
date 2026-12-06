@@ -1317,15 +1317,16 @@
       fold(T('As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(autoCode(A0))));
     return wrap;
   }
-  const AUTO_EX = {
-    three: '# the number of 1s is a multiple of 3\nstart a\naccept a\na 0 a\na 1 b\nb 0 b\nb 1 c\nc 0 c\nc 1 a',
-    nfa: '# ends with “ab” (an NFA)\nstart s\naccept u\ns a s\ns b s\ns a t\nt b u',
-    eps: '# a* then b*  (ε)\nstart p\naccept q\np a p\np ε q\nq b q'
-  };
+  // (the examples: their notes in the language of the page, the review of 12-06, 9)
+  const AUTO_EX = () => ({
+    three: '# ' + T('the number of 1s is a multiple of 3', '1 の数が 3 の倍数') + '\nstart a\naccept a\na 0 a\na 1 b\nb 0 b\nb 1 c\nc 0 c\nc 1 a',
+    nfa: '# ' + T('ends with “ab” (an NFA)', '「ab」で終わる（NFA）') + '\nstart s\naccept u\ns a s\ns b s\ns a t\nt b u',
+    eps: '# ' + T('a* then b* (ε)', 'a* のあとに b*（ε）') + '\nstart p\naccept q\np a p\np ε q\nq b q'
+  });
   tools.automata = function () {
     const p = toolPanel('automata', T('Finite automata (DFA, NFA)', '有限オートマトン（DFA・NFA）'), (p) => {
       const sv = kept('automata') || {};
-      const [rT, inT] = field(T('Transitions (one a line)', '遷移（1 行に 1 つ）'), sv.text !== undefined ? sv.text : AUTO_EX.three, { multi: true, rows: 6 });
+      const [rT, inT] = field(T('Transitions (one a line)', '遷移（1 行に 1 つ）'), sv.text !== undefined ? sv.text : AUTO_EX().three, { multi: true, rows: 6 });
       const msg = msgEl();
       const out = el('div', { class: 'it-out' });
       const hint = el('div', { class: 'form-hint', text: T('A transition: “q0 0 q1”, “q0 -0-> q1” or “δ(q0, 0) = q1”; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”; without “start”, the first state. Up to 40 states and 12 symbols.',
@@ -1340,7 +1341,7 @@
       }, 250);
       inT.addEventListener('input', () => { p.autoPos = new Map(); run(); });
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
-        [T('1s a multiple of 3', '1 の数が 3 の倍数'), { t: AUTO_EX.three, w: '1011' }], [T('ends with ab (NFA)', 'ab で終わる（NFA）'), { t: AUTO_EX.nfa, w: 'abab' }], ['a*b* (ε)', { t: AUTO_EX.eps, w: 'aab' }]
+        [T('1s a multiple of 3', '1 の数が 3 の倍数'), { t: AUTO_EX().three, w: '1011' }], [T('ends with ab (NFA)', 'ab で終わる（NFA）'), { t: AUTO_EX().nfa, w: 'abab' }], ['a*b* (ε)', { t: AUTO_EX().eps, w: 'aab' }]
       ], (v) => { inT.value = v.t; word = v.w; p.autoPos = new Map(); run(); }), rT, msg, out, hint));
       p.run = run;
     });
@@ -1964,15 +1965,15 @@
     wrap.append(fold(T('As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(machCode(M))));
     return wrap;
   }
-  const MACH_EX = {
-    mealy: '# the output is 1 when the last two inputs are 1\nstart A\nA 0/0 A\nA 1/0 B\nB 0/0 A\nB 1/1 B',
-    moore: '# the output is 1 while the number of 1s is odd\nstart E\nout E 0\nout O 1\nE 0 E\nE 1 O\nO 0 O\nO 1 E',
-    twos: '# the two’s complement, the lowest bit first:\n# the bits up to the first 1 as they are, then each bit turned over\nstate 0 1\nA A0 B1\nB B1 B0'
-  };
+  const MACH_EX = () => ({
+    mealy: '# ' + T('the output is 1 when the last two inputs are 1', '直前の 2 つの入力が 1 のとき出力 1') + '\nstart A\nA 0/0 A\nA 1/0 B\nB 0/0 A\nB 1/1 B',
+    moore: '# ' + T('the output is 1 while the number of 1s is odd', '1 の数が奇数の間は出力 1') + '\nstart E\nout E 0\nout O 1\nE 0 E\nE 1 O\nO 0 O\nO 1 E',
+    twos: '# ' + T('the two’s complement, the lowest bit first:', '2 の補数（下の桁から）：') + '\n# ' + T('the bits up to the first 1 as they are, then each bit turned over', '最初の 1 まではそのまま、そのあとは各ビットを反転') + '\nstate 0 1\nA A0 B1\nB B1 B0'
+  });
   tools.machines = function () {
     const p = toolPanel('machines', T('Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), (p) => {
       const sv = kept('machines') || {};
-      const [rT, inT] = field(T('The machine (one a line, or a table)', '機械（1 行に 1 つ、または表）'), sv.text !== undefined ? sv.text : MACH_EX.mealy, { multi: true, rows: 6 });
+      const [rT, inT] = field(T('The machine (one a line, or a table)', '機械（1 行に 1 つ、または表）'), sv.text !== undefined ? sv.text : MACH_EX().mealy, { multi: true, rows: 6 });
       const msg = msgEl();
       const out = el('div', { class: 'it-out' });
       const hint = el('div', { class: 'form-hint', text: T('Mealy: “A 0/1 B” (from A, the input 0 gives the output 1 and goes to B), or “A 0 B 1”. Moore: “A 0 B” with “out A 1” for the output of each state (or the states written A/1). Or a table: a first line “state 0 1” (Moore: “state 0 1 out”), then a row a state with the next state and the output in each cell (B/1 or B1). “start A”; without it, the first state. An input or an output is a character or a word (login, ok, timeout; then the inputs are typed with spaces between). Up to 200 states and 64 kinds of inputs.',
@@ -1987,8 +1988,8 @@
       }, 250);
       inT.addEventListener('input', () => { p.machPos = new Map(); run(); });
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
-        [T('Mealy: two 1s in a row', 'ミーリー型：1 が 2 つ続く'), { t: MACH_EX.mealy, w: '0110111' }], [T('Moore: odd number of 1s', 'ムーア型：1 の数が奇数'), { t: MACH_EX.moore, w: '1101' }],
-        [T('Table: two’s complement', '表：2 の補数'), { t: MACH_EX.twos, w: '01100' }]
+        [T('Mealy: two 1s in a row', 'ミーリー型：1 が 2 つ続く'), { t: MACH_EX().mealy, w: '0110111' }], [T('Moore: odd number of 1s', 'ムーア型：1 の数が奇数'), { t: MACH_EX().moore, w: '1101' }],
+        [T('Table: two’s complement', '表：2 の補数'), { t: MACH_EX().twos, w: '01100' }]
       ], (v) => { inT.value = v.t; word = v.w; p.machPos = new Map(); run(); }), rT, msg, out, hint));
       p.run = run;
     });

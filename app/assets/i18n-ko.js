@@ -1,6 +1,14 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-06, 9) the notes of the examples
+    "the number of 1s is a multiple of 3": "1의 개수가 3의 배수",
+    "ends with “ab” (an NFA)": "‘ab’로 끝남(NFA)",
+    "a* then b* (ε)": "a* 다음에 b*(ε)",
+    "the output is 1 when the last two inputs are 1": "직전 두 입력이 1이면 출력 1",
+    "the output is 1 while the number of 1s is odd": "1의 개수가 홀수인 동안 출력 1",
+    "the two’s complement, the lowest bit first:": "2의 보수(낮은 자리부터):",
+    "the bits up to the first 1 as they are, then each bit turned over": "첫 1까지는 그대로, 그 뒤로는 각 비트를 반전",
     // (2.0.0, the review of 12-06, 5) the table of values: too large
     "Too large to work out": "너무 커서 계산할 수 없습니다",
     "(“…”: {0} rows too large to work out)": "(‘…’인 {0}행은 너무 커서 계산할 수 없습니다)",
