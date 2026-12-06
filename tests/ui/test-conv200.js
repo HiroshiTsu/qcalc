@@ -1,13 +1,17 @@
-// QCalc 2.0.0 (group 1, item 5): regular expressions and automata, the conversions (it.js, free)
-//   CV01 (a|b)*abb: the NFA of Thompson (ε), aabb accepted and abab rejected on the tape; the JavaScript regex written agrees
-//   CV02 the subsets (the table of sets), the smallest DFA (4 states, the rounds of groups), the regular expression back (state elimination):
-//        it is the same language as (a|b)*abb (the check of the page)
-//   CV03 300 random regular expressions over {a, b}: the NFA, the DFA, the smallest DFA and the expression back accept the same strings up to
-//        length 10 as JavaScript's RegExp; the smallest DFA cannot be made smaller
-//   CV04 the same language: (ab)* and ε|a(ba)*b yes, a(b|c)* and a(b*c*)* yes, (a|b)*abb and (a|b)*ab no with a string accepted by one only
-//   CV05 what is wrong says why: "(" not closed, ")" alone, more than 300 characters; "Open in Finite automata" opens the automaton there
+// QCalc 2.0.0 (group 1, item 5, and the review of 12-06, 1 and 7): regular expressions, test, read and convert (it.js, free)
+//   CV01 the phone number (the first example): 5 lines, ✓ ✓ ✓ ✗ ✗; 6 parts in colours, 090-1234-5678 cut into them; the railroad diagram; a
+//        meaning for each part
+//   CV02 (a|b)*abb: the NFA of Thompson, the subsets (a table of sets), the smallest DFA (4 states, the rounds), the expression back: the same
+//   CV03 300 random expressions (classes, ., counts, groups, (?: ), ^ $): against JavaScript's RegExp (u) on 30 strings each, whole and every
+//        match with its groups and a replacement; the NFA, the DFA and the smallest DFA accept the same; 200 with lazy quantifiers: whole
+//   CV04 the same language: (ab)* = ε|a(ba)*b, \d{3} = [0-9][0-9][0-9], \w+ ≠ [a-z]+ with a string accepted by one only
+//   CV05 what is not supported is said (\b, (?=, \1, a{, [[:digit:]], ^ in the middle, []a]); "Open in Finite automata" opens the automaton
 //   CV06 German, dark, 360 px, large text: nothing wider than the screen
 //   CV07 the NFA, the DFA and the smallest DFA drawn in layers from left to right, the NFA scrolled sideways, no arrow through a state
+//   CV08 find in the string (the postal code): the matches coloured inside the lines, every match in a table, copied as CSV
+//   CV09 replace (the date): $3/$2/$1 gives 06/12/2026, the lines that do not match unchanged; the code for Python with \g<3>
+//   CV10 a tap on a line puts it on the tape of the automaton and plays it: the characters one by one, then accepted
+//   CV11 Japanese: the meanings (数字 1 文字（0〜9）を 1〜4 回) and the count under a loop (1〜4 回)
 //   CV--  no page errors
 // Usage: node test-conv200.js <url>
 const { chromium } = require('playwright');
@@ -33,15 +37,30 @@ async function open(browser, o) {
   await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 60000 });
   await sleep(500);
   const H = { ctx, page };
-  H.openTool = async () => { await page.evaluate(() => window.QalcLearn.it('regex')); await page.waitForSelector('.panel.open .it-tool', { timeout: 20000 }); await sleep(600); };
-  H.set = async (a, b) => { await page.evaluate(([a, b]) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const ins = p.querySelectorAll('.it-tool > .it-field .it-in'); ins[0].value = a; ins[1].value = b || ''; ins[0].dispatchEvent(new Event('input', { bubbles: true })); }, [a, b]); await sleep(700); return H.state(); };
-  H.mode = async (k) => { await page.evaluate((k) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const b = Array.from(p.querySelectorAll('.it-mode'))[k]; b.click(); }, k); await sleep(700); return H.state(); };
-  H.word = async (w) => { await page.evaluate((w) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const i = p.querySelector('.it-autoview .it-in'); i.value = w; i.dispatchEvent(new Event('input', { bubbles: true })); }, w); await sleep(250); return H.state(); };
+  H.openTool = async () => { await page.evaluate(() => window.QalcLearn.it('regex')); await page.waitForSelector('.panel.open .it-tool', { timeout: 20000 }); await sleep(800); };
+  // the fields, in their order: the expression, the strings, the replacement, the other expression
+  H.fill = async (v) => {
+    await page.evaluate((v) => {
+      const p = Array.from(document.querySelectorAll('.panel.open')).pop(), ins = p.querySelectorAll('.it-tool > .it-field .it-in, .it-tool .it-block .it-in, .it-tool details > .it-field .it-in');
+      const all = Array.from(p.querySelectorAll('.it-in')).filter((x) => !x.closest('.it-autoview'));
+      const map = { a: all[0], t: all[1], r: all[2], b: all[3] };
+      for (const k of Object.keys(v)) map[k].value = v[k];
+      for (const k of Object.keys(v)) map[k].dispatchEvent(new Event('input', { bubbles: true }));
+    }, v);
+    await sleep(800);
+    return H.state();
+  };
+  H.mode = async (k) => { await page.evaluate((k) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(p.querySelectorAll('.it-mode'))[k].click(); }, k); await sleep(800); return H.state(); };
   H.state = () => page.evaluate(() => {
     const p = Array.from(document.querySelectorAll('.panel.open')).pop();
-    return { ans: Array.from(p.querySelectorAll('.it-out > .it-block > .it-ans')).map((x) => x.textContent), h: Array.from(p.querySelectorAll('.it-h')).map((x) => x.textContent), msg: (p.querySelector('.it-msg') || {}).textContent || '',
-      kind: (p.querySelector('.it-kind') || {}).textContent || '', states: p.querySelectorAll('.it-auto .it-a-q').length, res: (p.querySelector('.it-autoview .it-ans') || {}).textContent || '', notes: Array.from(p.querySelectorAll('.it-note')).map((x) => x.textContent),
-      tbls: Array.from(p.querySelectorAll('.it-tbl')).map((tb) => Array.from(tb.querySelectorAll('tr')).map((r) => Array.from(r.cells).map((x) => x.textContent))), code: Array.from(p.querySelectorAll('.it-code')).map((x) => x.textContent) };
+    const tb = (t) => Array.from(t.querySelectorAll('tr')).map((r) => Array.from(r.cells).map((x) => x.textContent));
+    return { msg: (p.querySelector('.it-msg') || {}).textContent || '', h: Array.from(p.querySelectorAll('.it-h')).map((x) => x.textContent),
+      lines: Array.from(p.querySelectorAll('.it-rxline')).map((b) => ({ ok: b.classList.contains('ok'), segs: Array.from(b.querySelectorAll('.it-rxtext > span')).map((s) => [/rr-p(\d)/.test(s.className) ? s.className.match(/rr-p(\d)/)[1] : /rr-m/.test(s.className) ? 'm' : '', s.textContent]) })),
+      mean: (() => { const t = p.querySelector('.it-mean'); return t ? tb(t) : []; })(), rr: p.querySelectorAll('.it-rr .rr-box').length, rrN: Array.from(p.querySelectorAll('.it-rr .rr-n')).map((x) => x.textContent),
+      matches: (() => { const t = p.querySelector('.it-matches'); return t ? tb(t) : []; })(), repl: (() => { const t = p.querySelector('.it-repl'); return t ? tb(t) : []; })(),
+      kind: (p.querySelector('.it-autoview .it-kind') || {}).textContent || '', states: p.querySelectorAll('.it-autoview .it-auto .it-a-q').length, res: (p.querySelector('.it-autoview .it-ans') || {}).textContent || '',
+      tbls: Array.from(p.querySelectorAll('.it-tbl')).map(tb), ans: Array.from(p.querySelectorAll('.it-ans-v')).map((x) => x.textContent), code: Array.from(p.querySelectorAll('.it-code')).map((x) => x.textContent),
+      tape: Array.from(p.querySelectorAll('.it-autoview .it-cell')).map((c) => c.textContent + (c.classList.contains('head') ? '^' : '')).join('') };
   });
   return H;
 }
@@ -51,50 +70,60 @@ async function open(browser, o) {
   const { page } = H;
   await H.openTool();
   // CV01
-  const r1 = await H.set('(a|b)*abb');
-  const w1 = await H.word('aabb'), w2 = await H.word('abab');
-  const jsre = (r1.code.find((c) => /const re = /.test(c)) || '').match(/const re = (\/.*\/);/);
-  const re = jsre ? eval(jsre[1]) : null;
-  check('CV01', '(a|b)*abb: the NFA of Thompson; aabb accepted, abab rejected; the JavaScript regex agrees', /NFA by Thompson/.test(r1.h.join()) && /An NFA/.test(r1.kind) && r1.states > 8 && /Accepted/.test(w1.res) && /Rejected/.test(w2.res) && !!re && re.test('aabb') && !re.test('abab'), { h: r1.h, states: r1.states, w1: w1.res, w2: w2.res, re: jsre && jsre[1] });
+  const s1 = await H.state();
+  const l2 = s1.lines[1] ? s1.lines[1].segs.map((x) => x.join(':')).join(' ') : '';
+  check('CV01', 'the phone number: ✓ ✓ ✓ ✗ ✗; 090-1234-5678 in the colours of its 6 parts; a railroad diagram; 6 meanings', s1.lines.map((l) => (l.ok ? '✓' : '✗')).join('') === '✓✓✓✗✗' && l2 === '0:0 1:90 2:- 3:1234 4:- 5:5678' && s1.rr >= 6 && s1.mean.length === 7 && s1.mean[2][1] === 'a digit (0–9), 1 to 4 times' && s1.rrN.indexOf('1 to 4') >= 0 && !s1.msg, { lines: s1.lines.map((l) => l.ok), l2, rr: s1.rr, mean: s1.mean, rrN: s1.rrN });
   // CV02
-  const d1 = await H.mode(1), m1 = await H.mode(2), x1 = await H.mode(3);
-  const back = x1.ans.find((a) => a && a !== '(a|b)*abb') || '';
-  const same = await page.evaluate((b) => { const C = window.QIT._.conv; const r = C.sameLang(C.rxToNFA(C.rxParse('(a|b)*abb')), C.rxToNFA(C.rxParse(b))); return r === null; }, back);
-  check('CV02', 'the subsets (a table of sets), the smallest DFA of 4 states with its rounds, the expression back: the same language', /DFA by subsets/.test(d1.h.join()) && d1.tbls.some((t) => t[0] && /Set of NFA states/.test(t[0][1])) && /smallest DFA \(4 states\)/.test(m1.h.join()) && m1.tbls.some((t) => t[0] && t[0][0] === 'Round') && !!back && same, { d1: d1.h, m1: m1.h, back, same });
+  await H.fill({ a: '(a|b)*abb', t: 'aabb\nabab' });
+  const n1 = await H.state(), d1 = await H.mode(1), m1 = await H.mode(2), x1 = await H.mode(3);
+  const back = (x1.ans.find((a) => a && a !== '(a|b)*abb' && /[ab]/.test(a)) || '');
+  const same = await page.evaluate((b) => { const C = window.QIT._.conv; return C.sameLang(C.rxToNFA(C.rxParse('(a|b)*abb')), C.rxToNFA(C.rxParse(b))) === null; }, back);
+  check('CV02', '(a|b)*abb: the NFA of Thompson (ε), the subsets (a table of sets), the smallest DFA of 4 states with its rounds, the expression back: the same', /An NFA/.test(n1.kind) && n1.states > 8 && n1.lines.map((l) => l.ok).join() === 'true,false' && /DFA by subsets/.test(d1.h.join()) && d1.tbls.some((t) => t[0] && /Set of NFA states/.test(t[0][1])) && /smallest DFA \(4 states\)/.test(m1.h.join()) && m1.tbls.some((t) => t[0] && t[0][0] === 'Round') && !!back && same, { n: [n1.kind, n1.states], d1: d1.h, m1: m1.h, back, same });
+  await H.mode(0);
   // CV03
   const fz = await page.evaluate(() => {
-    const C = window.QIT._.conv, Au = window.QIT._.auto, R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-    const gen = (d) => { const r = Math.random(); if (d <= 0 || r < 0.3) return ['a', 'b', 'ε'][R(0, 2)]; if (r < 0.55) return gen(d - 1) + gen(d - 1); if (r < 0.75) return '(' + gen(d - 1) + '|' + gen(d - 1) + ')'; if (r < 0.9) return '(' + gen(d - 1) + ')*'; return '(' + gen(d - 1) + ')' + ['+', '?'][R(0, 1)]; };
-    const all = []; for (let L = 0; L <= 10; L++) for (let m = 0; m < 1 << L; m++) all.push(Array.from({ length: L }, (x, i) => (m >> (L - 1 - i) & 1 ? 'b' : 'a')).join(''));
-    const bad = [];
-    let checked = 0;
-    for (let i = 0; i < 300; i++) {
-      const e = gen(R(1, 4));
-      let tree, N, D, M, back;
-      try { tree = C.rxParse(e); N = C.rxToNFA(tree); D = C.subsetDFA(N).A; M = C.minimize(D).A; back = C.rxToNFA(C.rxParse(C.rxShow(C.autoToRx(M).rx))); } catch (x) { bad.push([e, 'throw ' + x.message]); continue; }
-      const js = new RegExp('^(?:' + C.rxCode(tree)[0][2].match(/\/\^\(\?:(.*)\)\$\//)[1] + ')$');
-      // the automata may not know b (an expression with a only): a symbol not in Σ is rejected by each
-      for (const w of all) {
-        const want = js.test(w);
-        const got = [Au.autoRun(N, w).ok, Au.autoRun(D, w).ok, Au.autoRun(M, w).ok, Au.autoRun(back, w).ok];
-        if (got.some((g) => g !== want)) { bad.push([e, w, want, got]); break; }
+    const C = window.QIT._.conv, Au = window.QIT._.auto, R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = (a) => a[R(0, a.length - 1)];
+    const atoms = ['a', 'b', '0', '1', '-', '\\d', '\\w', '\\s', '\\D', '.', '[ab]', '[^a]', '[0-1a]', '[a-c]', 'é', '\\.', ' '];
+    const gen = (d, lazy) => { const q = lazy ? ['*', '+', '?', '*?', '+?', '??', '{1,2}?'] : ['*', '+', '?', '{2}', '{1,3}', '{0,2}', '{2,}']; const r = Math.random(); if (d <= 0 || r < 0.3) return pick(atoms); if (r < 0.5) return gen(d - 1, lazy) + gen(d - 1, lazy); if (r < 0.62) return '(' + gen(d - 1, lazy) + '|' + gen(d - 1, lazy) + ')'; if (r < 0.72) return '(?:' + gen(d - 1, lazy) + ')' + pick(q); if (r < 0.85) return '(' + gen(d - 1, lazy) + ')' + pick(q); return pick(atoms) + pick(q); };
+    const chars = ['a', 'b', '0', '1', '-', ' ', 'é', '😀', '\n', '.', 'c'];
+    const toCp = (s, i16) => Array.from(s.slice(0, i16)).length;
+    const bad = []; let n = 0, k2 = 0;
+    for (let i = 0; i < 500 && bad.length < 4; i++) {
+      const lazy = i >= 300;
+      let e = gen(R(1, 4), lazy); if (Math.random() < 0.1) e = '^' + e; if (Math.random() < 0.1) e = e + '$';
+      const tree = C.rxParse(e), M = C.pikeCompile(tree), src = C.rxSource(tree, 'js');
+      const re1 = new RegExp('^(?:' + src + ')$', 'u'), reg = new RegExp((tree.anchS ? '^' : '') + src + (tree.anchE ? '$' : ''), 'gu');
+      const N = C.rxToNFA(tree), D = C.subsetDFA(N).A, Mi = C.minimize(D).A;
+      n++;
+      for (let k = 0; k < 30; k++) {
+        const s = Array.from({ length: R(0, 7) }, () => pick(chars)).join('');
+        const want = re1.test(s), vm = C.rxMatches(M, s, true).list.length > 0, au = [Au.autoRun(N, s).ok, Au.autoRun(D, s).ok, Au.autoRun(Mi, s).ok];
+        if (vm !== want || au.some((x) => x !== want)) { bad.push(['whole', e, s, want, vm, au]); break; }
+        if (lazy) continue;
+        const js = [...s.matchAll(reg)].map((m) => [toCp(s, m.index), toCp(s, m.index + m[0].length)].concat(m.slice(1).map((g) => (g === undefined ? null : g))));
+        const r = C.rxMatches(M, s, false);
+        const mine = r.list.map((m) => [m.s, m.e].concat(Array.from({ length: M.G }, (x, g) => (m.caps[2 * g + 2] < 0 || m.caps[2 * g + 3] < 0 ? null : String.fromCodePoint(...r.cps.slice(m.caps[2 * g + 2], m.caps[2 * g + 3]))))));
+        if (JSON.stringify(js) !== JSON.stringify(mine)) { bad.push(['find', e, s, js, mine]); break; }
+        if (s.replace(reg, '[$1|$&]') !== C.rxReplace(M, s, '[$1|$&]', tree.names).text) { bad.push(['replace', e, s]); break; }
+        k2++;
       }
-      if (C.minimize(M).A.K.length !== M.K.length) bad.push([e, 'not smallest']);
-      checked++;
-      if (bad.length > 3) break;
     }
-    return { bad, checked };
+    return { n, k2, bad };
   });
-  check('CV03', '300 random expressions: NFA, DFA, smallest DFA and the expression back accept what RegExp accepts (all strings up to length 10); the smallest cannot be smaller', fz.bad.length === 0 && fz.checked === 300, fz);
+  check('CV03', 'random expressions against RegExp (u): 300 whole + every match with groups + replace (' + fz.k2 + ' strings), 200 with lazy quantifiers whole; NFA, DFA, smallest DFA the same', fz.n === 500 && fz.bad.length === 0 && fz.k2 > 8000, fz);
   // CV04
-  const s1 = await H.set('(ab)*', 'ε|a(ba)*b'), s2 = await H.set('a(b|c)*', 'a(b*c*)*'), s3 = await H.set('(a|b)*abb', '(a|b)*ab');
-  check('CV04', '(ab)* = ε|a(ba)*b; a(b|c)* = a(b*c*)*; (a|b)*abb ≠ (a|b)*ab with a string', /Yes/.test(s1.ans[0]) && /Yes/.test(s2.ans[0]) && /No: “[ab]+” is accepted by/.test(s3.ans[0]) && s1.notes.some((n) => /the same$/.test(n)), [s1.ans[0], s2.ans[0], s3.ans[0], s1.notes[0]]);
+  const s4a = await H.fill({ a: '(ab)*', b: 'ε|a(ba)*b' }), s4b = await H.fill({ a: '\\d{3}', b: '[0-9][0-9][0-9]' }), s4c = await H.fill({ a: '\\w+', b: '[a-z]+' });
+  const yes = (s) => s.ans.some((a) => /^Yes: the same language/.test(a)), no = (s) => s.ans.find((a) => /^No: /.test(a)) || '';
+  check('CV04', '(ab)* = ε|a(ba)*b; \\d{3} = [0-9][0-9][0-9]; \\w+ ≠ [a-z]+ with a string accepted by the first only', yes(s4a) && yes(s4b) && /^No: “[^”]+” is accepted by the first only/.test(no(s4c)), [s4a.ans, s4b.ans, no(s4c)]);
+  await H.fill({ b: '' });
   // CV05
-  const e1 = await H.set('(ab'), e2 = await H.set(')a'), e3 = await H.set('a'.repeat(301));
-  await H.set('(a|b)*abb');
-  await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open button')).find((x) => /Open in “Finite automata”/.test(x.textContent)); b.click(); }); await sleep(900);
+  const es = [];
+  for (const e of ['\\bword', '(?=a)b', '(a)\\1', 'a{', '[[:digit:]]', 'a^b', '[]a]']) es.push((await H.fill({ a: e })).msg);
+  await H.fill({ a: '(a|b)*abb' });
+  await page.evaluate(() => { const b = Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('button')).find((x) => /Open in “Finite automata”/.test(x.textContent)); b.click(); }); await sleep(900);
   const op = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { title: p.querySelector('.ptitle').textContent, text: (p.querySelector('textarea.it-in') || {}).value || '' }; });
-  check('CV05', '"(" not closed, ")" alone, 301 characters: each said; "Open in Finite automata": the automaton there', /not closed/.test(e1.msg) && /Not understood (here|from here): \)/.test(e2.msg) && /Up to 300 characters/.test(e3.msg) && /Finite automata/.test(op.title) && /^start q0\naccept /.test(op.text), { e: [e1.msg, e2.msg, e3.msg], op: { title: op.title, text: op.text.slice(0, 60) } });
+  check('CV05', 'not supported, said: \\b, look-ahead, back reference, a{, [[:digit:]], ^ in the middle, []a]; "Open in Finite automata" opens the automaton there',
+    /\\b \(a word boundary\) is not supported/.test(es[0]) && /look-ahead .* is not supported/.test(es[1]) && /Back references \(\\1\)/.test(es[2]) && /“\{” is a count/.test(es[3]) && /\[: :\]/.test(es[4]) && /\^ and \$ can be used only/.test(es[5]) && /Write \] in \[ \] as \\\]/.test(es[6]) && /Finite automata/.test(op.title) && /^start q0\naccept /.test(op.text), { es, op: { title: op.title, text: op.text.slice(0, 40) } });
   await H.ctx.close();
   // CV06
   const D = await open(browser, { lang: 'de', locale: 'de-DE', dark: true, w: 360, settings: { text_size: 'xlarge' } });
@@ -104,10 +133,10 @@ async function open(browser, o) {
   if (process.env.SHOTS) await D.page.screenshot({ path: require('path').join(process.env.SHOTS, 'conv200-de.png') });
   await D.ctx.close();
   check('CV06', 'German, dark, 360 px, large text: nothing wider than the screen', lay.sw <= 360 && lay.bw <= lay.cw + 1, lay);
-  // CV07 (the NFA, the DFA and the smallest DFA in layers from left to right, scrolled sideways: the review of 12-06, 7)
+  // CV07 (the review of 12-06, 7)
   const V = await open(browser, { w: 360 });
   await V.openTool();
-  await V.set('(a|b)*abb');
+  await V.fill({ a: '(a|b)*abb', t: '' });
   const lay7 = [];
   for (const k of [0, 1, 2]) {
     await V.mode(k);
@@ -120,8 +149,37 @@ async function open(browser, o) {
       return { n: qs.length, cw: d.clientWidth, sw: d.scrollWidth, page: document.documentElement.scrollWidth, bad: Array.from(new Set(bad)), startLeft: Number(start.match(/^M([\d.]+)/)[1]) >= 0 && Number(start.match(/L([\d.]+)/)[1]) < x0 };
     }));
   }
-  await V.ctx.close();
   check('CV07', 'NFA (scrolled sideways, wider than the screen), DFA and smallest DFA in layers from the left: the start arrow at the left, no arrow through a state, the page not wider', lay7[0].sw > lay7[0].cw + 50 && lay7.every((l) => l.bad.length === 0 && l.startLeft && l.page <= 360) && lay7[2].n === 4, lay7);
+  await V.mode(0);
+  // CV08
+  await V.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(p.querySelectorAll('.it-ex-b'))[1].click(); }); await sleep(900);
+  const s8 = await V.state();
+  await V.page.evaluate(() => { window.__copied = null; const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const f = p.querySelector('.it-matches').closest('details'); f.open = true; try { navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; } catch (e) { } const b = Array.from(f.querySelectorAll('button')).find((x) => /CSV/.test(x.textContent)); b.click(); });
+  await sleep(300);
+  const csv = await V.page.evaluate(() => window.__copied);
+  const seg1 = s8.lines[0] ? s8.lines[0].segs.map((x) => x.join(':')).join(' ') : '';
+  check('CV08', 'find (the postal code): line 1 ✓ with 123-4567 coloured inside it, line 2 ✗, line 3 ✓ (765-4321 only); 2 matches in the table; CSV',
+    s8.lines.map((l) => l.ok).join() === 'true,false,true' && /0:123 1:- 2:4567/.test(seg1) && s8.matches.length === 3 && s8.matches[1].slice(0, 3).join() === '1,2,123-4567' && s8.matches[2].slice(0, 3).join() === '3,14,765-4321' && (!csv || /^Line,Position,Match\n1,2,123-4567\n3,14,765-4321$/.test(csv)), { lines: s8.lines, seg1, m: s8.matches, csv });
+  // CV09
+  await V.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(p.querySelectorAll('.it-ex-b'))[2].click(); }); await sleep(900);
+  const s9 = await V.state();
+  s9.code = await V.page.evaluate(() => { const C = window.QIT._.conv; return C.rxReplaceCode(C.rxParse('(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])'), '$3/$2/$1').map((x) => x[2]); });
+  check('CV09', 'replace (the date): $3/$2/$1 → 06/12/2026; 2026-13-01 unchanged (no match), 2026-02-30 → 30/02/2026 (the shape only); Python with \\g<3>',
+    s9.repl.length === 5 && s9.repl[1].slice(1).join('|') === '2026-12-06|06/12/2026|1' && s9.repl[2].slice(1).join('|') === '2026-13-01|2026-13-01|0' && s9.repl[3][2] === '30/02/2026' && s9.code.some((c) => /re\.sub\(.*g<3>\/\\+g<2>\/\\+g<1>/.test(c)), { repl: s9.repl, code: s9.code.filter((c) => /re\.sub/.test(c)) });
+  // CV10
+  await V.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(p.querySelectorAll('.it-ex-b'))[0].click(); }); await sleep(900);
+  await V.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); p.querySelectorAll('.it-rxline')[2].click(); });
+  const heads = [];
+  for (let i = 0; i < 16; i++) { await sleep(500); const st = await V.state(); heads.push(st.tape.indexOf('^')); if (/Accepted/.test(st.res)) break; }
+  const s10 = await V.state();
+  await V.ctx.close();
+  check('CV10', 'a tap on 0120-12-3456: on the tape (12 characters), played one a step, accepted at the end', s10.tape.replace('^', '') === '0120-12-3456⊔' && new Set(heads).size >= 5 && /Accepted/.test(s10.res), { tape: s10.tape, heads, res: s10.res });
+  // CV11
+  const J = await open(browser, { lang: 'ja', locale: 'ja-JP', w: 360 });
+  await J.openTool();
+  const j = await J.state();
+  await J.ctx.close();
+  check('CV11', 'Japanese: 数字 1 文字（0〜9）を 1〜4 回; 1〜4 回 under the loop; the lines ✓ ✓ ✓ ✗ ✗', !!j.mean[2] && j.mean[2][1] === '数字 1 文字（0〜9）を 1〜4 回' && j.rrN.indexOf('1〜4 回') >= 0 && j.lines.map((l) => l.ok).join() === 'true,true,true,false,false', { mean: j.mean.slice(0, 4), rrN: j.rrN });
   check('CV--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();
   console.log(`${passed} passed, ${failed} failed`);
