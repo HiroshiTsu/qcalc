@@ -1,6 +1,8 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.0.0 group 3: the header of the tables of values
+    "Quantity": "Grandezza",
     // 2.0.0 item 27: the index of IT math and practice problems of IT (app.js)
     "Equations, derivatives and IT math (bases, two’s complement, probability, availability, subnets, queues) at three levels: the engine checks your answer": "Equazioni, derivate e matematica dell’informatica (basi, complemento a due, probabilità, disponibilità, sottoreti, code) su tre livelli: il motore controlla la risposta",
     "IT math: the index": "Matematica dell’informatica: indice",

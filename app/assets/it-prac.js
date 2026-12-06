@@ -569,7 +569,7 @@
           notes.push(TF('{0} is {1}', '{0} は{1}', short6(c), inside ? TF('in {0}', '{0} に入る', short6(N.net) + '/' + N.p) : TF('not in {0}', '{0} に入らない', short6(N.net) + '/' + N.p)));
           rows.push([short6(c), inside ? '✓' : '✗']);
         }
-        const head = [T('Item', '項目'), T('Value', '値')];
+        const head = [T('Quantity', '項目'), T('Value', '値')];
         blocks.push(table(head, rows));
         return { ans: short6(N.v) + (N.p < 128 ? '/' + N.p : ''), sub: '(' + type6(N.v) + ')', note: notes.join(' · '), steps, blocks,
           answer: short6(N.v) + (N.p < 128 ? '/' + N.p + ' = ' + short6(N.net) + ' – ' + short6(N.last) : ''), table: { head, rows, title: 'IPv6' } };
@@ -781,7 +781,7 @@
         if (cps.some((cp) => cp > 0xffff)) { const cp = cps.find((x) => x > 0xffff), v20 = cp - 0x10000; steps.push(TF('Above U+FFFF: {0} − 10000 = {1}; D800 + the upper 10 bits, DC00 + the lower 10 bits', 'U+FFFF より上：{0} − 10000 = {1}、D800 + 上位 10 ビット、DC00 + 下位 10 ビット', cp.toString(16).toUpperCase(), v20.toString(16).toUpperCase())); }
         const dump = el('pre', { class: 'it-code it-dump', tabindex: '0', text: hexDump(u8, 4096) });
         return { ans: TF('{0} characters, {1} bytes in UTF-8', '{0} 文字、UTF-8 で {1} バイト', G(seg === null ? cps.length : seg), G(u8.length)), sub: seg !== null && seg !== cps.length ? TF('({0} code points, {1} UTF-16 units)', '（コードポイント {0} 個、UTF-16 の単位 {1} 個）', G(cps.length), G(t.length)) : '', steps,
-          blocks: [table([T('Item', '項目'), T('Value', '値')], sum), table(head, rows.slice(0, 300)), rows.length > 300 ? el('div', { class: 'it-note', text: TF('The first {0} of {1} rows shown (all in the table copy)', '{1} 行のうち最初の {0} 行を表示（表としてコピーにはすべて）', 300, G(rows.length)) }) : '', block(T('UTF-8 bytes (hex dump)', 'UTF-8 のバイト（16 進ダンプ）'), dump)],
+          blocks: [table([T('Quantity', '項目'), T('Value', '値')], sum), table(head, rows.slice(0, 300)), rows.length > 300 ? el('div', { class: 'it-note', text: TF('The first {0} of {1} rows shown (all in the table copy)', '{1} 行のうち最初の {0} 行を表示（表としてコピーにはすべて）', 300, G(rows.length)) }) : '', block(T('UTF-8 bytes (hex dump)', 'UTF-8 のバイト（16 進ダンプ）'), dump)],
           answer: TF('{0} characters, {1} bytes in UTF-8', '{0} 文字、UTF-8 で {1} バイト', G(seg === null ? cps.length : seg), G(u8.length)) + '; Base64 ' + H.clipT(b64(u8), 80), copy: b64(u8), table: { head, rows, title: T('Text as bytes', '文字とバイト') } };
       } },
     { k: 'dec', label: T('Bytes to text', 'バイトから文字'),
@@ -864,7 +864,7 @@
         if (o0) steps.push(TF('{0}: {1} → {2}', '{0}：{1} → {2}', zl, offS(o0), isoAt(r0.ms, o0)));
         let blocks, head, rows;
         if (R_.length <= 2) {
-          head = [T('Item', '項目')].concat(R_.map((_, i) => '#' + (i + 1)));
+          head = [T('Quantity', '項目')].concat(R_.map((_, i) => '#' + (i + 1)));
           const col = R_.map((r) => { const o = offAt(z, r.ms), d = new Date(r.ms + o * 60000); return [plain(r.ms), String(r.ms), isoAt(r.ms, 0), isoAt(r.ms, o), wd(r.ms, o), isoWeek(d), String(Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000) + 1)]; });
           const names = [T('UNIX seconds', 'UNIX 秒'), T('UNIX milliseconds', 'UNIX ミリ秒'), 'UTC (ISO 8601)', zl + ' (ISO 8601)', T('Day of the week', '曜日'), T('ISO week', 'ISO 週'), T('Day of the year', '年の通算日')];
           const utcOnly = z.fixed === 0 || z.name === 'UTC' || z.name === 'Etc/UTC';

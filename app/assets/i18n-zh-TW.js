@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.0.0 group 3: the header of the tables of values
+    "Quantity": "項目",
     // 2.0.0 item 27: the index of IT math and practice problems of IT (app.js)
     "Equations, derivatives and IT math (bases, two’s complement, probability, availability, subnets, queues) at three levels: the engine checks your answer": "方程式・微分・IT 數學（進位轉換・二補數・機率・可用性・子網路・等候理論）分 3 級：答案由引擎檢查",
     "IT math: the index": "IT 數學：目錄",

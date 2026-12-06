@@ -333,8 +333,8 @@
     const rel = Math.abs(d) < 1e-12 * Math.max(1, na * nb) ? T('perpendicular: a · b = 0', '垂直：a・b = 0') : area < 1e-12 * Math.max(1, na * nb) ? T('parallel: a × b = 0', '平行：a × b = 0') : '';
     const ansT = 'a · b = ' + SN(d) + (cosT !== null ? LJ() + 'θ ' + (SA(th, 6).startsWith('≈') ? '≈ ' : '= ') + SN(th, 6) + '°' : '');
     return { ans: el('span', { 'data-lk': 'dot', tabindex: '0', text: ansT }), sub: rel ? '(' + rel + ')' : '', steps, note: checked(okE),
-      blocks: [el('div', { class: 'it-tw' }, D.s), table([T('Item', '項目'), T('Value', '値')], rows)], answer: 'a ' + vN(a) + ', b ' + vN(b) + ': ' + ansT,
-      table: { head: [T('Item', '項目'), T('Value', '値')], rows: rows.map((r) => r.cells), title: T('Vectors', 'ベクトル') } };
+      blocks: [el('div', { class: 'it-tw' }, D.s), table([T('Quantity', '項目'), T('Value', '値')], rows)], answer: 'a ' + vN(a) + ', b ' + vN(b) + ': ' + ansT,
+      table: { head: [T('Quantity', '項目'), T('Value', '値')], rows: rows.map((r) => r.cells), title: T('Vectors', 'ベクトル') } };
   }
 
   // ------------------------------------------------------------ a point and a line
@@ -424,8 +424,8 @@
     }
     const ansT = 'd = ' + exS(dist, eDist);
     return { ans: el('span', { 'data-lk': 'd', tabindex: '0', text: ansT }), sub: '(H ' + vS(Hf) + (side ? LJ() + side : '') + ')', steps, note: checked(okE),
-      blocks: [el('div', { class: 'it-tw' }, D.s), table([T('Item', '項目'), T('Value', '値')], rows)], answer: 'P ' + vN(P) + ' — ' + (useEq ? eqText(a, b, c) : 'A ' + vN(Aa) + ' B ' + vN(Bb)) + ': ' + ansT,
-      table: { head: [T('Item', '項目'), T('Value', '値')], rows: rows.map((r) => r.cells), title: T('Point and line', '点と直線') } };
+      blocks: [el('div', { class: 'it-tw' }, D.s), table([T('Quantity', '項目'), T('Value', '値')], rows)], answer: 'P ' + vN(P) + ' — ' + (useEq ? eqText(a, b, c) : 'A ' + vN(Aa) + ' B ' + vN(Bb)) + ': ' + ansT,
+      table: { head: [T('Quantity', '項目'), T('Value', '値')], rows: rows.map((r) => r.cells), title: T('Point and line', '点と直線') } };
   }
 
   // ------------------------------------------------------------ lerp
@@ -606,8 +606,8 @@
     if (bezRefocus >= 0) { const i = bezRefocus; bezRefocus = -1; setTimeout(() => { if (hds[i] && hds[i].isConnected && document.activeElement === document.body) hds[i].focus(); }, 0); }
     const ansT = 'B(' + SN(t) + ') = ' + vS(Bt);
     return { ans: el('span', { 'data-lk': 'bt', tabindex: '0', text: ansT }), sub: TF('(length {0})', '（長さ {0}）', SA(len, 6)), steps, note: checked(okE),
-      blocks: [el('div', { class: 'it-tw' }, D.s), table([T('Item', '項目'), T('Value', '値')], rows), table([T('Control point', '制御点'), 'x', 'y'], crow)], answer: H.oneLine(v.p) + ', t = ' + SN(t) + ': ' + ansT,
-      table: { head: [T('Item', '項目'), T('Value', '値')], rows: rows.map((r) => r.cells), title: T('Bézier curve', 'ベジェ曲線') } };
+      blocks: [el('div', { class: 'it-tw' }, D.s), table([T('Quantity', '項目'), T('Value', '値')], rows), table([T('Control point', '制御点'), 'x', 'y'], crow)], answer: H.oneLine(v.p) + ', t = ' + SN(t) + ': ' + ansT,
+      table: { head: [T('Quantity', '項目'), T('Value', '値')], rows: rows.map((r) => r.cells), title: T('Bézier curve', 'ベジェ曲線') } };
   }
 
   // ------------------------------------------------------------ quaternions
@@ -662,8 +662,8 @@
     if (v2) { const p2 = S(v2); D.s.append(grp('v2', arrow(O[0], O[1], p2[0], p2[1], 'it-gx-c'), D.lab(p2[0] + 4, p2[1] - 4, 'v″'))); }
     const ansT = 'v′ = ' + exVS(v1, eV);
     return { ans: el('span', { 'data-lk': 'v1', tabindex: '0', text: ansT }), sub: '(' + (v2 ? 'v″ = ' + vS(v2) : 'q = ' + vS(q)).replace('= ≈', '≈') + ')', steps, note: [checked(okE), T('q and −q give the same rotation', 'q と −q は同じ回転')].filter(Boolean).join(' · '),
-      blocks: [el('div', { class: 'it-tw' }, D.s), table([T('Item', '項目'), T('Value', '値')], rows)], answer: TF('{0}° about {1}', '{1} のまわりに {0}°', SN(th), vN(ax)) + ', v ' + vN(vv) + ': ' + ansT,
-      table: { head: [T('Item', '項目'), T('Value', '値')], rows: rows.map((r) => r.cells), title: T('Quaternion', 'クォータニオン') } };
+      blocks: [el('div', { class: 'it-tw' }, D.s), table([T('Quantity', '項目'), T('Value', '値')], rows)], answer: TF('{0}° about {1}', '{1} のまわりに {0}°', SN(th), vN(ax)) + ', v ' + vN(vv) + ': ' + ansT,
+      table: { head: [T('Quantity', '項目'), T('Value', '値')], rows: rows.map((r) => r.cells), title: T('Quaternion', 'クォータニオン') } };
   }
 
   // ------------------------------------------------------------ the modes

@@ -176,7 +176,7 @@
         }
         const box = el('div', { class: 'it-bits it-qbits' }, el('div', { class: 'it-bitrow' }, ...(signP ? [el('span', { class: 'it-q-s', text: signP })] : []), el('span', { class: 'it-q-i', text: intP }), el('span', { class: 'it-q-p', text: '.' }), el('span', { class: 'it-q-f', text: fracP })),
           el('div', { class: 'it-q-cap', text: (sg ? T('sign', '符号') + ' 1 · ' : '') + TF('integer {0} · fraction {1} bits', '整数 {0}・小数 {1} ビット', m, n) }));
-        return { ans, note: notes.join(' · '), steps, blocks: [el('div', { class: 'it-tw' }, box), table([T('Item', '項目'), T('Value', '値')], rows)], answer: ans, table: { head: [T('Item', '項目'), T('Value', '値')], rows, title: 'Q' + (m ? m + '.' : '') + n } };
+        return { ans, note: notes.join(' · '), steps, blocks: [el('div', { class: 'it-tw' }, box), table([T('Quantity', '項目'), T('Value', '値')], rows)], answer: ans, table: { head: [T('Quantity', '項目'), T('Value', '値')], rows, title: 'Q' + (m ? m + '.' : '') + n } };
       } },
     { k: 'ovf', label: T('Integer overflow', '整数のあふれ'),
       fields: [['t', T('Type', '型'), 'int8', { pick: Object.keys(TYPES).map((k) => [k, k]) }], ['a', 'a', '100', {}], ['op', T('Operation', '演算'), '+', { pick: [['+', '+'], ['-', '−'], ['*', '×'], ['<<', '<<'], ['neg', '−a']] }], ['b', 'b', '50', {}]],
@@ -241,7 +241,7 @@
           if (!opt(v.v)) ans = TF('Code {0} → {1} V', 'コード {0} → {1} V', G(c), SN(vmin + c * lsb, 8));
         }
         // the staircase near the input: 8 steps, the input marked
-        const blocks = [table([T('Item', '項目'), T('Value', '値')], rows)];
+        const blocks = [table([T('Quantity', '項目'), T('Value', '値')], rows)];
         if (vIn !== null) {
           const c0 = Math.max(0, Math.min(N - 8, code - 3)), pts = [];
           for (let k = c0; k <= c0 + 8 && k <= N; k++) pts.push([vmin + k * lsb, Math.min(k, N - 1)]);
@@ -250,7 +250,7 @@
           blocks.unshift(lineChart([{ pts: st, step: true, c: 'c2', label: T('code', 'コード') }, { pts: [[vIn, c0 - 0.5], [vIn, c0 + 8.5]], c: 'c6', label: T('input', '入力') }, { pts: [[vIn, code]], marks: true, noline: true, c: 'c6', r: 4.5 }],
             { aria: T('Transfer staircase', '変換の階段'), xl: 'V', y0: c0 - 0.5, y1: c0 + 8.5, pl: 48 }));
         }
-        return { ans, steps, blocks, answer: ans, table: { head: [T('Item', '項目'), T('Value', '値')], rows, title: 'A/D, D/A' } };
+        return { ans, steps, blocks, answer: ans, table: { head: [T('Quantity', '項目'), T('Value', '値')], rows, title: 'A/D, D/A' } };
       } },
     { k: 'db', label: 'dB, dBm',
       fields: [['x', T('A power (2 W, 500 mW, 13 dBm) or a ratio (100, 20 dB)', '電力（2 W、500 mW、13 dBm）または比（100、20 dB）'), '20 dBm', {}],
@@ -291,7 +291,7 @@
           rows.push([v.kind === 'v' ? T('Voltage ratio', '電圧比') : T('Power ratio', '電力比'), SN(x)], ['dB', SN(d, 8)]);
           ans = TF('{0} times the {1} = {2} dB', '{1}の {0} 倍 = {2} dB', SN(x), v.kind === 'v' ? T('voltage', '電圧') : T('power', '電力'), SN(d, 8));
         }
-        const blocks = [table([T('Item', '項目'), T('Value', '値')], rows)];
+        const blocks = [table([T('Quantity', '項目'), T('Value', '値')], rows)];
         if (opt(v.g) && dbm !== null) {
           const gs = String(v.g).replace(/−/g, '-').trim().split(/[\s;]+/).filter(Boolean).map((g) => num(g.replace(/^\+/, '').replace(/dB$/i, ''), T('Gain', '利得')));
           let lvl = dbm; const crows = [[T('Start', '入力'), '', SN(lvl, 6), wShow(1e-3 * 10 ** (lvl / 10))]];
@@ -302,7 +302,7 @@
           blocks.unshift(lineChart([{ pts: [[0, dbm]].concat(gs.map((g, i) => [i + 1, dbm + gs.slice(0, i + 1).reduce((a, b) => a + b, 0)])), marks: true, c: 'c2', label: 'dBm' }], { aria: T('Level after each stage', '段ごとのレベル'), xl: T('stage', '段'), pl: 44 }));
           blocks.push(table([T('Stage', '段'), T('Gain', '利得'), 'dBm', 'W'], crows));
         }
-        return { ans, steps, blocks, answer: ans, table: { head: [T('Item', '項目'), T('Value', '値')], rows, title: 'dB' } };
+        return { ans, steps, blocks, answer: ans, table: { head: [T('Quantity', '項目'), T('Value', '値')], rows, title: 'dB' } };
       } },
     { k: 'baud', label: T('Baud rate error', 'ボーレート誤差'),
       fields: [['f', T('Clock', 'クロック'), '16 MHz', {}], ['b', T('Baud rate', 'ボーレート'), '115200', {}], ['os', T('Oversampling', 'オーバーサンプリング'), '16', { pick: [['16', '16'], ['8', '8']] }],
@@ -468,7 +468,7 @@
           [T('Steady-state error', '定常偏差'), diverge ? '—' : SN(info.err, 4)], [T('Peak', 'ピーク'), SN(info.peak, 5) + ' @ ' + tShow(info.tPeak)]];
         const steps = [TF('Simulated {0} in steps of {1}', '{0} を {1} 刻みで計算', tShow(tEnd), tShow(dt)), TF('P only would leave 1 ÷ (1 + Kp·K) = {0} of the step', 'P だけならステップの 1 ÷ (1 + Kp·K) = {0} が残る', SN(1 / (1 + Kp * K), 5))];
         const ans = diverge ? T('Unstable: it does not settle', '不安定：整定しません') : TF('Overshoot {0}, settles in {1}', '行き過ぎ {0}、整定 {1}', SN(info.over * 100, 3) + ' %', info.settle === null ? '—' : tShow(info.settle));
-        return { ans, sub: diverge ? '' : TF('(steady-state error {0})', '（定常偏差 {0}）', SN(info.err, 3)), steps, blocks: [chart, table([T('Item', '項目'), T('Value', '値')], rows)], answer: 'PID Kp ' + Kp + ' Ki ' + Ki + ' Kd ' + Kd + ': ' + ans, table: { head: [T('Item', '項目'), T('Value', '値')], rows, title: T('PID response', 'PID の応答') } };
+        return { ans, sub: diverge ? '' : TF('(steady-state error {0})', '（定常偏差 {0}）', SN(info.err, 3)), steps, blocks: [chart, table([T('Quantity', '項目'), T('Value', '値')], rows)], answer: 'PID Kp ' + Kp + ' Ki ' + Ki + ' Kd ' + Kd + ': ' + ans, table: { head: [T('Quantity', '項目'), T('Value', '値')], rows, title: T('PID response', 'PID の応答') } };
       } }
   ];
   Q.add('emb', (arg) => H.modeTool('emb', T('Embedded, control and signals', '組込み・制御・信号'), MODES(), arg));

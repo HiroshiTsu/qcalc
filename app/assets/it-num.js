@@ -578,7 +578,7 @@
         return { ans: bitSpans(bits, F), sub: '= 0x' + bitsHex(bits) + ' (' + F.name() + ')', note, steps, blocks: [table(null, rows),
           el('div', { class: 'it-note it-ieee-key' }, el('span', { class: 'it-ieee-s', text: T('sign', '符号部') }), ' ', el('span', { class: 'it-ieee-e', text: TF('exponent ({0})', '指数部（{0}）', F.e) }), ' ', el('span', { class: 'it-ieee-f', text: TF('fraction ({0})', '仮数部（{0}）', F.f) }))],
         answer: raw + ' → ' + grp4(bits) + ' = 0x' + bitsHex(bits) + ' (' + v.f + ')' + (errA ? ', ' + T('error', '誤差') + ' ' + show(errA.v, errA.approx) : ''), copy: bits,
-        table: { head: [T('Item', '項目'), T('Value', '値')], rows: rows.map((rr) => [rr[0], rr[0] === T('Value kept', '記憶される値') ? valT : rr[1]]), title: 'IEEE 754 ' + v.f + ': ' + raw } };
+        table: { head: [T('Quantity', '項目'), T('Value', '値')], rows: rows.map((rr) => [rr[0], rr[0] === T('Value kept', '記憶される値') ? valT : rr[1]]), title: 'IEEE 754 ' + v.f + ': ' + raw } };
       } },
     { k: 'zoned', label: T('Zoned and packed', 'ゾーン・パック 10 進数'),
       fields: [['x', T('Number (or bytes in hex)', '数（または 16 進数のバイト）'), '-123', { ph: '−123, F1 F2 D3' }], ['sg', T('Sign', '符号'), 'yes', { pick: [['yes', T('With a sign (C/D)', '符号あり（C/D）')], ['no', T('Without (F)', 'なし（F）')]] }],

@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.0.0 group 3: the header of the tables of values
+    "Quantity": "Magnitud",
     // 2.0.0 item 27: the index of IT math and practice problems of IT (app.js)
     "Equations, derivatives and IT math (bases, two’s complement, probability, availability, subnets, queues) at three levels: the engine checks your answer": "Ecuaciones, derivadas y matemáticas de TI (bases, complemento a dos, probabilidad, disponibilidad, subredes, colas) en tres niveles: el motor comprueba su respuesta",
     "IT math: the index": "Matemáticas de TI: índice",

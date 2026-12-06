@@ -2914,7 +2914,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-fold[open] > summary { border-bottom: 1px solid var(--line); }
 .it-fold > :not(summary) { margin: 8px 10px 10px; }
 .it-tw { max-width: 100%; overflow-x: auto; }
-.it-tbl td, .it-tbl th { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.it-tbl td, .it-tbl th { text-align: left; white-space: normal; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; } /* (2.0.0: German words in narrow cells at text 200 %: “Über-schwingen”, not “Übersc hwingen”) */
 .it-tbl td.num, .it-tbl th.num { text-align: right; white-space: nowrap; }
 .it-tbl td.it-nb, .it-tbl th.it-nb { overflow-wrap: normal; white-space: nowrap; }
 .it-tbl tr.on td { background: var(--accent-soft); font-weight: 600; }

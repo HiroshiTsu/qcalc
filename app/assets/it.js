@@ -3298,7 +3298,7 @@
           }
           const pcmIn = () => inF.value + ', ' + inN.value + ' bit, ' + inC.value + ' ch, ' + inT.value + (inM.value.trim() ? ', fmax ' + inM.value : '');
           out.append(block(T('Amount of data', 'データ量'), ans, answerBar({ tool: 'pcm', input: pcmIn, text: () => ans.textContent.replace(/\s+/g, ' ').trim(), answer: () => N(bytes) + ' B = ' + N(total) + ' bit', state: () => ({ f: inF.value, n: inN.value, ch: inC.value, t: inT.value, fm: inM.value }), title: 'PCM',
-            memo: () => ['# PCM: ' + pcmIn()].concat(steps.map((x) => '# ' + x)), table: () => ({ head: [T('Item', '項目'), T('Value', '値')], rows: [[T('Amount of data', 'データ量'), N(bytes) + ' B = ' + N(total) + ' bit']].concat(rows), title: 'PCM', name: 'pcm' }) })),
+            memo: () => ['# PCM: ' + pcmIn()].concat(steps.map((x) => '# ' + x)), table: () => ({ head: [T('Quantity', '項目'), T('Value', '値')], rows: [[T('Amount of data', 'データ量'), N(bytes) + ' B = ' + N(total) + ' bit']].concat(rows), title: 'PCM', name: 'pcm' }) })),
             block(T('Steps', '途中式'), el('ol', { class: 'it-steps3' }, ...steps.map((x) => el('li', { text: x })))),
             block('', table(null, rows)),
             el('div', { class: 'it-note it-thm' + (ok === false ? ' it-bad-t' : ''), text: (ok === null ? '' : ok ? '✓ ' : '✗ ') + thm }),

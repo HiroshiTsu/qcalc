@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.0.0 group 3: the header of the tables of values
+    "Quantity": "항목",
     // 2.0.0 item 27: the index of IT math and practice problems of IT (app.js)
     "Equations, derivatives and IT math (bases, two’s complement, probability, availability, subnets, queues) at three levels: the engine checks your answer": "방정식·미분·IT 수학(진법 변환·2의 보수·확률·가용성·서브넷·대기행렬)을 3단계로: 답은 엔진이 확인합니다",
     "IT math: the index": "IT 수학: 목차",
