@@ -3315,3 +3315,19 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-avl { display: block; }
 .it-avl-c { fill: var(--surface-2); stroke: var(--line); stroke-width: .5; }
 .it-avl-c.d { fill: #f4511e; stroke: none; }
+/* (item 22) machine learning: points by cluster or class, the confusion matrix, the folds, softmax bars */
+.it-ml-p { stroke: var(--surface); stroke-width: 1; }
+.it-ml-p.big { stroke: var(--text); stroke-width: 2; opacity: .85; }
+.it-ml-p.k0 { fill: #1e88e5; } .it-ml-p.k1 { fill: #f4511e; } .it-ml-p.k2 { fill: #43a047; } .it-ml-p.k3 { fill: #8e24aa; } .it-ml-p.k4 { fill: #fdd835; }
+.it-ml-p.k5 { fill: #00897b; } .it-ml-p.k6 { fill: #f4511e; } .it-ml-p.k7 { fill: #6d4c41; } .it-ml-p.k8 { fill: #3949ab; } .it-ml-p.k9 { fill: #c0ca33; }
+.it-ml-dash { stroke-dasharray: 4 3; }
+.it-tbl td.it-ml-ok { background: #e8f5e9; font-weight: 700; }
+.it-tbl td.it-ml-ng { background: #ffebee; }
+:root.dark .it-tbl td.it-ml-ok { background: #1b3a1f; }
+:root.dark .it-tbl td.it-ml-ng { background: #3a1f24; }
+.it-tbl tr.it-ml-upd td { background: var(--accent-soft); }
+.it-cv { display: block; font: 11px system-ui, sans-serif; }
+.it-cv-c { fill: var(--surface-2); stroke: var(--line); }
+.it-cv-c.test { fill: #f4511e; stroke: none; }
+.it-ml-b1 { fill: var(--muted); opacity: .6; }
+.it-ml-b2 { fill: var(--accent); }
