@@ -25,6 +25,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-bits200.js` | (2.0.0, 0-C) A bit operation on a number that is not whole (5.5 & 3, \|, xor, ~, <<): “AND, OR, XOR and the shifts work on whole numbers”, no line; DEC of the band copies “-13” (BI01–BI02) |
 | `test-steps200.js` | (2.0.0, 0-C) The steps: no line that shows the same as the line before it (−1/3 + 1/4, (−2/3) × (9/4)); 1,000 random fractions, equations and expansions without a line twice in a row (SP01–SP02) |
 | `test-comma200.js` | (2.0.0, 0-C) The decimal comma with “.” between groups (German): 1.000.000,25, 1.000,5 and 1.000.000 taken (their reading is certain); 1.000 and 1.5 refused with the number typed as the example (1000, 1,5); French (CM01–CM03) |
+| `test-rpnedit200.js` | (2.0.0, 0-C) RPN while a line of the history is edited: the operation keys type as on any calculator (no new line, the band stays), x↔y and Drop do not take the field, ENTER ends the editing in place (RE01–RE02) |
 | `test-lang122.js` | (1.22.0) Portuguese of Brazil, Indonesian and Italian: chosen from the device (pt-PT, in-ID too); no English left on the first screen, Settings, Tools, the converter and the notes; the decimal comma ("," key, ";" between arguments, groups with "."); the manual in English; 360 px light and dark with no words cut; the currency of the region; the examples of the first screen; a message of the engine; the example memo (NL01–NL09) |
 | `test-news122.js` | (1.22.0) The card of what is new in 1.22 for those who used an earlier version: 6 rows (steps, table of values, programmer keys, RPN, pictures, languages), each button doing what it says (the steps of an integral, a table of values, the Bits page, the settings at RPN, at the small "QCalc", at the language), once only, the link to the manual, none for a new user; German and Italian at 360 px (NW01–NW09) |
 
@@ -66,6 +67,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-bits200.js` | （2.0.0、0-C）整数でない値のビット演算（5.5 & 3、\|、xor、~、<<）：「AND・OR・XOR・シフトは整数で使えます」、行は作らない。帯の 10 進のコピーは「-13」（BI01〜BI02） |
 | `test-steps200.js` | （2.0.0、0-C）途中式：前の行と同じに見える行は出さない（−1/3 + 1/4、(−2/3) × (9/4)）。ランダムな分数・方程式・展開 1,000 個で同じ行が続かない（SP01〜SP02） |
 | `test-comma200.js` | （2.0.0、0-C）小数点が「,」で区切りが「.」（ドイツ語）：1.000.000,25・1.000,5・1.000.000 は読み方が 1 つに決まるので受け付ける。1.000 と 1.5 は拒み、例は打った数に合わせる（1000、1,5）。フランス語も（CM01〜CM03） |
+| `test-rpnedit200.js` | （2.0.0、0-C）RPN で履歴の行を直している間：演算キーは普通の電卓と同じく記号を入れる（新しい行を作らず帯も残る）、x↔y とドロップは入力欄を取らない、ENTER でその場の直しを終える（RE01〜RE02） |
 | `test-lang122.js` | （1.22.0）ポルトガル語（ブラジル）・インドネシア語・イタリア語。端末の言語から選ばれる（pt-PT、in-ID も）。最初の画面・設定・ツール・換算・計算メモに英語が残らない。小数点の「,」（「,」のキー、引数の区切りは「;」、桁区切りは「.」）。説明書は英語で開く。360 px のライトとダークで文字が切れない。地域の通貨、最初の画面の例、エンジンのメッセージ、計算メモの例（NL01〜NL09） |
 | `test-news122.js` | （1.22.0）前の版を使った人への 1.22 の新しい機能のカード。6 行（途中式・値の表・プログラマー向けのキー・RPN・画像・言語）、ボタンがそれぞれのことをする（積分の途中式、値の表、ビットのページ、設定の RPN・小さな「QCalc」・言語の行）、1 回だけ出る、説明書へのリンク、新しく入れた人には出ない。ドイツ語とイタリア語の 360 px（NW01〜NW09） |
 

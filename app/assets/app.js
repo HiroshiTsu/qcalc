@@ -1326,7 +1326,7 @@
     const run = () => {
       if (o.dig || o.hex) { if (progDigitOk(label)) { vibrate(); progType(label); } return; }
       vibrate();
-      if (rpnKeys && !editTarget && rpnKey(label, o)) return; // ((1.22.0, 7) an operation of RPN)
+      if (rpnKeys && !editTarget && !histEditing() && rpnKey(label, o)) return; // ((1.22.0, 7) an operation of RPN; (2.0.0, 0-C) while a line of the history is edited, the keys type as on any calculator, and ENTER ends the editing)
       // in a form's box the template is typed instead; formEmpty: only when the input field is empty
       // ((1.17.1) after =, a key of a form is a new calculation, as a function typed: the line kept goes back to the history and the
       // form opens empty (not filled in with the expression kept, which a tap on it, then the key, still does))
@@ -1722,9 +1722,11 @@
     return rpnItem(h);
   }
   // the number or expression in the field onto the stack (a plain number as it is, without a line of the history)
+  // ((2.0.0, 0-C, the review of 12-06) a line of the history being edited: the field is that line, not a value for the stack)
+  const histEditing = () => !!histEdit && history.indexOf(histEdit.h) >= 0;
   async function rpnTake() {
     const raw = exprEl.value.trim();
-    if (!raw) return true;
+    if (!raw || histEditing()) return true;
     if (kept) releaseKept('clear');
     // ((1.22.0, found while checking the review of 12-06) with the decimal comma "1.5" was taken as 1.5 here, where "=" refuses it)
     const fp = formatProblem(raw);
@@ -1786,7 +1788,7 @@
   }
   function rpnDrop() {
     if (rpnBusy) return;
-    if (exprEl.value.trim()) { if (kept) releaseKept('clear'); setExpr(''); rpnPaint(); return; }
+    if (exprEl.value.trim() && !histEditing()) { if (kept) releaseKept('clear'); setExpr(''); rpnPaint(); return; }
     if (!RPN.stack.length) return;
     rpnSnap(); RPN.stack.pop(); rpnSave(); rpnPaint();
   }
