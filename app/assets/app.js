@@ -10797,7 +10797,7 @@
       P.toolsNote = el('div', { class: 'form-hint tools-note', hidden: true });
       f2.append(el('div', { class: 'plot-form' }, kindSeg, ta,
         el('div', { class: 'plot-range' }, rangeLbl, xmin, el('span', { text: tr(' to ', ' 〜 ').trim() }), xmax, go)),
-      wrap, P.sl.box, P.lessonBox = el('div', { class: 'lesson-box', hidden: true }, el('div', { class: 'lesson-note' }), el('div', { class: 'lesson-info' }), el('div', { class: 'lesson-how' })), legend, msg, P.curveTools, P.toolsNote, el('div', { class: 'tools' }, buildCalc2d(), buildArea2d()),
+      wrap, P.sl.box, P.lessonBox = el('div', { class: 'lesson-box', hidden: true }, el('div', { class: 'lesson-note' }), el('div', { class: 'lesson-info' }), el('div', { class: 'lesson-how' })), legend, msg, P.curveTools, P.toolsNote, el('div', { class: 'tools' }, buildCalc2d(), buildArea2d(), buildMeasure2d()),
       P.samples = buildSamples(SAMPLES2D, false, drawSample2d),
       // ((1.18.0, ③) the graphs to learn from with the sliders, after the samples (the owner's choice of 11-30: the samples stay where
       // they were for those who use them))
@@ -11211,6 +11211,13 @@
       g.fillStyle = P.mark.color;
       g.beginPath(); g.arc(sx(P.mark.x), sy(P.mark.y), 4.5, 0, Math.PI * 2); g.fill();
     }
+    // ((2.0.0) the two points measured and the segment between them)
+    if (P.meas && P.meas.pts.length) {
+      const q = P.meas.pts.filter((m) => isFinite(m.nx) && isFinite(m.ny));
+      g.strokeStyle = '#ea580c'; g.fillStyle = '#ea580c'; g.lineWidth = 2;
+      if (q.length === 2) { g.setLineDash([6, 4]); g.beginPath(); g.moveTo(sx(q[0].nx), sy(q[0].ny)); g.lineTo(sx(q[1].nx), sy(q[1].ny)); g.stroke(); g.setLineDash([]); }
+      for (const m of q) { g.beginPath(); g.arc(sx(m.nx), sy(m.ny), 5.5, 0, Math.PI * 2); g.fill(); g.font = 'bold 13px system-ui, sans-serif'; g.fillText(m.label, Math.min(sx(m.nx) + 7, W - 12), Math.max(sy(m.ny) - 6, 14)); }
+    }
     if (P.area) drawAreaEdges(g, sx, W, H, css); else delete c.dataset.area;
   }
   // The two edges of the shaded area, each with a grip to drag (setupPlotGestures), and the value
@@ -11422,6 +11429,7 @@
   }
   function showPoint(d) {
     let best = null;
+    const measuring = !!P.meas;
     for (const s of P.series) {
       for (let i = 0; i < s.x.length; i++) {
         const y = s.y[i];
@@ -11433,6 +11441,7 @@
     }
     const bc = P.curves && P.curves.length ? nearestCurvePoint(d) : null;
     if (bc && (!best || bc.dist < best.dist)) best = bc;
+    if (measuring) { measTap(best && best.dist <= 0.02 ? best : null, d); return; }
     if (!best || best.dist > 0.02) { P.mark = null; P.tip.style.display = 'none'; draw(); return; }
     P.mark = best;
     const tv = best.t !== undefined ? (best.kind === 'polar' ? 'θ = ' : 't = ') + decSign(String(Number(best.t.toPrecision(6)))) + ', ' : '';
@@ -11485,6 +11494,69 @@
     toggle.addEventListener('click', () => { box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) calcFunctionsChanged(); });
     P.calcUI = { f, out, box, toggle };
     return el('div', { class: 'area-wrap' }, toggle, box);
+  }
+  // ((2.0.0, group 2, item 11) measuring on the graph: two points tapped (on a line: its x made round for the view and its y worked out
+  // exactly by the engine; elsewhere: the place tapped, made round), then the distance, the slope and the angle by the engine, = when exact
+  // and ≈; the same on the surfaces of the 3D graph (measure3d). Free (the reviewer's rules of 12-06)
+  const MEAS_X = /(?<![A-Za-z_\p{L}])x(?![A-Za-z_0-9\p{L}])/gu, MEAS_Y = /(?<![A-Za-z_\p{L}])y(?![A-Za-z_0-9\p{L}])/gu;
+  const measRound = (v, span) => { const st = Math.pow(10, Math.floor(Math.log10(Math.abs(span) / 40 || 1))); const dec = Math.max(0, -Math.round(Math.log10(st))); return Number((Math.round(v / st) * st).toFixed(dec)).toString(); };
+  async function measShow(expr, deg) {
+    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), deg ? { angle: 'deg' } : {}), timeout: 4000 });
+    return r.ok && r.result && !(r.messages || []).some((m) => m.type === 'error') ? displayResult({ result: r.result, tail: r.tail, approx: r.approx }) : '';
+  }
+  // the lines of the answer of two points: the distance, (2D) the slope and the angle with the x axis, each with its expression
+  async function measAnswer(A, B, three) {
+    const d = (k) => '(' + B[k] + ') − (' + A[k] + ')';
+    const dist = three ? `sqrt((${d('x')})^2 + (${d('y')})^2 + (${d('z')})^2)` : `sqrt((${d('x')})^2 + (${d('y')})^2)`;
+    const rows = [[tr('Distance', '距離'), dist, await measShow(dist)]];
+    if (!three) {
+      const dx = await numValue(d('x'));
+      if (dx === 0) rows.push([tr('Slope', '傾き'), '', tr('none (a vertical line)', 'なし（縦の線）')]);
+      else { const sl = `(${d('y')}) / (${d('x')})`; rows.push([tr('Slope', '傾き'), sl, await measShow(sl)]); }
+      const an = `atan2(${d('y')}, ${d('x')})`;
+      rows.push([tr('Angle with the x axis', 'x 軸との角度'), an, await measShow(an, true)]);
+    }
+    return rows;
+  }
+  function buildMeasure2d() {
+    const out = el('div', { class: 'area-cross meas-out', 'aria-live': 'polite' });
+    const info = el('div', { class: 'meas-info' });
+    const go = tapButton({ class: 'btn', text: tr('Tap two points', '2 点をタップ') }, () => { P.meas = { pts: [] }; info.textContent = tr('Tap point A on the graph (a line or anywhere)', 'グラフの上の点 A をタップ（線の上でも、どこでも）'); out.textContent = ''; draw(); });
+    const clr = tapButton({ class: 'btn', text: tr('Clear', '消す') }, () => { P.meas = null; info.textContent = ''; out.textContent = ''; draw(); });
+    const box = el('div', { class: 'area-box' }, el('div', { class: 'calc-btns' }, go, clr), info, out,
+      el('div', { class: 'form-hint', text: tr('On a line, the point is on the line: its x is made round for the view and its y is worked out exactly. The answers are worked out by the engine: = exact, ≈ rounded. Lengths of curves and areas: “Area and length”.', '線の近くをタップすると線の上の点になり、x は表示に合わせて丸め、y は正確に計算します。答えはエンジンで計算します（= は正確、≈ は丸めた値）。曲線の長さと面積は「面積・長さ」で。') }));
+    box.hidden = true;
+    const toggle = el('button', { class: 'btn area-toggle', text: tr('Measure ▾', '計測 ▾') });
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => { box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden && !P.meas) go.click(); if (box.hidden) { P.meas = null; draw(); } });
+    P.measUI = { out, info };
+    return el('div', { class: 'area-wrap' }, toggle, box);
+  }
+  // a tap while measuring: point A, then B, then the answer (a third tap starts again)
+  async function measTap(best, d) {
+    const M = P.meas, U = P.measUI, v = P.view;
+    if (!M || !U) return false;
+    if (M.pts.length >= 2) { M.pts = []; U.out.textContent = ''; }
+    const pt = { label: M.pts.length ? 'B' : 'A' };
+    if (best && best.expr && best.t === undefined && !best.kind) {
+      pt.x = measRound(best.x, v.x1 - v.x0);
+      const ye = await exactText(`(${best.expr}) where x = (${pt.x})`);
+      if (!ye || /where/.test(ye)) return true;
+      pt.y = ye; pt.nx = Number(pt.x); pt.ny = await numValue(ye); pt.on = toDisplay(shownExpr(best.expr));
+    } else if (best) { pt.x = measRound(best.x, v.x1 - v.x0); pt.y = measRound(best.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
+    else { pt.x = measRound(d.x, v.x1 - v.x0); pt.y = measRound(d.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
+    M.pts.push(pt);
+    U.info.textContent = M.pts.map((q) => q.label + ' (' + toDisplay(q.x) + ', ' + toDisplay(q.y) + ')' + (q.on ? tr(' on ', '：') + q.on : '')).join('   ') + (M.pts.length < 2 ? '   ' + tr('Now tap point B', '次に点 B をタップ') : '');
+    draw();
+    if (M.pts.length === 2) {
+      U.out.textContent = tr('Calculating…', '計算中…');
+      const [A0, B0] = M.pts, rows = await measAnswer({ x: A0.x, y: A0.y }, { x: B0.x, y: B0.y }, false);
+      if (P.meas !== M) return true;
+      U.out.textContent = '';
+      for (const [name, expr, val] of rows) U.out.append(el('div', { class: 'meas-row' }, el('span', { class: 'meas-n', text: name + ' ' }), el('span', { class: 'meas-v', text: val || '—' }),
+        expr ? tapButton({ class: 'chip meas-use', text: tr('Into the history', '履歴へ'), 'aria-label': name + ': ' + tr('into the history', '履歴へ') }, () => { closePanel(); commit(toDisplay(expr)); }) : null));
+    }
+    return true;
   }
   function calcFunctionsChanged() {
     const U = P.calcUI, keep = U.f.value;
@@ -16096,7 +16168,7 @@
           el('div', { class: 'plot-range' }, el('span', { text: tr('x:', 'x：') }), xmin, el('span', { text: tr(' to ', ' 〜 ').trim() }), xmax),
           el('div', { class: 'plot-range' }, el('span', { text: tr('y:', 'y：') }), ymin, el('span', { text: tr(' to ', ' 〜 ').trim() }), ymax)),
         el('div', { class: 'plot-range' }, el('span', { text: tr('Grid:', '細かさ：') }), res, go)),
-      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, seeRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
+      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, seeRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
       el('div', { class: 'form-hint', text: tr('Drag to rotate, pinch to zoom, tap to show the coordinates. The range of z is chosen automatically (extremely large values are not drawn).', 'ドラッグで回転、2本指で拡大・縮小、タップで座標を表示します。z の範囲は自動で決まります（極端に大きな値の部分は描きません）。') }));
   }
   // the z range: all values, or without the extreme ones when a few values are huge (poles)
@@ -20422,6 +20494,39 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
   }
   // tap: the grid point nearest to the finger; among close ones, the one in front
+  function buildMeasure3d() {
+    const out = el('div', { class: 'area-cross meas-out', 'aria-live': 'polite' }), info = el('div', { class: 'meas-info' });
+    const go = tapButton({ class: 'btn', text: tr('Tap two points', '2 点をタップ') }, () => { Q3.meas = { pts: [] }; info.textContent = tr('Tap point A on a surface', '面の上の点 A をタップ'); out.textContent = ''; draw3d(); });
+    const clr = tapButton({ class: 'btn', text: tr('Clear', '消す') }, () => { Q3.meas = null; info.textContent = ''; out.textContent = ''; draw3d(); });
+    const box = el('div', { class: 'area-box' }, el('div', { class: 'calc-btns' }, go, clr), info, out,
+      el('div', { class: 'form-hint', text: tr('A point is on the surface tapped: x and y are made round for the grid, z is worked out exactly. The distance by the engine: = exact, ≈ rounded.', '点はタップした面の上：x と y は格子に合わせて丸め、z は正確に計算します。距離はエンジンで計算します（= は正確、≈ は丸めた値）。') }));
+    box.hidden = true;
+    const toggle = el('button', { class: 'btn area-toggle', text: tr('Measure ▾', '計測 ▾') });
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => { box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden && !Q3.meas) go.click(); if (box.hidden) { Q3.meas = null; draw3d(); } });
+    Q3.measUI = { out, info };
+    return el('div', { class: 'area-wrap' }, toggle, box);
+  }
+  async function measTap3d(best) {
+    const M = Q3.meas, U = Q3.measUI, D = Q3.data;
+    if (M.pts.length >= 2) { M.pts = []; U.out.textContent = ''; }
+    const i = best.k % D.nx, j = Math.floor(best.k / D.nx);
+    const x = measRound(D.xs[i], D.xs[D.nx - 1] - D.xs[0]), y = measRound(D.ys[j], D.ys[D.ys.length - 1] - D.ys[0]);
+    const ez = String(best.s.expr).replace(MEAS_X, '(' + x + ')').replace(MEAS_Y, '(' + y + ')');
+    const z = await exactText(ez);
+    if (!z) return;
+    M.pts.push({ label: M.pts.length ? 'B' : 'A', x, y, z, k: best.k, s: best.s });
+    U.info.textContent = M.pts.map((q) => q.label + ' (' + toDisplay(q.x) + ', ' + toDisplay(q.y) + ', ' + toDisplay(q.z) + ')').join('   ') + (M.pts.length < 2 ? '   ' + tr('Now tap point B', '次に点 B をタップ') : '');
+    Q3.mark = best; draw3d();
+    if (M.pts.length === 2) {
+      U.out.textContent = tr('Calculating…', '計算中…');
+      const rows = await measAnswer(M.pts[0], M.pts[1], true);
+      if (Q3.meas !== M) return;
+      U.out.textContent = '';
+      for (const [name, expr, val] of rows) U.out.append(el('div', { class: 'meas-row' }, el('span', { class: 'meas-n', text: name + ' ' }), el('span', { class: 'meas-v', text: val || '—' }),
+        tapButton({ class: 'chip meas-use', text: tr('Into the history', '履歴へ'), 'aria-label': name + ': ' + tr('into the history', '履歴へ') }, () => { closePanel(); commit(toDisplay(expr)); })));
+    }
+  }
   function pick3d(clientX, clientY) {
     const D = Q3.data;
     if (!D) return;
@@ -20438,6 +20543,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }
     }
     if (!best) { clearMark3d(); draw3d(); return; }
+    if (Q3.meas && Q3.measUI) { measTap3d(best); return; }
     Q3.mark = best;
     const i = best.k % D.nx, j = Math.floor(best.k / D.nx), num = (v) => Number(v.toPrecision(10));
     Q3.tip.textContent = toDisplay(best.s.label || best.s.expr) + tr(':  x = ', '：x = ') + num(D.xs[i]) + ', y = ' + num(D.ys[j]) + ', z = ' + num(best.s.z[best.k]);
@@ -21467,6 +21573,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (D6: a solid of the examples of the 3D graph: its sizes typed here (as radii), and shown in 3D once its
       // values are there)
       p.setShape = (k, vals) => { typed(); G.dia = false; G.vals[k] = vals.map((x) => toDisplay(x)); choose(k); };
+      // ((2.0.0, group 2, item 10) a length measured on the screen: into the size typed last, else the first empty length (with its unit)
+      let lastSize = null;
+      sizes.addEventListener('focusin', (e) => { const k = Object.keys(inputs).find((n) => inputs[n] === e.target); if (k) lastSize = k; });
+      p.putLength = (v, u) => {
+        if (GEO_UNITS.indexOf(u) >= 0 && G.unit !== u) { unit.value = u; G.unit = u; typed(); choose(G.k); }
+        const lens = cur().p.filter((x) => !x[2] || x[2] === 'r').map((x) => x[0]).filter((n) => inputs[n]);
+        const n = lastSize && lens.indexOf(lastSize) >= 0 ? lastSize : lens.find((x) => !inputs[x].value.trim()) || lens[0];
+        if (!n) return false;
+        inputs[n].value = toDisplay(String(v)); lastSize = n; run();
+        toast(tr('Put into: ', '入れた所：') + (cur().p.find((x) => x[0] === n) || [n, n])[1], 2000);
+        return true;
+      };
       p.view3d = async () => { await runNow(); show3d(); };
       choose(G.k);
     });
@@ -26556,6 +26674,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['profile', 'geo', '🏺', tr('Solid from a profile', '輪郭から回転体'), tr('Positions and diameters along an axis: volume, capacity, weight, surface', '軸に沿った位置と直径から：体積・容量・重さ・表面積'),
       'profile solid revolution turned part shaft vase pot cup capacity weight lathe pottery shrinkage 輪郭 回転体 旋盤 軸 段付き 花瓶 壺 コップ 器 容量 重さ 陶芸 収縮 りんかく Profil Drehteil Welle Vase Topf Volumen Gewicht Töpfern Schwindung perfil pieza torneada eje jarrón vasija capacidad peso cerámica contracción profil pièce tournée arbre vase pot capacité poids poterie retrait 윤곽 회전체 선반 축 꽃병 도자기 용량 무게 수축 輪廓 旋轉體 車床 軸 花瓶 陶藝 容量 重量 收縮',
       () => openProfileTool()],
+    // ((2.0.0, group 2, item 10) a ruler and a protractor on the screen, set with a coin (free)
+    ['ruler', 'geo', '📏', tr('Ruler and protractor on the screen', '画面の定規・分度器'), tr('Set once with a coin; measure a length or an angle and use it in Shapes, tanks, the notes or the history', '硬貨で一度合わせて、長さや角度を測り、図形・容器・メモ・履歴で使う'),
+      'ruler protractor screen measure length angle mm cm inch coin calibrate on screen tape measure scale 定規 ものさし 分度器 画面 測る 長さ 角度 ミリ センチ インチ 硬貨 1円玉 合わせる じょうぎ ぶんどき Lineal Winkelmesser Bildschirm messen regla transportador pantalla règle rapporteur écran 자 각도기 화면 尺 量角器 螢幕 righello goniometro schermo régua transferidor tela penggaris busur derajat layar',
+      () => openIT('ruler')],
     ['area2d', 'geo', '📈', tr('Area and length in a graph', 'グラフの面積・長さ'), tr('Area between curves and the length of a curve', '曲線の間の面積、曲線の長さ'),
       'area integral between curves length curve graph 面積 積分 曲線 長さ めんせき Fläche Integral Kurvenlänge área integral longitud de curva aire intégrale longueur 넓이 적분 곡선 길이 面積 積分 曲線 長度',
       () => openAreaTool()],
@@ -26633,7 +26755,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       settingsChanged, engineOpts, keepLine: addToolLine, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       toMemo: async (lines, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' }); },
       toMemoTable: async (head, rows, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' }); },
-      sym: () => (S.it_sym === 'exam' || S.it_sym === 'math' ? S.it_sym : JA ? 'exam' : 'math') };
+      sym: () => (S.it_sym === 'exam' || S.it_sym === 'math' ? S.it_sym : JA ? 'exam' : 'math'),
+      toShapes: (v, u) => { const sp = openShapes(); if (sp && sp.putLength) sp.putLength(v, u); } };
   }
   // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
   // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
@@ -27916,7 +28039,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           tapButton({ class: 'btn lc-manual', text: tr('How to use (user manual)', '使い方（説明書）') }, () => openManual(c.sec))));
     });
   }
-  if (window.QalcDev && !window.QalcNative) window.QalcLearn = { it: (id, arg) => openIT(id, arg), cards: () => LEARN_CARDS(), app: () => APP_CARDS(), keyCard: KEY_CARD, fnCard: FN_CARD, sectionCard: SECTION_CARD, cardSection: CARD_SECTION, open: (id, sec) => openCard(id, sec),
+  if (window.QalcDev && !window.QalcNative) window.QalcLearn = { it: (id, arg) => openIT(id, arg), plotPx: (x, y) => { if (!P.view || !P.canvas) return null; const r = P.canvas.getBoundingClientRect(), v = P.view; return [r.left + (x - v.x0) / (v.x1 - v.x0) * r.width, r.top + (v.y1 - y) / (v.y1 - v.y0) * r.height]; }, cards: () => LEARN_CARDS(), app: () => APP_CARDS(), keyCard: KEY_CARD, fnCard: FN_CARD, sectionCard: SECTION_CARD, cardSection: CARD_SECTION, open: (id, sec) => openCard(id, sec),
     // ((1.18.0, 11-30 06:43) the lines "In QCalc, type it like this" and the links, for the test link118)
     lessonHow: LESSON_HOW, lessonFill: (id, v) => lessonFill(LESSONS2D.find((d) => d.id === id), v), lessons: () => LESSONS2D.map((d) => ({ id: d.id, sl: d.sl, f: d.f.length })), cardForLine: (h) => cardForLine(h), cardHow: (id) => { const c = cardOf(id); const b = c && c.ex ? cardHow(c) : null; return b ? b.querySelector('.how-ex').dataset.how : null; }, prHow: (P) => prHow(P), keyWhere: (k) => keyWhere(k),
     calc: (expr, o) => Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), o || {}), timeout: 8000 }) };

@@ -4525,6 +4525,159 @@
     show(0);
   }
   window.QIT._.mc = { pdaParse, pdaRun, tmParse, tmRun };
+  // ================================================================ 10. A ruler and a protractor on the screen
+  // The size of a pixel of the screen is not known to the page: it is set once with a coin or a card laid on the screen (its circle or
+  // outline made as large as the real thing), or a length measured with a real ruler, and kept (qalc.it.ruler). Then two points measure a
+  // length (the total of several pieces for longer things), and a protractor the angle between two arms. The result goes to the history,
+  // the notes, the input field, or a size of Shapes and tanks. Free (the reviewer's rules of 12-06).
+  const RULER_REF = () => [
+    ['yen1', T('1-yen coin', '1 円玉'), 20.0], ['yen5', T('5-yen coin', '5 円玉'), 22.0], ['yen10', T('10-yen coin', '10 円玉'), 23.5], ['yen50', T('50-yen coin', '50 円玉'), 21.0],
+    ['yen100', T('100-yen coin', '100 円玉'), 22.6], ['yen500', T('500-yen coin', '500 円玉'), 26.5], ['usd1c', T('US cent', '米国 1 セント'), 19.05], ['usd25c', T('US quarter', '米国 25 セント'), 24.26],
+    ['eur1', T('1 euro coin', '1 ユーロ硬貨'), 23.25], ['eur2', T('2 euro coin', '2 ユーロ硬貨'), 25.75]];
+  const RULER_DEF = 160 / 25.4; // (CSS pixels a millimetre when nothing is set: 160 dpi, as Android counts a dp)
+  tools.ruler = function (arg) {
+    const p = toolPanel('ruler', T('Ruler and protractor on the screen', '画面の定規・分度器'), (p) => {
+      const sv = kept('ruler') || {};
+      let ppm = sv.ppm > 1 && sv.ppm < 100 ? sv.ppm : null, mode = sv.mode || (ppm ? 'ruler' : 'cal'), unit = sv.unit || 'mm', total = 0, pieces = [];
+      const cal = () => ppm || RULER_DEF;
+      const save = () => keep('ruler', { ppm, ref: sv.ref, refName: sv.refName, mode, unit, at: sv.at });
+      const modeRow = el('div', { class: 'seg mini', role: 'group', 'aria-label': T('Mode', 'モード') });
+      const box = el('div', { class: 'it-ruler' });
+      const status = el('div', { class: 'it-note it-ruler-st' });
+      const showStatus = () => { status.textContent = ppm ? TF('Set: 1 mm = {0} px ({1})', '合わせ済み：1 mm = {0} px（{1}）', num((Math.round(ppm * 100) / 100).toString()), sv.refName || T('measured', '実測')) : T('Not set yet: the lengths are rough (set it with a coin first)', 'まだ合わせていないので、長さはおおよそです（先に硬貨で合わせてください）'); };
+      const fmtL = (mm) => (unit === 'cm' ? num((Math.round(mm) / 10).toFixed(1)) + ' cm' : unit === 'in' ? num((mm / 25.4).toFixed(2)) + ' in' : num(mm.toFixed(1)) + ' mm');
+      const valIn = (mm) => (unit === 'cm' ? Math.round(mm) / 10 : unit === 'in' ? Math.round(mm / 25.4 * 100) / 100 : Math.round(mm * 10) / 10);
+      const modes = () => { modeRow.textContent = ''; for (const [k, label] of [['ruler', T('Ruler', '定規')], ['prot', T('Protractor', '分度器')], ['cal', T('Set the size', '大きさを合わせる')]]) modeRow.append(A.tapButton({ text: label, class: mode === k ? 'on' : '', 'aria-pressed': String(mode === k) }, () => { mode = k; save(); modes(); draw(); })); };
+      const unitRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('Unit', '単位') });
+      const units = () => { unitRow.textContent = ''; for (const u of ['mm', 'cm', 'in']) unitRow.append(A.tapButton({ class: 'chip it-mode' + (unit === u ? ' on' : ''), type: 'button', text: u, 'aria-pressed': String(unit === u) }, () => { unit = u; save(); units(); draw(); })); };
+      // a point moved with a finger in the picture: [x, y] in CSS pixels of the picture
+      const drag = (s, pts, onMove) => {
+        let k = -1;
+        const at = (e) => { const b = s.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+        s.addEventListener('pointerdown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; k = Number(h.dataset.h); try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+        s.addEventListener('pointermove', (e) => { if (k < 0) return; const [x, y] = at(e), b = s.getBoundingClientRect(); pts[k] = [Math.max(0, Math.min(b.width, x)), Math.max(0, Math.min(b.height, y))]; onMove(); });
+        s.addEventListener('pointerup', () => { k = -1; });
+        s.addEventListener('pointercancel', () => { k = -1; });
+        // (the keyboard: the arrows move the point focused, 1 px; with Shift 10 px)
+        s.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; const i = Number(h.dataset.h), st = e.shiftKey ? 10 : 1, d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key]; if (!d) return; e.preventDefault(); pts[i] = [pts[i][0] + d[0], pts[i][1] + d[1]]; onMove(); });
+      };
+      const res = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      let state = { a: null, b: null, c: null, size: null };
+      const useBar = (text, mm, deg) => {
+        const bar = answerBar({ tool: 'ruler', input: () => (deg !== undefined ? T('Protractor', '分度器') : T('Ruler', '定規')), text: () => text, state: () => ({}), title: T('Ruler', '定規') });
+        bar.append(A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('Into the input field', '入力欄へ') }, () => { A.closePanel(); A.setExpr(deg !== undefined ? num(String(Math.round(deg * 10) / 10)) + '°' : num(String(valIn(mm))) + ' ' + unit); A.focusExpr(); }));
+        if (mm !== undefined) bar.append(A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('Into Shapes and tanks', '図形・容器へ') }, () => A.toShapes(valIn(mm), unit)));
+        return bar;
+      };
+      function draw() {
+        box.textContent = ''; res.textContent = '';
+        const W = Math.max(240, Math.min(box.clientWidth || (box.parentNode && box.parentNode.clientWidth) || 360, 900)), k = cal(); // (the picture at 1 CSS px a px: not scaled, or the lengths would be wrong)
+        if (mode === 'cal') {
+          // a circle (a coin) or a rectangle (a card) made as large as the real thing with the slider, or a line measured with a ruler
+          const refs = RULER_REF(), cur = refs.find((r) => r[0] === (state.ref || sv.ref || 'yen1')) || refs[0];
+          state.ref = cur[0];
+          const sel = el('select', { 'aria-label': T('What is laid on the screen', '画面に置くもの') }, ...refs.map((r) => el('option', { value: r[0], text: r[1] + ' — ' + num(String(r[2])) + ' mm' })));
+          sel.value = cur[0];
+          sel.addEventListener('change', () => { state.ref = sel.value; draw(); });
+          const px0 = state.size || cur[2] * k, H = cur[0] === 'card' ? 53.98 / 85.6 * px0 + 40 : px0 + 40;
+          const s = svg('svg', { class: 'it-ruler-svg', width: W, height: Math.max(160, H), viewBox: '0 0 ' + W + ' ' + Math.max(160, H) });
+          const draw2 = (px) => {
+            while (s.firstChild) s.removeChild(s.firstChild);
+            if (cur[0] === 'card') s.append(svg('rect', { x: 20, y: 20, width: px, height: px * 53.98 / 85.6, rx: px * 3.18 / 85.6, class: 'it-ruler-ref' }));
+            else s.append(svg('circle', { cx: 20 + px / 2, cy: 20 + px / 2, r: px / 2, class: 'it-ruler-ref' }));
+          };
+          draw2(px0);
+          const slider = el('input', { type: 'range', min: String(Math.round(cur[2] * 3)), max: String(Math.round(cur[2] * 12)), step: '0.1', value: String(px0), 'aria-label': T('The size on the screen', '画面の上の大きさ') });
+          const fine = (d) => () => { slider.value = String(Number(slider.value) + d); slider.dispatchEvent(new Event('input')); };
+          slider.addEventListener('input', () => { state.size = Number(slider.value); draw2(state.size); });
+          const saveB = A.tapButton({ class: 'btn', type: 'button', text: T('Use this size', 'この大きさで合わせる') }, () => {
+            ppm = Number(slider.value) / cur[2]; sv.ref = cur[0]; sv.refName = cur[1]; sv.at = Date.now(); save(); state.size = null; showStatus(); mode = 'ruler'; save(); modes(); draw(); A.toast(T('Set', '合わせました'), 1500);
+          });
+          // or a line measured with a real ruler
+          const [rReal, inReal] = field(T('Or: the length of the line below, measured with a real ruler (mm)', 'または：下の線を本物の定規で測った長さ（mm）'), '', { mode: 'decimal', ph: '50' });
+          const line = svg('svg', { class: 'it-ruler-svg', width: W, height: 40, viewBox: '0 0 ' + W + ' 40' }, svg('line', { x1: 20, y1: 20, x2: W - 20, y2: 20, class: 'it-ruler-line' }), svg('line', { x1: 20, y1: 8, x2: 20, y2: 32, class: 'it-ruler-line' }), svg('line', { x1: W - 20, y1: 8, x2: W - 20, y2: 32, class: 'it-ruler-line' }));
+          const saveR = A.tapButton({ class: 'btn', type: 'button', text: T('Use this length', 'この長さで合わせる') }, () => {
+            const mm = Number(A.toInternal(inReal.value.trim()));
+            if (!(mm > 5 && mm < 1000)) { A.toast(T('A length from 5 to 1000 mm', '5〜1000 mm の長さを入れてください'), 2500); return; }
+            ppm = (W - 40) / mm; sv.ref = 'line'; sv.refName = T('a ruler', '定規'); sv.at = Date.now(); save(); showStatus(); mode = 'ruler'; save(); modes(); draw(); A.toast(T('Set', '合わせました'), 1500);
+          });
+          box.append(el('div', { class: 'it-note', text: T('Lay the coin in the circle on the screen and move the slider until the circle is just as large as the coin.', '硬貨を画面の円の中に置き、円がちょうど硬貨と同じ大きさになるまでスライダーを動かします。') }),
+            sel, s, el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: '−', 'aria-label': T('Smaller', '小さく') }, fine(-0.5)), slider, A.tapButton({ class: 'chip', type: 'button', text: '+', 'aria-label': T('Larger', '大きく') }, fine(0.5))), saveB,
+            line, rReal, saveR);
+          return;
+        }
+        if (mode === 'ruler') {
+          const H = 230;
+          const s = svg('svg', { class: 'it-ruler-svg it-ruler-m', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': T('Ruler', '定規') });
+          if (!state.a) { state.a = [24, 120]; state.b = [Math.min(W - 24, 24 + 50 * k), 120]; }
+          const pts = [state.a, state.b];
+          const paint = () => {
+            while (s.firstChild) s.removeChild(s.firstChild);
+            // the scale along the top: mm ticks, numbers each cm (or the inch with eighths)
+            const step = unit === 'in' ? 25.4 / 8 : 1, n = Math.floor((W - 4) / (step * k));
+            for (let i = 0; i <= n; i++) {
+              const x = 2 + i * step * k, big = unit === 'in' ? i % 8 === 0 : i % 10 === 0, mid = unit === 'in' ? i % 4 === 0 : i % 5 === 0;
+              s.append(svg('line', { x1: x, y1: 0, x2: x, y2: big ? 22 : mid ? 15 : 9, class: 'it-ruler-tick' }));
+              if (big) s.append(svg('text', { x: x + 2, y: 34, class: 'it-ruler-num' }, String(unit === 'in' ? i / 8 : unit === 'cm' ? i / 10 : i)));
+            }
+            const [a, b] = [pts[0], pts[1]], mm = Math.hypot(b[0] - a[0], b[1] - a[1]) / k;
+            state.a = a; state.b = b;
+            s.append(svg('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'it-ruler-line' }));
+            for (const [i, q] of pts.entries()) s.append(svg('g', { 'data-h': i, tabindex: '0', role: 'button', 'aria-label': (i ? 'B' : 'A') + ': ' + T('move with a finger or the arrow keys', '指か矢印キーで動かす'), class: 'it-ruler-h' }, svg('circle', { cx: q[0], cy: q[1], r: 22, class: 'it-ruler-hit' }), svg('line', { x1: q[0], y1: q[1] - 14, x2: q[0], y2: q[1] + 14, class: 'it-ruler-x' }), svg('line', { x1: q[0] - 14, y1: q[1], x2: q[0] + 14, y2: q[1], class: 'it-ruler-x' }), svg('text', { x: q[0] + 8, y: q[1] - 10, class: 'it-ruler-lab' }, i ? 'B' : 'A')));
+            out.textContent = fmtL(mm) + (pieces.length ? '  ·  ' + T('total', '合計') + ' ' + fmtL(total + mm) : '');
+            state.mm = mm;
+          };
+          const out = el('div', { class: 'it-ans-v it-ruler-v' });
+          drag(s, pts, paint);
+          paint();
+          const addB = A.tapButton({ class: 'chip', type: 'button', text: T('Add to the total and go on', '合計に足して続ける') }, () => { pieces.push(state.mm); total += state.mm; paint(); });
+          const clrB = A.tapButton({ class: 'chip', type: 'button', text: T('Clear the total', '合計を消す') }, () => { pieces = []; total = 0; paint(); });
+          box.append(el('div', { class: 'it-note', text: T('Lay the thing along the line and move A and B to its ends (they also measure across). For a longer thing: add a piece to the total, move it on, measure the rest.', '線に沿って置き、A と B を両端に合わせます（斜めにも測れます）。長いものは、1 回分を合計に足してずらし、残りを測ります。') }), unitRow, s);
+          res.append(el('div', { class: 'it-ans' }, out), el('div', { class: 'it-signs' }, addB, clrB), useBar(fmtL(state.mm), state.mm), el('div', { class: 'it-note', text: T('A guide: about ±0.5 mm when set with care.', '目安です。丁寧に合わせて約 ±0.5 mm。') }));
+          // (the bar's text follows the points: made again after a move)
+          s.addEventListener('pointerup', () => { const nb = useBar(fmtL(total ? total + state.mm : state.mm), total ? total + state.mm : state.mm); res.replaceChild(nb, res.children[2]); });
+          return;
+        }
+        // the protractor: a centre and two arms, each moved with a finger; the angle between the arms (and the angle of each from the right)
+        const H = 300;
+        const s = svg('svg', { class: 'it-ruler-svg it-ruler-m', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': T('Protractor', '分度器') });
+        if (!state.c) { state.c = [W / 2, H / 2]; state.p1 = [W / 2 + 120, H / 2]; state.p2 = [W / 2 + 60, H / 2 - 104]; }
+        const pts = [state.c, state.p1, state.p2];
+        const out = el('div', { class: 'it-ans-v it-ruler-v' });
+        const ang = (q) => (Math.atan2(-(q[1] - pts[0][1]), q[0] - pts[0][0]) * 180 / Math.PI + 360) % 360;
+        const paint = () => {
+          while (s.firstChild) s.removeChild(s.firstChild);
+          const [c] = pts, R = Math.min(130, W / 2 - 10);
+          state.c = pts[0]; state.p1 = pts[1]; state.p2 = pts[2];
+          // the degrees around the centre, every 10° numbered
+          for (let d = 0; d < 360; d += 5) { const r1 = d % 10 === 0 ? R - 12 : R - 6, t = d * Math.PI / 180; s.append(svg('line', { x1: c[0] + Math.cos(t) * r1, y1: c[1] - Math.sin(t) * r1, x2: c[0] + Math.cos(t) * R, y2: c[1] - Math.sin(t) * R, class: 'it-ruler-tick' })); if (d % 30 === 0) s.append(svg('text', { x: c[0] + Math.cos(t) * (R - 24), y: c[1] - Math.sin(t) * (R - 24) + 4, class: 'it-ruler-num', 'text-anchor': 'middle' }, String(d))); }
+          s.append(svg('circle', { cx: c[0], cy: c[1], r: R, class: 'it-ruler-arc' }));
+          const a1 = ang(pts[1]), a2 = ang(pts[2]);
+          let between = Math.abs(a2 - a1); if (between > 180) between = 360 - between;
+          // the arc of the angle between
+          const from = Math.min(a1, a2), to = Math.max(a1, a2), small = to - from <= 180, st0 = small ? from : to, sweep = between, r2 = 36;
+          const P = (dg) => [c[0] + Math.cos(dg * Math.PI / 180) * r2, c[1] - Math.sin(dg * Math.PI / 180) * r2];
+          const [x1, y1] = P(st0), [x2, y2] = P(st0 + sweep);
+          s.append(svg('path', { d: `M${c[0]},${c[1]} L${x1},${y1} A${r2},${r2} 0 0 0 ${x2},${y2} Z`, class: 'it-ruler-ang' }));
+          for (const i of [1, 2]) s.append(svg('line', { x1: c[0], y1: c[1], x2: pts[i][0], y2: pts[i][1], class: 'it-ruler-line' }));
+          for (const [i, q] of pts.entries()) s.append(svg('g', { 'data-h': i, tabindex: '0', role: 'button', 'aria-label': [T('Centre', '中心'), T('Arm 1', '腕 1'), T('Arm 2', '腕 2')][i] + ': ' + T('move with a finger or the arrow keys', '指か矢印キーで動かす'), class: 'it-ruler-h' }, svg('circle', { cx: q[0], cy: q[1], r: 22, class: 'it-ruler-hit' }), svg('circle', { cx: q[0], cy: q[1], r: 6, class: 'it-ruler-dot' })));
+          state.deg = between;
+          out.textContent = num((Math.round(between * 10) / 10).toFixed(1)) + '°  ·  ' + TF('the other side {0}°', '反対側 {0}°', num((Math.round((360 - between) * 10) / 10).toFixed(1))) + '  ·  ' + num((between * Math.PI / 180).toFixed(4)) + ' rad';
+        };
+        drag(s, pts, paint);
+        paint();
+        box.append(el('div', { class: 'it-note', text: T('Put the centre on the corner and the two arms along the sides.', '中心を角に、2 本の腕を辺に合わせます。') }), s);
+        res.append(el('div', { class: 'it-ans' }, out), useBar(out.textContent, undefined, state.deg));
+        s.addEventListener('pointerup', () => { res.replaceChild(useBar(out.textContent, undefined, state.deg), res.children[1]); });
+      }
+      modes(); units(); showStatus();
+      p.body.append(el('div', { class: 'it-tool' }, modeRow, status, box, res));
+      p.run = () => { showStatus(); draw(); };
+      setTimeout(draw, 50);
+    });
+    if (p.run) p.run();
+    return p;
+  };
   // ================================================================ the input field of the calculator (the review of 12-06, 4)
   // { } with ∪ ∩ − Δ ᶜ ∈ ⊆ worked out as sets, ∧ ∨ ¬ → ↔ ⊕ as logic: the answer, a line of the history (the tool's), and a small picture.
   // A set defined there (A = {1, 2, 3}) is kept and used by the next expressions, as a variable (qalc.it.setvars), not by the engine.

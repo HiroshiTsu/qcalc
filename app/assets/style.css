@@ -3124,3 +3124,25 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-stack-l { font-size: 12px; color: var(--muted); }
 .it-tm-tape { flex-wrap: nowrap; overflow-x: auto; }
 .it-tm-state { font-weight: 700; }
+/* (2.0.0, group 2, item 10) the ruler and the protractor on the screen */
+.it-ruler { margin: 6px 0; }
+.it-ruler-svg { display: block; touch-action: none; }
+.it-ruler-m { background: var(--surface); outline: 1px solid var(--line); border-radius: 8px; }
+.it-ruler-tick { stroke: var(--text); stroke-width: 1; }
+.it-ruler-num { fill: var(--text); font: 11px sans-serif; }
+.it-ruler-line { stroke: var(--accent); stroke-width: 2; }
+.it-ruler-x { stroke: var(--pick); stroke-width: 2; }
+.it-ruler-hit { fill: var(--pick); fill-opacity: .12; cursor: grab; }
+.it-ruler-h:focus-visible .it-ruler-hit { fill-opacity: .35; outline: none; }
+.it-ruler-dot { fill: var(--pick); }
+.it-ruler-lab { fill: var(--pick); font: 700 13px sans-serif; }
+.it-ruler-arc { fill: none; stroke: var(--line); }
+.it-ruler-ang { fill: var(--accent); fill-opacity: .2; stroke: var(--accent); }
+.it-ruler-ref { fill: var(--accent); fill-opacity: .12; stroke: var(--accent); stroke-width: 1.5; }
+.it-ruler-v { font-size: 22px; }
+.it-ruler input[type=range] { flex: 1; min-width: 120px; }
+/* (2.0.0, group 2, item 11) measuring on the graph */
+.meas-info { font-size: 13px; color: var(--muted); margin: 4px 0; }
+.meas-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 3px 0; }
+.meas-n { font-weight: 600; }
+.meas-v { color: var(--accent); font-weight: 700; overflow-wrap: anywhere; }
