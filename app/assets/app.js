@@ -26724,7 +26724,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       () => openIT('pda')],
     ['turing', 'it', '▭', tr('Turing machines', 'チューリング機械'), tr('The tape and the head drawn, one step at a time forwards and backwards, a limit of steps', 'テープとヘッドを絵で、1 手ずつ進む・戻る、手数の上限'),
       'turing machine tm tape head state move left right blank halt accept reject computation algorithm binary increment addition palindrome チューリング機械 チューリングマシン テープ ヘッド 状態 停止 受理 拒否 計算 ちゅーりんぐ Turingmaschine Band Kopf máquina de Turing cinta cabezal machine de Turing ruban tête 튜링 기계 테이프 헤드 圖靈機 紙帶 讀寫頭 macchina di Turing nastro testina máquina de Turing fita cabeçote mesin Turing pita kepala',
-      () => openIT('turing')]
+      () => openIT('turing')],
+    // ((2.0.0, group 3) the math of IT, each tool in a file of its own (it-*.js); what is learnt is free
+    ['numrep', 'it', '⒉', tr('Number representation and errors', '数値表現と誤差'), tr('Bases 2–36 with fractions, complements, IEEE 754 in colours, zoned and packed decimals, the errors of floating point', '基数変換（小数も）、補数、IEEE 754 を色分けで、ゾーン・パック 10 進数、浮動小数点の誤差'),
+      'number representation base radix conversion binary octal decimal hexadecimal fraction recurring complement two\'s one\'s ieee 754 floating point float double single half precision exponent mantissa fraction bias subnormal denormal nan infinity zoned packed decimal bcd error cancellation loss rounding truncation overflow underflow absolute relative 基数変換 進数 2進数 16進数 小数 循環小数 補数 2の補数 1の補数 浮動小数点 単精度 倍精度 半精度 指数部 仮数部 バイアス 非正規化数 ゾーン10進数 パック10進数 誤差 桁落ち 情報落ち 丸め誤差 打切り誤差 オーバーフロー アンダーフロー 絶対誤差 相対誤差 きすうへんかん ふどうしょうすうてん ごさ Zahlendarstellung Basis Zweierkomplement Gleitkomma Fehler Auslöschung representación base complemento coma flotante error représentation base complément virgule flottante erreur rappresentazione complemento virgola mobile errore representação complemento ponto flutuante erro representasi basis komplemen floating point galat 진법 변환 보수 부동소수점 오차 基數轉換 補數 浮點數 誤差',
+      () => openIT('numrep')]
   ];
   // what is typed in the search box and the words of the tools, made comparable: width, case,
   // katakana as hiragana (タンク and たんく), no spaces

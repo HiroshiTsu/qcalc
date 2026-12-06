@@ -5,7 +5,15 @@
   let A = null; // the page's helpers (app.js: itApi)
   const tools = {};
   window.QIT = {
-    open(id, arg, api) { A = api; const f = tools[id]; if (!f) throw new Error('no tool ' + id); return f(arg); },
+    open(id, arg, api) {
+      A = api;
+      const f = tools[id];
+      if (f) return f(arg);
+      // ((2.0.0, group 3) a tool in a file of its own (it-*.js), read when first opened
+      if (!EXT[id]) throw new Error('no tool ' + id);
+      return loadExt(EXT[id]).then(() => { A = api; if (!tools[id]) throw new Error('no tool ' + id); return tools[id](arg); });
+    },
+    add(id, f) { tools[id] = f; },
     // (for the tests: the pure parts, without a page)
     _: {}
   };
@@ -4788,6 +4796,173 @@
     const t2 = walk(tree);
     return { tree: t2, defs: [defsText].concat(extra).filter(Boolean).join('\n') };
   }
+  // ================================================================ group 3 (items 12–27): the frame of the tools in their own files
+  // Each tool of group 3 is in a file of its own (it-*.js), read when it is first opened, so that it.js stays as small as it is. The files
+  // use the parts above (window.QIT.h) and a tool of modes: chips on top, one form a mode with its fields, the answer at once (the steps
+  // folded), the answer bar (copy, history, notes, table) and what was typed kept.
+  const EXT = { numrep: 'it-num.js' };
+  const extLoading = {};
+  function loadExt(file) {
+    if (!extLoading[file]) extLoading[file] = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = file;
+      s.onload = () => resolve();
+      s.onerror = () => { s.remove(); delete extLoading[file]; reject(new Error(file)); };
+      document.head.append(s);
+    });
+    return extLoading[file];
+  }
+  // the steps (folded; opened or not as the last time)
+  function stepsFold(steps, title) {
+    const ol = el('ol', { class: 'it-steps3' }, ...steps.map((x) => (x instanceof Node ? el('li', {}, x) : el('li', { text: String(x) }))));
+    const d = fold(title || T('Steps', '途中式'), !!kept('stepsopen'), ol);
+    d.addEventListener('toggle', () => keep('stepsopen', d.open));
+    return d;
+  }
+  // lines of a text (empty ones left out), at most max
+  function lines(text, max) {
+    const a = String(text || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    if (a.length > max) throw SetErr('Up to {0} lines', '{0} 行までです', max);
+    return a;
+  }
+  // a number typed in the language of the page ("1,5" in German) as an internal decimal text; what: its name for the message
+  function numIn(t, what, o) {
+    o = o || {};
+    const s = A.toInternal(String(t == null ? '' : t).trim()).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/_/g, '');
+    if (!s) { if (o.empty !== undefined) return o.empty; throw SetErr('{0}: a number is needed', '{0}：数を入れてください', what); }
+    if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(s)) throw SetErr('{0}: not a number: {1}', '{0}：数として読めません：{1}', what, clipT(String(t), 16));
+    const x = Number(s);
+    if (!Number.isFinite(x)) throw SetErr('{0}: too large', '{0}：大きすぎます', what);
+    if (o.min !== undefined && x < o.min) throw SetErr('{0}: at least {1}', '{0}：{1} 以上にしてください', what, num(o.min));
+    if (o.max !== undefined && x > o.max) throw SetErr('{0}: at most {1}', '{0}：{1} 以下にしてください', what, num(o.max));
+    if (o.int && !Number.isInteger(x)) throw SetErr('{0}: a whole number', '{0}：整数にしてください', what);
+    return s.replace(/^\+/, '');
+  }
+  // a list of numbers (commas, semicolons, spaces or lines between; the decimal comma: semicolons or spaces between)
+  function numList(t, what, max) {
+    const raw = String(t || '').trim();
+    if (!raw) return [];
+    const parts = A.commaMode() ? raw.split(/[;\s]+/) : raw.split(/[,;\s]+/);
+    const a = parts.filter(Boolean);
+    if (a.length > max) throw SetErr('{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max);
+    return a.map((x) => Number(numIn(x, what)));
+  }
+  // a decimal shown with the decimal sign and the groups of the settings (≈ when approx)
+  // (beyond the doubles, 1E309 or 1E-400: from the digits themselves); the minus sign −
+  function show(v, approx) {
+    const t = String(v), n = Number(t);
+    if (Number.isFinite(n) && (n === 0 || Math.abs(n) > 1e-300)) return pcmNum({ v: t, approx: !!approx }).replace(/-/g, '−');
+    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([-+]?\d+))?$/i.exec(t.trim());
+    if (!m) return t;
+    let d = m[2] + (m[3] || '');
+    const lead = d.search(/[1-9]/);
+    if (lead < 0) return '0';
+    let E = Number(m[4] || 0) + m[2].length - 1 - lead;
+    d = d.slice(lead);
+    let cut = d.length > 10, q = BigInt(d.slice(0, 10).padEnd(10, '0'));
+    if (cut && Number(d[10]) >= 5) q++;
+    let qs = q.toString();
+    if (qs.length > 10) { qs = qs.slice(0, 10); E++; }
+    qs = qs.replace(/0+$/, '') || '0';
+    return (approx || cut ? '≈ ' : '') + (m[1] ? '−' : '') + A.toDisplay(qs[0] + (qs.length > 1 ? '.' + qs.slice(1) : '')) + ' × 10^' + String(E).replace('-', '−');
+  }
+  // a JS number shown: whole numbers as they are, else 10 significant digits (≈ when cut)
+  function showN(x, digits) {
+    if (!Number.isFinite(x)) return String(x);
+    if (Number.isInteger(x) && Math.abs(x) < 1e15) return A.groupText(A.toDisplay(String(x))).replace(/-/g, '−');
+    const r = Number(x.toPrecision(digits || 10));
+    let s = String(r);
+    if (/e/.test(s)) s = r.toPrecision(digits || 10).replace(/(\.\d*?)0+(e|$)/, '$1$2').replace(/\.(e|$)/, '$1').replace(/e\+?(-?)(\d+)/, ' × 10^$1$2');
+    return ((r !== x ? '≈ ' : '') + A.groupText(A.toDisplay(s))).replace(/-/g, '−');
+  }
+  // a form of a mode: m = { k, label, fields: [[key, label, default, { ph, multi, rows, mode, pick: [[value, label]], signs }]], ex: [[label, values]],
+  // hint, input(v) (the input as a line of the history), compute: async (v, ctx) → { ans, sub, note, steps, blocks, table, answer, memo, copy } }
+  function form(id, m, v0, onSave) {
+    const ins = {}, rows = [];
+    let run = () => { };
+    for (const f of m.fields) {
+      const [k, label, def, o] = f, oo = o || {};
+      if (oo.pick) {
+        let val = v0[k] !== undefined ? v0[k] : def;
+        const box = el('div', { class: 'it-picks', role: 'radiogroup', 'aria-label': label });
+        const paint = () => { for (const c of box.children) { const on = c.dataset.v === String(val); c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); } };
+        for (const [pv, pl] of oo.pick) box.append(A.tapButton({ class: 'chip it-mode', type: 'button', role: 'radio', 'data-v': String(pv), text: pl }, () => { val = pv; paint(); run(); }));
+        paint();
+        const row = el('div', { class: 'it-field it-pickrow' }, el('span', { class: 'it-lbl', text: label }), box);
+        ins[k] = { get: () => val, set: (x) => { val = x; paint(); }, row };
+        rows.push(row);
+      } else {
+        const [row, inp] = field(label, v0[k] !== undefined ? v0[k] : def, oo);
+        inp.dataset.k = k;
+        inp.addEventListener('input', () => run());
+        ins[k] = { get: () => inp.value, set: (x) => { inp.value = x; }, row, inp };
+        rows.push(row);
+        if (oo.signs) rows.push(signRow(inp, oo.signs));
+      }
+    }
+    const msg = msgEl(), out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+    const node = el('div', { class: 'it-form', 'data-mode': m.k });
+    const get = () => { const v = {}; for (const k of Object.keys(ins)) v[k] = ins[k].get(); return v; };
+    const set = (v) => { for (const k of Object.keys(v || {})) if (ins[k]) ins[k].set(v[k]); };
+    let seq = 0;
+    run = A.debounce(async () => {
+      const my = ++seq, v = get();
+      onSave(v);
+      let r;
+      try { r = await m.compute(v, { stale: () => my !== seq, out }); } catch (e) {
+        if (my !== seq) return;
+        if (!(e && e.user)) { try { console.error(e); } catch (e2) { } }
+        out.textContent = ''; msg.textContent = errText(e); node._last = null; node._err = errText(e); return;
+      }
+      if (my !== seq) return;
+      msg.textContent = ''; out.textContent = ''; node._err = '';
+      node._last = r || null;
+      if (!r) return;
+      const ansEl = el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, r.ans instanceof Node ? r.ans : String(r.ans)), r.sub ? el('span', { class: 'it-ans-n', text: ' ' + r.sub }) : '');
+      const inputText = () => (m.input ? m.input(v) : m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => oneLine(v[f[0]] || '')).filter(Boolean).join(', '));
+      out.append(block(null, ansEl, answerBar({ tool: id, input: inputText, text: () => r.copy || ansEl.textContent.replace(/\s+/g, ' ').trim(), answer: () => r.answer || ansEl.textContent.replace(/\s+/g, ' ').trim(),
+        state: () => ({ m: m.k, v }), memo: r.memo ? () => r.memo : undefined, table: r.table ? () => r.table : undefined, title: m.label })));
+      if (r.note) out.append(el('div', { class: 'it-note', text: r.note }));
+      if (r.steps && r.steps.length) out.append(stepsFold(r.steps, r.stepsTitle));
+      for (const b of r.blocks || []) if (b) out.append(b);
+    }, 250);
+    node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(vals); run(); }) : '', ...rows, msg, out, m.hint ? el('div', { class: 'form-hint', text: m.hint }) : '');
+    return { node, run, get, set: (v) => { set(v); run(); }, ins };
+  }
+  // a tool of modes (kept: { m: the mode, v: { mode: its values } })
+  function modeTool(id, title, modes, arg) {
+    const p = toolPanel(id, title, (p) => {
+      const sv = kept(id) || {};
+      let cur = modes.some((m) => m.k === sv.m) ? sv.m : modes[0].k;
+      const vals = Object.assign({}, sv.v || {});
+      const chips = el('div', { class: 'it-ex it-modes', role: 'tablist', 'aria-label': T('Calculations', '計算') });
+      const area = el('div');
+      const built = {};
+      const save = () => keep(id, { m: cur, v: vals });
+      const showMode = (k, st) => {
+        cur = k;
+        for (const c of chips.children) { const on = c.dataset.k === k; c.classList.toggle('on', on); c.setAttribute('aria-selected', String(on)); }
+        if (!built[k]) { const m = modes.find((x) => x.k === k); built[k] = form(id, m, vals[k] || {}, (v) => { vals[k] = v; save(); }); area.append(built[k].node); }
+        for (const kk of Object.keys(built)) built[kk].node.hidden = kk !== k;
+        if (st) built[k].set(st); else built[k].run();
+        save();
+      };
+      for (const m of modes) chips.append(A.tapButton({ class: 'chip it-mode', type: 'button', role: 'tab', 'data-k': m.k, text: m.label }, () => showMode(m.k)));
+      p.body.append(el('div', { class: 'it-tool' }, modes.length > 1 ? chips : '', area));
+      p.showMode = showMode;
+      p.setState = (st) => showMode(modes.some((m) => m.k === st.m) ? st.m : cur, st.v || null);
+      p.mode = () => cur;
+      p.last = () => (built[cur] ? built[cur].node._last : null);
+      p.err = () => (built[cur] ? built[cur].node._err : '');
+      showMode(cur);
+    });
+    if (arg && arg.state && p.setState) p.setState(arg.state);
+    return p;
+  }
+  window.QIT.h = { A: () => A, T, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
+    toolPanel, SetErr, errText, clipT, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numList,
+    show, showN, form, modeTool, EXT };
+
   window.QIT.calc = function (kind, expr, api, dry) {
     A = api;
     const x = String(expr).trim();

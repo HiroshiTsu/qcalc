@@ -3151,3 +3151,16 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-zoom { justify-content: flex-end; align-items: center; margin: 2px 0 0; }
 .it-zoom[hidden] { display: none; }
 .it-zoom-l { font-size: 12px; color: var(--muted); min-width: 3.2em; text-align: center; }
+/* ((2.0.0, group 3) the frame of the tools of modes; item 12: the bits of IEEE 754 in colours */
+.it-pickrow { flex-wrap: wrap; }
+.it-picks { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.it-modes { margin-bottom: 4px; }
+.it-form[hidden] { display: none; }
+.it-ieee { font-family: ui-monospace, "Roboto Mono", monospace; overflow-wrap: anywhere; word-break: break-all; letter-spacing: .02em; }
+.it-ieee-s { color: #c62828; }
+.it-ieee-e { color: #1565c0; }
+.it-ieee-f { color: #2e7d32; }
+.it-ieee-key > span { font-weight: 600; }
+:root.dark .it-ieee-s { color: #ef9a9a; } :root.dark .it-ieee-e { color: #90caf9; } :root.dark .it-ieee-f { color: #a5d6a7; }
+/* a chip never wider than the screen (long German labels with large text wrap inside it) */
+.it-abar .chip, .it-ex .chip, .it-picks .chip, .it-signs .chip { max-width: 100%; overflow-wrap: anywhere; }
