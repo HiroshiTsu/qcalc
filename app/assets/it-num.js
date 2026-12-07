@@ -503,7 +503,7 @@
           blocks: [table([T('Way', '表し方'), TF('{0} bits', '{0} ビット', n), T('Range', '範囲')], rows)], answer: big(x) + ' → ' + (c.two || c.wrap) + ' (' + n + ' bit, ' + T('2’s complement', '2 の補数') + ')',
           table: { head: [T('Way', '表し方'), T('Bits', 'ビット'), T('Range', '範囲')], rows, title: big(x) + ' (' + n + ' bit)' } };
       } },
-    { k: 'ieee', label: 'IEEE 754',
+    { k: 'ieee', label: 'IEEE 754', nonFinite: true,
       fields: [['x', T('Decimal number (or 0x… bits)', '10 進数（または 0x… のビット）'), '0.1', { ph: '0.1, −2.5e-3, 1/3, inf, nan, 0x3DCCCCCD' }],
         ['f', T('Format', '形式'), 'single', { pick: [['half', T('Half', '半精度')], ['single', T('Single', '単精度')], ['double', T('Double', '倍精度')]] }]],
       ex: [['0.1', { x: '0.1' }], ['−118.625', { x: '-118.625' }], ['1/3', { x: '1/3' }], ['−0', { x: '-0' }], ['∞', { x: 'inf' }], ['NaN', { x: 'nan' }],
@@ -605,7 +605,7 @@
           blocks: [table([T('Form', '形式'), T('Bytes (hex)', 'バイト（16 進数）'), T('Size', '大きさ')], rows), table([T('Byte', 'バイト'), T('Bits', 'ビット')], (v.k === 'packed' ? z.packed : z.zoned).map((b) => [b, bin(b)]))],
           answer: raw + ' → ' + z.zoned.join(' ') + ' / ' + z.packed.join(' '), table: { head: [T('Form', '形式'), T('Bytes', 'バイト'), T('Size', '大きさ')], rows, title: raw } };
       } },
-    { k: 'err', label: T('Errors of floating point', '浮動小数点の誤差'),
+    { k: 'err', label: T('Errors of floating point', '浮動小数点の誤差'), nonFinite: true,
       fields: [['x', T('Expression', '式'), 'sqrt(1000001) - sqrt(1000000)', { ph: '0.1 + 0.2' }], ['k', T('Decimal digits', '10 進の有効桁数'), '4', { mode: 'numeric' }]],
       ex: [[T('Cancellation', '桁落ち'), { x: 'sqrt(1000001) - sqrt(1000000)' }], [T('Better form', '式を変える'), { x: '1 / (sqrt(1000001) + sqrt(1000000))' }], [T('Loss of information', '情報落ち'), { x: '1e16 + 1 - 1e16' }],
         [T('Rounding', '丸め'), { x: '0.1 + 0.2' }], [T('Truncation', '打切り'), { x: '1 + 1 + 1/2 + 1/6 + 1/24' }], [T('Overflow', 'あふれ'), { x: '1e308 * 10' }], [T('Underflow', 'アンダーフロー'), { x: '1e-200 * 1e-200' }]],

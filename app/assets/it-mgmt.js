@@ -842,7 +842,7 @@
         const steps = L.map((x) => TF('{0}: ({1} + 4 × {2} + {3}) ÷ 6 = {4}', '{0}：({1} + 4 × {2} + {3}) ÷ 6 = {4}', x.name, rs(x.o), rs(x.m), rs(x.p), rs(div(add(add(x.o, mul(R(4n), x.m)), x.p), R(6n)))));
         steps.push(TF('Total {0}; σ = √({1}) = {2}', '合計 {0}、σ = √({1}) = {2}', rs(te), rs(va), S(sdT)));
         let note = '', dueN = null;
-        if (opt(v.due)) { const due = num(rIn(v.due, T('Due', '期限'))); dueN = due; const z = sdT > 0 ? (due - num(te)) / sdT : (due >= num(te) ? Infinity : -Infinity); note = TF('By {0}: z = {1}, probability {2}', '{0} までに終わる確率：z = {1}、{2}', S(due), S(z, 4), pc(Phi(z), 4)); steps.push(note); }
+        if (opt(v.due)) { const due = num(rIn(v.due, T('Due', '期限'))); dueN = due; const z = sdT > 0 ? (due - num(te)) / sdT : (due >= num(te) ? Infinity : -Infinity); note = TF('By {0}: z = {1}, probability {2}', '{0} までに終わる確率：z = {1}、{2}', S(due), Number.isFinite(z) ? S(z, 4) : z > 0 ? '+∞' : '−∞', pc(Phi(z), 4)); steps.push(note); }
         rows.push([T('Total', '合計'), '', '', '', rs(te), S(sdT)]);
         const teT = 'te = ' + rs(te) + (rDecStr(te) === null ? ' ≈ ' + S(num(te), 6).replace(/^≈ /, '') : '');
         const lrows = rows.map((r, i) => lkRow(i < L.length ? 't' + i : 'te', r));

@@ -141,7 +141,14 @@
       let act;
       if (x.t === 'n') { if (!/^-?\d/.test(x.v)) return null; st.push(Number(x.v)); act = T('push', '積む'); }
       else if (x.v === 'neg') { const a = st.pop(); st.push(-a); act = '−' + f(a); }
-      else { const b = st.pop(), a = st.pop(); const r = x.v === '+' ? a + b : x.v === '-' ? a - b : x.v === '*' ? a * b : x.v === '/' ? a / b : Math.pow(a, b); st.push(r); act = f(a) + ' ' + SHOWOP[x.v] + ' ' + f(b) + ' = ' + f(r); }
+      else {
+        const b = st.pop(), a = st.pop();
+        // ((2.0.0, the review of 12-07 14:38, 5) no infinite values: a division by 0, or a value too large, stops with the reason)
+        if (x.v === '/' && b === 0) throw SetErr('Division by 0: {0} ÷ 0', '0 では割れません：{0} ÷ 0', f(a));
+        const r = x.v === '+' ? a + b : x.v === '-' ? a - b : x.v === '*' ? a * b : x.v === '/' ? a / b : Math.pow(a, b);
+        if (!Number.isFinite(r)) throw SetErr('No number as the answer: {0}', '答えが数になりません：{0}', f(a) + ' ' + SHOWOP[x.v] + ' ' + f(b));
+        st.push(r); act = f(a) + ' ' + SHOWOP[x.v] + ' ' + f(b) + ' = ' + f(r);
+      }
       rows.push([x.t === 'op' ? SHOWOP[x.v] : x.v, act, st.map(f).join('  ')]);
     }
     return rows;

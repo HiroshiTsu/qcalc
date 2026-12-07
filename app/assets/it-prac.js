@@ -699,7 +699,7 @@
         const nines = av < 1 ? -Math.log10(1 - av) : Infinity;
         const head = [T('Period', '期間'), T('Allowed downtime', '許される停止時間'), T('Minutes', '分')];
         const ans = TF('Availability {0}', '稼働率 {0}', S0(av * 100, 8) + ' %');
-        return { ans, sub: TF('({0} a year down)', '（年 {0} 停止）', hms((1 - av) * 365 * 86400)), note: [TF('{0} nines', '{0} ナイン', S0(nines, 3))].concat(notes).join(' · '), steps,
+        return { ans, sub: TF('({0} a year down)', '（年 {0} 停止）', hms((1 - av) * 365 * 86400)), note: [Number.isFinite(nines) ? TF('{0} nines', '{0} ナイン', S0(nines, 3)) : T('No downtime at all', '停止なし')].concat(notes).join(' · '), steps,
           blocks: [table(head, rows), linkBtn(T('Parallel and k of n: availability', '並列・n 台中 k 台：稼働率'), () => openTool('sysperf', { m: 'rel' }))],
           answer: ans + '; ' + rows.map((r) => r[0] + ' ' + r[1]).join(LJ()), table: { head, rows, title: T('SLA and downtime', 'SLA と停止時間') } };
       } },

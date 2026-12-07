@@ -265,6 +265,9 @@
         const m = /^([-+]?[\d.,]+)\s*(dBm|dBW|dB|W|mW|µW|uW|kW|nW)?$/i.exec(s);
         if (!m) throw SetErr('A power (2 W, 13 dBm) or a ratio (100, 20 dB)', '電力（2 W、13 dBm）か比（100、20 dB）です');
         const x = num(m[1].replace('+', ''), T('Value', '値')), u = (m[2] || '').replace('uW', 'µW');
+        // ((2.0.0, the review of 12-07 14:38, 5) levels in dB from −300 to 300 (a ratio of 10³⁰): beyond, the power was infinite or 0)
+        const dbLim = (d, what) => { if (!(Math.abs(d) <= 300)) throw SetErr('{0}: from −300 to 300 dB', '{0}：−300〜300 dB にしてください', what); return d; };
+        if (/^db/i.test(u)) dbLim(x, T('Value', '値'));
         const steps = [], rows = [];
         let ans, dbm = null;
         const WU = { W: 1, mW: 1e-3, 'µW': 1e-6, kW: 1e3, nW: 1e-9 };
@@ -295,7 +298,7 @@
         if (opt(v.g) && dbm !== null) {
           const gs = String(v.g).replace(/−/g, '-').trim().split(/[\s;]+/).filter(Boolean).map((g) => num(g.replace(/^\+/, '').replace(/dB$/i, ''), T('Gain', '利得')));
           let lvl = dbm; const crows = [[T('Start', '入力'), '', SN(lvl, 6), wShow(1e-3 * 10 ** (lvl / 10))]];
-          gs.forEach((g, i) => { lvl += g; crows.push(lkRow('g' + i, [TF('Stage {0}', '{0} 段目', i + 1), (g >= 0 ? '+' : '−') + SN(Math.abs(g)) + ' dB', SN(lvl, 6), wShow(1e-3 * 10 ** (lvl / 10))])); });
+          gs.forEach((g, i) => { lvl += g; dbLim(lvl, TF('Stage {0}', '{0} 段目', i + 1)); crows.push(lkRow('g' + i, [TF('Stage {0}', '{0} 段目', i + 1), (g >= 0 ? '+' : '−') + SN(Math.abs(g)) + ' dB', SN(lvl, 6), wShow(1e-3 * 10 ** (lvl / 10))])); });
           steps.push(SN(dbm, 6) + ' ' + gs.map((g) => (g >= 0 ? '+ ' : '− ') + SN(Math.abs(g))).join(' ') + ' = ' + SN(lvl, 6) + ' dBm');
           ans += ' → ' + SN(lvl, 6) + ' dBm';
           // the level after each stage as a chart
@@ -313,8 +316,10 @@
       compute: async (v) => {
         if (!opt(v.f) || !opt(v.b)) return null;
         const f = freqIn(v.f, T('Clock', 'クロック')), os = Number(v.os) || 16;
+        // ((2.0.0, the review of 12-07 14:38, 5) a clock and a baud rate of 0 gave "−NaN %")
+        if (!(f > 0)) throw SetErr('{0}: more than 0', '{0}：0 より大きくしてください', T('Clock', 'クロック'));
         const calc = (b) => { const d = f / (os * b); let dd = v.fr === 'frac' ? Math.round(d * 16) / 16 : Math.round(d); if (dd < (v.fr === 'frac' ? 1 / 16 : 1)) dd = v.fr === 'frac' ? 1 / 16 : 1; const act = f / (os * dd); return { d, dd, act, err: (act - b) / b * 100 }; };
-        const b = num(v.b, T('Baud rate', 'ボーレート')), r = calc(b);
+        const b = num(v.b, T('Baud rate', 'ボーレート'), { min: 1 }), r = calc(b);
         const grade = (e) => (Math.abs(e) <= 1 ? '✓' : Math.abs(e) <= 2 ? '△' : '✗');
         const std = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
         if (!std.includes(b)) std.push(b), std.sort((x, y) => x - y);

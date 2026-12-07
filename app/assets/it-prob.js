@@ -10,6 +10,8 @@
   const S = (x, d) => showN(x, d || 6);
   const S0 = (x, d) => S(x, d).replace(/^≈ /, '');
   const pr = (t, nm) => { const s = String(t).trim(); const pc = /%$/.test(s); const fr = /^(\d+)\s*\/\s*(\d+)$/.exec(s); const x = fr ? Number(fr[1]) / Number(fr[2]) : Number(numIn(s.replace(/%$/, ''), nm)) / (pc ? 100 : 1); if (!(x >= 0 && x <= 1)) throw SetErr('{0}: a probability from 0 to 1 (or %)', '{0}：確率は 0〜1（または %）です', nm); return x; };
+  // ((2.0.0, the review of 12-07 14:38, 5) a significance level of 0 or 1 gives infinite critical values: more than 0 and less than 1)
+  const alpha = (t) => { const a = pr(t, 'α'); if (!(a > 0 && a < 1)) throw SetErr('α: more than 0 and less than 1', 'α：0 より大きく 1 より小さい値にしてください'); return a; };
 
   // ------------------------------------------------------------ numbers: the normal distribution (for pictures and the power), its inverse
   function erfc(x) {
@@ -182,7 +184,7 @@
       input: (v) => 'x̄=' + v.m + ', μ0=' + v.mu + ', σ=' + v.s + ', n=' + v.n,
       compute: async (v, ctx) => {
         if (![v.m, v.mu, v.s, v.n].every((x) => String(x).trim())) return null;
-        const m = Number(numIn(v.m, 'x̄')), mu = Number(numIn(v.mu, 'μ₀')), s = Number(numIn(v.s, 'σ', { min: 1e-12 })), n = Number(numIn(v.n, 'n', { int: true, min: 1 })), a = pr(v.a, 'α');
+        const m = Number(numIn(v.m, 'x̄')), mu = Number(numIn(v.mu, 'μ₀')), s = Number(numIn(v.s, 'σ', { min: 1e-12 })), n = Number(numIn(v.n, 'n', { int: true, min: 1 })), a = alpha(v.a);
         const se = s / Math.sqrt(n), z = (m - mu) / se, p = await pZ(z), zc = invPhi(1 - a / 2);
         if (ctx.stale() || !p) return null;
         const rej = Number(p.v) < a;
@@ -208,7 +210,7 @@
       hint: T('One sample: t = (x̄ − μ₀) ÷ (s/√n), n − 1 degrees of freedom. Two samples (Welch, variances not assumed equal): t = (x̄₁ − x̄₂) ÷ √(s₁²/n₁ + s₂²/n₂). The two-sided p-value by the engine (the incomplete beta function).', '1 標本：t = (x̄ − μ₀) ÷ (s/√n)、自由度 n − 1。2 標本（ウェルチ、分散が等しいと仮定しない）：t = (x̄₁ − x̄₂) ÷ √(s₁²/n₁ + s₂²/n₂)。両側 p 値はエンジン（不完全ベータ関数）で計算します。'),
       input: (v) => H.oneLine(v.x) + (String(v.y).trim() ? ' | ' + H.oneLine(v.y) : ' (μ0 = ' + v.mu + ')'),
       compute: async (v, ctx) => {
-        const x = H.numList(v.x, T('Data', 'データ'), 10000), y = H.numList(v.y, T('Second group', '2 つ目のグループ'), 10000), a = pr(v.a, 'α');
+        const x = H.numList(v.x, T('Data', 'データ'), 10000), y = H.numList(v.y, T('Second group', '2 つ目のグループ'), 10000), a = alpha(v.a);
         if (x.length < 2) return null;
         let t, df, steps;
         if (y.length) {
@@ -238,7 +240,7 @@
       compute: async (v, ctx) => {
         const rows = H.lines(v.o, 20).map((l) => H.numList(l, T('Observed', '観測度数'), 20));
         if (!rows.length || !rows[0].length) return null;
-        const a = pr(v.a, 'α');
+        const a = alpha(v.a);
         rows.forEach((r) => { if (r.some((x) => x < 0)) throw SetErr('Counts cannot be negative', '度数は負になりません'); });
         let chi = 0, df, E, kind;
         if (rows.length === 1) {

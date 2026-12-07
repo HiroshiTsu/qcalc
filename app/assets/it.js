@@ -3218,10 +3218,13 @@
   async function qty(text, unit) {
     const t = A.toInternal(String(text).trim());
     if (!t) return null;
-    if (/^\d+(?:\.\d+)?(?:e[-+]?\d+)?$/i.test(t)) return { v: t, approx: false };
+    // ((2.0.0, the review of 12-07 14:38, 5) a number too large for the tools (1e309, 1E400 s), refused with the reason, as numIn does)
+    const big = () => SetErr('Too large: {0}', '大きすぎます：{0}', clipT(String(text), 20));
+    if (/^\d+(?:\.\d+)?(?:e[-+]?\d+)?$/i.test(t)) { if (!Number.isFinite(Number(t))) throw big(); return { v: t, approx: false }; }
     if (t.length > 60 || /[;{}[\]]/.test(t)) throw SetErr('Not understood: {0}', '読めません：{0}', text);
     const r = await eng('(' + t + ') / (1 ' + unit + ')');
     if (!r) throw SetErr('Not understood: {0}', '読めません：{0}', text);
+    if (!Number.isFinite(Number(r.v))) throw big();
     return r;
   }
   // a decimal shown: whole and short as it is, else ≈ with 10 significant digits; the decimal sign and the groups of the settings
@@ -4931,6 +4934,9 @@
       msg.textContent = ''; out.textContent = ''; node._err = '';
       node._last = r || null;
       if (!r) return;
+      // ((2.0.0, the review of 12-07 14:38, 5) a result with an infinite value or a value that is not a number (1 ÷ 0, an overflow, 0 ÷ 0) is
+      // not shown as an answer: the values are said to give none. The modes about IEEE 754 itself show ∞ and NaN on purpose (m.nonFinite)
+      if (!m.nonFinite && hasNonFinite(r)) { out.textContent = ''; node._last = null; node._err = msg.textContent = T('These values give no number as the answer (it would be infinite, or not a number: a division by 0, or too large on the way). Check the values.', 'この値では答えが数になりません（無限大か、数でない値になります。0 で割る、途中で大きくなりすぎる など）。値を確かめてください。'); return; }
       const ansEl = el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, r.ans instanceof Node ? r.ans : tidyEq(r.ans)), r.sub ? el('span', { class: 'it-ans-n', text: ' ' + tidyEq(r.sub) }) : '');
       const inputText = () => (m.input ? m.input(v) : m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => oneLine(v[f[0]] || '')).filter(Boolean).join(', '));
       out.append(block(null, ansEl, answerBar({ tool: id, input: inputText, text: () => r.copy || ansEl.textContent.replace(/\s+/g, ' ').trim(), answer: () => tidyEq(r.answer || ansEl.textContent.replace(/\s+/g, ' ').trim()),
@@ -4942,6 +4948,15 @@
     }, 250);
     node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(vals); run(); }) : '', ...rows, msg, out, m.hint ? el('div', { class: 'form-hint', text: m.hint }) : '');
     return { node, run, get, set: (v) => { set(v); run(); }, ins };
+  }
+  // ((2.0.0, the review of 12-07 14:38, 5) Infinity or NaN anywhere in what a mode would show (the words of JavaScript: shown values use ∞)
+  function hasNonFinite(r) {
+    const bad = (t) => /(^|[^A-Za-z])-?(Infinity|NaN)(?![A-Za-z])/.test(String(t == null ? '' : t));
+    const txt = (x) => (x instanceof Node ? x.textContent : x);
+    if ([r.ans, r.sub, r.note, r.answer, r.copy].some((x) => bad(txt(x)))) return true;
+    if ((r.steps || []).some((x) => bad(txt(x)))) return true;
+    if (r.table && [r.table.head || []].concat(r.table.rows || []).some((row) => (row.cells || row || []).some((c) => bad(txt(c))))) return true;
+    return (r.blocks || []).some((b) => b instanceof Node && bad(b.textContent));
   }
   // a tool of modes (kept: { m: the mode, v: { mode: its values } })
   function modeTool(id, title, modes, arg) {
