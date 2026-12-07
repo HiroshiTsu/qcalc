@@ -27024,8 +27024,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // ((2.0.0) the tools of IT and computing are in it.js, read when one of them is opened (the start stays as fast); what they use of the
   // page is given to them (itApi)
+  // ((2.0.0, the review of 12-07 14:38, item 8) the texts of the tools of IT, CAD and AR are in i18n-<lang>-tools.js, read before the first
+  // of them opens (the start reads only the texts of the page: 385 KB of German instead of 711 KB); without it the tools are in English
+  let toolTextsLoading = null;
+  function toolTexts() {
+    if (JA || LANG === 'en' || !Object.prototype.hasOwnProperty.call(I18N_FILE, LANG)) return Promise.resolve();
+    if (!toolTextsLoading) toolTextsLoading = new Promise((res) => {
+      const add = () => { try { const f = window.QCALC_I18N_TOOLS && window.QCALC_I18N_TOOLS[LANG]; if (typeof f === 'function') Object.assign(TEXTS, f()); } catch (e) { /* (English then) */ } res(); };
+      if (window.QCALC_I18N_TOOLS && window.QCALC_I18N_TOOLS[LANG]) { add(); return; }
+      const s = document.createElement('script');
+      s.src = 'i18n-' + LANG + '-tools.js';
+      s.onload = add;
+      s.onerror = () => { s.remove(); toolTextsLoading = null; res(); };
+      document.head.append(s);
+    });
+    return toolTextsLoading;
+  }
   let itLoading = null;
-  function loadIT() {
+  function loadIT() { return toolTexts().then(loadIT0); }
+  function loadIT0() {
     if (window.QIT) return Promise.resolve(window.QIT);
     if (!itLoading) itLoading = new Promise((resolve, reject) => {
       const s = document.createElement('script');
@@ -27047,7 +27064,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // ---- (2.0.0, group 4) CAD drawings and models: cadp.js (the readers, also run in a worker) and cad.js (the tool), read when it opens
   let cadLoading = null;
-  function loadCAD() {
+  function loadCAD() { return toolTexts().then(loadCAD0); }
+  function loadCAD0() {
     if (window.QCAD && window.CADP) return Promise.resolve(window.QCAD);
     const one = (src, ok) => new Promise((res, rej) => { if (ok()) { res(); return; } const sc = document.createElement('script'); sc.src = src; sc.onload = () => (ok() ? res() : rej(new Error(src))); sc.onerror = () => { sc.remove(); rej(new Error(src)); }; document.head.append(sc); });
     if (!cadLoading) cadLoading = one('cadp.js', () => !!window.CADP).then(() => one('cad.js', () => !!window.QCAD)).then(() => window.QCAD).catch((e) => { cadLoading = null; throw e; });
@@ -27132,7 +27150,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // ---- (2.0.0, item 33) AR measuring: ar.js, read when the tool opens; the AR screen is the phone's (ArMeasureActivity)
   let arLoading = null;
-  function loadAR() {
+  function loadAR() { return toolTexts().then(loadAR0); }
+  function loadAR0() {
     if (window.QAR) return Promise.resolve(window.QAR);
     if (!arLoading) arLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'ar.js'; sc.onload = () => (window.QAR ? res(window.QAR) : rej(new Error('ar.js'))); sc.onerror = () => { sc.remove(); rej(new Error('ar.js')); }; document.head.append(sc); }).catch((e) => { arLoading = null; throw e; });
     return arLoading;

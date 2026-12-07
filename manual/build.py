@@ -105,6 +105,18 @@ def app_texts():
             if rest.startswith(':'):
                 v, _ = json.JSONDecoder().raw_decode(rest[1:].lstrip())
                 m[k] = v
+        # ((2.0.0, the review of 12-07 14:38, item 8) and the texts of the tools, in i18n-<lang>-tools.js (read when a tool opens))
+        tp = os.path.join(ASSETS, 'i18n-%s-tools.js' % l)
+        if os.path.exists(tp):
+            for line in open(tp, encoding='utf-8').read().split('\n'):
+                t = line.strip().rstrip(',')
+                if not t.startswith('"'):
+                    continue
+                k, end = json.JSONDecoder().raw_decode(t)
+                rest = t[end:].lstrip()
+                if rest.startswith(':'):
+                    v, _ = json.JSONDecoder().raw_decode(rest[1:].lstrip())
+                    m[k] = v
         maps[l] = m
         out[l] = set(m.values()) | {t for t in en if not re.search('[A-Za-z]{3}', t)}
     return out, maps
