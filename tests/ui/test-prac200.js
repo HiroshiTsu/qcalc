@@ -15,6 +15,7 @@
 //   PR09 text: 15 characters seen, 19 code points, 22 UTF-16 units, 45 UTF-8 bytes, 7 not in Shift_JIS, Base64; Shift_JIS bytes as cp932
 //        (髙 as FB FC, the WHATWG encoder)
 //   PR10 bytes to text: UTF-8 文字化け, Shift_JIS 文字化け (and its mojibake as UTF-8), Base64, URL, Café
+//        (PR09, PR10: the label "Shift_JIS (CP932 of Windows)" since item 30 of the review of 12-07 16:14)
 //   PR11 CRC-32 CBF43926 of 123456789, SHA-1 and SHA-256 as hashlib; each line apart
 //   PR12 time: 1796548260 = 2026-12-06T18:11:00+09:00; 25 d 5 h 49 min to the new year; the 2038 limit said; New York summer time
 //        (−05:00 → −04:00, 1 h); no 30 February
@@ -110,14 +111,14 @@ const col = (st, i) => st.rows.slice(1).map((r) => r[i]);
   const x1 = await H.set({ x: 'Café ☕ 日本語 ｶﾅ 👨‍👩‍👧' }), x2 = await H.set({ x: '計算メモ①～③　髙橋' });
   const sj = x2.rows.filter((r) => /^\d+$/.test(r[0]) && r.length === 6).map((r) => r[5]).join(' ');
   check('PR09', 'text: 15 seen, 19 code points, 22 UTF-16, 45 UTF-8, 7 not in Shift_JIS, Base64; Shift_JIS 8C 76 … 87 42 81 40 FB FC 8B B4',
-    findRow(x1, 'Characters as seen')[1] === '15' && findRow(x1, 'Code points')[1] === '19' && findRow(x1, 'UTF-16 units (length in JavaScript, Java)')[1] === '22' && findRow(x1, 'UTF-8')[1] === '45 bytes' && findRow(x1, 'Shift_JIS')[1] === '7 characters not in Shift_JIS' &&
+    findRow(x1, 'Characters as seen')[1] === '15' && findRow(x1, 'Code points')[1] === '19' && findRow(x1, 'UTF-16 units (length in JavaScript, Java)')[1] === '22' && findRow(x1, 'UTF-8')[1] === '45 bytes' && findRow(x1, 'Shift_JIS (CP932 of Windows)')[1] === '7 characters not in Shift_JIS' &&
     findRow(x1, 'Base64')[1] === 'Q2Fmw6kg4piVIOaXpeacrOiqniDvvbbvvoUg8J+RqOKAjfCfkanigI3wn5Gn' && sj === '8C 76 8E 5A 83 81 83 82 87 40 81 60 87 42 81 40 FB FC 8B B4', [x1.rows.slice(0, 8), sj]);
   // bytes to text
   await H.mode('dec');
   const d1 = await H.set({ x: 'E6 96 87 E5 AD 97 E5 8C 96 E3 81 91', fmt: 'hex' }), d2 = await H.set({ x: '95 B6 8E 9A 89 BB 82 AF', fmt: 'hex' });
   const d3 = await H.set({ x: '5pel5pys6Kqe44Gn44GZ', fmt: 'b64' }), d4 = await H.set({ x: '%E6%9D%B1%E4%BA%AC+%E9%A7%85', fmt: 'url' }), d5 = await H.set({ x: '43 61 66 C3 A9', fmt: 'hex' });
   check('PR10', 'bytes: UTF-8 文字化け (as Shift_JIS 譁…), Shift_JIS 文字化け, Base64 日本語です, URL 東京 駅, Café (CafÃ© in Latin-1)',
-    d1.ans === 'UTF-8: 文字化け' && /^譁/.test(findRow(d1, 'Shift_JIS')[1]) && d2.ans === 'Shift_JIS: 文字化け' && d3.ans === 'UTF-8: 日本語です' && d4.ans === 'UTF-8: 東京 駅' && d5.ans === 'UTF-8: Café' && findRow(d5, 'Windows-1252 (Latin-1)')[1] === 'CafÃ©', [d1.ans, d2.ans, d3.ans, d4.ans, d5.ans, findRow(d1, 'Shift_JIS')]);
+    d1.ans === 'UTF-8: 文字化け' && /^譁/.test(findRow(d1, 'Shift_JIS (CP932 of Windows)')[1]) && d2.ans === 'Shift_JIS (CP932 of Windows): 文字化け' && d3.ans === 'UTF-8: 日本語です' && d4.ans === 'UTF-8: 東京 駅' && d5.ans === 'UTF-8: Café' && findRow(d5, 'Windows-1252 (Latin-1)')[1] === 'CafÃ©', [d1.ans, d2.ans, d3.ans, d4.ans, d5.ans, findRow(d1, 'Shift_JIS')]);
   // hash
   await H.mode('hash');
   const h1 = await H.set({ x: '123456789', as: 'text' }), h2 = await H.set({ x: 'apple\nApple\napple \nりんご', as: 'line' });
