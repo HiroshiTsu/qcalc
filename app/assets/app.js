@@ -2247,9 +2247,9 @@
   // (1.16.2, R2, the review of 11-24 21:43) a long expression gets smaller, down to 70 % of its size, before it takes more
   // lines (a matrix took three lines at 26 px and pushed the preview away); a shorter one gets its size back. box: the field
   // or the box of a line being edited; lh: its line height; pad: its padding top and bottom
-  function fitText(box, base, lh, pad) {
+  function fitText(box, base, lh, pad, least) {
     let fs = base;
-    const min = base * 0.7, one = () => box.scrollHeight <= Math.ceil(fs * lh + pad + 1);
+    const min = Math.max(least || 0, base * 0.7), one = () => box.scrollHeight <= Math.ceil(fs * lh + pad + 1);
     box.style.fontSize = fs + 'px';
     if (!box.value || box === exprEl && !box.value.trim()) return fs;
     if (wrapMode() !== 'edge') return fs; // ((1.16.3, F1) after N characters: N characters at the size chosen; never: one line)
@@ -2266,7 +2266,9 @@
     if (wb) wb.hidden = !exprEl.value.trim();
     if (kept) { keptFit(); return; } // ((1.17.1, the owner's request of 11-29 15:48) one gray line after =)
     // ((1.20.0) in the natural display the field is the expression's reading, smaller: the notation above it is the display)
-    fitText(exprEl, (exprEl.closest('.entry.natural') ? 17 : 26) * textScale(), 1.25, 4);
+    // ((2.0.0, the review of 12-07 14:46, 11) not smaller than 13 px when it is shown; a longer one wraps and scrolls)
+    const natF = !!exprEl.closest('.entry.natural');
+    fitText(exprEl, natF ? Math.max(13, 17 * textScale()) : 26 * textScale(), 1.25, 4, natF ? 13 : 0);
     wrapWidth(exprEl); // (1.16.3, F1: as wide as N characters)
     exprEl.style.height = 'auto';
     // ((1.16.2, S1, the review of 11-24 22:22) the highest it can be is also what style.css allows (3.9em: smaller with R2's
@@ -2383,7 +2385,11 @@
     fieldSteps.quiet = false;
     return true;
   }
+  // ((2.0.0, the review of 12-07 14:46, 9) while the next expression is typed, the row of the next steps under the last answer is put away,
+  // so that the history shows more; it is back when the field is emptied, and right after = it stays (the field holds the line kept)
+  function syncTyping() { document.body.classList.toggle('typing-next', !kept && !!exprEl.value.trim()); }
   function exprChanged(typed) {
+    syncTyping();
     pruneTapMarks(); // (1.16.0, fix/hist-tap)
     wholeBtn.hidden = !exprEl.value.trim(); // (1.16.2, W)
     if (fromBand && (!exprEl.value.trim() || history.indexOf(fromBand.h) < 0)) hideFromBand(); // (1.16.2, M1)
@@ -2420,11 +2426,39 @@
     mathEl.hidden = !ok;
     // (the notation big, as the display of a calculator; the field below it smaller, as the expression's reading)
     const entry = mathEl.closest('.entry'), natOn = ok && nat;
+    // ((2.0.0, the review of 12-07 14:46, 10 and 11) the field under the notation only when it says something the notation does not (a
+    // fraction, a power, a root drawn in two dimensions, a box □): else it is out of sight (still the field that takes the keys, its
+    // caret drawn in the notation) and the answer comes right under the notation, the history taking the room
+    const same = natOn && sameAsNotation(t);
+    if (entry && entry.classList.contains('nat-same') !== same) { entry.classList.toggle('nat-same', same); if (entry.classList.contains('natural') === natOn) autosize(); }
     if (entry && entry.classList.contains('natural') !== natOn) { entry.classList.toggle('natural', natOn); autosize(); }
     parsedEl.hidden = ok;
     if (ok) { const c = nat && mathEl.querySelector('.q-caret, .q-hole'); if (c) revealIn(mathEl, c); else mathEl.scrollLeft = mathEl.scrollWidth; }
     edgeFade(mathEl); // (1.16.2, S2: the start hidden: a soft left edge)
+    mathMarks();
   }
+  // (the notation says just what the field does: all of it in sight, no part drawn in two dimensions, the same signs and digits)
+  function sameAsNotation(t) {
+    const html = mathEl.querySelector('.katex-html');
+    // (a notation wider than its place shows only a part: the field, which wraps, shows all of it)
+    if (mathEl.scrollWidth > mathEl.clientWidth + 2) return false;
+    if (!html || html.querySelector('.mfrac, .sqrt, .msupsub, .op-symbol, .delimsizing, .accent, .overline, .underline, .mtable, svg, .q-hole')) return false;
+    const a = squashExpr(html.textContent).replace(/[\u200b\u2061-\u2063]/g, ''), b = squashExpr(toDisplay(t));
+    return !!a && a === b;
+  }
+  // ((2.0.0, the review of 12-07 14:46, 12) a notation wider than its place: "…" on the side that is cut, over the soft edge
+  const mvMarks = [el('span', { class: 'mv-more mv-l', 'aria-hidden': 'true', text: '…', hidden: '' }), el('span', { class: 'mv-more mv-r', 'aria-hidden': 'true', text: '…', hidden: '' })];
+  if (mathEl.parentNode) mathEl.parentNode.append(...mvMarks);
+  function mathMarks() {
+    const on = !mathEl.hidden && mathEl.isConnected, l = on && mathEl.classList.contains('cut-l'), r = on && mathEl.classList.contains('cut-r');
+    mvMarks[0].hidden = !l; mvMarks[1].hidden = !r;
+    if (!l && !r) return;
+    const x = mathEl.offsetLeft, w = mathEl.offsetWidth, y = mathEl.offsetTop, h = mathEl.offsetHeight;
+    for (const m of mvMarks) { m.style.top = y + 'px'; m.style.height = h + 'px'; }
+    mvMarks[0].style.left = x + 'px';
+    mvMarks[1].style.left = (x + w - mvMarks[1].offsetWidth) + 'px';
+  }
+  mathEl.addEventListener('scroll', () => { edgeFade(mathEl); mathMarks(); }, { passive: true });
   // ((1.20.0) the text of the field in the engine's form, with the place of its caret (or of the □ selected) in that text: marks put
   // in at the caret before normalizeExpr, found and taken out after it; without the caret when the marks changed what it makes)
   function naturalSource(t) {
@@ -3617,6 +3651,7 @@
     // ((1.17.1, the owner's request of 11-29 15:48) the answer at most one line high, two where the history has room (a phone of
     // 412 × 915: 356 px), so that the history keeps about its room; a longer one is cut with "…", ⤢ shows it all)
     entryEl.style.setProperty('--kept-lines', histEl.clientHeight >= 300 ? '2' : '1');
+    syncTyping();
     msgEl.textContent = ''; msgEl.className = 'msg';
     parsedEl.textContent = '';
     // (the marks of the lines whose answers were tapped into it go, as when the field was emptied after =: the calculation is done)
@@ -3669,6 +3704,7 @@
     const h = kept.h;
     kept = null;
     entryEl.classList.remove('kept');
+    syncTyping();
     keptNoEl.hidden = true;
     clearTimeout(flashTimer); keptNoEl.classList.remove('kept-ok');
     exprEl.style.marginRight = ''; wholeBtn.style.top = '';

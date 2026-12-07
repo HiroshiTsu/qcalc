@@ -269,7 +269,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .h-item.h-back { animation: h-back .3s ease-out; }
 @keyframes h-back { from { transform: translateY(26px); opacity: .35; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .entry.kept .preview { transition: none; } .h-item.h-back { animation: none; } }
-.parsed-row { display: flex; align-items: center; gap: 8px; min-height: 18px; }
+.parsed-row { display: flex; align-items: center; gap: 8px; min-height: 18px; position: relative; } /* ((2.0.0) relative: the marks … of a notation cut) */
 .parsed.same { visibility: hidden; } /* ((1.17.1) the same as the field: not shown twice, app.js sameAsTyped) */
 .undo {
   flex: 0 0 auto;
@@ -3558,3 +3558,18 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .msg.has-inch { max-height: none; overflow: visible; }
 .inch-note .inch-fix { min-height: 26px; padding: 2px 10px; margin: 2px 0 2px 4px; font-size: inherit; vertical-align: middle; color: var(--accent); white-space: normal; overflow-wrap: anywhere; }
 .h-msg .inch-note { color: var(--muted); }
+/* (2.0.0, the review of 12-07 14:46) the place where the next expression is typed:
+   9: the row of the next steps under the last answer put away while the next expression is typed (back when the field is empty);
+   10 and 11: in the natural display, the field under the notation only when it says something else, and then one line high or as many as
+   it has (not 48 px for one line: the notation is where it is touched), at least 13 px; else out of sight, still the field that takes the
+   keys, and the answer right under the notation;
+   12: "…" over the soft edge where a notation wider than its place is cut */
+body.typing-next #history .h-steps { display: none; }
+.entry.natural #expr { min-height: 0; }
+.entry.natural.nat-same .wscroll { position: absolute; left: 14px; top: 0; width: 1px; height: 1px; overflow: hidden; }
+.entry.natural.nat-same #expr { position: absolute; left: 14px; top: 0; width: 1px !important; height: 1px !important; min-height: 0; max-height: 1px; padding: 0; margin: 0; opacity: 0; overflow: hidden; pointer-events: none; }
+.entry.natural.nat-same .wscroll #expr { left: 0; }
+.mv-more { position: absolute; display: flex; align-items: center; font-size: calc(17px * var(--fs)); font-weight: 600; color: var(--muted); pointer-events: none; z-index: 1; }
+.mv-more[hidden] { display: none; }
+.mv-l { padding: 0 12px 0 1px; background: linear-gradient(to right, var(--surface) 50%, transparent); }
+.mv-r { padding: 0 1px 0 12px; background: linear-gradient(to left, var(--surface) 50%, transparent); }
