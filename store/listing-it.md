@@ -4,7 +4,8 @@ The texts to add in Play Console as a translation: "Grow users" → "Store prese
 → "Manage translations" → add **Italian – it-IT** and paste the texts below.
 The default language of the listing stays English (listing-en.md). From version 1.22.0 the app itself
 is in Italian too (it starts in Italian on a phone set to Italian, in the first language in the phone's
-list that it has). The user manual inside the app opens in English for this language.
+list that it has). From version 2.0.0 the user manual inside the app is in Italian too (the manual has the
+10 languages of the app; until 1.22.0 it opened in English for this language).
 Limits: app name 30 characters, short description 80, full description 4000.
 The texts were translated by machine (Claude) and have not been checked by a native speaker.
 
