@@ -3598,3 +3598,7 @@ body.typing-next #history .h-steps { display: none; }
 .ah-more { flex: 0 0 auto; width: 40px; height: 36px; margin: -4px 0; border: 0; border-radius: 18px; background: transparent; color: var(--accent); font-size: 16px; position: relative; }
 .ah-more::before, .ah-x::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
 .ah-x { position: relative; }
+/* (2.0.0) the two-player game: a best reply underlined, P for a Pareto optimal cell */
+.it-g2 { white-space: nowrap; }
+.it-g2-br { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 700; }
+.it-g2-p { color: var(--accent); font-size: 10px; font-weight: 700; }

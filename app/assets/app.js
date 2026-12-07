@@ -28089,7 +28089,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     { id: 'nt', t: tr('Number theory and cryptography', '整数論と暗号'), one: tr('Remainders, Euclid, primes, powers mod n, RSA and Diffie–Hellman, hashes', '余り、互除法、素数、べき乗の余り、RSA と DH、ハッシュ'),
       go: ['ntheory.mod', 'ntheory.gcd', 'ntheory.prime', 'ntheory.pow', 'ntheory.rsa', 'ntheory.dh', 'ntheory.hash'], cards: ['mod', 'gcd', 'factors'], pr: [] },
     { id: 'mgmt', t: tr('OR, management and accounting', 'OR・マネジメント・会計'), one: tr('Linear programming, games and decisions, stock, estimates, EVM, break-even, depreciation, NPV', '線形計画法、ゲームと意思決定、在庫、見積もり、EVM、損益分岐点、減価償却、NPV'),
-      go: ['mgmt.lp', 'mgmt.game', 'mgmt.tree', 'mgmt.eoq', 'mgmt.three', 'mgmt.evm', 'mgmt.fp', 'mgmt.bep', 'mgmt.dep', 'mgmt.npv'], cards: ['loan'], pr: [] },
+      go: ['mgmt.lp', 'mgmt.game', 'mgmt.game2', 'mgmt.tree', 'mgmt.eoq', 'mgmt.three', 'mgmt.evm', 'mgmt.fp', 'mgmt.bep', 'mgmt.dep', 'mgmt.npv'], cards: ['loan'], pr: [] },
     { id: 'ml', t: tr('AI and machine learning', 'AI・機械学習'), one: tr('Confusion matrices and ROC, errors of regression, k-means, gradient descent, activations, entropy', '混同行列と ROC、回帰の誤差、k-means、勾配降下法、活性化関数、エントロピー'),
       go: ['ml.conf', 'ml.roc', 'ml.reg', 'ml.km', 'ml.gd', 'ml.perc', 'ml.act', 'ml.imp'], cards: ['exp', 'stats'], pr: [] },
     { id: 'test', t: tr('Test design', 'テスト設計'), one: tr('Equivalence classes and boundaries, decision tables, pairwise, coverage', '同値分割と境界値、デシジョンテーブル、ペアワイズ、網羅率'),
@@ -28103,6 +28103,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const IT_MODE_NAMES = {
     'algo.big': () => tr('O( ) and time', '計算量と時間'),
     'algo.trace': () => tr('Pseudo-language trace (FE)', '擬似言語のトレース'),
+    'mgmt.game2': () => tr('Two-player games (non-zero-sum)', '2 人ゲーム（非ゼロ和）'),
     'algo.bst': () => tr('Binary search tree', '2 分探索木'),
     'algo.hash': () => tr('Hashing', 'ハッシュ'),
     'algo.heap': () => tr('Heap', 'ヒープ'),

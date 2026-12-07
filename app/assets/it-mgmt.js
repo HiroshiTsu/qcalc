@@ -291,6 +291,86 @@
   }
   Q._.mgmt.gameMixed = gameMixed;
   const matIn = (t, what) => { const rows = H.lines(t, 8).map((l) => rList(l, what, 8)); if (rows.some((r) => r.length !== rows[0].length)) throw SetErr('Every row needs the same number of entries', '各行の数の個数をそろえてください'); return rows; };
+  // ------------------------------------------------------------ ((2.0.0, the review of 12-07 16:02, 24) a zero-sum game: the moves dominated, taken away one by one
+  function gameDominated(M) {
+    let rowsI = M.map((r, i) => i), colsI = M[0].map((z, j) => j);
+    const steps = [];
+    const weakly = (a, b, ge) => { let strict = false; for (let k = 0; k < a.length; k++) { const c = cmp(a[k], b[k]); if (ge ? c < 0 : c > 0) return false; if (c !== 0) strict = true; } return strict; };
+    for (let round = 0; round < 20; round++) {
+      let done = false;
+      // the row player wants more: row i is dominated by row k when row k is never less and somewhere more
+      for (const i of rowsI) { const k = rowsI.find((x) => x !== i && weakly(colsI.map((j) => M[x][j]), colsI.map((j) => M[i][j]), true)); if (k !== undefined) { steps.push(TF('Row {0} is dominated by row {1} ({2} ≥ {3} in every column left): taken away', '行 {0} は行 {1} に支配される（残った列のどれでも {2} ≥ {3}）：消す', i + 1, k + 1, colsI.map((j) => rs(M[k][j])).join(' '), colsI.map((j) => rs(M[i][j])).join(' '))); rowsI = rowsI.filter((x) => x !== i); done = true; break; } }
+      if (done) continue;
+      // the column player wants less: column j is dominated by column l when column l is never more and somewhere less
+      for (const j of colsI) { const l = colsI.find((x) => x !== j && weakly(rowsI.map((i) => M[i][x]), rowsI.map((i) => M[i][j]), false)); if (l !== undefined) { steps.push(TF('Column {0} is dominated by column {1} ({2} ≤ {3} in every row left; the column player pays less): taken away', '列 {0} は列 {1} に支配される（残った行のどれでも {2} ≤ {3}。列のプレイヤーの支払いが少ない）：消す', j + 1, l + 1, rowsI.map((i) => rs(M[i][l])).join(' '), rowsI.map((i) => rs(M[i][j])).join(' '))); colsI = colsI.filter((x) => x !== j); done = true; break; } }
+      if (!done) break;
+    }
+    return { steps, rowsI, colsI };
+  }
+  // ((2.0.0, 24) a game of two players that is not zero-sum: each cell "a, b" (the row player's payoff, the column player's); the best replies
+  // marked, the Nash equilibria in pure strategies, dominant strategies, Pareto optimal cells, and for 2 × 2 the mixed equilibrium
+  function bimatIn(t) {
+    const lines = H.lines(t, 6);
+    const rows = lines.map((l, li) => {
+      const cells = l.replace(/[()（）]/g, ' ').trim().split(/\s+(?![,;，；])/).map((c) => c.replace(/\s+/g, '')).filter(Boolean);
+      if (cells.length > 6) throw SetErr('Up to {0} columns', '列は {0} までです', 6);
+      return cells.map((c) => {
+        const parts = c.includes(';') || c.includes('；') ? c.split(/[;；]/) : c.split(/[,，]/);
+        if (parts.length !== 2) throw SetErr('Line {0}: each cell is two payoffs “3,3” (row player, column player)', '{0} 行目：各マスは 2 人の利得「3,3」（行のプレイヤー, 列のプレイヤー）です', li + 1);
+        return parts.map((x) => rIn(x, T('Payoff', '利得')));
+      });
+    });
+    if (rows.some((r) => r.length !== rows[0].length)) throw SetErr('Every row needs the same number of entries', '各行の数の個数をそろえてください');
+    return rows;
+  }
+  function game2(v) {
+    const C = bimatIn(v.m), m = C.length, n = C[0].length;
+    const A0 = C.map((r) => r.map((c) => c[0])), B0 = C.map((r) => r.map((c) => c[1]));
+    const rn = String(v.rn || '').trim().split(/\s+/).filter(Boolean), cn = String(v.cn || '').trim().split(/\s+/).filter(Boolean);
+    const rN = (i) => rn[i] || T('Row', '行') + ' ' + (i + 1), cN = (j) => cn[j] || T('Col', '列') + ' ' + (j + 1);
+    const maxOf = (a) => a.reduce((x, y) => (cmp(y, x) > 0 ? y : x));
+    const brR = A0[0].map((z, j) => maxOf(A0.map((r) => r[j]))), brC = B0.map((r) => maxOf(r));
+    const isBR = (i, j) => cmp(A0[i][j], brR[j]) === 0, isBC = (i, j) => cmp(B0[i][j], brC[i]) === 0;
+    const ne = [];
+    for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) if (isBR(i, j) && isBC(i, j)) ne.push([i, j]);
+    // dominant: strictly better than every other move whatever the other plays (else weakly: never worse)
+    const dom = (k, cnt, val, others) => { let strict = true, weak = true; for (let x = 0; x < cnt; x++) { if (x === k) continue; for (const o of others) { const c = cmp(val(k, o), val(x, o)); if (c <= 0) strict = false; if (c < 0) weak = false; } } return strict ? 'strict' : weak ? 'weak' : ''; };
+    const domR = A0.map((r, i) => dom(i, m, (a, o) => A0[a][o], A0[0].map((z, j) => j))), domC = B0[0].map((z, j) => dom(j, n, (a, o) => B0[o][a], A0.map((r, i) => i)));
+    const pareto = [];
+    for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { let beaten = false; for (let k = 0; k < m && !beaten; k++) for (let l = 0; l < n; l++) { const a = cmp(A0[k][l], A0[i][j]), b = cmp(B0[k][l], B0[i][j]); if (a >= 0 && b >= 0 && (a > 0 || b > 0)) { beaten = true; break; } } if (!beaten) pareto.push([i, j]); }
+    const cellT = (i, j) => '(' + rN(i) + ', ' + cN(j) + ')';
+    const steps = [];
+    A0[0].forEach((z, j) => steps.push(TF('If the column player plays {0}, the row player’s best: {1} ({2})', '列のプレイヤーが {0} なら、行のプレイヤーの最適反応：{1}（{2}）', cN(j), A0.map((r, i) => (isBR(i, j) ? rN(i) : null)).filter(Boolean).join(LJ()), rs(brR[j]))));
+    B0.forEach((r, i) => steps.push(TF('If the row player plays {0}, the column player’s best: {1} ({2})', '行のプレイヤーが {0} なら、列のプレイヤーの最適反応：{1}（{2}）', rN(i), r.map((x, j) => (isBC(i, j) ? cN(j) : null)).filter(Boolean).join(LJ()), rs(brC[i]))));
+    steps.push(ne.length ? TF('Both best replies at once (both marked): {0}', '両方が最適反応になるマス（両方に印）：{0}', ne.map(([i, j]) => cellT(i, j)).join(' ')) : T('No cell where both reply best: no Nash equilibrium in pure strategies', '両方が最適反応になるマスはありません：純粋戦略のナッシュ均衡はなし'));
+    const dR = domR.map((d, i) => (d ? rN(i) + (d === 'strict' ? '' : T(' (weakly)', '（弱）')) : null)).filter(Boolean), dC = domC.map((d, j) => (d ? cN(j) + (d === 'strict' ? '' : T(' (weakly)', '（弱）')) : null)).filter(Boolean);
+    steps.push(TF('Dominant strategy: row player {0}; column player {1}', '支配戦略：行のプレイヤー {0}、列のプレイヤー {1}', dR.join(LJ()) || T('none', 'なし'), dC.join(LJ()) || T('none', 'なし')));
+    steps.push(TF('Pareto optimal (no cell better for one and not worse for the other): {0}', 'パレート最適（一方がよくなり他方が悪くならないマスがない）：{0}', pareto.map(([i, j]) => cellT(i, j)).join(' ')));
+    const notPar = ne.filter(([i, j]) => !pareto.some(([k, l]) => k === i && l === j));
+    if (notPar.length) steps.push(TF('The equilibrium {0} is not Pareto optimal: another cell is better for someone and worse for no one', '均衡 {0} はパレート最適ではありません：だれも損をせずに、だれかが得をするマスがあります', notPar.map(([i, j]) => cellT(i, j)).join(' ')));
+    // 2 × 2: the mixed equilibrium (each makes the other indifferent)
+    let mixed = null;
+    if (m === 2 && n === 2) {
+      const dp = sub(add(B0[0][0], B0[1][1]), add(B0[1][0], B0[0][1])), dq = sub(add(A0[0][0], A0[1][1]), add(A0[0][1], A0[1][0]));
+      if (!isZ(dp) && !isZ(dq)) {
+        const p = div(sub(B0[1][1], B0[1][0]), dp), q = div(sub(A0[1][1], A0[0][1]), dq);
+        if (cmp(p, ZERO) > 0 && cmp(p, ONE) < 0 && cmp(q, ZERO) > 0 && cmp(q, ONE) < 0) {
+          const eA = add(mul(q, A0[0][0]), mul(sub(ONE, q), A0[0][1])), eB = add(mul(p, B0[0][0]), mul(sub(ONE, p), B0[1][0]));
+          mixed = { p, q, eA, eB };
+          steps.push(TF('Mixed (2 × 2): the row player plays {0} with p so that the column player gains the same with either move: p = {1}; the column player plays {2} with q = {3}; expected payoffs {4} and {5}', '混合戦略（2 × 2）：行のプレイヤーは列のプレイヤーがどちらの手でも同じ利得になるように {0} を確率 p で：p = {1}。列のプレイヤーは {2} を確率 q = {3}。期待利得は {4} と {5}', rN(0), rs(p), cN(0), rs(q), rs(eA), rs(eB)));
+        }
+      }
+    }
+    const cellNode = (i, j) => el('span', { class: 'it-g2' }, el('span', { class: isBR(i, j) ? 'it-g2-br' : '', text: rs(A0[i][j]) }), ', ', el('span', { class: isBC(i, j) ? 'it-g2-br' : '', text: rs(B0[i][j]) }),
+      pareto.some(([k, l]) => k === i && l === j) ? el('sup', { class: 'it-g2-p', text: ' P' }) : '');
+    const head = [''].concat(B0[0].map((z, j) => cN(j)));
+    const tbl = table(head, C.map((r, i) => [rN(i)].concat(r.map((c, j) => cellNode(i, j)))));
+    tbl.querySelectorAll('tbody tr').forEach((tr, i) => Array.from(tr.cells).slice(1).forEach((td, j) => { if (ne.some(([k, l]) => k === i && l === j)) td.classList.add('it-best'); }));
+    const ans = ne.length ? TF('Nash equilibrium: {0}', 'ナッシュ均衡：{0}', ne.map(([i, j]) => cellT(i, j) + ' = ' + rs(A0[i][j]) + ', ' + rs(B0[i][j])).join(' ')) : T('No Nash equilibrium in pure strategies', '純粋戦略のナッシュ均衡はありません');
+    const sub2 = mixed ? TF('(mixed: p = {0}, q = {1})', '（混合戦略：p = {0}、q = {1}）', rs(mixed.p), rs(mixed.q)) : '';
+    return { ans, sub: sub2, note: T('Underlined: a best reply. Coloured: a Nash equilibrium. P: Pareto optimal.', '下線：最適反応。色つき：ナッシュ均衡。P：パレート最適。'), steps,
+      blocks: [tbl], answer: ans + (sub2 ? ' ' + sub2 : ''), table: { head, rows: C.map((r, i) => [rN(i)].concat(r.map((c) => rs(c[0]) + ', ' + rs(c[1])))), title: T('Two-player game', '2 人ゲーム') } };
+  }
 
   // ------------------------------------------------------------ decision trees: lines "name [probability]: value", indented
   function treeParse(t) {
@@ -715,7 +795,10 @@
         const rows = M.map((r, i) => ({ cells: [T('Move', '手') + ' ' + (i + 1)].concat(r.map(rs), [rs(mins[i])]), cls: cmp(mins[i], mm) === 0 ? 'it-ok' : '' }));
         rows.push({ cells: [T('Column max', '列の最大')].concat(maxs.map(rs), ['']), cls: 'it-zrow' });
         const head = [''].concat(M[0].map((z, j) => T('Col', '列') + ' ' + (j + 1)), [T('Row min', '行の最小')]);
-        const steps = [TF('Row minima {0}: maximin = {1}', '行の最小値 {0}：マクシミン = {1}', mins.map(rs).join(LJ()), rs(mm)), TF('Column maxima {0}: minimax = {1}', '列の最大値 {0}：ミニマックス = {1}', maxs.map(rs).join(LJ()), rs(Mm))];
+        // ((2.0.0, 24) first the moves that are dominated, taken away one by one, as the exams do it
+        const dmn = gameDominated(M);
+        const domSteps = dmn.steps.length ? dmn.steps.concat([TF('Left: rows {0}, columns {1}', '残り：行 {0}、列 {1}', dmn.rowsI.map((i) => i + 1).join(LJ()), dmn.colsI.map((j) => j + 1).join(LJ()))]) : [];
+        const steps = domSteps.concat([TF('Row minima {0}: maximin = {1}', '行の最小値 {0}：マクシミン = {1}', mins.map(rs).join(LJ()), rs(mm)), TF('Column maxima {0}: minimax = {1}', '列の最大値 {0}：ミニマックス = {1}', maxs.map(rs).join(LJ()), rs(Mm))]);
         if (cmp(mm, Mm) === 0) {
           const sp = []; M.forEach((r, i) => r.forEach((x, j) => { if (cmp(x, mins[i]) === 0 && cmp(x, maxs[j]) === 0) sp.push('(' + (i + 1) + ', ' + (j + 1) + ')'); }));
           steps.push(TF('maximin = minimax: a saddle point at {0}', 'マクシミン = ミニマックス：鞍点 {0}', sp.join(' ')));
@@ -731,6 +814,16 @@
         return { ans: TF('Value of the game = {0}', 'ゲームの値 = {0}', rs(g.v)), sub: TF('(rows {0}; columns {1})', '（行 {0}、列 {1}）', g.p.map(rs).join(' : '), g.q.map(rs).join(' : ')),
           note: T('No saddle point: mixed strategies (each move with these probabilities)', '鞍点なし：混合戦略（各手をこの確率で選ぶ）'), steps, blocks: [table(head, rows)], answer: 'v = ' + rs(g.v) + '; p = (' + g.p.map(rs).join(', ') + '), q = (' + g.q.map(rs).join(', ') + ')' };
       } },
+    { k: 'game2', label: T('Two-player games (non-zero-sum)', '2 人ゲーム（非ゼロ和）'),
+      fields: [['m', T('Payoffs “row, column” in each cell (rows: player 1’s moves)', '各マスに「行, 列」の利得（行：プレイヤー 1 の手）'), '-1,-1 -3,0\n0,-3 -2,-2', { multi: true, rows: 3 }],
+        ['rn', T('Names of the rows (optional)', '行の手の名前（なくてもよい）'), T('Silent Confess', '黙秘 自白'), {}], ['cn', T('Names of the columns (optional)', '列の手の名前（なくてもよい）'), T('Silent Confess', '黙秘 自白'), {}]],
+      ex: [[T('Prisoner’s dilemma', '囚人のジレンマ'), { m: '-1,-1 -3,0\n0,-3 -2,-2', rn: T('Silent Confess', '黙秘 自白'), cn: T('Silent Confess', '黙秘 自白') }],
+        [T('Two equilibria and a mix', '均衡 2 つと混合'), { m: '3,2 0,0\n0,0 2,3', rn: 'A B', cn: 'A B' }], [T('No pure equilibrium', '純粋戦略の均衡なし'), { m: '1,-1 -1,1\n-1,1 1,-1', rn: T('Heads Tails', '表 裏'), cn: T('Heads Tails', '表 裏') }],
+        ['3 × 3', { m: '4,3 2,1 3,2\n1,2 3,4 2,1\n2,1 1,2 4,4', rn: 'U M D', cn: 'L C R' }]],
+      hint: T('Each cell: the row player’s payoff, then the column player’s (3,3 or 3;3). A best reply is the best payoff of a player for each move of the other (underlined); a cell where both reply best is a Nash equilibrium (no one gains by changing alone). A dominant strategy is best whatever the other does. Pareto optimal: no other cell is better for one without being worse for the other. In the prisoner’s dilemma the equilibrium (both confess) is not Pareto optimal. For 2 × 2 the mixed equilibrium makes the other player indifferent.',
+        '各マスは行のプレイヤーの利得、列のプレイヤーの利得の順（3,3 または 3;3）。最適反応は、相手の各手に対して自分の利得が最大になる手（下線）。両方が最適反応になるマスがナッシュ均衡（1 人だけ手を変えても得をしない）。支配戦略は、相手が何をしても最もよい手。パレート最適は、一方をよくすると他方が悪くなるマス。囚人のジレンマでは、均衡（2 人とも自白）はパレート最適ではありません。2 × 2 の混合戦略は、相手がどちらの手でも同じ利得になる確率です。'),
+      input: (v) => H.oneLine(v.m),
+      compute: async (v) => (String(v.m || '').trim() ? game2(v) : null) },
     { k: 'decide', label: T('Decisions under uncertainty', '不確実性下の意思決定'),
       fields: [['m', T('Payoffs (rows: choices, columns: states)', '利得（行：案、列：状態）'), '50 30 -10\n35 25 15\n20 20 20', { multi: true, rows: 3 }], ['names', T('Names of the choices', '案の名前'), T('Big Small None', '大 小 なし'), {}],
         ['p', T('Probabilities of the states (optional)', '状態の確率（なくてもよい）'), '0.3 0.5 0.2', {}], ['a', T('Hurwicz α (optimism)', 'ハーヴィッツの α（楽観度）'), '0.6', {}]],

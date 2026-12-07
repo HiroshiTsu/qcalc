@@ -93,7 +93,19 @@
 
   // ------------------------------------------------------------ control charts and OC curves
   const XR = { 2: [1.880, 0, 3.267], 3: [1.023, 0, 2.574], 4: [0.729, 0, 2.282], 5: [0.577, 0, 2.114], 6: [0.483, 0, 2.004], 7: [0.419, 0.076, 1.924], 8: [0.373, 0.136, 1.864], 9: [0.337, 0.184, 1.816], 10: [0.308, 0.223, 1.777] };
-  function binomCdf(c, n, p) { if (p >= 1) return c >= n ? 1 : 0; let s = 0, term = Math.pow(1 - p, n); for (let k = 0; k <= c; k++) { s += term; term *= (n - k) / (k + 1) * (p / (1 - p)); } return Math.min(1, s); }
+  // P(X ≤ c) for X ~ B(n, p), in logarithms: ((2.0.0, the review of 12-07 16:02, 20) the first term (1 − p)ⁿ is below 1e-308 for n = 10000 and
+  // p = 10 %, and the sum from it was 0 where the true value is about 0.5); the terms added as exp(log term − the largest log term)
+  function binomCdf(c, n, p) {
+    if (p >= 1) return c >= n ? 1 : 0;
+    if (p <= 0 || c >= n) return 1;
+    if (c < 0) return 0;
+    const lr = Math.log(p) - Math.log1p(-p), logs = [];
+    let lt = n * Math.log1p(-p), mx = -Infinity;
+    for (let k = 0; k <= c; k++) { logs.push(lt); if (lt > mx) mx = lt; lt += Math.log((n - k) / (k + 1)) + lr; }
+    let s = 0;
+    for (const v of logs) s += Math.exp(v - mx);
+    return Math.min(1, Math.exp(mx + Math.log(s)));
+  }
   Object.assign(Q._.prob, { binomCdf, XR });
 
   // ------------------------------------------------------------ random numbers with a seed (mulberry32)

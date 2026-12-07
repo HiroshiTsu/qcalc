@@ -24,7 +24,9 @@
       const n = /^\d+(\.\d+)?/.exec(s.slice(i));
       if (n) { out.push({ t: 'n', v: n[0] }); i += n[0].length; continue; }
       const w = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(s.slice(i));
-      if (w) { out.push({ t: 'n', v: w[0] }); i += w[0].length; continue; }
+      // ((2.0.0, the review of 12-07 16:02, 23) a name before "(" is a function: f(x, y) + 1 → x y f 1 +; its arguments between commas)
+      if (w) { i += w[0].length; out.push(/^\s*\(/.test(s.slice(i)) ? { t: 'fn', v: w[0], n: 0 } : { t: 'n', v: w[0] }); continue; }
+      if (c === ',' || c === ';') { out.push({ t: 'sep', v: c }); i++; continue; }
       if ('+-*/^()'.indexOf(c) >= 0) {
         // a minus at the start, after ( or after an operator is a sign
         const prev = out[out.length - 1];
@@ -44,18 +46,37 @@
     if (!tk.length) return null;
     const st = [], out = [], rows = [];
     const sh = (x) => (x.t === 'op' ? SHOWOP[x.v] : x.v);
-    let prevOperand = false;
+    let prevOperand = false, fnNext = null;
+    const calls = []; // (the "(" of a function: its token, to count its arguments)
     for (const x of tk) {
       let act;
+      if (fnNext && x.v !== '(') throw SetErr('“(” is missing after {0}', '{0} のあとに「(」がありません', fnNext.v);
+      if (x.t === 'fn') { if (prevOperand) throw SetErr('An operator is missing before {0}', '{0} の前に演算子がありません', x.v); st.push(x); fnNext = x; act = T('a function: push', '関数：スタックへ積む'); rows.push([x.v, act, st.map(sh).join(' '), out.map(sh).join(' ')]); continue; }
+      if (x.t === 'sep') {
+        const moved = [];
+        while (st.length && st[st.length - 1].v !== '(') moved.push(st.pop());
+        const call = calls[calls.length - 1];
+        if (!st.length || !call || st[st.length - 1] !== call.paren) throw SetErr('“{0}” outside the brackets of a function', '関数のかっこの外に「{0}」があります', x.v);
+        if (!prevOperand) throw SetErr('An argument is missing before “{0}”', '「{0}」の前に引数がありません', x.v);
+        out.push(...moved);
+        call.fn.n++;
+        prevOperand = false;
+        act = (moved.length ? TF('pop {0} to the output until “(”', '「(」まで {0} を出力へ', moved.map(sh).join(' ')) + ', ' : '') + T('the next argument', '次の引数');
+        rows.push([x.v, act, st.map(sh).join(' '), out.map(sh).join(' ')]);
+        continue;
+      }
       if (x.t === 'n') { if (prevOperand) throw SetErr('An operator is missing before {0}', '{0} の前に演算子がありません', x.v); out.push(x); act = T('to the output', '出力へ'); prevOperand = true; }
-      else if (x.v === '(') { st.push(x); act = T('push', 'スタックへ積む'); prevOperand = false; }
+      else if (x.v === '(') { st.push(x); if (fnNext) { calls.push({ fn: fnNext, paren: x }); fnNext = null; } act = T('push', 'スタックへ積む'); prevOperand = false; }
       else if (x.v === ')') {
         const moved = [];
         while (st.length && st[st.length - 1].v !== '(') moved.push(st.pop());
         if (!st.length) throw SetErr('A “(” is missing', '「(」がありません');
-        st.pop();
+        const par = st.pop();
+        const call = calls.length && calls[calls.length - 1].paren === par ? calls.pop() : null;
+        if (!call && !prevOperand) throw SetErr('Nothing between “(” and “)”', '「(」と「)」の間に何もありません');
         out.push(...moved);
-        act = moved.length ? TF('pop {0} to the output until “(”', '「(」まで {0} を出力へ', moved.map(sh).join(' ')) : T('remove “(”', '「(」を取り除く');
+        if (call) { if (prevOperand) call.fn.n++; st.pop(); out.push(call.fn); }
+        act = (moved.length ? TF('pop {0} to the output until “(”', '「(」まで {0} を出力へ', moved.map(sh).join(' ')) : T('remove “(”', '「(」を取り除く')) + (call ? ', ' + TF('the function {0} ({1} arguments) to the output', '関数 {0}（引数 {1} 個）を出力へ', call.fn.v, call.fn.n) : '');
         prevOperand = true;
       } else {
         const [p, as] = OPS[x.v], moved = [];
@@ -73,7 +94,7 @@
     }
     if (!prevOperand) throw SetErr('The expression ends with an operator', '式が演算子で終わっています');
     const rest = [];
-    while (st.length) { const y = st.pop(); if (y.v === '(') throw SetErr('A “(” is not closed', '「(」が閉じていません'); rest.push(y); }
+    while (st.length) { const y = st.pop(); if (y.v === '(' || y.t === 'fn') throw SetErr('A “(” is not closed', '「(」が閉じていません'); rest.push(y); }
     if (rest.length) { out.push(...rest); rows.push(['', TF('the end: pop {0}', '最後：{0} を出す', rest.map(sh).join(' ')), '', out.map(sh).join(' ')]); }
     return { out, rows, text: out.map(sh).join(' ') };
   }
@@ -82,6 +103,7 @@
     const st = [];
     for (const x of out) {
       if (x.t === 'n') st.push({ v: x.v });
+      else if (x.t === 'fn') { if (st.length < x.n) throw SetErr('Not enough numbers for {0}', '{0} に使う数が足りません', x.v); st.push({ op: 'fn', name: x.v, args: x.n ? st.splice(st.length - x.n, x.n) : [] }); }
       else if (x.v === 'neg') { if (!st.length) throw SetErr('Not enough numbers for {0}', '{0} に使う数が足りません', '−'); st.push({ op: 'neg', a: st.pop() }); }
       else { if (st.length < 2) throw SetErr('Not enough numbers for {0}', '{0} に使う数が足りません', SHOWOP[x.v]); const b = st.pop(), a = st.pop(); st.push({ op: x.v, a, b }); }
     }
@@ -115,24 +137,27 @@
   }
   function infixOf(n, parentP, right) {
     if (!n.op) return String(n.v).replace(/^-/, '−');
+    if (n.op === 'fn') return n.name + '(' + n.args.map((a) => infixOf(a)).join(A.commaMode() ? '; ' : ', ') + ')';
     if (n.op === 'neg') { const t = '−' + infixOf(n.a, 3); return parentP !== undefined && parentP > 2.5 ? '(' + t + ')' : t; }
     const p = OPS[n.op][0], as = OPS[n.op][1];
     const t = infixOf(n.a, p + (as === 'R' ? 0.5 : 0)) + ' ' + SHOWOP[n.op] + ' ' + infixOf(n.b, p + (as === 'L' ? 0.5 : 0));
     return parentP !== undefined && parentP > p ? '(' + t + ')' : t;
   }
-  const lab = (n) => (n.op === 'neg' ? '−' : n.op ? SHOWOP[n.op] : String(n.v).replace(/^-/, '−'));
+  const lab = (n) => (n.op === 'fn' ? n.name : n.op === 'neg' ? '−' : n.op ? SHOWOP[n.op] : String(n.v).replace(/^-/, '−'));
   const labP = (n) => (n.op === 'neg' ? '~' : lab(n));
   function orders(t) {
     const pre = [], ino = [], post = [];
     // (in order: left, the node, right; for −x the sign first)
-    const goIn = (n) => { if (n.op === 'neg') { ino.push(n); goIn(n.a); return; } if (n.a) goIn(n.a); ino.push(n); if (n.b) goIn(n.b); };
-    const goPre = (n) => { pre.push(n); if (n.a) goPre(n.a); if (n.b) goPre(n.b); };
-    const goPost = (n) => { if (n.a) goPost(n.a); if (n.b) goPost(n.b); post.push(n); };
+    // (a function: its name, then its arguments, in every order but postorder, as it is written)
+    const goIn = (n) => { if (n.op === 'fn') { ino.push(n); n.args.forEach(goIn); return; } if (n.op === 'neg') { ino.push(n); goIn(n.a); return; } if (n.a) goIn(n.a); ino.push(n); if (n.b) goIn(n.b); };
+    const goPre = (n) => { pre.push(n); if (n.op === 'fn') { n.args.forEach(goPre); return; } if (n.a) goPre(n.a); if (n.b) goPre(n.b); };
+    const goPost = (n) => { if (n.op === 'fn') { n.args.forEach(goPost); post.push(n); return; } if (n.a) goPost(n.a); if (n.b) goPost(n.b); post.push(n); };
     goPre(t); goIn(t); goPost(t);
     return { pre, ino, post };
   }
   // the engine's form of a tree (for the value)
-  function engOf(n) { if (!n.op) return /^-?\d/.test(n.v) ? '(' + n.v + ')' : null; if (n.op === 'neg') { const a = engOf(n.a); return a && '(-' + a + ')'; } const a = engOf(n.a), b = engOf(n.b); return a && b && '(' + a + n.op + b + ')'; }
+  const ENG_FN = { max: 1, min: 1, abs: 1, sqrt: 1, sin: 1, cos: 1, tan: 1, ln: 1, log: 1, exp: 1, gcd: 1, lcm: 1 };
+  function engOf(n) { if (!n.op) return /^-?\d/.test(n.v) ? '(' + n.v + ')' : null; if (n.op === 'fn') { if (!ENG_FN[n.name] || !n.args.length) return null; const a = n.args.map(engOf); return a.every(Boolean) ? n.name + '(' + a.join(';') + ')' : null; } if (n.op === 'neg') { const a = engOf(n.a); return a && '(-' + a + ')'; } const a = engOf(n.a), b = engOf(n.b); return a && b && '(' + a + n.op + b + ')'; }
   // the value of an RPN step by step (JS numbers, the engine checks the whole)
   function rpnEval(out) {
     const st = [], rows = [];
@@ -293,7 +318,7 @@
     { k: 'rpn', label: T('Reverse Polish (RPN)', '逆ポーランド記法'),
       fields: [['x', T('Expression', '式'), '(A + B) * (C - D)', { ph: '(A + B) * (C − D)' }], ['dir', T('From', '変換元'), 'in', { pick: [['in', T('Infix', '中置記法')], ['post', T('RPN (postfix)', '逆ポーランド（後置）')], ['pre', T('Polish (prefix)', 'ポーランド（前置）')]] }]],
       ex: [['(A + B) × (C − D)', { x: '(A + B) * (C - D)', dir: 'in' }], ['A + B × C', { x: 'A + B * C', dir: 'in' }], ['2 ^ 3 ^ 2', { x: '2 ^ 3 ^ 2', dir: 'in' }], ['(3 + 4) × 2 − 5', { x: '(3 + 4) * 2 - 5', dir: 'in' }],
-        ['RPN: 3 4 + 2 ×', { x: '3 4 + 2 *', dir: 'post' }], [T('Polish: × + 3 4 2', 'ポーランド：× + 3 4 2'), { x: '* + 3 4 2', dir: 'pre' }]],
+        [T('Functions: max(a, b) × c', '関数：max(a, b) × c'), { x: 'max(a, b) * c', dir: 'in' }], ['RPN: 3 4 + 2 ×', { x: '3 4 + 2 *', dir: 'post' }], [T('Polish: × + 3 4 2', 'ポーランド：× + 3 4 2'), { x: '* + 3 4 2', dir: 'pre' }]],
       hint: T('Infix to RPN by the stack (the shunting-yard method): numbers go straight to the output; an operator first sends out the operators on the stack that are as strong or stronger (^ is taken from the right), then waits on the stack; “)” sends out everything down to “(”. RPN and Polish: one space between the parts (~ for a minus sign).',
         '中置記法から逆ポーランド記法へはスタックで変換します（操車場アルゴリズム）：数はそのまま出力へ。演算子は、スタックにある同じか強い演算子を先に出してから積みます（^ は右から）。「)」は「(」までを全部出します。逆ポーランド・ポーランドは要素の間に空白を 1 つ（符号のマイナスは ~）。'),
       input: (v) => v.x,
@@ -310,11 +335,11 @@
         const eExpr = engOf(tree);
         let val = null;
         if (eExpr) {
-          const ev = rpnEval(O.post.map((n) => (n.op ? { t: 'op', v: n.op } : { t: 'n', v: n.v })));
+          const ev = O.post.some((n) => n.op === 'fn') ? null : rpnEval(O.post.map((n) => (n.op ? { t: 'op', v: n.op } : { t: 'n', v: n.v })));
           val = await eng(eExpr);
           if (ctx.stale()) return null;
           // (how to type it on QCalc's RPN keys: a number, ENTER; an operation works on the last two)
-          const keys = O.post.some((n) => n.op === 'neg') ? '' : O.post.map((n) => (n.op ? (n.op === '^' ? 'xʸ' : SHOWOP[n.op]) : String(n.v) + ' ENTER')).join(' ').replace(/ ENTER (?=[+−×÷]|xʸ)/g, ' ');
+          const keys = O.post.some((n) => n.op === 'neg' || n.op === 'fn') ? '' : O.post.map((n) => (n.op ? (n.op === '^' ? 'xʸ' : SHOWOP[n.op]) : String(n.v) + ' ENTER')).join(' ').replace(/ ENTER (?=[+−×÷]|xʸ)/g, ' ');
           if (ev) blocks.push(block(T('The value of the RPN with a stack', 'スタックで逆ポーランド記法を計算'), table([T('Token', '要素'), T('Action', '動作'), T('Stack', 'スタック')], ev),
             keys ? el('div', { class: 'it-note', text: TF('On the RPN keys (Settings): {0}', 'RPN のキー（設定）では：{0}', keys) }) : ''));
         }
@@ -332,7 +357,7 @@
         const tree = rpnTree(r.out), O = orders(tree);
         const pick = v.ord === 'pre' ? O.pre : v.ord === 'in' ? O.ino : O.post;
         const num = new Map(pick.map((n, i) => [n, i + 1]));
-        const kids = (n) => (n.op === 'neg' ? [n.a] : n.op ? [n.a, n.b] : []);
+        const kids = (n) => (n.op === 'fn' ? n.args : n.op === 'neg' ? [n.a] : n.op ? [n.a, n.b] : []);
         const rows = [[T('Preorder', '前順（行きがけ）'), O.pre.map(labP).join(' ')], [T('Inorder', '間順（通りがけ）'), O.ino.map(lab).join(' ')], [T('Postorder', '後順（帰りがけ）'), O.post.map(labP).join(' ')]];
         return { ans: pick.map(v.ord === 'in' ? lab : labP).join(' '), sub: '(' + { pre: T('preorder', '前順'), in: T('inorder', '間順'), post: T('postorder', '後順') }[v.ord] + ')',
           blocks: [drawTree(tree, kids, lab, { num, aria: T('Syntax tree', '構文木') }), table([T('Order', '順'), T('Nodes', '節')], rows)], answer: infixOf(tree) + ': ' + rows.map((x) => x[0] + ' ' + x[1]).join('; '), table: { head: [T('Order', '順'), T('Nodes', '節')], rows, title: infixOf(tree) } };

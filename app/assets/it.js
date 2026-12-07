@@ -737,13 +737,19 @@
     if (!tk.length) throw SetErr('Type an expression', '式を入れてください');
     let i = 0;
     const peek = () => tk[i];
+    // ((2.0.0, the review of 12-07 16:02, 21) a chain that books read in different ways is read as before and said: a ↑ b ↑ c and a ↓ b ↓ c
+    // (NAND and NOR are not associative) as (a ↑ b) ↑ c, a → b → c as a → (b → c)
+    const reads = [];
     const bin = (ops, next, right) => () => {
-      let a = next();
+      let a = next(), k = 0;
+      const seen = [];
       while (peek() && peek().t === 'op' && ops.indexOf(peek().v) >= 0) {
         const o = tk[i++].v;
-        if (right) return { op: o, a, b: bin(ops, next, right)() };
+        if (right) { const b = bin(ops, next, right)(), r = { op: o, a, b }; if (b.op === o && !b.paren) reads.push(r); return r; }
         a = { op: o, a, b: next() };
+        seen.push(o); k++;
       }
+      if (k >= 2 && seen.some((o) => o === 'nand' || o === 'nor')) reads.push(a);
       return a;
     };
     const unary = () => {
@@ -754,7 +760,7 @@
     const prim = () => {
       const t = peek();
       if (!t) throw SetErr('The expression ends too soon', '式が途中で終わっています');
-      if (t.t === '(') { i++; const a = iff(); if (!peek() || peek().t !== ')') throw SetErr('A “(” is not closed', '「(」が閉じていません'); i++; return a; }
+      if (t.t === '(') { i++; const a = iff(); if (!peek() || peek().t !== ')') throw SetErr('A “(” is not closed', '「(」が閉じていません'); i++; if (a && typeof a === 'object') Object.defineProperty(a, 'paren', { value: true, enumerable: false }); return a; }
       if (t.t === 'v') { i++; return { op: 'v', v: t.v }; }
       if (t.t === 'k') { i++; return { op: 'k', v: t.v }; }
       if (t.t === 'bits') { i++; return { op: 'bits', v: t.v }; }
@@ -763,8 +769,11 @@
     const and = bin(['and', 'nand'], unary), xor = bin(['xor'], and), or = bin(['or', 'nor'], xor), imp = bin(['imp'], or, true), iff = bin(['iff'], imp);
     const tree = iff();
     if (i < tk.length) throw SetErr('Not understood from here: {0}', 'ここから読めません：{0}', tk[i].v || tk[i].t);
+    Object.defineProperty(tree, 'reads', { value: reads.filter((r) => r.op !== 'imp' || reads.indexOf(r.b) < 0), enumerable: false });
     return tree;
   }
+  // the line that says how a chain was read (under the answer)
+  const readsNote = (tree) => (tree && tree.reads && tree.reads.length ? el('div', { class: 'it-note it-read', role: 'note', text: tree.reads.slice(0, 3).map((r) => TF('Read as {0}: brackets make it sure.', '{0} と読みました。かっこを付けると確実です。', logShow(r))).join(' ') }) : null);
   function logVars(n, out) { out = out || []; if (!n) return out; if (n.op === 'v' && out.indexOf(n.v) < 0) out.push(n.v); logVars(n.a, out); logVars(n.b, out); return out; }
   const sortVars = (vs) => vs.slice().sort((x, y) => (x.toLowerCase() < y.toLowerCase() ? -1 : x.toLowerCase() > y.toLowerCase() ? 1 : x < y ? -1 : 1));
   // the value in a row: env maps a name to 0 or 1
@@ -816,6 +825,7 @@
       default: {
         const t = logShow(n.a, n.op, 'l') + logSign(n.op) + logShow(n.b, n.op, 'r');
         if (!parent || parent === 'not') return t;
+        if (parent === n.op && (n.op === 'nand' || n.op === 'nor')) return '(' + t + ')'; // ((2.0.0, 21) not associative: (a ↑ b) ↑ c written so)
         if (!exam() && (n.op === 'and' || n.op === 'nand') && parent !== 'and' && parent !== 'nand') return '(' + t + ')'; // ((p ∧ q) ∨ r: easier to read)
         const pp = LPREC[parent], mp = LPREC[n.op];
         return mp < pp || (mp === pp && (parent !== n.op || side === 'r' && n.op !== 'and' && n.op !== 'or' || parent === 'imp' && side === 'l')) ? '(' + t + ')' : t;
@@ -938,6 +948,8 @@
         }
         const parts = logParts(tree);
         const all = tb.rows.every((r) => r.y), none = tb.rows.every((r) => !r.y);
+        const rn = readsNote(tree);
+        if (rn) out.append(rn);
         out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, logDom(tree))),
           el('div', { class: 'it-note it-kind', text: all ? T('Always true: a tautology (true in every row)', '恒真式（トートロジー）：どの行でも真') : none ? T('Always false: a contradiction (false in every row)', '恒偽式（矛盾）：どの行でも偽')
             : TF('True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length) })));
@@ -1084,7 +1096,9 @@
   // "Σm(1, 3, 5) + d(0, 7)", "m(…)" or "ΠM(0, 2)": the minterms (or maxterms) and the don't-cares
   function mintermsOf(src) {
     const t = String(src).replace(/\s+/g, '');
-    const m = /^(?:Σ|∑|sum)?m\(([\d,]*)\)(?:\+?d\(([\d,]*)\))?$/i.exec(t), M = /^(?:Π|∏|prod)?M\(([\d,]*)\)(?:\+?d\(([\d,]*)\))?$/.exec(t);
+    // ((2.0.0, the review of 12-07 16:02, 19) a small m is the minterms, a capital M the maxterms (with Π, ∏, π or prod before it, or nothing):
+    // "M(0,3,5,6)" was read as the minterms, as the m was looked for in either case)
+    const m = /^(?:Σ|∑|[Ss][Uu][Mm])?m\(([\d,]*)\)(?:\+?[dD]\(([\d,]*)\))?$/.exec(t), M = /^(?:Π|∏|π|[Pp][Rr][Oo][Dd])?M\(([\d,]*)\)(?:\+?[dD]\(([\d,]*)\))?$/.exec(t);
     if (!m && !M) return null;
     const list = (x) => (x ? x.split(',').filter(Boolean).map(Number) : []);
     const g = m || M;
@@ -1239,6 +1253,7 @@
             ones = mt.kind === 'm' ? mt.list.filter((x) => dcs.indexOf(x) < 0) : Array.from({ length: 1 << n }, (x, i) => i).filter((x) => mt.list.indexOf(x) < 0 && dcs.indexOf(x) < 0);
           } else {
             tree = logParse(inEx.value);
+            if (tree.reads && tree.reads.length) out.append(readsNote(tree));
             if (logBits(tree)) throw SetErr('Bit strings are worked out in “Logic and truth tables”', 'ビット列は「論理と真理値表」で計算できます');
             const tb = logTable(tree);
             vars = tb.vars; n = vars.length; ones = tb.ones;
@@ -1949,10 +1964,11 @@
     if (!s.length) throw SetErr('Type a regular expression', '正規表現を入れてください');
     if (s.length > RX_MAX) throw SetErr('Up to {0} characters', '{0} 文字までです', RX_MAX);
     const nope = (what) => SetErr('{0} is not supported', '{0} は使えません', what);
-    let i = 0, groups = 0, end = s.length, anchS = false, anchE = false;
+    // ((2.0.0, the review of 12-07 16:02, 18) ^ and $ are read where they are, as JavaScript reads them: a ^ or $ of one branch of | is for
+    // that branch only ("^(?:ab|a)a|c": c is found anywhere). Those of every branch (and of an expression without |) are the anchors of
+    // the whole (anchS, anchE), as before; others stay in the tree (bol, eol), matched as JavaScript does, and an automaton cannot be drawn)
+    let i = 0, groups = 0, end = s.length;
     const names = [];
-    if (s[0] === '^') { anchS = true; i = 1; }
-    { let b = 0; for (let j = end - 2; j >= i && s[j] === '\\'; j--) b++; if (end > i && s[end - 1] === '$' && b % 2 === 0) { anchE = true; end--; } }
     const txt = (a, b) => s.slice(a, b).join('');
     const peek = () => (i < end ? s[i] : undefined);
     const lit = (cp, st, ch) => ({ t: 'set', s: [[cp, cp]], p0: st, p1: i, ch: ch !== undefined ? ch : String.fromCodePoint(cp) });
@@ -2022,7 +2038,7 @@
         return { t: 'grp', a, cap: g, p0: st, p1: i };
       }
       if (c === ')' || c === '*' || c === '+' || c === '?' || c === '|') throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', c);
-      if (c === '^' || c === '$') throw SetErr('^ and $ can be used only at the start and at the end', '^ と $ は最初と最後だけに使えます');
+      if (c === '^' || c === '$') { i++; return { t: c === '^' ? 'bol' : 'eol', p0: st, p1: i }; }
       if (c === '{') throw SetErr('“{” is a count such as {3} or {2,5} after something; a { as a character is \\{', '「{」は {3} や {2,5} のような回数です。文字の { は \\{ と書いてください');
       if (c === '[') return cls();
       i++;
@@ -2049,6 +2065,7 @@
           q = [lo, hi, m[0].length];
         }
         if (!q) break;
+        if (a.t === 'bol' || a.t === 'eol') throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', c);
         i += q[2];
         let lazy = false;
         if (peek() === '?') { lazy = true; i++; } else if (peek() === '+') throw SetErr('Possessive quantifiers ({0}+) are not supported', '強欲な量指定子（{0}+）は使えません', txt(i - q[2], i));
@@ -2058,8 +2075,18 @@
     }
     function cat() { const st = i; let a = null; while (i < end && peek() !== '|' && peek() !== ')') { const b = post(); a = a ? { t: 'cat', a, b, p0: st, p1: i } : b; } return a || { t: 'eps', p0: st, p1: i }; }
     function alt() { const st = i; let a = cat(); while (peek() === '|') { i++; const b = cat(); a = { t: 'or', a, b, p0: st, p1: i }; } return a; }
-    const tree = alt();
+    let tree = alt();
     if (i < end) throw SetErr('Not understood from here: {0}', 'ここから読めません：{0}', s[i]);
+    const flatT = (n, op, out) => { if (n.t === op) { flatT(n.a, op, out); flatT(n.b, op, out); } else out.push(n); return out; };
+    const brs = flatT(tree, 'or', []).map((b) => flatT(b, 'cat', []));
+    const anchS = brs.every((it) => it[0].t === 'bol'), anchE = brs.every((it) => it[it.length - 1].t === 'eol');
+    if (anchS || anchE) {
+      const join = (it, p) => (it.length ? it.reduce((a, b) => ({ t: 'cat', a, b, p0: a.p0, p1: b.p1 })) : { t: 'eps', p0: p, p1: p });
+      const nb = brs.map((it) => join(it.slice(anchS ? 1 : 0, anchE ? it.length - 1 : it.length), it[0].p0));
+      tree = nb.reduce((a, b) => ({ t: 'or', a, b, p0: a.p0, p1: b.p1 }));
+    }
+    const hasAnch = (n) => !!n && (n.t === 'bol' || n.t === 'eol' || hasAnch(n.a) || hasAnch(n.b));
+    tree.mixedAnch = hasAnch(tree);
     tree.anchS = anchS; tree.anchE = anchE; tree.groups = groups; tree.names = names; tree.src = s.join(''); tree.chars = s;
     return tree;
   }
@@ -2118,14 +2145,14 @@
     const rep = new Map(classes.map((c) => { let cp = c.rs[0][0]; for (const [a, b] of c.rs) { if (b >= 33 && a <= 126) { cp = Math.max(a, 33); break; } } return [c.label, String.fromCodePoint(cp)]; }));
     return { classes, sets, of, rep, labelsOf: (rs) => classes.filter((c) => csHas(rs, c.rs[0][0])).map((c) => c.label) };
   }
-  const RXP = { or: 1, cat: 2, star: 3, rep: 3, sym: 4, set: 4, eps: 4, empty: 4, grp: 4 };
+  const RXP = { or: 1, cat: 2, star: 3, rep: 3, sym: 4, set: 4, eps: 4, empty: 4, grp: 4, bol: 4, eol: 4 };
   // the expression of a tree (an automaton's symbols are sym nodes whose names are already written as expressions)
   function rxShow(n, parent) {
     let t;
     switch (n.t) {
       case 'sym': return n.raw && n.a.length === 1 && ESC_OUT.test(n.a) ? '\\' + n.a : n.a; // (a class of a regular expression is written already)
       case 'set': return csText(n.s);
-      case 'eps': return 'ε'; case 'empty': return '∅';
+      case 'eps': return 'ε'; case 'empty': return '∅'; case 'bol': return '^'; case 'eol': return '$';
       case 'grp': return (n.cap ? '(' : '(?:') + rxShow(n.a) + ')';
       case 'or': t = rxShow(n.a, 'or') + '|' + rxShow(n.b, 'or'); break;
       case 'cat': t = rxShow(n.a, 'cat') + rxShow(n.b, 'cat'); break;
@@ -2176,6 +2203,7 @@
         case 'set': for (const a of P.labelsOf(n.s)) add(i, a, f); break;
         case 'sym': add(i, n.a, f); break;
         case 'eps': add(i, '', f); break;
+        case 'bol': case 'eol': throw SetErr('This expression cannot be drawn as an automaton: a ^ or $ belongs to only some of its branches (it is matched as in JavaScript).', 'この式は図にできません（^ や $ が一部の枝にだけあります。照合は JavaScript と同じです）。');
         case 'empty': break;
         case 'cat': { const a = go(n.a), b = go(n.b); add(i, '', a[0]); add(a[1], '', b[0]); add(b[1], '', f); break; }
         case 'or': { const a = go(n.a), b = go(n.b); add(i, '', a[0]); add(i, '', b[0]); add(a[1], '', f); add(b[1], '', f); break; }
@@ -2335,6 +2363,8 @@
         case 'set': emit({ op: 'set', s: n.s }); break;
         case 'eps': break;
         case 'empty': emit({ op: 'fail' }); break;
+        case 'bol': emit({ op: 'bol' }); break;
+        case 'eol': emit({ op: 'eol' }); break;
         case 'grp': if (n.cap) { emit({ op: 'save', n: 2 * n.cap }); c(n.a); emit({ op: 'save', n: 2 * n.cap + 1 }); } else c(n.a); break;
         case 'cat': c(n.a); c(n.b); break;
         case 'or': { const sp = emit({ op: 'split' }); const L1 = prog.length; c(n.a); const j = emit({ op: 'jmp' }); const L2 = prog.length; c(n.b); prog[sp] = { op: 'split', x: L1, y: L2 }; prog[j] = { op: 'jmp', x: prog.length }; break; }
@@ -2390,6 +2420,8 @@
         else if (ins.op === 'reset') { const c2 = caps.slice(); for (const k of ins.sl) c2[k] = -1; stack.push([pc + 1, c2]); }
         else if (ins.op === 'mark') { const c2 = caps.slice(); c2[ins.k] = pos; stack.push([pc + 1, c2]); }
         else if (ins.op === 'check') { if (caps[ins.k] !== pos) stack.push([pc + 1, caps]); }
+        else if (ins.op === 'bol') { if (pos === 0) stack.push([pc + 1, caps]); }
+        else if (ins.op === 'eol') { if (pos === n) stack.push([pc + 1, caps]); }
         else if (ins.op !== 'fail') list.push([pc, caps]);
       }
     };
@@ -2492,6 +2524,7 @@
         case 'sym': return n.a;
         case 'eps': return lang === 'posix' ? '()' : '(?:)';
         case 'empty': return lang === 'posix' ? 'a^' : '(?!)';
+        case 'bol': return '^'; case 'eol': return '$';
         case 'grp': { const nm = n.cap && names[n.cap]; return (nm && lang !== 'posix' ? (lang === 'py' ? '(?P<' : '(?<') + nm + '>' : n.cap || lang === 'posix' ? '(' : '(?:') + go(n.a) + ')'; }
         case 'or': t = go(n.a, 'or') + '|' + go(n.b, 'or'); break;
         case 'cat': t = go(n.a, 'cat') + go(n.b, 'cat'); break;
@@ -2557,6 +2590,8 @@
       }
       case 'eps': return T('nothing (the empty string)', '何もない（空文字列）');
       case 'empty': return T('nothing matches (∅)', '何にも合わない（∅）');
+      case 'bol': return T('the start of the string', '文字列の最初');
+      case 'eol': return T('the end of the string', '文字列の最後');
       case 'grp': return n.cap ? TF('{0} (kept as ${1})', '{0}（${1} として取り出せる）', rxMean(n.a), n.cap) : rxMean(n.a);
       case 'cat': {
         const out = [], flat = (m) => { if (m.t === 'cat') { flat(m.a); flat(m.b); } else out.push(m); };
@@ -2594,6 +2629,8 @@
         case 'set': return box(n.ch !== undefined ? (n.ch === ' ' ? '␣' : String.fromCodePoint(n.s[0][0])) : src(n), col, n.ch === undefined, rxMean(n));
         case 'eps': return box('ε', col, true);
         case 'empty': return box('∅', col, true);
+        case 'bol': return box('^', col, true, T('the start of the string', '文字列の最初'));
+        case 'eol': return box('$', col, true, T('the end of the string', '文字列の最後'));
         case 'cat': {
           const items = [], flat = (m) => { if (m.t === 'cat') { flat(m.a); flat(m.b); } else items.push(m); };
           flat(n);
@@ -2791,7 +2828,8 @@
             }
             codeOut.append(fold(T('In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(tree, find))));
           }
-          // the automata
+          // the automata ((2.0.0, 18) not for a ^ or $ of some branches only: said plainly)
+          if (L.kind === 'rx' && L.tree.mixedAnch) { autoOut.append(el('div', { class: 'it-note it-noauto', role: 'note', text: T('This expression cannot be drawn as an automaton: a ^ or $ belongs to only some of its branches (it is matched as in JavaScript).', 'この式は図にできません（^ や $ が一部の枝にだけあります。照合は JavaScript と同じです）。') })); return; }
           let A1 = L.kind === 'rx' ? rxToNFA(L.tree, null, find) : L.A, title = L.kind === 'rx' ? T('NFA by Thompson’s construction', 'トンプソン法の NFA') : T('The automaton', 'オートマトン');
           const extra = [];
           if (mode === 'dfa' || mode === 'min') {
@@ -4358,7 +4396,8 @@
     // start: q0, accept: q2 q3, reject: qr, stack: Z, blank: _
     const o = { rules: [] };
     for (const l of lines) {
-      const m = /^(start|初期|開始|accept|final|受理|reject|拒否|stack|スタック|blank|空白)\s*[:：=]\s*(.*)$/i.exec(l);
+      // ((2.0.0, the review of 12-07 16:02, 22) the colon may be left out, as in the finite automata: "start q0", "accept q2" (not a rule line)
+      const m = !/→|->|⊢/.test(l) && /^(start|初期|開始|accept|final|受理|reject|拒否|stack|スタック|blank|空白)\s*(?:[:：=]\s*|\s+)(.*)$/i.exec(l);
       if (!m) { o.rules.push(l); continue; }
       const k = { 初期: 'start', 開始: 'start', final: 'accept', 受理: 'accept', 拒否: 'reject', スタック: 'stack', 空白: 'blank' }[m[1]] || m[1].toLowerCase();
       o[k] = m[2].split(/[\s,;、{}]+/).filter(Boolean);
