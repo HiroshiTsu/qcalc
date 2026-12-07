@@ -125,11 +125,14 @@
   }
   function stepInfo(out, sp) {
     // overshoot, rise and settling against the final value (the usual definitions); the error against the set point
-    const ys = out.map((p) => p[1]), yEnd = ys[ys.length - 1], mx = Math.max(...ys), ref = yEnd || sp;
-    const over = ref ? Math.max(0, (mx - ref) / Math.abs(ref)) : 0;
+    // ((2.0.0, the review of 12-07 16:28, 32) in the direction of the final value: a set point below 0 (or a response going down) was measured
+    // by the largest value and "≥ 0.1 × the final value", giving 100 % and 0 s; the response is turned over (s = −1) for the measures)
+    const ys = out.map((p) => p[1]), yEnd = ys[ys.length - 1], ref = yEnd || sp, s = ref < 0 ? -1 : 1;
+    const zs = ys.map((y) => s * y), r = s * ref, mx = Math.max(...zs);
+    const over = r ? Math.max(0, (mx - r) / r) : 0;
     let settle = null; for (let i = out.length - 1; i >= 0; i--) if (Math.abs(ys[i] - ref) > 0.02 * Math.abs(ref)) { settle = i + 1 < out.length ? out[i + 1][0] : null; break; } else if (i === 0) settle = 0;
-    let rise = null; const i10 = ys.findIndex((y) => y >= 0.1 * ref), i90 = ys.findIndex((y) => y >= 0.9 * ref); if (i10 >= 0 && i90 >= 0) rise = out[i90][0] - out[i10][0];
-    return { over, settle, rise, err: sp - yEnd, yEnd, peak: mx, tPeak: out[ys.indexOf(mx)][0] };
+    let rise = null; const i10 = zs.findIndex((y) => y >= 0.1 * r), i90 = zs.findIndex((y) => y >= 0.9 * r); if (i10 >= 0 && i90 >= 0) rise = out[i90][0] - out[i10][0];
+    return { over, settle, rise, err: sp - yEnd, yEnd, peak: s * mx, tPeak: out[zs.indexOf(mx)][0] };
   }
   Object.assign(Q._.emb, { wrap, dft, fft, pidSim, stepInfo, freqIn, timeIn });
 
