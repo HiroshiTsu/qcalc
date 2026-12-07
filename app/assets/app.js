@@ -3759,6 +3759,9 @@
     if (how === 'clear') { exprEl.value = ''; showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
     else if (how === 'edit') exprChanged();
     else { previewEl.textContent = ''; msgEl.textContent = ''; msgEl.className = 'msg'; }
+    // ((2.0.0, found with the photos of the manual) once more after the field is set: called above only, the field still held the line
+    // kept, and a field emptied here (🕘, a form, a "Try it") kept the row of the next steps away until something was typed)
+    syncTyping();
     saveDraft();
   }
   window.addEventListener('resize', () => { if (kept) { keptFit(); fitMatrices(previewEl); keptCut(); } }); // (turned, a split screen: fitted to the new width)

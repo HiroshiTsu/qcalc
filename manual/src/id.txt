@@ -36,6 +36,8 @@ QCalc 2.0 menambahkan matematika komputasi, file CAD, dan pengukuran AR. Setiap 
 - **Gambar dan model CAD** (QCalc Pro, bisa dicoba gratis sekali): file DXF, SVG, STL, OBJ, PLY, STEP, dan IGES dibuka, dipotong, dan diukur: jarak, diameter lubang, luas, volume, dan berat ([Gambar dan model CAD](#cad)).
 - **Pengukuran AR** (gratis untuk saat ini): jarak antara 2 titik, tinggi, luas lantai, dan kotak beserta volume dan beratnya, diukur dengan kamera di ponsel yang mendukung ARCore ([Pengukuran AR](#ar)).
 - **Penggaris dan busur derajat di layar**, disetel sekali dengan koin, dan **pengukuran di grafik** 2D dan 3D ([Penggaris](#ruler), [Mengukur di grafik](#graph-measure)).
+- **Lebih lega saat mengetik**: saat ekspresi berikutnya diketik, baris tombol di bawah jawaban terakhir disimpan dan jawaban di bawah kolom hanya memakai baris yang diperlukan, sehingga lebih banyak riwayat terlihat (pada layar 360 × 780, 259 px jawaban, bukan 151). Dalam `5 km in m`, “in” dibaca sebagai inci; satu baris di bawah jawaban mengatakannya dan menawarkan `5 km to m` untuk diketuk ([Mengetik ekspresi](#typing)).
+- **Lebih banyak di alat TI**: tabel penelusuran bahasa semu ujian FE, permainan dua pemain dengan ekuilibrium Nash-nya, ekspresi reguler seperti yang ditulis program (\b, lookaround, rujukan balik, (?i)), lebih banyak tanda logika, himpunan dengan aturan ({x ∈ A | …}), semua jalur kritis PERT, dan kurva Bézier 3D ([TI dan komputasi](#it)).
 - **Perbaikan**: langkah perkalian tiga jumlah atau lebih bisa menghentikan pembukaan aplikasi; tumpukan RPN tetap menunjuk baris yang benar setelah riwayat dihapus; baris tanpa bentuk eksak yang dipakai lagi dengan jumlah digit lain hanya menyimpan digit yang benar; Salin sebagai LaTeX menulis fungsi sebagai notasi matematika; tabel nilai memberi tahu jika suatu baris terlalu lama dihitung; operasi bit pada bilangan yang tidak bulat ditolak dengan pesan; dengan koma desimal, 1.000,5 dibaca sebagai seribu setengah.
 - **Panduan ini** sekarang juga tersedia dalam bahasa Italia, Portugis (Brasil), dan Indonesia, dan tombol “?” di setiap alat baru membuka bagiannya.
 
@@ -188,6 +190,8 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Tulis satuan dan mata uang dengan namanya (`5 km`, `100 USD`). Konversi dengan “to” (`5 km to mi`).
 :step: Tekan [[!=]] untuk menghitung.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
+:tip: “in” di antara nilai dan satuan adalah inci, sesuai cara mesin membacanya: `5 km in m` adalah 5 km × 1 in × 1 m = 127 m³. Satu baris di bawah jawaban mengatakannya dan menawarkan `5 km to m`; ketuk untuk memasukkannya ke kolom. Untuk konversi, tulis “to”.
+:tip: Operator yang berlebih, seperti dalam `2+*3`, diabaikan dan disebutkan di bawah jawaban (dihitung sebagai 2 + 3); baris riwayat menyimpan tanda.
 :tip: ÷ × + dan sejenisnya di kolom input yang kosong melanjutkan dari jawaban terakhir, “ans”.
 :tip: Kolom atau tabel yang disalin dari spreadsheet (Excel, Google Spreadsheet) — dua nilai atau lebih dalam baris atau dipisah tab — yang ditempel di kolom input akan menanyakan apa yang dilakukan: menjumlahkannya dengan +, memasukkannya ke catatan perhitungan sebagai baris, memakainya sebagai data statistik, atau membuat matriks (dua kolom atau lebih). Sel yang hanya berisi kata (judul kolom) diabaikan. Satu baris saja ditempel apa adanya.
 :tip: [[Make them lines of the history (worked out one by one)]] mengambil satu ekspresi dari setiap baris dan menghitungnya dari atas seolah masing-masing diketik lalu [[!=]] ditekan, sambil menambahkannya ke riwayat (dari [[Copy as a table]] di QCalc, kolom ekspresinya). Baris yang tidak bisa dihitung dilewati dan disebutkan; [[⤶ Undo]] menghapus semua baris yang dimasukkan.
@@ -207,6 +211,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :pro: Sampai 1000 digit gratis. Lebih dari 1000, sampai 200000 digit, adalah fitur QCalc Pro.
 :tip: Jawaban yang sangat panjang bisa digulir di riwayat sehingga setiap digit terbaca; menyalinnya menyalin semua digit, tanpa pemisah ribuan.
 :step: Di bawah jawaban terbaru ada tombol untuk hal yang sering dilakukan berikutnya (paling banyak 6): untuk ekspresi dalam x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]]; untuk bilangan [[Details]], [[As a fraction]], [[Scientific]] (bilangan bulat: [[Prime factors]], [[In hex]]); untuk uang [[Split the bill]], [[Price: discount and tax]], [[Convert…]] (terbuka dengan jumlahnya sudah terisi); dengan satuan [[Convert…]] (konversi terbuka dengan nilai dan satuannya); untuk matriks [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. Perhitungan sebuah tombol menjadi baris baru di riwayat.
+:tip: Saat ekspresi berikutnya diketik, baris tombol ini disimpan agar lebih banyak riwayat terlihat; baris itu kembali saat kolom dikosongkan, dan tepat setelah [[!=]] tetap ada.
 :step: [[Details]] (atau ⋯ → [[Details]]) menampilkan bentuk-bentuk lain jawaban sekaligus: untuk bilangan nilai eksak, desimal, pecahan, pecahan campuran, dan notasi ilmiah (bilangan bulat dalam basis 2, 8, dan 16 serta faktor primanya; dengan satuan, satuan lain); untuk ekspresi dalam x grafik kecil, titik nol, turunan, integral, deret Taylor, dan bentuk faktornya. Ketuk satu baris untuk [[Put the expression in the field]], [[Keep it in the history]], atau [[Copy result]].
 :tip: Tanpa tombol-tombol ini: [[Settings]] → matikan [[Suggest the next steps under the newest answer]].
 :tip: Ekspresi atau jawaban yang panjang terlipat di tepi kanan (notasi matematika juga, di + − × ÷ = terluar, tidak pernah di dalam pecahan, akar, atau tanda kurung). Matriks tidak dilipat: ukurannya mengecil, atau digulir ke samping dengan jari (tepi yang memudar menunjukkan masih ada bagian yang tersembunyi). Dengan [[Wrap]] di setelan, baris bisa dilipat setelah sejumlah karakter yang dihitung sebagai digit (bisa lebih panjang dari layar dan digulir ke samping; teks yang lebih besar tetap memakai jumlah itu), atau tidak pernah dilipat dan digulir ke samping. Untuk membacanya utuh dan besar, ketuk ⤢ di atas kolom input, ⤢ di kiri baris yang memakan dua baris atau lebih atau melewati tepi, atau [[View whole]] di ⋯ suatu baris: tampilannya memenuhi layar (dua jari memperbesar atau memperkecil, satu jari menggulir, Kembali menutupnya). Di sana, [[Edit expression]] mengeditnya dengan huruf besar, dengan jawabannya tepat di bawah; [[Done]] menaruhnya di baris dan menghitungnya ulang (atau kembali ke kolom input, jika dibuka dari sana); [[Cancel]] atau Kembali membiarkannya seperti semula.
@@ -344,6 +349,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Kotak tempat kursor berada (pembilang, penyebut, pangkat, isi di bawah akar) dibingkai garis putus-putus. ◀ ▶ pindah ke posisi berikutnya pada ekspresi di atas (tanda kurung dan “/” pada pecahan langsung dilewati). Ketukan pada ekspresi di atas juga menaruh kursor di sana.
 :tip: ⌫ tidak merusak pecahan atau pangkat: di awal kotak, ⌫ pindah ke posisi sebelumnya, dan pecahan atau pangkat yang semua kotaknya kosong terhapus seluruhnya.
 :tip: Dengan tampilan alami, a=b di baris tombol atas menjadi tombol pecahan (□/□); tombol lain (x , → ans ⌨ ◀ ▶) tetap di tempatnya. Ketik a=b dengan keyboard ponsel (⌨), atau matikan tampilan alami untuk itu.
+:tip: Kolom input di bawah gambar disembunyikan bila isinya sama (tanpa pecahan, pangkat, atau akar, dan semuanya terlihat), dan jawaban muncul tepat di bawah gambar. Gambar yang lebih lebar dari tempatnya menampilkan “…” di sisi yang terpotong.
 :mistake: Kotak □ yang dibiarkan kosong tidak bisa dihitung. [[!=]] memilih kotak yang tersisa.
 
 ## programmer | Tombol pemrogram (bit)
@@ -956,11 +962,13 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :example: U = {1..10}, A = {1, 2, 3, 4, 5}, B = {2, 4, 6, 8}, C = {3, 6, 9}: `(A ∪ B) ∩ C` = {3, 6} (2 anggota).
 :tip: Rentang ditulis {1..10}, pola {2, 4, …, 20}. Ketuk anggota atau daerah: ia tersorot di jawaban dan di diagram, beserta tempatnya.
 :tip: Contoh kerja: pelanggan dari dua kampanye, `A ∩ B` (keduanya) dan `A Δ B` (hanya satu), dihitung dengan |…|.
+:tip: Himpunan bisa diberikan dengan aturan: `{x ∈ A | x mod 2 = 0}`, `{x | x ∈ U, x > 3}`. ⊂ adalah himpunan bagian sejati (⊊), ⊆ himpunan bagian; Ā (garis di atas nama) adalah komplemen, sama seperti Aᶜ. Huruf dan angka lebar penuh dibaca seperti yang biasa.
 :mistake: Tanpa U, komplemen diambil dalam gabungan himpunan yang ditulis. Tulis U = … jika himpunan semestanya lebih besar.
 
 ## logic | Logika dan tabel kebenaran
 :what: Tabel kebenaran dengan kolom-kolom di antaranya, tautologi dan kontradiksi, argumen (premis ⊢ kesimpulan), serta konvers, invers, dan kontraposisi.
 :step: Buka [[Logic and truth tables]] dan tulis ekspresi dengan ¬ ∧ ∨ ⊕ → ↔ (atau `not`, `and`, `or`).
+:tip: Tanda lain juga dibaca: ⊼ (NAND), ⊽ (NOR), ⊻ dan ≢ (XOR), ← dan ⇐ (p ← q adalah q → p), ↛ dan ↚ (tidak mengimplikasikan), ⊤ dan ⊥ (benar dan salah). a → b → c adalah a → (b → c), dan a ↑ b ↑ c adalah (a ↑ b) ↑ c; cara membacanya disebutkan di bawah jawaban. Paling banyak 8 variabel.
 :step: Baca tabel kebenarannya: 1 benar, 0 salah; baris yang bernilai benar ditandai.
 :step: Untuk argumen, tulis premis-premisnya, lalu ⊢ dan kesimpulannya: `p → q, ¬q ⊢ ¬p`.
 :example: `((p → q) ∧ (q → r)) → (p → r)` benar di semua 8 baris: sebuah tautologi.
@@ -973,11 +981,13 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Baca bentuk terkecilnya; setiap bingkai di peta adalah salah satu sukunya.
 :example: `Σm(0, 2, 5, 7, 8, 10, 13, 15)` dari A, B, C, D → `(¬B ∧ ¬D) ∨ (B ∧ D)` (2 suku, 4 huruf), diperiksa di setiap baris.
 :tip: Ketuk suku atau sel: bingkai, suku, dan minterm-nya tersorot bersama.
+:tip: Maxterm ditulis ΠM(0, 3, 5, 6), atau M(0, 3, 5, 6) dengan M kapital; m kecil adalah minterm.
 :mistake: Baris dan kolom peta Karnaugh tersusun dalam kode Gray (00, 01, 11, 10), bukan urutan hitungan.
 
 ## automata | Automata hingga (DFA, NFA)
 :what: A = ⟨K, Σ, δ, q₀, F⟩ dari transisinya: diagram keadaan, tabel transisi, string yang dijalankan satu simbol demi satu simbol, pemeriksaan spesifikasi, dan pengujian yang melewati setiap transisi.
 :step: Buka [[Finite automata (DFA, NFA)]] dan tulis transisinya, satu per baris: `q0 1 q1` (dengan `start q0` dan `accept q1`).
+:tip: Transisi juga bisa ditulis `q0 a,b q1` (a atau b), `q0 -a-> q1`, atau `(q0, a) → q1`; → di depan state menjadikannya state awal, * di depan atau di belakangnya menjadikannya state penerima. Tabel juga bisa: simbol di baris pertama (`state a b`), lalu satu baris per state.
 :step: Ketik string (simbol boleh berupa kata yang dipisah spasi) lalu tekan ▶ atau melangkah dengan ◀ ▶.
 :step: Baca Diterima atau Ditolak, serta tabel langkahnya.
 :example: Contoh “banyak 1 kelipatan 3” menerima 1011 (tiga angka 1): a → b → b → c → a, Diterima.
@@ -988,11 +998,11 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 
 ## regex | Ekspresi reguler
 :what: Menguji ekspresi reguler pada string, membacanya bagian demi bagian, mencari dan mengganti, serta mengubahnya menjadi NFA (Thompson), DFA (subset), DFA terkecil, dan kembali lagi.
-:step: Buka [[Regular expressions: test, read and convert]] dan tulis ekspresinya: | * + ? ( ) [ ] \d . { } dikenali.
+:step: Buka [[Regular expressions: test, read and convert]] dan tulis ekspresi seperti yang ditulis program: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead dan lookbehind (?= ) (?! ) (?<= ) (?<! ), rujukan balik \1 \k<name>, (?> ) dan a++. Tanda ujian | * + ? ( ) ε juga dibaca.
 :step: Pilih “Seluruh string” atau “Cari di dalam string”, lalu ketik string yang akan diuji, satu per baris.
 :step: Setiap baris menampilkan ✓ atau ✗ dengan bagian-bagiannya berwarna; “Cara membacanya” menjelaskan setiap bagian.
 :example: Contoh kerja “Nomor telepon”: `0\d{1,4}-\d{1,4}-\d{4}` cocok dengan 03-1234-5678, 090-1234-5678, dan 0120-12-3456, tidak cocok dengan 03-1234-567 maupun 3-1234-5678 (3 dari 5 baris).
-:tip: Ekspresi yang sama ditulis untuk JavaScript, Python, Java, dan grep. Ketukan pada satu baris menjalankannya di automata.
+:tip: Lookaround, rujukan balik, dan (?> ) dicocokkan dengan RegExp peramban (dihentikan setelah 2 detik); semuanya tidak punya automata hingga, dan diagram menyebutkan mengapa tidak digambar. Ekspresi yang sama ditulis untuk JavaScript, Python, Java, dan grep (grep -P bila memerlukan lookaround). Ketuk satu baris untuk menjalankannya di automata.
 :mistake: Fitur yang tidak didukung disebutkan (“… tidak didukung”); tidak pernah dibaca dengan arti lain. Spasi adalah karakter yang harus dicocokkan.
 
 ## machines | Mesin sekuensial (Mealy, Moore)
@@ -1024,6 +1034,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Pilih tanggal mulai, hari kerja, dan hari libur.
 :example: Proyek kecil (spec 3, design 5, build 8, test plan 2, test 4, manual 3, release 1 hari) memakan 21 hari kerja; jalur kritisnya spec → design → build → test → release. Dimulai Senin, 7 Desember 2026, Senin–Jumat, selesai Senin, 4 Januari 2027.
 :tip: Tiga perkiraan waktu untuk satu tugas (optimis, paling mungkin, pesimis) memberikan waktu harapannya dan peluang selesai sebelum suatu tanggal.
+:tip: Bila dua jalur atau lebih kritis, semuanya dicantumkan dan digambar merah, masing-masing dengan σ dari perkiraan tiga titik.
 :mistake: Tugas di jalur kritis tidak punya kelonggaran: terlambat sehari di sana membuat seluruh proyek terlambat sehari.
 
 ## pda | Automata pushdown
@@ -1051,6 +1062,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :what: ∀ dan ∃ pada suatu rentang, gerbang logika, rangkaian yang digambar dari ekspresi, penjumlah, dan flip-flop.
 :step: Buka [[Predicate logic and logic circuits]] dan pilih mode.
 :example: ∀x (x² ≥ x) pada {1..10} bernilai Benar; 1011 + 0110 di penjumlah menghasilkan 10001 (= 17).
+:tip: a | b (a membagi b) berarti b = a × k untuk suatu bilangan bulat k: 0 | 0 benar, begitu pula x | 0 untuk setiap x. Bila 0 menjadi pembagi, satu baris di bawah jawaban menyebutkannya.
 :mistake: ∀x ∃y dan ∃y ∀x berbeda: urutan kuantor itu penting.
 
 ## coding | Teori informasi dan kode
@@ -1063,6 +1075,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :what: Infiks ke notasi Polandia terbalik (RPN) dan Polandia dengan tumpukan, pohon sintaksis dan urutan penelusurannya, derivasi BNF, dan pengujian ekspresi reguler.
 :step: Buka [[Formal languages and syntax]] dan pilih mode.
 :example: (A + B) × (C − D) dalam RPN adalah A B + C D − ×.
+:tip: Fungsi juga bisa diubah ke RPN: f(x, y) + 1 menjadi x y f 1 +, dan max(a, b) × c menjadi a b max c ×.
 :mistake: ^ dihitung dari kanan: 2 ^ 3 ^ 2 adalah 2 ^ (3 ^ 2).
 
 ## algo | Algoritma dan struktur data
@@ -1070,6 +1083,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Buka [[Algorithms and data structures]] dan pilih mode.
 :example: 5 3 8 1 9 2 7 4 6 diurutkan dengan 30 perbandingan dan 17 pertukaran (bubble sort); 42 ditemukan di posisi 7 dalam 4 kali pencarian dengan pencarian biner.
 :tip: “O( ) dan waktu” menunjukkan berapa lama n = 1000 diproses pada setiap orde dengan 10⁹ langkah per detik.
+:tip: Mode [[Pseudo-language trace (FE)]] menjalankan program dalam bahasa semu ujian FE Jepang (bagian B) dan membuat tabel penelusurannya: satu baris per langkah dengan baris program, hasilnya, dan nilai-nilai sesudahnya; ketuk satu baris untuk menyorot baris programnya. Contoh gcd(84, 36) mengembalikan 12 dalam 12 langkah.
 
 ## prob-more | Peluang dan statistik (tambahan)
 :what: Bayes, nilai harapan, rantai Markov, uji z dan t, uji χ², korelasi, pemulusan, peta kendali x̄-R, kurva OC, dan Monte Carlo.
@@ -1093,6 +1107,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Buka [[OR, projects and accounting]] dan pilih mode.
 :example: Penjualan 5000, biaya variabel 3000, biaya tetap 1500: penjualan impas 3750; maks 3x + 2y dengan x + y ≤ 4, x + 3y ≤ 6, 2x + y ≤ 7: 11 pada x = 3, y = 1.
 :tip: Estimasi tiga titik, EVM, penyusutan, dan titik fungsi punya gambar: seret tenggat di kurva normal untuk melihat peluangnya berubah.
+:tip: [[Two-player games (non-zero-sum)]] mencari respons terbaik, ekuilibrium Nash, strategi dominan, dan sel optimal Pareto, serta untuk 2 × 2 ekuilibrium campuran. Dalam dilema tahanan keduanya mengaku (−2, −2), yang tidak optimal Pareto. Dalam permainan jumlah nol, langkah yang didominasi dihapus selangkah demi selangkah.
 :mistake: Penyusutan mengikuti rumus umum garis lurus dan saldo menurun; aturan undang-undang pajak suatu negara tidak dimasukkan.
 
 ## ntheory | Teori bilangan dan kriptografi
@@ -1112,7 +1127,8 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Buka [[Practical IT calculations]] dan pilih mode.
 :example: 10.20.0.0/22 dibagi menurut jumlah host (Tokyo 400, Osaka 200, Lab 50, satu link WAN 2): 4 subnet memakai 836 alamat; ketersediaan 99,95 % berarti waktu henti 4 jam 22 menit 48 detik per tahun.
 :tip: Banyak baris bisa diketik sekaligus (alamat, waktu, teks), dan tabelnya bisa disalin atau disimpan.
-:mistake: Shift_JIS punya beberapa varian; byte yang ditampilkan adalah hasil encoder WHATWG yang dipakai browser.
+:tip: Alamat IPv6 bisa ditulis seperti dalam URL: `[2001:db8::1]:8080` (port ditampilkan). Zona waktu yang ditulis sebagai singkatan (EST, JST, IST, CST) dibaca sebagai selisih tetap, dan satu baris menyebutkan caranya: EST sebagai −05:00 tanpa waktu musim panas (America/New_York untuk wilayah timur AS); IST dan CST berarti zona yang berbeda di negara yang berbeda.
+:mistake: Shift_JIS yang dipakai adalah milik Windows (CP932): 〜 (U+301C, tanda gelombang dari ponsel dan Mac), −, ‖, —, ¢, £, dan ¬ ditulis dengan kode yang dipakai Windows (〜 sebagai 81 60), dan jawaban menyebutkan apa yang dibaca kembali oleh Windows.
 
 ## testd | Desain pengujian
 :what: Kelas ekuivalensi dan nilai batas, tabel keputusan (aturan yang hilang dan bertentangan), pengujian berpasangan (pairwise), dan cakupan keputusan (MC/DC).
@@ -1130,6 +1146,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :what: Transformasi 2D dan 3D dalam koordinat homogen, vektor, titik dan garis, lerp, kurva Bézier, dan kuaternion.
 :step: Buka [[Graphics and games]] dan pilih mode.
 :example: Geser sejauh (2, 1), lalu putar 90°: (0, 0) pindah ke (−1, 2); sudut antara (1, 2, 3) dan (4, 5, 6) ≈ 12,93°.
+:tip: Kurva Bézier bisa 3D (x y z, digambar dalam pandangan miring) dengan paling banyak 10 titik; [[Quaternion]] juga bergerak dari q ke q2 (slerp) dengan satu baris untuk setiap t; warna juga dicampur dalam cahaya linear.
 :mistake: Urutan operasi itu penting: memutar lalu menggeser tidak sama dengan menggeser lalu memutar.
 
 ## it-input | Himpunan dan logika di kolom input

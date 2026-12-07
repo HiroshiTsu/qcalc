@@ -8,6 +8,8 @@
 //        at 360 × 780 the box of the history less the row of the next steps is 250 px or more while typing (was 151)
 //   CA05 typing still works with the field out of sight: keys type into it, the answer follows, a tap on the notation moves the caret
 //   CA06 320 × 640, 411 × 891, 780 × 360, text 200 %, German, dark: nothing wider than the screen, the keys still, no page errors
+//   CA07 (found with the photos of the manual) after = the line kept is let go with the field emptied (🕘 opened): the row of the next
+//        steps is there (it stayed away until something was typed)
 // Usage: node test-calcarea200.js <url>
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -62,6 +64,14 @@ const C = counter(), check = C.check;
   if (tap) { await H.page.mouse.click(tap[0], tap[1]); await sleep(500); }
   const pos = await H.page.evaluate(() => document.getElementById('expr').selectionStart);
   check('CA05', 'typing with the field out of sight: keys type, the answer follows, a tap on the notation moves the caret', h.same && /2\s*\+\s*3\s*[×*]\s*4/.test(v1) && /= 14/.test(h.pre) && pos === 1, [h, v1, tap, pos]);
+  await H.ctx.close();
+  // CA07
+  H = await page0();
+  await H.typ('12345/7'); await H.eq(); await H.typ('2+3'); await H.eq();
+  const i1 = await H.m();
+  await H.page.evaluate(() => document.getElementById('btn-hist').click()); await sleep(900);
+  const i2 = await H.m(), i2e = await H.page.evaluate(() => [document.getElementById('expr').value, document.body.classList.contains('typing-next')]);
+  check('CA07', 'after =, the field emptied as 🕘 opens: the next steps still there', i1.steps && i2.steps && i2e[0] === '' && !i2e[1], [i1.steps, i2.steps, i2e]);
   await H.ctx.close();
   const res = [];
   for (const o of [{ w: 320, h: 640 }, { w: 411, h: 891 }, { w: 780, h: 360 }, { big: true }, { lang: 'de' }, { dark: true }, { w: 320, h: 640, lang: 'de', big: true }]) {

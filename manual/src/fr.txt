@@ -36,6 +36,8 @@ QCalc 2.0 ajoute les mathématiques de l’informatique, les fichiers de CAO et 
 - **Plans et modèles CAO** (QCalc Pro, essai gratuit une fois) : fichiers DXF, SVG, STL, OBJ, PLY, STEP et IGES ouverts, coupés et mesurés : distances, diamètres de trous, aires, volume et poids ([Plans et modèles CAO](#cad)).
 - **Mesure AR** (gratuite pour l’instant) : la distance entre 2 points, une hauteur, la surface d’un sol et une boîte avec son volume et son poids, mesurés avec la caméra sur les téléphones compatibles ARCore ([Mesure AR](#ar)).
 - **Règle et rapporteur à l’écran**, réglés une fois avec une pièce, et **mesure sur les graphiques** en 2D et 3D ([Règle](#ruler), [Mesure sur les graphiques](#graph-measure)).
+- **Plus de place pendant la saisie** : pendant la saisie du calcul suivant, la rangée de boutons sous la dernière réponse est rangée et la réponse sous le champ ne prend que les lignes qu’il lui faut ; on voit ainsi plus d’historique (sur un écran de 360 × 780, 259 px de réponses au lieu de 151). Dans `5 km in m`, « in » est lu comme le pouce ; une ligne sous la réponse le dit et propose `5 km to m` à toucher ([Saisir un calcul](#typing)).
+- **Plus dans les outils d’informatique** : la table de trace du pseudo-langage de l’examen FE, les jeux à deux joueurs avec leurs équilibres de Nash, les expressions régulières comme les écrivent les programmes (\b, assertions avant et arrière, références arrière, (?i)), plus de signes de logique, les ensembles donnés par une règle ({x ∈ A | …}), tous les chemins critiques de PERT et les courbes de Bézier en 3D ([Informatique](#it)).
 - **Corrigé** : le raisonnement d’un produit de trois sommes ou plus pouvait bloquer le démarrage ; la pile RPN garde la bonne ligne après l’effacement de l’historique ; une ligne sans forme exacte réutilisée avec d’autres chiffres n’affiche que ses chiffres justes ; Copier en LaTeX écrit les fonctions en mathématiques ; la table de valeurs signale une ligne trop longue à calculer ; les opérations sur les bits avec des nombres non entiers sont refusées avec un message ; avec la virgule décimale, 1.000,5 se lit mille et demi.
 - **Ce mode d’emploi** existe maintenant aussi en Italiano, Português (Brasil) et Bahasa Indonesia, et le « ? » de chaque nouvel outil ouvre sa section.
 
@@ -188,6 +190,8 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Les unités et les devises s'écrivent par leur nom (`5 km`, `100 USD`). Pour convertir, utilisez « to » (`5 km to mi`).
 :step: Appuyez sur [[!=]] pour calculer.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
+:tip: « in » entre une valeur et une unité est le pouce, comme le lit le moteur : `5 km in m` vaut 5 km × 1 in × 1 m = 127 m³. Une ligne sous la réponse le dit et propose `5 km to m` ; une touche le met dans le champ. Pour convertir, écrivez « to ».
+:tip: Un opérateur en trop, comme dans `2+*3`, est ignoré et signalé sous la réponse (calculé comme 2 + 3) ; la ligne de l’historique garde une marque.
 :tip: ÷ × + et autres dans un champ vide continuent à partir du dernier résultat, « ans ».
 :tip: Une colonne ou un tableau copié dans un tableur (Excel, Google Sheets), deux valeurs ou plus sur des lignes ou séparées par des tabulations, collé dans le champ de saisie demande quoi en faire : les additionner avec +, les mettre en lignes dans les notes de calcul, en faire les données des statistiques ou une matrice (à partir de deux colonnes). Les cellules de mots seuls (titres) sont laissées de côté. Une seule ligne se colle comme avant.
 :tip: [[Make them lines of the history (worked out one by one)]] prend une expression de chaque ligne et les calcule depuis le haut comme si chacune était tapée puis [[!=]] appuyé, en les ajoutant à l’historique (depuis [[Copy as a table]] de QCalc, la colonne des expressions). Les lignes qui ne peuvent pas être calculées sont laissées de côté et indiquées ; [[⤶ Undo]] retire toutes les lignes ajoutées.
@@ -207,6 +211,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :pro: Jusqu'à 1000 chiffres, c'est gratuit. Au-delà de 1000, jusqu'à 200000 chiffres, c'est une fonction de QCalc Pro.
 :tip: Un résultat très long défile dans l'historique pour lire tous les chiffres ; le copier copie tous les chiffres, sans séparateurs de milliers.
 :step: Sous la dernière réponse, des boutons pour ce qu’on fait souvent ensuite (6 au plus) : pour une expression en x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]] ; pour un nombre [[Details]], [[As a fraction]], [[Scientific]] (un entier : [[Prime factors]], [[In hex]]) ; pour de l’argent [[Split the bill]], [[Price: discount and tax]], [[Convert…]] (ils s’ouvrent avec le montant) ; avec une unité [[Convert…]] (la conversion s’ouvre avec la valeur et l’unité) ; pour une matrice [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. Le calcul d’un bouton devient une nouvelle ligne de l’historique.
+:tip: Pendant la saisie du calcul suivant, la rangée de boutons est rangée pour qu’on voie plus d’historique ; elle revient quand le champ est vidé, et juste après [[!=]] elle reste.
 :step: [[Details]] (ou ⋯ → [[Details]]) montre ensemble les autres formes de la réponse : pour un nombre la valeur exacte, le décimal, la fraction, la fraction mixte et la notation scientifique (un entier en bases 2, 8 et 16 et ses facteurs premiers ; avec une unité, d’autres unités) ; pour une expression en x un petit graphique, les zéros, la dérivée, l’intégrale, la série de Taylor et la forme factorisée. Touchez une ligne pour [[Put the expression in the field]], [[Keep it in the history]] ou [[Copy result]].
 :tip: Sans ces boutons : [[Settings]] → [[Suggest the next steps under the newest answer]] désactivé.
 :tip: Une expression ou un résultat long revient à la ligne au bord droit (la notation mathématique aussi, à son + − × ÷ = le plus extérieur, jamais dans une fraction, une racine ou des parenthèses). Une matrice n’est pas coupée : elle rapetisse ou défile de côté avec un doigt (un bord estompé montre qu’il y a une suite). Avec [[Wrap]] dans les réglages, les lignes peuvent plutôt revenir à la ligne après un nombre de caractères, comptés en chiffres (elles peuvent dépasser l’écran et défilent de côté ; un texte plus grand garde ce nombre), ou ne jamais revenir à la ligne et défiler de côté. Pour le lire en entier et en grand, touchez ⤢ au-dessus du champ de saisie, ⤢ à gauche d’une ligne de deux lignes ou plus ou qui dépasse le bord, ou [[View whole]] dans le ⋯ d’une ligne : il remplit l’écran (deux doigts l’agrandissent ou le réduisent, un doigt le fait défiler, Retour le ferme). Là, [[Edit expression]] le modifie en grandes lettres, avec son résultat juste dessous ; [[Done]] le met dans la ligne et la recalcule (ou le remet dans le champ de saisie, s’il a été ouvert de là) ; [[Cancel]] ou Retour laisse tout comme avant.
@@ -344,6 +349,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :tip: La case où est le curseur (un numérateur, un dénominateur, un exposant, ce qui est sous une racine) est encadrée en pointillés. ◀ ▶ vont à la place suivante de l'expression du haut (les parenthèses et la « / » d'une fraction sont franchies d'un coup). Toucher l'expression du haut y met aussi le curseur.
 :tip: ⌫ ne casse ni fraction ni puissance : au début d'une case, il va à la place d'avant, et une fraction ou une puissance dont toutes les cases sont vides s'efface en entier.
 :tip: Avec l'affichage naturel, a=b de la rangée du haut devient la touche de fraction (□/□) ; les autres touches (x , → ans ⌨ ◀ ▶) restent à leur place. Tapez a=b avec le clavier du téléphone (⌨), ou désactivez l'affichage naturel pour cela.
+:tip: Le champ sous le dessin est masqué quand il dit la même chose (ni fraction, ni puissance, ni racine, tout visible), et la réponse vient juste sous le dessin. Un dessin plus large que sa place montre « … » du côté où il est coupé.
 :mistake: Une case □ restée vide ne se calcule pas. [[!=]] sélectionne la case restante.
 
 ## programmer | Touches pour programmeurs (bits)
@@ -956,11 +962,13 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :example: U = {1..10}, A = {1, 2, 3, 4, 5}, B = {2, 4, 6, 8}, C = {3, 6, 9} : `(A ∪ B) ∩ C` = {3, 6} (2 éléments).
 :tip: Un intervalle s’écrit {1..10}, une suite {2, 4, …, 20}. Touchez un élément ou une région : il s’allume dans la réponse et dans le dessin, avec son appartenance.
 :tip: Exemple du travail : les clients de deux campagnes, `A ∩ B` (les deux) et `A Δ B` (une seule), comptés avec |…|.
+:tip: Un ensemble peut être donné par une règle : `{x ∈ A | x mod 2 = 0}`, `{x | x ∈ U, x > 3}`. ⊂ est un sous-ensemble strict (⊊), ⊆ un sous-ensemble ; Ā (un trait sur le nom) est le complément, comme Aᶜ. Les lettres et chiffres pleine chasse sont lus comme les normaux.
 :mistake: Sans U, le complémentaire est pris dans l’union des ensembles écrits. Écrivez U = … quand l’ensemble total est plus grand.
 
 ## logic | Logique et tables de vérité
 :what: La table de vérité avec les colonnes intermédiaires, tautologies et contradictions, raisonnements (prémisses ⊢ conclusion), et la réciproque, l’inverse et la contraposée.
 :step: Ouvrez [[Logic and truth tables]] et écrivez une expression avec ¬ ∧ ∨ ⊕ → ↔ (ou `not`, `and`, `or`).
+:tip: D’autres signes sont lus : ⊼ (NAND), ⊽ (NOR), ⊻ et ≢ (XOR), ← et ⇐ (p ← q est q → p), ↛ et ↚ (non-implication), ⊤ et ⊥ (vrai et faux). a → b → c est a → (b → c), et a ↑ b ↑ c est (a ↑ b) ↑ c ; la lecture est indiquée sous la réponse. Jusqu’à 8 variables.
 :step: Lisez la table de vérité : 1 vrai, 0 faux ; les lignes où elle est vraie sont marquées.
 :step: Pour un raisonnement, écrivez les prémisses, puis ⊢ et la conclusion : `p → q, ¬q ⊢ ¬p`.
 :example: `((p → q) ∧ (q → r)) → (p → r)` est vraie sur les 8 lignes : une tautologie.
@@ -973,11 +981,13 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Lisez la plus petite forme ; chaque cadre du tableau est l’un de ses termes.
 :example: `Σm(0, 2, 5, 7, 8, 10, 13, 15)` de A, B, C, D → `(¬B ∧ ¬D) ∨ (B ∧ D)` (2 termes, 4 lettres), vérifié sur chaque ligne.
 :tip: Touchez un terme ou une case : le cadre, le terme et ses mintermes s’allument ensemble.
+:tip: Les maxtermes s’écrivent ΠM(0, 3, 5, 6), ou M(0, 3, 5, 6) avec un M majuscule ; un m minuscule désigne les mintermes.
 :mistake: Les lignes et colonnes d’un tableau de Karnaugh sont en code de Gray (00, 01, 11, 10), pas dans l’ordre de comptage.
 
 ## automata | Automates finis (AFD, AFN)
 :what: A = ⟨K, Σ, δ, q₀, F⟩ à partir de ses transitions : le diagramme d’états, la table de transitions, un mot lu symbole par symbole, un contrôle de la spécification et des tests qui passent par chaque transition.
 :step: Ouvrez [[Finite automata (DFA, NFA)]] et écrivez les transitions, une par ligne : `q0 1 q1` (avec `start q0` et `accept q1`).
+:tip: Les transitions peuvent aussi s’écrire `q0 a,b q1` (a ou b), `q0 -a-> q1` ou `(q0, a) → q1` ; → devant un état en fait l’état initial, * devant ou derrière un état acceptant. Un tableau convient aussi : les symboles sur la première ligne (`state a b`), puis une ligne par état.
 :step: Saisissez un mot (les symboles peuvent être des mots séparés par des espaces) et touchez ▶, ou avancez avec ◀ ▶.
 :step: Lisez Accepté ou Refusé, et la table des étapes.
 :example: L’exemple « nombre de 1 multiple de 3 » accepte 1011 (trois 1) : a → b → b → c → a, accepté.
@@ -988,11 +998,11 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 
 ## regex | Expressions régulières
 :what: Teste une expression régulière sur des chaînes, la lit partie par partie, cherche et remplace, et la convertit en AFN (Thompson), en AFD (sous-ensembles), en AFD minimal et inversement.
-:step: Ouvrez [[Regular expressions: test, read and convert]] et écrivez l’expression : | * + ? ( ) [ ] \d . { } sont compris.
+:step: Ouvrez [[Regular expressions: test, read and convert]] et écrivez l’expression comme l’écrivent les programmes : [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, assertions avant et arrière (?= ) (?! ) (?<= ) (?<! ), références arrière \1 \k<name>, (?> ) et a++. Les signes de l’examen | * + ? ( ) ε sont lus aussi.
 :step: Choisissez « La chaîne entière » ou « Chercher dans la chaîne », et saisissez les chaînes à essayer, une par ligne.
 :step: Chaque ligne montre ✓ ou ✗ avec ses parties en couleurs ; « Comment elle se lit » explique chaque partie.
 :example: Exemple du travail « Numéro de téléphone » : `0\d{1,4}-\d{1,4}-\d{4}` correspond à 03-1234-5678, 090-1234-5678 et 0120-12-3456, pas à 03-1234-567 ni à 3-1234-5678 (3 lignes sur 5).
-:tip: La même expression est écrite pour JavaScript, Python, Java et grep. Toucher une ligne l’exécute sur l’automate.
+:tip: Les assertions avant et arrière, les références arrière et (?> ) sont testées par le RegExp du navigateur (arrêt après 2 secondes) ; elles n’ont pas d’automate fini, et le schéma dit pourquoi il n’est pas dessiné. La même expression est écrite pour JavaScript, Python, Java et grep (grep -P s’il lui faut des assertions). Toucher une ligne la fait passer dans l’automate.
 :mistake: Ce qui n’est pas pris en charge est signalé (« … n’est pas pris en charge ») ; ce n’est jamais lu avec un autre sens. Une espace est un caractère à trouver.
 
 ## machines | Machines séquentielles (Mealy, Moore)
@@ -1024,6 +1034,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Choisissez la date de début, les jours ouvrés et les jours fériés.
 :example: Le petit projet (spec 3, design 5, build 8, test_plan 2, test 4, manual 3, release 1 jours) dure 21 jours ouvrés ; le chemin critique est spec → design → build → test → release. Commencé le lundi 7 décembre 2026, du lundi au vendredi, il finit le lundi 4 janvier 2027.
 :tip: Trois durées pour une tâche (optimiste, la plus probable, pessimiste) donnent sa durée attendue et la probabilité de finir avant une date.
+:tip: Quand deux chemins ou plus sont critiques, tous sont listés et dessinés en rouge, chacun avec son σ tiré des estimations à trois points.
 :mistake: Une tâche du chemin critique n’a pas de marge : un jour de retard là retarde tout le projet d’un jour.
 
 ## pda | Automates à pile
@@ -1051,6 +1062,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :what: ∀ et ∃ sur un domaine, portes, un circuit dessiné à partir d’une expression, additionneurs et bascules.
 :step: Ouvrez [[Predicate logic and logic circuits]] et choisissez un mode.
 :example: ∀x (x² ≥ x) sur {1..10} est vrai ; 1011 + 0110 dans l’additionneur donne 10001 (= 17).
+:tip: a | b (a divise b) signifie b = a × k pour un entier k : 0 | 0 est vrai, et x | 0 aussi pour tout x. Quand 0 est un diviseur, une ligne sous la réponse le dit.
 :mistake: ∀x ∃y et ∃y ∀x sont différents : l’ordre des quantificateurs compte.
 
 ## coding | Théorie de l’information et codes
@@ -1063,6 +1075,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :what: De l’infixe à la notation polonaise inverse (RPN) et polonaise avec la pile, arbres syntaxiques et leurs parcours, dérivations BNF et tests d’expressions régulières.
 :step: Ouvrez [[Formal languages and syntax]] et choisissez un mode.
 :example: (A + B) × (C − D) en RPN est A B + C D − ×.
+:tip: Les fonctions passent aussi en RPN : f(x, y) + 1 donne x y f 1 +, et max(a, b) × c donne a b max c ×.
 :mistake: ^ s’associe par la droite : 2 ^ 3 ^ 2 est 2 ^ (3 ^ 2).
 
 ## algo | Algorithmes et structures de données
@@ -1070,6 +1083,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Ouvrez [[Algorithms and data structures]] et choisissez un mode.
 :example: 5 3 8 1 9 2 7 4 6 triés par le tri à bulles : 30 comparaisons et 17 échanges ; 42 trouvé à la place 7 en 4 regards par recherche dichotomique.
 :tip: « O( ) et temps » montre combien de temps prend n = 1000 dans chaque ordre à 10⁹ pas par seconde.
+:tip: Le mode [[Pseudo-language trace (FE)]] exécute un programme dans le pseudo-langage de l’examen FE du Japon (partie B) et fait sa table de trace : une ligne par pas avec la ligne du programme, ce qu’elle a donné et les valeurs après ; toucher une ligne surligne sa ligne de programme. L’exemple gcd(84, 36) renvoie 12 en 12 pas.
 
 ## prob-more | Probabilités et statistique (plus)
 :what: Bayes, espérances, chaînes de Markov, tests z et t, tests du χ², corrélation, lissage, cartes de contrôle x̄-R, courbes OC et Monte-Carlo.
@@ -1093,6 +1107,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Ouvrez [[OR, projects and accounting]] et choisissez un mode.
 :example: Ventes 5000, coûts variables 3000, coûts fixes 1500 : seuil de rentabilité 3750 ; max 3x + 2y avec x + y ≤ 4, x + 3y ≤ 6, 2x + y ≤ 7 : 11 en x = 3, y = 1.
 :tip: L’estimation à trois points, l’EVM, l’amortissement et les points de fonction sont dessinés : faites glisser l’échéance sur la courbe normale pour voir la probabilité changer.
+:tip: [[Two-player games (non-zero-sum)]] trouve les meilleures réponses, les équilibres de Nash, les stratégies dominantes et les cases Pareto-optimales, et pour 2 × 2 l’équilibre mixte. Dans le dilemme du prisonnier, les deux avouent (−2, −2), ce qui n’est pas Pareto-optimal. Dans les jeux à somme nulle, les coups dominés sont retirés pas à pas.
 :mistake: L’amortissement suit les formules générales linéaire et dégressive ; les règles fiscales d’un pays ne sont pas intégrées.
 
 ## ntheory | Théorie des nombres et cryptographie
@@ -1112,7 +1127,8 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Ouvrez [[Practical IT calculations]] et choisissez un mode.
 :example: 10.20.0.0/22 découpé par hôtes (Tokyo 400, Osaka 200, Lab 50, une liaison WAN 2) : 4 sous-réseaux utilisant 836 adresses ; une disponibilité de 99,95 % représente 4 h 22 min 48 s d’indisponibilité par an.
 :tip: Plusieurs lignes peuvent être saisies à la fois (adresses, heures, textes), et les tableaux copiés ou enregistrés.
-:mistake: Shift_JIS a plusieurs variantes ; les octets affichés sont ceux de l’encodeur WHATWG utilisé par les navigateurs.
+:tip: Les adresses IPv6 peuvent s’écrire comme dans les URL : `[2001:db8::1]:8080` (le port est affiché). Un fuseau horaire écrit en abréviation (EST, JST, IST, CST) est lu comme un décalage fixe, et une ligne dit comment : EST comme −05:00 sans heure d’été (America/New_York pour l’est des États-Unis) ; IST et CST désignent des fuseaux différents selon les pays.
+:mistake: Shift_JIS est celui de Windows (CP932) : 〜 (U+301C, le tiret ondulé des téléphones et des Mac), −, ‖, —, ¢, £ et ¬ sont écrits avec les codes qu’utilise Windows (〜 en 81 60), et la réponse dit ce que Windows relit.
 
 ## testd | Conception de tests
 :what: Classes d’équivalence et valeurs limites, tables de décision (règles manquantes et contradictoires), tests par paires et couverture d’une décision (MC/DC).
@@ -1130,6 +1146,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :what: Transformations 2D et 3D en coordonnées homogènes, vecteurs, points et droites, lerp, courbes de Bézier et quaternions.
 :step: Ouvrez [[Graphics and games]] et choisissez un mode.
 :example: Translater de (2, 1), puis tourner de 90° : (0, 0) va en (−1, 2) ; l’angle entre (1, 2, 3) et (4, 5, 6) est ≈ 12,93°.
+:tip: Les courbes de Bézier peuvent être en 3D (x y z, dessinées en vue oblique) avec jusqu’à 10 points ; [[Quaternion]] va aussi de q à q2 (slerp) avec une ligne par t ; les couleurs se mélangent aussi en lumière linéaire.
 :mistake: L’ordre des opérations compte : tourner puis translater n’est pas translater puis tourner.
 
 ## it-input | Ensembles et logique dans le champ de saisie
