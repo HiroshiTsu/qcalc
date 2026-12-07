@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-07: the card of 2.0) more of the history in sight while typing, and the note on “in”
+    "More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap": "식을 입력하는 동안에도 계산 기록이 더 많이 보입니다. ‘5 km in m’의 in을 인치로 읽으면 알려 주고, 한 번 탭으로 ‘to’ 환산",
     // 2.0.0: the tools of IT (texts; the same words in "categories" are the unit categories)
     "Frequency": "주파수",
     "Ratio": "비율",

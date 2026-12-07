@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-07: the card of 2.0) more of the history in sight while typing, and the note on “in”
+    "More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap": "輸入算式時也能看到更多計算歷史紀錄；「5 km in m」的 in 被當作英寸時會提示，一點即可改用「to」換算",
     // 2.0.0: the tools of IT (texts; the same words in "categories" are the unit categories)
     "Frequency": "頻率",
     "Ratio": "比率",

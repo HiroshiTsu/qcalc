@@ -1,6 +1,8 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-07: the card of 2.0) more of the history in sight while typing, and the note on “in”
+    "More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap": "Beim Tippen mehr vom Rechenverlauf im Blick; bei „5 km in m“ (in = Zoll) ein Hinweis und die Umrechnung mit „to“ per Tipp",
     // 2.0.0: the tools of IT (texts; the same words in "categories" are the unit categories)
     "Frequency": "Frequenz",
     "Ratio": "Verhältnis",

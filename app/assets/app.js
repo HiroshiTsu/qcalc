@@ -23567,6 +23567,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['🪜', tr('More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures',
       '途中式が増えました（分数・多項式・積分）。x の式の答えの下に値の表、LaTeX でコピー、答えを画像で共有'),
       async () => { setExpr('integrate(sin(3x + 1))'); focusExpr(); await commit(); const h = history[history.length - 1]; if (h && /^integrate\(/.test(h.expr)) openSteps(h); }],
+    // ((2.0.0, the review of 12-07) the room of the history while typing, and the note on "in" (inchNote): Try it puts "5 km in m" into the
+    // field, where the note and its "5 km to m" come under the answer)
+    ['📜', tr('More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap',
+      '式を打っている間も履歴が多く見えます。「5 km in m」の in をインチと読んだときは知らせ、1 タップで「to」の換算に'),
+      () => { if (kept) releaseKept('clear'); setExpr('5 km in m'); focusExpr(); }],
     ['⌗', tr('Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)',
       'プログラマー向けのキー（無料）：AND・OR・XOR・NOT・シフトを 16・10・8・2 進で。RPN（QCalc Pro）も'), () => openProgKeys()],
     ['🌐', tr('Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages',

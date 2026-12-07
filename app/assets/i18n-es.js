@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (2.0.0, the review of 12-07: the card of 2.0) more of the history in sight while typing, and the note on “in”
+    "More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap": "Más historial a la vista mientras escribe; con «5 km in m» (in = pulgada), un aviso y la conversión con «to» en un toque",
     // 2.0.0: the tools of IT (texts; the same words in "categories" are the unit categories)
     "Frequency": "Frecuencia",
     "Ratio": "Razón",

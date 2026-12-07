@@ -1,7 +1,8 @@
 // QCalc 2.0.0 (group 6): the card of what is new in 2.0, for those who used 1.21.1 or earlier. 1.22.0 went to no one, so the card has
 // the new things of 2.0 and the main ones of 1.22; in place of the card of 1.22 and its test (test-news122.js)
-//   NW01 one who used 1.21.1 (a history, the card of 1.21 seen): the card of 2.0 with 7 rows (IT and computing, CAD, AR measuring, the
-//        ruler, the steps and the table of values, the programmer keys and RPN, the languages), each with its button, and the link (2.0)
+//   NW01 one who used 1.21.1 (a history, the card of 1.21 seen): the card of 2.0 with 8 rows (IT and computing, CAD, AR measuring, the
+//        ruler, the steps and the table of values, the history while typing and "in", the programmer keys and RPN, the languages), each with
+//        its button, and the link (2.0)
 //   NW02 Try (IT): the index of IT math opens
 //   NW03 How to use (CAD): the manual at its section "cad", and the free trial of the CAD tool is not spent
 //   NW04 Try (AR measuring): the tool opens (the page of the tool, not the camera)
@@ -12,7 +13,9 @@
 //   NW09 the card comes once: not after the page is opened again; a phone that saw the card of 1.22 (a test phone) gets the card of 2.0
 //   NW10 the link: the manual at "New in 2.0"
 //   NW11 a new user (no history, no settings): no card
-//   NW12 German, Italian and Indonesian at 360 px: the card does not stick out, its buttons are 48 dp high and not cut, 7 rows
+//   NW12 German, Italian and Indonesian at 360 px: the card does not stick out, its buttons are 48 dp high and not cut, 8 rows
+//   NW13 (the review of 12-07) Try (the history while typing): "5 km in m" in the field, the note on "in" under the answer with "5 km to m",
+//        and a tap on it puts "5 km to m" into the field (5,000 m)
 //   NW--  no page errors
 // Usage: node test-news200.js [base url] [ja|en]
 const { chromium } = require('playwright');
@@ -54,11 +57,11 @@ async function open(browser, opts) {
   const browser = await chromium.launch();
   let P = await open(browser, {});
   const c1 = await P.card();
-  check('NW01', 'the card of 2.0: 7 rows (IT, CAD, AR, ruler, steps and table of values, programmer keys and RPN, languages) with their buttons, the link to the manual of 2.0',
-    !!c1 && c1.rows.length === 7 && c1.rows.every((r) => r[2]) && /2\.0/.test(c1.more) && c1.rows.map((r) => r[0]).join(' ') === '💻 🗂 📷 📏 🪜 ⌗ 🌐'
+  check('NW01', 'the card of 2.0: 8 rows (IT, CAD, AR, ruler, steps and table of values, the history while typing and in, programmer keys and RPN, languages) with their buttons, the link to the manual of 2.0',
+    !!c1 && c1.rows.length === 8 && c1.rows.every((r) => r[2]) && /2\.0/.test(c1.more) && c1.rows.map((r) => r[0]).join(' ') === '💻 🗂 📷 📏 🪜 📜 ⌗ 🌐'
       && /(IT|情報)/.test(c1.rows[0][1]) && /CAD/.test(c1.rows[1][1]) && /STEP/.test(c1.rows[1][1]) && /AR/.test(c1.rows[2][1]) && /(定規|ruler)/i.test(c1.rows[3][1])
-      && /(途中式|steps)/i.test(c1.rows[4][1]) && /(値の表|table of values)/i.test(c1.rows[4][1]) && /RPN/.test(c1.rows[5][1]) && /(Italiano|イタリア語)/.test(c1.rows[6][1])
-      && /(使い方|How to use)/.test(c1.btns[1]) && /(言語|Language)/.test(c1.btns[6]), c1);
+      && /(途中式|steps)/i.test(c1.rows[4][1]) && /(値の表|table of values)/i.test(c1.rows[4][1]) && /(履歴|history)/i.test(c1.rows[5][1]) && /in m/.test(c1.rows[5][1]) && /RPN/.test(c1.rows[6][1]) && /(Italiano|イタリア語)/.test(c1.rows[7][1])
+      && /(使い方|How to use)/.test(c1.btns[1]) && /(言語|Language)/.test(c1.btns[7]), c1);
   // NW02 IT
   await P.tryRow(0); await sleep(2500);
   const s2 = await P.top();
@@ -93,13 +96,13 @@ async function open(browser, opts) {
   await P.ctx.close();
   // NW07 programmer keys
   P = await open(browser, {});
-  await P.tryRow(5); await sleep(1200);
+  await P.tryRow(6); await sleep(1200);
   const s7 = await P.page.evaluate(() => ({ on: JSON.parse(localStorage.getItem('qalc.settings') || '{}').prog_keys, band: !!document.querySelector('#progbar:not([hidden])'), keys: Array.from(document.querySelectorAll('#grid .key')).slice(0, 4).map((k) => k.textContent.trim()), panels: document.querySelectorAll('.panel.open').length }));
   check('NW07', 'Try (programmer keys): the Bits page on and in sight', s7.on === true && s7.band && s7.keys.join(' ') === 'AND OR XOR NOT' && s7.panels === 0, s7);
   await P.ctx.close();
   // NW08 the language
   P = await open(browser, {});
-  await P.tryRow(6); await sleep(1500);
+  await P.tryRow(7); await sleep(1500);
   const l8 = await P.lit();
   check('NW08', 'Language: the settings at the row of the language', !!l8 && /(言語|Language)/.test(l8.text) && l8.inView, l8);
   await P.ctx.close();
@@ -110,7 +113,7 @@ async function open(browser, opts) {
   await P.ctx.close();
   P = await open(browser, { seen: '1.22' });
   const c9 = await P.card();
-  check('NW09', 'the card comes once; after the card of 1.22 the card of 2.0 comes', once && seen === '"2.0"' && !!c9 && c9.rows.length === 7, [once, seen, !!c9]);
+  check('NW09', 'the card comes once; after the card of 1.22 the card of 2.0 comes', once && seen === '"2.0"' && !!c9 && c9.rows.length === 8, [once, seen, !!c9]);
   await P.ctx.close();
   // NW10 the link
   P = await open(browser, {});
@@ -129,7 +132,18 @@ async function open(browser, opts) {
     s12.push(await P.page.evaluate(() => { const c = document.querySelector('#history .news-card'); if (!c) return null; const r = c.getBoundingClientRect(); const bad = Array.from(c.querySelectorAll('button')).filter((b) => { const q = b.getBoundingClientRect(); return q.right > 360.5 || (b.classList.contains('news-try') && q.height < 47.5) || b.scrollWidth > b.clientWidth + 1; }).map((b) => b.textContent); return { right: Math.round(r.right), sw: document.documentElement.scrollWidth, bad, rows: c.querySelectorAll('.news-row').length, first: (c.querySelector('.news-row .news-x-t') || {}).textContent || '' }; }));
     await P.ctx.close();
   }
-  check('NW12', 'German, Italian and Indonesian at 360 px: the card fits, its buttons 48 dp high and not cut, 7 rows', s12.every((s) => !!s && s.right <= 360 && s.sw <= 360 && s.bad.length === 0 && s.rows === 7) && /Informatik/.test(s12[0].first) && /Informatica/.test(s12[1].first) && /komputasi/.test(s12[2].first), s12);
+  check('NW12', 'German, Italian and Indonesian at 360 px: the card fits, its buttons 48 dp high and not cut, 8 rows', s12.every((s) => !!s && s.right <= 360 && s.sw <= 360 && s.bad.length === 0 && s.rows === 8) && /Informatik/.test(s12[0].first) && /Informatica/.test(s12[1].first) && /komputasi/.test(s12[2].first), s12);
+  // NW13 the history while typing and "in"
+  P = await open(browser, {});
+  await P.tryRow(5);
+  await P.page.waitForFunction(() => !!document.querySelector('.msg .inch-fix'), null, { timeout: 30000 }).catch(() => {});
+  const s13 = await P.page.evaluate(() => ({ expr: document.getElementById('expr').value, note: (document.querySelector('.msg .inch-note') || {}).textContent || '', fix: (document.querySelector('.msg .inch-fix') || {}).textContent || '', card: !!document.querySelector('#history .news-card'), panels: document.querySelectorAll('.panel.open').length }));
+  await P.page.evaluate(() => { const b = document.querySelector('.msg .inch-fix'); if (b) { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 3 })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 3 })); b.click(); } });
+  await P.page.waitForFunction(() => /5\s?000|5,000/.test((document.getElementById('preview') || {}).textContent || ''), null, { timeout: 30000 }).catch(() => {});
+  const a13 = await P.page.evaluate(() => ({ expr: document.getElementById('expr').value, preview: (document.getElementById('preview') || {}).textContent || '' }));
+  check('NW13', 'Try (the history while typing): 5 km in m in the field with the note on in and 5 km to m; its tap puts 5 km to m (5,000 m)',
+    s13.expr === '5 km in m' && /(インチ|inch)/.test(s13.note) && s13.fix === '5 km to m' && !s13.card && s13.panels === 0 && a13.expr === '5 km to m' && /5\s?000|5,000/.test(a13.preview), [s13, a13]);
+  await P.ctx.close();
   check('NW--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();
   console.log(passed + ' passed, ' + failed + ' failed');
