@@ -268,14 +268,18 @@
     }
     return SJ;
   }
+  // ((2.0.0, the review of 12-07 16:14, 30) the characters of JIS X 0208 that Windows (CP932) maps to other code points: 〜 (U+301C) is
+  // 81 60 as ～ (U+FF5E) is, and so − ‖ — ¢ £ ¬; either form is written, the JIS one with a note of what Windows reads back)
+  const SJ_JIS = { 0x301c: 0xff5e, 0x2212: 0xff0d, 0x2016: 0x2225, 0x2014: 0x2015, 0xa2: 0xffe0, 0xa3: 0xffe1, 0xac: 0xffe2 };
   function sjis(cp) {
     if (cp <= 0x80) return [cp];
     if (cp === 0xa5) return [0x5c];
     if (cp === 0x203e) return [0x7e];
     if (cp >= 0xff61 && cp <= 0xff9f) return [cp - 0xff61 + 0xa1];
-    if (cp === 0x2212) cp = 0xff0d;
+    if (SJ_JIS[cp]) cp = SJ_JIS[cp];
     return sjMap().get(String.fromCodePoint(cp)) || null;
   }
+  const SJ_NAME = () => T('Shift_JIS (CP932 of Windows)', 'Shift_JIS（Windows の CP932）');
   const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
   // a character shown: control characters and spaces by their names
   const CTRL = { 0: 'NUL', 9: 'TAB', 10: 'LF', 13: 'CR', 27: 'ESC', 32: 'SP', 127: 'DEL', 160: 'NBSP', 0x200b: 'ZWSP', 0x200d: 'ZWJ', 0xfeff: 'BOM', 0x3000: 'IDSP' };
@@ -777,15 +781,18 @@
           return [String(i + 1), chShow(cp), 'U+' + cp.toString(16).toUpperCase().padStart(4, '0'), b8, u16, sj ? sj.map(hex2).join(' ') : '—'];
         });
         const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(t)).length : null;
-        const head = ['#', T('Character', '文字'), T('Code point', 'コードポイント'), 'UTF-8', 'UTF-16', 'Shift_JIS'];
+        const head = ['#', T('Character', '文字'), T('Code point', 'コードポイント'), 'UTF-8', 'UTF-16', SJ_NAME()];
+        // ((30) the JIS forms written, and what Windows reads back)
+        const U = (c) => 'U+' + c.toString(16).toUpperCase().padStart(4, '0');
+        const splits = Array.from(new Set(cps.filter((c) => SJ_JIS[c]))).map((c) => TF('{0} ({1}) is written {2}: Windows reads it back as {3} ({4}).', '{0}（{1}）は {2} にしました。Windows では {3}（{4}）として読まれます。', String.fromCodePoint(c), U(c), sjis(c).map(hex2).join(' '), String.fromCodePoint(SJ_JIS[c]), U(SJ_JIS[c])));
         const sum = [[T('Characters as seen', '見た目の文字数'), seg === null ? '—' : G(seg)], [T('Code points', 'コードポイント数'), G(cps.length)], [T('UTF-16 units (length in JavaScript, Java)', 'UTF-16 の単位（JavaScript・Java の length）'), G(t.length)],
-          ['UTF-8', TF('{0} bytes', '{0} バイト', G(u8.length))], ['Shift_JIS', sjBad ? TF('{0} characters not in Shift_JIS', 'Shift_JIS にない文字 {0} 個', sjBad) : TF('{0} bytes', '{0} バイト', G(sjLen))],
+          ['UTF-8', TF('{0} bytes', '{0} バイト', G(u8.length))], [SJ_NAME(), sjBad ? TF('{0} characters not in Shift_JIS', 'Shift_JIS にない文字 {0} 個', sjBad) : TF('{0} bytes', '{0} バイト', G(sjLen))],
           ['Base64', H.clipT(b64(u8), 200)], [T('URL encoded', 'URL エンコード'), H.clipT(encodeURIComponent(t), 200)]];
         const steps = rows.slice(0, 6).map((r) => r[1] + ' ' + r[2] + ' → UTF-8 ' + r[3] + ', UTF-16 ' + r[4] + (r[5] !== '—' ? ', Shift_JIS ' + r[5] : ''));
         if (cps.some((cp) => cp > 0xffff)) { const cp = cps.find((x) => x > 0xffff), v20 = cp - 0x10000; steps.push(TF('Above U+FFFF: {0} − 10000 = {1}; D800 + the upper 10 bits, DC00 + the lower 10 bits', 'U+FFFF より上：{0} − 10000 = {1}、D800 + 上位 10 ビット、DC00 + 下位 10 ビット', cp.toString(16).toUpperCase(), v20.toString(16).toUpperCase())); }
         const dump = el('pre', { class: 'it-code it-dump', tabindex: '0', text: hexDump(u8, 4096) });
         return { ans: TF('{0} characters, {1} bytes in UTF-8', '{0} 文字、UTF-8 で {1} バイト', G(seg === null ? cps.length : seg), G(u8.length)), sub: seg !== null && seg !== cps.length ? TF('({0} code points, {1} UTF-16 units)', '（コードポイント {0} 個、UTF-16 の単位 {1} 個）', G(cps.length), G(t.length)) : '', steps,
-          blocks: [table([T('Quantity', '項目'), T('Value', '値')], sum), table(head, rows.slice(0, 300)), rows.length > 300 ? el('div', { class: 'it-note', text: TF('The first {0} of {1} rows shown (all in the table copy)', '{1} 行のうち最初の {0} 行を表示（表としてコピーにはすべて）', 300, G(rows.length)) }) : '', block(T('UTF-8 bytes (hex dump)', 'UTF-8 のバイト（16 進ダンプ）'), dump)],
+          blocks: [table([T('Quantity', '項目'), T('Value', '値')], sum), ...splits.map((x) => el('div', { class: 'it-note it-read', role: 'note', text: x })), table(head, rows.slice(0, 300)), rows.length > 300 ? el('div', { class: 'it-note', text: TF('The first {0} of {1} rows shown (all in the table copy)', '{1} 行のうち最初の {0} 行を表示（表としてコピーにはすべて）', 300, G(rows.length)) }) : '', block(T('UTF-8 bytes (hex dump)', 'UTF-8 のバイト（16 進ダンプ）'), dump)],
           answer: TF('{0} characters, {1} bytes in UTF-8', '{0} 文字、UTF-8 で {1} バイト', G(seg === null ? cps.length : seg), G(u8.length)) + '; Base64 ' + H.clipT(b64(u8), 80), copy: b64(u8), table: { head, rows, title: T('Text as bytes', '文字とバイト') } };
       } },
     { k: 'dec', label: T('Bytes to text', 'バイトから文字'),
@@ -798,7 +805,7 @@
         const bytes = bytesIn(v.x, v.fmt);
         if (!bytes || !bytes.length) return null;
         if (bytes.length > 100000) throw SetErr('Up to {0} bytes', '{0} バイトまでです', '100,000');
-        const encs = [['utf-8', 'UTF-8'], ['shift_jis', 'Shift_JIS'], ['euc-jp', 'EUC-JP'], ['iso-2022-jp', 'ISO-2022-JP'], ['utf-16be', 'UTF-16BE'], ['utf-16le', 'UTF-16LE'], ['windows-1252', 'Windows-1252 (Latin-1)']];
+        const encs = [['utf-8', 'UTF-8'], ['shift_jis', SJ_NAME()], ['euc-jp', 'EUC-JP'], ['iso-2022-jp', 'ISO-2022-JP'], ['utf-16be', 'UTF-16BE'], ['utf-16le', 'UTF-16LE'], ['windows-1252', 'Windows-1252 (Latin-1)']];
         const rows = [];
         for (const [e, n] of encs) {
           let txt; try { txt = new TextDecoder(e).decode(bytes); } catch (er) { continue; }
