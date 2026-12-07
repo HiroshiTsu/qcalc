@@ -9,6 +9,8 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const { T, TF, el, table, SetErr, clipT } = H;
+  // (a word whose translation elsewhere means another thing: "Step (trace)" first, else "Step")
+  const TC = (ctx, en, ja) => { const k = en + ' (' + ctx + ')', t = T(k, ja); return t === k ? T(en, ja) : t; };
   const LIM = { lines: 200, steps: 3000, rows: 400, depth: 100, arr: 10000, str: 10000 };
   const UNDEF = { undef: true };
   const TYPE = '(?:整数型|実数型|文字型|文字列型|論理型)(?:の配列|の二次元配列|配列の配列)?';
@@ -356,7 +358,7 @@
         const names = [];
         for (const row of r.rows) for (const k of Object.keys(row.vars)) if (!names.includes(k)) names.push(k);
         const many = new Set(r.rows.map((x) => x.fn)).size > 1 || r.rows.some((x) => x.d > 1);
-        const head = [T('Step', 'ステップ'), T('Line', '行')].concat(many ? [T('In', '手続')] : [], [T('Statement', '処理'), T('Result', '結果')], names);
+        const head = [TC('trace', 'Step', 'ステップ'), T('Line', '行')].concat(many ? [TC('trace', 'In', '手続')] : [], [TC('trace', 'Statement', '処理'), T('Result', '結果')], names);
         const prev = new Map();
         const rows = r.rows.map((x) => {
           const key = x.fn + '#' + x.d, was = prev.get(key) || {};

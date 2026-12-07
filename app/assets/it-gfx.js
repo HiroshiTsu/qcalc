@@ -9,6 +9,8 @@
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
   const { T, TF, el, svg, table, SetErr, showN, numIn } = H;
+  // (a word whose translation elsewhere means another thing: "Step (trace)" first, else "Step")
+  const TC = (ctx, en, ja) => { const k = en + ' (' + ctx + ')', t = T(k, ja); return t === k ? T(en, ja) : t; };
   Q._.gfx = Q._.gfx || {};
   const cl = (x) => (Math.abs(x) < 1e-11 ? 0 : Number(x.toPrecision(12)));
   const SA = (x, d) => showN(cl(x), d || 6);
@@ -536,7 +538,7 @@
   const GL = [[0.1488743389816312, 0.2955242247147529], [0.4333953941292472, 0.2692667193099963], [0.6794095682990244, 0.219086362515982], [0.8650633666889845, 0.1494513491505806], [0.9739065285171717, 0.0666713443086881]];
   const arcLen = (cx, cy) => { const dx = deriv(cx), dy = deriv(cy), sp = (t) => Math.hypot(pval(dx, t), pval(dy, t)); let L = 0; const m = 32; for (let k = 0; k < m; k++) { const a0 = k / m, h = 0.5 / m, mid = a0 + h; for (const [x, w] of GL) L += w * h * (sp(mid - h * x) + sp(mid + h * x)); } return L; };
   let bezRefocus = -1;
-  const bezNames = (n) => { const a = ['', T('Linear', '1 次'), T('Quadratic', '2 次'), T('Cubic', '3 次'), T('Quartic', '4 次'), T('Quintic', '5 次')]; return Object.assign(a, { [n]: a[n] || TF('Degree {0}', '{0} 次', n) }); };
+  const bezNames = (n) => { const a = ['', TC('Bézier', 'Linear', '1 次'), T('Quadratic', '2 次'), T('Cubic', '3 次'), T('Quartic', '4 次'), T('Quintic', '5 次')]; return Object.assign(a, { [n]: a[n] || TF('Degree {0}', '{0} 次', n) }); };
   // ((2.0.0) a Bézier curve in 3D: the same values from x, y and z (the length ∫₀¹ |B′(t)| dt with three parts, checked by the engine), drawn
   // in the oblique view of the 3D transforms; its points are changed in the box (they cannot be dragged in a drawing of 3D)
   async function bezier3(v, ctx, P, t) {
