@@ -1553,7 +1553,7 @@ body.hselect .h-no { pointer-events: none; }
 .toolbar { margin-bottom: 6px; }
 .toolbar .key { height: 40px; position: relative; }
 /* (::before: the x key draws its mark with ::after) */
-.toolbar .key::before { content: ""; position: absolute; left: -3px; right: -3px; top: -6px; bottom: -2px; } /* ((2.0.0, 17) 48 px high: more above, where nothing is, than towards the tabs) */
+.toolbar .key::before { content: ""; position: absolute; left: -3px; right: -3px; top: -6px; bottom: -4px; } /* ((2.0.0, 17) 48 px high or more: 6 px above, where nothing is; (found by the full suite f200e, UX01) 4 px below as in 1.22, not 2: there the tabs do not reach, and a finger 3 px under a key touched nothing; where a tab is nearer it takes its own) */
 .ptab { height: 38px; position: relative; }
 .ptab::before { content: ""; position: absolute; left: -1.5px; right: -1.5px; top: -4px; bottom: -6px; } /* ((1.20.0) over the half of the gaps: 45 px tabs, 48 to touch) */
 #expr { min-height: 48px; }
