@@ -3705,7 +3705,9 @@
     if (inch) { if (notes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(inch); msgEl.classList.add('has-inch'); }
     wholeBtn.hidden = false;
     plotBtnEl.hidden = true;
-    updateSuggest(false);
+    // ((2.0.0, 12-08) the line is done: no suggestions for its last word (after "100 USD to EUR" and = the row offered "eurocent");
+    // they come back as soon as something is typed or the caret is put in the field)
+    ++sugSeq; updateArgHint(); showSuggest([]);
     updateNextBox();
     autosize();
   }
