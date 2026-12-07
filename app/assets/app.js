@@ -3368,7 +3368,30 @@
       const notes = warns.map((m) => localMessage(m.text));
       if (r.truncated) notes.push(localMessage(cutMessage(r)));
       if (notes.length) { msgEl.textContent = notes.join(' '); if (!warn) msgEl.className = 'msg note'; }
+      const inch = inchNote(exprEl.value);
+      if (inch) { if (notes.length) msgEl.append(' '); msgEl.append(inch); if (!warn) msgEl.className = 'msg note'; msgEl.classList.add('has-inch'); }
     }
+  }
+  // ((2.0.0, the review of 12-07 14:38, 7) "2.5 km in m": the engine reads "in" as the inch (2.5 km × in × m = 63.5 m³). The answer stays as
+  // it is, with a line under it saying so and the conversion with "to", which one tap puts into the field. The last " in " before a unit
+  // is the one meant: "10 in in cm" → "10 in to cm", "2 ft in in" → "2 ft to in"; "5 in" and "3 in + 2 in" have none
+  function inchHint(expr) {
+    const s = String(expr || '').trim();
+    if (!s || s.length > 200 || !/\sin\s/.test(s) || /\sto\s|→|->/.test(s)) return null;
+    const m = /^(.*\S)\s+in\s+(\S.*)$/.exec(s);
+    if (!m || /[+\-−=,;:()[\]{}<>!?]/.test(m[2]) || !/^[\p{L}°µΩÅ$€£¥][\p{L}\p{Nd}°µΩÅ$€£¥_²³⁻¹/·*^ ]*$/u.test(m[2].trim())) return null;
+    return m[1] + ' to ' + m[2].trim();
+  }
+  function inchNote(expr) {
+    const fix = inchHint(expr);
+    if (!fix) return null;
+    const shown = toDisplay(fix);
+    return el('span', { class: 'inch-note' }, el('span', { text: tr('“in” was worked out as the inch. To convert: ', 'in はインチとして計算しました。換算なら：') }),
+      tapButton({ class: 'chip inch-fix', type: 'button', text: shown, 'aria-label': trf('Put {0} into the field', '{0} を入力欄に入れる', shown) }, () => {
+        if (histEdit) endHistEdit(true);
+        if (kept) releaseKept('clear');
+        setExpr(fix); focusExpr();
+      }));
   }
   // "The middle of this long result is not shown (456,574 digits)", for a result longer than MAX_RESULT
   function cutMessage(r) {
@@ -3608,6 +3631,8 @@
     setTimeout(() => { if (kept && kept.h === h) { fitMatrices(previewEl); keptCut(); } }, 220);
     const notes = (h.msgs || []).filter((m) => m && m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
     if (notes.length) { msgEl.textContent = notes.join(' '); msgEl.className = 'msg'; }
+    const inch = h.expr ? inchNote(h.expr) : null;
+    if (inch) { if (notes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(inch); msgEl.classList.add('has-inch'); }
     wholeBtn.hidden = false;
     plotBtnEl.hidden = true;
     updateSuggest(false);
@@ -5802,6 +5827,7 @@
     if (histFlash.size && histFlash.get(h) > Date.now()) item.classList.add('h-flash');
     if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
     for (const m of h.msgs || []) item.append(el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
+    if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
     // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);
     // the dots are drawn by style.css, so that the text of the line stays the expression and the result
     item.append(el('button', { class: 'h-more', type: 'button', 'aria-label': tr('Menu of this result', 'この結果のメニュー') }));

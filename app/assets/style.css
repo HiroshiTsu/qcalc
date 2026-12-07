@@ -3553,3 +3553,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .ar-notice p { margin: 0 0 4px; }
 .ar-notice .ar-links a { display: inline-block; min-height: 44px; line-height: 44px; }
 .ar-tips { overflow-wrap: anywhere; }
+/* (2.0.0, the review of 12-07 14:38, 7) "in" read as the inch: the line under the answer, and the conversion with "to" as a chip that puts it
+   into the field (48 px to touch with its ::after) */
+.msg.has-inch { max-height: none; overflow: visible; }
+.inch-note .inch-fix { min-height: 26px; padding: 2px 10px; margin: 2px 0 2px 4px; font-size: inherit; vertical-align: middle; color: var(--accent); white-space: normal; overflow-wrap: anywhere; }
+.h-msg .inch-note { color: var(--muted); }
