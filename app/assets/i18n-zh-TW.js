@@ -2,6 +2,13 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.0, 12-08) the Pro line of prac_many: up to 10 lines at once are free (it said one line at a time)
+    "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)": "IT 實務計算一次計算超過 10 個位址、網路或時間（10 行以內免費）",
+    // (2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, and more than 10 lines at once in the practical calculations, are QCalc Pro
+    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro": "資訊科技（免費）：從集合、邏輯、自動機到子網路、等候理論、測試設計共 27 個工具，答案和圖互相連動。實務計算一次超過 10 行為 QCalc Pro",
+    "AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)": "AR 測量：用支援 ARCore 的手機的相機測量距離和高度；地板面積和箱子的體積為 QCalc Pro",
+    "Measure a room or a parcel with the camera: its area, or its size, volume and weight": "用相機測量房間或包裹：地板面積，或箱子的大小、體積和重量",
+    "Work out a whole list of addresses, networks or times at once": "一次計算整份位址、網路或時間的清單",
     // (2.0.0, the review of 12-07: the card of 2.0) more of the history in sight while typing, and the note on “in”
     "More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap": "輸入算式時也能看到更多計算歷史紀錄；「5 km in m」的 in 被當作英寸時會提示，一點即可改用「to」換算",
     // 2.0.0: the tools of IT (texts; the same words in "categories" are the unit categories)
@@ -22,15 +29,12 @@
     "Pseudo-language trace (FE)": "虛擬語言追蹤（FE）",
     "Two-player games (non-zero-sum)": "雙人賽局（非零和）",
     "Many lines at once in the practical calculations": "實務計算一次多行",
-    "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (one line at a time is free)": "IT 實務計算一次計算超過 10 個位址、網路或時間（一次一行免費）",
     "overflow": "溢位",
     "Two-player game": "雙人賽局",
     // (2.0.0) Units (CAD)
     // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
-    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer": "資訊科技（免費）：從集合、邏輯、自動機到子網路、等候理論、測試設計共 27 個工具，答案和圖互相連動",
     "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "CAD 圖面與模型（QCalc Pro，可免費試用一次）：開啟 DXF、SVG、STL、OBJ、PLY、STEP、IGES，查看剖面並測量",
-    "AR measuring (free for now): a distance, a height, the area of a floor and a box with its volume, with the camera of a phone that supports ARCore": "AR 測量（目前免費）：用支援 ARCore 的手機的相機，測量距離、高度、地板面積和箱子的體積",
     "A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs": "螢幕上的尺與量角器，以及在 2D、3D 圖形上測量點與點之間",
     "More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures": "計算過程增加了（分數、多項式、積分）。含 x 的答案下方有數值表，還能以 LaTeX 複製、把答案分享成圖片",
     "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "程式設計師用按鍵（免費）：以 16、10、8、2 進位使用 AND、OR、XOR、NOT 和位移；還有 RPN（QCalc Pro）",

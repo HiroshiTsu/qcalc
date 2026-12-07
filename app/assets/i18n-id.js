@@ -1,6 +1,13 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // (2.0.0, 12-08) the Pro line of prac_many: up to 10 lines at once are free (it said one line at a time)
+    "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)": "Lebih dari 10 alamat, jaringan, atau waktu dihitung sekaligus di perhitungan praktis TI (sampai 10 baris gratis)",
+    // (2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, and more than 10 lines at once in the practical calculations, are QCalc Pro
+    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro": "TI dan komputasi (gratis): 27 alat, dari himpunan, logika, dan automata sampai subnet, antrean, dan desain pengujian, dengan diagram yang terhubung ke jawaban; lebih dari 10 baris sekaligus di perhitungan praktis: QCalc Pro",
+    "AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)": "Pengukuran AR dengan kamera ponsel yang mendukung ARCore: jarak dan tinggi; luas lantai dan kotak beserta volumenya (QCalc Pro)",
+    "Measure a room or a parcel with the camera: its area, or its size, volume and weight": "Ukur ruangan atau paket dengan kamera: luasnya, atau ukuran, volume, dan beratnya",
+    "Work out a whole list of addresses, networks or times at once": "Hitung sekaligus seluruh daftar alamat, jaringan, atau waktu",
     // (2.0.0, the review of 12-07: the card of 2.0) more of the history in sight while typing, and the note on “in”
     "More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap": "Lebih banyak riwayat terlihat saat mengetik; untuk “5 km in m” (in = inci) ada catatan, dan konversi dengan “to” sekali ketuk",
     // 2.0.0: the tools of IT (texts; the same words in "categories" are the unit categories)
@@ -21,13 +28,10 @@
     "Pseudo-language trace (FE)": "Penelusuran bahasa semu (FE)",
     "Two-player games (non-zero-sum)": "Permainan dua pemain (bukan jumlah nol)",
     "Many lines at once in the practical calculations": "Banyak baris sekaligus di perhitungan praktis",
-    "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (one line at a time is free)": "Lebih dari 10 alamat, jaringan, atau waktu dihitung sekaligus di perhitungan praktis TI (satu baris setiap kali gratis)",
     "overflow": "luapan",
     "Two-player game": "Permainan dua pemain",
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
-    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer": "TI dan komputasi (gratis): 27 alat, dari himpunan, logika, dan automata sampai subnet, antrean, dan desain pengujian, dengan diagram yang terhubung ke jawaban",
     "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "Gambar dan model CAD (QCalc Pro, bisa dicoba gratis sekali): DXF, SVG, STL, OBJ, PLY, STEP, dan IGES, dipotong dan diukur",
-    "AR measuring (free for now): a distance, a height, the area of a floor and a box with its volume, with the camera of a phone that supports ARCore": "Pengukuran AR (gratis untuk saat ini): jarak, tinggi, luas lantai, dan kotak beserta volumenya, dengan kamera ponsel yang mendukung ARCore",
     "A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs": "Penggaris dan busur derajat di layar, serta pengukuran antartitik di grafik 2D dan 3D",
     "More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures": "Langkah pengerjaan lebih banyak (pecahan, polinomial, integral), tabel nilai di bawah jawaban yang memuat x, Salin sebagai LaTeX, dan jawaban dibagikan sebagai gambar",
     "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "Tombol pemrogram (gratis): AND, OR, XOR, NOT, dan pergeseran dalam basis 16, 10, 8, dan 2; serta RPN (QCalc Pro)",

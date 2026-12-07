@@ -5,6 +5,7 @@
 //   PR02 IPv4 aggregate: the fewest CIDR blocks and the one summary route with the extra addresses; overlaps joined (172.20.0.0/15);
 //        5000 addresses in a few seconds, as many blocks as Python's collapse_addresses (4619)
 //   PR03 IPv4 lookup: the longest prefix wins (Lab, Branch, Inside, Internet); an allowed list, 2 of 4; 5000 addresses
+//        (PR01–PR15 with Pro: more than 10 lines at once is QCalc Pro since 12-07 23:58)
 //   PR04 IPv6: RFC 5952 form (2001:db8::1:0:0:a0), the /56's last address and 2^72 addresses exactly, /64 subnets, EUI-64, in or not,
 //        IPv4-mapped dotted, link-local with a zone
 //   PR05 KB and KiB: 2 TB ≈ 1.818989404 TiB, 16 GiB = 17.179869184 GB, 10 Gbit ≈ 1.164153218 GiB (each checked by the engine); KB as 1024
@@ -31,7 +32,9 @@ const sp = (t) => String(t).replace(/[   ]/g, '');
 const col = (st, i) => st.rows.slice(1).map((r) => r[i]);
 (async () => {
   const browser = await chromium.launch();
-  const H = await open(browser, BASE, C, { w: 412, h: 900 });
+  // ((12-07 23:58) more than 10 lines at once is QCalc Pro (PRO_GATES.prac_many; the gate itself: test-pracgate200.js): PR02 and PR03 work
+  // out 5000 addresses, so this page has Pro)
+  const H = await open(browser, BASE, C, { w: 412, h: 900, pro: true });
   const { page } = H;
   const ev = (f, a) => page.evaluate(f, a);
   const lit = () => ev(() => { const f = Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.it-form:not([hidden])'); return Array.from(f.querySelectorAll('.lk-on')).map((x) => x.tagName.toLowerCase() + ':' + x.dataset.lk); });

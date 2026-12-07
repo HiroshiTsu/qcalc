@@ -291,7 +291,8 @@
     revolution: 'solid', regions: 'volume-3d', sections: 'measured', history_tools: 'history', memkeys: 'memory-keys',
     cross_sections: 'cross-sections', rev_lines: 'solid', everyday: 'price', convert: 'convert', quick: 'widget', stats: 'stats', stats_fit: 'stats', trading: 'margin', notes_table: 'notes-table', physics_own: 'physics', practice_print: 'practice',
     rpn: 'rpn', prog: 'programmer', // ((1.22.0, 6 and 7))
-    cad: 'cad' // ((2.0.0, group 4) the CAD tool's section of the manual)
+    cad: 'cad', // ((2.0.0, group 4) the CAD tool's section of the manual)
+    ar_work: 'ar-area', prac_many: 'prac' // ((2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, many lines at once
   };
   const FORM_HELP = { int: 'calculus', diff: 'calculus', lim: 'calculus', sum: 'calculus', prod: 'calculus', dsolve: 'calculus', subst: 'calculus', solve: 'equations', mat: 'matrices' };
   // every id the app links to (for the test of the links; '' is the top of the manual)
@@ -710,10 +711,10 @@
     rpn: 'pro',            // ((1.22.0, 7) RPN: Pro as proposed (work: the habit of the HP calculators of engineers and finance) — the owner's choice
     prog: 'free',          // ((1.22.0, 6) the programmer's page of keys (Bits) and its band: free for now, as study (Information, IT exams) — the owner's choice
     ar: 'free',            // ((2.0.0, item 33) AR measuring: the distance between 2 points and a height: free (proposal: always free)
-    ar_work: 'free',       // ((2.0.0, item 33) AR measuring of a floor's area and of a box (its volume and weight): free for now; the proposal: Pro
-                           // (work: rooms, parcels, stock) — the owner's choice, before 2.0.0 is out (what has been free stays free)
-    prac_many: 'free',     // ((2.0.0, put off before: the request of 12-07 15:00) the practical calculations of IT (item 23): more than 10 lines at
-                           // once (addresses, networks, times): free for now; the proposal: Pro, one line at a time free — the owner's choice
+    ar_work: 'pro',        // ((2.0.0, item 33) AR measuring of a floor's area and of a box (its volume and weight): Pro (work: rooms, parcels,
+                           // stock), as proposed — the owner's choice of 12-07 23:58, before 2.0.0 is out; the distance and the height stay free
+    prac_many: 'pro',      // ((2.0.0, put off before: the request of 12-07 15:00) the practical calculations of IT (item 23): more than 10 lines at
+                           // once (addresses, networks, times): Pro, as proposed — the owner's choice of 12-07 23:58; up to 10 lines stay free
     cad: 'pro',            // ((2.0.0, group 4) the CAD tool: DXF, SVG, STL, OBJ and PLY read, cut and measured: Pro, tried once for free as 3D is (the owner's spec; cadOk)
     notes: 'pro'           // calculation notes: the second memo and more, and saving them as text or CSV (1.12 D5): Pro; the first memo, copying and sharing it are free
   };
@@ -23556,14 +23557,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
-    ['💻', tr('IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer',
-      'IT・情報（無料）：集合・論理・オートマトンからサブネット・待ち行列・テスト設計まで 27 の道具。答えと図がつながります'), () => openITIndex()],
+    // ((2.0.0, the owner's choice of 12-07 23:58) more than 10 lines at once in the practical calculations is QCalc Pro: said here
+    ['💻', tr('IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro',
+      'IT・情報（無料）：集合・論理・オートマトンからサブネット・待ち行列・テスト設計まで 27 の道具。答えと図がつながります。実務の計算の 11 行以上をまとめては QCalc Pro'), () => openITIndex()],
     // (the CAD tool can be tried once only: its button opens its section of the manual, so that a look does not spend the trial)
     ['🗂', tr('CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured',
       'CAD の図面とモデル（QCalc Pro、1 回は無料で試せます）：DXF・SVG・STL・OBJ・PLY・STEP・IGES を開いて、断面と計測'),
       () => openManual('cad'), tr('How to use ›', '使い方 ›')],
-    ['📷', tr('AR measuring (free for now): a distance, a height, the area of a floor and a box with its volume, with the camera of a phone that supports ARCore',
-      'AR 計測（今は無料）：ARCore に対応したスマホのカメラで、距離・高さ・床の面積・箱の体積を測ります'), () => openAR()],
+    // ((2.0.0, the owner's choice of 12-07 23:58) floors and boxes are QCalc Pro; the row of AR says nothing of free)
+    ['📷', tr('AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)',
+      'AR 計測：ARCore に対応したスマホのカメラで、距離と高さを測ります。床の面積と箱の体積は QCalc Pro'), () => openAR()],
     ['📏', tr('A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs',
       '画面の定規と分度器、2D・3D のグラフの上での計測'), () => openIT('ruler')],
     // (Try it: an integral worked out, then its steps)
@@ -26912,7 +26915,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['cad', 'geo', '🗂', tr('CAD drawings and models', 'CAD の図面とモデル'), tr('Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring', 'DXF・SVG・STL・OBJ・PLY・STEP・IGES を開く：レイヤー、3D、断面、計測'),
       'cad dxf svg stl obj ply step stp iges igs mesh model 3d drawing drawings plan blueprint layer layers units insunits autocad librecad jw_cad inkscape fusion freecad blender 3d printer vector open file measure measuring distance diameter hole area volume weight section cut 図面 製図 CAD レイヤー 単位 ベクター ファイルを開く 3D モデル メッシュ 3D プリンター 計測 寸法 距離 直径 穴 面積 体積 重さ 断面',
       () => openCAD(), 'cad_tool'],
-    // ((2.0.0, item 33) AR measuring with the camera (ARCore): free (floors and boxes: 'ar_work', free for now)
+    // ((2.0.0, item 33) AR measuring with the camera (ARCore): the distance and the height free; floors and boxes QCalc Pro ('ar_work', 12-07 23:58)
     ['ar', 'geo', '📷', tr('AR measuring (camera)', 'AR 計測（カメラ）'), tr('Distance, height, floor area and boxes (volume, weight) with the camera', 'カメラで距離・高さ・床の面積・箱（体積・重さ）を測る'),
       'ar augmented reality arcore camera measure measuring tape measure distance length height floor area room box volume weight size dimensions width depth 拡張現実 AR カメラ 計測 測る 巻き尺 メジャー 距離 長さ 高さ 床 面積 部屋 箱 体積 重さ 寸法 幅 奥行き かくちょうげんじつ けいそく Kamera messen Maßband Entfernung Höhe Bodenfläche Raum Kiste Volumen realidad aumentada cámara medir cinta métrica distancia altura superficie habitación caja réalité augmentée caméra mesurer mètre ruban distance hauteur surface pièce boîte 증강현실 카메라 측정 줄자 거리 높이 바닥 면적 상자 부피 擴增實境 相機 測量 捲尺 距離 高度 地板 面積 箱子 體積 realtà aumentata fotocamera misurare metro distanza altezza superficie scatola realidade aumentada câmera medir trena distância altura área caixa realitas tertambah kamera mengukur meteran jarak tinggi luas lantai kotak',
       () => openAR(), 'ar'],
@@ -27165,7 +27168,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return arLoading;
   }
   function arApi() {
-    return { el, tr, trf, tapButton, panel, toast, store, proGate, resultSheet, copyText, cautionLine, openUrl,
+    return { el, tr, trf, tapButton, panel, toast, store, proGate, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''), resultSheet, copyText, cautionLine, openUrl,
       densities: () => DENSITIES, density: pfDensity, dec: () => NF.dec, openRuler: () => openIT('ruler') };
   }
   function openAR() {
@@ -29567,7 +29570,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     trading: tr('See the price of a margin call before it comes, and size a trade to the loss you allow', '追証になる株価を前もって知り、許す損失に合わせて株数を決められます'),
     notes_table: tr('Lists with a column worked out (amount = qty × price), totals and averages, and CSV files', '列を式で計算する表（金額 = 数量 × 単価）と合計・平均、CSV の読み書き'),
     cad: tr('Open the drawings and 3D models of your work, and measure them', '仕事の図面や 3D モデルを開いて、寸法や体積を測れます'),
-    rpn: tr('Calculate with ENTER and a stack, as on the calculators of engineers', 'エンジニアの電卓のように、ENTER とスタックで計算できます') // ((1.22.0, 7) found by the full suite of 12-06: no line until then)
+    rpn: tr('Calculate with ENTER and a stack, as on the calculators of engineers', 'エンジニアの電卓のように、ENTER とスタックで計算できます'), // ((1.22.0, 7) found by the full suite of 12-06: no line until then)
+    // ((2.0.0, the owner's choice of 12-07 23:58) the two features made Pro before 2.0.0 is out
+    ar_work: tr('Measure a room or a parcel with the camera: its area, or its size, volume and weight', 'カメラで部屋や荷物を測れます：床の面積、箱の大きさ・体積・重さ'),
+    prac_many: tr('Work out a whole list of addresses, networks or times at once', 'アドレス・ネットワーク・時刻の一覧を、まとめて計算できます')
   });
   // the features that PRO_GATES can make Pro: icon, name, what it gives
   const PRO_INFO = () => ({
@@ -29598,14 +29604,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     stats_fit: ['📈', tr('Regression curves', '回帰曲線'), tr('For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')],
     physics_own: ['⚛', tr('Your own physics formulas', '自分の物理の公式'), tr('Save the formulas you write (F = m a) in the list of physics formulas; using one once is free', '自分で書いた公式（F = m a など）を物理の公式の一覧に保存できます（1 回使うだけなら無料）')],
     cad: ['🗂', tr('CAD drawings and models', 'CAD の図面とモデル'), tr('Open DXF, SVG, STL, OBJ and PLY files; cut them and measure distances, diameters, areas, volume and weight', 'DXF・SVG・STL・OBJ・PLY を開き、断面を見て、距離・直径・面積・体積・重さを測る')],
-    prac_many: ['📋', tr('Many lines at once in the practical calculations', '実務の計算をまとめて'), tr('More than 10 addresses, networks or times worked out at once in the practical calculations of IT (one line at a time is free)', 'IT の実務の計算で、アドレス・ネットワーク・時刻を 11 行以上まとめて計算（1 行ずつは無料）')],
+    prac_many: ['📋', tr('Many lines at once in the practical calculations', '実務の計算をまとめて'), tr('More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)', 'IT の実務の計算で、アドレス・ネットワーク・時刻を 11 行以上まとめて計算（10 行までは無料）')],
     ar_work: ['📐', tr('AR measuring of floors and boxes', '床と箱の AR 計測'), tr('The area of a floor, and the width, depth and height of a box with its volume and weight, measured with the camera', 'カメラで、床の面積と、箱の幅・奥行き・高さ（体積・重さも）を測る')],
     practice_print: ['🖨', tr('Practice sheets for a class', '授業用の練習プリント'), tr('10 problems of the unit and level you choose, with room to work, and their answers on a page of their own; Android\'s printing can also save them as a PDF', '選んだ単元と難しさの 10 問を、解く場所つきで印刷します。答えは別のページです。Android の印刷で PDF にも保存できます')],
   });
   // the Pro features (the Pro panel): the fixed ones, the tools set to 'pro', and those still to come
   // ((1.17.0, item 8 of the list, the owner's choice of 11-29 00:30) the Pro features in the order of those most people use:
   // the 3D graphs first, high precision last (it was first)
-  const PRO_ORDER = ['3d', 'skins', 'notes', 'notes_table', 'trading', 'stats_fit', 'physics_own', 'practice_print', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'cad', 'share_pro', 'sliders3d', 'rpn', 'precision']; // ((1.22.0, 7) RPN before high precision, which stays last)
+  const PRO_ORDER = ['3d', 'skins', 'notes', 'notes_table', 'trading', 'stats_fit', 'physics_own', 'practice_print', 'themes', 'export', 'tables', 'tank_heads', 'profile', 'stl', 'cad', 'ar_work', 'prac_many', 'share_pro', 'sliders3d', 'rpn', 'precision']; // ((1.22.0, 7) RPN before high precision, which stays last)
   function proFeatures() {
     const info = PRO_INFO();
     const gated = Object.keys(PRO_GATES).filter((k) => PRO_GATES[k] === 'pro' && info[k]).map((k) => info[k].concat([k]));

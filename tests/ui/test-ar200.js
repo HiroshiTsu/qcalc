@@ -1,6 +1,7 @@
 // QCalc 2.0.0 (item 33): AR measuring (ARCore) — the tool of the page (ar.js); the AR screen itself is the phone's (ArMeasureActivity,
 // tested without a phone by tests/ar/ArGeomTest.java), here stood in for by its events
-//   AR01 Tools → “AR measuring (camera)” (found by “tape measure” and by 巻き尺): what to measure (4), its steps and picture, the units,
+//   AR01 Tools → “AR measuring (camera)” (found by “tape measure” and by 巻き尺): what to measure (4; floor and box marked ⭐ Pro
+//        without Pro), its steps and picture, the units,
 //        Start, the note that values are approximate, Google's notice (Google Play Services for AR, the Google Privacy Policy: both
 //        links), the camera only while measuring; in the browser: said, Start off, the ruler offered
 //   AR02 the phone's states: ready (Start on, nothing said), not installed / old (installed or updated when starting), checking (asked
@@ -14,8 +15,8 @@
 //   AR05 errors said (camera refused; never asked again: the app's settings; camera busy; not installed; unsupported); a cancel says
 //        nothing; values that cannot be right are refused
 //   AR06 kept: the mode, the units, the material and the last values after a new start; About says what Google collects with AR
-//   AR07 free: distance and height; floors and boxes free too ('ar_work', a switch for the owner): set to Pro, they ask for Pro and
-//        distance does not
+//   AR07 distance and height free; floors and boxes QCalc Pro (PRO_GATES.ar_work, the owner's choice of 12-07 23:58): without Pro they
+//        ask for Pro (the chips say ⭐ Pro) and distance and height start; with Pro all four start and no chip says Pro
 //   AR08 Japanese (the panel, the texts of the AR screen); German at 360 px, dark, text 200 %: decimal comma, nothing wider; no page errors
 // Usage: node test-ar200.js <url>
 const fs = require('fs');
@@ -58,7 +59,7 @@ const KEYS = Array.from(JAVA.slice(JAVA.indexOf('DEFAULTS = {'), JAVA.indexOf('}
   const urls = await page.evaluate(() => { const got = []; const o = window.open; window.open = (u) => { got.push(u); return null; }; for (const a of document.querySelectorAll('.panel.open .ar-notice a')) a.click(); window.open = o; return got; });
   check('AR01', 'found by “tape measure” (' + f1.join(', ') + '): “' + s1.title + '”, ' + s1.modes.length + ' kinds (' + s1.modes.join(' / ') + '), ' + s1.steps.length + ' steps, units ' + s1.units.join(' / ') +
     '; the notes (approximate, Google Play Services for AR, the camera) and the links ' + urls.join(' '),
-    f1.includes('ar') && s1.title === 'AR measuring (camera)' && s1.modes.join('|') === 'Distance*|Height|Floor area|Box: volume, weight' && s1.steps.length === 3 && s1.pic && s1.units[0] === 'Metric (m, cm)' && /\*$/.test(s1.units[1]) &&
+    f1.includes('ar') && s1.title === 'AR measuring (camera)' && s1.modes.join('|') === 'Distance*|Height|Floor area  ⭐ Pro|Box: volume, weight  ⭐ Pro' && s1.steps.length === 3 && s1.pic && s1.units[0] === 'Metric (m, cm)' && /\*$/.test(s1.units[1]) &&
     /approximate \(≈\)/.test(s1.caution) && /tape measure/.test(s1.caution) && /runs on Google Play Services for AR \(ARCore\), which is provided by Google and governed by the Google Privacy Policy/.test(s1.notice) &&
     /does not save or send the pictures/.test(s1.notice) && urls[0] === 'https://play.google.com/store/apps/details?id=com.google.ar.core' && urls[1] === 'https://policies.google.com/privacy' &&
     s1.stateKind === 'web' && /works in the QCalc app on Android phones that support ARCore/.test(s1.state) && s1.ruler && s1.startOff, [f1, s1, urls]);
@@ -73,7 +74,7 @@ const KEYS = Array.from(JAVA.slice(JAVA.indexOf('DEFAULTS = {'), JAVA.indexOf('}
   const setups = await page.evaluate(async () => {
     const log = [];
     window.QalcNative = { arStart: (s) => log.push(s), arState: () => 'ready' };
-    document.querySelector('.panel.open .ar-mode[data-m="box"]').click();
+    document.querySelector('.panel.open .ar-mode[data-m="height"]').click();   // ((12-07 23:58) the box is QCalc Pro now: Start with the height)
     await new Promise((r) => setTimeout(r, 200));
     document.querySelector('.panel.open .ar-start').click();
     await new Promise((r) => setTimeout(r, 300));
@@ -86,7 +87,7 @@ const KEYS = Array.from(JAVA.slice(JAVA.indexOf('DEFAULTS = {'), JAVA.indexOf('}
     Object.keys(su.t || {}).length + ' texts (' + KEYS.length + ' keys of the AR screen, missing: ' + missing.join(' ') + ')',
     !st.ready.state && !st.ready.startOff && /installed from Google Play when you start/.test(st.notinstalled.state) && !st.notinstalled.startOff && /updated from Google Play/.test(st.old.state) &&
     /Checking whether this phone supports AR/.test(st.checking.state) && /does not support ARCore/.test(st.unsupported.state) && st.unsupported.ruler && st.unsupported.startOff &&
-    setups.length === 1 && su.mode === 'box' && su.units === 'imperial' && su.dec === '.' && KEYS.length >= 30 && !missing.length && /tap \+/.test(su.t.b1), [st, su, missing]);
+    setups.length === 1 && su.mode === 'height' && su.units === 'imperial' && su.dec === '.' && KEYS.length >= 30 && !missing.length && /tap \+/.test(su.t.b1), [st, su, missing]);
 
   // AR03 values (metric first)
   await page.evaluate(() => document.querySelector('.panel.open .ar-unit[data-u="metric"]').click()); await sleep(200);
@@ -170,34 +171,29 @@ const KEYS = Array.from(JAVA.slice(JAVA.indexOf('DEFAULTS = {'), JAVA.indexOf('}
     /^Box/.test(s6.modes.find((m) => /\*$/.test(m)) || '') && /^Metric/.test(s6.units.find((m) => /\*$/.test(m)) || '') && s6.mat === 'iron' && vals(s6) === '≈ 30 cm | ≈ 20 cm | ≈ 10 cm | ≈ 6.00 L | ≈ 47.1 kg' &&
     /Google Play Services for AR \(ARCore\)/.test(about) && /Google may collect information about the device and how ARCore is used/.test(about) && /QCalc does not save or send the pictures/.test(about), [s6, about]);
 
-  // AR07 free; the switch for floors and boxes
-  const g7 = await page.evaluate(async () => {
-    const out = {};
-    const log = []; window.QalcNative = { arStart: (s) => log.push(JSON.parse(s).mode), arState: () => 'ready' };
-    const startWith = async (m) => { document.querySelector('.panel.open .ar-mode[data-m="' + m + '"]').click(); await new Promise((r) => setTimeout(r, 100)); document.querySelector('.panel.open .ar-start').click(); await new Promise((r) => setTimeout(r, 400)); };
-    await startWith('area'); await startWith('dist');
-    out.free = log.slice();
-    localStorage.setItem('qalc.dev.gates', JSON.stringify({ ar_work: 'pro' }));
-    delete window.QalcNative;
-    return out;
-  });
-  const H7 = await open(browser, BASE, C, { w: 412, h: 900, pro: false });
-  await H7.page.evaluate(() => { localStorage.setItem('qalc.dev.gates', JSON.stringify({ ar_work: 'pro' })); }); await H7.page.reload(); await sleep(2500);
-  await H7.page.evaluate(() => window.QalcAR.open()); await sleep(800);
-  const g7b = await H7.page.evaluate(async () => {
-    const log = []; window.QalcNative = { arStart: (s) => log.push(JSON.parse(s).mode), arState: () => 'ready' };
+  // AR07 distance and height free; floors and boxes QCalc Pro (the owner's choice of 12-07 23:58)
+  const tryAll = (Hx) => Hx.page.evaluate(async () => {
+    const log = [], asked = []; window.QalcNative = { arStart: (s) => log.push(JSON.parse(s).mode), arState: () => 'ready' };
     await window.QalcAR.state('ready');
-    const startWith = async (m) => { document.querySelector('.panel.open .ar-mode[data-m="' + m + '"]').click(); await new Promise((r) => setTimeout(r, 100)); document.querySelector('.panel.open .ar-start').click(); await new Promise((r) => setTimeout(r, 500)); };
-    await startWith('box');
-    const sh = document.getElementById('sheet'), title = sh.classList.contains('open') ? (sh.querySelector('.stitle') || {}).textContent : '';
-    const b = Array.from(sh.querySelectorAll('button')).pop(); if (b && sh.classList.contains('open')) b.click();
-    await new Promise((r) => setTimeout(r, 400));
-    await startWith('height');
+    const startWith = async (m) => {
+      document.querySelector('.panel.open .ar-mode[data-m="' + m + '"]').click(); await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('.panel.open .ar-start').click(); await new Promise((r) => setTimeout(r, 500));
+      const sh = document.getElementById('sheet');
+      if (sh.classList.contains('open')) { asked.push(m + ': ' + ((sh.querySelector('.stitle') || {}).textContent || '')); const b = Array.from(sh.querySelectorAll('button')).pop(); if (b) b.click(); await new Promise((r) => setTimeout(r, 400)); }
+    };
+    for (const m of ['box', 'height', 'area', 'dist']) await startWith(m);
+    const modes = Array.from(document.querySelectorAll('.panel.open .ar-mode')).map((c) => c.textContent);
     delete window.QalcNative;
-    return { log, title };
+    return { log, asked, modes };
   });
-  check('AR07', 'free: area and distance start (' + g7.free.join(', ') + '); with ar_work set to Pro: box asks (“' + g7b.title + '”), height starts (' + g7b.log.join(', ') + ')',
-    g7.free.join() === 'area,dist' && g7b.title === 'AR measuring of floors and boxes is a QCalc Pro feature' && g7b.log.join() === 'height', [g7, g7b]);
+  const g7 = await tryAll(H);
+  const H7 = await open(browser, BASE, C, { w: 412, h: 900, pro: true });
+  await H7.page.evaluate(() => window.QalcAR.open()); await sleep(800);
+  const g7b = await tryAll(H7);
+  const PRO7 = 'AR measuring of floors and boxes is a QCalc Pro feature';
+  check('AR07', 'without Pro: ' + g7.log.join(', ') + ' start, asked for ' + g7.asked.join(' / ') + '; with Pro: ' + g7b.log.join(', ') + ' start, nothing asked (' + g7b.asked.length + '), the chips ' + g7b.modes.join(' / '),
+    g7.log.join() === 'height,dist' && g7.asked.join('|') === 'box: ' + PRO7 + '|area: ' + PRO7 && g7.modes.filter((m) => /⭐ Pro$/.test(m)).length === 2 &&
+    g7b.log.join() === 'box,height,area,dist' && g7b.asked.length === 0 && g7b.modes.join('|') === 'Distance|Height|Floor area|Box: volume, weight', [g7, g7b]);
 
   // AR08 Japanese; German 360 px, dark, 200 %
   const J = await open(browser, BASE, C, { lang: 'ja', locale: 'ja-JP', w: 412, h: 900 });

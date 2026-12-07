@@ -1,6 +1,13 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // (2.0.0, 12-08) the Pro line of prac_many: up to 10 lines at once are free (it said one line at a time)
+    "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)": "Mehr als 10 Adressen, Netze oder Zeiten auf einmal in den IT-Praxisrechnungen (bis zu 10 Zeilen sind kostenlos)",
+    // (2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, and more than 10 lines at once in the practical calculations, are QCalc Pro
+    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro": "IT und Informatik (kostenlos): 27 Werkzeuge, von Mengen, Logik und Automaten bis zu Subnetzen, Warteschlangen und Testentwurf, mit Diagrammen, die mit dem Ergebnis verbunden sind; mehr als 10 Zeilen auf einmal in den Praxisrechnungen: QCalc Pro",
+    "AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)": "AR-Messung mit der Kamera eines Telefons, das ARCore unterstützt: ein Abstand und eine Höhe; die Fläche eines Bodens und eine Kiste mit ihrem Volumen (QCalc Pro)",
+    "Measure a room or a parcel with the camera: its area, or its size, volume and weight": "Einen Raum oder ein Paket mit der Kamera messen: seine Fläche, oder seine Größe, sein Volumen und Gewicht",
+    "Work out a whole list of addresses, networks or times at once": "Eine ganze Liste von Adressen, Netzen oder Zeiten auf einmal berechnen",
     // (2.0.0, the review of 12-07: the card of 2.0) more of the history in sight while typing, and the note on “in”
     "More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap": "Beim Tippen mehr vom Rechenverlauf im Blick; bei „5 km in m“ (in = Zoll) ein Hinweis und die Umrechnung mit „to“ per Tipp",
     // 2.0.0: the tools of IT (texts; the same words in "categories" are the unit categories)
@@ -21,15 +28,12 @@
     "Pseudo-language trace (FE)": "Pseudosprache verfolgen (FE)",
     "Two-player games (non-zero-sum)": "Zwei-Personen-Spiele (Nicht-Nullsummen)",
     "Many lines at once in the practical calculations": "Viele Zeilen auf einmal in den Praxisrechnungen",
-    "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (one line at a time is free)": "Mehr als 10 Adressen, Netze oder Zeiten auf einmal in den IT-Praxisrechnungen (eine Zeile nach der anderen ist kostenlos)",
     "overflow": "Überlauf",
     "Two-player game": "Zwei-Personen-Spiel",
     // (2.0.0) Units (CAD)
     // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
-    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer": "IT und Informatik (kostenlos): 27 Werkzeuge, von Mengen, Logik und Automaten bis zu Subnetzen, Warteschlangen und Testentwurf, mit Diagrammen, die mit dem Ergebnis verbunden sind",
     "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "CAD-Zeichnungen und -Modelle (QCalc Pro, einmal kostenlos zum Ausprobieren): DXF, SVG, STL, OBJ, PLY, STEP und IGES, geschnitten und vermessen",
-    "AR measuring (free for now): a distance, a height, the area of a floor and a box with its volume, with the camera of a phone that supports ARCore": "AR-Messung (vorerst kostenlos): ein Abstand, eine Höhe, eine Bodenfläche und eine Kiste mit Volumen, mit der Kamera eines Telefons, das ARCore unterstützt",
     "A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs": "Ein Lineal und ein Winkelmesser auf dem Bildschirm, und Messen zwischen Punkten in den 2D- und 3D-Graphen",
     "More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures": "Mehr Rechenschritte (Brüche, Polynome, Integrale), eine Wertetabelle unter einem Ergebnis mit x, Als LaTeX kopieren und Ergebnisse als Bilder teilen",
     "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "Tasten für Programmierer (kostenlos): AND, OR, XOR, NOT und Verschiebungen in 16, 10, 8 und 2; dazu RPN (QCalc Pro)",

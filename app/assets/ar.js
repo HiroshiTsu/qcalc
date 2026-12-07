@@ -171,7 +171,7 @@
   }
   function start() {
     const d = data();
-    if (d.mode === 'area' || d.mode === 'box') { if (!A.proGate('ar_work')) return; } // ((free now: a proposal, the owner's choice)
+    if (d.mode === 'area' || d.mode === 'box') { if (!A.proGate('ar_work')) return; } // ((QCalc Pro: the owner's choice of 12-07 23:58)
     if (S.ui.start.disabled) return;
     const setup = JSON.stringify({ mode: d.mode, units: d.units, dec: dec(), t: screenTexts() });
     if (window.QalcNative && QalcNative.arStart) {
@@ -275,7 +275,10 @@
     p.body.textContent = '';
     const d = data();
     const modes = el('div', { class: 'ar-modes', role: 'radiogroup', 'aria-label': T('What to measure', '測るもの') });
-    for (const m of MODES) modes.append(A.tapButton({ class: 'chip ar-mode', role: 'radio', 'aria-checked': 'false', 'data-m': m, text: modeLabel(m) }, () => { d.mode = m; save(); drawMode(); }));
+    // ((2.0.0, the owner's choice of 12-07 23:58) the floor and the box are QCalc Pro: their chips say so to who has no Pro (the sheet of Pro
+    // comes with Start measuring)
+    const proM = (m) => ((m === 'area' || m === 'box') && A.proMark ? A.proMark('ar_work') : '');
+    for (const m of MODES) modes.append(A.tapButton({ class: 'chip ar-mode', role: 'radio', 'aria-checked': 'false', 'data-m': m, text: modeLabel(m) + proM(m) }, () => { d.mode = m; save(); drawMode(); }));
     const units = el('div', { class: 'ar-units', role: 'radiogroup', 'aria-label': T('Units', '単位') }, el('span', { class: 'geo-lbl', text: T('Units', '単位') }));
     for (const [u, label] of [['metric', T('Metric (m, cm)', 'メートル法（m・cm）')], ['imperial', T('Imperial (ft, in)', 'ヤード・ポンド法（ft・in）')]])
       units.append(A.tapButton({ class: 'chip ar-unit', role: 'radio', 'aria-checked': 'false', 'data-u': u, text: label }, () => { d.units = u; save(); drawMode(); drawResult(); }));

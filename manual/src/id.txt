@@ -34,7 +34,7 @@ QCalc 2.0 menambahkan matematika komputasi, file CAD, dan pengukuran AR. Setiap 
 - **Diagram yang terhubung ke jawaban**: ketukan pada bagian jawaban menyorot hal yang sama di diagram Venn, tabel kebenaran, peta Karnaugh, diagram keadaan, atau graf, dan sebaliknya. Diagram menyesuaikan layar dan bisa diperbesar.
 - **Himpunan dan logika di kolom input**: `{1, 2, 3} ∪ {3, 4}` atau `p → q` yang diketik di layar utama dihitung sebagai himpunan atau logika, dengan diagram kecil di riwayat ([Himpunan dan logika di kolom input](#it-input)).
 - **Gambar dan model CAD** (QCalc Pro, bisa dicoba gratis sekali): file DXF, SVG, STL, OBJ, PLY, STEP, dan IGES dibuka, dipotong, dan diukur: jarak, diameter lubang, luas, volume, dan berat ([Gambar dan model CAD](#cad)).
-- **Pengukuran AR** (gratis untuk saat ini): jarak antara 2 titik, tinggi, luas lantai, dan kotak beserta volume dan beratnya, diukur dengan kamera di ponsel yang mendukung ARCore ([Pengukuran AR](#ar)).
+- **Pengukuran AR**: jarak antara 2 titik dan tinggi, diukur dengan kamera di ponsel yang mendukung ARCore; luas lantai dan kotak beserta volume dan beratnya adalah fitur QCalc Pro ([Pengukuran AR](#ar)).
 - **Penggaris dan busur derajat di layar**, disetel sekali dengan koin, dan **pengukuran di grafik** 2D dan 3D ([Penggaris](#ruler), [Mengukur di grafik](#graph-measure)).
 - **Lebih lega saat mengetik**: saat ekspresi berikutnya diketik, baris tombol di bawah jawaban terakhir disimpan dan jawaban di bawah kolom hanya memakai baris yang diperlukan, sehingga lebih banyak riwayat terlihat (pada layar 360 × 780, 259 px jawaban, bukan 151). Dalam `5 km in m`, “in” dibaca sebagai inci; satu baris di bawah jawaban mengatakannya dan menawarkan `5 km to m` untuk diketuk ([Mengetik ekspresi](#typing)).
 - **Lebih banyak di alat TI**: tabel penelusuran bahasa semu ujian FE, permainan dua pemain dengan ekuilibrium Nash-nya, ekspresi reguler seperti yang ditulis program (\b, lookaround, rujukan balik, (?i)), lebih banyak tanda logika, himpunan dengan aturan ({x ∈ A | …}), semua jalur kritis PERT, dan kurva Bézier 3D ([TI dan komputasi](#it)).
@@ -1127,6 +1127,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Buka [[Practical IT calculations]] dan pilih mode.
 :example: 10.20.0.0/22 dibagi menurut jumlah host (Tokyo 400, Osaka 200, Lab 50, satu link WAN 2): 4 subnet memakai 836 alamat; ketersediaan 99,95 % berarti waktu henti 4 jam 22 menit 48 detik per tahun.
 :tip: Banyak baris bisa diketik sekaligus (alamat, waktu, teks), dan tabelnya bisa disalin atau disimpan.
+:tip: Sampai 10 baris sekaligus gratis; lebih dari 10 baris sekaligus adalah fitur QCalc Pro ([Yang ditambahkan QCalc Pro](#pro-features)).
 :tip: Alamat IPv6 bisa ditulis seperti dalam URL: `[2001:db8::1]:8080` (port ditampilkan). Zona waktu yang ditulis sebagai singkatan (EST, JST, IST, CST) dibaca sebagai selisih tetap, dan satu baris menyebutkan caranya: EST sebagai −05:00 tanpa waktu musim panas (America/New_York untuk wilayah timur AS); IST dan CST berarti zona yang berbeda di negara yang berbeda.
 :mistake: Shift_JIS yang dipakai adalah milik Windows (CP932): 〜 (U+301C, tanda gelombang dari ponsel dan Mac), −, ‖, —, ¢, £, dan ¬ ditulis dengan kode yang dipakai Windows (〜 sebagai 81 60), dan jawaban menyebutkan apa yang dibaca kembali oleh Windows.
 
@@ -1213,7 +1214,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :tip: Menyimpan tabel sebagai CSV dan memasukkannya ke catatan sebagai tabel adalah fitur QCalc Pro, juga selama uji coba.
 
 # ar | Pengukuran AR (kamera)
-:what: Mengukur dengan kamera di ponsel yang mendukung ARCore: jarak antara 2 titik, tinggi, luas lantai, dan kotak beserta lebar, kedalaman, tinggi, volume, dan beratnya. Arahkan cincin di tengah layar ke suatu titik lalu ketuk +.
+:what: Mengukur dengan kamera di ponsel yang mendukung ARCore: jarak antara 2 titik, tinggi, luas lantai, dan kotak beserta lebar, kedalaman, tinggi, volume, dan beratnya. Arahkan cincin di tengah layar ke suatu titik lalu ketuk +. Luas lantai dan kotak adalah fitur QCalc Pro.
 :note: Nilai AR adalah perkiraan (≈): galat beberapa cm biasa terjadi, lebih besar pada permukaan polos, mengilap, atau gelap, saat cahaya kurang, dan dari jauh. Periksa ukuran penting dengan meteran.
 
 ## ar-start | Sebelum mulai
@@ -1237,12 +1238,14 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :tip: Bagian atas tidak harus berupa permukaan: tinggi adalah tempat garis yang melalui tengah layar melewati garis tegak.
 
 ## ar-area | Luas lantai
+:note: Fitur QCalc Pro ([Yang ditambahkan QCalc Pro](#pro-features)).
 :step: Ketuk + di setiap sudut lantai, berurutan mengelilinginya.
 :step: Ketuk ✓ saat semua sudut sudah ditandai (3 atau lebih): luas dilihat dari atas, keliling, dan jumlah sudut.
 :example: Ruangan 4 × 3 m dengan satu sudut terpotong 0,5 × 0,5 m: ≈ 11,9 m², keliling ≈ 13,71 m, 5 sudut.
 :mistake: Sudut-sudut harus mengelilingi lantai secara berurutan; sisi yang bersilangan diberitahukan, dan ↶ mengurungkan titik terakhir.
 
 ## ar-box | Kotak: volume dan berat
+:note: Fitur QCalc Pro ([Yang ditambahkan QCalc Pro](#pro-features)).
 :step: Ketuk + di satu sudut bawah, lalu di sudut bawah berikutnya (lebar).
 :step: Ketuk + di sisi seberang bagian bawah (kedalaman).
 :step: Angkat ponsel dan ketuk + di bagian atas (tinggi).
@@ -1366,7 +1369,7 @@ Jika cadangan ponsel menyala, data QCalc (riwayat, catatan perhitungan, setelan,
 - Selama uji coba masih tersisa, panel QCalc Pro dan lembar fitur yang terkunci menyebutkan bahwa grafik 3D bisa dicoba gratis sekali.
 - Alat belajar juga gratis: Belajar, langkah pengerjaan, latihan soal, rumus fisika, Belajar sambil menggeser, dan pemeriksaan dengan satuan ([Belajar: matematika dan fisika](#study)).
 - Tema [[Standard]] gratis, dan contoh tema lain bisa dilihat di setelan ([Tema](#themes)).
-- Alat TI dan komputasi, penggaris dan busur derajat di layar, pengukuran di grafik, dan pengukuran AR gratis ([TI dan komputasi](#it), [Pengukuran AR](#ar)).
+- Alat TI dan komputasi (lebih dari 10 baris sekaligus di perhitungan praktis: QCalc Pro), penggaris dan busur derajat di layar, pengukuran di grafik, dan pengukuran AR untuk jarak dan tinggi gratis ([TI dan komputasi](#it), [Pengukuran AR](#ar)).
 
 ## pro-features | Yang ditambahkan QCalc Pro
 :what: Satu kali pembelian membuka semua fitur Pro, termasuk fitur dari pembaruan berikutnya. Tanpa langganan, tanpa iklan.
@@ -1392,6 +1395,8 @@ Jika cadangan ponsel menyala, data QCalc (riwayat, catatan perhitungan, setelan,
 | Rumus fisika Anda sendiri, disimpan di daftar | [Rumus fisika](#physics) |
 | Lembar latihan untuk kelas (cetak, PDF) | [Latihan soal](#practice) |
 | Gambar dan model CAD (bisa dicoba gratis sekali) | [Gambar dan model CAD](#cad) |
+| Pengukuran AR untuk lantai dan kotak | [Luas lantai](#ar-area), [Kotak: volume dan berat](#ar-box) |
+| Lebih dari 10 baris sekaligus di perhitungan TI praktis | [Perhitungan TI praktis](#prac) |
 :tip: [[How to use ›]] di baris fitur Pro membuka bagiannya di panduan ini.
 
 ## pro-buy | Membeli dan memulihkan

@@ -34,7 +34,7 @@ QCalc 2.0 adds the math of computing, CAD files and AR measuring. Each tool work
 - **Diagrams linked to the answer**: a tap on a part of the answer lights the same thing in the Venn diagram, the truth table, the Karnaugh map, the state diagram or the graph, and the other way round. Diagrams fit the screen and can be zoomed.
 - **Sets and logic in the input field**: `{1, 2, 3} ∪ {3, 4}` or `p → q` typed on the main screen is worked out as sets or logic, with a small diagram in the history ([Sets and logic in the input field](#it-input)).
 - **CAD drawings and models** (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES files opened, cut and measured: distances, diameters of holes, areas, volume and weight ([CAD drawings and models](#cad)).
-- **AR measuring** (free for now): the distance between 2 points, a height, the area of a floor and a box with its volume and weight, measured with the camera on phones that support ARCore ([AR measuring](#ar)).
+- **AR measuring**: the distance between 2 points and a height, measured with the camera on phones that support ARCore; the area of a floor and a box with its volume and weight are QCalc Pro ([AR measuring](#ar)).
 - **Ruler and protractor on the screen**, set once with a coin, and **measuring on the graphs** in 2D and 3D ([Ruler](#ruler), [Measuring on the graphs](#graph-measure)).
 - **More room while typing**: while the next expression is typed, the row of buttons under the last answer is put away and the answer under the field takes only the lines it needs, so more of the history stays in sight (on a 360 × 780 screen, 259 px of answers instead of 151). In `5 km in m`, “in” is read as the inch; a line under the answer says so, with `5 km to m` to tap ([Typing an expression](#typing)).
 - **More in the IT tools**: the trace table of the pseudo-language of the FE exam, games of two players with their Nash equilibria, regular expressions as programs write them (\b, look-arounds, back-references, (?i)), more signs of logic, sets given by a rule ({x ∈ A | …}), every critical path of PERT and Bézier curves in 3D ([IT and computing](#it)).
@@ -1127,6 +1127,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :step: Open [[Practical IT calculations]] and choose a mode.
 :example: 10.20.0.0/22 split by hosts (Tokyo 400, Osaka 200, Lab 50, a WAN link 2): 4 subnets using 836 addresses; 99.95 % availability is 4 h 22 min 48 s of downtime a year.
 :tip: Many lines can be typed at once (addresses, times, texts), and the tables copied or saved.
+:tip: Up to 10 lines at once are free; more than 10 lines at once are a QCalc Pro feature ([What QCalc Pro adds](#pro-features)).
 :tip: IPv6 addresses can be written as in URLs: `[2001:db8::1]:8080` (the port is shown). A time zone written as an abbreviation (EST, JST, IST, CST) is read as a fixed offset, and a line says how: EST as −05:00 without summer time (America/New_York for the east of the USA); IST and CST mean different zones in different countries.
 :mistake: Shift_JIS is that of Windows (CP932): 〜 (U+301C, the wave dash of phones and Macs), −, ‖, —, ¢, £ and ¬ are written as the codes Windows uses (〜 as 81 60), and the answer says what Windows reads back.
 
@@ -1213,7 +1214,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :tip: Saving the table as CSV and putting it into the notes as a table are QCalc Pro features, also during the trial.
 
 # ar | AR measuring (camera)
-:what: Measures with the camera on a phone that supports ARCore: the distance between 2 points, a height, the area of a floor, and a box with its width, depth and height, volume and weight. Aim the ring in the middle of the screen at a point and tap +.
+:what: Measures with the camera on a phone that supports ARCore: the distance between 2 points, a height, the area of a floor, and a box with its width, depth and height, volume and weight. Aim the ring in the middle of the screen at a point and tap +. The floor area and the box are QCalc Pro features.
 :note: AR values are approximate (≈): errors of a few cm are common, larger on plain, shiny or dark surfaces, in poor light and far away. Check important sizes with a tape measure.
 
 ## ar-start | Before you start
@@ -1237,12 +1238,14 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :tip: The top need not be a surface: the height is where the line through the middle of the screen passes the vertical line.
 
 ## ar-area | Floor area
+:note: A QCalc Pro feature ([What QCalc Pro adds](#pro-features)).
 :step: Tap + at each corner of the floor, in order around it.
 :step: Tap ✓ when all the corners are in (3 or more): the area seen from above, the length around and the number of corners.
 :example: A room 4 × 3 m with one corner cut off 0.5 × 0.5 m: ≈ 11.9 m², around ≈ 13.71 m, 5 corners.
 :mistake: The corners must go around the floor in order; sides that cross are said, and ↶ undoes the last point.
 
 ## ar-box | Box: volume and weight
+:note: A QCalc Pro feature ([What QCalc Pro adds](#pro-features)).
 :step: Tap + at a bottom corner, then at the next bottom corner (the width).
 :step: Tap + on the far side of the bottom (the depth).
 :step: Raise the phone and tap + at the top (the height).
@@ -1366,7 +1369,7 @@ When the phone's backup is on, QCalc's data (the history, the calculation notes,
 - While the trial is left, the QCalc Pro panel and the sheet of a locked feature say that the 3D graphs can be tried once for free.
 - The study tools are free too: Learn, the steps of the working, the practice problems, the physics formulas, Learn by moving and the check with units ([Study: math and physics](#study)).
 - The theme [[Standard]] is free, and the samples of the other themes can be seen in the settings ([Themes](#themes)).
-- The tools of IT and computing, the ruler and protractor on the screen, measuring on the graphs and AR measuring are free ([IT and computing](#it), [AR measuring](#ar)).
+- The tools of IT and computing (more than 10 lines at once in the practical calculations: QCalc Pro), the ruler and protractor on the screen, measuring on the graphs, and AR measuring of distances and heights are free ([IT and computing](#it), [AR measuring](#ar)).
 
 ## pro-features | What QCalc Pro adds
 :what: One purchase unlocks every Pro feature, also those of later updates. No subscription, no ads.
@@ -1392,6 +1395,8 @@ When the phone's backup is on, QCalc's data (the history, the calculation notes,
 | Your own physics formulas, saved in the list | [Physics formulas](#physics) |
 | Practice sheets for a class (printing, PDF) | [Practice problems](#practice) |
 | CAD drawings and models (tried once for free) | [CAD drawings and models](#cad) |
+| AR measuring of floors and boxes | [Floor area](#ar-area), [Box: volume and weight](#ar-box) |
+| More than 10 lines at once in the practical IT calculations | [Practical IT calculations](#prac) |
 :tip: [[How to use ›]] on a row of the Pro features opens its section of this manual.
 
 ## pro-buy | Buying and restoring

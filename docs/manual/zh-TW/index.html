@@ -128,7 +128,7 @@ th { background: var(--box); }
 <section class="m-sec" id="new-2-0">
 <h3>2.0 的新功能</h3>
 <p>QCalc 2.0 加入了資訊（IT）的數學、CAD 檔案和 AR 測量。每個工具不只是用來學習，也能當作工作用的計算機：輸入自己的數值，就會得到附計算過程和圖的答案，可以複製、留在歷史紀錄或送到計算筆記。</p>
-<ul><li><b>IT・資訊</b>（免費）：<b class="ui">工具</b> → <b class="ui">資訊科技</b> 裡有 27 個工具，從集合、邏輯、自動機到子網路、等候理論、測試設計、數論、機器學習和嵌入式系統。<b class="ui">IT 數學：目錄</b> 依領域整理了工具、卡片和練習題（<a href="#it">IT・資訊</a>）。</li><li><b>答案和圖互相連動</b>：點一下答案的一部分，范氏圖、真值表、卡諾圖、狀態轉移圖或圖形上的同一處就會亮起，反過來也可以。圖會配合螢幕大小，也能放大。</li><li><b>在輸入欄使用集合和邏輯</b>：在計算畫面輸入 <code>{1, 2, 3} ∪ {3, 4}</code> 或 <code>p → q</code>，會當作集合或邏輯計算，並在歷史紀錄附上小圖（<a href="#it-input">在輸入欄使用集合和邏輯</a>）。</li><li><b>CAD 圖面和模型</b>（QCalc Pro，可免費試用一次）：開啟 DXF、SVG、STL、OBJ、PLY、STEP、IGES，查看剖面，測量距離、孔的直徑、面積、體積和重量（<a href="#cad">CAD 圖面和模型</a>）。</li><li><b>AR 測量</b>（目前免費）：用支援 ARCore 的手機的相機，測量兩點間的距離、高度、地板面積和箱子（含體積和重量）（<a href="#ar">AR 測量</a>）。</li><li><b>螢幕上的尺和量角器</b>（用硬幣校正一次），以及<b>在圖形上測量</b>（2D 和 3D）（<a href="#ruler">螢幕上的尺</a>、<a href="#graph-measure">在圖形上測量</a>）。</li><li><b>輸入時更寬敞</b>：輸入下一個算式時，會收起上一個答案下方的按鈕列，輸入欄下的答案也只占需要的行數，因此能看到更多計算歷史紀錄（360 × 780 的畫面上，答案的可見高度從 151 px 變為 259 px）。<code>5 km in m</code> 的「in」會當作英寸計算，答案下方會說明，並可點一下放入 <code>5 km to m</code>（<a href="#typing">輸入算式</a>）。</li><li><b>IT 工具的新增</b>：日本基本資訊技術人員考試（FE）偽語言的追蹤表、雙人賽局的納許均衡、與程式相同寫法的正規表示式（\b、前瞻、後顧、反向參照、(?i)）、更多邏輯符號、以條件表示的集合（{x ∈ A | …}）、PERT 的所有要徑、3D 的貝茲曲線（<a href="#it">IT・資訊</a>）。</li><li><b>修正</b>：三個以上括號相乘的計算過程可能讓啟動停住；清除歷史紀錄後，RPN 堆疊仍指向正確的那一行；沒有精確形式的一行用其他位數再用時，只顯示正確的位數；複製為 LaTeX 會把函數寫成數學式；數值表會標出花太久時間的列；非整數的位元運算會以訊息拒絕；小數點為「,」時，1.000,5 讀作一千又二分之一。</li><li><b>本說明書</b>現在也有 Italiano、Português (Brasil) 和 Bahasa Indonesia 版，每個新工具的「?」都會開啟它的章節。</li></ul>
+<ul><li><b>IT・資訊</b>（免費）：<b class="ui">工具</b> → <b class="ui">資訊科技</b> 裡有 27 個工具，從集合、邏輯、自動機到子網路、等候理論、測試設計、數論、機器學習和嵌入式系統。<b class="ui">IT 數學：目錄</b> 依領域整理了工具、卡片和練習題（<a href="#it">IT・資訊</a>）。</li><li><b>答案和圖互相連動</b>：點一下答案的一部分，范氏圖、真值表、卡諾圖、狀態轉移圖或圖形上的同一處就會亮起，反過來也可以。圖會配合螢幕大小，也能放大。</li><li><b>在輸入欄使用集合和邏輯</b>：在計算畫面輸入 <code>{1, 2, 3} ∪ {3, 4}</code> 或 <code>p → q</code>，會當作集合或邏輯計算，並在歷史紀錄附上小圖（<a href="#it-input">在輸入欄使用集合和邏輯</a>）。</li><li><b>CAD 圖面和模型</b>（QCalc Pro，可免費試用一次）：開啟 DXF、SVG、STL、OBJ、PLY、STEP、IGES，查看剖面，測量距離、孔的直徑、面積、體積和重量（<a href="#cad">CAD 圖面和模型</a>）。</li><li><b>AR 測量</b>：用支援 ARCore 的手機的相機，測量兩點間的距離和高度；地板面積和箱子（含體積和重量）為 QCalc Pro（<a href="#ar">AR 測量</a>）。</li><li><b>螢幕上的尺和量角器</b>（用硬幣校正一次），以及<b>在圖形上測量</b>（2D 和 3D）（<a href="#ruler">螢幕上的尺</a>、<a href="#graph-measure">在圖形上測量</a>）。</li><li><b>輸入時更寬敞</b>：輸入下一個算式時，會收起上一個答案下方的按鈕列，輸入欄下的答案也只占需要的行數，因此能看到更多計算歷史紀錄（360 × 780 的畫面上，答案的可見高度從 151 px 變為 259 px）。<code>5 km in m</code> 的「in」會當作英寸計算，答案下方會說明，並可點一下放入 <code>5 km to m</code>（<a href="#typing">輸入算式</a>）。</li><li><b>IT 工具的新增</b>：日本基本資訊技術人員考試（FE）偽語言的追蹤表、雙人賽局的納許均衡、與程式相同寫法的正規表示式（\b、前瞻、後顧、反向參照、(?i)）、更多邏輯符號、以條件表示的集合（{x ∈ A | …}）、PERT 的所有要徑、3D 的貝茲曲線（<a href="#it">IT・資訊</a>）。</li><li><b>修正</b>：三個以上括號相乘的計算過程可能讓啟動停住；清除歷史紀錄後，RPN 堆疊仍指向正確的那一行；沒有精確形式的一行用其他位數再用時，只顯示正確的位數；複製為 LaTeX 會把函數寫成數學式；數值表會標出花太久時間的列；非整數的位元運算會以訊息拒絕；小數點為「,」時，1.000,5 讀作一千又二分之一。</li><li><b>本說明書</b>現在也有 Italiano、Português (Brasil) 和 Bahasa Indonesia 版，每個新工具的「?」都會開啟它的章節。</li></ul>
 </section>
 <section class="m-sec" id="new-1-22">
 <h3>1.22 的新功能</h3>
@@ -1103,6 +1103,7 @@ th { background: var(--box); }
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>開啟 <b class="ui">實務 IT 計算</b>，選擇模式。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>依主機數分割 10.20.0.0/22（Tokyo 400、Osaka 200、Lab 50、WAN 線路 2）：4 個子網路用掉 836 個位址；可用率 99.95 % 等於一年停機 4 小時 22 分 48 秒。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>可以一次輸入很多行（位址、時間、文字），表格也能複製或儲存。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">提示</div><p>一次 10 行以內免費；一次計算超過 10 行是 QCalc Pro 的功能（<a href="#pro-features">QCalc Pro 增加的功能</a>）。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>IPv6 位址也能用 URL 的寫法 <code>[2001:db8::1]:8080</code> 輸入（也會顯示連接埠）。以縮寫（EST、JST、IST、CST）寫時區時，會讀作固定的時差，並以一行說明：EST 為固定 −05:00（無日光節約時間，美國東部請用 America/New_York）；IST 與 CST 在不同國家意思不同。</p></div>
 <div class="m-box m-mis"><div class="m-lbl">常見錯誤</div><ul><li>Shift_JIS 是 Windows 的 CP932：〜（U+301C，手機和 Mac 的波浪號）、−、‖、—、¢、£、¬ 會以 Windows 使用的碼寫出（〜 為 81 60），答案會說明在 Windows 上讀回成哪個字元。</li></ul></div>
 </section>
@@ -1192,7 +1193,7 @@ th { background: var(--box); }
 </section>
 <section class="m-ch" id="ar">
 <h2>AR 測量（相機）</h2>
-<p class="m-what"><span class="m-lbl">可以做什麼</span> 用支援 ARCore 的手機的相機，測量兩點間的距離、高度、地板面積，以及箱子的寬、深、高（含體積和重量）。把螢幕中央的圓圈對準一個點，點一下 +。</p>
+<p class="m-what"><span class="m-lbl">可以做什麼</span> 用支援 ARCore 的手機的相機，測量兩點間的距離、高度、地板面積，以及箱子的寬、深、高（含體積和重量）。把螢幕中央的圓圈對準一個點，點一下 +。地板面積和箱子是 QCalc Pro 的功能。</p>
 <div class="m-box m-note"><div class="m-lbl">注意</div><p>AR 的數值是概略值（≈）：常有幾公分的誤差，在素面、會反光或暗色的面、光線不足和距離遠時會更大。重要的尺寸請用捲尺確認。</p></div>
 <section class="m-sec" id="ar-start">
 <h3>開始之前</h3>
@@ -1211,12 +1212,14 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="ar-area">
 <h3>地板面積</h3>
+<div class="m-box m-note"><div class="m-lbl">注意</div><p>QCalc Pro 的功能（<a href="#pro-features">QCalc Pro 增加的功能</a>）。</p></div>
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>沿著地板繞一圈，在每個角點 +。</li><li>所有角都放好後（3 個以上）點 ✓：會顯示從上方看的面積、周長和角的數量。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>4 × 3 m、切掉一個 0.5 × 0.5 m 角的房間：≈ 11.9 m²，周長 ≈ 13.71 m，5 個角。</p></div>
 <div class="m-box m-mis"><div class="m-lbl">常見錯誤</div><ul><li>角要依繞地板一圈的順序放；邊相交時會顯示，用 ↶ 可以復原最後一點。</li></ul></div>
 </section>
 <section class="m-sec" id="ar-box">
 <h3>箱子：體積與重量</h3>
+<div class="m-box m-note"><div class="m-lbl">注意</div><p>QCalc Pro 的功能（<a href="#pro-features">QCalc Pro 增加的功能</a>）。</p></div>
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>在一個底角點 +，再在旁邊的底角點 +（寬度）。</li><li>在底部的另一邊點 +（深度）。</li><li>把手機往上抬，在頂端點 +（高度）。</li><li>在工具中選擇材料：會用四捨五入後的尺寸計算體積和重量。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>62 × 41 × 35 cm：≈ 89.0 L；若是木頭（0.5 g/cm³）≈ 44.5 kg。</p></div>
 <figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/ar.jpg" alt="用 AR 量的箱子：尺寸、體積和木頭的重量" width="360"></div><figcaption>用 AR 量的箱子：尺寸、體積和木頭的重量</figcaption></figure>
@@ -1299,13 +1302,13 @@ th { background: var(--box); }
 <section class="m-sec" id="pro-free">
 <h3>免費可用的功能</h3>
 <p class="m-what"><span class="m-lbl">可以做什麼</span> 計算、2D 圖形、面積與長度、旋轉體、圖形、槽體（平板封頭）、日常工具、換算、統計、第一則計算筆記、小工具和這本說明書都免費，也沒有廣告。</p>
-<ul><li>沒有 Pro 也能免費試用 3D 一次。3D 畫面會顯示「3D 免費試用（僅限一次）」，關閉 3D 畫面即結束。不包含 GIF、STL 等匯出。</li><li>還有試用時，QCalc Pro 畫面與鎖定功能的說明頁會顯示 3D 圖形可以免費試用一次。</li><li>學習工具也是免費的：學習、計算過程、練習題、物理公式、動手學習和用單位檢查（<a href="#study">學習：數學與物理</a>）。</li><li>主題 <b class="ui">標準</b> 免費，其他主題的樣本也能在設定裡看到（<a href="#themes">主題</a>）。</li><li>IT・資訊的工具、螢幕上的尺和量角器、在圖形上測量，以及 AR 測量也免費（<a href="#it">IT・資訊</a>、<a href="#ar">AR 測量</a>）。</li></ul>
+<ul><li>沒有 Pro 也能免費試用 3D 一次。3D 畫面會顯示「3D 免費試用（僅限一次）」，關閉 3D 畫面即結束。不包含 GIF、STL 等匯出。</li><li>還有試用時，QCalc Pro 畫面與鎖定功能的說明頁會顯示 3D 圖形可以免費試用一次。</li><li>學習工具也是免費的：學習、計算過程、練習題、物理公式、動手學習和用單位檢查（<a href="#study">學習：數學與物理</a>）。</li><li>主題 <b class="ui">標準</b> 免費，其他主題的樣本也能在設定裡看到（<a href="#themes">主題</a>）。</li><li>IT・資訊的工具（實務計算一次超過 10 行為 QCalc Pro）、螢幕上的尺和量角器、在圖形上測量，以及 AR 測量的距離和高度也免費（<a href="#it">IT・資訊</a>、<a href="#ar">AR 測量</a>）。</li></ul>
 </section>
 <section class="m-sec" id="pro-features">
 <h3>QCalc Pro 增加的功能</h3>
 <p class="m-what"><span class="m-lbl">可以做什麼</span> 購買一次就解鎖所有 Pro 功能，包括今後更新增加的功能。沒有訂閱，也沒有廣告。</p>
 <figure class="m-fig m-shot"><div class="m-shot-in"><img src="img/pro.jpg" alt="QCalc Pro 面板" width="360"></div><figcaption>QCalc Pro 面板</figcaption></figure>
-<div class="m-tw"><table><thead><tr><th>功能</th><th>本說明書的章節</th></tr></thead><tbody><tr><td>3D 圖形、以 3D 查看</td><td><a href="#graph-3d">3D 圖形</a></td></tr><tr><td>6 種高級主題（黑金、銀色、海軍藍、玫瑰金、復古、碳纖維）</td><td><a href="#themes">主題</a></td></tr><tr><td>以 3D 觀看立體與容器</td><td><a href="#shapes-3d">以 3D 觀看立體與容器</a></td></tr><tr><td>更多計算筆記並存成檔案</td><td><a href="#notes">計算筆記</a></td></tr><tr><td>計算筆記的表格（算式欄、合計與平均、CSV）</td><td><a href="#notes-table">表格模式</a></td></tr><tr><td>信用交易與部位計算（擔保維持率與追繳、由停損價算股數、利息與借券費）</td><td><a href="#margin">信用交易：維持率與追繳</a></td></tr><tr><td>迴歸曲線（直線以外）</td><td><a href="#stats">統計</a></td></tr><tr><td>色彩主題（7 色）</td><td><a href="#settings">設定</a></td></tr><tr><td>匯出與讀入歷史紀錄（CSV）</td><td><a href="#export">匯出與讀入歷史紀錄</a></td></tr><tr><td>表格的 CSV（貸款、儲蓄）</td><td><a href="#loan">貸款</a></td></tr><tr><td>槽體的封頭與容量表</td><td><a href="#tank-heads">槽體的封頭</a></td></tr><tr><td>由剖面資料製作立體</td><td><a href="#profile">由剖面資料製作立體</a></td></tr><tr><td>STL 檔</td><td><a href="#stl">STL 檔</a></td></tr><tr><td>GIF 和高解析度的圖片</td><td><a href="#share">分享</a></td></tr><tr><td>RPN</td><td><a href="#rpn">RPN</a></td></tr><tr><td>3D 滑桿</td><td><a href="#graph-3d">3D 圖形</a></td></tr><tr><td>超過 1000 位的有效數字（最多 200000 位）</td><td><a href="#results">看懂結果</a></td></tr><tr><td>自己的物理公式（儲存在清單中）</td><td><a href="#physics">物理公式</a></td></tr><tr><td>課堂用的練習卷（列印、PDF）</td><td><a href="#practice">練習題</a></td></tr><tr><td>CAD 圖面和模型（可免費試用一次）</td><td><a href="#cad">CAD 圖面和模型</a></td></tr></tbody></table></div>
+<div class="m-tw"><table><thead><tr><th>功能</th><th>本說明書的章節</th></tr></thead><tbody><tr><td>3D 圖形、以 3D 查看</td><td><a href="#graph-3d">3D 圖形</a></td></tr><tr><td>6 種高級主題（黑金、銀色、海軍藍、玫瑰金、復古、碳纖維）</td><td><a href="#themes">主題</a></td></tr><tr><td>以 3D 觀看立體與容器</td><td><a href="#shapes-3d">以 3D 觀看立體與容器</a></td></tr><tr><td>更多計算筆記並存成檔案</td><td><a href="#notes">計算筆記</a></td></tr><tr><td>計算筆記的表格（算式欄、合計與平均、CSV）</td><td><a href="#notes-table">表格模式</a></td></tr><tr><td>信用交易與部位計算（擔保維持率與追繳、由停損價算股數、利息與借券費）</td><td><a href="#margin">信用交易：維持率與追繳</a></td></tr><tr><td>迴歸曲線（直線以外）</td><td><a href="#stats">統計</a></td></tr><tr><td>色彩主題（7 色）</td><td><a href="#settings">設定</a></td></tr><tr><td>匯出與讀入歷史紀錄（CSV）</td><td><a href="#export">匯出與讀入歷史紀錄</a></td></tr><tr><td>表格的 CSV（貸款、儲蓄）</td><td><a href="#loan">貸款</a></td></tr><tr><td>槽體的封頭與容量表</td><td><a href="#tank-heads">槽體的封頭</a></td></tr><tr><td>由剖面資料製作立體</td><td><a href="#profile">由剖面資料製作立體</a></td></tr><tr><td>STL 檔</td><td><a href="#stl">STL 檔</a></td></tr><tr><td>GIF 和高解析度的圖片</td><td><a href="#share">分享</a></td></tr><tr><td>RPN</td><td><a href="#rpn">RPN</a></td></tr><tr><td>3D 滑桿</td><td><a href="#graph-3d">3D 圖形</a></td></tr><tr><td>超過 1000 位的有效數字（最多 200000 位）</td><td><a href="#results">看懂結果</a></td></tr><tr><td>自己的物理公式（儲存在清單中）</td><td><a href="#physics">物理公式</a></td></tr><tr><td>課堂用的練習卷（列印、PDF）</td><td><a href="#practice">練習題</a></td></tr><tr><td>CAD 圖面和模型（可免費試用一次）</td><td><a href="#cad">CAD 圖面和模型</a></td></tr><tr><td>地板和箱子的 AR 測量</td><td><a href="#ar-area">地板面積</a>、<a href="#ar-box">箱子：體積與重量</a></td></tr><tr><td>實務 IT 計算一次超過 10 行</td><td><a href="#prac">實務 IT 計算</a></td></tr></tbody></table></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>Pro 功能那一行的 <b class="ui">使用方法 ›</b> 會打開本說明書的該節。</p></div>
 </section>
 <section class="m-sec" id="pro-buy">

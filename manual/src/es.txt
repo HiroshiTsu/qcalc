@@ -34,7 +34,7 @@ QCalc 2.0 añade las matemáticas de la informática, los archivos de CAD y la m
 - **Dibujos unidos a la respuesta**: tocar una parte de la respuesta resalta lo mismo en el diagrama de Venn, la tabla de verdad, el mapa de Karnaugh, el diagrama de estados o el grafo, y al revés. Los dibujos caben en la pantalla y se pueden ampliar.
 - **Conjuntos y lógica en el campo de entrada**: `{1, 2, 3} ∪ {3, 4}` o `p → q` escritos en la pantalla principal se calculan como conjuntos o lógica, con un dibujo pequeño en el historial ([Conjuntos y lógica en el campo de entrada](#it-input)).
 - **Planos y modelos CAD** (QCalc Pro, se puede probar una vez gratis): archivos DXF, SVG, STL, OBJ, PLY, STEP e IGES abiertos, cortados y medidos: distancias, diámetros de agujeros, áreas, volumen y peso ([Planos y modelos CAD](#cad)).
-- **Medición AR** (gratis por ahora): la distancia entre 2 puntos, una altura, la superficie de un suelo y una caja con su volumen y peso, medidos con la cámara en teléfonos compatibles con ARCore ([Medición AR](#ar)).
+- **Medición AR**: la distancia entre 2 puntos y una altura, medidas con la cámara en teléfonos compatibles con ARCore; la superficie de un suelo y una caja con su volumen y peso son de QCalc Pro ([Medición AR](#ar)).
 - **Regla y transportador en pantalla**, ajustados una vez con una moneda, y **medición en las gráficas** en 2D y 3D ([Regla](#ruler), [Medición en las gráficas](#graph-measure)).
 - **Más espacio al escribir**: mientras se escribe la siguiente expresión, la fila de botones bajo la última respuesta se guarda y la respuesta bajo el campo ocupa solo las líneas que necesita, así se ve más historial (en una pantalla de 360 × 780, 259 px de respuestas en vez de 151). En `5 km in m`, «in» se lee como pulgada; una línea bajo la respuesta lo dice y ofrece `5 km to m` para tocar ([Escribir una expresión](#typing)).
 - **Más en las herramientas de TI**: la tabla de traza del pseudolenguaje del examen FE, juegos de dos jugadores con sus equilibrios de Nash, expresiones regulares como las escriben los programas (\b, lookarounds, retrorreferencias, (?i)), más signos de lógica, conjuntos dados por una regla ({x ∈ A | …}), todos los caminos críticos de PERT y curvas de Bézier en 3D ([TI e informática](#it)).
@@ -1127,6 +1127,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :step: Abre [[Practical IT calculations]] y elige un modo.
 :example: 10.20.0.0/22 dividida por hosts (Tokyo 400, Osaka 200, Lab 50, un enlace WAN 2): 4 subredes con 836 direcciones; una disponibilidad del 99,95 % son 4 h 22 min 48 s de inactividad al año.
 :tip: Se pueden escribir muchas líneas a la vez (direcciones, horas, textos), y las tablas se pueden copiar o guardar.
+:tip: Hasta 10 líneas a la vez son gratis; más de 10 líneas a la vez es una función de QCalc Pro ([Qué añade QCalc Pro](#pro-features)).
 :tip: Las direcciones IPv6 se pueden escribir como en las URL: `[2001:db8::1]:8080` (se muestra el puerto). Una zona horaria escrita como abreviatura (EST, JST, IST, CST) se lee como un desfase fijo, y una línea dice cómo: EST como −05:00 sin horario de verano (America/New_York para el este de EE. UU.); IST y CST significan zonas distintas según el país.
 :mistake: Shift_JIS es el de Windows (CP932): 〜 (U+301C, la raya ondulada de móviles y Mac), −, ‖, —, ¢, £ y ¬ se escriben con los códigos que usa Windows (〜 como 81 60), y la respuesta dice qué lee Windows de vuelta.
 
@@ -1213,7 +1214,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :tip: Guardar la tabla como CSV y llevarla a las notas como tabla son funciones de QCalc Pro, también durante la prueba.
 
 # ar | Medición AR (cámara)
-:what: Mide con la cámara en un teléfono compatible con ARCore: la distancia entre 2 puntos, una altura, la superficie de un suelo y una caja con su ancho, profundidad y altura, volumen y peso. Apunta el anillo del centro de la pantalla a un punto y toca +.
+:what: Mide con la cámara en un teléfono compatible con ARCore: la distancia entre 2 puntos, una altura, la superficie de un suelo y una caja con su ancho, profundidad y altura, volumen y peso. Apunta el anillo del centro de la pantalla a un punto y toca +. La superficie del suelo y la caja son funciones de QCalc Pro.
 :note: Los valores AR son aproximados (≈): son habituales errores de unos cm, mayores en superficies lisas, brillantes u oscuras, con poca luz y a distancia. Comprueba las medidas importantes con una cinta métrica.
 
 ## ar-start | Antes de empezar
@@ -1237,12 +1238,14 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :tip: La parte superior no tiene que ser una superficie: la altura está donde la línea que pasa por el centro de la pantalla se acerca más a la línea vertical.
 
 ## ar-area | Superficie del suelo
+:note: Una función de QCalc Pro ([Qué añade QCalc Pro](#pro-features)).
 :step: Toca + en cada esquina del suelo, en orden alrededor.
 :step: Toca ✓ cuando estén todas las esquinas (3 o más): la superficie vista desde arriba, el perímetro y el número de esquinas.
 :example: Una habitación de 4 × 3 m con una esquina cortada de 0,5 × 0,5 m: ≈ 11,9 m², perímetro ≈ 13,71 m, 5 esquinas.
 :mistake: Las esquinas deben ir en orden alrededor del suelo; los lados que se cruzan se avisan, y ↶ deshace el último punto.
 
 ## ar-box | Caja: volumen y peso
+:note: Una función de QCalc Pro ([Qué añade QCalc Pro](#pro-features)).
 :step: Toca + en una esquina inferior y luego en la siguiente esquina inferior (el ancho).
 :step: Toca + en el lado opuesto de la base (la profundidad).
 :step: Levanta el teléfono y toca + en la parte superior (la altura).
@@ -1366,7 +1369,7 @@ Si la copia de seguridad del teléfono está activada, los datos de QCalc (el hi
 - Mientras quede la prueba, el panel de QCalc Pro y la hoja de una función bloqueada dicen que las gráficas 3D se pueden probar una vez gratis.
 - Las herramientas para estudiar también son gratis: Aprender, los pasos del cálculo, los ejercicios, las fórmulas de física, Aprender moviendo y la comprobación con unidades ([Estudiar: matemáticas y física](#study)).
 - El tema [[Standard]] es gratis, y las muestras de los otros temas se pueden ver en los ajustes ([Temas](#themes)).
-- Las herramientas de TI e informática, la regla y el transportador en pantalla, la medición en las gráficas y la medición AR son gratis ([TI e informática](#it), [Medición AR](#ar)).
+- Las herramientas de TI e informática (más de 10 líneas a la vez en los cálculos prácticos: QCalc Pro), la regla y el transportador en pantalla, la medición en las gráficas y la medición AR de distancias y alturas son gratis ([TI e informática](#it), [Medición AR](#ar)).
 
 ## pro-features | Qué añade QCalc Pro
 :what: Una sola compra desbloquea todas las funciones Pro, también las de futuras actualizaciones. Sin suscripción ni anuncios.
@@ -1392,6 +1395,8 @@ Si la copia de seguridad del teléfono está activada, los datos de QCalc (el hi
 | Tus propias fórmulas de física, guardadas en la lista | [Fórmulas de física](#physics) |
 | Hojas de ejercicios para una clase (impresión, PDF) | [Ejercicios](#practice) |
 | Planos y modelos CAD (se pueden probar una vez gratis) | [Planos y modelos CAD](#cad) |
+| Medición AR de suelos y cajas | [Superficie del suelo](#ar-area), [Caja: volumen y peso](#ar-box) |
+| Más de 10 líneas a la vez en los cálculos prácticos de TI | [Cálculos prácticos de TI](#prac) |
 :tip: [[How to use ›]] en una fila de las funciones Pro abre su sección de este manual.
 
 ## pro-buy | Comprar y restaurar

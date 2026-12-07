@@ -1,6 +1,13 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (2.0.0, 12-08) the Pro line of prac_many: up to 10 lines at once are free (it said one line at a time)
+    "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)": "IT 실무 계산에서 주소·네트워크·시각을 10개 넘게 한 번에 계산(10줄까지는 무료)",
+    // (2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, and more than 10 lines at once in the practical calculations, are QCalc Pro
+    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro": "IT·정보(무료): 집합·논리·오토마타부터 서브넷·대기행렬·테스트 설계까지 27가지 도구. 답과 그림이 연결됩니다. 실무 계산을 11줄 이상 한꺼번에 하는 것은 QCalc Pro",
+    "AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)": "AR 측정: ARCore를 지원하는 휴대폰의 카메라로 거리와 높이를 잽니다. 바닥 면적과 상자의 부피는 QCalc Pro",
+    "Measure a room or a parcel with the camera: its area, or its size, volume and weight": "카메라로 방이나 짐을 잴 수 있습니다: 바닥 면적, 또는 상자의 크기·부피·무게",
+    "Work out a whole list of addresses, networks or times at once": "주소·네트워크·시각의 목록을 한꺼번에 계산할 수 있습니다",
     // (2.0.0, the review of 12-07: the card of 2.0) more of the history in sight while typing, and the note on “in”
     "More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap": "식을 입력하는 동안에도 계산 기록이 더 많이 보입니다. ‘5 km in m’의 in을 인치로 읽으면 알려 주고, 한 번 탭으로 ‘to’ 환산",
     // 2.0.0: the tools of IT (texts; the same words in "categories" are the unit categories)
@@ -21,15 +28,12 @@
     "Pseudo-language trace (FE)": "의사 언어 추적표(FE)",
     "Two-player games (non-zero-sum)": "2인 게임(비제로섬)",
     "Many lines at once in the practical calculations": "실무 계산에서 여러 줄을 한 번에",
-    "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (one line at a time is free)": "IT 실무 계산에서 주소·네트워크·시각을 10개 넘게 한 번에 계산(한 줄씩은 무료)",
     "overflow": "오버플로",
     "Two-player game": "2인 게임",
     // (2.0.0) Units (CAD)
     // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
-    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer": "IT·정보(무료): 집합·논리·오토마타부터 서브넷·대기행렬·테스트 설계까지 27가지 도구. 답과 그림이 연결됩니다",
     "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "CAD 도면과 모델(QCalc Pro, 한 번 무료 체험): DXF·SVG·STL·OBJ·PLY·STEP·IGES를 열어 단면과 측정",
-    "AR measuring (free for now): a distance, a height, the area of a floor and a box with its volume, with the camera of a phone that supports ARCore": "AR 측정(지금은 무료): ARCore를 지원하는 휴대폰의 카메라로 거리·높이·바닥 면적·상자의 부피를 잽니다",
     "A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs": "화면의 자와 각도기, 그리고 2D·3D 그래프 위의 점 사이 측정",
     "More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures": "풀이 과정이 늘었습니다(분수·다항식·적분). x가 있는 답 아래의 값의 표, LaTeX로 복사, 답을 그림으로 공유",
     "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "프로그래머용 키(무료): AND·OR·XOR·NOT·시프트를 16·10·8·2진법으로. RPN(QCalc Pro)도",

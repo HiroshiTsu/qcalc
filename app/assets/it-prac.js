@@ -8,7 +8,7 @@
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
   const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn } = H;
-  // ((2.0.0) more than 10 lines at once: the gate prac_many (free for now; the owner chooses before 2.0.0 is out whether it is Pro)
+  // ((2.0.0) more than 10 lines at once: the gate prac_many, QCalc Pro (the owner's choice of 12-07 23:58); up to 10 lines are free
   const many = (n) => { if (n > 10 && A.proMark && A.proMark('prac_many')) throw SetErr('More than 10 lines at once is a QCalc Pro feature (up to 10 lines are free)', '11 行以上をまとめて計算するのは QCalc Pro の機能です（10 行までは無料）'); };
   const SY = Q._.sys || {};
   Q._.prac = Q._.prac || {};
