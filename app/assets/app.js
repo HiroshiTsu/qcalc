@@ -16290,6 +16290,12 @@
       P.setMode('3d');
       Q3.keep = true;
       Q3.go.click();
+      // ((2.0.0, found by the full suite f200d, RW05) the panel scrolled down to "View in 3D" (below the rows of measuring since 2.0):
+      // the 3D graph begins above what is seen, and the solid grew there out of sight: its top (with the row "← Back") brought into view
+      requestAnimationFrame(() => {
+        const t = Q3.backRow && !Q3.backRow.hidden ? Q3.backRow : Q3.canvas, b = panels.plot && panels.plot.body;
+        if (t && b && t.getBoundingClientRect().top < b.getBoundingClientRect().top) t.scrollIntoView({ block: 'start' });
+      });
     }
   }
   // the end of a solid of revolution made in 2D, when other formulas are drawn (1.15.0)
