@@ -3573,3 +3573,11 @@ body.typing-next #history .h-steps { display: none; }
 .mv-more[hidden] { display: none; }
 .mv-l { padding: 0 12px 0 1px; background: linear-gradient(to right, var(--surface) 50%, transparent); }
 .mv-r { padding: 0 1px 0 12px; background: linear-gradient(to left, var(--surface) 50%, transparent); }
+/* (2.0.0) the trace table of the pseudo-language (it-trace.js): the program with its line numbers, a line lit by a row; a value changed */
+.it-trace-code { white-space: pre; overflow-x: auto; max-height: 44vh; padding: 6px 0; }
+.it-trace-line { padding: 0 10px; border-radius: 4px; }
+.it-trace-line.lk-on { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--pick); }
+.it-trace-n { color: var(--muted); margin-right: 10px; user-select: none; }
+.it-trace-tbl td.it-trace-src { font-family: ui-monospace, "Roboto Mono", monospace; font-size: 12px; white-space: pre; }
+.it-tbl td.it-chg { color: var(--accent); font-weight: 700; }
+.it-gx-dash { stroke-dasharray: 4 3; }

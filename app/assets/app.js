@@ -712,6 +712,8 @@
     ar: 'free',            // ((2.0.0, item 33) AR measuring: the distance between 2 points and a height: free (proposal: always free)
     ar_work: 'free',       // ((2.0.0, item 33) AR measuring of a floor's area and of a box (its volume and weight): free for now; the proposal: Pro
                            // (work: rooms, parcels, stock) — the owner's choice, before 2.0.0 is out (what has been free stays free)
+    prac_many: 'free',     // ((2.0.0, put off before: the request of 12-07 15:00) the practical calculations of IT (item 23): more than 10 lines at
+                           // once (addresses, networks, times): free for now; the proposal: Pro, one line at a time free — the owner's choice
     cad: 'pro',            // ((2.0.0, group 4) the CAD tool: DXF, SVG, STL, OBJ and PLY read, cut and measured: Pro, tried once for free as 3D is (the owner's spec; cadOk)
     notes: 'pro'           // calculation notes: the second memo and more, and saving them as text or CSV (1.12 D5): Pro; the first memo, copying and sharing it are free
   };
@@ -28019,7 +28021,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     { id: 'lang', t: tr('Automata and formal languages', 'オートマトンと形式言語'), one: tr('State machines, regular expressions, grammars, Polish notation and syntax trees', '状態遷移、正規表現、文法、ポーランド記法と構文木'),
       go: ['automata', 'regex', 'machines', 'pda', 'turing', 'syntax.rpn', 'syntax.tree', 'syntax.bnf'], cards: [], pr: [] },
     { id: 'algo', t: tr('Algorithms and data structures', 'アルゴリズムとデータ構造'), one: tr('Sorting and searching, hashing, trees and heaps, the order O( ), dynamic programming, graphs', '整列と探索、ハッシュ、木とヒープ、計算量 O( )、動的計画法、グラフ'),
-      go: ['algo.sort', 'algo.search', 'algo.hash', 'algo.bst', 'algo.heap', 'algo.big', 'algo.knap', 'algo.mst', 'graph', 'pert'], cards: [], pr: [] },
+      go: ['algo.sort', 'algo.search', 'algo.hash', 'algo.bst', 'algo.heap', 'algo.big', 'algo.knap', 'algo.mst', 'algo.trace', 'graph', 'pert'], cards: [], pr: [] },
     { id: 'prob', t: tr('Probability and statistics', '確率と統計'), one: tr('Counting, Bayes, expected values, Markov chains, tests, correlation, control charts', '場合の数、ベイズ、期待値、マルコフ連鎖、検定、相関、管理図'),
       go: ['prob.bayes', 'prob.exp', 'prob.markov', 'prob.z', 'prob.chi', 'prob.corr', 'prob.xr', 'prob.mc'], cards: ['comb', 'fact', 'stats'], pr: ['prob'] },
     { id: 'la', t: tr('Linear algebra and numerical methods', '線形代数と数値解析'), one: tr('Matrices, eigenvalues, vectors, equations solved step by step, interpolation and integration', '行列、固有値、ベクトル、方程式の数値解法、補間と数値積分'),
@@ -28046,6 +28048,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the names of the calculations of the tools of group 3 as their tools show them (the same words: the same translations)
   const IT_MODE_NAMES = {
     'algo.big': () => tr('O( ) and time', '計算量と時間'),
+    'algo.trace': () => tr('Pseudo-language trace (FE)', '擬似言語のトレース'),
     'algo.bst': () => tr('Binary search tree', '2 分探索木'),
     'algo.hash': () => tr('Hashing', 'ハッシュ'),
     'algo.heap': () => tr('Heap', 'ヒープ'),
@@ -29513,6 +29516,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     stats_fit: ['📈', tr('Regression curves', '回帰曲線'), tr('For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')],
     physics_own: ['⚛', tr('Your own physics formulas', '自分の物理の公式'), tr('Save the formulas you write (F = m a) in the list of physics formulas; using one once is free', '自分で書いた公式（F = m a など）を物理の公式の一覧に保存できます（1 回使うだけなら無料）')],
     cad: ['🗂', tr('CAD drawings and models', 'CAD の図面とモデル'), tr('Open DXF, SVG, STL, OBJ and PLY files; cut them and measure distances, diameters, areas, volume and weight', 'DXF・SVG・STL・OBJ・PLY を開き、断面を見て、距離・直径・面積・体積・重さを測る')],
+    prac_many: ['📋', tr('Many lines at once in the practical calculations', '実務の計算をまとめて'), tr('More than 10 addresses, networks or times worked out at once in the practical calculations of IT (one line at a time is free)', 'IT の実務の計算で、アドレス・ネットワーク・時刻を 11 行以上まとめて計算（1 行ずつは無料）')],
     ar_work: ['📐', tr('AR measuring of floors and boxes', '床と箱の AR 計測'), tr('The area of a floor, and the width, depth and height of a box with its volume and weight, measured with the camera', 'カメラで、床の面積と、箱の幅・奥行き・高さ（体積・重さも）を測る')],
     practice_print: ['🖨', tr('Practice sheets for a class', '授業用の練習プリント'), tr('10 problems of the unit and level you choose, with room to work, and their answers on a page of their own; Android\'s printing can also save them as a PDF', '選んだ単元と難しさの 10 問を、解く場所つきで印刷します。答えは別のページです。Android の印刷で PDF にも保存できます')],
   });

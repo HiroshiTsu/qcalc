@@ -8,6 +8,8 @@
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
   const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn } = H;
+  // ((2.0.0) more than 10 lines at once: the gate prac_many (free for now; the owner chooses before 2.0.0 is out whether it is Pro)
+  const many = (n) => { if (n > 10 && A.proMark && A.proMark('prac_many')) throw SetErr('More than 10 lines at once is a QCalc Pro feature (up to 10 lines are free)', '11 行以上をまとめて計算するのは QCalc Pro の機能です（10 行までは無料）'); };
   const SY = Q._.sys || {};
   Q._.prac = Q._.prac || {};
   const S = (x, d) => showN(x, d || 6);
@@ -479,6 +481,7 @@
       input: (v) => H.oneLine(v.x),
       compute: async (v) => {
         const L = H.lines(v.x, 5000);
+        many(L.length);
         if (!L.length) return null;
         const rs = L.map((l, i) => { try { const n = net4(l, true); return [n.net, n.bc]; } catch (e) { throw SetErr('Line {0}: {1}', '{0} 行目：{1}', i + 1, H.errText(e)); } }).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
         const merged = [];
@@ -506,6 +509,7 @@
       input: (v) => H.oneLine(v.addrs),
       compute: async (v) => {
         const NL = H.lines(v.nets, 2000), AL = H.lines(v.addrs, 5000);
+        many(Math.max(NL.length, AL.length));
         if (!NL.length || !AL.length) return null;
         const nets = NL.map((l, i) => { const m = /^(\S+(?:\s+\d{1,3}(?:\.\d{1,3}){3})?)\s*(.*)$/.exec(l); let n; try { n = net4(m[1]); } catch (e) { throw SetErr('Line {0}: {1}', '{0} 行目：{1}', i + 1, H.errText(e)); } return Object.assign(n, { name: m[2] || cidr(n.net, n.p), mask: maskOf(n.p) }); });
         const head = [T('Address', 'アドレス'), T('Network', 'ネットワーク'), T('Name', '名前'), T('Matches', '一致')];
@@ -850,6 +854,7 @@
       input: (v) => H.oneLine(v.x) + (opt(v.tz) ? ' @ ' + v.tz : ''),
       compute: async (v) => {
         const L = H.lines(v.x, 1000);
+        many(L.length);
         if (!L.length) return null;
         const z = zoneOf(v.tz), zl = z.label || z.name;
         const lang = document.documentElement.lang || undefined;

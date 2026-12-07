@@ -441,7 +441,12 @@
     else { a = vecIn(v.a, 'a', [1, 2, 3]); b = vecIn(v.b, 'b', [a.length]); kind = a.length === 1 ? 'num' : 'pt'; }
     const ts = opt(v.t) ? H.numList(v.t, 't', 21) : [0.5];
     const ef = EASE[v.ease] || EASE.lin;
-    const val = (t) => { const e = ef(t); return a.map((x, i) => x + (b[i] - x) * e); };
+    // ((2.0.0, put off before: the request of 12-07 15:00) colours mixed in linear light too: the R G B of sRGB made linear (the gamma taken
+    // off), mixed, and made sRGB again — the middle of red and green is then a brighter yellow, as light adds up)
+    const linear = kind === 'col' && v.sp === 'light';
+    const toLin = (c) => { const x = c / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+    const toS = (y) => 255 * (y <= 0.0031308 ? 12.92 * y : 1.055 * y ** (1 / 2.4) - 0.055);
+    const val = (t) => { const e = ef(t); return linear ? a.map((x, i) => toS(toLin(x) + (toLin(b[i]) - toLin(x)) * e)) : a.map((x, i) => x + (b[i] - x) * e); };
     const show = (p) => (kind === 'col' ? hex(p) : kind === 'num' ? SA(p[0]) : vS(p));
     const steps = [];
     const t0 = ts[Math.min(1, ts.length - 1)];
@@ -450,6 +455,7 @@
     if (kind === 'num') steps.push(TF('lerp(a, b, {0}) = a + (b − a) × {0} = {1} + ({2} − {1}) × {3} = {4}', 'lerp(a, b, {0}) = a + (b − a) × {0} = {1} + ({2} − {1}) × {3} = {4}', sv, SN(a[0]), SN(b[0]), SN(e0), SA(val(t0)[0])));
     else steps.push(TF('Each part: a + (b − a) × {0}, with {0} = {1}: {2}', '成分ごとに a + (b − a) × {0}、{0} = {1}：{2}', sv, SN(e0), a.map((x, i) => SN(x) + ' + (' + SN(b[i]) + ' − ' + SN(x) + ') × ' + SN(e0) + ' = ' + SN(x + (b[i] - x) * e0)).join(LJ())) + (kind === 'col' ? ' → ' + hex(val(t0)) : ''));
     if (ts.some((t) => t < 0 || t > 1)) steps.push(T('t outside 0…1 goes beyond a and b (extrapolation)', 't が 0〜1 の外だと a と b の外に出ます（外挿）'));
+    if (linear) steps.push(TF('In linear light: each of R G B ÷ 255 → c ≤ 0.04045 ? c ÷ 12.92 : ((c + 0.055) ÷ 1.055)^2.4, mixed, then back to sRGB; at {0} = {1}: {2} (in sRGB numbers: {3})', '線形の光で：R G B を 255 で割って c ≤ 0.04045 なら c ÷ 12.92、それ以外は ((c + 0.055) ÷ 1.055)^2.4 にしてから混ぜ、sRGB に戻します。{0} = {1}：{2}（sRGB の数のままなら {3}）', sv, SN(e0), hex(val(t0)), hex(a.map((x, i) => x + (b[i] - x) * e0))));
     let inv = null;
     if (opt(v.v)) {
       if (kind !== 'num') throw SetErr('Inverse lerp: for numbers', '逆 lerp：数のときだけです');
@@ -530,11 +536,51 @@
   const GL = [[0.1488743389816312, 0.2955242247147529], [0.4333953941292472, 0.2692667193099963], [0.6794095682990244, 0.219086362515982], [0.8650633666889845, 0.1494513491505806], [0.9739065285171717, 0.0666713443086881]];
   const arcLen = (cx, cy) => { const dx = deriv(cx), dy = deriv(cy), sp = (t) => Math.hypot(pval(dx, t), pval(dy, t)); let L = 0; const m = 32; for (let k = 0; k < m; k++) { const a0 = k / m, h = 0.5 / m, mid = a0 + h; for (const [x, w] of GL) L += w * h * (sp(mid - h * x) + sp(mid + h * x)); } return L; };
   let bezRefocus = -1;
+  const bezNames = (n) => { const a = ['', T('Linear', '1 次'), T('Quadratic', '2 次'), T('Cubic', '3 次'), T('Quartic', '4 次'), T('Quintic', '5 次')]; return Object.assign(a, { [n]: a[n] || TF('Degree {0}', '{0} 次', n) }); };
+  // ((2.0.0) a Bézier curve in 3D: the same values from x, y and z (the length ∫₀¹ |B′(t)| dt with three parts, checked by the engine), drawn
+  // in the oblique view of the 3D transforms; its points are changed in the box (they cannot be dragged in a drawing of 3D)
+  async function bezier3(v, ctx, P, t) {
+    const n = P.length - 1, L = casteljau(P, t), Bt = L[n][0], Dt = mul(sub(L[n - 1][1], L[n - 1][0]), n);
+    const c = [0, 1, 2].map((d) => powerForm(P, d)), dv = c.map(deriv), sp = (u) => Math.hypot(...dv.map((q) => pval(q, u)));
+    let len = 0;
+    for (let k = 0; k < 32; k++) { const h = 0.5 / 32, mid = k / 32 + h; for (const [x, w] of GL) len += w * h * (sp(mid - h * x) + sp(mid + h * x)); }
+    const bb = [0, 1, 2].map((d) => { const vs = [0, 1].concat(roots01(dv[d])).map((u) => pval(c[d], u)); return [Math.min(...vs), Math.max(...vs)]; });
+    const eLen = await engX('integrate(sqrt(' + dv.map((q) => '(' + (polyE(q, 'x') || '0') + ')^2').join('+') + '); 0; 1)');
+    if (ctx.stale()) return null;
+    const okE = eLen && near(eLen.v, len, 1e-7);
+    const names = bezNames(n);
+    const steps = [TF('{0} Bézier: B(t) = Σ C({1}, i) (1 − t)^({1} − i) tⁱ Pᵢ; at t = {2} the weights are {3}', '{0} ベジェ：B(t) = Σ C({1}, i) (1 − t)^({1} − i) tⁱ Pᵢ、t = {2} の重みは {3}', names[n], n, SN(t), P.map((_, i) => SN(binom(n, i) * (1 - t) ** (n - i) * t ** i, 6)).join(LJ()))];
+    for (let k = 1; k <= n; k++) steps.push(TF('de Casteljau {0}: (1 − t)·Pᵢ + t·Pᵢ₊₁ → {1}', 'ド・カステリョ {0} 段目：(1 − t)・Pᵢ + t・Pᵢ₊₁ → {1}', k, L[k].map((p) => vS(p)).join(' · ')));
+    steps.push(TF('B′(t) = {0} × ({1} − {2}) = {3}; speed |B′| = {4}', 'B′(t) = {0} × ({1} − {2}) = {3}、速さ |B′| = {4}', n, vN(L[n - 1][1]), vN(L[n - 1][0]), vS(Dt), SA(norm(Dt))));
+    steps.push('x(t) = ' + polyS(c[0], 't') + LJ() + 'y(t) = ' + polyS(c[1], 't') + LJ() + 'z(t) = ' + polyS(c[2], 't'));
+    steps.push(TF('Length = ∫₀¹ √(x′(t)² + y′(t)² + z′(t)²) dt = {0}', '長さ = ∫₀¹ √(x′(t)² + y′(t)² + z′(t)²) dt = {0}', SA(len, 8)));
+    const rows = [lkRow('bt', ['B(' + SN(t) + ')', vS(Bt)]), lkRow('tan', ["B′(" + SN(t) + ')', vS(Dt)]), lkRow('len', [T('Length of the curve', '曲線の長さ'), SA(len, 8)]),
+      lkRow('bb', [T('Bounding box (3D)', '外接する直方体'), vN(bb.map((r) => r[0])) + ' – ' + vN(bb.map((r) => r[1]))])];
+    const crow = P.map((p, i) => lkRow('c' + i, ['P' + i, SN(p[0]), SN(p[1]), SN(p[2])]));
+    const samp = Array.from({ length: 81 }, (_, i) => c.map((q) => pval(q, i / 80)));
+    const big = Math.max(1, ...P.flat().map(Math.abs)) * 1.1;
+    const D = plane(P.concat(samp, [[0, 0, 0], [big, 0, 0], [0, big, 0], [0, 0, big]]).map(iso), { grid: false, aria: T('The Bézier curve', 'ベジェ曲線'), hmax: 280 });
+    D.s.append(axes3(D, big));
+    const S = (p) => { const q = iso(p); return [D.X(q[0]), D.Y(q[1])]; };
+    const b = S(Bt), dl = norm(Dt), tip = dl > 1e-12 ? S(add(Bt, mul(Dt, big * 0.25 / dl))) : b;
+    D.s.append(grp('c', svg('polyline', { points: P.map((p) => S(p).map(f1).join(',')).join(' '), class: 'it-gx-l it-gx-faint it-mgd-plan' })),
+      grp('len', svg('polyline', { points: samp.map((p) => S(p).map(f1).join(',')).join(' '), class: 'it-gx-l it-gx-a it-gx-thick' })),
+      grp('tan', dl > 1e-12 ? arrow(b[0], b[1], tip[0], tip[1], 'it-gx-b') : []), grp('bt', svg('circle', { cx: f1(b[0]), cy: f1(b[1]), r: 5, class: 'it-gx-dp it-gx-bt' }), D.lab(b[0] + 7, b[1] - 8, 'B(' + SN(t, 3) + ')')),
+      ...P.map((p, i) => { const q = S(p); return grp('c' + i, svg('circle', { cx: f1(q[0]), cy: f1(q[1]), r: 4, class: 'it-gx-hd' }), D.lab(q[0] + 7, q[1] + 13, 'P' + i, 'it-ch-t')); }));
+    const ansT = 'B(' + SN(t) + ') = ' + vS(Bt);
+    return { ans: el('span', { 'data-lk': 'bt', tabindex: '0', text: ansT }), sub: TF('(length {0})', '（長さ {0}）', SA(len, 6)), steps, note: checked(okE),
+      blocks: [el('div', { class: 'it-tw' }, D.s), table([T('Quantity', '項目'), T('Value', '値')], rows), table([T('Control point', '制御点'), 'x', 'y', 'z'], crow)], answer: H.oneLine(v.p) + ', t = ' + SN(t) + ': ' + ansT,
+      table: { head: [T('Quantity', '項目'), T('Value', '値')], rows: rows.map((r) => r.cells), title: T('Bézier curve', 'ベジェ曲線') } };
+  }
   async function bezier(v, ctx) {
     if (!opt(v.p)) return null;
-    const P = ptsIn(v.p, T('Control points', '制御点'), 2, 6);
-    if (P.length < 2) throw SetErr('{0}: from 2 to 6 points', '{0}：2〜6 点です', T('Control points', '制御点'));
+    // ((2.0.0, put off before: the request of 12-07 15:00) 2 to 10 points, in 2D (dragged with a finger) or 3D (x y z, drawn in the oblique view))
+    const first = String(v.p).split('\n').map((x) => x.trim()).find(Boolean) || '';
+    const dim = H.numList(first.replace(/[()]/g, ' '), T('Control points', '制御点'), 4).length === 3 ? 3 : 2;
+    const P = ptsIn(v.p, T('Control points', '制御点'), dim, 10);
+    if (P.length < 2) throw SetErr('{0}: from 2 to 10 points', '{0}：2〜10 点です', T('Control points', '制御点'));
     const t = opt(v.t) ? Number(numIn(v.t, 't', { min: 0, max: 1 })) : 0.5;
+    if (dim === 3) return bezier3(v, ctx, P, t);
     const n = P.length - 1, L = casteljau(P, t), Bt = L[n][0], Dt = mul(sub(L[n - 1][1], L[n - 1][0]), n);
     const cx = powerForm(P, 0), cy = powerForm(P, 1), len = arcLen(cx, cy);
     const tx = [0, 1].concat(roots01(deriv(cx))), ty = [0, 1].concat(roots01(deriv(cy)));
@@ -544,7 +590,7 @@
     if (ctx.stale()) return null;
     const okE = eLen && near(eLen.v, len, 1e-7);
     const steps = [];
-    const names = ['', T('Linear', '1 次'), T('Quadratic', '2 次'), T('Cubic', '3 次'), T('Quartic', '4 次'), T('Quintic', '5 次')];
+    const names = bezNames(n);
     steps.push(TF('{0} Bézier: B(t) = Σ C({1}, i) (1 − t)^({1} − i) tⁱ Pᵢ; at t = {2} the weights are {3}', '{0} ベジェ：B(t) = Σ C({1}, i) (1 − t)^({1} − i) tⁱ Pᵢ、t = {2} の重みは {3}', names[n], n, SN(t), P.map((_, i) => SN(binom(n, i) * (1 - t) ** (n - i) * t ** i, 6)).join(LJ())));
     for (let k = 1; k <= n; k++) steps.push(TF('de Casteljau {0}: (1 − t)·Pᵢ + t·Pᵢ₊₁ → {1}', 'ド・カステリョ {0} 段目：(1 − t)・Pᵢ + t・Pᵢ₊₁ → {1}', k, L[k].map((p) => vS(p)).join(' · ')));
     steps.push(TF('B′(t) = {0} × ({1} − {2}) = {3}; speed |B′| = {4}', 'B′(t) = {0} × ({1} − {2}) = {3}、速さ |B′| = {4}', n, vN(L[n - 1][1]), vN(L[n - 1][0]), vS(Dt), SA(norm(Dt))));
@@ -660,9 +706,29 @@
       grp('q', svg('polyline', { points: arcP.map((p) => S(p).map(f1).join(',')).join(' '), class: 'it-gx-l it-gx-c' }), D.lab(S(arcP[15])[0] + 5, S(arcP[15])[1] - 5, 'θ ' + SN(th) + '°')),
       grp('v', arrow(O[0], O[1], pv[0], pv[1], 'it-gx-a'), D.lab(pv[0] + 4, pv[1] + 12, 'v')), grp('v1', arrow(O[0], O[1], pv1[0], pv1[1], 'it-gx-b'), D.lab(pv1[0] + 4, pv1[1] - 4, 'v′')));
     if (v2) { const p2 = S(v2); D.s.append(grp('v2', arrow(O[0], O[1], p2[0], p2[1], 'it-gx-c'), D.lab(p2[0] + 4, p2[1] - 4, 'v″'))); }
+    // ((2.0.0, put off before: the request of 12-07 15:00) slerp from q to q₂ (both from the start): q(t) = (sin((1 − t)Ω) q + sin(tΩ) q₂) ÷ sin Ω,
+    // cos Ω = q·q₂ (q₂ taken as −q₂ when q·q₂ < 0: the shorter way); a row for each t, and the path of v drawn
+    const blocksS = [];
+    if (opt(v.st)) {
+      if (!two) throw SetErr('Slerp: give the second axis and angle (q₂) too', 'slerp：2 つ目の軸と角度（q₂）も入れてください');
+      const ts = H.numList(v.st, 't', 21);
+      if (ts.some((x) => x < 0 || x > 1)) throw SetErr('{0}: from 0 to 1', '{0}：0〜1 です', 't');
+      let d0 = dot(q, q2);
+      const qb = d0 < 0 ? q2.map((x) => -x) : q2;
+      d0 = Math.min(1, Math.abs(d0));
+      const Om = Math.acos(d0), sO = Math.sin(Om);
+      const qt = (u) => { if (sO < 1e-9) { const m = q.map((x, i) => x + (qb[i] - x) * u), l = norm(m); return m.map((x) => x / l); } const a = Math.sin((1 - u) * Om) / sO, b2 = Math.sin(u * Om) / sO; return q.map((x, i) => a * x + b2 * qb[i]); };
+      steps.push(TF('Slerp: cos Ω = q · q₂ = {0}{1} → Ω = {2}°; q(t) = (sin((1 − t)Ω) q + sin(tΩ) q₂) ÷ sin Ω, |q(t)| = 1 for every t; the angle turns evenly: {3}° × t', 'slerp：cos Ω = q・q₂ = {0}{1} → Ω = {2}°。q(t) = (sin((1 − t)Ω) q + sin(tΩ) q₂) ÷ sin Ω で、どの t でも |q(t)| = 1。回る角度は t に比例：{3}° × t',
+        SA(d0, 8), dot(q, q2) < 0 ? T(' (q₂ taken as −q₂: the shorter way)', '（q₂ は −q₂ に：近い方を回る）') : '', SA(Om * 180 / Math.PI, 6), SA(2 * Om * 180 / Math.PI, 6)));
+      const srows = ts.map((u, i) => { const qq = qt(u), aa2 = axAng(qq); return lkRow('s' + i, [SN(u), vS(qq), SA(aa2.th, 6) + '° · ' + vS(aa2.ax), vS(qrot(qq, vv))]); });
+      rows.push(lkRow('s', [T('Slerp q → q₂', 'slerp q → q₂'), TF('Ω = {0}°', 'Ω = {0}°', SA(Om * 180 / Math.PI, 6))]));
+      blocksS.push(table(['t', 'q(t)', T('As one rotation', '1 回の回転として'), 'v(t)'], srows));
+      blocksS.slerpPath = Array.from({ length: 31 }, (_, i) => qrot(qt(i / 30), vv));
+    }
     const ansT = 'v′ = ' + exVS(v1, eV);
+    if (blocksS.slerpPath) { const pth = blocksS.slerpPath; D.s.append(grp('s', svg('polyline', { points: pth.map((p) => S(p).map(f1).join(',')).join(' '), class: 'it-gx-l it-gx-b it-gx-dash' }), D.lab(S(pth[15])[0] + 5, S(pth[15])[1] + 12, 'slerp'))); }
     return { ans: el('span', { 'data-lk': 'v1', tabindex: '0', text: ansT }), sub: '(' + (v2 ? 'v″ = ' + vS(v2) : 'q = ' + vS(q)).replace('= ≈', '≈') + ')', steps, note: [checked(okE), T('q and −q give the same rotation', 'q と −q は同じ回転')].filter(Boolean).join(' · '),
-      blocks: [el('div', { class: 'it-tw' }, D.s), table([T('Quantity', '項目'), T('Value', '値')], rows)], answer: TF('{0}° about {1}', '{1} のまわりに {0}°', SN(th), vN(ax)) + ', v ' + vN(vv) + ': ' + ansT,
+      blocks: [el('div', { class: 'it-tw' }, D.s), table([T('Quantity', '項目'), T('Value', '値')], rows)].concat(blocksS), answer: TF('{0}° about {1}', '{1} のまわりに {0}°', SN(th), vN(ax)) + ', v ' + vN(vv) + ': ' + ansT,
       table: { head: [T('Quantity', '項目'), T('Value', '値')], rows: rows.map((r) => r.cells), title: T('Quaternion', 'クォータニオン') } };
   }
 
@@ -698,24 +764,24 @@
       compute: pointLine },
     { k: 'lerp', label: 'lerp',
       fields: [['a', 'a', '10', {}], ['b', 'b', '20', {}], ['t', T('t (one or more)', 't（1 つか複数）'), '0 0.25 0.5 0.75 1', {}], ['ease', T('Easing', 'イージング'), 'lin', { pick: [['lin', T('linear', '直線')], ['smooth', 'smoothstep'], ['in', T('ease in', 'イーズイン')], ['out', T('ease out', 'イーズアウト')]] }],
-        ['v', T('Inverse lerp: a value (optional)', '逆 lerp：値（なくてもよい）'), '', {}]],
-      ex: [[T('Numbers', '数'), { a: '10', b: '20', t: '0 0.25 0.5 0.75 1', ease: 'lin', v: '' }], [T('Points', '点'), { a: '0 0', b: '8 4', t: '0 0.25 0.5 0.75 1', ease: 'lin', v: '' }], [T('Colours', '色'), { a: '#FF0000', b: '#0000FF', t: '0 0.25 0.5 0.75 1', ease: 'lin', v: '' }], [T('Smoothstep', 'smoothstep'), { a: '0', b: '100', t: '0 0.25 0.5 0.75 1', ease: 'smooth', v: '' }], [T('Where is 17?', '17 はどこ？'), { a: '10', b: '20', t: '0.5', ease: 'lin', v: '17' }]],
+        ['v', T('Inverse lerp: a value (optional)', '逆 lerp：値（なくてもよい）'), '', {}], ['sp', T('Colours mixed in', '色の混ぜ方'), 'srgb', { pick: [['srgb', T('sRGB numbers', 'sRGB の数のまま')], ['light', T('linear light', '線形の光')]] }]],
+      ex: [[T('Numbers', '数'), { a: '10', b: '20', t: '0 0.25 0.5 0.75 1', ease: 'lin', v: '' }], [T('Points', '点'), { a: '0 0', b: '8 4', t: '0 0.25 0.5 0.75 1', ease: 'lin', v: '' }], [T('Colours', '色'), { a: '#FF0000', b: '#0000FF', t: '0 0.25 0.5 0.75 1', ease: 'lin', v: '', sp: 'srgb' }], [T('Colours in linear light', '色（線形の光）'), { a: '#FF0000', b: '#00FF00', t: '0 0.25 0.5 0.75 1', ease: 'lin', v: '', sp: 'light' }], [T('Smoothstep', 'smoothstep'), { a: '0', b: '100', t: '0 0.25 0.5 0.75 1', ease: 'smooth', v: '' }], [T('Where is 17?', '17 はどこ？'), { a: '10', b: '20', t: '0.5', ease: 'lin', v: '17' }]],
       hint: T('lerp(a, b, t) = a + (b − a)·t = (1 − t)·a + t·b: t = 0 gives a, t = 1 gives b, t = 0.5 the middle; numbers, points (each part) and colours (#RRGGBB, each of R G B) go the same way. Easing changes t first: smoothstep s = 3t² − 2t³ starts and stops gently, ease in s = t², ease out s = 1 − (1 − t)². The inverse lerp t = (v − a) ÷ (b − a) finds where v is. Colours are mixed in sRGB numbers as written (mixing in linear light looks brighter in the middle). Up to 21 values of t.',
-        'lerp(a, b, t) = a + (b − a)・t = (1 − t)・a + t・b：t = 0 で a、t = 1 で b、t = 0.5 で真ん中。数、点（成分ごと）、色（#RRGGBB の R G B ごと）も同じです。イージングは先に t を変えます：smoothstep s = 3t² − 2t³ はなめらかに動き出して止まる、イーズイン s = t²、イーズアウト s = 1 − (1 − t)²。逆 lerp t = (v − a) ÷ (b − a) で v の位置が分かります。色は書いた sRGB の数のまま混ぜます（線形の明るさで混ぜると真ん中が明るく見えます）。t は 21 個まで。'),
+        'lerp(a, b, t) = a + (b − a)・t = (1 − t)・a + t・b：t = 0 で a、t = 1 で b、t = 0.5 で真ん中。数、点（成分ごと）、色（#RRGGBB の R G B ごと）も同じです。イージングは先に t を変えます：smoothstep s = 3t² − 2t³ はなめらかに動き出して止まる、イーズイン s = t²、イーズアウト s = 1 − (1 − t)²。逆 lerp t = (v − a) ÷ (b − a) で v の位置が分かります。色は書いた sRGB の数のまま混ぜます（線形の明るさで混ぜると真ん中が明るく見えます）。t は 21 個まで。') + ' ' + T('Colours can also be mixed in linear light (the gamma of sRGB taken off first): closer to how light adds up.', '色は線形の光（先に sRGB のガンマを外す）でも混ぜられます。光の足し算に近い混ざり方です。'),
       input: (v) => v.a + ' → ' + v.b + ', t ' + v.t,
       compute: lerp },
     { k: 'bez', label: T('Bézier', 'ベジェ'),
-      fields: [['p', T('Control points x y, one a line (2 to 6)', '制御点 x y（1 行に 1 つ、2〜6 点）'), '0 0\n1 3\n4 3\n5 0', { multi: true, rows: 4 }], ['t', 't', '0.5', {}]],
-      ex: [[T('Cubic', '3 次'), { p: '0 0\n1 3\n4 3\n5 0', t: '0.5' }], [T('Quadratic', '2 次'), { p: '0 0\n2 4\n4 0', t: '0.25' }], [T('An S curve', 'S 字'), { p: '0 0\n4 0\n0 4\n4 4', t: '0.5' }], [T('Line (lerp)', '直線（lerp）'), { p: '0 0\n6 2', t: '0.3' }]],
+      fields: [['p', T('Control points x y (or x y z), one a line (2 to 10)', '制御点 x y（または x y z）、1 行に 1 つ、2〜10 点'), '0 0\n1 3\n4 3\n5 0', { multi: true, rows: 4 }], ['t', 't', '0.5', {}]],
+      ex: [[T('Cubic', '3 次'), { p: '0 0\n1 3\n4 3\n5 0', t: '0.5' }], [T('Quadratic', '2 次'), { p: '0 0\n2 4\n4 0', t: '0.25' }], [T('An S curve', 'S 字'), { p: '0 0\n4 0\n0 4\n4 4', t: '0.5' }], [T('Line (lerp)', '直線（lerp）'), { p: '0 0\n6 2', t: '0.3' }], [T('3D (x y z)', '3D（x y z）'), { p: '0 0 0\n2 0 3\n4 4 3\n4 6 0', t: '0.5' }]],
       hint: T('B(t) = Σ C(n, i) (1 − t)^(n − i) tⁱ Pᵢ for t from 0 to 1: it starts at P0, ends at Pn and leaves along P0 → P1. de Casteljau finds B(t) by lerp again and again: each level mixes neighbours by t until one point is left; the last two points give the tangent B′(t) = n (Q1 − Q0). The length is ∫₀¹ |B′(t)| dt (no formula for a cubic: worked out by Gauss–Legendre and the engine). The curve stays inside the polygon of the control points. Drag the points (and B(t)) with a finger; the arrow keys move a chosen point.',
-        'B(t) = Σ C(n, i) (1 − t)^(n − i) tⁱ Pᵢ（t は 0〜1）：P0 から出て Pn で終わり、出るときは P0 → P1 の向き。ド・カステリョの方法は lerp をくり返して B(t) を求めます：隣どうしを t で混ぜて 1 点になるまで。最後の 2 点から接線 B′(t) = n (Q1 − Q0)。長さは ∫₀¹ |B′(t)| dt（3 次では式で書けないので、ガウス・ルジャンドルとエンジンで計算）。曲線は制御点の多角形の中に収まります。点（と B(t)）は指で動かせます。矢印キーでも選んだ点が動きます。'),
+        'B(t) = Σ C(n, i) (1 − t)^(n − i) tⁱ Pᵢ（t は 0〜1）：P0 から出て Pn で終わり、出るときは P0 → P1 の向き。ド・カステリョの方法は lerp をくり返して B(t) を求めます：隣どうしを t で混ぜて 1 点になるまで。最後の 2 点から接線 B′(t) = n (Q1 − Q0)。長さは ∫₀¹ |B′(t)| dt（3 次では式で書けないので、ガウス・ルジャンドルとエンジンで計算）。曲線は制御点の多角形の中に収まります。点（と B(t)）は指で動かせます。矢印キーでも選んだ点が動きます。') + ' ' + T('In 3D, x y z on each line: drawn in the oblique view, changed in the box.', '3D なら各行に x y z：斜めの図で描き、値は欄で変えます。'),
       input: (v) => H.oneLine(v.p) + ', t ' + v.t,
       compute: bezier },
     { k: 'quat', label: T('Quaternion', 'クォータニオン'),
-      fields: [['ax', T('Axis', '軸'), '0 0 1', {}], ['th', T('Angle θ (degrees)', '角度 θ（度）'), '90', {}], ['v', T('Vector v to rotate', '回す v'), '1 0 0', {}], ['ax2', T('Then a second axis (optional)', '続けて 2 つ目の軸（なくてもよい）'), '', {}], ['th2', T('Its angle', 'その角度'), '', {}]],
-      ex: [[T('90° about z', 'z 軸で 90°'), { ax: '0 0 1', th: '90', v: '1 0 0', ax2: '', th2: '' }], [T('120° about (1, 1, 1)', '(1, 1, 1) で 120°'), { ax: '1 1 1', th: '120', v: '1 0 0', ax2: '', th2: '' }], [T('Two rotations', '2 回の回転'), { ax: '0 0 1', th: '90', v: '1 0 0', ax2: '1 0 0', th2: '90' }], [T('60° about y', 'y 軸で 60°'), { ax: '0 1 0', th: '60', v: '0 0 2', ax2: '', th2: '' }]],
+      fields: [['ax', T('Axis', '軸'), '0 0 1', {}], ['th', T('Angle θ (degrees)', '角度 θ（度）'), '90', {}], ['v', T('Vector v to rotate', '回す v'), '1 0 0', {}], ['ax2', T('Then a second axis (optional)', '続けて 2 つ目の軸（なくてもよい）'), '', {}], ['th2', T('Its angle', 'その角度'), '', {}], ['st', T('Slerp from q to q₂: t (optional, one or more)', 'q から q₂ への slerp：t（なくてもよい、1 つか複数）'), '', {}]],
+      ex: [[T('Slerp from q to q₂', 'q から q₂ へ slerp'), { ax: '0 0 1', th: '0', v: '0 1 0', ax2: '1 0 0', th2: '90', st: '0 0.25 0.5 0.75 1' }], [T('90° about z', 'z 軸で 90°'), { ax: '0 0 1', th: '90', v: '1 0 0', ax2: '', th2: '' }], [T('120° about (1, 1, 1)', '(1, 1, 1) で 120°'), { ax: '1 1 1', th: '120', v: '1 0 0', ax2: '', th2: '' }], [T('Two rotations', '2 回の回転'), { ax: '0 0 1', th: '90', v: '1 0 0', ax2: '1 0 0', th2: '90' }], [T('60° about y', 'y 軸で 60°'), { ax: '0 1 0', th: '60', v: '0 0 2', ax2: '', th2: '' }]],
       hint: T('A unit quaternion q = (cos(θ/2), sin(θ/2)·u) is a rotation by θ about the unit axis u (the right-hand rule). A vector v turns by v′ = q (0, v) q*, with q* = (w, −x, −y, −z) and the product (w₁w₂ − v₁·v₂, w₁v₂ + w₂v₁ + v₁ × v₂). Two rotations, q first then q₂, are q₂ q (the order matters). q and −q are the same rotation. Unlike three angles (Euler angles) a quaternion has no gimbal lock, and slerp between two of them turns at an even speed — why games and 3D software use them.',
-        '単位クォータニオン q = (cos(θ/2), sin(θ/2)・u) は、単位の軸 u のまわりに θ の回転です（右手の法則）。ベクトル v は v′ = q (0, v) q* で回ります。q* = (w, −x, −y, −z)、積は (w₁w₂ − v₁・v₂, w₁v₂ + w₂v₁ + v₁ × v₂)。q のあと q₂ の 2 回の回転は q₂ q（順番で変わります）。q と −q は同じ回転。3 つの角度（オイラー角）と違ってジンバルロックがなく、2 つの間の slerp は一定の速さで回るので、ゲームや 3D のソフトで使われます。'),
+        '単位クォータニオン q = (cos(θ/2), sin(θ/2)・u) は、単位の軸 u のまわりに θ の回転です（右手の法則）。ベクトル v は v′ = q (0, v) q* で回ります。q* = (w, −x, −y, −z)、積は (w₁w₂ − v₁・v₂, w₁v₂ + w₂v₁ + v₁ × v₂)。q のあと q₂ の 2 回の回転は q₂ q（順番で変わります）。q と −q は同じ回転。3 つの角度（オイラー角）と違ってジンバルロックがなく、2 つの間の slerp は一定の速さで回るので、ゲームや 3D のソフトで使われます。') + ' ' + T('Slerp: with q₂ given, the rotations between q and q₂ for each t (the even turn games use between two orientations).', 'slerp：q₂ を入れると、q と q₂ の間の回転を t ごとに出します（ゲームで 2 つの向きの間を一定の速さで回すのに使います）。'),
       input: (v) => v.th + '° · ' + v.ax + ' · v ' + v.v,
       compute: quat }
   ];

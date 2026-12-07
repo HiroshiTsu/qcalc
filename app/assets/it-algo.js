@@ -576,7 +576,7 @@
         return { ans: r.neg ? T('A negative cycle: no shortest paths', '負の閉路あり：最短経路はありません') : G.V.map((x, i) => x + ' ' + f(r.d[i])).join(', '), sub: r.neg ? '' : TF('(from {0}, {1} rounds)', '（{0} から、{1} 回）', G.V[s], r.rounds.length - 1),
           blocks: [table([T('Round', '回')].concat(G.V), rows)], answer: 'Bellman–Ford ' + G.V[s] + ': ' + (r.neg ? 'negative cycle' : G.V.map((x, i) => x + '=' + f(r.d[i])).join(' ')) };
       } }
-  ];
+  ].concat(Q._.trace ? [Q._.trace.mode()] : []); // ((2.0.0) the trace table of the pseudo-language of the FE exam: it-trace.js)
   // (fib: the tree of calls as a binary tree for binTree)
   function toBin(t) { return { v: t.v, l: t.kids[0] ? toBin(t.kids[0]) : null, r: t.kids[1] ? toBin(t.kids[1]) : null }; }
   Q.add('algo', (arg) => H.modeTool('algo', T('Algorithms and data structures', 'アルゴリズムとデータ構造'), MODES(), arg));
