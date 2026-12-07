@@ -95,8 +95,15 @@
 
   // ------------------------------------------------------------ IPv6
   // 8 groups of 16 bits as one BigInt; "::" once, an IPv4 address at the end, a zone (%eth0) dropped
+  // ((2.0.0, the review of 12-07 16:28, 33) the writing of URLs: [2001:db8::1] and [2001:db8::1]:8080, the address in [ ], the port after)
+  function unbracket(t) {
+    const m = /^\s*\[([^\]]+)\](?::(\d{1,5}))?\s*(\/\s*\d{1,3})?\s*$/.exec(String(t || ''));
+    if (!m) return { s: String(t || ''), port: null, url: false };
+    if (m[2] !== undefined && Number(m[2]) > 65535) throw SetErr('A port is 0 to 65535: {0}', 'ポート番号は 0〜65535 です：{0}', m[2]);
+    return { s: m[1] + (m[3] || ''), port: m[2] !== undefined ? Number(m[2]) : null, url: true };
+  }
   function ip6(t) {
-    let s = String(t || '').trim().toLowerCase().replace(/%[\w.-]+$/, '');
+    let s = unbracket(t).s.trim().toLowerCase().replace(/%[\w.-]+$/, '');
     if (!s || /[^0-9a-f:.]/.test(s)) return null;
     let tail = [];
     const v4 = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(s);
@@ -139,14 +146,14 @@
     return T('Other (reserved)', 'その他（予約）');
   }
   function net6(t) {
-    const s = String(t || '').trim();
+    const ub = unbracket(t), s = ub.s.trim();
     const m = /^([^/\s]+)(?:\s*\/\s*(\d{1,3}))?$/.exec(s);
     const v = m ? ip6(m[1]) : null;
     if (v === null) throw SetErr('Not an IPv6 address: {0} (as 2001:db8:a:b::1/64)', 'IPv6 アドレスとして読めません：{0}（2001:db8:a:b::1/64 のように）', H.clipT(s, 30));
     const p = m[2] === undefined ? 128 : Number(m[2]);
     if (p > 128) throw SetErr('The prefix length is 0 to 128', 'プレフィックス長は 0〜128 です');
     const net = v & mask6(p), last = net | (~mask6(p) & M128);
-    return { v, p, net, last };
+    return { v, p, net, last, port: ub.port, url: ub.url };
   }
   // 2^k as an exact whole number and, when long, ≈ a × 10^b
   const pow2 = (k) => { const s = (1n << BigInt(k)).toString(); if (s.length <= 24) return (k > 16 ? '2^' + k + ' = ' : '') + G(s); return '2^' + k + ' ≈ ' + A.toDisplay(s[0] + '.' + s.slice(1, 4)) + ' × 10^' + (s.length - 1); };
@@ -332,10 +339,36 @@
   Object.assign(Q._.prac, { sjis, crc32, bytesIn, utf8 });
 
   // ------------------------------------------------------------ time: UNIX time, ISO 8601, a zone as an offset or a name (Asia/Tokyo)
+  // ((2.0.0, the review of 12-07 16:28, 33) an abbreviation (EST, JST, IST, CST …) was tied silently by the browser to a zone (CST → America/
+  // Chicago with its summer time, IST → India, BST → Dhaka, AST → Anchorage). Now it is the fixed offset it names, and said in one line: the
+  // zone with its summer time, and the other meanings of the same letters. [offset in minutes, the zone, s: standard time of a zone with summer
+  // time, d: its summer time, n: no summer time, the other meanings]
+  const TZ_ABBR = {
+    EST: [-300, 'America/New_York', 's'], EDT: [-240, 'America/New_York', 'd'], CST: [-360, 'America/Chicago', 's', 'Asia/Shanghai +08:00, America/Havana −05:00'], CDT: [-300, 'America/Chicago', 'd'],
+    MST: [-420, 'America/Denver', 's', 'America/Phoenix −07:00'], MDT: [-360, 'America/Denver', 'd'], PST: [-480, 'America/Los_Angeles', 's', 'Asia/Manila +08:00'], PDT: [-420, 'America/Los_Angeles', 'd'],
+    AKST: [-540, 'America/Anchorage', 's'], AKDT: [-480, 'America/Anchorage', 'd'], HST: [-600, 'Pacific/Honolulu', 'n'], AST: [-240, 'America/Halifax', 's', 'Asia/Riyadh +03:00'], ADT: [-180, 'America/Halifax', 'd'],
+    NST: [-210, 'America/St_Johns', 's'], NDT: [-150, 'America/St_Johns', 'd'], BRT: [-180, 'America/Sao_Paulo', 'n'], ART: [-180, 'America/Argentina/Buenos_Aires', 'n'], PET: [-300, 'America/Lima', 'n'],
+    WET: [0, 'Europe/Lisbon', 's'], WEST: [60, 'Europe/Lisbon', 'd'], BST: [60, 'Europe/London', 'd', 'Asia/Dhaka +06:00'], IST: [330, 'Asia/Kolkata', 'n', 'Europe/Dublin +01:00, Asia/Jerusalem +02:00'],
+    CET: [60, 'Europe/Paris', 's'], MET: [60, 'Europe/Paris', 's'], CEST: [120, 'Europe/Paris', 'd'], EET: [120, 'Europe/Athens', 's'], EEST: [180, 'Europe/Athens', 'd'], MSK: [180, 'Europe/Moscow', 'n'],
+    WAT: [60, 'Africa/Lagos', 'n'], CAT: [120, 'Africa/Maputo', 'n'], SAST: [120, 'Africa/Johannesburg', 'n'], EAT: [180, 'Africa/Nairobi', 'n'], PKT: [300, 'Asia/Karachi', 'n'], NPT: [345, 'Asia/Kathmandu', 'n'],
+    ICT: [420, 'Asia/Bangkok', 'n'], WIB: [420, 'Asia/Jakarta', 'n'], SGT: [480, 'Asia/Singapore', 'n'], HKT: [480, 'Asia/Hong_Kong', 'n'], PHT: [480, 'Asia/Manila', 'n'], AWST: [480, 'Australia/Perth', 'n'],
+    JST: [540, 'Asia/Tokyo', 'n'], KST: [540, 'Asia/Seoul', 'n'], ACST: [570, 'Australia/Adelaide', 's', 'Australia/Darwin +09:30'], ACDT: [630, 'Australia/Adelaide', 'd'], AEST: [600, 'Australia/Sydney', 's', 'Australia/Brisbane +10:00'],
+    AEDT: [660, 'Australia/Sydney', 'd'], ChST: [600, 'Pacific/Guam', 'n'], NZST: [720, 'Pacific/Auckland', 's'], NZDT: [780, 'Pacific/Auckland', 'd']
+  };
   function zoneOf(t) {
     const s = String(t || '').trim();
     if (!s) { let n = 'UTC'; try { n = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { } return { name: n }; }
     if (/^(utc|gmt|z)$/i.test(s)) return { fixed: 0, label: 'UTC' };
+    const ab = Object.prototype.hasOwnProperty.call(TZ_ABBR, s) ? TZ_ABBR[s] : /^[A-Za-z]{2,5}$/.test(s) && Object.prototype.hasOwnProperty.call(TZ_ABBR, s.toUpperCase()) && s.toUpperCase() !== 'CHST' ? TZ_ABBR[s.toUpperCase()] : null;
+    if (ab) {
+      const [o, zone, kind, other] = ab, k = Object.keys(TZ_ABBR).find((x) => TZ_ABBR[x] === ab);
+      const base = (kind === 'd' ? TF('Read {0} as {1} fixed (the summer time of {2}).', '{0} を {1} 固定（{2} の夏時間）として読みました。', k, offS(o), zone)
+        : kind === 's' ? TF('Read {0} as {1} fixed (no summer time). With its summer time: {2}.', '{0} を {1} 固定（夏時間なし）として読みました。夏時間も入れるなら {2}。', k, offS(o), zone)
+          : TF('Read {0} as {1} fixed ({2} has no summer time).', '{0} を {1} 固定として読みました（{2} には夏時間がありません）。', k, offS(o), zone))
+;
+      const note = other ? TF('{0} {1} is also used for {2}.', '{0}{1} はほかの意味にも使われます：{2}。', base, k, other) : base;
+      return { fixed: o, label: k + ' ' + offS(o), note };
+    }
     const m = /^(?:utc|gmt)?\s*([+-−])(\d{1,2})(?::?(\d{2}))?$/i.exec(s);
     if (m) { const o = (m[1] === '+' ? 1 : -1) * (Number(m[2]) * 60 + Number(m[3] || 0)); if (Math.abs(o) > 14 * 60) throw SetErr('An offset from −14:00 to +14:00', 'オフセットは −14:00〜+14:00 です'); return { fixed: o, label: offS(o) }; }
     try { new Intl.DateTimeFormat('en-US', { timeZone: s }).format(0); } catch (e) { throw SetErr('Not a time zone: {0} (+09:00, UTC, Asia/Tokyo)', 'タイムゾーンとして読めません：{0}（+09:00、UTC、Asia/Tokyo）', H.clipT(s, 30)); }
@@ -544,6 +577,7 @@
         const N = net6(v.a), rows = [], steps = [], notes = [];
         const hostBits = 128 - N.p;
         rows.push([T('Shortened', '省略形'), short6(N.v)], [T('Full', '完全形'), full6(N.v)], [T('Kind', '種類'), type6(N.v)]);
+        if (N.url) { if (N.port !== null) rows.push([T('Port', 'ポート番号'), String(N.port)]); notes.push(N.port !== null ? TF('Read as written in a URL: the address in [ ], the port {0}', 'URL の書き方として読みました：[ ] の中がアドレス、ポート番号は {0}', N.port) : T('Read as written in a URL: the address in [ ]', 'URL の書き方として読みました：[ ] の中がアドレス')); }
         if (N.p < 128) rows.push([T('Network', 'ネットワーク'), short6(N.net) + '/' + N.p], [T('First', '最初'), short6(N.net)], [T('Last', '最後'), short6(N.last)], [T('Addresses', 'アドレス数'), pow2(hostBits)]);
         steps.push(TF('Full: {0}', '完全形：{0}', full6(N.v)), TF('Shortened: {0}', '省略形：{0}', short6(N.v)));
         if (N.p < 128) steps.push(TF('The first {0} bits kept, the other {1} set to 0 → {2}', '先頭 {0} ビットを残し、残り {1} ビットを 0 に → {2}', N.p, hostBits, short6(N.net)));
@@ -579,8 +613,9 @@
         }
         const head = [T('Quantity', '項目'), T('Value', '値')];
         blocks.push(table(head, rows));
-        return { ans: short6(N.v) + (N.p < 128 ? '/' + N.p : ''), sub: '(' + type6(N.v) + ')', note: notes.join(' · '), steps, blocks,
-          answer: short6(N.v) + (N.p < 128 ? '/' + N.p + ' = ' + short6(N.net) + ' – ' + short6(N.last) : ''), table: { head, rows, title: 'IPv6' } };
+        const portT = N.port !== null ? ', ' + TF('port {0}', 'ポート {0}', N.port) : '';
+        return { ans: short6(N.v) + (N.p < 128 ? '/' + N.p : '') + portT, sub: '(' + type6(N.v) + ')', note: notes.join(' · '), steps, blocks,
+          answer: short6(N.v) + (N.p < 128 ? '/' + N.p + ' = ' + short6(N.net) + ' – ' + short6(N.last) : '') + portT, table: { head, rows, title: 'IPv6' } };
       } },
     { k: 'size', label: T('KB and KiB', 'KB と KiB'),
       fields: [['x', T('Amount of data', 'データ量'), '2 TB', {}], ['kb', T('KB, MB, GB … mean', 'KB・MB・GB … の意味'), 'si', { pick: [['si', T('1000 (SI)', '1000（SI）')], ['jedec', T('1024 (as Windows shows)', '1024（Windows の表示）')]] }]],
@@ -868,7 +903,7 @@
         const wd = (ms, o) => { try { return new Intl.DateTimeFormat(lang, { weekday: 'long', timeZone: 'UTC' }).format(new Date(ms + o * 60000)); } catch (e) { return ''; } };
         const R_ = L.map((l, i) => { try { return Object.assign(timeLine(l, z), { l }); } catch (e) { throw SetErr('Line {0}: {1}', '{0} 行目：{1}', i + 1, H.errText(e)); } });
         const fmtS = (ms) => (Number.isInteger(ms / 1000) ? G(ms / 1000) : S0(ms / 1000, 13)).replace(/[\s,.  ](?=\d{3}(?!\d))/g, (c) => (/\d{3}$/.test(c) ? c : c)), plain = (ms) => (Number.isInteger(ms / 1000) ? String(ms / 1000) : String(ms / 1000));
-        const notes = [], steps = [];
+        const notes = z.note ? [z.note] : [], steps = [];
         for (const r of R_) if (Math.abs(r.ms / 1000) > 2147483647) { notes.push(TF('{0} is beyond the 32-bit signed time (2038-01-19T03:14:07Z)', '{0} は 32 ビット符号付きの時刻（2038-01-19T03:14:07Z）を超えています', H.clipT(r.l, 24))); break; }
         if (!R_.every((r) => Number.isFinite(r.ms) && Math.abs(r.ms) <= 8.64e15)) throw SetErr('Out of the range of dates', '日付の範囲を超えています');
         const r0 = R_[0], o0 = offAt(z, r0.ms);
