@@ -1,0 +1,16 @@
+1
+00:00:00,150 --> 00:00:03,061
+IT math on a calculator.
+
+2
+00:00:03,181 --> 00:00:09,730
+Subnets from the hosts you need, with addresses and a table.
+
+3
+00:00:10,150 --> 00:00:15,736
+A formula becomes a logic circuit and a truth table.
+
+4
+00:00:15,856 --> 00:00:19,730
+Tap the switches to check the output.
+

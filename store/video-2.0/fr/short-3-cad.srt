@@ -1,0 +1,12 @@
+1
+00:00:00,150 --> 00:00:04,880
+Mesurez des plans CAO dans une calculatrice.
+
+2
+00:00:05,000 --> 00:00:09,730
+Touchez un cercle : diamètre et rayon.
+
+3
+00:00:10,150 --> 00:00:19,730
+Modèles STEP en 3D : touchez une face pour la profondeur du perçage.
+

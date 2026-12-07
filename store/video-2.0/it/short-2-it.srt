@@ -1,0 +1,16 @@
+1
+00:00:00,150 --> 00:00:03,015
+L’informatica in una calcolatrice.
+
+2
+00:00:03,135 --> 00:00:09,730
+Sottoreti in base agli host, con indirizzi e tabella.
+
+3
+00:00:10,150 --> 00:00:16,745
+Una formula diventa circuito logico e tabella di verità.
+
+4
+00:00:16,865 --> 00:00:19,730
+Gli interruttori controllano l’uscita.
+

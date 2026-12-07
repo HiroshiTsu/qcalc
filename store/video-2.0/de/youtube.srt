@@ -1,0 +1,104 @@
+1
+00:00:00,150 --> 00:00:05,659
+QCalc ist ein Taschenrechner, dessen Verlauf wie eine Tabelle funktioniert.
+
+2
+00:00:05,779 --> 00:00:11,287
+Jedes Ergebnis bekommt eine Nummer; tippe darauf, um es weiterzuverwenden.
+
+3
+00:00:11,407 --> 00:00:16,353
+Zehn Prozent auf ein früheres Ergebnis? Einfach so hinschreiben.
+
+4
+00:00:16,473 --> 00:00:19,730
+Markiere Zeilen für Summe und Durchschnitt.
+
+5
+00:00:20,150 --> 00:00:23,753
+QCalc hat 27 Werkzeuge für die IT.
+
+6
+00:00:23,873 --> 00:00:31,730
+Teile ein Netz nach den benötigten Hosts in Subnetze, mit den Adressen in einer Tabelle.
+
+7
+00:00:32,150 --> 00:00:37,149
+Aus einer Formel werden Logikschaltung und Wahrheitstabelle.
+
+8
+00:00:37,269 --> 00:00:43,730
+Tippe auf die Schalter, um den Ausgang zu prüfen.
+
+9
+00:00:44,150 --> 00:00:48,880
+Zahlensysteme umrechnen, auch mit Nachkommastellen:
+
+10
+00:00:49,000 --> 00:00:53,730
+0,1 ist im Binärsystem periodisch.
+
+11
+00:00:54,150 --> 00:01:00,804
+Öffne DXF-, STEP- und STL-Zeichnungen und -Modelle und miss sie aus.
+
+12
+00:01:00,924 --> 00:01:05,730
+Tippe auf einen Kreis: Durchmesser, Radius und Umfang.
+
+13
+00:01:06,150 --> 00:01:15,730
+STEP-Modelle öffnen in 3D: Tippe auf eine Fläche für Durchmesser und Tiefe der Bohrung.
+
+14
+00:01:16,150 --> 00:01:22,092
+Einmal mit einer Münze einstellen, dann Längen mit dem Lineal
+
+15
+00:01:22,212 --> 00:01:25,730
+und Winkel mit dem Winkelmesser messen.
+
+16
+00:01:26,150 --> 00:01:29,668
+Flächen, Nullstellen und Tangenten am Graphen.
+
+17
+00:01:29,788 --> 00:01:35,730
+Die Fläche unter √x von 0 bis 2 ist (4/3)√2.
+
+18
+00:01:36,150 --> 00:01:46,730
+Drehe 3D-Graphen mit dem Finger und sieh sie von allen Seiten.
+
+19
+00:01:47,150 --> 00:01:52,391
+Einheiten und Währungen tippst du, wie du sie sagst:
+
+20
+00:01:52,511 --> 00:01:58,347
+60 mph in km/h, Fahrenheit in Celsius, Terabyte in Gibibyte
+
+21
+00:01:58,467 --> 00:02:00,730
+und Dollar in Euro.
+
+22
+00:02:01,150 --> 00:02:04,930
+Integrale mit Rechenweg:
+
+23
+00:02:05,050 --> 00:02:12,730
+die partielle Integration Zeile für Zeile.
+
+24
+00:02:13,150 --> 00:02:18,163
+Zehn Sprachen und ein dunkles Design.
+
+25
+00:02:18,283 --> 00:02:20,730
+Gerechnet wird offline.
+
+26
+00:02:21,150 --> 00:02:25,730
+Rechnen, IT und CAD: QCalc.
+

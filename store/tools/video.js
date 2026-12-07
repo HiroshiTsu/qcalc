@@ -9,6 +9,10 @@
 // written or deleted. A new work folder for each recording: a clip there is not written over. The scenes of 1.16: histtype,
 // histsel, hist, margin, possize, avgcost, notestable, notespaste, pastesum; the test server with the money of the region
 // for the stocks and the notes, as for the pictures.)
+// (2.0: the scenes of the 8 store pictures of 2.0 — histp, hist, subnetp, subnet, circuitp, circuit, numrep, cadp, cad, cad3d, rulerp,
+// ruler, graph2d, graph3dp, graph3d, unitsp, units, stepsp, steps, langs — in 10 languages (it, pt-BR and id added); the scenes
+// with "p" are the shorter ones of the promo. The 3D scenes in slow motion again (SLOW, as before 1.16): the page's clock and the
+// waits k times slower, the frames laid k times closer.)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -18,10 +22,15 @@ const { sleep } = Q;
 
 const BASE = process.argv[2] || 'http://127.0.0.1:8790/';
 const WORK = process.argv[3] || '/tmp/qcalc-video';
-const LANGS = (process.argv[4] || 'ja,en,de,es,fr,ko,zh-TW').split(',');
+const LANGS = (process.argv[4] || 'ja,en,de,es,fr,ko,zh-TW,it,pt-BR,id').split(',');
 const SCENE_LIST = process.argv[5] ? process.argv[5].split(',') : null;
-const SET = { ja: 'ja', en: 'en', de: 'de', es: 'es', fr: 'fr', ko: 'ko', 'zh-TW': 'zh-TW' };
+const SET = { ja: 'ja', en: 'en', de: 'de', es: 'es', fr: 'fr', ko: 'ko', 'zh-TW': 'zh-TW', it: 'it', 'pt-BR': 'pt-BR', id: 'id' };
 const VW = 393, VH = 873, DPR = 2;
+// (2.0) the scenes recorded in slow motion, and how much slower (the 3D drawn with WebGL 2 is slow in this browser, SwiftShader);
+// VIDEO_SLOW=0 records them at their own speed
+const SLOW = process.env.VIDEO_SLOW === '0' ? {} : { cad3d: 4, graph3d: 4, graph3dp: 4 };
+// (2.0) the scenes in dark mode
+const DARK = ['rev', 'rev3d', 'axis', 'notes', 'notestable', 'notespaste', 'langs'];
 
 // a circle where a person taps, then the tap (ring: the circle alone, for a control whose choice is then made by the script,
 // such as a list that opens outside the page)
@@ -438,18 +447,260 @@ const SCENES = {
   }
 };
 
+// ---- 2.0: the scenes of the 8 store pictures of 2.0 (the review of 12-08 06:22): the history as a spreadsheet, the IT tools,
+// CAD, the ruler and protractor, the 2D and 3D graphs, units and currencies, the steps of the working, the 10 languages
+// (no AR: the camera is not in the browser). Only what the app of feature/2.0.0 shows; the scenes with "p" are the promo's.
+const CUR20 = { ja: 'JPY', ko: 'KRW', 'zh-TW': 'TWD', id: 'IDR', 'pt-BR': 'BRL', en: 'EUR', de: 'EUR', es: 'EUR', fr: 'EUR', it: 'EUR' };
+const HIST20 = ['1980 × 3', '450 × 12', '1200 × 2'];
+const UNITS20 = (lang) => ['60 mph to km/h', '5 ft 11 in to cm', '350 °F to °C', '2 TB to GiB', '100 USD to ' + CUR20[lang]];
+const form = '.panel.open .it-form:not([hidden])';
+async function fastLines(page, xs) { for (const x of xs) { await Q.type(page, x); await Q.eq(page); } }
+async function typeEq(page, s, ms) { await Q.type(page, s, ms || 70); await sleep(250); await tap(page, eqKey(page)); await sleep(1500); }
+// #1 + #2 + … by tapping the numbers of the lines and the + key, then =
+async function sumLines(page, ns) {
+  for (let i = 0; i < ns.length; i++) {
+    if (i) { await tap(page, keyOf(page, '+')); await sleep(300); }
+    await tap(page, (await lineOf(page, ns[i])) + ' .h-no'); await sleep(420);
+  }
+  await tap(page, eqKey(page)); await sleep(1500);
+}
+// the history button → Select lines → the lines: the bar of their sum and average
+async function selectLines(page, ns) {
+  await tap(page, '#btn-hist'); await sleep(700);
+  await tap(page, page.locator('#sheet.open button').nth(1)); await sleep(900);
+  for (const n of ns) { await tap(page, await lineOf(page, n)); await sleep(420); }
+  await sleep(900);
+}
+// a finger (the circle following it) drags from one point to another (pointer events of the mouse), easing out
+async function drag(page, x0, y0, x1, y1, ms) {
+  await fingers(page, [{ x: x0, y: y0 }]); await sleep(300);
+  await page.mouse.move(x0, y0); await page.mouse.down();
+  const steps = Math.max(10, Math.round((ms || 1000) / 40));
+  for (let i = 1; i <= steps; i++) {
+    const k = 1 - Math.pow(1 - i / steps, 2), x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k;
+    await page.mouse.move(x, y); await fingers(page, [{ x, y }]); await sleep(25);
+  }
+  await page.mouse.up(); await fingers(page, null);
+}
+const exChip = (page, n) => page.locator(form + ' .it-ex-b').nth(n);
+const itMode = (page, k) => page.locator('.panel.open .it-modes [data-k="' + k + '"]').first();
+// the switches of the circuit: C, then A, then B
+async function flipSwitches(page) {
+  for (const n of ['C', 'A', 'B']) {
+    const g = page.locator(form + ' g.it-sw').filter({ hasText: new RegExp('^' + n + '=') }).first();
+    if (await g.count()) { await tap(page, g); await sleep(900); }
+  }
+}
+// the CAD tool: the sample plate (DXF), Circle / arc, its big hole (⌀32) tapped, the results in sight
+async function cadHole(page) {
+  await tap(page, page.locator('.panel.open .cad-mode[data-m="circ"]')); await sleep(500);
+  const at = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const cv = Array.from(p.querySelectorAll('canvas')).find((x) => x.getBoundingClientRect().width > 250); const r = cv.getBoundingClientRect(); return [r.left + r.width * 0.5 + r.width * 0.1225, r.top + r.height * 0.4744]; });
+  await page.evaluate(([x, y]) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:' + (x - 22) + 'px;top:' + (y - 22) + 'px;width:44px;height:44px;border-radius:50%;background:rgba(58,96,238,.35);border:3px solid rgba(58,96,238,.9);z-index:99999;pointer-events:none;transition:opacity .45s'; document.body.appendChild(d); setTimeout(() => { d.style.opacity = '0'; }, 380); setTimeout(() => d.remove(), 900); }, at);
+  await sleep(260); await page.mouse.click(at[0], at[1]); await sleep(1300);
+}
+async function cadShowResults(page, ms) {
+  await page.evaluate(async (ms) => {
+    const p = Array.from(document.querySelectorAll('.panel.open')).pop(), b = Array.from(p.querySelectorAll('.panel-body')).pop(), r = p.querySelector('.cad-mres');
+    if (!b || !r) return;
+    const from = b.scrollTop, to = from + r.getBoundingClientRect().top - (innerHeight - 330), t0 = performance.now();
+    await new Promise((res) => { const f = (t) => { const k = Math.min(1, (t - t0) / ms); b.scrollTop = from + (to - from) * (1 - Math.pow(1 - k, 3)); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+  }, ms || 800);
+  await sleep(300);
+}
+async function scrollBy(page, dy, ms) {
+  await page.evaluate(async ([dy, ms]) => {
+    const b = Array.from(document.querySelectorAll('.panel.open .panel-body')).pop(); if (!b) return;
+    const from = b.scrollTop, t0 = performance.now();
+    await new Promise((res) => { const f = (t) => { const k = Math.min(1, (t - t0) / ms); b.scrollTop = from + dy * (1 - Math.pow(1 - k, 3)); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+  }, [dy, ms || 700]);
+  await sleep(250);
+}
+// the protractor: its second arm (now at 60°) dragged to about 135°
+async function protractorArm(page) {
+  const c = await page.evaluate(() => { const hs = Array.from(document.querySelectorAll('.panel.open .it-ruler circle.it-ruler-dot')).map((e) => { const q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }); return hs; });
+  if (c.length < 3) return;
+  const [o, , b] = c, R = Math.hypot(b[0] - o[0], b[1] - o[1]);
+  await drag(page, b[0], b[1], o[0] - R * Math.SQRT1_2, o[1] - R * Math.SQRT1_2, 1200);
+}
+async function graph2dForm(page, typed) {
+  const m2 = page.locator('.panel.open .plot-mode').nth(0);
+  const ta = m2.locator('textarea');
+  if (typed) { await tap(page, ta); await ta.fill(''); await ta.type('√(x)', { delay: 110 }); } else await ta.fill('√(x)');
+  await m2.locator('.plot-form .plot-range input').nth(0).fill('-0.5'); await m2.locator('.plot-form .plot-range input').nth(1).fill('2.5');
+  return m2;
+}
+async function graph3dForm(page, typed) {
+  const m3 = page.locator('.panel.open .plot-mode').nth(1);
+  const ta = m3.locator('textarea');
+  if (typed) { await tap(page, ta); await ta.fill(''); await ta.type('sin(x) × cos(y)', { delay: 90 }); } else await ta.fill('sin(x) × cos(y)');
+  const r = m3.locator('.plot-range input'), vals = ['-π', 'π', '-π', 'π'];
+  for (let i = 0; i < Math.min(await r.count(), 4); i++) await r.nth(i).fill(vals[i]);
+  return m3;
+}
+const tab3d = (page) => page.locator('.panel.open button').filter({ hasText: /^3D/ }).first();
+async function graph3dTurn(page) {
+  const r = await Q.graphRect(page);
+  await drag(page, r.x + r.width * 0.3, r.y + r.height * 0.55, r.x + r.width * 0.72, r.y + r.height * 0.5, 1800);
+}
+const SCENES20 = {
+  // the promo's first seconds: the calculator with three lines; #1 + #2 + #3 by tapping their numbers, then #4 + 10%
+  histp: {
+    prep: async (page) => { await fastLines(page, HIST20); },
+    run: async (page) => { await sleep(300); await sumLines(page, [1, 2, 3]); await typeEq(page, '#4 + 10%', 45); await sleep(600); }
+  },
+  // three lines typed, #1 + #2 + #3 by their numbers, #4 + 10%, then Select lines → 1, 2 and 3: their sum and average
+  hist: {
+    prep: async () => {},
+    run: async (page) => { await sleep(300); for (const x of HIST20) await typeEq(page, x); await sumLines(page, [1, 2, 3]); await typeEq(page, '#4 + 10%'); await selectLines(page, [1, 2, 3]); await sleep(1500); }
+  },
+  // the practical calculations of IT: the example (subnets of a network by the hosts needed, VLSM) → the answer and the table
+  subnetp: {
+    prep: async (page) => { await Q.tool(page, 'prac'); await Q.scrollTo(page, '.it-modes', 4); },
+    run: async (page) => { await sleep(300); await tap(page, exChip(page, 0)); await sleep(1300); await smoothScroll(page, form + ' .it-ans', 150, 900); await sleep(1800); }
+  },
+  subnet: {
+    prep: async () => {},
+    run: async (page) => { await sleep(300); await openTool(page, 'prac'); await sleep(700); await tap(page, exChip(page, 0)); await sleep(1300); await smoothScroll(page, form + ' .it-ans', 150, 900); await sleep(1800); await scrollBy(page, 260, 1100); await sleep(2200); }
+  },
+  // predicate logic and logic circuits → Circuit from a formula: the circuit and its truth table; the switches C, A, B tapped
+  circuitp: {
+    prep: async (page) => { await Q.tool(page, 'circuit'); await page.evaluate(() => { const c = document.querySelector('.panel.open .it-modes [data-k="circuit"]'); if (c) c.click(); }); await sleep(2500); await Q.scrollTo(page, '.it-form:not([hidden]) .it-ans', 150); },
+    run: async (page) => { await sleep(300); await flipSwitches(page); await sleep(700); }
+  },
+  circuit: {
+    prep: async () => {},
+    run: async (page) => { await sleep(300); await openTool(page, 'circuit'); await sleep(600); await tap(page, itMode(page, 'circuit')); await sleep(2000); await smoothScroll(page, form + ' .it-ans', 150, 900); await sleep(900); await flipSwitches(page); await sleep(1200); }
+  },
+  // numbers and errors → base conversion: 0.1 to base 2 (it repeats), then 255 → 16 and 1/3 → 3, then 0.1 again
+  numrep: {
+    prep: async () => {},
+    run: async (page) => { await sleep(300); await openTool(page, 'numrep'); await sleep(1500); for (const n of [3, 4, 0]) { await tap(page, exChip(page, n)); await sleep(1700); } await sleep(600); }
+  },
+  // the CAD tool: the sample plate (DXF) → Circle / arc → its big hole: diameter, radius, circumference (QCalc Pro)
+  cadp: {
+    prep: async (page) => { await Q.tool(page, 'cad'); await page.locator('.panel.open .cad-sample').first().click(); await sleep(3500); await Q.scrollTo(page, '.cad-mode', 8); },
+    run: async (page) => { await sleep(300); await cadHole(page); await cadShowResults(page, 800); await sleep(1600); }
+  },
+  cad: {
+    prep: async () => {},
+    run: async (page) => { await sleep(300); await openTool(page, 'cad'); await sleep(500); await tap(page, page.locator('.panel.open .cad-sample').first()); await sleep(3000); await smoothScroll(page, '.cad-mode', 8, 800); await sleep(500); await cadHole(page); await cadShowResults(page, 900); await sleep(2200); }
+  },
+  // the sample model (STEP): its 3D view, Face, the wall of the hole tapped (its diameter and depth), turned with a finger (QCalc Pro)
+  cad3d: {
+    prep: async () => {},
+    run: async (page) => {
+      await sleep(300); await openTool(page, 'cad'); await sleep(500);
+      await tap(page, page.locator('.panel.open .cad-sample').nth(3));
+      await page.waitForFunction(() => { const S = window.QCAD && window.QCAD._.state; return !!(S && S.doc && S.doc.stats && S.model); }, null, { timeout: 120000 });
+      await sleep(2500);
+      const fm = page.locator('.panel.open .cad-mode[data-m="face"]').last();
+      if (await fm.count()) { await tap(page, fm); await sleep(500); }
+      const at = await page.evaluate(() => { const M = window.QCAD._.state.model, c = Array.from(document.querySelectorAll('.panel.open canvas')).find((x) => x.dataset.model), r = c.getBoundingClientRect(), q = M.P3([40, 36, 6]); return [r.left + q[0], r.top + q[1]]; });
+      await page.evaluate(([x, y]) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:' + (x - 22) + 'px;top:' + (y - 22) + 'px;width:44px;height:44px;border-radius:50%;background:rgba(58,96,238,.35);border:3px solid rgba(58,96,238,.9);z-index:99999;pointer-events:none;transition:opacity .45s'; document.body.appendChild(d); setTimeout(() => { d.style.opacity = '0'; }, 380); setTimeout(() => d.remove(), 900); }, at);
+      await sleep(260); await page.mouse.click(at[0], at[1]); await sleep(1500);
+      await cadShowResults(page, 900); await sleep(1800);
+    }
+  },
+  // the ruler and protractor on the screen: set once with a coin (the size of the coin as it is), the ruler, then the protractor
+  // and its arm dragged
+  rulerp: {
+    prep: async (page) => { await Q.tool(page, 'ruler'); await page.evaluate(() => { const b = document.querySelector('.panel.open .it-ruler button.btn'); if (b) b.click(); }); await sleep(1200); },
+    run: async (page) => { await sleep(300); await tap(page, page.locator('.panel.open .seg.mini > *').nth(1)); await sleep(900); await protractorArm(page); await sleep(1300); }
+  },
+  ruler: {
+    prep: async () => {},
+    run: async (page) => { await sleep(300); await openTool(page, 'ruler'); await sleep(900); await tap(page, page.locator('.panel.open .it-ruler button.btn').first()); await sleep(2000); await tap(page, page.locator('.panel.open .seg.mini > *').nth(1)); await sleep(1000); await protractorArm(page); await sleep(1800); }
+  },
+  // the 2D graph of √x from 0 to 2 and the area under it ((4/3)√2)
+  graph2d: {
+    prep: async () => {},
+    run: async (page) => {
+      await sleep(300); await Q.home(page); await tap(page, '#btn-menu'); await sleep(500); await tap(page, page.locator('#drawer > button').nth(2)); await sleep(1300);
+      const m2 = await graph2dForm(page, true); await sleep(300);
+      await tap(page, m2.locator('.plot-form .btn.primary')); await sleep(2200);
+      await tap(page, m2.locator('.area-toggles .area-toggle:not(.rev-toggle)')); await sleep(700);
+      const ab = m2.locator('.area-box').nth(1);
+      for (const [ph, v] of [['a', '0'], ['b', '2']]) { const e = ab.locator('input[placeholder="' + ph + '"]'); await tap(page, e); await e.fill(''); await e.type(v, { delay: 120 }); await sleep(300); }
+      await ab.locator('input[placeholder="b"]').press('Enter'); await sleep(2500);
+      await smoothScroll(page, '.plot-wrap', 60, 800); await sleep(2000);
+    }
+  },
+  // the 3D graph of sin(x) × cos(y) (QCalc Pro), turned with a finger
+  graph3dp: {
+    prep: async (page) => { await Q.menu(page, 2); await tab3d(page).click(); await sleep(1500); const m3 = await graph3dForm(page, false); await m3.locator('.btn.primary').first().click(); await sleep(7000); await Q.scrollTo(page, '.plot-wrap', 120); },
+    run: async (page) => { await sleep(400); await graph3dTurn(page); await sleep(900); }
+  },
+  graph3d: {
+    prep: async () => {},
+    run: async (page) => {
+      await sleep(300); await Q.home(page); await tap(page, '#btn-menu'); await sleep(500); await tap(page, page.locator('#drawer > button').nth(2)); await sleep(1300);
+      await tap(page, tab3d(page)); await sleep(1300);
+      const m3 = await graph3dForm(page, true); await sleep(300);
+      await tap(page, m3.locator('.btn.primary').first()); await sleep(6500);
+      await smoothScroll(page, '.plot-wrap', 120, 800); await sleep(500); await graph3dTurn(page); await sleep(1200);
+    }
+  },
+  // units and currencies typed as they are said: 60 mph to km/h, 5 ft 11 in to cm, 350 °F to °C, 2 TB to GiB, 100 USD to the money of
+  // the region (the rates kept in the app)
+  unitsp: {
+    prep: async (page, lang) => { await fastLines(page, UNITS20(lang).slice(0, 3)); },
+    run: async (page, lang) => { await sleep(300); for (const x of UNITS20(lang).slice(3)) await typeEq(page, x, 40); await sleep(700); }
+  },
+  units: {
+    prep: async () => {},
+    run: async (page, lang) => { await sleep(300); for (const x of UNITS20(lang)) await typeEq(page, x, 60); await sleep(1300); }
+  },
+  // the steps of an integral (by parts): integrate(x × e^x) =, the chip of the steps, one line, one more, then all
+  stepsp: {
+    prep: async (page) => { await Q.type(page, 'integrate(x × e^x)'); await Q.eq(page); },
+    run: async (page) => { await sleep(300); await tap(page, page.locator('.step-chip:visible').first()); await sleep(1500); await tap(page, '#sheet .st-all'); await sleep(2200); }
+  },
+  steps: {
+    prep: async () => {},
+    run: async (page) => {
+      await sleep(300); await typeEq(page, 'integrate(x × e^x)', 70);
+      await tap(page, page.locator('.step-chip:visible').first()); await sleep(1600);
+      for (let i = 0; i < 2; i++) { await tap(page, '#sheet .st-next'); await sleep(1100); }
+      await tap(page, '#sheet .st-all'); await sleep(2400);
+    }
+  },
+  // dark mode: the menu → Language: the 10 languages of the app, the list scrolled to its end
+  langs: {
+    prep: async (page) => { await fastLines(page, ['1/3 + 1/4', '√2 × √8']); },
+    run: async (page) => {
+      await sleep(400); await tap(page, '#btn-menu'); await sleep(500); await tap(page, page.locator('#drawer > button').nth(7)); await sleep(1500);
+      await page.evaluate(async () => {
+        const sh = document.getElementById('sheet'); const bs = Array.from(sh.querySelectorAll('button')); let sc = bs.length ? bs[0].parentElement : null;
+        while (sc && sc !== document.body && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+        if (!sc || sc === document.body) return;
+        const from = sc.scrollTop, to = sc.scrollHeight - sc.clientHeight, t0 = performance.now();
+        await new Promise((res) => { const f = (t) => { const k = Math.min(1, (t - t0) / 1200); sc.scrollTop = from + (to - from) * (1 - Math.pow(1 - k, 3)); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+      });
+      await sleep(1600);
+    }
+  }
+};
+Object.assign(SCENES, SCENES20);
+
 async function record(browser, lang, name) {
   const sc = SCENES[name];
-  const { ctx, page } = await Q.start(browser, BASE, SET[lang], { viewport: { width: VW, height: VH }, dpr: DPR, dark: ['rev', 'rev3d', 'axis', 'notes', 'notestable', 'notespaste'].indexOf(name) >= 0, settings: sc.settings });
+  const K = SLOW[name] || 1;
+  const { ctx, page } = await Q.start(browser, BASE, SET[lang], { viewport: { width: VW, height: VH }, dpr: DPR, dark: DARK.indexOf(name) >= 0, settings: sc.settings, slowClock: K > 1 });
   await sc.prep(page, lang);
   await sleep(500);
   const cdp = await ctx.newCDPSession(page);
+  if (K > 1) {
+    await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / K });
+    await page.evaluate((k) => window.__qcalcSetK(k), K);
+    Q.setSlow(K);
+  }
   const frames = [];
   cdp.on('Page.screencastFrame', (f) => { frames.push({ t: f.metadata.timestamp, data: f.data }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: VW * DPR, maxHeight: VH * DPR, everyNthFrame: 1 });
   const t0 = Date.now() / 1000;
   try { await sc.run(page, lang); } catch (e) { console.log(lang, name, 'ERROR', e.message.split('\n')[0]); }
   const t1 = Date.now() / 1000;
+  Q.setSlow(1);
   await cdp.send('Page.stopScreencast');
   await ctx.close();
   // the frames and their times → a clip at 30 frames a second: for each 1/30 s the last frame shown by then, through a pipe
@@ -460,8 +711,8 @@ async function record(browser, lang, name) {
     const done = new Promise((res, rej) => ff.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg ' + c)))));
     const tStart = frames[0].t, tEnd = Math.max(frames[frames.length - 1].t + 0.2, t1);
     let k = 0;
-    for (let i = 0; tStart + i / 30 <= tEnd; i++) {
-      const at = tStart + i / 30;
+    for (let i = 0; tStart + i * K / 30 <= tEnd; i++) {
+      const at = tStart + i * K / 30;   // ((2.0) slow motion: k times closer)
       while (k + 1 < frames.length && frames[k + 1].t <= at) k++;
       if (!ff.stdin.write(Buffer.from(frames[k].data, 'base64'))) await new Promise((r) => ff.stdin.once('drain', r));
     }
@@ -469,7 +720,7 @@ async function record(browser, lang, name) {
     await done;
     fs.renameSync(tmp, out);
   }
-  console.log(lang, name, frames.length, 'frames', (t1 - t0).toFixed(1) + ' s');
+  console.log(lang, name, frames.length, 'frames', (t1 - t0).toFixed(1) + ' s' + (K > 1 ? ' (slow motion ×' + K + ': ' + ((t1 - t0) / K).toFixed(1) + ' s)' : ''));
 }
 
 (async () => {

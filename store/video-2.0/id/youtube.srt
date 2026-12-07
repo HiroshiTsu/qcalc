@@ -1,0 +1,104 @@
+1
+00:00:00,150 --> 00:00:04,533
+QCalc adalah kalkulator yang riwayatnya bekerja seperti spreadsheet.
+
+2
+00:00:04,653 --> 00:00:10,161
+Setiap hasil mendapat nomor; ketuk untuk memakainya di ekspresi lain.
+
+3
+00:00:10,281 --> 00:00:15,790
+Tambahkan sepuluh persen ke hasil sebelumnya, persis seperti Anda menulisnya.
+
+4
+00:00:15,910 --> 00:00:19,730
+Pilih baris untuk melihat jumlah dan rata-ratanya.
+
+5
+00:00:20,150 --> 00:00:23,686
+QCalc punya 27 alat TI.
+
+6
+00:00:23,806 --> 00:00:31,730
+Bagi jaringan menjadi subnet sesuai jumlah host, dengan alamat dalam tabel.
+
+7
+00:00:32,150 --> 00:00:39,551
+Ketik rumus untuk melihat rangkaian logika dan tabel kebenarannya.
+
+8
+00:00:39,671 --> 00:00:43,730
+Ketuk sakelar untuk memeriksa keluarannya.
+
+9
+00:00:44,150 --> 00:00:49,419
+Konversi basis juga untuk pecahan:
+
+10
+00:00:49,539 --> 00:00:53,730
+0,1 berulang dalam biner.
+
+11
+00:00:54,150 --> 00:01:00,912
+Buka gambar dan model DXF, STEP, dan STL, lalu ukur.
+
+12
+00:01:01,032 --> 00:01:05,730
+Ketuk lingkaran untuk diameter, jari-jari, dan kelilingnya.
+
+13
+00:01:06,150 --> 00:01:15,730
+Model STEP terbuka dalam 3D: ketuk bidang untuk diameter dan kedalaman lubang.
+
+14
+00:01:16,150 --> 00:01:22,266
+Atur sekali dengan koin, lalu ukur panjang dengan penggaris
+
+15
+00:01:22,386 --> 00:01:25,730
+dan sudut dengan busur derajat.
+
+16
+00:01:26,150 --> 00:01:30,024
+Luas, akar, dan garis singgung pada grafik.
+
+17
+00:01:30,144 --> 00:01:35,730
+Luas di bawah √x dari 0 sampai 2 adalah (4/3)√2.
+
+18
+00:01:36,150 --> 00:01:46,730
+Putar grafik 3D dengan jari untuk melihatnya dari segala sisi.
+
+19
+00:01:47,150 --> 00:01:52,012
+Ketik satuan dan mata uang seperti Anda mengucapkannya:
+
+20
+00:01:52,132 --> 00:01:58,239
+60 mph ke km/h, Fahrenheit ke Celsius, terabyte ke gibibyte,
+
+21
+00:01:58,359 --> 00:02:00,730
+dan dolar ke rupiah.
+
+22
+00:02:01,150 --> 00:02:05,710
+Integral disertai langkah pengerjaannya:
+
+23
+00:02:05,830 --> 00:02:12,730
+ikuti integral parsial baris demi baris.
+
+24
+00:02:13,150 --> 00:02:17,842
+Sepuluh bahasa dan mode gelap.
+
+25
+00:02:17,962 --> 00:02:20,730
+Perhitungan bekerja offline.
+
+26
+00:02:21,150 --> 00:02:25,730
+Hitungan, TI, dan CAD: QCalc.
+

@@ -5,12 +5,17 @@ make all the paragraphs with the voice chosen for each language (the steps: TTS-
 The paragraphs, their texts and the readings (tts-readings.json) are those of chatterbox_tts.py and video_voice.py.
 chatterbox_tts.py stays as it is; here Chatterbox is one engine among the others.
 
-  engine      model (Hugging Face)                                  languages            voice
-  qwen3       Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign (the voice) and   ja en de es fr ko zh  designed (female, male)
+  engine      model (Hugging Face)                                  languages                  voice
+  qwen3       Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign (the voice) and   ja en de es fr ko zh it pt  designed (female, male)
               Qwen/Qwen3-TTS-12Hz-1.7B-Base or -0.6B-Base (reading)
-  ming        inclusionAI/Ming-3.0-tts-0.5B                          ja en de es fr ko zh  designed (female, male)
-  irodori     Aratako/Irodori-TTS-v4.1-Small                         ja                    designed (female, male)
-  chatterbox  Chatterbox Multilingual V3 (as chatterbox_tts.py)       ja en de es fr ko zh  its default voice
+  ming        inclusionAI/Ming-3.0-tts-0.5B                          ja en de es fr ko zh        designed (female, male)
+  irodori     Aratako/Irodori-TTS-v4.1-Small                         ja                          designed (female, male)
+  chatterbox  Chatterbox Multilingual V3 (as chatterbox_tts.py)       ja en de es fr ko zh it pt  its default voice
+
+(2.0) The plan has ten languages. Qwen3-TTS reads ten languages (Chinese, English, Japanese, Korean, German, French,
+Russian, Portuguese, Spanish, Italian): Italian and Portuguese (pt-BR) are read by it too, Indonesian (id) by none of
+these engines: its narration is made with Gemini (video_voice.py --engine gemini, TTS-GEMINI-ja.md). --use qwen3:female
+without languages takes every language that Qwen3 reads and leaves id out (said in the log).
 
 Every engine is installed in a Python environment of its own (see the guide); one run uses one engine. A designed voice
 is made once from its description and seed (tts-voices.json) as a short reference recording in one language
@@ -65,7 +70,8 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 import chatterbox_tts as C  # noqa: E402  (the paragraphs, the readings and the audio helpers)
 
-LANGS = list(C.LANG_ID)
+# (2.0: the languages of the plan, in its order; each engine says which of them it reads)
+LANGS = list(C.PLAN['langs']) + [l for l in C.LANG_ID if l not in C.PLAN['langs']]
 VOICES_FILE = os.path.join(TOOLS, 'tts-voices.json')
 REDO_STEP = C.REDO_STEP
 
@@ -105,7 +111,7 @@ def has_module(name):
 class Engine:
     """What every engine has: say(text, lang, voice, seed) → (16-bit PCM, rate); design(...) for a designed voice."""
     name = ''
-    langs = set(LANGS)
+    langs = set(C.LANG_ID)
     voices = ('female', 'male')
     models = {}
     library = ''
@@ -174,7 +180,10 @@ class Qwen3(Engine):
     CLONES = ('xvector', 'icl')
     name = 'qwen3'
     library = 'qwen_tts'
-    LANG = {'ja': 'Japanese', 'en': 'English', 'de': 'German', 'es': 'Spanish', 'fr': 'French', 'ko': 'Korean', 'zh-TW': 'Chinese'}
+    # (the names of model.get_supported_languages(); 2.0: Italian and Portuguese for it and pt-BR. Qwen3-TTS has no Indonesian)
+    LANG = {'ja': 'Japanese', 'en': 'English', 'de': 'German', 'es': 'Spanish', 'fr': 'French', 'ko': 'Korean', 'zh-TW': 'Chinese',
+            'it': 'Italian', 'pt-BR': 'Portuguese'}
+    langs = set(LANG)
 
     def __init__(self, opt):
         super().__init__(opt)
@@ -212,10 +221,26 @@ class Qwen3(Engine):
                 attn_implementation='sdpa')
         return self.loaded[kind]
 
+    def language(self, m, lang):
+        """(2.0) The name of the language as this model lists it (get_supported_languages, when it has it; the case of the
+        letters as the model writes it); a language it does not list stops with the names it has."""
+        want = self.LANG[lang]
+        get = getattr(m, 'get_supported_languages', None)
+        try:
+            names = [str(n) for n in (get() or [])] if callable(get) else []
+        except Exception:
+            names = []
+        if not names:
+            return want
+        for n in names:
+            if n.lower() == want.lower():
+                return n
+        raise SystemExit('Qwen3-TTS on this computer does not list %s (for %s); it lists: %s' % (want, lang, ', '.join(names)))
+
     def design(self, description, lang, text, seed):
         m = self._model('design')
         self.seed_all(seed)
-        wavs, sr = m.generate_voice_design(text=text, language=self.LANG[lang], instruct=description)
+        wavs, sr = m.generate_voice_design(text=text, language=self.language(m, lang), instruct=description)
         return self.pcm(wavs[0]), sr
 
     def prompt_info(self, ref):
@@ -243,7 +268,7 @@ class Qwen3(Engine):
             else:
                 self.prompts[key] = m.create_voice_clone_prompt(ref_audio=ref['wav'], ref_text=ref['text'], x_vector_only_mode=False)
         self.seed_all(seed)
-        wavs, sr = m.generate_voice_clone(text=text, language=self.LANG[lang], voice_clone_prompt=self.prompts[key])
+        wavs, sr = m.generate_voice_clone(text=text, language=self.language(m, lang), voice_clone_prompt=self.prompts[key])
         return self.pcm(wavs[0]), sr
 
 
@@ -254,6 +279,7 @@ class Ming(Engine):
     name = 'ming'
     library = 'ming_tts'
     LANG = {'ja': 'ja', 'en': 'en', 'de': 'de', 'es': 'es', 'fr': 'fr', 'ko': 'ko', 'zh-TW': 'zh'}
+    langs = set(LANG)
     models = {'tts': 'inclusionAI/Ming-3.0-tts-0.5B'}
 
     def __init__(self, opt):
@@ -630,8 +656,10 @@ def write_listen(work, log=print):
     return os.path.join(base, 'listen.md')
 
 
-def parse_use(text, langs):
-    """--use ja=irodori:female,en=qwen3:male or qwen3:female (every language) → {lang: (engine, voice)}."""
+def parse_use(text, langs, skipped=None):
+    """--use ja=irodori:female,en=qwen3:male or qwen3:female (every language) → {lang: (engine, voice)}. An engine
+    given without languages takes those of langs that it reads (2.0: qwen3 leaves id out, made with Gemini); the
+    others are added to skipped (a list) when it is given; a language named for an engine that cannot read it stops."""
     out = {}
     for part in (text or '').split(','):
         part = part.strip()
@@ -650,8 +678,14 @@ def parse_use(text, langs):
             if l not in LANGS:
                 raise SystemExit('unknown language %s' % l)
             if l not in ENGINES[engine].langs:
+                if not lang:
+                    if skipped is not None and l not in skipped:
+                        skipped.append(l)
+                    continue
                 raise SystemExit('%s cannot read %s' % (engine, l))
             out[l] = (engine, voice)
+    if skipped is not None:
+        skipped[:] = [l for l in skipped if l not in out]
     return out
 
 
@@ -811,7 +845,10 @@ def main(argv=None, engines=None, log=print):
     if cmd == 'all':
         if not opt['use']:
             raise SystemExit('--use wants the engine and voice of each language, e.g. ja=irodori:female,en=qwen3:female')
-        use = parse_use(opt['use'], langs)
+        skipped = []
+        use = parse_use(opt['use'], langs, skipped)
+        for l in skipped:
+            log('%s: none of the engines of --use reads it%s' % (l, ' (Indonesian: made with Gemini, video_voice.py %s id --engine gemini --synth-only; TTS-GEMINI-ja.md)' % work if l == 'id' else ''))
         names = sorted(set(e for e, v in use.values()))
         if opt['engine']:
             names = [n for n in names if n == opt['engine']]

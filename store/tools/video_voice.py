@@ -20,7 +20,9 @@ paragraphs when it would be longer than one request), each segment a paragraph w
 answer cut at its pauses into the segments, and each segment put at the start of its narration (faster,
 as above, when it is longer). --model gemini-3.8-flash-tts (the default) or gemini-3.8-flash-lite-tts (the
 spare, with its own daily count); --voice (a prebuilt voice, Kore by default); --style (how to read, sent
-as speech_metadata, never in the text). The answers are kept in <work>/voice-gemini/cache, so a video made
+as speech_metadata, never in the text). The paragraphs are read with the readings of tts-readings.json (those of
+the language, then "gemini:<lang>"; 2.0: Indonesian is read by Gemini only, and its readings are made for it), the
+subtitles keep the written text. The answers are kept in <work>/voice-gemini/cache, so a video made
 again uses no request. When the daily limit is reached, it says when it starts again (Japan time).
 The requests are always made of every paragraph of every video of the language (made or not), so they are the
 same in every kind of run. After the cut, the seconds of each paragraph per character are compared: one under
@@ -242,6 +244,27 @@ def gemini_text(lang, lines):
     return sep.join(l.replace('⟳ ', '').strip() for l in lines).strip()
 
 
+_READINGS = {}
+
+
+def gemini_said(lang, text, readings=None):
+    """(2.0) The paragraph as Gemini is asked to read it: the readings of tts-readings.json for the language, then those
+    for Gemini only ("gemini:<lang>"), longest first, as chatterbox_tts.spoken does (Indonesian, id, is read by Gemini
+    only: its readings are written for it). The subtitles keep the written text."""
+    if readings is None:
+        if 'r' not in _READINGS:
+            path = os.path.join(TOOLS, 'tts-readings.json')
+            _READINGS['r'] = {}
+            if os.path.exists(path):
+                with open(path, encoding='utf-8') as f:
+                    _READINGS['r'] = json.load(f)
+        readings = _READINGS['r']
+    for key in (lang, 'gemini:' + lang):
+        for a, b in sorted(readings.get(key, []), key=lambda p: -len(p[0])):
+            text = text.replace(a, b)
+    return text
+
+
 def all_videos(lang):
     L = PLAN['langs'][lang]
     return [('promo', L['promo'])] + ([('youtube', L['youtube'])] if L.get('youtube') else []) + [(s['name'], s['segments']) for s in L['shorts']]  # (1.16: no long video)
@@ -312,7 +335,7 @@ def requests_of(lang, opt):
     import gemini_tts as G
     _, _, style = gemini_settings(opt, one_voice=False)
     items = paragraphs_of(lang)
-    texts = [it[3] for it in items]
+    texts = [gemini_said(lang, it[3]) for it in items]  # (2.0: as read, with the readings)
     groups = G.split_paragraphs(texts, extra=G.estimate_tokens(style))
     return [(idx, G.transcript([texts[i] for i in idx])) for idx in groups], items
 
@@ -339,7 +362,7 @@ def gemini_pieces(lang, opt, tts=None, cut=None, log=print):
             got = (cut or G.cut_at_pauses)(samples, sr, len(idx))
             if got is None:
                 raise G.TtsError('%s: the answer could not be cut into its %d paragraphs at the pauses.' % (lang, len(idx)))
-            G.check_lengths(got, sr, [items[i][3] for i in idx], ['%s %s' % (lang, items[i][0]) for i in idx])
+            G.check_lengths(got, sr, [gemini_said(lang, items[i][3]) for i in idx], ['%s %s' % (lang, items[i][0]) for i in idx])
         except G.TtsError:
             # (this answer is not used again: the next run asks anew; the file is kept beside, renamed)
             G.reject(os.path.join(base, 'cache'), name)
@@ -386,7 +409,7 @@ def gemini_sample(lang, opt, tts=None):
     model, voices, style = gemini_settings(opt, one_voice=False)
     base = os.path.join(WORK, 'voice-gemini')
     rate = G.Rate(os.path.join(base, 'rate.json'))
-    paras = [it[3] for it in paragraphs_of(lang)[:opt['sample']]]
+    paras = [gemini_said(lang, it[3]) for it in paragraphs_of(lang)[:opt['sample']]]
     text = G.transcript(paras)
     out = []
     for v in voices:

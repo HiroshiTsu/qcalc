@@ -41,7 +41,7 @@ def tone(path, seconds, rate=24000, level=6000):
 
 
 class Base(unittest.TestCase):
-    VIDEOS = ('short-3-everyday', 'short-4-tank')
+    VIDEOS = ('short-2-it', 'short-3-cad')  # (2.0; 1.16 had short-3-everyday and short-4-tank)
 
     def setUp(self):
         self.V = video_voice()
@@ -61,9 +61,9 @@ class Base(unittest.TestCase):
         self.write()
 
     def seconds(self, video, k, room):
-        # short-3-everyday segment 0: 16 s in 10.7 s (more than 1.35 times: still too long); short-4-tank: 18 s in
-        # 15.7 s (1.15 times); the others fit
-        return {('short-3-everyday', 0): 16.0, ('short-4-tank', 0): 18.0}.get((video, k), room - 1.0)
+        # short-2-it segment 0: 16 s in 9.7 s (more than 1.35 times: still too long); short-3-cad segment 0: 11 s in
+        # 9.7 s (1.13 times); the others fit
+        return {('short-2-it', 0): 16.0, ('short-3-cad', 0): 11.0}.get((video, k), room - 1.0)
 
     def write(self, rows=None):
         man = {'engine': 'chatterbox-multilingual-v3', 'voice': 'default', 'langs': {'ja': rows if rows is not None else self.rows}}
@@ -100,7 +100,7 @@ class Checks(Base):
         with self.assertRaises(self.V.NarrationError) as c:
             self.V.chatterbox_voices('ja', self.vids())
         msg = str(c.exception)
-        self.assertIn('short-3-everyday segment 1', msg)
+        self.assertIn('short-2-it segment 1', msg)
         self.assertIn('paragraph %d' % rows[1]['n'], msg)
         self.assertFalse(os.path.exists(os.path.join(self.work, 'out-voice')))
 
@@ -126,13 +126,13 @@ class Videos(Base):
             self.assertEqual(sorted(p), ['audio', 'video'])
         # the two longer paragraphs, read faster: ja up to 1.35 times
         got = {(r[1], r[3]): r for r in report}
-        self.assertEqual(sorted(got), [('short-3-everyday', 0), ('short-4-tank', 0)])
-        self.assertEqual(got[('short-3-everyday', 0)][6], 1.35)
-        self.assertTrue(got[('short-3-everyday', 0)][7])  # still too long
-        self.assertAlmostEqual(got[('short-4-tank', 0)][6], 18.0 / 15.7, places=2)
-        self.assertFalse(got[('short-4-tank', 0)][7])
+        self.assertEqual(sorted(got), [('short-2-it', 0), ('short-3-cad', 0)])
+        self.assertEqual(got[('short-2-it', 0)][6], 1.35)
+        self.assertTrue(got[('short-2-it', 0)][7])  # still too long
+        self.assertAlmostEqual(got[('short-3-cad', 0)][6], 11.0 / 9.7, places=2)
+        self.assertFalse(got[('short-3-cad', 0)][7])
         # the narration starts at the start of its paragraph (silence before it)
-        track = os.path.join(self.work, 'voice-chatterbox', 'mix', 'ja', 'short-3-everyday', 'voice.wav')
+        track = os.path.join(self.work, 'voice-chatterbox', 'mix', 'ja', 'short-2-it', 'voice.wav')
         with wave.open(track) as w:
             rate = w.getframerate()
             first = struct.unpack('<%dh' % int(0.1 * rate), w.readframes(int(0.1 * rate)))
@@ -169,20 +169,20 @@ class Videos(Base):
 
     def test_a_missing_paragraph_skips_only_that_video(self):
         self.videos()
-        rows = [r for r in self.rows if not (r['video'] == 'short-3-everyday' and r['seg'] == 1)]
+        rows = [r for r in self.rows if not (r['video'] == 'short-2-it' and r['seg'] == 1)]
         self.write(rows)
         made = self.V.chatterbox_voices('ja', self.vids())
-        self.assertEqual(made, ['short-4-tank'])
-        self.assertFalse(os.path.exists(os.path.join(self.work, 'out-voice', 'ja', 'short-3-everyday.mp4')))
+        self.assertEqual(made, ['short-3-cad'])
+        self.assertFalse(os.path.exists(os.path.join(self.work, 'out-voice', 'ja', 'short-2-it.mp4')))
 
     def test_a_missing_file_skips_the_video(self):
         self.videos()
-        os.remove(os.path.join(self.work, 'voice-chatterbox', self.rows[-1]['file']))  # short-4-tank's only paragraph
-        self.assertEqual(self.V.chatterbox_voices('ja', self.vids()), ['short-3-everyday'])
+        os.remove(os.path.join(self.work, 'voice-chatterbox', self.rows[-1]['file']))  # short-3-cad's last paragraph
+        self.assertEqual(self.V.chatterbox_voices('ja', self.vids()), ['short-2-it'])
 
     def test_a_missing_language(self):
-        self.videos(('short-4-tank',))
-        self.assertEqual(self.V.chatterbox_voices('en', [(n, s) for n, s in self.V.all_videos('en') if n == 'short-4-tank']), [])
+        self.videos(('short-3-cad',))
+        self.assertEqual(self.V.chatterbox_voices('en', [(n, s) for n, s in self.V.all_videos('en') if n == 'short-3-cad']), [])
 
     def test_main(self):
         self.videos()
@@ -194,7 +194,7 @@ class Videos(Base):
             self.assertEqual(V.main(), 0)
         finally:
             V.OPT, V.LANGS, V.ONLY = saved
-        self.assertTrue(os.path.exists(os.path.join(self.work, 'out-voice', 'ja', 'short-4-tank.mp4')))
+        self.assertTrue(os.path.exists(os.path.join(self.work, 'out-voice', 'ja', 'short-3-cad.mp4')))
 
 
 def speech(path, parts, rate=24000):

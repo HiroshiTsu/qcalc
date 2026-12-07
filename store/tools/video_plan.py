@@ -24,15 +24,19 @@ OUT = PLAN.get('out', 'video')
 MANUAL = 'https://hiroshitsu.github.io/qcalc/manual/'
 SOURCE = 'https://github.com/HiroshiTsu/qcalc'
 CONTACT = 'hiroshitsu.apps@gmail.com'
+# (2.0, the review of 12-08 06:22: the description of the YouTube video has the link of Google Play only, no link of GitHub)
+PLAY = 'https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc'
 
 L10N = {
     'ja': {'promo': 'Google Play の宣伝動画（16:9、約 {d} 秒）', 'youtube': 'YouTube の紹介動画（16:9、{m}）', 'short': 'ショート動画 {n}（9:16、{d} 秒）',
            'time': '時刻', 'screen': '画面', 'text': '画面の見出し', 'say': 'ナレーション（字幕）', 'chapters': 'チャプター',
-           'manual': '取扱説明書', 'source': 'ソースコード', 'contact': '不具合・要望', 'note': 'ナレーションは字幕と同じ文です。音声は仮の音声合成（本人の許可が要る）か本人の録音で付けます。',
+           'manual': '取扱説明書', 'source': 'ソースコード', 'contact': '不具合・要望', 'play': 'Google Play',
+           'note': 'ナレーションは字幕と同じ文です。声は本人のパソコンで付けます：ja・en・de・es・fr・ko・zh-TW・it・pt-BR は Qwen3-TTS の女性の声（x-vector だけの方式、store/tools/TTS-QWEN3-ja.md）、id は Gemini の読み上げ（store/tools/TTS-GEMINI-ja.md）。',
            'pro': 'QCalc Pro の機能です'},
     'en': {'promo': 'Google Play promo video (16:9, about {d} s)', 'youtube': 'YouTube video (16:9, {m})', 'short': 'Short {n} (9:16, {d} s)',
            'time': 'Time', 'screen': 'Screen', 'text': 'Headline on screen', 'say': 'Narration (subtitle)', 'chapters': 'Chapters',
-           'manual': 'User manual', 'source': 'Source code', 'contact': 'Bugs and ideas', 'note': 'The narration is the same as the subtitles. The voice is added later (text to speech, which needs the owner\'s permission, or the owner\'s recording).',
+           'manual': 'User manual', 'source': 'Source code', 'contact': 'Bugs and ideas', 'play': 'Google Play',
+           'note': 'The narration is the same as the subtitles. The voice is added on the owner\'s computer: Qwen3-TTS, the female voice (x-vector only), for ja, en, de, es, fr, ko, zh-TW, it and pt-BR (store/tools/TTS-QWEN3-ja.md), and the Gemini API for id (store/tools/TTS-GEMINI-ja.md).',
            'pro': 'QCalc Pro feature'},
 }
 SCENE_JA = {
@@ -65,6 +69,27 @@ SCENE_JA = {
     'wholeviewp': '宣伝動画の 4 秒用に、wholeview と同じ流れを約 6 秒で（⤢ →「全体を見る」→ 2 本指 →「式を直す」：120 を 180 に →「決定」まで。待ち時間を短く）',
     'typep': '計算画面：60 mph to km/h（ja・en。ほかは 100 km/h to mph）、solve(x^2 − 5x + 6 = 0)、integrate(x^2 sin(x), 0, pi) を 1 文字ずつ速めに打ち、そのたびに「=」（宣伝動画の 5〜6 秒用。信用取引・損切りからの株数の段落の代わり）',
     'wrapzoom': '計算画面（3 行、最後は 1 か月の支出の合計で長い）：履歴を 2 本指で広げる（履歴の文字 150%）→ 設定 →「折り返し」：80 文字で折り返す → 戻る：長い行が 1 行になり、指で横に動かす',
+    # (2.0: the 8 store pictures of 2.0; "p" = the promo's shorter scene)
+    'histp': '計算画面（履歴に 1980 × 3、450 × 12、1200 × 2）：行の番号のタップで #1 + #2 + #3 →「=」、続けて #4 + 10% →「=」（宣伝動画の最初の数秒）',
+    'hist': '計算画面：1980 × 3、450 × 12、1200 × 2 を打ち、そのたびに「=」→ 行の番号のタップで #1 + #2 + #3 → #4 + 10% → 履歴のボタン →「行を選んで合計…」→ 1〜3 行目：合計・平均のバー',
+    'subnetp': '「実務の IT 計算」（開いたところ）：例「ホスト数で VLSM」をタップ → 答え（サブネット 4 個、836 個のアドレス）、アドレスの帯と表',
+    'subnet': '道具 →「実務の IT 計算」→ 例「ホスト数で VLSM」：サブネット 4 個・836 個のアドレス、帯と表',
+    'circuitp': '「述語論理と論理回路」→「式から回路」（開いたところ）：スイッチ C・A・B をタップ（ランプと真理値表が変わる）',
+    'circuit': '道具 →「述語論理と論理回路」→「式から回路」：Y = A・B + C̄ の回路と真理値表 → スイッチ C・A・B をタップ',
+    'numrep': '道具 →「数値表現と誤差」→ 基数変換：0.1 を 2 進数 = 0.0(0011) → 例 255 → 16（FF）、1/3 → 3（0.1）→ 0.1 に戻る',
+    'cadp': '「CAD の図面とモデル」で見本の板（DXF）を開いたところ：「円・円弧」→ 大きい穴をタップ：直径 32 mm・半径 16 mm・円周 ≈ 100.531 mm（QCalc Pro）',
+    'cad': '道具 →「CAD の図面とモデル」→ 見本「板（DXF）」→「円・円弧」→ 大きい穴をタップ：直径・半径・円周（QCalc Pro）',
+    'cad3d': '道具 →「CAD の図面とモデル」→ 見本「穴のある板（STEP）」：3D のモデル →「面」→ 大きい穴の壁をタップ：面の面積、穴 ⌀22 mm、深さ 10 mm（QCalc Pro。3D は遅いので 4 倍のスローで録って戻す）',
+    'rulerp': '「画面の定規・分度器」（1 円玉の大きさのまま合わせたところ）：「分度器」→ 2 本目の腕を 60° から 135° へドラッグ',
+    'ruler': '道具 →「画面の定規・分度器」→「大きさを合わせる」：「この大きさで合わせる」→ 定規 →「分度器」→ 2 本目の腕を 60° から 135° へドラッグ',
+    'graph2d': 'グラフ → 2D：√(x) を打ち「描画」→「面積・長さ」→ 0 から 2：(4/3)√2 ≈ 1.88562、面積に色',
+    'graph3dp': 'グラフ → 3D の sin(x) × cos(y)（−π〜π、描いたところ）：指で回す（QCalc Pro）',
+    'graph3d': 'グラフ → 3D：sin(x) × cos(y) を打ち、x・y を −π〜π、「描画」→ 曲面を指で回す（QCalc Pro）',
+    'unitsp': '計算画面（履歴に 60 mph to km/h、5 ft 11 in to cm、350 °F to °C）：2 TB to GiB、100 USD to その地域のお金 を打ち、そのたびに「=」',
+    'units': '計算画面：60 mph to km/h、5 ft 11 in to cm、350 °F to °C、2 TB to GiB、100 USD to その地域のお金（ja JPY、ko KRW、zh-TW TWD、id IDR、pt-BR BRL、ほかは EUR）を打ち、そのたびに「=」',
+    'stepsp': '計算画面（integrate(x × e^x) を計算したところ）：途中式のチップ →「全部見る」（部分積分）',
+    'steps': '計算画面：integrate(x × e^x) を打ち「=」→ 途中式のチップ →「次の 1 行」を 2 回 →「全部見る」（部分積分、答え x e^x − e^x + C）',
+    'langs': 'ダーク表示、履歴に 2 行（1/3 + 1/4、√2 × √8）：メニュー →「言語 / Language」：10 の言語',
 }
 
 
@@ -116,6 +141,21 @@ def videos(lang):
     for i, sh in enumerate(L['shorts'], 1):
         v.append((sh['name'], 'short', sh['segments']))
     return v
+
+
+# (2.0) said in the description of a video with the narration: Qwen3-TTS for nine languages, Gemini for Indonesian
+NARRATION = {
+    'ja': 'ナレーションは音声合成（Qwen3-TTS）です。',
+    'en': 'The narration is synthesized speech (Qwen3-TTS).',
+    'de': 'Die Sprecherstimme ist synthetisch (Qwen3-TTS).',
+    'es': 'La narración es voz sintetizada (Qwen3-TTS).',
+    'fr': 'La narration est une voix de synthèse (Qwen3-TTS).',
+    'ko': '내레이션은 합성 음성(Qwen3-TTS)입니다.',
+    'zh-TW': '旁白為語音合成（Qwen3-TTS）。',
+    'it': 'La narrazione è una voce sintetica (Qwen3-TTS).',
+    'pt-BR': 'A narração é voz sintetizada (Qwen3-TTS).',
+    'id': 'Narasi menggunakan suara sintetis (Gemini API).',
+}
 
 
 def main():
@@ -178,9 +218,9 @@ def main():
             if s.get('chapter'):
                 chapters.append('%s %s' % (mmss(t0), s['chapter']))
             t0 += float(s['dur'])
+        # ((2.0) the link of Google Play only: no manual on GitHub Pages, no source on GitHub)
         desc = [M['description'], ''] + ([T['chapters'] + ':' if lang != 'ja' else T['chapters'] + '：'] + chapters + [''] if chapters else []) + [
-                T['manual'] + ('：' if lang == 'ja' else ': ') + MANUAL, T['source'] + ('：' if lang == 'ja' else ': ') + SOURCE,
-                T['contact'] + ('：' if lang == 'ja' else ': ') + CONTACT]
+                T['play'] + ('：' if lang == 'ja' else ': ') + PLAY]
         tags = ', '.join(M['tags'])
         if len(M['title']) > 100:
             problems.append('%s youtube title has %d characters (limit 100)' % (lang, len(M['title'])))
@@ -198,9 +238,14 @@ def main():
             # (1.16) the promo is the video on YouTube (its link goes into Google Play); the shorts, with a title each
             y[2] = ('Google Play の宣伝動画（promo.mp4）を YouTube に上げるときに貼り付けます（本人が行います）。ショート動画の題名は下にあります。'
                     if lang == 'ja' else 'Paste these in YouTube Studio when uploading the promo (promo.mp4; done by the owner). The titles of the shorts are below.')
+        # ((2.0) the line that says the voice is synthetic, for the videos with the narration (not the silent ones))
+        y += ['## ' + ('ナレーションを入れた動画のとき' if lang == 'ja' else 'With the narration'), '',
+              ('説明の「Google Play」の行の前に、次の 1 行を足します（声なしの動画には足しません）。' if lang == 'ja'
+               else 'Add this line before the Google Play line of the description (not for the silent videos).'), '', '```', NARRATION[lang], '```', '']
+        if True:  # ((2.0) the shorts with a title each, also when there is the long video)
             y += ['## ' + ('ショート動画' if lang == 'ja' else 'Shorts'), '']
             for sh in L['shorts']:
-                st = ''.join(sh['segments'][0]['title']) if lang in ('ja', 'zh-TW') else ' '.join(sh['segments'][0]['title'])
+                st = sh.get('title') or (''.join(sh['segments'][0]['title']) if lang in ('ja', 'zh-TW') else ' '.join(sh['segments'][0]['title']))  # ((2.0) the plan's title of the short)
                 st = st + ' | QCalc #Shorts'
                 if len(st) > 100:
                     problems.append('%s %s title has %d characters (limit 100)' % (lang, sh['name'], len(st)))

@@ -1,0 +1,12 @@
+1
+00:00:00,150 --> 00:00:04,072
+Meça desenhos CAD na calculadora.
+
+2
+00:00:04,192 --> 00:00:09,730
+Toque em um círculo: diâmetro e raio.
+
+3
+00:00:10,150 --> 00:00:19,730
+Modelos STEP em 3D: toque em uma face para ver a profundidade do furo.
+

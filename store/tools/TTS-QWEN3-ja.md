@@ -15,6 +15,51 @@ QCalc の動画のナレーションを、Qwen3-TTS だけで作る手順です�
 - RTX 4060（8 GB）では、声を作るモデルも読み上げのモデルも 1.7B を bf16 で GPU に載せます（GPU のメモリは 5〜6 GB の見込み）。
 - モデルは、初めて使うときに Hugging Face から自動で取ってきます（2 つで数 GB）。ディスクの空きは 15 GB くらい見ておいてください。
 
+## 2.0 の動画のナレーション（12 月 8 日）
+
+- **動画：** 2.0 の宣伝動画（約 46 秒）、YouTube の動画（2 分 26 秒、チャプター 8 つ）、ショート 3 本（各 20 秒）です。文の一覧は、ブランチ `store/video-2.0` の `store/video-2.0/<言語>/script.md` にあります。
+- **言語：** Qwen3-TTS で作るのは 9 言語（ja・en・de・es・fr・ko・zh-TW・it・pt-BR）です。イタリア語とポルトガル語（ブラジル）は、今回はじめて作ります。インドネシア語（id）は Qwen3-TTS が読めないので、Gemini で作ります（`TTS-GEMINI-ja.md` の「2.0」）。
+- **段落：** 1 言語 28 段落、9 言語で 252 段落です。1.16（175 段落）より多く、YouTube の動画の段落は長い（最大 20 秒くらい）ので、時間は 1.16 の 1.5〜2 倍くらいを見ておいてください。
+- **声：** 前と同じ女性（`qwen3:female`）で、x-vector だけの方式（直し方 A、既定）です。声の見本 `~/qcalc-voice/tts/voices/qwen3-female.wav` をそのまま使うので、作業用のフォルダも前と同じ `~/qcalc-voice` にします（見本を作り直すと、同じ seed でも少し違う声になることがあります）。
+- **道具：** ブランチが `feature/tts-engines` から `store/video-2.0` に変わります。
+- **読み方：** `store/tools/tts-readings.json` に、2.0 の文の読み方を足しました（√x、(4/3)√2、0.1 と 0,1、60 mph to km/h、10%、2D・3D、DXF・STEP・STL、IT・TI、CAD など。字幕は変わりません）。
+
+### Ubuntu
+
+2 の「端末を開くたびに」と同じ 2 行のあと、今の zip を別のフォルダに写し（すでにあるものは上書きしません）、道具を 2.0 用にします。
+
+```sh
+source ~/tts-qwen3/bin/activate
+cd ~/qcalc-tts
+mkdir -p ~/qcalc-voice/zips-before-2.0 && cp -n ~/qcalc-voice/voice-tts-*.zip ~/qcalc-voice/zips-before-2.0/
+git fetch --depth 1 origin store/video-2.0
+git checkout -B store/video-2.0 FETCH_HEAD
+ls -l ~/qcalc-voice/tts/voices/qwen3-female.wav
+```
+
+最後の行で、声の見本があることを確かめます（`No such file` と出たら、作るまえに Claude に伝えてください）。
+
+はじめての 2 言語（it・pt-BR）を、先にサンプルで聞きます。数字・単位・記号のある段落を女性の声で作り、聞き比べの一覧を開きます。
+
+```sh
+python store/tools/tts_engines.py sample ~/qcalc-voice it,pt-BR --engine qwen3 --voice female
+xdg-open ~/qcalc-voice/tts/sample/listen.html
+```
+
+よければ、全部を作ります。1 行目で日本語・英語・スペイン語を作り、2 行目で残りの 6 言語を作ります（1 行目で作った段落は作り直しません）。
+
+```sh
+python store/tools/tts_engines.py all ~/qcalc-voice ja,en,es --use qwen3:female
+python store/tools/tts_engines.py all ~/qcalc-voice --use qwen3:female
+```
+
+- 各言語の最初に `qwen3 female, 28 of 28 paragraphs to make` と出ます。
+- 2 行目の最初に `id: none of the engines of --use reads it (Indonesian: made with Gemini …)` と出ます。インドネシア語は Gemini で作るので、そのままでかまいません。
+- `Qwen3-TTS on this computer does not list Italian` のように出たときは、その行をそのまま Claude に貼ってください（このパソコンの qwen-tts での言語の名前に合わせます）。
+- `check` や `long` が出たときは、6 の終わりのとおりです。読み方がおかしい言葉は、5 のとおり `tts-readings.json` で直せます。
+
+できた言語から、`~/qcalc-voice/voice-tts-<言語>.zip`（9 つ）を Claude のチャットに添付してください。Claude は、音声の切れ目に字幕を合わせ直して（`video_voice.py --engine tts --cues-only` と `video_render.py --voice-cues`）、声の入った動画を作ります。
+
 ## 1.16 の動画のナレーション（11 月 24 日）
 
 - 1.16 の動画（宣伝動画 30 秒とショート 5 本、7 言語）の文に入れ替えました（`store/tools/video-plan.json`。1 言語 13 段落、7 言語で 91 段落）。文の一覧は、ブランチ `docs/store-1.16` の `store/video-1.16/<言語>/script.md` にあります。

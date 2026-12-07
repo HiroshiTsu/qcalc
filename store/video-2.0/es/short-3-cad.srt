@@ -1,0 +1,12 @@
+1
+00:00:00,150 --> 00:00:04,880
+Mide planos CAD en una calculadora.
+
+2
+00:00:05,000 --> 00:00:09,730
+Toca un círculo: diámetro y radio.
+
+3
+00:00:10,150 --> 00:00:19,730
+Modelos STEP en 3D: toca una cara para ver la profundidad del agujero.
+

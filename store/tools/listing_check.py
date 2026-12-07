@@ -177,7 +177,9 @@ def main():
             texts = [t for s in segs for t in s['title'] + ([s['tag']] if s.get('tag') else [])] + L['end'] + L['youtube_meta']['thumb']
             check_text('video-plan %s headlines' % lang, lang, '\n'.join(texts), True, problems)
     # the subtitles of the videos of 1.12-1.15 (store/video/) and of 1.16 (store/video-1.16/)
-    for vroot in [os.path.join(STORE, 'video'), os.path.join(STORE, 'video-1.16')]:
+    # ((2.0) and of the plan's own folder, store/video-2.0/)
+    vdirs = ['video', 'video-1.16'] + ([VP.get('out')] if os.path.exists(vplan) and VP.get('out') not in (None, 'video', 'video-1.16') else [])
+    for vroot in [os.path.join(STORE, d) for d in vdirs]:
         if not os.path.isdir(vroot):
             continue
         for lang in sorted(os.listdir(vroot)):

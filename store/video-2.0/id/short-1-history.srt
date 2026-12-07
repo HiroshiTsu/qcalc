@@ -1,0 +1,16 @@
+1
+00:00:00,150 --> 00:00:05,403
+Setiap hasil di riwayat mendapat nomor.
+
+2
+00:00:05,523 --> 00:00:10,775
+Ketuk untuk memakainya di ekspresi lain.
+
+3
+00:00:10,895 --> 00:00:13,462
+Tambahkan sepuluh persen,
+
+4
+00:00:13,582 --> 00:00:19,730
+lalu pilih baris untuk jumlah dan rata-rata.
+

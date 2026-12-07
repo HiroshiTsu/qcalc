@@ -67,3 +67,31 @@ zh-TW TWD (ja: JPY), e.g. `node store/tools/shots.js http://127.0.0.1:8803/ de p
 The videos (`*.mp4`) are not committed: they are large and are sent to the owner as files.
 When the app's screens change, make the pictures and the videos again; the headlines and the narration
 are in `captions.json` and `video-plan.json`.
+
+## The videos of 2.0 (branch `store/video-2.0`, 12-08)
+
+The plan (`video-plan.json`, `"out": "video-2.0"`) has ten languages (ja, en, de, es, fr, ko, zh-TW, it, pt-BR, id) and,
+for each, the promo (16:9, about 46 s), the YouTube video (16:9, 2:26, eight chapters) and three shorts (9:16, 20 s each:
+`short-1-history`, `short-2-it`, `short-3-cad`), in the order and words of the eight phone pictures of 2.0 (the history
+as a spreadsheet → the IT tools → CAD → ruler and protractor → 2D and 3D graphs → units and currencies → working steps
+→ ten languages). The first segment shows the calculation and the word "calculator"; the Pro features carry the label
+QCalc Pro; AR is not in the videos (the browser cannot film it). Every number on screen is the app's own answer
+(`feature/2.0.0`, the engine built from its `bridge/qalc-engine.cc`, the test server in JPY).
+
+```sh
+export NODE_PATH=$(npm root -g)
+B=http://127.0.0.1:8862/          # the test server of feature/2.0.0 (app/assets and its engine)
+W=/dev/shm/vwork-t1
+python3 store/tools/video_plan.py                       # store/video-2.0/<lang>/: script.md, storyboard.md, SRT, youtube.md
+node store/tools/video.js $B $W ja histp,hist,subnetp,subnet,circuitp,circuit,numrep,cadp,cad,cad3d,rulerp,ruler,graph2d,graph3dp,graph3d,unitsp,units,stepsp,steps,langs
+node store/tools/video_cards.js $B $W                   # backgrounds; store/video-2.0/<lang>/thumbnail.png
+python3 store/tools/video_render.py $W                  # → $W/out/<lang>/{promo,youtube,short-*}.mp4
+python3 store/tools/assets_check.py --videos $W/out
+python3 store/tools/listing_check.py                    # the words of the subtitles
+```
+
+The narration: Qwen3-TTS, the female voice of 1.15–1.16 read from its x-vector only, for the nine languages that
+Qwen3-TTS reads (`TTS-QWEN3-ja.md`, "2.0"; `tts_engines.py` now has it and pt-BR, and leaves id out), and the Gemini
+API for Indonesian (`TTS-GEMINI-ja.md`, "2.0": 3 voices to compare and 1 request for the narration, 4 requests in a day;
+the readings of `tts-readings.json` are applied to what Gemini is asked to read). `youtube.md` says the line to add to
+the description of a video with the narration.

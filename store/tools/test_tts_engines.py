@@ -97,8 +97,13 @@ class Basics(unittest.TestCase):
     def test_engines_and_languages(self):
         self.assertEqual(sorted(T.ENGINES), ['chatterbox', 'irodori', 'ming', 'qwen3'])
         self.assertEqual(T.ENGINES['irodori'].langs, {'ja'})
-        for name in ('qwen3', 'ming', 'chatterbox'):
+        # (2.0: Qwen3 and Chatterbox read it and pt-BR too; Ming the seven of 1.16; none reads id, made with Gemini)
+        for name in ('qwen3', 'chatterbox'):
             self.assertEqual(T.ENGINES[name].langs, set(C.LANG_ID), name)
+        self.assertEqual(T.ENGINES['ming'].langs, {'ja', 'en', 'de', 'es', 'fr', 'ko', 'zh-TW'})
+        self.assertEqual((T.Qwen3.LANG['it'], T.Qwen3.LANG['pt-BR']), ('Italian', 'Portuguese'))
+        self.assertEqual(T.LANGS, list(C.PLAN['langs']))
+        self.assertFalse(any('id' in e.langs for e in T.ENGINES.values()))
         self.assertEqual(T.ENGINES['chatterbox'].voices, ('default',))
 
     def test_every_designed_voice_has_description_and_seed(self):
@@ -165,6 +170,23 @@ class Basics(unittest.TestCase):
         with self.assertRaises(SystemExit):
             T.pick_dtype(old, 'cuda:0', 'fp16', allowed=('bf16', 'fp32'))
 
+    def test_qwen3_language_names_from_the_model(self):
+        # (2.0) the names as the model lists them (lower case in some versions); one it does not list stops, naming them
+        q = T.Qwen3({})
+
+        class M:
+            def __init__(self, names):
+                self.names = names
+
+            def get_supported_languages(self):
+                return self.names
+        self.assertEqual(q.language(M(['chinese', 'english', 'italian', 'portuguese']), 'pt-BR'), 'portuguese')
+        self.assertEqual(q.language(M(['Italian']), 'it'), 'Italian')
+        self.assertEqual(q.language(object(), 'it'), 'Italian')          # no list: the name of the table
+        with self.assertRaises(SystemExit) as c:
+            q.language(M(['English', 'Chinese']), 'it')
+        self.assertIn('English, Chinese', str(c.exception))
+
     def test_use(self):
         u = T.parse_use('ja=irodori:female,qwen3:male', list(C.LANG_ID))
         self.assertEqual(u['ja'], ('qwen3', 'male'))  # a later part wins
@@ -177,6 +199,13 @@ class Basics(unittest.TestCase):
             T.parse_use('ja=chatterbox:female', ['ja'])
         with self.assertRaises(SystemExit):
             T.parse_use('ja=espeak', ['ja'])
+        # (2.0) qwen3 for every language: id is left out and said; named for qwen3, it stops
+        skipped = []
+        u = T.parse_use('qwen3:female', T.LANGS, skipped)
+        self.assertEqual(sorted(u), sorted(l for l in T.LANGS if l != 'id'))
+        self.assertEqual(skipped, ['id'])
+        with self.assertRaises(SystemExit):
+            T.parse_use('id=qwen3:female', T.LANGS)
 
     def test_options(self):
         cmd, work, langs, opt = T.options(['sample', '~/w', 'ja,en', '--engine', 'qwen3', '--qwen-size=0.6b', '--no-text-normalization'])
@@ -270,7 +299,7 @@ class Runs(unittest.TestCase):
         T.ensure_voice(self.dir, e, 'female', v2, redesign=True, log=self.log.append)
         self.assertEqual(len(e.designs), 3)
 
-    # (1.16: the paragraphs of the plan of 1.16, the promo and the shorts: p07 is the first of short 1)
+    # (2.0: the paragraphs of the plan of 2.0; the names are taken from T.tricky, not written out)
     def test_sample_and_listening_lists(self):
         q, i = FakeEngine('qwen3'), FakeEngine('irodori', langs=['ja'])
         T.make_sample(self.dir, ['ja', 'en'], q, ['female', 'male'], VOICES, {'seed': '1234'}, {}, log=self.log.append)
@@ -280,8 +309,12 @@ class Runs(unittest.TestCase):
         self.assertEqual(len(i.calls), n)                        # Irodori: only Japanese
         man = read_json(os.path.join(self.dir, 'tts', 'sample', 'manifest.json'))
         names = sorted(r['file'] for r in man['rows'])
-        self.assertIn('ja/ja-irodori-female-p08-short-1-history-00.wav', names)
-        self.assertIn('en/en-qwen3-male-p08-short-1-history-00.wav', names)
+        # (2.0: the names from the plan's tricky paragraphs, the last of each language)
+        jn, jv, js = T.tricky('ja')[-1][:3]
+        en_, ev, es_ = T.tricky('en')[-1][:3]
+        ja_last = 'ja/' + T.sample_name('ja', 'irodori', 'female', jn, jv, js)
+        self.assertIn(ja_last, names)
+        self.assertIn('en/' + T.sample_name('en', 'qwen3', 'male', en_, ev, es_), names)
         for r in man['rows']:
             self.assertEqual((r['time_s'] is not None, r['vram_mb']), (True, 800))
             with wave.open(os.path.join(self.dir, 'tts', 'sample', r['file'])) as w:
@@ -290,13 +323,13 @@ class Runs(unittest.TestCase):
             md = f.read()
         self.assertIn('数字・単位・記号', md)
         self.assertIn('漢字の読み', md)
-        self.assertIn('ja/ja-irodori-female-p08-short-1-history-00.wav', md)
+        self.assertIn(ja_last, md)
         self.assertIn('800 MB', md)
         with open(os.path.join(self.dir, 'tts', 'sample', 'listen.html'), encoding='utf-8') as f:
             h = f.read()
-        self.assertIn('<audio controls preload="none" src="ja/ja-qwen3-female-p08-short-1-history-00.wav">', h)
+        self.assertIn('<audio controls preload="none" src="ja/%s">' % T.sample_name('ja', 'qwen3', 'female', jn, jv, js), h)
         # the logs give the time and the GPU memory of each paragraph
-        self.assertTrue(any('GPU memory at most 800 MB' in l and 'p07' in l for l in self.log))
+        self.assertTrue(any('GPU memory at most 800 MB' in l and 'p%02d' % jn in l for l in self.log))
         # a second run makes nothing; a changed reading makes that paragraph again
         q2 = FakeEngine('qwen3')
         T.make_sample(self.dir, ['ja', 'en'], q2, ['female', 'male'], VOICES, {'seed': '1234'}, {}, log=self.log.append)
@@ -379,8 +412,9 @@ class Runs(unittest.TestCase):
         T.make_sample(self.dir, ['ja'], a, ['female'], VOICES, {}, {}, log=self.log.append)
         self.assertEqual(len(a.calls), len(T.tricky('ja')))         # not taken for the old samples
         names = sorted(os.listdir(os.path.join(self.dir, 'tts', 'sample', 'ja')))
-        self.assertIn('ja-qwen3-female-p08-short-1-history-00.wav', names)
-        self.assertIn('ja-qwen3-female-xvec-p08-short-1-history-00.wav', names)
+        n, v, k = T.tricky('ja')[-1][:3]
+        self.assertIn(T.sample_name('ja', 'qwen3', 'female', n, v, k), names)
+        self.assertIn(T.sample_name('ja', 'qwen3', 'female-xvec', n, v, k), names)
 
     def test_clone_check_when_the_two_ways_differ(self):
         q = FakeQwen(honest=True)

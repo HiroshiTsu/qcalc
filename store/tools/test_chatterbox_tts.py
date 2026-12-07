@@ -55,8 +55,12 @@ class Paragraphs(unittest.TestCase):
                 self.assertGreater(room, 0)
 
     def test_every_language_has_an_id(self):
-        self.assertEqual(sorted(C.LANG_ID), sorted(C.PLAN['langs']))
-        self.assertEqual(C.LANG_ID['zh-TW'], 'zh')
+        # (2.0: ten languages in the plan; Chatterbox reads all but Indonesian, which is made with Gemini)
+        self.assertEqual(sorted(C.LANG_ID), sorted(l for l in C.PLAN['langs'] if l != 'id'))
+        self.assertNotIn('id', C.LANG_ID)
+        self.assertEqual((C.LANG_ID['zh-TW'], C.LANG_ID['it'], C.LANG_ID['pt-BR']), ('zh', 'it', 'pt'))
+        work, langs, opt = C.options(['~/w'])
+        self.assertEqual(langs, [l for l in C.PLAN['langs'] if l != 'id'])
 
 
 class Audio(unittest.TestCase):

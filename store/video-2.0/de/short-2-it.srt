@@ -1,0 +1,16 @@
+1
+00:00:00,150 --> 00:00:02,940
+IT-Rechnungen im Taschenrechner.
+
+2
+00:00:03,060 --> 00:00:09,730
+Subnetze nach Hosts, mit Adressen und Tabelle.
+
+3
+00:00:10,150 --> 00:00:15,688
+Aus einer Formel werden Schaltung und Wahrheitstabelle.
+
+4
+00:00:15,808 --> 00:00:19,730
+Die Schalter prüfen den Ausgang.
+

@@ -35,9 +35,13 @@ const SETS = {
   fr: { lang: 'fr', locale: 'fr-FR' },
   'fr-CA': { lang: 'fr', locale: 'fr-CA' },
   ko: { lang: 'ko', locale: 'ko-KR' },
-  'zh-TW': { lang: 'zh-TW', locale: 'zh-TW' }
+  'zh-TW': { lang: 'zh-TW', locale: 'zh-TW' },
+  // (2.0) Italian, Portuguese (Brazil) and Indonesian
+  it: { lang: 'it', locale: 'it-IT' },
+  'pt-BR': { lang: 'pt-BR', locale: 'pt-BR' },
+  id: { lang: 'id', locale: 'id-ID' }
 };
-const COMMA = { de: 1, es: 1, fr: 1, 'fr-CA': 1 };
+const COMMA = { de: 1, es: 1, fr: 1, 'fr-CA': 1, it: 1, 'pt-BR': 1, id: 1 };
 // the history of the first picture: what people type, with an example of the region
 function mainExamples(set) {
   const c = COMMA[set];
@@ -63,7 +67,7 @@ async function start(browser, base, set, o) {
       localStorage.setItem('qalc.lang', JSON.stringify(l));
       localStorage.setItem('qalc.settings', JSON.stringify(st));
       localStorage.setItem('qalc.moved112', 'true');
-      localStorage.setItem('qalc.news', JSON.stringify('1.16')); // (1.16: the card of what is new counted as seen)
+      localStorage.setItem('qalc.news', JSON.stringify('2.0')); // (2.0: the card of what is new counted as seen; 1.16 before)
       localStorage.setItem('qalc.defaults115', 'true'); // (1.15.0: the defaults of a new phone, 15 digits in groups)
     } catch (e) { }
   }, [S.lang, Object.assign({ auto_rates: false, appearance: o.dark ? 'dark' : 'light' }, o.settings || {})]);

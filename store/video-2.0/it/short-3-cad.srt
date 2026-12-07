@@ -1,0 +1,12 @@
+1
+00:00:00,150 --> 00:00:05,253
+Misura i disegni CAD in una calcolatrice.
+
+2
+00:00:05,373 --> 00:00:09,730
+Tocca un cerchio: diametro e raggio.
+
+3
+00:00:10,150 --> 00:00:19,730
+Modelli STEP in 3D: tocca una faccia per la profondità del foro.
+

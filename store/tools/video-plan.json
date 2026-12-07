@@ -1,1810 +1,3945 @@
 {
-  "_note": "The videos of 1.16 (the plan approved by the owner on 11-24 18:05): for each language, the Google Play promo (16:9, 34 s since 1.16.3, also uploaded to YouTube) and six shorts (9:16, 15-20 s; short-6-view and the promo's segment \"wholeview\" added for 1.16.3 on 11-25, the owner's choice of 11:40). The long YouTube video of 1.15 is not made again. Each segment: the scene of the app recorded for it (store/tools/video.js; \"end\" is the closing card), its length in seconds, the headline on the screen, the label of a QCalc Pro feature, and the narration, which is also the subtitle (one cue per line). store/tools/video_plan.py writes store/video-1.16/<lang>/ (script.md, storyboard.md, the SRT files and youtube.md) from this file. No rank, price or promotion words on the screen or in the subtitles.",
-  "version": "1.16",
-  "out": "video-1.16",
-  "pace": {
-    "ja": [
-      7.0,
-      "chars"
-    ],
-    "en": [
-      2.6,
-      "words"
-    ],
-    "de": [
-      2.3,
-      "words"
-    ],
-    "es": [
-      2.6,
-      "words"
-    ],
-    "fr": [
-      2.6,
-      "words"
-    ],
-    "ko": [
-      6.5,
-      "chars"
-    ],
-    "zh-TW": [
-      5.0,
-      "chars"
-    ]
+ "_note": "The videos of 2.0 (the review of 12-08 06:22, as 1.16 with the long YouTube video again): for each of 10 languages the Google Play promo (16:9, 46 s), the YouTube video (16:9, 2:26, with chapters) and three shorts (9:16, 20 s), in the order and the words of the 8 phone pictures of 2.0 (store/screenshots/<lang>/): the history as a spreadsheet, the IT tools, CAD, the ruler and protractor, the 2D and 3D graphs, units and currencies, the steps of the working, the 10 languages. No AR (the camera is not in the browser). Each video shows the calculator and the word \"calculator\" in its first 3 seconds. Each segment: the scene of the app recorded for it (store/tools/video.js; \"end\" is the closing card), its length in seconds, the headline, the label of a QCalc Pro feature and the narration, which is also the subtitle (one cue per line). Only the screens and answers of the app of feature/2.0.0. No rank, price or promotion words on the screen or in the subtitles (no \"no ads\" either: listing_check.py). The narration: Qwen3-TTS (the female voice, x-vector only) for 9 languages, the Gemini API for id (Qwen3-TTS does not read Indonesian; the owner's choice of 12-08 06:35).",
+ "version": "2.0",
+ "out": "video-2.0",
+ "thumb": {
+  "_note": "the YouTube thumbnail (store/tools/video_cards.js): the last picture of these recorded scenes, cropped [x, y, w, h] in the pixels of the clip (786 x 1746): the 3D graph, and the history as a spreadsheet (#3 to #5) as a card",
+  "main": {
+   "scene": "graph3d",
+   "crop": [
+    16,
+    880,
+    624,
+    560
+   ]
   },
-  "scenes": {
-    "histtype": "The calculator: 1280 × 3 and 980 × 2 typed, = after each: the lines of the history get the numbers #1 and #2",
-    "histsel": "The same history: the number #1 tapped, \" + \", the number #2 tapped, = (#1 + #2); the history button → Select lines → lines 1 and 2: the bar with the sum and the average → Copy as a table",
-    "hist": "The calculator: 1280 × 3, 980 × 2, then #1 + #2 by tapping the numbers of the lines; Select lines → lines 1 and 2: the sum and the average → Copy as a table",
-    "margin": "Tools → Margin: maintenance ratio and margin call → the first example → the results (the ratio, the price of a margin call; QCalc Pro)",
-    "possize": "Tools → Position size from a stop → the first example → the results (the shares, the loss at the stop, risk : reward; QCalc Pro)",
-    "avgcost": "Tools → Average cost → the first example → the results (the average cost, the shares to buy for a target average; QCalc Pro)",
-    "rev": "2D graph with y = x and y = x^2: tap Draw, then ⟳ 3D: the 3D view opens at once, the solid grows from 0° to 360° with its volume V large above the graph, then turned with a finger (QCalc Pro)",
-    "notestable": "Tools → Calculation notes → Table (QCalc Pro) → the example (items, quantities, prices, the column Amount = Qty × Price): a quantity changed, the amounts and the totals follow; More → Save as CSV",
-    "notespaste": "Tools → Calculation notes → Table (QCalc Pro): a table of a spreadsheet pasted into the first cell: it fills the cells, the first row becomes the names of the columns, the totals and averages appear",
-    "pastesum": "The calculator: a column of a spreadsheet (1,200, 850, (300)) pasted into the field → the sheet → Add them up → 1200 + 850 + (−300) = 1750",
-    "end": "Closing card: the icon, QCalc and the line of the language (not the app)",
-    "wholeview": "The calculator: 1280 × 3 and a long expression (the monthly payment of a loan: 2,500,000 at 1.5 % for 120 months) on two lines; ⤢ under its number tapped → View whole: two fingers make it larger → Edit expression: 120 → 180, its answer under it at once → Done: the line worked out again in its place",
-    "wrapzoom": "The calculator with three lines, the last one long (a month's spending added up): two fingers spread on the history (History text 150 %) → Settings → Wrap: After 80 characters → back: the long line on one line, moved sideways with a finger",
-    "wholeviewp": "As wholeview, in about 6 s for the 4 s of the promo (the same steps with shorter waits, so that Done and the new answer are seen: the owner's question of 11-25 18:56)",
-    "typep": "The calculator: 60 mph to km/h (ja, en; the others 100 km/h to mph), solve(x^2 − 5x + 6 = 0) and integrate(x^2 sin(x), 0, pi) typed one character at a time, = after each (the scene \"type\", faster: the owner's wish of 11-25 19:07, in the promo in place of the margin call and the position size)"
-  },
-  "langs": {
-    "ja": {
-      "end": [
-        "QCalc",
-        "計算・表計算・3D をひとつに"
-      ],
-      "promo": [
-        {
-          "scene": "histtype",
-          "dur": 5,
-          "title": [
-            "履歴が表計算になる電卓"
-          ],
-          "lines": [
-            "QCalc は、履歴がそのまま表計算になる電卓です。"
-          ]
-        },
-        {
-          "scene": "histsel",
-          "dur": 5,
-          "title": [
-            "選んで合計、",
-            "表でコピー"
-          ],
-          "lines": [
-            "番号で前の答えを使い、選んで合計。表でコピーできます。"
-          ]
-        },
-        {
-          "scene": "wholeviewp",
-          "dur": 4,
-          "title": [
-            "長い式も",
-            "全体を見て直せる"
-          ],
-          "lines": [
-            "長い式も『全体を見る』で大きくして直せます。"
-          ]
-        },
-        {
-          "scene": "typep",
-          "dur": 6,
-          "title": [
-            "打つだけで",
-            "単位・方程式・積分"
-          ],
-          "lines": [
-            "単位の換算も、方程式も、積分も、打つだけで答えが出ます。"
-          ]
-        },
-        {
-          "scene": "rev",
-          "dur": 5,
-          "title": [
-            "グラフの面を回して",
-            "立体と体積に"
-          ],
-          "tag": "3D の表示：QCalc Pro",
-          "lines": [
-            "グラフの面を回せば、立体と体積に。"
-          ]
-        },
-        {
-          "scene": "notespaste",
-          "dur": 5,
-          "title": [
-            "計算メモを表にして",
-            "合計"
-          ],
-          "tag": "表のモード：QCalc Pro",
-          "lines": [
-            "表計算ソフトの表は、計算メモに貼れば合計まで。"
-          ]
-        },
-        {
-          "scene": "end",
-          "dur": 4,
-          "title": [],
-          "lines": [
-            "計算も表計算も 3D も、QCalc で。"
-          ]
-        }
-      ],
-      "shorts": [
-        {
-          "name": "short-1-history",
-          "segments": [
-            {
-              "scene": "hist",
-              "dur": 20,
-              "title": [
-                "履歴がそのまま",
-                "表計算に"
-              ],
-              "lines": [
-                "電卓の履歴に番号が付きます。",
-                "1 番と 2 番を足すように、前の答えをそのまま使えます。",
-                "選べば合計と平均。表でコピーして、表計算ソフトへ。"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-2-stocks",
-          "segments": [
-            {
-              "scene": "margin",
-              "dur": 10,
-              "title": [
-                "信用取引の追証の株価が",
-                "すぐ分かる"
-              ],
-              "tag": "信用取引の計算：QCalc Pro",
-              "lines": [
-                "信用取引の維持率と、追証になる株価がすぐ分かります。"
-              ]
-            },
-            {
-              "scene": "possize",
-              "dur": 10,
-              "title": [
-                "信用取引の追証の株価が",
-                "すぐ分かる"
-              ],
-              "tag": "株・投資の道具：QCalc Pro",
-              "lines": [
-                "損切りの値から、買う株数も。",
-                "株価は取りに行かず、入れた数だけで計算します。"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-3-notes-table",
-          "segments": [
-            {
-              "scene": "notestable",
-              "dur": 20,
-              "title": [
-                "計算メモを表にして",
-                "合計"
-              ],
-              "tag": "表のモード：QCalc Pro",
-              "lines": [
-                "計算メモを表にすると、列に式が使えます。",
-                "数量を変えれば、金額も合計もすぐに計算し直し。",
-                "表は CSV で保存できます。"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-4-3d",
-          "segments": [
-            {
-              "scene": "rev",
-              "dur": 15,
-              "title": [
-                "グラフの面を回して",
-                "立体と体積に"
-              ],
-              "tag": "3D の表示：QCalc Pro",
-              "lines": [
-                "グラフの面を回すと、立体と体積に。",
-                "指で回して、どこからでも見られます。"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-5-paste",
-          "segments": [
-            {
-              "scene": "pastesum",
-              "dur": 10,
-              "title": [
-                "表計算ソフトから",
-                "貼ってすぐ合計"
-              ],
-              "lines": [
-                "表計算ソフトの列を入力欄に貼ると、どうするか選べます。",
-                "＋でつないで、合計がすぐ出ます。"
-              ]
-            },
-            {
-              "scene": "notespaste",
-              "dur": 10,
-              "title": [
-                "表計算ソフトから",
-                "貼ってすぐ合計"
-              ],
-              "tag": "表のモード：QCalc Pro",
-              "lines": [
-                "表は計算メモの表に貼れば、セルに分かれて合計まで。"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-6-view",
-          "segments": [
-            {
-              "scene": "wholeview",
-              "dur": 11,
-              "title": [
-                "長い式も",
-                "全体を見て直せる"
-              ],
-              "lines": [
-                "長い式の行の『全体を見る』ボタンで、式と答えを画面いっぱいに。",
-                "2 本指で大きくして、その場で式を直せます。"
-              ]
-            },
-            {
-              "scene": "wrapzoom",
-              "dur": 9,
-              "title": [
-                "履歴も",
-                "大きく、読みやすく"
-              ],
-              "lines": [
-                "履歴も 2 本指で大きく。",
-                "折り返しは、右端か文字数で選べます。"
-              ]
-            }
-          ]
-        }
-      ],
-      "youtube_meta": {
-        "title": "QCalc：履歴がそのまま表計算になる電卓（計算メモの表・株の道具・3D のグラフ）",
-        "description": "QCalc は、履歴がそのまま表計算になる Android の電卓です。履歴の行に番号が付き、#12 で前の答えを使い、選んだ行の合計・平均や表でのコピーができます。計算メモの表、信用取引や損切りから株数などの株の道具、グラフの面を回した立体と体積まで、1 つのアプリで使えます。",
-        "tags": [
-          "QCalc",
-          "電卓",
-          "関数電卓",
-          "電卓アプリ",
-          "表計算",
-          "計算メモ",
-          "信用取引",
-          "追証",
-          "損切り",
-          "グラフ",
-          "回転体",
-          "体積",
-          "Android"
-        ],
-        "thumb": [
-          "履歴が表計算に",
-          "計算・表計算・3D"
-        ]
-      }
-    },
-    "en": {
-      "end": [
-        "QCalc",
-        "Calculator, spreadsheet and 3D in one"
-      ],
-      "promo": [
-        {
-          "scene": "histtype",
-          "dur": 5,
-          "title": [
-            "A calculator with",
-            "a spreadsheet history"
-          ],
-          "lines": [
-            "QCalc is a calculator whose history works like a spreadsheet."
-          ]
-        },
-        {
-          "scene": "histsel",
-          "dur": 5,
-          "title": [
-            "Add up a selection,",
-            "copy a table"
-          ],
-          "lines": [
-            "Reuse answers by number, add up a selection, copy a table."
-          ]
-        },
-        {
-          "scene": "wholeviewp",
-          "dur": 4,
-          "title": [
-            "Long expressions:",
-            "view whole, zoom, edit"
-          ],
-          "lines": [
-            "View a long expression whole, zoom in and edit."
-          ]
-        },
-        {
-          "scene": "rev",
-          "dur": 6,
-          "title": [
-            "Turn a graph",
-            "into a 3D solid"
-          ],
-          "tag": "3D view: QCalc Pro",
-          "lines": [
-            "Turn a region of a graph into a solid, and spin it in 3D."
-          ]
-        },
-        {
-          "scene": "notespaste",
-          "dur": 5,
-          "title": [
-            "Notes that turn",
-            "into a table"
-          ],
-          "tag": "Table mode: QCalc Pro",
-          "lines": [
-            "Paste a spreadsheet into the notes for column formulas and totals."
-          ]
-        },
-        {
-          "scene": "typep",
-          "dur": 5,
-          "title": [
-            "Just type it:",
-            "units, equations, integrals"
-          ],
-          "lines": [
-            "Type units, equations or integrals, and get the answer."
-          ]
-        },
-        {
-          "scene": "end",
-          "dur": 4,
-          "title": [],
-          "lines": [
-            "Math, spreadsheets and 3D, all in QCalc."
-          ]
-        }
-      ],
-      "shorts": [
-        {
-          "name": "short-1-history",
-          "segments": [
-            {
-              "scene": "hist",
-              "dur": 20,
-              "title": [
-                "Your history works",
-                "like a spreadsheet"
-              ],
-              "lines": [
-                "Every line of your history gets a number.",
-                "Use earlier answers, like line 1 plus line 2.",
-                "Select lines to add them up, then copy them as a table."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-2-stocks",
-          "segments": [
-            {
-              "scene": "possize",
-              "dur": 10,
-              "title": [
-                "Position size from",
-                "your stop-loss"
-              ],
-              "tag": "Margin and position sizing: QCalc Pro",
-              "lines": [
-                "Enter your capital, risk, entry and stop: get the position size."
-              ]
-            },
-            {
-              "scene": "avgcost",
-              "dur": 10,
-              "title": [
-                "Position size from",
-                "your stop-loss"
-              ],
-              "tag": "Margin and position sizing: QCalc Pro",
-              "lines": [
-                "Average cost, and the shares to buy for a target average.",
-                "Only the numbers you enter: nothing is fetched."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-3-notes-table",
-          "segments": [
-            {
-              "scene": "notestable",
-              "dur": 20,
-              "title": [
-                "Notes that turn",
-                "into a table"
-              ],
-              "tag": "Table mode: QCalc Pro",
-              "lines": [
-                "Turn your notes into a table with a formula column.",
-                "Change a quantity: the amounts and totals follow at once.",
-                "Save the table as a CSV file."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-4-3d",
-          "segments": [
-            {
-              "scene": "rev",
-              "dur": 15,
-              "title": [
-                "Turn a graph",
-                "into a 3D solid"
-              ],
-              "tag": "3D view: QCalc Pro",
-              "lines": [
-                "Spin a region of a graph into a solid and get its volume.",
-                "Turn it with your finger to see it from any side."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-5-paste",
-          "segments": [
-            {
-              "scene": "pastesum",
-              "dur": 10,
-              "title": [
-                "Paste from a spreadsheet,",
-                "get the total"
-              ],
-              "lines": [
-                "Paste a column from a spreadsheet, and QCalc asks what to do.",
-                "Add the values up with one tap."
-              ]
-            },
-            {
-              "scene": "notespaste",
-              "dur": 10,
-              "title": [
-                "Paste from a spreadsheet,",
-                "get the total"
-              ],
-              "tag": "Table mode: QCalc Pro",
-              "lines": [
-                "Paste a table into a table memo: it fills the cells and totals them."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-6-view",
-          "segments": [
-            {
-              "scene": "wholeview",
-              "dur": 11,
-              "title": [
-                "See long expressions",
-                "whole, and edit them"
-              ],
-              "lines": [
-                "Tap View whole on a long line: the expression and answer fill the screen.",
-                "Zoom in with two fingers and edit it right there."
-              ]
-            },
-            {
-              "scene": "wrapzoom",
-              "dur": 9,
-              "title": [
-                "Zoom the history,",
-                "easier to read"
-              ],
-              "lines": [
-                "Zoom the history with two fingers, too.",
-                "Wrap lines at the right edge or after a number of characters."
-              ]
-            }
-          ]
-        }
-      ],
-      "youtube_meta": {
-        "title": "QCalc: a calculator whose history works like a spreadsheet (notes tables, stock tools, 3D graphs)",
-        "description": "QCalc is a calculator for Android whose history works like a spreadsheet: every line gets a number, so you can reuse an answer as #12, add up a selection or copy lines as a table. Calculation notes with a table mode, stock tools such as the position size from a stop-loss, and graphs that turn into 3D solids with their volume are all in one app.",
-        "tags": [
-          "QCalc",
-          "calculator",
-          "scientific calculator",
-          "calculator app",
-          "spreadsheet",
-          "calculation notes",
-          "position size",
-          "stop loss",
-          "graphing",
-          "solid of revolution",
-          "volume",
-          "Android"
-        ],
-        "thumb": [
-          "History like a spreadsheet",
-          "Calculator, spreadsheet, 3D"
-        ]
-      }
-    },
-    "de": {
-      "end": [
-        "QCalc",
-        "Rechner, Tabelle und 3D in einem"
-      ],
-      "promo": [
-        {
-          "scene": "histtype",
-          "dur": 5,
-          "title": [
-            "Ein Rechner mit",
-            "Tabellen-Verlauf"
-          ],
-          "lines": [
-            "QCalc ist ein Rechner, dessen Verlauf wie eine Tabelle funktioniert."
-          ]
-        },
-        {
-          "scene": "histsel",
-          "dur": 5,
-          "title": [
-            "Auswahl summieren,",
-            "als Tabelle kopieren"
-          ],
-          "lines": [
-            "Ergebnisse per Nummer wiederverwenden, Auswahl summieren, als Tabelle kopieren."
-          ]
-        },
-        {
-          "scene": "wholeviewp",
-          "dur": 4,
-          "title": [
-            "Lange Ausdrücke",
-            "ganz ansehen und bearbeiten"
-          ],
-          "lines": [
-            "Lange Ausdrücke ganz ansehen, zoomen und bearbeiten."
-          ]
-        },
-        {
-          "scene": "rev",
-          "dur": 6,
-          "title": [
-            "Aus einem Graphen",
-            "wird ein 3D-Körper"
-          ],
-          "tag": "3D-Ansicht: QCalc Pro",
-          "lines": [
-            "Eine Fläche im Graphen wird zum Körper, drehbar in 3D."
-          ]
-        },
-        {
-          "scene": "notespaste",
-          "dur": 5,
-          "title": [
-            "Notizen werden",
-            "zur Tabelle"
-          ],
-          "tag": "Tabellenmodus: QCalc Pro",
-          "lines": [
-            "Eine Tabelle in die Notizen einfügen: Spaltenformeln und Summen."
-          ]
-        },
-        {
-          "scene": "typep",
-          "dur": 5,
-          "title": [
-            "Einfach eintippen:",
-            "Einheiten, Gleichungen, Integrale"
-          ],
-          "lines": [
-            "Einheiten, Gleichungen, Integrale: eintippen, Ergebnis sofort."
-          ]
-        },
-        {
-          "scene": "end",
-          "dur": 4,
-          "title": [],
-          "lines": [
-            "Rechnen, Tabellen und 3D, alles in QCalc."
-          ]
-        }
-      ],
-      "shorts": [
-        {
-          "name": "short-1-history",
-          "segments": [
-            {
-              "scene": "hist",
-              "dur": 20,
-              "title": [
-                "Der Verlauf rechnet",
-                "wie eine Tabelle"
-              ],
-              "lines": [
-                "Jede Zeile im Verlauf bekommt eine Nummer.",
-                "Frühere Ergebnisse nutzen, etwa Zeile 1 plus Zeile 2.",
-                "Zeilen auswählen, summieren und als Tabelle kopieren."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-2-stocks",
-          "segments": [
-            {
-              "scene": "possize",
-              "dur": 10,
-              "title": [
-                "Positionsgröße",
-                "aus dem Stop-Loss"
-              ],
-              "tag": "Margin und Positionsgröße: QCalc Pro",
-              "lines": [
-                "Kapital, Risiko, Einstieg und Stopp eingeben: die Positionsgröße."
-              ]
-            },
-            {
-              "scene": "avgcost",
-              "dur": 10,
-              "title": [
-                "Positionsgröße",
-                "aus dem Stop-Loss"
-              ],
-              "tag": "Margin und Positionsgröße: QCalc Pro",
-              "lines": [
-                "Einstandskurs und Stückzahl für einen Ziel-Durchschnitt.",
-                "Nur deine Zahlen: nichts wird abgerufen."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-3-notes-table",
-          "segments": [
-            {
-              "scene": "notestable",
-              "dur": 20,
-              "title": [
-                "Notizen werden",
-                "zur Tabelle"
-              ],
-              "tag": "Tabellenmodus: QCalc Pro",
-              "lines": [
-                "Notizen als Tabelle, mit einer Formelspalte.",
-                "Menge ändern: Beträge und Summen folgen sofort.",
-                "Die Tabelle als CSV-Datei speichern."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-4-3d",
-          "segments": [
-            {
-              "scene": "rev",
-              "dur": 15,
-              "title": [
-                "Aus einem Graphen",
-                "wird ein 3D-Körper"
-              ],
-              "tag": "3D-Ansicht: QCalc Pro",
-              "lines": [
-                "Eine Fläche im Graphen wird zum Körper, mit Volumen.",
-                "Mit dem Finger drehen und von allen Seiten ansehen."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-5-paste",
-          "segments": [
-            {
-              "scene": "pastesum",
-              "dur": 10,
-              "title": [
-                "Aus der Tabelle einfügen,",
-                "Summe sofort"
-              ],
-              "lines": [
-                "Eine Spalte aus einer Tabellenkalkulation einfügen: QCalc fragt, was damit geschehen soll.",
-                "Mit einem Tipp alles addieren."
-              ]
-            },
-            {
-              "scene": "notespaste",
-              "dur": 10,
-              "title": [
-                "Aus der Tabelle einfügen,",
-                "Summe sofort"
-              ],
-              "tag": "Tabellenmodus: QCalc Pro",
-              "lines": [
-                "Eine Tabelle in eine Tabellennotiz einfügen: Zellen und Summen sind sofort da."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-6-view",
-          "segments": [
-            {
-              "scene": "wholeview",
-              "dur": 11,
-              "title": [
-                "Lange Ausdrücke",
-                "ganz ansehen und bearbeiten"
-              ],
-              "lines": [
-                "Mit „Ganz ansehen“ an einer langen Zeile füllen Ausdruck und Ergebnis den Bildschirm.",
-                "Mit zwei Fingern vergrößern und den Ausdruck direkt bearbeiten."
-              ]
-            },
-            {
-              "scene": "wrapzoom",
-              "dur": 9,
-              "title": [
-                "Auch den Verlauf",
-                "größer und lesbarer"
-              ],
-              "lines": [
-                "Auch den Verlauf mit zwei Fingern vergrößern.",
-                "Umbruch am rechten Rand oder nach einer Zeichenzahl."
-              ]
-            }
-          ]
-        }
-      ],
-      "youtube_meta": {
-        "title": "QCalc: ein Rechner, dessen Verlauf wie eine Tabelle funktioniert (Notizen als Tabelle, Börse, 3D)",
-        "description": "QCalc ist ein Rechner für Android, dessen Verlauf wie eine Tabelle funktioniert: Jede Zeile bekommt eine Nummer, so kannst du ein Ergebnis als #12 wiederverwenden, eine Auswahl summieren oder Zeilen als Tabelle kopieren. Rechennotizen mit Tabellenmodus, Börsen-Tools wie die Positionsgröße aus dem Stop-Loss und Graphen, die zu 3D-Körpern mit Volumen werden, alles in einer App.",
-        "tags": [
-          "QCalc",
-          "Taschenrechner",
-          "wissenschaftlicher Taschenrechner",
-          "Rechner App",
-          "Tabelle",
-          "Rechennotizen",
-          "Positionsgröße",
-          "Stop-Loss",
-          "Funktionsplotter",
-          "Rotationskörper",
-          "Volumen",
-          "Android"
-        ],
-        "thumb": [
-          "Verlauf wie eine Tabelle",
-          "Rechner, Tabelle, 3D"
-        ]
-      }
-    },
-    "es": {
-      "end": [
-        "QCalc",
-        "Calculadora, hoja de cálculo y 3D en una"
-      ],
-      "promo": [
-        {
-          "scene": "histtype",
-          "dur": 5,
-          "title": [
-            "Una calculadora con historial",
-            "de hoja de cálculo"
-          ],
-          "lines": [
-            "QCalc es una calculadora cuyo historial funciona como una hoja de cálculo."
-          ]
-        },
-        {
-          "scene": "histsel",
-          "dur": 5,
-          "title": [
-            "Suma una selección,",
-            "copia como tabla"
-          ],
-          "lines": [
-            "Reutiliza resultados por su número, suma una selección y cópiala como tabla."
-          ]
-        },
-        {
-          "scene": "wholeviewp",
-          "dur": 4,
-          "title": [
-            "Expresiones largas:",
-            "verlas completas y editarlas"
-          ],
-          "lines": [
-            "Ve completa una expresión larga, amplía y edita."
-          ]
-        },
-        {
-          "scene": "rev",
-          "dur": 6,
-          "title": [
-            "Convierte una gráfica",
-            "en un sólido 3D"
-          ],
-          "tag": "Vista 3D: QCalc Pro",
-          "lines": [
-            "Gira una región de una gráfica y obtén un sólido en 3D."
-          ]
-        },
-        {
-          "scene": "notespaste",
-          "dur": 5,
-          "title": [
-            "Notas que",
-            "se vuelven tabla"
-          ],
-          "tag": "Modo tabla: QCalc Pro",
-          "lines": [
-            "Pega una tabla en las notas y obtén totales por columna."
-          ]
-        },
-        {
-          "scene": "typep",
-          "dur": 5,
-          "title": [
-            "Escribe y listo:",
-            "unidades, ecuaciones, integrales"
-          ],
-          "lines": [
-            "Unidades, ecuaciones, integrales: escríbelas y listo."
-          ]
-        },
-        {
-          "scene": "end",
-          "dur": 4,
-          "title": [],
-          "lines": [
-            "Cálculo, hojas de cálculo y 3D, todo en QCalc."
-          ]
-        }
-      ],
-      "shorts": [
-        {
-          "name": "short-1-history",
-          "segments": [
-            {
-              "scene": "hist",
-              "dur": 20,
-              "title": [
-                "Tu historial funciona como",
-                "una hoja de cálculo"
-              ],
-              "lines": [
-                "Cada línea del historial tiene un número.",
-                "Usa resultados anteriores, como la línea 1 más la 2.",
-                "Elige líneas para sumarlas y cópialas como tabla."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-2-stocks",
-          "segments": [
-            {
-              "scene": "possize",
-              "dur": 10,
-              "title": [
-                "Tamaño de posición",
-                "desde tu stop"
-              ],
-              "tag": "Margen y tamaño de posición: QCalc Pro",
-              "lines": [
-                "Capital, riesgo, entrada y stop: el tamaño de posición."
-              ]
-            },
-            {
-              "scene": "avgcost",
-              "dur": 10,
-              "title": [
-                "Tamaño de posición",
-                "desde tu stop"
-              ],
-              "tag": "Margen y tamaño de posición: QCalc Pro",
-              "lines": [
-                "Precio medio y cuántas acciones comprar para un promedio objetivo.",
-                "Solo tus números: no se descarga nada."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-3-notes-table",
-          "segments": [
-            {
-              "scene": "notestable",
-              "dur": 20,
-              "title": [
-                "Notas que",
-                "se vuelven tabla"
-              ],
-              "tag": "Modo tabla: QCalc Pro",
-              "lines": [
-                "Convierte tus notas en una tabla con una columna de fórmula.",
-                "Cambia una cantidad: importes y totales se actualizan al instante.",
-                "Guarda la tabla como archivo CSV."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-4-3d",
-          "segments": [
-            {
-              "scene": "rev",
-              "dur": 15,
-              "title": [
-                "Convierte una gráfica",
-                "en un sólido 3D"
-              ],
-              "tag": "Vista 3D: QCalc Pro",
-              "lines": [
-                "Gira una región de la gráfica: un sólido con su volumen.",
-                "Muévelo con el dedo y míralo desde cualquier lado."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-5-paste",
-          "segments": [
-            {
-              "scene": "pastesum",
-              "dur": 10,
-              "title": [
-                "Pega desde una hoja de cálculo",
-                "y suma al instante"
-              ],
-              "lines": [
-                "Pega una columna de una hoja de cálculo y QCalc te pregunta qué hacer.",
-                "Súmalas con un toque."
-              ]
-            },
-            {
-              "scene": "notespaste",
-              "dur": 10,
-              "title": [
-                "Pega desde una hoja de cálculo",
-                "y suma al instante"
-              ],
-              "tag": "Modo tabla: QCalc Pro",
-              "lines": [
-                "Pega una tabla en una nota en modo tabla: llena las celdas y suma."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-6-view",
-          "segments": [
-            {
-              "scene": "wholeview",
-              "dur": 11,
-              "title": [
-                "Expresiones largas:",
-                "verlas completas y editarlas"
-              ],
-              "lines": [
-                "Con “Ver completo” en una línea larga, la expresión y su resultado llenan la pantalla.",
-                "Amplía con dos dedos y edita la expresión ahí mismo."
-              ]
-            },
-            {
-              "scene": "wrapzoom",
-              "dur": 9,
-              "title": [
-                "El historial también,",
-                "más grande y legible"
-              ],
-              "lines": [
-                "El historial también se amplía con dos dedos.",
-                "Elige el ajuste: en el borde derecho o por número de caracteres."
-              ]
-            }
-          ]
-        }
-      ],
-      "youtube_meta": {
-        "title": "QCalc: una calculadora cuyo historial funciona como una hoja de cálculo (notas en tabla, bolsa, 3D)",
-        "description": "QCalc es una calculadora para Android cuyo historial funciona como una hoja de cálculo: cada línea tiene un número, así puedes reutilizar un resultado con #12, sumar una selección o copiar líneas como tabla. Notas de cálculo con modo tabla, herramientas de bolsa como el tamaño de posición desde el stop y gráficas que se convierten en sólidos 3D con su volumen, todo en una app.",
-        "tags": [
-          "QCalc",
-          "calculadora",
-          "calculadora científica",
-          "app de calculadora",
-          "hoja de cálculo",
-          "notas de cálculo",
-          "tamaño de posición",
-          "stop loss",
-          "gráficas",
-          "sólido de revolución",
-          "volumen",
-          "Android"
-        ],
-        "thumb": [
-          "Historial como hoja de cálculo",
-          "Calculadora, hoja y 3D"
-        ]
-      }
-    },
-    "fr": {
-      "end": [
-        "QCalc",
-        "Calculatrice, tableur et 3D réunis"
-      ],
-      "promo": [
-        {
-          "scene": "histtype",
-          "dur": 5,
-          "title": [
-            "Une calculatrice",
-            "à l’historique tableur"
-          ],
-          "lines": [
-            "QCalc est une calculatrice dont l’historique fonctionne comme un tableur."
-          ]
-        },
-        {
-          "scene": "histsel",
-          "dur": 5,
-          "title": [
-            "Additionnez une sélection,",
-            "copiez en tableau"
-          ],
-          "lines": [
-            "Réutilisez un résultat par son numéro, additionnez une sélection, copiez en tableau."
-          ]
-        },
-        {
-          "scene": "wholeviewp",
-          "dur": 4,
-          "title": [
-            "Les longues expressions,",
-            "en entier et modifiables"
-          ],
-          "lines": [
-            "Voyez une longue expression en entier, zoomez, modifiez."
-          ]
-        },
-        {
-          "scene": "rev",
-          "dur": 6,
-          "title": [
-            "Un graphique devient",
-            "un solide en 3D"
-          ],
-          "tag": "Vue 3D : QCalc Pro",
-          "lines": [
-            "Faites tourner une région d’un graphique : un solide en 3D."
-          ]
-        },
-        {
-          "scene": "notespaste",
-          "dur": 5,
-          "title": [
-            "Des notes qui",
-            "deviennent un tableau"
-          ],
-          "tag": "Mode tableau : QCalc Pro",
-          "lines": [
-            "Collez un tableau dans les notes : formules par colonne et totaux."
-          ]
-        },
-        {
-          "scene": "typep",
-          "dur": 5,
-          "title": [
-            "Tapez, c’est calculé :",
-            "unités, équations, intégrales"
-          ],
-          "lines": [
-            "Unités, équations, intégrales : tapez, c’est calculé."
-          ]
-        },
-        {
-          "scene": "end",
-          "dur": 4,
-          "title": [],
-          "lines": [
-            "Calcul, tableur et 3D, tout dans QCalc."
-          ]
-        }
-      ],
-      "shorts": [
-        {
-          "name": "short-1-history",
-          "segments": [
-            {
-              "scene": "hist",
-              "dur": 20,
-              "title": [
-                "Votre historique fonctionne",
-                "comme un tableur"
-              ],
-              "lines": [
-                "Chaque ligne de l’historique a un numéro.",
-                "Réutilisez les résultats, comme la ligne 1 plus la ligne 2.",
-                "Choisissez des lignes pour les additionner, puis copiez-les en tableau."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-2-stocks",
-          "segments": [
-            {
-              "scene": "possize",
-              "dur": 10,
-              "title": [
-                "La taille de position",
-                "depuis votre stop"
-              ],
-              "tag": "Marge et taille de position : QCalc Pro",
-              "lines": [
-                "Capital, risque, entrée et stop : la taille de position."
-              ]
-            },
-            {
-              "scene": "avgcost",
-              "dur": 10,
-              "title": [
-                "La taille de position",
-                "depuis votre stop"
-              ],
-              "tag": "Marge et taille de position : QCalc Pro",
-              "lines": [
-                "Prix de revient et nombre d’actions pour une moyenne cible.",
-                "Seulement vos chiffres : rien n’est téléchargé."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-3-notes-table",
-          "segments": [
-            {
-              "scene": "notestable",
-              "dur": 20,
-              "title": [
-                "Des notes qui",
-                "deviennent un tableau"
-              ],
-              "tag": "Mode tableau : QCalc Pro",
-              "lines": [
-                "Transformez vos notes en tableau, avec une colonne de formule.",
-                "Changez une quantité : montants et totaux suivent aussitôt.",
-                "Enregistrez le tableau en CSV."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-4-3d",
-          "segments": [
-            {
-              "scene": "rev",
-              "dur": 15,
-              "title": [
-                "Un graphique devient",
-                "un solide en 3D"
-              ],
-              "tag": "Vue 3D : QCalc Pro",
-              "lines": [
-                "Une région du graphique devient un solide, avec son volume.",
-                "Tournez-le du doigt pour le voir sous tous les angles."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-5-paste",
-          "segments": [
-            {
-              "scene": "pastesum",
-              "dur": 10,
-              "title": [
-                "Collez depuis un tableur,",
-                "le total suit"
-              ],
-              "lines": [
-                "Collez une colonne d’un tableur : QCalc demande quoi en faire.",
-                "Additionnez tout d’un geste."
-              ]
-            },
-            {
-              "scene": "notespaste",
-              "dur": 10,
-              "title": [
-                "Collez depuis un tableur,",
-                "le total suit"
-              ],
-              "tag": "Mode tableau : QCalc Pro",
-              "lines": [
-                "Collez un tableau dans une note en mode tableau : les cellules se remplissent, avec les totaux."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-6-view",
-          "segments": [
-            {
-              "scene": "wholeview",
-              "dur": 11,
-              "title": [
-                "Les longues expressions,",
-                "en entier et modifiables"
-              ],
-              "lines": [
-                "Avec « Voir en entier » sur une longue ligne, l’expression et son résultat remplissent l’écran.",
-                "Zoomez à deux doigts et modifiez l’expression sur place."
-              ]
-            },
-            {
-              "scene": "wrapzoom",
-              "dur": 9,
-              "title": [
-                "L’historique aussi,",
-                "plus grand et lisible"
-              ],
-              "lines": [
-                "L’historique aussi s’agrandit à deux doigts.",
-                "Retour à la ligne au bord droit ou après un nombre de caractères."
-              ]
-            }
-          ]
-        }
-      ],
-      "youtube_meta": {
-        "title": "QCalc : la calculatrice dont l’historique fonctionne comme un tableur (notes, bourse, 3D)",
-        "description": "QCalc est une calculatrice pour Android dont l’historique fonctionne comme un tableur : chaque ligne a un numéro, vous réutilisez un résultat avec #12, additionnez une sélection ou copiez des lignes en tableau. Notes de calcul avec mode tableau, outils de bourse comme la taille de position depuis le stop, et graphiques qui deviennent des solides 3D avec leur volume, le tout dans une app.",
-        "tags": [
-          "QCalc",
-          "calculatrice",
-          "calculatrice scientifique",
-          "application calculatrice",
-          "tableur",
-          "notes de calcul",
-          "taille de position",
-          "stop loss",
-          "graphiques",
-          "solide de révolution",
-          "volume",
-          "Android"
-        ],
-        "thumb": [
-          "L’historique comme un tableur",
-          "Calcul, tableur et 3D"
-        ]
-      }
-    },
-    "ko": {
-      "end": [
-        "QCalc",
-        "계산기, 표 계산, 3D를 하나로"
-      ],
-      "promo": [
-        {
-          "scene": "histtype",
-          "dur": 5,
-          "title": [
-            "표 계산이 되는 계산기"
-          ],
-          "lines": [
-            "QCalc은 계산 기록이 그대로 표 계산이 되는 계산기입니다."
-          ]
-        },
-        {
-          "scene": "histsel",
-          "dur": 5,
-          "title": [
-            "골라서 합계,",
-            "표로 복사"
-          ],
-          "lines": [
-            "번호로 앞의 결과를 쓰고, 골라서 합계, 표로 복사."
-          ]
-        },
-        {
-          "scene": "wholeviewp",
-          "dur": 4,
-          "title": [
-            "긴 식도",
-            "전체를 보며 고치기"
-          ],
-          "lines": [
-            "긴 식도 ‘전체 보기’로 크게 보며 고칩니다."
-          ]
-        },
-        {
-          "scene": "rev",
-          "dur": 6,
-          "title": [
-            "그래프를 돌려",
-            "입체와 부피로"
-          ],
-          "tag": "3D 보기: QCalc Pro",
-          "lines": [
-            "그래프의 면을 돌리면 입체와 부피가 됩니다."
-          ]
-        },
-        {
-          "scene": "notespaste",
-          "dur": 5,
-          "title": [
-            "계산 메모를 표로",
-            "만들어 합계"
-          ],
-          "tag": "표 모드: QCalc Pro",
-          "lines": [
-            "스프레드시트의 표를 계산 메모에 붙여 넣으면 합계까지."
-          ]
-        },
-        {
-          "scene": "typep",
-          "dur": 5,
-          "title": [
-            "입력만 하면",
-            "단위·방정식·적분"
-          ],
-          "lines": [
-            "단위, 방정식, 적분도 입력하면 바로 답."
-          ]
-        },
-        {
-          "scene": "end",
-          "dur": 4,
-          "title": [],
-          "lines": [
-            "계산도, 표 계산도, 3D도 QCalc으로."
-          ]
-        }
-      ],
-      "shorts": [
-        {
-          "name": "short-1-history",
-          "segments": [
-            {
-              "scene": "hist",
-              "dur": 20,
-              "title": [
-                "계산 기록이 그대로",
-                "표 계산이 됩니다"
-              ],
-              "lines": [
-                "계산 기록의 줄마다 번호가 붙습니다.",
-                "1번과 2번을 더하듯 앞의 결과를 그대로 씁니다.",
-                "골라서 합계, 표로 복사해 스프레드시트로."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-2-stocks",
-          "segments": [
-            {
-              "scene": "possize",
-              "dur": 10,
-              "title": [
-                "손절가로",
-                "주식 수를 바로"
-              ],
-              "tag": "신용거래와 포지션 계산: QCalc Pro",
-              "lines": [
-                "자금, 위험, 진입가, 손절가를 넣으면 주식 수가 나옵니다."
-              ]
-            },
-            {
-              "scene": "avgcost",
-              "dur": 10,
-              "title": [
-                "손절가로",
-                "주식 수를 바로"
-              ],
-              "tag": "신용거래와 포지션 계산: QCalc Pro",
-              "lines": [
-                "평균 매입 단가와 목표 평균까지 살 주식 수도.",
-                "넣은 숫자만으로 계산하고, 주가를 가져오지 않습니다."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-3-notes-table",
-          "segments": [
-            {
-              "scene": "notestable",
-              "dur": 20,
-              "title": [
-                "계산 메모를 표로",
-                "만들어 합계"
-              ],
-              "tag": "표 모드: QCalc Pro",
-              "lines": [
-                "계산 메모를 표로 만들면 열에 식을 쓸 수 있습니다.",
-                "수량을 바꾸면 금액과 합계가 바로 다시 계산됩니다.",
-                "표는 CSV로 저장할 수 있습니다."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-4-3d",
-          "segments": [
-            {
-              "scene": "rev",
-              "dur": 15,
-              "title": [
-                "그래프를 돌려",
-                "입체와 부피로"
-              ],
-              "tag": "3D 보기: QCalc Pro",
-              "lines": [
-                "그래프의 면을 돌리면 입체와 부피가 됩니다.",
-                "손가락으로 돌려 어느 쪽에서든 볼 수 있습니다."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-5-paste",
-          "segments": [
-            {
-              "scene": "pastesum",
-              "dur": 10,
-              "title": [
-                "스프레드시트에서 붙여 넣고",
-                "바로 합계"
-              ],
-              "lines": [
-                "스프레드시트의 열을 입력란에 붙여 넣으면 무엇을 할지 고를 수 있습니다.",
-                "한 번에 +로 이어서 합계."
-              ]
-            },
-            {
-              "scene": "notespaste",
-              "dur": 10,
-              "title": [
-                "스프레드시트에서 붙여 넣고",
-                "바로 합계"
-              ],
-              "tag": "표 모드: QCalc Pro",
-              "lines": [
-                "표는 계산 메모의 표에 붙여 넣으면 칸마다 들어가 합계까지."
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-6-view",
-          "segments": [
-            {
-              "scene": "wholeview",
-              "dur": 11,
-              "title": [
-                "긴 식도",
-                "전체를 보며 고치기"
-              ],
-              "lines": [
-                "긴 식의 줄에서 ‘전체 보기’ 버튼을 누르면 식과 결과가 화면 가득.",
-                "두 손가락으로 크게 하고, 그 자리에서 식을 고칠 수 있습니다."
-              ]
-            },
-            {
-              "scene": "wrapzoom",
-              "dur": 9,
-              "title": [
-                "계산 기록도",
-                "크게, 읽기 쉽게"
-              ],
-              "lines": [
-                "계산 기록도 두 손가락으로 크게.",
-                "줄 바꿈은 오른쪽 끝이나 글자 수로 고를 수 있습니다."
-              ]
-            }
-          ]
-        }
-      ],
-      "youtube_meta": {
-        "title": "QCalc: 계산 기록이 그대로 표 계산이 되는 계산기 (계산 메모 표, 주식 도구, 3D 그래프)",
-        "description": "QCalc은 계산 기록이 그대로 표 계산이 되는 Android 계산기입니다. 기록의 줄마다 번호가 붙어 #12로 앞의 결과를 쓰고, 고른 줄의 합계·평균을 보거나 표로 복사할 수 있습니다. 표 모드가 있는 계산 메모, 손절가로 주식 수를 구하는 주식 도구, 그래프를 돌려 만드는 입체와 부피까지 하나의 앱에서 쓸 수 있습니다.",
-        "tags": [
-          "QCalc",
-          "계산기",
-          "공학용 계산기",
-          "계산기 앱",
-          "표 계산",
-          "계산 메모",
-          "주식 수 계산",
-          "손절가",
-          "그래프 계산기",
-          "회전체",
-          "부피",
-          "Android"
-        ],
-        "thumb": [
-          "기록이 표 계산으로",
-          "계산기, 표 계산, 3D"
-        ]
-      }
-    },
-    "zh-TW": {
-      "end": [
-        "QCalc",
-        "計算、試算表、3D 一次擁有"
-      ],
-      "promo": [
-        {
-          "scene": "histtype",
-          "dur": 5,
-          "title": [
-            "歷史紀錄就是試算表的計算機"
-          ],
-          "lines": [
-            "QCalc 是歷史紀錄直接變成試算表的計算機。"
-          ]
-        },
-        {
-          "scene": "histsel",
-          "dur": 5,
-          "title": [
-            "選取加總，",
-            "以表格複製"
-          ],
-          "lines": [
-            "用編號沿用結果，選取加總，以表格複製。"
-          ]
-        },
-        {
-          "scene": "wholeviewp",
-          "dur": 4,
-          "title": [
-            "長算式也能",
-            "檢視全部再修改"
-          ],
-          "lines": [
-            "長算式也能「檢視全部」放大修改。"
-          ]
-        },
-        {
-          "scene": "rev",
-          "dur": 6,
-          "title": [
-            "把圖形旋轉成",
-            "立體與體積"
-          ],
-          "tag": "3D 顯示：QCalc Pro",
-          "lines": [
-            "把圖形的區域旋轉，就成了 3D 立體。"
-          ]
-        },
-        {
-          "scene": "notespaste",
-          "dur": 5,
-          "title": [
-            "計算筆記",
-            "變成表格"
-          ],
-          "tag": "表格模式：QCalc Pro",
-          "lines": [
-            "把試算表貼進計算筆記，合計一次完成。"
-          ]
-        },
-        {
-          "scene": "typep",
-          "dur": 5,
-          "title": [
-            "輸入就能算",
-            "單位、方程式、積分"
-          ],
-          "lines": [
-            "單位換算、方程式、積分，輸入就有答案。"
-          ]
-        },
-        {
-          "scene": "end",
-          "dur": 4,
-          "title": [],
-          "lines": [
-            "計算、試算表、3D，都在 QCalc。"
-          ]
-        }
-      ],
-      "shorts": [
-        {
-          "name": "short-1-history",
-          "segments": [
-            {
-              "scene": "hist",
-              "dur": 20,
-              "title": [
-                "歷史紀錄",
-                "直接變成試算表"
-              ],
-              "lines": [
-                "歷史紀錄的每一行都有編號。",
-                "像第 1 行加第 2 行一樣，沿用前面的結果。",
-                "選取就能加總，以表格複製到試算表。"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-2-stocks",
-          "segments": [
-            {
-              "scene": "possize",
-              "dur": 10,
-              "title": [
-                "由停損價",
-                "算出股數"
-              ],
-              "tag": "信用交易與部位計算：QCalc Pro",
-              "lines": [
-                "輸入資金、風險、進場價與停損價，就得到股數。"
-              ]
-            },
-            {
-              "scene": "avgcost",
-              "dur": 10,
-              "title": [
-                "由停損價",
-                "算出股數"
-              ],
-              "tag": "信用交易與部位計算：QCalc Pro",
-              "lines": [
-                "平均成本，以及達到目標均價要買的股數。",
-                "只用你輸入的數字計算，不抓取股價。"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-3-notes-table",
-          "segments": [
-            {
-              "scene": "notestable",
-              "dur": 20,
-              "title": [
-                "計算筆記",
-                "變成表格"
-              ],
-              "tag": "表格模式：QCalc Pro",
-              "lines": [
-                "把計算筆記變成表格，欄位可以用公式。",
-                "改了數量，金額與合計立刻重算。",
-                "表格可以存成 CSV。"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-4-3d",
-          "segments": [
-            {
-              "scene": "rev",
-              "dur": 15,
-              "title": [
-                "把圖形旋轉成",
-                "立體與體積"
-              ],
-              "tag": "3D 顯示：QCalc Pro",
-              "lines": [
-                "把圖形的區域旋轉，就得到立體與體積。",
-                "用手指旋轉，從任何角度查看。"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-5-paste",
-          "segments": [
-            {
-              "scene": "pastesum",
-              "dur": 10,
-              "title": [
-                "從試算表貼上，",
-                "馬上合計"
-              ],
-              "lines": [
-                "把試算表的一欄貼到輸入欄，可以選擇要怎麼處理。",
-                "一按就用 + 連起來加總。"
-              ]
-            },
-            {
-              "scene": "notespaste",
-              "dur": 10,
-              "title": [
-                "從試算表貼上，",
-                "馬上合計"
-              ],
-              "tag": "表格模式：QCalc Pro",
-              "lines": [
-                "表格貼到計算筆記的表格，會分進各格並算出合計。"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "short-6-view",
-          "segments": [
-            {
-              "scene": "wholeview",
-              "dur": 11,
-              "title": [
-                "長算式也能",
-                "檢視全部再修改"
-              ],
-              "lines": [
-                "在長算式的行上按「檢視全部」按鈕，算式和結果就佔滿畫面。",
-                "用兩指放大，直接在原處修改算式。"
-              ]
-            },
-            {
-              "scene": "wrapzoom",
-              "dur": 9,
-              "title": [
-                "歷史紀錄也能",
-                "放大、更好讀"
-              ],
-              "lines": [
-                "歷史紀錄也能用兩指放大。",
-                "換行可選在右緣，或依字數換行。"
-              ]
-            }
-          ]
-        }
-      ],
-      "youtube_meta": {
-        "title": "QCalc：歷史紀錄直接變成試算表的計算機（計算筆記表格、股票工具、3D 圖形）",
-        "description": "QCalc 是歷史紀錄直接變成試算表的 Android 計算機。歷史紀錄的每一行都有編號，可以用 #12 沿用前面的結果，選取加總、平均，或以表格複製。有表格模式的計算筆記、由停損價算出股數等股票工具，以及把圖形旋轉成 3D 立體並算出體積，都在同一個 App。",
-        "tags": [
-          "QCalc",
-          "計算機",
-          "工程計算機",
-          "科學計算機",
-          "計算機 App",
-          "試算表",
-          "計算筆記",
-          "部位大小",
-          "停損",
-          "函數圖形",
-          "旋轉體",
-          "體積",
-          "Android"
-        ],
-        "thumb": [
-          "歷史紀錄變成試算表",
-          "計算、試算表、3D"
-        ]
-      }
-    }
+  "card": {
+   "scene": "hist",
+   "crop": [
+    24,
+    310,
+    736,
+    290
+   ]
   }
+ },
+ "pace": {
+  "ja": [
+   7.0,
+   "chars"
+  ],
+  "en": [
+   2.6,
+   "words"
+  ],
+  "de": [
+   2.3,
+   "words"
+  ],
+  "es": [
+   2.6,
+   "words"
+  ],
+  "fr": [
+   2.6,
+   "words"
+  ],
+  "ko": [
+   6.5,
+   "chars"
+  ],
+  "zh-TW": [
+   5.0,
+   "chars"
+  ],
+  "it": [
+   2.6,
+   "words"
+  ],
+  "pt-BR": [
+   2.6,
+   "words"
+  ],
+  "id": [
+   2.3,
+   "words"
+  ]
+ },
+ "scenes": {
+  "histp": "The calculator with 1980 × 3, 450 × 12 and 1200 × 2 in the history: #1 + #2 + #3 by tapping the numbers of the lines, =, then #4 + 10% typed, = (the promo's first seconds)",
+  "hist": "The calculator: 1980 × 3, 450 × 12, 1200 × 2 typed, = after each; #1 + #2 + #3 by tapping the numbers of the lines; #4 + 10%; the history button → Select lines → lines 1, 2 and 3: the bar with the sum and the average",
+  "subnetp": "Tools → Practical IT calculations (open): the example of subnets by the hosts needed (VLSM) tapped → the answer, the bar of the addresses and the table",
+  "subnet": "Tools → Practical IT calculations → the example of subnets by the hosts needed (VLSM): 4 subnets, 836 addresses; the answer, the bar and the table",
+  "circuitp": "Predicate logic and logic circuits → Circuit from a formula (open): the switches C, A and B tapped, the lamp and the truth table follow",
+  "circuit": "Tools → Predicate logic and logic circuits → Circuit from a formula: Y = A·B + ¬C, the circuit and its truth table; the switches C, A and B tapped",
+  "numrep": "Tools → Numbers and errors → base conversion: 0.1 to base 2 = 0.0(0011), then the examples 255 → 16 (FF) and 1/3 → 3 (0.1), then 0.1 again",
+  "cadp": "The CAD tool with the sample plate (DXF) open: Circle / arc → its big hole tapped: diameter 32 mm, radius 16 mm, circumference ≈ 100.531 mm (QCalc Pro)",
+  "cad": "Tools → CAD drawings and models → the sample plate (DXF) → Circle / arc → its big hole tapped: diameter 32 mm, radius 16 mm, circumference (QCalc Pro)",
+  "cad3d": "Tools → CAD drawings and models → the sample plate with holes (STEP): the model in 3D, Face, the wall of the big hole tapped: its area, the hole ⌀22 mm, depth 10 mm (QCalc Pro)",
+  "rulerp": "The ruler and protractor on the screen (set with the size of a 1-yen coin as it is): Protractor → its second arm dragged from 60° to 135°",
+  "ruler": "Tools → Ruler and protractor on the screen → Set the size: \"Set to this size\" (the coin as it is) → the ruler → Protractor → its second arm dragged from 60° to 135°",
+  "graph2d": "Graph → 2D: √(x) typed, Draw → Area and length → from 0 to 2: (4/3)√2 ≈ 1.88562, the area shaded",
+  "graph3dp": "Graph → 3D with sin(x) × cos(y) drawn (−π to π): turned with a finger (QCalc Pro)",
+  "graph3d": "Graph → 3D: sin(x) × cos(y) typed, x and y from −π to π, Draw → the surface, turned with a finger (QCalc Pro)",
+  "unitsp": "The calculator with 60 mph to km/h, 5 ft 11 in to cm and 350 °F to °C in the history: 2 TB to GiB and 100 USD to the money of the region typed, = after each",
+  "units": "The calculator: 60 mph to km/h, 5 ft 11 in to cm, 350 °F to °C, 2 TB to GiB and 100 USD to the money of the region (ja JPY, ko KRW, zh-TW TWD, id IDR, pt-BR BRL, the others EUR) typed, = after each",
+  "stepsp": "The calculator with integrate(x × e^x) worked out: the chip of the steps → Show all (integration by parts)",
+  "steps": "The calculator: integrate(x × e^x) typed, = → the chip of the steps → Next line twice → Show all (integration by parts, the result x e^x − e^x + C)",
+  "langs": "Dark mode, two lines in the history (1/3 + 1/4, √2 × √8): the menu → Language: the 10 languages of the app",
+  "end": "The closing card: the icon, QCalc and a line of the language (not the app)"
+ },
+ "langs": {
+  "ja": {
+   "end": [
+    "QCalc",
+    "履歴が表計算になる電卓"
+   ],
+   "promo": [
+    {
+     "scene": "histp",
+     "dur": 6,
+     "title": [
+      "履歴が表計算になる電卓"
+     ],
+     "lines": [
+      "QCalc は、履歴が表計算になる電卓。",
+      "番号で前の答えを使えます。"
+     ]
+    },
+    {
+     "scene": "subnetp",
+     "dur": 4,
+     "title": [
+      "IT の計算：",
+      "サブネット・論理回路"
+     ],
+     "lines": [
+      "サブネットの分け方も、すぐ計算。"
+     ]
+    },
+    {
+     "scene": "circuitp",
+     "dur": 4,
+     "title": [
+      "IT の計算：",
+      "サブネット・論理回路"
+     ],
+     "lines": [
+      "論理回路と真理値表など、IT の道具が 27 個。"
+     ]
+    },
+    {
+     "scene": "cadp",
+     "dur": 5,
+     "title": [
+      "CAD の図面と",
+      "モデルを測る"
+     ],
+     "lines": [
+      "CAD の図面を開いて、穴の直径も測れます。"
+     ],
+     "tag": "CAD：QCalc Pro"
+    },
+    {
+     "scene": "rulerp",
+     "dur": 4,
+     "title": [
+      "画面の定規と分度器"
+     ],
+     "lines": [
+      "画面の定規と分度器で、長さと角度。"
+     ]
+    },
+    {
+     "scene": "graph3dp",
+     "dur": 5,
+     "title": [
+      "2D・3D のグラフ"
+     ],
+     "lines": [
+      "2D・3D のグラフ。3D は指で回して見られます。"
+     ],
+     "tag": "3D のグラフ：QCalc Pro"
+    },
+    {
+     "scene": "unitsp",
+     "dur": 5,
+     "title": [
+      "単位も通貨も、",
+      "そのまま換算"
+     ],
+     "lines": [
+      "単位も通貨も、式に書くだけで換算。"
+     ]
+    },
+    {
+     "scene": "stepsp",
+     "dur": 5,
+     "title": [
+      "途中式で",
+      "解き方がわかる"
+     ],
+     "lines": [
+      "途中式で、解き方が 1 行ずつ分かります。"
+     ]
+    },
+    {
+     "scene": "langs",
+     "dur": 4,
+     "title": [
+      "10 言語・ダーク表示・",
+      "オフライン"
+     ],
+     "lines": [
+      "10 の言語で、ネットなしで使えます。"
+     ]
+    },
+    {
+     "scene": "end",
+     "dur": 4,
+     "title": [],
+     "lines": [
+      "計算も IT も CAD も、QCalc で。"
+     ]
+    }
+   ],
+   "youtube": [
+    {
+     "scene": "hist",
+     "dur": 20,
+     "title": [
+      "履歴が表計算になる電卓"
+     ],
+     "lines": [
+      "QCalc は、履歴が表計算になる電卓です。",
+      "答えには番号が付き、番号をタップすると式に入ります。",
+      "前の答えに 10% を足すのも、そのまま書けます。",
+      "行を選べば、合計と平均がすぐ出ます。"
+     ],
+     "chapter": "履歴が表計算"
+    },
+    {
+     "scene": "subnet",
+     "dur": 12,
+     "title": [
+      "IT の計算：",
+      "サブネット・論理回路"
+     ],
+     "lines": [
+      "IT の計算の道具は 27 個あります。",
+      "サブネットの分け方は、必要なホストの数から、アドレスと表で。"
+     ],
+     "chapter": "IT の道具"
+    },
+    {
+     "scene": "circuit",
+     "dur": 12,
+     "title": [
+      "IT の計算：",
+      "サブネット・論理回路"
+     ],
+     "lines": [
+      "式を入れると、論理回路と真理値表。",
+      "スイッチをタップすると、出力が変わります。"
+     ]
+    },
+    {
+     "scene": "numrep",
+     "dur": 10,
+     "title": [
+      "IT の計算：",
+      "サブネット・論理回路"
+     ],
+     "lines": [
+      "基数変換は小数も。",
+      "0.1 は 2 進数では循環小数になることも分かります。"
+     ]
+    },
+    {
+     "scene": "cad",
+     "dur": 12,
+     "title": [
+      "CAD の図面と",
+      "モデルを測る"
+     ],
+     "lines": [
+      "DXF・STEP・STL の図面やモデルを開いて測れます。",
+      "円をタップすれば、直径・半径・円周。"
+     ],
+     "chapter": "CAD",
+     "tag": "CAD：QCalc Pro"
+    },
+    {
+     "scene": "cad3d",
+     "dur": 10,
+     "title": [
+      "CAD の図面と",
+      "モデルを測る"
+     ],
+     "lines": [
+      "STEP のモデルは 3D で。面をタップして、穴の直径と深さも。"
+     ],
+     "tag": "CAD：QCalc Pro"
+    },
+    {
+     "scene": "ruler",
+     "dur": 10,
+     "title": [
+      "画面の定規と分度器"
+     ],
+     "lines": [
+      "硬貨で一度合わせれば、画面の定規で長さを、",
+      "分度器で角度を測れます。"
+     ],
+     "chapter": "定規と分度器"
+    },
+    {
+     "scene": "graph2d",
+     "dur": 10,
+     "title": [
+      "2D・3D のグラフ"
+     ],
+     "lines": [
+      "グラフの面積や零点、接線も。",
+      "√x の 0 から 2 までの面積は (4/3)√2。"
+     ],
+     "chapter": "2D・3D のグラフ"
+    },
+    {
+     "scene": "graph3d",
+     "dur": 11,
+     "title": [
+      "2D・3D のグラフ"
+     ],
+     "lines": [
+      "3D のグラフは、指で回してどこからでも見られます。"
+     ],
+     "tag": "3D のグラフ：QCalc Pro"
+    },
+    {
+     "scene": "units",
+     "dur": 14,
+     "title": [
+      "単位も通貨も、",
+      "そのまま換算"
+     ],
+     "lines": [
+      "単位も通貨も、そのまま換算。",
+      "60 mph to km/h のように、式に書くだけです。",
+      "華氏から摂氏、テラバイトからギビバイト、ドルから円も。"
+     ],
+     "chapter": "単位と通貨"
+    },
+    {
+     "scene": "steps",
+     "dur": 12,
+     "title": [
+      "途中式で",
+      "解き方がわかる"
+     ],
+     "lines": [
+      "積分の答えには途中式。",
+      "部分積分の手順を、1 行ずつ確かめられます。"
+     ],
+     "chapter": "途中式"
+    },
+    {
+     "scene": "langs",
+     "dur": 8,
+     "title": [
+      "10 言語・ダーク表示・",
+      "オフライン"
+     ],
+     "lines": [
+      "10 の言語とダーク表示。",
+      "計算はネットなしでできます。"
+     ],
+     "chapter": "10 言語"
+    },
+    {
+     "scene": "end",
+     "dur": 5,
+     "title": [],
+     "lines": [
+      "計算も IT も CAD も、QCalc で。"
+     ]
+    }
+   ],
+   "shorts": [
+    {
+     "name": "short-1-history",
+     "title": "履歴が表計算になる電卓",
+     "segments": [
+      {
+       "scene": "hist",
+       "dur": 20,
+       "title": [
+        "履歴が表計算に",
+        "なる電卓"
+       ],
+       "lines": [
+        "電卓の履歴に番号が付きます。",
+        "番号をタップして、前の答えを式に使えます。",
+        "前の答えに 10% を足して、",
+        "行を選べば合計と平均。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-2-it",
+     "title": "電卓で IT の計算：サブネット・論理回路",
+     "segments": [
+      {
+       "scene": "subnet",
+       "dur": 10,
+       "title": [
+        "電卓で IT の計算",
+        "サブネット・論理回路"
+       ],
+       "lines": [
+        "電卓で、IT の計算。",
+        "サブネットは、ホストの数からアドレスと表に。"
+       ]
+      },
+      {
+       "scene": "circuit",
+       "dur": 10,
+       "title": [
+        "電卓で IT の計算",
+        "サブネット・論理回路"
+       ],
+       "lines": [
+        "式から論理回路と真理値表。",
+        "スイッチで出力を確かめられます。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-3-cad",
+     "title": "電卓で CAD の図面とモデルを測る",
+     "segments": [
+      {
+       "scene": "cad",
+       "dur": 10,
+       "title": [
+        "電卓で CAD の",
+        "図面とモデルを測る"
+       ],
+       "lines": [
+        "電卓で、CAD の図面を測れます。",
+        "円をタップすれば直径と半径。"
+       ],
+       "tag": "CAD：QCalc Pro"
+      },
+      {
+       "scene": "cad3d",
+       "dur": 10,
+       "title": [
+        "電卓で CAD の",
+        "図面とモデルを測る"
+       ],
+       "lines": [
+        "STEP のモデルは 3D で、穴の深さも。"
+       ],
+       "tag": "CAD：QCalc Pro"
+      }
+     ]
+    }
+   ],
+   "youtube_meta": {
+    "title": "QCalc：履歴が表計算になる電卓（IT の計算・CAD・グラフ・単位換算）",
+    "description": "QCalc は、履歴が表計算になる Android の関数電卓・グラフ電卓です。答えに番号が付き、#12 のように前の答えを式に使えます。2.0 では、サブネット・論理回路・基数変換など IT の道具 27 個と、CAD の図面とモデルの計測（QCalc Pro）、画面の定規と分度器が加わりました。2D・3D のグラフ（3D は QCalc Pro）、単位と通貨の換算、積分の途中式、10 言語にも対応。計算はネットなしで、広告はありません。",
+    "tags": [
+     "QCalc",
+     "電卓",
+     "関数電卓",
+     "グラフ電卓",
+     "電卓アプリ",
+     "表計算",
+     "サブネット計算",
+     "論理回路",
+     "真理値表",
+     "基数変換",
+     "CAD",
+     "単位換算",
+     "途中式",
+     "Android"
+    ],
+    "thumb": [
+     "履歴が表計算になる電卓",
+     "IT・CAD・グラフ"
+    ]
+   }
+  },
+  "en": {
+   "end": [
+    "QCalc",
+    "The calculator with a spreadsheet history"
+   ],
+   "promo": [
+    {
+     "scene": "histp",
+     "dur": 6,
+     "title": [
+      "Calculator with a history",
+      "like a spreadsheet"
+     ],
+     "lines": [
+      "QCalc: a calculator whose history works like a spreadsheet."
+     ]
+    },
+    {
+     "scene": "subnetp",
+     "dur": 4,
+     "title": [
+      "IT math:",
+      "subnets, logic circuits"
+     ],
+     "lines": [
+      "Split a network into subnets,"
+     ]
+    },
+    {
+     "scene": "circuitp",
+     "dur": 4,
+     "title": [
+      "IT math:",
+      "subnets, logic circuits"
+     ],
+     "lines": [
+      "see logic circuits and truth tables: 27 IT tools."
+     ]
+    },
+    {
+     "scene": "cadp",
+     "dur": 5,
+     "title": [
+      "Measure CAD",
+      "drawings and models"
+     ],
+     "lines": [
+      "Open a CAD drawing and measure a hole."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "rulerp",
+     "dur": 4,
+     "title": [
+      "A ruler and protractor",
+      "on screen"
+     ],
+     "lines": [
+      "Measure lengths and angles on the screen."
+     ]
+    },
+    {
+     "scene": "graph3dp",
+     "dur": 5,
+     "title": [
+      "2D and 3D graphs"
+     ],
+     "lines": [
+      "Graphs in 2D and 3D, turned with a finger."
+     ],
+     "tag": "3D graphs: QCalc Pro"
+    },
+    {
+     "scene": "unitsp",
+     "dur": 5,
+     "title": [
+      "Convert units",
+      "and currencies"
+     ],
+     "lines": [
+      "Convert units and currencies just by typing."
+     ]
+    },
+    {
+     "scene": "stepsp",
+     "dur": 5,
+     "title": [
+      "See the working,",
+      "step by step"
+     ],
+     "lines": [
+      "See the working, one line at a time."
+     ]
+    },
+    {
+     "scene": "langs",
+     "dur": 4,
+     "title": [
+      "10 languages,",
+      "dark mode, offline"
+     ],
+     "lines": [
+      "Ten languages, and it works offline."
+     ]
+    },
+    {
+     "scene": "end",
+     "dur": 4,
+     "title": [],
+     "lines": [
+      "Calculations, IT and CAD: QCalc."
+     ]
+    }
+   ],
+   "youtube": [
+    {
+     "scene": "hist",
+     "dur": 20,
+     "title": [
+      "Calculator with a history",
+      "like a spreadsheet"
+     ],
+     "lines": [
+      "QCalc is a calculator whose history works like a spreadsheet.",
+      "Every answer gets a number; tap it to put it in another expression.",
+      "Add ten percent to an earlier answer, just as you write it.",
+      "Select lines to see their sum and average."
+     ],
+     "chapter": "History like a spreadsheet"
+    },
+    {
+     "scene": "subnet",
+     "dur": 12,
+     "title": [
+      "IT math:",
+      "subnets, logic circuits"
+     ],
+     "lines": [
+      "QCalc has 27 tools for IT.",
+      "Split a network into subnets from the hosts you need, with the addresses in a table."
+     ],
+     "chapter": "IT tools"
+    },
+    {
+     "scene": "circuit",
+     "dur": 12,
+     "title": [
+      "IT math:",
+      "subnets, logic circuits"
+     ],
+     "lines": [
+      "Type a formula to get its logic circuit and truth table.",
+      "Tap the switches to check the output."
+     ]
+    },
+    {
+     "scene": "numrep",
+     "dur": 10,
+     "title": [
+      "IT math:",
+      "subnets, logic circuits"
+     ],
+     "lines": [
+      "Base conversion works with fractions too:",
+      "0.1 repeats forever in binary."
+     ]
+    },
+    {
+     "scene": "cad",
+     "dur": 12,
+     "title": [
+      "Measure CAD",
+      "drawings and models"
+     ],
+     "lines": [
+      "Open DXF, STEP and STL drawings and models, and measure them.",
+      "Tap a circle for its diameter, radius and circumference."
+     ],
+     "chapter": "CAD",
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "cad3d",
+     "dur": 10,
+     "title": [
+      "Measure CAD",
+      "drawings and models"
+     ],
+     "lines": [
+      "STEP models open in 3D: tap a face for the hole's diameter and depth."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "ruler",
+     "dur": 10,
+     "title": [
+      "A ruler and protractor",
+      "on screen"
+     ],
+     "lines": [
+      "Set it once with a coin, then measure lengths with the ruler",
+      "and angles with the protractor."
+     ],
+     "chapter": "Ruler and protractor"
+    },
+    {
+     "scene": "graph2d",
+     "dur": 10,
+     "title": [
+      "2D and 3D graphs"
+     ],
+     "lines": [
+      "Find areas, zeros and tangents on the graph.",
+      "The area under √x from 0 to 2 is (4/3)√2."
+     ],
+     "chapter": "2D and 3D graphs"
+    },
+    {
+     "scene": "graph3d",
+     "dur": 11,
+     "title": [
+      "2D and 3D graphs"
+     ],
+     "lines": [
+      "Turn 3D graphs with a finger to see them from any side."
+     ],
+     "tag": "3D graphs: QCalc Pro"
+    },
+    {
+     "scene": "units",
+     "dur": 14,
+     "title": [
+      "Convert units",
+      "and currencies"
+     ],
+     "lines": [
+      "Type units and currencies as you say them:",
+      "60 mph to km/h, Fahrenheit to Celsius, terabytes to gibibytes,",
+      "and dollars to euros."
+     ],
+     "chapter": "Units and currencies"
+    },
+    {
+     "scene": "steps",
+     "dur": 12,
+     "title": [
+      "See the working,",
+      "step by step"
+     ],
+     "lines": [
+      "Integrals come with their working:",
+      "follow integration by parts one line at a time."
+     ],
+     "chapter": "Working steps"
+    },
+    {
+     "scene": "langs",
+     "dur": 8,
+     "title": [
+      "10 languages,",
+      "dark mode, offline"
+     ],
+     "lines": [
+      "Ten languages and a dark mode.",
+      "Calculations work offline."
+     ],
+     "chapter": "10 languages"
+    },
+    {
+     "scene": "end",
+     "dur": 5,
+     "title": [],
+     "lines": [
+      "Calculations, IT and CAD: QCalc."
+     ]
+    }
+   ],
+   "shorts": [
+    {
+     "name": "short-1-history",
+     "title": "Calculator with a history like a spreadsheet",
+     "segments": [
+      {
+       "scene": "hist",
+       "dur": 20,
+       "title": [
+        "Calculator with a history",
+        "like a spreadsheet"
+       ],
+       "lines": [
+        "Every answer in the history gets a number.",
+        "Tap it to reuse the answer in another expression.",
+        "Add ten percent to it,",
+        "and select lines for the sum and average."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-2-it",
+     "title": "IT math on a calculator: subnets, logic circuits",
+     "segments": [
+      {
+       "scene": "subnet",
+       "dur": 10,
+       "title": [
+        "IT math on a calculator",
+        "subnets, logic circuits"
+       ],
+       "lines": [
+        "IT math on a calculator.",
+        "Subnets from the hosts you need, with addresses and a table."
+       ]
+      },
+      {
+       "scene": "circuit",
+       "dur": 10,
+       "title": [
+        "IT math on a calculator",
+        "subnets, logic circuits"
+       ],
+       "lines": [
+        "A formula becomes a logic circuit and a truth table.",
+        "Tap the switches to check the output."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-3-cad",
+     "title": "Measure CAD drawings on a calculator",
+     "segments": [
+      {
+       "scene": "cad",
+       "dur": 10,
+       "title": [
+        "Measure CAD drawings",
+        "on a calculator"
+       ],
+       "lines": [
+        "Measure CAD drawings on a calculator.",
+        "Tap a circle for its diameter and radius."
+       ],
+       "tag": "CAD: QCalc Pro"
+      },
+      {
+       "scene": "cad3d",
+       "dur": 10,
+       "title": [
+        "Measure CAD drawings",
+        "on a calculator"
+       ],
+       "lines": [
+        "STEP models in 3D: tap a face for the hole's depth."
+       ],
+       "tag": "CAD: QCalc Pro"
+      }
+     ]
+    }
+   ],
+   "youtube_meta": {
+    "title": "QCalc: a calculator whose history works like a spreadsheet (IT math, CAD, graphs, units)",
+    "description": "QCalc is a scientific and graphing calculator for Android whose history works like a spreadsheet: every answer gets a number, so you can reuse it as #12 in another expression. Version 2.0 adds 27 IT tools (subnets, logic circuits, base conversion and more), measuring CAD drawings and models (QCalc Pro) and a ruler and protractor on the screen. There are also 2D and 3D graphs (3D with QCalc Pro), units and currencies, the working of integrals and 10 languages. Calculations work offline, with no ads.",
+    "tags": [
+     "QCalc",
+     "calculator",
+     "scientific calculator",
+     "graphing calculator",
+     "calculator app",
+     "spreadsheet",
+     "subnet calculator",
+     "logic circuit",
+     "truth table",
+     "base conversion",
+     "CAD",
+     "unit converter",
+     "Android"
+    ],
+    "thumb": [
+     "Spreadsheet history",
+     "IT · CAD · graphs"
+    ]
+   }
+  },
+  "de": {
+   "end": [
+    "QCalc",
+    "Taschenrechner mit Verlauf als Tabelle"
+   ],
+   "promo": [
+    {
+     "scene": "histp",
+     "dur": 6,
+     "title": [
+      "Taschenrechner mit",
+      "Verlauf wie eine Tabelle"
+     ],
+     "lines": [
+      "QCalc: ein Taschenrechner, dessen Verlauf wie eine Tabelle funktioniert."
+     ]
+    },
+    {
+     "scene": "subnetp",
+     "dur": 4,
+     "title": [
+      "IT: Subnetze,",
+      "Logikschaltungen"
+     ],
+     "lines": [
+      "Netze in Subnetze teilen,"
+     ]
+    },
+    {
+     "scene": "circuitp",
+     "dur": 4,
+     "title": [
+      "IT: Subnetze,",
+      "Logikschaltungen"
+     ],
+     "lines": [
+      "Logikschaltungen und Wahrheitstabellen: 27 IT-Werkzeuge."
+     ]
+    },
+    {
+     "scene": "cadp",
+     "dur": 5,
+     "title": [
+      "CAD-Zeichnungen",
+      "messen"
+     ],
+     "lines": [
+      "CAD-Zeichnungen öffnen und Bohrungen messen."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "rulerp",
+     "dur": 4,
+     "title": [
+      "Lineal und Winkelmesser"
+     ],
+     "lines": [
+      "Längen und Winkel am Bildschirm messen."
+     ]
+    },
+    {
+     "scene": "graph3dp",
+     "dur": 5,
+     "title": [
+      "2D- und 3D-Graphen"
+     ],
+     "lines": [
+      "Graphen in 2D und 3D, mit dem Finger gedreht."
+     ],
+     "tag": "3D-Graphen: QCalc Pro"
+    },
+    {
+     "scene": "unitsp",
+     "dur": 5,
+     "title": [
+      "Einheiten und Währungen",
+      "umrechnen"
+     ],
+     "lines": [
+      "Einheiten und Währungen einfach eintippen."
+     ]
+    },
+    {
+     "scene": "stepsp",
+     "dur": 5,
+     "title": [
+      "Rechenweg",
+      "Schritt für Schritt"
+     ],
+     "lines": [
+      "Den Rechenweg Zeile für Zeile sehen."
+     ]
+    },
+    {
+     "scene": "langs",
+     "dur": 4,
+     "title": [
+      "10 Sprachen,",
+      "dunkel, offline"
+     ],
+     "lines": [
+      "Zehn Sprachen, und alles offline."
+     ]
+    },
+    {
+     "scene": "end",
+     "dur": 4,
+     "title": [],
+     "lines": [
+      "Rechnen, IT und CAD: QCalc."
+     ]
+    }
+   ],
+   "youtube": [
+    {
+     "scene": "hist",
+     "dur": 20,
+     "title": [
+      "Taschenrechner mit",
+      "Verlauf wie eine Tabelle"
+     ],
+     "lines": [
+      "QCalc ist ein Taschenrechner, dessen Verlauf wie eine Tabelle funktioniert.",
+      "Jedes Ergebnis bekommt eine Nummer; tippe darauf, um es weiterzuverwenden.",
+      "Zehn Prozent auf ein früheres Ergebnis? Einfach so hinschreiben.",
+      "Markiere Zeilen für Summe und Durchschnitt."
+     ],
+     "chapter": "Verlauf wie eine Tabelle"
+    },
+    {
+     "scene": "subnet",
+     "dur": 12,
+     "title": [
+      "IT: Subnetze,",
+      "Logikschaltungen"
+     ],
+     "lines": [
+      "QCalc hat 27 Werkzeuge für die IT.",
+      "Teile ein Netz nach den benötigten Hosts in Subnetze, mit den Adressen in einer Tabelle."
+     ],
+     "chapter": "IT-Werkzeuge"
+    },
+    {
+     "scene": "circuit",
+     "dur": 12,
+     "title": [
+      "IT: Subnetze,",
+      "Logikschaltungen"
+     ],
+     "lines": [
+      "Aus einer Formel werden Logikschaltung und Wahrheitstabelle.",
+      "Tippe auf die Schalter, um den Ausgang zu prüfen."
+     ]
+    },
+    {
+     "scene": "numrep",
+     "dur": 10,
+     "title": [
+      "IT: Subnetze,",
+      "Logikschaltungen"
+     ],
+     "lines": [
+      "Zahlensysteme umrechnen, auch mit Nachkommastellen:",
+      "0,1 ist im Binärsystem periodisch."
+     ]
+    },
+    {
+     "scene": "cad",
+     "dur": 12,
+     "title": [
+      "CAD-Zeichnungen",
+      "messen"
+     ],
+     "lines": [
+      "Öffne DXF-, STEP- und STL-Zeichnungen und -Modelle und miss sie aus.",
+      "Tippe auf einen Kreis: Durchmesser, Radius und Umfang."
+     ],
+     "chapter": "CAD",
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "cad3d",
+     "dur": 10,
+     "title": [
+      "CAD-Zeichnungen",
+      "messen"
+     ],
+     "lines": [
+      "STEP-Modelle öffnen in 3D: Tippe auf eine Fläche für Durchmesser und Tiefe der Bohrung."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "ruler",
+     "dur": 10,
+     "title": [
+      "Lineal und Winkelmesser"
+     ],
+     "lines": [
+      "Einmal mit einer Münze einstellen, dann Längen mit dem Lineal",
+      "und Winkel mit dem Winkelmesser messen."
+     ],
+     "chapter": "Lineal und Winkelmesser"
+    },
+    {
+     "scene": "graph2d",
+     "dur": 10,
+     "title": [
+      "2D- und 3D-Graphen"
+     ],
+     "lines": [
+      "Flächen, Nullstellen und Tangenten am Graphen.",
+      "Die Fläche unter √x von 0 bis 2 ist (4/3)√2."
+     ],
+     "chapter": "2D- und 3D-Graphen"
+    },
+    {
+     "scene": "graph3d",
+     "dur": 11,
+     "title": [
+      "2D- und 3D-Graphen"
+     ],
+     "lines": [
+      "Drehe 3D-Graphen mit dem Finger und sieh sie von allen Seiten."
+     ],
+     "tag": "3D-Graphen: QCalc Pro"
+    },
+    {
+     "scene": "units",
+     "dur": 14,
+     "title": [
+      "Einheiten und Währungen",
+      "umrechnen"
+     ],
+     "lines": [
+      "Einheiten und Währungen tippst du, wie du sie sagst:",
+      "60 mph in km/h, Fahrenheit in Celsius, Terabyte in Gibibyte",
+      "und Dollar in Euro."
+     ],
+     "chapter": "Einheiten und Währungen"
+    },
+    {
+     "scene": "steps",
+     "dur": 12,
+     "title": [
+      "Rechenweg",
+      "Schritt für Schritt"
+     ],
+     "lines": [
+      "Integrale mit Rechenweg:",
+      "die partielle Integration Zeile für Zeile."
+     ],
+     "chapter": "Rechenweg"
+    },
+    {
+     "scene": "langs",
+     "dur": 8,
+     "title": [
+      "10 Sprachen,",
+      "dunkel, offline"
+     ],
+     "lines": [
+      "Zehn Sprachen und ein dunkles Design.",
+      "Gerechnet wird offline."
+     ],
+     "chapter": "10 Sprachen"
+    },
+    {
+     "scene": "end",
+     "dur": 5,
+     "title": [],
+     "lines": [
+      "Rechnen, IT und CAD: QCalc."
+     ]
+    }
+   ],
+   "shorts": [
+    {
+     "name": "short-1-history",
+     "title": "Taschenrechner mit Verlauf wie eine Tabelle",
+     "segments": [
+      {
+       "scene": "hist",
+       "dur": 20,
+       "title": [
+        "Taschenrechner mit",
+        "Verlauf wie eine Tabelle"
+       ],
+       "lines": [
+        "Jedes Ergebnis im Verlauf bekommt eine Nummer.",
+        "Tippe darauf, um es in einem anderen Ausdruck zu verwenden.",
+        "Zehn Prozent dazu,",
+        "und markierte Zeilen zeigen Summe und Durchschnitt."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-2-it",
+     "title": "IT im Taschenrechner: Subnetze, Logikschaltungen",
+     "segments": [
+      {
+       "scene": "subnet",
+       "dur": 10,
+       "title": [
+        "IT im Taschenrechner",
+        "Subnetze, Logikschaltungen"
+       ],
+       "lines": [
+        "IT-Rechnungen im Taschenrechner.",
+        "Subnetze nach Hosts, mit Adressen und Tabelle."
+       ]
+      },
+      {
+       "scene": "circuit",
+       "dur": 10,
+       "title": [
+        "IT im Taschenrechner",
+        "Subnetze, Logikschaltungen"
+       ],
+       "lines": [
+        "Aus einer Formel werden Schaltung und Wahrheitstabelle.",
+        "Die Schalter prüfen den Ausgang."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-3-cad",
+     "title": "CAD-Zeichnungen messen im Taschenrechner",
+     "segments": [
+      {
+       "scene": "cad",
+       "dur": 10,
+       "title": [
+        "CAD-Zeichnungen messen",
+        "im Taschenrechner"
+       ],
+       "lines": [
+        "CAD-Zeichnungen im Taschenrechner messen.",
+        "Ein Tipp auf den Kreis: Durchmesser und Radius."
+       ],
+       "tag": "CAD: QCalc Pro"
+      },
+      {
+       "scene": "cad3d",
+       "dur": 10,
+       "title": [
+        "CAD-Zeichnungen messen",
+        "im Taschenrechner"
+       ],
+       "lines": [
+        "STEP-Modelle in 3D: Tippe auf eine Fläche für die Tiefe der Bohrung."
+       ],
+       "tag": "CAD: QCalc Pro"
+      }
+     ]
+    }
+   ],
+   "youtube_meta": {
+    "title": "QCalc: Taschenrechner mit Verlauf wie eine Tabelle (IT, CAD, Graphen, Einheiten)",
+    "description": "QCalc ist ein wissenschaftlicher Taschenrechner und Grafikrechner für Android, dessen Verlauf wie eine Tabelle funktioniert: Jedes Ergebnis bekommt eine Nummer und lässt sich als #12 in einem anderen Ausdruck weiterverwenden. Version 2.0 bringt 27 IT-Werkzeuge (Subnetze, Logikschaltungen, Zahlensysteme und mehr), das Messen von CAD-Zeichnungen und -Modellen (QCalc Pro) sowie Lineal und Winkelmesser am Bildschirm. Dazu 2D- und 3D-Graphen (3D mit QCalc Pro), Einheiten und Währungen, den Rechenweg von Integralen und 10 Sprachen. Gerechnet wird offline, ohne Werbung.",
+    "tags": [
+     "QCalc",
+     "Taschenrechner",
+     "wissenschaftlicher Taschenrechner",
+     "Grafikrechner",
+     "Rechner App",
+     "Tabelle",
+     "Subnetzrechner",
+     "Logikschaltung",
+     "Wahrheitstabelle",
+     "Zahlensysteme",
+     "CAD",
+     "Einheitenumrechner",
+     "Android"
+    ],
+    "thumb": [
+     "Verlauf wie eine Tabelle",
+     "IT · CAD · Graphen"
+    ]
+   }
+  },
+  "es": {
+   "end": [
+    "QCalc",
+    "La calculadora con historial de hoja de cálculo"
+   ],
+   "promo": [
+    {
+     "scene": "histp",
+     "dur": 6,
+     "title": [
+      "Calculadora con historial",
+      "como hoja de cálculo"
+     ],
+     "lines": [
+      "QCalc: una calculadora cuyo historial funciona como una hoja de cálculo."
+     ]
+    },
+    {
+     "scene": "subnetp",
+     "dur": 4,
+     "title": [
+      "TI: subredes y",
+      "circuitos lógicos"
+     ],
+     "lines": [
+      "Calcula subredes al instante."
+     ]
+    },
+    {
+     "scene": "circuitp",
+     "dur": 4,
+     "title": [
+      "TI: subredes y",
+      "circuitos lógicos"
+     ],
+     "lines": [
+      "Circuitos lógicos, tablas de verdad: 27 herramientas de TI."
+     ]
+    },
+    {
+     "scene": "cadp",
+     "dur": 5,
+     "title": [
+      "Mide planos y",
+      "modelos CAD"
+     ],
+     "lines": [
+      "Abre planos CAD y mide sus agujeros."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "rulerp",
+     "dur": 4,
+     "title": [
+      "Regla y transportador",
+      "en pantalla"
+     ],
+     "lines": [
+      "Mide longitudes y ángulos en pantalla."
+     ]
+    },
+    {
+     "scene": "graph3dp",
+     "dur": 5,
+     "title": [
+      "Gráficas 2D y 3D"
+     ],
+     "lines": [
+      "Gráficas en 2D y 3D, giradas con el dedo."
+     ],
+     "tag": "Gráficas 3D: QCalc Pro"
+    },
+    {
+     "scene": "unitsp",
+     "dur": 5,
+     "title": [
+      "Convierte unidades",
+      "y monedas"
+     ],
+     "lines": [
+      "Convierte unidades y monedas con solo escribir."
+     ]
+    },
+    {
+     "scene": "stepsp",
+     "dur": 5,
+     "title": [
+      "El desarrollo,",
+      "paso a paso"
+     ],
+     "lines": [
+      "Mira el desarrollo, línea a línea."
+     ]
+    },
+    {
+     "scene": "langs",
+     "dur": 4,
+     "title": [
+      "10 idiomas, modo oscuro,",
+      "sin conexión"
+     ],
+     "lines": [
+      "Diez idiomas, y funciona sin conexión."
+     ]
+    },
+    {
+     "scene": "end",
+     "dur": 4,
+     "title": [],
+     "lines": [
+      "Cálculo, TI y CAD: QCalc."
+     ]
+    }
+   ],
+   "youtube": [
+    {
+     "scene": "hist",
+     "dur": 20,
+     "title": [
+      "Calculadora con historial",
+      "como hoja de cálculo"
+     ],
+     "lines": [
+      "QCalc es una calculadora cuyo historial funciona como una hoja de cálculo.",
+      "Cada resultado recibe un número; tócalo para usarlo en otra expresión.",
+      "Suma un diez por ciento a un resultado anterior, tal como lo escribes.",
+      "Selecciona líneas para ver su suma y su media."
+     ],
+     "chapter": "Historial como hoja de cálculo"
+    },
+    {
+     "scene": "subnet",
+     "dur": 12,
+     "title": [
+      "TI: subredes y",
+      "circuitos lógicos"
+     ],
+     "lines": [
+      "QCalc tiene 27 herramientas de TI.",
+      "Divide una red en subredes según los hosts que necesitas, con las direcciones en una tabla."
+     ],
+     "chapter": "Herramientas de TI"
+    },
+    {
+     "scene": "circuit",
+     "dur": 12,
+     "title": [
+      "TI: subredes y",
+      "circuitos lógicos"
+     ],
+     "lines": [
+      "Escribe una fórmula y obtén su circuito lógico y su tabla de verdad.",
+      "Toca los interruptores para comprobar la salida."
+     ]
+    },
+    {
+     "scene": "numrep",
+     "dur": 10,
+     "title": [
+      "TI: subredes y",
+      "circuitos lógicos"
+     ],
+     "lines": [
+      "La conversión de bases admite decimales:",
+      "0,1 es periódico en binario."
+     ]
+    },
+    {
+     "scene": "cad",
+     "dur": 12,
+     "title": [
+      "Mide planos y",
+      "modelos CAD"
+     ],
+     "lines": [
+      "Abre planos y modelos DXF, STEP y STL, y mídelos.",
+      "Toca un círculo para ver su diámetro, radio y circunferencia."
+     ],
+     "chapter": "CAD",
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "cad3d",
+     "dur": 10,
+     "title": [
+      "Mide planos y",
+      "modelos CAD"
+     ],
+     "lines": [
+      "Los modelos STEP se abren en 3D: toca una cara para ver el diámetro y la profundidad del agujero."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "ruler",
+     "dur": 10,
+     "title": [
+      "Regla y transportador",
+      "en pantalla"
+     ],
+     "lines": [
+      "Ajústala una vez con una moneda y mide longitudes con la regla",
+      "y ángulos con el transportador."
+     ],
+     "chapter": "Regla y transportador"
+    },
+    {
+     "scene": "graph2d",
+     "dur": 10,
+     "title": [
+      "Gráficas 2D y 3D"
+     ],
+     "lines": [
+      "Áreas, ceros y tangentes en la gráfica.",
+      "El área bajo √x de 0 a 2 es (4/3)√2."
+     ],
+     "chapter": "Gráficas 2D y 3D"
+    },
+    {
+     "scene": "graph3d",
+     "dur": 11,
+     "title": [
+      "Gráficas 2D y 3D"
+     ],
+     "lines": [
+      "Gira las gráficas 3D con el dedo para verlas desde cualquier lado."
+     ],
+     "tag": "Gráficas 3D: QCalc Pro"
+    },
+    {
+     "scene": "units",
+     "dur": 14,
+     "title": [
+      "Convierte unidades",
+      "y monedas"
+     ],
+     "lines": [
+      "Escribe unidades y monedas como las dices:",
+      "60 mph a km/h, Fahrenheit a Celsius, terabytes a gibibytes",
+      "y dólares a euros."
+     ],
+     "chapter": "Unidades y monedas"
+    },
+    {
+     "scene": "steps",
+     "dur": 12,
+     "title": [
+      "El desarrollo,",
+      "paso a paso"
+     ],
+     "lines": [
+      "Las integrales vienen con su desarrollo:",
+      "sigue la integración por partes línea a línea."
+     ],
+     "chapter": "El desarrollo"
+    },
+    {
+     "scene": "langs",
+     "dur": 8,
+     "title": [
+      "10 idiomas, modo oscuro,",
+      "sin conexión"
+     ],
+     "lines": [
+      "Diez idiomas y modo oscuro.",
+      "Los cálculos funcionan sin conexión."
+     ],
+     "chapter": "10 idiomas"
+    },
+    {
+     "scene": "end",
+     "dur": 5,
+     "title": [],
+     "lines": [
+      "Cálculo, TI y CAD: QCalc."
+     ]
+    }
+   ],
+   "shorts": [
+    {
+     "name": "short-1-history",
+     "title": "Calculadora con historial como hoja de cálculo",
+     "segments": [
+      {
+       "scene": "hist",
+       "dur": 20,
+       "title": [
+        "Calculadora con historial",
+        "como hoja de cálculo"
+       ],
+       "lines": [
+        "Cada resultado del historial recibe un número.",
+        "Tócalo para usarlo en otra expresión.",
+        "Súmale un diez por ciento,",
+        "y selecciona líneas para la suma y la media."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-2-it",
+     "title": "TI en una calculadora: subredes y circuitos lógicos",
+     "segments": [
+      {
+       "scene": "subnet",
+       "dur": 10,
+       "title": [
+        "TI en una calculadora",
+        "subredes y circuitos lógicos"
+       ],
+       "lines": [
+        "Cálculos de TI en una calculadora.",
+        "Subredes según los hosts, con direcciones y tabla."
+       ]
+      },
+      {
+       "scene": "circuit",
+       "dur": 10,
+       "title": [
+        "TI en una calculadora",
+        "subredes y circuitos lógicos"
+       ],
+       "lines": [
+        "Una fórmula se vuelve circuito lógico y tabla de verdad.",
+        "Los interruptores comprueban la salida."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-3-cad",
+     "title": "Mide planos CAD en una calculadora",
+     "segments": [
+      {
+       "scene": "cad",
+       "dur": 10,
+       "title": [
+        "Mide planos CAD",
+        "en una calculadora"
+       ],
+       "lines": [
+        "Mide planos CAD en una calculadora.",
+        "Toca un círculo: diámetro y radio."
+       ],
+       "tag": "CAD: QCalc Pro"
+      },
+      {
+       "scene": "cad3d",
+       "dur": 10,
+       "title": [
+        "Mide planos CAD",
+        "en una calculadora"
+       ],
+       "lines": [
+        "Modelos STEP en 3D: toca una cara para ver la profundidad del agujero."
+       ],
+       "tag": "CAD: QCalc Pro"
+      }
+     ]
+    }
+   ],
+   "youtube_meta": {
+    "title": "QCalc: calculadora con historial como hoja de cálculo (TI, CAD, gráficas, unidades)",
+    "description": "QCalc es una calculadora científica y gráfica para Android cuyo historial funciona como una hoja de cálculo: cada resultado recibe un número y puedes reutilizarlo como #12 en otra expresión. La versión 2.0 añade 27 herramientas de TI (subredes, circuitos lógicos, conversión de bases y más), la medición de planos y modelos CAD (QCalc Pro) y una regla y un transportador en pantalla. Además, gráficas 2D y 3D (3D con QCalc Pro), unidades y monedas, el desarrollo de integrales y 10 idiomas. Los cálculos funcionan sin conexión y sin anuncios.",
+    "tags": [
+     "QCalc",
+     "calculadora",
+     "calculadora científica",
+     "calculadora gráfica",
+     "app calculadora",
+     "hoja de cálculo",
+     "calculadora de subredes",
+     "circuito lógico",
+     "tabla de verdad",
+     "conversión de bases",
+     "CAD",
+     "conversor de unidades",
+     "Android"
+    ],
+    "thumb": [
+     "Historial como hoja de cálculo",
+     "TI · CAD · gráficas"
+    ]
+   }
+  },
+  "fr": {
+   "end": [
+    "QCalc",
+    "La calculatrice à l’historique tableur"
+   ],
+   "promo": [
+    {
+     "scene": "histp",
+     "dur": 6,
+     "title": [
+      "Calculatrice à l’historique",
+      "comme un tableur"
+     ],
+     "lines": [
+      "QCalc : une calculatrice dont l’historique fonctionne comme un tableur."
+     ]
+    },
+    {
+     "scene": "subnetp",
+     "dur": 4,
+     "title": [
+      "Info : sous-réseaux,",
+      "circuits logiques"
+     ],
+     "lines": [
+      "Calculez des sous-réseaux en un instant."
+     ]
+    },
+    {
+     "scene": "circuitp",
+     "dur": 4,
+     "title": [
+      "Info : sous-réseaux,",
+      "circuits logiques"
+     ],
+     "lines": [
+      "Circuits logiques, tables de vérité : 27 outils informatiques."
+     ]
+    },
+    {
+     "scene": "cadp",
+     "dur": 5,
+     "title": [
+      "Mesurez plans",
+      "et modèles CAO"
+     ],
+     "lines": [
+      "Ouvrez un plan CAO et mesurez ses perçages."
+     ],
+     "tag": "CAO : QCalc Pro"
+    },
+    {
+     "scene": "rulerp",
+     "dur": 4,
+     "title": [
+      "Règle et rapporteur",
+      "à l’écran"
+     ],
+     "lines": [
+      "Mesurez longueurs et angles à l’écran."
+     ]
+    },
+    {
+     "scene": "graph3dp",
+     "dur": 5,
+     "title": [
+      "Graphiques 2D et 3D"
+     ],
+     "lines": [
+      "Des graphiques 2D et 3D, tournés du doigt."
+     ],
+     "tag": "Graphiques 3D : QCalc Pro"
+    },
+    {
+     "scene": "unitsp",
+     "dur": 5,
+     "title": [
+      "Convertissez unités",
+      "et devises"
+     ],
+     "lines": [
+      "Convertissez unités et devises en les tapant."
+     ]
+    },
+    {
+     "scene": "stepsp",
+     "dur": 5,
+     "title": [
+      "Le calcul",
+      "étape par étape"
+     ],
+     "lines": [
+      "Suivez le calcul, ligne par ligne."
+     ]
+    },
+    {
+     "scene": "langs",
+     "dur": 4,
+     "title": [
+      "10 langues, mode sombre,",
+      "hors ligne"
+     ],
+     "lines": [
+      "Dix langues, et tout fonctionne hors ligne."
+     ]
+    },
+    {
+     "scene": "end",
+     "dur": 4,
+     "title": [],
+     "lines": [
+      "Calcul, informatique et CAO : QCalc."
+     ]
+    }
+   ],
+   "youtube": [
+    {
+     "scene": "hist",
+     "dur": 20,
+     "title": [
+      "Calculatrice à l’historique",
+      "comme un tableur"
+     ],
+     "lines": [
+      "QCalc est une calculatrice dont l’historique fonctionne comme un tableur.",
+      "Chaque résultat reçoit un numéro ; touchez-le pour le réutiliser dans une autre expression.",
+      "Ajoutez dix pour cent à un résultat précédent, comme vous l’écrivez.",
+      "Sélectionnez des lignes pour voir leur somme et leur moyenne."
+     ],
+     "chapter": "Historique comme un tableur"
+    },
+    {
+     "scene": "subnet",
+     "dur": 12,
+     "title": [
+      "Info : sous-réseaux,",
+      "circuits logiques"
+     ],
+     "lines": [
+      "QCalc propose 27 outils informatiques.",
+      "Découpez un réseau en sous-réseaux selon les hôtes nécessaires, avec les adresses dans un tableau."
+     ],
+     "chapter": "Outils informatiques"
+    },
+    {
+     "scene": "circuit",
+     "dur": 12,
+     "title": [
+      "Info : sous-réseaux,",
+      "circuits logiques"
+     ],
+     "lines": [
+      "Tapez une formule : son circuit logique et sa table de vérité.",
+      "Touchez les interrupteurs pour vérifier la sortie."
+     ]
+    },
+    {
+     "scene": "numrep",
+     "dur": 10,
+     "title": [
+      "Info : sous-réseaux,",
+      "circuits logiques"
+     ],
+     "lines": [
+      "La conversion de bases accepte les décimales :",
+      "0,1 est périodique en binaire."
+     ]
+    },
+    {
+     "scene": "cad",
+     "dur": 12,
+     "title": [
+      "Mesurez plans",
+      "et modèles CAO"
+     ],
+     "lines": [
+      "Ouvrez des plans et modèles DXF, STEP et STL, et mesurez-les.",
+      "Touchez un cercle : diamètre, rayon et circonférence."
+     ],
+     "chapter": "CAO",
+     "tag": "CAO : QCalc Pro"
+    },
+    {
+     "scene": "cad3d",
+     "dur": 10,
+     "title": [
+      "Mesurez plans",
+      "et modèles CAO"
+     ],
+     "lines": [
+      "Les modèles STEP s’ouvrent en 3D : touchez une face pour le diamètre et la profondeur du perçage."
+     ],
+     "tag": "CAO : QCalc Pro"
+    },
+    {
+     "scene": "ruler",
+     "dur": 10,
+     "title": [
+      "Règle et rapporteur",
+      "à l’écran"
+     ],
+     "lines": [
+      "Réglez-la une fois avec une pièce, puis mesurez les longueurs à la règle",
+      "et les angles au rapporteur."
+     ],
+     "chapter": "Règle et rapporteur"
+    },
+    {
+     "scene": "graph2d",
+     "dur": 10,
+     "title": [
+      "Graphiques 2D et 3D"
+     ],
+     "lines": [
+      "Aires, zéros et tangentes sur le graphique.",
+      "L’aire sous √x de 0 à 2 vaut (4/3)√2."
+     ],
+     "chapter": "Graphiques 2D et 3D"
+    },
+    {
+     "scene": "graph3d",
+     "dur": 11,
+     "title": [
+      "Graphiques 2D et 3D"
+     ],
+     "lines": [
+      "Tournez les graphiques 3D du doigt pour les voir sous tous les angles."
+     ],
+     "tag": "Graphiques 3D : QCalc Pro"
+    },
+    {
+     "scene": "units",
+     "dur": 14,
+     "title": [
+      "Convertissez unités",
+      "et devises"
+     ],
+     "lines": [
+      "Tapez unités et devises comme vous les dites :",
+      "60 mph en km/h, Fahrenheit en Celsius, téraoctets en gibioctets",
+      "et dollars en euros."
+     ],
+     "chapter": "Unités et devises"
+    },
+    {
+     "scene": "steps",
+     "dur": 12,
+     "title": [
+      "Le calcul",
+      "étape par étape"
+     ],
+     "lines": [
+      "Les intégrales sont livrées avec leur calcul :",
+      "suivez l’intégration par parties ligne par ligne."
+     ],
+     "chapter": "Calcul étape par étape"
+    },
+    {
+     "scene": "langs",
+     "dur": 8,
+     "title": [
+      "10 langues, mode sombre,",
+      "hors ligne"
+     ],
+     "lines": [
+      "Dix langues et un mode sombre.",
+      "Les calculs fonctionnent hors ligne."
+     ],
+     "chapter": "10 langues"
+    },
+    {
+     "scene": "end",
+     "dur": 5,
+     "title": [],
+     "lines": [
+      "Calcul, informatique et CAO : QCalc."
+     ]
+    }
+   ],
+   "shorts": [
+    {
+     "name": "short-1-history",
+     "title": "Calculatrice à l’historique comme un tableur",
+     "segments": [
+      {
+       "scene": "hist",
+       "dur": 20,
+       "title": [
+        "Calculatrice à l’historique",
+        "comme un tableur"
+       ],
+       "lines": [
+        "Chaque résultat de l’historique reçoit un numéro.",
+        "Touchez-le pour le réutiliser dans une autre expression.",
+        "Ajoutez-y dix pour cent,",
+        "et sélectionnez des lignes pour la somme et la moyenne."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-2-it",
+     "title": "L’informatique en calculatrice : sous-réseaux, circuits logiques",
+     "segments": [
+      {
+       "scene": "subnet",
+       "dur": 10,
+       "title": [
+        "L’informatique en calculatrice",
+        "sous-réseaux, circuits logiques"
+       ],
+       "lines": [
+        "L’informatique dans une calculatrice.",
+        "Des sous-réseaux selon les hôtes, avec adresses et tableau."
+       ]
+      },
+      {
+       "scene": "circuit",
+       "dur": 10,
+       "title": [
+        "L’informatique en calculatrice",
+        "sous-réseaux, circuits logiques"
+       ],
+       "lines": [
+        "Une formule devient circuit logique et table de vérité.",
+        "Les interrupteurs vérifient la sortie."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-3-cad",
+     "title": "Mesurez des plans CAO dans une calculatrice",
+     "segments": [
+      {
+       "scene": "cad",
+       "dur": 10,
+       "title": [
+        "Mesurez des plans CAO",
+        "dans une calculatrice"
+       ],
+       "lines": [
+        "Mesurez des plans CAO dans une calculatrice.",
+        "Touchez un cercle : diamètre et rayon."
+       ],
+       "tag": "CAO : QCalc Pro"
+      },
+      {
+       "scene": "cad3d",
+       "dur": 10,
+       "title": [
+        "Mesurez des plans CAO",
+        "dans une calculatrice"
+       ],
+       "lines": [
+        "Modèles STEP en 3D : touchez une face pour la profondeur du perçage."
+       ],
+       "tag": "CAO : QCalc Pro"
+      }
+     ]
+    }
+   ],
+   "youtube_meta": {
+    "title": "QCalc : calculatrice à l’historique comme un tableur (informatique, CAO, graphiques, unités)",
+    "description": "QCalc est une calculatrice scientifique et graphique pour Android dont l’historique fonctionne comme un tableur : chaque résultat reçoit un numéro, réutilisable sous la forme #12 dans une autre expression. La version 2.0 ajoute 27 outils informatiques (sous-réseaux, circuits logiques, conversion de bases et plus), la mesure de plans et modèles CAO (QCalc Pro) ainsi qu’une règle et un rapporteur à l’écran. Et aussi : graphiques 2D et 3D (3D avec QCalc Pro), unités et devises, le calcul des intégrales étape par étape et 10 langues. Les calculs fonctionnent hors ligne, sans publicité.",
+    "tags": [
+     "QCalc",
+     "calculatrice",
+     "calculatrice scientifique",
+     "calculatrice graphique",
+     "application calculatrice",
+     "tableur",
+     "calcul de sous-réseaux",
+     "circuit logique",
+     "table de vérité",
+     "conversion de bases",
+     "CAO",
+     "convertisseur d’unités",
+     "Android"
+    ],
+    "thumb": [
+     "Historique comme un tableur",
+     "Info · CAO · graphiques"
+    ]
+   }
+  },
+  "ko": {
+   "end": [
+    "QCalc",
+    "기록이 스프레드시트처럼 쓰이는 계산기"
+   ],
+   "promo": [
+    {
+     "scene": "histp",
+     "dur": 6,
+     "title": [
+      "기록이 스프레드시트처럼",
+      "쓰이는 계산기"
+     ],
+     "lines": [
+      "QCalc는 기록이 스프레드시트처럼 쓰이는 계산기입니다."
+     ]
+    },
+    {
+     "scene": "subnetp",
+     "dur": 4,
+     "title": [
+      "IT 계산:",
+      "서브넷·논리 회로"
+     ],
+     "lines": [
+      "서브넷도 바로 계산."
+     ]
+    },
+    {
+     "scene": "circuitp",
+     "dur": 4,
+     "title": [
+      "IT 계산:",
+      "서브넷·논리 회로"
+     ],
+     "lines": [
+      "논리 회로와 진리표 등 IT 도구가 27개."
+     ]
+    },
+    {
+     "scene": "cadp",
+     "dur": 5,
+     "title": [
+      "CAD 도면과",
+      "모델을 측정"
+     ],
+     "lines": [
+      "CAD 도면을 열어 구멍 지름도 측정."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "rulerp",
+     "dur": 4,
+     "title": [
+      "화면의 자와 각도기"
+     ],
+     "lines": [
+      "화면의 자와 각도기로 길이와 각도."
+     ]
+    },
+    {
+     "scene": "graph3dp",
+     "dur": 5,
+     "title": [
+      "2D·3D 그래프"
+     ],
+     "lines": [
+      "2D·3D 그래프, 3D는 손가락으로 돌려 봅니다."
+     ],
+     "tag": "3D 그래프: QCalc Pro"
+    },
+    {
+     "scene": "unitsp",
+     "dur": 5,
+     "title": [
+      "단위와 통화를",
+      "그대로 환산"
+     ],
+     "lines": [
+      "단위도 통화도 식으로 쓰면 환산."
+     ]
+    },
+    {
+     "scene": "stepsp",
+     "dur": 5,
+     "title": [
+      "풀이 과정을",
+      "한 줄씩"
+     ],
+     "lines": [
+      "풀이 과정을 한 줄씩 볼 수 있습니다."
+     ]
+    },
+    {
+     "scene": "langs",
+     "dur": 4,
+     "title": [
+      "10개 언어·다크 모드·",
+      "오프라인"
+     ],
+     "lines": [
+      "10개 언어, 인터넷 없이 사용."
+     ]
+    },
+    {
+     "scene": "end",
+     "dur": 4,
+     "title": [],
+     "lines": [
+      "계산도 IT도 CAD도 QCalc로."
+     ]
+    }
+   ],
+   "youtube": [
+    {
+     "scene": "hist",
+     "dur": 20,
+     "title": [
+      "기록이 스프레드시트처럼",
+      "쓰이는 계산기"
+     ],
+     "lines": [
+      "QCalc는 기록이 스프레드시트처럼 쓰이는 계산기입니다.",
+      "답마다 번호가 붙고, 번호를 탭하면 식에 들어갑니다.",
+      "이전 답에 10%를 더하는 것도 그대로 씁니다.",
+      "줄을 고르면 합계와 평균이 바로 나옵니다."
+     ],
+     "chapter": "스프레드시트 같은 기록"
+    },
+    {
+     "scene": "subnet",
+     "dur": 12,
+     "title": [
+      "IT 계산:",
+      "서브넷·논리 회로"
+     ],
+     "lines": [
+      "IT 계산 도구가 27개 있습니다.",
+      "필요한 호스트 수로 서브넷을 나누고, 주소를 표로 보여 줍니다."
+     ],
+     "chapter": "IT 도구"
+    },
+    {
+     "scene": "circuit",
+     "dur": 12,
+     "title": [
+      "IT 계산:",
+      "서브넷·논리 회로"
+     ],
+     "lines": [
+      "식을 넣으면 논리 회로와 진리표.",
+      "스위치를 탭하면 출력이 바뀝니다."
+     ]
+    },
+    {
+     "scene": "numrep",
+     "dur": 10,
+     "title": [
+      "IT 계산:",
+      "서브넷·논리 회로"
+     ],
+     "lines": [
+      "진법 변환은 소수도 됩니다.",
+      "0.1은 2진수에서 순환소수가 됩니다."
+     ]
+    },
+    {
+     "scene": "cad",
+     "dur": 12,
+     "title": [
+      "CAD 도면과",
+      "모델을 측정"
+     ],
+     "lines": [
+      "DXF·STEP·STL 도면과 모델을 열어 측정합니다.",
+      "원을 탭하면 지름·반지름·원주."
+     ],
+     "chapter": "CAD",
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "cad3d",
+     "dur": 10,
+     "title": [
+      "CAD 도면과",
+      "모델을 측정"
+     ],
+     "lines": [
+      "STEP 모델은 3D로. 면을 탭하면 구멍의 지름과 깊이도."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "ruler",
+     "dur": 10,
+     "title": [
+      "화면의 자와 각도기"
+     ],
+     "lines": [
+      "동전으로 한 번 맞추면, 자로 길이를,",
+      "각도기로 각도를 잴 수 있습니다."
+     ],
+     "chapter": "자와 각도기"
+    },
+    {
+     "scene": "graph2d",
+     "dur": 10,
+     "title": [
+      "2D·3D 그래프"
+     ],
+     "lines": [
+      "그래프의 넓이와 근, 접선도.",
+      "√x의 0부터 2까지 넓이는 (4/3)√2."
+     ],
+     "chapter": "2D·3D 그래프"
+    },
+    {
+     "scene": "graph3d",
+     "dur": 11,
+     "title": [
+      "2D·3D 그래프"
+     ],
+     "lines": [
+      "3D 그래프는 손가락으로 돌려 어느 쪽에서나 볼 수 있습니다."
+     ],
+     "tag": "3D 그래프: QCalc Pro"
+    },
+    {
+     "scene": "units",
+     "dur": 14,
+     "title": [
+      "단위와 통화를",
+      "그대로 환산"
+     ],
+     "lines": [
+      "단위도 통화도 그대로 식에 씁니다.",
+      "60 mph to km/h처럼, 화씨에서 섭씨, 테라바이트에서 기비바이트,",
+      "달러에서 원으로도."
+     ],
+     "chapter": "단위와 통화"
+    },
+    {
+     "scene": "steps",
+     "dur": 12,
+     "title": [
+      "풀이 과정을",
+      "한 줄씩"
+     ],
+     "lines": [
+      "적분의 답에는 풀이 과정.",
+      "부분 적분의 순서를 한 줄씩 확인할 수 있습니다."
+     ],
+     "chapter": "풀이 과정"
+    },
+    {
+     "scene": "langs",
+     "dur": 8,
+     "title": [
+      "10개 언어·다크 모드·",
+      "오프라인"
+     ],
+     "lines": [
+      "10개 언어와 다크 모드.",
+      "계산은 인터넷 없이 할 수 있습니다."
+     ],
+     "chapter": "10개 언어"
+    },
+    {
+     "scene": "end",
+     "dur": 5,
+     "title": [],
+     "lines": [
+      "계산도 IT도 CAD도 QCalc로."
+     ]
+    }
+   ],
+   "shorts": [
+    {
+     "name": "short-1-history",
+     "title": "기록이 스프레드시트처럼 쓰이는 계산기",
+     "segments": [
+      {
+       "scene": "hist",
+       "dur": 20,
+       "title": [
+        "기록이 스프레드시트처럼",
+        "쓰이는 계산기"
+       ],
+       "lines": [
+        "계산기 기록에 번호가 붙습니다.",
+        "번호를 탭해 이전 답을 식에 씁니다.",
+        "10%를 더하고,",
+        "줄을 고르면 합계와 평균."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-2-it",
+     "title": "계산기로 IT 계산: 서브넷·논리 회로",
+     "segments": [
+      {
+       "scene": "subnet",
+       "dur": 10,
+       "title": [
+        "계산기로 IT 계산",
+        "서브넷·논리 회로"
+       ],
+       "lines": [
+        "계산기로 IT 계산.",
+        "호스트 수로 서브넷, 주소와 표까지."
+       ]
+      },
+      {
+       "scene": "circuit",
+       "dur": 10,
+       "title": [
+        "계산기로 IT 계산",
+        "서브넷·논리 회로"
+       ],
+       "lines": [
+        "식이 논리 회로와 진리표로.",
+        "스위치로 출력을 확인합니다."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-3-cad",
+     "title": "계산기로 CAD 도면과 모델을 측정",
+     "segments": [
+      {
+       "scene": "cad",
+       "dur": 10,
+       "title": [
+        "계산기로 CAD",
+        "도면과 모델을 측정"
+       ],
+       "lines": [
+        "계산기로 CAD 도면 측정.",
+        "원을 탭하면 지름과 반지름."
+       ],
+       "tag": "CAD: QCalc Pro"
+      },
+      {
+       "scene": "cad3d",
+       "dur": 10,
+       "title": [
+        "계산기로 CAD",
+        "도면과 모델을 측정"
+       ],
+       "lines": [
+        "STEP 모델은 3D로, 구멍 깊이도."
+       ],
+       "tag": "CAD: QCalc Pro"
+      }
+     ]
+    }
+   ],
+   "youtube_meta": {
+    "title": "QCalc: 기록이 스프레드시트처럼 쓰이는 계산기 (IT 계산·CAD·그래프·단위 환산)",
+    "description": "QCalc는 기록이 스프레드시트처럼 쓰이는 Android 공학용·그래프 계산기입니다. 답마다 번호가 붙어 #12처럼 이전 답을 식에 쓸 수 있습니다. 2.0에서는 서브넷·논리 회로·진법 변환 등 IT 도구 27개, CAD 도면과 모델 측정(QCalc Pro), 화면의 자와 각도기가 추가되었습니다. 2D·3D 그래프(3D는 QCalc Pro), 단위와 통화 환산, 적분의 풀이 과정, 10개 언어도 지원합니다. 계산은 인터넷 없이 할 수 있고 광고가 없습니다.",
+    "tags": [
+     "QCalc",
+     "계산기",
+     "공학용 계산기",
+     "그래프 계산기",
+     "계산기 앱",
+     "스프레드시트",
+     "서브넷 계산",
+     "논리 회로",
+     "진리표",
+     "진법 변환",
+     "CAD",
+     "단위 환산",
+     "Android"
+    ],
+    "thumb": [
+     "기록이 스프레드시트처럼",
+     "IT · CAD · 그래프"
+    ]
+   }
+  },
+  "zh-TW": {
+   "end": [
+    "QCalc",
+    "歷史紀錄就像試算表的計算機"
+   ],
+   "promo": [
+    {
+     "scene": "histp",
+     "dur": 6,
+     "title": [
+      "歷史紀錄就像試算表的",
+      "計算機"
+     ],
+     "lines": [
+      "QCalc 是歷史紀錄就像試算表的計算機。"
+     ]
+    },
+    {
+     "scene": "subnetp",
+     "dur": 4,
+     "title": [
+      "IT 計算：",
+      "子網路、邏輯電路"
+     ],
+     "lines": [
+      "子網路也能馬上算。"
+     ]
+    },
+    {
+     "scene": "circuitp",
+     "dur": 4,
+     "title": [
+      "IT 計算：",
+      "子網路、邏輯電路"
+     ],
+     "lines": [
+      "邏輯電路、真值表等 27 個 IT 工具。"
+     ]
+    },
+    {
+     "scene": "cadp",
+     "dur": 5,
+     "title": [
+      "測量 CAD",
+      "圖面與模型"
+     ],
+     "lines": [
+      "開啟 CAD 圖面，量孔徑。"
+     ],
+     "tag": "CAD：QCalc Pro"
+    },
+    {
+     "scene": "rulerp",
+     "dur": 4,
+     "title": [
+      "螢幕上的尺與量角器"
+     ],
+     "lines": [
+      "用螢幕上的尺與量角器量長度和角度。"
+     ]
+    },
+    {
+     "scene": "graph3dp",
+     "dur": 5,
+     "title": [
+      "2D 與 3D 圖形"
+     ],
+     "lines": [
+      "2D 與 3D 圖形，3D 用手指轉。"
+     ],
+     "tag": "3D 圖形：QCalc Pro"
+    },
+    {
+     "scene": "unitsp",
+     "dur": 5,
+     "title": [
+      "單位與貨幣",
+      "直接換算"
+     ],
+     "lines": [
+      "單位、貨幣寫成算式就能換算。"
+     ]
+    },
+    {
+     "scene": "stepsp",
+     "dur": 5,
+     "title": [
+      "一步一步",
+      "看懂解法"
+     ],
+     "lines": [
+      "一行一行看懂解法。"
+     ]
+    },
+    {
+     "scene": "langs",
+     "dur": 4,
+     "title": [
+      "10 種語言、深色模式、",
+      "離線"
+     ],
+     "lines": [
+      "10 種語言，不需網路。"
+     ]
+    },
+    {
+     "scene": "end",
+     "dur": 4,
+     "title": [],
+     "lines": [
+      "計算、IT、CAD，都用 QCalc。"
+     ]
+    }
+   ],
+   "youtube": [
+    {
+     "scene": "hist",
+     "dur": 20,
+     "title": [
+      "歷史紀錄就像試算表的",
+      "計算機"
+     ],
+     "lines": [
+      "QCalc 是歷史紀錄就像試算表的計算機。",
+      "每個答案都有編號，點一下就能放進算式。",
+      "在前一個答案加上 10%，照著寫就好。",
+      "選取幾行，馬上看到總和與平均。"
+     ],
+     "chapter": "像試算表的歷史紀錄"
+    },
+    {
+     "scene": "subnet",
+     "dur": 12,
+     "title": [
+      "IT 計算：",
+      "子網路、邏輯電路"
+     ],
+     "lines": [
+      "IT 計算工具共有 27 個。",
+      "依需要的主機數切分子網路，位址用表格列出。"
+     ],
+     "chapter": "IT 工具"
+    },
+    {
+     "scene": "circuit",
+     "dur": 12,
+     "title": [
+      "IT 計算：",
+      "子網路、邏輯電路"
+     ],
+     "lines": [
+      "輸入算式，就有邏輯電路與真值表。",
+      "點開關就能確認輸出。"
+     ]
+    },
+    {
+     "scene": "numrep",
+     "dur": 10,
+     "title": [
+      "IT 計算：",
+      "子網路、邏輯電路"
+     ],
+     "lines": [
+      "進位轉換也支援小數。",
+      "0.1 在二進位是循環小數。"
+     ]
+    },
+    {
+     "scene": "cad",
+     "dur": 12,
+     "title": [
+      "測量 CAD",
+      "圖面與模型"
+     ],
+     "lines": [
+      "開啟 DXF、STEP、STL 的圖面與模型來測量。",
+      "點一下圓，就有直徑、半徑、圓周。"
+     ],
+     "chapter": "CAD",
+     "tag": "CAD：QCalc Pro"
+    },
+    {
+     "scene": "cad3d",
+     "dur": 10,
+     "title": [
+      "測量 CAD",
+      "圖面與模型"
+     ],
+     "lines": [
+      "STEP 模型以 3D 開啟，點一下面，就有孔徑與深度。"
+     ],
+     "tag": "CAD：QCalc Pro"
+    },
+    {
+     "scene": "ruler",
+     "dur": 10,
+     "title": [
+      "螢幕上的尺與量角器"
+     ],
+     "lines": [
+      "用硬幣校正一次，就能用尺量長度，",
+      "用量角器量角度。"
+     ],
+     "chapter": "尺與量角器"
+    },
+    {
+     "scene": "graph2d",
+     "dur": 10,
+     "title": [
+      "2D 與 3D 圖形"
+     ],
+     "lines": [
+      "圖形的面積、零點與切線。",
+      "√x 從 0 到 2 的面積是 (4/3)√2。"
+     ],
+     "chapter": "2D 與 3D 圖形"
+    },
+    {
+     "scene": "graph3d",
+     "dur": 11,
+     "title": [
+      "2D 與 3D 圖形"
+     ],
+     "lines": [
+      "3D 圖形用手指轉，從任何角度看。"
+     ],
+     "tag": "3D 圖形：QCalc Pro"
+    },
+    {
+     "scene": "units",
+     "dur": 14,
+     "title": [
+      "單位與貨幣",
+      "直接換算"
+     ],
+     "lines": [
+      "單位與貨幣直接寫成算式：",
+      "60 mph to km/h、華氏換攝氏、TB 換 GiB，",
+      "還有美元換新台幣。"
+     ],
+     "chapter": "單位與貨幣"
+    },
+    {
+     "scene": "steps",
+     "dur": 12,
+     "title": [
+      "一步一步",
+      "看懂解法"
+     ],
+     "lines": [
+      "積分的答案附有解法。",
+      "分部積分一行一行確認。"
+     ],
+     "chapter": "解法"
+    },
+    {
+     "scene": "langs",
+     "dur": 8,
+     "title": [
+      "10 種語言、深色模式、",
+      "離線"
+     ],
+     "lines": [
+      "10 種語言與深色模式。",
+      "計算不需要網路。"
+     ],
+     "chapter": "10 種語言"
+    },
+    {
+     "scene": "end",
+     "dur": 5,
+     "title": [],
+     "lines": [
+      "計算、IT、CAD，都用 QCalc。"
+     ]
+    }
+   ],
+   "shorts": [
+    {
+     "name": "short-1-history",
+     "title": "歷史紀錄就像試算表的計算機",
+     "segments": [
+      {
+       "scene": "hist",
+       "dur": 20,
+       "title": [
+        "歷史紀錄就像試算表的",
+        "計算機"
+       ],
+       "lines": [
+        "計算機的歷史紀錄都有編號。",
+        "點一下編號，就能在算式中再用。",
+        "加上 10%，",
+        "選取幾行就有總和與平均。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-2-it",
+     "title": "用計算機做 IT 計算：子網路、邏輯電路",
+     "segments": [
+      {
+       "scene": "subnet",
+       "dur": 10,
+       "title": [
+        "用計算機做 IT 計算",
+        "子網路、邏輯電路"
+       ],
+       "lines": [
+        "用計算機做 IT 計算。",
+        "依主機數切分子網路，附位址與表格。"
+       ]
+      },
+      {
+       "scene": "circuit",
+       "dur": 10,
+       "title": [
+        "用計算機做 IT 計算",
+        "子網路、邏輯電路"
+       ],
+       "lines": [
+        "算式變成邏輯電路與真值表。",
+        "用開關確認輸出。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-3-cad",
+     "title": "用計算機測量CAD 圖面與模型",
+     "segments": [
+      {
+       "scene": "cad",
+       "dur": 10,
+       "title": [
+        "用計算機測量",
+        "CAD 圖面與模型"
+       ],
+       "lines": [
+        "用計算機測量 CAD 圖面。",
+        "點一下圓：直徑與半徑。"
+       ],
+       "tag": "CAD：QCalc Pro"
+      },
+      {
+       "scene": "cad3d",
+       "dur": 10,
+       "title": [
+        "用計算機測量",
+        "CAD 圖面與模型"
+       ],
+       "lines": [
+        "STEP 模型以 3D 顯示，連孔深都能量。"
+       ],
+       "tag": "CAD：QCalc Pro"
+      }
+     ]
+    }
+   ],
+   "youtube_meta": {
+    "title": "QCalc：歷史紀錄就像試算表的計算機（IT 計算、CAD、圖形、單位換算）",
+    "description": "QCalc 是一款歷史紀錄就像試算表的 Android 工程計算機與繪圖計算機。每個答案都有編號，可以用 #12 在其他算式中再次使用。2.0 加入子網路、邏輯電路、進位轉換等 27 個 IT 工具，CAD 圖面與模型的測量（QCalc Pro），以及螢幕上的尺與量角器。另有 2D 與 3D 圖形（3D 為 QCalc Pro）、單位與貨幣換算、積分的解法與 10 種語言。計算不需要網路，也沒有廣告。",
+    "tags": [
+     "QCalc",
+     "計算機",
+     "工程計算機",
+     "繪圖計算機",
+     "計算機 App",
+     "試算表",
+     "子網路計算",
+     "邏輯電路",
+     "真值表",
+     "進位轉換",
+     "CAD",
+     "單位換算",
+     "Android"
+    ],
+    "thumb": [
+     "歷史紀錄就像試算表",
+     "IT、CAD、圖形"
+    ]
+   }
+  },
+  "it": {
+   "end": [
+    "QCalc",
+    "Calcolatrice con cronologia come foglio di calcolo"
+   ],
+   "promo": [
+    {
+     "scene": "histp",
+     "dur": 6,
+     "title": [
+      "Calcolatrice con cronologia",
+      "come un foglio di calcolo"
+     ],
+     "lines": [
+      "QCalc: una calcolatrice la cui cronologia funziona come un foglio di calcolo."
+     ]
+    },
+    {
+     "scene": "subnetp",
+     "dur": 4,
+     "title": [
+      "Informatica: sottoreti,",
+      "circuiti logici"
+     ],
+     "lines": [
+      "Calcola le sottoreti all’istante."
+     ]
+    },
+    {
+     "scene": "circuitp",
+     "dur": 4,
+     "title": [
+      "Informatica: sottoreti,",
+      "circuiti logici"
+     ],
+     "lines": [
+      "Circuiti logici, tabelle di verità: 27 strumenti di informatica."
+     ]
+    },
+    {
+     "scene": "cadp",
+     "dur": 5,
+     "title": [
+      "Misura disegni",
+      "e modelli CAD"
+     ],
+     "lines": [
+      "Apri un disegno CAD e misura i fori."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "rulerp",
+     "dur": 4,
+     "title": [
+      "Righello e goniometro",
+      "sullo schermo"
+     ],
+     "lines": [
+      "Misura lunghezze e angoli sullo schermo."
+     ]
+    },
+    {
+     "scene": "graph3dp",
+     "dur": 5,
+     "title": [
+      "Grafici 2D e 3D"
+     ],
+     "lines": [
+      "Grafici 2D e 3D, ruotati con un dito."
+     ],
+     "tag": "Grafici 3D: QCalc Pro"
+    },
+    {
+     "scene": "unitsp",
+     "dur": 5,
+     "title": [
+      "Converti unità",
+      "e valute"
+     ],
+     "lines": [
+      "Converti unità e valute scrivendole e basta."
+     ]
+    },
+    {
+     "scene": "stepsp",
+     "dur": 5,
+     "title": [
+      "Il procedimento,",
+      "passo per passo"
+     ],
+     "lines": [
+      "Segui il procedimento, riga per riga."
+     ]
+    },
+    {
+     "scene": "langs",
+     "dur": 4,
+     "title": [
+      "10 lingue,",
+      "tema scuro, offline"
+     ],
+     "lines": [
+      "Dieci lingue, e funziona offline."
+     ]
+    },
+    {
+     "scene": "end",
+     "dur": 4,
+     "title": [],
+     "lines": [
+      "Calcoli, informatica e CAD: QCalc."
+     ]
+    }
+   ],
+   "youtube": [
+    {
+     "scene": "hist",
+     "dur": 20,
+     "title": [
+      "Calcolatrice con cronologia",
+      "come un foglio di calcolo"
+     ],
+     "lines": [
+      "QCalc è una calcolatrice la cui cronologia funziona come un foglio di calcolo.",
+      "Ogni risultato riceve un numero; toccalo per usarlo in un’altra espressione.",
+      "Aggiungi il dieci per cento a un risultato precedente, come lo scrivi.",
+      "Seleziona le righe per vederne somma e media."
+     ],
+     "chapter": "Cronologia come foglio di calcolo"
+    },
+    {
+     "scene": "subnet",
+     "dur": 12,
+     "title": [
+      "Informatica: sottoreti,",
+      "circuiti logici"
+     ],
+     "lines": [
+      "QCalc ha 27 strumenti di informatica.",
+      "Dividi una rete in sottoreti in base agli host necessari, con gli indirizzi in una tabella."
+     ],
+     "chapter": "Strumenti di informatica"
+    },
+    {
+     "scene": "circuit",
+     "dur": 12,
+     "title": [
+      "Informatica: sottoreti,",
+      "circuiti logici"
+     ],
+     "lines": [
+      "Scrivi una formula: ecco il circuito logico e la tabella di verità.",
+      "Tocca gli interruttori per controllare l’uscita."
+     ]
+    },
+    {
+     "scene": "numrep",
+     "dur": 10,
+     "title": [
+      "Informatica: sottoreti,",
+      "circuiti logici"
+     ],
+     "lines": [
+      "La conversione di base accetta i decimali:",
+      "0,1 in binario è periodico."
+     ]
+    },
+    {
+     "scene": "cad",
+     "dur": 12,
+     "title": [
+      "Misura disegni",
+      "e modelli CAD"
+     ],
+     "lines": [
+      "Apri disegni e modelli DXF, STEP e STL, e misurali.",
+      "Tocca un cerchio per diametro, raggio e circonferenza."
+     ],
+     "chapter": "CAD",
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "cad3d",
+     "dur": 10,
+     "title": [
+      "Misura disegni",
+      "e modelli CAD"
+     ],
+     "lines": [
+      "I modelli STEP si aprono in 3D: tocca una faccia per diametro e profondità del foro."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "ruler",
+     "dur": 10,
+     "title": [
+      "Righello e goniometro",
+      "sullo schermo"
+     ],
+     "lines": [
+      "Regolalo una volta con una moneta, poi misura le lunghezze col righello",
+      "e gli angoli col goniometro."
+     ],
+     "chapter": "Righello e goniometro"
+    },
+    {
+     "scene": "graph2d",
+     "dur": 10,
+     "title": [
+      "Grafici 2D e 3D"
+     ],
+     "lines": [
+      "Aree, zeri e tangenti sul grafico.",
+      "L’area sotto √x da 0 a 2 è (4/3)√2."
+     ],
+     "chapter": "Grafici 2D e 3D"
+    },
+    {
+     "scene": "graph3d",
+     "dur": 11,
+     "title": [
+      "Grafici 2D e 3D"
+     ],
+     "lines": [
+      "Ruota i grafici 3D con un dito per vederli da ogni lato."
+     ],
+     "tag": "Grafici 3D: QCalc Pro"
+    },
+    {
+     "scene": "units",
+     "dur": 14,
+     "title": [
+      "Converti unità",
+      "e valute"
+     ],
+     "lines": [
+      "Scrivi unità e valute come le diresti:",
+      "60 mph in km/h, Fahrenheit in Celsius, terabyte in gibibyte",
+      "e dollari in euro."
+     ],
+     "chapter": "Unità e valute"
+    },
+    {
+     "scene": "steps",
+     "dur": 12,
+     "title": [
+      "Il procedimento,",
+      "passo per passo"
+     ],
+     "lines": [
+      "Gli integrali hanno il loro procedimento:",
+      "segui l’integrazione per parti riga per riga."
+     ],
+     "chapter": "Procedimento"
+    },
+    {
+     "scene": "langs",
+     "dur": 8,
+     "title": [
+      "10 lingue,",
+      "tema scuro, offline"
+     ],
+     "lines": [
+      "Dieci lingue e un tema scuro.",
+      "I calcoli funzionano offline."
+     ],
+     "chapter": "10 lingue"
+    },
+    {
+     "scene": "end",
+     "dur": 5,
+     "title": [],
+     "lines": [
+      "Calcoli, informatica e CAD: QCalc."
+     ]
+    }
+   ],
+   "shorts": [
+    {
+     "name": "short-1-history",
+     "title": "Calcolatrice con cronologia come un foglio di calcolo",
+     "segments": [
+      {
+       "scene": "hist",
+       "dur": 20,
+       "title": [
+        "Calcolatrice con cronologia",
+        "come un foglio di calcolo"
+       ],
+       "lines": [
+        "Ogni risultato della cronologia riceve un numero.",
+        "Toccalo per usarlo in un’altra espressione.",
+        "Aggiungi il dieci per cento,",
+        "e seleziona le righe per somma e media."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-2-it",
+     "title": "Informatica in calcolatrice: sottoreti, circuiti logici",
+     "segments": [
+      {
+       "scene": "subnet",
+       "dur": 10,
+       "title": [
+        "Informatica in calcolatrice",
+        "sottoreti, circuiti logici"
+       ],
+       "lines": [
+        "L’informatica in una calcolatrice.",
+        "Sottoreti in base agli host, con indirizzi e tabella."
+       ]
+      },
+      {
+       "scene": "circuit",
+       "dur": 10,
+       "title": [
+        "Informatica in calcolatrice",
+        "sottoreti, circuiti logici"
+       ],
+       "lines": [
+        "Una formula diventa circuito logico e tabella di verità.",
+        "Gli interruttori controllano l’uscita."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-3-cad",
+     "title": "Misura disegni CAD in una calcolatrice",
+     "segments": [
+      {
+       "scene": "cad",
+       "dur": 10,
+       "title": [
+        "Misura disegni CAD",
+        "in una calcolatrice"
+       ],
+       "lines": [
+        "Misura i disegni CAD in una calcolatrice.",
+        "Tocca un cerchio: diametro e raggio."
+       ],
+       "tag": "CAD: QCalc Pro"
+      },
+      {
+       "scene": "cad3d",
+       "dur": 10,
+       "title": [
+        "Misura disegni CAD",
+        "in una calcolatrice"
+       ],
+       "lines": [
+        "Modelli STEP in 3D: tocca una faccia per la profondità del foro."
+       ],
+       "tag": "CAD: QCalc Pro"
+      }
+     ]
+    }
+   ],
+   "youtube_meta": {
+    "title": "QCalc: calcolatrice con cronologia come un foglio di calcolo (informatica, CAD, grafici, unità)",
+    "description": "QCalc è una calcolatrice scientifica e grafica per Android la cui cronologia funziona come un foglio di calcolo: ogni risultato riceve un numero, riutilizzabile come #12 in un’altra espressione. La versione 2.0 aggiunge 27 strumenti di informatica (sottoreti, circuiti logici, conversione di base e altro), la misura di disegni e modelli CAD (QCalc Pro) e un righello e un goniometro sullo schermo. Inoltre grafici 2D e 3D (3D con QCalc Pro), unità e valute, il procedimento degli integrali e 10 lingue. I calcoli funzionano offline, senza pubblicità.",
+    "tags": [
+     "QCalc",
+     "calcolatrice",
+     "calcolatrice scientifica",
+     "calcolatrice grafica",
+     "app calcolatrice",
+     "foglio di calcolo",
+     "calcolo sottoreti",
+     "circuito logico",
+     "tabella di verità",
+     "conversione di base",
+     "CAD",
+     "convertitore di unità",
+     "Android"
+    ],
+    "thumb": [
+     "Cronologia come un foglio di calcolo",
+     "Informatica · CAD · grafici"
+    ]
+   }
+  },
+  "pt-BR": {
+   "end": [
+    "QCalc",
+    "A calculadora com histórico como planilha"
+   ],
+   "promo": [
+    {
+     "scene": "histp",
+     "dur": 6,
+     "title": [
+      "Calculadora com histórico",
+      "como uma planilha"
+     ],
+     "lines": [
+      "QCalc: uma calculadora cujo histórico funciona como uma planilha."
+     ]
+    },
+    {
+     "scene": "subnetp",
+     "dur": 4,
+     "title": [
+      "TI: sub-redes e",
+      "circuitos lógicos"
+     ],
+     "lines": [
+      "Calcule sub-redes na hora."
+     ]
+    },
+    {
+     "scene": "circuitp",
+     "dur": 4,
+     "title": [
+      "TI: sub-redes e",
+      "circuitos lógicos"
+     ],
+     "lines": [
+      "Circuitos lógicos, tabelas-verdade: 27 ferramentas de TI."
+     ]
+    },
+    {
+     "scene": "cadp",
+     "dur": 5,
+     "title": [
+      "Meça desenhos",
+      "e modelos CAD"
+     ],
+     "lines": [
+      "Abra um desenho CAD e meça os furos."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "rulerp",
+     "dur": 4,
+     "title": [
+      "Régua e transferidor",
+      "na tela"
+     ],
+     "lines": [
+      "Meça comprimentos e ângulos na tela."
+     ]
+    },
+    {
+     "scene": "graph3dp",
+     "dur": 5,
+     "title": [
+      "Gráficos 2D e 3D"
+     ],
+     "lines": [
+      "Gráficos 2D e 3D, girados com o dedo."
+     ],
+     "tag": "Gráficos 3D: QCalc Pro"
+    },
+    {
+     "scene": "unitsp",
+     "dur": 5,
+     "title": [
+      "Converta unidades",
+      "e moedas"
+     ],
+     "lines": [
+      "Converta unidades e moedas só digitando."
+     ]
+    },
+    {
+     "scene": "stepsp",
+     "dur": 5,
+     "title": [
+      "A resolução,",
+      "passo a passo"
+     ],
+     "lines": [
+      "Veja a resolução, linha por linha."
+     ]
+    },
+    {
+     "scene": "langs",
+     "dur": 4,
+     "title": [
+      "10 idiomas,",
+      "modo escuro, offline"
+     ],
+     "lines": [
+      "Dez idiomas, e funciona offline."
+     ]
+    },
+    {
+     "scene": "end",
+     "dur": 4,
+     "title": [],
+     "lines": [
+      "Cálculo, TI e CAD: QCalc."
+     ]
+    }
+   ],
+   "youtube": [
+    {
+     "scene": "hist",
+     "dur": 20,
+     "title": [
+      "Calculadora com histórico",
+      "como uma planilha"
+     ],
+     "lines": [
+      "O QCalc é uma calculadora cujo histórico funciona como uma planilha.",
+      "Cada resultado ganha um número; toque nele para usá-lo em outra expressão.",
+      "Some dez por cento a um resultado anterior, do jeito que você escreve.",
+      "Selecione linhas para ver a soma e a média."
+     ],
+     "chapter": "Histórico como planilha"
+    },
+    {
+     "scene": "subnet",
+     "dur": 12,
+     "title": [
+      "TI: sub-redes e",
+      "circuitos lógicos"
+     ],
+     "lines": [
+      "O QCalc tem 27 ferramentas de TI.",
+      "Divida uma rede em sub-redes pelos hosts necessários, com os endereços em uma tabela."
+     ],
+     "chapter": "Ferramentas de TI"
+    },
+    {
+     "scene": "circuit",
+     "dur": 12,
+     "title": [
+      "TI: sub-redes e",
+      "circuitos lógicos"
+     ],
+     "lines": [
+      "Digite uma fórmula e veja o circuito lógico e a tabela-verdade.",
+      "Toque nos interruptores para conferir a saída."
+     ]
+    },
+    {
+     "scene": "numrep",
+     "dur": 10,
+     "title": [
+      "TI: sub-redes e",
+      "circuitos lógicos"
+     ],
+     "lines": [
+      "A conversão de bases aceita decimais:",
+      "0,1 é periódico em binário."
+     ]
+    },
+    {
+     "scene": "cad",
+     "dur": 12,
+     "title": [
+      "Meça desenhos",
+      "e modelos CAD"
+     ],
+     "lines": [
+      "Abra desenhos e modelos DXF, STEP e STL, e meça-os.",
+      "Toque em um círculo para ver diâmetro, raio e circunferência."
+     ],
+     "chapter": "CAD",
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "cad3d",
+     "dur": 10,
+     "title": [
+      "Meça desenhos",
+      "e modelos CAD"
+     ],
+     "lines": [
+      "Os modelos STEP abrem em 3D: toque em uma face para ver o diâmetro e a profundidade do furo."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "ruler",
+     "dur": 10,
+     "title": [
+      "Régua e transferidor",
+      "na tela"
+     ],
+     "lines": [
+      "Ajuste uma vez com uma moeda e meça comprimentos com a régua",
+      "e ângulos com o transferidor."
+     ],
+     "chapter": "Régua e transferidor"
+    },
+    {
+     "scene": "graph2d",
+     "dur": 10,
+     "title": [
+      "Gráficos 2D e 3D"
+     ],
+     "lines": [
+      "Áreas, zeros e tangentes no gráfico.",
+      "A área sob √x de 0 a 2 é (4/3)√2."
+     ],
+     "chapter": "Gráficos 2D e 3D"
+    },
+    {
+     "scene": "graph3d",
+     "dur": 11,
+     "title": [
+      "Gráficos 2D e 3D"
+     ],
+     "lines": [
+      "Gire os gráficos 3D com o dedo para vê-los de qualquer lado."
+     ],
+     "tag": "Gráficos 3D: QCalc Pro"
+    },
+    {
+     "scene": "units",
+     "dur": 14,
+     "title": [
+      "Converta unidades",
+      "e moedas"
+     ],
+     "lines": [
+      "Digite unidades e moedas como você fala:",
+      "60 mph em km/h, Fahrenheit em Celsius, terabytes em gibibytes",
+      "e dólares em reais."
+     ],
+     "chapter": "Unidades e moedas"
+    },
+    {
+     "scene": "steps",
+     "dur": 12,
+     "title": [
+      "A resolução,",
+      "passo a passo"
+     ],
+     "lines": [
+      "As integrais vêm com a resolução:",
+      "siga a integração por partes linha por linha."
+     ],
+     "chapter": "Resolução"
+    },
+    {
+     "scene": "langs",
+     "dur": 8,
+     "title": [
+      "10 idiomas,",
+      "modo escuro, offline"
+     ],
+     "lines": [
+      "Dez idiomas e modo escuro.",
+      "Os cálculos funcionam offline."
+     ],
+     "chapter": "10 idiomas"
+    },
+    {
+     "scene": "end",
+     "dur": 5,
+     "title": [],
+     "lines": [
+      "Cálculo, TI e CAD: QCalc."
+     ]
+    }
+   ],
+   "shorts": [
+    {
+     "name": "short-1-history",
+     "title": "Calculadora com histórico como uma planilha",
+     "segments": [
+      {
+       "scene": "hist",
+       "dur": 20,
+       "title": [
+        "Calculadora com histórico",
+        "como uma planilha"
+       ],
+       "lines": [
+        "Cada resultado do histórico ganha um número.",
+        "Toque nele para usá-lo em outra expressão.",
+        "Some dez por cento,",
+        "e selecione linhas para a soma e a média."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-2-it",
+     "title": "TI na calculadora: sub-redes e circuitos lógicos",
+     "segments": [
+      {
+       "scene": "subnet",
+       "dur": 10,
+       "title": [
+        "TI na calculadora",
+        "sub-redes e circuitos lógicos"
+       ],
+       "lines": [
+        "Cálculos de TI na calculadora.",
+        "Sub-redes pelos hosts, com endereços e tabela."
+       ]
+      },
+      {
+       "scene": "circuit",
+       "dur": 10,
+       "title": [
+        "TI na calculadora",
+        "sub-redes e circuitos lógicos"
+       ],
+       "lines": [
+        "Uma fórmula vira circuito lógico e tabela-verdade.",
+        "Os interruptores conferem a saída."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-3-cad",
+     "title": "Meça desenhos CAD na calculadora",
+     "segments": [
+      {
+       "scene": "cad",
+       "dur": 10,
+       "title": [
+        "Meça desenhos CAD",
+        "na calculadora"
+       ],
+       "lines": [
+        "Meça desenhos CAD na calculadora.",
+        "Toque em um círculo: diâmetro e raio."
+       ],
+       "tag": "CAD: QCalc Pro"
+      },
+      {
+       "scene": "cad3d",
+       "dur": 10,
+       "title": [
+        "Meça desenhos CAD",
+        "na calculadora"
+       ],
+       "lines": [
+        "Modelos STEP em 3D: toque em uma face para ver a profundidade do furo."
+       ],
+       "tag": "CAD: QCalc Pro"
+      }
+     ]
+    }
+   ],
+   "youtube_meta": {
+    "title": "QCalc: calculadora com histórico como planilha (TI, CAD, gráficos, unidades)",
+    "description": "O QCalc é uma calculadora científica e gráfica para Android cujo histórico funciona como uma planilha: cada resultado ganha um número e pode ser reutilizado como #12 em outra expressão. A versão 2.0 traz 27 ferramentas de TI (sub-redes, circuitos lógicos, conversão de bases e mais), a medição de desenhos e modelos CAD (QCalc Pro) e uma régua e um transferidor na tela. Também tem gráficos 2D e 3D (3D com QCalc Pro), unidades e moedas, a resolução de integrais e 10 idiomas. Os cálculos funcionam offline, sem anúncios.",
+    "tags": [
+     "QCalc",
+     "calculadora",
+     "calculadora científica",
+     "calculadora gráfica",
+     "app calculadora",
+     "planilha",
+     "calculadora de sub-redes",
+     "circuito lógico",
+     "tabela-verdade",
+     "conversão de bases",
+     "CAD",
+     "conversor de unidades",
+     "Android"
+    ],
+    "thumb": [
+     "Histórico como planilha",
+     "TI · CAD · gráficos"
+    ]
+   }
+  },
+  "id": {
+   "end": [
+    "QCalc",
+    "Kalkulator dengan riwayat seperti spreadsheet"
+   ],
+   "promo": [
+    {
+     "scene": "histp",
+     "dur": 6,
+     "title": [
+      "Kalkulator dengan riwayat",
+      "seperti spreadsheet"
+     ],
+     "lines": [
+      "QCalc: kalkulator yang riwayatnya bekerja seperti spreadsheet."
+     ]
+    },
+    {
+     "scene": "subnetp",
+     "dur": 4,
+     "title": [
+      "TI: subnet dan",
+      "rangkaian logika"
+     ],
+     "lines": [
+      "Hitung subnet seketika."
+     ]
+    },
+    {
+     "scene": "circuitp",
+     "dur": 4,
+     "title": [
+      "TI: subnet dan",
+      "rangkaian logika"
+     ],
+     "lines": [
+      "Rangkaian logika, tabel kebenaran: 27 alat TI."
+     ]
+    },
+    {
+     "scene": "cadp",
+     "dur": 5,
+     "title": [
+      "Ukur gambar",
+      "dan model CAD"
+     ],
+     "lines": [
+      "Buka gambar CAD dan ukur lubangnya."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "rulerp",
+     "dur": 4,
+     "title": [
+      "Penggaris dan busur",
+      "di layar"
+     ],
+     "lines": [
+      "Ukur panjang dan sudut di layar."
+     ]
+    },
+    {
+     "scene": "graph3dp",
+     "dur": 5,
+     "title": [
+      "Grafik 2D dan 3D"
+     ],
+     "lines": [
+      "Grafik 2D dan 3D, diputar dengan jari."
+     ],
+     "tag": "Grafik 3D: QCalc Pro"
+    },
+    {
+     "scene": "unitsp",
+     "dur": 5,
+     "title": [
+      "Konversi satuan",
+      "dan mata uang"
+     ],
+     "lines": [
+      "Konversi satuan dan mata uang cukup dengan mengetik."
+     ]
+    },
+    {
+     "scene": "stepsp",
+     "dur": 5,
+     "title": [
+      "Langkah pengerjaan",
+      "satu per satu"
+     ],
+     "lines": [
+      "Lihat langkah pengerjaan, baris demi baris."
+     ]
+    },
+    {
+     "scene": "langs",
+     "dur": 4,
+     "title": [
+      "10 bahasa,",
+      "mode gelap, offline"
+     ],
+     "lines": [
+      "Sepuluh bahasa, dan bekerja offline."
+     ]
+    },
+    {
+     "scene": "end",
+     "dur": 4,
+     "title": [],
+     "lines": [
+      "Hitungan, TI, dan CAD: QCalc."
+     ]
+    }
+   ],
+   "youtube": [
+    {
+     "scene": "hist",
+     "dur": 20,
+     "title": [
+      "Kalkulator dengan riwayat",
+      "seperti spreadsheet"
+     ],
+     "lines": [
+      "QCalc adalah kalkulator yang riwayatnya bekerja seperti spreadsheet.",
+      "Setiap hasil mendapat nomor; ketuk untuk memakainya di ekspresi lain.",
+      "Tambahkan sepuluh persen ke hasil sebelumnya, persis seperti Anda menulisnya.",
+      "Pilih baris untuk melihat jumlah dan rata-ratanya."
+     ],
+     "chapter": "Riwayat seperti spreadsheet"
+    },
+    {
+     "scene": "subnet",
+     "dur": 12,
+     "title": [
+      "TI: subnet dan",
+      "rangkaian logika"
+     ],
+     "lines": [
+      "QCalc punya 27 alat TI.",
+      "Bagi jaringan menjadi subnet sesuai jumlah host, dengan alamat dalam tabel."
+     ],
+     "chapter": "Alat TI"
+    },
+    {
+     "scene": "circuit",
+     "dur": 12,
+     "title": [
+      "TI: subnet dan",
+      "rangkaian logika"
+     ],
+     "lines": [
+      "Ketik rumus untuk melihat rangkaian logika dan tabel kebenarannya.",
+      "Ketuk sakelar untuk memeriksa keluarannya."
+     ]
+    },
+    {
+     "scene": "numrep",
+     "dur": 10,
+     "title": [
+      "TI: subnet dan",
+      "rangkaian logika"
+     ],
+     "lines": [
+      "Konversi basis juga untuk pecahan:",
+      "0,1 berulang dalam biner."
+     ]
+    },
+    {
+     "scene": "cad",
+     "dur": 12,
+     "title": [
+      "Ukur gambar",
+      "dan model CAD"
+     ],
+     "lines": [
+      "Buka gambar dan model DXF, STEP, dan STL, lalu ukur.",
+      "Ketuk lingkaran untuk diameter, jari-jari, dan kelilingnya."
+     ],
+     "chapter": "CAD",
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "cad3d",
+     "dur": 10,
+     "title": [
+      "Ukur gambar",
+      "dan model CAD"
+     ],
+     "lines": [
+      "Model STEP terbuka dalam 3D: ketuk bidang untuk diameter dan kedalaman lubang."
+     ],
+     "tag": "CAD: QCalc Pro"
+    },
+    {
+     "scene": "ruler",
+     "dur": 10,
+     "title": [
+      "Penggaris dan busur",
+      "di layar"
+     ],
+     "lines": [
+      "Atur sekali dengan koin, lalu ukur panjang dengan penggaris",
+      "dan sudut dengan busur derajat."
+     ],
+     "chapter": "Penggaris dan busur"
+    },
+    {
+     "scene": "graph2d",
+     "dur": 10,
+     "title": [
+      "Grafik 2D dan 3D"
+     ],
+     "lines": [
+      "Luas, akar, dan garis singgung pada grafik.",
+      "Luas di bawah √x dari 0 sampai 2 adalah (4/3)√2."
+     ],
+     "chapter": "Grafik 2D dan 3D"
+    },
+    {
+     "scene": "graph3d",
+     "dur": 11,
+     "title": [
+      "Grafik 2D dan 3D"
+     ],
+     "lines": [
+      "Putar grafik 3D dengan jari untuk melihatnya dari segala sisi."
+     ],
+     "tag": "Grafik 3D: QCalc Pro"
+    },
+    {
+     "scene": "units",
+     "dur": 14,
+     "title": [
+      "Konversi satuan",
+      "dan mata uang"
+     ],
+     "lines": [
+      "Ketik satuan dan mata uang seperti Anda mengucapkannya:",
+      "60 mph ke km/h, Fahrenheit ke Celsius, terabyte ke gibibyte,",
+      "dan dolar ke rupiah."
+     ],
+     "chapter": "Satuan dan mata uang"
+    },
+    {
+     "scene": "steps",
+     "dur": 12,
+     "title": [
+      "Langkah pengerjaan",
+      "satu per satu"
+     ],
+     "lines": [
+      "Integral disertai langkah pengerjaannya:",
+      "ikuti integral parsial baris demi baris."
+     ],
+     "chapter": "Langkah pengerjaan"
+    },
+    {
+     "scene": "langs",
+     "dur": 8,
+     "title": [
+      "10 bahasa,",
+      "mode gelap, offline"
+     ],
+     "lines": [
+      "Sepuluh bahasa dan mode gelap.",
+      "Perhitungan bekerja offline."
+     ],
+     "chapter": "10 bahasa"
+    },
+    {
+     "scene": "end",
+     "dur": 5,
+     "title": [],
+     "lines": [
+      "Hitungan, TI, dan CAD: QCalc."
+     ]
+    }
+   ],
+   "shorts": [
+    {
+     "name": "short-1-history",
+     "title": "Kalkulator dengan riwayat seperti spreadsheet",
+     "segments": [
+      {
+       "scene": "hist",
+       "dur": 20,
+       "title": [
+        "Kalkulator dengan riwayat",
+        "seperti spreadsheet"
+       ],
+       "lines": [
+        "Setiap hasil di riwayat mendapat nomor.",
+        "Ketuk untuk memakainya di ekspresi lain.",
+        "Tambahkan sepuluh persen,",
+        "lalu pilih baris untuk jumlah dan rata-rata."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-2-it",
+     "title": "TI di kalkulator: subnet dan rangkaian logika",
+     "segments": [
+      {
+       "scene": "subnet",
+       "dur": 10,
+       "title": [
+        "TI di kalkulator",
+        "subnet dan rangkaian logika"
+       ],
+       "lines": [
+        "Hitungan TI di kalkulator.",
+        "Subnet sesuai jumlah host, dengan alamat dan tabel."
+       ]
+      },
+      {
+       "scene": "circuit",
+       "dur": 10,
+       "title": [
+        "TI di kalkulator",
+        "subnet dan rangkaian logika"
+       ],
+       "lines": [
+        "Rumus menjadi rangkaian logika dan tabel kebenaran.",
+        "Sakelar memeriksa keluarannya."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "short-3-cad",
+     "title": "Ukur gambar CAD di kalkulator",
+     "segments": [
+      {
+       "scene": "cad",
+       "dur": 10,
+       "title": [
+        "Ukur gambar CAD",
+        "di kalkulator"
+       ],
+       "lines": [
+        "Ukur gambar CAD di kalkulator.",
+        "Ketuk lingkaran: diameter dan jari-jari."
+       ],
+       "tag": "CAD: QCalc Pro"
+      },
+      {
+       "scene": "cad3d",
+       "dur": 10,
+       "title": [
+        "Ukur gambar CAD",
+        "di kalkulator"
+       ],
+       "lines": [
+        "Model STEP dalam 3D: ketuk bidang untuk kedalaman lubang."
+       ],
+       "tag": "CAD: QCalc Pro"
+      }
+     ]
+    }
+   ],
+   "youtube_meta": {
+    "title": "QCalc: kalkulator dengan riwayat seperti spreadsheet (TI, CAD, grafik, satuan)",
+    "description": "QCalc adalah kalkulator ilmiah dan kalkulator grafik untuk Android yang riwayatnya bekerja seperti spreadsheet: setiap hasil mendapat nomor dan bisa dipakai lagi sebagai #12 di ekspresi lain. Versi 2.0 menambahkan 27 alat TI (subnet, rangkaian logika, konversi basis, dan lainnya), pengukuran gambar dan model CAD (QCalc Pro), serta penggaris dan busur derajat di layar. Ada juga grafik 2D dan 3D (3D dengan QCalc Pro), satuan dan mata uang, langkah pengerjaan integral, dan 10 bahasa. Perhitungan bekerja offline, tanpa iklan.",
+    "tags": [
+     "QCalc",
+     "kalkulator",
+     "kalkulator ilmiah",
+     "kalkulator grafik",
+     "aplikasi kalkulator",
+     "spreadsheet",
+     "kalkulator subnet",
+     "rangkaian logika",
+     "tabel kebenaran",
+     "konversi basis",
+     "CAD",
+     "konversi satuan",
+     "Android"
+    ],
+    "thumb": [
+     "Riwayat seperti spreadsheet",
+     "TI · CAD · grafik"
+    ]
+   }
+  }
+ }
 }

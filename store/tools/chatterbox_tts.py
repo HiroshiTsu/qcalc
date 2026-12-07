@@ -14,7 +14,8 @@ Usage:
   python store/tools/chatterbox_tts.py <work folder> [langs] [--sample N|tricky] [--redo lang:n,...]
          [--device cpu|cuda] [--voice reference.wav] [--seed 1234]
 
-  langs           ja,en,de,es,fr,ko,zh-TW (default: all of them)
+  langs           ja,en,de,es,fr,ko,zh-TW,it,pt-BR (default: all of them that the plan has; Indonesian (id),
+                  which Chatterbox does not read, is made with Gemini: video_voice.py --engine gemini)
   --sample N      only the first N paragraphs of each language, into voice-chatterbox/sample/ (to listen to first)
   --sample tricky only the paragraphs with numbers or signs (√, π, =, km/h ...), the ones most often read wrongly
   --redo ja:7     makes paragraph 7 of ja again with another seed (when it sounds wrong); several: ja:7,en:12
@@ -49,7 +50,7 @@ import video_plan  # noqa: E402
 
 PLAN = video_plan.PLAN
 ENGINE = 'chatterbox-multilingual-v3'
-LANG_ID = {'ja': 'ja', 'en': 'en', 'de': 'de', 'es': 'es', 'fr': 'fr', 'ko': 'ko', 'zh-TW': 'zh'}
+LANG_ID = {'ja': 'ja', 'en': 'en', 'de': 'de', 'es': 'es', 'fr': 'fr', 'ko': 'ko', 'zh-TW': 'zh', 'it': 'it', 'pt-BR': 'pt'}  # (2.0: it, pt-BR)
 DEFAULT_SEED = 1234
 REDO_STEP = 1000
 TRICKY = re.compile(r'[0-9０-９√π=＝/×÷%^]|km|mph')
@@ -210,7 +211,8 @@ def options(argv):
         i += 1
     if not pos:
         raise SystemExit(__doc__.split('Usage:')[1].split('Output')[0])
-    langs = pos[1].split(',') if len(pos) > 1 else list(PLAN['langs'])
+    # (2.0: the languages of the plan that Chatterbox reads; id is made with Gemini)
+    langs = pos[1].split(',') if len(pos) > 1 else [l for l in PLAN['langs'] if l in LANG_ID]
     for l in langs:
         if l not in LANG_ID:
             raise SystemExit('unknown language %s (%s)' % (l, ','.join(LANG_ID)))

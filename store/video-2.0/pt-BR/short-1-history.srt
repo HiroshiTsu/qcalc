@@ -1,0 +1,16 @@
+1
+00:00:00,150 --> 00:00:05,137
+Cada resultado do histórico ganha um número.
+
+2
+00:00:05,257 --> 00:00:10,245
+Toque nele para usá-lo em outra expressão.
+
+3
+00:00:10,365 --> 00:00:13,163
+Some dez por cento,
+
+4
+00:00:13,283 --> 00:00:19,730
+e selecione linhas para a soma e a média.
+

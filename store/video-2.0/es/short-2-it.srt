@@ -1,0 +1,16 @@
+1
+00:00:00,150 --> 00:00:04,187
+Cálculos de TI en una calculadora.
+
+2
+00:00:04,307 --> 00:00:09,730
+Subredes según los hosts, con direcciones y tabla.
+
+3
+00:00:10,150 --> 00:00:16,497
+Una fórmula se vuelve circuito lógico y tabla de verdad.
+
+4
+00:00:16,617 --> 00:00:19,730
+Los interruptores comprueban la salida.
+

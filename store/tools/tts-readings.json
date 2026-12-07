@@ -1,150 +1,174 @@
 {
   "ja": [
-    [
-      "60 mph to km/h",
-      "時速 60 マイルを キロメートル毎時に"
-    ],
-    [
-      "60 mph は何 km/h",
-      "時速 60 マイルは、時速何キロ"
-    ],
-    [
-      "km/h",
-      "キロメートル毎時"
-    ],
-    [
-      "mph",
-      "マイル毎時"
-    ],
-    [
-      "CSV",
-      "シーエスブイ"
-    ],
-    [
-      "2 本指",
-      "二本指"
-    ],
-    [
-      "右端",
-      "みぎはし"
-    ]
+    ["60 mph to km/h", "時速 60 マイルを キロメートル毎時に"],
+    ["60 mph は何 km/h", "時速 60 マイルは、時速何キロ"],
+    ["km/h", "キロメートル毎時"],
+    ["mph", "マイル毎時"],
+    ["CSV", "シーエスブイ"],
+    ["2 本指", "二本指"],
+    ["右端", "みぎはし"],
+    ["QCalc", "キューカルク"],
+    ["IT", "アイティー"],
+    ["CAD", "キャド"],
+    ["2D・3D", "ツーディー、スリーディー"],
+    ["2D", "ツーディー"],
+    ["3D", "スリーディー"],
+    ["DXF・STEP・STL", "ディーエックスエフ、ステップ、エスティーエル"],
+    ["STEP", "ステップ"],
+    ["STL", "エスティーエル"],
+    ["√x の 0 から 2 までの面積は (4/3)√2", "ルートエックスの、ゼロから2までの面積は、3分の4ルート2"],
+    ["0.1 は 2 進数", "れいてんいちは、2進数"],
+    ["60 mph to km/h のように", "60マイル毎時 トゥー キロメートル毎時、のように"],
+    ["10%", "10パーセント"],
+    ["1 行ずつ", "いちぎょうずつ"],
+    ["零点", "れいてん"],
+    ["華氏", "かし"],
+    ["摂氏", "せっし"],
+    ["真理値表", "しんりちひょう"],
+    ["途中式", "とちゅうしき"],
+    ["表計算", "ひょうけいさん"],
+    ["面をタップ", "めんをタップ"]
   ],
-  "es": [
-    [
-      "100 km/h to mph",
-      "100 kilómetros por hora a millas por hora"
-    ],
-    [
-      "Cuántas mph son 100 km/h",
-      "Cuántas millas por hora son 100 kilómetros por hora"
-    ],
-    [
-      "alquiler = 950 EUR",
-      "alquiler igual a 950 euros"
-    ],
-    [
-      "km/h",
-      "kilómetros por hora"
-    ],
-    [
-      "mph",
-      "millas por hora"
-    ],
-    [
-      "EUR",
-      "euros"
-    ]
+  "en": [
+    ["QCalc", "Q-Calc"],
+    ["IT", "I-T"],
+    ["CAD", "kad"],
+    ["DXF", "D X F"],
+    ["STL", "S T L"],
+    ["STEP", "Step"],
+    ["2D", "two-D"],
+    ["3D", "three-D"],
+    ["0.1 repeats", "zero point one repeats"],
+    ["√x from 0 to 2 is (4/3)√2", "root x from zero to two is four-thirds root two"],
+    ["mph", "miles per hour"],
+    ["km/h", "kilometers per hour"]
   ],
   "de": [
-    [
-      "100 km/h to mph",
-      "100 Kilometer pro Stunde in Meilen pro Stunde"
-    ],
-    [
-      "Wie viel mph sind 100 km/h",
-      "Wie viele Meilen pro Stunde sind 100 Kilometer pro Stunde"
-    ],
-    [
-      "Miete = 980 EUR",
-      "Miete gleich 980 Euro"
-    ],
-    [
-      "km/h",
-      "Kilometer pro Stunde"
-    ],
-    [
-      "mph",
-      "Meilen pro Stunde"
-    ],
-    [
-      "EUR",
-      "Euro"
-    ]
+    ["100 km/h to mph", "100 Kilometer pro Stunde in Meilen pro Stunde"],
+    ["Wie viel mph sind 100 km/h", "Wie viele Meilen pro Stunde sind 100 Kilometer pro Stunde"],
+    ["Miete = 980 EUR", "Miete gleich 980 Euro"],
+    ["km/h", "Kilometer pro Stunde"],
+    ["mph", "Meilen pro Stunde"],
+    ["EUR", "Euro"],
+    ["IT", "I-T"],
+    ["DXF", "D-X-F"],
+    ["STL", "S-T-L"],
+    ["2D", "zwei-D"],
+    ["3D", "drei-D"],
+    ["0,1 ist", "null Komma eins ist"],
+    ["√x von 0 bis 2 ist (4/3)√2", "Wurzel x von null bis zwei ist vier Drittel Wurzel zwei"]
+  ],
+  "es": [
+    ["100 km/h to mph", "100 kilómetros por hora a millas por hora"],
+    ["Cuántas mph son 100 km/h", "Cuántas millas por hora son 100 kilómetros por hora"],
+    ["alquiler = 950 EUR", "alquiler igual a 950 euros"],
+    ["km/h", "kilómetros por hora"],
+    ["mph", "millas por hora"],
+    ["EUR", "euros"],
+    ["TI", "te i"],
+    ["DXF", "D X F"],
+    ["STL", "S T L"],
+    ["2D", "dos D"],
+    ["3D", "tres D"],
+    ["0,1 es", "cero coma uno es"],
+    ["√x de 0 a 2 es (4/3)√2", "raíz de x de cero a dos es cuatro tercios de raíz de dos"]
   ],
   "fr": [
-    [
-      "100 km/h to mph",
-      "100 kilomètres à l’heure en miles à l’heure"
-    ],
-    [
-      "Combien de mph font 100 km/h",
-      "Combien de miles à l’heure font 100 kilomètres à l’heure"
-    ],
-    [
-      "loyer = 850 EUR",
-      "loyer égal à 850 euros"
-    ],
-    [
-      "km/h",
-      "kilomètres à l’heure"
-    ],
-    [
-      "mph",
-      "miles à l’heure"
-    ],
-    [
-      "EUR",
-      "euros"
-    ]
+    ["100 km/h to mph", "100 kilomètres à l’heure en miles à l’heure"],
+    ["Combien de mph font 100 km/h", "Combien de miles à l’heure font 100 kilomètres à l’heure"],
+    ["loyer = 850 EUR", "loyer égal à 850 euros"],
+    ["km/h", "kilomètres à l’heure"],
+    ["mph", "miles à l’heure"],
+    ["EUR", "euros"],
+    ["CAO", "C A O"],
+    ["DXF", "D X F"],
+    ["STL", "S T L"],
+    ["2D", "deux D"],
+    ["3D", "trois D"],
+    ["0,1 est", "zéro virgule un est"],
+    ["√x de 0 à 2 vaut (4/3)√2", "racine de x de zéro à deux vaut quatre tiers de racine de deux"]
   ],
   "ko": [
-    [
-      "100 km/h to mph처럼",
-      "시속 100킬로미터를 마일로처럼"
-    ],
-    [
-      "100 km/h는 몇 mph",
-      "시속 100킬로미터는 시속 몇 마일"
-    ],
-    [
-      "월세 = 650000 KRW",
-      "월세는 650000원"
-    ],
-    [
-      "KRW",
-      "원"
-    ],
-    [
-      "CSV",
-      "씨에스브이"
-    ]
+    ["100 km/h to mph처럼", "시속 100킬로미터를 마일로처럼"],
+    ["100 km/h는 몇 mph", "시속 100킬로미터는 시속 몇 마일"],
+    ["월세 = 650000 KRW", "월세는 650000원"],
+    ["KRW", "원"],
+    ["CSV", "씨에스브이"],
+    ["QCalc", "큐캘크"],
+    ["IT", "아이티"],
+    ["CAD", "캐드"],
+    ["2D·3D", "투디, 쓰리디"],
+    ["2D", "투디"],
+    ["3D", "쓰리디"],
+    ["DXF·STEP·STL", "디엑스에프, 스텝, 에스티엘"],
+    ["STEP", "스텝"],
+    ["0.1은", "영점일은"],
+    ["10%", "10퍼센트"],
+    ["√x의 0부터 2까지 넓이는 (4/3)√2", "루트 엑스의 0부터 2까지 넓이는 3분의 4 루트 2"],
+    ["60 mph to km/h처럼", "시속 60마일을 시속 킬로미터로 바꾸듯이"]
   ],
   "zh-TW": [
-    [
-      "100 km/h to mph",
-      "時速100公里換算成英里"
-    ],
-    [
-      "100 km/h 是多少 mph",
-      "時速100公里是時速多少英里"
-    ],
-    [
-      "房租 = 18000 TWD",
-      "房租等於 18000 元"
-    ],
-    [
-      "TWD",
-      "元"
-    ]
+    ["100 km/h to mph", "時速100公里換算成英里"],
+    ["100 km/h 是多少 mph", "時速100公里是時速多少英里"],
+    ["房租 = 18000 TWD", "房租等於 18000 元"],
+    ["TWD", "元"],
+    ["√x 從 0 到 2 的面積是 (4/3)√2", "根號x從0到2的面積是三分之四根號二"],
+    ["0.1 在", "零點一在"],
+    ["10%", "百分之十"],
+    ["60 mph to km/h", "60英里每小時換算成公里每小時"],
+    ["TB 換 GiB", "T B 換 G I B"]
+  ],
+  "it": [
+    ["DXF", "D X F"],
+    ["STL", "S T L"],
+    ["2D", "due D"],
+    ["3D", "tre D"],
+    ["0,1 in binario", "zero virgola uno in binario"],
+    ["√x da 0 a 2 è (4/3)√2", "radice di x da zero a due è quattro terzi di radice di due"],
+    ["mph", "miglia orarie"],
+    ["km/h", "chilometri orari"],
+    ["EUR", "euro"],
+    ["USD", "dollari"],
+    ["°F", "gradi Fahrenheit"],
+    ["°C", "gradi Celsius"],
+    ["TB", "terabyte"],
+    ["GiB", "gibibyte"]
+  ],
+  "pt-BR": [
+    ["TI", "tê i"],
+    ["DXF", "D X F"],
+    ["STL", "S T L"],
+    ["2D", "dois D"],
+    ["3D", "três D"],
+    ["0,1 é", "zero vírgula um é"],
+    ["√x de 0 a 2 é (4/3)√2", "raiz de x de zero a dois é quatro terços de raiz de dois"],
+    ["mph", "milhas por hora"],
+    ["km/h", "quilômetros por hora"],
+    ["BRL", "reais"],
+    ["USD", "dólares"],
+    ["°F", "graus Fahrenheit"],
+    ["°C", "graus Celsius"],
+    ["TB", "terabytes"],
+    ["GiB", "gibibytes"]
+  ],
+  "id": [
+    ["QCalc", "Kyu-Kalk"],
+    ["TI", "te-i"],
+    ["CAD", "kad"],
+    ["DXF", "de-eks-ef"],
+    ["STL", "es-te-el"],
+    ["2D", "dua-D"],
+    ["3D", "tiga-D"],
+    ["0,1 berulang", "nol koma satu berulang"],
+    ["√x dari 0 sampai 2 adalah (4/3)√2", "akar x dari nol sampai dua adalah empat per tiga akar dua"],
+    ["60 mph ke km/h", "enam puluh mil per jam ke kilometer per jam"],
+    ["mph", "mil per jam"],
+    ["km/h", "kilometer per jam"],
+    ["IDR", "rupiah"],
+    ["USD", "dolar AS"],
+    ["°F", "derajat Fahrenheit"],
+    ["°C", "derajat Celsius"],
+    ["TB", "terabyte"],
+    ["GiB", "gibibyte"]
   ]
 }

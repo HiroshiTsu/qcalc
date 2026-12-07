@@ -2,7 +2,9 @@
 //   <work>/<lang>/bg/<video>-<n>.png   the background of each segment: the headline, the label of a QCalc
 //                                      Pro feature and the frame of the phone (16:9: 1920 × 1080, shorts:
 //                                      1080 × 1920); for the closing card, the icon, the name and a line
-//   store/video/<lang>/thumbnail.png   the YouTube thumbnail, 1280 × 720 (the solid in 3D from the app)
+//   store/video/<lang>/thumbnail.png   the YouTube thumbnail, 1280 × 720 (the solid in 3D from the app; (2.0) with
+//                                      "thumb" in the plan: the last picture of the recorded scenes it names, cropped,
+//                                      e.g. the 3D graph and the history as a spreadsheet, so record the scenes first)
 // The recorded screens of the app go into the frame (store/tools/video_render.py).
 // Usage: node store/tools/video_cards.js <base url of the test server> <work folder> [langs]
 //        (THUMB_ONLY=1: only the thumbnails, the backgrounds as they are)
@@ -23,6 +25,16 @@ const WIDE = { W: 1920, H: 1080, phone: { x: 300, y: 60, w: 432, h: 960 } };
 const TALL = { W: 1080, H: 1920, phone: { x: 225, y: 470, w: 630, h: 1400 } };
 const font = (l) => `"Inter", "${l === 'ko' ? 'Noto Sans CJK KR' : l === 'zh-TW' ? 'Noto Sans CJK TC' : 'Noto Sans CJK JP'}", sans-serif`;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+// ((2.0) the last picture of a recorded scene (<work>/<lang>/<scene>.mp4), cropped [x, y, w, h] in the pixels of the clip, as PNG
+// (base64); the app's own screen in the language, as the videos show it)
+function sceneFrame(lang, spec) {
+  const clip = path.join(WORK, lang, spec.scene + '.mp4');
+  if (!fs.existsSync(clip)) throw new Error('thumbnail: no ' + clip + ' (record the scene first: store/tools/video.js)');
+  const out = path.join(WORK, lang, 'thumb-' + spec.scene + '.png');
+  const [x, y, w, h] = spec.crop;
+  require('child_process').execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-sseof', '-0.25', '-i', clip, '-frames:v', '1', '-vf', `crop=${w}:${h}:${x}:${y}`, out]);
+  return fs.readFileSync(out).toString('base64');
+}
 
 function html(lang, F, seg, endLines, extra) {
   const bg = 'radial-gradient(120% 90% at 20% 0%, #2B47C9 0%, #18237A 45%, #0B1046 100%)';
@@ -73,11 +85,18 @@ async function shot(browser, W, H, content, out) {
       for (let i = 0; i < segs.length; i++) await shot(browser, F.W, F.H, html(lang, F, segs[i], L.end), path.join(WORK, lang, 'bg', `${name}-${i + 1}.png`));
       console.log(lang, name, segs.length);
     }
-    // the YouTube thumbnail: two short lines and the solid in 3D from the app
-    const { ctx, page } = await Q.start(browser, BASE, lang, { viewport: { width: 384, height: 640 }, dpr: 2, dark: true });
-    await Q.solid2d(page); await Q.solid3d(page);
-    const solid = await page.screenshot({ type: 'png', clip: await Q.graphRect(page) });
-    await ctx.close();
+    // the YouTube thumbnail: two short lines and the solid in 3D from the app; (2.0) the pictures of the scenes named by PLAN.thumb
+    let solid, card = '';
+    if (PLAN.thumb) {
+      solid = sceneFrame(lang, PLAN.thumb.main);
+      if (PLAN.thumb.card) card = sceneFrame(lang, PLAN.thumb.card);
+    } else {
+      const { ctx, page } = await Q.start(browser, BASE, lang, { viewport: { width: 384, height: 640 }, dpr: 2, dark: true });
+      await Q.solid2d(page); await Q.solid3d(page);
+      solid = (await page.screenshot({ type: 'png', clip: await Q.graphRect(page) })).toString('base64');
+      await ctx.close();
+    }
+    const tH = card ? 200 : 440; // (the height of the two lines: above the card when there is one)
     const M = L.youtube_meta;
     const t = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>
       html,body{margin:0}body{width:1280px;height:720px;overflow:hidden;font-family:${font(lang)};color:#fff;background:radial-gradient(120% 120% at 15% 10%, #3A60EE 0%, #1F31A8 45%, #0B1046 100%);position:relative}
@@ -85,10 +104,14 @@ async function shot(browser, W, H, content, out) {
       .t{position:absolute;left:64px;top:230px;width:600px}.t div{font-size:74px;font-weight:900;line-height:1.12;white-space:nowrap;text-wrap-style:balance;word-break:keep-all}
       .t div:nth-child(2){color:#FFC233}
       .s{position:absolute;right:56px;top:96px;width:520px;height:528px;border-radius:30px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.5);outline:3px solid rgba(255,255,255,.2)}
-      .s img{width:100%;height:100%;object-fit:cover}
+      .s img{width:100%;height:100%;object-fit:${card ? 'contain' : 'cover'}}
+      .s{background:#fff}
+      .c{position:absolute;left:64px;bottom:40px;width:580px;border-radius:22px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.5);outline:3px solid rgba(255,255,255,.2);background:#fff}
+      .c img{display:block;width:100%}
     </style></head><body><div class="b"><img src="${ICON}"><span>QCalc</span></div>
     <div class="t">${M.thumb.map((x) => `<div>${esc(x)}</div>`).join('')}</div>
-    <div class="s"><img src="data:image/png;base64,${solid.toString('base64')}"></div>
+    <div class="s"><img src="data:image/png;base64,${solid}"></div>
+    ${card ? `<div class="c"><img src="data:image/png;base64,${card}"></div>` : ''}
     <script>{ // each line on one line if it fits at 58 px or more (40 px from the solid); if not, big words over two lines rather than small
       // ones on one (not in ja and zh-TW, which have no spaces to break at)
       const t = document.querySelector('.t'), ls = [...t.children], cjk = ${lang === 'ja' || lang === 'zh-TW'};
@@ -98,8 +121,9 @@ async function shot(browser, W, H, content, out) {
         for (const l of ls) l.style.whiteSpace = 'normal';
         f = 74; fit();
         const lines = (l) => Math.round(l.getBoundingClientRect().height / (f * 1.12));
-        while ((t.scrollHeight > 440 || wide() || ls.some((l) => lines(l) > 2)) && f > 30) { f -= 2; fit(); }
-      } }</script></body></html>`;
+        while ((t.scrollHeight > ${tH} || wide() || ls.some((l) => lines(l) > 2)) && f > 30) { f -= 2; fit(); }
+      }
+      while (t.scrollHeight > ${tH} && f > 30) { f -= 2; fit(); } }</script></body></html>`;
     await shot(browser, 1280, 720, t, path.join(STORE, PLAN.out || 'video', lang, 'thumbnail.png')); // (1.16: store/video-1.16/<lang>/)
     console.log(lang, 'thumbnail');
   }

@@ -1,0 +1,16 @@
+1
+00:00:00,150 --> 00:00:05,334
+Ogni risultato della cronologia riceve un numero.
+
+2
+00:00:05,454 --> 00:00:09,880
+Toccalo per usarlo in un’altra espressione.
+
+3
+00:00:10,000 --> 00:00:13,668
+Aggiungi il dieci per cento,
+
+4
+00:00:13,788 --> 00:00:19,730
+e seleziona le righe per somma e media.
+

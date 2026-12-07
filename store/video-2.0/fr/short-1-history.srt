@@ -1,0 +1,16 @@
+1
+00:00:00,150 --> 00:00:04,785
+Chaque résultat de l’historique reçoit un numéro.
+
+2
+00:00:04,905 --> 00:00:10,220
+Touchez-le pour le réutiliser dans une autre expression.
+
+3
+00:00:10,340 --> 00:00:12,937
+Ajoutez-y dix pour cent,
+
+4
+00:00:13,057 --> 00:00:19,730
+et sélectionnez des lignes pour la somme et la moyenne.
+

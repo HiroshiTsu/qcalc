@@ -1,0 +1,40 @@
+1
+00:00:00,150 --> 00:00:05,730
+QCalc: ein Taschenrechner, dessen Verlauf wie eine Tabelle funktioniert.
+
+2
+00:00:06,150 --> 00:00:09,730
+Netze in Subnetze teilen,
+
+3
+00:00:10,150 --> 00:00:13,730
+Logikschaltungen und Wahrheitstabellen: 27 IT-Werkzeuge.
+
+4
+00:00:14,150 --> 00:00:18,730
+CAD-Zeichnungen öffnen und Bohrungen messen.
+
+5
+00:00:19,150 --> 00:00:22,730
+Längen und Winkel am Bildschirm messen.
+
+6
+00:00:23,150 --> 00:00:27,730
+Graphen in 2D und 3D, mit dem Finger gedreht.
+
+7
+00:00:28,150 --> 00:00:32,730
+Einheiten und Währungen einfach eintippen.
+
+8
+00:00:33,150 --> 00:00:37,730
+Den Rechenweg Zeile für Zeile sehen.
+
+9
+00:00:38,150 --> 00:00:41,730
+Zehn Sprachen, und alles offline.
+
+10
+00:00:42,150 --> 00:00:45,730
+Rechnen, IT und CAD: QCalc.
+

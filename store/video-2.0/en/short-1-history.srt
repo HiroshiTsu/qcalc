@@ -1,0 +1,16 @@
+1
+00:00:00,150 --> 00:00:05,283
+Every answer in the history gets a number.
+
+2
+00:00:05,403 --> 00:00:11,193
+Tap it to reuse the answer in another expression.
+
+3
+00:00:11,313 --> 00:00:14,477
+Add ten percent to it,
+
+4
+00:00:14,597 --> 00:00:19,730
+and select lines for the sum and average.
+

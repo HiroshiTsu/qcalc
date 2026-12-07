@@ -1,0 +1,40 @@
+1
+00:00:00,150 --> 00:00:05,730
+QCalc: kalkulator yang riwayatnya bekerja seperti spreadsheet.
+
+2
+00:00:06,150 --> 00:00:09,730
+Hitung subnet seketika.
+
+3
+00:00:10,150 --> 00:00:13,730
+Rangkaian logika, tabel kebenaran: 27 alat TI.
+
+4
+00:00:14,150 --> 00:00:18,730
+Buka gambar CAD dan ukur lubangnya.
+
+5
+00:00:19,150 --> 00:00:22,730
+Ukur panjang dan sudut di layar.
+
+6
+00:00:23,150 --> 00:00:27,730
+Grafik 2D dan 3D, diputar dengan jari.
+
+7
+00:00:28,150 --> 00:00:32,730
+Konversi satuan dan mata uang cukup dengan mengetik.
+
+8
+00:00:33,150 --> 00:00:37,730
+Lihat langkah pengerjaan, baris demi baris.
+
+9
+00:00:38,150 --> 00:00:41,730
+Sepuluh bahasa, dan bekerja offline.
+
+10
+00:00:42,150 --> 00:00:45,730
+Hitungan, TI, dan CAD: QCalc.
+

@@ -1,0 +1,16 @@
+1
+00:00:00,150 --> 00:00:05,137
+Jedes Ergebnis im Verlauf bekommt eine Nummer.
+
+2
+00:00:05,257 --> 00:00:12,434
+Tippe darauf, um es in einem anderen Ausdruck zu verwenden.
+
+3
+00:00:12,554 --> 00:00:14,623
+Zehn Prozent dazu,
+
+4
+00:00:14,743 --> 00:00:19,730
+und markierte Zeilen zeigen Summe und Durchschnitt.
+

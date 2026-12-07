@@ -1,0 +1,16 @@
+1
+00:00:00,150 --> 00:00:03,015
+L’informatique dans une calculatrice.
+
+2
+00:00:03,135 --> 00:00:09,730
+Des sous-réseaux selon les hôtes, avec adresses et tableau.
+
+3
+00:00:10,150 --> 00:00:16,266
+Une formule devient circuit logique et table de vérité.
+
+4
+00:00:16,386 --> 00:00:19,730
+Les interrupteurs vérifient la sortie.
+

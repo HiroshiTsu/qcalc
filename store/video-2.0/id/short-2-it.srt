@@ -1,0 +1,16 @@
+1
+00:00:00,150 --> 00:00:03,263
+Hitungan TI di kalkulator.
+
+2
+00:00:03,383 --> 00:00:09,730
+Subnet sesuai jumlah host, dengan alamat dan tabel.
+
+3
+00:00:10,150 --> 00:00:16,820
+Rumus menjadi rangkaian logika dan tabel kebenaran.
+
+4
+00:00:16,940 --> 00:00:19,730
+Sakelar memeriksa keluarannya.
+

@@ -599,26 +599,32 @@ class Modes(unittest.TestCase):
             self.assertEqual(len([n for n in z.namelist() if '/cache/' in n]), 1)
 
     def test_the_commands_of_the_guide(self):
-        """The commands of TTS-GEMINI-ja.md through main(): --sample for 3 voices, then --synth-only for all 7 languages."""
+        """The commands of TTS-GEMINI-ja.md (2.0) through main(): --sample of Indonesian for 3 voices, then --synth-only
+        of Indonesian (the other nine languages are read by Qwen3-TTS): 4 requests, within the 10 of a day."""
         mock = Mock()
         V = self.V
         saved = (V.OPT, V.LANGS, V.ONLY)
         try:
             with unittest.mock.patch.object(G, 'post_json', mock), unittest.mock.patch.object(V.subprocess, 'run', no_ffmpeg), \
                     unittest.mock.patch.dict(os.environ, {'GEMINI_API_KEY': KEY}):
-                pos, V.OPT = V.options([self.work, 'ja', '--sample', '3', '--voice', 'Kore,Achird,Sulafat'])
+                pos, V.OPT = V.options([self.work, 'id', '--sample', '3', '--voice', 'Achernar,Vindemiatrix,Sulafat'])
                 V.LANGS, V.ONLY = pos[1].split(','), None
                 self.assertEqual(V.main(), 0)
                 self.assertEqual(len(mock.calls), 3)
-                pos, V.OPT = V.options([self.work, '--synth-only', '--voice', 'Achird'])
-                V.LANGS = list(V.PLAN['langs'])
+                pos, V.OPT = V.options([self.work, 'id', '--synth-only', '--voice', 'Vindemiatrix'])
+                V.LANGS = pos[1].split(',')
                 self.assertEqual(V.main(), 0)
-            self.assertEqual(len(mock.calls), 3 + 7)  # 3 voices to compare, then one request a language
-            self.assertGreaterEqual(len(self.clock.slept), 2)  # waited for the minute (3 a minute)
+            self.assertEqual(len(mock.calls), 3 + 1)  # 3 voices to compare, then one request for Indonesian
+            self.assertGreaterEqual(len(self.clock.slept), 1)  # waited for the minute (3 a minute)
             zips = [f for f in os.listdir(self.work) if f.startswith('voice-gemini-') and f.endswith('.zip')]
             self.assertEqual(len(zips), 1)
             with open(os.path.join(self.work, 'voice-gemini', 'manifest.json'), encoding='utf-8') as f:
-                self.assertEqual(sorted(json.load(f)['langs']), sorted(V.PLAN['langs']))
+                self.assertEqual(sorted(json.load(f)['langs']), ['id'])
+            # the text sent is read with the readings of tts-readings.json for id (made for Gemini), not the subtitles
+            sent = mock.calls[-1]['input'][0]['content'][0]['text']
+            self.assertIn('akar x dari nol sampai dua adalah empat per tiga akar dua', sent)
+            self.assertNotIn('√', sent)
+            self.assertIn('enam puluh mil per jam ke kilometer per jam', sent)
         finally:
             V.OPT, V.LANGS, V.ONLY = saved
 
