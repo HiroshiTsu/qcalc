@@ -6,28 +6,30 @@ The default language of the listing stays English (listing-en.md). From version 
 is in Korean too (it starts in Korean on a phone set to Korean; from 1.11.0, in the first language in the
 phone's list that it has).
 Limits: app name 30 characters, short description 80, full description 4000.
+2.0.0 (12-08): app name 21 / 30, short description 70 / 80, full description 3183 / 4000, release notes (ko-KR) 365 / 500
+(counted by script, as Play Console counts them).
 The texts were translated by machine (Claude) and have not been checked by a native speaker.
 
-The screenshots and the feature graphic of the English listing (store/screenshots-en/,
-store/feature-graphic-en.png) are used for Korean as well unless Korean ones are added.
+Screenshots (2.0.0): store/screenshots/ko/ (8 images in Korean, 1080 × 1920). The feature graphic of the English
+listing (store/feature-graphic-en.png) is used for Korean as well.
 App icon: store/icon-512.png (the same for every language).
 
 ## 앱 이름
 
-QCalc - 공학용 계산기
+QCalc - 공학용 계산기·단위 변환
 
 ## 간단한 설명
 
-종이에 쓰듯 식을 입력하세요. 단위, 통화, 방정식, 미적분, 그래프, IT 수학, CAD, AR 측정.
+기록이 스프레드시트가 되는 공학용·그래프 계산기. 정확한 분수, 단위·통화 환산, 서브넷·진법 변환·논리 회로, CAD, AR
 
 ## 자세한 설명
 
-QCalc는 오픈 소스 계산기 Qalculate!의 계산 엔진 libqalculate를 바탕으로 한 Android용 계산기입니다. ‘60 mph to km/h’나 ‘solve(x^2 − 5x + 6 = 0)’처럼 종이에 쓰듯 식을 입력하면 계산합니다.
+QCalc는 기록을 스프레드시트처럼 쓸 수 있는 공학용 계산기·그래프 계산기입니다. 답마다 번호가 붙어 #12처럼 이전 답을 식 안에서 다시 쓸 수 있습니다. 분수와 √·π를 그대로 정확하게 계산하고, 단위·통화 환산, 방정식·미적분, 통계, 2D·3D 그래프까지 해냅니다. 2.0에서는 서브넷 계산·진법 변환·논리 회로와 진리표·정규 표현식 등 IT 계산 도구 27개, CAD 도면 측정, AR 측정이 추가되었습니다. 계산은 인터넷 없이 할 수 있고 광고가 없습니다.
 
 ■ 2.0의 새 기능
 • IT 수학(무료): 계산기처럼 쓰는 27가지 도구. 답과 연결된 풀이 과정과 그림: 집합과 벤 다이어그램, 진리표와 카르노 맵, 오토마타와 상태 전이도, 정규 표현식, 그래프 이론과 PERT, 진법 변환, 2의 보수와 부동소수점(IEEE 754), 해밍 부호와 CRC, 역폴란드 표기법(RPN), 대기행렬(M/M/1), 가동률과 MTBF, IPv4·IPv6 서브넷, RSA, 손익분기점과 NPV, 가설 검정, 머신러닝(혼동 행렬, ROC, k-평균), 테스트 설계
 • CAD 도면과 모델(QCalc Pro, 한 번 무료 체험): DXF·SVG·STL·OBJ·PLY·STEP·IGES 파일을 열어 레이어, 3D, 단면. 거리, 각도, 구멍의 지름, 넓이, 부피, 무게중심, 무게
-• AR 측정: 카메라로 거리, 높이, 바닥 면적, 상자의 부피와 무게(ARCore를 지원하는 휴대폰)
+• AR 측정: 카메라로 거리와 높이(ARCore를 지원하는 휴대폰). 바닥 면적과 상자의 부피·무게는 QCalc Pro
 • 화면의 자와 각도기, 2D·3D 그래프 위의 점 사이 측정
 • 풀이 과정 추가(분수, 다항식, 치환적분과 부분적분), 값의 표, LaTeX로 복사, 결과를 그림으로 공유
 • 프로그래머용 키(AND, OR, XOR, NOT, 시프트, 비트. 무료)와 스택을 쓰는 RPN(QCalc Pro)
@@ -52,12 +54,14 @@ QCalc는 오픈 소스 계산기 Qalculate!의 계산 엔진 libqalculate를 바
 • 10개 언어: 한국어, 영어, 일본어, 스페인어, 독일어, 프랑스어, 중국어 번체, 포르투갈어(브라질), 인도네시아어, 이탈리아어
 
 ■ QCalc Pro
-앱 안에서 한 번 구입하면 CAD 도구, 3D 그래프, 1000자리를 넘는 정밀도, RPN, 색상 테마, 기록 내보내기, 표의 CSV 저장, 탱크 경판과 조견표, 측정한 윤곽에서 회전체(부피·용량·무게), 3D 프린터용 STL 파일, 움직이는 GIF와 고해상도 이미지, 두 번째 이후의 계산 메모, 그리고 앞으로의 버전에서 늘어날 Pro 기능을 쓸 수 있습니다. 구독이 아니며 나머지 기능은 모두 무료입니다.
+앱 안에서 한 번 구입하면 CAD 도구, 3D 그래프, 1000자리를 넘는 정밀도, RPN, 색상 테마, 기록 내보내기, 표의 CSV 저장, 탱크 경판과 조견표, 측정한 윤곽에서 회전체(부피·용량·무게), 3D 프린터용 STL 파일, 바닥과 상자의 AR 측정, 실무 계산을 11줄 이상 한꺼번에, 움직이는 GIF와 고해상도 이미지, 두 번째 이후의 계산 메모, 그리고 앞으로의 버전에서 늘어날 Pro 기능을 쓸 수 있습니다. 구독이 아니며 나머지 기능은 모두 무료입니다.
 
 ■ 개인정보 보호
 QCalc 자체는 데이터를 수집하지 않으며 개발자에게 아무것도 보내지 않습니다. AR 측정을 사용할 때만 Google Play Services for AR이 Google 개인정보처리방침에 따라 데이터를 처리합니다. 광고도 없습니다. 인터넷은 환율을 내려받을 때만 사용하며, QCalc Pro 구입은 Google Play가 처리합니다. 계산 기록과 설정은 기기에 남습니다.
 
 ■ 오픈 소스
+QCalc는 오픈 소스 계산기 Qalculate!의 계산 엔진 libqalculate를 바탕으로 한 Android용 계산기입니다. ‘60 mph to km/h’나 ‘solve(x^2 − 5x + 6 = 0)’처럼 종이에 쓰듯 식을 입력하면 계산합니다.
+
 QCalc는 GNU GPL 버전 2 이상의 자유 소프트웨어입니다. 소스 코드는 GitHub에 있습니다.
 https://github.com/HiroshiTsu/qcalc
 
