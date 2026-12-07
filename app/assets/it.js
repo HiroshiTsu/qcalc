@@ -1425,22 +1425,63 @@
     }
     return block(T('Check of the specification', '仕様の点検'), ...kids);
   }
+  // ((2.0.0, the review of 12-07 16:10, 27) also: "q0 a,b q1" (a or b to q1; it was read as a to b and q1), "q0 -a,b-> q1", "(q0, a) → q1",
+  // → or -> before a name (the start), * before or after a name (accepting), and a table: the symbols on the first line ("state a b", "δ a b"
+  // or "| | a | b |"), then a row a state with its marks, the cells its next states ({q1, q2} for several, − for none), as in the sequential
+  // machines)
   function autoParse(text) {
     const K = [], S = [], d = new Map(), F = new Set();
     let q0 = null;
     const st = (q) => { q = String(q).trim(); if (!/^[\p{L}\p{N}_'’]+$/u.test(q)) throw SetErr('Not a state: {0}', '状態として読めません：{0}', q); if (K.indexOf(q) < 0) { if (K.length >= AUTO_MAXQ) throw SetErr('Up to {0} states', '状態は {0} 個までです', AUTO_MAXQ); K.push(q); d.set(q, new Map()); } return q; };
     const sym = (a) => { a = String(a).trim(); if (EPS.indexOf(a) >= 0 || a === '') return ''; if (!SYMW.test(a) || Array.from(a).length > 24) throw SetErr('Not a symbol: {0} (a character or a word without spaces, commas, / or brackets)', '記号として読めません：{0}（1 文字か、空白・カンマ・/・かっこを含まない語）', a); if (S.indexOf(a) < 0) { if (S.length >= AUTO_MAXS) throw SetErr('Up to {0} symbols', '記号は {0} 種類までです', AUTO_MAXS); S.push(a); } return a; };
     const add = (p, a, qs) => { const m = d.get(p); const l = m.get(a) || []; for (const q of qs) if (l.indexOf(q) < 0) l.push(q); m.set(a, l); };
+    const setStart = (q) => { if (q0 !== null && q0 !== q) throw SetErr('Two start states: {0} and {1}', '初期状態が 2 つあります：{0} と {1}', q0, q); q0 = q; };
+    // a name with its marks: → or -> (or >) before it, * before or after it
+    const stM = (t, start) => {
+      let s = String(t).trim(), acc = false;
+      if (/^(?:→|->|>)/.test(s)) { start = true; s = s.replace(/^(?:→|->|>)\s*/, ''); }
+      if (/^[*＊]/.test(s)) { acc = true; s = s.slice(1).trim(); }
+      if (/^(?:→|->|>)/.test(s)) { start = true; s = s.replace(/^(?:→|->|>)\s*/, ''); }
+      if (/[*＊]$/.test(s)) { acc = true; s = s.slice(0, -1).trim(); }
+      const q = st(s);
+      if (start) setStart(q);
+      if (acc) F.add(q);
+      return q;
+    };
+    const targets = (x) => String(x).replace(/^\{|\}$/g, '').split(/[,\s]+/).filter(Boolean).map((q) => stM(q));
+    const syms = (x) => String(x).split(/\s*,\s*/).map(sym);
+    const NM = "[*＊]?[\\p{L}\\p{N}_'’]+[*＊]?";
+    let head = null;
     const lines = String(text).split(/\n/).map((l) => l.replace(/#.*$/, '').trim()).filter(Boolean);
-    for (const l of lines) {
-      let m;
-      if ((m = /^(?:start|initial|開始|初期|q₀|q0\s*=)\s*[:=]?\s*([\p{L}\p{N}_'’]+)$/iu.exec(l))) { q0 = st(m[1]); continue; }
+    for (const l0 of lines) {
+      let m, l = l0;
+      if ((m = /^(?:start|initial|開始|初期|q₀|q0\s*=)\s*[:=]?\s*([\p{L}\p{N}_'’]+)$/iu.exec(l))) { setStart(st(m[1])); continue; }
       // (a state may be named F: "F = {q2}" or "F: q2" is the set of accepting states, "F 0 q1" a transition)
       if ((m = /^(?:(?:accept|final|受理)\s*[:=]?|F\s*[:=])\s*\{?([^}]*)\}?$/iu.exec(l))) { for (const q of m[1].split(/[,\s]+/).filter(Boolean)) F.add(st(q)); continue; }
-      if ((m = /^(?:δ|delta)\s*\(\s*([^,\s]+)\s*,\s*([^)\s]*)\s*\)\s*=\s*\{?([^}]*)\}?$/iu.exec(l))) { const p = st(m[1]), a = sym(m[2]); add(p, a, m[3].split(/[,\s]+/).filter(Boolean).map(st)); continue; }
-      if ((m = /^([\p{L}\p{N}_'’]+)\s*-+\s*([^\s>-]+)\s*-+>\s*([\p{L}\p{N}_'’]+)$/u.exec(l))) { add(st(m[1]), sym(m[2]), [st(m[3])]); continue; }
-      if ((m = /^([\p{L}\p{N}_'’]+)\s*[,\s]\s*([^\s,]+)\s*[,\s]\s*(?:->|→)?\s*\{?([^}]*)\}?$/u.exec(l))) { const p = st(m[1]), a = sym(m[2]); add(p, a, m[3].split(/[,\s]+/).filter(Boolean).map(st)); continue; }
-      throw SetErr('Write a transition as “q0 0 q1”, or start q0 / accept q2: {0}', '遷移は「q0 0 q1」、または start q0・accept q2 の形で書いてください：{0}', l);
+      if (/^[|\s:\-–—=+]+$/.test(l) && /[-–—=]/.test(l)) continue; // (|---|---| of a table)
+      // the table
+      const cells = l.indexOf('|') >= 0 ? l.replace(/^\|/, '').replace(/\|$/, '').split('|').map((x) => x.trim()) : l.match(/\{[^}]*\}|\S+/g);
+      if (!head && cells.length >= 2 && (/^(?:state|states|δ|Q|状態|現状態|現在の状態)$/iu.test(cells[0]) || (l.indexOf('|') >= 0 && cells[0] === ''))) { head = cells.slice(1).map(sym); continue; }
+      if (head) {
+        if (cells.length - 1 !== head.length) throw SetErr('{0} cells, not {1}: {2}', 'マスが {1} 個でなく {0} 個です：{2}', cells.length - 1, head.length, l);
+        const p = stM(cells[0]);
+        cells.slice(1).forEach((c, k) => { if (!NONE.includes(c.replace(/^\{\s*\}$/, ''))) add(p, head[k], targets(c)); });
+        continue;
+      }
+      // a line of marks only: "→ q0", "*q2"
+      if ((m = new RegExp('^(?:→|->|>)?\\s*' + NM + '$', 'u').exec(l)) && /^(?:→|->|>)|[*＊]/.test(l)) { stM(l); continue; }
+      let start = false;
+      if (/^(?:→|->)\s*\S/.test(l) && !/^(?:→|->)\s*\(/.test(l)) { start = true; l = l.replace(/^(?:→|->)\s*/, ''); }
+      if ((m = /^(?:δ|delta)\s*\(\s*([^,\s]+)\s*,\s*([^)\s]*)\s*\)\s*=\s*\{?([^}]*)\}?$/iu.exec(l))) { const p = stM(m[1], start); add(p, sym(m[2]), targets(m[3])); continue; }
+      // (q0, a) → q1
+      if ((m = /^\(\s*([^,\s)]+)\s*,\s*([^)]*?)\s*\)\s*(?:→|->|⟶|=|↦)\s*(.+)$/u.exec(l))) { const p = stM(m[1], start); for (const a of syms(m[2])) add(p, a, targets(m[3])); continue; }
+      // q0 -a,b-> q1
+      if ((m = new RegExp('^(' + NM + ')\\s*-+\\s*([^\\s>-]+(?:\\s*,\\s*[^\\s>-]+)*)\\s*-+>\\s*(.+)$', 'u').exec(l))) { const p = stM(m[1], start); for (const a of syms(m[2])) add(p, a, targets(m[3])); continue; }
+      // q0 a q1, q0 a,b q1 (a or b), q0 a → {q1, q2}
+      if ((m = new RegExp('^(' + NM + ')\\s+([^\\s,]+(?:\\s*,\\s*[^\\s,{]+)*)\\s+(?:->|→)?\\s*(.+)$', 'u').exec(l))) { const p = stM(m[1], start); for (const a of syms(m[2])) add(p, a, targets(m[3])); continue; }
+      // q0, a, q1
+      if ((m = new RegExp('^(' + NM + ')\\s*[,\\s]\\s*([^\\s,]+)\\s*[,\\s]\\s*(?:->|→)?\\s*\\{?([^}]*)\\}?$', 'u').exec(l))) { const p = stM(m[1], start); add(p, sym(m[2]), targets(m[3])); continue; }
+      throw SetErr('Write a transition as “q0 0 q1”, or start q0 / accept q2: {0}', '遷移は「q0 0 q1」、または start q0・accept q2 の形で書いてください：{0}', l0);
     }
     if (!K.length) throw SetErr('Write the transitions, one a line', '遷移を 1 行に 1 つ書いてください');
     if (q0 === null) q0 = K[0];
@@ -1974,8 +2015,8 @@
       const [rT, inT] = field(T('Transitions (one a line)', '遷移（1 行に 1 つ）'), sv.text !== undefined ? sv.text : AUTO_EX().three, { multi: true, rows: 6 });
       const msg = msgEl();
       const out = el('div', { class: 'it-out' });
-      const hint = el('div', { class: 'form-hint', text: T('A transition: “q0 0 q1”, “q0 -0-> q1” or “δ(q0, 0) = q1”; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”; without “start”, the first state. A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.',
-        '遷移は「q0 0 q1」「q0 -0-> q1」「δ(q0, 0) = q1」のどれでも。次の状態が 2 つ以上や ε（「q0 ε q1」）があると NFA です。「start q0」と「accept q2 q3」。start がなければ最初の状態。記号は 1 文字か語（login、ok、timeout などのイベント。そのときは入力を空白で区切ります）。状態は 200 個、記号は 64 種類まで。') });
+      const hint = el('div', { class: 'form-hint', text: T('A transition: “q0 0 q1”, “q0 -0-> q1”, “(q0, 0) → q1” or “δ(q0, 0) = q1”; “q0 a,b q1” is a or b; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”, or the marks →q0 (the start) and *q2 or q2* (accepting); without a start, the first state. A table: the symbols on the first line (“state a b”), then a row a state, the cells its next states ({q1, q2} for several, − for none). A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.',
+        '遷移は「q0 0 q1」「q0 -0-> q1」「(q0, 0) → q1」「δ(q0, 0) = q1」のどれでも。「q0 a,b q1」は a か b。次の状態が 2 つ以上や ε（「q0 ε q1」）があると NFA です。「start q0」と「accept q2 q3」、または印 →q0（初期）と *q2・q2*（受理）。初期状態がなければ最初の状態。表なら 1 行目に記号（「state a b」）、2 行目から 1 行に 1 つの状態、マスに次の状態（2 つ以上は {q1, q2}、なしは −）。記号は 1 文字か語（login、ok、timeout などのイベント。そのときは入力を空白で区切ります）。状態は 200 個、記号は 64 種類まで。') });
       let word = sv.word || '1011';
       const run = A.debounce(() => {
         keep('automata', { text: inT.value, word });
