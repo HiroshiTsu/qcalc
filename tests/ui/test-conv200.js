@@ -5,7 +5,8 @@
 //   CV03 300 random expressions (classes, ., counts, groups, (?: ), ^ $): against JavaScript's RegExp (u) on 30 strings each, whole and every
 //        match with its groups and a replacement; the NFA, the DFA and the smallest DFA accept the same; 200 with lazy quantifiers: whole
 //   CV04 the same language: (ab)* = ε|a(ba)*b, \d{3} = [0-9][0-9][0-9], \w+ ≠ [a-z]+ with a string accepted by one only
-//   CV05 what is not supported is said (\b, (?=, \1, a{, [[:digit:]], ^ in the middle, []a]); "Open in Finite automata" opens the automaton
+//   CV05 (changed by item 25 of the review of 12-07 16:10: \b, (?=, \1, [[:digit:]] and ^ in the middle are read now) \b and ^ in the middle
+//        drawn with their ε, (?= matched and "Not drawn", \1 matched and "No finite automaton"; a{ and []a] said; "Open in Finite automata"
 //   CV06 German, dark, 360 px, large text: nothing wider than the screen
 //   CV07 the NFA, the DFA and the smallest DFA drawn in layers from left to right, the NFA fitted to the screen (zoomable), no arrow through a state
 //   CV08 find in the string (the postal code): the matches coloured inside the lines, every match in a table, copied as CSV
@@ -118,12 +119,12 @@ async function open(browser, o) {
   await H.fill({ b: '' });
   // CV05
   const es = [];
-  for (const e of ['\\bword', '(?=a)b', '(a)\\1', 'a{', '[[:digit:]]', 'a^b', '[]a]']) es.push((await H.fill({ a: e })).msg);
+  for (const e of ['\\bword', '(?=a)b', '(a)\\1', 'a{', '[[:digit:]]', 'a^b', '[]a]']) { const st = await H.fill({ a: e }); await sleep(600); es.push([st.msg, await page.evaluate(() => Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.it-noauto, .it-cond')).map((x) => x.textContent).join(' | '))]); }
   await H.fill({ a: '(a|b)*abb' });
   await page.evaluate(() => { const b = Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('button')).find((x) => /Open in “Finite automata”/.test(x.textContent)); b.click(); }); await sleep(900);
   const op = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { title: p.querySelector('.ptitle').textContent, text: (p.querySelector('textarea.it-in') || {}).value || '' }; });
-  check('CV05', 'not supported, said: \\b, look-ahead, back reference, a{, [[:digit:]], ^ in the middle, []a]; "Open in Finite automata" opens the automaton there',
-    /\\b \(a word boundary\) is not supported/.test(es[0]) && /look-ahead .* is not supported/.test(es[1]) && /Back references \(\\1\)/.test(es[2]) && /“\{” is a count/.test(es[3]) && /\[: :\]/.test(es[4]) && /\^ and \$ can be used only/.test(es[5]) && /Write \] in \[ \] as \\\]/.test(es[6]) && /Finite automata/.test(op.title) && /^start q0\naccept /.test(op.text), { es, op: { title: op.title, text: op.text.slice(0, 40) } });
+  check('CV05', 'read now: \\b and ^ in the middle (drawn with their ε), look-ahead (Not drawn), back reference (No finite automaton), [[:digit:]]; a{ and []a] said; "Open in Finite automata" opens the automaton there',
+    !es[0][0] && /hold only somewhere/.test(es[0][1]) && !es[1][0] && /^Not drawn: look-ahead/.test(es[1][1]) && !es[2][0] && /^No finite automaton can be made: a back reference \(\\1\)/.test(es[2][1]) && /“\{” is a count/.test(es[3][0]) && !es[4][0] && !es[5][0] && /hold only somewhere/.test(es[5][1]) && /Write \] in \[ \] as \\\]/.test(es[6][0]) && /Finite automata/.test(op.title) && /^start q0\naccept /.test(op.text), { es, op: { title: op.title, text: op.text.slice(0, 40) } });
   await H.ctx.close();
   // CV06
   const D = await open(browser, { lang: 'de', locale: 'de-DE', dark: true, w: 360, settings: { text_size: 'xlarge' } });

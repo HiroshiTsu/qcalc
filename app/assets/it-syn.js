@@ -398,10 +398,12 @@
       input: (v) => v.a,
       compute: async (v) => {
         if (!String(v.a).trim()) return null;
-        const C = Q._.conv, tree = C.rxParse(v.a), M = C.pikeCompile(tree);
+        const C = Q._.conv, tree = C.rxParse(v.a);
         const ls = String(v.t || '').split(/\r?\n/).slice(0, 200);
         while (ls.length && ls[ls.length - 1] === '') ls.pop();
-        const rows = ls.map((l) => { const m = C.rxMatches(M, l, true, 1); const ok = !!(m && m.list && m.list.length); return { cells: [ok ? '✓' : '✗', l === '' ? 'ε' : l], cls: ok ? 'it-one' : 'it-bad-r' }; });
+        // ((2.0.0, 25) look-around and back references: by the RegExp of the page, with a time limit)
+        const res = (await C.rxMatchJobs(tree, [{ texts: ls, whole: true, lim: 1 }]))[0];
+        const rows = ls.map((l, k) => { const ok = res[k].list.length > 0; return { cells: [ok ? '✓' : '✗', l === '' ? 'ε' : l], cls: ok ? 'it-one' : 'it-bad-r' }; });
         const n = rows.filter((r) => r.cells[0] === '✓').length;
         return { ans: TF('{0} of {1} lines match', '{1} 行のうち {0} 行が一致', n, rows.length), blocks: [table(null, rows), el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('Regular expressions: test, read and convert', '正規表現：試す・読む・変換する') + ' ›' }, () => Q.open('regex', { state: { a: v.a, t: v.t } }, H.A())))],
           answer: v.a + ': ' + n + '/' + rows.length };

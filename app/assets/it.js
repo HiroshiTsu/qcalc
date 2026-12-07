@@ -1430,6 +1430,22 @@
   const autoSep = (A0) => (isWords(A0.S) ? ' ' : '');
   // the run on a string: the states after each symbol (sets, with ε); accepted when a state of the last set is in F
   function autoRun(A0, w) {
+    if (A0.cond) {
+      // ((2.0.0, 25) ^ $ \b \B: each set with the ε that hold before the next character, or at the end)
+      const list = Array.isArray(w) ? w : autoInputs(A0, w), sets = [];
+      let raw = new Set([A0.q0]), prev = null;
+      for (let k = 0; k <= list.length; k++) {
+        const a = list[k], known = k < list.length && A0.S.indexOf(a) >= 0;
+        const cl = closeCtx(A0, raw, prev, k < list.length ? (known ? condType(A0, a) : false) : null);
+        sets.push(cl);
+        if (k === list.length) break;
+        if (!known) return { sets, stuck: true, bad: a, ok: false };
+        raw = new Set();
+        for (const q of cl) for (const r of A0.d.get(q).get(a) || []) raw.add(r);
+        prev = condType(A0, a);
+      }
+      return { sets, ok: Array.from(sets[sets.length - 1]).some((q) => A0.F.has(q)) };
+    }
     const sets = [epsClose(A0, [A0.q0])];
     for (const a of Array.isArray(w) ? w : autoInputs(A0, w)) {
       if (A0.S.indexOf(a) < 0) return { sets, stuck: true, bad: a, ok: false };
@@ -1442,6 +1458,19 @@
   }
   // the strings accepted, up to a length (in order of length, then of the symbols), at most lim of them
   function autoWords(A0, maxLen, lim) {
+    if (A0.cond) {
+      const out = [];
+      let level = [{ w: '', raw: new Set([A0.q0]), prev: null }];
+      for (let L = 0; L <= maxLen && out.length < lim; L++) {
+        for (const x of level) if (Array.from(closeCtx(A0, x.raw, x.prev, null)).some((q) => A0.F.has(q))) { out.push(x.w); if (out.length >= lim) break; }
+        if (L === maxLen) break;
+        const next = [];
+        for (const x of level) for (const a of A0.S) { const t = condType(A0, a), cl = closeCtx(A0, x.raw, x.prev, t), n2 = new Set(); for (const q of cl) for (const r of A0.d.get(q).get(a) || []) n2.add(r); if (n2.size) next.push({ w: x.w + a, raw: n2, prev: t }); }
+        if (next.length > 20000) break;
+        level = next;
+      }
+      return out;
+    }
     const out = [], sep = autoSep(A0);
     let level = [{ w: '', set: epsClose(A0, [A0.q0]) }];
     for (let L = 0; L <= maxLen && out.length < lim; L++) {
@@ -1457,7 +1486,7 @@
   // the definition A = ⟨K, Σ, δ, q₀, F⟩ and the table of δ
   function autoDef(A0) {
     const set = (xs) => '{' + xs.join(', ') + '}';
-    const syms = A0.S.concat(Array.from(A0.d.values()).some((m) => (m.get('') || []).length) ? ['ε'] : []);
+    const syms = A0.S.concat(Array.from(A0.d.values()).some((m) => (m.get('') || []).length) ? ['ε'] : [], A0.cond ? COND.filter((c) => Array.from(A0.d.values()).some((m) => (m.get(c) || []).length)) : []);
     return { line: 'A = ⟨K, Σ, δ, q₀, F⟩, K = ' + set(A0.K) + ', Σ = ' + set(A0.S) + ', q₀ = ' + A0.q0 + ', F = ' + set(A0.K.filter((q) => A0.F.has(q))),
       head: ['δ'].concat(syms), rows: A0.K.map((q) => [(q === A0.q0 ? '→' : '') + (A0.F.has(q) ? '◎' : '') + q].concat(syms.map((a) => { const l = A0.d.get(q).get(a === 'ε' ? '' : a) || []; return l.length === 0 ? '−' : l.length === 1 && !autoNFA(A0) ? l[0] : set(l); }))) };
   }
@@ -1848,6 +1877,7 @@
     draw();
     wrap.append(el('div', { class: 'it-note it-kind', text: autoNFA(A0) ? T('An NFA (some state has more than one next state, or ε)', 'NFA（次の状態が 2 つ以上ある、または ε がある状態があります）') : autoComplete(A0) ? T('A DFA (one next state for each state and symbol)', 'DFA（どの状態と記号にも次の状態が 1 つ）') : T('A DFA without some transitions (a missing one rejects)', '遷移が足りない DFA（ない遷移では受理しません）') }),
       el('div', { class: 'it-def', text: def.line }), dia, el('div', { class: 'it-note', text: T('→: the start state, ◎: an accepting state. A state can be moved with a finger.', '→ が初期状態、◎ が受理状態。状態の円は指で動かせます。') + ' ' + T('A tap on a state lights its row of the table (and a row its state).', '状態をタップすると表の行が、表の行をタップすると状態が光ります。') }),
+      A0.cond ? el('div', { class: 'it-note it-cond', text: T('^, $, \\b and \\B are ε that hold only somewhere: ^ before the first character, $ when the end is checked for accepting, \\b where the characters on its two sides are of different kinds (a word character \\w or not; the start and the end count as not), \\B where they are of the same kind.', '^ $ \\b \\B は、通れる所が決まった ε です。^ は最初の文字の前だけ、$ は受理を調べるとき（文字列の終わり）だけ、\\b は前後の文字の種類（単語の文字 \\w かどうか。最初と最後は \\w でない側）が違う所だけ、\\B は同じ所だけ通れます。') }) : '',
       tFold);
     // the tape: one symbol a step
     const [rw, inW] = field(isWords(A0.S) ? T('Input (events between spaces)', '入力（イベントを空白で区切る）') : T('Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: A0.S.slice(0, 3).join(autoSep(A0)) });
@@ -1867,7 +1897,7 @@
       lit = new Set();
       if (k > 0) {
         for (const p of run.sets[k - 1]) for (const q of A0.d.get(p).get(w[k - 1]) || []) lit.add(EDGE_KEY(p, q));
-        for (const p of run.sets[k]) for (const q of A0.d.get(p).get('') || []) if (run.sets[k].has(q)) lit.add(EDGE_KEY(p, q));
+        for (const p of run.sets[k]) for (const a of A0.cond ? [''].concat(COND) : ['']) for (const q of A0.d.get(p).get(a) || []) if (run.sets[k].has(q)) lit.add(EDGE_KEY(p, q));
       }
       // the log: one row a step made (it grows while the tape plays)
       log.textContent = '';
@@ -1897,7 +1927,7 @@
     wrap.append(block(T('Run on a string (the tape)', '文字列で動かす（テープ）'), rw, tape, ctl, res, log),
       o.noCheck ? '' : specBlock(sc, A0.q0, cover, autoSep(A0)),
       fold(TF('Strings accepted, up to length {0}', '受理する文字列（長さ {0} まで）', 10), false, el('div', { class: 'it-words', text: words.length ? words.map((x) => (x === '' ? 'ε' : x)).join(', ') + (words.length >= 60 ? ', …' : '') : T('none', 'なし') })),
-      fold(T('As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(autoCode(A0))));
+      A0.cond ? '' : fold(T('As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(autoCode(A0))));
     return wrap;
   }
   // (the examples: their notes in the language of the page, the review of 12-06, 9)
@@ -1959,36 +1989,146 @@
     dot: csNot([[10, 10], [13, 13], [8232, 8233]]), all: [[0, MAXCP]]
   };
   const SHORT = [['\\d', CS.d], ['\\D', csNot(CS.d)], ['\\w', CS.w], ['\\W', csNot(CS.w)], ['\\s', CS.s], ['\\S', csNot(CS.s)], ['.', CS.dot]];
+  // ((2.0.0, the review of 12-07 16:10, 25) every writing of programs. What JavaScript has means what it means there (with u); what it has
+  // not, what Python, Java and PCRE make of it. (?i) folds the cases as JavaScript's "iu" does: the pairs of toLowerCase and toUpperCase
+  // (and the characters with the same capitals), each pair checked by the RegExp of the page, made once. \p{…}: the characters the RegExp of
+  // the page finds for the name (all of Unicode scanned once a name). [[:alpha:]]: PCRE's classes (ASCII).
+  let FOLD = null, FOLD_OF = null;
+  function foldClasses() {
+    if (FOLD) return FOLD;
+    const par = new Map();
+    const root = (x) => { while (par.has(x)) x = par.get(x); return x; };
+    const join = (a, b) => { const x = root(a), y = root(b); if (x !== y) par.set(Math.max(x, y), Math.min(x, y)); };
+    const cand = [], caps = new Map();
+    for (let c = 0; c <= 0x1FFFF; c++) {
+      if (c === 0xD800) { c = 0xDFFF; continue; }
+      const ch = String.fromCodePoint(c), lo = ch.toLowerCase(), hi = ch.toUpperCase();
+      if (lo === ch && hi === ch) continue;
+      for (const t of [lo, hi]) if (t !== ch) { const a = Array.from(t); if (a.length === 1) cand.push([c, a[0].codePointAt(0)]); }
+      if (hi !== ch && Array.from(hi).length > 1) { if (!caps.has(hi)) caps.set(hi, []); caps.get(hi).push(c); }
+    }
+    for (const l of caps.values()) for (let k = 1; k < l.length; k++) cand.push([l[0], l[k]]);
+    const u = (c) => '\\u{' + c.toString(16) + '}';
+    for (const [a, b] of cand) { try { if (new RegExp('^' + u(a) + '$', 'iu').test(String.fromCodePoint(b))) join(a, b); } catch (e) { /* (not this pair) */ } }
+    const g = new Map();
+    for (const [a, b] of cand) for (const c of [a, b]) { const r = root(c); if (!g.has(r)) g.set(r, new Set()); g.get(r).add(c); }
+    FOLD = Array.from(g.values()).filter((x) => x.size > 1).map((x) => Array.from(x).sort((p, q) => p - q));
+    FOLD_OF = new Map();
+    for (const cl of FOLD) for (const c of cl) FOLD_OF.set(c, cl);
+    return FOLD;
+  }
+  // a set and the characters of the same case class (a few characters looked up one by one; a large set by the classes)
+  function csFold(rs) {
+    foldClasses();
+    const out = rs.map((r) => [r[0], r[1]]);
+    let n = 0;
+    for (const [a, b] of rs) n += b - a + 1;
+    if (n <= 256) { for (const [a, b] of rs) for (let c = a; c <= b; c++) { const cl = FOLD_OF.get(c); if (cl) for (const x of cl) out.push([x, x]); } }
+    else for (const cl of FOLD) if (cl.some((c) => csHas(rs, c))) for (const x of cl) out.push([x, x]);
+    return csNorm(out);
+  }
+  let ALLCP = null;
+  const PROPS = new Map();
+  function propScan(js) {
+    if (!ALLCP) {
+      const parts = [];
+      let buf = [];
+      for (let c = 0; c <= MAXCP; c++) { if (c === 0xD800) c = 0xE000; buf.push(c); if (buf.length === 8192) { parts.push(String.fromCodePoint(...buf)); buf = []; } }
+      if (buf.length) parts.push(String.fromCodePoint(...buf));
+      ALLCP = parts.join('');
+    }
+    // (an index of the string to its code point: the BMP but the surrogates one unit each, then two units each)
+    const B = 0xF800, cpAt = (k) => (k < 0xD800 ? k : k < B ? k + 0x800 : 0x10000 + ((k - B) >> 1));
+    const re = new RegExp('\\p{' + js + '}+', 'gu'), out = [];
+    let m;
+    while ((m = re.exec(ALLCP))) out.push([cpAt(m.index), cpAt(m.index + m[0].length - 1)]);
+    return csNorm(out);
+  }
+  // a name of \p{…}: JavaScript's (L, Lu, Script=Greek, Alphabetic …), or a script alone (Greek, as PCRE and Java), Is… (Java), L& (PCRE)
+  function propSet(name, at) {
+    let neg = false;
+    if (name[0] === '^') { neg = true; name = name.slice(1); }
+    const tries = name === 'L&' ? ['LC'] : [name, 'Script=' + name].concat(/^Is./.test(name) ? [name.slice(2), 'Script=' + name.slice(2)] : []);
+    let js = null;
+    for (const t of tries) { try { new RegExp('\\p{' + t + '}', 'u'); js = t; break; } catch (e) { /* (not this name) */ } }
+    if (!js) {
+      if (/^In[A-Z]/.test(name)) throw SetErr('{0}: the blocks of Unicode (In…) are not supported; write a script, such as \\p{Script=Greek}', '{0}：Unicode のブロック（In…）は使えません。\\p{Script=Greek} のように用字で書いてください', at);
+      throw SetErr('No such class of Unicode: {0}', 'そういう Unicode の分類はありません：{0}', at);
+    }
+    if (!PROPS.has(js)) PROPS.set(js, propScan(js));
+    return { set: PROPS.get(js), js, neg };
+  }
+  const POSIX = { alpha: [[65, 90], [97, 122]], digit: [[48, 57]], alnum: [[48, 57], [65, 90], [97, 122]], upper: [[65, 90]], lower: [[97, 122]], space: [[9, 13], [32, 32]], blank: [[9, 9], [32, 32]],
+    punct: [[33, 47], [58, 64], [91, 96], [123, 126]], print: [[32, 126]], graph: [[33, 126]], cntrl: [[0, 31], [127, 127]], xdigit: [[48, 57], [65, 70], [97, 102]], word: [[48, 57], [65, 90], [95, 95], [97, 122]], ascii: [[0, 127]] };
+  const HSPACE = [[9, 9], [32, 32], [160, 160], [5760, 5760], [6158, 6158], [8192, 8202], [8239, 8239], [8287, 8287], [12288, 12288]];
+  const NEWLINES = [[10, 13], [133, 133], [8232, 8233]];
+  const isLT = (c) => c === 10 || c === 13 || c === 0x2028 || c === 0x2029;
+  // \Q…\E (PCRE, Java): the characters between written as characters (escaped), before the rest is read; a \E alone is nothing (PCRE)
+  function rxUnquote(t) {
+    const a = Array.from(t);
+    let out = '', inCls = false;
+    for (let k = 0; k < a.length; k++) {
+      const c = a[k];
+      if (c === '\\' && a[k + 1] === 'Q') {
+        k += 2;
+        while (k < a.length && !(a[k] === '\\' && a[k + 1] === 'E')) { out += chText(a[k].codePointAt(0), inCls); k++; }
+        k++;
+        continue;
+      }
+      if (c === '\\' && a[k + 1] === 'E') { k++; continue; }
+      if (c === '\\') { out += c + (a[k + 1] !== undefined ? a[k + 1] : ''); k++; continue; }
+      if (!inCls && c === '[') { inCls = true; out += c; if (a[k + 1] === '^') { out += '^'; k++; } continue; }
+      if (inCls && c === '[' && a[k + 1] === ':') { const j = a.indexOf(']', k + 2); if (j > 0 && a[j - 1] === ':') { out += a.slice(k, j + 1).join(''); k = j; continue; } }
+      if (inCls && c === ']') inCls = false;
+      out += c;
+    }
+    return out;
+  }
   function rxParse(src0) {
-    const s = Array.from(String(src0).replace(/^[\r\n]+|[\r\n]+$/g, '')); // (a space is a character: only the ends of lines are left out)
+    let src = String(src0).replace(/^[\r\n]+|[\r\n]+$/g, ''); // (a space is a character: only the ends of lines are left out)
+    if (/\\[QE]/.test(src)) src = rxUnquote(src);
+    const s = Array.from(src);
     if (!s.length) throw SetErr('Type a regular expression', '正規表現を入れてください');
     if (s.length > RX_MAX) throw SetErr('Up to {0} characters', '{0} 文字までです', RX_MAX);
     const nope = (what) => SetErr('{0} is not supported', '{0} は使えません', what);
+    const odd = (what) => SetErr('Not understood here: {0}', 'ここでは読めません：{0}', what);
     // ((2.0.0, the review of 12-07 16:02, 18) ^ and $ are read where they are, as JavaScript reads them: a ^ or $ of one branch of | is for
     // that branch only ("^(?:ab|a)a|c": c is found anywhere). Those of every branch (and of an expression without |) are the anchors of
-    // the whole (anchS, anchE), as before; others stay in the tree (bol, eol), matched as JavaScript does, and an automaton cannot be drawn)
-    let i = 0, groups = 0, end = s.length;
-    const names = [];
+    // the whole (anchS, anchE), as before; others stay in the tree (bol, eol), matched as JavaScript does, drawn as ε that holds only there.
+    // (25) The flags (?i) (?s) (?m) to the end of their group, (?i: ) inside; why: what only the RegExp of the page matches (a look-ahead or
+    // look-behind, a back reference, an atomic group or a possessive count)
+    let i = 0, groups = 0, F = { i: false, s: false, m: false }, anyCs = false;
+    const end = s.length, names = [], refs = [], why = new Set();
     const txt = (a, b) => s.slice(a, b).join('');
     const peek = () => (i < end ? s[i] : undefined);
-    const lit = (cp, st, ch) => ({ t: 'set', s: [[cp, cp]], p0: st, p1: i, ch: ch !== undefined ? ch : String.fromCodePoint(cp) });
-    const hex = (n) => { const h = txt(i, i + n); if (!new RegExp('^[0-9A-Fa-f]{' + n + '}$').test(h)) throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', '\\' + s[i - 1] + h); i += n; return parseInt(h, 16); };
+    const leaf = () => { if (!F.i) anyCs = true; };
+    const fold = (rs) => (F.i ? csFold(rs) : rs);
+    const lit = (cp, st, ch) => { leaf(); return { t: 'set', s: fold([[cp, cp]]), p0: st, p1: i, ch: ch !== undefined ? ch : String.fromCodePoint(cp), ci: F.i || undefined }; };
+    const hex = (n) => { const h = txt(i, i + n); if (!new RegExp('^[0-9A-Fa-f]{' + n + '}$').test(h)) throw odd('\\' + s[i - 1] + h); i += n; return parseInt(h, 16); };
+    const braced = (re, what, max) => { const m = re.exec(txt(i, i + 12)); if (!m || parseInt(m[1], max === 8 ? 8 : 16) > MAXCP) throw odd(what); i += m[0].length; return parseInt(m[1], max === 8 ? 8 : 16); };
+    const wordSet = () => (F.i ? csFold(CS.w) : CS.w);
     // an escape: in a class (cls) or not; a set {set} or a code point {cp}
     function escape(cls) {
       const d = s[i++];
-      if (d === undefined || i > end + (cls ? 1 : 0)) throw SetErr('The expression ends too soon', '式が途中で終わっています');
-      const sh = { d: CS.d, D: csNot(CS.d), w: CS.w, W: csNot(CS.w), s: CS.s, S: csNot(CS.s) };
+      if (d === undefined) throw SetErr('The expression ends too soon', '式が途中で終わっています');
+      const W = wordSet();
+      const sh = { d: CS.d, D: csNot(CS.d), w: W, W: csNot(W), s: CS.s, S: csNot(CS.s), h: HSPACE, H: csNot(HSPACE) };
       if (sh[d]) return { set: sh[d], kind: '\\' + d };
-      const ctl = { t: 9, n: 10, r: 13, f: 12, v: 11 };
+      const ctl = { t: 9, n: 10, r: 13, f: 12, v: 11, e: 27, a: 7 };
       if (ctl[d] !== undefined) return { cp: ctl[d], ch: '\\' + d };
-      if (d === '0') { if (/[0-9]/.test(s[i] || '')) throw nope('\\0' + s[i]); return { cp: 0, ch: '\\0' }; }
-      if (d === 'x') return { cp: hex(2) };
-      if (d === 'u') { if (s[i] === '{') { const m = /^\{([0-9A-Fa-f]{1,6})\}/.exec(txt(i, i + 9)); if (!m || parseInt(m[1], 16) > MAXCP) throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', '\\u{'); i += m[0].length; return { cp: parseInt(m[1], 16) }; } return { cp: hex(4) }; }
-      if (d === 'b') { if (cls) return { cp: 8, ch: '\\b' }; throw nope(T('\\b (a word boundary)', '\\b（単語の境目）')); }
-      if (d === 'B') throw nope(T('\\B (not a word boundary)', '\\B（単語の境目でない所）'));
-      if (d === 'p' || d === 'P') throw nope(T('\\p{…} (a class of Unicode)', '\\p{…}（Unicode の分類）'));
-      if (d === 'k') throw nope(T('\\k<…> (a back reference)', '\\k<…>（後方参照）'));
-      if (/[1-9]/.test(d)) throw SetErr('Back references ({0}) are not supported: they are not regular', '後方参照（{0}）は使えません（正規言語ではありません）', '\\' + d);
+      if (d === 'c') { const L = s[i]; if (!L || !/[A-Za-z]/.test(L)) throw odd('\\c'); i++; return { cp: L.codePointAt(0) % 32, ch: '\\c' + L }; }
+      if (d === '0') { const m = /^[0-7]{0,2}/.exec(txt(i, i + 2))[0]; i += m.length; return { cp: parseInt('0' + m, 8), ch: '\\0' + m }; }
+      if (d === 'o' && s[i] === '{') return { cp: braced(/^\{([0-7]{1,8})\}/, '\\o{', 8) };
+      if (d === 'x') return s[i] === '{' ? { cp: braced(/^\{([0-9A-Fa-f]{1,6})\}/, '\\x{') } : { cp: hex(2) };
+      if (d === 'u') return s[i] === '{' ? { cp: braced(/^\{([0-9A-Fa-f]{1,6})\}/, '\\u{') } : { cp: hex(4) };
+      if (d === 'p' || d === 'P') {
+        let name;
+        if (s[i] === '{') { const m = /^\{([^}]{1,60})\}/.exec(txt(i, i + 62)); if (!m) throw odd('\\' + d + '{'); name = m[1].trim(); i += m[0].length; } else if (s[i] && /[A-Za-z]/.test(s[i])) name = s[i++]; else throw odd('\\' + d);
+        const r = propSet(name, '\\' + d + '{' + name + '}'), neg = (d === 'P') !== r.neg;
+        return { set: neg ? csNot(r.set) : r.set, kind: '\\p', prop: { js: r.js, neg } };
+      }
+      if (cls && d === 'b') return { cp: 8, ch: '\\b' };
+      if (cls && /[1-9kgBRAzZG]/.test(d)) throw SetErr('{0} cannot be written in [ ]', '{0} は [ ] の中には書けません', '\\' + d);
       if (/[A-Za-z0-9]/.test(d)) throw nope('\\' + d);
       return { cp: d.codePointAt(0), ch: d };
     }
@@ -1998,7 +2138,18 @@
       if (s[i] === '^') { neg = true; i++; }
       if (s[i] === ']') throw SetErr('Write ] in [ ] as \\]', '[ ] の中の ] は \\] と書いてください');
       const rs = [];
-      const item = () => { const c = s[i]; if (c === '\\') { i++; return escape(true); } if (c === '[' && s[i + 1] === ':') throw nope(T('[: :] (a class of POSIX); write [a-zA-Z]', '[: :]（POSIX の分類）。[a-zA-Z] のように書いてください')); i++; return { cp: c.codePointAt(0) }; };
+      const item = () => {
+        const c = s[i];
+        if (c === '\\') { i++; return escape(true); }
+        if (c === '[' && s[i + 1] === ':') {
+          const m = /^\[:(\^?)([a-z]+):\]/.exec(txt(i, i + 12));
+          if (!m || !POSIX[m[2]]) throw SetErr('Not a class of POSIX: {0} ([:alpha:] [:digit:] [:space:] …)', 'POSIX の分類として読めません：{0}（[:alpha:] [:digit:] [:space:] など）', txt(i, i + 10));
+          i += m[0].length;
+          return { set: m[1] ? csNot(POSIX[m[2]]) : POSIX[m[2]] };
+        }
+        i++;
+        return { cp: c.codePointAt(0) };
+      };
       for (;;) {
         if (i >= s.length) throw SetErr('A “[” is not closed', '「[」が閉じていません');
         if (s[i] === ']') { i++; break; }
@@ -2013,73 +2164,125 @@
           rs.push([lo.cp, hi.cp]);
         } else rs.push([lo.cp, lo.cp]);
       }
-      if (i > end) end = i; // (a $ inside the last [ ] is a character)
-      const set = csNorm(rs), fin = neg ? csNot(set) : set;
+      // ((?i): [^…] is what is not in the folded set, as JavaScript reads it)
+      leaf();
+      const set = fold(csNorm(rs)), fin = neg ? csNot(set) : set;
       if (!fin.length) throw SetErr('This [ ] matches no character', 'この [ ] に合う文字はありません');
-      return { t: 'set', s: fin, p0: st, p1: i, kind: 'class', neg };
+      return { t: 'set', s: fin, p0: st, p1: i, kind: 'class', neg, ci: F.i || undefined };
     }
+    const anchor = (t, st, abs) => ({ t, p0: st, p1: i, m: (!abs && F.m) || undefined });
+    const bref = (st, n, name) => { leaf(); why.add('bref'); const b = { t: 'bref', n, name: name || undefined, ci: F.i || undefined, p0: st, p1: i }; refs.push(b); return b; };
+    // the inside of a group (its flags end with it) and its )
+    const inner = () => { const keep = F; const a = alt(); F = keep; if (peek() !== ')') throw SetErr('A “(” is not closed', '「(」が閉じていません'); i++; return a; };
     function atom() {
       const c = peek(), st = i;
       if (c === undefined) throw SetErr('The expression ends too soon', '式が途中で終わっています');
       if (c === '(') {
         i++;
-        let cap = true;
+        let cap = true, nm = null, m;
         if (peek() === '?') {
           const r = txt(i, i + 4);
+          if (r.startsWith('?#')) { const k = s.indexOf(')', i); if (k < 0) throw SetErr('A “(” is not closed', '「(」が閉じていません'); i = k + 1; return null; }
           if (r.startsWith('?:')) { cap = false; i += 2; }
-          else if (/^\?P?<[A-Za-z_]/.test(r)) { const m = /^\?P?<([A-Za-z_]\w*)>/.exec(txt(i, i + 40)); if (!m) throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', '(?'); names[groups + 1] = m[1]; i += m[0].length; }
-          else if (/^\?<?[=!]/.test(r)) throw nope(T('A look-ahead or look-behind (?= (?! (?<= (?<!', '先読み・後読み（(?= (?! (?<= (?<!）'));
-          else throw nope(T('A flag or a special group (?…)', 'フラグや特別なかっこ（(?…)）'));
+          else if ((m = /^\?(?:P?<|')([A-Za-z_][A-Za-z0-9_]*)[>']/.exec(txt(i, i + 70)))) { nm = m[1]; i += m[0].length; }
+          else if ((m = /^\?P=([A-Za-z_][A-Za-z0-9_]*)\)/.exec(txt(i, i + 70)))) { i += m[0].length; return bref(st, null, m[1]); }
+          else if ((m = /^\?(<?)([=!])/.exec(r))) { i += m[0].length; why.add('look'); const a = inner(); return { t: 'look', a, behind: m[1] === '<', neg: m[2] === '!', p0: st, p1: i }; }
+          else if (r.startsWith('?>')) { i += 2; why.add('atomic'); const a = inner(); return { t: 'atom', a, p0: st, p1: i }; }
+          else if ((m = /^\?([imsx]*)(?:-([imsx]*))?([:)])/.exec(txt(i, i + 14))) && (m[1] || m[2] !== undefined)) {
+            if (/x/.test(m[1] + (m[2] || ''))) throw nope('(?x)');
+            i += m[0].length;
+            const F2 = { i: F.i, s: F.s, m: F.m };
+            for (const f of m[1]) F2[f] = true;
+            for (const f of m[2] || '') F2[f] = false;
+            if (m[3] === ')') { F = F2; return null; } // ((?i): to the end of the group)
+            const keep = F; F = F2;
+            const a = alt();
+            F = keep;
+            if (peek() !== ')') throw SetErr('A “(” is not closed', '「(」が閉じていません');
+            i++;
+            return { t: 'grp', a, cap: 0, p0: st, p1: i, flags: true };
+          }
+          else if (r.startsWith('?(')) throw nope(T('A condition (?(…)…)', '条件つきのかっこ（(?(…)…)）'));
+          else throw nope(T('A special group (?…)', '特別なかっこ（(?…)）'));
         }
         const g = cap ? ++groups : 0;
-        const a = alt();
-        if (peek() !== ')') throw SetErr('A “(” is not closed', '「(」が閉じていません');
-        i++;
-        return { t: 'grp', a, cap: g, p0: st, p1: i };
+        if (nm) { if (names.indexOf(nm) >= 0) throw SetErr('Two groups are named {0}', '名前 {0} のかっこが 2 つあります', nm); names[g] = nm; }
+        const a = inner();
+        return { t: 'grp', a, cap: g, name: nm || undefined, p0: st, p1: i };
       }
-      if (c === ')' || c === '*' || c === '+' || c === '?' || c === '|') throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', c);
-      if (c === '^' || c === '$') { i++; return { t: c === '^' ? 'bol' : 'eol', p0: st, p1: i }; }
+      if (c === ')' || c === '*' || c === '+' || c === '?' || c === '|') throw odd(c);
+      if (c === '^' || c === '$') { i++; return anchor(c === '^' ? 'bol' : 'eol', st); }
       if (c === '{') throw SetErr('“{” is a count such as {3} or {2,5} after something; a { as a character is \\{', '「{」は {3} や {2,5} のような回数です。文字の { は \\{ と書いてください');
       if (c === '[') return cls();
       i++;
       if (c === 'ε') return { t: 'eps', p0: st, p1: i };
       if (c === '∅') return { t: 'empty', p0: st, p1: i };
-      if (c === '.') return { t: 'set', s: CS.dot, p0: st, p1: i, kind: '.' };
-      if (c === '\\') { const e = escape(false); return e.set ? { t: 'set', s: e.set, p0: st, p1: i, kind: e.kind } : lit(e.cp, st, e.ch); }
+      if (c === '.') { leaf(); return { t: 'set', s: F.s ? CS.all : CS.dot, p0: st, p1: i, kind: '.' }; }
+      if (c === '\\') {
+        const d = s[i];
+        if (d === 'b' || d === 'B') { i++; leaf(); return { t: d === 'b' ? 'wb' : 'nwb', ws: wordSet(), ci: F.i || undefined, p0: st, p1: i }; }
+        // (\A, \z and \Z: the start and the end, whatever (?m) says; \R: a new line, \r\n first)
+        if (d === 'A') { i++; return anchor('bol', st, true); }
+        if (d === 'z' || d === 'Z') { i++; return anchor('eol', st, true); }
+        if (d === 'R') { i++; const crlf = { t: 'cat', a: { t: 'set', s: [[13, 13]], ch: '\r', p0: st, p1: st }, b: { t: 'set', s: [[10, 10]], ch: '\n', p0: st, p1: st }, p0: st, p1: st }; return { t: 'grp', cap: 0, a: { t: 'or', a: crlf, b: { t: 'set', s: NEWLINES, p0: st, p1: st }, p0: st, p1: st }, p0: st, p1: i, kind: '\\R' }; }
+        if (d && /[1-9]/.test(d)) { const m = /^\d+/.exec(txt(i, i + 6))[0]; i += m.length; return bref(st, +m, null); }
+        if (d === 'k') { const m = /^k(?:<([A-Za-z_]\w*)>|'([A-Za-z_]\w*)'|\{([A-Za-z_]\w*)\})/.exec(txt(i, i + 70)); if (!m) throw odd('\\k'); i += m[0].length; return bref(st, null, m[1] || m[2] || m[3]); }
+        if (d === 'g') {
+          const m = /^g(?:\{(-?\d+)\}|(-?\d+)|\{([A-Za-z_]\w*)\})/.exec(txt(i, i + 70));
+          if (!m) throw nope('\\g');
+          i += m[0].length;
+          if (m[3]) return bref(st, null, m[3]);
+          let n = +(m[1] || m[2]);
+          if (n < 0) n = groups + 1 + n; // (\g{-1}: the group opened last)
+          if (n < 1) throw SetErr('{0}: there is no group before it', '{0}：その前にかっこがありません', '\\' + m[0]);
+          return bref(st, n, null);
+        }
+        if (d && /[KGXNC]/.test(d)) throw nope('\\' + d);
+        const e = escape(false);
+        if (e.set) { leaf(); return { t: 'set', s: fold(e.set), p0: st, p1: i, kind: e.kind, prop: e.prop && !F.i ? e.prop : undefined, ci: F.i || undefined }; }
+        return lit(e.cp, st, e.ch);
+      }
       return lit(c.codePointAt(0), st, c);
     }
     function post() {
       const st = i;
       let a = atom();
+      if (a === null) return null;
       for (;;) {
         const c = peek();
         let q = null;
         if (c === '*') q = [0, Infinity, 1]; else if (c === '+') q = [1, Infinity, 1]; else if (c === '?') q = [0, 1, 1];
         else if (c === '{') {
           const m = /^\{(\d*)(,?)(\d*)\}/.exec(txt(i, Math.min(end, i + 24)));
-          if (!m) throw SetErr('“{” is a count such as {3} or {2,5} after something; a { as a character is \\{', '「{」は {3} や {2,5} のような回数です。文字の { は \\{ と書いてください');
-          if (m[1] === '') throw SetErr('Write {0,n}, not {,n}', '{,n} でなく {0,n} と書いてください');
-          const lo = +m[1], hi = m[2] ? (m[3] === '' ? Infinity : +m[3]) : lo;
+          // ({,n}: from 0, as Python reads it)
+          if (!m || (m[1] === '' && !m[2])) throw SetErr('“{” is a count such as {3} or {2,5} after something; a { as a character is \\{', '「{」は {3} や {2,5} のような回数です。文字の { は \\{ と書いてください');
+          const lo = m[1] === '' ? 0 : +m[1], hi = m[2] ? (m[3] === '' ? Infinity : +m[3]) : lo;
           if (hi < lo) throw SetErr('{0}: the second number is smaller than the first', '{0}：2 つ目の数が 1 つ目より小さくなっています', m[0]);
           if (lo > RX_REP || (hi !== Infinity && hi > RX_REP)) throw SetErr('A count is up to {0}', '回数は {0} までです', RX_REP);
           q = [lo, hi, m[0].length];
         }
         if (!q) break;
-        if (a.t === 'bol' || a.t === 'eol') throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', c);
+        if (a.t === 'bol' || a.t === 'eol' || a.t === 'wb' || a.t === 'nwb' || a.t === 'look') throw odd(c);
         i += q[2];
-        let lazy = false;
-        if (peek() === '?') { lazy = true; i++; } else if (peek() === '+') throw SetErr('Possessive quantifiers ({0}+) are not supported', '強欲な量指定子（{0}+）は使えません', txt(i - q[2], i));
+        let lazy = false, poss = false;
+        if (peek() === '?') { lazy = true; i++; } else if (peek() === '+') { poss = true; i++; }
         a = q[0] === 0 && q[1] === Infinity ? { t: 'star', a, lazy, p0: st, p1: i } : { t: 'rep', a, min: q[0], max: q[1], lazy, p0: st, p1: i };
+        if (poss) { why.add('atomic'); a = { t: 'atom', a, poss: true, p0: st, p1: i }; }
       }
       return a;
     }
-    function cat() { const st = i; let a = null; while (i < end && peek() !== '|' && peek() !== ')') { const b = post(); a = a ? { t: 'cat', a, b, p0: st, p1: i } : b; } return a || { t: 'eps', p0: st, p1: i }; }
+    function cat() { const st = i; let a = null; while (i < end && peek() !== '|' && peek() !== ')') { const b = post(); if (b) a = a ? { t: 'cat', a, b, p0: st, p1: i } : b; } return a || { t: 'eps', p0: st, p1: i }; }
     function alt() { const st = i; let a = cat(); while (peek() === '|') { i++; const b = cat(); a = { t: 'or', a, b, p0: st, p1: i }; } return a; }
     let tree = alt();
     if (i < end) throw SetErr('Not understood from here: {0}', 'ここから読めません：{0}', s[i]);
+    // the back references: to a group there is (by its number or its name)
+    for (const b of refs) {
+      if (b.name !== undefined) { b.g = names.indexOf(b.name); if (b.g < 1) throw SetErr('No group is named {0}', '名前 {0} のかっこはありません', b.name); }
+      else { b.g = b.n; if (b.n > groups) throw SetErr('{0}: there is no group {1} (the groups: {2})', '{0}：{1} 番目のかっこはありません（かっこは {2} 個）', txt(b.p0, b.p1), b.n, groups); }
+    }
     const flatT = (n, op, out) => { if (n.t === op) { flatT(n.a, op, out); flatT(n.b, op, out); } else out.push(n); return out; };
     const brs = flatT(tree, 'or', []).map((b) => flatT(b, 'cat', []));
-    const anchS = brs.every((it) => it[0].t === 'bol'), anchE = brs.every((it) => it[it.length - 1].t === 'eol');
+    const anchS = brs.every((it) => it[0].t === 'bol' && !it[0].m), anchE = brs.every((it) => it[it.length - 1].t === 'eol' && !it[it.length - 1].m);
     if (anchS || anchE) {
       const join = (it, p) => (it.length ? it.reduce((a, b) => ({ t: 'cat', a, b, p0: a.p0, p1: b.p1 })) : { t: 'eps', p0: p, p1: p });
       const nb = brs.map((it) => join(it.slice(anchS ? 1 : 0, anchE ? it.length - 1 : it.length), it[0].p0));
@@ -2088,12 +2291,13 @@
     const hasAnch = (n) => !!n && (n.t === 'bol' || n.t === 'eol' || hasAnch(n.a) || hasAnch(n.b));
     tree.mixedAnch = hasAnch(tree);
     tree.anchS = anchS; tree.anchE = anchE; tree.groups = groups; tree.names = names; tree.src = s.join(''); tree.chars = s;
+    tree.why = Array.from(why); tree.js = why.size > 0; tree.allCi = !anyCs;
     return tree;
   }
   // the sets of a tree, in the order written (and as written: the names of the classes)
   function rxSetNodes(n, out) { out = out || []; if (!n) return out; if (n.t === 'set') out.push(n); else { rxSetNodes(n.a, out); rxSetNodes(n.b, out); } return out; }
   const rxSets = (n) => rxSetNodes(n).map((x) => x.s);
-  const rxSrcs = (tree) => rxSetNodes(tree).map((x) => { if (!tree.chars) return null; const t = tree.chars.slice(x.p0, x.p1).join(''); return /^(\\[dDwWsS]|\.|\[[^\]]*\]|[^\\]|\\.)$/.test(t) ? t : null; });
+  const rxSrcs = (tree) => rxSetNodes(tree).map((x) => { if (!tree.chars || (x.ci && x.s.length > 1) || x.p1 <= x.p0) return null; const t = tree.chars.slice(x.p0, x.p1).join(''); return /^(\\[dDwWsS]|\.|\[[^\]]*\]|[^\\]|\\.)$/.test(t) ? t : null; });
   // a character written in an expression (outside or inside [ ])
   const ESC_OUT = /[\\^$.|?*+()[\]{}\/ε∅]/, ESC_IN = /[\\\]\[^-]/;
   function chText(cp, inside) {
@@ -2145,14 +2349,17 @@
     const rep = new Map(classes.map((c) => { let cp = c.rs[0][0]; for (const [a, b] of c.rs) { if (b >= 33 && a <= 126) { cp = Math.max(a, 33); break; } } return [c.label, String.fromCodePoint(cp)]; }));
     return { classes, sets, of, rep, labelsOf: (rs) => classes.filter((c) => csHas(rs, c.rs[0][0])).map((c) => c.label) };
   }
-  const RXP = { or: 1, cat: 2, star: 3, rep: 3, sym: 4, set: 4, eps: 4, empty: 4, grp: 4, bol: 4, eol: 4 };
+  const RXP = { or: 1, cat: 2, star: 3, rep: 3, sym: 4, set: 4, eps: 4, empty: 4, grp: 4, bol: 4, eol: 4, wb: 4, nwb: 4, look: 4, atom: 4, bref: 4 };
   // the expression of a tree (an automaton's symbols are sym nodes whose names are already written as expressions)
   function rxShow(n, parent) {
     let t;
     switch (n.t) {
       case 'sym': return n.raw && n.a.length === 1 && ESC_OUT.test(n.a) ? '\\' + n.a : n.a; // (a class of a regular expression is written already)
       case 'set': return csText(n.s);
-      case 'eps': return 'ε'; case 'empty': return '∅'; case 'bol': return '^'; case 'eol': return '$';
+      case 'eps': return 'ε'; case 'empty': return '∅'; case 'bol': return '^'; case 'eol': return '$'; case 'wb': return '\\b'; case 'nwb': return '\\B';
+      case 'bref': return n.name ? '\\k<' + n.name + '>' : '\\' + n.g;
+      case 'look': return '(?' + (n.behind ? '<' : '') + (n.neg ? '!' : '=') + rxShow(n.a) + ')';
+      case 'atom': return n.poss ? rxShow(n.a) + '+' : '(?>' + rxShow(n.a) + ')';
       case 'grp': return (n.cap ? '(' : '(?:') + rxShow(n.a) + ')';
       case 'or': t = rxShow(n.a, 'or') + '|' + rxShow(n.b, 'or'); break;
       case 'cat': t = rxShow(n.a, 'cat') + rxShow(n.b, 'cat'); break;
@@ -2190,12 +2397,44 @@
   }
   // Thompson's construction on the classes: each part an NFA with one start and one end, joined by ε; counts made of copies.
   // search: any characters before (without ^) and after (without $), for "found in the string"
+  // ((2.0.0, the review of 12-07 16:10, 25) ^ $ \b \B are ε that hold only somewhere: ^ before the first character, $ when the end is
+  // checked, \b and \B where the characters on the two sides are (or are not) of different kinds (\w or not). Their arrows are labelled
+  // so (COND); the words of \b are a class of their own among the classes of characters)
+  const COND = ['^', '$', '\\b', '\\B'];
+  // the set of the word characters of the \b and \B of a tree (null: none); one set only (with and without (?i) together: not drawn)
+  function rxWS(n, o) {
+    o = o || { ws: null };
+    if (!n) return o.ws;
+    if (n.t === 'wb' || n.t === 'nwb') { if (o.ws && !csEq(o.ws, n.ws)) throw SetErr('Not drawn: \\b with and without (?i) in one expression', '図にはしていません：(?i) のある \\b とない \\b が 1 つの式にあります'); o.ws = n.ws; }
+    rxWS(n.a, o); rxWS(n.b, o);
+    return o.ws;
+  }
+  // why a tree is not drawn (null: it is): a back reference (not regular), look-around or an atomic group (not made), ^ $ of (?m)
+  function rxNoAuto(tree) {
+    const has = (n, f) => !!n && (f(n) || has(n.a, f) || has(n.b, f));
+    const src = (f) => { const out = []; const go = (n) => { if (!n) return; if (f(n) && tree.chars) out.push(tree.chars.slice(n.p0, n.p1).join('')); go(n.a); go(n.b); }; go(tree); return Array.from(new Set(out)).slice(0, 3).join(' '); };
+    if (has(tree, (n) => n.t === 'bref')) return { kind: 'bref', text: TF('No finite automaton can be made: a back reference ({0}) asks for the same string as one read before, and a language such as “a string written twice” is not regular. The matches above are those of JavaScript.', '有限オートマトンは作れません：後方参照（{0}）は、前に読んだのと同じ文字列をもう一度求めます。「同じ文字列を 2 回」のような言語は正規言語ではないからです。上の照合の答えは JavaScript で出しています。', src((n) => n.t === 'bref')) };
+    if (has(tree, (n) => n.t === 'look')) return { kind: 'look', text: TF('Not drawn: look-ahead and look-behind ({0}) are not made into an automaton here. The matches above are those of JavaScript.', '図にはしていません：先読み・後読み（{0}）はオートマトンにしていません。上の照合の答えは JavaScript で出しています。', src((n) => n.t === 'look')) };
+    if (has(tree, (n) => n.t === 'atom')) return { kind: 'atom', text: TF('Not drawn: an atomic group or a possessive count ({0}) is not made into an automaton here. The matches above are those of JavaScript.', '図にはしていません：アトミックグループ・強欲な量指定子（{0}）はオートマトンにしていません。上の照合の答えは JavaScript で出しています。', src((n) => n.t === 'atom')) };
+    if (has(tree, (n) => (n.t === 'bol' || n.t === 'eol') && n.m)) return { kind: 'm', text: T('Not drawn: ^ and $ of (?m) (also after and before a new line) are not made into an automaton here. The matches above are right.', '図にはしていません：(?m) の ^ と $（改行の後・前でも合う）はオートマトンにしていません。上の照合の答えは正しく出しています。') };
+    return null;
+  }
+  // the ε arrows passed from a set: ^ $ \b \B only where they hold. prev: null at the start, else whether the character before is a word
+  // character; next: null at the end, else whether the next one is
+  function closeCtx(A0, set, prev, next) {
+    const ok = { '': true, '^': prev === null, '$': next === null, '\\b': !!prev !== !!next, '\\B': !!prev === !!next };
+    const out = new Set(set), stack = Array.from(set);
+    while (stack.length) { const m = A0.d.get(stack.pop()); for (const a of ['', '^', '$', '\\b', '\\B']) if (ok[a]) for (const r of m.get(a) || []) if (!out.has(r)) { out.add(r); stack.push(r); } }
+    return out;
+  }
+  const condType = (A0, a) => (A0.wordy ? !!A0.wordy.get(a) : false);
   function rxToNFA(tree, P, search) {
-    P = P || partition(rxSets(tree).concat(search ? [CS.all] : []), rxSrcs(tree).concat(search ? [null] : []));
-    let k = 0;
+    const ws = rxWS(tree);
+    P = P || partition(rxSets(tree).concat(search ? [CS.all] : [], ws ? [ws] : []), rxSrcs(tree).concat(search ? [null] : [], ws ? [null] : []));
+    let k = 0, cond = false;
     const K = [], d = new Map(), S = new Set();
     const st = () => { const q = 'q' + k++; K.push(q); d.set(q, new Map()); if (K.length > RX_NFA) throw SetErr('The NFA has more than {0} states', 'NFA の状態が {0} 個を超えます', RX_NFA); return q; };
-    const add = (p, a, q) => { const m = d.get(p); const l = m.get(a) || []; l.push(q); m.set(a, l); if (a) S.add(a); };
+    const add = (p, a, q) => { const m = d.get(p); const l = m.get(a) || []; l.push(q); m.set(a, l); if (COND.indexOf(a) >= 0) cond = true; else if (a) S.add(a); };
     const go = (n) => {
       if (n.t === 'grp') return go(n.a);
       const i = st(), f = st();
@@ -2203,7 +2442,8 @@
         case 'set': for (const a of P.labelsOf(n.s)) add(i, a, f); break;
         case 'sym': add(i, n.a, f); break;
         case 'eps': add(i, '', f); break;
-        case 'bol': case 'eol': throw SetErr('This expression cannot be drawn as an automaton: a ^ or $ belongs to only some of its branches (it is matched as in JavaScript).', 'この式は図にできません（^ や $ が一部の枝にだけあります。照合は JavaScript と同じです）。');
+        case 'bol': case 'eol': case 'wb': case 'nwb': { const no = n.m ? rxNoAuto(tree) : null; if (no) throw SetErr(no.text, no.text); add(i, { bol: '^', eol: '$', wb: '\\b', nwb: '\\B' }[n.t], f); break; }
+        case 'look': case 'atom': case 'bref': { const no = rxNoAuto(tree); throw SetErr(no.text, no.text); }
         case 'empty': break;
         case 'cat': { const a = go(n.a), b = go(n.b); add(i, '', a[0]); add(a[1], '', b[0]); add(b[1], '', f); break; }
         case 'or': { const a = go(n.a), b = go(n.b); add(i, '', a[0]); add(i, '', b[0]); add(a[1], '', f); add(b[1], '', f); break; }
@@ -2228,12 +2468,36 @@
       K.splice(K.indexOf(q0), 1); K.unshift(q0);
     }
     const read = (t) => Array.from(String(t)).map((ch) => { const l = P.of(ch.codePointAt(0)); return l === undefined ? ch : l; });
-    return { K, S: Array.from(S).sort(), d, q0, F: new Set([qf]), read, P };
+    const N = { K, S: Array.from(S).sort(), d, q0, F: new Set([qf]), read, P };
+    if (cond) { N.cond = true; if (ws) N.wordy = new Map(P.classes.map((c) => [c.label, csHas(ws, c.rs[0][0])])); }
+    return N;
   }
   // the subsets: from ε-closure({q₀}); each new set gets a name (A, B, …); ∅ is a state when needed (to make the DFA complete)
   function subsetDFA(N) {
     const name = (i) => (i < 26 ? String.fromCharCode(65 + i) : 'S' + i);
     const key = (set) => Array.from(set).sort((a, b) => N.K.indexOf(a) - N.K.indexOf(b)).join(',');
+    if (N.cond) {
+      // (25) a state: a set (with the plain ε) and the kind of the character before (the start, a word character or not); the ε of ^ $ \b
+      // \B are taken when the next character (or the end) is known
+      const sets = [epsClose(N, [N.q0])], prevs = [null], keys = new Map([[key(sets[0]) + '|null', 0]]), rows = [];
+      for (let i = 0; i < sets.length; i++) {
+        const row = { from: sets[i], prev: prevs[i], to: {} };
+        for (const a of N.S) {
+          const t = condType(N, a), cl = closeCtx(N, sets[i], prevs[i], t), n2 = new Set();
+          for (const q of cl) for (const r of N.d.get(q).get(a) || []) n2.add(r);
+          const c = epsClose(N, n2), kk = key(c) + '|' + (c.size ? t : '');
+          let j = keys.get(kk);
+          if (j === undefined) { if (sets.length >= RX_DFA) throw SetErr('The DFA has more than {0} states', 'DFA の状態が {0} 個を超えます', RX_DFA); sets.push(c); prevs.push(t); j = sets.length - 1; keys.set(kk, j); }
+          row.to[a] = j;
+        }
+        rows.push(row);
+      }
+      const K = sets.map((x, i) => (x.size ? name(i) : '∅'));
+      const d = new Map(K.map((q) => [q, new Map()]));
+      rows.forEach((r, i) => { for (const a of N.S) d.get(K[i]).set(a, [K[r.to[a]]]); });
+      const F = new Set(K.filter((q, i) => Array.from(closeCtx(N, sets[i], prevs[i], null)).some((x) => N.F.has(x))));
+      return { A: { K, S: N.S.slice(), d, q0: K[0], F, read: N.read, P: N.P }, sets, rows, K, key, cond: true, wordy: !!N.wordy };
+    }
     const start = epsClose(N, [N.q0]);
     const sets = [start], keys = new Map([[key(start), 0]]), rows = [];
     for (let i = 0; i < sets.length; i++) {
@@ -2363,8 +2627,10 @@
         case 'set': emit({ op: 'set', s: n.s }); break;
         case 'eps': break;
         case 'empty': emit({ op: 'fail' }); break;
-        case 'bol': emit({ op: 'bol' }); break;
-        case 'eol': emit({ op: 'eol' }); break;
+        case 'bol': emit({ op: 'bol', m: !!n.m }); break;
+        case 'eol': emit({ op: 'eol', m: !!n.m }); break;
+        case 'wb': case 'nwb': emit({ op: n.t, ws: n.ws }); break;
+        case 'look': case 'atom': case 'bref': throw SetErr('This expression is matched by the RegExp of the page', 'この式はページの RegExp で照合します');
         case 'grp': if (n.cap) { emit({ op: 'save', n: 2 * n.cap }); c(n.a); emit({ op: 'save', n: 2 * n.cap + 1 }); } else c(n.a); break;
         case 'cat': c(n.a); c(n.b); break;
         case 'or': { const sp = emit({ op: 'split' }); const L1 = prog.length; c(n.a); const j = emit({ op: 'jmp' }); const L2 = prog.length; c(n.b); prog[sp] = { op: 'split', x: L1, y: L2 }; prog[j] = { op: 'jmp', x: prog.length }; break; }
@@ -2420,8 +2686,9 @@
         else if (ins.op === 'reset') { const c2 = caps.slice(); for (const k of ins.sl) c2[k] = -1; stack.push([pc + 1, c2]); }
         else if (ins.op === 'mark') { const c2 = caps.slice(); c2[ins.k] = pos; stack.push([pc + 1, c2]); }
         else if (ins.op === 'check') { if (caps[ins.k] !== pos) stack.push([pc + 1, caps]); }
-        else if (ins.op === 'bol') { if (pos === 0) stack.push([pc + 1, caps]); }
-        else if (ins.op === 'eol') { if (pos === n) stack.push([pc + 1, caps]); }
+        else if (ins.op === 'bol') { if (pos === 0 || (ins.m && isLT(cps[pos - 1]))) stack.push([pc + 1, caps]); }
+        else if (ins.op === 'eol') { if (pos === n || (ins.m && isLT(cps[pos]))) stack.push([pc + 1, caps]); }
+        else if (ins.op === 'wb' || ins.op === 'nwb') { const a = pos > 0 && csHas(ins.ws, cps[pos - 1]), b = pos < n && csHas(ins.ws, cps[pos]); if ((a !== b) === (ins.op === 'wb')) stack.push([pc + 1, caps]); }
         else if (ins.op !== 'fail') list.push([pc, caps]);
       }
     };
@@ -2461,6 +2728,10 @@
   // a replacement as JavaScript does it: $& $` $' $$ $1 … $99 and $<name>
   function rxReplace(M, text, repl, names) {
     const { list, cps } = rxMatches(M, text, false, 5000);
+    return rxReplaceList(list, cps, repl, names, M.G);
+  }
+  function rxReplaceList(list, cps, repl, names, G) {
+    const M = { G };
     const str = (a, b) => (a < 0 || b < 0 ? '' : String.fromCodePoint(...cps.slice(a, b)));
     let out = '', last = 0;
     for (const m of list) {
@@ -2476,8 +2747,71 @@
     }
     return { text: out + str(last, cps.length), n: list.length };
   }
-  // ---- the expression in the languages of programs: written again from the tree, so that it means the same there
-  function rxSource(tree, lang) {
+  // ---- ((2.0.0, the review of 12-07 16:10, 25) what the Pike machine does not do (look-around, back references, atomic groups): the RegExp
+  // of the page, in a worker with a time limit. An expression such as (a+)+b can take years on some strings: the worker is then stopped and
+  // made again, and that is said. One job at a time (the one before is stopped: it may never end).
+  const RXW_MS = 2000;
+  let rxw = null, rxwSeq = 0, rxwJob = null;
+  const RXW_SRC = 'onmessage = (e) => { const q = e.data, out = []; try { for (const job of q.jobs) { const re = new RegExp(job.src, job.flags), res = [];' +
+    ' for (const line of job.lines) { const ms = []; re.lastIndex = 0; let m; while (ms.length < job.lim && (m = re.exec(line))) { ms.push(m.indices.map((x) => (x ? [x[0], x[1]] : null)));' +
+    ' if (job.whole) break; if (m[0] === "") { const c = line.codePointAt(re.lastIndex); re.lastIndex += c > 0xffff ? 2 : 1; } } res.push(ms); } out.push(res); } postMessage({ id: q.id, out }); }' +
+    ' catch (x) { postMessage({ id: q.id, err: String((x && x.message) || x) }); } };';
+  function rxwStop() {
+    if (rxwJob) { clearTimeout(rxwJob.timer); const x = new Error('stale'); x.stale = true; rxwJob.rej(x); rxwJob = null; }
+    if (rxw) { try { rxw.terminate(); } catch (e) { /* gone */ } rxw = null; }
+  }
+  function rxwRun(jobs) {
+    if (rxwJob) rxwStop();
+    if (rxw === null) { try { rxw = new Worker(URL.createObjectURL(new Blob([RXW_SRC], { type: 'text/javascript' }))); } catch (e) { rxw = false; } }
+    const w = rxw;
+    if (!w) return Promise.reject(SetErr('This expression is matched in a worker of the browser, which this phone cannot make', 'この式はブラウザの別のスレッドで照合しますが、この端末では作れませんでした'));
+    return new Promise((res, rej) => {
+      const id = ++rxwSeq;
+      const done = () => { clearTimeout(rxwJob.timer); rxwJob = null; };
+      const timer = setTimeout(() => {
+        if (!rxwJob || rxwJob.id !== id) return;
+        rxwJob = null; try { w.terminate(); } catch (e) { /* gone */ } rxw = null;
+        const x = SetErr('Stopped after {0} seconds: this expression takes too long on these strings. An expression such as (a+)+b, which can read the same string in many ways, is slow in the RegExp of browsers. Try writing it another way.', '{0} 秒たったので止めました：この式は、この文字列では時間がかかりすぎます。(a+)+b のように、同じ文字列をいくつもの読み方で読める式は、ブラウザの RegExp では遅くなります。書き方を変えてみてください。', RXW_MS / 1000);
+        x.timeout = true; rej(x);
+      }, RXW_MS);
+      rxwJob = { id, timer, rej };
+      w.onmessage = (e) => { if (!rxwJob || e.data.id !== id) return; done(); if (e.data.err) rej(SetErr('The RegExp of the page cannot read it: {0}', 'ページの RegExp が読めません：{0}', e.data.err)); else res(e.data.out); };
+      w.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); if (!rxwJob || rxwJob.id !== id) return; done(); rxw = null; rej(SetErr('The RegExp of the page cannot read it: {0}', 'ページの RegExp が読めません：{0}', (e && e.message) || '?')); };
+      w.postMessage({ id, jobs });
+    });
+  }
+  // the matches of lines as rxMatches gives them ({ list: [{ s, e, caps }], cps } a line; caps: the match, the groups, then the parts),
+  // for jobs [{ texts, whole, lim }]: by the Pike machine (at once), or by the RegExp of the page (in the worker)
+  async function rxMatchJobs(tree, jobs) {
+    if (!tree.js) { const M = pikeCompile(tree); return jobs.map((j) => j.texts.map((x) => rxMatches(M, x, j.whole, j.lim))); }
+    const o = { wrap: true }, body = rxSource(tree, 'js', o), P = rxParts(tree).length, G = tree.groups || 0, base = 2 * (G + 1);
+    const anch = tree.anchS || tree.anchE ? (tree.anchS ? '^' : '') + '(?:' + body + ')' + (tree.anchE ? '$' : '') : body;
+    const out = await rxwRun(jobs.map((j) => ({ src: j.whole ? '^(?:' + body + ')$' : anch, flags: 'd' + (j.whole ? '' : 'g') + 'u' + (o.flags || ''), lines: j.texts, whole: !!j.whole, lim: j.lim || 1000 })));
+    return jobs.map((j, ji) => j.texts.map((x, li) => {
+      const cps = Array.from(x).map((c) => c.codePointAt(0));
+      // (the indices of JavaScript count UTF-16 units: to characters)
+      const u2c = new Int32Array(x.length + 1);
+      for (let u = 0, k = 0; u <= x.length; k++) { u2c[u] = k; if (u < x.length && x.codePointAt(u) > 0xffff) { u2c[u + 1] = k; u += 2; } else u++; }
+      const list = out[ji][li].map((ix) => {
+        const caps = new Array(base + 2 * P).fill(-1);
+        const put = (slot, n) => { const v = ix[n]; if (v) { caps[slot] = u2c[v[0]]; caps[slot + 1] = u2c[v[1]]; } };
+        put(0, 0);
+        for (let g = 1; g <= G; g++) put(2 * g, o.gmap[g]);
+        for (let k = 0; k < P; k++) put(base + 2 * k, o.pmap[k]);
+        return { s: caps[0], e: caps[1], caps };
+      });
+      return { list, cps };
+    }));
+  }
+  // ---- the expression in the languages of programs
+  // ((2.0.0, 25) JavaScript of 2025 reads (?i: ) inside an expression; older browsers do not)
+  let MODS = null;
+  const rxMods = () => { if (MODS === null) { try { new RegExp('(?i:a)', 'u'); MODS = true; } catch (e) { MODS = false; } } return MODS; };
+  // the expression in the languages of programs: written again from the tree, so that it means the same there. o (for JavaScript, the
+  // matching of the RegExp of the page): o.wrap, each part of the top kept as a group; then o.gmap (the group of the tree → its number in
+  // JavaScript), o.pmap (the part → its number), o.flags; o.pcre: the expression needs grep -P (look-around, atomic groups)
+  function rxSource(tree, lang, o) {
+    o = o || {};
     const names = tree.names || [];
     const special = lang === 'posix' ? /[\\^$.|?*+()[\]{}]/ : /[\\^$.|?*+()[\]{}\/]/;
     const ch = (cp, inside) => {
@@ -2490,7 +2824,10 @@
       if (lang === 'java') return '\\x{' + cp.toString(16) + '}';
       return cp > 0xffff ? '\\U' + cp.toString(16).padStart(8, '0') : '\\u' + cp.toString(16).padStart(4, '0');
     };
-    const set = (rs) => {
+    const set = (rs, n) => {
+      if (!rs.length) return lang === 'posix' ? 'a^' : '(?!)';
+      if (csEq(rs, CS.all)) return lang === 'js' ? '[^]' : lang === 'posix' ? '(.|[[:space:]])' : '[\\s\\S]';
+      if (lang === 'js' && n && n.prop) return (n.prop.neg ? '\\P{' : '\\p{') + n.prop.js + '}';
       if (lang === 'js') for (const [k, v] of SHORT) if (csEq(rs, v)) return k;
       if (lang === 'py' || lang === 'java') for (const [k, v] of SHORT) if (/^\\[dDwW]$/.test(k) && csEq(rs, v)) return k;
       if (lang === 'posix') {
@@ -2515,52 +2852,104 @@
         return (br ? ']' : '') + body + (da ? '-' : '');
       };
       const pos = part(rs), negr = csNot(rs), neg = part(negr);
-      return neg.length < pos.length ? '[^' + neg + ']' : '[' + pos + ']';
+      return neg.length < pos.length && negr.length ? '[^' + neg + ']' : '[' + pos + ']';
     };
+    const par = lang === 'posix' ? '(' : '(?:';
+    const gmap = o.gmap || [], pmap = [];
+    let jn = 0;
     const go = (n, parent) => {
       let t;
       switch (n.t) {
-        case 'set': return set(n.s);
+        case 'set': return set(n.s, n);
         case 'sym': return n.a;
         case 'eps': return lang === 'posix' ? '()' : '(?:)';
         case 'empty': return lang === 'posix' ? 'a^' : '(?!)';
-        case 'bol': return '^'; case 'eol': return '$';
-        case 'grp': { const nm = n.cap && names[n.cap]; return (nm && lang !== 'posix' ? (lang === 'py' ? '(?P<' : '(?<') + nm + '>' : n.cap || lang === 'posix' ? '(' : '(?:') + go(n.a) + ')'; }
+        case 'bol': return n.m && lang === 'js' ? '(?<![^\\n\\r\\u2028\\u2029])' : '^';
+        case 'eol': return n.m && lang === 'js' ? '(?![^\\n\\r\\u2028\\u2029])' : '$';
+        case 'wb': case 'nwb': {
+          if (lang !== 'js' || csEq(n.ws, CS.w)) return n.t === 'wb' ? '\\b' : '\\B';
+          // ((?i): the word characters of JavaScript's "iu", ſ and K too)
+          const W = set(n.ws);
+          return n.t === 'wb' ? '(?:(?<=' + W + ')(?!' + W + ')|(?<!' + W + ')(?=' + W + '))' : '(?:(?<=' + W + ')(?=' + W + ')|(?<!' + W + ')(?!' + W + '))';
+        }
+        case 'bref': {
+          let r;
+          if (lang === 'js') r = n.name ? '\\k<' + n.name + '>' : '\\' + (gmap[n.g] || n.g);
+          else if (lang === 'py') r = n.name ? '(?P=' + n.name + ')' : '\\' + n.g;
+          else r = n.name && lang === 'java' ? '\\k<' + n.name + '>' : '\\' + n.g;
+          if (!n.ci || lang === 'posix') return r;
+          if (lang === 'js') { if (tree.allCi) { o.flags = 'i'; return r; } if (!rxMods()) throw SetErr('This phone’s browser cannot match a back reference inside (?i)', 'この端末のブラウザは、(?i) の中の後方参照に対応していません'); }
+          return '(?i:' + r + ')';
+        }
+        case 'look': if (lang === 'posix') o.pcre = true; return '(?' + (n.behind ? '<' : '') + (n.neg ? '!' : '=') + go(n.a) + ')';
+        case 'atom': {
+          if (lang !== 'js') { if (lang === 'posix') o.pcre = true; return n.poss ? go(n.a, 'star') + '+' : '(?>' + go(n.a) + ')'; }
+          // (JavaScript has none: (?=(X))\N, the group N taken whole and never given back)
+          const k = ++jn;
+          return '(?=(' + go(n.a) + '))\\' + k;
+        }
+        case 'grp': {
+          const nm = n.cap && names[n.cap];
+          if (n.cap && lang === 'js') gmap[n.cap] = ++jn;
+          return (nm && lang !== 'posix' ? (lang === 'py' ? '(?P<' : '(?<') + nm + '>' : n.cap || lang === 'posix' ? '(' : '(?:') + go(n.a) + ')';
+        }
         case 'or': t = go(n.a, 'or') + '|' + go(n.b, 'or'); break;
-        case 'cat': t = go(n.a, 'cat') + go(n.b, 'cat'); break;
+        case 'cat': { const A = go(n.a, 'cat'), B = go(n.b, 'cat'); t = A + (/\\\d+$/.test(A) && /^\d/.test(B) ? (lang === 'posix' ? '()' : '(?:)') : '') + B; break; }
         case 'star': case 'rep': {
-          const a = go(n.a, 'star'), atomic = n.a.t === 'set' || n.a.t === 'sym' || n.a.t === 'grp' || n.a.t === 'eps' || n.a.t === 'empty';
+          const a = go(n.a, 'star'), atomic = n.a.t === 'set' || n.a.t === 'sym' || n.a.t === 'grp' || n.a.t === 'eps' || n.a.t === 'empty' || n.a.t === 'bref' || (n.a.t === 'atom' && !n.a.poss);
           const q = n.t === 'star' ? '*' : n.min === 1 && n.max === Infinity ? '+' : n.min === 0 && n.max === 1 ? '?' : '{' + n.min + (n.max === n.min ? '' : ',' + (n.max === Infinity ? '' : n.max)) + '}';
-          return (atomic ? a : (lang === 'posix' ? '(' : '(?:') + a + ')') + q + (n.lazy && lang !== 'posix' ? '?' : '');
+          return (atomic ? a : par + a + ')') + q + (n.lazy && lang !== 'posix' ? '?' : '');
         }
       }
-      return parent && RXP[n.t] < RXP[parent] ? (lang === 'posix' ? '(' : '(?:') + t + ')' : t;
+      return parent && RXP[n.t] < RXP[parent] ? par + t + ')' : t;
     };
-    return go(tree);
+    const top = () => {
+      jn = 0;
+      if (!o.wrap) return go(tree);
+      // (the parts, each a group: where each part is in a match)
+      const parts = rxParts(tree);
+      if (tree.t === 'or') return parts.map((pt, j) => { pmap[j] = ++jn; return '(' + go(pt[0]) + ')'; }).join('|');
+      return parts.map((pt, j) => { pmap[j] = ++jn; let x = ''; for (const n of pt) { const B = go(n, 'cat'); x += (/\\\d+$/.test(x) && /^\d/.test(B) ? '(?:)' : '') + B; } return '(' + x + ')'; }).join('');
+    };
+    // (twice for JavaScript: a back reference may come before its group, whose number is known only once the whole is written)
+    let out = top();
+    if (lang === 'js') { o.gmap = gmap; out = top(); o.pmap = pmap; o.groups = jn; }
+    return out;
   }
   // the code of the languages: the whole string, or the matches found in it
+  // ((2.0.0, 25) the notes of the forms that are newer or missing somewhere: (?>…) and a++ from Python 3.11; JavaScript has none (written
+  // with a look-ahead); look-around and atomic groups need grep -P)
+  function rxCodeNotes(tree, oj) {
+    const w = tree.why || [];
+    return { py: w.indexOf('atomic') >= 0 ? '  # ' + T('(?> ) and a++: Python 3.11 or later', '(?> ) と a++ は Python 3.11 から') : '', js: w.indexOf('atomic') >= 0 ? '  // ' + T('(?> ) as (?=( ))\\N: the group numbers move', '(?> ) を (?=( ))\\N で書いているので、かっこの番号がずれます') : '', fl: (oj.flags || '') };
+  }
   function rxCode(tree, find) {
-    const js = rxSource(tree, 'js'), py = rxSource(tree, 'py'), jv = rxSource(tree, 'java'), px = rxSource(tree, 'posix');
+    const oj = {}, op = {};
+    const js = rxSource(tree, 'js', oj), py = rxSource(tree, 'py'), jv = rxSource(tree, 'java'), px = rxSource(tree, 'posix', op);
+    const nt = rxCodeNotes(tree, oj);
     const a0 = tree.anchS ? '^' : '', a1 = tree.anchE ? '$' : '';
     const jstr = (x) => '"' + x.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
     const pyr = (x) => (x.indexOf('"') < 0 && !/\\$/.test(x) ? 'r"' + x + '"' : JSON.stringify(x));
     const sh = (x) => "'" + x.replace(/'/g, "'\\''") + "'";
     if (!find) return [
-      ['js', 'JavaScript', '// ' + T('the whole string: ^ and $; u: a character is one code point', '文字列全体：^ と $。u で 1 文字は 1 つのコードポイント') + '\nconst re = /^(?:' + js + ')$/u;\nre.test("…");'],
-      ['py', 'Python', '# ' + T('fullmatch: the whole string; re.ASCII: \\d and \\w as in JavaScript', 'fullmatch で文字列全体。re.ASCII で \\d と \\w が JavaScript と同じ') + '\nimport re\nre.fullmatch(' + pyr(py) + ', "…", flags=re.ASCII)'],
+      ['js', 'JavaScript', '// ' + T('the whole string: ^ and $; u: a character is one code point', '文字列全体：^ と $。u で 1 文字は 1 つのコードポイント') + nt.js + '\nconst re = /^(?:' + js + ')$/u' + nt.fl + ';\nre.test("…");'],
+      ['py', 'Python', '# ' + T('fullmatch: the whole string; re.ASCII: \\d and \\w as in JavaScript', 'fullmatch で文字列全体。re.ASCII で \\d と \\w が JavaScript と同じ') + nt.py + '\nimport re\nre.fullmatch(' + pyr(py) + ', "…", flags=re.ASCII)'],
       ['java', 'Java', '// ' + T('matches(): the whole string; \\ is written \\\\ in a string', 'matches() は文字列全体。文字列の中では \\ を \\\\ と書く') + '\njava.util.regex.Pattern.matches(' + jstr(jv) + ', "…");'],
-      ['posix', 'POSIX ERE (grep -E)', '# ' + T('the whole line: ^ and $', '行全体：^ と $') + (/\*\?|\+\?|\?\?|\}\?/.test(js) ? '; ' + T('no lazy *? in grep (the lines found are the same)', 'grep には *? がない（見つかる行は同じ）') : '') + '\ngrep -E ' + sh('^(' + px + ')$')]
+      op.pcre ? ['posix', 'grep -P', '# ' + T('the whole line: ^ and $; -P (PCRE) for look-around and (?> )', '行全体：^ と $。先読み・後読みと (?> ) には -P（PCRE）') + '\ngrep -P ' + sh('^(?:' + jv + ')$')]
+        : ['posix', 'POSIX ERE (grep -E)', '# ' + T('the whole line: ^ and $', '行全体：^ と $') + (/\*\?|\+\?|\?\?|\}\?/.test(js) ? '; ' + T('no lazy *? in grep (the lines found are the same)', 'grep には *? がない（見つかる行は同じ）') : '') + '\ngrep -E ' + sh('^(' + px + ')$')]
     ];
     return [
-      ['js', 'JavaScript', '// ' + T('every match: g; u: a character is one code point', 'すべての一致：g。u で 1 文字は 1 つのコードポイント') + '\nconst re = /' + a0 + js + a1 + '/gu;\n[..."…".matchAll(re)].map((m) => m[0]);'],
-      ['py', 'Python', '# ' + T('finditer: every match; re.ASCII: \\d and \\w as in JavaScript', 'finditer ですべての一致。re.ASCII で \\d と \\w が JavaScript と同じ') + '\nimport re\n[m.group(0) for m in re.finditer(' + pyr(a0 + py + a1) + ', "…", flags=re.ASCII)]'],
+      ['js', 'JavaScript', '// ' + T('every match: g; u: a character is one code point', 'すべての一致：g。u で 1 文字は 1 つのコードポイント') + nt.js + '\nconst re = /' + a0 + js + a1 + '/gu' + nt.fl + ';\n[..."…".matchAll(re)].map((m) => m[0]);'],
+      ['py', 'Python', '# ' + T('finditer: every match; re.ASCII: \\d and \\w as in JavaScript', 'finditer ですべての一致。re.ASCII で \\d と \\w が JavaScript と同じ') + nt.py + '\nimport re\n[m.group(0) for m in re.finditer(' + pyr(a0 + py + a1) + ', "…", flags=re.ASCII)]'],
       ['java', 'Java', '// ' + T('find(): one match after another', 'find() で一致を順に') + '\njava.util.regex.Matcher m = java.util.regex.Pattern.compile(' + jstr(a0 + jv + a1) + ').matcher("…");\nwhile (m.find()) System.out.println(m.group());'],
-      ['posix', 'POSIX ERE (grep -oE)', '# ' + T('-o: each match on its own line', '-o で一致ごとに 1 行') + '\ngrep -oE ' + sh(a0 + px + a1)]
+      op.pcre ? ['posix', 'grep -oP', '# ' + T('-o: each match on its own line; -P (PCRE)', '-o で一致ごとに 1 行。-P（PCRE）') + '\ngrep -oP ' + sh(a0 + jv + a1)]
+        : ['posix', 'POSIX ERE (grep -oE)', '# ' + T('-o: each match on its own line', '-o で一致ごとに 1 行') + '\ngrep -oE ' + sh(a0 + px + a1)]
     ];
   }
   // the code of a replacement ($1 … of JavaScript in the forms of the others)
   function rxReplaceCode(tree, repl) {
-    const js = rxSource(tree, 'js'), py = rxSource(tree, 'py'), jv = rxSource(tree, 'java'), px = rxSource(tree, 'posix');
+    const oj = {}, op = {};
+    const js = rxSource(tree, 'js', oj), py = rxSource(tree, 'py'), jv = rxSource(tree, 'java'), px = rxSource(tree, 'posix', op);
     const a0 = tree.anchS ? '^' : '', a1 = tree.anchE ? '$' : '';
     const conv = (to) => repl.replace(/\$(\$|&|\d{1,2}|<[^>]*>)|\\/g, (all, k) => {
       if (all === '\\') return to === 'py' || to === 'sed' ? '\\\\' : to === 'java' ? '\\\\' : '\\';
@@ -2571,10 +2960,10 @@
     });
     const jstr = (x) => '"' + x.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
     return [
-      ['js', 'JavaScript', '"…".replace(/' + a0 + js + a1 + '/gu, ' + JSON.stringify(repl) + ');'],
+      ['js', 'JavaScript', '"…".replace(/' + a0 + js + a1 + '/gu' + (oj.flags || '') + ', ' + JSON.stringify(repl) + ');'],
       ['py', 'Python', 'import re\nre.sub(' + JSON.stringify(a0 + py + a1) + ', ' + JSON.stringify(conv('py')) + ', "…", flags=re.ASCII)'],
       ['java', 'Java', '"…".replaceAll(' + jstr(a0 + jv + a1) + ', ' + jstr(conv('java')) + ');'],
-      ['posix', 'sed -E', "sed -E 's/" + (a0 + px + a1).replace(/\//g, '\\/').replace(/'/g, "'\\''") + '/' + conv('sed').replace(/\//g, '\\/').replace(/'/g, "'\\''") + "/g'"]
+      op.pcre ? ['posix', 'perl', "perl -pe 's/" + (a0 + jv + a1).replace(/\//g, '\\/').replace(/'/g, "'\\''") + '/' + repl.replace(/\$\$|\$<([^>]*)>|[\/@\\]/g, (all, nm) => (all === '$$' ? '\\$' : nm !== undefined ? '$+{' + nm + '}' : '\\' + all)).replace(/'/g, "'\\''") + "/g'"] : ['posix', 'sed -E', "sed -E 's/" + (a0 + px + a1).replace(/\//g, '\\/').replace(/'/g, "'\\''") + '/' + conv('sed').replace(/\//g, '\\/').replace(/'/g, "'\\''") + "/g'"]
     ];
   }
   // ---- the meaning of each part in words ("a digit, 3 times")
@@ -2582,17 +2971,28 @@
     const lst = (rs) => rs.slice(0, 6).map(([a, b]) => { const s1 = String.fromCodePoint(a), s2 = String.fromCodePoint(b); const v = (x) => (x === ' ' ? '␣' : x); return a === b ? v(s1) : b === a + 1 ? v(s1) + ', ' + v(s2) : v(s1) + '–' + v(s2); }).join(', ') + (rs.length > 6 ? ', …' : '');
     switch (n.t) {
       case 'set': {
-        if (n.ch !== undefined) return TF('“{0}”', '「{0}」', n.ch === ' ' ? '␣' : String.fromCodePoint(n.s[0][0]));
+        if (n.ch !== undefined) return TF('“{0}”', '「{0}」', n.ch === ' ' ? '␣' : n.ch.length > 1 && n.ch[0] === '\\' ? n.ch : String.fromCodePoint(n.s[0][0])) + (n.ci && n.s.length > 1 ? T(' (either case)', '（大文字・小文字を区別しない）') : '');
+        if (n.prop) return TF('a character of {0}', '{0} の 1 文字', (n.prop.neg ? '\\P{' : '\\p{') + n.prop.js + '}');
         const sh = { '\\d': T('a digit (0–9)', '数字 1 文字（0〜9）'), '\\D': T('a character that is not a digit', '数字以外の 1 文字'), '\\w': T('a letter, a digit or _', '英字・数字・_ の 1 文字'), '\\W': T('a character that is not a letter, a digit or _', '英字・数字・_ 以外の 1 文字'),
-          '\\s': T('a space (a tab or a new line too)', '空白 1 文字（タブ・改行も）'), '\\S': T('a character that is not a space', '空白以外の 1 文字'), '.': T('any character but a new line', '改行以外の 1 文字') };
+          '\\s': T('a space (a tab or a new line too)', '空白 1 文字（タブ・改行も）'), '\\S': T('a character that is not a space', '空白以外の 1 文字'), '.': T('any character but a new line', '改行以外の 1 文字'),
+          '\\h': T('a space on the line (not a new line)', '行の中の空白 1 文字（改行でない）'), '\\H': T('a character that is not a space on the line', '行の中の空白以外の 1 文字') };
+        if (n.kind === '.' && csEq(n.s, CS.all)) return T('any character (a new line too: (?s))', '任意の 1 文字（(?s) で改行も）');
         if (sh[n.kind]) return sh[n.kind];
         return n.neg ? TF('a character other than {0}', '{0} 以外の 1 文字', lst(csNot(n.s))) : TF('one of {0}', '{0} のどれか 1 文字', lst(n.s));
       }
       case 'eps': return T('nothing (the empty string)', '何もない（空文字列）');
       case 'empty': return T('nothing matches (∅)', '何にも合わない（∅）');
-      case 'bol': return T('the start of the string', '文字列の最初');
-      case 'eol': return T('the end of the string', '文字列の最後');
-      case 'grp': return n.cap ? TF('{0} (kept as ${1})', '{0}（${1} として取り出せる）', rxMean(n.a), n.cap) : rxMean(n.a);
+      case 'bol': return n.m ? T('the start of a line ((?m))', '行の最初（(?m)）') : T('the start of the string', '文字列の最初');
+      case 'eol': return n.m ? T('the end of a line ((?m))', '行の最後（(?m)）') : T('the end of the string', '文字列の最後');
+      case 'wb': return T('a word boundary (\\b: a word character on one side only)', '単語の境目（\\b：片側だけが単語の文字）');
+      case 'nwb': return T('not a word boundary (\\B)', '単語の境目でない所（\\B）');
+      case 'bref': return TF('the same string as {0} again', '{0} と同じ文字列をもう一度', n.name ? '(?<' + n.name + '>…) ($' + n.g + ')' : '$' + n.g);
+      case 'look': return TF(n.behind ? (n.neg ? 'where {0} is not just before (nothing taken)' : 'where {0} is just before (nothing taken)') : (n.neg ? 'where {0} does not follow (nothing taken)' : 'where {0} follows (nothing taken)'),
+        n.behind ? (n.neg ? '直前が {0} でない所（読み進めない）' : '直前が {0} である所（読み進めない）') : (n.neg ? 'あとに {0} が続かない所（読み進めない）' : 'あとに {0} が続く所（読み進めない）'), rxMean(n.a));
+      case 'atom': return TF('{0}, never given back once read', '{0}（いったん読んだら戻さない）', rxMean(n.a));
+      case 'grp':
+        if (n.kind === '\\R') return T('a new line (\\r\\n, or one character of a new line)', '改行 1 つ（\\r\\n か、改行の文字 1 つ）');
+        return n.cap ? TF('{0} (kept as ${1})', '{0}（${1} として取り出せる）', rxMean(n.a), n.cap) : rxMean(n.a);
       case 'cat': {
         const out = [], flat = (m) => { if (m.t === 'cat') { flat(m.a); flat(m.b); } else out.push(m); };
         flat(n);
@@ -2629,8 +3029,7 @@
         case 'set': return box(n.ch !== undefined ? (n.ch === ' ' ? '␣' : String.fromCodePoint(n.s[0][0])) : src(n), col, n.ch === undefined, rxMean(n));
         case 'eps': return box('ε', col, true);
         case 'empty': return box('∅', col, true);
-        case 'bol': return box('^', col, true, T('the start of the string', '文字列の最初'));
-        case 'eol': return box('$', col, true, T('the end of the string', '文字列の最後'));
+        case 'bol': case 'eol': case 'wb': case 'nwb': case 'bref': return box(src(n), col, true, rxMean(n));
         case 'cat': {
           const items = [], flat = (m) => { if (m.t === 'cat') { flat(m.a); flat(m.b); } else items.push(m); };
           flat(n);
@@ -2662,10 +3061,12 @@
             });
           } };
         }
-        case 'grp': {
+        case 'grp': case 'look': case 'atom': {
+          if (n.kind === '\\R') return box('\\R', col, true, rxMean(n));
           const L = lay(n.a, col);
-          if (!n.cap) return L;
-          return { w: L.w + 12, up: L.up + 10, down: L.down + 6, draw: (g, x, y) => { line(g, `M${x},${y} H${x + 6}`); L.draw(g, x + 6, y); line(g, `M${x + 6 + L.w},${y} H${x + 12 + L.w}`); g.append(svg('rect', { x: x + 2, y: y - L.up - 6, width: L.w + 8, height: L.up + L.down + 10, rx: 6, class: 'rr-grp' })); g.append(svg('text', { x: x + 6, y: y - L.up - 8, class: 'rr-gn' }, '$' + n.cap)); } };
+          const tag = n.t === 'look' ? '(?' + (n.behind ? '<' : '') + (n.neg ? '!' : '=') + ')' : n.t === 'atom' ? (n.poss ? T('possessive', '強欲') : '(?>)') : n.cap ? '$' + n.cap : null;
+          if (!tag) return L;
+          return { w: L.w + 12, up: L.up + 10, down: L.down + 6, draw: (g, x, y) => { line(g, `M${x},${y} H${x + 6}`); L.draw(g, x + 6, y); line(g, `M${x + 6 + L.w},${y} H${x + 12 + L.w}`); g.append(svg('rect', { x: x + 2, y: y - L.up - 6, width: L.w + 8, height: L.up + L.down + 10, rx: 6, class: 'rr-grp' + (n.t !== 'grp' ? ' rr-look' : '') })); g.append(svg('text', { x: x + 6, y: y - L.up - 8, class: 'rr-gn' }, tag)); } };
         }
         case 'star': case 'rep': {
           const L = lay(n.a, col);
@@ -2700,7 +3101,8 @@
     g.append(svg('circle', { cx: x + 12, cy: y, r: 4, class: 'rr-end' }));
     return s;
   }
-  window.QIT._.conv = { rxParse, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, rxMean, csText };
+  window.QIT._.conv = { rxParse, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, rxMean, csText,
+    rxMatchJobs, rxReplaceList, rxNoAuto, csFold, autoRun, autoWords, rxwStop };
   // a text: a regular expression (one line, not a transition) or an automaton
   function readLang(t) {
     const x = String(t).replace(/^[\r\n]+|[\r\n]+$/g, '');
@@ -2716,9 +3118,11 @@
       else { if (L.A.S.some((a) => Array.from(a).length !== 1)) throw SetErr('To compare with a regular expression, the symbols of the automaton must be characters', '正規表現と比べるときは、オートマトンの記号は 1 文字にしてください'); for (const a of L.A.S) sets.push([[a.codePointAt(0), a.codePointAt(0)]]); }
     }
     if (search) sets.push(CS.all);
+    for (const L of [L1, L2]) if (L.kind === 'rx') { const ws = rxWS(L.tree); if (ws) sets.push(ws); }
     const P = partition(sets);
     const mk = (L) => {
-      if (L.kind === 'rx') return rxToNFA(L.tree, P, search);
+      // ((2.0.0, 25) the ε of ^ $ \b \B: compared as the DFA of the subsets)
+      if (L.kind === 'rx') { const N = rxToNFA(L.tree, P, search); return N.cond ? subsetDFA(N).A : N; }
       const d = new Map(L.A.K.map((q) => [q, new Map(Array.from(L.A.d.get(q)).map(([a, l]) => [a === '' ? '' : P.of(a.codePointAt(0)), l]))]));
       return { K: L.A.K, S: L.A.S.map((a) => P.of(a.codePointAt(0))).sort(), d, q0: L.A.q0, F: L.A.F, P };
     };
@@ -2755,87 +3159,109 @@
       const autoOut = el('div');
       const [rB, inB] = field(T('Same language as (optional)', '同じ言語か調べる相手（任意）'), sv.b !== undefined ? sv.b : '', { multi: true, rows: 1, ph: '(a|b)*a(b|ε)b' });
       const cmpOut = el('div');
-      const hint = el('div', { class: 'form-hint', text: T('As in programs: [abc] [a-z] [^0-9], \\d \\w \\s (and \\D \\W \\S), . (any character but a new line), {3} {2,5} {2,}, \\ before a sign, ^ and $ at the ends, ( ) and (?: ); and the exam’s | * + ? ( ) ε. A space is a character. The characters are as in JavaScript. Not supported (and said so): look-ahead, back references, \\b. Matching takes the time of the length (no expression is slow).',
-        'プログラムと同じ書き方：[abc] [a-z] [^0-9]、\\d \\w \\s（と \\D \\W \\S）、.（改行以外の 1 文字）、{3} {2,5} {2,}、記号の前の \\、最初と最後の ^ と $、( ) と (?: )。試験の | * + ? ( ) ε もそのまま。空白も文字です。文字の意味は JavaScript と同じ。使えないもの（そう知らせます）：先読み、後方参照、\\b。照合は長さに比例する時間で終わります（遅くなる式はありません）。') });
+      const hint = el('div', { class: 'form-hint', text: T('As in programs: [abc] [a-z] [^0-9], \\d \\w \\s (and \\D \\W \\S), . (any character but a new line), {3} {2,5} {2,} {,5}, \\ before a sign, ^ $ \\b \\B, ( ) (?: ) (?<name> ), *? +? (as few as can be); \\p{L} \\p{Script=Greek}, [[:alpha:]], (?i) (?i: ) (?s) (?m), \\Q…\\E, \\x{61}, \\R; look-ahead and look-behind (?= ) (?! ) (?<= ) (?<! ), back references \\1 \\k<name>, (?> ) and a++. The exam’s | * + ? ( ) ε stay. A space is a character. What JavaScript has means what it means there; what it has not, as in Python, Java and PCRE. Look-around, back references and (?> ) are matched by the RegExp of the page, stopped after 2 seconds; the rest takes the time of the length.',
+        'プログラムと同じ書き方：[abc] [a-z] [^0-9]、\\d \\w \\s（と \\D \\W \\S）、.（改行以外の 1 文字）、{3} {2,5} {2,} {,5}、記号の前の \\、^ $ \\b \\B、( ) (?: ) (?<名前> )、*? +?（できるだけ少なく）、\\p{L} \\p{Script=Greek}、[[:alpha:]]、(?i) (?i: ) (?s) (?m)、\\Q…\\E、\\x{61}、\\R、先読み・後読み (?= ) (?! ) (?<= ) (?<! )、後方参照 \\1 \\k<名前>、(?> ) と a++。試験の | * + ? ( ) ε もそのまま。空白も文字です。JavaScript にある書き方は JavaScript の意味、ない書き方は Python・Java・PCRE の意味で読みます。先読み・後読み・後方参照・(?> ) はページの RegExp で照合し、2 秒で止めます。ほかは長さに比例する時間で終わります。') });
       let mode = sv.mode || 'nfa';
       const MODES = [['nfa', T('→ NFA (Thompson)', '→ NFA（トンプソン法）')], ['dfa', T('NFA → DFA (subsets)', 'NFA → DFA（部分集合構成法）')], ['min', T('Smallest DFA', '最小の DFA')], ['rx', T('→ regular expression', '→ 正規表現')]];
       const chips = () => { steps.textContent = ''; for (const [k, label] of MODES) steps.append(A.tapButton({ class: 'chip it-mode' + (k === mode ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(k === mode), text: label }, () => { mode = k; chips(); run(); })); };
       let view = null, word = sv.word || '';
       const save = () => keep('regex', { a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find, word });
+      let rxGen = 0;
       const run = A.debounce(() => {
         save();
+        const gen = ++rxGen;
+        if (rxwJob) rxwStop();
         msg.textContent = '';
         for (const o of [readOut, linesOut, matchOut, replOut, codeOut, autoOut, cmpOut]) o.textContent = '';
         let L;
         try { L = readLang(inA.value); } catch (e) { msg.textContent = errText(e); return; }
         try {
           if (L.kind === 'rx') {
-            const tree = L.tree, M = pikeCompile(tree), parts = M.parts;
+            const tree = L.tree, parts = rxParts(tree), M = { G: tree.groups || 0, base: 2 * ((tree.groups || 0) + 1) };
             const partSrc = (pt) => tree.chars.slice(pt[0].p0, pt[pt.length - 1].p1).join('');
             const notes = [];
             if (/ /.test(tree.src)) notes.push(T('The spaces are characters (as in programs).', '空白も文字として読んでいます（プログラムと同じ）。'));
             readOut.append(block(T('How it reads', '読み方'), el('div', { class: 'it-dia it-rrbox' }, rrDiagram(tree, parts)),
-              table([T('Part', '部品'), T('Meaning', '意味')], parts.map((pt, j) => [el('span', { class: 'rr-chip rr-p' + (j % 8), text: partSrc(pt) }), pt.length > 1 ? TF('“{0}”', '「{0}」', pt.map((n) => String.fromCodePoint(n.s[0][0])).join('')) : rxMean(pt[0])]), { cls: 'it-mean' }),
+              table([T('Part', '部品'), T('Meaning', '意味')], parts.map((pt, j) => [el('span', { class: 'rr-chip rr-p' + (j % 8), text: partSrc(pt) }), pt.length > 1 ? TF('“{0}”', '「{0}」', pt.map((n) => String.fromCodePoint(n.s[0][0])).join('')) + (pt.some((n) => n.ci && n.s.length > 1) ? T(' (either case)', '（大文字・小文字を区別しない）') : '') : rxMean(pt[0])]), { cls: 'it-mean' }),
               ...notes.map((t) => el('div', { class: 'it-note', text: t }))));
             // the strings tried
             const lines = inT.value.split('\n').map((x) => x.replace(/\r$/, '')).filter((x) => x !== '').slice(0, RX_LINES);
-            const all = [];
-            let okN = 0;
-            lines.forEach((line, li) => {
-              const long = Array.from(line).length > RX_LINE;
-              const text = long ? Array.from(line).slice(0, RX_LINE).join('') : line;
-              const r = rxMatches(M, text, !find);
-              const ok = r.list.length > 0;
-              if (ok) okN++;
-              const col = new Array(r.cps.length).fill(-2);
-              for (const m of r.list) {
-                for (let k = m.s; k < m.e; k++) col[k] = -1;
-                parts.forEach((pt, j) => { const s0 = m.caps[M.base + 2 * j], e0 = m.caps[M.base + 2 * j + 1]; if (s0 >= 0 && e0 >= 0) for (let k = s0; k < e0; k++) col[k] = j; });
-                all.push({ li, m, cps: r.cps });
-              }
-              const segs = [];
-              for (let k = 0; k < r.cps.length; k++) { const c = col[k]; if (segs.length && segs[segs.length - 1].c === c) segs[segs.length - 1].t += String.fromCodePoint(r.cps[k]); else segs.push({ c, t: String.fromCodePoint(r.cps[k]) }); }
-              const b = A.tapButton({ class: 'it-rxline' + (ok ? ' ok' : ' ng'), type: 'button', 'aria-label': (ok ? T('Matches', '合う') : T('Does not match', '合わない')) + ': ' + line }, () => {
-                for (const x of linesOut.querySelectorAll('.it-rxline')) x.classList.remove('sel');
-                b.classList.add('sel');
-                word = text; save();
-                if (view && view._setWord) { view._setWord(text, true); try { view.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } }
+            const texts = lines.map((line) => (Array.from(line).length > RX_LINE ? Array.from(line).slice(0, RX_LINE).join('') : line));
+            // ((2.0.0, 25) the matches: at once by the Pike machine, or later by the RegExp of the page (look-around, back references, …))
+            const render = (res, reps) => {
+              const all = [];
+              let okN = 0;
+              lines.forEach((line, li) => {
+                const long = Array.from(line).length > RX_LINE;
+                const text = texts[li];
+                const r = res[li];
+                const ok = r.list.length > 0;
+                if (ok) okN++;
+                const col = new Array(r.cps.length).fill(-2);
+                for (const m of r.list) {
+                  for (let k = m.s; k < m.e; k++) col[k] = -1;
+                  parts.forEach((pt, j) => { const s0 = m.caps[M.base + 2 * j], e0 = m.caps[M.base + 2 * j + 1]; if (s0 >= 0 && e0 >= 0) for (let k = s0; k < e0; k++) col[k] = j; });
+                  all.push({ li, m, cps: r.cps });
+                }
+                const segs = [];
+                for (let k = 0; k < r.cps.length; k++) { const c = col[k]; if (segs.length && segs[segs.length - 1].c === c) segs[segs.length - 1].t += String.fromCodePoint(r.cps[k]); else segs.push({ c, t: String.fromCodePoint(r.cps[k]) }); }
+                const b = A.tapButton({ class: 'it-rxline' + (ok ? ' ok' : ' ng'), type: 'button', 'aria-label': (ok ? T('Matches', '合う') : T('Does not match', '合わない')) + ': ' + line }, () => {
+                  for (const x of linesOut.querySelectorAll('.it-rxline')) x.classList.remove('sel');
+                  b.classList.add('sel');
+                  word = text; save();
+                  if (view && view._setWord) { view._setWord(text, true); try { view.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } }
+                });
+                b.append(el('span', { class: 'it-rxmark', text: ok ? '✓' : '✗' }), el('span', { class: 'it-rxtext' }, ...(segs.length ? segs.map((sg) => el('span', { class: sg.c >= 0 ? 'rr-s rr-p' + (sg.c % 8) : sg.c === -1 ? 'rr-s rr-m' : '', text: sg.t })) : [el('span', { class: 'it-rxempty', text: T('(empty)', '（空）') })])),
+                  ...(find && r.list.length > 1 ? [el('span', { class: 'it-rxn', text: TF('{0} matches', '{0} か所', r.list.length) })] : []));
+                linesOut.append(b);
+                if (long) linesOut.append(el('div', { class: 'it-note', text: TF('Up to {0} characters a line: the rest is left out', '1 行は {0} 文字までです（残りは使いません）', RX_LINE) }));
               });
-              b.append(el('span', { class: 'it-rxmark', text: ok ? '✓' : '✗' }), el('span', { class: 'it-rxtext' }, ...(segs.length ? segs.map((sg) => el('span', { class: sg.c >= 0 ? 'rr-s rr-p' + (sg.c % 8) : sg.c === -1 ? 'rr-s rr-m' : '', text: sg.t })) : [el('span', { class: 'it-rxempty', text: T('(empty)', '（空）') })])),
-                ...(find && r.list.length > 1 ? [el('span', { class: 'it-rxn', text: TF('{0} matches', '{0} か所', r.list.length) })] : []));
-              linesOut.append(b);
-              if (long) linesOut.append(el('div', { class: 'it-note', text: TF('Up to {0} characters a line: the rest is left out', '1 行は {0} 文字までです（残りは使いません）', RX_LINE) }));
-            });
-            if (lines.length) linesOut.append(el('div', { class: 'it-note', text: TF('{0} of {1} lines match. Tap a line to run it on the automaton.', '{1} 行のうち {0} 行が合います。行をタップするとオートマトンで動かします。', okN, lines.length) }));
-            const marks = () => lines.map((line) => (rxMatches(M, line, !find).list.length ? '✓ ' : '✗ ') + line);
-            const str2 = (cps, a, b) => (a < 0 || b < 0 ? '' : String.fromCodePoint(...cps.slice(a, b)));
-            if (lines.length) linesOut.append(answerBar({ tool: 'regex', input: () => tree.src + (find ? ' (' + T('find', '探す') + ')' : ''), text: () => [tree.src].concat(marks()).join('\n'), answer: () => TF('{0} of {1} lines match', '{1} 行のうち {0} 行が合う', okN, lines.length),
-              state: () => ({ a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find }), title: T('Regular expression', '正規表現'), memo: () => ['# ' + tree.src].concat(marks().map((l) => '# ' + l)),
-              table: all.length ? () => ({ head: [T('Line', '行'), T('Position', '位置'), T('Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1))), rows: all.slice(0, 2000).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str2(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str2(cps, m.caps[2 * g + 2], m.caps[2 * g + 3])))), title: tree.src, name: 'matches' }) : null }));
-            // every match: a table (and CSV)
-            if (all.length) {
-              const head = [T('Line', '行'), T('Position', '位置'), T('Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1)));
-              const str = (cps, a, b) => (a < 0 || b < 0 ? '' : String.fromCodePoint(...cps.slice(a, b)));
-              const rows = all.slice(0, 500).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str(cps, m.caps[2 * g + 2], m.caps[2 * g + 3]))));
-              const csv = [head].concat(rows).map((r) => r.map((c) => (/[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join(',')).join('\n');
-              matchOut.append(fold(TF('Every match ({0})', 'すべての一致（{0} 件）', all.length), find, table(head, rows, { cls: 'it-matches' }),
-                A.tapButton({ class: 'btn', type: 'button', text: T('Copy as CSV', 'CSV でコピー') }, () => { A.copyText(csv); A.toast(T('Copied', 'コピーしました'), 1200); })));
-            }
-            // replacing
-            if (inR.value !== '' && lines.length) {
-              const rows = lines.slice(0, 200).map((line, li) => { const r = rxReplace(M, line, inR.value, tree.names); return [String(li + 1), line, r.text, String(r.n)]; });
-              replOut.append(table([T('Line', '行'), T('Before', '前'), T('After', '後'), T('Replaced', '置換数')], rows, { cls: 'it-repl' }), fold(T('In programs', 'プログラムで'), false, codeBlock(rxReplaceCode(tree, inR.value))));
+              if (lines.length) linesOut.append(el('div', { class: 'it-note', text: TF('{0} of {1} lines match. Tap a line to run it on the automaton.', '{1} 行のうち {0} 行が合います。行をタップするとオートマトンで動かします。', okN, lines.length) }));
+              const marks = () => lines.map((line, li) => (res[li].list.length ? '✓ ' : '✗ ') + line);
+              const str2 = (cps, a, b) => (a < 0 || b < 0 ? '' : String.fromCodePoint(...cps.slice(a, b)));
+              if (lines.length) linesOut.append(answerBar({ tool: 'regex', input: () => tree.src + (find ? ' (' + T('find', '探す') + ')' : ''), text: () => [tree.src].concat(marks()).join('\n'), answer: () => TF('{0} of {1} lines match', '{1} 行のうち {0} 行が合う', okN, lines.length),
+                state: () => ({ a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find }), title: T('Regular expression', '正規表現'), memo: () => ['# ' + tree.src].concat(marks().map((l) => '# ' + l)),
+                table: all.length ? () => ({ head: [T('Line', '行'), T('Position', '位置'), T('Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1))), rows: all.slice(0, 2000).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str2(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str2(cps, m.caps[2 * g + 2], m.caps[2 * g + 3])))), title: tree.src, name: 'matches' }) : null }));
+              // every match: a table (and CSV)
+              if (all.length) {
+                const head = [T('Line', '行'), T('Position', '位置'), T('Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1)));
+                const str = (cps, a, b) => (a < 0 || b < 0 ? '' : String.fromCodePoint(...cps.slice(a, b)));
+                const rows = all.slice(0, 500).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str(cps, m.caps[2 * g + 2], m.caps[2 * g + 3]))));
+                const csv = [head].concat(rows).map((r) => r.map((c) => (/[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join(',')).join('\n');
+                matchOut.append(fold(TF('Every match ({0})', 'すべての一致（{0} 件）', all.length), find, table(head, rows, { cls: 'it-matches' }),
+                  A.tapButton({ class: 'btn', type: 'button', text: T('Copy as CSV', 'CSV でコピー') }, () => { A.copyText(csv); A.toast(T('Copied', 'コピーしました'), 1200); })));
+              }
+              // replacing
+              if (inR.value !== '' && lines.length) {
+                const rows = lines.slice(0, 200).map((line, li) => { const r = rxReplaceList(reps[li].list, reps[li].cps, inR.value, tree.names, M.G); return [String(li + 1), line, r.text, String(r.n)]; });
+                replOut.append(table([T('Line', '行'), T('Before', '前'), T('After', '後'), T('Replaced', '置換数')], rows, { cls: 'it-repl' }), fold(T('In programs', 'プログラムで'), false, codeBlock(rxReplaceCode(tree, inR.value))));
+              }
+            };
+            const jobs = [{ texts, whole: !find, lim: 1000 }].concat(inR.value !== '' && lines.length ? [{ texts: lines.slice(0, 200), whole: false, lim: 5000 }] : []);
+            if (!tree.js) { const Mp = pikeCompile(tree); render(jobs[0].texts.map((x) => rxMatches(Mp, x, !find, 1000)), jobs[1] ? jobs[1].texts.map((x) => rxMatches(Mp, x, false, 5000)) : null); }
+            else {
+              const wait = el('div', { class: 'it-note it-rxwait', text: T('Matching with the RegExp of the page …', 'ページの RegExp で照合しています…') });
+              linesOut.append(wait);
+              rxMatchJobs(tree, jobs).then((rs) => { if (gen !== rxGen) return; wait.remove(); render(rs[0], rs[1] || null); }, (e) => {
+                if (gen !== rxGen || e.stale) return;
+                wait.remove();
+                linesOut.append(el('div', { class: 'it-note it-warn' + (e.timeout ? ' it-rxstop' : ''), role: 'alert', text: errText(e) }));
+              });
             }
             codeOut.append(fold(T('In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(tree, find))));
           }
-          // the automata ((2.0.0, 18) not for a ^ or $ of some branches only: said plainly)
-          if (L.kind === 'rx' && L.tree.mixedAnch) { autoOut.append(el('div', { class: 'it-note it-noauto', role: 'note', text: T('This expression cannot be drawn as an automaton: a ^ or $ belongs to only some of its branches (it is matched as in JavaScript).', 'この式は図にできません（^ や $ が一部の枝にだけあります。照合は JavaScript と同じです）。') })); return; }
+          // the automata ((2.0.0, 25) ^ $ \b \B drawn as ε that hold only somewhere; back references (not regular), look-around and atomic
+          // groups not drawn, and said why)
+          const noAuto = L.kind === 'rx' ? rxNoAuto(L.tree) : null;
+          if (noAuto) { autoOut.append(el('div', { class: 'it-note it-noauto it-no-' + noAuto.kind, role: 'note', text: noAuto.text })); if (inB.value.trim()) cmpOut.append(el('div', { class: 'it-note it-noauto', role: 'note', text: noAuto.kind === 'bref' ? T('Not compared: an expression with a back reference is not a regular language.', '比べられません：後方参照のある式は正規言語ではありません。') : T('Not compared: the automaton of this expression is not made.', '比べられません：この式のオートマトンは作っていません。') })); return; }
           let A1 = L.kind === 'rx' ? rxToNFA(L.tree, null, find) : L.A, title = L.kind === 'rx' ? T('NFA by Thompson’s construction', 'トンプソン法の NFA') : T('The automaton', 'オートマトン');
           const extra = [];
           if (mode === 'dfa' || mode === 'min') {
             const D = subsetDFA(A1);
+            const pv = (x) => (x === null ? T('(start)', '（最初）') : x ? '\\w' : '\\W');
             extra.push(fold(T('Subset construction: each set of NFA states a DFA state', '部分集合構成法：NFA の状態の集合を DFA の 1 つの状態に'), mode === 'dfa',
-              table([T('DFA state', 'DFA の状態'), T('Set of NFA states (with ε)', 'NFA の状態の集合（ε を含む）')].concat(A1.S), D.rows.slice(0, 300).map((r, i) => [D.K[i], '{' + Array.from(r.from).join(', ') + '}'].concat(A1.S.map((a) => D.K[r.to[a]]))))));
+              table([T('DFA state', 'DFA の状態'), D.cond ? T('Set of NFA states (with ε; those of ^ $ \\b \\B with the next character)', 'NFA の状態の集合（ε を含む。^ $ \\b \\B の ε は次の文字を見てから）') : T('Set of NFA states (with ε)', 'NFA の状態の集合（ε を含む）')].concat(D.wordy ? [T('Before', '直前の文字')] : [], A1.S),
+                D.rows.slice(0, 300).map((r, i) => [D.K[i], '{' + Array.from(r.from).join(', ') + '}'].concat(D.wordy ? [pv(r.prev)] : [], A1.S.map((a) => D.K[r.to[a]]))))));
             A1 = D.A; title = T('DFA by subsets', '部分集合構成法の DFA');
             if (mode === 'min') {
               const Mn = minimize(A1);
@@ -2853,7 +3279,7 @@
           }
           view = autoView(p, A1, { word, noCheck: true, layout: 'layers' });
           autoOut.append(...extra, block(title, view),
-            A1.S.every((a) => Array.from(a).length === 1) && !A1.read ? A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); })
+            A1.cond ? '' : A1.S.every((a) => Array.from(a).length === 1) && !A1.read ? A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); })
               : L.kind === 'rx' && L.tree && rxSets(L.tree).every((s) => s.length === 1 && s[0][0] === s[0][1]) ? A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); }) : '');
           // the same language
           if (inB.value.trim()) {
