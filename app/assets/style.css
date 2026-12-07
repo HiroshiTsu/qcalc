@@ -408,7 +408,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .pages-row { display: flex; gap: 5px; margin-bottom: 5px; align-items: stretch; }
 .pages-row .pages { flex: 1 1 auto; margin-bottom: 0; min-width: 0; }
 .tb-toggle { flex: 0 0 48px; border: 0; border-radius: 10px; background: var(--key-fn); color: var(--text); font-size: 18px; padding: 0; position: relative; touch-action: none; }
-.tb-toggle::before { content: ""; position: absolute; left: -2px; right: -8px; top: -6px; bottom: -6px; }
+.tb-toggle::before { content: ""; position: absolute; left: -2px; right: -8px; top: -3px; bottom: -7px; } /* ((2.0.0, 17) little above: the key above it keeps its 48 px) */
 .tb-toggle.on { background: var(--accent); color: var(--accent-text); }
 .tb-toggle.pressed { filter: brightness(.9); }
 .tb-toggle[hidden] { display: none; }
@@ -416,7 +416,7 @@ input, select, textarea { font: inherit; color: inherit; }
    sized by their names (as with large text), so that "Funktionen" keeps its room beside ⌄. The top of the keypad takes the
    swipes (no scrolling there) */
 .kb-fold { flex: 0 0 40px; border: 0; border-radius: 10px; background: var(--key-fn); color: var(--text); font-size: 18px; line-height: 1; padding: 0; position: relative; touch-action: none; }
-.kb-fold::before { content: ""; position: absolute; left: -4px; right: -6px; top: -6px; bottom: -6px; } /* (1.16.3, UX01: over the gap beside the tabs) */
+.kb-fold::before { content: ""; position: absolute; left: -4px; right: -6px; top: -3px; bottom: -7px; } /* (1.16.3, UX01: over the gap beside the tabs) */
 .kb-fold.pressed, .kb-bar.pressed { filter: brightness(.9); }
 .pages-row .pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(45px, auto); } /* ((1.20.0) every tab, not only 123, 45 px or more: 48 to touch with ::before; (1.22.0) four or five tabs (Bits)) */
 /* (1.16.3, UX01) the name is cut with "…" in its span (.ptab-t), not the tab: overflow: hidden on the tab cut its touch area
@@ -1553,7 +1553,7 @@ body.hselect .h-no { pointer-events: none; }
 .toolbar { margin-bottom: 6px; }
 .toolbar .key { height: 40px; position: relative; }
 /* (::before: the x key draws its mark with ::after) */
-.toolbar .key::before { content: ""; position: absolute; left: -3px; right: -3px; top: -4px; bottom: -4px; }
+.toolbar .key::before { content: ""; position: absolute; left: -3px; right: -3px; top: -6px; bottom: -2px; } /* ((2.0.0, 17) 48 px high: more above, where nothing is, than towards the tabs) */
 .ptab { height: 38px; position: relative; }
 .ptab::before { content: ""; position: absolute; left: -1.5px; right: -1.5px; top: -4px; bottom: -6px; } /* ((1.20.0) over the half of the gaps: 45 px tabs, 48 to touch) */
 #expr { min-height: 48px; }
@@ -3581,3 +3581,20 @@ body.typing-next #history .h-steps { display: none; }
 .it-trace-tbl td.it-trace-src { font-family: ui-monospace, "Roboto Mono", monospace; font-size: 12px; white-space: pre; }
 .it-tbl td.it-chg { color: var(--accent); font-weight: 700; }
 .it-gx-dash { stroke-dasharray: 4 3; }
+/* (2.0.0, the review of 12-07 15:52)
+   13: an answer in math notation kept after =: as high as it needs (the history gives the room), at the size of the answers while typing;
+       or one line of text when even that is not enough
+   14: the answer under the field while the expression still ends with an operator: pale
+   15: an operator left out by the engine: said under the answer as large as the text of the history, and on the line of the history
+   17: the hint of the arguments in one line on a small screen, opened with ▾ */
+.entry.kept .preview.kept-math { font-size: calc(22px * var(--fs)); max-height: none !important; overflow: visible; }
+.entry.kept .preview.kept-math > .r-line.math { overflow-x: auto; overflow-y: hidden; }
+.preview.pending { opacity: .5; }
+.msg.has-ign { max-height: none; color: var(--warn); }
+.msg .ignored { font-size: calc(14px * var(--fs)); font-weight: 600; line-height: 1.35; text-align: right; }
+.h-msg.h-ignored { font-size: calc(13.5px * var(--hfs) * var(--lfs, 1)); font-weight: 600; }
+.arghint.ah-small { padding-top: 2px; padding-bottom: 2px; }
+.arghint.ah-small .ah-sig { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.ah-more { flex: 0 0 auto; width: 40px; height: 36px; margin: -4px 0; border: 0; border-radius: 18px; background: transparent; color: var(--accent); font-size: 16px; position: relative; }
+.ah-more::before, .ah-x::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+.ah-x { position: relative; }

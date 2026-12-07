@@ -2435,7 +2435,9 @@
     if (entry && entry.classList.contains('nat-same') !== same) { entry.classList.toggle('nat-same', same); if (entry.classList.contains('natural') === natOn) autosize(); }
     if (entry && entry.classList.contains('natural') !== natOn) { entry.classList.toggle('natural', natOn); autosize(); }
     parsedEl.hidden = ok;
-    if (ok) { const c = nat && mathEl.querySelector('.q-caret, .q-hole'); if (c) revealIn(mathEl, c); else mathEl.scrollLeft = mathEl.scrollWidth; }
+    // ((2.0.0, the review of 12-07 15:52, 16) the caret in sight: where it is drawn; else (a caret inside a name such as integrate, which
+    // the notation does not split) at the part of the notation nearest to its place, or in proportion to it
+    if (ok) { const c = nat && mathEl.querySelector('.q-caret, .q-hole'); if (c) revealIn(mathEl, c); else if (nat) revealAt(t); else mathEl.scrollLeft = mathEl.scrollWidth; }
     edgeFade(mathEl); // (1.16.2, S2: the start hidden: a soft left edge)
     mathMarks();
   }
@@ -2470,6 +2472,16 @@
     const i = marked.indexOf('\uE000'), j = marked.indexOf('\uE001');
     if (i < 0 || (b > a && j < i) || marked.replace(/[\uE000\uE001]/g, '') !== text) return { text, sel: null };
     return { text, sel: b > a ? [i, j - 1] : [i, i] };
+  }
+  function revealAt(t) {
+    const a = exprEl.selectionStart, n = t.length;
+    if (a === null || a === undefined || a >= n) { mathEl.scrollLeft = mathEl.scrollWidth; return; }
+    if (mathEl.scrollWidth <= mathEl.clientWidth + 2) return;
+    const i = normalizeExpr(t) === t ? a : Math.round(a * normalizeExpr(t).length / Math.max(1, n));
+    let best = null, bd = Infinity;
+    for (const e of mathEl.querySelectorAll('[data-qi]')) { const qi = Number(e.dataset.qi), qj = Number(e.dataset.qj); const d = i < qi ? qi - i : i > qj ? i - qj : 0; if (d < bd) { bd = d; best = e; } }
+    if (best) revealIn(mathEl, best);
+    else mathEl.scrollLeft = Math.max(0, (mathEl.scrollWidth - mathEl.clientWidth) * a / n);
   }
   // (the caret or the selected box in sight, when the notation is wider than its place)
   function revealIn(box, el) {
@@ -3107,6 +3119,19 @@
   ];
   // a message of the engine or of the app's Java code, in the language of the user interface (in
   // English when the file of the language has no text for it)
+  // ((2.0.0, the review of 12-07 15:52, 14 and 15) an operator the engine left out ("2+*3" worked out as 2 + 3): said plainly under the
+  // answer, with what was worked out; while the expression still ends with an operator (being typed: "1,5+2,25/") it is not said, and
+  // the answer under the field is pale
+  const MISPLACED = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/;
+  const isMisplaced = (m) => !!m && typeof m.text === 'string' && MISPLACED.test(m.text);
+  function ignoredNote(msgs, parsed) {
+    const m = (msgs || []).find(isMisplaced);
+    if (!m) return '';
+    const x = MISPLACED.exec(m.text), op = toDisplay(x[1] || x[2] || '');
+    return parsed ? trf('“{0}” was left out: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('“{0}” was left out', '「{0}」を無視しました', op);
+  }
+  // (an expression that ends with an operator or an opening bracket: still being typed)
+  const endsOpen = (t) => /(?:[+\-−×*÷/^·⋅,;(]|\bmod|\band|\bor|\bxor)\s*$/i.test(String(t || '').trim());
   function localMessage(text) {
     if (LANG === 'en' || typeof text !== 'string') return text;
     for (const [re, ja, name] of MESSAGES) {
@@ -3400,10 +3425,14 @@
       showResult(previewEl, resultText(r));
       fitMatrices(previewEl);
       showUnitLine(r.units, r.result, { expr: exprEl.value, result: r.result, base: 10, approx: r.approx, units: r.units }); // (1.18.0, ④)
-      const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2), warn = warns[0];
+      const typing = endsOpen(exprEl.value);
+      previewEl.classList.toggle('pending', typing);
+      const ign = typing ? '' : ignoredNote(r.messages, r.parsed);
+      const warns = (r.messages || []).filter((m) => m.type === 'warning' && !isMisplaced(m)).slice(0, 2), warn = warns[0];
       const notes = warns.map((m) => localMessage(m.text));
+      if (ign) { msgEl.append(el('div', { class: 'ignored', role: 'note', text: '⚠ ' + ign })); msgEl.className = 'msg has-ign'; }
       if (r.truncated) notes.push(localMessage(cutMessage(r)));
-      if (notes.length) { msgEl.textContent = notes.join(' '); if (!warn) msgEl.className = 'msg note'; }
+      if (notes.length) { msgEl.append(notes.join(' ')); if (!warn && !ign) msgEl.className = 'msg note'; }
       const inch = inchNote(exprEl.value);
       if (inch) { if (notes.length) msgEl.append(' '); msgEl.append(inch); if (!warn) msgEl.className = 'msg note'; msgEl.classList.add('has-inch'); }
     }
@@ -3541,6 +3570,7 @@
       expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
       msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: Date.now()
     };
+    if (r.parsed && (r.messages || []).some(isMisplaced)) entry.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15) what was worked out
     if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
     if (unc.length) entry.unc = unc; // ((2.0.0, 0-A-2) the approximate decimals in it, for when it is worked out again)
     entry.prec = precAt; // ((2.0.0, 0-B) the digits it was worked out with)
@@ -3666,8 +3696,10 @@
     keptCut();
     // (made to fit again at its new size: the preview grows into it in .16 s, style.css)
     setTimeout(() => { if (kept && kept.h === h) { fitMatrices(previewEl); keptCut(); } }, 220);
-    const notes = (h.msgs || []).filter((m) => m && m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
-    if (notes.length) { msgEl.textContent = notes.join(' '); msgEl.className = 'msg'; }
+    const notes = (h.msgs || []).filter((m) => m && m.type === 'warning' && !isMisplaced(m)).slice(0, 2).map((m) => localMessage(m.text));
+    const ign = ignoredNote(h.msgs, h.ign);
+    if (ign) { msgEl.append(el('div', { class: 'ignored', role: 'note', text: '⚠ ' + ign })); msgEl.className = 'msg has-ign'; }
+    if (notes.length) { msgEl.append(notes.join(' ')); if (!ign) msgEl.className = 'msg'; }
     const inch = h.expr ? inchNote(h.expr) : null;
     if (inch) { if (notes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(inch); msgEl.classList.add('has-inch'); }
     wholeBtn.hidden = false;
@@ -3733,13 +3765,26 @@
   // ((1.17.1, the owner's request of 11-29 15:48) the kept answer as high as its lines allow (one, or two where the history has
   // room): when it is longer, only its start is seen and it says so: a number with a power of ten keeps "× 10ⁿ" in sight and its
   // digits end with "…" (≈ 3.273 39… × 10¹⁵⁰, never a number that looks smaller); another answer ends with "…" where it is cut
+  const KEPT_HIST = 56; // ((2.0.0, 13) the least height the history keeps for an answer in math notation kept after =
   function keptCut() {
     if (!kept) return;
     previewEl.classList.remove('kept-cut', 'kept-more');
     previewEl.style.maxHeight = '';
     // (a matrix: as large and as high as the preview while typing, and it scrolls, style.css; ⤢)
     previewEl.classList.toggle('kept-mx', !!previewEl.querySelector('.mx'));
+    previewEl.classList.remove('kept-math', 'kept-text');
     if (previewEl.classList.contains('math') || previewEl.classList.contains('kept-mx')) return;
+    // ((2.0.0, the review of 12-07 15:52, 13) an answer in math notation (11/12 drawn as a fraction) has the height it needs: the history
+    // gives the room, keeping KEPT_HIST px; when that is not enough, the answer is one line of text instead ("= 11/12 ≈ 0.9166…", cut with …)
+    if (previewEl.querySelector(':scope > .r-line.math')) {
+      previewEl.classList.add('kept-math');
+      const room = previewEl.clientHeight + histEl.clientHeight - KEPT_HIST;
+      if (previewEl.scrollHeight <= room + 1) return;
+      previewEl.classList.remove('kept-math', 'two');
+      previewEl.textContent = '';
+      previewEl.append(el('span', { class: 'r-line nw', text: resultLines(displayResult(kept.h)).map((l) => l.trim()).join('  ') }));
+      previewEl.classList.add('kept-text');
+    }
     const first = previewEl.querySelector('.r-line');
     if (!first) return;
     const n = parseInt(getComputedStyle(entryEl).getPropertyValue('--kept-lines'), 10) || 1;
@@ -5864,7 +5909,7 @@
     if (tapMarks.length) paintTapMark(item);
     if (histFlash.size && histFlash.get(h) > Date.now()) item.classList.add('h-flash');
     if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
-    for (const m of h.msgs || []) item.append(el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
+    for (const m of h.msgs || []) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
     if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
     // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);
     // the dots are drawn by style.css, so that the text of the line stays the expression and the result
@@ -8632,6 +8677,7 @@
     const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: (history[i] && history[i].angle) || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     if (typeof r.input === 'string' && r.input) { if (r.input.length > MAX_INPUT) s.big = true; else s.input = r.input; }
+    if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
     return s;
   }
   // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
@@ -9984,6 +10030,7 @@
   const ARG_ALIAS = {'arcsin': 'asin', 'arccos': 'acos', 'arctan': 'atan', 'inv': 'inverse'};
   const ahEl = $('#arghint');
   let ahHidden = ''; // the call whose hint was closed with ✕ ("name@position of its parenthesis")
+  let ahOpen = ''; // ((2.0.0) on a small screen: the call whose hint was opened (▾)
   // the function call the caret is in: { name, open (the index of its "("), arg (which argument, from 0) } or null
   function argContext() {
     const v = exprEl.value, s = exprEl.selectionStart;
@@ -10024,7 +10071,14 @@
     sig.append(')');
     const close = tapButton({ class: 'ah-x', type: 'button', text: '✕', 'aria-label': tr('Close the hint', 'ヒントを閉じる') }, () => { ahHidden = id; ahEl.hidden = true; ahEl.textContent = ''; });
     ahEl.textContent = '';
-    ahEl.append(el('div', { class: 'ah-top' }, sig, close), el('div', { class: 'ah-desc', text: desc }), el('div', { class: 'ah-ex', text: tr('e.g. ', '例：') + toDisplay(ex) }));
+    // ((2.0.0, the review of 12-07 15:52, 17) on a small screen (or with large text) the hint is one line, its description and example
+    // opened with a tap on it (▾), so that the history keeps its answers (at 320 × 640 it left 12 px)
+    const small = window.innerHeight < 720 || textScale() > 1.15, open = !small || ahOpen === id;
+    const moreB = small ? tapButton({ class: 'ah-more', type: 'button', text: open ? '▴' : '▾', 'aria-expanded': String(open), 'aria-label': open ? tr('Less', '閉じる') : tr('More about it', '説明を開く') }, () => { ahOpen = open ? '' : id; updateArgHint(); }) : null;
+    ahEl.classList.toggle('ah-small', small && !open);
+    ahEl.append(el('div', { class: 'ah-top' }, sig, moreB || '', close));
+    if (open) ahEl.append(el('div', { class: 'ah-desc', text: desc }), el('div', { class: 'ah-ex', text: tr('e.g. ', '例：') + toDisplay(ex) }));
+    if (small && !open) sig.addEventListener('click', () => { ahOpen = id; updateArgHint(); });
     ahEl.hidden = false;
   }
   // (a touch on the row keeps the caret in the field)
