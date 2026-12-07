@@ -80,8 +80,13 @@ public class MainActivity extends Activity {
     /** File names the page may suggest for a saved file (QCalc-history-20261112.csv). */
     private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,99}");
     private static final int MAX_SAVE = 16 * 1024 * 1024;
-    /** (2.0.0, item 33) What the page asked the AR screen for, kept while the camera permission is asked. */
+    /**
+     * (2.0.0, item 33) What the page asked the AR screen for, kept while the camera permission is asked ((the review of 12-07 14:38, 2)
+     * also when the activity is made again meanwhile: onSaveInstanceState).
+     */
     private String arSetup;
+    /** (2.0.0, the review of 12-07 14:38, 2) Whether the phone's dark theme was on when it was last looked at (onConfigurationChanged). */
+    private boolean configNight;
     /** The largest page the page may give to be printed (1.18.0, ⑤: 10 practice problems and their answers are about 5 KB). */
     private static final int MAX_PRINT = 512 * 1024;
 
@@ -167,6 +172,8 @@ public class MainActivity extends Activity {
             if (NotesImport.isShare(getIntent())) takeShare(getIntent());
         }
         configLocales = getResources().getConfiguration().getLocales().toLanguageTags();
+        configNight = isSystemDark();
+        if (savedInstanceState != null) arSetup = savedInstanceState.getString("arSetup");
         // first: on its first start a build with billing looks for the data of older versions
         pro = new Pro(this, new Pro.Listener() {
             @Override
@@ -455,6 +462,15 @@ public class MainActivity extends Activity {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        // ((2.0.0, the review of 12-07 14:38, 2) the dark theme of the phone and the size of the screen (density) change without the activity
+        // being made again, which would load the page again and lose what a tool was waiting for (a file being read, the AR screen): the
+        // colours outside the page are set again and the page is told; the WebView itself follows a new density)
+        boolean night = (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (night != configNight) {
+            configNight = night;
+            applyColors();
+            if (web != null) runScript("window.qalcTheme && window.qalcTheme()");
+        }
         String tags = newConfig.getLocales().toLanguageTags();
         if (tags.equals(configLocales)) return;
         configLocales = tags;
@@ -783,6 +799,13 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             return "";
         }
+    }
+
+    /** (2.0.0, the review of 12-07 14:38, 2) What AR measuring waits for, kept if the system makes the activity again meanwhile. */
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (arSetup != null) outState.putString("arSetup", arSetup);
     }
 
     /** (2.0.0, item 33) The AR screen opened, with the camera permission given. */

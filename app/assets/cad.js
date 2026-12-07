@@ -1463,6 +1463,8 @@
       return p;
     },
     load: (name, bytes) => load(name, bytes),
+    // (whether the tool is open: its panel shown)
+    isOpen: () => !!(S.p && S.p.node && S.p.node.classList.contains('open') && S.ui),
     error: (x) => showError(x),
     // (a file being taken from the phone in parts: how much)
     progress: (t) => { if (S.ui) { S.ui.msg.textContent = ''; S.ui.msg.hidden = true; S.ui.info.textContent = t; } },

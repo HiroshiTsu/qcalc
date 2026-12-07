@@ -312,6 +312,8 @@
       return p;
     },
     result: (ev) => result(ev),
+    // (whether the tool is open: its panel shown; the values of the AR screen may come to a page loaded again, where it is not)
+    isOpen: () => !!(A && S.p && S.p.node && S.p.node.classList.contains('open') && S.ui),
     // (the test page: the state of a phone, as if asked)
     force: (st) => { S.forced = st || null; check(); },
     _: { values, len, sig3, roundLen, state: S, data: () => data() }

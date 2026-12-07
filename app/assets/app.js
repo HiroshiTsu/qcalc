@@ -769,11 +769,17 @@
   // view of its models is part of it, and when the tool is closed the trial is over and the Pro sheet follows. Kept on this phone only
   // (qalc.trycad: the day). CSV files and the notes as a table keep their own gates.
   function trycadLeft() { return proOffered() && !hasPro() && !TRYCAD.on && !store.get('qalc.trycad', ''); }
+  // ((2.0.0, the review of 12-07 14:38, 2) the trial going on, kept with the time (qalc.trycadon): the page may be loaded again while the
+  // phone's file picker is open (the activity made again); the file that comes then within 30 minutes reopens the tool, and the trial goes
+  // on until the tool is closed. Nothing else starts it again)
+  const trycadMark = () => store.set('qalc.trycadon', Date.now());
+  function trycadWasOn() { const t = Number(store.get('qalc.trycadon', 0)) || 0; return t > 0 && Date.now() - t < 1800000; }
   function cadOk() {
     if (hasPro() || TRYCAD.on) return true;
     if (trycadLeft()) {
       TRYCAD.on = true;
       store.set('qalc.trycad', new Date().toISOString().slice(0, 10));
+      trycadMark();
       setTimeout(() => toast(tr('A free trial of the CAD tool, once only. It ends when you close the tool.', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります'), 6000), 300);
       return true;
     }
@@ -783,6 +789,7 @@
   function endTrycad() {
     if (!TRYCAD.on) return;
     TRYCAD.on = false;
+    store.set('qalc.trycadon', 0);
     setTimeout(() => proPrompt(tr('The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature', 'CAD の道具のお試しは終わりました。CAD ファイルを開いて測るのは QCalc Pro の機能です'), 'cad'), 400);
   }
   // the 3D view was left (back to 2D, the graph closed): the end of a trial; with Pro, after a look of 10 s or more, a
@@ -3791,7 +3798,8 @@
     if (ev.event === 'import') { importArrived(ev); return; } // (1.15.0: calculation notes read in)
     if (ev.event === 'backupfile') { backupArrived(ev); return; } // ((1.21.0) a data file read in: "Read data…")
     if (ev.event === 'cadfile') { cadArrived(ev); return; } // ((2.0.0, item 31) a file for the CAD tool read by the phone
-    if (ev.event === 'armeasure') { loadAR().then((Q) => Q.result(ev)).catch(() => { }); return; } // ((2.0.0, item 33) what the AR screen measured
+    // ((2.0.0, item 33) what the AR screen measured; ((the review of 12-07 14:38, 2) the tool opened first when the page was loaded again)
+    if (ev.event === 'armeasure') { loadAR().then((Q) => { if (!Q.isOpen()) Q.open(arApi()); Q.result(ev); }).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } }); return; }
     if (ev.event !== 'ans') return;
     const h = sessionEntries.get(ev.id);
     if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
@@ -26948,6 +26956,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function pickCad() {
     // ((2.0.0, item 31) on the phone: Android's file picker, as the calculation notes open a file (no permission); the file comes as the
     // event "cadfile" and is taken in parts (cadArrived)
+    if (TRYCAD.on) trycadMark();
     if (window.QalcNative && QalcNative.openCadFile) { try { QalcNative.openCadFile(); } catch (e) { if (window.QCAD) window.QCAD.error({ code: 'read' }); } return; }
     if (!cadPicker) {
       cadPicker = el('input', { type: 'file', accept: '.dxf,.svg,.stl,.obj,.ply,.dwg,.step,.stp,.iges,.igs', hidden: '', 'aria-hidden': 'true' });
@@ -26967,10 +26976,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.0.0, item 31) a file for the CAD tool read by the phone (CadImport): its parts taken one by one (Base64 of 1 MB each), a part a
   // moment so that the screen goes on (the tool says how much is read), then given to the tool; the phone lets its bytes go
   let cadSeq = 0;
-  async function cadArrived(ev) {
-    if (!ev || ev.cancelled) return;
+  // ((2.0.0, the review of 12-07 14:38, 2) the tool opened first when it is not (the page loaded again while the picker was open), as the
+  // calculation notes are for a file shared: the trial that was going on goes on (trycadWasOn); then the file given to it
+  async function cadTool() {
     const Q = await loadCAD().catch(() => null);
-    if (!Q) return;
+    if (!Q) return null;
+    if (Q.isOpen()) return Q;
+    if (!hasPro() && !TRYCAD.on && trycadWasOn()) { TRYCAD.on = true; trycadMark(); }
+    const p = await openCAD();
+    return p ? Q : null;
+  }
+  async function cadArrived(ev) {
+    if (!ev) return;
+    const Q = await cadTool();
+    if (!Q || ev.cancelled) return;
     if (ev.error) { Q.error({ code: ev.error === 'too-big' ? 'too-big' : 'read' }); return; }
     const size = Number(ev.size), parts = Number(ev.parts), my = ++cadSeq;
     if (!(size > 0) || !(parts > 0) || size > 64 * 1024 * 1024 || !window.QalcNative || !QalcNative.cadPart) { Q.error({ code: 'read' }); return; }
@@ -30550,6 +30569,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // The app's language changed outside the page (in the system settings, for the device or for
   // QCalc; MainActivity.onConfigurationChanged, 1.11.0): the page is loaded again in it, keeping the
   // history and the expression being typed, as when the language is chosen in the app.
+  // ((2.0.0, the review of 12-07 14:38, 2) the phone's dark theme changed (MainActivity.onConfigurationChanged; the page is no longer loaded
+  // again for it)
+  window.qalcTheme = () => applyTheme();
   window.qalcLanguage = function (lang) {
     if (LANGS.indexOf(lang) < 0 || lang === LANG) return;
     window.qalcPause();
