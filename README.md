@@ -53,7 +53,7 @@ QCalc Pro is a one-time purchase in Google Play (the one-time product `qcalc_pro
 
 ## Design documents
 
-The design document set is in [design/](design/), in English and in Japanese with the same content (PDF, A4). Start with the overview.
+The design document set (19th edition, for 2.0.0) is in [design/](design/), in English and in Japanese with the same content (PDF, A4). Start with the overview.
 
 | Document | English | Japanese |
 | --- | --- | --- |
