@@ -5,7 +5,7 @@
 //        number of terms is the smallest (a search over every set of prime implicants, for up to 4 variables)
 //   SI03 AB + A̅C + BC: BC is not needed (AB + A̅C); the steps with the names of the laws each ✓; Σm(1, 3, 7) + d(5) = C (the don't-care used)
 //   SI04 ΠM(0, 3, 5, 6) of A, B, C: the same function as A ⊕ B ⊕ C; Quine–McCluskey shows the rounds, the primes ✱ and the chart with ◎
-//   SI05 what is wrong: 7 variables, a number too large for the variables; a bit string: said where to go
+//   SI05 what is wrong: 9 variables (up to 8 since item 26 of the review of 12-07 16:10), a number too large for the variables; a bit string: said where to go
 //   SI06 German, dark, 360 px, large text: nothing wider than the screen, the map fits
 //   SI--  no page errors
 // Usage: node test-simp200.js <url>
@@ -98,8 +98,8 @@ async function open(browser, o) {
   const chartT = r4.tbls.find((t) => t[0] && t[0][0] === 'Prime implicant') || [];
   check('SI04', 'ΠM(0, 3, 5, 6) = A ⊕ B ⊕ C (Σm(1, 2, 4, 7)); the rounds with ✱ and the chart with ◎', r4.tbls[0][0][1] === 'Σm(' + parity.replace(/,/g, ', ') + ')' && qmT.length > 1 && qmT.some((r) => r[3] === '✱') && chartT.some((r) => r.indexOf('◎') >= 0), { t0: r4.tbls[0], parity, qm: qmT.slice(0, 3), chart: chartT.slice(0, 3) });
   // SI05
-  const e1 = await H.set('a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g'), e2 = await H.set('Σm(1, 9)', 'A, B, C'), e3 = await H.set('1011 ∧ 0110');
-  check('SI05', '7 variables, a number too large for 3 variables… (here 4 are taken), a bit string: each said', /Up to 6 variables/.test(e1.msg) && (e2.msg === '' && e2.map) && /Logic and truth tables/.test(e3.msg), [e1.msg, e2.msg, e3.msg]);
+  const e1 = await H.set('a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i'), e2 = await H.set('Σm(1, 9)', 'A, B, C'), e3 = await H.set('1011 ∧ 0110');
+  check('SI05', '9 variables (up to 8: the review of 12-07 16:10, 26), a number too large for 3 variables… (here 4 are taken), a bit string: each said', /Up to 8 variables/.test(e1.msg) && (e2.msg === '' && e2.map) && /Logic and truth tables/.test(e3.msg), [e1.msg, e2.msg, e3.msg]);
   await H.ctx.close();
   // SI06
   const D = await open(browser, { lang: 'de', locale: 'de-DE', dark: true, w: 360, settings: { text_size: 'xlarge' } });

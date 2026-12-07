@@ -175,8 +175,11 @@
       }
       if (/^(?:…|\.\.\.?|⋯)$/.test(it)) {
         // 1, 2, …, 10: the step of the two before, up to the one after
-        const p = out.length >= 2 ? [out[out.length - 2].n, out[out.length - 1].n] : null, end = items[i + 1] !== undefined ? elemOf(items[i + 1]).n : undefined;
-        if (!p || p.some((x) => x === undefined) || end === undefined || p[1] === p[0]) throw SetErr('“…” needs two numbers before it and one after it (1, 2, …, 10)', '「…」の前に 2 つ、後に 1 つの数が要ります（1, 2, …, 10）');
+        // ((2.0.0, the review of 12-07 16:10, 28) one number before: a step of 1 ({1, …, 10} as {1, 2, …, 10})
+        const end = items[i + 1] !== undefined ? elemOf(items[i + 1]).n : undefined, last = out.length ? out[out.length - 1].n : undefined;
+        const two = out.length >= 2 && out[out.length - 2].n !== undefined && last !== undefined && out[out.length - 2].n !== last;
+        const p = two ? [out[out.length - 2].n, last] : last !== undefined && end !== undefined && end !== last ? [last - Math.sign(end - last), last] : null;
+        if (!p || p.some((x) => x === undefined) || end === undefined || p[1] === p[0]) throw SetErr('“…” needs a number before it and one after it (1, …, 10 or 1, 3, …, 9)', '「…」の前と後に数が要ります（1, …, 10 や 1, 3, …, 9）');
         const step = p[1] - p[0];
         if (Math.abs((end - p[1]) / step) > SET_MAX) throw SetErr('A range of more than {0} numbers', '{0} 個を超える範囲です', SET_MAX);
         for (let x = p[1] + step; step > 0 ? x < end : x > end; x += step) out.push(elemOf(String(Math.round(x * 1e9) / 1e9)));
@@ -189,12 +192,16 @@
     }
     return out;
   }
+  // ((2.0.0, 28) full-width letters, digits and signs as the half-width ones; a letter with a line over it written as one character (Ā) as
+  // the letter and the line (the complement))
+  const halfW = (s) => String(s).replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\u3000/g, ' ');
+  const overLine = (s) => String(s).replace(/\p{L}/gu, (c) => { const d = c.normalize('NFD'); return d.length === 2 && d[1] === '\u0304' ? d : c; });
   // the expression: tokens
   const SET_OPS = { '∪': 'or', '+': 'or', '∩': 'and', '·': 'and', '・': 'and', '−': 'diff', '-': 'diff', '\\': 'diff', 'Δ': 'xor', '△': 'xor', '⊕': 'xor', '×': 'prod' };
   function setTokens(src) {
     const out = [];
     let i = 0;
-    const s = String(src).replace(/\s+/g, ' ');
+    const s = overLine(halfW(src)).replace(/\s+/g, ' ');
     while (i < s.length) {
       const c = s[i];
       if (c === ' ') { i++; continue; }
@@ -205,7 +212,7 @@
         out.push({ t: 'lit', v: s.slice(i + 1, j) }); i = j + 1; continue;
       }
       if ('()|'.indexOf(c) >= 0) { out.push({ t: c }); i++; continue; }
-      if (c === 'ᶜ' || c === '\'' || c === '’' || c === '¯' || c === '\u0304' || c === '\u0305') { out.push({ t: 'c' }); i++; continue; }
+      if (c === 'ᶜ' || c === '\'' || c === '’' || c === '¯' || c === '\u0304' || c === '\u0305' || c === '‾') { out.push({ t: 'c' }); i++; continue; }
       if (c === '~' || c === '¬') { out.push({ t: 'pre' }); i++; continue; }
       if ('∈∉⊆⊂⊇⊃=≠⊊'.indexOf(c) >= 0) { out.push({ t: 'rel', v: c === '⊊' ? '⊂' : c }); i++; continue; }
       if (c === '∅') { out.push({ t: 'lit', v: '' }); i++; continue; }
@@ -263,7 +270,7 @@
       if (eat('(')) { const a = rel(); if (!eat(')')) throw SetErr('A “(” is not closed', '「(」が閉じていません'); return a; }
       if (eat('|')) { const a = uni(); if (!eat('|')) throw SetErr('A “|” is not closed', '「|」が閉じていません'); return { op: 'card', a }; }
       if (eat('pow')) { if (!eat('(')) throw SetErr('P needs ( )', 'P には ( ) が要ります'); const a = uni(); if (!eat(')')) throw SetErr('A “(” is not closed', '「(」が閉じていません'); return { op: 'pow', a }; }
-      if (t.t === 'lit') { i++; return { op: 'lit', v: t.v }; }
+      if (t.t === 'lit') { i++; return setBuilder(t.v) || { op: 'lit', v: t.v }; }
       if (t.t === 'name') { i++; return { op: 'name', v: t.v }; }
       if (t.t === 'num') throw SetErr('A number alone is not a set: write {{0}}', '数だけでは集合になりません。{{0}} と書いてください', t.v);
       throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', t.v || t.t);
@@ -275,7 +282,7 @@
   // the definitions, one a line: "A = {1, 2, 3}", "U = {1..10}"
   function setDefs(text) {
     const defs = new Map(), order = [];
-    const lines = String(text).split(/\n|;/).map((l) => l.trim()).filter(Boolean);
+    const lines = halfW(text).split(/\n|;/).map((l) => l.trim()).filter(Boolean);
     for (const l of lines) {
       const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*[=＝]\s*\{(.*)\}\s*$/u.exec(l);
       if (!m) throw SetErr('Write a set as A = {1, 2, 3}: {0}', '集合は A = {1, 2, 3} のように書いてください：{0}', l);
@@ -284,16 +291,118 @@
     }
     return { defs, order };
   }
-  function setUniverse(defs) {
+  // ((2.0.0, 28) without U: the union of the sets above and of the sets written in the expression ("Aᶜ ∩ {5, 7}" keeps 7))
+  function setLits(n, out) {
+    out = out || [];
+    if (!n || typeof n !== 'object') return out;
+    if (n.op === 'lit') { try { out.push(...parseElems(n.v)); } catch (e) { /* (said when it is worked out) */ } }
+    setLits(n.a, out); setLits(n.b, out);
+    if (n.op === 'build') { setLits(n.dom, out); for (const x of n.sets) setLits(x, out); }
+    return out;
+  }
+  function setUniverse(defs, tree) {
     if (defs.has('U')) return { u: defs.get('U'), made: false };
     const all = [];
     for (const v of defs.values()) all.push(...v.set.values());
-    return { u: mkSet(all), made: true };
+    const lits = tree ? setLits(tree) : [];
+    return { u: mkSet(all.concat(lits)), made: true, lits: lits.some((e) => !all.some((x) => x.k === e.k)) };
+  }
+  // ((2.0.0, 28) a set written by a rule: {x | x ∈ U, x > 3}, {x ∈ A | x mod 2 = 0} ({x : …} too). The conditions (a comma is "and"):
+  // = ≠ < ≤ > ≥, + − × / mod, ∧ ∨ ¬ (and, or, not), ∈ ∉ a set. x runs over the set after ∈ (before | , or the first condition x ∈ …).
+  // The tree: { op: 'build', v, dom, cond, sets, src }; a condition { op: 'or'|'and'|'not'|'cmp'|'in'|'num'|'var'|'str'|'ar', … }
+  function setBuilder(src) {
+    const s = String(src);
+    const h = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*/u.exec(s);
+    if (!h) return null;
+    // the | or : of the rule (not in braces or brackets)
+    let bar = -1;
+    for (let k = 0, dp = 0; k < s.length; k++) { const c = s[k]; if (c === '{' || c === '(') dp++; else if (c === '}' || c === ')') dp--; else if ((c === '|' || c === ':') && dp === 0) { bar = k; break; } }
+    if (bar < 0) return null;
+    const v = h[1], left = s.slice(h[0].length, bar).trim(), body = s.slice(bar + 1);
+    let dom = null;
+    const sets = [];
+    if (left) {
+      const m = /^(?:∈|in\b)\s*(.+)$/u.exec(left);
+      if (!m) return null;
+      dom = setParse(m[1]); sets.push(dom);
+    }
+    let i = 0;
+    const ws = () => { while (i < body.length && /\s/.test(body[i])) i++; };
+    const eat = (re) => { ws(); const m = re.exec(body.slice(i)); if (m) { i += m[0].length; return m[0]; } return null; };
+    const bad = () => SetErr('Not understood in the rule: {0}', '条件の中で読めません：{0}', body.slice(i).trim() || body.trim());
+    // the set after ∈: up to a comma, ∧, ∨ or a ) at the top
+    const grabSet = () => {
+      ws();
+      let k = i, dp = 0;
+      for (; k < body.length; k++) {
+        const c = body[k];
+        if (c === '{' || c === '(') dp++;
+        else if (c === '}' || c === ')') { if (dp === 0) break; dp--; }
+        else if (dp === 0 && (c === ',' || c === '∧' || c === '∨' || c === '&' || /^\s(?:and|or)\b/i.test(body.slice(k)))) break;
+      }
+      const t = setParse(body.slice(i, k)); sets.push(t); i = k; return t;
+    };
+    // (the commas between the conditions: "and", below ∨)
+    const list = () => { let a = or(); while (eat(/^,/)) a = { op: 'and', a, b: or() }; return a; };
+    const or = () => { let a = and(); while (eat(/^(?:∨|\|\||or\b)/i)) a = { op: 'or', a, b: and() }; return a; };
+    const and = () => { let a = not(); while (eat(/^(?:∧|&&|&|and\b)/i)) a = { op: 'and', a, b: not() }; return a; };
+    const not = () => (eat(/^(?:¬|~|!(?!=)|not\b)/i) ? { op: 'not', a: not() } : rel());
+    const rel = () => {
+      const a = arith();
+      const nin = eat(/^(?:∉|not\s+in\b)/i);
+      if (nin || eat(/^(?:∈|in\b)/i)) return { op: 'in', neg: !!nin, a, set: grabSet() };
+      let r = null, prev = a, o;
+      while ((o = eat(/^(?:≠|!=|<>|≤|<=|≥|>=|=|==|<|>)/))) { const b = arith(); const c = { op: 'cmp', o: { '!=': '≠', '<>': '≠', '<=': '≤', '>=': '≥', '==': '=' }[o] || o, a: prev, b }; r = r ? { op: 'and', a: r, b: c } : c; prev = b; }
+      return r || a;
+    };
+    const arith = () => { let a = term(), o; while ((o = eat(/^(?:\+|-|−)/))) a = { op: 'ar', o: o === '+' ? '+' : '-', a, b: term() }; return a; };
+    const term = () => { let a = unary(), o; while ((o = eat(/^(?:×|\*|·|\/|÷|%|mod\b)/i))) a = { op: 'ar', o: /^(?:%|mod)$/i.test(o) ? 'mod' : o === '/' || o === '÷' ? '/' : '*', a, b: unary() }; return a; };
+    const unary = () => (eat(/^(?:-|−)/) ? { op: 'ar', o: '-', a: { op: 'num', v: 0 }, b: unary() } : atom());
+    const atom = () => {
+      if (eat(/^\(/)) { const a = list(); if (!eat(/^\)/)) throw SetErr('A “(” is not closed', '「(」が閉じていません'); return a; }
+      let m = eat(/^\d+(?:\.\d+)?/);
+      if (m) return { op: 'num', v: Number(m) };
+      m = eat(/^[\p{L}_][\p{L}\p{N}_]*/u);
+      if (m) return m === v ? { op: 'var' } : { op: 'str', v: m };
+      throw bad();
+    };
+    const cond = list();
+    ws();
+    if (i < body.length) throw bad();
+    if (!dom) {
+      // the first condition "x ∈ S" at the top
+      const tops = [], flat = (c) => { if (c.op === 'and') { flat(c.a); flat(c.b); } else tops.push(c); };
+      flat(cond);
+      const d = tops.find((c) => c.op === 'in' && !c.neg && c.a.op === 'var');
+      if (!d) throw SetErr('Say where {0} runs: {{0} ∈ U | …}', '{0} がどこを動くかを書いてください：{{0} ∈ U | …}', v);
+      dom = d.set;
+    }
+    return { op: 'build', v, dom, cond, sets, src: s.trim() };
   }
   const isSet = (v) => v && typeof v === 'object' && v.set instanceof Map;
   // the value of the tree; steps: [text of the part, its value] of each operation
-  function setEval(tree, defs, steps) {
-    const U = () => setUniverse(defs).u;
+  function setEval(tree, defs, steps, notes) {
+    const U = () => setUniverse(defs, tree).u;
+    // ((28) the value of a condition of a rule for an element e)
+    const num = (x) => (typeof x === 'number' ? x : NaN);
+    const cv = (c, e) => {
+      switch (c.op) {
+        case 'num': return c.v; case 'str': return c.v;
+        case 'var': return e.n !== undefined ? e.n : e.t;
+        case 'ar': { const a = num(cv(c.a, e)), b = num(cv(c.b, e)); return c.o === '+' ? a + b : c.o === '-' ? a - b : c.o === '*' ? a * b : c.o === '/' ? a / b : b === 0 ? NaN : ((a % b) + b) % b; }
+        case 'cmp': {
+          const a = cv(c.a, e), b = cv(c.b, e);
+          if (c.o === '=' || c.o === '≠') { const same = typeof a === 'number' && typeof b === 'number' ? a === b : String(a) === String(b); return c.o === '=' ? same : !same; }
+          if (typeof a !== 'number' || typeof b !== 'number') return false;
+          return c.o === '<' ? a < b : c.o === '≤' ? a <= b : c.o === '>' ? a > b : a >= b;
+        }
+        case 'in': { const x = cv(c.a, e), s = need(ev(c.set), '∈'); const has = s.set.has(elemOf(typeof x === 'number' ? String(x) : String(x)).k); return c.neg ? !has : has; }
+        case 'and': return !!cv(c.a, e) && !!cv(c.b, e);
+        case 'or': return !!cv(c.a, e) || !!cv(c.b, e);
+        case 'not': return !cv(c.a, e);
+        default: return false;
+      }
+    };
     const need = (v, what) => { if (!isSet(v)) throw SetErr('{0} needs a set', '{0} には集合が要ります', what); return v; };
     function ev(n) {
       let v;
@@ -322,6 +431,7 @@
           v = { set: new Map(out.map((e) => [e.k, e])), ordered: true }; break;
         }
         case 'card': v = need(ev(n.a), '| |').set.size; break;
+        case 'build': { const d = need(ev(n.dom), '∈'); v = mkSet(Array.from(d.set.values()).filter((e) => cv(n.cond, e))); break; }
         case 'rel': {
           const a = ev(n.a), b = need(ev(n.b), n.r);
           if (n.r === '∈' || n.r === '∉') { if (isSet(a)) { const k = setKey(a); v = b.set.has(k) === (n.r === '∈'); } else v = b.set.has(a.k) === (n.r === '∈'); break; }
@@ -329,6 +439,8 @@
           const sub = (x, y) => Array.from(x.set.keys()).every((k) => y.set.has(k));
           v = n.r === '⊆' ? sub(a, b) : n.r === '⊂' ? sub(a, b) && a.set.size < b.set.size : n.r === '⊇' ? sub(b, a) : n.r === '⊃' ? sub(b, a) && b.set.size < a.set.size
             : n.r === '=' ? sub(a, b) && sub(b, a) : !(sub(a, b) && sub(b, a));
+          // ((28) ⊂ is a proper subset here: said when the sets are equal, where ⊆ would be true)
+          if (notes && (n.r === '⊂' || n.r === '⊃') && sub(a, b) && sub(b, a)) notes.push(n.r === '⊂' ? T('Read ⊂ as a proper subset (⊊). If ⊆ is meant, it is true.', '⊂ を真部分集合（⊊）として読みました。⊆ の意味なら真です。') : T('Read ⊃ as a proper superset (⊋). If ⊇ is meant, it is true.', '⊃ を真の上位集合（⊋）として読みました。⊇ の意味なら真です。'));
           break;
         }
         default: throw SetErr('?', '?');
@@ -346,6 +458,7 @@
       case 'name': return n.v;
       case 'el': return n.v;
       case 'lit': return n.v.trim() ? '{' + n.v.trim() + '}' : '∅';
+      case 'build': return '{' + n.src + '}';
       case 'c': { const a = setShow(n.a, 'c'); const simple = n.a.op === 'name' || n.a.op === 'lit'; return exam() && n.a.op === 'name' && Array.from(n.a.v).length === 1 ? n.a.v + '\u0304' : simple ? a + 'ᶜ' : '(' + a + ')ᶜ'; }
       case 'card': return '|' + setShow(n.a) + '|';
       case 'pow': return 'P(' + setShow(n.a) + ')';
@@ -363,7 +476,7 @@
     const span = (...k) => el('span', {}, ...k);
     switch (n.op) {
       case 'name': return el('span', { class: 'it-nm', 'data-n': n.v, text: setShow(n) });
-      case 'el': case 'lit': return document.createTextNode(setShow(n));
+      case 'el': case 'lit': case 'build': return document.createTextNode(setShow(n));
       case 'c': if (exam()) return el('span', { class: 'it-ov' }, setDom(n.a)); return span(n.a.op === 'name' || n.a.op === 'lit' ? setDom(n.a) : span('(', setDom(n.a), ')'), 'ᶜ');
       case 'card': return span('|', setDom(n.a), '|');
       case 'pow': return span('P(', setDom(n.a), ')');
@@ -376,7 +489,7 @@
     }
   }
   // the names of the sets in the expression, in order
-  function setNames(n, out) { out = out || []; if (!n) return out; if (n.op === 'name' && out.indexOf(n.v) < 0) out.push(n.v); setNames(n.a, out); setNames(n.b, out); return out; }
+  function setNames(n, out) { out = out || []; if (!n) return out; if (n.op === 'name' && out.indexOf(n.v) < 0) out.push(n.v); setNames(n.a, out); setNames(n.b, out); if (n.op === 'build') for (const x of n.sets) setNames(x, out); return out; }
   // whether the expression is the same for every element of a region of the Venn diagram (only ∪ ∩ − Δ ᶜ of the named sets)
   function setPointwise(n, names) {
     if (n.op === 'name') return names.indexOf(n.v) >= 0 || n.v === 'U';
@@ -437,7 +550,7 @@
   }
   // the sets tool: the diagram, the answer and the names in the expression lit together
   function setLink(pic, info, vn, D, tree, v, chips, exDom) {
-    const n = vn.length, uni = setUniverse(D.defs), all = sortElems(Array.from(uni.u.set.values()));
+    const n = vn.length, uni = setUniverse(D.defs, tree), all = sortElems(Array.from(uni.u.set.values()));
     const maskOf = (k) => vn.reduce((m, nm, i) => m | (D.defs.get(nm).set.has(k) ? 1 << i : 0), 0);
     const byK = new Map(all.map((e) => [e.k, e]));
     const inRes = (k) => isSet(v) && v.set.has(k);
@@ -483,7 +596,7 @@
     const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'it-venn', role: 'img', 'aria-label': T('Venn diagram', 'ベン図') });
     const defsEl = svg('defs');
     s.append(defsEl);
-    const uni = setUniverse(defs);
+    const uni = setUniverse(defs, tree);
     const pw = tree && setPointwise(tree, names);
     // the regions filled: an image of each region made by clipping (a region: inside the sets of its mask, outside the others)
     const id = 'v' + Math.random().toString(36).slice(2, 8);
@@ -525,8 +638,11 @@
   }
   const clipT = (t, n) => (Array.from(t).length > n ? Array.from(t).slice(0, n - 1).join('') + '…' : t);
   // the code of the expression: Python, JavaScript, Java, C and Verilog (a set as the bits of U)
-  function setCode(tree, defs, order) {
-    const names = order.filter((n) => setNames(tree).indexOf(n) >= 0 || n === 'U');
+  function setCode(tree0, defs, order) {
+    // ((28) a set written by a rule: its elements)
+    const outB = (n) => { if (!n || typeof n !== 'object') return n; if (n.op === 'build') return { op: 'lit', v: sortElems(Array.from(setEval(n, defs).set.values())).map((e) => e.t.replace('−', '-')).join(', ') }; const c = Object.assign({}, n); if (c.a) c.a = outB(c.a); if (c.b) c.b = outB(c.b); return c; };
+    const tree = outB(tree0);
+    const names = order.filter((n) => setNames(tree0).indexOf(n) >= 0 || n === 'U');
     const lit = (n) => { try { return sortElems(Array.from(mkSet(parseElems(n.v)).set.values())); } catch (e) { return []; } };
     const pyEl = (e) => (e.n !== undefined ? String(e.n) : JSON.stringify(e.t));
     const py = (n) => {
@@ -581,7 +697,7 @@
     try { const last = java(tree); javaText = jl.concat([(/\.(size|contains|equals|containsAll)\(|^\(/.test(last) ? 'var answer = ' : 'Set<Object> answer = ') + last + ';']).join('\n'); }
     catch (e) { javaText = '// ' + T('× and P( ) are not written in Java here', '× と P( ) は Java では書き出しません'); }
     // C and Verilog: each element of U a bit
-    const uni = setUniverse(defs).u, ue = sortElems(Array.from(uni.set.values())), bit = new Map(ue.map((e, i) => [e.k, i]));
+    const uni = setUniverse(defs, tree0).u, ue = sortElems(Array.from(uni.set.values())), bit = new Map(ue.map((e, i) => [e.k, i]));
     const mask = (s) => { let m = 0n; for (const k of s.set.keys()) if (bit.has(k)) m |= 1n << BigInt(bit.get(k)); return m; };
     const nb = ue.length;
     const bitsOK = !/(prod|pow)/.test(JSON.stringify(tree));
@@ -634,17 +750,18 @@
         ['×', T('product (pairs)', '直積')], ['P(', T('power set', 'べき集合')], ['|', T('number of elements |A|', '要素の数 |A|')], ['( )', T('parentheses', 'かっこ')], ['{', '{'], ['}', '}']]);
       const msg = msgEl();
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      const hint = el('div', { class: 'form-hint', text: T('The complement is taken in U (when there is no U, in the union of the sets above). ᶜ, then × and ∩, then ∪, − and Δ, from the left; ( ) changes the order. A range: {1..10}; “…”: {2, 4, …, 20}.',
-        '補集合は U の中で考えます（U がないときは上の集合すべての和集合）。計算の順は ᶜ、次に × と ∩、次に ∪・−・Δ（左から）。( ) で順を変えられます。範囲：{1..10}、「…」：{2, 4, …, 20}。') });
+      const hint = el('div', { class: 'form-hint', text: T('The complement is taken in U (when there is no U, in the union of the sets above and in the expression). ᶜ (or a line over: Ā), then × and ∩, then ∪, − and Δ, from the left; ( ) changes the order. ⊂ is a proper subset (⊊), ⊆ a subset. A range: {1..10}; “…”: {1, …, 10}, {2, 4, …, 20}. By a rule: {x ∈ A | x mod 2 = 0}, {x | x ∈ U, x > 3} (= ≠ < ≤ > ≥, + − × / mod, ∧ ∨ ¬, ∈ ∉). Full-width letters and digits are the same as half-width.',
+        '補集合は U の中で考えます（U がないときは上の集合と式の中の集合すべての和集合）。計算の順は ᶜ（上の線 Ā でも）、次に × と ∩、次に ∪・−・Δ（左から）。( ) で順を変えられます。⊂ は真部分集合（⊊）、⊆ は部分集合。範囲：{1..10}、「…」：{1, …, 10}、{2, 4, …, 20}。条件で：{x ∈ A | x mod 2 = 0}、{x | x ∈ U, x > 3}（= ≠ < ≤ > ≥、+ − × / mod、∧ ∨ ¬、∈ ∉）。全角の英数字は半角と同じです。') });
       const run = A.debounce(() => {
         keep('sets', { defs: inDefs.value, ex: inEx.value });
         msg.textContent = ''; out.textContent = '';
         let D, tree, steps = [], v;
+        const notes = [];
         try {
           D = setDefs(inDefs.value);
           if (!inEx.value.trim()) return;
           tree = setParse(inEx.value);
-          v = setEval(tree, D.defs, steps);
+          v = setEval(tree, D.defs, steps, notes);
         } catch (e) { msg.textContent = errText(e); return; }
         // the answer: each element a part that lights the diagram (up to 300 elements)
         const chips = new Map();
@@ -659,7 +776,9 @@
         out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, exDom), el('span', { class: 'it-ans-eq', text: ' = ' }), ansV)),
           answerBar({ tool: 'sets', input: () => inEx.value.trim() + '  (' + oneLine(inDefs.value) + ')', text: () => inEx.value.trim() + ' = ' + setText(v), answer: () => setText(v), state: () => ({ defs: inDefs.value, ex: inEx.value }), title: T('Sets', '集合') }));
         if (isSet(v)) out.append(el('div', { class: 'it-note', text: TF('{0} elements', '要素の数：{0}', v.set.size) }));
-        if (setUniverse(D.defs).made && JSON.stringify(tree).indexOf('"c"') >= 0) out.append(el('div', { class: 'it-note', text: T('There is no U: the complement is taken in the union of the sets above', 'U がないので、補集合は上の集合すべての和集合の中で考えました') }));
+        const uv = setUniverse(D.defs, tree);
+        if (uv.made && JSON.stringify(tree).indexOf('"c"') >= 0) out.append(el('div', { class: 'it-note', text: uv.lits ? T('There is no U: the complement is taken in the union of the sets above and those written in the expression', 'U がないので、補集合は上の集合と式に書いた集合すべての和集合の中で考えました') : T('There is no U: the complement is taken in the union of the sets above', 'U がないので、補集合は上の集合すべての和集合の中で考えました') }));
+        for (const nt of notes) out.append(el('div', { class: 'it-note it-read', role: 'note', text: nt }));
         const names = setNames(tree).filter((n) => n !== 'U');
         const other = names.length === 1 ? D.order.find((n) => n !== names[0] && n !== 'U') : null;
         const vn = names.length >= 2 && names.length <= 3 ? names : other ? [names[0], other] : null;
@@ -694,7 +813,7 @@
   const LWORD = { and: 'and', or: 'or', xor: 'xor', nand: 'nand', nor: 'nor', imp: 'imp', iff: 'iff', xnor: 'iff' };
   function logTokens(src) {
     const out = [];
-    const s = String(src);
+    const s = overLine(halfW(src)); // ((2.0.0, 28) Ā written as one character: A with the line over it; full-width as half-width)
     let i = 0;
     while (i < s.length) {
       const c = s[i];
@@ -1461,7 +1580,7 @@
       if (/^[|\s:\-–—=+]+$/.test(l) && /[-–—=]/.test(l)) continue; // (|---|---| of a table)
       // the table
       const cells = l.indexOf('|') >= 0 ? l.replace(/^\|/, '').replace(/\|$/, '').split('|').map((x) => x.trim()) : l.match(/\{[^}]*\}|\S+/g);
-      if (!head && cells.length >= 2 && (/^(?:state|states|δ|Q|状態|現状態|現在の状態)$/iu.test(cells[0]) || (l.indexOf('|') >= 0 && cells[0] === ''))) { head = cells.slice(1).map(sym); continue; }
+      if (!head && cells.length >= 2 && (/^(?:state|states|δ|状態|現状態|現在の状態)$/iu.test(cells[0]) || (l.indexOf('|') >= 0 && cells[0] === ''))) { head = cells.slice(1).map(sym); continue; }
       if (head) {
         if (cells.length - 1 !== head.length) throw SetErr('{0} cells, not {1}: {2}', 'マスが {1} 個でなく {0} 個です：{2}', cells.length - 1, head.length, l);
         const p = stM(cells[0]);

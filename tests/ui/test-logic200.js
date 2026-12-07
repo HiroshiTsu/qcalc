@@ -3,7 +3,7 @@
 //   LO02 1,000 random expressions of up to 6 variables (¬ ∧ ∨ ⊕ ↑ ↓ → ↔): each row of the table checked against the JavaScript of the code written
 //        (it runs) and against the engine's own logic (and, or, xor, not on 0 and 1) for 100 of them
 //   LO03 the signs understood: AB + A̅C (side by side, a line over), p & q | !r, NOT p OR q, p -> q, p <-> q, NAND, NOR; the same tables as the
-//        written forms; 7 variables: "up to 6"
+//        written forms; 9 variables: "up to 8" (raised from 6 by item 26 of the review of 12-07 16:10)
 //   LO04 p → q: converse, inverse (not always the same), contrapositive (always the same); ¬(p ∧ q) ↔ ¬p ∨ ¬q a tautology
 //   LO05 arguments: p → q, ¬q ⊢ ¬p valid; p → q, q ⊢ p not valid with the counterexample p=0, q=1 (in red)
 //   LO06 the truth set of 2 variables: p ∧ ¬q fills one region; 1011 ⊕ 0110 = 1101 and "Open in the Bits page" puts 0b1011 xor 0b0110 there
@@ -98,8 +98,8 @@ async function open(browser, o) {
   // LO03
   const same = async (a, b) => { const x = await H.set(a), y = await H.set(b); const f = (r) => r.tables[0] ? r.tables[0].rows.map((q) => q.v[q.v.length - 1]).join('') : r.msg; return [f(x), f(y)]; };
   const s1 = await same('AB + ĀC', '(A ∧ B) ∨ (¬A ∧ C)'), s2 = await same('p & q | !r', '(p ∧ q) ∨ ¬r'), s3 = await same('NOT p OR q', 'p → q'), s4 = await same('p -> q', '¬p ∨ q'), s5 = await same('p <-> q', '¬(p ⊕ q)'), s6 = await same('p NAND q', '¬(p ∧ q)'), s7 = await same('p NOR q', '¬p ∧ ¬q');
-  const seven = await H.set('a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g');
-  check('LO03', 'AB + A̅C, & | !, NOT OR, ->, <->, NAND, NOR: the same tables as the written forms; 7 variables: up to 6', [s1, s2, s3, s4, s5, s6, s7].every((x) => x[0] === x[1] && /^[01]+$/.test(x[0])) && /Up to 6 variables/.test(seven.msg), { s1, s2, s3, s4, s5, s6, s7, m: seven.msg });
+  const seven = await H.set('a ∧ b ∧ c ∧ d ∧ e ∧ f ∧ g ∧ h ∧ i');
+  check('LO03', 'AB + A̅C, & | !, NOT OR, ->, <->, NAND, NOR: the same tables as the written forms; 9 variables: up to 8 (the review of 12-07 16:10, 26)', [s1, s2, s3, s4, s5, s6, s7].every((x) => x[0] === x[1] && /^[01]+$/.test(x[0])) && /Up to 8 variables/.test(seven.msg), { s1, s2, s3, s4, s5, s6, s7, m: seven.msg });
   // LO04
   const r4 = await H.set('p → q'), r4b = await H.set('¬(p ∧ q) ↔ ¬p ∨ ¬q');
   const cv = r4.allTbl.find((tb) => tb.length === 3) || [];
