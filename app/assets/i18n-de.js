@@ -990,7 +990,7 @@
     "Three and a half nines": "Dreieinhalb Neunen",
     "Downtime given": "Ausfallzeit gegeben",
     "Web, app and DB": "Web, App und DB",
-    "Allowed downtime = (1 − availability) × the period: a year of 365 days, a month of 30 days, a week, a day. Services that all must work (in series) multiply: 99.99 % × 99.95 % × 99.9 % ≈ 99.84 %. For devices side by side (in parallel) and k of n: the availability in “Queues, reliability, performance and networks”.": "Erlaubte Ausfallzeit = (1 − Verfügbarkeit) × Zeitraum: ein Jahr mit 365 Tagen, ein Monat mit 30 Tagen, eine Woche, ein Tag. Dienste, die alle laufen müssen (in Reihe), multiplizieren sich: 99,99 % × 99,95 % × 99,9 % ≈ 99,84 %. Für Geräte nebeneinander (parallel) und k von n: die Verfügbarkeit in „Warteschlangen, Zuverlässigkeit, Leistung und Netze“.",
+    "Allowed downtime = (1 − availability) × the period: a year of 365 days, a month of 30 days, a week, a day. Services that all must work (in series) multiply: 99.99 % × 99.95 % × 99.9 % ≈ 99.84 %. For devices side by side (in parallel) and k of n: the availability in “Queues, reliability, performance and networks”.": "Erlaubte Ausfallzeit = (1 − Verfügbarkeit) × Zeitraum: ein Jahr mit 365 Tagen, ein Monat mit 30 Tagen, eine Woche, ein Tag. Dienste, die alle laufen müssen (in Reihe), multiplizieren sich: 99,99 % × 99,95 % × 99,9 % ≈ 99,84 %. Für Geräte nebeneinander (parallel) und k von n: die Verfügbarkeit in „Leistung, Zuverlässigkeit, Warteschlangen und Netze“.",
     "SLA": "SLA",
     "Two or more services": "Zwei oder mehr Dienste",
     "Downtime: a time and the period (4 h a year, 20 min / month)": "Ausfallzeit: eine Zeit und der Zeitraum (4 h a year, 20 min / month)",
@@ -2041,7 +2041,7 @@
     "÷ {0} (compression) = {1} B": "÷ {0} (Kompression) = {1} B",
     "Bit rate {0} Mbit/s": "Bitrate {0} Mbit/s",
     "Sound: PCM": "Ton: PCM",
-    "Queues, reliability, performance and networks": "Warteschlangen, Zuverlässigkeit, Leistung und Netze",
+    "Queues, reliability, performance and networks": "Leistung, Zuverlässigkeit, Warteschlangen und Netze",
     "M/M/1, Erlang B and C, availability of series, parallel and k-of-n systems with the diagram, MTBF and MTTR, CPI and MIPS, cache and disk access times, RAID, transfer time, line utilization, IPv4 subnets in binary, image and video sizes": "M/M/1, Erlang B und C, Verfügbarkeit von Reihen-, Parallel- und k-von-n-Systemen mit Diagramm, MTBF und MTTR, CPI und MIPS, Cache- und Plattenzugriffszeiten, RAID, Übertragungszeit, Leitungsauslastung, IPv4-Subnetze binär, Bild- und Videogrößen",
     // 2.0.0 item 18: linear algebra and numerical analysis
     "Linear algebra and numerical analysis": "Lineare Algebra und Numerik",

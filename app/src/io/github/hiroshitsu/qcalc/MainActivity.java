@@ -1665,13 +1665,22 @@ public class MainActivity extends Activity {
         /** (2.0.0) Part k of the CAD file read last, in Base64 ("" when there is none). */
         @JavascriptInterface
         public String cadPart(int k) {
-            return CadImport.part(k);
+            try {
+                // ((2.0.0, the full suite f200d, QS10) every method of the page catches what it throws, as the others)
+                return CadImport.part(k);
+            } catch (Throwable e) {
+                return "";
+            }
         }
 
         /** (2.0.0) The CAD file read last is let go. */
         @JavascriptInterface
         public void cadDone() {
-            CadImport.done();
+            try {
+                CadImport.done();
+            } catch (Throwable e) {
+                Log.w(TAG, "cadDone", e);
+            }
         }
 
         /**
@@ -1680,17 +1689,29 @@ public class MainActivity extends Activity {
          */
         @JavascriptInterface
         public long occtSize(String which) {
-            return CadImport.occtSize(MainActivity.this, which);
+            try {
+                return CadImport.occtSize(MainActivity.this, which);
+            } catch (Throwable e) {
+                return -1;
+            }
         }
 
         @JavascriptInterface
         public String occtPart(String which, int k) {
-            return CadImport.occtPart(which, k);
+            try {
+                return CadImport.occtPart(which, k);
+            } catch (Throwable e) {
+                return "";
+            }
         }
 
         @JavascriptInterface
         public void occtDone() {
-            CadImport.occtDone();
+            try {
+                CadImport.occtDone();
+            } catch (Throwable e) {
+                Log.w(TAG, "occtDone", e);
+            }
         }
 
         /**
@@ -1699,27 +1720,33 @@ public class MainActivity extends Activity {
          */
         @JavascriptInterface
         public String arState() {
-            // (asked of ARCore on the main thread, as its own samples do; this thread of the page waits for it at most 2 s: then
-            // "checking", and the page asks again)
-            final String[] out = { "checking" };
-            final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
-            ui.post(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        out[0] = Ar.state(getApplicationContext());
-                    } finally {
-                        done.countDown();
-                    }
-                }
-            });
             try {
-                if (!done.await(2, java.util.concurrent.TimeUnit.SECONDS)) return "checking";
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+                // (asked of ARCore on the main thread, as its own samples do; this thread of the page waits for it at most 2 s: then
+                // "checking", and the page asks again)
+                final String[] out = { "checking" };
+                final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            out[0] = Ar.state(getApplicationContext());
+                        } catch (Throwable e) {
+                            out[0] = "error";
+                        } finally {
+                            done.countDown();
+                        }
+                    }
+                });
+                try {
+                    if (!done.await(2, java.util.concurrent.TimeUnit.SECONDS)) return "checking";
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return "error";
+                }
+                return out[0];
+            } catch (Throwable e) {
                 return "error";
             }
-            return out[0];
         }
 
         /**

@@ -1082,7 +1082,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :step: Öffnen Sie [[Linear algebra and numerical analysis]] und wählen Sie einen Modus.
 :example: ∫₀¹ e^(−x²) dx mit 4 Intervallen: Trapez ≈ 0,742984, Simpson ≈ 0,746855.
 
-## sysperf | Warteschlangen, Zuverlässigkeit, Leistung und Netze
+## sysperf | Leistung, Zuverlässigkeit, Warteschlangen und Netze
 :what: M/M/1- und Erlang-Warteschlangen, Verfügbarkeit in Reihe und parallel, MTBF und MTTR, CPI und MIPS, Zugriffszeiten von Cache und Platte, RAID, Übertragungszeiten, Leitungsauslastung, IPv4-Subnetze und die Größe von Bildern und Videos.
 :step: Öffnen Sie [[Queues, reliability, performance and networks]] und wählen Sie einen Modus. Werte dürfen Einheiten haben: 6/h, 6 min, 100 Mbps.
 :example: 6 Ankünfte pro Stunde und 6 Minuten Bedienzeit: Wq = 9 min (ρ = 0,6); 192.168.10.77/26 liegt in 192.168.10.64/26 mit 62 Hosts.

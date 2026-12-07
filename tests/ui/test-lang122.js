@@ -6,7 +6,8 @@
 //   NL03 the decimal comma of the regions (as in German and French): the key "," (no "."), ";" between the arguments; 1,5 + 1 = 2,5;
 //        max(1,5; 2) = 2; 1234567,5 + 1 = 1.234.568,5 (groups of 3 with "."); screen readers hear "1,5 + 1" (until 1.22.0 "1.5 + 1",
 //        the engine's form, in every language with the decimal comma)
-//   NL04 the user manual opens in English (the manual in the app, and the web version and the PDF from it)
+//   NL04 the user manual opens in the language (the manual in the app, and the web version and the PDF from it); (2.0.0) until 2.0.0
+//        there was no manual in these three languages and it opened in English
 //   NL05 360 px wide, light and dark: no part of the first screen, the menu, Settings, Tools, the converter or the notes is wider than
 //        the screen, and no button or key has its words cut (Italian and Portuguese, the longest words; Indonesian too)
 //   NL06 the units and currencies: the kinds and categories in the language; the converter's currency starts from the region's (BRL, IDR,
@@ -232,7 +233,7 @@ async function overflow(page) {
     }, { tips: word('Examples and tips'), manual: word('User manual') });
     await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(p.querySelectorAll('.manual-top button')).forEach((b) => b.click()); });
     await sleep(500);
-    check('NL04 ' + lang, 'the user manual in English: the manual in the app (lang en), the web version and the PDF (/en/)', man.lang === 'en' && opened.length === 2 && opened.every((u) => /\/manual\/en\//.test(u)), { man, opened });
+    check('NL04 ' + lang, 'the user manual in ' + lang + ' (2.0.0): the manual in the app, the web version and the PDF (/' + lang + '/)', man.lang === lang && opened.length === 2 && opened.every((u) => u.indexOf('/manual/' + lang + '/') >= 0), { man, opened });
     await H.ctx.close();
     // NL05 dark
     const D = await open(browser, { locale, lang, dark: true });
