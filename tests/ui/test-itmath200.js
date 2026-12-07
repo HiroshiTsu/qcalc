@@ -3,7 +3,7 @@
 //        problem (its own expression, or the number written in its base), and the app's judge takes the answer and refuses a wrong one
 //   IX02 the answers as people write them: 0b1011 0101, 10110101₂, B5h and 0xb5; 97.2% and A = 0.972; Wq = 3 min; Bayes to 3 decimals;
 //        letters refused with a message
-//   IX03 the index: 15 fields, 120 calculations; M/M/1 opens the tool at its calculation, a card opens, a practice topic opens the
+//   IX03 the index: 15 fields, 122 calculations (120 until the trace of the pseudo-language and two-player games came, 12-07); M/M/1 opens the tool at its calculation, a card opens, a practice topic opens the
 //        practice problems on it
 //   IX04 the search of the index (Huffman: one field); Learn has a tab of IT math with the 15 fields
 //   IX05 the practice panel: an IT topic chosen, a wrong answer gives the hint, the answer shown and typed is right, Steps opens the tool
@@ -89,8 +89,8 @@ const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
   await ev(() => Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.itx-pr[data-pr="avl"]').click());
   await sleep(1000);
   const pr = await ev(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { title: p.querySelector('.ptitle').textContent, on: (p.querySelector('.pr-it button.on') || {}).textContent || '', what: (p.querySelector('.pr-what') || {}).textContent || '' }; });
-  check('IX03', 'the index: 15 fields, 120 calculations (' + ix.cards + ' cards, ' + ix.prs + ' practice topics); M/M/1 opens its tool there; a card opens; Availability opens the practice problems on it',
-    ix.title === 'IT math' && ix.fields === 15 && ix.goes === 120 && ix.cards >= 15 && ix.prs === 6 && mm1.mode === 'mm1' && /ρ = /.test(mm1.ans) && /Bases|base/i.test(cardT) && pr.title === 'Practice problems' && pr.on === 'Availability' && /availability/i.test(pr.what), [ix, mm1.mode, mm1.ans, cardT, pr]);
+  check('IX03', 'the index: 15 fields, 122 calculations (' + ix.cards + ' cards, ' + ix.prs + ' practice topics); M/M/1 opens its tool there; a card opens; Availability opens the practice problems on it',
+    ix.title === 'IT math' && ix.fields === 15 && ix.goes === 122 && ix.cards >= 15 && ix.prs === 6 && mm1.mode === 'mm1' && /ρ = /.test(mm1.ans) && /Bases|base/i.test(cardT) && pr.title === 'Practice problems' && pr.on === 'Availability' && /availability/i.test(pr.what), [ix, mm1.mode, mm1.ans, cardT, pr]);
   await ev(() => document.querySelector('.panel.open .icon-btn').click());
   await sleep(400);
   // IX04: the search, and the tab of Learn
