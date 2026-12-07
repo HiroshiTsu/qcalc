@@ -6,7 +6,9 @@
  * on the page when a worker cannot be made. Files from outside: sizes limited, numbers checked, a broken file gives a message, never a
  * crash. */
 function CADP() {
-  const LIM = { tris: 1000000, ents: 300000, verts: 3000000, insertDepth: 8, insertEnts: 600000 };
+  // (2.0.0, the review of 12-07 14:38, 3) blocks may be nested 32 deep and arrays may be any size: the stops are the number of shapes
+  // drawn and of entities visited, and what is left out is said under the drawing
+  const LIM = { tris: 1000000, ents: 300000, verts: 3000000, insertDepth: 32, insertEnts: 600000, visits: 3000000 };
   const err = (code, extra) => { const e = new Error(code); e.code = code; e.extra = extra; return e; };
   const fin = (x) => typeof x === 'number' && isFinite(x);
 
@@ -73,9 +75,18 @@ function CADP() {
     return out;
   }
   // the text of an MTEXT without its formatting (\P new line, {\f…;…}, \S fractions …)
-  const mtext = (s) => s.replace(/\\P/g, '\n').replace(/\\[ACFHQTW][^;]*;/gi, '').replace(/\\S([^;^]*)\^([^;]*);/g, '$1/$2').replace(/\\[LlOoKk]/g, '')
-    .replace(/\\~/g, ' ').replace(/[{}]/g, '').replace(/%%[cC]/g, '⌀').replace(/%%[dD]/g, '°').replace(/%%[pP]/g, '±');
-  const plainText = (s) => s.replace(/%%[cC]/g, '⌀').replace(/%%[dD]/g, '°').replace(/%%[pP]/g, '±').replace(/%%[uUoO]/g, '');
+  // (2.0.0, the review of 12-07 14:38, 4) the codes of characters in texts: \U+XXXX (a Unicode character), \M+nXXXX (a character of a
+  // multibyte code page: 1 Japanese Shift_JIS, 2 Traditional Chinese Big5, 3 Korean, 4 Johab, 5 Simplified Chinese), %%nnn (a code)
+  const MBCS = { 1: 'shift_jis', 2: 'big5', 3: 'euc-kr', 4: 'euc-kr', 5: 'gbk' };
+  const charCodes = (s) => s.replace(/\\U\+([0-9A-Fa-f]{4,6})/g, (m, h) => { const c = parseInt(h, 16); return c > 0 && c <= 0x10FFFF && !(c >= 0xD800 && c <= 0xDFFF) ? String.fromCodePoint(c) : ''; })
+    .replace(/\\M\+([1-5])([0-9A-Fa-f]{4})/g, (m, n, h) => { try { return new TextDecoder(MBCS[n]).decode(new Uint8Array([parseInt(h.slice(0, 2), 16), parseInt(h.slice(2), 16)])); } catch (e) { return '?'; } })
+    .replace(/%%(\d{3})/g, (m, d) => { const c = Number(d); return (c >= 32 && c < 127) || (c >= 160 && c < 256) ? String.fromCharCode(c) : ''; });
+  const percent = (s) => s.replace(/%%[cC]/g, '⌀').replace(/%%[dD]/g, '°').replace(/%%[pP]/g, '±').replace(/%%[uUoOkK]/g, '').replace(/%%%/g, '%');
+  const mtext = (s) => percent(charCodes(s.replace(/\\\\/g, '\u0000').replace(/\\\{/g, '\u0001').replace(/\\\}/g, '\u0002'))
+    .replace(/\\[PNX]/g, '\n').replace(/\\[ACFHQTWp][^;]*;/gi, '').replace(/\\S([^;]*?)[\^/#]([^;]*);/g, (m, a, b) => a.trim() + '/' + b.trim()).replace(/\\S([^;]*);/g, '$1')
+    .replace(/\\[LlOoKk]/g, '').replace(/\\~/g, ' ').replace(/[{}]/g, ''))
+    .replace(/\u0000/g, '\\').replace(/\u0001/g, '{').replace(/\u0002/g, '}');
+  const plainText = (s) => percent(charCodes(s));
   function dxf(bytes) {
     const head = new TextDecoder('latin1').decode(bytes.subarray(0, 22));
     if (/^AutoCAD Binary DXF/.test(head)) throw err('dxf-binary');
@@ -147,7 +158,20 @@ function CADP() {
     const ents = header._ents || [];
     delete header._ents;
     const out = [];
-    let count = 0;
+    let count = 0, visits = 0, stop = false;
+    // (2.0.0, the review of 12-07 14:38, 1 and 3) what is not drawn is counted and said under the drawing: the kinds of entities not
+    // drawn, the shapes over the limit, the blocks nested too deep (or inside themselves), the shapes on other planes drawn projected
+    // (over: the shapes drawn reached the limit, and nothing after is drawn; spent: the entities visited inside blocks reached the limit,
+    // and the blocks after are not opened, while the entities of the drawing itself still are)
+    const NOTE = { skip: {}, over: 0, spent: 0, deep: 0, tilted: 0 };
+    const deepNames = new Set(), tooDeep = (bn) => { deepNames.add(String(bn)); NOTE.deep = deepNames.size; };
+    const QUIET = { VIEWPORT: 1, ATTDEF: 1, SEQEND: 1, VERTEX: 1, ENDBLK: 1, BLOCK: 1, ENDSEC: 1, EOF: 1, SECTION: 1, DICTIONARY: 1, LAYER: 1 };
+    const skipKind = (k) => { NOTE.skip[k] = (NOTE.skip[k] || 0) + 1; };
+    const visit = (depth) => {
+      if (stop) return false;
+      if (++visits > LIM.visits && depth > 0) { NOTE.spent = 1; return false; }
+      return true;
+    };
     // a transform: [a, b, c, d, e, f] for x' = a x + c y + e, y' = b x + d y + f
     const I = [1, 0, 0, 1, 0, 0];
     const mul = (A, B) => [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
@@ -155,62 +179,139 @@ function CADP() {
     const det = (M) => M[0] * M[3] - M[1] * M[2];
     const sc = (M) => Math.sqrt(Math.abs(det(M)));
     const uniform = (M) => Math.abs(Math.hypot(M[0], M[1]) - Math.hypot(M[2], M[3])) < 1e-9 * Math.max(1, Math.hypot(M[0], M[1])) && Math.abs(M[0] * M[2] + M[1] * M[3]) < 1e-9 * Math.max(1, Math.hypot(M[0], M[1]) ** 2);
-    function push(o) { out.push(o); count++; if (count > LIM.insertEnts) throw err('too-many', LIM.insertEnts); }
-    function one(e, M, inLayer, inColor, depth, dimOf) {
-      const g = {}, all = {};
-      for (const [c, v] of e.g) { if (g[c] === undefined) g[c] = v; (all[c] = all[c] || []).push(v); }
-      const num = (c, d) => { const x = Number(g[c]); return fin(x) ? x : d === undefined ? 0 : d; };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const unit3 = (v) => { const n = Math.hypot(v[0], v[1], v[2]); return n > 0 && fin(n) ? [v[0] / n, v[1] / n, v[2] / n] : null; };
+    // the codes of an entity, read once (a block inserted many times is not read again)
+    const groups = (e) => {
+      if (!e._g) { const g = {}, all = {}; for (const [c, v] of e.g) { if (g[c] === undefined) g[c] = v; (all[c] = all[c] || []).push(v); } e._g = g; e._all = all; }
+      return e._g;
+    };
+    // the extrusion direction of an entity (codes 210, 220, 230; (0, 0, 1) when not given)
+    const extrusion = (g) => { const v = [Number(g[210] || 0), Number(g[220] || 0), g[230] === undefined ? 1 : Number(g[230])]; return (v.every(fin) && unit3(v)) || [0, 0, 1]; };
+    const flatN = (N) => N[0] === 0 && N[1] === 0;
+    // the object coordinate system (OCS) of an entity whose extrusion is not +Z, by the arbitrary axis algorithm of DXF: the 2D map from
+    // the OCS x, y onto the WCS x, y (an elevation z moves it by z·N); null for +Z. (0, 0, −1) is exact (a mirror of x); other directions
+    // are drawn projected onto the XY plane, and counted to be said
+    function ocs(g, zCode) {
+      const N = extrusion(g);
+      if (flatN(N) && N[2] > 0) return null;
+      const lim = 1 / 64;
+      const Ax = unit3(Math.abs(N[0]) < lim && Math.abs(N[1]) < lim ? cross([0, 1, 0], N) : cross([0, 0, 1], N));
+      const Ay = unit3(cross(N, Ax));
+      if (!flatN(N)) NOTE.tilted++;
+      const z = zCode ? Number(g[zCode]) || 0 : 0;
+      return [Ax[0], Ax[1], Ay[0], Ay[1], z * N[0], z * N[1]];
+    }
+    // the entities whose points are in their OCS, and the code of their elevation
+    const OCS_TYPES = { CIRCLE: 30, ARC: 30, LWPOLYLINE: 38, TEXT: 30, ATTRIB: 30, INSERT: 30, SOLID: 30, TRACE: 30 };
+    // (z values that differ: a shape not parallel to the XY plane, drawn projected)
+    const zDiffer = (all, codes) => { const zs = []; for (const c of codes) for (const v of all[c] || []) { const z = Number(v); if (fin(z)) zs.push(z); } return zs.some((z) => Math.abs(z - zs[0]) > 1e-9 * Math.max(1, Math.abs(zs[0]))); };
+    function push(o) {
+      if (stop) return;
+      if (count >= LIM.insertEnts) { stop = true; NOTE.over++; return; }
+      out.push(o); count++;
+    }
+    // the layer and colour of an entity: layer 0 inside a block takes the layer of the insert; colour 0 is by block, 256 by layer
+    function layerColor(g, inLayer, inColor) {
       let layer = g[8] !== undefined ? g[8] : '0';
       if (layer === '0' && inLayer) layer = inLayer;
-      const L = layerOf(layer);
       const ci = g[62] !== undefined ? parseInt(g[62], 10) : 256;
       const color = ci === 0 ? (inColor || '') : ci === 256 || !Number.isFinite(ci) ? '' : aci(Math.abs(ci));
+      return { layer, color };
+    }
+    function walk(list, M, inLayer, inColor, depth, dimOf) {
+      for (let k = 0; k < list.length; k++) {
+        if (!visit(depth)) return;
+        const e = list[k];
+        if (e.type === 'POLYLINE') {
+          // the old POLYLINE with VERTEX entities after it, until SEQEND
+          const vEnts = [];
+          let j = k + 1;
+          for (; j < list.length && list[j].type === 'VERTEX'; j++) vEnts.push(list[j]);
+          if (j < list.length && list[j].type === 'SEQEND') j++;
+          k = j - 1;
+          polyline(e, vEnts, M, inLayer, inColor);
+          continue;
+        }
+        one(e, M, inLayer, inColor, depth, dimOf);
+      }
+    }
+    function polyline(e, vEnts, M, inLayer, inColor) {
+      const g = groups(e), flags = parseInt(g[70] || '0', 10);
+      if (flags & (16 | 64)) { skipKind('POLYMESH'); return; } // (polyface and polygon meshes: 3D, not drawn in 2D)
+      const verts = [], zs = [];
+      for (const ve of vEnts) {
+        const h = groups(ve), vf = parseInt(h[70] || '0', 10);
+        if (vf & 128 && !(vf & 64)) continue;
+        verts.push([Number(h[10]), Number(h[20]), Number(h[42]) || 0]);
+        zs.push(h[30]);
+      }
+      // a 3D polyline (flag 8): its points are in the WCS; a 2D one: in its OCS, at the elevation of code 30
+      const O = flags & 8 ? null : ocs(g, 30);
+      if (flags & 8 && zDiffer({ 30: zs }, [30])) NOTE.tilted++;
+      const { layer, color } = layerColor(g, inLayer, inColor);
+      polyOut(verts, !!(flags & 1), O ? mul(M, O) : M, { layer, color, dim: null }, layerOf(layer));
+    }
+    function one(e, M, inLayer, inColor, depth, dimOf) {
+      const g = groups(e), all = e._all;
+      const num = (c, d) => { const x = Number(g[c]); return fin(x) ? x : d === undefined ? 0 : d; };
+      const { layer, color } = layerColor(g, inLayer, inColor);
+      const L = layerOf(layer);
       const base = { layer, color, dim: dimOf || null };
-      const pt = (cx, cy) => ap(M, [num(cx), num(cy)]);
       const t = e.type;
-      if (t === 'LINE') { push(Object.assign({ t: 'line', a: pt(10, 20), b: pt(11, 21) }, base)); L.n++; return; }
-      if (t === 'POINT') { push(Object.assign({ t: 'point', p: pt(10, 20) }, base)); L.n++; return; }
+      const O = OCS_TYPES[t] ? ocs(g, OCS_TYPES[t]) : null, MO = O ? mul(M, O) : M;
+      const pt = (cx, cy) => ap(MO, [num(cx), num(cy)]);  // a point in the OCS of the entity
+      const wpt = (cx, cy) => ap(M, [num(cx), num(cy)]);  // a point in the WCS
+      if (t === 'LINE') { if (zDiffer(all, [30, 31])) NOTE.tilted++; push(Object.assign({ t: 'line', a: wpt(10, 20), b: wpt(11, 21) }, base)); L.n++; return; }
+      if (t === 'POINT') { push(Object.assign({ t: 'point', p: wpt(10, 20) }, base)); L.n++; return; }
       if (t === 'CIRCLE' || t === 'ARC') {
         const c = [num(10), num(20)], r = num(40);
         if (!(r > 0)) return;
         let a0 = t === 'ARC' ? num(50) * Math.PI / 180 : 0, a1 = t === 'ARC' ? num(51) * Math.PI / 180 : 2 * Math.PI;
         if (a1 <= a0) a1 += 2 * Math.PI;
-        if (uniform(M)) {
-          const cc = ap(M, c), s = Math.hypot(M[0], M[1]), rot = Math.atan2(M[1], M[0]), flip = det(M) < 0;
+        if (uniform(MO)) {
+          const cc = ap(MO, c), s = Math.hypot(MO[0], MO[1]), rot = Math.atan2(MO[1], MO[0]), flip = det(MO) < 0;
           if (t === 'CIRCLE') push(Object.assign({ t: 'circle', c: cc, r: r * s }, base));
           else push(Object.assign({ t: 'arc', c: cc, r: r * s, a0: flip ? rot - a1 : rot + a0, a1: flip ? rot - a0 : rot + a1 }, base));
         } else {
           const n = Math.max(12, Math.ceil((a1 - a0) / (Math.PI / 36))), pts = [];
-          for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; pts.push(ap(M, [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)])); }
+          for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; pts.push(ap(MO, [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)])); }
           push(Object.assign({ t: 'poly', pts, closed: t === 'CIRCLE', curve: true }, base));
         }
         L.n++; return;
       }
       if (t === 'ELLIPSE') {
-        const c = [num(10), num(20)], ax = [num(11), num(21)], ratio = num(40, 1);
+        // the centre and the major axis are in the WCS; the minor axis is N × major · ratio (so (0, 0, −1) turns the other way)
+        const N = extrusion(g), flat = flatN(N);
+        if (!flat) NOTE.tilted++;
+        const c = [num(10), num(20)], maj = [num(11), num(21), num(31)], ratio = num(40, 1);
         let s0 = num(41, 0), s1 = num(42, 2 * Math.PI);
         if (s1 <= s0) s1 += 2 * Math.PI;
-        const a = Math.hypot(ax[0], ax[1]); if (!a) return;
-        const rot = Math.atan2(ax[1], ax[0]), b = a * ratio, n = Math.max(24, Math.ceil((s1 - s0) / (Math.PI / 48))), pts = [];
-        for (let k = 0; k <= n; k++) { const s = s0 + (s1 - s0) * k / n, x = a * Math.cos(s), y = b * Math.sin(s); pts.push(ap(M, [c[0] + x * Math.cos(rot) - y * Math.sin(rot), c[1] + x * Math.sin(rot) + y * Math.cos(rot)])); }
-        // (its sizes for measuring, when the drawing is not stretched one way more than the other: area π a b)
-        push(Object.assign({ t: 'poly', pts, closed: Math.abs(s1 - s0 - 2 * Math.PI) < 1e-9, curve: true, ellipse: uniform(M) ? { a: a * sc(M), b: b * sc(M), c: ap(M, c) } : null }, base));
+        const a = Math.hypot(maj[0], maj[1], maj[2]); if (!a) return;
+        const mn = cross(N, maj).map((v) => v * ratio), n = Math.max(24, Math.ceil((s1 - s0) / (Math.PI / 48))), pts = [];
+        for (let k = 0; k <= n; k++) { const s = s0 + (s1 - s0) * k / n, cs = Math.cos(s), sn = Math.sin(s); pts.push(ap(M, [c[0] + maj[0] * cs + mn[0] * sn, c[1] + maj[1] * cs + mn[1] * sn])); }
+        // (its sizes for measuring, when it lies flat and the drawing is not stretched one way more than the other: area π a b)
+        push(Object.assign({ t: 'poly', pts, closed: Math.abs(s1 - s0 - 2 * Math.PI) < 1e-9, curve: true, ellipse: flat && !maj[2] && uniform(M) ? { a: a * sc(M), b: a * ratio * sc(M), c: ap(M, c) } : null }, base));
         L.n++; return;
       }
       if (t === 'LWPOLYLINE') {
-        const xs = (all[10] || []).map(Number), ys = (all[20] || []).map(Number), closed = !!(parseInt(g[70] || '0', 10) & 1);
+        const closed = !!(parseInt(g[70] || '0', 10) & 1);
         // the bulges belong to the vertex before them: read in order
         const verts = []; let cur = null;
         for (const [c, v] of e.g) { if (c === 10) { cur = [Number(v), 0, 0]; verts.push(cur); } else if (c === 20 && cur) cur[1] = Number(v); else if (c === 42 && cur) cur[2] = Number(v); }
-        void xs; void ys;
-        polyOut(verts, closed, M, base, L);
+        polyOut(verts, closed, MO, base, L);
         return;
       }
-      if (t === '3DFACE' || t === 'SOLID') {
-        const q = [pt(10, 20), pt(11, 21), pt(13, 23), pt(12, 22)];
-        push(Object.assign({ t: 'poly', pts: t === 'SOLID' ? [q[0], q[1], q[3], q[2]] : q, closed: true }, base)); L.n++; return;
+      if (t === '3DFACE') {
+        if (zDiffer(all, [30, 31, 32, 33])) NOTE.tilted++;
+        push(Object.assign({ t: 'poly', pts: [wpt(10, 20), wpt(11, 21), wpt(12, 22), wpt(13, 23)], closed: true }, base)); L.n++; return;
+      }
+      if (t === 'SOLID' || t === 'TRACE') {
+        // (the corners of a SOLID go 1, 2, 4, 3)
+        push(Object.assign({ t: 'poly', pts: [pt(10, 20), pt(11, 21), pt(13, 23), pt(12, 22)], closed: true }, base)); L.n++; return;
       }
       if (t === 'SPLINE') {
+        if (zDiffer(all, [30, 31])) NOTE.tilted++;
         const p = parseInt(g[71] || '3', 10), U = (all[40] || []).map(Number), W = (all[41] || []).map(Number);
         const cps = []; let cur = null;
         for (const [c, v] of e.g) { if (c === 10) { cur = [Number(v), 0]; cps.push(cur); } else if (c === 20 && cur) cur[1] = Number(v); }
@@ -224,37 +325,53 @@ function CADP() {
         let s = g[1] || '';
         if (t === 'MTEXT') s = mtext((all[3] || []).join('') + s); else s = plainText(s);
         if (!s.trim()) return;
-        const h = num(40, 2.5) * sc(M);
-        const al = t === 'TEXT' && (num(72) || num(73)) && g[11] !== undefined ? pt(11, 21) : pt(10, 20);
-        const rot = (num(50) * Math.PI / 180) + Math.atan2(M[1], M[0]);
-        push(Object.assign({ t: 'text', p: al, h, rot, s: s.slice(0, 500), hal: t === 'TEXT' ? num(72) : [0, 0, 1, 2, 0, 1, 2, 0, 1, 2][num(71, 1)] || 0 }, base)); L.n++; return;
+        let p, T, dir;
+        if (t === 'MTEXT') {
+          // the point is in the WCS; the direction: 11, 21 in the WCS, or else the angle 50 in the OCS
+          const Om = ocs(g);
+          p = wpt(10, 20);
+          if (g[11] !== undefined || g[21] !== undefined) { T = M; dir = [num(11), num(21)]; if (!dir[0] && !dir[1]) dir = [1, 0]; }
+          else { T = Om ? mul(M, Om) : M; const a = num(50) * Math.PI / 180; dir = [Math.cos(a), Math.sin(a)]; }
+        } else {
+          T = MO; p = (num(72) || num(73)) && g[11] !== undefined ? pt(11, 21) : pt(10, 20);
+          const a = num(50) * Math.PI / 180; dir = [Math.cos(a), Math.sin(a)];
+        }
+        let rot = Math.atan2(T[1] * dir[0] + T[3] * dir[1], T[0] * dir[0] + T[2] * dir[1]);
+        let hal = t === 'MTEXT' ? [0, 0, 1, 2, 0, 1, 2, 0, 1, 2][num(71, 1)] || 0 : num(72);
+        // a text seen from behind (mirrored) is drawn readable: turned half round, and its left and right alignment swapped
+        if (det(T) < 0) { rot += Math.PI; hal = hal === 0 ? 2 : hal === 2 ? 0 : hal; }
+        push(Object.assign({ t: 'text', p, h: num(40, 2.5) * sc(T), rot, s: s.slice(0, 500), hal }, base)); L.n++; return;
       }
       if (t === 'DIMENSION') {
         const bn = g[2], val = num(42, NaN), over = g[1] || '';
         const dim = { kind: parseInt(g[70] || '0', 10) & 7, value: val, text: over };
-        if (bn && blocks[bn] && depth < LIM.insertDepth) { for (const be of blocks[bn].ents) one(be, M, layer, color, depth + 1, dim); }
+        if (bn && blocks[bn] && depth < LIM.insertDepth) walk(blocks[bn].ents, M, layer, color, depth + 1, dim);
         else {
-          const a = pt(13, 23), b = pt(14, 24), d = pt(10, 20);
+          if (bn && blocks[bn]) tooDeep(bn);
+          const a = wpt(13, 23), d = wpt(10, 20);
           push(Object.assign({ t: 'line', a, b: d }, base, { dim }));
-          if (fin(val)) push(Object.assign({ t: 'text', p: pt(11, 21), h: 2.5 * sc(M), rot: 0, s: over && over !== '<>' ? plainText(over.replace('<>', String(val))) : String(+val.toPrecision(8)), hal: 1 }, base, { dim }));
-          void b;
+          if (fin(val)) push(Object.assign({ t: 'text', p: wpt(11, 21), h: 2.5 * sc(M), rot: 0, s: over && over !== '<>' ? plainText(over.replace('<>', String(val))) : String(+val.toPrecision(8)), hal: 1 }, base, { dim }));
         }
         L.n++; return;
       }
       if (t === 'INSERT') {
         const bn = g[2], B = blocks[bn];
-        if (!B || depth >= LIM.insertDepth) return;
-        const sx = num(41, 1), sy = num(42, 1), rot = num(50) * Math.PI / 180, nc = Math.max(1, Math.min(100, parseInt(g[70] || '1', 10) || 1)), nr = Math.max(1, Math.min(100, parseInt(g[71] || '1', 10) || 1));
+        if (!B) return;
+        if (depth >= LIM.insertDepth) { tooDeep(bn); return; }
+        // (arrays of any size: the limits are the shapes drawn and the entities visited)
+        const sx = num(41, 1), sy = num(42, 1), rot = num(50) * Math.PI / 180, nc = Math.max(1, parseInt(g[70] || '1', 10) || 1), nr = Math.max(1, parseInt(g[71] || '1', 10) || 1);
         const cs = num(44), rs = num(45);
         for (let r = 0; r < nr; r++) for (let cI = 0; cI < nc; cI++) {
+          if ((r || cI) && !visit(depth + 1)) return;
           const ox = num(10) + Math.cos(rot) * cI * cs - Math.sin(rot) * r * rs, oy = num(20) + Math.sin(rot) * cI * cs + Math.cos(rot) * r * rs;
-          // x' = T(insert) · R(rot) · S(sx, sy) · T(−base) x
+          // x' = OCS · T(insert) · R(rot) · S(sx, sy) · T(−base) x
           const Mb = mul(mul([1, 0, 0, 1, ox, oy], [Math.cos(rot), Math.sin(rot), -Math.sin(rot), Math.cos(rot), 0, 0]), mul([sx, 0, 0, sy, 0, 0], [1, 0, 0, 1, -B.base[0], -B.base[1]]));
-          const MM = mul(M, Mb);
-          for (const be of B.ents) one(be, MM, layer, color, depth + 1, dimOf);
+          walk(B.ents, mul(MO, Mb), layer, color, depth + 1, dimOf);
+          if (stop || NOTE.spent) return;
         }
         return;
       }
+      if (!QUIET[t]) skipKind(t);
     }
     function polyOut(verts, closed, M, base, L) {
       const pts = [];
@@ -276,25 +393,11 @@ function CADP() {
       if (!closed) pts.push(ap(M, [vs[n - 1][0], vs[n - 1][1]]));
       push(Object.assign({ t: 'poly', pts, closed, curve, arcs, verts: vs.length }, base)); L.n++;
     }
-    // the old POLYLINE with VERTEX entities after it, until SEQEND
-    for (let k = 0; k < ents.length; k++) {
-      const e = ents[k];
-      if (e.type === 'POLYLINE') {
-        const g = {}; for (const [c, v] of e.g) if (g[c] === undefined) g[c] = v;
-        const flags = parseInt(g[70] || '0', 10), verts = [];
-        let j = k + 1;
-        for (; j < ents.length && ents[j].type === 'VERTEX'; j++) { const h = {}; for (const [c, v] of ents[j].g) if (h[c] === undefined) h[c] = v; if (parseInt(h[70] || '0', 10) & 128 && !(parseInt(h[70] || '0', 10) & 64)) continue; verts.push([Number(h[10]), Number(h[20]), Number(h[42]) || 0]); }
-        if (j < ents.length && ents[j].type === 'SEQEND') j++;
-        k = j - 1;
-        if (flags & (16 | 64)) continue; // (polyface and polygon meshes: 3D, not drawn in 2D)
-        const layer = g[8] !== undefined ? g[8] : '0', ci = g[62] !== undefined ? parseInt(g[62], 10) : 256;
-        polyOut(verts, !!(flags & 1), I, { layer, color: ci === 256 || ci === 0 ? '' : aci(Math.abs(ci)), dim: null }, layerOf(layer));
-        continue;
-      }
-      one(e, I, null, '', 0, null);
-    }
+    walk(ents, I, null, '', 0, null);
+    // (2.0.0, the review of 12-07 14:38, 6) an empty file, or one with nothing that can be drawn, says so
+    if (!out.length) throw err('no-shapes', NOTE);
     const unitCode = header.$INSUNITS ? parseInt(header.$INSUNITS[70], 10) : 0;
-    return { kind: '2d', format: 'DXF', ents: out, layers: Object.values(layers).filter((L) => L.n > 0 || out.some((o) => o.layer === L.name)), unit: UNITS[unitCode] || '', unitCode, header: { acad: header.$ACADVER ? header.$ACADVER[1] : '' } };
+    return { kind: '2d', format: 'DXF', ents: out, layers: Object.values(layers).filter((L) => L.n > 0 || out.some((o) => o.layer === L.name)), unit: UNITS[unitCode] || '', unitCode, header: { acad: header.$ACADVER ? header.$ACADVER[1] : '' }, notes: NOTE };
   }
 
   // ------------------------------------------------------------ 3D meshes: positions (x, y, z for each corner, 3 corners a triangle)
