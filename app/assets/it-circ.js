@@ -170,7 +170,12 @@
       case 'iff': return prEval(f.a, env, ctx) === prEval(f.b, env, ctx);
       case 'cmp': {
         const a = numEval(f.a, env), b = numEval(f.b, env);
-        switch (f.c) { case '=': return near(a, b); case '≠': return !near(a, b); case '<': return a < b && !near(a, b); case '>': return a > b && !near(a, b); case '≤': return a < b || near(a, b); case '≥': return a > b || near(a, b); case '|': return a !== 0 && Number.isInteger(b / a); }
+        switch (f.c) { case '=': return near(a, b); case '≠': return !near(a, b); case '<': return a < b && !near(a, b); case '>': return a > b && !near(a, b); case '≤': return a < b || near(a, b); case '≥': return a > b || near(a, b); case '|': {
+          // ((2.0.0, the review of 12-07 16:14, 31) a | b: b = a×k for some integer k, so 0 | 0 is true (and x | 0 for every x); a divisor 0 is
+          // said once under the answer)
+          if (near(a, 0)) { const z = near(b, 0); if (!ctx.zero || (z && !ctx.zero.z)) ctx.zero = { b, z }; return z; }
+          return Number.isInteger(b / a);
+        } }
         return false;
       }
       case 'pred': {
@@ -442,8 +447,8 @@
         ['d', T('Range of the names', '変数の範囲'), '{1..10}', { ph: '{1..10}, {−3..3}, {2, 3, 5}' }]],
       ex: [['∀x (x² ≥ x)', { f: '∀x (x^2 ≥ x)', d: '{1..10}' }], ['∃x (x mod 7 = 0 ∧ x > 10)', { f: '∃x (x mod 7 = 0 ∧ x > 10)', d: '{1..20}' }], ['∀x ∃y (x + y = 10)', { f: '∀x ∃y (x + y = 10)', d: '{0..10}' }],
         ['∃y ∀x (x + y = 10)', { f: '∃y ∀x (x + y = 10)', d: '{0..10}' }], ['∀x (prime(x) → odd(x))', { f: '∀x (prime(x) → odd(x))', d: '{1..30}' }], ['∀x ∀y (x < y → x² < y²)', { f: '∀x ∀y (x < y → x^2 < y^2)', d: '{−3..3}' }]],
-      hint: T('∀x: for every x in the range; ∃x: for at least one x. A range for one name: ∀x ∈ {1..5} (…). Comparisons = ≠ < > ≤ ≥, a | b (a divides b), + − × ÷ ^ mod div, |x|, even(x), odd(x), prime(x), gcd(a, b). ∀ and ∃ take the part after them (use parentheses). The order of ∀ and ∃ matters: ∀x ∃y is not ∃y ∀x.',
-        '∀x：範囲のすべての x について、∃x：少なくとも 1 つの x について。1 つの変数だけの範囲：∀x ∈ {1..5} (…)。比較 = ≠ < > ≤ ≥、a | b（a は b を割り切る）、+ − × ÷ ^ mod div、|x|、even(x)・odd(x)・prime(x)・gcd(a, b)。∀ と ∃ は直後の部分にかかります（かっこを使ってください）。∀ と ∃ の順番で意味が変わります：∀x ∃y と ∃y ∀x は違います。'),
+      hint: T('∀x: for every x in the range; ∃x: for at least one x. A range for one name: ∀x ∈ {1..5} (…). Comparisons = ≠ < > ≤ ≥, a | b (a divides b: b = a×k for some integer k, so 0 | 0 is true), + − × ÷ ^ mod div, |x|, even(x), odd(x), prime(x), gcd(a, b). ∀ and ∃ take the part after them (use parentheses). The order of ∀ and ∃ matters: ∀x ∃y is not ∃y ∀x.',
+        '∀x：範囲のすべての x について、∃x：少なくとも 1 つの x について。1 つの変数だけの範囲：∀x ∈ {1..5} (…)。比較 = ≠ < > ≤ ≥、a | b（a は b を割り切る：b = a×k となる整数 k がある。0 | 0 は真）、+ − × ÷ ^ mod div、|x|、even(x)・odd(x)・prime(x)・gcd(a, b)。∀ と ∃ は直後の部分にかかります（かっこを使ってください）。∀ と ∃ の順番で意味が変わります：∀x ∃y と ∃y ∀x は違います。'),
       input: (v) => v.f + ' (' + v.d + ')',
       compute: async (v) => {
         const f = prParse(v.f);
@@ -472,9 +477,10 @@
           blocks.push(block(TF('{0} for each {1}', '{1} ごとの {0}', showF(f.a), f.v), table([f.v, showF(f.a)], rows)));
         }
         const ans = val ? T('True', '真') : T('False', '偽');
+        const note = ctx.zero ? (ctx.zero.z ? T('0 | 0 is true (a | b: b = a×k for some integer k)', '0 | 0 は真（a | b は b = a×k となる整数 k がある、という定義）') : TF('0 | {0} is false (a | b: b = a×k for some integer k)', '0 | {0} は偽（a | b は b = a×k となる整数 k がある、という定義）', String(ctx.zero.b).replace('-', '−'))) : '';
         const w0 = why[0];
         const sub = w0 && w0.found ? (w0.q === 'all' ? TF('(counterexample {0} = {1})', '（反例 {0} = {1}）', w0.v, String(w0.x).replace('-', '−')) : TF('(for example {0} = {1})', '（例：{0} = {1}）', w0.v, String(w0.x).replace('-', '−'))) : '';
-        return { ans, sub, steps, blocks, answer: showF(f) + ' : ' + ans + (sub ? ' ' + sub : '') };
+        return { ans, sub, note, steps, blocks, answer: showF(f) + ' : ' + ans + (sub ? ' ' + sub : '') };
       } },
     { k: 'gates', label: T('Gates', 'ゲート'),
       fields: [['g', T('Gate', 'ゲート'), 'and', { pick: [['and', 'AND'], ['or', 'OR'], ['not', 'NOT'], ['nand', 'NAND'], ['nor', 'NOR'], ['xor', 'XOR'], ['xnor', 'XNOR']] }],
