@@ -251,7 +251,7 @@ input, select, textarea { font: inherit; color: inherit; }
    field is left it is its usual size at once (no transition back), so that the history has its room again at once */
 .entry.kept #expr { color: var(--muted); }
 .entry.kept .wscroll { display: flex; align-items: flex-start; overflow: hidden; }
-.entry.kept #wholebtn { position: absolute; right: 14px; }
+.entry.kept #wholebtn { position: absolute; right: 0; } /* ((2.0.0, found by the full suite f200e, HK05) right: 0 of .parsed-row, which is relative now (the marks …): at the right end of the content as before, not 14 px further in over the end of the expression) */
 .entry.kept #expr { flex: 1 1 auto; min-width: 0; width: auto; max-width: none; white-space: pre; overflow-wrap: normal; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .entry.kept #expr::-webkit-scrollbar { display: none; }
 .entry.kept .preview { position: relative; font-size: calc(29.7px * var(--fs)); font-weight: 600; line-height: 1.3; max-height: calc(1.3em * var(--kept-lines, 1)); overflow: hidden; transition: font-size .16s ease-out; }
