@@ -17,6 +17,15 @@ AAPT2_JAR="${AAPT2_JAR:-$SDK/platforms/android-34/android.jar}"
 #                    into classes.dex (dalvik-exchange, dx, reads Java 8 at most and is no longer used)
 CORE_JAR="${CORE_JAR:-$SDK/platforms/android-36/core-for-system-modules.jar}"
 D8="${D8:-$SDK/build-tools/35.0.0/d8}"
+# (2.0.0, item 33) AR measuring (optional here; Gradle always has it):
+#   ARCORE_AAR       the ARCore library, core-1.57.0.aar from Google's Maven repository
+#                    (https://dl.google.com/dl/android/maven2/com/google/ar/core/1.57.0/core-1.57.0.aar, sha256 below). With it,
+#                    app/src-ar is built in with ARCore's classes, resources, arm64-v8a libraries and the entries of its manifest.
+#                    Without it the app has no AR measuring (the page says so), and the lines of app/AndroidManifest.xml between
+#                    AR-BEGIN and AR-END (the camera, the AR screen) are left out.
+ARCORE_AAR="${ARCORE_AAR:-}"
+ARCORE_SHA256=df53bb8ea8e3a9f32e256b91909959d60b2e4c60d8fcc56b905b4c3e926f5c72
+AR_DIR=""
 MIN_SDK=24
 TARGET_SDK=36
 PACKAGE=io.github.hiroshitsu.qcalc
@@ -35,6 +44,27 @@ check_inputs() {
   [ -x "$D8" ] || { echo "d8 not found: $D8 (set D8; Android SDK Build-Tools)"; exit 1; }
   local v; v=$(javac -version 2>&1 | sed -n 's/^javac \([0-9]*\).*/\1/p')
   [ -n "$v" ] && [ "$v" -ge 21 ] || { echo "javac of JDK 21 or later needed (found: $(javac -version 2>&1 | tail -n 1))"; exit 1; }
+  if [ -n "$ARCORE_AAR" ]; then
+    [ -f "$ARCORE_AAR" ] || { echo "ARCore not found: $ARCORE_AAR (ARCORE_AAR)"; exit 1; }
+    [ "$(sha256sum "$ARCORE_AAR" | cut -d' ' -f1)" = "$ARCORE_SHA256" ] || { echo "ARCORE_AAR is not core-1.57.0.aar (sha256 differs)"; exit 1; }
+    ARCORE_AAR=$(readlink -f "$ARCORE_AAR")
+  fi
+}
+
+# ar_unpack <work dir>: with ARCORE_AAR, its manifest, classes, resources and arm64-v8a libraries in <work dir>/arcore (AR_DIR)
+ar_unpack() {
+  [ -n "$ARCORE_AAR" ] || return 0
+  AR_DIR="$1/arcore"
+  mkdir -p "$AR_DIR"
+  (cd "$AR_DIR" && unzip -q -o "$ARCORE_AAR" AndroidManifest.xml classes.jar 'res/*' 'jni/arm64-v8a/*')
+  [ -f "$AR_DIR/classes.jar" ] && [ -f "$AR_DIR/jni/arm64-v8a/libarcore_sdk_c.so" ] || { echo "ARCORE_AAR: classes or libraries missing"; exit 1; }
+}
+
+# ar_resources <work dir>: ARCore's resources compiled (<work dir>/arcore-res.zip, printed), or nothing without ARCore
+ar_resources() {
+  [ -n "$AR_DIR" ] || return 0
+  aapt2 compile --dir "$AR_DIR/res" -o "$1/arcore-res.zip"
+  echo "$1/arcore-res.zip"
 }
 
 # make_manifest <package> <output file> [application id]
@@ -47,6 +77,24 @@ make_manifest() {
     "$A/AndroidManifest.xml" > "$2"
   grep -q "package=\"$1\"" "$2" || { echo "could not add the package attribute to the manifest"; exit 1; }
   ! grep -q '\${applicationId}' "$2" || { echo "could not put the application id into the manifest"; exit 1; }
+  # (2.0.0, item 33) without ARCore: no camera and no AR screen; with it: the entries of its manifest added, as Gradle merges them
+  # (the packages and the intent it may look for, the version of Google Play Services for AR it needs, its install screen)
+  if [ -z "$AR_DIR" ]; then
+    sed -i '/<!--AR-BEGIN-->/,/<!--AR-END-->/d' "$2"
+    ! grep -q 'android.permission.CAMERA\|ArMeasureActivity' "$2" || { echo "could not leave AR out of the manifest"; exit 1; }
+  else
+    python3 - "$2" "$AR_DIR/AndroidManifest.xml" <<'PY'
+import re, sys
+mine, lib = open(sys.argv[1], encoding='utf-8').read(), open(sys.argv[2], encoding='utf-8').read()
+queries = re.search(r'<queries>.*?</queries>', lib, re.S).group(0)
+inner = re.search(r'<application>(.*?)</application>', lib, re.S).group(1)
+assert 'com.google.ar.core.min_apk_version' in inner and 'com.google.ar.core.InstallActivity' in inner
+mine = mine.replace('    <application', '    ' + queries + '\n\n    <application', 1)
+mine = mine.replace('    </application>', inner.rstrip() + '\n    </application>', 1)
+open(sys.argv[1], 'w', encoding='utf-8').write(mine)
+PY
+    grep -q 'com.google.ar.core.InstallActivity' "$2" && grep -q '<queries>' "$2" || { echo "could not add ARCore's entries to the manifest"; exit 1; }
+  fi
 }
 
 # build_dex <work dir>  ->  <work dir>/classes.dex
@@ -56,13 +104,18 @@ make_manifest() {
 # the Google Play Billing Library and the Play In-App Review Library and is built by Gradle with
 # qcalc.billing=true (app/build.gradle). Without it Pro cannot be bought, the app locks nothing
 # (Pro.java), and it never asks for the review sheet (Review.java).
+# (2.0.0, item 33) With ARCore (AR_DIR): app/src-ar too, and ARCore's classes.
 build_dex() {
   system_image "$1"
   mkdir -p "$1/classes"
-  find "$A/src" "$1/gen" -name '*.java' -print0 | xargs -0 javac -encoding UTF-8 -source 21 -target 21 \
-    --system "$1/system" -classpath "$ANDROID_JAR" -d "$1/classes"
-  find "$1/classes" -name '*.class' -print0 | xargs -0 "$D8" --release --min-api $MIN_SDK --lib "$ANDROID_JAR" --output "$1"
+  local src=("$A/src") cp="$ANDROID_JAR"
+  if [ -n "$AR_DIR" ]; then src+=("$A/src-ar"); cp="$cp:$AR_DIR/classes.jar"; fi
+  find "${src[@]}" "$1/gen" -name '*.java' -print0 | xargs -0 javac -encoding UTF-8 -source 21 -target 21 \
+    --system "$1/system" -classpath "$cp" -d "$1/classes"
+  { find "$1/classes" -name '*.class' -print0; if [ -n "$AR_DIR" ]; then printf '%s\0' "$AR_DIR/classes.jar"; fi; } |
+    xargs -0 "$D8" --release --min-api $MIN_SDK --lib "$ANDROID_JAR" --output "$1"
   [ -f "$1/classes.dex" ] || { echo "d8 made no classes.dex"; exit 1; }
+  [ ! -f "$1/classes2.dex" ] || { echo "d8 made more than one dex file"; exit 1; }
 }
 
 # system_image <work dir>  ->  <work dir>/system: Android's core classes (java.*, javax.*, …: core-for-system-modules.jar) as a

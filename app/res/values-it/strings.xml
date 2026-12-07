@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_desc">L’ultimo risultato, con i pulsanti Calcola, Strumenti e Converti</string>
+    <string name="widget_calc">Calcola</string>
+    <string name="widget_tools">Strumenti</string>
+    <string name="widget_convert">Converti</string>
+    <string name="widget_empty">Ancora nessun calcolo</string>
+    <string name="sc_new">Nuovo calcolo</string>
+    <string name="sc_convert_long">Converti unità e valute</string>
+</resources>

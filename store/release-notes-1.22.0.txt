@@ -1,0 +1,108 @@
+<en-US>
+• More steps of the working: fractions, expanding and factoring, and integrals (substitution, by parts)
+• A table of values under an answer with x; Copy as LaTeX
+• Programmer keys (free): AND, OR, XOR, NOT, shifts, and the answer in hex, decimal, octal and binary with its bits
+• RPN with a stack (QCalc Pro)
+• Answers and tables shared as pictures
+• Now in Portuguese (Brazil), Indonesian and Italian
+• Fixed: with the decimal comma, screen readers read 1,5 + 1 as 1.5 + 1
+</en-US>
+<en-GB>
+• More steps of the working: fractions, expanding and factorising, and integrals (substitution, by parts)
+• A table of values under an answer with x; Copy as LaTeX
+• Programmer keys (free): AND, OR, XOR, NOT, shifts, and the answer in hex, decimal, octal and binary with its bits
+• RPN with a stack (QCalc Pro)
+• Answers and tables shared as pictures
+• Now in Portuguese (Brazil), Indonesian and Italian
+• Fixed: with the decimal comma, screen readers read 1,5 + 1 as 1.5 + 1
+</en-GB>
+<ja-JP>
+・途中式が増えました：分数、展開と因数分解、積分（置換・部分積分）
+・x の式の答えの下に値の表。LaTeX でコピー
+・プログラマー向けのキー（無料）：AND・OR・XOR・NOT・シフト。答えを 16・10・8・2 進とビットで
+・スタックを使う RPN（QCalc Pro）
+・答えと表も画像で共有
+・ポルトガル語（ブラジル）・インドネシア語・イタリア語に対応
+・小数点が「,」のとき、読み上げで 1,5 + 1 が 1.5 + 1 と読まれていたのを直しました
+</ja-JP>
+<de-DE>
+• Mehr Rechenwege: Brüche, Ausmultiplizieren und Faktorisieren, Integrale (Substitution, partiell)
+• Eine Wertetabelle unter einem Ergebnis mit x; Als LaTeX kopieren
+• Tasten für Programmierer (kostenlos): AND, OR, XOR, NOT, Verschiebungen; Ergebnis zur Basis 16, 10, 8 und 2 mit Bits
+• UPN mit Stapel (QCalc Pro)
+• Ergebnisse und Tabellen als Bilder teilen
+• Jetzt auch auf Portugiesisch (Brasilien), Indonesisch und Italienisch
+• Behoben: Mit Dezimalkomma lasen Screenreader 1,5 + 1 als 1.5 + 1
+</de-DE>
+<es-ES>
+• Más pasos del cálculo: fracciones, desarrollar y factorizar, e integrales (sustitución, por partes)
+• Una tabla de valores bajo un resultado con x; Copiar como LaTeX
+• Teclas para programadores (gratis): AND, OR, XOR, NOT, desplazamientos; resultado en base 16, 10, 8 y 2 con sus bits
+• RPN con pila (QCalc Pro)
+• Resultados y tablas compartidos como imágenes
+• Ahora en portugués (Brasil), indonesio e italiano
+• Corregido: con la coma decimal, los lectores de pantalla leían 1,5 + 1 como 1.5 + 1
+</es-ES>
+<fr-FR>
+• Plus d’étapes : fractions, développement et factorisation, intégrales (changement de variable, par parties)
+• Tableau de valeurs sous un résultat avec x ; Copier en LaTeX
+• Touches pour programmeurs (gratuit) : AND, OR, XOR, NOT, décalages ; résultat en base 16, 10, 8 et 2 et ses bits
+• RPN avec pile (QCalc Pro)
+• Résultats et tableaux partagés en images
+• Désormais en portugais (Brésil), indonésien et italien
+• Corrigé : avec la virgule décimale, la lecture d’écran disait 1.5 + 1 pour 1,5 + 1
+</fr-FR>
+<fr-CA>
+• Plus d’étapes : fractions, développement et factorisation, intégrales (changement de variable, par parties)
+• Tableau de valeurs sous un résultat avec x ; Copier en LaTeX
+• Touches pour programmeurs (gratuit) : AND, OR, XOR, NOT, décalages ; résultat en base 16, 10, 8 et 2 et ses bits
+• RPN avec pile (QCalc Pro)
+• Résultats et tableaux partagés en images
+• Désormais en portugais (Brésil), indonésien et italien
+• Corrigé : avec la virgule décimale, la lecture d’écran disait 1.5 + 1 pour 1,5 + 1
+</fr-CA>
+<ko-KR>
+• 풀이 과정 추가: 분수, 전개와 인수분해, 적분(치환, 부분적분)
+• x가 있는 결과 아래에 값의 표, LaTeX로 복사
+• 프로그래머용 키(무료): AND, OR, XOR, NOT, 시프트. 결과를 16·10·8·2진수와 비트로
+• 스택을 쓰는 RPN(QCalc Pro)
+• 결과와 표도 그림으로 공유
+• 포르투갈어(브라질), 인도네시아어, 이탈리아어 지원
+• 소수점이 쉼표일 때 화면 읽기에서 1,5 + 1을 1.5 + 1로 읽던 문제를 고쳤습니다
+</ko-KR>
+<zh-TW>
+• 更多計算過程：分數、展開與因式分解，以及積分（代換、分部積分）
+• 含 x 的結果下方有數值表；以 LaTeX 複製
+• 程式設計師用按鍵（免費）：AND、OR、XOR、NOT、移位，結果以 16、10、8、2 進位和位元顯示
+• 使用堆疊的 RPN（QCalc Pro）
+• 結果與表格也能以圖片分享
+• 支援葡萄牙文（巴西）、印尼文與義大利文
+• 修正：使用小數逗號時，螢幕閱讀器把 1,5 + 1 讀成 1.5 + 1 的問題
+</zh-TW>
+<it-IT>
+• Più passaggi: frazioni, sviluppo e scomposizione, e integrali (sostituzione, per parti)
+• Una tabella dei valori sotto un risultato con x; Copia come LaTeX
+• Tasti per programmatori (gratis): AND, OR, XOR, NOT, scorrimenti; risultato in base 16, 10, 8 e 2 con i bit
+• RPN con pila (QCalc Pro)
+• Risultati e tabelle condivisi come immagini
+• Ora in italiano, portoghese (Brasile) e indonesiano
+• Corretto: con la virgola decimale, i lettori di schermo leggevano 1,5 + 1 come 1.5 + 1
+</it-IT>
+<pt-BR>
+• Mais passo a passo: frações, expansão e fatoração, e integrais (substituição, por partes)
+• Uma tabela de valores abaixo de um resultado com x; Copiar como LaTeX
+• Teclas para programadores (grátis): AND, OR, XOR, NOT, deslocamentos; resultado em base 16, 10, 8 e 2 com os bits
+• RPN com pilha (QCalc Pro)
+• Resultados e tabelas compartilhados como imagens
+• Agora em português (Brasil), indonésio e italiano
+• Corrigido: com a vírgula decimal, os leitores de tela liam 1,5 + 1 como 1.5 + 1
+</pt-BR>
+<id>
+• Lebih banyak langkah-langkah: pecahan, menjabarkan dan memfaktorkan, serta integral (substitusi, parsial)
+• Tabel nilai di bawah hasil yang memuat x; Salin sebagai LaTeX
+• Tombol pemrogram (gratis): AND, OR, XOR, NOT, geser; hasil dalam basis 16, 10, 8, dan 2 beserta bitnya
+• RPN dengan tumpukan (QCalc Pro)
+• Hasil dan tabel dibagikan sebagai gambar
+• Kini dalam bahasa Indonesia, Portugis (Brasil), dan Italia
+• Diperbaiki: dengan koma desimal, pembaca layar membaca 1,5 + 1 sebagai 1.5 + 1
+</id>

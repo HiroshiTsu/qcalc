@@ -27,21 +27,24 @@ rm -rf "$B"
 mkdir -p "$B" "$OUT"
 
 # ---- resources and manifest in protocol-buffer form (what a bundle contains)
+# ((2.0.0, item 33) with ARCORE_AAR: ARCore's entries, resources (with its R) and libraries too)
+ar_unpack "$B"
 make_manifest "$PACKAGE" "$B/AndroidManifest.xml"
 aapt2 compile --dir "$A/res" -o "$B/res.zip"
+AR_RES=$(ar_resources "$B")
 mkdir -p "$B/gen"
 aapt2 link --proto-format -o "$B/base-proto.zip" -I "$AAPT2_JAR" --manifest "$B/AndroidManifest.xml" -A "$A/assets" \
-  --java "$B/gen" --custom-package "$PACKAGE" \
+  --java "$B/gen" --custom-package "$PACKAGE" ${AR_DIR:+--extra-packages com.google.ar.core} \
   --min-sdk-version $MIN_SDK --target-sdk-version $TARGET_SDK \
-  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$B/res.zip"
+  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$B/res.zip" ${AR_RES:+"$AR_RES"}
 
 # ---- Java -> dex
 build_dex "$B"
 
 # ---- assemble the bundle: BundleConfig.pb and the "base" module
-python3 - "$B/base-proto.zip" "$B/classes.dex" "$ENGINE" "$B/unsigned.aab" <<'PY'
-import sys, zipfile
-proto, dex, engine, out = sys.argv[1:5]
+python3 - "$B/base-proto.zip" "$B/classes.dex" "$ENGINE" "$B/unsigned.aab" "$AR_DIR" <<'PY'
+import glob, os, sys, zipfile
+proto, dex, engine, out, ar = sys.argv[1:6]
 
 def field(num, payload):            # length-delimited protobuf field
     tag = bytes([num << 3 | 2])
@@ -74,6 +77,9 @@ with zipfile.ZipFile(proto) as src, zipfile.ZipFile(out, 'w') as z:
         if n == 'resources.pb' or n.startswith('res/') or n.startswith('assets/'):
             add(z, 'base/' + n, src.read(n))
     add(z, 'base/lib/arm64-v8a/libqalcengine.so', open(engine, 'rb').read())
+    # ((2.0.0, item 33) ARCore's libraries, with ARCORE_AAR)
+    for so in sorted(glob.glob(os.path.join(ar, 'jni', 'arm64-v8a', '*.so'))) if ar else []:
+        add(z, 'base/lib/arm64-v8a/' + os.path.basename(so), open(so, 'rb').read())
 PY
 
 # ---- sign with the upload key (JAR signature, as Google Play expects for bundles)

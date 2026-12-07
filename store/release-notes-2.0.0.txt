@@ -1,0 +1,120 @@
+<en-US>
+• IT (free): 27 tools, from logic and automata to subnets and test design
+• CAD (QCalc Pro, one free try): DXF, SVG, STL, OBJ, PLY, STEP, IGES; 3D, measuring
+• AR measuring with the camera: distance, height; floor area, box (QCalc Pro)
+• Ruler and protractor on screen; measuring on graphs
+• More working steps, value table, Copy as LaTeX
+• More answers in view as you type; “in” as inches is flagged
+• Programmer keys (free), RPN (QCalc Pro)
+• Now in Italian, Portuguese (Brazil) and Indonesian
+</en-US>
+<en-GB>
+• IT (free): 27 tools, from logic and automata to subnets and test design
+• CAD (QCalc Pro, one free try): DXF, SVG, STL, OBJ, PLY, STEP, IGES; 3D, measuring
+• AR measuring with the camera: distance, height; floor area, box (QCalc Pro)
+• Ruler and protractor on screen; measuring on graphs
+• More working steps, value table, Copy as LaTeX
+• More answers in view as you type; “in” as inches is flagged
+• Programmer keys (free), RPN (QCalc Pro)
+• Now in Italian, Portuguese (Brazil) and Indonesian
+</en-GB>
+<ja-JP>
+・IT・情報（無料）：集合・論理・オートマトンからサブネット・待ち行列・テスト設計まで 27 の道具。途中式と図つき
+・CAD（QCalc Pro、1 回は無料で試せます）：DXF・SVG・STL・OBJ・PLY・STEP・IGES を開いて、レイヤー・3D・断面・計測
+・AR 計測：カメラで距離・高さ。床の面積と箱は QCalc Pro
+・画面の定規と分度器、グラフの上での計測
+・途中式が増えました。値の表、LaTeX でコピー
+・式を打っている間も、前の答えが多く見えます。「in」をインチと読んだときは知らせ、1 タップで「to」の換算に
+・プログラマー向けのキー（無料）と RPN（QCalc Pro）
+・イタリア語・ポルトガル語（ブラジル）・インドネシア語に対応
+</ja-JP>
+<de-DE>
+• IT (kostenlos): 27 Werkzeuge, von Logik und Automaten bis zu Subnetzen und Tests
+• CAD (QCalc Pro, einmal gratis): DXF, SVG, STL, OBJ, PLY, STEP, IGES; 3D, Messen
+• AR-Messung per Kamera: Abstand, Höhe; Fläche, Kiste (QCalc Pro)
+• Lineal und Winkelmesser; Messen in Graphen
+• Mehr Rechenwege, Wertetabelle, LaTeX kopieren
+• Beim Tippen mehr Ergebnisse sichtbar; „in“ als Zoll gemeldet
+• Programmiertasten (kostenlos), UPN (QCalc Pro)
+• Neu auf Italienisch, Portugiesisch (Brasilien), Indonesisch
+</de-DE>
+<es-ES>
+• TI (gratis): 27 herramientas, de lógica y autómatas a subredes y pruebas
+• CAD (QCalc Pro, una prueba gratis): DXF, SVG, STL, OBJ, PLY, STEP, IGES; 3D, medidas
+• Medición AR con la cámara: distancia, altura; superficie, caja (QCalc Pro)
+• Regla y transportador; medir en gráficas
+• Más pasos, tabla de valores, copiar como LaTeX
+• Más resultados a la vista al escribir; avisa si "in" es pulgada
+• Teclas de programador (gratis), RPN (QCalc Pro)
+• Ahora en italiano, portugués (Brasil) e indonesio
+</es-ES>
+<fr-FR>
+• Informatique (gratuit) : 27 outils, de la logique aux sous-réseaux et tests
+• CAO (QCalc Pro, un essai gratuit) : DXF, SVG, STL, OBJ, PLY, STEP, IGES ; 3D, mesures
+• Mesure AR par caméra : distance, hauteur ; surface, boîte (QCalc Pro)
+• Règle et rapporteur ; mesure sur graphiques
+• Plus d’étapes, table de valeurs, copie LaTeX
+• Plus de résultats en vue en tapant ; signale « in » lu en pouces
+• Touches programmeur (gratuit), RPN (QCalc Pro)
+• Nouveau : italien, portugais (Brésil), indonésien
+</fr-FR>
+<fr-CA>
+• Informatique (gratuit) : 27 outils, de la logique aux sous-réseaux et tests
+• CAO (QCalc Pro, un essai gratuit) : DXF, SVG, STL, OBJ, PLY, STEP, IGES ; 3D, mesures
+• Mesure AR par caméra : distance, hauteur ; surface, boîte (QCalc Pro)
+• Règle et rapporteur ; mesure sur graphiques
+• Plus d’étapes, table de valeurs, copie LaTeX
+• Plus de résultats en vue en tapant ; signale « in » lu en pouces
+• Touches programmeur (gratuit), RPN (QCalc Pro)
+• Nouveau : italien, portugais (Brésil), indonésien
+</fr-CA>
+<ko-KR>
+• IT·정보(무료): 집합·논리·오토마타부터 서브넷·대기행렬·테스트 설계까지 27가지 도구, 풀이 과정과 그림 포함
+• CAD(QCalc Pro, 한 번 무료 체험): DXF·SVG·STL·OBJ·PLY·STEP·IGES를 열어 레이어·3D·단면·측정
+• AR 측정: 카메라로 거리·높이. 바닥 면적·상자는 QCalc Pro
+• 화면의 자와 각도기, 그래프 위의 측정
+• 풀이 과정 추가, 값의 표, LaTeX로 복사
+• 식을 입력하는 동안에도 이전 답이 더 많이 보입니다. ‘in’을 인치로 읽으면 알려 주고, 한 번 탭으로 ‘to’ 환산
+• 프로그래머용 키(무료)와 RPN(QCalc Pro)
+• 이탈리아어, 포르투갈어(브라질), 인도네시아어 지원
+</ko-KR>
+<zh-TW>
+• 資訊科技（免費）：從集合、邏輯、自動機到子網路、等候理論、測試設計共 27 個工具，附計算過程和圖
+• CAD（QCalc Pro，可免費試用一次）：開啟 DXF、SVG、STL、OBJ、PLY、STEP、IGES，圖層、3D、剖面、測量
+• AR 測量：用相機量距離、高度；地板面積、箱子為 QCalc Pro
+• 螢幕上的尺與量角器，在圖形上測量
+• 更多計算過程、數值表、以 LaTeX 複製
+• 輸入算式時也能看到更多先前的答案；把「in」當作英寸時會提示，一點即可改用「to」換算
+• 程式設計師用按鍵（免費）和 RPN（QCalc Pro）
+• 支援義大利文、葡萄牙文（巴西）與印尼文
+</zh-TW>
+<it-IT>
+• Informatica (gratis): 27 strumenti, da logica e automi a sottoreti e test
+• CAD (QCalc Pro, una prova gratis): DXF, SVG, STL, OBJ, PLY, STEP, IGES; 3D, misure
+• Misura AR con la fotocamera: distanza, altezza; pavimento, scatola (QCalc Pro)
+• Righello e goniometro; misure su grafici
+• Più passaggi, tabella valori, copia in LaTeX
+• Più risultati visibili mentre scrivi; segnala «in» come pollici
+• Tasti programmatore (gratis), RPN (QCalc Pro)
+• Ora in italiano, portoghese (Brasile), indonesiano
+</it-IT>
+<pt-BR>
+• TI (grátis): 27 ferramentas, de lógica e autômatos a sub-redes e testes
+• CAD (QCalc Pro, um teste grátis): DXF, SVG, STL, OBJ, PLY, STEP, IGES; 3D, medições
+• Medição AR com a câmera: distância, altura; piso, caixa (QCalc Pro)
+• Régua e transferidor; medição nos gráficos
+• Mais passo a passo, tabela de valores, copiar em LaTeX
+• Mais resultados à vista ao digitar; avisa se “in” vira polegada
+• Teclas de programador (grátis), RPN (QCalc Pro)
+• Agora em português (Brasil), italiano e indonésio
+</pt-BR>
+<id>
+• TI (gratis): 27 alat, dari logika, automata, hingga subnet dan pengujian
+• CAD (QCalc Pro, sekali coba gratis): DXF, SVG, STL, OBJ, PLY, STEP, IGES; 3D, ukuran
+• Pengukuran AR dengan kamera: jarak, tinggi; lantai, kotak (QCalc Pro)
+• Penggaris dan busur derajat; ukur di grafik
+• Lebih banyak langkah, tabel nilai, salin ke LaTeX
+• Lebih banyak hasil tampak saat mengetik; “in” sebagai inci ditandai
+• Tombol pemrogram (gratis), RPN (QCalc Pro)
+• Bahasa baru: Indonesia, Portugis (Brasil), Italia
+</id>

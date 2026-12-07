@@ -5,7 +5,7 @@ Only the Python standard library; Chromium is the program given by CHROME (or fo
   python3 manual/pdf.py [langs]"""
 import os, shutil, subprocess, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LANGS = (sys.argv[1] if len(sys.argv) > 1 else 'ja,en,de,es,fr,ko,zh-TW').split(',')
+LANGS = (sys.argv[1] if len(sys.argv) > 1 else 'ja,en,de,es,fr,ko,zh-TW,it,pt-BR,id').split(',')
 chrome = os.environ.get('CHROME') or shutil.which('chromium') or shutil.which('google-chrome') or shutil.which('chrome')
 if not chrome:
     sys.exit('Chromium not found: give its path with CHROME=...')

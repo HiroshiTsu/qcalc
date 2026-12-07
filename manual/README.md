@@ -60,8 +60,9 @@ What is checked instead:
 other lines: paragraphs (a blank line ends one)
 ```
 
-In a line: `[[name on the screen]]` (checked against the app; in German, Spanish, French, Korean and
-Traditional Chinese write the English text of the app and it is replaced by its translation),
+In a line: `[[name on the screen]]` (checked against the app; in German, Spanish, French, Korean,
+Traditional Chinese, Italian, Portuguese (Brazil) and Indonesian (2.0.0: ten languages) write the English text of the app and it
+is replaced by its translation),
 `[[!text]]` (shown the same, not checked: keys such as `=`), `**bold**`, `` `expression` ``,
 `[text](#id)` and `[text](https://…)`.
 

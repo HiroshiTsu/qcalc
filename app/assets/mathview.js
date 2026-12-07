@@ -425,7 +425,15 @@
       case 'rel': return T(n.a) + ' ' + cb(n.tk) + REL[n.op] + ca(n.tk) + ' ' + T(n.b);
       case 'conv': return T(n.a) + ' \\;' + cb(n.tk) + '\\rightarrow' + ca(n.tk) + '\\; ' + T(n.b);
       case 'where': rich.v = true; return '\\left.' + T(n.a) + cb(n.tk) + '\\right|_{' + ca(n.tk) + T(n.b) + '}';
-      case 'mat': rich.v = true; return cb(n.o) + '\\begin{bmatrix}' + ca(n.o) + n.rows.map((r) => r.map(T).join(' & ')).join(' \\\\ ') + cb(n.c) + '\\end{bmatrix}' + ca(n.c);
+      case 'mat': {
+        rich.v = true;
+        // ((1.22.0) [[1, 2], [3, 4]], the rows each in brackets, is one matrix for the engine: drawn as one (it was drawn as a row of
+        // matrices); not while the caret is drawn (the natural display keeps a place at each bracket)
+        const r0 = n.rows[0];
+        if (!K && n.rows.length === 1 && r0.every((m) => m.t === 'mat' && m.rows.length === 1 && m.rows[0].length === r0[0].rows[0].length))
+          return '\\begin{bmatrix}' + r0.map((m) => m.rows[0].map(T).join(' & ')).join(' \\\\ ') + '\\end{bmatrix}';
+        return cb(n.o) + '\\begin{bmatrix}' + ca(n.o) + n.rows.map((r) => r.map(T).join(' & ')).join(' \\\\ ') + cb(n.c) + '\\end{bmatrix}' + ca(n.c);
+      }
       case 'call': return call(n, rich, T, arg);
     }
     throw new Error('node');

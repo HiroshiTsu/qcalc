@@ -4,7 +4,7 @@
 
 QCalc is a multi-function calculator for Android. You type an expression the way you would write it, and QCalc evaluates it with **libqalculate 5.13.2**, the calculation engine of the open-source calculator [Qalculate!](https://qalculate.github.io/). Since QCalc 1.5.0 a small patch ([patches/](patches/README.md)) lets libqalculate calculate special functions at a high precision with FLINT's Arb; everything else is libqalculate as it is.
 
-The app is in English, Japanese, Spanish, German, French, Korean and Traditional Chinese. It starts in the first language in the phone's list of languages that it has (Simplified Chinese is passed over), and in English when there is none, so a phone set to Japanese starts in Japanese. "Language" in the menu or in the settings switches the language, and "Same as device" at the top of its list goes back to the phone's language (1.12.0); on Android 13 and later the language can also be set for QCalc in the system settings (Settings → Apps → QCalc → Language), and the two stay the same. QCalc is not an official Qalculate! app; it is made by an individual developer who is not affiliated with the Qalculate! project.
+The app is in English, Japanese, Spanish, German, French, Italian, Portuguese (Brazil), Indonesian, Korean and Traditional Chinese (Italian, Portuguese and Indonesian from 1.22.0; the user manual is in the first seven, and opens in English for the other three). It starts in the first language in the phone's list of languages that it has (Simplified Chinese is passed over), and in English when there is none, so a phone set to Japanese starts in Japanese. "Language" in the menu or in the settings switches the language, and "Same as device" at the top of its list goes back to the phone's language (1.12.0); on Android 13 and later the language can also be set for QCalc in the system settings (Settings → Apps → QCalc → Language), and the two stay the same. QCalc is not an official Qalculate! app; it is made by an individual developer who is not affiliated with the Qalculate! project.
 
 <p>
 <img src="store/screenshots-en/phone-1-main.png" width="200" alt="Calculator screen">
@@ -34,7 +34,7 @@ The app is in English, Japanese, Spanish, German, French, Korean and Traditional
 - Built-in examples and instructions (tap an example to try it). The lists of functions, units and constants can be searched (in Japanese too).
 - User-defined variables and functions, calculation history, undo for a cleared expression or a deleted history item, three text sizes, seven color themes, light or dark display (the phone's setting or your own choice). Every control is at least 48 dp to touch and has a name for TalkBack; on a large screen or in landscape the keys are beside the history.
 - Export of the history as a CSV file (UTF-8 with a byte order mark, so that Excel reads it correctly)
-- No personal data is collected, and there are no ads ([privacy policy](https://hiroshitsu.github.io/qcalc/privacy.html)).
+- QCalc itself collects no personal data, and there are no ads. Only when AR measuring (2.0.0 and later) is used, Google Play Services for AR handles data under Google’s privacy policy ([privacy policy](https://hiroshitsu.github.io/qcalc/privacy.html)).
 - Requirements: Android 7.0 or later on a 64-bit ARM (arm64) device
 
 ## QCalc Pro
@@ -53,7 +53,7 @@ QCalc Pro is a one-time purchase in Google Play (the one-time product `qcalc_pro
 
 ## Design documents
 
-The design document set is in [design/](design/), in English and in Japanese with the same content (PDF, A4). Start with the overview.
+The design document set (19th edition, for 2.0.0) is in [design/](design/), in English and in Japanese with the same content (PDF, A4). Start with the overview.
 
 | Document | English | Japanese |
 | --- | --- | --- |

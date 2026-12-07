@@ -7,7 +7,9 @@ import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.Manifest;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
@@ -24,6 +26,7 @@ import android.os.LocaleList;
 import android.os.Looper;
 import android.os.StrictMode;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.print.PrintManager;
 import android.telephony.TelephonyManager;
 import android.util.Base64;
@@ -69,9 +72,21 @@ public class MainActivity extends Activity {
     private static final int REQUEST_OPEN = 2;
     /** (1.21.0) Android's file picker for "Read data…" in More settings: a data file of QCalc (NotesImport.readBackup). */
     private static final int REQUEST_OPEN_BACKUP = 3;
+    /** (2.0.0, group 4) Android's file picker for "Open a file…" of the CAD tool: a drawing or a model (CadImport). */
+    private static final int REQUEST_OPEN_CAD = 4;
+    /** (2.0.0, item 33) The AR screen (ArMeasureActivity), and the camera permission asked for it first (only when measuring starts). */
+    private static final int REQUEST_AR = 5;
+    private static final int REQUEST_CAMERA = 6;
     /** File names the page may suggest for a saved file (QCalc-history-20261112.csv). */
     private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,99}");
     private static final int MAX_SAVE = 16 * 1024 * 1024;
+    /**
+     * (2.0.0, item 33) What the page asked the AR screen for, kept while the camera permission is asked ((the review of 12-07 14:38, 2)
+     * also when the activity is made again meanwhile: onSaveInstanceState).
+     */
+    private String arSetup;
+    /** (2.0.0, the review of 12-07 14:38, 2) Whether the phone's dark theme was on when it was last looked at (onConfigurationChanged). */
+    private boolean configNight;
     /** The largest page the page may give to be printed (1.18.0, ⑤: 10 practice problems and their answers are about 5 KB). */
     private static final int MAX_PRINT = 512 * 1024;
 
@@ -157,6 +172,8 @@ public class MainActivity extends Activity {
             if (NotesImport.isShare(getIntent())) takeShare(getIntent());
         }
         configLocales = getResources().getConfiguration().getLocales().toLanguageTags();
+        configNight = isSystemDark();
+        if (savedInstanceState != null) arSetup = savedInstanceState.getString("arSetup");
         // first: on its first start a build with billing looks for the data of older versions
         pro = new Pro(this, new Pro.Listener() {
             @Override
@@ -185,7 +202,13 @@ public class MainActivity extends Activity {
                     "화면 표시에 필요한 ‘Android System WebView’를 쓸 수 없습니다. "
                     + "Play 스토어에서 업데이트하거나 설정 앱에서 사용 설정한 뒤 QCalc를 다시 여세요.",
                     "QCalc 需要 Android System WebView，但目前無法使用。"
-                    + "請在 Play 商店更新它，或在「設定」App 中啟用，然後再次開啟 QCalc。"));
+                    + "請在 Play 商店更新它，或在「設定」App 中啟用，然後再次開啟 QCalc。",
+                    "O QCalc precisa do Android System WebView, que não está disponível. "
+                    + "Atualize-o na Play Store ou ative-o no app Configurações e abra o QCalc de novo.",
+                    "QCalc memerlukan Android System WebView, yang tidak tersedia. "
+                    + "Perbarui di Play Store atau aktifkan di aplikasi Setelan, lalu buka QCalc lagi.",
+                    "QCalc ha bisogno di Android System WebView, che non è disponibile. "
+                    + "Aggiornalo dal Play Store o attivalo nell’app Impostazioni, poi riapri QCalc."));
             return;
         }
         WebSettings s = web.getSettings();
@@ -222,7 +245,10 @@ public class MainActivity extends Activity {
                         "Die Anzeige ist immer wieder abgestürzt. Schließe die App und öffne sie erneut.",
                         "L’écran s’est arrêté à plusieurs reprises. Fermez l’app et rouvrez-la.",
                         "화면 표시가 계속 멈췄습니다. 앱을 닫고 다시 여세요.",
-                        "畫面一再停止。請關閉 App 後再重新開啟。"));
+                        "畫面一再停止。請關閉 App 後再重新開啟。",
+                        "A tela parou várias vezes. Feche o app e abra de novo.",
+                        "Layar berhenti berulang kali. Tutup aplikasi lalu buka lagi.",
+                        "La schermata si è fermata più volte. Chiudi l’app e riaprila."));
                 else recreate();
                 return true;
             }
@@ -325,14 +351,13 @@ public class MainActivity extends Activity {
      * it; before the page has asked, the same choice is made without keeping anything). The texts
      * are given in the order of Lang.CODES.
      */
-    private String tr(String en, String ja, String es, String de, String fr, String ko, String zh) {
-        String[] texts = {en, ja, es, de, fr, ko, zh};
+    private String tr(String... texts) {
         String lang = appLang;
         if (lang == null) lang = chooseLang(false, false).lang;
-        for (int i = 0; i < Lang.CODES.length; i++) {
+        for (int i = 0; i < Lang.CODES.length && i < texts.length; i++) {
             if (Lang.CODES[i].equals(lang)) return texts[i];
         }
-        return en;
+        return texts[0];
     }
 
     /**
@@ -437,6 +462,15 @@ public class MainActivity extends Activity {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        // ((2.0.0, the review of 12-07 14:38, 2) the dark theme of the phone and the size of the screen (density) change without the activity
+        // being made again, which would load the page again and lose what a tool was waiting for (a file being read, the AR screen): the
+        // colours outside the page are set again and the page is told; the WebView itself follows a new density)
+        boolean night = (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (night != configNight) {
+            configNight = night;
+            applyColors();
+            if (web != null) runScript("window.qalcTheme && window.qalcTheme()");
+        }
         String tags = newConfig.getLocales().toLanguageTags();
         if (tags.equals(configLocales)) return;
         configLocales = tags;
@@ -767,6 +801,40 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** (2.0.0, the review of 12-07 14:38, 2) What AR measuring waits for, kept if the system makes the activity again meanwhile. */
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (arSetup != null) outState.putString("arSetup", arSetup);
+    }
+
+    /** (2.0.0, item 33) The AR screen opened, with the camera permission given. */
+    private void startAr() {
+        String setup = arSetup;
+        arSetup = null;
+        if (setup == null) return;
+        try {
+            startActivityForResult(Ar.measure(this, setup), REQUEST_AR);
+        } catch (RuntimeException e) {
+            sendEvent(Ar.error("absent"));
+        }
+    }
+
+    /** (2.0.0, item 33) The answer to the camera permission, asked when AR measuring starts: then the AR screen, or the page is told. */
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_CAMERA) return;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            startAr();
+            return;
+        }
+        boolean asked = grantResults.length > 0; // (none: the question was closed without an answer)
+        arSetup = null;
+        // ("Don't ask again", or refused twice: Android no longer asks, and only the app's settings can give it)
+        givePageEvent(Ar.error(asked && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) ? "camera-never" : "camera"));
+    }
+
     /** The system's file picker for saving a file has closed: write the file (on a background thread). */
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -799,6 +867,28 @@ public class MainActivity extends Activity {
                     givePageEvent(NotesImport.readBackup(MainActivity.this, picked));
                 }
             }, "qalc-backup").start();
+            return;
+        }
+        if (requestCode == REQUEST_OPEN_CAD) {
+            // (2.0.0) "Open a file…" of the CAD tool: the file read on a background thread (64 MB at most) and kept for the page,
+            // which takes it in parts (CadImport)
+            final Uri picked = resultCode == RESULT_OK && data != null ? data.getData() : null;
+            if (picked == null) {
+                givePageEvent("{\"event\":\"cadfile\",\"cancelled\":true}");
+                return;
+            }
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    givePageEvent(CadImport.read(MainActivity.this, picked));
+                }
+            }, "qalc-cad").start();
+            return;
+        }
+        if (requestCode == REQUEST_AR) {
+            // (2.0.0, item 33) the values measured (metres), an error, or Close / Back
+            String r = resultCode == RESULT_OK && data != null ? data.getStringExtra("result") : null;
+            givePageEvent(r == null ? Ar.cancelled() : Ar.event(r));
             return;
         }
         if (requestCode != REQUEST_SAVE) return;
@@ -1204,11 +1294,12 @@ public class MainActivity extends Activity {
                     } catch (RuntimeException e) {
                         // the system passes the text in one transaction of at most about 1 MB
                         Toast.makeText(MainActivity.this, tr("Too long to copy", "長すぎてコピーできませんでした", "Es demasiado largo para copiarlo",
-                                "Zu lang zum Kopieren", "Trop long pour être copié", "너무 길어서 복사하지 못했습니다", "太長了，無法複製"), Toast.LENGTH_LONG).show();
+                                "Zu lang zum Kopieren", "Trop long pour être copié", "너무 길어서 복사하지 못했습니다", "太長了，無法複製",
+                                "Longo demais para copiar", "Terlalu panjang untuk disalin", "Troppo lungo da copiare"), Toast.LENGTH_LONG).show();
                         return;
                     }
                     // Android 13 and later show their own confirmation
-                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(MainActivity.this, tr("Copied", "コピーしました", "Copiado", "Kopiert", "Copié", "복사했습니다", "已複製"), Toast.LENGTH_SHORT).show();
+                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(MainActivity.this, tr("Copied", "コピーしました", "Copiado", "Kopiert", "Copié", "복사했습니다", "已複製", "Copiado", "Disalin", "Copiato"), Toast.LENGTH_SHORT).show();
                 }
             });
         }
@@ -1570,6 +1661,148 @@ public class MainActivity extends Activity {
                     } catch (RuntimeException e) {
                         // no file picker (ActivityNotFoundException), or the system refused
                         sendEvent(NotesImport.backupError("read"));
+                    }
+                }
+            });
+        }
+
+        /**
+         * (2.0.0, group 4) "Open a file…" of the CAD tool: Android's file picker for one file (no permission); what is read is
+         * announced by a "cadfile" event and taken by the page with {@link #cadPart} (CadImport).
+         */
+        @JavascriptInterface
+        public void openCadFile() {
+            onUi("openCadFile", new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivityForResult(CadImport.pickerIntent(), REQUEST_OPEN_CAD);
+                    } catch (RuntimeException e) {
+                        // no file picker (ActivityNotFoundException), or the system refused
+                        sendEvent(CadImport.error("read", null));
+                    }
+                }
+            });
+        }
+
+        /** (2.0.0) Part k of the CAD file read last, in Base64 ("" when there is none). */
+        @JavascriptInterface
+        public String cadPart(int k) {
+            try {
+                // ((2.0.0, the full suite f200d, QS10) every method of the page catches what it throws, as the others)
+                return CadImport.part(k);
+            } catch (Throwable e) {
+                return "";
+            }
+        }
+
+        /** (2.0.0) The CAD file read last is let go. */
+        @JavascriptInterface
+        public void cadDone() {
+            try {
+                CadImport.done();
+            } catch (Throwable e) {
+                Log.w(TAG, "cadDone", e);
+            }
+        }
+
+        /**
+         * (2.0.0, item 32) The reader of STEP and IGES (occt-import-js, GNU LGPL 2.1) is loaded by the page only when such a file is opened:
+         * its two files in the app ("js" or "wasm", no other), whose size is asked first and whose parts are then taken in Base64.
+         */
+        @JavascriptInterface
+        public long occtSize(String which) {
+            try {
+                return CadImport.occtSize(MainActivity.this, which);
+            } catch (Throwable e) {
+                return -1;
+            }
+        }
+
+        @JavascriptInterface
+        public String occtPart(String which, int k) {
+            try {
+                return CadImport.occtPart(which, k);
+            } catch (Throwable e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void occtDone() {
+            try {
+                CadImport.occtDone();
+            } catch (Throwable e) {
+                Log.w(TAG, "occtDone", e);
+            }
+        }
+
+        /**
+         * (2.0.0, item 33) Whether AR measuring can be used on this phone (asked when the AR tool opens, not before): "ready",
+         * "notinstalled", "old", "unsupported", "checking" (ask again soon), "absent" (a build without ARCore) or "error".
+         */
+        @JavascriptInterface
+        public String arState() {
+            try {
+                // (asked of ARCore on the main thread, as its own samples do; this thread of the page waits for it at most 2 s: then
+                // "checking", and the page asks again)
+                final String[] out = { "checking" };
+                final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            out[0] = Ar.state(getApplicationContext());
+                        } catch (Throwable e) {
+                            out[0] = "error";
+                        } finally {
+                            done.countDown();
+                        }
+                    }
+                });
+                try {
+                    if (!done.await(2, java.util.concurrent.TimeUnit.SECONDS)) return "checking";
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return "error";
+                }
+                return out[0];
+            } catch (Throwable e) {
+                return "error";
+            }
+        }
+
+        /**
+         * (2.0.0, item 33) AR measuring started by the person (setup: what to measure, the units, the texts; JSON): the camera permission
+         * is asked first if it was not given (only here), then the AR screen opens; what it measured comes back as an "armeasure" event.
+         */
+        @JavascriptInterface
+        public void arStart(final String setup) {
+            if (setup == null || setup.length() > 20000) return;
+            onUi("arStart", new Runnable() {
+                @Override
+                public void run() {
+                    if (!Ar.built()) {
+                        sendEvent(Ar.error("absent"));
+                        return;
+                    }
+                    arSetup = setup;
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startAr();
+                    else requestPermissions(new String[] { Manifest.permission.CAMERA }, REQUEST_CAMERA);
+                }
+            });
+        }
+
+        /** (2.0.0, item 33) The app's page in Android's settings, where the camera permission can be given after "Don't ask again". */
+        @JavascriptInterface
+        public void arSettings() {
+            onUi("arSettings", new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+                    } catch (RuntimeException e) {
+                        // (no settings app)
                     }
                 }
             });

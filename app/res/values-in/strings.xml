@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian ("in" is the code of Indonesian in the resources of Android; 1.22.0) -->
+<resources>
+    <string name="widget_desc">Hasil terakhir, dengan tombol Hitung, Alat, dan Konversi</string>
+    <string name="widget_calc">Hitung</string>
+    <string name="widget_tools">Alat</string>
+    <string name="widget_convert">Konversi</string>
+    <string name="widget_empty">Belum ada perhitungan</string>
+    <string name="sc_new">Perhitungan baru</string>
+    <string name="sc_convert_long">Konversi satuan dan mata uang</string>
+</resources>
