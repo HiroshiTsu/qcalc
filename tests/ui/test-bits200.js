@@ -2,6 +2,9 @@
 //   BI01 5.5 & 3 =: "AND, OR, XOR and the shifts work on whole numbers" under the field, no line (until then "= 5.5 & 3" without a word);
 //        the same for 5.5 | 2, 5.5 xor 2, ~5.5 and 5.5 << 1 (the engine's own message of shift()); 5 & 3 = 1 as before
 //   BI02 the band: −13 (signed): a tap on DEC copies "-13" (a program reads it), the band shows "−13"
+//   BI03 (found by the monkey of the full suite f200d) a result in binary with its digits in groups and a power (0^x in base 2: the
+//        engine writes 0000 0000^x) is shown as the engine wrote it, under the field and in the list, with the natural display on: not
+//        drawn as the product 0000 · 0000^x (a space between digits is no multiplication)
 //   BI--  no page errors
 // Usage: node test-bits200.js <url>
 const { chromium } = require('playwright');
@@ -76,6 +79,24 @@ async function open(browser, o) {
   const copied = await H.page.evaluate(() => window.__copied);
   check('BI02', '−13: the band shows "−13", DEC copies "-13"', !!band && band.v.DEC === '−13' && copied[0] === '-13', { band, copied });
   await H.ctx.close();
+  // BI03
+  const B = await open(browser, { settings: { base: 2, math_view: true } });
+  const shown = async () => B.page.evaluate(() => {
+    const t = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : '');
+    const items = Array.from(document.querySelectorAll('#history > .h-item'));
+    return { pv: t(document.getElementById('preview')), math: !!document.querySelector('#preview .math, #history .h-res .math'), list: items.map((x) => t(x.querySelector('.h-res'))) };
+  });
+  const n0 = (await B.hist()).length;
+  await B.type('0^x'); await sleep(300);
+  await B.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1500);
+  const h3 = await B.hist(), s3 = await shown();
+  await B.type('1+1'); await sleep(300);
+  await B.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1500);
+  const s3b = await shown();
+  const r3 = (h3[h3.length - 1] || [])[1] || '', flat = (x) => x.replace(/[\s=≈]/g, '');
+  check('BI03', 'base 2, natural display: 0^x = "' + r3 + '" shown as "' + s3.pv + '" under the field and "' + (s3b.list[s3b.list.length - 2] || '') + '" in the list (not 0000 · 0000^x)',
+    h3.length === n0 + 1 && /\d \d/.test(r3) && flat(s3.pv).endsWith(flat(r3)) && !/[·⋅×]/.test(s3.pv) && s3b.list.some((x) => flat(x) === flat(r3) && !/[·⋅×]/.test(x)), { h3, s3, s3b });
+  await B.ctx.close();
   check('BI--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();
   console.log(`${passed} passed, ${failed} failed`);
