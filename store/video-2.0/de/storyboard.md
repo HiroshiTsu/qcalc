@@ -2,7 +2,7 @@
 
 Every screen is a recording of the real app (app/assets in Chromium with the real engine). Only the closing card is not the app (the app is more than 80 % of every video).
 
-## Google Play promo video (16:9, about 46 s)
+## Google Play promo video (16:9, about 45 s)
 
 | Time | Screen | Headline on screen | Narration (subtitle) |
 |---|---|---|---|
@@ -13,9 +13,9 @@ Every screen is a recording of the real app (app/assets in Chromium with the rea
 | 0:19–0:23 | The ruler and protractor on the screen (set with the size of a 1-yen coin as it is): Protractor → its second arm dragged from 60° to 135° | Lineal und Winkelmesser | Längen und Winkel am Bildschirm messen. |
 | 0:23–0:28 | Graph → 3D with sin(x) × cos(y) drawn (−π to π): turned with a finger (QCalc Pro) | 2D- und 3D-Graphen (3D-Graphen: QCalc Pro) | Graphen in 2D und 3D, mit dem Finger gedreht. |
 | 0:28–0:33 | The calculator with 60 mph to km/h, 5 ft 11 in to cm and 350 °F to °C in the history: 2 TB to GiB and 100 USD to the money of the region typed, = after each | Einheiten und Währungen / umrechnen | Einheiten und Währungen einfach eintippen. |
-| 0:33–0:38 | The calculator with integrate(x × e^x) worked out: the chip of the steps → Show all (integration by parts) | Rechenweg / Schritt für Schritt | Den Rechenweg Zeile für Zeile sehen. |
-| 0:38–0:42 | Dark mode, two lines in the history (1/3 + 1/4, √2 × √8): the menu → Language: the 10 languages of the app | 10 Sprachen, / dunkel, offline | Zehn Sprachen, und alles offline. |
-| 0:42–0:46 | The closing card: the icon, QCalc and a line of the language (not the app) | QCalc / Taschenrechner mit Verlauf als Tabelle | Rechnen, IT und CAD: QCalc. |
+| 0:33–0:37 | The calculator with integrate(x × e^x) worked out: the chip of the steps → Show all (integration by parts) | Rechenweg / Schritt für Schritt | Den Rechenweg Zeile für Zeile sehen. |
+| 0:37–0:41 | Dark mode, two lines in the history (1/3 + 1/4, √2 × √8): the menu → Language: the 10 languages of the app | 10 Sprachen, / dunkel, offline | Zehn Sprachen, und alles offline. |
+| 0:41–0:45 | The closing card: the icon, QCalc and a line of the language (not the app) | QCalc / Taschenrechner mit Verlauf als Tabelle | Rechnen, IT und CAD: QCalc. |
 
 ## YouTube video (16:9, 2:26)
 

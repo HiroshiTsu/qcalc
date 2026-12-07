@@ -27,14 +27,14 @@ Grafik 2D dan 3D, diputar dengan jari.
 Konversi satuan dan mata uang cukup dengan mengetik.
 
 8
-00:00:33,150 --> 00:00:37,730
+00:00:33,150 --> 00:00:36,730
 Lihat langkah pengerjaan, baris demi baris.
 
 9
-00:00:38,150 --> 00:00:41,730
+00:00:37,150 --> 00:00:40,730
 Sepuluh bahasa, dan bekerja offline.
 
 10
-00:00:42,150 --> 00:00:45,730
+00:00:41,150 --> 00:00:44,730
 Hitungan, TI, dan CAD: QCalc.
 

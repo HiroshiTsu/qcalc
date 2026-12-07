@@ -2,7 +2,7 @@
 
 The narration is the same as the subtitles. The voice is added on the owner's computer: Qwen3-TTS, the female voice (x-vector only), for ja, en, de, es, fr, ko, zh-TW, it and pt-BR (store/tools/TTS-QWEN3-ja.md), and the Gemini API for id (store/tools/TTS-GEMINI-ja.md).
 
-## Google Play promo video (16:9, about 46 s) — promo.srt
+## Google Play promo video (16:9, about 45 s) — promo.srt
 
 **0:00–0:06**
 - 00:00–00:05 QCalc는 기록이 스프레드시트처럼 쓰이는 계산기입니다.
@@ -25,14 +25,14 @@ The narration is the same as the subtitles. The voice is added on the owner's co
 **0:28–0:33**
 - 00:28–00:32 단위도 통화도 식으로 쓰면 환산.
 
-**0:33–0:38**
-- 00:33–00:37 풀이 과정을 한 줄씩 볼 수 있습니다.
+**0:33–0:37**
+- 00:33–00:36 풀이 과정을 한 줄씩 볼 수 있습니다.
 
-**0:38–0:42**
-- 00:38–00:41 10개 언어, 인터넷 없이 사용.
+**0:37–0:41**
+- 00:37–00:40 10개 언어, 인터넷 없이 사용.
 
-**0:42–0:46**
-- 00:42–00:45 계산도 IT도 CAD도 QCalc로.
+**0:41–0:45**
+- 00:41–00:44 계산도 IT도 CAD도 QCalc로.
 
 ## YouTube video (16:9, 2:26) — youtube.srt
 

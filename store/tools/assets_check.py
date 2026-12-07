@@ -10,6 +10,9 @@
     (270 px wide), to look at whether the headlines can still be read (needs ffmpeg);
   - with --videos <folder> (store/tools/video_render.py's out/): the promo 1920 × 1080 and 30-45 s, the
     YouTube video 1920 × 1080 and 2-3 min, the shorts 1080 × 1920 and 15-30 s (needs ffprobe).
+(2.0) The default is the set of 2.0: store/screenshots/<lang>/ with the 8 phone pictures only (what was sent with 2.0.0:
+no landscape or tablet pictures); QCALC_SHOTS=1.15 (or another version) checks store/screenshots-<version>/ as before.
+The thumbnails of store/video/ and of the folder of the video plan (store/video-2.0/) are checked.
 Usage: python3 store/tools/assets_check.py [--sheets DIR] [--videos DIR]   (Python standard library only)
 """
 import os
@@ -19,8 +22,9 @@ import subprocess
 import sys
 
 STORE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VER = os.environ.get('QCALC_SHOTS', '1.15')
-SHOTS = os.path.join(STORE, 'screenshots-' + VER)
+VER = os.environ.get('QCALC_SHOTS', '2.0')
+# ((2.0) the pictures of 2.0 are in store/screenshots/<lang>/, without a version in the name of the folder)
+SHOTS = os.path.join(STORE, 'screenshots' if VER == '2.0' else 'screenshots-' + VER)
 
 
 def png_info(path):
@@ -42,6 +46,8 @@ def main():
     videos = args[args.index('--videos') + 1] if '--videos' in args else None
     problems, n = [], 0
     want = {'phone': (1080, 1920, 8), 'landscape': (1920, 1080, 1), 'tablet7': (1200, 1920, 5), 'tablet10': (1600, 2560, 5)}
+    if VER == '2.0':  # (2.0.0 was sent with the 8 phone pictures of each set only)
+        want = {'phone': (1080, 1920, 8)}
     for s in sorted(os.listdir(SHOTS)):
         d = os.path.join(SHOTS, s)
         if not os.path.isdir(d):
@@ -74,16 +80,28 @@ def main():
             if not i or (i['w'], i['h']) != (1024, 500) or i['alpha'] or i['size'] > 15 * 1024 * 1024:
                 problems.append('%s: %s' % (f, i))
             print('%s %d × %d %d KB' % (f, i['w'], i['h'], i['size'] // 1024))
-    vdir = os.path.join(STORE, 'video')
-    if os.path.isdir(vdir):
+    # (the thumbnails of store/video/ and (2.0) of the plan's own folder, store/video-2.0/)
+    vnames = ['video']
+    try:
+        import json
+        with open(os.path.join(STORE, 'tools', 'video-plan.json'), encoding='utf-8') as f:
+            out = json.load(f).get('out')
+        if out and out not in vnames:
+            vnames.append(out)
+    except (OSError, ValueError):
+        pass
+    for vname in vnames:
+        vdir = os.path.join(STORE, vname)
+        if not os.path.isdir(vdir):
+            continue
         for l in sorted(os.listdir(vdir)):
             p = os.path.join(vdir, l, 'thumbnail.png')
             if os.path.exists(p):
                 i = png_info(p)
                 n += 1
-                if (i['w'], i['h']) != (1280, 720) or i['size'] > 2 * 1024 * 1024:
-                    problems.append('video/%s/thumbnail.png: %s' % (l, i))
-                print('video/%s/thumbnail.png %d × %d %d KB' % (l, i['w'], i['h'], i['size'] // 1024))
+                if (i['w'], i['h']) != (1280, 720) or i['size'] > 2 * 1024 * 1024 or i['alpha']:
+                    problems.append('%s/%s/thumbnail.png: %s' % (vname, l, i))
+                print('%s/%s/thumbnail.png %d × %d %d KB' % (vname, l, i['w'], i['h'], i['size'] // 1024))
     if sheets:
         os.makedirs(sheets, exist_ok=True)
         for s in sorted(os.listdir(SHOTS)):

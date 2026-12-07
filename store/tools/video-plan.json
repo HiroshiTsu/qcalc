@@ -1,5 +1,5 @@
 {
- "_note": "The videos of 2.0 (the review of 12-08 06:22, as 1.16 with the long YouTube video again): for each of 10 languages the Google Play promo (16:9, 46 s), the YouTube video (16:9, 2:26, with chapters) and three shorts (9:16, 20 s), in the order and the words of the 8 phone pictures of 2.0 (store/screenshots/<lang>/): the history as a spreadsheet, the IT tools, CAD, the ruler and protractor, the 2D and 3D graphs, units and currencies, the steps of the working, the 10 languages. No AR (the camera is not in the browser). Each video shows the calculator and the word \"calculator\" in its first 3 seconds. Each segment: the scene of the app recorded for it (store/tools/video.js; \"end\" is the closing card), its length in seconds, the headline, the label of a QCalc Pro feature and the narration, which is also the subtitle (one cue per line). Only the screens and answers of the app of feature/2.0.0. No rank, price or promotion words on the screen or in the subtitles (no \"no ads\" either: listing_check.py). The narration: Qwen3-TTS (the female voice, x-vector only) for 9 languages, the Gemini API for id (Qwen3-TTS does not read Indonesian; the owner's choice of 12-08 06:35).",
+ "_note": "The videos of 2.0 (the review of 12-08 06:22, as 1.16 with the long YouTube video again): for each of 10 languages the Google Play promo (16:9, 45 s: within the 30-45 s of assets_check.py), the YouTube video (16:9, 2:26, with chapters) and three shorts (9:16, 20 s), in the order and the words of the 8 phone pictures of 2.0 (store/screenshots/<lang>/): the history as a spreadsheet, the IT tools, CAD, the ruler and protractor, the 2D and 3D graphs, units and currencies, the steps of the working, the 10 languages. No AR (the camera is not in the browser). Each video shows the calculator and the word \"calculator\" in its first 3 seconds. Each segment: the scene of the app recorded for it (store/tools/video.js; \"end\" is the closing card), its length in seconds, the headline, the label of a QCalc Pro feature and the narration, which is also the subtitle (one cue per line). Only the screens and answers of the app of feature/2.0.0. No rank, price or promotion words on the screen or in the subtitles (no \"no ads\" either: listing_check.py). The narration: Qwen3-TTS (the female voice, x-vector only) for 9 languages, the Gemini API for id (Qwen3-TTS does not read Indonesian; the owner's choice of 12-08 06:35).",
  "version": "2.0",
  "out": "video-2.0",
  "thumb": {
@@ -174,7 +174,7 @@
     },
     {
      "scene": "stepsp",
-     "dur": 5,
+     "dur": 4,
      "title": [
       "途中式で",
       "解き方がわかる"
@@ -559,7 +559,7 @@
     },
     {
      "scene": "stepsp",
-     "dur": 5,
+     "dur": 4,
      "title": [
       "See the working,",
       "step by step"
@@ -944,7 +944,7 @@
     },
     {
      "scene": "stepsp",
-     "dur": 5,
+     "dur": 4,
      "title": [
       "Rechenweg",
       "Schritt für Schritt"
@@ -1329,7 +1329,7 @@
     },
     {
      "scene": "stepsp",
-     "dur": 5,
+     "dur": 4,
      "title": [
       "El desarrollo,",
       "paso a paso"
@@ -1715,7 +1715,7 @@
     },
     {
      "scene": "stepsp",
-     "dur": 5,
+     "dur": 4,
      "title": [
       "Le calcul",
       "étape par étape"
@@ -2100,7 +2100,7 @@
     },
     {
      "scene": "stepsp",
-     "dur": 5,
+     "dur": 4,
      "title": [
       "풀이 과정을",
       "한 줄씩"
@@ -2484,7 +2484,7 @@
     },
     {
      "scene": "stepsp",
-     "dur": 5,
+     "dur": 4,
      "title": [
       "一步一步",
       "看懂解法"
@@ -2869,7 +2869,7 @@
     },
     {
      "scene": "stepsp",
-     "dur": 5,
+     "dur": 4,
      "title": [
       "Il procedimento,",
       "passo per passo"
@@ -3255,7 +3255,7 @@
     },
     {
      "scene": "stepsp",
-     "dur": 5,
+     "dur": 4,
      "title": [
       "A resolução,",
       "passo a passo"
@@ -3641,7 +3641,7 @@
     },
     {
      "scene": "stepsp",
-     "dur": 5,
+     "dur": 4,
      "title": [
       "Langkah pengerjaan",
       "satu per satu"

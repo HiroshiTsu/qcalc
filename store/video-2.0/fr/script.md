@@ -2,7 +2,7 @@
 
 The narration is the same as the subtitles. The voice is added on the owner's computer: Qwen3-TTS, the female voice (x-vector only), for ja, en, de, es, fr, ko, zh-TW, it and pt-BR (store/tools/TTS-QWEN3-ja.md), and the Gemini API for id (store/tools/TTS-GEMINI-ja.md).
 
-## Google Play promo video (16:9, about 46 s) — promo.srt
+## Google Play promo video (16:9, about 45 s) — promo.srt
 
 **0:00–0:06**
 - 00:00–00:05 QCalc : une calculatrice dont l’historique fonctionne comme un tableur.
@@ -25,14 +25,14 @@ The narration is the same as the subtitles. The voice is added on the owner's co
 **0:28–0:33**
 - 00:28–00:32 Convertissez unités et devises en les tapant.
 
-**0:33–0:38**
-- 00:33–00:37 Suivez le calcul, ligne par ligne.
+**0:33–0:37**
+- 00:33–00:36 Suivez le calcul, ligne par ligne.
 
-**0:38–0:42**
-- 00:38–00:41 Dix langues, et tout fonctionne hors ligne.
+**0:37–0:41**
+- 00:37–00:40 Dix langues, et tout fonctionne hors ligne.
 
-**0:42–0:46**
-- 00:42–00:45 Calcul, informatique et CAO : QCalc.
+**0:41–0:45**
+- 00:41–00:44 Calcul, informatique et CAO : QCalc.
 
 ## YouTube video (16:9, 2:26) — youtube.srt
 

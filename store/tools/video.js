@@ -77,6 +77,16 @@ async function openTool(page, k) {
   await tap(page, page.locator('.panel.open .tool-row[data-tool="' + k + '"]').first()); await sleep(1800);
 }
 const chip = (page, n) => page.locator('.panel.open .panel-body .area-chip').nth(n);
+// ((2.0) the coin of the ruler: the app's list has coins of Japan, the US and the euro, the 1-yen coin first; the videos of English
+// choose the US quarter and those of the euro languages the 1 euro coin (the others keep the first of the list, as the app opens)
+const RULER_COIN = { en: 'usd25c', de: 'eur1', es: 'eur1', fr: 'eur1', it: 'eur1' };
+async function rulerCoin(page, lang, shown) {
+  const k = RULER_COIN[lang];
+  if (!k) return;
+  const sel = page.locator('.panel.open .it-ruler select').first();
+  if (shown) { await ring(page, sel); await sleep(400); }
+  await sel.selectOption(k); await sleep(shown ? 900 : 300);
+}
 async function smoothScroll(page, sel, off, ms) {
   await page.evaluate(async ([sel, off, ms]) => {
     const b = Array.from(document.querySelectorAll('.panel.open .panel-body')).pop();
@@ -604,12 +614,12 @@ const SCENES20 = {
   // the ruler and protractor on the screen: set once with a coin (the size of the coin as it is), the ruler, then the protractor
   // and its arm dragged
   rulerp: {
-    prep: async (page) => { await Q.tool(page, 'ruler'); await page.evaluate(() => { const b = document.querySelector('.panel.open .it-ruler button.btn'); if (b) b.click(); }); await sleep(1200); },
+    prep: async (page, lang) => { await Q.tool(page, 'ruler'); await rulerCoin(page, lang, false); await page.evaluate(() => { const b = document.querySelector('.panel.open .it-ruler button.btn'); if (b) b.click(); }); await sleep(1200); },
     run: async (page) => { await sleep(300); await tap(page, page.locator('.panel.open .seg.mini > *').nth(1)); await sleep(900); await protractorArm(page); await sleep(1300); }
   },
   ruler: {
     prep: async () => {},
-    run: async (page) => { await sleep(300); await openTool(page, 'ruler'); await sleep(900); await tap(page, page.locator('.panel.open .it-ruler button.btn').first()); await sleep(2000); await tap(page, page.locator('.panel.open .seg.mini > *').nth(1)); await sleep(1000); await protractorArm(page); await sleep(1800); }
+    run: async (page, lang) => { await sleep(300); await openTool(page, 'ruler'); await sleep(900); await rulerCoin(page, lang, true); await tap(page, page.locator('.panel.open .it-ruler button.btn').first()); await sleep(2000); await tap(page, page.locator('.panel.open .seg.mini > *').nth(1)); await sleep(1000); await protractorArm(page); await sleep(1800); }
   },
   // the 2D graph of √x from 0 to 2 and the area under it ((4/3)√2)
   graph2d: {

@@ -2,7 +2,7 @@
 
 Every screen is a recording of the real app (app/assets in Chromium with the real engine). Only the closing card is not the app (the app is more than 80 % of every video).
 
-## Google Play promo video (16:9, about 46 s)
+## Google Play promo video (16:9, about 45 s)
 
 | Time | Screen | Headline on screen | Narration (subtitle) |
 |---|---|---|---|
@@ -13,9 +13,9 @@ Every screen is a recording of the real app (app/assets in Chromium with the rea
 | 0:19–0:23 | The ruler and protractor on the screen (set with the size of a 1-yen coin as it is): Protractor → its second arm dragged from 60° to 135° | Règle et rapporteur / à l’écran | Mesurez longueurs et angles à l’écran. |
 | 0:23–0:28 | Graph → 3D with sin(x) × cos(y) drawn (−π to π): turned with a finger (QCalc Pro) | Graphiques 2D et 3D (Graphiques 3D : QCalc Pro) | Des graphiques 2D et 3D, tournés du doigt. |
 | 0:28–0:33 | The calculator with 60 mph to km/h, 5 ft 11 in to cm and 350 °F to °C in the history: 2 TB to GiB and 100 USD to the money of the region typed, = after each | Convertissez unités / et devises | Convertissez unités et devises en les tapant. |
-| 0:33–0:38 | The calculator with integrate(x × e^x) worked out: the chip of the steps → Show all (integration by parts) | Le calcul / étape par étape | Suivez le calcul, ligne par ligne. |
-| 0:38–0:42 | Dark mode, two lines in the history (1/3 + 1/4, √2 × √8): the menu → Language: the 10 languages of the app | 10 langues, mode sombre, / hors ligne | Dix langues, et tout fonctionne hors ligne. |
-| 0:42–0:46 | The closing card: the icon, QCalc and a line of the language (not the app) | QCalc / La calculatrice à l’historique tableur | Calcul, informatique et CAO : QCalc. |
+| 0:33–0:37 | The calculator with integrate(x × e^x) worked out: the chip of the steps → Show all (integration by parts) | Le calcul / étape par étape | Suivez le calcul, ligne par ligne. |
+| 0:37–0:41 | Dark mode, two lines in the history (1/3 + 1/4, √2 × √8): the menu → Language: the 10 languages of the app | 10 langues, mode sombre, / hors ligne | Dix langues, et tout fonctionne hors ligne. |
+| 0:41–0:45 | The closing card: the icon, QCalc and a line of the language (not the app) | QCalc / La calculatrice à l’historique tableur | Calcul, informatique et CAO : QCalc. |
 
 ## YouTube video (16:9, 2:26)
 

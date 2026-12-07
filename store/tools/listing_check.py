@@ -179,6 +179,7 @@ def main():
     # the subtitles of the videos of 1.12-1.15 (store/video/) and of 1.16 (store/video-1.16/)
     # ((2.0) and of the plan's own folder, store/video-2.0/)
     vdirs = ['video', 'video-1.16'] + ([VP.get('out')] if os.path.exists(vplan) and VP.get('out') not in (None, 'video', 'video-1.16') else [])
+    nsrt = {}
     for vroot in [os.path.join(STORE, d) for d in vdirs]:
         if not os.path.isdir(vroot):
             continue
@@ -191,11 +192,14 @@ def main():
                     txt = open(os.path.join(d, fn), encoding='utf-8').read()
                     lines = [l for l in txt.splitlines() if l.strip() and not re.match(r'^\d+$|^\d\d:\d\d', l)]
                     check_text('%s %s %s' % (os.path.basename(vroot), lang, fn), lang, '\n'.join(lines), True, problems)
+                    nsrt[os.path.basename(vroot)] = nsrt.get(os.path.basename(vroot), 0) + 1
     print('%-7s %5s %5s %5s %6s' % ('locale', 'name', 'short', 'full', 'first'))
     for r in rows:
         print('%-7s %5d %5d %5d %6d' % r)
     for p in problems:
         print('PROBLEM ' + p)
+    # ((2.0) how many subtitle files were read, in each folder)
+    print('subtitles: ' + (', '.join('%s %d files' % (k, v) for k, v in sorted(nsrt.items())) or 'none'))
     print('%d listings, %d problems' % (len(rows), len(problems)))
     return 1 if problems else 0
 

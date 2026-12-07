@@ -2,7 +2,7 @@
 
 Every screen is a recording of the real app (app/assets in Chromium with the real engine). Only the closing card is not the app (the app is more than 80 % of every video).
 
-## Google Play promo video (16:9, about 46 s)
+## Google Play promo video (16:9, about 45 s)
 
 | Time | Screen | Headline on screen | Narration (subtitle) |
 |---|---|---|---|
@@ -13,9 +13,9 @@ Every screen is a recording of the real app (app/assets in Chromium with the rea
 | 0:19–0:23 | The ruler and protractor on the screen (set with the size of a 1-yen coin as it is): Protractor → its second arm dragged from 60° to 135° | 螢幕上的尺與量角器 | 用螢幕上的尺與量角器量長度和角度。 |
 | 0:23–0:28 | Graph → 3D with sin(x) × cos(y) drawn (−π to π): turned with a finger (QCalc Pro) | 2D 與 3D 圖形 (3D 圖形：QCalc Pro) | 2D 與 3D 圖形，3D 用手指轉。 |
 | 0:28–0:33 | The calculator with 60 mph to km/h, 5 ft 11 in to cm and 350 °F to °C in the history: 2 TB to GiB and 100 USD to the money of the region typed, = after each | 單位與貨幣 / 直接換算 | 單位、貨幣寫成算式就能換算。 |
-| 0:33–0:38 | The calculator with integrate(x × e^x) worked out: the chip of the steps → Show all (integration by parts) | 一步一步 / 看懂解法 | 一行一行看懂解法。 |
-| 0:38–0:42 | Dark mode, two lines in the history (1/3 + 1/4, √2 × √8): the menu → Language: the 10 languages of the app | 10 種語言、深色模式、 / 離線 | 10 種語言，不需網路。 |
-| 0:42–0:46 | The closing card: the icon, QCalc and a line of the language (not the app) | QCalc / 歷史紀錄就像試算表的計算機 | 計算、IT、CAD，都用 QCalc。 |
+| 0:33–0:37 | The calculator with integrate(x × e^x) worked out: the chip of the steps → Show all (integration by parts) | 一步一步 / 看懂解法 | 一行一行看懂解法。 |
+| 0:37–0:41 | Dark mode, two lines in the history (1/3 + 1/4, √2 × √8): the menu → Language: the 10 languages of the app | 10 種語言、深色模式、 / 離線 | 10 種語言，不需網路。 |
+| 0:41–0:45 | The closing card: the icon, QCalc and a line of the language (not the app) | QCalc / 歷史紀錄就像試算表的計算機 | 計算、IT、CAD，都用 QCalc。 |
 
 ## YouTube video (16:9, 2:26)
 

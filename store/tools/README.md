@@ -71,7 +71,7 @@ are in `captions.json` and `video-plan.json`.
 ## The videos of 2.0 (branch `store/video-2.0`, 12-08)
 
 The plan (`video-plan.json`, `"out": "video-2.0"`) has ten languages (ja, en, de, es, fr, ko, zh-TW, it, pt-BR, id) and,
-for each, the promo (16:9, about 46 s), the YouTube video (16:9, 2:26, eight chapters) and three shorts (9:16, 20 s each:
+for each, the promo (16:9, 45 s), the YouTube video (16:9, 2:26, eight chapters) and three shorts (9:16, 20 s each:
 `short-1-history`, `short-2-it`, `short-3-cad`), in the order and words of the eight phone pictures of 2.0 (the history
 as a spreadsheet → the IT tools → CAD → ruler and protractor → 2D and 3D graphs → units and currencies → working steps
 → ten languages). The first segment shows the calculation and the word "calculator"; the Pro features carry the label
