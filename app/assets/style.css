@@ -3004,6 +3004,9 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-rr .rr-n { fill: var(--muted); font: 11px sans-serif; }
 .it-rr .rr-gn { fill: var(--muted); font: 10px sans-serif; }
 .it-rr .rr-grp { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+/* (2.0.0, 25) look-around and atomic groups: a dotted frame; the note when the RegExp of the page was stopped */
+.it-rr .rr-grp.rr-look { stroke-dasharray: 1 3; }
+.it-rxstop { color: var(--danger); }
 .it-rr .rr-end { fill: var(--text); }
 .it-rr .rr-box.rr-p0 { fill: rgba(30, 136, 229, .16); stroke: #1e88e5; } .rr-s.rr-p0, .rr-chip.rr-p0 { background: rgba(30, 136, 229, .2); box-shadow: inset 0 -2px 0 #1e88e5; }
 .it-rr .rr-box.rr-p1 { fill: rgba(245, 124, 0, .16); stroke: #f57c00; } .rr-s.rr-p1, .rr-chip.rr-p1 { background: rgba(245, 124, 0, .2); box-shadow: inset 0 -2px 0 #f57c00; }

@@ -685,9 +685,12 @@
   // The tree: { op: 'v', v }, { op: 'k', v: 0|1 }, { op: 'not', a }, { op: 'and'|'or'|'xor'|'nand'|'nor'|'imp'|'iff', a, b }.
   // Signs understood: ¬ ~ ! NOT, a line over (p̄, p'), ∧ ・ · & && AND (and letters side by side when every name is one letter: AB),
   // ∨ ＋ + | || OR, ⊕ XOR, ↑ NAND, ↓ NOR, → ⇒ -> =>, ↔ ⇔ ≡ <-> <=>, 0 1. Order: ¬, then ∧ ↑, then ⊕, then ∨ ↓, then →, then ↔.
-  const LOG_MAXV = 6;
+  // ((2.0.0, the review of 12-07 16:10, 26) also ⊼ NAND, ⊽ NOR, ⊻ ≢ XOR, ⊤ 1, ⊥ 0; ← ⇐ (p ← q is q → p), ↛ (p ↛ q is ¬(p → q)) and ↚
+  // (p ↚ q is ¬(q → p)), on the level of →, read so and said; up to 8 variables (the Karnaugh map as before))
+  const LOG_MAXV = 8;
   const LOP = { '∧': 'and', '・': 'and', '·': 'and', '&': 'and', '&&': 'and', '∨': 'or', '＋': 'or', '+': 'or', '|': 'or', '||': 'or', '⊕': 'xor', '↑': 'nand', '↓': 'nor',
-    '→': 'imp', '⇒': 'imp', '->': 'imp', '=>': 'imp', '↔': 'iff', '⇔': 'iff', '≡': 'iff', '<->': 'iff', '<=>': 'iff' };
+    '→': 'imp', '⇒': 'imp', '->': 'imp', '=>': 'imp', '↔': 'iff', '⇔': 'iff', '≡': 'iff', '<->': 'iff', '<=>': 'iff',
+    '⊼': 'nand', '⊽': 'nor', '⊻': 'xor', '≢': 'xor', '←': 'cimp', '⇐': 'cimp', '↛': 'nimp', '↚': 'ncimp' };
   const LWORD = { and: 'and', or: 'or', xor: 'xor', nand: 'nand', nor: 'nor', imp: 'imp', iff: 'iff', xnor: 'iff' };
   function logTokens(src) {
     const out = [];
@@ -701,6 +704,7 @@
       if (sym) { out.push({ t: 'op', v: LOP[sym] }); i += sym.length; continue; }
       if (LOP[c]) { out.push({ t: 'op', v: LOP[c] }); i++; continue; }
       if (c === '¬' || c === '~' || c === '!' || c === '￢') { out.push({ t: 'not' }); i++; continue; }
+      if (c === '⊤' || c === '⊥') { out.push({ t: 'k', v: c === '⊤' ? 1 : 0 }); i++; continue; }
       if (c === '̄' || c === '̅' || c === "'" || c === '’' || c === '¯') { out.push({ t: 'bar' }); i++; continue; }
       if (c === '(' || c === ')') { out.push({ t: c }); i++; continue; }
       const w = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(s.slice(i));
@@ -766,14 +770,35 @@
       if (t.t === 'bits') { i++; return { op: 'bits', v: t.v }; }
       throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', t.v || t.t);
     };
-    const and = bin(['and', 'nand'], unary), xor = bin(['xor'], and), or = bin(['or', 'nor'], xor), imp = bin(['imp'], or, true), iff = bin(['iff'], imp);
-    const tree = iff();
+    const and = bin(['and', 'nand'], unary), xor = bin(['xor'], and), or = bin(['or', 'nor'], xor), imp = bin(['imp', 'cimp', 'nimp', 'ncimp'], or, true), iff = bin(['iff'], imp);
+    let tree = iff();
     if (i < tk.length) throw SetErr('Not understood from here: {0}', 'ここから読めません：{0}', tk[i].v || tk[i].t);
-    Object.defineProperty(tree, 'reads', { value: reads.filter((r) => r.op !== 'imp' || reads.indexOf(r.b) < 0), enumerable: false });
+    // ((26) ← ↛ ↚ written with → and ¬, and said)
+    const sugar = [], done = new Map();
+    const de = (n) => {
+      if (!n || typeof n !== 'object') return n;
+      if (done.has(n)) return done.get(n);
+      if (n.a) n.a = de(n.a);
+      if (n.b) n.b = de(n.b);
+      if (n.op !== 'cimp' && n.op !== 'nimp' && n.op !== 'ncimp') { done.set(n, n); return n; }
+      const src = logShow(n.a, 'imp', 'l') + { cimp: ' ← ', nimp: ' ↛ ', ncimp: ' ↚ ' }[n.op] + logShow(n.b, 'imp', 'r');
+      const r = n.op === 'cimp' ? { op: 'imp', a: n.b, b: n.a } : { op: 'not', a: n.op === 'nimp' ? { op: 'imp', a: n.a, b: n.b } : { op: 'imp', a: n.b, b: n.a } };
+      if (n.paren) Object.defineProperty(r, 'paren', { value: true, enumerable: false });
+      sugar.push({ src, r });
+      done.set(n, r);
+      return r;
+    };
+    const r0 = reads.filter((r) => (r.op !== 'imp' && r.op !== 'cimp' && r.op !== 'nimp' && r.op !== 'ncimp') || reads.indexOf(r.b) < 0);
+    tree = de(tree);
+    Object.defineProperty(tree, 'reads', { value: r0.map((r) => de(r)), enumerable: false });
+    Object.defineProperty(tree, 'sugar', { value: sugar, enumerable: false });
     return tree;
   }
   // the line that says how a chain was read (under the answer)
-  const readsNote = (tree) => (tree && tree.reads && tree.reads.length ? el('div', { class: 'it-note it-read', role: 'note', text: tree.reads.slice(0, 3).map((r) => TF('Read as {0}: brackets make it sure.', '{0} と読みました。かっこを付けると確実です。', logShow(r))).join(' ') }) : null);
+  const readsNote = (tree) => {
+    const ls = tree ? (tree.sugar || []).slice(0, 3).map((s) => TF('Read {0} as {1}.', '{0} を {1} と読みました。', s.src, logShow(s.r))).concat((tree.reads || []).slice(0, 3).map((r) => TF('Read as {0}: brackets make it sure.', '{0} と読みました。かっこを付けると確実です。', logShow(r)))) : [];
+    return ls.length ? el('div', { class: 'it-note it-read', role: 'note', text: ls.join(' ') }) : null;
+  };
   function logVars(n, out) { out = out || []; if (!n) return out; if (n.op === 'v' && out.indexOf(n.v) < 0) out.push(n.v); logVars(n.a, out); logVars(n.b, out); return out; }
   const sortVars = (vs) => vs.slice().sort((x, y) => (x.toLowerCase() < y.toLowerCase() ? -1 : x.toLowerCase() > y.toLowerCase() ? 1 : x < y ? -1 : 1));
   // the value in a row: env maps a name to 0 or 1
@@ -927,8 +952,8 @@
       const [rArg, inArg] = field(T('Argument (premises ⊢ conclusion)', '推論（前提 ⊢ 結論）'), sv.arg !== undefined ? sv.arg : '', { ph: 'p → q, ¬q ⊢ ¬p' });
       const msg = msgEl();
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      const hint = el('div', { class: 'form-hint', text: T('Signs: ¬ ~ NOT, ∧ ・ & AND (AB when the names are single letters), ∨ ＋ | OR, ⊕ XOR, ↑ NAND, ↓ NOR, → ->, ↔ <->. Order: ¬, ∧ ↑, ⊕, ∨ ↓, →, ↔. Up to 6 variables. Bit strings (1011 ∧ 0110) are worked out bit by bit.',
-        '記号：¬ ~ NOT、∧ ・ & AND（変数が 1 文字なら AB でも）、∨ ＋ | OR、⊕ XOR、↑ NAND、↓ NOR、→ ->、↔ <->。計算の順は ¬、∧ ↑、⊕、∨ ↓、→、↔。変数は 6 個まで。ビット列（1011 ∧ 0110）はビットごとに計算します。') });
+      const hint = el('div', { class: 'form-hint', text: T('Signs: ¬ ~ NOT, ∧ ・ & AND (AB when the names are single letters), ∨ ＋ | OR, ⊕ ⊻ ≢ XOR, ↑ ⊼ NAND, ↓ ⊽ NOR, → ->, ← (p ← q is q → p), ↛ ↚, ↔ <->, ⊤ ⊥ (1 and 0). Order: ¬, ∧ ↑, ⊕, ∨ ↓, → ←, ↔. Up to 8 variables. Bit strings (1011 ∧ 0110) are worked out bit by bit.',
+        '記号：¬ ~ NOT、∧ ・ & AND（変数が 1 文字なら AB でも）、∨ ＋ | OR、⊕ ⊻ ≢ XOR、↑ ⊼ NAND、↓ ⊽ NOR、→ ->、←（p ← q は q → p）、↛ ↚、↔ <->、⊤ ⊥（1 と 0）。計算の順は ¬、∧ ↑、⊕、∨ ↓、→ ←、↔。変数は 8 個まで。ビット列（1011 ∧ 0110）はビットごとに計算します。') });
       const v01 = (x) => String(x);
       const run = A.debounce(() => {
         keep('logic', { ex: inEx.value, arg: inArg.value });
@@ -1232,8 +1257,8 @@
       const signs = signRow(inEx, [['¬', 'NOT'], ['∧', 'AND'], ['∨', 'OR'], ['⊕', 'XOR'], ['( )', T('parentheses', 'かっこ')], ['Σm(', T('minterms', '最小項')], ['d(', T("don't-cares", 'ドントケア')], ['ΠM(', T('maxterms', '最大項')]]);
       const msg = msgEl();
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      const hint = el('div', { class: 'form-hint', text: T('The smallest sum of products by Quine–McCluskey and an exact search over the prime implicants (the fewest terms, then the fewest letters); the product of sums from the 0s. Each step and the answer are checked on every row of the truth table. Up to 6 variables; the map for 2 to 4.',
-        'クワイン・マクラスキー法と主項の全探索で、最小の積和形（項がいちばん少なく、次に文字が少ない形）を求めます。和積形は 0 の行から。途中の行と答えは真理値表のすべての行で確かめます。変数は 6 個まで、カルノー図は 2〜4 個。') });
+      const hint = el('div', { class: 'form-hint', text: T('The smallest sum of products by Quine–McCluskey and an exact search over the prime implicants (the fewest terms, then the fewest letters); the product of sums from the 0s. Each step and the answer are checked on every row of the truth table. Up to 8 variables; the map for 2 to 4.',
+        'クワイン・マクラスキー法と主項の全探索で、最小の積和形（項がいちばん少なく、次に文字が少ない形）を求めます。和積形は 0 の行から。途中の行と答えは真理値表のすべての行で確かめます。変数は 8 個まで、カルノー図は 2〜4 個。') });
       const run = A.debounce(() => {
         keep('simplify', { ex: inEx.value, vars: inV.value });
         msg.textContent = ''; out.textContent = '';
@@ -1245,7 +1270,7 @@
             vars = inV.value.split(/[,、\s]+/).map((x) => x.trim()).filter(Boolean);
             const top = Math.max(0, ...mt.list, ...mt.dcs);
             const need = Math.max(2, Math.ceil(Math.log2(top + 1)));
-            if (vars.length < need) vars = ['A', 'B', 'C', 'D', 'E', 'F'].slice(0, Math.max(need, vars.length));
+            if (vars.length < need) vars = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].slice(0, Math.max(need, vars.length));
             n = vars.length;
             if (n > LOG_MAXV) throw SetErr('Up to {0} variables (this has {1})', '変数は {0} 個までです（この式は {1} 個）', LOG_MAXV, n);
             if (mt.list.concat(mt.dcs).some((x) => x >= 1 << n)) throw SetErr('A number is too large for {0} variables', '{0} 変数には大きすぎる番号があります', n);
@@ -1253,7 +1278,8 @@
             ones = mt.kind === 'm' ? mt.list.filter((x) => dcs.indexOf(x) < 0) : Array.from({ length: 1 << n }, (x, i) => i).filter((x) => mt.list.indexOf(x) < 0 && dcs.indexOf(x) < 0);
           } else {
             tree = logParse(inEx.value);
-            if (tree.reads && tree.reads.length) out.append(readsNote(tree));
+            const rn = readsNote(tree);
+            if (rn) out.append(rn);
             if (logBits(tree)) throw SetErr('Bit strings are worked out in “Logic and truth tables”', 'ビット列は「論理と真理値表」で計算できます');
             const tb = logTable(tree);
             vars = tb.vars; n = vars.length; ones = tb.ones;
@@ -1291,11 +1317,14 @@
         const qrows = [];
         Q.rounds.forEach((r, k) => r.forEach((t) => qrows.push([String(k + 1), impText(t, n), t.from.join(', '), Q.primes.some((q) => q.b === t.b && q.m === t.m) ? '✱' : ''])));
         const chartHead = [T('Prime implicant', '主項')].concat(ones.map(String));
-        const chart = Q.primes.map((pr) => ({ cls: Q.ess.indexOf(pr) >= 0 ? 'on' : '', cells: [logShow(impTree(pr, vars, n))].concat(ones.map((x) => (Q.covers(pr, x) ? (Q.primes.filter((q) => Q.covers(q, x)).length === 1 ? '◎' : '○') : ''))) }));
+        const chart = () => Q.primes.map((pr) => ({ cls: Q.ess.indexOf(pr) >= 0 ? 'on' : '', cells: [logShow(impTree(pr, vars, n))].concat(ones.map((x) => (Q.covers(pr, x) ? (Q.primes.filter((q) => Q.covers(q, x)).length === 1 ? '◎' : '○') : ''))) }));
+        // ((2.0.0, 26) with 7 or 8 variables the tables are cut, and said)
+        const QROWS = 400, bigChart = ones.length > 64 || Q.primes.length > 200;
         out.append(fold(T('Quine–McCluskey: joining and the prime implicant chart', 'クワイン・マクラスキー法：結合と主項表'), false,
-          table([T('Round', '回'), T('Implicant', '項'), T('Minterms', '最小項'), T('Prime', '主項')], qrows),
+          table([T('Round', '回'), T('Implicant', '項'), T('Minterms', '最小項'), T('Prime', '主項')], qrows.slice(0, QROWS)),
+          qrows.length > QROWS ? el('div', { class: 'it-note', text: TF('The first {0} of {1} rows.', '{1} 行のうち最初の {0} 行です。', QROWS, qrows.length) }) : null,
           el('div', { class: 'it-note', text: T('✱: not joined any more, so a prime implicant. In the chart: ◎ the only prime for that 1 (an essential prime, marked), ○ another prime that covers it.', '✱：これ以上結合できないので主項。主項表の ◎ はその 1 を含む主項が 1 つだけ（必須主項、色付き）、○ はほかに含む主項があるところ。') }),
-          table(chartHead, chart)));
+          bigChart ? el('div', { class: 'it-note', text: TF('The chart is shown for up to {0} 1s and {1} prime implicants (this has {2} and {3}).', '主項表は 1 が {0} 個、主項が {1} 個までのときに出します（この式は {2} 個と {3} 個）。', 64, 200, ones.length, Q.primes.length) }) : table(chartHead, chart())));
         out.append(fold(T('As code (C, Java, JavaScript, Python, Verilog)', 'コードで書く（C・Java・JavaScript・Python・Verilog）'), false, codeBlock(logCode(sop, vars))));
       }, 250);
       inEx.addEventListener('input', run); inV.addEventListener('input', run);
