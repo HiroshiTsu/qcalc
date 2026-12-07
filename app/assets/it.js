@@ -4876,10 +4876,20 @@
     const TF = tasks.map((t, i) => r6(LS[i] - ES[i])), FF = tasks.map((t, i) => r6((succ[i].length ? Math.min(...succ[i].map((w) => ES[w])) : end) - EF[i]));
     // the critical path(s): float 0, joined from a start to an end
     const crit = tasks.map((t, i) => TF[i] === 0);
-    const path = [];
-    let cur = order.find((i) => crit[i] && !tasks[i].pre.length);
-    while (cur !== undefined) { path.push(cur); const nx = succ[cur].filter((w) => crit[w] && ES[w] === EF[cur]); cur = nx[0]; }
-    return { order, ES, EF, LS, LF, TF, FF, end, crit, path, succ };
+    // ((2.0.0, the review of 12-07 16:14, 29) every critical path (up to 20; it was the first only): from a critical task no critical task
+    // ends just before, along the critical tasks that start when it ends, to the end
+    const paths = [], PATH_MAX = 20;
+    let cut = false;
+    const next = (i) => succ[i].filter((w) => crit[w] && ES[w] === EF[i]);
+    const walk = (i, acc) => {
+      if (paths.length >= PATH_MAX) { cut = true; return; }
+      acc.push(i);
+      const nx = next(i);
+      if (!nx.length) { if (EF[i] === end) paths.push(acc.slice()); } else for (const w of nx) walk(w, acc);
+      acc.pop();
+    };
+    for (const i of order) if (crit[i] && !tasks[i].pre.some((q) => crit[q] && EF[q] === ES[i])) walk(i, []);
+    return { order, ES, EF, LS, LF, TF, FF, end, crit, path: paths[0] || [], paths, cut, succ };
   }
   // the working days: day k (0, 1, …) → a date (UTC), from the first working day on or after the start
   function workDays(start, days, holidays) {
@@ -4951,15 +4961,19 @@
     const isoD = (d) => (d ? d.toISOString().slice(0, 10) : '');
     const sDay = (i) => (wd ? wd(Math.floor(R.ES[i])) : null), fDay = (i) => (wd ? wd(Math.max(Math.floor(R.ES[i]), Math.ceil(R.EF[i]) - 1)) : null);
     const endD = wd && R.end > 0 ? wd(Math.ceil(R.end) - 1) : wd ? wd(0) : null;
-    const pathT = R.path.map((i) => tasks[i].name).join(' → ');
     const three = tasks.some((t) => t.three);
-    const sigma = three ? Math.sqrt(R.path.reduce((s, i) => s + (tasks[i].three ? Math.pow((tasks[i].three[2] - tasks[i].three[0]) / 6, 2) : 0), 0)) : 0;
-    const summary = TF('{0} working days', '{0} 稼働日', f(R.end)) + (wd ? ' · ' + TF('{0} to {1}', '{0}〜{1}', dt(wd(0)), dt(endD)) : '') + ' · ' + TF('critical path: {0}', 'クリティカルパス：{0}', pathT);
+    // ((29) every critical path in the answer, each with its σ when the days are three-point estimates)
+    const sigOf = (pa) => Math.sqrt(pa.reduce((s, i) => s + (tasks[i].three ? Math.pow((tasks[i].three[2] - tasks[i].three[0]) / 6, 2) : 0), 0));
+    const pathName = (pa) => pa.map((i) => tasks[i].name).join(' → ');
+    const pathT = R.paths.map((pa) => pathName(pa) + (three && R.paths.length > 1 ? ' (σ ' + f(sigOf(pa)) + ')' : '')).join('; ') + (R.cut ? '; …' : '');
+    const sigma = three ? Math.max(0, ...R.paths.map(sigOf)) : 0;
+    const summary = TF('{0} working days', '{0} 稼働日', f(R.end)) + (wd ? ' · ' + TF('{0} to {1}', '{0}〜{1}', dt(wd(0)), dt(endD)) : '') + ' · ' + (R.paths.length > 1 ? TF('critical paths ({0}): {1}', 'クリティカルパス（{0} 本）：{1}', R.cut ? R.paths.length + '+' : R.paths.length, pathT) : TF('critical path: {0}', 'クリティカルパス：{0}', pathT));
     const head = [T('Task', '作業'), T('Days', '日数'), 'ES', 'EF', 'LS', 'LF', T('Total float', '全余裕'), T('Free float', '自由余裕')].concat(wd ? [T('Start', '開始'), T('Finish', '終了')] : []);
     const rows = tasks.map((t, i) => [t.name, f(t.dur), f(R.ES[i]), f(R.EF[i]), f(R.LS[i]), f(R.LF[i]), f(R.TF[i]), f(R.FF[i])].concat(wd ? [dt(sDay(i)), dt(fDay(i))] : []));
     const csvRows = tasks.map((t, i) => [t.name, String(Math.round(t.dur * 1e6) / 1e6), String(R.ES[i]), String(R.EF[i]), String(R.LS[i]), String(R.LF[i]), String(R.TF[i]), String(R.FF[i])].concat(wd ? [isoD(sDay(i)), isoD(fDay(i))] : []));
     out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: summary })),
-      three ? el('div', { class: 'it-note', text: TF('Three-point estimates: the expected days (a + 4m + b) / 6; the standard deviation of the critical path σ = {0} days (about 95%: {1} ± {2})', '三点見積り：期待日数 (a + 4m + b) / 6。クリティカルパスの標準偏差 σ = {0} 日（約 95%：{1} ± {2}）', f(sigma), f(R.end), f(2 * sigma)) }) : null,
+      three ? el('div', { class: 'it-note', text: R.paths.length > 1 ? TF('Three-point estimates: the expected days (a + 4m + b) / 6. The standard deviation of each critical path is in the answer; with the largest, σ = {0} days, about 95%: {1} ± {2}', '三点見積り：期待日数 (a + 4m + b) / 6。クリティカルパスごとの標準偏差は答えの行に。いちばん大きい σ = {0} 日で、約 95%：{1} ± {2}', f(sigma), f(R.end), f(2 * sigma))
+        : TF('Three-point estimates: the expected days (a + 4m + b) / 6; the standard deviation of the critical path σ = {0} days (about 95%: {1} ± {2})', '三点見積り：期待日数 (a + 4m + b) / 6。クリティカルパスの標準偏差 σ = {0} 日（約 95%：{1} ± {2}）', f(sigma), f(R.end), f(2 * sigma)) }) : null,
       !whole && wd ? el('div', { class: 'it-note', text: T('The dates count whole working days (a part of a day: that day).', '日付は稼働日の単位で数えます（1 日に満たない分もその日）。') }) : null,
       answerBar({ tool: 'pert', input: () => oneLine(tasks.map((t) => t.name + ' ' + f(t.dur) + (t.preN.length ? ' ' + t.preN.join(',') : '')).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, start: o.start ? isoD(o.start) : '', days: Array.from(o.days) }), title: 'PERT',
         table: () => ({ head: ['task', 'days', 'ES', 'EF', 'LS', 'LF', 'total float', 'free float'].concat(wd ? ['start', 'finish'] : []), rows: csvRows, title: 'PERT', name: 'pert' }) })));
