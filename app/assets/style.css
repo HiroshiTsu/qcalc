@@ -2980,7 +2980,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-thm.it-bad-t { color: var(--danger); }
 /* (2.0.0, the review of 12-06, 8) the answer column of a truth table stays in sight at the right while the table scrolls */
 .it-truth th.it-final, .it-truth td.it-final { position: sticky; right: 0; z-index: 1; background: var(--surface); box-shadow: -6px 0 6px -6px rgba(0, 0, 0, .45); border-left: 2px solid var(--accent); }
-.it-truth th.it-final { max-width: 8.5em; white-space: normal; overflow-wrap: anywhere; }
+.it-truth th.it-final { min-width: 6em; max-width: 8.5em; white-space: normal; overflow-wrap: anywhere; } /* ((2.0.0, 12-08) min-width: with overflow-wrap anywhere alone, a long formula in the head of the last column was set one character a line, as narrow as its 0 and 1 */
 .it-truth tr.on td.it-final { background: var(--accent-soft); }
 /* (2.0.0, the review of 12-06) the check of a specification: the empty cells of a table, the list of what to look at */
 .it-tbl td.it-miss { color: var(--danger); background: rgba(220, 38, 38, .12); font-weight: 600; }
