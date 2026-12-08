@@ -11,8 +11,9 @@
 //   RW04 IT: Copy as a table asks; Save as CSV asks (the file saved: fileSaved, as before)
 //   RW05 CAD (the sample plate): a distance measured (two taps) asks; in the first minute it does not, and Copy as a table after it does
 //   RW06 AR: the values of the AR screen read (a distance) ask; a tap on a value and Copy the result asks too
-//   RW07 the ruler: a point moved and let go asks; the protractor: an arm moved asks; an arrow key let go on a point asks (and three
-//        arrows move the point three steps: the point keeps the focus, 2.0.1)
+//   RW07 the ruler and the protractor (the review of 12-08 15:26): a point let go does not ask (still being set), nor arrow keys; the
+//        tool closed after a measurement asks, Copy asks, Add to the total asks; opened and closed only does not (three arrows move
+//        the point three steps: the point keeps the focus, 2.0.1)
 //   RW08 the conditions unchanged: installed 2 days ago, a copy in IT does not ask; asked 10 days ago, an AR result does not ask; without
 //        Pro, Save as CSV shows the Pro sheet and does not ask (nothing saved)
 //   RW09 not every use is a moment: a tool only opened, a set worked out in the input field ({1,2,3} ∪ {3,4}, a line of the tool), a
@@ -125,7 +126,7 @@ async function open(browser, o) {
 const L = {
   copy: T('Copy', 'コピー'), keep: T('Keep in the history', '履歴に残す'), notes: T('To the notes', '計算メモへ'),
   ctable: T('Copy as a table', '表としてコピー'), ntable: T('Into the notes as a table', '計算メモの表へ'), csv: T('Save as CSV', 'CSV で保存'),
-  asNew: T('As a new memo', '新しいメモにする'), cancel: T('Cancel', 'キャンセル')
+  asNew: T('As a new memo', '新しいメモにする'), cancel: T('Cancel', 'キャンセル'), addTotal: T('Add to the total and go on', '合計に足して続ける')
 };
 const RULER = { ppm: 6.3, mode: 'ruler', unit: 'mm', ref: 'yen1', refName: '1-yen coin', at: NOW - DAY };
 
@@ -244,18 +245,26 @@ const RULER = { ppm: 6.3, mode: 'ruler', unit: 'mm', ref: 'yen1', refName: '1-ye
   }
   // RW07
   {
+    // ((2.0.1, the review of 12-08 15:26) the ruler and the protractor: a point let go does not ask (the points are still being set);
+    // the value used (Copy, Add to the total) or the tool closed after a measurement asks)
     const a = await one({ ruler: RULER }, async (H) => {
       await H.ff(61000); await H.it('ruler');
       const r0 = await H.rev();
       await H.move(1, -63);
       const v = await H.rulerText(); await H.wait();
-      return { r0, v, rev: await H.rev() };
+      const r1 = await H.rev();
+      await H.move(0, 20); await H.wait();
+      const r2 = await H.rev();
+      await H.ev(() => window.qalcBack()); await H.wait();
+      return { r0, v, r1, r2, closed: await H.ev(() => !document.querySelector('.panel.open .it-ruler-m')), rev: await H.rev() };
     });
     const b = await one({ ruler: Object.assign({}, RULER, { mode: 'prot' }) }, async (H) => {
       await H.ff(61000); await H.it('ruler');
       await H.move(2, -40);
       const v = await H.rulerText(); await H.wait();
-      return { v, rev: await H.rev() };
+      const r1 = await H.rev();
+      const ok = await H.button(L.copy); await H.wait();
+      return { v, r1, ok, rev: await H.rev() };
     });
     const c = await one({ ruler: RULER }, async (H) => {
       await H.ff(61000); await H.it('ruler');
@@ -267,10 +276,16 @@ const RULER = { ppm: 6.3, mode: 'ruler', unit: 'mm', ref: 'yen1', refName: '1-ye
       const x1 = await at();
       const focused = await H.ev(() => !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.it-ruler-h')));
       await H.wait();
-      return { v: await H.rulerText(), steps: Math.round((x0[0] - x1[0]) / x1[1] * 10) / 10, focused, rev: await H.rev() };
+      const r1 = await H.rev();
+      const ok = await H.button(L.addTotal); await H.wait();
+      return { v: await H.rulerText(), steps: Math.round((x0[0] - x1[0]) / x1[1] * 10) / 10, focused, r1, ok, rev: await H.rev() };
     });
-    check('RW07', 'the ruler: a point moved and let go asks (' + a.v + '); the protractor: an arm moved asks (' + b.v.split('  ')[0] + '); arrow keys on a point ask (once; three arrows: ' + c.steps + ' steps, the point still focused)',
-      a.r0.length === 0 && /mm/.test(a.v) && a.rev.length === 1 && a.rev[0].k === 'tool' && /°/.test(b.v) && b.rev.length === 1 && b.rev[0].k === 'tool' && c.rev.length === 1 && Math.abs(c.steps - 3) < 0.3 && c.focused, { a, b, c });
+    // (opened and closed without a measurement: not asked)
+    const d = await one({ ruler: RULER }, async (H) => { await H.ff(61000); await H.it('ruler'); await H.ev(() => window.qalcBack()); await H.wait(); return { rev: await H.rev() }; });
+    check('RW07', 'the ruler: a point let go does not ask (' + a.v + '), the tool closed after it asks; the protractor: an arm let go does not ask (' + b.v.split('  ')[0] + '), Copy asks; three arrows: ' + c.steps + ' steps (the point still focused), not asked, Add to the total asks; opened and closed only: not asked',
+      a.r0.length === 0 && /mm/.test(a.v) && a.r1.length === 0 && a.r2.length === 0 && a.closed && a.rev.length === 1 && a.rev[0].k === 'tool' &&
+      /°/.test(b.v) && b.r1.length === 0 && b.ok && b.rev.length === 1 && b.rev[0].k === 'tool' &&
+      Math.abs(c.steps - 3) < 0.3 && c.focused && c.r1.length === 0 && c.ok && c.rev.length === 1 && c.rev[0].k === 'tool' && d.rev.length === 0, { a, b, c, d });
   }
   // RW08
   {

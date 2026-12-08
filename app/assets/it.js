@@ -5320,6 +5320,13 @@
     const p = toolPanel('ruler', T('Ruler and protractor on the screen', '画面の定規・分度器'), (p) => {
       const sv = kept('ruler') || {};
       let ppm = sv.ppm > 1 && sv.ppm < 100 ? sv.ppm : null, mode = sv.mode || (ppm ? 'ruler' : 'cal'), unit = sv.unit || 'mm', total = 0, pieces = [];
+      // ((2.0.1, the review of 12-08 15:26) a value measured since the tool was opened: a moment that worked for the review of the app
+      // when the value is used (Copy, Keep in the history, To the notes: the bar of the tool; Add to the total) or when the tool is
+      // closed after it (as the 3D view), not each time a point is let go: the points are still being set then, and the sheet of
+      // Google Play would come 1.5 s after the first one)
+      let measured = false;
+      const moment = () => { measured = false; if (A.measured) A.measured(); };
+      p.onClose = () => { if (measured) moment(); };
       const cal = () => ppm || RULER_DEF;
       const save = () => keep('ruler', { ppm, ref: sv.ref, refName: sv.refName, mode, unit, at: sv.at });
       const modeRow = el('div', { class: 'seg mini', role: 'group', 'aria-label': T('Mode', 'モード') });
@@ -5332,7 +5339,8 @@
       const unitRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('Unit', '単位') });
       const units = () => { unitRow.textContent = ''; for (const u of ['mm', 'cm', 'in']) unitRow.append(A.tapButton({ class: 'chip it-mode' + (unit === u ? ' on' : ''), type: 'button', text: u, 'aria-pressed': String(unit === u) }, () => { unit = u; save(); units(); draw(); })); };
       // a point moved with a finger in the picture: [x, y] in CSS pixels of the picture
-      // ((2.0.1) onDone: a point moved and let go (or an arrow key let go): a value measured, a moment that worked for the review)
+      // ((2.0.1) onDone: a point moved and let go (or an arrow key let go): a value measured (counted for the review when it is used or the
+      // tool is closed))
       const drag = (s, pts, onMove, onDone) => {
         let k = -1, moved = false;
         const at = (e) => { const b = s.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
@@ -5414,9 +5422,9 @@
             state.mm = mm;
           };
           const out = el('div', { class: 'it-ans-v it-ruler-v' });
-          drag(s, pts, paint, () => { if (state.mm > 0 && A.measured) A.measured(); });
+          drag(s, pts, paint, () => { if (state.mm > 0) measured = true; });
           paint();
-          const addB = A.tapButton({ class: 'chip', type: 'button', text: T('Add to the total and go on', '合計に足して続ける') }, () => { pieces.push(state.mm); total += state.mm; paint(); });
+          const addB = A.tapButton({ class: 'chip', type: 'button', text: T('Add to the total and go on', '合計に足して続ける') }, () => { pieces.push(state.mm); total += state.mm; paint(); if (state.mm > 0) moment(); });
           const clrB = A.tapButton({ class: 'chip', type: 'button', text: T('Clear the total', '合計を消す') }, () => { pieces = []; total = 0; paint(); });
           box.append(el('div', { class: 'it-note', text: T('Lay the thing along the line and move A and B to its ends (they also measure across). For a longer thing: add a piece to the total, move it on, measure the rest.', '線に沿って置き、A と B を両端に合わせます（斜めにも測れます）。長いものは、1 回分を合計に足してずらし、残りを測ります。') }), unitRow, s);
           res.append(el('div', { class: 'it-ans' }, out), el('div', { class: 'it-signs' }, addB, clrB), useBar(fmtL(state.mm), state.mm), el('div', { class: 'it-note', text: T('A guide: about ±0.5 mm when set with care.', '目安です。丁寧に合わせて約 ±0.5 mm。') }));
@@ -5450,7 +5458,7 @@
           state.deg = between;
           out.textContent = num((Math.round(between * 10) / 10).toFixed(1)) + '°  ·  ' + TF('the other side {0}°', '反対側 {0}°', num((Math.round((360 - between) * 10) / 10).toFixed(1))) + '  ·  ' + num((between * Math.PI / 180).toFixed(4)) + ' rad';
         };
-        drag(s, pts, paint, () => { if (Number.isFinite(state.deg) && A.measured) A.measured(); });
+        drag(s, pts, paint, () => { if (Number.isFinite(state.deg)) measured = true; });
         paint();
         box.append(el('div', { class: 'it-note', text: T('Put the centre on the corner and the two arms along the sides.', '中心を角に、2 本の腕を辺に合わせます。') }), s);
         res.append(el('div', { class: 'it-ans' }, out), useBar(out.textContent, undefined, state.deg));
@@ -5458,7 +5466,7 @@
       }
       modes(); units(); showStatus();
       p.body.append(el('div', { class: 'it-tool' }, modeRow, status, box, res));
-      p.run = () => { showStatus(); draw(); };
+      p.run = () => { measured = false; showStatus(); draw(); };
       setTimeout(draw, 50);
     });
     if (p.run) p.run();
