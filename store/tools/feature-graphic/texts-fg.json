@@ -1,0 +1,12 @@
+{
+  "de": ["Der Rechner mit Verlauf als Tabelle", "Dazu IT-Rechnen, CAD-Zeichnungen und AR-Messung"],
+  "en": ["The calculator with a spreadsheet history", "Plus IT math, CAD drawings and AR measuring"],
+  "es": ["Calculadora con historial de hoja de cálculo", "Y además: cálculos de TI, planos CAD y medición AR"],
+  "fr": ["Calculatrice avec historique façon tableur", "Et aussi : calculs info, plans CAO et mesure AR"],
+  "id": ["Kalkulator dengan riwayat ala spreadsheet", "Plus hitungan TI, gambar CAD, dan pengukuran AR"],
+  "it": ["La cronologia diventa un foglio di calcolo", "E poi calcoli informatici, disegni CAD e misura AR"],
+  "ja": ["履歴が表計算になる電卓", "IT の計算・CAD の図面・AR 計測も"],
+  "ko": ["기록이 스프레드시트가 되는 계산기", "IT 계산·CAD 도면·AR 측정까지"],
+  "pt-BR": ["Calculadora com histórico que vira planilha", "E mais: cálculos de TI, desenhos CAD e medição AR"],
+  "zh-TW": ["歷史紀錄就是試算表的計算機", "還有 IT 計算、CAD 圖面與 AR 測量"]
+}
