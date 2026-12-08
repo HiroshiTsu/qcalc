@@ -5332,15 +5332,20 @@
       const unitRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('Unit', '単位') });
       const units = () => { unitRow.textContent = ''; for (const u of ['mm', 'cm', 'in']) unitRow.append(A.tapButton({ class: 'chip it-mode' + (unit === u ? ' on' : ''), type: 'button', text: u, 'aria-pressed': String(unit === u) }, () => { unit = u; save(); units(); draw(); })); };
       // a point moved with a finger in the picture: [x, y] in CSS pixels of the picture
-      const drag = (s, pts, onMove) => {
-        let k = -1;
+      // ((2.0.1) onDone: a point moved and let go (or an arrow key let go): a value measured, a moment that worked for the review)
+      const drag = (s, pts, onMove, onDone) => {
+        let k = -1, moved = false;
         const at = (e) => { const b = s.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-        s.addEventListener('pointerdown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; k = Number(h.dataset.h); try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
-        s.addEventListener('pointermove', (e) => { if (k < 0) return; const [x, y] = at(e), b = s.getBoundingClientRect(); pts[k] = [Math.max(0, Math.min(b.width, x)), Math.max(0, Math.min(b.height, y))]; onMove(); });
-        s.addEventListener('pointerup', () => { k = -1; });
-        s.addEventListener('pointercancel', () => { k = -1; });
+        s.addEventListener('pointerdown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; k = Number(h.dataset.h); moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+        s.addEventListener('pointermove', (e) => { if (k < 0) return; const [x, y] = at(e), b = s.getBoundingClientRect(); pts[k] = [Math.max(0, Math.min(b.width, x)), Math.max(0, Math.min(b.height, y))]; moved = true; onMove(); });
+        s.addEventListener('pointerup', () => { const done = k >= 0 && moved; k = -1; moved = false; if (done && onDone) onDone(); });
+        s.addEventListener('pointercancel', () => { k = -1; moved = false; });
         // (the keyboard: the arrows move the point focused, 1 px; with Shift 10 px)
-        s.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; const i = Number(h.dataset.h), st = e.shiftKey ? 10 : 1, d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key]; if (!d) return; e.preventDefault(); pts[i] = [pts[i][0] + d[0], pts[i][1] + d[1]]; onMove(); });
+        const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        // ((2.0.1) the point keeps the focus: the picture is drawn again on each move, and the point focused was gone after the first
+        // arrow (found by the test of the review: a second arrow did nothing))
+        s.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; const i = Number(h.dataset.h), st = e.shiftKey ? 10 : 1, d = ARROWS[e.key]; if (!d) return; e.preventDefault(); pts[i] = [pts[i][0] + d[0] * st, pts[i][1] + d[1] * st]; onMove(); const g = s.querySelector('[data-h="' + i + '"]'); if (g && g !== document.activeElement) g.focus(); });
+        s.addEventListener('keyup', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (h && ARROWS[e.key] && onDone) onDone(); });
       };
       const res = el('div', { class: 'it-out', 'aria-live': 'polite' });
       let state = { a: null, b: null, c: null, size: null };
@@ -5409,7 +5414,7 @@
             state.mm = mm;
           };
           const out = el('div', { class: 'it-ans-v it-ruler-v' });
-          drag(s, pts, paint);
+          drag(s, pts, paint, () => { if (state.mm > 0 && A.measured) A.measured(); });
           paint();
           const addB = A.tapButton({ class: 'chip', type: 'button', text: T('Add to the total and go on', '合計に足して続ける') }, () => { pieces.push(state.mm); total += state.mm; paint(); });
           const clrB = A.tapButton({ class: 'chip', type: 'button', text: T('Clear the total', '合計を消す') }, () => { pieces = []; total = 0; paint(); });
@@ -5445,7 +5450,7 @@
           state.deg = between;
           out.textContent = num((Math.round(between * 10) / 10).toFixed(1)) + '°  ·  ' + TF('the other side {0}°', '反対側 {0}°', num((Math.round((360 - between) * 10) / 10).toFixed(1))) + '  ·  ' + num((between * Math.PI / 180).toFixed(4)) + ' rad';
         };
-        drag(s, pts, paint);
+        drag(s, pts, paint, () => { if (Number.isFinite(state.deg) && A.measured) A.measured(); });
         paint();
         box.append(el('div', { class: 'it-note', text: T('Put the centre on the corner and the two arms along the sides.', '中心を角に、2 本の腕を辺に合わせます。') }), s);
         res.append(el('div', { class: 'it-ans' }, out), useBar(out.textContent, undefined, state.deg));

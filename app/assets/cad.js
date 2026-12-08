@@ -790,6 +790,8 @@
       }
       if (note) res.append(el('div', { class: 'form-hint cad-mnote', text: note }));
       drawTable();
+      // ((2.0.1) a value measured: a moment that worked, for the review of the app)
+      if (vals.length && A.measured) A.measured();
     };
     M.say = (t) => { res.textContent = ''; if (t) res.append(el('div', { class: 'form-hint', text: t })); };
     const head = () => [T('No.', '番号'), T('Measured', '測ったもの'), T('Value', '値'), T('Unit', '単位'), T('Where', '場所')];

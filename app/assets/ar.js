@@ -211,6 +211,8 @@
     d.mode = v.mode;
     save();
     if (S.ui) { S.ui.msg.hidden = true; drawMode(); drawResult(); requestAnimationFrame(() => { if (S.ui.res.scrollIntoView) S.ui.res.scrollIntoView({ block: 'nearest' }); }); }
+    // ((2.0.1) the values of the AR screen read: a moment that worked, for the review of the app)
+    if (A && A.measured) A.measured();
   }
 
   // ---- the panel

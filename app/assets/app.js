@@ -26028,7 +26028,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       });
       // (1.15.0) what was read: as a new memo (an empty memo takes it; a second memo is QCalc Pro), at the end of this memo,
       // or one line into the input field; (1.16.0) a CSV file with two columns or more also as a table (its first row: the
-      // names of the columns; QCalc Pro, as tables are)
+      // names of the columns; QCalc Pro, as tables are); ((2.0.1) true when the lines went into a memo: not when the sheet was
+      // closed, a Pro feature was asked for, the memo was full, or the line went into the input field)
       p.importLines = async (got) => {
         // (P1: values pasted into the input field go into the example memo of a first start, as into an empty memo)
         const example = got.pasted && N.memos.length === 1 && !isTable() && JSON.stringify(memo().lines) === JSON.stringify(NOTE_EX()[0][1].map(decSign));
@@ -26071,7 +26072,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }
           N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
           toast(trf('Read into “{0}” as a table: {1} rows, {2} columns', '「{0}」に表として読み込みました（{1} 行、{2} 列）', memo().title, tbl.rows.length, cols.length), 2500);
-          return;
+          return true;
         }
         if (k === 'new') {
           if (empty) into(memo());
@@ -26083,7 +26084,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }
           N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
           toast(got.pasted ? trf('Put into “{0}”: {1} lines', '「{0}」に {1} 行を入れました', memo().title, n) : trf('Read into “{0}”: {1} lines', '「{0}」に {1} 行を読み込みました', memo().title, n), 2500);
-          return;
+          return true;
         }
         // at the end of this memo (its empty lines at the end go; a table memo shows its lines again)
         memo().kind = '';
@@ -26093,6 +26094,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (empty) into(memo()); else L.splice(end, L.length - end, ...got.lines);
         save(); fillPick(); titleIn.value = memo().title; build(); run(empty ? 0 : end);
         toast(trf('Added to “{0}”: {1} lines', '「{0}」に {1} 行を足しました', memo().title, n), 2500);
+        return true;
       };
       // (1.16.0) the card of what is new: the memo as a table
       p.showTable = () => { if (!isTable()) setMode('table'); };
@@ -27066,12 +27068,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
     return itLoading;
   }
+  // ((2.0.1, the review of 12-08 14:54) a result of the tools of IT, CAD and AR used (copied, kept in the history, put into the notes) or a
+  // value measured (a measurement of CAD, of AR, of the ruler or the protractor): a moment that worked, for the review, as with the other
+  // tools; until then the copyText and keepLine given to these tools did not go through reviewMoment. Its conditions and when it is not
+  // asked are as they were (reviewWhy). A table saved as CSV was one already (fileSaved), the sheet of a value too (resultSheet); these
+  // tools share nothing of their own (a picture of the 3D view shared is one already: 'share')
+  const toolMoment = () => reviewMoment('tool');
+  const toolCopy = (text) => { copyText(text); toolMoment(); };
+  const toolKeep = (o) => { addToolLine(o); toolMoment(); };
+  // (the notes: only when the lines went into a memo; not when the sheet of the notes was closed or a Pro feature was asked for)
+  const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
+  const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
   function itApi() {
-    return { el, $, tr, trf, JA, LANG, S, store, toast, copyText, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
+    return { el, $, tr, trf, JA, LANG, S, store, toast, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
-      settingsChanged, engineOpts, keepLine: addToolLine, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
-      toMemo: async (lines, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' }); },
-      toMemoTable: async (head, rows, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' }); },
+      settingsChanged, engineOpts, keepLine: toolKeep, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
+      toMemo: toolMemo, toMemoTable: toolMemoTable, measured: toolMoment,
       sym: () => (S.it_sym === 'exam' || S.it_sym === 'math' ? S.it_sym : JA ? 'exam' : 'math'),
       toShapes: (v, u) => { const sp = openShapes(); if (sp && sp.putLength) sp.putLength(v, u); } };
   }
@@ -27086,15 +27098,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   function cadApi() {
     return { el, tr, trf, tapButton, panel, closePanel, toast, store, groupText, toDisplay, toInternal, commit, proGate, hasPro, engineOpts, Bridge,
-      pickCad, saveTableCsv, keepLine: addToolLine, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
+      pickCad, saveTableCsv, keepLine: toolKeep, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       // ((2.0.0, item 29) a mesh of the tool in the 3D view, as a solid of "Shapes"; the gate of the tool was passed when it opened)
       view3d: (link) => openSolid3d(Object.assign({ gated: true }, link)), colors: modelColors, redraw3d: () => requestDraw3d(), turning: () => !!Q3.turning,
       // ((2.0.0, item 30) a value measured: its sheet (into the input field, kept in the history with a note, copied); the materials
-      resultSheet, copyText, densities: () => DENSITIES, density: pfDensity,
+      resultSheet, copyText: toolCopy, densities: () => DENSITIES, density: pfDensity, measured: toolMoment,
       // ((2.0.0, item 31) the trial of the tool: going on (a line at its top), and ended when the tool is closed; the note of the tools whose
       // results may be used for work (design, construction)
       trialOn: () => TRYCAD.on, cadClosed: () => endTrycad(), cautionLine,
-      toMemoTable: async (head, rows, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' }); } };
+      toMemoTable: toolMemoTable };
   }
   function openCAD(arg) {
     if (!cadOk()) return Promise.resolve(null);
@@ -27170,8 +27182,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return arLoading;
   }
   function arApi() {
-    return { el, tr, trf, tapButton, panel, toast, store, proGate, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''), resultSheet, copyText, cautionLine, openUrl,
-      densities: () => DENSITIES, density: pfDensity, dec: () => NF.dec, openRuler: () => openIT('ruler') };
+    return { el, tr, trf, tapButton, panel, toast, store, proGate, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''), resultSheet, copyText: toolCopy, cautionLine, openUrl,
+      densities: () => DENSITIES, density: pfDensity, dec: () => NF.dec, openRuler: () => openIT('ruler'), measured: toolMoment };
   }
   function openAR() {
     return loadAR().then((Q) => Q.open(arApi())).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } toast(tr('Could not open the tool', '道具を開けませんでした'), 2500); });
