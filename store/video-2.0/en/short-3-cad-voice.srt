@@ -1,0 +1,12 @@
+1
+00:00:00,050 --> 00:00:03,060
+Measure CAD drawings on a calculator.
+
+2
+00:00:03,100 --> 00:00:06,250
+Tap a circle for its diameter and radius.
+
+3
+00:00:10,050 --> 00:00:14,770
+STEP models in 3D: tap a face for the hole's depth.
+

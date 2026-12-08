@@ -1,0 +1,104 @@
+1
+00:00:00,050 --> 00:00:04,900
+O QCalc é uma calculadora cujo histórico funciona como uma planilha.
+
+2
+00:00:04,940 --> 00:00:09,810
+Cada resultado ganha um número; toque nele para usá-lo em outra expressão.
+
+3
+00:00:09,850 --> 00:00:14,880
+Some dez por cento a um resultado anterior, do jeito que você escreve.
+
+4
+00:00:14,920 --> 00:00:18,570
+Selecione linhas para ver a soma e a média.
+
+5
+00:00:20,050 --> 00:00:22,450
+O QCalc tem 27 ferramentas de TI.
+
+6
+00:00:22,490 --> 00:00:28,170
+Divida uma rede em sub-redes pelos hosts necessários, com os endereços em uma tabela.
+
+7
+00:00:32,050 --> 00:00:37,130
+Digite uma fórmula e veja o circuito lógico e a tabela-verdade.
+
+8
+00:00:37,170 --> 00:00:40,440
+Toque nos interruptores para conferir a saída.
+
+9
+00:00:44,050 --> 00:00:46,520
+A conversão de bases aceita decimais:
+
+10
+00:00:46,560 --> 00:00:49,840
+0,1 é periódico em binário.
+
+11
+00:00:54,050 --> 00:00:59,830
+Abra desenhos e modelos DXF, STEP e STL, e meça-os.
+
+12
+00:00:59,870 --> 00:01:04,320
+Toque em um círculo para ver diâmetro, raio e circunferência.
+
+13
+00:01:06,050 --> 00:01:12,270
+Os modelos STEP abrem em 3D: toque em uma face para ver o diâmetro e a profundidade do furo.
+
+14
+00:01:16,050 --> 00:01:19,521
+Ajuste uma vez com uma moeda e meça comprimentos com a régua
+
+15
+00:01:19,561 --> 00:01:21,840
+e ângulos com o transferidor.
+
+16
+00:01:26,050 --> 00:01:29,850
+Áreas, zeros e tangentes no gráfico.
+
+17
+00:01:29,890 --> 00:01:35,270
+A área sob √x de 0 a 2 é (4/3)√2.
+
+18
+00:01:36,050 --> 00:01:40,260
+Gire os gráficos 3D com o dedo para vê-los de qualquer lado.
+
+19
+00:01:47,050 --> 00:01:52,500
+Digite unidades e moedas como você fala:
+
+20
+00:01:52,540 --> 00:01:55,370
+60 mph em km/h, Fahrenheit em Celsius, terabytes em gibibytes
+
+21
+00:01:55,410 --> 00:01:57,700
+e dólares em reais.
+
+22
+00:02:01,050 --> 00:02:03,017
+As integrais vêm com a resolução:
+
+23
+00:02:03,057 --> 00:02:06,540
+siga a integração por partes linha por linha.
+
+24
+00:02:13,050 --> 00:02:16,030
+Dez idiomas e modo escuro.
+
+25
+00:02:16,070 --> 00:02:18,830
+Os cálculos funcionam offline.
+
+26
+00:02:21,050 --> 00:02:24,030
+Cálculo, TI e CAD: QCalc.
+

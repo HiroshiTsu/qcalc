@@ -1,0 +1,12 @@
+1
+00:00:00,050 --> 00:00:02,760
+CAD-Zeichnungen im Taschenrechner messen.
+
+2
+00:00:02,800 --> 00:00:06,690
+Ein Tipp auf den Kreis: Durchmesser und Radius.
+
+3
+00:00:10,050 --> 00:00:15,680
+STEP-Modelle in 3D: Tippe auf eine Fläche für die Tiefe der Bohrung.
+

@@ -1,0 +1,40 @@
+1
+00:00:00,050 --> 00:00:05,900
+QCalc: una calcolatrice la cui cronologia funziona come un foglio di calcolo.
+
+2
+00:00:06,050 --> 00:00:08,870
+Calcola le sottoreti all’istante.
+
+3
+00:00:10,050 --> 00:00:13,900
+Circuiti logici, tabelle di verità: 27 strumenti di informatica.
+
+4
+00:00:14,050 --> 00:00:17,760
+Apri un disegno CAD e misura i fori.
+
+5
+00:00:19,050 --> 00:00:22,330
+Misura lunghezze e angoli sullo schermo.
+
+6
+00:00:23,050 --> 00:00:27,700
+Grafici 2D e 3D, ruotati con un dito.
+
+7
+00:00:28,050 --> 00:00:31,900
+Converti unità e valute scrivendole e basta.
+
+8
+00:00:33,050 --> 00:00:36,800
+Segui il procedimento, riga per riga.
+
+9
+00:00:37,050 --> 00:00:40,640
+Dieci lingue, e funziona offline.
+
+10
+00:00:41,050 --> 00:00:44,900
+Calcoli, informatica e CAD: QCalc.
+

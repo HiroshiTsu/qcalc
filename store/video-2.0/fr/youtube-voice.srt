@@ -1,0 +1,104 @@
+1
+00:00:00,050 --> 00:00:04,540
+QCalc est une calculatrice dont l’historique fonctionne comme un tableur.
+
+2
+00:00:04,580 --> 00:00:09,830
+Chaque résultat reçoit un numéro ; touchez-le pour le réutiliser dans une autre expression.
+
+3
+00:00:09,870 --> 00:00:12,600
+Ajoutez dix pour cent à un résultat précédent, comme vous l’écrivez.
+
+4
+00:00:12,640 --> 00:00:17,480
+Sélectionnez des lignes pour voir leur somme et leur moyenne.
+
+5
+00:00:20,050 --> 00:00:22,840
+QCalc propose 27 outils informatiques.
+
+6
+00:00:22,880 --> 00:00:29,960
+Découpez un réseau en sous-réseaux selon les hôtes nécessaires, avec les adresses dans un tableau.
+
+7
+00:00:32,050 --> 00:00:37,220
+Tapez une formule : son circuit logique et sa table de vérité.
+
+8
+00:00:37,260 --> 00:00:40,450
+Touchez les interrupteurs pour vérifier la sortie.
+
+9
+00:00:44,050 --> 00:00:47,440
+La conversion de bases accepte les décimales :
+
+10
+00:00:47,480 --> 00:00:51,030
+0,1 est périodique en binaire.
+
+11
+00:00:54,050 --> 00:01:00,940
+Ouvrez des plans et modèles DXF, STEP et STL, et mesurez-les.
+
+12
+00:01:00,980 --> 00:01:05,900
+Touchez un cercle : diamètre, rayon et circonférence.
+
+13
+00:01:06,050 --> 00:01:12,870
+Les modèles STEP s’ouvrent en 3D : touchez une face pour le diamètre et la profondeur du perçage.
+
+14
+00:01:16,050 --> 00:01:20,780
+Réglez-la une fois avec une pièce, puis mesurez les longueurs à la règle
+
+15
+00:01:20,820 --> 00:01:23,010
+et les angles au rapporteur.
+
+16
+00:01:26,050 --> 00:01:29,640
+Aires, zéros et tangentes sur le graphique.
+
+17
+00:01:29,680 --> 00:01:34,500
+L’aire sous √x de 0 à 2 vaut (4/3)√2.
+
+18
+00:01:36,050 --> 00:01:40,980
+Tournez les graphiques 3D du doigt pour les voir sous tous les angles.
+
+19
+00:01:47,050 --> 00:01:49,680
+Tapez unités et devises comme vous les dites :
+
+20
+00:01:49,720 --> 00:01:54,280
+60 mph en km/h, Fahrenheit en Celsius, téraoctets en gibioctets
+
+21
+00:01:54,320 --> 00:01:57,420
+et dollars en euros.
+
+22
+00:02:01,050 --> 00:02:04,080
+Les intégrales sont livrées avec leur calcul :
+
+23
+00:02:04,120 --> 00:02:07,550
+suivez l’intégration par parties ligne par ligne.
+
+24
+00:02:13,050 --> 00:02:15,500
+Dix langues et un mode sombre.
+
+25
+00:02:15,540 --> 00:02:18,460
+Les calculs fonctionnent hors ligne.
+
+26
+00:02:21,050 --> 00:02:25,900
+Calcul, informatique et CAO : QCalc.
+

@@ -1,0 +1,104 @@
+1
+00:00:00,050 --> 00:00:06,150
+QCalc è una calcolatrice la cui cronologia funziona come un foglio di calcolo.
+
+2
+00:00:06,190 --> 00:00:10,950
+Ogni risultato riceve un numero; toccalo per usarlo in un’altra espressione.
+
+3
+00:00:10,990 --> 00:00:16,080
+Aggiungi il dieci per cento a un risultato precedente, come lo scrivi.
+
+4
+00:00:16,120 --> 00:00:19,580
+Seleziona le righe per vederne somma e media.
+
+5
+00:00:20,050 --> 00:00:23,520
+QCalc ha 27 strumenti di informatica.
+
+6
+00:00:23,560 --> 00:00:29,660
+Dividi una rete in sottoreti in base agli host necessari, con gli indirizzi in una tabella.
+
+7
+00:00:32,050 --> 00:00:37,240
+Scrivi una formula: ecco il circuito logico e la tabella di verità.
+
+8
+00:00:37,280 --> 00:00:40,560
+Tocca gli interruttori per controllare l’uscita.
+
+9
+00:00:44,050 --> 00:00:47,040
+La conversione di base accetta i decimali:
+
+10
+00:00:47,080 --> 00:00:50,340
+0,1 in binario è periodico.
+
+11
+00:00:54,050 --> 00:01:00,570
+Apri disegni e modelli DXF, STEP e STL, e misurali.
+
+12
+00:01:00,610 --> 00:01:04,740
+Tocca un cerchio per diametro, raggio e circonferenza.
+
+13
+00:01:06,050 --> 00:01:12,510
+I modelli STEP si aprono in 3D: tocca una faccia per diametro e profondità del foro.
+
+14
+00:01:16,050 --> 00:01:20,368
+Regolalo una volta con una moneta, poi misura le lunghezze col righello
+
+15
+00:01:20,408 --> 00:01:23,040
+e gli angoli col goniometro.
+
+16
+00:01:26,050 --> 00:01:29,430
+Aree, zeri e tangenti sul grafico.
+
+17
+00:01:29,470 --> 00:01:35,320
+L’area sotto √x da 0 a 2 è (4/3)√2.
+
+18
+00:01:36,050 --> 00:01:40,500
+Ruota i grafici 3D con un dito per vederli da ogni lato.
+
+19
+00:01:47,050 --> 00:01:50,300
+Scrivi unità e valute come le diresti:
+
+20
+00:01:50,340 --> 00:01:55,260
+60 mph in km/h, Fahrenheit in Celsius, terabyte in gibibyte
+
+21
+00:01:55,300 --> 00:01:58,540
+e dollari in euro.
+
+22
+00:02:01,050 --> 00:02:04,420
+Gli integrali hanno il loro procedimento:
+
+23
+00:02:04,460 --> 00:02:08,060
+segui l’integrazione per parti riga per riga.
+
+24
+00:02:13,050 --> 00:02:15,900
+Dieci lingue e un tema scuro.
+
+25
+00:02:15,940 --> 00:02:18,590
+I calcoli funzionano offline.
+
+26
+00:02:21,050 --> 00:02:25,290
+Calcoli, informatica e CAD: QCalc.
+

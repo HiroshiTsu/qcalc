@@ -1,0 +1,12 @@
+1
+00:00:00,050 --> 00:00:02,390
+Ukur gambar CAD di kalkulator.
+
+2
+00:00:02,430 --> 00:00:05,880
+Ketuk lingkaran: diameter dan jari-jari.
+
+3
+00:00:10,050 --> 00:00:15,100
+Model STEP dalam 3D: ketuk bidang untuk kedalaman lubang.
+

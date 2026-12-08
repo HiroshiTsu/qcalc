@@ -1,0 +1,40 @@
+1
+00:00:00,050 --> 00:00:04,820
+QCalc: a calculator whose history works like a spreadsheet.
+
+2
+00:00:06,050 --> 00:00:08,900
+Split a network into subnets,
+
+3
+00:00:10,050 --> 00:00:13,900
+see logic circuits and truth tables: 27 IT tools.
+
+4
+00:00:14,050 --> 00:00:16,940
+Open a CAD drawing and measure a hole.
+
+5
+00:00:19,050 --> 00:00:22,250
+Measure lengths and angles on the screen.
+
+6
+00:00:23,050 --> 00:00:27,200
+Graphs in 2D and 3D, turned with a finger.
+
+7
+00:00:28,050 --> 00:00:31,820
+Convert units and currencies just by typing.
+
+8
+00:00:33,050 --> 00:00:36,400
+See the working, one line at a time.
+
+9
+00:00:37,050 --> 00:00:40,830
+Ten languages, and it works offline.
+
+10
+00:00:41,050 --> 00:00:44,900
+Calculations, IT and CAD: QCalc.
+

@@ -1,0 +1,40 @@
+1
+00:00:00,050 --> 00:00:05,530
+QCalc: una calculadora cuyo historial funciona como una hoja de cálculo.
+
+2
+00:00:06,050 --> 00:00:08,740
+Calcula subredes al instante.
+
+3
+00:00:10,050 --> 00:00:13,900
+Circuitos lógicos, tablas de verdad: 27 herramientas de TI.
+
+4
+00:00:14,050 --> 00:00:17,470
+Abre planos CAD y mide sus agujeros.
+
+5
+00:00:19,050 --> 00:00:22,590
+Mide longitudes y ángulos en pantalla.
+
+6
+00:00:23,050 --> 00:00:27,280
+Gráficas en 2D y 3D, giradas con el dedo.
+
+7
+00:00:28,050 --> 00:00:31,870
+Convierte unidades y monedas con solo escribir.
+
+8
+00:00:33,050 --> 00:00:36,870
+Mira el desarrollo, línea a línea.
+
+9
+00:00:37,050 --> 00:00:40,900
+Diez idiomas, y funciona sin conexión.
+
+10
+00:00:41,050 --> 00:00:44,280
+Cálculo, TI y CAD: QCalc.
+

@@ -1,0 +1,104 @@
+1
+00:00:00,050 --> 00:00:04,120
+QCalc is a calculator whose history works like a spreadsheet.
+
+2
+00:00:04,160 --> 00:00:08,540
+Every answer gets a number; tap it to put it in another expression.
+
+3
+00:00:08,580 --> 00:00:12,210
+Add ten percent to an earlier answer, just as you write it.
+
+4
+00:00:12,250 --> 00:00:15,270
+Select lines to see their sum and average.
+
+5
+00:00:20,050 --> 00:00:23,240
+QCalc has 27 tools for IT.
+
+6
+00:00:23,280 --> 00:00:28,550
+Split a network into subnets from the hosts you need, with the addresses in a table.
+
+7
+00:00:32,050 --> 00:00:36,190
+Type a formula to get its logic circuit and truth table.
+
+8
+00:00:36,230 --> 00:00:38,860
+Tap the switches to check the output.
+
+9
+00:00:44,050 --> 00:00:46,990
+Base conversion works with fractions too:
+
+10
+00:00:47,030 --> 00:00:50,520
+0.1 repeats forever in binary.
+
+11
+00:00:54,050 --> 00:01:00,430
+Open DXF, STEP and STL drawings and models, and measure them.
+
+12
+00:01:00,470 --> 00:01:04,840
+Tap a circle for its diameter, radius and circumference.
+
+13
+00:01:06,050 --> 00:01:11,800
+STEP models open in 3D: tap a face for the hole's diameter and depth.
+
+14
+00:01:16,050 --> 00:01:21,180
+Set it once with a coin, then measure lengths with the ruler
+
+15
+00:01:21,220 --> 00:01:22,230
+and angles with the protractor.
+
+16
+00:01:26,050 --> 00:01:29,750
+Find areas, zeros and tangents on the graph.
+
+17
+00:01:29,790 --> 00:01:35,260
+The area under √x from 0 to 2 is (4/3)√2.
+
+18
+00:01:36,050 --> 00:01:40,330
+Turn 3D graphs with a finger to see them from any side.
+
+19
+00:01:47,050 --> 00:01:50,090
+Type units and currencies as you say them:
+
+20
+00:01:50,130 --> 00:01:56,150
+60 mph to km/h, Fahrenheit to Celsius, terabytes to gibibytes,
+
+21
+00:01:56,190 --> 00:01:58,590
+and dollars to euros.
+
+22
+00:02:01,050 --> 00:02:03,450
+Integrals come with their working:
+
+23
+00:02:03,490 --> 00:02:07,160
+follow integration by parts one line at a time.
+
+24
+00:02:13,050 --> 00:02:15,590
+Ten languages and a dark mode.
+
+25
+00:02:15,630 --> 00:02:18,230
+Calculations work offline.
+
+26
+00:02:21,050 --> 00:02:25,090
+Calculations, IT and CAD: QCalc.
+

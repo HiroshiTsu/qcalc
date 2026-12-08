@@ -105,6 +105,8 @@ python3 store/tools/video_render.py $W --voice-cues                             
 python3 store/tools/video_voice.py $W ja,en,de,es,fr,ko,zh-TW,it,pt-BR --engine tts               # → $W/out-voice/<lang>/
 python3 store/tools/video_voice.py $W id --engine gemini --voice Sulafat --style "$STYLE"
 python3 store/tools/voice_sync_check.py $W                                                      # subtitles and voice in step
+for l in ja en de es fr ko zh-TW it pt-BR id; do for v in promo youtube short-1-history short-2-it short-3-cad; do
+  cp $W/cues/$l/$v.srt store/video-2.0/$l/$v-voice.srt; done; done                             # the subtitles of YouTube
 ```
 
 `voice_sync_check.py` finds the voice of each finished video again and compares it with its cues: voice without a
