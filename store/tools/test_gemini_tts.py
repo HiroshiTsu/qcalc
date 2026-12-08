@@ -476,6 +476,118 @@ class Lengths(unittest.TestCase):
         self.assertIn('paragraph 2 (ja youtube)', str(c.exception))
 
 
+def slow_speech(texts, per_char=0.1, gaps=None, inner=None):
+    """(2.0) A made-up answer read slowly: a tone for each paragraph (per_char seconds a character), the silences
+    between paragraphs as given (gaps), and inner = {paragraph: [(fraction of it, silence)]} pauses inside some (a
+    comma or a colon): those may be longer than some pauses between paragraphs. Returns (samples, rate, the
+    expected seconds of each paragraph from its first sound to its last)."""
+    import re as _re
+    seq, want = [0.0, 0.3], []
+    for k, t in enumerate(texts):
+        on = len(_re.sub(r'\s+', '', t)) * per_char
+        cuts = (inner or {}).get(k, [])
+        a, total = 0.0, 0.0
+        for f, sil in cuts:
+            seq += [on * f - a, sil]
+            total += on * f - a + sil
+            a = on * f
+        seq += [on - a]
+        total += on - a
+        want.append(total)
+        seq.append(gaps[k] if gaps and k < len(gaps) else (0.3 if k + 1 == len(texts) else 0.7))
+    s, r = G.read_pcm(wav_bytes(pcm(seq)))
+    return s, r, want
+
+
+class ByLength(unittest.TestCase):
+    """(2.0) The second cut, where the lengths of the texts put the boundaries (the answer in Indonesian of 12-08:
+    read slowly, the pauses at a colon and at commas were longer than some between paragraphs)."""
+    TEXTS = ['Kyu-Kalk: kalkulator yang riwayatnya bekerja seperti spreadsheet.', 'Hitung subnet seketika,',
+             'rangkaian logika, tabel kebenaran: dua puluh tujuh alat.', 'Ukur gambar kad.', 'Grafik dua-D dan tiga-D, diputar dengan jari.',
+             'Satuan dan mata uang, cukup diketik.']
+    # pauses between paragraphs 0.5 to 0.9 s; inside: 1.1 s after the colon of paragraph 1, 1.0 s at a comma of 3
+    GAPS = [0.9, 0.5, 0.8, 0.6, 0.55]
+    INNER = {0: [(0.13, 1.1)], 2: [(0.3, 1.0), (0.7, 0.45)]}
+
+    def test_longest_pauses_cut_wrong_then_lengths_right(self):
+        s, r, want = slow_speech(self.TEXTS, gaps=self.GAPS, inner=self.INNER)
+        got = G.cut_at_pauses(s, r, len(self.TEXTS))
+        with self.assertRaises(G.TtsError):
+            G.check_lengths(got, r, self.TEXTS)
+        info = {}
+        got = G.cut_by_length(s, r, self.TEXTS, info=info)
+        self.assertEqual(len(got), len(self.TEXTS))
+        for k, (p, w) in enumerate(zip(got, want)):
+            self.assertAlmostEqual(len(p) / r, w + 0.08, delta=0.06, msg='paragraph %d' % (k + 1))
+        # the cuts are the pauses between the paragraphs, in time order
+        self.assertEqual(len(info['cuts']), len(self.GAPS))
+        for (a, b), g in zip(info['cuts'], self.GAPS):
+            self.assertAlmostEqual(b - a, g, delta=0.05)
+        self.assertEqual(len(info['spans']), len(self.TEXTS))
+
+    def test_cut_paragraphs_says_how(self):
+        s, r, _ = slow_speech(self.TEXTS, gaps=self.GAPS, inner=self.INNER)
+        info = {}
+        got = G.cut_paragraphs(s, r, self.TEXTS, ['id promo'] * 6, info=info)
+        self.assertEqual((len(got), info['method']), (6, 'length'))
+        self.assertIn('The cut at the pauses looks wrong', info['first'])
+        self.assertEqual(len(info['per']), 6)
+        # even speech: the first cut passes and is kept
+        s, r, _ = slow_speech(self.TEXTS, gaps=self.GAPS)
+        info = {}
+        G.cut_paragraphs(s, r, self.TEXTS, info=info)
+        self.assertEqual(info['method'], 'pauses')
+        self.assertNotIn('first', info)
+
+    def test_neither_passes(self):
+        # no pause between paragraphs 2 and 3, or 3 and 4 (they run together): the second cut can only cut inside a
+        # paragraph, and a paragraph takes words of the next: over 1.5 times the median, both reasons are told. (Not
+        # every such shift is caught: one that moves a short phrase stays within 1.5 times; the run says which cut it
+        # used and where, to be listened to.)
+        for gaps in ([0.9, 0.0, 0.8, 0.6, 0.55], [0.9, 0.1, 0.8, 0.6, 0.55], [0.9, 0.5, 0.0, 0.6, 0.55]):
+            s, r, _ = slow_speech(self.TEXTS, gaps=gaps, inner=self.INNER)
+            with self.assertRaises(G.TtsError) as c:
+                G.cut_paragraphs(s, r, self.TEXTS, ['id promo'] * 6)
+            self.assertIn('The cut at the pauses looks wrong', str(c.exception))
+            self.assertIn('Cut again by the lengths of the texts, still wrong', str(c.exception))
+        # too few pauses for either cut
+        s, r, _ = slow_speech(self.TEXTS, gaps=[0.9, 0.0, 0.8, 0.6, 0.55])
+        with self.assertRaises(G.TtsError) as c:
+            G.cut_paragraphs(s, r, self.TEXTS)
+        self.assertIn('Cut again by the lengths of the texts: not enough pauses', str(c.exception))
+        s, r = G.read_pcm(wav_bytes(pcm([1.0, 0.1, 1.0])))
+        self.assertIsNone(G.cut_by_length(s, r, ['a', 'b', 'c']))
+
+    def test_one_paragraph(self):
+        s, r = G.read_pcm(wav_bytes(pcm([0.0, 0.2, 1.0, 0.5, 1.0, 0.2])))
+        got = G.cut_by_length(s, r, ['abcdefghij'])
+        self.assertEqual(len(got), 1)
+        self.assertAlmostEqual(len(got[0]) / r, 2.5 + 0.08, delta=0.05)
+
+
+class Rejected(unittest.TestCase):
+    def test_numbered_never_overwritten(self):
+        d = tempfile.mkdtemp()
+        try:
+            name = G.cache_name('gemini-3.8-flash-tts', 'Sulafat', 'calm', 'Halo.')
+            got = []
+            for k in range(3):
+                with open(os.path.join(d, name), 'wb') as f:
+                    f.write(b'answer %d' % k)
+                got.append(G.reject(d, name))
+            self.assertEqual(got, [name[:-4] + '.rejected-%d.wav' % k for k in (1, 2, 3)])
+            self.assertEqual([open(os.path.join(d, n), 'rb').read() for n in got], [b'answer 0', b'answer 1', b'answer 2'])
+            self.assertIsNone(G.reject(d, name))  # nothing to set aside
+            # one set aside by the tools before 2.0, and one of another request
+            open(os.path.join(d, name[:-4] + '.rejected.wav'), 'wb').close()
+            open(os.path.join(d, 'other-' + name[:-4] + '.rejected-9.wav'), 'wb').close()
+            self.assertEqual([os.path.basename(p) for p in G.rejected_answers(d, name)],
+                             [name[:-4] + x for x in ('.rejected-3.wav', '.rejected-2.wav', '.rejected-1.wav', '.rejected.wav')])
+            self.assertTrue(all(G.REJECTED.search(n) for n in got) and not G.REJECTED.search(name))
+        finally:
+            shutil.rmtree(d)
+
+
 class Modes(unittest.TestCase):
     """--sample, --synth-only and the run with the videos, with a mock of the server and a made-up clock."""
     def setUp(self):
@@ -567,15 +679,39 @@ class Modes(unittest.TestCase):
         finally:
             shutil.rmtree(here)
 
-    def test_a_wrong_cut_stops_and_asks_again_next_time(self):
+    def test_a_wrong_first_cut_is_cut_again_by_the_lengths(self):
+        # (2.0) a pause inside paragraph 2 longer than those between paragraphs: the longest pauses cut there, the
+        # lengths of the texts cut right; the answer is used (no second request) and the manifest says how it was cut
         mock = Mock(gap=0.5, inner=(1, 1.4))
-        with unittest.mock.patch.object(self.V.subprocess, 'run', no_ffmpeg):
+        log = []
+        with unittest.mock.patch.object(self.V.subprocess, 'run', no_ffmpeg), unittest.mock.patch('builtins.print', lambda *a: log.append(' '.join(map(str, a)))):
             zpath, done, err = self.V.gemini_synth_only(['ja'], self.opt(), tts=self.tts(mock))
-        self.assertEqual(done, [])
-        self.assertIsInstance(err, G.TtsError)
-        self.assertIn('looks wrong', str(err))
+        self.assertEqual((done, err, len(mock.calls)), (['ja'], None, 1))
+        with open(os.path.join(self.work, 'voice-gemini', 'manifest.json'), encoding='utf-8') as f:
+            man = json.load(f)
+        cut = man['langs']['ja']['cut']
+        self.assertEqual([c['method'] for c in cut], ['length'])
+        self.assertEqual(len(cut[0]['cuts']), len(self.V.paragraphs_of('ja')) - 1)
+        self.assertTrue(all(b - a >= 0.45 for a, b in cut[0]['cuts']))  # at the pauses between paragraphs (0.5 s)
+        self.assertEqual(len(man['langs']['ja']['paragraph_seconds']), len(self.V.paragraphs_of('ja')))
+        self.assertTrue(any('by the lengths of the texts' in l for l in log))
         cache = os.listdir(os.path.join(self.work, 'voice-gemini', 'cache'))
-        self.assertTrue(cache and all(n.endswith('.rejected.wav') for n in cache))
+        self.assertFalse(any(G.REJECTED.search(n) for n in cache))
+
+    def test_a_wrong_cut_stops_keeps_every_answer_and_asks_again_next_time(self):
+        # no pause between paragraphs: neither cut passes; each answer is set aside with its own number (12-08: the
+        # second answer had overwritten the first)
+        for k in (1, 2):
+            mock = Mock(gap=0.05)
+            with unittest.mock.patch.object(self.V.subprocess, 'run', no_ffmpeg):
+                zpath, done, err = self.V.gemini_synth_only(['ja'], self.opt(), tts=self.tts(mock))
+            self.assertEqual((done, len(mock.calls)), ([], 1))
+            self.assertIsInstance(err, G.TtsError)
+            self.assertIn('at the pauses', str(err))
+            self.assertIn('Cut again by the lengths of the texts', str(err))
+            cache = sorted(os.listdir(os.path.join(self.work, 'voice-gemini', 'cache')))
+            self.assertEqual(len(cache), k)
+            self.assertTrue(all(n.endswith('.rejected-%d.wav' % (i + 1)) for i, n in enumerate(cache)))
         import zipfile
         with zipfile.ZipFile(zpath) as z:
             self.assertFalse(any('/cache/' in n for n in z.namelist()))
@@ -584,6 +720,36 @@ class Modes(unittest.TestCase):
         with unittest.mock.patch.object(self.V.subprocess, 'run', no_ffmpeg):
             _, done, err = self.V.gemini_synth_only(['ja'], self.opt(), tts=self.tts(mock2))
         self.assertEqual((done, err, len(mock2.calls)), (['ja'], None, 1))
+
+    def test_an_answer_set_aside_before_is_tried_again_first(self):
+        # an answer set aside by the tools before 2.0 (.rejected.wav) that the cut by the lengths can use: used, no request
+        reqs, _ = self.V.requests_of('ja', self.opt())
+        name = G.cache_name(G.DEFAULT_MODEL, G.DEFAULT_VOICE, G.DEFAULT_STYLE, reqs[0][1])
+        cdir = os.path.join(self.work, 'voice-gemini', 'cache')
+        os.makedirs(cdir)
+        with open(os.path.join(cdir, name[:-4] + '.rejected.wav'), 'wb') as f:
+            f.write(speech_for(reqs[0][1], gap=0.5, inner=(1, 1.4)))
+        with open(os.path.join(cdir, name[:-4] + '.rejected-1.wav'), 'wb') as f:
+            f.write(speech_for(reqs[0][1], gap=0.05))  # newer, but neither cut can use it
+        refuse = Mock(replies=[(500, {'error': {'message': 'no request was to be sent'}})] * 5)
+        with unittest.mock.patch.object(self.V.subprocess, 'run', no_ffmpeg):
+            _, done, err = self.V.gemini_synth_only(['ja'], self.opt(), tts=self.tts(refuse))
+        self.assertEqual((done, err, refuse.calls), (['ja'], None, []))
+        self.assertEqual(sorted(os.listdir(cdir)), sorted([name, name[:-4] + '.rejected-1.wav']))
+
+    def test_cues_only_without_the_videos(self):
+        # (2.0) the subtitle cues at the times of the Gemini voice, as with --engine tts (no video, no ffmpeg)
+        mock = Mock()
+        with unittest.mock.patch.object(self.V.subprocess, 'run', no_ffmpeg):
+            made = self.V.gemini_voices('ja', self.V.all_videos('ja'), self.opt(), tts=self.tts(mock), cues_only=True)
+        self.assertEqual(made, [n for n, _ in self.V.all_videos('ja')])
+        for name, segs in self.V.all_videos('ja'):
+            with open(os.path.join(self.work, 'cues', 'ja', name + '.json'), encoding='utf-8') as f:
+                cues = json.load(f)
+            self.assertEqual([c[2] for c in cues], [l for sg in segs for l in sg['lines']])
+            self.assertTrue(all(a < b for a, b, _ in cues))
+            self.assertTrue(os.path.exists(os.path.join(self.work, 'cues', 'ja', name + '.srt')))
+        self.assertEqual(self.V.options(['w', 'id', '--engine', 'gemini', '--cues-only'])[1]['cues-only'], True)
 
     def test_daily_limit_keeps_what_was_made(self):
         day = {'error': {'code': 429, 'status': 'RESOURCE_EXHAUSTED', 'message': 'Quota exceeded',

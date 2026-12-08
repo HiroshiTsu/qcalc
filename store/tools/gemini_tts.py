@@ -40,6 +40,7 @@ import datetime
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import struct
@@ -387,11 +388,34 @@ def cache_name(model, voice, style, text):
     return '%s-%s-s%s-t%s.wav' % (model, re.sub(r'[^A-Za-z0-9_.-]', '_', voice), _h(style, 8), _h(text, 16))
 
 
+# an answer set aside: <name>.rejected-<n>.wav ((2.0) numbered, so that none is overwritten; .rejected.wav before)
+REJECTED = re.compile(r'\.rejected(?:-(\d+))?\.wav$')
+
+
 def reject(cache_dir, name):
-    """An answer that could not be used: renamed beside (<name>.rejected.wav), so the next run asks anew."""
+    """An answer that could not be used: renamed beside with the next free number (<name>.rejected-1.wav, -2, …;
+    (2.0) an earlier one is never overwritten), so the next run asks anew. Returns the new name (None without it)."""
     p = os.path.join(cache_dir, name)
-    if os.path.exists(p):
-        os.replace(p, p[:-4] + '.rejected.wav')
+    if not os.path.exists(p):
+        return None
+    k = 1
+    while os.path.exists('%s.rejected-%d.wav' % (p[:-4], k)):
+        k += 1
+    q = '%s.rejected-%d.wav' % (p[:-4], k)
+    os.replace(p, q)
+    return os.path.basename(q)
+
+
+def rejected_answers(cache_dir, name):
+    """(2.0) The answers to this request set aside before, the newest first (the highest number first, the
+    .rejected.wav of the tools before 2.0 last): paths."""
+    stem = name[:-4]
+    out = []
+    for fn in os.listdir(cache_dir) if cache_dir and os.path.isdir(cache_dir) else []:
+        m = REJECTED.search(fn)
+        if m and fn[:m.start()] == stem:
+            out.append((int(m.group(1)) if m.group(1) else 0, fn))
+    return [os.path.join(cache_dir, fn) for _, fn in sorted(out, reverse=True)]
 
 
 def wav_seconds(wav_bytes):
@@ -420,9 +444,10 @@ def write_wav(path, samples, rate):
         w.writeframes(struct.pack('<%dh' % len(samples), *samples))
 
 
-def cut_at_pauses(samples, rate, parts, min_gap=0.25):
-    """Cuts speech of `parts` paragraphs at the parts − 1 longest silences (each at least min_gap seconds),
-    in time order; returns the pieces with their silence trimmed, or None when there are not enough."""
+def _silences(samples, rate, min_gap):
+    """The loudness of the speech in frames of 10 ms and its silences: (frame length in samples, number of frames,
+    first and last voiced frame, [(length, first frame, frame after it)] of the silences of at least min_gap
+    seconds between them), or None when nothing is voiced."""
     win = max(1, rate // 100)  # 10 ms
     rms = []
     for i in range(0, len(samples), win):
@@ -444,34 +469,163 @@ def cut_at_pauses(samples, rate, parts, min_gap=0.25):
             if (i - run) * win / rate >= min_gap:
                 gaps.append((i - run, run, i))
             run = None
-    if len(gaps) < parts - 1:
-        return None
-    chosen = sorted(sorted(gaps, reverse=True)[:parts - 1], key=lambda g: g[1])
+    return win, len(rms), lo, hi, gaps
+
+
+def _pieces(samples, win, nframes, lo, hi, chosen, rate, info):
+    """The pieces between the chosen silences (in time order), each with a little of its silence kept (30 ms
+    before, 50 ms after); info (a dict) gets the cuts and the pieces in seconds."""
     bounds = [lo] + [x for g in chosen for x in (g[1], g[2])] + [hi + 1]
     pieces = []
-    for k in range(parts):
+    for k in range(len(chosen) + 1):
         a, b = bounds[2 * k], bounds[2 * k + 1]
-        a = max(0, a - 3)
-        b = min(len(rms), b + 5)
-        pieces.append(samples[a * win:b * win])
+        pieces.append(samples[max(0, a - 3) * win:min(nframes, b + 5) * win])
+    if info is not None:
+        f = win / float(rate)
+        info['cuts'] = [(round(g[1] * f, 2), round(g[2] * f, 2)) for g in chosen]
+        info['spans'] = [(round(bounds[2 * k] * f, 2), round(bounds[2 * k + 1] * f, 2)) for k in range(len(chosen) + 1)]
     return pieces
 
 
-def check_lengths(pieces, rate, texts, names=None):
+def cut_at_pauses(samples, rate, parts, min_gap=0.25, info=None):
+    """Cuts speech of `parts` paragraphs at the parts − 1 longest silences (each at least min_gap seconds),
+    in time order; returns the pieces with their silence trimmed, or None when there are not enough."""
+    found = _silences(samples, rate, min_gap)
+    if not found:
+        return None
+    win, nframes, lo, hi, gaps = found
+    if len(gaps) < parts - 1:
+        return None
+    chosen = sorted(sorted(gaps, reverse=True)[:parts - 1], key=lambda g: g[1])
+    return _pieces(samples, win, nframes, lo, hi, chosen, rate, info)
+
+
+def cut_by_length(samples, rate, texts, min_gap=0.25, bonus=0.2, info=None):
+    """(2.0) Cuts speech of len(texts) paragraphs where the lengths of their texts put the boundaries, as the
+    subtitles of the Qwen3 narration are put at the pauses nearest to where the lengths of the lines put them: of
+    the silences of at least min_gap seconds, the len(texts) − 1 (in time order) that make the seconds per
+    character of the paragraphs the most even. Dynamic programming: each paragraph costs (log(its seconds /
+    (its characters × seconds per character)))², less `bonus` for each second of the silence after it (up to
+    1.5 s: the pause between paragraphs is mostly the longer one); its seconds are those of its speech, without the
+    pauses inside it; the seconds per character are first those of the whole answer, then the median of the first
+    cut, and it is cut again. info (a dict) gets the cuts, the pieces and their seconds of speech ('speech'). For an answer read slowly, where a
+    pause at a comma or a colon is longer than some pauses between paragraphs (cut_at_pauses cuts there). It needs a
+    pause between every two paragraphs: where one is missing, it cuts inside a paragraph, which check_lengths
+    catches when the words moved are many (not always when they are few).
+    Returns the pieces as cut_at_pauses does, or None when there are not enough silences."""
+    found = _silences(samples, rate, min_gap)
+    if not found:
+        return None
+    win, nframes, lo, hi, gaps = found
+    n, K = len(texts), len(gaps)
+    if n < 1 or K < n - 1:
+        return None
+    chars = [max(1, len(re.sub(r'\s+', '', t))) for t in texts]
+    starts = [lo] + [g[2] for g in gaps]            # a paragraph starts at lo or after silence p (p + 1)
+    ends = [g[1] for g in gaps] + [hi + 1]          # and ends before silence j, or at the end (j = K)
+    gain = [bonus * min(g[0] * win / float(rate), 1.5) for g in gaps] + [0.0]
+    inf = float('inf')
+    # the frames of silence before silence j (so that a paragraph is measured by its speech, without the pauses inside:
+    # a long pause at a comma of a short paragraph would make it look slow)
+    before = [0]
+    for g in gaps:
+        before.append(before[-1] + g[0])
+
+    def speech(p, j):  # the frames of speech of a paragraph after silence p (-1: from the start) and before silence j
+        return max(1, ends[j] - starts[p + 1] - (before[j] - before[p + 1]))
+
+    def best(r):
+        # dp[k][j]: the least cost of paragraphs 0..k with paragraph k ending before silence j
+        dp = [[inf] * (K + 1) for _ in range(n)]
+        back = [[-1] * (K + 1) for _ in range(n)]
+        for j in range(K + 1 if n == 1 else K):
+            if n == 1 and j != K:
+                continue
+            dp[0][j] = math.log(speech(-1, j) / (chars[0] * r)) ** 2 - gain[j]
+        for k in range(1, n):
+            last = k == n - 1
+            for j in (range(K, K + 1) if last else range(k, K)):
+                c_best, p_best = inf, -1
+                for p in range(k - 1, j):
+                    prev = dp[k - 1][p]
+                    if prev == inf:
+                        continue
+                    c = prev + math.log(speech(p, j) / (chars[k] * r)) ** 2 - gain[j]
+                    if c < c_best:
+                        c_best, p_best = c, p
+                dp[k][j], back[k][j] = c_best, p_best
+        if dp[n - 1][K] == inf:
+            return None
+        chosen, j = [], K
+        for k in range(n - 1, 0, -1):
+            j = back[k][j]
+            chosen.append(j)
+        return sorted(chosen)
+
+    r = speech(-1, K) / float(sum(chars))
+    picks = best(r)
+    if picks is None:
+        return None
+    # the seconds per character of that cut (its median), and cut again with them
+    per = sorted(speech(p, j) / float(chars[k]) for k, (p, j) in enumerate(zip([-1] + picks, picks + [K])))
+    picks = best(per[n // 2]) or picks
+    if info is not None:
+        info['speech'] = [round(speech(p, j) * win / float(rate), 2) for p, j in zip([-1] + picks, picks + [K])]
+    return _pieces(samples, win, nframes, lo, hi, [gaps[p] for p in picks], rate, info)
+
+
+LENGTH_FACTOR = 1.5  # (2.0) the band of check_lengths after the cut by the lengths (the answer of 12-08: 0.87 to 1.37)
+
+
+def cut_paragraphs(samples, rate, texts, names=None, first=None, info=None):
+    """(2.0) The paragraphs of one answer: cut at the longest pauses (cut_at_pauses, or `first`) and checked
+    (check_lengths); when that does not pass, cut again where the lengths of the texts put the boundaries
+    (cut_by_length) and checked again by the seconds of speech without the pauses inside, in a narrower band
+    (LENGTH_FACTOR: 1.5 times the median, not 2: that cut was chosen by these lengths, and a pause missing between
+    two paragraphs can still give pieces within twice the median). Returns the pieces; info (a dict) gets 'method'
+    ('pauses' or 'length'), 'speech' (after the second cut), the
+    cuts and the pieces in seconds, the seconds per character ('per') and, after a second cut, why the first did not
+    pass ('first'). Raises TtsError with both reasons when neither passes."""
+    info = {} if info is None else info
+    n = len(texts)
+    try:
+        got = first(samples, rate, n) if first else cut_at_pauses(samples, rate, n, info=info)
+        if got is None:
+            raise TtsError('The answer could not be cut into its %d paragraphs at the pauses.' % n)
+        info.update(method='pauses', per=check_lengths(got, rate, texts, names))
+        return got
+    except TtsError as e:
+        why = str(e)
+    for k in ('cuts', 'spans', 'speech'):
+        info.pop(k, None)
+    got = cut_by_length(samples, rate, texts, info=info)
+    if got is None:
+        raise TtsError(why + '\nCut again by the lengths of the texts: not enough pauses.')
+    try:
+        per = check_lengths(got, rate, texts, names, factor=LENGTH_FACTOR, seconds=info['speech'])
+    except TtsError as e:
+        raise TtsError(why + '\nCut again by the lengths of the texts, still wrong (within %.1f times the median):\n' % LENGTH_FACTOR
+                       + str(e).split('\n', 1)[-1])
+    info.update(method='length', per=per, first=why)
+    return got
+
+
+def check_lengths(pieces, rate, texts, names=None, factor=2.0, seconds=None):
     """After the cut: the seconds of each paragraph per character of its text. A paragraph under half or over twice
-    the median was most likely cut in the wrong place (a pause inside a sentence longer than one between
-    paragraphs); it stops with those paragraphs named, so that no audio out of place is made."""
+    the median (factor) was most likely cut in the wrong place (a pause inside a sentence longer than one between
+    paragraphs); it stops with those paragraphs named, so that no audio out of place is made. seconds: the seconds
+    to measure instead of the lengths of the pieces ((2.0) the speech without its pauses, after cut_by_length)."""
     if len(pieces) < 2:
         return []
     names = names or ['paragraph'] * len(pieces)
     per = []
-    for p, t in zip(pieces, texts):
+    for i, (p, t) in enumerate(zip(pieces, texts)):
         n = max(1, len(re.sub(r'\s+', '', t)))
-        per.append(len(p) / float(rate) / n)
+        per.append((seconds[i] if seconds else len(p) / float(rate)) / n)
     s = sorted(per)
     k = len(s) // 2
     m = s[k] if len(s) % 2 else (s[k - 1] + s[k]) / 2
-    bad = [i for i, x in enumerate(per) if x < m / 2 or x > m * 2]
+    bad = [i for i, x in enumerate(per) if x < m / factor or x > m * factor]
     if bad:
         rows = ['paragraph %d (%s): %.3f s a character (median %.3f), "%s"' % (i + 1, names[i], per[i], m, texts[i][:30]) for i in bad]
         raise TtsError('The cut at the pauses looks wrong:\n  ' + '\n  '.join(rows))

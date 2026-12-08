@@ -26,8 +26,12 @@ subtitles keep the written text. The answers are kept in <work>/voice-gemini/cac
 again uses no request. When the daily limit is reached, it says when it starts again (Japan time).
 The requests are always made of every paragraph of every video of the language (made or not), so they are the
 same in every kind of run. After the cut, the seconds of each paragraph per character are compared: one under
-half or over twice the median stops the run with the paragraph named (the answer is set aside, .rejected.wav,
-and asked for again next time), so that no narration out of place is made.
+half or over twice the median is cut again where the lengths of the texts put the boundaries (2.0: an answer read
+slowly has pauses at commas longer than some between paragraphs); when that does not pass either, the run stops
+with the paragraphs named (the answer is set aside with a number, .rejected-<n>.wav, never overwritten, and asked
+for again next time; the answers set aside are tried again first), so that no narration out of place is made.
+(2.0) The subtitle cues at the times of the voice are written as with --engine tts (--cues-only: only those; then
+store/tools/video_render.py --voice-cues).
   --sample [N]    the first N paragraphs (3) of each language in one request for each voice of --voice
                   (Kore,Achird,Sulafat), written to <work>/voice-gemini/sample/<lang>-<model>-<voice>.wav, to
                   compare the voices; no video and no ffmpeg needed
@@ -99,8 +103,8 @@ def options(argv):
         i += 1
     if opt['engine'] not in ('local', 'gemini', 'chatterbox', 'tts'):
         raise SystemExit('--engine is local, gemini, chatterbox or tts')
-    if opt['cues-only'] and opt['engine'] not in ('chatterbox', 'tts'):
-        raise SystemExit('--cues-only is for --engine chatterbox or tts')
+    if opt['cues-only'] and opt['engine'] not in ('chatterbox', 'tts', 'gemini'):
+        raise SystemExit('--cues-only is for --engine chatterbox, tts or gemini')
     if opt['sample'] is not None or opt['synth-only']:
         opt['engine'] = 'gemini'
     if opt['sample'] is not None:
@@ -340,12 +344,18 @@ def requests_of(lang, opt):
     return [(idx, G.transcript([texts[i] for i in idx])) for idx in groups], items
 
 
-def gemini_pieces(lang, opt, tts=None, cut=None, log=print):
-    """The audio of every paragraph of the language (from the cache, or by requests), cut and checked."""
+def gemini_pieces(lang, opt, tts=None, cut=None, log=print, cuts=None):
+    """The audio of every paragraph of the language (from the cache, or by requests), cut and checked: at the longest
+    pauses, and (2.0) when that does not pass, again where the lengths of the texts put the boundaries
+    (gemini_tts.cut_paragraphs). An answer that passes neither is set aside with a number (.rejected-<n>.wav, none
+    overwritten) and the next run asks anew; (2.0) before asking, the answers set aside for the same request are
+    tried again, the newest first, and one that passes now is used (no request). cuts (a list) gets, for each
+    request, how it was cut: {'file', 'method', 'cuts', 'spans', 'per', 'first'} (seconds)."""
     import gemini_tts as G
     tts = tts or G.synthesize
     model, (voice_name,), style = gemini_settings(opt)
     base = os.path.join(WORK, 'voice-gemini')
+    cdir = os.path.join(base, 'cache')
     rate = G.Rate(os.path.join(base, 'rate.json'))
     reqs, items = requests_of(lang, opt)
     pieces = [None] * len(items)
@@ -353,33 +363,57 @@ def gemini_pieces(lang, opt, tts=None, cut=None, log=print):
     for gi, (idx, text) in enumerate(reqs):
         name = G.cache_name(model, voice_name, style, text)
         files.append(name)
+        texts = [gemini_said(lang, items[i][3]) for i in idx]
+        names = ['%s %s' % (lang, items[i][0]) for i in idx]
+        cached = os.path.join(cdir, name)
+        if not os.path.exists(cached):
+            for old in G.rejected_answers(cdir, name):
+                with open(old, 'rb') as f:
+                    samples, sr = G.read_pcm(f.read())
+                try:
+                    G.cut_paragraphs(samples, sr, texts, names, first=cut)
+                except G.TtsError:
+                    continue
+                os.replace(old, cached)
+                log('%s: an answer set aside before (%s) passes now: used again, no request' % (lang, os.path.basename(old)))
+                break
         log('%s: request %d of %d (%d paragraphs, about %d tokens, %s, %s)%s' % (
             lang, gi + 1, len(reqs), len(idx), G.estimate_tokens(text), model, voice_name,
-            ' — in the cache' if os.path.exists(os.path.join(base, 'cache', name)) else ''))
-        wav = tts(text, model=model, voice=voice_name, style=style, rate=rate, cache_dir=os.path.join(base, 'cache'))
+            ' — in the cache' if os.path.exists(cached) else ''))
+        wav = tts(text, model=model, voice=voice_name, style=style, rate=rate, cache_dir=cdir)
         samples, sr = G.read_pcm(wav)
+        info = {'file': name}
         try:
-            got = (cut or G.cut_at_pauses)(samples, sr, len(idx))
-            if got is None:
-                raise G.TtsError('%s: the answer could not be cut into its %d paragraphs at the pauses.' % (lang, len(idx)))
-            G.check_lengths(got, sr, [gemini_said(lang, items[i][3]) for i in idx], ['%s %s' % (lang, items[i][0]) for i in idx])
+            got = G.cut_paragraphs(samples, sr, texts, names, first=cut, info=info)
         except G.TtsError:
-            # (this answer is not used again: the next run asks anew; the file is kept beside, renamed)
-            G.reject(os.path.join(base, 'cache'), name)
+            # (this answer is not used again: the next run asks anew; the file is kept beside, renamed with a number)
+            kept = G.reject(cdir, name)
+            if kept:
+                log('%s: the answer is kept beside as %s (not used; the next run asks anew)' % (lang, kept))
             raise
+        if info.get('method') == 'length':
+            log('%s: the longest pauses did not cut it right (%s); cut again where the lengths of the texts put the boundaries'
+                % (lang, info['first'].split('\n')[0].rstrip(':')))
+        if cuts is not None:
+            cuts.append(info)
         for i, p in zip(idx, got):
             pieces[i] = (p, sr)
     return pieces, items, files
 
 
-def gemini_voices(lang, vids, opt, tts=None, cut=None):
-    """The narration of the given videos of a language by the Gemini API (only those made); returns the videos made."""
+def gemini_voices(lang, vids, opt, tts=None, cut=None, cues_only=False, report=None):
+    """The narration of the given videos of a language by the Gemini API (only those made); returns the videos made.
+    (2.0) The subtitle cues at the times of the voice are written too (cues/<lang>/<video>.json and .srt, as with
+    --engine tts: store/tools/video_render.py --voice-cues puts them into the videos); with cues_only only those
+    (the videos need not be there). report (a list) gets a row for every paragraph: (lang, video, segment,
+    seconds, room, speed, too long)."""
     import gemini_tts as G
     model, (voice_name,), _ = gemini_settings(opt)
-    want = [n for n, _ in vids if os.path.exists(os.path.join(WORK, 'out', lang, n + '.mp4'))]
+    want = [n for n, _ in vids if cues_only or os.path.exists(os.path.join(WORK, 'out', lang, n + '.mp4'))]
     if not want:
         return []
     pieces, items, _ = gemini_pieces(lang, opt, tts, cut)
+    segk = [k for _n, k, _s, _r, _t in paragraphs_seg(lang)]
     base = os.path.join(WORK, 'voice-gemini')
     made = []
     for name, segs in vids:
@@ -388,15 +422,27 @@ def gemini_voices(lang, vids, opt, tts=None, cut=None):
         mine = [(k, it) for k, it in enumerate(items) if it[0] == name]
         d = os.path.join(base, lang, name)
         os.makedirs(d, exist_ok=True)
-        parts = []
+        parts, placed = [], {}
         for j, (k, (_, start, room, _t)) in enumerate(mine):
             w = os.path.join(d, '%02d.wav' % j)
             p, sr = pieces[k]
             G.write_wav(w, p, sr)
             parts.append((w, start, room))
+            placed[segk[k]] = (w, start, room)
+        cues, found, bounds = voice_cues(lang, segs, placed)
+        write_cues(lang, name, cues)
+        if cues_only:
+            print('%s %s: %d cues at the times of the voice (Gemini %s, %s), %d of %d boundaries at a pause' % (
+                lang, name, len(cues), model, voice_name, found, bounds))
+            made.append(name)
+            continue
         info = place_and_mux(lang, name, segs, parts, d)
+        if report is not None:
+            for (j, dur, speed, too_long), (k, _it) in zip(info, mine):
+                report.append((lang, name, segk[k], round(dur, 2), round(parts[j][2], 2), round(speed, 3), too_long))
         long_ = sum(1 for x in info if x[3])
-        print('%s %s: %d paragraphs (Gemini %s, %s), %d still longer than the segment' % (lang, name, len(mine), model, voice_name, long_))
+        print('%s %s: %d paragraphs (Gemini %s, %s), %d read faster, %d still longer than the segment' % (
+            lang, name, len(mine), model, voice_name, sum(1 for x in info if x[2] > 1.0), long_))
         made.append(name)
     return made
 
@@ -434,8 +480,9 @@ def gemini_synth_only(langs, opt, tts=None, today=None):
     base = os.path.join(WORK, 'voice-gemini')
     done, man, err = [], {'model': model, 'voice': voice_name, 'style': style, 'langs': {}}, None
     for lang in langs:
+        cuts = []
         try:
-            pieces, items, files = gemini_pieces(lang, opt, tts)
+            pieces, items, files = gemini_pieces(lang, opt, tts, cuts=cuts)
         except G.DailyLimit as e:
             err = e
             break
@@ -444,8 +491,12 @@ def gemini_synth_only(langs, opt, tts=None, today=None):
             print('%s: %s' % (lang, e))
             continue
         man['langs'][lang] = {'paragraphs': len(items), 'files': files,
-                              'seconds': round(sum(len(p) / float(sr) for p, sr in pieces), 1)}
-        print('%s: %d paragraphs, %.1f s of narration in %s' % (lang, len(items), man['langs'][lang]['seconds'], ', '.join(files)))
+                              'seconds': round(sum(len(p) / float(sr) for p, sr in pieces), 1),
+                              # ((2.0) how each answer was cut: at the longest pauses or by the lengths, and where)
+                              'cut': [{k: c.get(k) for k in ('file', 'method', 'cuts', 'spans')} for c in cuts],
+                              'paragraph_seconds': [round(len(p) / float(sr), 2) for p, sr in pieces]}
+        print('%s: %d paragraphs, %.1f s of narration in %s (cut %s)' % (lang, len(items), man['langs'][lang]['seconds'], ', '.join(files),
+                                                                         ', '.join('at the pauses' if c.get('method') == 'pauses' else 'by the lengths of the texts' for c in cuts)))
         done.append(lang)
     os.makedirs(base, exist_ok=True)
     with open(os.path.join(base, 'manifest.json'), 'w', encoding='utf-8') as f:
@@ -457,7 +508,7 @@ def gemini_synth_only(langs, opt, tts=None, today=None):
         for sub in ('cache', 'sample'):
             d = os.path.join(base, sub)
             for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-                if fn.endswith('.wav') and not fn.endswith('.rejected.wav'):
+                if fn.endswith('.wav') and not G.REJECTED.search(fn):
                     z.write(os.path.join(d, fn), 'voice-gemini/%s/%s' % (sub, fn))
     os.replace(zpath + '.part', zpath)
     print('%s (%d of %d languages)' % (os.path.relpath(zpath, WORK), len(done), len(langs)))
@@ -705,11 +756,18 @@ def main():
                     print(str(err))
                     return 2 if isinstance(err, G.DailyLimit) else 1
                 return 0
+            report = []
             for lang in LANGS:
                 if OPT['sample'] is not None:
                     gemini_sample(lang, OPT)
                 else:
-                    gemini_voices(lang, [(n, s) for n, s in all_videos(lang) if not ONLY or n in ONLY], OPT)
+                    gemini_voices(lang, [(n, s) for n, s in all_videos(lang) if not ONLY or n in ONLY], OPT,
+                                  cues_only=OPT['cues-only'], report=report)
+            fast = [r for r in report if r[5] > 1.0]
+            if fast:
+                print('%d paragraphs read faster:' % len(fast))
+                for lang, name, k, dur, room, speed, too_long in fast:
+                    print('  %s %s segment %d: %.2f s in %.2f s, %.2f times%s' % (lang, name, k, dur, room, speed, ', still too long' if too_long else ''))
         except G.DailyLimit as e:
             print(str(e))
             return 2
