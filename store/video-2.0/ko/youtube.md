@@ -34,7 +34,7 @@ thumbnail.png (1280 × 720): 기록이 스프레드시트처럼 / IT · CAD · �
 
 ## Subtitles
 
-youtube.srt (ko)
+youtube-voice.srt (the narrated video: at the times of the voice), youtube.srt (the silent video) (ko)
 
 ## With the narration
 
@@ -44,8 +44,33 @@ Add this line before the Google Play line of the description (not for the silent
 내레이션은 합성 음성(Qwen3-TTS)입니다.
 ```
 
+## The promo (promo.mp4)
+
+For the video of the Google Play listing; uploaded to YouTube as unlisted (the narrated video).
+
+### Title (49 / 100)
+
+QCalc: 기록이 스프레드시트처럼 쓰이는 계산기 (IT·CAD·그래프) | 45초 소개
+
+### Description
+
+```
+QCalc는 기록이 스프레드시트처럼 쓰이는 Android 계산기입니다. 답마다 번호가 붙어 이전 답을 식에 쓸 수 있습니다. IT 도구 27개(서브넷·논리 회로 등), CAD 도면과 모델 측정(QCalc Pro), 화면의 자와 각도기, 2D·3D 그래프(3D는 QCalc Pro), 단위와 통화 환산, 적분의 풀이 과정, 10개 언어.
+
+내레이션은 합성 음성(Qwen3-TTS)입니다.
+Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
+```
+
+### Tags (91 / 500)
+
+QCalc, 계산기, 공학용 계산기, 그래프 계산기, 계산기 앱, 스프레드시트, 서브넷 계산, 논리 회로, 진리표, 진법 변환, CAD, 단위 환산, Android
+
+### Subtitles
+
+promo-voice.srt (ko)
+
 ## Shorts
 
-- short-1-history.mp4 (short-1-history.srt): 기록이 스프레드시트처럼 쓰이는 계산기 | QCalc #Shorts
-- short-2-it.mp4 (short-2-it.srt): 계산기로 IT 계산: 서브넷·논리 회로 | QCalc #Shorts
-- short-3-cad.mp4 (short-3-cad.srt): 계산기로 CAD 도면과 모델을 측정 | QCalc #Shorts
+- short-1-history.mp4 (short-1-history-voice.srt): 기록이 스프레드시트처럼 쓰이는 계산기 | QCalc #Shorts
+- short-2-it.mp4 (short-2-it-voice.srt): 계산기로 IT 계산: 서브넷·논리 회로 | QCalc #Shorts
+- short-3-cad.mp4 (short-3-cad-voice.srt): 계산기로 CAD 도면과 모델을 측정 | QCalc #Shorts

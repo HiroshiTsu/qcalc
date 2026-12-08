@@ -234,6 +234,11 @@ def main():
              '## ' + ('タグ' if lang == 'ja' else 'Tags') + ' (%d / 500)' % len(tags), '', tags, '',
              '## ' + ('サムネイル' if lang == 'ja' else 'Thumbnail'), '', 'thumbnail.png (1280 × 720): ' + ' / '.join(M['thumb']), '',
              '## ' + ('字幕' if lang == 'ja' else 'Subtitles'), '', ('youtube.srt' if L.get('youtube') else 'promo.srt') + ' (' + lang + ')', '']
+        if L.get('youtube'):
+            # ((2.0, 12-08) the subtitles at the times of the voice, for the narrated videos: <video>-voice.srt, written from
+            # the cues that store/tools/video_voice.py makes; the plain .srt are those of the silent videos)
+            y[-2] = (('youtube-voice.srt（ナレーション付きの動画。声の時刻）、youtube.srt（声なしの動画）' if lang == 'ja'
+                      else 'youtube-voice.srt (the narrated video: at the times of the voice), youtube.srt (the silent video)') + ' (' + lang + ')')
         if not L.get('youtube'):
             # (1.16) the promo is the video on YouTube (its link goes into Google Play); the shorts, with a title each
             y[2] = ('Google Play の宣伝動画（promo.mp4）を YouTube に上げるときに貼り付けます（本人が行います）。ショート動画の題名は下にあります。'
@@ -242,6 +247,25 @@ def main():
         y += ['## ' + ('ナレーションを入れた動画のとき' if lang == 'ja' else 'With the narration'), '',
               ('説明の「Google Play」の行の前に、次の 1 行を足します（声なしの動画には足しません）。' if lang == 'ja'
                else 'Add this line before the Google Play line of the description (not for the silent videos).'), '', '```', NARRATION[lang], '```', '']
+        P = L.get('promo_meta')
+        if P:
+            # ((12-08 12:53) the promo on YouTube, unlisted, for the video of the Google Play listing: its title, description
+            # (the line of the synthetic voice just before the Google Play line) and tags)
+            pdesc = [P['description'], '', NARRATION[lang], T['play'] + ('：' if lang == 'ja' else ': ') + PLAY]
+            ptags = ', '.join(P['tags'])
+            if len(P['title']) > 100:
+                problems.append('%s promo title has %d characters (limit 100)' % (lang, len(P['title'])))
+            if len(ptags) > 500:
+                problems.append('%s promo tags have %d characters (limit 500)' % (lang, len(ptags)))
+            if len('\n'.join(pdesc)) > 5000:
+                problems.append('%s promo description over 5000 characters' % lang)
+            y += ['## ' + ('宣伝動画（promo.mp4）' if lang == 'ja' else 'The promo (promo.mp4)'), '',
+                  ('Google Play の掲載情報の動画欄に使います。YouTube には限定公開で上げます（ナレーション付きの動画）。' if lang == 'ja'
+                   else 'For the video of the Google Play listing; uploaded to YouTube as unlisted (the narrated video).'), '',
+                  '### ' + ('題名' if lang == 'ja' else 'Title') + ' (%d / 100)' % len(P['title']), '', P['title'], '',
+                  '### ' + ('説明' if lang == 'ja' else 'Description'), '', '```', '\n'.join(pdesc), '```', '',
+                  '### ' + ('タグ' if lang == 'ja' else 'Tags') + ' (%d / 500)' % len(ptags), '', ptags, '',
+                  '### ' + ('字幕' if lang == 'ja' else 'Subtitles'), '', 'promo-voice.srt (' + lang + ')', '']
         if True:  # ((2.0) the shorts with a title each, also when there is the long video)
             y += ['## ' + ('ショート動画' if lang == 'ja' else 'Shorts'), '']
             for sh in L['shorts']:
@@ -249,7 +273,8 @@ def main():
                 st = st + ' | QCalc #Shorts'
                 if len(st) > 100:
                     problems.append('%s %s title has %d characters (limit 100)' % (lang, sh['name'], len(st)))
-                y += ['- ' + sh['name'] + '.mp4（' + sh['name'] + '.srt）：' + st if lang == 'ja' else '- ' + sh['name'] + '.mp4 (' + sh['name'] + '.srt): ' + st]
+                # ((12-08) the subtitles at the times of the voice for the narrated short; the plain .srt for the silent one)
+                y += ['- ' + sh['name'] + '.mp4（' + sh['name'] + '-voice.srt）：' + st if lang == 'ja' else '- ' + sh['name'] + '.mp4 (' + sh['name'] + '-voice.srt): ' + st]
             y.append('')
         open(os.path.join(d, 'youtube.md'), 'w', encoding='utf-8').write('\n'.join(y))
         print(lang, 'ok')

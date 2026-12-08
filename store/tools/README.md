@@ -95,3 +95,17 @@ Qwen3-TTS reads (`TTS-QWEN3-ja.md`, "2.0"; `tts_engines.py` now has it and pt-BR
 API for Indonesian (`TTS-GEMINI-ja.md`, "2.0": 3 voices to compare and 1 request for the narration, 4 requests in a day;
 the readings of `tts-readings.json` are applied to what Gemini is asked to read). `youtube.md` says the line to add to
 the description of a video with the narration.
+
+With the audio (the zips of the owner's computer unpacked into the work folder, or the Gemini cache):
+
+```sh
+python3 store/tools/video_voice.py $W ja,en,de,es,fr,ko,zh-TW,it,pt-BR --engine tts --cues-only   # the cues at the times of the voice
+python3 store/tools/video_voice.py $W id --engine gemini --cues-only --voice Sulafat --style "$STYLE"
+python3 store/tools/video_render.py $W --voice-cues                                             # the videos with those cues
+python3 store/tools/video_voice.py $W ja,en,de,es,fr,ko,zh-TW,it,pt-BR --engine tts               # → $W/out-voice/<lang>/
+python3 store/tools/video_voice.py $W id --engine gemini --voice Sulafat --style "$STYLE"
+python3 store/tools/voice_sync_check.py $W                                                      # subtitles and voice in step
+```
+
+`voice_sync_check.py` finds the voice of each finished video again and compares it with its cues: voice without a
+subtitle, a line shown long before its voice or without one, a phrase that starts before its line.

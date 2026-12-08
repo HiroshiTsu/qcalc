@@ -34,7 +34,7 @@ thumbnail.png (1280 × 720): Spreadsheet history / IT · CAD · graphs
 
 ## Subtitles
 
-youtube.srt (en)
+youtube-voice.srt (the narrated video: at the times of the voice), youtube.srt (the silent video) (en)
 
 ## With the narration
 
@@ -44,8 +44,33 @@ Add this line before the Google Play line of the description (not for the silent
 The narration is synthesized speech (Qwen3-TTS).
 ```
 
+## The promo (promo.mp4)
+
+For the video of the Google Play listing; uploaded to YouTube as unlisted (the narrated video).
+
+### Title (83 / 100)
+
+QCalc: the calculator with a spreadsheet history (IT, CAD, graphs) | 45-second tour
+
+### Description
+
+```
+QCalc is an Android calculator whose history works like a spreadsheet: every answer gets a number to reuse in another expression. 27 IT tools (subnets, logic circuits and more), measuring CAD drawings and models (QCalc Pro), a ruler and protractor on the screen, 2D and 3D graphs (3D with QCalc Pro), units and currencies, the working of integrals and 10 languages.
+
+The narration is synthesized speech (Qwen3-TTS).
+Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
+```
+
+### Tags (184 / 500)
+
+QCalc, calculator, scientific calculator, graphing calculator, calculator app, spreadsheet, subnet calculator, logic circuit, truth table, base conversion, CAD, unit converter, Android
+
+### Subtitles
+
+promo-voice.srt (en)
+
 ## Shorts
 
-- short-1-history.mp4 (short-1-history.srt): Calculator with a history like a spreadsheet | QCalc #Shorts
-- short-2-it.mp4 (short-2-it.srt): IT math on a calculator: subnets, logic circuits | QCalc #Shorts
-- short-3-cad.mp4 (short-3-cad.srt): Measure CAD drawings on a calculator | QCalc #Shorts
+- short-1-history.mp4 (short-1-history-voice.srt): Calculator with a history like a spreadsheet | QCalc #Shorts
+- short-2-it.mp4 (short-2-it-voice.srt): IT math on a calculator: subnets, logic circuits | QCalc #Shorts
+- short-3-cad.mp4 (short-3-cad-voice.srt): Measure CAD drawings on a calculator | QCalc #Shorts

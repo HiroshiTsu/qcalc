@@ -471,6 +471,26 @@
      "履歴が表計算になる電卓",
      "IT・CAD・グラフ"
     ]
+   },
+   "promo_meta": {
+    "title": "QCalc：履歴が表計算になる電卓（IT・CAD・グラフ）｜45 秒の紹介",
+    "description": "QCalc は、履歴が表計算になる Android の電卓です。答えに番号が付き、前の答えを式に使えます。IT の道具 27 個（サブネット・論理回路など）、CAD の図面とモデルの計測（QCalc Pro）、画面の定規と分度器、2D・3D のグラフ（3D は QCalc Pro）、単位と通貨の換算、積分の途中式、10 言語。",
+    "tags": [
+     "QCalc",
+     "電卓",
+     "関数電卓",
+     "グラフ電卓",
+     "電卓アプリ",
+     "表計算",
+     "サブネット計算",
+     "論理回路",
+     "真理値表",
+     "基数変換",
+     "CAD",
+     "単位換算",
+     "途中式",
+     "Android"
+    ]
    }
   },
   "en": {
@@ -857,6 +877,25 @@
      "Spreadsheet history",
      "IT · CAD · graphs"
     ]
+   },
+   "promo_meta": {
+    "title": "QCalc: the calculator with a spreadsheet history (IT, CAD, graphs) | 45-second tour",
+    "description": "QCalc is an Android calculator whose history works like a spreadsheet: every answer gets a number to reuse in another expression. 27 IT tools (subnets, logic circuits and more), measuring CAD drawings and models (QCalc Pro), a ruler and protractor on the screen, 2D and 3D graphs (3D with QCalc Pro), units and currencies, the working of integrals and 10 languages.",
+    "tags": [
+     "QCalc",
+     "calculator",
+     "scientific calculator",
+     "graphing calculator",
+     "calculator app",
+     "spreadsheet",
+     "subnet calculator",
+     "logic circuit",
+     "truth table",
+     "base conversion",
+     "CAD",
+     "unit converter",
+     "Android"
+    ]
    }
   },
   "de": {
@@ -1240,6 +1279,25 @@
     "thumb": [
      "Verlauf wie eine Tabelle",
      "IT · CAD · Graphen"
+    ]
+   },
+   "promo_meta": {
+    "title": "QCalc: Taschenrechner mit Verlauf wie eine Tabelle (IT, CAD, Graphen) | 45 Sekunden",
+    "description": "QCalc ist ein Taschenrechner für Android, dessen Verlauf wie eine Tabelle funktioniert: Jedes Ergebnis bekommt eine Nummer und lässt sich in einem anderen Ausdruck weiterverwenden. 27 IT-Werkzeuge (Subnetze, Logikschaltungen und mehr), das Messen von CAD-Zeichnungen und -Modellen (QCalc Pro), Lineal und Winkelmesser am Bildschirm, 2D- und 3D-Graphen (3D mit QCalc Pro), Einheiten und Währungen, der Rechenweg von Integralen und 10 Sprachen.",
+    "tags": [
+     "QCalc",
+     "Taschenrechner",
+     "wissenschaftlicher Taschenrechner",
+     "Grafikrechner",
+     "Rechner App",
+     "Tabelle",
+     "Subnetzrechner",
+     "Logikschaltung",
+     "Wahrheitstabelle",
+     "Zahlensysteme",
+     "CAD",
+     "Einheitenumrechner",
+     "Android"
     ]
    }
   },
@@ -1627,6 +1685,25 @@
      "Historial como hoja de cálculo",
      "TI · CAD · gráficas"
     ]
+   },
+   "promo_meta": {
+    "title": "QCalc: calculadora con historial como hoja de cálculo (TI, CAD, gráficas) | 45 segundos",
+    "description": "QCalc es una calculadora para Android cuyo historial funciona como una hoja de cálculo: cada resultado recibe un número para reutilizarlo en otra expresión. 27 herramientas de TI (subredes, circuitos lógicos y más), la medición de planos y modelos CAD (QCalc Pro), una regla y un transportador en pantalla, gráficas 2D y 3D (3D con QCalc Pro), unidades y monedas, el desarrollo de integrales y 10 idiomas.",
+    "tags": [
+     "QCalc",
+     "calculadora",
+     "calculadora científica",
+     "calculadora gráfica",
+     "app calculadora",
+     "hoja de cálculo",
+     "calculadora de subredes",
+     "circuito lógico",
+     "tabla de verdad",
+     "conversión de bases",
+     "CAD",
+     "conversor de unidades",
+     "Android"
+    ]
    }
   },
   "fr": {
@@ -2013,6 +2090,25 @@
      "Historique comme un tableur",
      "Info · CAO · graphiques"
     ]
+   },
+   "promo_meta": {
+    "title": "QCalc : calculatrice à l’historique comme un tableur (informatique, CAO, graphiques) | 45 secondes",
+    "description": "QCalc est une calculatrice pour Android dont l’historique fonctionne comme un tableur : chaque résultat reçoit un numéro, réutilisable dans une autre expression. 27 outils informatiques (sous-réseaux, circuits logiques et plus), la mesure de plans et modèles CAO (QCalc Pro), une règle et un rapporteur à l’écran, des graphiques 2D et 3D (3D avec QCalc Pro), unités et devises, le calcul des intégrales étape par étape et 10 langues.",
+    "tags": [
+     "QCalc",
+     "calculatrice",
+     "calculatrice scientifique",
+     "calculatrice graphique",
+     "application calculatrice",
+     "tableur",
+     "calcul de sous-réseaux",
+     "circuit logique",
+     "table de vérité",
+     "conversion de bases",
+     "CAO",
+     "convertisseur d’unités",
+     "Android"
+    ]
    }
   },
   "ko": {
@@ -2397,6 +2493,25 @@
      "기록이 스프레드시트처럼",
      "IT · CAD · 그래프"
     ]
+   },
+   "promo_meta": {
+    "title": "QCalc: 기록이 스프레드시트처럼 쓰이는 계산기 (IT·CAD·그래프) | 45초 소개",
+    "description": "QCalc는 기록이 스프레드시트처럼 쓰이는 Android 계산기입니다. 답마다 번호가 붙어 이전 답을 식에 쓸 수 있습니다. IT 도구 27개(서브넷·논리 회로 등), CAD 도면과 모델 측정(QCalc Pro), 화면의 자와 각도기, 2D·3D 그래프(3D는 QCalc Pro), 단위와 통화 환산, 적분의 풀이 과정, 10개 언어.",
+    "tags": [
+     "QCalc",
+     "계산기",
+     "공학용 계산기",
+     "그래프 계산기",
+     "계산기 앱",
+     "스프레드시트",
+     "서브넷 계산",
+     "논리 회로",
+     "진리표",
+     "진법 변환",
+     "CAD",
+     "단위 환산",
+     "Android"
+    ]
    }
   },
   "zh-TW": {
@@ -2780,6 +2895,25 @@
     "thumb": [
      "歷史紀錄就像試算表",
      "IT、CAD、圖形"
+    ]
+   },
+   "promo_meta": {
+    "title": "QCalc：歷史紀錄就像試算表的計算機（IT、CAD、圖形）｜45 秒介紹",
+    "description": "QCalc 是一款歷史紀錄就像試算表的 Android 計算機。每個答案都有編號，可以在其他算式中再次使用。27 個 IT 工具（子網路、邏輯電路等）、CAD 圖面與模型的測量（QCalc Pro）、螢幕上的尺與量角器、2D 與 3D 圖形（3D 為 QCalc Pro）、單位與貨幣換算、積分的解法與 10 種語言。",
+    "tags": [
+     "QCalc",
+     "計算機",
+     "工程計算機",
+     "繪圖計算機",
+     "計算機 App",
+     "試算表",
+     "子網路計算",
+     "邏輯電路",
+     "真值表",
+     "進位轉換",
+     "CAD",
+     "單位換算",
+     "Android"
     ]
    }
   },
@@ -3167,6 +3301,25 @@
      "Cronologia come un foglio di calcolo",
      "Informatica · CAD · grafici"
     ]
+   },
+   "promo_meta": {
+    "title": "QCalc: calcolatrice con cronologia come foglio di calcolo (informatica, CAD, grafici) | 45 secondi",
+    "description": "QCalc è una calcolatrice per Android la cui cronologia funziona come un foglio di calcolo: ogni risultato riceve un numero, riutilizzabile in un’altra espressione. 27 strumenti di informatica (sottoreti, circuiti logici e altro), la misura di disegni e modelli CAD (QCalc Pro), un righello e un goniometro sullo schermo, grafici 2D e 3D (3D con QCalc Pro), unità e valute, il procedimento degli integrali e 10 lingue.",
+    "tags": [
+     "QCalc",
+     "calcolatrice",
+     "calcolatrice scientifica",
+     "calcolatrice grafica",
+     "app calcolatrice",
+     "foglio di calcolo",
+     "calcolo sottoreti",
+     "circuito logico",
+     "tabella di verità",
+     "conversione di base",
+     "CAD",
+     "convertitore di unità",
+     "Android"
+    ]
    }
   },
   "pt-BR": {
@@ -3553,6 +3706,25 @@
      "Histórico como planilha",
      "TI · CAD · gráficos"
     ]
+   },
+   "promo_meta": {
+    "title": "QCalc: calculadora com histórico como planilha (TI, CAD, gráficos) | 45 segundos",
+    "description": "O QCalc é uma calculadora para Android cujo histórico funciona como uma planilha: cada resultado ganha um número para ser reutilizado em outra expressão. 27 ferramentas de TI (sub-redes, circuitos lógicos e mais), a medição de desenhos e modelos CAD (QCalc Pro), uma régua e um transferidor na tela, gráficos 2D e 3D (3D com QCalc Pro), unidades e moedas, a resolução de integrais e 10 idiomas.",
+    "tags": [
+     "QCalc",
+     "calculadora",
+     "calculadora científica",
+     "calculadora gráfica",
+     "app calculadora",
+     "planilha",
+     "calculadora de sub-redes",
+     "circuito lógico",
+     "tabela-verdade",
+     "conversão de bases",
+     "CAD",
+     "conversor de unidades",
+     "Android"
+    ]
    }
   },
   "id": {
@@ -3938,6 +4110,25 @@
     "thumb": [
      "Riwayat seperti spreadsheet",
      "TI · CAD · grafik"
+    ]
+   },
+   "promo_meta": {
+    "title": "QCalc: kalkulator dengan riwayat seperti spreadsheet (TI, CAD, grafik) | 45 detik",
+    "description": "QCalc adalah kalkulator Android yang riwayatnya bekerja seperti spreadsheet: setiap hasil mendapat nomor untuk dipakai lagi di ekspresi lain. 27 alat TI (subnet, rangkaian logika, dan lainnya), pengukuran gambar dan model CAD (QCalc Pro), penggaris dan busur derajat di layar, grafik 2D dan 3D (3D dengan QCalc Pro), satuan dan mata uang, langkah pengerjaan integral, dan 10 bahasa.",
+    "tags": [
+     "QCalc",
+     "kalkulator",
+     "kalkulator ilmiah",
+     "kalkulator grafik",
+     "aplikasi kalkulator",
+     "spreadsheet",
+     "kalkulator subnet",
+     "rangkaian logika",
+     "tabel kebenaran",
+     "konversi basis",
+     "CAD",
+     "konversi satuan",
+     "Android"
     ]
    }
   }

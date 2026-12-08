@@ -34,7 +34,7 @@ thumbnail.png (1280 × 720): 歷史紀錄就像試算表 / IT、CAD、圖形
 
 ## Subtitles
 
-youtube.srt (zh-TW)
+youtube-voice.srt (the narrated video: at the times of the voice), youtube.srt (the silent video) (zh-TW)
 
 ## With the narration
 
@@ -44,8 +44,33 @@ Add this line before the Google Play line of the description (not for the silent
 旁白為語音合成（Qwen3-TTS）。
 ```
 
+## The promo (promo.mp4)
+
+For the video of the Google Play listing; uploaded to YouTube as unlisted (the narrated video).
+
+### Title (37 / 100)
+
+QCalc：歷史紀錄就像試算表的計算機（IT、CAD、圖形）｜45 秒介紹
+
+### Description
+
+```
+QCalc 是一款歷史紀錄就像試算表的 Android 計算機。每個答案都有編號，可以在其他算式中再次使用。27 個 IT 工具（子網路、邏輯電路等）、CAD 圖面與模型的測量（QCalc Pro）、螢幕上的尺與量角器、2D 與 3D 圖形（3D 為 QCalc Pro）、單位與貨幣換算、積分的解法與 10 種語言。
+
+旁白為語音合成（Qwen3-TTS）。
+Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
+```
+
+### Tags (82 / 500)
+
+QCalc, 計算機, 工程計算機, 繪圖計算機, 計算機 App, 試算表, 子網路計算, 邏輯電路, 真值表, 進位轉換, CAD, 單位換算, Android
+
+### Subtitles
+
+promo-voice.srt (zh-TW)
+
 ## Shorts
 
-- short-1-history.mp4 (short-1-history.srt): 歷史紀錄就像試算表的計算機 | QCalc #Shorts
-- short-2-it.mp4 (short-2-it.srt): 用計算機做 IT 計算：子網路、邏輯電路 | QCalc #Shorts
-- short-3-cad.mp4 (short-3-cad.srt): 用計算機測量CAD 圖面與模型 | QCalc #Shorts
+- short-1-history.mp4 (short-1-history-voice.srt): 歷史紀錄就像試算表的計算機 | QCalc #Shorts
+- short-2-it.mp4 (short-2-it-voice.srt): 用計算機做 IT 計算：子網路、邏輯電路 | QCalc #Shorts
+- short-3-cad.mp4 (short-3-cad-voice.srt): 用計算機測量CAD 圖面與模型 | QCalc #Shorts
