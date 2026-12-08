@@ -1,0 +1,222 @@
+{
+ "de": {
+  "1-history": [
+   "Verlauf wie eine Tabelle",
+   "Jedes Ergebnis hat eine Nummer: weiter mit #4 + 10%"
+  ],
+  "2-it": [
+   "IT: Logikschaltungen, Wahrheitstabellen",
+   "27 Werkzeuge: Subnetze, Zahlensysteme, Regex …"
+  ],
+  "3-cad": [
+   "CAD-Zeichnungen messen",
+   "DXF, STEP und STL öffnen: Abstände, Bohrungen, Volumen"
+  ],
+  "4-graphs": [
+   "2D- und 3D-Graphen",
+   "Nullstellen, Flächen, Tangenten; 3D mit QCalc Pro"
+  ],
+  "5-languages": [
+   "10 Sprachen, dunkel, offline",
+   "Rechnen ohne Internet. Keine Werbung"
+  ]
+ },
+ "en": {
+  "1-history": [
+   "History like a spreadsheet",
+   "Every answer gets a number: go on with #4 + 10%"
+  ],
+  "2-it": [
+   "IT math: logic circuits, truth tables",
+   "27 tools: subnets, base conversion, regex and more"
+  ],
+  "3-cad": [
+   "Measure CAD drawings",
+   "Open DXF, STEP and STL: distances, holes, volume"
+  ],
+  "4-graphs": [
+   "2D and 3D graphs",
+   "Zeros, areas, tangents; 3D graphs with QCalc Pro"
+  ],
+  "5-languages": [
+   "10 languages, dark mode, offline",
+   "Calculations work without the internet. No ads"
+  ]
+ },
+ "es": {
+  "1-history": [
+   "Historial como hoja de cálculo",
+   "Cada resultado tiene un número: sigue con #4 + 10%"
+  ],
+  "2-it": [
+   "TI: circuitos lógicos y tablas de verdad",
+   "27 herramientas: subredes, bases, regex y más"
+  ],
+  "3-cad": [
+   "Mide planos y modelos CAD",
+   "Abre DXF, STEP y STL: distancias, agujeros, volumen"
+  ],
+  "4-graphs": [
+   "Gráficas 2D y 3D",
+   "Ceros, áreas, tangentes; 3D con QCalc Pro"
+  ],
+  "5-languages": [
+   "10 idiomas, modo oscuro, sin conexión",
+   "Calcula sin internet. Sin anuncios"
+  ]
+ },
+ "fr": {
+  "1-history": [
+   "Historique comme un tableur",
+   "Chaque résultat a un numéro : continuez avec #4 + 10%"
+  ],
+  "2-it": [
+   "Info : circuits logiques, tables de vérité",
+   "27 outils : sous-réseaux, bases, regex et plus"
+  ],
+  "3-cad": [
+   "Mesurez plans et modèles CAO",
+   "Ouvrez DXF, STEP et STL : distances, perçages, volume"
+  ],
+  "4-graphs": [
+   "Graphiques 2D et 3D",
+   "Zéros, aires, tangentes ; 3D avec QCalc Pro"
+  ],
+  "5-languages": [
+   "10 langues, mode sombre, hors ligne",
+   "Calculs sans Internet. Pas de publicité"
+  ]
+ },
+ "id": {
+  "1-history": [
+   "Riwayat seperti spreadsheet",
+   "Setiap hasil bernomor: lanjutkan dengan #4 + 10%"
+  ],
+  "2-it": [
+   "TI: rangkaian logika dan tabel kebenaran",
+   "27 alat: subnet, konversi basis, regex, dll."
+  ],
+  "3-cad": [
+   "Ukur gambar dan model CAD",
+   "Buka DXF, STEP, dan STL: jarak, lubang, volume"
+  ],
+  "4-graphs": [
+   "Grafik 2D dan 3D",
+   "Akar, luas, garis singgung; 3D dengan QCalc Pro"
+  ],
+  "5-languages": [
+   "10 bahasa, mode gelap, offline",
+   "Hitung tanpa internet. Tanpa iklan"
+  ]
+ },
+ "it": {
+  "1-history": [
+   "Cronologia come un foglio di calcolo",
+   "Ogni risultato ha un numero: continua con #4 + 10%"
+  ],
+  "2-it": [
+   "Informatica: circuiti logici, tabelle di verità",
+   "27 strumenti: sottoreti, basi, regex e altro"
+  ],
+  "3-cad": [
+   "Misura disegni e modelli CAD",
+   "Apri DXF, STEP e STL: distanze, fori, volume"
+  ],
+  "4-graphs": [
+   "Grafici 2D e 3D",
+   "Zeri, aree, tangenti; 3D con QCalc Pro"
+  ],
+  "5-languages": [
+   "10 lingue, tema scuro, offline",
+   "Calcoli senza internet. Niente pubblicità"
+  ]
+ },
+ "ja": {
+  "1-history": [
+   "履歴が表計算になる",
+   "答えに番号が付き、#4 + 10% のように前の答えで計算"
+  ],
+  "2-it": [
+   "IT の計算：論理回路と真理値表",
+   "サブネット・基数変換・正規表現など 27 の道具"
+  ],
+  "3-cad": [
+   "CAD の図面とモデルを測る",
+   "DXF・STEP・STL を開いて、距離・穴の直径・体積"
+  ],
+  "4-graphs": [
+   "2D・3D のグラフ",
+   "零点・面積・接線も。3D グラフは QCalc Pro"
+  ],
+  "5-languages": [
+   "10 言語・ダーク表示・オフライン",
+   "計算はネットなしで。広告もありません"
+  ]
+ },
+ "ko": {
+  "1-history": [
+   "기록이 스프레드시트처럼",
+   "답마다 번호가 붙어 #4 + 10%처럼 이어서 계산"
+  ],
+  "2-it": [
+   "IT 계산: 논리 회로와 진리표",
+   "서브넷·진법 변환·정규 표현식 등 27개 도구"
+  ],
+  "3-cad": [
+   "CAD 도면과 모델을 측정",
+   "DXF·STEP·STL을 열어 거리·구멍 지름·부피"
+  ],
+  "4-graphs": [
+   "2D·3D 그래프",
+   "근·넓이·접선까지. 3D 그래프는 QCalc Pro"
+  ],
+  "5-languages": [
+   "10개 언어·다크 모드·오프라인",
+   "인터넷 없이 계산. 광고도 없습니다"
+  ]
+ },
+ "pt-BR": {
+  "1-history": [
+   "Histórico como uma planilha",
+   "Cada resultado tem um número: continue com #4 + 10%"
+  ],
+  "2-it": [
+   "TI: circuitos lógicos e tabelas-verdade",
+   "27 ferramentas: sub-redes, bases, regex e mais"
+  ],
+  "3-cad": [
+   "Meça desenhos e modelos CAD",
+   "Abra DXF, STEP e STL: distâncias, furos, volume"
+  ],
+  "4-graphs": [
+   "Gráficos 2D e 3D",
+   "Zeros, áreas, tangentes; 3D com QCalc Pro"
+  ],
+  "5-languages": [
+   "10 idiomas, modo escuro, offline",
+   "Cálculos sem internet. Sem anúncios"
+  ]
+ },
+ "zh-TW": {
+  "1-history": [
+   "歷史紀錄就像試算表",
+   "每個答案都有編號，用 #4 + 10% 接著算"
+  ],
+  "2-it": [
+   "IT 計算：邏輯電路與真值表",
+   "子網路、進位轉換、正規表示式等 27 個工具"
+  ],
+  "3-cad": [
+   "測量 CAD 圖面與模型",
+   "開啟 DXF、STEP、STL：距離、孔徑、體積"
+  ],
+  "4-graphs": [
+   "2D 與 3D 圖形",
+   "零點、面積、切線；3D 圖形為 QCalc Pro"
+  ],
+  "5-languages": [
+   "10 種語言、深色模式、離線",
+   "不需網路就能計算，也沒有廣告"
+  ]
+ }
+}
