@@ -13,6 +13,11 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.1.0 feature/math-display: the row of MathJax in the list "Technologies in use" (tech.js)
+    "Long formulas": "Fórmulas largas",
+    "{0} formulas of this session were too wide and drawn in lines with it": "{0} fórmulas de esta sesión eran demasiado anchas y se dibujaron en varias líneas con él",
+    "Draws in lines an answer in math notation that is too wide for its line; loaded the first time": "Dibuja en varias líneas un resultado en notación matemática demasiado ancho para su línea; se carga la primera vez",
+    "Used only with the setting \"{0}\": {1}": "Solo con el ajuste «{0}»: {1}",
     // 2.1.0 feature/math-display: the words a screen reader gets for a formula drawn as an answer (mathview.js speak, app.js mathWords)
     "{0} plus {1}": "{0} más {1}",
     "{0} minus {1}": "{0} menos {1}",

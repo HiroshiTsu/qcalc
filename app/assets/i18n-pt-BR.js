@@ -1,6 +1,11 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    // 2.1.0 feature/math-display: the row of MathJax in the list "Technologies in use" (tech.js)
+    "Long formulas": "Fórmulas longas",
+    "{0} formulas of this session were too wide and drawn in lines with it": "{0} fórmulas desta sessão eram largas demais e foram desenhadas em várias linhas com ele",
+    "Draws in lines an answer in math notation that is too wide for its line; loaded the first time": "Desenha em várias linhas um resultado em notação matemática largo demais para a sua linha; carregado na primeira vez",
+    "Used only with the setting \"{0}\": {1}": "Só com a configuração “{0}”: {1}",
     // 2.1.0 feature/math-display: the words a screen reader gets for a formula drawn as an answer (mathview.js speak, app.js mathWords)
     "{0} plus {1}": "{0} mais {1}",
     "{0} minus {1}": "{0} menos {1}",

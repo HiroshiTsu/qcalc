@@ -53,6 +53,14 @@
     // the display of formulas
     out.push({ id: 'katex', name: T('Formula display', '数式の表示'), version: 'KaTeX ' + (V['KaTeX'] || ''),
       state: A.mathView() ? USE : OK, why: A.mathView() ? T('Formulas in the history and above the field', '履歴と入力欄の上の数式') : TF('Turned off in Settings ("{0}")', '設定（「{0}」）で切ってあります', T('Math notation for expressions and results', '式と結果を数式の形で表示')) });
+    // ((2.1.0, feature/math-display) the formulas too wide for their line, drawn again in lines by MathJax 4 (loaded the first time one is drawn)
+    const M = A.mathJax ? A.mathJax() : null;
+    if (M) out.push({ id: 'mathjax', name: T('Long formulas', '長い数式の表示'), version: 'MathJax ' + (V['MathJax'] || ''),
+      state: M.error || !A.mathView() ? NO : M.used ? USE : OK,
+      why: M.error ? M.error : !A.mathView() ? TF('Turned off in Settings ("{0}")', '設定（「{0}」）で切ってあります', T('Math notation for expressions and results', '式と結果を数式の形で表示'))
+        : M.used ? TF('{0} formulas of this session were too wide and drawn in lines with it', 'このセッションで幅に入らなかった {0} 個の数式を、これで行に分けて描きました', M.used)
+          : M.edge ? T('Draws in lines an answer in math notation that is too wide for its line; loaded the first time', '数式の答えが幅に入らない時に、行に分けて描きます（初めての時に読み込みます）')
+            : TF('Used only with the setting "{0}": {1}', '設定「{0}」が「{1}」の時だけ使います', T('Wrap', '折り返し'), T('At the right edge', '右端で折り返す')) });
     // the 3D drawing: WebGL 2 (what draws it: ANGLE over Vulkan or OpenGL ES), or Canvas 2D instead
     const G = A.gl3d();
     if (G.state === 1) {

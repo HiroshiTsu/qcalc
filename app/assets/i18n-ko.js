@@ -1,6 +1,11 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.1.0 feature/math-display: the row of MathJax in the list "Technologies in use" (tech.js)
+    "Long formulas": "긴 수식",
+    "{0} formulas of this session were too wide and drawn in lines with it": "이번 세션에서 너비에 맞지 않은 수식 {0}개를 이것으로 여러 줄로 그렸습니다",
+    "Draws in lines an answer in math notation that is too wide for its line; loaded the first time": "수식 형태의 결과가 줄에 들어가지 않을 때 여러 줄로 나누어 그립니다. 처음 쓸 때 읽어 들입니다",
+    "Used only with the setting \"{0}\": {1}": "설정 “{0}”이(가) “{1}”일 때만 씁니다",
     // 2.1.0 feature/math-display: the words a screen reader gets for a formula drawn as an answer (mathview.js speak, app.js mathWords)
     "{0} plus {1}": "{0} 더하기 {1}",
     "{0} minus {1}": "{0} 빼기 {1}",

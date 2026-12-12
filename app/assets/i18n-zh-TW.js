@@ -2,6 +2,11 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.1.0 feature/math-display: the row of MathJax in the list "Technologies in use" (tech.js)
+    "Long formulas": "長算式",
+    "{0} formulas of this session were too wide and drawn in lines with it": "本次工作階段中有 {0} 個算式太寬，已用它分成多行繪製",
+    "Draws in lines an answer in math notation that is too wide for its line; loaded the first time": "數學式的結果太寬放不進一行時，分成多行繪製；第一次使用時才載入",
+    "Used only with the setting \"{0}\": {1}": "只在設定「{0}」為「{1}」時使用",
     // 2.1.0 feature/math-display: the words a screen reader gets for a formula drawn as an answer (mathview.js speak, app.js mathWords)
     "{0} plus {1}": "{0} 加 {1}",
     "{0} minus {1}": "{0} 減 {1}",
