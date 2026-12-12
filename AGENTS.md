@@ -7,3 +7,6 @@
 - 20万桁、精度、UI、10言語、課金境界、Android 16 のデバイス保護 ON を維持する。保護を解除しない。エンジンやパッチの変更はオーナー判断。不要な依存追加を避け、端末・Play Console の確認はオーナーと行う。
 - 開発用 WORK-IN-PROGRESS.md と ui-review/ は公開用 main から除外する。UI変更時は既存手順に沿って問題、対策、前後の画面とタップ数を記録する。
 - 基準試験と作業記録は [tests/phase1/README.md](tests/phase1/README.md) を参照する。
+- コミットは全員 HiroshiTsu <HiroshiTsu@users.noreply.github.com> の名前で、署名なし（git -c commit.gpgsign=false）で作る。Co-Authored-By、Claude-Session などの行は付けない。
+- 新しいライブラリは ARCore と occt-import-js（OpenCASCADE）以外は追加しない。アップロード鍵（keystore）とパスワードはコミットも表示もしない。AAB の Play へのアップロードはオーナーが行う。
+- Codex と Claude の成果を統合した記録は [handoff/integration/claude-integration.md](handoff/integration/claude-integration.md) を参照する。
