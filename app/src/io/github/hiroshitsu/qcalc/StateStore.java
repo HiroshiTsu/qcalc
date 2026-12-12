@@ -7,6 +7,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
 import java.util.HashMap;
 import java.util.Map;
@@ -67,7 +68,9 @@ final class StateStore {
                 byte[] bytes = new byte[(int) size];
                 in.readFully(bytes);
                 if (in.read() != -1) return null;
-                return new String(bytes, UTF8);
+                // A decoder reports malformed input instead of silently inserting U+FFFD.
+                // Returning null lets the page try its independent localStorage copy.
+                return UTF8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
             } catch (IOException e) {
                 return null;
             }
