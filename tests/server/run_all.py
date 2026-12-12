@@ -29,8 +29,8 @@ def count(text, code):
     for rx in COUNT:
         m = rx.findall(text)
         if m:
-            p, f = m[-1]
-            return int(p), int(f), 'OK' if code == 0 or int(f) > 0 else 'EXIT %d' % code
+            p, f = sum(int(x[0]) for x in m), sum(int(x[1]) for x in m)
+            return p, f, 'OK' if code == 0 or f > 0 else 'EXIT %d' % code
     p = len(re.findall(r'^\s*PASS\b', text, re.M))
     f = len(re.findall(r'^\s*FAIL\b', text, re.M))
     if p or f:
@@ -66,6 +66,8 @@ def main():
     a.add_argument('--chrome', default='')
     a.add_argument('--audit', default='', help='a folder with the exported trees a4a20f2, 442dc9a and fixed (handoff/integration/audit.cjs)')
     a.add_argument('--limit', type=int, default=3600)
+    a.add_argument('--user', default='', help='as root: an ordinary user for the tests that keep the sandbox of Chromium (tests/phase1/ui.cjs)')
+    a.add_argument('--base', default='c68b3a9', help='the commit whose 3D rotation is compared (tests/phase2/rotation.cjs)')
     a.add_argument('--part', default='', help='k/n: only the k-th of n parts of the tests of the page (to run them in several sittings)')
     o = a.parse_args()
     root = os.getcwd()
@@ -73,20 +75,24 @@ def main():
     jobs = []
     if o.only in ('', 'phase'):
         q = o.qemu
-        npath = {'NODE_PATH': os.environ.get('NODE_PATH', '/opt/npm-tools/node_modules')}
+        # (Codex's tests load playwright-core: where the playwright of the computer is, NODE_PATH)
+        npath = {'NODE_PATH': os.pathsep.join(x for x in [os.environ.get('QCALC_NODE_PATH', '/opt/npm-tools/node_modules'), os.environ.get('NODE_PATH', '')] if x)}
         if o.chrome:
             npath['CHROME'] = o.chrome
         jav = {'JAVA_TOOL_OPTIONS': '', '_JAVA_OPTIONS': ''}
         jobs += [
             ('P1-engine', 'python3 tests/phase1/engine.py ' + q, {}, root, 1800),
             ('P1-bridge', 'node tests/phase1/bridge.cjs 7418cb8', npath, root, 600),
-            ('P1-ui', 'node tests/phase1/ui.cjs ' + q, npath, root, 1800),
+            # (Codex's page test keeps Chromium's sandbox, which does not start as root: then as the user of --user)
+            ('P1-ui', ("su %s -s /bin/bash -c 'cd %s && NODE_PATH=%s CHROME=%s node tests/phase1/ui.cjs %s'" % (o.user, root, npath['NODE_PATH'], o.chrome, q))
+             if os.geteuid() == 0 and o.user else 'node tests/phase1/ui.cjs ' + q, npath, root, 1800),
             ('P1-state', 'sh tests/phase1/state.sh', jav, root, 900),
             ('P1-ar', 'd=$(mktemp -d) && javac -d "$d" app/src-ar/io/github/hiroshitsu/qcalc/ArGeom.java tests/ar/ArGeomTest.java && java -cp "$d" io.github.hiroshitsu.qcalc.ArGeomTest', jav, root, 600),
             ('P2-precision', 'python3 tests/phase2/precision.py ' + q, {}, root, 2400),
-            ('P2-rotation', 'node tests/phase2/rotation.cjs', npath, root, 600),
+            # (the 3D rotation of the base of the branch against this tree: 361 angles, the same functions)
+            ('P2-rotation', 'git show %s:app/assets/app.js > "$TMPDIR_ROT/base.js" && node tests/phase2/rotation.cjs "$TMPDIR_ROT/base.js" app/assets/app.js' % o.base, dict(npath, TMPDIR_ROT=o.out), root, 600),
             ('P2-timers', 'node --expose-gc tests/phase2/timers.cjs app/assets/engine-bridge.js', npath, root, 600),
-            ('P3-bridge', 'node tests/phase3/bridge.cjs', npath, root, 600),
+            ('P3-bridge', 'node tests/phase3/bridge.cjs app/assets/engine-bridge.js', npath, root, 600),
             ('P3-storage', 'node tests/phase3/storage.cjs', {}, root, 600),
             ('P3-state', 'bash tests/phase3/state.sh', jav, root, 1200),
             ('P4-measure', 'bash tests/phase4/measure.sh', jav, root, 1800),
