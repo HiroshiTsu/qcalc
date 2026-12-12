@@ -1,0 +1,10 @@
+{ timers: 10000, cpuMs: 54.428, heapDelta: 2960152 }
+{ timers: 0, cpuMs: 56.402, heapDelta: 92472 }
+{ timers: 10000, cpuMs: 53.522, heapDelta: 2960936 }
+{ timers: 0, cpuMs: 52.633, heapDelta: 92472 }
+{ timers: 10000, cpuMs: 56.328, heapDelta: 2961480 }
+{ timers: 0, cpuMs: 51.24, heapDelta: 92472 }
+{ timers: 10000, cpuMs: 54.425, heapDelta: 2960104 }
+{ timers: 0, cpuMs: 51.465, heapDelta: 92472 }
+{ timers: 10000, cpuMs: 58.796, heapDelta: 2960152 }
+{ timers: 0, cpuMs: 52.463, heapDelta: 93472 }
