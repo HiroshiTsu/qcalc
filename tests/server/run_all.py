@@ -90,7 +90,7 @@ def main():
             ('P1-ar', 'd=$(mktemp -d) && javac -d "$d" app/src-ar/io/github/hiroshitsu/qcalc/ArGeom.java tests/ar/ArGeomTest.java && java -cp "$d" io.github.hiroshitsu.qcalc.ArGeomTest', jav, root, 600),
             ('P2-precision', 'python3 tests/phase2/precision.py ' + q, {}, root, 2400),
             # (the 3D rotation of the base of the branch against this tree: 361 angles, the same functions)
-            ('P2-rotation', 'git show %s:app/assets/app.js > "$TMPDIR_ROT/base.js" && node tests/phase2/rotation.cjs "$TMPDIR_ROT/base.js" app/assets/app.js' % o.base, dict(npath, TMPDIR_ROT=o.out), root, 600),
+            ('P2-rotation', 'git show %s:app/assets/app.js > "$TMPDIR_ROT/base.js" && node tests/phase2/rotation.cjs "$TMPDIR_ROT/base.js" "$(test -f app/assets/math3d.js && echo app/assets/math3d.js || echo app/assets/app.js)"' % o.base, dict(npath, TMPDIR_ROT=o.out), root, 600),
             ('P2-timers', 'node --expose-gc tests/phase2/timers.cjs app/assets/engine-bridge.js', npath, root, 600),
             ('P3-bridge', 'node tests/phase3/bridge.cjs app/assets/engine-bridge.js', npath, root, 600),
             ('P3-storage', 'node tests/phase3/storage.cjs', {}, root, 600),
