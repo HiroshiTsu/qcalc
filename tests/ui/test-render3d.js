@@ -10,7 +10,11 @@
 //   node tests/ui/test-render3d.js <url> --ref <url of the page before>   (both drawn here and now)
 //   node tests/ui/test-render3d.js <url> --save <folder>                   (the pictures and the renderer, as the reference)
 //   node tests/ui/test-render3d.js <url> --against <folder>                (against a folder saved with the same renderer)
-//   --only id,id   --tol share,max   (allowed: default 0,0, the same pixels)   SHOTS=<folder> keeps the pictures that differ
+//   --only id,id   --tol share,max   (allowed: default 0.0001,1)   SHOTS=<folder> keeps the pictures that differ
+// What is allowed ((the review of 12-13, LOW-6) the torus of R04 drawn by the same version in two pages differed by 1 in 0.0022 % of its
+// pixels, while each page drew it twice the same: the rounding of the software renderer (SwiftShader) at the edges of triangles): against
+// the other version (--ref, --against), a channel may differ by 1 (of 255) in at most 0.01 % of the pixels (37 of the 412 × 900); more, or
+// a difference of 2 or more anywhere, is a difference. --tol 0,0 asks for exactly the same pixels. Twice in this page: always the same.
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
@@ -18,7 +22,7 @@ const args = process.argv.slice(2);
 const BASE = args[0] && !args[0].startsWith('--') ? args[0] : 'http://127.0.0.1:8787/';
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const REF = opt('--ref'), SAVE = opt('--save'), AGAINST = opt('--against'), ONLY = (opt('--only') || '').split(',').filter(Boolean);
-const [TOL_SHARE, TOL_MAX] = (opt('--tol') || '0,0').split(',').map(Number);
+const [TOL_SHARE, TOL_MAX] = (opt('--tol') || '0.0001,1').split(',').map(Number);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(id, name, ok, info) {
@@ -217,7 +221,8 @@ async function renderer(browser) {
         fs.writeFileSync(path.join(process.env.SHOTS, s.id + '-now.png'), one.png);
         fs.writeFileSync(path.join(process.env.SHOTS, s.id + '-ref.png'), other);
       }
-      const ok = jitter.pixels === 0 && one.errors.length === 0 && (!REF && !AGAINST || (diff && diff.share <= TOL_SHARE && diff.max <= TOL_MAX));
+      const within = (d) => !!d && d.size.length === 2 && d.share <= TOL_SHARE && d.max <= TOL_MAX;
+      const ok = jitter.pixels === 0 && one.errors.length === 0 && (!REF && !AGAINST || within(diff));
       const what = diff ? (diff.size.length > 2 ? 'sizes differ ' + diff.size.join('/') : (100 * diff.share).toFixed(4) + ' % of the pixels differ, largest ' + diff.max) : REF || AGAINST ? 'no reference' : 'drawn';
       check(id, s.title + ': twice the same (' + jitter.pixels + ' pixels); ' + what, ok, { scene: s.id, size: jitter.size, jitter, diff, errors: one.errors, panel: one.title });
     } catch (e) {
