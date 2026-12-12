@@ -1,6 +1,18 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
+    "Press = to calculate it with Giac (the symbolic calculations)": "Premi = per calcolarlo con Giac (calcolo simbolico)",
+    "Could not calculate: it took longer than the time limit, also with Giac": "Impossibile calcolare: anche con Giac ha superato il tempo massimo",
+    "Could not calculate: the limit does not exist": "Impossibile calcolare: il limite non esiste",
+    "No solution was found": "Non è stata trovata alcuna soluzione",
+    "Could not calculate: this needs Giac, which is not in this version of the app": "Impossibile calcolare: serve Giac, che non è presente in questa versione dell’app",
+    "Could not calculate: the two calculation engines gave different answers": "Impossibile calcolare: i due motori di calcolo hanno dato risultati diversi",
+    "Calculated with Giac": "Calcolato con Giac",
+    "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "Il calcolo simbolico (integrali, limiti e somme che il motore non risolve, autovalori, trasformate di Laplace…) è fatto da Giac (GNU GPL v3 o successiva), un programma a sé accanto al motore; il sorgente è indicato in «Licenze open source».",
+    "Symbolic calculations": "Calcolo simbolico",
+    "Answers of this session were worked out with it": "Alcuni risultati di questa sessione sono stati calcolati con questo",
+    "Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions": "Usato quando il motore non riesce a risolvere un integrale, un limite, una somma o un’equazione, e per autovalori, trasformate di Laplace e fratti semplici",
     // 2.1.0 feature/tech-status: the list "Technologies in use" (tech.js), its row in Settings and the label in the corner of a 3D view and of the AR screen
     "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use": "Misurato con ARCore, disegnato con OpenGL ES 2.0. L’elenco completo: Impostazioni › Tecnologie in uso",
     "In use": "In uso",

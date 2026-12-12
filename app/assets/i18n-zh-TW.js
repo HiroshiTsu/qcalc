@@ -2,6 +2,18 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
+    "Press = to calculate it with Giac (the symbolic calculations)": "按 = 就會用 Giac（符號計算）計算",
+    "Could not calculate: it took longer than the time limit, also with Giac": "無法計算（用 Giac 也超過時間限制）",
+    "Could not calculate: the limit does not exist": "無法計算（極限不存在）",
+    "No solution was found": "找不到解",
+    "Could not calculate: this needs Giac, which is not in this version of the app": "無法計算（需要 Giac，但這個版本的 App 沒有）",
+    "Could not calculate: the two calculation engines gave different answers": "無法計算（兩個計算引擎的答案不同）",
+    "Calculated with Giac": "以 Giac 計算",
+    "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "符號計算（引擎求不出的積分、極限、和，特徵值，拉普拉斯轉換等）由引擎之外的另一個程式 Giac（GNU GPL v3 或更新版本）進行。原始碼的取得方式在「開放原始碼授權」中。",
+    "Symbolic calculations": "符號計算",
+    "Answers of this session were worked out with it": "這次的答案有用它計算",
+    "Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions": "引擎求不出積分、極限、和或方程式時，以及特徵值、拉普拉斯轉換、部分分式時使用",
     // 2.1.0 feature/tech-status: the list "Technologies in use" (tech.js), its row in Settings and the label in the corner of a 3D view and of the AR screen
     "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use": "以 ARCore 測量，以 OpenGL ES 2.0 繪製。完整清單：設定 › 使用的技術",
     "In use": "使用中",

@@ -1,6 +1,18 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
+    "Press = to calculate it with Giac (the symbolic calculations)": "Tekan = untuk menghitungnya dengan Giac (perhitungan simbolik)",
+    "Could not calculate: it took longer than the time limit, also with Giac": "Tidak dapat dihitung: melebihi batas waktu, juga dengan Giac",
+    "Could not calculate: the limit does not exist": "Tidak dapat dihitung: limitnya tidak ada",
+    "No solution was found": "Tidak ditemukan penyelesaian",
+    "Could not calculate: this needs Giac, which is not in this version of the app": "Tidak dapat dihitung: perlu Giac, yang tidak ada di versi aplikasi ini",
+    "Could not calculate: the two calculation engines gave different answers": "Tidak dapat dihitung: kedua mesin hitung memberi jawaban yang berbeda",
+    "Calculated with Giac": "Dihitung dengan Giac",
+    "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "Perhitungan simbolik (integral, limit, dan jumlah yang tidak dapat dihitung mesin, nilai eigen, transformasi Laplace…) dilakukan oleh Giac (GNU GPL v3 atau lebih baru), program tersendiri di samping mesin; sumbernya ada di “Lisensi sumber terbuka”.",
+    "Symbolic calculations": "Perhitungan simbolik",
+    "Answers of this session were worked out with it": "Beberapa jawaban sesi ini dihitung dengan ini",
+    "Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions": "Digunakan saat mesin tidak dapat menghitung integral, limit, jumlah, atau persamaan, serta untuk nilai eigen, transformasi Laplace, dan pecahan parsial",
     // 2.1.0 feature/tech-status: the list "Technologies in use" (tech.js), its row in Settings and the label in the corner of a 3D view and of the AR screen
     "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use": "Diukur dengan ARCore, digambar dengan OpenGL ES 2.0. Daftar lengkap: Setelan › Teknologi yang digunakan",
     "In use": "Digunakan",
