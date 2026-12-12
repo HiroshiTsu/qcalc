@@ -5,11 +5,17 @@
 - 目的：次の版で入れるライブラリ（Giac、MathLive、MathJax 4、Filament）と WebAssembly・WebGPU の案を決めるための、今の版の基準の値を、
   デバイス保護 ON の実機で取る（next-gen-plan.md §8、採否はない）。
 
-## 測定用の版（Play の内部テスト用、12-12 23:23 のオーナーの決定）
+## 測定用の版（作ったが、Play には上げない。D-017）
+
+- 12-12 23:23 に内部テスト用として作ったが、12-12 23:30 のオーナーの決定（D-017、D-016 を置き換え）で **Play には上げない**。
+  SH-M26 での確認は、2.1.0 のリリース版で 1 回だけ行い、PoC-0 の実機の測定（デバイス保護 ON の速さ、STEP、3D の FPS、WebGPU、
+  起動後の ans）もその時に一緒に行う。
+- versionCode 54 は 2.1.0 のまま（D-015）。下の AAB は 54 を使っているので、上げないこと。測定のページ（bench.js）は
+  spike/ap-baseline にだけ置き、2.1.0 のリリース版にどう載せるかは、その時に指示役が決める。
 
 | 項目 | 値 |
 |---|---|
-| ファイル | QCalc-2.1.0-baseline-54-unsigned.aab（14,861,259 バイト）。**署名なし**（アップロード鍵はここにない。オーナーが署名して上げる） |
+| ファイル | QCalc-2.1.0-baseline-54-unsigned.aab（14,861,259 バイト）。**署名なし**。**Play に上げない**（上の D-017） |
 | SHA-256 | a7f5fae6de481d576a7d81e26c29102b22e0217c44adb0c2f469314cba0f585a |
 | 作り方 | spike/ap-baseline 83e5f58 の写し（git archive）を Gradle で bundleRelease。version.properties は写しの中だけ 2.1.0-baseline / 54。課金なし（-Pqcalc.billing=false：Pro の機能はすべて使える） |
 | パッケージ | io.github.hiroshitsu.qcalc（製品と同じ）。versionCode 54、versionName 2.1.0-baseline |
@@ -17,13 +23,15 @@
 | 権限 | INTERNET、ACCESS_NETWORK_STATE、VIBRATE、CAMERA。課金なしの版なので、製品にある BILLING はない |
 | 確かめたこと | bundletool 1.17.2 validate 合格。マニフェスト、エンジン（e4856c2f）、bench.js と math3d.js が入っていること |
 
-### 内部テストで入れるときの注意
+- 前に作った APK（io.github.hiroshitsu.qcalc.debug.baseline、0f5b240b…）も使わない。
 
-- versionCode 54 を使う。次の版 2.1.0 は 55 以上になる（D-015 の「54 のまま」を直す必要がある）。別の番号がよければ作り直す。
-- 製品と同じパッケージなので、SH-M26 の QCalc がこの版に置き換わる。データは引き継がれ、新しい保存の形（世代の印）に変わる。
-  Play からは 2.0.0（53）に戻せない。次に入るのは 55 以上の版。
-- 課金を入れていない版なので、内部テストのあいだは Pro の購入はできない（機能はすべて使える）。
-- 前に作った APK（io.github.hiroshitsu.qcalc.debug.baseline、0f5b240b…）は使わない。
+### 起動後の ans の測定について（fix/ans-restore で分かったこと、12-13）
+
+- スマホでは、アプリ（Engine.java）が最後の ans を自分で保存し（500,000 文字まで）、新しいエンジンにページより先に戻す。
+  下の「ans after a restart」は、スマホではこの道を測る。PC 用のエンジンでは、e^π 20 万桁の値（約 40 万文字）を戻すのに
+  0.15 秒、その後の最初の 1+1 は 2 ms だった。
+- 下の表の PC の数字（e^π で 4.2 秒待つ、ln 2 は "undefined"）は、試験用のサーバー（アプリの保存を真似ていなかった）での、
+  ページの道の数字。ページの道は fix/ans-restore で直した（handoff/integration/ans-restore.md）。
 
 ## 測り方
 
@@ -79,9 +87,12 @@ ans_set（同じエンジンで）：e^π 4,221 ms、ln 2 534 ms、√2 33 ms（
 **見つけたこと：ln 2 のような、正確な形がなく 20 万桁の行（2 万文字を超えるので big）は、起動し直すと ans が戻らない（undefined）。**
 2.0.0 から同じ。set_ans を送っていない。MEDIUM-1 の直し方 (b)（近似の行は保存した桁を文字列で渡す）なら、ln 2 も戻り、e^π の待ちもなくなる。
 
+（12-13 の追記：上の表は、アプリの保存（Engine.java）を真似ていない試験用のサーバーでの、ページの道の数字。スマホでは、ふつうは
+アプリが ans を先に戻す（上の「起動後の ans の測定について」）。ページの道は fix/ans-restore で直した。）
+
 ## 結果（オーナーの測定）
 
-未実施（測定用の版を渡した段階）。
+未実施。D-017 により、2.1.0 のリリース版で SH-M26 を確かめる時に一緒に測る。
 
 ## コミット
 
