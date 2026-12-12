@@ -32,12 +32,17 @@ PACKAGE=io.github.hiroshitsu.qcalc
 A="$P/app"
 OUT="$P/out"
 ENGINE="$A/jniLibs/arm64-v8a/libqalcengine.so"
+# ((2.1.0, feature/cas-giac, D-019) Giac, the symbolic calculations: a program of its own beside the engine, built in (made by
+# build-giac.sh aarch64 … --install). NO_GIAC=1 builds without it: the app then works everything out with the engine, as up to 2.0)
+GIAC="$A/jniLibs/arm64-v8a/libgiacengine.so"
 VERSION_NAME=$(sed -n 's/^VERSION_NAME=//p' "$P/version.properties" | tr -d '\r')
 VERSION_CODE=$(sed -n 's/^VERSION_CODE=//p' "$P/version.properties" | tr -d '\r')
 
 check_inputs() {
   [ -n "$VERSION_NAME" ] && [ -n "$VERSION_CODE" ] || { echo "version.properties: VERSION_NAME / VERSION_CODE missing"; exit 1; }
   [ -f "$ENGINE" ] || { echo "engine not found: $ENGINE (run ./build-engine.sh)"; exit 1; }
+  if [ -n "${NO_GIAC:-}" ]; then GIAC=""; echo "NO_GIAC: built without Giac"
+  else [ -f "$GIAC" ] || { echo "Giac not found: $GIAC (run ./build-giac.sh aarch64 <dir> --install, or NO_GIAC=1 for a build without it)"; exit 1; }; fi
   [ -f "$ANDROID_JAR" ] || { echo "android.jar (API 36) not found: $ANDROID_JAR (set ANDROID_JAR)"; exit 1; }
   [ -f "$AAPT2_JAR" ] || { echo "android.jar (API 34) not found: $AAPT2_JAR (set AAPT2_JAR)"; exit 1; }
   [ -f "$CORE_JAR" ] || { echo "core-for-system-modules.jar (API 36) not found: $CORE_JAR (set CORE_JAR)"; exit 1; }

@@ -14,11 +14,17 @@ is loaded again). The page talks to it through window.QalcDev (tests/server/dev.
                              'true'; without: a build without billing (nothing locked)
   POST engine             -> one request line (JSON with an id) to an engine of its own, its reply line: for the tests that
                              check an answer with the engine themselves (tests/ui/test-itmath200.js, as the server up to 2.0.0)
+  QalcDev.giacSend(line)  -> POST __dev/giac?sid=   ((2.1.0, feature/cas-giac) a request to Giac, its reply line in the response,
+                             which dev.js gives to QalcBridge.receiveGiac; one Giac for each tab, as GiacEngine.java: one request at a
+                             time, a new one after "restart":true or when it ends. DEV_GIAC: the program (giac-engine made by
+                             build-giac.sh, x86_64 for a PC); without it every request answers {"ok":false,"code":"absent"}, as a
+                             build without Giac. GET __dev/giac: whether there is one; POST __dev/giac-cancel?sid=: stops it)
 
 Only the standard library. Usage, from the root of the repository:
   python3 tests/server/dev_server.py 8787
 with DEV_ASSETS (the page, default app/assets), DEV_ENGINE (default app/jniLibs/arm64-v8a/libqalcengine.so), DEV_QEMU (default
-qemu-aarch64-static or qemu-aarch64 when the computer is not arm64) and DEV_HOME (the engines' HOME folders, default a new folder).
+qemu-aarch64-static or qemu-aarch64 when the computer is not arm64), DEV_HOME (the engines' HOME folders, default a new folder) and
+DEV_GIAC (Giac, run as it is: not under qemu; see above).
 """
 import collections
 import http.server
@@ -55,6 +61,93 @@ TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=u
 _exe = os.path.join(HOMES, 'engine')
 shutil.copyfile(ENGINE, _exe)
 os.chmod(_exe, 0o700)
+GIAC = os.environ.get('DEV_GIAC') or ''
+_giac = ''
+if GIAC:
+    _giac = os.path.join(HOMES, 'giac')
+    shutil.copyfile(GIAC, _giac)
+    os.chmod(_giac, 0o700)
+
+
+class Giac:
+    """(2.1.0, feature/cas-giac) The Giac of one tab, as GiacEngine.java: one request at a time, its reply by id; a new program after
+    a reply with "restart":true, when it ended, or when it did not answer in the request's time and 8 s more."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.proc = None
+        self.buf = b''
+
+    def stop(self):
+        if self.proc and self.proc.poll() is None:
+            self.proc.kill()
+            try:
+                self.proc.wait(5)
+            except subprocess.TimeoutExpired:
+                pass
+        self.proc = None
+
+    def reply(self, want, deadline):
+        while time.time() < deadline:
+            while b'\n' in self.buf:
+                raw, self.buf = self.buf.split(b'\n', 1)
+                try:
+                    o = json.loads(raw.decode('utf-8', 'replace'))
+                except ValueError:
+                    continue
+                if isinstance(o, dict) and o.get('id') == want:
+                    return raw.decode('utf-8', 'replace')
+            if not self.proc or self.proc.poll() is not None:
+                return None
+            if select.select([self.proc.stdout], [], [], 0.5)[0]:
+                chunk = os.read(self.proc.stdout.fileno(), 1 << 16)
+                if not chunk:
+                    return None
+                self.buf += chunk
+        return None
+
+    def ask(self, line):
+        try:
+            o = json.loads(line)
+            want = o.get('id')
+            limit = min(float(o.get('timeout') or 10000), 600000) / 1000 + 8
+        except (ValueError, AttributeError, TypeError):
+            return json.dumps({'id': None, 'ok': False, 'error': 'The request is not valid', 'code': 'bad_request'})
+        if not _giac:
+            return json.dumps({'id': want, 'ok': False, 'error': 'Giac is not in this version of the app', 'code': 'absent'})
+        with self.lock:
+            for attempt in range(2):
+                if not self.proc or self.proc.poll() is not None:
+                    home = tempfile.mkdtemp(prefix='g-', dir=HOMES)
+                    self.proc = subprocess.Popen([_giac], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(os.path.join(home, 'stderr.txt'), 'ab'),
+                                                 env=dict(os.environ, HOME=home, LANG='C.UTF-8'), cwd=home, bufsize=0)
+                    self.buf = b''
+                try:
+                    self.proc.stdin.write(line.strip().encode('utf-8') + b'\n')
+                except OSError:
+                    self.stop()
+                    continue
+                r = self.reply(want, time.time() + limit)
+                if r is None:
+                    ended = self.proc is None or self.proc.poll() is not None
+                    self.stop()
+                    return json.dumps({'id': want, 'ok': False, 'error': 'Giac stopped unexpectedly' if ended else 'The calculation took too long and was stopped', 'code': 'crash' if ended else 'timeout'})
+                if '"restart":true' in r:
+                    self.stop()
+                return r
+            return json.dumps({'id': want, 'ok': False, 'error': 'Could not start Giac', 'code': 'engine'})
+
+
+giacs = {}
+giacs_lock = threading.Lock()
+
+
+def giac_of(sid):
+    with giacs_lock:
+        g = giacs.get(sid)
+        if not g:
+            g = giacs[sid] = Giac()
+        return g
 
 
 def engine_process(home):
@@ -365,6 +458,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(u.query)
         if u.path == '/__dev/events':
             return self.events(q.get('sid', [''])[0])
+        if u.path == '/__dev/giac':
+            return self.send_body(200, b'true' if _giac else b'false', 'application/json')
         if u.path == '/__dev/dev.js':
             with open(os.path.join(HERE, 'dev.js'), 'rb') as f:
                 return self.send_body(200, f.read(), TYPES['.js'])
@@ -391,6 +486,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except ValueError:
                 pt = 0
             s.send(int(q.get('seq', ['0'])[0]), body, (q.get('page', [''])[0], pt), q.get('app', [''])[0])
+            return self.send_body(204, b'', 'text/plain')
+        if u.path == '/__dev/giac':
+            r = giac_of(q.get('sid', [''])[0]).ask(body)
+            return self.send_body(200, r.encode('utf-8'), 'application/json')
+        if u.path == '/__dev/giac-cancel':
+            g = giac_of(q.get('sid', [''])[0])
+            if g.proc and g.proc.poll() is None:
+                g.proc.kill()
             return self.send_body(204, b'', 'text/plain')
         if u.path == '/engine':
             r = direct.ask(body)
@@ -442,7 +545,7 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 if __name__ == '__main__':
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
     threading.Thread(target=reaper, daemon=True).start()
-    print('QCalc test server: http://127.0.0.1:%d/ (page %s, engine %s%s)' % (port, ASSETS, ENGINE, ' under ' + QEMU if QEMU else ''), flush=True)
+    print('QCalc test server: http://127.0.0.1:%d/ (page %s, engine %s%s%s)' % (port, ASSETS, ENGINE, ' under ' + QEMU if QEMU else '', ', Giac ' + GIAC if GIAC else ''), flush=True)
     try:
         Server(('127.0.0.1', port), Handler).serve_forever()
     finally:

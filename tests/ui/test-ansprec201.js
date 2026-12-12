@@ -23,6 +23,11 @@
 //   AP11 ln 2 with 200,000 digits and the ans the app kept, started again: ans has the line's digits, no set_ans from the page
 //   AP12 the ans the app kept, the newest line edited in place (2 + 3 to 2 + 4), started again: ans 6, the edited line's (until 2.1.0:
 //        5, the ans the app kept from the calculation before the edit)
+//   ((2.1.0, fix/ans-later, LOW-4 of the review of 12-13) an = whose answer is not kept in the history (sqrt( with no argument, 1/0):
+//   the engine takes it as ans all the same)
+//   AP13 √2, started again (its ans held back until ans is used), the first = an error (sqrt(): no line; then ans² = 2 (until 2.1.0: the
+//        held-back ans was dropped when = was sent, and ans was √())
+//   AP14 the ans the app kept: 2 + 3 = 5, then 1/0 (no line), then ans × 2 = 10 (until 2.1.0: 1/0 × 2); started again: ans 10
 //   AP--  no page errors
 // Usage: node tests/ui/test-ansprec201.js http://127.0.0.1:8787/
 //   (the engine under qemu: QCALC_TIME_LIMIT=240 for the time limit of the app in seconds, e^π with 200,000 digits takes longer
@@ -104,6 +109,17 @@ async function context(browser, settings, app) {
     await sleep(700);
     const h = (await T.hist()).pop();
     return { expr: h.expr, result: String(h.result), approx: h.approx, prec: h.prec, msg: await T.page.evaluate(() => (document.getElementById('msg') || {}).textContent || '') };
+  };
+  // (= with an expression whose answer is not kept: no new line, the message under the field)
+  T.fails = async (expr) => {
+    const n0 = (await T.hist()).length;
+    await T.page.evaluate((s) => { const e = document.getElementById('expr'); e.value = s; e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, expr);
+    await sleep(300);
+    await T.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
+    let msg = '';
+    for (let i = 0; i < 120 && !msg; i++) { await sleep(250); msg = await T.page.evaluate(() => { const m = document.getElementById('msg'); return m && /error/.test(m.className) ? m.textContent : ''; }); }
+    await sleep(700);
+    return { msg, lines: (await T.hist()).length - n0 };
   };
   return T;
 }
@@ -215,6 +231,28 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
     return { l, r: await X.calc('ans') };
   });
   check('AP12', 'the ans the app kept, 2 + 3 edited to 2 + 4, started again: ans ' + a12.r.result, a12.l.result === '5' && a12.r.result === '6', a12.r);
+  // AP13
+  T = await context(browser, { natural: false, auto_rates: false });
+  await T.open(true);
+  const b13 = await T.calc('sqrt(2)');
+  await T.open(true);
+  const f13 = await T.fails('sqrt(');
+  const a13 = await T.calc('ans^2').catch((e) => ({ result: 'no line', error: String(e.message).slice(0, 300) }));
+  check('AP13', '√2 (' + b13.result + '), started again, the first = an error (' + f13.msg + ', ' + f13.lines + ' line); ans² = ' + a13.result, f13.lines === 0 && !!f13.msg && digits(a13.result) === '2', { f13, a13, sent: await T.sent() });
+  await T.ctx.close();
+  // AP14
+  const a14 = await ctxApp(15, 'ap14-' + Date.now(), async (X) => {
+    await X.open(true);
+    const l = await X.calc('2+3');
+    const f = await X.fails('1/0');
+    const no = (e) => ({ result: 'no line', error: String(e.message).slice(0, 300) });
+    const r = await X.calc('ans*2').catch(no);
+    await sleep(1000);
+    await X.open(true);
+    return { l, f, r, again: await X.calc('ans').catch(no) };
+  });
+  check('AP14', 'the ans the app kept: 2 + 3 = ' + a14.l.result + ', 1/0 (' + a14.f.msg + ', ' + a14.f.lines + ' line), ans × 2 = ' + a14.r.result + '; started again: ans ' + a14.again.result,
+    a14.l.result === '5' && a14.f.lines === 0 && a14.r.result === '10' && a14.again.result === '10', a14);
   check('AP--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(passed + ' passed, ' + failed + ' failed');

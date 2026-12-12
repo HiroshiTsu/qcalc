@@ -1145,6 +1145,43 @@ public class MainActivity extends Activity {
             }
         }
 
+        /**
+         * (2.1.0, feature/cas-giac) A request to Giac (GiacEngine: one JSON line); its reply goes to QalcBridge.receiveGiac. Giac runs
+         * as a process of its own, started when it is first asked.
+         */
+        @JavascriptInterface
+        public void giacSend(String request) {
+            try {
+                GiacEngine.get(MainActivity.this).submit(request, new GiacEngine.Callback() {
+                    @Override
+                    public void done(String response) {
+                        runScript("window.QalcBridge && QalcBridge.receiveGiac && QalcBridge.receiveGiac(" + JSONObject.quote(response) + ")");
+                    }
+                });
+            } catch (RuntimeException e) {
+                Log.e(TAG, "giacSend", e);
+            }
+        }
+
+        @JavascriptInterface
+        public void giacCancel() {
+            try {
+                GiacEngine.get(MainActivity.this).cancel();
+            } catch (RuntimeException e) {
+                Log.e(TAG, "giacCancel", e);
+            }
+        }
+
+        /** (2.1.0) Whether Giac is in this build (the list "Technologies in use"). */
+        @JavascriptInterface
+        public boolean giacPresent() {
+            try {
+                return GiacEngine.get(MainActivity.this).present();
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public void updateRates(final int id) {
             try {

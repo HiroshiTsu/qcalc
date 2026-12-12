@@ -35,6 +35,11 @@ def from_tgz(name):
         return t.extractfile('package/dist/' + name).read().decode('utf-8').replace('\r\n', '\n').strip('\n') + '\n'
 
 
+# (2.1.0) Giac: its source as kept in third_party/ (git archive of github.com/geogebra/giac 0e1782df)
+GIAC_TXZ = os.path.join(P, 'third_party', 'giac-geogebra-0e1782df.tar.xz')
+def from_giac(name):
+    with tarfile.open(GIAC_TXZ) as t:
+        return t.extractfile('giac-geogebra-0e1782df/' + name).read().decode('utf-8').replace('\r\n', '\n').strip('\n') + '\n'
 texts = {
     'gpl2': read(SRC, 'libqalculate-5.13.2', 'COPYING'),
     'gpl3': read(SRC, 'mpfr-4.2.2', 'COPYING'),
@@ -50,6 +55,8 @@ texts = {
     # (2.0.0) occt-import-js and Open CASCADE Technology (STEP and IGES files): the LGPL 2.1 and the Open CASCADE exception
     'lgpl21': from_tgz('license.occt-import-js.txt'),
     'occt_exception': read(P, 'third_party', 'OCCT_LGPL_EXCEPTION-7.6.1.txt'),
+    # (2.1.0, feature/cas-giac) the license of tinymt32 in Giac (BSD 3-clause), from Giac's source as kept in third_party/
+    'tinymt': from_giac('src/giac/headers/tinymt32_license.h'),
 }
 titles = {
     'gpl2': 'GNU General Public License v2',
@@ -63,6 +70,7 @@ titles = {
     'apache2': 'Apache License 2.0',
     'lgpl21': 'GNU Lesser General Public License v2.1',
     'occt_exception': 'Open CASCADE exception (version 1.0) to the GNU LGPL v2.1',
+    'tinymt': 'TinyMT license (BSD 3-clause)',
 }
 titles_ja = {
     'libxml2': 'libxml2 のライセンス（MIT）',
@@ -70,6 +78,7 @@ titles_ja = {
     'zig': 'Zig のライセンス（MIT）',
     'katex': 'KaTeX のライセンス（MIT）',
     'occt_exception': 'GNU LGPL v2.1 に対する Open CASCADE の例外（第 1.0 版）',
+    'tinymt': 'TinyMT のライセンス（BSD 3 条項）',
 }
 components = [
     {'name': 'QCalc', 'version': '',
@@ -133,6 +142,13 @@ components = [
      'url': 'https://github.com/kovacsv/occt-import-js', 'texts': ['lgpl21'],
      'source': 'Used only to read STEP and IGES files. Its two files (occt/occt-import-js.js and occt-import-js.wasm in the app) are those of the npm package occt-import-js 0.0.23, unchanged, and can be replaced by another build. Its source and build files: the package, also in the repository of QCalc (third_party/occt-import-js-0.0.23.tgz), and the tag 0.0.23 at the address above. If you cannot get them, write to hiroshitsu.apps@gmail.com.',
      'source_ja': 'STEP・IGES ファイルを読むときだけ使います。アプリの 2 つのファイル（occt/occt-import-js.js と occt-import-js.wasm）は npm のパッケージ occt-import-js 0.0.23 のものそのままで、別のビルドに置き換えられます。ソースとビルドの設定：そのパッケージ（QCalc のリポジトリの third_party/occt-import-js-0.0.23.tgz にもあります）と、上のアドレスのタグ 0.0.23。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。'},
+    # (2.1.0, feature/cas-giac, D-018 to D-020) the symbolic calculations: a program of its own beside the engine
+    {'name': 'Giac', 'version': '(GeoGebra mirror, commit 0e1782df)', 'version_ja': '（GeoGebra の写し、コミット 0e1782df）',
+     'license': 'GNU GPL v3 or later', 'license_ja': 'GNU GPL v3 以降',
+     'copyright': 'Copyright (C) B. Parisse and R. De Graeve, Institut Fourier, Université Grenoble Alpes; optimization, signal processing, graph theory (C) Luka Marohnić. TinyMT (in Giac): Copyright (c) 2011 Mutsuo Saito, Makoto Matsumoto, Hiroshima University and The University of Tokyo',
+     'url': 'https://www-fourier.ujf-grenoble.fr/~parisse/giac.html', 'texts': ['gpl3', 'tinymt'],
+     'source': 'Giac works out what the calculation engine cannot (integrals, limits, sums and equations, eigenvalues, Laplace transforms, partial fractions); it runs as a program of its own (lib/arm64-v8a/libgiacengine.so in the app). Its source: third_party/giac-geogebra-0e1782df.tar.xz in the repository of QCalc (git archive of commit 0e1782dfcd9d9a79e626c00460a0f82808f9b4e9 of https://github.com/geogebra/giac), built with build-giac.sh and bridge/giac-engine.cc, linked with the GMP and MPFR above. If you cannot get it, write to hiroshitsu.apps@gmail.com.',
+     'source_ja': 'Giac は、計算エンジンが求められないもの（積分・極限・和・方程式、固有値、ラプラス変換、部分分数）を計算します。別のプログラムとして動きます（アプリの lib/arm64-v8a/libgiacengine.so）。ソース：QCalc のリポジトリの third_party/giac-geogebra-0e1782df.tar.xz（https://github.com/geogebra/giac のコミット 0e1782dfcd9d9a79e626c00460a0f82808f9b4e9 を git archive で固めたもの）。build-giac.sh と bridge/giac-engine.cc でビルドし、上の GMP と MPFR をリンクしています。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。'},
     {'name': 'Open CASCADE Technology', 'version': '7.6.1 (in occt-import-js)', 'version_ja': '7.6.1（occt-import-js に含まれる）',
      'license': 'GNU LGPL v2.1 with the Open CASCADE exception', 'license_ja': 'GNU LGPL v2.1 と Open CASCADE の例外',
      'copyright': 'Copyright (c) Matra Datavision and OPEN CASCADE SAS',

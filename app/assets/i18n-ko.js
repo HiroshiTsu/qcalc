@@ -81,6 +81,18 @@
     "the solution of the differential equation {0}": "미분방정식 {0} 의 해",
     "the solution of the differential equation {0} with y of 0 equal to {1}": "y(0) 이 {1} 일 때 미분방정식 {0} 의 해",
     "{0} of {1}": "{0} {1}",
+    // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
+    "Press = to calculate it with Giac (the symbolic calculations)": "=를 누르면 Giac(기호 계산)으로 계산합니다",
+    "Could not calculate: it took longer than the time limit, also with Giac": "계산할 수 없습니다(Giac로도 제한 시간을 넘었습니다)",
+    "Could not calculate: the limit does not exist": "계산할 수 없습니다(극한이 없습니다)",
+    "No solution was found": "해를 찾지 못했습니다",
+    "Could not calculate: this needs Giac, which is not in this version of the app": "계산할 수 없습니다(Giac가 필요하지만 이 버전의 앱에는 없습니다)",
+    "Could not calculate: the two calculation engines gave different answers": "계산할 수 없습니다(두 계산 엔진의 답이 달랐습니다)",
+    "Calculated with Giac": "Giac로 계산",
+    "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "기호 계산(엔진이 구하지 못하는 적분·극한·합, 고윳값, 라플라스 변환 등)은 엔진과 별도의 프로그램인 Giac(GNU GPL v3 이상)이 합니다. 소스는 ‘오픈 소스 라이선스’에 있습니다.",
+    "Symbolic calculations": "기호 계산",
+    "Answers of this session were worked out with it": "이번 세션의 답을 이것으로 계산했습니다",
+    "Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions": "엔진이 적분·극한·합·방정식을 구하지 못할 때와, 고윳값·라플라스 변환·부분분수에 사용합니다",
     // 2.1.0 feature/tech-status: the list "Technologies in use" (tech.js), its row in Settings and the label in the corner of a 3D view and of the AR screen
     "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use": "ARCore로 측정하고 OpenGL ES 2.0으로 그립니다. 전체 목록: 설정 › 사용 중인 기술",
     "In use": "사용 중",

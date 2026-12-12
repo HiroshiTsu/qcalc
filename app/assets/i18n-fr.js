@@ -81,6 +81,18 @@
     "the solution of the differential equation {0}": "solution de l’équation différentielle {0}",
     "the solution of the differential equation {0} with y of 0 equal to {1}": "solution de l’équation différentielle {0} avec y de 0 égal à {1}",
     "{0} of {1}": "{0} de {1}",
+    // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
+    "Press = to calculate it with Giac (the symbolic calculations)": "Appuyez sur = pour le calculer avec Giac (calcul symbolique)",
+    "Could not calculate: it took longer than the time limit, also with Giac": "Calcul impossible : la limite de temps a été dépassée, aussi avec Giac",
+    "Could not calculate: the limit does not exist": "Calcul impossible : la limite n’existe pas",
+    "No solution was found": "Aucune solution n’a été trouvée",
+    "Could not calculate: this needs Giac, which is not in this version of the app": "Calcul impossible : il faut Giac, absent de cette version de l’app",
+    "Could not calculate: the two calculation engines gave different answers": "Calcul impossible : les deux moteurs de calcul ont donné des réponses différentes",
+    "Calculated with Giac": "Calculé avec Giac",
+    "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "Le calcul symbolique (intégrales, limites et sommes que le moteur ne trouve pas, valeurs propres, transformées de Laplace…) est fait par Giac (GNU GPL v3 ou ultérieure), un programme à part à côté du moteur ; sa source est indiquée dans « Licences open source ».",
+    "Symbolic calculations": "Calcul symbolique",
+    "Answers of this session were worked out with it": "Des réponses de cette session ont été calculées avec",
+    "Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions": "Utilisé quand le moteur ne trouve pas une intégrale, une limite, une somme ou une équation, et pour les valeurs propres, les transformées de Laplace et les fractions partielles",
     // 2.1.0 feature/tech-status: the list "Technologies in use" (tech.js), its row in Settings and the label in the corner of a 3D view and of the AR screen
     "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use": "Mesuré avec ARCore, dessiné avec OpenGL ES 2.0. La liste complète : Paramètres › Technologies utilisées",
     "In use": "Utilisé",

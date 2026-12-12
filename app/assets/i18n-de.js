@@ -81,6 +81,18 @@
     "the solution of the differential equation {0}": "Lösung der Differentialgleichung {0}",
     "the solution of the differential equation {0} with y of 0 equal to {1}": "Lösung der Differentialgleichung {0} mit y von 0 gleich {1}",
     "{0} of {1}": "{0} von {1}",
+    // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
+    "Press = to calculate it with Giac (the symbolic calculations)": "Mit = wird es mit Giac (symbolisches Rechnen) berechnet",
+    "Could not calculate: it took longer than the time limit, also with Giac": "Konnte nicht berechnen: auch mit Giac länger als das Zeitlimit",
+    "Could not calculate: the limit does not exist": "Konnte nicht berechnen: der Grenzwert existiert nicht",
+    "No solution was found": "Es wurde keine Lösung gefunden",
+    "Could not calculate: this needs Giac, which is not in this version of the app": "Konnte nicht berechnen: dafür ist Giac nötig, das in dieser Version der App fehlt",
+    "Could not calculate: the two calculation engines gave different answers": "Konnte nicht berechnen: die beiden Rechenkerne gaben verschiedene Ergebnisse",
+    "Calculated with Giac": "Mit Giac berechnet",
+    "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "Das symbolische Rechnen (Integrale, Grenzwerte und Summen, die der Rechenkern nicht findet, Eigenwerte, Laplace-Transformationen …) übernimmt Giac (GNU GPL v3 oder neuer), ein eigenes Programm neben dem Rechenkern; die Quelle steht unter „Open-Source-Lizenzen“.",
+    "Symbolic calculations": "Symbolisches Rechnen",
+    "Answers of this session were worked out with it": "Ergebnisse dieser Sitzung wurden damit berechnet",
+    "Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions": "Wird verwendet, wenn der Rechenkern ein Integral, einen Grenzwert, eine Summe oder eine Gleichung nicht lösen kann, und für Eigenwerte, Laplace-Transformationen und Partialbrüche",
     // 2.1.0 feature/tech-status: the list "Technologies in use" (tech.js), its row in Settings and the label in the corner of a 3D view and of the AR screen
     "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use": "Mit ARCore gemessen, mit OpenGL ES 2.0 gezeichnet. Die ganze Liste: Einstellungen › Verwendete Technologien",
     "In use": "In Verwendung",
