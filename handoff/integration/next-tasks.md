@@ -18,7 +18,7 @@
 全体試験（約 3,000 項目）は、保存の世代の修正、リファクタリング、ChatGPT のパッチ、新しいライブラリ（D-013）の全部を integration にまとめた後、AAB を作る直前に 1 回だけ流す（オーナーの指示、12-12 22:09、決定 D-011）。途中では、変えた所に関係する試験と 20 万桁の試験だけを流す。 指示役が integration にまとめてから依頼する。
 
 - 全体試験（約 3,000 項目、これまでの数え方）。
-- APK と AAB のビルド（versionName はオーナーが決める。案は 2.1.0、versionCode 54、D-015。鍵はコミットしない）。
+- APK と AAB のビルド（versionName 2.1.0、versionCode 54、D-015。鍵はコミットしない）。
 - 20 万桁の実計算（√2 と ans の保存・再起動、tests/phase4/precision.sh と tests/phase2/precision.py）。
 - 結果は handoff/integration/ に書く。流していない試験は「未実施」と書く。
 
