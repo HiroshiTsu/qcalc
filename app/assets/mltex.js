@@ -52,8 +52,30 @@
     return out;
   }
 
+  // ((2.1.0, feature/mathlive) an unknown: \mathit{t} (QMath.toTeX's opts.unk draws \t so) is one letter token marked unk, read back
+  // as \t (an unknown; t alone is the tonne). The variable of ∫ ∑ ∏ lim d/dx, a letter other than x y z n (libqalculate's unknowns),
+  // is made an unknown too, in its expression as well (Σ_{k=1}^{10} k, ∫ t² dt: k the Boltzmann constant, t the tonne, i the imaginary
+  // unit for the engine)
+  function unknowns(T) {
+    for (let i = 0; i < T.length; i++) {
+      const t = T[i], a = T[i + 1], x = T[i + 2], b = T[i + 3];
+      if (!(t.t === 'cs' && t.v === 'mathit' && a && a.t === 'ch' && a.v === '{' && x && b && b.t === 'ch' && b.v === '}')) continue;
+      const l = x.t === 'ch' && /^\p{L}$/u.test(x.v) ? x.v : x.t === 'cs' && CONST[x.v] && /^\p{L}$/u.test(CONST[x.v]) && !/^(pi|exponentialE|imaginaryI|imaginaryJ|ell)$/.test(x.v) ? CONST[x.v] : null;
+      if (l) T.splice(i, 4, { t: 'ch', v: l, unk: true });
+    }
+    return T;
+  }
+  const letter = (t) => t && t.t === 'ch' && (/^[A-Za-z]$/.test(t.v) || (t.unk && /^\p{L}$/u.test(t.v)));
+  const nameOf = (t) => (t.unk ? '\\' + t.v : t.v);
+  // the variable v of a big operator and its expression e: as the engine reads them (\k for k, and k in e as \k)
+  function asVar(v, e) {
+    const l = v.replace(/^\\/, '');
+    if (!/^\p{L}$/u.test(l) || /^[xyzn]$/.test(l)) return { v, e };
+    const re = new RegExp('(^|[^\\p{L}\\p{N}_\\\\\'])' + l + '(?![\\p{L}\\p{N}_\'])', 'gu');
+    return { v: '\\' + l, e: e.replace(re, '$1\\' + l) };
+  }
   function convert(latex) {
-    const T = tokenize(latex);
+    const T = unknowns(tokenize(latex));
     const unsure = [];
     let p = 0;
     const peek = (k = 0) => T[p + k];
@@ -65,6 +87,15 @@
       const tok = peek();
       if (!tok) fail('something is missing at the end');
       if (isCh(tok, '{')) { p++; const e = seq((t) => isCh(t, '}')); if (!isCh(peek(), '}')) fail('a { is not closed'); p++; return e; }
+      // ((2.1.0, feature/mathlive) without braces TeX takes one character: \frac14 is 1/4 and \sqrt23 is √2·3, as MathLive writes them;
+      // the number 14 was taken whole, and \frac14+\sqrt2 became 14/(+…))
+      if (tok.t === 'num' && tok.v.length > 1) T.splice(p, 1, { t: 'num', v: tok.v[0] }, { t: 'num', v: tok.v.slice(1) });
+      // (the one token alone, without the scripts after it: \int_0^3 is from 0 to 3, \frac14^2 is (1/4)², as in TeX; a digit or a letter
+      // took the ^3 as its power, and ∫ had one limit)
+      const t = peek();
+      if (t.t === 'num') { p++; return t.v; }
+      if (t.t === 'ch' && (/^[A-Za-z]$/.test(t.v) || t.unk)) { p++; return nameOf(t); }
+      if (t.t === 'cs' && Object.prototype.hasOwnProperty.call(CONST, t.v)) { p++; return CONST[t.v]; }
       return seq(null, 1);
     }
     // the raw text of a braced group (for \text, \mathrm, \operatorname)
@@ -104,7 +135,7 @@
       const e = seq(null, 0, true);
       if (!e.trim()) fail('a function without its argument');
       unsure.push('function argument without parentheses');
-      return paren(e);
+      return paren(e.trim());
     }
     function powerOf(base) {
       const { sub, sup } = scripts();
@@ -178,9 +209,9 @@
           p++;
           return powerOf('abs' + paren(e));
         }
-        if (/^[A-Za-z]$/.test(c)) {
+        if (/^[A-Za-z]$/.test(c) || tok.unk) {
           // f(x), g(x): a single letter followed by ( is a function of the user or the product with a bracket; kept as written
-          return powerOf(c);
+          return powerOf(nameOf(tok));
         }
         if (c === '%') return '%';
         if (c === '!') return powerOf('!');
@@ -229,21 +260,21 @@
       if (v === 'sum' || v === 'prod') {
         const { sub, sup } = scripts();
         if (sub === null || sup === null) fail('a sum without its limits');
-        const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*=\s*([\s\S]+)$/u.exec(sub);
+        const m = /^\s*(\\?[\p{L}_][\p{L}\p{N}_]*)\s*=\s*([\s\S]+)$/u.exec(sub);
         if (!m) fail('the index of a sum');
-        const f = body();
-        return (v === 'sum' ? 'sum(' : 'product(') + f + ', ' + m[2] + ', ' + sup + ', ' + m[1] + ')';
+        const k = asVar(m[1], body());
+        return (v === 'sum' ? 'sum(' : 'product(') + k.e + ', ' + m[2] + ', ' + sup + ', ' + k.v + ')';
       }
       if (v === 'lim') {
         const { sub } = scripts();
         if (sub === null) fail('a limit without its variable');
-        const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s* to \s*([\s\S]+?)\s*$/u.exec(sub);
+        const m = /^\s*(\\?[\p{L}_][\p{L}\p{N}_]*)\s* to \s*([\s\S]+?)\s*$/u.exec(sub);
         if (!m) fail('the variable of a limit');
         let a = m[2], dir = '';
         const d = /^([\s\S]+)\^\((\+|-)\)$/.exec(a);
         if (d) { a = d[1]; dir = d[2] === '+' ? '1' : '-1'; }
-        const f = body();
-        return 'limit(' + f + ', ' + a + ', ' + m[1] + (dir ? ', ' + dir : '') + ')';
+        const k = asVar(m[1], body());
+        return 'limit(' + k.e + ', ' + a + ', ' + k.v + (dir ? ', ' + dir : '') + ')';
       }
       if (v === 'begin') {
         const env = rawGroup();
@@ -263,6 +294,9 @@
         const m = '[' + rows.map((r) => r.join(', ')).join('; ') + ']';
         return powerOf(env === 'vmatrix' ? 'det(' + m + ')' : m);
       }
+      // ((2.1.0, feature/mathlive) what is typed right after an unknown \mathit{t}: MathLive writes it \mathnormal{s}, \mathnormal{2}
+      // (the style set back); an expression like any other)
+      if (v === 'mathnormal' || v === 'mathup') { const e = arg().trim(); return powerOf(/^(?:[\p{L}\p{N}.]+|\\\p{L}+)$/u.test(e) ? e : paren(e)); }
       if (v === 'text' || v === 'mathrm' || v === 'mathit' || v === 'textrm' || v === 'mathbf' || v === 'mathsf' || v === 'operatorname' || v === 'textit' || v === 'mbox') {
         const s = rawGroup().trim();
         if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (isCh(peek(), '(') || isCs(peek(), 'left')))) {
@@ -270,7 +304,8 @@
           return func(s);
         }
         if (s === 'd') return 'd';
-        return powerOf(s.length > 1 && v !== 'text' ? s : s);
+        if (v === 'mathit' && /^\p{L}[\p{L}\p{N}_]*$/u.test(s)) return powerOf('\\' + s); // (an unknown of more letters, \foo: see unknowns)
+        return powerOf(s);
       }
       if (Object.prototype.hasOwnProperty.call(FUNCS, v)) return func(FUNCS[v] || v);
       if (Object.prototype.hasOwnProperty.call(CONST, v)) return powerOf(CONST[v]);
@@ -300,10 +335,10 @@
       let order = '1';
       if (n.length > 1) { if (!isCh(n[1], '^')) return null; order = n.slice(2).map((t) => t.v).join('').replace(/[{}]/g, ''); }
       const v = d[1];
-      if (!v || !(v.t === 'ch' && /^[A-Za-z]$/.test(v.v))) return null;
+      if (!letter(v)) return null;
       if (d.length > 2 && !(isCh(d[2], '^'))) return null;
-      const f = body();
-      return 'diff(' + f + ', ' + v.v + (order !== '1' ? ', ' + order : '') + ')';
+      const k = asVar(nameOf(v), body());
+      return 'diff(' + k.e + ', ' + k.v + (order !== '1' ? ', ' + order : '') + ')';
     }
     // ∫ (limits) integrand d<var>
     function integral() {
@@ -322,15 +357,16 @@
         else if (isCs(t, 'differentialD')) j = i + 1;
         if (j >= 0) {
           const vt = T[j];
-          if (vt && vt.t === 'ch' && /^[A-Za-z]$/.test(vt.v)) { at = i; varName = vt.v; after = j + 1; }
+          if (letter(vt)) { at = i; varName = nameOf(vt); after = j + 1; }
         }
       }
       if (at < 0) fail('an integral without d x');
       const sub2 = T.slice(start, at);
       const save = T;
-      const inner = convert0(sub2);
+      const k = asVar(varName, convert0(sub2));
+      const inner = k.e;
       p = after;
-      const v = varName;
+      const v = k.v;
       if (sub === null && sup === null) return v === 'x' ? 'integrate(' + inner + ')' : 'integrate(' + inner + ', undefined, undefined, ' + v + ')';
       if (sub === null || sup === null) fail('an integral with one limit');
       void save;
@@ -364,6 +400,7 @@
       if (!b) return a;
       const l = a[a.length - 1], f = b[0];
       if (/[\p{L}\p{N}_.°']/u.test(l) && /[\p{L}\p{N}_.]/u.test(f)) return a + ' ' + b;
+      if (/[\p{L}_]/u.test(l) && f === '\\') return a + ' ' + b; // (x \t, not the name x\t)
       return a + b;
     }
     const expr = seq(null);
@@ -373,7 +410,7 @@
   }
   function convertTokens(tokens) {
     // (the integrand of ∫ worked out as an expression of its own)
-    const s = tokens.map((t) => (t.t === 'cs' ? '\\' + t.v + (/^[A-Za-z]/.test(t.v) ? ' ' : '') : t.v)).join('');
+    const s = tokens.map((t) => (t.t === 'cs' ? '\\' + t.v + (/^[A-Za-z]/.test(t.v) ? ' ' : '') : t.unk ? '\\mathit{' + t.v + '}' : t.v)).join('');
     return convert(s);
   }
   window.QalcLatex = { toExpr: convert, tokenize };
