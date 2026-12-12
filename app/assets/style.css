@@ -2026,6 +2026,9 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
    in the line's width (KaTeX's drawing stays until then), then in its place */
 .r-line.math { position: relative; }
 .r-line .mj-measure { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; }
+/* (the words for a screen reader at the line's start: at its end, the line being the box of what is positioned in it, they made it 2 px wider than
+   it is and a formula that fits was taken as too wide) */
+.r-line > .sr-only { left: 0; top: 0; }
 .r-line.mj { white-space: normal; }
 .r-line.mj mjx-container[display="true"] { margin: 0 !important; }
 .h-res.two, .preview.two { white-space: normal; }

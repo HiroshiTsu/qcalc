@@ -3117,20 +3117,23 @@
       l.append(box);
       // (once more in a narrower box when MathJax's lines are still wider than the line: it leaves out the width of a root's sign, which
       // made √(x⁷ + 2x⁶ + … + 8) 16 px too wide in 294 px)
-      for (let k = 0; k < 2; k++) {
+      // (once more in a narrower box when MathJax's lines are wider than the line by more than 3 px: it breaks without the width of a root's
+      // sign, which made √(x⁷ + 2x⁶ + … + 8) 16 px too wide in 294 px; 2 px more are left, as KaTeX's strut, see fitLines)
+      for (let k = 0, bw = w; k < 3; k++) {
         box.textContent = '\\[\\displaystyle ' + tex + '\\]';
         try { await J.typesetPromise([box]); } catch (e) { box.remove(); return; }
         try { J.typesetClear([box]); } catch (e) { /* (MathJax need not keep it: the page redraws it itself) */ }
-        const c = box.firstElementChild, cw = c ? Math.max(c.scrollWidth, c.getBoundingClientRect().width) : 0;
-        if (k || !cw || cw <= w + 1) break;
-        box.style.right = 'auto'; box.style.width = Math.max(w * 0.6, w - (cw - w) - 8) + 'px';
+        const cw = box.scrollWidth;
+        if (!cw || cw <= w + 3 || bw <= w * 0.6) break;
+        bw = Math.max(w * 0.6, bw - (cw - w) - 8);
+        box.style.right = 'auto'; box.style.width = bw + 'px';
       }
       box.style.right = ''; box.style.width = '';
       if (!l.isConnected || l._mathSrc !== src) return;
       for (const x of l.querySelectorAll('.katex, .mj-box:not(.mj-measure), .katex-mathml')) x.remove();
       box.classList.remove('mj-measure');
+      if (!l.classList.contains('mj')) MJ.used++; // (a line, once: not again when it is drawn again in another width)
       l.classList.add('mj');
-      MJ.used++;
     }).catch(() => { });
   }
   function resultLine(t, approx, second) {
@@ -3175,15 +3178,18 @@
       if (l.textContent.length > 3000) { l.style.fontSize = (base * 0.8).toFixed(3) + 'em'; l.classList.toggle('nw', wrapMode() === 'none'); continue; }
       l.style.fontSize = base === 1 ? '' : base + 'em';
       l.classList.add('nw');
+      // ((2.1.0, feature/math-display) KaTeX's drawing of a root or a power ends with a strut 2 px wide (.vlist-s) past what is drawn: a
+      // formula that ends with √2 was taken as too wide by 2 px, made smaller (and drawn again by MathJax)
+      const slack = l.classList.contains('math') ? 3 : 1;
       let k = 1;
-      for (let i = 0; i < 4 && k > 0.8 && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + 1; i++) {
+      for (let i = 0; i < 4 && k > 0.8 && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + slack; i++) {
         k = Math.max(0.8, k * (l.clientWidth - 1) / l.scrollWidth - 0.005);
         l.style.fontSize = (base * k).toFixed(3) + 'em';
       }
       // ((1.16.3, F1) a line in math notation breaks too, at its outermost operators; with "never" nothing breaks: it scrolls)
-      if (wrapMode() !== 'none' && l.scrollWidth > l.clientWidth + 1) l.classList.remove('nw');
+      if (wrapMode() !== 'none' && l.scrollWidth > l.clientWidth + slack) l.classList.remove('nw');
       // ((2.1.0, feature/math-display) and when it still does not fit (brackets KaTeX cannot break), MathJax draws it in lines
-      if (wrapMode() === 'edge' && l._mathSrc && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + 1) mjRedraw(l);
+      if (wrapMode() === 'edge' && l._mathSrc && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + slack) mjRedraw(l);
     }
   }
   // A result that reads well in math notation: numbers, x, π, √, fractions and powers, functions
@@ -27442,6 +27448,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       licenses: loadLicenses,
       engine: () => ({ ready: engineReady, name: engineName, error: engineError }),
       mathView: () => S.math_view !== false,
+      // ((2.1.0, feature/math-display) MathJax: how many formulas it drew in this session, whether it could not be read, the setting of long lines
+      mathJax: () => ({ used: MJ.used, error: MJ.error, edge: wrapMode() === 'edge' }),
       // (WebGL 2 tried here if the 3D view has not been opened yet: what this phone can do)
       gl3d: () => { if (gl3dWanted()) gl3dReady(); else if (GL3D.state === 0) gl3dInit(); return { state: GL3D.state, renderer: GL3D.renderer || '', error: GL3D.error || '', wanted: gl3dWanted(), used: GL3D.used || '' }; },
       arState: () => { try { return N && N.arState ? String(N.arState()) : D && D.arState ? String(D.arState()) : 'absent'; } catch (e) { return 'error'; } },
