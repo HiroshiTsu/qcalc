@@ -11,6 +11,12 @@ again. Each case starts a new engine (as the phone does after a restart), gives 
       number win), as before
   A08 after set_ans with 200,000 digits, the next calculation has its own precision (1/3 with 10 digits: 0.3333333333)
   A09 the time of set_ans with 200,000 digits (printed; the app does not wait for it)
+  ((2.1.0, fix/ans-restore) "approx": the decimal of an approximate line with no exact form, as the page has it)
+  A10 ln 2 with 200,000 digits, its decimal given back with "approx" and precision 200,000: ans has the same digits and is
+      approximate, ans × 3 as before the restart; set_ans and ans × 3 within seconds (as an exact decimal, ans × 3 took minutes)
+  A11 the same with 1,000 digits (the free version's most)
+  A12 the decimal of 200,000 digits given back with precision 1,000 (the app started again without QCalc Pro): ans has 1,000 digits,
+      ln 2 as the engine works it out with 1,000
 
 Usage, from the root of the repository:
   python3 tests/ans-precision/set-ans.py [engine] [-- the command before it, e.g. qemu-aarch64-static]
@@ -120,6 +126,22 @@ dec = sqrt2(50000)
 r, t = run([{'id': 1, 'cmd': 'set_ans', 'expr': dec, 'precision': 1000}, calc(2, 'ans', 50000)])
 check('A07', 'a decimal of 50,000 digits with precision 1,000: all its digits kept', r.get(2, {}).get('result') == dec,
       {'n': len(r.get(2, {}).get('result', '')), 'tail': r.get(2, {}).get('result', '')[-12:], 'ref': dec[-12:]})
+# A10, A11, A12
+for cid, prec in (('A10', 200000), ('A11', 1000)):
+    b, tb = run([calc(1, 'ln(2)', prec, store=True), calc(2, 'ans*3', prec)])
+    line, x3 = b.get(1, {}).get('result', ''), b.get(2, {}).get('result', '')
+    r, t = run([{'id': 1, 'cmd': 'set_ans', 'expr': line, 'precision': prec, 'approx': True}, calc(2, 'ans', prec), calc(3, 'ans*3', prec)])
+    a = r.get(2, {}).get('result', '')
+    check(cid, 'ln 2 with %d digits, its decimal with "approx": ans the same %d digits, approximate, ans × 3 as before (set_ans and ans × 3: %.2f s)' % (prec, len(a) - 2, t - t0),
+          r.get(1, {}).get('set') is True and a == line and len(line) > prec - 5 and r.get(2, {}).get('approx') is True and r.get(3, {}).get('result') == x3 and t - t0 < 30,
+          {'n': len(a), 'tail': a[-12:], 'line': line[-12:], 'x3': r.get(3, {}).get('result', '')[-12:], 'before': x3[-12:], 'approx': r.get(2, {}).get('approx')})
+    if cid == 'A10':
+        line200k = line
+b, tb = run([calc(1, 'ln(2)', 1000)])
+r, t = run([{'id': 1, 'cmd': 'set_ans', 'expr': line200k, 'precision': 1000, 'approx': True}, calc(2, 'ans', 1000)])
+a = r.get(2, {}).get('result', '')
+check('A12', 'the decimal of 200,000 digits with precision 1,000: ans has %d digits, ln 2 with 1,000' % (len(a) - 2),
+      a == b.get(1, {}).get('result') and r.get(2, {}).get('approx') is True, {'tail': a[-12:], 'ref': b.get(1, {}).get('result', '')[-12:]})
 shutil.rmtree(work, ignore_errors=True)
 print('%d passed, %d failed' % (passed, failed))
 sys.exit(1 if failed else 0)
