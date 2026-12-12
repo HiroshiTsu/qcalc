@@ -53,7 +53,7 @@ Giac の道筋がその上に作られているので、このブランチに次
 
 | 試験 | 結果 |
 |---|---|
-| tests/ui/test-giac210.js（新しい。GC01〜GC14 と、ページのエラーがないこと） | 15 項目すべて通る |
+| tests/ui/test-giac210.js（新しい。GC01〜GC15 と、ページのエラーがないこと） | 16 項目すべて通る（GC15 を足した後に、defint210 7、unknownfn210 7、input200 10 も流し直して、すべて通る） |
 | 関係する UI 試験（Giac のある試験用サーバーで） | tech210 10、input200 10、entry200 5、latex200 4、latex122 10、steps122 13、news200 14、prec200 7、natdef122 14、rpn200 8、sharemark122 12：すべて通る。defint210 7、unknownfn210 7：Giac をページから隠すようにした後、すべて通る（下の説明） |
 | ans まわりの試験と 10 言語の試験（Giac のある試験用サーバーで） | ansprec201 15、state201 6、ansinput201 8、boot200 7、reload200 6、i18nsplit200 4、lang122 30：すべて通る |
 | 91 問（spike/cas-giac の tests/cas-giac/compare.py と problems.py、製品と同じ作り方の Giac x86_64 で） | Giac 89 正しい、0 誤り、2 解けない（PoC と同じ）。libqalculate 72、3 誤り、10 解けない、6 頼めない。結果：handoff/integration/cas-giac/problems-prod.json |
@@ -104,7 +104,7 @@ Giac の道筋がその上に作られているので、このブランチに次
 | bd7624e | エンジンの厳密な答えが Giac と同じ時はエンジンの答えのまま（GC14） |
 | 65837df | APK と AAB に libgiacengine.so を入れる |
 | 0a858ba | 使っている技術の Giac の版を日本語に（GC11。試験：giac210 15/15、tech210 10/10） |
-| （この後） | 2 階の微分方程式を Giac に（D-018、GC15） |
+| 6b24eab、bfebadb | 2 階の微分方程式を Giac に（D-018、GC15） |
 | a5b4ffa、（この後） | UI の写真（ui-review/cg-*）、91 問の結果、この記録 |
 
 担当解除：この作業の担当を外す（レビュー待ち）。
