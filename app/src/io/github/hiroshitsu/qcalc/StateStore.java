@@ -8,7 +8,10 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
 import java.nio.charset.Charset;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CoderResult;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -70,7 +73,18 @@ final class StateStore {
                 if (in.read() != -1) return null;
                 // A decoder reports malformed input instead of silently inserting U+FFFD.
                 // Returning null lets the page try its independent localStorage copy.
-                return UTF8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+                ByteBuffer input = ByteBuffer.wrap(bytes);
+                if (size <= MAX_CHARS) return UTF8.newDecoder().decode(input).toString();
+                // Large CJK values need far fewer UTF-16 units than bytes. Bound the
+                // normal path, but keep reading legacy files longer than MAX_CHARS.
+                CharBuffer chars = CharBuffer.allocate(MAX_CHARS);
+                CharsetDecoder decoder = UTF8.newDecoder();
+                CoderResult result = decoder.decode(input, chars, true);
+                if (result.isOverflow()) {
+                    return UTF8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+                }
+                if (result.isError()) result.throwException();
+                return new String(chars.array(), 0, chars.position());
             } catch (IOException e) {
                 return null;
             }

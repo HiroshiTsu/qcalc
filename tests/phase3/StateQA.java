@@ -74,6 +74,12 @@ public class StateQA {
                     check(StateStore.load(ctx,key)==null);
                 }
                 case "invalid" -> {
+                    String legacy = "\"" + "a".repeat(4194304) + "\"";
+                    Files.writeString(file, legacy);
+                    check(legacy.equals(StateStore.load(ctx,key)));
+                    Files.writeString(file, "界".repeat(1500000));
+                    Files.write(file, new byte[]{(byte)0xc3}, StandardOpenOption.APPEND);
+                    check(StateStore.load(ctx,key)==null);
                     Files.write(file,new byte[]{34,(byte)0xc3,34});
                     check(StateStore.load(ctx,key)==null);
                     check(Files.size(file)==3);
