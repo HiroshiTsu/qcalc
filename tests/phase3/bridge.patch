@@ -1,0 +1,64 @@
+diff --git a/app/assets/engine-bridge.js b/app/assets/engine-bridge.js
+index cad9ab5..f998482 100644
+--- a/app/assets/engine-bridge.js
++++ b/app/assets/engine-bridge.js
+@@ -8,25 +8,36 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
+     else if (window.QalcDev) window.QalcDev.send(msg);
+     else setTimeout(() => receive({ id, ok: false, error: tr('Cannot connect to the calculation engine', '計算エンジンに接続できません') }), 0);
+   }
+-  // Last resort if a reply never comes (the app itself gives up much earlier and restarts the engine).
+-  function backstop(id, ms) {
+-    setTimeout(() => receive({ id, ok: false, code: 'timeout', error: tr('No reply from the calculation engine', '計算エンジンから応答がありません') }), ms);
++  function release(id) {
++    const request = pending.get(id);
++    if (!request) return;
++    pending.delete(id);
++    clearTimeout(request.timer);
++    return request.resolve;
+   }
+-  function send(cmd, params) {
++  function request(ms, dispatch) {
+     return new Promise((resolve) => {
+       const id = seq++;
+-      pending.set(id, resolve);
+-      const t = Number((params && params.timeout) || 30000);
+-      const n = params && Array.isArray(params.exprs) ? Math.max(1, params.exprs.length) : 1;
+-      backstop(id, Math.max(120000, 2 * t * n + 60000));
++      // Last resort if neither the app nor the engine responds.
++      const timer = setTimeout(() => receive({ id, ok: false, code: 'timeout', error: tr('No reply from the calculation engine', '計算エンジンから応答がありません') }), ms);
++      pending.set(id, {resolve, timer});
++      try {
++        dispatch(id);
++      } catch (error) {
++        release(id);
++        throw error;
++      }
++    });
++  }
++  function send(cmd, params) {
++    const t = Number((params && params.timeout) || 30000);
++    const n = params && Array.isArray(params.exprs) ? Math.max(1, params.exprs.length) : 1;
++    return request(Math.max(120000, 2 * t * n + 60000), id => {
+       post(id, JSON.stringify(Object.assign({ id, cmd }, params || {})));
+     });
+   }
+   function updateRates() {
+-    return new Promise((resolve) => {
+-      const id = seq++;
+-      pending.set(id, resolve);
+-      backstop(id, 300000);
++    return request(300000, id => {
+       if (window.QalcNative) window.QalcNative.updateRates(id);
+       else if (window.QalcDev) window.QalcDev.updateRates(id);
+       else receive({ id, ok: false, error: tr('Cannot update the exchange rates', '為替レートを更新できません') });
+@@ -41,8 +52,8 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
+   }
+   function receive(r) {
+     if (!r) return;
+-    const f = pending.get(r.id);
+-    if (f) { pending.delete(r.id); f(r); }
++    const resolve = release(r.id);
++    if (resolve) resolve(r);
+   }
+   function receiveText(t) {
+     let r = null;
