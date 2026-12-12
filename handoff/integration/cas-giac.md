@@ -55,7 +55,7 @@ Giac の道筋がその上に作られているので、このブランチに次
 |---|---|
 | tests/ui/test-giac210.js（新しい。GC01〜GC13 と、ページのエラーがないこと） | 14 項目すべて通る |
 | 関係する UI 試験（Giac のある試験用サーバーで） | tech210 10、input200 10、entry200 5、latex200 4、latex122 10、steps122 13、news200 14、prec200 7、natdef122 14、rpn200 8、sharemark122 12：すべて通る。defint210 7、unknownfn210 7：Giac をページから隠すようにした後、すべて通る（下の説明） |
-| ans まわりの試験（ansprec201、state201、ansinput201、boot200、reload200）と 10 言語の試験（i18nsplit200、lang122） | （流している） |
+| ans まわりの試験と 10 言語の試験（Giac のある試験用サーバーで） | ansprec201 15、state201 6、ansinput201 8、boot200 7、reload200 6、i18nsplit200 4、lang122 30：すべて通る |
 | tests/cas-giac の 91 問（spike/cas-giac の compare.py、製品の Giac x86_64） | Giac 89 正しい、0 誤り、2 解けない（PoC と同じ）。libqalculate 72、3 誤り、10 解けない、6 頼めない |
 | tests/refcheck（アプリの画面で 700 例） | （これから） |
 | APK（build-apk.sh、デバッグの鍵） | （これから） |
