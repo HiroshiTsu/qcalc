@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""The full test run of the repository (2.0.1, written again on 12-12; the run of 2.0.0 and before, with tests kept outside the
+repository, was lost with its work area). What it runs, each a "job" with its log:
+
+  ui      every tests/ui/test-*.js against the test server (tests/server/dev_server.py); those that take a language run in ja and en
+  phase   tests/phase1–4 (the engine, the bridge, the state files, 200,000 digits, the 3D rotation, the timers), tests/ar,
+          tests/state-gen, handoff/integration/audit.cjs (on the trees given by --audit), tests/refcheck (the engine alone)
+
+A job's count is the sum of its "N passed, M failed" line (the form of the tests of the page), or of its PASS/FAIL lines, or 1 by its
+exit status; a job that ends without either is "STOPPED?". Nothing is counted as passed that did not run.
+
+Usage, from the root of the repository, with the test server running:
+  python3 tests/server/run_all.py --url http://127.0.0.1:8787/ --out /tmp/run [--jobs 2] [--only ui|phase] [--qemu PATH]
+"""
+import argparse
+import concurrent.futures
+import glob
+import os
+import re
+import subprocess
+import sys
+import time
+
+LANG_TESTS = None  # found from the files: those that read process.argv[3]
+COUNT = [re.compile(r'(\d+) passed, (\d+) failed'), re.compile(r'passed (\d+), failed (\d+)'), re.compile(r'(\d+) pass(?:es)?, (\d+) fail')]
+
+
+def count(text, code):
+    for rx in COUNT:
+        m = rx.findall(text)
+        if m:
+            p, f = sum(int(x[0]) for x in m), sum(int(x[1]) for x in m)
+            return p, f, 'OK' if code == 0 or f > 0 else 'EXIT %d' % code
+    p = len(re.findall(r'^\s*PASS\b', text, re.M))
+    f = len(re.findall(r'^\s*FAIL\b', text, re.M))
+    if p or f:
+        if code != 0 and f == 0:
+            f = 1
+        return p, f, 'OK' if code == 0 else 'EXIT %d' % code
+    return (1, 0, 'EXIT 0') if code == 0 else (0, 1, 'STOPPED? exit %d' % code)
+
+
+def run(job, out):
+    name, cmd, env, cwd, limit = job
+    log = os.path.join(out, 'logs', re.sub(r'[^A-Za-z0-9._-]', '_', name) + '.log')
+    t0 = time.time()
+    try:
+        r = subprocess.run(cmd, shell=True, cwd=cwd, env=dict(os.environ, **env), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limit)
+        text, code = r.stdout.decode('utf-8', 'replace'), r.returncode
+    except subprocess.TimeoutExpired as e:
+        text, code = (e.stdout or b'').decode('utf-8', 'replace') + '\n[stopped by the time limit %d s]\n' % limit, 124
+    with open(log, 'w', encoding='utf-8') as f:
+        f.write('$ ' + cmd + '\n' + text)
+    p, f, state = count(text, code)
+    fails = [l[:200] for l in text.splitlines() if re.match(r'^\s*FAIL\b', l)][:20]
+    return name, p, f, state, round(time.time() - t0), fails
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument('--url', default='http://127.0.0.1:8787/')
+    a.add_argument('--out', required=True)
+    a.add_argument('--jobs', type=int, default=2)
+    a.add_argument('--only', default='')
+    a.add_argument('--qemu', default='/usr/bin/qemu-aarch64-static')
+    a.add_argument('--chrome', default='')
+    a.add_argument('--audit', default='', help='a folder with the exported trees a4a20f2, 442dc9a and fixed (handoff/integration/audit.cjs)')
+    a.add_argument('--limit', type=int, default=3600)
+    a.add_argument('--user', default='', help='as root: an ordinary user for the tests that keep the sandbox of Chromium (tests/phase1/ui.cjs)')
+    a.add_argument('--base', default='c68b3a9', help='the commit whose 3D rotation is compared (tests/phase2/rotation.cjs)')
+    a.add_argument('--part', default='', help='k/n: only the k-th of n parts of the tests of the page (to run them in several sittings)')
+    o = a.parse_args()
+    root = os.getcwd()
+    os.makedirs(os.path.join(o.out, 'logs'), exist_ok=True)
+    jobs = []
+    if o.only in ('', 'phase'):
+        q = o.qemu
+        # (Codex's tests load playwright-core: where the playwright of the computer is, NODE_PATH)
+        npath = {'NODE_PATH': os.pathsep.join(x for x in [os.environ.get('QCALC_NODE_PATH', '/opt/npm-tools/node_modules'), os.environ.get('NODE_PATH', '')] if x)}
+        if o.chrome:
+            npath['CHROME'] = o.chrome
+        jav = {'JAVA_TOOL_OPTIONS': '', '_JAVA_OPTIONS': ''}
+        jobs += [
+            ('P1-engine', 'python3 tests/phase1/engine.py ' + q, {}, root, 1800),
+            ('P1-bridge', 'node tests/phase1/bridge.cjs 7418cb8', npath, root, 600),
+            # (Codex's page test keeps Chromium's sandbox, which does not start as root: then as the user of --user)
+            ('P1-ui', ("su %s -s /bin/bash -c 'cd %s && NODE_PATH=%s CHROME=%s node tests/phase1/ui.cjs %s'" % (o.user, root, npath['NODE_PATH'], o.chrome, q))
+             if os.geteuid() == 0 and o.user else 'node tests/phase1/ui.cjs ' + q, npath, root, 1800),
+            ('P1-state', 'sh tests/phase1/state.sh', jav, root, 900),
+            ('P1-ar', 'd=$(mktemp -d) && javac -d "$d" app/src-ar/io/github/hiroshitsu/qcalc/ArGeom.java tests/ar/ArGeomTest.java && java -cp "$d" io.github.hiroshitsu.qcalc.ArGeomTest', jav, root, 600),
+            ('P2-precision', 'python3 tests/phase2/precision.py ' + q, {}, root, 2400),
+            # (the 3D rotation of the base of the branch against this tree: 361 angles, the same functions)
+            ('P2-rotation', 'git show %s:app/assets/app.js > "$TMPDIR_ROT/base.js" && node tests/phase2/rotation.cjs "$TMPDIR_ROT/base.js" app/assets/app.js' % o.base, dict(npath, TMPDIR_ROT=o.out), root, 600),
+            ('P2-timers', 'node --expose-gc tests/phase2/timers.cjs app/assets/engine-bridge.js', npath, root, 600),
+            ('P3-bridge', 'node tests/phase3/bridge.cjs app/assets/engine-bridge.js', npath, root, 600),
+            ('P3-storage', 'node tests/phase3/storage.cjs', {}, root, 600),
+            ('P3-state', 'bash tests/phase3/state.sh', jav, root, 1200),
+            ('P4-measure', 'bash tests/phase4/measure.sh', jav, root, 1800),
+            ('P4-precision', 'bash tests/phase4/precision.sh ' + q, {}, root, 2400),
+            ('SG-state-gen', 'bash tests/state-gen/state-gen.sh', jav, root, 900),
+            ('RC-engine', 'python3 tests/refcheck/refcheck.py engine --out "%s/refcheck"' % o.out, {}, root, 2400),
+        ]
+        if o.audit:
+            jobs.append(('AU-audit', 'node %s/handoff/integration/audit.cjs a4a20f2 442dc9a fixed' % root, {}, o.audit, 600))
+    if o.only in ('', 'ui'):
+        for f in sorted(glob.glob('tests/ui/test-*.js')):
+            src = open(f, encoding='utf-8').read()
+            name = os.path.basename(f)[:-3]
+            langs = ['ja', 'en'] if 'process.argv[3]' in src else ['']
+            for l in langs:
+                jobs.append(('UI-' + name + ('-' + l if l else ''), 'node %s %s %s' % (f, o.url, l), {}, root, o.limit))
+    print('%d jobs' % len(jobs), flush=True)
+    phase = [j for j in jobs if not j[0].startswith('UI-')]
+    ui = [j for j in jobs if j[0].startswith('UI-')]
+    if o.part:
+        k, n = (int(x) for x in o.part.split('/'))
+        ui = ui[k - 1::n]
+    results = []
+    with open(os.path.join(o.out, 'summary.tsv'), 'w', encoding='utf-8') as s:
+        s.write('job\tpassed\tfailed\tstate\tseconds\n')
+        # (the phase tests one at a time: they measure times and memory)
+        for j in phase:
+            r = run(j, o.out)
+            results.append(r)
+            s.write('%s\t%d\t%d\t%s\t%d\n' % r[:5]); s.flush()
+            print('%-34s %5d %4d %-14s %5ds' % r[:5], flush=True)
+        with concurrent.futures.ThreadPoolExecutor(o.jobs) as ex:
+            for r in ex.map(lambda j: run(j, o.out), ui):
+                results.append(r)
+                s.write('%s\t%d\t%d\t%s\t%d\n' % r[:5]); s.flush()
+                print('%-34s %5d %4d %-14s %5ds' % r[:5], flush=True)
+    P = sum(r[1] for r in results)
+    F = sum(r[2] for r in results)
+    bad = [r for r in results if r[2] or not r[3].startswith(('OK', 'EXIT 0'))]
+    with open(os.path.join(o.out, 'summary.md'), 'w', encoding='utf-8') as m:
+        m.write('%d jobs: %d passed, %d failed\n\n' % (len(results), P, F))
+        for r in bad:
+            m.write('- %s: %d passed, %d failed, %s\n' % (r[0], r[1], r[2], r[3]))
+            for l in r[5]:
+                m.write('  - %s\n' % l)
+    print('TOTAL %d jobs: %d passed, %d failed; %d jobs not all passed' % (len(results), P, F, len(bad)), flush=True)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

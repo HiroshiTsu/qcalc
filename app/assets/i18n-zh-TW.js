@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // (2.0.1, the saved state) neither copy of a saved value could be written
+    "Could not save: the phone’s storage may be full": "無法儲存：手機的儲存空間可能已滿",
     // (2.0.0, 12-08) the Pro line of prac_many: up to 10 lines at once are free (it said one line at a time)
     "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)": "IT 實務計算一次計算超過 10 個位址、網路或時間（10 行以內免費）",
     // (2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, and more than 10 lines at once in the practical calculations, are QCalc Pro

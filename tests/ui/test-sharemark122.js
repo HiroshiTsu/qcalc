@@ -84,7 +84,7 @@ const noUrl = (t) => !/https?:|www\.|play\.google|\.com\b/i.test(t || '');
     const { page } = H;
     await page.evaluate(() => { document.getElementById('menu-btn') && 0; });
     const s1 = await page.evaluate(() => {
-      return { def: JSON.parse(localStorage.getItem('qalc.settings') || '{}').share_mark };
+      return { def: JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.settings')) || '{}').share_mark };
     });
     // Settings (from the menu, as a person does: the settings panel is opened by its function on the test page)
     await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#drawer > button')).find((x) => /(Settings|設定)/.test(x.textContent)); if (b) b.click(); });
@@ -104,7 +104,7 @@ const noUrl = (t) => !/https?:|www\.|play\.google|\.com\b/i.test(t || '');
     check('SM02', 'an answer: "' + T('Share as a picture', '画像で共有') + '" in its menu; a PNG with the mark at the bottom right; no address in its text',
       items.indexOf(T('Share as a picture', '画像で共有')) >= 0 && !!a && a.mime === 'image/png' && a.ink > 20 && noUrl(a.text) && a.w <= 800, { items: items.slice(0, 8), a });
     // SM03: off
-    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('qalc.settings') || '{}'); s.share_mark = false; localStorage.setItem('qalc.settings', JSON.stringify(s)); });
+    await page.evaluate(() => { const s = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.settings')) || '{}'); s.share_mark = false; localStorage.setItem('qalc.settings', JSON.stringify(s)); });
     await page.reload(); await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(600);
     await page.evaluate(() => { window.__shared = []; if (window.QalcDev) window.QalcDev.shareImage = (b64, mime, text) => window.__shared.push({ b64, mime, text }); });
     await H.menuPick(new RegExp(T('Share as a picture', '画像で共有')));
@@ -186,7 +186,7 @@ const noUrl = (t) => !/https?:|www\.|play\.google|\.com\b/i.test(t || '');
   }
   // SM08–SM10: the setting at the first start of 1.22
   {
-    const st = (page) => page.evaluate(() => ({ mark: JSON.parse(localStorage.getItem('qalc.mark122') || 'null'), saved: JSON.parse(localStorage.getItem('qalc.settings') || '{}').share_mark }));
+    const st = (page) => page.evaluate(() => ({ mark: JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.mark122')) || 'null'), saved: JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.settings')) || '{}').share_mark }));
     const shareAnswer = async (H) => { await H.page.evaluate(() => { window.__shared = []; if (window.QalcDev) window.QalcDev.shareImage = (b64, mime, text) => window.__shared.push({ b64, mime, text }); }); await H.calc('2 + 3'); await H.menuPick(new RegExp(T('Share as a picture', '画像で共有'))); return H.last(); };
     const row = (page) => page.evaluate(async () => {
       const b = Array.from(document.querySelectorAll('#drawer > button')).find((x) => /(Settings|設定)/.test(x.textContent)); if (b) b.click();
@@ -200,7 +200,7 @@ const noUrl = (t) => !/https?:|www\.|play\.google|\.com\b/i.test(t || '');
     await H.page.evaluate(() => { while (document.querySelector('.panel.open')) { window.qalcBack(); if (!document.querySelector('.panel.open')) break; } }); await sleep(300);
     const p8 = await shareAnswer(H);
     // turned on, then the app opened again
-    await H.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('qalc.settings')); s.share_mark = true; localStorage.setItem('qalc.settings', JSON.stringify(s)); });
+    await H.page.evaluate(() => { const s = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.settings'))); s.share_mark = true; localStorage.setItem('qalc.settings', JSON.stringify(s)); });
     await H.page.reload(); await H.page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(600);
     const s8b = await st(H.page), p8b = await shareAnswer(H);
     await H.ctx.close();

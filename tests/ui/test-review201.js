@@ -145,7 +145,7 @@ const RULER = { ppm: 6.3, mode: 'ruler', unit: 'mm', ref: 'yen1', refName: '1-ye
       const a = await H.rev();
       await H.button(L.copy); await H.wait();
       const b = await H.rev();
-      const rec = await H.ev(() => JSON.parse(localStorage.getItem('qalc.review') || '{}'));
+      const rec = await H.ev(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.review')) || '{}'));
       return { opened, ok, a, b, asked: rec.asked };
     });
     check('RW01', 'IT, Logic: Copy asks for the sheet once (\'tool\', no sheet of the app open); a second copy does not ask again',

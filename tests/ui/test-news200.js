@@ -71,7 +71,7 @@ async function open(browser, opts) {
   P = await open(browser, {});
   await P.tryRow(1); await sleep(2000);
   const s3 = await P.section('cad');
-  const t3 = await P.page.evaluate(() => localStorage.getItem('qalc.trycad'));
+  const t3 = await P.page.evaluate(() => ((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.trycad')));
   check('NW03', 'How to use (CAD): the manual at the section "cad", the free trial of the CAD tool not spent', !!s3.panel && s3.found && t3 === null, [s3, t3]);
   await P.ctx.close();
   // NW04 AR
@@ -97,7 +97,7 @@ async function open(browser, opts) {
   // NW07 programmer keys
   P = await open(browser, {});
   await P.tryRow(6); await sleep(1200);
-  const s7 = await P.page.evaluate(() => ({ on: JSON.parse(localStorage.getItem('qalc.settings') || '{}').prog_keys, band: !!document.querySelector('#progbar:not([hidden])'), keys: Array.from(document.querySelectorAll('#grid .key')).slice(0, 4).map((k) => k.textContent.trim()), panels: document.querySelectorAll('.panel.open').length }));
+  const s7 = await P.page.evaluate(() => ({ on: JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.settings')) || '{}').prog_keys, band: !!document.querySelector('#progbar:not([hidden])'), keys: Array.from(document.querySelectorAll('#grid .key')).slice(0, 4).map((k) => k.textContent.trim()), panels: document.querySelectorAll('.panel.open').length }));
   check('NW07', 'Try (programmer keys): the Bits page on and in sight', s7.on === true && s7.band && s7.keys.join(' ') === 'AND OR XOR NOT' && s7.panels === 0, s7);
   await P.ctx.close();
   // NW08 the language
@@ -109,7 +109,7 @@ async function open(browser, opts) {
   // NW09 once; and after the card of 1.22 (a test phone of 1.22)
   P = await open(browser, {});
   await P.page.reload(); await P.page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(1500);
-  const once = (await P.card()) === null, seen = await P.page.evaluate(() => localStorage.getItem('qalc.news'));
+  const once = (await P.card()) === null, seen = await P.page.evaluate(() => ((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.news')));
   await P.ctx.close();
   P = await open(browser, { seen: '1.22' });
   const c9 = await P.card();

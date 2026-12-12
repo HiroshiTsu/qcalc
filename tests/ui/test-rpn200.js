@@ -58,9 +58,9 @@ async function open(browser, o) {
   H.type = (s) => page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, s);
   H.enter = async (s) => { await H.type(s); await sleep(300); await H.keys('ENTER'); };
   H.rows = () => page.evaluate(() => Array.from(document.querySelectorAll('#rpnstack .rpn-row')).map((r) => [(r.querySelector('.rpn-l') || {}).textContent, (r.querySelector('.rpn-n') || {}).textContent || '', (r.querySelector('.rpn-v') || {}).textContent || '']));
-  H.saved = () => page.evaluate(() => (JSON.parse(localStorage.getItem('qalc.rpn') || '{"stack":[]}').stack || []));
-  H.last = () => page.evaluate(() => { const h = JSON.parse(localStorage.getItem('qalc.history') || '[]').pop(); return h ? { n: h.n, expr: h.expr, result: h.result, approx: !!h.approx, unc: h.unc, input: h.input, edited: !!h.edited } : null; });
-  H.hist = () => page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history') || '[]').map((h) => [h.n, h.expr, h.result]));
+  H.saved = () => page.evaluate(() => (JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.rpn')) || '{"stack":[]}').stack || []));
+  H.last = () => page.evaluate(() => { const h = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').pop(); return h ? { n: h.n, expr: h.expr, result: h.result, approx: !!h.approx, unc: h.unc, input: h.input, edited: !!h.edited } : null; });
+  H.hist = () => page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').map((h) => [h.n, h.expr, h.result]));
   H.clear = async () => {
     await page.evaluate(() => document.getElementById('btn-hist').click()); await sleep(500);
     await page.locator('#sheet.open button', { hasText: 'Clear the whole history' }).click(); await sleep(400);
@@ -162,7 +162,7 @@ const near = (t, v, eps) => { const m = /([\d.]+)\s*$/.exec(String(t || '').repl
   // RA05
   {
     const H = await open(browser);
-    await H.enter('integrate(x^x, 0, 1)'); await H.page.waitForFunction(() => (JSON.parse(localStorage.getItem('qalc.rpn') || '{"stack":[]}').stack || []).some((x) => x.x), null, { timeout: 30000 }).catch(() => {});
+    await H.enter('integrate(x^x, 0, 1)'); await H.page.waitForFunction(() => (JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.rpn')) || '{"stack":[]}').stack || []).some((x) => x.x), null, { timeout: 30000 }).catch(() => {});
     const l0 = await H.last(), s0 = await H.saved();
     await H.page.locator('#history > .h-item:not(.h-kept)').last().locator('.h-more').click(); await sleep(500);
     await H.page.locator('#sheet.open button', { hasText: 'Delete this line' }).click(); await sleep(800);
@@ -185,8 +185,8 @@ const near = (t, v, eps) => { const m = /([\d.]+)\s*$/.exec(String(t || '').repl
   // RA06
   {
     const H = await open(browser, { settings: { precision: 3000 } });
-    await H.enter('sqrt(2)'); await H.page.waitForFunction(() => (JSON.parse(localStorage.getItem('qalc.rpn') || '{"stack":[]}').stack || []).some((x) => x.x), null, { timeout: 30000 }).catch(() => {});
-    const s0 = await H.saved(), len = await H.page.evaluate(() => (localStorage.getItem('qalc.rpn') || '').length);
+    await H.enter('sqrt(2)'); await H.page.waitForFunction(() => (JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.rpn')) || '{"stack":[]}').stack || []).some((x) => x.x), null, { timeout: 30000 }).catch(() => {});
+    const s0 = await H.saved(), len = await H.page.evaluate(() => (((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.rpn')) || '').length);
     await H.keys('1', '×');
     const l1 = await H.last();
     await H.clear();

@@ -29,40 +29,109 @@
   const stateName = (k) => k.toLowerCase().replace(/[^a-z0-9._-]/g, '_');
   // ((1.18.0, Reset everything) true once the stored state was reset or brought back and the page starts again: nothing more is written)
   let storeFrozen = false;
+  // ((2.0.1, fix/state-generation, P1 of the review of 12-12) the generation of a saved value. The two copies of a key (the file of
+  // StateStore and localStorage) are written one after the other, and the file is written later on another thread: when only its
+  // write failed (the storage full), the next start read the older file before the newer localStorage, and what was saved since
+  // seemed lost. Now each copy carries the generation of its value, a number that grows by one with each save of that key (not a
+  // time: the clock can go back): "\u0001g<generation>\u0001" then the JSON. A deletion is such a mark with nothing after it, so
+  // that a copy that could not be deleted does not come back. The newer valid copy is read; a text without the mark (saved before
+  // 2.0.1) is generation 0. Both copies failed (localStorage at once, the file as the event "statefail" from StateStore): the user is
+  // told that it was not saved (store.onUnsaved).
+  const GEN_MARK = '\u0001g', STATE_MAX = 4 * 1024 * 1024;
+  const genText = (g, json) => GEN_MARK + g + '\u0001' + (json || '');
+  // a saved text read: null (none), { g, del } (deleted), { g, at } (the JSON from at), or { g: -1 } when it cannot be read
+  function genRead(t) {
+    if (t === null || t === undefined) return null;
+    if (typeof t !== 'string') return { g: -1, bad: true };
+    if (t.charCodeAt(0) !== 1) return { g: 0, at: 0 };
+    const e = t.indexOf('\u0001', 2);
+    const g = e > 2 && e < 20 && t.charCodeAt(1) === 103 ? Number(t.slice(2, e)) : NaN;
+    if (!Number.isSafeInteger(g) || g < 0) return { g: -1, bad: true };
+    return e === t.length - 1 ? { g, del: true } : { g, at: e + 1 };
+  }
+  // the newest generation seen for each key (both copies; also of a copy that could not be read), so that a save is always newer
+  const genSeen = new Map(), genPending = new Map(), genNames = new Map();
+  const seeGen = (k, g) => { if (!genSeen.has(k) || g > genSeen.get(k)) genSeen.set(k, Math.max(0, g)); };
+  function copies(k) {
+    let n = null, l = null;
+    if (nativeState) { try { n = nativeState.loadState(stateName(k)); } catch (e) { n = undefined; } }
+    try { l = localStorage.getItem(k); } catch (e) { l = undefined; }
+    return [n, l];
+  }
+  // the generations of a key not read yet (before its first save or deletion): only the marks, no JSON
+  function learnGen(k) {
+    if (genSeen.has(k)) return;
+    for (const t of copies(k)) { const r = genRead(t); if (r) seeGen(k, r.g); }
+    seeGen(k, 0);
+  }
+  let unsavedAt = 0;
+  function unsaved() {
+    const now = Date.now();
+    if (now - unsavedAt < 30000) return;
+    unsavedAt = now;
+    try { if (store.onUnsaved) store.onUnsaved(); } catch (e) { }
+  }
+  // both copies written with the generation g: line is the value or the deletion with its mark
+  function genWrite(k, g, line) {
+    let fileQueued = false, localOk = false;
+    if (nativeState) { try { nativeState.saveState(stateName(k), line); fileQueued = true; } catch (e) { } }
+    try { localStorage.setItem(k, line); localOk = true; } catch (e) { }
+    genNames.set(stateName(k), k);
+    // (the file is written later: its failure comes as the event "statefail"; until then only localStorage is known)
+    if (localOk) genPending.delete(k);
+    else if (fileQueued) genPending.set(k, g);
+    else unsaved();
+  }
   const store = {
     get(k, d) {
-      if (nativeState) {
-        try {
-          const text = nativeState.loadState(stateName(k));
-          if (text != null) return JSON.parse(text);
-        } catch (e) { /* A broken file must not hide the independent browser copy. */ }
+      const [n, l] = copies(k), a = genRead(n), b = genRead(l);
+      seeGen(k, Math.max(a ? a.g : 0, b ? b.g : 0));
+      // the newer first; the same generation: a value before a deletion (a value too long for the file is only in localStorage, with a
+      // deletion of the same generation in the file), the file before localStorage (as before 2.0.1)
+      const c = [[a, n], [b, l]].filter((x) => x[0] && !x[0].bad).sort((x, y) => (y[0].g - x[0].g) || ((x[0].del ? 1 : 0) - (y[0].del ? 1 : 0)));
+      for (const [r, t] of c) {
+        if (r.del) return d;
+        try { return JSON.parse(r.at ? t.slice(r.at) : t); } catch (e) { /* a broken copy must not hide the other one */ }
       }
-      try {
-        const v = localStorage.getItem(k);
-        return v ? JSON.parse(v) : d;
-      } catch (e) { return d; }
+      return d;
+    },
+    // whether localStorage has a value of k (not a deletion): for the language of the page (history or settings of an earlier version)
+    hasLocal(k) {
+      try { const r = genRead(localStorage.getItem(k)); return !!r && !r.del && !r.bad; } catch (e) { return false; }
     },
     set(k, v) {
       if (storeFrozen) return;
       const text = JSON.stringify(v);
-      // StateStore.MAX_CHARS is measured in UTF-16 units. For larger values
-      // only discard the previous native file after the fallback write succeeds.
-      if (nativeState && text && text.length > 4 * 1024 * 1024) {
-        try {
-          localStorage.setItem(k, text);
-          nativeState.saveState(stateName(k), null);
-        } catch (e) { /* storage full or blocked: keep the last committed copy */ }
+      if (text === undefined) { store.del(k); return; }
+      learnGen(k);
+      const g = (genSeen.get(k) || 0) + 1;
+      seeGen(k, g);
+      const line = genText(g, text);
+      // StateStore.MAX_CHARS is measured in UTF-16 units. A larger value is kept in localStorage only, and the file gets a deletion of
+      // the same generation (the value is read before it) once localStorage has the value; else the last committed copies stay
+      if (nativeState && line.length > STATE_MAX) {
+        try { localStorage.setItem(k, line); } catch (e) { unsaved(); return; }
+        try { nativeState.saveState(stateName(k), genText(g)); } catch (e) { }
+        genPending.delete(k);
         return;
       }
-      if (nativeState) { try { nativeState.saveState(stateName(k), text); } catch (e) { } }
-      try { localStorage.setItem(k, text); } catch (e) { /* storage full or blocked */ }
+      genWrite(k, g, line);
     },
-    // removed (1.12.0): saveState with null deletes the file (StateStore.save)
+    // removed (1.12.0); (2.0.1) a deletion of a new generation in both copies, so that a copy not deleted does not come back
     del(k) {
       if (storeFrozen) return;
-      if (nativeState) { try { nativeState.saveState(stateName(k), null); } catch (e) { } }
-      try { localStorage.removeItem(k); } catch (e) { }
-    }
+      learnGen(k);
+      const g = (genSeen.get(k) || 0) + 1;
+      seeGen(k, g);
+      genWrite(k, g, genText(g));
+    },
+    // the file of a key could not be written (the event "statefail" of StateStore, with its name and generation): when localStorage
+    // could not take that generation either, it was not saved at all
+    fileFailed(name, g) {
+      const k = genNames.get(name);
+      if (k !== undefined && genPending.get(k) === g) { genPending.delete(k); unsaved(); }
+    },
+    onUnsaved: null
   };
   // The language of the user interface: English, Japanese, Spanish (1.9.0), German, French, Korean
   // or Traditional Chinese (1.10.0). From 1.11.0 the app chooses it in one place, Lang.java, which
@@ -113,8 +182,8 @@
   }
   const LANG = (() => {
     // history or settings of an earlier version (Java also looks at its own files)
-    let had = false;
-    try { had = localStorage.getItem('qalc.history') !== null || localStorage.getItem('qalc.settings') !== null; } catch (e) { }
+    // ((2.0.1) a deletion (a mark with no value) is no history: store.hasLocal)
+    const had = store.hasLocal('qalc.history') || store.hasLocal('qalc.settings');
     if (window.QalcNative && window.QalcNative.startLang) {
       try { const l = window.QalcNative.startLang(had); if (LANGS.indexOf(l) >= 0) return l; } catch (e) { }
     }
@@ -192,6 +261,8 @@
     clearTimeout(toastTimer);
     $('#toast').classList.remove('show'); // "with-action" stays for the fade-out; only a shown toast can be tapped
   }
+  // ((2.0.1) a value that neither copy could take (store): said, at most once in 30 s)
+  store.onUnsaved = () => toast(tr('Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません'), 5000);
   function copyText(text) {
     if (window.QalcNative && QalcNative.copy) QalcNative.copy(text);
     else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast(tr('Copied', 'コピーしました')));
@@ -3859,6 +3930,8 @@
   const sessionEntries = new Map(), earlyInputs = new Map();
   Bridge.setEventHandler((ev) => {
     if (ev.event === 'pro') { proChanged(ev); return; }
+    // ((2.0.1) the file of a saved value could not be written (StateStore): see store.fileFailed)
+    if (ev.event === 'statefail') { store.fileFailed(String(ev.name || ''), Number(ev.gen)); return; }
     if (ev.event === 'saved') { fileSaved(ev); return; }
     if (ev.event === 'shared') { if (!ev.ok) toast(tr('Could not share the image', '画像を共有できませんでした'), 3500); else reviewMoment('share'); return; }
     if (ev.event === 'review') { reviewDone(ev); return; }

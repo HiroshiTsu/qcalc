@@ -155,16 +155,26 @@ public class MainActivity extends Activity {
      */
     private final java.util.ArrayList<String> pendingEvents = new java.util.ArrayList<String>();
 
+    // ((2.0.1, fix/state-generation) the file of a saved value could not be written (StateStore, on its thread): the page is told, and
+    // says that it was not saved when its copy in localStorage failed too)
+    private final StateStore.FailureListener stateFailures = new StateStore.FailureListener() {
+        @Override
+        public void failed(String name, long generation) {
+            sendEvent("{\"event\":\"statefail\",\"name\":" + JSONObject.quote(name) + ",\"gen\":" + generation + "}");
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         createdAt = SystemClock.elapsedRealtime();
         if (getPackageName().endsWith(".debug")) strictMode();
         super.onCreate(savedInstanceState);
+        StateStore.setFailureListener(stateFailures);
         if (Build.VERSION.SDK_INT >= 24) {
             Log.i(TAG, "startup: onCreate " + (createdAt - android.os.Process.getStartElapsedRealtime()) + " ms after the process started");
         }
         appearance = savedAppearance();
-        loadBarColors(StateStore.load(this, "qalc.barcolors"));
+        loadBarColors(StateStore.value(this, "qalc.barcolors"));
         // opened from the widget, a shortcut of the icon or the tile; not when the system makes the
         // activity again or it is opened from the list of recent apps (the same intent once more)
         if (savedInstanceState == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
@@ -370,8 +380,8 @@ public class MainActivity extends Activity {
      */
     private synchronized Lang.Choice chooseLang(boolean pageHad, boolean keep) {
         boolean perAppSupported = Build.VERSION.SDK_INT >= 33;
-        String saved = Lang.saved(StateStore.load(this, "qalc.lang"));
-        String sys = Lang.saved(StateStore.load(this, "qalc.langsys"));
+        String saved = Lang.saved(StateStore.value(this, "qalc.lang"));
+        String sys = Lang.saved(StateStore.value(this, "qalc.langsys"));
         boolean init = StateStore.has(this, "qalc.langinit");
         boolean had = pageHad || StateStore.has(this, "qalc.history") || StateStore.has(this, "qalc.settings");
         Lang.Choice c = Lang.choose(perAppSupported, perAppSupported ? appLocale() : null, saved, sys, init, had,
@@ -379,9 +389,10 @@ public class MainActivity extends Activity {
         if (!keep) return c;
         // the record of the system setting is changed only when the system took the language
         if (c.system != null && !setAppLocale(c.system)) c.sys = sys;
-        if (!same(c.saved, saved)) StateStore.save(this, "qalc.lang", c.saved != null ? Lang.json(c.saved) : null);
-        if (!same(c.sys, sys)) StateStore.save(this, "qalc.langsys", c.sys != null ? Lang.json(c.sys) : null);
-        if (!init) StateStore.save(this, "qalc.langinit", "1");
+        // ((2.0.1) with the next generation of each name: see StateStore.saveValue)
+        if (!same(c.saved, saved)) StateStore.saveValue(this, "qalc.lang", c.saved != null ? Lang.json(c.saved) : null);
+        if (!same(c.sys, sys)) StateStore.saveValue(this, "qalc.langsys", c.sys != null ? Lang.json(c.sys) : null);
+        if (!init) StateStore.saveValue(this, "qalc.langinit", "1");
         appLang = c.lang;
         return c;
     }
@@ -597,6 +608,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        StateStore.clearFailureListener(stateFailures);
         Engine.get(this).clearEventListener(events);
         if (pro != null) pro.end();
         if (printView != null) {
@@ -635,7 +647,7 @@ public class MainActivity extends Activity {
         // before its first frame (StrictMode of the test builds is told so)
         StrictMode.ThreadPolicy policy = StrictMode.allowThreadDiskReads();
         try {
-            String s = StateStore.load(this, "qalc.settings");
+            String s = StateStore.value(this, "qalc.settings"); // ((2.0.1) without the mark of its generation)
             if (s != null) {
                 String a = new JSONObject(s).optString("appearance", "system");
                 if ("dark".equals(a) || "light".equals(a)) return a;
@@ -1225,8 +1237,8 @@ public class MainActivity extends Activity {
                     Lang.Choice c = Lang.automatic(Build.VERSION.SDK_INT >= 33, deviceLocales());
                     // first, so that the change of the configuration that follows finds nothing new
                     appLang = c.lang;
-                    StateStore.save(MainActivity.this, "qalc.lang", null);
-                    StateStore.save(MainActivity.this, "qalc.langsys", null);
+                    StateStore.saveValue(MainActivity.this, "qalc.lang", null);
+                    StateStore.saveValue(MainActivity.this, "qalc.langsys", null);
                     if (c.clearSystem) clearAppLocale();
                     return c.lang;
                 }
@@ -1255,8 +1267,8 @@ public class MainActivity extends Activity {
                 synchronized (MainActivity.this) {
                     // first, so that the change of the configuration that follows finds nothing new
                     appLang = code;
-                    StateStore.save(MainActivity.this, "qalc.lang", Lang.json(code));
-                    if (setAppLocale(code)) StateStore.save(MainActivity.this, "qalc.langsys", Lang.json(code));
+                    StateStore.saveValue(MainActivity.this, "qalc.lang", Lang.json(code));
+                    if (setAppLocale(code)) StateStore.saveValue(MainActivity.this, "qalc.langsys", Lang.json(code));
                 }
             } catch (RuntimeException e) {
                 Log.e(TAG, "setLang", e);
@@ -1340,7 +1352,7 @@ public class MainActivity extends Activity {
                     int t = parseColor(top), b = parseColor(bottom);
                     String kept = t != 0 && b != 0 ? String.format(java.util.Locale.ROOT, "#%06x,#%06x", t & 0xFFFFFF, b & 0xFFFFFF) : null;
                     loadBarColors(kept);
-                    StateStore.save(MainActivity.this, "qalc.barcolors", kept);
+                    StateStore.saveValue(MainActivity.this, "qalc.barcolors", kept);
                     applyColors();
                 }
             });

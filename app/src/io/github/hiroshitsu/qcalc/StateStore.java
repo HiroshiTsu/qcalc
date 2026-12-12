@@ -26,8 +26,32 @@ import java.util.regex.Pattern;
  *
  * Writing happens on a background thread so that the page never waits for the disk; a newer
  * text for the same name replaces one that has not been written yet.
+ *
+ * (2.0.1, fix/state-generation) The page keeps each value in two copies, this file and localStorage, and
+ * reads the one of the newer generation: the text of a value is "\u0001g" + its generation + "\u0001" +
+ * the JSON, a deletion the same mark with nothing after it (see store in app.js). A text without the mark
+ * was saved before 2.0.1 and is generation 0. The page's texts are stored as they come (save); the app's own
+ * values go through saveValue, which gives them the next generation, and are read with value. A write that
+ * fails is told to the listener (the page says it was not saved when its localStorage copy failed too).
  */
 final class StateStore {
+
+    /** Told when the file of a name could not be written (on the writer's thread). */
+    interface FailureListener {
+        void failed(String name, long generation);
+    }
+
+    private static volatile FailureListener failures;
+
+    static void setFailureListener(FailureListener l) {
+        failures = l;
+    }
+
+    static void clearFailureListener(FailureListener l) {
+        if (failures == l) failures = null;
+    }
+
+    private static final String GEN_MARK = "\u0001g";
 
     private static final Pattern NAME = Pattern.compile("[a-z0-9._-]{1,64}");
     // String.length() counts UTF-16 code units. Each needs at most three UTF-8
@@ -91,25 +115,103 @@ final class StateStore {
         }
     }
 
-    /** Whether a text is stored under the name, without reading it (1.11.0). */
+    /**
+     * Whether a value is stored under the name (1.11.0), without reading it; (2.0.1) a deletion with its
+     * generation is no value (such a file is only the mark: a few bytes, read to tell).
+     */
     static boolean has(Context ctx, String name) {
         if (!validName(name)) return false;
         synchronized (StateStore.class) {
             synchronized (pending) {
                 String p = pending.get(name);
-                if (p != null) return p != REMOVE;
+                if (p != null) return p != REMOVE && !deleted(p);
             }
             File f = file(ctx, name);
-            return f != null && f.isFile();
+            if (f == null || !f.isFile()) return false;
+            if (f.length() > HEAD) return true;
+            String head = head(f);
+            return head != null && !deleted(head);
         }
+    }
+
+    // the longest mark: "\u0001g" + up to 17 digits + "\u0001" (the page's generations are safe integers)
+    private static final int HEAD = 24;
+
+    /** The first bytes of a file as text (up to HEAD), or null. */
+    private static String head(File f) {
+        byte[] b = new byte[HEAD];
+        int n = 0;
+        try (FileInputStream in = new FileInputStream(f)) {
+            int r;
+            while (n < HEAD && (r = in.read(b, n, HEAD - n)) > 0) n += r;
+        } catch (IOException e) {
+            return null;
+        }
+        return new String(b, 0, n, UTF8);
+    }
+
+    /** The generation of a stored text: 0 without the mark (saved before 2.0.1), -1 when the mark cannot be read. */
+    static long generation(String text) {
+        if (text == null || !text.startsWith(GEN_MARK)) return 0;
+        int e = text.indexOf('\u0001', 2);
+        if (e <= 2 || e >= 20) return -1;
+        try {
+            long g = Long.parseLong(text.substring(2, e));
+            return g >= 0 ? g : -1;
+        } catch (NumberFormatException x) {
+            return -1;
+        }
+    }
+
+    /** Whether a stored text is a deletion (the mark with nothing after it). */
+    static boolean deleted(String text) {
+        if (text == null || !text.startsWith(GEN_MARK)) return false;
+        int e = text.indexOf('\u0001', 2);
+        return e > 2 && e == text.length() - 1;
+    }
+
+    /** The stored value without its mark (the JSON), or null when there is none, it was deleted or its mark cannot be read. */
+    static String value(Context ctx, String name) {
+        String t = load(ctx, name);
+        if (t == null || !t.startsWith(GEN_MARK)) return t;
+        if (generation(t) < 0 || deleted(t)) return null;
+        return t.substring(t.indexOf('\u0001', 2) + 1);
+    }
+
+    /**
+     * Stores a value of the app's own (the language, the colours of the bars) with the next generation of the
+     * name, newer than what the file has or is about to have (null: a deletion). The page's copy in
+     * localStorage is not seen here; the page writes these names only when it brings back a reset or a data
+     * file, just before the app writes the same value.
+     */
+    static void saveValue(Context ctx, String name, String json) {
+        if (!validName(name)) return;
+        long g;
+        synchronized (StateStore.class) {
+            String cur;
+            synchronized (pending) {
+                cur = pending.get(name);
+            }
+            if (cur == REMOVE) cur = null;
+            else if (cur == null) {
+                File f = file(ctx, name);
+                cur = f != null && f.isFile() ? head(f) : null;
+            }
+            g = Math.max(0, generation(cur)) + 1;
+        }
+        save(ctx, name, GEN_MARK + g + "\u0001" + (json != null ? json : ""));
     }
 
     /** Stores the text (null removes it). */
     static void save(final Context ctx, final String name, String data) {
         if (!validName(name)) return;
         // (1.21.0) a text too long for a file: the old file goes, so that the page reads its newer copy in localStorage (until then
-        // the old file stayed, and was read before localStorage at the next start: what was added since seemed lost)
-        if (data != null && data.length() > MAX_CHARS) data = null;
+        // the old file stayed, and was read before localStorage at the next start: what was added since seemed lost); (2.0.1) with a
+        // generation, a deletion of that generation (the page reads its value in localStorage before it)
+        if (data != null && data.length() > MAX_CHARS) {
+            long g = generation(data);
+            data = data.startsWith(GEN_MARK) && g >= 0 ? GEN_MARK + g + "\u0001" : null;
+        }
         boolean schedule;
         synchronized (pending) {
             schedule = !pending.containsKey(name);
@@ -133,9 +235,12 @@ final class StateStore {
     /** Called with the StateStore.class lock held. */
     private static void write(Context ctx, String name, String data) {
         File f = file(ctx, name);
-        if (f == null) return;
+        if (f == null) {
+            failed(name, data);
+            return;
+        }
         if (data == null) {
-            f.delete();
+            if (!f.delete() && f.exists()) failed(name, null);
             return;
         }
         File tmp = new File(f.getPath() + ".tmp");
@@ -147,9 +252,23 @@ final class StateStore {
             } finally {
                 out.close();
             }
-            if (!tmp.renameTo(f)) tmp.delete();
+            if (!tmp.renameTo(f)) {
+                tmp.delete();
+                failed(name, data);
+            }
         } catch (IOException e) {
             tmp.delete();
+            failed(name, data);
+        }
+    }
+
+    // (2.0.1) the file of the name keeps what it had: the listener is told, with the generation of the text not written
+    private static void failed(String name, String data) {
+        FailureListener l = failures;
+        if (l == null) return;
+        try {
+            l.failed(name, generation(data));
+        } catch (RuntimeException ignored) {
         }
     }
 }

@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // (2.0.1, the saved state) neither copy of a saved value could be written
+    "Could not save: the phone’s storage may be full": "No se pudo guardar: puede que el almacenamiento del teléfono esté lleno",
     // (2.0.0, 12-08) the Pro line of prac_many: up to 10 lines at once are free (it said one line at a time)
     "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)": "Más de 10 direcciones, redes u horas calculadas a la vez en los cálculos prácticos de TI (hasta 10 líneas es gratis)",
     // (2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, and more than 10 lines at once in the practical calculations, are QCalc Pro

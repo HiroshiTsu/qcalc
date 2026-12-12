@@ -120,12 +120,12 @@ const NOVAL = T('no real value', '実数の値なし');
     check('VT07', 'Copy as a table: a heading, tabs, an empty cell at 0, the decimal of 1/3 (0.333…)', lines.length === 5 && /^x\t1 ?\/ ?x$/.test(lines[0]) && lines[1] === '0\t' && lines[2] === '1\t1' && /^3\t0\.333/.test(lines[4]), lines);
     // VT08 statistics
     await H.btn(/(Into the statistics|統計へ)/);
-    const s8 = await page.evaluate(() => ({ panel: (Array.from(document.querySelectorAll('.panel.open')).pop() || { querySelector: () => null }).querySelector('.ptitle').textContent, st: JSON.parse(localStorage.getItem('qalc.stats') || 'null') }));
+    const s8 = await page.evaluate(() => ({ panel: (Array.from(document.querySelectorAll('.panel.open')).pop() || { querySelector: () => null }).querySelector('.ptitle').textContent, st: JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.stats')) || 'null') }));
     check('VT08', 'Into the statistics: two columns x and y, the 3 rows with a value', !!s8.st && s8.st.cols === 2 && s8.st.rows.length === 3 && s8.st.rows[0][0] === '1' && s8.st.rows[0][1] === '1', s8);
     await page.evaluate(() => window.qalcBack()); await sleep(500);
     // VT09 points
     await H.btn(/(Draw as points|グラフに点で描く)/);
-    const s9 = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { title: p.querySelector('.ptitle').textContent, canvas: !!p.querySelector('canvas'), exprs: localStorage.getItem('qalc.plot.exprs') }; });
+    const s9 = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { title: p.querySelector('.ptitle').textContent, canvas: !!p.querySelector('canvas'), exprs: ((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.plot.exprs')) }; });
     check('VT09', 'Draw as points: the graph opens with the points', s9.title === T('Graph', 'グラフ') && s9.canvas, s9);
     await page.evaluate(() => window.qalcBack()); await sleep(500);
     // VT10 without Pro: the Pro sheet
@@ -149,7 +149,7 @@ const NOVAL = T('no real value', '実数の値なし');
     check('VT10b', 'with QCalc Pro: a file QCalc-values-….csv with the heading and 4 rows', /^QCalc-values-\d{8}\.csv$/.test(name) && /"x","1 ?\/ ?x"/.test(text) && text.trim().split(/\r?\n/).length === 5, { name, text: text.slice(0, 200) });
     await H.btn(/(Into the notes as a table|計算メモの表へ)/);
     await sleep(800);
-    const n = await page.evaluate(() => JSON.parse(localStorage.getItem('qalc.notes') || 'null'));
+    const n = await page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.notes')) || 'null'));
     const m = n && n.memos && n.memos.find((x) => x.kind === 'table');
     check('VT11', 'Into the notes as a table: a memo as a table, columns x and 1/x, 4 rows', !!m && /^x\|1 ?\/ ?x$/.test(m.table.cols.map((c) => c.n).join('|')) && m.table.rows.length === 4 && m.table.rows[1][1] === '1', m && { cols: m.table.cols, rows: m.table.rows });
     await H.ctx.close();
