@@ -66,6 +66,7 @@ def main():
     a.add_argument('--chrome', default='')
     a.add_argument('--audit', default='', help='a folder with the exported trees a4a20f2, 442dc9a and fixed (handoff/integration/audit.cjs)')
     a.add_argument('--limit', type=int, default=3600)
+    a.add_argument('--part', default='', help='k/n: only the k-th of n parts of the tests of the page (to run them in several sittings)')
     o = a.parse_args()
     root = os.getcwd()
     os.makedirs(os.path.join(o.out, 'logs'), exist_ok=True)
@@ -105,6 +106,9 @@ def main():
     print('%d jobs' % len(jobs), flush=True)
     phase = [j for j in jobs if not j[0].startswith('UI-')]
     ui = [j for j in jobs if j[0].startswith('UI-')]
+    if o.part:
+        k, n = (int(x) for x in o.part.split('/'))
+        ui = ui[k - 1::n]
     results = []
     with open(os.path.join(o.out, 'summary.tsv'), 'w', encoding='utf-8') as s:
         s.write('job\tpassed\tfailed\tstate\tseconds\n')
