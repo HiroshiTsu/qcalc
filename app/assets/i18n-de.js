@@ -8,6 +8,7 @@
     "No solution was found": "Es wurde keine Lösung gefunden",
     "Could not calculate: this needs Giac, which is not in this version of the app": "Konnte nicht berechnen: dafür ist Giac nötig, das in dieser Version der App fehlt",
     "Could not calculate: the two calculation engines gave different answers": "Konnte nicht berechnen: die beiden Rechenkerne gaben verschiedene Ergebnisse",
+    "Could not calculate: the answer found did not pass its check": "Konnte nicht berechnen: das gefundene Ergebnis hat die Probe nicht bestanden", // (2.1.0 feature/cas-verify, B-7)
     "Calculated with Giac": "Mit Giac berechnet",
     "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "Das symbolische Rechnen (Integrale, Grenzwerte und Summen, die der Rechenkern nicht findet, Eigenwerte, Laplace-Transformationen …) übernimmt Giac (GNU GPL v3 oder neuer), ein eigenes Programm neben dem Rechenkern; die Quelle steht unter „Open-Source-Lizenzen“.",
     "Symbolic calculations": "Symbolisches Rechnen",
