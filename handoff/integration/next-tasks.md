@@ -1,8 +1,8 @@
 # 次の作業の割り振り（2026-12-12、Claude レビュー担当）
 
-これは 2.0.1（トラック A）の割り振り。全体の計画と次世代版は handoff/plan/next-gen-plan.md、エージェントごとの指示書は handoff/agents/ にある。
+これは次の版のトラック A（修正）と C（リファクタリング）の割り振り。12-12 22:46 の決定（D-013）で、次の版は新しいライブラリ（Giac、MathLive、MathJax 4、Filament）も入れ終えてから公開する。2.0.1 の修正だけを先には出さない。全体の計画と次世代版は handoff/plan/next-gen-plan.md、エージェントごとの指示書は handoff/agents/ にある。
 
-基点はどれも integration/2.0.1-codex。2.0.1 は、下の 1〜4 がそろってから release/2.0.1 を作る。公開中の 2.0.0（main d98bd38）は変えない。
+基点はどれも integration/2.0.1-codex。リリースのブランチは、下の 1〜4 と新しいライブラリ（next-gen-plan.md §8）がそろってから作る。公開中の 2.0.0（main d98bd38）は変えない。
 
 ## 1. Claude（開発チャット）：保存の世代の修正（P1）
 
@@ -15,10 +15,10 @@
 
 ## 2. Claude（開発チャット）：全体の検証（最後に 1 回だけ）
 
-全体試験（約 3,000 項目）は、保存の世代の修正、リファクタリング、ChatGPT のパッチの全部を integration にまとめた後、AAB を作る直前に 1 回だけ流す（オーナーの指示、12-12 22:09、決定 D-011）。途中では、変えた所に関係する試験と 20 万桁の試験だけを流す。 指示役が integration にまとめてから依頼する。
+全体試験（約 3,000 項目）は、保存の世代の修正、リファクタリング、ChatGPT のパッチ、新しいライブラリ（D-013）の全部を integration にまとめた後、AAB を作る直前に 1 回だけ流す（オーナーの指示、12-12 22:09、決定 D-011）。途中では、変えた所に関係する試験と 20 万桁の試験だけを流す。 指示役が integration にまとめてから依頼する。
 
 - 全体試験（約 3,000 項目、これまでの数え方）。
-- APK と AAB のビルド（versionName 2.0.1、versionCode 54 の予定。鍵はコミットしない）。
+- APK と AAB のビルド（versionName はオーナーが決める。案は 2.1.0、versionCode 54、D-015。鍵はコミットしない）。
 - 20 万桁の実計算（√2 と ans の保存・再起動、tests/phase4/precision.sh と tests/phase2/precision.py）。
 - 結果は handoff/integration/ に書く。流していない試験は「未実施」と書く。
 
@@ -53,5 +53,7 @@
 | 統合版の push | 済み（integration/2.0.1-codex） |
 | 保存・通信・20 万桁・2.0.1 のレビュー依頼の試験 | 合格（claude-integration.md） |
 | 保存の世代の修正（P1） | 開発チャットに依頼済み（12-12、fix/state-generation） |
-| 全体試験、APK・AAB | 未実施 |
+| #n と ans、ans の桁 | 開発チャットが作業中（fix/ans-input 759d907、fix/ans-precision 4fca8af。指示役のレビューは未） |
+| 新しいライブラリ（Giac、MathLive、MathJax 4、Filament） | 未着手（A と C の後、D-013） |
+| 全体試験、APK・AAB | 未実施（最後に 1 回） |
 | SH-M26 の実機試験 | 未実施 |

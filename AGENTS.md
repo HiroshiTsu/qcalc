@@ -8,7 +8,7 @@
 - 開発用 WORK-IN-PROGRESS.md と ui-review/ は公開用 main から除外する。UI変更時は既存手順に沿って問題、対策、前後の画面とタップ数を記録する。
 - 基準試験と作業記録は [tests/phase1/README.md](tests/phase1/README.md) を参照する。
 - コミットは全員 HiroshiTsu <HiroshiTsu@users.noreply.github.com> の名前で、署名なし（git -c commit.gpgsign=false）で作る。Co-Authored-By、Claude-Session などの行は付けない。
-- 新しいライブラリは、製品のブランチ（integration/、release/、main）には ARCore と occt-import-js（OpenCASCADE）以外は追加しない。比較のための試作（spike/）には置いてよい。製品に入れるのはオーナーの承認後（[handoff/plan/decisions.md](handoff/plan/decisions.md) の D-004）。アップロード鍵（keystore）とパスワードはコミットも表示もしない。AAB の Play へのアップロードはオーナーが行う。
+- 製品のブランチ（integration/、release/、main）に入れてよいライブラリは、オーナーが承認した ARCore、occt-import-js（OpenCASCADE）、Giac、MathLive、MathJax 4、Filament だけ（[handoff/plan/decisions.md](handoff/plan/decisions.md) の D-004、D-013、D-014）。承認済みのものも、まず spike/ で PoC の基準（容量、デバイス保護 ON、20 万桁、10 言語、既存機能、ライセンス）を通し、関門 G1・G2 を通ってから integration に入れる。SymPy、SymEngine、Cortex Compute Engine、Pyodide は製品に入れない。そのほかのライブラリは比較のための試作（spike/）にだけ置いてよい。アップロード鍵（keystore）とパスワードはコミットも表示もしない。AAB の Play へのアップロードはオーナーが行う。
 - Codex と Claude の成果を統合した記録は [handoff/integration/claude-integration.md](handoff/integration/claude-integration.md) を参照する。
 
 ## 高精度計算の必須要件（全員、2026-12-12）
@@ -16,7 +16,7 @@
 QCalc は最大 200,000 桁の高精度計算に対応している。どの変更でも次を守る。詳しくは [handoff/plan/next-gen-plan.md](handoff/plan/next-gen-plan.md) の §5.1。
 
 - 最大 200,000 桁の計算精度を落とさない。
-- libqalculate、GMP、MPFR、FLINT（旧 Arb）による今の高精度計算の土台を保ち、強くする。SymPy や SymEngine などは、置き換えではなく補うものとして検討する。
+- libqalculate、GMP、MPFR、FLINT（旧 Arb）による今の高精度計算の土台を保ち、強くする。記号計算は Giac を別プロセスで加えて補う（置き換えない）。SymPy は PC の試験の答え合わせだけに使う。
 - 数値を JavaScript の Number や GPU の浮動小数点数に変えて精度を失わない。エンジンとの受け渡しは文字列で行う。
 - 数式の入力、解析、計算結果、履歴、保存、再編集のすべてで精度を保つ。
 - 100 万桁以上の計算は、実現できるかを調べる（時間、メモリ、保存の上限を測る）。
@@ -40,3 +40,7 @@ QCalc は最大 200,000 桁の高精度計算に対応している。どの変�
 - 次世代版の試作は spike/<名前>、設計は plan/ に置き、integration・release・main には入れない。結果は handoff/poc/<名前>/ に書く。
 - 統合は integration/ で行う。全体試験、AAB、実機試験、レビューが済んでから release/ を作る。main へは、オーナーの承認後にだけ入れる。
 - 試験は、流したものだけを結果に書く。流していない試験を合格として扱わない。
+
+## 次の版の公開（2026-12-12 決定 D-013）
+
+- 2.0.1 の修正だけを先に公開しない。修正、リファクタリング、新しいライブラリ（Giac、MathLive、MathJax 4、Filament）を integration にまとめ終えてから、全体試験を 1 回だけ流して公開する。

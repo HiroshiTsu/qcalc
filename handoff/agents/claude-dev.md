@@ -2,6 +2,7 @@
 
 - 最終更新：2026-12-12（指示役）
 - 基点：integration/2.0.1-codex（c68b3a9 以降）
+- 12-12 22:46・22:48 の変更：次の版は、A の修正と C のリファクタリングに加えて、新しいライブラリ（Giac、MathLive、MathJax 4、Filament）を入れ終えてから公開します（D-013、D-014）。順番は A → C → B（PoC を通ったものから feature/ で作り直して integration へ）→ 最後に A-2 の全体試験を 1 回 → A-3。記号計算は Giac（D-006）。SymPy は PC の答え合わせだけ、SymEngine は入れません。
 
 ## 最初に読むもの
 
@@ -19,22 +20,26 @@
 
 ### A-2 全体の検証（最後に 1 回だけ）
 
-- 全体試験（約 3,000 項目）は、保存の世代の修正、リファクタリング、ChatGPT のパッチの全部を integration にまとめた後、AAB を作る直前に 1 回だけ流す（オーナーの指示、12-12 22:09、決定 D-011）。途中では、変えた所に関係する試験と 20 万桁の試験だけを流す。
-- 中身：全体試験、APK と AAB（2.0.1 / 54 の予定）、20 万桁の実計算。指示役が integration にまとめてから依頼する。
+- 全体試験（約 3,000 項目）は、保存の世代の修正、リファクタリング、ChatGPT のパッチ、新しいライブラリ（D-013）の全部を integration にまとめた後、AAB を作る直前に 1 回だけ流す（オーナーの指示、12-12 22:09、決定 D-011）。途中では、変えた所に関係する試験と 20 万桁の試験だけを流す。
+- 中身：全体試験、APK と AAB（版の番号はオーナーが決める。案は 2.1.0 / 54、D-015）、20 万桁の実計算。指示役が integration にまとめてから依頼する。
 - 結果は handoff/integration/ に書く。流していない試験は「未実施」
 - 12-12 に途中まで流した全体試験（P1 の版）は、その結果を記録として残す（最後の 1 回の代わりにはしない）
 
-### A-3 release/2.0.1 の準備（関門 G3 の後）
+### A-3 リリースの準備（関門 G3 の後）
 
 - 条件：A-1・A-2 の合格、ChatGPT のレビュー（R-1・R-2）、オーナーの SH-M26 の実機試験、オーナーの承認
 - AAB はコミットの写し（git archive）から作り、鍵は入れない。リリースノートは 10 言語、それぞれ 500 字以内
-- release/2.0.1 は、オーナーの承認を得てから作る
+- release/ のブランチ（版の番号はオーナーが決める）は、オーナーの承認を得てから作る
 
 ## A-1 の後（トラック C のリファクタリング）
 
 - handoff/agents/qcalc-impl.md の C-1〜C-4（Codex に予定していた作業）。次の版（2.0.1）に一緒に入れ、最後の全体試験で確かめる。
 
-## 2.0.1 の公開後（トラック B の PoC）
+## C の後（トラック B：PoC と新しいライブラリ、次の版に入れる）
+
+順番：B-1 → B-3（Giac）→ B-4（MathLive、MathJax 4）→ B-5（Filament）。B-2 と B-6 は余裕があれば次の版、なければその次（next-gen-plan.md §8）。
+
+PoC の基準を通ったら、設計を短く handoff/poc/<名前>/ に書き、feature/<名前> で製品用に作り直して、関門 G2（関係する試験、20 万桁の回帰試験、指示役のレビュー）を通してから integration に入れます。基準を満たせない時は、作り直さずに測定値を報告してください。入れ方か外すかはオーナーが決めます（D-013）。
 
 どの PoC も、spike/<名前> のブランチで作り、結果を handoff/poc/<名前>/README.md に書きます。書くこと：目的、版と端末、手順、測定値（回数と中央値）、採用の基準との比較、採否の案、残った問題。採用の基準と中止の基準は next-gen-plan.md の §8 のとおりです。
 
@@ -51,11 +56,12 @@
 - libqalculate の答えと比べ、PC の mpmath（もっと高い精度）でも答え合わせをする。100 桁から 200,000 桁まで（100、1,000、1 万、5 万、10 万、20 万）の時間とメモリを測る。
 - 数値は文字列で受け渡しする（Number に変換しない）。
 
-### B-3 PoC-3 記号計算（spike/cas-giac）
+### B-3 PoC-3 記号計算 Giac（spike/cas-giac → feature/cas-giac。オーナーが採用を承認、D-006）
 
 - Giac を NDK で arm64 向けに作り、今の GMP・MPFR を共有して、qalc-engine と同じように別プロセスの実行ファイルとして動かす（1 行ずつの JSON、時間切れ、見張り）。
 - ChatGPT が作る問題集（handoff/poc/problem-sets/、作業 R-5）で、libqalculate と Giac の正答・誤答・解けない数を比べる。答え合わせには PC の SymPy と mpmath を使う。
-- 時間、メモリ、APK の増え方を測る。余裕があれば SymEngine も同じ問題で比べる。
+- 時間、メモリ、APK の増え方を測る。SymEngine は入れないので比べなくてよい（D-006）。
+- どの計算を Giac に渡すかは、問題集の結果から案を出す。数値の答えは libqalculate の高い精度で出す。Giac の答えを数値にする時も、JavaScript の Number を通さない。
 - ライセンス（GPL v3）の扱いを README に書く。
 
 ### B-4 PoC-1・2 数式の入力と表示（spike/mathlive、spike/math-display）
@@ -76,7 +82,7 @@
 ## 守ること
 
 - main へのマージ、強制プッシュ、ブランチやファイルの削除はしない。
-- 新しいライブラリは、製品のブランチ（integration、release、main）には、ARCore と occt-import-js 以外は入れない。spike/ では比較のために置いてよい（決定 D-004）。
+- 製品のブランチ（integration、release、main）に入れてよいライブラリは、ARCore、occt-import-js、Giac、MathLive、MathJax 4、Filament だけ（D-014）。どれも spike/ で PoC の基準を通し、関門 G2 を通ってから入れる。SymPy、SymEngine、Cortex Compute Engine、Pyodide は製品に入れない。そのほかは spike/ の比較だけ。
 - Play Console・YouTube・GitHub の設定などの外部サービスは、オーナーと一緒に操作するので触らない。
 - 作業用のブランチ（fix/、feature/、spike/）へのプッシュはよい。integration/ と release/ はオーナーの承認後。
 - コミットは HiroshiTsu <HiroshiTsu@users.noreply.github.com> の名前で、署名なし（git -c commit.gpgsign=false）。Co-Authored-By と Claude-Session の行は付けない。
