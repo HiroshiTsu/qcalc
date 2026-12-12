@@ -11,9 +11,16 @@
     sid = Math.random().toString(36).slice(2) + Date.now().toString(36);
     try { sessionStorage.setItem('__devsid', sid); } catch (e) { }
   }
+  // (the numbers of the lines start again at each load of the page: the page's time "pt" and its id tell the server that a new page
+  // began, and a line of an older page that comes late is dropped. keepalive (the line still goes while the page unloads) only for a
+  // short line: the browser refuses a keepalive body over 64 KB, as a line with 200,000 digits, and the lines after it then waited)
   let seq = 0, open = false;
   const held = [];
-  const post = (line) => { const n = ++seq; fetch('__dev/send?sid=' + sid + '&seq=' + n, { method: 'POST', body: line, keepalive: true }).catch(() => { }); };
+  const pt = Date.now(), pid = Math.random().toString(36).slice(2);
+  const post = (line) => {
+    const n = ++seq;
+    fetch('__dev/send?sid=' + sid + '&seq=' + n + '&pt=' + pt + '&page=' + pid, { method: 'POST', body: line, keepalive: line.length <= 16000 }).catch((e) => { try { console.error('test server: line ' + n + ' not sent', e); } catch (x) { } });
+  };
   const es = new EventSource('__dev/events?sid=' + sid);
   es.onopen = () => { open = true; while (held.length) post(held.shift()); };
   es.onmessage = (e) => {

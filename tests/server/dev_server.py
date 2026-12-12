@@ -4,7 +4,8 @@ with its work area). It serves the app's page (app/assets) to Chromium and runs 
 under qemu-aarch64 on a computer that is not arm64): one engine for each tab, as the app has one for its page (it lasts while the page
 is loaded again). The page talks to it through window.QalcDev (tests/server/dev.js), which stands in for the app's QalcNative:
 
-  QalcDev.send(line)      -> POST __dev/send?sid=&seq=   (the lines reach the engine in the order sent)
+  QalcDev.send(line)      -> POST __dev/send?sid=&seq=&pt=&page=   (the lines reach the engine in the order sent; the numbers
+                             start again at each load of the page)
   engine's lines          -> GET  __dev/events?sid=      (Server-Sent Events; QalcBridge.receiveText or receiveEvent)
   QalcDev.proInfo()       -> ?pro=all: QCalc Pro bought; ?pro=play: Google Play, bought when localStorage qalc.dev.pro is
                              'true'; without: a build without billing (nothing locked)
@@ -59,6 +60,7 @@ class Session:
         self.lock = threading.Lock()
         self.next = 1
         self.waiting = {}
+        self.page = ('', 0)
         # the engine's lines for the page: only the newest connection of the tab takes them (a page loaded again opens a new one
         # while the old one may still be open: the old one must not take the replies of the new page)
         self.out = collections.deque()
@@ -87,9 +89,17 @@ class Session:
                     self.out.append(line)
                     self.cond.notify_all()
 
-    def send(self, seq, line):
+    def send(self, seq, line, page=('', 0)):
         with self.lock:
             self.seen = time.time()
+            # (the page loaded again numbers its lines from 1: a newer page starts the order again, and a line of an older page that
+            # comes late is dropped)
+            if page != self.page:
+                if page[1] < self.page[1]:
+                    return
+                self.page = page
+                self.next = 1
+                self.waiting = {}
             self.waiting[seq] = line
             self.start()
             while self.next in self.waiting:
@@ -177,7 +187,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(n).decode('utf-8') if n else ''
         if u.path == '/__dev/send':
             s = session(q.get('sid', [''])[0])
-            s.send(int(q.get('seq', ['0'])[0]), body)
+            try:
+                pt = int(q.get('pt', ['0'])[0])
+            except ValueError:
+                pt = 0
+            s.send(int(q.get('seq', ['0'])[0]), body, (q.get('page', [''])[0], pt))
             return self.send_body(204, b'', 'text/plain')
         return self.send_body(404, b'not found', 'text/plain')
 
