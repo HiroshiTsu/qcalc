@@ -51,8 +51,8 @@ async function open(browser, o) {
   }, [sel, text]);
   H.keys = async (...ks) => { for (const k of ks) { const ok = await press('#grid .key', k); if (!ok) throw new Error('no key ' + k); await sleep(k === 'ENTER' || /^[+−×÷√]$|^x²$/.test(k) ? 1500 : 120); } };
   H.btn = async (i) => { await page.evaluate((i) => { const b = document.querySelectorAll('#rpnstack .rpn-b')[i]; b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); }, i); await sleep(900); };
-  H.stack = () => page.evaluate(() => ({ saved: (JSON.parse(localStorage.getItem('qalc.rpn') || '{"stack":[]}').stack || []).map((x) => x.v), rows: Array.from(document.querySelectorAll('#rpnstack .rpn-row')).map((r) => r.textContent.trim()), more: (document.querySelector('#rpnstack .rpn-more') || {}).textContent || '', field: document.getElementById('expr').value, msg: document.getElementById('msg').textContent }));
-  H.hist = () => page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history') || '[]').map((h) => [h.n, h.expr, h.result]));
+  H.stack = () => page.evaluate(() => ({ saved: (JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.rpn')) || '{"stack":[]}').stack || []).map((x) => x.v), rows: Array.from(document.querySelectorAll('#rpnstack .rpn-row')).map((r) => r.textContent.trim()), more: (document.querySelector('#rpnstack .rpn-more') || {}).textContent || '', field: document.getElementById('expr').value, msg: document.getElementById('msg').textContent }));
+  H.hist = () => page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').map((h) => [h.n, h.expr, h.result]));
   H.page1 = async () => { await press('#tab-num'); await sleep(200); };
   H.type = (s) => page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, s);
   H.settings = async () => {
@@ -74,7 +74,7 @@ async function open(browser, o) {
     await G.settings();
     const after = await G.toggle();
     await sleep(600);
-    const s = await G.page.evaluate(() => ({ sheet: !!document.querySelector('#sheet.open .pro-buy'), title: (document.querySelector('#sheet.open .stitle') || {}).textContent, saved: JSON.parse(localStorage.getItem('qalc.settings')).rpn, box: Array.from(document.querySelectorAll('.panel.open .setting')).find((x) => /^(RPN|UPN)/.test(x.textContent.trim())).querySelector('input').checked }));
+    const s = await G.page.evaluate(() => ({ sheet: !!document.querySelector('#sheet.open .pro-buy'), title: (document.querySelector('#sheet.open .stitle') || {}).textContent, saved: JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.settings'))).rpn, box: Array.from(document.querySelectorAll('.panel.open .setting')).find((x) => /^(RPN|UPN)/.test(x.textContent.trim())).querySelector('input').checked }));
     check('RP01', 'off at first ("="); Pro locked: turning RPN on asks for QCalc Pro and the setting stays off', eq.join() === '=' && s.sheet && /RPN/.test(s.title) && !s.saved && !s.box, { eq, after, s });
     await G.ctx.close();
   }
@@ -175,7 +175,7 @@ async function open(browser, o) {
     const N = '\u202f';
     const G = await open(browser, { settings: { rpn: true } });
     await G.keys('1', 'ENTER', '3', '÷'); const a = await X(G);
-    const ha = await G.page.evaluate(() => { const h = JSON.parse(localStorage.getItem('qalc.history') || '[]').pop(); return h && [h.result, h.approx]; });
+    const ha = await G.page.evaluate(() => { const h = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').pop(); return h && [h.result, h.approx]; });
     await G.keys('1', '0', 'ENTER', '4', '÷'); const b = await X(G);
     await G.type('1/3'); await sleep(200); await G.keys('ENTER'); const c = await X(G);
     await G.type('1234567.5'); await sleep(200); await G.keys('ENTER'); const d = await X(G);

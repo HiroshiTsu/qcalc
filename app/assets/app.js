@@ -29,40 +29,109 @@
   const stateName = (k) => k.toLowerCase().replace(/[^a-z0-9._-]/g, '_');
   // ((1.18.0, Reset everything) true once the stored state was reset or brought back and the page starts again: nothing more is written)
   let storeFrozen = false;
+  // ((2.0.1, fix/state-generation, P1 of the review of 12-12) the generation of a saved value. The two copies of a key (the file of
+  // StateStore and localStorage) are written one after the other, and the file is written later on another thread: when only its
+  // write failed (the storage full), the next start read the older file before the newer localStorage, and what was saved since
+  // seemed lost. Now each copy carries the generation of its value, a number that grows by one with each save of that key (not a
+  // time: the clock can go back): "\u0001g<generation>\u0001" then the JSON. A deletion is such a mark with nothing after it, so
+  // that a copy that could not be deleted does not come back. The newer valid copy is read; a text without the mark (saved before
+  // 2.0.1) is generation 0. Both copies failed (localStorage at once, the file as the event "statefail" from StateStore): the user is
+  // told that it was not saved (store.onUnsaved).
+  const GEN_MARK = '\u0001g', STATE_MAX = 4 * 1024 * 1024;
+  const genText = (g, json) => GEN_MARK + g + '\u0001' + (json || '');
+  // a saved text read: null (none), { g, del } (deleted), { g, at } (the JSON from at), or { g: -1 } when it cannot be read
+  function genRead(t) {
+    if (t === null || t === undefined) return null;
+    if (typeof t !== 'string') return { g: -1, bad: true };
+    if (t.charCodeAt(0) !== 1) return { g: 0, at: 0 };
+    const e = t.indexOf('\u0001', 2);
+    const g = e > 2 && e < 20 && t.charCodeAt(1) === 103 ? Number(t.slice(2, e)) : NaN;
+    if (!Number.isSafeInteger(g) || g < 0) return { g: -1, bad: true };
+    return e === t.length - 1 ? { g, del: true } : { g, at: e + 1 };
+  }
+  // the newest generation seen for each key (both copies; also of a copy that could not be read), so that a save is always newer
+  const genSeen = new Map(), genPending = new Map(), genNames = new Map();
+  const seeGen = (k, g) => { if (!genSeen.has(k) || g > genSeen.get(k)) genSeen.set(k, Math.max(0, g)); };
+  function copies(k) {
+    let n = null, l = null;
+    if (nativeState) { try { n = nativeState.loadState(stateName(k)); } catch (e) { n = undefined; } }
+    try { l = localStorage.getItem(k); } catch (e) { l = undefined; }
+    return [n, l];
+  }
+  // the generations of a key not read yet (before its first save or deletion): only the marks, no JSON
+  function learnGen(k) {
+    if (genSeen.has(k)) return;
+    for (const t of copies(k)) { const r = genRead(t); if (r) seeGen(k, r.g); }
+    seeGen(k, 0);
+  }
+  let unsavedAt = 0;
+  function unsaved() {
+    const now = Date.now();
+    if (now - unsavedAt < 30000) return;
+    unsavedAt = now;
+    try { if (store.onUnsaved) store.onUnsaved(); } catch (e) { }
+  }
+  // both copies written with the generation g: line is the value or the deletion with its mark
+  function genWrite(k, g, line) {
+    let fileQueued = false, localOk = false;
+    if (nativeState) { try { nativeState.saveState(stateName(k), line); fileQueued = true; } catch (e) { } }
+    try { localStorage.setItem(k, line); localOk = true; } catch (e) { }
+    genNames.set(stateName(k), k);
+    // (the file is written later: its failure comes as the event "statefail"; until then only localStorage is known)
+    if (localOk) genPending.delete(k);
+    else if (fileQueued) genPending.set(k, g);
+    else unsaved();
+  }
   const store = {
     get(k, d) {
-      if (nativeState) {
-        try {
-          const text = nativeState.loadState(stateName(k));
-          if (text != null) return JSON.parse(text);
-        } catch (e) { /* A broken file must not hide the independent browser copy. */ }
+      const [n, l] = copies(k), a = genRead(n), b = genRead(l);
+      seeGen(k, Math.max(a ? a.g : 0, b ? b.g : 0));
+      // the newer first; the same generation: a value before a deletion (a value too long for the file is only in localStorage, with a
+      // deletion of the same generation in the file), the file before localStorage (as before 2.0.1)
+      const c = [[a, n], [b, l]].filter((x) => x[0] && !x[0].bad).sort((x, y) => (y[0].g - x[0].g) || ((x[0].del ? 1 : 0) - (y[0].del ? 1 : 0)));
+      for (const [r, t] of c) {
+        if (r.del) return d;
+        try { return JSON.parse(r.at ? t.slice(r.at) : t); } catch (e) { /* a broken copy must not hide the other one */ }
       }
-      try {
-        const v = localStorage.getItem(k);
-        return v ? JSON.parse(v) : d;
-      } catch (e) { return d; }
+      return d;
+    },
+    // whether localStorage has a value of k (not a deletion): for the language of the page (history or settings of an earlier version)
+    hasLocal(k) {
+      try { const r = genRead(localStorage.getItem(k)); return !!r && !r.del && !r.bad; } catch (e) { return false; }
     },
     set(k, v) {
       if (storeFrozen) return;
       const text = JSON.stringify(v);
-      // StateStore.MAX_CHARS is measured in UTF-16 units. For larger values
-      // only discard the previous native file after the fallback write succeeds.
-      if (nativeState && text && text.length > 4 * 1024 * 1024) {
-        try {
-          localStorage.setItem(k, text);
-          nativeState.saveState(stateName(k), null);
-        } catch (e) { /* storage full or blocked: keep the last committed copy */ }
+      if (text === undefined) { store.del(k); return; }
+      learnGen(k);
+      const g = (genSeen.get(k) || 0) + 1;
+      seeGen(k, g);
+      const line = genText(g, text);
+      // StateStore.MAX_CHARS is measured in UTF-16 units. A larger value is kept in localStorage only, and the file gets a deletion of
+      // the same generation (the value is read before it) once localStorage has the value; else the last committed copies stay
+      if (nativeState && line.length > STATE_MAX) {
+        try { localStorage.setItem(k, line); } catch (e) { unsaved(); return; }
+        try { nativeState.saveState(stateName(k), genText(g)); } catch (e) { }
+        genPending.delete(k);
         return;
       }
-      if (nativeState) { try { nativeState.saveState(stateName(k), text); } catch (e) { } }
-      try { localStorage.setItem(k, text); } catch (e) { /* storage full or blocked */ }
+      genWrite(k, g, line);
     },
-    // removed (1.12.0): saveState with null deletes the file (StateStore.save)
+    // removed (1.12.0); (2.0.1) a deletion of a new generation in both copies, so that a copy not deleted does not come back
     del(k) {
       if (storeFrozen) return;
-      if (nativeState) { try { nativeState.saveState(stateName(k), null); } catch (e) { } }
-      try { localStorage.removeItem(k); } catch (e) { }
-    }
+      learnGen(k);
+      const g = (genSeen.get(k) || 0) + 1;
+      seeGen(k, g);
+      genWrite(k, g, genText(g));
+    },
+    // the file of a key could not be written (the event "statefail" of StateStore, with its name and generation): when localStorage
+    // could not take that generation either, it was not saved at all
+    fileFailed(name, g) {
+      const k = genNames.get(name);
+      if (k !== undefined && genPending.get(k) === g) { genPending.delete(k); unsaved(); }
+    },
+    onUnsaved: null
   };
   // The language of the user interface: English, Japanese, Spanish (1.9.0), German, French, Korean
   // or Traditional Chinese (1.10.0). From 1.11.0 the app chooses it in one place, Lang.java, which
@@ -113,8 +182,8 @@
   }
   const LANG = (() => {
     // history or settings of an earlier version (Java also looks at its own files)
-    let had = false;
-    try { had = localStorage.getItem('qalc.history') !== null || localStorage.getItem('qalc.settings') !== null; } catch (e) { }
+    // ((2.0.1) a deletion (a mark with no value) is no history: store.hasLocal)
+    const had = store.hasLocal('qalc.history') || store.hasLocal('qalc.settings');
     if (window.QalcNative && window.QalcNative.startLang) {
       try { const l = window.QalcNative.startLang(had); if (LANGS.indexOf(l) >= 0) return l; } catch (e) { }
     }
@@ -192,6 +261,8 @@
     clearTimeout(toastTimer);
     $('#toast').classList.remove('show'); // "with-action" stays for the fade-out; only a shown toast can be tapped
   }
+  // ((2.0.1) a value that neither copy could take (store): said, at most once in 30 s)
+  store.onUnsaved = () => toast(tr('Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません'), 5000);
   function copyText(text) {
     if (window.QalcNative && QalcNative.copy) QalcNative.copy(text);
     else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast(tr('Copied', 'コピーしました')));
@@ -3851,14 +3922,37 @@
 
   function setInput(h, input) {
     if (typeof input !== 'string' || !input) return;
+    input = ansResolved(h, input);
+    if (input === null) return;
     if (input.length > MAX_INPUT) h.big = true;
     else h.input = input;
-    rpnFill(h); // ((2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)
+    rpnFill(h); // ((2.0.1, fix/ans-input) ans in it; (2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)
+  }
+  // ((2.0.1, fix/ans-input) The engine's exact text of a result worked out from an approximate ans names ans: "ans + 1" after √2. Kept
+  // as it was, the line used later (#2, the line tapped, ans after the app started again) was the ans of then, a wrong value: √2,
+  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as withAns() reads it: the text
+  // of that line in its place when that line has an exact text, or no text (the line's decimals are used, as for an approximate
+  // line without an exact form). Lines saved with such a text before 2.0.1: insertText() leaves it.
+  const ANS_WORD = /(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/u;
+  function ansResolved(h, input) {
+    if (!ANS_WORD.test(input)) return input;
+    let i = history.indexOf(h);
+    if (i < 0) i = history.length; // (the line is added after its text came)
+    let ok = true;
+    const out = input.replace(new RegExp(ANS_WORD.source, 'gu'), (m, pre, d) => {
+      const p = history[i - (d ? Number(d) : 1)];
+      const v = p && ((typeof p.input === 'string' && p.input && !ANS_WORD.test(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
+      if (!v) { ok = false; return m; }
+      return pre + (/^[−-]/.test(v) ? '(' + v + ')' : v); // (insertText() gave one term or one in parentheses; −2 in parentheses too)
+    });
+    return ok ? out : null;
   }
   // The engine reports the exact text of each new ans after the result (see qalc-engine.cc).
   const sessionEntries = new Map(), earlyInputs = new Map();
   Bridge.setEventHandler((ev) => {
     if (ev.event === 'pro') { proChanged(ev); return; }
+    // ((2.0.1) the file of a saved value could not be written (StateStore): see store.fileFailed)
+    if (ev.event === 'statefail') { store.fileFailed(String(ev.name || ''), Number(ev.gen)); return; }
     if (ev.event === 'saved') { fileSaved(ev); return; }
     if (ev.event === 'shared') { if (!ev.ok) toast(tr('Could not share the image', '画像を共有できませんでした'), 3500); else reviewMoment('share'); return; }
     if (ev.event === 'review') { reviewDone(ev); return; }
@@ -5484,8 +5578,9 @@
   // parentheses unless it is a single number or name. Returns null when it cannot be reused.
   function insertText(h) {
     if (h.big || h.cut || h.tool) return null; // ((2.0.0) a line of a tool of IT: its answer is text)
-    // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]
-    if (h.input) return wrapValue(h.input.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
+    // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
+    // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
+    if (h.input && !ANS_WORD.test(h.input)) return wrapValue(h.input.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
     return legacyInsertText(h);
   }
   function wrapValue(t) {
@@ -5515,6 +5610,9 @@
       t = m[1];
     } else {
       t = firstPart(t);
+      // ((2.0.1, fix/ans-input) "ans \u2248 1.414\u2026" (ans \u00d7 1 after \u221a2, saved before 2.0.1 with the text "ans"): the decimal, not ans)
+      if (ANS_WORD.test(t)) { const parts = String(h.result).split(/ [\u2248=] /); t = parts.length > 1 ? parts[parts.length - 1] : ''; }
+      if (!t || ANS_WORD.test(t)) return null;
     }
     return wrapValue(t.replace(/[\u202f\u2009]/g, ''));
   }
@@ -5621,6 +5719,10 @@
   }
   // ((2.0.0, 0-B) the digits of the setting now, as the engine gets them
   const curPrecision = () => Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision());
+  // ((2.0.1, fix/ans-precision, D-012) the digits ans is given back with in a new engine (set_ans): those the line was worked out with
+  // (h.prec, from 2.0.0; else the precision of now), no more than the precision allowed now (free: 1000). Until 2.0.1 the engine used
+  // its own (about 40 digits): √2 with 200,000 digits, the app started again, ans had about 40)
+  const ansPrecision = (h) => Math.min(Number(h && h.prec) || curPrecision(), maxPrecision());
   // An approximate line with no exact form, used as #n: its decimal give or take half a unit of its last digit (the answer ≈, its digits
   // the right ones); worked out again with the digits of now when it had fewer and can be (refineRefs: hpCache); a decimal with many
   // more digits than now rounded to the digits of now and 10 more (also a line too long to be put in whole, 20,000 characters: big)
@@ -8636,7 +8738,8 @@
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
     const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: (history[i] && history[i].angle) || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
-    if (typeof r.input === 'string' && r.input) { if (r.input.length > MAX_INPUT) s.big = true; else s.input = r.input; }
+    const inp = typeof r.input === 'string' && r.input ? ansResolved(history[i] || {}, r.input) : null; // ((2.0.1, fix/ans-input))
+    if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
     return s;
   }
@@ -8656,7 +8759,7 @@
   }
   // the engine as the history now has it: ans the newest line, and each name its newest definition
   async function engineAsHistory(lastChanged, names) {
-    if (lastChanged && history.length) { const v = insertText(history[history.length - 1]); if (v) await Bridge.send('set_ans', { expr: v }); }
+    if (lastChanged && history.length) { const v = insertText(history[history.length - 1]); if (v) await Bridge.send('set_ans', { expr: v, precision: ansPrecision(history[history.length - 1]) }); }
     for (const nm of names) {
       let k = -1;
       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
@@ -16042,58 +16145,9 @@
   // Coordinates: the box is u, v in [-1, 1] (x, y) and w in [-ZS, ZS] (z).
   const ZS = 0.72;
   const VIEW3D = { az: -0.62, el: 0.52, zoom: 1 };
-  // ---- the view of the 3D graph (feature/3d-view): a rotation, so that the graph turns any way (over the top
-  // and under the bottom too), not two angles. R is a 3 × 3 matrix by rows: the camera's axes (x to the right,
-  // y up, z away from the eye) in the box's axes (u, v, w), so that a point of the box is (R[0] u + R[1] v +
-  // R[2] w, R[3] u + …, R[6] u + …) in the camera's axes and the other way round with R's columns. Until
-  // 1.13.0 the view was az (turned about the box's z axis) and el (tilted toward looking from above, at most
-  // ±1.5): rotAzEl makes that rotation (the first view and the thumbnails are as before).
-  function rotAzEl(az, el) {
-    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
-    return [ca, -sa, 0, sa * se, ca * se, ce, sa * ce, ca * ce, -se];
-  }
-  function rotMul(A, B) {
-    const C = new Array(9);
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[3 * i + j] = A[3 * i] * B[j] + A[3 * i + 1] * B[3 + j] + A[3 * i + 2] * B[6 + j];
-    return C;
-  }
-  // a turn by a (radians) about the axis (x, y, z) of length 1 (Rodrigues)
-  function rotAxis(x, y, z, a) {
-    const c = Math.cos(a), s = Math.sin(a), t = 1 - c;
-    return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c];
-  }
-  // the rows made of length 1 and at right angles again (many small turns add up rounding errors)
-  function rotFix(R) {
-    const a = R.slice(0, 3), b = R.slice(3, 6);
-    const la = Math.hypot(a[0], a[1], a[2]) || 1; a[0] /= la; a[1] /= la; a[2] /= la;
-    const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; b[0] -= d * a[0]; b[1] -= d * a[1]; b[2] -= d * a[2];
-    const lb = Math.hypot(b[0], b[1], b[2]) || 1; b[0] /= lb; b[1] /= lb; b[2] /= lb;
-    // (z = y × x: the camera's axes are left-handed, x right, y up, z away, as rotAzEl makes them)
-    return [a[0], a[1], a[2], b[0], b[1], b[2], b[1] * a[2] - b[2] * a[1], b[2] * a[0] - b[0] * a[2], b[0] * a[1] - b[1] * a[0]];
-  }
-  // quaternions (w, x, y, z) for the smooth turn to a set view, of a proper rotation: R with its last row
-  // turned round (flipZ), as the camera's axes are left-handed
-  const flipZ = (R) => [R[0], R[1], R[2], R[3], R[4], R[5], -R[6], -R[7], -R[8]];
-  function rotQuat(R) {
-    const t = R[0] + R[4] + R[8];
-    let q;
-    if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [s / 4, (R[7] - R[5]) / s, (R[2] - R[6]) / s, (R[3] - R[1]) / s]; }
-    else if (R[0] > R[4] && R[0] > R[8]) { const s = Math.sqrt(1 + R[0] - R[4] - R[8]) * 2; q = [(R[7] - R[5]) / s, s / 4, (R[1] + R[3]) / s, (R[2] + R[6]) / s]; }
-    else if (R[4] > R[8]) { const s = Math.sqrt(1 + R[4] - R[0] - R[8]) * 2; q = [(R[2] - R[6]) / s, (R[1] + R[3]) / s, s / 4, (R[5] + R[7]) / s]; }
-    else { const s = Math.sqrt(1 + R[8] - R[0] - R[4]) * 2; q = [(R[3] - R[1]) / s, (R[2] + R[6]) / s, (R[5] + R[7]) / s, s / 4]; }
-    return q;
-  }
-  function quatRot(q) {
-    const [w, x, y, z] = q;
-    return [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
-  }
-  function quatSlerp(a, b, t) {
-    let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
-    if (d < 0) { b = b.map((v) => -v); d = -d; }
-    if (d > 0.9995) { const q = a.map((v, i) => v + (b[i] - v) * t), l = Math.hypot(...q); return q.map((v) => v / l); }
-    const th = Math.acos(d), s = Math.sin(th), ka = Math.sin((1 - t) * th) / s, kb = Math.sin(t * th) / s;
-    return a.map((v, i) => v * ka + b[i] * kb);
-  }
+  // ---- the view of the 3D graph (feature/3d-view): a rotation R, a 3 × 3 matrix by rows (the camera's axes in the box's axes; see
+  // math3d.js). ((refactor/math3d) rotAzEl, rotMul, rotAxis, rotFix and the quaternions of the smooth turn are in math3d.js.)
+  const { rotAzEl, rotMul, rotAxis, rotFix, flipZ, rotQuat, quatRot, quatSlerp } = window.QalcMath3d;
   // the set views (feature/3d-view): the first one (slanted), from the front (from −y: x to the right, z up),
   // from above (x to the right, y up) and from the side (from +x: y to the right, z up)
   const VIEWS3D = () => [
@@ -30763,7 +30817,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     step('ans', () => {
       if (r.ans_defined === false && history.length) {
         const t = insertText(history[history.length - 1]);
-        if (t) Bridge.send('set_ans', { expr: t });
+        if (t) Bridge.send('set_ans', { expr: t, precision: ansPrecision(history[history.length - 1]) });
       }
     });
     if (r.defs_error) step('defs toast', () => toast(tr('The saved user definitions could not be read, so their file was moved aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));

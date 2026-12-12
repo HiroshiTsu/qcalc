@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // (2.0.1, the saved state) neither copy of a saved value could be written
+    "Could not save: the phone’s storage may be full": "저장하지 못했습니다. 휴대전화의 저장 공간이 부족할 수 있습니다",
     // (2.0.0, 12-08) the Pro line of prac_many: up to 10 lines at once are free (it said one line at a time)
     "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)": "IT 실무 계산에서 주소·네트워크·시각을 10개 넘게 한 번에 계산(10줄까지는 무료)",
     // (2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, and more than 10 lines at once in the practical calculations, are QCalc Pro

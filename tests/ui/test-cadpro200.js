@@ -30,7 +30,7 @@ const C = counter(), check = C.check;
   const H = await open(browser, BASE, C, { w: 412, h: 900, pro: false });
   const { page } = H;
   await toolOpen(H);
-  const s1 = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const t = p.querySelector('.cad-trial'); return { title: p.querySelector('.ptitle').textContent, trial: t && !t.hidden ? t.textContent : '', day: localStorage.getItem('qalc.trycad') }; });
+  const s1 = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const t = p.querySelector('.cad-trial'); return { title: p.querySelector('.ptitle').textContent, trial: t && !t.hidden ? t.textContent : '', day: ((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.trycad')) }; });
   await page.evaluate(() => document.querySelector('.panel.open .cad-sample[data-s="part"]').click());
   await sleep(3500);
   const s1m = await page.evaluate(() => { const c = Array.from(document.querySelectorAll('.panel.open canvas')).find((x) => x.dataset.model); return c ? JSON.parse(c.dataset.model).tris : 0; });
@@ -53,7 +53,7 @@ const C = counter(), check = C.check;
   const proList = await page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .pro-feat .n')).map((x) => x.textContent));
   const P = await open(browser, BASE, C, { w: 412, h: 900, pro: true });
   await toolOpen(P);
-  const s3 = await P.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const t = p.querySelector('.cad-trial'); return { title: p.querySelector('.ptitle').textContent, trial: !!(t && !t.hidden), day: localStorage.getItem('qalc.trycad') }; });
+  const s3 = await P.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const t = p.querySelector('.cad-trial'); return { title: p.querySelector('.ptitle').textContent, trial: !!(t && !t.hidden), day: ((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.trycad')) }; });
   check('CP03', 'the Pro panel lists the tool (' + proList.indexOf('CAD drawings and models') + ' of ' + proList.length + '); with Pro it opens with no trial line and keeps no day',
     proList.includes('CAD drawings and models') && /CAD/.test(s3.title) && !s3.trial && !s3.day, [proList, s3]);
   // CP04 a file from the phone, in parts

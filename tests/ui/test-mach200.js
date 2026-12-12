@@ -105,6 +105,9 @@ const outOf = (s) => (s.res.find((x) => /^Output string/.test(x)) || '').replace
       if (moore) names.forEach((q) => lines.push('out ' + q + ' ' + pick(outs)));
       for (const q of names) for (const a of ins) if (Math.random() > 0.1) lines.push(q + ' ' + a + (moore ? '' : '/' + pick(outs)) + ' ' + pick(names));
       if (!moore && lines.length === 1) lines.push(names[0] + ' ' + ins[0] + '/' + outs[0] + ' ' + names[0]); // (at least one transition: a machine with no output at all is refused)
+      // ((2.0.1, the full run of 12-12) a Moore machine needs one too: with none its inputs are none, and the random strings picked from
+      // them were [undefined …], "typed" in MA04 failed in about 1 run in 20: start A, out A 0)
+      if (moore && lines.length === 1 + names.length) lines.push(names[0] + ' ' + ins[0] + ' ' + names[0]);
       let M; try { M = Mc.machParse(lines.join('\n')); } catch (e) { res.bad.push(['parse', lines.join('\\n'), e.message]); continue; }
       res.n++;
       const wi = M.S.some((a) => a.length > 1);

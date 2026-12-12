@@ -1,4 +1,9 @@
 // Read only trusted local exports. Count outstanding callbacks inside the VM only.
+// (2.0.1, fix/state-generation) Versions as arguments (default: a4a20f2 442dc9a, the two of 12-12 that show the inversion); any other
+// directory is a tree with the generations, where the newer localStorage copy must be read (stale = 2). The copies of the fixed tree
+// carry a mark ("\u0001g<n>\u0001" before the JSON): payload() takes it off before comparing.
+const BUGGY = ['a4a20f2', '442dc9a'];
+const payload = (t) => (typeof t === 'string' && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t);
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 async function run(version) {
   const root = version + '/app/assets/';
@@ -15,7 +20,7 @@ async function run(version) {
   state.set(k,1);
   diskFull=true;
   state.set(k,2);
-  assert.equal(local,'2');
+  assert.equal(payload(local),'2');
   const stale = state.get(k,0);
   native='[incorrect';
   const recovered = state.get(k,0);
@@ -43,10 +48,16 @@ async function run(version) {
   for(let i=0;i<100;i++) await assert.rejects(b.send('calc'),/failed/);
   const afterError = [active.size,ctx.window.requests.size];
   console.log({version,stale,recovered,protectedCopy,afterNormal,afterError});
+  if(!BUGGY.includes(version)){
+    // the fix: the newer copy (localStorage, generation 2) is read although the file still has generation 1
+    assert.equal(stale,2); assert.equal(recovered,2); assert.equal(payload(protectedCopy),'1');
+    assert.deepEqual(afterNormal,[0,0]);assert.deepEqual(afterError,[0,0]);
+    return;
+  }
   assert.equal(stale,1);
   if(version==='442dc9a'){
     assert.equal(recovered,2); assert.equal(protectedCopy,'1');
     assert.deepEqual(afterNormal,[0,0]);assert.deepEqual(afterError,[0,0]);
   }
 }
-(async()=>{for(const v of ['a4a20f2','442dc9a'])await run(v);})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{for(const v of (process.argv.length>2?process.argv.slice(2):BUGGY))await run(v);})().catch(e=>{console.error(e);process.exitCode=1;});

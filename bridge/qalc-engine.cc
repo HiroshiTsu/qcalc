@@ -11,7 +11,8 @@
 //   {"id":7,"cmd":"define_func","name":"f","expr":"x^2 + y"}
 //   {"id":8,"cmd":"delete_def","kind":"variable"|"function","name":"r"}
 //   {"id":9,"cmd":"user_defs"}
-//   {"id":10,"cmd":"set_ans","expr":"1/3"}       (the app restores "ans" in a new engine process)
+//   {"id":10,"cmd":"set_ans","expr":"1/3","precision":200000}   (the app restores "ans" in a new engine process; "precision":
+//                                                the digits of that line, 2.0.1)
 //   "input":true in calc: the reply has "input", the text to insert the result (1.15.0, a line of the history edited)
 //
 // After a calculation with "store":true, an event line follows the reply:
@@ -1388,7 +1389,15 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 	int save_prec = CALCULATOR->getPrecision();
 	int need = longest_digit_run(expr) + 10;
 	if(need > MAX_PRECISION + 10) need = MAX_PRECISION + 10;
-	if(need > save_prec) CALCULATOR->setPrecision(need);
+	// ((2.0.1, fix/ans-precision, D-012) "precision": the digits the line was worked out with (the user's precision, as in the opts
+	// of calc). Without it the value was worked out with the precision the engine had then (just started: about 40 digits), so
+	// that the ans of a line of 200,000 digits had about 40 after the app started again. Exact values stay exact (1/3, the same
+	// options as before); only the digits of an approximate value follow the line. Without "precision": as before.
+	int want = req.integer("precision", 0, 0, MAX_PRECISION);
+	if(want > 0) {
+		if(need < want) need = want;
+		if(need != save_prec) CALCULATOR->setPrecision(need);
+	} else if(need > save_prec) CALCULATOR->setPrecision(need);
 	vector<KnownVariable*> vars;
 	string fast = read_long_numbers(expr, vars);
 	MathStructure m;

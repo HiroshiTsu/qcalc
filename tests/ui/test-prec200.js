@@ -49,21 +49,21 @@ async function open(browser, o) {
   P.key = (k) => page.evaluate((k) => { const b = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === k); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); }, k);
   // = and the line it made (waits for it, up to ms)
   P.eq = async (s, ms) => {
-    const n0 = await page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history') || '[]').length);
+    const n0 = await page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').length);
     await P.type(s); await sleep(300);
     const t0 = Date.now();
     await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => /^(=|ENTER)$/.test(x.textContent.trim())); k.click(); });
-    await page.waitForFunction((n0) => JSON.parse(localStorage.getItem('qalc.history') || '[]').length > n0 || /error/.test(document.getElementById('msg').className), n0, { timeout: ms || 60000 }).catch(() => {});
+    await page.waitForFunction((n0) => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').length > n0 || /error/.test(document.getElementById('msg').className), n0, { timeout: ms || 60000 }).catch(() => {});
     await sleep(500);
     return Object.assign(await P.last(), { ms: Date.now() - t0 });
   };
-  P.last = () => page.evaluate(() => { const h = JSON.parse(localStorage.getItem('qalc.history') || '[]').pop(); return h ? { n: h.n, expr: h.expr, result: h.result, approx: !!h.approx, prec: h.prec, input: h.input, msgs: (h.msgs || []).map((m) => m.text) } : { msg: document.getElementById('msg').textContent }; });
+  P.last = () => page.evaluate(() => { const h = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').pop(); return h ? { n: h.n, expr: h.expr, result: h.result, approx: !!h.approx, prec: h.prec, input: h.input, msgs: (h.msgs || []).map((m) => m.text) } : { msg: document.getElementById('msg').textContent }; });
   P.shown = () => page.evaluate(() => { const r = Array.from(document.querySelectorAll('#history .h-item .h-res')).pop(); return r ? r.textContent.replace(/[\s\u202f\u2009\u00a0]+/g, ' ').trim() : ''; });
   // the digits of the setting changed, the page opened again (the history stays)
   P.digits = async (n) => {
-    await page.evaluate((n) => { const s = JSON.parse(localStorage.getItem('qalc.settings') || '{}'); s.precision = n; localStorage.setItem('qalc.settings', JSON.stringify(s)); }, n);
+    await page.evaluate((n) => { const s = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.settings')) || '{}'); s.precision = n; localStorage.setItem('qalc.settings', JSON.stringify(s)); }, n);
     await page.reload(); await ready(); await sleep(800);
-    return page.evaluate(() => JSON.parse(localStorage.getItem('qalc.settings') || '{}').precision);
+    return page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.settings')) || '{}').precision);
   };
   P.calc = (e, prec) => page.evaluate(async ([e, prec]) => { const r = await window.QalcLearn.calc(e, { precision: prec, approx: 'auto' }); return r && r.result; }, [e, prec]);
   return P;
@@ -121,10 +121,10 @@ const agrees = (got, ref) => {
   {
     const P = await open(browser, { settings: { precision: 25000 } });
     const a = await P.eq('rand()', 60000);
-    const big = await P.page.evaluate(() => { const h = JSON.parse(localStorage.getItem('qalc.history') || '[]').pop(); return h ? { big: !!h.big, cut: !!h.cut, n: (h.result || '').length } : null; });
+    const big = await P.page.evaluate(() => { const h = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').pop(); return h ? { big: !!h.big, cut: !!h.cut, n: (h.result || '').length } : null; });
     await P.digits(15);
     const c = await P.eq('#1 × 2');
-    const x = await P.page.evaluate(() => { const h = JSON.parse(localStorage.getItem('qalc.history') || '[]')[0]; return (h.result || '').slice(0, 60); });
+    const x = await P.page.evaluate(() => { const h = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]')[0]; return (h.result || '').slice(0, 60); });
     const ref = await P.calc('2 × ' + x, 30);
     check('PB04', 'rand() with 25,000 digits (' + (big && big.n) + ' characters, too long to be put in whole), #1 × 2 with 15 digits → ≈ ' + c.result,
       !!big && big.big && !big.cut && big.n > 20000 && !!c.result && c.approx && sig(c.result) >= 14 && agrees(c.result, ref), { big, c: { expr: c.expr, result: c.result, approx: c.approx, msg: c.msg }, ref });
@@ -145,7 +145,7 @@ const agrees = (got, ref) => {
   {
     const P = await open(browser, { settings: { rpn: true } });
     await P.type('rand()'); await sleep(300); await P.key('ENTER'); await sleep(1800);
-    const st0 = await P.page.evaluate(() => (JSON.parse(localStorage.getItem('qalc.rpn') || '{"stack":[]}').stack || []));
+    const st0 = await P.page.evaluate(() => (JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.rpn')) || '{"stack":[]}').stack || []));
     await P.page.evaluate(() => document.getElementById('btn-hist').click()); await sleep(500);
     await P.page.locator('#sheet.open button', { hasText: 'Clear the whole history' }).click(); await sleep(400);
     await P.page.locator('#sheet.open button', { hasText: 'Clear' }).first().click(); await sleep(800);

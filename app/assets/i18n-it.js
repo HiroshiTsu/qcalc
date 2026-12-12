@@ -1,6 +1,8 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // (2.0.1, the saved state) neither copy of a saved value could be written
+    "Could not save: the phone’s storage may be full": "Impossibile salvare: la memoria del telefono potrebbe essere piena",
     // (2.0.0, 12-08) the Pro line of prac_many: up to 10 lines at once are free (it said one line at a time)
     "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)": "Più di 10 indirizzi, reti o orari calcolati insieme nei calcoli pratici di IT (fino a 10 righe è gratis)",
     // (2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, and more than 10 lines at once in the practical calculations, are QCalc Pro

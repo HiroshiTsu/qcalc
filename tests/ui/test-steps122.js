@@ -118,13 +118,13 @@ const last = (r) => (r.lines.length ? r.lines[r.lines.length - 1].m : '');
   check('SX10', 'not written: integrate(x / (x² + 1)), x² + 1: no "Steps"', c10a.indexOf('steps') < 0 && c10b.indexOf('steps') < 0, { c10a, c10b });
   // SX11
   await A.calc('1/3 + 1/4'); await A.steps();
-  const nh = await page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history') || '[]').length);
+  const nh = await page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').length);
   await page.evaluate(() => document.querySelector('#sheet .st-keep').click()); await sleep(2500);
-  const kept = await page.evaluate((n) => JSON.parse(localStorage.getItem('qalc.history') || '[]').slice(n).map((h) => [h.expr, h.result]), nh);
+  const kept = await page.evaluate((n) => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').slice(n).map((h) => [h.expr, h.result]), nh);
   await A.calc('integrate(x e^x)'); await A.steps();
-  const nh2 = await page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history') || '[]').length);
+  const nh2 = await page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').length);
   await page.evaluate(() => document.querySelector('#sheet .st-keep').click()); await sleep(2500);
-  const kept2 = await page.evaluate((n) => JSON.parse(localStorage.getItem('qalc.history') || '[]').slice(n).map((h) => h.expr), nh2);
+  const kept2 = await page.evaluate((n) => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').slice(n).map((h) => h.expr), nh2);
   check('SX11', 'every line checked, none left out; Keep: the fraction lines worked out (7/12), no line with ∫ kept', left.length === 0 && kept.length === 3 && kept.every((k) => /7\/12|0\.58333/.test(k[1])) && kept2.length >= 1 && kept2.every((e) => !/∫/.test(e)), { left, kept, kept2 });
   await A.ctx.close();
   // SX12
