@@ -10,3 +10,18 @@
 - コミットは全員 HiroshiTsu <HiroshiTsu@users.noreply.github.com> の名前で、署名なし（git -c commit.gpgsign=false）で作る。Co-Authored-By、Claude-Session などの行は付けない。
 - 新しいライブラリは ARCore と occt-import-js（OpenCASCADE）以外は追加しない。アップロード鍵（keystore）とパスワードはコミットも表示もしない。AAB の Play へのアップロードはオーナーが行う。
 - Codex と Claude の成果を統合した記録は [handoff/integration/claude-integration.md](handoff/integration/claude-integration.md) を参照する。
+
+## 担当（2026-12-12 から）
+
+- オーナー（HiroshiTsu）：承認、Play Console、実機（AQUOS sense8 SH-M26、Android 16 のデバイス保護 ON）の試験、AAB のアップロード。
+- Claude（開発チャット）：機能の追加と不具合の修正、全体試験（約 3,000 項目）、APK・AAB のビルド。
+- Claude（レビュー担当）：レビュー、ブランチの統合、ストアと告知の作業。
+- Codex：動作を変えないリファクタリングと性能の測定。
+- ChatGPT：独立したコードレビュー。GitHub のソース、AGENTS.md、CLAUDE.md、引き継ぎ資料、試験結果を読み、結果を handoff/reviews/ に書く。
+- 今の作業の割り振りは [handoff/integration/next-tasks.md](handoff/integration/next-tasks.md) にある。
+
+## ブランチ
+
+- 新機能と不具合の修正は feature/ と fix/、リファクタリングは refactor/ に分ける。1 つのブランチやコミットに両方を混ぜない。
+- 統合は integration/ で行う。全体試験、AAB、実機試験、レビューが済んでから release/ を作る。main へは、オーナーの承認後にだけ入れる。
+- 試験は、流したものだけを結果に書く。流していない試験を合格として扱わない。
