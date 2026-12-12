@@ -1,0 +1,518 @@
+[
+{
+"id": "E01",
+"expr": "-2^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E02",
+"expr": "2^3^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E03",
+"expr": "6/2(1+2)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E04",
+"expr": "1/2π",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E05",
+"expr": "50+10%",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E06",
+"expr": "200×15%",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E07",
+"expr": "10%",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E08",
+"expr": "100−25%",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E09",
+"expr": "log(100)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E10",
+"expr": "0^0",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E11",
+"expr": "round(2.5)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E12",
+"expr": "−7 mod 3",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E13",
+"expr": "(−8)^(1/3)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E14",
+"expr": "2(3)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E15",
+"expr": "2π",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E16",
+"expr": "0.5!",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E17",
+"expr": "5!",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E18",
+"expr": "sin(30°)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E19",
+"expr": "sin(π)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E20",
+"expr": "tan(π/2)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E21",
+"expr": "1/0",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E22",
+"expr": "√(−1)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E23",
+"expr": "√(2)/3",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E24",
+"expr": "1/3x",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E25",
+"expr": "2x^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E26",
+"expr": "sin(x)^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E27",
+"expr": "sin(x^2)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E28",
+"expr": "abs(x−1)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E29",
+"expr": "5 m + 3 cm",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E30",
+"expr": "10 km/h to m/s",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E31",
+"expr": "100 °F to °C",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E32",
+"expr": "integrate(x^2, 0, 1)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E33",
+"expr": "integrate(sin(x))",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E34",
+"expr": "diff(x^3)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E35",
+"expr": "diff(sin(x), x, 2)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E36",
+"expr": "sum(x^2, 1, 10)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E37",
+"expr": "limit(sin(x)/x, 0)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E38",
+"expr": "limit(x×ln(x), 0, x, 1)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E39",
+"expr": "[1, 2; 3, 4]^−1",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E40",
+"expr": "det([1, 2; 3, 4])",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E41",
+"expr": "e^(iπ)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E42",
+"expr": "3.5E−3",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E43",
+"expr": "1.5×10^3",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E44",
+"expr": "2^−1",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E45",
+"expr": "x/y/z",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E46",
+"expr": "1/2/3",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E47",
+"expr": "2^−2^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E48",
+"expr": "root(27, 3)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E49",
+"expr": "cbrt(−27)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E50",
+"expr": "ln(e^2)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E51",
+"expr": "log(8, 2)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E52",
+"expr": "arcsin(1)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E53",
+"expr": "sin(x)/cos(x)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E54",
+"expr": "(1+2)(3+4)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E55",
+"expr": "2^(1/2)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E56",
+"expr": "x^(−1)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E57",
+"expr": "10!/(3!×7!)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E58",
+"expr": "gcd(12, 18)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E59",
+"expr": "max(1, 5, 3)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E60",
+"expr": "π r^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E61",
+"expr": "4/3 π r^3",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E62",
+"expr": "x^2 + 2x + 1",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E63",
+"expr": "(x+1)^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E64",
+"expr": "e^x",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E65",
+"expr": "exp(1)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E66",
+"expr": "sin(2x)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E67",
+"expr": "cos(x)^2 + sin(x)^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E68",
+"expr": "1/(1+1/(1+1/2))",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E69",
+"expr": "((1+2)/3)^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E70",
+"expr": "−x^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E71",
+"expr": "(−x)^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E72",
+"expr": "−(2)^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E73",
+"expr": "2^3!",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E74",
+"expr": "3!^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E75",
+"expr": "x!",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E76",
+"expr": "√(x^2+1)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E77",
+"expr": "|x|+|y|",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E78",
+"expr": "floor(2.7)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E79",
+"expr": "ceil(2.1)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E80",
+"expr": "3 × (4 + 5)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E81",
+"expr": "8 ÷ 2 × 4",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E82",
+"expr": "2 + 3 × 4",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E83",
+"expr": "7 mod 3",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E84",
+"expr": "solve(x^2 = 4, x)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E85",
+"expr": "x = 5",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E86",
+"expr": "1 < 2",
+"prec": 15,
+"angle": "rad"
+}
+]
