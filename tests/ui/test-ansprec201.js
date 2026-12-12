@@ -9,7 +9,8 @@
 //   ((2.1.0, fix/ans-restore, MEDIUM-1 of the review of 12-12) an approximate line with an exact form (√2, e^π) gives its ans when ans
 //   is first used (set_ans sent then, not at the start): AP01, AP04 and AP05 read what was sent after "ans", not before)
 //   AP06 e^π with 200,000 digits, started again: the first 1 + 1 within 1 s (no set_ans at the start); then ln(ans) the same as
-//        before a restart (π, 200,000 digits, from the exact form e^π with the line's digits)
+//        before a restart (π, 200,000 digits, from the exact form e^π with the line's digits; when that takes longer than the 15 s of
+//        set_ans, as under qemu, from the line's decimal sent after it)
 //   AP07 ln 2 with 200,000 digits (no exact form, its text too long to keep), started again: the first 1 + 1 within 1 s; ans has the
 //        line's 200,000 digits (until 2.1.0: "undefined")
 //   AP08 √2 with 200,000 digits, started again: ans² as before a restart
@@ -24,6 +25,8 @@
 //        5, the ans the app kept from the calculation before the edit)
 //   AP--  no page errors
 // Usage: node tests/ui/test-ansprec201.js http://127.0.0.1:8787/
+//   (the engine under qemu: QCALC_TIME_LIMIT=240 for the time limit of the app in seconds, e^π with 200,000 digits takes longer
+//   than the 20 s it has by default)
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -37,7 +40,9 @@ const sqrt2 = (n) => execFileSync('python3', ['-c', 'import math,sys\nsys.set_in
 const REF200K = sqrt2(200000), REF1K = sqrt2(1000);
 const errors = [];
 // a context with the settings given; tabs opened in it share the saved data, each tab with an engine of its own
+const TIME_LIMIT = Number(process.env.QCALC_TIME_LIMIT) || 0;
 async function context(browser, settings, app) {
+  if (TIME_LIMIT) settings = Object.assign({ time_limit: TIME_LIMIT }, settings);
   const ctx = await browser.newContext({ viewport: { width: 412, height: 900 }, locale: 'en-US' });
   await ctx.addInitScript(({ settings, app }) => {
     // (the lines to the engine noted: set_ans after the start)
@@ -152,7 +157,7 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   const t6 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('e^π'); await X.open(true); const st = await X.sent(); return { st, f: await X.timed('1+1') }; });
   const a6 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('e^π'); await X.open(true); const l = await X.calc('ln(ans)'); return { l, sent: await X.sent() }; });
   check('AP06', 'e^π, 200,000 digits, started again: the first 1 + 1 in ' + t6.f.ms + ' ms (set_ans at the start: ' + t6.st.length + '); ln(ans) ' + (digits(a6.l.result).length - 1) + ' digits, the same as before: ' + (digits(a6.l.result) === digits(lnBefore.result)),
-    t6.f.ms >= 0 && t6.f.ms < 1000 && t6.f.result === '2' && t6.st.length === 0 && digits(a6.l.result) === digits(lnBefore.result) && digits(a6.l.result).length > 199990 && a6.sent.length === 1 && a6.sent[0].precision === 200000,
+    t6.f.ms >= 0 && t6.f.ms < 1000 && t6.f.result === '2' && t6.st.length === 0 && digits(a6.l.result) === digits(lnBefore.result) && digits(a6.l.result).length > 199990 && a6.sent.some((x) => /^\(e\^π\)/.test(x.expr) && x.precision === 200000),
     { head: digits(a6.l.result).slice(0, 20), sent: a6.sent });
   // AP07
   const t7 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('ln(2)'); await X.open(true); return X.timed('1+1'); });

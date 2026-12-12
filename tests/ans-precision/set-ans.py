@@ -17,6 +17,8 @@ again. Each case starts a new engine (as the phone does after a restart), gives 
   A11 the same with 1,000 digits (the free version's most)
   A12 the decimal of 200,000 digits given back with precision 1,000 (the app started again without QCalc Pro): ans has 1,000 digits,
       ln 2 as the engine works it out with 1,000
+  A13 "keep": the event "ans" follows the reply, with the value (read back by a new engine as the app does: the same ans); without
+      "keep" (the app's own restore) no event
 
 Usage, from the root of the repository:
   python3 tests/ans-precision/set-ans.py [engine] [-- the command before it, e.g. qemu-aarch64-static]
@@ -142,6 +144,20 @@ r, t = run([{'id': 1, 'cmd': 'set_ans', 'expr': line200k, 'precision': 1000, 'ap
 a = r.get(2, {}).get('result', '')
 check('A12', 'the decimal of 200,000 digits with precision 1,000: ans has %d digits, ln 2 with 1,000' % (len(a) - 2),
       a == b.get(1, {}).get('result') and r.get(2, {}).get('approx') is True, {'tail': a[-12:], 'ref': b.get(1, {}).get('result', '')[-12:]})
+# A13
+def run_events(lines):
+    home = tempfile.mkdtemp(dir=work)
+    env = dict(os.environ, HOME=home, QALCULATE_USER_DIR=os.path.join(home, 'q'), LANG='C.UTF-8', TZ='JST-9', QALC_CURRENCY='JPY')
+    text = '\n'.join(json.dumps(x, ensure_ascii=False) for x in [{'id': 0, 'cmd': 'init'}] + lines) + '\n'
+    p = subprocess.run(pre + [exe], input=text.encode('utf-8'), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, cwd=home, timeout=600)
+    out = [json.loads(x) for x in p.stdout.decode('utf-8', 'replace').splitlines() if x.startswith('{')]
+    return {o.get('id'): o for o in out if 'event' not in o}, [o for o in out if o.get('event') == 'ans']
+r, ev = run_events([{'id': 1, 'cmd': 'set_ans', 'expr': '√(2)', 'precision': 50, 'keep': True}, {'id': 2, 'cmd': 'set_ans', 'expr': '1/3', 'precision': 50}])
+v = ev[0].get('value', '') if ev else ''
+r2, _ = run([{'id': 1, 'cmd': 'set_ans', 'expr': v}, calc(2, 'ans', 50)]) if v else ({}, 0)
+check('A13', '"keep": the event "ans" for it (%d), its value read back: %s; without "keep": no event' % (len(ev), r2.get(2, {}).get('result', '')[:20]),
+      len(ev) == 1 and ev[0].get('id') == 1 and r2.get(2, {}).get('result') == sqrt2(50) and r.get(2, {}).get('set') is True,
+      {'events': [{'id': e.get('id'), 'value': str(e.get('value'))[:40]} for e in ev], 'back': r2.get(2, {}).get('result')})
 shutil.rmtree(work, ignore_errors=True)
 print('%d passed, %d failed' % (passed, failed))
 sys.exit(1 if failed else 0)
