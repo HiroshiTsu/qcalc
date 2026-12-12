@@ -1,0 +1,281 @@
+{
+ "locale": "en",
+ "ways": {
+  "katex": [
+   {
+    "name": "fraction",
+    "tex": "\\frac{1}{2}",
+    "words": "1 2",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLFraction",
+     "MathMLNumber",
+     "StaticText"
+    ]
+   },
+   {
+    "name": "square",
+    "tex": "x^{2}",
+    "words": "𝑥 2",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLSup",
+     "MathMLIdentifier",
+     "StaticText",
+     "MathMLNumber"
+    ]
+   },
+   {
+    "name": "root",
+    "tex": "\\sqrt{2}",
+    "words": "2",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLSquareRoot",
+     "MathMLNumber",
+     "StaticText"
+    ]
+   },
+   {
+    "name": "cube root",
+    "tex": "\\sqrt[3]{8}",
+    "words": "8 3",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLRoot",
+     "MathMLNumber",
+     "StaticText"
+    ]
+   },
+   {
+    "name": "sine",
+    "tex": "\\sin\\left(\\frac{\\pi}{6}\\right)",
+    "words": "sin ⁡ ( 𝜋 6 )",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLIdentifier",
+     "StaticText",
+     "MathMLOperator",
+     "MathMLFraction",
+     "MathMLNumber"
+    ]
+   },
+   {
+    "name": "inverse sine",
+    "tex": "\\sin^{-1}\\left(x\\right)",
+    "words": "sin ⁡ − 1 ( 𝑥 )",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLSup",
+     "MathMLIdentifier",
+     "StaticText",
+     "MathMLOperator",
+     "MathMLNumber"
+    ]
+   },
+   {
+    "name": "integral",
+    "tex": "\\int_{0}^{1} x^{2} \\, dx",
+    "words": "∫ 0 1 𝑥 2 𝑑 𝑥",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLSubSup",
+     "MathMLOperator",
+     "StaticText",
+     "MathMLNumber",
+     "MathMLSup",
+     "MathMLIdentifier"
+    ]
+   },
+   {
+    "name": "sum",
+    "tex": "\\sum_{k=1}^{n} k^{2}",
+    "words": "∑ 𝑘 = 1 𝑛 𝑘 2",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLUnderOver",
+     "MathMLOperator",
+     "StaticText",
+     "MathMLIdentifier",
+     "MathMLNumber",
+     "MathMLSup"
+    ]
+   },
+   {
+    "name": "limit",
+    "tex": "\\lim_{x \\to 0} \\frac{\\sin x}{x}",
+    "words": "lim ⁡ 𝑥 → 0 sin ⁡ 𝑥 𝑥",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLUnder",
+     "MathMLIdentifier",
+     "StaticText",
+     "MathMLOperator",
+     "MathMLNumber",
+     "MathMLFraction"
+    ]
+   },
+   {
+    "name": "matrix",
+    "tex": "\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}",
+    "words": "( 1 2 3 4 )",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLOperator",
+     "StaticText",
+     "MathMLTable",
+     "MathMLTableRow",
+     "MathMLTableCell",
+     "MathMLNumber"
+    ]
+   },
+   {
+    "name": "negative power",
+    "tex": "2 \\times 10^{-3}",
+    "words": "2 × 10 − 3",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLNumber",
+     "StaticText",
+     "MathMLOperator",
+     "MathMLSup"
+    ]
+   },
+   {
+    "name": "nested fraction",
+    "tex": "\\frac{1}{1 + \\frac{1}{x}}",
+    "words": "1 1 + 1 𝑥",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLFraction",
+     "MathMLNumber",
+     "StaticText",
+     "MathMLOperator",
+     "MathMLIdentifier"
+    ]
+   }
+  ],
+  "mathjax-speech": [
+   {
+    "name": "fraction",
+    "tex": "\\frac{1}{2}",
+    "words": "one half, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "square",
+    "tex": "x^{2}",
+    "words": "x squared, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "root",
+    "tex": "\\sqrt{2}",
+    "words": "the square root of 2, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "cube root",
+    "tex": "\\sqrt[3]{8}",
+    "words": "the cube root of 8, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "sine",
+    "tex": "\\sin\\left(\\frac{\\pi}{6}\\right)",
+    "words": "the sine of open paren pi over 6 close paren, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "inverse sine",
+    "tex": "\\sin^{-1}\\left(x\\right)",
+    "words": "the inverse sine of x, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "integral",
+    "tex": "\\int_{0}^{1} x^{2} \\, dx",
+    "words": "the integral from 0 to 1 of x squared d x, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "sum",
+    "tex": "\\sum_{k=1}^{n} k^{2}",
+    "words": "the sum from k equals 1 to n of k squared, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "limit",
+    "tex": "\\lim_{x \\to 0} \\frac{\\sin x}{x}",
+    "words": "lim over x right arrow 0 of sine x over x, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "matrix",
+    "tex": "\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}",
+    "words": "the 2 by 2 matrix Row 1: 1 2 Row 2: 3 4, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "negative power",
+    "tex": "2 \\times 10^{-3}",
+    "words": "2 times 10 to the negative 3 power, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "nested fraction",
+    "tex": "\\frac{1}{1 + \\frac{1}{x}}",
+    "words": "the fraction with numerator 1 and denominator 1 plus 1 over x, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   }
+  ]
+ }
+}

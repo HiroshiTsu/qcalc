@@ -1,0 +1,113 @@
+{
+ "note": "single.js on the PC (Chromium, 2 CPUs), 2026-12-13; mathjax = startup.js with input/tex and output/chtml only (run on its own after the others)",
+ "results": {
+  "katex@1": {
+   "loadMs": 0,
+   "smallWide": false,
+   "small": 33.2,
+   "mediumWide": false,
+   "medium": 33.1,
+   "longWide": false,
+   "long": 32.5
+  },
+  "mathjax-speech@1": {
+   "loadMs": 428,
+   "smallWide": false,
+   "small": 33.2,
+   "mediumWide": false,
+   "medium": 66.4,
+   "longWide": false,
+   "long": 214.8
+  },
+  "mathlive@1": {
+   "loadMs": 111,
+   "smallWide": false,
+   "small": 33.1,
+   "mediumWide": false,
+   "medium": 33.2,
+   "longWide": true,
+   "long": 32.6
+  },
+  "katex@4": {
+   "loadMs": 0,
+   "smallWide": false,
+   "small": 32.8,
+   "mediumWide": false,
+   "medium": 32.5,
+   "longWide": false,
+   "long": 112.9
+  },
+  "mathjax-speech@4": {
+   "loadMs": 1021,
+   "smallWide": false,
+   "small": 50.9,
+   "mediumWide": false,
+   "medium": 123.2,
+   "longWide": false,
+   "long": 374.6
+  },
+  "mathlive@4": {
+   "loadMs": 139,
+   "smallWide": false,
+   "small": 32.7,
+   "mediumWide": false,
+   "medium": 32.6,
+   "longWide": true,
+   "long": 62.8
+  },
+  "katex@8": {
+   "loadMs": 0,
+   "smallWide": false,
+   "small": 32.5,
+   "mediumWide": false,
+   "medium": 32.8,
+   "longWide": false,
+   "long": 109.7
+  },
+  "mathjax-speech@8": {
+   "loadMs": 1385,
+   "smallWide": false,
+   "small": 82.8,
+   "mediumWide": false,
+   "medium": 164.5,
+   "longWide": false,
+   "long": 575.9
+  },
+  "mathlive@8": {
+   "loadMs": 286,
+   "smallWide": false,
+   "small": 32.8,
+   "mediumWide": false,
+   "medium": 48.1,
+   "longWide": true,
+   "long": 128.2
+  },
+  "mathjax@1": {
+   "loadMs": 142,
+   "smallWide": false,
+   "small": 33.2,
+   "mediumWide": false,
+   "medium": 33.2,
+   "longWide": false,
+   "long": 32.8
+  },
+  "mathjax@4": {
+   "loadMs": 368,
+   "smallWide": false,
+   "small": 32.8,
+   "mediumWide": false,
+   "medium": 33.1,
+   "longWide": false,
+   "long": 80.3
+  },
+  "mathjax@8": {
+   "loadMs": 639,
+   "smallWide": false,
+   "small": 33.4,
+   "mediumWide": false,
+   "medium": 49.4,
+   "longWide": false,
+   "long": 146.4
+  }
+ }
+}

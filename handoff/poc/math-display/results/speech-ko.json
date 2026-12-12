@@ -1,0 +1,281 @@
+{
+ "locale": "ko",
+ "ways": {
+  "katex": [
+   {
+    "name": "fraction",
+    "tex": "\\frac{1}{2}",
+    "words": "1 2",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLFraction",
+     "MathMLNumber",
+     "StaticText"
+    ]
+   },
+   {
+    "name": "square",
+    "tex": "x^{2}",
+    "words": "𝑥 2",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLSup",
+     "MathMLIdentifier",
+     "StaticText",
+     "MathMLNumber"
+    ]
+   },
+   {
+    "name": "root",
+    "tex": "\\sqrt{2}",
+    "words": "2",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLSquareRoot",
+     "MathMLNumber",
+     "StaticText"
+    ]
+   },
+   {
+    "name": "cube root",
+    "tex": "\\sqrt[3]{8}",
+    "words": "8 3",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLRoot",
+     "MathMLNumber",
+     "StaticText"
+    ]
+   },
+   {
+    "name": "sine",
+    "tex": "\\sin\\left(\\frac{\\pi}{6}\\right)",
+    "words": "sin ⁡ ( 𝜋 6 )",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLIdentifier",
+     "StaticText",
+     "MathMLOperator",
+     "MathMLFraction",
+     "MathMLNumber"
+    ]
+   },
+   {
+    "name": "inverse sine",
+    "tex": "\\sin^{-1}\\left(x\\right)",
+    "words": "sin ⁡ − 1 ( 𝑥 )",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLSup",
+     "MathMLIdentifier",
+     "StaticText",
+     "MathMLOperator",
+     "MathMLNumber"
+    ]
+   },
+   {
+    "name": "integral",
+    "tex": "\\int_{0}^{1} x^{2} \\, dx",
+    "words": "∫ 0 1 𝑥 2 𝑑 𝑥",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLSubSup",
+     "MathMLOperator",
+     "StaticText",
+     "MathMLNumber",
+     "MathMLSup",
+     "MathMLIdentifier"
+    ]
+   },
+   {
+    "name": "sum",
+    "tex": "\\sum_{k=1}^{n} k^{2}",
+    "words": "∑ 𝑘 = 1 𝑛 𝑘 2",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLUnderOver",
+     "MathMLOperator",
+     "StaticText",
+     "MathMLIdentifier",
+     "MathMLNumber",
+     "MathMLSup"
+    ]
+   },
+   {
+    "name": "limit",
+    "tex": "\\lim_{x \\to 0} \\frac{\\sin x}{x}",
+    "words": "lim ⁡ 𝑥 → 0 sin ⁡ 𝑥 𝑥",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLUnder",
+     "MathMLIdentifier",
+     "StaticText",
+     "MathMLOperator",
+     "MathMLNumber",
+     "MathMLFraction"
+    ]
+   },
+   {
+    "name": "matrix",
+    "tex": "\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}",
+    "words": "( 1 2 3 4 )",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLOperator",
+     "StaticText",
+     "MathMLTable",
+     "MathMLTableRow",
+     "MathMLTableCell",
+     "MathMLNumber"
+    ]
+   },
+   {
+    "name": "negative power",
+    "tex": "2 \\times 10^{-3}",
+    "words": "2 × 10 − 3",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLNumber",
+     "StaticText",
+     "MathMLOperator",
+     "MathMLSup"
+    ]
+   },
+   {
+    "name": "nested fraction",
+    "tex": "\\frac{1}{1 + \\frac{1}{x}}",
+    "words": "1 1 + 1 𝑥",
+    "roles": [
+     "MathMLMath",
+     "MathMLRow",
+     "MathMLFraction",
+     "MathMLNumber",
+     "StaticText",
+     "MathMLOperator",
+     "MathMLIdentifier"
+    ]
+   }
+  ],
+  "mathjax-speech": [
+   {
+    "name": "fraction",
+    "tex": "\\frac{1}{2}",
+    "words": "2 분의 1, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "square",
+    "tex": "x^{2}",
+    "words": "x 제곱, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "root",
+    "tex": "\\sqrt{2}",
+    "words": "루트 2, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "cube root",
+    "tex": "\\sqrt[3]{8}",
+    "words": "세제곱근 8, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "sine",
+    "tex": "\\sin\\left(\\frac{\\pi}{6}\\right)",
+    "words": "싸인 의 괄호 열고 6 분의 파이 괄호 닫고, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "inverse sine",
+    "tex": "\\sin^{-1}\\left(x\\right)",
+    "words": "역함수 싸인 의 x, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "integral",
+    "tex": "\\int_{0}^{1} x^{2} \\, dx",
+    "words": "인테그럴 0 에서 1 까지 x 제곱, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "sum",
+    "tex": "\\sum_{k=1}^{n} k^{2}",
+    "words": "시그마 k 는 1 에서 n 까지 k 제곱, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "limit",
+    "tex": "\\lim_{x \\to 0} \\frac{\\sin x}{x}",
+    "words": "x 오른쪽 화살표 0 에 대한 리미트 의 x 분의 싸인 x, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "matrix",
+    "tex": "\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}",
+    "words": "2 행 2 열의 행렬 1행: 1 2 2행: 3 4, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "negative power",
+    "tex": "2 \\times 10^{-3}",
+    "words": "2 곱하기 10 의 마이너스 3 제곱, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   },
+   {
+    "name": "nested fraction",
+    "tex": "\\frac{1}{1 + \\frac{1}{x}}",
+    "words": "분모가 1 더하기 x 분의 1 이고 분자가 1 인 분수, math",
+    "roles": [
+     "generic",
+     "image"
+    ]
+   }
+  ]
+ }
+}
