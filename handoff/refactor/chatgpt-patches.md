@@ -2,7 +2,7 @@
 
 - ブランチ：refactor/chatgpt-patches（integration/2.0.1-codex 5705a19 から）
 - もと：ChatGPT が作ったパッチ（qcalc-refactoring-01.patch、qcalc-refactoring-02-bridge-tests.patch）。オーナーが添付したもの。
-- 2.0.1 には入れない（決定 D-001、2.0.1 の全体試験をやり直さないため）。release/2.0.1 を作った後で integration に入れる。
+- 次の版（2.0.1）に一緒に入れる。全体試験は、全部の作業を integration にまとめた後に 1 回だけ流す（決定 D-011）。
 
 ## 中身
 
