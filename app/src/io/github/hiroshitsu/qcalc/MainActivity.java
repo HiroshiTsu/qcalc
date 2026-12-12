@@ -1728,6 +1728,81 @@ public class MainActivity extends Activity {
             }
         }
 
+        /**
+         * (spike/ap-baseline, PoC-0, 12-12) For the page of measurements of the test build (bench.js); not in the app. The phone, the
+         * WebView and the memory: of this process (Debug.getMemoryInfo, in KiB) and of its children (the engine: VmRSS and VmHWM read
+         * from /proc of the processes whose parent is this one, as they are this app's own).
+         */
+        @JavascriptInterface
+        public String benchInfo() {
+            try {
+                org.json.JSONObject o = new org.json.JSONObject();
+                o.put("model", Build.MANUFACTURER + " " + Build.MODEL);
+                o.put("android", Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
+                o.put("abi", Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "");
+                PackageInfo wv = android.webkit.WebView.getCurrentWebViewPackage();
+                o.put("webview", wv == null ? "" : wv.packageName + " " + wv.versionName);
+                PackageInfo me = getPackageManager().getPackageInfo(getPackageName(), 0);
+                o.put("app", getPackageName() + " " + me.versionName);
+                android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+                android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                o.put("ramTotalMB", mi.totalMem / 1048576);
+                o.put("memoryClassMB", am.getMemoryClass());
+                o.put("largeMemoryClassMB", am.getLargeMemoryClass());
+                return o.toString();
+            } catch (Throwable e) {
+                return "{\"error\":\"" + e.getClass().getSimpleName() + "\"}";
+            }
+        }
+
+        @JavascriptInterface
+        public String benchMemory() {
+            try {
+                org.json.JSONObject o = new org.json.JSONObject();
+                android.os.Debug.MemoryInfo m = new android.os.Debug.MemoryInfo();
+                android.os.Debug.getMemoryInfo(m);
+                o.put("totalPssKiB", m.getTotalPss());
+                for (String k : new String[] {"summary.java-heap", "summary.native-heap", "summary.code", "summary.stack", "summary.graphics",
+                        "summary.private-other", "summary.system", "summary.total-pss"}) {
+                    String v = m.getMemoryStat(k);
+                    if (v != null) o.put(k, Long.parseLong(v));
+                }
+                Runtime rt = Runtime.getRuntime();
+                o.put("javaUsedKiB", (rt.totalMemory() - rt.freeMemory()) / 1024);
+                o.put("javaMaxKiB", rt.maxMemory() / 1024);
+                org.json.JSONArray kids = new org.json.JSONArray();
+                int me = android.os.Process.myPid();
+                java.io.File[] procs = new java.io.File("/proc").listFiles();
+                if (procs != null) for (java.io.File d : procs) {
+                    if (!d.getName().matches("\\d+")) continue;
+                    String st = read(new java.io.File(d, "status"));
+                    if (st == null || !st.contains("\nPPid:\t" + me + "\n")) continue;
+                    org.json.JSONObject k = new org.json.JSONObject();
+                    for (String line : st.split("\n")) {
+                        if (line.startsWith("Name:")) k.put("name", line.substring(5).trim());
+                        else if (line.startsWith("VmRSS:")) k.put("VmRSS", line.substring(6).trim());
+                        else if (line.startsWith("VmHWM:")) k.put("VmHWM", line.substring(6).trim());
+                    }
+                    kids.put(k);
+                }
+                o.put("children", kids);
+                return o.toString();
+            } catch (Throwable e) {
+                return "{\"error\":\"" + e.getClass().getSimpleName() + "\"}";
+            }
+        }
+
+        private String read(java.io.File f) {
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                byte[] b = new byte[8192];
+                int n = in.read(b);
+                return n > 0 ? new String(b, 0, n, java.nio.charset.StandardCharsets.UTF_8) : null;
+            } catch (Throwable e) {
+                return null;
+            }
+        }
+
         @JavascriptInterface
         public void occtDone() {
             try {
