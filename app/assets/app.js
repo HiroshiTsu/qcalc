@@ -3299,7 +3299,7 @@
     if (!k || (k === 'fallback' && !casUnsolved(r, expr)) || (k === 'first' && !casUnsolved(r, expr))) return '';
     return tr('Press = to calculate it with Giac (the symbolic calculations)', '＝ で Giac（記号計算）を使って計算します');
   }
-  let casLoading = null;
+  let casLoading = null, casUsed = false;
   function casLoad() {
     if (window.QCAS) return Promise.resolve(window.QCAS);
     if (!casLoading) casLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'cas.js'; sc.onload = () => (window.QCAS ? res(window.QCAS) : rej(new Error('cas.js'))); sc.onerror = () => { sc.remove(); rej(new Error('cas.js')); }; document.head.append(sc); }).catch((e) => { casLoading = null; throw e; });
@@ -3345,18 +3345,22 @@
       const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'always', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
       if (num && num.ok && num.result && !casUnsolved(num, expr) && await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) === false) return { fail: 'differ' };
     }
-    const r = await Bridge.send('calc', { expr: back.expr, opts, timeout: limitMs, store: !!store, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+    // (an answer with letters (e^(−t), 1/(s² + 1)) exact: "Automatic" would show e as 0.3678…^t)
+    const symbolic = back.letters.some((v) => !/^[ei]$/.test(v));
+    const r = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'always' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
     if (!r || !r.ok || r.timeout || !r.result) return { fail: r && r.timeout ? 'timeout' : 'error' };
     // (the exact form Giac found, beside the decimal, when the engine shows only the decimal with the settings of now (π/2 is "≈ 1.57…"
     // with "Automatic"): the engine's exact form of it, as the engine writes "π/(2√2) ≈ 1.11…")
     if (r.approx && !/ ≈ /.test(r.result) && opts.approx !== 'always' && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
       const ex = await Bridge.send('calc', { expr: back.expr, opts: Object.assign({}, opts, { approx: 'exact' }), timeout: Math.min(limitMs, 5000), store: false, preview: true });
-      if (ex && ex.ok && ex.result && !ex.approx && !ex.timeout && ex.result !== r.result && !(ex.messages || []).some((m) => m.type === 'error')) r.result = ex.result + ' ≈ ' + r.result.replace(/^≈\s*/, '');
+      const exact = ex && ex.ok && ex.result ? ex.result.split(' = ')[0] : ''; // (the first form: "π/2", not "π/2 = 0.5π")
+      if (exact && !ex.approx && !ex.timeout && exact !== r.result && !(ex.messages || []).some((m) => m.type === 'error')) r.result = exact + ' ≈ ' + r.result.replace(/^≈\s*/, '');
     }
     // (an antiderivative: "+ C", as the engine writes its own)
     const indefinite = /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr) && (() => { const m = /(?:^|[^\p{L}\p{N}_])integrate\(/u.exec(expr); const a = m && topArgs(expr.slice(m.index + m[0].length)); return !!a && a.length <= 2; })();
     if (indefinite && !/\+ C$/.test(r.result)) r.result += ' + C';
     r.cas = { by: 'giac', giac: String(gr.result).slice(0, 2000), expr: back.expr };
+    casUsed = true;
     r.srcExpr = expr;
     return { r };
   }
@@ -3745,10 +3749,12 @@
     // ((2.1.0, feature/cas-giac) Giac: at once ("only"), first ("first"), or when the engine left it unworked out ("fallback"); the
     // engine's answer stands when Giac has none (its message then, or Giac's reason when the engine had none either)
     if (casK && !stopping && (casK !== 'fallback' || casUnsolved(r, rx.expr))) {
-      const c = await casTry(rx.expr, casK, r, casOpts, limit * 1000, true);
+      const r0 = r, c = await casTry(rx.expr, casK, r, casOpts, limit * 1000, true);
       if (c && c.r) r = addNotes(c.r, rx.notes);
-      else if (c && c.fail && (casK === 'only' || casUnsolved(r, rx.expr)) && CAS_FAIL()[c.fail]) r = { ok: true, result: '', messages: [{ type: 'error', text: CAS_FAIL()[c.fail] }], srcExpr: rx.expr };
+      else if (c && c.fail && (c.fail === 'differ' || casK === 'only' || casUnsolved(r, rx.expr)) && CAS_FAIL()[c.fail]) r = { ok: true, result: '', messages: [{ type: 'error', text: CAS_FAIL()[c.fail] }], srcExpr: rx.expr };
       else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+      // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
+      if (r0 && r !== r0 && !r.cas) ansAgain(r0);
     }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);

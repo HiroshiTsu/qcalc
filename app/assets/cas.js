@@ -139,7 +139,12 @@
     s = s.replace(/^list\[/, '[');
     // a sequence (eigenvalues: 3,1) as a list
     const top = args(s + ')', 0);
-    if (top && top.args.length > 1) s = '[' + s + ']';
+    if (top && top.args.length > 1) {
+      // (the values in increasing order when they are plain numbers: eigenvalues 3,1 → [1, 3]; the order of numbers only, their text kept)
+      const vals = top.args.map((x) => x.trim());
+      if (vals.every((x) => /^-?\d+(?:\.\d+)?$/.test(x))) vals.sort((p, q) => parseFloat(p) - parseFloat(q));
+      s = '[' + vals.join(',') + ']';
+    }
     s = s.replace(/[+]?infinity\b/g, (m, o, all) => '∞').replace(/-∞/g, '−∞');
     s = s.replace(/\bGamma\(/g, 'gamma(').replace(/\bZeta\(/g, 'zeta(').replace(/\bPsi\(/g, 'digamma(').replace(/\bBeta\(/g, 'beta(').replace(/\bsign\(/g, 'sgn(')
       .replace(/\bsurd\(/g, 'root(').replace(/\blog\(/g, 'ln(').replace(/\bHeaviside\(/g, 'heaviside(').replace(/\bDirac\(/g, 'dirac(');
