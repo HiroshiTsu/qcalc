@@ -5719,6 +5719,10 @@
   }
   // ((2.0.0, 0-B) the digits of the setting now, as the engine gets them
   const curPrecision = () => Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision());
+  // ((2.0.1, fix/ans-precision, D-012) the digits ans is given back with in a new engine (set_ans): those the line was worked out with
+  // (h.prec, from 2.0.0; else the precision of now), no more than the precision allowed now (free: 1000). Until 2.0.1 the engine used
+  // its own (about 40 digits): √2 with 200,000 digits, the app started again, ans had about 40)
+  const ansPrecision = (h) => Math.min(Number(h && h.prec) || curPrecision(), maxPrecision());
   // An approximate line with no exact form, used as #n: its decimal give or take half a unit of its last digit (the answer ≈, its digits
   // the right ones); worked out again with the digits of now when it had fewer and can be (refineRefs: hpCache); a decimal with many
   // more digits than now rounded to the digits of now and 10 more (also a line too long to be put in whole, 20,000 characters: big)
@@ -8755,7 +8759,7 @@
   }
   // the engine as the history now has it: ans the newest line, and each name its newest definition
   async function engineAsHistory(lastChanged, names) {
-    if (lastChanged && history.length) { const v = insertText(history[history.length - 1]); if (v) await Bridge.send('set_ans', { expr: v }); }
+    if (lastChanged && history.length) { const v = insertText(history[history.length - 1]); if (v) await Bridge.send('set_ans', { expr: v, precision: ansPrecision(history[history.length - 1]) }); }
     for (const nm of names) {
       let k = -1;
       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
@@ -30858,7 +30862,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     step('ans', () => {
       if (r.ans_defined === false && history.length) {
         const t = insertText(history[history.length - 1]);
-        if (t) Bridge.send('set_ans', { expr: t });
+        if (t) Bridge.send('set_ans', { expr: t, precision: ansPrecision(history[history.length - 1]) });
       }
     });
     if (r.defs_error) step('defs toast', () => toast(tr('The saved user definitions could not be read, so their file was moved aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));
