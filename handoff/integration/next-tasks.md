@@ -1,0 +1,55 @@
+# 次の作業の割り振り（2026-12-12、Claude レビュー担当）
+
+基点はどれも integration/2.0.1-codex。2.0.1 は、下の 1〜4 がそろってから release/2.0.1 を作る。公開中の 2.0.0（main d98bd38）は変えない。
+
+## 1. Claude（開発チャット）：保存の世代の修正（P1）
+
+ブランチ：fix/state-generation（integration/2.0.1-codex から）。
+
+- 問題：普通の大きさのデータで、ネイティブ（StateStore）の非同期書き込みだけが失敗すると、次の起動で古いファイルが新しい localStorage より先に読まれる（Codex の audit.cjs で両版とも再現）。
+- 方針（Codex の案）：同じ論理キーのネイティブと localStorage の両方に、永続的に単調に増える世代と削除の記録を持たせ、有効で新しい方を読む。両方の書き込みに失敗したら、利用者に「保存できませんでした」と知らせる。時計に頼らない。値と別の世代ファイルだけを更新しない。
+- 移行：今の生の JSON（世代なし）は世代 0 として読めること。MainActivity や Lang の直接参照、復元と初期化、保留中の書き込み、片側だけの失敗、強制終了、削除したものの復活を試験してから入れる。
+- 試験：audit.cjs の再現が直ること、tests/phase3/state.sh と storage.cjs、20 万桁の ans の保存と再起動。
+
+## 2. Claude（開発チャット）：全体の検証
+
+1 の修正の後で、同じブランチの写しに対して行う。
+
+- 全体試験（約 3,000 項目、これまでの数え方）。
+- APK と AAB のビルド（versionName 2.0.1、versionCode 54 の予定。鍵はコミットしない）。
+- 20 万桁の実計算（√2 と ans の保存・再起動、tests/phase4/precision.sh と tests/phase2/precision.py）。
+- 結果は handoff/integration/ に書く。流していない試験は「未実施」と書く。
+
+## 3. Codex：次のリファクタリング
+
+ブランチ：refactor/math3d（integration/2.0.1-codex から）。動作は変えない。保存（store、StateStore.java）は 1 が終わるまで触らない。
+
+- 3D の純粋な計算（rotAzEl、rotMul、rotAxis、rotFix）を、engine-bridge.js と同じ形で math3d.js に分ける。tests/phase2/app.js.patch（関数の位置を動かすだけの案）は取り込まない（下の再評価を参照）。
+- 試験：rotation.cjs の 361 角度、3D と CAD の画面試験（test-cad3d200.js など）、WebGL の描画の前後比較。
+- 次の候補：app.js の中で、画面や状態に触らない純粋な関数（数の表示、単位の変換表など）の一覧と、分ける順番の提案。動かすのは一覧の合意の後。
+
+## 4. ChatGPT：独立したコードレビュー
+
+- 対象：integration/2.0.1-codex の app/assets/engine-bridge.js、app.js の store.get・store.set と Bridge まわり、StateStore.java、2.0.1 のレビュー依頼（ab388bb、55d2203）。その後で 1 と 3 のブランチ。
+- 書き方：handoff/reviews/chatgpt-YYYYMMDD.md に、ファイルと行、起きる場面、重要度、直し方。確かめた方法（読んだだけか、動かしたか）も書く。
+
+## 5. オーナー：実機の試験
+
+- AQUOS sense8（SH-M26）、Android 16、デバイス保護 ON のまま。今のアプリやデータには触れない専用の ID で行う（handoff/integration/device.md）。
+- 20 万桁、保存と再起動、3D・CAD・AR、起動時間。結果を handoff/integration/ に書く。
+
+## 3D 回転の分離案の再評価（P2、Claude レビュー担当）
+
+- tests/phase2/app.js.patch は、統合版にもそのまま当たる（git apply --check 成功）。3 つの関数を start() の外へ動かすだけで、動作は変わらない（361 角度の試験で一致）。
+- ただし、位置を動かすだけでは試験も保守もほとんど楽にならない。rotFix など近くの純粋な関数も残る。
+- 判断：今回は取り込まない。3 の math3d.js への分割の中で、まとめて扱う。
+
+## 状況（2026-12-12 時点）
+
+| 項目 | 状況 |
+|---|---|
+| 統合版の push | 済み（integration/2.0.1-codex） |
+| 保存・通信・20 万桁・2.0.1 のレビュー依頼の試験 | 合格（claude-integration.md） |
+| 保存の世代の修正（P1） | 未着手 |
+| 全体試験、APK・AAB | 未実施 |
+| SH-M26 の実機試験 | 未実施 |
