@@ -53,13 +53,17 @@ Giac の道筋がその上に作られているので、このブランチに次
 
 | 試験 | 結果 |
 |---|---|
-| tests/ui/test-giac210.js（新しい。GC01〜GC13 と、ページのエラーがないこと） | 14 項目すべて通る |
+| tests/ui/test-giac210.js（新しい。GC01〜GC14 と、ページのエラーがないこと） | 15 項目すべて通る |
 | 関係する UI 試験（Giac のある試験用サーバーで） | tech210 10、input200 10、entry200 5、latex200 4、latex122 10、steps122 13、news200 14、prec200 7、natdef122 14、rpn200 8、sharemark122 12：すべて通る。defint210 7、unknownfn210 7：Giac をページから隠すようにした後、すべて通る（下の説明） |
 | ans まわりの試験と 10 言語の試験（Giac のある試験用サーバーで） | ansprec201 15、state201 6、ansinput201 8、boot200 7、reload200 6、i18nsplit200 4、lang122 30：すべて通る |
-| tests/cas-giac の 91 問（spike/cas-giac の compare.py、製品の Giac x86_64） | Giac 89 正しい、0 誤り、2 解けない（PoC と同じ）。libqalculate 72、3 誤り、10 解けない、6 頼めない |
-| tests/refcheck（アプリの画面で 700 例） | （これから） |
-| APK（build-apk.sh、デバッグの鍵） | （これから） |
+| 91 問（spike/cas-giac の tests/cas-giac/compare.py と problems.py、製品と同じ作り方の Giac x86_64 で） | Giac 89 正しい、0 誤り、2 解けない（PoC と同じ）。libqalculate 72、3 誤り、10 解けない、6 頼めない。結果：handoff/integration/cas-giac/problems-prod.json |
+| tests/refcheck（アプリの画面で 700 例、app-shown.js と refcheck.py shown、Giac のある試験用サーバーで） | 判定は前と同じ 695 正しい、1 誤り（F23）、4 値なし（F07、F08、H18、H19）。判定はエンジンが最初に返した答えで見るため、変わらない。画面に出る答えは、700 例のうち 698 例が fix/mathview-reading の時（scratchpad の shown-before）と同じ（文字と KaTeX の TeX）。違う 2 例はどちらも直った：F08 ∫₀¹⁰ sin x / x は「積分は求められませんでした」→ Si(10) ≈ 1.658 347 594 218 87、F23 ∫₀^∞ 1/(x⁴ + 1) はエンジンの誤った式（x の入った式）→ π / (2 × √2) ≈ 1.110 720 734 539 59。どちらも「Giac で計算」付きで、refcheck の画面の層は mpmath と合う（ok）。190 秒 |
+| APK（build-apk.sh、デバッグの鍵） | 21,401,074 バイト（feature/tech-status の 14,826,859 から +6,574,215）。lib/arm64-v8a/libgiacengine.so 12,931,368 バイト（圧縮 6,555,917）。apksigner で署名を確認。権限は INTERNET、ACCESS_NETWORK_STATE、VIBRATE、CAMERA の 4 つで、新しいものなし（AndroidManifest.xml は 6eeeee8 から変えていない）。D-019 の見込み（約 6.3 MB 増）に対して、実際は約 6.6 MB 増。1 回目のビルドでは Giac が入っていなかった（下の説明） |
+| AAB（build-aab.sh、この試験だけのために作った捨てる鍵で。製品の鍵は使っていない） | 21,413,559 バイト。base/lib/arm64-v8a/libgiacengine.so あり。bundletool validate を通る。dump config：uncompressNativeLibraries は有効でない。build-apks（arm64-v8a、ja、Android 16）の base-master.apk に libgiacengine.so があり、extractNativeLibs=true。AAB は scratchpad に移した（out/ には残していない） |
 
+- 700 例の 1 回目では、エンジンも正しく答えていた ∞ の定積分 3 例（F03 √π、F12 6、F24 1/2 = 0.5）が Giac の答えになり、F24 は「0.5」だけになった（分数の形が消えた）。エンジンの厳密な答えが Giac の答えと同じ時は、エンジンの答えのまま出すように直した（bd7624e、GC14）。2 回目で 3 例は前と同じになった。
+- APK と AAB の作り方を直した（65837df）：build-apk.sh と build-aab.sh は lib/ にエンジン（libqalcengine.so）を名前で入れていて、app/jniLibs に置いた libgiacengine.so が入らなかった（1 回目の APK は 14,847,398 バイトで Giac なし。アプリでは「記号計算：使えない」になるところだった）。build-common.sh に GIAC を足し、ないとビルドを止める（NO_GIAC=1 で Giac なしのビルド）。app/build.gradle も libgiacengine.so を strip しない。
+- 「使っている技術」の Giac の版は、日本語では「Giac（GeoGebra の写し、コミット 0e1782df）」（licenses.js の version_ja。GC11）。
 - 試験の期待値は変えていない。test-defint210（DI01〜DI03）と test-unknownfn210（UF01）は、Giac のある試験用サーバーでは Giac が正しい答え（π/2、π/(2√2)、[1 3]）を出すので落ちた（4 通る／3 落ちる、6／1）。この 2 本は Giac がない時のエンジンの道を確かめるものなので、GC10 と同じやり方でページから Giac を隠すようにした。Giac がある時の同じ式は GC01〜GC03 と、新しい GC13（変数を 2 番目に書いた ∫₀^∞ sin x / x）。
 - GC09：QCalc Pro の 20 万桁で、∫₀^∞ sin x / x（Giac → π/2 → エンジン）の 20 万桁が、エンジンで計算した π/2 と全部同じ。
 - tests/phase4/precision.sh は流していない：エンジン（libqalcengine.so）は変えていない。Giac の答えの数値はエンジンが計算する（GC09）。
@@ -68,6 +72,8 @@ Giac の道筋がその上に作られているので、このブランチに次
 
 - 実機（SH-M26、デバイス保護 ON）：Giac の起動、時間、メモリ、落ちないこと（D-017：2.1.0 の版で）。
 - 全体試験（D-011：最後に 1 回）。
+- 製品の鍵での AAB（リリースの時。ここでは捨てる鍵で作り方だけを確かめた）。
+- tests/phase4/precision.sh（エンジンを変えていないため。上の GC09 を参照）。
 - 行を編集した時（その場での編集）と、計算メモ・道具からの計算は、今までどおりエンジンだけ（Giac には頼まない）。
 - dsolve（2 階の微分方程式）を Giac に渡すこと：y'' の書き方の変換を作っていない。
 
@@ -88,6 +94,14 @@ Giac の道筋がその上に作られているので、このブランチに次
 | d7199e9 | ページと試験用サーバーの Giac への橋 |
 | d4d6102 | ページが Giac に頼む（cas.js、app.js） |
 | f44b2e8〜1ceb274 | fix の 4 本と feature/tech-status のマージ |
-| （この後） | 答えを出さない時の ans、表示の直し、Giac の行（使っている技術）、ライセンス、10 言語、試験、この記録 |
+| f639414 | Giac の答えの表示（厳密な形、文字の入った答え、固有値の順）と、答えを出さない時の ans |
+| d344bc1 | 使っている技術に記号計算（Giac）の行 |
+| de66073 | Giac のライセンス（make-licenses.py、licenses.js）と「このアプリについて」のソースの案内 |
+| c13ed36 | Giac の文を 10 言語に |
+| 008ab27、6344e47 | 試験（test-giac210、fix の 2 本の Giac を隠す、GC13） |
+| 4e52cc8 | ＝ の直後に入力欄の答えの下にも「Giac で計算」 |
+| bd7624e | エンジンの厳密な答えが Giac と同じ時はエンジンの答えのまま（GC14） |
+| 65837df | APK と AAB に libgiacengine.so を入れる |
+| （この後） | 使っている技術の Giac の版を日本語に（GC11）、UI の写真、この記録 |
 
 担当解除：この作業の担当を外す（レビュー待ち）。
