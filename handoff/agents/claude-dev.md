@@ -64,7 +64,7 @@
 
 ### B-6 PoC-7 独自 WebGL 2.0 の画質改善（spike/webgl2-pbr）
 
-- Codex の math3d.js の分割（C-1）と描画の前後比較（C-3）が入ってから始める。
+- QCalc実装の math3d.js の分割（C-1）と描画の前後比較（C-3）が入ってから始める。
 - 環境光（IBL）、トーンマッピング（ACES、AgX）、影（PCSS）、FXAA を試す。depth peeling を保ち、数学的な形が変わらないこと。
 
 ## 守ること

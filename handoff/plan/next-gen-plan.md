@@ -2,6 +2,8 @@
 
 ## 2.0.x の安定化と次世代版の開発（Claude・Codex・ChatGPT 共同）
 
+- 2026-12-12 21:17 の変更：Codex に予定していた作業（トラック C、handoff/agents/codex.md の C-1〜C-4）は、オーナーの指示で Claude「QCalc実装」が担当します（handoff/agents/qcalc-impl.md）。Codex には、指示役が新しく書くまで作業を割り当てません。
+
 - 改訂：2026年12月12日（第1版：2026年12月9日、オーナーと ChatGPT で検討）
 - 指示役：Claude「別エージェントへの作業振り分け」（以下「指示役」）
 - 対象：https://github.com/HiroshiTsu/qcalc（基点は integration/2.0.1-codex）
@@ -46,7 +48,7 @@
 |---|---|---|---|
 | A 2.0.x の安定化 | 2.0.1 を安全に出す。保存の世代の修正（P1）、全体試験、AAB、実機試験 | fix/、integration/、release/ | Claude 開発チャット、オーナー |
 | B 次世代版 | 調査、PoC、設計。採用の判断材料を作る | spike/<名前>（試作）、plan/（設計） | Claude 開発チャット、ChatGPT、指示役 |
-| C リファクタリング | 動作を変えずに分割し、試験しやすくする | refactor/<名前> | Codex |
+| C リファクタリング | 動作を変えずに分割し、試験しやすくする | refactor/<名前> | Claude「QCalc実装」 |
 
 決まり：
 
@@ -191,7 +193,7 @@
 
 ### 7.5 3D グラフィックス
 
-- 数学のグラフ（曲面、回転体、積分の領域）は、今の独自 WebGL 2.0 を育てます。軸、目盛り、ラベル、寸法線、depth peeling の多層の透明表示が、画面（WebView）と一体になっているためです。改善の候補：環境光（IBL）、トーンマッピング（ACES、AgX）、影（PCF から PCSS へ）、FXAA。先に Codex が 3D の計算を math3d.js に分け、描画の前後比較を自動にします。
+- 数学のグラフ（曲面、回転体、積分の領域）は、今の独自 WebGL 2.0 を育てます。軸、目盛り、ラベル、寸法線、depth peeling の多層の透明表示が、画面（WebView）と一体になっているためです。改善の候補：環境光（IBL）、トーンマッピング（ACES、AgX）、影（PCF から PCSS へ）、FXAA。先に Claude「QCalc実装」が 3D の計算を math3d.js に分け、描画の前後比較を自動にします。
 - Filament は、次の 2 か所から試します。
   1. AR 画面：もともとネイティブ（OpenGL ES 2.0）なので、置き換えの手間が最も小さい場所です。SceneView とも比べます。
   2. 立体・CAD の「リアル表示」：WebView から glTF を渡して、ネイティブの画面で見せます。
@@ -212,7 +214,7 @@
 
 ### 7.8 コードの構造
 
-- app.js の分割（Codex）を先に進めます。動作を変えない分割と、機能の変更は別のブランチにします。
+- app.js の分割（Claude「QCalc実装」）を先に進めます。動作を変えない分割と、機能の変更は別のブランチにします。
 - TypeScript は全面的には使いません。分割が進んでから、JSDoc と型定義ファイルで少しずつ型を付けます。
 
 ---
@@ -230,7 +232,7 @@
 | PoC-4 | FLINT による保証桁数 | 開発チャット | spike/certified-digits | 20 万桁の √2、π、e、exp、log、sin、Γ、ζ で保証桁が出て、既知の値と一致。時間の増え方が 20% 以内 | 保証桁が出せない関数が多い | M |
 | PoC-5 | AR 画面の Filament 化（SceneView と比較） | 開発チャット | spike/ar-filament | 測定値が今と同じ（ArGeomTest）。FPS が今以上。容量の増え方を報告 | 測定値が変わる。対応端末が減る | M |
 | PoC-6 | 立体・CAD のリアル表示（Filament、glTF の受け渡し） | 開発チャット | spike/filament-viewer | 寸法が変わらない。開くまで 1 秒以内 | 見た目の差が小さく、容量だけ増える | M |
-| PoC-7 | 独自 WebGL 2.0 の画質改善 | 開発チャット（Codex の math3d.js の後） | spike/webgl2-pbr | 前後比較で数学的な形が同じ。FPS の低下 10% 以内。depth peeling を保つ | 数学の見やすさが下がる | M |
+| PoC-7 | 独自 WebGL 2.0 の画質改善 | 開発チャット（QCalc実装の math3d.js の後） | spike/webgl2-pbr | 前後比較で数学的な形が同じ。FPS の低下 10% 以内。depth peeling を保つ | 数学の見やすさが下がる | M |
 | PoC-8 | CAD の B-rep（正確な測定） | 後で決める | spike/occt-brep | 穴の径・面積が CAD の値と一致 | 容量と手間に見合わない | L |
 | PoC-9 | WebGPU（任意） | 後で決める | spike/webgpu | PoC-0 で使えると分かった時だけ | — | M |
 
@@ -280,7 +282,7 @@ PoC の順番：2.0.1 が出た後に、PoC-0 → PoC-4 → PoC-3 → PoC-1・2 
 | オーナー（本人） | 承認（release、main、ライブラリの採用、Pro の区分）、実機の試験、Play Console、AAB のアップロード、ChatGPT と Codex への依頼の受け渡し | — |
 | Claude 指示役（このチャット） | 振り分け、技術選定の案、進捗の管理、統合、レビュー、関門の確認、この指示書と判断の記録、ストアと告知の作業 | 大きな実装 |
 | Claude 開発チャット（Qalculate Android版） | 2.0.1 の修正と全体試験と AAB、PoC の実装と測定、採用後の実装 | 外部サービスの設定 |
-| Codex | 動作を変えないリファクタリング（app.js の分割）、試験の自動化、性能の測定 | 機能の変更、保存と Bridge（P1 が終わるまで） |
+| Claude「QCalc実装」 | 動作を変えないリファクタリング（app.js の分割）、試験の自動化、性能の測定 | 機能の変更、保存と Bridge（P1 が終わるまで） |
 | ChatGPT | 独立したコードレビュー、技術情報の確認（版、ライセンス、保護機能）、数学の検証（問題集と答え）、機能の一覧、PoC の報告のレビュー | コードの変更（頼まれた時を除く） |
 
 第1版 §18 の専門の役割は、次のように受け持ちます。
@@ -291,10 +293,10 @@ PoC の順番：2.0.1 が出た後に、PoC-0 → PoC-4 → PoC-3 → PoC-1・2 
 | 数学専門 | ChatGPT（検証）、開発チャット（実装） |
 | 高精度計算専門 | 開発チャット（PoC-4）、ChatGPT（検証） |
 | 数式 UI 専門 | 開発チャット（PoC-1・2） |
-| 3D 専門 | 開発チャット（PoC-5〜7）、Codex（math3d.js） |
+| 3D 専門 | 開発チャット（PoC-5〜7）、QCalc実装（math3d.js） |
 | CAD 専門 | 開発チャット（PoC-6・8） |
 | Android 専門 | 開発チャット、オーナー（実機） |
-| 性能専門 | Codex（測定の仕組み）、開発チャット（PoC の測定） |
+| 性能専門 | QCalc実装（測定の仕組み）、開発チャット（PoC の測定） |
 | 品質管理 | 指示役（関門）、ChatGPT（独立レビュー） |
 | ドキュメント | 指示役（計画と記録）、開発チャット（マニュアル） |
 
@@ -305,7 +307,8 @@ PoC の順番：2.0.1 が出た後に、PoC-0 → PoC-4 → PoC-3 → PoC-1・2 
 ## 12. エージェントごとの作業指示書
 
 - Claude 開発チャット：[handoff/agents/claude-dev.md](../agents/claude-dev.md)
-- Codex：[handoff/agents/codex.md](../agents/codex.md)
+- Claude「QCalc実装」：[handoff/agents/qcalc-impl.md](../agents/qcalc-impl.md)
+- Codex：[handoff/agents/codex.md](../agents/codex.md)（当面は割り当てなし）
 - ChatGPT：[handoff/agents/chatgpt.md](../agents/chatgpt.md)
 - オーナー：[handoff/agents/owner.md](../agents/owner.md)
 - 決めたことの記録：[handoff/plan/decisions.md](decisions.md)
@@ -324,12 +327,12 @@ PoC の順番：2.0.1 が出た後に、PoC-0 → PoC-4 → PoC-3 → PoC-1・2 
 | 6 | 20 万桁を保つ設計 | 方針は済み | 開発チャット（PoC-4） | §7.4 |
 | 7 | 数式入力・表示の選定案 | 案は済み、PoC 待ち | 開発チャット（PoC-1・2） | §7.1、§7.2 |
 | 8 | 数学解析エンジンの選定案 | 案は済み、PoC 待ち | 開発チャット、ChatGPT（PoC-3） | §7.3 |
-| 9 | 3D の選定案 | 案は済み、PoC 待ち | 開発チャット、Codex | §7.5 |
+| 9 | 3D の選定案 | 案は済み、PoC 待ち | 開発チャット、QCalc実装 | §7.5 |
 | 10 | CAD・AR の改善案 | 案は済み | 開発チャット | §7.5、§7.6 |
 | 11 | 共通の数式データの設計案 | 方針のみ | 指示役（フェーズ 3） | §7.7 |
 | 12 | 全体の構成案 | 方針のみ | 指示役（フェーズ 3） | §7 |
 | 13 | 競合との比較 | 未 | ChatGPT | handoff/plan/competitors.md |
-| 14 | 性能・品質の測定計画 | 一部（Codex の measure.sh、precision.sh） | Codex、開発チャット | tests/phase4/ |
+| 14 | 性能・品質の測定計画 | 一部（Codex の measure.sh、precision.sh） | QCalc実装、開発チャット | tests/phase4/ |
 | 15 | PoC の計画 | 済み | 指示役 | §8 |
 | 16 | リスク分析 | 済み（初版） | 指示役 | §14 |
 | 17 | 優先順位 | 済み | 指示役 | §2、§8 |
@@ -349,7 +352,7 @@ PoC の順番：2.0.1 が出た後に、PoC-0 → PoC-4 → PoC-3 → PoC-1・2 
 | 20 万桁の精度が落ちる | 一番の特徴を失う | 20 万桁の試験を関門に入れる。数値は文字列で渡す |
 | 保存の形を変えて、利用者のデータが読めなくなる | 履歴や設定を失う | P1 の後に、世代つきで移行する。古い形も読めるようにする |
 | エージェントが同じファイルを同時に変える | 作業が壊れる | 担当のファイルを宣言する。保存と Bridge は P1 まで A だけが触る |
-| 利用枠（Claude、Codex）の不足 | 作業が止まる | 結果をすぐ GitHub に書く。Codex の作業は小さく区切る |
+| 利用枠（Claude、Codex）の不足 | 作業が止まる | 結果をすぐ GitHub に書く。作業は小さく区切る |
 | ネイティブのコードのメモリの誤り | 保護の強い端末で落ちる | HWASan などで試験する。別プロセスで見張る |
 
 ---

@@ -22,7 +22,7 @@
 - 20 万桁の実計算（√2 と ans の保存・再起動、tests/phase4/precision.sh と tests/phase2/precision.py）。
 - 結果は handoff/integration/ に書く。流していない試験は「未実施」と書く。
 
-## 3. Codex：次のリファクタリング
+## 3. Claude「QCalc実装」：次のリファクタリング（12-12 21:17 に Codex から担当を変更。指示書は handoff/agents/qcalc-impl.md）
 
 ブランチ：refactor/math3d（integration/2.0.1-codex から）。動作は変えない。保存（store、StateStore.java）は 1 が終わるまで触らない。
 
