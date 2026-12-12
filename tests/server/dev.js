@@ -39,6 +39,7 @@
   const setDevPro = (on) => { try { localStorage.setItem('qalc.dev.pro', on ? 'true' : 'false'); } catch (e) { } };
   const info = () => (mode === 'all' ? { billing: 'debug', pro: true } : mode === 'play' ? { billing: 'play', pro: devPro(), price: '¥600' } : { billing: 'none' });
   window.__shared = window.__shared || [];
+  let giacThere = null;
   window.QalcDev = {
     send(line) { if (open) post(line); else held.push(line); },
     // (no exchange rates are fetched in the tests)
@@ -52,6 +53,16 @@
     requestReview() { event({ event: 'review', state: 'unavailable' }); },
     shareText(text) { window.__shared.push({ text }); event({ event: 'shared', ok: true }); },
     shareImage(b64, mime, text) { window.__shared.push({ b64, mime, text }); event({ event: 'shared', ok: true }); },
-    pinWidget() { return false; }
+    pinWidget() { return false; },
+    // ((2.1.0, feature/cas-giac) Giac, as the app's giacSend: its reply to QalcBridge.receiveGiac; tests/server/dev_server.py, DEV_GIAC)
+    giacSend(line) {
+      fetch('__dev/giac?sid=' + sid, { method: 'POST', body: line }).then((r) => r.text()).then((t) => { const B = window.QalcBridge; if (B && B.receiveGiac) B.receiveGiac(t); })
+        .catch(() => { let id = null; try { id = JSON.parse(line).id; } catch (e) { } const B = window.QalcBridge; if (B && B.receiveGiac) B.receiveGiac(JSON.stringify({ id, ok: false, code: 'engine', error: 'test server' })); });
+    },
+    giacCancel() { fetch('__dev/giac-cancel?sid=' + sid, { method: 'POST', body: '' }).catch(() => { }); },
+    giacPresent() {
+      if (giacThere === null) { try { const x = new XMLHttpRequest(); x.open('GET', '__dev/giac', false); x.send(); giacThere = x.responseText === 'true'; } catch (e) { giacThere = false; } }
+      return giacThere;
+    }
   };
 })();

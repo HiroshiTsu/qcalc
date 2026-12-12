@@ -1145,6 +1145,43 @@ public class MainActivity extends Activity {
             }
         }
 
+        /**
+         * (2.1.0, feature/cas-giac) A request to Giac (GiacEngine: one JSON line); its reply goes to QalcBridge.receiveGiac. Giac runs
+         * as a process of its own, started when it is first asked.
+         */
+        @JavascriptInterface
+        public void giacSend(String request) {
+            try {
+                GiacEngine.get(MainActivity.this).submit(request, new GiacEngine.Callback() {
+                    @Override
+                    public void done(String response) {
+                        runScript("window.QalcBridge && QalcBridge.receiveGiac && QalcBridge.receiveGiac(" + JSONObject.quote(response) + ")");
+                    }
+                });
+            } catch (RuntimeException e) {
+                Log.e(TAG, "giacSend", e);
+            }
+        }
+
+        @JavascriptInterface
+        public void giacCancel() {
+            try {
+                GiacEngine.get(MainActivity.this).cancel();
+            } catch (RuntimeException e) {
+                Log.e(TAG, "giacCancel", e);
+            }
+        }
+
+        /** (2.1.0) Whether Giac is in this build (the list "Technologies in use"). */
+        @JavascriptInterface
+        public boolean giacPresent() {
+            try {
+                return GiacEngine.get(MainActivity.this).present();
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public void updateRates(final int id) {
             try {
@@ -1325,6 +1362,55 @@ public class MainActivity extends Activity {
                 o.put("device", Build.MANUFACTURER + " " + Build.MODEL);
                 o.put("dark", isSystemDark()); // the phone's setting; the page applies its own setting
                 o.put("fontScale", (double) getResources().getConfiguration().fontScale); // the phone's font size (1.12.0)
+            } catch (Exception ignored) {
+            }
+            return o.toString();
+        }
+
+        /**
+         * (2.1.0, feature/tech-status) What the phone has for the list "Technologies in use" (Settings): the OpenGL ES version, the Vulkan
+         * version the hardware supports, the WebView that draws the page, Google Play Services for AR, the processor's instruction set.
+         * Only what any app can read: no permission is asked for (the state of Android's Advanced Protection needs one, so it is not read).
+         */
+        @JavascriptInterface
+        public String techInfo() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("android", Build.VERSION.RELEASE);
+                o.put("sdk", Build.VERSION.SDK_INT);
+                o.put("device", Build.MANUFACTURER + " " + Build.MODEL);
+                o.put("abi", Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "");
+                try {
+                    android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+                    android.content.pm.ConfigurationInfo ci = am != null ? am.getDeviceConfigurationInfo() : null;
+                    if (ci != null) o.put("gles", ci.getGlEsVersion());
+                } catch (Exception ignored) {
+                }
+                // the Vulkan version of the hardware (android.hardware.vulkan.version: major << 22 | minor << 12 | patch), and its level
+                int vk = 0, vkLevel = -1;
+                android.content.pm.FeatureInfo[] fs = getPackageManager().getSystemAvailableFeatures();
+                if (fs != null) {
+                    for (android.content.pm.FeatureInfo f : fs) {
+                        if (f == null || f.name == null) continue;
+                        if (PackageManager.FEATURE_VULKAN_HARDWARE_VERSION.equals(f.name)) vk = f.version;
+                        else if (PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL.equals(f.name)) vkLevel = f.version;
+                    }
+                }
+                if (vk != 0) o.put("vulkan", (vk >> 22) + "." + ((vk >> 12) & 0x3ff) + "." + (vk & 0xfff));
+                if (vkLevel >= 0) o.put("vulkanLevel", vkLevel);
+                if (Build.VERSION.SDK_INT >= 26) {
+                    PackageInfo wv = WebView.getCurrentWebViewPackage();
+                    if (wv != null) {
+                        o.put("webview", wv.versionName);
+                        o.put("webviewPackage", wv.packageName);
+                    }
+                }
+                // Google Play Services for AR (its package is visible to the app through the <queries> of the ARCore library)
+                try {
+                    PackageInfo ar = getPackageManager().getPackageInfo("com.google.ar.core", 0);
+                    o.put("arcore", ar.versionName);
+                } catch (Exception ignored) {
+                }
             } catch (Exception ignored) {
             }
             return o.toString();

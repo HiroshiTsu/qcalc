@@ -70,5 +70,32 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     try { ev = JSON.parse(t); } catch (e) { return; }
     if (ev && onEvent) onEvent(ev);
   }
-  return { send, updateRates, autoRatesAllowed, receive, receiveText, receiveEvent, setEventHandler: (f) => { onEvent = f; } };
+  // ((2.1.0, feature/cas-giac) Giac, the symbolic calculations: a program of its own (GiacEngine.java; giac-engine on the test server),
+  // with requests of its own ids ("g1", "g2" …). Without it (a browser, a build without it): { ok: false, code: "absent" } at once)
+  let gseq = 1;
+  const gpending = new Map();
+  const giacNative = () => (window.QalcNative && window.QalcNative.giacSend ? window.QalcNative : window.QalcDev && window.QalcDev.giacSend ? window.QalcDev : null);
+  function giac(cmd, params) {
+    return new Promise((resolve) => {
+      const id = 'g' + gseq++, n = giacNative();
+      if (!n) { resolve({ id, ok: false, code: 'absent', error: 'giac' }); return; }
+      const t = Number((params && params.timeout) || 10000);
+      const timer = setTimeout(() => receiveGiac(JSON.stringify({ id, ok: false, code: 'timeout', error: 'giac' })), t + 20000);
+      gpending.set(id, { resolve, timer });
+      try { n.giacSend(JSON.stringify(Object.assign({ id, cmd }, params || {}))); } catch (e) { clearTimeout(timer); gpending.delete(id); resolve({ id, ok: false, code: 'absent', error: 'giac' }); }
+    });
+  }
+  function receiveGiac(t) {
+    let r = null;
+    try { r = JSON.parse(t); } catch (e) { r = null; }
+    if (!r || typeof r !== 'object') return;
+    const p = gpending.get(r.id);
+    if (!p) return;
+    gpending.delete(r.id);
+    clearTimeout(p.timer);
+    p.resolve(r);
+  }
+  const giacPresent = () => { const n = giacNative(); try { return !!n && (typeof n.giacPresent !== 'function' || n.giacPresent() !== false); } catch (e) { return false; } };
+  function giacCancel() { const n = giacNative(); try { if (n && n.giacCancel) n.giacCancel(); } catch (e) { /* gone */ } }
+  return { send, updateRates, autoRatesAllowed, receive, receiveText, receiveEvent, setEventHandler: (f) => { onEvent = f; }, giac, receiveGiac, giacPresent, giacCancel };
 };

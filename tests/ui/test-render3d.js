@@ -133,6 +133,9 @@ async function shoot(browser, base, scene) {
     // (no request to the engine waiting, and none sent or answered for 1 s; at most 120 s)
     const quiet = await p.waitForFunction(() => window.__r3dPending.size === 0 && performance.now() - window.__r3dLast > 1000, null, { timeout: 120000, polling: 200 }).then(() => true, () => false);
     if (!quiet) throw new Error('the engine did not finish in 120 s (' + (await p.evaluate(() => window.__r3dPending.size)) + ' requests waiting)');
+    // ((2.1.0, feature/tech-status) the small label of what draws the view, in its upper left corner, is a part of the page over the
+    // canvas, not of the drawing: hidden for the shots, so that versions with and without it compare their drawings)
+    await p.evaluate(() => document.querySelectorAll('.tech-badge').forEach((b) => { b.style.visibility = 'hidden'; }));
     // (then three shots 0.5 s apart the same)
     let last = null, png = null, same = 0;
     for (let i = 0; i < 60; i++) {

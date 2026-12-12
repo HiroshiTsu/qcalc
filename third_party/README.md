@@ -12,7 +12,17 @@ These are the exact sources used to build the libraries inside the QCalc calcula
 | `libxml2_2.15.4+dfsg.orig.tar.xz` | libxml2 2.15.4 | Ubuntu archive (https://archive.ubuntu.com/ubuntu/pool/main/libx/libxml2/) | MIT |
 | `flint-3.6.0.tar.gz` | FLINT 3.6.0 (with Arb, used for special functions at a high precision) | The release tarball of https://github.com/flintlib/flint (https://github.com/flintlib/flint/releases/tag/v3.6.0) | GNU LGPL v3 or later |
 
-`SHA256SUMS` holds the checksums of the three files from Ubuntu, of the FLINT release and of the occt-import-js package (check them with `sha256sum -c SHA256SUMS`).
+`SHA256SUMS` holds the checksums of the three files from Ubuntu, of the FLINT release, of the occt-import-js package and of the Giac archive (check them with `sha256sum -c SHA256SUMS`).
+
+### Giac (2.1.0: the symbolic calculations)
+
+Not part of the engine either: a program of its own beside it, `app/jniLibs/arm64-v8a/libgiacengine.so` (Giac with `bridge/giac-engine.cc`, made by `build-giac.sh`; the app runs it as a separate process, as the engine). It is linked statically with the same GMP and MPFR as the engine.
+
+| File | Contents | Origin | License |
+| --- | --- | --- | --- |
+| `giac-geogebra-0e1782df.tar.xz` | Giac: `src/giac` (its C++ source, headers, the bison and flex sources) and the README of the repository | Made with `git archive` from the commit `0e1782dfcd9d9a79e626c00460a0f82808f9b4e9` of https://github.com/geogebra/giac (GeoGebra's mirror of Giac, https://www-fourier.ujf-grenoble.fr/~parisse/giac.html) | GNU GPL v3 or later (the headers of the source files); `tinymt32` BSD 3-clause (`headers/tinymt32_license.h`) |
+
+`build-giac.sh` compiles the files of `src/giac/cpp` it lists (not `k_csdk.c`, under the AGPL) with zig 0.17.1 for aarch64-linux-musl.
 
 ### occt-import-js (2.0.0: STEP and IGES files of the CAD tool)
 
@@ -43,7 +53,17 @@ QCalc の計算エンジン（`app/jniLibs/arm64-v8a/libqalcengine.so`）に組�
 | `libxml2_2.15.4+dfsg.orig.tar.xz` | libxml2 2.15.4 | Ubuntu の配布物（https://archive.ubuntu.com/ubuntu/pool/main/libx/libxml2/） | MIT |
 | `flint-3.6.0.tar.gz` | FLINT 3.6.0（Arb を含む。高い精度の特殊関数に使用） | https://github.com/flintlib/flint のリリース版（https://github.com/flintlib/flint/releases/tag/v3.6.0） | GNU LGPL v3 以降 |
 
-`SHA256SUMS` は Ubuntu から入手した 3 つのファイル、FLINT のリリース版、occt-import-js のパッケージのチェックサムです（`sha256sum -c SHA256SUMS` で確認できます）。
+`SHA256SUMS` は Ubuntu から入手した 3 つのファイル、FLINT のリリース版、occt-import-js のパッケージ、Giac の固めたファイルのチェックサムです（`sha256sum -c SHA256SUMS` で確認できます）。
+
+### Giac（2.1.0：記号計算）
+
+これもエンジンの一部ではなく、別のプログラム `app/jniLibs/arm64-v8a/libgiacengine.so`（Giac と `bridge/giac-engine.cc`、`build-giac.sh` で作る。エンジンと同じく別のプロセスで動かす）です。エンジンと同じ GMP と MPFR を静的にリンクしています。
+
+| ファイル | 内容 | 入手元 | ライセンス |
+| --- | --- | --- | --- |
+| `giac-geogebra-0e1782df.tar.xz` | Giac：`src/giac`（C++ のソース、ヘッダー、bison と flex のソース）と、リポジトリの README | https://github.com/geogebra/giac（GeoGebra による Giac の写し。元は https://www-fourier.ujf-grenoble.fr/~parisse/giac.html）のコミット `0e1782dfcd9d9a79e626c00460a0f82808f9b4e9` を `git archive` で固めたもの | GNU GPL v3 以降（ソースの見出し）。`tinymt32` は BSD 3 条項（`headers/tinymt32_license.h`） |
+
+`build-giac.sh` は、`src/giac/cpp` のうち一覧にあるファイル（AGPL の `k_csdk.c` は入れない）を zig 0.17.1 で aarch64-linux-musl 向けにコンパイルします。
 
 ### occt-import-js（2.0.0：CAD の道具の STEP・IGES ファイル）
 

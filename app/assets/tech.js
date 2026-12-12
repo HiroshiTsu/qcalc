@@ -1,0 +1,158 @@
+'use strict';
+/* QCalc 2.1.0 (feature/tech-status, the owner's request of 12-13 03:02) — "Technologies in use" (Settings): for each technology QCalc is
+ * built with, its name and version and its state on this phone: in use, available, or not available and why. With "Copy the
+ * information" for a bug report and for the check on the owner's phone (D-017). Read by app.js when the list opens (openTech).
+ * Only what the page and the app can read without a permission (Android's Advanced Protection needs one, so it is not shown).
+ * The technologies of the later parts of 2.1.0 add their rows on their own branches (Giac: feature/cas-giac; MathLive, MathJax 4, Filament). */
+(function () {
+  let A = null; // the parts of app.js (techApi)
+  const T = (en, ja) => A.tr(en, ja), TF = (en, ja, ...a) => A.trf(en, ja, ...a);
+  const el = (...a) => A.el(...a);
+  const USE = 'use', OK = 'ok', NO = 'no';
+  const stateText = (s) => (s === USE ? T('In use', '使用中') : s === OK ? T('Available', '使用可能') : T('Not available', '使えない'));
+
+  // the versions of the libraries, from the list of licenses (licenses.js, made by make-licenses.py from what is built in)
+  function versions(L) {
+    const v = {};
+    for (const c of (L && L.components) || []) v[c.name] = c.version || '';
+    return v;
+  }
+  // what draws WebGL on this phone, from the renderer's name: ANGLE (Chromium's layer) over Vulkan or OpenGL ES, or the driver itself
+  function glBackend(renderer) {
+    const r = String(renderer || '');
+    const angle = /^ANGLE\b/i.test(r);
+    const api = /Vulkan/i.test(r) ? 'Vulkan' : /OpenGL ES/i.test(r) ? 'OpenGL ES' : /OpenGL/i.test(r) ? 'OpenGL' : /Direct3D|D3D1\d/i.test(r) ? 'Direct3D' : /Metal/i.test(r) ? 'Metal' : '';
+    const cpu = /SwiftShader|llvmpipe|software/i.test(r);
+    return { angle, api, cpu };
+  }
+  // WebGPU: whether the WebView has it and a GPU adapter is given (QCalc does not use it yet)
+  async function webgpu() {
+    if (!navigator.gpu) return { state: NO, why: T('This WebView has no WebGPU', 'この WebView には WebGPU がありません') };
+    try {
+      const ad = await Promise.race([navigator.gpu.requestAdapter(), new Promise((r) => setTimeout(() => r('late'), 3000))]);
+      if (ad === 'late') return { state: NO, why: T('No answer from the GPU within 3 seconds', 'GPU から 3 秒以内に返事がありません') };
+      if (!ad) return { state: NO, why: T('WebGPU is there, but no GPU adapter is given', 'WebGPU はありますが、GPU のアダプタが得られません') };
+      const info = ad.info || {};
+      const what = [info.vendor, info.architecture, info.description].filter(Boolean).join(' ');
+      return { state: OK, why: T('Not used by QCalc yet', 'QCalc ではまだ使っていません'), detail: what };
+    } catch (e) {
+      return { state: NO, why: T('The GPU adapter could not be asked for', 'GPU のアダプタを得られませんでした') };
+    }
+  }
+
+  // the rows: { id, name, version, state, why, detail }
+  async function rows() {
+    const L = await A.licenses().catch(() => null);
+    const V = versions(L);
+    const out = [];
+    // the calculation engine
+    const E = A.engine();
+    const libs = ['GMP ' + (V['GNU MP (GMP)'] || ''), 'MPFR ' + (V['GNU MPFR'] || ''), 'FLINT ' + (V['FLINT (with Arb)'] || ''), 'libxml2 ' + (V['libxml2'] || '')].map((s) => s.trim());
+    out.push({ id: 'engine', name: T('Calculation engine', '計算エンジン'), version: (E.name || 'libqalculate ' + (V['libqalculate'] || '')) + ' · ' + libs.join(' · '),
+      state: E.ready ? USE : NO, why: E.ready ? T('Every calculation, with up to 200,000 digits', 'すべての計算（最大 20 万桁）') : (E.error || T('The engine has not started', 'エンジンが起動していません')) });
+    // ((2.1.0, feature/cas-giac) the symbolic calculations: Giac, a program of its own beside the engine (D-018 to D-020)
+    const Gi = A.giac ? A.giac() : { present: false, used: false };
+    // (its version as in the licenses, with its Japanese words: "(GeoGebra mirror, commit 0e1782df)")
+    const gc = ((L && L.components) || []).find((c) => c.name === 'Giac') || {};
+    const gv = gc.version ? T('Giac ' + gc.version, 'Giac' + (gc.version_ja || ' ' + gc.version)) : 'Giac';
+    out.push({ id: 'giac', name: T('Symbolic calculations', '記号計算'), version: gv, state: !Gi.present ? NO : Gi.used ? USE : OK,
+      why: !Gi.present ? T('Not in this version of the app', 'このアプリの版には入っていません') : Gi.used ? T('Answers of this session were worked out with it', 'このセッションの答えをこれで計算しました')
+        : T('Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions', '計算エンジンが積分・極限・和・方程式を求められない時と、固有値・ラプラス変換・部分分数に使います') });
+    // the display of formulas
+    out.push({ id: 'katex', name: T('Formula display', '数式の表示'), version: 'KaTeX ' + (V['KaTeX'] || ''),
+      state: A.mathView() ? USE : OK, why: A.mathView() ? T('Formulas in the history and above the field', '履歴と入力欄の上の数式') : TF('Turned off in Settings ("{0}")', '設定（「{0}」）で切ってあります', T('Math notation for expressions and results', '式と結果を数式の形で表示')) });
+    // the 3D drawing: WebGL 2 (what draws it: ANGLE over Vulkan or OpenGL ES), or Canvas 2D instead
+    const G = A.gl3d();
+    if (G.state === 1) {
+      const b = glBackend(G.renderer);
+      const by = [b.angle ? 'ANGLE' : '', b.api, b.cpu ? T('on the processor', 'CPU で描画') : ''].filter(Boolean).join(' · ');
+      out.push({ id: 'webgl2', name: T('3D drawing', '3D の描画'), version: 'WebGL 2' + (by ? ' · ' + by : ''), state: G.used === 'gl' ? USE : OK,
+        why: G.used === 'gl' ? T('The last 3D view was drawn with it', '最後の 3D 表示はこれで描きました') : !G.wanted ? TF('Turned off with the test switch "{0}"', '試験用の切り替え「{0}」で切ってあります', T('3D with WebGL 2', '3D を WebGL 2 で描く')) : T('Used when a 3D view is opened', '3D を表示するときに使います'),
+        detail: G.renderer || '' });
+    } else {
+      out.push({ id: 'webgl2', name: T('3D drawing', '3D の描画'), version: 'WebGL 2', state: NO,
+        why: G.error ? TF('WebGL 2 could not be started: {0}', 'WebGL 2 を始められませんでした：{0}', G.error) : T('This WebView gives no WebGL 2', 'この WebView では WebGL 2 が使えません') });
+    }
+    out.push({ id: 'canvas2d', name: T('3D drawing without the GPU', 'GPU を使わない 3D の描画'), version: 'Canvas 2D', state: G.used === 'canvas' ? USE : OK,
+      why: G.used === 'canvas' ? T('The last 3D view was drawn with it', '最後の 3D 表示はこれで描きました') : T('Used when WebGL 2 cannot be', 'WebGL 2 が使えないときに使います') });
+    // WebGPU
+    const W = await webgpu();
+    out.push({ id: 'webgpu', name: 'WebGPU', version: '', state: W.state, why: W.why, detail: W.detail || '' });
+    // AR measuring: ARCore (Google Play Services for AR), the AR screen drawn with OpenGL ES 2.0
+    const ar = A.arState(), TI = A.techInfo() || {};
+    const arv = 'ARCore' + (TI.arcore ? ' · Google Play Services for AR ' + TI.arcore : '') + ' · OpenGL ES 2.0';
+    const AR_WHY = {
+      ready: [OK, T('Used while measuring with the camera', 'カメラで測っている間だけ使います')],
+      notinstalled: [OK, T('Google Play Services for AR is installed when AR measuring is first used', '初めて AR 計測を使うときに Google Play Services for AR を入れます')],
+      old: [OK, T('Google Play Services for AR needs an update before measuring', '測る前に Google Play Services for AR の更新が必要です')],
+      unsupported: [NO, T('ARCore does not support this phone', 'この端末は ARCore に対応していません')],
+      checking: [NO, T('Still being checked: open the list again', 'まだ確かめています。もう一度開いてください')],
+      absent: [NO, T('Not in this version of the app', 'このアプリの版には入っていません')],
+      error: [NO, T('Could not be checked', '確かめられませんでした')]
+    };
+    const a = AR_WHY[ar] || AR_WHY.error;
+    out.push({ id: 'ar', name: T('AR measuring (camera)', 'AR 計測（カメラ）'), version: arv, state: a[0], why: a[1] });
+    // STEP and IGES files: occt-import-js (Open CASCADE), WebAssembly
+    const occt = 'occt-import-js ' + (V['occt-import-js'] || '') + ' · Open CASCADE ' + String(V['Open CASCADE Technology'] || '').split(' ')[0];
+    out.push({ id: 'occt', name: T('STEP and IGES files', 'STEP・IGES ファイル'), version: occt.trim(),
+      state: typeof WebAssembly !== 'object' ? NO : A.occtLoaded() ? USE : OK,
+      why: typeof WebAssembly !== 'object' ? T('This WebView has no WebAssembly', 'この WebView には WebAssembly がありません') : A.occtLoaded() ? T('Loaded for a file opened in the CAD tool', 'CAD の道具で開いたファイルのために読み込みました') : T('Loaded when a STEP or IGES file is opened', 'STEP・IGES ファイルを開いたときに読み込みます') });
+    return out;
+  }
+  // the phone: Android, the model, the WebView, the graphics
+  function deviceLines() {
+    const I = A.appInfo() || {}, TI = A.techInfo() || {};
+    const lines = [];
+    lines.push('QCalc ' + (I.version || '') + (TI.android || I.android ? ' · Android ' + (TI.android || I.android) + (TI.sdk ? ' (API ' + TI.sdk + ')' : '') : '') + (TI.device || I.device ? ' · ' + (TI.device || I.device) : '') + (TI.abi ? ' · ' + TI.abi : ''));
+    const ua = /Chrome\/([\d.]+)/.exec(navigator.userAgent || '');
+    lines.push('WebView ' + (TI.webview || (ua ? ua[1] : '')) + (TI.webviewPackage ? ' (' + TI.webviewPackage + ')' : ''));
+    const g = [];
+    if (TI.gles) g.push('OpenGL ES ' + TI.gles);
+    if (TI.vulkan) g.push('Vulkan ' + TI.vulkan + (TI.vulkanLevel >= 0 ? ' (' + TF('level {0}', 'レベル {0}', TI.vulkanLevel) + ')' : ''));
+    else if (TI.gles) g.push(T('no Vulkan', 'Vulkan なし'));
+    if (g.length) lines.push(g.join(' · '));
+    return lines.filter((s) => s.trim());
+  }
+  function asText(list, dev) {
+    const lines = [TF('QCalc — technologies in use ({0})', 'QCalc — 使っている技術（{0}）', A.now())].concat(dev);
+    for (const r of list) lines.push('- ' + r.name + ': ' + stateText(r.state) + ' — ' + [r.version, r.why, r.detail].filter(Boolean).join(' — '));
+    return lines.join('\n');
+  }
+
+  function open(api) {
+    A = api;
+    const p = A.panel('tech', T('Technologies in use', '使っている技術'), () => { });
+    fill(p); // (each time it is opened: the states change, as after a 3D view was drawn)
+    return p;
+  }
+  function fill(p) {
+    {
+      p.body.textContent = '';
+      const seq = (p.techSeq = (p.techSeq || 0) + 1);
+      const hint = el('div', { class: 'form-hint', text: T('Checking…', '確かめています…') });
+      const list = el('div', { class: 'tech-list' });
+      const dev = el('div', { class: 'card tech-dev' });
+      let text = '';
+      const copy = el('button', { class: 'btn tech-copy', text: T('Copy the information', '情報をコピー'), disabled: 'disabled', onclick: () => { if (text) A.copyText(text); } });
+      p.body.append(el('div', { class: 'card', text: T('What QCalc is built with, and what this phone lets it use. "Copy the information" puts the list on the clipboard, for a bug report.', 'QCalc が使っている技術と、この端末で使えるかどうかです。「情報をコピー」で、この一覧を不具合の報告などに貼り付けられます。') }),
+        dev, hint, list, el('div', { class: 'tech-actions' }, copy));
+      const D = deviceLines();
+      dev.append(...D.map((s) => el('div', { text: s })));
+      rows().then((R) => {
+        if (seq !== p.techSeq) return; // (opened again meanwhile)
+        hint.remove();
+        for (const r of R) {
+          list.append(el('div', { class: 'card tech-row', 'data-id': r.id, 'data-state': r.state },
+            el('div', { class: 'tech-head' }, el('span', { class: 'tech-name', text: r.name }), el('span', { class: 'tech-state ' + r.state, text: stateText(r.state) })),
+            r.version ? el('div', { class: 'tech-ver', text: r.version }) : null,
+            r.why ? el('div', { class: 'muted tech-why', text: r.why }) : null,
+            r.detail ? el('div', { class: 'muted tech-detail', text: r.detail }) : null));
+        }
+        text = asText(R, D);
+        copy.removeAttribute('disabled');
+        p.body.dataset.tech = JSON.stringify(R.map((r) => ({ id: r.id, state: r.state, version: r.version }))); // (for the tests)
+      }).catch(() => { hint.textContent = T('Could not check the technologies', '技術を確かめられませんでした'); });
+    }
+  }
+  window.QTECH = { open, glBackend };
+})();

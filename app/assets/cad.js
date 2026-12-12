@@ -1467,6 +1467,8 @@
     load: (name, bytes) => load(name, bytes),
     // (whether the tool is open: its panel shown)
     isOpen: () => !!(S.p && S.p.node && S.p.node.classList.contains('open') && S.ui),
+    // ((2.1.0, feature/tech-status) whether occt-import-js was loaded for a STEP or IGES file: the list "Technologies in use")
+    occtLoaded: () => !!occtFiles,
     error: (x) => showError(x),
     // (a file being taken from the phone in parts: how much)
     progress: (t) => { if (S.ui) { S.ui.msg.textContent = ''; S.ui.msg.hidden = true; S.ui.info.textContent = t; } },

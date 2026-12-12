@@ -166,7 +166,9 @@
       cross: T('The sides cross: set the corners in order around the floor (↶ undoes)', '辺が交わっています。角は床をひと回りする順に入れてください（↶ で戻します）'),
       need3: T('Three corners or more are needed', '角が 3 つ以上必要です'), notyet: T('Not finished yet', 'まだ終わっていません'),
       add: T('Add a point', '点を追加'), undo: T('Undo', '元に戻す'), done: T('Use the values', '値を使う'), close: T('Close', '閉じる'),
-      w: T('W', '幅'), d: T('D', '奥'), h: T('H', '高'), around: T('around {0}', '周 {0}'), approx: T('Approximate values', '目安の値')
+      w: T('W', '幅'), d: T('D', '奥'), h: T('H', '高'), around: T('around {0}', '周 {0}'), approx: T('Approximate values', '目安の値'),
+      // ((2.1.0, feature/tech-status) the small label in the corner of the AR screen, when it is tapped
+      tech_more: T('Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use', 'ARCore で測り、OpenGL ES 2.0 で描いています。一覧は「設定」›「使っている技術」にあります')
     };
   }
   function start() {

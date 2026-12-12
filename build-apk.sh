@@ -4,7 +4,8 @@
 #   the version from Google Play and keeps its own history and settings.
 # For Google Play use build-aab.sh.
 # Sources: app/AndroidManifest.xml, app/src (Java), app/res (+ app/res-debug), app/assets (UI),
-#   app/jniLibs/arm64-v8a/libqalcengine.so (engine, made by build-engine.sh), version.properties.
+#   app/jniLibs/arm64-v8a/libqalcengine.so (engine, made by build-engine.sh), app/jniLibs/arm64-v8a/libgiacengine.so (Giac, made by
+#   build-giac.sh; NO_GIAC=1 builds without it), version.properties.
 # Tools: aapt2, zipalign, apksigner (Ubuntu packages), a JDK of 21 or later (javac, jar, jmod, jlink; 27 is used) and d8
 # (Android SDK Build-Tools); see build-common.sh for them and for the Android SDK platform files.
 #
@@ -49,6 +50,8 @@ esac
 build_dex "$B"
 cp "$B/classes.dex" "$B/stage/classes.dex"
 cp "$ENGINE" "$B/stage/lib/arm64-v8a/libqalcengine.so"
+# ((2.1.0, feature/cas-giac) Giac beside it, a program run the same way (GiacEngine.java)
+if [ -n "$GIAC" ]; then cp "$GIAC" "$B/stage/lib/arm64-v8a/libgiacengine.so"; fi
 if [ -n "$AR_DIR" ]; then cp "$AR_DIR"/jni/arm64-v8a/*.so "$B/stage/lib/arm64-v8a/"; fi
 python3 - "$B/app-unsigned.apk" "$B/stage" <<'PY'
 import os, sys, zipfile
