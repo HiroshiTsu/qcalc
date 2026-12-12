@@ -45,6 +45,15 @@
     set(k, v) {
       if (storeFrozen) return;
       const text = JSON.stringify(v);
+      // StateStore.MAX_CHARS is measured in UTF-16 units. For larger values
+      // only discard the previous native file after the fallback write succeeds.
+      if (nativeState && text && text.length > 4 * 1024 * 1024) {
+        try {
+          localStorage.setItem(k, text);
+          nativeState.saveState(stateName(k), null);
+        } catch (e) { /* storage full or blocked: keep the last committed copy */ }
+        return;
+      }
       if (nativeState) { try { nativeState.saveState(stateName(k), text); } catch (e) { } }
       try { localStorage.setItem(k, text); } catch (e) { /* storage full or blocked */ }
     },
