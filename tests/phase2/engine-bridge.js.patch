@@ -1,0 +1,46 @@
+--- a/app/assets/engine-bridge.js
++++ b/app/assets/engine-bridge.js
+@@ -9,24 +9,23 @@
+     else setTimeout(() => receive({ id, ok: false, error: tr('Cannot connect to the calculation engine', '計算エンジンに接続できません') }), 0);
+   }
+   // Last resort if a reply never comes (the app itself gives up much earlier and restarts the engine).
+-  function backstop(id, ms) {
+-    setTimeout(() => receive({ id, ok: false, code: 'timeout', error: tr('No reply from the calculation engine', '計算エンジンから応答がありません') }), ms);
++  function backstop(id, resolve, ms) {
++    const timer = setTimeout(() => receive({ id, ok: false, code: 'timeout', error: tr('No reply from the calculation engine', '計算エンジンから応答がありません') }), ms);
++    pending.set(id, {resolve, timer});
+   }
+   function send(cmd, params) {
+     return new Promise((resolve) => {
+       const id = seq++;
+-      pending.set(id, resolve);
+       const t = Number((params && params.timeout) || 30000);
+       const n = params && Array.isArray(params.exprs) ? Math.max(1, params.exprs.length) : 1;
+-      backstop(id, Math.max(120000, 2 * t * n + 60000));
++      backstop(id, resolve, Math.max(120000, 2 * t * n + 60000));
+       post(id, JSON.stringify(Object.assign({ id, cmd }, params || {})));
+     });
+   }
+   function updateRates() {
+     return new Promise((resolve) => {
+       const id = seq++;
+-      pending.set(id, resolve);
+-      backstop(id, 300000);
++      backstop(id, resolve, 300000);
+       if (window.QalcNative) window.QalcNative.updateRates(id);
+       else if (window.QalcDev) window.QalcDev.updateRates(id);
+       else receive({ id, ok: false, error: tr('Cannot update the exchange rates', '為替レートを更新できません') });
+@@ -41,8 +40,11 @@
+   }
+   function receive(r) {
+     if (!r) return;
+-    const f = pending.get(r.id);
+-    if (f) { pending.delete(r.id); f(r); }
++    const request = pending.get(r.id);
++    if (!request) return;
++    pending.delete(r.id);
++    clearTimeout(request.timer);
++    request.resolve(r);
+   }
+   function receiveText(t) {
+     let r = null;
