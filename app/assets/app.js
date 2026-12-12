@@ -427,7 +427,17 @@
           gate = g;
           g.then(() => { if (gate === g) gate = null; });
           return g.then(() => Bridge.send(cmd, p)); // (in the order sent: the gate is opened first, then this, then the ones that waited)
-        } else if (cmd === 'calc' && p && p.store) ansLater = null;
+        } else if (cmd === 'calc' && p && p.store) {
+          // ((2.1.0, LOW-4 of the review of 12-13) the calculation of = gives the engine a new ans when its reply has a value: ansLater
+          // is given up then, not when it is sent (when it fails, stopped, past the time limit, the engine has no new ans and ansLater
+          // is still needed; an answer that is not kept gives the newest line's ans again: ansAgain). Meanwhile the requests that use
+          // ans wait (the set_ans of ansLater sent before the reply would follow the calculation and replace its ans).
+          const a = ansLater, res = Promise.resolve(send(cmd, p));
+          const g = res.then((r) => { if (ansLater === a && r && r.ok && !r.timeout && r.result) ansLater = null; }, () => { });
+          gate = g;
+          g.then(() => { if (gate === g) gate = null; });
+          return res;
+        }
       }
       return send(cmd, p);
     };
@@ -3775,7 +3785,7 @@
       msgEl.className = 'msg error';
       return;
     }
-    if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error'; return; } // (C5, H8, F1, G)
+    if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error'; ansAgain(r); return; } // (C5, H8, F1, G)
     const entry = {
       expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
       msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: Date.now()
@@ -4134,6 +4144,20 @@
   }
   // The engine reports the exact text of each new ans after the result (see qalc-engine.cc).
   const sessionEntries = new Map(), earlyInputs = new Map();
+  // ((2.1.0, found with LOW-4) the calculations of = whose answer was not kept in the history (1/0, sqrt(, foo(3) …): the engine took it
+  // as ans all the same (the event "ans" with its id); the page gives the newest line's ans again (ansAgain)
+  const unkeptAns = new Set();
+  function ansAgain(r) {
+    if (!r || !r.ok || r.timeout || !r.result) return; // (the engine kept no new ans)
+    unkeptAns.add(r.id);
+    if (unkeptAns.size > 20) unkeptAns.delete(unkeptAns.values().next().value);
+    if (!history.length) return;
+    // (as after an edit of the newest line: the app's kept ans is not this one, and until the event "ans" of the set_ans the page gives
+    // it at the next start)
+    setAnsFromPage(true);
+    const a = ansBack(history[history.length - 1]);
+    if (a) Bridge.send('set_ans', a);
+  }
   Bridge.setEventHandler((ev) => {
     if (ev.event === 'pro') { proChanged(ev); return; }
     // ((2.0.1) the file of a saved value could not be written (StateStore): see store.fileFailed)
@@ -4148,6 +4172,7 @@
     // ((2.0.0, item 33) what the AR screen measured; ((the review of 12-07 14:38, 2) the tool opened first when the page was loaded again)
     if (ev.event === 'armeasure') { loadAR().then((Q) => { if (!Q.isOpen()) Q.open(arApi()); Q.result(ev); }).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } }); return; }
     if (ev.event !== 'ans') return;
+    if (unkeptAns.delete(ev.id)) return; // ((2.1.0) the ans of an answer that was not kept: the page gives the newest line's (ansAgain))
     setAnsFromPage(false); // (the app keeps this ans for its next start)
     const h = sessionEntries.get(ev.id);
     if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
