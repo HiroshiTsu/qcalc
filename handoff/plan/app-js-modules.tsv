@@ -1,0 +1,597 @@
+name	kind	class	not pure because	line	lines	section	names of app.js used	used by (count)	used by (some)	tests that name it
+stateName	function	pure		29	1	helpers		1	store	
+LANG_NAMES	data	pure		82	1	helpers		5	LANGS SETTINGS sendFeedback chooseLanguage	
+LANGS	data	pure		83	1	helpers	LANG_NAMES	6	LANG LANG_AUTO deviceLang backupValue	ui/test-manual200.js
+langOf	function	pure		88	14	helpers		2	pickLang oldDeviceLang	
+pickLang	function	pure		103	4	helpers	langOf	2	LANG deviceLang	
+oldDeviceLang	function	pure		109	5	helpers	langOf	1	LANG	ui/test-lang122.js
+JA	data	text		130	1	helpers	LANG	27	I18N tr DEFAULTS KEY_NAMES	
+trf	function	text		158	1	helpers	tr	130	formatProblem proGate cadOk bindPinch	
+LANG_TITLE	data	text		161	1	helpers	LANG tr	3	MENU SETTINGS chooseLanguage	
+own	function	pure		168	1	helpers		12	textFactor applyTextSize localeFormat applyNumFmt	refcheck/app-shown.js refcheck/cases.py refcheck/refcheck.py refcheck/reviewed.py ui/lib-cadfiles.js ui/lib-it3.js ui/test-ar200.js ui/test-bits200.js ui/test-cadfix200.js ui/test-cadm200.js ui/test-code200.js ui/test-graph200.js ui/test-histshade.js ui/test-histtop.js ui/test-input200.js ui/test-itlast200.js ui/test-itmath200.js ui/test-lang122.js ui/test-link200.js ui/test-logic200.js ui/test-manual200.js ui/test-pdatm200.js ui/test-prec200.js ui/test-rpn200.js
+MANUAL_URL	data	pure		211	1	helpers		2	manualUrl manualPdf	
+MANUAL_LANGS	data	pure		212	1	helpers		1	manualLang	
+manualLang	function	text		213	1	helpers	LANG MANUAL_LANGS	4	manualUrl manualPdf loadManual renderManual	
+manualUrl	function	text		214	1	helpers	MANUAL_URL manualLang	1	renderManual	
+manualPdf	function	text		215	1	helpers	MANUAL_URL manualLang	1	renderManual	
+HELP	data	pure		286	16	helpers		2	MANUAL_IDS panel	ui/test-manual200.js
+PRO_HELP	data	pure		302	9	helpers		3	MANUAL_IDS proPrompt fillPro	
+FORM_HELP	data	pure		311	1	helpers		2	MANUAL_IDS formMenu	
+MANUAL_IDS	data	pure		313	6	helpers	FORM_HELP HELP PRO_HELP	0		
+DEFAULTS	data	text		328	12	settings	JA	7	S saveSettings engineOpts curPrecision	refcheck/refcheck.py ui/test-ar200.js
+TEXT_SCALE	data	pure		343	1	settings		4	textFactor applyTextSize setTextFactor openSettings	
+TEXT_MIN	data	pure		358	1	settings		2	clampText openSettings	
+WRAP_MIN	data	pure		369	1	settings		2	wrapChars openSettings	
+WRAP_MAX	data	pure		369	1	settings		2	wrapChars openSettings	
+WRAP_DEF	data	pure		369	1	settings		2	wrapChars openSettings	
+NUMFMT_SAMPLE	data	pure		462	1	number format		1	SETTINGS	
+NUMFMTS	data	pure		463	1	number format		3	localeFormat NF applyNumFmt	
+mapSeps	function	pure		491	13	number format		4	toInternal toDisplay mathSource histFromComma	
+isDigit	function	pure		504	1	number format		6	toInternal toDisplay mathSource topParts	
+GROUP_DOTS	data	pure		509	1	number format		1	ungroupDots	
+MAX_PRECISION	data	pure		595	1	Pro		6	maxPrecision digits recalcWithDigits NUMBER_RANGE	
+FREE_MAX_PRECISION	data	pure		595	1	Pro		3	maxPrecision recalcWithDigits precisionSheet	
+TRY3D_LINE	function	text		699	1	Pro	tr	2	proPrompt fillPro	
+DAY_MS	data	pure		780	1	Pro		3	reviewWhy askReview fillPro	
+TO_ONE	data	pure		850	1	Pro		1	optsFor	
+DEC_ONLY	data	pure		854	1	Pro		1	decimalsOnly	
+addNotes	function	pure		863	4	Pro		4	previewFor runPreview commit recalcLine	
+MIN_TIME_LIMIT	data	pure		891	1	Pro		2	timeLimit NUMBER_RANGE	
+MAX_TIME_LIMIT	data	pure		891	1	Pro		2	timeLimit NUMBER_RANGE	
+DEFAULT_TIME_LIMIT	data	pure		891	1	Pro		2	timeLimit NUMBER_RANGE	
+ANGLE_LABEL	data	pure		895	1	Pro		1	updateChips	
+APPROX_LABEL	data	text		896	1	Pro	tr	1	updateChips	
+BASE_LABEL	data	text		897	1	Pro	tr	2	progPaint updateChips	
+BASE_NAME	data	text		898	4	Pro	tr	2	progPaint startHistEdit	
+MAX_RESULT	data	pure		911	1	history		8	previewFor runPreview commit refineRefs	
+TAIL_RESULT	data	pure		911	1	history		4	previewFor runPreview commit recalcLine	
+HISTORY_BUDGET	data	pure		911	1	history		1	fitHistory	
+SHORT_RESULT	data	pure		911	1	history		4	fitHistory rpnClean rpnItem rpnShown	ui/test-rpn200.js
+MAX_INPUT	data	pure		911	1	history		5	setInput recalcLine importParse backupValue	
+trimHistory	function	pure		969	6	history		13	saveHistoryNow commit undoPasteToHistory historyMenu	
+clip	function	pure		981	1	history		33	formatProblem rpnShown definitionMade announce	ui/test-histshade.js ui/test-manual200.js
+TWO_COLS	data	pure		1078	1	elements		1	autoFold	
+LONG_PINCH	data	pure		1152	1	elements		1	freezeLong	
+thawLong	function	pure		1162	1	elements		1	bindPinch	
+FRACTION	data	pure		1205	1	elements		2	PAGES TOOLBAR_NAT	
+PAGE_TABS	data	text		1259	6	elements	tr	5	buildKeypad renderPage updateToolbar action	
+VAR_LETTERS	data	pure		1269	1	elements		3	openVarPop openForm buildEquations	
+PLAIN_VARS	data	pure		1270	1	elements		1	varText	
+varText	function	pure		1271	1	elements	PLAIN_VARS	3	openVarPop formUnknown solveExpr	
+KEY_CARD	data	pure		1284	1	elements		2	makeKey cardKeys	
+DUAL_PAD	data	pure		1451	1	elements		1	applyDualKeys	
+PROG_PREFIX	data	pure		1590	1	elements		1	progType	
+progInt	function	pure		1606	5	elements		1	progPaint	
+rpnClean	function	pure		1649	9	elements	SHORT_RESULT	1	rpnUndo	
+rpnItem	function	pure		1659	8	elements	SHORT_RESULT insertText	2	rpnFill rpnWork	
+RPN_BIN	data	pure		1688	1	elements		1	rpnKey	
+RPN_POST	data	pure		1689	1	elements		1	rpnKey	
+OPERAND_END	data	pure		1984	1	elements		1	naturalKey	
+normalizeJa	function	pure		2294	7	elements		4	normalizeExpr normalizeField makeFormBox ungroupPasted	
+withoutOpenTo	function	pure		2368	1	elements		6	progPaint previewFor runPreview commit	
+revealIn	function	pure		2442	5	elements		2	updateMathView revealAt	
+SUP_TO_DIGIT	data	pure		2676	1	elements		1	unitsTeX	
+UNIT_SIGNS	data	pure		2677	1	elements		1	unitsTeX	
+unitsTeX	function	pure		2678	20	elements	SUP_TO_DIGIT UNIT_SIGNS	1	latexOf	
+splitMatrices	function	pure		2721	40	elements		2	latexOf showResult	
+SUP_DIGITS	data	pure		2773	1	elements		1	supText	
+supText	function	pure		2774	1	elements	SUP_DIGITS	2	numberNodes prettyExpr	
+topApprox	function	pure		2776	13	elements		1	resultLines	
+resultLines	function	pure		2790	7	elements	topApprox	4	latexOf showResult keptCut answerPng	
+hasUnits	function	pure		2798	1	elements		2	latexOf mathResult	
+RES_NUM_RE	data	pure		2800	1	elements		1	plainInto	
+MATH_WORDS	data	pure		2943	1	elements		2	latexOf mathResult	
+mathResult	function	pure		2946	5	elements	MATH_WORDS hasUnits	2	latexOf resultLine	
+MISPLACED	data	pure		3080	1	elements		2	isMisplaced ignoredNote	
+isMisplaced	function	pure		3081	1	elements	MISPLACED	6	ignoredNote showPreviewIn commit keepLine	
+endsOpen	function	pure		3089	1	elements		1	showPreviewIn	
+SAY_MAX	data	pure		3108	1	elements		1	sayable	
+sayable	function	pure		3109	1	elements	SAY_MAX	3	POLE UNDEFINED undoneMessage	
+POLE	function	text		3110	1	elements	sayable tr trf	1	undoneMessage	
+UNDEFINED	function	text		3111	1	elements	sayable tr trf	1	undoneMessage	
+TOO_LARGE	function	text		3124	1	elements	tr	2	undoneMessage engineForm	
+topArgs	function	pure		3176	10	elements		3	undoneMessage engineForm fixIntegral	
+engineForm	function	text		3190	56	elements	TOO_LARGE topArgs tr trf usesName	1	expandLineRefs	refcheck/cases.py
+QUANTITY	function	text		3284	15	elements	tr	1	quantityName	
+quantityName	function	text		3299	1	elements	QUANTITY own	2	showUnitLine openPhysicsTool	
+dimText	function	text		3301	12	elements	tr	2	mismatchNote openPhysicsTool	
+mismatchNote	function	text		3313	4	elements	dimText trf	2	withNotes openPhysicsTool	
+squashExpr	function	pure		3363	1	elements		2	sameAsNotation sameAsTyped	
+inchHint	function	pure		3398	7	elements		1	inchNote	
+cutMessage	function	pure		3417	6	elements		3	showPreviewIn commit recalcLine	
+KEPT_MAX	data	pure		3612	1	elements		1	keepLine	
+keptGoesOn	function	pure		3620	1	elements		1	insert	
+KEPT_HIST	data	pure		3728	1	elements		1	keptCut	
+saveArgs	function	pure		3808	16	elements		1	definitionMade	
+textWidth	function	pure		4015	1	elements		1	formChanged	
+scanBox	function	pure		4026	11	elements		4	boxText formProblems geoValue geoSizeProblem	
+isName	function	pure		4043	1	elements		1	formProblems	
+asUnknown	function	pure		4046	5	elements		2	formValue eqSide	
+countEq	function	pure		4086	1	elements		3	formProblems solveExpr formPaste	
+MAT_MAX	data	pure		4307	1	elements		6	openForm parseMatrix matrixLayout formMenu	
+MAT_OPS	data	text		4308	2	elements	tr	1	matrixLayout	
+MAT_HINT	data	text		4310	6	elements	tr	2	openForm buildMatrixGrid	
+squareOps	data	pure		4316	1	elements		1	matrixProblem	
+parseMatrix	function	pure		4318	24	elements	MAT_MAX outerParens	13	openForm parseBlock formFromExpr resultNumbers	
+EQ_MAX	data	pure		4470	1	elements		4	openForm equationsLayout formPaste formFromExpr	
+NUM_RE	data	pure		4877	1	elements		2	parseBlock markFaultyBox	
+splitTop	function	pure		5096	11	elements		3	formFromExpr matrixRows graphRoute	
+hasX	function	pure		5164	1	elements		2	formGraphable formGraph	
+hasVar	function	pure		5165	1	elements		8	formGraph plotSystem graphRoute graphOf	
+r6	function	pure		5166	1	elements	engineNum	7	around drawShape2d revWashers revShells	ui/test-cadrev200.js ui/test-num200.js ui/test-steps122.js ui/test-sys200.js
+around	function	pure		5200	1	elements	r6	3	formGraph plotSystem graphOf	ui/test-ar200.js ui/test-cad3d200.js ui/test-cadfix200.js ui/test-cadm200.js ui/test-cadstep200.js ui/test-pdatm200.js ui/test-rxall200.js
+pairText	function	pure		5201	1	elements	short	2	formGraph plotSystem	
+matrixRows	function	pure		5324	15	elements	parseMatrix splitTop	1	graphRoute	
+graphLabel	function	text		5395	2	elements	tr	1	historyMenu	
+firstPart	function	pure		5438	5	elements		1	legacyInsertText	
+LINE_REF	data	pure		5447	1	elements		8	latexOf lineRefs expandLineRefs clearAllHistory	
+lineRefs	function	pure		5448	1	elements	LINE_REF	11	commit refineRefs historyItem recalcLine	
+insertText	function	pure		5485	6	elements	legacyInsertText wrapValue	19	rpnItem latexOf expandHistRefs refineRefs	ui/test-natdef122.js
+wrapValue	function	pure		5491	12	elements		5	rpnArg FORMS insertText legacyInsertText	
+legacyInsertText	function	pure		5504	17	elements	firstPart wrapValue	2	insertText memOp	
+APPROX_DEC	data	pure		5524	1	elements		3	approxDecimal applyUnc bigDecimal	ui/test-rpn200.js
+approxDecimal	function	pure		5526	4	elements	APPROX_DEC	3	rpnArg refApprox refineRefs	
+halfUlp	function	pure		5531	5	elements		3	applyUnc roundSig refApprox	
+applyUnc	function	pure		5538	9	elements	APPROX_DEC halfUlp	6	previewFor runPreview commit refineRefs	
+PM_NUM	data	pure		5549	1	elements		1	settlePM	
+settlePM	function	pure		5550	24	elements	PM_NUM	1	settleUnc	ui/test-rpn200.js
+decParts	function	pure		5593	6	elements		2	roundSig decAgree	
+roundSig	function	pure		5602	12	elements	decParts halfUlp	1	refApprox	
+decAgree	function	pure		5615	7	elements	decParts	1	refineRefs	
+bigDecimal	function	pure		5630	5	elements	APPROX_DEC	1	refApprox	
+NO_AGAIN	data	pure		5646	1	elements		1	refineRefs	
+TAP_OPS	data	pure		5678	1	elements		2	endsWithValue startsWithValue	
+startsWithValue	function	pure		5692	6	elements	TAP_OPS	1	insertResult	
+TAP_COLORS	data	pure		5736	1	elements		1	addTapMark	
+HIST_CHUNK	data	pure		5769	1	elements		2	renderHistory drawOlder	
+prettyExpr	function	pure		5833	12	elements	supText	10	typedCall undoneMessage historyItem openWhole	
+oneItems	function	pure		5946	1	elements		2	oneLinesOff oneLines	
+oneLinesOff	function	pure		5947	1	elements	oneItems	1	fitMatrices	
+oneLineMay	function	pure		5948	11	elements		1	oneLines	
+edgeFade	function	pure		5975	6	elements		6	revealX updateMathView keptFit releaseKept	
+FADE_SEL0	data	pure		5981	1	elements		2	FADE_SEL1 fadeSel	
+FADE_SEL1	data	pure		5984	1	elements	FADE_SEL0	1	fadeSel	
+LINE_FS_MIN	data	pure		6085	1	elements		1	lineSizeSheet	
+functionOfX	function	pure		6218	8	elements	insertText outerParens	5	historyMenu nextSteps runStepOnly openWhole	
+outerParens	function	pure		6227	9	elements		6	parseMatrix formFromExpr graphRoute functionOfX	
+POLY_X	data	pure		6244	1	next steps and details (1.15.0)		2	nextSteps detailRows	
+UNIT_RES	data	pure		6245	1	next steps and details (1.15.0)		3	nextSteps detailRows unitRows	
+MONEY_SYM	data	pure		6304	1	next steps and details (1.15.0)		1	moneyOf	
+VT_MAX	data	pure		6377	1	next steps and details (1.15.0)		2	vtXs openValueTable	
+vtDec	function	pure		6378	6	next steps and details (1.15.0)		1	vtXs	
+vtScale	function	pure		6384	1	next steps and details (1.15.0)		1	vtXs	
+vtText	function	pure		6385	6	next steps and details (1.15.0)		1	vtXs	
+UNIT_FAMILIES	data	pure		6544	4	next steps and details (1.15.0)		1	unitRows	
+detailRows	function	text		6548	35	next steps and details (1.15.0)	POLY_X UNIT_RES outerParens plainNumber tr	2	openWhole openDetails	
+STEPX	data	pure		6913	1	next steps and details (1.15.0)		1	STEPS	
+stepSplit	function	pure		8008	12	next steps and details (1.15.0)		1	stepRaw	
+stepRaw	function	pure		8020	22	next steps and details (1.15.0)	stepSplit	1	stepJob	
+stepFits	function	pure		8043	2	next steps and details (1.15.0)		1	stepJob	
+factoredAnswer	function	pure		8046	1	next steps and details (1.15.0)		1	stepJob	
+stepNum	function	pure		8068	12	next steps and details (1.15.0)		1	stepValues	
+STEP_PTS	data	pure		8090	1	next steps and details (1.15.0)		2	stepCheck stepCheck2	
+ANGLE_FN	data	pure		8367	1	a line of the history edited in place (1.15.0)		1	angleNote	
+ANGLE_NAME	function	text		8368	1	a line of the history edited in place (1.15.0)	tr	1	angleNote	
+defName	function	pure		8602	1	a line of the history edited in place (1.15.0)		5	undoPasteToHistory editDependents engineAsHistory applyHistEdit	
+escRe	function	pure		8603	1	a line of the history edited in place (1.15.0)		1	usesName	
+usesName	function	pure		8604	1	a line of the history edited in place (1.15.0)	escRe	4	undoneMessage engineForm editDependents applyHistEdit	
+ansUses	function	pure		8605	1	a line of the history edited in place (1.15.0)		2	editDependents applyHistEdit	
+ENTRY_KEYS	data	pure		8619	1	a line of the history edited in place (1.15.0)		2	snapEntry putEntry	
+snapEntry	function	pure		8620	1	a line of the history edited in place (1.15.0)	ENTRY_KEYS	1	applyHistEdit	
+MOVED	function	text		8875	6	a line of the history edited in place (1.15.0)	tr	1	buildDrawer	
+STARTERS	function	text		9157	11	examples	LANG tr	1	renderHistory	
+EXAMPLES	data	text		9175	95	examples	tr	1	openExamples	
+TIPS	data	text		9270	46	examples	tr	1	openExamples	
+CURRENCY_TITLES	data	pure		9376	2	catalogs		1	addRegionCurrency	
+CATALOG_TITLE	data	text		9385	1	catalogs	tr	1	openCatalog	
+JA_UNIT_TEXT	data	pure		9387	12	catalogs		1	loadCatalog	
+HIDDEN_ITEMS	data	pure		9400	1	catalogs		1	loadCatalog	
+CATEGORY_JA	data	pure		9401	16	catalogs		2	loadCatalog catName	
+JA_NAMES	data	pure		9423	51	catalogs		1	loadCatalog	
+FUNC_JA	data	pure		9491	48	catalogs		2	loadCatalog notePasteRead	
+VAR_JA	data	pure		9539	16	catalogs		1	loadCatalog	
+functionTemplate	function	pure		9661	11	catalogs		1	catalogRow	
+JP_UNIT_CATEGORY	data	pure		9706	1	catalogs		1	buildSugData	
+NUMBER_FORMS	data	text		9708	4	catalogs	tr	2	conversionChips nameChips	
+unitText	function	pure		9714	5	catalogs		1	buildSugData	
+unitNote	function	text		9796	1	catalogs	JA	2	conversionChips nameChips	
+ARG_WORDS	function	text		9888	40	catalogs	tr	1	updateArgHint	
+ARG_FUNCS	function	text		9928	62	catalogs	tr	2	isFunctionName updateArgHint	
+ARG_ALIAS	data	pure		9990	1	catalogs		2	isFunctionName updateArgHint	
+COLORS	data	pure		10062	1	plot		8	setItems compute draw thumbCurve	
+KIND_IDS	data	pure		10075	1	plot		1	openPlot	
+kindName	function	text		10076	1	plot	LANG tr	1	openPlot	
+topEquals	function	pure		10091	9	plot		1	lineItems	
+POLAR_VAR	data	pure		10100	1	plot		1	lineItems	
+marchCells	function	pure		10185	48	plot		2	computeImplicit thumbCurve	
+gridAxis	function	pure		10233	1	plot		1	thumbCurve	
+SL_KEY2D	data	pure		10327	1	sliders (1.15.0)		3	setItems openPlot drawLesson2d	
+SL_KEY3D	data	pure		10327	1	sliders (1.15.0)		2	build3d compute3d	
+SL_MAX	data	pure		10327	1	sliders (1.15.0)		1	sliderLetters	
+SL_TOKEN	data	pure		10329	1	sliders (1.15.0)		2	sliderLetters withSliders	
+withSliders	function	pure		10346	4	sliders (1.15.0)	SL_TOKEN	2	setItems compute3d	
+SL_DEF	data	pure		10351	1	sliders (1.15.0)		2	sliderOf sliderBox	
+sliderNum	function	pure		10368	5	sliders (1.15.0)		3	sliderValues sliderShown sliderBox	
+closedCurve	function	pure		10585	6	sliders (1.15.0)	curvesBoxOf	2	curveToolsChanged curveSolidShape	
+selfCrossings	function	pure		10597	35	sliders (1.15.0)	curvesBoxOf	1	curveSolidShape	
+crossesItself	function	pure		10632	38	sliders (1.15.0)	curvesBoxOf	1	curveValue	
+overlapShare	function	pure		10673	36	sliders (1.15.0)	curvesBoxOf	1	curveSolidShape	
+curvesBoxOf	function	pure		10709	1	sliders (1.15.0)		4	closedCurve selfCrossings crossesItself overlapShare	
+niceStep	function	pure		11208	6	sliders (1.15.0)		3	draw legend3d draw3d	
+engineNum	function	pure		11215	3	sliders (1.15.0)		28	r6 sampleCurve computeImplicit sliderValues	
+gridValues	function	pure		11228	8	sliders (1.15.0)		2	draw draw3d	
+viewOk	function	pure		11237	4	sliders (1.15.0)		2	zoom setupPlotGestures	
+GRIP_Y	data	pure		11351	1	sliders (1.15.0)		1	drawAreaEdges	
+MEAS_X	data	pure		11627	1	calculus in the 2D graph		1	measTap3d	
+MEAS_Y	data	pure		11627	1	calculus in the 2D graph		1	measTap3d	
+measRound	function	pure		11628	1	calculus in the 2D graph		2	measTap measTap3d	
+subXY	function	pure		11766	6	integrals for lengths, areas, volumes and surfaces (exact or numeric)	absBars	27	tsIntegral gkParts tsAnnulus roundIntegrand	
+absBars	function	pure		11775	10	integrals for lengths, areas, volumes and surfaces (exact or numeric)		2	subXY recipSqrt	
+recipSqrt	function	pure		11786	10	integrals for lengths, areas, volumes and surfaces (exact or numeric)	absBars	5	curveLength revArc computeSurface computeEnclosed	
+EXACT_CACHE_MAX	data	pure		11806	1	integrals for lengths, areas, volumes and surfaces (exact or numeric)		1	exactIntegral	
+tsResult	function	pure		11866	7	integrals for lengths, areas, volumes and surfaces (exact or numeric)	trustedDigits	1	tsIntegral	
+trustedDigits	function	pure		11873	1	integrals for lengths, areas, volumes and surfaces (exact or numeric)		6	tsResult gkParts tsAnnulus encNumeric	
+GK_X	data	pure		11875	2	integrals for lengths, areas, volumes and surfaces (exact or numeric)		1	gkParts	
+GK_W	data	pure		11877	2	integrals for lengths, areas, volumes and surfaces (exact or numeric)		1	gkParts	
+fmtV	function	pure		11959	1	integrals for lengths, areas, volumes and surfaces (exact or numeric)		6	bestValue sumValues revPappus computeCurveSolid	
+bestValue	function	pure		11961	4	integrals for lengths, areas, volumes and surfaces (exact or numeric)	fmtV	8	curveLength computeLength revIntegral revConst	
+shownValue	function	pure		11979	1	integrals for lengths, areas, volumes and surfaces (exact or numeric)		5	computeLength computeVolume computeSurface computeEnclosed	
+simpleIn	function	pure		12008	22	only where the functions have real values (1.9.3)		1	realEdge	
+intersectParts	function	pure		12089	8	only where the functions have real values (1.9.3)		2	realParts findRealRegion	
+partsText	function	text		12121	1	only where the functions have real values (1.9.3)	tr	1	realNote	
+realNote	function	text		12122	2	only where the functions have real values (1.9.3)	partsText trf	3	computeLength computeAreaOnly computeRevolution	
+noRealText	function	text		12124	1	only where the functions have real values (1.9.3)	tr	7	computeLength computeAreaOnly revShells computeSections	
+infiniteText	function	text		12125	1	only where the functions have real values (1.9.3)	tr	1	computeLength	
+PARAM_NAMES	data	text		12390	1	area (2D graph)	tr	1	buildShapes	
+SHAPES2D	data	text		12391	1	area (2D graph)	tr	1	buildShapes2d	
+niceNumber	function	pure		12578	14	area (2D graph)		6	markFeatures curveLength findCrossings revCuts	
+short	function	pure		12592	1	area (2D graph)		5	pairText formGraph applyPending markFeatures	ui/test-cad3d200.js ui/test-diafit200.js ui/test-histshade.js ui/test-steps200.js
+numberPart	function	pure		12594	4	area (2D graph)		13	vtValue openValueTable numValue shortValue	
+splitRoots	function	pure		12599	8	area (2D graph)	parseMatrix	2	findCrossings revSolve	
+numberPartVec	function	pure		12725	1	area (2D graph)		3	sumVector rangeNums computeAreaOnly	
+seriesY	function	pure		12728	11	area (2D graph)		4	applyPending markFeatures findCrossings drawArea	
+fmtK	function	pure		12828	5	area (2D graph)		2	setupPlotGestures drawRevAxis	
+REV_AXES	data	text		12875	1	solids of revolution (2D graph, 1.11.0)	tr	2	revUndoable buildRevolution	
+revParen	function	pure		12877	1	solids of revolution (2D graph, 1.11.0)		5	revMinus revShells revPappus curveSolidExprs	
+revMinus	function	pure		12878	1	solids of revolution (2D graph, 1.11.0)	revParen	1	revWashers	
+revPretty	function	pure		12880	1	solids of revolution (2D graph, 1.11.0)		5	revWashers revShells computeSections customRegion	
+revPieces	function	pure		12948	5	solids of revolution (2D graph, 1.11.0)		2	revWashers revShells	
+pieceCuts	function	pure		13045	1	solids of revolution (2D graph, 1.11.0)		1	revWashers	
+SEC_SHAPES	data	text		13201	9	solids of revolution (2D graph, 1.11.0)	tr	2	computeSections buildRevolution	
+curveSolidExprs	function	pure		13522	6	solids of revolution (2D graph, 1.11.0)	revParen	1	computeCurveSolid	
+curveSolidShape	function	text		13544	204	solids of revolution (2D graph, 1.11.0)	closedCurve overlapShare selfCrossings tr	1	computeCurveSolid	
+noSurfText	function	text		13951	1	solids of revolution (2D graph, 1.11.0)	tr	1	computeCurveSolid	
+halfAnglePieces	function	pure		13978	18	solids of revolution (2D graph, 1.11.0)		1	computeCurveSolid	
+VOL_N	data	pure		14318	1	volume (3D graph)		1	simpsonRect	
+signChanges	function	pure		14706	9	volume (3D graph)		2	regionIntegral encFits	
+polar	function	pure		14715	1	volume (3D graph)	subXY	3	regionExpr encExpr pieceExpr	
+regionDigits	function	pure		14737	1	volume (3D graph)		2	regionIntegral computeSurface	
+VOLUME_EXACT_MS	data	pure		14742	1	volume (3D graph)		3	regionExact computeEnclosed computeCustom	
+SURFACE_EXACT_MS	data	pure		14742	1	volume (3D graph)		3	computeSurface computeEnclosed computeCustom	
+ENC_N	data	pure		14889	1	volume (3D graph)		1	encGrid	
+encD	function	pure		14892	1	volume (3D graph)		1	encRegion	
+encParts	function	pure		14900	22	volume (3D graph)		2	encRegion cusGridIntegral	
+encEdge	function	pure		14924	14	volume (3D graph)		1	encRound	
+nearSimples	function	pure		14939	12	volume (3D graph)		3	nearSimple encRound encRect	
+nearSimple	function	pure		14951	1	volume (3D graph)	nearSimples	1	encRound	
+shiftSq	function	pure		14953	1	volume (3D graph)		2	encText customRegion	
+encSum	function	pure		15033	28	volume (3D graph)		1	encNumeric	
+encNumeric	function	pure		15063	6	volume (3D graph)	encSum trustedDigits	2	encIntegral cusGridIntegral	
+encText	function	text		15070	12	volume (3D graph)	shiftSq tr trf	1	computeEnclosed	
+CUS_KINDS	data	text		15239	5	regions given by formulas (3D graph, 1.11.0)	tr	1	buildVolume3d	
+AND_WORD	function	text		15246	1	regions given by formulas (3D graph, 1.11.0)	LANG	4	buildVolume3d CUS_DEF CUS_ROWS customRegion	
+CUS_DEF	function	text		15247	2	regions given by formulas (3D graph, 1.11.0)	AND_WORD	1	buildVolume3d	
+CUS_ROWS	data	text		15250	9	regions given by formulas (3D graph, 1.11.0)	AND_WORD tr	1	buildVolume3d	
+cusP	function	pure		15278	1	regions given by formulas (3D graph, 1.11.0)		3	customRegion pieceExpr pieceGrid	
+TS2_N	data	pure		15450	1	regions given by formulas (3D graph, 1.11.0)		1	tsGrid	
+TS_T	function	pure		15468	1	regions given by formulas (3D graph, 1.11.0)		1	pieceGrid	
+TS_W	function	pure		15468	1	regions given by formulas (3D graph, 1.11.0)		1	pieceGrid	
+pieceText	function	text		15492	7	regions given by formulas (3D graph, 1.11.0)	clip revPretty tr	1	computeCustom	
+cusBest	function	pure		15500	4	regions given by formulas (3D graph, 1.11.0)	fmtV	2	cusIntegral computeCustom	
+encFits	function	pure		15645	1	regions given by formulas (3D graph, 1.11.0)	signChanges	1	volumeSurfacesChanged	
+hyp	data	pure		15690	1	samples for the graphs		1	SAMPLES3D	
+SAMPLES2D	data	text		15691	29	samples for the graphs	tr	1	openPlot	
+SAMPLES3D	data	text		15720	20	samples for the graphs	hyp tr	1	build3d	
+THUMB_W	data	pure		15743	1	samples for the graphs		4	thumbContext thumbCurve thumb2d thumb3d	
+THUMB_H	data	pure		15743	1	samples for the graphs		4	thumbContext thumbCurve thumb2d thumb3d	
+lessonDot	function	pure		15920	6	samples for the graphs		1	LESSONS2D	
+fact	function	pure		15926	1	samples for the graphs		1	LESSONS2D	ui/test-algo200.js ui/test-trace200.js
+ZS	data	pure		16040	1	3D plot		2	thumb3d draw3d	
+VIEW3D	data	pure		16041	1	3D plot		5	thumb3d VIEWS3D resetView3d Q3	
+rotAzEl	data	pure		16044	1	3D plot		4	VIEWS3D resetView3d Q3 draw3d	phase2/rotation.cjs refactor/math3d.cjs
+rotMul	data	pure		16044	1	3D plot		2	setup3dGestures gif3d	phase2/rotation.cjs refactor/math3d.cjs
+rotAxis	data	pure		16044	1	3D plot		1	setup3dGestures	phase2/rotation.cjs refactor/math3d.cjs
+rotFix	data	pure		16044	1	3D plot		1	setup3dGestures	refactor/math3d.cjs
+flipZ	data	pure		16044	1	3D plot		1	setView3d	refactor/math3d.cjs
+rotQuat	data	pure		16044	1	3D plot		1	setView3d	refactor/math3d.cjs
+quatRot	data	pure		16044	1	3D plot		1	setView3d	refactor/math3d.cjs
+quatSlerp	data	pure		16044	1	3D plot		1	setView3d	refactor/math3d.cjs
+VIEWS3D	function	text		16047	6	3D plot	VIEW3D rotAzEl tr	1	toggleViewMenu3d	
+VIEW_ICON	data	pure		16081	1	3D plot		1	build3d	
+VIRIDIS	data	pure		16100	1	3D plot		1	viridis	
+viridis	function	pure		16101	5	3D plot	VIRIDIS	4	thumb3d volumeColor gl3dGroups draw3d	
+hexRgb	function	pure		16106	1	3D plot		3	thumb3d compute3d cssRgb	
+zRange3d	function	pure		16276	11	3D plot		1	compute3d	
+levelStep	function	pure		16498	1	3D plot		4	build3d syncLevelRow setLevel3d openShapes	
+DIG_KINDS	function	text		16593	1	3D plot	tr	3	digits digitsGroupRows digitsPrecision	
+DIG_MAX	data	pure		16594	1	3D plot		4	digEngineMax digSpecPic digitsGroupRows digitsNow	
+DIG_DEF	function	pure		16595	1	3D plot		3	digits digitsClearAll digitsSheet	
+geoKind	function	text		16660	1	3D plot	tr	1	openShapes	
+joinedSolid	function	pure		16981	25	3D plot		1	compute3d	
+mirroredPairs	function	pure		17010	18	3D plot		1	compute3d	
+meetMirrored	function	pure		17031	11	3D plot		1	compute3d	
+withPairs	function	pure		17043	10	3D plot		1	compute3d	
+solidColors	function	pure		17056	5	3D plot		1	compute3d	
+batchOf	function	pure		17129	1	3D plot	subXY	3	refineClips refineRims refineMirrored	
+rimJobs	function	pure		17132	12	3D plot		3	specRims guessRims refineRims	
+specRims	function	pure		17161	73	3D plot	rimJobs	1	compute3d	
+guessRims	function	pure		17239	25	3D plot	rimJobs	1	compute3d	
+VOL_FADE	data	pure		17395	1	3D plot		2	surfacePaint draw3d	
+cssRgb	function	pure		17397	1	3D plot	hexRgb	2	modelColors draw3d	
+mixRgb	function	pure		17398	1	3D plot		1	modelColors	
+hslRgb	function	pure		17399	4	3D plot		2	volumeColor liquidPaint	
+CV	data	pure		17455	1	3D plot		8	CT triBuf lampMap floorLayer	ui/test-cad3d200.js ui/test-conv200.js ui/test-mgd200.js ui/test-ml200.js
+CT	data	pure		17455	1	3D plot	CV	3	triBuf floorLayer surfacePaint	
+triBuf	function	pure		17459	12	3D plot	CT CV	2	thumb3d draw3d	
+LAMP	data	pure		17473	1	3D plot		6	lampMap lampLit lampInBox surfacePaint	
+lampMap	function	pure		17483	50	3D plot	CV LAMP rasterTri	2	surfacePaint draw3d	
+lampLit	function	pure		17540	28	3D plot	LAMP	2	surfacePaint draw3d	
+boxBlur	function	pure		17570	16	3D plot		1	floorLayer	
+lampInBox	function	pure		17625	4	3D plot	LAMP	2	floorShadow draw3d	
+smoothStep	function	pure		17687	1	3D plot		2	floorShadow draw3d	
+MATS	data	pure		17886	16	3D plot		1	matLook	
+matLook	function	pure		17905	9	3D plot	MATS	2	openShapes openProfileTool	
+GLASS	data	pure		17916	1	3D plot		1	gl3dGroups	
+OPAQUE_TANK	data	pure		17917	1	3D plot		1	gl3dGroups	
+LIQUID_KEYS	data	pure		17918	1	3D plot		1	openShapes	
+GL3D_NG	data	pure		17978	1	3D plot		2	gl3dGroups gl3dPaint	
+GL3D_VS	data	pure		17979	12	3D plot		1	gl3dInit	
+GL3D_SVS	data	pure		17991	7	3D plot		1	gl3dInit	
+GL3D_SFS	data	pure		17998	2	3D plot		1	gl3dInit	
+GL3D_FS	data	pure		18000	71	3D plot		1	gl3dInit	
+GL3D_QVS	data	pure		18071	2	3D plot		1	gl3dInit	
+GL3D_QFS	data	pure		18073	2	3D plot		1	gl3dInit	
+GLV	data	pure		18136	1	3D plot		2	gl3dInit gl3dPaint	
+parabolaSlope	function	pure		18278	9	3D plot		2	gridNormals rimModel	
+gridNormals	function	pure		18291	41	3D plot	parabolaSlope	1	draw3d	
+rimModel	function	pure		18348	101	3D plot	parabolaSlope	1	draw3d	
+liquidMesh	function	pure		18469	161	3D plot		1	draw3d	
+rasterTri	function	pure		18634	34	3D plot		4	lampMap floorLayer surfacePaint liquidPaint	
+MV	data	pure		18960	1	3D plot		8	curveSolidModel revolve scaleMesh extrude	
+newMesh	function	pure		18961	1	3D plot		6	curveSolidModel profileModel shapeModel tankModel	
+pp	function	pure		18963	1	3D plot		7	curveSolidModel lineSeg curveSeg arcSeg	ui/test-itmath200.js
+lineSeg	function	pure		18966	5	3D plot	pp	3	shapeModel tankModel standingLiquid	
+curveSeg	function	pure		18973	8	3D plot	pp	1	tankModel	
+arcSeg	function	pure		18983	5	3D plot	pp	2	shapeModel tankModel	
+earClip	function	pure		18990	32	3D plot		1	profileOutline	
+revolve	function	pure		19028	39	3D plot	MV	5	curveSolidModel profileModel shapeModel tankModel	
+profileOutline	function	pure		19068	7	3D plot	earClip	3	curveSolidModel profileModel shapeModel	
+scaleMesh	function	pure		19076	5	3D plot	MV	1	shapeModel	
+extrude	function	pure		19083	30	3D plot	MV	1	shapeModel	
+rgbCss	function	pure		19113	1	3D plot		1	compute3d	
+headPts	function	pure		19122	5	3D plot		1	tankModel	
+PF_MAX_PTS	data	pure		19137	1	3D plot		1	profileModel	
+PF_CORNER	data	pure		19137	1	3D plot		2	curveSolidModel profileModel	
+pfSimplify	function	pure		19139	14	3D plot		2	curveSolidModel profileModel	
+standingLiquid	function	pure		19413	26	3D plot	lineSeg newMesh pp revolve	1	tankModel	
+lyingLiquid	function	pure		19442	50	3D plot	MV newMesh pp	1	tankModel	
+meshToTris	function	pure		19495	20	3D plot	CV MV	1	draw3d	
+glassPaint	function	pure		19520	58	3D plot	LAMP MV seamPath	2	modelOverlay draw3d	
+seamPath	function	pure		19579	9	3D plot		1	glassPaint	
+modelData	function	pure		19843	4	3D plot		1	compute3d	
+GEO_TRI	data	pure		20807	1	shapes: area, length, volume		1	GEO	
+GEO_S	data	pure		20808	1	shapes: area, length, volume		1	GEO	
+HEAD_TYPES	function	text		20914	1	shapes: area, length, volume	tr	1	openShapes	
+HEAD_MORE	function	text		20915	1	shapes: area, length, volume	tr	1	openShapes	
+headGeo	function	pure		20917	8	shapes: area, length, volume		5	tankModel headTankV headTankTop headRow	
+circleSeg	function	pure		20929	1	shapes: area, length, volume		2	headLying headTankV	
+headTank	function	pure		20950	1	shapes: area, length, volume		5	tankModel headTankV headTankTop headRow	
+headTankTop	function	pure		20964	1	shapes: area, length, volume	headGeo headTank	2	headRow tankTop	
+tankHeadPic	function	pure		21029	19	shapes: area, length, volume		0		
+tankPic	function	pure		21052	22	shapes: area, length, volume		1	GEO	
+tankTop	function	pure		21132	1	shapes: area, length, volume	headTank headTankTop	2	tankModel openShapes	
+DENSITIES	data	text		21136	16	shapes: area, length, volume	tr	5	openShapes pfDensity openProfileTool cadApi	
+VOL_UNITS	data	pure		21153	1	shapes: area, length, volume		2	headRow openShapes	
+AREA_UNITS	data	pure		21154	1	shapes: area, length, volume		1	openShapes	
+GEO_UNITS	data	pure		21155	1	shapes: area, length, volume		1	openShapes	
+geoProblem	function	text		21190	26	shapes: area, length, volume	headGeo tr	1	openShapes	
+GEO_COMMON	data	pure		21217	1	shapes: area, length, volume		1	openShapes	
+PF_UNITS	data	pure		21738	1	solid from a profile (1.12.0, D2; QCalc Pro)		1	openProfileTool	
+PF_CM3	data	pure		21739	1	solid from a profile (1.12.0, D2; QCalc Pro)		1	openProfileTool	
+PF_ROWS200	function	pure		21746	1	solid from a profile (1.12.0, D2; QCalc Pro)		1	PF_EX	
+pfExact	function	pure		21823	2	solid from a profile (1.12.0, D2; QCalc Pro)		1	openProfileTool	
+SHARE_FREE_W	data	pure		22032	1	sharing the graphs (1.12.0, D4)		2	graphPng cardCanvas	
+GIF_W	data	pure		22032	1	sharing the graphs (1.12.0, D4)		2	sliderGif gif3d	
+GIF_FRAMES	data	pure		22032	1	sharing the graphs (1.12.0, D4)		1	gif3d	
+GIF_DELAY	data	pure		22032	1	sharing the graphs (1.12.0, D4)		1	gif3d	
+GIF_MAX	data	pure		22032	1	sharing the graphs (1.12.0, D4)		2	sliderGif gif3d	
+legendWords	function	pure		22034	1	sharing the graphs (1.12.0, D4)		4	openPlot build3d shareGraph2d shareGraph3d	
+wrapText	function	pure		22072	12	sharing the graphs (1.12.0, D4)		1	answerPng	
+gifEncode	function	pure		22203	43	sharing the graphs (1.12.0, D4)	gifLzw	2	sliderGif gif3d	
+gifLzw	function	pure		22247	18	sharing the graphs (1.12.0, D4)		1	gifEncode	
+STL_LIMIT	data	pure		22279	1	STL for 3D printers (1.12.0, D3; QCalc Pro)		1	stlBuild	
+STL_TURNS	data	pure		22279	1	STL for 3D printers (1.12.0, D3; QCalc Pro)		1	stlBuild	
+meshNew	function	pure		22283	1	STL for 3D printers (1.12.0, D3; QCalc Pro)		1	stlBuild	
+meshPt	function	pure		22284	6	STL for 3D printers (1.12.0, D3; QCalc Pro)		2	meshRevolve meshLoft	
+meshTri	function	pure		22290	1	STL for 3D printers (1.12.0, D3; QCalc Pro)		2	meshRevolve meshLoft	
+meshRevolve	function	pure		22292	10	STL for 3D printers (1.12.0, D3; QCalc Pro)	meshPt meshTri	1	stlBuild	
+meshLoft	function	pure		22304	12	STL for 3D printers (1.12.0, D3; QCalc Pro)	meshPt meshTri	1	stlBuild	
+meshDone	function	pure		22317	12	STL for 3D printers (1.12.0, D3; QCalc Pro)	meshVolume	1	stlBuild	
+meshVolume	function	pure		22329	9	STL for 3D printers (1.12.0, D3; QCalc Pro)		2	meshDone meshCheck	
+meshCheck	function	pure		22340	18	STL for 3D printers (1.12.0, D3; QCalc Pro)	meshVolume	1	stlBuild	
+stlText	function	pure		22359	12	STL for 3D printers (1.12.0, D3; QCalc Pro)		1	openStlSheet	
+polySimplify	function	pure		22372	20	STL for 3D printers (1.12.0, D3; QCalc Pro)		1	stlMeridians	
+stlAt	function	pure		22401	11	STL for 3D printers (1.12.0, D3; QCalc Pro)		2	stlMeridians stlSections	
+stlGrid	function	pure		22413	1	STL for 3D printers (1.12.0, D3; QCalc Pro)		2	stlMeridians stlSections	
+SEC_UNITS	data	pure		22610	1	volume from measured values (1.11.0)		1	openSections	
+numbersOf	function	text		23272	12	history: search, selection (1.12.0)	tr trf	2	selMore openNotesTool	
+SHEET_SUP	data	pure		23329	1	history: search, selection (1.12.0)		1	sheetNumber	
+sheetNumber	function	pure		23330	4	history: search, selection (1.12.0)	SHEET_SUP	1	tableAnswer	
+NEWS_VERSION	data	pure		23457	1	what is new		1	showNews	ui/test-news122.js
+DIGITS_GUARD	data	pure		23529	1	display digits per screen (feature/screen-digits)		4	digitsMax digitsRule digitsPrecision digitsSheet	
+ENGINE_GUARD	data	pure		23529	1	display digits per screen (feature/screen-digits)		2	digitsPrecision digitsSheet	
+JS_DIGITS	data	pure		23529	1	display digits per screen (feature/screen-digits)		3	digitsMax digitsRule digitsSheet	
+INT_DIGITS	data	pure		23529	1	display digits per screen (feature/screen-digits)		2	shownRule digitsSheet	
+INT_PRECISION	data	pure		23529	1	display digits per screen (feature/screen-digits)		2	digitsPrecision digitsSheet	
+DIGIT_SCREENS	function	text		23531	19	display digits per screen (feature/screen-digits)	tr	5	digitScreen digitsClearAll simpleTool openSettings	
+DIGIT_GROUP	data	pure		23553	1	display digits per screen (feature/screen-digits)		2	inGroup digitScreen	
+inGroup	function	pure		23554	1	display digits per screen (feature/screen-digits)	DIGIT_GROUP	10	digitScreen digitsChosen digitsIsChanged digitsMax	
+digitScreen	function	text		23555	1	display digits per screen (feature/screen-digits)	DIGIT_GROUP DIGIT_SCREENS inGroup	7	digitsMax digitsRule digitsPrecision shownRule	
+DIGITS_MIN	data	pure		23575	1	display digits per screen (feature/screen-digits)		1	digitsSheet	
+REGION_CURRENCY	data	pure		23580	18	display digits per screen (feature/screen-digits)		1	regionCurrency	
+roundDigits	function	pure		23624	48	display digits per screen (feature/screen-digits)		4	fmtDigits digitsText fmtMoney openConverter	
+jsDigits	function	pure		23674	1	display digits per screen (feature/screen-digits)		3	fmtDigits fmtMoney openConverter	
+digitsDesc	function	text		23777	1	display digits per screen (feature/screen-digits)	trf	2	digitsNow digitsSheet	
+exprNum	function	pure		23946	1	everyday calculations (1.12.0, C1)		19	pfPoints openProfileTool openPriceTool openPercentTool	
+TAX_RATES	data	pure		23948	1	everyday calculations (1.12.0, C1)		1	openPriceTool	
+roundBy	function	pure		24084	4	everyday calculations (1.12.0, C1)		1	openPriceTool	
+roundFn	function	pure		24088	1	everyday calculations (1.12.0, C1)		1	openPriceTool	
+ROUNDING	function	text		24089	1	everyday calculations (1.12.0, C1)	tr	1	openPriceTool	
+INVEST	data	pure		24319	1	everyday calculations (1.12.0, C1)		0		
+pctAuto	data	pure		24321	1	everyday calculations (1.12.0, C1)		4	openPnlTool openMarginTool openPosSizeTool openYieldTool	
+signed	function	pure		24323	1	everyday calculations (1.12.0, C1)		4	openPnlTool openMarginTool openYieldTool openFxStockTool	ui/test-bits200.js ui/test-emb200.js ui/test-prac200.js ui/test-prog122.js
+shareCount	function	pure		24336	1	everyday calculations (1.12.0, C1)		6	openPnlTool buyLines openAvgCostTool openMarginTool	
+FX_CURS	data	pure		24671	1	everyday calculations (1.12.0, C1)		1	openFxStockTool	
+ERAS	data	pure		24726	1	everyday calculations (1.12.0, C1)		2	eraOf parseDate	
+ETO	data	pure		24727	1	everyday calculations (1.12.0, C1)		1	openDateTool	
+ETO10	data	pure		24727	1	everyday calculations (1.12.0, C1)		1	openDateTool	
+eraOf	function	text		24728	4	everyday calculations (1.12.0, C1)	ERAS JA	2	parseDate openDateTool	
+WEEK	function	text		24755	1	everyday calculations (1.12.0, C1)	tr	2	dateText openDateTool	
+parseHM	function	pure		24800	15	everyday calculations (1.12.0, C1)		1	openTimeTool	
+hmText	function	pure		24815	1	everyday calculations (1.12.0, C1)		1	openTimeTool	
+FUEL	data	pure		24859	1	conversion (1.12.0, C2)		3	fuelTo fuelFrom openConverter	
+fuelTo	function	pure		24860	1	conversion (1.12.0, C2)	FUEL	1	openConverter	
+fuelFrom	function	pure		24861	1	conversion (1.12.0, C2)	FUEL	1	openConverter	
+KIND_ALIASES	data	pure		24870	1	conversion (1.12.0, C2)		2	convertWith openConverter	
+JP_UNIT_KIND	data	pure		24871	2	conversion (1.12.0, C2)		2	convertWith openConverter	
+STAT_MAX	data	pure		24881	1	statistics (1.12.0, C4)		4	pasteChoice openValueTable numbersTo openStatsTool	
+STAT_EX	function	text		24882	5	statistics (1.12.0, C4)	tr	1	openStatsTool	
+statMedian	function	pure		24909	1	statistics (1.12.0, C4)		1	statOne	
+statOne	function	pure		24911	15	statistics (1.12.0, C4)	statMedian	1	openStatsTool	
+statLine	function	pure		24927	11	statistics (1.12.0, C4)		1	statModels	
+statR2	function	pure		24939	6	statistics (1.12.0, C4)		1	statModels	
+NOTE_MAX	data	pure		25013	1	statistics (1.12.0, C4)		6	pasteChoice openSteps selMore importParse	
+NOTE_TOTAL	data	pure		25013	1	statistics (1.12.0, C4)		1	openNotesTool	
+NOTE_NAME_CH	data	pure		25014	1	statistics (1.12.0, C4)		5	pasteChoice NOTE_ASSIGN noteExpand notePasteRead	
+NOTE_EX	function	text		25016	5	statistics (1.12.0, C4)	tr	1	openNotesTool	
+noteExpand	function	pure		25022	17	statistics (1.12.0, C4)	NOTE_NAME_CH	1	openNotesTool	
+SLIP	data	pure		25053	13	statistics (1.12.0, C4)		1	notePasteRead	
+slipKey	function	pure		25067	1	statistics (1.12.0, C4)		1	notePasteRead	
+IMPORT_MAX_BYTES	data	pure		25231	1	statistics (1.12.0, C4)		2	importArrived openImportFile	
+CSV_LINE_NAMES	data	pure		25232	1	statistics (1.12.0, C4)		1	importParse	
+CSV_CALC_NAMES	data	pure		25233	1	statistics (1.12.0, C4)		1	importParse	
+importCsvRows	function	pure		25251	18	statistics (1.12.0, C4)		3	importParse openStatsTool parseHistoryFile	
+importParse	function	pure		25270	29	statistics (1.12.0, C4)	CSV_CALC_NAMES CSV_LINE_NAMES MAX_INPUT NOTE_MAX importCsvRows	1	importArrived	
+importFailText	function	text		25299	9	statistics (1.12.0, C4)	NOTE_MAX tr trf	2	importArrived readHistoryFile	
+NOTE_REF	data	pure		25420	1	statistics (1.12.0, C4)	LINE_REF	1	noteRenumber	
+noteRenumber	function	pure		25421	1	statistics (1.12.0, C4)	NOTE_REF	1	openNotesTool	
+NOTE_COMMENT	data	pure		25422	1	statistics (1.12.0, C4)		1	openNotesTool	
+NOTE_COLS	data	pure		25427	1	statistics (1.12.0, C4)		1	openNotesTool	
+noteWord	function	pure		25431	1	statistics (1.12.0, C4)		1	openNotesTool	
+noteUses	function	pure		25433	9	statistics (1.12.0, C4)	NOTE_NAME_CH	1	openNotesTool	
+statLgamma	function	pure		26030	9	statistics (1.12.0, C4)		1	distPdf	
+DISTS	function	text		26040	7	statistics (1.12.0, C4)	tr	1	openStatsTool	
+DIST_DEF	data	pure		26047	1	statistics (1.12.0, C4)		1	openStatsTool	
+distCheck	function	text		26049	7	statistics (1.12.0, C4)	tr	1	openStatsTool	
+distPdf	function	pure		26057	14	statistics (1.12.0, C4)	statLgamma	2	distDiscreteQuantile openStatsTool	
+distMoments	function	pure		26072	7	statistics (1.12.0, C4)		2	distRange openStatsTool	
+distRange	function	pure		26079	8	statistics (1.12.0, C4)	distMoments	1	openStatsTool	
+distExpr	function	pure		26088	9	statistics (1.12.0, C4)	exprNum	1	openStatsTool	
+distDiscreteQuantile	function	pure		26098	6	statistics (1.12.0, C4)	distPdf	1	openStatsTool	
+niceTicks	function	pure		26121	8	statistics (1.12.0, C4)		1	openStatsTool	
+binStep	function	pure		26133	10	statistics (1.12.0, C4)		1	openStatsTool	
+statPoly	function	pure		26144	18	statistics (1.12.0, C4)		1	statModels	
+STAT_CURVE_SHORT	function	text		26163	1	statistics (1.12.0, C4)	tr	1	openStatsTool	
+STAT_PRO_CURVES	data	pure		26164	1	statistics (1.12.0, C4)		1	openStatsTool	
+TOOL_GROUPS	data	text		26739	3	tools	tr	1	openTools	
+toolNorm	function	pure		26938	1	tools		5	filterHistory toolMatches itIndexInto openITIndex	
+toolMatches	function	pure		26939	6	tools	toolNorm	1	openTools	
+itKindOf	function	pure		27114	10	tools		3	runPreview commit updateItBand	
+PH_CATS	function	text		27224	2	tools	tr	1	openPhysicsTool	
+PV	function	text		27227	23	tools	tr	2	physSolve openPhysicsTool	ui/test-mgd200.js
+PHYS	function	text		27252	144	tools	tr	1	openPhysicsTool	
+supNum	function	pure		27422	1	tools		1	sigRound	
+physParse	function	pure		27447	6	tools		1	physSolve	
+PR_UNITS	function	text		27687	1	tools	tr	2	prPrintPage openPracticeTool	
+PR_LEVELS	function	text		27688	1	tools	tr	2	prPrintPage openPracticeTool	
+PR_REDO	data	pure		27689	1	tools		3	prRedo prRedoAdd prRedoDel	
+PR_REDO_MAX	data	pure		27689	1	tools		1	prRedoAdd	
+prGcd	function	pure		27696	1	tools		2	prQ prMake	
+prQ	function	pure		27697	1	tools	prGcd	2	prMake prMakeIT	
+prQtext	function	pure		27698	1	tools		2	prAnswer prAnswerIT	
+PR_SUP	data	pure		27699	1	tools		1	prMake	
+prPoly	function	pure		27701	9	tools		1	prMake	
+prMake	function	pure		27711	75	tools	PR_SUP prGcd prIsIT prMakeIT prPoly prQ	2	prPrint openPracticeTool	
+prSteps	function	pure		27787	1	tools		3	prAnswer prHint openPracticeTool	
+PR_IT_UNITS	function	text		27853	2	tools	tr	3	itIndexInto prPrintPage openPracticeTool	
+prIsIT	function	pure		27855	1	tools		7	prMake prAsk prAnswer prJudge	
+prSub	function	pure		27856	1	tools		1	prAnswerIT	
+prGroup4	function	pure		27857	1	tools		2	prMakeIT prAnswerIT	
+prMakeIT	function	pure		27858	76	tools	prGroup4 prQ	1	prMake	
+prAnswerIT	function	pure		27960	12	tools	prGroup4 prQtext prSub	1	prAnswer	
+prHintIT	function	text		27991	25	tools	tr	1	prHint	
+IT_FIELDS	function	text		28019	32	tools	tr	1	itIndexInto	
+IT_MODE_NAMES	data	text		28052	113	tools	tr	1	itGoName	
+PR_FIELD	data	pure		28165	1	tools		1	openPracticeTool	
+LEARN_CARDS	function	text		28348	74	tools	tr	2	cardOf openLearn	
+FN_CARD	data	pure		28423	1	tools		2	catalogRow cardForLine	
+LEARN_LEVELS	function	text		28432	1	tools	tr	2	levelName openLearn	
+SECTION_CARD	data	pure		28434	4	tools		1	panel	
+levelName	function	text		28442	1	tools	LEARN_LEVELS	3	openLearn openCard openAppCard	
+autoArgs	function	pure		28563	10	tools		1	openAutoCard	
+cardForLine	function	pure		28624	24	tools	FN_CARD	1	historyMenu	
+cardKeys	function	pure		28649	1	tools	KEY_CARD	1	cardHow	
+CARD_FORM	data	pure		28650	2	tools		1	openCard	
+CARD_HOW	data	text		28653	1	tools	tr	1	cardHow	
+lsE	function	pure		28662	1	tools	engineNum	2	lsS LESSON_HOW	
+lsS	function	pure		28663	1	tools	lsE	1	LESSON_HOW	
+prHow	function	pure		28685	1	tools	prIsIT	1	openPracticeTool	
+PR_CARD	data	pure		28686	1	tools		1	openPracticeTool	
+LIST_TABS	data	text		28787	1	lists	tr	2	listTabs openLists	
+THEMES	data	text		28891	2	settings	tr	2	SETTINGS applyTheme	
+ADV_SETTINGS	data	pure		28982	1	settings		1	openSettings	
+BAR_STEPS	data	pure		29221	1	settings		1	fitBar	
+PREC_CHOICES	data	pure		29243	1	settings		1	precisionSheet	
+PRIVACY_URL	data	text		29276	1	about	LANG	1	openAbout	
+SOURCE_URL	data	pure		29277	1	about		1	openAbout	
+PLAY_URL	data	pure		29278	1	about		2	rateApp shareApp	
+PLAY_APP_URL	data	pure		29279	1	about		1	rateApp	
+FEEDBACK_TO	data	pure		29280	1	about		2	sendFeedback openAbout	
+TERMS_READY	data	pure		29397	1	Pro		3	openAbout proPrompt fillPro	
+TERMS_URL	data	text		29442	1	Pro	LANG	1	openTerms	
+joinSentences	function	pure		29454	4	Pro		2	investLine cautionLine	
+PRO_FIXED	function	text		29459	7	Pro	tr	2	proPrompt proFeatures	
+PRO_PHOTO	data	pure		29470	1	Pro		1	proPrompt	
+PRO_PHOTO_LANG	function	text		29471	1	Pro	LANG	1	proPrompt	
+PRO_LINE	function	text		29473	24	Pro	tr	1	proPrompt	
+PRO_INFO	function	text		29498	32	Pro	tr	5	proGate cadOk proPrompt proFeatures	
+PRO_ORDER	data	pure		29533	1	Pro		1	proFeatures	
+PRO_SVG	data	pure		29544	19	Pro		1	proIco	
+plainNumber	function	pure		29709	5	export		4	nextSteps detailRows openDetails historyCsv	
+HIST_HEAD	data	pure		29732	5	export		1	parseHistoryFile	
+histFromComma	function	pure		29738	7	export	isDigit mapSeps	2	histFromFile histExprFromFile	
+histFromFile	function	pure		29746	6	export	histFromComma	1	parseHistoryFile	
+histExprFromFile	function	pure		29755	4	export	histFromComma	1	parseHistoryFile	
+histLineKey	function	pure		29761	1	export	LINE_REF	1	readHistoryFile	
+quickLabels	function	text		29878	7	quick ways into the app (1.12.0, C3)	tr	1	syncQuick	
+QUICK_WORDS	data	pure		29908	3	quick ways into the app (1.12.0, C3)		1	quickMatches	
+RESET_PARTS	function	text		30024	7	back/pause	tr	1	resetSheet	
+RESET_UNDO	data	pure		30031	1	back/pause		3	resetAll resetUndo backupApply	
+RESET_UNDO_MS	data	pure		30031	1	back/pause		0		
+RESET_PLOT	data	pure		30032	3	back/pause		1	resetKeys	
+BACKUP_FORMAT	data	pure		30147	1	back/pause		2	backupCheck backupData	
+BACKUP_VERSION	data	pure		30147	1	back/pause		2	backupCheck backupData	
+BACKUP_MAX	data	pure		30147	1	back/pause		3	backupCheck backupExport backupImportPick	
+BACKUP_KEY_MAX	data	pure		30147	1	back/pause		1	backupCheck	
+BACKUP_DEFS_MAX	data	pure		30147	1	back/pause		1	backupCheck	
+BACKUP_PARTS	function	text		30148	7	back/pause	tr	2	backupData backupSheet	
+BACKUP_HIST	data	pure		30155	1	back/pause		1	backupPartOf	
+plainObj	function	pure		30166	1	back/pause		2	backupValue backupCheck	
+backupValue	function	text		30168	29	back/pause	DEFAULTS LANGS MAX_INPUT MAX_RESULT plainObj trimHistory	1	backupCheck	
+backupFailText	function	text		30309	7	back/pause	tr	1	backupArrived	
+SKINS	function	text		30427	3	boot	tr	4	openSettings fillPro activeSkin applyTheme	
+RATES_AGE	data	pure		30557	1	boot		1	autoUpdateRates	
+RATES_RETRY	data	pure		30557	1	boot		1	autoUpdateRates	
+RATES_TELL	data	pure		30557	1	boot		1	autoUpdateRates	
+langAutoNote	function	text		30616	1	boot	tr	2	SETTINGS chooseLanguage	
+I18N_FILE	data	pure		30734	1	boot		1	toolTexts	
