@@ -52,11 +52,11 @@ PoC-2 の結果：handoff/poc/math-display/README.md（spike/math-display）。i
 
 | 試験 | 結果 |
 |---|---|
-| tests/ui/test-mathdisplay210.js（新しい。MD01〜MD12 と、ページのエラーがないこと） | RESULT_MD |
+| tests/ui/test-mathdisplay210.js（新しい。MD01〜MD12 と、ページのエラーがないこと） | 13 項目すべて通る（integration 40e01c0 をマージした後に流した） |
 | tests/mathview/reading.cjs（MV21〜MV23 を足した） | 前 21 通る／2 落ちる（y″・y‴）、後 23 通る |
-| 関係する UI 試験 | RESULT_RELATED |
-| tests/refcheck（アプリの画面で 700 例） | RESULT_REFCHECK |
-| APK | RESULT_APK |
+| 関係する UI 試験（Giac のある試験用サーバーで、マージした後） | giac210 16、tech210 10、latex200 4、latex122 10、steps122 13、natdef122 14、input200 10、entry200 5、prec200 7、lang122 30、i18nsplit200 4、news200 14、rpn200 8、sharemark122 12、defint210 7、unknownfn210 7、ansprec201 15、state201 6、boot200 7：すべて通る |
+| tests/refcheck（アプリの画面で 700 例、411 px） | 画面に出る答え（文字と、描いた式の TeX）は、700 例すべて feature/cas-giac の時と同じ（読み上げの言葉は除いて比べた）。判定は 696 正しい、1 誤り（F23、libqalculate）、3 値なし（F07、H18、H19）。F08 が正しいに数えられたのは、app-shown.js が記録したエンジンの返事が、Giac の答えを計算した方（Si(10)）だったため（画面は同じ） |
+| APK（build-apk.sh、デバッグの鍵） | 23,479,345 バイト（feature/cas-giac の 21,401,074 から +2,078,271）。assets/mathjax/ の 192 ファイル（3,013,423 バイト、圧縮 2,009,977）。apksigner で署名を確認。権限は INTERNET、ACCESS_NETWORK_STATE、VIBRATE、CAMERA の 4 つで、新しいものなし |
 
 ## 未実施
 
@@ -73,6 +73,18 @@ PoC-2 の結果：handoff/poc/math-display/README.md（spike/math-display）。i
 
 ## コミット
 
-COMMITS
+| コミット | 内容 |
+|---|---|
+| 466ce4a、c15e39a | fix/mathview-reading と feature/tech-status のマージ（作り始める前） |
+| 6ea95c6 | app/assets/mathjax（MathJax 4.1.3 の部品だけ、変えていない） |
+| 8bbfc03 | 微分方程式の y″・y‴ の描き方（MV21〜MV23） |
+| 10f2278 | 10 言語の読み上げの言葉 |
+| cba87f5、756d441 | はみ出した数式の MathJax での描き直しと、その直し |
+| 978b935 | 使っている技術の「長い数式の表示」の行 |
+| d5570eb | ライセンス |
+| 567dc82 | 試験 test-mathdisplay210.js |
+| b15b58d | integration 40e01c0（Giac）のマージ（8 言語のファイルの両方の文を残した。licenses.js は作り直したものと同じ） |
+| a008bed | 描いた TeX を data-tex に、app-shown.js |
+| 9b29b83、（この後） | この記録、UI 改良の記録 25 と写真（ui-review/md-*） |
 
 担当解除：この作業の担当を外す（レビュー待ち）。
