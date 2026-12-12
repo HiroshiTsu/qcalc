@@ -14,9 +14,8 @@
 ## 担当（2026-12-12 から）
 
 - オーナー（HiroshiTsu）：承認、Play Console、実機（AQUOS sense8 SH-M26、Android 16 のデバイス保護 ON）の試験、AAB のアップロード。
-- Claude（開発チャット）：機能の追加と不具合の修正、全体試験（約 3,000 項目）、APK・AAB のビルド。
+- Claude（開発チャット「QCalc実装」、旧名「Qalculate Android版」）：機能の追加と不具合の修正、全体試験（約 3,000 項目）、APK・AAB のビルド。2026-12-12 からは、動作を変えないリファクタリング（app.js の分割）、試験の自動化、性能の測定も担当する（[handoff/agents/qcalc-impl.md](handoff/agents/qcalc-impl.md)）。
 - Claude（指示役・レビュー担当）：作業の振り分け、技術選定の案、進捗の管理、統合、レビュー、品質の関門、ストアと告知の作業。
-- Claude（QCalc実装）：動作を変えないリファクタリング（app.js の分割）、試験の自動化、性能の測定（[handoff/agents/qcalc-impl.md](handoff/agents/qcalc-impl.md)）。
 - Codex：当面は割り当てなし（2026-12-12 からリファクタリングは QCalc実装 が担当）。指示役が新しく書くまで、handoff/agents/codex.md の作業は行わない。
 - ChatGPT：独立したコードレビュー。GitHub のソース、AGENTS.md、CLAUDE.md、引き継ぎ資料、試験結果を読み、結果を handoff/reviews/ に書く。
 - 今の作業の割り振りは [handoff/integration/next-tasks.md](handoff/integration/next-tasks.md) にある。

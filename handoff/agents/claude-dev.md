@@ -1,4 +1,4 @@
-# Claude 開発チャット（Qalculate Android版）への作業指示書
+# Claude 開発チャット（QCalc実装、旧名 Qalculate Android版）への作業指示書
 
 - 最終更新：2026-12-12（指示役）
 - 基点：integration/2.0.1-codex（c68b3a9 以降）
@@ -27,6 +27,10 @@
 - 条件：A-1・A-2 の合格、ChatGPT のレビュー（R-1・R-2）、オーナーの SH-M26 の実機試験、オーナーの承認
 - AAB はコミットの写し（git archive）から作り、鍵は入れない。リリースノートは 10 言語、それぞれ 500 字以内
 - release/2.0.1 は、オーナーの承認を得てから作る
+
+## A-2 の報告の後（トラック C のリファクタリング）
+
+- handoff/agents/qcalc-impl.md の C-1〜C-4（Codex に予定していた作業）。2.0.1 には入れない。
 
 ## 2.0.1 の公開後（トラック B の PoC）
 

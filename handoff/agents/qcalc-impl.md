@@ -1,6 +1,7 @@
-# Claude「QCalc実装」への作業指示書
+# Claude「QCalc実装」（開発チャット）へのリファクタリングの作業指示書
 
-- 最終更新：2026-12-12（指示役）。Codex に予定していた作業を、オーナーの指示（12-12 21:17）でこのチャットが担当します。
+- 最終更新：2026-12-12（指示役）。「QCalc実装」は Claude の開発チャット（旧名「Qalculate Android版」）です。Codex に予定していた作業を、オーナーの指示（12-12 21:17）でこのチャットが担当します。
+- 順番：先に handoff/agents/claude-dev.md の A-1（保存の世代の修正、fix/state-generation）と A-2（全体試験、APK・AAB、20 万桁）を終えて報告し、その後でこのファイルの C-1 から始めます。ここのリファクタリングは 2.0.1 には入れません（2.0.1 の全体試験をやり直さないため）。
 - 基点：integration/2.0.1-codex の最新。Codex の第1〜4段階の成果は統合済みです（024ac18）。同じ作業は繰り返さないでください。
 
 ## 最初に読むもの
@@ -13,8 +14,7 @@
 
 - 担当はトラック C（動作を変えないリファクタリング）と、試験・測定の仕組みです。Codex に予定していた作業を引き継ぎます（Codex の第1〜4段階の成果は統合済み）。
 - 1 回の作業で終わる単位に区切り、終わるたびに結果を書いてコミットします。途中で止まっても、続きから始められるようにします。
-- Claude 開発チャット（Qalculate Android版）が同時に fix/state-generation を直しています。同じファイルを変えないよう、作業の前に next-tasks.md と各指示書で担当のファイルを確かめます。
-- 保存（app.js の store、StateStore.java）と Bridge（engine-bridge.js）は、保存の世代の修正（fix/state-generation、Claude 開発チャット）が integration に入るまで触りません。
+- refactor/ のブランチでは、保存（app.js の store、StateStore.java）と Bridge（engine-bridge.js）に、fix/state-generation が integration に入るまで触りません（同じ所を 2 つのブランチで変えないため）。
 
 ## 作業（この順に）
 

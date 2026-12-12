@@ -2,7 +2,7 @@
 
 ## 2.0.x の安定化と次世代版の開発（Claude・Codex・ChatGPT 共同）
 
-- 2026-12-12 21:17 の変更：Codex に予定していた作業（トラック C、handoff/agents/codex.md の C-1〜C-4）は、オーナーの指示で Claude「QCalc実装」が担当します（handoff/agents/qcalc-impl.md）。Codex には、指示役が新しく書くまで作業を割り当てません。
+- 2026-12-12 21:17 の変更：Codex に予定していた作業（トラック C、handoff/agents/codex.md の C-1〜C-4）は、オーナーの指示で Claude「QCalc実装」が担当します（handoff/agents/qcalc-impl.md）。「QCalc実装」は Claude の開発チャット（旧名「Qalculate Android版」）で、この指示書の「開発チャット」と同じです。2.0.1 の作業（A-1・A-2）を終えてから、リファクタリングに移ります。Codex には、指示役が新しく書くまで作業を割り当てません。
 
 - 改訂：2026年12月12日（第1版：2026年12月9日、オーナーと ChatGPT で検討）
 - 指示役：Claude「別エージェントへの作業振り分け」（以下「指示役」）
