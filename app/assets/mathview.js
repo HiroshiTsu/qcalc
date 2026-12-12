@@ -283,16 +283,20 @@
   }
   // the tokens drawn as structure, not as signs: the "/" of a fraction, the "^" of a power, the brackets of their parts, the name
   // and brackets of √ ∛ |x| eˣ (the caret never stops between two of them)
-  function hiddenOf(root) {
-    const h = new Set();
-    const add = (...xs) => { for (const x of xs) if (x) h.add(x); };
-    const part = (x) => { if (x.t === 'paren') add(x.o, x.c); };
+  function forEachStructuralToken(root, visit) {
+    // Keep the pre-order traversal: an inner structure can own a token also visited by its parent.
     (function walk(n) {
+      const add = (...xs) => { for (const x of xs) if (x) visit(n, x); };
+      const part = (x) => { if (x.t === 'paren') add(x.o, x.c); };
       if (n.t === 'frac') { add(n.tk); part(n.a); part(n.b); }
       if (n.t === 'pow' && !n.sup) { add(n.tk); part(n.b); }
       if (n.t === 'call' && RADICAL[n.name] && n.o) { add(n.nt, n.o, n.c); if (n.args.seps) add(...n.args.seps); }
       for (const x of kids(n)) walk(x);
     })(root);
+  }
+  function hiddenOf(root) {
+    const h = new Set();
+    forEachStructuralToken(root, (n, tk) => h.add(tk));
     return h;
   }
   // ((1.20.0) ⌫ right after a token drawn as structure (the "(" of a box, the "/" or "^", the name of √): what to do instead of
@@ -304,14 +308,7 @@
     try { rd = read(text); } catch (e) { return null; }
     if (!rd || p <= 0) return null;
     const owner = new Map();
-    (function walk(n) {
-      const own = (...xs) => { for (const x of xs) if (x) owner.set(x, n); };
-      const part = (x) => { if (x.t === 'paren') own(x.o, x.c); };
-      if (n.t === 'frac') { own(n.tk); part(n.a); part(n.b); }
-      if (n.t === 'pow' && !n.sup) { own(n.tk); part(n.b); }
-      if (n.t === 'call' && RADICAL[n.name] && n.o) { own(n.nt, n.o, n.c); if (n.args.seps) own(...n.args.seps); }
-      for (const x of kids(n)) walk(x);
-    })(rd.root);
+    forEachStructuralToken(rd.root, (n, tk) => owner.set(tk, n));
     const t = rd.tokens.find((x) => x.i !== undefined && x.i <= p - 1 && p - 1 < x.j);
     const n = t && owner.get(t);
     if (!n) return null;
@@ -526,14 +523,11 @@
       // a result begins with "= " or "≈ "
       const m0 = /^\s*([=≈])\s*/.exec(s);
       if (m0) { lead = m0[1] === '=' ? '= ' : '\\approx '; s = s.slice(m0[0].length); }
-      // missing ")" at the end (the expression is still being typed)
-      let depth = 0;
-      for (const c of s) { if (c === '(') depth++; else if (c === ')') depth = Math.max(0, depth - 1); }
-      s += ')'.repeat(Math.min(depth, 20));
-      const tokens = tokenize(s);
-      if (!tokens.length) return null;
+      // Use the same incomplete-expression parser as cursor movement and backspace.
+      const rd = read(s);
+      if (!rd) return null;
+      const { tokens, root } = rd;
       const rich = { v: false };
-      const root = parse(tokens);
       // ((1.20.0) the natural display: opts.sel, the selection of the field [start, end] in the text: the caret, or a □ selected,
       // and the box they are in)
       K = null;
