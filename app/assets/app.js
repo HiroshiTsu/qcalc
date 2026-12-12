@@ -3469,24 +3469,41 @@
     // sin(x)/x): when the second argument is a one-letter name used in the expression, it is the variable. integrate(f, x) is the
     // indefinite integral in x; integrate(f, x, a, b), sum(f, n, a, b), product(…) → (f, a, b, x); limit(f, x, a) → limit(f, a, x);
     // the variable as an unknown (\t, not the tonne). From the last call to the first, so that the calls inside are done first.
-    const calls = Array.from(s.matchAll(/(^|[^\p{L}\p{N}_\\])(integrate|sum|product|limit)\(/gu)).map((m) => ({ f: m[2], at: m.index + m[1].length + m[2].length + 1 })).reverse();
+    // ((2.1.0, fix/var-backslash) the variable written \t (as the letters of the x key put it, varText) is a variable too: integrate(\t^2,
+    // \t, 0, 3) was read with \t as the lower limit and Giac gave −t³, sum(\k, \k, 1, 10) gave 2k − k²; and the variable in its own place
+    // (integrate(t^2, 0, 3, t), limit(f, a, t), diff(t^3, t)) is made an unknown in the expression as well: t was the tonne (∫ = 3 t²,
+    // d/dt an error). e and i are a variable only when written \e, \i.)
+    const letterOf = (a) => { const m = /^\s*(\\?)([a-zA-Z])\s*$/.exec(a || ''); return m && (m[1] || (m[2] !== 'e' && m[2] !== 'i')) ? { l: m[2], bs: !!m[1] } : null; };
+    const unkOf = (L) => ('xyz'.indexOf(L.l) >= 0 ? L.l : '\\' + L.l);
+    const escIn = (x, L) => ('xyz'.indexOf(L.l) >= 0 || L.l === 'e' || L.l === 'i' ? x : x.replace(new RegExp('(^|[^\\p{L}\\p{N}_\\\\])' + L.l + '(?![\\p{L}\\p{N}_])', 'gu'), '$1\\' + L.l));
+    const calls = Array.from(s.matchAll(/(^|[^\p{L}\p{N}_\\])(integrate|sum|product|limit|diff)\(/gu)).map((m) => ({ f: m[2], at: m.index + m[1].length + m[2].length + 1 })).reverse();
     for (const { f, at } of calls) {
       const args = topArgs(s.slice(at));
       if (!args || args.length < 2) continue;
-      const v = args[1].trim();
-      if (!/^[a-zA-Z]$/.test(v) || v === 'e' || v === 'i' || !usesName(args[0], v)) continue;
-      const u = 'xyz'.indexOf(v) >= 0 ? v : '\\' + v;
-      const esc = (x) => (u === v ? x : x.replace(new RegExp('(^|[^\\p{L}\\p{N}_\\\\])' + v + '(?![\\p{L}\\p{N}_])', 'gu'), '$1' + u));
+      const L = letterOf(args[1]);
       let rep = null;
-      if (f === 'integrate' && args.length === 2) rep = v === 'x' ? [args[0]] : [esc(args[0]), 'undefined', 'undefined', u];
-      else if (f !== 'limit' && args.length === 4) rep = [esc(args[0]), args[2].trim(), args[3].trim(), u];
-      else if (f === 'limit' && args.length === 3) rep = [esc(args[0]), args[2].trim(), u];
-      if (!rep) continue;
-      s = s.slice(0, at) + rep.join(', ') + s.slice(at + args.join(',').length);
-      if (f === 'integrate' && args.length === 2) continue; // the indefinite integral: its "+ C" says so
-      notes.push(f === 'integrate' ? tr('Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
-        : f === 'limit' ? tr('Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
-          : trf('Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
+      if (f !== 'diff' && L && usesName(args[0], L.l)) {
+        const u = unkOf(L);
+        if (f === 'integrate' && args.length === 2) rep = u === 'x' ? [args[0]] : [escIn(args[0], L), 'undefined', 'undefined', u];
+        else if (f !== 'limit' && args.length === 4) rep = [escIn(args[0], L), args[2].trim(), args[3].trim(), u];
+        else if (f === 'limit' && args.length === 3) rep = [escIn(args[0], L), args[2].trim(), u];
+        if (rep) {
+          s = s.slice(0, at) + rep.join(', ') + s.slice(at + args.join(',').length);
+          if (f === 'integrate' && args.length === 2) continue; // the indefinite integral: its "+ C" says so
+          notes.push(f === 'integrate' ? tr('Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
+            : f === 'limit' ? tr('Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
+              : trf('Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
+          continue;
+        }
+      }
+      // the variable in its own place (the engine's order): an unknown, in the expression as well
+      const k = f === 'diff' ? 1 : f === 'limit' ? (args.length >= 3 ? 2 : -1) : args.length === 4 ? 3 : -1;
+      const V = k > 0 ? letterOf(args[k]) : null;
+      if (!V || 'xyz'.indexOf(V.l) >= 0 || !(V.bs || usesName(args[0], V.l))) continue;
+      rep = args.slice();
+      rep[0] = escIn(args[0], V);
+      rep[k] = (args[k].match(/^\s*/)[0]) + '\\' + V.l + (args[k].match(/\s*$/)[0]);
+      s = s.slice(0, at) + rep.join(',') + s.slice(at + args.join(',').length);
     }
     // (W5) a sum or a product to ∞: not worked out by the engine (it says that the limit must be an integer)
     for (const m of s.matchAll(/(^|[^\p{L}\p{N}_\\])(sum|product)\(/gu)) {
