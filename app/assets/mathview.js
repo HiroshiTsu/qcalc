@@ -598,6 +598,119 @@
     }
   }
 
+  // ---------------------------------------------------------------- the words for a screen reader (2.1.0, feature/math-display)
+  // ((the owner's choice of 12-13) QCalc's own words for a formula, in its 10 languages, instead of KaTeX's MathML, which a screen
+  // reader read as "1 2" for ½ and "2" for √2. The text is read as for the drawing (tokenize, parse: the same formula), and said with
+  // W, the words of the page's language made by app.js (mathWords). Brackets are said where the drawing shows them. The words, or null
+  // when the text cannot be read.
+  function speak(text, W) {
+    if (!text || !text.trim() || text.length > 2000 || !W) return null;
+    try {
+      let s = text, lead = '';
+      const m0 = /^\s*([=≈])\s*/.exec(s);
+      if (m0) { lead = m0[1]; s = s.slice(m0[0].length); }
+      let depth = 0;
+      for (const c of s) { if (c === '(') depth++; else if (c === ')') depth = Math.max(0, depth - 1); }
+      s += ')'.repeat(Math.min(depth, 20));
+      const tokens = tokenize(s);
+      if (!tokens.length) return null;
+      K = null;
+      const out = say(parse(tokens), W);
+      return (lead ? W.lead(lead, out) : out).replace(/\s+/g, ' ').trim();
+    } catch (e) {
+      return null;
+    }
+  }
+  // (a part said within brackets where the drawing has none, so that it is heard where it ends: the sum under a root, the numerator of a
+  // fraction, the argument of a function: "the square root of open bracket x plus 1 close bracket")
+  // (−t alone is heard where it ends: "e to the power of minus t")
+  const compound = (x) => !!x && (['bin', 'rel', 'conv', 'where'].indexOf(x.t) >= 0 || ((x.t === 'neg' || x.t === 'pos') && compound(strip(x.e))));
+  function say(n, W) {
+    const S = (x) => say(x, W);
+    // (the base of a power or of !, %, °: in brackets when the drawing puts it in brackets, and a function (cos(x)³ is not cos(x³)))
+    const grp = (x) => (complexBase(x) || (x.t === 'call' && !RADICAL[x.name]) ? W.paren(S(x)) : S(x));
+    const G = (x) => (compound(strip(x)) ? W.paren(S(strip(x))) : S(strip(x)));
+    switch (n.t) {
+      case 'num': {
+        const m = /^(.*)[Ee]([−+-]?\d+)$/.exec(n.v);
+        return m ? W.sci(W.num(m[1]), W.num(m[2].replace('+', ''))) : W.num(n.v);
+      }
+      case 'id': return W.id(n.v);
+      case 'str': return n.v;
+      case 'inf': return W.inf;
+      case 'hole': return W.hole;
+      case 'paren': return W.paren(S(n.e));
+      case 'neg': return W.neg(S(n.e));
+      case 'pos': return W.pos(S(n.e));
+      case 'bin': return W.bin(n.op, S(n.a), S(n.b));
+      case 'imul': return S(n.a.t === 'paren' && n.a.e.t === 'frac' ? n.a.e : n.a) + ' ' + S(n.b);
+      // (a function in a fraction too: "open bracket sine of x close bracket over x" is not the sine of x over x)
+      case 'frac': { const P = (x) => (strip(x).t === 'call' && !RADICAL[strip(x).name] && !/^(integrate|integral|sum|product|limit|diff|derivative)$/.test(strip(x).name) ? W.paren(S(strip(x))) : G(x)); return W.frac(P(n.a), P(n.b)); }
+      case 'pow': return W.pow(grp(n.a), G(n.b), strip(n.b).t === 'num' ? strip(n.b).v : null);
+      case 'post': return W.post(n.op, grp(n.a));
+      case 'rel': return W.rel(n.op, S(n.a), S(n.b));
+      case 'conv': return W.conv(S(n.a), S(n.b));
+      case 'where': return W.where(S(n.a), S(n.b));
+      case 'mat': {
+        // (as drawn: [[1, 2], [3, 4]] is one matrix of two rows)
+        const r0 = n.rows[0];
+        const rows = n.rows.length === 1 && r0.every((m) => m.t === 'mat' && m.rows.length === 1 && m.rows[0].length === r0[0].rows[0].length) ? r0.map((m) => m.rows[0]) : n.rows;
+        return W.mat(rows.map((r) => r.map(S)));
+      }
+      case 'call': return sayCall(n, W, S);
+    }
+    throw new Error('node');
+  }
+  function sayCall(n, W, S) {
+    const a = n.args, name = n.name;
+    const vs = varSecond(name, a);
+    const A = (i) => (a[i] ? S(strip(a[i])) : W.hole);
+    // (the argument a function acts on: within brackets when it is a sum or more, as explained at compound)
+    const F = (i) => (a[i] ? (compound(strip(a[i])) ? W.paren(S(strip(a[i]))) : S(strip(a[i]))) : W.hole);
+    const has = (i) => a[i] && a[i].t !== 'hole';
+    switch (name) {
+      case 'sqrt': return W.root(F(0), 2);
+      case 'cbrt': return W.root(F(0), 3);
+      case 'root4': return W.root(F(0), 4);
+      case 'root': return W.root(F(0), F(1));
+      case 'abs': return W.abs(F(0));
+      case 'exp': return W.exp(F(0));
+      case 'floor': return W.floor(F(0));
+      case 'ceil': return W.ceil(F(0));
+      case 'factorial': return W.post('!', complexBase(strip(a[0]) || { t: 'hole' }) ? W.paren(A(0)) : A(0));
+      case 'log10': return W.logb(F(0), W.num('10'));
+      case 'log2': return W.logb(F(0), W.num('2'));
+      case 'log': return a.length > 1 ? W.logb(F(0), F(1)) : W.fn('log', [F(0)]);
+      case 'integrate': case 'integral': {
+        const lo = vs ? vs.lo : 1, hi = vs ? vs.hi : 2, v = vs ? vs.v : 3;
+        const undef = (i) => a[i] && a[i].t === 'id' && a[i].v === 'undefined';
+        const f = F(0), dv = has(v) ? A(v) : W.id('x');
+        return lo >= 0 && !undef(lo) && (has(lo) || has(hi) || a.length > hi) ? W.intDef(f, dv, A(lo), A(hi)) : W.int(f, dv);
+      }
+      case 'diff': case 'derivative':
+        return W.diff(F(0), has(1) ? A(1) : W.id('x'), has(2) ? A(2) : null, has(3) ? A(3) : null);
+      case 'limit': {
+        const dir = !vs && has(3) ? ({ '1': 1, '-1': -1, '−1': -1 }[S(strip(a[3])).replace(/\s/g, '')] || 0) : 0;
+        return W.lim(F(0), vs ? A(vs.v) : has(2) ? A(2) : W.id('x'), A(vs ? vs.at : 1), dir);
+      }
+      case 'sum': case 'product':
+        return W.sum(name, F(0), vs ? A(vs.v) : has(3) ? A(3) : W.id('x'), A(vs ? vs.lo : 1), A(vs ? vs.hi : 2));
+      case 'dsolve': {
+        // (as drawn: diff(y, x) is y′; the second argument is the value of y at x = 0)
+        const eq = (x) => {
+          if (!x) return W.hole;
+          const k = primes(x);
+          if (k) { let t = W.id(x.args[0].v); for (let j = 0; j < k; j++) t = W.post('′', t); return t; }
+          if (x.t === 'rel') return W.rel(x.op, eq(x.a), eq(x.b));
+          if (x.t === 'bin') return W.bin(x.op, eq(x.a), eq(x.b));
+          return S(x);
+        };
+        return W.dsolve(eq(strip(a[0])), has(1) ? A(1) : null);
+      }
+    }
+    return W.fn(name, a.length === 1 ? [F(0)] : a.map((x) => S(strip(x))));
+  }
+
   // Renders text into el with KaTeX; false (and nothing changed) when it cannot be read or KaTeX is missing.
   function render(el, text, opts) {
     const r = toTeX(text, opts);
@@ -610,5 +723,5 @@
     }
   }
 
-  window.QMath = { toTeX, render, stops, backspace };
+  window.QMath = { toTeX, render, stops, backspace, speak };
 })();

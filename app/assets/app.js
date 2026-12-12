@@ -2997,13 +2997,86 @@
       return k < 0 ? gi : gi + NF.dec + gf;
     });
   }
+  // ((2.1.0, feature/math-display, the owner's choice of 12-13) the words a screen reader gets for a formula drawn as an answer
+  // (QMath.speak), in the page's language: "1 over 2", "the square root of 2", "x squared", "the integral from 0 to 1 of …". KaTeX's
+  // MathML, read until 2.1.0, gave "1 2", "2" and "x 2" for them, and is no longer made for the answers
+  let mathWordsMade = null;
+  function mathWords() {
+    if (mathWordsMade) return mathWordsMade;
+    const f = (en, ja) => (...p) => trf(en, ja, ...p);
+    const BIN = { '+': f('{0} plus {1}', '{0} たす {1}'), '−': f('{0} minus {1}', '{0} ひく {1}'), '×': f('{0} times {1}', '{0} かける {1}'),
+      '÷': f('{0} divided by {1}', '{0} わる {1}'), '±': f('{0} plus or minus {1}', '{0} プラスマイナス {1}'), mod: f('{0} modulo {1}', '{0} を {1} で割った余り'),
+      and: f('{0} and {1}', '{0} かつ {1}'), or: f('{0} or {1}', '{0} または {1}') };
+    const REL = { '=': f('{0} equals {1}', '{0} イコール {1}'), '≠': f('{0} is not equal to {1}', '{0} ノットイコール {1}'), '<': f('{0} is less than {1}', '{0} は {1} より小さい'),
+      '>': f('{0} is greater than {1}', '{0} は {1} より大きい'), '≤': f('{0} is less than or equal to {1}', '{0} は {1} 以下'), '≥': f('{0} is greater than or equal to {1}', '{0} は {1} 以上'),
+      '≈': f('{0} is approximately {1}', '{0} ニアリーイコール {1}') };
+    const POST = { '!': f('{0} factorial', '{0} の階乗'), '%': f('{0} percent', '{0} パーセント'), '°': f('{0} degrees', '{0} 度'), '′': f('{0} prime', '{0} プライム') };
+    const FN = { sin: tr('sine', 'サイン'), cos: tr('cosine', 'コサイン'), tan: tr('tangent', 'タンジェント'), sec: tr('secant', 'セカント'), csc: tr('cosecant', 'コセカント'), cot: tr('cotangent', 'コタンジェント'),
+      sinh: tr('hyperbolic sine', 'ハイパボリックサイン'), cosh: tr('hyperbolic cosine', 'ハイパボリックコサイン'), tanh: tr('hyperbolic tangent', 'ハイパボリックタンジェント'),
+      asin: tr('arcsine', 'アークサイン'), acos: tr('arccosine', 'アークコサイン'), atan: tr('arctangent', 'アークタンジェント'),
+      ln: tr('natural logarithm', '自然対数'), log: tr('logarithm', '対数'), det: tr('determinant', '行列式'), gcd: tr('greatest common divisor', '最大公約数'),
+      lcm: tr('least common multiple', '最小公倍数'), max: tr('maximum', '最大値'), min: tr('minimum', '最小値') };
+    FN.arcsin = FN.asin; FN.arccos = FN.acos; FN.arctan = FN.atan;
+    const sep = JA ? '、' : commaMode ? '; ' : ', ';
+    const W = {
+      // (a number as the page shows it: its decimal sign, no spaces between groups of digits, which a reader would say as numbers apart)
+      num: (v) => { const t = String(v).replace(/[  \s]/g, ''), m = /^[−-](.*)$/.exec(t); return m ? W.neg(W.num(m[1])) : commaMode ? t.replace('.', ',') : t; },
+      id: (v) => (v === 'π' || v === 'pi' ? tr('pi', 'パイ') : v),
+      inf: tr('infinity', '無限大'),
+      hole: tr('empty box', '空欄'),
+      paren: f('open bracket {0} close bracket', 'かっこ {0} かっことじ'),
+      neg: f('minus {0}', 'マイナス {0}'),
+      pos: f('plus {0}', 'プラス {0}'),
+      bin: (op, a, b) => (BIN[op] ? BIN[op](a, b) : a + ' ' + op + ' ' + b),
+      rel: (op, a, b) => (REL[op] ? REL[op](a, b) : a + ' ' + op + ' ' + b),
+      frac: f('{0} over {1}', '{1} 分の {0}'),
+      pow: (a, b, n) => (n === '2' ? f('{0} squared', '{0} の 2 乗')(a) : n === '3' ? f('{0} cubed', '{0} の 3 乗')(a) : f('{0} to the power of {1}', '{0} の {1} 乗')(a, b)),
+      post: (op, a) => (POST[op] ? POST[op](a) : a + ' ' + op),
+      sci: f('{0} times 10 to the power of {1}', '{0} かける 10 の {1} 乗'),
+      conv: f('{0} in {1}', '{0} を {1} で'),
+      where: f('{0} where {1}', '{1} の時の {0}'),
+      lead: (op, a) => (op === '≈' ? f('approximately {0}', 'およそ {0}')(a) : f('equals {0}', 'イコール {0}')(a)),
+      root: (a, n) => (n === 2 ? f('the square root of {0}', 'ルート {0}')(a) : n === 3 ? f('the cube root of {0}', '{0} の 3 乗根')(a)
+        : f('the root of index {1} of {0}', '{0} の {1} 乗根')(a, typeof n === 'number' ? String(n) : n)),
+      abs: f('the absolute value of {0}', '{0} の絶対値'),
+      exp: f('e to the power of {0}', 'e の {0} 乗'),
+      floor: f('the floor of {0}', '{0} の床関数'),
+      ceil: f('the ceiling of {0}', '{0} の天井関数'),
+      logb: f('the logarithm of {0} to base {1}', '{1} を底とする {0} の対数'),
+      int: f('the integral of {0} d {1}', 'インテグラル {0} ディー {1}'),
+      intDef: f('the integral from {2} to {3} of {0} d {1}', 'インテグラル {2} から {3} まで {0} ディー {1}'),
+      diff: (g, v, order, at) => {
+        const d = order === null || order === '1' ? f('the derivative of {0} with respect to {1}', '{0} の {1} による微分')(g, v) : f('the derivative of order {2} of {0} with respect to {1}', '{0} の {1} による {2} 階微分')(g, v, order);
+        return at === null ? d : f('{0} at {1} equals {2}', '{1} イコール {2} での {0}')(d, v, at);
+      },
+      lim: (g, v, to, dir) => (dir > 0 ? f('the limit of {0} as {1} approaches {2} from the right', '{1} を右から {2} に近づけた時の {0} の極限')(g, v, to)
+        : dir < 0 ? f('the limit of {0} as {1} approaches {2} from the left', '{1} を左から {2} に近づけた時の {0} の極限')(g, v, to)
+          : f('the limit of {0} as {1} approaches {2}', '{1} を {2} に近づけた時の {0} の極限')(g, v, to)),
+      sum: (kind, g, v, lo, hi) => (kind === 'product' ? f('the product of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の積')(g, v, lo, hi)
+        : f('the sum of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の和')(g, v, lo, hi)),
+      mat: (rows) => [f('the {0} by {1} matrix', '{0} 行 {1} 列の行列')(rows.length, rows.reduce((m, r) => Math.max(m, r.length), 0))]
+        .concat(rows.map((r, i) => f('row {0}: {1}', '{0} 行目 {1}')(i + 1, r.join(sep)))).join(JA ? '。' : '; '),
+      dsolve: (eq, y0) => (y0 === null ? f('the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
+        : f('the solution of the differential equation {0} with y of 0 equal to {1}', 'y(0) が {1} の時の微分方程式 {0} の解')(eq, y0)),
+      fn: (name, args) => f('{0} of {1}', '{0} {1}')(FN[name] || name, args.join(sep))
+    };
+    mathWordsMade = W;
+    return W;
+  }
+  // a formula drawn into an answer line: KaTeX's drawing (hidden from a screen reader) and the words for one (.sr-only); KaTeX's MathML
+  // when the words cannot be made. false when it cannot be drawn
+  function mathInto(line, src) {
+    const words = window.QMath && QMath.speak ? QMath.speak(src, mathWords()) : null;
+    if (!QMath.render(line, src, { richOnly: true, mathml: !words, nf: NF })) return false;
+    line.classList.add('math'); commaMath(line, true);
+    line._mathSrc = src;
+    if (words) { const k = line.querySelector('.katex'); if (k) k.setAttribute('aria-hidden', 'true'); line.append(el('span', { class: 'sr-only', text: words })); }
+    return true;
+  }
   function resultLine(t, approx, second) {
     t = groupText(t);
     const line = el('span', { class: 'r-line' + (second ? ' r-ap' : '') });
-    if (S.math_view && mathResult(t) && window.QMath && QMath.render(line, mathSource(t), { richOnly: true, mathml: true, nf: NF })) {
-      line.classList.add('math'); commaMath(line, true);
-      return line;
-    }
+    if (S.math_view && mathResult(t) && window.QMath && mathInto(line, mathSource(t))) return line;
     plainInto(line, t, approx);
     return line;
   }
@@ -30875,6 +30948,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.0.0, the review of 12-07 14:38, 2) the phone's dark theme changed (MainActivity.onConfigurationChanged; the page is no longer loaded
   // again for it)
   window.qalcTheme = () => applyTheme();
+  // ((2.1.0, feature/math-display) the words a screen reader gets for a formula in the engine's form, in the page's language (for the tests)
+  window.qalcMathWords = (text) => (window.QMath && QMath.speak ? QMath.speak(text, mathWords()) : null);
   window.qalcLanguage = function (lang) {
     if (LANGS.indexOf(lang) < 0 || lang === LANG) return;
     window.qalcPause();
