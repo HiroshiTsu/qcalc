@@ -18,6 +18,8 @@
 //   GC11 Japanese: 「Giac で計算」 and the preview's words in Japanese
 //   GC12 the list "Technologies in use" (D-021): the row of Giac, available before it was used, in use after; not available without it
 //   GC13 integrate(sin(x)/x, x, 0, ∞) (the variable second, DI03 of test-defint210.js): π/2 with Giac, as GC01
+//   GC14 an integral to ∞ that the engine works out exactly, with the same value as Giac's: the engine's answer stays as before, no line of
+//        Giac (integrate(sin(x)×e^(−x), 0, ∞) = 1/2 = 0.5, integrate(e^(−x^2), −∞, ∞) = √π ≈ 1.77…; refcheck F24, F03)
 //   GC--  no page errors
 // Usage: node tests/ui/test-giac210.js http://127.0.0.1:8787/   (the server with DEV_GIAC)
 const { chromium } = require('playwright');
@@ -91,6 +93,9 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   check('GC02', '∫₀^∞ 1/(1 + x⁴) = ' + r.line, /≈ 1\.1107207/.test(String(r.line)) && /π/.test(String(r.line)) && r.giac, r);
   r = await P.calc('integrate(sin(x)/x, x, 0, ∞)');
   check('GC13', '∫ with the variable second = ' + r.line, /^π\s*\/\s*2 ≈ 1\.5707963/.test(String(r.line)) && r.giac, r);
+  r = await P.calc('integrate(sin(x)×e^(−x), 0, ∞)');
+  const g14 = await P.calc('integrate(e^(−x^2), −∞, ∞)');
+  check('GC14', 'the engine\'s own exact answer stays: ' + r.line + '; ' + g14.line, /^1\/2 = 0\.5$/.test(String(r.line)) && !r.giac && !/Giac/.test(r.kept) && /^√\(?π\)? ≈ 1\.7724538/.test(String(g14.line)) && !g14.giac, { r, g14 });
   r = await P.calc('eigenvalues([[2,1],[1,2]])');
   const ev = await P.calc('eigenvectors([[2,1],[1,2]])');
   check('GC03', 'eigenvalues = ' + r.line + ', eigenvectors = ' + ev.line, /^\[1\s+3\]$/.test(String(r.line)) && r.giac && /^\[1\s+−1;\s*1\s+1\]$/.test(String(ev.line)) && ev.giac, { r, ev });

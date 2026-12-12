@@ -3334,6 +3334,9 @@
     // (D-018: both answered and differ: a numerical value of the expression decides; one it does not confirm is not shown)
     if (libHas && scalar) {
       const same = await casSame(back.expr, rLib.result.split(/ [=≈] /).pop(), opts);
+      // (the engine's own exact answer, confirmed by Giac's: it stays, shown as the engine wrote it ("1/2 = 0.5", "√π ≈ 1.77…"), no line of
+      // Giac; Giac's is used when the engine's was only a numerical approximation)
+      if (same === true && !rLib.approx) return { keep: true };
       if (same === false) {
         const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'always', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
         const v = num && num.ok && num.result && !casUnsolved(num, expr) ? num.result.split(/ [=≈] /).pop() : null;
