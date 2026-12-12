@@ -46,12 +46,16 @@ async function run(browser, lang) {
     localStorage.setItem('qalc.settings', '{"natural":false}');
   }, lang);
   try {
+    const started = performance.now();
     await page.goto(origin);
     await page.waitForFunction(() => /\d+\.\d+/.test(document.querySelector('#drawer-sub').textContent));
     assert.equal(await page.locator('html').getAttribute('lang'), lang);
     await page.locator('#expr').waitFor();
+    const ready = performance.now();
     await page.fill('#expr', '2+3*4');
     await page.locator('#preview').filter({ hasText: /(^|[^0-9])14([^0-9]|$)/ }).waitFor();
+    if (process.env.QCALC_TIMINGS)
+      console.log(lang, 'ready_ms', Math.round(ready - started), 'preview_ms', Math.round(performance.now() - ready));
     await page.evaluate(() => [...document.querySelectorAll('#grid .key')].find(k => k.textContent.trim() === '=').click());
     const answer = page.locator('#history .h-item .h-res').filter({ hasText: '14' });
     await answer.first().waitFor({ state: 'attached' });
