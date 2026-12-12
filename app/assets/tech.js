@@ -52,7 +52,10 @@
       state: E.ready ? USE : NO, why: E.ready ? T('Every calculation, with up to 200,000 digits', 'すべての計算（最大 20 万桁）') : (E.error || T('The engine has not started', 'エンジンが起動していません')) });
     // ((2.1.0, feature/cas-giac) the symbolic calculations: Giac, a program of its own beside the engine (D-018 to D-020)
     const Gi = A.giac ? A.giac() : { present: false, used: false };
-    out.push({ id: 'giac', name: T('Symbolic calculations', '記号計算'), version: 'Giac ' + (V['Giac'] || ''), state: !Gi.present ? NO : Gi.used ? USE : OK,
+    // (its version as in the licenses, with its Japanese words: "(GeoGebra mirror, commit 0e1782df)")
+    const gc = ((L && L.components) || []).find((c) => c.name === 'Giac') || {};
+    const gv = gc.version ? T('Giac ' + gc.version, 'Giac' + (gc.version_ja || ' ' + gc.version)) : 'Giac';
+    out.push({ id: 'giac', name: T('Symbolic calculations', '記号計算'), version: gv, state: !Gi.present ? NO : Gi.used ? USE : OK,
       why: !Gi.present ? T('Not in this version of the app', 'このアプリの版には入っていません') : Gi.used ? T('Answers of this session were worked out with it', 'このセッションの答えをこれで計算しました')
         : T('Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions', '計算エンジンが積分・極限・和・方程式を求められない時と、固有値・ラプラス変換・部分分数に使います') });
     // the display of formulas

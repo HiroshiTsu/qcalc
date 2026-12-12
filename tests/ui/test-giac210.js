@@ -15,7 +15,7 @@
 //   GC09 200,000 digits (QCalc Pro): the answer of integrate(sin(x)/x, 0, ∞) has the same 200,000 digits as π/2 worked out by the engine
 //   GC10 without Giac (a build without it): eigenvalues(…) gives no line and says that it needs Giac; integrate(sin(x)/x, 0, ∞) says that
 //        the integral could not be found (as before)
-//   GC11 Japanese: 「Giac で計算」 and the preview's words in Japanese
+//   GC11 Japanese: 「Giac で計算」, the preview's words and the version in the list in Japanese
 //   GC12 the list "Technologies in use" (D-021): the row of Giac, available before it was used, in use after; not available without it
 //   GC13 integrate(sin(x)/x, x, 0, ∞) (the variable second, DI03 of test-defint210.js): π/2 with Giac, as GC01
 //   GC14 an integral to ∞ that the engine works out exactly, with the same value as Giac's: the engine's answer stays as before, no line of
@@ -153,7 +153,9 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   // GC11
   P = await open(browser, { lang: 'ja' });
   r = await P.calc('eigenvalues([[2,1],[1,2]])');
-  check('GC11', '日本語：' + r.casText + '（＝ の後の答えの下：' + r.kept + '）、予告「' + r.pre.slice(0, 40) + '」', r.casText === 'Giac で計算' && /Giac で計算/.test(r.kept) && /Giac（記号計算）を使って計算します/.test(r.pre), r);
+  const jrow = await giacRow(P);
+  check('GC11', '日本語：' + r.casText + '（＝ の後の答えの下：' + r.kept + '）、予告「' + r.pre.slice(0, 40) + '」、一覧の版「' + (jrow && jrow.ver) + '」',
+    r.casText === 'Giac で計算' && /Giac で計算/.test(r.kept) && /Giac（記号計算）を使って計算します/.test(r.pre) && !!jrow && jrow.ver === 'Giac（GeoGebra の写し、コミット 0e1782df）', { r, jrow });
   await P.ctx.close();
   check('GC--', 'no page errors', errors.length === 0, errors);
   await browser.close();
