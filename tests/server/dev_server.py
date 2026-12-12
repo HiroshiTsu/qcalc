@@ -9,6 +9,8 @@ is loaded again). The page talks to it through window.QalcDev (tests/server/dev.
   engine's lines          -> GET  __dev/events?sid=      (Server-Sent Events; QalcBridge.receiveText or receiveEvent)
   QalcDev.proInfo()       -> ?pro=all: QCalc Pro bought; ?pro=play: Google Play, bought when localStorage qalc.dev.pro is
                              'true'; without: a build without billing (nothing locked)
+  POST engine             -> one request line (JSON with an id) to an engine of its own, its reply line: for the tests that
+                             check an answer with the engine themselves (tests/ui/test-itmath200.js, as the server up to 2.0.0)
 
 Only the standard library. Usage, from the root of the repository:
   python3 tests/server/dev_server.py 8787
@@ -18,8 +20,10 @@ qemu-aarch64-static or qemu-aarch64 when the computer is not arm64) and DEV_HOME
 import collections
 import http.server
 import itertools
+import json
 import os
 import platform
+import select
 import shutil
 import socketserver
 import subprocess
@@ -50,6 +54,63 @@ shutil.copyfile(ENGINE, _exe)
 os.chmod(_exe, 0o700)
 
 
+def engine_process(home):
+    cmd = [QEMU, _exe] if QEMU else [_exe]
+    # (as Engine.java: HOME, the user folder of libqalculate, the time zone, C.UTF-8 and the currency of the phone's region; the
+    # tests were written on a phone in Japan: JPY and Japan's time, DEV_CURRENCY and DEV_TZ to change them)
+    env = dict(os.environ, HOME=home, QALCULATE_USER_DIR=os.path.join(home, 'qalculate'), LANG='C.UTF-8',
+               TZ=os.environ.get('DEV_TZ', 'JST-9'), QALC_CURRENCY=os.environ.get('DEV_CURRENCY', 'JPY'))
+    return subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(os.path.join(home, 'stderr.txt'), 'ab'),
+                            env=env, cwd=home, bufsize=0)
+
+
+class Direct:
+    """POST /engine: a request line to an engine of its own (not a page's), and the reply with the same id."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.proc = None
+        self.buf = b''
+
+    def reply(self, want, deadline):
+        while time.time() < deadline:
+            while b'\n' in self.buf:
+                raw, self.buf = self.buf.split(b'\n', 1)
+                try:
+                    o = json.loads(raw.decode('utf-8', 'replace'))
+                except ValueError:
+                    continue
+                if isinstance(o, dict) and 'event' not in o and o.get('id') == want:
+                    return raw
+            if select.select([self.proc.stdout], [], [], 1)[0]:
+                chunk = os.read(self.proc.stdout.fileno(), 1 << 16)
+                if not chunk:
+                    return None
+                self.buf += chunk
+        return None
+
+    def ask(self, line, timeout=60):
+        try:
+            want = json.loads(line).get('id')
+        except (ValueError, AttributeError):
+            return None
+        with self.lock:
+            if not self.proc or self.proc.poll() is not None:
+                self.proc = engine_process(tempfile.mkdtemp(prefix='d-', dir=HOMES))
+                self.buf = b''
+                self.proc.stdin.write(b'{"id":"__init","cmd":"init"}\n')
+                if self.reply('__init', time.time() + 120) is None:
+                    return None
+            try:
+                self.proc.stdin.write(line.strip().encode('utf-8') + b'\n')
+            except OSError:
+                return None
+            return self.reply(want, time.time() + timeout)
+
+
+direct = Direct()
+
+
 class Session:
     """One tab: its engine, the lines sent in order, the lines to the page."""
 
@@ -72,13 +133,7 @@ class Session:
     def start(self):
         if self.proc and self.proc.poll() is None:
             return
-        cmd = [QEMU, _exe] if QEMU else [_exe]
-        # (as Engine.java: HOME, the user folder of libqalculate, the time zone, C.UTF-8 and the currency of the phone's region; the
-        # tests were written on a phone in Japan: JPY and Japan's time, DEV_CURRENCY and DEV_TZ to change them)
-        env = dict(os.environ, HOME=self.home, QALCULATE_USER_DIR=os.path.join(self.home, 'qalculate'), LANG='C.UTF-8',
-                   TZ=os.environ.get('DEV_TZ', 'JST-9'), QALC_CURRENCY=os.environ.get('DEV_CURRENCY', 'JPY'))
-        self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(os.path.join(self.home, 'stderr.txt'), 'ab'),
-                                     env=env, cwd=self.home, bufsize=0)
+        self.proc = engine_process(self.home)
         threading.Thread(target=self.read, args=(self.proc,), daemon=True).start()
 
     def read(self, proc):
@@ -193,6 +248,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 pt = 0
             s.send(int(q.get('seq', ['0'])[0]), body, (q.get('page', [''])[0], pt))
             return self.send_body(204, b'', 'text/plain')
+        if u.path == '/engine':
+            r = direct.ask(body)
+            return self.send_body(200, r, 'application/json') if r else self.send_body(504, b'{"ok":false,"error":"no reply"}', 'application/json')
         return self.send_body(404, b'not found', 'text/plain')
 
     def events(self, sid):
