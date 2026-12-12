@@ -5,34 +5,40 @@
 - 目的：次の版で入れるライブラリ（Giac、MathLive、MathJax 4、Filament）と WebAssembly・WebGPU の案を決めるための、今の版の基準の値を、
   デバイス保護 ON の実機で取る（next-gen-plan.md §8、採否はない）。
 
-## 測定用の版
+## 測定用の版（Play の内部テスト用、12-12 23:23 のオーナーの決定）
 
 | 項目 | 値 |
 |---|---|
-| ファイル | QCalc-baseline-PoC0.apk（14,806,318 バイト） |
-| SHA-256 | 0f5b240bc166ad232dc25eefbcf08a63c52ec402793d11f4e20c3fdc3c9f5ba0 |
-| パッケージ | io.github.hiroshitsu.qcalc.debug.baseline（名前「QCalc (baseline)」）。製品の QCalc とも QCalc (debug) とも別のアプリとして入り、データも別。製品の versionCode を使わない（中の番号は 53 / 2.0.0-debug のまま） |
-| 署名 | 試験用の鍵（build-apk.sh が作る CN=QCalc debug）。アップロード鍵ではない |
-| 中身 | integration/2.0.1-codex 02c42ff のアプリ（エンジンは 8ba16fa5）と、測定のページ（bench.js）。build-apk.sh で ARCore 込み。課金はなし（Pro の機能はすべて使える） |
-| 権限 | INTERNET、ACCESS_NETWORK_STATE、VIBRATE、CAMERA（製品と同じ。増やしていない） |
+| ファイル | QCalc-2.1.0-baseline-54-unsigned.aab（14,861,259 バイト）。**署名なし**（アップロード鍵はここにない。オーナーが署名して上げる） |
+| SHA-256 | a7f5fae6de481d576a7d81e26c29102b22e0217c44adb0c2f469314cba0f585a |
+| 作り方 | spike/ap-baseline 83e5f58 の写し（git archive）を Gradle で bundleRelease。version.properties は写しの中だけ 2.1.0-baseline / 54。課金なし（-Pqcalc.billing=false：Pro の機能はすべて使える） |
+| パッケージ | io.github.hiroshitsu.qcalc（製品と同じ）。versionCode 54、versionName 2.1.0-baseline |
+| 中身 | integration/2.0.1-codex c385d25（保存の世代、#n と ans、ans の桁、math3d.js。エンジン e4856c2f）と、測定のページ（bench.js） |
+| 権限 | INTERNET、ACCESS_NETWORK_STATE、VIBRATE、CAMERA。課金なしの版なので、製品にある BILLING はない |
+| 確かめたこと | bundletool 1.17.2 validate 合格。マニフェスト、エンジン（e4856c2f）、bench.js と math3d.js が入っていること |
 
-### SH-M26 への入れ方（オーナーと決める）
+### 内部テストで入れるときの注意
 
-デバイス保護 ON では、提供元不明のアプリは入れられない。次のどれかになる。保護は解除しない。
-
-1. **ADB でのインストール**：第 4 段階（tests/phase4/device.md）と同じく、別のパッケージ名で入れる。製品の番号を使わない。
-   デバイス保護 ON で ADB が使えない場合は、この方法はやめる。
-2. **Play Console の内部アプリ共有**：
-   - パッケージを製品と同じ io.github.hiroshitsu.qcalc にしたものを作り直す必要がある。
-   - 製品のアプリを上書きするので、測定のあとで Play の版に戻す手間がある。
-3. **内部テストのトラック**：versionCode を 1 つ使う。製品の番号を無駄にしないという方針に反するので、ほかが使えない時だけ。
+- versionCode 54 を使う。次の版 2.1.0 は 55 以上になる（D-015 の「54 のまま」を直す必要がある）。別の番号がよければ作り直す。
+- 製品と同じパッケージなので、SH-M26 の QCalc がこの版に置き換わる。データは引き継がれ、新しい保存の形（世代の印）に変わる。
+  Play からは 2.0.0（53）に戻せない。次に入るのは 55 以上の版。
+- 課金を入れていない版なので、内部テストのあいだは Pro の購入はできない（機能はすべて使える）。
+- 前に作った APK（io.github.hiroshitsu.qcalc.debug.baseline、0f5b240b…）は使わない。
 
 ## 測り方
 
-1. QCalc (baseline) を開き、メニュー（≡）のいちばん下の「Baseline measurement (test build)」を押す。
-2. 約 2 分、端末を置いたまま待つ。途中で 3D の画面などが自動で開いて回る。
-3. 「done」と出たら「Copy the results」を押し、コピーされた JSON をこのチャットか handoff/poc/ap-baseline/ に貼る。
-4. できれば 3 回測る（アプリを閉じて開き直してから）。中央値はこちらで計算する。
+メニュー（≡）のいちばん下の「Baseline measurement (test build)」を押すと、ボタンが出る。
+
+1. **Measure all**（約 3 分）：端末を置いたまま待つ。途中で 3D などの画面が自動で開いて回る。「done」と出たら「Copy the results」を押し、
+   コピーされた JSON を貼る。できれば 3 回（アプリを閉じて開き直してから）。
+2. **ans after a restart: e^π, 200,000 digits**：e^π を 20 万桁で計算して履歴に入れる（数秒）。そのあと次の手順で測る。
+   1. 「NOW: close …」と出たら、最近のアプリの一覧から QCalc を上に払って完全に閉じる。
+   2. 5 秒待ってから開き直す。
+   3. 開いたときに結果が出る（ページの開始から、エンジンの準備と、最初の 1 + 1 の答えまでの時間。ans が戻ったか）。
+   4. 「Copy the results」で貼る。
+   - 測ったあと、精度は元に戻り、測定で作った 2 行は履歴から消える。
+3. **… ln 2, 200,000 digits**：同じく ln 2 で。
+4. **… a line "1"**：比べるための、軽い行での同じ測定。
 
 測る項目：
 
@@ -44,6 +50,7 @@
 | wasm_step | CAD の STEP の見本（occt-import-js、WebAssembly）を読む時間。1 回目（ファイルの読み込みとモジュールの作成を含む）と 2 回目 |
 | fps | 3D の画面を指で回すのと同じ操作を 5 秒続け、描いた回数を数える。見本は 5 つ：3D グラフの球とドーナツ、回転体のトーラス、横置きタンクの液体とガラス、下向き円錐（透明な面の重なり） |
 | gpu | navigator.gpu があるか、requestAdapter() がアダプターを返すか（WebGPU）、WebGL 2 とレンダラー |
+| ans_set | MEDIUM-1：動いているエンジンで、e^π・ln 2・√2 を 20 万桁で set_ans（15 桁、桁なしも）してから 1 + 1 を計算し、答えまでの時間 |
 | memory | アプリのプロセス（Debug.getMemoryInfo）とエンジンのプロセス（VmRSS、VmHWM）。最初と最後 |
 
 ## PC での試し（参考。実機の値ではない）
@@ -59,6 +66,19 @@
 | fps | 球 14.4、ドーナツ 17.0、トーラス 11.1、横置きタンク 14.9、下向き円錐 20.6（ソフトウェアの描画） |
 | gpu | navigator.gpu あり、アダプターなし（null）、WebGL 2 あり |
 
+### 起動し直したあとの ans（PC での試し、Chromium、PC 用のエンジン。新しいタブを起動し直しとした）
+
+| 履歴の最後の行（20 万桁） | エンジンの準備から最初の 1 + 1 まで | 起動し直したあとの ans |
+|---|---|---|
+| e^π（行の文字は正確な形 e^π） | 4,197 ms（set_ans が e^π を 20 万桁で計算し直す） | 戻る（23.1406926327793） |
+| ln 2（行の文字が長すぎて持っていない：big） | 9 ms | **戻らない（undefined）** |
+| 1（比べる行） | 6 ms | 戻る |
+
+ans_set（同じエンジンで）：e^π 4,221 ms、ln 2 534 ms、√2 33 ms（20 万桁）。15 桁や桁なしは 10 ms 以下。
+
+**見つけたこと：ln 2 のような、正確な形がなく 20 万桁の行（2 万文字を超えるので big）は、起動し直すと ans が戻らない（undefined）。**
+2.0.0 から同じ。set_ans を送っていない。MEDIUM-1 の直し方 (b)（近似の行は保存した桁を文字列で渡す）なら、ln 2 も戻り、e^π の待ちもなくなる。
+
 ## 結果（オーナーの測定）
 
 未実施（測定用の版を渡した段階）。
@@ -67,4 +87,6 @@
 
 - a54fef9：測定のページ（bench.js）と app.js の小さな口。メニューの項目と、draw3d の回数。
 - 8629f24：QalcNative.benchInfo、benchMemory
-- b6b292a：試験用のパッケージ名
+- b6b292a：試験用のパッケージ名（APK 用。内部テストでは使わない）
+- 2e93334：integration c385d25 を取り込んだ
+- 83e5f58：起動し直したあとの ans の測定（MEDIUM-1）
