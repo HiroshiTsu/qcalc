@@ -23,7 +23,8 @@
       let m;
       // (1.15.0) a number of a result may have its digits in groups (a narrow space between them, as the engine writes
       // them): one number, not numbers multiplied (that was drawn 0.583 · 333 · 333)
-      if ((m = /^(?:\d+(?:[\u202f\u2009]\d+)*(?:\.(?:\d+(?:[\u202f\u2009]\d+)*)?)?|\.\d+(?:[\u202f\u2009]\d+)*)(?:E[−-]?\d+)?/.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
+      // ((2.1.0, fix/mathview-reading) 2e3 and 1.5e−2 too, as the engine reads them (2 × 10³): they were drawn 2 × e3)
+      if ((m = /^(?:\d+(?:[\u202f\u2009]\d+)*(?:\.(?:\d+(?:[\u202f\u2009]\d+)*)?)?|\.\d+(?:[\u202f\u2009]\d+)*)(?:[Ee][−+-]?\d+)?/.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
       if ((m = SUP_RE.exec(rest))) { push({ k: 'sup', v: Array.from(m[0]).map((x) => SUP[x]).join('') }); i += m[0].length; continue; }
       // an unknown written \t or 't' (a letter that would otherwise be a unit or a constant)
       if ((m = /^\\([\p{L}_][\p{L}\p{Nd}_]*)/u.exec(rest)) || (m = /^'([\p{L}_][\p{L}\p{Nd}_]*)'/u.exec(rest))) { push({ k: 'id', v: m[1] }); i += m[0].length; continue; }
@@ -148,7 +149,9 @@
     }
     function unary(rbp) { return expr(rbp); }
     // binding powers: relations 5, ± 9, + − 10, mod 15, × ÷ / 20, implicit multiplication 25, ^ 30, postfix 40
-    function expr(rbp) {
+    // ((2.1.0, fix/mathview-reading) tight: the divisor of a / or ÷ with no space on either side, as the engine reads it: a factor after a
+    // space is not in it (1/2 π is (1/2)·π, 6/2 (1+2) is (6/2)·(1 + 2); 1/2π, 1 / 2 π and 6/2(1+2) as before). It was drawn 1/(2π))
+    function expr(rbp, tight) {
       let left = primary();
       for (;;) {
         const tk = peek();
@@ -158,7 +161,7 @@
           if ('=≠<>≤≥≈'.indexOf(v) >= 0) { if (rbp >= 5) break; next(); left = { t: 'rel', op: v, a: left, b: expr(5), tk }; continue; }
           if (v === '±') { if (rbp >= 9) break; next(); left = { t: 'bin', op: '±', a: left, b: expr(9), tk }; continue; }
           if (v === '+' || v === '−') { if (rbp >= 10) break; next(); left = { t: 'bin', op: v, a: left, b: expr(10), tk }; continue; }
-          if (v === '×' || v === '÷' || v === '/') { if (rbp >= 20) break; next(); left = { t: v === '/' ? 'frac' : 'bin', op: v, a: left, b: expr(20), tk }; continue; }
+          if (v === '×' || v === '÷' || v === '/') { if (rbp >= 20) break; next(); const nt = peek(); left = { t: v === '/' ? 'frac' : 'bin', op: v, a: left, b: expr(20, v !== '×' && !tk.sp && nt && !nt.sp), tk }; continue; }
           if (v === '^') { if (rbp >= 30) break; next(); left = { t: 'pow', a: left, b: expr(29), tk }; continue; }
           if (v === '!' || v === '%' || v === '°' || v === '′') { if (rbp >= 40) break; next(); left = { t: 'post', op: v, a: left, tk }; continue; }
           if (v === '→') break;
@@ -166,7 +169,7 @@
         if (tk.k === 'sup') { if (rbp >= 40) break; next(); left = { t: 'pow', a: left, b: { t: 'num', v: tk.v }, sup: true, tk }; continue; }
         if (tk.k === 'id' && tk.v === 'mod') { if (rbp >= 15) break; next(); left = { t: 'bin', op: 'mod', a: left, b: expr(15), tk }; continue; }
         if (tk.k === 'id' && KEYWORDS.has(tk.v)) break;
-        if (startsOperand(tk)) { if (rbp >= 25) break; left = { t: 'imul', a: left, b: expr(25) }; continue; }
+        if (startsOperand(tk)) { if (rbp >= 25 || (tight && tk.sp)) break; left = { t: 'imul', a: left, b: expr(25) }; continue; }
         break;
       }
       return left;
@@ -382,8 +385,8 @@
     const arg = (x) => (simpleArg(x) ? T(x) : paren(T(strip(x))));
     switch (n.t) {
       case 'num': {
-        const m = /^(.*)E([−-]?\d+)$/.exec(n.v);
-        if (m) { rich.v = true; return cb(n.tk) + at(n.tk, numTeX(m[1]) + '\\times 10^{' + m[2].replace('−', '-') + '}') + ca(n.tk); }
+        const m = /^(.*)[Ee]([−+-]?\d+)$/.exec(n.v);
+        if (m) { rich.v = true; return cb(n.tk) + at(n.tk, numTeX(m[1]) + '\\times 10^{' + m[2].replace('−', '-').replace('+', '') + '}') + ca(n.tk); }
         if (K && n.tk && n.tk.cm) return at(n.tk, numTeX(n.v.slice(0, n.tk.cm)) + CARET + numTeX(n.v.slice(n.tk.cm)));
         return cb(n.tk) + at(n.tk, numTeX(n.v)) + ca(n.tk);
       }
@@ -439,8 +442,30 @@
     throw new Error('node');
   }
 
+  // a node that uses the name v (an id of it anywhere inside)
+  function usesId(n, v) {
+    if (!n || typeof n !== 'object') return false;
+    if (Array.isArray(n)) return n.some((x) => usesId(x, v));
+    if (n.t === 'id' && n.v === v) return true;
+    for (const k of Object.keys(n)) { const x = n[k]; if (x && typeof x === 'object' && (Array.isArray(x) || x.t)) { if (usesId(x, v)) return true; } }
+    return false;
+  }
+  // ((2.1.0, fix/mathview-reading) the variable second, as the page reads it before the engine (G6 of app.js: when the second argument
+  // is a one-letter name used in the expression): integrate(f, t) the indefinite integral in t, integrate(f, t, a, b), sum(f, k, a, b),
+  // product(…) and limit(f, x, a). They were drawn in the engine's order: sum(1/k^2, k, 1, 100) as the sum from 100 = k to 1. Which
+  // argument is which: { v, lo, hi } or { v, at }, or null
+  function varSecond(name, a) {
+    const v1 = a[1] && strip(a[1]);
+    if (!v1 || v1.t !== 'id' || !/^[a-zA-Z]$/.test(v1.v) || v1.v === 'e' || v1.v === 'i' || !usesId(a[0], v1.v)) return null;
+    if (name === 'integrate' && a.length === 2) return { v: 1, lo: -1, hi: -1 };
+    if ((name === 'integrate' || name === 'sum' || name === 'product') && a.length === 4) return { v: 1, lo: 2, hi: 3 };
+    if (name === 'limit' && a.length === 3) return { v: 1, at: 2 };
+    return null;
+  }
+
   function call(n, rich, T, arg) {
     const a = n.args, name = n.name;
+    const vs = varSecond(name, a);
     const A = (i) => (a[i] ? T(strip(a[i])) : '\\square');
     const has = (i) => a[i] && a[i].t !== 'hole';
     const isVar = (x) => x && x.t === 'id' && Array.from(x.v).length === 1;
@@ -470,9 +495,9 @@
       case 'integrate': case 'integral': {
         rich.v = true;
         // integrate(f, lower, upper, variable); "undefined" limits make an indefinite integral
-        const lo = 1, hi = 2, v = 3;
+        const lo = vs ? vs.lo : 1, hi = vs ? vs.hi : 2, v = vs ? vs.v : 3;
         const undef = (i) => a[i] && a[i].t === 'id' && a[i].v === 'undefined';
-        const lim = !undef(lo) && (has(lo) || has(hi) || a.length > hi) ? '_{' + A(lo) + '}^{' + A(hi) + '}' : '';
+        const lim = lo < 0 ? '' : !undef(lo) && (has(lo) || has(hi) || a.length > hi) ? '_{' + A(lo) + '}^{' + A(hi) + '}' : '';
         return '\\int' + lim + ' ' + arg(a[0] || { t: 'hole' }) + '\\,' + d + (has(v) ? A(v) : 'x');
       }
       case 'diff': case 'derivative': {
@@ -484,14 +509,14 @@
       }
       case 'limit': {
         rich.v = true;
-        const v = has(2) ? A(2) : 'x';
-        const dir = has(3) ? ({ '1': '^{+}', '-1': '^{-}', '−1': '^{-}' }[T(strip(a[3])).replace(/\s/g, '')] || '') : '';
-        return '\\lim_{' + v + ' \\to ' + A(1) + dir + '} ' + arg(a[0] || { t: 'hole' });
+        const v = vs ? A(vs.v) : has(2) ? A(2) : 'x';
+        const dir = !vs && has(3) ? ({ '1': '^{+}', '-1': '^{-}', '−1': '^{-}' }[T(strip(a[3])).replace(/\s/g, '')] || '') : '';
+        return '\\lim_{' + v + ' \\to ' + A(vs ? vs.at : 1) + dir + '} ' + arg(a[0] || { t: 'hole' });
       }
       case 'sum': case 'product': {
         rich.v = true;
-        const v = has(3) ? A(3) : 'x';
-        return (name === 'sum' ? '\\sum' : '\\prod') + '_{' + v + '=' + A(1) + '}^{' + A(2) + '} ' + arg(a[0] || { t: 'hole' });
+        const v = vs ? A(vs.v) : has(3) ? A(3) : 'x';
+        return (name === 'sum' ? '\\sum' : '\\prod') + '_{' + v + '=' + A(vs ? vs.lo : 1) + '}^{' + A(vs ? vs.hi : 2) + '} ' + arg(a[0] || { t: 'hole' });
       }
       case 'dsolve': {
         rich.v = true;
