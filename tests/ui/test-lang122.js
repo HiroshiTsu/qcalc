@@ -249,7 +249,7 @@ async function overflow(page) {
     const out = {};
     for (const [locale, langs] of [['pt-BR', ['pt-BR']], ['it-IT', ['it-IT']], ['id-ID', ['in-ID']]]) {
       const H = await open(browser, { locale, langs, earlier: true });
-      out[langs[0]] = await H.page.evaluate(() => ({ lang: document.documentElement.lang, saved: localStorage.getItem('qalc.lang') }));
+      out[langs[0]] = await H.page.evaluate(() => ({ lang: document.documentElement.lang, saved: ((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.lang')) }));
       await H.ctx.close();
     }
     check('NL10', 'a user of 1.10.1 or earlier on a phone in Portuguese, Italian or Indonesian keeps English (saved as chosen)', Object.values(out).every((x) => x.lang === 'en' && x.saved === '"en"'), out);

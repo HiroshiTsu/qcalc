@@ -124,7 +124,7 @@ const KEYS = Array.from(JAVA.slice(JAVA.indexOf('DEFAULTS = {'), JAVA.indexOf('}
     return t;
   };
   const t4a = await tap(3, 'Keep it in the history');
-  const h4 = await page.evaluate(() => { const h = JSON.parse(localStorage.getItem('qalc.history') || '[]'); const x = h[h.length - 1] || {}; return { expr: x.expr, result: x.result, approx: x.approx, note: x.note }; });
+  const h4 = await page.evaluate(() => { const h = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]'); const x = h[h.length - 1] || {}; return { expr: x.expr, result: x.result, approx: x.approx, note: x.note }; });
   await page.evaluate(() => { for (let i = 0; i < 3; i++) window.qalcBack(); }); await sleep(300);
   await page.evaluate(() => window.QalcAR.open()); await sleep(800);
   await tap(3, 'Put the expression into the input field');

@@ -61,7 +61,7 @@ async function open(browser, o) {
   H.ac = () => press('#grid .key', 'AC');
   H.off = () => page.evaluate(() => Array.from(document.querySelectorAll('#grid .key.off')).map((k) => k.textContent.trim()));
   H.type = (s) => page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, s);
-  H.hist = () => page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history') || '[]').map((h) => [h.expr, h.result]));
+  H.hist = () => page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').map((h) => [h.expr, h.result]));
   return H;
 }
 
@@ -192,7 +192,7 @@ async function open(browser, o) {
     const found = await G.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .tool-list > *')).map((b) => b.textContent.trim()).filter((t) => /Programmer keys/.test(t)).length);
     await G.page.evaluate(() => { const t = Array.from(document.querySelectorAll('.panel.open .tool-list > *')).find((b) => /Programmer keys/.test(b.textContent)); t.click(); });
     await sleep(1200);
-    const after = await G.page.evaluate(() => ({ tabs: Array.from(document.querySelectorAll('#pages .ptab')).map((t) => t.textContent), on: (document.querySelector('#pages .ptab.on') || {}).textContent, panels: document.querySelectorAll('.panel.open').length, band: !!document.getElementById('progbar') && !document.getElementById('progbar').hidden, saved: JSON.parse(localStorage.getItem('qalc.settings')).prog_keys }));
+    const after = await G.page.evaluate(() => ({ tabs: Array.from(document.querySelectorAll('#pages .ptab')).map((t) => t.textContent), on: (document.querySelector('#pages .ptab.on') || {}).textContent, panels: document.querySelectorAll('.panel.open').length, band: !!document.getElementById('progbar') && !document.getElementById('progbar').hidden, saved: JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.settings'))).prog_keys }));
     check('PG11', 'off at first: four tabs; Tools → "Programmer keys" (found by "hex") turns the setting on and opens the page', t0.length === 4 && found >= 1 && after.tabs.length === 5 && after.on === 'Bits' && after.panels === 0 && after.band && after.saved === true, { t0, found, after });
     await G.ctx.close();
   }

@@ -39,7 +39,7 @@ const DXF = ['0', 'SECTION', '2', 'ENTITIES', '0', 'LINE', '10', '0', '20', '0',
       const p = Array.from(document.querySelectorAll('.panel.open')).pop(), S = window.QCAD && window.QCAD._.state;
       const sheet = document.getElementById('sheet');
       return { cad: !!(p && p.querySelector('.cad-area')), trial: !!(p && p.querySelector('.cad-trial') && !p.querySelector('.cad-trial').hidden), doc: S && S.doc ? S.doc.name : '', n: S && S.doc ? S.doc.ents.length : 0,
-        sheet: sheet && sheet.classList.contains('open') ? sheet.textContent.slice(0, 120) : '', on: localStorage.getItem('qalc.trycadon'), used: localStorage.getItem('qalc.trycad') };
+        sheet: sheet && sheet.classList.contains('open') ? sheet.textContent.slice(0, 120) : '', on: ((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.trycadon')), used: ((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.trycad')) };
     });
     return H;
   };

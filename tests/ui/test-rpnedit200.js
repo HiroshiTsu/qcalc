@@ -32,8 +32,8 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   await sleep(700);
   const press = (text) => page.evaluate((text) => { const b = Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === text); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); }, text);
   const btn = (i) => page.evaluate((i) => { const b = document.querySelectorAll('#rpnstack .rpn-b')[i]; b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); }, i);
-  const state = () => page.evaluate(() => ({ field: document.getElementById('expr').value, band: !document.getElementById('hist-edit').hidden, hist: JSON.parse(localStorage.getItem('qalc.history') || '[]').map((h) => [h.n, h.expr, h.result]),
-    stack: (JSON.parse(localStorage.getItem('qalc.rpn') || '{"stack":[]}').stack || []).map((x) => x.v) }));
+  const state = () => page.evaluate(() => ({ field: document.getElementById('expr').value, band: !document.getElementById('hist-edit').hidden, hist: JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').map((h) => [h.n, h.expr, h.result]),
+    stack: (JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.rpn')) || '{"stack":[]}').stack || []).map((x) => x.v) }));
   await page.locator('#history > .h-item').last().locator('.h-more').click(); await sleep(500);
   await page.locator('#sheet.open button', { hasText: 'Edit expression' }).click(); await sleep(600);
   const s0 = await state();

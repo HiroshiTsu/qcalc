@@ -59,7 +59,7 @@ async function run(browser, lang) {
     await page.evaluate(() => [...document.querySelectorAll('#grid .key')].find(k => k.textContent.trim() === '=').click());
     const answer = page.locator('#history .h-item .h-res').filter({ hasText: '14' });
     await answer.first().waitFor({ state: 'attached' });
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('qalc.history') || '[]').length === 1);
+    await page.waitForFunction(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').length === 1);
     await page.reload();
     await page.waitForFunction(() => /[0-9]+[.][0-9]+/.test(document.querySelector('#drawer-sub').textContent));
     assert.equal(await page.locator('html').getAttribute('lang'), lang);
