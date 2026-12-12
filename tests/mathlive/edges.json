@@ -514,5 +514,95 @@
 "expr": "1 < 2",
 "prec": 15,
 "angle": "rad"
+},
+{
+"id": "E87",
+"expr": "2\\t + 1",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E88",
+"expr": "3\\a + \\b",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E89",
+"expr": "\\t^2 + 2\\t",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E90",
+"expr": "integrate(\\t^2, \\t, 0, 3)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E91",
+"expr": "diff(t^3, t)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E92",
+"expr": "limit(sin(t)/t, t, 0)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E93",
+"expr": "sum(1/k^2, k, 1, 10)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E94",
+"expr": "product(j, j, 1, 5)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E95",
+"expr": "integrate(1/\\θ, 1, 2, \\θ)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E96",
+"expr": "√(2)^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E97",
+"expr": "(1/4)^2",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E98",
+"expr": "sqrt(2) + 1/4",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E99",
+"expr": "integrate(sin(x), 0, π)",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E100",
+"expr": "x^2 + 3x",
+"prec": 15,
+"angle": "rad"
+},
+{
+"id": "E101",
+"expr": "2^π",
+"prec": 15,
+"angle": "rad"
 }
 ]
