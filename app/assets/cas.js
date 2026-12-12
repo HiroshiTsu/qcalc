@@ -6,7 +6,8 @@
  * What goes to Giac (D-018; app.js casKind decides, this file only translates):
  *   only      functions libqalculate does not have: eigenvalues, eigenvectors, laplace, ilaplace (invlaplace), partfrac
  *   first     a definite integral with a limit at ±∞, a sum with an upper limit that is a letter or ∞: Giac first, checked with the engine
- *   fallback  integrate, limit, sum, product, solve that the engine leaves as they are
+ *   fallback  integrate, limit, sum, product, solve, dsolve that the engine leaves as they are (dsolve: a differential equation of the
+ *             second order or more, which libqalculate cannot work out)
  * The translation is strict: a name the engine may read as a unit (more than one letter, not a function known to both), a unit, a line
  * reference, a definition or a conversion makes no request (null), and the engine's answer stands. */
 (function () {
@@ -33,7 +34,17 @@
     eigenvectors: (a) => (a.length === 1 ? 'eigenvects(' + a[0] + ')' : null),
     laplace: (a) => (a.length >= 1 && a.length <= 3 ? 'laplace(' + a[0] + ',' + VAR(a, 1, 't') + ',' + VAR(a, 2, 's') + ')' : null),
     ilaplace: (a) => (a.length >= 1 && a.length <= 3 ? 'invlaplace(' + a[0] + ',' + VAR(a, 1, 's') + ',' + VAR(a, 2, 't') + ')' : null),
-    partfrac: (a) => (a.length <= 2 ? 'partfrac(' + a[0] + ',' + VAR(a, 1, 'x') + ')' : null)
+    partfrac: (a) => (a.length <= 2 ? 'partfrac(' + a[0] + ',' + VAR(a, 1, 'x') + ')' : null),
+    // ((2.1.0, D-018) a differential equation in y and x, as the page's form writes it: dsolve(diff(y, x, 2) = −y) or with y(0):
+    // dsolve(…, 5). Giac's: desolve(diff(y(x),x,2)=-y(x),x,y), with the value at 0 desolve([…, y(0)=5],x,y))
+    dsolve: (a) => {
+      if (a.length < 1 || a.length > 2) return null;
+      const d = [];
+      let eq = a[0].replace(/\s+/g, '').replace(/diff\(y,x(?:,(\d+))?\)/g, (m, n) => { d.push(n || '1'); return '\u0001' + (d.length - 1) + '\u0001'; });
+      if (!d.length || /diff\(/.test(eq)) return null; // (no derivative of y in x, or a derivative of something else)
+      eq = eq.replace(/(^|[^A-Za-z0-9_])y(?![A-Za-z0-9_(])/g, '$1y(x)').replace(/\u0001(\d+)\u0001/g, (m, k) => 'diff(y(x),x' + (d[k] === '1' ? '' : ',' + d[k]) + ')');
+      return a.length === 2 ? 'desolve([' + eq + ',y(0)=' + a[1].trim() + '],x,y)' : 'desolve(' + eq + ',x,y)';
+    }
   };
   SPECIAL.invlaplace = SPECIAL.ilaplace;
   const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
@@ -149,6 +160,10 @@
     s = s.replace(/\bGamma\(/g, 'gamma(').replace(/\bZeta\(/g, 'zeta(').replace(/\bPsi\(/g, 'digamma(').replace(/\bBeta\(/g, 'beta(').replace(/\bsign\(/g, 'sgn(')
       .replace(/\bsurd\(/g, 'root(').replace(/\blog\(/g, 'ln(').replace(/\bHeaviside\(/g, 'heaviside(').replace(/\bDirac\(/g, 'dirac(');
     // (the names Giac may write that the engine does not read as the same: none of them is passed on)
+    // (the constants of a differential equation's solution, c_0, c_1 …: C₁, C₂ … for the engine, quoted, as the free letters below)
+    // (numbered in their order: c_1 alone, after y(0) took c_0, is C₁)
+    const ks = Array.from(new Set((s.match(/\bc_\d+\b/g) || []).map((m) => Number(m.slice(2))))).sort((p, q) => p - q), consts = [];
+    s = s.replace(/\bc_(\d+)\b/g, (m, k) => { const n = String(ks.indexOf(Number(k)) + 1).replace(/[0-9]/g, (q) => '₀₁₂₃₄₅₆₇₈₉'[q]); if (consts.indexOf('C' + n) < 0) consts.push('C' + n); return '\u0002' + n + '\u0002'; });
     const names = (s.match(/[A-Za-z_][A-Za-z0-9_]*/g) || []);
     const known = new Set(['pi', 'e', 'i', 'sqrt', 'exp', 'ln', 'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'asin', 'acos', 'atan', 'asec', 'acsc', 'acot', 'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh',
       'abs', 'floor', 'ceil', 'round', 'erf', 'erfc', 'Si', 'Ci', 'Ei', 'gamma', 'zeta', 'digamma', 'beta', 'sgn', 'root', 'heaviside', 'dirac', 're', 'im', 'arg', 'conj', 'factorial']);
@@ -160,6 +175,8 @@
     }
     // the free letters: x, y, z are the engine's unknowns; any other letter quoted ('s', 'n', 't': else a unit or a prefix)
     s = s.replace(/[A-Za-z_][A-Za-z0-9_]*/g, (n) => (/^[a-zA-Z]$/.test(n) && !/^[xyzei]$/.test(n) ? "'" + n + "'" : n));
+    s = s.replace(/\u0002([₀-₉]+)\u0002/g, "'C$1'");
+    for (const c of consts) letters.add(c);
     return { expr: s, letters: Array.from(letters) };
   }
   window.QCAS = { toGiac, fromGiac };

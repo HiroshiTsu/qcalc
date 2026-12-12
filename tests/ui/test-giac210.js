@@ -20,6 +20,8 @@
 //   GC13 integrate(sin(x)/x, x, 0, ∞) (the variable second, DI03 of test-defint210.js): π/2 with Giac, as GC01
 //   GC14 an integral to ∞ that the engine works out exactly, with the same value as Giac's: the engine's answer stays as before, no line of
 //        Giac (integrate(sin(x)×e^(−x), 0, ∞) = 1/2 = 0.5, integrate(e^(−x^2), −∞, ∞) = √π ≈ 1.77…; refcheck F24, F03)
+//   GC15 a differential equation of the second order (D-018; the engine leaves it as it is): dsolve(diff(y, x, 2) = −y) = C₁ cos x + C₂ sin x,
+//        dsolve(diff(y, x, 2) − 3diff(y, x) + 2y = 0) = C₁ e^(2x) + C₂ eˣ; one of the first order stays the engine's (dsolve(diff(y, x) = y) = eˣ × C)
 //   GC--  no page errors
 // Usage: node tests/ui/test-giac210.js http://127.0.0.1:8787/   (the server with DEV_GIAC)
 const { chromium } = require('playwright');
@@ -96,6 +98,11 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   r = await P.calc('integrate(sin(x)×e^(−x), 0, ∞)');
   const g14 = await P.calc('integrate(e^(−x^2), −∞, ∞)');
   check('GC14', 'the engine\'s own exact answer stays: ' + r.line + '; ' + g14.line, /^1\/2 = 0\.5$/.test(String(r.line)) && !r.giac && !/Giac/.test(r.kept) && /^√\(?π\)? ≈ 1\.7724538/.test(String(g14.line)) && !g14.giac, { r, g14 });
+  r = await P.calc('dsolve(diff(y, x, 2) = −y)');
+  const o2 = await P.calc('dsolve(diff(y, x, 2) − 3diff(y, x) + 2y = 0)'), o1 = await P.calc('dsolve(diff(y, x) = y)');
+  check('GC15', 'y″ = −y: ' + r.line + '; y″ − 3y′ + 2y = 0: ' + o2.line + '; y′ = y (the engine): ' + o1.line,
+    /cos\(x\)/.test(String(r.line)) && /sin\(x\)/.test(String(r.line)) && /C₁/.test(String(r.line)) && /C₂/.test(String(r.line)) && r.giac
+    && /e\^\(2x\)/.test(String(o2.line)) && /e\^x/.test(String(o2.line)) && /C₂/.test(String(o2.line)) && o2.giac && /^e\^x × C( ≈|$)/.test(String(o1.line)) && !o1.giac, { r, o2, o1 });
   r = await P.calc('eigenvalues([[2,1],[1,2]])');
   const ev = await P.calc('eigenvectors([[2,1],[1,2]])');
   check('GC03', 'eigenvalues = ' + r.line + ', eigenvectors = ' + ev.line, /^\[1\s+3\]$/.test(String(r.line)) && r.giac && /^\[1\s+−1;\s*1\s+1\]$/.test(String(ev.line)) && ev.giac, { r, ev });

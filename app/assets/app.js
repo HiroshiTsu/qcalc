@@ -3264,7 +3264,8 @@
   //   only      the functions libqalculate does not have (eigenvalues, eigenvectors, laplace, ilaplace, partfrac): Giac at once
   //   first     a definite integral with a limit at ±∞, a sum whose upper limit is a letter or ∞: Giac first; when the engine also has
   //             an answer they are compared, and one that a numerical value does not confirm is not shown (D-018)
-  //   fallback  integrate, limit, sum, product, solve that the engine leaves as they are: Giac then
+  //   fallback  integrate, limit, sum, product, solve, dsolve (a differential equation of the second order) that the engine leaves as
+  //             they are: Giac then
   // Giac's answer is worked out by the engine with the settings and digits of now (a stored calculation: the line's answer and ans
   // are the engine's, the numbers text, as up to 2.0; up to 200,000 digits). 1 ÷ 0 stays the engine's (D-020).
   const GIAC_ONLY = ['eigenvalues', 'eigenvectors', 'laplace', 'ilaplace', 'invlaplace', 'partfrac'];
@@ -3282,7 +3283,7 @@
       if (m[2] === 'sum' && a.length >= 3 && (/∞|\binf(inity)?\b/.test(a[2]) || /[\p{L}]/u.test(a[2].replace(/\binf(inity)?\b|∞|π|pi|e\b/g, '')))) first = true;
     }
     if (first) return 'first';
-    return /(^|[^\p{L}\p{N}_])(integrate|limit|sum|product|solve)\s*\(/u.test(e) ? 'fallback' : null;
+    return /(^|[^\p{L}\p{N}_])(integrate|limit|sum|product|solve|dsolve)\s*\(/u.test(e) ? 'fallback' : null;
   }
   // whether the engine left it unworked out: no answer to show (undoneMessage), or the function still there
   function casUnsolved(r, expr) {
@@ -3290,7 +3291,7 @@
     if (r.timeout) return true;
     if (!r.result) return true;
     if (undoneMessage(r.result, r.messages, expr)) return true;
-    return /∫\(|(?:^|[^\p{L}\p{N}_])(integrate|limit|solve)\(|Σ\(|∏\(/u.test(String(r.result).split(/ [=≈] /).pop());
+    return /∫\(|(?:^|[^\p{L}\p{N}_])(integrate|limit|solve|dsolve)\(|Σ\(|∏\(/u.test(String(r.result).split(/ [=≈] /).pop());
   }
   // what the preview says of an expression that = gives to Giac (the engine's answer is not shown: it has none, or it read the name as
   // units), or ''
