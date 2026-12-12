@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The name used only by the debug build, to tell it apart when it is installed next to the release version -->
 <resources>
-    <string name="app_name">QCalc (debug)</string>
+    <string name="app_name">QCalc (baseline)</string>
 </resources>

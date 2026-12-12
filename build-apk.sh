@@ -15,7 +15,7 @@ P=$(cd "$(dirname "$0")" && pwd)
 check_inputs
 B="$P/build/apk"
 KEYSTORE="$P/signing/qcalc-debug.keystore"
-DEBUG_PACKAGE="$PACKAGE.debug"
+DEBUG_PACKAGE="$PACKAGE.debug.baseline" # ((spike/ap-baseline) a package of its own: it installs beside QCalc and QCalc (debug), and uses no version code of the app)
 
 rm -rf "$B"
 mkdir -p "$B/stage/lib/arm64-v8a" "$OUT"
