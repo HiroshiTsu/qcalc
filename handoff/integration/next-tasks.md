@@ -13,16 +13,16 @@
 - 移行：今の生の JSON（世代なし）は世代 0 として読めること。MainActivity や Lang の直接参照、復元と初期化、保留中の書き込み、片側だけの失敗、強制終了、削除したものの復活を試験してから入れる。
 - 試験：audit.cjs の再現が直ること、tests/phase3/state.sh と storage.cjs、20 万桁の ans の保存と再起動。
 
-## 2. Claude（開発チャット）：全体の検証
+## 2. Claude（開発チャット）：全体の検証（最後に 1 回だけ）
 
-1 の修正の後で、同じブランチの写しに対して行う。
+全体試験（約 3,000 項目）は、保存の世代の修正、リファクタリング、ChatGPT のパッチの全部を integration にまとめた後、AAB を作る直前に 1 回だけ流す（オーナーの指示、12-12 22:09、決定 D-011）。途中では、変えた所に関係する試験と 20 万桁の試験だけを流す。 指示役が integration にまとめてから依頼する。
 
 - 全体試験（約 3,000 項目、これまでの数え方）。
 - APK と AAB のビルド（versionName 2.0.1、versionCode 54 の予定。鍵はコミットしない）。
 - 20 万桁の実計算（√2 と ans の保存・再起動、tests/phase4/precision.sh と tests/phase2/precision.py）。
 - 結果は handoff/integration/ に書く。流していない試験は「未実施」と書く。
 
-## 3. Claude「QCalc実装」（開発チャット）：次のリファクタリング（12-12 21:17 に Codex から担当を変更。1 と 2 の後で行い、2.0.1 には入れない。指示書は handoff/agents/qcalc-impl.md）
+## 3. Claude「QCalc実装」（開発チャット）：次のリファクタリング（12-12 21:17 に Codex から担当を変更。1 の後で行い、次の版に一緒に入れる。指示書は handoff/agents/qcalc-impl.md）
 
 ブランチ：refactor/math3d（integration/2.0.1-codex から）。動作は変えない。保存（store、StateStore.java）は 1 が終わるまで触らない。
 
