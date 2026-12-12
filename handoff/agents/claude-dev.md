@@ -1,0 +1,83 @@
+# Claude 開発チャット（Qalculate Android版）への作業指示書
+
+- 最終更新：2026-12-12（指示役）
+- 基点：integration/2.0.1-codex（c68b3a9 以降）
+
+## 最初に読むもの
+
+1. AGENTS.md、CLAUDE.md
+2. handoff/plan/next-gen-plan.md の §2（トラック）、§3（済んだ作業）、§8（PoC）、§10（関門）
+3. handoff/integration/next-tasks.md、handoff/plan/decisions.md
+
+## 今の作業（トラック A、最優先）
+
+### A-1 保存の世代の逆転（P1）の修正：依頼済み（12-12）
+
+- ブランチ：fix/state-generation（integration/2.0.1-codex から）
+- 中身と試験：handoff/integration/next-tasks.md の 1
+- 今の保存データ（世代のない JSON）を世代 0 として必ず読めること
+
+### A-2 全体の検証
+
+- A-1 の後、同じブランチの写しで、全体試験（約 3,000 項目）、APK と AAB（2.0.1 / 54 の予定）、20 万桁の実計算
+- 結果は handoff/integration/ に書く。流していない試験は「未実施」
+
+### A-3 release/2.0.1 の準備（関門 G3 の後）
+
+- 条件：A-1・A-2 の合格、ChatGPT のレビュー（R-1・R-2）、オーナーの SH-M26 の実機試験、オーナーの承認
+- AAB はコミットの写し（git archive）から作り、鍵は入れない。リリースノートは 10 言語、それぞれ 500 字以内
+- release/2.0.1 は、オーナーの承認を得てから作る
+
+## 2.0.1 の公開後（トラック B の PoC）
+
+どの PoC も、spike/<名前> のブランチで作り、結果を handoff/poc/<名前>/README.md に書きます。書くこと：目的、版と端末、手順、測定値（回数と中央値）、採用の基準との比較、採否の案、残った問題。採用の基準と中止の基準は next-gen-plan.md の §8 のとおりです。
+
+### B-1 PoC-0 デバイス保護 ON の基準測定（spike/ap-baseline）
+
+- 測定用の隠しページを持つ試験用の版を作る（製品版には入れない）。
+- 測る項目：KaTeX で 1,000 式を表示する時間、JavaScript の計算の速さ、STEP の見本（occt-import-js、WebAssembly）の読み込み時間、3D の見本（球、トーラス、回転体、液体の入った容器、透明の重なり）の WebGL 2 の FPS、WebView に navigator.gpu があるか・requestAdapter が成功するか、メモリ（Java 側の Debug.getMemoryInfo）。
+- SH-M26 への入れ方（Play の内部テストか、ほかの方法か）と versionCode の扱いは、最初にオーナーと決める。製品版の番号を無駄にしない。
+- オーナーが測った値を handoff/poc/ap-baseline/ にまとめる。
+
+### B-2 PoC-4 保証できる桁数（spike/certified-digits）
+
+- bridge/qalc-engine.cc に、試作用の要求を足し、同梱の FLINT（arb、acb）で √2、π、e、exp、log、sin、Γ、ζ を指定の精度で計算して、値と誤差の半径から「保証できる桁数」を返す。
+- libqalculate の答えと比べ、PC の mpmath（もっと高い精度）でも答え合わせをする。100 桁から 200,000 桁まで（100、1,000、1 万、5 万、10 万、20 万）の時間とメモリを測る。
+- 数値は文字列で受け渡しする（Number に変換しない）。
+
+### B-3 PoC-3 記号計算（spike/cas-giac）
+
+- Giac を NDK で arm64 向けに作り、今の GMP・MPFR を共有して、qalc-engine と同じように別プロセスの実行ファイルとして動かす（1 行ずつの JSON、時間切れ、見張り）。
+- ChatGPT が作る問題集（handoff/poc/problem-sets/、作業 R-5）で、libqalculate と Giac の正答・誤答・解けない数を比べる。答え合わせには PC の SymPy と mpmath を使う。
+- 時間、メモリ、APK の増え方を測る。余裕があれば SymEngine も同じ問題で比べる。
+- ライセンス（GPL v3）の扱いを README に書く。
+
+### B-4 PoC-1・2 数式の入力と表示（spike/mathlive、spike/math-display）
+
+- MathLive を「教科書入力」として試す。仮想キーボードは使わず、QCalc のキーから操作する。LaTeX から QCalc の式への変換を自前で作り、libqalculate の解釈と往復で比べる。
+- 表示は KaTeX のまま、MathJax 4 を必要な時だけ読み込む案と、MathLive の静的表示を比べる（TalkBack、長い式の改行、表示の時間、容量）。
+
+### B-5 PoC-5・6 Filament（spike/ar-filament、spike/filament-viewer）
+
+- AR 画面（ArMeasureActivity、OpenGL ES 2.0）を Filament で描く版を作り、SceneView とも比べる。測定値（tests/ar の ArGeomTest）、FPS、容量、対応端末を比べる。
+- WebView から glTF を渡して、立体・CAD をネイティブで「リアル表示」する画面を試す。寸法が変わらないことを確かめる。
+
+### B-6 PoC-7 独自 WebGL 2.0 の画質改善（spike/webgl2-pbr）
+
+- Codex の math3d.js の分割（C-1）と描画の前後比較（C-3）が入ってから始める。
+- 環境光（IBL）、トーンマッピング（ACES、AgX）、影（PCSS）、FXAA を試す。depth peeling を保ち、数学的な形が変わらないこと。
+
+## 守ること
+
+- main へのマージ、強制プッシュ、ブランチやファイルの削除はしない。
+- 新しいライブラリは、製品のブランチ（integration、release、main）には、ARCore と occt-import-js 以外は入れない。spike/ では比較のために置いてよい（決定 D-004）。
+- Play Console・YouTube・GitHub の設定などの外部サービスは、オーナーと一緒に操作するので触らない。
+- 作業用のブランチ（fix/、feature/、spike/）へのプッシュはよい。integration/ と release/ はオーナーの承認後。
+- コミットは HiroshiTsu <HiroshiTsu@users.noreply.github.com> の名前で、署名なし（git -c commit.gpgsign=false）。Co-Authored-By と Claude-Session の行は付けない。
+- 鍵（keystore）とパスワードはコミットも表示もしない。
+- Android 16 のデバイス保護 ON で動かなくなる変更（保護の解除を求める処理など）は入れない。
+- 流していない試験は「未実施」と書き、合格として扱わない。
+
+## 報告の形
+
+作業の区切りごとに、日本語で次を書きます：ブランチとコミット、変えたこと、流した試験と結果、流していない試験、測定値と条件、残った問題、次の一歩。

@@ -2,26 +2,28 @@
 
 - 作業前に GitHub の先端、git status、git worktree list、対象ブランチの README、引き継ぎ資料を確認する。開発履歴と公開履歴は異なる。コミット数だけで統合範囲を判断しない。
 - 1担当につき専用 worktree とブランチを使う。着手前に共有の作業記録で担当、基点、対象パス、目的、状態を照合し、担当を宣言する。ローカルの記録は他の環境に自動共有されない。別環境で同じファイルが作業中なら共同編集を止め、引き渡し後に最新差分を再確認する。未公開の変更や担当が不明なら、独立した試験を先行する。
-- 他者の変更を破棄・上書きしない。force push、main への直接 push・マージは禁止。専用ブランチの push も変更と試験結果を報告し、オーナーの承認後に行う。
+- 他者の変更を破棄・上書きしない。force push、main への直接 push・マージは禁止。作業用のブランチ（fix/、feature/、refactor/、spike/）へは、変更と試験結果を引き継ぎ資料に書いたうえで push してよい。integration/ と release/ への push はオーナーの承認後に行う。
 - 変更は責務ごとに小さく試験・コミットする。動作変更とコード移動は分ける。担当、理由、基点、対象、試験条件、結果、未実施、残課題、担当解除を記録する。試験の期待値を変える場合は理由と根拠も残す。
 - 20万桁、精度、UI、10言語、課金境界、Android 16 のデバイス保護 ON を維持する。保護を解除しない。エンジンやパッチの変更はオーナー判断。不要な依存追加を避け、端末・Play Console の確認はオーナーと行う。
 - 開発用 WORK-IN-PROGRESS.md と ui-review/ は公開用 main から除外する。UI変更時は既存手順に沿って問題、対策、前後の画面とタップ数を記録する。
 - 基準試験と作業記録は [tests/phase1/README.md](tests/phase1/README.md) を参照する。
 - コミットは全員 HiroshiTsu <HiroshiTsu@users.noreply.github.com> の名前で、署名なし（git -c commit.gpgsign=false）で作る。Co-Authored-By、Claude-Session などの行は付けない。
-- 新しいライブラリは ARCore と occt-import-js（OpenCASCADE）以外は追加しない。アップロード鍵（keystore）とパスワードはコミットも表示もしない。AAB の Play へのアップロードはオーナーが行う。
+- 新しいライブラリは、製品のブランチ（integration/、release/、main）には ARCore と occt-import-js（OpenCASCADE）以外は追加しない。比較のための試作（spike/）には置いてよい。製品に入れるのはオーナーの承認後（[handoff/plan/decisions.md](handoff/plan/decisions.md) の D-004）。アップロード鍵（keystore）とパスワードはコミットも表示もしない。AAB の Play へのアップロードはオーナーが行う。
 - Codex と Claude の成果を統合した記録は [handoff/integration/claude-integration.md](handoff/integration/claude-integration.md) を参照する。
 
 ## 担当（2026-12-12 から）
 
 - オーナー（HiroshiTsu）：承認、Play Console、実機（AQUOS sense8 SH-M26、Android 16 のデバイス保護 ON）の試験、AAB のアップロード。
 - Claude（開発チャット）：機能の追加と不具合の修正、全体試験（約 3,000 項目）、APK・AAB のビルド。
-- Claude（レビュー担当）：レビュー、ブランチの統合、ストアと告知の作業。
+- Claude（指示役・レビュー担当）：作業の振り分け、技術選定の案、進捗の管理、統合、レビュー、品質の関門、ストアと告知の作業。
 - Codex：動作を変えないリファクタリングと性能の測定。
 - ChatGPT：独立したコードレビュー。GitHub のソース、AGENTS.md、CLAUDE.md、引き継ぎ資料、試験結果を読み、結果を handoff/reviews/ に書く。
 - 今の作業の割り振りは [handoff/integration/next-tasks.md](handoff/integration/next-tasks.md) にある。
+- 全体の計画（2.0.x の安定化と次世代版）は [handoff/plan/next-gen-plan.md](handoff/plan/next-gen-plan.md)、エージェントごとの作業指示書は [handoff/agents/](handoff/agents/)、決めたことの記録は [handoff/plan/decisions.md](handoff/plan/decisions.md) にある。結果と判断は GitHub に書き、チャットにだけ残さない。
 
 ## ブランチ
 
 - 新機能と不具合の修正は feature/ と fix/、リファクタリングは refactor/ に分ける。1 つのブランチやコミットに両方を混ぜない。
+- 次世代版の試作は spike/<名前>、設計は plan/ に置き、integration・release・main には入れない。結果は handoff/poc/<名前>/ に書く。
 - 統合は integration/ で行う。全体試験、AAB、実機試験、レビューが済んでから release/ を作る。main へは、オーナーの承認後にだけ入れる。
 - 試験は、流したものだけを結果に書く。流していない試験を合格として扱わない。

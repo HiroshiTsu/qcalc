@@ -1,5 +1,7 @@
 # 次の作業の割り振り（2026-12-12、Claude レビュー担当）
 
+これは 2.0.1（トラック A）の割り振り。全体の計画と次世代版は handoff/plan/next-gen-plan.md、エージェントごとの指示書は handoff/agents/ にある。
+
 基点はどれも integration/2.0.1-codex。2.0.1 は、下の 1〜4 がそろってから release/2.0.1 を作る。公開中の 2.0.0（main d98bd38）は変えない。
 
 ## 1. Claude（開発チャット）：保存の世代の修正（P1）
@@ -50,6 +52,6 @@
 |---|---|
 | 統合版の push | 済み（integration/2.0.1-codex） |
 | 保存・通信・20 万桁・2.0.1 のレビュー依頼の試験 | 合格（claude-integration.md） |
-| 保存の世代の修正（P1） | 未着手 |
+| 保存の世代の修正（P1） | 開発チャットに依頼済み（12-12、fix/state-generation） |
 | 全体試験、APK・AAB | 未実施 |
 | SH-M26 の実機試験 | 未実施 |
