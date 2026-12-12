@@ -88,6 +88,10 @@ PoC の基準を通ったら、設計を短く handoff/poc/<名前>/ に書き�
 - QCalc実装の math3d.js の分割（C-1）と描画の前後比較（C-3）が入ってから始める。
 - 環境光（IBL）、トーンマッピング（ACES、AgX）、影（PCSS）、FXAA を試す。depth peeling を保ち、数学的な形が変わらないこと。
 
+### B-7〜B-9 の順番（D-024、全部 2.1.0）
+
+B-4 → LOW-5・LOW-6 → B-7 → B-5（Filament）→ B-8 → B-9（ChatGPT の R-8 の問題集がそろってから）。検算で合わない答えは出さず、検算の方法がない答えは今までどおり出す（「Giac で計算」の表示のまま）。
+
 ### B-7 PoC-10 Giac だけの答えの検算（feature/cas-verify、next-gen-plan.md §5.2、D-024）
 
 - Giac だけが答えた時（only、fallback、first でエンジンが答えない時）に、Giac で検算する。
