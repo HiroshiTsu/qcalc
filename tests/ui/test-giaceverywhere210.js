@@ -10,6 +10,8 @@
 //   GE05 the calculation notes: ∫₀^∞ sin x / x dx = π/2 and eigenvalues([[2,1],[1,2]]) = [1 3], each with "Calculated with Giac";
 //        2 + 3 = 5 without it
 //   GE06 Japanese: 「Giac で計算」 in the notes
+//   GE07 without Giac (a build without it): ∫₀^∞ sin x / x dx in the notes says that the integral could not be found, as after = (it was
+//        "= Si(x) + C", a wrong answer)
 //   GE--  no page errors
 // Usage: node tests/ui/test-giaceverywhere210.js http://127.0.0.1:8787/   (a test server with Giac: tests/server/dev_server.py with DEV_GIAC)
 const { chromium } = require('playwright');
@@ -20,9 +22,14 @@ const errors = [];
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 700) : '')); }
 
 async function open(browser, o) {
-  o = Object.assign({ lang: 'en', notes: null }, o || {});
+  o = Object.assign({ lang: 'en', notes: null, giac: true }, o || {});
   const ctx = await browser.newContext({ viewport: { width: 411, height: 891 } });
   await ctx.addInitScript((o) => {
+    // (a build without Giac, as test-giac210.js GC10: the test server's Giac not offered to the page)
+    if (!o.giac) {
+      let dev;
+      Object.defineProperty(window, 'QalcDev', { configurable: true, get: () => dev, set: (v) => { dev = v; delete v.giacSend; delete v.giacPresent; delete v.giacCancel; } });
+    }
     try {
       if (sessionStorage.getItem('ge')) return; sessionStorage.setItem('ge', '1'); localStorage.clear();
       localStorage.setItem('qalc.lang', JSON.stringify(o.lang)); localStorage.setItem('qalc.moved112', 'true'); localStorage.setItem('qalc.news', '"9.99"');
@@ -59,7 +66,7 @@ async function open(browser, o) {
 }
 async function notes(P) {
   await P.page.evaluate(() => document.getElementById('btn-menu').click()); await sleep(400);
-  await P.page.evaluate(() => Array.from(document.querySelectorAll('#drawer button')).find((b) => /Tools|ツール/.test(b.textContent)).click()); await sleep(900);
+  await P.page.evaluate(() => Array.from(document.querySelectorAll('#drawer button')).find((b) => /Tools|道具/.test(b.textContent)).click()); await sleep(900);
   await P.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .tool-list > *')).find((b) => /Calculation notes|計算メモ/.test(b.textContent)).click());
   for (let i = 0; i < 100; i++) {
     await sleep(300);
@@ -79,7 +86,7 @@ async function notes(P) {
   let h = await P.hist(), L = await P.lines();
   check('GE01', '2 + 3 edited into ∫₀^∞ sin x / x dx: ' + h[0].result + ' (' + L[0].cas + ')', /^π\s*\/\s*2 ≈ 1\.5707963/.test(String(h[0].result)) && L[0].cas === 'Calculated with Giac' && !!h[0].cas, { h0: h[0], l0: L[0] });
   // GE04
-  await P.page.evaluate(() => { const it = document.querySelectorAll('#history .h-item')[0]; it.querySelector('.h-more').click(); });
+  await P.page.evaluate(() => { const m = document.querySelectorAll('#history .h-item')[0].querySelector('.h-more'); const b = m.getBoundingClientRect(); const ev = (t) => m.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: b.left + 5, clientY: b.top + 5, pointerId: 1 })); ev('pointerdown'); ev('pointerup'); m.click(); });
   await sleep(500);
   await P.page.evaluate(() => Array.from(document.querySelectorAll('#sheet.open button')).find((b) => /other digits/.test(b.textContent)).click());
   await sleep(500);
@@ -106,12 +113,19 @@ async function notes(P) {
   // GE05
   P = await open(browser, { notes: ['integrate(sin(x)/x, 0, ∞)', 'eigenvalues([[2,1],[1,2]])', '2+3'] });
   let N = await notes(P);
-  check('GE05', 'the notes: ' + JSON.stringify(N), !!N && /π\s*\/\s*2 ≈ 1\.5707963/.test(N[0].res) && N[0].cas === 'Calculated with Giac' && /\[1\s+3\]/.test(N[1].res) && N[1].cas === 'Calculated with Giac' && /^5$/.test(N[2].res) && !N[2].cas, N);
+  // (the results as the notes show them: "= " and the digits in groups, 1.570 796 3…)
+  const plain = (t) => String(t || '').replace(/[\s\u202f\u2009]/g, '');
+  check('GE05', 'the notes: ' + JSON.stringify(N), !!N && /π\/2≈1\.5707963/.test(plain(N[0].res)) && N[0].cas === 'Calculated with Giac' && /\[13\]/.test(plain(N[1].res)) && N[1].cas === 'Calculated with Giac' && plain(N[2].res) === '=5' && !N[2].cas, N);
   await P.ctx.close();
   // GE06
   P = await open(browser, { lang: 'ja', notes: ['eigenvalues([[2,1],[1,2]])'] });
   N = await notes(P);
-  check('GE06', '日本語：' + JSON.stringify(N), !!N && /\[1\s+3\]/.test(N[0].res) && N[0].cas === 'Giac で計算', N);
+  check('GE06', '日本語：' + JSON.stringify(N), !!N && /\[13\]/.test(plain(N[0].res)) && N[0].cas === 'Giac で計算', N);
+  await P.ctx.close();
+  // GE07
+  P = await open(browser, { giac: false, notes: ['integrate(sin(x)/x, 0, ∞)', '2+3'] });
+  N = await notes(P);
+  check('GE07', 'without Giac, the notes: ' + JSON.stringify(N), !!N && /the integral could not be found/.test(N[0].res) && !/Si\(x\)/.test(N[0].res) && plain(N[1].res) === '=5', N);
   await P.ctx.close();
   check('GE--', 'no page errors', !errors.length, errors);
   await browser.close();
