@@ -3851,9 +3851,30 @@
 
   function setInput(h, input) {
     if (typeof input !== 'string' || !input) return;
+    input = ansResolved(h, input);
+    if (input === null) return;
     if (input.length > MAX_INPUT) h.big = true;
     else h.input = input;
-    rpnFill(h); // ((2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)
+    rpnFill(h); // ((2.0.1, fix/ans-input) ans in it; (2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)
+  }
+  // ((2.0.1, fix/ans-input) The engine's exact text of a result worked out from an approximate ans names ans: "ans + 1" after √2. Kept
+  // as it was, the line used later (#2, the line tapped, ans after the app started again) was the ans of then, a wrong value: √2,
+  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as withAns() reads it: the text
+  // of that line in its place when that line has an exact text, or no text (the line's decimals are used, as for an approximate
+  // line without an exact form). Lines saved with such a text before 2.0.1: insertText() leaves it.
+  const ANS_WORD = /(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/u;
+  function ansResolved(h, input) {
+    if (!ANS_WORD.test(input)) return input;
+    let i = history.indexOf(h);
+    if (i < 0) i = history.length; // (the line is added after its text came)
+    let ok = true;
+    const out = input.replace(new RegExp(ANS_WORD.source, 'gu'), (m, pre, d) => {
+      const p = history[i - (d ? Number(d) : 1)];
+      const v = p && ((typeof p.input === 'string' && p.input && !ANS_WORD.test(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
+      if (!v) { ok = false; return m; }
+      return pre + (/^[−-]/.test(v) ? '(' + v + ')' : v); // (insertText() gave one term or one in parentheses; −2 in parentheses too)
+    });
+    return ok ? out : null;
   }
   // The engine reports the exact text of each new ans after the result (see qalc-engine.cc).
   const sessionEntries = new Map(), earlyInputs = new Map();
@@ -5484,8 +5505,9 @@
   // parentheses unless it is a single number or name. Returns null when it cannot be reused.
   function insertText(h) {
     if (h.big || h.cut || h.tool) return null; // ((2.0.0) a line of a tool of IT: its answer is text)
-    // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]
-    if (h.input) return wrapValue(h.input.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
+    // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
+    // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
+    if (h.input && !ANS_WORD.test(h.input)) return wrapValue(h.input.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
     return legacyInsertText(h);
   }
   function wrapValue(t) {
@@ -5515,6 +5537,9 @@
       t = m[1];
     } else {
       t = firstPart(t);
+      // ((2.0.1, fix/ans-input) "ans \u2248 1.414\u2026" (ans \u00d7 1 after \u221a2, saved before 2.0.1 with the text "ans"): the decimal, not ans)
+      if (ANS_WORD.test(t)) { const parts = String(h.result).split(/ [\u2248=] /); t = parts.length > 1 ? parts[parts.length - 1] : ''; }
+      if (!t || ANS_WORD.test(t)) return null;
     }
     return wrapValue(t.replace(/[\u202f\u2009]/g, ''));
   }
@@ -8636,7 +8661,8 @@
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
     const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: (history[i] && history[i].angle) || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
-    if (typeof r.input === 'string' && r.input) { if (r.input.length > MAX_INPUT) s.big = true; else s.input = r.input; }
+    const inp = typeof r.input === 'string' && r.input ? ansResolved(history[i] || {}, r.input) : null; // ((2.0.1, fix/ans-input))
+    if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
     return s;
   }
