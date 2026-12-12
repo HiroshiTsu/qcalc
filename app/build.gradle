@@ -120,6 +120,7 @@ android {
             useLegacyPackaging = true
             // It is already stripped.
             keepDebugSymbols.add('**/libqalcengine.so')
+            keepDebugSymbols.add('**/libgiacengine.so') // ((2.1.0, feature/cas-giac) Giac, also stripped by build-giac.sh
         }
     }
 
