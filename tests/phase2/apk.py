@@ -23,7 +23,10 @@ apk, source = sys.argv[1:]
 with ZipFile(apk) as archive:
     scripts = Scripts()
     scripts.feed(archive.read('assets/index.html').decode())
-    if scripts.sources != ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'app.js']:
+    # (refactor/math3d, 12-12: math3d.js, the pure 3D calculations moved out of app.js, is loaded before app.js; a tree before it
+    # has the four scripts)
+    if scripts.sources not in (['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'app.js'],
+                               ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'app.js']):
         raise ValueError(scripts.sources)
     for name in ['index.html', *scripts.sources]:
         key = 'assets/' + name
