@@ -1,0 +1,1102 @@
+{
+ "summary": {
+  "giac": {
+   "right": 89,
+   "unsolved": 2
+  }
+ },
+ "rows": [
+  {
+   "id": "I01",
+   "cat": "integral",
+   "text": "∫ x² sin x dx",
+   "giac": {
+    "status": "right",
+    "answer": "2*cos(x)+2*x*sin(x)-x^2*cos(x)",
+    "ms": 69,
+    "messages": "Trying integration by part\n",
+    "note": ""
+   }
+  },
+  {
+   "id": "I02",
+   "cat": "integral",
+   "text": "∫ 1/(x⁴+1) dx",
+   "giac": {
+    "status": "right",
+    "answer": "-√2/8*ln(x^2-√2*x+1)+√2/4*atan((x-√2/2)/(√2/2))+√2/8*ln(x^2+√2*x+1)+√2/4*atan((x-(-√2)/2)/(√2/2))",
+    "ms": 30,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I03",
+   "cat": "integral",
+   "text": "∫ eˣ cos x dx",
+   "giac": {
+    "status": "right",
+    "answer": "exp(x)*(1/2*cos(x)+1/2*sin(x))",
+    "ms": 8,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I04",
+   "cat": "integral",
+   "text": "∫ ln x dx",
+   "giac": {
+    "status": "right",
+    "answer": "x*ln(x)-x",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I05",
+   "cat": "integral",
+   "text": "∫ 1/cos x dx",
+   "giac": {
+    "status": "right",
+    "answer": "2*(-1/8*ln(abs(sin(x)+1/sin(x)-2))+1/8*ln(abs(sin(x)+1/sin(x)+2)))",
+    "ms": 151,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I06",
+   "cat": "integral",
+   "text": "∫ x/(x²+1) dx",
+   "giac": {
+    "status": "right",
+    "answer": "1/2*ln(x^2+1)",
+    "ms": 4,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I07",
+   "cat": "integral",
+   "text": "∫ √(1−x²) dx",
+   "giac": {
+    "status": "right",
+    "answer": "2/4*x*√(-x^2+1)+1/2*asin(x)",
+    "ms": 40,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I08",
+   "cat": "integral",
+   "text": "∫ 1/(x³+1) dx",
+   "giac": {
+    "status": "right",
+    "answer": "-1/6*ln(x^2-x+1)-√3/3*atan(-(x-1/2)/(√3/2))+1/3*ln(abs(x+1))",
+    "ms": 5,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I09",
+   "cat": "integral",
+   "text": "∫ x e^(x²) dx",
+   "giac": {
+    "status": "right",
+    "answer": "1/2*exp(x^2)",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I10",
+   "cat": "integral",
+   "text": "∫ arctan x dx",
+   "giac": {
+    "status": "right",
+    "answer": "x*atan(x)-ln(x^2+1)/2",
+    "ms": 5,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I11",
+   "cat": "integral",
+   "text": "∫ 1/(x ln x) dx",
+   "giac": {
+    "status": "right",
+    "answer": "ln(ln(x))",
+    "ms": 4,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I12",
+   "cat": "integral",
+   "text": "∫ sin³x dx",
+   "giac": {
+    "status": "right",
+    "answer": "-cos(x)+cos(x)^3/3",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I13",
+   "cat": "integral",
+   "text": "∫ x³ e^(−x) dx",
+   "giac": {
+    "status": "right",
+    "answer": "-x^3*exp(-x)-(3*x^2+6*x+6)*exp(-x)",
+    "ms": 5,
+    "messages": "Trying integration by part\n",
+    "note": ""
+   }
+  },
+  {
+   "id": "I14",
+   "cat": "integral",
+   "text": "∫ 1/√(x²+1) dx",
+   "giac": {
+    "status": "right",
+    "answer": "-ln(√(x^2+1)-x)",
+    "ms": 28,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I15",
+   "cat": "integral",
+   "text": "∫ e^(−x²) dx",
+   "giac": {
+    "status": "right",
+    "answer": "sqrt(pi)/2*erf(x)",
+    "ms": 6,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I16",
+   "cat": "integral",
+   "text": "∫ sin x / x dx",
+   "giac": {
+    "status": "right",
+    "answer": "Si(x)",
+    "ms": 27,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I17",
+   "cat": "integral",
+   "text": "∫ 1/(1+eˣ) dx",
+   "giac": {
+    "status": "right",
+    "answer": "x-ln(exp(x)+1)",
+    "ms": 4,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I18",
+   "cat": "integral",
+   "text": "∫ x ln x dx",
+   "giac": {
+    "status": "right",
+    "answer": "1/2*x^2*ln(x)-1/4*x^2",
+    "ms": 10,
+    "messages": "Trying integration by part\n",
+    "note": ""
+   }
+  },
+  {
+   "id": "I19",
+   "cat": "integral",
+   "text": "∫ 1/(x²−5x+6) dx",
+   "giac": {
+    "status": "right",
+    "answer": "ln(abs(x-3))-ln(abs(x-2))",
+    "ms": 4,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "I20",
+   "cat": "integral",
+   "text": "∫ eˣ/(1+e^(2x)) dx",
+   "giac": {
+    "status": "right",
+    "answer": "atan(exp(x))",
+    "ms": 13,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "D01",
+   "cat": "definite",
+   "text": "∫₀^π x² sin x dx = π² − 4",
+   "giac": {
+    "status": "right",
+    "answer": "pi^2-4",
+    "ms": 43,
+    "messages": "// ∫ ~= 5.86960440109\nTrying integration by part\n",
+    "note": ""
+   }
+  },
+  {
+   "id": "D02",
+   "cat": "definite",
+   "text": "∫₀^∞ e^(−x²) dx = √π/2",
+   "giac": {
+    "status": "right",
+    "answer": "√pi/2",
+    "ms": 6,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "D03",
+   "cat": "definite",
+   "text": "∫₀¹ ln x dx = −1",
+   "giac": {
+    "status": "right",
+    "answer": "-1",
+    "ms": 27,
+    "messages": "// ∫ ~= -0.999999678953\n",
+    "note": ""
+   }
+  },
+  {
+   "id": "D04",
+   "cat": "definite",
+   "text": "∫₀^∞ sin x / x dx = π/2",
+   "giac": {
+    "status": "right",
+    "answer": "pi/2",
+    "ms": 13,
+    "messages": "No checks were made for singular points of antiderivative Si(x) for definite integration in [0,+infinity]\n",
+    "note": ""
+   }
+  },
+  {
+   "id": "D05",
+   "cat": "definite",
+   "text": "∫₀¹ 1/(1+x²) dx = π/4",
+   "giac": {
+    "status": "right",
+    "answer": "1/4*pi",
+    "ms": 13,
+    "messages": "// ∫ ~= 0.785398163397\n",
+    "note": ""
+   }
+  },
+  {
+   "id": "D06",
+   "cat": "definite",
+   "text": "∫₋₁¹ √(1−x²) dx = π/2",
+   "giac": {
+    "status": "right",
+    "answer": "4*pi/8",
+    "ms": 9,
+    "messages": "// ∫ ~= 1.57079661982\n",
+    "note": ""
+   }
+  },
+  {
+   "id": "D07",
+   "cat": "definite",
+   "text": "∫₀^∞ x⁴ e^(−x) dx = 24",
+   "giac": {
+    "status": "right",
+    "answer": "24",
+    "ms": 15,
+    "messages": "Trying integration by part\nNo checks were made for singular points of antiderivative -x^4*exp(-x)-(4*x^3+12*x^2+24*x+24)*exp(-x) for definite integration in [0,+infinity]\n",
+    "note": ""
+   }
+  },
+  {
+   "id": "D08",
+   "cat": "definite",
+   "text": "∫₀^∞ 1/(1+x⁴) dx = π/(2√2)",
+   "giac": {
+    "status": "right",
+    "answer": "pi*√2/4",
+    "ms": 5,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "D09",
+   "cat": "definite",
+   "text": "∫₀¹ ln(1+x)/x dx = π²/12",
+   "giac": {
+    "status": "unsolved",
+    "answer": "integrate(ln(1+x)/x,x,0,1)",
+    "ms": 25,
+    "messages": "// ∫ ~= 0.822467033424\n",
+    "note": "integrate(ln(1+x)/x,x,0,1)"
+   }
+  },
+  {
+   "id": "D10",
+   "cat": "definite",
+   "text": "∫₀^(2π) |sin x| dx = 4",
+   "giac": {
+    "status": "right",
+    "answer": "4",
+    "ms": 162,
+    "messages": "// ∫ ~= 4.0\nWarning, integration of abs or sign assumes constant sign by intervals (correct if the argument is real):\nCheck [abs(sin(x))]\nTrying integration by part\nDiscontinuities at zeroes of sin(x) were not checked\n",
+    "note": ""
+   }
+  },
+  {
+   "id": "D11",
+   "cat": "definite",
+   "text": "∫₀^∞ x/(eˣ−1) dx = π²/6",
+   "giac": {
+    "status": "right",
+    "answer": "pi^2/6",
+    "ms": 4,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "D12",
+   "cat": "definite",
+   "text": "∫₀^(π/2) ln(sin x) dx = −π ln2 / 2",
+   "giac": {
+    "status": "unsolved",
+    "answer": "integrate(-x*cos(x)/sin(x),x,0,pi/2)",
+    "ms": 206,
+    "messages": "// ∫ ~= -1.08879254085\n",
+    "note": "integrate(-x*cos(x)/sin(x),x,0,pi/2)"
+   }
+  },
+  {
+   "id": "S01",
+   "cat": "solve",
+   "text": "x³ − 6x² + 11x − 6 = 0",
+   "giac": {
+    "status": "right",
+    "answer": "list[1,2,3]",
+    "ms": 7,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "S02",
+   "cat": "solve",
+   "text": "x² + x + 1 = 0 (complex)",
+   "giac": {
+    "status": "right",
+    "answer": "list[1/2*(i*√3-1),1/2*((-i)*√3-1)]",
+    "ms": 9,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "S03",
+   "cat": "solve",
+   "text": "eˣ = 3",
+   "giac": {
+    "status": "right",
+    "answer": "list[ln(3)]",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "S04",
+   "cat": "solve",
+   "text": "x⁴ − 5x² + 4 = 0",
+   "giac": {
+    "status": "right",
+    "answer": "list[-2,-1,1,2]",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "S05",
+   "cat": "solve",
+   "text": "√(x+1) = x − 1",
+   "giac": {
+    "status": "right",
+    "answer": "list[3]",
+    "ms": 9,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "S06",
+   "cat": "solve",
+   "text": "ln x + ln(x−1) = ln 6",
+   "giac": {
+    "status": "right",
+    "answer": "list[3]",
+    "ms": 5,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "S07",
+   "cat": "solve",
+   "text": "2ˣ = 10",
+   "giac": {
+    "status": "right",
+    "answer": "list[(ln(2)+ln(5))/ln(2)]",
+    "ms": 13,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "S08",
+   "cat": "solve",
+   "text": "x² − 2 = 0",
+   "giac": {
+    "status": "right",
+    "answer": "list[-√2,√2]",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "S09",
+   "cat": "solve",
+   "text": "x³ − x − 1 = 0 (real)",
+   "giac": {
+    "status": "right",
+    "answer": "list[1.32471795724]",
+    "ms": 15,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "S10",
+   "cat": "solve",
+   "text": "x⁵ − x + 1 = 0 (real, no radicals)",
+   "giac": {
+    "status": "right",
+    "answer": "list[-1.16730397826]",
+    "ms": 7,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "V01",
+   "cat": "diff",
+   "text": "d/dx sin(x²)",
+   "giac": {
+    "status": "right",
+    "answer": "2*x*cos(x^2)",
+    "ms": 1,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "V02",
+   "cat": "diff",
+   "text": "d/dx xˣ",
+   "giac": {
+    "status": "right",
+    "answer": "(ln(x)+1)*x^x",
+    "ms": 1,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "V03",
+   "cat": "diff",
+   "text": "d/dx arctan(x)/x",
+   "giac": {
+    "status": "right",
+    "answer": "(1/(1+x^2)*x-atan(x))/x^2",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "V04",
+   "cat": "diff",
+   "text": "d³/dx³ eˣ sin x",
+   "giac": {
+    "status": "right",
+    "answer": "2*cos(x)*exp(x)-2*exp(x)*sin(x)",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "L01",
+   "cat": "limit",
+   "text": "lim x→0 sin x / x = 1",
+   "giac": {
+    "status": "right",
+    "answer": "1",
+    "ms": 4,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "L02",
+   "cat": "limit",
+   "text": "lim x→∞ (1+1/x)ˣ = e",
+   "giac": {
+    "status": "right",
+    "answer": "exp(1)",
+    "ms": 8,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "L03",
+   "cat": "limit",
+   "text": "lim x→0 (cos x − 1)/x² = −1/2",
+   "giac": {
+    "status": "right",
+    "answer": "-1/2",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "L04",
+   "cat": "limit",
+   "text": "lim x→0⁺ x ln x = 0",
+   "giac": {
+    "status": "right",
+    "answer": "0",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "L05",
+   "cat": "limit",
+   "text": "lim x→1 (x²−1)/(x−1) = 2",
+   "giac": {
+    "status": "right",
+    "answer": "2",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "L06",
+   "cat": "limit",
+   "text": "lim x→0 (√(x+1)−1)/x = 1/2",
+   "giac": {
+    "status": "right",
+    "answer": "1/2",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "L07",
+   "cat": "limit",
+   "text": "lim x→∞ x sin(1/x) = 1",
+   "giac": {
+    "status": "right",
+    "answer": "1",
+    "ms": 1,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "L08",
+   "cat": "limit",
+   "text": "lim x→∞ (1+2/x)^(3x) = e⁶",
+   "giac": {
+    "status": "right",
+    "answer": "exp(2)^3",
+    "ms": 13,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "L09",
+   "cat": "limit",
+   "text": "lim x→0 (eˣ−1−x)/x² = 1/2",
+   "giac": {
+    "status": "right",
+    "answer": "1/2",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "L10",
+   "cat": "limit",
+   "text": "lim x→∞ arctan x = π/2",
+   "giac": {
+    "status": "right",
+    "answer": "pi/2",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "L11",
+   "cat": "limit",
+   "text": "lim x→0 sin(1/x) (none)",
+   "giac": {
+    "status": "right",
+    "answer": "bounded_function(1)",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "L12",
+   "cat": "limit",
+   "text": "lim x→0 (tan x − x)/x³ = 1/3",
+   "giac": {
+    "status": "right",
+    "answer": "1/3",
+    "ms": 4,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "T01",
+   "cat": "series",
+   "text": "sin x to x⁷",
+   "giac": {
+    "status": "right",
+    "answer": "x-1/6*x^3+1/120*x^5-1/5040*x^7+x^8*order_size(x)",
+    "ms": 4,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "T02",
+   "cat": "series",
+   "text": "eˣ to x⁵",
+   "giac": {
+    "status": "right",
+    "answer": "1+x+1/2*x^2+1/6*x^3+1/24*x^4+1/120*x^5+x^6*order_size(x)",
+    "ms": 1,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "T03",
+   "cat": "series",
+   "text": "1/(1−x) to x⁵",
+   "giac": {
+    "status": "right",
+    "answer": "1+x+x^2+x^3+x^4+x^5+x^6*order_size(x)",
+    "ms": 1,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "T04",
+   "cat": "series",
+   "text": "tan x to x⁷",
+   "giac": {
+    "status": "right",
+    "answer": "x+1/3*x^3+2/15*x^5+17/315*x^7+x^8*order_size(x)",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "T05",
+   "cat": "series",
+   "text": "ln(1+x) to x⁵",
+   "giac": {
+    "status": "right",
+    "answer": "x-1/2*x^2+1/3*x^3-1/4*x^4+1/5*x^5+x^6*order_size(x)",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "U01",
+   "cat": "sum",
+   "text": "Σₖ₌₁ⁿ k² = n(n+1)(2n+1)/6",
+   "giac": {
+    "status": "right",
+    "answer": "(2*(n+1)^3-3*(n+1)^2+n+1)/6",
+    "ms": 18,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "U02",
+   "cat": "sum",
+   "text": "Σₖ₌₁^∞ 1/k² = π²/6",
+   "giac": {
+    "status": "right",
+    "answer": "1/6*pi^2",
+    "ms": 15,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "U03",
+   "cat": "sum",
+   "text": "Σₖ₌₀^∞ 1/2ᵏ = 2",
+   "giac": {
+    "status": "right",
+    "answer": "2",
+    "ms": 9,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "U04",
+   "cat": "sum",
+   "text": "Σₖ₌₁¹⁰⁰ k = 5050",
+   "giac": {
+    "status": "right",
+    "answer": "5050",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "U05",
+   "cat": "sum",
+   "text": "Σₖ₌₁^∞ (−1)^(k+1)/k = ln 2",
+   "giac": {
+    "status": "right",
+    "answer": "ln(2)",
+    "ms": 5,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "F01",
+   "cat": "algebra",
+   "text": "factor x⁴ − 1",
+   "giac": {
+    "status": "right",
+    "answer": "(x-1)*(x+1)*(x^2+1)",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "F02",
+   "cat": "algebra",
+   "text": "factor x³ − 6x² + 11x − 6",
+   "giac": {
+    "status": "right",
+    "answer": "(x-3)*(x-2)*(x-1)",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "F03",
+   "cat": "algebra",
+   "text": "simplify sin²x + cos²x",
+   "giac": {
+    "status": "right",
+    "answer": "1",
+    "ms": 7,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "F04",
+   "cat": "algebra",
+   "text": "simplify (x²−1)/(x−1)",
+   "giac": {
+    "status": "right",
+    "answer": "x+1",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "F05",
+   "cat": "algebra",
+   "text": "partial fractions 1/(x²−1)",
+   "giac": {
+    "status": "right",
+    "answer": "1/2/(x-1)-1/2/(x+1)",
+    "ms": 6,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "F06",
+   "cat": "algebra",
+   "text": "expand (x+1)⁵",
+   "giac": {
+    "status": "right",
+    "answer": "x^5+5*x^4+10*x^3+10*x^2+5*x+1",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "F07",
+   "cat": "algebra",
+   "text": "factor x⁶ − 1 over ℚ",
+   "giac": {
+    "status": "right",
+    "answer": "(x-1)*(x+1)*(x^2-x+1)*(x^2+x+1)",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "F08",
+   "cat": "algebra",
+   "text": "gcd(x⁴−1, x³−1)",
+   "giac": {
+    "status": "right",
+    "answer": "x-1",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "O01",
+   "cat": "ode",
+   "text": "y' = y",
+   "giac": {
+    "status": "right",
+    "answer": "c_0*exp(x)",
+    "ms": 12,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "O02",
+   "cat": "ode",
+   "text": "y'' + y = 0",
+   "giac": {
+    "status": "right",
+    "answer": "c_0*cos(x)+c_1*sin(x)",
+    "ms": 7,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "O03",
+   "cat": "ode",
+   "text": "y' = x y",
+   "giac": {
+    "status": "right",
+    "answer": "c_0*exp(x^2/2)",
+    "ms": 6,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "O04",
+   "cat": "ode",
+   "text": "y' + y = x",
+   "giac": {
+    "status": "right",
+    "answer": "c_0*exp(-x)+x-1",
+    "ms": 5,
+    "messages": "Trying integration by part\n",
+    "note": ""
+   }
+  },
+  {
+   "id": "O05",
+   "cat": "ode",
+   "text": "y'' − 3y' + 2y = 0",
+   "giac": {
+    "status": "right",
+    "answer": "c_0*exp(2*x)+c_1*exp(x)",
+    "ms": 6,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "O06",
+   "cat": "ode",
+   "text": "y' = y², (separable)",
+   "giac": {
+    "status": "right",
+    "answer": "[1/(-x+c_0)]",
+    "ms": 10,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "P01",
+   "cat": "laplace",
+   "text": "ℒ{sin t} = 1/(s²+1)",
+   "giac": {
+    "status": "right",
+    "answer": "1/(s^2+1)",
+    "ms": 11,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "P02",
+   "cat": "laplace",
+   "text": "ℒ{t²} = 2/s³",
+   "giac": {
+    "status": "right",
+    "answer": "2/s^3",
+    "ms": 11,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "P03",
+   "cat": "laplace",
+   "text": "ℒ⁻¹{1/(s+1)} = e^(−t)",
+   "giac": {
+    "status": "right",
+    "answer": "exp(-t)",
+    "ms": 3,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "M01",
+   "cat": "matrix",
+   "text": "det [[1,2],[3,4]] = −2",
+   "giac": {
+    "status": "right",
+    "answer": "-2",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "M02",
+   "cat": "matrix",
+   "text": "inverse [[1,2],[3,4]]",
+   "giac": {
+    "status": "right",
+    "answer": "[[-2,1],[3/2,-1/2]]",
+    "ms": 2,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "M03",
+   "cat": "matrix",
+   "text": "eigenvalues [[2,1],[1,2]] = 1, 3",
+   "giac": {
+    "status": "right",
+    "answer": "3,1",
+    "ms": 6,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "M04",
+   "cat": "matrix",
+   "text": "det [[x,1],[1,x]] = x² − 1",
+   "giac": {
+    "status": "right",
+    "answer": "x^2-1",
+    "ms": 1,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "Q01",
+   "cat": "inequality",
+   "text": "x² < 4",
+   "giac": {
+    "status": "right",
+    "answer": "list[((x>-2) and (x<2))]",
+    "ms": 8,
+    "messages": "",
+    "note": ""
+   }
+  },
+  {
+   "id": "Q02",
+   "cat": "inequality",
+   "text": "(x−1)/(x+2) > 0",
+   "giac": {
+    "status": "right",
+    "answer": "list[x<-2,x>1]",
+    "ms": 11,
+    "messages": "",
+    "note": ""
+   }
+  }
+ ]
+}
