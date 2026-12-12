@@ -8869,7 +8869,9 @@
     ['pro', '⭐', 'QCalc Pro', { when: proOffered }],
     ['settings', '⚙', tr('Settings', '設定')],
     ['language', '🌐', LANG_TITLE],
-    ['about', 'ⓘ', tr('About this app', 'このアプリについて')]
+    ['about', 'ⓘ', tr('About this app', 'このアプリについて')],
+    // ((spike/ap-baseline, PoC-0) the page of measurements of the test build: bench.js; not in the app)
+    ['bench', '📏', 'Baseline measurement (test build)', { when: () => !!window.QalcBench }]
   ];
   // Shown once at the top of the menu to those who used an earlier version: where the moved items are now.
   const MOVED = () => [
@@ -8935,6 +8937,7 @@
     else if (k === 'learn') openLearn();
     else if (k === 'tools') openTools();
     else if (k === 'plot') openPlot();
+    else if (k === 'bench') window.QalcBench.run(); // ((spike/ap-baseline))
     else if (k === 'shapes') openShapes();
     else if (k === 'defs') openDefs();
     else if (k === 'rates') openRates();
@@ -19896,6 +19899,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function draw3d() {
     const c = Q3.canvas;
     if (!c || !c.clientWidth) return;
+    window.__bench3dDraws = (window.__bench3dDraws || 0) + 1; // ((spike/ap-baseline) the drawings counted for the frames a second)
     const t3 = performance.now();
     let crossFade = null;
     if (Q3.fadeInNext && !Q3.turning) { Q3.fadeInNext = false; crossFade = shadowCrossFade(c); }
