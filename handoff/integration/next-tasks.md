@@ -58,6 +58,7 @@
 | 3D の描画比較の安定化（LOW-3）、C-4、ans の復元（MEDIUM-1、ln 2、行を直した後） | レビュー済み、integration に統合（12-13、merge-20261213.md） |
 | LOW-4（起動後の最初の＝が誤りだと待たせていた ans を捨てる） | QCalc実装 |
 | 今のアプリの誤答（上限 ∞ の定積分が「+ C」、固有値が単位の式。HIGH） | QCalc実装 が fix/ で直す |
+| 使っている技術の一覧とその場の表示（D-021） | QCalc実装 が feature/tech-status で仕組みを作り、各ライブラリのブランチで足す |
 | Giac（PoC-3 合格、D-018〜D-020） | 次は feature/cas-giac |
 | 新しいライブラリ（Giac、MathLive、MathJax 4、Filament） | 未着手（A と C の後、D-013） |
 | 全体試験、APK・AAB | 未実施（最後に 1 回） |
