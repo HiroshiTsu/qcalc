@@ -1,6 +1,14 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
+    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "교과서 입력(MathLive): 분수, 거듭제곱, 근호를 교과서 모양대로 입력",
+    "Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display": "입력란 위에서 키로 식을 교과서 모양대로 입력합니다(분수: ÷ 길게 누르기, ◀ ▶ 로 안에서 이동). 아래 입력란에는 계산할 식이 나옵니다. 자연 표시 대신 씁니다",
+    "An empty box is still to be filled in": "아직 빈 칸이 있습니다",
+    "This expression cannot be shown in the textbook input": "이 식은 교과서 입력으로 나타낼 수 없습니다",
+    "Fill in the empty boxes first": "먼저 빈 칸을 채우세요",
+    "Textbook input": "교과서 입력",
+    "Fractions, powers and roots are typed as in a textbook, above the field": "입력란 위에서 분수, 거듭제곱, 근호를 교과서 모양대로 입력합니다",
     // 2.1.0 feature/math-display: the row of MathJax in the list "Technologies in use" (tech.js)
     "Long formulas": "긴 수식",
     "{0} formulas of this session were too wide and drawn in lines with it": "이번 세션에서 너비에 맞지 않은 수식 {0}개를 이것으로 여러 줄로 그렸습니다",

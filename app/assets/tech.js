@@ -61,6 +61,12 @@
     // the display of formulas
     out.push({ id: 'katex', name: T('Formula display', '数式の表示'), version: 'KaTeX ' + (V['KaTeX'] || ''),
       state: A.mathView() ? USE : OK, why: A.mathView() ? T('Formulas in the history and above the field', '履歴と入力欄の上の数式') : TF('Turned off in Settings ("{0}")', '設定（「{0}」）で切ってあります', T('Math notation for expressions and results', '式と結果を数式の形で表示')) });
+    // ((2.1.0, feature/mathlive) the textbook input: MathLive's math-field, with the setting
+    const L2 = A.mathLive ? A.mathLive() : null;
+    if (L2) out.push({ id: 'mathlive', name: T('Textbook input', '教科書入力'), version: 'MathLive ' + (V['MathLive'] || ''),
+      state: L2.error ? NO : L2.on && L2.ready ? USE : OK,
+      why: L2.error ? L2.error : L2.on ? T('Fractions, powers and roots are typed as in a textbook, above the field', '入力欄の上で、分数・べき乗・根号を教科書の形で入力します')
+        : TF('Turned off in Settings ("{0}")', '設定（「{0}」）で切ってあります', T('Textbook input (MathLive): fractions, powers and roots typed as in a textbook', '教科書入力（MathLive）：分数・べき乗・根号を教科書の形で入力')) });
     // ((2.1.0, feature/math-display) the formulas too wide for their line, drawn again in lines by MathJax 4 (loaded the first time one is drawn)
     const M = A.mathJax ? A.mathJax() : null;
     if (M) out.push({ id: 'mathjax', name: T('Long formulas', '長い数式の表示'), version: 'MathJax ' + (V['MathJax'] || ''),

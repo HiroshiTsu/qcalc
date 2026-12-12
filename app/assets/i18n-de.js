@@ -1,6 +1,14 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
+    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "Lehrbuch-Eingabe (MathLive): Brüche, Potenzen und Wurzeln wie im Lehrbuch eingeben",
+    "Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display": "Über dem Eingabefeld wird der Ausdruck in Lehrbuchform mit den Tasten eingegeben (Bruch: ÷ gedrückt halten; ◀ ▶ bewegen sich darin); das Feld darunter zeigt, was berechnet wird. Ersetzt die natürliche Anzeige",
+    "An empty box is still to be filled in": "Ein leeres Kästchen ist noch auszufüllen",
+    "This expression cannot be shown in the textbook input": "Dieser Ausdruck lässt sich in der Lehrbuch-Eingabe nicht darstellen",
+    "Fill in the empty boxes first": "Zuerst die leeren Kästchen ausfüllen",
+    "Textbook input": "Lehrbuch-Eingabe",
+    "Fractions, powers and roots are typed as in a textbook, above the field": "Brüche, Potenzen und Wurzeln werden über dem Eingabefeld wie im Lehrbuch eingegeben",
     // 2.1.0 feature/math-display: the row of MathJax in the list "Technologies in use" (tech.js)
     "Long formulas": "Lange Formeln",
     "{0} formulas of this session were too wide and drawn in lines with it": "{0} Formeln dieser Sitzung waren zu breit und wurden damit in Zeilen gezeichnet",

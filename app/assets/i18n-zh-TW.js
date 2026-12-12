@@ -2,6 +2,14 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
+    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "課本式輸入（MathLive）：照課本的樣子輸入分數、次方和根號",
+    "Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display": "在輸入欄上方，用按鍵照課本的樣子輸入算式（分數：長按 ÷；◀ ▶ 在其中移動）；下方的輸入欄顯示要計算的算式。代替自然顯示使用",
+    "An empty box is still to be filled in": "還有空格沒有填",
+    "This expression cannot be shown in the textbook input": "這個算式無法用課本式輸入顯示",
+    "Fill in the empty boxes first": "請先填入空格",
+    "Textbook input": "課本式輸入",
+    "Fractions, powers and roots are typed as in a textbook, above the field": "在輸入欄上方，照課本的樣子輸入分數、次方和根號",
     // 2.1.0 feature/math-display: the row of MathJax in the list "Technologies in use" (tech.js)
     "Long formulas": "長算式",
     "{0} formulas of this session were too wide and drawn in lines with it": "本次工作階段中有 {0} 個算式太寬，已用它分成多行繪製",

@@ -1,6 +1,14 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
+    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik seperti di buku pelajaran",
+    "Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display": "Di atas kolom, ekspresi diketik dengan tombol dalam bentuk buku pelajaran (pecahan: tahan ÷; ◀ ▶ bergerak di dalamnya); kolom di bawahnya menunjukkan yang dihitung. Dipakai sebagai pengganti tampilan alami",
+    "An empty box is still to be filled in": "Masih ada kotak kosong yang harus diisi",
+    "This expression cannot be shown in the textbook input": "Ekspresi ini tidak bisa ditampilkan di input buku pelajaran",
+    "Fill in the empty boxes first": "Isi dulu kotak yang kosong",
+    "Textbook input": "Input buku pelajaran",
+    "Fractions, powers and roots are typed as in a textbook, above the field": "Pecahan, pangkat, dan akar diketik seperti di buku pelajaran, di atas kolom",
     // 2.1.0 feature/math-display: the row of MathJax in the list "Technologies in use" (tech.js)
     "Long formulas": "Rumus panjang",
     "{0} formulas of this session were too wide and drawn in lines with it": "{0} rumus pada sesi ini terlalu lebar dan digambar dalam beberapa baris dengannya",

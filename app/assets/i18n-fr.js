@@ -1,6 +1,14 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
+    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "Saisie manuel (MathLive) : fractions, puissances et racines saisies comme dans un manuel",
+    "Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display": "Au-dessus du champ, l’expression se saisit avec les touches sous sa forme de manuel (fraction : maintenir ÷ ; ◀ ▶ s’y déplacent) ; le champ en dessous montre ce qui est calculé. Remplace l’affichage naturel",
+    "An empty box is still to be filled in": "Une case vide reste à remplir",
+    "This expression cannot be shown in the textbook input": "Cette expression ne peut pas être affichée dans la saisie manuel",
+    "Fill in the empty boxes first": "Remplissez d’abord les cases vides",
+    "Textbook input": "Saisie manuel",
+    "Fractions, powers and roots are typed as in a textbook, above the field": "Fractions, puissances et racines sont saisies comme dans un manuel, au-dessus du champ",
     // 2.1.0 feature/math-display: the row of MathJax in the list "Technologies in use" (tech.js)
     "Long formulas": "Formules longues",
     "{0} formulas of this session were too wide and drawn in lines with it": "{0} formules de cette session étaient trop larges et ont été dessinées sur plusieurs lignes avec lui",
