@@ -31,9 +31,14 @@
   let storeFrozen = false;
   const store = {
     get(k, d) {
+      if (nativeState) {
+        try {
+          const text = nativeState.loadState(stateName(k));
+          if (text != null) return JSON.parse(text);
+        } catch (e) { /* A broken file must not hide the independent browser copy. */ }
+      }
       try {
-        let v = nativeState ? nativeState.loadState(stateName(k)) : null;
-        if (v === null || v === undefined) v = localStorage.getItem(k);
+        const v = localStorage.getItem(k);
         return v ? JSON.parse(v) : d;
       } catch (e) { return d; }
     },
