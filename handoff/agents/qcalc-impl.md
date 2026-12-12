@@ -18,7 +18,7 @@
 
 ## 先に確かめること
 
-- ChatGPT が作ったパッチが 2 つあります（数式の表示・編集の共通化と 5,141 件の比較、通信の回帰試験 12 項目）。オーナーの PC にあり、GitHub にはまだありません。GitHub に置かれたら、統合版に当たるかを確かめ、同じ作業を繰り返さないでください。
+- ChatGPT が作ったパッチ 2 つ（mathview.js の整理と 5,141 件の比較の試験、通信の試験）は、指示役が refactor/chatgpt-patches に入れて試験しました（handoff/refactor/chatgpt-patches.md）。mathview.js と通信の試験は、ここを土台にし、同じ作業を繰り返さないでください。
 - ChatGPT の PR #14（chatgpt/refactoring、通信の分離）は、統合版に改良版が入っているので取り込みません。
 - 数値や表示に触れる変更では、next-gen-plan.md §5.1 の 20 万桁の回帰試験を前と後で流します。
 

@@ -70,7 +70,7 @@
 | 次の作業の割り振り | 指示役 | handoff/integration/next-tasks.md（c68b3a9） | 済み |
 | 3D 回転の分離案の再評価 | 指示役 | next-tasks.md | 済み。取り込まず、math3d.js への分割で扱う |
 | 計算エンジンとの通信の分離（ChatGPT、chatgpt/refactoring 7418cb8、PR #14、main 向け・未マージ） | ChatGPT | PR #14 | 統合版にはこれを改良した版（タイマーの解放つき、Codex）が入っている。PR #14 は取り込まない（main に入れない） |
-| 数式の表示・編集の共通化と回帰試験（5,141 件の比較）、通信の回帰試験（12 項目） | ChatGPT | パッチ 2 つ（qcalc-refactoring-01.patch、qcalc-refactoring-02-bridge-tests.patch）。オーナーの PC にあり、GitHub にはない | 未取り込み。GitHub に置いてから、統合版に当たるかを確かめる（同じ作業を繰り返さない） |
+| 数式の表示・編集の共通化と回帰試験（5,141 件の比較）、通信の回帰試験（12 項目） | ChatGPT | refactor/chatgpt-patches（22215d6）、handoff/refactor/chatgpt-patches.md | 済み（12-12）。統合版に当たり、5,141 件の比較、通信の試験 13 項目、画面試験、20 万桁の試験が合格。2.0.1 には入れず、release/2.0.1 の後で integration に入れる |
 | 2.0 の掲載情報（画像・動画・カスタムの掲載情報） | 指示役、オーナー | Play Console、YouTube | 済み（タブレット画像は 12-12 に 5 つの掲載情報・13 言語へ入れ、審査に送信） |
 
 統合候補（integration/2.0.1-codex）で流して合格した試験：
