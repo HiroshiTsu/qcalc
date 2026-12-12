@@ -433,7 +433,8 @@
     };
   }
   window.QalcBridge = {
-    receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t)
+    receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
+    receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)
   };
 
   // ----------------------------------------------------------- settings
@@ -2598,6 +2599,7 @@
     const names = new Set();
     for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_\\])([\p{L}_][\p{L}\p{N}_]+)\(/gu)) names.add(m[2]);
     for (const n of names) {
+      if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) continue; // ((2.1.0, feature/cas-giac) a function of Giac
       if (!callKind.has(n)) {
         let fn = false;
         try { fn = (await loadCatalog('functions')).some((it) => it.name === n); } catch (e) { fn = true; }
@@ -2670,6 +2672,7 @@
     if (rx.error) return { note: rx.error, error: true };
     if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
     const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx)), rx.expr), rx.notes);
+    if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
     if (!r || !r.ok) return { note: localMessage(r && r.error) || '', error: true };
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) return { note: tr('Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
@@ -2703,7 +2706,8 @@
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
     const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
     if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
-    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx)), rx.expr), rx.notes);
+    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx)), rx.expr), rx.notes);
+    if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
     previewBusy = false;
     if (exprEl.value.trim() === raw && !committing) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
@@ -3235,6 +3239,107 @@
   }
   const TOO_LARGE = () => tr('Could not calculate: the number is too large', '計算できませんでした（大きすぎます）');
   const UNEVAL_FN = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*(?:,\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*)?\\)', 'u');
+  // ------------------------------------------------------------ Giac (2.1.0, feature/cas-giac, D-018 to D-020)
+  // What goes to Giac, the symbolic calculations (a program of its own, Bridge.giac; cas.js translates both ways):
+  //   only      the functions libqalculate does not have (eigenvalues, eigenvectors, laplace, ilaplace, partfrac): Giac at once
+  //   first     a definite integral with a limit at ±∞, a sum whose upper limit is a letter or ∞: Giac first; when the engine also has
+  //             an answer they are compared, and one that a numerical value does not confirm is not shown (D-018)
+  //   fallback  integrate, limit, sum, product, solve that the engine leaves as they are: Giac then
+  // Giac's answer is worked out by the engine with the settings and digits of now (a stored calculation: the line's answer and ans
+  // are the engine's, the numbers text, as up to 2.0; up to 200,000 digits). 1 ÷ 0 stays the engine's (D-020).
+  const GIAC_ONLY = ['eigenvalues', 'eigenvectors', 'laplace', 'ilaplace', 'invlaplace', 'partfrac'];
+  const GIAC_ONLY_RE = new RegExp('(^|[^\\p{L}\\p{N}_])(' + GIAC_ONLY.join('|') + ')\\s*\\(', 'u');
+  const casOn = () => { try { return Bridge.giacPresent(); } catch (e) { return false; } };
+  function casKind(expr) {
+    const e = String(expr || '');
+    if (!/[a-z]\s*\(/.test(e) || !casOn()) return null;
+    if (GIAC_ONLY_RE.test(e)) return 'only';
+    let first = false;
+    for (const m of e.matchAll(/(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/gu)) {
+      const a = topArgs(e.slice(m.index + m[0].length));
+      if (!a) continue;
+      if (m[2] === 'integrate' && a.length >= 3 && (/∞|\binf(inity)?\b/.test(a[1]) || /∞|\binf(inity)?\b/.test(a[2]))) first = true;
+      if (m[2] === 'sum' && a.length >= 3 && (/∞|\binf(inity)?\b/.test(a[2]) || /[\p{L}]/u.test(a[2].replace(/\binf(inity)?\b|∞|π|pi|e\b/g, '')))) first = true;
+    }
+    if (first) return 'first';
+    return /(^|[^\p{L}\p{N}_])(integrate|limit|sum|product|solve)\s*\(/u.test(e) ? 'fallback' : null;
+  }
+  // whether the engine left it unworked out: no answer to show (undoneMessage), or the function still there
+  function casUnsolved(r, expr) {
+    if (!r || !r.ok) return !(r && (r.code === 'cancelled'));
+    if (r.timeout) return true;
+    if (!r.result) return true;
+    if (undoneMessage(r.result, r.messages, expr)) return true;
+    return /∫\(|(?:^|[^\p{L}\p{N}_])(integrate|limit|solve)\(|Σ\(|∏\(/u.test(String(r.result).split(/ [=≈] /).pop());
+  }
+  // what the preview says of an expression that = gives to Giac (the engine's answer is not shown: it has none, or it read the name as
+  // units), or ''
+  function casHint(expr, r) {
+    const k = casKind(expr);
+    if (!k || (k === 'fallback' && !casUnsolved(r, expr)) || (k === 'first' && !casUnsolved(r, expr))) return '';
+    return tr('Press = to calculate it with Giac (the symbolic calculations)', '＝ で Giac（記号計算）を使って計算します');
+  }
+  let casLoading = null;
+  function casLoad() {
+    if (window.QCAS) return Promise.resolve(window.QCAS);
+    if (!casLoading) casLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'cas.js'; sc.onload = () => (window.QCAS ? res(window.QCAS) : rej(new Error('cas.js'))); sc.onerror = () => { sc.remove(); rej(new Error('cas.js')); }; document.head.append(sc); }).catch((e) => { casLoading = null; throw e; });
+    return casLoading;
+  }
+  const CAS_FAIL = () => ({
+    timeout: tr('Could not calculate: it took longer than the time limit, also with Giac', '計算できませんでした（Giac でも制限時間を過ぎました）'),
+    nolimit: tr('Could not calculate: the limit does not exist', '計算できませんでした（極限はありません）'),
+    empty: tr('No solution was found', '解は見つかりませんでした'),
+    absent: tr('Could not calculate: this needs Giac, which is not in this version of the app', '計算できませんでした（Giac が要りますが、このアプリの版には入っていません）'),
+    differ: tr('Could not calculate: the two calculation engines gave different answers', '計算できませんでした（2 つの計算エンジンの答えが違いました）')
+  });
+  // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
+  async function casSame(a, b, opts) {
+    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: Object.assign({}, opts, { approx: 'always', precision: 30 }), timeout: 8000, store: false, preview: false });
+    const t = r && r.ok ? String(r.result || '').trim() : '';
+    return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
+  }
+  // Giac's answer for expr (the engine's form), worked out by the engine and kept as ans: { r } (r.cas set) or { fail: why } or null
+  // (nothing asked: an expression Giac is not given). rLib: the engine's own reply (null for "only"). For a line kept (= ), store.
+  async function casTry(expr, kind, rLib, opts, limitMs, store) {
+    let C;
+    try { C = await casLoad(); } catch (e) { return null; }
+    const g = C.toGiac(expr);
+    if (!g) return null;
+    const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
+    if (!gr || !gr.ok) return { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
+    const back = C.fromGiac(gr.result);
+    if (back.none) return { fail: back.none };
+    const libHas = !!(rLib && rLib.ok && rLib.result && !casUnsolved(rLib, expr));
+    const scalar = !/[\[\]]/.test(back.expr) && !back.letters.some((v) => !/^[ei]$/.test(v));
+    // (D-018: both answered and differ: a numerical value of the expression decides; one it does not confirm is not shown)
+    if (libHas && scalar) {
+      const same = await casSame(back.expr, rLib.result.split(/ [=≈] /).pop(), opts);
+      if (same === false) {
+        const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'always', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+        const v = num && num.ok && num.result && !casUnsolved(num, expr) ? num.result.split(/ [=≈] /).pop() : null;
+        const gOk = v ? await casSame(back.expr, v, opts) : null, lOk = v ? await casSame(rLib.result.split(/ [=≈] /).pop(), v, opts) : null;
+        if (gOk !== true) return lOk === true ? { keep: true } : { fail: 'differ' };
+      }
+    } else if (!libHas && scalar && kind !== 'only' && /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr)) {
+      // (a definite integral the engine could not work out exactly: its numerical value, when it has one, checks Giac's)
+      const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'always', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+      if (num && num.ok && num.result && !casUnsolved(num, expr) && await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) === false) return { fail: 'differ' };
+    }
+    const r = await Bridge.send('calc', { expr: back.expr, opts, timeout: limitMs, store: !!store, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+    if (!r || !r.ok || r.timeout || !r.result) return { fail: r && r.timeout ? 'timeout' : 'error' };
+    // (the exact form Giac found, beside the decimal, when the engine shows only the decimal with the settings of now (π/2 is "≈ 1.57…"
+    // with "Automatic"): the engine's exact form of it, as the engine writes "π/(2√2) ≈ 1.11…")
+    if (r.approx && !/ ≈ /.test(r.result) && opts.approx !== 'always' && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
+      const ex = await Bridge.send('calc', { expr: back.expr, opts: Object.assign({}, opts, { approx: 'exact' }), timeout: Math.min(limitMs, 5000), store: false, preview: true });
+      if (ex && ex.ok && ex.result && !ex.approx && !ex.timeout && ex.result !== r.result && !(ex.messages || []).some((m) => m.type === 'error')) r.result = ex.result + ' ≈ ' + r.result.replace(/^≈\s*/, '');
+    }
+    // (an antiderivative: "+ C", as the engine writes its own)
+    const indefinite = /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr) && (() => { const m = /(?:^|[^\p{L}\p{N}_])integrate\(/u.exec(expr); const a = m && topArgs(expr.slice(m.index + m[0].length)); return !!a && a.length <= 2; })();
+    if (indefinite && !/\+ C$/.test(r.result)) r.result += ' + C';
+    r.cas = { by: 'giac', giac: String(gr.result).slice(0, 2000), expr: back.expr };
+    r.srcExpr = expr;
+    return { r };
+  }
   function undoneMessage(result, messages, expr) {
     const all = String(result || ''), t = all.split(' ≈ ')[0], last = all.split(/ [=≈] /).pop();
     const M = messages || [];
@@ -3344,7 +3449,8 @@
     // (W5) a sum or a product to ∞: not worked out by the engine (it says that the limit must be an integer)
     for (const m of s.matchAll(/(^|[^\p{L}\p{N}_\\])(sum|product)\(/gu)) {
       const args = topArgs(s.slice(m.index + m[0].length));
-      if (args && args.length >= 3 && /^\s*\+?\s*(?:∞|infinity)\s*$/.test(args[2])) return { expr: s, error: tr('An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）'), notes };
+      // ((2.1.0, feature/cas-giac) with Giac: Giac works it out (D-018), the engine is not asked first)
+      if (args && args.length >= 3 && /^\s*\+?\s*(?:∞|infinity)\s*$/.test(args[2]) && !casOn()) return { expr: s, error: tr('An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）'), notes };
     }
     // G9
     s = s.replace(/(^|[^\p{L}\p{N}_])(gcd|lcm)\(\s*([−-]?\d+(?:\s*,\s*[−-]?\d+)+)\s*\)/gu, (all, pre, f, list) => {
@@ -3478,6 +3584,8 @@
     msgEl.textContent = '';
     msgEl.className = 'msg';
     if (!r) { parsedEl.textContent = ''; previewEl.textContent = ''; return; }
+    // ((2.1.0, feature/cas-giac) for Giac: said, not the engine's answer (= asks Giac)
+    if (r.casHint) { parsedEl.textContent = ''; previewEl.textContent = ''; msgEl.textContent = r.casHint; return; }
     if (!r.ok) { previewEl.textContent = ''; msgEl.textContent = localMessage(r.error) || ''; msgEl.className = 'msg error'; return; }
     parsedEl.textContent = groupText(toDisplay(r.parsed || ''), true); // (1.16.2, R3)
     // ((1.17.1, the owner's request of 11-29 15:48 ⑤) the way the engine reads the expression, small above the field, only when it
@@ -3595,8 +3703,19 @@
     // ((1.18.0, found by the table of states × operations of 11-30) the settings it is worked out with, as = is pressed: a chip
     // changed while it is worked out does not make them the line's (the base, the angle, the settings of the kept line))
     const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
-    const r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
-      : addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(optsFor(rx.expr), takeNextOpts(raw)), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs)), rx.expr), rx.notes);
+    // ((2.1.0, feature/cas-giac) a function only Giac has: Giac at once, not the engine first (it would read the name as units)
+    const casK = editing ? null : casKind(rx.expr), casOpts = editing ? null : Object.assign(optsFor(rx.expr), takeNextOpts(raw));
+    let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
+      : casK === 'only' ? null
+      : addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs)), rx.expr), rx.notes);
+    // ((2.1.0, feature/cas-giac) Giac: at once ("only"), first ("first"), or when the engine left it unworked out ("fallback"); the
+    // engine's answer stands when Giac has none (its message then, or Giac's reason when the engine had none either)
+    if (casK && !stopping && (casK !== 'fallback' || casUnsolved(r, rx.expr))) {
+      const c = await casTry(rx.expr, casK, r, casOpts, limit * 1000, true);
+      if (c && c.r) r = addNotes(c.r, rx.notes);
+      else if (c && c.fail && (casK === 'only' || casUnsolved(r, rx.expr)) && CAS_FAIL()[c.fail]) r = { ok: true, result: '', messages: [{ type: 'error', text: CAS_FAIL()[c.fail] }], srcExpr: rx.expr };
+      else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+    }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
       if (r.error) { previewEl.textContent = ''; msgEl.textContent = r.error; msgEl.className = 'msg error'; return; }
@@ -3637,6 +3756,7 @@
       expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
       msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: Date.now()
     };
+    if (r.cas) entry.cas = r.cas; // ((2.1.0, feature/cas-giac) "Calculated with Giac" under it; the engine's form of Giac's answer for the line worked out again
     if (r.parsed && (r.messages || []).some(isMisplaced)) entry.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15) what was worked out
     if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
     if (unc.length) entry.unc = unc; // ((2.0.0, 0-A-2) the approximate decimals in it, for when it is worked out again)
@@ -5830,7 +5950,7 @@
       const left = deadline - Date.now();
       if (left < 300 || stopping) return;
       try {
-        const ex = applyUnc(withAns(h.expr, i, prec + 5), h.unc);
+        const ex = applyUnc(withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec + 5), h.unc); // ((2.1.0) a line of Giac: its answer as the engine reads it
         const r = settleUnc(await Bridge.send('calc', { expr: ex, opts: Object.assign(lineOpts(h), { precision: prec + 5 }), timeout: Math.min(left, 8000), store: false, preview: false, input: true, max_chars: MAX_RESULT }), ex, h.expr); // (5 digits more, so that the answer has all its digits)
         if (!r || !r.ok || r.timeout || !r.result || r.deferred || r.comparison) continue;
         const got = approxDecimal(typeof r.input === 'string' && r.input ? r.input : String(r.result).split(/ [=≈] /).pop(), true);
@@ -6043,6 +6163,7 @@
     if (histFlash.size && histFlash.get(h) > Date.now()) item.classList.add('h-flash');
     if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
     for (const m of h.msgs || []) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
+    if (h.cas && h.cas.by === 'giac') item.append(el('div', { class: 'h-msg h-cas', text: tr('Calculated with Giac', 'Giac で計算') })); // ((2.1.0, feature/cas-giac, D-021)
     if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
     // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);
     // the dots are drawn by style.css, so that the text of the line stays the expression and the result
