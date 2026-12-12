@@ -89,9 +89,19 @@ AAB is built. Playwright is used only by the tests, not by the app.
 
 ```sh
 # the test server on port 8787 (the page and the engine), then for example
+python3 tests/server/dev_server.py 8787 &
 node tests/ui/test-histtop.js http://127.0.0.1:8787/ ja
 node tests/ui/test-histshade.js http://127.0.0.1:8787/ en
+# the full run (every test here, those with a language in ja and en, and the tests of phases 1–4, state-gen, ar and refcheck)
+python3 tests/server/run_all.py --url http://127.0.0.1:8787/ --out /tmp/run
 ```
+
+(2.0.1) The test server is `tests/server/dev_server.py`: the page of `app/assets` with `tests/server/dev.js` (QalcDev, the stand-in
+of the app's QalcNative) and the app's own engine (`app/jniLibs`, under `qemu-aarch64-static` on a computer that is not arm64), one
+engine for each tab, with the app's environment (C.UTF-8, JPY and Japan's time as on the phone the tests were written on). The server
+of 2.0.0 and before was kept outside the repository and was lost on 12-12; this one was written again from what the tests use.
+(2.0.1, fix/state-generation) A value the app saved has the mark of its generation before its JSON (`\u0001g<n>\u0001`): the tests
+that read `localStorage` take it off before `JSON.parse`.
 
 Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and what was measured) and at the end
 `N passed, M failed`; it exits with 1 when a check failed.
@@ -186,9 +196,19 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 
 ```sh
 # 試験用のサーバーを 8787 で動かしてから、たとえば
+python3 tests/server/dev_server.py 8787 &
 node tests/ui/test-histtop.js http://127.0.0.1:8787/ ja
 node tests/ui/test-histshade.js http://127.0.0.1:8787/ en
+# 全体試験（ここの試験すべて、言語をとるものは ja と en。第 1〜4 段階、state-gen、ar、refcheck も）
+python3 tests/server/run_all.py --url http://127.0.0.1:8787/ --out /tmp/run
 ```
+
+（2.0.1）試験用のサーバーは `tests/server/dev_server.py` です。`app/assets` のページに `tests/server/dev.js`（アプリの QalcNative の
+代わりの QalcDev）を足し、アプリと同じエンジン（`app/jniLibs`。arm64 でないコンピューターでは `qemu-aarch64-static` で）をタブごとに
+1 つ動かします。環境はアプリと同じ（C.UTF-8、試験を書いた電話と同じ JPY と日本の時刻）。2.0.0 までのサーバーはリポジトリの外にあり、
+12-12 に作業場所ごとなくなったので、試験が使うものから書き直しました。
+（2.0.1、fix/state-generation）アプリが保存した値は、JSON の前に世代の印（`\u0001g<n>\u0001`）があります。`localStorage` を読む試験は、
+`JSON.parse` の前にそれを外します。
 
 確かめることごとに 1 行（`PASS` か `FAIL`、番号、確かめること、測った値）、最後に `N passed, M failed` を出します。
 落ちたものがあると、終わりのコードは 1 です。
