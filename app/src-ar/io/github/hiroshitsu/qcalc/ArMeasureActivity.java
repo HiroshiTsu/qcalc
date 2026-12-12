@@ -139,7 +139,8 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
             { "cross", "The sides cross: set the corners in order around the floor (↶ undoes)" },
             { "need3", "Three corners or more are needed" }, { "notyet", "Not finished yet" },
             { "add", "Add a point" }, { "undo", "Undo" }, { "done", "Use the values" }, { "close", "Close" },
-            { "w", "W" }, { "d", "D" }, { "h", "H" }, { "around", "around {0}" }, { "approx", "Approximate values" } };
+            { "w", "W" }, { "d", "D" }, { "h", "H" }, { "around", "around {0}" }, { "approx", "Approximate values" },
+            { "tech_more", "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use" } };
 
     private String t(String k) {
         String v = texts.optString(k, "");
@@ -236,6 +237,19 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
         title.setTextColor(0xDDFFFFFF);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        // ((2.1.0, feature/tech-status, the owner's request of 12-13 03:02) what this screen uses, small at the right end; a tap says more
+        // (the list itself is in the app's page: Settings › Technologies in use). This screen makes no pictures to share
+        TextView tech = new TextView(this);
+        tech.setText("ARCore · OpenGL ES 2.0");
+        tech.setTextColor(0xCCFFFFFF);
+        tech.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        tech.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        tech.setPadding(dp(8), 0, dp(12), 0);
+        tech.setContentDescription(t("tech_more"));
+        tech.setClickable(true);
+        tech.setFocusable(true);
+        tech.setOnClickListener(v -> Toast.makeText(this, t("tech_more"), Toast.LENGTH_LONG).show());
+        row.addView(tech, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
         topBar.addView(row);
         hintView = new TextView(this);
         hintView.setTextColor(Color.WHITE);

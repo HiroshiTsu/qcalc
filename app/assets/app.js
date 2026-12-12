@@ -18145,6 +18145,29 @@
   function gl3dReady() { if (GL3D.state === 0) gl3dInit(); return GL3D.state === 1; }
   // (the GPU's layer away, when the 3D view shows something drawn on the 2D canvas)
   function gl3dHide() { if (GL3D.cv && !GL3D.cv.hidden) GL3D.cv.hidden = true; }
+  // ((2.1.0, feature/tech-status, the owner's request of 12-13 03:02) what draws the 3D view, small in its upper left corner: "WebGL 2 ·
+  // Vulkan", "WebGL 2 · OpenGL ES" (what ANGLE draws with, from the renderer's name) or "Canvas 2D"; a tap opens the list "Technologies
+  // in use". Not in the pictures that are shared (graphPng draws only the canvases)
+  function techBadgeText() {
+    if (GL3D.used !== 'gl') return 'Canvas 2D';
+    const r = String(GL3D.renderer || '');
+    const api = /Vulkan/i.test(r) ? 'Vulkan' : /OpenGL ES/i.test(r) ? 'OpenGL ES' : /OpenGL/i.test(r) ? 'OpenGL' : /Direct3D|D3D1\d/i.test(r) ? 'Direct3D' : /Metal/i.test(r) ? 'Metal' : '';
+    return 'WebGL 2' + (api ? ' · ' + api : '');
+  }
+  function techBadge3d(c) {
+    const wrap = c && c.parentElement;
+    if (!wrap) return;
+    let b = wrap.querySelector(':scope > .tech-badge');
+    if (!b) {
+      b = el('button', { class: 'tech-badge', type: 'button', onclick: (e) => { e.stopPropagation(); openTech(); } }, el('span'));
+      wrap.append(b);
+    }
+    const t = techBadgeText();
+    if (b.textContent !== t) {
+      b.firstChild.textContent = t;
+      b.setAttribute('aria-label', trf('Drawn with {0}. Opens the list of technologies in use', '{0} で描いています。使っている技術の一覧を開きます', t));
+    }
+  }
   // (feature/3d-view, the owner's decision of 11-22 20:40: every 3D view with WebGL 2) The triangles are those of the 2D
   // canvas's drawing (triBuf: the place on the screen, the depth, the normal in the camera's axes, the color, the lines,
   // the group), sent as points in the camera's axes; each group (a surface, the solid, the liquid, the container of a
@@ -20676,6 +20699,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       tb.n -= nGlass;
     }
     if (!glR) gl3dHide();
+    if (tb.n > 0) { GL3D.used = glR ? 'gl' : 'canvas'; techBadge3d(c); } // ((2.1.0, feature/tech-status) the list and the corner of the view
     c.dataset.gl = JSON.stringify(glR ? Object.assign({ on: true, renderer: GL3D.renderer }, glR) : { on: false, wanted: glWant, ready: GL3D.state === 1, error: GL3D.error || '' });
     const surf = glR ? { shown: glR.tris, q: glR.q, SM: null, zbuf: null, shadow: null } : surfacePaint(g, tb, { W, H, q: Q3.captureQ || (Q3.turning ? Math.min(dpr, 1) : Math.min(dpr, 3)), dark, mesh: meshLines, fade: fadeTo, cache: Q3, shadow: shadows ? { cx, cy, S, lite: !!Q3.turning, k: shK } : null,
       lock: LKS && shadows ? { L: camN(LKS.lamp[0], LKS.lamp[1], LKS.lamp[2]), map: LKS.SM ? [LKS.SM.MW, LKS.SM.MH] : null } : null });
@@ -27267,6 +27291,31 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openAR() {
     return loadAR().then((Q) => Q.open(arApi())).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } toast(tr('Could not open the tool', '道具を開けませんでした'), 2500); });
   }
+  // ((2.1.0, feature/tech-status) the list "Technologies in use" (tech.js, read when it is opened, with the texts of the tools)
+  let techLoading = null;
+  function loadTech() {
+    if (window.QTECH) return Promise.resolve(window.QTECH);
+    if (!techLoading) techLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'tech.js'; sc.onload = () => (window.QTECH ? res(window.QTECH) : rej(new Error('tech.js'))); sc.onerror = () => { sc.remove(); rej(new Error('tech.js')); }; document.head.append(sc); }).catch((e) => { techLoading = null; throw e; });
+    return techLoading;
+  }
+  const jsonOf = (f) => { try { const t = f(); return t ? JSON.parse(t) : null; } catch (e) { return null; } };
+  function techApi() {
+    const N = window.QalcNative || null, D = window.QalcDev || null;
+    return { el, tr, trf, panel, copyText,
+      licenses: loadLicenses,
+      engine: () => ({ ready: engineReady, name: engineName, error: engineError }),
+      mathView: () => S.math_view !== false,
+      // (WebGL 2 tried here if the 3D view has not been opened yet: what this phone can do)
+      gl3d: () => { if (gl3dWanted()) gl3dReady(); else if (GL3D.state === 0) gl3dInit(); return { state: GL3D.state, renderer: GL3D.renderer || '', error: GL3D.error || '', wanted: gl3dWanted(), used: GL3D.used || '' }; },
+      arState: () => { try { return N && N.arState ? String(N.arState()) : D && D.arState ? String(D.arState()) : 'absent'; } catch (e) { return 'error'; } },
+      appInfo: () => jsonOf(() => (N && N.appInfo ? N.appInfo() : D && D.appInfo ? D.appInfo() : '')),
+      techInfo: () => jsonOf(() => (N && N.techInfo ? N.techInfo() : D && D.techInfo ? D.techInfo() : '')),
+      occtLoaded: () => { try { return !!(window.QCAD && window.QCAD.occtLoaded && window.QCAD.occtLoaded()); } catch (e) { return false; } },
+      now: () => fmtTime(Date.now() / 1000) };
+  }
+  function openTech() {
+    return toolTexts().then(loadTech).then((Q) => Q.open(techApi())).catch((e) => { try { console.error('tech.js', e); } catch (e2) { } toast(tr('Could not open the list', '一覧を開けませんでした'), 2500); });
+  }
   // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
   // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
   function addToolLine(o) {
@@ -29335,6 +29384,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           p.digitsList();
           toast(trf('Every tool shows its default digits; precision {0}, no limit on decimal places', 'すべての画面を初期値の桁に戻しました（有効桁数 {0}、小数点以下は制限なし）', DEFAULTS.precision), 2200);
         } }));
+      // ((2.1.0, feature/tech-status, the owner's request of 12-13 03:02) what QCalc is built with, and what this phone lets it use
+      p.body.append(el('div', { class: 'section-title', text: tr('This phone', 'この端末') }),
+        tapButton({ class: 'setting setting-link tech-row-link' }, () => openTech()).appendChild(el('div', { class: 'lbl' }, el('div', { text: tr('Technologies in use', '使っている技術') }),
+          el('div', { class: 's', text: tr('The calculation engine, the 3D drawing (WebGL, Vulkan), AR and more: in use, available or not', '計算エンジン、3D の描画（WebGL・Vulkan）、AR など：使用中か、使えるか') }))).parentNode
+          .appendChild(el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' })).parentNode);
       p.body.append(el('div', { class: 'section-title', text: '' }),
         el('button', { class: 'btn', text: tr('Reset all settings', '設定を初期値に戻す'), onclick: async () => {
           if (!(await confirmSheet(tr('Reset the settings and the digits shown by each tool to their defaults?', '設定と画面ごとの表示桁数を初期値に戻しますか？'), tr('Reset', '戻す')))) return;
@@ -29445,7 +29499,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   $('#chip-base').addEventListener('click', () => { vibrate(); cycle('base', ['10', '16', '2', '8']); toast(trf('Results in {0}', '結果を {0}で表示', BASE_NAME[String(S.base)]), 1200); });
 
   // --------------------------------------------------------------- about
-  let engineName = '';
+  let engineName = '', engineError = '';
   // ((2.0.0, group 6) the policy in the ten languages of the app, each at its anchor; English at the top)
   const PRIVACY_URL = 'https://hiroshitsu.github.io/qcalc/privacy.html' + (['ja', 'de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id'].indexOf(LANG) >= 0 ? '#' + LANG : '');
   const SOURCE_URL = 'https://github.com/HiroshiTsu/qcalc';
@@ -29519,6 +29573,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((2.0.0, item 32) the library under the LGPL 2.1 for STEP and IGES files, loaded only for them
           el('div', { class: 'muted', style: 'font-size:13px', text: tr('The CAD tool reads STEP and IGES files with occt-import-js and Open CASCADE Technology (GNU LGPL v2.1), loaded only for those files; their source is given under “Open source licenses”.', 'CAD の道具は、STEP・IGES ファイルを occt-import-js と Open CASCADE Technology（GNU LGPL v2.1）で読みます（そのファイルを開いたときだけ読み込みます）。ソースの入手先は「オープンソースライセンス」にあります。') }),
           el('div', { style: 'margin-top:6px' }, el('a', { href: '#', text: tr('Open source licenses', 'オープンソースライセンス'), onclick: (e) => { e.preventDefault(); openLicenses(); } })),
+          // ((2.1.0, feature/tech-status) what QCalc is built with and what this phone lets it use
+          el('div', {}, el('a', { href: '#', class: 'tech-link', text: tr('Technologies in use', '使っている技術'), onclick: (e) => { e.preventDefault(); openTech(); } })),
           el('div', {}, el('a', { href: '#', text: tr('QCalc source code (GitHub)', 'QCalc のソースコード（GitHub）'), onclick: (e) => { e.preventDefault(); openUrl(SOURCE_URL); } })),
           el('div', {}, el('a', { href: '#', text: tr('Qalculate! website', 'Qalculate! 公式サイト'), onclick: (e) => { e.preventDefault(); openUrl('https://qalculate.github.io/'); } })))
       );
@@ -30869,6 +30925,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     previewEl.textContent = tr('Starting the calculation engine…', '計算エンジンを準備中…');
     const r = await Bridge.send('init');
     previewEl.textContent = '';
+    engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); // ((2.1.0) for the list "Technologies in use")
     if (!r.ok) {
       commitWaiting = false;
       msgEl.textContent = (localMessage(r.error) || tr('Could not start the calculation engine', '計算エンジンを起動できませんでした')) + tr(' (tap here to try again)', '（ここをタップすると、もう一度試します）');
