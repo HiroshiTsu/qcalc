@@ -11,6 +11,19 @@
 - 新しいライブラリは、製品のブランチ（integration/、release/、main）には ARCore と occt-import-js（OpenCASCADE）以外は追加しない。比較のための試作（spike/）には置いてよい。製品に入れるのはオーナーの承認後（[handoff/plan/decisions.md](handoff/plan/decisions.md) の D-004）。アップロード鍵（keystore）とパスワードはコミットも表示もしない。AAB の Play へのアップロードはオーナーが行う。
 - Codex と Claude の成果を統合した記録は [handoff/integration/claude-integration.md](handoff/integration/claude-integration.md) を参照する。
 
+## 高精度計算の必須要件（全員、2026-12-12）
+
+QCalc は最大 200,000 桁の高精度計算に対応している。どの変更でも次を守る。詳しくは [handoff/plan/next-gen-plan.md](handoff/plan/next-gen-plan.md) の §5.1。
+
+- 最大 200,000 桁の計算精度を落とさない。
+- libqalculate、GMP、MPFR、FLINT（旧 Arb）による今の高精度計算の土台を保ち、強くする。SymPy や SymEngine などは、置き換えではなく補うものとして検討する。
+- 数値を JavaScript の Number や GPU の浮動小数点数に変えて精度を失わない。エンジンとの受け渡しは文字列で行う。
+- 数式の入力、解析、計算結果、履歴、保存、再編集のすべてで精度を保つ。
+- 100 万桁以上の計算は、実現できるかを調べる（時間、メモリ、保存の上限を測る）。
+- 速度、メモリ、誤差の保証、特殊関数の範囲を良くする。
+- Android 16 のデバイス保護 ON を保つ。
+- 数値や表示に触れる変更では、変更の前の版と後の版を 20 万桁の回帰試験（tests/phase4/precision.sh ほか）で比べ、精度が落ちていないことを示す。
+
 ## 担当（2026-12-12 から）
 
 - オーナー（HiroshiTsu）：承認、Play Console、実機（AQUOS sense8 SH-M26、Android 16 のデバイス保護 ON）の試験、AAB のアップロード。
