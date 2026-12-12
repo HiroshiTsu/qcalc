@@ -1,6 +1,6 @@
 // (C-3 of handoff/agents/qcalc-impl.md, 12-12) The 3D drawings before and after a change, pixel by pixel. Each scene is drawn in a
-// fresh page with the same view (412 × 900, device scale 1, light, English, reduced motion), shot when two shots 0.5 s apart are
-// the same, and compared with the scene of another version of the page (--ref) or with pictures saved before (--against):
+// fresh page with the same view (412 × 900, device scale 1, light, English, reduced motion), shot when no request to the engine is
+// waiting (and none for 1 s) and three shots 0.5 s apart are the same, and compared with the scene of another version of the page (--ref) or with pictures saved before (--against):
 //   the share of the pixels that differ and the largest difference of a channel (0..255).
 // Scenes: the 3D graph (sphere, doughnut, peaks), the solid of revolution (torus) in 3D, tanks with liquid behind glass (a lying
 // cylinder, a cone point down: transparent faces over each other), a solid (cone), and the CAD sample part.
@@ -83,6 +83,26 @@ async function graph3d(p) {
 // ---- drawing a scene in a fresh page and shooting it when it stays the same
 async function shoot(browser, base, scene) {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 900 }, deviceScaleFactor: 1, locale: 'en-US', colorScheme: 'light', reducedMotion: 'reduce' });
+  // (the requests to the engine and their replies counted: the picture is shot only when no request is waiting (LOW-3 of the review of
+  // 12-12: with the slower engine under qemu the surface of "peaks" came after the canvas had stayed empty for 0.5 s, and an empty
+  // picture was taken))
+  await ctx.addInitScript(() => {
+    window.__r3dPending = new Set();
+    window.__r3dLast = performance.now();
+    let dev, br;
+    Object.defineProperty(window, 'QalcDev', { configurable: true, get: () => dev, set: (v) => {
+      dev = v;
+      const send = v.send.bind(v);
+      v.send = (line) => { try { const o = JSON.parse(line); if (o && o.id !== undefined) window.__r3dPending.add(o.id); } catch (e) { } window.__r3dLast = performance.now(); send(line); };
+    } });
+    Object.defineProperty(window, 'QalcBridge', { configurable: true, get: () => br, set: (v) => {
+      br = v;
+      if (v && typeof v.receiveText === 'function') {
+        const rt = v.receiveText.bind(v);
+        v.receiveText = (line) => { try { const o = JSON.parse(line); if (o && o.id !== undefined && !('event' in o)) window.__r3dPending.delete(o.id); } catch (e) { } window.__r3dLast = performance.now(); return rt(line); };
+      }
+    } });
+  });
   await ctx.addInitScript(() => {
     try {
       if (sessionStorage.getItem('r3d')) return;
@@ -110,13 +130,18 @@ async function shoot(browser, base, scene) {
     }, !!scene.model);
     const el = handle.asElement();
     if (!el) throw new Error('no 3D canvas (' + (await top(p)) + ')');
-    let last = null, png = null;
-    for (let i = 0; i < 40; i++) {
+    // (no request to the engine waiting, and none sent or answered for 1 s; at most 120 s)
+    const quiet = await p.waitForFunction(() => window.__r3dPending.size === 0 && performance.now() - window.__r3dLast > 1000, null, { timeout: 120000, polling: 200 }).then(() => true, () => false);
+    if (!quiet) throw new Error('the engine did not finish in 120 s (' + (await p.evaluate(() => window.__r3dPending.size)) + ' requests waiting)');
+    // (then three shots 0.5 s apart the same)
+    let last = null, png = null, same = 0;
+    for (let i = 0; i < 60; i++) {
       await sleep(500);
       png = await el.screenshot();
-      if (last && png.equals(last)) break;
+      same = last && png.equals(last) ? same + 1 : 0;
+      if (same >= 2) break;
       last = png;
-      if (i === 39) throw new Error('the drawing did not settle in 20 s');
+      if (i === 59) throw new Error('the drawing did not settle in 30 s');
     }
     return { png, errors, title: await top(p) };
   } finally {
