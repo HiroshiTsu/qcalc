@@ -3,7 +3,7 @@
  * built with, its name and version and its state on this phone: in use, available, or not available and why. With "Copy the
  * information" for a bug report and for the check on the owner's phone (D-017). Read by app.js when the list opens (openTech).
  * Only what the page and the app can read without a permission (Android's Advanced Protection needs one, so it is not shown).
- * The technologies of the later parts of 2.1.0 (Giac, MathLive, MathJax 4, Filament) add their rows on their own branches. */
+ * The technologies of the later parts of 2.1.0 add their rows on their own branches (Giac: feature/cas-giac; MathLive, MathJax 4, Filament). */
 (function () {
   let A = null; // the parts of app.js (techApi)
   const T = (en, ja) => A.tr(en, ja), TF = (en, ja, ...a) => A.trf(en, ja, ...a);
@@ -50,6 +50,11 @@
     const libs = ['GMP ' + (V['GNU MP (GMP)'] || ''), 'MPFR ' + (V['GNU MPFR'] || ''), 'FLINT ' + (V['FLINT (with Arb)'] || ''), 'libxml2 ' + (V['libxml2'] || '')].map((s) => s.trim());
     out.push({ id: 'engine', name: T('Calculation engine', '計算エンジン'), version: (E.name || 'libqalculate ' + (V['libqalculate'] || '')) + ' · ' + libs.join(' · '),
       state: E.ready ? USE : NO, why: E.ready ? T('Every calculation, with up to 200,000 digits', 'すべての計算（最大 20 万桁）') : (E.error || T('The engine has not started', 'エンジンが起動していません')) });
+    // ((2.1.0, feature/cas-giac) the symbolic calculations: Giac, a program of its own beside the engine (D-018 to D-020)
+    const Gi = A.giac ? A.giac() : { present: false, used: false };
+    out.push({ id: 'giac', name: T('Symbolic calculations', '記号計算'), version: 'Giac ' + (V['Giac'] || ''), state: !Gi.present ? NO : Gi.used ? USE : OK,
+      why: !Gi.present ? T('Not in this version of the app', 'このアプリの版には入っていません') : Gi.used ? T('Answers of this session were worked out with it', 'このセッションの答えをこれで計算しました')
+        : T('Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions', '計算エンジンが積分・極限・和・方程式を求められない時と、固有値・ラプラス変換・部分分数に使います') });
     // the display of formulas
     out.push({ id: 'katex', name: T('Formula display', '数式の表示'), version: 'KaTeX ' + (V['KaTeX'] || ''),
       state: A.mathView() ? USE : OK, why: A.mathView() ? T('Formulas in the history and above the field', '履歴と入力欄の上の数式') : TF('Turned off in Settings ("{0}")', '設定（「{0}」）で切ってあります', T('Math notation for expressions and results', '式と結果を数式の形で表示')) });

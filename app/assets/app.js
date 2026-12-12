@@ -27480,6 +27480,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return { el, tr, trf, panel, copyText,
       licenses: loadLicenses,
       engine: () => ({ ready: engineReady, name: engineName, error: engineError }),
+      giac: () => ({ present: casOn(), used: casUsed }), // ((2.1.0, feature/cas-giac)
       mathView: () => S.math_view !== false,
       // (WebGL 2 tried here if the 3D view has not been opened yet: what this phone can do)
       gl3d: () => { if (gl3dWanted()) gl3dReady(); else if (GL3D.state === 0) gl3dInit(); return { state: GL3D.state, renderer: GL3D.renderer || '', error: GL3D.error || '', wanted: gl3dWanted(), used: GL3D.used || '' }; },
