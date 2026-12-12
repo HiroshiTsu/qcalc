@@ -2655,7 +2655,9 @@
     const same = natOn && sameAsNotation(t);
     if (entry && entry.classList.contains('nat-same') !== same) { entry.classList.toggle('nat-same', same); if (entry.classList.contains('natural') === natOn) autosize(); }
     if (entry && entry.classList.contains('natural') !== natOn) { entry.classList.toggle('natural', natOn); autosize(); }
-    parsedEl.hidden = ok;
+    // ((2.1.0, feature/mathlive) and with the textbook input, whose math-field shows what is worked out (the field under it as text): the
+    // engine's reading was a third form of it above the math-field; it stays for an expression the math-field cannot show)
+    parsedEl.hidden = ok || (mlOn() && !ML.bad);
     // ((2.0.0, the review of 12-07 15:52, 16) the caret in sight: where it is drawn; else (a caret inside a name such as integrate, which
     // the notation does not split) at the part of the notation nearest to its place, or in proportion to it
     if (ok) { const c = nat && mathEl.querySelector('.q-caret, .q-hole'); if (c) revealIn(mathEl, c); else if (nat) revealAt(t); else mathEl.scrollLeft = mathEl.scrollWidth; }
@@ -29671,7 +29673,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((2.1.0, feature/mathlive, B-4 PoC-1) the textbook input: MathLive's math-field above the field, typed with QCalc's keys
       ['textbook', tr('Textbook input (MathLive): fractions, powers and roots typed as in a textbook', '教科書入力（MathLive）：分数・べき乗・根号を教科書の形で入力'), 'bool',
         tr('Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display',
-          '入力欄の上で、式を教科書の形のまま キーで入れます（分数は ÷ の長押し、◀ ▶ で中を動きます）。下の入力欄に、計算する式を出します。自然表示の代わりに使います')],
+          '入力欄の上で、式を教科書の形のままキーで入れます（分数は ÷ の長押し、◀ ▶ で中を動きます）。下の入力欄に、計算する式を出します。自然表示の代わりに使います')],
       // (1.17.1, the owner's request of 11-29 16:03 (C④)) the keys out of the way while older lines are read
       ['fold_scroll', tr('Hide the keys when scrolling back the history', 'さかのぼるとキーを隠す'), 'bool',
         tr('More than a screen above the newest answer with a finger: the keys fold away (as with ⌄). Back at the end, a tap on the field, ⌃ or an answer put into the field brings them back. Not in landscape or with two columns',
