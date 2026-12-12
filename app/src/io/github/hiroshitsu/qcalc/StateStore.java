@@ -2,7 +2,7 @@ package io.github.hiroshitsu.qcalc;
 
 import android.content.Context;
 
-import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -26,7 +26,10 @@ import java.util.regex.Pattern;
 final class StateStore {
 
     private static final Pattern NAME = Pattern.compile("[a-z0-9._-]{1,64}");
-    private static final int MAX_BYTES = 8 * 1024 * 1024;
+    // String.length() counts UTF-16 code units. Each needs at most three UTF-8
+    // bytes (a supplementary character uses two units and four bytes).
+    private static final int MAX_CHARS = 4 * 1024 * 1024;
+    private static final int MAX_BYTES = 3 * MAX_CHARS;
     private static final Charset UTF8 = Charset.forName("UTF-8");
     private static final String REMOVE = new String("\u0000remove");
 
@@ -56,18 +59,15 @@ final class StateStore {
                 if (p != null) return p == REMOVE ? null : p;
             }
             File f = file(ctx, name);
-            if (f == null || !f.isFile() || f.length() > MAX_BYTES) return null;
-            try {
-                FileInputStream in = new FileInputStream(f);
-                try {
-                    ByteArrayOutputStream out = new ByteArrayOutputStream((int) f.length());
-                    byte[] buf = new byte[16384];
-                    int n;
-                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    return new String(out.toByteArray(), UTF8);
-                } finally {
-                    in.close();
-                }
+            if (f == null || !f.isFile()) return null;
+            long size = f.length();
+            if (size > MAX_BYTES) return null;
+            try (DataInputStream in = new DataInputStream(new FileInputStream(f))) {
+                // Avoid duplicating the full byte array for large multilingual histories.
+                byte[] bytes = new byte[(int) size];
+                in.readFully(bytes);
+                if (in.read() != -1) return null;
+                return new String(bytes, UTF8);
             } catch (IOException e) {
                 return null;
             }
@@ -92,7 +92,7 @@ final class StateStore {
         if (!validName(name)) return;
         // (1.21.0) a text too long for a file: the old file goes, so that the page reads its newer copy in localStorage (until then
         // the old file stayed, and was read before localStorage at the next start: what was added since seemed lost)
-        if (data != null && data.length() > MAX_BYTES / 2) data = null;
+        if (data != null && data.length() > MAX_CHARS) data = null;
         boolean schedule;
         synchronized (pending) {
             schedule = !pending.containsKey(name);
