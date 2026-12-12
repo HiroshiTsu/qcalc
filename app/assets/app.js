@@ -3135,7 +3135,7 @@
       if (!r) return;
       // (as commaMath for KaTeX: with a decimal comma, ";" between arguments; "\," is a thin space)
       const tex = commaMode ? r.tex.replace(/(^|[^\\]),/g, '$1;') : r.tex;
-      const box = el('span', { class: 'mj-box mj-measure', 'aria-hidden': 'true' });
+      const box = el('span', { class: 'mj-box mj-measure', 'aria-hidden': 'true', 'data-tex': '\\displaystyle ' + tex });
       const base = l.classList.contains('r-ap') ? 0.86 : 1;
       l.style.fontSize = base === 1 ? '' : base + 'em';
       l.append(box);

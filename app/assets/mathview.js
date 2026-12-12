@@ -717,6 +717,10 @@
     if (!r || !window.katex || (opts && opts.richOnly && !r.rich)) return false;
     try {
       window.katex.render('\\displaystyle ' + r.tex, el, { throwOnError: false, strict: 'ignore', output: opts && opts.mathml ? 'htmlAndMathml' : 'html', trust: (c) => c.command === '\\htmlClass' || c.command === '\\htmlData' });
+      // ((2.1.0, feature/math-display) the TeX drawn, kept on the drawing: KaTeX's MathML, which held it, is no longer made for the answers
+      // (tests/refcheck/app-shown.js reads it))
+      const k = el.querySelector('.katex');
+      if (k) k.setAttribute('data-tex', '\\displaystyle ' + r.tex);
       return true;
     } catch (e) {
       return false;

@@ -70,9 +70,11 @@ const shownOf = () => {
   const walk = (n) => {
     for (const c of n.childNodes) {
       if (c.nodeType === 3) segs.push({ t: 'text', v: c.textContent });
-      else if (c.nodeType === 1 && c.classList.contains('katex')) {
+      else if (c.nodeType === 1 && (c.classList.contains('katex') || c.classList.contains('mj-box'))) {
+        // ((2.1.0, feature/math-display) the TeX of the drawing: in KaTeX's MathML until 2.1.0, now on the drawing (data-tex), also on a formula
+        // drawn again by MathJax (.mj-box))
         const a = c.querySelector('annotation');
-        segs.push({ t: 'tex', v: a ? a.textContent : c.innerText });
+        segs.push({ t: 'tex', v: a ? a.textContent : c.getAttribute('data-tex') || c.innerText });
       } else if (c.nodeType === 1 && c.tagName !== 'BUTTON' && !c.classList.contains('sr-only')) walk(c); // (sr-only: the words for a screen reader)
     }
   };
