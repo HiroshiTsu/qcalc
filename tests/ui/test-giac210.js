@@ -61,7 +61,11 @@ async function open(browser, o) {
     for (let i = 0; i < 60; i++) {
       await sleep(200);
       pre = await page.evaluate(() => (document.getElementById('preview').innerText.trim() + ' | ' + ((document.getElementById('msg') || {}).textContent || '')).trim());
-      same = pre === last && !/Calculating|計算中/.test(pre) ? same + 1 : 0; last = pre;
+      // ((the review of 12-13, LOW-6) an empty preview is not settled until 4 s: the hint "Press = to calculate it with Giac" comes
+      // 0.8 s after the typing, and on a slow machine (the engine and Giac under qemu) the empty preview was the same four times, so
+      // = was pressed before it came (GC11 failed twice))
+      const empty = pre.replace(/[\s|]/g, '') === '';
+      same = pre === last && !/Calculating|計算中/.test(pre) && (!empty || i >= 20) ? same + 1 : 0; last = pre;
       if (same >= 4) break;
     }
     await page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
