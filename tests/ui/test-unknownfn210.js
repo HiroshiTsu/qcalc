@@ -10,6 +10,8 @@
 //   UF05 sin(2), asin(0.5) and a function of the user (f(x) := x^2 + 1, f(3) = 10): answered, no note
 //   UF06 Japanese: the note in Japanese, no line
 //   UF--  no page errors
+// The engine's own path: on a test server with Giac (DEV_GIAC) Giac is hidden from the page; eigenvalues(…) with Giac: GC03 of
+// test-giac210.js.
 // Usage: node tests/ui/test-unknownfn210.js http://127.0.0.1:8787/
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -21,6 +23,10 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
 async function open(browser, lang) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 873 }, locale: 'en-US' });
   await ctx.addInitScript((lang) => {
+    // ((2.1.0, feature/cas-giac) the engine's own path: Giac hidden from the page when the server has it (DEV_GIAC), as GC10 of
+    // test-giac210.js; the same expressions with Giac are in test-giac210.js)
+    let dev;
+    Object.defineProperty(window, 'QalcDev', { configurable: true, get: () => dev, set: (v) => { dev = v; delete v.giacSend; delete v.giacPresent; delete v.giacCancel; } });
     try {
       if (sessionStorage.getItem('uf')) return; sessionStorage.setItem('uf', '1'); localStorage.clear();
       localStorage.setItem('qalc.lang', JSON.stringify(lang)); localStorage.setItem('qalc.moved112', 'true'); localStorage.setItem('qalc.news', '"9.99"');

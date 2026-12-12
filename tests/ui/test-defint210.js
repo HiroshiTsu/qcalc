@@ -9,6 +9,8 @@
 //   DI05 integrate(y, 0, x, y) = x² / 2 (the variable of integration y; x in the limit): answered as before
 //   DI06 integrate(sin(x)) (no limits): cos(x) with "+ C", answered as before
 //   DI--  no page errors
+// The engine's own path: on a test server with Giac (DEV_GIAC) Giac is hidden from the page; DI01 to DI03 with Giac: GC01, GC02 and GC13
+// of test-giac210.js.
 // Usage: node tests/ui/test-defint210.js http://127.0.0.1:8787/
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -21,6 +23,10 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 393, height: 873 }, locale: 'en-US' });
   await ctx.addInitScript(() => {
+    // ((2.1.0, feature/cas-giac) the engine's own path: Giac hidden from the page when the server has it (DEV_GIAC), as GC10 of
+    // test-giac210.js; the same expressions with Giac are in test-giac210.js)
+    let dev;
+    Object.defineProperty(window, 'QalcDev', { configurable: true, get: () => dev, set: (v) => { dev = v; delete v.giacSend; delete v.giacPresent; delete v.giacCancel; } });
     try {
       if (sessionStorage.getItem('di')) return; sessionStorage.setItem('di', '1'); localStorage.clear();
       localStorage.setItem('qalc.lang', '"en"'); localStorage.setItem('qalc.moved112', 'true'); localStorage.setItem('qalc.news', '"9.99"');

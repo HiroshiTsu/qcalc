@@ -16,6 +16,7 @@
 //        the integral could not be found (as before)
 //   GC11 Japanese: 「Giac で計算」 and the preview's words in Japanese
 //   GC12 the list "Technologies in use" (D-021): the row of Giac, available before it was used, in use after; not available without it
+//   GC13 integrate(sin(x)/x, x, 0, ∞) (the variable second, DI03 of test-defint210.js): π/2 with Giac, as GC01
 //   GC--  no page errors
 // Usage: node tests/ui/test-giac210.js http://127.0.0.1:8787/   (the server with DEV_GIAC)
 const { chromium } = require('playwright');
@@ -85,6 +86,8 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   check('GC01', '∫₀^∞ sin x / x: preview "' + r.pre.slice(0, 70) + '"; = ' + r.line + (r.giac ? ' (' + r.casText + ')' : ''), HINT.test(r.pre) && /^π\s*\/\s*2 ≈ 1\.5707963/.test(String(r.line)) && r.giac && r.casText === 'Calculated with Giac', r);
   r = await P.calc('integrate(1/(1+x^4), 0, ∞)');
   check('GC02', '∫₀^∞ 1/(1 + x⁴) = ' + r.line, /≈ 1\.1107207/.test(String(r.line)) && /π/.test(String(r.line)) && r.giac, r);
+  r = await P.calc('integrate(sin(x)/x, x, 0, ∞)');
+  check('GC13', '∫ with the variable second = ' + r.line, /^π\s*\/\s*2 ≈ 1\.5707963/.test(String(r.line)) && r.giac, r);
   r = await P.calc('eigenvalues([[2,1],[1,2]])');
   const ev = await P.calc('eigenvectors([[2,1],[1,2]])');
   check('GC03', 'eigenvalues = ' + r.line + ', eigenvectors = ' + ev.line, /^\[1\s+3\]$/.test(String(r.line)) && r.giac && /^\[1\s+−1;\s*1\s+1\]$/.test(String(ev.line)) && ev.giac, { r, ev });
