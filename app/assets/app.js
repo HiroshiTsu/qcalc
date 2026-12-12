@@ -391,6 +391,25 @@
 
   // ------------------------------------------------------------- bridge
   const Bridge = window.QalcEngineBridge(tr);
+  // ((2.1.0, fix/ans-restore, MEDIUM-1 of the review of 12-12) While ans waits to be given back to a new engine (ansLater, see ansBack),
+  // the first request that uses ans sends it first: set_ans, then the request, in this order (the engine takes them one after the other,
+  // so the request is not held back here). A calculation kept in the history gives the engine a new ans: nothing is given back then.
+  let ansLater = null; // (see ansBack)
+  {
+    const send = Bridge.send, ANS = /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u;
+    // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
+    const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
+    Bridge.send = (cmd, p) => {
+      if (ansLater && cmd !== 'set_ans') {
+        if (usesAns(p)) {
+          const a = ansLater; ansLater = null;
+          // (stopped with the request after it (the engine started again): given again before the next one that uses ans)
+          Promise.resolve(send('set_ans', a)).then((r) => { if (r && r.ok === false && r.code === 'cancelled' && !ansLater) ansLater = a; }, () => { });
+        } else if (cmd === 'calc' && p && p.store) ansLater = null;
+      }
+      return send(cmd, p);
+    };
+  }
   window.QalcBridge = {
     receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t)
   };
@@ -5723,6 +5742,27 @@
   // (h.prec, from 2.0.0; else the precision of now), no more than the precision allowed now (free: 1000). Until 2.0.1 the engine used
   // its own (about 40 digits): √2 with 200,000 digits, the app started again, ans had about 40)
   const ansPrecision = (h) => Math.min(Number(h && h.prec) || curPrecision(), maxPrecision());
+  // ((2.1.0, fix/ans-restore, MEDIUM-1 of the review of 12-12, and the line of ln 2) What a new engine gets as ans, from the newest line
+  // (set_ans with the line's digits): { expr, precision } to send now, or null.
+  //  - an exact value (1/3, 6, 2/3): its text, now (no long work);
+  //  - an approximate value with an exact form (√2, e^π): its exact text, kept in ansLater and sent before the first request that uses
+  //    ans (Bridge.send), so that the first calculations after a start do not wait for e^π worked out again with 200,000 digits (4.2 s on
+  //    a PC before 2.1.0), and ans is still the value of the exact form with the line's digits (ln(ans) after e^π is π);
+  //  - an approximate value without one (ln 2 with 200,000 digits, whose text is too long to keep: big; a numerical integral): its saved
+  //    decimal as it is shown, now, with "approx" (the engine makes it a floating-point number with the line's digits again, as ans was;
+  //    the digits stay text, no Number). Not as an exact decimal (until 2.1.0 for a line that was not big: with 200,000 digits the next
+  //    answers took minutes) nor with "±" half a unit of the last digit (as #n has it: one or two digits fewer). Until 2.1.0 a big line
+  //    gave nothing, and ans was "undefined" after a start.
+  function ansBack(h) {
+    ansLater = null;
+    if (!h) return null;
+    const p = ansPrecision(h), t = insertText(h);
+    if (t && !h.approx) return { expr: t, precision: p };
+    if (t && !approxDecimal(t, true)) { ansLater = { expr: t, precision: p }; return null; }
+    const d = (t && approxDecimal(t, true)) || bigDecimal(h);
+    if (d) return { expr: d, precision: p, approx: true };
+    return t ? { expr: t, precision: p } : null;
+  }
   // An approximate line with no exact form, used as #n: its decimal give or take half a unit of its last digit (the answer ≈, its digits
   // the right ones); worked out again with the digits of now when it had fewer and can be (refineRefs: hpCache); a decimal with many
   // more digits than now rounded to the digits of now and 10 more (also a line too long to be put in whole, 20,000 characters: big)
@@ -8759,7 +8799,7 @@
   }
   // the engine as the history now has it: ans the newest line, and each name its newest definition
   async function engineAsHistory(lastChanged, names) {
-    if (lastChanged && history.length) { const v = insertText(history[history.length - 1]); if (v) await Bridge.send('set_ans', { expr: v, precision: ansPrecision(history[history.length - 1]) }); }
+    if (lastChanged && history.length) { const a = ansBack(history[history.length - 1]); if (a) await Bridge.send('set_ans', a); } // ((2.1.0, fix/ans-restore))
     for (const nm of names) {
       let k = -1;
       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
@@ -30812,8 +30852,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     step('definitions', refreshDefined);
     step('ans', () => {
       if (r.ans_defined === false && history.length) {
-        const t = insertText(history[history.length - 1]);
-        if (t) Bridge.send('set_ans', { expr: t, precision: ansPrecision(history[history.length - 1]) });
+        const a = ansBack(history[history.length - 1]); // ((2.1.0, fix/ans-restore) now, later or not at all: see ansBack)
+        if (a) Bridge.send('set_ans', a);
       }
     });
     if (r.defs_error) step('defs toast', () => toast(tr('The saved user definitions could not be read, so their file was moved aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));
