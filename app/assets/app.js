@@ -395,10 +395,11 @@
   // the first request that uses ans sends it first: set_ans, then the request, in this order (the engine takes them one after the other,
   // so the request is not held back here). A calculation kept in the history gives the engine a new ans: nothing is given back then.
   let ansLater = null; // (see ansBack)
-  // ((2.1.0, fix/ans-restore) true while the engine's ans was last given by the page (set_ans after the newest line was edited or its
-  // edit undone: engineAsHistory), not by a calculation. The app keeps the ans of the last calculation for its next start (Engine.java,
-  // from the engine's event "ans"; set_ans gives none): after such an edit the app started again with the ans from before it (2 + 3
-  // edited to 2 + 4: ans 5). While it is true the page gives ans again at the start, as when the app kept none.
+  // ((2.1.0, fix/ans-restore) true from the moment the newest line was edited or its edit undone (engineAsHistory) until the engine
+  // gives the event "ans" again (a calculation, or the set_ans of the page with "keep"). The app keeps the ans of that event for its
+  // next start (Engine.java): until 2.1.0 set_ans gave none, and after such an edit the app started again with the ans from before it
+  // (2 + 3 edited to 2 + 4: ans 5). While it is true (an exact form held back, ansLater, and not used yet) the page gives ans again at
+  // the start, as when the app kept none.
   let ansFromPage = false;
   try { ansFromPage = store.get('qalc.ansFromPage', false) === true; } catch (e) { }
   const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.set('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
@@ -406,12 +407,26 @@
     const send = Bridge.send, ANS = /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u;
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
+    let gate = null; // (while the set_ans of a line's decimal may still have to follow: the requests that use ans wait for it)
     Bridge.send = (cmd, p) => {
+      if (gate && cmd !== 'set_ans' && usesAns(p)) return gate.then(() => Bridge.send(cmd, p));
       if (ansLater && cmd !== 'set_ans') {
         if (usesAns(p)) {
           const a = ansLater; ansLater = null;
           // (stopped with the request after it (the engine started again): given again before the next one that uses ans)
-          Promise.resolve(send('set_ans', a)).then((r) => { if (r && r.ok === false && r.code === 'cancelled' && !ansLater) ansLater = a; }, () => { });
+          const again = (r) => { if (r && r.ok === false && r.code === 'cancelled' && !ansLater) ansLater = a; };
+          const exact = Promise.resolve(send('set_ans', { expr: a.expr, precision: a.precision, keep: true }));
+          if (!a.or) { exact.then(again, () => { }); return send(cmd, p); }
+          // (when the exact form was not worked out within the 15 s set_ans may take (a slow phone: e^π with 200,000 digits took 4 s on
+          // a PC, 18 s under qemu), the engine stopped it and started again without ans: then the decimal the line keeps, with "approx",
+          // before the request)
+          const g = exact.then((r) => {
+            again(r);
+            if (!(r && r.set === true) && !(r && r.code === 'cancelled')) return Promise.resolve(send('set_ans', a.or)).then(again, () => { });
+          }, () => { });
+          gate = g;
+          g.then(() => { if (gate === g) gate = null; });
+          return g.then(() => Bridge.send(cmd, p)); // (in the order sent: the gate is opened first, then this, then the ones that waited)
         } else if (cmd === 'calc' && p && p.store) ansLater = null;
       }
       return send(cmd, p);
@@ -5755,21 +5770,25 @@
   //  - an exact value (1/3, 6, 2/3): its text, now (no long work);
   //  - an approximate value with an exact form (√2, e^π): its exact text, kept in ansLater and sent before the first request that uses
   //    ans (Bridge.send), so that the first calculations after a start do not wait for e^π worked out again with 200,000 digits (4.2 s on
-  //    a PC before 2.1.0), and ans is still the value of the exact form with the line's digits (ln(ans) after e^π is π);
+  //    a PC before 2.1.0), and ans is still the value of the exact form with the line's digits (ln(ans) after e^π is π); when the exact
+  //    form took longer than set_ans may (15 s), the decimal the line keeps, with "approx";
   //  - an approximate value without one (ln 2 with 200,000 digits, whose text is too long to keep: big; a numerical integral): its saved
   //    decimal as it is shown, now, with "approx" (the engine makes it a floating-point number with the line's digits again, as ans was;
   //    the digits stay text, no Number). Not as an exact decimal (until 2.1.0 for a line that was not big: with 200,000 digits the next
   //    answers took minutes) nor with "±" half a unit of the last digit (as #n has it: one or two digits fewer). Until 2.1.0 a big line
   //    gave nothing, and ans was "undefined" after a start.
+  // Each with "keep": the engine then gives the event "ans" with the value, and the app keeps it for a new engine (after a calculation
+  // stopped by force: a preview that took too long) and for its next start, as after a calculation (until 2.1.0 the value the page gave
+  // was lost then).
   function ansBack(h) {
     ansLater = null;
     if (!h) return null;
     const p = ansPrecision(h), t = insertText(h);
-    if (t && !h.approx) return { expr: t, precision: p };
-    if (t && !approxDecimal(t, true)) { ansLater = { expr: t, precision: p }; return null; }
+    if (t && !h.approx) return { expr: t, precision: p, keep: true };
+    if (t && !approxDecimal(t, true)) { const d = shownDecimal(h); ansLater = { expr: t, precision: p, or: d ? { expr: d, precision: p, approx: true, keep: true } : null }; return null; }
     const d = (t && approxDecimal(t, true)) || bigDecimal(h);
-    if (d) return { expr: d, precision: p, approx: true };
-    return t ? { expr: t, precision: p } : null;
+    if (d) return { expr: d, precision: p, approx: true, keep: true };
+    return t ? { expr: t, precision: p, keep: true } : null;
   }
   // An approximate line with no exact form, used as #n: its decimal give or take half a unit of its last digit (the answer ≈, its digits
   // the right ones); worked out again with the digits of now when it had fewer and can be (refineRefs: hpCache); a decimal with many
@@ -5778,7 +5797,11 @@
   const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
   // the decimal of a line too long to be put in whole, from its answer (not one cut with "…")
   function bigDecimal(h) {
-    if (!h.big || h.cut || h.base !== undefined && Number(h.base) !== 10) return '';
+    return h.big ? shownDecimal(h) : '';
+  }
+  // ((2.1.0, fix/ans-restore) the decimal of a line's answer as it is kept (not one cut with "…", base 10), or ''
+  function shownDecimal(h) {
+    if (h.cut || h.base !== undefined && Number(h.base) !== 10) return '';
     const t = String(h.result || '').split(/ [=≈] /).pop().replace(/[\s\u202f\u2009]/g, '');
     return APPROX_DEC.test(t) ? t : '';
   }
