@@ -10,6 +10,7 @@
 //   GE05 the calculation notes: ∫₀^∞ sin x / x dx = π/2 and eigenvalues([[2,1],[1,2]]) = [1 3], each with "Calculated with Giac";
 //        2 + 3 = 5 without it
 //   GE06 Japanese: 「Giac で計算」 in the notes
+//   GE08 a line with units (3 m × 2 = 6 m) edited into 2 + 3: the units of its old answer not kept (they were, since 1.18.0)
 //   GE07 without Giac (a build without it): ∫₀^∞ sin x / x dx in the notes says that the integral could not be found, as after = (it was
 //        "= Si(x) + C", a wrong answer)
 //   GE--  no page errors
@@ -109,6 +110,14 @@ async function notes(P) {
   await P.edit(0, 'eigenvalues([[2,1],[1,2]])', (h) => /\[1\s+3\]/.test(String(h[0].result)) && String(h[1].result) === '4');
   h = await P.hist(); L = await P.lines();
   check('GE03', 'the line edited into eigenvalues: ' + h[0].result + ' (' + L[0].cas + '); the line below total(ans) = ' + h[1].result, /^\[1\s+3\]$/.test(String(h[0].result)) && L[0].cas === 'Calculated with Giac' && String(h[1].result) === '4', { h });
+  await P.ctx.close();
+  // GE08
+  P = await open(browser);
+  await P.calc('3 m × 2');
+  const u0 = (await P.hist())[0];
+  await P.edit(0, '2+3', (h) => String(h[0].result) === '5');
+  const u1 = (await P.hist())[0];
+  check('GE08', 'a line with units (' + u0.result + ', units ' + JSON.stringify(u0.units) + ') edited into 2 + 3: ' + u1.result + ', units ' + JSON.stringify(u1.units), !!u0.units && String(u1.result) === '5' && !u1.units, { u0, u1 });
   await P.ctx.close();
   // GE05
   P = await open(browser, { notes: ['integrate(sin(x)/x, 0, ∞)', 'eigenvalues([[2,1],[1,2]])', '2+3'] });
