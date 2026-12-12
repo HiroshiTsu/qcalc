@@ -12,7 +12,7 @@
 //   node tests/ui/test-render3d.js <url> --against <folder>                (against a folder saved with the same renderer)
 //   --only id,id   --tol share,max   (allowed: default 0.0001,1)   SHOTS=<folder> keeps the pictures that differ
 // What is allowed ((the review of 12-13, LOW-6) the torus of R04 drawn by the same version in two pages differed by 1 in 0.0022 % of its
-// pixels, while each page drew it twice the same: the rounding of the software renderer (SwiftShader) at the edges of triangles): against
+// pixels, while each page drew it twice the same; the rounding of a software renderer at the edges of triangles, as it seems): against
 // the other version (--ref, --against), a channel may differ by 1 (of 255) in at most 0.01 % of the pixels (37 of the 412 × 900); more, or
 // a difference of 2 or more anywhere, is a difference. --tol 0,0 asks for exactly the same pixels. Twice in this page: always the same.
 const fs = require('node:fs');
