@@ -395,6 +395,13 @@
   // the first request that uses ans sends it first: set_ans, then the request, in this order (the engine takes them one after the other,
   // so the request is not held back here). A calculation kept in the history gives the engine a new ans: nothing is given back then.
   let ansLater = null; // (see ansBack)
+  // ((2.1.0, fix/ans-restore) true while the engine's ans was last given by the page (set_ans after the newest line was edited or its
+  // edit undone: engineAsHistory), not by a calculation. The app keeps the ans of the last calculation for its next start (Engine.java,
+  // from the engine's event "ans"; set_ans gives none): after such an edit the app started again with the ans from before it (2 + 3
+  // edited to 2 + 4: ans 5). While it is true the page gives ans again at the start, as when the app kept none.
+  let ansFromPage = false;
+  try { ansFromPage = store.get('qalc.ansFromPage', false) === true; } catch (e) { }
+  const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.set('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
   {
     const send = Bridge.send, ANS = /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u;
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
@@ -3982,6 +3989,7 @@
     // ((2.0.0, item 33) what the AR screen measured; ((the review of 12-07 14:38, 2) the tool opened first when the page was loaded again)
     if (ev.event === 'armeasure') { loadAR().then((Q) => { if (!Q.isOpen()) Q.open(arApi()); Q.result(ev); }).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } }); return; }
     if (ev.event !== 'ans') return;
+    setAnsFromPage(false); // (the app keeps this ans for its next start)
     const h = sessionEntries.get(ev.id);
     if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
     earlyInputs.set(ev.id, ev.input);
@@ -8799,7 +8807,7 @@
   }
   // the engine as the history now has it: ans the newest line, and each name its newest definition
   async function engineAsHistory(lastChanged, names) {
-    if (lastChanged && history.length) { const a = ansBack(history[history.length - 1]); if (a) await Bridge.send('set_ans', a); } // ((2.1.0, fix/ans-restore))
+    if (lastChanged && history.length) { setAnsFromPage(true); const a = ansBack(history[history.length - 1]); if (a) await Bridge.send('set_ans', a); } // ((2.1.0, fix/ans-restore))
     for (const nm of names) {
       let k = -1;
       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
@@ -30851,7 +30859,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('engine start: ' + name, e); } catch (e2) { } } };
     step('definitions', refreshDefined);
     step('ans', () => {
-      if (r.ans_defined === false && history.length) {
+      if ((r.ans_defined === false || ansFromPage) && history.length) {
         const a = ansBack(history[history.length - 1]); // ((2.1.0, fix/ans-restore) now, later or not at all: see ansBack)
         if (a) Bridge.send('set_ans', a);
       }
