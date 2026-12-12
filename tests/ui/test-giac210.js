@@ -1,7 +1,8 @@
 // (2.1.0, feature/cas-giac, D-018 to D-020) Giac, the symbolic calculations, in the page: what the engine (libqalculate) cannot work out or
 // cannot be asked goes to Giac, and Giac's answer is worked out by the engine with the digits of now and kept as ans; the line says
 // "Calculated with Giac". The test server runs Giac (tests/server/dev_server.py with DEV_GIAC, the x86-64 build of build-giac.sh).
-//   GC01 integrate(sin(x)/x, 0, ∞) (D04): the preview says that = asks Giac; = π/2 ≈ 1.5707963…, "Calculated with Giac"
+//   GC01 integrate(sin(x)/x, 0, ∞) (D04): the preview says that = asks Giac; = π/2 ≈ 1.5707963…, "Calculated with Giac" under its line and
+//        at once under the answer kept in the field
 //   GC02 integrate(1/(1+x^4), 0, ∞) (D08): π/(2√2) ≈ 1.1107207…
 //   GC03 eigenvalues([[2,1],[1,2]]) (M03): [1 3] (in increasing order); eigenvectors [1 −1; 1 1]
 //   GC04 laplace(sin(t)) = 1/(s² + 1) and ilaplace(1/(s+1)) = e^(−t): s and t as letters (not the second and the tonne)
@@ -68,7 +69,9 @@ async function open(browser, o) {
         await sleep(400);
         const shown = await page.evaluate(() => { const it = document.querySelectorAll('#history .h-item'); const x = it[it.length - 1]; return x ? { giac: !!x.querySelector('.h-cas'), cas: (x.querySelector('.h-cas') || {}).textContent || '' } : {}; });
         const line = h[h.length - 1];
-        return { line: String(line.result), giac: shown.giac, casText: shown.cas, cas: line.cas || null, pre, msg: '' };
+        // (kept: the words under the answer kept in the field, where "Calculated with Giac" shows at once)
+        const kept = await page.evaluate(() => ((document.getElementById('msg') || {}).textContent || '').trim());
+        return { line: String(line.result), giac: shown.giac, casText: shown.cas, cas: line.cas || null, pre, msg: '', kept };
       }
       if (msg && i > 8) return { line: null, msg, pre };
     }
@@ -83,7 +86,7 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   let P = await open(browser);
   const HINT = /Press = to calculate it with Giac/;
   let r = await P.calc('integrate(sin(x)/x, 0, ∞)');
-  check('GC01', '∫₀^∞ sin x / x: preview "' + r.pre.slice(0, 70) + '"; = ' + r.line + (r.giac ? ' (' + r.casText + ')' : ''), HINT.test(r.pre) && /^π\s*\/\s*2 ≈ 1\.5707963/.test(String(r.line)) && r.giac && r.casText === 'Calculated with Giac', r);
+  check('GC01', '∫₀^∞ sin x / x: preview "' + r.pre.slice(0, 70) + '"; = ' + r.line + (r.giac ? ' (' + r.casText + ')' : ''), HINT.test(r.pre) && /^π\s*\/\s*2 ≈ 1\.5707963/.test(String(r.line)) && r.giac && r.casText === 'Calculated with Giac' && /Calculated with Giac/.test(r.kept), r);
   r = await P.calc('integrate(1/(1+x^4), 0, ∞)');
   check('GC02', '∫₀^∞ 1/(1 + x⁴) = ' + r.line, /≈ 1\.1107207/.test(String(r.line)) && /π/.test(String(r.line)) && r.giac, r);
   r = await P.calc('integrate(sin(x)/x, x, 0, ∞)');
@@ -107,7 +110,7 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   check('GC07', 'lim sin(1/x): ' + (r.line || r.msg) + '; ∫ xˣ: ' + (ix.line || ix.msg), r.line === null && /limit does not exist/.test(r.msg) && ix.line === null && /integral could not be found/.test(ix.msg), { r, ix });
   const a = await P.calc('1+1'), b = await P.calc('integrate(x^2, 0, 1)'), c = await P.calc('limit(sin(x)/x, 0)'), d = await P.calc('1/0');
   check('GC08', 'the engine\'s own: 1 + 1 = ' + a.line + ', ∫₀¹ x² = ' + b.line + ', lim sin x / x = ' + c.line + ', 1/0: ' + (d.line || d.msg),
-    a.line === '2' && !a.giac && /^1\/3/.test(String(b.line)) && !b.giac && c.line === '1' && !c.giac && d.line === null && /divides by zero/.test(d.msg), { a, b, c, d });
+    a.line === '2' && !a.giac && /^1\/3/.test(String(b.line)) && !b.giac && c.line === '1' && !c.giac && ![a, b, c].some((x) => /Giac/.test(x.kept)) && d.line === null && /divides by zero/.test(d.msg), { a, b, c, d });
   await P.ctx.close();
   // GC09
   P = await open(browser, { settings: { precision: 200000, time_limit: 120 } });
@@ -145,7 +148,7 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   // GC11
   P = await open(browser, { lang: 'ja' });
   r = await P.calc('eigenvalues([[2,1],[1,2]])');
-  check('GC11', '日本語：' + r.casText + '、予告「' + r.pre.slice(0, 40) + '」', r.casText === 'Giac で計算' && /Giac（記号計算）を使って計算します/.test(r.pre), r);
+  check('GC11', '日本語：' + r.casText + '（＝ の後の答えの下：' + r.kept + '）、予告「' + r.pre.slice(0, 40) + '」', r.casText === 'Giac で計算' && /Giac で計算/.test(r.kept) && /Giac（記号計算）を使って計算します/.test(r.pre), r);
   await P.ctx.close();
   check('GC--', 'no page errors', errors.length === 0, errors);
   await browser.close();

@@ -236,6 +236,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .h-msg.error { color: var(--danger); }
 .h-msg.warning { color: var(--warn); }
 .h-msg.h-cas { color: var(--muted); } /* (2.1.0, feature/cas-giac) "Calculated with Giac" */
+.msg .kept-cas { color: var(--muted); } /* (2.1.0, feature/cas-giac) the same under the answer kept in the field */
 
 /* ----------------------------------------------------------------- entry */
 .entry {
