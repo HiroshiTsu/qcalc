@@ -442,6 +442,15 @@
     throw new Error('node');
   }
 
+  // ((2.1.0, feature/math-display) diff(y, x) in a differential equation: how many primes it is written with (y′, y″, y‴), or 0 (drawn as
+  // a derivative): the order 1 to 3, as a number
+  function primes(x) {
+    if (!x || x.t !== 'call' || (x.name !== 'diff' && x.name !== 'derivative') || !x.args[0] || x.args[0].t !== 'id') return 0;
+    if (x.args[1] && !(x.args[1].t === 'id' && Array.from(x.args[1].v).length === 1)) return 0;
+    if (!x.args[2] || x.args[2].t === 'hole') return 1;
+    const o = strip(x.args[2]);
+    return o.t === 'num' && /^[123]$/.test(o.v) && !x.args[3] ? Number(o.v) : 0;
+  }
   // a node that uses the name v (an id of it anywhere inside)
   function usesId(n, v) {
     if (!n || typeof n !== 'object') return false;
@@ -521,8 +530,8 @@
       case 'dsolve': {
         rich.v = true;
         // diff(y, x) is shown as y′; the second argument is the value of y at x = 0
-        const show = (x) => (x && x.t === 'call' && (x.name === 'diff' || x.name === 'derivative') && x.args[0] && x.args[0].t === 'id' && (!x.args[1] || isVar(x.args[1]))
-          ? texId(x.args[0].v) + "'" : null);
+        // ((2.1.0, feature/math-display) diff(y, x, 2) as y″ and diff(y, x, 3) as y‴: they were drawn y′, the equation of the first order)
+        const show = (x) => { const k = primes(x); return k ? texId(x.args[0].v) + "'".repeat(k) : null; };
         const eq = (x) => {
           if (!x) return '\\square';
           const s = show(x);

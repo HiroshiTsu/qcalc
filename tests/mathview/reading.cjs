@@ -33,7 +33,11 @@ const CASES = [
   ['MV17', 'product(k, k, 1, 5)', 'product(k, 1, 5, k)', '\\prod_{k=1}^{5} k'],
   ['MV18', 'sum(x^2, 1, 10)', 'sum(x², 1, 10)', '\\sum_{x=1}^{10} x^{2}'],
   ['MV19', 'integrate(x^2, 0, 1)', 'integrate(x², 0, 1)', '\\int_{0}^{1} x^{2}\\,\\mathrm{d}x'],
-  ['MV20', 'limit(x ln(x), 0, x, 1)', 'limit(x × ln(x), 0, x, 1)', '\\lim_{x \\to 0^{+}} \\left(x\\,\\ln\\left(x\\right)\\right)']
+  ['MV20', 'limit(x ln(x), 0, x, 1)', 'limit(x × ln(x), 0, x, 1)', '\\lim_{x \\to 0^{+}} \\left(x\\,\\ln\\left(x\\right)\\right)'],
+  // ((2.1.0, feature/math-display) a differential equation: diff(y, x) is drawn y′, and of order 2 and 3 y″ and y‴ (they were drawn y′)
+  ['MV21', 'dsolve(diff(y, x) = y)', 'dsolve(diff(y, x) = y)', '\\operatorname{dsolve}\\left(y\' = y\\right)'],
+  ['MV22', 'dsolve(diff(y, x, 2) = −y)', 'dsolve(diff(y, x, 2) = −y)', '\\operatorname{dsolve}\\left(y\'\' = -y\\right)'],
+  ['MV23', 'dsolve(diff(y, x, 3) + y = 0, 1)', 'dsolve(diff(y, x, 3) + y = 0, 1)', '\\operatorname{dsolve}\\left(y\'\'\' + y = 0,\\quad y(0) = 1\\right)']
 ];
 let passed = 0, failed = 0;
 for (const [id, expr, reading, want] of CASES) {
