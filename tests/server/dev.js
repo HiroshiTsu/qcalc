@@ -17,9 +17,13 @@
   let seq = 0, open = false;
   const held = [];
   const pt = Date.now(), pid = Math.random().toString(36).slice(2);
+  // ((2.1.0, fix/ans-restore) the app's id, for the "ans" the app keeps for its next start (Engine.java's SharedPreferences): only a
+  // test that starts the app again with its data sets it (localStorage qalc.dev.app, copied with the rest); without it nothing is kept)
+  let app = '';
+  try { app = localStorage.getItem('qalc.dev.app') || ''; } catch (e) { }
   const post = (line) => {
     const n = ++seq;
-    fetch('__dev/send?sid=' + sid + '&seq=' + n + '&pt=' + pt + '&page=' + pid, { method: 'POST', body: line, keepalive: line.length <= 16000 }).catch((e) => { try { console.error('test server: line ' + n + ' not sent', e); } catch (x) { } });
+    fetch('__dev/send?sid=' + sid + '&seq=' + n + '&pt=' + pt + '&page=' + pid + (app ? '&app=' + encodeURIComponent(app) : ''), { method: 'POST', body: line, keepalive: line.length <= 16000 }).catch((e) => { try { console.error('test server: line ' + n + ' not sent', e); } catch (x) { } });
   };
   const es = new EventSource('__dev/events?sid=' + sid);
   es.onopen = () => { open = true; while (held.length) post(held.shift()); };

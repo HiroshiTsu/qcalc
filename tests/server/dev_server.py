@@ -4,8 +4,11 @@ with its work area). It serves the app's page (app/assets) to Chromium and runs 
 under qemu-aarch64 on a computer that is not arm64): one engine for each tab, as the app has one for its page (it lasts while the page
 is loaded again). The page talks to it through window.QalcDev (tests/server/dev.js), which stands in for the app's QalcNative:
 
-  QalcDev.send(line)      -> POST __dev/send?sid=&seq=&pt=&page=   (the lines reach the engine in the order sent; the numbers
-                             start again at each load of the page)
+  QalcDev.send(line)      -> POST __dev/send?sid=&seq=&pt=&page=&app=   (the lines reach the engine in the order sent; the
+                             numbers start again at each load of the page. As Engine.java (2.1.0): one request at a time, a new
+                             engine after a reply with "restart":true, and a new engine given the newest ans; with app= (localStorage
+                             qalc.dev.app) the ans is also kept for the next page with the same app id, as the app keeps it for its
+                             next start)
   engine's lines          -> GET  __dev/events?sid=      (Server-Sent Events; QalcBridge.receiveText or receiveEvent)
   QalcDev.proInfo()       -> ?pro=all: QCalc Pro bought; ?pro=play: Google Play, bought when localStorage qalc.dev.pro is
                              'true'; without: a build without billing (nothing locked)
@@ -111,17 +114,39 @@ class Direct:
 direct = Direct()
 
 
+# (2.1.0, fix/ans-restore) the "ans" the app keeps for its next start (Engine.java: SharedPreferences "ans"), by the page's app id
+# (QalcDev, localStorage qalc.dev.app: the app's data, copied with localStorage to the page of a test that starts the app again); a
+# page without one keeps none, as up to 2.0.1
+saved_answers = {}
+MAX_SAVED_ANSWER = 500000  # as Engine.java
+ANS_EVENT = '{"event":"ans"'
+EOF_LINE = object()
+
+
 class Session:
-    """One tab: its engine, the lines sent in order, the lines to the page."""
+    """One tab: its engine, the lines sent in order, the lines to the page.
+
+    (2.1.0, fix/ans-restore) The engine is used as Engine.java uses it: one request at a time (the next line is written when the
+    reply of the one before it has come), a reply with "restart":true ends the engine (it exits after it: a calculation stopped by
+    force) and the next request starts a new one, and a new engine is first given the newest "ans" (set_ans, as ensureRunning).
+    Until then the lines were written as they came: those written after a reply with "restart":true were lost with the engine (the
+    page then said that the engine did not answer), and a new engine had no ans."""
 
     def __init__(self, sid):
         self.sid = sid
         self.home = tempfile.mkdtemp(prefix='s-', dir=HOMES)
         self.proc = None
+        self.replies = None
         self.lock = threading.Lock()
         self.next = 1
         self.waiting = {}
         self.page = ('', 0)
+        self.app = ''
+        self.answer = None
+        self.answer_read = False
+        self.todo = collections.deque()
+        self.todo_cond = threading.Condition()
+        self.stopped = False
         # the engine's lines for the page: only the newest connection of the tab takes them (a page loaded again opens a new one
         # while the old one may still be open: the old one must not take the replies of the new page)
         self.out = collections.deque()
@@ -129,24 +154,145 @@ class Session:
         self.conn = 0
         self.listeners = 0
         self.seen = time.time()
+        threading.Thread(target=self.work, daemon=True).start()
 
-    def start(self):
-        if self.proc and self.proc.poll() is None:
+    def to_page(self, line):
+        with self.cond:
+            self.out.append(line)
+            self.cond.notify_all()
+
+    def saved_answer(self):
+        if not self.answer_read:
+            self.answer_read = True
+            if self.answer is None and self.app:
+                self.answer = saved_answers.get(self.app)
+        return self.answer
+
+    def on_answer(self, line):
+        try:
+            value = json.loads(line).get('value') or None
+        except (ValueError, AttributeError):
             return
-        self.proc = engine_process(self.home)
-        threading.Thread(target=self.read, args=(self.proc,), daemon=True).start()
+        if value is not None and (not isinstance(value, str) or len(value) > MAX_SAVED_ANSWER):
+            value = None
+        self.answer = value
+        self.answer_read = True
+        if self.app:
+            saved_answers[self.app] = value
 
-    def read(self, proc):
+    def read(self, proc, replies):
         for raw in proc.stdout:
             line = raw.decode('utf-8', 'replace').rstrip('\n')
-            if line:
-                with self.cond:
-                    self.out.append(line)
-                    self.cond.notify_all()
+            if not line:
+                continue
+            if line.startswith(ANS_EVENT):
+                self.on_answer(line)
+                self.to_page(line)
+            else:
+                replies.append(line)
+                with self.todo_cond:
+                    self.todo_cond.notify_all()
+        replies.append(EOF_LINE)
+        with self.todo_cond:
+            self.todo_cond.notify_all()
 
-    def send(self, seq, line, page=('', 0)):
+    def await_reply(self, want, timeout=None):
+        """The reply line with this id (stray lines are skipped), EOF_LINE when the engine ended, None after the timeout."""
+        prefix = '{"id":' + json.dumps(want, ensure_ascii=False) + ','
+        deadline = time.time() + timeout if timeout else None
+        with self.todo_cond:
+            while True:
+                while self.replies:
+                    line = self.replies.popleft()
+                    if line is EOF_LINE:
+                        return line
+                    if line.startswith(prefix) and line.endswith('}'):
+                        return line
+                if self.stopped:
+                    return EOF_LINE
+                left = deadline - time.time() if deadline else 15
+                if left <= 0:
+                    return None
+                self.todo_cond.wait(min(left, 15))
+
+    def write(self, line):
+        self.proc.stdin.write((line + '\n').encode('utf-8'))
+
+    def ensure_running(self):
+        if self.proc and self.proc.poll() is None:
+            return
+        self.stop_engine()
+        self.replies = collections.deque()
+        self.proc = engine_process(self.home)
+        threading.Thread(target=self.read, args=(self.proc, self.replies), daemon=True).start()
+        ans = self.saved_answer()
+        if ans:
+            reply = None
+            try:
+                self.write(json.dumps({'id': -1, 'cmd': 'set_ans', 'expr': ans}, ensure_ascii=False))
+                # (Engine.java waits 20 s; an engine under qemu is many times slower)
+                reply = self.await_reply(-1, 20 if not QEMU else 300)
+            except OSError:
+                pass
+            if reply is None or reply is EOF_LINE or '"set":true' not in reply:
+                self.answer = None
+                if self.app:
+                    saved_answers[self.app] = None
+                if reply is None or reply is EOF_LINE or '"restart":true' in reply:
+                    self.stop_engine()
+                    self.ensure_running()
+
+    def stop_engine(self):
+        if self.proc and self.proc.poll() is None:
+            self.proc.kill()
+            try:
+                self.proc.wait(5)
+            except subprocess.TimeoutExpired:
+                pass
+        self.proc = None
+
+    def call(self, line):
+        try:
+            want = json.loads(line).get('id')
+        except (ValueError, AttributeError):
+            return
+        for attempt in range(2):
+            sent = False
+            try:
+                self.ensure_running()
+                self.write(line)
+                sent = True
+                reply = self.await_reply(want)
+            except OSError:
+                reply = EOF_LINE
+            if reply is not None and reply is not EOF_LINE:
+                if '"restart":true' in reply:
+                    self.stop_engine()
+                self.to_page(reply)
+                return
+            self.stop_engine()
+            if self.stopped:
+                return
+            if sent:
+                self.to_page(json.dumps({'id': want, 'ok': False, 'error': 'The calculation engine stopped unexpectedly. Try a simpler expression.', 'code': 'crash'}))
+                return
+        self.to_page(json.dumps({'id': want, 'ok': False, 'error': 'Could not start the calculation engine', 'code': 'engine'}))
+
+    def work(self):
+        while not self.stopped:
+            with self.todo_cond:
+                while not self.todo and not self.stopped:
+                    self.todo_cond.wait(15)
+                if self.stopped:
+                    return
+                line = self.todo.popleft()
+            self.call(line)
+
+    def send(self, seq, line, page=('', 0), app=''):
         with self.lock:
             self.seen = time.time()
+            if app and not self.app:
+                self.app = app
             # (the page loaded again numbers its lines from 1: a newer page starts the order again, and a line of an older page that
             # comes late is dropped)
             if page != self.page:
@@ -155,23 +301,21 @@ class Session:
                 self.page = page
                 self.next = 1
                 self.waiting = {}
+                with self.todo_cond:
+                    self.todo.clear()
             self.waiting[seq] = line
-            self.start()
             while self.next in self.waiting:
                 msg = self.waiting.pop(self.next)
                 self.next += 1
-                try:
-                    self.proc.stdin.write((msg + '\n').encode('utf-8'))
-                except OSError:
-                    pass
+                with self.todo_cond:
+                    self.todo.append(msg)
+                    self.todo_cond.notify_all()
 
     def stop(self):
-        if self.proc and self.proc.poll() is None:
-            self.proc.kill()
-            try:
-                self.proc.wait(5)
-            except subprocess.TimeoutExpired:
-                pass
+        self.stopped = True
+        with self.todo_cond:
+            self.todo_cond.notify_all()
+        self.stop_engine()
 
 
 sessions = {}
@@ -246,7 +390,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 pt = int(q.get('pt', ['0'])[0])
             except ValueError:
                 pt = 0
-            s.send(int(q.get('seq', ['0'])[0]), body, (q.get('page', [''])[0], pt))
+            s.send(int(q.get('seq', ['0'])[0]), body, (q.get('page', [''])[0], pt), q.get('app', [''])[0])
             return self.send_body(204, b'', 'text/plain')
         if u.path == '/engine':
             r = direct.ask(body)

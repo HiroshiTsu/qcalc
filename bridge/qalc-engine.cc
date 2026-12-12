@@ -12,7 +12,9 @@
 //   {"id":8,"cmd":"delete_def","kind":"variable"|"function","name":"r"}
 //   {"id":9,"cmd":"user_defs"}
 //   {"id":10,"cmd":"set_ans","expr":"1/3","precision":200000}   (the app restores "ans" in a new engine process; "precision":
-//                                                the digits of that line, 2.0.1)
+//                                                the digits of that line, 2.0.1; "approx":true for the decimal of an approximate
+//                                                line without an exact form, 2.1.0; "keep":true: the event "ans" follows, as after
+//                                                a calculation, 2.1.0)
 //   "input":true in calc: the reply has "input", the text to insert the result (1.15.0, a line of the history edited)
 //
 // After a calculation with "store":true, an event line follows the reply:
@@ -1386,6 +1388,16 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 	if(too_deeply_nested(expr)) return "The expression is nested too deeply";
 	EvaluationOptions eo = default_user_evaluation_options;
 	eo.parse_options.comma_as_separator = false;
+	// ((2.1.0, fix/ans-restore) "approx": the decimal of an approximate line that has no exact form (ln 2 with 200,000 digits), as it was
+	// shown: approximate again (a floating-point number), not an exact decimal (whose next answers, exact numbers of 200,000 digits, took
+	// minutes) nor an interval (which shows one or two digits fewer)
+	bool as_approx = req.boolean("approx", false);
+	// ((2.1.0, fix/ans-restore) "keep": the event "ans" with the new value follows the reply, as after a calculation kept in the history,
+	// so that the app keeps it for a new engine (Engine.java: after a calculation stopped by force, and for its next start). Without it
+	// (the app's own restore, and the page before 2.1.0) a value given by the page was lost when the engine started again: a preview
+	// that took too long, and ans was "undefined" (e^π with 200,000 digits under qemu), or the app started again with the ans from
+	// before the newest line was edited.
+	bool keep = req.boolean("keep", false);
 	int save_prec = CALCULATOR->getPrecision();
 	int need = longest_digit_run(expr) + 10;
 	if(need > MAX_PRECISION + 10) need = MAX_PRECISION + 10;
@@ -1406,7 +1418,21 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 		// the value must not keep a reference to the temporary variables
 		if(m.contains(MathStructure(vars[i]), true)) ok = false;
 	}
-	if(ok) vans[0]->set(m);
+	if(ok && as_approx && m.isNumber() && m.number().isReal()) {
+		Number nr(m.number());
+		if(nr.setToFloatingPoint()) {
+			nr.setApproximate(true);
+			nr.setPrecision(want > 0 ? want : need - 10);
+			m.set(nr);
+		}
+	}
+	if(ok) {
+		vans[0]->set(m);
+		if(keep) {
+			g_ans_changed = true;
+			g_ans_exact_set = false;
+		}
+	}
 	for(size_t i = 0; i < vars.size(); i++) vars[i]->destroy();
 	if(CALCULATOR->getPrecision() != save_prec) CALCULATOR->setPrecision(save_prec);
 	CALCULATOR->clearMessages();

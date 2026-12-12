@@ -4,7 +4,8 @@
 //        history with its generation
 //   ST03 the app started again (a new tab: a new engine, the same saved data): the same 200,000 digits from the saved history, the
 //        generation not gone down
-//   ST04 ans in the new engine (the page gives it the newest saved line again, set_ans): the same 200,000 digits
+//   ST04 ans in the new engine (the page gives it the newest saved line again, set_ans; from 2.1.0 just before the first request that
+//        uses ans): the same 200,000 digits
 //   ST05 #2² from the saved line: 2 (the line keeps the engine's exact form √2, 1.16.0 fix/insert-exact)
 //   ST--  no page errors
 // Usage: node tests/ui/test-state201.js http://127.0.0.1:8787/
@@ -85,8 +86,10 @@ const REF = execFileSync('python3', ['-c', 'import math,sys\nsys.set_int_max_str
   check('ST03', 'loaded again: the 200,000 digits from the saved history, generation ' + g1 + ' → ' + g3, norm(last.result) === REF && g3 >= g1,
     { n: norm(last.result).length, g1, g3 });
   // ST04
-  const sent = await page.evaluate(() => window.__sent.filter((x) => x.cmd === 'set_ans' || x.cmd === 'init'));
+  // ((2.1.0, fix/ans-restore, MEDIUM-1) the set_ans of √2 (an approximate line with an exact form) goes just before the first request
+  // that uses ans, not at the start: read after "ans")
   const b = await calc('ans', h3.length, 240000);
+  const sent = await page.evaluate(() => window.__sent.filter((x) => x.cmd === 'set_ans' || x.cmd === 'init'));
   const r4 = norm(b.result);
   check('ST04', 'ans in the new engine (' + JSON.stringify(sent) + '): the same ' + (r4.length - 1) + ' digits', r4 === REF && sent.some((x) => x.cmd === 'set_ans'),
     { expr: b.expr, tail: r4.slice(-20), n: r4.length });
