@@ -10,7 +10,11 @@
 //   fps    the 3D view turned as a finger would for 5 s, the drawings counted: the sphere and the doughnut of the 3D graph, the torus
 //          of the solid of revolution, a lying tank with liquid behind glass, a cone point down (transparent faces over each other)
 //   gpu    navigator.gpu: there or not, and whether requestAdapter() gives an adapter (WebGPU); WebGL 2 and its renderer
+//   ans_set (MEDIUM-1 of the review of 12-12) set_ans of e^π, ln 2 and √2 with 200,000 digits (and 15, and without the digits, as
+//          before 2.1.0), then 1 + 1: the time until its answer, in the running engine
 //   memory the app's process (Debug.getMemoryInfo, the app's QalcNative.benchMemory) and the engine's (its VmRSS and VmHWM)
+// "ans after a restart" (the menu's other buttons): a line e^π or ln 2 made with 200,000 digits, the app closed and opened again by
+// the person, and at the start the time from the page's start to the engine ready and to the first answer of 1 + 1.
 // The results are shown as JSON with a button to copy them. Nothing is sent anywhere.
 window.QalcBench = (() => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -232,32 +236,131 @@ window.QalcBench = (() => {
     try { return JSON.parse((N() && N().benchMemory && N().benchMemory()) || '{}'); } catch (e) { return { error: String(e) }; }
   }
 
+  // ---- ans given back after a restart (MEDIUM-1 of the review of 12-12). In this engine, as the app does at its start: set_ans of
+  // the newest line with its digits (not waited for), then the first calculation, 1 + 1; the time until its answer. The start of the
+  // engine itself is not in it: "ans after a restart" below measures the whole, with the app opened again.
+  async function ansSetTest() {
+    const send = window.__benchSend;
+    if (!send) return { error: 'no engine' };
+    const opts = Object.assign({}, window.__benchOpts ? window.__benchOpts() : {}, { precision: 15 });
+    const one = async (expr, precision) => {
+      const t0 = performance.now();
+      const s = send('set_ans', precision ? { expr, precision } : { expr });
+      const r = await send('calc', { expr: '1+1', opts, timeout: 60000, store: false, preview: false });
+      const t1 = performance.now(), sr = await s;
+      return { first_1plus1_ms: r1(t1 - t0), answer: r && r.result, set: !!(sr && sr.set) };
+    };
+    const out = {};
+    for (const [name, expr] of [['e^π', 'e^π'], ['ln 2', 'ln(2)'], ['√2', '√(2)']]) {
+      out[name + ', 200000 digits'] = await one(expr, 200000);
+      out[name + ', 15 digits'] = await one(expr, 15);
+      out[name + ', no precision (before 2.1.0)'] = await one(expr, 0);
+      say('ans_set ' + name + ': ' + JSON.stringify(out[name + ', 200000 digits']));
+    }
+    const t0 = performance.now();
+    const r = await send('calc', { expr: 'e^π', opts: Object.assign({}, opts, { precision: 200000 }), timeout: 120000, store: false, preview: false, max_chars: 1000 });
+    out['calc of e^π with 200000 digits (for comparison)'] = { ms: r1(performance.now() - t0), ok: !!(r && r.ok) };
+    await send('set_ans', { expr: '0', precision: 15 });
+    return out;
+  }
+  // The whole, with the app opened again: a line made with 200,000 digits (as a person would), then the app closed and opened again by
+  // the person; at the start, the time from the page's start to the engine ready and to the answer of the first 1 + 1. Then the
+  // precision as it was, and a line "1" so that the next starts are not slowed.
+  const RKEY = 'qalc.bench.restart';
+  async function restartPrepare(expr) {
+    if (!window.__benchLine) return;
+    say('making the line ' + expr + ' with 200,000 digits (a few seconds)…');
+    const t0 = performance.now();
+    const made = await window.__benchLine(expr, expr === '1' ? 15 : 200000);
+    const ms = r1(performance.now() - t0);
+    try { localStorage.setItem(RKEY, JSON.stringify({ expr, was: made.was, line: made.line, made_ms: ms, at: Date.now() })); } catch (e) { say('could not keep the note: ' + e); return; }
+    say('the line: ' + JSON.stringify(made.line) + ' (' + ms + ' ms)');
+    say('NOW: close QCalc (baseline) completely (the recent apps: swipe it away), wait 5 s, and open it again. The result is shown at the start.');
+  }
+  async function restartMeasure(note) {
+    const t_page = r1(performance.now());
+    for (let i = 0; i < 1200 && !(window.__benchSend && /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || '')); i++) await sleep(25);
+    const t_ready = r1(performance.now());
+    const opts = Object.assign({}, window.__benchOpts ? window.__benchOpts() : {}, { precision: 15 });
+    const r = await window.__benchSend('calc', { expr: '1+1', opts, timeout: 60000, store: false, preview: false });
+    const t_answer = r1(performance.now());
+    // (and whether ans came back: its first digits)
+    const a = await window.__benchSend('calc', { expr: 'ans', opts, timeout: 60000, store: false, preview: false });
+    const res = { kind: 'qcalc-baseline-restart', version: 1, time: new Date().toISOString(), line: note.expr, line_made_ms: note.made_ms, line_kept: note.line,
+      ms_from_page_start: { bench_loaded: t_page, engine_ready: t_ready, first_1plus1: t_answer }, answer: r && r.result,
+      ms_engine_ready_to_answer: r1(t_answer - t_ready), ans_after_restart: a && (a.result || a.error), env: env(), memory: memory() };
+    // (the precision as it was, and the lines of the measurement taken away: the line made and the line "1" made now)
+    try {
+      if (window.__benchLine) {
+        const one = await window.__benchLine('1', note.was || 15);
+        const drop = [note.line && note.line.n, one.line && one.line.n].filter((n) => n);
+        if (window.__benchDrop) res.lines_taken_away = window.__benchDrop(drop);
+      }
+    } catch (e) { res.restore = String(e); }
+    show(res);
+  }
+  function show(res) {
+    openBox('The result of a measurement after a restart.');
+    const text = JSON.stringify(res, null, 1);
+    log.textContent = text;
+    boxText = text;
+    copyBtn.disabled = false;
+  }
+  let copyBtn = null, boxText = '';
+  function openBox(title, buttons) {
+    if (box) box.remove();
+    box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:var(--bg,#fff);color:var(--fg,#111);display:flex;flex-direction:column;padding:12px;gap:8px;font:13px/1.4 system-ui';
+    const head = document.createElement('div');
+    head.textContent = title;
+    log = document.createElement('pre');
+    log.style.cssText = 'flex:1;overflow:auto;white-space:pre-wrap;margin:0;font:12px/1.35 monospace';
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+    copyBtn = document.createElement('button');
+    const close = document.createElement('button');
+    copyBtn.textContent = 'Copy the results'; close.textContent = 'Close';
+    copyBtn.className = close.className = 'btn';
+    copyBtn.disabled = true;
+    copyBtn.onclick = async () => {
+      try { if (N() && N().copy) N().copy(boxText); else await navigator.clipboard.writeText(boxText); copyBtn.textContent = 'Copied'; } catch (e) { copyBtn.textContent = 'Could not copy'; }
+    };
+    close.onclick = () => { box.remove(); box = null; running = false; };
+    for (const b of buttons || []) row.append(b);
+    row.append(copyBtn, close);
+    box.append(head, log, row);
+    document.body.append(box);
+  }
+  const button = (text, f) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = text; b.onclick = f; return b; };
+  // the menu's item: the buttons
+  async function menu() {
+    if (running) return;
+    await closeAll();
+    openBox('Baseline measurement (test build, PoC-0). "Measure all" takes about 3 minutes: keep the phone still and the screen on. "ans after a restart" asks you to close the app and open it again.', [
+      button('Measure all', () => run()),
+      button('ans after a restart: e^π, 200,000 digits', () => restartPrepare('e^π')),
+      button('… ln 2, 200,000 digits', () => restartPrepare('ln(2)')),
+      button('… a line "1" (for comparison)', () => restartPrepare('1'))
+    ]);
+  }
+  // at the start of the page: a measurement after a restart waiting (once)
+  try {
+    const t = localStorage.getItem(RKEY);
+    if (t) {
+      localStorage.removeItem(RKEY);
+      const note = JSON.parse(t);
+      if (note && Date.now() - note.at < 3600000) setTimeout(() => restartMeasure(note).catch((e) => show({ error: String(e) })), 0);
+    }
+  } catch (e) { }
+
   async function run(only) {
     if (running) return;
     running = true;
     await closeAll();
-    box = document.createElement('div');
-    box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:var(--bg,#fff);color:var(--fg,#111);display:flex;flex-direction:column;padding:12px;gap:8px;font:13px/1.4 system-ui';
-    const head = document.createElement('div');
-    head.textContent = 'Baseline measurement (test build, PoC-0). Keep the phone still and the screen on; it takes about 2 minutes.';
-    log = document.createElement('pre');
-    log.style.cssText = 'flex:1;overflow:auto;white-space:pre-wrap;margin:0;font:12px/1.35 monospace';
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:8px';
-    const copy = document.createElement('button'), close = document.createElement('button');
-    copy.textContent = 'Copy the results'; close.textContent = 'Close';
-    copy.className = close.className = 'btn';
-    copy.disabled = true;
-    row.append(copy, close);
-    box.append(head, log, row);
-    const res = { kind: 'qcalc-baseline', version: 1, time: new Date().toISOString() };
-    let text = '';
-    close.onclick = () => { box.remove(); box = null; running = false; };
-    copy.onclick = async () => {
-      try { if (N() && N().copy) N().copy(text); else await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; } catch (e) { copy.textContent = 'Could not copy'; }
-    };
+    openBox('Baseline measurement (test build, PoC-0): measuring. Keep the phone still and the screen on; it takes about 3 minutes.');
+    const res = { kind: 'qcalc-baseline', version: 2, time: new Date().toISOString() };
     const steps = [['env', async () => env()], ['memory_start', async () => memory()], ['katex', katexTest], ['js', jsTest], ['gpu', gpuTest],
-      ['wasm_step', wasmTest], ['fps', fpsTest], ['memory_end', async () => memory()]];
+      ['wasm_step', wasmTest], ['fps', fpsTest], ['ans_set', ansSetTest], ['memory_end', async () => memory()]];
     // (the panels of the app are opened under the box: it is hidden while a scene is measured, and shown again)
     for (const [k, f] of steps.filter(([k]) => !Array.isArray(only) || only.includes(k))) {
       say('… ' + k);
@@ -269,10 +372,10 @@ window.QalcBench = (() => {
       if (!box) return;
       document.body.append(box);
     }
-    text = JSON.stringify(res, null, 1);
-    log.textContent = text;
-    copy.disabled = false;
+    boxText = JSON.stringify(res, null, 1);
+    log.textContent = boxText;
+    copyBtn.disabled = false;
     say('done');
   }
-  return { run };
+  return { run, menu };
 })();

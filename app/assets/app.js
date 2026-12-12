@@ -391,6 +391,22 @@
 
   // ------------------------------------------------------------- bridge
   const Bridge = window.QalcEngineBridge(tr);
+  // ((spike/ap-baseline, MEDIUM-1 of the review of 12-12) for bench.js: the engine, its options, and a line made with given digits
+  // (as a person would: the precision set, the expression typed and "="), then the precision as it was)
+  window.__benchSend = (cmd, a) => Bridge.send(cmd, a);
+  window.__benchOpts = () => engineOpts();
+  window.__benchLine = async (expr, digits) => {
+    const was = S.precision;
+    S.precision = digits; saveSettings();
+    exprEl.value = toDisplay(expr);
+    await commit();
+    await new Promise((r) => setTimeout(r, 2000)); // (the engine's text to insert comes after the answer: kept with the line first)
+    const h = history[history.length - 1];
+    return { was, line: h ? { n: h.n, expr: h.expr, prec: h.prec, input: typeof h.input === 'string' ? h.input.slice(0, 40) : null, big: !!h.big } : null };
+  };
+  // (the lines the measurement made, taken away again)
+  window.__benchDrop = (nums) => { const before = history.length; history = history.filter((x) => !nums.includes(x.n)); if (history.length !== before) historyChanged(); return before - history.length; };
+  window.__benchPrecision = (digits) => { S.precision = digits; saveSettings(); };
   window.QalcBridge = {
     receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t)
   };
@@ -9040,7 +9056,7 @@
     else if (k === 'learn') openLearn();
     else if (k === 'tools') openTools();
     else if (k === 'plot') openPlot();
-    else if (k === 'bench') window.QalcBench.run(); // ((spike/ap-baseline))
+    else if (k === 'bench') window.QalcBench.menu(); // ((spike/ap-baseline))
     else if (k === 'shapes') openShapes();
     else if (k === 'defs') openDefs();
     else if (k === 'rates') openRates();
