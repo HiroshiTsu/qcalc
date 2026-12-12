@@ -49,6 +49,8 @@ texts = {
     'llvm': read(ZIG, 'lib', 'libcxx', 'LICENSE.TXT'),
     'zig': read(ZIG, 'LICENSE'),
     'katex': read(P, 'app', 'assets', 'katex', 'LICENSE'),
+    # (2.1.0, feature/mathlive) MathLive, the textbook input (MIT)
+    'mathlive': read(P, 'app', 'assets', 'mathlive', 'LICENSE.txt'),
     # (1.18.2) the Apache License 2.0 of the open source libraries in the version from Google Play (below), as Debian and Ubuntu
     # keep it (/usr/share/common-licenses/Apache-2.0; the text of apache.org)
     'apache2': read('/usr/share/common-licenses', 'Apache-2.0'),
@@ -67,6 +69,7 @@ titles = {
     'llvm': 'Apache License v2.0 with LLVM Exceptions',
     'zig': 'Zig license (MIT)',
     'katex': 'KaTeX license (MIT)',
+    'mathlive': 'MathLive license (MIT)',
     'apache2': 'Apache License 2.0',
     'lgpl21': 'GNU Lesser General Public License v2.1',
     'occt_exception': 'Open CASCADE exception (version 1.0) to the GNU LGPL v2.1',
@@ -77,6 +80,7 @@ titles_ja = {
     'musl': 'musl のライセンス（MIT）',
     'zig': 'Zig のライセンス（MIT）',
     'katex': 'KaTeX のライセンス（MIT）',
+    'mathlive': 'MathLive のライセンス（MIT）',
     'occt_exception': 'GNU LGPL v2.1 に対する Open CASCADE の例外（第 1.0 版）',
     'tinymt': 'TinyMT のライセンス（BSD 3 条項）',
 }
@@ -109,6 +113,13 @@ components = [
      'license': 'MIT License', 'license_ja': 'MIT ライセンス',
      'copyright': 'Copyright (c) 2013-2020 Khan Academy and other contributors',
      'url': 'https://katex.org/', 'texts': ['katex']},
+    # (2.1.0, feature/mathlive, PoC-1) the textbook input (a setting)
+    {'name': 'MathLive', 'version': '0.111.4',
+     'license': 'MIT License', 'license_ja': 'MIT ライセンス',
+     'copyright': 'Copyright (c) 2017 - present Arno Gourdol',
+     'url': 'https://mathlive.io/', 'texts': ['mathlive'],
+     'source': 'Used only for the textbook input (a setting). Its files in the app (mathlive/mathlive.min.js, LICENSE.txt) are those of the npm package mathlive 0.111.4, unchanged.',
+     'source_ja': '教科書入力（設定）のためだけに使います。アプリの中のファイル（mathlive/mathlive.min.js、LICENSE.txt）は npm のパッケージ mathlive 0.111.4 のものそのままです。'},
     # (2.1.0, feature/math-display, PoC-2) the formulas too wide for their line drawn again in lines; only the parts for TeX and the HTML output
     {'name': 'MathJax', 'version': '4.1.3',
      'license': 'Apache License 2.0',
