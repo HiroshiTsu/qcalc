@@ -27,7 +27,8 @@
       if ((m = /^(?:\d+(?:[\u202f\u2009]\d+)*(?:\.(?:\d+(?:[\u202f\u2009]\d+)*)?)?|\.\d+(?:[\u202f\u2009]\d+)*)(?:[Ee][−+-]?\d+)?/.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
       if ((m = SUP_RE.exec(rest))) { push({ k: 'sup', v: Array.from(m[0]).map((x) => SUP[x]).join('') }); i += m[0].length; continue; }
       // an unknown written \t or 't' (a letter that would otherwise be a unit or a constant)
-      if ((m = /^\\([\p{L}_][\p{L}\p{Nd}_]*)/u.exec(rest)) || (m = /^'([\p{L}_][\p{L}\p{Nd}_]*)'/u.exec(rest))) { push({ k: 'id', v: m[1] }); i += m[0].length; continue; }
+      // ((2.1.0, feature/mathlive) marked unk: the textbook input draws it \mathit{t} (toTeX's opts.unk), and reads it back as \t)
+      if ((m = /^\\([\p{L}_][\p{L}\p{Nd}_]*)/u.exec(rest)) || (m = /^'([\p{L}_][\p{L}\p{Nd}_]*)'/u.exec(rest))) { push({ k: 'id', v: m[1], unk: true }); i += m[0].length; continue; }
       // a name (π stands alone: iπ is i × π; ² after a name is a power, not part of it)
       if (c === 'π') { push({ k: 'id', v: 'π' }); i++; continue; }
       if ((m = /^[\p{L}_][\p{L}\p{Nd}_]*/u.exec(rest))) { const v = m[0].split('π')[0]; push({ k: 'id', v }); i += v.length; continue; }
@@ -199,7 +200,11 @@
   const word = (s) => /^[A-Za-z0-9_]+$/.test(s) ? '\\mathrm{' + esc(s) + '}' : '\\text{' + esc(s) + '}';
   const strip = (n) => (n && n.t === 'paren' ? n.e : n);
 
-  function texId(v) {
+  // ((2.1.0, feature/mathlive) an unknown written \t drawn \mathit{t} while UNK is set (toTeX's opts.unk, for the textbook input, which
+  // reads it back as \t): drawn t, the letter t was read back as the tonne, and 2\t + 1 changed its meaning)
+  let UNK = false;
+  function texId(v, unk) {
+    if (unk && UNK) return '\\mathit{' + (GREEK[v] ? '\\' + v : /^[\p{L}]+$/u.test(v) ? v : esc(v)) + '}';
     if (v === 'pi' || v === 'π') return '\\pi';
     if (v === 'e' || v === 'i') return v;
     if (GREEK[v]) return '\\' + v;
@@ -390,7 +395,7 @@
         if (K && n.tk && n.tk.cm) return at(n.tk, numTeX(n.v.slice(0, n.tk.cm)) + CARET + numTeX(n.v.slice(n.tk.cm)));
         return cb(n.tk) + at(n.tk, numTeX(n.v)) + ca(n.tk);
       }
-      case 'id': return cb(n.tk) + at(n.tk, texId(n.v)) + ca(n.tk);
+      case 'id': return cb(n.tk) + at(n.tk, texId(n.v, n.tk && n.tk.unk)) + ca(n.tk);
       case 'str': return cb(n.tk) + at(n.tk, '\\text{“' + esc(n.v) + '”}') + ca(n.tk);
       case 'inf': return cb(n.tk) + at(n.tk, '\\infty') + ca(n.tk);
       case 'hole': return cb(n.tk) + at(n.tk, K && n.tk && K.hole === n.tk ? '\\htmlClass{q-hole}{\\square}' : '\\square') + ca(n.tk);
@@ -555,6 +560,7 @@
   function toTeX(text, opts) {
     if (!text || !text.trim() || text.length > 2000) return null;
     setSep(opts && opts.nf);
+    UNK = !!(opts && opts.unk);
     try {
       let s = text, lead = '';
       // a result begins with "= " or "≈ "
@@ -591,9 +597,11 @@
       }
       const out = tex(root, rich);
       K = null;
+      UNK = false;
       return { tex: lead + out, rich: rich.v };
     } catch (e) {
       K = null;
+      UNK = false;
       return null;
     }
   }
