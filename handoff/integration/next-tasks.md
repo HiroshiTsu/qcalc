@@ -53,7 +53,8 @@
 | 統合版の push | 済み（integration/2.0.1-codex） |
 | 保存・通信・20 万桁・2.0.1 のレビュー依頼の試験 | 合格（claude-integration.md） |
 | 保存の世代（P1）、#n と ans、ans の桁、math3d.js（C-1） | レビュー済み、integration に統合（12-12、merge-20261212.md） |
-| ans の復元が 20 万桁で遅い（MEDIUM-1） | B-1 の実機の測定の後で直し方を決める |
+| ans の復元が 20 万桁で遅い（MEDIUM-1）、正確な形のない 20 万桁の行（ln 2）は起動し直すと ans が戻らない（2.0.0 から） | QCalc実装 が fix/ans-restore で直す（12-12 23:3x に依頼。D-017 で実機の数字は待たない） |
+| SH-M26 の実機の確認（PoC-0 の測定を含む） | 2.1.0 のリリース版を Play のテストのトラックで 1 回（D-017） |
 | 3D の描画比較の安定化（LOW-3）、C-4 | QCalc実装に依頼する |
 | 新しいライブラリ（Giac、MathLive、MathJax 4、Filament） | 未着手（A と C の後、D-013） |
 | 全体試験、APK・AAB | 未実施（最後に 1 回） |
