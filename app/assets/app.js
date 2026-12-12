@@ -3073,6 +3073,66 @@
     if (words) { const k = line.querySelector('.katex'); if (k) k.setAttribute('aria-hidden', 'true'); line.append(el('span', { class: 'sr-only', text: words })); }
     return true;
   }
+  // ---- ((2.1.0, feature/math-display, PoC-2) MathJax 4 for a formula that KaTeX cannot fit in its line: KaTeX does not break inside
+  // brackets (\left( … \right): 52 of the 703 formulas of tests/refcheck in 360 px), MathJax breaks it into lines (1 of 703, a number of 90
+  // digits). Only the parts for TeX and the HTML output, with the font New Computer Modern (app/assets/mathjax, unchanged), loaded the
+  // first time such a formula is drawn: the others are drawn by KaTeX as before, as fast. With the setting of long lines "at the edge
+  // of the screen" (the others scroll sideways on purpose)
+  const MJ = { p: null, used: 0, error: '' };
+  function mjLoad() {
+    if (MJ.error) return Promise.reject(new Error(MJ.error));
+    if (!MJ.p) {
+      MJ.p = new Promise((res, rej) => {
+        window.MathJax = {
+          loader: { load: ['input/tex', 'output/chtml'], paths: { mathjax: 'mathjax', 'mathjax-newcm': 'mathjax/newcm' } },
+          output: { font: 'mathjax-newcm', displayOverflow: 'linebreak', linebreaks: { inline: true, width: '100%' }, displayAlign: 'right', displayIndent: '0' },
+          startup: { typeset: false }
+        };
+        const sc = document.createElement('script');
+        sc.src = 'mathjax/startup.js';
+        sc.onload = () => { const J = window.MathJax; if (J && J.startup && J.startup.promise) J.startup.promise.then(() => res(J), rej); else rej(new Error('MathJax did not start')); };
+        sc.onerror = () => rej(new Error('mathjax/startup.js could not be read'));
+        document.head.append(sc);
+      }).catch((e) => { MJ.error = String((e && e.message) || e); throw e; });
+    }
+    return MJ.p;
+  }
+  // (one at a time, in order; the line's KaTeX drawing stays until MathJax's is ready)
+  let mjChain = Promise.resolve();
+  function mjRedraw(l) {
+    const w = l.clientWidth, src = l._mathSrc;
+    if (!src || !w || l._mjw === w || MJ.error) return;
+    l._mjw = w;
+    mjChain = mjChain.then(async () => {
+      let J;
+      try { J = await mjLoad(); } catch (e) { return; }
+      if (!l.isConnected || l._mathSrc !== src || l._mjw !== w) return;
+      const r = QMath.toTeX(src, { nf: NF });
+      if (!r) return;
+      // (as commaMath for KaTeX: with a decimal comma, ";" between arguments; "\," is a thin space)
+      const tex = commaMode ? r.tex.replace(/(^|[^\\]),/g, '$1;') : r.tex;
+      const box = el('span', { class: 'mj-box mj-measure', 'aria-hidden': 'true' });
+      const base = l.classList.contains('r-ap') ? 0.86 : 1;
+      l.style.fontSize = base === 1 ? '' : base + 'em';
+      l.append(box);
+      // (once more in a narrower box when MathJax's lines are still wider than the line: it leaves out the width of a root's sign, which
+      // made √(x⁷ + 2x⁶ + … + 8) 16 px too wide in 294 px)
+      for (let k = 0; k < 2; k++) {
+        box.textContent = '\\[\\displaystyle ' + tex + '\\]';
+        try { await J.typesetPromise([box]); } catch (e) { box.remove(); return; }
+        try { J.typesetClear([box]); } catch (e) { /* (MathJax need not keep it: the page redraws it itself) */ }
+        const c = box.firstElementChild, cw = c ? Math.max(c.scrollWidth, c.getBoundingClientRect().width) : 0;
+        if (k || !cw || cw <= w + 1) break;
+        box.style.right = 'auto'; box.style.width = Math.max(w * 0.6, w - (cw - w) - 8) + 'px';
+      }
+      box.style.right = ''; box.style.width = '';
+      if (!l.isConnected || l._mathSrc !== src) return;
+      for (const x of l.querySelectorAll('.katex, .mj-box:not(.mj-measure), .katex-mathml')) x.remove();
+      box.classList.remove('mj-measure');
+      l.classList.add('mj');
+      MJ.used++;
+    }).catch(() => { });
+  }
   function resultLine(t, approx, second) {
     t = groupText(t);
     const line = el('span', { class: 'r-line' + (second ? ' r-ap' : '') });
@@ -3106,6 +3166,8 @@
     const lines = root.classList && root.classList.contains('r-line') ? [root] : root.querySelectorAll('.r-line');
     for (const l of lines) {
       const base = l.classList.contains('r-ap') ? 0.86 : 1;
+      // ((2.1.0, feature/math-display) a line MathJax drew breaks by itself: drawn again when its width changed (the phone turned)
+      if (l.classList.contains('mj')) { if (l._mjw && Math.abs(l.clientWidth - l._mjw) > 4) mjRedraw(l); continue; }
       // ((1.16.5, the owner's conditions: 200000 digits) a line of thousands of characters (an answer of 200,000 digits) never fits
       // on one line, on any screen: it gets the smallest letters and breaks (with "never", scrolls) at once, as the loop below
       // would end, without being laid out on one line first. That took about 0.1 s for each such line on a computer, and the
@@ -3120,6 +3182,8 @@
       }
       // ((1.16.3, F1) a line in math notation breaks too, at its outermost operators; with "never" nothing breaks: it scrolls)
       if (wrapMode() !== 'none' && l.scrollWidth > l.clientWidth + 1) l.classList.remove('nw');
+      // ((2.1.0, feature/math-display) and when it still does not fit (brackets KaTeX cannot break), MathJax draws it in lines
+      if (wrapMode() === 'edge' && l._mathSrc && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + 1) mjRedraw(l);
     }
   }
   // A result that reads well in math notation: numbers, x, π, √, fractions and powers, functions

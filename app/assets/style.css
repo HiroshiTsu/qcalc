@@ -2022,6 +2022,12 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .r-line.math .katex .mord, .r-line.math .katex .mbin, .r-line.math .katex .mrel, .r-line.math .katex .mpunct,
 .r-line.math .katex .mopen, .r-line.math .katex .mclose, .r-line.math .katex .mop, .r-line.math .katex .mathrm { font-family: inherit; }
 .r-line.math .katex .mathnormal { font-family: inherit; font-style: italic; }
+/* ((2.1.0, feature/math-display) a formula KaTeX could not fit, drawn again by MathJax in lines (app.js mjRedraw): drawn first out of sight
+   in the line's width (KaTeX's drawing stays until then), then in its place */
+.r-line.math { position: relative; }
+.r-line .mj-measure { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; }
+.r-line.mj { white-space: normal; }
+.r-line.mj mjx-container[display="true"] { margin: 0 !important; }
 .h-res.two, .preview.two { white-space: normal; }
 
 /* (1.15.0) a line of the history edited in place: the band above the field and the line being edited */
