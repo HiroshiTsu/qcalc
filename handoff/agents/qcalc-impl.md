@@ -16,6 +16,12 @@
 - 1 回の作業で終わる単位に区切り、終わるたびに結果を書いてコミットします。途中で止まっても、続きから始められるようにします。
 - refactor/ のブランチでは、保存（app.js の store、StateStore.java）と Bridge（engine-bridge.js）に、fix/state-generation が integration に入るまで触りません（同じ所を 2 つのブランチで変えないため）。
 
+## 先に確かめること
+
+- ChatGPT が作ったパッチが 2 つあります（数式の表示・編集の共通化と 5,141 件の比較、通信の回帰試験 12 項目）。オーナーの PC にあり、GitHub にはまだありません。GitHub に置かれたら、統合版に当たるかを確かめ、同じ作業を繰り返さないでください。
+- ChatGPT の PR #14（chatgpt/refactoring、通信の分離）は、統合版に改良版が入っているので取り込みません。
+- 数値や表示に触れる変更では、next-gen-plan.md §5.1 の 20 万桁の回帰試験を前と後で流します。
+
 ## 作業（この順に）
 
 ### C-1 3D の計算を math3d.js に分ける（refactor/math3d）
