@@ -24985,7 +24985,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // rows of the heads of tanks, and the rows above the 3D graph while the level is dragged, as in 1.12.0: D6P)
   const rowDigits = (key, v, kind) => { const t = fmtDigits(key, v, null, kind); return S.grouping ? t : t.split(NF.group).join(''); };
   // the decimals of the numbers typed (the statistics: 12.3 and 14.1 have 1)
-  const decimalsOf = (t) => { const s = String(t).replace(/[eE].*$/, ''); const i = Math.max(s.lastIndexOf('.'), commaMode ? s.lastIndexOf(',') : -1); return i < 0 ? 0 : s.length - i - 1; };
+  // ((2.1.0, fix/stats-numbers, B-10 R4-03) with an exponent: the decimals of the mantissa minus the exponent (1e-3: 3, 2.5e-3: 4, 1.25e1: 1),
+  // DECIMALS_MAX at most (the rule of the IT tools too, claude-dev2.md R3-05, R4-11); until then the exponent was dropped, 1e-3 had 0, and
+  // the sum of 1e-3 and 2e-3 was shown 0, the mean 0.00 (0.003 and 0.00150 for 0.001 and 0.002)
+  const DECIMALS_MAX = 20;
+  const decimalsOf = (t) => {
+    const m = /^(.*?)[eE]\s*([+\-−]?\d+)$/.exec(String(t).trim()), s = (m ? m[1] : String(t)).trim(), ex = m ? Number(m[2].replace('−', '-')) : 0;
+    const i = Math.max(s.lastIndexOf('.'), commaMode ? s.lastIndexOf(',') : -1);
+    return Math.min(DECIMALS_MAX, Math.max(0, (i < 0 ? 0 : s.length - i - 1) - ex));
+  };
   // The precision the engine works with for a screen: 12 more than are shown (with n decimals: the size of
   // the value, when it is known, + n + 12), as much as the engine can near its limit (at least 4 more); the
   // graph's values 4 more, 24 at most. For the shared digits with each kind on its own and no kind given:
@@ -26188,14 +26196,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(e) ? Number(e) : NaN;
   }
   const statMedian = (a) => { const k = a.length; return k ? (k % 2 ? a[(k - 1) / 2] : (a[k / 2 - 1] + a[k / 2]) / 2) : NaN; };
+  // ((2.1.0, fix/stats-numbers, B-10 R4-08) a sum with Neumaier's compensation: what a large term leaves out of a small one is kept also
+  // when the large one comes later (Kahan's, used until then, lost it: 10¹⁶, 1, −10¹⁶ was 0, 10¹⁴, 0.01, −10¹⁴ was 0.02; now 1 and 0.01,
+  // whatever the order)
+  function statSum(xs) {
+    let t = 0, c = 0;
+    for (const x of xs) { const y = t + x; c += Math.abs(t) >= Math.abs(x) ? (t - y) + x : (x - y) + t; t = y; }
+    return t + c;
+  }
   // one column: n, sum, mean, median, modes, variances, quartiles (school books and QUARTILE.INC), min, max
   function statOne(xs) {
     const n = xs.length, s = xs.slice().sort((a, b) => a - b);
-    let sum = 0, c = 0; // (compensated sum)
-    for (const x of xs) { const y = x - c, t = sum + y; c = (t - sum) - y; sum = t; }
+    const sum = statSum(xs);
     const mean = sum / n;
-    let m2 = 0;
-    for (const x of xs) m2 += (x - mean) * (x - mean);
+    const m2 = statSum(xs.map((x) => (x - mean) * (x - mean)));
     const half = Math.floor(n / 2), lower = s.slice(0, half), upper = s.slice(n - half);
     const cnt = new Map();
     for (const x of s) cnt.set(x, (cnt.get(x) || 0) + 1);
@@ -26205,20 +26219,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       q1: statMedian(lower), q3: statMedian(upper), lower, upper, min: s[0], max: s[n - 1], inc1: inc(0.25), inc3: inc(0.75) };
   }
   // least squares: y = a x + b on (u, v); r
+  // ((2.1.0, fix/stats-numbers, B-10 R4-05) every u the same (looked at before the mean is taken away: the mean of 0.1, 0.1, 0.1 is not 0.1
+  // as a number, and the line came out, y = 2 with r = 0): no line; every v the same: the horizontal line, r undefined (NaN)
+  const allSame = (a) => a.every((x) => x === a[0]);
   function statLine(us, vs) {
     const n = us.length;
-    let mu = 0, mv = 0;
-    for (let i = 0; i < n; i++) { mu += us[i]; mv += vs[i]; }
-    mu /= n; mv /= n;
+    if (!n || allSame(us)) return null;
+    const mu = statSum(us) / n, mv = statSum(vs) / n;
     let suu = 0, suv = 0, svv = 0;
     for (let i = 0; i < n; i++) { const du = us[i] - mu, dv = vs[i] - mv; suu += du * du; suv += du * dv; svv += dv * dv; }
     if (!(suu > 0)) return null;
+    if (allSame(vs)) return { a: 0, b: vs[0], r: NaN, mu, mv, flat: true };
     const a = suv / suu;
     return { a, b: mv - a * mu, r: svv > 0 ? suv / Math.sqrt(suu * svv) : NaN, mu, mv };
   }
-  // R² of a model f on the original y: 1 − SSres / SStot
+  // R² of a model f on the original y: 1 − SSres / SStot (undefined when every y is the same, R4-05)
   function statR2(xs, ys, f) {
-    const my = ys.reduce((s, y) => s + y, 0) / ys.length;
+    if (allSame(ys)) return NaN;
+    const my = statSum(ys) / ys.length;
     let ssr = 0, sst = 0;
     for (let i = 0; i < xs.length; i++) { const e = ys[i] - f(xs[i]); ssr += e * e; sst += (ys[i] - my) * (ys[i] - my); }
     return sst > 0 ? 1 - ssr / sst : NaN;
@@ -26230,15 +26248,34 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const co = (f, v, t) => { const c = f(v); return t && c === '1' ? t.trim() : t && c === '−1' ? '−' + t.trim() : c + t; };
     const signed = (v, t) => (v === 0 ? '' : v < 0 ? ' − ' + co(N, -v, t) : ' + ' + co(N, v, t)), signedE = (v, t) => (v === 0 ? '' : v < 0 ? ' − ' + co(E, -v, t) : ' + ' + co(E, v, t));
     const lead = (v, t, rest, restE) => (v === 0 ? [(rest.replace(/^ \+ /, '').replace(/^ − /, '−') || '0'), (restE.replace(/^ \+ /, '').replace(/^ − /, '−') || '0')] : [co(N, v, t) + rest, co(E, v, t) + restE]);
-    // a coefficient that is only rounding (its term below 1e-10 of the largest y) is 0: y = 2x², not 2x² + 3.1 × 10^−15
-    const ymax = Math.max(...ys.map(Math.abs)) || 1, xmax = Math.max(...xs.map(Math.abs)) || 1;
-    const snap = (v, k) => (Math.abs(v) * Math.pow(xmax, k) < 1e-10 * ymax ? 0 : v);
+    // a coefficient that is only rounding (its term below 1e-10 of the spread of the y) is 0 in the equation shown and in the expression
+    // (the history, the graph): y = 2x², not 2x² + 3.1 × 10^−15. ((2.1.0, fix/stats-numbers, B-10 R4-06) the spread of the y, not the
+    // largest y: y = x + 10¹¹ on x = 1, 2, 3 had its slope taken away (y = 100,000,000,000, R² −6, 100000000000 at x = 4); and the values
+    // worked out (the prediction, R²) use the coefficients as found, not these)
+    const ymax = Math.max(...ys.map(Math.abs)) || 1, xmax = Math.max(...xs.map(Math.abs)) || 1, yr = (Math.max(...ys) - Math.min(...ys)) || ymax;
+    const snap = (v, k) => (Math.abs(v) * Math.pow(xmax, k) < 1e-10 * yr ? 0 : v);
     const L0 = statLine(xs, ys), L = L0 && Object.assign({}, L0, { a: snap(L0.a, 1), b: snap(L0.b, 0) });
     if (L) {
-      const f = (x) => L.a * x + L.b;
+      const f = (x) => L0.a * x + L0.b;
       const [sh, ex] = lead(L.a, 'x', signed(L.b, ''), signedE(L.b, ''));
       out.push(['linear', tr('Line', '直線'), 'y = ' + sh, ex, f, statR2(xs, ys, f), L]);
     }
+    // ((2.1.0, B-10 R4-07) a polynomial found in u = x − m (b: its coefficients in u) is worked out in u, as it was found: written again in x
+    // first (c), its values were lost when the x were large (x near m = 1.7 × 10⁹: the prediction of y = (x − m)² was 0, R² −2). The
+    // expression for the history and the graph is the one in x when it gives the same values at the data, else the one in (x − m)
+    const centered = (b, m) => (x) => { const u = x - m; return b.reduceRight((acc, v) => acc * u + v, 0); };
+    const polyExpr = (b, m, exX, fx) => {
+      const f = centered(b, m), tol = 1e-9 * yr;
+      if (xs.every((x) => Math.abs(fx(x) - f(x)) <= tol)) return exX;
+      const sh = '(x − ' + String(m).replace('-', '−') + ')';
+      let t = '';
+      for (let j = b.length - 1; j >= 0; j--) {
+        if (b[j] === 0) continue;
+        const term = j === 0 ? '' : j === 1 ? sh : sh + '^' + j, v = b[j], neg = v < 0, a = exprNum(Math.abs(v));
+        t += (t ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + (term ? (a === '1' ? term : a + ' × ' + term) : a);
+      }
+      return t || '0';
+    };
     // quadratic, in u = x − mean (for exact sums), then written in x
     const distinct = new Set(xs).size;
     if (distinct >= 3) {
@@ -26252,20 +26289,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         for (let j = 0; j < 3; j++) if (j !== i) { const q = A[j][i] / A[i][i]; for (let k = i; k < 4; k++) A[j][k] -= q * A[i][k]; }
       }
       const c0 = A[0][3] / A[0][0], c1 = A[1][3] / A[1][1], c2 = A[2][3] / A[2][2];
-      const p2 = snap(c2, 2), p1 = snap(c1 - 2 * c2 * m, 1), p0 = snap(c0 - c1 * m + c2 * m * m, 0), f = (x) => (p2 * x + p1) * x + p0;
+      const p2 = snap(c2, 2), p1 = snap(c1 - 2 * c2 * m, 1), p0 = snap(c0 - c1 * m + c2 * m * m, 0), fx = (x) => (p2 * x + p1) * x + p0, f = centered([c0, c1, c2], m);
       const [sh, ex] = lead(p2, 'x²', signed(p1, 'x') + signed(p0, ''), signedE(p1, 'x') + signedE(p0, ''));
-      if ([p0, p1, p2].every(isFinite)) out.push(['quad', tr('Quadratic', '2 次式'), 'y = ' + sh, ex.replace('x²', 'x^2'), f, statR2(xs, ys, f)]);
+      if ([p0, p1, p2].every(isFinite)) out.push(['quad', tr('Quadratic', '2 次式'), 'y = ' + sh, polyExpr([c0, c1, c2], m, ex.replace('x²', 'x^2'), fx), f, statR2(xs, ys, f)]);
     } else out.push(['quad', tr('Quadratic', '2 次式'), tr('needs three different x', '異なる x が 3 つ必要です')]);
     // (1.16.0) polynomials of degree 3 and 4 (choosing them above the results is QCalc Pro: PRO_GATES.stats_fit)
     const SUP = ['', 'x', 'x²', 'x³', 'x⁴'], POW = ['', 'x', 'x^2', 'x^3', 'x^4'];
     for (const [key, d, name] of [['cubic', 3, tr('Cubic', '3 次式')], ['quartic', 4, tr('Quartic', '4 次式')]]) {
       const c0 = distinct > d ? statPoly(xs, ys, d) : null;
       if (!c0) { out.push([key, name, distinct > d ? tr('cannot be worked out for these values', 'この値では求められません') : trf('needs {0} different x', '異なる x が {0} 個必要です', d + 1)]); continue; }
-      const c = c0.map((v, k) => snap(v, k)), f = (x) => c.reduceRight((acc, v) => acc * x + v, 0);
+      const c = c0.map((v, k) => snap(v, k)), fx = (x) => c.reduceRight((acc, v) => acc * x + v, 0), f = centered(c0.b, c0.m); // (B-10 R4-07)
       let rest = '', restE = '';
       for (let k = d - 1; k >= 0; k--) { rest += signed(c[k], SUP[k]); restE += signedE(c[k], POW[k]); }
       const [sh, ex] = lead(c[d], SUP[d], rest, restE);
-      out.push([key, name, 'y = ' + sh, c[d] ? ex.replace(SUP[d], POW[d]) : ex, f, statR2(xs, ys, f)]);
+      out.push([key, name, 'y = ' + sh, polyExpr(c0.b, c0.m, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx), f, statR2(xs, ys, f)]);
     }
     const ypos = ys.every((y) => y > 0), xpos = xs.every((x) => x > 0);
     const Le = ypos ? statLine(xs, ys.map(Math.log)) : null;
@@ -27381,11 +27418,80 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return inv ? inv + '(' + [E(x)].concat(args).join(', ') + ')' : null;
   }
   // the smallest whole k with P(X ≤ k) ≥ q (binomial, Poisson), summed here
+  // ((2.1.0, fix/stats-numbers, B-10 R4-02) The probabilities are worked out from the mode outwards by their ratios (relative to the
+  // mode's), the part left of k summed from its small end and the part right of k from its small end, each with Neumaier's compensated
+  // sum; q is compared with the left part, or 1 − q (exact for q > ½) with the right part. A tie within the rounding is settled exactly
+  // with whole numbers (BigInt) when p is a short decimal and n not too large, and for p = ½, q = ½ and n odd by the symmetry. p = 0
+  // and p = 1 are on their own. Until then the terms were summed from 0 and compared with q − 10⁻¹²: n = 100, p = ½, q = 10⁻¹³ gave 0
+  // (15), n = 1, p = 1, q = 10⁻¹³ gave 0 (1), n = 10001, p = q = ½ gave 5001 (5000), n = 10000, p = ½, q = 0.999999999999 gave 10000
+  // (5352: the sum never reached q, and the largest k was the answer)
   function distDiscreteQuantile(k, P, q) {
-    let c = 0;
-    const top = k === 'binom' ? P.n : Math.ceil(P.lam + 50 * Math.sqrt(P.lam) + 100);
-    for (let i = 0; i <= top; i++) { c += distPdf(k, P, i); if (c >= q - 1e-12) return i; }
-    return top;
+    if (!(q > 0)) return 0;
+    if (k === 'binom' && P.p === 0) return 0;
+    if (k === 'binom' && P.p === 1) return P.n;
+    if (k === 'binom' && P.p === 0.5 && q === 0.5 && P.n % 2 === 1) return (P.n - 1) / 2; // (P(X ≤ (n − 1)/2) = ½ exactly)
+    const binom = k === 'binom', top = binom ? P.n : Infinity;
+    const mode = binom ? Math.min(P.n, Math.floor((P.n + 1) * P.p)) : Math.floor(P.lam);
+    const up = (i) => (binom ? (P.n - i) / (i + 1) * (P.p / (1 - P.p)) : P.lam / (i + 1)); // w(i + 1) / w(i)
+    // the weights w(i) / w(mode), from the mode down to 0 and up to the top, until they are 0 as numbers
+    const left = [], right = [];
+    for (let i = mode, w = 1; i >= 0 && w > 0; i--) { left.push(w); if (i > 0) w /= up(i - 1); }
+    for (let i = mode + 1, w = up(mode); i <= top && w > 0; i++) { right.push(w); w *= up(i); }
+    const lo = mode - left.length + 1; // (the smallest i with a weight)
+    const ws = left.slice().reverse().concat(right); // w(lo), w(lo + 1) … in order
+    const sum = (a) => { let t = 0, c = 0; for (const x of a) { const y = t + x; c += Math.abs(t) >= Math.abs(x) ? (t - y) + x : (x - y) + t; t = y; } return t + c; };
+    const W = sum(ws.slice().sort((a, b) => a - b));
+    let at = -1, tie = false;
+    if (q <= 0.5) {
+      // P(X ≤ k) ≥ q: the left part, summed from the small end
+      let t = 0, c = 0, prev = -Infinity;
+      const need = q * W, tol = 1e-12 * W;
+      for (let j = 0; j < ws.length; j++) {
+        const x = ws[j], y = t + x; c += Math.abs(t) >= Math.abs(x) ? (t - y) + x : (x - y) + t; t = y;
+        const L = t + c;
+        if (L >= need) { at = lo + j; tie = Math.abs(L - need) <= tol || Math.abs(prev - need) <= tol; break; }
+        prev = L;
+      }
+    } else {
+      // P(X > k) ≤ 1 − q: the right part, summed from its small end (the far right) towards the mode
+      const r = 1 - q, n = ws.length, tail = new Array(n + 1).fill(0);
+      let t = 0, c = 0;
+      for (let j = n - 1; j >= 0; j--) { const x = ws[j], y = t + x; c += Math.abs(t) >= Math.abs(x) ? (t - y) + x : (x - y) + t; t = y; tail[j] = t + c; }
+      const tol = 1e-12 * W;
+      for (let j = 0; j < n; j++) if (tail[j + 1] <= r * W) { at = lo + j; tie = Math.abs(tail[j + 1] - r * W) <= tol || Math.abs(tail[j] - r * W) <= tol; break; }
+      if (at < 0) at = lo + n - 1;
+    }
+    if (at < 0) at = binom ? P.n : lo + ws.length - 1;
+    // a tie: P(X ≤ at) and q worked out exactly (binomial, p and q short decimals, n × the digits of p ≤ 40,000), as P(X ≤ at − 1) too
+    if (tie && binom) { if (binomExactAtLeast(P.n, P.p, q, at - 1) === true) at--; else if (binomExactAtLeast(P.n, P.p, q, at) === false) at++; }
+    return at;
+  }
+  // ((2.1.0, B-10 R4-02) P(X ≤ k) ≥ q for the binomial, exactly with whole numbers: true, false, or null (p or q not a short decimal, or
+  // too many digits to work out quickly)
+  function binomExactAtLeast(n, p, q, k) {
+    if (k < 0) return false;
+    if (k >= n) return true;
+    // (a number as its shortest decimal, 0.1875 or 3.0517578125e-5: a / 10^d)
+    const dec = (v) => {
+      const m = /^(\d*)\.?(\d*)(?:e([+-]?\d+))?$/.exec(String(v));
+      if (!m) return null;
+      const d = m[2].length - Number(m[3] || 0), digits = (m[1] + m[2]).replace(/^0+(?=\d)/, '') || '0';
+      return d >= 0 ? { a: BigInt(digits), d } : { a: BigInt(digits) * 10n ** BigInt(-d), d: 0 };
+    };
+    const P1 = dec(p), Q1 = dec(q);
+    if (!P1 || !Q1 || n * Math.max(1, P1.d) > 40000 || Q1.d > 40) return null;
+    const D = 10n ** BigInt(P1.d), a = P1.a, b = D - a, N = BigInt(n), K = BigInt(k), QD = 10n ** BigInt(Q1.d);
+    // the terms C(n, i) aⁱ bⁿ⁻ⁱ one after the other, exact: T_{i+1} = T_i (n − i) a / ((i + 1) b), T_{i−1} = T_i i b / ((n − i + 1) a)
+    if (2 * k <= n) {
+      // Σ_{i ≤ k} against q Dⁿ
+      let T = b ** N, S = 0n;
+      for (let i = 0n; i <= K; i++) { S += T; T = T * (N - i) * a / ((i + 1n) * b); }
+      return S * QD >= Q1.a * D ** N;
+    }
+    // Σ_{i > k} against (1 − q) Dⁿ (fewer terms)
+    let T = a ** N, S = 0n;
+    for (let i = N; i > K; i--) { S += T; T = T * i * b / ((N - i + 1n) * a); }
+    return S * QD <= (QD - Q1.a) * D ** N;
   }
   // a chart drawn on a canvas in the panels: the theme's colours, the size of the box, the device's pixels
   function chartCanvas(box, h, label) {
@@ -27443,7 +27549,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (u = x − m: Σ b_j (x − m)^j = Σ_k x^k Σ_{j ≥ k} b_j C(j, k) (−m)^(j−k))
     const c = new Array(N).fill(0), C = (j, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (j - k + i) / i; return r; };
     for (let j = 0; j < N; j++) for (let k = 0; k <= j; k++) c[k] += b[j] * C(j, k) * Math.pow(-m, j - k);
-    return c.every(isFinite) ? c : null;
+    if (!c.every(isFinite) || !b.every(isFinite)) return null;
+    c.b = b; c.m = m; // ((2.1.0, B-10 R4-07) the coefficients in u = x − m, for the values)
+    return c;
   }
   // the short names of the curves (the buttons above the results); the curves that are QCalc Pro (PRO_GATES.stats_fit)
   const STAT_CURVE_SHORT = () => ({ linear: tr('Line', '直線'), quad: tr('Degree 2', '2 次'), cubic: tr('Degree 3', '3 次'), quartic: tr('Degree 4', '4 次'), exp: tr('Exponential', '指数'), power: tr('Power', '累乗'), log: tr('Log', '対数') });
@@ -27548,6 +27656,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         box.append(node);
         return node;
       };
+      // ((2.1.0, feature/stats-two-values, B-10 R4-01, I-03) a row of two values (the quartiles, the smallest and the largest, the variances,
+      // QUARTILE.INC, the means of x and y): each value a button of its own with its own expression; tapped, that value alone goes into the
+      // field, the history or the clipboard, and "Copy both values" copies the two. Until then the row was one button with the first value's
+      // expression and both values as its answer: kept in the history, min([2, 4, 6, 8]) = 2 / 8, and #n of it was (2 / 8) + 1 = 1.25.
+      // a, b: [label, shown, expr]
+      const row2 = (box, name, small, a, b) => {
+        const both = a[1] + ' / ' + b[1];
+        const part = (p) => {
+          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both); else valueSheet(name, p[1]); });
+          btn.append(el('small', { text: p[0] }), el('span', { text: p[1] }));
+          return btn;
+        };
+        const node = el('div', { class: 'geo-row stat-row2' }, el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''),
+          el('span', { class: 'geo-val stat-v2s' }, part(a), el('span', { class: 'stat-v2-sep', 'aria-hidden': 'true', text: '/' }), part(b)));
+        box.append(node);
+        return node;
+      };
       const inputAt = (r, c) => table.querySelectorAll('input')[r * D.cols + c];
       const fail = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; moreOut.textContent = ''; more.hidden = true; D.fit = null; };
       const list = (vs) => '[' + vs.map(exprNum).join(', ') + ']';
@@ -27573,8 +27698,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // the digits (recommended): the mean, the median, the quartiles and the standard deviations with 2 decimals
         // more than the data (the zeros kept, so that they line up), the smallest, the largest and the sum as the
         // data, r and R² with 4 decimals
-        const A = (v, d) => fmtDigits('stats', v, { m: 'dec', n: (d === undefined ? dx : d) + 2, zeros: true });
-        const Bd = (v, d) => fmtDigits('stats', v, { m: 'dec', n: d === undefined ? dx : d, zeros: true });
+        // ((2.1.0, fix/stats-numbers, B-10 R4-03) with the recommended digits, a value that is not 0 is never shown as 0: with its
+        // significant digits and × 10^ (as statNum), not rounded away silently; digits chosen in ⋯ as they are)
+        const chosenD = !!digitsRule('stats', { m: 'dec', n: 2 }).chosen;
+        const nz = (v, t) => (!chosenD && isFinite(v) && v !== 0 && !/[1-9]/.test(t) ? statNum(v) : t);
+        const A = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: (d === undefined ? dx : d) + 2, zeros: true }));
+        const Bd = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: d === undefined ? dx : d, zeros: true }));
         const R4 = (v) => fmtDigits('stats', v, { m: 'dec', n: 4, zeros: true });
         if (D.cols === 1) {
           const s = statOne(xs), L = list(xs), dash = '—';
@@ -27586,12 +27715,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!s.modes.length) mo.querySelector('.geo-val').classList.add('geo-val-text'); // (words, not a number)
           row(outs, tr('Standard deviation (sample)', '標準偏差（標本）'), tr('s, divided by n − 1', 's、n − 1 で割る'), s.n > 1 ? A(Math.sqrt(s.vs)) : dash, s.n > 1 ? 'stdev(' + L + ')' : '');
           row(outs, tr('Standard deviation (population)', '標準偏差（母集団）'), tr('σ, divided by n', 'σ、n で割る'), A(Math.sqrt(s.vp)), 'stdevp(' + L + ')');
-          row(outs, tr('Quartiles', '四分位数'), 'Q1 / Q3', s.n > 1 ? A(s.q1) + ' / ' + A(s.q3) : dash, s.n > 1 ? 'median(' + list(s.lower) + ')' : '');
-          row(moreOut, tr('Smallest / largest', '最小値 / 最大値'), '', Bd(s.min) + ' / ' + Bd(s.max), 'min(' + L + ')');
+          if (s.n > 1) row2(outs, tr('Quartiles', '四分位数'), '', ['Q1', A(s.q1), 'median(' + list(s.lower) + ')'], ['Q3', A(s.q3), 'median(' + list(s.upper) + ')']);
+          else row(outs, tr('Quartiles', '四分位数'), 'Q1 / Q3', dash, '');
+          row2(moreOut, tr('Smallest / largest', '最小値 / 最大値'), '', ['min', Bd(s.min), 'min(' + L + ')'], ['max', Bd(s.max), 'max(' + L + ')']);
           row(moreOut, tr('Range', '範囲'), tr('largest − smallest', '最大 − 最小'), Bd(s.max - s.min), 'max(' + L + ') − min(' + L + ')');
           if (s.n > 1) row(moreOut, tr('Interquartile range', '四分位範囲'), 'Q3 − Q1', A(s.q3 - s.q1), 'median(' + list(s.upper) + ') − median(' + list(s.lower) + ')');
-          if (s.n > 1) row(moreOut, tr('Variance (sample / population)', '分散（標本 / 母集団）'), 's² / σ²', A(s.vs) + ' / ' + A(s.vp), 'var(' + L + ')');
-          row(moreOut, tr('Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', A(s.inc1) + ' / ' + A(s.inc3), 'quartile(' + L + ', 1)');
+          if (s.n > 1) row2(moreOut, tr('Variance (sample / population)', '分散（標本 / 母集団）'), '', ['s²', A(s.vs), 'var(' + L + ')'], ['σ²', A(s.vp), 'stdevp(' + L + ')^2']);
+          row2(moreOut, tr('Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', ['Q1', A(s.inc1), 'quartile(' + L + ', 1)'], ['Q3', A(s.inc3), 'quartile(' + L + ', 3)']);
           drawChart(xs, s, dx);
           hint.textContent = tr('The sample standard deviation divides by n − 1 (for a part of all the data), the population one by n (for all of it). The quartiles are the medians of the lower and the upper half (without the median when n is odd), as in school books.',
             '標本の標準偏差は n − 1 で割ります（全体の一部のデータから全体を推し量るとき）。母集団の標準偏差は n で割ります（データが全体のとき）。四分位数は、下半分と上半分のそれぞれの中央値です（n が奇数のときは中央値を除く。教科書の方法）。');
@@ -27618,8 +27748,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         D.fit = { xs, ys, expr: sel[3], name: sel[1] };
         const L = lin[6], logFit = /^(exp|power|log)$/.test(sel[0]);
         row(outs, sel === lin ? tr('Regression line', '回帰直線') : trf('Regression curve ({0})', '回帰曲線（{0}）', sel[1]), logFit ? tr('least squares on the logarithms', '対数をとって最小二乗法') : tr('least squares', '最小二乗法'), sel[2], sel[3], true);
-        if (sel === lin) row(outs, tr('Correlation coefficient', '相関係数'), 'r', isFinite(L.r) ? R4(L.r) : '—', isFinite(L.r) ? exprNum(L.r) : '');
-        row(outs, tr('Coefficient of determination', '決定係数'), 'R²', isFinite(sel[5]) ? R4(sel[5]) : '—', isFinite(sel[5]) ? exprNum(sel[5]) : '');
+        // ((2.1.0, B-10 R4-05) every y the same: the horizontal line, r and R² undefined, said so (they were 0)
+        const flat = L.flat ? tr('Undefined: every y is the same', '定義できません（y がすべて同じ）') : '';
+        if (sel === lin) row(outs, tr('Correlation coefficient', '相関係数'), flat || 'r', isFinite(L.r) ? R4(L.r) : '—', isFinite(L.r) ? exprNum(L.r) : '');
+        row(outs, tr('Coefficient of determination', '決定係数'), flat || 'R²', isFinite(sel[5]) ? R4(sel[5]) : '—', isFinite(sel[5]) ? exprNum(sel[5]) : '');
         const pxv = statVal(D.px);
         if (String(D.px).trim() && !isFinite(pxv)) pxIn.setAttribute('aria-invalid', 'true');
         if (isFinite(pxv)) row(outs, trf('Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNum(pxv)), 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + exprNum(pxv) + ')'));
@@ -27639,8 +27771,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const at = isFinite(pxv) ? '  ' + trf('(x = {0}: {1})', '（x = {0} で {1}）', statNum(pxv), A(m[4](pxv), dy)) : '';
           row(moreOut, m[1], 'R² = ' + (isFinite(m[5]) ? R4(m[5]) : '—') + at, m[2], m[3]);
         }
-        const xm = xs.reduce((a, b) => a + b, 0) / xs.length, ym = ys.reduce((a, b) => a + b, 0) / ys.length;
-        row(moreOut, tr('Means of x and y', 'x と y の平均'), 'x̄ / ȳ', A(xm, dx) + ' / ' + A(ym, dy), 'mean(' + list(xs) + ')');
+        const xm = statSum(xs) / xs.length, ym = statSum(ys) / ys.length; // (B-10 R4-08)
+        row2(moreOut, tr('Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ys) + ')']);
         hint.textContent = tr('The line is found by least squares; r near ±1 means the points lie close to it. Other curves are under "More"; their R² is worked out on the y values themselves. Choosing another curve above, with its prediction and graph, is a QCalc Pro feature.',
           '回帰直線は最小二乗法で求めます。r が ±1 に近いほど、点は直線の近くに並びます。ほかの曲線は「詳しく」の中にあります（決定係数は元の y の値で計算）。上でほかの曲線を選び、その予測とグラフを出すのは QCalc Pro の機能です。');
         if (!locked) hint.textContent = tr('The line is found by least squares; r near ±1 means the points lie close to it. Choose another curve above: its R² is worked out on the y values themselves. "More" compares all the curves.',
@@ -27801,8 +27933,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         let qx = null;
         if (q !== null && q > 0 && q < 1) {
           const ie = distExpr(k, P, 'inv', q);
-          if (ie) rows.push([trf('x with P(X ≤ x) = {0}', 'P(X ≤ x) = {0} の x', sh(q)), tr('quantile', '分位点'), ie, false, 'q']);
-          else { qx = distDiscreteQuantile(k, P, q); rows.push([trf('Smallest k with P(X ≤ k) ≥ {0}', 'P(X ≤ k) ≥ {0} となる最小の k', sh(q)), tr('quantile', '分位点'), String(qx), false, 'k']); }
+          // ((2.1.0, B-10 R4-02) q with its own digits: 0.999999999999 was shown "1")
+          const shq = (v) => statNum(v, 15);
+          if (ie) rows.push([trf('x with P(X ≤ x) = {0}', 'P(X ≤ x) = {0} の x', shq(q)), tr('quantile', '分位点'), ie, false, 'q']);
+          else { qx = distDiscreteQuantile(k, P, q); rows.push([trf('Smallest k with P(X ≤ k) ≥ {0}', 'P(X ≤ k) ≥ {0} となる最小の k', shq(q)), tr('quantile', '分位点'), String(qx), false, 'k']); }
         }
         const [mean, vr] = distMoments(k, P);
         // the numbers from the engine, one after the other (a newer change wins)
@@ -30180,14 +30314,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const k = await sheet(title + '  ' + clip(String(value || ''), 60), [['copy', tr('Copy the result', '結果をコピー'), 'accent']]);
     if (k === 'copy') { copyText(ungroupText(value)); reviewMoment('tool'); }
   }
-  async function resultSheet(title, expr, result, copy, max, plain, note) {
+  // (both: ((2.1.0, feature/stats-two-values, I-03) a value of a row of two, with the text of both for "Copy both values")
+  async function resultSheet(title, expr, result, copy, max, plain, note, both) {
     const shown = String(result || '');
     if (copy === undefined) copy = shown.replace(/^[=≈]\s*/, '');
     const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60), [['use', tr('Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
-      ['keep', tr('Keep it in the history', '履歴に残す')], ['copy', tr('Copy the result', '結果をコピー')]]);
+      ['keep', tr('Keep it in the history', '履歴に残す')], ['copy', tr('Copy the result', '結果をコピー')]].concat(both ? [['both', tr('Copy both values', '両方の値をコピー')]] : []));
     if (k === 'use') useExample(expr);
     else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note); reviewMoment('tool'); }
     else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
+    else if (k === 'both') { copyText(ungroupText(both)); reviewMoment('tool'); }
   }
   // a text as shown (the number format) → the engine's form, as the history keeps its results: the digit
   // groups as thin spaces (shown again in the number format), the decimal sign ".", ";" between arguments ","
