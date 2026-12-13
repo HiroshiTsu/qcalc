@@ -3636,7 +3636,7 @@
   });
   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
   async function casSame(a, b, opts) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: Object.assign({}, opts, { approx: 'always', precision: 30 }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -3654,8 +3654,10 @@
   // eigenvectors, and whether the solutions are all of them (x² = 4 answered {2} is not found out; R-9)
   const CK_PTS = ['0.37', '1.23', '2.71', '−0.83', '0.59'], CK_CONST = ['0.7', '−1.3', '1.9', '−0.4', '2.3', '−2.1'];
   // the engine's value of expr as a decimal (30 digits, a real or a complex number, as text), or null
+  // ((2.1.0, fix/approx-setting) the checks ask the engine for its approximate mode, approx: 'approx' (the engine knows 'exact',
+  // 'approx' and 'dual'; the 'always' sent until then was taken as automatic: exact forms worked out too, then the decimal taken)
   async function casNum(expr, opts) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'always', precision: 60, notation: 'auto', base: 10, grouping: false, fraction: 'decimal', complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 60, notation: 'auto', base: 10, grouping: false, fraction: 'decimal', complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
     if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
     const v = String(r.result).split(/ [=≈] /).pop().trim();
     return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
@@ -3663,7 +3665,7 @@
   // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
   // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
   async function casClose(a, b, loose, size) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: Object.assign(engineOpts(), { approx: 'always', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -3738,7 +3740,7 @@
       if (!ls || n < 1 || ls.length !== n) return 'unknown';
       let all = true;
       for (const l of ls) {
-        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: Object.assign(engineOpts(), { approx: 'always', precision: 30, complex: 'rect' }), timeout: 8000, store: false, preview: false });
+        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 30, complex: 'rect' }), timeout: 8000, store: false, preview: false });
         const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
         if (/^(false|0)$/.test(t)) return 'contradicted';
         if (!/^(true|1)$/.test(t)) all = false;
@@ -3759,7 +3761,7 @@
   }
   // the engine's true or false for a condition of numbers (60 digits), or null
   async function casBoolNum(expr) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'always', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -3869,7 +3871,7 @@
       // Giac; Giac's is used when the engine's was only a numerical approximation)
       if (same === true && !rLib.approx) return { keep: true };
       if (same === false) {
-        const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'always', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+        const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
         const v = num && num.ok && num.result && !casUnsolved(num, expr) ? num.result.split(/ [=≈] /).pop() : null;
         const gOk = v ? await casSame(back.expr, v, opts) : null, lOk = v ? await casSame(rLib.result.split(/ [=≈] /).pop(), v, opts) : null;
         if (gOk !== true) return lOk === true ? { keep: true } : { fail: 'differ' };
@@ -3879,7 +3881,7 @@
       // ((feature/cas-rules) not for a form of the rules: the engine's numerical integral is what took its whole time limit; a rule's
       // answer is checked against Giac's numerical integral below)
       // (a definite integral the engine could not work out exactly: its numerical value, when it has one, checks Giac's)
-      const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'always', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+      const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
       const same = num && num.ok && num.result && !casUnsolved(num, expr) ? await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) : null;
       if (same === false) return { fail: 'differ' };
       if (same === true) chk = 'verified';
@@ -3900,12 +3902,14 @@
       }
     }
     // (an answer with letters (e^(−t), 1/(s² + 1)) exact: "Automatic" would show e as 0.3678…^t)
+    // ((2.1.0, fix/approx-setting) the setting "Always approximate" is 'approx': it was compared with 'always', a value it never has, and
+    // Giac's answers came with their exact forms also with that setting (π/(2√2) ≈ 1.11…, the engine's own: 1.11… only))
     const symbolic = back.letters.some((v) => !/^[ei]$/.test(v));
-    const r = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'always' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+    const r = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
     if (!r || !r.ok || r.timeout || !r.result) return { fail: r && r.timeout ? 'timeout' : 'error' };
     // (the exact form Giac found, beside the decimal, when the engine shows only the decimal with the settings of now (π/2 is "≈ 1.57…"
     // with "Automatic"): the engine's exact form of it, as the engine writes "π/(2√2) ≈ 1.11…")
-    if (r.approx && !/ ≈ /.test(r.result) && opts.approx !== 'always' && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
+    if (r.approx && !/ ≈ /.test(r.result) && opts.approx !== 'approx' && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
       const ex = await Bridge.send('calc', { expr: back.expr, opts: Object.assign({}, opts, { approx: 'exact' }), timeout: Math.min(limitMs, 5000), store: false, preview: true });
       const exact = ex && ex.ok && ex.result ? ex.result.split(' = ')[0] : ''; // (the first form: "π/2", not "π/2 = 0.5π")
       if (exact && !ex.approx && !ex.timeout && exact !== r.result && !(ex.messages || []).some((m) => m.type === 'error')) r.result = exact + ' ≈ ' + r.result.replace(/^≈\s*/, '');
