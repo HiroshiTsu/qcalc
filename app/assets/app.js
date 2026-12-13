@@ -24810,7 +24810,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
   // tool on its distributions, on one column (histogram) and on two (the curves))
-  const statsWith = (o) => { const s = store.get('qalc.stats', null) || {}; store.set('qalc.stats', Object.assign(s, o)); openStatsTool(); };
+  // ((2.1.0, feature/stats-input-guard) the table there before kept as the table of before ("↶ Previous table" in the statistics)
+  const statsWith = (o) => {
+    const s = store.get('qalc.stats', null) || {}, was = { cols: s.cols, rows: s.rows };
+    if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
+    store.set('qalc.stats', Object.assign(s, o));
+    openStatsTool();
+  };
   // (1.16.0, 11-24: first the tools of stocks and investing, and the notes with "#3" and tables: Try it opens "Stock profit
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
@@ -26284,6 +26290,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // gives exactly. The quartiles are those of the school books (the medians of the lower and the
   // upper half, without the median when n is odd); the spreadsheets' QUARTILE.INC is under "More".
   const STAT_MAX = 2000;
+  // ((2.1.0, feature/stats-input-guard) a table as qalc.stats keeps it: 1 or 2 columns, rows of texts
+  const statTableOk = (t) => !!t && typeof t === 'object' && (t.cols === 1 || t.cols === 2) && Array.isArray(t.rows) && t.rows.length > 0
+    && t.rows.every((r) => Array.isArray(r) && r.every((c) => typeof c === 'string'));
   const STAT_EX = () => [
     [tr('Test scores (1 column)', 'テストの点（1 列）'), 1, [62, 75, 81, 58, 90, 73, 68, 85, 77, 70].map((v) => [String(v)])],
     [tr('Height and weight (2 columns)', '身長と体重（2 列）'), 2, [[155, 50], [160, 54], [165, 59], [170, 62], [175, 68], [180, 72]].map((r) => r.map(String))],
@@ -27736,10 +27745,75 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (1.16.0) the part shown (data or distributions), the curve chosen for two columns, the chart of one column and
         // the width of its bins ('' automatic), the distribution with its parameters, range and probability
         mode: saved.mode === 'dist' ? 'dist' : 'data', model: typeof saved.model === 'string' ? saved.model : 'linear', chart: saved.chart === 'box' ? 'box' : 'hist',
-        bw: typeof saved.bw === 'string' ? saved.bw : '', dist: Object.assign({ k: 'norm', P: {}, at: {} }, saved.dist && typeof saved.dist === 'object' ? saved.dist : {}) };
-      const save = () => store.set('qalc.stats', { cols: D.cols, rows: D.rows, px: D.px, mode: D.mode, model: D.model, chart: D.chart, bw: D.bw, dist: D.dist });
+        bw: typeof saved.bw === 'string' ? saved.bw : '', dist: Object.assign({ k: 'norm', P: {}, at: {} }, saved.dist && typeof saved.dist === 'object' ? saved.dist : {}),
+        // ((2.1.0, feature/stats-input-guard, B-10 I-01, I-02, R4-09) prev: the table before the last one put in whole (a file, a paste
+        // from the first box, Clear, an example taken, values sent from the history), kept with it (qalc.stats); trying: an example
+        // shown in place of your table, which stays saved as it was ({ i, label, mine })
+        prev: statTableOk(saved.prev) ? { cols: saved.prev.cols, rows: saved.prev.rows.slice(0, STAT_MAX) } : null, trying: null };
+      const save = () => {
+        const t = D.trying ? D.trying.mine : D; // (an example tried is not saved: your table, its columns, x to predict and curve stay)
+        store.set('qalc.stats', { cols: t.cols, rows: t.rows, px: t.px, mode: D.mode, model: t.model, chart: t.chart, bw: t.bw, dist: D.dist, prev: D.prev || undefined });
+      };
+      const snap = () => ({ cols: D.cols, rows: D.rows.map((r) => r.slice()) });
+      // the table put in whole: the table of before kept first, and held in the storage (else nothing changes, said); Undo for a while,
+      // and "↶ Previous table" (prevBtn) as long as there is one
+      const replaceTable = (cols, rows, said) => {
+        const before = snap(), prevWas = D.prev;
+        D.prev = before; D.cols = cols; D.rows = rows;
+        if (!quietly(() => { save(); return storeHeld('qalc.stats'); })) {
+          D.prev = prevWas; D.cols = before.cols; D.rows = before.rows;
+          quietly(save);
+          setCols(D.cols);
+          messageSheet(tr('Nothing was changed: the table could not be saved (the storage of QCalc is full)', '何も変えていません：表を保存できませんでした（QCalc の保存場所がいっぱいです）'), true);
+          return false;
+        }
+        setCols(cols);
+        toast(said, 6000, [tr('Undo', '元に戻す'), () => backToPrev()]);
+        return true;
+      };
+      const backToPrev = () => {
+        if (D.trying) leaveExample();
+        if (!D.prev) return;
+        const p = D.prev;
+        D.prev = snap(); D.cols = p.cols; D.rows = p.rows.map((r) => r.slice());
+        save(); setCols(D.cols);
+      };
+      // ((I-01) an example: shown in place of your table, which stays as it was until "Use this example" (then it is the table of before)
+      const tryBar = el('div', { class: 'stat-try', role: 'status', hidden: '' });
+      const showTrying = () => {
+        tryBar.textContent = '';
+        tryBar.hidden = !D.trying;
+        if (!D.trying) return;
+        tryBar.append(el('div', { class: 'stat-try-t', text: trf('Trying the example “{0}”: your table is kept', '例「{0}」を試しています（自分の表はそのままです）', D.trying.label) }),
+          el('div', { class: 'stat-try-b' },
+            tapButton({ class: 'btn stat-try-back', text: tr('Back to your table', '自分の表に戻る') }, () => leaveExample()),
+            tapButton({ class: 'btn stat-try-use', text: tr('Use this example', 'この例から始める') }, () => useExample())));
+      };
+      const tryExample = (i) => {
+        const [label, cols, rows] = STAT_EX()[i];
+        if (!D.trying) D.trying = { mine: { cols: D.cols, rows: D.rows, px: D.px, model: D.model, chart: D.chart, bw: D.bw } };
+        D.trying.i = i; D.trying.label = label;
+        D.cols = cols; D.rows = rows.map((r) => r.slice());
+        setCols(cols); showTrying();
+      };
+      const leaveExample = () => {
+        if (!D.trying) return;
+        const m = D.trying.mine;
+        D.trying = null;
+        Object.assign(D, m);
+        pxIn.value = D.px;
+        setCols(D.cols); showTrying();
+      };
+      const useExample = () => {
+        if (!D.trying) return;
+        const m = D.trying.mine, ex = snap();
+        D.trying = null;
+        D.cols = m.cols; D.rows = m.rows;
+        showTrying();
+        replaceTable(ex.cols, ex.rows, tr('The example is now your table', '例を自分の表にしました'));
+      };
       const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('Examples: ', '例：') }),
-        ...STAT_EX().map(([label, cols, rows]) => tapButton({ class: 'area-chip', text: label }, () => { D.cols = cols; D.rows = rows.map((r) => r.slice()); save(); setCols(cols); })));
+        ...STAT_EX().map(([label], i) => tapButton({ class: 'area-chip', text: label }, () => tryExample(i))));
       const b1 = tapButton({ text: tr('1 column', '1 列') }, () => setCols(1)), b2 = tapButton({ text: tr('2 columns (x and y)', '2 列（x と y）') }, () => setCols(2));
       const seg = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('Columns', '列の数') }, b1, b2);
       const table = el('div', { class: 'sec-table stat-table', role: 'table' });
@@ -27754,7 +27828,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const graph = tapButton({ class: 'btn geo-graph', text: tr('📈 Show in a graph', '📈 グラフで見る') }, () => showGraph());
       const hint = el('div', { class: 'form-hint stat-hint' });
       // (1.16.0) a column read from a CSV file (free), the table saved as a CSV file (QCalc Pro, as the other tables)
-      const csvRead = tapButton({ class: 'btn', text: tr('Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => takeCsv(text, name); clearHistImport(); openImportFile(); });
+      const csvRead = tapButton({ class: 'btn', text: tr('Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => { leaveExample(); return takeCsv(text, name); }; clearHistImport(); openImportFile(); });
       const csvSave = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => {
         const rows = D.rows.filter((r) => String(r[0] || '').trim() || String(r[1] || '').trim()).map((r) => r.slice(0, D.cols).map((c) => String(c || '').trim()));
         saveTableCsv({ title: tr('Statistics', '統計'), name: 'statistics', head: D.cols === 2 ? ['x', 'y'] : [tr('Values', '値')], rows });
@@ -27782,21 +27856,28 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
           placeholder: D.cols === 1 ? tr('value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('Value, row {0}', '{0} 行目の値', r + 1) : trf('{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1) });
         inp.addEventListener('input', () => { while (D.rows[r].length <= c) D.rows[r].push(''); D.rows[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
-        inp.addEventListener('paste', (e) => {
+        inp.addEventListener('paste', async (e) => {
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!/[\t\n;]/.test(t.trim()) && !(!commaMode && /,/.test(t.trim()))) return;
           e.preventDefault();
-          const lines = t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
-          if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift(); // (a row of headings)
-          const cells = pastedDecimals(lines.map((l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/)).map((s) => s.trim())));
+          const lines = t.replace(/\r/g, '').split('\n').map((l, i) => ({ l, at: i + 1 })).filter((x) => x.l.trim() !== '');
+          const cells = pastedDecimals(lines.map((x) => (/\t/.test(x.l) ? x.l.split('\t') : /;/.test(x.l) ? x.l.split(';') : !commaMode && /,/.test(x.l) ? x.l.split(',') : x.l.trim().split(/\s+/)).map((s) => s.trim())));
           const wide = Math.max(...cells.map((x) => x.length));
-          if (r === 0 && c === 0) { D.rows = []; D.cols = wide >= 2 ? 2 : 1; }
-          cells.slice(0, STAT_MAX - r).forEach((vals, i) => {
-            while (D.rows.length <= r + i) D.rows.push(['', '']);
-            vals.slice(0, 2 - c).forEach((v, j) => { D.rows[r + i][c + j] = v; });
-          });
+          // ((2.1.0, feature/stats-input-guard, B-10 R4-09, I-02) from the first box: the table in place of yours (the table of before
+          // kept); else from this row and column on. The rows that would not all go in (2,000 at most), a row left out (empty or not a
+          // number) or a first row taken as headings: shown and confirmed first (readSheet); else pasted at once, with Undo
+          const whole = r === 0 && c === 0, cols = whole ? (wide >= 2 ? 2 : 1) : D.cols, n = Math.min(wide, cols - c), room = STAT_MAX - r;
+          const fixed = n === 2 ? [0, 1] : [0], isNum = (x) => isFinite(statVal(x));
+          const headGuess = cells.length > 1 && fixed.some((k) => cells[0][k] && !isNum(cells[0][k]));
+          const body = headGuess ? cells.slice(1) : cells;
+          const clean = !headGuess && body.length <= room && body.every((v) => fixed.every((k) => isNum(v[k] || '')));
           if (wide > 2) toast(tr('Only the first two columns are used', '最初の 2 列だけを使います'), 3000);
-          save(); setCols(D.cols);
+          const vals = clean ? body.map((v) => fixed.map((k) => v[k])) : await readSheet({ title: tr('Paste into the table', '表に貼り付ける'), verb: 'paste', rows: cells, place: lines.map((x) => x.at), cols: n, room, fixed });
+          if (!vals || !vals.length) return;
+          const rowsNew = whole ? [] : D.rows.map((x) => x.slice());
+          vals.forEach((v, i) => { while (rowsNew.length <= r + i) rowsNew.push(['', '']); v.slice(0, n).forEach((x, j) => { rowsNew[r + i][c + j] = x; }); });
+          if (D.trying) { D.cols = cols; D.rows = rowsNew; setCols(cols); return; } // (into the example tried: not saved)
+          replaceTable(cols, rowsNew, trf('Pasted {0} rows', '{0} 行を貼り付けました', vals.length));
         });
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur(); } });
         return inp;
@@ -27808,9 +27889,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (D.cols === 2) table.append(el('div', { class: 'sec-h', role: 'columnheader', text: 'x' }), el('div', { class: 'sec-h', role: 'columnheader', text: 'y' }));
         else table.append(el('div', { class: 'sec-h', role: 'columnheader', text: tr('Values', '値') }));
         D.rows.forEach((row, r) => { for (let c = 0; c < D.cols; c++) table.append(cell(r, c)); });
-        tools.append(btn(tr('+ Row', '+ 行'), tr('Add a row', '行を追加'), () => { if (D.rows.length < STAT_MAX) D.rows.push(['', '']); }),
+        tools.append(...[btn(tr('+ Row', '+ 行'), tr('Add a row', '行を追加'), () => { if (D.rows.length < STAT_MAX) D.rows.push(['', '']); }),
           btn(tr('− Row', '− 行'), tr('Delete the last row', '最後の行を削除'), () => { if (D.rows.length > 1) D.rows.pop(); }),
-          btn(tr('Clear', 'すべて消す'), tr('Clear the table', '表をすべて消す'), () => { D.rows = [['', ''], ['', ''], ['', '']]; }));
+          D.trying ? btn(tr('Clear', 'すべて消す'), tr('Clear the table', '表をすべて消す'), () => { D.rows = [['', ''], ['', ''], ['', '']]; })
+            // ((2.1.0, B-10 I-02) Clear keeps the table of before (Undo, "↶ Previous table")
+            : tapButton({ class: 'btn sec-btn', text: tr('Clear', 'すべて消す'), 'aria-label': tr('Clear the table', '表をすべて消す') }, () => replaceTable(D.cols, [['', ''], ['', ''], ['', '']], tr('Table cleared', '表を消しました'))),
+          D.prev && !D.trying ? tapButton({ class: 'btn sec-btn stat-prev', text: tr('↶ Previous table', '↶ 前の表'), 'aria-label': trf('Previous table ({0} rows)', '前の表（{0} 行）', D.prev.rows.length) }, () => backToPrev()) : null].filter(Boolean));
       };
       const setCols = (n) => {
         D.cols = n;
@@ -28027,12 +28111,79 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             + (out.length ? trf('Outliers (beyond 1.5 × IQR): {0} ({1})', '外れ値（1.5 × IQR より外）：{0} 個（{1}）', out.length, clip(out.map(Bd).join(', '), 80)) : tr('No outliers (none beyond 1.5 × IQR).', '外れ値はありません（1.5 × IQR より外の値なし）。'));
         }
       };
+      // ((2.1.0, feature/stats-input-guard, B-10 I-02, R4-09) what a file or a paste will put in the table, shown before anything changes:
+      // the column (or x and y) when there is a choice, whether the first row is headings (its cells shown; a heading of numbers such as
+      // 2024 can be marked), how many rows of all are read, those left out with their place (empty or not a number), the first only when
+      // the table has no room for all (2,000 rows), the first rows and the count, total and mean. "Read n rows" or Cancel (nothing changed).
+      // o: { title, verb: 'read' | 'paste', rows (cells), place (their rows in the file or the paste), cols (1 or 2), room, numeric (the
+      // columns to choose from) or fixed (the columns used) }. The rows to put in, or null. Until then a paste of 2,001 rows kept the first
+      // 2,000 without a word, and a file was read at once (the rows left out said after)
+      const readSheet = (o) => new Promise((resolve) => {
+        if (sheetResolve) closeSheet(null);
+        if (kept) releaseKept('clear');
+        const isNum = (c) => isFinite(statVal(c));
+        const rows = o.rows, cs0 = o.fixed || o.numeric;
+        const colName = (c) => (rows.length > 1 && rows[0][c] && !isNum(rows[0][c]) ? clip(rows[0][c], 24) + '  ' : '') + trf('(column {0})', '（{0} 列目）', c + 1)
+          + ' — ' + clip(rows.slice(1).map((r) => r[c] || '').filter(isNum).slice(0, 3).join(', '), 30);
+        const mkSel = (label, def) => {
+          const sel = el('select', { 'aria-label': label });
+          for (const c of o.numeric) sel.append(el('option', { value: String(c), text: colName(c) }));
+          sel.value = String(def);
+          return el('label', { class: 'stat-read-col' }, el('span', { text: label }), sel);
+        };
+        const pickers = o.fixed || o.numeric.length < (o.cols === 2 ? 3 : 2) ? [] : o.cols === 1 ? [mkSel(tr('Column', '列'), o.numeric[0])] : [mkSel('x', o.numeric[0]), mkSel('y', o.numeric[1])];
+        const chosen = () => (pickers.length ? pickers.map((l) => Number(l.querySelector('select').value)) : cs0.slice(0, o.cols));
+        const headBox = el('input', { type: 'checkbox' }), headText = el('span');
+        const headRow = el('label', { class: 'reset-row stat-read-head' }, headBox, headText);
+        const sum = el('div', { class: 'stat-read-sum', 'aria-live': 'polite' });
+        const go = el('button', { class: 'accent stat-read-go' });
+        let headTouched = false, use = [];
+        headBox.addEventListener('change', () => { headTouched = true; update(); });
+        const list = (xs) => xs.slice(0, 10).map(groupedInt).join(', ') + (xs.length > 10 ? ' …' : '');
+        const update = () => {
+          const cs = chosen();
+          const first = rows.length > 1 ? cs.map((c) => rows[0][c] || '') : [];
+          headRow.hidden = !first.length;
+          if (!headTouched) headBox.checked = first.some((c) => c && !isNum(c));
+          headText.textContent = trf('The first row is headings: {0}', '1 行目は見出し：{0}', clip(first.join(', '), 40));
+          const from = headBox.checked ? 1 : 0, got = [], out = [];
+          for (let i = from; i < rows.length; i++) {
+            const v = cs.map((c) => rows[i][c] || '');
+            if (v.every(isNum)) got.push(o.cols === 1 ? [v[0], ''] : [v[0], v[1]]); else out.push(o.place[i]);
+          }
+          use = got.slice(0, Math.max(0, o.room));
+          const lines = [trf('{0} of {1} rows', '{1} 行のうち {0} 行', groupedInt(use.length), groupedInt(rows.length - from))];
+          if (out.length) lines.push(trf('Left out (empty or not a number): row {0}', '空か数でないので除く行：{0} 行目', list(out)));
+          if (got.length > use.length) lines.push(trf('Only the first {0}: the table holds {1} rows at most', '最初の {0} 行だけです（表は {1} 行まで）', groupedInt(use.length), groupedInt(STAT_MAX)));
+          if (use.length) {
+            const xs = use.map((r) => statVal(r[0])), n = xs.length;
+            lines.push(trf('First rows: {0}', '最初の行：{0}', use.slice(0, 3).map((r) => (o.cols === 1 ? r[0] : '(' + r[0] + ', ' + r[1] + ')')).join('; ') + (n > 3 ? ' …' : '')));
+            if (o.cols === 1) lines.push(trf('Count {0} · total {1} · mean {2}', '個数 {0}・合計 {1}・平均 {2}', groupedInt(n), statNum(statSum(xs)), statNum(statSum(xs) / n)));
+            else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), statNum(statSum(xs) / n), statNum(statSum(ys) / n))); }
+          }
+          sum.textContent = lines.join('\n');
+          go.textContent = o.verb === 'paste' ? trf('Paste {0} rows', '{0} 行を貼り付ける', groupedInt(use.length)) : trf('Read {0} rows', '{0} 行を読み込む', groupedInt(use.length));
+          go.disabled = !use.length || (o.cols === 2 && cs[0] === cs[1]);
+        };
+        for (const l of pickers) l.querySelector('select').addEventListener('change', update);
+        go.addEventListener('click', () => { resolve(use); closeSheet(null); });
+        const sh = $('#sheet');
+        sh.textContent = '';
+        sh.append(el('div', { class: 'stitle stitle-long', text: o.title }), el('div', { class: 'stat-read' }, ...pickers, headRow, sum), go,
+          el('button', { text: tr('Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+        sheetResolve = () => resolve(null);
+        update();
+        $('#scrim').classList.add('show', 'over-panels');
+        sh.classList.add('open');
+        sh.inert = false;
+      });
       // (1.16.0) a CSV file read in: one column (or x and y) chosen when it has more; a row of headings is skipped,
       // and so are the cells that are not numbers
       const takeCsv = async (text, name) => {
         // ((2.1.0, fix/stats-csv, B-10 R4-04) the rows with their place in the file (for the rows left out); the first row is a heading only
         // when, in the columns chosen, it has a cell that is not a number: until then any cell (東京 of 東京,10) made it one, and the first
-        // values were lost (10 of 東京,10 / 大阪,20 / 京都,30: 2 rows, the mean 25)
+        // values were lost (10 of 東京,10 / 大阪,20 / 京都,30: 2 rows, the mean 25). ((2.1.0, feature/stats-input-guard, I-02) the columns,
+        // the first row and the rows read are shown and confirmed first (readSheet); the table of before is kept (replaceTable)
         const all = importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).map((r, i) => ({ r: r.map((c) => String(c).trim()), at: i + 1 })).filter((x) => x.r.some((c) => c));
         const rows = pastedDecimals(all.map((x) => x.r)), place = all.map((x) => x.at);
         const isNum = (c) => isFinite(statVal(c));
@@ -28042,38 +28193,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const numeric = [];
         for (let c = 0; c < ncol; c++) { const v = probe.map((r) => r[c] || '').filter((x) => x); if (v.length && v.filter(isNum).length >= v.length / 2) numeric.push(c); }
         if (!numeric.length) { messageSheet(tr('No column of numbers was found in this file', 'このファイルには数の列がありません')); return; }
-        const headAt = (c) => rows.length > 1 && !!rows[0][c] && !isNum(rows[0][c]);
-        const colName = (c) => (headAt(c) ? rows[0][c] + '  ' : '') + trf('(column {0})', '（{0} 列目）', c + 1);
-        const pick = async (title, skip) => {
-          const cs = numeric.filter((c) => c !== skip);
-          if (cs.length === 1) return cs[0];
-          const k = await sheet(title, cs.map((c) => ['c' + c, colName(c) + ' — ' + clip(probe.map((r) => r[c] || '').filter(isNum).slice(0, 3).join(', '), 40)]));
-          return k ? Number(k.slice(1)) : null;
-        };
-        let rowsNew, from = 0;
-        const out = [];
-        if (D.cols === 1) {
-          const c = await pick(tr('Which column?', 'どの列を読み込みますか？'));
-          if (c === null) return;
-          from = headAt(c) ? 1 : 0;
-          rowsNew = [];
-          for (let i = from; i < rows.length; i++) { const v = rows[i][c] || ''; if (isNum(v)) rowsNew.push([v, '']); else out.push(place[i]); }
-        } else {
-          if (numeric.length < 2) { messageSheet(tr('This file has only one column of numbers: choose "1 column" to read it', 'このファイルの数の列は 1 つだけです。「1 列」にして読み込んでください')); return; }
-          const cx = await pick(tr('Which column is x?', 'x はどの列ですか？'));
-          if (cx === null) return;
-          const cy = await pick(tr('Which column is y?', 'y はどの列ですか？'), cx);
-          if (cy === null) return;
-          from = headAt(cx) || headAt(cy) ? 1 : 0;
-          rowsNew = [];
-          for (let i = from; i < rows.length; i++) { const a = rows[i][cx] || '', b = rows[i][cy] || ''; if (isNum(a) && isNum(b)) rowsNew.push([a, b]); else out.push(place[i]); }
-        }
-        if (!rowsNew.length) { messageSheet(tr('No column of numbers was found in this file', 'このファイルには数の列がありません')); return; }
-        const cut = rowsNew.length > STAT_MAX;
-        D.rows = rowsNew.slice(0, STAT_MAX); save(); setCols(D.cols);
-        // ((2.1.0, B-10 R4-04) and the rows of the file left out (a cell empty or not a number), by their place in the file
-        const left = out.length ? trf('. Left out (empty or not a number): row {0}', '。空か数でないので除いた行：{0} 行目', out.slice(0, 10).join(', ') + (out.length > 10 ? ' …' : '')) : '';
-        toast(trf('Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', D.rows.length, name || 'CSV') + (cut ? trf(' (the first {0})', '（最初の {0} 行）', STAT_MAX) : '') + left, out.length ? 6000 : 3500);
+        if (D.cols === 2 && numeric.length < 2) { messageSheet(tr('This file has only one column of numbers: choose "1 column" to read it', 'このファイルの数の列は 1 つだけです。「1 列」にして読み込んでください')); return; }
+        const got = await readSheet({ title: trf('Read “{0}” into the table', '「{0}」を表に読み込む', name || 'CSV'), verb: 'read', rows, place, cols: D.cols, room: STAT_MAX, numeric });
+        if (!got) return;
+        replaceTable(D.cols, got, trf('Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', got.length, name || 'CSV'));
       };
       // ---- the distributions (free): P(a ≤ X ≤ b) shaded under the curve, the density (or P(X = a)), P(X ≤ b), P(X ≥ a),
       // the quantile for a cumulative probability, the mean and the standard deviation
@@ -28199,7 +28322,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         dataBox.hidden = m !== 'data'; distBox.hidden = m !== 'dist';
         if (m === 'dist') { buildDist(); runDist(); } else run();
       };
-      dataBox.append(chips, el('div', { class: 'geo-size tool-choice' }, el('span', { class: 'geo-lbl', text: tr('Columns', '列') }), seg), table, tools, csvRow, pxRow, msg, modelRow, outs, chartBox, more, graph, hint);
+      dataBox.append(chips, tryBar, el('div', { class: 'geo-size tool-choice' }, el('span', { class: 'geo-lbl', text: tr('Columns', '列') }), seg), table, tools, csvRow, pxRow, msg, modelRow, outs, chartBox, more, graph, hint);
       p.body.append(el('div', { class: 'seg stat-mode', role: 'group', 'aria-label': tr('Statistics', '統計') }, mData, mDist), dataBox, distBox);
       digitsButton(p, 'stats'); digitsRefresh.stats = () => { if (D.mode === 'dist') runDist(); else run(); };
       setCols(D.cols);
