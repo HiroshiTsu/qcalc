@@ -77,6 +77,8 @@ public class MainActivity extends Activity {
     /** (2.0.0, item 33) The AR screen (ArMeasureActivity), and the camera permission asked for it first (only when measuring starts). */
     private static final int REQUEST_AR = 5;
     private static final int REQUEST_CAMERA = 6;
+    /** ((spike/filament-viewer, PoC-6) the realistic view of a model of the 3D view (RealViewActivity, with Filament) */
+    private static final int REQUEST_REAL = 7;
     /** File names the page may suggest for a saved file (QCalc-history-20261112.csv). */
     private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,99}");
     private static final int MAX_SAVE = 16 * 1024 * 1024;
@@ -895,6 +897,12 @@ public class MainActivity extends Activity {
                     givePageEvent(CadImport.read(MainActivity.this, picked));
                 }
             }, "qalc-cad").start();
+            return;
+        }
+        if (requestCode == REQUEST_REAL) {
+            // ((spike/filament-viewer) the box Filament drew and the times, an error, or Back
+            String r = resultCode == RESULT_OK && data != null ? data.getStringExtra("result") : null;
+            givePageEvent(Real.event(r));
             return;
         }
         if (requestCode == REQUEST_AR) {
@@ -1824,6 +1832,40 @@ public class MainActivity extends Activity {
             } catch (Throwable e) {
                 return "";
             }
+        }
+
+        /**
+         * ((spike/filament-viewer, PoC-6) The realistic view: the page gives a model of its 3D view as glTF (GLB), its size first, then
+         * its parts in Base64, then opens the viewer (setup: the title, the unit, the box it sent; JSON). Its answer comes back as a
+         * "realview" event. false: this build has no viewer, or the model does not fit (64 MB at most).
+         */
+        @JavascriptInterface
+        public boolean realBegin(double bytes) {
+            return Real.begin(MainActivity.this, (long) bytes);
+        }
+
+        @JavascriptInterface
+        public boolean realPart(String b64) {
+            return Real.part(b64);
+        }
+
+        @JavascriptInterface
+        public void realOpen(final String setup) {
+            final Intent in = Real.open(MainActivity.this, setup);
+            onUi("realOpen", new Runnable() {
+                @Override
+                public void run() {
+                    if (in == null) {
+                        sendEvent(Real.error("nofile"));
+                        return;
+                    }
+                    try {
+                        startActivityForResult(in, REQUEST_REAL);
+                    } catch (RuntimeException e) {
+                        sendEvent(Real.error("absent"));
+                    }
+                }
+            });
         }
 
         @JavascriptInterface
