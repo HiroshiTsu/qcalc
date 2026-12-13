@@ -100,7 +100,7 @@ const num = (t) => Number(String(t).replace(/[^\d.,−-]/g, '').replace(/,/g, ''
   await tool(P.page, AVG);
   const a2 = await fill(P.page, {});
   await P.ctx.close();
-  const total = (r) => (r.rows.find((x) => /合計|取得額|総額/.test(x.name)) || r.rows[r.rows.length - 1] || {}).value;
+  const total = (r) => (r.rows.find((x) => /取得額/.test(x.name)) || {}).value || '';
   check('RV01', 'A03-a: "1,200 100" (point) → comma: before ' + total(a0) + ', after ' + total(a1) + ' (box "' + a1.boxes.buys + '"), the other route ' + total(a2),
     num(total(a0)) === 120000 && num(total(a1).replace(/\./g, '').replace(',', '.')) === 120000 && num(total(a2).replace(/\./g, '').replace(',', '.')) === 120000, { a0, a1, a2 });
   // RV02
