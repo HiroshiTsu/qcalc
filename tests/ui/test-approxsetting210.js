@@ -7,7 +7,8 @@
 //   AS02 "Automatic" as before: π / (2 × √(2)) ≈ 1.11…, 1 / e^t, Giac's exact answer beside the engine's decimal (533/6720 ≈ 0.0793…)
 //   AS03 "Always exact" as before: π / (2 × √(2))
 //   AS04 the checks (approx: 'approx' to the engine now) as before: ∫ 1/(1 + e^x) dx, eigenvalues([[2,1],[1,2]]), ∫₀^∞ sin x / x dx and
-//        533/6720 verified; a Giac answer the check contradicts is still not shown (∫₀¹ 1/(x − 1/2) dx: its principal value 0)
+//        533/6720 verified; a Giac answer the check contradicts is still not shown (∫₀¹ 1/(x − 1/2) dx: its principal value 0; ((2.1.0,
+//        fix/cas-wrong) "The integral diverges (x = 1/2 is a pole inside the interval)": the pole is looked for before Giac, D-031, B-10 H07)
 //   AS--  no page errors
 // Usage: node tests/ui/test-approxsetting210.js http://127.0.0.1:8787/   (a test server with Giac: tests/server/dev_server.py with DEV_GIAC)
 const { chromium } = require('playwright');
@@ -102,7 +103,7 @@ async function open(browser, o) {
   check('AS03', '"Always exact": ' + e1.line, e1.line === 'π / (2 × √(2))' && e1.giac, e1);
   check('AS04', 'the checks: ' + [c1, c2, c3].map((r) => r.line + ' (' + r.check + ')').join('; ') + '; ∫₀¹ 1/(x − 1/2) dx: ' + (c4.line || c4.msg) + '; ' + b7.check,
     c1.check === 'verified' && c2.check === 'verified' && /^\[1  3\]$/.test(c2.line || '') && c3.check === 'verified' && /^π \/ 2/.test(c3.line || '') && b7.check === 'verified' &&
-    c4.line === null && /did not pass its check|could not be found/.test(c4.msg || ''), [c1, c2, c3, c4]);
+    c4.line === null && /did not pass its check|could not be found|The integral diverges \(x = 1\/2 is a pole inside the interval\)/.test(c4.msg || ''), [c1, c2, c3, c4]);
   check('AS--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
