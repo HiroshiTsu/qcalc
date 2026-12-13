@@ -1,0 +1,46 @@
+UTF8 generated size 5601092 16801092 offered true
+QCalc startup: first 554 ms
+QCalc startup: first 573 ms
+QCalc startup: first 596 ms
+QCalc startup: first 627 ms
+QCalc startup: first 650 ms
+QCalc startup: first 673 ms
+QCalc startup: first 698 ms
+QCalc startup: first 721 ms
+QCalc startup: first 746 ms
+QCalc startup: first 802 ms
+PASS mock commit and language initialization (no DOM rendering) 10
+BACKUP {"largeFileOffered":true,"exported":[],"reset":[],"partialDefs":{"variables":[],"functions":[]},"partialHistory":{"qalc.history":[{"expr":"2+2"}]},"exportLen":4028888,"readBack":"big"}
+QCalc startup: engine 1083 ms
+undo {"after":"9","undo":false,"reload":1,"setAns":["9"]}
+QCalc startup: engine 1158 ms
+import {"after":"9","undo":true,"reload":1,"setAns":[]}
+QCalc startup: engine 1199 ms
+import then Undo 5 setAns []
+history: 1 broken line(s) left out
+QCalc startup: engine 1301 ms
+badrow {"after":null,"undo":true,"reload":1,"setAns":[]}
+QCalc startup: engine 1335 ms
+reset {"after":null,"undo":false,"reload":1,"setAns":[]}
+throw {"history":[],"msg":"","stop":[0,0],"requests":[["calc","1+1","rad",true]],"busy":true,"error":"dispatch"}
+dot {"history":[],"msg":"","stop":[0,0],"requests":[],"busy":true,"error":"Cannot read properties of null (reading '0')"}
+QCalc startup: first 1377 ms
+cancel {"history":[["laplace(sin(t),t,s)","1 / (1 + s²)","unknown"]],"msg":"","stop":[1,0],"requests":[["eval","laplace(sin(t),t,s)",null,null],["calc","1/(1+'s'^2)","rad",true]],"busy":false}
+QCalc startup: first 1412 ms
+tail {"history":[["integrate(ln(1+x)/x,0,1)+sin(y)","π² / 12","unknown"]],"msg":"","stop":[0,0],"requests":[["eval","integrate(ln(1+x)/x,x,0,1)+sin(y)",null,null],["eval","qr_hasint(qrE):={ local qrJ,qrO; if (type(qrE)!=DOM_SYMBOLIC) return false; if",null,null],["eval","qcalc_defint(ln(1+x)/x,x,0,1)",null,null],["eval","evalf(integrate(ln(1+x)/x,x,0,1)+sin(y))",null,null],["calc","pi^2/12","rad",true],["calc","integrate()","rad",null],["calc","sin()","rad",null]],"busy":false}
+QCalc startup: first 1442 ms
+angle {"history":[["integrate(ln(sin(x)),0,pi/2)","−(π × ln(2)) / 2","unknown"]],"msg":"","stop":[0,0],"requests":[["eval","integrate(ln(sin(x)),x,0,pi/2)",null,null],["eval","qr_hasint(qrE):={ local qrJ,qrO; if (type(qrE)!=DOM_SYMBOLIC) return false; if",null,null],["eval","qcalc_defint(ln(sin(x)),x,0,pi/2)",null,null],["eval","integrate(ln(sin(x)),x)",null,null],["eval","evalf(integrate(ln(sin(x)),x,0,pi/2))",null,null],["calc","abs((-pi*ln(2)/2) − (-1.08879304515)) ≤ 10^(−8) × (1 + abs(-pi*ln(2)/2) + abs(","deg",false],["calc","-pi*ln(2)/2","deg",true],["calc","integrate()","deg",null],["calc","sin()","deg",null]],"busy":false}
+QCalc startup: first 1458 ms
+eig {"history":[["eigenvalues([[2,1],[1,2]])","[1  1]","verified"]],"msg":"","stop":[0,0],"requests":[["eval","eigenvals([[2,1],[1,2]])",null,null],["calc","abs(det(([[2,1],[1,2]]) − (1) × identity(2))) ≤ 10^(−12) × (1 + abs(det(([[2,1","rad",false],["calc","abs(det(([[2,1],[1,2]]) − (1) × identity(2))) ≤ 10^(−12) × (1 + abs(det(([[2,1","rad",false],["calc","[1,1]","rad",true]],"busy":false}
+QCalc startup: first 1473 ms
+double store ["integrate(x^4*(1-x)^5,0,1)","1/1260"] history 1
+reversed singular integral verified integrate(1/(x-1/2),x) singular(1/(x-1/2),x) limit(ln(abs(x-1/2)),x,1,1) limit(ln(abs(x-1/2)),x,0,-1)
+QCalc startup: first 1501 ms
+sum points 9007199254740992,9007199254740992,9007199254740994,9007199254740996,9007199254740996 approx approx max_decimals 0
+translate laplace(1 2*t,t,s) => laplace(12*t,t,s)
+translate sum(x,1,n,x,22) => sum(x,x,1,n)
+translate laplace(t,5,s) => laplace(t,t,s)
+translate limit(x,0,x,7) => limit(x,x,0)
+translate partfrac(1.2.3,x) => partfrac(1.2.3,x)
+QCalc startup: engine 1554 ms
+PASS 200000 digits JS set_ans payload only, no native evaluation

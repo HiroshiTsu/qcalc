@@ -1,0 +1,124 @@
+PASS app/assets/app.js ecc6fb0e4482d3aa2cdba8b0f654b6537e11c6f7
+PASS app/assets/cas.js f8a0bd48db2101818fa4e8de374982d55c5be2da
+N13-08  2/9 ln(2) - 1879/22680 0.07118438227610777599 abs diff 0.0
+N13-10  2/11 ln(2) - 20417/304920 0.05906821359780718862 abs diff 0.0
+N13-12  2/13 ln(2) - 263111/4684680 0.050473892768164268083 abs diff 0.0
+N13-14  2/15 ln(2) - 52279/1081080 0.044061500716536016466 abs diff 7.67046e-93
+N13-16  2/17 ln(2) - 1768477/41657616 0.039094057725663267124 abs diff 0.0
+N13-18  2/19 ln(2) - 33464927/884611728 0.035132787260234877663 abs diff 0.0
+PASS N13 6 numerical checks and 6 rational coefficients
+PASS supplied forms for m=8 (2/9) × ln(2) − 1879/22680 ≈ 0.0711843822761078
+PASS supplied forms for m=10 (2/11) × ln(2) − 20417/304920 ≈ 0.0590682135978072
+PASS supplied forms for m=12 (2/13) × ln(2) − 263111/4684680 ≈ 0.0504738927681643
+PASS supplied forms for m=14 (2/15) × ln(2) − 52279/1081080 ≈ 0.044061500716536
+PASS supplied forms for m=16 (2/17) × ln(2) − 1768477/41657616 ≈ 0.0390940577256633
+PASS supplied forms for m=18 (2/19) × ln(2) − 33464927/884611728 ≈ 0.0351327872602349
+PASS formatting only, synthetic inputs
+UTF8 generated size 5601092 16801092 offered true
+QCalc startup: first 617 ms
+QCalc startup: first 634 ms
+QCalc startup: first 661 ms
+QCalc startup: first 696 ms
+QCalc startup: first 740 ms
+QCalc startup: first 764 ms
+QCalc startup: first 789 ms
+QCalc startup: first 821 ms
+QCalc startup: first 850 ms
+QCalc startup: first 877 ms
+PASS mock commit and language initialization (no DOM rendering) 10
+BACKUP {"largeFileOffered":true,"exported":[],"reset":[],"partialDefs":{"variables":[],"functions":[]},"partialHistory":{"qalc.history":[{"expr":"2+2"}]},"exportLen":4028888,"readBack":"big"}
+QCalc startup: engine 1076 ms
+undo {"after":"9","undo":false,"reload":1,"setAns":["9"]}
+QCalc startup: engine 1126 ms
+import {"after":"9","undo":true,"reload":1,"setAns":[]}
+QCalc startup: engine 1152 ms
+import then Undo 5 setAns []
+history: 1 broken line(s) left out
+QCalc startup: engine 1235 ms
+badrow {"after":null,"undo":true,"reload":1,"setAns":[]}
+QCalc startup: engine 1302 ms
+reset {"after":null,"undo":false,"reload":1,"setAns":[]}
+throw {"history":[],"msg":"","stop":[0,0],"requests":[["calc","1+1","rad",true]],"busy":true,"error":"dispatch"}
+dot {"history":[],"msg":"","stop":[0,0],"requests":[],"busy":true,"error":"Cannot read properties of null (reading '0')"}
+QCalc startup: first 1345 ms
+cancel {"history":[["laplace(sin(t),t,s)","1 / (1 + s²)","unknown"]],"msg":"","stop":[1,0],"requests":[["eval","laplace(sin(t),t,s)",null,null],["calc","1/(1+'s'^2)","rad",true]],"busy":false}
+QCalc startup: first 1365 ms
+tail {"history":[["integrate(ln(1+x)/x,0,1)+sin(y)","π² / 12","unknown"]],"msg":"","stop":[0,0],"requests":[["eval","integrate(ln(1+x)/x,x,0,1)+sin(y)",null,null],["eval","qr_hasint(qrE):={ local qrJ,qrO; if (type(qrE)!=DOM_SYMBOLIC) return false; if",null,null],["eval","qcalc_defint(ln(1+x)/x,x,0,1)",null,null],["eval","evalf(integrate(ln(1+x)/x,x,0,1)+sin(y))",null,null],["calc","pi^2/12","rad",true],["calc","integrate()","rad",null],["calc","sin()","rad",null]],"busy":false}
+QCalc startup: first 1379 ms
+angle {"history":[["integrate(ln(sin(x)),0,pi/2)","−(π × ln(2)) / 2","unknown"]],"msg":"","stop":[0,0],"requests":[["eval","integrate(ln(sin(x)),x,0,pi/2)",null,null],["eval","qr_hasint(qrE):={ local qrJ,qrO; if (type(qrE)!=DOM_SYMBOLIC) return false; if",null,null],["eval","qcalc_defint(ln(sin(x)),x,0,pi/2)",null,null],["eval","integrate(ln(sin(x)),x)",null,null],["eval","evalf(integrate(ln(sin(x)),x,0,pi/2))",null,null],["calc","abs((-pi*ln(2)/2) − (-1.08879304515)) ≤ 10^(−8) × (1 + abs(-pi*ln(2)/2) + abs(","deg",false],["calc","-pi*ln(2)/2","deg",true],["calc","integrate()","deg",null],["calc","sin()","deg",null]],"busy":false}
+QCalc startup: first 1411 ms
+eig {"history":[["eigenvalues([[2,1],[1,2]])","[1  1]","verified"]],"msg":"","stop":[0,0],"requests":[["eval","eigenvals([[2,1],[1,2]])",null,null],["calc","abs(det(([[2,1],[1,2]]) − (1) × identity(2))) ≤ 10^(−12) × (1 + abs(det(([[2,1","rad",false],["calc","abs(det(([[2,1],[1,2]]) − (1) × identity(2))) ≤ 10^(−12) × (1 + abs(det(([[2,1","rad",false],["calc","[1,1]","rad",true]],"busy":false}
+QCalc startup: first 1430 ms
+double store ["integrate(x^4*(1-x)^5,0,1)","1/1260"] history 1
+reversed singular integral verified integrate(1/(x-1/2),x) singular(1/(x-1/2),x) limit(ln(abs(x-1/2)),x,1,1) limit(ln(abs(x-1/2)),x,0,-1)
+QCalc startup: first 1455 ms
+sum points 9007199254740992,9007199254740992,9007199254740994,9007199254740996,9007199254740996 approx approx max_decimals 0
+translate laplace(1 2*t,t,s) => laplace(12*t,t,s)
+translate sum(x,1,n,x,22) => sum(x,x,1,n)
+translate laplace(t,5,s) => laplace(t,t,s)
+translate limit(x,0,x,7) => limit(x,x,0)
+translate partfrac(1.2.3,x) => partfrac(1.2.3,x)
+QCalc startup: engine 1483 ms
+PASS 200000 digits JS set_ans payload only, no native evaluation
+Applied 01-cas-input.patch to temporary copy
+Applied 02-verification.patch to temporary copy
+Applied 03-cancel-and-recovery.patch to temporary copy
+Applied 04-backup-preflight.patch to temporary copy
+Applied 05-history-resync.patch to temporary copy
+Applied 06-exact-display.patch to temporary copy
+PASS app/assets/app.js 6f4350a6a4ddf970511b00be3c0ece2d65b1abcf
+PASS app/assets/cas.js 16fd88e1481825172f879bfa4df21c5fb48a409b
+PASS supplied forms for m=8 (2/9) × ln(2) − 1879/22680 ≈ 0.0711843822761078
+PASS supplied forms for m=10 (2/11) × ln(2) − 20417/304920 ≈ 0.0590682135978072
+PASS supplied forms for m=12 (2/13) × ln(2) − 263111/4684680 ≈ 0.0504738927681643
+PASS supplied forms for m=14 (2/15) × ln(2) − 52279/1081080 ≈ 0.044061500716536
+PASS supplied forms for m=16 (2/17) × ln(2) − 1768477/41657616 ≈ 0.0390940577256633
+PASS supplied forms for m=18 (2/19) × ln(2) − 33464927/884611728 ≈ 0.0351327872602349
+PASS formatting only, synthetic inputs
+file write lost, old raw JSON plus new local value, restart new
+PASS 8 set/delete × file ok/lost × local ok/quota, restart and warning
+PASS 200000 digits with multilingual prefix, JS storage adapter only
+UTF8 generated size 5601092 16801092 offered false
+QCalc startup: first 444 ms
+QCalc startup: first 460 ms
+QCalc startup: first 483 ms
+QCalc startup: first 509 ms
+QCalc startup: first 530 ms
+QCalc startup: first 551 ms
+QCalc startup: first 574 ms
+QCalc startup: first 594 ms
+QCalc startup: first 615 ms
+QCalc startup: first 638 ms
+PASS mock commit and language initialization (no DOM rendering) 10
+BACKUP {"largeFileOffered":false,"exported":[],"reset":[],"partialDefs":"format","partialHistory":"format","exportLen":4028888,"readBack":"big"}
+QCalc startup: engine 777 ms
+undo {"after":"5","undo":false,"reload":0,"setAns":["5"]}
+QCalc startup: engine 833 ms
+import {"after":"9","undo":true,"reload":1,"setAns":["9"]}
+QCalc startup: engine 846 ms
+import then Undo 5 setAns [ '5' ]
+QCalc startup: engine 889 ms
+badrow {"after":"5","undo":false,"reload":0,"setAns":["5"]}
+QCalc startup: engine 960 ms
+reset {"after":"5","undo":false,"reload":0,"setAns":["5"]}
+QCalc startup: first 987 ms
+throw {"history":[["2+3*4","14",null]],"msg":"","stop":[0,0],"requests":[["calc","1+1","rad",true],["calc","2+3*4","rad",true]],"busy":false}
+QCalc startup: first 1002 ms
+dot {"history":[["2+3*4","14",null]],"msg":"","stop":[0,0],"requests":[["calc","2+3*4","rad",true]],"busy":false}
+cancel {"history":[],"msg":"計算を中止しました","stop":[1,1],"requests":[["eval","laplace(sin(t),t,s)",null,null]],"busy":false}
+tail {"history":[],"msg":"式を確認してください","stop":[0,0],"requests":[["eval","integrate(ln(1+x)/x,x,0,1)+sin(y)",null,null],["calc","integrate(ln(1+x)/x,0,1)+sin(y)","rad",true]],"busy":false}
+angle {"history":[],"msg":"式を確認してください","stop":[0,0],"requests":[["calc","integrate(ln(sin(x)),0,pi/2)","deg",true]],"busy":false}
+eig {"history":[],"msg":"計算できませんでした（求めた答えが検算で合いませんでした）","stop":[0,0],"requests":[["eval","eigenvals([[2,1],[1,2]])",null,null],["calc","abs(((1) + (1)) − (trace([[2,1],[1,2]]))) ≤ 10^(−12) × (1 + abs((1) + (1)) + a","rad",false]],"busy":false}
+QCalc startup: first 1095 ms
+double store ["integrate(x^4*(1-x)^5,0,1)"] history 1
+reversed singular integral contradicted integrate(1/(x-1/2),x) singular(1/(x-1/2),x) limit(ln(abs(x-1/2)),x,0,1) limit(ln(abs(x-1/2)),x,1/2,-1) limit(ln(abs(x-1/2)),x,1/2,1) limit(ln(abs(x-1/2)),x,1,-1)
+QCalc startup: first 1127 ms
+sum points 9007199254740992,9007199254740993,9007199254740994,9007199254740995,9007199254740996 approx approx max_decimals -1
+translate laplace(1 2*t,t,s) => null
+translate sum(x,1,n,x,22) => null
+translate laplace(t,5,s) => null
+translate limit(x,0,x,7) => null
+translate partfrac(1.2.3,x) => null
+QCalc startup: engine 1154 ms
+PASS 200000 digits JS set_ans payload only, no native evaluation
+PASS combined replay. Synthetic responses and JS only.

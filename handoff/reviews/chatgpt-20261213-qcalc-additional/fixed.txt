@@ -1,0 +1,19 @@
+A01 {"after":[[1,"10","10"],[2,"20","20"],[3,"#1+1","11"],[4,"#3*2","42"]],"expanded":"(11)*2"}
+A02 {"sent":["(20)+1"],"dep7":[],"dep20":[3]}
+A03 {"original":"1,015円","sameText":"1.150円","localized":"1.015円","parsed":15}
+A04 {"fmt":"comma","tight":{"calc":[],"error":"#1 のすぐ後に「,」があります"},"spaced":{"calc":["max((7), 2)","max()"],"error":""}}
+A04 {"fmt":"space","tight":{"calc":[],"error":"#1 のすぐ後に「,」があります"},"spaced":{"calc":["max((7), 2)","max()"],"error":""}}
+A04 {"fmt":"dot","tight":{"calc":["max((7),2)","max()"],"error":""},"spaced":{"calc":["max((7), 2)","max()"],"error":""}}
+A05 {"sent":["2+(7)","2+#1000000"],"csvNumbers":[999999,null]}
+A06 {"old":null,"after":"255","expr":"◆ 0xFF","tool":null}
+A07 {"plusOne":"1,000,000,000,000円","base":"1,000,000,000,000円","expr":"floor(1000000000000 × (1 + 0%))"}
+A08 {"rate":"0","result":["100,000円","0円","1,200,000円"],"last":["12","100,000","100,000","0","0"]}
+A08 {"rate":"0.000000000001","result":["93,825円","−74,100円","1,125,900円"],"last":["12","93,825","93,825","0","74,100"]}
+A08 {"rate":"0.0000000000001","result":["円","円","円"],"last":["12","","","","0"]}
+A09 ["2026年12月23日（水）　令和8年","NaN年NaN月NaN日（undefined）"]
+A10 {"root":"laplace(sqrt(p)*i*t,t,s)","grouped":"laplace(sqrt(pi)*t,t,s)"}
+probe {"exp":{"expr":"1.0'E'-12","letters":["E"]},"signed":{"expr":"x∞","letters":["x"]}}
+A11 {"mode":"rad","requests":["rad","rad"],"storedAngle":"rad","simulated":"−1.97606324818572 × x","simulatedInput":"−1.97606324818572 × x"}
+A11 {"mode":"deg","requests":["rad","rad"],"storedAngle":"rad","simulated":"−1.97606324818572 × x","simulatedInput":"−1.97606324818572 × x"}
+CSV baseline ["ja","en","de","fr","es","it","pt-BR","zh-TW","ko","id"]
+Reproduced pre-fix observations. No real engine or WebView.

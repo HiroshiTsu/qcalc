@@ -33,3 +33,35 @@ M04 approx always・max_decimals 0、M05 検算点 3 つ）。
 - H05〜H07 は 12-13 に指示役がレビューして統合した feature/cas-giac、feature/cas-verify、feature/cas-rules で入った。レビューで見逃した。
 - 公開版 2.0.0 は Giac を使わないので、H05〜H09、M02〜M05 はない。H01〜H04 と M01 の一部（通信例外）は公開版にもある。
 - 修正の進め方は handoff/agents/claude-dev.md の B-10、決定は D-032。
+
+## 追記（12-13 16:4x）：結果のログ 5 つ
+
+.gitignore の *.log のため、results/ の 5 つのログ（current、combined、n13、previous-patches-on-a461379、replay）が d6a1586 に入っていなかった
+（ChatGPT の第 2 回の資料で指摘）。手元の 5 つは SHA256SUMS と一致していたので、この 5 つだけを git add -f で追跡に加えた。
+ほかのログをまとめて加えることはしない。
+
+# 第 2 回（追加 11 件、A01〜A11）の受け取りと指示役の再現
+
+受け取り：オーナーから 12-13 16:35（QCalc-Claude-Additional-20261213.txt）。中の extra.cjs、A11.patch、main.txt、new.txt、fixed.txt を
+handoff/reviews/chatgpt-20261213-qcalc-additional/ に取り出した（原文も同じ所に置いた。SHA256SUMS は指示役が作ったもの）。
+
+## extra.cjs を今の integration（da6efc8）で流した結果
+
+11 件すべてが ChatGPT の new.txt と同じ出力で再現した（模擬のエンジン応答。A03、A07、A08、A09 は道具の計算が JavaScript なので、模擬でも製品の計算そのもの）。
+
+## 指示役が実エンジンで確かめたもの（試験用サーバー、libqalculate と Giac を qemu で、tests/refcheck/app-shown.js）
+
+| ID | 式（設定） | 出た答え | 判断 |
+|---|---|---|---|
+| A10 | laplace(√pi*t,t,s) | i × √p / s²（π が p と i に分かれる。「Giac で計算」） | 誤答。実エンジンで出る |
+| A10 の対照 | laplace(√(pi)*t,t,s) | √π / s² | 正しい |
+| A11 の前提 | diff(x^2*sin(30),x)（RAD） | 2 × sin(30) × x ≈ −1.976…x（最初の答えが小数だけで、exactAgain が厳密な形を足した） | ChatGPT の前提（最初の答えが小数だけ）は実エンジンでも成り立つ |
+| A11 の前提 | 同じ式（DEG） | x | 角度で厳密な形が変わる。履歴の編集で今の設定（DEG）を使うと「x ≈ −1.976…x」になる（模擬で再現。編集の操作は app-shown.js で流せないので未実施） |
+| A04 | 7 → max(#1;2)（小数点がコンマ） | 「#1 のすぐ後に「,」があります」で送られない | 再現。max(#1; 2) は 7 |
+
+## 指示役の判断
+
+- 11 件はどれもコードの分岐として成り立っている。ChatGPT の指摘に誤りは見つけていない。
+- A10 は実エンジンで誤答になる（π が p·i）。ChatGPT の優先（A01、A02、A03、A11）に A10 も加える。
+- A01〜A09 は公開版 2.0.0 にもある。A10、A11 は開発版だけ。
+- 25 件の対応状況は handoff/integration/review-tracker.md で管理する。進め方は handoff/agents/claude-dev.md の B-10（D-033 で A01〜A11 を加えた）。
