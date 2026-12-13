@@ -2290,6 +2290,9 @@
     "With these shares no price above 0 reaches the target: buy more shares": "이 주식 수로는 0보다 큰 매수가로 목표에 닿지 않습니다. 주식 수를 늘려 주세요",
     "Buy at or below": "이 주가 이하로 매수",
     "Buy at or above": "이 주가 이상으로 매수",
+    // (2.1.0, fix/avg-target, R5-02) the price rounded towards the target
+    "rounded down from {0} to reach the target": "{0}에서 내림(목표에 닿도록)",
+    "rounded up from {0} to reach the target": "{0}에서 올림(목표에 닿도록)",
     "1,000,000 cash, bought 3,000 shares at 1000": "현금 100만, 1000에 3,000주 매수",
     "Sold short 1000 at 2500": "2500에 1000주 공매도",
     "Cash as margin": "보증금(현금)",

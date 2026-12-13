@@ -2282,6 +2282,9 @@
     "With these shares no price above 0 reaches the target: buy more shares": "Dengan jumlah lembar ini tidak ada harga di atas 0 yang mencapai target: beli lebih banyak lembar",
     "Buy at or below": "Beli di harga ini atau lebih rendah",
     "Buy at or above": "Beli di harga ini atau lebih tinggi",
+    // (2.1.0, fix/avg-target, R5-02) the price rounded towards the target
+    "rounded down from {0} to reach the target": "dibulatkan ke bawah dari {0} agar target tercapai",
+    "rounded up from {0} to reach the target": "dibulatkan ke atas dari {0} agar target tercapai",
     "1,000,000 cash, bought 3,000 shares at 1000": "Tunai 1.000.000, membeli 3.000 lembar di 1000",
     "Sold short 1000 at 2500": "Jual kosong 1000 di 2500",
     "Cash as margin": "Tunai sebagai margin",

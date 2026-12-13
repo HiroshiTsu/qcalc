@@ -2290,6 +2290,9 @@
     "With these shares no price above 0 reaches the target: buy more shares": "Avec ces actions, aucun prix supérieur à 0 n’atteint la cible : achetez plus d’actions",
     "Buy at or below": "Acheter à ce prix ou moins",
     "Buy at or above": "Acheter à ce prix ou plus",
+    // (2.1.0, fix/avg-target, R5-02) the price rounded towards the target
+    "rounded down from {0} to reach the target": "arrondi vers le bas depuis {0} pour atteindre l’objectif",
+    "rounded up from {0} to reach the target": "arrondi vers le haut depuis {0} pour atteindre l’objectif",
     "1,000,000 cash, bought 3,000 shares at 1000": "1 000 000 en espèces, 3 000 actions achetées à 1000",
     "Sold short 1000 at 2500": "1000 vendues à découvert à 2500",
     "Cash as margin": "Espèces en garantie",
