@@ -224,6 +224,12 @@
     "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "程式設計師用按鍵（免費）：以 16、10、8、2 進位使用 AND、OR、XOR、NOT 和位移；還有 RPN（QCalc Pro）",
     "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "支援 Italiano、Português (Brasil)、Bahasa Indonesia（小數點為「,」）；使用說明書有 10 種語言",
     "What is new in 2.0 (user manual) ›": "2.0 的新功能（使用說明書）›",
+    // 2.1.0 D-030 (the card of 2.1)
+    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "課本式輸入（MathLive）：用 QCalc 的按鍵，照課本的樣子輸入分數、次方和根號。一開始是關閉的，按「試試看」開啟（在 設定 › 輸入 關閉）",
+    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "符號計算（免費，使用 Giac）：拉普拉斯轉換、特徵值與特徵向量、部分分式，以及積分、和與極限的精確形式；沒通過檢算的答案不會顯示",
+    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "統計：試用範例時你的表格保持不變；CSV 檔或貼上的數值在讀入前會先確認；最小值或最大值可以單獨使用",
+    "The textbook input is on (Settings › Input to turn it off)": "已開啟課本式輸入（在 設定 › 輸入 關閉）",
+    "What is new in 2.1 (user manual) ›": "2.1 的新功能（使用說明書）›",
     "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "開啟 DXF、SVG、STL、OBJ、PLY、STEP、IGES 檔案：圖層、3D、剖面、測量",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>隱私權</b><br>QCalc 本身不會收集個人資料，也不會把任何東西傳送到任何地方。只有在使用 AR 測量時，Google Play Services for AR 才會依照 Google 隱私權政策處理資料（見下方）。QCalc 只有在下載匯率時才會使用網路（從歐洲中央銀行等三個來源下載），這時也不會傳送任何與您有關的資訊。計算的歷史紀錄和設定都儲存在您的裝置中，絕不會傳送給開發者。",
