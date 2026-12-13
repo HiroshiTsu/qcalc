@@ -28,6 +28,7 @@ mkdir -p "$B/stage/lib/arm64-v8a" "$OUT"
 # the manifest directly would make Android look for ….qcalc.debug.MainActivity, which does not exist.)
 # ((2.0.0, item 33) with ARCORE_AAR: ARCore's entries, resources (with its R) and libraries too)
 ar_unpack "$B"
+fil_unpack "$B"
 make_manifest "$PACKAGE" "$B/AndroidManifest.xml" "$DEBUG_PACKAGE"
 aapt2 compile --dir "$A/res" -o "$B/res.zip"
 aapt2 compile --dir "$A/res-debug" -o "$B/res-debug.zip"
@@ -53,6 +54,8 @@ cp "$ENGINE" "$B/stage/lib/arm64-v8a/libqalcengine.so"
 # ((2.1.0, feature/cas-giac) Giac beside it, a program run the same way (GiacEngine.java)
 if [ -n "$GIAC" ]; then cp "$GIAC" "$B/stage/lib/arm64-v8a/libgiacengine.so"; fi
 if [ -n "$AR_DIR" ]; then cp "$AR_DIR"/jni/arm64-v8a/*.so "$B/stage/lib/arm64-v8a/"; fi
+# ((2.1.0, feature/ar-filament) Filament's library, with FILAMENT_AAR
+if [ -n "$FIL_DIR" ]; then cp "$FIL_DIR"/jni/arm64-v8a/*.so "$B/stage/lib/arm64-v8a/"; fi
 python3 - "$B/app-unsigned.apk" "$B/stage" <<'PY'
 import os, sys, zipfile
 apk, stage = sys.argv[1], sys.argv[2]

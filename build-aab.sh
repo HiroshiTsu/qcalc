@@ -29,6 +29,7 @@ mkdir -p "$B" "$OUT"
 # ---- resources and manifest in protocol-buffer form (what a bundle contains)
 # ((2.0.0, item 33) with ARCORE_AAR: ARCore's entries, resources (with its R) and libraries too)
 ar_unpack "$B"
+fil_unpack "$B"
 make_manifest "$PACKAGE" "$B/AndroidManifest.xml"
 aapt2 compile --dir "$A/res" -o "$B/res.zip"
 AR_RES=$(ar_resources "$B")
@@ -42,9 +43,9 @@ aapt2 link --proto-format -o "$B/base-proto.zip" -I "$AAPT2_JAR" --manifest "$B/
 build_dex "$B"
 
 # ---- assemble the bundle: BundleConfig.pb and the "base" module
-python3 - "$B/base-proto.zip" "$B/classes.dex" "$ENGINE" "$B/unsigned.aab" "$AR_DIR" "$GIAC" <<'PY'
+python3 - "$B/base-proto.zip" "$B/classes.dex" "$ENGINE" "$B/unsigned.aab" "$AR_DIR" "$GIAC" "$FIL_DIR" <<'PY'
 import glob, os, sys, zipfile
-proto, dex, engine, out, ar, giac = sys.argv[1:7]
+proto, dex, engine, out, ar, giac, fil = sys.argv[1:8]
 
 def field(num, payload):            # length-delimited protobuf field
     tag = bytes([num << 3 | 2])
@@ -82,6 +83,9 @@ with zipfile.ZipFile(proto) as src, zipfile.ZipFile(out, 'w') as z:
         add(z, 'base/lib/arm64-v8a/libgiacengine.so', open(giac, 'rb').read())
     # ((2.0.0, item 33) ARCore's libraries, with ARCORE_AAR)
     for so in sorted(glob.glob(os.path.join(ar, 'jni', 'arm64-v8a', '*.so'))) if ar else []:
+        add(z, 'base/lib/arm64-v8a/' + os.path.basename(so), open(so, 'rb').read())
+    # ((2.1.0, feature/ar-filament) Filament's library, with FILAMENT_AAR
+    for so in sorted(glob.glob(os.path.join(fil, 'jni', 'arm64-v8a', '*.so'))) if fil else []:
         add(z, 'base/lib/arm64-v8a/' + os.path.basename(so), open(so, 'rb').read())
 PY
 
