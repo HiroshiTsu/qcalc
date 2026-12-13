@@ -3894,6 +3894,19 @@
         if (/^(false|0)$/.test(t)) return 'contradicted';
         if (!/^(true|1)$/.test(t)) all = false;
       }
+      // ((2.1.0, fix/cas-check-more, M03) and as many times as they are roots: det(A − xI) = (λ₁ − x)(λ₂ − x)…(λₙ − x) at n points x = 0 …
+      // n − 1 (both are polynomials of degree n with the same first term (−x)ⁿ, so their difference, of degree n − 1 at most, is 0 when it
+      // is 0 at n points). Each of 1, 1 is a root of det(A − λI) for [[2,1],[1,2]], whose roots are 1 and 3: [1, 1] passed. Not known at a
+      // point (the engine had no answer): not checked
+      if (all) {
+        const P = (x) => ls.map((l) => '((' + l + ') − (' + x + '))').join(' × '), D = (x) => 'det((' + M + ') − (' + x + ') × identity(' + n + '))';
+        for (let x = 0; x < n; x++) {
+          const r = await Bridge.send('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+          const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+          if (/^(false|0)$/.test(t)) return 'contradicted';
+          if (!/^(true|1)$/.test(t)) all = false;
+        }
+      }
       return all ? 'verified' : 'unknown';
     }
     if (f === 'sum' || f === 'product') {
