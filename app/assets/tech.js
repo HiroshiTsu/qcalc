@@ -5,6 +5,7 @@
  * Only what the page and the app can read without a permission (Android's Advanced Protection needs one, so it is not shown).
  * The technologies of the later parts of 2.1.0 add their rows on their own branches (Giac: feature/cas-giac; MathLive, MathJax 4, Filament). */
 // ((2.1.0, feature/ar-filament) the row of AR measuring: Filament or OpenGL ES 2.0, the setting, what drew the AR screen the last time
+// ((2.1.0, feature/filament-viewer) the row of the realistic 3D view: Filament, gltfio and Vulkan or OpenGL ES
 (function () {
   let A = null; // the parts of app.js (techApi)
   const T = (en, ja) => A.tr(en, ja), TF = (en, ja, ...a) => A.trf(en, ja, ...a);
@@ -90,6 +91,24 @@
     }
     out.push({ id: 'canvas2d', name: T('3D drawing without the GPU', 'GPU を使わない 3D の描画'), version: 'Canvas 2D', state: G.used === 'canvas' ? USE : OK,
       why: G.used === 'canvas' ? T('The last 3D view was drawn with it', '最後の 3D 表示はこれで描きました') : T('Used when WebGL 2 cannot be', 'WebGL 2 が使えないときに使います') });
+    // ((2.1.0, feature/filament-viewer, D-026, D-027) the realistic view of a model of the 3D view: Filament and gltfio, with Vulkan when
+    // the setting asks for it and the phone has Vulkan 1.1 or later (else OpenGL ES); what drew it the last time in this session
+    const RV = A.real ? A.real() : null, TIr = A.techInfo() || {};
+    if (RV) {
+      const vk = /^(\d+)\.(\d+)/.exec(String(TIr.vulkan || '')), vk11 = !!vk && (Number(vk[1]) > 1 || (Number(vk[1]) === 1 && Number(vk[2]) >= 1));
+      const api = RV.vulkan && vk11 ? 'Vulkan' : 'OpenGL ES', fil = 'Filament ' + (V['Filament'] || '');
+      const name = T('Realistic 3D view', '3D のリアル表示');
+      if (TIr.realview !== true) out.push({ id: 'real', name, version: fil + ' · gltfio', state: NO, why: T('Not in this version of the app', 'このアプリの版には入っていません') });
+      else {
+        const L = RV.last, why = [];
+        why.push(L ? TF('The last realistic view was drawn with {0}', '最後のリアル表示は {0} で描きました', fil + ' · ' + (L.backend === 'vulkan' ? 'Vulkan' : 'OpenGL ES'))
+          : T('Used when "Realistic view" is tapped under a model of the 3D view', '3D の表示のモデルの下の「リアル表示」で使います'));
+        if (!RV.vulkan) why.push(TF('Vulkan turned off in Settings ("{0}")', '設定（「{0}」）で Vulkan を切ってあります', T('Realistic view: draw with Vulkan', 'リアル表示：Vulkan で描く')));
+        else if (!vk11) why.push(T('This phone has no Vulkan 1.1 or later: drawn with OpenGL ES', 'この端末には Vulkan 1.1 以上がないので、OpenGL ES で描きます'));
+        if (L && L.vulkanWhy === 'failed') why.push(T('Vulkan could not be started, so it was drawn with OpenGL ES', 'Vulkan を始められなかったので、OpenGL ES で描きました'));
+        out.push({ id: 'real', name, version: fil + ' · gltfio · ' + api, state: L ? USE : OK, why: why.join(T('. ', '。')) });
+      }
+    }
     // WebGPU
     const W = await webgpu();
     out.push({ id: 'webgpu', name: 'WebGPU', version: '', state: W.state, why: W.why, detail: W.detail || '' });

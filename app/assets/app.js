@@ -462,6 +462,9 @@
     // ((2.1.0, feature/ar-filament, D-026) the AR screen: the camera's picture drawn with Filament (off: OpenGL ES 2.0 as up to 2.0.1),
     // and the frames per second in its corner (for the check of the release, D-017)
     ar_filament: true, ar_fps: false,
+    // ((2.1.0, feature/filament-viewer, D-026, D-027) the realistic view of a model of the 3D view: Vulkan when the phone has it (off: OpenGL
+    // ES), and its frames per second in its corner and under the 3D view after it is closed (for the check of the release, D-017)
+    real_vulkan: true, real_fps: false,
     it_sym: JA ? 'exam' : 'math' // ((2.0.0) the signs of logic and sets in the tools of IT: X・Y, X＋Y, X̄ (the IT exams of Japan) or ∧ ∨ ¬ ᶜ
   };
   // size of the text in the history, the input field and the preview (setting "Text size")
@@ -4695,6 +4698,7 @@
     if (ev.event === 'backupfile') { backupArrived(ev); return; } // ((1.21.0) a data file read in: "Read data…")
     if (ev.event === 'cadfile') { cadArrived(ev); return; } // ((2.0.0, item 31) a file for the CAD tool read by the phone
     // ((2.0.0, item 33) what the AR screen measured; ((the review of 12-07 14:38, 2) the tool opened first when the page was loaded again)
+    if (ev.event === 'realview') { realArrived(ev); return; } // ((2.1.0, feature/filament-viewer) what the realistic view gave back
     if (ev.event === 'armeasure') { loadAR().then((Q) => { if (!Q.isOpen()) Q.open(arApi()); Q.result(ev); }).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } }); return; }
     if (ev.event !== 'ans') return;
     if (unkeptAns.delete(ev.id)) return; // ((2.1.0) the ans of an answer that was not kept: the page gives the newest line's (ansAgain))
@@ -17096,6 +17100,12 @@
     const seeOp = el('span', { class: 'see-op' }, seeLbl, seeRange, seeVal);
     const seeRow = el('div', { class: 'plot-range rev-angle see-row', hidden: true }, seeBtn, seeOp, boxBtn, seeNote, seeChips);
     Object.assign(Q3, { seeRow, seeBtn, seeOp, seeLbl, seeRange, seeVal, boxBtn, seeNote, seeChips, saveSee });
+    // ((2.1.0, feature/filament-viewer, D-026, D-027; PoC-6) the model drawn by Filament on the phone (RealViewActivity), only in builds
+    // that have it; the line under it: what could not be done, or (with the setting) what drew it and how fast
+    const realBtn = tapButton({ class: 'btn real-btn', text: tr('Realistic view', 'リアル表示') }, () => openReal());
+    const realOut = el('div', { class: 'real-out muted', 'aria-live': 'polite', hidden: true });
+    const realRow = el('div', { class: 'plot-range rev-angle real-row', hidden: true }, realBtn, realOut);
+    Object.assign(Q3, { realRow, realBtn, realOut });
     const read = () => {
       Q3.exprs = plotExprs(ta.value, 4);
       Q3.range = [xmin, xmax, ymin, ymax].map((e) => normalizeExpr(e.value));
@@ -17143,7 +17153,7 @@
           el('div', { class: 'plot-range' }, el('span', { text: tr('x:', 'x：') }), xmin, el('span', { text: tr(' to ', ' 〜 ').trim() }), xmax),
           el('div', { class: 'plot-range' }, el('span', { text: tr('y:', 'y：') }), ymin, el('span', { text: tr(' to ', ' 〜 ').trim() }), ymax)),
         el('div', { class: 'plot-range' }, el('span', { text: tr('Grid:', '細かさ：') }), res, go)),
-      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, modelExtra, seeRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
+      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, modelExtra, seeRow, realRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
       el('div', { class: 'form-hint', text: tr('Drag to rotate, pinch to zoom, tap to show the coordinates. The range of z is chosen automatically (extremely large values are not drawn).', 'ドラッグで回転、2本指で拡大・縮小、タップで座標を表示します。z の範囲は自動で決まります（極端に大きな値の部分は描きません）。') }));
   }
   // the z range: all values, or without the extreme ones when a few values are huge (poles)
@@ -17282,6 +17292,73 @@
     syncLevelRow();
     syncSecRow();
     syncSeeRow();
+    syncRealRow();
+  }
+  // ---- ((2.1.0, feature/filament-viewer, D-026, D-027; PoC-6) the realistic view: a model with a mesh (not a tank), in a build that has
+  // the viewer (QalcNative.realOpen; the tests stand in with window.QalcRealDev)
+  function realHost() { const N = window.QalcNative; return N && N.realOpen ? N : window.QalcDev && window.QalcRealDev ? window.QalcRealDev : null; }
+  function syncRealRow() {
+    if (!Q3.realRow) return;
+    const Md = Q3.model;
+    Q3.realRow.hidden = !(Md && Md.mesh && !Md.tank && realHost());
+  }
+  let realLoading = null;
+  function loadReal() {
+    if (window.QREAL) return Promise.resolve(window.QREAL);
+    if (!realLoading) realLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'realview.js'; sc.onload = () => (window.QREAL ? res(window.QREAL) : rej(new Error('realview.js'))); sc.onerror = () => { sc.remove(); rej(new Error('realview.js')); }; document.head.append(sc); }).catch((e) => { realLoading = null; throw e; });
+    return realLoading;
+  }
+  // (a file of the CAD tool: its whole mesh, not the one made smaller for the screen, so that the sizes are the file's; coloured as
+  // the 3D view colours it. Another model: the mesh the 3D view draws)
+  async function realMesh(Md) {
+    if (Md.doc && window.QCAD && window.QCAD.fullMesh) {
+      const F = await window.QCAD.fullMesh();
+      if (F) {
+        const rgb = Md.colors && Md.colors.solid, V = F.v;
+        if (rgb) for (let o = 0; o < V.length; o += 11) { V[o + 6] = rgb[0]; V[o + 7] = rgb[1]; V[o + 8] = rgb[2]; }
+        return F;
+      }
+    }
+    return Md.mesh(1);
+  }
+  // the texts of the viewer (its English ones are in RealViewActivity)
+  function realTexts() {
+    return { close: tr('Close', '閉じる'), hint: tr('One finger turns it, two fingers zoom, a double tap shows it whole', '1 本指で回す、2 本指で拡大・縮小、2 回タップで全体'),
+      tech_more: tr('Drawn with Filament ({0}). The full list: Settings › Technologies in use', 'Filament（{0}）で描いています。一覧は「設定」›「使っている技術」にあります'),
+      failed: tr('Could not open the realistic view', 'リアル表示を開けませんでした') };
+  }
+  function openReal() {
+    const Md = Q3.model;
+    if (!Md || !Md.mesh) return;
+    const doc = Md.doc, title = (doc && (doc.name || doc.format)) || (Q3.link && Q3.link.title) || '';
+    const fail = () => { Q3.realOut.hidden = false; Q3.realOut.textContent = tr('Could not open the realistic view', 'リアル表示を開けませんでした'); };
+    Q3.realOut.hidden = false; Q3.realOut.textContent = tr('Opening…', '開いています…');
+    Promise.all([loadReal(), realMesh(Md)]).then(([Q, M]) => {
+      const info = { title, unit: doc ? doc.base || doc.unit || '' : '', simplified: !!(M && M.simplified), vulkan: S.real_vulkan !== false, fps: S.real_fps === true, dec: NF.dec, t: realTexts() };
+      if (!Q.open(M, info, realHost())) fail();
+    }).catch((e) => { try { console.error('realview.js', e); } catch (e2) { } fail(); });
+  }
+  // what drew the realistic view the last time in this session, for "Technologies in use": { backend: 'vulkan' or 'opengl', vulkanWhy }
+  let realLast = null;
+  // what the viewer gave back: nothing to say after a look (the line hidden), unless Vulkan could not start, the sizes drawn are not
+  // those sent (Filament's box against the box sent), it could not open, or the setting asks for the frames per second
+  function realArrived(ev) {
+    if (ev.backend === 'vulkan' || ev.backend === 'opengl') realLast = { backend: ev.backend, vulkanWhy: String(ev.vulkanWhy || '') };
+    loadReal().then((Q) => {
+      const r = Q.result(ev), out = Q3.realOut;
+      if (!out) return;
+      if (ev.error) { out.hidden = false; out.textContent = tr('Could not open the realistic view', 'リアル表示を開けませんでした'); return; }
+      const say = [];
+      if (ev.vulkanWhy === 'failed') say.push(tr('Vulkan could not be started, so it was drawn with OpenGL ES', 'Vulkan を始められなかったので、OpenGL ES で描きました'));
+      if (r.same === false) say.push(trf('The sizes drawn differ from the model by {0}', '描いた大きさがモデルと {0} 違います', String(r.maxDiff)));
+      if (!ev.cancelled && S.real_fps === true) {
+        const ms = Number(ev.openMs), fps = Number(ev.fps);
+        say.push('Filament · ' + (ev.backend === 'vulkan' ? 'Vulkan' : 'OpenGL ES') + ' · ' + trf('opened in {0} ms', '開くまで {0} ms', ms >= 0 ? String(Math.round(ms)) : '—') +
+          (fps >= 0 ? ' · ' + Math.round(fps) + ' fps' : '') + (r.same === true ? ' · ' + tr('sizes the same', '大きさ 一致') : ''));
+      }
+      out.textContent = say.join(tr('. ', '。'));
+      out.hidden = !say.length;
+    }).catch(() => { /* (no script) */ });
   }
   // the row of the cut (a model of the CAD tool): its state from the model, and the numbers when they come (Md.cut.onChange)
   function syncSecRow() {
@@ -28025,6 +28102,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       arState: () => { try { return N && N.arState ? String(N.arState()) : D && D.arState ? String(D.arState()) : 'absent'; } catch (e) { return 'error'; } },
       // ((2.1.0, feature/ar-filament) the drawing of the AR screen: the setting, what drew it last in this session
       arDraw: () => ({ filament: S.ar_filament !== false, drawn: arDrawnLast }),
+      // ((2.1.0, feature/filament-viewer) the realistic view: the setting, and what drew it the last time in this session
+      real: () => ({ vulkan: S.real_vulkan !== false, last: realLast }),
       appInfo: () => jsonOf(() => (N && N.appInfo ? N.appInfo() : D && D.appInfo ? D.appInfo() : '')),
       techInfo: () => jsonOf(() => (N && N.techInfo ? N.techInfo() : D && D.techInfo ? D.techInfo() : '')),
       occtLoaded: () => { try { return !!(window.QCAD && window.QCAD.occtLoaded && window.QCAD.occtLoaded()); } catch (e) { return false; } },
@@ -29887,6 +29966,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         tr('Off: drawn with OpenGL ES 2.0 as up to version 2.0.1. The measuring is the same either way', 'オフにすると、2.0.1 までと同じく OpenGL ES 2.0 で描きます。測り方はどちらも同じです')],
       ['ar_fps', tr('AR measuring: show the frames per second', 'AR 計測：1 秒あたりのコマ数（FPS）を出す'), 'bool',
         tr('In the label in the corner of the AR screen: the pictures drawn in a second, the camera pictures in a second (in brackets) and the time of a frame', 'AR の画面の隅のラベルに、1 秒に描いた絵の数・カメラの絵の数（かっこの中）・1 コマの時間を出します')],
+      // ((2.1.0, feature/filament-viewer, D-027) the realistic view: Vulkan or OpenGL ES, and its frames per second (under "More settings")
+      ['real_vulkan', tr('Realistic view: draw with Vulkan', 'リアル表示：Vulkan で描く'), 'bool',
+        tr('Off: drawn with OpenGL ES. A phone without Vulkan always draws with OpenGL ES', 'オフにすると OpenGL ES で描きます。Vulkan のない端末は、いつも OpenGL ES で描きます')],
+      ['real_fps', tr('Realistic view: show the frames per second', 'リアル表示：1 秒あたりのコマ数（FPS）を出す'), 'bool',
+        tr('In the label in the corner of the realistic view, and under the 3D view after it is closed: the pictures drawn in a second and the time it took to open', 'リアル表示の隅のラベルと、閉じた後の 3D の表示の下に、1 秒に描いた絵の数と開くまでの時間を出します')],
       ['it_sym', tr('Signs of logic and sets (IT tools)', '論理・集合の記号（IT の道具）'), [['exam', tr('X・Y, X＋Y, X̄, Ā (the IT exams of Japan)', 'X・Y、X＋Y、X̄、Ā（情報処理技術者試験）')], ['math', tr('p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)', 'p ∧ q、p ∨ q、¬p、Aᶜ（数学）')]],
         tr('How the tools of IT write AND, OR, NOT and the complement. Both are understood when typed', 'IT の道具での AND・OR・NOT・補集合の書き方です。入力はどちらでも読めます')],
       ['theme', tr('Color theme', '配色テーマ'), THEMES, tr('The color of the keys and the highlights of the Standard theme, in the light and the dark look', 'テーマが「標準」のときの、キーや強調表示の色（ライト・ダークの両方）')]
@@ -29931,7 +30015,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ]]
   ];
   // the settings that most people never change are under "More settings" (1.12.0), closed at first
-  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys', 'prog_keys', 'rpn', 'ar_filament', 'ar_fps'];
+  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys', 'prog_keys', 'rpn', 'ar_filament', 'ar_fps', 'real_vulkan', 'real_fps'];
   // the settings that are numbers: smallest, largest (now, and with QCalc Pro) and default value
   const NUMBER_RANGE = {
     precision: { min: 2, max: maxPrecision, limit: MAX_PRECISION, def: DEFAULTS.precision },
