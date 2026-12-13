@@ -3642,6 +3642,9 @@
     differ: tr('Could not calculate: the two calculation engines gave different answers', '計算できませんでした（2 つの計算エンジンの答えが違いました）'),
     check: tr('Could not calculate: the answer found did not pass its check', '計算できませんでした（求めた答えが検算で合いませんでした）') // ((2.1.0, B-7, D-024)
   });
+  // ((2.1.0, fix/interior-pole, fix/limit-sides) the text of a failure of casTry: its own (c.text: a pole inside the interval, the two
+  // one-sided limits) or CAS_FAIL's
+  const casFailText = (c) => (c && c.text) || (c && CAS_FAIL()[c.fail]);
   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
   async function casSame(a, b, opts) {
     const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
@@ -3824,6 +3827,40 @@
     const ok = await casClose(ans, rev ? '−(' + parts.join(' + ') + ')' : parts.join(' + '), loose);
     return ok === true ? 'verified' : ok === false ? 'contradicted' : 'unknown';
   }
+  // ((2.1.0, fix/interior-pole, the owner's decision of 12-13 15:31; B-9: interior_pole) a definite integral that has no value found (Giac
+  // has none, or its answer did not pass its check: ∫₀¹ 1/(x − ½) dx = 0 is the principal value): when the integrand has a pole inside the
+  // interval, it is said so, "The integral diverges (x = ½ is a pole inside the interval)". A pole: a real singular point c of f (Giac's
+  // singular()) strictly inside, where (x − c)·f tends to a number that is not 0, or to ±∞, from one side at least: f is then at least as
+  // large as k/|x − c| on that side, and its integral there is infinite. A point that can be taken away (sin x / x at 0) or whose integral
+  // is finite (1/√|x − 1|, ln|x|: (x − c)·f → 0) is not one: nothing is said then, as before. { fail: 'pole', text } or null
+  async function casPoleFail(expr, C) {
+    const e = String(expr || '').trim();
+    if (!/^integrate\(.*\)$/s.test(e)) return null;
+    const a = topArgs(e.slice('integrate('.length));
+    if (!a || a.length < 3 || a.join(',').length !== e.length - 'integrate()'.length) return null;
+    const v = (a.length > 3 ? a[3] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]);
+    if (!fg || !/^[A-Za-z]$/.test(v) || !C.toGiac(a[1]) || !C.toGiac(a[2])) return null;
+    const g = async (q) => { const r = await Bridge.giac('eval', { expr: q, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
+    const sing = await g('singular(' + fg + ',' + v + ')');
+    if (!sing || !/^\[.+\]$/.test(sing)) return null;
+    for (const s0 of topArgs(sing.slice(1, -1) + ')') || []) {
+      const sg = s0.trim(), c = C.fromGiac(sg);
+      if (/(^|[^A-Za-z])i([^A-Za-z]|$)/.test(sg) || c.none || c.letters.length) continue; // (not real, or with a letter: tan's π/2 + n·π)
+      const inside = await casBoolNum('(((' + c.expr + ') > (' + a[1] + ')) and ((' + c.expr + ') < (' + a[2] + '))) or (((' + c.expr + ') > (' + a[2] + ')) and ((' + c.expr + ') < (' + a[1] + ')))');
+      if (inside !== true) continue;
+      for (const dir of [1, -1]) {
+        const L = await g('limit((' + v + '-(' + sg + '))*(' + fg + '),' + v + ',' + sg + ',' + dir + ')');
+        if (!L) continue;
+        const Le = /infinity/.test(L) ? null : C.fromGiac(L);
+        const pole = /^[+-]?infinity$/.test(L) || (!!Le && !Le.none && !Le.letters.length && (await casBoolNum('abs(' + Le.expr + ') > 0')) === true);
+        if (!pole) continue;
+        const shown = await Bridge.send('calc', { expr: c.expr, opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true }); // (1/2, π/2)
+        const at = shown && shown.ok && shown.result && !shown.timeout ? String(shown.result).split(/ [=≈] /)[0].trim() : c.expr;
+        return { fail: 'pole', text: trf('The integral diverges ({0} = {1} is a pole inside the interval)', '積分は発散します（{0} = {1} が区間の中の極です）', v, at) };
+      }
+    }
+    return null;
+  }
   // the two sides of a relation at the top level (f = g; f alone is f = 0), or null
   function topSplit(t, rel) {
     let d = 0;
@@ -3862,7 +3899,7 @@
       // which Giac's numerical value below cannot check)
       if (b2 && !b2.none && !b2.letters.length) { back = b2; rule = String(rr.result); }
     }
-    if (back.none) return { fail: back.none };
+    if (back.none) return (await casPoleFail(expr, C)) || { fail: back.none }; // ((fix/interior-pole) Giac's undef: a pole inside?
     if (casAngled(opts, back.expr + ' ' + gr.result)) return { fail: 'angle' }; // ((fix/cas-wrong) atan(2) in degrees: not shown
     const libHas = !!(rLib && rLib.ok && rLib.result && !casUnsolved(rLib, expr));
     const scalar = !/[\[\]]/.test(back.expr) && !back.letters.some((v) => !/^[ei]$/.test(v));
@@ -3911,7 +3948,7 @@
     // ((2.1.0, B-7) an answer only Giac gave: checked; one the check contradicts is not shown (D-024)
     if (!libHas && chk === 'unknown') {
       try { chk = await casCheck(expr, back.expr, String(gr.result), opts); } catch (e) { chk = 'unknown'; }
-      if (chk === 'contradicted') return { fail: 'check' };
+      if (chk === 'contradicted') return (await casPoleFail(expr, C)) || { fail: 'check' }; // ((fix/interior-pole) Giac's principal value
     }
     // ((feature/cas-rules) a rule's answer and Giac's numerical integral of the same (about 12 digits): within 10⁻⁸ of their size
     if (rule && chk === 'unknown') {
@@ -3963,7 +4000,7 @@
     const c = await casTry(ex, k, r, opts, limitMs, false);
     if (c && c.r) return c.r;
     if (k === 'rule') r = await engine(); // ((feature/cas-rules) the rules gave no answer: the engine, as before
-    if (c && c.fail && (k === 'rule' ? r && casUnsolved(r, ex) : c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && CAS_FAIL()[c.fail]) return { ok: true, result: '', messages: [{ type: 'error', text: CAS_FAIL()[c.fail] }], srcExpr: ex };
+    if (c && c.fail && (k === 'rule' ? r && casUnsolved(r, ex) : c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && casFailText(c)) return { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: ex };
     return r || { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: ex };
   }
   function undoneMessage(result, messages, expr) {
@@ -4398,7 +4435,7 @@
       if (c && c.r) r = addNotes(c.r, rx.notes);
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
-        if (c && c.fail && (casK === 'rule' ? r && casUnsolved(r, rx.expr) : c.fail === 'differ' || c.fail === 'check' || casK === 'only' || casUnsolved(r, rx.expr)) && CAS_FAIL()[c.fail]) r = { ok: true, result: '', messages: [{ type: 'error', text: CAS_FAIL()[c.fail] }], srcExpr: rx.expr };
+        if (c && c.fail && (casK === 'rule' ? r && casUnsolved(r, rx.expr) : c.fail === 'differ' || c.fail === 'check' || casK === 'only' || casUnsolved(r, rx.expr)) && casFailText(c)) r = { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: rx.expr };
         else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)

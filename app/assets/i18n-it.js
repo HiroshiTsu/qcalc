@@ -95,6 +95,8 @@
     "Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians": "Impossibile calcolare: il calcolo simbolico (Giac) lavora in radianti; impostare l’angolo in radianti",
     "Could not calculate: it took longer than the time limit, also with Giac": "Impossibile calcolare: anche con Giac ha superato il tempo massimo",
     "Could not calculate: the limit does not exist": "Impossibile calcolare: il limite non esiste",
+    // 2.1.0 fix/interior-pole
+    "The integral diverges ({0} = {1} is a pole inside the interval)": "L’integrale diverge ({0} = {1} è un polo all’interno dell’intervallo)",
     "No solution was found": "Non è stata trovata alcuna soluzione",
     "Could not calculate: this needs Giac, which is not in this version of the app": "Impossibile calcolare: serve Giac, che non è presente in questa versione dell’app",
     "Could not calculate: the two calculation engines gave different answers": "Impossibile calcolare: i due motori di calcolo hanno dato risultati diversi",

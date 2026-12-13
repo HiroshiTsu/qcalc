@@ -95,6 +95,8 @@
     "Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians": "Tidak dapat dihitung: perhitungan simbolik (Giac) memakai radian; atur sudut ke radian",
     "Could not calculate: it took longer than the time limit, also with Giac": "Tidak dapat dihitung: melebihi batas waktu, juga dengan Giac",
     "Could not calculate: the limit does not exist": "Tidak dapat dihitung: limitnya tidak ada",
+    // 2.1.0 fix/interior-pole
+    "The integral diverges ({0} = {1} is a pole inside the interval)": "Integral divergen ({0} = {1} adalah kutub di dalam selang)",
     "No solution was found": "Tidak ditemukan penyelesaian",
     "Could not calculate: this needs Giac, which is not in this version of the app": "Tidak dapat dihitung: perlu Giac, yang tidak ada di versi aplikasi ini",
     "Could not calculate: the two calculation engines gave different answers": "Tidak dapat dihitung: kedua mesin hitung memberi jawaban yang berbeda",
