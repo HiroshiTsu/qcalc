@@ -102,6 +102,8 @@
     "Could not calculate: this needs Giac, which is not in this version of the app": "Impossibile calcolare: serve Giac, che non è presente in questa versione dell’app",
     "Could not calculate: the two calculation engines gave different answers": "Impossibile calcolare: i due motori di calcolo hanno dato risultati diversi",
     "Could not calculate: the answer found did not pass its check": "Impossibile calcolare: il risultato trovato non ha superato la verifica", // (2.1.0 feature/cas-verify, B-7)
+    // 2.1.0 fix/limit-sides
+    "The limit does not exist (from the left {0}, from the right {1})": "Il limite non esiste (da sinistra {0}, da destra {1})",
     "Calculated with Giac": "Calcolato con Giac",
     "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "Il calcolo simbolico (integrali, limiti e somme che il motore non risolve, autovalori, trasformate di Laplace…) è fatto da Giac (GNU GPL v3 o successiva), un programma a sé accanto al motore; il sorgente è indicato in «Licenze open source».",
     "Symbolic calculations": "Calcolo simbolico",

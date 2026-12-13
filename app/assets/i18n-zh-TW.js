@@ -103,6 +103,8 @@
     "Could not calculate: this needs Giac, which is not in this version of the app": "無法計算（需要 Giac，但這個版本的 App 沒有）",
     "Could not calculate: the two calculation engines gave different answers": "無法計算（兩個計算引擎的答案不同）",
     "Could not calculate: the answer found did not pass its check": "無法計算（求得的答案未通過驗算）", // (2.1.0 feature/cas-verify, B-7)
+    // 2.1.0 fix/limit-sides
+    "The limit does not exist (from the left {0}, from the right {1})": "極限不存在（左極限 {0}，右極限 {1}）",
     "Calculated with Giac": "以 Giac 計算",
     "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "符號計算（引擎求不出的積分、極限、和，特徵值，拉普拉斯轉換等）由引擎之外的另一個程式 Giac（GNU GPL v3 或更新版本）進行。原始碼的取得方式在「開放原始碼授權」中。",
     "Symbolic calculations": "符號計算",
