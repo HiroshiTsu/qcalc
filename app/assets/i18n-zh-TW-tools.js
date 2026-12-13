@@ -2612,7 +2612,7 @@
     "Overflow in single precision: ∞ (the double still holds it)": "單精度溢位成 ∞（雙精度還能表示）",
     "Underflow: too small, 0": "下溢：太小，成為 0",
     "Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds": "捨入誤差：二進位無法精確表示的數（0.1 = 0.0(0011)₂），每次計算都會捨入",
-    "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after 5 terms; the rest (≈ 0.00995) is the truncation error": "截斷誤差：e = 1 + 1 + 1/2! + 1/3! + … 只算 5 項，剩下的（約 0.00995）就是截斷誤差",
+    "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after {0} terms; the rest (≈ {1}) is the truncation error": "截斷誤差：e = 1 + 1 + 1/2! + 1/3! + … 只算 {0} 項，剩下的（約 {1}）就是截斷誤差",
     "Truncation error (e − this)": "截斷誤差（e − 這個值）",
     "Relative": "相對誤差",
     "True value": "真值",

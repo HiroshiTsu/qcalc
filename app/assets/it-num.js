@@ -378,7 +378,25 @@
     const bn = dNum(b), v = Math.pow(dNum(a), bn);
     return Number.isFinite(v) ? R(dFromText(v.toPrecision(17))) : null;
   }
-  Object.assign(Q._.num, { exParse, exEngine, exFloat, exDec, dText, dblExact });
+  // ((2.1.0, R4-12) the first n terms (n ≥ 4) of the series of e, 1 + 1 + 1/2 + 1/6 + 1/24 …, as the whole expression (each term
+  // 1/k! in its place, 1 or 1/1 for k = 0 and 1): n, else 0. Until then any expression that began with "1 + 1 + 1/2" was said to stop
+  // the series after 5 terms with 0.00995 left (1 + 1 + 1/20 too))
+  function eTerms(t) {
+    const terms = [];
+    const walk = (x) => { if (x.op === '+') { walk(x.a); walk(x.b); } else terms.push(x); };
+    walk(t);
+    const isN = (x, v) => { if (!x || !x.n) return false; try { const d = decParse(x.n); return !!d && !d.neg && !d.inf && !d.nan && d.q === 1n && d.p === v; } catch (e) { return false; } };
+    let f = 1n;
+    for (let k = 0; k < terms.length; k++) {
+      if (k > 1) f *= BigInt(k);
+      const x = terms[k];
+      if (!((f === 1n && isN(x, 1n)) || (x.op === '/' && isN(x.a, 1n) && isN(x.b, f)))) return 0;
+    }
+    return terms.length >= 4 ? terms.length : 0;
+  }
+  // what is left of e after n terms: 1/n! + 1/(n+1)! + … (as a double)
+  function eRest(n) { let f = 1, r = 0; for (let k = 2; k <= n; k++) f *= k; for (let k = n; k < n + 30; k++) { r += 1 / f; f *= k + 1; } return r; }
+  Object.assign(Q._.num, { exParse, exEngine, exFloat, exDec, dText, dblExact, eTerms });
 
   // ------------------------------------------------------------ the parts shown
   const bitSpans = (bits, F) => el('span', { class: 'it-ieee', dir: 'ltr' },
@@ -646,8 +664,9 @@
         if (o) said.push(first(evD, 'over') ? T('Overflow: too large for the double, ∞', 'あふれ（オーバーフロー）：倍精度でも大きすぎて ∞') : T('Overflow in single precision: ∞ (the double still holds it)', '単精度であふれて ∞（倍精度では表せます）'));
         if (u) said.push(T('Underflow: too small, 0', 'アンダーフロー：小さすぎて 0'));
         if (!said.length && (first(evD, 'round') || (Number.isFinite(d) && ex && d !== exN))) said.push(T('Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds', '丸め誤差：2 進数で正確に表せない数（0.1 = 0.0(0011)₂）を、計算のたびに丸めます'));
-        if (/^\s*1\s*\+\s*1\s*\+\s*1\/2/.test(v.x)) said.push(T('Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after 5 terms; the rest (≈ 0.00995) is the truncation error', '打切り誤差：e = 1 + 1 + 1/2! + 1/3! + … を 5 項でやめたので、残り（約 0.00995）が打切り誤差です'));
-        const tr = /^\s*1\s*\+\s*1\s*\+\s*1\/2/.test(v.x) ? await eng('e - (' + exEngine(t) + ')') : null;
+        const nT = eTerms(t);
+        if (nT) said.push(TF('Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after {0} terms; the rest (≈ {1}) is the truncation error', '打切り誤差：e = 1 + 1 + 1/2! + 1/3! + … を {0} 項でやめたので、残り（約 {1}）が打切り誤差です', nT, showN(eRest(nT), 3).replace(/^≈ /, '')));
+        const tr = nT ? await eng('e - (' + exEngine(t) + ')') : null;
         if (tr) rows.push([T('Truncation error (e − this)', '打切り誤差（e − この値）'), show(tr.v, tr.approx), '', '']);
         return { ans: ex ? show(ex.v, ex.approx) : '—', sub: '(' + T('exact', '正確') + ')', note: said.join(' '), blocks: [table([T('Way', '方法'), T('Value', '値'), T('Error', '誤差'), T('Relative', '相対誤差')], rows)],
           answer: v.x + ' = ' + (ex ? show(ex.v, ex.approx) : '—') + '; double ' + fmt(d), table: { head: [T('Way', '方法'), T('Value', '値'), T('Error', '誤差'), T('Relative', '相対誤差')], rows, title: v.x } };

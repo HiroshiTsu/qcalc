@@ -2612,7 +2612,7 @@
     "Overflow in single precision: ∞ (the double still holds it)": "Desbordamiento en simple precisión: ∞ (la doble aún lo guarda)",
     "Underflow: too small, 0": "Subdesbordamiento: demasiado pequeño, 0",
     "Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds": "Redondeo: los números no son exactos en base 2 (0,1 = 0,0(0011)₂), cada paso redondea",
-    "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after 5 terms; the rest (≈ 0.00995) is the truncation error": "Truncamiento: e = 1 + 1 + 1/2! + 1/3! + … detenido tras 5 términos; el resto (≈ 0,00995) es el error de truncamiento",
+    "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after {0} terms; the rest (≈ {1}) is the truncation error": "Truncamiento: e = 1 + 1 + 1/2! + 1/3! + … detenido tras {0} términos; el resto (≈ {1}) es el error de truncamiento",
     "Truncation error (e − this)": "Error de truncamiento (e − esto)",
     "Relative": "Relativo",
     "True value": "Valor verdadero",

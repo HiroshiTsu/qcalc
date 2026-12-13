@@ -2612,7 +2612,7 @@
     "Overflow in single precision: ∞ (the double still holds it)": "Luapan di presisi tunggal: ∞ (presisi ganda masih memuatnya)",
     "Underflow: too small, 0": "Underflow: terlalu kecil, 0",
     "Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds": "Pembulatan: bilangan tidak tepat di basis 2 (0,1 = 0,0(0011)₂), tiap langkah membulatkan",
-    "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after 5 terms; the rest (≈ 0.00995) is the truncation error": "Pemotongan: e = 1 + 1 + 1/2! + 1/3! + … dihentikan setelah 5 suku; sisanya (≈ 0,00995) galat pemotongan",
+    "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after {0} terms; the rest (≈ {1}) is the truncation error": "Pemotongan: e = 1 + 1 + 1/2! + 1/3! + … dihentikan setelah {0} suku; sisanya (≈ {1}) galat pemotongan",
     "Truncation error (e − this)": "Galat pemotongan (e − ini)",
     "Relative": "Relatif",
     "True value": "Nilai sebenarnya",

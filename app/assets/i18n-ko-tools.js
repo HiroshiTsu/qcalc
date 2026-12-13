@@ -2612,7 +2612,7 @@
     "Overflow in single precision: ∞ (the double still holds it)": "단정밀도에서 오버플로해 ∞(배정밀도로는 나타낼 수 있음)",
     "Underflow: too small, 0": "언더플로: 너무 작아서 0",
     "Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds": "반올림 오차: 2진수로 정확히 나타낼 수 없는 수(0.1 = 0.0(0011)₂)를 계산할 때마다 반올림합니다",
-    "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after 5 terms; the rest (≈ 0.00995) is the truncation error": "중단 오차: e = 1 + 1 + 1/2! + 1/3! + …를 5항에서 멈췄으므로 나머지(약 0.00995)가 중단 오차입니다",
+    "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after {0} terms; the rest (≈ {1}) is the truncation error": "중단 오차: e = 1 + 1 + 1/2! + 1/3! + …를 {0}항에서 멈췄으므로 나머지(약 {1})가 중단 오차입니다",
     "Truncation error (e − this)": "중단 오차(e − 이 값)",
     "Relative": "상대 오차",
     "True value": "참값",
