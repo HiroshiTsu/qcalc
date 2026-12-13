@@ -3766,9 +3766,26 @@
   // ((2.1.0, fix/interior-pole, fix/limit-sides) the text of a failure of casTry: its own (c.text: a pole inside the interval, the two
   // one-sided limits) or CAS_FAIL's
   const casFailText = (c) => (c && c.text) || (c && CAS_FAIL()[c.fail]);
+  // ((2.1.0, fix/cas-check-more, M04) what is only how an answer is shown — its decimals, its base, fractions, its notation, the form of a
+  // complex number — as a new phone has it, for the values a check asks for and for the choices made from the engine's answer: they do
+  // not change with those settings. With 0 decimals the values compared were whole numbers (−1.158… as −1: a wrong answer near it would
+  // pass), and ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.079 was "0", so Giac's 533/6720 was not the same and was not shown. The angle, the units, the
+  // precision and the structuring stay as set
+  const CAS_PLAIN = { max_decimals: -1, base: 10, fraction: 'auto', notation: 'auto', complex: 'rect' };
+  const casPlain = (opts, more) => Object.assign({}, opts || engineOpts(), CAS_PLAIN, more || {});
+  const casShownPlain = (opts) => !opts || Object.keys(CAS_PLAIN).every((k) => opts[k] === undefined || String(opts[k]) === String(CAS_PLAIN[k]));
+  // ((M04) the engine's answer as it is with those settings, for the choices made from it (left unworked out, only a decimal, an
+  // antiderivative with i or decimals) and its value compared with Giac's: r itself when they are the settings, else worked out again
+  // with them (not kept, as a preview). With 0 decimals ∫√(1 − x²) dx was "1 × √(1 − x²) × x − 1i × ln(…)": no decimal seen, so Giac's
+  // (√(1 − x²)·x + arcsin x)/2 was not asked for
+  async function casPlainReply(r, expr, opts, limitMs) {
+    if (!r || casShownPlain(opts)) return r;
+    const o = casPlain(opts), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
+    return p && p.ok && !p.timeout ? fixIntegral(plainerForms(p, expr), expr, o) : r; // (as the engine's answer of = comes: engineNow)
+  }
   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
   async function casSame(a, b, opts) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -3789,7 +3806,7 @@
   // ((2.1.0, fix/approx-setting) the checks ask the engine for its approximate mode, approx: 'approx' (the engine knows 'exact',
   // 'approx' and 'dual'; the 'always' sent until then was taken as automatic: exact forms worked out too, then the decimal taken)
   async function casNum(expr, opts) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 60, notation: 'auto', base: 10, grouping: false, fraction: 'decimal', complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 60, grouping: false, fraction: 'decimal', units: 'none' }), timeout: 8000, store: false, preview: false });
     if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
     const v = String(r.result).split(/ [=≈] /).pop().trim();
     return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
@@ -3797,7 +3814,7 @@
   // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
   // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
   async function casClose(a, b, loose, size) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -3872,7 +3889,7 @@
       if (!ls || n < 1 || ls.length !== n) return 'unknown';
       let all = true;
       for (const l of ls) {
-        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 30, complex: 'rect' }), timeout: 8000, store: false, preview: false });
+        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
         const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
         if (/^(false|0)$/.test(t)) return 'contradicted';
         if (!/^(true|1)$/.test(t)) all = false;
@@ -3893,7 +3910,7 @@
   }
   // the engine's true or false for a condition of numbers (60 digits), or null
   async function casBoolNum(expr) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr, opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -4062,7 +4079,7 @@
       // Giac; Giac's is used when the engine's was only a numerical approximation)
       if (same === true && !rLib.approx) return { keep: true };
       if (same === false) {
-        const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+        const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
         const v = num && num.ok && num.result && !casUnsolved(num, expr) ? num.result.split(/ [=≈] /).pop() : null;
         const gOk = v ? await casSame(back.expr, v, opts) : null, lOk = v ? await casSame(rLib.result.split(/ [=≈] /).pop(), v, opts) : null;
         if (gOk !== true) return lOk === true ? { keep: true } : { fail: 'differ' };
@@ -4072,7 +4089,7 @@
       // ((feature/cas-rules) not for a form of the rules: the engine's numerical integral is what took its whole time limit; a rule's
       // answer is checked against Giac's numerical integral below)
       // (a definite integral the engine could not work out exactly: its numerical value, when it has one, checks Giac's)
-      const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+      const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
       const same = num && num.ok && num.result && !casUnsolved(num, expr) ? await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) : null;
       if (same === false) return { fail: 'differ' };
       if (same === true) chk = 'verified';
@@ -4128,14 +4145,15 @@
     const k = casKind(ex);
     let r = k === 'only' || k === 'rule' ? null : await engine();
     if (!k) return r;
+    const rP = await casPlainReply(r, ex, opts, limitMs); // ((M04) for the choices and the values compared: as a new phone shows it
     // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal: Giac's exact answer beside it, as =
-    if (k === 'fallback' && !casUnsolved(r, ex)) {
-      const anti = casAntiOdd(r, ex);
-      if (!anti && !casApproxOnly(r, ex)) return r;
-      const c = await casTry(ex, anti ? 'anti' : 'exact', r, opts, Math.min(limitMs, 8000), false);
+    if (k === 'fallback' && !casUnsolved(rP, ex)) {
+      const anti = casAntiOdd(rP, ex);
+      if (!anti && !casApproxOnly(rP, ex)) return r;
+      const c = await casTry(ex, anti ? 'anti' : 'exact', rP, opts, Math.min(limitMs, 8000), false);
       return c && c.r ? c.r : r;
     }
-    const c = await casTry(ex, k, r, opts, limitMs, false);
+    const c = await casTry(ex, k, rP, opts, limitMs, false);
     if (c && c.r) return c.r;
     if (k === 'rule') r = await engine(); // ((feature/cas-rules) the rules gave no answer: the engine, as before
     if (c && c.fail && (k === 'rule' ? r && casUnsolved(r, ex) : c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && casFailText(c)) return { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: ex };
@@ -4592,9 +4610,12 @@
     // engine's answer stands when Giac has none (its message then, or Giac's reason when the engine had none either)
     // ((2.1.0, feature/cas-rules, D-028) a form of the rules ("rule"): Giac with the rules at once; when they give no answer, the engine
     // after it as before, and Giac's reason only when the engine has none either
-    if (casK && !stopping && (casK !== 'fallback' || casUnsolved(r, rx.expr))) {
+    // ((2.1.0, fix/cas-check-more, M04) the engine's answer as a new phone shows it, for the choices below and the value compared with Giac's
+    // (r itself with those settings; the line shows r)
+    const rP = casK && !stopping ? await casPlainReply(r, rx.expr, casOpts, limit * 1000) : r;
+    if (casK && !stopping && (casK !== 'fallback' || casUnsolved(rP, rx.expr))) {
       const r0 = r, kept0 = !!(r0 && r0.ok && !r0.timeout && r0.result); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
-      const c = await casTry(rx.expr, casK, r, casOpts, limit * 1000, kept0 ? 'replace' : true);
+      const c = await casTry(rx.expr, casK, rP, casOpts, limit * 1000, kept0 ? 'replace' : true);
       if (c && c.r) r = addNotes(c.r, rx.notes);
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
@@ -4603,12 +4624,12 @@
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
       if (r0 && r !== r0 && !r.cas) ansAgain(r0);
-    } else if (casK === 'fallback' && !stopping && (casApproxOnly(r, rx.expr) || casAntiOdd(r, rx.expr))) {
+    } else if (casK === 'fallback' && !stopping && (casApproxOnly(rP, rx.expr) || casAntiOdd(rP, rx.expr))) {
       // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal (N13: ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.0793…): Giac's exact answer when
       // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
       // ((fix/anti-giac) an antiderivative with i or decimals: Giac's, when its check passes (casAntiOdd); ((fix/cas-wrong, H08) the
       // engine kept its own answer as ans already: Giac's takes its place, 'replace')
-      const c = await casTry(rx.expr, casAntiOdd(r, rx.expr) ? 'anti' : 'exact', r, casOpts, Math.min(limit * 1000, 8000), 'replace');
+      const c = await casTry(rx.expr, casAntiOdd(rP, rx.expr) ? 'anti' : 'exact', rP, casOpts, Math.min(limit * 1000, 8000), 'replace');
       if (c && c.r) r = addNotes(c.r, rx.notes);
     }
     if (editing) {
