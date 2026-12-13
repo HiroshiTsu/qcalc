@@ -26660,8 +26660,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // larger, longer or not text is not read, with a sheet that says why. Into the first memo it is free (an empty memo,
   // or at the end of a memo); as a second memo or more it is QCalc Pro, as more memos are.
   const IMPORT_MAX_BYTES = 1048576;
-  const CSV_LINE_NAMES = ['line', '行', 'zeile', 'línea', 'ligne', '행'];
-  const CSV_CALC_NAMES = ['calculation', '計算', 'rechnung', 'cálculo', 'calcul', '계산'];
+  // ((2.1.0, fix/notes-csv-table, B-10 R3-01) and the words of Italian, Indonesian and Portuguese, as the notes write them (riga, baris, linha;
+  // calcolo, perhitungan): a memo saved in those was read as a CSV of one's own, its first column the numbers of the lines)
+  const CSV_LINE_NAMES = ['line', '行', 'zeile', 'línea', 'ligne', '행', 'riga', 'baris', 'linha'];
+  const CSV_CALC_NAMES = ['calculation', '計算', 'rechnung', 'cálculo', 'calcul', '계산', 'calcolo', 'perhitungan'];
   function importDecode(bytes) {
     const has = (...b) => b.every((x, i) => bytes[i] === x);
     let text;
@@ -26697,6 +26699,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
     return rows;
   }
+  // ((2.1.0, fix/notes-csv-table, B-10 R3-09) a table saved by QCalc (tableRows): "#" over its first column, its rows numbered 1, 2, 3 …
+  // in it, its last two rows the total and the average (in any of the 10 languages), and every row as many cells as the first
+  const NOTE_TOTALS = ['total', '合計', 'summe', 'totale', '합계'], NOTE_AVGS = ['average', '平均', 'mittelwert', 'media', 'moyenne', 'rata-rata', '평균', 'média'];
+  function noteOwnTable(rows) {
+    if (!rows || rows.length < 3 || String(rows[0][0]).trim() !== '#') return false;
+    const w = rows[0].length, lab = (r) => String(r[0]).trim().toLowerCase();
+    if (NOTE_TOTALS.indexOf(lab(rows[rows.length - 2])) < 0 || NOTE_AVGS.indexOf(lab(rows[rows.length - 1])) < 0) return false;
+    for (let i = 1; i < rows.length - 2; i++) if (String(rows[i][0]).trim() !== String(i)) return false;
+    return rows.every((r) => r.length === w);
+  }
   // the lines of what was read: { lines, csv: 'qcalc' | 'first' | '' } or { error, n }
   function importParse(text, name, mime) {
     text = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
@@ -26721,10 +26733,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       lines = lines.map((l) => l.replace(/\t/g, ' ').replace(/ {2}→ {2}[=≈] .*$/, '').replace(/\s+$/, ''));
     }
     if (!lines.length || lines.every((l) => !l.trim())) return { error: 'empty' };
-    if (lines.length > NOTE_MAX) return { error: 'lines', n: lines.length };
     if (lines.some((l) => l.length > MAX_INPUT)) return { error: 'long' };
     // (1.16.0: the rows of a CSV, for "As a table"; the empty rows at the end left out)
-    if (rows) { while (rows.length && rows[rows.length - 1].every((c) => !String(c).trim())) rows.pop(); if (rows.length > NOTE_MAX + 1) rows = rows.slice(0, NOTE_MAX + 1); }
+    // ((2.1.0, fix/notes-csv-table, B-10 R3-03) not cut to 301 rows, and more than 300 lines are refused only for the lines: a table is
+    // counted by its rows of data when it is read as one (a table saved by QCalc has 3 rows more: the names, the total, the average; one
+    // of 298 to 300 rows was refused until then, and a longer one cut)
+    if (rows) while (rows.length && rows[rows.length - 1].every((c) => !String(c).trim())) rows.pop();
+    const table = kind === 'first' && rows && rows.length >= 2 && rows[0].length >= 2;
+    if (lines.length > NOTE_MAX) { if (!table) return { error: 'lines', n: lines.length }; return { lines, csv: kind, rows, linesOver: lines.length }; }
     return { lines, csv: kind, rows };
   }
   function importFailText(e, n) {
@@ -26850,8 +26866,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the lines follow (noteRenumber: map(n) gives the new number of line n, or 0 when it is gone: "#?", which says so).
   // A line that starts with "#" and a digit is a reference, not a note (a note: "#" and anything else, or "//").
   const NOTE_REF = LINE_REF; // (the same "#n" as in the history, expandLineRefs)
-  const noteRenumber = (lines, map) => lines.map((l) => String(l).replace(NOTE_REF, (all, k) => { if (k === '?') return all; const n = map(Number(k)); return n ? '#' + n : '#?'; }));
+  // ((2.1.0, fix/notes-csv-table, B-10 R3-11) a line that is a note (# …, // …) is left as it is: its "#123" is not a line of the memo (a line
+  // put in at the top made "# receipt #123" "# receipt #124" until then)
   const NOTE_COMMENT = /^\s*(#(?![\d?])|\/\/)/;
+  const noteRenumber = (lines, map) => lines.map((l) => (NOTE_COMMENT.test(String(l)) ? String(l) : String(l).replace(NOTE_REF, (all, k) => { if (k === '?') return all; const n = map(Number(k)); return n ? '#' + n : '#?'; })));
   // A memo as a table (QCalc Pro, 'notes_table'): columns with names, the cells typed (numbers with units or currencies,
   // or words, as the name of an item), and columns worked out by a formula of the others ("Qty × Price"); under them the
   // total and the average of each column of values. The table is kept with its memo ({ kind: 'table', table: { cols:
@@ -26959,22 +26977,28 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           e.preventDefault();
           const rows = t.replace(/\r/g, '').split('\n'), L0 = memo().lines;
           const before = inp.value.slice(0, inp.selectionStart), after = inp.value.slice(inp.selectionEnd);
-          // the lines of the memo with these lines in place of this one (the text before and after the caret stays with them)
+          // the lines of the memo with these lines in place of this one (the text before and after the caret stays with them), or { over: the
+          // lines it would have } when that is more than a memo keeps. ((2.1.0, fix/notes-paste, B-10 R3-02) until then the lines past 300 were
+          // cut, the last of them with the text after the caret: "1234" in line 300 with the caret after 12, "5", "6" pasted, was "125" alone)
           const with_ = (add0, apart) => {
             const add = add0.slice();
             if (apart) { if (before.trim()) add.unshift(before); if (after.trim()) add.push(after); }
             else { add[0] = before + add[0]; add[add.length - 1] += after; }
-            const put = add.slice(0, NOTE_MAX - L0.length + 1);
+            if (L0.length - 1 + add.length > NOTE_MAX) return { over: L0.length - 1 + add.length };
             // (the lines below move down: their numbers in the lines follow; the lines pasted keep theirs)
-            const L = noteRenumber(L0, (k) => (k > i + 1 ? k + put.length - 1 : k));
-            L.splice(i, 1, ...put);
+            const L = noteRenumber(L0, (k) => (k > i + 1 ? k + add.length - 1 : k));
+            L.splice(i, 1, ...add);
             return L;
           };
           const plain = with_(rows, false);
+          // (too many lines: nothing pasted, the memo as it was, and why)
+          if (plain.over) { toast(trf('Not pasted: a memo keeps {0} lines at most (it would have {1})', '貼り付けませんでした：メモは {0} 行までです（{1} 行になります）', NOTE_MAX, plain.over), 6000); return; }
           // ((1.18.3) names and amounts (a payslip, a receipt): "name = amount" lines, with Undo: notePasteRead)
           const read = notePasteRead(rows);
           if (!read) { relines(plain, null, i); return; }
           const made = with_(read.lines, true), madeText = JSON.stringify(made);
+          // ((2.1.0, B-10 R3-02) read so, they would be too many (the lines of the sums of a payslip): pasted as they are)
+          if (made.over) { relines(plain, null, i); return; }
           relines(made, null, i);
           const said = [trf('Read as names and amounts ({0} lines)', '名前と金額の行として読みました（{0} 行）', read.items)];
           if (read.paired) said.push(trf('Names and amounts in columns were paired in order ({0})', '名前の列と金額の列を、上から順に組にしました（{0} 組）', read.paired));
@@ -27379,11 +27403,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const lock = PRO_GATES.notes === 'pro' && !hasPro() && !empty;
         const head = got.name ? trf('Read “{0}”: {1} lines', '「{0}」を読み込みます（{1} 行）', got.name, n) : trf('Text received: {0} lines', '受け取った文字（{0} 行）', n);
         const asTable = got.csv === 'first' && got.rows && got.rows.length >= 2 && got.rows[0].length >= 2;
+        // ((2.1.0, B-10 R3-03) more lines than a memo holds: as a table only (its rows of data are counted then)
+        if (got.linesOver && !asTable) { messageSheet(importFailText('lines', got.linesOver)); return; }
         const note = got.csv === 'first' ? '\n' + (asTable ? tr('A CSV file: as a table, or its first column as lines', 'CSV のファイル：表にするか、1 列目を行として読み込みます') : tr('A CSV file: its first column is read', 'CSV の 1 列目を読み込みます')) : '';
         const peek = '\n' + clip(got.lines.filter((l) => l.trim()).slice(0, 3).join(' / '), 90);
         const acts = [];
         if (asTable) acts.push(['table', tr('As a table (the first row: the names of the columns)', '表にする（1 行目を列の名前に）') + tlock(), 'accent']);
-        acts.push(['new', tr('As a new memo', '新しいメモにする') + (lock ? '  ⭐ Pro' : ''), asTable ? '' : 'accent'], ['add', tr('At the end of this memo', '今のメモの最後に足す')]);
+        if (!got.linesOver) acts.push(['new', tr('As a new memo', '新しいメモにする') + (lock ? '  ⭐ Pro' : ''), asTable ? '' : 'accent'], ['add', tr('At the end of this memo', '今のメモの最後に足す')]);
         if (n === 1) acts.push(['field', tr('Put it into the input field', '入力欄に入れる')]);
         const k = got.direct || await sheet(head + note + peek, acts);
         if (!k) return;
@@ -27398,11 +27424,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!proGate('notes_table')) return;
           let rows = got.rows.map((r) => r.map((v) => String(v).replace(/\s+/g, ' ').trim()));
           // (a table saved by QCalc: its first column is the number of the row, and its last rows the total and the average)
-          if (rows[0][0] === '#') { rows = rows.filter((r, i) => i === 0 || /^\d+$/.test(r[0])).map((r) => r.slice(1)); }
+          // ((2.1.0, B-10 R3-09) known by all of it (noteOwnTable), not by "#" over the first column alone: a CSV of one's own with "#" over a
+          // column of names (AA, BB, 12) lost the rows whose name was not a number, and the column; another CSV keeps every row and column)
+          if (noteOwnTable(rows)) rows = rows.slice(0, -2).map((r) => r.slice(1));
+          // ((2.1.0, B-10 R3-03) more rows of data than a memo holds: refused, with why (they were cut at 300)
+          if (rows.length - 1 > NOTE_MAX) { messageSheet(importFailText('lines', rows.length - 1)); return; }
           const nc = Math.min(NOTE_COLS, Math.max(...rows.map((r) => r.length)));
           const cols = [];
           for (let j = 0; j < nc; j++) { let nm = (rows[0][j] || '').slice(0, 24) || trf('Column {0}', '列{0}', j + 1); while (cols.some((c) => c.n === nm)) nm += '′'; cols.push({ n: nm, f: '' }); }
-          const body = rows.slice(1, NOTE_MAX + 1).map((r) => cols.map((c, j) => r[j] || ''));
+          const body = rows.slice(1).map((r) => cols.map((c, j) => r[j] || ''));
           const tbl = { cols, rows: body.length ? body : [cols.map(() => '')] };
           const blankNow = !isTable() && L.every((l) => !String(l).trim());
           if (blankNow) { memo().kind = 'table'; memo().table = tbl; if (got.title) memo().title = got.title; }
@@ -27433,7 +27463,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         let end = L.length;
         while (end > 0 && !String(L[end - 1]).trim()) end--;
         if (end + n > NOTE_MAX) { messageSheet(trf('A memo holds up to {0} lines: with these it would have {1}', '1 つのメモは {0} 行までです。足すと {1} 行になります', NOTE_MAX, end + n)); return; }
-        if (empty) into(memo()); else L.splice(end, L.length - end, ...got.lines);
+        // ((2.1.0, B-10 R3-01) the lines of a memo saved by QCalc refer to their own lines: #k becomes #(k + the lines kept above them); until
+        // then #1 × 2 of the file, put after a line 100, was (100) × 2 = 200, not 14. Other text is put as it is (its #n are the memo's lines)
+        const own = got.csv === 'qcalc' ? noteRenumber(got.lines, (k) => (k <= n ? k + end : 0)) : got.lines;
+        if (empty) into(memo()); else L.splice(end, L.length - end, ...own);
         save(); fillPick(); titleIn.value = memo().title; build(); run(empty ? 0 : end);
         toast(trf('Added to “{0}”: {1} lines', '「{0}」に {1} 行を足しました', memo().title, n), 2500);
         return true;
@@ -27953,39 +27986,50 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (1.16.0) a CSV file read in: one column (or x and y) chosen when it has more; a row of headings is skipped,
       // and so are the cells that are not numbers
       const takeCsv = async (text, name) => {
-        const rows0 = importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).map((r) => r.map((c) => String(c).trim())).filter((r) => r.some((c) => c));
-        const rows = pastedDecimals(rows0);
+        // ((2.1.0, fix/stats-csv, B-10 R4-04) the rows with their place in the file (for the rows left out); the first row is a heading only
+        // when, in the columns chosen, it has a cell that is not a number: until then any cell (東京 of 東京,10) made it one, and the first
+        // values were lost (10 of 東京,10 / 大阪,20 / 京都,30: 2 rows, the mean 25)
+        const all = importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).map((r, i) => ({ r: r.map((c) => String(c).trim()), at: i + 1 })).filter((x) => x.r.some((c) => c));
+        const rows = pastedDecimals(all.map((x) => x.r)), place = all.map((x) => x.at);
         const isNum = (c) => isFinite(statVal(c));
         if (!rows.length) { messageSheet(tr('There is nothing to read in it', '読み込む行がありません')); return; }
-        const head = rows.length > 1 && rows[0].some((c) => c && !isNum(c)) ? rows[0] : null, body = head ? rows.slice(1) : rows;
-        const ncol = Math.max(...body.map((r) => r.length));
+        const probe = rows.length > 1 ? rows.slice(1) : rows;
+        const ncol = Math.max(...rows.map((r) => r.length));
         const numeric = [];
-        for (let c = 0; c < ncol; c++) { const v = body.map((r) => r[c] || '').filter((x) => x); if (v.length && v.filter(isNum).length >= v.length / 2) numeric.push(c); }
+        for (let c = 0; c < ncol; c++) { const v = probe.map((r) => r[c] || '').filter((x) => x); if (v.length && v.filter(isNum).length >= v.length / 2) numeric.push(c); }
         if (!numeric.length) { messageSheet(tr('No column of numbers was found in this file', 'このファイルには数の列がありません')); return; }
-        const colName = (c) => (head && head[c] ? head[c] + '  ' : '') + trf('(column {0})', '（{0} 列目）', c + 1);
+        const headAt = (c) => rows.length > 1 && !!rows[0][c] && !isNum(rows[0][c]);
+        const colName = (c) => (headAt(c) ? rows[0][c] + '  ' : '') + trf('(column {0})', '（{0} 列目）', c + 1);
         const pick = async (title, skip) => {
           const cs = numeric.filter((c) => c !== skip);
           if (cs.length === 1) return cs[0];
-          const k = await sheet(title, cs.map((c) => ['c' + c, colName(c) + ' — ' + clip(body.map((r) => r[c] || '').filter(isNum).slice(0, 3).join(', '), 40)]));
+          const k = await sheet(title, cs.map((c) => ['c' + c, colName(c) + ' — ' + clip(probe.map((r) => r[c] || '').filter(isNum).slice(0, 3).join(', '), 40)]));
           return k ? Number(k.slice(1)) : null;
         };
-        let rowsNew;
+        let rowsNew, from = 0;
+        const out = [];
         if (D.cols === 1) {
           const c = await pick(tr('Which column?', 'どの列を読み込みますか？'));
           if (c === null) return;
-          rowsNew = body.map((r) => r[c] || '').filter(isNum).map((v) => [v, '']);
+          from = headAt(c) ? 1 : 0;
+          rowsNew = [];
+          for (let i = from; i < rows.length; i++) { const v = rows[i][c] || ''; if (isNum(v)) rowsNew.push([v, '']); else out.push(place[i]); }
         } else {
           if (numeric.length < 2) { messageSheet(tr('This file has only one column of numbers: choose "1 column" to read it', 'このファイルの数の列は 1 つだけです。「1 列」にして読み込んでください')); return; }
           const cx = await pick(tr('Which column is x?', 'x はどの列ですか？'));
           if (cx === null) return;
           const cy = await pick(tr('Which column is y?', 'y はどの列ですか？'), cx);
           if (cy === null) return;
-          rowsNew = body.filter((r) => isNum(r[cx] || '') && isNum(r[cy] || '')).map((r) => [r[cx], r[cy]]);
+          from = headAt(cx) || headAt(cy) ? 1 : 0;
+          rowsNew = [];
+          for (let i = from; i < rows.length; i++) { const a = rows[i][cx] || '', b = rows[i][cy] || ''; if (isNum(a) && isNum(b)) rowsNew.push([a, b]); else out.push(place[i]); }
         }
         if (!rowsNew.length) { messageSheet(tr('No column of numbers was found in this file', 'このファイルには数の列がありません')); return; }
         const cut = rowsNew.length > STAT_MAX;
         D.rows = rowsNew.slice(0, STAT_MAX); save(); setCols(D.cols);
-        toast(trf('Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', D.rows.length, name || 'CSV') + (cut ? trf(' (the first {0})', '（最初の {0} 行）', STAT_MAX) : ''), 3500);
+        // ((2.1.0, B-10 R4-04) and the rows of the file left out (a cell empty or not a number), by their place in the file
+        const left = out.length ? trf('. Left out (empty or not a number): row {0}', '。空か数でないので除いた行：{0} 行目', out.slice(0, 10).join(', ') + (out.length > 10 ? ' …' : '')) : '';
+        toast(trf('Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', D.rows.length, name || 'CSV') + (cut ? trf(' (the first {0})', '（最初の {0} 行）', STAT_MAX) : '') + left, out.length ? 6000 : 3500);
       };
       // ---- the distributions (free): P(a ≤ X ≤ b) shaded under the curve, the density (or P(X = a)), P(X ≤ b), P(X ≥ a),
       // the quantile for a cumulative probability, the mean and the standard deviation
@@ -32175,7 +32219,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         else { store.del('qalc.langsys'); if (window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto(); }
       } catch (e) { }
     }
-    // ((2.1.0, B-10 A02) the history of the file: the engine's ans its line, given by the page at the start)
+    // ((2.1.0, B-10 A02) the history of the file: the engine's ans its line, given by the page at the start. (fix/backup-safety: the 10 s of
+    // Undo from now are undoReady above, after the parts were written))
     if (chosen.indexOf('history') >= 0) setAnsFromPage(true);
     storeFrozen = true;
     location.reload();

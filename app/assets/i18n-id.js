@@ -1120,6 +1120,7 @@
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "Garis memotong dirinya di sumbu: dipotong di sana menjadi simpul, masing-masing diputar; simpul-simpul itu membentuk benda yang sama, dihitung sekali",
     // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
     "Read as names and amounts ({0} lines)": "Dibaca sebagai nama dan jumlah ({0} baris)",
+    "Not pasted: a memo keeps {0} lines at most (it would have {1})": "Tidak ditempel: catatan berisi paling banyak {0} baris (akan menjadi {1})",
     "Names and amounts in columns were paired in order ({0})": "Nama dan jumlah dalam kolom dipasangkan berurutan ({0})",
     "As a payslip: lines with the sums of the payments and the deductions were added": "Sebagai slip gaji: ditambahkan baris dengan jumlah pendapatan dan potongan",
     "The net amount does not match (the line with ⚠)": "Jumlah bersih tidak cocok (baris dengan ⚠)",
@@ -2550,6 +2551,7 @@
     "Which column is x?": "Kolom mana yang x?",
     "Which column is y?": "Kolom mana yang y?",
     "Read {0} rows from “{1}”": "Dibaca {0} baris dari “{1}”",
+    ". Left out (empty or not a number): row {0}": ". Dilewati (kosong atau bukan angka): baris {0}",
     " (the first {0})": " ({0} yang pertama)",
     "Distribution": "Distribusi",
     "From a (empty: no limit)": "Dari a (kosong: tanpa batas)",

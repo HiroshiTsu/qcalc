@@ -1137,6 +1137,7 @@
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "La línea se corta a sí misma sobre el eje: se divide ahí en lazos y se gira cada uno; los lazos forman el mismo sólido, que se cuenta una vez",
     // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
     "Read as names and amounts ({0} lines)": "Leído como nombres e importes ({0} líneas)",
+    "Not pasted: a memo keeps {0} lines at most (it would have {1})": "No se pegó: una nota tiene como máximo {0} líneas (tendría {1})",
     "Names and amounts in columns were paired in order ({0})": "Los nombres y los importes en columnas se emparejaron en orden ({0})",
     "As a payslip: lines with the sums of the payments and the deductions were added": "Como nómina: se añadieron líneas con las sumas de los devengos y de las deducciones",
     "The net amount does not match (the line with ⚠)": "El líquido a percibir no cuadra (la línea con ⚠)",
@@ -2571,6 +2572,7 @@
     "Which column is x?": "¿Qué columna es x?",
     "Which column is y?": "¿Qué columna es y?",
     "Read {0} rows from “{1}”": "Leídas {0} filas de «{1}»",
+    ". Left out (empty or not a number): row {0}": ". Omitidas (vacías o no numéricas): fila {0}",
     " (the first {0})": " (las primeras {0})",
     "Distribution": "Distribución",
     "From a (empty: no limit)": "Desde a (vacío: sin límite)",

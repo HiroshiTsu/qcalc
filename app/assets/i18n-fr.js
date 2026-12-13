@@ -1125,6 +1125,7 @@
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "La ligne se croise elle-même sur l’axe : coupée là en boucles, chacune tournée ; les boucles donnent le même solide, compté une seule fois",
     // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
     "Read as names and amounts ({0} lines)": "Lu comme des noms et des montants ({0} lignes)",
+    "Not pasted: a memo keeps {0} lines at most (it would have {1})": "Rien collé : une note a {0} lignes au plus (elle en aurait {1})",
     "Names and amounts in columns were paired in order ({0})": "Les noms et les montants en colonnes ont été appariés dans l’ordre ({0})",
     "As a payslip: lines with the sums of the payments and the deductions were added": "Comme un bulletin de paie : des lignes avec les sommes des gains et des retenues ont été ajoutées",
     "The net amount does not match (the line with ⚠)": "Le net à payer ne correspond pas (la ligne avec ⚠)",
@@ -2559,6 +2560,7 @@
     "Which column is x?": "Quelle colonne est x ?",
     "Which column is y?": "Quelle colonne est y ?",
     "Read {0} rows from “{1}”": "{0} lignes lues dans « {1} »",
+    ". Left out (empty or not a number): row {0}": ". Laissées de côté (vides ou non numériques) : ligne {0}",
     " (the first {0})": " (les {0} premières)",
     "Distribution": "Loi",
     "From a (empty: no limit)": "De a (vide : sans limite)",
