@@ -1103,6 +1103,7 @@
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "선이 축 위에서 자기 자신과 교차하므로, 그곳에서 고리로 나누어 고리마다 회전했습니다. 고리들이 같은 입체가 되므로 한 번만 셉니다",
     // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
     "Read as names and amounts ({0} lines)": "이름과 금액의 줄로 읽었습니다 ({0}줄)",
+    "Not pasted: a memo keeps {0} lines at most (it would have {1})": "붙여 넣지 않았습니다: 메모는 최대 {0}줄입니다({1}줄이 됩니다)",
     "Names and amounts in columns were paired in order ({0})": "열로 된 이름과 금액을 위에서부터 차례로 짝지었습니다 ({0}쌍)",
     "As a payslip: lines with the sums of the payments and the deductions were added": "급여 명세서로 읽어 지급과 공제의 합계 줄을 더했습니다",
     "The net amount does not match (the line with ⚠)": "실수령액이 맞지 않습니다 (⚠ 줄)",
