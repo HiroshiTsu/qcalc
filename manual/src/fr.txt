@@ -28,6 +28,13 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :tip: Touchez un résultat de l'historique : il entre dans le champ de saisie, à la position du curseur ([Insérer un résultat d'un toucher](#tap-insert)).
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
+## new-2-1 | Nouveautés de la 2.1
+QCalc 2.1 ajoute un second moteur pour les mathématiques symboliques, une façon de saisir les formules comme dans un manuel, et plus de soin pour vos données.
+- **Calcul symbolique** (gratuit, avec le moteur Giac à côté du moteur habituel) : transformées de Laplace (`laplace(sin(t), t, s)`), valeurs et vecteurs propres, fractions partielles, et les formes exactes des intégrales, sommes et limites que le moteur habituel ne donne qu’en décimales (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Chaque réponse de Giac est d’abord vérifiée : celle qui ne passe pas sa vérification n’est pas affichée. Une intégrale définie avec un pôle dans son intervalle est dite divergente.
+- **Saisie manuel** (MathLive, désactivée au départ) : fractions, puissances et racines saisies au-dessus du champ de saisie sous leur forme de manuel, avec les touches de QCalc. [[Try it]] sur la carte des nouveautés l’active ([Saisie manuel](#textbook)).
+- **Statistiques** : un exemple s’essaie sans remplacer votre tableau ([[Back to your table]], [[Use this example]]) ; un fichier CSV ou des valeurs collées sont vérifiés avant d’être lus, et les lignes laissées de côté sont indiquées ; la plus petite ou la plus grande valeur d’un résultat peut être utilisée seule.
+- **Vos données** : une réinitialisation, ou un fichier de données lu, ne change rien quand ce qu’il faut pour l’annuler ne peut pas être enregistré, et un fichier de données qui ne peut pas être relu en entier n’est pas lu.
+
 ## new-2-0 | Nouveautés de la 2.0
 QCalc 2.0 ajoute les mathématiques de l’informatique, les fichiers de CAO et la mesure AR. Chaque outil sert de calculatrice pour le travail autant que pour apprendre : saisissez vos propres valeurs, obtenez la réponse avec le raisonnement et un dessin, puis copiez-la, gardez-la dans l’historique ou envoyez-la dans les notes de calcul.
 - **Informatique** (gratuit) : 27 outils dans [[Tools]] → [[IT and computing]], des ensembles, de la logique et des automates aux sous-réseaux, files d’attente, conception de tests, théorie des nombres, apprentissage automatique et systèmes embarqués, avec [[IT math: the index]] qui les regroupe par domaine avec des fiches et des exercices ([Informatique](#it)).
@@ -351,6 +358,17 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :tip: Avec l'affichage naturel, a=b de la rangée du haut devient la touche de fraction (□/□) ; les autres touches (x , → ans ⌨ ◀ ▶) restent à leur place. Tapez a=b avec le clavier du téléphone (⌨), ou désactivez l'affichage naturel pour cela.
 :tip: Le champ sous le dessin est masqué quand il dit la même chose (ni fraction, ni puissance, ni racine, tout visible), et la réponse vient juste sous le dessin. Un dessin plus large que sa place montre « … » du côté où il est coupé.
 :mistake: Une case □ restée vide ne se calcule pas. [[!=]] sélectionne la case restante.
+
+## textbook | Saisie manuel (MathLive)
+:what: Les fractions, puissances et racines se saisissent au-dessus du champ de saisie sous la forme d’un manuel, avec les touches de QCalc. Le champ de saisie en dessous montre l’expression qui est calculée.
+:step: Activez [[Textbook input (MathLive): fractions, powers and roots typed as in a textbook]] dans [[Settings]] → [[Input]].
+:step: Saisissez avec les touches : maintenez ÷ pour une fraction ; xʸ crée la case de l’exposant et √ la case sous la racine.
+:step: ◀ ▶ se déplacent dans la formule, de case en case.
+:step: [[!=]] calcule. Si une case est encore vide, le message le dit.
+:example: `2/3 + 1/6` saisi comme deux fractions → [[!=]] → `= 5/6`
+:tip: La saisie manuel s’utilise à la place de l’affichage naturel ([Affichage naturel](#natural)). Désactivez-la au même endroit pour saisir de nouveau sur une ligne.
+:tip: Certaines expressions ne peuvent pas être dessinées sous forme de manuel, comme une conversion d’unités avec « to » (`100 °F to °C`), `mod` et `|x|` : le message le dit. Saisissez-les avec la saisie manuel désactivée.
+:tip: Un lecteur d’écran lit la formule de la saisie manuel en anglais seulement (la lecture propre à MathLive) ; le champ de saisie en dessous est lu comme avant.
 
 ## programmer | Touches pour programmeurs (bits)
 :what: Une page de touches pour les bits : AND, OR, XOR, NOT, les décalages et les chiffres A–F, avec le résultat en base 16, 10, 8 et 2 et ses bits.
