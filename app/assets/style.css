@@ -1846,6 +1846,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .tool-tbl th, .tool-tbl td { padding: 6px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
 .tool-tbl th { background: var(--surface-2); position: sticky; top: 0; }
 .tool-tbl-btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.tool-tbl-note { font-size: 12px; color: var(--muted); margin: 6px 2px 0; line-height: 1.4; } /* ((2.1.0, fix/money-tables, J5-06) the line under a table */
 /* ((1.22.0, 3) the table of values: the rows scroll under their heading; "—" where there is no real value) */
 .tool-table .vt-wrap { max-height: 56vh; overflow: auto; }
 .vt-tbl td.vt-none { color: var(--muted); text-align: center; }

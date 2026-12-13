@@ -4005,6 +4005,9 @@
     "Interest in all": "利息合計",
     "Paid in all": "還款總額",
     "Payments, month by month": "還款表（每月）",
+    // (2.1.0, fix/money-tables, J5-06) the payments shown added up
+    "The payments shown add up to {0}, the total worked out": "表中還款額合計 {0}（與計算上的合計相同）",
+    "The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded": "表中還款額合計 {0}，計算上的合計為 {1}：因每月金額經四捨五入顯示而相差 {2}",
     "Month": "期",
     "Payment": "還款額",
     "Principal": "本金",

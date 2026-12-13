@@ -3992,6 +3992,9 @@
     "Interest in all": "Juros no total",
     "Paid in all": "Pago no total",
     "Payments, month by month": "Parcelas, mês a mês",
+    // (2.1.0, fix/money-tables, J5-06) the payments shown added up
+    "The payments shown add up to {0}, the total worked out": "As parcelas mostradas somam {0}, o total calculado",
+    "The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded": "As parcelas mostradas somam {0}; calculado, {1}: {2} de diferença, porque cada mês aparece arredondado",
     "Month": "Mês",
     "Payment": "Parcela",
     "Principal": "Amortização",
