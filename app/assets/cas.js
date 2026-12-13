@@ -127,7 +127,15 @@
         // √x, √(…), √2: the root of what follows
         let k = i + 1, body;
         if (s[k] === '(') { const A = args(s, k + 1); if (!A || A.args.length !== 1) return null; body = tr(A.args[0]); k = A.end; }
-        else { const m = /^(?:[A-Za-z]|\d+\.?\d*)/.exec(s.slice(k)); if (!m) return null; body = tr(m[0]); k += m[0].length; }
+        // ((2.1.0, fix/cas-wrong, B-10 A10) a whole name after it: √pi was read √p · i (laplace(√pi·t) → i·√p/s²). A constant (π, e) or one
+        // letter is taken; a longer name (a function, a unit) makes no request
+        else if (s[k] === 'π') { body = 'pi'; k++; }
+        else {
+          const m = /^(?:[A-Za-z_][A-Za-z0-9_]*|\d+\.?\d*)/.exec(s.slice(k));
+          if (!m || (/^[A-Za-z_]/.test(m[0]) && m[0].length > 1 && !Object.prototype.hasOwnProperty.call(CONST, m[0]))) return null;
+          if (s[k + m[0].length] === '(' && /^[A-Za-z]/.test(m[0])) return null; // (√f(x): which is under the root is not sure)
+          body = tr(m[0]); k += m[0].length;
+        }
         if (body === null) return null;
         if (/[0-9A-Za-z_)\]]$/.test(prev)) out += '*';
         out += c === '√' ? 'sqrt(' + body + ')' : 'surd(' + body + ',3)'; prev = ')'; i = k;
