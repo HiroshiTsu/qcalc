@@ -42,7 +42,7 @@ ChatGPT の第 4 回の I-04：「極小値を0と表示する場合は、推奨
 | test-roundedvalues210（15 項目） | 6/15 | **15/15** |
 | test-statprop210、test-statstol210、test-statguard210、test-statcsv210、test-toolcsv210、test-review201、test-i18nsplit200、test-datetool210、test-news210、test-lang122 | 9/9、6/6、11/11、5/5、6/6、10/10、4/4、6/6、8/8、30/30 | 同じ |
 | check5.cjs | — | 前と同じ出力 |
-| test-langinput210（10 言語ですべての道具の例と欄の小さなボタンを押す、NaN・undefined・Infinity なし） | 流している途中（900 秒で止めた 1 回目は前後とも LI01 のあとで時間切れ） | 同じ |
+| test-langinput210（10 言語ですべての道具の例と欄の小さなボタンを押す、NaN・undefined・Infinity なし） | 4/4（900 秒で止めた 1 回目は前後とも LI01 のあとで時間切れ。2 回目は 5,400 秒まで待って最後まで流した） | 4/4 |
 
 - D-037 により 800 問と 20 万桁は流していない（道具の JavaScript の表示だけで、エンジンとの受け渡し・履歴の保存には触れていない）。
 
