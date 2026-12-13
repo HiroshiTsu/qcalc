@@ -7549,6 +7549,7 @@
     o.hold = Object.assign({}, o.hold && typeof o.hold === 'object' ? o.hold : {});
     for (const [k, v] of Object.entries(vals)) { o[k] = v; if (typeof v === 'string') o.src[k] = [cur, v]; else delete o.src[k]; delete o.hold[k]; }
     store.set('qalc.tool.' + id, o);
+    toolFresh.add(id);
     open();
   }
   // (1.17.0, item 6) the conversion opened on the value and the unit of an answer (until now on what it showed the last time)
@@ -25440,6 +25441,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
   // is chosen (numFmtTools), as the expression being typed is
   const toolBoxes = new Map();
+  // ((2.1.0, found with B-10 R5-03) the tools whose values were set from outside (toolWith: the example "Loan" of the first screen, the
+  // next steps of a sum of money): read again when the tool opens. A tool opened before kept the boxes it showed, and calculated with
+  // them: the example "Loan" showed the amount typed before (5), not 30,000,000, and wrote it back at the next change)
+  const toolFresh = new Set();
   // ((B-10 A03-a) as toolSaved: from the text as typed (src) or that of the box, line by line; the dates and times as they are)
   function numFmtTools(was) {
     const cur = nfKey(NF);
@@ -25463,6 +25468,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function simpleTool(id, title, spec) {
     const p = panel(id, title, (p) => {
       // ((2.1.0, fix/tool-numbers, B-10 A03) kept with the number format they were typed in (f), and read in that of now
+      toolFresh.delete(id);
       const saved = toolSaved(id, spec.fields);
       // ((B-10 A03-a) src, hold: the boxes kept as typed in another number format and their lines held (toolSaved); shown: their text
       // as written again. A box whose text is no longer that one (typed in, set by an example) is in the format of now: its text as typed
@@ -25645,6 +25651,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (DIGIT_SCREENS().some((d) => d[0] === id)) { digitsButton(p, id); digitsRefresh[id] = () => p.run(); }
       run();
     });
+    if (toolFresh.delete(id) && p.reload) p.reload();
     p.run && p.run();
     return p;
   }
