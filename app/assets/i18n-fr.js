@@ -2172,6 +2172,7 @@
     "Line {0}: insert, move, delete, or use it as #{0}": "Ligne {0} : insérer, déplacer, supprimer, ou l’utiliser comme #{0}",
     "#?: the line it referred to was deleted": "#? : la ligne à laquelle il renvoyait a été supprimée",
     "#{0} is not a line above this one": "#{0} n’est pas une ligne au-dessus de celle-ci",
+    "Fix the error on line {0} above": "Corrigez l’erreur de la ligne {0} plus haut", // (2.1.0, fix/notes-d035, B-10 R3-12: a line relying on a line in error)
     "Line {0} has no result": "La ligne {0} n’a pas de résultat",
     "Change the formula": "Modifier la formule",
     "Work it out by a formula": "Calculer par une formule",
