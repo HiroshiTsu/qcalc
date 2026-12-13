@@ -1,0 +1,428 @@
+QCalc　独立レビュー第3報とClaudeへの修正依頼
+2026年12月13日　計算メモ・表のCSV・グラフの最短経路・単位換算
+
+Claude指示役・QCalc実装担当へ
+
+前回の25件（D-032、D-033）に、この13項目を照合してください。R3-01～R3-13 は今回の仮IDです。既存の対応表と作業順を維持し、同じ原因を直している場合は対応ブランチと追加試験をひも付けてください。最新の統合先と未統合の修正で再現しなくなっているものは、その根拠を報告してください。
+
+最初に確認すること
+
+・保存内容と参照の保護　R3-02（貼り付けで元の文字が消える）、R3-09（外部CSVの行・列が抜ける）、R3-01（計算メモ追記で別の値を参照する）。
+・計算結果の確認　R3-05、06（最短経路）、R3-04（単位が別の値に変わる）。R3-07（式の単位換算）は実エンジンで優先確認する。
+・残る修正候補　R3-03、08、11。仕様や案内を確認して決めるものは R3-10、12、13。
+・800問の成績とは分けて記録する。誤答やデータ欠損につながる再現例が残る場合、2.1.0の公開可否を判断する前に担当者へ報告する。GitHubの既存の承認手順に従う。この資料はマージ、公開の承認を兼ねない。
+
+検証範囲
+
+公開用 main　d98bd38638b4964997bd01baa69f040934991673
+統合版 integration/2.0.1-codex　d1408849c91cba28bbd5152e5517134ed1fe094e
+https://github.com/HiroshiTsu/qcalc/blob/d1408849c91cba28bbd5152e5517134ed1fe094e/handoff/integration/review-tracker.md
+https://github.com/HiroshiTsu/qcalc/blob/d1408849c91cba28bbd5152e5517134ed1fe094e/app/assets/app.js
+https://github.com/HiroshiTsu/qcalc/blob/d1408849c91cba28bbd5152e5517134ed1fe094e/app/assets/it.js
+
+Node.js 24.24.0 で両版の製品JavaScriptを実行した。画面、課金状態、保存先、ネイティブ応答は模擬した。JSの計算・生成した式・書き換えた配列・表示用文字列を比較した。実機、Android WebView、ファイル選択、課金、libqalculate、Giacの試験は未実施。メモと通常換算で模擬応答が返す固定値 14 は計算結果の検証には使っていない。以下の行番号は統合版で、app.js の括弧内は main。it.js は両版で行番号が一致した。
+
+9件は修正候補、4件（07、10、12、13）はエンジン・仕様・案内の追加確認とする。13件すべてで両版の観測内容が一致した。再現用コードの --trial は10件に対する限定的な実験で、製品のファイルには書き込まない。実験を通ったことだけで対応済みにしないこと。
+
+■ 計算メモと表
+
+R3-02　高　貼り付けでカーソル右側の既存文字が失われる
+app.js 26619～26638（25620～25639）　with_、relines
+300行目が「1234」のメモで「12」と「34」の間にカーソルを置く。選択範囲なしで「5」と「6」を改行で区切って貼る。元の行が「125」だけになる。新しい2行目に割り当てた元の「34」も消える。299行の場合は「125」「634」が正しく残る。金額の自動認識が動かない普通の貼り付けで確認。
+修正案　既存の前後の文字も含めて必要な行数を先に求める。上限を超えれば編集・保存を行わず理由を表示する。自動認識した行と「元に戻す」用の行も別々に検証する。
+合格条件　299行では2行に分かれ、300行では元の「1234」がそのまま残る。中間行、行内の範囲選択、末尾改行、再起動後も確認する。試案では元配列を返すところまで確認した。通知や保存抑止は実装時に必要。
+
+R3-09　高　外部CSVの先頭見出しが # のとき、表の行と列を誤って除く
+app.js 27058～27068（26053～26063）　p.importLines の「表にする」
+次の4行をCSVで読み込む。
+#,数量
+AA,3
+BB,4
+12,5
+結果は「数量」1列で値「5」だけ。先頭見出しを ID にすると全3行、2列が残る。元のCSVファイル自体は書き換わらない。先頭セル1個で自社形式とみなし、先頭列が数字でないデータ行を除去してから先頭列を捨てるため。
+修正案　自社形式は連番、列数、末尾の合計・平均行などを合わせて識別する。判別があいまいな場合は全列を保ったプレビューで選べるようにする。言語が変わった既存ファイル、数値だけの伝票番号、1列の表、先頭列が空の行も確認する。R3-03と共通処理にできる。
+合格条件　上記の AA、BB、12 と 3、4、5 が全て対応したまま残り、QCalc自身のCSVでは自動採番列と集計行だけを外せる。
+
+R3-01　高　計算メモのCSVを追記すると #1 の参照先が変わる
+app.js 27094～27100、26689～26712（26088～26094、25690～25713）
+1行目「7」、2行目「#1*2」の計算メモを自社CSVに書き出す。「100」の行がある別のメモで「今のメモの最後に足す」。既存メモの末尾に空行が1つある例で試験した。
+単独読込の展開式は (7)*2。追記後は 100、7、#1*2 となり展開式は (100)*2。算術上は14から200へ変わる。前回A01の履歴CSVとは別の処理で、履歴の重複照合を通らない。
+修正案　QCalc計算メモCSVの内部参照は末尾の空行を除いた既存行数分だけずらす。コメント、#?、不正な参照は区別する。任意の貼り付けテキストが既存メモを参照する場合と仕様を分ける。
+合格条件　追記後の式が #2*2、展開式が (7)*2。既存の100を変更しても影響せず、追加した7を8に直すと結果が16となることを実エンジンで確認する。
+
+R3-04　高　名前で参照すると、既に確定した単位が後続行で再置換される
+app.js 26116～26132、26665～26716（25117～25133、25666～25717）　noteExpand
+次の4行を入力する。
+距離 = 5 m
+m = 2
+距離 * 4
+#1 * 4
+3行目は (5 (2)) * 4、4行目は (5 m) * 4 になる。2行目を n = 2 に変えると両式は一致する。長い名前「距離」を置き換えた後に、その置換結果まで次のキー m で走査している。
+修正案　元の式に含まれるトークンだけを一度走査する。置換結果に含まれる単位や式は再展開しない。名前と行番号で意味が一致すること、同名の定義更新や ans、記号や文字列、既存の多言語名も試す。実エンジンで両方とも20 mになることを確認する。
+
+R3-03　中　自社の表をCSVにすると298～300行で読み戻せない
+app.js 26364～26391、26993～27015、27058～27068（25365、25989、26053付近）
+列を「品名」「数量」とし全データ行を埋めて自社CSVとして出力。297行は読めた。298、299、300行はそれぞれ301、302、303行扱いでエラーになった。見出し、合計、平均の3行を含めてメモの300行制限にかけている。
+修正案　表と通常メモで件数判定を分ける。表は形式を判定後にデータ行を数え、上限を超えた場合は理由を通知する。早い段階で rows を切って末尾を失わないようにする。
+合格条件　297～300行で書き出しと読込後の全セルが一致する。試験用に生成した301データ行は拒否する。一般CSV、通常メモ、1列の表、言語変更も別途試す。
+
+R3-11　中　行挿入でコメント中の注文番号まで変わる
+app.js 26515～26516、26572～26577（25516～25517、25573～25578）　noteRenumber
+先頭に1行追加する際の番号更新で「# レシート #123」が「# レシート #124」、「// 注文 #12」が「// 注文 #13」になる。計算行「#1 + 1」が「#2 + 1」になるのは正しい。
+修正案　計算時と同じ NOTE_COMMENT 判定を使い、コメントはそのまま保つ。挿入、移動、削除、複数行貼り付け、R3-01の追記で確認する。
+
+■ IT道具のグラフ
+
+R3-05　高　小さな重みが0に変換され、最短経路と負の閉路の判定が変わる
+it.js 3992～3998、4089～4099、4294～4318　grWeight、grDone、grDijkstra、grBellman
+A -> C 0.0000009
+A -> B 0.0000001
+B -> C 0.0000001
+AからCの期待値は B 経由で 0.0000002。表示用の結果は「距離 0：A → C」。各重みを10倍にすると B 経由で 0.000002 となる。別例の A -> B -0.0000002 と B -> A 0.0000001 は一周の合計が負だが、距離0と判定する。
+原因　数値を文字列へ戻すと 1e-7 になる。末尾に小数部がある形だけで桁数を求めるため scale=1 になり、各辺が整数0に丸められる。
+修正案　入力時の十進表現から厳密に桁数と整数値を求める。指数、現状の小数9桁制限、経路和の安全整数範囲を扱い、保持できない値は黙って丸めない。図の重みとCSV出力も同じ変換を通す。試案は指数の扱いだけを直した。
+
+R3-06　高　目的地に届かない負の閉路のために有限の最短経路を否定する
+it.js 4314～4334、4729～4751　grBellman、grShortest
+A -> T 5
+A -> B 1
+B -> C -2
+C -> B 1
+AからTは直接の距離5。BとCを何度回ってもTへは行けない。内部のTの距離は5だが、表示では「最短経路はありません」。C -> T 1 を追加すれば初めて負の閉路がTに影響する。
+修正案　頂点数と同じ回数目に更新できた全頂点から、到達できる範囲へ影響を伝播する。目的地がその集合に入る時だけ有限最短距離がないとする。始点から到達不能な場合も分ける。複数の負閉路があるときは、図で強調する閉路が実際に目的地に影響するかも確かめる。
+合格条件　元の例は距離5、C -> T を加えた例は有限解なし。C -> B の重みを2にして閉路の合計を0に戻すと有限となる。
+
+R3-08　中　負の重みがある辺のCSVを頂点名エラーとして拒む
+it.js 4050～4076　graphParse
+from,to,weight
+A,B,-2
+B,C,3
+「頂点の名前として読めません：A,B,」となる。同じ内容を矢印で書くと距離1。CSVの -2 を 2 にすると距離5になる。符号を判定する前に、辺を表す記号の「-」と見なしている。
+修正案　列構造が確かなCSVでは重み列を符号付き数値として先に扱う。小数コンマ、セミコロン区切り、タブ、引用符、−、通常の A - B を回帰試験する。試案は小数点ピリオド時の簡単な書式のみ。
+
+■ 実エンジン、仕様、画面案内を確認してから判断する4件
+
+R3-07　優先確認　式全体に単位が掛かっていない
+app.js 27709、27739～27786（26703、26734～26781付近）　openConverter
+長さ m → cm で案内どおり 2 + 3 を入力。生成された送信式は (2 + 3 (m)) / (1 (cm))、履歴用の式は 2 + 3 m to cm。手で括弧を付けた (2 + 3) の送信式は ((2 + 3) (m)) / (1 (cm))。実際の表示値は未確認。
+修正案　入力値全体に括弧を付ける。換算要求、結果を履歴に残す式、再計算を一緒に確認する。5、2 + 3、(2 + 3) はすべて500 cm、1/3 は100/3 cm相当となるか、実エンジンで確認する。温度、通貨、逆方向、負値の動作も確認する。
+
+R3-10　自動認識で引き算を代入式に変えてしまう
+app.js 26163～26207、26636～26650（25164、25637付近）　notePasteRead
+x-1 と y-2 を2行で貼ると「x = −1」「y = −2」に変換される。x+1 と y+2 は変換されない。金額認識の通知と「元に戻す」は既にある。数式にも見える入力は元の式を優先するか、変換前に確認を置く。既存の x=10、y=20 の下で減算の意味が保たれ、りんご 100、みかん 200 は引き続き金額として認識できるか試す。
+
+R3-12　エラー行をまたいだ ans、合計、再定義の仕様を確認する
+app.js 26665～26730（25666～25728付近）　計算メモの run
+「5」「#9」「ans+1」の3行では2行目がエラーになっても3行目が (5)+1 になる。「100」「#?」「合計」の最終式は (100)。「価格=123」「価格=#?」「価格 * 2」は古い価格で (123) * 2。エラー行そのものにはエラーが表示される。
+失敗行を飛ばす設計か確認する。「直前の成功値」を使うなら案内に明記する。合計から除外した行や以前の値を使った再定義は結果にも注意を出す、または計算を保留する。空行とコメントの扱いは別に試す。
+
+R3-13　燃費換算では式を受け付けない
+app.js 27709、27745～27754（26703、26739～26748付近）
+共通案内には 1/3 と 2 + 3 が使えるとある。燃費 km/L → L/100 km で 5 は20に変換され、上記2式はどちらも「0 より大きい数を入れてください」となる。燃費のみ boxNum で数値化している。数値限定なら燃費選択時に案内を切り替える。式対応にする場合は単位なしで正の有限値と確認してから変換する。
+
+■ 最短経路の追加比較試験
+
+両版それぞれで同じ3,000ケースを実行。各組1,000の有向グラフを固定シードで生成し、頂点候補は A、B、C、D、T、A → T の直接辺は必ず置いた。他の有向辺を30%の確率で加えた。各組で辺の構成をそろえ、重みを変えた。別に実装したフロイド・ワーシャル法で整数単位の距離を求め、Aから到達でき、かつTへ行ける負閉路の有無を判定した。比較したのは最短距離と有限解の有無。経路の文字列は個別の再現例で確認した。
+
+重みの条件　　　　　　　　　　　　　製品JSの不一致　　　試案の不一致
+正整数 1～9　　　　　　　　　　　　　　　 0 / 1,000　　　　 0 / 1,000
+各辺を 0.0000001～0.0000009 に限定　 1,000 / 1,000　　　　 0 / 1,000
+整数 −3～5　　　　　　　　　　　　　　　 7 / 1,000　　　　 0 / 1,000
+
+整数 −3～5 の組は有限解676件、負閉路で下限なし324件。誤り7件はすべて有限解があるのに「最短経路はありません」とした例。上の表は各版の同じ結果を1回分だけ掲載した。問題を起こしやすい境界に絞った入力を含むので、一般の利用時の誤答率、800問の正答率、実機の成績には換算しない。
+
+■ Claudeにお願いする検証と報告
+
+1. 現在のHEAD、作業中のブランチ、担当範囲を確認し、R3各件を「再現」「修正済み」「仕様確認」「再現せず」に分ける。既存の修正で解消していればテストを追加する。指摘が誤っていれば反例と理由を記録する。
+2. 修正前の失敗が分かる自動試験を先に追加する。想定した入力と結果を固定し、実装に合わせて期待値を変えない。対応は責務ごとに分ける。下の実験コードは原因を切り分けるためのもので、製品への一括適用やそのままの採用は避ける。
+3. 計算メモは保存・再起動後と既存ファイル、表は自社形式と他社形式、換算は初回・履歴・再計算、グラフは小数と負閉路の対照を確認する。新しいUI文言は既存の10言語に対応し、課金境界を保つ。実機はテスト用データで行う。
+4. 各IDごとに対象版、実施環境、入力、期待値、実測、原因、修正ファイル、修正前後の試験、コミット、未実施事項と残存リスクを返す。JS模擬試験、実エンジン、SH-M26実機を区別する。
+
+■ 添付コードの使い方
+
+BEGIN check3.cjs と END check3.cjs の間のコードだけを UTF-8 の check3.cjs に保存する。Node.js の標準機能だけを使う。引数は app/assets を含む対象チェックアウトのルート。実行例はそのルートからの相対指定。
+
+node check3.cjs .
+node check3.cjs . --trial
+
+無指定では本体の関数を呼び出す。--trial では実験対象の R3-01～09、11 の10件だけを読み込み時にメモリ内で変更する。R3-10、12、13は比較対象として残る。03・09の試案は同一言語、2列以上、先頭データ列が埋まった表に限定して試した。05の9桁を超える精度、06の複数閉路の図示、07の実エンジン、08の全地域形式、貼り付け時の実UIや保存可否は追加確認が必要。
+
+該当版の関数境界を文字列で特定するので、将来の改行や関数名の変更で止まる場合は抽出位置を合わせること。個々のIDは観測値を出力する。実行の終了コードだけで合否は決まらない。比較試験の --trial は不一致があれば停止する。ログの dist はアルゴリズム内部の値で、負閉路により下限がないときに製品JSで残った途中値を最短距離と解釈しないこと。negativeCycle は始点から届く負閉路の有無、answer は選択した終点に対する表示用文字列。
+
+check3.cjs　SHA-256 67bdbaa806ba2db7bd78b6d2a3692603644549366f9dce114667dabfa27b5857
+BEGIN check3.cjs
+// QCalc component tests on Node. Uses original JS via VM. No Android or native math engine.
+// Usage: node check3.cjs <checkout>. Pin the source revision before running.
+const vm=require('node:vm'), fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
+const root=path.resolve(process.argv[2]||'.','app/assets');
+const cas=fs.existsSync(path.join(root,'cas.js'));
+// --trial is a throwaway experiment on source strings. It does not edit the checkout.
+// The ten hypotheses below are limited to these samples. Do not patch a release with this script.
+const trial=process.argv.includes('--trial');
+function idea(file,js){
+ if(!trial)return js;
+ function once(a,b){assert.equal(js.split(a).length,2,a);js=js.replace(a,()=>b)}
+ if(file==='app.js'){
+  // R3-11: skip comment lines when moving references.
+  once('lines.map((l) => String(l).replace(NOTE_REF,','lines.map((l) => NOTE_COMMENT.test(l) ? l : String(l).replace(NOTE_REF,');
+  // R3-01: only references in imported QCalc notes; leave plain text to its own policy.
+  once('else L.splice(end, L.length - end, ...got.lines);',
+       "else L.splice(end,L.length-end,...(got.csv==='qcalc'?noteRenumber(got.lines,k=>k>=1&&k<=n?end+k:0):got.lines));");
+  // R3-02: simulate refusal by returning a copy of the original. Product UI must report refusal.
+  once('const put = add.slice(0, NOTE_MAX - L0.length + 1);',
+       'if(add.length+L0.length-1>NOTE_MAX)return L0.slice(); const put=add;');
+  // R3-03 and R3-09: identify a whole native table, remove its envelope before counting rows.
+  // Limited to same-language round trips with a nonempty first data column and at least two columns.
+  // Keep the production table and line-import choices distinct in the final implementation.
+  once('      rows = importCsvRows(text);\n      const h = rows[0] || [];',[
+   '      rows = importCsvRows(text);',
+   '      const h = rows[0] || [];',
+   "      const own=h[0]==='#'&&h.length>=3&&rows.length>=4&&rows.every(r=>r.length===h.length)",
+   "        &&rows[rows.length-2][0]===tr('Total','合計')&&rows[rows.length-1][0]===tr('Average','平均')",
+   "        &&rows.slice(1,-2).every((r,i)=>r[0]===String(i+1));",
+   "      if(own)rows=rows.slice(0,-2).map(r=>r.slice(1));"
+  ].join('\n'));
+  once("        lines = rows.map((r) => String(r[0] === undefined ? '' : r[0]));",
+       "        lines = (own ? rows.slice(1) : rows).map(r=>String(r[0]??''));");
+  const z=js.indexOf("          if (rows[0][0] === '#') { rows = rows.filter(");
+  assert(z>=0);js=js.slice(0,z)+js.slice(js.indexOf('\n',z));
+  // R3-04: perform a single scan of the original text only.
+  const i=js.indexOf('  function noteExpand(text, names, prev) {'),j=js.indexOf('\n  }',i);
+  assert(i>=0&&j>i);
+  js=js.slice(0,i)+[
+    '  function noteExpand(text,names,prev){',
+    "    const token = new RegExp('['+NOTE_NAME_CH+'0-9]+','g');",
+    "    return {expr:text.replace(token,k=>Object.prototype.hasOwnProperty.call(names,k)?'('+names[k]+')':k==='ans'&&prev!==null?'('+prev+')':k)};"
+  ].join('\n')+js.slice(j);
+  // R3-07: group the input before attaching the unit. JS request tests only.
+  const k=js.indexOf('        const q = temp ?',js.indexOf('function openConverter()')),l=js.indexOf('\n',js.indexOf('        const expr = ',k));
+  assert(k>=0&&l>k);
+  const value='$'+'{v}';
+  assert.equal(js.slice(k,l).split(value).length,4);
+  js=js.slice(0,k)+js.slice(k,l).split(value).join('('+value+')')+js.slice(l);
+ }
+ if(file==='it.js'){
+  // R3-05: exponent handling only. Still need precision and range guards in production.
+  const i=js.indexOf('    const dec = Math.max(0, ...G.E.map'),j=js.indexOf('\n',i);
+  assert(i>=0&&j>i);
+  js=js.slice(0,i)+"    const dec=Math.max(0,...G.E.map(x=>{const [m,e='0']=String(x.w).split('e');return (m.split('.')[1]||'').length-Number(e)}));"+js.slice(j);
+  // R3-06: also check the set of vertices affected by relaxations in round n.
+  once('let rounds = 0, last = -1;','let rounds = 0, last = -1; const affected=new Set();');
+  once('prev[b] = e; ch = true; last = b;', 'prev[b] = e; ch = true; last = b; if(r===n-1)affected.add(b);');
+  once('return { dist, prev, neg: es.reverse(), rounds };',
+       'for(let i=0;i<n;i++)for(const [a,b] of arcs)if(affected.has(a))affected.add(b); for(const a of affected)dist[a]=-Infinity;return {dist,prev,neg:es.reverse(),rounds,affected};');
+  once('if (bf.neg) {','if (bf.neg && bf.affected.has(t)) {');
+  once("const grW = (G, x) => (x === Infinity ?", "const grW = (G, x) => (x === -Infinity ? '−∞' : x === Infinity ?");
+  // R3-08: a signed third CSV field in dot mode. Production needs the full locale-aware tokenizer.
+  once('if (!hasOp(l)) {',"if (!hasOp(l) || (!A.commaMode() && /^[^,;\\t ]+\\s*[,;\\t]\\s*[^,;\\t ]+\\s*[,;\\t]\\s*[-−]\\d+(?:\\.\\d+)?$/.test(l))) {");
+ }
+ return js;
+}
+const read=file=>idea(file,fs.readFileSync(path.join(root,file),'utf8'));
+function setup(history=[],numfmt='dot',lang='ja'){
+ const values=new Map(Object.entries({lang,news:'9.99',moved112:true,defaults115:true,settings:{natural:false,auto_rates:false,angle:'rad',numfmt},history}).map(([k,v])=>['qalc.'+k,JSON.stringify(v)]));
+ const calls=[],nodes=new Map(),none=()=>{};
+ const fake=()=>({parentNode:{append:none,insertBefore:none},style:{setProperty:none,removeProperty:none},classList:{add:none,remove:none,toggle:none,contains:()=>false},dataset:{},value:'',textContent:'',children:[],listeners:{},addEventListener(k,f){(this.listeners[k]??=[]).push(f)},removeEventListener:none,insertBefore:none,prepend:none,replaceChildren:none,after:none,before:none,append:none,remove:none,appendChild:none,setAttribute:none,removeAttribute:none,getAttribute:()=>null,querySelector:()=>null,querySelectorAll:()=>[],getBoundingClientRect:()=>({width:400,height:40}),setSelectionRange:none,focus:none,blur:none,closest:()=>null});
+ const find=k=>{if(!nodes.has(k))nodes.set(k,fake()); return nodes.get(k)};
+ const s={MutationObserver:class{observe(){}},console:{...console,log:none,info:none,debug:none},URL,URLSearchParams,Intl,TextEncoder,TextDecoder,Blob,performance,
+    location:{search:'',reload:()=>undefined},navigator:{language:lang,languages:[lang]},setTimeout:none,clearTimeout:none,setInterval:none,clearInterval:none,requestAnimationFrame:none,cancelAnimationFrame:none,
+    matchMedia:()=>({matches:false,addEventListener:none,addListener:none}),addEventListener:none,removeEventListener:none,getComputedStyle:()=>({getPropertyValue:()=>''}),
+    innerWidth:412,innerHeight:892,devicePixelRatio:1,localStorage:{get length(){return values.size},key:i=>[...values.keys()][i],getItem:k=>values.get(k)??null,removeItem:k=>values.delete(k),setItem:(k,v)=>values.set(k,v)},
+    document:{body:fake(),head:fake(),documentElement:fake(),createElement:fake,createTextNode:fake,createDocumentFragment:fake,addEventListener:none,querySelector:find,querySelectorAll:()=>[],getElementById:k=>find('#'+k)}};
+ s.window=s;
+ s.QalcNative={
+  deviceLocale:()=>"ja-JP",appInfo:()=>JSON.stringify({version:'2.0.0',fontScale:1}),startLang:()=>lang,autoRatesAllowed:()=>false,
+  giacPresent:()=>true,
+  send(t){
+   const q=JSON.parse(t); calls.push(q);
+   // Only the outgoing expression is tested. This value never serves as a reference answer.
+   const reply={id:q.id,ok:true,result:'14',messages:[],items:[],variables:[],functions:[]};
+   queueMicrotask(()=>s.QalcBridge.receiveText(JSON.stringify(reply)));
+  }
+ };
+ const ctx=vm.createContext(s);
+ const run=(f,code=read(f))=>vm.runInContext(code,ctx,{filename:f});
+ if(cas){for(const n of ['math3d.js','engine-bridge.js','cas.js'])run(n)}
+ if(!['ja','en'].includes(lang))run('i18n-'+lang+'.js');
+ const js=read('app.js');
+ function cut(start,end,from='function openNotesTool()'){
+   const k=js.indexOf(from), i=js.indexOf(start,k), j=js.indexOf(end,i+start.length);
+   assert(k>=0&&i>=0&&j>i,start+' to '+end);
+   return js.slice(i,j);
+ }
+ const paste=cut('          const with_ =','          const plain =');
+ const calc=cut('      const run = async (from) => {','\n      };')+'\n      };';
+ const tab=cut('      const tableRows =','      // copy, share,');
+ const csv=cut('        const sep = commaMode','        const name =','      const exp = (kind) => {');
+ const imp=cut('      p.importLines = async','\n      };')+'\n      };';
+ const conv=cut('      const convert = debounce','      const showRow =','function openConverter()');
+ const hook="engineReady=true;toast=()=>{};sheet=async()=> 'add'; window.review={notePasteRead,importParse,noteRenumber,"+
+ "paste:(L0,i,before,after,rows)=>{"+paste+"return with_(rows,false)},"+
+ "notes:async(lines)=>{const memo=()=>({lines}),N={seq:0,cache:[]},isTable=()=>false,list={querySelectorAll:()=>[]},msg={};"+calc+"await run(0);return N.cache.map(c=>c.expr??c.err??null)},"+
+ "exp:(lines,n=0)=>{const kind='csv',t={cols:[{n:'品名',f:''},{n:'数量',f:''}],rows:Array.from({length:n},(_,i)=>['品'+i,'1'])},memo=()=>({table:t,lines}),N={cache:[]},TB={foot:[]},colName=j=>t.cols[j].n,isTable=()=>!!n;"+tab+csv+"return text},"+
+ "append:async(lines,got,choice='add')=>{const p={},m={id:1,lines,title:'test'},memo=()=>m,N={memos:[m]},isTable=()=>false,tlock=()=>'',proGate=()=>true,hasPro=()=>true,save=()=>{},fillPick=save,titleIn={},build=save,run=save,messageSheet=save; sheet=async()=>choice;"+imp+"await p.importLines(got);return m},"+
+ "convert:async(raw,kind='Length')=>{const C={seq:0,from:'a',kind,units:[]},vA={value:raw},vB={},uA={value:kind==='fuel'?'km/L':'m'},uB={value:kind==='fuel'?'L/100km':'cm'},outs={},msg={},debounce=f=>f,fmtOut=t=>t;let stored;const showRow=(a,b,c)=>{stored=c};"+conv+"await convert();return {stored,error:msg.textContent,local:kind==='fuel'?vB.value:undefined}}};";
+ assert(js.includes('\n  boot();'));
+ run('app.js',js.replace('\n  boot();','\n  '+hook));
+ return {app:s.review,calc:()=>calls.filter(c=>c.cmd==='calc').map(c=>c.expr)};
+}
+function graphs(){
+ const el=(tag,opts,...kids)=>({tag,...opts,kids,querySelectorAll(){return []},setAttribute(){},addEventListener(){},classList:{toggle(){},add(){},remove(){}},style:{},append(...x){kids.push(...x)}});
+ const win={},api={el,tr:(en,ja)=>ja,trf:(en,ja,...a)=>ja.replace(/\{(\d+)\}/g,(_,i)=>a[i]),tapButton:el,commaMode:()=>false,toInternal:x=>x,decSign:x=>x};
+ const js=read('it.js');
+ vm.runInNewContext(js.replace('  window.QIT.errText =','  A=api;window.q={graphParse,grShortest,grBellman,grDijkstra};window.QIT.errText ='),{window:win,api,console,Node:class{}});
+ function inspect(txt,to){
+   let g;
+   try{g=win.q.graphParse(txt)}catch(e){if(!e.user)throw e;return {error:api.trf(e.en,e.ja,...e.p)}}
+   const s=g.V.indexOf('A'),t=g.V.indexOf(to);
+   assert(s>=0&&t>=0);
+   const out=win.q.grShortest(g,s,t,{vName:i=>g.V[i]});
+   const r=g.E.some(e=>e.w<0)?win.q.grBellman(g,s):win.q.grDijkstra(g,s);
+   function find(node){if(node?.class==='it-ans-v')return node.text;for(const k of node?.kids||[]){const res=find(k);if(res)return res}}
+   return {scale:g.scale,dist:Number.isFinite(r.dist[t])?r.dist[t]/g.scale:String(r.dist[t]),negativeCycle:!!r.neg,answer:find(out)};
+ }
+ return inspect;
+}
+const log=(id,o)=>console.log(id,JSON.stringify(o));
+// Independent oracle. Three thousand A-to-T queries; repeated topologies across the three groups.
+// Always a direct A -> T edge. Other edges are directed and self-loops are excluded.
+function matrix(g){
+ for(const group of ['positive','tiny','signed']){
+   let state=20261213;
+   const rnd=n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return Math.floor(n*state/4294967296)};
+   const names='ABCDT',count=1000,n=names.length;
+   let mismatch=0,bounded=0,none=0,falseAlarm=0,miss=0;
+   for(let id=0;id<count;id++){
+     const d=Array.from(names,(_,i)=>Array.from(names,(_,j)=>i===j?0:Infinity));
+     const input=[];
+     for(let u=0;u<n;u++)for(let v=0;v<n;v++)if(u!==v){
+       const present=rnd(100)<30, value=1+rnd(9);
+       if(!(u===0&&v===n-1)&&!present)continue;
+       const w=group==='signed'?value-4:value;
+       d[u][v]=w;
+       input.push(names[u]+' -> '+names[v]+' '+(group==='tiny'?'0.000000'+w:String(w)));
+     }
+     for(let k=0;k<n;k++)for(let i=0;i<n;i++)for(let j=0;j<n;j++)d[i][j]=Math.min(d[i][j],d[i][k]+d[k][j]);
+     const unbounded=d.some((row,i)=>d[0][i]<Infinity&&row[i]<0&&row[n-1]<Infinity);
+     const got=g(input.join('\n'),'T');
+     assert(got.answer,JSON.stringify(got));
+     const saysNone=got.answer.includes('最短経路はありません');
+     if(unbounded)none++;else bounded++;
+     if(saysNone&&!unbounded)falseAlarm++;if(unbounded&&!saysNone)miss++;
+     if(saysNone!==unbounded||(!unbounded&&got.dist!==d[0][n-1]/(group==='tiny'?10000000:1)))mismatch++;
+   }
+   log('matrix',{group,count,bounded,none,mismatch,falseAlarm,miss});
+   if(trial)assert.equal(mismatch,0);
+ }
+}
+async function main(){
+ const {app:a,calc}=setup();
+ const read=txt=>a.importParse(txt,'notes.csv','text/csv');
+ const src=read(a.exp(['7','#1*2']));
+ const dest=await a.append(['100',''],src);
+ log('R3-01',{csv:src.csv,alone:await a.notes(src.lines),after:dest.lines,expanded:await a.notes(dest.lines)});
+ const edit=n=>a.paste([...Array(n-1).fill('1'),'1234'],n-1,'12','34',['5','6']).slice(n-1);
+ log('R3-02',{at299:edit(299),at300:edit(300),auto:a.notePasteRead(['5','6'])});
+ for(const n of [297,298,299,300,301]){
+   const r=read(a.exp([],n));
+   const table=r.error?null:(await a.append([''],r,'table')).table;
+   const intact=!!table && table.rows.length===n && table.rows.every((r,i)=>r.length===2&&r[0]==='品'+i&&r[1]==='1');
+   log('R3-03',{rows:n,error:r.error,count:r.n||r.lines.length,restored:table?.rows.length??null,intact});
+ }
+ log('R3-04',{expanded:await a.notes(['距離 = 5 m','m = 2','距離 * 4','#1 * 4']),control:await a.notes(['距離 = 5 m','n = 2','距離 * 4','#1 * 4'])});
+ const g=graphs();
+ for(const x of ['0.000001','0.0000001']){
+   const out=g('A -> C '+x.replace(/1$/,'9')+'\nA -> B '+x+'\nB -> C '+x,'C');
+   const neg=g('A -> B -'+x.replace(/1$/,'2')+'\nB -> A '+x,'B');
+   log('R3-05',{x,out,neg});
+ }
+ const path='A -> T 5\nA -> B 1\nB -> C -2\nC -> B 1';
+ log('R3-06',{deadEnd:g(path,'T'),connected:g(path+'\nC -> T 1','T'),noCycle:g(path.replace('-2','-1'),'T')});
+ for(const v of ['5','2 + 3','(2 + 3)','1/3']){
+   const i=calc().length;
+   const c=await a.convert(v);
+   log('R3-07',{v,request:calc().slice(i),stored:c.stored,error:c.error});
+   log('R3-13',{v,...await a.convert(v,'fuel')});
+ }
+ for(const text of ['from,to,weight\nA,B,-2\nB,C,3','from,to,weight\nA,B,2\nB,C,3','A -> B -2\nB -> C 3'])log('R3-08',{text,out:g(text,'C')});
+ for(const hdr of ['#','ID']){
+   const got=read(hdr+',数量\nAA,3\nBB,4\n12,5\n');
+   log('R3-09',{hdr,table:(await a.append([''],got,'table')).table});
+ }
+ const rows=['x-1','y-2'],auto=a.notePasteRead(rows);
+ log('R3-10',{rows,auto:auto?.lines,control:a.notePasteRead(['x+1','y+2']),receipt:a.notePasteRead(['りんご 100','みかん 200'])?.lines});
+ log('R3-11',{insertBeforeFirst:a.noteRenumber(['7','# レシート #123','// 注文 #12','#1 + 1'],k=>k+1)});
+ log('R3-12',{ans:await a.notes(['5','#9','ans+1']),total:await a.notes(['100','#?','合計']),named:await a.notes(['価格=123','価格=#?','価格 * 2'])});
+ matrix(g);
+}
+main().catch(e=>{console.error(e);process.exitCode=1});
+END check3.cjs
+
+baseline.log　SHA-256 6a7403e48a8d3df8db27b91775ad78fc1a2ceee1843fb5ba35569cc8a0cf5a78
+BEGIN baseline.log
+R3-01 {"csv":"qcalc","alone":["7","(7)*2"],"after":["100","7","#1*2"],"expanded":["100","7","(100)*2"]}
+R3-02 {"at299":["125","634"],"at300":["125"],"auto":null}
+R3-03 {"rows":297,"count":300,"restored":297,"intact":true}
+R3-03 {"rows":298,"error":"lines","count":301,"restored":null,"intact":false}
+R3-03 {"rows":299,"error":"lines","count":302,"restored":null,"intact":false}
+R3-03 {"rows":300,"error":"lines","count":303,"restored":null,"intact":false}
+R3-03 {"rows":301,"error":"lines","count":304,"restored":null,"intact":false}
+R3-04 {"expanded":["5 m","2","(5 (2)) * 4","(5 m) * 4"],"control":["5 m","2","(5 m) * 4","(5 m) * 4"]}
+R3-05 {"x":"0.000001","out":{"scale":1000000,"dist":0.000002,"negativeCycle":false,"answer":"距離 0.000002：A → B → C"},"neg":{"scale":1000000,"dist":-0.000003,"negativeCycle":true,"answer":"合計の重みが負の閉路に行けるので、最短経路はありません（回るたびに短くなる）"}}
+R3-05 {"x":"0.0000001","out":{"scale":1,"dist":0,"negativeCycle":false,"answer":"距離 0：A → C"},"neg":{"scale":1,"dist":0,"negativeCycle":false,"answer":"距離 0：A → B"}}
+R3-06 {"deadEnd":{"scale":1,"dist":5,"negativeCycle":true,"answer":"合計の重みが負の閉路に行けるので、最短経路はありません（回るたびに短くなる）"},"connected":{"scale":1,"dist":-3,"negativeCycle":true,"answer":"合計の重みが負の閉路に行けるので、最短経路はありません（回るたびに短くなる）"},"noCycle":{"scale":1,"dist":5,"negativeCycle":false,"answer":"距離 5：A → T"}}
+R3-07 {"v":"5","request":["(5 (m)) / (1 (cm))"],"stored":"5 m to cm","error":""}
+R3-13 {"v":"5","stored":"","error":"","local":"20"}
+R3-07 {"v":"2 + 3","request":["(2 + 3 (m)) / (1 (cm))"],"stored":"2 + 3 m to cm","error":""}
+R3-13 {"v":"2 + 3","error":"15 のように、0 より大きい数を入れてください","local":""}
+R3-07 {"v":"(2 + 3)","request":["((2 + 3) (m)) / (1 (cm))"],"stored":"(2 + 3) m to cm","error":""}
+R3-13 {"v":"(2 + 3)","error":"15 のように、0 より大きい数を入れてください","local":""}
+R3-07 {"v":"1/3","request":["(1/3 (m)) / (1 (cm))"],"stored":"1/3 m to cm","error":""}
+R3-13 {"v":"1/3","error":"15 のように、0 より大きい数を入れてください","local":""}
+R3-08 {"text":"from,to,weight\nA,B,-2\nB,C,3","out":{"error":"頂点の名前として読めません：A,B,"}}
+R3-08 {"text":"from,to,weight\nA,B,2\nB,C,3","out":{"scale":1,"dist":5,"negativeCycle":false,"answer":"距離 5：A → B → C"}}
+R3-08 {"text":"A -> B -2\nB -> C 3","out":{"scale":1,"dist":1,"negativeCycle":false,"answer":"距離 1：A → B → C"}}
+R3-09 {"hdr":"#","table":{"cols":[{"n":"数量","f":""}],"rows":[["5"]]}}
+R3-09 {"hdr":"ID","table":{"cols":[{"n":"ID","f":""},{"n":"数量","f":""}],"rows":[["AA","3"],["BB","4"],["12","5"]]}}
+R3-10 {"rows":["x-1","y-2"],"auto":["x = −1","y = −2"],"control":null,"receipt":["りんご = 100","みかん = 200"]}
+R3-11 {"insertBeforeFirst":["7","# レシート #124","// 注文 #13","#2 + 1"]}
+R3-12 {"ans":["5","#9 はこの行より上の行ではありません","(5)+1"],"total":["100","#?：参照していた行は消されました","(100)"],"named":["123","#?：参照していた行は消されました","(123) * 2"]}
+matrix {"group":"positive","count":1000,"bounded":1000,"none":0,"mismatch":0,"falseAlarm":0,"miss":0}
+matrix {"group":"tiny","count":1000,"bounded":1000,"none":0,"mismatch":1000,"falseAlarm":0,"miss":0}
+matrix {"group":"signed","count":1000,"bounded":676,"none":324,"mismatch":7,"falseAlarm":7,"miss":0}
+END baseline.log
+
+trial.log　SHA-256 709d22e6441d966e5d22077ad3b05e1a208b5819bfb33e4d3e74025f0e5322ee
+BEGIN trial.log
+R3-01 {"csv":"qcalc","alone":["7","(7)*2"],"after":["100","7","#2*2"],"expanded":["100","7","(7)*2"]}
+R3-02 {"at299":["125","634"],"at300":["1234"],"auto":null}
+R3-03 {"rows":297,"count":297,"restored":297,"intact":true}
+R3-03 {"rows":298,"count":298,"restored":298,"intact":true}
+R3-03 {"rows":299,"count":299,"restored":299,"intact":true}
+R3-03 {"rows":300,"count":300,"restored":300,"intact":true}
+R3-03 {"rows":301,"error":"lines","count":301,"restored":null,"intact":false}
+R3-04 {"expanded":["5 m","2","(5 m) * 4","(5 m) * 4"],"control":["5 m","2","(5 m) * 4","(5 m) * 4"]}
+R3-05 {"x":"0.000001","out":{"scale":1000000,"dist":0.000002,"negativeCycle":false,"answer":"距離 0.000002：A → B → C"},"neg":{"scale":1000000,"dist":"-Infinity","negativeCycle":true,"answer":"合計の重みが負の閉路に行けるので、最短経路はありません（回るたびに短くなる）"}}
+R3-05 {"x":"0.0000001","out":{"scale":10000000,"dist":2e-7,"negativeCycle":false,"answer":"距離 2e−7：A → B → C"},"neg":{"scale":10000000,"dist":"-Infinity","negativeCycle":true,"answer":"合計の重みが負の閉路に行けるので、最短経路はありません（回るたびに短くなる）"}}
+R3-06 {"deadEnd":{"scale":1,"dist":5,"negativeCycle":true,"answer":"距離 5：A → T"},"connected":{"scale":1,"dist":"-Infinity","negativeCycle":true,"answer":"合計の重みが負の閉路に行けるので、最短経路はありません（回るたびに短くなる）"},"noCycle":{"scale":1,"dist":5,"negativeCycle":false,"answer":"距離 5：A → T"}}
+R3-07 {"v":"5","request":["((5) (m)) / (1 (cm))"],"stored":"(5) m to cm","error":""}
+R3-13 {"v":"5","stored":"","error":"","local":"20"}
+R3-07 {"v":"2 + 3","request":["((2 + 3) (m)) / (1 (cm))"],"stored":"(2 + 3) m to cm","error":""}
+R3-13 {"v":"2 + 3","error":"15 のように、0 より大きい数を入れてください","local":""}
+R3-07 {"v":"(2 + 3)","request":["(((2 + 3)) (m)) / (1 (cm))"],"stored":"((2 + 3)) m to cm","error":""}
+R3-13 {"v":"(2 + 3)","error":"15 のように、0 より大きい数を入れてください","local":""}
+R3-07 {"v":"1/3","request":["((1/3) (m)) / (1 (cm))"],"stored":"(1/3) m to cm","error":""}
+R3-13 {"v":"1/3","error":"15 のように、0 より大きい数を入れてください","local":""}
+R3-08 {"text":"from,to,weight\nA,B,-2\nB,C,3","out":{"scale":1,"dist":1,"negativeCycle":false,"answer":"距離 1：A → B → C"}}
+R3-08 {"text":"from,to,weight\nA,B,2\nB,C,3","out":{"scale":1,"dist":5,"negativeCycle":false,"answer":"距離 5：A → B → C"}}
+R3-08 {"text":"A -> B -2\nB -> C 3","out":{"scale":1,"dist":1,"negativeCycle":false,"answer":"距離 1：A → B → C"}}
+R3-09 {"hdr":"#","table":{"cols":[{"n":"#","f":""},{"n":"数量","f":""}],"rows":[["AA","3"],["BB","4"],["12","5"]]}}
+R3-09 {"hdr":"ID","table":{"cols":[{"n":"ID","f":""},{"n":"数量","f":""}],"rows":[["AA","3"],["BB","4"],["12","5"]]}}
+R3-10 {"rows":["x-1","y-2"],"auto":["x = −1","y = −2"],"control":null,"receipt":["りんご = 100","みかん = 200"]}
+R3-11 {"insertBeforeFirst":["7","# レシート #123","// 注文 #12","#2 + 1"]}
+R3-12 {"ans":["5","#9 はこの行より上の行ではありません","(5)+1"],"total":["100","#?：参照していた行は消されました","(100)"],"named":["123","#?：参照していた行は消されました","(123) * 2"]}
+matrix {"group":"positive","count":1000,"bounded":1000,"none":0,"mismatch":0,"falseAlarm":0,"miss":0}
+matrix {"group":"tiny","count":1000,"bounded":1000,"none":0,"mismatch":0,"falseAlarm":0,"miss":0}
+matrix {"group":"signed","count":1000,"bounded":676,"none":324,"mismatch":0,"falseAlarm":0,"miss":0}
+END trial.log
+
