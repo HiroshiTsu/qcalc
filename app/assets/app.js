@@ -4183,6 +4183,7 @@
     if (ev.event === 'backupfile') { backupArrived(ev); return; } // ((1.21.0) a data file read in: "Read data…")
     if (ev.event === 'cadfile') { cadArrived(ev); return; } // ((2.0.0, item 31) a file for the CAD tool read by the phone
     // ((2.0.0, item 33) what the AR screen measured; ((the review of 12-07 14:38, 2) the tool opened first when the page was loaded again)
+    if (ev.event === 'realview') { realArrived(ev); return; } // ((spike/filament-viewer) what the realistic view gave back
     if (ev.event === 'armeasure') { loadAR().then((Q) => { if (!Q.isOpen()) Q.open(arApi()); Q.result(ev); }).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } }); return; }
     if (ev.event !== 'ans') return;
     if (unkeptAns.delete(ev.id)) return; // ((2.1.0) the ans of an answer that was not kept: the page gives the newest line's (ansAgain))
@@ -16579,6 +16580,11 @@
     const seeOp = el('span', { class: 'see-op' }, seeLbl, seeRange, seeVal);
     const seeRow = el('div', { class: 'plot-range rev-angle see-row', hidden: true }, seeBtn, seeOp, boxBtn, seeNote, seeChips);
     Object.assign(Q3, { seeRow, seeBtn, seeOp, seeLbl, seeRange, seeVal, boxBtn, seeNote, seeChips, saveSee });
+    // ((spike/filament-viewer, PoC-6) the model drawn by Filament on the phone (RealViewActivity), only in builds that have it
+    const realBtn = tapButton({ class: 'btn real-btn', text: tr('Realistic view (trial)', 'リアル表示（試作）') }, () => openReal());
+    const realOut = el('div', { class: 'real-out muted', 'aria-live': 'polite', hidden: true });
+    const realRow = el('div', { class: 'plot-range rev-angle real-row', hidden: true }, realBtn, realOut);
+    Object.assign(Q3, { realRow, realBtn, realOut });
     const read = () => {
       Q3.exprs = plotExprs(ta.value, 4);
       Q3.range = [xmin, xmax, ymin, ymax].map((e) => normalizeExpr(e.value));
@@ -16626,7 +16632,7 @@
           el('div', { class: 'plot-range' }, el('span', { text: tr('x:', 'x：') }), xmin, el('span', { text: tr(' to ', ' 〜 ').trim() }), xmax),
           el('div', { class: 'plot-range' }, el('span', { text: tr('y:', 'y：') }), ymin, el('span', { text: tr(' to ', ' 〜 ').trim() }), ymax)),
         el('div', { class: 'plot-range' }, el('span', { text: tr('Grid:', '細かさ：') }), res, go)),
-      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, modelExtra, seeRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
+      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, modelExtra, seeRow, realRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
       el('div', { class: 'form-hint', text: tr('Drag to rotate, pinch to zoom, tap to show the coordinates. The range of z is chosen automatically (extremely large values are not drawn).', 'ドラッグで回転、2本指で拡大・縮小、タップで座標を表示します。z の範囲は自動で決まります（極端に大きな値の部分は描きません）。') }));
   }
   // the z range: all values, or without the extreme ones when a few values are huge (poles)
@@ -16765,6 +16771,56 @@
     syncLevelRow();
     syncSecRow();
     syncSeeRow();
+    syncRealRow();
+  }
+  // ((spike/filament-viewer, PoC-6) the realistic view: a model with a mesh (not a tank), in a build that has the viewer
+  function realHost() { const N = window.QalcNative; return N && N.realOpen ? N : window.QalcDev && window.QalcRealDev ? window.QalcRealDev : null; }
+  function syncRealRow() {
+    if (!Q3.realRow) return;
+    const Md = Q3.model;
+    Q3.realRow.hidden = !(Md && Md.mesh && !Md.tank && realHost());
+  }
+  let realLoading = null;
+  function loadReal() {
+    if (window.QREAL) return Promise.resolve(window.QREAL);
+    if (!realLoading) realLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'realview.js'; sc.onload = () => (window.QREAL ? res(window.QREAL) : rej(new Error('realview.js'))); sc.onerror = () => { sc.remove(); rej(new Error('realview.js')); }; document.head.append(sc); }).catch((e) => { realLoading = null; throw e; });
+    return realLoading;
+  }
+  // (a file of the CAD tool: its whole mesh, not the one made smaller for the screen, so that the sizes are the file's; coloured as
+  // the 3D view colours it. Another model: the mesh the 3D view draws)
+  async function realMesh(Md) {
+    if (Md.doc && window.QCAD && window.QCAD.fullMesh) {
+      const F = await window.QCAD.fullMesh();
+      if (F) {
+        const rgb = Md.colors && Md.colors.solid, V = F.v;
+        if (rgb) for (let o = 0; o < V.length; o += 11) { V[o + 6] = rgb[0]; V[o + 7] = rgb[1]; V[o + 8] = rgb[2]; }
+        return F;
+      }
+    }
+    return Md.mesh(1);
+  }
+  function openReal() {
+    const Md = Q3.model;
+    if (!Md || !Md.mesh) return;
+    const doc = Md.doc, title = (doc && (doc.name || doc.format)) || (Q3.link && Q3.link.title) || '';
+    const fail = () => { Q3.realOut.textContent = tr('Could not open the realistic view', 'リアル表示を開けませんでした'); };
+    Q3.realOut.hidden = false; Q3.realOut.textContent = tr('Opening…', '開いています…');
+    Promise.all([loadReal(), realMesh(Md)]).then(([Q, M]) => {
+      if (!Q.open(M, { title, unit: doc ? doc.base || doc.unit || '' : '', simplified: !!(M && M.simplified) }, realHost())) fail();
+    }).catch((e) => { try { console.error('realview.js', e); } catch (e2) { } fail(); });
+  }
+  // what the viewer gave back: the time it took to open and whether the box it drew is the one sent
+  function realArrived(ev) {
+    loadReal().then((Q) => {
+      const r = Q.result(ev), out = Q3.realOut;
+      if (!out) return;
+      out.hidden = false;
+      if (ev.cancelled) { out.textContent = ''; out.hidden = true; return; }
+      if (ev.error) { out.textContent = tr('Could not open the realistic view', 'リアル表示を開けませんでした') + ' (' + ev.error + ')'; return; }
+      const ms = Number(ev.openMs);
+      out.textContent = trf('Opened in {0} ms · sizes {1}', '開くまで {0} ms · 大きさ {1}', ms >= 0 ? String(Math.round(ms)) : '—',
+        r.same ? tr('the same', '一致') : tr('DIFFERENT', '不一致') + ' (' + String(r.maxDiff) + ')') + (ev.backend ? ' · ' + ev.backend : '') + (ev.fps ? ' · ' + ev.fps : '');
+    }).catch(() => { /* (no script) */ });
   }
   // the row of the cut (a model of the CAD tool): its state from the model, and the numbers when they come (Md.cut.onChange)
   function syncSecRow() {
