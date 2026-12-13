@@ -7,7 +7,7 @@
 //        2^3, (−2)^2, (−1)^5, 2^(−1), 10^2, 4^0.5, exp(0), √4
 //   NE02 (R4-11) the same in Node's JavaScript (another V8) through the parts of the tool (exParse, exDec, dText)
 //   NE03 (R4-12) the note of the truncation only for the first terms of the series of e (the whole expression: 1 + 1 + 1/2 + 1/6 + 1/24
-//        is 5 terms with ≈ 0.00995 left, 6 terms ≈ 0.00161, 1 + 1/1 + 1/2 + 1/6 is 4); not for 1 + 1 + 1/2, 1 + 1 + 1/20,
+//        is 5 terms with ≈ 0.00995 left, 6 terms ≈ 0.00162 (e − 2.716666… = 0.0016151…), 1 + 1/1 + 1/2 + 1/6 is 4); not for 1 + 1 + 1/2, 1 + 1 + 1/20,
 //        2 + 1/2 + 1/6 + 1/24, 1 + 1 + 1/2 + 1/6 + 1/25, √(1 + 1 + 1/2 + 1/6 + 1/24)
 //   NE04 (R4-13) the cause said: 0/0 not defined, 1/0 a division by zero, (−1)^0.5 not a real number, 1e308 × 10 an overflow (the only
 //        one called an overflow); 0^(−1) a division by zero, ln(0) the logarithm of 0, √(−4) not real, exp(1000) an overflow, ∞ − ∞ not
@@ -80,7 +80,7 @@ const decRows = (r, k, J) => { const a = r.rows.find((x) => x[0] === (J ? k + ' 
     const not = {};
     for (const x of ['1+1+1/2', '1+1+1/20', '2 + 1/2 + 1/6 + 1/24', '1 + 1 + 1/2 + 1/6 + 1/25', 'sqrt(1 + 1 + 1/2 + 1/6 + 1/24)', '1 + 1 + 1/2 + 1/6 + 1/24 + 1']) not[x] = await tr(x);
     check('NE03', '(R4-12) the truncation note for the first 5, 6 and 4 terms of the series of e only (the whole expression), with what is left',
-      /5 項/.test(t5) && /0\.00995/.test(t5) && t5b === t5 && /6 項/.test(t6) && /0\.00161/.test(t6) && /4 項/.test(t4) && /0\.0516/.test(t4) && Object.values(not).every((x) => !x),
+      /5 項/.test(t5) && /0\.00995/.test(t5) && t5b === t5 && /6 項/.test(t6) && /0\.00162/.test(t6) && /4 項/.test(t4) && /0\.0516/.test(t4) && Object.values(not).every((x) => !x),
       { t5, t5b, t6, t4, not });
     // NE04
     const cause = {};
