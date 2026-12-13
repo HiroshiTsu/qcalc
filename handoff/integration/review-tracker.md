@@ -23,7 +23,7 @@
 | H08 | 高 | 1 回の確定で保存が 2 回（ans2 がずれる） | 開発版 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/cas-wrong（test-ansonce210 前 1/6 → 後 6/6（エンジンの unstore）） | fix/anti-giac の道にも同じ問題。A02 と一緒に試験 |
 | H09 | 高 | 数値の連結・余分な引数の破棄（laplace(1 2*t,t,s) → 12） | 開発版 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/cas-wrong（test-casinput210 CI01 前 × → 後 ○） | A10 と同じ cas.js の変換 |
 | M01 | 中 | 単独の小数点や通信例外の後に計算できない | 両方（通信例外）・開発版（partfrac(.,x)） | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/cas-wrong（CI03、CI04 前 × → 後 ○） | |
-| M02 | 中 | 中止した後の Giac の応答が履歴に入る | 開発版 | 模 | 3 | 未着手 | | |
+| M02 | 中 | 中止した後の Giac の応答が履歴に入る | 開発版 | 模 | 3 | 直した（レビュー待ち、QCalc実装） | fix/giac-stop（test-giacstop210 前 1/4 → 後 4/4、800 問 誤答 0・判定は前とすべて同じ。記録 handoff/integration/giac-stop.md） | |
 | M03 | 中 | 固有値の重複を見抜けない（[1,1] が検算済み） | 開発版 | 模（誤答を注入） | 3 | 未着手 | | Giac が実際に出した例はない |
 | M04 | 中 | 内部の検算に表示の設定が残る | 開発版 | 模 | 3 | 一部済み | fix/approx-setting（統合済み、da6efc8） | 'approx' の名前は直った。小数桁などの残りが未 |
 | M05 | 中 | 2⁵³ 以上の整数で検算点が重なる | 開発版 | 模（直接） | 3 | 未着手 | | |
