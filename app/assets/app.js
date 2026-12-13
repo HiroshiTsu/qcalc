@@ -6397,9 +6397,14 @@
   // and in the history (n: the line's own number, feature/hist-excel). get(n) gives the value in the engine's form, or
   // { error } (n is "?" for a line of the notes that was deleted). The engine itself reads "#" as the start of a comment, so
   // every expression with a reference is expanded before it goes to the engine.
-  const LINE_REF = /#(\d{1,6}|\?)(?!\d)/g;
+  // ((2.1.0, fix/hist-csv-refs, B-10 A05) numbers of up to 9 digits: the history's numbers keep growing (the lines go, their numbers stay),
+  // and #1000000 was left as it was until then, sent to the engine, which reads "#" as the start of a comment (2 + #1000000 was 2 +)
+  const LINE_REF = /#(\d{1,9}|\?)(?!\d)/g;
   const lineRefs = (e) => Array.from(String(e || '').matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
   function expandLineRefs(expr, get) {
+    // ((2.1.0, B-10 A05) "#" with more digits than a number of a line can have: no such line, never sent to the engine as a comment)
+    const long = /#(\d{10,})/.exec(String(expr));
+    if (long) return { expr: String(expr), error: trf('There is no line numbered #{0}', '#{0} という番号の行はありません', long[1]), notes: [] };
     let error = '';
     const out = String(expr).replace(LINE_REF, (all, k, at, str) => {
       if (error) return '0';
@@ -30998,7 +31003,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
       if (note) h.note = note;
       const old = col.no >= 0 ? String(r[col.no] || '').trim() : '';
-      if (/^\d{1,6}$/.test(old) && +old > 0) h.old = +old; // (its number in the file, M3)
+      if (/^\d{1,9}$/.test(old) && +old > 0) h.old = +old; // (its number in the file, M3; 9 digits: B-10 A05)
       lines.push(h);
     }
     return lines.length ? { lines, bad, numbered: col.no >= 0 } : { error: 'empty' };
