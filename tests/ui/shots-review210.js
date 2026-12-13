@@ -1,5 +1,6 @@
 // QCalc 2.1.0 (fix/date-tool, fix/lang-input, fix/loan-tiny, fix/stats-tolerance) The pictures before and after for ui-review/: each
 // scene in three sizes (as the other records: 360 × 740, 320 × 640 dark, 640 × 900), on the page of the test server. Not a test.
+//   if-count  (J5-05)  the split: 3,000 for "3割" people, a % in a box of a count (ja, de, en)
 //   dt-range  (A09)    the date tool: 100,000,000 days after 2026-12-13 (ja, de, en)
 //   dt-today  (R4-10)  the date tool: the chip "today" in the date box (fr, it, pt-BR: the languages where it was refused)
 //   li-ref    (A04)    the calculator: 7 =, then max(#1;2) = (de, fr with the comma, es)
@@ -31,6 +32,7 @@ const show = (H, sel, re) => H.page.evaluate(([sel, re]) => {
   return !!e;
 }, [sel, re]);
 const SCENE = {
+  'if-count': { langs: ['ja', 'de', 'en'], run: async (H, d, lang) => { await H.tool('split'); await H.fill({ total: '3000', n: lang === 'ja' ? '3割' : '30%' }); await show(H, '.geo-msg, .tool-out'); } },
   'dt-range': { langs: ['ja', 'de', 'en'], run: async (H, d) => { await H.tool('date'); await H.fill({ mode: 'after', d1: '2026-12-13', n: '100000000' }); await show(H, '.geo-msg, .tool-out'); } },
   'dt-today': { langs: ['fr', 'it', 'pt-BR'], run: async (H) => { await H.tool('date'); await H.fill({ mode: 'after', n: '0' }); await H.chip('d1', 0); await show(H, '.geo-msg, .tool-out'); } },
   'li-ref': { langs: ['de', 'fr', 'es'], run: async (H) => { await H.calc('7'); await H.calc('max(#1;2)'); await sleep(500); } },
@@ -51,7 +53,7 @@ const SCENE = {
     for (const [w, h, lang, dark] of SIZES(sc.langs)) {
       const H = await open(browser, BASE, C, { lang, locale: LOCALE[lang], numfmt: 'auto', w, h, dark });
       const d = (t) => (COMMA.includes(lang) ? t.replace('.', ',') : t);
-      await sc.run(H, d);
+      await sc.run(H, d, lang);
       await sleep(700);
       const file = path.join(DIR, `${name}-${TAG}-${w}-${lang}${dark ? '-dark' : ''}.png`);
       await H.page.screenshot({ path: file });
