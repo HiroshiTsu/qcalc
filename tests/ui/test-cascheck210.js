@@ -118,7 +118,7 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) =>
       check('CC05', '(M05) sum(x, 2⁵³, n, x): its check at n = 2⁵³ … 2⁵³ + 4, five different points, checked', JSON.stringify(Array.from(new Set(pts))) === JSON.stringify(want5) && r.check === 'verified', { pts, check: r.check, result: r.result });
     }
     if (want('CC06')) {
-      const W = await page({}, { 'sum(x,9007199254740992,n,x)': (t) => '(' + t + ')+1' });
+      const W = await page({}, { 'sum(x,x,9007199254740992,n)': (t) => '(' + t + ')+1' }); // (Giac's form of the sum)
       const r = await W.line(E);
       check('CC06', '(M05) Giac\'s answer of that sum with 1 added: not checked', W.injected >= 1 && !(r.added && r.check === 'verified'), Object.assign(brief(r), { injected: W.injected }));
       await W.ctx.close();
