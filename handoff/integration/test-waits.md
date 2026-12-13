@@ -23,9 +23,13 @@
 | test-ansprec201（QCALC_TIME_LIMIT=240）、test-lang122 | 同じ | 15/15、30/30 |
 | 同じ 5 つ、前の版（integration b58825c の試験）と後の版を同時に（同じ qemu のエンジンを 2 つで分けて） | arm64 のエンジンを qemu で（DEV_QEMU 既定）、QCALC_TIME_LIMIT=240 | test-comma200 前 2/4 → 後 4/4、test-convwhole210 前 1/4 → 後 4/4（前の落ち方は「足した行 0」「m・cm がない」「行がない」：待ちが短い）。test-rpn200 前後とも RA05 で止まった（integrate(x^x, 0, 1) がアプリの制限時間 20 秒を超えた。前の試験は RA01 も落ちた）→ 後の試験に QCALC_TIME_LIMIT を足した（6be0d9f）。test-lang122 前 28/30（NL06 it・pt-BR）→ 後 29/30（NL06 it：換算を開いた直後の種類と分類がまだなかった）→ 種類と分類も待つようにした（6be0d9f）。test-ansprec201 前 15/15、後 14/15（AP06：起動で set_ans が 1 つ出た。2 つの試験が同じ qemu のエンジンを使った時だけ） |
 | test-ansprec201（後の版だけ） | qemu、QCALC_TIME_LIMIT=240、ほかの試験なし | **15/15**（AP06：最初の 1 + 1 は 28 ms、起動の set_ans 0） |
-| test-rpn200、test-lang122（6be0d9f のあと） | qemu で 1 つずつ、PC 用のエンジンで | 流している途中（終わったら追記する） |
+| test-rpn200、test-lang122（6be0d9f のあと） | qemu で 1 つずつ（QCALC_TIME_LIMIT=240、ほかの試験なし） | **8/8、30/30** |
+| test-rpn200、test-lang122（6be0d9f のあと） | PC 用のエンジン（x86-64）、I-04 の回帰を 2 つ同時に流して重い中で | rpn200 は RA05 で止まった（integrate(x^x, 0, 1) が約 20 秒かかり、アプリの 20 秒を超えた。QCALC_TIME_LIMIT なしの時）、lang122 30/30 → d3acb3d で制限時間を 120 秒（QCALC_TIME_LIMIT があればそれ）にして rpn200 **8/8** |
 
-コミット：8f0d63a（app.js：試験用サーバーのページだけの QalcBusy）、0d070e1（5 つの試験）、6be0d9f（rpn200 の制限時間、lang122 NL06 の種類と分類）。
+コミット：8f0d63a（app.js：試験用サーバーのページだけの QalcBusy）、0d070e1（5 つの試験）、6be0d9f（rpn200 の制限時間、lang122 NL06 の種類と分類）、d3acb3d（rpn200 の制限時間の既定を 120 秒に）。
+
+- AP06 は、2 つの試験が同じ qemu のエンジンを同時に使った時に 1 回落ちた（起動の後に set_ans が 1 つ出た。e^π の行の厳密な形が、重い中で作られなかったと見ている）。1 つで流すと 15/15。試験の判定は変えていない。
+- integrate(x^x, 0, 1) は、PC 用のエンジンでも重い時は 20 秒ほどかかる（RA05 の値は ≈ 0.7834305107）。製品の速さの問題かどうかは調べていない（未実施）。
 
 ## 未実施
 
