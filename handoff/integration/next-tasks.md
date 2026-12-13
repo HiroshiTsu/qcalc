@@ -53,20 +53,23 @@
 | 統合版の push | 済み（integration/2.0.1-codex） |
 | 保存・通信・20 万桁・2.0.1 のレビュー依頼の試験 | 合格（claude-integration.md） |
 | 保存の世代（P1）、#n と ans、ans の桁、math3d.js（C-1） | レビュー済み、integration に統合（12-12、merge-20261212.md） |
-| ans の復元が 20 万桁で遅い（MEDIUM-1）、正確な形のない 20 万桁の行（ln 2）は起動し直すと ans が戻らない（2.0.0 から） | QCalc実装 が fix/ans-restore で直す（12-12 23:3x に依頼。D-017 で実機の数字は待たない） |
+| ans の復元が 20 万桁で遅い（MEDIUM-1）、正確な形のない 20 万桁の行（ln 2）は起動し直すと ans が戻らない（2.0.0 から） | 済み（fix/ans-restore、merge-20261213.md） |
 | SH-M26 の実機の確認（PoC-0 の測定を含む） | 2.1.0 のリリース版を Play のテストのトラックで 1 回（D-017） |
 | 3D の描画比較の安定化（LOW-3）、C-4、ans の復元（MEDIUM-1、ln 2、行を直した後） | レビュー済み、integration に統合（12-13、merge-20261213.md） |
-| LOW-4（起動後の最初の＝が誤りだと待たせていた ans を捨てる） | QCalc実装 |
-| 今のアプリの誤答（上限 ∞ の定積分が「+ C」、固有値が単位の式。HIGH） | QCalc実装 が fix/ で直す |
-| 使っている技術の一覧とその場の表示（D-021） | QCalc実装 が feature/tech-status で仕組みを作り、各ライブラリのブランチで足す |
+| LOW-4（起動後の最初の＝が誤りだと待たせていた ans を捨てる） | 済み（merge-20261213b.md） |
+| 今のアプリの誤答（上限 ∞ の定積分が「+ C」、固有値が単位の式。HIGH） | 済み（fix/definite-integral、fix/unknown-function、merge-20261213b.md） |
+| 使っている技術の一覧とその場の表示（D-021） | 済み（feature/tech-status。Giac、MathLive、MathJax、Filament の行も入った） |
 | Giac、誤答の直し 2 つ、表示の読み方、LOW-4、使っている技術の一覧 | レビュー済み、integration に統合（12-13 朝、merge-20261213b.md） |
-| LOW-5（編集・計算メモ・道具は Giac に頼まない）、LOW-6（GC11 と R04 の試験の読み方） | QCalc実装（2.1.0 の前に） |
-| MathLive・MathJax 4（B-4、D-023） | QCalc実装 が作業中 |
+| LOW-5（編集・計算メモ・道具は Giac に頼まない）、LOW-6（GC11 と R04 の試験の読み方） | 済み（fix/giac-everywhere、fix/giac-tests、merge-20261213c.md） |
+| MathLive・MathJax 4（B-4、D-023） | 済み（feature/mathlive、feature/math-display、merge-20261213c.md） |
 | 数学解析の正しさ（ChatGPT の提案、§5.2、PoC-10〜12） | 全部 2.1.0（D-024）。QCalc実装：B-7 → B-5 → B-8 → B-9。ChatGPT：R-8〜R-10 |
 | B-7 検算 | レビュー済み、integration に統合（12-13 昼、merge-20261213d.md） |
-| Filament（AR と リアルな 3D 表示、D-026、D-027） | QCalc実装 が feature/ で製品用に作る。リアルな 3D 表示は Vulkan、だめなら OpenGL ES |
-| ∫₀¹ k/x² dx が続けて流すと時々「積分できませんでした」 | QCalc実装 が原因を調べる |
-| B-8 解き方（PoC-11 合格、D-028） | QCalc実装 が k/x² と Filament の後に feature/cas-rules で製品にする |
-| 新しいライブラリ（Giac、MathLive、MathJax 4、Filament） | 未着手（A と C の後、D-013） |
+| Filament（AR と リアルな 3D 表示、D-026、D-027） | 済み（feature/ar-filament、feature/filament-viewer、merge-20261213e.md）。FPS と Vulkan は SH-M26 のリリース版の確認で |
+| ∫₀¹ k/x² dx が続けて流すと時々「積分できませんでした」 | 済み（前の計算のメッセージが残っていた。fix/stale-message、merge-20261213e.md） |
+| B-8 解き方（PoC-11 合格、D-028） | 済み（feature/cas-rules、merge-20261213f.md） |
+| D-029（定積分と和は厳密な形も並べる） | QCalc実装 が B-9 の報告の後に feature/ で入れる |
+| B-9 800 問の評価（PoC-12） | QCalc実装 が実行中（spike/cas-eval）。最後の評価は評価担当が評価専用の 200 問で（D-025） |
+| R-10（ChatGPT の独立した確認：検算と規則） | 依頼できる状態（cas-verify と cas-rules が integration に入った） |
+| 新しいライブラリ（Giac、MathLive、MathJax 4、Filament） | 4 つとも integration に入った（D-013） |
 | 全体試験、APK・AAB | 未実施（最後に 1 回） |
 | SH-M26 の実機試験 | 未実施 |
