@@ -54,6 +54,10 @@ texts = {
     # (1.18.2) the Apache License 2.0 of the open source libraries in the version from Google Play (below), as Debian and Ubuntu
     # keep it (/usr/share/common-licenses/Apache-2.0; the text of apache.org)
     'apache2': read('/usr/share/common-licenses', 'Apache-2.0'),
+    # (2.1.0, feature/ar-filament, D-026) Filament and the libraries built into its Android library, from its source (tag v1.81.2),
+    # as kept in third_party/filament-1.81.2-licenses/ (README.md there)
+    **{'fil_' + k: read(P, 'third_party', 'filament-1.81.2-licenses', k + '.txt')
+       for k in ('robin-map', 'smol-v', 'vkmemalloc', 'zstd', 'meshoptimizer', 'mikktspace', 'spirv-headers')},
     # (2.0.0) occt-import-js and Open CASCADE Technology (STEP and IGES files): the LGPL 2.1 and the Open CASCADE exception
     'lgpl21': from_tgz('license.occt-import-js.txt'),
     'occt_exception': read(P, 'third_party', 'OCCT_LGPL_EXCEPTION-7.6.1.txt'),
@@ -74,6 +78,13 @@ titles = {
     'lgpl21': 'GNU Lesser General Public License v2.1',
     'occt_exception': 'Open CASCADE exception (version 1.0) to the GNU LGPL v2.1',
     'tinymt': 'TinyMT license (BSD 3-clause)',
+    'fil_robin-map': 'robin-map license (MIT)',
+    'fil_smol-v': 'SMOL-V license (MIT or public domain)',
+    'fil_vkmemalloc': 'Vulkan Memory Allocator license (MIT)',
+    'fil_zstd': 'Zstandard license (BSD 3-clause)',
+    'fil_meshoptimizer': 'meshoptimizer license (MIT)',
+    'fil_mikktspace': 'MikkTSpace license (zlib)',
+    'fil_spirv-headers': 'SPIRV-Headers license (MIT)',
 }
 titles_ja = {
     'libxml2': 'libxml2 のライセンス（MIT）',
@@ -83,6 +94,13 @@ titles_ja = {
     'mathlive': 'MathLive のライセンス（MIT）',
     'occt_exception': 'GNU LGPL v2.1 に対する Open CASCADE の例外（第 1.0 版）',
     'tinymt': 'TinyMT のライセンス（BSD 3 条項）',
+    'fil_robin-map': 'robin-map のライセンス（MIT）',
+    'fil_smol-v': 'SMOL-V のライセンス（MIT またはパブリックドメイン）',
+    'fil_vkmemalloc': 'Vulkan Memory Allocator のライセンス（MIT）',
+    'fil_zstd': 'Zstandard のライセンス（BSD 3 条項）',
+    'fil_meshoptimizer': 'meshoptimizer のライセンス（MIT）',
+    'fil_mikktspace': 'MikkTSpace のライセンス（zlib）',
+    'fil_spirv-headers': 'SPIRV-Headers のライセンス（MIT）',
 }
 components = [
     {'name': 'QCalc', 'version': '',
@@ -160,6 +178,31 @@ components = [
      'url': 'https://www-fourier.ujf-grenoble.fr/~parisse/giac.html', 'texts': ['gpl3', 'tinymt'],
      'source': 'Giac works out what the calculation engine cannot (integrals, limits, sums and equations, eigenvalues, Laplace transforms, partial fractions); it runs as a program of its own (lib/arm64-v8a/libgiacengine.so in the app). Its source: third_party/giac-geogebra-0e1782df.tar.xz in the repository of QCalc (git archive of commit 0e1782dfcd9d9a79e626c00460a0f82808f9b4e9 of https://github.com/geogebra/giac), built with build-giac.sh and bridge/giac-engine.cc, linked with the GMP and MPFR above. If you cannot get it, write to hiroshitsu.apps@gmail.com.',
      'source_ja': 'Giac は、計算エンジンが求められないもの（積分・極限・和・方程式、固有値、ラプラス変換、部分分数）を計算します。別のプログラムとして動きます（アプリの lib/arm64-v8a/libgiacengine.so）。ソース：QCalc のリポジトリの third_party/giac-geogebra-0e1782df.tar.xz（https://github.com/geogebra/giac のコミット 0e1782dfcd9d9a79e626c00460a0f82808f9b4e9 を git archive で固めたもの）。build-giac.sh と bridge/giac-engine.cc でビルドし、上の GMP と MPFR をリンクしています。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。'},
+    # (2.1.0, feature/ar-filament, D-026) Filament: the AR screen's camera picture (lib/arm64-v8a/libfilament-jni.so and its Java classes)
+    {'name': 'Filament', 'version': '1.81.2',
+     'license': 'Apache License 2.0',
+     'copyright': 'Copyright (C) 2018 The Android Open Source Project',
+     'url': 'https://github.com/google/filament', 'texts': ['apache2'],
+     'source': 'Draws the picture of the camera on the AR screen. From Maven Central (com.google.android.filament:filament-android:1.81.2), unchanged. Its library has these inside it (below): Abseil, Perfetto, robin-map, SMOL-V, Vulkan Memory Allocator, Zstandard, meshoptimizer, MikkTSpace and SPIRV-Headers.',
+     'source_ja': 'AR の画面でカメラの絵を描きます。Maven Central のもの（com.google.android.filament:filament-android:1.81.2）をそのまま使っています。そのライブラリーの中には、下の Abseil、Perfetto、robin-map、SMOL-V、Vulkan Memory Allocator、Zstandard、meshoptimizer、MikkTSpace、SPIRV-Headers が入っています。'},
+    {'name': 'Abseil (in Filament)', 'version': '',
+     'license': 'Apache License 2.0', 'copyright': 'Copyright The Abseil Authors', 'url': 'https://abseil.io/', 'texts': ['apache2']},
+    {'name': 'Perfetto (in Filament)', 'version': '',
+     'license': 'Apache License 2.0', 'copyright': 'Copyright (C) 2019 The Android Open Source Project', 'url': 'https://perfetto.dev/', 'texts': ['apache2']},
+    {'name': 'robin-map (in Filament)', 'version': '',
+     'license': 'MIT License', 'license_ja': 'MIT ライセンス', 'copyright': 'Copyright (c) 2017 Thibaut Goetghebuer-Planchon', 'url': 'https://github.com/Tessil/robin-map', 'texts': ['fil_robin-map']},
+    {'name': 'SMOL-V (in Filament)', 'version': '',
+     'license': 'MIT License or public domain', 'license_ja': 'MIT ライセンスまたはパブリックドメイン', 'copyright': 'Copyright (c) 2016-2018 Aras Pranckevicius', 'url': 'https://github.com/aras-p/smol-v', 'texts': ['fil_smol-v']},
+    {'name': 'Vulkan Memory Allocator (in Filament)', 'version': '',
+     'license': 'MIT License', 'license_ja': 'MIT ライセンス', 'copyright': 'Copyright (c) 2017-2026 Advanced Micro Devices, Inc.', 'url': 'https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator', 'texts': ['fil_vkmemalloc']},
+    {'name': 'Zstandard (in Filament)', 'version': '',
+     'license': 'BSD 3-Clause License', 'license_ja': 'BSD 3 条項ライセンス', 'copyright': 'Copyright (c) Meta Platforms, Inc. and affiliates', 'url': 'https://facebook.github.io/zstd/', 'texts': ['fil_zstd']},
+    {'name': 'meshoptimizer (in Filament)', 'version': '',
+     'license': 'MIT License', 'license_ja': 'MIT ライセンス', 'copyright': 'Copyright (c) 2016-2022 Arseny Kapoulkine', 'url': 'https://github.com/zeux/meshoptimizer', 'texts': ['fil_meshoptimizer']},
+    {'name': 'MikkTSpace (in Filament)', 'version': '',
+     'license': 'zlib License', 'license_ja': 'zlib ライセンス', 'copyright': 'Copyright (C) 2011 by Morten S. Mikkelsen', 'url': 'https://github.com/mmikk/MikkTSpace', 'texts': ['fil_mikktspace']},
+    {'name': 'SPIRV-Headers (in Filament)', 'version': '',
+     'license': 'MIT License', 'license_ja': 'MIT ライセンス', 'copyright': 'Copyright (c) 2015-2024 The Khronos Group Inc.', 'url': 'https://github.com/KhronosGroup/SPIRV-Headers', 'texts': ['fil_spirv-headers']},
     {'name': 'Open CASCADE Technology', 'version': '7.6.1 (in occt-import-js)', 'version_ja': '7.6.1（occt-import-js に含まれる）',
      'license': 'GNU LGPL v2.1 with the Open CASCADE exception', 'license_ja': 'GNU LGPL v2.1 と Open CASCADE の例外',
      'copyright': 'Copyright (c) Matra Datavision and OPEN CASCADE SAS',
