@@ -90,8 +90,12 @@ async function open(browser, BASE, C, o) {
     await page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, expr);
     await sleep(400);
     await page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
-    await sleep(1800);
-    const h = await hist(), line = h.length > n0 ? h[h.length - 1] : null;
+    // (until the line is added or a message is shown: the engine under qemu may take seconds)
+    let h = [];
+    for (let i = 0; i < 40; i++) { await sleep(300); h = await hist(); if (h.length > n0 || (i > 3 && await page.evaluate(() => !!((document.getElementById('msg') || {}).textContent || '').trim()))) break; }
+    await sleep(300);
+    h = await hist();
+    const line = h.length > n0 ? h[h.length - 1] : null;
     const shown = await page.evaluate(() => { const r = Array.from(document.querySelectorAll('#history .h-item .h-res')).pop(); return r ? r.textContent.replace(/[\s\u00a0\u202f]+/g, ' ').trim() : ''; });
     return { added: h.length - n0, expr: line ? line.expr : null, result: line ? line.result : null, shown: line ? shown : '', msg: await page.evaluate(() => (document.getElementById('msg') || {}).textContent || '') };
   };
