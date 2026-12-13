@@ -25721,6 +25721,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }
     });
   }
+  // ((2.1.0, feature/table-months, J5-04) the first cell of a row of a table year by year: the year, and for a last row that is not a
+  // whole year the time it ends at, "1 y 6 m (18 months)" or "6 months" (1.5 years showed the years 1 and 2, as if 2 years had been
+  // saved). The screen only: the CSV keeps the number of the year (raw)
+  const yearLabel = (k) => (k % 12 === 0 ? String(k / 12) : k < 12 ? trf('{0} months', '{0}か月', k) : trf('{0} y {1} m ({2} months)', '{0}年{1}か月（{2}か月）', Math.floor(k / 12), k % 12, k));
   // ---- Money: saving every month with compound interest
   function openSavingsTool() {
     return simpleTool('savings', tr('Savings and compound interest', '積立と複利'), {
@@ -25743,7 +25747,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const n = Math.round(y * 12), i = R / 100 / 12;
         let bal = s0, paid = s0;
         const rowsT = [], rawT = []; // ((R5-06) all the digits, for the CSV)
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([String(Math.ceil(k / 12)), fmtDigits('savings', paid), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigits('savings', paid), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const iE = `${exprNum(R)}% / 12`;
         const expr = i ? `${exprNum(s0)} × (1 + ${iE})^${n} + ${exprNum(m)} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${exprNum(s0)} + ${exprNum(m)} × ${n}`;
         return { rows: [{ name: tr('At the end', '最後の額'), value: fmtDigits('savings', bal) + unitWord(), expr },
@@ -26079,7 +26083,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const n = Math.round(y * 12), i = v.comp === 'month' ? R / 100 / 12 : Math.pow(1 + R / 100, 1 / 12) - 1;
         let bal = s0, paid = s0;
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) all the digits, for the CSV)
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([String(Math.ceil(k / 12)), fmtDigits('yield', paid), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigits('yield', paid), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const iE = v.comp === 'month' ? `${exprNum(R)}% / 12` : `(1 + ${exprNum(R)}%)^(1/12) − 1`;
         const expr = i ? `${exprNum(s0)} × (1 + ${iE})^${n} + ${exprNum(m)} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${exprNum(s0)} + ${exprNum(m)} × ${n}`;
         return { rows: [{ name: tr('At the end', '最後の額'), value: money('yield', bal), expr },

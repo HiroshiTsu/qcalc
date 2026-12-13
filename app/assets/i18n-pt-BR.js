@@ -4015,6 +4015,9 @@
     "At the end": "No fim",
     "Put in": "Depositado",
     "Year by year": "Ano a ano",
+    // (2.1.0, feature/table-months, J5-04) the last row of a table year by year
+    "{0} months": "{0} meses",
+    "{0} y {1} m ({2} months)": "{0} a {1} m ({2} meses)",
     "Year": "Ano",
     "Amount": "Valor",
     "Sun": "Dom",

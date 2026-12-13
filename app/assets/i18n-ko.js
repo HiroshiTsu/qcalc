@@ -4027,6 +4027,9 @@
     "At the end": "마지막 금액",
     "Put in": "넣은 금액",
     "Year by year": "연도별",
+    // (2.1.0, feature/table-months, J5-04) the last row of a table year by year
+    "{0} months": "{0}개월",
+    "{0} y {1} m ({2} months)": "{0}년 {1}개월({2}개월)",
     "Year": "연",
     "Amount": "금액",
     "Sun": "일",

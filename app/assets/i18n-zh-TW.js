@@ -4028,6 +4028,9 @@
     "At the end": "期末金額",
     "Put in": "存入金額",
     "Year by year": "每年",
+    // (2.1.0, feature/table-months, J5-04) the last row of a table year by year
+    "{0} months": "{0} 個月",
+    "{0} y {1} m ({2} months)": "{0} 年 {1} 個月（{2} 個月）",
     "Year": "年",
     "Amount": "金額",
     "Sun": "日",
