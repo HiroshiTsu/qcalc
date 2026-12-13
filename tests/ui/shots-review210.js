@@ -1,5 +1,6 @@
 // QCalc 2.1.0 (fix/date-tool, fix/lang-input, fix/loan-tiny, fix/stats-tolerance) The pictures before and after for ui-review/: each
 // scene in three sizes (as the other records: 360 × 740, 320 × 640 dark, 640 × 900), on the page of the test server. Not a test.
+//   uh-keep   (R5-12)  the unit price of 100 for 3 kept in the history, then #1 × 3 (ja, de, en)
 //   ud-diff   (J5-02)  the unit price: 2,000 and 2,001 for 1 piece each (ja, de, en)
 //   pf-fee    (R5-08)  the profit and loss: 100 → 120, 1 share, a fee when selling of 110 % (ja, de, en)
 //   se-exact  (J5-01)  the split: 10,000 for 3 in steps of 100, the exact shares (ja, de, en)
@@ -35,6 +36,11 @@ const show = (H, sel, re) => H.page.evaluate(([sel, re]) => {
   return !!e;
 }, [sel, re]);
 const SCENE = {
+  'uh-keep': { langs: ['ja', 'de', 'en'], run: async (H) => {
+    await H.tool('unitprice'); await H.fill({ p1: '100', q1: '3', p2: '200', q2: '7' });
+    await H.page.evaluate(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const P = Array.from(document.querySelectorAll('.panel.open')).pop();
+      P.querySelectorAll('.tool-out .geo-row')[1].click(); await wait(500); document.querySelectorAll('#sheet button')[1].click(); });
+    await sleep(600); await H.calc('#1×3'); } },
   'ud-diff': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('unitprice'); await H.fill({ p1: '2000', q1: '1', p2: '2001', q2: '1' }); await sleep(800); await show(H, '.tool-out'); } },
   'pf-fee': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('pnl'); await H.fill({ buy: '100', sell: '120', n: '1', feeBuy: '', feeSell: '110%', account: 'taxed', tax: '0' }); await show(H, '.geo-msg, .tool-out'); } },
   'se-exact': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('split'); await H.fill({ total: '10000', n: '3' }); await show(H, '.tool-out'); } },
