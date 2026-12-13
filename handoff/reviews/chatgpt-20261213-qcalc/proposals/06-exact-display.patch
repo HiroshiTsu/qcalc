@@ -1,0 +1,20 @@
+--- a/app/assets/app.js
++++ b/app/assets/app.js
+@@ -3886,6 +3886,17 @@
+         if (exact && exact !== lt) lt = exact + ' ≈ ' + lt;
+       }
+       if (!/ [=≈] /.test(lt) || /\d{13,}/.test(lt.split(/ [=≈] /)[0])) return { keep: true };
++      // For a presentation-only enhancement the first calculation already stored ans.
++      // Keep its id and value. Only attach the alternative form when its displayed
++      // decimal agrees digit for digit with the value already stored.
++      if (store) {
++        const digits = (s) => String(s).trim().replace(/^≈\s*/, '').replace(/\s/g, '').replace(/−/g, '-');
++        if (look.truncated || rLib.truncated || digits(lt.split(/ [=≈] /).pop()) !== digits(rLib.result)) return { keep: true };
++        const cas = { by: 'giac', giac: String(rule || gr.result).slice(0, 2000), expr: back.expr, check: 'verified' };
++        if (rule) cas.rule = true;
++        casUsed = true;
++        return { r: Object.assign({}, rLib, { result: lt, cas, srcExpr: expr }) };
++      }
+       chk = 'verified';
+     }
+     // (D-018: both answered and differ: a numerical value of the expression decides; one it does not confirm is not shown)

@@ -1,0 +1,111 @@
+--- a/app/assets/app.js
++++ b/app/assets/app.js
+@@ -3643,7 +3643,7 @@
+   });
+   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
+   async function casSame(a, b, opts) {
+-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
++    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: Object.assign({}, opts, { approx: 'approx', precision: 30, base: 10, max_decimals: -1, grouping: false, notation: 'auto', fraction: 'decimal' }), timeout: 8000, store: false, preview: false });
+     const t = r && r.ok ? String(r.result || '').trim() : '';
+     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
+   }
+@@ -3664,7 +3664,7 @@
+   // ((2.1.0, fix/approx-setting) the checks ask the engine for its approximate mode, approx: 'approx' (the engine knows 'exact',
+   // 'approx' and 'dual'; the 'always' sent until then was taken as automatic: exact forms worked out too, then the decimal taken)
+   async function casNum(expr, opts) {
+-    const r = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 60, notation: 'auto', base: 10, grouping: false, fraction: 'decimal', complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
++    const r = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 60, notation: 'auto', max_decimals: -1, base: 10, grouping: false, fraction: 'decimal', complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+     if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
+     const v = String(r.result).split(/ [=≈] /).pop().trim();
+     return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
+@@ -3672,7 +3672,7 @@
+   // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
+   // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
+   async function casClose(a, b, loose, size) {
+-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
++    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 60, base: 10, max_decimals: -1, grouping: false, notation: 'auto', fraction: 'decimal', complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
+   }
+@@ -3746,20 +3746,25 @@
+       const M = a[0].trim(), n = /^\[\s*\[/.test(M) ? (topArgs(M.slice(1).replace(/\]\s*$/, ')')) || []).length : M.split(';').length, ls = listOf(ans);
+       if (!ls || n < 1 || ls.length !== n) return 'unknown';
+       let all = true;
++      // det(A-lambda I) alone cannot detect a missing eigenvalue replaced by a duplicate.
++      const traceOK = await casClose(ls.map((l) => '(' + l + ')').join(' + '), 'trace(' + M + ')', loose);
++      if (traceOK === false) return 'contradicted';
++      if (traceOK !== true) all = false;
+       for (const l of ls) {
+-        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 30, complex: 'rect' }), timeout: 8000, store: false, preview: false });
++        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 30, base: 10, max_decimals: -1, grouping: false, notation: 'auto', fraction: 'decimal', complex: 'rect' }), timeout: 8000, store: false, preview: false });
+         const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+         if (/^(false|0)$/.test(t)) return 'contradicted';
+         if (!/^(true|1)$/.test(t)) all = false;
+       }
+-      return all ? 'verified' : 'unknown';
++      // In larger dimensions the trace and root membership do not prove multiplicity.
++      return all && (n <= 2 || new Set(ls).size === n) ? 'verified' : 'unknown';
+     }
+     if (f === 'sum' || f === 'product') {
+       const lo = (a[1] || '').trim(), hi = (a[2] || '').trim(), k = a.length > 3 ? a[3].trim() : 'x';
+       const L = /^\\?([A-Za-z])$/.exec(hi);
+       if (!L || !/^[−-]?\d+$/.test(lo) || /∞|inf/.test(hi)) return 'unknown';
+-      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = parseInt(lo.replace('−', '-'), 10);
+-      return atPoints([0, 1, 2, 3, 4].map((d) => String(start + d)), async (mm) => {
++      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = BigInt(lo.replace('−', '-'));
++      return atPoints([0, 1, 2, 3, 4].map((d) => String(start + BigInt(d))), async (mm) => {
+         const u = await casNum('(' + ans + ') where ' + q + ' = ' + mm, opts), w = u === null ? null : await casNum(f + '(' + a[0] + ', ' + lo + ', ' + mm + ', ' + k + ')', opts);
+         return u === null || w === null ? null : casClose(u, w, loose);
+       });
+@@ -3768,7 +3773,7 @@
+   }
+   // the engine's true or false for a condition of numbers (60 digits), or null
+   async function casBoolNum(expr) {
+-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
++    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 60, base: 10, max_decimals: -1, grouping: false, notation: 'auto', fraction: 'decimal', complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
+   }
+@@ -3779,6 +3784,14 @@
+   // (tan x lists ±π/2 only) leaves it unknown only when the pieces do not give the answer
+   async function casDefinite(a, ans, opts, loose) {
+     const C = await casLoad();
++    // Test interior singularities in increasing order, even for reversed limits.
++    const reverse = await casBoolNum('(' + a[1] + ') > (' + a[2] + ')');
++    if (reverse === null) return 'unknown';
++    if (reverse) {
++      a = a.slice();
++      [a[1], a[2]] = [a[2], a[1]];
++      ans = '−(' + ans + ')';
++    }
+     const v = (a.length > 3 ? a[3] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
+     if (!fg || !lo || !hi || !/^[A-Za-z]$/.test(v)) return 'unknown';
+     const g = async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
+@@ -3831,6 +3844,9 @@
+   // Giac's answer for expr (the engine's form), worked out by the engine and kept as ans: { r } (r.cas set) or { fail: why } or null
+   // (nothing asked: an expression Giac is not given). rLib: the engine's own reply (null for "only"). For a line kept (= ), store.
+   async function casTry(expr, kind, rLib, opts, limitMs, store) {
++    // The Giac protocol and the logarithmic sine/cosine rules have no DEG/GRA mode.
++    // Leave angular expressions to the primary engine until conversion is available.
++    if (opts.angle && opts.angle !== 'rad' && /(?:arc|a)?(?:sin|cos|tan|cot|sec|csc)\s*\(|arg\s*\(/i.test(expr)) return null;
+     let C;
+     try { C = await casLoad(); } catch (e) { return null; }
+     const g = C.toGiac(expr);
+@@ -3878,7 +3894,7 @@
+       // Giac; Giac's is used when the engine's was only a numerical approximation)
+       if (same === true && !rLib.approx) return { keep: true };
+       if (same === false) {
+-        const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
++        const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 30, base: 10, max_decimals: -1, grouping: false, notation: 'auto', fraction: 'decimal' }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+         const v = num && num.ok && num.result && !casUnsolved(num, expr) ? num.result.split(/ [=≈] /).pop() : null;
+         const gOk = v ? await casSame(back.expr, v, opts) : null, lOk = v ? await casSame(rLib.result.split(/ [=≈] /).pop(), v, opts) : null;
+         if (gOk !== true) return lOk === true ? { keep: true } : { fail: 'differ' };
+@@ -3888,7 +3904,7 @@
+       // ((feature/cas-rules) not for a form of the rules: the engine's numerical integral is what took its whole time limit; a rule's
+       // answer is checked against Giac's numerical integral below)
+       // (a definite integral the engine could not work out exactly: its numerical value, when it has one, checks Giac's)
+-      const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
++      const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 30, base: 10, max_decimals: -1, grouping: false, notation: 'auto', fraction: 'decimal' }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+       const same = num && num.ok && num.result && !casUnsolved(num, expr) ? await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) : null;
+       if (same === false) return { fail: 'differ' };
+       if (same === true) chk = 'verified';
