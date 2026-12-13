@@ -685,7 +685,7 @@
         // the error of a double against the exact value: worked out by the engine from the double's exact value
         let dErr = null;
         if (ex && Number.isFinite(d)) { const de = dblExact(d); if (de) dErr = await eng('(' + (de.neg ? '-' : '') + de.p + ')/' + de.q + ' - (' + ex.v + ')'); }
-        const rows = [[T('Exact (engine)', '正確（エンジン）'), ex ? show(ex.v, ex.approx) : '—', '0', '0'],
+        const rows = [[T('Exact (engine)', '正確（エンジン）'), ex ? show(ex.v, ex.approx) : '—', ex ? '0' : '—', ex ? '0' : '—'] /* ((2.1.0) no exact value: no error of 0 either) */,
           [T('Double (64 bits)', '倍精度（64 ビット）'), fmt(d), dErr ? show(dErr.v, true) : errOf(d)[0], errOf(d)[1]],
           [T('Single (32 bits)', '単精度（32 ビット）'), fmt(sg), ...errOf(sg)],
           [TF('{0} digits, rounded', '{0} 桁・四捨五入', k), dr ? dShow(dr) : '—', ...(dr ? errOf(Number(dText(dr))) : ['—', '—'])],
