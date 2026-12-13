@@ -91,8 +91,13 @@
     "{0} of {1}": "{0} {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "Press = to calculate it with Giac (the symbolic calculations)": "=를 누르면 Giac(기호 계산)으로 계산합니다",
+    // 2.1.0 fix/cas-wrong
+    "Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians": "계산할 수 없습니다(기호 계산(Giac)은 라디안으로 계산합니다. 각도를 라디안으로 바꾸세요)",
+    "Could not calculate: something went wrong inside; the next calculation can be done": "계산할 수 없습니다(내부에서 문제가 생겼습니다. 다음 계산은 할 수 있습니다)",
     "Could not calculate: it took longer than the time limit, also with Giac": "계산할 수 없습니다(Giac로도 제한 시간을 넘었습니다)",
     "Could not calculate: the limit does not exist": "계산할 수 없습니다(극한이 없습니다)",
+    // 2.1.0 fix/interior-pole
+    "The integral diverges ({0} = {1} is a pole inside the interval)": "적분이 발산합니다(구간 안의 극: {0} = {1})",
     "No solution was found": "해를 찾지 못했습니다",
     "Could not calculate: this needs Giac, which is not in this version of the app": "계산할 수 없습니다(Giac가 필요하지만 이 버전의 앱에는 없습니다)",
     "Could not calculate: the two calculation engines gave different answers": "계산할 수 없습니다(두 계산 엔진의 답이 달랐습니다)",

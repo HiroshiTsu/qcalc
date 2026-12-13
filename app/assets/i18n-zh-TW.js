@@ -92,8 +92,13 @@
     "{0} of {1}": "{0} {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "Press = to calculate it with Giac (the symbolic calculations)": "按 = 就會用 Giac（符號計算）計算",
+    // 2.1.0 fix/cas-wrong
+    "Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians": "無法計算（符號計算（Giac）以弧度計算，請將角度設為弧度）",
+    "Could not calculate: something went wrong inside; the next calculation can be done": "無法計算（內部發生問題，可以進行下一個計算）",
     "Could not calculate: it took longer than the time limit, also with Giac": "無法計算（用 Giac 也超過時間限制）",
     "Could not calculate: the limit does not exist": "無法計算（極限不存在）",
+    // 2.1.0 fix/interior-pole
+    "The integral diverges ({0} = {1} is a pole inside the interval)": "積分發散（{0} = {1} 是區間內的極點）",
     "No solution was found": "找不到解",
     "Could not calculate: this needs Giac, which is not in this version of the app": "無法計算（需要 Giac，但這個版本的 App 沒有）",
     "Could not calculate: the two calculation engines gave different answers": "無法計算（兩個計算引擎的答案不同）",

@@ -8,6 +8,8 @@
 //   SM02 the same with a failed integral after a line that worked: its own error is shown at its end (not cleared by mistake)
 //   SM03 typed slowly (the preview's message first: "Press = to calculate it with Giac"), then =: as before, +∞ and its note
 //   SM04 Japanese: 「計算できませんでした（積分できませんでした）」 not left; no page errors
+// ((2.1.0, fix/cas-wrong) the failed integral is ∫₀¹ ln(1 − 2x)/x dx (the logarithm of a negative number: "the integral could not be
+// found"): ∫₀¹ ln(1 + x)/(x − ½) dx, used until then, now says "The integral diverges (x = 1/2 is a pole inside the interval)", D-031)
 // Usage: node tests/ui/test-stalemsg210.js http://127.0.0.1:8787/   (a test server with Giac: tests/server/dev_server.py with DEV_GIAC)
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -71,13 +73,13 @@ async function open(browser, lang) {
   let P = await open(browser, 'en');
   const OLD = /Could not calculate: the integral could not be found/;
   // SM01
-  const f1 = await P.run('integrate(ln(1+x)/(x-1/2), 0, 1)');
+  const f1 = await P.run('integrate(ln(1-2*x)/x, 0, 1)');
   await P.settle();
   const a = await P.run('integrate(2/x^2, 0, 1)');
   check('SM01', 'after a failed integral (' + f1.end.text + '), 2/x² with = at once: the messages meanwhile ' + JSON.stringify(a.seen.map((m) => m.text)) + '; the line ' + a.line + ', its note ' + a.end.text,
     OLD.test(f1.end.text) && !a.seen.some((m) => OLD.test(m.text)) && /\+∞/.test(a.line || '') && /Calculated with Giac/.test(a.end.text), a);
   // SM02
-  const ok2 = await P.run('1+1'), f2 = await P.run('integrate(ln(1+x)/(x-1/2), 0, 1)');
+  const ok2 = await P.run('1+1'), f2 = await P.run('integrate(ln(1-2*x)/x, 0, 1)');
   check('SM02', 'a failed integral after 1 + 1: its own error at its end (' + f2.end.text + ')', /2/.test(ok2.line || '') && OLD.test(f2.end.text) && /error/.test(f2.end.cls) && f2.line === null, [ok2, f2]);
   await P.settle();
   // SM03
@@ -86,7 +88,7 @@ async function open(browser, lang) {
   await P.ctx.close();
   // SM04
   P = await open(browser, 'ja');
-  await P.run('integrate(ln(1+x)/(x-1/2), 0, 1)');
+  await P.run('integrate(ln(1-2*x)/x, 0, 1)');
   await P.settle();
   const j = await P.run('integrate(2/x^2, 0, 1)');
   check('SM04', '日本語：その間の表示 ' + JSON.stringify(j.seen.map((m) => m.text)) + '、' + j.line + '；no page errors (' + errors.length + ')',

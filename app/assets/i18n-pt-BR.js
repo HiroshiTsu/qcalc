@@ -91,8 +91,13 @@
     "{0} of {1}": "{0} de {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "Press = to calculate it with Giac (the symbolic calculations)": "Toque em = para calcular com o Giac (cálculo simbólico)",
+    // 2.1.0 fix/cas-wrong
+    "Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians": "Não foi possível calcular: os cálculos simbólicos (Giac) são feitos em radianos; defina o ângulo em radianos",
+    "Could not calculate: something went wrong inside; the next calculation can be done": "Não foi possível calcular: ocorreu um problema interno; o próximo cálculo pode ser feito",
     "Could not calculate: it took longer than the time limit, also with Giac": "Não foi possível calcular: passou do tempo limite, também com o Giac",
     "Could not calculate: the limit does not exist": "Não foi possível calcular: o limite não existe",
+    // 2.1.0 fix/interior-pole
+    "The integral diverges ({0} = {1} is a pole inside the interval)": "A integral diverge ({0} = {1} é um polo dentro do intervalo)",
     "No solution was found": "Nenhuma solução foi encontrada",
     "Could not calculate: this needs Giac, which is not in this version of the app": "Não foi possível calcular: é preciso o Giac, que não está nesta versão do app",
     "Could not calculate: the two calculation engines gave different answers": "Não foi possível calcular: os dois motores de cálculo deram respostas diferentes",

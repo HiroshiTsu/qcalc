@@ -91,8 +91,13 @@
     "{0} of {1}": "{0} dari {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "Press = to calculate it with Giac (the symbolic calculations)": "Tekan = untuk menghitungnya dengan Giac (perhitungan simbolik)",
+    // 2.1.0 fix/cas-wrong
+    "Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians": "Tidak dapat dihitung: perhitungan simbolik (Giac) memakai radian; atur sudut ke radian",
+    "Could not calculate: something went wrong inside; the next calculation can be done": "Tidak dapat dihitung: terjadi masalah internal; perhitungan berikutnya dapat dilakukan",
     "Could not calculate: it took longer than the time limit, also with Giac": "Tidak dapat dihitung: melebihi batas waktu, juga dengan Giac",
     "Could not calculate: the limit does not exist": "Tidak dapat dihitung: limitnya tidak ada",
+    // 2.1.0 fix/interior-pole
+    "The integral diverges ({0} = {1} is a pole inside the interval)": "Integral divergen ({0} = {1} adalah kutub di dalam selang)",
     "No solution was found": "Tidak ditemukan penyelesaian",
     "Could not calculate: this needs Giac, which is not in this version of the app": "Tidak dapat dihitung: perlu Giac, yang tidak ada di versi aplikasi ini",
     "Could not calculate: the two calculation engines gave different answers": "Tidak dapat dihitung: kedua mesin hitung memberi jawaban yang berbeda",

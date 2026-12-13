@@ -18,13 +18,26 @@
   for (const f of SAME) MAP[f] = f;
   const CONST = { pi: 'pi', e: 'e', i: 'i', inf: 'inf', infinity: 'inf' };
   // the functions given to Giac by the order of their arguments (the page sends the engine's order)
-  const VAR = (a, k, d) => (a[k] !== undefined && /^[a-zA-Z]$/.test(a[k].trim()) ? a[k].trim() : d);
+  // ((2.1.0, fix/cas-wrong, B-10 H09) an argument that is not what it must be, or one more than the function takes, makes no request
+  // (null): until then laplace(t, 5, s) went as laplace(t, t, s), sum(x, 1, n, x, 22) as sum(x, x, 1, n), limit(x, 0, x, 7) as
+  // limit(x, x, 0) — another expression than the one typed. VAR: the variable at k (a letter), d when there is none, null when it is
+  // something else
+  const VAR = (a, k, d) => (a[k] === undefined ? d : /^[a-zA-Z]$/.test(a[k].trim()) ? a[k].trim() : null);
+  const SIDE = (a, k) => (a[k] === undefined ? '' : /^[+-]?1$/.test(a[k].trim()) ? ',' + a[k].trim() : null);
   const SPECIAL = {
-    integrate: (a) => (a.length === 1 ? 'integrate(' + a[0] + ',x)' : a.length === 2 ? (/^[a-zA-Z]$/.test(a[1].trim()) ? 'integrate(' + a[0] + ',' + a[1] + ')' : null)
-      : a.length >= 3 ? 'integrate(' + a[0] + ',' + VAR(a, 3, 'x') + ',' + a[1] + ',' + a[2] + ')' : null),
-    limit: (a) => (a.length < 2 ? null : 'limit(' + a[0] + ',' + VAR(a, 2, 'x') + ',' + a[1] + (a[3] !== undefined && /^[+-]?1$/.test(a[3].trim()) ? ',' + a[3].trim() : '') + ')'),
-    sum: (a) => (a.length < 3 ? null : 'sum(' + a[0] + ',' + VAR(a, 3, 'x') + ',' + a[1] + ',' + a[2] + ')'),
-    product: (a) => (a.length < 3 ? null : 'product(' + a[0] + ',' + VAR(a, 3, 'x') + ',' + a[1] + ',' + a[2] + ')'),
+    integrate: (a) => {
+      if (a.length === 1) return 'integrate(' + a[0] + ',x)';
+      if (a.length === 2) return /^[a-zA-Z]$/.test(a[1].trim()) ? 'integrate(' + a[0] + ',' + a[1].trim() + ')' : null;
+      if (a.length > 4) return null;
+      const v = VAR(a, 3, 'x');
+      if (v === null) return null;
+      // (the page's antiderivative in a variable: integrate(f, undefined, undefined, v))
+      if (a[1].trim() === 'undefined' && a[2].trim() === 'undefined') return 'integrate(' + a[0] + ',' + v + ')';
+      return /\bundefined\b/.test(a[1] + a[2]) ? null : 'integrate(' + a[0] + ',' + v + ',' + a[1] + ',' + a[2] + ')';
+    },
+    limit: (a) => (a.length < 2 || a.length > 4 || VAR(a, 2, 'x') === null || SIDE(a, 3) === null ? null : 'limit(' + a[0] + ',' + VAR(a, 2, 'x') + ',' + a[1] + SIDE(a, 3) + ')'),
+    sum: (a) => (a.length < 3 || a.length > 4 || VAR(a, 3, 'x') === null ? null : 'sum(' + a[0] + ',' + VAR(a, 3, 'x') + ',' + a[1] + ',' + a[2] + ')'),
+    product: (a) => (a.length < 3 || a.length > 4 || VAR(a, 3, 'x') === null ? null : 'product(' + a[0] + ',' + VAR(a, 3, 'x') + ',' + a[1] + ',' + a[2] + ')'),
     solve: (a) => (a.length === 1 ? 'solve(' + a[0] + ',x)' : a.length === 2 && /^[a-zA-Z]$/.test(a[1].trim()) ? 'solve(' + a[0] + ',' + a[1].trim() + ')' : null),
     log: (a) => (a.length === 1 ? 'ln(' + a[0] + ')' : a.length === 2 ? 'logb(' + a[0] + ',' + a[1] + ')' : null),
     log2: (a) => (a.length === 1 ? '(ln(' + a[0] + ')/ln(2))' : null),
@@ -32,9 +45,9 @@
     root: (a) => (a.length === 2 ? 'surd(' + a[0] + ',' + a[1] + ')' : null),
     eigenvalues: (a) => (a.length === 1 ? 'eigenvals(' + a[0] + ')' : null),
     eigenvectors: (a) => (a.length === 1 ? 'eigenvects(' + a[0] + ')' : null),
-    laplace: (a) => (a.length >= 1 && a.length <= 3 ? 'laplace(' + a[0] + ',' + VAR(a, 1, 't') + ',' + VAR(a, 2, 's') + ')' : null),
-    ilaplace: (a) => (a.length >= 1 && a.length <= 3 ? 'invlaplace(' + a[0] + ',' + VAR(a, 1, 's') + ',' + VAR(a, 2, 't') + ')' : null),
-    partfrac: (a) => (a.length <= 2 ? 'partfrac(' + a[0] + ',' + VAR(a, 1, 'x') + ')' : null),
+    laplace: (a) => (a.length >= 1 && a.length <= 3 && VAR(a, 1, 't') !== null && VAR(a, 2, 's') !== null ? 'laplace(' + a[0] + ',' + VAR(a, 1, 't') + ',' + VAR(a, 2, 's') + ')' : null),
+    ilaplace: (a) => (a.length >= 1 && a.length <= 3 && VAR(a, 1, 's') !== null && VAR(a, 2, 't') !== null ? 'invlaplace(' + a[0] + ',' + VAR(a, 1, 's') + ',' + VAR(a, 2, 't') + ')' : null),
+    partfrac: (a) => (a.length <= 2 && VAR(a, 1, 'x') !== null ? 'partfrac(' + a[0] + ',' + VAR(a, 1, 'x') + ')' : null),
     // ((2.1.0, D-018) a differential equation in y and x, as the page's form writes it: dsolve(diff(y, x, 2) = −y) or with y(0):
     // dsolve(…, 5). Giac's: desolve(diff(y(x),x,2)=-y(x),x,y), with the value at 0 desolve([…, y(0)=5],x,y))
     dsolve: (a) => {
@@ -96,6 +109,9 @@
       }
       if (/[0-9.]/.test(c)) {
         const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][-+−]?\d+)?/.exec(s.slice(i));
+        // ((2.1.0, fix/cas-wrong, B-10 M01, H09) a "." that is no number (partfrac(., x)) made an exception here, and = stayed busy; a
+        // number after a number and a space ("1 2") is no request: the spaces were taken out and "1 2" was sent as 12
+        if (!m || (prev === '0' && /\s$/.test(out))) return null;
         if (/[A-Za-z_)\]]$/.test(prev)) out += '*';
         out += m[0].replace('−', '-'); prev = '0'; i += m[0].length;
         continue;
@@ -111,7 +127,15 @@
         // √x, √(…), √2: the root of what follows
         let k = i + 1, body;
         if (s[k] === '(') { const A = args(s, k + 1); if (!A || A.args.length !== 1) return null; body = tr(A.args[0]); k = A.end; }
-        else { const m = /^(?:[A-Za-z]|\d+\.?\d*)/.exec(s.slice(k)); if (!m) return null; body = tr(m[0]); k += m[0].length; }
+        // ((2.1.0, fix/cas-wrong, B-10 A10) a whole name after it: √pi was read √p · i (laplace(√pi·t) → i·√p/s²). A constant (π, e) or one
+        // letter is taken; a longer name (a function, a unit) makes no request
+        else if (s[k] === 'π') { body = 'pi'; k++; }
+        else {
+          const m = /^(?:[A-Za-z_][A-Za-z0-9_]*|\d+\.?\d*)/.exec(s.slice(k));
+          if (!m || (/^[A-Za-z_]/.test(m[0]) && m[0].length > 1 && !Object.prototype.hasOwnProperty.call(CONST, m[0]))) return null;
+          if (s[k + m[0].length] === '(' && /^[A-Za-z]/.test(m[0])) return null; // (√f(x): which is under the root is not sure)
+          body = tr(m[0]); k += m[0].length;
+        }
         if (body === null) return null;
         if (/[0-9A-Za-z_)\]]$/.test(prev)) out += '*';
         out += c === '√' ? 'sqrt(' + body + ')' : 'surd(' + body + ',3)'; prev = ')'; i = k;
@@ -172,13 +196,22 @@
     "qcalc_defint(qrF,qrX,qrA,qrB):={ local qrT,qrJ,qrR,qrSum; qrT:=when(sommet(qrF)=='+',op(qrF),[qrF]); if (type(qrT)!=DOM_LIST) qrT:=[qrT]; qrSum:=0; for (qrJ:=0;qrJ<size(qrT);qrJ++) { qrR:=qr_one(qrT[qrJ],qrX,qrA,qrB); if (qrR==qcalc_norule) return qcalc_norule; qrSum:=qrSum+qrR; } return simplify(qrSum); } "];
   // the definitions, for a request to Giac before the call (a Giac started again has none)
   const rulesDefs = () => RULES.join(';');
-  // the call for a definite integral as the page writes it (integrate(f, a, b[, x])), or null
+  // the call for the definite integrals of an expression as the page writes it (integrate(f, a, b[, x])): each one, as Giac writes it
+  // with its 4 arguments, made qcalc_defint(…), the rest of the expression as it is; or null (none). ((2.1.0, fix/cas-wrong) until then the
+  // first integral only, the rest of the expression lost: integrate(ln(1+x)/x, 0, 1) + sin(y) was π²/12, and + 1 or 2 × had no answer)
   function rulesCall(expr) {
     const g = toGiac(expr);
-    const m = g && /^integrate\((.*)\)$/.exec(g);
-    if (!m) return null;
-    const a = args(m[1] + ')', 0);
-    return a && a.args.length === 4 ? 'qcalc_defint(' + a.args.join(',') + ')' : null;
+    if (!g) return null;
+    const re = /(^|[^A-Za-z0-9_])integrate\(/g;
+    let out = '', i = 0, n = 0, m;
+    while ((m = re.exec(g))) {
+      const at = m.index + m[1].length, a = args(g, at + 'integrate('.length);
+      if (!a) return null;
+      if (a.args.length !== 4) continue; // (an antiderivative: as it is)
+      out += g.slice(i, at) + 'qcalc_defint(' + a.args.join(',') + ')';
+      i = a.end; re.lastIndex = a.end; n++;
+    }
+    return n ? out + g.slice(i) : null;
   }
 
   // Giac's answer as an expression for the engine: { expr, letters } (letters: the free letters, quoted for the engine: 's' is a symbol,
