@@ -137,6 +137,50 @@
     return t && /[A-Za-z0-9]/.test(t) ? t.replace(/\s+/g, '') : null;
   }
 
+  // ((2.1.0, feature/cas-rules, D-024, D-028; PoC-11; R-9 of the review of 12-13) definite integrals Giac leaves as they are, worked out
+  // by general rules with the conditions under which they hold (no answer of a problem is written in): Giac's own language, defined in its
+  // session and called as qcalc_defint(f, x, a, b) for each term of f (a term no rule takes and Giac cannot integrate: no answer,
+  // qcalc_norule). The same forms go to Giac first (app.js casKind "rule", D-028).
+  //   log1p   ∫₀ᵇ k·ln(1 + c·x)/x dx, k, c, b numbers, b > 0, z = c·b ≥ −1 (the real logarithm): the series of ln(1 + z·t) integrated term by
+  //           term (absolutely integrable: Fubini) is −k·Li₂(−z) for |z| ≤ 1; for z > 1 the inversion Li₂(−z) + Li₂(−1/z) = −π²/6 − ln²z/2.
+  //           Li₂ at 0, 1, −1, 1/2 has its known values (DLMF 25.12); else Li₂ stays (the engine's Li(2, z), any number of digits).
+  //           z < −1: no rule (the logarithm of a negative number on the interval)
+  //   jp      ∫₀ᵇ k·x^(p−1)·ln(1 + c·x) dx, k, p, c, b numbers, p > −1, p ≠ 0 (p = 0 is log1p), b > 0, z = c·b = 1 or −1 (R-9 A, the weighted
+  //           form): b^p·Σ (−1)ⁿ⁺¹zⁿ/(n(n + p)) (the same series; Σ 1/(n|n + p|) converges), = (b^p/p)·(ln 2 − (ψ((p + 2)/2) − ψ((p + 1)/2))/2)
+  //           for z = 1 (DLMF 5.15: β(a) = Σ (−1)ᵏ/(k + a)) and −b^p·(ψ(p + 1) + γ)/p for z = −1. Other z: no rule (the sum is no function of
+  //           the engine). Giac works out a rational p itself; this takes the others (p = √2)
+  //   beta    ∫₀^(π/2) k·sinᵖx·cosᵠx·L dx, L = ln(sin x), ln(cos x), ln²(sin x), ln²(cos x) or ln(sin x)·ln(cos x), k, p, q numbers,
+  //           p, q > −1 (R-9 C): the derivatives of ∫₀^(π/2) sinᵖx·cosᵠx dx = B(A, Q)/2 (A = (p+1)/2, Q = (q+1)/2) in its exponents (at the
+  //           ends x^(p−ε)·|ln x|² is integrable: the derivatives and the integral may be exchanged), with S = A + Q:
+  //             ln sin  B/4·(ψ(A) − ψ(S))                    ln² sin  B/8·((ψ(A) − ψ(S))² + ψ₁(A) − ψ₁(S))
+  //             ln cos  B/4·(ψ(Q) − ψ(S))                    ln² cos  B/8·((ψ(Q) − ψ(S))² + ψ₁(Q) − ψ₁(S))
+  //             ln sin·ln cos  B/8·((ψ(A) − ψ(S))·(ψ(Q) − ψ(S)) − ψ₁(S))
+  //           p = q = 0: −π·ln 2/2, (π/2)·(ln²2 + π²/12), (π/2)·ln²2 − π³/48. ψ₁ (trigamma) at whole and half numbers from ψ₁(1) = π²/6,
+  //           ψ₁(1/2) = π²/2 and ψ₁(x + 1) = ψ₁(x) − 1/x² (DLMF 5.15); elsewhere it stays, and the engine having none, there is no answer
+  //   scale   ∫₀ᵇ f(x) dx with b a number > 0: x = u·b/(π/2), when the beta rule takes the integral that comes of it (∫₀^(π/(2k)) ln(sin kx) dx)
+  // The answer is checked as any answer only Giac gave, and against Giac's numerical integral (app.js casTry).
+  const RULES = [
+    "qr_hasint(qrE):={ local qrJ,qrO; if (type(qrE)!=DOM_SYMBOLIC) return false; if (sommet(qrE)=='integrate') return true; qrO:=op(qrE); if (type(qrO)!=DOM_LIST) qrO:=[qrO]; for (qrJ:=0;qrJ<size(qrO);qrJ++) { if (qr_hasint(qrO[qrJ])) return true; } return false; }",
+    "qr_num(qrE):={ if (lname(qrE)!=[]) return false; return type(evalf(qrE))==DOM_FLOAT || type(evalf(qrE))==DOM_INT; }",
+    "qr_li2(qrW):={ if (qrW==0) return 0; if (qrW==1) return pi^2/6; if (qrW==-1) return -pi^2/12; if (qrW==1/2) return pi^2/12-ln(2)^2/2; return polylog(2,qrW); }",
+    "qr_psi1(qrW):={ local qrN,qrJ,qrR; qrN:=normal(2*qrW); if (type(qrN)!=DOM_INT || qrN<1 || qrN>400) return Psi(qrW,1); if (irem(qrN,2)==0) { qrR:=pi^2/6; for (qrJ:=1;qrJ<qrN/2;qrJ++) { qrR:=qrR-1/qrJ^2; } return qrR; } qrR:=pi^2/2; for (qrJ:=0;qrJ<(qrN-1)/2;qrJ++) { qrR:=qrR-1/(qrJ+1/2)^2; } return qrR; }",
+    "qr_log1p(qrF,qrX,qrA,qrB):={ local qrG,qrV,qrL,qrU,qrK,qrC1,qrZ,qrJ,qrT; if (normal(qrA)!=0 || !qr_num(qrB) || evalf(qrB)<=0) return qcalc_norule; qrG:=normal(qrF*qrX); qrV:=[]; qrT:=lvar(qrG); for (qrJ:=0;qrJ<size(qrT);qrJ++) { if (has(qrT[qrJ],qrX)) qrV:=append(qrV,qrT[qrJ]); } if (size(qrV)!=1) return qcalc_norule; qrL:=qrV[0]; if (sommet(qrL)!='ln') return qcalc_norule; qrU:=op(qrL); if (normal(diff(qrU,qrX,2))!=0 || normal(subst(qrU,qrX,0)-1)!=0) return qcalc_norule; qrK:=normal(qrG/qrL); if (has(qrK,qrX) || !qr_num(qrK)) return qcalc_norule; qrC1:=normal(diff(qrU,qrX)); if (!qr_num(qrC1)) return qcalc_norule; qrZ:=normal(qrC1*qrB); if (evalf(qrZ)<-1) return qcalc_norule; if (evalf(qrZ)<=1) return normal(-qrK*qr_li2(-qrZ)); return normal(qrK*(pi^2/6+ln(qrZ)^2/2+qr_li2(-1/qrZ))); }",
+    "qr_jp(qrF,qrX,qrA,qrB):={ local qrV,qrT,qrJ,qrL,qrU,qrG,qrP1,qrP,qrK,qrC1,qrZ,qrR; if (normal(qrA)!=0 || !qr_num(qrB) || evalf(qrB)<=0) return qcalc_norule; qrV:=[]; qrT:=lvar(qrF); for (qrJ:=0;qrJ<size(qrT);qrJ++) { if (has(qrT[qrJ],qrX) && sommet(qrT[qrJ])=='ln') qrV:=append(qrV,qrT[qrJ]); } if (size(qrV)!=1) return qcalc_norule; qrL:=qrV[0]; qrU:=op(qrL); if (normal(diff(qrU,qrX,2))!=0 || normal(subst(qrU,qrX,0)-1)!=0) return qcalc_norule; qrG:=normal(qrF/qrL); qrT:=lvar(qrG); for (qrJ:=0;qrJ<size(qrT);qrJ++) { if (has(qrT[qrJ],qrX) && sommet(qrT[qrJ])=='ln') return qcalc_norule; } qrP1:=simplify(qrX*diff(qrG,qrX)/qrG); if (!qr_num(qrP1)) return qcalc_norule; qrK:=simplify(qrG/qrX^qrP1); if (has(qrK,qrX) || !qr_num(qrK)) return qcalc_norule; qrP:=normal(qrP1+1); if (evalf(qrP)<=-1 || normal(qrP)==0) return qcalc_norule; qrC1:=normal(diff(qrU,qrX)); if (!qr_num(qrC1)) return qcalc_norule; qrZ:=normal(qrC1*qrB); qrR:=qcalc_norule; if (normal(qrZ-1)==0) { qrR:=qrB^qrP/qrP*(ln(2)-(Psi((qrP+2)/2)-Psi((qrP+1)/2))/2); } if (normal(qrZ+1)==0) { qrR:=-qrB^qrP*(Psi(qrP+1)+euler_gamma)/qrP; } if (qrR==qcalc_norule) return qcalc_norule; return simplify(qrK*qrR); }",
+    "qr_beta(qrF,qrX,qrA,qrB):={ local qrG,qrT,qrJ,qrI,qrJ2,qrH,qrH2,qrP,qrQ,qrK,qrAp,qrAq,qrSm,qrD1,qrD2,qrBe,qrR; if (normal(qrA)!=0 || normal(qrB-pi/2)!=0) return qcalc_norule; qrG:=subst(qrF,[ln(sin(qrX)),ln(cos(qrX))],[qrLs,qrLc]); qrT:=lvar(qrG); for (qrJ:=0;qrJ<size(qrT);qrJ++) { if (has(qrT[qrJ],qrX) && sommet(qrT[qrJ])=='ln') return qcalc_norule; } if (!has(qrG,qrLs) && !has(qrG,qrLc)) return qcalc_norule; qrI:=normal(qrLs*diff(qrG,qrLs)/qrG); qrJ2:=normal(qrLc*diff(qrG,qrLc)/qrG); if (type(qrI)!=DOM_INT || type(qrJ2)!=DOM_INT || qrI<0 || qrJ2<0 || qrI+qrJ2<1 || qrI+qrJ2>2) return qcalc_norule; qrH:=normal(qrG/(qrLs^qrI*qrLc^qrJ2)); if (has(qrH,qrLs) || has(qrH,qrLc)) return qcalc_norule; qrH2:=subst(qrH,[sin(qrX),cos(qrX)],[qrS,qrC]); if (has(qrH2,qrX)) return qcalc_norule; qrP:=normal(qrS*diff(qrH2,qrS)/qrH2); qrQ:=normal(qrC*diff(qrH2,qrC)/qrH2); if (!qr_num(qrP) || !qr_num(qrQ)) return qcalc_norule; qrK:=normal(qrH2/(qrS^qrP*qrC^qrQ)); if (!qr_num(qrK)) return qcalc_norule; if (evalf(qrP)<=-1 || evalf(qrQ)<=-1) return qcalc_norule; qrAp:=(qrP+1)/2; qrAq:=(qrQ+1)/2; qrSm:=qrAp+qrAq; qrD1:=Psi(qrAp)-Psi(qrSm); qrD2:=Psi(qrAq)-Psi(qrSm); qrBe:=Beta(qrAp,qrAq); qrR:=qrBe/8*(qrD1*qrD2-qr_psi1(qrSm)); if (qrI==1 && qrJ2==0) { qrR:=qrBe/4*qrD1; } if (qrI==0 && qrJ2==1) { qrR:=qrBe/4*qrD2; } if (qrI==2) { qrR:=qrBe/8*(qrD1^2+qr_psi1(qrAp)-qr_psi1(qrSm)); } if (qrJ2==2) { qrR:=qrBe/8*(qrD2^2+qr_psi1(qrAq)-qr_psi1(qrSm)); } return simplify(qrK*qrR); }",
+    "qr_scale(qrF,qrX,qrA,qrB):={ local qrM,qrG; if (normal(qrA)!=0 || !qr_num(qrB) || evalf(qrB)<=0 || normal(qrB-pi/2)==0) return qcalc_norule; qrM:=normal((pi/2)/qrB); qrG:=normal(subst(qrF,qrX,qrU/qrM)/qrM); return qr_beta(qrG,qrU,0,pi/2); }",
+    "qr_one(qrF,qrX,qrA,qrB):={ local qrR; qrR:=qr_log1p(qrF,qrX,qrA,qrB); if (qrR!=qcalc_norule) return qrR; qrR:=qr_jp(qrF,qrX,qrA,qrB); if (qrR!=qcalc_norule) return qrR; qrR:=qr_beta(qrF,qrX,qrA,qrB); if (qrR!=qcalc_norule) return qrR; qrR:=qr_scale(qrF,qrX,qrA,qrB); if (qrR!=qcalc_norule) return qrR; qrR:=integrate(subst(qrF,qrX,qrVar),qrVar,qrA,qrB); if (qr_hasint(qrR) || has(qrR,qrVar)) return qcalc_norule; return qrR; }",
+    "qcalc_defint(qrF,qrX,qrA,qrB):={ local qrT,qrJ,qrR,qrSum; qrT:=when(sommet(qrF)=='+',op(qrF),[qrF]); if (type(qrT)!=DOM_LIST) qrT:=[qrT]; qrSum:=0; for (qrJ:=0;qrJ<size(qrT);qrJ++) { qrR:=qr_one(qrT[qrJ],qrX,qrA,qrB); if (qrR==qcalc_norule) return qcalc_norule; qrSum:=qrSum+qrR; } return simplify(qrSum); } "];
+  // the definitions, for a request to Giac before the call (a Giac started again has none)
+  const rulesDefs = () => RULES.join(';');
+  // the call for a definite integral as the page writes it (integrate(f, a, b[, x])), or null
+  function rulesCall(expr) {
+    const g = toGiac(expr);
+    const m = g && /^integrate\((.*)\)$/.exec(g);
+    if (!m) return null;
+    const a = args(m[1] + ')', 0);
+    return a && a.args.length === 4 ? 'qcalc_defint(' + a.args.join(',') + ')' : null;
+  }
+
   // Giac's answer as an expression for the engine: { expr, letters } (letters: the free letters, quoted for the engine: 's' is a symbol,
   // not the second), or { none: why } ('unsolved': still an integral, a limit…; 'nolimit': the limit does not exist; 'undef'; 'empty':
   // no solution; 'unread': a form not made into the engine's)
@@ -144,6 +188,9 @@
     let s = String(res || '').trim();
     if (!s) return { none: 'unread' };
     if (/\b(integrate|limit|sum|product|solve|desolve|laplace|invlaplace|eigenvals|eigenvects|partfrac)\s*\(/.test(s)) return { none: 'unsolved' };
+    if (/\bqcalc_norule\b|\bqcalc_defint\b|\bqr_\w+/.test(s)) return { none: 'norule' }; // ((2.1.0, feature/cas-rules) no rule took it
+    // ((feature/cas-rules) a derivative of ψ (Psi(x, n): trigamma …) the engine has no function for: not passed on
+    if (/\bPsi\([^()]*(\([^()]*\)[^()]*)*,/.test(s)) return { none: 'unread' };
     if (/\bbounded_function\b/.test(s)) return { none: 'nolimit' };
     if (/\bundef\b|\?/.test(s)) return { none: 'undef' };
     if (/^list\[\s*\]$|^\[\s*\]$|^\{\s*\}$/.test(s)) return { none: 'empty' };
@@ -158,7 +205,9 @@
     }
     s = s.replace(/[+]?infinity\b/g, (m, o, all) => '∞').replace(/-∞/g, '−∞');
     s = s.replace(/\bGamma\(/g, 'gamma(').replace(/\bZeta\(/g, 'zeta(').replace(/\bPsi\(/g, 'digamma(').replace(/\bBeta\(/g, 'beta(').replace(/\bsign\(/g, 'sgn(')
-      .replace(/\bsurd\(/g, 'root(').replace(/\blog\(/g, 'ln(').replace(/\bHeaviside\(/g, 'heaviside(').replace(/\bDirac\(/g, 'dirac(');
+      .replace(/\bsurd\(/g, 'root(').replace(/\blog\(/g, 'ln(').replace(/\bHeaviside\(/g, 'heaviside(').replace(/\bDirac\(/g, 'dirac(')
+      // ((2.1.0, feature/cas-rules) the dilogarithm and Euler's constant of the rules: the engine's Li(2, z) and euler
+      .replace(/\bpolylog\(\s*2\s*,/g, 'Li(2,').replace(/\beuler_gamma\b/g, 'euler');
     // (the names Giac may write that the engine does not read as the same: none of them is passed on)
     // (the constants of a differential equation's solution, c_0, c_1 …: C₁, C₂ … for the engine, quoted, as the free letters below)
     // (numbered in their order: c_1 alone, after y(0) took c_0, is C₁)
@@ -166,7 +215,8 @@
     s = s.replace(/\bc_(\d+)\b/g, (m, k) => { const n = String(ks.indexOf(Number(k)) + 1).replace(/[0-9]/g, (q) => '₀₁₂₃₄₅₆₇₈₉'[q]); if (consts.indexOf('C' + n) < 0) consts.push('C' + n); return '\u0002' + n + '\u0002'; });
     const names = (s.match(/[A-Za-z_][A-Za-z0-9_]*/g) || []);
     const known = new Set(['pi', 'e', 'i', 'sqrt', 'exp', 'ln', 'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'asin', 'acos', 'atan', 'asec', 'acsc', 'acot', 'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh',
-      'abs', 'floor', 'ceil', 'round', 'erf', 'erfc', 'Si', 'Ci', 'Ei', 'gamma', 'zeta', 'digamma', 'beta', 'sgn', 'root', 'heaviside', 'dirac', 're', 'im', 'arg', 'conj', 'factorial']);
+      'abs', 'floor', 'ceil', 'round', 'erf', 'erfc', 'Si', 'Ci', 'Ei', 'gamma', 'zeta', 'digamma', 'beta', 'sgn', 'root', 'heaviside', 'dirac', 're', 'im', 'arg', 'conj', 'factorial',
+      'Li', 'euler', 'catalan']);
     const letters = new Set();
     for (const n of names) {
       if (known.has(n)) continue;
@@ -179,5 +229,5 @@
     for (const c of consts) letters.add(c);
     return { expr: s, letters: Array.from(letters) };
   }
-  window.QCAS = { toGiac, fromGiac };
+  window.QCAS = { toGiac, fromGiac, rulesDefs, rulesCall };
 })();
