@@ -18,13 +18,26 @@
   for (const f of SAME) MAP[f] = f;
   const CONST = { pi: 'pi', e: 'e', i: 'i', inf: 'inf', infinity: 'inf' };
   // the functions given to Giac by the order of their arguments (the page sends the engine's order)
-  const VAR = (a, k, d) => (a[k] !== undefined && /^[a-zA-Z]$/.test(a[k].trim()) ? a[k].trim() : d);
+  // ((2.1.0, fix/cas-wrong, B-10 H09) an argument that is not what it must be, or one more than the function takes, makes no request
+  // (null): until then laplace(t, 5, s) went as laplace(t, t, s), sum(x, 1, n, x, 22) as sum(x, x, 1, n), limit(x, 0, x, 7) as
+  // limit(x, x, 0) — another expression than the one typed. VAR: the variable at k (a letter), d when there is none, null when it is
+  // something else
+  const VAR = (a, k, d) => (a[k] === undefined ? d : /^[a-zA-Z]$/.test(a[k].trim()) ? a[k].trim() : null);
+  const SIDE = (a, k) => (a[k] === undefined ? '' : /^[+-]?1$/.test(a[k].trim()) ? ',' + a[k].trim() : null);
   const SPECIAL = {
-    integrate: (a) => (a.length === 1 ? 'integrate(' + a[0] + ',x)' : a.length === 2 ? (/^[a-zA-Z]$/.test(a[1].trim()) ? 'integrate(' + a[0] + ',' + a[1] + ')' : null)
-      : a.length >= 3 ? 'integrate(' + a[0] + ',' + VAR(a, 3, 'x') + ',' + a[1] + ',' + a[2] + ')' : null),
-    limit: (a) => (a.length < 2 ? null : 'limit(' + a[0] + ',' + VAR(a, 2, 'x') + ',' + a[1] + (a[3] !== undefined && /^[+-]?1$/.test(a[3].trim()) ? ',' + a[3].trim() : '') + ')'),
-    sum: (a) => (a.length < 3 ? null : 'sum(' + a[0] + ',' + VAR(a, 3, 'x') + ',' + a[1] + ',' + a[2] + ')'),
-    product: (a) => (a.length < 3 ? null : 'product(' + a[0] + ',' + VAR(a, 3, 'x') + ',' + a[1] + ',' + a[2] + ')'),
+    integrate: (a) => {
+      if (a.length === 1) return 'integrate(' + a[0] + ',x)';
+      if (a.length === 2) return /^[a-zA-Z]$/.test(a[1].trim()) ? 'integrate(' + a[0] + ',' + a[1].trim() + ')' : null;
+      if (a.length > 4) return null;
+      const v = VAR(a, 3, 'x');
+      if (v === null) return null;
+      // (the page's antiderivative in a variable: integrate(f, undefined, undefined, v))
+      if (a[1].trim() === 'undefined' && a[2].trim() === 'undefined') return 'integrate(' + a[0] + ',' + v + ')';
+      return /\bundefined\b/.test(a[1] + a[2]) ? null : 'integrate(' + a[0] + ',' + v + ',' + a[1] + ',' + a[2] + ')';
+    },
+    limit: (a) => (a.length < 2 || a.length > 4 || VAR(a, 2, 'x') === null || SIDE(a, 3) === null ? null : 'limit(' + a[0] + ',' + VAR(a, 2, 'x') + ',' + a[1] + SIDE(a, 3) + ')'),
+    sum: (a) => (a.length < 3 || a.length > 4 || VAR(a, 3, 'x') === null ? null : 'sum(' + a[0] + ',' + VAR(a, 3, 'x') + ',' + a[1] + ',' + a[2] + ')'),
+    product: (a) => (a.length < 3 || a.length > 4 || VAR(a, 3, 'x') === null ? null : 'product(' + a[0] + ',' + VAR(a, 3, 'x') + ',' + a[1] + ',' + a[2] + ')'),
     solve: (a) => (a.length === 1 ? 'solve(' + a[0] + ',x)' : a.length === 2 && /^[a-zA-Z]$/.test(a[1].trim()) ? 'solve(' + a[0] + ',' + a[1].trim() + ')' : null),
     log: (a) => (a.length === 1 ? 'ln(' + a[0] + ')' : a.length === 2 ? 'logb(' + a[0] + ',' + a[1] + ')' : null),
     log2: (a) => (a.length === 1 ? '(ln(' + a[0] + ')/ln(2))' : null),
@@ -32,9 +45,9 @@
     root: (a) => (a.length === 2 ? 'surd(' + a[0] + ',' + a[1] + ')' : null),
     eigenvalues: (a) => (a.length === 1 ? 'eigenvals(' + a[0] + ')' : null),
     eigenvectors: (a) => (a.length === 1 ? 'eigenvects(' + a[0] + ')' : null),
-    laplace: (a) => (a.length >= 1 && a.length <= 3 ? 'laplace(' + a[0] + ',' + VAR(a, 1, 't') + ',' + VAR(a, 2, 's') + ')' : null),
-    ilaplace: (a) => (a.length >= 1 && a.length <= 3 ? 'invlaplace(' + a[0] + ',' + VAR(a, 1, 's') + ',' + VAR(a, 2, 't') + ')' : null),
-    partfrac: (a) => (a.length <= 2 ? 'partfrac(' + a[0] + ',' + VAR(a, 1, 'x') + ')' : null),
+    laplace: (a) => (a.length >= 1 && a.length <= 3 && VAR(a, 1, 't') !== null && VAR(a, 2, 's') !== null ? 'laplace(' + a[0] + ',' + VAR(a, 1, 't') + ',' + VAR(a, 2, 's') + ')' : null),
+    ilaplace: (a) => (a.length >= 1 && a.length <= 3 && VAR(a, 1, 's') !== null && VAR(a, 2, 't') !== null ? 'invlaplace(' + a[0] + ',' + VAR(a, 1, 's') + ',' + VAR(a, 2, 't') + ')' : null),
+    partfrac: (a) => (a.length <= 2 && VAR(a, 1, 'x') !== null ? 'partfrac(' + a[0] + ',' + VAR(a, 1, 'x') + ')' : null),
     // ((2.1.0, D-018) a differential equation in y and x, as the page's form writes it: dsolve(diff(y, x, 2) = −y) or with y(0):
     // dsolve(…, 5). Giac's: desolve(diff(y(x),x,2)=-y(x),x,y), with the value at 0 desolve([…, y(0)=5],x,y))
     dsolve: (a) => {
@@ -96,6 +109,9 @@
       }
       if (/[0-9.]/.test(c)) {
         const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][-+−]?\d+)?/.exec(s.slice(i));
+        // ((2.1.0, fix/cas-wrong, B-10 M01, H09) a "." that is no number (partfrac(., x)) made an exception here, and = stayed busy; a
+        // number after a number and a space ("1 2") is no request: the spaces were taken out and "1 2" was sent as 12
+        if (!m || (prev === '0' && /\s$/.test(out))) return null;
         if (/[A-Za-z_)\]]$/.test(prev)) out += '*';
         out += m[0].replace('−', '-'); prev = '0'; i += m[0].length;
         continue;
