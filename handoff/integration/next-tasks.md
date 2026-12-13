@@ -67,8 +67,8 @@
 | Filament（AR と リアルな 3D 表示、D-026、D-027） | 済み（feature/ar-filament、feature/filament-viewer、merge-20261213e.md）。FPS と Vulkan は SH-M26 のリリース版の確認で |
 | ∫₀¹ k/x² dx が続けて流すと時々「積分できませんでした」 | 済み（前の計算のメッセージが残っていた。fix/stale-message、merge-20261213e.md） |
 | B-8 解き方（PoC-11 合格、D-028） | 済み（feature/cas-rules、merge-20261213f.md） |
-| D-029（定積分と和は厳密な形も並べる） | QCalc実装 が B-9 の報告の後に feature/ で入れる |
-| B-9 800 問の評価（PoC-12） | QCalc実装 が実行中（spike/cas-eval）。最後の評価は評価担当が評価専用の 200 問で（D-025） |
+| D-029（定積分と和は厳密な形も並べる） | 済み（feature/defint-exact、merge-20261213g.md） |
+| B-9 800 問の評価（PoC-12） | 済み（spike/cas-eval c2c02ba：正答 717、誤答 0）。D-029 の後は正答 723。直し（D-031）の後に流し直す。最後の評価は評価担当が評価専用の 200 問で（D-025） |
 | R-10（ChatGPT の独立した確認：検算と規則） | 依頼できる状態（cas-verify と cas-rules が integration に入った） |
 | 新しいライブラリ（Giac、MathLive、MathJax 4、Filament） | 4 つとも integration に入った（D-013） |
 | 全体試験、APK・AAB | 未実施（最後に 1 回） |
