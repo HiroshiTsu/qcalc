@@ -52,3 +52,19 @@ fix/int-fields → fix/pnl-fee → feature/split-exact → feature/unit-diff →
 | test-langinput210（ja、de、fr。LI02 はすべての道具の例と欄のボタン：日本語 18 道具 72 タップ、ドイツ語 70、フランス語 72） | 4/4 |
 
 test-langinput210 の 10 言語は流していない（この環境では 30 分を超える。指示役の merge-20261213m と同じく、小数コンマを含む 3 言語にした）。
+
+## integration 160fc7c を取り込んだ（2026-12-14）
+
+5 本を作っている間に integration が 160fc7c まで進んだ（A03-a の buyLine、R5-11 の世代番号 seq など）。統合しやすいように、このブランチの先端に
+integration を取り込み、食い違いを次のように直した。
+
+- app/assets/app.js：simpleTool の行のタップと「履歴に残す」「コピー」は、R5-11 の `if (my !== seq) return;` を残し、R5-12 の exact と J5-01 の copy を渡す。
+  平均取得単価の行の読み取りは A03-a の buyLine(line, nf) にまとめられたので、R5-07・J5-05 の確かめ（% と割を断る、入れた文字どおりの整数）を buyLine に移し、
+  小数点はその行を読む書式（nf）で見る（countExact と shareCount に nf を足した）。
+- handoff/integration/review-tracker.md：integration の表を使い、私の行（R5-07、R5-08、R5-12、J5-01、J5-02、J5-05）を書き直した。
+
+取り込んだ後に流した試験（実画面、port 8812）：test-intfields210 7/7、test-pnlfee210 5/5、test-splitexact210 7/7、test-unitdiff210 7/7、
+test-unithist210 5/5、test-toolnumlines210 8/8、test-review5tools210 9/9、test-review5-top210 5/5、test-avgtarget210 6/6、test-margin210 4/4、
+test-moneytables210 5/5、test-tablemonths210 6/6、test-i18nsplit200 4/4。
+
+統合は、このブランチ（fix/unit-history）1 本で 5 本の分がすべて入る。間のブランチ（fix/int-fields など）を 1 本ずつ入れる時は、上の食い違いが出る。

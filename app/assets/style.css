@@ -1307,6 +1307,13 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .stat-try-t { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .stat-try-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .stat-try-b .btn { flex: 1 1 140px; min-height: 48px; }
+/* (2.1.0, B-10 R5-03) an example of a tool shown in place of the user's values: as that of the statistics */
+.tool-try { margin: 4px 0 10px; }
+/* (2.1.0, B-10 R5-11) the answer of before while the new one is worked out: dimmed, and it does nothing (inert) */
+.tool-out, .tool-table { transition: opacity .15s; }
+.tool-out[inert], .tool-table[inert] { opacity: .55; transition: opacity .15s .25s; } /* (dimmed only when it takes a while) */
+/* (2.1.0, B-10 J5-03) the values of "More" that are not the defaults, over the answer */
+.tool-extra { margin: 8px 2px -2px; font-size: 14px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
 #sheet .stat-read { padding: 0 6px 6px; }
 #sheet .stat-read-col { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 12px; font-size: 15px; }
 #sheet .stat-read-col span { flex: 0 0 auto; min-width: 3.5em; }
@@ -1845,7 +1852,12 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .tool-tbl { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tool-tbl th, .tool-tbl td { padding: 6px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
 .tool-tbl th { background: var(--surface-2); position: sticky; top: 0; }
+/* ((2.1.0, feature/table-months, J5-04) the last row of a table year by year ("1 J. 6 M. (18 Monate)"): breaks only before the "(…)",
+   which is smaller and muted, so that the amounts stay on a screen 360 px wide */
+.tool-tbl td.wrap1 { white-space: normal; padding: 6px 4px 6px 6px; } .tool-tbl td.wrap1 > span { white-space: nowrap; }
+.tool-tbl td.wrap1 > span + span { font-size: 11px; color: var(--muted); }
 .tool-tbl-btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.tool-tbl-note { font-size: 12px; color: var(--muted); margin: 6px 2px 0; line-height: 1.4; } /* ((2.1.0, fix/money-tables, J5-06) the line under a table */
 /* ((1.22.0, 3) the table of values: the rows scroll under their heading; "—" where there is no real value) */
 .tool-table .vt-wrap { max-height: 56vh; overflow: auto; }
 .vt-tbl td.vt-none { color: var(--muted); text-align: center; }
@@ -2224,6 +2236,8 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .geo-size.tool-area textarea { width: 100%; min-height: 104px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; font-family: inherit; line-height: 1.45; resize: vertical; box-sizing: border-box; }
 .geo-size.tool-area textarea::placeholder { color: var(--muted); opacity: 1; font-style: italic; }
 .geo-size.tool-area textarea[aria-invalid="true"] { border-color: var(--danger, #dc2626); }
+/* (2.1.0, B-10 R5-04) a box of one line that is wrong, marked as one of several lines is (it was told by the message only) */
+.geo-size input[aria-invalid="true"] { border-color: var(--danger, #dc2626); }
 /* (1.16.0) a box of a tool shown only for some choices (when): hidden really hides it. Since 1.12.0 .geo-size's display: flex
    kept such boxes on the screen (the discount of "Price: discount and tax" with "with tax" chosen) */
 .geo-size[hidden] { display: none; }

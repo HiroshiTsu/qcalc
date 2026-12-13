@@ -428,7 +428,8 @@
     // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
     'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages',
     'new-1-22', 'value-table', 'latex', 'share', // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)
-    'new-2-0', 'it', 'graph-measure', 'cad-3d'] // ((2.0.0, group 6) the card of what is new, IT, measuring on graphs, "?" of a CAD model in 3D
+    'new-2-0', 'it', 'graph-measure', 'cad-3d', // ((2.0.0, group 6) the card of what is new, IT, measuring on graphs, "?" of a CAD model in 3D
+    'new-2-1', 'textbook'] // ((2.1.0, D-030) the card of 2.1 and the textbook input
     .concat(Object.values(HELP), Object.values(PRO_HELP), Object.values(FORM_HELP))));
   window.QalcManual = { url: manualUrl, ids: MANUAL_IDS, langs: MANUAL_LANGS };
 
@@ -667,6 +668,11 @@
     commaMode = NF.dec === ',';
   }
   applyNumFmt();
+  // ((2.1.0, B-10 A03-a) the values the tools kept before 2.1.0 have no number format with them (f): they were typed in that of the first
+  // start of this version, kept once (toolSaved reads them in it after the format is changed); only when there are some
+  try {
+    if (store.get('qalc.tool.fmt0', null) == null && Object.keys(localStorage).some((k) => /^qalc\.tool\.(?!fmt0$)/.test(k))) store.set('qalc.tool.fmt0', NF.dec + NF.group);
+  } catch (e) { }
   // Goes through a text, outside quotes, knowing for each place whether it is inside [ ] (the
   // innermost bracket); fn(char, i, inBracket) gives the replacement of a character.
   function mapSeps(t, fn) {
@@ -3780,9 +3786,26 @@
   // ((2.1.0, fix/interior-pole, fix/limit-sides) the text of a failure of casTry: its own (c.text: a pole inside the interval, the two
   // one-sided limits) or CAS_FAIL's
   const casFailText = (c) => (c && c.text) || (c && CAS_FAIL()[c.fail]);
+  // ((2.1.0, fix/cas-check-more, M04) what is only how an answer is shown — its decimals, its base, fractions, its notation, the form of a
+  // complex number — as a new phone has it, for the values a check asks for and for the choices made from the engine's answer: they do
+  // not change with those settings. With 0 decimals the values compared were whole numbers (−1.158… as −1: a wrong answer near it would
+  // pass), and ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.079 was "0", so Giac's 533/6720 was not the same and was not shown. The angle, the units, the
+  // precision and the structuring stay as set
+  const CAS_PLAIN = { max_decimals: -1, base: 10, fraction: 'auto', notation: 'auto', complex: 'rect' };
+  const casPlain = (opts, more) => Object.assign({}, opts || engineOpts(), CAS_PLAIN, more || {});
+  const casShownPlain = (opts) => !opts || Object.keys(CAS_PLAIN).every((k) => opts[k] === undefined || String(opts[k]) === String(CAS_PLAIN[k]));
+  // ((M04) the engine's answer as it is with those settings, for the choices made from it (left unworked out, only a decimal, an
+  // antiderivative with i or decimals) and its value compared with Giac's: r itself when they are the settings, else worked out again
+  // with them (not kept, as a preview). With 0 decimals ∫√(1 − x²) dx was "1 × √(1 − x²) × x − 1i × ln(…)": no decimal seen, so Giac's
+  // (√(1 − x²)·x + arcsin x)/2 was not asked for
+  async function casPlainReply(r, expr, opts, limitMs) {
+    if (!r || casShownPlain(opts)) return r;
+    const o = casPlain(opts), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
+    return p && p.ok && !p.timeout ? fixIntegral(plainerForms(p, expr), expr, o) : r; // (as the engine's answer of = comes: engineNow)
+  }
   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
   async function casSame(a, b, opts) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -3803,7 +3826,7 @@
   // ((2.1.0, fix/approx-setting) the checks ask the engine for its approximate mode, approx: 'approx' (the engine knows 'exact',
   // 'approx' and 'dual'; the 'always' sent until then was taken as automatic: exact forms worked out too, then the decimal taken)
   async function casNum(expr, opts) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 60, notation: 'auto', base: 10, grouping: false, fraction: 'decimal', complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 60, grouping: false, fraction: 'decimal', units: 'none' }), timeout: 8000, store: false, preview: false });
     if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
     const v = String(r.result).split(/ [=≈] /).pop().trim();
     return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
@@ -3811,7 +3834,7 @@
   // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
   // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
   async function casClose(a, b, loose, size) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -3886,10 +3909,23 @@
       if (!ls || n < 1 || ls.length !== n) return 'unknown';
       let all = true;
       for (const l of ls) {
-        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 30, complex: 'rect' }), timeout: 8000, store: false, preview: false });
+        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
         const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
         if (/^(false|0)$/.test(t)) return 'contradicted';
         if (!/^(true|1)$/.test(t)) all = false;
+      }
+      // ((2.1.0, fix/cas-check-more, M03) and as many times as they are roots: det(A − xI) = (λ₁ − x)(λ₂ − x)…(λₙ − x) at n points x = 0 …
+      // n − 1 (both are polynomials of degree n with the same first term (−x)ⁿ, so their difference, of degree n − 1 at most, is 0 when it
+      // is 0 at n points). Each of 1, 1 is a root of det(A − λI) for [[2,1],[1,2]], whose roots are 1 and 3: [1, 1] passed. Not known at a
+      // point (the engine had no answer): not checked
+      if (all) {
+        const P = (x) => ls.map((l) => '((' + l + ') − (' + x + '))').join(' × '), D = (x) => 'det((' + M + ') − (' + x + ') × identity(' + n + '))';
+        for (let x = 0; x < n; x++) {
+          const r = await Bridge.send('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+          const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+          if (/^(false|0)$/.test(t)) return 'contradicted';
+          if (!/^(true|1)$/.test(t)) all = false;
+        }
       }
       return all ? 'verified' : 'unknown';
     }
@@ -3897,17 +3933,23 @@
       const lo = (a[1] || '').trim(), hi = (a[2] || '').trim(), k = a.length > 3 ? a[3].trim() : 'x';
       const L = /^\\?([A-Za-z])$/.exec(hi);
       if (!L || !/^[−-]?\d+$/.test(lo) || /∞|inf/.test(hi)) return 'unknown';
-      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = parseInt(lo.replace('−', '-'), 10);
-      return atPoints([0, 1, 2, 3, 4].map((d) => String(start + d)), async (mm) => {
+      // ((2.1.0, fix/cas-check-more, M05) the points as whole numbers of any size (BigInt: start + 1 as a JavaScript number was start again
+      // from 2⁵³ on, the five points 2⁵³, 2⁵³, 2⁵³ + 2, 2⁵³ + 4, 2⁵³ + 4); two values that are both whole numbers are compared exactly (within
+      // 10⁻¹² of their size, an answer 1 off passed at 4.5 × 10¹⁶)
+      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = BigInt(lo.replace('−', '-'));
+      const whole = (t) => /^[−-]?\d+$/.test(t) ? BigInt(t.replace('−', '-')) : null;
+      return atPoints([0n, 1n, 2n, 3n, 4n].map((d) => String(start + d)), async (mm) => {
         const u = await casNum('(' + ans + ') where ' + q + ' = ' + mm, opts), w = u === null ? null : await casNum(f + '(' + a[0] + ', ' + lo + ', ' + mm + ', ' + k + ')', opts);
-        return u === null || w === null ? null : casClose(u, w, loose);
+        if (u === null || w === null) return null;
+        const U = whole(u), W = whole(w);
+        return U !== null && W !== null ? U === W : casClose(u, w, loose);
       });
     }
     return 'unknown';
   }
   // the engine's true or false for a condition of numbers (60 digits), or null
   async function casBoolNum(expr) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr, opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -3996,6 +4038,33 @@
     }
     return null;
   }
+  // ((2.1.0, fix/limit-sides, the owner's decision of 12-13 15:31; B-9: one_sided_limit) a limit from both sides that has no value found
+  // (Giac: "the one-sided limits are distinct", or undef): its two one-sided limits (Giac's), and when they differ, it is said so with
+  // them, "The limit does not exist (from the left −2, from the right 2)". Not when a side has no limit or the two are the same or cannot
+  // be compared: nothing is said then, as before. { fail: 'sides', text } or null
+  async function casSidesFail(expr, C) {
+    const e = String(expr || '').trim();
+    if (!/^limit\(.*\)$/s.test(e)) return null;
+    const a = topArgs(e.slice('limit('.length));
+    if (!a || a.length < 2 || a.length > 3 || a.join(',').length !== e.length - 'limit()'.length) return null; // (no side given)
+    const v = (a.length > 2 ? a[2] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), pg = C.toGiac(a[1]);
+    if (!fg || !pg || !/^[A-Za-z]$/.test(v) || /inf|∞/.test(a[1])) return null;
+    const side = async (dir) => {
+      const r = await Bridge.giac('eval', { expr: 'limit(' + fg + ',' + v + ',' + pg + ',' + dir + ')', timeout: 8000 });
+      const t = r && r.ok && r.result !== undefined ? String(r.result).trim() : '';
+      if (/^\+?infinity$/.test(t)) return { inf: 1, text: '+∞' };
+      if (/^-infinity$/.test(t)) return { inf: -1, text: '−∞' };
+      const b = t && !/infinity|undef|bounded_function/.test(t) ? C.fromGiac(t) : null;
+      if (!b || b.none || b.letters.length) return null;
+      const shown = await Bridge.send('calc', { expr: b.expr, opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true });
+      return shown && shown.ok && shown.result && !shown.timeout ? { e: b.expr, text: String(shown.result).split(/ [=≈] /)[0].trim() } : null;
+    };
+    const L = await side(-1), R = L ? await side(1) : null;
+    if (!L || !R) return null;
+    const same = L.inf || R.inf ? L.inf === R.inf : await casBoolNum('abs((' + L.e + ') − (' + R.e + ')) ≤ 10^(−30)');
+    if (same !== false) return null;
+    return { fail: 'sides', text: trf('The limit does not exist (from the left {0}, from the right {1})', '極限はありません（左から {0}、右から {1}）', L.text, R.text) };
+  }
   // the two sides of a relation at the top level (f = g; f alone is f = 0), or null
   function topSplit(t, rel) {
     let d = 0;
@@ -4013,15 +4082,19 @@
   // in degrees was Giac's −π·ln 2/2, the integral for x in radians, and laplace(sin(t)) 1/(s² + 1)
   const CAS_TRIG = /(^|[^\p{L}\p{N}_])(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)\s*\(|(^|[^\p{L}\p{N}_])(?:atan2|cis|sinc)\s*\(/u;
   const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && CAS_TRIG.test(String(e || '')));
-  async function casTry(expr, kind, rLib, opts, limitMs, store) {
+  // ((2.1.0, B-10 M02) stop: a function that says the calculation was stopped (= tapped "Calculating…"): looked at after the waits for
+  // Giac and before its answer is kept as ans ({ fail: 'stopped' }); until then an answer that came after the stop was kept and shown)
+  async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
     try { C = await casLoad(); } catch (e) { return null; }
     const g = C.toGiac(expr);
     if (!g) return null;
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
-    if (!gr || !gr.ok) return { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
+    if (stop && stop()) return { fail: 'stopped' };
+    if (!gr || !gr.ok) return (gr && gr.code !== 'absent' && !gr.timeout && gr.code !== 'timeout' && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
     let back = C.fromGiac(gr.result), rule = null;
+    if (/^undef$/.test(String(gr.result).trim())) { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0
     // ((2.1.0, feature/cas-rules, PoC-11, D-024, D-028) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
     // RULES), defined in Giac's session first (one started again has none). An answer of a rule is checked below as any answer only Giac
     // gave, and against Giac's own numerical integral; one that does not agree is not shown
@@ -4076,7 +4149,7 @@
       // Giac; Giac's is used when the engine's was only a numerical approximation)
       if (same === true && !rLib.approx) return { keep: true };
       if (same === false) {
-        const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+        const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
         const v = num && num.ok && num.result && !casUnsolved(num, expr) ? num.result.split(/ [=≈] /).pop() : null;
         const gOk = v ? await casSame(back.expr, v, opts) : null, lOk = v ? await casSame(rLib.result.split(/ [=≈] /).pop(), v, opts) : null;
         if (gOk !== true) return lOk === true ? { keep: true } : { fail: 'differ' };
@@ -4086,7 +4159,7 @@
       // ((feature/cas-rules) not for a form of the rules: the engine's numerical integral is what took its whole time limit; a rule's
       // answer is checked against Giac's numerical integral below)
       // (a definite integral the engine could not work out exactly: its numerical value, when it has one, checks Giac's)
-      const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+      const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
       const same = num && num.ok && num.result && !casUnsolved(num, expr) ? await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) : null;
       if (same === false) return { fail: 'differ' };
       if (same === true) chk = 'verified';
@@ -4114,6 +4187,7 @@
     // (its decimal, or the integral it left as it was): Giac's answer takes its place (set_ans) instead of being kept after it, which
     // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
     const replace = store === 'replace';
+    if (stop && stop()) return { fail: 'stopped' };
     const r = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
     if (!r || !r.ok || r.timeout || !r.result) return { fail: r && r.timeout ? 'timeout' : 'error' };
     if (replace) await Bridge.send('set_ans', { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
@@ -4142,14 +4216,15 @@
     const k = casKind(ex);
     let r = k === 'only' || k === 'rule' ? null : await engine();
     if (!k) return r;
+    const rP = await casPlainReply(r, ex, opts, limitMs); // ((M04) for the choices and the values compared: as a new phone shows it
     // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal: Giac's exact answer beside it, as =
-    if (k === 'fallback' && !casUnsolved(r, ex)) {
-      const anti = casAntiOdd(r, ex);
-      if (!anti && !casApproxOnly(r, ex)) return r;
-      const c = await casTry(ex, anti ? 'anti' : 'exact', r, opts, Math.min(limitMs, 8000), false);
+    if (k === 'fallback' && !casUnsolved(rP, ex)) {
+      const anti = casAntiOdd(rP, ex);
+      if (!anti && !casApproxOnly(rP, ex)) return r;
+      const c = await casTry(ex, anti ? 'anti' : 'exact', rP, opts, Math.min(limitMs, 8000), false);
       return c && c.r ? c.r : r;
     }
-    const c = await casTry(ex, k, r, opts, limitMs, false);
+    const c = await casTry(ex, k, rP, opts, limitMs, false);
     if (c && c.r) return c.r;
     if (k === 'rule') r = await engine(); // ((feature/cas-rules) the rules gave no answer: the engine, as before
     if (c && c.fail && (k === 'rule' ? r && casUnsolved(r, ex) : c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && casFailText(c)) return { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: ex };
@@ -4602,13 +4677,18 @@
     let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
       : casK === 'only' || casK === 'rule' ? null
       : await engineNow();
+    const rEngine = editing ? null : r, stopped = () => stopping; // ((B-10 M02) the engine's answer of this =, kept as ans)
+    let ansBack = false;
     // ((2.1.0, feature/cas-giac) Giac: at once ("only"), first ("first"), or when the engine left it unworked out ("fallback"); the
     // engine's answer stands when Giac has none (its message then, or Giac's reason when the engine had none either)
     // ((2.1.0, feature/cas-rules, D-028) a form of the rules ("rule"): Giac with the rules at once; when they give no answer, the engine
     // after it as before, and Giac's reason only when the engine has none either
-    if (casK && !stopping && (casK !== 'fallback' || casUnsolved(r, rx.expr))) {
+    // ((2.1.0, fix/cas-check-more, M04) the engine's answer as a new phone shows it, for the choices below and the value compared with Giac's
+    // (r itself with those settings; the line shows r)
+    const rP = casK && !stopping ? await casPlainReply(r, rx.expr, casOpts, limit * 1000) : r;
+    if (casK && !stopping && (casK !== 'fallback' || casUnsolved(rP, rx.expr))) {
       const r0 = r, kept0 = !!(r0 && r0.ok && !r0.timeout && r0.result); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
-      const c = await casTry(rx.expr, casK, r, casOpts, limit * 1000, kept0 ? 'replace' : true);
+      const c = await casTry(rx.expr, casK, rP, casOpts, limit * 1000, kept0 ? 'replace' : true, stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
@@ -4616,14 +4696,21 @@
         else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
-      if (r0 && r !== r0 && !r.cas) ansAgain(r0);
-    } else if (casK === 'fallback' && !stopping && (casApproxOnly(r, rx.expr) || casAntiOdd(r, rx.expr))) {
+      if (r0 && r !== r0 && !r.cas) { ansAgain(r0); ansBack = true; }
+    } else if (casK === 'fallback' && !stopping && (casApproxOnly(rP, rx.expr) || casAntiOdd(rP, rx.expr))) {
       // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal (N13: ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.0793…): Giac's exact answer when
       // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
       // ((fix/anti-giac) an antiderivative with i or decimals: Giac's, when its check passes (casAntiOdd); ((fix/cas-wrong, H08) the
       // engine kept its own answer as ans already: Giac's takes its place, 'replace')
-      const c = await casTry(rx.expr, casAntiOdd(r, rx.expr) ? 'anti' : 'exact', r, casOpts, Math.min(limit * 1000, 8000), 'replace');
+      const c = await casTry(rx.expr, casAntiOdd(rP, rx.expr) ? 'anti' : 'exact', rP, casOpts, Math.min(limit * 1000, 8000), 'replace', stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
+    }
+    // ((2.1.0, B-10 M02) stopped while Giac worked it out (the engine's part done, or Giac's answer kept as ans just before the stop):
+    // "The calculation was stopped", no line, and ans … ans5 as before this = (ansAgain); until then the answer that came after the stop
+    // was recorded, or Giac's message for its stopped work shown)
+    if (!editing && casK && stopping && !(r && r.code === 'cancelled')) {
+      if (!ansBack) ansAgain(r && r.cas ? r : rEngine);
+      r = { ok: false, code: 'cancelled' };
     }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
@@ -5083,13 +5170,16 @@
   // "Calculating… (tap here to stop)". The engine handles one request at a time, so a preview that was
   // still running may be the one that gets stopped; the request is repeated until this calculation ends.
   let cancelTimer = null;
+  // ((2.1.0, B-10 M02: ChatGPT's review of 12-13) Giac stopped too: it went on, and its answer came into the history after the stop)
   previewEl.addEventListener('click', () => {
-    if (!committing || !window.QalcNative || !QalcNative.cancel) return;
+    const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
+    if (!committing || !N || !N.cancel) return;
     stopping = true;
     previewEl.textContent = tr('Stopping…', '中止しています…');
-    QalcNative.cancel();
+    const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
+    stop();
     clearInterval(cancelTimer);
-    cancelTimer = setInterval(() => { if (committing) QalcNative.cancel(); else clearInterval(cancelTimer); }, 400);
+    cancelTimer = setInterval(() => { if (committing) stop(); else clearInterval(cancelTimer); }, 400);
   });
 
   // ===================================================== calculus forms
@@ -7552,7 +7642,17 @@
     return m ? { v: m[1], code: m[2] } : null;
   }
   // a tool opened with some of its values (kept as the tool keeps what is typed in it)
-  function toolWith(id, vals, open) { store.set('qalc.tool.' + id, Object.assign(toolSaved(id), vals)); open(); } // ((2.1.0, B-10 A03) in the number format of now
+  // ((2.1.0, B-10 A03) in the number format of now. (A03-a) The values given are marked as typed in it (src); the others kept as they
+  // are, read by toolSaved in the format they were typed in (it wrote them all again here, the dates as numbers, without the fields)
+  function toolWith(id, vals, open) {
+    const o = Object.assign({}, store.get('qalc.tool.' + id, null) || {}), cur = nfKey(NF);
+    o.src = Object.assign({}, o.src && typeof o.src === 'object' ? o.src : {});
+    o.hold = Object.assign({}, o.hold && typeof o.hold === 'object' ? o.hold : {});
+    for (const [k, v] of Object.entries(vals)) { o[k] = v; if (typeof v === 'string') o.src[k] = [cur, v]; else delete o.src[k]; delete o.hold[k]; }
+    store.set('qalc.tool.' + id, o);
+    toolFresh.add(id);
+    open();
+  }
   // (1.17.0, item 6) the conversion opened on the value and the unit of an answer (until now on what it showed the last time)
   async function convertWith(h) {
     const t = insertText(h) || '', money = moneyOf(t);
@@ -24821,7 +24921,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (2.0.0, group 6) the card of 2.0, for those who used 1.21.1 or earlier: 1.22.0 went to no one, so the card has the new things of 2.0
   // (IT and computing, CAD, AR measuring, the ruler and measuring on the graphs) and the main ones of 1.22 (the steps and the table of
   // values, the programmer keys and RPN, the three languages). The natural display on at first is for new phones only: not on the card
-  const NEWS_VERSION = '2.0';
+  // ((2.1.0, D-030) the card of 2.1, for those who used 2.0 or earlier: the textbook input (off at first; Try it turns it on there and
+  // then, Settings › Input turns it off), the symbolic calculations with Giac, and the statistics that keep your table
+  const NEWS_VERSION = '2.1';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -24837,32 +24939,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
-    // ((2.0.0, the owner's choice of 12-07 23:58) more than 10 lines at once in the practical calculations is QCalc Pro: said here
-    ['💻', tr('IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro',
-      'IT・情報（無料）：集合・論理・オートマトンからサブネット・待ち行列・テスト設計まで 27 の道具。答えと図がつながります。実務の計算の 11 行以上をまとめては QCalc Pro'), () => openITIndex()],
-    // (the CAD tool can be tried once only: its button opens its section of the manual, so that a look does not spend the trial)
-    ['🗂', tr('CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured',
-      'CAD の図面とモデル（QCalc Pro、1 回は無料で試せます）：DXF・SVG・STL・OBJ・PLY・STEP・IGES を開いて、断面と計測'),
-      () => openManual('cad'), tr('How to use ›', '使い方 ›')],
-    // ((2.0.0, the owner's choice of 12-07 23:58) floors and boxes are QCalc Pro; the row of AR says nothing of free)
-    ['📷', tr('AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)',
-      'AR 計測：ARCore に対応したスマホのカメラで、距離と高さを測ります。床の面積と箱の体積は QCalc Pro'), () => openAR()],
-    ['📏', tr('A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs',
-      '画面の定規と分度器、2D・3D のグラフの上での計測'), () => openIT('ruler')],
-    // (Try it: an integral worked out, then its steps)
-    ['🪜', tr('More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures',
-      '途中式が増えました（分数・多項式・積分）。x の式の答えの下に値の表、LaTeX でコピー、答えを画像で共有'),
-      async () => { setExpr('integrate(sin(3x + 1))'); focusExpr(); await commit(); const h = history[history.length - 1]; if (h && /^integrate\(/.test(h.expr)) openSteps(h); }],
-    // ((2.0.0, the review of 12-07) the room of the history while typing, and the note on "in" (inchNote): Try it puts "5 km in m" into the
-    // field, where the note and its "5 km to m" come under the answer)
-    ['📜', tr('More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap',
-      '式を打っている間も履歴が多く見えます。「5 km in m」の in をインチと読んだときは知らせ、1 タップで「to」の換算に'),
-      () => { if (kept) releaseKept('clear'); setExpr('5 km in m'); focusExpr(); }],
-    ['⌗', tr('Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)',
-      'プログラマー向けのキー（無料）：AND・OR・XOR・NOT・シフトを 16・10・8・2 進で。RPN（QCalc Pro）も'), () => openProgKeys()],
-    ['🌐', tr('Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages',
-      'イタリア語・ポルトガル語（ブラジル）・インドネシア語に対応（小数点は「,」）。説明書は 10 言語に'), () => openSettingAt('lang'), tr('Language', '言語')]
+    // ((2.1.0, D-030, the owner's decision of 12-13 15:26) the textbook input stays off at first; here Try it turns it on at once
+    ['✏️', tr('Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)',
+      '教科書入力（MathLive）：分数・べき乗・根号を、QCalc のキーで教科書の形のまま入力。初めはオフです。「試す」でオンにします（設定 › 操作でオフ）'), () => tryTextbook()],
+    // (Try it: an integral whose exact form only Giac finds: 1/1260 beside the engine's decimal)
+    ['∫', tr('Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown',
+      '記号計算（無料、Giac）：ラプラス変換、固有値・固有ベクトル、部分分数分解、積分・和・極限の厳密な形。検算で合わない答えは出しません'),
+      async () => { if (kept) releaseKept('clear'); setExpr('integrate(x^4 (1 − x)^5, 0, 1)'); focusExpr(); await commit(); }],
+    ['📊', tr('Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone',
+      '統計：例を試しても自分の表はそのまま。CSV や貼り付けは読み込む前に確かめます。最小値・最大値をそれぞれ使えます'), () => openStatsTool()]
   ].filter(Boolean);
+  // ((2.1.0, D-030) the textbook input turned on from the card (as the Bits page from the card of 1.22)
+  function tryTextbook() {
+    if (!S.textbook) { S.textbook = true; settingsChanged(); }
+    toast(tr('The textbook input is on (Settings › Input to turn it off)', '教科書入力をオンにしました（設定 › 操作でオフにできます）'), 4000);
+    focusExpr();
+  }
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
   function closeNews() { if (newsCard) { newsCard.remove(); newsCard = null; } }
@@ -24879,7 +24971,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: btn || tr('Try it', '試す'), 'aria-label': (btn || tr('Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 2.0 (user manual) ›', '2.0 の新しい機能（説明書）›') }, () => openManual('new-2-0'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 2.1 (user manual) ›', '2.1 の新しい機能（説明書）›') }, () => openManual('new-2-1'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)
@@ -25306,8 +25398,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return (neg ? '−' : '') + i + (f ? NF.dec + f : '');
   }
   // a number typed in a box: in the number format ("1.500,5" with a decimal comma), with "%" or the
-  // Japanese "割" (3割 = 30 %), groups allowed; NaN when it is not a plain number
-  function boxNum(t) {
+  // Japanese "割" (3割 = 30 %), groups allowed; NaN when it is not a plain number. ((2.1.0, B-10 A03-a) nf: read in another number
+  // format than that of now, as a box kept with the format it was typed in)
+  function boxNum(t, nf) {
+    nf = nf || NF;
     let s = String(t || '').trim().replace(/[\s ]/g, '').replace(/[，]/g, ',').replace(/[．]/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
     let scale = 1;
     // (1.16.0, the review of 11-24, T3: also 3割引, 3割引き; 3000万, 1億, 1億2000万, 5千 and 円 after a sum; the owner's note
@@ -25316,7 +25410,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (/割(?:引き?)?$/.test(s)) { s = s.replace(/割(?:引き?)?$/, ''); scale = 10; } else if (/%$/.test(s)) s = s.slice(0, -1);
     const big = /^(?:([\d.,]+)億)?(?:([\d.,]+)万)?(?:([\d.,]+)千)?([\d.,]*)$/.exec(s);
     if (big && /[億万千]/.test(s)) {
-      const part = (t) => (t ? boxNum(t) : 0);
+      const part = (t) => (t ? boxNum(t, nf) : 0);
       const v = part(big[1]) * 1e8 + part(big[2]) * 1e4 + part(big[3]) * 1e3 + part(big[4]);
       return isFinite(v) ? v * scale : NaN;
     }
@@ -25324,33 +25418,140 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (1.500,5 and 1.500.000 with a decimal comma, 1,500.5 with a decimal point); 1.5 with a decimal comma, or 1,5 with a decimal point,
     // is not a number to be put right (it was 15: every "." or "," was dropped wherever it was, and "1.5" kept in a box of the price tool
     // with a decimal point was 15 % once a decimal comma was set: 1015 yen became 1150)
-    const dec = commaMode ? ',' : '.', grp = commaMode ? '.' : ',', at = s.indexOf(dec);
+    const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
     const ip = at < 0 ? s : s.slice(0, at), fp = at < 0 ? '' : s.slice(at + 1);
     if (fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return NaN;
     if (ip.indexOf(grp) >= 0 && !new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip)) return NaN;
     s = ip.split(grp).join('') + (at < 0 ? '' : '.' + fp);
     return /^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s) ? Number(s) * scale : NaN;
   }
-  // ((2.1.0, fix/tool-numbers, B-10 A03) a number of a box written again from one number format into another: the decimal sign and the
-  // separator of the groups swapped ("1.5" → "1,5", "1,500.5" → "1.500,5" or "1 500,5"); the rest as it is (%, 割, 万, 円 …)
-  const nfKey = (nf) => nf.dec + nf.group;
-  function swapNumFmt(t, from, to) {
-    if (typeof t !== 'string' || !from || !to || nfKey(from) === nfKey(to)) return t;
-    return t.replace(/[.,\u202f\u00a0]/g, (c) => (c === from.dec ? to.dec : c === from.group || (from.group === '\u202f' && c === '\u00a0') ? to.group : c));
+  // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
+  // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
+  // them with BigInt; { m, e } is m × 10^e. A comparison worked out with these says "=" when the decimals are equal (29 % of 100 is 29:
+  // 29 / 100 × 100 was 28.999… below 29)
+  function decOf(x) {
+    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
+    if (!m) return null;
+    const f = m[3] || '';
+    return { m: BigInt(m[1] + m[2] + f), e: (m[4] ? Number(m[4]) : 0) - f.length };
   }
-  // the values a tool kept ('qalc.tool.' + id) in the number format of now: those kept in another (f: '.,', ',.', ',\u202f', the decimal
-  // sign and the separator of the groups when they were kept) written again in it; the boxes of several lines (the buys of "Average cost")
-  // as they are (a line that is no longer read is refused, not misread)
-  function toolSaved(id, fields) {
-    const o = store.get('qalc.tool.' + id, null) || {};
-    const was = typeof o.f === 'string' ? Object.values(NUMFMTS).find((x) => nfKey(x) === o.f) : null;
-    if (was && nfKey(was) !== nfKey(NF)) {
-      for (const k of Object.keys(o)) {
-        const fd = fields ? fields.find((f) => f.k === k) : null;
-        if (k !== 'f' && typeof o[k] === 'string' && !(fd && (fd.opts || fd.area))) o[k] = swapNumFmt(o[k], was, NF);
-      }
+  const decAlign = (a, b) => { const e = Math.min(a.e, b.e); return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e]; };
+  const decAdd = (...xs) => xs.reduce((a, b) => { const [x, y, e] = decAlign(a, b); return { m: x + y, e }; });
+  const decMul = (...xs) => xs.reduce((a, b) => ({ m: a.m * b.m, e: a.e + b.e }));
+  const decNeg = (a) => ({ m: -a.m, e: a.e });
+  const decCmp = (a, b) => { const [x, y] = decAlign(a, b); return x < y ? -1 : x > y ? 1 : 0; };
+  // ((2.1.0, fix/avg-target, R5-02) a / b (b a whole number above 0) as a decimal text with n decimals, cut towards 0, and a last digit 1
+  // after them when something is left over: rounded down or up to fewer decimals (roundDigits), it gives the exact rounding of a / b
+  function decDivText(a, b, n) {
+    let num = a.m < 0n ? -a.m : a.m, den = BigInt(b);
+    const k = a.e + n;
+    if (k >= 0) num *= 10n ** BigInt(k); else den *= 10n ** BigInt(-k);
+    const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
+    return (a.m < 0n ? '-' : '') + q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '');
+  }
+  // ((2.1.0, fix/money-tables, J5-06) a decimal written out in the engine's form (−1.25 → "-1.25"), and a number as shown in a box or a
+  // table (the number format, groups, −) read as one, or null
+  function decText(a) {
+    const neg = a.m < 0n, d = (neg ? -a.m : a.m).toString();
+    if (a.e >= 0) return (neg ? '-' : '') + d + '0'.repeat(a.e);
+    const k = -a.e, t = d.padStart(k + 1, '0');
+    return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
+  }
+  const decShown = (t) => decOf(String(t).split(NF.group).join('').replace(/[\u202f\u00a0 ]/g, '').replace(NF.dec, '.').replace(/^−/, '-'));
+  // ((2.1.0, fix/tool-numbers, B-10 A03) a number of a box written again from one number format into another: the decimal sign and the
+  // separator of the groups swapped ("1.5" → "1,5", "1,500.5" → "1.500,5" or "1 500,5"); the rest as it is (%, 割, 万, 円 …).
+  // ((B-10 A03-a) also the full-width ones (，．); noGroup: without the separators of the groups, as in a line of the buys where a space
+  // parts the price from the shares)
+  const nfKey = (nf) => nf.dec + nf.group;
+  const nfOf = (k) => (typeof k === 'string' ? Object.values(NUMFMTS).find((x) => nfKey(x) === k) || null : null);
+  function swapNumFmt(t, from, to, noGroup) {
+    if (typeof t !== 'string' || !from || !to || nfKey(from) === nfKey(to)) return t;
+    return t.replace(/[.,\u202f\u00a0．，]/g, (c) => {
+      const a = c === '．' ? '.' : c === '，' ? ',' : c;
+      return a === from.dec ? to.dec : a === from.group || (from.group === '\u202f' && a === '\u00a0') ? (noGroup ? '' : to.group) : c;
+    });
+  }
+  // ((2.1.0, B-10 A03-a, A03-b: ChatGPT's fifth review) the boxes whose numbers follow the number format: not the choices, not the dates
+  // and times ("R8.11.19", "9:30": the separators of a date are not those of a number)
+  const numBox = (f) => !f.opts && f.kind !== 'date' && f.kind !== 'time';
+  // what a box says, read in a number format: the number (a box of one), the price and the shares of a line of the buys (area), a number
+  // and its unit ("1.5 kg" of the unit price); null when it is not read
+  function boxReading(t, nf, area) {
+    if (area) { const r = buyLine(t, nf); return r ? r.p + ' ' + r.n : null; }
+    const v = boxNum(t, nf);
+    if (Number.isFinite(v)) return String(v);
+    const m = /^\s*([+−–-]?[0-9０-９][0-9０-９.,．，\u202f\u00a0]*)(.*)$/s.exec(t);
+    const u = m ? boxNum(m[1], nf) : NaN;
+    return Number.isFinite(u) ? u + '|' + m[2].trim() : null;
+  }
+  // a number of a line written plainly in a number format (no groups), or null for one in the form 1e21
+  const plainNum = (v, nf) => (/e/i.test(String(v)) ? null : String(v).replace('.', nf.dec));
+  // ((2.1.0, B-10 A03-a) the text of a box written again from the number format it was typed in (from, a key of NUMFMTS: '.,') into that
+  // of now (to), line by line for a box of several (the buys): each line read in its format, and written again only when the new text
+  // reads the same in the new format (the swap of the signs, without the groups, or the price and the shares written plainly). A line
+  // that is not read the same so is kept as it is and held (it was refused before, and would now be read: "1,2 100" with a decimal point
+  // is 1.2 × 100 with a decimal comma), until it is typed again; a line read in neither format is kept and refused as before.
+  // held: the lines held before, [[format, line]], read in their own format. → { t: the text, held: [[format, line]] }
+  function convertBox(text, from, to, area, held) {
+    text = String(text);
+    held = held || [];
+    if (from === to && !held.length) return { t: text, held: [] };
+    const toNf = nfOf(to), keep = [];
+    const segs = area ? text.split(/(\r?\n|;)/) : [text];
+    const out = segs.map((s, i) => {
+      if (area && i % 2) return s;
+      const line = s.trim();
+      if (!line) return s;
+      const h = held.find((x) => x[1] === line), fk = h ? h[0] : from, fromNf = nfOf(fk);
+      if (!fromNf || !toNf || fk === to) return s;
+      const a = boxReading(line, fromNf, area);
+      if (a === null) { if (boxReading(line, toNf, area) !== null) keep.push([fk, line]); return s; }
+      const r = area ? buyLine(line, fromNf) : null;
+      const tries = [swapNumFmt(s, fromNf, toNf), swapNumFmt(s, fromNf, toNf, true)];
+      if (r) { const p = plainNum(r.p, toNf), n = plainNum(r.n, toNf); if (p !== null && n !== null) tries.push(p + ' ' + n); }
+      for (const c of tries) if (boxReading(c.trim(), toNf, area) === a) return c;
+      keep.push([fk, line]);
+      return s;
+    });
+    return { t: out.join(''), held: keep };
+  }
+  // the lines of a box as they are read (those of the buys parted by a new line or ";"), for the held ones
+  const boxLines = (t, area) => (area ? String(t).split(/\r?\n|;/) : [String(t)]).map((s) => s.trim()).filter(Boolean);
+  // ((2.1.0, B-10 A03-a) a box held: the line of it that was typed in another number format and is not read the same in this one,
+  // with what to do; null when none. A box of a choice that does not use it (when) does not stop the others
+  function heldBox(fields, inputs, hold, v) {
+    for (const f of fields) {
+      const hs = hold[f.k];
+      if (!hs || !hs.length || !inputs[f.k] || (f.when && !f.when(v))) continue;
+      const lines = boxLines(inputs[f.k].value, f.area), i = lines.findIndex((l) => hs.some((h) => h[1] === l));
+      if (i < 0) continue;
+      const nf = nfOf(hs.find((h) => h[1] === lines[i])[0]) || NF, ex = '1' + nf.group + '234' + nf.dec + '5';
+      return { bad: f.k, msg: f.area ? trf('Line {0} was written in the number format used before ({1}): check it and write it again', '{0} 行目は前の数の書き方（{1}）で書かれています。確かめて書き直してください', i + 1, ex)
+        : trf('{0}: written in the number format used before ({1}); check it and write it again', '{0}：前の数の書き方（{1}）で書かれています。確かめて書き直してください', f.label, ex) };
     }
-    o.f = nfKey(NF);
+    return null;
+  }
+  // the values a tool kept ('qalc.tool.' + id) in the number format of now. ((2.1.0, B-10 A03-a) Each box of numbers is read in the
+  // format it was typed in: the one kept with it (src: { k: [format, text] }, the text as it was typed, until the box is typed in again),
+  // or that of the values (f), or for values kept before 2.1.0 without it, the format of the first start of this version
+  // ('qalc.tool.fmt0'); and written again by convertBox, the lines it cannot hold to the same reading held (hold: { k: [[format, line]] }).
+  // Nothing is written back here: what is kept changes only when the tool saves its boxes, with the text as typed in src)
+  function toolSaved(id, fields) {
+    const o = Object.assign({}, store.get('qalc.tool.' + id, null) || {}), cur = nfKey(NF), f0 = store.get('qalc.tool.fmt0', null);
+    const was = nfOf(o.f) ? o.f : nfOf(f0) ? f0 : cur;
+    const src = o.src && typeof o.src === 'object' ? o.src : {}, hold = o.hold && typeof o.hold === 'object' ? o.hold : {};
+    o.src = {}; o.hold = {};
+    for (const fd of fields || []) {
+      const k = fd.k;
+      if (!numBox(fd) || typeof o[k] !== 'string') continue;
+      const s = Array.isArray(src[k]) && nfOf(src[k][0]) && typeof src[k][1] === 'string' ? src[k] : [was, o[k]];
+      const h = Array.isArray(hold[k]) ? hold[k].filter((x) => Array.isArray(x) && nfOf(x[0]) && typeof x[1] === 'string') : [];
+      const r = convertBox(s[1], s[0], cur, fd.area, h);
+      o[k] = r.t;
+      if (s[0] !== cur && r.t !== s[1]) o.src[k] = [s[0], s[1]];
+      if (r.held.length) o.hold[k] = r.held;
+    }
+    o.f = cur;
     return o;
   }
   // a plain number for an expression ("1500", "0.08")
@@ -25369,20 +25570,53 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
   // is chosen (numFmtTools), as the expression being typed is
   const toolBoxes = new Map();
+  // ((2.1.0, found with B-10 R5-03) the tools whose values were set from outside (toolWith: the example "Loan" of the first screen, the
+  // next steps of a sum of money): read again when the tool opens. A tool opened before kept the boxes it showed, and calculated with
+  // them: the example "Loan" showed the amount typed before (5), not 30,000,000, and wrote it back at the next change)
+  const toolFresh = new Set();
+  // ((B-10 A03-a) as toolSaved: from the text as typed (src) or that of the box, line by line; the dates and times as they are)
   function numFmtTools(was) {
+    const cur = nfKey(NF);
     for (const t of toolBoxes.values()) {
-      for (const f of t.fields) if (!f.opts && !f.area && t.inputs[f.k]) t.inputs[f.k].value = swapNumFmt(t.inputs[f.k].value, was, NF);
+      // (src and hold: those of simpleTool; a box set up without them, as by the reviewer's check5.cjs, has none yet)
+      const src = t.src || (t.src = {}), hold = t.hold || (t.hold = {}), shown = t.shown || (t.shown = {});
+      for (const f of t.fields) {
+        const inp = t.inputs[f.k];
+        if (!numBox(f) || !inp) continue;
+        // (an example shown: its values written again; the user's, kept with their format, are read when they come back)
+        const s = (!(t.trying && t.trying()) && src[f.k]) || [nfKey(was), inp.value], r = convertBox(s[1], s[0], cur, f.area, hold[f.k]);
+        inp.value = r.t;
+        if (s[0] !== cur && r.t !== s[1]) { src[f.k] = s; shown[f.k] = r.t; } else delete src[f.k];
+        if (r.held.length) hold[f.k] = r.held; else delete hold[f.k];
+      }
       t.save();
+      if (t.extra) t.extra();
       if (t.p.run) t.p.run();
     }
   }
   function simpleTool(id, title, spec) {
     const p = panel(id, title, (p) => {
       // ((2.1.0, fix/tool-numbers, B-10 A03) kept with the number format they were typed in (f), and read in that of now
+      toolFresh.delete(id);
       const saved = toolSaved(id, spec.fields);
-      const inputs = {}, chosen = {};
-      const save = () => { const o = { f: nfKey(NF) }; for (const f of spec.fields) o[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value; store.set('qalc.tool.' + id, o); };
-      toolBoxes.set(id, { p, fields: spec.fields, inputs, save });
+      // ((B-10 A03-a) src, hold: the boxes kept as typed in another number format and their lines held (toolSaved); shown: their text
+      // as written again. A box whose text is no longer that one (typed in, set by an example) is in the format of now: its text as typed
+      // is let go, and so are its held lines that are no longer in it
+      const inputs = {}, chosen = {}, src = saved.src, hold = saved.hold, shown = {};
+      for (const k of Object.keys(src)) shown[k] = saved[k];
+      const save = () => {
+        if (trying) return; // ((R5-03) an example tried: what is kept stays the user's values)
+        const o = { f: nfKey(NF) };
+        for (const f of spec.fields) {
+          o[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value;
+          if (src[f.k] && o[f.k] !== shown[f.k]) delete src[f.k];
+          if (hold[f.k]) { const now = boxLines(o[f.k], f.area); hold[f.k] = hold[f.k].filter((h) => now.includes(h[1])); if (!hold[f.k].length) delete hold[f.k]; }
+        }
+        if (Object.keys(src).length) o.src = src;
+        if (Object.keys(hold).length) o.hold = hold;
+        store.set('qalc.tool.' + id, o);
+      };
+      toolBoxes.set(id, { p, fields: spec.fields, inputs, save, src, hold, shown, extra: () => showExtra(), trying: () => trying });
       const box = (f) => {
         if (f.opts) {
           // a choice of a few: a switch (aria-pressed)
@@ -25390,7 +25624,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const btns = f.opts.map(([v, label]) => tapButton({ text: decSign(label), 'aria-pressed': String(v === chosen[f.k]), class: v === chosen[f.k] ? 'on' : '', 'data-v': v }, () => {
             chosen[f.k] = v;
             btns.forEach((b, i) => { const on = f.opts[i][0] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-            save(); showFields(); run();
+            mine(); save(); showFields(); run();
           }));
           const row = el('div', { class: 'geo-size tool-choice', 'data-k': f.k }, el('span', { class: 'geo-lbl', text: f.label }), el('span', { class: 'seg mini', role: 'group', 'aria-label': f.label }, ...btns));
           row._f = f;
@@ -25399,11 +25633,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (1.16.0: f.area, a box of several lines, as the buys of "Average cost")
         const inp = f.area ? el('textarea', { rows: 4, inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(f.ph || ''), 'aria-label': f.label }) : el('input', { inputmode: f.kind === 'date' || f.kind === 'time' ? 'text' : 'decimal', type: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(f.ph || ''), value: typeof saved[f.k] === 'string' ? saved[f.k] : decSign(typeof f.def === 'function' ? f.def() : f.def || ''), 'aria-label': f.label });
         if (f.area) inp.value = typeof saved[f.k] === 'string' ? saved[f.k] : decSign(f.def || '');
-        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); save(); run(); });
+        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); mine(); save(); showExtra(); run(); });
         inp.addEventListener('focus', () => inp.select()); // (F, task 3: a value is replaced by typing, as in the shapes)
         inputs[f.k] = inp;
         const row = el('label', { class: 'geo-size' + (f.area ? ' tool-area' : ''), 'data-k': f.k }, el('span', { class: 'geo-lbl', text: f.label }), inp);
-        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c) }, () => { inp.value = decSign(c); save(); run(); }))));
+        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c) }, () => { inp.value = decSign(c); mine(); save(); showExtra(); run(); }))));
         row._f = f;
         return row;
       };
@@ -25411,13 +25645,58 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         ...spec.chips.map(([label, vals]) => tapButton({ class: 'area-chip', text: label }, () => {
           // (1.16.0, BG17G of the full suite: with a decimal comma the examples and the defaults of the stock tools put 20.315,
           // 0.1% and 2.8 with a point; as typed in the number format, as the placeholders already were)
-          for (const [k, v] of Object.entries(vals)) {
-            if (inputs[k]) inputs[k].value = decSign(v);
-            else if (chosen[k] !== undefined) { chosen[k] = v; const row = rows.find((r) => r._f.k === k); if (row) row.querySelectorAll('button').forEach((b, i) => { const on = row._f.opts[i][0] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
-          }
-          save(); showFields(); run();
+          trying = { label };
+          fillWith(vals, false);
+          showFields(); run();
         })));
+      // ((2.1.0, B-10 R5-03: ChatGPT's fifth review) an example sets every box and choice, those it does not name to their defaults (a
+      // second discount of 50 % left in "More" made the 1,458 yen of "1500, 10% off, tax 8%" 729), and is shown in place of the user's
+      // values, which stay as they were kept: until a box or a choice is changed or "Use this example", and back with "Back to your
+      // values" or when the tool is closed (as the examples of the statistics, I-01). trying: { label } while one is shown
+      let trying = null;
+      const defOf = (f) => (typeof f.def === 'function' ? f.def() : f.def);
+      const setChoice = (k, v) => {
+        chosen[k] = v;
+        const row = rows.find((r) => r._f.k === k);
+        if (row) row.querySelectorAll('button').forEach((b, i) => { const on = row._f.opts[i][0] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      };
+      // the boxes and the choices set from o: the values kept (kept: as they are) or those of an example (in the number format of now)
+      const fillWith = (o, kept) => {
+        for (const f of spec.fields) {
+          if (f.opts) { setChoice(f.k, f.opts.some((x) => x[0] === o[f.k]) ? o[f.k] : f.def); continue; }
+          const ds = (t) => (numBox(f) ? decSign(t) : t); // (the dates and times as they are: B-10 A03-b)
+          inputs[f.k].value = typeof o[f.k] === 'string' ? (kept ? o[f.k] : ds(o[f.k])) : ds(defOf(f) || '');
+        }
+      };
       const rows = spec.fields.map(box);
+      const tryNote = el('div', { class: 'stat-try tool-try', role: 'status', hidden: '' });
+      const showTry = () => {
+        tryNote.textContent = '';
+        tryNote.hidden = !trying;
+        if (!trying) return;
+        tryNote.append(el('div', { class: 'stat-try-t', text: trf('Showing the example “{0}”: your values are kept', '例「{0}」を表示しています（自分の値はそのままです）', trying.label) }),
+          el('div', { class: 'stat-try-b' },
+            tapButton({ class: 'btn tool-try-back', text: tr('Back to your values', '自分の値に戻る') }, () => leaveTry()),
+            tapButton({ class: 'btn tool-try-use', text: tr('Use this example', 'この例から始める') }, () => { mine(); save(); })));
+      };
+      // the values shown become the user's (a box or a choice changed, "Use this example"): kept by save, which lets go the texts as
+      // typed (src) and the held lines (hold) of the user's values that are no longer in the boxes
+      const mine = () => { if (trying) { trying = null; showTry(); } };
+      // the user's values as kept, shown again (as toolSaved gives them)
+      const reset = (to, from) => { for (const k of Object.keys(to)) delete to[k]; Object.assign(to, from || {}); };
+      const reload = () => {
+        trying = null;
+        const o = toolSaved(id, spec.fields);
+        reset(src, o.src); reset(hold, o.hold); reset(shown, null);
+        for (const k of Object.keys(src)) shown[k] = o[k];
+        fillWith(o, true);
+        showFields();
+      };
+      const leaveTry = () => { if (trying) { reload(); run(); } };
+      // (the held lines are those of the user's values: not while an example is shown)
+      const held = () => (trying ? {} : hold);
+      p.reload = reload;
+      p.onClose = () => leaveTry();
       const main = el('div', { class: 'tool-fields' }, ...rows.filter((r) => !r._f.more));
       const moreRows = rows.filter((r) => r._f.more);
       const more = moreRows.length ? el('details', { class: 'sec-more' }, el('summary', { text: tr('More ▾', '詳しく ▾') }), ...moreRows) : null;
@@ -25436,41 +25715,74 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((1.18.1, found by the search for buttons that do nothing) "More ▾" with none of its fields for the choice made (Average cost:
         // "To reach a target average") opened on nothing: it is not shown then)
         if (more) more.hidden = moreRows.every((r) => r.hidden);
+        showTry(); showExtra();
       };
+      // ((2.1.0, B-10 J5-03: ChatGPT's fifth review, D-038) the values in "More" that are not the defaults, over the answer: they change
+      // it unseen ("Second discount (%): 50"); those used by the choices made, while "More" is closed. Written when a value or a choice
+      // changes, and when "More" is opened or closed
+      const extraEl = el('div', { class: 'tool-extra', hidden: '' });
+      const showExtra = () => {
+        const extra = moreRows.filter((x) => !x.hidden).map((x) => x._f).map((f) => {
+          if (f.opts) return chosen[f.k] !== f.def ? [f.label, (f.opts.find((o) => o[0] === chosen[f.k]) || [, ''])[1]] : null;
+          const t = inputs[f.k].value.trim(), d = decSign(String(defOf(f) == null ? '' : defOf(f))).trim();
+          return t !== d && !(d === '' && boxNum(t) === 0) ? [f.label, t] : null;
+        }).filter(Boolean);
+        extraEl.textContent = extra.length ? tr('From “More”: ', '「詳しく」の値：') + extra.map((x) => trf('{0}: {1}', '{0}：{1}', x[0], x[1])).join(' · ') : '';
+        extraEl.hidden = !extra.length || !!(more && more.open);
+      };
+      if (more) more.addEventListener('toggle', () => showExtra());
       const values = () => { const v = {}; for (const f of spec.fields) v[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value; return v; };
+      // ((2.1.0, B-10 R5-11: ChatGPT's fifth review) the generation (seq) taken when a box or a choice changes, not 120 ms later when
+      // the calculation starts: until then the answer of before stayed live (Keep in the history, Copy, the table), and an answer of
+      // before that came back in that time was shown. The answers of before are dimmed and do nothing (inert) until the new one
       let seq = 0;
-      const run = debounce(async () => {
-        const my = ++seq;
+      const stale = (on) => { outs.inert = on; tableBox.inert = on; };
+      const calc = debounce(async () => {
+        const my = seq;
         msg.textContent = '';
         let r;
-        try { r = await spec.run(values(), inputs); } catch (e) { r = { msg: tr('Could not calculate this', '計算できませんでした') }; }
+        try { r = (spec.fields && heldBox(spec.fields, inputs, held(), values())) || await spec.run(values(), inputs); } catch (e) { r = { msg: tr('Could not calculate this', '計算できませんでした') }; }
         if (my !== seq) return;
         outs.textContent = ''; tableBox.textContent = '';
-        if (!r || r.msg) { msg.textContent = (r && r.msg) || ''; outs.hidden = true; if (r && r.bad && inputs[r.bad]) inputs[r.bad].setAttribute('aria-invalid', 'true'); return; }
+        stale(false);
+        for (const x of Object.values(inputs)) x.removeAttribute('aria-invalid'); // (the boxes marked before; the wrong one again below)
+        if (!r || r.msg) {
+          msg.textContent = (r && r.msg) || ''; outs.hidden = true;
+          if (r && r.bad && inputs[r.bad]) {
+            inputs[r.bad].setAttribute('aria-invalid', 'true');
+            // ((2.1.0, B-10 R5-04) a box in "More" that is wrong: "More" opened, so that the box marked is seen)
+            if (more && !more.open && moreRows.some((x) => x._f.k === r.bad)) more.open = true;
+          }
+          return;
+        }
         outs.hidden = false;
         r.rows.forEach((row, i) => {
           // ((1.18.1, found by the search for buttons that do nothing) a row without an expression (the tax, the interest in all…) did
           // nothing when tapped, unlike the others: it offers to copy its value)
-          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact); else valueSheet(row.name, row.value, row.copy); });
+          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (my !== seq) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact); else valueSheet(row.name, row.value, row.copy); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
           // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
           // Keep it in the history and Copy (the other rows keep it behind a tap, as before)
           if (i === 0 && row.expr) {
             outs.append(el('div', { class: 'tool-acts' },
-              tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す'), 'aria-label': trf('Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { keepResult(row.expr, shownToEngine('= ' + row.value), undefined, row.exact); reviewMoment('tool'); }),
-              tapButton({ class: 'btn', text: tr('Copy', 'コピー'), 'aria-label': trf('Copy “{0}”', '「{0}」をコピー', row.name) }, () => { copyText(ungroupText(row.value)); reviewMoment('tool'); })));
+              tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す'), 'aria-label': trf('Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (my !== seq) return; keepResult(row.expr, shownToEngine('= ' + row.value), undefined, row.exact); reviewMoment('tool'); }),
+              tapButton({ class: 'btn', text: tr('Copy', 'コピー'), 'aria-label': trf('Copy “{0}”', '「{0}」をコピー', row.name) }, () => { if (my !== seq) return; copyText(ungroupText(row.value)); reviewMoment('tool'); })));
           }
         });
         if (r.table) showTable(tableBox, r.table);
       }, 120);
+      const run = () => { seq++; stale(true); calc(); };
       p.body.append(chips, main, ...(more ? [more] : []), msg, outs, ...(caution ? [caution] : []), tableBox, el('div', { class: 'form-hint', text: spec.hint }));
+      chips.after(tryNote);
+      outs.before(extraEl);
       showFields();
       p.run = run;
       // ⋯: the digits shown (feature/screen-digits), for the tools that have them (not dates and times)
       if (DIGIT_SCREENS().some((d) => d[0] === id)) { digitsButton(p, id); digitsRefresh[id] = () => p.run(); }
       run();
     });
+    if (toolFresh.delete(id) && p.reload) p.reload();
     p.run && p.run();
     return p;
   }
@@ -25478,14 +25790,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // saving as a CSV file (QCalc Pro, the key 'tables', as exporting the history)
   function showTable(box, t) {
     const head = el('tr', {}, ...t.head.map((h) => el('th', { text: h })));
-    const body = (rows) => rows.map((r) => el('tr', {}, ...r.map((c) => el('td', { text: c }))));
+    // ((2.1.0, feature/table-months, J5-04) t.wrap1: the first cell may break before its "(…)" on a narrow screen ("1 J. 6 M." over
+    // "(18 Monate)"), so that the amounts stay on the screen; the text of the cell, the copy and the CSV stay as they are
+    const cell1 = (c) => { const m = t.wrap1 && /^(.*?\S)(\s?)([(（][^(（]*)$/.exec(c); return m ? el('td', { class: 'wrap1' }, el('span', { text: m[1] }), m[2], el('span', { text: m[3] })) : el('td', { text: c }); };
+    const body = (rows) => rows.map((r) => el('tr', {}, ...r.map((c, i) => (i === 0 ? cell1(c) : el('td', { text: c })))));
     const tbl = el('table', { class: 'tool-tbl' }, el('thead', {}, head), el('tbody', {}, ...body(t.rows.slice(0, 12))));
     const all = t.rows.length > 12 ? el('details', { class: 'sec-more' }, el('summary', { text: trf('All {0} rows ▾', '全 {0} 行 ▾', t.rows.length) })) : null;
     if (all) all.addEventListener('toggle', () => { if (all.open && !all._done) { all._done = true; tbl.tBodies[0].append(...body(t.rows.slice(12))); } }, { once: false });
     const copy = tapButton({ class: 'btn', text: tr('Copy the table', '表をコピー') }, () => { copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); reviewMoment('tool'); });
     const csv = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => saveTableCsv(t));
     const pic = tapButton({ class: 'btn', text: tr('Share as a picture', '画像で共有') }, () => shareData(tablePng(t.title, t.head, t.rows), 'image/png', t.title + ' — QCalc', 'QCalc-table')); // ((1.22.0, 4))
-    box.append(el('div', { class: 'section-title', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
+    // ((2.1.0, fix/money-tables, J5-06) t.note: a line under the table (the loan: its payments as shown added up)
+    box.append(el('div', { class: 'section-title', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), ...(t.note ? [el('div', { class: 'tool-tbl-note', text: t.note })] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
   }
   let savingWhat = '';
   function saveTableCsv(t) {
@@ -25542,7 +25858,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         [tr('Tax included 1100 → before tax', '税込 1100 円 → 税抜'), { price: '1100', off: '', tax: rates[0] || '10', dir: 'remove' }]],
       fields: [
         { k: 'dir', label: tr('The price is', '値段は'), opts: [['add', tr('before tax', '税抜')], ['remove', tr('with tax', '税込')]], def: 'add' },
-        { k: 'price', label: tr('Price', '値段'), def: '', ph: MONEY().dec ? 'e.g. 19,99' : tr('e.g. 1500', '例：1500') },
+        // ((2.1.0, B-10 R5-09) the example of a price with cents in the number format of the page (the box writes it so): it was "e.g. 19,99"
+        // in every format, refused with a decimal point)
+        { k: 'price', label: tr('Price', '値段'), def: '', ph: MONEY().dec ? tr('e.g. 19.99', '例：19.99') : tr('e.g. 1500', '例：1500') },
         { k: 'off', label: tr('Discount (%)', '割引（% か ○割）'), def: '', ph: tr('e.g. 10', '例：10、3割'), when: (v) => v.dir === 'add' },
         { k: 'tax', label: tr('Tax rate (%)', '税率（%）'), def: rates[0] ? toDisplay(rates[0]) : '', ph: tr('e.g. 10', '例：10'), chips: () => rates.map((r) => toDisplay(r)) },
         { k: 'round', label: tr('Rounding', '端数'), opts: ROUNDING(), def: LANG === 'ja' ? 'down' : 'near' },
@@ -25551,11 +25869,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       hint: tr('The discount is taken first, then the tax is added; the result is rounded to the currency’s unit as chosen.', '割引を先に引いてから税を足し、最後に端数を処理します（日本語では 1 円単位）。'),
       caution: tr('The tax rates are the usual rates of the language as of November 2026; check the rate that applies.', '前提：税率の初期値は 2026 年 11 月時点のもの。当てはまる税率を確かめてください。'),
       run: async (v) => {
-        const price = boxNum(v.price), tax = v.tax === '' ? 0 : boxNum(v.tax), off = v.off === '' ? 0 : boxNum(v.off), off2 = v.off2 === '' ? 0 : boxNum(v.off2);
+        // ((2.1.0, B-10 R5-04: ChatGPT's fifth review) the discounts only for a price before tax, where they are asked; a second discount
+        // of 120 % hidden in "More" stopped "with tax → before tax" (1100 at 10 %: 1000) and marked the first discount)
+        const add = v.dir === 'add', price = boxNum(v.price), tax = v.tax === '' ? 0 : boxNum(v.tax), off = !add || v.off === '' ? 0 : boxNum(v.off), off2 = !add || v.off2 === '' ? 0 : boxNum(v.off2);
         if (!v.price) return { msg: tr('Enter the price', '値段を入れてください') };
         if (!(price >= 0)) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
         if (!(tax >= 0 && tax < 100)) return { msg: tr('The tax rate must be a number from 0 to 100, such as 10', '税率は 0〜100 の数にしてください（例：10）'), bad: 'tax' };
-        if (!(off >= 0 && off <= 100) || !(off2 >= 0 && off2 <= 100)) return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: 'off' };
+        if (!(off >= 0 && off <= 100) || !(off2 >= 0 && off2 <= 100)) return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: off >= 0 && off <= 100 ? 'off2' : 'off' };
         const u = moneyStep(), uE = moneyStepText(), fn = roundFn(v.round), m = v.round;
         const rows = [];
         // ((2.1.0, B-10 A07) exactly (exactDec, roundExact); the tax and what is saved as differences of whole units
@@ -25723,7 +26043,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(R >= 0 && R < 100)) return { msg: tr('The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
         if (!(y > 0 && y <= 100) || Math.round(y * 12) !== y * 12) return { msg: tr('The years must be a number of months: 35, or 2.5', '年数は 35 や 2.5 のように、月の数になる値にしてください'), bad: 'years' };
         const n = Math.round(y * 12), r = R / 100 / 12;
-        const rowsT = [];
+        const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) rawT: all the digits, for the CSV with "All the digits")
         let monthly, total, interest, first = 0, last = 0;
         const rE = `${exprNum(R)}% / 12`;
         let expr;
@@ -25733,12 +26053,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           monthly = r ? P0 * r / -Math.expm1(-n * Math.log1p(r)) : P0 / n;
           total = monthly * n; interest = Math.max(0, total - P0); // ((A08) never below 0 at a rate of 0 or more: −1e−9 of rounding is 0)
           expr = r ? `${exprNum(P0)} × (${rE}) / (1 − (1 + ${rE})^(−${n}))` : `${exprNum(P0)} / ${n}`;
+          // ((2.1.0, fix/money-tables, R5-05) the balance after k payments from the payments left, P × (1 − (1 + r)^−(n − k)) / (1 − (1 + r)^−n)
+          // (expm1 and log1p, as A08; 0 %: P × (n − k) / n), the interest of a month that of the balance before it, the principal the rest of
+          // the payment. Until then the balance went down by each month's principal and its error added up: 1,000,000 at 50 % for 100 years
+          // still had 1,000,000 left after the last payment (34 of 90 such loans did not end at 0)
+          const L1 = Math.log1p(r), den = r ? -Math.expm1(-n * L1) : n, balAt = (k) => (k >= n ? 0 : r ? P0 * -Math.expm1(-(n - k) * L1) / den : P0 * (n - k) / n);
           let bal = P0;
-          for (let k = 1; k <= n; k++) { const i = bal * r, pr = monthly - i; bal -= pr; rowsT.push([String(k), fmtDigits('loan', monthly), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', Math.max(0, bal))]); }
+          for (let k = 1; k <= n; k++) { const i = bal * r, pr = Math.max(0, monthly - i), b = balAt(k); rowsT.push([String(k), fmtDigits('loan', monthly), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', b)]); rawT.push([k, monthly, pr, i, b]); bal = b; }
         } else {
           const pr = P0 / n;
           let bal = P0; total = 0;
-          for (let k = 1; k <= n; k++) { const i = bal * r, pay = pr + i; if (k === 1) first = pay; if (k === n) last = pay; total += pay; bal -= pr; rowsT.push([String(k), fmtDigits('loan', pay), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', Math.max(0, bal))]); }
+          // ((R5-05) the balance P × (n − k) / n, not P less n − k subtractions)
+          for (let k = 1; k <= n; k++) { const i = bal * r, pay = pr + i, b = k >= n ? 0 : P0 * (n - k) / n; if (k === 1) first = pay; if (k === n) last = pay; total += pay; bal = b; rowsT.push([String(k), fmtDigits('loan', pay), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', b)]); rawT.push([k, pay, pr, i, b]); }
           interest = total - P0;
           expr = `${exprNum(P0)} / ${n} + ${exprNum(P0)} × (${rE})`;
         }
@@ -25748,10 +26074,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           ? [{ name: tr('Each month', '毎月の返済額'), value: fmtDigits('loan', monthly) + unitWord(), expr }]
           : [{ name: tr('First month', '最初の月'), small: trf('last month {0}', '最後の月 {0}', fmtDigits('loan', last) + unitWord()), value: fmtDigits('loan', first) + unitWord(), expr }];
         rows.push({ name: tr('Interest in all', '利息の合計'), value: fmtDigits('loan', interest) + unitWord(), expr: '' }, { name: tr('Paid in all', '返す額の合計'), value: fmtDigits('loan', total) + unitWord(), expr: '' });
-        return { rows, table: { title: tr('Payments, month by month', '返済表（月ごと）'), name: 'loan', head: [tr('Month', '回'), tr('Payment', '返済額'), tr('Principal', '元金'), tr('Interest', '利息'), tr('Left', '残り')], rows: rowsT } };
+        // ((2.1.0, fix/money-tables, J5-06) under the table: the payments as shown added up, against the total worked out (1,000 at 0 % for a
+        // year: 83 a month shown, 996 in the table, 1,000 worked out; the difference is the rounding of what is shown)
+        const shownSum = rowsT.reduce((a, q) => decAdd(a, decShown(q[1]) || decOf(0)), decOf(0)), calc = decShown(fmtDigits('loan', total));
+        const diff = calc ? decAdd(calc, decNeg(shownSum)) : null, shownT = groupedNum(decText(shownSum));
+        const note = !diff ? '' : !diff.m ? trf('The payments shown add up to {0}, the total worked out', '表の返済額を足すと {0}（計算上の合計と同じ）', shownT + unitWord())
+          : trf('The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded', '表の返済額を足すと {0}、計算上の合計は {1}。毎月の額を丸めて表示しているための差 {2}', shownT + unitWord(), fmtDigits('loan', total) + unitWord(), groupedNum(decText(diff.m < 0n ? decNeg(diff) : diff)) + unitWord());
+        return { rows, table: { title: tr('Payments, month by month', '返済表（月ごと）'), name: 'loan', head: [tr('Month', '回'), tr('Payment', '返済額'), tr('Principal', '元金'), tr('Interest', '利息'), tr('Left', '残り')], rows: rowsT, raw: rawT, note } };
       }
     });
   }
+  // ((2.1.0, feature/table-months, J5-04) the first cell of a row of a table year by year: the year, and for a last row that is not a
+  // whole year the time it ends at, "1 y 6 m (18 months)" or "6 months" (1.5 years showed the years 1 and 2, as if 2 years had been
+  // saved). The screen only: the CSV keeps the number of the year (raw)
+  const yearLabel = (k) => (k % 12 === 0 ? String(k / 12) : k < 12 ? trf('{0} months', '{0}か月', k) : trf('{0} y {1} m ({2} months)', '{0}年{1}か月（{2}か月）', Math.floor(k / 12), k % 12, k));
   // ---- Money: saving every month with compound interest
   function openSavingsTool() {
     return simpleTool('savings', tr('Savings and compound interest', '積立と複利'), {
@@ -25773,13 +26109,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(s0 >= 0)) return { msg: tr('The amount at the start must be a number', '最初にある額は数にしてください'), bad: 'start' };
         const n = Math.round(y * 12), i = R / 100 / 12;
         let bal = s0, paid = s0;
-        const rowsT = [];
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) rowsT.push([String(Math.ceil(k / 12)), fmtDigits('savings', paid), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); }
+        const rowsT = [], rawT = []; // ((R5-06) all the digits, for the CSV)
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigits('savings', paid), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const iE = `${exprNum(R)}% / 12`;
         const expr = i ? `${exprNum(s0)} × (1 + ${iE})^${n} + ${exprNum(m)} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${exprNum(s0)} + ${exprNum(m)} × ${n}`;
         return { rows: [{ name: tr('At the end', '最後の額'), value: fmtDigits('savings', bal) + unitWord(), expr },
           { name: tr('Put in', '入れた額'), value: fmtDigits('savings', paid) + unitWord(), expr: '' }, { name: tr('Interest', '増えた額（利息）'), value: fmtDigits('savings', bal - paid) + unitWord(), expr: '' }],
-          table: { title: tr('Year by year', '年ごと'), name: 'savings', head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Interest', '利息'), tr('Amount', '額')], rows: rowsT } };
+          table: { title: tr('Year by year', '年ごと'), name: 'savings', wrap1: true, head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Interest', '利息'), tr('Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });
   }
@@ -25817,13 +26153,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // whole number was taken: "0.0000000001" shares passed (0 shares in the average, 10,000,000,000 a share in the cost of carry), and
   // "100.00000000000001" is the double of 100. t, when given: the text typed, whose decimals after the decimal sign must all be 0
   // (1.5万 is the number 15000, checked as a number)
-  const countExact = (t) => {
+  const countExact = (t, nf) => {
     const s = String(t == null ? '' : t).replace(/[\s\u00a0\u202f]/g, '').replace(/[，]/g, ',').replace(/[．]/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
     if (/[億万千]/.test(s)) return true;
-    const at = s.indexOf(commaMode ? ',' : '.');
+    const at = s.indexOf(nf ? nf.dec : commaMode ? ',' : '.');
     return at < 0 || /^0*(?:\D.*)?$/.test(s.slice(at + 1));
   };
-  const shareCount = (v, t) => Number.isSafeInteger(v) && v >= 1 && (t === undefined || countExact(t));
+  const shareCount = (v, t, nf) => Number.isSafeInteger(v) && v >= 1 && (t === undefined || countExact(t, nf));
   // ((2.1.0, fix/int-fields, B-10 J5-05, D-038) a % or 割 in a box of a count (people, shares, a trading unit, days): refused with its
   // own message; boxNum reads 3割 as 30 and 30% as 30 for the boxes of rates and discounts (人数「3割」 was 30 people)
   const countRatio = (t) => /[%％]|割/.test(String(t == null ? '' : t));
@@ -25881,16 +26217,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }
     });
   }
-  // the buys typed one to a line ("1000 100", "1000 × 100", "1000円 100株"): [{ p, n }] or the number of the line that is wrong
+  // the buys typed one to a line ("1000 100", "1000 × 100", "1000円 100株"): [{ p, n }] or the number of the line that is wrong.
+  // ((2.1.0, B-10 A03-a) a line read in a number format given, that of now unless told: buyLine, { p, n } or null)
+  function buyLine(line, nf) {
+    nf = nf || NF;
+    const s = String(line).replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').trim();
+    let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
+    if (parts.length === 1 && nf.dec !== ',' && /,/.test(s)) parts = s.split(/\s*,\s*/);
+    const p = parts.length === 2 ? boxNum(parts[0], nf) : NaN, n = parts.length === 2 ? boxNum(parts[1], nf) : NaN;
+    // ((2.1.0, fix/int-fields, R5-07, J5-05) the shares a whole number exactly as typed, in the format the line is read in; no % or 割)
+    return p > 0 && parts.length === 2 && !countRatio(parts[1]) && shareCount(n, parts[1], nf) ? { p, n } : null;
+  }
   function buyLines(t) {
     const out = [], lines = String(t || '').split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean);
     for (let i = 0; i < lines.length; i++) {
-      const s = lines[i].replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').trim();
-      let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
-      if (parts.length === 1 && !commaMode && /,/.test(s)) parts = s.split(/\s*,\s*/);
-      const p = parts.length === 2 ? boxNum(parts[0]) : NaN, n = parts.length === 2 ? boxNum(parts[1]) : NaN;
-      if (!(p > 0) || parts.length !== 2 || countRatio(parts[1]) || !shareCount(n, parts[1])) return { bad: i + 1 };
-      out.push({ p, n });
+      const r = buyLine(lines[i]);
+      if (!r) return { bad: i + 1 };
+      out.push(r);
     }
     return { buys: out };
   }
@@ -25944,7 +26287,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (countRatio(v.lot)) return countMsg(tr('Trading unit (shares)', '単元（株）'), '100', 'lot');
           if (!shareCount(lot, v.lot === '' ? undefined : v.lot)) return { msg: tr('The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
           if (down ? !(P < Tg) : !(P > Tg)) return { msg: down ? tr('To bring the average down to the target, buy below the target', '平均を目標まで下げるには、目標より安い買値にしてください') : tr('To bring the average up to the target, buy above the target', '平均を目標まで上げるには、目標より高い買値にしてください'), bad: 'p' };
-          const x = N * (A - Tg) / (Tg - P), xr = Math.ceil(x / lot - 1e-9) * lot, after = (N * A + xr * P) / (N + xr);
+          // ((2.1.0, fix/avg-target, R5-02) whole units that reach the target, with the decimals as typed: ⌈N(A − T) / ((T − P) × unit)⌉
+          // (a margin of 10⁻⁹ took 1.000000000003 as 1: 3 at 100 to 90 buying at 60.0000000001 said 1 share, whose average is 90.000000000025)
+          const x = N * (A - Tg) / (Tg - P), X_ = decOf;
+          const [qa, qb] = decAlign(decMul(X_(N), decAdd(X_(A), decNeg(X_(Tg)))), decMul(decAdd(X_(Tg), decNeg(X_(P))), X_(lot)));
+          const ua = qa < 0n ? -qa : qa, ub = qb < 0n ? -qb : qb, units = ua / ub + (ua % ub !== 0n ? 1n : 0n);
+          const xr = Number(units) * lot, after = (N * A + xr * P) / (N + xr);
           return { rows: [{ name: tr('Shares to buy', '買う株数'), small: lot > 1 ? trf('rounded up to {0} shares', '{0} 株単位で切り上げ', fmtNum(lot)) : '', value: shares(xr), expr: `ceil(${exprNum(N)} × (${exprNum(A)} − ${exprNum(Tg)}) / (${exprNum(Tg)} − ${exprNum(P)}) / ${exprNum(lot)}) × ${exprNum(lot)}` },
             { name: tr('Cost of the buy', '買う額'), value: money('avgcost', xr * P), expr: `${exprNum(xr)} × ${exprNum(P)}` },
             { name: tr('Average after it', '買ったあとの平均'), value: fmtDigits('avgcost', after, priceAuto()), expr: `(${exprNum(N)} × ${exprNum(A)} + ${exprNum(xr)} × ${exprNum(P)}) / (${exprNum(N)} + ${exprNum(xr)})` },
@@ -25955,9 +26303,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (countRatio(v.x)) return countMsg(tr('Shares to buy', '買う株数'), '100', 'x');
         if (!shareCount(X, v.x)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
         const P = Tg - N * (A - Tg) / X;
-        if (!(P > 0)) return { msg: tr('With these shares no price above 0 reaches the target: buy more shares', 'この株数では、0 より大きい買値で目標に届きません。株数を増やしてください'), bad: 'x' };
-        return { rows: [{ name: down ? tr('Buy at or below', 'この株価以下で買う') : tr('Buy at or above', 'この株価以上で買う'), value: fmtDigits('avgcost', P, priceAuto()), expr: `${exprNum(Tg)} − ${exprNum(N)} × (${exprNum(A)} − ${exprNum(Tg)}) / ${exprNum(X)}` },
-          { name: tr('Cost of the buy', '買う額'), value: money('avgcost', X * P), expr: '' },
+        const noPrice = { msg: tr('With these shares no price above 0 reaches the target: buy more shares', 'この株数では、0 より大きい買値で目標に届きません。株数を増やしてください'), bad: 'x' };
+        if (!(P > 0)) return noPrice;
+        // ((2.1.0, fix/avg-target, R5-02) the price shown reaches the target when it is put back: the boundary (T(N + X) − N·A) / X with the
+        // decimals as typed, rounded down ("at or below") or up ("at or above") at the digits shown, not to the nearest (86.666… for 90
+        // was 86.67, and 1 at 100 with 3 at 86.67 is 90.0025; 773 of 2,000 such prices missed). The row says from what it was rounded; the
+        // cost, the average after it and the history use the price shown. None above 0 at those digits: said so
+        const X_ = decOf, bound = decAdd(decMul(X_(Tg), decAdd(X_(N), X_(X))), decNeg(decMul(X_(N), X_(A)))), rule = digitsRule('avgcost', priceAuto(), null, 'js');
+        const exactT = decDivText(bound, X, 40), shownE = roundDigits(exactT, rule.m, rule.n, rule.zeros, rule.minDec, false, down ? 'down' : 'up'), Ps = Number(shownE);
+        if (!(Ps > 0)) return noPrice;
+        const shownD = shownE.indexOf('.') < 0 ? 0 : shownE.length - shownE.indexOf('.') - 1, onIt = decCmp(decMul(X_(shownE), X_(X)), bound) === 0;
+        const more = roundDigits(exactT, 'dec', shownD + 4, false, 0, true, 'down'), moreText = groupedNum(more) + (decCmp(decMul(X_(more), X_(X)), bound) === 0 ? '' : '…');
+        const after = (N * A + X * Ps) / (N + X);
+        return { rows: [{ name: down ? tr('Buy at or below', 'この株価以下で買う') : tr('Buy at or above', 'この株価以上で買う'), small: onIt ? '' : down ? trf('rounded down from {0} to reach the target', '{0} から切り捨て（目標に届くように）', moreText) : trf('rounded up from {0} to reach the target', '{0} から切り上げ（目標に届くように）', moreText), value: groupedNum(shownE), expr: shownE },
+          { name: tr('Cost of the buy', '買う額'), value: money('avgcost', X * Ps), expr: `${exprNum(X)} × ${shownE}` },
+          { name: tr('Average after it', '買ったあとの平均'), value: fmtDigits('avgcost', after, priceAuto()), expr: `(${exprNum(N)} × ${exprNum(A)} + ${exprNum(X)} × ${shownE}) / (${exprNum(N)} + ${exprNum(X)})` },
           { name: tr('Shares after it', '買ったあとの株数'), value: shares(N + X), expr: '' }] };
       }
     });
@@ -26005,21 +26365,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const sg = v.side === 'short' ? -1 : 1, gains = v.gains === 'yes';
         const pl = sg * (now - e) * n, counted = (x) => (gains ? x : Math.min(0, x));
         const C = e * n + oAmt, base = cash + coll - cost + counted(oPl), M = base + counted(pl), ratio = M / C * 100;
+        // ((2.1.0, fix/margin-line, R5-01) the ratio against the line, and the room to the line, with the decimals as typed: exactly on
+        // the line is "on the line", not below it, in the first row and in the margin-call price alike (with the cash and the line both
+        // 29, 29 / 100 × 100 was below 29; and 96 of 1 … 99 said "below whatever the price": the room was −1e−15, or 0 taken as below)
+        const X = (x) => decOf(x), Xc = (x) => (gains || x < 0 ? X(x) : X(0));
+        const xPl = decMul(X(sg), decAdd(X(now), decNeg(X(e))), X(n)), xC = decAdd(decMul(X(e), X(n)), X(oAmt));
+        const xBase = decAdd(X(cash), X(coll), decNeg(X(cost)), Xc(oPl)), xM = decAdd(xBase, gains || pl < 0 ? xPl : X(0));
+        const vsLine = decCmp(decMul(X(100), xM), decMul(X(th), xC)); // (−1 below, 0 on the line, 1 above)
+        const roomSign = decCmp(decMul(X(100), xBase), decMul(X(th), xC)); // (the room to the line at the price of no loss)
         const sE = (x) => (x ? (x > 0 ? ' + ' : ' − ') + exprNum(Math.abs(x)) : '');
         const ratioE = `(${exprNum(cash)}${coll ? ' + ' + exprNum(coll) : ''}${sE(counted(pl))}${cost ? ' − ' + exprNum(cost) : ''}${sE(counted(oPl))}) / (${exprNum(e)} × ${exprNum(n)}${oAmt ? ' + ' + exprNum(oAmt) : ''}) to %`;
-        const rows = [{ name: tr('Maintenance ratio', '委託保証金維持率'), small: ratio < th ? tr('below the line: a margin call', 'ラインを下回っています（追証）') : trf('the line: {0} %', 'ライン {0} %', fmtNum(th, 3)), value: fmtDigits('margin', ratio, pctAuto) + ' %', expr: ratioE },
+        const rows = [{ name: tr('Maintenance ratio', '委託保証金維持率'), small: vsLine < 0 ? tr('below the line: a margin call', 'ラインを下回っています（追証）') : vsLine === 0 ? trf('on the line ({0} %): any loss means a margin call', 'ライン上（{0} %）：損失が出ると追証', fmtNum(th, 3)) : trf('the line: {0} %', 'ライン {0} %', fmtNum(th, 3)), value: fmtDigits('margin', ratio, pctAuto) + ' %', expr: ratioE },
           { name: tr('Profit or loss of the position', '建玉の評価損益'), small: !gains && pl > 0 ? tr('the gain is not counted', '評価益は維持率に含めない') : '', value: signed(money('margin', pl), pl), expr: `${sg > 0 ? `(${exprNum(now)} − ${exprNum(e)})` : `(${exprNum(e)} − ${exprNum(now)})`} × ${exprNum(n)}` }];
         // the price of the margin call: on the side of a loss (with gains counted, a gain may also hold the ratio up)
         const room = base - th / 100 * C;
-        if (room <= 0 && !gains) rows.push({ name: tr('Margin-call price', '追証の株価'), small: tr('below the line whatever the price (the costs and losses are larger than the margin allows)', '株価によらずラインを下回ります（諸経費と損失が保証金を超えています）'), value: '—', expr: '' });
+        if (roomSign < 0 && !gains) rows.push({ name: tr('Margin-call price', '追証の株価'), small: tr('below the line whatever the price (the costs and losses are larger than the margin allows)', '株価によらずラインを下回ります（諸経費と損失が保証金を超えています）'), value: '—', expr: '' });
         else {
-          const c = e - sg * room / n;
-          if (sg > 0 && c <= 0) rows.push({ name: tr('Margin-call price', '追証の株価'), small: tr('none: even at 0 the ratio stays above the line', 'なし：株価が 0 でもラインを下回りません'), value: '—', expr: '' });
+          const c = roomSign === 0 ? e : e - sg * room / n; // ((R5-01) on the line at the price of no loss: the entry price itself
+          if (sg > 0 && decCmp(decMul(X(100), X(e), X(n)), decAdd(decMul(X(100), xBase), decNeg(decMul(X(th), xC)))) <= 0) rows.push({ name: tr('Margin-call price', '追証の株価'), small: tr('none: even at 0 the ratio stays above the line', 'なし：株価が 0 でもラインを下回りません'), value: '—', expr: '' });
           else {
             const move = (c - now) / now * 100;
             rows.push({ name: tr('Margin-call price', '追証の株価'), small: now > 0 ? trf('{0} % from now', '現在値から {0} %', (move > 0 ? '+' : '') + fmtDigits('margin', move, pctAuto)) : '', value: fmtDigits('margin', c, priceAuto()), expr: `${exprNum(e)} ${sg > 0 ? '−' : '+'} (${exprNum(cash)}${coll ? ' + ' + exprNum(coll) : ''}${cost ? ' − ' + exprNum(cost) : ''}${sE(counted(oPl))} − ${exprNum(th)}% × (${exprNum(e)} × ${exprNum(n)}${oAmt ? ' + ' + exprNum(oAmt) : ''})) / ${exprNum(n)}` });
           }
-          rows.push({ name: tr('Loss it can still take', '追証まで耐えられる損失'), small: tr('from the price now', '現在値から'), value: money('margin', Math.max(0, M - th / 100 * C)), expr: '' });
+          rows.push({ name: tr('Loss it can still take', '追証まで耐えられる損失'), small: tr('from the price now', '現在値から'), value: money('margin', vsLine <= 0 ? 0 : Math.max(0, M - th / 100 * C)), expr: '' });
         }
         rows.push({ name: tr('Value of the positions', '建玉金額'), small: tr('at the entry price', '建値で'), value: money('margin', C), expr: `${exprNum(e)} × ${exprNum(n)}${oAmt ? ' + ' + exprNum(oAmt) : ''}` });
         return { rows };
@@ -26128,14 +26496,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(y > 0 && y <= 100) || Math.round(y * 12) !== y * 12) return { msg: tr('The years must be a number of months: 20, or 2.5', '年数は 20 や 2.5 のように、月の数になる値にしてください'), bad: 'years' };
         const n = Math.round(y * 12), i = v.comp === 'month' ? R / 100 / 12 : Math.pow(1 + R / 100, 1 / 12) - 1;
         let bal = s0, paid = s0;
-        const rowsT = [];
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) rowsT.push([String(Math.ceil(k / 12)), fmtDigits('yield', paid), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); }
+        const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) all the digits, for the CSV)
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigits('yield', paid), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const iE = v.comp === 'month' ? `${exprNum(R)}% / 12` : `(1 + ${exprNum(R)}%)^(1/12) − 1`;
         const expr = i ? `${exprNum(s0)} × (1 + ${iE})^${n} + ${exprNum(m)} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${exprNum(s0)} + ${exprNum(m)} × ${n}`;
         return { rows: [{ name: tr('At the end', '最後の額'), value: money('yield', bal), expr },
           { name: tr('Put in', '入れた額'), value: money('yield', paid), expr: m ? `${exprNum(s0)} + ${exprNum(m)} × ${n}` : '' },
           { name: tr('Gain', '増えた額'), value: signed(money('yield', bal - paid), bal - paid), expr: '' }],
-          table: { title: tr('Year by year', '年ごと'), name: 'growth', head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Gain', '増えた額'), tr('Amount', '額')], rows: rowsT } };
+          table: { title: tr('Year by year', '年ごと'), name: 'growth', wrap1: true, head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Gain', '増えた額'), tr('Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });
   }
@@ -26186,10 +26554,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openFxStockTool() {
     // (the money of the region by its code, the yen as 円 in Japanese)
     const home = MONEY().cur, def = home === 'USD' ? 'EUR' : 'USD', homeName = JA && home === 'JPY' ? '円' : home;
+    // ((2.1.0, B-10 R5-10: ChatGPT's fifth review) the names of the examples made from the currency they put: "10 shares at 150 USD" put
+    // EUR where the money of the region is the dollar; in Japanese the rates in the money of the region (円 only for the yen)
+    const defName = JA ? { USD: 'ドル', EUR: 'ユーロ' }[def] || def + ' ' : def;
     return simpleTool('fxstock', tr('Foreign stocks in your money', '外国株を自国通貨で'), {
       invest: true,
-      chips: [[tr('10 shares at 150 USD', '150 ドルの株を 10 株'), { cur: def, price: '150', n: '10', rate: '', bought: '', boughtRate: '' }],
-        [tr('Bought at 120 (rate 140), now 150 (rate 155)', '120 ドル（140 円）で買い、今 150 ドル（155 円）'), { cur: def, price: '150', n: '10', rate: '155', bought: '120', boughtRate: '140' }]],
+      chips: [[trf('10 shares at 150 {0}', '150 {0}の株を 10 株', defName), { cur: def, price: '150', n: '10', rate: '', bought: '', boughtRate: '' }],
+        [trf('Bought at 120 (rate 140), now 150 (rate 155)', '120 {0}（140 {1}）で買い、今 150 {0}（155 {1}）', defName, homeName), { cur: def, price: '150', n: '10', rate: '155', bought: '120', boughtRate: '140' }]],
       fields: [
         { k: 'cur', label: tr('Currency of the stock', '株の通貨'), def, ph: 'USD', chips: () => FX_CURS.filter((c) => c !== home).slice(0, 3) },
         { k: 'price', label: tr('Price now (in it)', '現在の株価（外貨）'), def: '', ph: tr('e.g. 150', '例：150') },
