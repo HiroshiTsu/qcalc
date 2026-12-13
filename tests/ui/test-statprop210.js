@@ -10,7 +10,7 @@
 //   SP05 the binomial quantile: the smallest k with P(X ≤ k) ≥ q, 25 random n (1 … 400), p = a/b and q: F(k − 1) < q ≤ F(k) by exact
 //        fractions
 //   SP07 the expression of the prediction (put into the input field and worked out by the engine): the line on times (1.7 × 10⁹) and
-//        near 123456, the curve of degree 2 near 1000: the exact value, within 1 of the last digit shown
+//        near 123456, the curve of degree 2 near 1000: within 10⁻¹⁰ of the exact value
 //   SP06 the histogram: the counts add up to n, and each bin holds the values the decimals put in it (10 random sets, R4-14)
 //   SP--  no page errors
 // Usage: node tests/ui/test-statprop210.js http://127.0.0.1:8787/
@@ -133,8 +133,8 @@ const decText = (m, d) => { const neg = m < 0n, s = (neg ? -m : m).toString().pa
   if (want('SP07')) {
   seed = 81216; // (each property its own data, whichever run)
   // SP07 the expression of the prediction (tapped, "Put the expression into the input field", =) worked out by the engine: x as times
-  // (1.7 × 10⁹ + 0 … 6) and near 123456 for the line, near 1000 for the curve of degree 2, y with 10 decimals: the exact value within 1
-  // of the last digit the engine shows
+  // (1.7 × 10⁹ + 0 … 6) and near 123456 for the line, near 1000 for the curve of degree 2, y between −1 and 1 with 10 decimals: within
+  // 10⁻¹⁰ of the exact value (the expression keeps 12 digits of its coefficients, exprNum: so not every digit the engine shows is the fit's)
   const bad7 = [];
   for (const [k, c, model] of [[0, 1700000000, 'linear'], [1, 1700000000, 'linear'], [2, 123456, 'linear'], [3, 1000, 'quad'], [4, 1000, 'quad']]) {
     const n = 5 + (k % 3), X = Array.from({ length: n }, (_, i) => BigInt(10 * i)), Y = Array.from({ length: n }, () => BigInt(rnd(2000000) - 1000000) * 10000n + BigInt(1 + rnd(9))), P = BigInt(10 * n + 20);
@@ -148,10 +148,10 @@ const decText = (m, d) => { const neg = m < 0n, s = (neg ? -m : m).toString().pa
     const r = await H.calc(ex);
     const E = model === 'linear' ? exactLine(X, Y, P) : exactQuad(X, Y, P), t = plain(String(r.shown || r.result || '').replace(/^.*[=≈]\s*/, '')), m = /^(-?)(\d+)\.(\d+)$/.exec(t);
     let ok = !!m;
-    if (m) { const k10 = BigInt(m[3].length), S = BigInt(m[1] + m[2] + m[3]), d = S * E.den * 10n ** 10n - E.num * 10n ** k10; ok = (d < 0n ? -d : d) <= E.den * 10n ** 10n; }
+    if (m) { const k10 = BigInt(m[3].length), S = BigInt(m[1] + m[2] + m[3]), d = S * E.den * 10n ** 10n - E.num * 10n ** k10; ok = (d < 0n ? -d : d) <= E.den * 10n ** k10; } // (within 10⁻¹⁰: the expression keeps 12 digits of each coefficient, and the engine shows its exact value)
     if (!ok) bad7.push({ model, ex, got: r.shown || r.result, msg: r.msg, exact: (Number(E.num * 10n ** 12n / E.den) / 1e22).toFixed(12) });
   }
-  check('SP07', '(I-08) the expression of the prediction worked out by the engine (the line on times 1.7 × 10⁹ and near 123456, degree 2 near 1000): the exact value within 1 of the last digit', !bad7.length, { bad: bad7 });
+  check('SP07', '(I-08) the expression of the prediction worked out by the engine (the line on times 1.7 × 10⁹ and near 123456, degree 2 near 1000): within 10⁻¹⁰ of the exact value', !bad7.length, { bad: bad7 });
   }
   if (want('SP04')) {
   seed = 81217; // (each property its own data, whichever run)
