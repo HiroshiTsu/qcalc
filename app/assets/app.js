@@ -1098,6 +1098,48 @@
     return changed;
   }
   if (numberLines()) store.set('qalc.history', history);
+  // ((2.1.0, fix/ans-tool-lines, B-10 A02) ans, ans2 … ans5 are the lines whose answers the engine kept as its ans when = was pressed.
+  // ansNos: their numbers (h.n), ans first, as the engine has them now (kept with the history; a number 0 or below: a line no longer
+  // in the history, −n for line n cleared, which Undo of the clear brings back); h.ansAt: the same when = made line h. A line of a tool
+  // of IT (its answer is text) and a result of a tool or of the steps kept in the history (keepResult, keepSteps: h.noans) are kept
+  // without the engine and are none of them. Until then ans2 of a line was the line two above it whatever it was: 7, 20, a line of a
+  // tool, then ans2 + 1 was 8 after = (the engine's ans2: 7) and (20) + 1 when it was worked out again, and the lines that went on from
+  // 7 were not found when 7 was edited.
+  const ansSkip = (h) => !!(h && (h.tool !== undefined || h.noans));
+  let ansNos = (() => {
+    const a = store.get('qalc.ansnos', null);
+    if (Array.isArray(a) && a.length <= 5 && a.every((n) => Number.isInteger(n) && n <= histNo)) return history.length ? a.slice() : [];
+    // (a history of a version before 2.1.0, or a saved list that cannot be used: the newest lines the engine kept)
+    const b = [];
+    for (let k = history.length - 1; k >= 0 && b.length < 5; k--) if (!ansSkip(history[k]) && history[k].n) b.push(history[k].n);
+    return b;
+  })();
+  function setAnsNos(a) {
+    ansNos = a.filter((n) => Number.isInteger(n)).slice(0, 5);
+    store.set('qalc.ansnos', ansNos);
+  }
+  // the line that is ans (d = 1), ans2 … of line h, which is at index i of the history (history.length: a line not in it yet):
+  // { k } its index, { gone: n } a line no longer in the history (n: its number, or '?'), or null (none: no line above it)
+  function ansOf(h, i, d) {
+    const top = Math.min(i, history.length);
+    if (h && Array.isArray(h.ansAt)) {
+      const no = h.ansAt[d - 1];
+      if (no === undefined || no === null) return null;
+      if (no > 0) for (let k = top - 1; k >= 0; k--) if (history[k] && history[k].n === no) return { k };
+      return { gone: no > 0 ? no : '?' };
+    }
+    // (a line made before 2.1.0, or read from a file: the d-th line above it that the engine kept)
+    let k = top, c = 0;
+    while (c < d) { k--; if (k < 0) return null; if (!ansSkip(history[k])) c++; }
+    return { k };
+  }
+  // the index of the line that is the engine's ans now (as ansNos has it), or of the newest line it kept when that one is gone; −1
+  function ansNowIndex() {
+    const no = ansNos[0];
+    if (no > 0) for (let k = history.length - 1; k >= 0; k--) if (history[k] && history[k].n === no) return k;
+    for (let k = history.length - 1; k >= 0; k--) if (!ansSkip(history[k])) return k;
+    return -1;
+  }
   // the page was used before this start (a history or settings were saved): the notes on what moved
   // in 1.12.0 are for those users only; a new user is marked as having seen them
   const usedBefore = history.length > 0 || store.get('qalc.settings', null) !== null;
@@ -4549,6 +4591,7 @@
     if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
     if (unc.length) entry.unc = unc; // ((2.0.0, 0-A-2) the approximate decimals in it, for when it is worked out again)
     entry.prec = precAt; // ((2.0.0, 0-B) the digits it was worked out with)
+    entry.ansAt = ansNos.slice(); // ((2.1.0, B-10 A02) ans, ans2 … as the engine had them for this =
     if (r.truncated) { // longer than MAX_RESULT: the engine ended it with "…" and sent its end
       entry.cut = true;
       if (typeof r.tail === 'string' && r.tail) entry.tail = r.tail;
@@ -4572,6 +4615,7 @@
     if (over) history = trimHistory(history);
     const shortened = fitHistory();
     saveHistoryNow();
+    if (entry.n) setAnsNos([entry.n].concat(ansNos)); // ((2.1.0, B-10 A02) the engine kept its answer as ans
     if (given === undefined) dropUndo();
     if (given !== undefined) {
       // (the field as it was: its own preview again)
@@ -4892,7 +4936,7 @@
     if (i < 0) i = history.length; // (the line is added after its text came)
     let ok = true;
     const out = input.replace(new RegExp(ANS_WORD.source, 'gu'), (m, pre, d) => {
-      const p = history[i - (d ? Number(d) : 1)];
+      const a = ansOf(h, i, d ? Number(d) : 1), p = a && a.k !== undefined ? history[a.k] : null; // ((2.1.0, B-10 A02) as the engine had it)
       const v = p && ((typeof p.input === 'string' && p.input && !ANS_WORD.test(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
       if (!v) { ok = false; return m; }
       return pre + (/^[−-]/.test(v) ? '(' + v + ')' : v); // (insertText() gave one term or one in parentheses; −2 in parentheses too)
@@ -4918,7 +4962,11 @@
     if (ansLaterGiven && ansLaterGiven.id === r.id && !ansLater) ansLater = ansLaterGiven.a;
     Bridge.send('unstore', {}).then((u) => {
       if (u && u.ok && u.unstored) return;
-      const a = history.length ? ansBack(history[history.length - 1]) : null;
+      // ((2.1.0, B-10 A02) the line that is ans (not a line of a tool after it); the engine moved ans to ans2 … before set_ans)
+      const k = ansNowIndex();
+      if (k < 0) return;
+      setAnsNos([history[k].n].concat(ansNos.slice(0, 4)));
+      const a = ansBack(history[k]);
       if (a) Bridge.send('set_ans', a);
     }).catch(() => { /* (the next = works out as before) */ });
   }
@@ -9385,7 +9433,7 @@
         const r = await Bridge.send('calc', { expr: e, opts, timeout: timeLimit() * 1000 });
         const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
         if (!r || !r.ok || !r.result || r.timeout || err || r.truncated) continue;
-        add.push({ expr: e, result: r.result, approx: r.approx, cmp: r.comparison, base: 10, angle: opts.angle, msgs: [], t: Date.now(),
+        add.push({ expr: e, result: r.result, approx: r.approx, cmp: r.comparison, base: 10, angle: opts.angle, msgs: [], t: Date.now(), noans: true, // (B-10 A02)
           note: clip(j === 0 ? trf('Steps: {0}', '途中式：{0}', NAMES[way] || lines[j].why) : lines[j].why, 120) });
       }
       if (!add.length) { toast(tr('Could not calculate', '計算できませんでした'), 2000); return; }
@@ -9715,11 +9763,22 @@
   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
   // error (a line that is gone, or not above line i)
   const refsAt = (expr, i, prec) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1, prec);
+  // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
+  // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
+  function ansGone(expr, i) {
+    for (const d of ansUses(expr)) {
+      const a = ansOf(history[i], i, d);
+      if (a && a.gone !== undefined) return trf('#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a.gone);
+    }
+    return null;
+  }
+  // the index of the line that is ans (d = 1), ans2 … of line j, or −1
+  const ansIdx = (j, d) => { const a = ansOf(history[j], j, d); return a && a.k !== undefined ? a.k : -1; };
   function withAns(expr, i, prec) {
     const rx = refsAt(expr, i, prec);
     if (!rx.error) expr = rx.expr;
     return String(expr).replace(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu, (m, pre, d) => {
-      const p = history[i - (d ? Number(d) : 1)], v = p ? insertText(p) : null;
+      const at = ansIdx(i, d ? Number(d) : 1), p = at >= 0 ? history[at] : null, v = p ? insertText(p) : null; // ((2.1.0, B-10 A02) as the engine had it)
       const a = p ? refApprox(p, v, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
       return a ? pre + '(' + a.text + ')' : v ? pre + '(' + v + ')' : m;
     });
@@ -9735,6 +9794,8 @@
     if (lineRefs(expr).length) await refineRefs(expr, own, prec, Date.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
     const rx = refsAt(expr, i, prec);
     if (rx.error) return { error: rx.error };
+    const gone = ansGone(expr, i); // ((2.1.0, B-10 A02))
+    if (gone) return { error: gone };
     const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
     const opts = optsFor(expr, lineOpts(history[i]));
     const r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
@@ -9762,15 +9823,19 @@
     const changedNo = new Set([history[i] && history[i].n]);
     for (let j = i + 1; j < history.length; j++) {
       const e = history[j].expr, dn = defName(e), body = dn ? String(e).replace(/^[^=]*=/, '') : e;
-      const dep = ansUses(e).some((n) => changed.has(j - n)) || Array.from(names).some((nm) => usesName(body, nm)) || lineRefs(e).some((n) => changedNo.has(n));
+      const dep = ansUses(e).some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => usesName(body, nm)) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
       if (dep) { changed.add(j); list.push(j); if (dn) names.add(dn); } else if (dn) names.delete(dn);
     }
     return list;
   }
   // the engine as the history now has it: ans the newest line, and each name its newest definition
-  async function engineAsHistory(lastChanged, names) {
-    if (lastChanged && history.length) { setAnsFromPage(true); const a = ansBack(history[history.length - 1]); if (a) await Bridge.send('set_ans', a); } // ((2.1.0, fix/ans-restore))
+  // ((2.1.0, fix/ans-tool-lines, B-10 A02) ansChanged: the line that is the engine's ans was changed (isAnsNow), or true: ans that line
+  // again (until then the newest line, which may be a line of a tool)
+  const isAnsNow = (x) => { const k = ansNowIndex(); return k >= 0 && history[k] === x; };
+  async function engineAsHistory(ansChanged, names) {
+    const k = ansChanged ? ansNowIndex() : -1;
+    if (k >= 0) { setAnsFromPage(true); setAnsNos([history[k].n].concat(ansNos.slice(1))); const a = ansBack(history[k]); if (a) await Bridge.send('set_ans', a); } // ((2.1.0, fix/ans-restore))
     for (const nm of names) {
       let k = -1;
       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
@@ -9865,7 +9930,7 @@
         putEntry(h, before.get(h));
         saveHistory();
         redrawEntries(new Set([h]));
-        await engineAsHistory(history.indexOf(h) === history.length - 1, touched);
+        await engineAsHistory(isAnsNow(h), touched);
         histEdit = { h, keep: keepField };
         startHistEdit(h);
         exprEl.value = toDisplay(s.expr); exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length); exprChanged();
@@ -9892,7 +9957,7 @@
           if (!d) continue;
           if (!before.has(d)) before.set(d, snapEntry(d));
           const dn0 = defName(d.expr), body = dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr;
-          const viaA = ansUses(d.expr).map((k) => j - k).find((x) => failIdx.has(x)), via = viaA === undefined ? -1 : viaA;
+          const viaA = ansUses(d.expr).map((k) => ansIdx(j, k)).find((x) => failIdx.has(x)), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
           const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
           const viaName = Array.from(failNames.keys()).find((nm) => usesName(body, nm));
           const from = viaNo !== undefined ? viaNo : via >= 0 ? history[via].n : viaName !== undefined ? failNames.get(viaName) : null;
@@ -9915,8 +9980,7 @@
         revealHistLine(h);
       }
     }
-    const lastIdx = history.length - 1, lastChanged = Array.from(before.keys()).some((x) => history.indexOf(x) === lastIdx);
-    await engineAsHistory(lastChanged, touched);
+    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
     announce(h);
     refreshSteps(); // (the next steps under the newest answer again, when it was the line edited)
     revealHistLine(h); // (again with the toast up: the line not under it)
@@ -9925,7 +9989,7 @@
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
         saveHistory();
         redrawEntries(new Set(before.keys()));
-        await engineAsHistory(Array.from(before.keys()).some((x) => history.indexOf(x) === history.length - 1), touched);
+        await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
         toast(tr('Back as it was', '元に戻しました'), 1800);
       }]);
   }
@@ -10085,6 +10149,8 @@
     history = [];
     histNo = 0;
     store.set('qalc.histno', 0);
+    // ((2.1.0, B-10 A02) the lines the engine has as ans are gone (−n: line n, brought back by Undo; the numbers start again at 1)
+    setAnsNos(ansNos.map((n) => (n > 0 ? -n : n)));
     remapRefsOutside(new Map());
     historyChanged();
     const undo = () => {
@@ -10093,11 +10159,15 @@
       let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
       for (const h of added) if (h && h.n) map.set(h.n, ++no);
       const moves = added.filter((h) => h && h.n).map((h) => ({ from: h.n, t: Number(h.t) || 0, to: map.get(h.n) })); // ((2.0.0, 0-A-2) for the RPN stack)
+      // ((2.1.0, B-10 A02) ans … ans5: the lines cleared are back (−n to n), those made since have their new numbers
+      const backNo = (n) => (n < 0 ? -n : map.has(n) ? map.get(n) : 0);
       for (const h of added) {
         if (!h || !h.n) continue;
         h.n = map.get(h.n);
         if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+        if (Array.isArray(h.ansAt)) h.ansAt = h.ansAt.map(backNo);
       }
+      setAnsNos(ansNos.map(backNo));
       histNo = no;
       store.set('qalc.histno', histNo);
       remapRefsOutside(map);
@@ -30136,7 +30206,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (t.indexOf('= ') === 0) t = t.slice(2);
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
     if (!expr || !t) return;
-    history.push(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now() }, note ? { note: String(note).slice(0, 120) } : {}));
+    history.push(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     history = trimHistory(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
@@ -31053,6 +31123,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const h of added) {
       if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
       delete h.old;
+      delete h.ansAt; // ((2.1.0, B-10 A02) the numbers of another history: its ans as the lines above it the engine kept
     }
   }
   // "2026-11-29 14:28" (as written), also "2026/11/29 14:28" and with seconds; the time of the phone
@@ -31319,7 +31390,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('qalc.') === 0) ls.push(k); } } catch (e) { }
     const pre = (x) => ls.filter((k) => k.indexOf(x) === 0);
     const study = ['qalc.practice.redo', 'qalc.physics.own', 'qalc.tool.physics', 'qalc.tool.practice', 'qalc.learn'];
-    if (part === 'history') return ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.histimport'];
+    if (part === 'history') return ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.histimport', 'qalc.ansnos'];
     if (part === 'notes') return ['qalc.notes'];
     if (part === 'study') return study;
     if (part !== 'settings') return [];
@@ -31434,7 +31505,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['settings', tr('Settings, with what the tools and the graph keep', '設定（道具やグラフに残る入力も）')],
     ['study', tr('Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
-  const BACKUP_HIST = ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory'];
+  const BACKUP_HIST = ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.ansnos']; // (ansnos: 2.1.0, B-10 A02)
   // the part a key of the file belongs to, or '' when it is not one that "Export data…" writes
   function backupPartOf(k) {
     if (typeof k !== 'string' || k.length > 80 || k.indexOf('qalc.') !== 0) return '';
@@ -31665,6 +31736,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (the 10 s of Undo from now: making many variables and functions again takes a while)
     ru.at = Date.now();
     store.set(RESET_UNDO, ru);
+    // ((2.1.0, B-10 A02) the history of the file: the engine's ans its line, given by the page at the start)
+    if (chosen.indexOf('history') >= 0) setAnsFromPage(true);
     storeFrozen = true;
     location.reload();
   }
@@ -32004,8 +32077,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('engine start: ' + name, e); } catch (e2) { } } };
     step('definitions', refreshDefined);
     step('ans', () => {
-      if ((r.ans_defined === false || ansFromPage) && history.length) {
-        const a = ansBack(history[history.length - 1]); // ((2.1.0, fix/ans-restore) now, later or not at all: see ansBack)
+      // ((2.1.0, fix/ans-tool-lines, B-10 A02) the page gives the line that is ans (not a line of a tool after it, as until then)
+      const k = (r.ans_defined === false || ansFromPage) ? ansNowIndex() : -1;
+      if (k >= 0) {
+        setAnsNos([history[k].n].concat(ansNos.slice(1)));
+        const a = ansBack(history[k]); // ((2.1.0, fix/ans-restore) now, later or not at all: see ansBack)
         if (a) Bridge.send('set_ans', a);
       }
     });
