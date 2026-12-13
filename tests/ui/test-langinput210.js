@@ -17,8 +17,11 @@ const ONLY = process.argv[3] ? process.argv[3].split(',') : null;
 const C = counter(), check = C.check;
 const LANGS = [['ja', 'ja-JP'], ['en', 'en-US'], ['de', 'de-DE'], ['es', 'es-ES'], ['fr', 'fr-FR'], ['it', 'it-IT'], ['id', 'id-ID'], ['pt-BR', 'pt-BR'], ['ko', 'ko-KR'], ['zh-TW', 'zh-TW']].filter((l) => !ONLY || ONLY.includes(l[0]));
 const BAD = /NaN|undefined|Infinity/;
+// (ONLY=LI02 runs only that part)
+const PARTS = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) => !PARTS.length || PARTS.includes(id);
 (async () => {
   const browser = await chromium.launch();
+  if (want('LI01')) {
   // LI01
   const refs = {};
   for (const [lang, locale, numfmt, sep, dec] of [['de', 'de-DE', 'comma', ';', ','], ['fr', 'fr-FR', 'space', ';', ','], ['en', 'en-US', 'dot', ',', '.']]) {
@@ -31,6 +34,8 @@ const BAD = /NaN|undefined|Infinity/;
   check('LI01', '(A04) max(#1;2) = 7 with the decimal comma (German, French) and max(#1,2) with the point; #1,5 and #1.5 still refused, with the sign typed',
     Object.values(refs).every((r) => seven(r.tight) && seven(r.spaced) && r.decimal.added === 0 && !!r.decimal.msg) && /,/.test(refs.comma.decimal.msg) && /,/.test(refs.space.decimal.msg) && /\./.test(refs.dot.decimal.msg),
     refs);
+  }
+  if (want('LI02')) {
   // LI02: every tap kept by its place (tool, example, box, chip), whatever its text in the language; then each language against English:
   // the same kind of outcome (an answer, a message, a box marked) and as many rows. A message in every language is the tool's answer to
   // that combination (a stop too small for one unit of shares, …); one in some languages only is the text of a button not read. NaN,
@@ -50,9 +55,10 @@ const BAD = /NaN|undefined|Infinity/;
       if (!n) continue; // (not a form of boxes: the notes, the statistics, the converter, 3D …)
       tools++;
       const look = async (key, what) => {
-        // (an answer drawn a moment later, as the profile of a solid: up to 4 s for rows, a message or a box marked)
+        // (an answer drawn a moment later: the profile of a solid waits for the engine, up to 4 s, before it writes its rows; under qemu
+        // with other tests running it came after 4 s. Up to 8 s for rows, a message or a box marked)
         let r = null;
-        for (let k = 0; k < 8; k++) { await sleep(500); r = await H.read(); if (r.rows.length || r.msg || r.bad.length) break; }
+        for (let k = 0; k < 16; k++) { await sleep(500); r = await H.read(); if (r.rows.length || r.msg || r.bad.length) break; }
         n0++;
         const shownText = JSON.stringify(r.rows) + JSON.stringify(r.table.slice(0, 40));
         const t = { lang, id, what, cls: r.bad.length ? 'bad' : r.msg ? 'msg' : r.rows.length ? 'ok' : 'empty', nrows: r.rows.length, msg: r.msg, bad: r.bad, rows: r.rows.slice(0, 3), boxes: r.boxes };
@@ -87,6 +93,8 @@ const BAD = /NaN|undefined|Infinity/;
   const real = bad.filter((b) => !b.note), notes = bad.filter((b) => b.note);
   require('fs').writeFileSync(process.env.OUT || '/tmp/langinput-li02.json', JSON.stringify({ seen, bad: real, notes }, null, 1));
   check('LI02', '(I-07) the examples and the chips of the boxes of every tool of boxes, in 10 languages: as in English, nothing wrong', !real.length && Object.values(seen).every((s) => s.tools >= 15), { seen, n: real.length, bad: real.slice(0, 6).map((b) => [b.lang, b.id, b.what, b.why, b.msg]), notes: notes.map((b) => [b.id, b.what, b.msg]) });
+  }
+  if (want('LI03')) {
   // LI03
   const J = await open(browser, BASE, C, { lang: 'ja', locale: 'ja-JP', numfmt: 'auto' });
   await J.tool('date');
@@ -97,6 +105,7 @@ const BAD = /NaN|undefined|Infinity/;
   check('LI03', '(I-07) full-width digits and the era in the date box, the word for today of French, a full-width colon in the times',
     !f1.msg && /^2026年12月23日/.test((f1.rows[0] || {}).value || '') && !f2.msg && /^2026年12月13日/.test((f2.rows[0] || {}).value || '') && !f3.msg && f3.rows.length === 1 && !f4.msg && /^10:30/.test((f4.rows[0] || {}).value || ''),
     { f1: [f1.msg, f1.rows.map((x) => x.value)], f2: [f2.msg, f2.rows.map((x) => x.value)], f3: [f3.msg, f3.rows.map((x) => x.value)], f4: [f4.msg, f4.rows.map((x) => x.value)] });
+  }
   check('LI--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await browser.close();
   C.done();
