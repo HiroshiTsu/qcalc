@@ -15,6 +15,7 @@
 |---|---|---|
 | tests/ui/test-fuelexpr210.js（新しい、4 項目。答えを待つ。決まった待ち時間なし） | 2/4（FE01・FE03 が ×。FE02 の断る入力は前から ○） | **4/4** |
 | test-convwhole210、test-lang122、test-boot200 | — | 4/4、30/30、7/7 |
+| integration 160fc7c を取り込んだあと（4deedd0。衝突は review-tracker.md の R3-12・R3-13 の行だけ）：test-fuelexpr210、test-convwhole210、test-news210、test-limitsides210、test-giacstop210 | — | 4/4、4/4、8/8、5/5、4/4 |
 
 - FE01 km/L → L/100 km：2 + 3 → 20、1/3 → 300、100 / 6.5 → 6.5、(4) → 25、15 → 6.67（前と同じ）。
 - FE02 断る：2 km、0、−5、1/0、abc、10^400。
