@@ -2702,6 +2702,8 @@
     "Not a name of a vertex: {0}": "Bukan nama simpul: {0}",
     "Not a weight: {0}": "Bukan bobot: {0}",
     "A weight is too large: {0}": "Bobot terlalu besar: {0}",
+    // (2.1.0, R3-05) the weights added exactly
+    "The weights have too many digits to add up exactly: use fewer digits": "Bobot memiliki terlalu banyak digit untuk dijumlahkan dengan tepat: gunakan lebih sedikit digit",
     "Up to {0} lines": "Hingga {0} baris",
     "Up to {0} vertices": "Hingga {0} simpul",
     "Up to {0} edges": "Hingga {0} sisi",
@@ -2776,6 +2778,8 @@
     "A weight is negative: Dijkstra’s method does not work (a vertex fixed early could get shorter later). Bellman–Ford instead:": "Ada bobot negatif: metode Dijkstra tidak berlaku (simpul yang ditetapkan lebih dulu bisa memendek nanti). Sebagai gantinya Bellman-Ford:",
     "A cycle of negative total weight is reached: no shortest path (going round makes it shorter without end)": "Siklus berbobot total negatif terjangkau: tidak ada lintasan terpendek (setiap putaran makin pendek)",
     "The negative cycle in red": "Siklus negatif berwarna merah",
+    // (2.1.0, R3-06) a negative cycle that does not reach the end
+    "A cycle of negative total weight is reached from {0}, but {1} is not reached from it: the shortest path to {1} is found. −∞: the vertices that the cycle reaches (no shortest path to them).": "Dari {0} terjangkau siklus berbobot total negatif, tetapi {1} tidak terjangkau dari siklus itu: lintasan terpendek ke {1} ada. −∞: simpul yang dijangkau siklus itu (tidak ada lintasan terpendek ke sana).",
     "Distance {0}: {1}": "Jarak {0}: {1}",
     "Every edge relaxed in rounds until nothing changes ({0} rounds).": "Setiap sisi direlaksasi bergiliran sampai tak ada perubahan ({0} putaran).",
     "Step {0}: {1} fixed at {2}.": "Langkah {0}: {1} ditetapkan pada {2}.",

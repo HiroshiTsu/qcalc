@@ -1,0 +1,56 @@
+{
+ "360-ja cycle": {
+  "ans": "距離 5：A → T",
+  "msg": ""
+ },
+ "360-ja small": {
+  "ans": "距離 0.0000002：A → B → C",
+  "msg": ""
+ },
+ "360-ja wide": {
+  "W": 360,
+  "sw": 360
+ },
+ "360-ja shots": [
+  "itg-cycle-after-360-ja.png",
+  "itg-small-after-360-ja.png"
+ ],
+ "320-de-dark cycle": {
+  "ans": "Entfernung 5: A → T",
+  "msg": ""
+ },
+ "320-de-dark small": {
+  "ans": "Entfernung 0,0000002: A → B → C",
+  "msg": ""
+ },
+ "320-de-dark csv": {
+  "ans": "Entfernung 0,5: A → B → C",
+  "msg": ""
+ },
+ "320-de-dark wide": {
+  "W": 320,
+  "sw": 320
+ },
+ "320-de-dark shots": [
+  "itg-cycle-after-320-de-dark.png",
+  "itg-small-after-320-de-dark.png",
+  "itg-csv-after-320-de-dark.png"
+ ],
+ "640-en cycle": {
+  "ans": "Distance 5: A → T",
+  "msg": ""
+ },
+ "640-en small": {
+  "ans": "Distance 0.0000002: A → B → C",
+  "msg": ""
+ },
+ "640-en wide": {
+  "W": 640,
+  "sw": 640
+ },
+ "640-en shots": [
+  "itg-cycle-after-640-en.png",
+  "itg-small-after-640-en.png"
+ ],
+ "errors": []
+}

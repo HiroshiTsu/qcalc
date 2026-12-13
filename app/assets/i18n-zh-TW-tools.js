@@ -2702,6 +2702,8 @@
     "Not a name of a vertex: {0}": "無法當作頂點名稱：{0}",
     "Not a weight: {0}": "無法當作權重：{0}",
     "A weight is too large: {0}": "權重太大：{0}",
+    // (2.1.0, R3-05) the weights added exactly
+    "The weights have too many digits to add up exactly: use fewer digits": "權重的位數太多，無法精確相加：請減少位數",
     "Up to {0} lines": "最多 {0} 行",
     "Up to {0} vertices": "頂點最多 {0} 個",
     "Up to {0} edges": "邊最多 {0} 條",
@@ -2776,6 +2778,8 @@
     "A weight is negative: Dijkstra’s method does not work (a vertex fixed early could get shorter later). Bellman–Ford instead:": "有負權重，戴克斯特拉演算法不適用（先確定的頂點之後可能變短）。改用貝爾曼-福特演算法：",
     "A cycle of negative total weight is reached: no shortest path (going round makes it shorter without end)": "可以到達總權重為負的環，所以沒有最短路徑（每繞一圈就更短）",
     "The negative cycle in red": "以紅色顯示負環",
+    // (2.1.0, R3-06) a negative cycle that does not reach the end
+    "A cycle of negative total weight is reached from {0}, but {1} is not reached from it: the shortest path to {1} is found. −∞: the vertices that the cycle reaches (no shortest path to them).": "從 {0} 可以到達總權重為負的環，但從該環到不了 {1}，所以到 {1} 的最短路徑是確定的。−∞：從該環可以到達的頂點（沒有最短路徑）。",
     "Distance {0}: {1}": "距離 {0}：{1}",
     "Every edge relaxed in rounds until nothing changes ({0} rounds).": "反覆鬆弛所有邊，直到不再變化（{0} 輪）。",
     "Step {0}: {1} fixed at {2}.": "第 {0} 步：{1} 以 {2} 確定。",

@@ -2702,6 +2702,8 @@
     "Not a name of a vertex: {0}": "Non è un nome di vertice: {0}",
     "Not a weight: {0}": "Non è un peso: {0}",
     "A weight is too large: {0}": "Un peso è troppo grande: {0}",
+    // (2.1.0, R3-05) the weights added exactly
+    "The weights have too many digits to add up exactly: use fewer digits": "I pesi hanno troppe cifre per essere sommati esattamente: usare meno cifre",
     "Up to {0} lines": "Fino a {0} righe",
     "Up to {0} vertices": "Fino a {0} vertici",
     "Up to {0} edges": "Fino a {0} archi",
@@ -2776,6 +2778,8 @@
     "A weight is negative: Dijkstra’s method does not work (a vertex fixed early could get shorter later). Bellman–Ford instead:": "Un peso è negativo: il metodo di Dijkstra non funziona (un vertice fissato presto potrebbe accorciarsi dopo). Al suo posto, Bellman-Ford:",
     "A cycle of negative total weight is reached: no shortest path (going round makes it shorter without end)": "Si raggiunge un ciclo di peso totale negativo: nessun cammino minimo (ogni giro lo accorcia senza fine)",
     "The negative cycle in red": "Il ciclo negativo in rosso",
+    // (2.1.0, R3-06) a negative cycle that does not reach the end
+    "A cycle of negative total weight is reached from {0}, but {1} is not reached from it: the shortest path to {1} is found. −∞: the vertices that the cycle reaches (no shortest path to them).": "Da {0} si raggiunge un ciclo di peso totale negativo, ma {1} non si raggiunge da esso: il cammino minimo verso {1} esiste. −∞: i vertici che il ciclo raggiunge (nessun cammino minimo verso di loro).",
     "Distance {0}: {1}": "Distanza {0}: {1}",
     "Every edge relaxed in rounds until nothing changes ({0} rounds).": "Ogni arco rilassato a giri finché nulla cambia ({0} giri).",
     "Step {0}: {1} fixed at {2}.": "Passo {0}: {1} fissato a {2}.",
