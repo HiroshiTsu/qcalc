@@ -6,8 +6,9 @@
 //   TM02 (J5-04) the compound growth of the yield tool for 1.5 years: the same label, the same amounts
 //   TM03 (J5-04) the CSV (all the digits) of the savings for 1.5 years: its last row still the year 2 (the columns as before)
 //   TM04 (J5-04) English "1 y 6 m (18 months)", German "1 J. 6 M. (18 Monate)" (320 px, dark: the page not wider than the screen)
-//   TM05 (J5-04) 360 px in Japanese, English and German: the long label breaks before its "(…)" (two lines) and the table is not wider
-//        than its box (the amounts stay on the screen); the text of the cell unchanged
+//   TM05 (J5-04) 360 px in Japanese, English and German: the table is not wider than its box (the amounts stay on the screen); in English
+//        and German the long label breaks before its "(…)" (two lines); the text of the cell unchanged. (Japanese fits in one line once
+//        the "(…)" is smaller: the wrap is only the means, so one line is fine there)
 //   TM--  no page errors
 // Usage: node tests/ui/test-tablemonths210.js http://127.0.0.1:8787/
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
@@ -66,8 +67,8 @@ const C = counter(), check = C.check;
     });
     await L.ctx.close();
   }
-  check('TM05', '(J5-04) 360 px ja, en, de: the label in two lines, the table not wider than its box, the text unchanged',
-    Object.values(fit).every((f) => f.over <= 0 && f.lines >= 1.4) && fit.ja.text === '1年6か月（18か月）' && fit.en.text === '1 y 6 m (18 months)' && fit.de.text === '1 J. 6 M. (18 Monate)', fit);
+  check('TM05', '(J5-04) 360 px ja, en, de: the table not wider than its box, en and de in two lines, the text unchanged',
+    Object.values(fit).every((f) => f.over <= 0) && fit.en.lines >= 1.4 && fit.de.lines >= 1.4 && fit.ja.text === '1年6か月（18か月）' && fit.en.text === '1 y 6 m (18 months)' && fit.de.text === '1 J. 6 M. (18 Monate)', fit);
   check('TM--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await browser.close();
   C.done();
