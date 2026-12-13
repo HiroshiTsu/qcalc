@@ -2272,6 +2272,8 @@
     "The average here is what was paid a share (with the fees typed); a broker's average for tax may be worked out another way.": "這裡的平均是每股實際支付的金額（含輸入的手續費）；券商計稅用的成本可能以其他方式計算。",
     "Enter the buys: a price and the shares on each line": "請輸入買入：每行股價與股數",
     "Line {0}: write a price and the shares, such as 1000 100": "第 {0} 行：請寫股價與股數，例如 1000 100",
+    "Line {0} was written in the number format used before ({1}): check it and write it again": "第 {0} 行是用之前的數字格式（{1}）寫的，請確認後重新輸入",
+    "{0}: written in the number format used before ({1}); check it and write it again": "{0}：是用之前的數字格式（{1}）寫的，請確認後重新輸入",
     "The fees must be a number": "手續費必須是數",
     "{0} buys": "{0} 次買入",
     "Shares in all": "股數合計",

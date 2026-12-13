@@ -667,6 +667,11 @@
     commaMode = NF.dec === ',';
   }
   applyNumFmt();
+  // ((2.1.0, B-10 A03-a) the values the tools kept before 2.1.0 have no number format with them (f): they were typed in that of the first
+  // start of this version, kept once (toolSaved reads them in it after the format is changed); only when there are some
+  try {
+    if (store.get('qalc.tool.fmt0', null) == null && Object.keys(localStorage).some((k) => /^qalc\.tool\.(?!fmt0$)/.test(k))) store.set('qalc.tool.fmt0', NF.dec + NF.group);
+  } catch (e) { }
   // Goes through a text, outside quotes, knowing for each place whether it is inside [ ] (the
   // innermost bracket); fn(char, i, inBracket) gives the replacement of a character.
   function mapSeps(t, fn) {
@@ -7552,7 +7557,16 @@
     return m ? { v: m[1], code: m[2] } : null;
   }
   // a tool opened with some of its values (kept as the tool keeps what is typed in it)
-  function toolWith(id, vals, open) { store.set('qalc.tool.' + id, Object.assign(toolSaved(id), vals)); open(); } // ((2.1.0, B-10 A03) in the number format of now
+  // ((2.1.0, B-10 A03) in the number format of now. (A03-a) The values given are marked as typed in it (src); the others kept as they
+  // are, read by toolSaved in the format they were typed in (it wrote them all again here, the dates as numbers, without the fields)
+  function toolWith(id, vals, open) {
+    const o = Object.assign({}, store.get('qalc.tool.' + id, null) || {}), cur = nfKey(NF);
+    o.src = Object.assign({}, o.src && typeof o.src === 'object' ? o.src : {});
+    o.hold = Object.assign({}, o.hold && typeof o.hold === 'object' ? o.hold : {});
+    for (const [k, v] of Object.entries(vals)) { o[k] = v; if (typeof v === 'string') o.src[k] = [cur, v]; else delete o.src[k]; delete o.hold[k]; }
+    store.set('qalc.tool.' + id, o);
+    open();
+  }
   // (1.17.0, item 6) the conversion opened on the value and the unit of an answer (until now on what it showed the last time)
   async function convertWith(h) {
     const t = insertText(h) || '', money = moneyOf(t);
@@ -25306,8 +25320,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return (neg ? '−' : '') + i + (f ? NF.dec + f : '');
   }
   // a number typed in a box: in the number format ("1.500,5" with a decimal comma), with "%" or the
-  // Japanese "割" (3割 = 30 %), groups allowed; NaN when it is not a plain number
-  function boxNum(t) {
+  // Japanese "割" (3割 = 30 %), groups allowed; NaN when it is not a plain number. ((2.1.0, B-10 A03-a) nf: read in another number
+  // format than that of now, as a box kept with the format it was typed in)
+  function boxNum(t, nf) {
+    nf = nf || NF;
     let s = String(t || '').trim().replace(/[\s ]/g, '').replace(/[，]/g, ',').replace(/[．]/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
     let scale = 1;
     // (1.16.0, the review of 11-24, T3: also 3割引, 3割引き; 3000万, 1億, 1億2000万, 5千 and 円 after a sum; the owner's note
@@ -25316,7 +25332,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (/割(?:引き?)?$/.test(s)) { s = s.replace(/割(?:引き?)?$/, ''); scale = 10; } else if (/%$/.test(s)) s = s.slice(0, -1);
     const big = /^(?:([\d.,]+)億)?(?:([\d.,]+)万)?(?:([\d.,]+)千)?([\d.,]*)$/.exec(s);
     if (big && /[億万千]/.test(s)) {
-      const part = (t) => (t ? boxNum(t) : 0);
+      const part = (t) => (t ? boxNum(t, nf) : 0);
       const v = part(big[1]) * 1e8 + part(big[2]) * 1e4 + part(big[3]) * 1e3 + part(big[4]);
       return isFinite(v) ? v * scale : NaN;
     }
@@ -25324,7 +25340,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (1.500,5 and 1.500.000 with a decimal comma, 1,500.5 with a decimal point); 1.5 with a decimal comma, or 1,5 with a decimal point,
     // is not a number to be put right (it was 15: every "." or "," was dropped wherever it was, and "1.5" kept in a box of the price tool
     // with a decimal point was 15 % once a decimal comma was set: 1015 yen became 1150)
-    const dec = commaMode ? ',' : '.', grp = commaMode ? '.' : ',', at = s.indexOf(dec);
+    const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
     const ip = at < 0 ? s : s.slice(0, at), fp = at < 0 ? '' : s.slice(at + 1);
     if (fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return NaN;
     if (ip.indexOf(grp) >= 0 && !new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip)) return NaN;
@@ -25332,25 +25348,99 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return /^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s) ? Number(s) * scale : NaN;
   }
   // ((2.1.0, fix/tool-numbers, B-10 A03) a number of a box written again from one number format into another: the decimal sign and the
-  // separator of the groups swapped ("1.5" → "1,5", "1,500.5" → "1.500,5" or "1 500,5"); the rest as it is (%, 割, 万, 円 …)
+  // separator of the groups swapped ("1.5" → "1,5", "1,500.5" → "1.500,5" or "1 500,5"); the rest as it is (%, 割, 万, 円 …).
+  // ((B-10 A03-a) also the full-width ones (，．); noGroup: without the separators of the groups, as in a line of the buys where a space
+  // parts the price from the shares)
   const nfKey = (nf) => nf.dec + nf.group;
-  function swapNumFmt(t, from, to) {
+  const nfOf = (k) => (typeof k === 'string' ? Object.values(NUMFMTS).find((x) => nfKey(x) === k) || null : null);
+  function swapNumFmt(t, from, to, noGroup) {
     if (typeof t !== 'string' || !from || !to || nfKey(from) === nfKey(to)) return t;
-    return t.replace(/[.,\u202f\u00a0]/g, (c) => (c === from.dec ? to.dec : c === from.group || (from.group === '\u202f' && c === '\u00a0') ? to.group : c));
+    return t.replace(/[.,\u202f\u00a0．，]/g, (c) => {
+      const a = c === '．' ? '.' : c === '，' ? ',' : c;
+      return a === from.dec ? to.dec : a === from.group || (from.group === '\u202f' && a === '\u00a0') ? (noGroup ? '' : to.group) : c;
+    });
   }
-  // the values a tool kept ('qalc.tool.' + id) in the number format of now: those kept in another (f: '.,', ',.', ',\u202f', the decimal
-  // sign and the separator of the groups when they were kept) written again in it; the boxes of several lines (the buys of "Average cost")
-  // as they are (a line that is no longer read is refused, not misread)
-  function toolSaved(id, fields) {
-    const o = store.get('qalc.tool.' + id, null) || {};
-    const was = typeof o.f === 'string' ? Object.values(NUMFMTS).find((x) => nfKey(x) === o.f) : null;
-    if (was && nfKey(was) !== nfKey(NF)) {
-      for (const k of Object.keys(o)) {
-        const fd = fields ? fields.find((f) => f.k === k) : null;
-        if (k !== 'f' && typeof o[k] === 'string' && !(fd && (fd.opts || fd.area))) o[k] = swapNumFmt(o[k], was, NF);
-      }
+  // ((2.1.0, B-10 A03-a, A03-b: ChatGPT's fifth review) the boxes whose numbers follow the number format: not the choices, not the dates
+  // and times ("R8.11.19", "9:30": the separators of a date are not those of a number)
+  const numBox = (f) => !f.opts && f.kind !== 'date' && f.kind !== 'time';
+  // what a box says, read in a number format: the number (a box of one), the price and the shares of a line of the buys (area), a number
+  // and its unit ("1.5 kg" of the unit price); null when it is not read
+  function boxReading(t, nf, area) {
+    if (area) { const r = buyLine(t, nf); return r ? r.p + ' ' + r.n : null; }
+    const v = boxNum(t, nf);
+    if (Number.isFinite(v)) return String(v);
+    const m = /^\s*([+−–-]?[0-9０-９][0-9０-９.,．，\u202f\u00a0]*)(.*)$/s.exec(t);
+    const u = m ? boxNum(m[1], nf) : NaN;
+    return Number.isFinite(u) ? u + '|' + m[2].trim() : null;
+  }
+  // a number of a line written plainly in a number format (no groups), or null for one in the form 1e21
+  const plainNum = (v, nf) => (/e/i.test(String(v)) ? null : String(v).replace('.', nf.dec));
+  // ((2.1.0, B-10 A03-a) the text of a box written again from the number format it was typed in (from, a key of NUMFMTS: '.,') into that
+  // of now (to), line by line for a box of several (the buys): each line read in its format, and written again only when the new text
+  // reads the same in the new format (the swap of the signs, without the groups, or the price and the shares written plainly). A line
+  // that is not read the same so is kept as it is and held (it was refused before, and would now be read: "1,2 100" with a decimal point
+  // is 1.2 × 100 with a decimal comma), until it is typed again; a line read in neither format is kept and refused as before.
+  // held: the lines held before, [[format, line]], read in their own format. → { t: the text, held: [[format, line]] }
+  function convertBox(text, from, to, area, held) {
+    text = String(text);
+    held = held || [];
+    if (from === to && !held.length) return { t: text, held: [] };
+    const toNf = nfOf(to), keep = [];
+    const segs = area ? text.split(/(\r?\n|;)/) : [text];
+    const out = segs.map((s, i) => {
+      if (area && i % 2) return s;
+      const line = s.trim();
+      if (!line) return s;
+      const h = held.find((x) => x[1] === line), fk = h ? h[0] : from, fromNf = nfOf(fk);
+      if (!fromNf || !toNf || fk === to) return s;
+      const a = boxReading(line, fromNf, area);
+      if (a === null) { if (boxReading(line, toNf, area) !== null) keep.push([fk, line]); return s; }
+      const r = area ? buyLine(line, fromNf) : null;
+      const tries = [swapNumFmt(s, fromNf, toNf), swapNumFmt(s, fromNf, toNf, true)];
+      if (r) { const p = plainNum(r.p, toNf), n = plainNum(r.n, toNf); if (p !== null && n !== null) tries.push(p + ' ' + n); }
+      for (const c of tries) if (boxReading(c.trim(), toNf, area) === a) return c;
+      keep.push([fk, line]);
+      return s;
+    });
+    return { t: out.join(''), held: keep };
+  }
+  // the lines of a box as they are read (those of the buys parted by a new line or ";"), for the held ones
+  const boxLines = (t, area) => (area ? String(t).split(/\r?\n|;/) : [String(t)]).map((s) => s.trim()).filter(Boolean);
+  // ((2.1.0, B-10 A03-a) a box held: the line of it that was typed in another number format and is not read the same in this one,
+  // with what to do; null when none. A box of a choice that does not use it (when) does not stop the others
+  function heldBox(fields, inputs, hold, v) {
+    for (const f of fields) {
+      const hs = hold[f.k];
+      if (!hs || !hs.length || !inputs[f.k] || (f.when && !f.when(v))) continue;
+      const lines = boxLines(inputs[f.k].value, f.area), i = lines.findIndex((l) => hs.some((h) => h[1] === l));
+      if (i < 0) continue;
+      const nf = nfOf(hs.find((h) => h[1] === lines[i])[0]) || NF, ex = '1' + nf.group + '234' + nf.dec + '5';
+      return { bad: f.k, msg: f.area ? trf('Line {0} was written in the number format used before ({1}): check it and write it again', '{0} 行目は前の数の書き方（{1}）で書かれています。確かめて書き直してください', i + 1, ex)
+        : trf('{0}: written in the number format used before ({1}); check it and write it again', '{0}：前の数の書き方（{1}）で書かれています。確かめて書き直してください', f.label, ex) };
     }
-    o.f = nfKey(NF);
+    return null;
+  }
+  // the values a tool kept ('qalc.tool.' + id) in the number format of now. ((2.1.0, B-10 A03-a) Each box of numbers is read in the
+  // format it was typed in: the one kept with it (src: { k: [format, text] }, the text as it was typed, until the box is typed in again),
+  // or that of the values (f), or for values kept before 2.1.0 without it, the format of the first start of this version
+  // ('qalc.tool.fmt0'); and written again by convertBox, the lines it cannot hold to the same reading held (hold: { k: [[format, line]] }).
+  // Nothing is written back here: what is kept changes only when the tool saves its boxes, with the text as typed in src)
+  function toolSaved(id, fields) {
+    const o = Object.assign({}, store.get('qalc.tool.' + id, null) || {}), cur = nfKey(NF), f0 = store.get('qalc.tool.fmt0', null);
+    const was = nfOf(o.f) ? o.f : nfOf(f0) ? f0 : cur;
+    const src = o.src && typeof o.src === 'object' ? o.src : {}, hold = o.hold && typeof o.hold === 'object' ? o.hold : {};
+    o.src = {}; o.hold = {};
+    for (const fd of fields || []) {
+      const k = fd.k;
+      if (!numBox(fd) || typeof o[k] !== 'string') continue;
+      const s = Array.isArray(src[k]) && nfOf(src[k][0]) && typeof src[k][1] === 'string' ? src[k] : [was, o[k]];
+      const h = Array.isArray(hold[k]) ? hold[k].filter((x) => Array.isArray(x) && nfOf(x[0]) && typeof x[1] === 'string') : [];
+      const r = convertBox(s[1], s[0], cur, fd.area, h);
+      o[k] = r.t;
+      if (s[0] !== cur && r.t !== s[1]) o.src[k] = [s[0], s[1]];
+      if (r.held.length) o.hold[k] = r.held;
+    }
+    o.f = cur;
     return o;
   }
   // a plain number for an expression ("1500", "0.08")
@@ -25369,9 +25459,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
   // is chosen (numFmtTools), as the expression being typed is
   const toolBoxes = new Map();
+  // ((B-10 A03-a) as toolSaved: from the text as typed (src) or that of the box, line by line; the dates and times as they are)
   function numFmtTools(was) {
+    const cur = nfKey(NF);
     for (const t of toolBoxes.values()) {
-      for (const f of t.fields) if (!f.opts && !f.area && t.inputs[f.k]) t.inputs[f.k].value = swapNumFmt(t.inputs[f.k].value, was, NF);
+      // (src and hold: those of simpleTool; a box set up without them, as by the reviewer's check5.cjs, has none yet)
+      const src = t.src || (t.src = {}), hold = t.hold || (t.hold = {}), shown = t.shown || (t.shown = {});
+      for (const f of t.fields) {
+        const inp = t.inputs[f.k];
+        if (!numBox(f) || !inp) continue;
+        const s = src[f.k] || [nfKey(was), inp.value], r = convertBox(s[1], s[0], cur, f.area, hold[f.k]);
+        inp.value = r.t;
+        if (inp.removeAttribute) inp.removeAttribute('aria-invalid');
+        if (s[0] !== cur && r.t !== s[1]) { src[f.k] = s; shown[f.k] = r.t; } else delete src[f.k];
+        if (r.held.length) hold[f.k] = r.held; else delete hold[f.k];
+      }
       t.save();
       if (t.p.run) t.p.run();
     }
@@ -25380,9 +25482,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const p = panel(id, title, (p) => {
       // ((2.1.0, fix/tool-numbers, B-10 A03) kept with the number format they were typed in (f), and read in that of now
       const saved = toolSaved(id, spec.fields);
-      const inputs = {}, chosen = {};
-      const save = () => { const o = { f: nfKey(NF) }; for (const f of spec.fields) o[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value; store.set('qalc.tool.' + id, o); };
-      toolBoxes.set(id, { p, fields: spec.fields, inputs, save });
+      // ((B-10 A03-a) src, hold: the boxes kept as typed in another number format and their lines held (toolSaved); shown: their text
+      // as written again. A box whose text is no longer that one (typed in, set by an example) is in the format of now: its text as typed
+      // is let go, and so are its held lines that are no longer in it
+      const inputs = {}, chosen = {}, src = saved.src, hold = saved.hold, shown = {};
+      for (const k of Object.keys(src)) shown[k] = saved[k];
+      const save = () => {
+        const o = { f: nfKey(NF) };
+        for (const f of spec.fields) {
+          o[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value;
+          if (src[f.k] && o[f.k] !== shown[f.k]) delete src[f.k];
+          if (hold[f.k]) { const now = boxLines(o[f.k], f.area); hold[f.k] = hold[f.k].filter((h) => now.includes(h[1])); if (!hold[f.k].length) delete hold[f.k]; }
+        }
+        if (Object.keys(src).length) o.src = src;
+        if (Object.keys(hold).length) o.hold = hold;
+        store.set('qalc.tool.' + id, o);
+      };
+      toolBoxes.set(id, { p, fields: spec.fields, inputs, save, src, hold, shown });
       const box = (f) => {
         if (f.opts) {
           // a choice of a few: a switch (aria-pressed)
@@ -25443,7 +25559,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const my = ++seq;
         msg.textContent = '';
         let r;
-        try { r = await spec.run(values(), inputs); } catch (e) { r = { msg: tr('Could not calculate this', '計算できませんでした') }; }
+        try { r = (spec.fields && heldBox(spec.fields, inputs, hold, values())) || await spec.run(values(), inputs); } catch (e) { r = { msg: tr('Could not calculate this', '計算できませんでした') }; }
         if (my !== seq) return;
         outs.textContent = ''; tableBox.textContent = '';
         if (!r || r.msg) { msg.textContent = (r && r.msg) || ''; outs.hidden = true; if (r && r.bad && inputs[r.bad]) inputs[r.bad].setAttribute('aria-invalid', 'true'); return; }
@@ -25834,16 +25950,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }
     });
   }
-  // the buys typed one to a line ("1000 100", "1000 × 100", "1000円 100株"): [{ p, n }] or the number of the line that is wrong
+  // the buys typed one to a line ("1000 100", "1000 × 100", "1000円 100株"): [{ p, n }] or the number of the line that is wrong.
+  // ((2.1.0, B-10 A03-a) a line read in a number format given, that of now unless told: buyLine, { p, n } or null)
+  function buyLine(line, nf) {
+    nf = nf || NF;
+    const s = String(line).replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').trim();
+    let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
+    if (parts.length === 1 && nf.dec !== ',' && /,/.test(s)) parts = s.split(/\s*,\s*/);
+    const p = parts.length === 2 ? boxNum(parts[0], nf) : NaN, n = parts.length === 2 ? boxNum(parts[1], nf) : NaN;
+    return p > 0 && shareCount(n) ? { p, n } : null;
+  }
   function buyLines(t) {
     const out = [], lines = String(t || '').split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean);
     for (let i = 0; i < lines.length; i++) {
-      const s = lines[i].replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').trim();
-      let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
-      if (parts.length === 1 && !commaMode && /,/.test(s)) parts = s.split(/\s*,\s*/);
-      const p = parts.length === 2 ? boxNum(parts[0]) : NaN, n = parts.length === 2 ? boxNum(parts[1]) : NaN;
-      if (!(p > 0) || !shareCount(n)) return { bad: i + 1 };
-      out.push({ p, n });
+      const r = buyLine(lines[i]);
+      if (!r) return { bad: i + 1 };
+      out.push(r);
     }
     return { buys: out };
   }
