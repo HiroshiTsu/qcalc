@@ -4121,8 +4121,8 @@
     const t = (s.slice(0, s.length - G.dec) + '.' + s.slice(s.length - G.dec)).replace(/\.?0+$/, '');
     return (neg && t !== '0' ? '-' : '') + t;
   }
-  // a number of the weights as shown (whole numbers inside: back to the decimals)
-  const grW = (G, x) => (x === Infinity ? '∞' : num(grDecText(G, x)).replace('-', '−'));
+  // a number of the weights as shown (whole numbers inside: back to the decimals); −∞: a vertex that a negative cycle reaches (R3-06)
+  const grW = (G, x) => (x === Infinity ? '∞' : x === -Infinity ? '−∞' : num(grDecText(G, x)).replace('-', '−'));
   // the edges out of each vertex: [{ to, e }] (undirected: both ways, a loop once)
   function grAdj(G) {
     const out = G.V.map(() => []), inn = G.V.map(() => []);
@@ -4338,7 +4338,11 @@
     }
     return { steps, dist, prev };
   }
-  // Bellman–Ford: { dist, prev, neg: a negative cycle reached (its edges) or null, rounds }
+  // Bellman–Ford: { dist, prev, neg: a negative cycle reached (its edges) or null, rounds, inf: the vertices with no shortest distance
+  // (−∞ in dist), negTo(t): a negative cycle from which t is reached (its edges) or null }
+  // ((2.1.0, R3-06) Until then any negative cycle reached from s meant "no shortest path" for every end, also one that the cycle does
+  // not reach (A → T 5 with B ⇄ C of −1 away from T: 5). A vertex still made shorter in round n is on a negative cycle or reached from
+  // one; the vertices reached from those have no shortest distance (−∞), the others keep the distance of the n − 1 rounds.)
   function grBellman(G, s) {
     if (G.exactErr) throw G.exactErr;
     const n = G.V.length, dist = Array(n).fill(Infinity), prev = Array(n).fill(-1), W = (e) => G.E[e].wi;
@@ -4346,19 +4350,38 @@
     G.E.forEach((x, e) => { arcs.push([x.u, x.v, e]); if (!G.dir && x.u !== x.v) arcs.push([x.v, x.u, e]); });
     dist[s] = 0;
     let rounds = 0, last = -1;
+    const upd = []; // (the vertices made shorter in round n)
     for (let r = 0; r < n; r++) {
       let ch = false; last = -1;
-      for (const [a, b, e] of arcs) if (dist[a] < Infinity && dist[a] + W(e) < dist[b]) { dist[b] = dist[a] + W(e); prev[b] = e; ch = true; last = b; }
+      for (const [a, b, e] of arcs) if (dist[a] < Infinity && dist[a] + W(e) < dist[b]) { dist[b] = dist[a] + W(e); prev[b] = e; ch = true; last = b; if (r === n - 1 && upd.indexOf(b) < 0) upd.push(b); }
       rounds = r + 1;
       if (!ch) break;
     }
-    if (last < 0) return { dist, prev, neg: null, rounds };
-    // a vertex on the negative cycle: n steps back along prev, then round the cycle
-    let v = last;
-    for (let i = 0; i < n; i++) { const x = G.E[prev[v]]; v = G.dir ? x.u : (x.u === v ? x.v : x.u); }
-    const es = []; let a = v;
-    do { const e = prev[a]; es.push(e); const x = G.E[e]; a = G.dir ? x.u : (x.u === a ? x.v : x.u); } while (a !== v && es.length <= n);
-    return { dist, prev, neg: es.reverse(), rounds };
+    const none = new Set();
+    if (last < 0) return { dist, prev, neg: null, rounds, inf: none, negTo: () => null };
+    // the edges of the cycle that the steps back along prev from v0 come to (n steps: on the cycle), or null when they end (no prev)
+    const cycleFrom = (v0) => {
+      let v = v0;
+      for (let i = 0; i < n; i++) { if (prev[v] < 0) return null; const x = G.E[prev[v]]; v = G.dir ? x.u : (x.u === v ? x.v : x.u); }
+      const es = []; let a = v;
+      do { const e = prev[a]; if (e < 0) return null; es.push(e); const x = G.E[e]; a = G.dir ? x.u : (x.u === a ? x.v : x.u); } while (a !== v && es.length <= n);
+      return a === v ? es.reverse() : null;
+    };
+    // the vertices reached from those of round n: no shortest distance; each with the vertex of round n it came from
+    const outs = G.V.map(() => []);
+    for (const [a, b] of arcs) outs[a].push(b);
+    const from = new Map(), q = [];
+    for (const v of upd) { from.set(v, v); q.push(v); }
+    for (let k = 0; k < q.length; k++) for (const b of outs[q[k]]) if (!from.has(b)) { from.set(b, from.get(q[k])); q.push(b); }
+    for (const v of from.keys()) { dist[v] = -Infinity; none.add(v); }
+    // a negative cycle that reaches t: from a vertex of round n that reaches t (the first one found, then the others)
+    const negTo = (t) => {
+      if (!from.has(t)) return null;
+      const reach = (u) => { const seen = new Set([u]), qq = [u]; for (let k = 0; k < qq.length; k++) for (const b of outs[qq[k]]) if (!seen.has(b)) { seen.add(b); qq.push(b); } return seen.has(t); };
+      for (const u of [from.get(t)].concat(upd)) if (reach(u)) { const c = cycleFrom(u); if (c) return c; }
+      return null;
+    };
+    return { dist, prev, neg: cycleFrom(last) || negTo(Array.from(none)[0]), rounds, inf: none, negTo };
   }
   // the path to t along prev: the edges from s
   function grPath(G, prev, s, t) {
@@ -4770,14 +4793,18 @@
     if (neg) {
       const bf = grBellman(G, s);
       box.append(el('div', { class: 'it-msg geo-msg', text: T('A weight is negative: Dijkstra’s method does not work (a vertex fixed early could get shorter later). Bellman–Ford instead:', '負の重みがあるので、ダイクストラ法は使えません（先に確定した頂点が、あとで短くなることがあるため）。代わりにベルマン・フォード法：') }));
-      if (bf.neg) {
+      const showCycle = (es) => A.tapButton({ class: 'chip it-gsh', type: 'button', text: T('Show', '見る') }, () => H.show({ red: { V: new Set(), E: new Set(es) } }, T('The negative cycle in red', '負の閉路を赤で')));
+      // ((2.1.0, R3-06) no shortest path only when a negative cycle reaches t; the cycle shown is one of those)
+      if (bf.inf.has(t)) {
         box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: T('A cycle of negative total weight is reached: no shortest path (going round makes it shorter without end)', '合計の重みが負の閉路に行けるので、最短経路はありません（回るたびに短くなる）') })),
-          A.tapButton({ class: 'chip it-gsh', type: 'button', text: T('Show', '見る') }, () => H.show({ red: { V: new Set(), E: new Set(bf.neg) } }, T('The negative cycle in red', '負の閉路を赤で'))));
+          showCycle(bf.negTo(t) || bf.neg));
         return box;
       }
       const pth = grPath(G, bf.prev, s, t);
       box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('Distance {0}: {1}', '距離 {0}：{1}', grW(G, bf.dist[t]), grVs(G, s, pth).map(H.vName).join(' → ')) : TF('{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
         table([T('Vertex', '頂点'), T('Distance', '距離')], G.V.map((x, v) => [x, grW(G, bf.dist[v])])), el('div', { class: 'it-note', text: TF('Every edge relaxed in rounds until nothing changes ({0} rounds).', 'すべての辺を、変わらなくなるまで繰り返し緩和しました（{0} 回）。', bf.rounds) }),
+        bf.neg ? el('div', { class: 'it-note', text: TF('A cycle of negative total weight is reached from {0}, but {1} is not reached from it: the shortest path to {1} is found. −∞: the vertices that the cycle reaches (no shortest path to them).', '{0} から合計の重みが負の閉路に行けますが、その閉路から {1} には行けないので、{1} までの最短経路は決まります。−∞ は、その閉路から行ける頂点です（最短経路がありません）。', G.V[s], G.V[t]) }) : null,
+        bf.neg ? showCycle(bf.neg) : null,
         pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('Shortest path', '最短経路'))) : null);
       return box;
     }

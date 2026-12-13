@@ -2778,6 +2778,8 @@
     "A weight is negative: Dijkstra’s method does not work (a vertex fixed early could get shorter later). Bellman–Ford instead:": "Ein Gewicht ist negativ: Das Dijkstra-Verfahren funktioniert nicht (ein früh festgelegter Knoten könnte später kürzer werden). Stattdessen Bellman-Ford:",
     "A cycle of negative total weight is reached: no shortest path (going round makes it shorter without end)": "Ein Kreis mit negativem Gesamtgewicht wird erreicht: kein kürzester Weg (jede Runde macht ihn kürzer)",
     "The negative cycle in red": "Der negative Kreis in Rot",
+    // (2.1.0, R3-06) a negative cycle that does not reach the end
+    "A cycle of negative total weight is reached from {0}, but {1} is not reached from it: the shortest path to {1} is found. −∞: the vertices that the cycle reaches (no shortest path to them).": "Von {0} aus wird ein Kreis mit negativem Gesamtgewicht erreicht, aber {1} ist von ihm aus nicht erreichbar: Der kürzeste Weg nach {1} existiert. −∞: die Knoten, die der Kreis erreicht (zu ihnen gibt es keinen kürzesten Weg).",
     "Distance {0}: {1}": "Entfernung {0}: {1}",
     "Every edge relaxed in rounds until nothing changes ({0} rounds).": "Jede Kante in Runden relaxiert, bis sich nichts mehr ändert ({0} Runden).",
     "Step {0}: {1} fixed at {2}.": "Schritt {0}: {1} mit {2} festgelegt.",

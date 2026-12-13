@@ -2778,6 +2778,8 @@
     "A weight is negative: Dijkstra’s method does not work (a vertex fixed early could get shorter later). Bellman–Ford instead:": "음의 가중치가 있어 다익스트라 알고리즘은 쓸 수 없습니다(먼저 확정한 꼭짓점이 나중에 짧아질 수 있음). 대신 벨먼-포드:",
     "A cycle of negative total weight is reached: no shortest path (going round makes it shorter without end)": "합계 가중치가 음수인 사이클에 갈 수 있어 최단 경로가 없습니다(돌 때마다 짧아짐)",
     "The negative cycle in red": "음의 사이클을 빨간색으로",
+    // (2.1.0, R3-06) a negative cycle that does not reach the end
+    "A cycle of negative total weight is reached from {0}, but {1} is not reached from it: the shortest path to {1} is found. −∞: the vertices that the cycle reaches (no shortest path to them).": "{0}에서 합계 가중치가 음수인 사이클에 갈 수 있지만, 그 사이클에서 {1}(으)로는 갈 수 없으므로 {1}까지의 최단 경로는 정해집니다. −∞: 그 사이클에서 갈 수 있는 정점(최단 경로가 없음).",
     "Distance {0}: {1}": "거리 {0}: {1}",
     "Every edge relaxed in rounds until nothing changes ({0} rounds).": "변화가 없을 때까지 모든 변을 반복해서 완화했습니다({0}회).",
     "Step {0}: {1} fixed at {2}.": "{0}단계: {1}을(를) {2}(으)로 확정.",
