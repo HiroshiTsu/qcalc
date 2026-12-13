@@ -1,0 +1,28 @@
+# (2.1.0, feature/cas-rules) R-9 rest: the weighted J_p, the second derivatives (ln²) and the mixed one (ln sin · ln cos) of the beta rule
+# f,x,a,b — answers expected where the conditions hold; counterexamples (#!) must give no answer (qcalc_norule) or Giac's own correct one
+ln(sin(x))^2,x,0,pi/2
+ln(cos(x))^2,x,0,pi/2
+ln(sin(x))*ln(cos(x)),x,0,pi/2
+sin(x)^2*ln(sin(x))^2,x,0,pi/2
+sin(x)*ln(sin(x))^2,x,0,pi/2
+cos(x)^3*ln(cos(x))^2,x,0,pi/2
+sin(x)^2*cos(x)^2*ln(sin(x))*ln(cos(x)),x,0,pi/2
+3*ln(sin(x))^2,x,0,pi/2
+sqrt(sin(x))*ln(sin(x))^2,x,0,pi/2
+ln(sin(2*x))^2,x,0,pi/4
+ln(sin(x))^2+ln(cos(x)),x,0,pi/2
+x^(sqrt(2)-1)*ln(1+x),x,0,1
+x^(sqrt(3))*ln(1-x),x,0,1
+x^(sqrt(2)-1)*ln(1+x/2),x,0,2
+5*x^(pi/4-1)*ln(1+x),x,0,1
+x^(-sqrt(2))*ln(1+x),x,0,1
+#! ln(sin(x))^3,x,0,pi/2
+#! ln(sin(x))^2/sin(x),x,0,pi/2
+#! ln(sin(x))^2,x,0,pi/4
+#! ln(sin(x))^2,x,0,pi
+#! ln(sin(k*x))^2,x,0,pi/(2*k)
+#! x^(sqrt(2)-1)*ln(1+x/2),x,0,1
+#! x^(sqrt(2)-1)*ln(1+2*x),x,0,1
+#! x^(-sqrt(5))*ln(1+x),x,0,1
+#! x^(sqrt(2)-1)*ln(1+x),x,0,b
+#! ln(sin(x))*ln(cos(x))/cos(x)^2,x,0,pi/2
