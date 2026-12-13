@@ -188,7 +188,17 @@ const decText = (m, d) => { const neg = m < 0n, s = (neg ? -m : m).toString().pa
     await fc.setFiles({ name: 'statistics.csv', mimeType: 'text/csv', buffer: file });
     await sleep(1200);
     // (x, y: the column of x chosen, the first)
-    await H.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /\(column 1\)/.test(x.textContent)); if (b) b.click(); });
+    // ((2.1.0, feature/stats-input-guard, B-10 I-02) the columns chosen and the rows read confirmed in one sheet ("Read n rows"), as
+    // test-statcsv210; before it a sheet for each column, the file read at once: "(column 1)")
+    await H.page.evaluate(() => {
+      const sels = Array.from(document.querySelectorAll('#sheet.open .stat-read-col select')), go = document.querySelector('#sheet.open .stat-read-go');
+      if (go) {
+        sels.forEach((x, i) => { x.value = String(i); x.dispatchEvent(new Event('change', { bubbles: true })); });
+        go.click();
+        return;
+      }
+      const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /\(column 1\)/.test(x.textContent)); if (b) b.click();
+    });
     await sleep(1500);
     const rows = await H.page.evaluate(() => { const s = localStorage.getItem('qalc.stats'); const t = s && s.charCodeAt(0) === 1 ? s.slice(s.indexOf('\u0001', 2) + 1) : s; return JSON.parse(t || '{}').rows; });
     return { csv: file.toString('utf8').slice(0, 200), rows: (rows || []).map((r) => r.slice(0, state.cols)) };
