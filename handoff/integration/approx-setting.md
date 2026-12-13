@@ -45,8 +45,8 @@
 
 | コミット | 内容 |
 |---|---|
-| （1 つ目） | app.js：'always' → 'approx' |
-| （2 つ目） | tests/ui/test-approxsetting210.js と test-casfirst210 の CF05 |
-| （3 つ目） | この記録 |
+| 296c545 | app.js：'always' → 'approx' |
+| 056057b | tests/ui/test-approxsetting210.js と test-casfirst210 の CF05 |
+| （このコミットの前） | この記録 |
 
 担当解除：この作業の担当を外す（レビュー待ち）。
