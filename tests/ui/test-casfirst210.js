@@ -109,7 +109,7 @@ async function open(browser, o) {
     [z1, z2].every((r) => r.line === null && NOTFOUND.test(r.msg)), [q1, q2, q3, q4, z1, z2]);
   await P.ctx.close();
   // CF05
-  P = await open(browser, { settings: { approx: 'always' } });
+  P = await open(browser, { settings: { approx: 'approx' } }); // ((fix/approx-setting) the setting's value; 'always' was none)
   const al = await P.calc('integrate(x^7*ln(1+x), 0, 1)');
   await P.ctx.close();
   P = await open(browser);
