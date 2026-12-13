@@ -4226,6 +4226,11 @@
     stopping = false;
     if (given === undefined) hideFromBand(); // (1.16.2, M1)
     clearTimeout(previewTimer);
+    // ((2.1.0, fix/stale-message) the message of the calculation before (an error) is not left while this one is worked out: = right
+    // after typing (before the preview's own message came) kept it, and with Giac and its check a line may take seconds: after a failed
+    // integral, ∫₀¹ 2/x² dx showed "Could not calculate: the integral could not be found" until its +∞ came (cas-verify.md, LOW). This
+    // calculation's own message comes with its answer
+    msgEl.textContent = ''; msgEl.className = 'msg';
     // ((1.17.1, the owner's request of 11-29 14:43, ④) with the line kept after =, the preview stays where it is and becomes the big
     // answer: "Calculating…" only when it takes longer)
     if (S.keep_eq !== false && given === undefined && !histEdit) setTimeout(() => { if (committing && !stopping && !/^\s*計算中|^\s*Calculating/.test(previewEl.textContent)) previewEl.textContent = tr('Calculating…', '計算中…'); }, 400);
