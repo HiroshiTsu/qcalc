@@ -4,7 +4,8 @@
 //   SC01 東京,10 / 大阪,20 / 京都,30, 1 column, the second: 10, 20, 30
 //   SC02 場所,金額 above it: the same 3 (the heading left out)
 //   SC03 2 columns of 地名,x,y (東京,1,10 / 大阪,2,20 / 京都,3,30), x the second, y the third: (1, 10), (2, 20), (3, 30), the pairs kept
-//   SC04 a row with a cell empty or not a number: left out, said with its place in the file ("row 3")
+//   SC04 a row with a cell empty or not a number: left out, said with its place in the file ("row 3"; (2.1.0, feature/stats-input-guard)
+//        in the sheet before reading)
 //   SC--  no page errors
 // Usage: node tests/ui/test-statcsv210.js http://127.0.0.1:8787/
 const { chromium } = require('playwright');
@@ -43,15 +44,20 @@ async function read(browser, csv, cols, choose) {
   })]);
   await fc.setFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
   await sleep(1000);
-  for (const c of choose) {
-    await page.evaluate((c) => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => new RegExp('\\(column ' + c + '\\)').test(x.textContent)); if (b) b.click(); }, c);
-    await sleep(700);
-  }
-  await sleep(800);
+  // ((2.1.0, feature/stats-input-guard, B-10 I-02) the columns are chosen, and the rows read confirmed, in one sheet before the table changes
+  // (until then a sheet for each column, and the file read at once): the columns set in its boxes when it has them, then "Read n rows")
+  await page.evaluate((choose) => {
+    const sels = Array.from(document.querySelectorAll('#sheet.open .stat-read-col select'));
+    sels.forEach((x, i) => { x.value = String(choose[i] - 1); x.dispatchEvent(new Event('change', { bubbles: true })); });
+  }, choose);
+  await sleep(300);
+  const sheet = await page.evaluate(() => { const x = document.querySelector('#sheet.open'); return x ? x.textContent : ''; });
+  await page.evaluate(() => { const b = document.querySelector('#sheet.open .stat-read-go'); if (b) b.click(); });
+  await sleep(1000);
   const toast = await page.evaluate(() => (document.getElementById('toast') || {}).textContent || '');
   const rows = await page.evaluate(() => { const t = localStorage.getItem('qalc.stats') || '{}', o = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return o.rows; });
   await ctx.close();
-  return { rows, toast };
+  return { rows, toast, sheet };
 }
 
 (async () => {
@@ -63,7 +69,8 @@ async function read(browser, csv, cols, choose) {
   const c = await read(browser, '東京,1,10\n大阪,2,20\n京都,3,30\n', 2, [2, 3]);
   check('SC03', 'x and y: ' + JSON.stringify(c.rows), JSON.stringify(c.rows) === '[["1","10"],["2","20"],["3","30"]]', c);
   const d = await read(browser, 'x,y\n1,10\n2,\n3,abc\n4,40\n', 2, [1, 2]);
-  check('SC04', 'rows left out: ' + JSON.stringify(d.rows) + ' · ' + d.toast, JSON.stringify(d.rows) === '[["1","10"],["4","40"]]' && /Left out \(empty or not a number\): row 3, 4/.test(d.toast), d);
+  // ((2.1.0, feature/stats-input-guard, I-02) the rows left out are said in the sheet before reading, no longer in the message after it)
+  check('SC04', 'rows left out: ' + JSON.stringify(d.rows) + ' · ' + d.sheet, JSON.stringify(d.rows) === '[["1","10"],["4","40"]]' && /Left out \(empty or not a number\): row 3, 4/.test(d.sheet), d);
   check('SC--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
