@@ -6,6 +6,8 @@
 //        and #4 × 2 as #4 + … of the history), 5 lines; the last one shown 42 and worked out again (edited in place, the same expression) 42
 //   HC02 the same file read again: nothing new (5 lines still)
 //   HC03 the file read into an empty history: 5 lines, the last #4 × 2 = 42 (as before)
+//   HC04 B-10 A05: a line numbered 1000000 (7): 2 + #1000000 = 9 (it was sent as "2 + #1000000", read 2 + and a comment); a number of
+//        11 digits: "There is no line numbered #12345678901", no line made
 //   HC--  no page errors
 // Usage: node tests/ui/test-histcsvrefs210.js http://127.0.0.1:8787/
 const { chromium } = require('playwright');
@@ -86,6 +88,21 @@ async function open(browser, history) {
   const h3 = await P.hist();
   check('HC03', 'into an empty history: ' + h3.map((l) => l.expr + ' = ' + l.result).join(' | '), h3.length === 5 && h3[4].expr === '#4*2' && h3[4].result === '42', h3);
   await P.ctx.close();
+  // HC04
+  P = await open(browser, [{ n: 1000000, expr: '7', result: '7', base: 10, angle: 'rad', msgs: [], t: t0 }]);
+  const calc = async (e) => {
+    const n0 = (await P.hist()).length;
+    await P.page.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, e); await sleep(300);
+    await P.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
+    for (let i = 0; i < 40 && (await P.hist()).length === n0; i++) await sleep(200);
+    await sleep(400);
+    const h = await P.hist(), m = await P.page.evaluate(() => (document.getElementById('msg') || {}).textContent || '');
+    await P.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === 'AC').click()); await sleep(300);
+    return h.length > n0 ? { line: h[h.length - 1].result } : { line: null, msg: m };
+  };
+  const big = await calc('2+#1000000'), too = await calc('2+#12345678901');
+  await P.ctx.close();
+  check('HC04', '#1000000: ' + (big.line || big.msg) + '; 11 digits: ' + (too.line || too.msg), big.line === '9' && too.line === null && /There is no line numbered #12345678901/.test(too.msg || ''), { big, too });
   check('HC--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
