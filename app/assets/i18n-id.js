@@ -3129,6 +3129,7 @@
     "Normal": "Normal",
     "Normal (41×41)": "Normal (41×41)",
     "Number": "Angka",
+    "Tool": "Alat", // (2.1.0, fix/tool-lines-csv, B-10 A06: the column of the history file with the tool of a line)
     "Number base of results": "Basis bilangan hasil",
     "Number bases and integers": "Basis bilangan dan bilangan bulat",
     "Number of sides": "Banyak sisi",
