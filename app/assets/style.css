@@ -1301,6 +1301,18 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .stat-row2 .stat-v2s { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
 .stat-v2 { display: inline-flex; flex-direction: column; align-items: flex-end; justify-content: center; min-height: 48px; min-width: 48px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--text); font: inherit; font-weight: 600; }
 .stat-v2:active { background: var(--surface-2); }
+/* ((2.1.0, feature/stats-input-guard, B-10 I-01) an example tried in place of your table: what it is, "Back to your table" and "Use this
+   example" (48 px each); (I-02, R4-09) the sheet before a file or a paste goes in: the columns, the first row, the rows read and left out */
+.stat-try { margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.stat-try-t { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.stat-try-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.stat-try-b .btn { flex: 1 1 140px; min-height: 48px; }
+#sheet .stat-read { padding: 0 6px 6px; }
+#sheet .stat-read-col { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 12px; font-size: 15px; }
+#sheet .stat-read-col span { flex: 0 0 auto; min-width: 3.5em; }
+#sheet .stat-read-col select { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 15px; }
+#sheet .stat-read-sum { padding: 6px 12px 4px; font-size: 14px; line-height: 1.5; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+#sheet .stat-read-go:disabled { opacity: 0.5; }
 .stat-v2 small { font-size: 11px; font-weight: 400; color: var(--muted); }
 .stat-v2-sep { color: var(--muted); font-weight: 400; }
 .geo-out.bad .geo-val { color: var(--muted); }
