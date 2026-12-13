@@ -172,13 +172,22 @@
     "qcalc_defint(qrF,qrX,qrA,qrB):={ local qrT,qrJ,qrR,qrSum; qrT:=when(sommet(qrF)=='+',op(qrF),[qrF]); if (type(qrT)!=DOM_LIST) qrT:=[qrT]; qrSum:=0; for (qrJ:=0;qrJ<size(qrT);qrJ++) { qrR:=qr_one(qrT[qrJ],qrX,qrA,qrB); if (qrR==qcalc_norule) return qcalc_norule; qrSum:=qrSum+qrR; } return simplify(qrSum); } "];
   // the definitions, for a request to Giac before the call (a Giac started again has none)
   const rulesDefs = () => RULES.join(';');
-  // the call for a definite integral as the page writes it (integrate(f, a, b[, x])), or null
+  // the call for the definite integrals of an expression as the page writes it (integrate(f, a, b[, x])): each one, as Giac writes it
+  // with its 4 arguments, made qcalc_defint(…), the rest of the expression as it is; or null (none). ((2.1.0, fix/cas-wrong) until then the
+  // first integral only, the rest of the expression lost: integrate(ln(1+x)/x, 0, 1) + sin(y) was π²/12, and + 1 or 2 × had no answer)
   function rulesCall(expr) {
     const g = toGiac(expr);
-    const m = g && /^integrate\((.*)\)$/.exec(g);
-    if (!m) return null;
-    const a = args(m[1] + ')', 0);
-    return a && a.args.length === 4 ? 'qcalc_defint(' + a.args.join(',') + ')' : null;
+    if (!g) return null;
+    const re = /(^|[^A-Za-z0-9_])integrate\(/g;
+    let out = '', i = 0, n = 0, m;
+    while ((m = re.exec(g))) {
+      const at = m.index + m[1].length, a = args(g, at + 'integrate('.length);
+      if (!a) return null;
+      if (a.args.length !== 4) continue; // (an antiderivative: as it is)
+      out += g.slice(i, at) + 'qcalc_defint(' + a.args.join(',') + ')';
+      i = a.end; re.lastIndex = a.end; n++;
+    }
+    return n ? out + g.slice(i) : null;
   }
 
   // Giac's answer as an expression for the engine: { expr, letters } (letters: the free letters, quoted for the engine: 's' is a symbol,
