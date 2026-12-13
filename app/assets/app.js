@@ -25680,12 +25680,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           monthly = r ? P0 * r / -Math.expm1(-n * Math.log1p(r)) : P0 / n;
           total = monthly * n; interest = Math.max(0, total - P0); // ((A08) never below 0 at a rate of 0 or more: −1e−9 of rounding is 0)
           expr = r ? `${exprNum(P0)} × (${rE}) / (1 − (1 + ${rE})^(−${n}))` : `${exprNum(P0)} / ${n}`;
+          // ((2.1.0, fix/money-tables, R5-05) the balance after k payments from the payments left, P × (1 − (1 + r)^−(n − k)) / (1 − (1 + r)^−n)
+          // (expm1 and log1p, as A08; 0 %: P × (n − k) / n), the interest of a month that of the balance before it, the principal the rest of
+          // the payment. Until then the balance went down by each month's principal and its error added up: 1,000,000 at 50 % for 100 years
+          // still had 1,000,000 left after the last payment (34 of 90 such loans did not end at 0)
+          const L1 = Math.log1p(r), den = r ? -Math.expm1(-n * L1) : n, balAt = (k) => (k >= n ? 0 : r ? P0 * -Math.expm1(-(n - k) * L1) / den : P0 * (n - k) / n);
           let bal = P0;
-          for (let k = 1; k <= n; k++) { const i = bal * r, pr = monthly - i; bal -= pr; rowsT.push([String(k), fmtDigits('loan', monthly), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', Math.max(0, bal))]); }
+          for (let k = 1; k <= n; k++) { const i = bal * r, pr = Math.max(0, monthly - i), b = balAt(k); rowsT.push([String(k), fmtDigits('loan', monthly), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', b)]); bal = b; }
         } else {
           const pr = P0 / n;
           let bal = P0; total = 0;
-          for (let k = 1; k <= n; k++) { const i = bal * r, pay = pr + i; if (k === 1) first = pay; if (k === n) last = pay; total += pay; bal -= pr; rowsT.push([String(k), fmtDigits('loan', pay), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', Math.max(0, bal))]); }
+          // ((R5-05) the balance P × (n − k) / n, not P less n − k subtractions)
+          for (let k = 1; k <= n; k++) { const i = bal * r, pay = pr + i, b = k >= n ? 0 : P0 * (n - k) / n; if (k === 1) first = pay; if (k === n) last = pay; total += pay; bal = b; rowsT.push([String(k), fmtDigits('loan', pay), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', b)]); }
           interest = total - P0;
           expr = `${exprNum(P0)} / ${n} + ${exprNum(P0)} × (${rE})`;
         }
