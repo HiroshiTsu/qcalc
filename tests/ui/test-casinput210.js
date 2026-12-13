@@ -7,6 +7,9 @@
 //   CI03 M01: partfrac(., x) (an exception in the translation until then, and every = after it said "still working out"): a message,
 //        and 2 + 3 × 4 = 14 right after it
 //   CI04 M01: an exception when the request is sent (made on purpose): the message, and 2 + 3 × 4 = 14 after it
+//   CI05 A10: laplace(√pi·t, t, s) = √π/s² (√pi was read √p · i: i·√p/s²), as laplace(√(pi)·t, t, s)
+//   CI06 A11: a line worked out in radians, diff(x²·sin(30), x), edited in place with the angle set to degrees now: its exact form is that of
+//        radians (2 × sin(30) × x ≈ −1.976…·x), as its decimal (it was "x ≈ −1.976…·x": the exact form asked again in degrees)
 //   CI--  no page errors (CI04's own exception aside)
 // Usage: node tests/ui/test-casinput210.js http://127.0.0.1:8787/   (a test server with Giac: tests/server/dev_server.py with DEV_GIAC)
 const { chromium } = require('playwright');
@@ -94,10 +97,21 @@ async function open(browser, o) {
   const p1 = await P.calc('partfrac(.,x)'), p2 = await P.calc('2+3*4');
   await P.ctx.close();
   P = await open(browser, { lang: 'de', settings: { numfmt: 'comma' } });
-  const de = await P.calc('integrate(1,5*x; 0; 1)'), de2 = await P.calc('1,5+1');
+  // (German with the decimal comma: the line keeps the expression as the engine reads it, so its answer is read from the newest lines)
+  const deLines = [];
+  for (const e of ['integrate(1,5*x; 0; 1)', '1,5+1']) {
+    await P.page.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, e);
+    await sleep(400);
+    await P.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((b) => b.textContent.trim() === '=').click());
+    await sleep(2500);
+    await P.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((b) => b.textContent.trim() === 'AC').click());
+    await sleep(300);
+  }
+  const hd = await P.page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t).map((l) => String(l.result)); });
+  const de = { line: hd[0] || null }, de2 = { line: hd[1] || null };
   await P.ctx.close();
   check('CI02', 'as before: ' + b.map((r) => r.e + ' = ' + (r.line || r.msg)).join(' | ') + ' | de: ' + (de.line || de.msg) + ', ' + (de2.line || de2.msg),
-    /^12 \/ '?s'?²$/.test(b[0].line || '') && /n/.test(b[1].line || '') && b[2].line === '2' && b[3].line === '1' && /^0,75$|^3\/4 = 0,75$/.test(de.line || '') && de2.line === '2,5', [b, de, de2]);
+    /^12 \/ '?s'?²$/.test(b[0].line || '') && /n/.test(b[1].line || '') && b[2].line === '2' && b[3].line === '1' && /^0[.,]75$|^3\/4 = 0[.,]75$/.test(de.line || '') && /^2[.,]5$/.test(de2.line || ''), [b, de, de2]); // (the line keeps the engine's form; it is shown with the comma)
   check('CI03', 'partfrac(., x): ' + (p1.line || p1.msg) + '; then 2 + 3 × 4 = ' + p2.line, p2.line === '14', [p1, p2]);
   // CI04
   P = await open(browser);
@@ -106,6 +120,25 @@ async function open(browser, o) {
   const c1 = await P.calc('9+9'), c2 = await P.calc('2+3*4');
   await P.ctx.close();
   check('CI04', 'an exception when sent (' + hook + '): ' + (c1.line || c1.msg) + '; then 2 + 3 × 4 = ' + c2.line, !!hook && c2.line === '14', [hook, c1, c2]);
+  // CI05
+  P = await open(browser);
+  const r1 = await P.calc('laplace(√pi*t,t,s)'), r2 = await P.calc('laplace(√(pi)*t,t,s)');
+  check('CI05', '√pi: ' + (r1.line || r1.msg) + ' | √(pi): ' + (r2.line || r2.msg), r1.line === r2.line && /√\(π\)/.test(r1.line || '') && !/'?p'?/.test((r1.line || '').replace(/π/g, '')), [r1, r2]);
+  // CI06
+  const D = 'diff(x^2*sin(30),x)';
+  const d0 = await P.calc(D);
+  await P.page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(600);
+  await P.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === 'AC').click()); await sleep(500);
+  const ex = await P.page.$$('.h-expr'); await ex[ex.length - 1].click(); await sleep(500);
+  await P.page.evaluate((v) => { const e = document.getElementById('expr'); e.value = v; e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, D + ' ');
+  await sleep(300);
+  await P.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
+  await sleep(4000);
+  const h = await P.page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; const a = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return a.map((l) => ({ r: String(l.result), angle: l.angle || null })); });
+  const angleNow = await P.page.evaluate(() => (document.getElementById('chip-angle') || {}).textContent || '');
+  await P.ctx.close();
+  const last = h[h.length - 1] || {};
+  check('CI06', 'radians: ' + d0.line + '; edited in ' + angleNow + ': ' + last.r, /^2 × sin\(30\) × x ≈ −1\.97606324818572/.test(d0.line || '') && /^2 × sin\(30\) × x ≈ −1\.97606324818572/.test(last.r || '') && /DEG|度/.test(angleNow), [d0, h, angleNow]);
   const own = errors.filter((m) => !/test: the request could not be sent/.test(m));
   check('CI--', 'no page errors', own.length === 0, own);
   await browser.close();

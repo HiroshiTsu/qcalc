@@ -3,9 +3,9 @@
 // (the engine's decimal of the same line), not 7. Now Giac's answer takes the place of the engine's (set_ans): one ans per line
 //   AO01 7, ∫₀¹ x⁴(1 − x)⁵ dx (the engine's decimal, Giac's 1/1260 beside it, D-028): ans2 = 7, ans its value (the line's decimal)
 //   AO02 the other paths to Giac: ∫₀^∞ 1/(x⁴ + 1) dx (the engine first, then Giac), laplace(sin(t)) (Giac only), ∫₀^(π/2) ln(sin x) dx (the
-//        rules first): each after 7, ans2 = 7
+//        rules first), ∫√(1 − x²) dx (fix/anti-giac's "anti"): each after 7, ans2 = 7
 //   AO03 3, 5, 7, ∫₀¹ x⁴(1 − x)⁵ dx: ans = 1/1260, ans2 = 7, ans3 = 5, ans4 = 3 (read at once: [ans, ans2, ans3, ans4])
-//   AO04 no line, no ans: 5, 7, then ∫₀¹ 1/(x − 1/3) dx (no answer): ans = 7, ans2 = 5
+//   AO04 no line, no ans: 5, 7, then ∫₀¹ 1/(x − 1/3) dx (no answer): ans = 7, ans2 = 5 (the engine's unstore: ans2 was 7)
 //   AO05 the newest line edited in place (∫₀¹ x⁴(1 − x)⁵ dx to ∫₀¹ x⁴(1 − x)⁶ dx): ans = its answer, ans2 = 7 still
 //   AO--  no page errors
 // Usage: node tests/ui/test-ansonce210.js http://127.0.0.1:8787/   (a test server with Giac: tests/server/dev_server.py with DEV_GIAC)
@@ -91,7 +91,7 @@ async function open(browser, o) {
   check('AO01', '7, ' + I + ' = ' + a.line + ' (Giac ' + a.giac + '): ans, ans2 = ' + A.slice(0, 2).join(', '), /^1\/1260 ≈ 0\.000793650793650794$/.test(a.line || '') && a.giac && /^1\/1260$|^0\.000793650793650794$/.test(A[0]) && A[1] === '7', [a, A]);
   // AO02
   const o = [];
-  for (const e of ['integrate(1/(x^4+1), 0, inf)', 'laplace(sin(t), t, s)', 'integrate(ln(sin(x)),0,pi/2)']) {
+  for (const e of ['integrate(1/(x^4+1), 0, inf)', 'laplace(sin(t), t, s)', 'integrate(ln(sin(x)),0,pi/2)', 'integrate(sqrt(1-x^2))']) {
     P = await open(browser); await P.calc('7'); const r = await P.calc(e); o.push({ e, line: r.line, giac: r.giac, ans: await ansv(P) }); await P.ctx.close();
   }
   check('AO02', 'the other paths: ' + o.map((q) => q.e + ' = ' + q.line + ', ans2 = ' + q.ans[1]).join(' | '), o.every((q) => q.giac && q.ans[1] === '7'), o);
