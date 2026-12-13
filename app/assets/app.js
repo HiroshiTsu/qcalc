@@ -3571,7 +3571,23 @@
       if (m[2] === 'sum' && a.length >= 3 && (/∞|\binf(inity)?\b/.test(a[2]) || /[\p{L}]/u.test(a[2].replace(/\binf(inity)?\b|∞|π|pi|e\b/g, '')))) first = true;
     }
     if (first) return 'first';
+    if (casRuleForm(e)) return 'rule';
     return /(^|[^\p{L}\p{N}_])(integrate|limit|sum|product|solve|dsolve)\s*\(/u.test(e) ? 'fallback' : null;
+  }
+  // ((2.1.0, feature/cas-rules, D-028) a definite integral of a form the rules of cas.js work out (RULES): ln(sin …) or ln(cos …) in it
+  // (beta, scale), or ln(1 ± …)/x of its variable (log1p). It goes to Giac at once with the rules ("rule": the engine tried ln(sin kx) for
+  // its whole time limit, 20 s, and found nothing); when they give no answer, the engine after, as before. Only the form is looked at
+  // here: the rules themselves check their conditions
+  function casRuleForm(e) {
+    for (const m of e.matchAll(/(^|[^\p{L}\p{N}_])integrate\s*\(/gu)) {
+      const a = topArgs(e.slice(m.index + m[0].length));
+      if (!a || (a.length !== 3 && a.length !== 4)) continue;
+      const f = a[0].replace(/\s+/g, ''), v = (a.length === 4 ? a[3] : 'x').trim().replace(/^\\/, '');
+      if (!/^[A-Za-z]$/.test(v)) continue;
+      if (/(^|[^\p{L}\p{N}_])ln\((sin|cos)\(/u.test(f)) return true;
+      if (new RegExp('(^|[^\\p{L}\\p{N}_])ln\\(1[+−-][^()]*' + v + '[^()]*\\)/' + v + '(?![\\p{L}\\p{N}_(^])', 'u').test(f)) return true;
+    }
+    return false;
   }
   // whether the engine left it unworked out: no answer to show (undoneMessage), or the function still there
   function casUnsolved(r, expr) {
@@ -3585,7 +3601,7 @@
   // units), or ''
   function casHint(expr, r) {
     const k = casKind(expr);
-    if (!k || (k === 'fallback' && !casUnsolved(r, expr)) || (k === 'first' && !casUnsolved(r, expr))) return '';
+    if (!k || ((k === 'fallback' || k === 'first' || k === 'rule') && !casUnsolved(r, expr))) return '';
     return tr('Press = to calculate it with Giac (the symbolic calculations)', '＝ で Giac（記号計算）を使って計算します');
   }
   let casLoading = null, casUsed = false;
@@ -3797,7 +3813,7 @@
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
     if (!gr || !gr.ok) return { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
     let back = C.fromGiac(gr.result), rule = null;
-    // ((spike/cas-rules, PoC-11, D-024) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
+    // ((2.1.0, feature/cas-rules, PoC-11, D-024, D-028) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
     // RULES), defined in Giac's session first (one started again has none). An answer of a rule is checked below as any answer only Giac
     // gave, and against Giac's own numerical integral; one that does not agree is not shown
     const call = back.none === 'unsolved' && C.rulesCall ? C.rulesCall(expr) : null;
@@ -3825,7 +3841,9 @@
         if (gOk !== true) return lOk === true ? { keep: true } : { fail: 'differ' };
         chk = 'verified';
       }
-    } else if (!libHas && scalar && kind !== 'only' && /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr)) {
+    } else if (!libHas && scalar && kind !== 'only' && kind !== 'rule' && /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr)) {
+      // ((feature/cas-rules) not for a form of the rules: the engine's numerical integral is what took its whole time limit; a rule's
+      // answer is checked against Giac's numerical integral below)
       // (a definite integral the engine could not work out exactly: its numerical value, when it has one, checks Giac's)
       const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'always', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
       const same = num && num.ok && num.result && !casUnsolved(num, expr) ? await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) : null;
@@ -3837,7 +3855,7 @@
       try { chk = await casCheck(expr, back.expr, String(gr.result), opts); } catch (e) { chk = 'unknown'; }
       if (chk === 'contradicted') return { fail: 'check' };
     }
-    // ((spike/cas-rules) a rule's answer and Giac's numerical integral of the same (about 12 digits): within 10⁻⁸ of their size
+    // ((feature/cas-rules) a rule's answer and Giac's numerical integral of the same (about 12 digits): within 10⁻⁸ of their size
     if (rule && chk === 'unknown') {
       const nq = await Bridge.giac('eval', { expr: 'evalf(' + C.toGiac(expr) + ')', timeout: Math.min(limitMs, 15000) });
       const v = nq && nq.ok ? String(nq.result).trim() : '';
@@ -3874,11 +3892,12 @@
   // Giac's reason it has none
   async function withGiac(ex, opts, limitMs, engine) {
     const k = casKind(ex);
-    const r = k === 'only' ? null : await engine();
+    let r = k === 'only' || k === 'rule' ? null : await engine();
     if (!k || (k === 'fallback' && !casUnsolved(r, ex))) return r;
     const c = await casTry(ex, k, r, opts, limitMs, false);
     if (c && c.r) return c.r;
-    if (c && c.fail && (c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && CAS_FAIL()[c.fail]) return { ok: true, result: '', messages: [{ type: 'error', text: CAS_FAIL()[c.fail] }], srcExpr: ex };
+    if (k === 'rule') r = await engine(); // ((feature/cas-rules) the rules gave no answer: the engine, as before
+    if (c && c.fail && (k === 'rule' ? r && casUnsolved(r, ex) : c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && CAS_FAIL()[c.fail]) return { ok: true, result: '', messages: [{ type: 'error', text: CAS_FAIL()[c.fail] }], srcExpr: ex };
     return r || { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: ex };
   }
   function undoneMessage(result, messages, expr) {
@@ -4277,16 +4296,22 @@
     const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
     // ((2.1.0, feature/cas-giac) a function only Giac has: Giac at once, not the engine first (it would read the name as units)
     const casK = editing ? null : casKind(rx.expr), casOpts = editing ? null : Object.assign(optsFor(rx.expr), takeNextOpts(raw));
+    const engineNow = async () => addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs)), rx.expr), rx.notes);
     let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
-      : casK === 'only' ? null
-      : addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs)), rx.expr), rx.notes);
+      : casK === 'only' || casK === 'rule' ? null
+      : await engineNow();
     // ((2.1.0, feature/cas-giac) Giac: at once ("only"), first ("first"), or when the engine left it unworked out ("fallback"); the
     // engine's answer stands when Giac has none (its message then, or Giac's reason when the engine had none either)
+    // ((2.1.0, feature/cas-rules, D-028) a form of the rules ("rule"): Giac with the rules at once; when they give no answer, the engine
+    // after it as before, and Giac's reason only when the engine has none either
     if (casK && !stopping && (casK !== 'fallback' || casUnsolved(r, rx.expr))) {
       const r0 = r, c = await casTry(rx.expr, casK, r, casOpts, limit * 1000, true);
       if (c && c.r) r = addNotes(c.r, rx.notes);
-      else if (c && c.fail && (c.fail === 'differ' || c.fail === 'check' || casK === 'only' || casUnsolved(r, rx.expr)) && CAS_FAIL()[c.fail]) r = { ok: true, result: '', messages: [{ type: 'error', text: CAS_FAIL()[c.fail] }], srcExpr: rx.expr };
-      else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+      else {
+        if (casK === 'rule' && !stopping) r = await engineNow();
+        if (c && c.fail && (casK === 'rule' ? r && casUnsolved(r, rx.expr) : c.fail === 'differ' || c.fail === 'check' || casK === 'only' || casUnsolved(r, rx.expr)) && CAS_FAIL()[c.fail]) r = { ok: true, result: '', messages: [{ type: 'error', text: CAS_FAIL()[c.fail] }], srcExpr: rx.expr };
+        else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+      }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
       if (r0 && r !== r0 && !r.cas) ansAgain(r0);
     }
