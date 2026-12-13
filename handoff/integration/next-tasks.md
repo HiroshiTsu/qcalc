@@ -66,6 +66,7 @@
 | B-7 検算 | レビュー済み、integration に統合（12-13 昼、merge-20261213d.md） |
 | Filament（AR と リアルな 3D 表示、D-026、D-027） | QCalc実装 が feature/ で製品用に作る。リアルな 3D 表示は Vulkan、だめなら OpenGL ES |
 | ∫₀¹ k/x² dx が続けて流すと時々「積分できませんでした」 | QCalc実装 が原因を調べる |
+| B-8 解き方（PoC-11 合格、D-028） | QCalc実装 が k/x² と Filament の後に feature/cas-rules で製品にする |
 | 新しいライブラリ（Giac、MathLive、MathJax 4、Filament） | 未着手（A と C の後、D-013） |
 | 全体試験、APK・AAB | 未実施（最後に 1 回） |
 | SH-M26 の実機試験 | 未実施 |
