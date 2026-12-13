@@ -9,14 +9,19 @@
 //   UD06 (J5-02) English "1 less per 1 piece (about 0.05 %)", German "1 weniger pro 1 Stück (etwa 0,05 %)"
 //   UD--  no page errors
 // Usage: node tests/ui/test-unitdiff210.js http://127.0.0.1:8787/
-const { chromium, counter, open } = require('./lib-review210.js');
+const { chromium, counter, open, sleep } = require('./lib-review210.js');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();
   const H = await open(browser, BASE, C, { lang: 'ja', locale: 'ja-JP', numfmt: 'auto' });
   await H.tool('unitprice');
-  const top = async (p1, q1, p2, q2) => { const r = await H.fill({ p1, q1, p2, q2 }); return r.rows[0] ? { name: r.rows[0].name, small: r.rows[0].small } : { msg: r.msg }; };
+  // (amounts with a unit are converted by the engine: its answer waited for, up to 10 s, until the rows are of that unit)
+  const top = async (p1, q1, p2, q2) => {
+    let r = await H.fill({ p1, q1, p2, q2 });
+    for (let i = 0; i < 40 && /[a-zA-Z]/.test(q1) && !(r.rows[1] && /g|mL/.test(r.rows[1].name)); i++) { await sleep(250); r = await H.read(); }
+    return r.rows[0] ? { name: r.rows[0].name, small: r.rows[0].small } : { msg: r.msg };
+  };
   const u1 = await top('2000', '1', '2001', '1'), u2 = await top('2001', '1', '2000', '1');
   check('UD01', '(J5-02) 2,000 and 2,001: A が安い, 1 個あたり 1円安い（約 0.05 %）', u1.name === 'A が安い' && u1.small === '1 個あたり 1円安い（約 0.05 %）', u1);
   check('UD02', '(J5-02) swapped: B が安い and the same line', u2.name === 'B が安い' && u2.small === u1.small, u2);

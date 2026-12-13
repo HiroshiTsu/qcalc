@@ -25645,9 +25645,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (the price per unit: a digit more than the smallest unit of the money, two more below 1)
         const upAuto = (x) => ({ m: 'dec', n: MONEY().dec + (Math.abs(x) < 1 ? 2 : 1), zeros: true });
         const better = Math.abs(u1 - u2) <= 1e-12 * Math.max(u1, u2) ? tr('The same', '同じ') : u1 < u2 ? tr('A is cheaper', 'A が安い') : tr('B is cheaper', 'B が安い');
-        const diff = Math.abs(u1 - u2) / Math.max(u1, u2) * 100;
+        // ((2.1.0, feature/unit-diff, B-10 J5-02, D-038) how much cheaper, as the amount per unit and the share of the dearer one: "0 %
+        // cheaper" was shown for 2,000 against 2,001. The amount with the digits of the unit prices, more when they would show 0 (0.004);
+        // the share with 3 significant digits ("about" when rounded), under 0.01 % said so; none when they are the same
+        const d = Math.abs(u1 - u2), diff = d / Math.max(u1, u2) * 100;
+        const dn = Number(d.toFixed(upAuto(d).n)) === 0 && d > 0 ? Math.min(12, Math.ceil(-Math.log10(d)) + 1) : upAuto(d).n;
+        const pn = diff >= 10 ? 1 : 2, pr = Number(diff.toFixed(pn)), dText = fmtNum(d, dn) + unitWord();
+        const perU = JA && /[a-zA-Z]$/.test(unit) ? unit + ' ' : unit; // (「100 g あたり」, 「1 個あたり」)
+        const less = better === tr('The same', '同じ') ? '' : diff < 0.01 ? trf('{0} less per {1} (under 0.01 %)', '{1}あたり {0}安い（0.01 % 未満）', dText, perU)
+          : Math.abs(pr - diff) > 1e-9 * diff ? trf('{0} less per {1} (about {2} %)', '{1}あたり {0}安い（約 {2} %）', dText, perU, fmtNum(diff, pn))
+            : trf('{0} less per {1} ({2} %)', '{1}あたり {0}安い（{2} %）', dText, perU, fmtNum(diff, pn));
         return { rows: [
-          { name: better, small: diff > 1e-9 ? trf('by {0} % per unit', '単価で {0} % 安い', fmtNum(diff, 1)) : '', value: '', expr: '' },
+          { name: better, small: less, value: '', expr: '' },
           { name: tr('A per ', 'A の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u1, upAuto(u1)), expr: `${exprNum(p1)} / ${exprNum(a1.n)} × ${per}` },
           { name: tr('B per ', 'B の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u2, upAuto(u2)), expr: `${exprNum(p2)} / ${exprNum(a2.n)} × ${per}` }] };
       }

@@ -3953,6 +3953,10 @@
     "Amount B: write it as 500 g, 1 L or 6 (pieces)": "Quantità B: scrivila come 500 g, 1 L o 6 (pezzi)",
     "A and B must be amounts of the same kind (both a weight, both a volume or both pieces)": "A e B devono essere quantità dello stesso tipo (entrambe un peso, entrambe un volume o entrambe pezzi)",
     "1 piece": "1 pezzo",
+    // (2.1.0, feature/unit-diff, J5-02) how much cheaper
+    "{0} less per {1} (about {2} %)": "{0} in meno per {1} (circa {2} %)",
+    "{0} less per {1} ({2} %)": "{0} in meno per {1} ({2} %)",
+    "{0} less per {1} (under 0.01 %)": "{0} in meno per {1} (meno dello 0,01 %)",
     "The same": "Uguale",
     "A is cheaper": "A costa meno",
     "B is cheaper": "B costa meno",

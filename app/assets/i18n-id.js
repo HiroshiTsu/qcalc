@@ -3948,6 +3948,10 @@
     "Amount B: write it as 500 g, 1 L or 6 (pieces)": "Jumlah B: tulis seperti 500 g, 1 L, atau 6 (buah)",
     "A and B must be amounts of the same kind (both a weight, both a volume or both pieces)": "A dan B harus jumlah yang sejenis (keduanya berat, keduanya volume, atau keduanya buah)",
     "1 piece": "1 buah",
+    // (2.1.0, feature/unit-diff, J5-02) how much cheaper
+    "{0} less per {1} (about {2} %)": "{0} lebih murah per {1} (sekitar {2} %)",
+    "{0} less per {1} ({2} %)": "{0} lebih murah per {1} ({2} %)",
+    "{0} less per {1} (under 0.01 %)": "{0} lebih murah per {1} (di bawah 0,01 %)",
     "The same": "Sama",
     "A is cheaper": "A lebih murah",
     "B is cheaper": "B lebih murah",

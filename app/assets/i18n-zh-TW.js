@@ -3961,6 +3961,10 @@
     "Amount B: write it as 500 g, 1 L or 6 (pieces)": "B 的量請寫成 500 g、1 L 或 6（個）",
     "A and B must be amounts of the same kind (both a weight, both a volume or both pieces)": "A 與 B 必須是同類的量（都是重量、都是體積或都是個數）",
     "1 piece": "1 個",
+    // (2.1.0, feature/unit-diff, J5-02) how much cheaper
+    "{0} less per {1} (about {2} %)": "每 {1} 便宜 {0}（約 {2} %）",
+    "{0} less per {1} ({2} %)": "每 {1} 便宜 {0}（{2} %）",
+    "{0} less per {1} (under 0.01 %)": "每 {1} 便宜 {0}（不到 0.01 %）",
     "The same": "相同",
     "A is cheaper": "A 較便宜",
     "B is cheaper": "B 較便宜",

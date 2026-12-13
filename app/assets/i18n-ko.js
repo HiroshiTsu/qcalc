@@ -3960,6 +3960,10 @@
     "Amount B: write it as 500 g, 1 L or 6 (pieces)": "B의 양은 500 g, 1 L, 6(개)처럼 쓰세요",
     "A and B must be amounts of the same kind (both a weight, both a volume or both pieces)": "A와 B는 같은 종류의 양으로 입력하세요(둘 다 무게, 둘 다 부피, 둘 다 개수)",
     "1 piece": "1개",
+    // (2.1.0, feature/unit-diff, J5-02) how much cheaper
+    "{0} less per {1} (about {2} %)": "{1}당 {0} 쌈(약 {2}%)",
+    "{0} less per {1} ({2} %)": "{1}당 {0} 쌈({2}%)",
+    "{0} less per {1} (under 0.01 %)": "{1}당 {0} 쌈(0.01% 미만)",
     "The same": "같음",
     "A is cheaper": "A가 쌈",
     "B is cheaper": "B가 쌈",
