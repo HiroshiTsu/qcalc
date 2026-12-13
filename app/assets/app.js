@@ -1000,6 +1000,7 @@
     if (/\d\s*\/\s*\d{5,}/.test(forms[0]) && !/\//.test(last)) {
       r.result = last;
       if (lastSep === ' ≈ ') r.approx = true;
+      r.plainer = true; // ((2.1.0, feature/cas-rules) the exact form was there, only not shown: casApproxOnly
     } else if (forms.length > 2) r.result = forms[0] + lastSep + last;
     return r;
   }
@@ -3597,6 +3598,15 @@
     if (undoneMessage(r.result, r.messages, expr)) return true;
     return /∫\(|(?:^|[^\p{L}\p{N}_])(integrate|limit|solve|dsolve)\(|Σ\(|∏\(/u.test(String(r.result).split(/ [=≈] /).pop());
   }
+  // ((2.1.0, feature/cas-rules, D-028) the engine's answer of a definite integral or a sum only a decimal: the engine found no exact form
+  // (not one it found and the page does not show first, a fraction of 5 digits or more: plainerForms), the setting "Automatic", no
+  // decimals typed (0.5 asks for decimals)
+  function casApproxOnly(r, expr) {
+    if (!r || !r.ok || r.timeout || !r.result || r.cas || !r.approx || r.plainer || S.approx !== 'auto') return false;
+    const e = String(expr || '');
+    if (!/(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/u.test(e) || /\d\.\d/.test(e)) return false;
+    return /^[−+-]?\d[\d.]*(?:E[−+-]?\d+)?$/.test(String(r.result).trim().replace(/^≈\s*/, ''));
+  }
   // what the preview says of an expression that = gives to Giac (the engine's answer is not shown: it has none, or it read the name as
   // units), or ''
   function casHint(expr, r) {
@@ -3827,8 +3837,26 @@
     const libHas = !!(rLib && rLib.ok && rLib.result && !casUnsolved(rLib, expr));
     const scalar = !/[\[\]]/.test(back.expr) && !back.letters.some((v) => !/^[ei]$/.test(v));
     let chk = 'unknown'; // ((2.1.0, B-7) its check: verified, unknown (contradicted: not shown)
+    // ((2.1.0, feature/cas-rules, D-028) "exact": only Giac's exact form beside the engine's decimal, when they agree; a form with i (the
+    // engine's value real: −i·√π·erf(i)/2 for ∫₀¹ e^(x²) dx) or letters is not one; else the engine's answer stays as it is
+    if (kind === 'exact') {
+      if (!libHas || !scalar || /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])/u.test(back.expr)) return { keep: true };
+      if (await casSame(back.expr, rLib.result.split(/ [=≈] /).pop(), opts) !== true) return { keep: true };
+      // (shown only as "exact ≈ decimal", and not an exact form of numbers of 13 digits or more (a fraction of 40 digits: the decimal
+      // stays the answer, as plainerForms does for the engine's own): looked at before anything is kept as ans
+      const look = await Bridge.send('calc', { expr: back.expr, opts, timeout: Math.min(limitMs, 5000), store: false, preview: true });
+      let lt = look && look.ok && !look.timeout ? String(look.result || '') : '';
+      // (the engine showing it only as a decimal with the settings of now: its exact form as below, "533/6720 ≈ 0.0793…")
+      if (lt && !/ [=≈] /.test(lt) && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
+        const ex = await Bridge.send('calc', { expr: back.expr, opts: Object.assign({}, opts, { approx: 'exact' }), timeout: Math.min(limitMs, 5000), store: false, preview: true });
+        const exact = ex && ex.ok && ex.result && !ex.approx && !ex.timeout ? ex.result.split(' = ')[0] : '';
+        if (exact && exact !== lt) lt = exact + ' ≈ ' + lt;
+      }
+      if (!/ [=≈] /.test(lt) || /\d{13,}/.test(lt.split(/ [=≈] /)[0])) return { keep: true };
+      chk = 'verified';
+    }
     // (D-018: both answered and differ: a numerical value of the expression decides; one it does not confirm is not shown)
-    if (libHas && scalar) {
+    if (libHas && scalar && kind !== 'exact') {
       const same = await casSame(back.expr, rLib.result.split(/ [=≈] /).pop(), opts);
       if (same === true) chk = 'verified';
       // (the engine's own exact answer, confirmed by Giac's: it stays, shown as the engine wrote it ("1/2 = 0.5", "√π ≈ 1.77…"), no line of
@@ -3893,7 +3921,13 @@
   async function withGiac(ex, opts, limitMs, engine) {
     const k = casKind(ex);
     let r = k === 'only' || k === 'rule' ? null : await engine();
-    if (!k || (k === 'fallback' && !casUnsolved(r, ex))) return r;
+    if (!k) return r;
+    // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal: Giac's exact answer beside it, as =
+    if (k === 'fallback' && !casUnsolved(r, ex)) {
+      if (!casApproxOnly(r, ex)) return r;
+      const c = await casTry(ex, 'exact', r, opts, Math.min(limitMs, 8000), false);
+      return c && c.r ? c.r : r;
+    }
     const c = await casTry(ex, k, r, opts, limitMs, false);
     if (c && c.r) return c.r;
     if (k === 'rule') r = await engine(); // ((feature/cas-rules) the rules gave no answer: the engine, as before
@@ -4314,6 +4348,11 @@
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
       if (r0 && r !== r0 && !r.cas) ansAgain(r0);
+    } else if (casK === 'fallback' && !stopping && casApproxOnly(r, rx.expr)) {
+      // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal (N13: ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.0793…): Giac's exact answer when
+      // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
+      const c = await casTry(rx.expr, 'exact', r, casOpts, Math.min(limit * 1000, 8000), true);
+      if (c && c.r) r = addNotes(c.r, rx.notes);
     }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
