@@ -3620,6 +3620,20 @@
     if (!/(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/u.test(e) || /\d\.\d/.test(e)) return false;
     return /^[−+-]?\d[\d.]*(?:E[−+-]?\d+)?$/.test(String(r.result).trim().replace(/^≈\s*/, ''));
   }
+  // ((2.1.0, fix/anti-giac, the owner's decision of 12-13 15:31; B-9: I07) an antiderivative the engine gave with i or with decimals in it
+  // (∫√(1 − x²) dx = 0.5 × √(1 − x²) × x − 0.5i × ln(ix + √(1 − x²)) + C: arcsin as a complex logarithm), the integrand typed without
+  // i and decimals, "Automatic": Giac's antiderivative instead, when it has neither and its derivative is the integrand (casCheck,
+  // verified); else the engine's answer stays
+  function casAntiOdd(r, expr) {
+    if (!r || !r.ok || r.timeout || !r.result || r.cas || S.approx !== 'auto') return false;
+    const e = String(expr || '').trim();
+    if (!/^integrate\(.*\)$/su.test(e)) return false; // (the integral alone, not a part of an expression)
+    const a = topArgs(e.slice('integrate('.length));
+    if (!a || a.length > 2 || a.join(',').length !== e.length - 'integrate()'.length) return false; // (one call: not integrate(f) + integrate(g))
+    if (/\d\.\d/.test(e) || /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])/u.test(a[0])) return false;
+    const t = String(r.result).split(/ [=≈] /)[0];
+    return /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])|\d\.\d/u.test(t);
+  }
   // what the preview says of an expression that = gives to Giac (the engine's answer is not shown: it has none, or it read the name as
   // units), or ''
   function casHint(expr, r) {
@@ -3926,6 +3940,13 @@
       if (!/ [=≈] /.test(lt) || /\d{13,}/.test(lt.split(/ [=≈] /)[0])) return { keep: true };
       chk = 'verified';
     }
+    // ((2.1.0, fix/anti-giac) "anti": Giac's antiderivative instead of the engine's with i or decimals in it, only when Giac's has neither
+    // and its derivative is the integrand (B-7's check: verified); else the engine's answer stays
+    if (kind === 'anti') {
+      if (!libHas || scalar || /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])|\d\.\d/u.test(back.expr)) return { keep: true };
+      try { chk = await casCheck(expr, back.expr, String(gr.result), opts); } catch (e) { chk = 'unknown'; }
+      if (chk !== 'verified') return { keep: true };
+    }
     // (D-018: both answered and differ: a numerical value of the expression decides; one it does not confirm is not shown)
     if (libHas && scalar && kind !== 'exact') {
       const same = await casSame(back.expr, rLib.result.split(/ [=≈] /).pop(), opts);
@@ -4002,8 +4023,9 @@
     if (!k) return r;
     // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal: Giac's exact answer beside it, as =
     if (k === 'fallback' && !casUnsolved(r, ex)) {
-      if (!casApproxOnly(r, ex)) return r;
-      const c = await casTry(ex, 'exact', r, opts, Math.min(limitMs, 8000), false);
+      const anti = casAntiOdd(r, ex);
+      if (!anti && !casApproxOnly(r, ex)) return r;
+      const c = await casTry(ex, anti ? 'anti' : 'exact', r, opts, Math.min(limitMs, 8000), false);
       return c && c.r ? c.r : r;
     }
     const c = await casTry(ex, k, r, opts, limitMs, false);
@@ -4465,10 +4487,12 @@
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
       if (r0 && r !== r0 && !r.cas) ansAgain(r0);
-    } else if (casK === 'fallback' && !stopping && casApproxOnly(r, rx.expr)) {
+    } else if (casK === 'fallback' && !stopping && (casApproxOnly(r, rx.expr) || casAntiOdd(r, rx.expr))) {
       // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal (N13: ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.0793…): Giac's exact answer when
       // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
-      const c = await casTry(rx.expr, 'exact', r, casOpts, Math.min(limit * 1000, 8000), 'replace'); // ((fix/cas-wrong, H08) the engine kept its decimal
+      // ((fix/anti-giac) an antiderivative with i or decimals: Giac's, when its check passes (casAntiOdd); ((fix/cas-wrong, H08) the
+      // engine kept its own answer as ans already: Giac's takes its place, 'replace')
+      const c = await casTry(rx.expr, casAntiOdd(r, rx.expr) ? 'anti' : 'exact', r, casOpts, Math.min(limit * 1000, 8000), 'replace');
       if (c && c.r) r = addNotes(c.r, rx.notes);
     }
     if (editing) {
