@@ -2231,6 +2231,8 @@
     "The price sold at must be a number": "Harga jual harus angka",
     "The shares must be a whole number above 0": "Jumlah lembar harus bilangan bulat di atas 0",
     "A fee is an amount (500) or a % (0.1%)": "Biaya berupa jumlah (500) atau % (0,1%)",
+    // (2.1.0, fix/pnl-fee, R5-08)
+    "A fee in % must be below 100 %": "Biaya dalam % harus di bawah 100 %",
     "The tax rate must be from 0 to 100 %": "Tarif pajak harus 0 sampai 100%",
     "Profit or loss": "Untung atau rugi",
     "before tax, after the fees": "sebelum pajak, setelah biaya",

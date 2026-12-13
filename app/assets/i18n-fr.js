@@ -2239,6 +2239,8 @@
     "The price sold at must be a number": "Le prix de vente doit être un nombre",
     "The shares must be a whole number above 0": "Le nombre d’actions doit être un entier supérieur à 0",
     "A fee is an amount (500) or a % (0.1%)": "Des frais sont un montant (500) ou un % (0,1%)",
+    // (2.1.0, fix/pnl-fee, R5-08)
+    "A fee in % must be below 100 %": "Des frais en % doivent être inférieurs à 100 %",
     "The tax rate must be from 0 to 100 %": "Le taux d’imposition doit être compris entre 0 et 100 %",
     "Profit or loss": "Gain ou perte",
     "before tax, after the fees": "avant impôt, après frais",

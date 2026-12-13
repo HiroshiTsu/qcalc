@@ -2239,6 +2239,8 @@
     "The price sold at must be a number": "매도가는 수로 넣어 주세요",
     "The shares must be a whole number above 0": "주식 수는 1 이상의 정수로 넣어 주세요",
     "A fee is an amount (500) or a % (0.1%)": "수수료는 500 같은 금액이나 0.1% 같은 비율로 넣어 주세요",
+    // (2.1.0, fix/pnl-fee, R5-08)
+    "A fee in % must be below 100 %": "% 수수료는 100 % 미만이어야 합니다",
     "The tax rate must be from 0 to 100 %": "세율은 0~100%로 넣어 주세요",
     "Profit or loss": "손익",
     "before tax, after the fees": "세전, 수수료 차감 후",

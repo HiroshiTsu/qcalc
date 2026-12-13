@@ -2240,6 +2240,8 @@
     "The price sold at must be a number": "賣出價必須是數",
     "The shares must be a whole number above 0": "股數必須是 1 以上的整數",
     "A fee is an amount (500) or a % (0.1%)": "手續費請輸入金額（500）或比例（0.1%）",
+    // (2.1.0, fix/pnl-fee, R5-08)
+    "A fee in % must be below 100 %": "以 % 表示的手續費須小於 100 %",
     "The tax rate must be from 0 to 100 %": "稅率必須在 0〜100% 之間",
     "Profit or loss": "損益",
     "before tax, after the fees": "稅前、扣除手續費後",
