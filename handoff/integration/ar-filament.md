@@ -76,12 +76,12 @@
 | コミット | 内容 |
 |---|---|
 | 0412a5c | AR の画面の 1 コマの仕事を step と measure に分けた（コードの移動だけ。spike/ar-filament 07b4128 と同じ） |
-| （2 つ目） | Filament で描く：Backdrop、FilamentBackdrop、素材、ArMeasureActivity、ビルド（build-common・build-apk・build-aab、build.gradle、proguard） |
-| （3 つ目） | ライセンス：make-licenses.py、licenses.js、third_party/filament-1.81.2-licenses/ |
-| （4 つ目） | 設定の 2 行、ar.js、tech.js、MainActivity.techInfo の filament |
-| （5 つ目） | 10 言語の文 |
-| （6 つ目） | tests/ui/test-arfil210.js |
-| （7 つ目） | この記録と、作業記録の UI 改良の記録 29、ui-review の写真 |
+| f42d23d | Filament で描く：Backdrop、FilamentBackdrop、素材、ArMeasureActivity、ビルド（build-common・build-apk・build-aab、build.gradle、proguard） |
+| 109b167 | ライセンス：make-licenses.py、licenses.js、third_party/filament-1.81.2-licenses/ |
+| 0e41ec3 | 設定の 2 行、ar.js、tech.js、MainActivity.techInfo の filament |
+| 41b72d9 | 10 言語の文 |
+| f1ce959 | tests/ui/test-arfil210.js |
+| ccffc18（と、この表を埋めたコミット） | この記録と、作業記録の UI 改良の記録 29、ui-review の写真 |
 
 ## 次
 
