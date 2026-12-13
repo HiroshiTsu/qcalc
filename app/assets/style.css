@@ -2024,6 +2024,15 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .r-line.math .katex .mord, .r-line.math .katex .mbin, .r-line.math .katex .mrel, .r-line.math .katex .mpunct,
 .r-line.math .katex .mopen, .r-line.math .katex .mclose, .r-line.math .katex .mop, .r-line.math .katex .mathrm { font-family: inherit; }
 .r-line.math .katex .mathnormal { font-family: inherit; font-style: italic; }
+/* ((2.1.0, feature/math-display) a formula KaTeX could not fit, drawn again by MathJax in lines (app.js mjRedraw): drawn first out of sight
+   in the line's width (KaTeX's drawing stays until then), then in its place */
+.r-line.math { position: relative; }
+.r-line .mj-measure { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; }
+/* (the words for a screen reader at the line's start: at its end, the line being the box of what is positioned in it, they made it 2 px wider than
+   it is and a formula that fits was taken as too wide) */
+.r-line > .sr-only { left: 0; top: 0; }
+.r-line.mj { white-space: normal; }
+.r-line.mj mjx-container[display="true"] { margin: 0 !important; }
 .h-res.two, .preview.two { white-space: normal; }
 
 /* (1.15.0) a line of the history edited in place: the band above the field and the line being edited */
@@ -3627,3 +3636,10 @@ body.typing-next #history .h-steps { display: none; }
 .it-g2 { white-space: nowrap; }
 .it-g2-br { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 700; }
 .it-g2-p { color: var(--accent); font-size: 10px; font-weight: 700; }
+/* ((2.1.0, feature/mathlive) the textbook input: MathLive's math-field above the field (app.js mlSetup), where the expression is typed in
+   its textbook form; the field under it shows what is worked out, smaller. MathLive's own buttons (its keyboard, its menu) are not shown */
+#mlfield { display: block; width: 100%; box-sizing: border-box; font-size: calc(26px * var(--fs, 1)); min-height: 1.5em; padding: 2px 4px; border: 0; background: transparent; color: var(--text); outline: none;
+  --caret-color: var(--accent); --primary: var(--accent); --placeholder-color: var(--muted); --smart-fence-color: var(--muted);
+  --selection-background-color: color-mix(in srgb, var(--accent) 22%, transparent); --contains-highlight-background-color: color-mix(in srgb, var(--accent) 8%, transparent); }
+#mlfield::part(virtual-keyboard-toggle), #mlfield::part(menu-toggle) { display: none; }
+.entry.textbook textarea#expr { font-size: calc(15px * var(--fs, 1)) !important; color: var(--muted); }
