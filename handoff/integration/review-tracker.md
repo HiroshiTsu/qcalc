@@ -6,7 +6,7 @@
 進め方は handoff/agents/claude-dev.md の B-10。IT 道具の R3-05、R3-06、R3-08、R4-11、R4-12、R4-13、I-06 は 2 人目の「QCalc実装2」（claude-dev2.md、D-037）。この表は、直したブランチを上げる時（QCalc実装）と統合する時（指示役）に更新する。
 800 問の誤答数とは別に数える。
 
-進み具合（12-13 22:3x、指示役）：52 件中 44 件が integration に統合済み（merge-20261213i〜m）、改善案 8 つ中 6 つ（I-01、I-02、I-03、I-06、I-07、I-08 の一部）。残り 8 件と改善案 2 つ（I-04、I-05）。第 5 回の 14 件と J5 は下の別の表。
+進み具合（12-13 22:4x、指示役）：52 件中 47 件が integration に統合済み（merge-20261213i〜n）、改善案 8 つ中 6 つ（I-01、I-02、I-03、I-06、I-07、I-08 の一部）。残り 5 件（M02、M03、M04 の残り、M05、R3-13）と改善案 2 つ（I-04、I-05）。第 5 回の 14 件と J5 は下の別の表。
 
 再現の欄：実＝libqalculate と Giac の実エンジン（試験用サーバー、qemu）、模＝模擬の応答（Node の VM で製品の JavaScript）、機＝SH-M26 の実機。
 重要度：H、M、R3、R4 は ChatGPT の判定（R3 の「確認」は ChatGPT が「実エンジン・仕様・案内の追加確認」とした 4 件）。A は指示役の判断（ChatGPT は付けていない）。
@@ -32,8 +32,8 @@
 | A03 | 高 | 数の書き方をコンマにすると道具の「1.5」を 15 と読む（1015 円が 1150 円） | 両方 | 模（道具の計算は JavaScript） | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/tool-numbers（test-toolnum210 前 1/5 → 後 5/5）
 | A04 | 中 | 小数点がコンマの時、max(#1;2) を区切りの誤りとして止める | 両方 | 実・模 | 2b | 統合済み（integration、12-13 22:3x、merge-20261213m） | fix/lang-input 1e1f442（fix/date-tool の上） | 誤答ではなく入力の拒否。エンジンの形では「.」の後の数字だけを #n の直後の小数とする。メッセージは打った小数点。LI01 前 × → 後 ○ |
 | A05 | 低 | 7 桁の履歴番号（#1000000）を展開しない | 両方 | 実・模 | 2 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/hist-csv-refs（HC04 前 2 + #1000000 = 2 → 後 9）
-| A06 | 中 | IT 道具の行が CSV の往復で普通の履歴になる | 両方 | 実・模 | 2 | 済み（上げた、12-13 21:2x） | fix/tool-lines-csv（案 A。test-toolcsv210 前 1/6 → 後 6/6） | 2 進の 1010 が #n で 10 進 1010 になる誤答も。置き換えた後の ans（H04 と同じ）も直した。handoff/integration/tool-lines-csv.md |
-| A07 | 中 | 13 桁の価格で 1 円消える（1000000000001 と 1000000000000 が同じ） | 両方 | 実・模 | 2b | 済み（上げた、12-13 22:0x） | fix/price-exact（test-priceexact210 前 3/6 → 後 6/6） | BigInt の分数で丸める。式は打った数のまま。handoff/integration/price-exact.md |
+| A06 | 中 | IT 道具の行が CSV の往復で普通の履歴になる | 両方 | 実・模 | 2 | 統合済み（integration、12-13 22:2x、merge-20261213m） | fix/tool-lines-csv（案 A。test-toolcsv210 前 1/6 → 後 6/6） | 2 進の 1010 が #n で 10 進 1010 になる誤答も。置き換えた後の ans（H04 と同じ）も直した。handoff/integration/tool-lines-csv.md |
+| A07 | 中 | 13 桁の価格で 1 円消える（1000000000001 と 1000000000000 が同じ） | 両方 | 実・模 | 2b | 統合済み（integration、12-13 22:4x、merge-20261213n） | fix/price-exact（test-priceexact210 前 3/6 → 後 6/6） | BigInt の分数で丸める。式は打った数のまま。handoff/integration/price-exact.md |
 | A08 | 低 | 元利均等で極めて小さい正の利率に負の利息・空欄 | 両方 | 模（JavaScript）・実 | 2b | 統合済み（integration、12-13 21:0x、merge-20261213k） | fix/loan-tiny e24d557 | 数学上の境界。通常の利率では未確認。分母を −expm1(−n·log1p(r)) に。40 件の乱数のローンが正確な返済から 0.5 円以内。LO01〜LO03 前 × → 後 ○ |
 | A09 | 低 | 範囲外の日付が NaN のまま表示 | 両方 | 模（JavaScript）・実 | 2b | 統合済み（integration、12-13 22:3x、merge-20261213m） | fix/date-tool df5ead0 | 年が 100〜9999 の外なら範囲の外のメッセージ（10 言語）。年は 4 桁で表示。DT03・DT03b・DT04 前 × → 後 ○ |
 | A10 | 高 | 根号に続く pi を p と i に分ける（laplace(√pi*t,t,s) → i·√p/s²） | 開発版 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/cas-wrong（CI05 前 × → 後 ○） | 指示役が優先に加えた。H09 と同じ所 |
@@ -47,9 +47,9 @@
 | R3-07 | 確認→高 | 単位換算で式全体に単位が掛からない（2 + 3、m → cm が 300 + 200 m⁻¹、正しくは 500 cm） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/convert-whole（test-convwhole210 前 1/4 → 後 4/4、実エンジン）
 | R3-08 | 中 | 負の重みの辺の CSV を頂点名の誤りとして拒む | 両方 | 実・模（JavaScript） | 2b | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/it-graph 4eab98f | 小数コンマ・;・タブ・引用符・− も（GS05） |
 | R3-09 | 高 | 外部 CSV の先頭の見出しが # の時、表の行と列を誤って除く | 両方 | 実・模 | 2（最初） | 統合済み（integration、12-13 20:2x、merge-20261213j） | fix/notes-csv-table（test-notecsv210 NC01、NC04 前 × → 後 ○）
-| R3-10 | 確認 | 自動認識で x-1 を x = −1 にする | 両方 | 実・模 | 2b | 済み（上げた、12-13 22:1x） | fix/notes-d035（test-notesd035210 ND01・ND02 前 1/2 → 後 2/2） | 仕様は D-035：英字の名前の引き算は式のまま。handoff/integration/notes-d035.md |
+| R3-10 | 確認 | 自動認識で x-1 を x = −1 にする | 両方 | 実・模 | 2b | 統合済み（integration、12-13 22:4x、merge-20261213n） | fix/notes-d035（test-notesd035210 ND01・ND02 前 1/2 → 後 2/2） | 仕様は D-035：英字の名前の引き算は式のまま。handoff/integration/notes-d035.md |
 | R3-11 | 中 | 行の挿入でコメントの中の注文番号まで変わる | 両方 | 実・模 | 2 | 統合済み（integration、12-13 20:2x、merge-20261213j） | fix/notes-csv-table（test-notecsv210 NC06 前 × → 後 ○）
-| R3-12 | 確認 | エラーの行をまたいだ ans、合計、再定義 | 両方 | 実・模 | 2b | 済み（上げた、12-13 22:1x） | fix/notes-d035（ND03〜ND08 前 2/6 → 後 6/6） | 仕様は D-035：エラーに頼る行は答えを出さない（「上の n 行目のエラーを直してください」） |
+| R3-12 | 確認 | エラーの行をまたいだ ans、合計、再定義 | 両方 | 実・模 | 2b | 統合済み（integration、12-13 22:4x、merge-20261213n） | fix/notes-d035（ND03〜ND08 前 2/6 → 後 6/6） | 仕様は D-035：エラーに頼る行は答えを出さない（「上の n 行目のエラーを直してください」） |
 | R3-13 | 確認 | 燃費の換算では式（1/3、2 + 3）を受け付けない | 両方 | 模 | 2b | 未着手 | | 仕様は D-035：燃費でも式を使える |
 | R4-01 | 高 | 統計の 2 つの値（最小値 / 最大値など 5 種）を履歴に残すと「2 / 8」の割り算になり、#n で誤答（(2 / 8)+1 = 1.25） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | feature/stats-two-values（I-03 で。fix/stats-numbers の上。test-stattwo210 前 1/5 → 後 5/5）
 | R4-02 | 高 | 二項分布の分位点が 1 以上ずれる（n=10001、p=q=0.5 で 5001、正しくは 5000。指示役が厳密に検算） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/stats-numbers（test-statnum210 SN01、quantile-check 前 1/4 → 後 4/4）
