@@ -2247,6 +2247,8 @@
     "The price sold at must be a number": "Der Verkaufskurs muss eine Zahl sein",
     "The shares must be a whole number above 0": "Die Aktien müssen eine ganze Zahl über 0 sein",
     "A fee is an amount (500) or a % (0.1%)": "Eine Gebühr ist ein Betrag (500) oder ein % (0,1%)",
+    // (2.1.0, fix/pnl-fee, R5-08)
+    "A fee in % must be below 100 %": "Eine Gebühr in % muss unter 100 % liegen",
     "The tax rate must be from 0 to 100 %": "Der Steuersatz muss zwischen 0 und 100 % liegen",
     "Profit or loss": "Gewinn oder Verlust",
     "before tax, after the fees": "vor Steuern, nach Gebühren",
@@ -3979,6 +3981,10 @@
     "Amount B: write it as 500 g, 1 L or 6 (pieces)": "Menge B: schreibe sie als 500 g, 1 L oder 6 (Stück)",
     "A and B must be amounts of the same kind (both a weight, both a volume or both pieces)": "A und B müssen Mengen derselben Art sein (beide Gewicht, beide Volumen oder beide Stück)",
     "1 piece": "1 Stück",
+    // (2.1.0, feature/unit-diff, J5-02) how much cheaper
+    "{0} less per {1} (about {2} %)": "{0} weniger pro {1} (etwa {2} %)",
+    "{0} less per {1} ({2} %)": "{0} weniger pro {1} ({2} %)",
+    "{0} less per {1} (under 0.01 %)": "{0} weniger pro {1} (unter 0,01 %)",
     "The same": "Gleich",
     "A is cheaper": "A ist günstiger",
     "B is cheaper": "B ist günstiger",
@@ -3997,6 +4003,13 @@
     "Enter the total and the number of people": "Gib die Summe und die Anzahl der Personen ein",
     "The total must be a number": "Die Summe muss eine Zahl sein",
     "The number of people must be a whole number of 1 or more": "Die Anzahl der Personen muss eine ganze Zahl ab 1 sein",
+    // (2.1.0, feature/split-exact, J5-01) the exact shares
+    "Exact, in steps of {0}": "Genau aufgeteilt, in Schritten von {0}",
+    "{0} × 1 person": "{0} × 1 Person",
+    "{0} × {1} people": "{0} × {1} Personen",
+    "adds up to {0}": "zusammen {0}",
+    // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
+    "{0}: a count such as {1}, not a percentage": "{0}: eine Anzahl wie {1}, kein Prozentsatz",
     "Each (rounded up)": "Pro Person (aufgerundet)",
     "Paid too much": "Zu viel gezahlt",
     "Rounded down: each": "Abgerundet: pro Person",
@@ -4220,6 +4233,8 @@
     "Correlation coefficient": "Korrelationskoeffizient",
     "Coefficient of determination": "Bestimmtheitsmaß",
     "Predicted y at x = {0}": "Vorhergesagtes y bei x = {0}",
+    // (2.1.0, feature/stats-range, I-05) a prediction outside the x of the data
+    "outside the observed range (x from {0} to {1})": "außerhalb des beobachteten Bereichs (x von {0} bis {1})",
     "(x = {0}: {1})": "(x = {0}: {1})",
     "Means of x and y": "Mittelwerte von x und y",
     "Mean, median, standard deviation; regression for two columns": "Mittelwert, Median, Standardabweichung; Regression bei zwei Spalten",

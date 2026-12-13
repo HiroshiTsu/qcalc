@@ -52,10 +52,19 @@ async function context(browser, settings, app) {
   await ctx.addInitScript(({ settings, app }) => {
     // (the lines to the engine noted: set_ans after the start)
     window.__sent = [];
+    // ((2.1.0, fix/test-waits) the requests to the engine without their answer yet: the start waited for until there are none (1.5 s was
+    // too short with the engine under qemu, and the first 1 + 1 of AP06 and AP07 waited behind the start's requests)
+    window.__open = new Set();
+    let qb;
+    Object.defineProperty(window, 'QalcBridge', { configurable: true, get: () => qb, set: (b) => {
+      qb = b; const rt = b.receiveText, rv = b.receive;
+      b.receiveText = (t) => { try { const o = JSON.parse(t); if (o && o.id !== undefined) window.__open.delete(o.id); } catch (e) { } return rt(t); };
+      b.receive = (r) => { if (r && r.id !== undefined) window.__open.delete(r.id); return rv(r); };
+    } });
     let dev;
     Object.defineProperty(window, 'QalcDev', { configurable: true, get: () => dev, set: (v) => {
       dev = v; const send = v.send.bind(v);
-      v.send = (line) => { try { const o = JSON.parse(line); window.__sent.push({ cmd: o.cmd, precision: o.precision, expr: typeof o.expr === 'string' ? o.expr.slice(0, 24) + (o.expr.length > 24 ? '…' + o.expr.length : '') : undefined }); } catch (e) { } send(line); };
+      v.send = (line) => { try { const o = JSON.parse(line); if (o && o.id !== undefined) window.__open.add(o.id); window.__sent.push({ cmd: o.cmd, precision: o.precision, expr: typeof o.expr === 'string' ? o.expr.slice(0, 24) + (o.expr.length > 24 ? '…' + o.expr.length : '') : undefined }); } catch (e) { } send(line); };
     } });
     try {
       if (localStorage.getItem('ap201.init')) return;
@@ -77,7 +86,8 @@ async function context(browser, settings, app) {
     await T.page.goto(BASE + (pro ? '?pro=all' : '?pro=play'));
     await T.page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 });
     T.readyMs = Date.now() - t0; // (the page loaded and the engine started: init answered)
-    await sleep(1500);
+    const quiet = () => T.page.waitForFunction(() => window.__open && window.__open.size === 0, null, { timeout: 120000, polling: 100 });
+    await quiet(); await sleep(400); await quiet();
   };
   T.hist = () => T.page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); });
   T.sent = () => T.page.evaluate(() => window.__sent.filter((x) => x.cmd === 'set_ans'));
@@ -173,7 +183,9 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   const t6 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('e^π'); await X.open(true); const st = await X.sent(); return { st, f: await X.timed('1+1') }; });
   const a6 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('e^π'); await X.open(true); const l = await X.calc('ln(ans)'); return { l, sent: await X.sent() }; });
   check('AP06', 'e^π, 200,000 digits, started again: the first 1 + 1 in ' + t6.f.ms + ' ms (set_ans at the start: ' + t6.st.length + '); ln(ans) ' + (digits(a6.l.result).length - 1) + ' digits, the same as before: ' + (digits(a6.l.result) === digits(lnBefore.result)),
-    t6.f.ms >= 0 && t6.f.ms < 1000 && t6.f.result === '2' && t6.st.length === 0 && digits(a6.l.result) === digits(lnBefore.result) && digits(a6.l.result).length > 199990 && a6.sent.some((x) => /^\(e\^π\)/.test(x.expr) && x.precision === 200000),
+    // ((2.1.0, fix/test-waits) ans given by its exact form (e^π) or, when that takes longer than the 15 s of set_ans (the engine under
+    // qemu), by the line's decimal (23.140692632779…): either, at 200,000 digits, as long as ln(ans) is the same as before the restart)
+    t6.f.ms >= 0 && t6.f.ms < 1000 && t6.f.result === '2' && t6.st.length === 0 && digits(a6.l.result) === digits(lnBefore.result) && digits(a6.l.result).length > 199990 && a6.sent.some((x) => (/^\(e\^π\)/.test(x.expr) || /^\(?23\.140692632779/.test(x.expr)) && x.precision === 200000),
     { head: digits(a6.l.result).slice(0, 20), sent: a6.sent });
   // AP07
   const t7 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('ln(2)'); await X.open(true); return X.timed('1+1'); });

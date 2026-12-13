@@ -25787,16 +25787,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         r.rows.forEach((row, i) => {
           // ((1.18.1, found by the search for buttons that do nothing) a row without an expression (the tax, the interest in all…) did
           // nothing when tapped, unlike the others: it offers to copy its value)
-          // ((2.1.0, feature/rounded-values, B-10 I-04) a value shown rounded: its sheet says the value before rounding, and copies either)
-          const full = shownBefore(row.value, seen);
-          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (my !== seq) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, full); else valueSheet(row.name, row.value, full); });
+          // ((2.1.0, feature/rounded-values, B-10 I-04) a value shown rounded: its sheet says the value before rounding, and copies either
+          // (not a row with a text of its own to copy, J5-01: a sentence of amounts, rounded as its purpose)
+          const full = row.copy == null ? shownBefore(row.value, seen) : null;
+          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (my !== seq) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact, { full }); else valueSheet(row.name, row.value, row.copy, { full }); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
           // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
           // Keep it in the history and Copy (the other rows keep it behind a tap, as before)
           if (i === 0 && row.expr) {
             outs.append(el('div', { class: 'tool-acts' },
-              tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す'), 'aria-label': trf('Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (my !== seq) return; keepResult(row.expr, shownToEngine('= ' + row.value)); reviewMoment('tool'); }),
+              tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す'), 'aria-label': trf('Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (my !== seq) return; keepResult(row.expr, shownToEngine('= ' + row.value), undefined, row.exact); reviewMoment('tool'); }),
               tapButton({ class: 'btn', text: tr('Copy', 'コピー'), 'aria-label': trf('Copy “{0}”', '「{0}」をコピー', row.name) }, () => { if (my !== seq) return; copyText(ungroupText(row.value)); reviewMoment('tool'); })));
           }
         });
@@ -25994,16 +25995,42 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const u1 = p1 / a1.n * per, u2 = p2 / a2.n * per;
         // (the price per unit: a digit more than the smallest unit of the money, two more below 1)
         const upAuto = (x) => ({ m: 'dec', n: MONEY().dec + (Math.abs(x) < 1 ? 2 : 1), zeros: true });
+        // ((2.1.0, fix/unit-history, R5-12) the unit price before rounding, for the history: 100/3, not 33.3)
+        const exactOf = (p, q, u) => ({ input: exprIn(p) + '/' + exprIn(q) + (per === 1 ? '' : '×' + per), value: u });
         const better = Math.abs(u1 - u2) <= 1e-12 * Math.max(u1, u2) ? tr('The same', '同じ') : u1 < u2 ? tr('A is cheaper', 'A が安い') : tr('B is cheaper', 'B が安い');
-        const diff = Math.abs(u1 - u2) / Math.max(u1, u2) * 100;
+        // ((2.1.0, feature/unit-diff, B-10 J5-02, D-038) how much cheaper, as the amount per unit and the share of the dearer one: "0 %
+        // cheaper" was shown for 2,000 against 2,001. The amount with the digits of the unit prices, more when they would show 0 (0.004);
+        // the share with 3 significant digits ("about" when rounded), under 0.01 % said so; none when they are the same
+        const d = Math.abs(u1 - u2), diff = d / Math.max(u1, u2) * 100;
+        const dn = Number(d.toFixed(upAuto(d).n)) === 0 && d > 0 ? Math.min(12, Math.ceil(-Math.log10(d)) + 1) : upAuto(d).n;
+        const pn = diff >= 10 ? 1 : 2, pr = Number(diff.toFixed(pn)), dText = fmtNum(d, dn) + unitWord();
+        const perU = JA && /[a-zA-Z]$/.test(unit) ? unit + ' ' : unit; // (「100 g あたり」, 「1 個あたり」)
+        const less = better === tr('The same', '同じ') ? '' : diff < 0.01 ? trf('{0} less per {1} (under 0.01 %)', '{1}あたり {0}安い（0.01 % 未満）', dText, perU)
+          : Math.abs(pr - diff) > 1e-9 * diff ? trf('{0} less per {1} (about {2} %)', '{1}あたり {0}安い（約 {2} %）', dText, perU, fmtNum(diff, pn))
+            : trf('{0} less per {1} ({2} %)', '{1}あたり {0}安い（{2} %）', dText, perU, fmtNum(diff, pn));
         return { rows: [
-          { name: better, small: diff > 1e-9 ? trf('by {0} % per unit', '単価で {0} % 安い', fmtNum(diff, 1)) : '', value: '', expr: '' },
-          { name: tr('A per ', 'A の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u1, upAuto(u1)), expr: `${exprNum(p1)} / ${exprNum(a1.n)} × ${per}` },
-          { name: tr('B per ', 'B の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u2, upAuto(u2)), expr: `${exprNum(p2)} / ${exprNum(a2.n)} × ${per}` }] };
+          { name: better, small: less, value: '', expr: '' },
+          { name: tr('A per ', 'A の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u1, upAuto(u1)), expr: `${exprNum(p1)} / ${exprNum(a1.n)} × ${per}`, exact: exactOf(p1, a1.n, u1) },
+          { name: tr('B per ', 'B の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u2, upAuto(u2)), expr: `${exprNum(p2)} / ${exprNum(a2.n)} × ${per}`, exact: exactOf(p2, a2.n, u2) }] };
       }
     });
   }
   // ---- Shopping: splitting a bill
+  // ((2.1.0, feature/split-exact, B-10 J5-01, D-038) the shares that add up to the total exactly, in the smallest unit of the money
+  // (1 yen, 0.01 dollar), whatever the step chosen for the rounded shares: the total in that unit (a whole number, BigInt) divided by
+  // the people, the remainder paying one unit more (10,000 for 3: 3,334 × 1, 3,333 × 2). None when the total is not a whole number of
+  // that unit (1000.005 dollars). The row copied as one text with the total (the shares as shown, with the groups of digits)
+  function splitExact(t, n) {
+    const D = MONEY().dec, f = Math.pow(10, D), x = t * f, T = Math.round(x);
+    if (!Number.isSafeInteger(T) || Math.abs(x - T) > 1e-6 * Math.max(1, Math.abs(x)) || !Number.isSafeInteger(n)) return [];
+    const U = 10n ** BigInt(D), big = BigInt(T), N = BigInt(n), q = big / N, r = big % N;
+    const amt = (a) => groupedNum(D ? (a / U) + '.' + String(a % U).padStart(D, '0') : String(a)) + unitWord();
+    // (a share does not break inside, "3.333,33 ×" over "2 Personen": its spaces no-break ones; a line breaks between the shares)
+    const part = (a, k) => (k === 1n ? trf('{0} × 1 person', '{0} × 1 人', amt(a)) : trf('{0} × {1} people', '{0} × {1} 人', amt(a), String(k))).replace(/ /g, '\u00a0');
+    const value = (r ? [part(q + 1n, r), part(q, N - r)] : [part(q, N)]).join(JA ? '、' : ', '), small = trf('adds up to {0}', '合計 {0}', amt(big));
+    const step = (D ? decSign('0.' + '0'.repeat(D - 1) + '1') : '1') + (unitWord() ? ' ' + unitWord() : '');
+    return [{ name: trf('Exact, in steps of {0}', 'ぴったり（{0}単位）', step), small, value, expr: '', copy: value.replace(/\u00a0/g, ' ') + (JA ? '（' + small + '）' : ' (' + small + ')') }];
+  }
   function openSplitTool() {
     return simpleTool('split', tr('Split the bill', '割り勘'), {
       chips: [[tr('10000 for 3', '10000 円を 3 人'), { total: '10000', n: '3', unit: MONEY().dec ? moneyStepText() : '100' }], [tr('7777 for 4', '7777 円を 4 人'), { total: '7777', n: '4', unit: MONEY().dec ? moneyStepText() : '10' }]],
@@ -26017,12 +26044,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const t = boxNum(v.total), n = boxNum(v.n), u = Number(v.unit);
         if (!v.total || !v.n) return { msg: tr('Enter the total and the number of people', '合計と人数を入れてください') };
         if (!(t >= 0)) return { msg: tr('The total must be a number', '合計は数にしてください'), bad: 'total' };
-        if (!(n >= 1) || n !== Math.floor(n)) return { msg: tr('The number of people must be a whole number of 1 or more', '人数は 1 以上の整数にしてください'), bad: 'n' };
+        if (countRatio(v.n)) return countMsg(tr('People', '人数'), '3', 'n');
+        if (!(n >= 1) || n !== Math.floor(n) || !countExact(v.n)) return { msg: tr('The number of people must be a whole number of 1 or more', '人数は 1 以上の整数にしてください'), bad: 'n' };
         const up = Math.ceil(t / n / u - 1e-9) * u, down = Math.floor(t / n / u + 1e-9) * u;
         return { rows: [
           { name: tr('Each (rounded up)', '1 人（切り上げ）'), value: fmtDigits('split', up) + unitWord(), expr: `ceil(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` },
           { name: tr('Paid too much', '集めすぎ'), value: fmtDigits('split', up * n - t) + unitWord(), expr: '' },
-          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigits('split', t - down * n)), value: fmtDigits('split', down) + unitWord(), expr: `floor(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` }] };
+          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigits('split', t - down * n)), value: fmtDigits('split', down) + unitWord(), expr: `floor(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` }].concat(splitExact(t, n)) };
       }
     });
   }
@@ -26149,9 +26177,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!s) return { amt: 0, rate: 0 };
     const v = boxNum(s);
     if (!(v >= 0)) return null;
-    return /[%％]$/.test(s) ? { amt: 0, rate: v / 100 } : { amt: v, rate: 0 };
+    // ((2.1.0, fix/pnl-fee, R5-08) 割 is a share of the trade too (boxNum reads 1割 as 10): it was the amount 10
+    return /[%％]$|割(?:引き?)?$/.test(s) ? { amt: 0, rate: v / 100 } : { amt: v, rate: 0 };
   }
-  const shareCount = (v) => v > 0 && Math.abs(v - Math.round(v)) < 1e-9;
+  // ((2.1.0, fix/int-fields, B-10 R5-07) a count (shares, a trading unit): a whole number from 1, exactly as typed. Within 1e-9 of a
+  // whole number was taken: "0.0000000001" shares passed (0 shares in the average, 10,000,000,000 a share in the cost of carry), and
+  // "100.00000000000001" is the double of 100. t, when given: the text typed, whose decimals after the decimal sign must all be 0
+  // (1.5万 is the number 15000, checked as a number)
+  const countExact = (t, nf) => {
+    const s = String(t == null ? '' : t).replace(/[\s\u00a0\u202f]/g, '').replace(/[，]/g, ',').replace(/[．]/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+    if (/[億万千]/.test(s)) return true;
+    const at = s.indexOf(nf ? nf.dec : commaMode ? ',' : '.');
+    return at < 0 || /^0*(?:\D.*)?$/.test(s.slice(at + 1));
+  };
+  const shareCount = (v, t, nf) => Number.isSafeInteger(v) && v >= 1 && (t === undefined || countExact(t, nf));
+  // ((2.1.0, fix/int-fields, B-10 J5-05, D-038) a % or 割 in a box of a count (people, shares, a trading unit, days): refused with its
+  // own message; boxNum reads 3割 as 30 and 30% as 30 for the boxes of rates and discounts (人数「3割」 was 30 people)
+  const countRatio = (t) => /[%％]|割/.test(String(t == null ? '' : t));
+  const countMsg = (label, eg, bad) => ({ msg: trf('{0}: a count such as {1}, not a percentage', '{0}は {1} のような数で書いてください（% や「割」は使えません）', label, eg), bad });
 
   // (1) profit and loss with the fees of buying and selling, the tax (20.315 %: Japan's income tax, the special income
   // tax for reconstruction and the resident tax on gains from listed stocks; another rate can be typed) or none (NISA)
@@ -26176,9 +26219,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const b = boxNum(v.buy), s = boxNum(v.sell), n = boxNum(v.n), fb = feeOf(v.feeBuy), fs = feeOf(v.feeSell), rate = v.account === 'taxed' ? (v.tax === '' ? NaN : boxNum(v.tax)) : 0;
         if (!(b > 0)) return { msg: tr('The price bought at must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'buy' };
         if (!(s >= 0)) return { msg: tr('The price sold at must be a number', '売値は数にしてください'), bad: 'sell' };
-        if (!shareCount(n)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
+        if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '100', 'n');
+        if (!shareCount(n, v.n)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
         if (!fb) return { msg: tr('A fee is an amount (500) or a % (0.1%)', '手数料は 500 のような額か、0.1% のような割合にしてください'), bad: 'feeBuy' };
         if (!fs) return { msg: tr('A fee is an amount (500) or a % (0.1%)', '手数料は 500 のような額か、0.1% のような割合にしてください'), bad: 'feeSell' };
+        // ((2.1.0, fix/pnl-fee, B-10 R5-08) a fee of 100 % of the trade or more: refused (the break-even price divides by 1 − the fee
+        // when selling: 100 % gave an empty row, 110 % −1,000); an amount of 100 is another thing and is taken
+        if (fb.rate >= 1) return { msg: tr('A fee in % must be below 100 %', '割合の手数料は 100 % 未満にしてください'), bad: 'feeBuy' };
+        if (fs.rate >= 1) return { msg: tr('A fee in % must be below 100 %', '割合の手数料は 100 % 未満にしてください'), bad: 'feeSell' };
         if (!(rate >= 0 && rate < 100)) return { msg: tr('The tax rate must be from 0 to 100 %', '税率は 0〜100 % にしてください'), bad: 'tax' };
         const feeB = fb.amt + fb.rate * b * n, feeS = fs.amt + fs.rate * s * n;
         const pl = (s - b) * n - feeB - feeS, cost = b * n + feeB;
@@ -26210,7 +26258,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
     if (parts.length === 1 && nf.dec !== ',' && /,/.test(s)) parts = s.split(/\s*,\s*/);
     const p = parts.length === 2 ? boxNum(parts[0], nf) : NaN, n = parts.length === 2 ? boxNum(parts[1], nf) : NaN;
-    return p > 0 && shareCount(n) ? { p, n } : null;
+    // ((2.1.0, fix/int-fields, R5-07, J5-05) the shares a whole number exactly as typed, in the format the line is read in; no % or 割)
+    return p > 0 && parts.length === 2 && !countRatio(parts[1]) && shareCount(n, parts[1], nf) ? { p, n } : null;
   }
   function buyLines(t) {
     const out = [], lines = String(t || '').split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean);
@@ -26251,13 +26300,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           for (const q of L.buys) { sum += q.p * q.n; cnt += q.n; }
           const avg = (sum + fees) / cnt;
           const e = `(${L.buys.map((q) => exprNum(q.p) + ' × ' + exprNum(q.n)).join(' + ')}${fees ? ' + ' + exprNum(fees) : ''}) / (${L.buys.map((q) => exprNum(q.n)).join(' + ')})`;
-          return { rows: [{ name: tr('Average cost', '平均取得単価'), small: trf('{0} buys', '{0} 回の買い', L.buys.length), value: fmtDigits('avgcost', avg, priceAuto()), expr: e },
+          // ((2.1.0, fix/unit-history, R5-12) the average before rounding, for the history: #n × 300 is 280000, not 279999)
+          const ex = { input: `(${L.buys.map((q) => exprIn(q.p) + '×' + exprIn(q.n)).join('+')}${fees ? '+' + exprIn(fees) : ''})/(${L.buys.map((q) => exprIn(q.n)).join('+')})`, value: avg };
+          return { rows: [{ name: tr('Average cost', '平均取得単価'), small: trf('{0} buys', '{0} 回の買い', L.buys.length), value: fmtDigits('avgcost', avg, priceAuto()), expr: e, exact: ex },
             { name: tr('Shares in all', '株数の合計'), value: shares(cnt), expr: L.buys.map((q) => exprNum(q.n)).join(' + ') },
             { name: tr('Paid in all', '取得額の合計'), small: fees ? tr('with the fees', '手数料を含む') : '', value: money('avgcost', sum + fees), expr: `${L.buys.map((q) => exprNum(q.p) + ' × ' + exprNum(q.n)).join(' + ')}${fees ? ' + ' + exprNum(fees) : ''}` }] };
         }
         if (!v.n0 || !v.a0 || !v.goal) return { msg: tr('Enter the shares held, their average and the target', '持っている株数、今の平均、目標の平均を入れてください') };
         const N = boxNum(v.n0), A = boxNum(v.a0), Tg = boxNum(v.goal);
-        if (!shareCount(N)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
+        if (countRatio(v.n0)) return countMsg(tr('Shares held', '持っている株数'), '100', 'n0');
+        if (!shareCount(N, v.n0)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
         if (!(A > 0)) return { msg: tr('The average must be a number above 0', '平均は 0 より大きい数にしてください'), bad: 'a0' };
         if (!(Tg > 0) || Tg === A) return { msg: tr('The target must be a number above 0, other than the average now', '目標は 0 より大きく、今の平均と違う数にしてください'), bad: 'goal' };
         const down = Tg < A;
@@ -26265,7 +26317,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!v.p) return { msg: tr('Enter the price to buy at', '買値を入れてください') };
           const P = boxNum(v.p), lot = v.lot === '' ? 1 : boxNum(v.lot);
           if (!(P > 0)) return { msg: tr('The price must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'p' };
-          if (!shareCount(lot)) return { msg: tr('The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
+          if (countRatio(v.lot)) return countMsg(tr('Trading unit (shares)', '単元（株）'), '100', 'lot');
+          if (!shareCount(lot, v.lot === '' ? undefined : v.lot)) return { msg: tr('The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
           if (down ? !(P < Tg) : !(P > Tg)) return { msg: down ? tr('To bring the average down to the target, buy below the target', '平均を目標まで下げるには、目標より安い買値にしてください') : tr('To bring the average up to the target, buy above the target', '平均を目標まで上げるには、目標より高い買値にしてください'), bad: 'p' };
           // ((2.1.0, fix/avg-target, R5-02) whole units that reach the target, with the decimals as typed: ⌈N(A − T) / ((T − P) × unit)⌉
           // (a margin of 10⁻⁹ took 1.000000000003 as 1: 3 at 100 to 90 buying at 60.0000000001 said 1 share, whose average is 90.000000000025)
@@ -26280,7 +26333,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         if (!v.x) return { msg: tr('Enter the shares to buy', '買う株数を入れてください') };
         const X = boxNum(v.x);
-        if (!shareCount(X)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
+        if (countRatio(v.x)) return countMsg(tr('Shares to buy', '買う株数'), '100', 'x');
+        if (!shareCount(X, v.x)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
         const P = Tg - N * (A - Tg) / X;
         const noPrice = { msg: tr('With these shares no price above 0 reaches the target: buy more shares', 'この株数では、0 より大きい買値で目標に届きません。株数を増やしてください'), bad: 'x' };
         if (!(P > 0)) return noPrice;
@@ -26334,7 +26388,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(cash >= 0)) return { msg: tr('The cash must be a number', '保証金は数にしてください'), bad: 'cash' };
         if (!(coll >= 0)) return { msg: tr('The stocks as margin must be a number', '代用有価証券は数にしてください'), bad: 'coll' };
         if (!(e > 0)) return { msg: tr('The entry price must be a number above 0', '建値は 0 より大きい数にしてください'), bad: 'entry' };
-        if (!shareCount(n)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
+        if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '100', 'n');
+        if (!shareCount(n, v.n)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
         if (!(now >= 0)) return { msg: tr('The price now must be a number', '現在値は数にしてください'), bad: 'now' };
         if (!(cost >= 0)) return { msg: tr('The costs must be a number', '諸経費は数にしてください'), bad: 'cost' };
         if (!(th > 0 && th < 100)) return { msg: tr('The line of the margin call must be from 0 to 100 %', '追証のラインは 0〜100 % にしてください'), bad: 'th' };
@@ -26396,7 +26451,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(r > 0 && r <= 100)) return { msg: tr('The risk must be from 0 to 100 %', '許す損失は 0〜100 % にしてください'), bad: 'risk' };
         if (!(e > 0)) return { msg: tr('The entry price must be a number above 0', 'エントリーの株価は 0 より大きい数にしてください'), bad: 'entry' };
         if (!(st >= 0) || st === e) return { msg: tr('The stop must be a price other than the entry', '損切りは、エントリーと違う株価にしてください'), bad: 'stop' };
-        if (!shareCount(lot)) return { msg: tr('The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
+        if (countRatio(v.lot)) return countMsg(tr('Trading unit (shares)', '単元（株）'), '100', 'lot');
+        if (!shareCount(lot, v.lot === '' ? undefined : v.lot)) return { msg: tr('The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
         const long = st < e, per = Math.abs(e - st), riskAmt = cap * r / 100;
         if (v.tp !== '' && (!(tp > 0) || (long ? tp <= e : tp >= e))) return { msg: long ? tr('For a buy the take-profit price must be above the entry', '買いの利確の株価は、エントリーより上にしてください') : tr('For a short the take-profit price must be below the entry', '売りの利確の株価は、エントリーより下にしてください'), bad: 'tp' };
         const sh = Math.floor(riskAmt / per / lot + 1e-9) * lot;
@@ -26505,8 +26561,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const A = boxNum(v.amount), R = boxNum(v.rate), d = boxNum(v.days), B = Number(v.basis) || 365, n = v.n === '' ? 0 : boxNum(v.n);
         if (!(A > 0)) return { msg: tr('The value must be a number above 0', '建玉金額は 0 より大きい数にしてください'), bad: 'amount' };
         if (!(R >= 0 && R < 100)) return { msg: tr('The rate must be from 0 to 100 %', '年率は 0〜100 % にしてください'), bad: 'rate' };
-        if (!(d > 0) || d !== Math.floor(d)) return { msg: tr('The days must be a whole number above 0', '日数は 1 以上の整数にしてください'), bad: 'days' };
-        if (v.n !== '' && !shareCount(n)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
+        if (countRatio(v.days)) return countMsg(tr('Days', '日数'), '30', 'days');
+        if (!(d > 0) || d !== Math.floor(d) || !countExact(v.days)) return { msg: tr('The days must be a whole number above 0', '日数は 1 以上の整数にしてください'), bad: 'days' };
+        if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '100', 'n');
+        if (v.n !== '' && !shareCount(n, v.n)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
         const raw = A * R / 100 * d / B, cost = floorMoney(raw);
         const e = `${exprNum(A)} × ${exprNum(R)}% × ${exprNum(d)} / ${B}`;
         const rows = [{ name: v.kind === 'lend' ? tr('Lending fee', '貸株料') : tr('Interest', '金利'), small: trf('{0} days, rounded down', '{0} 日分（切り捨て）', fmtNum(d)), value: money('carry', cost), expr: floorMoneyE(e) },
@@ -26553,6 +26611,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!v.price || !v.n) return { msg: tr('Enter the price and the shares', '株価と株数を入れてください') };
         const p = boxNum(v.price), n = boxNum(v.n);
         if (!(p >= 0)) return { msg: tr('The price must be a number', '株価は数にしてください'), bad: 'price' };
+        if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '10', 'n');
         if (!(n > 0)) return { msg: tr('The shares must be a number above 0', '株数は 0 より大きい数にしてください'), bad: 'n' };
         let r = v.rate === '' ? NaN : boxNum(v.rate);
         const typed = v.rate !== '';
@@ -26634,7 +26693,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!a || a.bad) return { msg: a && a.bad ? tr('That date is not in that era', 'その日付は、その元号の期間にありません（例：昭和64年は1月7日まで）') : tr('Write the date as 2026-11-19', '日付は 2026-11-19 のように書いてください'), bad: 'd1' };
         if (v.mode === 'after') {
           const n = boxNum(v.n);
-          if (!isFinite(n) || n !== Math.floor(n)) return { msg: tr('The days must be a whole number, such as 100 or −30', '日数は 100 や −30 のような整数にしてください'), bad: 'n' };
+          if (countRatio(v.n)) return countMsg(tr('Days', '日数'), '100', 'n');
+          if (!isFinite(n) || n !== Math.floor(n) || !countExact(v.n)) return { msg: tr('The days must be a whole number, such as 100 or −30', '日数は 100 や −30 のような整数にしてください'), bad: 'n' };
           const r = fromDay(dayNum(a) + n);
           if (!dateIn(r)) return { msg: tr('That date would be outside the years 100 to 9999', 'その日付は 100〜9999 年の範囲の外になります'), bad: 'n' };
           return { rows: [{ name: n >= 0 ? trf('{0} days after', '{0} 日後', fmtNum(n)) : trf('{0} days before', '{0} 日前', fmtNum(-n)), value: dateText(r) + (JA && eraOf(r.y, r.m, r.d) ? '　' + eraOf(r.y, r.m, r.d).text : ''), expr: '' }] };
@@ -28400,7 +28460,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       let seen = null;
       const row = (box, name, small, shown, expr, main) => {
         const val = el('span', { class: 'geo-val', text: shown }), full = shownBefore(shown, seen);
-        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= '), undefined, undefined, undefined, undefined, undefined, full); else if (shown) valueSheet(name, shown, full); }); // ((1.18.1) without an expression: its value to copy)
+        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= '), undefined, undefined, undefined, undefined, undefined, undefined, { full }); else if (shown) valueSheet(name, shown, undefined, { full }); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         box.append(node);
         return node;
@@ -28414,7 +28474,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const both = a[1] + ' / ' + b[1];
         const part = (p) => {
           const full = shownBefore(p[1], seen);
-          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both, full); else valueSheet(name, p[1], full); });
+          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both, undefined, { full }); else valueSheet(name, p[1], undefined, { full }); });
           btn.append(el('small', { text: p[0] }), el('span', { text: p[1] }));
           return btn;
         };
@@ -28505,7 +28565,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         row(outs, tr('Coefficient of determination', '決定係数'), flat || 'R²', isFinite(sel[5]) ? R4(sel[5]) : '—', isFinite(sel[5]) ? exprNum(sel[5]) : '');
         const pxv = statVal(D.px);
         if (String(D.px).trim() && !isFinite(pxv)) pxIn.setAttribute('aria-invalid', 'true');
-        if (isFinite(pxv)) row(outs, trf('Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + String(pxv).replace('-', '−') + ')')); // ((N2-02) the x as typed, all its digits: exprNum kept 12)
+        if (isFinite(pxv)) {
+          // ((2.1.0, feature/stats-range, B-10 I-05, D-036) a prediction outside the x of the data (an extrapolation) is said to be so, in
+          // the colour of a warning: the line or curve is only known between the smallest and the largest x (both ends inside)
+          let x0 = Infinity, x1 = -Infinity;
+          for (const v of xs) { if (v < x0) x0 = v; if (v > x1) x1 = v; }
+          const outside = pxv < x0 || pxv > x1;
+          const pr = row(outs, trf('Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + String(pxv).replace('-', '−') + ')')); // ((N2-02) the x as typed, all its digits: exprNum kept 12)
+          if (outside) pr.querySelector('.geo-name small').classList.add('warn');
+        }
         row(outs, tr('Rows', '行の数'), 'n', String(xs.length), String(xs.length));
         let lockRow = false;
         for (const m of models.filter((q) => q !== sel)) {
@@ -28885,8 +28953,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const raw = src.value.trim();
         if (!raw) { dst.value = ''; return; }
         if (C.kind === 'fuel') {
-          const x = boxNum(raw);
-          if (!(x > 0)) { msg.textContent = tr('Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; return; }
+          let x = boxNum(raw);
+          // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
+          // only as a number without a unit, finite and above 0 (it was refused: a number only)
+          if (!Number.isFinite(x)) {
+            const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: 20 }), timeout: 3000 });
+            if (seq !== C.seq) return;
+            const res = r.ok && !r.timeout && r.result && !(r.messages || []).some((e) => e.type === 'error') ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : '';
+            const m = /^([−-]?(?:\d+\.?\d*|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
+            x = m ? Number(m[1].replace('−', '-')) : NaN;
+          }
+          if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; return; }
           const y = fuelFrom(fuelTo(x, su), du);
           // (fuel economy: 2 decimals, recommended, without zeros at the end; calculated in JavaScript, so 12 digits at most)
           const fr = digitsRule('convert', { m: 'dec', n: 2 }, null, 'js');
@@ -31042,6 +31119,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     lessonHow: LESSON_HOW, lessonFill: (id, v) => lessonFill(LESSONS2D.find((d) => d.id === id), v), lessons: () => LESSONS2D.map((d) => ({ id: d.id, sl: d.sl, f: d.f.length })), cardForLine: (h) => cardForLine(h), cardHow: (id) => { const c = cardOf(id); const b = c && c.ex ? cardHow(c) : null; return b ? b.querySelector('.how-ex').dataset.how : null; }, prHow: (P) => prHow(P), keyWhere: (k) => keyWhere(k),
     calc: (expr, o) => Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), o || {}), timeout: 8000 }) };
   // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
+  // ((2.1.0, fix/test-waits) the test server's page only: whether = or a step of RPN is being worked out, so that the tests wait for the
+  // answer, not for a time (fixed waits failed with the engine under qemu, slower than a phone)
+  if (window.QalcDev && !window.QalcNative) window.QalcBusy = () => committing || rpnBusy;
   if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
   // your saved formulas (QCalc Pro): [{ name, eq }]
   function ownFormulas() {
@@ -31135,25 +31215,30 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the engine's: with a decimal comma 1.458 (yen) came back as 1,458 and 84.685,71 as 84,685;71.
   // a value without an expression (a row of a tool): only to copy (1.18.1, found by the search for buttons that do nothing: the rows
   // without an expression did nothing when tapped, unlike the others)
-  // ((2.1.0, feature/rounded-values, B-10 I-04: ChatGPT's fourth review, D-036) full: the value of a row of a tool before it was rounded for
-  // the screen (shownBefore), said under it (worked out in JavaScript, about 15 significant digits: the expression in the field gives the
-  // digits of the precision setting), with "Copy as shown" and "Copy the value before rounding" in place of "Copy the result"
+  // (text: ((2.1.0, feature/split-exact, J5-01) the text to copy as it is, when the row gives one: a sentence, not a number)
+  // (o: ((2.1.0) more, by name: o.full ((feature/rounded-values, B-10 I-04: ChatGPT's fourth review, D-036): the value of a row before it
+  // was rounded for the screen (shownBefore), said under it (worked out in JavaScript, about 15 significant digits: the expression in the
+  // field gives the digits of the precision setting), with "Copy as shown" and "Copy the value before rounding" in place of "Copy the
+  // result")
   const beforeNote = (full, expr) => (full ? '\n' + trf('Before rounding: {0}', '丸める前：{0}', full) + '\n' + tr('Worked out in JavaScript (about 15 significant digits).', 'JavaScript で計算した値です（有効 15 桁ほど）。')
     + (expr ? '\n' + tr('For the digits of the precision setting, put the expression into the input field.', '設定の有効桁数で求めるには、式を入力欄に入れてください。') : '') : '');
   const copyActs = (full, first) => (full ? [['copy', tr('Copy as shown', '表示のとおりコピー'), first], ['full', tr('Copy the value before rounding', '丸める前の値をコピー')]] : [['copy', tr('Copy the result', '結果をコピー'), first]]);
-  async function valueSheet(title, value, full) {
+  async function valueSheet(title, value, text, o) {
+    const full = (o && o.full) || null;
     const k = await sheet(title + '  ' + clip(String(value || ''), 60) + beforeNote(full, false), copyActs(full, 'accent'), !!full);
-    if (k === 'copy') { copyText(ungroupText(value)); reviewMoment('tool'); }
+    if (k === 'copy') { copyText(text != null ? text : ungroupText(value)); reviewMoment('tool'); }
     else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
   }
   // (both: ((2.1.0, feature/stats-two-values, I-03) a value of a row of two, with the text of both for "Copy both values")
-  async function resultSheet(title, expr, result, copy, max, plain, note, both, full) {
+  // (exact: ((2.1.0, fix/unit-history, R5-12) the value before rounding, for keepResult; o: more by name, as valueSheet's (o.full, I-04))
+  async function resultSheet(title, expr, result, copy, max, plain, note, both, exact, o) {
+    const full = (o && o.full) || null;
     const shown = String(result || '');
     if (copy === undefined) copy = shown.replace(/^[=≈]\s*/, '');
     const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true), [['use', tr('Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
       ['keep', tr('Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('Copy both values', '両方の値をコピー')]] : []), !!full);
     if (k === 'use') useExample(expr);
-    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note); reviewMoment('tool'); }
+    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note, exact); reviewMoment('tool'); }
     else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
     else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
     else if (k === 'both') { copyText(ungroupText(both)); reviewMoment('tool'); }
@@ -31169,13 +31254,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // a result of a tool as a line of the history, as the tool showed it ("= 8π ≈ 25.13274123"); note: its short note ((2.0.0) what was
   // measured, and on which file)
-  function keepResult(expr, shown, note) {
+  // exact: ((2.1.0, fix/unit-history, B-10 R5-12, D-038) { input, value } of a row whose value is shown rounded (a unit price 33.3 for
+  // 100/3): the line keeps input, the value before rounding, for #n (it used 33.3: #n × 3 was 99.9); the line says ≈ when what it
+  // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
+  function keepResult(expr, shown, note, exact) {
     if (kept) releaseKept('clear');
-    let t = String(shown || '').trim(), approx = false;
+    let t = String(shown || '').trim(), approx = false, input = '';
     if (t.indexOf('= ') === 0) t = t.slice(2);
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
     if (!expr || !t) return;
-    history.push(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
+    const num = (x) => Number(String(x).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-'));
+    if (exact && exact.input) {
+      input = exact.input;
+      const sv = num(t), ev = Number(exact.value);
+      if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) approx = true;
+    } else if (unitWord() && t.endsWith(unitWord()) && isFinite(num(t.slice(0, -unitWord().length)))) {
+      // ((2.1.0, fix/unit-history) a sum of yen kept as "1 458円": #n gave the engine "1458円", refused (the yen is not a unit of it))
+      input = String(num(t.slice(0, -unitWord().length)));
+    }
+    history.push(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     history = trimHistory(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;

@@ -2248,6 +2248,8 @@
     "The price sold at must be a number": "賣出價必須是數",
     "The shares must be a whole number above 0": "股數必須是 1 以上的整數",
     "A fee is an amount (500) or a % (0.1%)": "手續費請輸入金額（500）或比例（0.1%）",
+    // (2.1.0, fix/pnl-fee, R5-08)
+    "A fee in % must be below 100 %": "以 % 表示的手續費須小於 100 %",
     "The tax rate must be from 0 to 100 %": "稅率必須在 0〜100% 之間",
     "Profit or loss": "損益",
     "before tax, after the fees": "稅前、扣除手續費後",
@@ -3983,6 +3985,10 @@
     "Amount B: write it as 500 g, 1 L or 6 (pieces)": "B 的量請寫成 500 g、1 L 或 6（個）",
     "A and B must be amounts of the same kind (both a weight, both a volume or both pieces)": "A 與 B 必須是同類的量（都是重量、都是體積或都是個數）",
     "1 piece": "1 個",
+    // (2.1.0, feature/unit-diff, J5-02) how much cheaper
+    "{0} less per {1} (about {2} %)": "每 {1} 便宜 {0}（約 {2} %）",
+    "{0} less per {1} ({2} %)": "每 {1} 便宜 {0}（{2} %）",
+    "{0} less per {1} (under 0.01 %)": "每 {1} 便宜 {0}（不到 0.01 %）",
     "The same": "相同",
     "A is cheaper": "A 較便宜",
     "B is cheaper": "B 較便宜",
@@ -4001,6 +4007,13 @@
     "Enter the total and the number of people": "請輸入合計與人數",
     "The total must be a number": "合計請輸入數字",
     "The number of people must be a whole number of 1 or more": "人數請輸入 1 以上的整數",
+    // (2.1.0, feature/split-exact, J5-01) the exact shares
+    "Exact, in steps of {0}": "剛好分完（以 {0} 為單位）",
+    "{0} × 1 person": "{0} × 1 人",
+    "{0} × {1} people": "{0} × {1} 人",
+    "adds up to {0}": "合計 {0}",
+    // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
+    "{0}: a count such as {1}, not a percentage": "{0}：請輸入像 {1} 這樣的數量，不能用百分比",
     "Each (rounded up)": "每人（無條件進位）",
     "Paid too much": "多收",
     "Rounded down: each": "無條件捨去：每人",
@@ -4224,6 +4237,8 @@
     "Correlation coefficient": "相關係數",
     "Coefficient of determination": "決定係數",
     "Predicted y at x = {0}": "x = {0} 時的 y（預測）",
+    // (2.1.0, feature/stats-range, I-05) a prediction outside the x of the data
+    "outside the observed range (x from {0} to {1})": "超出觀測範圍的預測（x 為 {0}～{1}）",
     "(x = {0}: {1})": "（x = {0} 時 {1}）",
     "Means of x and y": "x 與 y 的平均",
     "Mean, median, standard deviation; regression for two columns": "平均、中位數、標準差，2 欄時可做迴歸",

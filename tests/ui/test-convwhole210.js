@@ -29,27 +29,35 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   await page.goto(BASE + '?pro=all');
   await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 });
   await sleep(800);
+  // ((2.1.0, fix/test-waits) the screens and the answers waited for, not fixed times (1.8 s was too short with the engine under qemu)
   await page.evaluate(async () => {
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    document.getElementById('btn-menu').click(); await wait(400);
-    Array.from(document.querySelectorAll('#drawer button')).find((b) => /Tools|道具/.test(b.textContent)).click(); await wait(900);
-    Array.from(document.querySelectorAll('.panel.open .tool-list > *')).find((b) => /Convert units and currencies/.test(b.textContent)).click(); await wait(1500);
+    const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < (ms || 30000);) { if (f()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };
+    document.getElementById('btn-menu').click(); await until(() => document.querySelector('#drawer.open'));
+    Array.from(document.querySelectorAll('#drawer button')).find((b) => /Tools|道具/.test(b.textContent)).click(); await until(() => document.querySelector('.panel.open .tool-list > *'));
+    Array.from(document.querySelectorAll('.panel.open .tool-list > *')).find((b) => /Convert units and currencies/.test(b.textContent)).click();
+    await until(() => document.querySelector('.panel.open .conv-kinds button') && document.querySelectorAll('.panel.open .conv-row select option').length > 1);
   });
   // the kind (its chip, or the list of other kinds), the units by their symbol, a value typed in box a or b: { a, b, row, msg }
+  // (the value of before cleared first, so that no conversion of it is left; then the units; then the value: its answer or a message)
   const conv = (kind, ua, ub, box, v) => page.evaluate(async ([kind, ua, ub, box, v]) => {
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < (ms || 60000);) { if (f()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };
     const P = Array.from(document.querySelectorAll('.panel.open')).pop();
+    const [vA0, vB0] = P.querySelectorAll('.conv-row input');
+    for (const x of [vA0, vB0]) if (x.value) { x.value = ''; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }
+    await until(() => !vA0.value && !vB0.value);
+    await new Promise((r) => setTimeout(r, 250)); // (the debounce of the conversion, 150 ms)
     const chip = Array.from(P.querySelectorAll('.conv-kinds button')).find((b) => b.dataset.kind === kind);
-    if (chip) { if (!chip.classList.contains('on')) { chip.click(); await wait(600); } }
+    if (chip) { if (!chip.classList.contains('on')) { chip.click(); await until(() => chip.classList.contains('on')); await new Promise((r) => setTimeout(r, 250)); } }
     const [vA, vB] = P.querySelectorAll('.conv-row input'), [uA, uB] = P.querySelectorAll('.conv-row select');
     const pick = (sel, ab) => { const o = Array.from(sel.options).find((x) => x.text.trim().split(/\s+/)[0] === ab); if (o && sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); } return !!o; };
-    if (!pick(uA, ua) || !pick(uB, ub)) return { err: 'no unit ' + ua + ' or ' + ub };
-    await wait(400);
-    const inp = box === 'a' ? vA : vB;
+    if (!(await until(() => pick(uA, ua) && pick(uB, ub), 30000))) return { err: 'no unit ' + ua + ' or ' + ub };
+    await new Promise((r) => setTimeout(r, 250));
+    const inp = box === 'a' ? vA : vB, out = box === 'a' ? vB : vA, msg = P.querySelector('.geo-msg');
     inp.value = v; inp.dispatchEvent(new InputEvent('input', { bubbles: true }));
-    await wait(1800);
+    await until(() => out.value !== '' || (msg && msg.textContent));
+    await new Promise((r) => setTimeout(r, 200));
     const row = P.querySelector('.tool-out .geo-row');
-    return { a: vA.value, b: vB.value, row: row ? row.textContent.replace(/\s+/g, ' ') : '', msg: (P.querySelector('.geo-msg') || {}).textContent || '' };
+    return { a: vA.value, b: vB.value, row: row ? row.textContent.replace(/\s+/g, ' ') : '', msg: (msg || {}).textContent || '' };
   }, [kind, ua, ub, box, v]);
   const n = (t) => String(t || '').replace(/[\s, ]/g, '');
   const r1 = [];
@@ -63,12 +71,14 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   await conv('Length', 'm', 'cm', 'a', '2 + 3');
   const kept = await page.evaluate(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < (ms || 30000);) { if (f()) return true; await wait(50); } return false; };
     const row = Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.tool-out .geo-row');
     if (!row) return 'no row';
-    row.click(); await wait(600);
+    row.click(); await until(() => Array.from(document.querySelectorAll('#sheet.open button')).some((b) => /Keep it in the history/.test(b.textContent)));
     const k = Array.from(document.querySelectorAll('#sheet.open button')).find((b) => /Keep it in the history/.test(b.textContent));
     if (!k) return 'no keep';
-    k.click(); await wait(800);
+    const n0 = (localStorage.getItem('qalc.history') || '').length;
+    k.click(); await until(() => (localStorage.getItem('qalc.history') || '').length !== n0); await wait(300);
     for (let i = 0; i < 8 && document.querySelector('.panel.open, #sheet.open, #drawer.open'); i++) { window.qalcBack(); await wait(300); }
     const t = localStorage.getItem('qalc.history') || '[]', h = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t);
     return h.length ? { expr: h[h.length - 1].expr, result: h[h.length - 1].result } : 'none';

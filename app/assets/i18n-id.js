@@ -2239,6 +2239,8 @@
     "The price sold at must be a number": "Harga jual harus angka",
     "The shares must be a whole number above 0": "Jumlah lembar harus bilangan bulat di atas 0",
     "A fee is an amount (500) or a % (0.1%)": "Biaya berupa jumlah (500) atau % (0,1%)",
+    // (2.1.0, fix/pnl-fee, R5-08)
+    "A fee in % must be below 100 %": "Biaya dalam % harus di bawah 100 %",
     "The tax rate must be from 0 to 100 %": "Tarif pajak harus 0 sampai 100%",
     "Profit or loss": "Untung atau rugi",
     "before tax, after the fees": "sebelum pajak, setelah biaya",
@@ -3970,6 +3972,10 @@
     "Amount B: write it as 500 g, 1 L or 6 (pieces)": "Jumlah B: tulis seperti 500 g, 1 L, atau 6 (buah)",
     "A and B must be amounts of the same kind (both a weight, both a volume or both pieces)": "A dan B harus jumlah yang sejenis (keduanya berat, keduanya volume, atau keduanya buah)",
     "1 piece": "1 buah",
+    // (2.1.0, feature/unit-diff, J5-02) how much cheaper
+    "{0} less per {1} (about {2} %)": "{0} lebih murah per {1} (sekitar {2} %)",
+    "{0} less per {1} ({2} %)": "{0} lebih murah per {1} ({2} %)",
+    "{0} less per {1} (under 0.01 %)": "{0} lebih murah per {1} (di bawah 0,01 %)",
     "The same": "Sama",
     "A is cheaper": "A lebih murah",
     "B is cheaper": "B lebih murah",
@@ -3988,6 +3994,13 @@
     "Enter the total and the number of people": "Masukkan total dan jumlah orang",
     "The total must be a number": "Total harus angka",
     "The number of people must be a whole number of 1 or more": "Jumlah orang harus bilangan bulat 1 atau lebih",
+    // (2.1.0, feature/split-exact, J5-01) the exact shares
+    "Exact, in steps of {0}": "Tepat, kelipatan {0}",
+    "{0} × 1 person": "{0} × 1 orang",
+    "{0} × {1} people": "{0} × {1} orang",
+    "adds up to {0}": "total {0}",
+    // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
+    "{0}: a count such as {1}, not a percentage": "{0}: jumlah seperti {1}, bukan persentase",
     "Each (rounded up)": "Per orang (dibulatkan ke atas)",
     "Paid too much": "Kelebihan bayar",
     "Rounded down: each": "Dibulatkan ke bawah: per orang",
@@ -4211,6 +4224,8 @@
     "Correlation coefficient": "Koefisien korelasi",
     "Coefficient of determination": "Koefisien determinasi",
     "Predicted y at x = {0}": "y prediksi di x = {0}",
+    // (2.1.0, feature/stats-range, I-05) a prediction outside the x of the data
+    "outside the observed range (x from {0} to {1})": "di luar rentang pengamatan (x dari {0} sampai {1})",
     "(x = {0}: {1})": "(x = {0}: {1})",
     "Means of x and y": "Rata-rata x dan y",
     "Mean, median, standard deviation; regression for two columns": "Rata-rata, median, simpangan baku; regresi untuk dua kolom",

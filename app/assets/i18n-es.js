@@ -2259,6 +2259,8 @@
     "The price sold at must be a number": "El precio de venta debe ser un número",
     "The shares must be a whole number above 0": "Las acciones deben ser un número entero mayor que 0",
     "A fee is an amount (500) or a % (0.1%)": "Una comisión es un importe (500) o un % (0,1%)",
+    // (2.1.0, fix/pnl-fee, R5-08)
+    "A fee in % must be below 100 %": "Una comisión en % debe ser menor que 100 %",
     "The tax rate must be from 0 to 100 %": "El tipo impositivo debe estar entre 0 y 100 %",
     "Profit or loss": "Ganancia o pérdida",
     "before tax, after the fees": "antes de impuestos, tras comisiones",
@@ -3991,6 +3993,10 @@
     "Amount B: write it as 500 g, 1 L or 6 (pieces)": "Cantidad B: escríbela como 500 g, 1 L o 6 (piezas)",
     "A and B must be amounts of the same kind (both a weight, both a volume or both pieces)": "A y B deben ser cantidades del mismo tipo (ambas peso, ambas volumen o ambas piezas)",
     "1 piece": "1 pieza",
+    // (2.1.0, feature/unit-diff, J5-02) how much cheaper
+    "{0} less per {1} (about {2} %)": "{0} menos por {1} (unos {2} %)",
+    "{0} less per {1} ({2} %)": "{0} menos por {1} ({2} %)",
+    "{0} less per {1} (under 0.01 %)": "{0} menos por {1} (menos del 0,01 %)",
     "The same": "Igual",
     "A is cheaper": "A es más barato",
     "B is cheaper": "B es más barato",
@@ -4009,6 +4015,13 @@
     "Enter the total and the number of people": "Escribe el total y el número de personas",
     "The total must be a number": "El total debe ser un número",
     "The number of people must be a whole number of 1 or more": "El número de personas debe ser un entero de 1 o más",
+    // (2.1.0, feature/split-exact, J5-01) the exact shares
+    "Exact, in steps of {0}": "Exacto, en pasos de {0}",
+    "{0} × 1 person": "{0} × 1 persona",
+    "{0} × {1} people": "{0} × {1} personas",
+    "adds up to {0}": "suma {0}",
+    // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
+    "{0}: a count such as {1}, not a percentage": "{0}: una cantidad como {1}, no un porcentaje",
     "Each (rounded up)": "Cada uno (hacia arriba)",
     "Paid too much": "Pagado de más",
     "Rounded down: each": "Hacia abajo: cada uno",
@@ -4232,6 +4245,8 @@
     "Correlation coefficient": "Coeficiente de correlación",
     "Coefficient of determination": "Coeficiente de determinación",
     "Predicted y at x = {0}": "y prevista en x = {0}",
+    // (2.1.0, feature/stats-range, I-05) a prediction outside the x of the data
+    "outside the observed range (x from {0} to {1})": "fuera del rango observado (x de {0} a {1})",
     "(x = {0}: {1})": "(x = {0}: {1})",
     "Means of x and y": "Medias de x e y",
     "Mean, median, standard deviation; regression for two columns": "Media, mediana, desviación típica; regresión con dos columnas",
