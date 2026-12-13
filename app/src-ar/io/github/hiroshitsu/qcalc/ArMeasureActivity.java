@@ -20,6 +20,8 @@ import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Display;
 import android.view.Gravity;
@@ -63,6 +65,7 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import javax.microedition.khronos.egl.EGLConfig;
@@ -91,6 +94,10 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
     private JSONObject texts = new JSONObject();
 
     private GLSurfaceView gl;
+    // ((spike/ar-filament, PoC-5) the camera's picture drawn by Filament instead (on the main thread), when the build has it and it starts
+    private Backdrop backdrop;
+    private TextView tech;
+    private String techBase = "ARCore · OpenGL ES 2.0";
     private Overlay overlay;
     private TextView hintView, valueView, undoBtn, addBtn, doneBtn;
     private LinearLayout topBar, bottomBar;
@@ -120,6 +127,10 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
     private volatile boolean geometryChanged = true;
     private volatile String readyJson;
     private volatile int count;
+
+    // ((spike/ar-filament) the frames per second, on the thread that draws: drawn, new pictures of the camera, the work of a frame
+    private long fpsFrom, fpsWork, lastCamTs;
+    private int fpsLoops, fpsDrawn, fpsCam;
 
     // ---- the texts of the page (English when one is missing)
     private static final String[][] DEFAULTS = {
@@ -198,15 +209,22 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
     private void buildViews() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
-        gl = new GLSurfaceView(this);
-        gl.setPreserveEGLContextOnPause(true);
-        gl.setEGLContextClientVersion(2);
-        gl.setEGLConfigChooser(8, 8, 8, 8, 16, 0);
-        gl.setRenderer(this);
-        gl.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
-        gl.setWillNotDraw(false);
-        gl.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        root.addView(gl, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        View bg = filamentWanted() ? startBackdrop() : null;
+        if (bg != null) {
+            techBase = "ARCore · " + backdrop.label();
+            bg.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            root.addView(bg, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        } else {
+            gl = new GLSurfaceView(this);
+            gl.setPreserveEGLContextOnPause(true);
+            gl.setEGLContextClientVersion(2);
+            gl.setEGLConfigChooser(8, 8, 8, 8, 16, 0);
+            gl.setRenderer(this);
+            gl.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+            gl.setWillNotDraw(false);
+            gl.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            root.addView(gl, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
         overlay = new Overlay(this);
         overlay.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         root.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -239,8 +257,8 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
         row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         // ((2.1.0, feature/tech-status, the owner's request of 12-13 03:02) what this screen uses, small at the right end; a tap says more
         // (the list itself is in the app's page: Settings › Technologies in use). This screen makes no pictures to share
-        TextView tech = new TextView(this);
-        tech.setText("ARCore · OpenGL ES 2.0");
+        tech = new TextView(this);
+        tech.setText(techBase);
         tech.setTextColor(0xCCFFFFFF);
         tech.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         tech.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
@@ -249,6 +267,12 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
         tech.setClickable(true);
         tech.setFocusable(true);
         tech.setOnClickListener(v -> Toast.makeText(this, t("tech_more"), Toast.LENGTH_LONG).show());
+        // ((spike/ar-filament) a long press changes what draws (Filament ⇄ OpenGL ES 2.0) and opens the screen again, to compare them
+        if (filamentBuilt()) tech.setOnLongClickListener(v -> {
+            getSharedPreferences(SPIKE_PREFS, MODE_PRIVATE).edit().putBoolean("filament", backdrop == null).apply();
+            recreate();
+            return true;
+        });
         row.addView(tech, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
         topBar.addView(row);
         hintView = new TextView(this);
@@ -386,7 +410,8 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
             endError("failed");
             return;
         }
-        gl.onResume();
+        if (backdrop != null) backdrop.resume();
+        else gl.onResume();
         resumed = true;
         displays.registerDisplayListener(this, null);
         updateRotation();
@@ -400,7 +425,8 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
             displays.unregisterDisplayListener(this);
         }
         // (the GL thread runs from setRenderer on: always stopped here, waiting for it, so that the session is not used after this)
-        gl.onPause();
+        if (backdrop != null) backdrop.pause();
+        else gl.onPause();
         Session s = session;
         if (s != null) {
             try {
@@ -416,6 +442,8 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
         Session s = session;
         session = null;
         if (s != null) s.close();
+        // (after the session, which used its texture)
+        if (backdrop != null) backdrop.destroy();
         super.onDestroy();
     }
 
@@ -536,6 +564,7 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
 
     @Override
     public void onDrawFrame(GL10 unused) {
+        long t0 = SystemClock.elapsedRealtimeNanos();
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
         Session s = session;
         if (s == null || prog == 0 || viewW == 0) return;
@@ -543,6 +572,78 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
         if (frame == null) return;
         drawBackground(frame);
         measure(frame);
+        counted(frame.getTimestamp() != 0, frame.getTimestamp(), t0);
+    }
+
+    // ---- ((spike/ar-filament, PoC-5) Filament instead of OpenGL ES 2.0
+    private static final String SPIKE_PREFS = "ar_spike";
+
+    private boolean filamentBuilt() {
+        try {
+            Class.forName(Backdrop.CLASS);
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    private boolean filamentWanted() {
+        return filamentBuilt() && getSharedPreferences(SPIKE_PREFS, MODE_PRIVATE).getBoolean("filament", true);
+    }
+
+    /** Filament's view behind the marks, or null (then OpenGL ES 2.0). */
+    private View startBackdrop() {
+        try {
+            backdrop = (Backdrop) Class.forName(Backdrop.CLASS).getDeclaredConstructor().newInstance();
+            View v = backdrop.create(this, new Backdrop.Host() {
+                @Override
+                public void onFrame(long frameTimeNanos) {
+                    long t0 = SystemClock.elapsedRealtimeNanos();
+                    Session s = session;
+                    if (s == null || viewW == 0 || backdrop == null || !backdrop.makeCurrent()) return;
+                    Frame frame = step(s, backdrop.cameraTexture());
+                    if (frame == null) return;
+                    boolean drew = backdrop.draw(frame, frameTimeNanos);
+                    measure(frame);
+                    counted(drew, frame.getTimestamp(), t0);
+                }
+
+                @Override
+                public void onSize(int w, int h) {
+                    viewW = w;
+                    viewH = h;
+                    geometryChanged = true;
+                }
+            });
+            if (v != null) return v;
+            Log.w("QCalcAR", "Filament could not start: OpenGL ES 2.0");
+        } catch (Throwable e) {
+            Log.w("QCalcAR", "Filament could not start: OpenGL ES 2.0", e);
+        }
+        backdrop = null;
+        return null;
+    }
+
+    /** One more frame: once a second the frames per second at the top right (and in the log, to compare on a phone). */
+    private void counted(boolean drew, long camTs, long t0) {
+        long now = SystemClock.elapsedRealtimeNanos();
+        if (fpsFrom == 0) fpsFrom = now;
+        fpsLoops++;
+        fpsWork += now - t0;
+        if (drew) fpsDrawn++;
+        if (camTs != 0 && camTs != lastCamTs) {
+            fpsCam++;
+            lastCamTs = camTs;
+        }
+        if (now - fpsFrom < 1_000_000_000L) return;
+        double sec = (now - fpsFrom) / 1e9;
+        String txt = String.format(Locale.ROOT, "%s · %.0f fps (camera %.0f) · %.1f ms", techBase, fpsDrawn / sec, fpsCam / sec,
+                fpsWork / 1e6 / fpsLoops);
+        Log.i("QCalcAR", txt);
+        runOnUiThread(() -> tech.setText(txt));
+        fpsFrom = now;
+        fpsLoops = fpsDrawn = fpsCam = 0;
+        fpsWork = 0;
     }
 
     /** ARCore's next frame (the camera's picture in the texture tex), or null when there is none this time. */
