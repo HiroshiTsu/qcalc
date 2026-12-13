@@ -96,6 +96,7 @@
     "No solution was found": "Tidak ditemukan penyelesaian",
     "Could not calculate: this needs Giac, which is not in this version of the app": "Tidak dapat dihitung: perlu Giac, yang tidak ada di versi aplikasi ini",
     "Could not calculate: the two calculation engines gave different answers": "Tidak dapat dihitung: kedua mesin hitung memberi jawaban yang berbeda",
+    "Could not calculate: the answer found did not pass its check": "Tidak dapat dihitung: jawaban yang ditemukan tidak lolos pemeriksaan", // (2.1.0 feature/cas-verify, B-7)
     "Calculated with Giac": "Dihitung dengan Giac",
     "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "Perhitungan simbolik (integral, limit, dan jumlah yang tidak dapat dihitung mesin, nilai eigen, transformasi Laplace…) dilakukan oleh Giac (GNU GPL v3 atau lebih baru), program tersendiri di samping mesin; sumbernya ada di “Lisensi sumber terbuka”.",
     "Symbolic calculations": "Perhitungan simbolik",

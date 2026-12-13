@@ -3599,13 +3599,193 @@
     nolimit: tr('Could not calculate: the limit does not exist', '計算できませんでした（極限はありません）'),
     empty: tr('No solution was found', '解は見つかりませんでした'),
     absent: tr('Could not calculate: this needs Giac, which is not in this version of the app', '計算できませんでした（Giac が要りますが、このアプリの版には入っていません）'),
-    differ: tr('Could not calculate: the two calculation engines gave different answers', '計算できませんでした（2 つの計算エンジンの答えが違いました）')
+    differ: tr('Could not calculate: the two calculation engines gave different answers', '計算できませんでした（2 つの計算エンジンの答えが違いました）'),
+    check: tr('Could not calculate: the answer found did not pass its check', '計算できませんでした（求めた答えが検算で合いませんでした）') // ((2.1.0, B-7, D-024)
   });
   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
   async function casSame(a, b, opts) {
     const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: Object.assign({}, opts, { approx: 'always', precision: 30 }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
+  }
+  // ((2.1.0, B-7, PoC-10, D-024; R-9 of the review of 12-13) the check of an answer that only Giac gave (the engine had none):
+  // 'verified', 'contradicted' (not shown: CAS_FAIL check) or 'unknown' (shown as before, "Calculated with Giac"; D-024 leaves a mark
+  // "checked" undecided, so none is shown). The engine does the numbers (30 digits, the decimals as text, no JavaScript number):
+  //   integrate(f) (no limits)  Giac's simplify(diff(F) − f) is 0; else F′ (the engine's derivative at the point) = f at 5 points
+  //   solve(f = g, v)           each solution put in: f = g (one outside the domain, −2 of ln x + ln(x − 1) = ln 6, does not pass)
+  //   dsolve(eq[, y0])          the solution, its constants given values, put into the equation at 3 points; y(0) = y0
+  //   eigenvalues(A)            as many as the rows of A, each with det(A − λI) = 0
+  //   partfrac(f[, v])          the same values as f at 5 points
+  //   sum, product to a letter  the same values as the engine's sum (product) for the letter = the lower limit … 4 more
+  // At points: 'contradicted' when 2 or more disagree and none agrees, 'verified' when 2 or more agree and none disagrees, else unknown.
+  // Not checked (unknown): what the engine has no value of (a definite integral or a limit), infinite sums, laplace, ilaplace,
+  // eigenvectors, and whether the solutions are all of them (x² = 4 answered {2} is not found out; R-9)
+  const CK_PTS = ['0.37', '1.23', '2.71', '−0.83', '0.59'], CK_CONST = ['0.7', '−1.3', '1.9', '−0.4', '2.3', '−2.1'];
+  // the engine's value of expr as a decimal (30 digits, a real or a complex number, as text), or null
+  async function casNum(expr, opts) {
+    const r = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'always', precision: 60, notation: 'auto', base: 10, grouping: false, fraction: 'decimal', complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
+    const v = String(r.result).split(/ [=≈] /).pop().trim();
+    return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
+  }
+  // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
+  // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
+  async function casClose(a, b, loose, size) {
+    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: Object.assign(engineOpts(), { approx: 'always', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+    return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
+  }
+  const ckVerdict = (agree, disagree) => (disagree >= 2 && !agree ? 'contradicted' : agree >= 2 && !disagree ? 'verified' : 'unknown');
+  const listOf = (t) => { const x = String(t).trim(); if (!/^\[/.test(x)) return [x]; const a = topArgs(x.slice(1).replace(/\]$/, ')')); return a ? a.map((q) => q.trim()) : null; };
+  async function casCheck(expr, ans, giacAns, opts) {
+    const m = /^\s*(integrate|solve|dsolve|eigenvalues|partfrac|sum|product)\(/.exec(expr);
+    if (!m) return 'unknown';
+    const a = topArgs(expr.slice(m[0].length));
+    if (!a || expr.slice(m[0].length + a.join(',').length).trim() !== ')') return 'unknown';
+    const f = m[1], loose = /\d\.\d/.test(ans);
+    // values at the points: [agree, disagree]
+    const atPoints = async (pts, one) => { let ok = 0, bad = 0; for (const p of pts) { const r = await one(p); if (r === true) ok++; else if (r === false) bad++; } return ckVerdict(ok, bad); };
+    if (f === 'integrate' && a.length >= 3 && !(a.length === 4 && a[1].trim() === 'undefined')) return casDefinite(a, ans, opts, loose);
+    if (f === 'integrate') {
+      const v = a.length === 1 ? 'x' : a.length === 2 ? a[1].trim() : a.length === 4 && a[1].trim() === 'undefined' ? a[3].trim() : null;
+      if (!v || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
+      try {
+        const C = await casLoad(), fg = C.toGiac(a[0]);
+        if (fg && giacAns) { const g = await Bridge.giac('eval', { expr: 'simplify(diff(' + giacAns + ',' + v.replace(/^\\/, '') + ')-(' + fg + '))', timeout: 8000 }); if (g && g.ok && String(g.result).trim() === '0') return 'verified'; }
+      } catch (e) { /* the numbers then */ }
+      return atPoints(CK_PTS, async (p) => {
+        const d = await casNum('diff(' + ans + ', ' + v + ', 1, ' + p + ')', opts), y = d === null ? null : await casNum('(' + a[0] + ') where ' + v + ' = ' + p, opts);
+        return d === null || y === null ? null : casClose(d, y, loose);
+      });
+    }
+    if (f === 'partfrac') {
+      const v = a.length > 1 ? a[1].trim() : 'x';
+      return atPoints(CK_PTS, async (p) => {
+        const u = await casNum('(' + ans + ') where ' + v + ' = ' + p, opts), y = u === null ? null : await casNum('(' + a[0] + ') where ' + v + ' = ' + p, opts);
+        return u === null || y === null ? null : casClose(u, y, loose);
+      });
+    }
+    if (f === 'solve') {
+      const eq = topSplit(a[0], '='), v = a.length > 1 ? a[1].trim() : 'x', sols = listOf(ans);
+      if (!eq || !sols || !sols.length || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
+      let all = true;
+      for (const x of sols) {
+        const L = await casNum('(' + eq[0] + ') where ' + v + ' = (' + x + ')', opts), R = L === null ? null : await casNum('(' + eq[1] + ') where ' + v + ' = (' + x + ')', opts);
+        const ok = L === null || R === null ? null : await casClose(L, R, loose || /\d\.\d/.test(x));
+        if (ok === false) return 'contradicted';
+        if (ok !== true) all = false;
+      }
+      return all ? 'verified' : 'unknown';
+    }
+    if (f === 'dsolve') {
+      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null;
+      const ks = Array.from(new Set(ans.match(/'C[₀-₉]+'/g) || []));
+      if (ks.length > CK_CONST.length || !/=/.test(eq)) return 'unknown';
+      let S = ans;
+      ks.forEach((k, i) => { S = S.split(k).join('(' + CK_CONST[i] + ')'); });
+      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = 0', opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
+      return atPoints(CK_PTS.slice(0, 3), async (p) => {
+        const Y = await casNum('(' + S + ') where x = ' + p, opts);
+        if (Y === null) return null;
+        let t = eq, bad = false;
+        const size = ['abs(' + Y + ')'];
+        for (const dm of Array.from(new Set(eq.match(/diff\(y,x(?:,\d+)?\)/g) || []))) {
+          const n = (/,(\d+)\)$/.exec(dm) || [0, '1'])[1], D = await casNum('diff(' + S + ', x, ' + n + ', ' + p + ')', opts);
+          if (D === null) { bad = true; break; }
+          t = t.split(dm).join('(' + D + ')');
+          size.push('abs(' + D + ')');
+        }
+        if (bad || /diff\(/.test(t)) return null;
+        t = t.replace(/(^|[^\p{L}\p{N}_'])y(?![\p{L}\p{N}_'(])/gu, '$1(' + Y + ')').replace(/(^|[^\p{L}\p{N}_'])x(?![\p{L}\p{N}_'(])/gu, '$1(' + p + ')');
+        const e2 = topSplit(t, '=');
+        return e2 ? casClose(e2[0], e2[1], loose, size.join(' + ')) : null;
+      });
+    }
+    if (f === 'eigenvalues') {
+      const M = a[0].trim(), n = /^\[\s*\[/.test(M) ? (topArgs(M.slice(1).replace(/\]\s*$/, ')')) || []).length : M.split(';').length, ls = listOf(ans);
+      if (!ls || n < 1 || ls.length !== n) return 'unknown';
+      let all = true;
+      for (const l of ls) {
+        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: Object.assign(engineOpts(), { approx: 'always', precision: 30, complex: 'rect' }), timeout: 8000, store: false, preview: false });
+        const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+        if (/^(false|0)$/.test(t)) return 'contradicted';
+        if (!/^(true|1)$/.test(t)) all = false;
+      }
+      return all ? 'verified' : 'unknown';
+    }
+    if (f === 'sum' || f === 'product') {
+      const lo = (a[1] || '').trim(), hi = (a[2] || '').trim(), k = a.length > 3 ? a[3].trim() : 'x';
+      const L = /^\\?([A-Za-z])$/.exec(hi);
+      if (!L || !/^[−-]?\d+$/.test(lo) || /∞|inf/.test(hi)) return 'unknown';
+      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = parseInt(lo.replace('−', '-'), 10);
+      return atPoints([0, 1, 2, 3, 4].map((d) => String(start + d)), async (mm) => {
+        const u = await casNum('(' + ans + ') where ' + q + ' = ' + mm, opts), w = u === null ? null : await casNum(f + '(' + a[0] + ', ' + lo + ', ' + mm + ', ' + k + ')', opts);
+        return u === null || w === null ? null : casClose(u, w, loose);
+      });
+    }
+    return 'unknown';
+  }
+  // the engine's true or false for a condition of numbers (60 digits), or null
+  async function casBoolNum(expr) {
+    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'always', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+    return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
+  }
+  // a definite integral that Giac answered and the engine has no value of (R-9: the ordinary integral, not its principal value): Giac's
+  // antiderivative F, the real singular points of f inside (a, b) and F's one-sided limits there and at a and b. F going to ±∞ (or having
+  // no limit) at one of them: the integral does not exist, and a finite answer is contradicted (∫₀¹ 1/(x − ½) dx = 0 is the principal
+  // value). Else the sum of F's changes on the pieces between them is compared with the answer. A singular point Giac does not list
+  // (tan x lists ±π/2 only) leaves it unknown only when the pieces do not give the answer
+  async function casDefinite(a, ans, opts, loose) {
+    const C = await casLoad();
+    const v = (a.length > 3 ? a[3] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
+    if (!fg || !lo || !hi || !/^[A-Za-z]$/.test(v)) return 'unknown';
+    const g = async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
+    const F = await g('integrate(' + fg + ',' + v + ')');
+    if (!F || /\b(integrate|int)\(/.test(F)) return 'unknown';
+    const sing = await g('singular(' + fg + ',' + v + ')');
+    if (!sing || !/^\[.*\]$/.test(sing)) return 'unknown';
+    const inner = [];
+    for (const s0 of (sing.length > 2 ? topArgs(sing.slice(1, -1) + ')') || [] : [])) {
+      const sg = s0.trim();
+      if (/(^|[^A-Za-z])i([^A-Za-z]|$)/.test(sg)) continue; // (not real)
+      const e = C.fromGiac(sg);
+      if (e.none || e.letters.length) return 'unknown';
+      const inside = await casBoolNum('((' + e.expr + ') > (' + a[1] + ')) and ((' + e.expr + ') < (' + a[2] + '))');
+      if (inside === null) return 'unknown';
+      if (inside) inner.push({ g: sg, e: e.expr });
+    }
+    for (let i = 1; i < inner.length; i++) for (let j = i; j > 0; j--) { const lt = await casBoolNum('(' + inner[j].e + ') < (' + inner[j - 1].e + ')'); if (lt === null) return 'unknown'; if (lt) [inner[j], inner[j - 1]] = [inner[j - 1], inner[j]]; else break; }
+    // F's limit at p from the side dir (+1 from the right, −1 from the left; none at ±∞): { e } or { inf } or null
+    const lim = async (p, dir) => {
+      const r = await g('limit(' + F + ',' + v + ',' + p + (/inf/.test(p) ? '' : ',' + dir) + ')');
+      if (!r) return null;
+      if (/infinity|\bundef\b|bounded_function/.test(r)) return { inf: true };
+      const e = C.fromGiac(r);
+      return e.none || e.letters.length ? null : { e: e.expr };
+    };
+    const ends = [lo].concat(inner.map((q) => q.g)).concat([hi]), parts = [];
+    let inf = false, gone = false;
+    for (let i = 0; i + 1 < ends.length; i++) {
+      const L = await lim(ends[i], 1), R = await lim(ends[i + 1], -1);
+      if (!L || !R) { gone = true; continue; }
+      if (L.inf || R.inf) { inf = true; continue; }
+      parts.push('(' + R.e + ') − (' + L.e + ')');
+    }
+    if (inf) return /∞/.test(ans) ? 'unknown' : 'contradicted';
+    if (gone || !parts.length || /∞/.test(ans)) return 'unknown';
+    const ok = await casClose(ans, parts.join(' + '), loose);
+    return ok === true ? 'verified' : ok === false ? 'contradicted' : 'unknown';
+  }
+  // the two sides of a relation at the top level (f = g; f alone is f = 0), or null
+  function topSplit(t, rel) {
+    let d = 0;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--;
+      else if (d === 0 && c === rel && t[i + 1] !== '=' && t[i - 1] !== '=' && !/[<>!≤≥≠]/.test(t[i - 1] || '')) return [t.slice(0, i), t.slice(i + 1)];
+    }
+    return /[<>≤≥≠]/.test(t) ? null : [t, '0'];
   }
   // Giac's answer for expr (the engine's form), worked out by the engine and kept as ans: { r } (r.cas set) or { fail: why } or null
   // (nothing asked: an expression Giac is not given). rLib: the engine's own reply (null for "only"). For a line kept (= ), store.
@@ -3620,9 +3800,11 @@
     if (back.none) return { fail: back.none };
     const libHas = !!(rLib && rLib.ok && rLib.result && !casUnsolved(rLib, expr));
     const scalar = !/[\[\]]/.test(back.expr) && !back.letters.some((v) => !/^[ei]$/.test(v));
+    let chk = 'unknown'; // ((2.1.0, B-7) its check: verified, unknown (contradicted: not shown)
     // (D-018: both answered and differ: a numerical value of the expression decides; one it does not confirm is not shown)
     if (libHas && scalar) {
       const same = await casSame(back.expr, rLib.result.split(/ [=≈] /).pop(), opts);
+      if (same === true) chk = 'verified';
       // (the engine's own exact answer, confirmed by Giac's: it stays, shown as the engine wrote it ("1/2 = 0.5", "√π ≈ 1.77…"), no line of
       // Giac; Giac's is used when the engine's was only a numerical approximation)
       if (same === true && !rLib.approx) return { keep: true };
@@ -3631,11 +3813,19 @@
         const v = num && num.ok && num.result && !casUnsolved(num, expr) ? num.result.split(/ [=≈] /).pop() : null;
         const gOk = v ? await casSame(back.expr, v, opts) : null, lOk = v ? await casSame(rLib.result.split(/ [=≈] /).pop(), v, opts) : null;
         if (gOk !== true) return lOk === true ? { keep: true } : { fail: 'differ' };
+        chk = 'verified';
       }
     } else if (!libHas && scalar && kind !== 'only' && /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr)) {
       // (a definite integral the engine could not work out exactly: its numerical value, when it has one, checks Giac's)
       const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'always', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
-      if (num && num.ok && num.result && !casUnsolved(num, expr) && await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) === false) return { fail: 'differ' };
+      const same = num && num.ok && num.result && !casUnsolved(num, expr) ? await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) : null;
+      if (same === false) return { fail: 'differ' };
+      if (same === true) chk = 'verified';
+    }
+    // ((2.1.0, B-7) an answer only Giac gave: checked; one the check contradicts is not shown (D-024)
+    if (!libHas && chk === 'unknown') {
+      try { chk = await casCheck(expr, back.expr, String(gr.result), opts); } catch (e) { chk = 'unknown'; }
+      if (chk === 'contradicted') return { fail: 'check' };
     }
     // (an answer with letters (e^(−t), 1/(s² + 1)) exact: "Automatic" would show e as 0.3678…^t)
     const symbolic = back.letters.some((v) => !/^[ei]$/.test(v));
@@ -3651,7 +3841,7 @@
     // (an antiderivative: "+ C", as the engine writes its own)
     const indefinite = /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr) && (() => { const m = /(?:^|[^\p{L}\p{N}_])integrate\(/u.exec(expr); const a = m && topArgs(expr.slice(m.index + m[0].length)); return !!a && a.length <= 2; })();
     if (indefinite && !/\+ C$/.test(r.result)) r.result += ' + C';
-    r.cas = { by: 'giac', giac: String(gr.result).slice(0, 2000), expr: back.expr };
+    r.cas = { by: 'giac', giac: String(gr.result).slice(0, 2000), expr: back.expr, check: chk };
     casUsed = true;
     r.srcExpr = expr;
     return { r };
@@ -4074,7 +4264,7 @@
     if (casK && !stopping && (casK !== 'fallback' || casUnsolved(r, rx.expr))) {
       const r0 = r, c = await casTry(rx.expr, casK, r, casOpts, limit * 1000, true);
       if (c && c.r) r = addNotes(c.r, rx.notes);
-      else if (c && c.fail && (c.fail === 'differ' || casK === 'only' || casUnsolved(r, rx.expr)) && CAS_FAIL()[c.fail]) r = { ok: true, result: '', messages: [{ type: 'error', text: CAS_FAIL()[c.fail] }], srcExpr: rx.expr };
+      else if (c && c.fail && (c.fail === 'differ' || c.fail === 'check' || casK === 'only' || casUnsolved(r, rx.expr)) && CAS_FAIL()[c.fail]) r = { ok: true, result: '', messages: [{ type: 'error', text: CAS_FAIL()[c.fail] }], srcExpr: rx.expr };
       else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
       if (r0 && r !== r0 && !r.cas) ansAgain(r0);

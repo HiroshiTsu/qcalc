@@ -110,6 +110,9 @@ const shownOf = () => {
         }
         await sleep(ans ? 150 : 400);
         await page.waitForFunction(() => !/Calculating|計算中/.test(document.getElementById('preview').innerText), null, { timeout: 30000 }).catch(() => { });
+        // ((2.1.0, feature/cas-verify) after the engine's reply, Giac and its check may take a while before the line is drawn (it was read
+        // before it came: integrate(2/x^2, 0, 1) had no answer once): the new line or an error, for up to 20 s)
+        await page.waitForFunction((b) => document.querySelectorAll('#history .h-item').length > b || /error/.test((document.getElementById('msg') || {}).className || ''), before, { timeout: 20000 }).catch(() => { });
         const sh = await page.evaluate(shownOf);
         const msg = await page.evaluate(() => ({ text: (document.getElementById('msg') || {}).innerText || '', cls: (document.getElementById('msg') || {}).className || '' }));
         results.push({ id: c.id, typed: typed(c.expr), sent: ans ? { expr: ans.req.expr, opts: ans.req.opts } : null, raw: ans ? ans.reply : null,

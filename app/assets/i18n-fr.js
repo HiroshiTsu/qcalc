@@ -96,6 +96,7 @@
     "No solution was found": "Aucune solution n’a été trouvée",
     "Could not calculate: this needs Giac, which is not in this version of the app": "Calcul impossible : il faut Giac, absent de cette version de l’app",
     "Could not calculate: the two calculation engines gave different answers": "Calcul impossible : les deux moteurs de calcul ont donné des réponses différentes",
+    "Could not calculate: the answer found did not pass its check": "Calcul impossible : la réponse trouvée n’a pas passé sa vérification", // (2.1.0 feature/cas-verify, B-7)
     "Calculated with Giac": "Calculé avec Giac",
     "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "Le calcul symbolique (intégrales, limites et sommes que le moteur ne trouve pas, valeurs propres, transformées de Laplace…) est fait par Giac (GNU GPL v3 ou ultérieure), un programme à part à côté du moteur ; sa source est indiquée dans « Licences open source ».",
     "Symbolic calculations": "Calcul symbolique",
