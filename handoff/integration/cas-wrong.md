@@ -10,22 +10,22 @@ D-031 のうち、区間の中の極（fix/interior-pole、未プッシュだっ
 
 | ID | 重要度 | 再現（実エンジン・模擬・実機） | 原因 | 直したこと | 変えたファイル | 前後の試験結果 | コミット | 未実施 | 残るリスク |
 |---|---|---|---|---|---|---|---|---|---|
-| H05 | 高 | 実（試験用サーバー、Giac prod）：integrate(ln(1+x)/x,0,1)+sin(y) が π²/12、+1・2×・+5 は答えなし | cas.js の rulesCall が式の最初の integrate(…) だけを qcalc_defint(…) にし、残りを捨てた | 式の中の定積分（引数 4 つ）を 1 つずつ qcalc_defint(…) にし、残りはそのまま。規則の答えに文字があれば出さない（規則は数だけを扱い、文字は検算できない） | cas.js、app.js | test-caswrong210 CW01：前 ×、後 ○（+1 → π²/12 + 1、2× → π²/6、2 つの和 → π²/6、+ sin(y) → 「積分を求められませんでした」） | ecfa79a、84bc0d0 | 実機 | 規則の答えに文字がある正しい式（sin(y) を足した式）は答えなし（前は誤答） |
-| H07 | 高 | 実：integrate(1/x,1,-1) が Giac の「0」で、検算も通った | casDefinite が区間の中の点を a、b の順で探し、b < a の時に 0 を見つけなかった。さらに Giac は発散する積分にも主値 0 を返す | casDefinite は逆の区間を小さい端から分け、答えを −(和) と比べる。エンジンが ∞ を出さない integrate(…) は、Giac に聞く前に区間の中の極を調べ（casPoleFail、D-031）、あれば「発散します（x = 0 が区間の中の極）」 | app.js | CW02：前 ×、後 ○（∫₁⁻¹、∫₋₁¹ 1/x dx は発散、∫₂⁰ x² dx = −8/3、∫₋₁¹ 1/x² dx = +∞ は前と同じ） | 84bc0d0、fdb34c2、bfad644 | 実機 | 極の判定は Giac の singular() に頼る（見つけられない特異点は B-7 の検算に任せる） |
-| H06 | 高 | 実：度の設定で integrate(ln(sin(x)),0,pi/2) が Giac の −π·ln 2/2（ラジアンの積分）、laplace(sin(t)) が 1/(s²+1) | Giac はいつもラジアンで計算する。ページは角度の設定を Giac に渡していなかった | 度・グラードの時、三角関数（sin、arctan、sec など。sinh は除く）のある式を Giac に渡さず、Giac の答えに三角関数があっても出さない。エンジンにも答えがなければ「計算できませんでした（記号計算（Giac）はラジアンで計算します。角度をラジアンにしてください）」（10 言語） | app.js | CW03、CW04：前 ×、後 ○（ラジアンは前と同じ） | 84bc0d0 | 実機 | 度のエンジン自身の誤答（∫₀^∞ 1/(1+x²) dx が「90」、∫₀² が arctan(2) ≈ 63.43）は libqalculate の側で、直していない（12-13 に報告済み） |
-| A11 | 高 | 模（ChatGPT の extra.cjs：要求の角度が [rad, deg]、答え x ≈ −1.976…）。実エンジンの画面では同じ表示になり再現しなかった（CI06 は前も ○） | 履歴の編集で exactAgain と fixIntegral が「今の設定」で厳密な形を聞き直していた | exactAgain(r, expr, opts)、fixIntegral(r, expr, opts) は、その答えを出した時の設定を使う（呼ぶ所 4 か所） | app.js | 模：前 [rad, deg] → 後 [rad, rad]。test-casinput210 CI06：前 ○、後 ○ | eb82985 | 実機 | なし |
-| H08 | 高 | 実：7 の後に ∫₀¹ x⁴(1−x)⁵ dx で ans2 が 0.000793…（同じ行の小数）。fix/anti-giac の ∫√(1−x²) dx も同じ | エンジンが自分の答えを ans に保存した後、Giac の答えでもう一度保存した（1 回の確定で 2 回）。答えのない時も ans が 1 つずれた | Giac の答えがエンジンの答えに代わる時は、保存せず set_ans で置き換える（'replace'。＝、厳密な形の聞き直し、"anti"）。行が残らない時は、エンジンの unstore（オーナー承認）で保存の前に戻す。古いエンジンには set_ans で最後の行の値 | app.js、bridge/qalc-engine.cc、app/jniLibs/arm64-v8a/libqalcengine.so | test-ansonce210：前 1/6、後 6/6 | bfad644、1556aaa、eb82985 | 実機 | なし（unstore は 1 段だけ戻す。2 回目は unstored:false で set_ans に落ちる） |
+| H05 | 高 | 実（試験用サーバー、Giac prod）：integrate(ln(1+x)/x,0,1)+sin(y) が π²/12、+1・2×・+5 は答えなし | cas.js の rulesCall が式の最初の integrate(…) だけを qcalc_defint(…) にし、残りを捨てた | 式の中の定積分（引数 4 つ）を 1 つずつ qcalc_defint(…) にし、残りはそのまま。規則の答えに文字があれば出さない（規則は数だけを扱い、文字は検算できない） | cas.js、app.js | test-caswrong210 CW01：前 ×、後 ○（+1 → π²/12 + 1、2× → π²/6、2 つの和 → π²/6、+ sin(y) → 「積分を求められませんでした」） | e49d268、a8c888d | 実機 | 規則の答えに文字がある正しい式（sin(y) を足した式）は答えなし（前は誤答） |
+| H07 | 高 | 実：integrate(1/x,1,-1) が Giac の「0」で、検算も通った | casDefinite が区間の中の点を a、b の順で探し、b < a の時に 0 を見つけなかった。さらに Giac は発散する積分にも主値 0 を返す | casDefinite は逆の区間を小さい端から分け、答えを −(和) と比べる。エンジンが ∞ を出さない integrate(…) は、Giac に聞く前に区間の中の極を調べ（casPoleFail、D-031）、あれば「発散します（x = 0 が区間の中の極）」 | app.js | CW02：前 ×、後 ○（∫₁⁻¹、∫₋₁¹ 1/x dx は発散、∫₂⁰ x² dx = −8/3、∫₋₁¹ 1/x² dx = +∞ は前と同じ） | a8c888d、6ef53e0、8e04145 | 実機 | 極の判定は Giac の singular() に頼る（見つけられない特異点は B-7 の検算に任せる） |
+| H06 | 高 | 実：度の設定で integrate(ln(sin(x)),0,pi/2) が Giac の −π·ln 2/2（ラジアンの積分）、laplace(sin(t)) が 1/(s²+1) | Giac はいつもラジアンで計算する。ページは角度の設定を Giac に渡していなかった | 度・グラードの時、三角関数（sin、arctan、sec など。sinh は除く）のある式を Giac に渡さず、Giac の答えに三角関数があっても出さない。エンジンにも答えがなければ「計算できませんでした（記号計算（Giac）はラジアンで計算します。角度をラジアンにしてください）」（10 言語） | app.js | CW03、CW04：前 ×、後 ○（ラジアンは前と同じ） | a8c888d | 実機 | 度のエンジン自身の誤答（∫₀^∞ 1/(1+x²) dx が「90」、∫₀² が arctan(2) ≈ 63.43）は libqalculate の側で、直していない（12-13 に報告済み） |
+| A11 | 高 | 模（ChatGPT の extra.cjs：要求の角度が [rad, deg]、答え x ≈ −1.976…）。実エンジンの画面では同じ表示になり再現しなかった（CI06 は前も ○） | 履歴の編集で exactAgain と fixIntegral が「今の設定」で厳密な形を聞き直していた | exactAgain(r, expr, opts)、fixIntegral(r, expr, opts) は、その答えを出した時の設定を使う（呼ぶ所 4 か所） | app.js | 模：前 [rad, deg] → 後 [rad, rad]。test-casinput210 CI06：前 ○、後 ○ | d476b20 | 実機 | なし |
+| H08 | 高 | 実：7 の後に ∫₀¹ x⁴(1−x)⁵ dx で ans2 が 0.000793…（同じ行の小数）。fix/anti-giac の ∫√(1−x²) dx も同じ | エンジンが自分の答えを ans に保存した後、Giac の答えでもう一度保存した（1 回の確定で 2 回）。答えのない時も ans が 1 つずれた | Giac の答えがエンジンの答えに代わる時は、保存せず set_ans で置き換える（'replace'。＝、厳密な形の聞き直し、"anti"）。行が残らない時は、エンジンの unstore（オーナー承認）で保存の前に戻す。古いエンジンには set_ans で最後の行の値 | app.js、bridge/qalc-engine.cc、app/jniLibs/arm64-v8a/libqalcengine.so | test-ansonce210：前 1/6、後 6/6 | 8e04145、0c2724f、d476b20 | 実機 | なし（unstore は 1 段だけ戻す。2 回目は unstored:false で set_ans に落ちる） |
 | A02 | 高 | 実 | IT 道具の保存行が ans2 の参照先をずらす（経路は H08 と別） | このブランチの上の fix/ans-tool-lines で直した（ansNos と h.ansAt。記録は ans-tool-lines.md） | — | — | — | — | — |
-| H09 | 高 | 実：laplace(1 2*t,t,s) → 12/s²、sum(x,1,n,x,22) の 22 を捨てる | cas.js の toGiac が空白の数を連結し、余分な引数と不正な変数を捨てていた | 変数の引数が名前でなければ、引数が多すぎれば、「1 2」や数でない「.」があれば、Giac に聞かない（integrate、limit、sum、product、laplace、ilaplace、partfrac） | cas.js | test-casinput210 CI01、CI02：前 ×、後 ○ | 68a936a | 実機 | なし |
-| A10 | 高 | 実：laplace(√pi*t,t,s) → i·√p/s² | √ の後の名前を 1 文字ずつ読んでいた | √ の後は名前全体を読む（定数か 1 文字なら受け、pi は π。長い名前や関数名は Giac に聞かない） | cas.js | CI05：前 ×、後 ○（√(π)/s²） | 3be6a63 | 実機 | なし |
-| M01 | 中 | 実：partfrac(.,x) の後、＝ がずっと「計算中」 | 変換の例外で commitWork が途中で止まり、committing が戻らなかった | 単独の「.」は Giac に聞かない（H09 と同じ）。commit() は例外を受け、状態を戻して「計算できませんでした：内部でエラーが起きました。次の計算はできます」（10 言語） | cas.js、app.js | CI03、CI04：前 ×、後 ○（その後の 2 + 3 × 4 = 14） | 68a936a、bfad644 | 実機 | なし |
+| H09 | 高 | 実：laplace(1 2*t,t,s) → 12/s²、sum(x,1,n,x,22) の 22 を捨てる | cas.js の toGiac が空白の数を連結し、余分な引数と不正な変数を捨てていた | 変数の引数が名前でなければ、引数が多すぎれば、「1 2」や数でない「.」があれば、Giac に聞かない（integrate、limit、sum、product、laplace、ilaplace、partfrac） | cas.js | test-casinput210 CI01、CI02：前 ×、後 ○ | 80da83b | 実機 | なし |
+| A10 | 高 | 実：laplace(√pi*t,t,s) → i·√p/s² | √ の後の名前を 1 文字ずつ読んでいた | √ の後は名前全体を読む（定数か 1 文字なら受け、pi は π。長い名前や関数名は Giac に聞かない） | cas.js | CI05：前 ×、後 ○（√(π)/s²） | ce97b59 | 実機 | なし |
+| M01 | 中 | 実：partfrac(.,x) の後、＝ がずっと「計算中」 | 変換の例外で commitWork が途中で止まり、committing が戻らなかった | 単独の「.」は Giac に聞かない（H09 と同じ）。commit() は例外を受け、状態を戻して「計算できませんでした：内部でエラーが起きました。次の計算はできます」（10 言語） | cas.js、app.js | CI03、CI04：前 ×、後 ○（その後の 2 + 3 × 4 = 14） | 80da83b、8e04145 | 実機 | なし |
 
 D-031 の 2 件（このブランチに入れた）：
 
 | 項目 | 直したこと | 前後 | コミット |
 |---|---|---|---|
-| 区間の中の極（B-9 interior_pole） | 「発散します（x = 1/3 が区間の中の極）」（10 言語）。除ける点（sin x / x）、積分できる点（1/√|x − 1|、ln|x|）、値が +∞（1/x²）、区間の外の極は前と同じ | test-interiorpole210：前 2/5、後 5/5 | fdb34c2（元は fix/interior-pole 1a1d7f0） |
-| i や小数のある不定積分（B-9 I07） | handoff/integration/anti-giac.md のとおり。＝ の道は H08 の 'replace' | test-antigiac210：前 3/6、後 6/6 | cab9493（元は fix/anti-giac bf8afed）、記録 c834651 |
+| 区間の中の極（B-9 interior_pole） | 「発散します（x = 1/3 が区間の中の極）」（10 言語）。除ける点（sin x / x）、積分できる点（1/√|x − 1|、ln|x|）、値が +∞（1/x²）、区間の外の極は前と同じ | test-interiorpole210：前 2/5、後 5/5 | 6ef53e0（元は fix/interior-pole 1a1d7f0） |
+| i や小数のある不定積分（B-9 I07） | handoff/integration/anti-giac.md のとおり。＝ の道は H08 の 'replace' | test-antigiac210：前 3/6、後 6/6 | ffc246b（元は fix/anti-giac bf8afed）、記録 c834651 |
 
 ## エンジンの変更（bridge/qalc-engine.cc、オーナー承認）
 
@@ -65,7 +65,7 @@ D-031 の 2 件（このブランチに入れた）：
 途中で見つけて直したこと：
 - AP13（√2、アプリを起動し直し、最初の ＝ がエラー（sqrt(）、ans^2）が undefined² になった。起動し直した後、ページは √2 の厳密な形を
   ans が使われるまで持っておく（ansLater）。エラーの答え（残さない）でページは ansLater を手放し、エンジンは unstore で ans を前に戻す
-  （ansLater を渡す前なので未定義）。ansLaterGiven で、残さない答えが手放させた ansLater を持ち直す（dc18099）。直した後 15/15。
+  （ansLater を渡す前なので未定義）。ansLaterGiven で、残さない答えが手放させた ansLater を持ち直す（8f984a2）。直した後 15/15。
 
 ## 開発用 800 問（spike/cas-eval の run-eval.js と grade.py。評価だけに使う 200 問は使っていない）
 
@@ -90,21 +90,21 @@ D-031 の 2 件（このブランチに入れた）：
 
 | コミット | 内容 |
 |---|---|
-| ecfa79a | cas.js：式の中の定積分を 1 つずつ規則に（H05） |
-| 84bc0d0 | app.js：文字のある規則の答えを出さない（H05）、逆の区間（H07）、度・グラードで Giac に聞かない（H06） |
-| 1907b6f | tests/ui/test-caswrong210.js |
-| fdb34c2 | app.js：区間の中の極（D-031、元は fix/interior-pole 1a1d7f0）、tests/ui/test-interiorpole210.js |
-| 68a936a | cas.js：不正な引数、余分な引数、「1 2」、数でない「.」は聞かない（H09、M01） |
-| bfad644 | app.js：極を先に調べる（H07）、1 行に 1 つの ans（H08）、例外で ＝ を止めない（M01） |
-| 5750e69 | tests/ui/test-ansonce210.js、test-casinput210.js |
-| cab9493 | app.js：i や小数のある不定積分（D-031、元は fix/anti-giac bf8afed。＝ の道は 'replace'） |
-| 1556aaa | エンジン：unstore（H08、オーナー承認） |
-| eb82985 | app.js：ansAgain は unstore、厳密な形の聞き直しは答えの設定で（H08、A11） |
-| 3be6a63 | cas.js：√ の後は名前全体（A10） |
-| 22cee83 | 試験の更新（AO02 に "anti"、AO04 は unstore、CI05、CI06、ドイツ語の小数コンマ） |
-| （cherry-pick） | fix/anti-giac の記録 c834651（anti-giac.md、作業記録の UI 改良の記録 34、写真 6 枚） |
-| （試験の期待値） | CR05、CV10（極の文言）、AS04、test-stalemsg210 |
-| （AP13 の直し） | ansLaterGiven（unstore の後も起動し直し後の ans を持つ） |
-| （この記録のコミット） | この記録、作業記録の UI 改良の記録 35、ui-review の写真 12 枚（cw、cwr）と 6 枚（ip） |
+| e49d268 | cas.js：式の中の定積分を 1 つずつ規則に（H05） |
+| a8c888d | app.js：文字のある規則の答えを出さない（H05）、逆の区間（H07）、度・グラードで Giac に聞かない（H06） |
+| 1b33e57 | tests/ui/test-caswrong210.js |
+| 6ef53e0 | app.js：区間の中の極（D-031、元は fix/interior-pole 1a1d7f0）、tests/ui/test-interiorpole210.js |
+| 80da83b | cas.js：不正な引数、余分な引数、「1 2」、数でない「.」は聞かない（H09、M01） |
+| 8e04145 | app.js：極を先に調べる（H07）、1 行に 1 つの ans（H08）、例外で ＝ を止めない（M01） |
+| 1992bb5 | tests/ui/test-ansonce210.js、test-casinput210.js |
+| ffc246b | app.js：i や小数のある不定積分（D-031、元は fix/anti-giac bf8afed。＝ の道は 'replace'） |
+| 0c2724f | エンジン：unstore（H08、オーナー承認） |
+| d476b20 | app.js：ansAgain は unstore、厳密な形の聞き直しは答えの設定で（H08、A11） |
+| ce97b59 | cas.js：√ の後は名前全体（A10） |
+| ea60433 | 試験の更新（AO02 に "anti"、AO04 は unstore、CI05、CI06、ドイツ語の小数コンマ） |
+| 56e4568 | fix/anti-giac の記録 c834651 の cherry-pick（anti-giac.md、作業記録の UI 改良の記録 34、写真 6 枚） |
+| 85381bb、14fa583 | 試験の期待値：CR05、CV10（極の文言）、AS04、test-stalemsg210 |
+| 8f984a2 | app.js：ansLaterGiven（AP13：unstore の後も起動し直し後の ans を持つ） |
+| 44b45d2 と（この更新） | この記録、作業記録の UI 改良の記録 35、ui-review の写真 12 枚（cw、cwr）と 6 枚（ip）、対応表 |
 
 担当解除：この作業の担当を外す（レビュー待ち）。
