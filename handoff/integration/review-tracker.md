@@ -50,7 +50,7 @@
 | R3-10 | 確認 | 自動認識で x-1 を x = −1 にする | 両方 | 実・模 | 2b | 統合済み（integration、12-13 22:4x、merge-20261213n） | fix/notes-d035（test-notesd035210 ND01・ND02 前 1/2 → 後 2/2） | 仕様は D-035：英字の名前の引き算は式のまま。handoff/integration/notes-d035.md |
 | R3-11 | 中 | 行の挿入でコメントの中の注文番号まで変わる | 両方 | 実・模 | 2 | 統合済み（integration、12-13 20:2x、merge-20261213j） | fix/notes-csv-table（test-notecsv210 NC06 前 × → 後 ○）
 | R3-12 | 確認 | エラーの行をまたいだ ans、合計、再定義 | 両方 | 実・模 | 2b | 統合済み（integration、12-13 22:4x、merge-20261213n） | fix/notes-d035（ND03〜ND08 前 2/6 → 後 6/6） | 仕様は D-035：エラーに頼る行は答えを出さない（「上の n 行目のエラーを直してください」） |
-| R3-13 | 確認 | 燃費の換算では式（1/3、2 + 3）を受け付けない | 両方 | 模 | 2b | 未着手 | | 仕様は D-035：燃費でも式を使える |
+| R3-13 | 確認 | 燃費の換算では式（1/3、2 + 3）を受け付けない | 両方 | 模 | 2b | 直した（レビュー待ち、QCalc実装） | fix/fuel-expr（test-fuelexpr210 前 2/4 → 後 4/4。記録 handoff/integration/fuel-expr.md） | 仕様は D-035：燃費でも式を使える |
 | R4-01 | 高 | 統計の 2 つの値（最小値 / 最大値など 5 種）を履歴に残すと「2 / 8」の割り算になり、#n で誤答（(2 / 8)+1 = 1.25） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | feature/stats-two-values（I-03 で。fix/stats-numbers の上。test-stattwo210 前 1/5 → 後 5/5）
 | R4-02 | 高 | 二項分布の分位点が 1 以上ずれる（n=10001、p=q=0.5 で 5001、正しくは 5000。指示役が厳密に検算） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/stats-numbers（test-statnum210 SN01、quantile-check 前 1/4 → 後 4/4）
 | R4-03 | 高 | 統計で指数表記（1e-3、2e-3）だけ合計 0、平均 0.00 と表示 | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/stats-numbers（SN02 前 × → 後 ○）
