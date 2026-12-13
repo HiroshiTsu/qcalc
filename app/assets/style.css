@@ -1845,6 +1845,10 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .tool-tbl { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tool-tbl th, .tool-tbl td { padding: 6px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
 .tool-tbl th { background: var(--surface-2); position: sticky; top: 0; }
+/* ((2.1.0, feature/table-months, J5-04) the last row of a table year by year ("1 J. 6 M. (18 Monate)"): breaks only before the "(…)",
+   which is smaller and muted, so that the amounts stay on a screen 360 px wide */
+.tool-tbl td.wrap1 { white-space: normal; padding: 6px 4px 6px 6px; } .tool-tbl td.wrap1 > span { white-space: nowrap; }
+.tool-tbl td.wrap1 > span + span { font-size: 11px; color: var(--muted); }
 .tool-tbl-btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .tool-tbl-note { font-size: 12px; color: var(--muted); margin: 6px 2px 0; line-height: 1.4; } /* ((2.1.0, fix/money-tables, J5-06) the line under a table */
 /* ((1.22.0, 3) the table of values: the rows scroll under their heading; "—" where there is no real value) */
