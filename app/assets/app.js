@@ -133,6 +133,8 @@
     },
     onUnsaved: null
   };
+  // ((1.18.0) what Reset everything and Read data… change, kept a few seconds for Undo: see resetAll)
+  const RESET_UNDO = 'qalc.resetundo';
   // The language of the user interface: English, Japanese, Spanish (1.9.0), German, French, Korean
   // or Traditional Chinese (1.10.0). From 1.11.0 the app chooses it in one place, Lang.java, which
   // the page asks once when it starts (QalcNative.startLang); MainActivity uses the same choice for
@@ -1065,20 +1067,23 @@
   if (!Array.isArray(history)) history = [];
   // ((2.0.0, 0-A-1, the review of 12-06) the lines checked at the start, so that a line broken while it was saved never stops the start:
   // a line that is not an object, or whose expression or answer is not a text (nor a number, made a text), is left out; the other
-  // parts that should be texts and are not are taken away)
+  // parts that should be texts and are not are taken away). histLineCheck(h): 0 (left out), 1 (kept as it is) or 2 (kept, set right)
+  function histLineCheck(h) {
+    if (!(h && typeof h === 'object' && !Array.isArray(h))) return 0;
+    let fixed = false;
+    for (const k of ['expr', 'result']) if (typeof h[k] === 'number' && isFinite(h[k])) { h[k] = String(h[k]); fixed = true; }
+    // ((2.0.0) a line of a tool of IT: no expression, its input and its answer texts)
+    if (h.tool !== undefined) { if (typeof h.tool !== 'string' || typeof h.tin !== 'string' || typeof h.result !== 'string') return 0; h.expr = ''; return fixed ? 2 : 1; }
+    if (typeof h.expr !== 'string' || !h.expr.trim() || typeof h.result !== 'string') return 0;
+    for (const k of ['input', 'tail', 'note']) if (k in h && typeof h[k] !== 'string') { delete h[k]; fixed = true; }
+    if ('n' in h && !(Number.isInteger(h.n) && h.n > 0)) { delete h.n; fixed = true; }
+    if ('msgs' in h && !Array.isArray(h.msgs)) { delete h.msgs; fixed = true; }
+    return fixed ? 2 : 1;
+  }
   {
     const n0 = history.length;
     let fixed = false;
-    history = history.filter((h) => h && typeof h === 'object' && !Array.isArray(h)).filter((h) => {
-      for (const k of ['expr', 'result']) if (typeof h[k] === 'number' && isFinite(h[k])) { h[k] = String(h[k]); fixed = true; }
-      // ((2.0.0) a line of a tool of IT: no expression, its input and its answer texts)
-      if (h.tool !== undefined) { if (typeof h.tool !== 'string' || typeof h.tin !== 'string' || typeof h.result !== 'string') return false; h.expr = ''; return true; }
-      if (typeof h.expr !== 'string' || !h.expr.trim() || typeof h.result !== 'string') return false;
-      for (const k of ['input', 'tail', 'note']) if (k in h && typeof h[k] !== 'string') { delete h[k]; fixed = true; }
-      if ('n' in h && !(Number.isInteger(h.n) && h.n > 0)) { delete h.n; fixed = true; }
-      if ('msgs' in h && !Array.isArray(h.msgs)) { delete h.msgs; fixed = true; }
-      return true;
-    });
+    history = history.filter((h) => { const c = histLineCheck(h); if (c === 2) fixed = true; return c > 0; });
     if (fixed || history.length !== n0) { try { console.warn('history: ' + (n0 - history.length) + ' broken line(s) left out'); } catch (e) { } store.set('qalc.history', history); }
   }
   fitHistory();
@@ -31193,7 +31198,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['settings', tr('Settings: as at the first start (the language as the device), with what the tools and the graph keep', '設定：初めて開いたときの状態に（言語は端末に合わせる）。道具やグラフに残る入力も')],
     ['study', tr('Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
-  const RESET_UNDO = 'qalc.resetundo', RESET_UNDO_MS = 10000;
+  const RESET_UNDO_MS = 10000;
   const RESET_PLOT = ['qalc.plot.exprs', 'qalc.plot.min', 'qalc.plot.max', 'qalc.plot.mode', 'qalc.plot.equal', 'qalc.plot.equalFor', 'qalc.plot.sliders', 'qalc.plot.param.min', 'qalc.plot.param.max',
     'qalc.plot.polar.min', 'qalc.plot.polar.max', 'qalc.plot3d.exprs', 'qalc.plot3d.equal', 'qalc.plot3d.res', 'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.xmin', 'qalc.plot3d.xmax',
     'qalc.plot3d.ymin', 'qalc.plot3d.ymax', 'qalc.plot3d.sliders'];
@@ -31329,6 +31334,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return '';
   }
   const plainObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  // (the names and the expressions or values of the variables and functions of a file)
+  const nameOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= 100;
+  const textOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_INPUT;
   // a value of the file as it may be kept, or undefined (left out): the kinds the app writes
   function backupValue(k, v) {
     if (v === null || v === undefined) return undefined;
@@ -31377,8 +31385,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (JSON.stringify(clean).length > BACKUP_KEY_MAX) return { error: 'big' };
       keys[part][k] = clean;
     }
-    const nameOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= 100;
-    const textOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_INPUT;
     let defs = null;
     if (plainObj(f.defs)) {
       const vs = (Array.isArray(f.defs.variables) ? f.defs.variables : []).filter((v) => plainObj(v) && nameOk(v.name) && textOk(v.value))
