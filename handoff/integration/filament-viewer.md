@@ -74,6 +74,13 @@ PoC-6（spike/filament-viewer d010854、handoff/poc/filament-viewer/README.md �
 
 ## コミット
 
-（下に書く）
+| コミット | 内容 |
+|---|---|
+| 9e7696f | ビューアー（RealViewActivity、Real、MainActivity）、床の素材、マニフェスト、ビルド（build-common・build-apk・build-aab、build.gradle） |
+| 1977a8f | ライセンス：make-licenses.py、licenses.js、third_party/filament-1.81.2-licenses/ |
+| 6616c13 | ページ：app.js（ボタン、設定、使っている技術への受け渡し）、realview.js、cad.js、tech.js |
+| 3be2801 | 10 言語の文 |
+| 9751a4c | tests/ui/test-realview210.js |
+| acc5c97 | この記録と、作業記録の UI 改良の記録 30、ui-review の写真（と、この表を埋めたコミット） |
 
 担当解除：この作業の担当を外す（レビュー待ち）。
