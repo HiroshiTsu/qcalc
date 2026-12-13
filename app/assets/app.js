@@ -26379,22 +26379,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     [tr('A room', '部屋の広さ'), [tr('width', '横') + ' = 3.6 m', tr('depth', '奥行き') + ' = 2.7 m', tr('width × depth', '横 × 奥行き'), tr('ans to ft^2', 'ans to ft^2')]]
   ];
   // the line with the names (and ans) replaced: { expr } or { error }
+  // ((2.1.0, fix/notes-names, B-10 R3-04) the line is gone through once, and only what was typed is replaced: until then each name was
+  // replaced in the line as the longer names had left it, so that the value put for one could be read again for another. 距離 = 5 m,
+  // m = 2, then 距離 × 4 was (5 (2)) × 4 = 40 (the unit m of 5 m taken for the name m), not 20 m. At each place the longest name that
+  // is a whole word there is taken)
   function noteExpand(text, names, prev) {
     const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
-    let s = text;
-    const keys = Object.keys(names).concat(prev !== null ? ['ans'] : []).sort((a, b) => b.length - a.length);
-    for (const k of keys) {
-      const v = k === 'ans' && !(k in names) ? prev : names[k];
-      let out = '', i = 0;
-      for (;;) {
-        const j = s.indexOf(k, i);
-        if (j < 0) { out += s.slice(i); break; }
-        if (!isCh(s[j - 1]) && !isCh(s[j + k.length])) { out += s.slice(i, j) + '(' + v + ')'; i = j + k.length; }
-        else { out += s.slice(i, j + 1); i = j + 1; }
-      }
-      s = out;
+    const s = String(text);
+    const keys = Object.keys(names).concat(prev !== null && !('ans' in names) ? ['ans'] : []).sort((a, b) => b.length - a.length);
+    let out = '', i = 0;
+    while (i < s.length) {
+      let hit = null;
+      if (!isCh(s[i - 1])) for (const k of keys) if (s.startsWith(k, i) && !isCh(s[i + k.length])) { hit = k; break; }
+      if (hit === null) { out += s[i]; i++; continue; }
+      out += '(' + (hit === 'ans' && !(hit in names) ? prev : names[hit]) + ')';
+      i += hit.length;
     }
-    return { expr: s };
+    return { expr: out };
   }
   // ---- (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the notes: a payslip, a receipt or a statement copied
   // as text. Several lines pasted are read so (notePasteRead) when at least two of them are a name with an amount and no line is a
