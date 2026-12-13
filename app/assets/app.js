@@ -3913,10 +3913,16 @@
       const lo = (a[1] || '').trim(), hi = (a[2] || '').trim(), k = a.length > 3 ? a[3].trim() : 'x';
       const L = /^\\?([A-Za-z])$/.exec(hi);
       if (!L || !/^[−-]?\d+$/.test(lo) || /∞|inf/.test(hi)) return 'unknown';
-      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = parseInt(lo.replace('−', '-'), 10);
-      return atPoints([0, 1, 2, 3, 4].map((d) => String(start + d)), async (mm) => {
+      // ((2.1.0, fix/cas-check-more, M05) the points as whole numbers of any size (BigInt: start + 1 as a JavaScript number was start again
+      // from 2⁵³ on, the five points 2⁵³, 2⁵³, 2⁵³ + 2, 2⁵³ + 4, 2⁵³ + 4); two values that are both whole numbers are compared exactly (within
+      // 10⁻¹² of their size, an answer 1 off passed at 4.5 × 10¹⁶)
+      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = BigInt(lo.replace('−', '-'));
+      const whole = (t) => /^[−-]?\d+$/.test(t) ? BigInt(t.replace('−', '-')) : null;
+      return atPoints([0n, 1n, 2n, 3n, 4n].map((d) => String(start + d)), async (mm) => {
         const u = await casNum('(' + ans + ') where ' + q + ' = ' + mm, opts), w = u === null ? null : await casNum(f + '(' + a[0] + ', ' + lo + ', ' + mm + ', ' + k + ')', opts);
-        return u === null || w === null ? null : casClose(u, w, loose);
+        if (u === null || w === null) return null;
+        const U = whole(u), W = whole(w);
+        return U !== null && W !== null ? U === W : casClose(u, w, loose);
       });
     }
     return 'unknown';
