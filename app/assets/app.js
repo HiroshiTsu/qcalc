@@ -428,7 +428,8 @@
     // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
     'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages',
     'new-1-22', 'value-table', 'latex', 'share', // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)
-    'new-2-0', 'it', 'graph-measure', 'cad-3d'] // ((2.0.0, group 6) the card of what is new, IT, measuring on graphs, "?" of a CAD model in 3D
+    'new-2-0', 'it', 'graph-measure', 'cad-3d', // ((2.0.0, group 6) the card of what is new, IT, measuring on graphs, "?" of a CAD model in 3D
+    'new-2-1', 'textbook'] // ((2.1.0, D-030) the card of 2.1 and the textbook input
     .concat(Object.values(HELP), Object.values(PRO_HELP), Object.values(FORM_HELP))));
   window.QalcManual = { url: manualUrl, ids: MANUAL_IDS, langs: MANUAL_LANGS };
 
@@ -24805,7 +24806,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (2.0.0, group 6) the card of 2.0, for those who used 1.21.1 or earlier: 1.22.0 went to no one, so the card has the new things of 2.0
   // (IT and computing, CAD, AR measuring, the ruler and measuring on the graphs) and the main ones of 1.22 (the steps and the table of
   // values, the programmer keys and RPN, the three languages). The natural display on at first is for new phones only: not on the card
-  const NEWS_VERSION = '2.0';
+  // ((2.1.0, D-030) the card of 2.1, for those who used 2.0 or earlier: the textbook input (off at first; Try it turns it on there and
+  // then, Settings › Input turns it off), the symbolic calculations with Giac, and the statistics that keep your table
+  const NEWS_VERSION = '2.1';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -24821,32 +24824,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
-    // ((2.0.0, the owner's choice of 12-07 23:58) more than 10 lines at once in the practical calculations is QCalc Pro: said here
-    ['💻', tr('IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro',
-      'IT・情報（無料）：集合・論理・オートマトンからサブネット・待ち行列・テスト設計まで 27 の道具。答えと図がつながります。実務の計算の 11 行以上をまとめては QCalc Pro'), () => openITIndex()],
-    // (the CAD tool can be tried once only: its button opens its section of the manual, so that a look does not spend the trial)
-    ['🗂', tr('CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured',
-      'CAD の図面とモデル（QCalc Pro、1 回は無料で試せます）：DXF・SVG・STL・OBJ・PLY・STEP・IGES を開いて、断面と計測'),
-      () => openManual('cad'), tr('How to use ›', '使い方 ›')],
-    // ((2.0.0, the owner's choice of 12-07 23:58) floors and boxes are QCalc Pro; the row of AR says nothing of free)
-    ['📷', tr('AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)',
-      'AR 計測：ARCore に対応したスマホのカメラで、距離と高さを測ります。床の面積と箱の体積は QCalc Pro'), () => openAR()],
-    ['📏', tr('A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs',
-      '画面の定規と分度器、2D・3D のグラフの上での計測'), () => openIT('ruler')],
-    // (Try it: an integral worked out, then its steps)
-    ['🪜', tr('More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures',
-      '途中式が増えました（分数・多項式・積分）。x の式の答えの下に値の表、LaTeX でコピー、答えを画像で共有'),
-      async () => { setExpr('integrate(sin(3x + 1))'); focusExpr(); await commit(); const h = history[history.length - 1]; if (h && /^integrate\(/.test(h.expr)) openSteps(h); }],
-    // ((2.0.0, the review of 12-07) the room of the history while typing, and the note on "in" (inchNote): Try it puts "5 km in m" into the
-    // field, where the note and its "5 km to m" come under the answer)
-    ['📜', tr('More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap',
-      '式を打っている間も履歴が多く見えます。「5 km in m」の in をインチと読んだときは知らせ、1 タップで「to」の換算に'),
-      () => { if (kept) releaseKept('clear'); setExpr('5 km in m'); focusExpr(); }],
-    ['⌗', tr('Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)',
-      'プログラマー向けのキー（無料）：AND・OR・XOR・NOT・シフトを 16・10・8・2 進で。RPN（QCalc Pro）も'), () => openProgKeys()],
-    ['🌐', tr('Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages',
-      'イタリア語・ポルトガル語（ブラジル）・インドネシア語に対応（小数点は「,」）。説明書は 10 言語に'), () => openSettingAt('lang'), tr('Language', '言語')]
+    // ((2.1.0, D-030, the owner's decision of 12-13 15:26) the textbook input stays off at first; here Try it turns it on at once
+    ['✏️', tr('Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)',
+      '教科書入力（MathLive）：分数・べき乗・根号を、QCalc のキーで教科書の形のまま入力。初めはオフです。「試す」でオンにします（設定 › 操作でオフ）'), () => tryTextbook()],
+    // (Try it: an integral whose exact form only Giac finds: 1/1260 beside the engine's decimal)
+    ['∫', tr('Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown',
+      '記号計算（無料、Giac）：ラプラス変換、固有値・固有ベクトル、部分分数分解、積分・和・極限の厳密な形。検算で合わない答えは出しません'),
+      async () => { if (kept) releaseKept('clear'); setExpr('integrate(x^4 (1 − x)^5, 0, 1)'); focusExpr(); await commit(); }],
+    ['📊', tr('Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone',
+      '統計：例を試しても自分の表はそのまま。CSV や貼り付けは読み込む前に確かめます。最小値・最大値をそれぞれ使えます'), () => openStatsTool()]
   ].filter(Boolean);
+  // ((2.1.0, D-030) the textbook input turned on from the card (as the Bits page from the card of 1.22)
+  function tryTextbook() {
+    if (!S.textbook) { S.textbook = true; settingsChanged(); }
+    toast(tr('The textbook input is on (Settings › Input to turn it off)', '教科書入力をオンにしました（設定 › 操作でオフにできます）'), 4000);
+    focusExpr();
+  }
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
   function closeNews() { if (newsCard) { newsCard.remove(); newsCard = null; } }
@@ -24863,7 +24856,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: btn || tr('Try it', '試す'), 'aria-label': (btn || tr('Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 2.0 (user manual) ›', '2.0 の新しい機能（説明書）›') }, () => openManual('new-2-0'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 2.1 (user manual) ›', '2.1 の新しい機能（説明書）›') }, () => openManual('new-2-1'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)
