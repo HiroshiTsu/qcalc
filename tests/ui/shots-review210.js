@@ -1,5 +1,6 @@
 // QCalc 2.1.0 (fix/date-tool, fix/lang-input, fix/loan-tiny, fix/stats-tolerance) The pictures before and after for ui-review/: each
 // scene in three sizes (as the other records: 360 × 740, 320 × 640 dark, 640 × 900), on the page of the test server. Not a test.
+//   pf-fee    (R5-08)  the profit and loss: 100 → 120, 1 share, a fee when selling of 110 % (ja, de, en)
 //   if-count  (J5-05)  the split: 3,000 for "3割" people, a % in a box of a count (ja, de, en)
 //   dt-range  (A09)    the date tool: 100,000,000 days after 2026-12-13 (ja, de, en)
 //   dt-today  (R4-10)  the date tool: the chip "today" in the date box (fr, it, pt-BR: the languages where it was refused)
@@ -32,6 +33,7 @@ const show = (H, sel, re) => H.page.evaluate(([sel, re]) => {
   return !!e;
 }, [sel, re]);
 const SCENE = {
+  'pf-fee': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('pnl'); await H.fill({ buy: '100', sell: '120', n: '1', feeBuy: '', feeSell: '110%', account: 'taxed', tax: '0' }); await show(H, '.geo-msg, .tool-out'); } },
   'if-count': { langs: ['ja', 'de', 'en'], run: async (H, d, lang) => { await H.tool('split'); await H.fill({ total: '3000', n: lang === 'ja' ? '3割' : '30%' }); await show(H, '.geo-msg, .tool-out'); } },
   'dt-range': { langs: ['ja', 'de', 'en'], run: async (H, d) => { await H.tool('date'); await H.fill({ mode: 'after', d1: '2026-12-13', n: '100000000' }); await show(H, '.geo-msg, .tool-out'); } },
   'dt-today': { langs: ['fr', 'it', 'pt-BR'], run: async (H) => { await H.tool('date'); await H.fill({ mode: 'after', n: '0' }); await H.chip('d1', 0); await show(H, '.geo-msg, .tool-out'); } },
