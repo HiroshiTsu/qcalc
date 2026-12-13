@@ -2164,6 +2164,7 @@
     "Line {0}: insert, move, delete, or use it as #{0}": "Baris {0}: sisipkan, pindahkan, hapus, atau pakai sebagai #{0}",
     "#?: the line it referred to was deleted": "#?: baris yang dirujuk sudah dihapus",
     "#{0} is not a line above this one": "#{0} bukan baris di atas baris ini",
+    "Fix the error on line {0} above": "Perbaiki dulu kesalahan di baris {0} di atas", // (2.1.0, fix/notes-d035, B-10 R3-12: a line relying on a line in error)
     "Line {0} has no result": "Baris {0} tidak punya hasil",
     "Change the formula": "Ubah rumus",
     "Work it out by a formula": "Hitung dengan rumus",

@@ -26583,6 +26583,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (the amount begins a word: after a space, a colon or a tab, after a name in CJK or Hangul, or with a mark of its own)
       // ((the match may begin with the space before the amount))
       if (head && !/^\s/.test(r.slice(m.index)) && !/[\s:：…]/.test(before) && !(m[1] || m[2]) && !/[\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF)）]/.test(before)) return null;
+      // ((2.1.0, fix/notes-d035, B-10 R3-10, D-035) a name of Latin letters with "-number" right after it is a subtraction, not an amount:
+      // x-1 and y-2 pasted were x = −1 and y = −2. 値引 -50 (a space) and 値引-50 (not Latin letters) are amounts as before
+      if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(head) && /^[−-]/.test(r.slice(m.index))) return null;
       return { head: head.replace(/[\s:：….]+$/, '').replace(/^(\d{1,2}[.)]\s+|[・•●○◆◇■□*-]\s*)/, '').trim(), neg: !!(m[1] || m[3]), i: n.i, f: n.f };
     };
     const kind = (r) => {
@@ -27087,16 +27090,31 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (isTable()) { runTable(); return; }
         const seq = ++N.seq, L = memo().lines, rows = list.querySelectorAll('.note-line');
         // (what the lines above give: their names, the value of the line above, the start of the sum)
-        const names = {};
-        let prev = null, sumFrom = 0;
+        // ((2.1.0, fix/notes-d035, B-10 R3-12, D-035) and the lines in error a line may rely on: prevErr, the line above when it is in error
+        // (for ans); errNames, the names whose line is in error; sumErr, the first line in error since the last total (for a total). Such a
+        // line gives no answer but "Fix the error on line n above" (n: the line where the error began). Until then the error was passed
+        // over: 5, #9 (an error), ans + 1 was 6; 100, #?, 合計 was 100; 価格 = 123, 価格 = #?, 価格 × 2 was 246. Blank lines and notes are
+        // passed over as before)
+        const names = {}, errNames = {};
+        let prev = null, sumFrom = 0, prevErr = 0, sumErr = 0;
         for (let i = 0; i < from; i++) {
           const c = N.cache[i];
           // (a line not finished, or changed meanwhile, is calculated again from there)
           if (!c || !c.done || c.text !== String(L[i] || '')) { from = i; break; }
           if (c.name) names[c.name] = c.expr;
-          if (c.ok) prev = c.expr;
-          if (c.total) sumFrom = i + 1;
+          if (c.ok) { prev = c.expr; prevErr = 0; } else if (c.err) prevErr = c.root || i + 1;
+          if (c.aname) { if (c.ok) delete errNames[c.aname]; else if (c.err) errNames[c.aname] = c.root || i + 1; }
+          if (c.total) { sumFrom = i + 1; sumErr = 0; } else if (c.err && !sumErr) sumErr = c.root || i + 1;
         }
+        // (a line in error: what relies on it later says so; root: the line where the error began)
+        const failed = (i, c, name, root) => {
+          c.root = root;
+          prevErr = root;
+          if (name) { c.aname = name; errNames[name] = root; }
+          if (!c.total && !sumErr) sumErr = root;
+        };
+        const DEP = /\u0000(\d+)\u0000/;
+        const depErr = (n) => trf('Fix the error on line {0} above', '上の {0} 行目のエラーを直してください', n);
         for (let i = from; i < L.length; i++) {
           if (seq !== N.seq) return;
           const text = String(L[i] || ''), res = rows[i] && rows[i].querySelector('.note-res'), c = { text };
@@ -27107,11 +27125,30 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             const parts = [];
             for (let k = sumFrom; k < i; k++) if (N.cache[k] && N.cache[k].ok && !N.cache[k].total) parts.push('(' + N.cache[k].expr + ')');
             body = parts.length ? parts.join(' + ') : '0'; c.total = true; sumFrom = i + 1;
+            // ((R3-12) a line above it in error: no total)
+            if (sumErr) {
+              const root = sumErr;
+              sumErr = 0;
+              c.done = true; c.ok = false; c.err = depErr(root);
+              failed(i, c, null, root);
+              if (res) { res.textContent = c.err; res.classList.add('bad'); }
+              continue;
+            }
           } else {
             const m = NOTE_ASSIGN.exec(text);
             if (m && !/^(ans)$/i.test(m[1])) { name = m[1]; body = m[2]; }
           }
-          let ex = c.total ? { expr: body } : noteExpand(normalizeExpr(body), names, prev);
+          // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
+          const namesNow = Object.assign({}, names);
+          for (const [k, n] of Object.entries(errNames)) namesNow[k] = '\u0000' + n + '\u0000';
+          let ex = c.total ? { expr: body } : noteExpand(normalizeExpr(body), namesNow, prevErr ? '\u0000' + prevErr + '\u0000' : prev);
+          const dep = c.total ? null : DEP.exec(ex.expr);
+          if (dep) {
+            c.done = true; c.ok = false; c.err = depErr(Number(dep[1]));
+            failed(i, c, name, Number(dep[1]));
+            if (res) { res.textContent = c.err; res.classList.add('bad'); }
+            continue;
+          }
           // (#n: the result of line n, a line above this one)
           let refErr = '';
           if (!c.total) {
@@ -27126,6 +27163,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }
           if (refErr) {
             c.done = true; c.ok = false; c.err = refErr;
+            failed(i, c, name, i + 1);
             if (res) { res.textContent = refErr; res.classList.add('bad'); }
             continue;
           }
@@ -27136,14 +27174,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, ex.expr) : '';
           if (r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error')) {
             c.ok = true; c.expr = ex.expr; c.shown = groupText(resultText(r)); // (1.15.0: the groups of digits as on the calculator)
-            if (name) { c.name = name; names[name] = ex.expr; }
-            prev = ex.expr;
+            if (name) { c.name = name; c.aname = name; names[name] = ex.expr; delete errNames[name]; }
+            prev = ex.expr; prevErr = 0;
             if (res) { res.textContent = (c.total ? tr('Total ', '合計 ') : '') + c.shown; res.classList.remove('bad'); }
             if (res && r.cas) res.append(el('span', { class: 'note-cas', text: tr('Calculated with Giac', 'Giac で計算') })); // ((2.1.0, LOW-5, as D-021)
           } else {
             c.ok = false;
             const err = r.timeout ? tr('took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('could not be calculated', '計算できませんでした');
             c.err = err;
+            failed(i, c, name, i + 1);
             if (res) { res.textContent = err; res.classList.add('bad'); }
           }
         }

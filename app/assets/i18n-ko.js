@@ -2172,6 +2172,7 @@
     "Line {0}: insert, move, delete, or use it as #{0}": "{0}번째 줄: 넣기·옮기기·삭제, #{0}로 쓰기",
     "#?: the line it referred to was deleted": "#?: 참조하던 줄이 삭제되었습니다",
     "#{0} is not a line above this one": "#{0}은(는) 이 줄보다 위의 줄이 아닙니다",
+    "Fix the error on line {0} above": "위의 {0}행 오류를 먼저 고치세요", // (2.1.0, fix/notes-d035, B-10 R3-12: a line relying on a line in error)
     "Line {0} has no result": "{0}번째 줄에 결과가 없습니다",
     "Change the formula": "식 바꾸기",
     "Work it out by a formula": "식으로 계산하는 열로",

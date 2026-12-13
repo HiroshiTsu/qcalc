@@ -2173,6 +2173,7 @@
     "Line {0}: insert, move, delete, or use it as #{0}": "第 {0} 行：插入、移動、刪除，或當作 #{0} 使用",
     "#?: the line it referred to was deleted": "#?：參照的那一行已被刪除",
     "#{0} is not a line above this one": "#{0} 不是這一行上方的行",
+    "Fix the error on line {0} above": "請先修正上面第 {0} 行的錯誤", // (2.1.0, fix/notes-d035, B-10 R3-12: a line relying on a line in error)
     "Line {0} has no result": "第 {0} 行沒有結果",
     "Change the formula": "變更算式",
     "Work it out by a formula": "改為以算式計算",
