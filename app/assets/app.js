@@ -27595,8 +27595,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!(w > 0) || (hi - lo) / w > 200) w = auto;
           binNow = w;
           bwIn.value = statNum(w, 6); bwIn.removeAttribute('aria-invalid');
-          const start = Math.floor(lo / w + 1e-9) * w, nb = Math.max(1, Math.floor((hi - start) / w + 1e-9) + 1), counts = new Array(nb).fill(0);
-          for (const x of xs) counts[Math.min(nb - 1, Math.max(0, Math.floor((x - start) / w + 1e-9)))]++;
+          // ((2.1.0, R4-14) the bins by the decimals: the edges k·w written with the decimals of w (the digits of its mantissa less its
+          // exponent: 0.1 → 1, 2.5e−7 → 8), so that 0.3 is the edge 0.3 and not 0.30000000000000004, and each value compared with them.
+          // Until then floor((x − start) ÷ w + 10⁻⁹): a value within 10⁻⁹ of a width below an edge (0.9999999999 with the width 1) was
+          // counted in the next bin)
+          const wR = Number(w.toPrecision(12)), wm = wR.toExponential().split('e'), wd = Math.min(100, Math.max(0, (wm[0].split('.')[1] || '').length - Number(wm[1])));
+          const edge = (k) => Number((k * wR).toFixed(wd));
+          // (a few steps at most: past 2⁵³ bins from 0, k + 1 is k and the edges no longer move)
+          const binOf = (x) => { let k = Math.floor(x / wR); for (let i = 0; i < 4 && x < edge(k); i++) k--; for (let i = 0; i < 4 && x >= edge(k + 1); i++) k++; return k; };
+          const k0 = binOf(lo), start = edge(k0), nb = Math.max(1, binOf(hi) - k0 + 1), counts = new Array(nb).fill(0);
+          for (const x of xs) counts[Math.min(nb - 1, Math.max(0, binOf(x) - k0))]++;
           const top = Math.max(...counts);
           const { g, W, H, C } = chartCanvas(chartArea, 190, trf('Histogram: {0} bins of width {1}', 'ヒストグラム：幅 {1} の階級が {0} 個', nb, statNum(w, 6)));
           const L = 30, R = 8, T = 8, B = 20, X = (v) => L + (v - start) / (nb * w) * (W - L - R), Y = (n) => H - B - n / top * (H - T - B);
@@ -27606,11 +27614,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           counts.forEach((n, i) => { if (n) g.fillRect(X(start + i * w) + 1, Y(n), X(start + (i + 1) * w) - X(start + i * w) - 2, H - B - Y(n)); });
           g.globalAlpha = 1; g.fillStyle = C.text; g.textAlign = 'center';
           const every = Math.max(1, Math.ceil(nb / Math.max(1, Math.floor((W - L - R) / 56))));
-          for (let i = 0; i <= nb; i += every) { const x = X(start + i * w); g.textAlign = x > W - 24 ? 'right' : x < L + 12 ? 'left' : 'center'; g.fillText(tickNum(start + i * w), x, H - B + 4); }
+          for (let i = 0; i <= nb; i += every) { const x = X(start + i * w); g.textAlign = x > W - 24 ? 'right' : x < L + 12 ? 'left' : 'center'; g.fillText(tickNum(edge(k0 + i)), x, H - B + 4); }
           chartCap.textContent = trf('{0} bins of width {1} (from {2})', '幅 {1} の階級が {0} 個（{2} から）', nb, statNum(w, 6), statNum(start, 8)) + (D.bw ? '' : tr(' — automatic', '（自動）'));
         } else {
           const iqr = s.q3 - s.q1, f1 = s.q1 - 1.5 * iqr, f3 = s.q3 + 1.5 * iqr;
-          const inside = xs.filter((x) => x >= f1 - 1e-12 && x <= f3 + 1e-12), out = xs.filter((x) => x < f1 - 1e-12 || x > f3 + 1e-12).sort((a, b) => a - b);
+          // ((2.1.0, R4-14) a value on a fence is inside: the fences worked out in doubles are off by a few units of their last place, so the
+          // margin is that (16 ε of the fences), not a fixed 10⁻¹²: with Q1 = Q3 = 0, 10⁻¹³ was inside and is now an outlier)
+          const tol = 16 * Number.EPSILON * Math.max(Math.abs(f1), Math.abs(f3));
+          const inside = xs.filter((x) => x >= f1 - tol && x <= f3 + tol), out = xs.filter((x) => x < f1 - tol || x > f3 + tol).sort((a, b) => a - b);
           const w0 = Math.min(...inside), w1 = Math.max(...inside), pad = (hi - lo) * 0.06 || Math.abs(hi) * 0.1 || 1;
           const { g, W, H, C } = chartCanvas(chartArea, 150, tr('Box plot', '箱ひげ図'));
           const L = 12, R = 12, a0 = lo - pad, a1 = hi + pad, X = (v) => L + (v - a0) / (a1 - a0) * (W - L - R), yc = 60, bh = 26;
