@@ -261,25 +261,59 @@
     if (t.op === 'neg') return '(-(' + exEngine(t.a) + '))';
     return '(' + exEngine(t.a) + ')' + t.op + '(' + exEngine(t.b) + ')';
   }
-  // in binary floating point: r rounds every value (Math.fround for single, x → x for double); what happened is written down
+  // ((2.1.0, I-06) a part of the expression as shown, for the notes: − × ÷ √, the decimal sign of the page, a fraction of two numbers
+  // with "/", ( ) only where they are needed; a long one cut
+  function exShow(t) {
+    const P = (x) => (x.n || x.c || x.f ? 9 : x.op === '^' ? 4 : x.op === 'neg' ? 3 : x.op === '*' || x.op === '/' ? 2 : 1);
+    const go = (x) => {
+      if (x.n) return A.toDisplay(x.n);
+      if (x.c) return x.c === 'pi' ? 'π' : 'e';
+      if (x.f) { const a = go(x.a); return x.f === 'sqrt' ? '√' + (x.a.n || x.a.c ? a : '(' + a + ')') : x.f === 'abs' ? '|' + a + '|' : x.f + '(' + a + ')'; }
+      if (x.op === 'neg') { const a = go(x.a); return '−' + (P(x.a) >= 3 ? a : '(' + a + ')'); }
+      const a = go(x.a), b = go(x.b), p = P(x);
+      if (x.op === '^') return (P(x.a) > 4 ? a : '(' + a + ')') + '^' + (P(x.b) > 4 ? b : '(' + b + ')');
+      if (x.op === '/' && x.a.n && x.b.n) return a + '/' + b;
+      const L = P(x.a) >= p ? a : '(' + a + ')', R = P(x.b) > p || (P(x.b) === p && (x.op === '+' || x.op === '*')) ? b : '(' + b + ')';
+      return L + ' ' + { '+': '+', '-': '−', '*': '×', '/': '÷' }[x.op] + ' ' + R;
+    };
+    return clipT(go(t), 60);
+  }
+  // in binary floating point: r rounds every value (Math.fround for single, x → x for double); what happened is written down, with the
+  // part of the expression where it happened (t). ((2.1.0, R4-13) A value that is not a finite number from finite ones is told by its
+  // cause: a division by zero (1/0, 0^−1), not defined (0/0, and ∞ − ∞, 0 × ∞ from infinite values), not a real number ((−1)^0.5,
+  // √ and ln of a negative number), the logarithm of 0, or an overflow (1e308 × 10, exp(1000)). Until then all of them were "an
+  // overflow", and nothing was said for a function)
   function exFloat(t, r, ev) {
-    if (t.n) { const x = r(Number(t.n)); if (!Number.isFinite(x)) ev.push({ k: 'over', what: t.n }); else if (x === 0 && Number(t.n) !== 0) ev.push({ k: 'under', what: t.n }); else if (x !== Number(t.n) || !exactDec(t.n, x)) ev.push({ k: 'round', what: t.n }); return x; }
+    if (t.n) { const x = r(Number(t.n)); if (!Number.isFinite(x)) ev.push({ k: 'over', what: t.n, t }); else if (x === 0 && Number(t.n) !== 0) ev.push({ k: 'under', what: t.n, t }); else if (x !== Number(t.n) || !exactDec(t.n, x)) ev.push({ k: 'round', what: t.n, t }); return x; }
     if (t.c) return r(t.c === 'pi' ? Math.PI : Math.E);
     const a = exFloat(t.a, r, ev);
-    if (t.f) return r(t.f === 'sqrt' ? Math.sqrt(a) : t.f === 'exp' ? Math.exp(a) : t.f === 'ln' ? Math.log(a) : Math.abs(a));
+    if (t.f) {
+      const x = r(t.f === 'sqrt' ? Math.sqrt(a) : t.f === 'exp' ? Math.exp(a) : t.f === 'ln' ? Math.log(a) : Math.abs(a));
+      if (Number.isFinite(a)) {
+        if (Number.isNaN(x)) ev.push({ k: 'domain', t });
+        else if (t.f === 'ln' && a === 0) ev.push({ k: 'log0', t });
+        else if (!Number.isFinite(x)) ev.push({ k: 'over', what: t.f, t });
+        else if (x === 0 && t.f === 'exp') ev.push({ k: 'under', what: t.f, t });
+      }
+      return x;
+    }
     if (t.op === 'neg') return -a;
     const b = exFloat(t.b, r, ev);
     let x;
     if (t.op === '+' || t.op === '-') {
       const bb = t.op === '+' ? b : -b;
       x = r(a + bb);
-      if (bb !== 0 && a !== 0 && (x === a || x === bb) && Number.isFinite(x)) ev.push({ k: 'lost', a, b: bb, x });
-      else if (a !== 0 && bb !== 0 && Math.sign(a) !== Math.sign(bb) && Math.abs(x) < 1e-3 * Math.max(Math.abs(a), Math.abs(bb))) ev.push({ k: 'cancel', a, b: bb, x });
+      if (bb !== 0 && a !== 0 && (x === a || x === bb) && Number.isFinite(x)) ev.push({ k: 'lost', a, b: bb, x, t });
+      else if (a !== 0 && bb !== 0 && Math.sign(a) !== Math.sign(bb) && Math.abs(x) < 1e-3 * Math.max(Math.abs(a), Math.abs(bb))) ev.push({ k: 'cancel', a, b: bb, x, t });
     } else if (t.op === '*') x = r(a * b);
     else if (t.op === '/') x = r(a / b);
     else x = r(Math.pow(a, b));
-    if (!Number.isFinite(x) && Number.isFinite(a) && Number.isFinite(b)) ev.push({ k: 'over', what: t.op });
-    if (x === 0 && a !== 0 && (t.op === '*' || t.op === '/' || t.op === '^') && (t.op !== '*' || b !== 0)) ev.push({ k: 'under', what: t.op });
+    if (!Number.isFinite(x) && Number.isFinite(a) && Number.isFinite(b)) {
+      if ((t.op === '/' && b === 0) || (t.op === '^' && a === 0 && b < 0)) ev.push({ k: t.op === '/' && a === 0 ? 'undef' : 'div0', t });
+      else if (Number.isNaN(x)) ev.push({ k: 'domain', t });
+      else ev.push({ k: 'over', what: t.op, t });
+    } else if (Number.isNaN(x) && !Number.isNaN(a) && !Number.isNaN(b)) ev.push({ k: 'undef', t });
+    if (x === 0 && a !== 0 && (t.op === '*' || t.op === '/' || t.op === '^') && (t.op !== '*' || b !== 0)) ev.push({ k: 'under', what: t.op, t });
     return x;
   }
   // is the double x exactly the decimal text n? (0.5 yes, 0.1 no)
@@ -319,7 +353,13 @@
     m *= 10n ** BigInt(sh); e -= sh;
     return { m: isqrt(m), e: e / 2 };
   }
-  const dNum = (x) => Number(x.m) * Math.pow(10, x.e);
+  // a value as a double: one correctly rounded conversion of its decimal text m × 10^e. ((2.1.0, R4-11) Until then Number(m) ×
+  // Math.pow(10, e): two roundings, and Math.pow(10, −5) is not exact, so 3 kept with 6 digits (300000 × 10^−5) became
+  // 3.0000000000000004 ((−2)^3 then "—") and 1 became 1 − 2⁻⁵³ (ln(1) ≈ −1.1 × 10^−16); for which digits depended on the JavaScript
+  // engine (Math.pow is not exact in every one))
+  const dNum = (x) => Number(x.m.toString() + 'e' + x.e);
+  // a whole value as a BigInt (read from its digits, not through the double), else null
+  const dInt = (x) => { if (x.e >= 0) return x.m * 10n ** BigInt(x.e); const p = 10n ** BigInt(-x.e); return x.m % p === 0n ? x.m / p : null; };
   function dText(x) {
     if (x.m === 0n) return '0';
     const neg = x.m < 0n;
@@ -362,17 +402,35 @@
     if (t.op === '-') return R(dAdd(a, { m: -b.m, e: b.e }));
     if (t.op === '*') return R(dMul(a, b));
     if (t.op === '/') return R(dDiv(a, b, k));
-    // a power: a whole exponent exactly (step by step), else through the double
-    const bn = dNum(b);
-    if (Number.isInteger(bn) && Math.abs(bn) <= 64) {
+    // a power: a whole exponent exactly (step by step; (R4-11) whole as its digits say), else through the double
+    const bi = dInt(b);
+    if (bi !== null && bi >= -64n && bi <= 64n) {
       let r = { m: 1n, e: 0 };
-      for (let i = 0; i < Math.abs(bn); i++) r = R(dMul(r, a));
-      return bn < 0 ? R(dDiv({ m: 1n, e: 0 }, r, k)) : r;
+      for (let i = 0n; i < bAbs(bi); i++) r = R(dMul(r, a));
+      return bi < 0n ? R(dDiv({ m: 1n, e: 0 }, r, k)) : r;
     }
-    const v = Math.pow(dNum(a), bn);
+    const bn = dNum(b), v = Math.pow(dNum(a), bn);
     return Number.isFinite(v) ? R(dFromText(v.toPrecision(17))) : null;
   }
-  Object.assign(Q._.num, { exParse, exEngine, exFloat, exDec, dText, dblExact });
+  // ((2.1.0, R4-12) the first n terms (n ≥ 4) of the series of e, 1 + 1 + 1/2 + 1/6 + 1/24 …, as the whole expression (each term
+  // 1/k! in its place, 1 or 1/1 for k = 0 and 1): n, else 0. Until then any expression that began with "1 + 1 + 1/2" was said to stop
+  // the series after 5 terms with 0.00995 left (1 + 1 + 1/20 too))
+  function eTerms(t) {
+    const terms = [];
+    const walk = (x) => { if (x.op === '+') { walk(x.a); walk(x.b); } else terms.push(x); };
+    walk(t);
+    const isN = (x, v) => { if (!x || !x.n) return false; try { const d = decParse(x.n); return !!d && !d.neg && !d.inf && !d.nan && d.q === 1n && d.p === v; } catch (e) { return false; } };
+    let f = 1n;
+    for (let k = 0; k < terms.length; k++) {
+      if (k > 1) f *= BigInt(k);
+      const x = terms[k];
+      if (!((f === 1n && isN(x, 1n)) || (x.op === '/' && isN(x.a, 1n) && isN(x.b, f)))) return 0;
+    }
+    return terms.length >= 4 ? terms.length : 0;
+  }
+  // what is left of e after n terms: 1/n! + 1/(n+1)! + … (as a double)
+  function eRest(n) { let f = 1, r = 0; for (let k = 2; k <= n; k++) f *= k; for (let k = n; k < n + 30; k++) { r += 1 / f; f *= k + 1; } return r; }
+  Object.assign(Q._.num, { exParse, exEngine, exShow, exFloat, exDec, dText, dblExact, eTerms });
 
   // ------------------------------------------------------------ the parts shown
   const bitSpans = (bits, F) => el('span', { class: 'it-ieee', dir: 'ltr' },
@@ -627,23 +685,40 @@
         // the error of a double against the exact value: worked out by the engine from the double's exact value
         let dErr = null;
         if (ex && Number.isFinite(d)) { const de = dblExact(d); if (de) dErr = await eng('(' + (de.neg ? '-' : '') + de.p + ')/' + de.q + ' - (' + ex.v + ')'); }
-        const rows = [[T('Exact (engine)', '正確（エンジン）'), ex ? show(ex.v, ex.approx) : '—', '0', '0'],
+        const rows = [[T('Exact (engine)', '正確（エンジン）'), ex ? show(ex.v, ex.approx) : '—', ex ? '0' : '—', ex ? '0' : '—'] /* ((2.1.0) no exact value: no error of 0 either) */,
           [T('Double (64 bits)', '倍精度（64 ビット）'), fmt(d), dErr ? show(dErr.v, true) : errOf(d)[0], errOf(d)[1]],
           [T('Single (32 bits)', '単精度（32 ビット）'), fmt(sg), ...errOf(sg)],
           [TF('{0} digits, rounded', '{0} 桁・四捨五入', k), dr ? dShow(dr) : '—', ...(dr ? errOf(Number(dText(dr))) : ['—', '—'])],
           [TF('{0} digits, cut', '{0} 桁・切り捨て', k), dc ? dShow(dc) : '—', ...(dc ? errOf(Number(dText(dc))) : ['—', '—'])]];
-        const said = [];
+        // ((2.1.0, I-06) each note says what happened, in which operation (the part of the expression) and how to check it)
+        const said = [], say = (text, e, check) => said.push({ text, at: e && e.t ? exShow(e.t) : null, check });
         const first = (ev, kk) => ev.find((e) => e.k === kk);
         const c = first(evD, 'cancel') || first(evS, 'cancel'), l = first(evD, 'lost') || first(evS, 'lost'), o = first(evD, 'over') || first(evS, 'over'), u = first(evD, 'under') || first(evS, 'under');
-        if (l) said.push(TF('Loss of information: {0} + {1} = {2}, the small number is lost', '情報落ち：{0} + {1} = {2}。小さい数が消えます', showN(l.a, 6), showN(l.b, 6), showN(l.x, 6)));
-        if (c) said.push(TF('Cancellation: {0} − {1} = {2}, the first digits cancel each other and few digits are left', '桁落ち：{0} − {1} = {2}。上の桁が打ち消し合い、正しい桁が少なくなります', showN(c.a, 12), showN(-c.b, 12), showN(c.x, 6)));
-        if (o) said.push(first(evD, 'over') ? T('Overflow: too large for the double, ∞', 'あふれ（オーバーフロー）：倍精度でも大きすぎて ∞') : T('Overflow in single precision: ∞ (the double still holds it)', '単精度であふれて ∞（倍精度では表せます）'));
-        if (u) said.push(T('Underflow: too small, 0', 'アンダーフロー：小さすぎて 0'));
-        if (!said.length && (first(evD, 'round') || (Number.isFinite(d) && ex && d !== exN))) said.push(T('Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds', '丸め誤差：2 進数で正確に表せない数（0.1 = 0.0(0011)₂）を、計算のたびに丸めます'));
-        if (/^\s*1\s*\+\s*1\s*\+\s*1\/2/.test(v.x)) said.push(T('Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after 5 terms; the rest (≈ 0.00995) is the truncation error', '打切り誤差：e = 1 + 1 + 1/2! + 1/3! + … を 5 項でやめたので、残り（約 0.00995）が打切り誤差です'));
-        const tr = /^\s*1\s*\+\s*1\s*\+\s*1\/2/.test(v.x) ? await eng('e - (' + exEngine(t) + ')') : null;
+        // ((2.1.0, R4-13) the causes of a value that is not a number, before the rest)
+        const dz = first(evD, 'div0') || first(evS, 'div0'), nd = first(evD, 'undef') || first(evS, 'undef'), dm = first(evD, 'domain') || first(evS, 'domain'), l0 = first(evD, 'log0') || first(evS, 'log0');
+        if (dz) say(T('Division by zero: the double gives ±∞, but a number divided by 0 has no value', 'ゼロ除算：倍精度では ±∞ になりますが、0 で割った値はありません'), dz, T('To check: make sure the divisor cannot be 0; near 0, look at the values from both sides (a limit).', '確かめ方：割る数が 0 にならないか確かめます。0 の近くなら、両側から近づけた値（極限）を見ます。'));
+        if (nd) say(T('Not defined (an indeterminate form such as 0 ÷ 0, ∞ − ∞ or 0 × ∞): no single value, so the double gives NaN (not a number)', '不定形（0 ÷ 0、∞ − ∞、0 × ∞ など）：値が 1 つに決まらないので、倍精度では NaN（数でない）になります'), nd, T('To check: change the expression (cancel the common factor) or find the limit.', '確かめ方：式を変形する（共通の因数で約分する）か、極限を求めます。'));
+        if (dm) say(T('Not a real number: a negative number to a power that is not whole, and √ or ln of a negative number, have no real value, so the double gives NaN', '実数の範囲外：負の数の整数でないべきや、負の数の √・ln は実数の値がないので、倍精度では NaN になります'), dm, T('To check: in the complex numbers it has a value (√(−1) = i, the principal value): work it out in the calculator. A real cube root: cbrt.', '確かめ方：複素数なら値があります（√(−1) = i、主値）。通常の計算画面で計算できます。実数の 3 乗根は cbrt で。'));
+        if (l0) say(T('The logarithm of 0: ln(0) is −∞, not a number', '0 の対数：ln(0) は −∞ で、数になりません'), l0, T('To check: make sure the number in ln( ) cannot be 0 (ln x → −∞ as x → 0).', '確かめ方：ln( ) の中が 0 にならないか確かめます（x → 0 で ln x → −∞）。'));
+        if (l) say(TF('Loss of information: {0} + {1} = {2}, the small number is lost', '情報落ち：{0} + {1} = {2}。小さい数が消えます', showN(l.a, 6), showN(l.b, 6), showN(l.x, 6)), l, T('To check: add the small numbers together first (or change the order) and compare with the exact row.', '確かめ方：小さい数どうしを先に足すか、足す順番を変えて、「正確」の行と比べます。'));
+        if (c) say(TF('Cancellation: {0} − {1} = {2}, the first digits cancel each other and few digits are left', '桁落ち：{0} − {1} = {2}。上の桁が打ち消し合い、正しい桁が少なくなります', showN(c.a, 12), showN(-c.b, 12), showN(c.x, 6)), c, T('To check: write it so that near numbers are not subtracted (√a − √b = (a − b) ÷ (√a + √b)), or keep more digits, and compare with the exact row.', '確かめ方：近い数どうしを引かない形に変えるか（√a − √b = (a − b) ÷ (√a + √b)）、桁を増やして、「正確」の行と比べます。'));
+        if (o) say(first(evD, 'over') ? T('Overflow: too large for the double, ∞', 'あふれ（オーバーフロー）：倍精度でも大きすぎて ∞') : T('Overflow in single precision: ∞ (the double still holds it)', '単精度であふれて ∞（倍精度では表せます）'), o, T('To check: the largest double is about 1.8 × 10^308 (single: 3.4 × 10^38); work with logarithms (ln a + ln b) or in larger units, so that the numbers are smaller.', '確かめ方：倍精度の最大値は約 1.8 × 10^308（単精度は 3.4 × 10^38）です。対数（ln a + ln b）で計算するか、大きな単位にして数を小さくします。'));
+        if (u) say(T('Underflow: too small, 0', 'アンダーフロー：小さすぎて 0'), u, T('To check: the smallest positive double is about 4.9 × 10^−324 (normal numbers: 2.2 × 10^−308); work with logarithms or in smaller units, so that the numbers are larger.', '確かめ方：倍精度の最小の正の数は約 4.9 × 10^−324（正規化数は 2.2 × 10^−308）です。対数で計算するか、小さな単位にして数を大きくします。'));
+        if (!said.length && (first(evD, 'round') || (Number.isFinite(d) && ex && d !== exN))) say(T('Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds', '丸め誤差：2 進数で正確に表せない数（0.1 = 0.0(0011)₂）を、計算のたびに丸めます'), first(evD, 'round') || { t }, T('To check: the Error column says how far each way is from the exact value; with decimal digits (the last rows) 0.1 is exact.', '確かめ方：「誤差」の列で、正確な値との差を見ます。10 進の桁（下の 2 行）なら 0.1 は正確です。'));
+        const nT = eTerms(t);
+        if (nT) say(TF('Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after {0} terms; the rest (≈ {1}) is the truncation error', '打切り誤差：e = 1 + 1 + 1/2! + 1/3! + … を {0} 項でやめたので、残り（約 {1}）が打切り誤差です', nT, showN(eRest(nT), 3).replace(/^≈ /, '')), { t }, T('To check: add more terms: what is left gets smaller (the row Truncation error, by the engine).', '確かめ方：項を増やすと、残りが小さくなります（エンジンの「打切り誤差」の行）。'));
+        const tr = nT ? await eng('e - (' + exEngine(t) + ')') : null;
         if (tr) rows.push([T('Truncation error (e − this)', '打切り誤差（e − この値）'), show(tr.v, tr.approx), '', '']);
-        return { ans: ex ? show(ex.v, ex.approx) : '—', sub: '(' + T('exact', '正確') + ')', note: said.join(' '), blocks: [table([T('Way', '方法'), T('Value', '値'), T('Error', '誤差'), T('Relative', '相対誤差')], rows)],
+        // (one note a cause; with no real value, the expression can go to the calculator, where it is worked out in the complex numbers)
+        const sep = T('. ', '。');
+        // ("= ≈ 0.15" read as "≈ 0.15", as the form does with a note: it.js tidyEq)
+        const tidy = (x) => x.replace(/= ≈ /g, '≈ ').replace(/([±×÷+−]) ≈ /g, '$1 ');
+        const notes = said.map((x) => el('div', { class: 'it-note', text: tidy(x.text) + sep + (x.at ? TF('Operation: {0}', '演算：{0}', x.at) + sep : '') + x.check }));
+        const toCalc = dm ? el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('Work it out in the calculator (complex numbers)', '通常の計算画面で計算する（複素数）') + ' ›' }, () => {
+          for (let i = 0; i < 20 && A.closePanel(); i++) { /* (every panel: the calculator) */ }
+          A.setExpr(A.toInternal(String(v.x).trim())); A.focusExpr();
+        })) : null;
+        return { ans: ex ? show(ex.v, ex.approx) : '—', sub: '(' + T('exact', '正確') + ')', note: '', blocks: notes.concat([toCalc, table([T('Way', '方法'), T('Value', '値'), T('Error', '誤差'), T('Relative', '相対誤差')], rows)]),
           answer: v.x + ' = ' + (ex ? show(ex.v, ex.approx) : '—') + '; double ' + fmt(d), table: { head: [T('Way', '方法'), T('Value', '値'), T('Error', '誤差'), T('Relative', '相対誤差')], rows, title: v.x } };
       } },
     { k: 'abs', label: T('Absolute and relative error', '絶対誤差・相対誤差'),

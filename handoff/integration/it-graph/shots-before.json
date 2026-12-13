@@ -1,0 +1,56 @@
+{
+ "360-ja cycle": {
+  "ans": "合計の重みが負の閉路に行けるので、最短経路はありません（回るたびに短くなる）",
+  "msg": ""
+ },
+ "360-ja small": {
+  "ans": "距離 0：A → C",
+  "msg": ""
+ },
+ "360-ja wide": {
+  "W": 360,
+  "sw": 360
+ },
+ "360-ja shots": [
+  "itg-cycle-before-360-ja.png",
+  "itg-small-before-360-ja.png"
+ ],
+ "320-de-dark cycle": {
+  "ans": "Ein Kreis mit negativem Gesamtgewicht wird erreicht: kein kürzester Weg (jede Runde macht ihn kürzer)",
+  "msg": ""
+ },
+ "320-de-dark small": {
+  "ans": "Entfernung 0: A → C",
+  "msg": ""
+ },
+ "320-de-dark csv": {
+  "ans": null,
+  "msg": "Kein Knotenname: A;B;"
+ },
+ "320-de-dark wide": {
+  "W": 320,
+  "sw": 320
+ },
+ "320-de-dark shots": [
+  "itg-cycle-before-320-de-dark.png",
+  "itg-small-before-320-de-dark.png",
+  "csv: (none)"
+ ],
+ "640-en cycle": {
+  "ans": "A cycle of negative total weight is reached: no shortest path (going round makes it shorter without end)",
+  "msg": ""
+ },
+ "640-en small": {
+  "ans": "Distance 0: A → C",
+  "msg": ""
+ },
+ "640-en wide": {
+  "W": 640,
+  "sw": 640
+ },
+ "640-en shots": [
+  "itg-cycle-before-640-en.png",
+  "itg-small-before-640-en.png"
+ ],
+ "errors": []
+}
