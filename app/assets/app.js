@@ -1183,6 +1183,20 @@
     while (c < d) { k--; if (k < 0) return null; if (!ansSkip(history[k])) c++; }
     return { k };
   }
+  // ((2.1.0, fix/tool-lines-csv) the engine's ans set to the history's line that is ans now (ansNowIndex; fresh: the history new, its
+  // newest lines the engine's ans, ans2 …), or taken away when there is none or its answer cannot be given (ANS_NONE, as at the start: H04)
+  async function ansFollowHistory(fresh) {
+    if (fresh) {
+      const b = [];
+      for (let k = history.length - 1; k >= 0 && b.length < 5; k--) if (!ansSkip(history[k]) && history[k].n) b.push(history[k].n);
+      setAnsNos(b);
+    }
+    setAnsFromPage(true);
+    const k = ansNowIndex();
+    const a = k >= 0 ? ansBack(history[k]) : null;
+    if (a) await Bridge.send('set_ans', a);
+    else if (k < 0 || !ansLater) await Bridge.send('set_ans', ANS_NONE);
+  }
   // the index of the line that is the engine's ans now (as ansNos has it), or of the newest line it kept when that one is gone; −1
   function ansNowIndex() {
     const no = ansNos[0];
@@ -31589,7 +31603,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear', true);
-    const old = history;
+    const old = history, oldNos = ansNos.slice();
     const added = how === 'replace' ? got.lines : fresh;
     // (M3: the lines of the file already in the history keep their number there, for the references to them)
     const keptNos = how === 'replace' ? [] : got.lines.filter((h) => h.old && there.has(h)).map((h) => [h.old, there.get(h).n]);
@@ -31597,6 +31611,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     history = trimHistory(how === 'replace' ? added.slice() : history.concat(added));
     const lost = added.filter((h) => history.indexOf(h) < 0).length;
     historyChanged();
+    // ((2.1.0, fix/tool-lines-csv, found with B-10 A06; as H04) the file in place of the history: the engine's ans its line that is ans (the
+    // newest calculation, not a line of a tool), or none. Until then ans stayed the answer of the history of before (5 + 9 read in its
+    // place: ans + 1 = 6). Added at the end: ans stays the line it was (still in the history), unless there was none (an empty history)
+    const follow = how === 'replace' || !old.some((h) => !ansSkip(h));
+    if (follow) await ansFollowHistory(true);
+    const nosAfter = ansNos.slice();
     histEl.scrollTop = histEl.scrollHeight;
     histPinned = true;
     const msg = (how === 'replace' ? trf('The history is now the {0} lines of the file', '履歴をファイルの {0} 行と置き換えました', added.length - lost) : trf('{0} lines added', '{0} 行を足しました', added.length - lost))
@@ -31607,6 +31627,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       history = trimHistory(history);
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;
+      // ((2.1.0) nothing calculated since: the ans of before back with its line)
+      if (follow && JSON.stringify(ansNos) === JSON.stringify(nosAfter)) { setAnsNos(oldNos); ansFollowHistory(false); }
     }]);
   }
   function exportHistory() {
