@@ -1,0 +1,267 @@
+{
+ "url": "http://127.0.0.1:8827/",
+ "seconds": 11.615,
+ "peakKB": {
+  "engine": 13264,
+  "giac": 12044
+ },
+ "pageErrors": [],
+ "results": [
+  {
+   "id": "I02",
+   "candidate": "integrate(1/(x^4+1))",
+   "result": "(2 × arctan(√(2) × x + 1) + 2 × arctan(√(2) × x − 1) − ln(|x² − √(2) × x + 1|) + ln(|x² + √(2) × x + 1|)) / (√(2) × 4) + C",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 120,
+   "memKB": {
+    "engine": 12332,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "I07",
+   "candidate": "integrate(sqrt(1-x^2))",
+   "result": "0.5 × √(1 − x²) × x − 0.5i × ln(ix + √(1 − x²)) + C",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 127,
+   "memKB": {
+    "engine": 12332,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "I08",
+   "candidate": "integrate(1/(x^3+1))",
+   "result": "ln(|x + 1|) / 3 − ln(|x² − x + 1|) / 6 − arctan((1 − 2x) / √(3)) / √(3) + C",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 123,
+   "memKB": {
+    "engine": 12392,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "I13",
+   "candidate": "integrate(x^3*exp(-x))",
+   "result": "−(x^3 + 3x^2 + 6x + 6) / e^x + C",
+   "input": "−(x^3 + 3x^2 + 6x + 6) / e^x + C",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 26,
+   "memKB": {
+    "engine": 12764,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N02-08",
+   "candidate": "diff(exp(2*x)*sin(9*x), x, 2)",
+   "result": "36e^(2x) × cos(9x) − 77e^(2x) × sin(9x)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 144,
+   "memKB": {
+    "engine": 12764,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N02-09",
+   "candidate": "diff(exp(3*x)*sin(10*x), x, 2)",
+   "result": "60e^(3x) × cos(10x) − 91e^(3x) × sin(10x)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 17,
+   "memKB": {
+    "engine": 12764,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N02-10",
+   "candidate": "diff(exp(4*x)*sin(11*x), x, 2)",
+   "result": "88e^(4x) × cos(11x) − 105e^(4x) × sin(11x)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 139,
+   "memKB": {
+    "engine": 12764,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N02-11",
+   "candidate": "diff(exp(5*x)*sin(12*x), x, 2)",
+   "result": "120e^(5x) × cos(12x) − 119e^(5x) × sin(12x)",
+   "input": "120e^(5x) × cos(12x rad) − 119e^(5x) × sin(12x rad)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 26,
+   "memKB": {
+    "engine": 12764,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N02-12",
+   "candidate": "diff(exp(6*x)*sin(13*x), x, 2)",
+   "result": "156e^(6x) × cos(13x) − 133e^(6x) × sin(13x)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 128,
+   "memKB": {
+    "engine": 12764,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N02-13",
+   "candidate": "diff(exp(7*x)*sin(14*x), x, 2)",
+   "result": "196e^(7x) × cos(14x) − 147e^(7x) × sin(14x)",
+   "input": "196e^(7x) × cos(14x rad) − 147e^(7x) × sin(14x rad)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 135,
+   "memKB": {
+    "engine": 12764,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N02-14",
+   "candidate": "diff(exp(8*x)*sin(15*x), x, 2)",
+   "result": "240e^(8x) × cos(15x) − 161e^(8x) × sin(15x)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 23,
+   "memKB": {
+    "engine": 12764,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N02-15",
+   "candidate": "diff(exp(2*x)*sin(16*x), x, 2)",
+   "result": "64e^(2x) × cos(16x) − 252e^(2x) × sin(16x)",
+   "input": "64e^(2x) × cos(16x rad) − 252e^(2x) × sin(16x rad)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 21,
+   "memKB": {
+    "engine": 12764,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N02-16",
+   "candidate": "diff(exp(3*x)*sin(17*x), x, 2)",
+   "result": "102e^(3x) × cos(17x) − 280e^(3x) × sin(17x)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 124,
+   "memKB": {
+    "engine": 12764,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N02-17",
+   "candidate": "diff(exp(4*x)*sin(18*x), x, 2)",
+   "result": "144e^(4x) × cos(18x) − 308e^(4x) × sin(18x)",
+   "input": "144e^(4x) × cos(18x rad) − 308e^(4x) × sin(18x rad)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 17,
+   "memKB": {
+    "engine": 12764,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N13-08",
+   "candidate": "integrate(x^8*ln(1+x), 0, 1)",
+   "result": "(2/9) × ln(2) − 1879/22680",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 133,
+   "memKB": {
+    "engine": 13160,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N13-10",
+   "candidate": "integrate(x^10*ln(1+x), 0, 1)",
+   "result": "(2/11) × ln(2) − 20417/304920",
+   "input": "(2/11) × ln(2) − 20417/304920",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 124,
+   "memKB": {
+    "engine": 13264,
+    "giac": 12044
+   }
+  }
+ ]
+}

@@ -1,0 +1,635 @@
+{
+ "url": "http://127.0.0.1:8827/",
+ "seconds": 26.394,
+ "peakKB": {
+  "engine": 12264,
+  "giac": 12044
+ },
+ "pageErrors": [],
+ "results": [
+  {
+   "id": "F01",
+   "candidate": "(x^4-1) to factors",
+   "result": "(x − 1)(x + 1)(x² + 1)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 34,
+   "memKB": {
+    "engine": 12132,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "F02",
+   "candidate": "(x^3-6*x^2+11*x-6) to factors",
+   "result": "(x − 3)(x − 2)(x − 1)",
+   "input": "(x − 3)(x − 2)(x − 1)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 31,
+   "memKB": {
+    "engine": 12132,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "F07",
+   "candidate": "(x^6-1) to factors",
+   "result": "(x − 1)(x + 1)(x² − x + 1)(x² + x + 1)",
+   "input": "(x − 1)(x + 1)(x² − x + 1)(x² + x + 1)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 24,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-01",
+   "candidate": "(x^4 - 3*x^2 - 4) to factors",
+   "result": "(x − 2)(x + 2)(x² + 1)",
+   "input": "(x − 2)(x + 2)(x² + 1)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 125,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-02",
+   "candidate": "(x^4 - 8*x^2 - 9) to factors",
+   "result": "(x − 3)(x + 3)(x² + 1)",
+   "input": "(x − 3)(x + 3)(x² + 1)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 118,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-03",
+   "candidate": "(x^4 - 15*x^2 - 16) to factors",
+   "result": "(x − 4)(x + 4)(x² + 1)",
+   "input": "(x − 4)(x + 4)(x² + 1)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 128,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-04",
+   "candidate": "(x^4 - 24*x^2 - 25) to factors",
+   "result": "(x − 5)(x + 5)(x² + 1)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 20,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-05",
+   "candidate": "(x^4 - 35*x^2 - 36) to factors",
+   "result": "(x − 6)(x + 6)(x² + 1)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 129,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-06",
+   "candidate": "(x^4 - 48*x^2 - 49) to factors",
+   "result": "(x − 7)(x + 7)(x² + 1)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 16,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-07",
+   "candidate": "(x^4 - 63*x^2 - 64) to factors",
+   "result": "(x − 8)(x + 8)(x² + 1)",
+   "input": "(x − 8)(x + 8)(x² + 1)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 22,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-08",
+   "candidate": "(x^4 - 7*x^3 - 17*x^2 - 7*x - 18) to factors",
+   "result": "(x − 9)(x + 2)(x² + 1)",
+   "input": "(x − 9)(x + 2)(x² + 1)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 149,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-09",
+   "candidate": "(x^4 - 7*x^3 - 29*x^2 - 7*x - 30) to factors",
+   "result": "(x − 10)(x + 3)(x² + 1)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 16,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-10",
+   "candidate": "(x^4 - 7*x^3 - 43*x^2 - 7*x - 44) to factors",
+   "result": "(x − 11)(x + 4)(x² + 1)",
+   "input": "(x − 11)(x + 4)(x² + 1)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 15,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-11",
+   "candidate": "(x^4 - 7*x^3 - 59*x^2 - 7*x - 60) to factors",
+   "result": "(x − 12)(x + 5)(x² + 1)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 131,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-12",
+   "candidate": "(x^4 - 7*x^3 - 77*x^2 - 7*x - 78) to factors",
+   "result": "(x − 13)(x + 6)(x² + 1)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 135,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-13",
+   "candidate": "(x^4 - 7*x^3 - 97*x^2 - 7*x - 98) to factors",
+   "result": "(x − 14)(x + 7)(x² + 1)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 132,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-14",
+   "candidate": "(x^4 - 7*x^3 - 119*x^2 - 7*x - 120) to factors",
+   "result": "(x − 15)(x + 8)(x² + 1)",
+   "input": "(x − 15)(x + 8)(x² + 1)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 19,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-15",
+   "candidate": "(x^4 - 14*x^3 - 31*x^2 - 14*x - 32) to factors",
+   "result": "(x − 16)(x + 2)(x² + 1)",
+   "input": "(x − 16)(x + 2)(x² + 1)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 18,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-16",
+   "candidate": "(x^4 - 14*x^3 - 50*x^2 - 14*x - 51) to factors",
+   "result": "(x − 17)(x + 3)(x² + 1)",
+   "input": "(x − 17)(x + 3)(x² + 1)",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 28,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-17",
+   "candidate": "(x^4 - 14*x^3 - 71*x^2 - 14*x - 72) to factors",
+   "result": "(x − 18)(x + 4)(x² + 1)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 133,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N33-18",
+   "candidate": "(x^4 - 14*x^3 - 94*x^2 - 14*x - 95) to factors",
+   "result": "(x − 19)(x + 5)(x² + 1)",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 118,
+   "memKB": {
+    "engine": 12148,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-01",
+   "candidate": "solve([2*x + 1*y = 4, 1*x + 2*y = 5], [x, y])",
+   "result": "[1  2]",
+   "input": "[1  2]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 123,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-02",
+   "candidate": "solve([3*x + 1*y = 9, 1*x + 3*y = 11], [x, y])",
+   "result": "[2  3]",
+   "input": "[2  3]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 128,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-03",
+   "candidate": "solve([4*x + 1*y = 16, 1*x + 4*y = 19], [x, y])",
+   "result": "[3  4]",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 116,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-04",
+   "candidate": "solve([5*x + 1*y = 25, 1*x + 5*y = 29], [x, y])",
+   "result": "[4  5]",
+   "input": "[4  5]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 127,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-05",
+   "candidate": "solve([6*x + 1*y = 36, 1*x + 6*y = 41], [x, y])",
+   "result": "[5  6]",
+   "input": "[5  6]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 121,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-06",
+   "candidate": "solve([7*x + 1*y = 49, 1*x + 7*y = 55], [x, y])",
+   "result": "[6  7]",
+   "input": "[6  7]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 15,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-07",
+   "candidate": "solve([8*x + 1*y = 64, 1*x + 8*y = 71], [x, y])",
+   "result": "[7  8]",
+   "input": "[7  8]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 16,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-08",
+   "candidate": "solve([9*x + 1*y = 74, 1*x + 2*y = 12], [x, y])",
+   "result": "[8  2]",
+   "input": "[8  2]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 122,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-09",
+   "candidate": "solve([10*x + 1*y = 93, 1*x + 3*y = 18], [x, y])",
+   "result": "[9  3]",
+   "input": "[9  3]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 133,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-10",
+   "candidate": "solve([11*x + 1*y = 114, 1*x + 4*y = 26], [x, y])",
+   "result": "[10  4]",
+   "input": "[10  4]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 15,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-11",
+   "candidate": "solve([12*x + 1*y = 137, 1*x + 5*y = 36], [x, y])",
+   "result": "[11  5]",
+   "input": "[11  5]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 15,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-12",
+   "candidate": "solve([13*x + 1*y = 162, 1*x + 6*y = 48], [x, y])",
+   "result": "[12  6]",
+   "input": "[12  6]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 131,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-13",
+   "candidate": "solve([14*x + 1*y = 189, 1*x + 7*y = 62], [x, y])",
+   "result": "[13  7]",
+   "input": "[13  7]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 19,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-14",
+   "candidate": "solve([15*x + 1*y = 218, 1*x + 8*y = 78], [x, y])",
+   "result": "[14  8]",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 15,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-15",
+   "candidate": "solve([16*x + 1*y = 242, 1*x + 2*y = 19], [x, y])",
+   "result": "[15  2]",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 128,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-16",
+   "candidate": "solve([17*x + 1*y = 275, 1*x + 3*y = 25], [x, y])",
+   "result": "[16  3]",
+   "input": "[16  3]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 15,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-17",
+   "candidate": "solve([18*x + 1*y = 310, 1*x + 4*y = 33], [x, y])",
+   "result": "[17  4]",
+   "input": "[17  4]",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 125,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  },
+  {
+   "id": "N34-18",
+   "candidate": "solve([19*x + 1*y = 347, 1*x + 5*y = 43], [x, y])",
+   "result": "[18  5]",
+   "input": "",
+   "giac": false,
+   "check": null,
+   "rule": false,
+   "msg": "",
+   "timedOut": false,
+   "ms": 17,
+   "memKB": {
+    "engine": 12240,
+    "giac": 12044
+   }
+  }
+ ]
+}
