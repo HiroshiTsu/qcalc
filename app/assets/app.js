@@ -3656,6 +3656,20 @@
     r.srcExpr = expr;
     return { r };
   }
+  // ((2.1.0, LOW-5 of the review of 12-13; the owner's answer: Giac everywhere) an expression worked out elsewhere than = (a line edited in
+  // place and the lines below worked out again with it, a line with other digits, a line of the calculation notes and a cell of their
+  // table): Giac as = asks it (at once, first, or when the engine left it unworked
+  // out), nothing kept as ans. engine(): the engine's reply (not asked for a function only Giac has). The reply, Giac's (r.cas set), or
+  // Giac's reason it has none
+  async function withGiac(ex, opts, limitMs, engine) {
+    const k = casKind(ex);
+    const r = k === 'only' ? null : await engine();
+    if (!k || (k === 'fallback' && !casUnsolved(r, ex))) return r;
+    const c = await casTry(ex, k, r, opts, limitMs, false);
+    if (c && c.r) return c.r;
+    if (c && c.fail && (c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && CAS_FAIL()[c.fail]) return { ok: true, result: '', messages: [{ type: 'error', text: CAS_FAIL()[c.fail] }], srcExpr: ex };
+    return r || { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: ex };
+  }
   function undoneMessage(result, messages, expr) {
     const all = String(result || ''), t = all.split(' ≈ ')[0], last = all.split(/ [=≈] /).pop();
     const M = messages || [];
@@ -9277,7 +9291,9 @@
       return a ? pre + '(' + a.text + ')' : v ? pre + '(' + v + ')' : m;
     });
   }
-  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec'];
+  // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
+  // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
+  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec', 'cas', 'ign', 'units'];
   const snapEntry = (h) => { const s = {}; for (const k of ENTRY_KEYS) if (k in h) s[k] = h[k]; return s; };
   function putEntry(h, s) { for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
   // a line worked out again in place (the settings of now): its new fields, or { error }
@@ -9287,7 +9303,8 @@
     const rx = refsAt(expr, i, prec);
     if (rx.error) return { error: rx.error };
     const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
-    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts: optsFor(expr, lineOpts(history[i])), timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx)), ex), rx.notes);
+    const opts = optsFor(expr, lineOpts(history[i]));
+    const r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx)), ex)), rx.notes); // ((2.1.0, LOW-5) and Giac
     if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
@@ -9300,6 +9317,8 @@
     const inp = typeof r.input === 'string' && r.input ? ansResolved(history[i] || {}, r.input) : null; // ((2.0.1, fix/ans-input))
     if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
+    if (r.cas) s.cas = r.cas; // ((2.1.0, LOW-5) "Calculated with Giac" under it, as after =
+    if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // ((2.1.0) as after = (1.18.0, ④)
     return s;
   }
   // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
@@ -26300,17 +26319,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (res) { res.textContent = refErr; res.classList.add('bad'); }
             continue;
           }
-          const r = await Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 });
+          const r = await withGiac(ex.expr, engineOpts(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
           if (seq !== N.seq) return;
           c.done = true;
-          if (r.ok && r.result && !r.timeout && !(r.messages || []).some((q) => q.type === 'error')) {
+          // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
+          const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, ex.expr) : '';
+          if (r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error')) {
             c.ok = true; c.expr = ex.expr; c.shown = groupText(resultText(r)); // (1.15.0: the groups of digits as on the calculator)
             if (name) { c.name = name; names[name] = ex.expr; }
             prev = ex.expr;
             if (res) { res.textContent = (c.total ? tr('Total ', '合計 ') : '') + c.shown; res.classList.remove('bad'); }
+            if (res && r.cas) res.append(el('span', { class: 'note-cas', text: tr('Calculated with Giac', 'Giac で計算') })); // ((2.1.0, LOW-5, as D-021)
           } else {
             c.ok = false;
-            const err = r.timeout ? tr('took too long', '時間がかかりすぎました') : localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('could not be calculated', '計算できませんでした');
+            const err = r.timeout ? tr('took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('could not be calculated', '計算できませんでした');
             c.err = err;
             if (res) { res.textContent = err; res.classList.add('bad'); }
           }
@@ -26324,9 +26346,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;
         if (TB.calc.has(key)) return TB.calc.get(key);
-        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {}), timeout: 4000 });
-        const v = r.ok && r.result && !r.timeout && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
-          : { ok: false, err: r.timeout ? tr('took too long', '時間がかかりすぎました') : localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('could not be calculated', '計算できませんでした') };
+        const o = Object.assign(engineOpts(), prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {});
+        const r = await withGiac(expr, o, 4000, () => Bridge.send('calc', { expr, opts: o, timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
+        const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : ''; // ((2.1.0) as a line of the notes
+        const v = r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
+          : { ok: false, err: r.timeout ? tr('took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('could not be calculated', '計算できませんでした') };
         if (TB.calc.size > 3000) TB.calc.clear();
         TB.calc.set(key, v);
         return v;
@@ -29540,7 +29564,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (rx0.error) { toast(rx0.error, 3500); return; } // (1.16.0: "#12" of a line that is gone)
     // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
     if (lineRefs(expr).length) await refineRefs(expr, h.n, n, Date.now() + Math.min(timeLimit() * 1000, 15000), 0);
-    const calc = async (e) => { const ex = applyUnc(withAns(e, i, n), h.unc); return settleUnc(await Bridge.send('calc', { expr: ex, opts: Object.assign(lineOpts(h), { precision: n }), timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, refsAt(e, i, n).approx, n); };
+    const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
+      const ex = applyUnc(withAns(e, i, n), h.unc), opts = Object.assign(lineOpts(h), { precision: n });
+      return withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, refsAt(e, i, n).approx, n));
+    };
     let r = await calc(expr);
     const vd = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*(.+)$/su.exec(expr);
     if (r.ok && r.deferred && vd && defName(expr)) { expr = vd[1].trim(); r = await calc(expr); }
