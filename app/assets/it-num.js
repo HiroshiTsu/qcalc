@@ -319,7 +319,13 @@
     m *= 10n ** BigInt(sh); e -= sh;
     return { m: isqrt(m), e: e / 2 };
   }
-  const dNum = (x) => Number(x.m) * Math.pow(10, x.e);
+  // a value as a double: one correctly rounded conversion of its decimal text m × 10^e. ((2.1.0, R4-11) Until then Number(m) ×
+  // Math.pow(10, e): two roundings, and Math.pow(10, −5) is not exact, so 3 kept with 6 digits (300000 × 10^−5) became
+  // 3.0000000000000004 ((−2)^3 then "—") and 1 became 1 − 2⁻⁵³ (ln(1) ≈ −1.1 × 10^−16); for which digits depended on the JavaScript
+  // engine (Math.pow is not exact in every one))
+  const dNum = (x) => Number(x.m.toString() + 'e' + x.e);
+  // a whole value as a BigInt (read from its digits, not through the double), else null
+  const dInt = (x) => { if (x.e >= 0) return x.m * 10n ** BigInt(x.e); const p = 10n ** BigInt(-x.e); return x.m % p === 0n ? x.m / p : null; };
   function dText(x) {
     if (x.m === 0n) return '0';
     const neg = x.m < 0n;
@@ -362,14 +368,14 @@
     if (t.op === '-') return R(dAdd(a, { m: -b.m, e: b.e }));
     if (t.op === '*') return R(dMul(a, b));
     if (t.op === '/') return R(dDiv(a, b, k));
-    // a power: a whole exponent exactly (step by step), else through the double
-    const bn = dNum(b);
-    if (Number.isInteger(bn) && Math.abs(bn) <= 64) {
+    // a power: a whole exponent exactly (step by step; (R4-11) whole as its digits say), else through the double
+    const bi = dInt(b);
+    if (bi !== null && bi >= -64n && bi <= 64n) {
       let r = { m: 1n, e: 0 };
-      for (let i = 0; i < Math.abs(bn); i++) r = R(dMul(r, a));
-      return bn < 0 ? R(dDiv({ m: 1n, e: 0 }, r, k)) : r;
+      for (let i = 0n; i < bAbs(bi); i++) r = R(dMul(r, a));
+      return bi < 0n ? R(dDiv({ m: 1n, e: 0 }, r, k)) : r;
     }
-    const v = Math.pow(dNum(a), bn);
+    const bn = dNum(b), v = Math.pow(dNum(a), bn);
     return Number.isFinite(v) ? R(dFromText(v.toPrecision(17))) : null;
   }
   Object.assign(Q._.num, { exParse, exEngine, exFloat, exDec, dText, dblExact });
