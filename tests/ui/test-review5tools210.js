@@ -14,8 +14,8 @@
 //        (the answer of before was kept); once the new one is shown, it is kept
 //   TR12 (found with R5-03) the loan tool opened and an amount of 5 typed, then the example "Loan" of the first screen (toolWith): the
 //        amount 30,000,000 and its payment (the tool kept showing 5 and calculated with it)
-//   TJ03 J5-03: the values of "More" that are not the defaults over the answer (a second discount of 5 %, the unrealized gains counted);
-//        none when they are the defaults
+//   TJ03 J5-03: the values of "More" that are not the defaults over the answer (a second discount of 5 %, the unrealized gains counted),
+//        while "More" is closed; none when they are the defaults
 //   TR--  no page errors
 // Usage: node tests/ui/test-review5tools210.js http://127.0.0.1:8787/
 const { chromium } = require('playwright');
@@ -203,13 +203,14 @@ const main = (r) => ((r.rows || [])[0] || {}).value || r.msg || r.err;
   P = await open(browser);
   await tool(P.page, PRICE);
   const j1 = await fill(P.page, { dir: 'add', price: '1000', tax: '10', off: '', off2: '5' });
+  const j1o = await P.page.evaluate(async (STATE) => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(), d = P.querySelector('details.sec-more'); d.open = true; await new Promise((r) => setTimeout(r, 300)); const s = (new Function('return (' + STATE + ')()'))(); d.open = false; await new Promise((r) => setTimeout(r, 300)); return s; }, STATE.toString());
   const j2 = await fill(P.page, { off2: '' });
   await tool(P.page, MAR);
   const j3 = await fill(P.page, { cash: '1000000', entry: '1000', n: '3000', now: '900', gains: 'yes' });
   const j4 = await fill(P.page, { gains: 'no' });
   await P.ctx.close();
-  check('TJ03', 'J5-03 the values of "More" over the answer: "' + j1.extra + '"; none: "' + j2.extra + '"; "' + j3.extra + '"; none: "' + j4.extra + '"',
-    /続けての割引（%）：5/.test(j1.extra) && j2.extra === '' && /評価益：含める/.test(j3.extra) && j4.extra === '' && main(j1) === '1,045円', { j1: [j1.extra, main(j1)], j3: [j3.extra, main(j3)] });
+  check('TJ03', 'J5-03 the values of "More" over the answer: "' + j1.extra + '" (with "More" open: "' + j1o.extra + '"); none: "' + j2.extra + '"; "' + j3.extra + '"; none: "' + j4.extra + '"',
+    /続けての割引（%）：5/.test(j1.extra) && j1o.extra === '' && j2.extra === '' && /評価益：含める/.test(j3.extra) && j4.extra === '' && main(j1) === '1,045円', { j1: [j1.extra, main(j1)], j3: [j3.extra, main(j3)] });
 
   // TR12
   P = await open(browser);
