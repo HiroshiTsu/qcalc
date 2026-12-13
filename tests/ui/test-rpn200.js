@@ -54,7 +54,14 @@ async function open(browser, o) {
     b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     return true;
   }, [sel, text]);
-  H.keys = async (...ks) => { for (const k of ks) { if (!(await press('#grid .key', k))) throw new Error('no key ' + k); await sleep(k === 'ENTER' || /^[+−×÷√]$/.test(k) ? 1600 : 120); } };
+  // ((2.1.0, fix/test-waits) a key that works out (ENTER, an operation): waited for until the page is no longer busy (QalcBusy, the test
+  // server's page), not for 1.6 s (too short with the engine under qemu)
+  H.idle = () => page.waitForFunction(() => !(window.QalcBusy && window.QalcBusy()), null, { timeout: 120000, polling: 50 });
+  H.keys = async (...ks) => { for (const k of ks) { if (!(await press('#grid .key', k))) throw new Error('no key ' + k); await sleep(120); if (k === 'ENTER' || /^[+−×÷√]$/.test(k)) { await H.idle(); await sleep(150); } } };
+  // the sheet open (a menu, a confirmation), the drawer, a panel: waited for
+  H.sheet = () => page.waitForSelector('#sheet.open', { timeout: 30000 });
+  // an action that starts the page again (reset, its Undo, reading a data file): its load, then the engine ready
+  H.reloads = async (f) => { const t = page.waitForEvent('load', { timeout: 120000 }); const r = await f(); await t; await ready(); await sleep(500); return r; };
   H.type = (s) => page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, s);
   H.enter = async (s) => { await H.type(s); await sleep(300); await H.keys('ENTER'); };
   H.rows = () => page.evaluate(() => Array.from(document.querySelectorAll('#rpnstack .rpn-row')).map((r) => [(r.querySelector('.rpn-l') || {}).textContent, (r.querySelector('.rpn-n') || {}).textContent || '', (r.querySelector('.rpn-v') || {}).textContent || '']));
@@ -62,14 +69,17 @@ async function open(browser, o) {
   H.last = () => page.evaluate(() => { const h = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').pop(); return h ? { n: h.n, expr: h.expr, result: h.result, approx: !!h.approx, unc: h.unc, input: h.input, edited: !!h.edited } : null; });
   H.hist = () => page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').map((h) => [h.n, h.expr, h.result]));
   H.clear = async () => {
-    await page.evaluate(() => document.getElementById('btn-hist').click()); await sleep(500);
-    await page.locator('#sheet.open button', { hasText: 'Clear the whole history' }).click(); await sleep(400);
-    await page.locator('#sheet.open button', { hasText: 'Clear' }).first().click(); await sleep(800);
+    await page.evaluate(() => document.getElementById('btn-hist').click()); await H.sheet();
+    await page.locator('#sheet.open button', { hasText: 'Clear the whole history' }).click(); await sleep(300); await H.sheet();
+    await page.locator('#sheet.open button', { hasText: 'Clear' }).first().click();
+    await page.waitForFunction(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').length === 0, null, { timeout: 30000 });
+    await H.idle(); await sleep(300);
   };
   H.undo = () => page.evaluate(() => { const b = Array.from(document.querySelectorAll('#toast button')).find((x) => /Undo/.test(x.textContent)); if (b) { b.click(); return true; } return false; });
   H.settings = async () => {
-    await page.evaluate(() => { document.getElementById('btn-menu').click(); }); await sleep(400);
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#drawer > button')).find((x) => (x.querySelector('.ico') || {}).textContent === '⚙'); b.click(); }); await sleep(900);
+    await page.evaluate(() => { document.getElementById('btn-menu').click(); }); await page.waitForSelector('#drawer.open', { timeout: 30000 });
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#drawer > button')).find((x) => (x.querySelector('.ico') || {}).textContent === '⚙'); b.click(); });
+    await page.waitForSelector('.panel.open details.adv-settings', { timeout: 30000 });
     await page.evaluate(() => { const d = document.querySelector('.panel.open details.adv-settings'); d.open = true; }); await sleep(300);
   };
   return H;
@@ -102,7 +112,7 @@ const near = (t, v, eps) => { const m = /([\d.]+)\s*$/.exec(String(t || '').repl
     await H.keys('3', 'ENTER', '7', '÷');
     await H.clear();
     await H.enter('5+5');
-    const undone = await H.undo(); await sleep(800);
+    const undone = await H.undo(); await H.idle(); await sleep(500);
     const r2 = await H.rows(), h2 = await H.hist();
     await H.keys('×');
     const l3 = await H.last();
@@ -117,9 +127,9 @@ const near = (t, v, eps) => { const m = /([\d.]+)\s*$/.exec(String(t || '').repl
     const H = await open(browser);
     await H.keys('3', 'ENTER', '7', '÷');
     await H.settings();
-    await H.page.evaluate(() => document.querySelector('.panel.open .reset-all-row').click()); await sleep(600);
+    await H.page.evaluate(() => document.querySelector('.panel.open .reset-all-row').click()); await H.sheet();
     await H.page.evaluate(() => { for (const i of document.querySelectorAll('#sheet .reset-row input')) if (i.dataset.part !== 'history') i.click(); }); await sleep(200);
-    await H.page.evaluate(() => document.querySelector('#sheet .reset-go').click()); await sleep(2500); await H.ready(); await sleep(1200);
+    await H.reloads(() => H.page.evaluate(() => document.querySelector('#sheet .reset-go').click()));
     const r1 = await H.rows(), h1 = await H.hist();
     await H.enter('5+5');
     await H.keys('×');
@@ -129,10 +139,11 @@ const near = (t, v, eps) => { const m = /([\d.]+)\s*$/.exec(String(t || '').repl
     const G = await open(browser);
     await G.keys('3', 'ENTER', '7', '÷');
     await G.settings();
-    await G.page.evaluate(() => document.querySelector('.panel.open .reset-all-row').click()); await sleep(600);
+    await G.page.evaluate(() => document.querySelector('.panel.open .reset-all-row').click()); await G.sheet();
     await G.page.evaluate(() => { for (const i of document.querySelectorAll('#sheet .reset-row input')) if (i.dataset.part !== 'history') i.click(); }); await sleep(200);
-    await G.page.evaluate(() => document.querySelector('#sheet .reset-go').click()); await sleep(2500); await G.ready(); await sleep(1200);
-    const ru = await G.undo(); await sleep(3000); await G.ready(); await sleep(1500);
+    await G.reloads(() => G.page.evaluate(() => document.querySelector('#sheet .reset-go').click()));
+    await G.page.waitForFunction(() => Array.from(document.querySelectorAll('#toast button')).some((x) => /Undo/.test(x.textContent)), null, { timeout: 30000 });
+    const ru = await G.reloads(() => G.undo());
     const r4 = await G.rows(), h4 = await G.hist();
     const X = (r) => r[r.length - 1];
     check('RA03', 'Reset (the history): X "≈ 0.428…" without "#1"; 5+5 ENTER and × → "(3/7) × #1" = 30/7; Undo of the reset: X is "#1" again',
@@ -149,8 +160,8 @@ const near = (t, v, eps) => { const m = /([\d.]+)\s*$/.exec(String(t || '').repl
     await H.settings();
     const fc = H.page.waitForEvent('filechooser', { timeout: 20000 });
     await H.page.evaluate(() => document.querySelector('.panel.open .backup-in-row').click());
-    await (await fc).setFiles(file); await sleep(1200);
-    await H.page.evaluate(() => document.querySelector('#sheet .backup-go').click()); await sleep(3000); await H.ready(); await sleep(1500);
+    await (await fc).setFiles(file); await H.page.waitForSelector('#sheet.open .backup-go', { timeout: 30000 });
+    await H.reloads(() => H.page.evaluate(() => document.querySelector('#sheet .backup-go').click()));
     const r1 = await H.rows(), h1 = await H.hist();
     await H.keys('1', '0', '×');
     const l2 = await H.last();
@@ -164,16 +175,18 @@ const near = (t, v, eps) => { const m = /([\d.]+)\s*$/.exec(String(t || '').repl
     const H = await open(browser);
     await H.enter('integrate(x^x, 0, 1)'); await H.page.waitForFunction(() => (JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.rpn')) || '{"stack":[]}').stack || []).some((x) => x.x), null, { timeout: 30000 }).catch(() => {});
     const l0 = await H.last(), s0 = await H.saved();
-    await H.page.locator('#history > .h-item:not(.h-kept)').last().locator('.h-more').click(); await sleep(500);
-    await H.page.locator('#sheet.open button', { hasText: 'Delete this line' }).click(); await sleep(800);
+    await H.page.locator('#history > .h-item:not(.h-kept)').last().locator('.h-more').click(); await H.sheet();
+    await H.page.locator('#sheet.open button', { hasText: 'Delete this line' }).click();
+    await H.page.waitForFunction(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').length === 0, null, { timeout: 30000 });
+    await H.idle(); await sleep(300);
     const r1 = await H.rows();
     await H.keys('2', '×');
     const l2 = await H.last(), r2 = await H.rows();
     const sig = (t) => String(t || '').replace(/[^\d]/g, '').replace(/^0+/, '').length;
     // worked out again: Edit expression of that line, then =
-    await H.page.locator('#history > .h-item:not(.h-kept)').last().locator('.h-more').click(); await sleep(500);
+    await H.page.locator('#history > .h-item:not(.h-kept)').last().locator('.h-more').click(); await H.sheet();
     await H.page.locator('#sheet.open button', { hasText: 'Edit expression' }).click(); await sleep(600);
-    await H.keys('ENTER'); await sleep(1500);
+    await H.keys('ENTER'); await sleep(300);
     const l3 = await H.last();
     const x0 = s0.length === 1 ? s0[0].x || '' : '';
     check('RA05', 'integrate(x^x, 0, 1) (' + x0 + ', no exact form), its line deleted, 2 × → "' + x0 + ' × 2" ≈ ' + (l2 && l2.result) + ' (no more digits than it had); worked out again: still ≈',

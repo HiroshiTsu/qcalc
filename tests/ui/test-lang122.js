@@ -163,7 +163,9 @@ async function overflow(page) {
       if (!b) return { none: true };
       b.click(); return { ok: true };
     }, T(lang, 'Currency'));
-    await sleep(1200);
+    // ((2.1.0, fix/test-waits) the currencies waited for (they come from the engine's list: 1.2 s was too short under qemu); at most 60 s
+    const firstCur = { it: 'EUR', 'pt-BR': 'BRL', id: 'IDR' }[lang];
+    await page.waitForFunction((c) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return !!p && Array.from(p.querySelectorAll('select')).some((s) => s.value === c); }, firstCur, { timeout: 60000, polling: 100 }).catch(() => { });
     const curList = await page.evaluate(() => {
       const p = Array.from(document.querySelectorAll('.panel.open')).pop();
       return Array.from(p.querySelectorAll('select')).map((s) => [s.value]);
