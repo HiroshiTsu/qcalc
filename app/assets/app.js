@@ -22852,7 +22852,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         let lo = 0, hi = top;
         for (let i = 0; i < 200 && hi - lo > top * 1e-15; i++) { const m = (lo + hi) / 2; if (TANK_V[sh.k](s, m) < want) lo = m; else hi = m; }
         const h = (lo + hi) / 2;
-        amtVal.textContent = 'h ≈ ' + fmtDigits('shapes', h, null, 'len') + (base ? ' ' + base : '') + tr(' (', '（') + fmtDigits('shapes', want / full * 100, null, 'pct') + ' %' + tr(' full)', '）');
+        amtVal.textContent = 'h ≈ ' + fmtDigits('shapes', h, null, 'len') + (base ? ' ' + base : '') + tr(' (', '（') + fmtDigits('shapes', want / full * 100, null, 'pct', true) + ' %' + tr(' full)', '）');
       };
       // the weight of the first volume of the list (the liquid of a tank) with the density chosen
       const wTitle = () => (cur().d === 4 ? tr('Weight of the liquid', '液の重さ') : tr('Weight', '重さ'));
@@ -25158,13 +25158,40 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const t = type || digitScreen(key)[2], cap = t === 'js' ? JS_DIGITS : Math.max(2, maxPrecision() - DIGITS_GUARD);
     return { m: c.m, n: Math.min(c.n, cap), zeros: c.zeros, round: c.round, chosen: true, capped: c.n > cap };
   }
+  // ((2.1.0, feature/rounded-values, B-10 I-04) the numbers that fmtDigits showed since the start of a calculation of a tool (digitsMark),
+  // with the values they were rounded from: a row of the tool tapped says its value before rounding and offers to copy either
+  let digitsSeen = [];
+  const digitsMark = () => { digitsSeen = []; return digitsSeen; };
   // a JavaScript value shown with the digits of a screen (tools that calculate in JavaScript): with digits
   // chosen, the trailing zeros as set (2.50 or 2.5); recommended, as the screen's rule says
-  function fmtDigits(key, v, auto, kind) {
+  // ((2.1.0, feature/rounded-values, B-10 I-04: ChatGPT's fourth review, D-036) small: a % or a ratio worked out by dividing (not money):
+  // with the recommended digits, a value that is not 0 is not rounded to 0 but shown with SMALL_SIG significant digits (× 10^ when it
+  // is very small), as the statistics do (R4-03): 1 of 10,000,000 was "0 %", it is "0.00001 %". Money keeps its smallest unit (a profit of
+  // 0.0000001 is 0 yen), and digits chosen are kept. Each number shown is noted with its value (digitsSeen, for shownBefore)
+  const SMALL_SIG = 3;
+  function fmtDigits(key, v, auto, kind, small) {
     if (!isFinite(v)) return '';
     const r = digitsRule(key, auto, kind, 'js');
-    return groupedNum(roundDigits(jsDigits(v), r.m, r.n, r.zeros, r.minDec, false, r.round));
+    const p = roundDigits(jsDigits(v), r.m, r.n, r.zeros, r.minDec, false, r.round);
+    const tiny = !!small && !r.chosen && v !== 0 && p !== null && !/[1-9]/.test(p);
+    const out = tiny ? statNum(v, SMALL_SIG) : groupedNum(p);
+    if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v, n: tiny ? Number(v.toPrecision(SMALL_SIG)) : Number(p) });
+    return out;
   }
+  // the text of a row ("+33.333 %", "1,234.57 USD") with its first number as it was before rounding (15 significant digits: the tools
+  // work out in JavaScript, about 15 are right; "+33.3333333333333 %"), or null: the number was not rounded, it was not shown by
+  // fmtDigits, or two values were shown the same
+  function shownBefore(text, seen) {
+    const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at); // ("1 : 2.5": risk to reward)
+    const hits = (seen || []).filter((e) => e.s && rest.indexOf(e.s) === 0 && !/^(?:\d|[.,'\u202f\u00a0 ]\d| × 10\^)/.test(rest.slice(e.s.length)));
+    if (!hits.length || hits.some((e) => e.v !== hits[0].v)) return null;
+    const full = roundDigits(jsDigits(hits[0].v), 'sig', 15, false);
+    if (full === null || Number(full) === hits[0].n) return null;
+    return t.slice(0, at) + groupedNum(full) + rest.slice(hits[0].s.length);
+  }
+  // a number put in a row by other means (a number of shares, a price worked out exactly), noted as shown as it is: a number of fmtDigits
+  // written the same is then not taken for it (two values shown the same: neither has a value before rounding)
+  const seenExact = (s, v) => { if (digitsSeen.length < 4000) digitsSeen.push({ s, v, n: v }); return s; };
   // a number of a row of a tool written as the engine's answers are: groups of three only with "Digit grouping" (the
   // rows of the heads of tanks, and the rows above the 3D graph while the level is dragged, as in 1.12.0: D6P)
   const rowDigits = (key, v, kind) => { const t = fmtDigits(key, v, null, kind); return S.grouping ? t : t.split(NF.group).join(''); };
@@ -25740,8 +25767,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const calc = debounce(async () => {
         const my = seq;
         msg.textContent = '';
-        let r;
-        try { r = (spec.fields && heldBox(spec.fields, inputs, held(), values())) || await spec.run(values(), inputs); } catch (e) { r = { msg: tr('Could not calculate this', '計算できませんでした') }; }
+        let r, seen = null;
+        // ((2.1.0, I-04) the numbers shown by this calculation, with their values before rounding: digitsMark)
+        try { r = (spec.fields && heldBox(spec.fields, inputs, held(), values())) || await (seen = digitsMark(), spec.run(values(), inputs)); } catch (e) { r = { msg: tr('Could not calculate this', '計算できませんでした') }; }
         if (my !== seq) return;
         outs.textContent = ''; tableBox.textContent = '';
         stale(false);
@@ -25759,7 +25787,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         r.rows.forEach((row, i) => {
           // ((1.18.1, found by the search for buttons that do nothing) a row without an expression (the tax, the interest in all…) did
           // nothing when tapped, unlike the others: it offers to copy its value)
-          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (my !== seq) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact); else valueSheet(row.name, row.value, row.copy); });
+          // ((2.1.0, feature/rounded-values, B-10 I-04) a value shown rounded: its sheet says the value before rounding, and copies either
+          // (not a row with a text of its own to copy, J5-01: a sentence of amounts, rounded as its purpose)
+          const full = row.copy == null ? shownBefore(row.value, seen) : null;
+          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (my !== seq) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact, { full }); else valueSheet(row.name, row.value, row.copy, { full }); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
           // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
@@ -25917,11 +25948,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!isFinite(b)) return { msg: tr('B must be a number', 'B は数にしてください'), bad: 'b' };
         if (v.mode === 'of') {
           if (b === 0) return { msg: tr('B must not be 0', 'B は 0 以外にしてください'), bad: 'b' };
-          return { rows: [{ name: tr('A is … % of B', 'A は B の'), value: fmtDigits('percent', a / b * 100) + ' %', expr: `${exprNum(a)} / ${exprNum(b)} to %` }] };
+          return { rows: [{ name: tr('A is … % of B', 'A は B の'), value: fmtDigits('percent', a / b * 100, null, null, true) + ' %', expr: `${exprNum(a)} / ${exprNum(b)} to %` }] };
         }
         if (a === 0) return { msg: tr('A must not be 0 (a change from 0 has no rate)', 'A は 0 以外にしてください（0 からの増減率はありません）'), bad: 'a' };
         const c = (b - a) / a * 100;
-        return { rows: [{ name: tr('Change', '増減率'), value: (c > 0 ? '+' : '') + fmtDigits('percent', c) + ' %', expr: `(${exprNum(b)} − ${exprNum(a)}) / ${exprNum(a)} to %` },
+        return { rows: [{ name: tr('Change', '増減率'), value: (c > 0 ? '+' : '') + fmtDigits('percent', c, null, null, true) + ' %', expr: `(${exprNum(b)} − ${exprNum(a)}) / ${exprNum(a)} to %` },
           { name: tr('Difference', '差'), value: (b - a > 0 ? '+' : '') + fmtDigits('percent', b - a, { m: 'dec', n: Math.max(decimalsOf(v.a), decimalsOf(v.b)) }), expr: `${exprNum(b)} − ${exprNum(a)}` }] };
       }
     });
@@ -26136,7 +26167,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const pctAuto = { m: 'dec', n: 2, zeros: true };
   const money = (id, v) => fmtDigits(id, v) + unitWord();
   const signed = (s, v) => (v > 0 ? '+' : '') + s;
-  const shares = (n) => fmtNum(n) + tr('', ' 株');
+  const shares = (n) => seenExact(fmtNum(n), n) + tr('', ' 株');
   // a money amount rounded down to the smallest unit of the currency, as an expression
   const floorMoneyE = (e) => (MONEY().dec ? `floor((${e}) × ${Math.pow(10, MONEY().dec)}) / ${Math.pow(10, MONEY().dec)}` : `floor(${e})`);
   const floorMoney = (x) => Math.floor(x * Math.pow(10, MONEY().dec) + 1e-7) / Math.pow(10, MONEY().dec);
@@ -26206,9 +26237,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const net = pl - tax, got = s * n - feeS - tax;
         const plE = `(${exprNum(s)} − ${exprNum(b)}) × ${exprNum(n)}${feeB ? ' − ' + exprNum(feeB) : ''}${feeS ? ' − ' + exprNum(feeS) : ''}`;
         const be = (b * n + feeB + fs.amt) / (n * (1 - fs.rate));
+        // ((2.1.0, I-04) the % of a profit or loss not shown as 0 only when the amount is not shown as 0: a difference of prices worked out in
+        // JavaScript can leave a few units of its 16th digit where it is 0)
         const rows = [
           { name: tr('Profit or loss', '損益'), small: tr('before tax, after the fees', '税引前・手数料を引いたあと'), value: signed(money('pnl', pl), pl), expr: plE },
-          { name: tr('Profit or loss in %', '損益率'), small: tr('of what was paid (with the fee)', '買った額（手数料込み）に対して'), value: signed(fmtDigits('pnl', pl / cost * 100, pctAuto) + ' %', pl), expr: `(${plE}) / (${exprNum(b)} × ${exprNum(n)}${feeB ? ' + ' + exprNum(feeB) : ''}) to %` }];
+          { name: tr('Profit or loss in %', '損益率'), small: tr('of what was paid (with the fee)', '買った額（手数料込み）に対して'), value: signed(fmtDigits('pnl', pl / cost * 100, pctAuto, null, /[1-9]/.test(fmtDigits('pnl', pl))) + ' %', pl), expr: `(${plE}) / (${exprNum(b)} × ${exprNum(n)}${feeB ? ' + ' + exprNum(feeB) : ''}) to %` }];
         if (v.account === 'taxed') rows.push({ name: tr('Tax', '税'), small: pl > 0 ? (jp ? tr('15.315 % and 5 % of the profit, each rounded down', '利益の 15.315 % と 5 %（それぞれ切り捨て）') : trf('{0} % of the profit, rounded down', '利益の {0} %（切り捨て）', fmtNum(rate, 4))) : tr('none on a loss', '損失のため 0'), value: money('pnl', tax), expr: pl > 0 ? (jp ? floorMoneyE(`(${plE}) × 15.315%`) + ' + ' + floorMoneyE(`(${plE}) × 5%`) : floorMoneyE(`(${plE}) × ${exprNum(rate)}%`)) : '' });
         rows.push({ name: tr('After tax', '税引後の損益（手取り）'), value: signed(money('pnl', net), net), expr: tax ? `${exprNum(pl)} − ${exprNum(tax)}` : plE },
           { name: tr('Received from the sale', '売って受け取る額'), small: tr('after the fee and the tax', '手数料と税を引いたあと'), value: money('pnl', got), expr: `${exprNum(s)} × ${exprNum(n)}${feeS ? ' − ' + exprNum(feeS) : ''}${tax ? ' − ' + exprNum(tax) : ''}` },
@@ -26315,7 +26348,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const shownD = shownE.indexOf('.') < 0 ? 0 : shownE.length - shownE.indexOf('.') - 1, onIt = decCmp(decMul(X_(shownE), X_(X)), bound) === 0;
         const more = roundDigits(exactT, 'dec', shownD + 4, false, 0, true, 'down'), moreText = groupedNum(more) + (decCmp(decMul(X_(more), X_(X)), bound) === 0 ? '' : '…');
         const after = (N * A + X * Ps) / (N + X);
-        return { rows: [{ name: down ? tr('Buy at or below', 'この株価以下で買う') : tr('Buy at or above', 'この株価以上で買う'), small: onIt ? '' : down ? trf('rounded down from {0} to reach the target', '{0} から切り捨て（目標に届くように）', moreText) : trf('rounded up from {0} to reach the target', '{0} から切り上げ（目標に届くように）', moreText), value: groupedNum(shownE), expr: shownE },
+        return { rows: [{ name: down ? tr('Buy at or below', 'この株価以下で買う') : tr('Buy at or above', 'この株価以上で買う'), small: onIt ? '' : down ? trf('rounded down from {0} to reach the target', '{0} から切り捨て（目標に届くように）', moreText) : trf('rounded up from {0} to reach the target', '{0} から切り上げ（目標に届くように）', moreText), value: seenExact(groupedNum(shownE), Ps), expr: shownE },
           { name: tr('Cost of the buy', '買う額'), value: money('avgcost', X * Ps), expr: `${exprNum(X)} × ${shownE}` },
           { name: tr('Average after it', '買ったあとの平均'), value: fmtDigits('avgcost', after, priceAuto()), expr: `(${exprNum(N)} × ${exprNum(A)} + ${exprNum(X)} × ${shownE}) / (${exprNum(N)} + ${exprNum(X)})` },
           { name: tr('Shares after it', '買ったあとの株数'), value: shares(N + X), expr: '' }] };
@@ -26427,10 +26460,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const pos = sh * e;
         const rows = [{ name: tr('Shares', '株数'), small: long ? tr('a buy (the stop below)', '買い（損切りは下）') : tr('a short (the stop above)', '売り（損切りは上）'), value: shares(sh), expr: `floor(${exprNum(cap)} × ${exprNum(r)}% / ${exprNum(per)} / ${exprNum(lot)}) × ${exprNum(lot)}` },
           { name: tr('Loss at the stop', '損切りでの損失'), small: trf('allowed: {0}', '許す損失 {0}', money('possize', riskAmt)), value: money('possize', sh * per), expr: `${exprNum(sh)} × ${exprNum(per)}` },
-          { name: tr('Value of the position', '建てる額'), small: pos > cap ? trf('{0} times the capital (margin)', '資金の {0} 倍（信用取引）', fmtDigits('possize', pos / cap, pctAuto)) : trf('{0} % of the capital', '資金の {0} %', fmtDigits('possize', pos / cap * 100, { m: 'dec', n: 1, zeros: true })), value: money('possize', pos), expr: `${exprNum(sh)} × ${exprNum(e)}` }];
+          { name: tr('Value of the position', '建てる額'), small: pos > cap ? trf('{0} times the capital (margin)', '資金の {0} 倍（信用取引）', fmtDigits('possize', pos / cap, pctAuto, null, true)) : trf('{0} % of the capital', '資金の {0} %', fmtDigits('possize', pos / cap * 100, { m: 'dec', n: 1, zeros: true }, null, true)), value: money('possize', pos), expr: `${exprNum(sh)} × ${exprNum(e)}` }];
         if (v.tp !== '') {
           const rew = Math.abs(tp - e);
-          rows.push({ name: tr('Risk : reward', 'リスクリワード'), value: '1 : ' + fmtDigits('possize', rew / per, pctAuto), expr: `${exprNum(rew)} / ${exprNum(per)}` },
+          rows.push({ name: tr('Risk : reward', 'リスクリワード'), value: '1 : ' + fmtDigits('possize', rew / per, pctAuto, null, true), expr: `${exprNum(rew)} / ${exprNum(per)}` },
             { name: tr('Profit at the take profit', '利確での利益'), value: '+' + money('possize', sh * rew), expr: `${exprNum(sh)} × ${exprNum(rew)}` });
         }
         return { rows };
@@ -26471,10 +26504,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (dv !== null && !(dv >= 0)) return { msg: tr('The dividend must be a number', '配当は数にしてください'), bad: 'div' };
           if (eps !== null && !isFinite(eps)) return { msg: tr('EPS must be a number', 'EPS は数にしてください'), bad: 'eps' };
           if (bps !== null && !isFinite(bps)) return { msg: tr('BPS must be a number', 'BPS は数にしてください'), bad: 'bps' };
-          if (dv !== null) rows.push({ name: tr('Dividend yield', '配当利回り'), value: fmtDigits('yield', dv / P * 100, pctAuto) + ' %', expr: `${exprNum(dv)} / ${exprNum(P)} to %` });
-          if (eps !== null) rows.push({ name: 'PER', small: eps <= 0 ? tr('no meaning with a loss', '赤字のため意味がありません') : tr('times the earnings', '利益の何倍か'), value: eps > 0 ? fmtDigits('yield', P / eps, pctAuto) + tr(' ×', ' 倍') : '—', expr: eps > 0 ? `${exprNum(P)} / ${exprNum(eps)}` : '' });
-          if (bps !== null) rows.push({ name: 'PBR', small: tr('times the book value', '純資産の何倍か'), value: bps > 0 ? fmtDigits('yield', P / bps, pctAuto) + tr(' ×', ' 倍') : '—', expr: bps > 0 ? `${exprNum(P)} / ${exprNum(bps)}` : '' });
-          if (eps !== null && bps !== null && bps > 0) rows.push({ name: 'ROE', small: 'EPS / BPS', value: fmtDigits('yield', eps / bps * 100, pctAuto) + ' %', expr: `${exprNum(eps)} / ${exprNum(bps)} to %` });
+          if (dv !== null) rows.push({ name: tr('Dividend yield', '配当利回り'), value: fmtDigits('yield', dv / P * 100, pctAuto, null, true) + ' %', expr: `${exprNum(dv)} / ${exprNum(P)} to %` });
+          if (eps !== null) rows.push({ name: 'PER', small: eps <= 0 ? tr('no meaning with a loss', '赤字のため意味がありません') : tr('times the earnings', '利益の何倍か'), value: eps > 0 ? fmtDigits('yield', P / eps, pctAuto, null, true) + tr(' ×', ' 倍') : '—', expr: eps > 0 ? `${exprNum(P)} / ${exprNum(eps)}` : '' });
+          if (bps !== null) rows.push({ name: 'PBR', small: tr('times the book value', '純資産の何倍か'), value: bps > 0 ? fmtDigits('yield', P / bps, pctAuto, null, true) + tr(' ×', ' 倍') : '—', expr: bps > 0 ? `${exprNum(P)} / ${exprNum(bps)}` : '' });
+          if (eps !== null && bps !== null && bps > 0) rows.push({ name: 'ROE', small: 'EPS / BPS', value: fmtDigits('yield', eps / bps * 100, pctAuto, null, true) + ' %', expr: `${exprNum(eps)} / ${exprNum(bps)} to %` });
           if (!rows.length) return { msg: tr('Enter the dividend, EPS or BPS too', '配当・EPS・BPS のどれかも入れてください') };
           return { rows };
         }
@@ -26485,8 +26518,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!(b >= 0)) return { msg: tr('The value at the end must be a number', '最後の値は数にしてください'), bad: 'to' };
           if (!(y > 0)) return { msg: tr('The years must be above 0', '年数は 0 より大きくしてください'), bad: 'years' };
           const g = (Math.pow(b / a, 1 / y) - 1) * 100;
-          return { rows: [{ name: tr('Growth a year', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto) + ' %', g), expr: `((${exprNum(b)} / ${exprNum(a)})^(1 / ${exprNum(y)}) − 1) to %` },
-            { name: tr('Growth in all', '全体の伸び'), value: signed(fmtDigits('yield', (b / a - 1) * 100, pctAuto) + ' %', b - a), expr: `(${exprNum(b)} / ${exprNum(a)} − 1) to %` }] };
+          return { rows: [{ name: tr('Growth a year', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto, null, true) + ' %', g), expr: `((${exprNum(b)} / ${exprNum(a)})^(1 / ${exprNum(y)}) − 1) to %` },
+            { name: tr('Growth in all', '全体の伸び'), value: signed(fmtDigits('yield', (b / a - 1) * 100, pctAuto, null, true) + ' %', b - a), expr: `(${exprNum(b)} / ${exprNum(a)} − 1) to %` }] };
         }
         const s0 = v.start === '' ? 0 : boxNum(v.start), m = v.monthly === '' ? 0 : boxNum(v.monthly), R = v.rate === '' ? NaN : boxNum(v.rate), y = boxNum(v.years);
         if (v.rate === '' || !v.years || (v.start === '' && v.monthly === '')) return { msg: tr('Enter the amount at the start or each month, the return and the years', '最初の額か毎月の積立、年利回り、年数を入れてください') };
@@ -26587,7 +26620,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const homeDec = { m: 'dec', n: MONEY().dec, zeros: true };
         const rows = [{ name: tr('Value now', '評価額'), small: typed ? trf('at the rate typed: 1 {0} = {1} {2}', '入れたレート：1 {0} = {1} {2}', cur, fmtNum(r, 4), homeName) : trf('1 {0} = {1} {2} (the app\'s rate, {3})', '1 {0} = {1} {2}（アプリのレート、{3}）', cur, fmtNum(r, 4), homeName, fmtTime(ratesTime)),
           value: fmtDigits('fxstock', p * n * r, homeDec) + unitWord(), expr: typed ? `${exprNum(p)} × ${exprNum(n)} × ${exprNum(r)}` : `${exprNum(p)} ${cur} × ${exprNum(n)} to ${home}` },
-          { name: trf('In {0}', '{0} で', cur), value: fmtNum(p * n, 4) + ' ' + cur, expr: `${exprNum(p)} × ${exprNum(n)}` }];
+          { name: trf('In {0}', '{0} で', cur), value: seenExact(fmtNum(p * n, 4), p * n) + ' ' + cur, expr: `${exprNum(p)} × ${exprNum(n)}` }];
         if (v.bought !== '' || v.boughtRate !== '') {
           const b = boxNum(v.bought), rb = boxNum(v.boughtRate);
           if (!(b >= 0)) return { msg: tr('The price bought at must be a number', '買値は数にしてください'), bad: 'bought' };
@@ -28423,9 +28456,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       pxIn.addEventListener('input', () => { D.px = pxIn.value; pxIn.removeAttribute('aria-invalid'); save(); run(); });
       // a result row: a tap offers the three actions with the engine's expression
+      // ((2.1.0, feature/rounded-values, B-10 I-04) the numbers shown by the last run, with their values before rounding (shownBefore)
+      let seen = null;
       const row = (box, name, small, shown, expr, main) => {
-        const val = el('span', { class: 'geo-val', text: shown });
-        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= ')); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
+        const val = el('span', { class: 'geo-val', text: shown }), full = shownBefore(shown, seen);
+        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= '), undefined, undefined, undefined, undefined, undefined, undefined, { full }); else if (shown) valueSheet(name, shown, undefined, { full }); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         box.append(node);
         return node;
@@ -28438,7 +28473,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const row2 = (box, name, small, a, b) => {
         const both = a[1] + ' / ' + b[1];
         const part = (p) => {
-          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both); else valueSheet(name, p[1]); });
+          const full = shownBefore(p[1], seen);
+          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both, undefined, { full }); else valueSheet(name, p[1], undefined, { full }); });
           btn.append(el('small', { text: p[0] }), el('span', { text: p[1] }));
           return btn;
         };
@@ -28451,6 +28487,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const fail = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; moreOut.textContent = ''; more.hidden = true; D.fit = null; };
       const list = (vs) => '[' + vs.map(exprNum).join(', ') + ']';
       const run = () => {
+        seen = digitsMark();
         msg.textContent = ''; outs.textContent = ''; moreOut.textContent = ''; more.hidden = false; D.fit = null;
         chartBox.hidden = true; modelRow.hidden = true; modelRow.textContent = '';
         const xs = [], ys = [];
@@ -31179,20 +31216,31 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // a value without an expression (a row of a tool): only to copy (1.18.1, found by the search for buttons that do nothing: the rows
   // without an expression did nothing when tapped, unlike the others)
   // (text: ((2.1.0, feature/split-exact, J5-01) the text to copy as it is, when the row gives one: a sentence, not a number)
-  async function valueSheet(title, value, text) {
-    const k = await sheet(title + '  ' + clip(String(value || ''), 60), [['copy', tr('Copy the result', '結果をコピー'), 'accent']]);
+  // (o: ((2.1.0) more, by name: o.full ((feature/rounded-values, B-10 I-04: ChatGPT's fourth review, D-036): the value of a row before it
+  // was rounded for the screen (shownBefore), said under it (worked out in JavaScript, about 15 significant digits: the expression in the
+  // field gives the digits of the precision setting), with "Copy as shown" and "Copy the value before rounding" in place of "Copy the
+  // result")
+  const beforeNote = (full, expr) => (full ? '\n' + trf('Before rounding: {0}', '丸める前：{0}', full) + '\n' + tr('Worked out in JavaScript (about 15 significant digits).', 'JavaScript で計算した値です（有効 15 桁ほど）。')
+    + (expr ? '\n' + tr('For the digits of the precision setting, put the expression into the input field.', '設定の有効桁数で求めるには、式を入力欄に入れてください。') : '') : '');
+  const copyActs = (full, first) => (full ? [['copy', tr('Copy as shown', '表示のとおりコピー'), first], ['full', tr('Copy the value before rounding', '丸める前の値をコピー')]] : [['copy', tr('Copy the result', '結果をコピー'), first]]);
+  async function valueSheet(title, value, text, o) {
+    const full = (o && o.full) || null;
+    const k = await sheet(title + '  ' + clip(String(value || ''), 60) + beforeNote(full, false), copyActs(full, 'accent'), !!full);
     if (k === 'copy') { copyText(text != null ? text : ungroupText(value)); reviewMoment('tool'); }
+    else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
   }
   // (both: ((2.1.0, feature/stats-two-values, I-03) a value of a row of two, with the text of both for "Copy both values")
-  // (exact: ((2.1.0, fix/unit-history, R5-12) the value before rounding, for keepResult)
-  async function resultSheet(title, expr, result, copy, max, plain, note, both, exact) {
+  // (exact: ((2.1.0, fix/unit-history, R5-12) the value before rounding, for keepResult; o: more by name, as valueSheet's (o.full, I-04))
+  async function resultSheet(title, expr, result, copy, max, plain, note, both, exact, o) {
+    const full = (o && o.full) || null;
     const shown = String(result || '');
     if (copy === undefined) copy = shown.replace(/^[=≈]\s*/, '');
-    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60), [['use', tr('Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
-      ['keep', tr('Keep it in the history', '履歴に残す')], ['copy', tr('Copy the result', '結果をコピー')]].concat(both ? [['both', tr('Copy both values', '両方の値をコピー')]] : []));
+    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true), [['use', tr('Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
+      ['keep', tr('Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('Copy both values', '両方の値をコピー')]] : []), !!full);
     if (k === 'use') useExample(expr);
     else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note, exact); reviewMoment('tool'); }
     else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
+    else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
     else if (k === 'both') { copyText(ungroupText(both)); reviewMoment('tool'); }
   }
   // a text as shown (the number format) → the engine's form, as the history keeps its results: the digit
