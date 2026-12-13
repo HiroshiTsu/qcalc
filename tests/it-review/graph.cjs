@@ -15,6 +15,9 @@
 //        when a negative cycle reached from A reaches T, else the distance and a path of that length; the cycle in red negative and
 //        reaching T (the same generator as check3.cjs of the review, for the same 3,000 graphs)
 //   GS07 the new texts in the 8 languages with files (no text of the cases above missing in German, …), no page errors
+//   GS08 (R3-06) 3,000 more graphs (directed and undirected, 2 to 8 vertices, weights −3 … 7, any start and end) against Floyd–Warshall:
+//        the answer, every distance of the table of Bellman–Ford (−∞ for the vertices a negative cycle reaches, ∞ for those not reached),
+//        the cycle in red negative and reaching the end
 // Usage: node tests/it-review/graph.cjs   (QCALC_ASSETS=<another app/assets>: the same tests on another checkout)
 const { start, counter } = require('./harness.cjs');
 
@@ -165,6 +168,48 @@ function show(T_, text, s, t, o) {
       return res;
     });
     for (const r of M) check('GS06', '(R3-05, R3-06) 1,000 graphs (' + r.group + ') against Floyd–Warshall: the same answer, a path of that length, the red cycle negative and reaching T', r.mismatch === 0 && r.count === 1000, r);
+    // GS08: more graphs, directed and undirected, 2 to 8 vertices, any start and end: the answer and every distance of the table
+    const M8 = await S.run('ja', false, (T_) => {
+      let state = 1213;
+      const rnd = (n) => { state = (Math.imul(state, 1103515245) + 12345) >>> 0; return Math.floor(n * state / 4294967296); };
+      let count = 0, bad = 0, tables = 0, reds = 0;
+      const first = [];
+      for (let id = 0; id < 3000; id++) {
+        const n = 2 + rnd(7), dir = rnd(2) === 0, names = Array.from({ length: n }, (_, i) => 'V' + i);
+        const d = names.map((_, i) => names.map((_, j) => (i === j ? 0 : Infinity))), lines = [], E = [];
+        const m = rnd(2 * n + 1);
+        for (let k = 0; k < m; k++) {
+          const u = rnd(n), v = rnd(n), w = rnd(11) - 3;
+          if (u === v) continue;
+          lines.push(names[u] + (dir ? ' -> ' : ' - ') + names[v] + ' ' + w); E.push([u, v, w]);
+          d[u][v] = Math.min(d[u][v], w); if (!dir) d[v][u] = Math.min(d[v][u], w);
+        }
+        if (!E.length) continue;
+        // (every vertex named, so that the names are those of the input)
+        for (const x of names) lines.push(x);
+        for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (d[i][k] + d[k][j] < d[i][j]) d[i][j] = d[i][k] + d[k][j];
+        const s = rnd(n), t = rnd(n);
+        const inf = (v) => d.some((row, i) => d[s][i] < Infinity && row[i] < 0 && row[v] < Infinity);
+        const got = show(T_, lines.join('\n'), names[s], names[t], { red: true });
+        count++;
+        const want = inf(t) ? 'none' : d[s][t] === Infinity ? names[t] + ' には ' + names[s] + ' から行けません' : '距離 ' + String(d[s][t]).replace('-', '−') + '：';
+        let ok = want === 'none' ? /最短経路はありません/.test(got.ans || '') : (got.ans || '').startsWith(want);
+        if (ok && want === 'none' && E.some((x) => x[2] < 0)) {
+          // the red cycle: its edges (in the order typed) close, are negative and reach t
+          reds++;
+          const es = got.red || [], sum = es.reduce((a, e) => a + E[e][2], 0);
+          if (!(es.length && sum < 0)) ok = false; // (an undirected edge is in red once: its two ways are the cycle)
+          if (ok && !es.some((e) => d[E[e][0]][t] < Infinity || d[E[e][1]][t] < Infinity)) ok = false;
+        }
+        if (ok && got.dist) {
+          tables++;
+          for (let v = 0; v < n; v++) { const x = got.dist[names[v]], w = inf(v) ? '−∞' : d[s][v] === Infinity ? '∞' : String(d[s][v]).replace('-', '−'); if (x !== w) ok = false; }
+        }
+        if (!ok) { bad++; if (first.length < 3) first.push({ g: lines.join('; '), s: names[s], t: names[t], want, got: got.ans, dist: got.dist, red: got.red }); }
+      }
+      return { count, bad, tables, reds, first };
+    });
+    check('GS08', '(R3-06) ' + M8.count + ' more graphs (directed and undirected, 2–8 vertices, weights −3 … 7, any start and end) against Floyd–Warshall: the answer, every distance of the table (−∞ and ∞ too), the red cycle', M8.bad === 0 && M8.count > 2500 && M8.tables > 500, M8);
     // GS07
     for (const lang of ['de', 'es', 'fr', 'it', 'id', 'ko', 'pt-BR', 'zh-TW']) {
       for (const [t, s, e] of [[path, 'A', 'T'], [path + '\nC -> T 1', 'A', 'T'], ['A -> B 123456789012.123456789\nB -> C 1', 'A', 'C']]) await S.run(lang, lang !== 'ko' && lang !== 'zh-TW', show, t, s, e, { red: true });
