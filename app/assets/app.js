@@ -6403,9 +6403,11 @@
     let error = '';
     const out = String(expr).replace(LINE_REF, (all, k, at, str) => {
       if (error) return '0';
-      // (1.16.0, the review of 11-24 (4), H6) "#1.5" was (100).5 = 50 without a word
+      // (1.16.0, the review of 11-24 (4), H6) "#1.5" was (100).5 = 50 without a word. ((2.1.0, A04) The expression here is in the
+      // engine's form (normalizeExpr: toInternal), where the decimal sign is always "." and "," is between arguments: max(#1;2) typed
+      // with the decimal comma is max(#1,2) here, and was refused as "#1 has “,” right after it". The sign said is the one typed)
       const nx = str[at + all.length];
-      if ((nx === '.' || nx === NF.dec) && /\d/.test(str[at + all.length + 1] || '')) { error = trf('#{0} has “{1}” right after it', '#{0} のすぐ後に「{1}」があります', k, nx); return '0'; }
+      if (nx === '.' && /\d/.test(str[at + all.length + 1] || '')) { error = trf('#{0} has “{1}” right after it', '#{0} のすぐ後に「{1}」があります', k, NF.dec); return '0'; }
       const v = get(k === '?' ? '?' : Number(k));
       if (v && typeof v === 'object') { error = v.error; return '0'; }
       return '(' + v + ')';
