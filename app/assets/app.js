@@ -449,6 +449,10 @@
   // the start, as when the app kept none.
   let ansFromPage = false;
   try { ansFromPage = store.get('qalc.ansFromPage', false) === true; } catch (e) { }
+  // ((2.1.0, fix/ans-after-restore, B-10 H04 of ChatGPT's review of 12-13) ans as a new engine has it (undefined: "ans + 1" is "1 + undefined"),
+  // when the history the page starts with has no line that is ans (after Reset everything, a data file with no history or only lines of
+  // tools) or the answer of that line cannot be given: until then the engine kept the ans of the history of before (5 after 9 was read in)
+  const ANS_NONE = { expr: 'undefined', keep: true };
   const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.set('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
   {
     const send = Bridge.send, ANS = /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u;
@@ -31798,7 +31802,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!held) { await undoAfterFailure(ru); return; }
     undoReady(ru);
     if (chosen.indexOf('settings') >= 0) { try { if (window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto(); } catch (e) { } }
-    if (chosen.indexOf('history') >= 0) { history = []; histNo = 0; }
+    // ((2.1.0, fix/ans-after-restore, B-10 H04) the history gone: the engine's ans of before with it, at the start (ANS_NONE)
+    if (chosen.indexOf('history') >= 0) { history = []; histNo = 0; setAnsFromPage(true); }
     storeFrozen = true; // (a save waiting to be written, or the app paused, writes nothing old back)
     location.reload();
   }
@@ -31832,6 +31837,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         else if (!l && ru.kind === 'import' && window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto();
       } catch (e) { }
     }
+    // ((2.1.0, B-10 H04) the history of before back: the engine's ans its line, given by the page at the start)
+    if ((ru.parts || []).indexOf('history') >= 0) setAnsFromPage(true);
     // (not all held: the copy and the mark stay, and the next start puts back what is left)
     if (ok) { store.del(RESET_UNDO); store.del(RESET_STEP); }
     storeFrozen = true;
@@ -31844,6 +31851,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.1.0, B-10 H01) a change not finished, its keys put back at the very start: the variables and functions too, then said)
     if (resetPutBack) {
       const back = resetPutBack;
+      if ((back.parts || []).indexOf('history') >= 0) setAnsFromPage(true); // ((2.1.0, B-10 H04) before the engine starts: see step('ans')
       (async () => {
         // (the engine not started: the mark stays, and the next start makes them again)
         if (!back.defs || await putBackDefs(back)) { store.del(RESET_STEP); store.del(RESET_UNDO); }
@@ -32559,7 +32567,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         setAnsNos([history[k].n].concat(ansNos.slice(1)));
         const a = ansBack(history[k]); // ((2.1.0, fix/ans-restore) now, later or not at all: see ansBack)
         if (a) Bridge.send('set_ans', a);
-      }
+        // ((2.1.0, fix/ans-after-restore, B-10 H04) its answer cannot be given (not now, nor later): the engine's ans of before taken away
+        else if (ansFromPage && !ansLater) Bridge.send('set_ans', ANS_NONE);
+      } else if (ansFromPage) Bridge.send('set_ans', ANS_NONE); // ((H04) no line that is ans: an empty history, only lines of tools
     });
     if (r.defs_error) step('defs toast', () => toast(tr('The saved user definitions could not be read, so their file was moved aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));
     engineName = r.engine || '';
