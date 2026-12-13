@@ -3982,6 +3982,33 @@
     }
     return null;
   }
+  // ((2.1.0, fix/limit-sides, the owner's decision of 12-13 15:31; B-9: one_sided_limit) a limit from both sides that has no value found
+  // (Giac: "the one-sided limits are distinct", or undef): its two one-sided limits (Giac's), and when they differ, it is said so with
+  // them, "The limit does not exist (from the left −2, from the right 2)". Not when a side has no limit or the two are the same or cannot
+  // be compared: nothing is said then, as before. { fail: 'sides', text } or null
+  async function casSidesFail(expr, C) {
+    const e = String(expr || '').trim();
+    if (!/^limit\(.*\)$/s.test(e)) return null;
+    const a = topArgs(e.slice('limit('.length));
+    if (!a || a.length < 2 || a.length > 3 || a.join(',').length !== e.length - 'limit()'.length) return null; // (no side given)
+    const v = (a.length > 2 ? a[2] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), pg = C.toGiac(a[1]);
+    if (!fg || !pg || !/^[A-Za-z]$/.test(v) || /inf|∞/.test(a[1])) return null;
+    const side = async (dir) => {
+      const r = await Bridge.giac('eval', { expr: 'limit(' + fg + ',' + v + ',' + pg + ',' + dir + ')', timeout: 8000 });
+      const t = r && r.ok && r.result !== undefined ? String(r.result).trim() : '';
+      if (/^\+?infinity$/.test(t)) return { inf: 1, text: '+∞' };
+      if (/^-infinity$/.test(t)) return { inf: -1, text: '−∞' };
+      const b = t && !/infinity|undef|bounded_function/.test(t) ? C.fromGiac(t) : null;
+      if (!b || b.none || b.letters.length) return null;
+      const shown = await Bridge.send('calc', { expr: b.expr, opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true });
+      return shown && shown.ok && shown.result && !shown.timeout ? { e: b.expr, text: String(shown.result).split(/ [=≈] /)[0].trim() } : null;
+    };
+    const L = await side(-1), R = L ? await side(1) : null;
+    if (!L || !R) return null;
+    const same = L.inf || R.inf ? L.inf === R.inf : await casBoolNum('abs((' + L.e + ') − (' + R.e + ')) ≤ 10^(−30)');
+    if (same !== false) return null;
+    return { fail: 'sides', text: trf('The limit does not exist (from the left {0}, from the right {1})', '極限はありません（左から {0}、右から {1}）', L.text, R.text) };
+  }
   // the two sides of a relation at the top level (f = g; f alone is f = 0), or null
   function topSplit(t, rel) {
     let d = 0;
@@ -4009,8 +4036,9 @@
     if (!g) return null;
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
     if (stop && stop()) return { fail: 'stopped' };
-    if (!gr || !gr.ok) return { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
+    if (!gr || !gr.ok) return (gr && gr.code !== 'absent' && !gr.timeout && gr.code !== 'timeout' && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
     let back = C.fromGiac(gr.result), rule = null;
+    if (/^undef$/.test(String(gr.result).trim())) { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0
     // ((2.1.0, feature/cas-rules, PoC-11, D-024, D-028) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
     // RULES), defined in Giac's session first (one started again has none). An answer of a rule is checked below as any answer only Giac
     // gave, and against Giac's own numerical integral; one that does not agree is not shown

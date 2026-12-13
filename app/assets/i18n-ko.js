@@ -102,6 +102,8 @@
     "Could not calculate: this needs Giac, which is not in this version of the app": "계산할 수 없습니다(Giac가 필요하지만 이 버전의 앱에는 없습니다)",
     "Could not calculate: the two calculation engines gave different answers": "계산할 수 없습니다(두 계산 엔진의 답이 달랐습니다)",
     "Could not calculate: the answer found did not pass its check": "계산할 수 없습니다(구한 답이 검산에서 맞지 않았습니다)", // (2.1.0 feature/cas-verify, B-7)
+    // 2.1.0 fix/limit-sides
+    "The limit does not exist (from the left {0}, from the right {1})": "극한이 없습니다(좌극한 {0}, 우극한 {1})",
     "Calculated with Giac": "Giac로 계산",
     "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "기호 계산(엔진이 구하지 못하는 적분·극한·합, 고윳값, 라플라스 변환 등)은 엔진과 별도의 프로그램인 Giac(GNU GPL v3 이상)이 합니다. 소스는 ‘오픈 소스 라이선스’에 있습니다.",
     "Symbolic calculations": "기호 계산",
