@@ -25784,7 +25784,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!s) return { amt: 0, rate: 0 };
     const v = boxNum(s);
     if (!(v >= 0)) return null;
-    return /[%％]$/.test(s) ? { amt: 0, rate: v / 100 } : { amt: v, rate: 0 };
+    // ((2.1.0, fix/pnl-fee, R5-08) 割 is a share of the trade too (boxNum reads 1割 as 10): it was the amount 10
+    return /[%％]$|割(?:引き?)?$/.test(s) ? { amt: 0, rate: v / 100 } : { amt: v, rate: 0 };
   }
   // ((2.1.0, fix/int-fields, B-10 R5-07) a count (shares, a trading unit): a whole number from 1, exactly as typed. Within 1e-9 of a
   // whole number was taken: "0.0000000001" shares passed (0 shares in the average, 10,000,000,000 a share in the cost of carry), and
