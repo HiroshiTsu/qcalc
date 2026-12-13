@@ -25589,7 +25589,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         showTry(); showExtra();
       };
       // ((2.1.0, B-10 J5-03: ChatGPT's fifth review, D-038) the values in "More" that are not the defaults, over the answer: they change
-      // it unseen ("Second discount (%): 50"); those used by the choices made. Written when a value or a choice changes
+      // it unseen ("Second discount (%): 50"); those used by the choices made, while "More" is closed. Written when a value or a choice
+      // changes, and when "More" is opened or closed
       const extraEl = el('div', { class: 'tool-extra', hidden: '' });
       const showExtra = () => {
         const extra = moreRows.filter((x) => !x.hidden).map((x) => x._f).map((f) => {
@@ -25598,8 +25599,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           return t !== d && !(d === '' && boxNum(t) === 0) ? [f.label, t] : null;
         }).filter(Boolean);
         extraEl.textContent = extra.length ? tr('From “More”: ', '「詳しく」の値：') + extra.map((x) => trf('{0}: {1}', '{0}：{1}', x[0], x[1])).join(' · ') : '';
-        extraEl.hidden = !extra.length;
+        extraEl.hidden = !extra.length || !!(more && more.open);
       };
+      if (more) more.addEventListener('toggle', () => showExtra());
       const values = () => { const v = {}; for (const f of spec.fields) v[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value; return v; };
       // ((2.1.0, B-10 R5-11: ChatGPT's fifth review) the generation (seq) taken when a box or a choice changes, not 120 ms later when
       // the calculation starts: until then the answer of before stayed live (Keep in the history, Copy, the table), and an answer of
