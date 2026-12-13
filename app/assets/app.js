@@ -3796,7 +3796,17 @@
     if (!g) return null;
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
     if (!gr || !gr.ok) return { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
-    const back = C.fromGiac(gr.result);
+    let back = C.fromGiac(gr.result), rule = null;
+    // ((spike/cas-rules, PoC-11, D-024) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
+    // RULES), defined in Giac's session first (one started again has none). An answer of a rule is checked below as any answer only Giac
+    // gave, and against Giac's own numerical integral; one that does not agree is not shown
+    const call = back.none === 'unsolved' && C.rulesCall ? C.rulesCall(expr) : null;
+    if (call) {
+      const d = await Bridge.giac('eval', { expr: C.rulesDefs(), timeout: Math.min(limitMs, 5000) });
+      const rr = d && d.ok ? await Bridge.giac('eval', { expr: call, timeout: limitMs }) : null;
+      const b2 = rr && rr.ok ? C.fromGiac(rr.result) : null;
+      if (b2 && !b2.none) { back = b2; rule = String(rr.result); }
+    }
     if (back.none) return { fail: back.none };
     const libHas = !!(rLib && rLib.ok && rLib.result && !casUnsolved(rLib, expr));
     const scalar = !/[\[\]]/.test(back.expr) && !back.letters.some((v) => !/^[ei]$/.test(v));
@@ -3827,6 +3837,16 @@
       try { chk = await casCheck(expr, back.expr, String(gr.result), opts); } catch (e) { chk = 'unknown'; }
       if (chk === 'contradicted') return { fail: 'check' };
     }
+    // ((spike/cas-rules) a rule's answer and Giac's numerical integral of the same (about 12 digits): within 10⁻⁸ of their size
+    if (rule && chk === 'unknown') {
+      const nq = await Bridge.giac('eval', { expr: 'evalf(' + C.toGiac(expr) + ')', timeout: Math.min(limitMs, 15000) });
+      const v = nq && nq.ok ? String(nq.result).trim() : '';
+      if (/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(v)) {
+        const same = await casClose(back.expr, v.replace(/e/i, 'E'), true);
+        if (same === false) return { fail: 'check' };
+        if (same === true) chk = 'verified';
+      }
+    }
     // (an answer with letters (e^(−t), 1/(s² + 1)) exact: "Automatic" would show e as 0.3678…^t)
     const symbolic = back.letters.some((v) => !/^[ei]$/.test(v));
     const r = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'always' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
@@ -3841,7 +3861,8 @@
     // (an antiderivative: "+ C", as the engine writes its own)
     const indefinite = /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr) && (() => { const m = /(?:^|[^\p{L}\p{N}_])integrate\(/u.exec(expr); const a = m && topArgs(expr.slice(m.index + m[0].length)); return !!a && a.length <= 2; })();
     if (indefinite && !/\+ C$/.test(r.result)) r.result += ' + C';
-    r.cas = { by: 'giac', giac: String(gr.result).slice(0, 2000), expr: back.expr, check: chk };
+    r.cas = { by: 'giac', giac: String(rule || gr.result).slice(0, 2000), expr: back.expr, check: chk };
+    if (rule) r.cas.rule = true;
     casUsed = true;
     r.srcExpr = expr;
     return { r };
