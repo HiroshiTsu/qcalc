@@ -6,6 +6,8 @@
 //   TM02 (J5-04) the compound growth of the yield tool for 1.5 years: the same label, the same amounts
 //   TM03 (J5-04) the CSV (all the digits) of the savings for 1.5 years: its last row still the year 2 (the columns as before)
 //   TM04 (J5-04) English "1 y 6 m (18 months)", German "1 J. 6 M. (18 Monate)" (320 px, dark: the page not wider than the screen)
+//   TM05 (J5-04) 360 px in Japanese, English and German: the long label breaks before its "(…)" (two lines) and the table is not wider
+//        than its box (the amounts stay on the screen); the text of the cell unchanged
 //   TM--  no page errors
 // Usage: node tests/ui/test-tablemonths210.js http://127.0.0.1:8787/
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
@@ -52,6 +54,20 @@ const C = counter(), check = C.check;
     await L.ctx.close();
   }
   check('TM04', '(J5-04) English "1 y 6 m (18 months)", German "1 J. 6 M. (18 Monate)"; the page not wider than the screen', words.en.label === '1 y 6 m (18 months)' && words.de.label === '1 J. 6 M. (18 Monate)' && words.en.wider <= 0 && words.de.wider <= 0, words);
+  // TM05
+  const fit = {};
+  for (const [lang, locale, y] of [['ja', 'ja-JP', '1.5'], ['en', 'en-US', '1.5'], ['de', 'de-DE', '1,5']]) {
+    const L = await open(browser, BASE, C, { lang, locale, numfmt: 'auto', w: 360, h: 740 });
+    await L.tool('savings');
+    await L.fill({ monthly: '10000', rate: '3', years: y, start: '' });
+    fit[lang] = await L.page.evaluate(() => {
+      const P = Array.from(document.querySelectorAll('.panel.open')).pop(), wr = P.querySelector('.tool-table .tbl-wrap'), tr = Array.from(wr.querySelectorAll('tbody tr')), c = tr[tr.length - 1].cells[0];
+      return { over: wr.scrollWidth - wr.clientWidth, lines: Math.round(c.getBoundingClientRect().height / tr[0].getBoundingClientRect().height * 10) / 10, text: c.textContent };
+    });
+    await L.ctx.close();
+  }
+  check('TM05', '(J5-04) 360 px ja, en, de: the label in two lines, the table not wider than its box, the text unchanged',
+    Object.values(fit).every((f) => f.over <= 0 && f.lines >= 1.4) && fit.ja.text === '1年6か月（18か月）' && fit.en.text === '1 y 6 m (18 months)' && fit.de.text === '1 J. 6 M. (18 Monate)', fit);
   check('TM--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await browser.close();
   C.done();
