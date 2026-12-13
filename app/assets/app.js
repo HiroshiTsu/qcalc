@@ -395,6 +395,10 @@
   // the first request that uses ans sends it first: set_ans, then the request, in this order (the engine takes them one after the other,
   // so the request is not held back here). A calculation kept in the history gives the engine a new ans: nothing is given back then.
   let ansLater = null; // (see ansBack)
+  // ((2.1.0, fix/cas-wrong, B-10 H08) ansLater given up by a calculation of = whose answer gave the engine a new ans: { id, a }. When that
+  // answer is not kept (ansAgain) and the engine takes it back (unstore), the engine's ans is as before it, without the held-back value:
+  // ansLater is needed again)
+  let ansLaterGiven = null;
   // ((2.1.0, fix/ans-restore) true from the moment the newest line was edited or its edit undone (engineAsHistory) until the engine
   // gives the event "ans" again (a calculation, or the set_ans of the page with "keep"). The app keeps the ans of that event for its
   // next start (Engine.java): until 2.1.0 set_ans gave none, and after such an edit the app started again with the ans from before it
@@ -433,7 +437,7 @@
           // is still needed; an answer that is not kept gives the newest line's ans again: ansAgain). Meanwhile the requests that use
           // ans wait (the set_ans of ansLater sent before the reply would follow the calculation and replace its ans).
           const a = ansLater, res = Promise.resolve(send(cmd, p));
-          const g = res.then((r) => { if (ansLater === a && r && r.ok && !r.timeout && r.result) ansLater = null; }, () => { });
+          const g = res.then((r) => { if (ansLater === a && r && r.ok && !r.timeout && r.result) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { });
           gate = g;
           g.then(() => { if (gate === g) gate = null; });
           return res;
@@ -4909,6 +4913,9 @@
     // newest line (as after an edit of the newest line: the app's kept ans is not this one, and until the event "ans" of the set_ans the
     // page gives it at the next start)
     if (history.length) setAnsFromPage(true);
+    // (the value held back that this answer made the page give up: held back again at once, so that a request that uses ans, sent
+    // before the reply of unstore, gets it before; it is the newest line's ans either way)
+    if (ansLaterGiven && ansLaterGiven.id === r.id && !ansLater) ansLater = ansLaterGiven.a;
     Bridge.send('unstore', {}).then((u) => {
       if (u && u.ok && u.unstored) return;
       const a = history.length ? ansBack(history[history.length - 1]) : null;
