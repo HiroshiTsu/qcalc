@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>QCalc 改善案｜統計と履歴</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--paper:#fff;--bg:#f2f5fa;--txt:#1b2130;--muted:#515f74;--line:#d6dfeb;--blue:#1d55ca;--soft:#e7efff;--ok:#14664c;--good:#e4f6ed;--warn:#8a5305;--warnbg:#fff2d9;--white:#fff}
+@media(prefers-color-scheme:dark){:root{--paper:#1c1f26;--bg:#121418;--txt:#e8eaf0;--muted:#b6bdcc;--line:#39404f;--blue:#9bbdff;--soft:#1f3353;--white:#071533;--ok:#90e3c5;--good:#103a31;--warn:#ffd690;--warnbg:#41331b}}
+body{margin:0;font:16px/1.65 system-ui,"Noto Sans CJK JP",sans-serif;background:var(--bg);color:var(--txt);font-variant-numeric:tabular-nums}
+main{max-width:1020px;padding:32px 24px 48px;margin:auto}
+header,.bar,.pair,footer,.z{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:20px;border-bottom:1px solid var(--line);align-items:baseline}
+strong{font-size:1.18rem}h1{font-size:clamp(1.4rem,4vw,2rem);line-height:1.35;margin:20px 0 10px;letter-spacing:-.03em}
+p{margin:8px 0 16px}small,.sub,.foot{color:var(--muted);font-size:.88rem}.mark{color:var(--blue);font-weight:750}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0;box-shadow:0 6px 22px #182d5106}
+h2{font-size:1.22rem;margin:0 0 6px}h3{font-size:1.02rem;margin:18px 0 6px}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+td,th{text-align:left;border-bottom:1px solid var(--line);padding:9px 4px}th{font-size:.8rem;color:var(--muted);font-weight:500}
+td:last-child,th:last-child{text-align:right}td:nth-child(3){font-weight:600}
+#firstRow.off{background:var(--warnbg);color:var(--warn)}
+select,button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--paper);color:var(--blue);border-radius:11px;min-height:46px;padding:7px 14px;cursor:pointer}
+select{max-width:100%}button:hover{border-color:var(--blue)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{cursor:default;opacity:.48;border-color:var(--line)}
+.main{background:var(--blue);color:var(--white);border:0;width:100%;margin-top:12px}
+.positive,.warning,.box{border-radius:10px;padding:12px 14px;margin-top:13px;font-size:.94rem}
+.positive{background:var(--good);color:var(--ok)}.warning{background:var(--warnbg);color:var(--warn)}
+.box{background:var(--bg);overflow-wrap:anywhere}
+#dataset{font-size:1.26rem;font-weight:600;margin:6px 0;letter-spacing:.02em}
+.pair button{width:50%;text-align:left;display:flex;flex-direction:column;gap:0;padding:12px 16px}
+.pair button[aria-pressed=true]{background:var(--soft);border-color:var(--blue)}.pair b{font-size:1.6rem}
+.bar{flex-wrap:wrap;margin:12px 0}.bar button{flex:1}
+.z{flex-wrap:wrap;margin:15px 0 6px}
+code{font:600 1rem ui-monospace,monospace;overflow-wrap:anywhere}
+footer{margin-top:18px;align-items:baseline;flex-wrap:wrap}
+#hist{margin-top:15px;font-size:.94rem}#hist p{border-top:1px solid var(--line);padding-top:8px;margin:6px 0;overflow-wrap:anywhere}
+@media(max-width:750px){.grid{grid-template-columns:1fr}main{padding:16px 12px 36px}.card{padding:17px}header{padding-bottom:12px}header small{font-size:.76rem}td,th{padding:9px 3px}}
+</style>
+<main>
+<header><strong>QCalc <span class="mark">/ 統計</span></strong><small>改善案 · 操作見本</small></header>
+<h1>読み込む行と、残す値を選ぶ</h1>
+<p class="sub">見本データだけで操作できます。QCalc本体や端末のファイルには書き込みません。</p>
+<div class="grid">
+<section class="card">
+<div class="mark">01　読み込み前の確認</div>
+<h2>CSVの先頭行もデータですか？</h2>
+<p class="sub">見本は都市と数値が並ぶ3行です。2列目だけを統計に使います。</p>
+<div class="z"><label for="header">先頭行の扱い</label><select id="header"><option value="data">データとして使う</option><option value="skip">見出しとして除く</option></select></div>
+<table aria-label="読み込み予定のデータ"><thead><tr><th>行</th><th>1列目</th><th>2列目</th><th>判定</th></tr></thead><tbody>
+<tr id="firstRow"><td>1</td><td>東京</td><td>10</td><td id="decision">採用</td></tr>
+<tr><td>2</td><td>大阪</td><td>20</td><td>採用</td></tr>
+<tr><td>3</td><td>京都</td><td>30</td><td>採用</td></tr>
+</tbody></table>
+<div id="info" class="positive" role="status"></div>
+<button class="main" id="apply">表を置き換える</button>
+<div class="z"><h3 style="margin:0">現在の表</h3><button id="undo" disabled>元に戻す</button></div>
+<div class="box" aria-live="polite"><small id="source"></small><div id="dataset"></div><span id="mean"></span></div>
+<div class="bar"><button id="example">例を試す</button></div>
+<p class="sub" id="help">例を開いても入力済みの表は残ります。</p>
+</section>
+<section class="card">
+<div class="mark">02　履歴に残す値の選択</div>
+<h2>最小値と最大値を別々に保存</h2>
+<p class="sub">左の操作で表を変えてから、使いたい数値を選びます。スマートフォンでは表は上にあります。</p>
+<div class="pair">
+<button aria-pressed="true" id="min">最小値<b id="lo">2</b></button>
+<button aria-pressed="false" id="max">最大値<b id="hi">8</b></button>
+</div>
+<h3>保存する式と値</h3>
+<div class="box" role="status"><code id="expr"></code></div>
+<button class="main" id="save">履歴に残す</button>
+<h3>保存後にこの値へ 1 を足すと</h3>
+<div class="positive"><code id="reuse"></code></div>
+<div class="z"><h3 style="margin:0">見本の履歴</h3><small id="count"></small></div>
+<div id="hist" aria-live="polite"></div>
+<p class="sub">保存時の式と数値を記録します。表を入れ替えても過去の履歴は変わりません。</p>
+</section>
+</div>
+<footer><div class="foot">第4報の改善案 I-01〜I-03 を試すための見本です。再読込で初期状態に戻ります。</div><button id="reset">最初に戻す</button></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const initial=()=>({label:'入力したデータ',values:[2,4,6,8]});
+const sample={label:'試用中の例 · テストの点',values:[62,75,81,58,90,73,68,85,77,70]};
+let data=initial(),old=null,preview=false,kind='min',records=[];
+const active=()=>preview?sample:data;
+const incoming=()=>$('header').value==='skip'?[20,30]:[10,20,30];
+const avg=a=>a.reduce((t,v)=>t+v,0)/a.length;
+function selected(){
+ const a=active().values;
+ return {v:Math[kind](...a),f:kind+'(['+a.join(', ')+'])'};
+}
+function render(){
+ const a=incoming(),skip=a.length===2;
+ $('firstRow').classList.toggle('off',skip);
+ $('decision').textContent=skip?'見出し':'採用';
+ $('info').className=skip?'warning':'positive';
+ $('info').textContent='採用 '+a.length+' 行　除外 '+(3-a.length)+' 行　平均 '+avg(a)+(skip?'。東京の10は含みません。':'');
+ $('apply').disabled=preview;
+ $('apply').textContent=preview?'例を閉じてから読み込む':a.length+' 行で表を置き換える';
+ $('undo').disabled=!old||preview;
+ $('example').textContent=preview?'元の表に戻る':'例を試す';
+ $('help').textContent=preview?'元の表は保持中です。例の結果を履歴に残すと「例」と表示します。':'例を開いても入力済みの表は残ります。';
+ const v=active().values, r=selected();
+ $('source').textContent=active().label;
+ $('dataset').textContent=v.join('  ·  ');$('mean').textContent=v.length+' 件　平均 '+avg(v);
+ $('lo').textContent=Math.min(...v);$('hi').textContent=Math.max(...v);
+ for(const k of ['min','max'])$(k).setAttribute('aria-pressed',String(kind===k));
+ $('expr').textContent=r.f+' = '+r.v;
+ $('save').textContent=(kind==='min'?'最小値 ':'最大値 ')+r.v+' を履歴に残す';
+ $('reuse').textContent='#'+(records.length+1)+' + 1 = '+(r.v+1);
+ $('count').textContent=records.length+' 件';$('hist').textContent=records.length?'':'まだ保存していません。';
+ for(let i=records.length-1;i>=0;i--){const e=document.createElement('p'),q=records[i];e.textContent='#'+(i+1)+'　'+(q.sample?'例　':'')+q.f+' = '+q.v;$('hist').append(e)}
+}
+$('header').onchange=render;
+$('apply').onclick=()=>{if(!preview){old=data;data={label:'CSVから読み込み',values:incoming()};render()}};
+$('undo').onclick=()=>{if(!preview&&old){data=old;old=null;render()}};
+$('example').onclick=()=>{preview=!preview;render()};
+for(const k of ['min','max'])$(k).onclick=()=>{kind=k;render()};
+$('save').onclick=()=>{records.push({...selected(),sample:preview});render()};
+$('reset').onclick=()=>{data=initial();old=null;preview=false;kind='min';records=[];$('header').value='data';render()};
+render();
+</script>
+</html>
