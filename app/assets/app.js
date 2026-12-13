@@ -26874,7 +26874,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openNotesTool() {
     const p = panel('notes', tr('Calculation notes', '計算メモ'), (p) => {
       const saved = store.get('qalc.notes', null) || {};
-      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice(0, 50) : [{ id: 1, title: tr('Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null };
+      // ((2.1.0, fix/notes-memo-limit) every memo saved (until then the first 50: a 51st was lost at the next save)
+      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null };
       if (!N.memos.some((m) => m.id === N.cur)) N.cur = N.memos[0].id;
       const memo = () => N.memos.find((m) => m.id === N.cur) || N.memos[0];
       const isTable = () => memo().kind === 'table' && memo().table && Array.isArray(memo().table.cols);
@@ -26885,6 +26886,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const fillPick = () => { pick.textContent = ''; for (const m of N.memos) pick.append(el('option', { value: String(m.id), text: m.title })); pick.value = String(N.cur); };
       pick.addEventListener('change', () => { N.cur = Number(pick.value); N.cache = []; save(); build(); run(0); });
       const addBtn = tapButton({ class: 'btn', text: tr('+ New memo', '＋ 新しいメモ') + (PRO_GATES.notes === 'pro' && !hasPro() && N.memos.length >= 1 ? '  ⭐ Pro' : ''), 'aria-label': tr('New memo', '新しいメモ') }, () => {
+        // ((2.1.0, fix/notes-memo-limit) 50 memos at most, as a memo read from a file or pasted (until then a 51st could be made here,
+        // and it was lost when the notes were opened again: the first 50 were opened, then saved)
+        if (N.memos.length >= 50) { messageSheet(tr('There can be up to 50 memos', 'メモは 50 個までです')); return; }
         if (N.memos.length >= 1 && !proGate('notes')) return;
         const id = Math.max(...N.memos.map((m) => m.id)) + 1;
         N.memos.push({ id, title: trf('Memo {0}', 'メモ {0}', N.memos.length + 1), lines: [''] }); N.cur = id; N.cache = []; save(); fillPick(); build(); run(0);
@@ -31839,7 +31843,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // system (qalc.langsys) and what lasts only a moment (qalc.histimport). The file comes from outside: its form and version are checked,
   // only the keys that "Export data…" writes are taken, each value is checked for its kind (backupValue), and the variables and functions go
   // to the engine as typed ones do (defineAgain; the engine has no functions that reach files or commands: --disable-insecure).
-  const BACKUP_FORMAT = 'qcalc-backup', BACKUP_VERSION = 1, BACKUP_MAX = 16 * 1024 * 1024, BACKUP_KEY_MAX = 4000000, BACKUP_DEFS_MAX = 1000, BACKUP_MEMOS_MAX = 50;
+  const BACKUP_FORMAT = 'qcalc-backup', BACKUP_VERSION = 1, BACKUP_MAX = 16 * 1024 * 1024, BACKUP_KEY_MAX = 4000000, BACKUP_DEFS_MAX = 1000, BACKUP_MEMOS_MAX = 1000;
   const BACKUP_PARTS = () => [
     ['history', tr('History', '履歴')],
     ['notes', tr('Calculation notes', '計算メモ')],
@@ -31878,7 +31882,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
     if (k === 'qalc.lang') return LANGS.indexOf(v) >= 0 ? v : undefined;
     if (k === 'qalc.notes') {
-      // ((2.1.0, B-10 H02) every memo whole (its lines texts), and no more than the 50 the notes keep (openNotesTool); else none)
+      // ((2.1.0, B-10 H02) every memo whole (its lines texts), and no more than BACKUP_MEMOS_MAX; else none. (fix/notes-memo-limit) The
+      // notes make 50 at most and open all that are saved: 51 or more, made before that limit, are read back too)
       if (!plainObj(v) || !Array.isArray(v.memos) || v.memos.length > BACKUP_MEMOS_MAX) return undefined;
       if (!v.memos.every((m) => plainObj(m) && (m.lines === undefined || (Array.isArray(m.lines) && m.lines.every((l) => typeof l === 'string'))))) return undefined;
       return v;
