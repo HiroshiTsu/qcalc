@@ -539,6 +539,14 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
         Session s = session;
         if (s == null || prog == 0 || viewW == 0) return;
+        Frame frame = step(s, texId);
+        if (frame == null) return;
+        drawBackground(frame);
+        measure(frame);
+    }
+
+    /** ARCore's next frame (the camera's picture in the texture tex), or null when there is none this time. */
+    private Frame step(Session s, int tex) {
         Frame frame;
         try {
             if (geometryChanged) {
@@ -546,20 +554,24 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
                 s.setDisplayGeometry(rotation, viewW, viewH);
             }
             if (!textureSet) {
-                s.setCameraTextureName(texId);
+                s.setCameraTextureName(tex);
                 textureSet = true;
             }
             frame = s.update();
             errors = 0;
         } catch (CameraNotAvailableException e) {
             runOnUiThread(() -> endError("camera-busy"));
-            return;
+            return null;
         } catch (RuntimeException e) {
             // (a frame missed; many in a row: ARCore cannot go on)
             if (++errors > 90) runOnUiThread(() -> endError("failed"));
-            return;
+            return null;
         }
-        drawBackground(frame);
+        return frame;
+    }
+
+    /** The points, the value and the marks of a frame (after its picture was drawn). */
+    private void measure(Frame frame) {
         Camera cam = frame.getCamera();
         boolean tracking = cam.getTrackingState() == TrackingState.TRACKING;
         if (!planeSeen) for (Plane p : frame.getUpdatedTrackables(Plane.class)) if (p.getTrackingState() == TrackingState.TRACKING) planeSeen = true;
