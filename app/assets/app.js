@@ -7565,6 +7565,7 @@
     o.hold = Object.assign({}, o.hold && typeof o.hold === 'object' ? o.hold : {});
     for (const [k, v] of Object.entries(vals)) { o[k] = v; if (typeof v === 'string') o.src[k] = [cur, v]; else delete o.src[k]; delete o.hold[k]; }
     store.set('qalc.tool.' + id, o);
+    toolFresh.add(id);
     open();
   }
   // (1.17.0, item 6) the conversion opened on the value and the unit of an answer (until now on what it showed the last time)
@@ -25483,6 +25484,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
   // is chosen (numFmtTools), as the expression being typed is
   const toolBoxes = new Map();
+  // ((2.1.0, found with B-10 R5-03) the tools whose values were set from outside (toolWith: the example "Loan" of the first screen, the
+  // next steps of a sum of money): read again when the tool opens. A tool opened before kept the boxes it showed, and calculated with
+  // them: the example "Loan" showed the amount typed before (5), not 30,000,000, and wrote it back at the next change)
+  const toolFresh = new Set();
   // ((B-10 A03-a) as toolSaved: from the text as typed (src) or that of the box, line by line; the dates and times as they are)
   function numFmtTools(was) {
     const cur = nfKey(NF);
@@ -25492,19 +25497,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       for (const f of t.fields) {
         const inp = t.inputs[f.k];
         if (!numBox(f) || !inp) continue;
-        const s = src[f.k] || [nfKey(was), inp.value], r = convertBox(s[1], s[0], cur, f.area, hold[f.k]);
+        // (an example shown: its values written again; the user's, kept with their format, are read when they come back)
+        const s = (!(t.trying && t.trying()) && src[f.k]) || [nfKey(was), inp.value], r = convertBox(s[1], s[0], cur, f.area, hold[f.k]);
         inp.value = r.t;
-        if (inp.removeAttribute) inp.removeAttribute('aria-invalid');
         if (s[0] !== cur && r.t !== s[1]) { src[f.k] = s; shown[f.k] = r.t; } else delete src[f.k];
         if (r.held.length) hold[f.k] = r.held; else delete hold[f.k];
       }
       t.save();
+      if (t.extra) t.extra();
       if (t.p.run) t.p.run();
     }
   }
   function simpleTool(id, title, spec) {
     const p = panel(id, title, (p) => {
       // ((2.1.0, fix/tool-numbers, B-10 A03) kept with the number format they were typed in (f), and read in that of now
+      toolFresh.delete(id);
       const saved = toolSaved(id, spec.fields);
       // ((B-10 A03-a) src, hold: the boxes kept as typed in another number format and their lines held (toolSaved); shown: their text
       // as written again. A box whose text is no longer that one (typed in, set by an example) is in the format of now: its text as typed
@@ -25512,6 +25519,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const inputs = {}, chosen = {}, src = saved.src, hold = saved.hold, shown = {};
       for (const k of Object.keys(src)) shown[k] = saved[k];
       const save = () => {
+        if (trying) return; // ((R5-03) an example tried: what is kept stays the user's values)
         const o = { f: nfKey(NF) };
         for (const f of spec.fields) {
           o[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value;
@@ -25522,7 +25530,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (Object.keys(hold).length) o.hold = hold;
         store.set('qalc.tool.' + id, o);
       };
-      toolBoxes.set(id, { p, fields: spec.fields, inputs, save, src, hold, shown });
+      toolBoxes.set(id, { p, fields: spec.fields, inputs, save, src, hold, shown, extra: () => showExtra(), trying: () => trying });
       const box = (f) => {
         if (f.opts) {
           // a choice of a few: a switch (aria-pressed)
@@ -25530,7 +25538,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const btns = f.opts.map(([v, label]) => tapButton({ text: decSign(label), 'aria-pressed': String(v === chosen[f.k]), class: v === chosen[f.k] ? 'on' : '', 'data-v': v }, () => {
             chosen[f.k] = v;
             btns.forEach((b, i) => { const on = f.opts[i][0] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-            save(); showFields(); run();
+            mine(); save(); showFields(); run();
           }));
           const row = el('div', { class: 'geo-size tool-choice', 'data-k': f.k }, el('span', { class: 'geo-lbl', text: f.label }), el('span', { class: 'seg mini', role: 'group', 'aria-label': f.label }, ...btns));
           row._f = f;
@@ -25539,11 +25547,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (1.16.0: f.area, a box of several lines, as the buys of "Average cost")
         const inp = f.area ? el('textarea', { rows: 4, inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(f.ph || ''), 'aria-label': f.label }) : el('input', { inputmode: f.kind === 'date' || f.kind === 'time' ? 'text' : 'decimal', type: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(f.ph || ''), value: typeof saved[f.k] === 'string' ? saved[f.k] : decSign(typeof f.def === 'function' ? f.def() : f.def || ''), 'aria-label': f.label });
         if (f.area) inp.value = typeof saved[f.k] === 'string' ? saved[f.k] : decSign(f.def || '');
-        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); save(); run(); });
+        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); mine(); save(); showExtra(); run(); });
         inp.addEventListener('focus', () => inp.select()); // (F, task 3: a value is replaced by typing, as in the shapes)
         inputs[f.k] = inp;
         const row = el('label', { class: 'geo-size' + (f.area ? ' tool-area' : ''), 'data-k': f.k }, el('span', { class: 'geo-lbl', text: f.label }), inp);
-        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c) }, () => { inp.value = decSign(c); save(); run(); }))));
+        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c) }, () => { inp.value = decSign(c); mine(); save(); showExtra(); run(); }))));
         row._f = f;
         return row;
       };
@@ -25551,13 +25559,58 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         ...spec.chips.map(([label, vals]) => tapButton({ class: 'area-chip', text: label }, () => {
           // (1.16.0, BG17G of the full suite: with a decimal comma the examples and the defaults of the stock tools put 20.315,
           // 0.1% and 2.8 with a point; as typed in the number format, as the placeholders already were)
-          for (const [k, v] of Object.entries(vals)) {
-            if (inputs[k]) inputs[k].value = decSign(v);
-            else if (chosen[k] !== undefined) { chosen[k] = v; const row = rows.find((r) => r._f.k === k); if (row) row.querySelectorAll('button').forEach((b, i) => { const on = row._f.opts[i][0] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
-          }
-          save(); showFields(); run();
+          trying = { label };
+          fillWith(vals, false);
+          showFields(); run();
         })));
+      // ((2.1.0, B-10 R5-03: ChatGPT's fifth review) an example sets every box and choice, those it does not name to their defaults (a
+      // second discount of 50 % left in "More" made the 1,458 yen of "1500, 10% off, tax 8%" 729), and is shown in place of the user's
+      // values, which stay as they were kept: until a box or a choice is changed or "Use this example", and back with "Back to your
+      // values" or when the tool is closed (as the examples of the statistics, I-01). trying: { label } while one is shown
+      let trying = null;
+      const defOf = (f) => (typeof f.def === 'function' ? f.def() : f.def);
+      const setChoice = (k, v) => {
+        chosen[k] = v;
+        const row = rows.find((r) => r._f.k === k);
+        if (row) row.querySelectorAll('button').forEach((b, i) => { const on = row._f.opts[i][0] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      };
+      // the boxes and the choices set from o: the values kept (kept: as they are) or those of an example (in the number format of now)
+      const fillWith = (o, kept) => {
+        for (const f of spec.fields) {
+          if (f.opts) { setChoice(f.k, f.opts.some((x) => x[0] === o[f.k]) ? o[f.k] : f.def); continue; }
+          const ds = (t) => (numBox(f) ? decSign(t) : t); // (the dates and times as they are: B-10 A03-b)
+          inputs[f.k].value = typeof o[f.k] === 'string' ? (kept ? o[f.k] : ds(o[f.k])) : ds(defOf(f) || '');
+        }
+      };
       const rows = spec.fields.map(box);
+      const tryNote = el('div', { class: 'stat-try tool-try', role: 'status', hidden: '' });
+      const showTry = () => {
+        tryNote.textContent = '';
+        tryNote.hidden = !trying;
+        if (!trying) return;
+        tryNote.append(el('div', { class: 'stat-try-t', text: trf('Showing the example “{0}”: your values are kept', '例「{0}」を表示しています（自分の値はそのままです）', trying.label) }),
+          el('div', { class: 'stat-try-b' },
+            tapButton({ class: 'btn tool-try-back', text: tr('Back to your values', '自分の値に戻る') }, () => leaveTry()),
+            tapButton({ class: 'btn tool-try-use', text: tr('Use this example', 'この例から始める') }, () => { mine(); save(); })));
+      };
+      // the values shown become the user's (a box or a choice changed, "Use this example"): kept by save, which lets go the texts as
+      // typed (src) and the held lines (hold) of the user's values that are no longer in the boxes
+      const mine = () => { if (trying) { trying = null; showTry(); } };
+      // the user's values as kept, shown again (as toolSaved gives them)
+      const reset = (to, from) => { for (const k of Object.keys(to)) delete to[k]; Object.assign(to, from || {}); };
+      const reload = () => {
+        trying = null;
+        const o = toolSaved(id, spec.fields);
+        reset(src, o.src); reset(hold, o.hold); reset(shown, null);
+        for (const k of Object.keys(src)) shown[k] = o[k];
+        fillWith(o, true);
+        showFields();
+      };
+      const leaveTry = () => { if (trying) { reload(); run(); } };
+      // (the held lines are those of the user's values: not while an example is shown)
+      const held = () => (trying ? {} : hold);
+      p.reload = reload;
+      p.onClose = () => leaveTry();
       const main = el('div', { class: 'tool-fields' }, ...rows.filter((r) => !r._f.more));
       const moreRows = rows.filter((r) => r._f.more);
       const more = moreRows.length ? el('details', { class: 'sec-more' }, el('summary', { text: tr('More ▾', '詳しく ▾') }), ...moreRows) : null;
@@ -25576,41 +25629,74 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((1.18.1, found by the search for buttons that do nothing) "More ▾" with none of its fields for the choice made (Average cost:
         // "To reach a target average") opened on nothing: it is not shown then)
         if (more) more.hidden = moreRows.every((r) => r.hidden);
+        showTry(); showExtra();
       };
+      // ((2.1.0, B-10 J5-03: ChatGPT's fifth review, D-038) the values in "More" that are not the defaults, over the answer: they change
+      // it unseen ("Second discount (%): 50"); those used by the choices made, while "More" is closed. Written when a value or a choice
+      // changes, and when "More" is opened or closed
+      const extraEl = el('div', { class: 'tool-extra', hidden: '' });
+      const showExtra = () => {
+        const extra = moreRows.filter((x) => !x.hidden).map((x) => x._f).map((f) => {
+          if (f.opts) return chosen[f.k] !== f.def ? [f.label, (f.opts.find((o) => o[0] === chosen[f.k]) || [, ''])[1]] : null;
+          const t = inputs[f.k].value.trim(), d = decSign(String(defOf(f) == null ? '' : defOf(f))).trim();
+          return t !== d && !(d === '' && boxNum(t) === 0) ? [f.label, t] : null;
+        }).filter(Boolean);
+        extraEl.textContent = extra.length ? tr('From “More”: ', '「詳しく」の値：') + extra.map((x) => trf('{0}: {1}', '{0}：{1}', x[0], x[1])).join(' · ') : '';
+        extraEl.hidden = !extra.length || !!(more && more.open);
+      };
+      if (more) more.addEventListener('toggle', () => showExtra());
       const values = () => { const v = {}; for (const f of spec.fields) v[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value; return v; };
+      // ((2.1.0, B-10 R5-11: ChatGPT's fifth review) the generation (seq) taken when a box or a choice changes, not 120 ms later when
+      // the calculation starts: until then the answer of before stayed live (Keep in the history, Copy, the table), and an answer of
+      // before that came back in that time was shown. The answers of before are dimmed and do nothing (inert) until the new one
       let seq = 0;
-      const run = debounce(async () => {
-        const my = ++seq;
+      const stale = (on) => { outs.inert = on; tableBox.inert = on; };
+      const calc = debounce(async () => {
+        const my = seq;
         msg.textContent = '';
         let r;
-        try { r = (spec.fields && heldBox(spec.fields, inputs, hold, values())) || await spec.run(values(), inputs); } catch (e) { r = { msg: tr('Could not calculate this', '計算できませんでした') }; }
+        try { r = (spec.fields && heldBox(spec.fields, inputs, held(), values())) || await spec.run(values(), inputs); } catch (e) { r = { msg: tr('Could not calculate this', '計算できませんでした') }; }
         if (my !== seq) return;
         outs.textContent = ''; tableBox.textContent = '';
-        if (!r || r.msg) { msg.textContent = (r && r.msg) || ''; outs.hidden = true; if (r && r.bad && inputs[r.bad]) inputs[r.bad].setAttribute('aria-invalid', 'true'); return; }
+        stale(false);
+        for (const x of Object.values(inputs)) x.removeAttribute('aria-invalid'); // (the boxes marked before; the wrong one again below)
+        if (!r || r.msg) {
+          msg.textContent = (r && r.msg) || ''; outs.hidden = true;
+          if (r && r.bad && inputs[r.bad]) {
+            inputs[r.bad].setAttribute('aria-invalid', 'true');
+            // ((2.1.0, B-10 R5-04) a box in "More" that is wrong: "More" opened, so that the box marked is seen)
+            if (more && !more.open && moreRows.some((x) => x._f.k === r.bad)) more.open = true;
+          }
+          return;
+        }
         outs.hidden = false;
         r.rows.forEach((row, i) => {
           // ((1.18.1, found by the search for buttons that do nothing) a row without an expression (the tax, the interest in all…) did
           // nothing when tapped, unlike the others: it offers to copy its value)
-          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value); else valueSheet(row.name, row.value); });
+          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (my !== seq) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value); else valueSheet(row.name, row.value); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
           // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
           // Keep it in the history and Copy (the other rows keep it behind a tap, as before)
           if (i === 0 && row.expr) {
             outs.append(el('div', { class: 'tool-acts' },
-              tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す'), 'aria-label': trf('Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { keepResult(row.expr, shownToEngine('= ' + row.value)); reviewMoment('tool'); }),
-              tapButton({ class: 'btn', text: tr('Copy', 'コピー'), 'aria-label': trf('Copy “{0}”', '「{0}」をコピー', row.name) }, () => { copyText(ungroupText(row.value)); reviewMoment('tool'); })));
+              tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す'), 'aria-label': trf('Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (my !== seq) return; keepResult(row.expr, shownToEngine('= ' + row.value)); reviewMoment('tool'); }),
+              tapButton({ class: 'btn', text: tr('Copy', 'コピー'), 'aria-label': trf('Copy “{0}”', '「{0}」をコピー', row.name) }, () => { if (my !== seq) return; copyText(ungroupText(row.value)); reviewMoment('tool'); })));
           }
         });
         if (r.table) showTable(tableBox, r.table);
       }, 120);
+      const run = () => { seq++; stale(true); calc(); };
       p.body.append(chips, main, ...(more ? [more] : []), msg, outs, ...(caution ? [caution] : []), tableBox, el('div', { class: 'form-hint', text: spec.hint }));
+      chips.after(tryNote);
+      outs.before(extraEl);
       showFields();
       p.run = run;
       // ⋯: the digits shown (feature/screen-digits), for the tools that have them (not dates and times)
       if (DIGIT_SCREENS().some((d) => d[0] === id)) { digitsButton(p, id); digitsRefresh[id] = () => p.run(); }
       run();
     });
+    if (toolFresh.delete(id) && p.reload) p.reload();
     p.run && p.run();
     return p;
   }
@@ -25682,7 +25768,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         [tr('Tax included 1100 → before tax', '税込 1100 円 → 税抜'), { price: '1100', off: '', tax: rates[0] || '10', dir: 'remove' }]],
       fields: [
         { k: 'dir', label: tr('The price is', '値段は'), opts: [['add', tr('before tax', '税抜')], ['remove', tr('with tax', '税込')]], def: 'add' },
-        { k: 'price', label: tr('Price', '値段'), def: '', ph: MONEY().dec ? 'e.g. 19,99' : tr('e.g. 1500', '例：1500') },
+        // ((2.1.0, B-10 R5-09) the example of a price with cents in the number format of the page (the box writes it so): it was "e.g. 19,99"
+        // in every format, refused with a decimal point)
+        { k: 'price', label: tr('Price', '値段'), def: '', ph: MONEY().dec ? tr('e.g. 19.99', '例：19.99') : tr('e.g. 1500', '例：1500') },
         { k: 'off', label: tr('Discount (%)', '割引（% か ○割）'), def: '', ph: tr('e.g. 10', '例：10、3割'), when: (v) => v.dir === 'add' },
         { k: 'tax', label: tr('Tax rate (%)', '税率（%）'), def: rates[0] ? toDisplay(rates[0]) : '', ph: tr('e.g. 10', '例：10'), chips: () => rates.map((r) => toDisplay(r)) },
         { k: 'round', label: tr('Rounding', '端数'), opts: ROUNDING(), def: LANG === 'ja' ? 'down' : 'near' },
@@ -25691,11 +25779,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       hint: tr('The discount is taken first, then the tax is added; the result is rounded to the currency’s unit as chosen.', '割引を先に引いてから税を足し、最後に端数を処理します（日本語では 1 円単位）。'),
       caution: tr('The tax rates are the usual rates of the language as of November 2026; check the rate that applies.', '前提：税率の初期値は 2026 年 11 月時点のもの。当てはまる税率を確かめてください。'),
       run: async (v) => {
-        const price = boxNum(v.price), tax = v.tax === '' ? 0 : boxNum(v.tax), off = v.off === '' ? 0 : boxNum(v.off), off2 = v.off2 === '' ? 0 : boxNum(v.off2);
+        // ((2.1.0, B-10 R5-04: ChatGPT's fifth review) the discounts only for a price before tax, where they are asked; a second discount
+        // of 120 % hidden in "More" stopped "with tax → before tax" (1100 at 10 %: 1000) and marked the first discount)
+        const add = v.dir === 'add', price = boxNum(v.price), tax = v.tax === '' ? 0 : boxNum(v.tax), off = !add || v.off === '' ? 0 : boxNum(v.off), off2 = !add || v.off2 === '' ? 0 : boxNum(v.off2);
         if (!v.price) return { msg: tr('Enter the price', '値段を入れてください') };
         if (!(price >= 0)) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
         if (!(tax >= 0 && tax < 100)) return { msg: tr('The tax rate must be a number from 0 to 100, such as 10', '税率は 0〜100 の数にしてください（例：10）'), bad: 'tax' };
-        if (!(off >= 0 && off <= 100) || !(off2 >= 0 && off2 <= 100)) return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: 'off' };
+        if (!(off >= 0 && off <= 100) || !(off2 >= 0 && off2 <= 100)) return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: off >= 0 && off <= 100 ? 'off2' : 'off' };
         const u = moneyStep(), uE = moneyStepText(), fn = roundFn(v.round), m = v.round;
         const rows = [];
         // ((2.1.0, B-10 A07) exactly (exactDec, roundExact); the tax and what is saved as differences of whole units
@@ -26301,10 +26391,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openFxStockTool() {
     // (the money of the region by its code, the yen as 円 in Japanese)
     const home = MONEY().cur, def = home === 'USD' ? 'EUR' : 'USD', homeName = JA && home === 'JPY' ? '円' : home;
+    // ((2.1.0, B-10 R5-10: ChatGPT's fifth review) the names of the examples made from the currency they put: "10 shares at 150 USD" put
+    // EUR where the money of the region is the dollar; in Japanese the rates in the money of the region (円 only for the yen)
+    const defName = JA ? { USD: 'ドル', EUR: 'ユーロ' }[def] || def + ' ' : def;
     return simpleTool('fxstock', tr('Foreign stocks in your money', '外国株を自国通貨で'), {
       invest: true,
-      chips: [[tr('10 shares at 150 USD', '150 ドルの株を 10 株'), { cur: def, price: '150', n: '10', rate: '', bought: '', boughtRate: '' }],
-        [tr('Bought at 120 (rate 140), now 150 (rate 155)', '120 ドル（140 円）で買い、今 150 ドル（155 円）'), { cur: def, price: '150', n: '10', rate: '155', bought: '120', boughtRate: '140' }]],
+      chips: [[trf('10 shares at 150 {0}', '150 {0}の株を 10 株', defName), { cur: def, price: '150', n: '10', rate: '', bought: '', boughtRate: '' }],
+        [trf('Bought at 120 (rate 140), now 150 (rate 155)', '120 {0}（140 {1}）で買い、今 150 {0}（155 {1}）', defName, homeName), { cur: def, price: '150', n: '10', rate: '155', bought: '120', boughtRate: '140' }]],
       fields: [
         { k: 'cur', label: tr('Currency of the stock', '株の通貨'), def, ph: 'USD', chips: () => FX_CURS.filter((c) => c !== home).slice(0, 3) },
         { k: 'price', label: tr('Price now (in it)', '現在の株価（外貨）'), def: '', ph: tr('e.g. 150', '例：150') },
