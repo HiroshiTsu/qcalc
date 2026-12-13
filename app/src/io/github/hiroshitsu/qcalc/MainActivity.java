@@ -1411,6 +1411,13 @@ public class MainActivity extends Activity {
                     o.put("arcore", ar.versionName);
                 } catch (Exception ignored) {
                 }
+                // ((2.1.0, feature/ar-filament, D-026) whether this build has Filament for the AR screen (its classes and libfilament-jni.so)
+                try {
+                    Class.forName(Backdrop.CLASS, false, getClassLoader());
+                    o.put("filament", true);
+                } catch (Throwable ignored) {
+                    o.put("filament", false);
+                }
             } catch (Exception ignored) {
             }
             return o.toString();

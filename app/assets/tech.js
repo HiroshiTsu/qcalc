@@ -4,6 +4,7 @@
  * information" for a bug report and for the check on the owner's phone (D-017). Read by app.js when the list opens (openTech).
  * Only what the page and the app can read without a permission (Android's Advanced Protection needs one, so it is not shown).
  * The technologies of the later parts of 2.1.0 add their rows on their own branches (Giac: feature/cas-giac; MathLive, MathJax 4, Filament). */
+// ((2.1.0, feature/ar-filament) the row of AR measuring: Filament or OpenGL ES 2.0, the setting, what drew the AR screen the last time
 (function () {
   let A = null; // the parts of app.js (techApi)
   const T = (en, ja) => A.tr(en, ja), TF = (en, ja, ...a) => A.trf(en, ja, ...a);
@@ -93,8 +94,13 @@
     const W = await webgpu();
     out.push({ id: 'webgpu', name: 'WebGPU', version: '', state: W.state, why: W.why, detail: W.detail || '' });
     // AR measuring: ARCore (Google Play Services for AR), the AR screen drawn with OpenGL ES 2.0
+    // ((2.1.0, feature/ar-filament, D-026, D-027) or with Filament over OpenGL ES (the setting, when this build has it): what draws it
+    // next, and what drew it the last time in this session
     const ar = A.arState(), TI = A.techInfo() || {};
-    const arv = 'ARCore' + (TI.arcore ? ' · Google Play Services for AR ' + TI.arcore : '') + ' · OpenGL ES 2.0';
+    const AD = A.arDraw ? A.arDraw() : { filament: false, drawn: '' };
+    const filName = 'Filament ' + (V['Filament'] || '') + ' · OpenGL ES';
+    const fil = TI.filament === true && AD.filament;
+    const arv = 'ARCore' + (TI.arcore ? ' · Google Play Services for AR ' + TI.arcore : '') + ' · ' + (fil ? filName : 'OpenGL ES 2.0');
     const AR_WHY = {
       ready: [OK, T('Used while measuring with the camera', 'カメラで測っている間だけ使います')],
       notinstalled: [OK, T('Google Play Services for AR is installed when AR measuring is first used', '初めて AR 計測を使うときに Google Play Services for AR を入れます')],
@@ -105,7 +111,10 @@
       error: [NO, T('Could not be checked', '確かめられませんでした')]
     };
     const a = AR_WHY[ar] || AR_WHY.error;
-    out.push({ id: 'ar', name: T('AR measuring (camera)', 'AR 計測（カメラ）'), version: arv, state: a[0], why: a[1] });
+    const arWhy = [a[1]];
+    if (TI.filament === true && !AD.filament) arWhy.push(TF('Filament turned off in Settings ("{0}")', '設定（「{0}」）で Filament を切ってあります', T('AR measuring: draw the camera picture with Filament', 'AR 計測：カメラの絵を Filament で描く')));
+    if (AD.drawn) arWhy.push(TF('The last AR screen was drawn with {0}', '最後の AR の画面は {0} で描きました', AD.drawn === 'filament' ? filName : 'OpenGL ES 2.0'));
+    out.push({ id: 'ar', name: T('AR measuring (camera)', 'AR 計測（カメラ）'), version: arv, state: a[0], why: arWhy.join(T('. ', '。')) });
     // STEP and IGES files: occt-import-js (Open CASCADE), WebAssembly
     const occt = 'occt-import-js ' + (V['occt-import-js'] || '') + ' · Open CASCADE ' + String(V['Open CASCADE Technology'] || '').split(' ')[0];
     out.push({ id: 'occt', name: T('STEP and IGES files', 'STEP・IGES ファイル'), version: occt.trim(),
