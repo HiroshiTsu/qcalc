@@ -25451,7 +25451,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         r.rows.forEach((row, i) => {
           // ((1.18.1, found by the search for buttons that do nothing) a row without an expression (the tax, the interest in all…) did
           // nothing when tapped, unlike the others: it offers to copy its value)
-          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value); else valueSheet(row.name, row.value); });
+          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value); else valueSheet(row.name, row.value, row.copy); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
           // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
@@ -25654,6 +25654,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
   }
   // ---- Shopping: splitting a bill
+  // ((2.1.0, feature/split-exact, B-10 J5-01, D-038) the shares that add up to the total exactly, in the smallest unit of the money
+  // (1 yen, 0.01 dollar), whatever the step chosen for the rounded shares: the total in that unit (a whole number, BigInt) divided by
+  // the people, the remainder paying one unit more (10,000 for 3: 3,334 × 1, 3,333 × 2). None when the total is not a whole number of
+  // that unit (1000.005 dollars). The row copied as one text with the total (the shares as shown, with the groups of digits)
+  function splitExact(t, n) {
+    const D = MONEY().dec, f = Math.pow(10, D), x = t * f, T = Math.round(x);
+    if (!Number.isSafeInteger(T) || Math.abs(x - T) > 1e-6 * Math.max(1, Math.abs(x)) || !Number.isSafeInteger(n)) return [];
+    const U = 10n ** BigInt(D), big = BigInt(T), N = BigInt(n), q = big / N, r = big % N;
+    const amt = (a) => groupedNum(D ? (a / U) + '.' + String(a % U).padStart(D, '0') : String(a)) + unitWord();
+    const part = (a, k) => (k === 1n ? trf('{0} × 1 person', '{0} × 1 人', amt(a)) : trf('{0} × {1} people', '{0} × {1} 人', amt(a), String(k)));
+    const value = (r ? [part(q + 1n, r), part(q, N - r)] : [part(q, N)]).join(JA ? '、' : ', '), small = trf('adds up to {0}', '合計 {0}', amt(big));
+    const step = (D ? decSign('0.' + '0'.repeat(D - 1) + '1') : '1') + (unitWord() ? ' ' + unitWord() : '');
+    return [{ name: trf('Exact, in steps of {0}', 'ぴったり（{0}単位）', step), small, value, expr: '', copy: value + (JA ? '（' + small + '）' : ' (' + small + ')') }];
+  }
   function openSplitTool() {
     return simpleTool('split', tr('Split the bill', '割り勘'), {
       chips: [[tr('10000 for 3', '10000 円を 3 人'), { total: '10000', n: '3', unit: MONEY().dec ? moneyStepText() : '100' }], [tr('7777 for 4', '7777 円を 4 人'), { total: '7777', n: '4', unit: MONEY().dec ? moneyStepText() : '10' }]],
@@ -25673,7 +25687,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         return { rows: [
           { name: tr('Each (rounded up)', '1 人（切り上げ）'), value: fmtDigits('split', up) + unitWord(), expr: `ceil(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` },
           { name: tr('Paid too much', '集めすぎ'), value: fmtDigits('split', up * n - t) + unitWord(), expr: '' },
-          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigits('split', t - down * n)), value: fmtDigits('split', down) + unitWord(), expr: `floor(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` }] };
+          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigits('split', t - down * n)), value: fmtDigits('split', down) + unitWord(), expr: `floor(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` }].concat(splitExact(t, n)) };
       }
     });
   }
@@ -30759,9 +30773,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the engine's: with a decimal comma 1.458 (yen) came back as 1,458 and 84.685,71 as 84,685;71.
   // a value without an expression (a row of a tool): only to copy (1.18.1, found by the search for buttons that do nothing: the rows
   // without an expression did nothing when tapped, unlike the others)
-  async function valueSheet(title, value) {
+  // (text: ((2.1.0, feature/split-exact, J5-01) the text to copy as it is, when the row gives one: a sentence, not a number)
+  async function valueSheet(title, value, text) {
     const k = await sheet(title + '  ' + clip(String(value || ''), 60), [['copy', tr('Copy the result', '結果をコピー'), 'accent']]);
-    if (k === 'copy') { copyText(ungroupText(value)); reviewMoment('tool'); }
+    if (k === 'copy') { copyText(text != null ? text : ungroupText(value)); reviewMoment('tool'); }
   }
   // (both: ((2.1.0, feature/stats-two-values, I-03) a value of a row of two, with the text of both for "Copy both values")
   async function resultSheet(title, expr, result, copy, max, plain, note, both) {

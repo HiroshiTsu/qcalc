@@ -3978,6 +3978,11 @@
     "Enter the total and the number of people": "합계와 인원을 입력하세요",
     "The total must be a number": "합계는 수로 입력하세요",
     "The number of people must be a whole number of 1 or more": "인원은 1 이상의 정수로 입력하세요",
+    // (2.1.0, feature/split-exact, J5-01) the exact shares
+    "Exact, in steps of {0}": "정확히 나누기({0} 단위)",
+    "{0} × 1 person": "{0} × 1명",
+    "{0} × {1} people": "{0} × {1}명",
+    "adds up to {0}": "합계 {0}",
     // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
     "{0}: a count such as {1}, not a percentage": "{0}: {1}처럼 개수로 입력하세요(%는 안 됩니다)",
     "Each (rounded up)": "1인(올림)",

@@ -3979,6 +3979,11 @@
     "Enter the total and the number of people": "請輸入合計與人數",
     "The total must be a number": "合計請輸入數字",
     "The number of people must be a whole number of 1 or more": "人數請輸入 1 以上的整數",
+    // (2.1.0, feature/split-exact, J5-01) the exact shares
+    "Exact, in steps of {0}": "剛好分完（以 {0} 為單位）",
+    "{0} × 1 person": "{0} × 1 人",
+    "{0} × {1} people": "{0} × {1} 人",
+    "adds up to {0}": "合計 {0}",
     // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
     "{0}: a count such as {1}, not a percentage": "{0}：請輸入像 {1} 這樣的數量，不能用百分比",
     "Each (rounded up)": "每人（無條件進位）",

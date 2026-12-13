@@ -3975,6 +3975,11 @@
     "Enter the total and the number of people": "Saisissez le total et le nombre de personnes",
     "The total must be a number": "Le total doit être un nombre",
     "The number of people must be a whole number of 1 or more": "Le nombre de personnes doit être un entier d’au moins 1",
+    // (2.1.0, feature/split-exact, J5-01) the exact shares
+    "Exact, in steps of {0}": "Exact, par pas de {0}",
+    "{0} × 1 person": "{0} × 1 personne",
+    "{0} × {1} people": "{0} × {1} personnes",
+    "adds up to {0}": "total {0}",
     // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
     "{0}: a count such as {1}, not a percentage": "{0} : un nombre comme {1}, pas un pourcentage",
     "Each (rounded up)": "Chacun (arrondi au-dessus)",

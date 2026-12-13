@@ -3966,6 +3966,11 @@
     "Enter the total and the number of people": "Masukkan total dan jumlah orang",
     "The total must be a number": "Total harus angka",
     "The number of people must be a whole number of 1 or more": "Jumlah orang harus bilangan bulat 1 atau lebih",
+    // (2.1.0, feature/split-exact, J5-01) the exact shares
+    "Exact, in steps of {0}": "Tepat, kelipatan {0}",
+    "{0} × 1 person": "{0} × 1 orang",
+    "{0} × {1} people": "{0} × {1} orang",
+    "adds up to {0}": "total {0}",
     // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
     "{0}: a count such as {1}, not a percentage": "{0}: jumlah seperti {1}, bukan persentase",
     "Each (rounded up)": "Per orang (dibulatkan ke atas)",
