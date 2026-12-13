@@ -7466,7 +7466,7 @@
     return m ? { v: m[1], code: m[2] } : null;
   }
   // a tool opened with some of its values (kept as the tool keeps what is typed in it)
-  function toolWith(id, vals, open) { store.set('qalc.tool.' + id, Object.assign({}, store.get('qalc.tool.' + id, null) || {}, vals)); open(); }
+  function toolWith(id, vals, open) { store.set('qalc.tool.' + id, Object.assign(toolSaved(id), vals)); open(); } // ((2.1.0, B-10 A03) in the number format of now
   // (1.17.0, item 6) the conversion opened on the value and the unit of an answer (until now on what it showed the last time)
   async function convertWith(h) {
     const t = insertText(h) || '', money = moneyOf(t);
@@ -25228,8 +25228,38 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const v = part(big[1]) * 1e8 + part(big[2]) * 1e4 + part(big[3]) * 1e3 + part(big[4]);
       return isFinite(v) ? v * scale : NaN;
     }
-    if (commaMode) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, '');
+    // ((2.1.0, fix/tool-numbers, B-10 A03) the separator of the groups only between groups of three digits before the decimal sign
+    // (1.500,5 and 1.500.000 with a decimal comma, 1,500.5 with a decimal point); 1.5 with a decimal comma, or 1,5 with a decimal point,
+    // is not a number to be put right (it was 15: every "." or "," was dropped wherever it was, and "1.5" kept in a box of the price tool
+    // with a decimal point was 15 % once a decimal comma was set: 1015 yen became 1150)
+    const dec = commaMode ? ',' : '.', grp = commaMode ? '.' : ',', at = s.indexOf(dec);
+    const ip = at < 0 ? s : s.slice(0, at), fp = at < 0 ? '' : s.slice(at + 1);
+    if (fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return NaN;
+    if (ip.indexOf(grp) >= 0 && !new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip)) return NaN;
+    s = ip.split(grp).join('') + (at < 0 ? '' : '.' + fp);
     return /^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s) ? Number(s) * scale : NaN;
+  }
+  // ((2.1.0, fix/tool-numbers, B-10 A03) a number of a box written again from one number format into another: the decimal sign and the
+  // separator of the groups swapped ("1.5" → "1,5", "1,500.5" → "1.500,5" or "1 500,5"); the rest as it is (%, 割, 万, 円 …)
+  const nfKey = (nf) => nf.dec + nf.group;
+  function swapNumFmt(t, from, to) {
+    if (typeof t !== 'string' || !from || !to || nfKey(from) === nfKey(to)) return t;
+    return t.replace(/[.,\u202f\u00a0]/g, (c) => (c === from.dec ? to.dec : c === from.group || (from.group === '\u202f' && c === '\u00a0') ? to.group : c));
+  }
+  // the values a tool kept ('qalc.tool.' + id) in the number format of now: those kept in another (f: '.,', ',.', ',\u202f', the decimal
+  // sign and the separator of the groups when they were kept) written again in it; the boxes of several lines (the buys of "Average cost")
+  // as they are (a line that is no longer read is refused, not misread)
+  function toolSaved(id, fields) {
+    const o = store.get('qalc.tool.' + id, null) || {};
+    const was = typeof o.f === 'string' ? Object.values(NUMFMTS).find((x) => nfKey(x) === o.f) : null;
+    if (was && nfKey(was) !== nfKey(NF)) {
+      for (const k of Object.keys(o)) {
+        const fd = fields ? fields.find((f) => f.k === k) : null;
+        if (k !== 'f' && typeof o[k] === 'string' && !(fd && (fd.opts || fd.area))) o[k] = swapNumFmt(o[k], was, NF);
+      }
+    }
+    o.f = nfKey(NF);
+    return o;
   }
   // a plain number for an expression ("1500", "0.08")
   const exprNum = (v) => String(+(+v).toPrecision(12)).replace('-', '−');
@@ -25241,11 +25271,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the steps of money: 0.01 for 2 decimals, 0.001 for 3, 1 for none; the factor of an expression rounded in them
   const moneyStep = () => Math.pow(10, -MONEY().dec), moneyStepText = () => (MONEY().dec ? '0.' + '0'.repeat(MONEY().dec - 1) + '1' : '1');
   const moneyScale = () => (MONEY().dec ? ' × ' + Math.pow(10, MONEY().dec) + ') / ' + Math.pow(10, MONEY().dec) : ')');
+  // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
+  // is chosen (numFmtTools), as the expression being typed is
+  const toolBoxes = new Map();
+  function numFmtTools(was) {
+    for (const t of toolBoxes.values()) {
+      for (const f of t.fields) if (!f.opts && !f.area && t.inputs[f.k]) t.inputs[f.k].value = swapNumFmt(t.inputs[f.k].value, was, NF);
+      t.save();
+      if (t.p.run) t.p.run();
+    }
+  }
   function simpleTool(id, title, spec) {
     const p = panel(id, title, (p) => {
-      const saved = store.get('qalc.tool.' + id, null) || {};
+      // ((2.1.0, fix/tool-numbers, B-10 A03) kept with the number format they were typed in (f), and read in that of now
+      const saved = toolSaved(id, spec.fields);
       const inputs = {}, chosen = {};
-      const save = () => { const o = {}; for (const f of spec.fields) o[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value; store.set('qalc.tool.' + id, o); };
+      const save = () => { const o = { f: nfKey(NF) }; for (const f of spec.fields) o[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value; store.set('qalc.tool.' + id, o); };
+      toolBoxes.set(id, { p, fields: spec.fields, inputs, save });
       const box = (f) => {
         if (f.opts) {
           // a choice of a few: a switch (aria-pressed)
@@ -30673,6 +30715,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!history.length && !!histEl.querySelector('.empty-nat') !== !!S.natural) renderHistory(false); // ((1.22.0) the line on the natural display)
     rpnPaint();
     if (NF !== wasNF) {
+      numFmtTools(wasNF); // ((2.1.0, B-10 A03) the boxes of the tools too
       exprEl.value = toDisplay(field);
       buildKeypad();
       renderHistory(false);
