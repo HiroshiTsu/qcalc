@@ -4193,6 +4193,8 @@
     "Correlation coefficient": "상관계수",
     "Coefficient of determination": "결정계수",
     "Predicted y at x = {0}": "x = {0}일 때의 y(예측)",
+    // (2.1.0, feature/stats-range, I-05) a prediction outside the x of the data
+    "outside the observed range (x from {0} to {1})": "관측 범위 밖의 예측(x는 {0}~{1})",
     "(x = {0}: {1})": "(x = {0}에서 {1})",
     "Means of x and y": "x와 y의 평균",
     "Mean, median, standard deviation; regression for two columns": "평균·중앙값·표준편차, 2열이면 회귀",

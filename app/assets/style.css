@@ -1296,6 +1296,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .geo-row:active { background: var(--surface-2); }
 .geo-name { flex: 0 1 auto; max-width: 48%; font-size: 14px; font-weight: 600; }
 .geo-name small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 1px; }
+.geo-name small.warn { color: var(--warn); } /* ((2.1.0, I-05) a prediction outside the observed range) */
 .geo-val { flex: 1 1 0; min-width: 0; text-align: right; font-size: calc(17px * var(--fs)); font-weight: 600; overflow-wrap: anywhere; }
 /* (2.1.0, feature/stats-two-values, I-03) a row of two values of the statistics: each value a button of its own (48 px high at least) */
 .stat-row2 .stat-v2s { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
