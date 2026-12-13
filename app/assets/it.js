@@ -4054,10 +4054,15 @@
     // lines of edges, or a CSV of edges (from,to[,weight]: directed; with the decimal comma ; or a tab between)
     const hasOp = (t) => /[^\s\-<]\s*(?:<->|↔|->|→|⇒|=>|--|—|–|―|-)\s*[^\s\->]/.test(t);
     let dirOps = 0, undOps = 0;
+    // the cells of a row of a CSV (with the decimal comma, or ; or a tab in the row: ; and tabs between)
+    const cells = (l) => l.split(A.commaMode() || /[;\t]/.test(l) ? /\s*[;\t]\s*/ : /\s*,\s*/).filter((x) => x !== '').map((x) => x.replace(/^["']|["']$/g, ''));
+    // ((2.1.0, R3-08) a row of a CSV whose weight is negative ("A,B,-2", "A;B;-2,5", tabs, quotes): its "-" is the sign of the weight,
+    // not an edge "A,B, - 2" (until then "Not a name of a vertex: A,B,"). Two names and a signed number, as the head from,to,weight says)
+    const csvRow = (l) => { const c = cells(l); return c.length === 3 && c.slice(0, 2).every((x) => /^[\p{L}\p{N}_.'’]+$/u.test(x)) && /^[−-]\d+(?:[.,]\d+)?$/.test(c[2]); };
     for (const l of lines) {
       if (/^(from|始点)\s*[,;\t]/i.test(l)) continue; // the head of a CSV
-      if (!hasOp(l)) {
-        const parts = l.split(A.commaMode() || /[;\t]/.test(l) ? /\s*[;\t]\s*/ : /\s*,\s*/).filter((x) => x !== '').map((x) => x.replace(/^["']|["']$/g, ''));
+      if (!hasOp(l) || csvRow(l)) {
+        const parts = cells(l);
         if (parts.length === 1) { vx(parts[0]); continue; }
         if (parts.length > 3) throw SetErr('Not understood: {0}', '読めません：{0}', clipT(l, 30));
         dirOps++;
