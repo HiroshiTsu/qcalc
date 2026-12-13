@@ -72,6 +72,16 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
         <!--AR-END-->
 
+        <!-- ((spike/filament-viewer, PoC-6) the realistic view of a model of the 3D view (app/src-filament, Filament), opened only by
+             MainActivity; build-apk.sh leaves out the lines between FIL-BEGIN and FIL-END without Filament (no FILAMENT_AAR) -->
+        <!--FIL-BEGIN-->
+        <activity
+            android:name=".RealViewActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
+        <!--FIL-END-->
+
         <!-- 1.12.0: the widget on the home screen (Widget.java), the tile of the quick settings
              (QuickTile.java, Android 7 and later). Both open MainActivity at a place (Quick.java);
              the shortcuts of the icon are set from the code (dynamic shortcuts, Android 7.1 and later). -->

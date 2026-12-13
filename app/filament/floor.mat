@@ -1,0 +1,21 @@
+// (spike/filament-viewer, PoC-6) The floor under a model in the realistic view: only the shadows that fall on it are drawn
+// (shadowMultiplier), the rest is the background. Compiled with the matc of Filament 1.81.2:
+//   matc -p mobile -a opengl -o app/filament/floor.filamat app/filament/floor.mat
+material {
+    name : ShadowFloor,
+    parameters : [
+        { type : float4, name : color }
+    ],
+    shadingModel : unlit,
+    shadowMultiplier : true,
+    blending : transparent,
+    depthWrite : false,
+    doubleSided : true
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = materialParams.color;
+    }
+}

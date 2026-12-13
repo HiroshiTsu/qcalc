@@ -33,6 +33,11 @@ AR_DIR=""
 #                    goes into assets/filament/. The AR screen then draws with Filament, or with OpenGL ES 2.0 when it cannot start.
 FILAMENT_AAR="${FILAMENT_AAR:-}"
 FILAMENT_SHA256=981f6c1439decfc0eb556741efe12da8da6b5c47f232d8f635f625dfa2e89db2
+# ((spike/filament-viewer, PoC-6; needed beside FILAMENT_AAR on this branch) Filament's glTF loader for the realistic view:
+#   GLTFIO_AAR       gltfio-android-1.81.2.aar from Maven Central (…/com/google/android/filament/gltfio-android/1.81.2/, sha256 below):
+#                    its classes and arm64-v8a library; app/filament/floor.filamat goes into assets/filament/ too.
+GLTFIO_AAR="${GLTFIO_AAR:-}"
+GLTFIO_SHA256=633723f93dedc95bd692611f23017c3ad6b446f1005cb7a9d074b9895c4f2522
 FIL_DIR=""
 MIN_SDK=24
 TARGET_SDK=36
@@ -67,6 +72,9 @@ check_inputs() {
     [ -f "$FILAMENT_AAR" ] || { echo "Filament not found: $FILAMENT_AAR (FILAMENT_AAR)"; exit 1; }
     [ "$(sha256sum "$FILAMENT_AAR" | cut -d' ' -f1)" = "$FILAMENT_SHA256" ] || { echo "FILAMENT_AAR is not filament-android-1.81.2.aar (sha256 differs)"; exit 1; }
     FILAMENT_AAR=$(readlink -f "$FILAMENT_AAR")
+    [ -f "$GLTFIO_AAR" ] || { echo "gltfio not found: $GLTFIO_AAR (GLTFIO_AAR, needed beside FILAMENT_AAR on spike/filament-viewer)"; exit 1; }
+    [ "$(sha256sum "$GLTFIO_AAR" | cut -d' ' -f1)" = "$GLTFIO_SHA256" ] || { echo "GLTFIO_AAR is not gltfio-android-1.81.2.aar (sha256 differs)"; exit 1; }
+    GLTFIO_AAR=$(readlink -f "$GLTFIO_AAR")
   fi
 }
 
@@ -82,15 +90,18 @@ ar_unpack() {
   mkdir -p "$FIL_DIR"
   (cd "$FIL_DIR" && unzip -q -o "$FILAMENT_AAR" classes.jar 'jni/arm64-v8a/*')
   [ -f "$FIL_DIR/classes.jar" ] && [ -f "$FIL_DIR/jni/arm64-v8a/libfilament-jni.so" ] || { echo "FILAMENT_AAR: classes or library missing"; exit 1; }
-  [ -f "$A/filament/camera.filamat" ] || { echo "app/filament/camera.filamat missing"; exit 1; }
+  mkdir -p "$FIL_DIR/gltfio"
+  (cd "$FIL_DIR/gltfio" && unzip -q -o "$GLTFIO_AAR" classes.jar 'jni/arm64-v8a/*')
+  [ -f "$FIL_DIR/gltfio/classes.jar" ] && [ -f "$FIL_DIR/gltfio/jni/arm64-v8a/libgltfio-jni.so" ] || { echo "GLTFIO_AAR: classes or library missing"; exit 1; }
+  [ -f "$A/filament/camera.filamat" ] && [ -f "$A/filament/floor.filamat" ] || { echo "app/filament/camera.filamat or floor.filamat missing"; exit 1; }
 }
 
 # fil_stage <stage dir>: with FILAMENT_AAR, its library in lib/arm64-v8a and the material in assets/filament
 fil_stage() {
   [ -n "$FIL_DIR" ] || return 0
-  cp "$FIL_DIR"/jni/arm64-v8a/*.so "$1/lib/arm64-v8a/"
+  cp "$FIL_DIR"/jni/arm64-v8a/*.so "$FIL_DIR"/gltfio/jni/arm64-v8a/*.so "$1/lib/arm64-v8a/"
   mkdir -p "$1/assets/filament"
-  cp "$A/filament/camera.filamat" "$1/assets/filament/"
+  cp "$A/filament/camera.filamat" "$A/filament/floor.filamat" "$1/assets/filament/"
 }
 
 # ar_resources <work dir>: ARCore's resources compiled (<work dir>/arcore-res.zip, printed), or nothing without ARCore
@@ -112,6 +123,11 @@ make_manifest() {
   ! grep -q '\${applicationId}' "$2" || { echo "could not put the application id into the manifest"; exit 1; }
   # (2.0.0, item 33) without ARCore: no camera and no AR screen; with it: the entries of its manifest added, as Gradle merges them
   # (the packages and the intent it may look for, the version of Google Play Services for AR it needs, its install screen)
+  # ((spike/filament-viewer) without Filament: no realistic view
+  if [ -z "$FIL_DIR" ]; then
+    sed -i '/<!--FIL-BEGIN-->/,/<!--FIL-END-->/d' "$2"
+    ! grep -q 'RealViewActivity' "$2" || { echo "could not leave the realistic view out of the manifest"; exit 1; }
+  fi
   if [ -z "$AR_DIR" ]; then
     sed -i '/<!--AR-BEGIN-->/,/<!--AR-END-->/d' "$2"
     ! grep -q 'android.permission.CAMERA\|ArMeasureActivity' "$2" || { echo "could not leave AR out of the manifest"; exit 1; }
@@ -143,11 +159,11 @@ build_dex() {
   mkdir -p "$1/classes"
   local src=("$A/src") cp="$ANDROID_JAR"
   if [ -n "$AR_DIR" ]; then src+=("$A/src-ar"); cp="$cp:$AR_DIR/classes.jar"; fi
-  if [ -n "$FIL_DIR" ]; then src+=("$A/src-filament"); cp="$cp:$FIL_DIR/classes.jar"; fi
+  if [ -n "$FIL_DIR" ]; then src+=("$A/src-filament"); cp="$cp:$FIL_DIR/classes.jar:$FIL_DIR/gltfio/classes.jar"; fi
   find "${src[@]}" "$1/gen" -name '*.java' -print0 | xargs -0 javac -encoding UTF-8 -source 21 -target 21 \
     --system "$1/system" -classpath "$cp" -d "$1/classes"
   { find "$1/classes" -name '*.class' -print0; if [ -n "$AR_DIR" ]; then printf '%s\0' "$AR_DIR/classes.jar"; fi
-    if [ -n "$FIL_DIR" ]; then printf '%s\0' "$FIL_DIR/classes.jar"; fi; } |
+    if [ -n "$FIL_DIR" ]; then printf '%s\0' "$FIL_DIR/classes.jar" "$FIL_DIR/gltfio/classes.jar"; fi; } |
     xargs -0 "$D8" --release --min-api $MIN_SDK --lib "$ANDROID_JAR" --output "$1"
   [ -f "$1/classes.dex" ] || { echo "d8 made no classes.dex"; exit 1; }
   [ ! -f "$1/classes2.dex" ] || { echo "d8 made more than one dex file"; exit 1; }
