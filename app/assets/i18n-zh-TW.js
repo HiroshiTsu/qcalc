@@ -1109,6 +1109,7 @@
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "線在軸上與自身相交：在那裡分成環，各自旋轉；這些環形成同一個立體，只算一次",
     // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
     "Read as names and amounts ({0} lines)": "已讀成名稱與金額的行（{0} 行）",
+    "Not pasted: a memo keeps {0} lines at most (it would have {1})": "未貼上：一則筆記最多 {0} 行（會變成 {1} 行）",
     "Names and amounts in columns were paired in order ({0})": "已將分欄的名稱與金額依序配對（{0} 組）",
     "As a payslip: lines with the sums of the payments and the deductions were added": "視為薪資單：已加上應發與應扣的合計行",
     "The net amount does not match (the line with ⚠)": "實發金額不符（⚠ 那一行）",

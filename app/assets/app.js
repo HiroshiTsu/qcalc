@@ -26908,22 +26908,28 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           e.preventDefault();
           const rows = t.replace(/\r/g, '').split('\n'), L0 = memo().lines;
           const before = inp.value.slice(0, inp.selectionStart), after = inp.value.slice(inp.selectionEnd);
-          // the lines of the memo with these lines in place of this one (the text before and after the caret stays with them)
+          // the lines of the memo with these lines in place of this one (the text before and after the caret stays with them), or { over: the
+          // lines it would have } when that is more than a memo keeps. ((2.1.0, fix/notes-paste, B-10 R3-02) until then the lines past 300 were
+          // cut, the last of them with the text after the caret: "1234" in line 300 with the caret after 12, "5", "6" pasted, was "125" alone)
           const with_ = (add0, apart) => {
             const add = add0.slice();
             if (apart) { if (before.trim()) add.unshift(before); if (after.trim()) add.push(after); }
             else { add[0] = before + add[0]; add[add.length - 1] += after; }
-            const put = add.slice(0, NOTE_MAX - L0.length + 1);
+            if (L0.length - 1 + add.length > NOTE_MAX) return { over: L0.length - 1 + add.length };
             // (the lines below move down: their numbers in the lines follow; the lines pasted keep theirs)
-            const L = noteRenumber(L0, (k) => (k > i + 1 ? k + put.length - 1 : k));
-            L.splice(i, 1, ...put);
+            const L = noteRenumber(L0, (k) => (k > i + 1 ? k + add.length - 1 : k));
+            L.splice(i, 1, ...add);
             return L;
           };
           const plain = with_(rows, false);
+          // (too many lines: nothing pasted, the memo as it was, and why)
+          if (plain.over) { toast(trf('Not pasted: a memo keeps {0} lines at most (it would have {1})', '貼り付けませんでした：メモは {0} 行までです（{1} 行になります）', NOTE_MAX, plain.over), 6000); return; }
           // ((1.18.3) names and amounts (a payslip, a receipt): "name = amount" lines, with Undo: notePasteRead)
           const read = notePasteRead(rows);
           if (!read) { relines(plain, null, i); return; }
           const made = with_(read.lines, true), madeText = JSON.stringify(made);
+          // ((2.1.0, B-10 R3-02) read so, they would be too many (the lines of the sums of a payslip): pasted as they are)
+          if (made.over) { relines(plain, null, i); return; }
           relines(made, null, i);
           const said = [trf('Read as names and amounts ({0} lines)', '名前と金額の行として読みました（{0} 行）', read.items)];
           if (read.paired) said.push(trf('Names and amounts in columns were paired in order ({0})', '名前の列と金額の列を、上から順に組にしました（{0} 組）', read.paired));
