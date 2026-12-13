@@ -27935,39 +27935,50 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (1.16.0) a CSV file read in: one column (or x and y) chosen when it has more; a row of headings is skipped,
       // and so are the cells that are not numbers
       const takeCsv = async (text, name) => {
-        const rows0 = importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).map((r) => r.map((c) => String(c).trim())).filter((r) => r.some((c) => c));
-        const rows = pastedDecimals(rows0);
+        // ((2.1.0, fix/stats-csv, B-10 R4-04) the rows with their place in the file (for the rows left out); the first row is a heading only
+        // when, in the columns chosen, it has a cell that is not a number: until then any cell (東京 of 東京,10) made it one, and the first
+        // values were lost (10 of 東京,10 / 大阪,20 / 京都,30: 2 rows, the mean 25)
+        const all = importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).map((r, i) => ({ r: r.map((c) => String(c).trim()), at: i + 1 })).filter((x) => x.r.some((c) => c));
+        const rows = pastedDecimals(all.map((x) => x.r)), place = all.map((x) => x.at);
         const isNum = (c) => isFinite(statVal(c));
         if (!rows.length) { messageSheet(tr('There is nothing to read in it', '読み込む行がありません')); return; }
-        const head = rows.length > 1 && rows[0].some((c) => c && !isNum(c)) ? rows[0] : null, body = head ? rows.slice(1) : rows;
-        const ncol = Math.max(...body.map((r) => r.length));
+        const probe = rows.length > 1 ? rows.slice(1) : rows;
+        const ncol = Math.max(...rows.map((r) => r.length));
         const numeric = [];
-        for (let c = 0; c < ncol; c++) { const v = body.map((r) => r[c] || '').filter((x) => x); if (v.length && v.filter(isNum).length >= v.length / 2) numeric.push(c); }
+        for (let c = 0; c < ncol; c++) { const v = probe.map((r) => r[c] || '').filter((x) => x); if (v.length && v.filter(isNum).length >= v.length / 2) numeric.push(c); }
         if (!numeric.length) { messageSheet(tr('No column of numbers was found in this file', 'このファイルには数の列がありません')); return; }
-        const colName = (c) => (head && head[c] ? head[c] + '  ' : '') + trf('(column {0})', '（{0} 列目）', c + 1);
+        const headAt = (c) => rows.length > 1 && !!rows[0][c] && !isNum(rows[0][c]);
+        const colName = (c) => (headAt(c) ? rows[0][c] + '  ' : '') + trf('(column {0})', '（{0} 列目）', c + 1);
         const pick = async (title, skip) => {
           const cs = numeric.filter((c) => c !== skip);
           if (cs.length === 1) return cs[0];
-          const k = await sheet(title, cs.map((c) => ['c' + c, colName(c) + ' — ' + clip(body.map((r) => r[c] || '').filter(isNum).slice(0, 3).join(', '), 40)]));
+          const k = await sheet(title, cs.map((c) => ['c' + c, colName(c) + ' — ' + clip(probe.map((r) => r[c] || '').filter(isNum).slice(0, 3).join(', '), 40)]));
           return k ? Number(k.slice(1)) : null;
         };
-        let rowsNew;
+        let rowsNew, from = 0;
+        const out = [];
         if (D.cols === 1) {
           const c = await pick(tr('Which column?', 'どの列を読み込みますか？'));
           if (c === null) return;
-          rowsNew = body.map((r) => r[c] || '').filter(isNum).map((v) => [v, '']);
+          from = headAt(c) ? 1 : 0;
+          rowsNew = [];
+          for (let i = from; i < rows.length; i++) { const v = rows[i][c] || ''; if (isNum(v)) rowsNew.push([v, '']); else out.push(place[i]); }
         } else {
           if (numeric.length < 2) { messageSheet(tr('This file has only one column of numbers: choose "1 column" to read it', 'このファイルの数の列は 1 つだけです。「1 列」にして読み込んでください')); return; }
           const cx = await pick(tr('Which column is x?', 'x はどの列ですか？'));
           if (cx === null) return;
           const cy = await pick(tr('Which column is y?', 'y はどの列ですか？'), cx);
           if (cy === null) return;
-          rowsNew = body.filter((r) => isNum(r[cx] || '') && isNum(r[cy] || '')).map((r) => [r[cx], r[cy]]);
+          from = headAt(cx) || headAt(cy) ? 1 : 0;
+          rowsNew = [];
+          for (let i = from; i < rows.length; i++) { const a = rows[i][cx] || '', b = rows[i][cy] || ''; if (isNum(a) && isNum(b)) rowsNew.push([a, b]); else out.push(place[i]); }
         }
         if (!rowsNew.length) { messageSheet(tr('No column of numbers was found in this file', 'このファイルには数の列がありません')); return; }
         const cut = rowsNew.length > STAT_MAX;
         D.rows = rowsNew.slice(0, STAT_MAX); save(); setCols(D.cols);
-        toast(trf('Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', D.rows.length, name || 'CSV') + (cut ? trf(' (the first {0})', '（最初の {0} 行）', STAT_MAX) : ''), 3500);
+        // ((2.1.0, B-10 R4-04) and the rows of the file left out (a cell empty or not a number), by their place in the file
+        const left = out.length ? trf('. Left out (empty or not a number): row {0}', '。空か数でないので除いた行：{0} 行目', out.slice(0, 10).join(', ') + (out.length > 10 ? ' …' : '')) : '';
+        toast(trf('Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', D.rows.length, name || 'CSV') + (cut ? trf(' (the first {0})', '（最初の {0} 行）', STAT_MAX) : '') + left, out.length ? 6000 : 3500);
       };
       // ---- the distributions (free): P(a ≤ X ≤ b) shaded under the curve, the density (or P(X = a)), P(X ≤ b), P(X ≥ a),
       // the quantile for a cumulative probability, the mean and the standard deviation

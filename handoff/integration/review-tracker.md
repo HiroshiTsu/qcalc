@@ -54,7 +54,7 @@
 | R4-01 | 高 | 統計の 2 つの値（最小値 / 最大値など 5 種）を履歴に残すと「2 / 8」の割り算になり、#n で誤答（(2 / 8)+1 = 1.25） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | feature/stats-two-values（I-03 で。fix/stats-numbers の上。test-stattwo210 前 1/5 → 後 5/5）
 | R4-02 | 高 | 二項分布の分位点が 1 以上ずれる（n=10001、p=q=0.5 で 5001、正しくは 5000。指示役が厳密に検算） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/stats-numbers（test-statnum210 SN01、quantile-check 前 1/4 → 後 4/4）
 | R4-03 | 高 | 統計で指数表記（1e-3、2e-3）だけ合計 0、平均 0.00 と表示 | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/stats-numbers（SN02 前 × → 後 ○）
-| R4-04 | 高 | 見出しのない CSV（東京,10 …）で最初の行が消える | 両方 | 模 | 2（最初） | 未着手 | | 優先。I-02 と一緒 |
+| R4-04 | 高 | 見出しのない CSV（東京,10 …）で最初の行が消える | 両方 | 実・模 | 2（最初） | 済み（上げた、12-13 20:3x） | fix/stats-csv（fix/stats-numbers の上。test-statcsv210 前 2/5 → 後 5/5）
 | R4-05 | 高 | x がすべて同じでも回帰直線を出す（0.01〜0.99 の 99 組中 21 組） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/stats-numbers（SN03 前 × → 後 ○）
 | R4-06 | 高 | 回帰の小さな傾きを予測から消す（y = x + 10¹¹ で傾き 0、R² = −6） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/stats-numbers（SN04 前 × → 後 ○）
 | R4-07 | 高 | 大きな x（時刻など）の 2 次回帰で予測が変わる（予測 0、R² = −2） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/stats-numbers（SN05 前 × → 後 ○）

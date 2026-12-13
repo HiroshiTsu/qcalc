@@ -2543,6 +2543,7 @@
     "Which column is x?": "x는 어느 열입니까?",
     "Which column is y?": "y는 어느 열입니까?",
     "Read {0} rows from “{1}”": "“{1}”에서 {0}행을 읽었습니다",
+    ". Left out (empty or not a number): row {0}": ". 제외한 행(비어 있거나 수가 아님): {0}행",
     " (the first {0})": "(처음 {0}행)",
     "Distribution": "분포",
     "From a (empty: no limit)": "하한 a(비우면 없음)",
