@@ -1,7 +1,7 @@
 # 履歴を入れ替えた後の ans（fix/ans-after-restore、B-10 H04、Claude 開発チャット、2026-12-13）
 
 担当：Claude（開発チャット「QCalc実装」）。ブランチ fix/ans-after-restore（fix/ans-tool-lines cf2d037 から。fix/backup-safety 16c85d9 を取り込み、
-1f063b0）。integration、release、main には入れていない。指示：B-10 段階 2（H01〜H04）、review-tracker.md の組 2（1 回の確定で ans を 1 回、
+1f063b0。そのあと integration 28285d9（merge-20261213i、A02 が入った版）を取り込み、d001258）。integration、release、main には入れていない。指示：B-10 段階 2（H01〜H04）、review-tracker.md の組 2（1 回の確定で ans を 1 回、
 ans を「ans を更新した行」で管理する設計）。マージの順：fix/cas-wrong → fix/ans-tool-lines → fix/backup-safety → このブランチ（このブランチは
 3 つを含む）。
 
@@ -25,7 +25,8 @@ ans を「ans を更新した行」で管理する設計）。マージの順：
 
 | 試験 | 前 | 後（このブランチ） |
 |---|---|---|
-| tests/ui/test-ansafter210.js（新しい） | integration 3/8、fix/ans-tool-lines 4/8 | **8/8** |
+| tests/ui/test-ansafter210.js（新しい） | integration 7107057 3/8、fix/ans-tool-lines 4/8、**今の integration 28285d9 4/8（AA02 の誤答 10 がある）** | **8/8**（integration を取り込んだ後も 8/8） |
+| integration を取り込んだ後（d001258）：test-backup210、test-anstool210、test-ansprec201、test-rpn200、test-ansonce210 | — | 14/14、7/7、15/15、8/8、6/6 |
 | test-backup210、test-anstool210、test-ansprec201、test-ansinput201、test-ansonce210 | — | 14/14、7/7、15/15、8/8、6/6 |
 | test-rpn200、test-boot200、test-state201、test-reload200、state-gen | — | 8/8、7/7、6/6、6/6、20/20 |
 
