@@ -4035,6 +4035,9 @@
     "At the end": "À la fin",
     "Put in": "Versé",
     "Year by year": "Année par année",
+    // (2.1.0, feature/table-months, J5-04) the last row of a table year by year
+    "{0} months": "{0} mois",
+    "{0} y {1} m ({2} months)": "{0} a {1} m ({2} mois)",
     "Year": "Année",
     "Amount": "Montant",
     "Sun": "dim",

@@ -4047,6 +4047,9 @@
     "At the end": "Al final",
     "Put in": "Aportado",
     "Year by year": "Año a año",
+    // (2.1.0, feature/table-months, J5-04) the last row of a table year by year
+    "{0} months": "{0} meses",
+    "{0} y {1} m ({2} months)": "{0} a {1} m ({2} meses)",
     "Year": "Año",
     "Amount": "Importe",
     "Sun": "dom",

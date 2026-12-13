@@ -4026,6 +4026,9 @@
     "At the end": "Di akhir",
     "Put in": "Disetor",
     "Year by year": "Tahun demi tahun",
+    // (2.1.0, feature/table-months, J5-04) the last row of a table year by year
+    "{0} months": "{0} bulan",
+    "{0} y {1} m ({2} months)": "{0} th {1} bln ({2} bulan)",
     "Year": "Tahun",
     "Amount": "Jumlah",
     "Sun": "Min",

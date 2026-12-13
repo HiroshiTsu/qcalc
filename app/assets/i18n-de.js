@@ -4035,6 +4035,9 @@
     "At the end": "Am Ende",
     "Put in": "Eingezahlt",
     "Year by year": "Jahr für Jahr",
+    // (2.1.0, feature/table-months, J5-04) the last row of a table year by year
+    "{0} months": "{0} Monate",
+    "{0} y {1} m ({2} months)": "{0} J. {1} M. ({2} Monate)",
     "Year": "Jahr",
     "Amount": "Betrag",
     "Sun": "So",
