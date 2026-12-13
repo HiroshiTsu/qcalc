@@ -13,6 +13,8 @@ set -euo pipefail
 P=$(cd "$(dirname "$0")" && pwd)
 . "$P/build-common.sh"
 check_inputs
+# ((spike/ar-filament) Filament is tried in test builds only (build-apk.sh) until PoC-5 has passed)
+[ -z "$FILAMENT_AAR" ] || { echo "FILAMENT_AAR: for build-apk.sh only (spike/ar-filament)"; exit 1; }
 B="$P/build/aab"
 KEYSTORE="${QCALC_UPLOAD_KEYSTORE:-$P/signing/qcalc-upload.jks}"
 ALIAS="${QCALC_UPLOAD_ALIAS:-upload}"

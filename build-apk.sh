@@ -53,6 +53,7 @@ cp "$ENGINE" "$B/stage/lib/arm64-v8a/libqalcengine.so"
 # ((2.1.0, feature/cas-giac) Giac beside it, a program run the same way (GiacEngine.java)
 if [ -n "$GIAC" ]; then cp "$GIAC" "$B/stage/lib/arm64-v8a/libgiacengine.so"; fi
 if [ -n "$AR_DIR" ]; then cp "$AR_DIR"/jni/arm64-v8a/*.so "$B/stage/lib/arm64-v8a/"; fi
+fil_stage "$B/stage"
 python3 - "$B/app-unsigned.apk" "$B/stage" <<'PY'
 import os, sys, zipfile
 apk, stage = sys.argv[1], sys.argv[2]

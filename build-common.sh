@@ -26,6 +26,14 @@ D8="${D8:-$SDK/build-tools/35.0.0/d8}"
 ARCORE_AAR="${ARCORE_AAR:-}"
 ARCORE_SHA256=df53bb8ea8e3a9f32e256b91909959d60b2e4c60d8fcc56b905b4c3e926f5c72
 AR_DIR=""
+# ((spike/ar-filament, PoC-5; only with ARCORE_AAR) the camera's picture of the AR screen drawn by Filament (Apache-2.0):
+#   FILAMENT_AAR     filament-android-1.81.2.aar from Maven Central
+#                    (https://repo1.maven.org/maven2/com/google/android/filament/filament-android/1.81.2/, sha256 below).
+#                    With it, app/src-filament is built in with Filament's classes and arm64-v8a library, and app/filament/camera.filamat
+#                    goes into assets/filament/. The AR screen then draws with Filament, or with OpenGL ES 2.0 when it cannot start.
+FILAMENT_AAR="${FILAMENT_AAR:-}"
+FILAMENT_SHA256=981f6c1439decfc0eb556741efe12da8da6b5c47f232d8f635f625dfa2e89db2
+FIL_DIR=""
 MIN_SDK=24
 TARGET_SDK=36
 PACKAGE=io.github.hiroshitsu.qcalc
@@ -54,6 +62,12 @@ check_inputs() {
     [ "$(sha256sum "$ARCORE_AAR" | cut -d' ' -f1)" = "$ARCORE_SHA256" ] || { echo "ARCORE_AAR is not core-1.57.0.aar (sha256 differs)"; exit 1; }
     ARCORE_AAR=$(readlink -f "$ARCORE_AAR")
   fi
+  if [ -n "$FILAMENT_AAR" ]; then
+    [ -n "$ARCORE_AAR" ] || { echo "FILAMENT_AAR is for the AR screen: ARCORE_AAR is needed too"; exit 1; }
+    [ -f "$FILAMENT_AAR" ] || { echo "Filament not found: $FILAMENT_AAR (FILAMENT_AAR)"; exit 1; }
+    [ "$(sha256sum "$FILAMENT_AAR" | cut -d' ' -f1)" = "$FILAMENT_SHA256" ] || { echo "FILAMENT_AAR is not filament-android-1.81.2.aar (sha256 differs)"; exit 1; }
+    FILAMENT_AAR=$(readlink -f "$FILAMENT_AAR")
+  fi
 }
 
 # ar_unpack <work dir>: with ARCORE_AAR, its manifest, classes, resources and arm64-v8a libraries in <work dir>/arcore (AR_DIR)
@@ -63,6 +77,20 @@ ar_unpack() {
   mkdir -p "$AR_DIR"
   (cd "$AR_DIR" && unzip -q -o "$ARCORE_AAR" AndroidManifest.xml classes.jar 'res/*' 'jni/arm64-v8a/*')
   [ -f "$AR_DIR/classes.jar" ] && [ -f "$AR_DIR/jni/arm64-v8a/libarcore_sdk_c.so" ] || { echo "ARCORE_AAR: classes or libraries missing"; exit 1; }
+  [ -n "$FILAMENT_AAR" ] || return 0
+  FIL_DIR="$1/filament"
+  mkdir -p "$FIL_DIR"
+  (cd "$FIL_DIR" && unzip -q -o "$FILAMENT_AAR" classes.jar 'jni/arm64-v8a/*')
+  [ -f "$FIL_DIR/classes.jar" ] && [ -f "$FIL_DIR/jni/arm64-v8a/libfilament-jni.so" ] || { echo "FILAMENT_AAR: classes or library missing"; exit 1; }
+  [ -f "$A/filament/camera.filamat" ] || { echo "app/filament/camera.filamat missing"; exit 1; }
+}
+
+# fil_stage <stage dir>: with FILAMENT_AAR, its library in lib/arm64-v8a and the material in assets/filament
+fil_stage() {
+  [ -n "$FIL_DIR" ] || return 0
+  cp "$FIL_DIR"/jni/arm64-v8a/*.so "$1/lib/arm64-v8a/"
+  mkdir -p "$1/assets/filament"
+  cp "$A/filament/camera.filamat" "$1/assets/filament/"
 }
 
 # ar_resources <work dir>: ARCore's resources compiled (<work dir>/arcore-res.zip, printed), or nothing without ARCore
@@ -115,9 +143,11 @@ build_dex() {
   mkdir -p "$1/classes"
   local src=("$A/src") cp="$ANDROID_JAR"
   if [ -n "$AR_DIR" ]; then src+=("$A/src-ar"); cp="$cp:$AR_DIR/classes.jar"; fi
+  if [ -n "$FIL_DIR" ]; then src+=("$A/src-filament"); cp="$cp:$FIL_DIR/classes.jar"; fi
   find "${src[@]}" "$1/gen" -name '*.java' -print0 | xargs -0 javac -encoding UTF-8 -source 21 -target 21 \
     --system "$1/system" -classpath "$cp" -d "$1/classes"
-  { find "$1/classes" -name '*.class' -print0; if [ -n "$AR_DIR" ]; then printf '%s\0' "$AR_DIR/classes.jar"; fi; } |
+  { find "$1/classes" -name '*.class' -print0; if [ -n "$AR_DIR" ]; then printf '%s\0' "$AR_DIR/classes.jar"; fi
+    if [ -n "$FIL_DIR" ]; then printf '%s\0' "$FIL_DIR/classes.jar"; fi; } |
     xargs -0 "$D8" --release --min-api $MIN_SDK --lib "$ANDROID_JAR" --output "$1"
   [ -f "$1/classes.dex" ] || { echo "d8 made no classes.dex"; exit 1; }
   [ ! -f "$1/classes2.dex" ] || { echo "d8 made more than one dex file"; exit 1; }
