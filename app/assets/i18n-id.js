@@ -3985,6 +3985,8 @@
     "Enter a date": "Masukkan tanggal",
     "That date is not in that era": "Tanggal itu tidak ada dalam era tersebut",
     "Write the date as 2026-11-19": "Tulis tanggal seperti 2026-11-19",
+    // (2.1.0, A09) a date out of the range
+    "That date would be outside the years 100 to 9999": "Tanggal itu akan berada di luar tahun 100 sampai 9999",
     "The days must be a whole number, such as 100 or −30": "Hari harus bilangan bulat, seperti 100 atau −30",
     "{0} days after": "{0} hari setelah",
     "{0} days before": "{0} hari sebelum",

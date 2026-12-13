@@ -3997,6 +3997,8 @@
     "Enter a date": "날짜를 입력하세요",
     "That date is not in that era": "그 날짜는 그 연호의 기간에 없습니다",
     "Write the date as 2026-11-19": "날짜는 2026-11-19처럼 쓰세요",
+    // (2.1.0, A09) a date out of the range
+    "That date would be outside the years 100 to 9999": "그 날짜는 100~9999년 범위를 벗어납니다",
     "The days must be a whole number, such as 100 or −30": "일수는 100이나 −30 같은 정수로 입력하세요",
     "{0} days after": "{0}일 후",
     "{0} days before": "{0}일 전",

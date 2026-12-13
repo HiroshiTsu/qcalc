@@ -3998,6 +3998,8 @@
     "Enter a date": "請輸入日期",
     "That date is not in that era": "該日期不在該年號期間內",
     "Write the date as 2026-11-19": "日期請寫成 2026-11-19",
+    // (2.1.0, A09) a date out of the range
+    "That date would be outside the years 100 to 9999": "這個日期會超出 100～9999 年的範圍",
     "The days must be a whole number, such as 100 or −30": "天數請輸入整數，例如 100 或 −30",
     "{0} days after": "{0} 天後",
     "{0} days before": "{0} 天前",
