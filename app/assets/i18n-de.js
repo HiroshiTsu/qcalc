@@ -2863,6 +2863,7 @@
     "Copy expression": "Ausdruck kopieren",
     "Copy result": "Ergebnis kopieren",
     "Copy the result": "Ergebnis kopieren",
+    "Copy both values": "Beide Werte kopieren",
     "Could not calculate": "Konnte nicht berechnet werden",
     "Could not calculate the area": "Die Fläche konnte nicht berechnet werden",
     "Could not calculate the graph": "Der Graph konnte nicht berechnet werden",

@@ -2866,6 +2866,7 @@
     "Copy expression": "식 복사",
     "Copy result": "결과 복사",
     "Copy the result": "결과 복사",
+    "Copy both values": "두 값 모두 복사",
     "Could not calculate": "계산하지 못했습니다",
     "Could not calculate the area": "넓이를 계산하지 못했습니다",
     "Could not calculate the graph": "그래프를 계산하지 못했습니다",

@@ -2859,6 +2859,7 @@
     "Copy expression": "Copia l’espressione",
     "Copy result": "Copia il risultato",
     "Copy the result": "Copia il risultato",
+    "Copy both values": "Copia entrambi i valori",
     "Could not calculate": "Impossibile calcolare",
     "Could not calculate the area": "Impossibile calcolare l’area",
     "Could not calculate the graph": "Impossibile calcolare il grafico",

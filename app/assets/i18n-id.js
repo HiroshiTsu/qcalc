@@ -2854,6 +2854,7 @@
     "Copy expression": "Salin ekspresi",
     "Copy result": "Salin hasil",
     "Copy the result": "Salin hasilnya",
+    "Copy both values": "Salin kedua nilai",
     "Could not calculate": "Tidak dapat dihitung",
     "Could not calculate the area": "Luas tidak dapat dihitung",
     "Could not calculate the graph": "Grafik tidak dapat dihitung",

@@ -2867,6 +2867,7 @@
     "Copy expression": "複製運算式",
     "Copy result": "複製結果",
     "Copy the result": "複製結果",
+    "Copy both values": "複製兩個值",
     "Could not calculate": "無法計算",
     "Could not calculate the area": "無法計算面積",
     "Could not calculate the graph": "無法計算圖形",
