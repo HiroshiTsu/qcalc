@@ -72,6 +72,19 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
         <!--AR-END-->
 
+        <!-- ((2.1.0, feature/filament-viewer, D-026, D-027) the realistic view of a model of the 3D view (app/src-gltfio: Filament and
+             gltfio, with Vulkan when the phone has it), opened only by MainActivity, in a process of its own (":real"), so that a
+             failure of the phone's graphics driver closes the view and not the calculator. build-apk.sh and build-aab.sh leave out the
+             lines between GLTF-BEGIN and GLTF-END without gltfio (no GLTFIO_AAR) -->
+        <!--GLTF-BEGIN-->
+        <activity
+            android:name=".RealViewActivity"
+            android:exported="false"
+            android:process=":real"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
+        <!--GLTF-END-->
+
         <!-- 1.12.0: the widget on the home screen (Widget.java), the tile of the quick settings
              (QuickTile.java, Android 7 and later). Both open MainActivity at a place (Quick.java);
              the shortcuts of the icon are set from the code (dynamic shortcuts, Android 7.1 and later). -->

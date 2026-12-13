@@ -56,6 +56,8 @@ if [ -n "$GIAC" ]; then cp "$GIAC" "$B/stage/lib/arm64-v8a/libgiacengine.so"; fi
 if [ -n "$AR_DIR" ]; then cp "$AR_DIR"/jni/arm64-v8a/*.so "$B/stage/lib/arm64-v8a/"; fi
 # ((2.1.0, feature/ar-filament) Filament's library, with FILAMENT_AAR
 if [ -n "$FIL_DIR" ]; then cp "$FIL_DIR"/jni/arm64-v8a/*.so "$B/stage/lib/arm64-v8a/"; fi
+# ((2.1.0, feature/filament-viewer) gltfio's library, with GLTFIO_AAR
+if [ -n "$GLTF_DIR" ]; then cp "$GLTF_DIR"/jni/arm64-v8a/*.so "$B/stage/lib/arm64-v8a/"; fi
 python3 - "$B/app-unsigned.apk" "$B/stage" <<'PY'
 import os, sys, zipfile
 apk, stage = sys.argv[1], sys.argv[2]

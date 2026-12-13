@@ -1,0 +1,22 @@
+// (2.1.0, feature/filament-viewer, D-027) The floor under a model in the realistic view (RealViewActivity): only the shadows that fall on
+// it are drawn (shadowMultiplier), the rest is the background. For OpenGL ES and Vulkan (the view uses Vulkan when the phone has it).
+// Compiled with the matc of Filament 1.81.2 (the same version as filament-android; the material version 81):
+//   matc -p mobile -a opengl -a vulkan -o app/assets/filament/floor.filamat app/filament/floor.mat
+material {
+    name : ShadowFloor,
+    parameters : [
+        { type : float4, name : color }
+    ],
+    shadingModel : unlit,
+    shadowMultiplier : true,
+    blending : transparent,
+    depthWrite : false,
+    doubleSided : true
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = materialParams.color;
+    }
+}
