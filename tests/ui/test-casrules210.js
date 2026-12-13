@@ -1,4 +1,4 @@
-// (spike/cas-rules, PoC-11, D-024; R-9 of the review of 12-13) Definite integrals Giac leaves as they are, worked out by general rules
+// (2.1.0, feature/cas-rules; PoC-11, D-024, D-028; R-9 of the review of 12-13) Definite integrals Giac leaves as they are, worked out by general rules
 // with their conditions (cas.js RULES): the answer shown as Giac's (h.cas.rule, h.cas.check), checked against Giac's numerical integral;
 // integrals whose conditions do not hold get no answer. Answers of Giac are changed by the test where said (page.route on __dev/giac).
 //   CR01 D09 ∫₀¹ ln(1+x)/x dx = π²/12 (term by term, the alternating ζ(2)), a line of Giac, verified, from a rule
