@@ -25663,10 +25663,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!Number.isSafeInteger(T) || Math.abs(x - T) > 1e-6 * Math.max(1, Math.abs(x)) || !Number.isSafeInteger(n)) return [];
     const U = 10n ** BigInt(D), big = BigInt(T), N = BigInt(n), q = big / N, r = big % N;
     const amt = (a) => groupedNum(D ? (a / U) + '.' + String(a % U).padStart(D, '0') : String(a)) + unitWord();
-    const part = (a, k) => (k === 1n ? trf('{0} × 1 person', '{0} × 1 人', amt(a)) : trf('{0} × {1} people', '{0} × {1} 人', amt(a), String(k)));
+    // (a share does not break inside, "3.333,33 ×" over "2 Personen": its spaces no-break ones; a line breaks between the shares)
+    const part = (a, k) => (k === 1n ? trf('{0} × 1 person', '{0} × 1 人', amt(a)) : trf('{0} × {1} people', '{0} × {1} 人', amt(a), String(k))).replace(/ /g, '\u00a0');
     const value = (r ? [part(q + 1n, r), part(q, N - r)] : [part(q, N)]).join(JA ? '、' : ', '), small = trf('adds up to {0}', '合計 {0}', amt(big));
     const step = (D ? decSign('0.' + '0'.repeat(D - 1) + '1') : '1') + (unitWord() ? ' ' + unitWord() : '');
-    return [{ name: trf('Exact, in steps of {0}', 'ぴったり（{0}単位）', step), small, value, expr: '', copy: value + (JA ? '（' + small + '）' : ' (' + small + ')') }];
+    return [{ name: trf('Exact, in steps of {0}', 'ぴったり（{0}単位）', step), small, value, expr: '', copy: value.replace(/\u00a0/g, ' ') + (JA ? '（' + small + '）' : ' (' + small + ')') }];
   }
   function openSplitTool() {
     return simpleTool('split', tr('Split the bill', '割り勘'), {

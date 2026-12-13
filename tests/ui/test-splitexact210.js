@@ -53,7 +53,7 @@ const C = counter(), check = C.check;
     if (b) b.click(); await wait(300);
     return { title, copied: window.__copied };
   });
-  check('SE05', '(J5-01) the row tapped, "Copy the result": 3,334円 × 1 人、3,333円 × 2 人（合計 10,000円）', copied.copied === '3,334円 × 1 人、3,333円 × 2 人（合計 10,000円）' && /3,334円 × 1 人、3,333円 × 2 人/.test(copied.title || ''), copied);
+  check('SE05', '(J5-01) the row tapped, "Copy the result": 3,334円 × 1 人、3,333円 × 2 人（合計 10,000円）', copied.copied === '3,334円 × 1 人、3,333円 × 2 人（合計 10,000円）' && /3,334円 × 1 人、3,333円 × 2 人/.test((copied.title || '').replace(/\u00a0/g, ' ')), copied);
   await H.ctx.close();
   // SE04
   const f4 = {};
