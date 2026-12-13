@@ -8,6 +8,8 @@
 //        on a fence is not an outlier (Q1 1.1, Q3 1.3: 1.6 and 0.8 inside, 1.6000001 outside)
 //   ST04 (R4-14) 40 random sets: the outliers are those beyond 1.5 × IQR worked out with exact fractions (the quartiles of the tool:
 //        the medians of the lower and the upper half)
+//   ST05 (N2-03) the labels of the axes of the box plot and the histogram do not run into each other and stay on the canvas (tiny values,
+//        1 × 10^−14 …, and ordinary ones; 320, 411 and 640 px)
 //   ST--  no page errors
 // Usage: node tests/ui/test-statstol210.js http://127.0.0.1:8787/
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
@@ -48,8 +50,12 @@ function wantOut(vals) {
     window.__bars = [];
     const f = CanvasRenderingContext2D.prototype.fillRect;
     CanvasRenderingContext2D.prototype.fillRect = function (x, y, w, h) { if (this.canvas.classList.contains('st-chart') && Math.abs(this.globalAlpha - 0.75) < 1e-9) window.__bars.push([x, y, w, h]); return f.call(this, x, y, w, h); };
+    // (ST05) the texts drawn on it: text, x, y, alignment, width
+    window.__texts = [];
+    const ft = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (t, x, y) { if (this.canvas.classList.contains('st-chart')) window.__texts.push([String(t), x, y, this.textAlign, this.measureText(String(t)).width, this.canvas.width / (window.devicePixelRatio || 1)]); return ft.apply(this, arguments); };
     const d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width');
-    Object.defineProperty(HTMLCanvasElement.prototype, 'width', { get() { return d.get.call(this); }, set(v) { if (this.classList.contains('st-chart')) window.__bars = []; d.set.call(this, v); }, configurable: true });
+    Object.defineProperty(HTMLCanvasElement.prototype, 'width', { get() { return d.get.call(this); }, set(v) { if (this.classList.contains('st-chart')) { window.__bars = []; window.__texts = []; } d.set.call(this, v); }, configurable: true });
   });
   // the data and the chart set as the saved state of the tool, the tool opened again (the page loaded again)
   const draw = async (vals, chart, bw) => {
@@ -114,6 +120,24 @@ function wantOut(vals) {
     if (bad4.length >= 4) break;
   }
   check('ST04', '(R4-14) 40 random sets: the number of outliers as exact fractions say', !bad4.length, { bad: bad4 });
+  // ST05 (N2-03) the labels of the axes do not run into each other and stay on the canvas: tiny values (1 × 10^−14 …) and ordinary ones,
+  // a box plot and a histogram, at 320, 411 and 640 px
+  const bad5 = [];
+  for (const w of [320, 411, 640]) {
+    await H.page.setViewportSize({ width: w, height: 891 });
+    for (const [vals, chart, bw] of [[['0', '0', '0', '0', '0', '0', '1e-13'], 'box', ''], [Array.from({ length: 9 }, (_, i) => (i + 1) + 'e-14'), 'hist', '1e-14'], [['0', '0', '0', '0', '0', '0', '1e-13'], 'hist', ''], [['1', '2', '3', '5', '8', '13', '21', '34', '55', '89'], 'box', ''], [['1', '2', '3', '5', '8', '13', '21', '34', '55', '89'], 'hist', '']]) {
+      await draw(vals, chart, bw);
+      await sleep(300);
+      const T = await H.page.evaluate(() => window.__texts);
+      const rows = {};
+      for (const [t, x, y, al, tw, cw] of T) (rows[Math.round(y)] = rows[Math.round(y)] || []).push({ t, l: al === 'right' ? x - tw : al === 'left' ? x : x - tw / 2, r: al === 'right' ? x : al === 'left' ? x + tw : x + tw / 2, cw });
+      for (const row of Object.values(rows)) {
+        row.sort((a, b) => a.l - b.l);
+        row.forEach((a, i) => { if (a.l < -0.5 || a.r > a.cw + 0.5) bad5.push({ w, chart, vals: vals.slice(-2), out: a.t }); if (i && a.l < row[i - 1].r) bad5.push({ w, chart, vals: vals.slice(-2), overlap: [row[i - 1].t, a.t] }); });
+      }
+    }
+  }
+  check('ST05', '(N2-03) the labels of the axes of the box plot and the histogram: none over another, all on the canvas (1 × 10^−14 …, 320, 411, 640 px)', !bad5.length, { n: bad5.length, bad: bad5.slice(0, 6) });
   await H.ctx.close();
   check('ST--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await browser.close();
