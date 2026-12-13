@@ -72,6 +72,6 @@
 | B-9 800 問の評価（PoC-12） | 済み（spike/cas-eval c2c02ba：正答 717、誤答 0）。D-029 の後は正答 723。直し（D-031）の後に流し直す。最後の評価は評価担当が評価専用の 200 問で（D-025） |
 | R-10（ChatGPT の独立した確認：検算と規則） | 依頼できる状態（cas-verify と cas-rules が integration に入った） |
 | 新しいライブラリ（Giac、MathLive、MathJax 4、Filament） | 4 つとも integration に入った（D-013） |
-| ChatGPT の独立レビュー 38 件（D-032〜D-034） | QCalc実装 が B-10 の順番で直す。状況は review-tracker.md。直るまで 2.1.0 は公開しない |
+| ChatGPT の独立レビュー 52 件と改善案 8 つ（D-032〜D-036） | QCalc実装 が B-10 の順番で直す。状況は review-tracker.md。直るまで 2.1.0 は公開しない |
 | 全体試験、APK・AAB | 未実施（最後に 1 回） |
 | SH-M26 の実機試験 | 未実施 |
