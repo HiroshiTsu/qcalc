@@ -4145,6 +4145,7 @@
     "The sample standard deviation divides by n − 1 (for a part of all the data), the population one by n (for all of it). The quartiles are the medians of the lower and the upper half (without the median when n is odd), as in school books.": "La desviación típica de la muestra divide entre n − 1 (para una parte de todos los datos); la de la población, entre n (para todos). Los cuartiles son las medianas de la mitad inferior y de la superior (sin la mediana cuando n es impar), como en los libros de texto.",
     "Enter at least two rows of x and y": "Escribe al menos dos filas de x e y",
     "Every x is the same, so no line can be drawn: enter different x": "Todas las x son iguales, así que no se puede trazar una recta: escribe x distintas",
+    "Undefined: every y is the same": "No definido: todos los y son iguales",
     "Regression line": "Recta de regresión",
     "least squares": "mínimos cuadrados",
     "Correlation coefficient": "Coeficiente de correlación",

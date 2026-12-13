@@ -4124,6 +4124,7 @@
     "The sample standard deviation divides by n − 1 (for a part of all the data), the population one by n (for all of it). The quartiles are the medians of the lower and the upper half (without the median when n is odd), as in school books.": "Simpangan baku sampel dibagi n − 1 (untuk sebagian dari seluruh data), simpangan baku populasi dibagi n (untuk seluruhnya). Kuartil adalah median separuh bawah dan separuh atas (tanpa median bila n ganjil), seperti di buku sekolah.",
     "Enter at least two rows of x and y": "Masukkan setidaknya dua baris x dan y",
     "Every x is the same, so no line can be drawn: enter different x": "Semua x sama, jadi tidak ada garis yang bisa dibuat: masukkan x yang berbeda",
+    "Undefined: every y is the same": "Tidak terdefinisi: semua y sama",
     "Regression line": "Garis regresi",
     "least squares": "kuadrat terkecil",
     "Correlation coefficient": "Koefisien korelasi",

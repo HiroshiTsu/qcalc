@@ -4137,6 +4137,7 @@
     "The sample standard deviation divides by n − 1 (for a part of all the data), the population one by n (for all of it). The quartiles are the medians of the lower and the upper half (without the median when n is odd), as in school books.": "樣本標準差除以 n − 1（用部分資料推估全體時），母體標準差除以 n（資料就是全體時）。四分位數是下半部與上半部各自的中位數（n 為奇數時不含中位數，教科書的方法）。",
     "Enter at least two rows of x and y": "請輸入至少 2 列的 x 與 y",
     "Every x is the same, so no line can be drawn: enter different x": "x 全都相同，無法畫出直線。請輸入不同的 x",
+    "Undefined: every y is the same": "無法定義（所有 y 都相同）",
     "Regression line": "迴歸直線",
     "least squares": "最小平方法",
     "Correlation coefficient": "相關係數",
