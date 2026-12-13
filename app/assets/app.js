@@ -26557,6 +26557,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (the amount begins a word: after a space, a colon or a tab, after a name in CJK or Hangul, or with a mark of its own)
       // ((the match may begin with the space before the amount))
       if (head && !/^\s/.test(r.slice(m.index)) && !/[\s:：…]/.test(before) && !(m[1] || m[2]) && !/[\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF)）]/.test(before)) return null;
+      // ((2.1.0, fix/notes-d035, B-10 R3-10, D-035) a name of Latin letters with "-number" right after it is a subtraction, not an amount:
+      // x-1 and y-2 pasted were x = −1 and y = −2. 値引 -50 (a space) and 値引-50 (not Latin letters) are amounts as before
+      if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(head) && /^[−-]/.test(r.slice(m.index))) return null;
       return { head: head.replace(/[\s:：….]+$/, '').replace(/^(\d{1,2}[.)]\s+|[・•●○◆◇■□*-]\s*)/, '').trim(), neg: !!(m[1] || m[3]), i: n.i, f: n.f };
     };
     const kind = (r) => {
