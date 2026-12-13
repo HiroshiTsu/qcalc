@@ -2560,6 +2560,7 @@
     "Which column is x?": "x 是哪一欄？",
     "Which column is y?": "y 是哪一欄？",
     "Read {0} rows from “{1}”": "已從「{1}」讀取 {0} 列",
+    ". Left out (empty or not a number): row {0}": "。因空白或不是數而略過的列：第 {0} 列",
     " (the first {0})": "（前 {0} 列）",
     "Distribution": "分佈",
     "From a (empty: no limit)": "下限 a（空白：無）",

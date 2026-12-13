@@ -2559,6 +2559,7 @@
     "Which column is x?": "Welche Spalte ist x?",
     "Which column is y?": "Welche Spalte ist y?",
     "Read {0} rows from “{1}”": "{0} Zeilen aus „{1}“ gelesen",
+    ". Left out (empty or not a number): row {0}": ". Ausgelassen (leer oder keine Zahl): Zeile {0}",
     " (the first {0})": " (die ersten {0})",
     "Distribution": "Verteilung",
     "From a (empty: no limit)": "Von a (leer: keine Grenze)",

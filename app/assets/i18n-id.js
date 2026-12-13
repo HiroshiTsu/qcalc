@@ -2550,6 +2550,7 @@
     "Which column is x?": "Kolom mana yang x?",
     "Which column is y?": "Kolom mana yang y?",
     "Read {0} rows from “{1}”": "Dibaca {0} baris dari “{1}”",
+    ". Left out (empty or not a number): row {0}": ". Dilewati (kosong atau bukan angka): baris {0}",
     " (the first {0})": " ({0} yang pertama)",
     "Distribution": "Distribusi",
     "From a (empty: no limit)": "Dari a (kosong: tanpa batas)",
