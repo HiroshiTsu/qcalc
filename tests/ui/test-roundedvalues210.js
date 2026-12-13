@@ -20,6 +20,10 @@
 //   RV11 not changed: "Copy" under the main answer copies the value as shown
 //   RV13 I-04 (#n), not changed: the calculator with "Maximum decimal places" 2: 2/3 shown 0.67, #1 × 3 is 2 (the line's value, not the
 //        digits shown), and after 6 decimals are chosen the same line gives the same
+//   RV14 I-04 with R5-12: a unit price shown rounded (100 for 3: 33.333 in dollars) says its value before rounding, and kept from the same sheet the
+//        line keeps 100/3 (R5-12, its input): #n × 3 = 100
+//   RV15 I-04 with J5-01: the row of a split in exact steps (a sentence of shares, rounded as its purpose; shown with no-break spaces)
+//        has no value before rounding, and "Copy the result" copies its sentence as before (with plain spaces)
 //   RV12 I-04 (b) the statistics: the mean of 1, 2, 2 (1.67 shown: the data's decimals + 2) says "Before rounding: 1.66666666666667"; the
 //        mean of 1, 2, 3 (2.00) has none
 //   RV--  no page errors
@@ -230,6 +234,36 @@ const main = (r) => (Array.isArray(r) && r[0] ? r[0].value : JSON.stringify(r));
     check('RV12', 'the statistics: the mean of 1, 2, 2 (1.67) says "Before rounding: 1.66666666666667"; of 1, 2, 3 (2.00) none',
       a.mean === '1.67' && !a.s.err && a.s.title.includes('Before rounding: 1.66666666666667') && a.s.buttons.includes('Copy the value before rounding')
         && b.mean === '2.00' && !b.s.err && !/Before rounding/.test(b.s.title) && b.s.buttons.includes('Copy the result'), { a, b });
+  }
+  // RV14, RV15: with R5-12 (the value kept) and J5-01 (the sentence copied)
+  {
+    const { ctx, page } = await open(browser);
+    const hist = () => page.evaluate(() => { const t = localStorage.getItem('qalc.history'); const h = JSON.parse(t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t || '[]'); return h.map((x) => [x.expr, x.result, x.input || '']); });
+    await tool(page, 'Unit price');
+    const u = await fill(page, { p1: '100', q1: '3', p2: '200', q2: '7' });
+    const ua = (u || []).find((r) => /^A per/.test(r.name)) || {};
+    const s14 = await rowSheet(page, 'A per');
+    await sheetTap(page, 'Keep it in the history');
+    await sleep(400);
+    const h14 = await hist();
+    await closeAll(page);
+    await page.evaluate(() => { const x = document.getElementById('expr'); x.focus(); x.value = '#1 × 3'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); });
+    await sleep(300);
+    await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((b) => b.textContent.trim() === '='); k.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); k.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
+    await page.waitForFunction(() => { const t = localStorage.getItem('qalc.history'); const h = JSON.parse(t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t || '[]'); return h.length >= 2; }, null, { timeout: 60000 }).catch(() => { });
+    const h14b = await hist();
+    check('RV14', 'a unit price 33.3 (100 for 3): "Before rounding: 33.3333333333333" in its sheet; kept from it, the line keeps 100/3 and #1 × 3 = 100 (R5-12)',
+      /^33\.33+$/.test(ua.value || '') && !s14.err && s14.title.includes('Before rounding: 33.3333333333333') && s14.buttons.includes('Keep it in the history') && s14.buttons.includes('Copy the value before rounding')
+        && h14.length === 1 && /100\s*\/\s*3/.test(h14[0][2]) && h14b.length === 2 && h14b[1][1] === '100', { ua, s14, h14, h14b });
+    await tool(page, 'Split');
+    const sp = await fill(page, { total: '100', n: '3', unit: '1' });
+    const sx = (sp || []).find((r) => /^Exact, in steps of/.test(r.name)) || {};
+    const s15 = await rowSheet(page, 'Exact, in steps of');
+    const k15 = await sheetTap(page, 'Copy the result');
+    check('RV15', 'the row of a split in exact steps (' + sx.value + '): no value before rounding, "Copy the result" copies its sentence as before (J5-01)',
+      /33\.34 × 1 person, 33\.33 × 2 people/.test((sx.value || '').replace(/\u00a0/g, ' ')) && !s15.err && !/Before rounding/.test(s15.title) && s15.buttons.includes('Copy the result')
+        && Array.isArray(k15.copied) && k15.copied.length === 1 && k15.copied[0].indexOf('33.34 × 1 person, 33.33 × 2 people') === 0, { sp, s15, k15 });
+    await ctx.close();
   }
   // RV13: the calculator, the decimals shown and #n
   {

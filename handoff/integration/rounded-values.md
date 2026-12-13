@@ -46,6 +46,25 @@ ChatGPT の第 4 回の I-04：「極小値を0と表示する場合は、推奨
 
 - D-037 により 800 問と 20 万桁は流していない（道具の JavaScript の表示だけで、エンジンとの受け渡し・履歴の保存には触れていない）。
 
+## integration ffb94ca の取り込み（12-14、レビュー担当 07:28 の指示）
+
+R5-12（QCalc実装2、fix/unit-history）と J5-01（feature/split-exact）が、I-04 と同じ引数の位置に別の意味を足していたので、3 つの動きを全部残す形に合わせた（f4933f5 と試験の直し）。
+
+- valueSheet(title, value, text, o)：3 番目は J5-01 の text（行が自分の文を持つ時、それをそのままコピー）のまま。I-04 の丸める前の値は 4 番目の名前付き o.full。
+- resultSheet(title, expr, result, copy, max, plain, note, both, exact, o)：9 番目は R5-12 の exact（{ input, value }：残した行が #n で丸める前の値を使う）のまま。I-04 は 10 番目の o.full。これから足すものも o に名前で足せる。
+- 道具の行のタップ：resultSheet(…, row.exact, { full })、valueSheet(row.name, row.value, row.copy, { full })。J5-01 の文の行（row.copy あり：1 円単位の分け方、目的どおりの丸め）は丸める前の値を出さない。
+- 統計の行と 2 つの値の行：9 番目に入れていた full を o.full に移した（そのままだと R5-12 の exact の位置になるところだった）。
+- 単価のように R5-12 の exact も I-04 の丸める前の値も持つ行では、シートに丸める前の値が出て、「履歴に残す」は R5-12 どおり 100/3 を残す（RV14）。
+
+| 試験 | 前（integration ffb94ca） | 後（f4933f5 ＋ 試験） |
+|---|---|---|
+| test-roundedvalues210（17 項目：RV14 R5-12 と一緒、RV15 J5-01 と一緒を足した） | 7/17（対照の RV03・RV06・RV10・RV11・RV13・RV15・RV-- だけ） | **17/17** |
+| test-unithist210、test-splitexact210、test-review5-top210、test-moneytables210、test-keptapprox210 | 5/5、7/7、5/5、5/5、8/8 | 5/5、7/7、5/5、5/5、8/8 |
+| test-review5tools210、test-toolnumlines210、test-statnum210、test-stattwo210、test-anstool210 | 9/9、8/8、7/7、5/5、7/7 | 同じ |
+| check5.cjs（模擬） | R5-01〜R5-11 すべて true。最後の R5-12 の log の行で TypeError（.rows[1] がない）で止まる | 前と同じ出力（止まる所も同じ。このブランチの変更とは関係ない） |
+
+- RV14・RV15 の期待値は最初、ドルの単価を「33.3」、割り勘の文を普通の空白で書いていた。表示はドルで 33.333（単価の推奨の桁）、文は改行しない空白（J5-01 の SE06）なので、試験の方を合わせた（動きは変えていない）。
+
 ## 画面（WORK-IN-PROGRESS.md の「UI 改良の記録」46）
 
 ui-review/rv-tiny-{before,after}-*.png（割合 1 は 10,000,000：前「0 %」→ 後「0.00001 %」）、rv-sheet-{before,after}-*.png（1 は 3 の答えを押したシート：前 「結果をコピー」だけ → 後 丸める前の値と 2 つのコピー）。どれも 360 ja、320 de ダーク、640 en。撮り方は tests/ui/shots-rounded210.js。
