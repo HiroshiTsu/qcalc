@@ -25333,6 +25333,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // a plain number for an expression ("1500", "0.08")
   const exprNum = (v) => String(+(+v).toPrecision(12)).replace('-', '−');
+  // ((2.1.0, fix/price-exact, B-10 A07) a number typed in a box, written for the engine as it was typed (its shortest decimal): exprNum cuts
+  // to 12 digits, and 1000000000001 was written 1000000000000 (the statistics count on those 12 digits: statModels)
+  const exprIn = (v) => String(+v).replace('-', '−');
   // the defaults of the language: the tax rates, and the unit of rounding money (1 yen, 0.01 euro)
   const TAX_RATES = { ja: ['10', '8'], de: ['19', '7'], fr: ['20', '10', '5.5'], es: ['21', '10', '4'], ko: ['10'], 'zh-TW': ['5'], it: ['22', '10', '4'], id: ['11', '12'], 'pt-BR': [], en: [] };
   // (MONEY_DEC, the decimals of money by the language, was replaced by those of the region's currency: MONEY)
@@ -25479,13 +25482,32 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     fileSaved({ ok: true });
   }
-  // (1.16.0, the review of 11-24, T2) the quotient read as a decimal of 12 significant digits first: 1,234.50 × 1.19 / 0.01 was
-  // 146905.49999999997 and was rounded down to 1,469.05 (1,212 prices up to 2,000.00 with the usual tax rates were one cent off);
-  // half rounded away from zero; the result again without the error of the binary fractions
-  const roundBy = (x, mode, u) => {
-    const q = Number((x / u).toPrecision(12)), r = mode === 'down' ? Math.floor(q) : mode === 'up' ? Math.ceil(q) : Math.sign(q) * Math.round(Math.abs(q));
-    return Number((r * u).toPrecision(15));
-  };
+  // (1.16.0, the review of 11-24, T2) 1,234.50 × 1.19 / 0.01 was 146905.49999999997 and was rounded down to 1,469.05 (1,212 prices up to
+  // 2,000.00 with the usual tax rates were one cent off): from 1.16.0 the quotient was read as a decimal of 12 significant digits first
+  // (roundBy), and from 2.1.0 it is exact (roundExact); half rounded away from zero
+  // ((2.1.0, fix/price-exact, B-10 A07) the amounts of the price tool worked out exactly: a number of a box as a fraction [n, d] of BigInt
+  // (its shortest decimal: 19.99, 1000000000001, 1.5e-7), the products with the percentages, and the rounding to the currency's unit on
+  // the fraction (down, up, nearest: half away from zero, as the engine's round). Until then the quotient was cut to 12 significant
+  // digits first (roundBy): 1000000000001 with no discount and no tax was 1000000000000, one yen lost
+  function exactDec(v) {
+    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
+    if (!m) return null;
+    let n = BigInt(m[2] + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
+    const e = Number(m[4] || 0);
+    if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);
+    return [m[1] ? -n : n, d];
+  }
+  // n / d in units u rounded: { r: the units (BigInt), v: the amount (a Number, r × u) }
+  function roundExact(f, mode, u) {
+    const U = exactDec(u);
+    let N = f[0] * U[1], D = f[1] * U[0];
+    if (D < 0n) { N = -N; D = -D; }
+    const neg = N < 0n, A = neg ? -N : N;
+    let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
+    if (neg) r = -r;
+    return { r, v: Number(r * U[0]) / Number(U[1]) };
+  }
+  const unitsValue = (r, u) => { const U = exactDec(u); return Number(r * U[0]) / Number(U[1]); };
   const roundFn = (mode) => (mode === 'down' ? 'floor' : mode === 'up' ? 'ceil' : 'round');
   const ROUNDING = () => [['down', tr('Down', '切り捨て')], ['near', tr('Nearest', '四捨五入')], ['up', tr('Up', '切り上げ')]];
   const unitWord = () => (MONEY().cur === 'JPY' ? tr('', '円') : '');
@@ -25514,19 +25536,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(off >= 0 && off <= 100) || !(off2 >= 0 && off2 <= 100)) return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: 'off' };
         const u = moneyStep(), uE = moneyStepText(), fn = roundFn(v.round), m = v.round;
         const rows = [];
+        // ((2.1.0, B-10 A07) exactly (exactDec, roundExact); the tax and what is saved as differences of whole units
+        const P = exactDec(price), T = exactDec(tax), O = exactDec(off), O2 = exactDec(off2);
+        if (!P || !T || !O || !O2) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
+        const mul = (a, b) => [a[0] * b[0], a[1] * b[1]], less = (p) => [100n * p[1] - p[0], 100n * p[1]], more = (p) => [100n * p[1] + p[0], 100n * p[1]];
         if (v.dir === 'add') {
-          const after = price * (1 - off / 100) * (1 - off2 / 100);
-          const disc = `${exprNum(price)}${off ? ` × (1 − ${exprNum(off)}%)` : ''}${off2 ? ` × (1 − ${exprNum(off2)}%)` : ''}`;
-          const total = roundBy(after * (1 + tax / 100), m, u);
-          const totalE = `${fn}(${disc} × (1 + ${exprNum(tax)}%)${moneyScale()}`;
-          rows.push({ name: tr('With tax', '税込'), small: off || off2 ? tr('after the discount', '割引のあと') : '', value: fmtDigits('price', total) + unitWord(), expr: totalE });
-          if (off || off2) rows.push({ name: tr('After the discount (before tax)', '割引後（税抜）'), value: fmtDigits('price', roundBy(after, m, u)) + unitWord(), expr: `${fn}(${disc}${moneyScale()}` });
-          rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', total - roundBy(after, m, u)) + unitWord(), expr: '' });
-          if (off || off2) rows.push({ name: tr('You save (with tax)', '安くなった額（税込）'), value: fmtDigits('price', roundBy(price * (1 + tax / 100), m, u) - total) + unitWord(), expr: '' });
+          const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u), total = roundExact(mul(afterF, more(T)), m, u);
+          const disc = `${exprIn(price)}${off ? ` × (1 − ${exprIn(off)}%)` : ''}${off2 ? ` × (1 − ${exprIn(off2)}%)` : ''}`;
+          const totalE = `${fn}(${disc} × (1 + ${exprIn(tax)}%)${moneyScale()}`;
+          rows.push({ name: tr('With tax', '税込'), small: off || off2 ? tr('after the discount', '割引のあと') : '', value: fmtDigits('price', total.v) + unitWord(), expr: totalE });
+          if (off || off2) rows.push({ name: tr('After the discount (before tax)', '割引後（税抜）'), value: fmtDigits('price', after.v) + unitWord(), expr: `${fn}(${disc}${moneyScale()}` });
+          rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', unitsValue(total.r - after.r, u)) + unitWord(), expr: '' });
+          if (off || off2) rows.push({ name: tr('You save (with tax)', '安くなった額（税込）'), value: fmtDigits('price', unitsValue(roundExact(mul(P, more(T)), m, u).r - total.r, u)) + unitWord(), expr: '' });
         } else {
-          const before = roundBy(price / (1 + tax / 100), m, u);
-          rows.push({ name: tr('Before tax', '税抜'), value: fmtDigits('price', before) + unitWord(), expr: `${fn}(${exprNum(price)} / (1 + ${exprNum(tax)}%)${moneyScale()}` });
-          rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', price - before) + unitWord(), expr: '' });
+          const before = roundExact([P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])], m, u), whole = roundExact(P, 'near', u);
+          rows.push({ name: tr('Before tax', '税抜'), value: fmtDigits('price', before.v) + unitWord(), expr: `${fn}(${exprIn(price)} / (1 + ${exprIn(tax)}%)${moneyScale()}` });
+          rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', price === whole.v ? unitsValue(whole.r - before.r, u) : price - before.v) + unitWord(), expr: '' });
         }
         void uE;
         return { rows };
