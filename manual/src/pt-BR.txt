@@ -28,6 +28,13 @@ O QCalc é uma calculadora em que você digita uma expressão como a escreveria 
 :tip: Toque em uma resposta do histórico: ela vai para o campo de entrada, na posição do cursor ([Tocar para inserir um resultado](#tap-insert)).
 :mistake: A letra x é uma variável, não “vezes”. Multiplique com a tecla × (ou *).
 
+## new-2-1 | Novidades da 2.1
+O QCalc 2.1 traz um segundo motor para a matemática simbólica, um jeito de digitar fórmulas como num livro didático e mais cuidado com os seus dados.
+- **Cálculo simbólico** (grátis, com o motor Giac ao lado do habitual): transformadas de Laplace (`laplace(sin(t), t, s)`), autovalores e autovetores, frações parciais e as formas exatas de integrais, somas e limites que o motor habitual só dá em decimais (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Cada resposta do Giac é conferida antes: a que não passa na verificação não é mostrada. De uma integral definida com um polo dentro do intervalo se diz que diverge.
+- **Entrada de livro didático** (MathLive, desligada no início): frações, potências e raízes digitadas acima do campo de entrada na forma do livro didático, com as teclas do QCalc. [[Try it]] no cartão de novidades a liga ([Entrada de livro didático](#textbook)).
+- **Estatística**: um exemplo é testado sem substituir sua tabela ([[Back to your table]], [[Use this example]]); um arquivo CSV ou valores colados são conferidos antes de serem lidos, e as linhas deixadas de fora são indicadas; o menor ou o maior valor de um resultado pode ser usado sozinho.
+- **Seus dados**: uma redefinição, ou um arquivo de dados lido, não muda nada quando não é possível salvar o necessário para desfazê-la, e um arquivo de dados que não pode ser lido de volta por inteiro não é lido.
+
 ## new-2-0 | Novidades da 2.0
 O QCalc 2.0 traz a matemática da computação, arquivos CAD e a medição AR. Cada ferramenta funciona como calculadora para o trabalho e também como forma de aprender: digite seus próprios valores, receba a resposta com as contas e um diagrama, e depois copie, guarde no histórico ou envie para as notas de cálculo.
 - **TI e computação** (grátis): 27 ferramentas em [[Tools]] → TI e computação, de conjuntos, lógica e autômatos a sub-redes, filas, projeto de testes, teoria dos números, aprendizado de máquina e sistemas embarcados, com [[IT math: the index]], que as agrupa por área com cartões e exercícios ([TI e computação](#it)).
@@ -351,6 +358,17 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :tip: Com a exibição natural, a=b na fileira de cima das teclas vira a tecla de fração (□/□); as outras teclas (x , → ans ⌨ ◀ ▶) ficam onde estão. Digite a=b com o teclado do celular (⌨), ou desligue a exibição natural para isso.
 :tip: O campo embaixo do desenho é escondido quando diz a mesma coisa (sem fração, potência nem raiz, tudo à vista), e a resposta vem logo embaixo do desenho. Um desenho mais largo que o seu lugar mostra “…” no lado em que é cortado.
 :mistake: Uma caixa □ deixada vazia não pode ser calculada. [[!=]] seleciona a caixa que ficou.
+
+## textbook | Entrada de livro didático (MathLive)
+:what: Frações, potências e raízes são digitadas acima do campo de entrada na forma de um livro didático, com as teclas do QCalc. O campo de entrada abaixo mostra a expressão que é calculada.
+:step: Ligue [[Textbook input (MathLive): fractions, powers and roots typed as in a textbook]] em [[Settings]] → [[Input]].
+:step: Digite com as teclas: segure ÷ para uma fração; xʸ cria a caixa do expoente e √ a caixa sob a raiz.
+:step: ◀ ▶ andam pela fórmula, de caixa em caixa.
+:step: [[!=]] calcula. Se uma caixa ainda estiver vazia, a mensagem avisa.
+:example: `2/3 + 1/6` digitado como duas frações → [[!=]] → `= 5/6`
+:tip: A entrada de livro didático é usada no lugar da exibição natural ([Exibição natural](#natural)). Desligue-a no mesmo lugar para voltar a digitar em uma linha.
+:tip: Algumas expressões não podem ser desenhadas na forma de livro didático, como uma conversão de unidades com “to” (`100 °F to °C`), `mod` e `|x|`: a mensagem avisa. Digite-as com a entrada de livro didático desligada.
+:tip: Um leitor de tela lê a fórmula da entrada de livro didático só em inglês (a leitura própria do MathLive); o campo de entrada abaixo é lido como antes.
 
 ## programmer | Teclas para programadores (bits)
 :what: Uma página de teclas para bits: AND, OR, XOR, NOT, os deslocamentos e os dígitos A–F, com a resposta nas bases 16, 10, 8 e 2 e seus bits.

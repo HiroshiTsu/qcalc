@@ -28,6 +28,13 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :tip: Tippen Sie auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multiplizieren Sie mit der Taste × (oder *).
 
+## new-2-1 | Neu in 2.1
+QCalc 2.1 bringt eine zweite Rechen-Engine für symbolische Mathematik, eine Eingabe von Formeln wie im Lehrbuch und mehr Sorgfalt mit Ihren Daten.
+- **Symbolisches Rechnen** (kostenlos, mit der Engine Giac neben der gewohnten): Laplace-Transformationen (`laplace(sin(t), t, s)`), Eigenwerte und Eigenvektoren, Partialbrüche und die exakten Formen von Integralen, Summen und Grenzwerten, die die gewohnte Engine nur als Dezimalzahl liefert (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Jedes Ergebnis von Giac wird zuerst geprüft: Eines, das die Probe nicht besteht, wird nicht angezeigt. Bei einem bestimmten Integral mit einem Pol im Intervall wird gesagt, dass es divergiert.
+- **Lehrbuch-Eingabe** (MathLive, anfangs aus): Brüche, Potenzen und Wurzeln über dem Eingabefeld in Lehrbuchform eingeben, mit den Tasten von QCalc. [[Try it]] auf der Karte der Neuheiten schaltet sie ein ([Lehrbuch-Eingabe](#textbook)).
+- **Statistik**: Ein Beispiel wird ausprobiert, ohne Ihre Tabelle zu ersetzen ([[Back to your table]], [[Use this example]]); eine CSV-Datei oder eingefügte Werte werden vor dem Einlesen geprüft, und weggelassene Zeilen werden genannt; der kleinste oder der größte Wert eines Ergebnisses lässt sich einzeln verwenden.
+- **Ihre Daten**: Ein Zurücksetzen oder eine eingelesene Datendatei ändert nichts, wenn das zum Rückgängigmachen Nötige nicht gespeichert werden kann, und eine Datendatei, die sich nicht vollständig zurücklesen lässt, wird nicht eingelesen.
+
 ## new-2-0 | Neu in 2.0
 QCalc 2.0 bringt die Mathematik der Informatik, CAD-Dateien und die AR-Messung. Jedes Werkzeug ist ein Rechner für die Arbeit und zugleich eine Hilfe zum Lernen: Geben Sie eigene Werte ein, erhalten Sie das Ergebnis mit dem Rechenweg und einem Bild, und kopieren Sie es, behalten Sie es im Verlauf oder schicken Sie es in die Rechennotizen.
 - **IT und Informatik** (kostenlos): 27 Werkzeuge unter [[Tools]] → [[IT and computing]], von Mengen, Logik und Automaten bis zu Subnetzen, Warteschlangen, Testentwurf, Zahlentheorie, maschinellem Lernen und eingebetteten Systemen, dazu [[IT math: the index]], das sie nach Gebieten mit Karten und Übungsaufgaben ordnet ([IT und Informatik](#it)).
@@ -351,6 +358,17 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Mit der natürlichen Anzeige wird a=b in der oberen Tastenreihe zur Bruchtaste (□/□); die anderen Tasten (x , → ans ⌨ ◀ ▶) bleiben an ihrem Platz. a=b tippen Sie mit der Tastatur des Telefons (⌨), oder Sie schalten die natürliche Anzeige dafür aus.
 :tip: Das Eingabefeld unter der Darstellung wird ausgeblendet, wenn es dasselbe sagt (kein Bruch, keine Potenz, keine Wurzel, alles im Blick), und die Antwort steht direkt unter der Darstellung. Eine Darstellung, die breiter als ihr Platz ist, zeigt „…“ auf der Seite, wo sie abgeschnitten ist.
 :mistake: Ein leeres Kästchen □ lässt sich nicht berechnen. [[!=]] wählt das übrige Kästchen aus.
+
+## textbook | Lehrbuch-Eingabe (MathLive)
+:what: Brüche, Potenzen und Wurzeln werden über dem Eingabefeld in der Form eingegeben, die ein Lehrbuch zeigt, mit den Tasten von QCalc. Das Eingabefeld darunter zeigt den Ausdruck, der berechnet wird.
+:step: Schalten Sie [[Textbook input (MathLive): fractions, powers and roots typed as in a textbook]] unter [[Settings]] → [[Input]] ein.
+:step: Mit den Tasten eingeben: ÷ gedrückt halten für einen Bruch; xʸ macht das Kästchen des Exponenten und √ das Kästchen unter der Wurzel.
+:step: ◀ ▶ bewegen sich in der Formel von Kästchen zu Kästchen.
+:step: [[!=]] rechnet. Ist ein Kästchen noch leer, sagt es die Meldung.
+:example: `2/3 + 1/6` als zwei Brüche eingegeben → [[!=]] → `= 5/6`
+:tip: Die Lehrbuch-Eingabe wird statt der natürlichen Anzeige verwendet ([Natürliche Anzeige](#natural)). Schalten Sie sie an derselben Stelle aus, um wieder einzeilig zu tippen.
+:tip: Manche Ausdrücke lassen sich nicht in Lehrbuchform zeichnen, etwa eine Umrechnung von Einheiten mit „to“ (`100 °F to °C`), `mod` und `|x|`: Die Meldung sagt es. Geben Sie sie bei ausgeschalteter Lehrbuch-Eingabe ein.
+:tip: Ein Screenreader liest die Formel der Lehrbuch-Eingabe nur auf Englisch (die eigene Vorlesung von MathLive); das Eingabefeld darunter wird wie bisher gelesen.
 
 ## programmer | Tasten für Programmierer (Bits)
 :what: Eine Tastenseite für Bits: AND, OR, XOR, NOT, die Verschiebungen und die Ziffern A–F, mit dem Ergebnis zur Basis 16, 10, 8 und 2 und seinen Bits.

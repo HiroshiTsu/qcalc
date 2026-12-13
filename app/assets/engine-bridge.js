@@ -97,5 +97,8 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   }
   const giacPresent = () => { const n = giacNative(); try { return !!n && (typeof n.giacPresent !== 'function' || n.giacPresent() !== false); } catch (e) { return false; } };
   function giacCancel() { const n = giacNative(); try { if (n && n.giacCancel) n.giacCancel(); } catch (e) { /* gone */ } }
-  return { send, updateRates, autoRatesAllowed, receive, receiveText, receiveEvent, setEventHandler: (f) => { onEvent = f; }, giac, receiveGiac, giacPresent, giacCancel };
+  // ((2.1.0, B-10 M02) whether a request to Giac waits for its answer: the stop of = stops Giac only then (giacCancel ends its process,
+  // which is started again at the next request)
+  const giacBusy = () => gpending.size > 0;
+  return { send, updateRates, autoRatesAllowed, receive, receiveText, receiveEvent, setEventHandler: (f) => { onEvent = f; }, giac, receiveGiac, giacPresent, giacCancel, giacBusy };
 };

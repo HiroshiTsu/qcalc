@@ -102,6 +102,8 @@
     "Could not calculate: this needs Giac, which is not in this version of the app": "Tidak dapat dihitung: perlu Giac, yang tidak ada di versi aplikasi ini",
     "Could not calculate: the two calculation engines gave different answers": "Tidak dapat dihitung: kedua mesin hitung memberi jawaban yang berbeda",
     "Could not calculate: the answer found did not pass its check": "Tidak dapat dihitung: jawaban yang ditemukan tidak lolos pemeriksaan", // (2.1.0 feature/cas-verify, B-7)
+    // 2.1.0 fix/limit-sides
+    "The limit does not exist (from the left {0}, from the right {1})": "Limitnya tidak ada (dari kiri {0}, dari kanan {1})",
     "Calculated with Giac": "Dihitung dengan Giac",
     "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "Perhitungan simbolik (integral, limit, dan jumlah yang tidak dapat dihitung mesin, nilai eigen, transformasi Laplace…) dilakukan oleh Giac (GNU GPL v3 atau lebih baru), program tersendiri di samping mesin; sumbernya ada di “Lisensi sumber terbuka”.",
     "Symbolic calculations": "Perhitungan simbolik",
@@ -219,6 +221,12 @@
     "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "Tombol pemrogram (gratis): AND, OR, XOR, NOT, dan pergeseran dalam basis 16, 10, 8, dan 2; serta RPN (QCalc Pro)",
     "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "Italiano, Português (Brasil), dan Bahasa Indonesia, dengan koma desimal; panduan dalam sepuluh bahasa",
     "What is new in 2.0 (user manual) ›": "Yang baru di 2.0 (panduan) ›",
+    // 2.1.0 D-030 (the card of 2.1)
+    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik dengan tombol QCalc seperti di buku pelajaran. Mati di awal: Coba menyalakannya (matikan di Setelan › Input)",
+    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "Perhitungan simbolik (gratis, dengan Giac): transformasi Laplace, nilai eigen dan vektor eigen, pecahan parsial, serta bentuk eksak integral, jumlah, dan limit; jawaban yang tidak lolos pemeriksaannya tidak ditampilkan",
+    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "Statistik: contoh dicoba tanpa mengganti tabel Anda, berkas CSV atau nilai yang ditempel diperiksa sebelum dibaca, dan nilai terkecil atau terbesar bisa dipakai sendiri",
+    "The textbook input is on (Settings › Input to turn it off)": "Input buku pelajaran aktif (matikan di Setelan › Input)",
+    "What is new in 2.1 (user manual) ›": "Yang baru di 2.1 (panduan) ›",
     "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "Buka berkas DXF, SVG, STL, OBJ, PLY, STEP, dan IGES: lapisan, 3D, potongan, pengukuran",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Privasi</b><br>QCalc sendiri tidak mengumpulkan data pribadi dan tidak mengirim apa pun ke mana pun. Hanya saat Anda memakai pengukuran AR, Google Play Services for AR menangani data sesuai Kebijakan Privasi Google (di bawah). QCalc hanya memakai internet untuk mengunduh kurs (dari tiga sumber seperti Bank Sentral Eropa), dan saat itu pun tidak mengirim informasi tentang Anda. Riwayat dan setelan disimpan di perangkat Anda dan tidak pernah dikirim ke pengembang.",
@@ -2164,6 +2172,7 @@
     "Line {0}: insert, move, delete, or use it as #{0}": "Baris {0}: sisipkan, pindahkan, hapus, atau pakai sebagai #{0}",
     "#?: the line it referred to was deleted": "#?: baris yang dirujuk sudah dihapus",
     "#{0} is not a line above this one": "#{0} bukan baris di atas baris ini",
+    "Fix the error on line {0} above": "Perbaiki dulu kesalahan di baris {0} di atas", // (2.1.0, fix/notes-d035, B-10 R3-12: a line relying on a line in error)
     "Line {0} has no result": "Baris {0} tidak punya hasil",
     "Change the formula": "Ubah rumus",
     "Work it out by a formula": "Hitung dengan rumus",
@@ -2262,6 +2271,8 @@
     "The average here is what was paid a share (with the fees typed); a broker's average for tax may be worked out another way.": "Rata-rata di sini adalah harga yang dibayar per lembar (dengan biaya yang diketik); rata-rata pialang untuk pajak bisa dihitung dengan cara lain.",
     "Enter the buys: a price and the shares on each line": "Masukkan pembelian: harga dan lembar di setiap baris",
     "Line {0}: write a price and the shares, such as 1000 100": "Baris {0}: tulis harga dan lembar, seperti 1000 100",
+    "Line {0} was written in the number format used before ({1}): check it and write it again": "Baris {0} ditulis dengan format angka sebelumnya ({1}): periksa dan tulis ulang",
+    "{0}: written in the number format used before ({1}); check it and write it again": "{0}: ditulis dengan format angka sebelumnya ({1}); periksa dan tulis ulang",
     "The fees must be a number": "Biaya harus angka",
     "{0} buys": "{0} pembelian",
     "Shares in all": "Total lembar",
@@ -2282,6 +2293,9 @@
     "With these shares no price above 0 reaches the target: buy more shares": "Dengan jumlah lembar ini tidak ada harga di atas 0 yang mencapai target: beli lebih banyak lembar",
     "Buy at or below": "Beli di harga ini atau lebih rendah",
     "Buy at or above": "Beli di harga ini atau lebih tinggi",
+    // (2.1.0, fix/avg-target, R5-02) the price rounded towards the target
+    "rounded down from {0} to reach the target": "dibulatkan ke bawah dari {0} agar target tercapai",
+    "rounded up from {0} to reach the target": "dibulatkan ke atas dari {0} agar target tercapai",
     "1,000,000 cash, bought 3,000 shares at 1000": "Tunai 1.000.000, membeli 3.000 lembar di 1000",
     "Sold short 1000 at 2500": "Jual kosong 1000 di 2500",
     "Cash as margin": "Tunai sebagai margin",
@@ -2314,6 +2328,8 @@
     "Maintenance ratio": "Rasio pemeliharaan",
     "below the line: a margin call": "di bawah batas: margin call",
     "the line: {0} %": "batas: {0}%",
+    // (2.1.0, fix/margin-line, R5-01) exactly on the line
+    "on the line ({0} %): any loss means a margin call": "tepat di batas ({0}%): setiap kerugian berarti margin call",
     "Profit or loss of the position": "Untung atau rugi posisi",
     "the gain is not counted": "keuntungan tidak dihitung",
     "Margin-call price": "Harga margin call",
@@ -2415,7 +2431,7 @@
     "A share": "Satu lembar",
     "the price must fall this much more to break even": "harga harus turun sebanyak ini lagi untuk impas",
     "the price must rise this much more to break even": "harga harus naik sebanyak ini lagi untuk impas",
-    "10 shares at 150 USD": "10 lembar di 150 USD",
+    "10 shares at 150 {0}": "10 lembar di 150 {0}",
     "Bought at 120 (rate 140), now 150 (rate 155)": "Dibeli di 120 (kurs 140), sekarang 150 (kurs 155)",
     "Currency of the stock": "Mata uang saham",
     "Price now (in it)": "Harga sekarang (dalam mata uang itu)",
@@ -2556,6 +2572,10 @@
     "Trying the example “{0}”: your table is kept": "Sedang mencoba contoh “{0}”: tabel Anda tetap tersimpan",
     "Back to your table": "Kembali ke tabel Anda",
     "Use this example": "Pakai contoh ini",
+    "Showing the example “{0}”: your values are kept": "Menampilkan contoh “{0}”: nilai Anda tetap tersimpan",
+    "Back to your values": "Kembali ke nilai Anda",
+    "From “More”: ": "Dari “Lainnya”: ",
+    "e.g. 19.99": "mis. 19.99",
     "The example is now your table": "Contoh ini sekarang menjadi tabel Anda",
     "Table cleared": "Tabel dikosongkan",
     "↶ Previous table": "↶ Tabel sebelumnya",
@@ -3151,6 +3171,7 @@
     "Normal": "Normal",
     "Normal (41×41)": "Normal (41×41)",
     "Number": "Angka",
+    "Tool": "Alat", // (2.1.0, fix/tool-lines-csv, B-10 A06: the column of the history file with the tool of a line)
     "Number base of results": "Basis bilangan hasil",
     "Number bases and integers": "Basis bilangan dan bilangan bulat",
     "Number of sides": "Banyak sisi",
@@ -3990,6 +4011,9 @@
     "Interest in all": "Total bunga",
     "Paid in all": "Total dibayar",
     "Payments, month by month": "Cicilan, bulan demi bulan",
+    // (2.1.0, fix/money-tables, J5-06) the payments shown added up
+    "The payments shown add up to {0}, the total worked out": "Cicilan yang ditampilkan berjumlah {0}, sama dengan total yang dihitung",
+    "The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded": "Cicilan yang ditampilkan berjumlah {0}; hasil hitungan {1}: selisih {2} karena tiap bulan ditampilkan dibulatkan",
     "Month": "Bulan",
     "Payment": "Cicilan",
     "Principal": "Pokok",
@@ -4010,6 +4034,9 @@
     "At the end": "Di akhir",
     "Put in": "Disetor",
     "Year by year": "Tahun demi tahun",
+    // (2.1.0, feature/table-months, J5-04) the last row of a table year by year
+    "{0} months": "{0} bulan",
+    "{0} y {1} m ({2} months)": "{0} th {1} bln ({2} bulan)",
     "Year": "Tahun",
     "Amount": "Jumlah",
     "Sun": "Min",
@@ -4032,6 +4059,8 @@
     "Enter a date": "Masukkan tanggal",
     "That date is not in that era": "Tanggal itu tidak ada dalam era tersebut",
     "Write the date as 2026-11-19": "Tulis tanggal seperti 2026-11-19",
+    // (2.1.0, A09) a date out of the range
+    "That date would be outside the years 100 to 9999": "Tanggal itu akan berada di luar tahun 100 sampai 9999",
     "The days must be a whole number, such as 100 or −30": "Hari harus bilangan bulat, seperti 100 atau −30",
     "{0} days after": "{0} hari setelah",
     "{0} days before": "{0} hari sebelum",

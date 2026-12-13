@@ -60,6 +60,9 @@
         .catch(() => { let id = null; try { id = JSON.parse(line).id; } catch (e) { } const B = window.QalcBridge; if (B && B.receiveGiac) B.receiveGiac(JSON.stringify({ id, ok: false, code: 'engine', error: 'test server' })); });
     },
     giacCancel() { fetch('__dev/giac-cancel?sid=' + sid, { method: 'POST', body: '' }).catch(() => { }); },
+    // ((2.1.0, fix/giac-stop, B-10 M02) "tap here to stop" on the test server: the app's QalcNative.cancel kills the engine's process (it
+    // is started again); the engine of the test server is not stopped here, Giac is (giacCancel). The page's stop works as on a phone)
+    cancel() { },
     giacPresent() {
       if (giacThere === null) { try { const x = new XMLHttpRequest(); x.open('GET', '__dev/giac', false); x.send(); giacThere = x.responseText === 'true'; } catch (e) { giacThere = false; } }
       return giacThere;

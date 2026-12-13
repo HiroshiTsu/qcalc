@@ -28,6 +28,13 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 :tip: Ketuk jawaban di riwayat: jawaban itu masuk ke kolom input di posisi kursor ([Ketuk untuk menyisipkan hasil](#tap-insert)).
 :mistake: Huruf x adalah variabel, bukan “kali”. Kalikan dengan tombol × (atau *).
 
+## new-2-1 | Yang baru di 2.1
+QCalc 2.1 menambahkan mesin kedua untuk matematika simbolik, cara mengetik rumus seperti di buku pelajaran, dan penanganan data Anda yang lebih hati-hati.
+- **Perhitungan simbolik** (gratis, dengan mesin Giac di samping mesin biasa): transformasi Laplace (`laplace(sin(t), t, s)`), nilai eigen dan vektor eigen, pecahan parsial, serta bentuk eksak integral, jumlah, dan limit yang oleh mesin biasa hanya diberikan sebagai desimal (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Setiap jawaban Giac diperiksa lebih dulu: jawaban yang tidak lolos pemeriksaannya tidak ditampilkan. Integral tentu dengan kutub di dalam selangnya dinyatakan divergen.
+- **Input buku pelajaran** (MathLive, mati di awal): pecahan, pangkat, dan akar diketik di atas kolom input dalam bentuk buku pelajaran, dengan tombol QCalc. [[Try it]] pada kartu yang baru menyalakannya ([Input buku pelajaran](#textbook)).
+- **Statistik**: contoh dicoba tanpa mengganti tabel Anda ([[Back to your table]], [[Use this example]]); berkas CSV atau nilai yang ditempel diperiksa sebelum dibaca, dan baris yang tidak dipakai disebutkan; nilai terkecil atau terbesar dari sebuah hasil bisa dipakai sendiri.
+- **Data Anda**: pengaturan ulang, atau berkas data yang dibaca, tidak mengubah apa pun bila yang diperlukan untuk membatalkannya tidak bisa disimpan, dan berkas data yang tidak bisa dibaca ulang seluruhnya tidak dibaca.
+
 ## new-2-0 | Yang baru di 2.0
 QCalc 2.0 menambahkan matematika komputasi, file CAD, dan pengukuran AR. Setiap alat bisa dipakai sebagai kalkulator untuk bekerja sekaligus untuk belajar: ketik nilai Anda sendiri, dapatkan jawaban beserta langkah dan diagramnya, lalu salin, simpan di riwayat, atau kirim ke catatan perhitungan.
 - **TI dan komputasi** (gratis): 27 alat di [[Tools]] → TI dan komputasi, dari himpunan, logika, dan automata sampai subnet, antrean, desain pengujian, teori bilangan, pembelajaran mesin, dan sistem tertanam, dengan [[IT math: the index]] yang mengelompokkannya per bidang beserta kartu dan latihan soal ([TI dan komputasi](#it)).
@@ -351,6 +358,17 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Dengan tampilan alami, a=b di baris tombol atas menjadi tombol pecahan (□/□); tombol lain (x , → ans ⌨ ◀ ▶) tetap di tempatnya. Ketik a=b dengan keyboard ponsel (⌨), atau matikan tampilan alami untuk itu.
 :tip: Kolom input di bawah gambar disembunyikan bila isinya sama (tanpa pecahan, pangkat, atau akar, dan semuanya terlihat), dan jawaban muncul tepat di bawah gambar. Gambar yang lebih lebar dari tempatnya menampilkan “…” di sisi yang terpotong.
 :mistake: Kotak □ yang dibiarkan kosong tidak bisa dihitung. [[!=]] memilih kotak yang tersisa.
+
+## textbook | Input buku pelajaran (MathLive)
+:what: Pecahan, pangkat, dan akar diketik di atas kolom input dalam bentuk seperti di buku pelajaran, dengan tombol QCalc. Kolom input di bawahnya menunjukkan ekspresi yang dihitung.
+:step: Nyalakan [[Textbook input (MathLive): fractions, powers and roots typed as in a textbook]] di [[Settings]] → [[Input]].
+:step: Ketik dengan tombol: tahan ÷ untuk pecahan; xʸ membuat kotak pangkat dan √ kotak di bawah akar.
+:step: ◀ ▶ berpindah di dalam rumus, dari kotak ke kotak.
+:step: [[!=]] menghitung. Bila sebuah kotak masih kosong, pesannya memberitahukan.
+:example: `2/3 + 1/6` diketik sebagai dua pecahan → [[!=]] → `= 5/6`
+:tip: Input buku pelajaran dipakai sebagai pengganti tampilan alami ([Tampilan alami](#natural)). Matikan di tempat yang sama untuk mengetik dalam satu baris lagi.
+:tip: Beberapa ekspresi tidak bisa digambar dalam bentuk buku pelajaran, seperti konversi satuan dengan “to” (`100 °F to °C`), `mod`, dan `|x|`: pesannya memberitahukan. Ketik ekspresi itu dengan input buku pelajaran dimatikan.
+:tip: Pembaca layar membaca rumus input buku pelajaran hanya dalam bahasa Inggris (pembacaan MathLive sendiri); kolom input di bawahnya dibaca seperti sebelumnya.
 
 ## programmer | Tombol pemrogram (bit)
 :what: Halaman tombol untuk bit: AND, OR, XOR, NOT, pergeseran, dan digit A–F, dengan jawaban dalam basis 16, 10, 8, dan 2 beserta bitnya.

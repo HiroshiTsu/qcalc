@@ -102,6 +102,8 @@
     "Could not calculate: this needs Giac, which is not in this version of the app": "Impossibile calcolare: serve Giac, che non è presente in questa versione dell’app",
     "Could not calculate: the two calculation engines gave different answers": "Impossibile calcolare: i due motori di calcolo hanno dato risultati diversi",
     "Could not calculate: the answer found did not pass its check": "Impossibile calcolare: il risultato trovato non ha superato la verifica", // (2.1.0 feature/cas-verify, B-7)
+    // 2.1.0 fix/limit-sides
+    "The limit does not exist (from the left {0}, from the right {1})": "Il limite non esiste (da sinistra {0}, da destra {1})",
     "Calculated with Giac": "Calcolato con Giac",
     "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "Il calcolo simbolico (integrali, limiti e somme che il motore non risolve, autovalori, trasformate di Laplace…) è fatto da Giac (GNU GPL v3 o successiva), un programma a sé accanto al motore; il sorgente è indicato in «Licenze open source».",
     "Symbolic calculations": "Calcolo simbolico",
@@ -221,6 +223,12 @@
     "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "Tasti per programmatori (gratis): AND, OR, XOR, NOT e spostamenti in base 16, 10, 8 e 2; e la RPN (QCalc Pro)",
     "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "Italiano, Português (Brasil) e Bahasa Indonesia, con la virgola decimale; il manuale in dieci lingue",
     "What is new in 2.0 (user manual) ›": "Novità della 2.0 (manuale) ›",
+    // 2.1.0 D-030 (the card of 2.1)
+    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "Inserimento da libro di testo (MathLive): frazioni, potenze e radici con i tasti di QCalc, come in un libro di testo. Spento all’inizio: «Prova» lo accende (si spegne in Impostazioni › Inserimento)",
+    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "Calcolo simbolico (gratis, con Giac): trasformate di Laplace, autovalori e autovettori, fratti semplici e forme esatte di integrali, somme e limiti; una risposta che non supera la verifica non viene mostrata",
+    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "Statistica: un esempio si prova senza sostituire la tua tabella, un file CSV o i valori incollati vengono controllati prima di essere letti, e il valore minimo o massimo si può usare da solo",
+    "The textbook input is on (Settings › Input to turn it off)": "L’inserimento da libro di testo è attivo (si spegne in Impostazioni › Inserimento)",
+    "What is new in 2.1 (user manual) ›": "Novità della 2.1 (manuale) ›",
     "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "Aprire file DXF, SVG, STL, OBJ, PLY, STEP e IGES: livelli, 3D, sezioni, misure",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Privacy</b><br>QCalc stesso non raccoglie dati personali e non invia nulla da nessuna parte. Solo quando usi la misura AR, Google Play Services for AR tratta dei dati secondo le Norme sulla privacy di Google (sotto). QCalc usa internet solo per scaricare i tassi di cambio (da tre fonti come la Banca centrale europea), e anche allora non invia informazioni su di te. La cronologia e le impostazioni restano sul tuo dispositivo e non vengono mai inviate allo sviluppatore.",
@@ -2169,6 +2177,7 @@
     "Line {0}: insert, move, delete, or use it as #{0}": "Riga {0}: inserisci, sposta, elimina, o usala come #{0}",
     "#?: the line it referred to was deleted": "#?: la riga a cui si riferiva è stata eliminata",
     "#{0} is not a line above this one": "#{0} non è una riga sopra questa",
+    "Fix the error on line {0} above": "Correggi l’errore della riga {0} qui sopra", // (2.1.0, fix/notes-d035, B-10 R3-12: a line relying on a line in error)
     "Line {0} has no result": "La riga {0} non ha risultato",
     "Change the formula": "Cambia la formula",
     "Work it out by a formula": "Calcolala con una formula",
@@ -2267,6 +2276,8 @@
     "The average here is what was paid a share (with the fees typed); a broker's average for tax may be worked out another way.": "La media qui è quanto pagato per azione (con le commissioni scritte); la media di un broker ai fini fiscali può essere calcolata in un altro modo.",
     "Enter the buys: a price and the shares on each line": "Inserisci gli acquisti: un prezzo e le azioni in ogni riga",
     "Line {0}: write a price and the shares, such as 1000 100": "Riga {0}: scrivi un prezzo e le azioni, come 1000 100",
+    "Line {0} was written in the number format used before ({1}): check it and write it again": "La riga {0} è scritta nel formato dei numeri usato prima ({1}): controllala e riscrivila",
+    "{0}: written in the number format used before ({1}); check it and write it again": "{0}: scritto nel formato dei numeri usato prima ({1}); controllalo e riscrivilo",
     "The fees must be a number": "Le commissioni devono essere un numero",
     "{0} buys": "{0} acquisti",
     "Shares in all": "Azioni in tutto",
@@ -2287,6 +2298,9 @@
     "With these shares no price above 0 reaches the target: buy more shares": "Con queste azioni nessun prezzo maggiore di 0 raggiunge l’obiettivo: compra più azioni",
     "Buy at or below": "Compra a questo prezzo o meno",
     "Buy at or above": "Compra a questo prezzo o più",
+    // (2.1.0, fix/avg-target, R5-02) the price rounded towards the target
+    "rounded down from {0} to reach the target": "arrotondato per difetto da {0} per raggiungere l’obiettivo",
+    "rounded up from {0} to reach the target": "arrotondato per eccesso da {0} per raggiungere l’obiettivo",
     "1,000,000 cash, bought 3,000 shares at 1000": "1.000.000 in contanti, comprate 3.000 azioni a 1000",
     "Sold short 1000 at 2500": "Vendute allo scoperto 1000 a 2500",
     "Cash as margin": "Contanti come margine",
@@ -2319,6 +2333,8 @@
     "Maintenance ratio": "Rapporto di mantenimento",
     "below the line: a margin call": "sotto la soglia: margin call",
     "the line: {0} %": "la soglia: {0}%",
+    // (2.1.0, fix/margin-line, R5-01) exactly on the line
+    "on the line ({0} %): any loss means a margin call": "sulla soglia ({0}%): ogni perdita fa scattare il margin call",
     "Profit or loss of the position": "Utile o perdita della posizione",
     "the gain is not counted": "la plusvalenza non viene contata",
     "Margin-call price": "Prezzo di margin call",
@@ -2420,7 +2436,7 @@
     "A share": "Un’azione",
     "the price must fall this much more to break even": "il prezzo deve scendere ancora di tanto per andare in pari",
     "the price must rise this much more to break even": "il prezzo deve salire ancora di tanto per andare in pari",
-    "10 shares at 150 USD": "10 azioni a 150 USD",
+    "10 shares at 150 {0}": "10 azioni a 150 {0}",
     "Bought at 120 (rate 140), now 150 (rate 155)": "Comprate a 120 (cambio 140), ora 150 (cambio 155)",
     "Currency of the stock": "Valuta dell’azione",
     "Price now (in it)": "Prezzo attuale (in quella valuta)",
@@ -2561,6 +2577,10 @@
     "Trying the example “{0}”: your table is kept": "Stai provando l’esempio «{0}»: la tua tabella resta com’è",
     "Back to your table": "Torna alla tua tabella",
     "Use this example": "Usa questo esempio",
+    "Showing the example “{0}”: your values are kept": "Viene mostrato l’esempio «{0}»: i tuoi valori restano com’erano",
+    "Back to your values": "Torna ai tuoi valori",
+    "From “More”: ": "Da «Altro»: ",
+    "e.g. 19.99": "es. 19.99",
     "The example is now your table": "L’esempio ora è la tua tabella",
     "Table cleared": "Tabella svuotata",
     "↶ Previous table": "↶ Tabella precedente",
@@ -3156,6 +3176,7 @@
     "Normal": "Normale",
     "Normal (41×41)": "Normale (41×41)",
     "Number": "Numero",
+    "Tool": "Strumento", // (2.1.0, fix/tool-lines-csv, B-10 A06: the column of the history file with the tool of a line)
     "Number base of results": "Base numerica dei risultati",
     "Number bases and integers": "Basi numeriche e interi",
     "Number of sides": "Numero di lati",
@@ -3995,6 +4016,9 @@
     "Interest in all": "Interessi in tutto",
     "Paid in all": "Pagato in tutto",
     "Payments, month by month": "Rate, mese per mese",
+    // (2.1.0, fix/money-tables, J5-06) the payments shown added up
+    "The payments shown add up to {0}, the total worked out": "Le rate mostrate sommano {0}, il totale calcolato",
+    "The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded": "Le rate mostrate sommano {0}; calcolato, {1}: {2} di differenza, perché ogni mese è mostrato arrotondato",
     "Month": "Mese",
     "Payment": "Rata",
     "Principal": "Capitale",
@@ -4015,6 +4039,9 @@
     "At the end": "Alla fine",
     "Put in": "Versato",
     "Year by year": "Anno per anno",
+    // (2.1.0, feature/table-months, J5-04) the last row of a table year by year
+    "{0} months": "{0} mesi",
+    "{0} y {1} m ({2} months)": "{0} a {1} m ({2} mesi)",
     "Year": "Anno",
     "Amount": "Importo",
     "Sun": "Dom",
@@ -4037,6 +4064,8 @@
     "Enter a date": "Inserisci una data",
     "That date is not in that era": "Quella data non è in quell’era",
     "Write the date as 2026-11-19": "Scrivi la data come 2026-11-19",
+    // (2.1.0, A09) a date out of the range
+    "That date would be outside the years 100 to 9999": "Quella data sarebbe fuori dagli anni da 100 a 9999",
     "The days must be a whole number, such as 100 or −30": "I giorni devono essere un numero intero, come 100 o −30",
     "{0} days after": "{0} giorni dopo",
     "{0} days before": "{0} giorni prima",

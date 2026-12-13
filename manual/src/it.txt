@@ -28,6 +28,13 @@ QCalc è una calcolatrice in cui scrivi un'espressione come la scriveresti su ca
 :tip: Tocca una risposta nella cronologia: va nel campo di inserimento, al punto del cursore ([Toccare per inserire un risultato](#tap-insert)).
 :mistake: La lettera x è una variabile, non “per”. Moltiplica con il tasto × (o *).
 
+## new-2-1 | Novità della 2.1
+QCalc 2.1 aggiunge un secondo motore per la matematica simbolica, un modo di scrivere le formule come in un libro di testo e più cura per i tuoi dati.
+- **Calcolo simbolico** (gratis, con il motore Giac accanto a quello solito): trasformate di Laplace (`laplace(sin(t), t, s)`), autovalori e autovettori, fratti semplici e le forme esatte di integrali, somme e limiti che il motore solito dà solo in decimali (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Ogni risposta di Giac viene prima verificata: quella che non supera la verifica non viene mostrata. Di un integrale definito con un polo nell’intervallo si dice che diverge.
+- **Inserimento da libro di testo** (MathLive, spento all’inizio): frazioni, potenze e radici scritte sopra il campo di inserimento nella loro forma da libro di testo, con i tasti di QCalc. [[Try it]] sulla scheda delle novità lo accende ([Inserimento da libro di testo](#textbook)).
+- **Statistica**: un esempio si prova senza sostituire la tua tabella ([[Back to your table]], [[Use this example]]); un file CSV o i valori incollati vengono controllati prima di essere letti, e le righe lasciate fuori vengono indicate; il valore minimo o massimo di un risultato si può usare da solo.
+- **I tuoi dati**: un ripristino, o un file di dati letto, non cambia nulla quando non si può salvare ciò che serve per annullarlo, e un file di dati che non si può rileggere per intero non viene letto.
+
 ## new-2-0 | Novità della 2.0
 QCalc 2.0 aggiunge la matematica dell'informatica, i file CAD e la misura AR. Ogni strumento serve sia come calcolatrice per il lavoro sia per imparare: scrivi i tuoi valori, ottieni la risposta con i passaggi e un diagramma, poi copiala, tienila nella cronologia o mandala alle note di calcolo.
 - **Informatica** (gratuita): 27 strumenti in [[Tools]] → Informatica, da insiemi, logica e automi fino a sottoreti, code, progettazione dei test, teoria dei numeri, apprendimento automatico e sistemi embedded, con [[IT math: the index]] che li raggruppa per campo con schede ed esercizi ([Informatica](#it)).
@@ -351,6 +358,17 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :tip: Con la visualizzazione naturale, a=b nella riga in alto dei tasti diventa il tasto della frazione (□/□); gli altri tasti (x , → ans ⌨ ◀ ▶) restano dove sono. Scrivi a=b con la tastiera del telefono (⌨), o per questo disattiva la visualizzazione naturale.
 :tip: Il campo sotto il disegno viene nascosto quando dice la stessa cosa (nessuna frazione, potenza o radice, tutto in vista), e la risposta viene subito sotto il disegno. Un disegno più largo del suo posto mostra “…” sul lato dove è tagliato.
 :mistake: Una casella □ lasciata vuota non si può calcolare. [[!=]] seleziona la casella rimasta.
+
+## textbook | Inserimento da libro di testo (MathLive)
+:what: Frazioni, potenze e radici si scrivono sopra il campo di inserimento nella forma di un libro di testo, con i tasti di QCalc. Il campo di inserimento sotto mostra l’espressione che viene calcolata.
+:step: Accendi [[Textbook input (MathLive): fractions, powers and roots typed as in a textbook]] in [[Settings]] → [[Input]].
+:step: Scrivi con i tasti: tieni premuto ÷ per una frazione; xʸ crea la casella dell’esponente e √ la casella sotto la radice.
+:step: ◀ ▶ si muovono nella formula, da casella a casella.
+:step: [[!=]] calcola. Se una casella è ancora vuota, il messaggio lo dice.
+:example: `2/3 + 1/6` scritto come due frazioni → [[!=]] → `= 5/6`
+:tip: L’inserimento da libro di testo si usa al posto della visualizzazione naturale ([Visualizzazione naturale](#natural)). Spegnilo nello stesso punto per tornare a scrivere su una riga.
+:tip: Alcune espressioni non si possono disegnare in forma da libro di testo, come una conversione di unità con “to” (`100 °F to °C`), `mod` e `|x|`: il messaggio lo dice. Scrivile con l’inserimento da libro di testo spento.
+:tip: Uno screen reader legge la formula dell’inserimento da libro di testo solo in inglese (la lettura propria di MathLive); il campo di inserimento sotto viene letto come prima.
 
 ## programmer | Tasti per programmatori (bit)
 :what: Una pagina di tasti per i bit: AND, OR, XOR, NOT, gli spostamenti e le cifre A–F, con la risposta in base 16, 10, 8 e 2 e i suoi bit.
