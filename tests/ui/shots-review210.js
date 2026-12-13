@@ -1,5 +1,6 @@
 // QCalc 2.1.0 (fix/date-tool, fix/lang-input, fix/loan-tiny, fix/stats-tolerance) The pictures before and after for ui-review/: each
 // scene in three sizes (as the other records: 360 × 740, 320 × 640 dark, 640 × 900), on the page of the test server. Not a test.
+//   ud-diff   (J5-02)  the unit price: 2,000 and 2,001 for 1 piece each (ja, de, en)
 //   pf-fee    (R5-08)  the profit and loss: 100 → 120, 1 share, a fee when selling of 110 % (ja, de, en)
 //   se-exact  (J5-01)  the split: 10,000 for 3 in steps of 100, the exact shares (ja, de, en)
 //   if-count  (J5-05)  the split: 3,000 for "3割" people, a % in a box of a count (ja, de, en)
@@ -34,6 +35,7 @@ const show = (H, sel, re) => H.page.evaluate(([sel, re]) => {
   return !!e;
 }, [sel, re]);
 const SCENE = {
+  'ud-diff': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('unitprice'); await H.fill({ p1: '2000', q1: '1', p2: '2001', q2: '1' }); await sleep(800); await show(H, '.tool-out'); } },
   'pf-fee': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('pnl'); await H.fill({ buy: '100', sell: '120', n: '1', feeBuy: '', feeSell: '110%', account: 'taxed', tax: '0' }); await show(H, '.geo-msg, .tool-out'); } },
   'se-exact': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('split'); await H.fill({ total: '10000', n: '3' }); await show(H, '.tool-out'); } },
   'if-count': { langs: ['ja', 'de', 'en'], run: async (H, d, lang) => { await H.tool('split'); await H.fill({ total: '3000', n: lang === 'ja' ? '3割' : '30%' }); await show(H, '.geo-msg, .tool-out'); } },
