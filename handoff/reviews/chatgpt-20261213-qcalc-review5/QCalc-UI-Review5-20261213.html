@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QCalc 改善案｜割り勘と単価比較</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f3;color:#132e35;font-family:system-ui,"Noto Sans JP",sans-serif;line-height:1.6;font-variant-numeric:tabular-nums}main{max-width:910px;margin:0 auto;padding:30px 22px}header,footer,.row,.title,.tabs{display:flex;align-items:center;gap:12px}header,footer,.row{justify-content:space-between}header{margin-bottom:28px}.mark{font-size:1.45rem;font-weight:780;letter-spacing:-.04em}.mark span{color:#087062}small,.muted,footer{color:#496369;font-size:.88rem}small{font-weight:600}.tag{font-size:.8rem;padding:4px 10px;background:white;border:1px solid #cad9d8;border-radius:8px}h1{font-size:clamp(1.4rem,4vw,2rem);letter-spacing:.01em;margin:0 0 18px}.tabs{gap:4px;background:#dce6e6;border-radius:13px;padding:5px;margin:0 0 20px}button,input{font:inherit;color:inherit;border:0;background:none;border-radius:9px}button{cursor:pointer;min-height:45px;font-weight:650;padding:8px 12px}button[aria-pressed]{flex:1;color:#38575c}button[aria-pressed=true]{background:#fff;color:#006458;box-shadow:0 1px 4px #13312f16}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ec9c42;outline-offset:2px}section{background:#fff;border:1px solid #d4e1de;border-radius:20px;overflow:hidden;box-shadow:0 8px 25px #13312f08}.grid{display:grid;grid-template-columns:1fr 1.08fr}article,aside{padding:26px}h2{font-size:1.08rem;margin:0 0 18px}.num{font-size:.8rem;color:#147062;font-weight:700;letter-spacing:.12em}aside{background:#103e40;color:white;display:flex;flex-direction:column;min-width:0}aside small{color:#c2e0d9}label{font-size:.88rem;font-weight:600;display:block}input{width:100%;margin-top:5px;min-height:48px;font-size:1.17rem;padding:9px 12px;outline:1px solid #b7cbca;text-align:right;background:#fbfcfc}input[aria-invalid=true]{outline:2px solid #b63423}label+label{margin-top:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:16px}.two label{margin:0}.example{color:#075e52;background:#eaf4f0;font-size:.88rem;padding:6px 12px;margin-top:14px}p{margin:10px 0;font-size:.94rem}.big{color:#9cf2cf;font-size:clamp(1.4rem,3.6vw,1.95rem);font-weight:760;line-height:1.45;margin:6px 0 14px;overflow-wrap:anywhere}.row{padding:11px 0;border-top:1px solid #ffffff32;flex-wrap:wrap;gap:4px;overflow-wrap:anywhere}.row strong{font-size:1.15rem}.copy{margin-top:auto;padding-top:18px}.copy button{background:#a2efd2;color:#103d36;width:100%}.copy button:disabled{opacity:.45;cursor:default}.note{font-size:.91rem;color:#d0e3df;overflow-wrap:anywhere}.feedback{font-size:.9rem}.feedback:not(:empty){margin-top:12px}textarea{width:100%;padding:10px;color:#123;background:white;border:none;min-height:105px;font:inherit;font-size:.9rem;border-radius:8px}footer{margin-top:22px;align-items:flex-start;flex-wrap:wrap}.err{color:#9f271c;font-size:.9rem}.line{margin-top:16px;padding-top:15px;border-top:1px solid #dfebe9} [hidden]{display:none!important}@media(max-width:675px){main{padding:18px 14px}article,aside{padding:20px}header{margin-bottom:18px}.grid{grid-template-columns:1fr}.tabs{margin-bottom:14px}.big{font-size:1.5rem}footer{gap:3px}}@media(max-width:350px){.two{grid-template-columns:1fr}button{padding:6px}.tabs{flex-wrap:wrap}.tag{font-size:.74rem}}
+</style>
+<main>
+<header><div class="mark"><span>Q</span>Calc</div><div class="tag">第5報　操作サンプル</div></header>
+<h1>割り勘と単価比較</h1>
+<nav aria-label="道具の選択" class="tabs"><button id="split" aria-pressed="true">割り勘</button><button id="compare" aria-pressed="false">単価比較</button></nav>
+<section class="grid">
+<article>
+<div id="form1">
+<h2>おつりが出ない分け方</h2>
+<label>合計金額（円）<input id="total" inputmode="numeric" value="10000"></label>
+<label>人数（人）<input id="people" inputmode="numeric" value="3"></label>
+<button class="example" id="sample1">例　7,777 円を 4 人で</button>
+<p class="muted line">1円単位で分けます。誰が多く払っても、1人あたりの差は最大1円です。</p>
+</div>
+<div id="form2" hidden>
+<h2>1個あたりで比べる</h2>
+<div class="two">
+<label>A の値段（円）<input id="ap" inputmode="numeric" value="2000"></label><label>A の個数<input id="aq" inputmode="numeric" value="1"></label>
+</div>
+<div class="two">
+<label>B の値段（円）<input id="bp" inputmode="numeric" value="2001"></label><label>B の個数<input id="bq" inputmode="numeric" value="1"></label>
+</div>
+<button class="example" id="sample2">例　3個100円と6個200円</button>
+<p class="muted line">値段と個数を掛け合わせて比べます。表示の丸めで同額に見える場合も、どちらが安いか分かります。</p>
+</div>
+<div class="err" role="alert" id="error"></div>
+</article>
+<aside>
+<div id="answer" aria-live="polite" aria-atomic="true">
+<small id="eyebrow"></small><div class="big" id="key"></div>
+<div id="items"></div><p id="note" class="note"></p>
+</div>
+<div class="copy"><button id="copy">結果をコピー</button><div class="feedback" id="feedback" role="status"></div><textarea id="manual" aria-label="コピー用の文" readonly hidden></textarea></div>
+</aside>
+</section>
+<footer><span>改善案の試作です。アプリ本体とは連動しません。</span><span>整数は最大9桁まで・入力の保存や送信なし</span></footer>
+</main>
+<script>
+const by=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ja-JP'), yen=n=>fmt(n)+' 円';
+let mode=1,message='',revision=0;
+function get(id,min=0n){
+ const el=by(id),s=el.value.normalize('NFKC').trim();
+ if(!/^(?:\d{1,9}|\d{1,3}(?:,\d{3}){1,2})$/.test(s)||BigInt(s.replaceAll(',',''))<min){
+  el.setAttribute('aria-invalid','true');throw Error(el.parentNode.firstChild.textContent+'は'+(min?'1':'0')+'以上、9桁以内の整数にしてください。');
+ }
+ return BigInt(s.replaceAll(',',''));
+}
+function splitAmount(t,n){
+ const q=t/n,r=t%n;
+ return r?[[q+1n,r],[q,n-r]]:[[q,n]];
+}
+function decimal(a,b,k){
+ const m=10n**BigInt(k),scaled=(a*m*2n+b)/(2n*b);
+ if(a>0n&&scaled===0n)return '0.'+'0'.repeat(k-1)+'1 未満';
+ const d=String(scaled%m).padStart(k,'0').replace(/0+$/,'');
+ return (a*m%b!==0n?'約 ':'')+fmt(scaled/m)+(d?'.'+d:'');
+}
+function render(){
+ ++revision;message='';by('manual').hidden=true;by('feedback').textContent='';by('error').textContent='';
+ document.querySelectorAll('input').forEach(e=>e.removeAttribute('aria-invalid'));
+ by('items').replaceChildren();by('note').textContent='';by('copy').disabled=true;
+ const row=(a,b)=>{const x=document.createElement('div'),y=document.createElement('strong');x.className='row';y.textContent=b;x.append(document.createTextNode(a),y);by('items').append(x)};
+ const title=(a,b)=>{by('eyebrow').textContent=a;by('key').textContent=b};
+ try{
+ if(mode===1){
+ const t=get('total'),n=get('people',1n),pairs=splitAmount(t,n),check=pairs.reduce((sum,[cost,num])=>sum+cost*num,0n);
+ title(yen(t)+' を '+fmt(n)+' 人で',pairs.length===1?'全員同じ金額':'1 円の差でぴったり');
+ pairs.forEach(([cost,num])=>row(fmt(num)+' 人', '1人 '+yen(cost)));row('集める合計',yen(check));
+ by('note').textContent=pairs.map(([cost,num])=>fmt(cost)+' × '+fmt(num)).join(' ＋ ')+' ＝ '+yen(check);
+ message='合計 '+yen(t)+'（'+fmt(n)+' 人）\n'+pairs.map(([cost,num])=>fmt(num)+' 人は1人 '+yen(cost)).join('\n');
+ }else{
+ const a=get('ap'),x=get('aq',1n),b=get('bp'),y=get('bq',1n),left=a*y,right=b*x,hi=left>right?left:right,delta=left>right?left-right:right-left;
+ const key=!delta?'単価は同じ':(left<right?'A':'B')+' が安い';
+ const d=delta?decimal(delta*100n,hi,2).replace(' 未満',' % 未満'):'0',pct=d.includes('未満')?d:d+' %';
+ title('1個あたりの比較',key);const aa=decimal(a,x,4).replace(' 未満',' 円未満'),bb=decimal(b,y,4).replace(' 未満',' 円未満');
+ const val=s=>s.includes('未満')?s:s+' 円';
+ row('A の単価',val(aa));row('B の単価',val(bb));row('差の割合',pct);
+ by('note').textContent=delta?'高い方の単価を基準に計算しました。':'個数をそろえると同じ値段です。';
+ message=key+'（高い方を基準に '+pct+' の差）\nA　'+yen(a)+' / '+fmt(x)+' 個\nB　'+yen(b)+' / '+fmt(y)+' 個';
+ }
+ by('copy').disabled=false;
+ }catch(e){title('入力を確認','計算を保留中');by('items').replaceChildren();by('error').textContent=e.message}
+}
+function change(n){mode=n;by('form1').hidden=n!==1;by('form2').hidden=n!==2;by('split').setAttribute('aria-pressed',String(n===1));by('compare').setAttribute('aria-pressed',String(n===2));render()}
+by('split').onclick=()=>change(1);by('compare').onclick=()=>change(2);
+document.querySelectorAll('input').forEach(el=>el.oninput=render);
+
+function example(ids,values,k){
+ const b=by('sample'+k);
+ if(b.dataset.saved){const state=JSON.parse(b.dataset.saved);ids.forEach((id,i)=>by(id).value=state.values[i]);b.textContent=state.text;delete b.dataset.saved}
+ else{b.dataset.saved=JSON.stringify({text:b.textContent,values:ids.map(id=>by(id).value)});ids.forEach((id,i)=>by(id).value=values[i]);b.textContent='例を閉じて元の入力に戻る'}
+ render()
+}
+by('sample1').onclick=()=>example(['total','people'],['7777','4'],1);
+by('sample2').onclick=()=>example(['ap','aq','bp','bq'],['100','3','200','6'],2);
+by('copy').onclick=async()=>{if(!message)return;const stamp=revision,txt=message;
+ try{await navigator.clipboard.writeText(txt);if(stamp===revision)by('feedback').textContent='コピーしました。'}
+ catch{if(stamp!==revision)return;by('feedback').textContent='下の文を選んでコピーできます。';by('manual').value=txt;by('manual').hidden=false;by('manual').select()}
+};
+render();
+</script>
+</html>
