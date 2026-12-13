@@ -64,10 +64,10 @@
     for (const t of copies(k)) { const r = genRead(t); if (r) seeGen(k, r.g); }
     seeGen(k, 0);
   }
-  let unsavedAt = 0;
+  let unsavedAt = 0, unsavedQuiet = 0;
   function unsaved() {
     const now = Date.now();
-    if (now - unsavedAt < 30000) return;
+    if (unsavedQuiet || now - unsavedAt < 30000) return;
     unsavedAt = now;
     try { if (store.onUnsaved) store.onUnsaved(); } catch (e) { }
   }
@@ -133,6 +133,49 @@
     },
     onUnsaved: null
   };
+  // ((1.18.0) what Reset everything and Read data… change, kept a few seconds for Undo: see resetAll)
+  const RESET_UNDO = 'qalc.resetundo';
+  // ((2.1.0, fix/backup-safety, B-10 H01 of ChatGPT's review of 12-13) the mark of a change of the data not finished: { at: that of the
+  // copy for Undo, open: true } from the moment Reset everything, Read data… or their Undo begin to change the keys and the variables
+  // until it is done ({ at, open: false, shown, failed }: when the 10 s of Undo began). Until then a copy for Undo that could not be
+  // written (the storage full) was not looked at: the history was cleared or replaced all the same, without Undo; and the app ended
+  // in the middle left half of the old data and half of the new
+  const RESET_STEP = 'qalc.resetstep';
+  // (writes whose failure the page tells in its own words, a reset or a data file: not the toast of unsaved() as well)
+  function quietly(f) { unsavedQuiet++; try { return f(); } finally { unsavedQuiet--; } }
+  // whether localStorage holds what the page wrote last for k, read back at once: its newest generation, or with gone, no value. (The
+  // file of the phone is written later on another thread, StateStore: before data is replaced or cleared, what brings it back must
+  // be held now)
+  function storeHeld(k, gone) {
+    try {
+      const r = genRead(localStorage.getItem(k));
+      if (gone) return !r || !!r.del;
+      return !!r && !r.bad && !r.del && r.g === (genSeen.get(k) || 0);
+    } catch (e) { return false; }
+  }
+  // the keys a reset or a data file changed, as they were (ru: the copy for Undo); the deletions first (room for the rest): true when
+  // all are held
+  function putBackKeys(ru) {
+    const data = ru.data || {}, keys = Array.isArray(ru.keys) ? ru.keys.filter((k) => typeof k === 'string') : [];
+    const had = (k) => Object.prototype.hasOwnProperty.call(data, k);
+    return quietly(() => {
+      let ok = true;
+      for (const k of keys) if (!had(k)) { store.del(k); if (!storeHeld(k, true)) ok = false; }
+      for (const k of keys) if (had(k)) { store.set(k, data[k]); if (!storeHeld(k)) ok = false; }
+      return ok;
+    });
+  }
+  // the app ended while such a change was made (the mark still open): what was there before is put back before anything is read (the
+  // history, the settings, the language); the variables and functions once the engine has started (resetPutBack, see resetUndo)
+  let resetPutBack = null;
+  {
+    const st = store.get(RESET_STEP, null);
+    if (st && typeof st === 'object' && st.open) {
+      const ru = store.get(RESET_UNDO, null);
+      if (ru && typeof ru === 'object' && ru.at === st.at) { putBackKeys(ru); resetPutBack = ru; }
+      else store.del(RESET_STEP);
+    }
+  }
   // The language of the user interface: English, Japanese, Spanish (1.9.0), German, French, Korean
   // or Traditional Chinese (1.10.0). From 1.11.0 the app chooses it in one place, Lang.java, which
   // the page asks once when it starts (QalcNative.startLang); MainActivity uses the same choice for
@@ -1069,20 +1112,23 @@
   if (!Array.isArray(history)) history = [];
   // ((2.0.0, 0-A-1, the review of 12-06) the lines checked at the start, so that a line broken while it was saved never stops the start:
   // a line that is not an object, or whose expression or answer is not a text (nor a number, made a text), is left out; the other
-  // parts that should be texts and are not are taken away)
+  // parts that should be texts and are not are taken away). histLineCheck(h): 0 (left out), 1 (kept as it is) or 2 (kept, set right)
+  function histLineCheck(h) {
+    if (!(h && typeof h === 'object' && !Array.isArray(h))) return 0;
+    let fixed = false;
+    for (const k of ['expr', 'result']) if (typeof h[k] === 'number' && isFinite(h[k])) { h[k] = String(h[k]); fixed = true; }
+    // ((2.0.0) a line of a tool of IT: no expression, its input and its answer texts)
+    if (h.tool !== undefined) { if (typeof h.tool !== 'string' || typeof h.tin !== 'string' || typeof h.result !== 'string') return 0; h.expr = ''; return fixed ? 2 : 1; }
+    if (typeof h.expr !== 'string' || !h.expr.trim() || typeof h.result !== 'string') return 0;
+    for (const k of ['input', 'tail', 'note']) if (k in h && typeof h[k] !== 'string') { delete h[k]; fixed = true; }
+    if ('n' in h && !(Number.isInteger(h.n) && h.n > 0)) { delete h.n; fixed = true; }
+    if ('msgs' in h && !Array.isArray(h.msgs)) { delete h.msgs; fixed = true; }
+    return fixed ? 2 : 1;
+  }
   {
     const n0 = history.length;
     let fixed = false;
-    history = history.filter((h) => h && typeof h === 'object' && !Array.isArray(h)).filter((h) => {
-      for (const k of ['expr', 'result']) if (typeof h[k] === 'number' && isFinite(h[k])) { h[k] = String(h[k]); fixed = true; }
-      // ((2.0.0) a line of a tool of IT: no expression, its input and its answer texts)
-      if (h.tool !== undefined) { if (typeof h.tool !== 'string' || typeof h.tin !== 'string' || typeof h.result !== 'string') return false; h.expr = ''; return true; }
-      if (typeof h.expr !== 'string' || !h.expr.trim() || typeof h.result !== 'string') return false;
-      for (const k of ['input', 'tail', 'note']) if (k in h && typeof h[k] !== 'string') { delete h[k]; fixed = true; }
-      if ('n' in h && !(Number.isInteger(h.n) && h.n > 0)) { delete h.n; fixed = true; }
-      if ('msgs' in h && !Array.isArray(h.msgs)) { delete h.msgs; fixed = true; }
-      return true;
-    });
+    history = history.filter((h) => { const c = histLineCheck(h); if (c === 2) fixed = true; return c > 0; });
     if (fixed || history.length !== n0) { try { console.warn('history: ' + (n0 - history.length) + ' broken line(s) left out'); } catch (e) { } store.set('qalc.history', history); }
   }
   fitHistory();
@@ -10003,13 +10049,13 @@
 
   // ========================================================= sheet/menu
   let sheetResolve = null;
-  function sheet(title, actions) {
+  function sheet(title, actions, long) {
     if (sheetResolve) closeSheet(null);
     if (kept) releaseKept('clear'); // ((1.17.1) the field is left: the line back in the history)
     return new Promise((resolve) => {
       const sh = $('#sheet');
       sh.textContent = '';
-      if (title) sh.append(el('div', { class: 'stitle', text: title }));
+      if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title }));
       for (const [key, label, cls] of actions) {
         sh.append(el('button', { class: cls || '', text: label, onclick: () => closeSheet(key) }));
       }
@@ -26587,12 +26633,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       : tr('Could not read the file', 'ファイルを読み込めませんでした');
   }
   // a sheet with only its message and OK (why a file was not read)
-  function messageSheet(text) {
+  // (long: (2.1.0) the whole text, not cut after 4 lines (.stitle-long))
+  function messageSheet(text, long) {
     if (sheetResolve) closeSheet(null);
     return new Promise((resolve) => {
       const sh = $('#sheet');
       sh.textContent = '';
-      sh.append(el('div', { class: 'stitle', text, role: 'alert' }), el('button', { class: 'accent', text: tr('OK', 'OK'), onclick: () => closeSheet('ok') }));
+      sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text, role: 'alert' }), el('button', { class: 'accent', text: tr('OK', 'OK'), onclick: () => closeSheet('ok') }));
       sheetResolve = resolve;
       $('#scrim').classList.add('show', 'over-panels');
       sh.classList.add('open');
@@ -31381,7 +31428,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['settings', tr('Settings: as at the first start (the language as the device), with what the tools and the graph keep', '設定：初めて開いたときの状態に（言語は端末に合わせる）。道具やグラフに残る入力も')],
     ['study', tr('Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
-  const RESET_UNDO = 'qalc.resetundo', RESET_UNDO_MS = 10000;
+  const RESET_UNDO_MS = 10000;
   const RESET_PLOT = ['qalc.plot.exprs', 'qalc.plot.min', 'qalc.plot.max', 'qalc.plot.mode', 'qalc.plot.equal', 'qalc.plot.equalFor', 'qalc.plot.sliders', 'qalc.plot.param.min', 'qalc.plot.param.max',
     'qalc.plot.polar.min', 'qalc.plot.polar.max', 'qalc.plot3d.exprs', 'qalc.plot3d.equal', 'qalc.plot3d.res', 'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.xmin', 'qalc.plot3d.xmax',
     'qalc.plot3d.ymin', 'qalc.plot3d.ymax', 'qalc.plot3d.sliders'];
@@ -31422,6 +31469,38 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     sh.classList.add('open');
     sh.inert = false;
   }
+  // ((2.1.0, fix/backup-safety, B-10 H01) the copy for Undo (ru) written and read back, then the mark that the change begins: false, with
+  // nothing changed and neither left, when one of them is not held (the storage full)
+  function undoKept(ru) {
+    return quietly(() => {
+      store.set(RESET_UNDO, ru);
+      if (storeHeld(RESET_UNDO)) {
+        store.set(RESET_STEP, { at: ru.at, open: true });
+        if (storeHeld(RESET_STEP)) return true;
+      }
+      store.del(RESET_STEP);
+      store.del(RESET_UNDO);
+      return false;
+    });
+  }
+  // the change done: the 10 s of Undo begin now (the mark that cannot be written is taken away: not one left open, which would put
+  // back at the next start what was done)
+  function undoReady(ru) {
+    store.set(RESET_STEP, { at: ru.at, open: false, shown: Date.now(), failed: ru.failed || 0 });
+    if (!storeHeld(RESET_STEP)) store.del(RESET_STEP);
+  }
+  const UNDO_FULL = () => tr('Nothing was changed: there is no room to keep a copy for Undo (the storage of QCalc is full). Delete some long lines of the history or of the notes, then try again.',
+    '何も変えていません：「元に戻す」のための控えを取る場所がありません（QCalc の保存場所がいっぱいです）。履歴や計算メモの長い行を消してから、もう一度試してください。');
+  const ENGINE_WAIT = () => tr('Nothing was changed: the calculation engine is not ready. Try again in a moment', '何も変えていません：計算エンジンの準備ができていません。少し待ってから、もう一度試してください');
+  // a key that could not be written while the data was changed: what was there is put back (the keys, then the variables and functions),
+  // and said; the mark stays when not all could be put back (the next start tries again)
+  async function undoAfterFailure(ru) {
+    let ok = putBackKeys(ru);
+    if (ru.defs && !(await putBackDefs(ru))) ok = false;
+    if (ok) { store.del(RESET_STEP); store.del(RESET_UNDO); }
+    messageSheet(tr('Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
+      '何も変えていません：データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータに戻しました。'), true);
+  }
   async function resetAll(chosen) {
     const keys = [];
     for (const part of chosen) keys.push(...resetKeys(part));
@@ -31431,16 +31510,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let defs = null;
     if (chosen.indexOf('defs') >= 0) {
       const d = await userDefs();
-      defs = { variables: d.ok ? d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })) : [], functions: d.ok ? d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) : [] };
+      // ((2.1.0, B-10 H01) the engine not ready: nothing done (until then the reset went on, and the variables stayed with no word))
+      if (!d.ok) { messageSheet(ENGINE_WAIT()); return; }
+      defs = { variables: d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) };
     }
-    store.set(RESET_UNDO, { at: Date.now(), keys, data, defs, parts: chosen });
+    const ru = { at: Date.now(), keys, data, defs, parts: chosen };
+    if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
     if (defs) {
       for (const v of defs.variables) await Bridge.send('delete_def', { kind: 'variable', name: v.name });
       for (const f of defs.functions) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); }
       invalidateCatalogs();
     }
+    const held = quietly(() => keys.reduce((ok, k) => { store.del(k); return storeHeld(k, true) && ok; }, true));
+    if (!held) { await undoAfterFailure(ru); return; }
+    undoReady(ru);
     if (chosen.indexOf('settings') >= 0) { try { if (window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto(); } catch (e) { } }
-    for (const k of keys) store.del(k);
     if (chosen.indexOf('history') >= 0) { history = []; histNo = 0; }
     storeFrozen = true; // (a save waiting to be written, or the app paused, writes nothing old back)
     location.reload();
@@ -31451,15 +31535,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const f of d.functions || []) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); }
     invalidateCatalogs();
   }
-  async function resetUndo(ru) {
+  // the variables and functions of before a reset or a data file made again (ru: the copy for Undo); false when the engine did not start
+  async function putBackDefs(ru) {
     for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
+    if (!engineReady) return false;
     // ((1.21.0) after a data file was read in: its variables and functions go first, then those of before come back)
-    if (ru.kind === 'import' && ru.defs) { const d = await userDefs(); if (d.ok) await deleteUserDefs(d); }
-    for (const k of ru.keys || []) { if (Object.prototype.hasOwnProperty.call(ru.data || {}, k)) store.set(k, ru.data[k]); else store.del(k); }
-    if (ru.defs) {
-      for (const v of ru.defs.variables || []) await defineAgain('variable', v.name, v.name, v.value, v.temporary, true);
-      for (const f of ru.defs.functions || []) await defineAgain('function', f.name, f.sig || f.name + '(x)', f.expr, f.temporary, true);
-    }
+    if (ru.kind === 'import') { const d = await userDefs(); if (d.ok) await deleteUserDefs(d); }
+    for (const v of ru.defs.variables || []) await defineAgain('variable', v.name, v.name, v.value, v.temporary, true);
+    for (const f of ru.defs.functions || []) await defineAgain('function', f.name, f.sig || f.name + '(x)', f.expr, f.temporary, true);
+    invalidateCatalogs();
+    return true;
+  }
+  async function resetUndo(ru) {
+    // ((2.1.0, B-10 H01) the mark open again while Undo works: the app ended in the middle, its next start finishes it)
+    store.set(RESET_STEP, { at: ru.at, open: true });
+    let ok = putBackKeys(ru);
+    if (ru.defs && !(await putBackDefs(ru))) ok = false;
     if ((ru.parts || []).indexOf('settings') >= 0) {
       const l = (ru.data || {})['qalc.lang'];
       try {
@@ -31468,7 +31559,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         else if (!l && ru.kind === 'import' && window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto();
       } catch (e) { }
     }
-    store.del(RESET_UNDO);
+    // (not all held: the copy and the mark stay, and the next start puts back what is left)
+    if (ok) { store.del(RESET_UNDO); store.del(RESET_STEP); }
     storeFrozen = true;
     location.reload();
   }
@@ -31476,16 +31568,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // after a data file was read in (kind 'import'), with the number of the variables and functions that could not be made again)
   (() => {
     const ru = store.get(RESET_UNDO, null);
-    if (!ru || typeof ru !== 'object') return;
-    const left = RESET_UNDO_MS - (Date.now() - (Number(ru.at) || 0));
-    if (!(left > 1500) || left > RESET_UNDO_MS + 1000) { store.del(RESET_UNDO); return; }
+    // ((2.1.0, B-10 H01) a change not finished, its keys put back at the very start: the variables and functions too, then said)
+    if (resetPutBack) {
+      const back = resetPutBack;
+      (async () => {
+        // (the engine not started: the mark stays, and the next start makes them again)
+        if (!back.defs || await putBackDefs(back)) { store.del(RESET_STEP); store.del(RESET_UNDO); }
+        messageSheet(tr('The last change of your data (Reset everything or Read data…) did not finish: what was here before was put back.',
+          '前回のデータの変更（すべてリセット、またはデータの読み込み）が終わっていませんでした。前のデータに戻しました。'), true);
+      })().catch((e) => { try { console.error('put back', e); } catch (e2) { } });
+      return;
+    }
+    if (!ru || typeof ru !== 'object') { if (store.get(RESET_STEP, null) !== null) store.del(RESET_STEP); return; } // (no write at each start)
+    // ((2.1.0) the 10 s from the moment the change was done (the mark), else from the copy)
+    const st = store.get(RESET_STEP, null), was = st && typeof st === 'object' && st.at === ru.at && !st.open ? st : null;
+    const left = RESET_UNDO_MS - (Date.now() - (Number(was ? was.shown : ru.at) || 0));
+    if (!(left > 1500) || left > RESET_UNDO_MS + 1000) { store.del(RESET_UNDO); store.del(RESET_STEP); return; }
     toastHold = Date.now() + left;
-    const failed = Math.max(0, Math.floor(Number(ru.failed) || 0));
+    const failed = Math.max(0, Math.floor(Number(was ? was.failed : ru.failed) || 0));
     const done = ru.kind !== 'import' ? tr('Reset done', 'リセットしました')
       : failed ? trf('Data read in ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
         : tr('Data read in', 'データを読み込みました');
     setTimeout(() => toast(done, Math.max(1500, left - 300), [tr('Undo', '元に戻す'), () => resetUndo(ru)]), 300);
-    setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) store.del(RESET_UNDO); }, left + 400);
+    setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) { store.del(RESET_UNDO); store.del(RESET_STEP); } }, left + 400);
   })();
   // ---- (1.21.0, the owner's answers of 12-03 21:40) All the data in one file, free (Settings → More settings → Data). "Export data…" writes
   // one JSON file (QCalc-backup-20261204.json; Android's save screen, which can put it in Google Drive: QCalc itself sends nothing) with the
@@ -31497,7 +31602,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // system (qalc.langsys) and what lasts only a moment (qalc.histimport). The file comes from outside: its form and version are checked,
   // only the keys that "Export data…" writes are taken, each value is checked for its kind (backupValue), and the variables and functions go
   // to the engine as typed ones do (defineAgain; the engine has no functions that reach files or commands: --disable-insecure).
-  const BACKUP_FORMAT = 'qcalc-backup', BACKUP_VERSION = 1, BACKUP_MAX = 16 * 1024 * 1024, BACKUP_KEY_MAX = 4000000, BACKUP_DEFS_MAX = 1000;
+  const BACKUP_FORMAT = 'qcalc-backup', BACKUP_VERSION = 1, BACKUP_MAX = 16 * 1024 * 1024, BACKUP_KEY_MAX = 4000000, BACKUP_DEFS_MAX = 1000, BACKUP_MEMOS_MAX = 50;
   const BACKUP_PARTS = () => [
     ['history', tr('History', '履歴')],
     ['notes', tr('Calculation notes', '計算メモ')],
@@ -31517,20 +31622,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return '';
   }
   const plainObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  // (the names and the expressions or values of the variables and functions of a file)
+  const nameOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= 100;
+  const textOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_INPUT;
+  const defVarOk = (v) => plainObj(v) && nameOk(v.name) && textOk(v.value);
+  const defFuncOk = (x) => plainObj(x) && nameOk(x.name) && textOk(x.expr) && (x.sig === undefined || nameOk(x.sig));
   // a value of the file as it may be kept, or undefined (left out): the kinds the app writes
   function backupValue(k, v) {
     if (v === null || v === undefined) return undefined;
     if (k === 'qalc.history') {
-      if (!Array.isArray(v)) return undefined;
-      return trimHistory(v.filter((h) => plainObj(h) && typeof h.expr === 'string' && h.expr.length <= MAX_RESULT && (h.result === undefined || typeof h.result === 'string')));
+      // ((2.1.0, fix/backup-safety, B-10 H02) every line as the start keeps it (histLineCheck: an expression and an answer, or the input
+      // and the answer of a tool), and no more than the 300 kept; else none, and the file is not read (backupCheck). Until then a line
+      // without its answer was taken, then left out at the start: the history of the file and that of before both gone)
+      if (!Array.isArray(v) || v.length > 300 || !v.every((h) => histLineCheck(h) > 0 && h.expr.length <= MAX_RESULT)) return undefined;
+      return v;
     }
     if (k === 'qalc.histno') { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 0 && n < 1e12 ? n : undefined; }
     if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
     if (k === 'qalc.lang') return LANGS.indexOf(v) >= 0 ? v : undefined;
     if (k === 'qalc.notes') {
-      if (!plainObj(v) || !Array.isArray(v.memos)) return undefined;
-      const memos = v.memos.filter((m) => plainObj(m) && (m.lines === undefined || (Array.isArray(m.lines) && m.lines.every((l) => typeof l === 'string'))));
-      return Object.assign({}, v, { memos });
+      // ((2.1.0, B-10 H02) every memo whole (its lines texts), and no more than the 50 the notes keep (openNotesTool); else none)
+      if (!plainObj(v) || !Array.isArray(v.memos) || v.memos.length > BACKUP_MEMOS_MAX) return undefined;
+      if (!v.memos.every((m) => plainObj(m) && (m.lines === undefined || (Array.isArray(m.lines) && m.lines.every((l) => typeof l === 'string'))))) return undefined;
+      return v;
     }
     if (k === 'qalc.settings') {
       // (the settings: names as the app writes them, with values of the kind of their default; nothing but numbers, words and yes/no)
@@ -31547,8 +31661,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     return v;
   }
-  // the file read and checked: { error } ('big', 'json', 'format', 'newer', 'empty'), or what can be read back: { keys: { part: { key:
-  // value } }, defs, has: { part: true }, counts: { part: '12 lines' }, created, app }
+  // the file read and checked: { error } ('big', 'json', 'format', 'newer', 'empty'; (2.1.0) 'broken' with its part: a part that cannot be
+  // brought back whole), or what can be read back: { keys: { part: { key: value } }, defs, has: { part: true }, counts: { part: '12
+  // lines' }, created, app }
   function backupCheck(text) {
     if (typeof text !== 'string' || !text.trim()) return { error: 'empty' };
     if (text.length > BACKUP_MAX) return { error: 'big' };
@@ -31561,19 +31676,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const part = backupPartOf(k);
       if (!part) continue;
       const clean = backupValue(k, v);
-      if (clean === undefined) continue;
-      if (JSON.stringify(clean).length > BACKUP_KEY_MAX) return { error: 'big' };
+      // ((2.1.0, B-10 H02) the history and the notes whole or not at all: the file is not read (until then what was left of them
+      // replaced all that was here); a setting that cannot be read stays as it is here, as before)
+      if (clean === undefined) { if (k === 'qalc.history' || k === 'qalc.notes') return { error: 'broken', part }; continue; }
+      if (JSON.stringify(clean).length > BACKUP_KEY_MAX) return { error: 'broken', part };
       keys[part][k] = clean;
     }
-    const nameOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= 100;
-    const textOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_INPUT;
+    // (the history without its lines: not read either; an empty list of lines is a history to bring back)
+    if (Object.keys(keys.history).length && !Array.isArray(keys.history['qalc.history'])) return { error: 'broken', part: 'history' };
     let defs = null;
-    if (plainObj(f.defs)) {
-      const vs = (Array.isArray(f.defs.variables) ? f.defs.variables : []).filter((v) => plainObj(v) && nameOk(v.name) && textOk(v.value))
-        .map((v) => ({ name: v.name, value: v.value, temporary: v.temporary === true })).slice(0, BACKUP_DEFS_MAX);
-      const fs = (Array.isArray(f.defs.functions) ? f.defs.functions : []).filter((x) => plainObj(x) && nameOk(x.name) && textOk(x.expr) && (x.sig === undefined || nameOk(x.sig)))
-        .map((x) => ({ name: x.name, sig: typeof x.sig === 'string' ? x.sig : x.name + '(x)', expr: x.expr, temporary: x.temporary === true })).slice(0, BACKUP_DEFS_MAX);
-      defs = { variables: vs, functions: fs };
+    if (f.defs !== undefined && f.defs !== null) {
+      // ((2.1.0, B-10 H02) all the variables and functions as they were written, or the file is not read: until then those that could not
+      // be read were left out, and a list of variables without values was taken as none, which deleted one's own)
+      const d = f.defs;
+      if (!plainObj(d) || !Array.isArray(d.variables) || !Array.isArray(d.functions) || d.variables.length > BACKUP_DEFS_MAX || d.functions.length > BACKUP_DEFS_MAX
+        || !d.variables.every(defVarOk) || !d.functions.every(defFuncOk)) return { error: 'broken', part: 'defs' };
+      defs = {
+        variables: d.variables.map((v) => ({ name: v.name, value: v.value, temporary: v.temporary === true })),
+        functions: d.functions.map((x) => ({ name: x.name, sig: typeof x.sig === 'string' ? x.sig : x.name + '(x)', expr: x.expr, temporary: x.temporary === true }))
+      };
     }
     const n = (o) => Object.keys(o).length;
     const has = { history: n(keys.history) > 0, notes: n(keys.notes) > 0, defs: !!defs, settings: n(keys.settings) > 0, study: n(keys.study) > 0 };
@@ -31587,6 +31708,56 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const t = Date.parse(typeof f.created === 'string' ? f.created : '');
     const app = typeof f.app === 'string' && /^[0-9][0-9.]{0,15}$/.test(f.app) ? f.app : '';
     return { keys, defs, has, counts, created: Number.isFinite(t) ? t : 0, app };
+  }
+  // ((2.1.0, B-10 H03) the size of a text in UTF-8, as the phone writes and reads the file (no copy made); MB (2^20 bytes) with one decimal,
+  // rounded up (16.02 is 16.1, not 16.0 next to "16 MB at most"); a whole number with the separator of the language
+  function utf8Size(t) {
+    let n = 0;
+    for (let i = 0; i < t.length; i++) {
+      const c = t.charCodeAt(i);
+      if (c < 0x80) n += 1;
+      else if (c < 0x800) n += 2;
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < t.length && (t.charCodeAt(i + 1) & 0xfc00) === 0xdc00) { n += 4; i++; } else n += 3;
+    }
+    return n;
+  }
+  const megabytes = (b) => (Math.ceil(b / 1048576 * 10) / 10).toFixed(1).replace('.', NF.dec);
+  const groupedInt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, NF.group);
+  // what of the data (backupData) "Read data…" would not take back: [{ text, drop }], drop taking it out of the data
+  function backupOver(data) {
+    const out = [], label = (p) => (BACKUP_PARTS().find((x) => x[0] === p) || [p, p])[1];
+    for (const k of Object.keys(data.keys)) {
+      const part = backupPartOf(k), v = data.keys[k];
+      if (!part) continue;
+      const n = JSON.stringify(v).length;
+      // (taken out, the whole part: a history without its lines would not be read either)
+      const drop = () => { for (const x of Object.keys(data.keys)) if (backupPartOf(x) === part) delete data.keys[x]; };
+      if (n > BACKUP_KEY_MAX) out.push({ text: trf('{0}: {1} characters ({2} at most)', '{0}：{1} 文字（{2} 文字まで）', label(part), groupedInt(n), groupedInt(BACKUP_KEY_MAX)), drop });
+      else if (k === 'qalc.notes' && v && Array.isArray(v.memos) && v.memos.length > BACKUP_MEMOS_MAX) {
+        out.push({ text: trf('{0}: {1} memos ({2} at most)', '{0}：メモ {1} 個（{2} 個まで）', label(part), v.memos.length, BACKUP_MEMOS_MAX), drop });
+      }
+    }
+    const d = data.defs;
+    if (!d) return out;
+    if (d.variables.length > BACKUP_DEFS_MAX || d.functions.length > BACKUP_DEFS_MAX) {
+      out.push({ text: trf('{0}: {1} variables and {2} functions ({3} of each at most)', '{0}：変数 {1} 個・関数 {2} 個（それぞれ {3} 個まで）', label('defs'), d.variables.length, d.functions.length, BACKUP_DEFS_MAX), drop: () => { delete data.defs; } });
+      return out;
+    }
+    const len = (t) => groupedInt(String(t || '').length);
+    for (const v of d.variables) {
+      if (defVarOk(v)) continue;
+      const text = !nameOk(v.name) ? trf('Variable {0}: a name of {1} characters ({2} at most)', '変数 {0}：名前が {1} 文字（{2} 文字まで）', clip(v.name, 30), len(v.name), 100)
+        : trf('Variable {0}: a value of {1} characters ({2} at most)', '変数 {0}：値が {1} 文字（{2} 文字まで）', v.name, len(v.value), groupedInt(MAX_INPUT));
+      out.push({ text, drop: () => { data.defs.variables = data.defs.variables.filter((x) => x !== v); } });
+    }
+    for (const f of d.functions) {
+      if (defFuncOk(f)) continue;
+      const name = !nameOk(f.name) ? f.name : f.sig;
+      const text = !nameOk(f.name) || (f.sig !== undefined && !nameOk(f.sig)) ? trf('Function {0}: a name of {1} characters ({2} at most)', '関数 {0}：名前が {1} 文字（{2} 文字まで）', clip(name, 30), len(name), 100)
+        : trf('Function {0}: an expression of {1} characters ({2} at most)', '関数 {0}：式が {1} 文字（{2} 文字まで）', f.name, len(f.expr), groupedInt(MAX_INPUT));
+      out.push({ text, drop: () => { data.defs.functions = data.defs.functions.filter((x) => x !== f); } });
+    }
+    return out;
   }
   // what is here now, as a file would hold it ("Export data…")
   async function backupData() {
@@ -31602,7 +31773,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (v !== undefined && v !== null) keys[k] = v;
       }
     }
-    keys['qalc.history'] = trimHistory(history);
+    // ((2.1.0, B-10 H02) the lines the next start keeps (histLineCheck), as Read data… takes them)
+    keys['qalc.history'] = trimHistory(history).filter((h) => histLineCheck(Object.assign({}, h)) > 0);
     keys['qalc.histno'] = histNo;
     let app = '';
     try { if (window.QalcNative) app = String(JSON.parse(QalcNative.appInfo()).version || ''); } catch (e) { }
@@ -31616,8 +31788,28 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let data = null;
     try { data = await backupData(); } catch (e) { data = null; }
     if (!data) { messageSheet(tr('The data could not be put together: the calculation engine is not ready. Try again in a moment', 'データをまとめられませんでした（計算エンジンの準備ができていません）。少し待ってから、もう一度試してください')); return; }
-    const text = JSON.stringify(data);
-    if (text.length > BACKUP_MAX) { messageSheet(tr('The data is too large for one file (more than 16 MB)', 'データが大きすぎて、1 つのファイルにできません（16 MB まで）')); return; }
+    // ((2.1.0, fix/backup-safety, B-10 H03) only a file that "Read data…" takes back: what it would not take is named first, with "Export
+    // without them"; a file too large for the phone to read (16 MB in UTF-8, as NotesImport.readBackup counts) is not written, with the
+    // largest part; and the text is read back as "Read data…" reads it. Until then a history of more than 4,000,000 characters, or 16 MB
+    // counted in characters (a character of Japanese is 3 bytes), made a file that could not be read back)
+    const over = backupOver(data);
+    if (over.length) {
+      const list = tr('These cannot go in a data file ("Read data…" would not take them back):', 'これはデータのファイルに入れられません（「データを読み込む…」で戻せません）：') + '\n' + over.map((o) => '・' + o.text).join('\n');
+      if ((await sheet(list, [['rest', tr('Export without them', 'これを除いて書き出す'), 'accent']], true)) !== 'rest') return;
+      for (const o of over) o.drop();
+    }
+    const text = JSON.stringify(data), bytes = utf8Size(text);
+    if (bytes > BACKUP_MAX) {
+      const size = {};
+      for (const [k, v] of Object.entries(data.keys)) { const part = backupPartOf(k); if (part) size[part] = (size[part] || 0) + utf8Size(JSON.stringify(v)); }
+      if (data.defs) size.defs = utf8Size(JSON.stringify(data.defs));
+      const big = Object.keys(size).sort((a, b) => size[b] - size[a])[0], label = (BACKUP_PARTS().find((x) => x[0] === big) || [big, big])[1];
+      messageSheet(trf('The data is too large for one file: {0} MB (16 MB at most). The largest part: {1}, {2} MB', 'データが大きすぎて、1 つのファイルにできません：{0} MB（16 MB まで）。いちばん大きいもの：{1}、{2} MB',
+        megabytes(bytes), label, megabytes(size[big])), true);
+      return;
+    }
+    const back = backupCheck(text);
+    if (back.error) { messageSheet(tr('Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
     const now = new Date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
     if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', Date.now()); QalcNative.saveFile(name, 'application/json', text); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
@@ -31659,7 +31851,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     backupPicker.click();
   }
-  function backupFailText(e) {
+  function backupFailText(e, part) {
+    // ((2.1.0, B-10 H02) a part that cannot be brought back whole: named, and nothing changed)
+    if (e === 'broken') {
+      const label = (BACKUP_PARTS().find((x) => x[0] === part) || [part, part])[1];
+      return trf('Not read: "{0}" in this file cannot be brought back as it is (something is missing or damaged, or it is more than QCalc keeps). Nothing was changed.',
+        'このファイルの「{0}」は、そのままでは戻せないため読み込みませんでした（欠けている・壊れている、または QCalc が持てる量を超えています）。何も変えていません。', label);
+    }
     if (e === 'big' || e === 'too-big') return tr('The file is too large (16 MB at most)', 'ファイルが大きすぎます（16 MB まで）');
     if (e === 'newer') return tr('This file was made by a newer version of QCalc. Update QCalc in Google Play, then read it again', 'このファイルは新しい版の QCalc で作られています。Google Play で QCalc を更新してから、もう一度読み込んでください');
     if (e === 'format' || e === 'json') return tr('This is not a data file of QCalc (one made with "Export data…")', 'QCalc のデータのファイル（「データを書き出す…」で作ったもの）ではありません');
@@ -31671,7 +31869,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!ev || ev.cancelled) return;
     if (ev.error) { messageSheet(backupFailText(ev.error)); return; }
     const got = backupCheck(typeof ev.text === 'string' ? ev.text : '');
-    if (got.error) { messageSheet(backupFailText(got.error)); return; }
+    if (got.error) { messageSheet(backupFailText(got.error, got.part), got.error === 'broken'); return; }
     backupSheet(got);
   }
   // what is in the file, the parts to bring back (all on at first), and Replace
@@ -31711,20 +31909,27 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let defs = null, now = null;
     if (chosen.indexOf('defs') >= 0) {
       now = await userDefs();
-      defs = { variables: now.ok ? now.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })) : [], functions: now.ok ? now.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) : [] };
+      // ((2.1.0, B-10 H01) the engine not ready: nothing done (until then the variables of before were not kept for Undo, and stayed)
+      if (!now.ok) { messageSheet(ENGINE_WAIT()); return; }
+      defs = { variables: now.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: now.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) };
     }
     const ru = { at: Date.now(), kind: 'import', keys, data, defs, parts: chosen, failed: 0 };
-    store.set(RESET_UNDO, ru);
+    // ((2.1.0, fix/backup-safety, B-10 H01) nothing replaced unless the copy for Undo is held, and what could not be written put back)
+    if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
     if (defs && got.defs) {
-      if (now && now.ok) await deleteUserDefs(now);
+      await deleteUserDefs(now);
       for (const v of got.defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) ru.failed++;
       for (const f of got.defs.functions) if (await defineAgain('function', f.name, f.sig, f.expr, f.temporary, true)) ru.failed++;
       invalidateCatalogs();
     }
-    for (const k of keys) {
-      const fk = got.keys[backupPartOf(k)] || {};
-      if (Object.prototype.hasOwnProperty.call(fk, k)) store.set(k, fk[k]); else store.del(k);
-    }
+    const held = quietly(() => keys.reduce((ok, k) => {
+      const fk = got.keys[backupPartOf(k)] || {}, has = Object.prototype.hasOwnProperty.call(fk, k);
+      if (has) store.set(k, fk[k]); else store.del(k);
+      return storeHeld(k, !has) && ok;
+    }, true));
+    if (!held) { await undoAfterFailure(ru); return; }
+    // (the 10 s of Undo from now: making many variables and functions again takes a while)
+    undoReady(ru);
     if (chosen.indexOf('settings') >= 0) {
       // the language of the file: its own choice (also the language set for QCalc in the system, Android 13 and later), or that of the device
       const l = got.keys.settings['qalc.lang'];
@@ -31733,9 +31938,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         else { store.del('qalc.langsys'); if (window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto(); }
       } catch (e) { }
     }
-    // (the 10 s of Undo from now: making many variables and functions again takes a while)
-    ru.at = Date.now();
-    store.set(RESET_UNDO, ru);
     // ((2.1.0, B-10 A02) the history of the file: the engine's ans its line, given by the page at the start)
     if (chosen.indexOf('history') >= 0) setAnsFromPage(true);
     storeFrozen = true;
