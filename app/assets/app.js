@@ -4105,7 +4105,25 @@
   }
   // (G3) an indefinite integral with an infinite constant from the engine (∫ e^(x²) dx = (+∞) − i√π erf(ix)/2): the constant left out
   // (an antiderivative is up to a constant), erf(i·z) as i·erfi(z), and worked out again: √π/2 × erfi(x) + C
+  // ((2.1.0, fix/variable-exact, the owner's decision of 12-13 15:31) an answer with a variable that the engine gave only with decimals in
+  // it, "Automatic": its exact form, which "Automatic" does not put in front when it is large (the engine's limit of 5, as qalc's:
+  // diff(e^(2x)·sin(9x), x, 2) = 36 × 7.389…^x × cos(9x) − 77 × 7.389…^x × sin(9x); ∫ x³·e^(−x) dx = C − 0.3678…^x × x³ − …), asked
+  // again with "Always exact" and put beside it, "exact ≈ decimal", as for Giac's answers with letters. Only for the symbolic functions,
+  // with no decimals typed, and not a form with a number of 13 digits or more (as Giac's answers)
+  const EXACT_AGAIN = /(^|[^\p{L}\p{N}_])(diff|derivative|integrate|taylor|laplace|ilaplace|dsolve|sum|product|limit)\s*\(/u;
+  async function exactAgain(r, expr) {
+    const e = String(expr || ''), t = String((r && r.result) || '');
+    if (!r || !r.ok || r.timeout || !t || !r.approx || S.approx !== 'auto' || !EXACT_AGAIN.test(e) || /\d\.\d/.test(e)) return r;
+    if (/ [=≈] /.test(t) || !/\d\.\d/.test(t) || !/(^|[^\p{L}\p{N}_])'?[a-df-hj-zA-Z]'?(?![\p{L}\p{N}_(])/u.test(t)) return r;
+    const ex = await Bridge.send('calc', { expr: e, opts: Object.assign(engineOpts(), { approx: 'exact' }), timeout: 5000, store: false, preview: true, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+    const exact = ex && ex.ok && ex.result && !ex.approx && !ex.timeout && !(ex.messages || []).some((m) => m.type === 'error') ? String(ex.result).split(' = ')[0].trim() : '';
+    if (!exact || exact === t || /\d\.\d|\d{13,}/.test(exact) || casUnsolved(ex, e)) return r;
+    r.result = exact + ' ≈ ' + t;
+    if (ex.input) r.input = ex.input;
+    return r;
+  }
   async function fixIntegral(r, expr) {
+    r = await exactAgain(r, expr); // ((fix/variable-exact) here: every answer of the engine comes through here, after plainerForms)
     if (!r || !r.ok || !r.result || !/^\s*integrate\(/.test(String(expr || ''))) return r;
     // an indefinite integral: its exact form only (≈ −(0.367 879 441 171 442)^x + C for −1/e^x + C says nothing more)
     const forms = String(r.result).split(/ ≈ /);
