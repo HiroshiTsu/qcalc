@@ -15,6 +15,8 @@
 //        2⁵³ + 2, 2⁵³ + 4, 2⁵³ + 4: start + 1 as a JavaScript number), and it is checked
 //   CC06 (M05) Giac's answer of that sum with 1 added: not checked (the values are whole numbers of 17 digits: compared within 10⁻¹² of
 //        their size, 1 off passed)
+//   CC07 (M03) ChatGPT's case against matching the sum with the trace: diag(1, 2, 3, 4) answered 1,1,4,4 (the same sum, 10) not
+//        checked; answered 1,2,3,4 checked
 //   CC--  no page errors
 // Usage: node tests/ui/test-cascheck210.js http://127.0.0.1:8787/   (ONLY=CC02,CC05 runs some of them)
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
@@ -70,6 +72,14 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) =>
         { good: Object.fromEntries(Object.entries(g).map(([k, r]) => [k, brief(r)])), wrong: [brief(w1), brief(w2)] });
     }
     await H.ctx.close(); await H2.ctx.close(); await good.ctx.close();
+  }
+  if (want('CC07')) {
+    const e = 'eigenvalues([[1,0,0,0],[0,2,0,0],[0,0,3,0],[0,0,0,4]])';
+    const W = await page({}, { 'eigenvals([[1,0,0,0],[0,2,0,0],[0,0,3,0],[0,0,0,4]])': () => '1,1,4,4' }), G = await page({});
+    const w = await W.line(e), g = await G.line(e);
+    check('CC07', '(M03) diag(1, 2, 3, 4) answered 1,1,4,4 (the same sum as the trace) not checked; 1,2,3,4 checked',
+      W.injected >= 1 && !(w.added && w.check === 'verified') && g.added === 1 && g.check === 'verified' && /^\[1\s+2\s+3\s+4\]$/.test(String(g.result).trim()), { wrong: Object.assign(brief(w), { injected: W.injected }), good: brief(g) });
+    await W.ctx.close(); await G.ctx.close();
   }
   if (want('CC04')) {
     // the problems: checked by values at points (partfrac, an antiderivative whose simplify does not give 0, a sum to n, eigenvalues, a
