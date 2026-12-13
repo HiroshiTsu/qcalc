@@ -57,7 +57,7 @@ texts = {
     # (2.1.0, feature/ar-filament, D-026) Filament and the libraries built into its Android library, from its source (tag v1.81.2),
     # as kept in third_party/filament-1.81.2-licenses/ (README.md there)
     **{'fil_' + k: read(P, 'third_party', 'filament-1.81.2-licenses', k + '.txt')
-       for k in ('robin-map', 'smol-v', 'vkmemalloc', 'zstd', 'meshoptimizer', 'mikktspace', 'spirv-headers')},
+       for k in ('robin-map', 'smol-v', 'vkmemalloc', 'zstd', 'meshoptimizer', 'mikktspace', 'spirv-headers', 'cgltf', 'jsmn', 'stb')},
     # (2.0.0) occt-import-js and Open CASCADE Technology (STEP and IGES files): the LGPL 2.1 and the Open CASCADE exception
     'lgpl21': from_tgz('license.occt-import-js.txt'),
     'occt_exception': read(P, 'third_party', 'OCCT_LGPL_EXCEPTION-7.6.1.txt'),
@@ -85,6 +85,9 @@ titles = {
     'fil_meshoptimizer': 'meshoptimizer license (MIT)',
     'fil_mikktspace': 'MikkTSpace license (zlib)',
     'fil_spirv-headers': 'SPIRV-Headers license (MIT)',
+    'fil_cgltf': 'cgltf license (MIT)',
+    'fil_jsmn': 'jsmn license (MIT)',
+    'fil_stb': 'stb_image license (MIT or public domain)',
 }
 titles_ja = {
     'libxml2': 'libxml2 のライセンス（MIT）',
@@ -101,6 +104,9 @@ titles_ja = {
     'fil_meshoptimizer': 'meshoptimizer のライセンス（MIT）',
     'fil_mikktspace': 'MikkTSpace のライセンス（zlib）',
     'fil_spirv-headers': 'SPIRV-Headers のライセンス（MIT）',
+    'fil_cgltf': 'cgltf のライセンス（MIT）',
+    'fil_jsmn': 'jsmn のライセンス（MIT）',
+    'fil_stb': 'stb_image のライセンス（MIT またはパブリックドメイン）',
 }
 components = [
     {'name': 'QCalc', 'version': '',
@@ -183,8 +189,8 @@ components = [
      'license': 'Apache License 2.0',
      'copyright': 'Copyright (C) 2018 The Android Open Source Project',
      'url': 'https://github.com/google/filament', 'texts': ['apache2'],
-     'source': 'Draws the picture of the camera on the AR screen. From Maven Central (com.google.android.filament:filament-android:1.81.2), unchanged. Its library has these inside it (below): Abseil, Perfetto, robin-map, SMOL-V, Vulkan Memory Allocator, Zstandard, meshoptimizer, MikkTSpace and SPIRV-Headers.',
-     'source_ja': 'AR の画面でカメラの絵を描きます。Maven Central のもの（com.google.android.filament:filament-android:1.81.2）をそのまま使っています。そのライブラリーの中には、下の Abseil、Perfetto、robin-map、SMOL-V、Vulkan Memory Allocator、Zstandard、meshoptimizer、MikkTSpace、SPIRV-Headers が入っています。'},
+     'source': 'Draws the picture of the camera on the AR screen, and the realistic view of a model of the 3D view with its glTF loader gltfio. From Maven Central (com.google.android.filament:filament-android:1.81.2 and gltfio-android:1.81.2), unchanged. Their libraries have these inside them (below): Abseil, Perfetto, robin-map, SMOL-V, Vulkan Memory Allocator, Zstandard, meshoptimizer, MikkTSpace and SPIRV-Headers; with gltfio also cgltf (with jsmn), stb_image, Draco and Basis Universal.',
+     'source_ja': 'AR の画面でカメラの絵を描き、glTF を読む gltfio で 3D の表示のモデルのリアル表示を描きます。Maven Central のもの（com.google.android.filament:filament-android:1.81.2 と gltfio-android:1.81.2）をそのまま使っています。そのライブラリーの中には、下の Abseil、Perfetto、robin-map、SMOL-V、Vulkan Memory Allocator、Zstandard、meshoptimizer、MikkTSpace、SPIRV-Headers が入っています。gltfio にはさらに cgltf（jsmn を含む）、stb_image、Draco、Basis Universal が入っています。'},
     {'name': 'Abseil (in Filament)', 'version': '',
      'license': 'Apache License 2.0', 'copyright': 'Copyright The Abseil Authors', 'url': 'https://abseil.io/', 'texts': ['apache2']},
     {'name': 'Perfetto (in Filament)', 'version': '',
@@ -201,6 +207,17 @@ components = [
      'license': 'MIT License', 'license_ja': 'MIT ライセンス', 'copyright': 'Copyright (c) 2016-2022 Arseny Kapoulkine', 'url': 'https://github.com/zeux/meshoptimizer', 'texts': ['fil_meshoptimizer']},
     {'name': 'MikkTSpace (in Filament)', 'version': '',
      'license': 'zlib License', 'license_ja': 'zlib ライセンス', 'copyright': 'Copyright (C) 2011 by Morten S. Mikkelsen', 'url': 'https://github.com/mmikk/MikkTSpace', 'texts': ['fil_mikktspace']},
+    # (2.1.0, feature/filament-viewer) in gltfio's library (libgltfio-jni.so)
+    {'name': 'cgltf (in Filament gltfio)', 'version': '',
+     'license': 'MIT License', 'license_ja': 'MIT ライセンス', 'copyright': 'Copyright (c) 2018-2021 Johannes Kuhlmann', 'url': 'https://github.com/jkuhlmann/cgltf', 'texts': ['fil_cgltf']},
+    {'name': 'jsmn (in cgltf)', 'version': '',
+     'license': 'MIT License', 'license_ja': 'MIT ライセンス', 'copyright': 'Copyright (c) 2010 Serge A. Zaitsev', 'url': 'https://github.com/zserge/jsmn', 'texts': ['fil_jsmn']},
+    {'name': 'stb_image (in Filament gltfio)', 'version': '',
+     'license': 'MIT License or public domain', 'license_ja': 'MIT ライセンスまたはパブリックドメイン', 'copyright': 'Copyright (c) 2017 Sean Barrett', 'url': 'https://github.com/nothings/stb', 'texts': ['fil_stb']},
+    {'name': 'Draco (in Filament gltfio)', 'version': '',
+     'license': 'Apache License 2.0', 'copyright': 'Copyright The Draco Authors', 'url': 'https://google.github.io/draco/', 'texts': ['apache2']},
+    {'name': 'Basis Universal transcoder (in Filament gltfio)', 'version': '',
+     'license': 'Apache License 2.0', 'copyright': 'Copyright (C) 2019-2026 Binomial LLC', 'url': 'https://github.com/BinomialLLC/basis_universal', 'texts': ['apache2']},
     {'name': 'SPIRV-Headers (in Filament)', 'version': '',
      'license': 'MIT License', 'license_ja': 'MIT ライセンス', 'copyright': 'Copyright (c) 2015-2024 The Khronos Group Inc.', 'url': 'https://github.com/KhronosGroup/SPIRV-Headers', 'texts': ['fil_spirv-headers']},
     {'name': 'Open CASCADE Technology', 'version': '7.6.1 (in occt-import-js)', 'version_ja': '7.6.1（occt-import-js に含まれる）',
