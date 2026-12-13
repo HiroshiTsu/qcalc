@@ -3999,13 +3999,16 @@
   // in degrees was Giac's −π·ln 2/2, the integral for x in radians, and laplace(sin(t)) 1/(s² + 1)
   const CAS_TRIG = /(^|[^\p{L}\p{N}_])(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)\s*\(|(^|[^\p{L}\p{N}_])(?:atan2|cis|sinc)\s*\(/u;
   const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && CAS_TRIG.test(String(e || '')));
-  async function casTry(expr, kind, rLib, opts, limitMs, store) {
+  // ((2.1.0, B-10 M02) stop: a function that says the calculation was stopped (= tapped "Calculating…"): looked at after the waits for
+  // Giac and before its answer is kept as ans ({ fail: 'stopped' }); until then an answer that came after the stop was kept and shown)
+  async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
     try { C = await casLoad(); } catch (e) { return null; }
     const g = C.toGiac(expr);
     if (!g) return null;
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
+    if (stop && stop()) return { fail: 'stopped' };
     if (!gr || !gr.ok) return { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
     let back = C.fromGiac(gr.result), rule = null;
     // ((2.1.0, feature/cas-rules, PoC-11, D-024, D-028) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
@@ -4100,6 +4103,7 @@
     // (its decimal, or the integral it left as it was): Giac's answer takes its place (set_ans) instead of being kept after it, which
     // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
     const replace = store === 'replace';
+    if (stop && stop()) return { fail: 'stopped' };
     const r = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
     if (!r || !r.ok || r.timeout || !r.result) return { fail: r && r.timeout ? 'timeout' : 'error' };
     if (replace) await Bridge.send('set_ans', { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
@@ -4588,13 +4592,15 @@
     let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
       : casK === 'only' || casK === 'rule' ? null
       : await engineNow();
+    const rEngine = editing ? null : r, stopped = () => stopping; // ((B-10 M02) the engine's answer of this =, kept as ans)
+    let ansBack = false;
     // ((2.1.0, feature/cas-giac) Giac: at once ("only"), first ("first"), or when the engine left it unworked out ("fallback"); the
     // engine's answer stands when Giac has none (its message then, or Giac's reason when the engine had none either)
     // ((2.1.0, feature/cas-rules, D-028) a form of the rules ("rule"): Giac with the rules at once; when they give no answer, the engine
     // after it as before, and Giac's reason only when the engine has none either
     if (casK && !stopping && (casK !== 'fallback' || casUnsolved(r, rx.expr))) {
       const r0 = r, kept0 = !!(r0 && r0.ok && !r0.timeout && r0.result); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
-      const c = await casTry(rx.expr, casK, r, casOpts, limit * 1000, kept0 ? 'replace' : true);
+      const c = await casTry(rx.expr, casK, r, casOpts, limit * 1000, kept0 ? 'replace' : true, stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
@@ -4602,14 +4608,21 @@
         else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
-      if (r0 && r !== r0 && !r.cas) ansAgain(r0);
+      if (r0 && r !== r0 && !r.cas) { ansAgain(r0); ansBack = true; }
     } else if (casK === 'fallback' && !stopping && (casApproxOnly(r, rx.expr) || casAntiOdd(r, rx.expr))) {
       // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal (N13: ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.0793…): Giac's exact answer when
       // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
       // ((fix/anti-giac) an antiderivative with i or decimals: Giac's, when its check passes (casAntiOdd); ((fix/cas-wrong, H08) the
       // engine kept its own answer as ans already: Giac's takes its place, 'replace')
-      const c = await casTry(rx.expr, casAntiOdd(r, rx.expr) ? 'anti' : 'exact', r, casOpts, Math.min(limit * 1000, 8000), 'replace');
+      const c = await casTry(rx.expr, casAntiOdd(r, rx.expr) ? 'anti' : 'exact', r, casOpts, Math.min(limit * 1000, 8000), 'replace', stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
+    }
+    // ((2.1.0, B-10 M02) stopped while Giac worked it out (the engine's part done, or Giac's answer kept as ans just before the stop):
+    // "The calculation was stopped", no line, and ans … ans5 as before this = (ansAgain); until then the answer that came after the stop
+    // was recorded, or Giac's message for its stopped work shown)
+    if (!editing && casK && stopping && !(r && r.code === 'cancelled')) {
+      if (!ansBack) ansAgain(r && r.cas ? r : rEngine);
+      r = { ok: false, code: 'cancelled' };
     }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
@@ -5069,13 +5082,16 @@
   // "Calculating… (tap here to stop)". The engine handles one request at a time, so a preview that was
   // still running may be the one that gets stopped; the request is repeated until this calculation ends.
   let cancelTimer = null;
+  // ((2.1.0, B-10 M02: ChatGPT's review of 12-13) Giac stopped too: it went on, and its answer came into the history after the stop)
   previewEl.addEventListener('click', () => {
-    if (!committing || !window.QalcNative || !QalcNative.cancel) return;
+    const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
+    if (!committing || !N || !N.cancel) return;
     stopping = true;
     previewEl.textContent = tr('Stopping…', '中止しています…');
-    QalcNative.cancel();
+    const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
+    stop();
     clearInterval(cancelTimer);
-    cancelTimer = setInterval(() => { if (committing) QalcNative.cancel(); else clearInterval(cancelTimer); }, 400);
+    cancelTimer = setInterval(() => { if (committing) stop(); else clearInterval(cancelTimer); }, 400);
   });
 
   // ===================================================== calculus forms
