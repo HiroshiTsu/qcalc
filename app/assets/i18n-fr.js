@@ -2537,6 +2537,7 @@
     "Which column is x?": "Quelle colonne est x ?",
     "Which column is y?": "Quelle colonne est y ?",
     "Read {0} rows from “{1}”": "{0} lignes lues dans « {1} »",
+    ". Left out (empty or not a number): row {0}": ". Laissées de côté (vides ou non numériques) : ligne {0}",
     " (the first {0})": " (les {0} premières)",
     "Distribution": "Loi",
     "From a (empty: no limit)": "De a (vide : sans limite)",

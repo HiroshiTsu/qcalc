@@ -2533,6 +2533,7 @@
     "Which column is x?": "Quale colonna è x?",
     "Which column is y?": "Quale colonna è y?",
     "Read {0} rows from “{1}”": "Lette {0} righe da «{1}»",
+    ". Left out (empty or not a number): row {0}": ". Escluse (vuote o non numeriche): riga {0}",
     " (the first {0})": " (le prime {0})",
     "Distribution": "Distribuzione",
     "From a (empty: no limit)": "Da a (vuoto: nessun limite)",
