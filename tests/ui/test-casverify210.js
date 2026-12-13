@@ -12,6 +12,9 @@
 //   CV07 a wrong partial fraction (1/(x − 1) − 1/(x + 1), the ½ left out): not shown
 //   CV08 a wrong Σ x² to n (n³/3 + n²/2): not shown
 //   CV09 Japanese: 「計算できませんでした（求めた答えが検算で合いませんでした）」
+//   CV10 Giac's own answer 0 for ∫₀¹ 1/(x − ½) dx (its principal value; the ordinary integral does not exist): not shown (the singular point
+//        ½ inside, where Giac's antiderivative ln|2x − 1| goes to −∞)
+//   CV11 verified: y″ − 28y′ + 196y = 0 (put in at x = 2.71 its terms are about 10¹⁹), ∫₀^∞ sin x / x dx (Si(x) from 0 to ∞)
 //   CV--  no page errors
 // Usage: node tests/ui/test-casverify210.js http://127.0.0.1:8787/   (a test server with Giac: tests/server/dev_server.py with DEV_GIAC)
 const { chromium } = require('playwright');
@@ -91,6 +94,11 @@ const NOPASS = /Could not calculate: the answer found did not pass its check/;
   // CV02
   const u1 = await P.calc('sum(1/x^2, 1, ∞)'), u2 = await P.calc('laplace(sin(t), t, s)');
   check('CV02', 'not checked, shown as before: ' + u1.line + ' (' + u1.check + '); ' + u2.line + ' (' + u2.check + ')', /^π² \/ 6 ≈ 1\.6449/.test(u1.line) && u1.check === 'unknown' && u1.giac && /1 \/ \('s'² \+ 1\)/.test(u2.line) && u2.check === 'unknown', { u1, u2 });
+  // CV10, CV11
+  const pv = await P.calc('integrate(1/(x-1/2), 0, 1)');
+  check('CV10', '∫₀¹ 1/(x − ½) dx (Giac: 0, the principal value; the integral does not exist): ' + (pv.msg || pv.line), pv.line === null && NOPASS.test(pv.msg) && pv.lines === 0, pv);
+  const big = await P.calc('dsolve(diff(y, x, 2)-28*diff(y, x)+196*y = 0)'), d4 = await P.calc('integrate(sin(x)/x, 0, ∞)');
+  check('CV11', 'y″ − 28y′ + 196y = 0 (terms of 10¹⁹ where it is put in): ' + big.line + ' (' + big.check + '); ∫₀^∞ sin x / x dx = ' + d4.line + ' (' + d4.check + ')', big.check === 'verified' && /e\^\(14x\)/.test(big.line) && d4.check === 'verified' && /^π \/ 2/.test(d4.line), { big, d4 });
   await P.ctx.close();
   // CV03 … CV08
   P = await open(browser, { wrong: true });
