@@ -27605,6 +27605,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         for (const [b, k] of [[cHist, 'hist'], [cBox, 'box']]) { b.classList.toggle('on', D.chart === k); b.setAttribute('aria-pressed', String(D.chart === k)); }
         bwRow.hidden = D.chart !== 'hist';
         const lo = s.min, hi = s.max;
+        // ((2.1.0, fix/stats-tolerance, N2-03) a label of the x axis is drawn only when it does not run into the one before it and stays
+        // on the canvas (the tick stays): "1 × 10^−14" every 64 px ran into each other at 320 to 640 px)
+        const axisLabels = (g, W) => { let right = -Infinity; return (text, x, y) => {
+          const tw = g.measureText(text).width, l = g.textAlign === 'right' ? x - tw : g.textAlign === 'left' ? x : x - tw / 2;
+          if (l < right + 4 || l < 0 || l + tw > W) return;
+          g.fillText(text, x, y); right = l + tw;
+        }; };
         if (D.chart === 'hist') {
           const auto = binStep((hi - lo) / Math.max(1, Math.ceil(Math.log2(xs.length) + 1)), 0) || 1;
           let w = statVal(D.bw);
@@ -27630,7 +27637,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           counts.forEach((n, i) => { if (n) g.fillRect(X(start + i * w) + 1, Y(n), X(start + (i + 1) * w) - X(start + i * w) - 2, H - B - Y(n)); });
           g.globalAlpha = 1; g.fillStyle = C.text; g.textAlign = 'center';
           const every = Math.max(1, Math.ceil(nb / Math.max(1, Math.floor((W - L - R) / 56))));
-          for (let i = 0; i <= nb; i += every) { const x = X(start + i * w); g.textAlign = x > W - 24 ? 'right' : x < L + 12 ? 'left' : 'center'; g.fillText(tickNum(edge(k0 + i)), x, H - B + 4); }
+          const lab = axisLabels(g, W);
+          for (let i = 0; i <= nb; i += every) { const x = X(start + i * w); g.textAlign = x > W - 24 ? 'right' : x < L + 12 ? 'left' : 'center'; lab(tickNum(edge(k0 + i)), x, H - B + 4); }
           chartCap.textContent = trf('{0} bins of width {1} (from {2})', '幅 {1} の階級が {0} 個（{2} から）', nb, statNum(w, 6), statNumAll(start)) + (D.bw ? '' : tr(' — automatic', '（自動）'));
         } else {
           const iqr = s.q3 - s.q1, f1 = s.q1 - 1.5 * iqr, f3 = s.q3 + 1.5 * iqr;
@@ -27643,7 +27651,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const L = 12, R = 12, a0 = lo - pad, a1 = hi + pad, X = (v) => L + (v - a0) / (a1 - a0) * (W - L - R), yc = 60, bh = 26;
           g.strokeStyle = C.line; g.fillStyle = C.text; g.lineWidth = 1; g.textAlign = 'center';
           g.beginPath(); g.moveTo(L, H - 26.5); g.lineTo(W - R, H - 26.5); g.stroke();
-          for (const t of niceTicks(a0, a1, Math.max(2, Math.floor((W - L - R) / 64)))) { g.beginPath(); g.moveTo(X(t) + 0.5, H - 26); g.lineTo(X(t) + 0.5, H - 22); g.stroke(); g.fillText(tickNum(t), X(t), H - 19); }
+          const lab = axisLabels(g, W);
+          for (const t of niceTicks(a0, a1, Math.max(2, Math.floor((W - L - R) / 64)))) { g.beginPath(); g.moveTo(X(t) + 0.5, H - 26); g.lineTo(X(t) + 0.5, H - 22); g.stroke(); lab(tickNum(t), X(t), H - 19); }
           g.strokeStyle = C.accent; g.lineWidth = 2;
           g.beginPath(); g.moveTo(X(w0), yc); g.lineTo(X(s.q1), yc); g.moveTo(X(s.q3), yc); g.lineTo(X(w1), yc);
           g.moveTo(X(w0), yc - bh / 3); g.lineTo(X(w0), yc + bh / 3); g.moveTo(X(w1), yc - bh / 3); g.lineTo(X(w1), yc + bh / 3); g.stroke();
