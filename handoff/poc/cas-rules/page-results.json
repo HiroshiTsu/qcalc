@@ -1,0 +1,942 @@
+[
+ {
+  "id": "D09",
+  "expr": "integrate(ln(1+x)/x, 0, 1)",
+  "result": "π² / 12 ≈ 0.822467033424113",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "π² / 12",
+  "msg": "",
+  "ms": 634
+ },
+ {
+  "id": "D12",
+  "expr": "integrate(ln(sin(x)), 0, pi/2)",
+  "result": "−(π × ln(2)) / 2 ≈ −1.0887930451518",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 570
+ },
+ {
+  "id": "N12-01",
+  "expr": "integrate(ln(1+(1/2)*x)/x, 0, 1)",
+  "result": "−Li(2, −1/2) ≈ 0.448414206923646",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, −0.5)",
+  "msg": "",
+  "ms": 569
+ },
+ {
+  "id": "N12-02",
+  "expr": "integrate(ln(1+(-1/3)*x)/x, 0, 1)",
+  "result": "−Li(2, 1/3) ≈ −0.366213229977063",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, 1/3)",
+  "msg": "",
+  "ms": 567
+ },
+ {
+  "id": "N12-03",
+  "expr": "integrate(ln(1+(1/4)*x)/x, 0, 1)",
+  "result": "−Li(2, −1/4) ≈ 0.235900297686263",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, −0.25)",
+  "msg": "",
+  "ms": 565
+ },
+ {
+  "id": "N12-04",
+  "expr": "integrate(ln(1+(-1/5)*x)/x, 0, 1)",
+  "result": "−Li(2, 1/5) ≈ −0.211003775439705",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, 0.2)",
+  "msg": "",
+  "ms": 566
+ },
+ {
+  "id": "N12-05",
+  "expr": "integrate(ln(1+(1/6)*x)/x, 0, 1)",
+  "result": "−Li(2, −1/6) ≈ 0.160193013544396",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, −1/6)",
+  "msg": "",
+  "ms": 568
+ },
+ {
+  "id": "N12-06",
+  "expr": "integrate(ln(1+(-1/7)*x)/x, 0, 1)",
+  "result": "−Li(2, 1/7) ≈ −0.148311797498793",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, 1/7)",
+  "msg": "",
+  "ms": 584
+ },
+ {
+  "id": "N12-07",
+  "expr": "integrate(ln(1+(1/8)*x)/x, 0, 1)",
+  "result": "−Li(2, −1/8) ≈ 0.121296628722726",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, −0.125)",
+  "msg": "",
+  "ms": 573
+ },
+ {
+  "id": "N12-08",
+  "expr": "integrate(ln(1+(-1/9)*x)/x, 0, 1)",
+  "result": "−Li(2, 1/9) ≈ −0.11436020697851",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, 1/9)",
+  "msg": "",
+  "ms": 568
+ },
+ {
+  "id": "N12-09",
+  "expr": "integrate(ln(1+(1/10)*x)/x, 0, 1)",
+  "result": "−Li(2, −1/10) ≈ 0.0976052352293216",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, −0.1)",
+  "msg": "",
+  "ms": 573
+ },
+ {
+  "id": "N12-10",
+  "expr": "integrate(ln(1+(-1/11)*x)/x, 0, 1)",
+  "result": "−Li(2, 1/11) ≈ −0.0930632200421552",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, 1/11)",
+  "msg": "",
+  "ms": 569
+ },
+ {
+  "id": "N12-11",
+  "expr": "integrate(ln(1+(1/12)*x)/x, 0, 1)",
+  "result": "−Li(2, −1/12) ≈ 0.0816586605357192",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, −1/12)",
+  "msg": "",
+  "ms": 570
+ },
+ {
+  "id": "N12-12",
+  "expr": "integrate(ln(1+(-1/13)*x)/x, 0, 1)",
+  "result": "−Li(2, 1/13) ≈ −0.0784552430098636",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, 1/13)",
+  "msg": "",
+  "ms": 579
+ },
+ {
+  "id": "N12-13",
+  "expr": "integrate(ln(1+(1/14)*x)/x, 0, 1)",
+  "result": "−Li(2, −1/14) ≈ 0.0701919975538162",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, −1/14)",
+  "msg": "",
+  "ms": 572
+ },
+ {
+  "id": "N12-14",
+  "expr": "integrate(ln(1+(-1/15)*x)/x, 0, 1)",
+  "result": "−Li(2, 1/15) ≈ −0.0678119893958087",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, 1/15)",
+  "msg": "",
+  "ms": 576
+ },
+ {
+  "id": "N12-15",
+  "expr": "integrate(ln(1+(1/16)*x)/x, 0, 1)",
+  "result": "−Li(2, −1/16) ≈ 0.0615496471256421",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, −0.0625)",
+  "msg": "",
+  "ms": 574
+ },
+ {
+  "id": "N12-16",
+  "expr": "integrate(ln(1+(-1/17)*x)/x, 0, 1)",
+  "result": "−Li(2, 1/17) ≈ −0.0597119747404493",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, 1/17)",
+  "msg": "",
+  "ms": 573
+ },
+ {
+  "id": "N12-17",
+  "expr": "integrate(ln(1+(1/18)*x)/x, 0, 1)",
+  "result": "−Li(2, −1/18) ≈ 0.054802427601024",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, −1/18)",
+  "msg": "",
+  "ms": 572
+ },
+ {
+  "id": "N12-18",
+  "expr": "integrate(ln(1+(-1/19)*x)/x, 0, 1)",
+  "result": "−Li(2, 1/19) ≈ −0.0533407953930795",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−Li(2, 1/19)",
+  "msg": "",
+  "ms": 571
+ },
+ {
+  "id": "N13-01",
+  "expr": "integrate(x^1*ln(1+x), 0, 1)",
+  "result": "1/4 = 0.25",
+  "check": null,
+  "rule": false,
+  "hexpr": "0.25",
+  "msg": "",
+  "ms": 416
+ },
+ {
+  "id": "N13-02",
+  "expr": "integrate(x^2*ln(1+x), 0, 1)",
+  "result": "(2/3) × ln(2) − 5/18 ≈ 0.184320342595519",
+  "check": null,
+  "rule": false,
+  "hexpr": "integrate(x^2*ln(1+x), 0, 1)",
+  "msg": "",
+  "ms": 418
+ },
+ {
+  "id": "N13-03",
+  "expr": "integrate(x^3*ln(1+x), 0, 1)",
+  "result": "7/48 ≈ 0.145833333333333",
+  "check": null,
+  "rule": false,
+  "hexpr": "7/48",
+  "msg": "",
+  "ms": 416
+ },
+ {
+  "id": "N13-04",
+  "expr": "integrate(x^4*ln(1+x), 0, 1)",
+  "result": "(2/5) × ln(2) − 47/300 ≈ 0.120592205557311",
+  "check": null,
+  "rule": false,
+  "hexpr": "integrate(x^4*ln(1+x), 0, 1)",
+  "msg": "",
+  "ms": 415
+ },
+ {
+  "id": "N13-05",
+  "expr": "integrate(x^5*ln(1+x), 0, 1)",
+  "result": "37/360 ≈ 0.102777777777778",
+  "check": null,
+  "rule": false,
+  "hexpr": "37/360",
+  "msg": "",
+  "ms": 419
+ },
+ {
+  "id": "N13-06",
+  "expr": "integrate(x^6*ln(1+x), 0, 1)",
+  "result": "(2/7) × ln(2) − 319/2940 ≈ 0.0895386502280116",
+  "check": null,
+  "rule": false,
+  "hexpr": "integrate(x^6*ln(1+x), 0, 1)",
+  "msg": "",
+  "ms": 421
+ },
+ {
+  "id": "N13-07",
+  "expr": "integrate(x^7*ln(1+x), 0, 1)",
+  "result": "0.0793154761904762",
+  "check": null,
+  "rule": false,
+  "hexpr": "533/6720",
+  "msg": "",
+  "ms": 416
+ },
+ {
+  "id": "N13-08",
+  "expr": "integrate(x^8*ln(1+x), 0, 1)",
+  "result": "0.0711843822761078",
+  "check": null,
+  "rule": false,
+  "hexpr": "integrate(x^8*ln(1+x), 0, 1)",
+  "msg": "",
+  "ms": 417
+ },
+ {
+  "id": "N13-09",
+  "expr": "integrate(x^9*ln(1+x), 0, 1)",
+  "result": "0.0645634920634921",
+  "check": null,
+  "rule": false,
+  "hexpr": "1627/25200",
+  "msg": "",
+  "ms": 417
+ },
+ {
+  "id": "N13-10",
+  "expr": "integrate(x^10*ln(1+x), 0, 1)",
+  "result": "0.0590682135978072",
+  "check": null,
+  "rule": false,
+  "hexpr": "integrate(x^10*ln(1+x), 0, 1)",
+  "msg": "",
+  "ms": 418
+ },
+ {
+  "id": "N13-11",
+  "expr": "integrate(x^11*ln(1+x), 0, 1)",
+  "result": "0.0544342231842232",
+  "check": null,
+  "rule": false,
+  "hexpr": "18107/332640",
+  "msg": "",
+  "ms": 428
+ },
+ {
+  "id": "N13-12",
+  "expr": "integrate(x^12*ln(1+x), 0, 1)",
+  "result": "0.0504738927681643",
+  "check": null,
+  "rule": false,
+  "hexpr": "integrate(x^12*ln(1+x), 0, 1)",
+  "msg": "",
+  "ms": 412
+ },
+ {
+  "id": "N13-13",
+  "expr": "integrate(x^13*ln(1+x), 0, 1)",
+  "result": "0.047050370264656",
+  "check": null,
+  "rule": false,
+  "hexpr": "integrate(x^13*ln(1+x), 0, 1)",
+  "msg": "",
+  "ms": 415
+ },
+ {
+  "id": "N13-14",
+  "expr": "integrate(x^14*ln(1+x), 0, 1)",
+  "result": "0.044061500716536",
+  "check": null,
+  "rule": false,
+  "hexpr": "(2/15) × ln(2) − 52279/1081080",
+  "msg": "",
+  "ms": 412
+ },
+ {
+  "id": "N13-15",
+  "expr": "integrate(x^15*ln(1+x), 0, 1)",
+  "result": "0.0414294906482406",
+  "check": null,
+  "rule": false,
+  "hexpr": "95549/2306304",
+  "msg": "",
+  "ms": 414
+ },
+ {
+  "id": "N13-16",
+  "expr": "integrate(x^16*ln(1+x), 0, 1)",
+  "result": "0.0390940577256633",
+  "check": null,
+  "rule": false,
+  "hexpr": "integrate(x^16*ln(1+x), 0, 1)",
+  "msg": "",
+  "ms": 412
+ },
+ {
+  "id": "N13-17",
+  "expr": "integrate(x^17*ln(1+x), 0, 1)",
+  "result": "0.03700776801267",
+  "check": null,
+  "rule": false,
+  "hexpr": "1632341/44108064",
+  "msg": "",
+  "ms": 414
+ },
+ {
+  "id": "N13-18",
+  "expr": "integrate(x^18*ln(1+x), 0, 1)",
+  "result": "0.0351327872602349",
+  "check": null,
+  "rule": false,
+  "hexpr": "(2/19) × ln(2) − 33464927/884611728",
+  "msg": "",
+  "ms": 413
+ },
+ {
+  "id": "N14-01",
+  "expr": "integrate(ln(sin(2*x)), 0, pi/4)",
+  "result": "−(π × ln(2)) / 4 ≈ −0.544396522575901",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−0.25π × ln(2)",
+  "msg": "",
+  "ms": 725
+ },
+ {
+  "id": "N14-02",
+  "expr": "integrate(ln(sin(3*x)), 0, pi/6)",
+  "result": "−(π × ln(2)) / 6 ≈ −0.3629310150506",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(3*x)), 0, pi/6)",
+  "msg": "",
+  "ms": 573
+ },
+ {
+  "id": "N14-03",
+  "expr": "integrate(ln(sin(4*x)), 0, pi/8)",
+  "result": "−(π × ln(2)) / 8 ≈ −0.27219826128795",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(4*x)), 0, pi/8)",
+  "msg": "",
+  "ms": 36922
+ },
+ {
+  "id": "N14-04",
+  "expr": "integrate(ln(sin(5*x)), 0, pi/10)",
+  "result": "−(π × ln(2)) / 10 ≈ −0.21775860903036",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(5*x)), 0, pi/10)",
+  "msg": "",
+  "ms": 36912
+ },
+ {
+  "id": "N14-05",
+  "expr": "integrate(ln(sin(6*x)), 0, pi/12)",
+  "result": "−(π × ln(2)) / 12 ≈ −0.1814655075253",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(6*x)), 0, pi/12)",
+  "msg": "",
+  "ms": 36898
+ },
+ {
+  "id": "N14-06",
+  "expr": "integrate(ln(sin(7*x)), 0, pi/14)",
+  "result": "−(π × ln(2)) / 14 ≈ −0.155541863593114",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(7*x)), 0, pi/14)",
+  "msg": "",
+  "ms": 36933
+ },
+ {
+  "id": "N14-07",
+  "expr": "integrate(ln(sin(8*x)), 0, pi/16)",
+  "result": "−(π × ln(2)) / 16 ≈ −0.136099130643975",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(8*x)), 0, pi/16)",
+  "msg": "",
+  "ms": 36985
+ },
+ {
+  "id": "N14-08",
+  "expr": "integrate(ln(sin(9*x)), 0, pi/18)",
+  "result": "−(π × ln(2)) / 18 ≈ −0.120977005016867",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(9*x)), 0, pi/18)",
+  "msg": "",
+  "ms": 37033
+ },
+ {
+  "id": "N14-09",
+  "expr": "integrate(ln(sin(10*x)), 0, pi/20)",
+  "result": "−(π × ln(2)) / 20 ≈ −0.10887930451518",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(10*x)), 0, pi/20)",
+  "msg": "",
+  "ms": 37023
+ },
+ {
+  "id": "N14-10",
+  "expr": "integrate(ln(sin(11*x)), 0, pi/22)",
+  "result": "−(π × ln(2)) / 22 ≈ −0.098981185922891",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(11*x)), 0, pi/22)",
+  "msg": "",
+  "ms": 37022
+ },
+ {
+  "id": "N14-11",
+  "expr": "integrate(ln(sin(12*x)), 0, pi/24)",
+  "result": "−(π × ln(2)) / 24 ≈ −0.0907327537626501",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(12*x)), 0, pi/24)",
+  "msg": "",
+  "ms": 36909
+ },
+ {
+  "id": "N14-12",
+  "expr": "integrate(ln(sin(13*x)), 0, pi/26)",
+  "result": "−(π × ln(2)) / 26 ≈ −0.0837533111655232",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(13*x)), 0, pi/26)",
+  "msg": "",
+  "ms": 36904
+ },
+ {
+  "id": "N14-13",
+  "expr": "integrate(ln(sin(14*x)), 0, pi/28)",
+  "result": "−(π × ln(2)) / 28 ≈ −0.0777709317965572",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(14*x)), 0, pi/28)",
+  "msg": "",
+  "ms": 36941
+ },
+ {
+  "id": "N14-14",
+  "expr": "integrate(ln(sin(15*x)), 0, pi/30)",
+  "result": "−(π × ln(2)) / 30 ≈ −0.0725862030101201",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(15*x)), 0, pi/30)",
+  "msg": "",
+  "ms": 36973
+ },
+ {
+  "id": "N14-15",
+  "expr": "integrate(ln(sin(16*x)), 0, pi/32)",
+  "result": "−(π × ln(2)) / 32 ≈ −0.0680495653219876",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−0.03125π × ln(2)",
+  "msg": "",
+  "ms": 37121
+ },
+ {
+  "id": "N14-16",
+  "expr": "integrate(ln(sin(17*x)), 0, pi/34)",
+  "result": "−(π × ln(2)) / 34 ≈ −0.0640466497148118",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−(π × ln(2)) / 34",
+  "msg": "",
+  "ms": 37360
+ },
+ {
+  "id": "N14-17",
+  "expr": "integrate(ln(sin(18*x)), 0, pi/36)",
+  "result": "−(π × ln(2)) / 36 ≈ −0.0604885025084334",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−(π × ln(2)) / 36",
+  "msg": "",
+  "ms": 37112
+ },
+ {
+  "id": "N14-18",
+  "expr": "integrate(ln(sin(19*x)), 0, pi/38)",
+  "result": "−(π × ln(2)) / 38 ≈ −0.0573048971132527",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "−(π × ln(2)) / 38",
+  "msg": "",
+  "ms": 37095
+ },
+ {
+  "id": "N15-01",
+  "expr": "integrate(sin(x)^4*ln(sin(x)), 0, pi/2)",
+  "result": "(7/64) × π − (3/16) × π × ln(2) ≈ −0.0646856954455418",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^4*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 732
+ },
+ {
+  "id": "N15-02",
+  "expr": "integrate(sin(x)^6*ln(sin(x)), 0, pi/2)",
+  "result": "(37/384) × π − (5/32) × π × ln(2) ≈ −0.0375422844671713",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "(37/384) × π − 0.15625π × ln(2)",
+  "msg": "",
+  "ms": 726
+ },
+ {
+  "id": "N15-03",
+  "expr": "integrate(sin(x)^8*ln(sin(x)), 0, pi/2)",
+  "result": "(533/6144) × π − (35/256) × π × ln(2) ≈ −0.0251795949693467",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "(533/6144) × π − 0.13671875π × ln(2)",
+  "msg": "",
+  "ms": 729
+ },
+ {
+  "id": "N15-04",
+  "expr": "integrate(sin(x)^10*ln(sin(x)), 0, pi/2)",
+  "result": "(1627/20480) × π − (63/512) × π × ln(2) ≈ −0.0183664892663322",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^10*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 732
+ },
+ {
+  "id": "N15-05",
+  "expr": "integrate(sin(x)^12*ln(sin(x)), 0, pi/2)",
+  "result": "(18107/245760) × π − (231/2048) × π × ln(2) ≈ −0.014151482115338",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^12*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 895
+ },
+ {
+  "id": "N15-06",
+  "expr": "integrate(sin(x)^14*ln(sin(x)), 0, pi/2)",
+  "result": "(237371/3440640) × π − (429/4096) × π × ln(2) ≈ −0.0113327560356629",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "(237371/3440640) × π − 0.104736328125π × ln(2)",
+  "msg": "",
+  "ms": 898
+ },
+ {
+  "id": "N15-07",
+  "expr": "integrate(sin(x)^16*ln(sin(x)), 0, pi/2)",
+  "result": "(477745/7340032) × π − (6435/65536) × π × ln(2) ≈ −0.00933915066233449",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^16*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 877
+ },
+ {
+  "id": "N15-08",
+  "expr": "integrate(sin(x)^18*ln(sin(x)), 0, pi/2)",
+  "result": "(8161705/132120576) × π − (12155/131072) × π × ln(2) ≈ −0.00786822886916814",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^18*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 882
+ },
+ {
+  "id": "N15-09",
+  "expr": "integrate(sin(x)^20*ln(sin(x)), 0, pi/2)",
+  "result": "(155685007/2642411520) × π − (46189/524288) × π × ln(2) ≈ −0.00674647615708668",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^20*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 875
+ },
+ {
+  "id": "N15-10",
+  "expr": "integrate(sin(x)^22*ln(sin(x)), 0, pi/2)",
+  "result": "(156188887/2768240640) × π − (88179/1048576) × π × ln(2) ≈ −0.00586797996383738",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^22*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 881
+ },
+ {
+  "id": "N15-11",
+  "expr": "integrate(sin(x)^24*ln(sin(x)), 0, pi/2)",
+  "result": "(3602044091/66437775360) × π − (676039/8388608) × π × ln(2) ≈ −0.00516481892023589",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^24*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 902
+ },
+ {
+  "id": "N15-12",
+  "expr": "integrate(sin(x)^26*ln(sin(x)), 0, pi/2)",
+  "result": "(18051406831/345476431872) × π − (1300075/16777216) × π × ln(2) ≈ −0.00459164340422125",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^26*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 1643
+ },
+ {
+  "id": "N15-13",
+  "expr": "integrate(sin(x)^28*ln(sin(x)), 0, pi/2)",
+  "result": "(7751493599/153545080832) × π − (5014575/67108864) × π × ln(2) ≈ −0.00411714132804547",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^28*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 1659
+ },
+ {
+  "id": "N15-14",
+  "expr": "integrate(sin(x)^30*ln(sin(x)), 0, pi/2)",
+  "result": "(225175759291/4606352424960) × π − (9694845/134217728) × π × ln(2) ≈ −0.00371907084191627",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^30*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 1803
+ },
+ {
+  "id": "N15-15",
+  "expr": "integrate(sin(x)^32*ln(sin(x)), 0, pi/2)",
+  "result": "(13981692518567/294806555197440) × π − (300540195/4294967296) × π × ln(2) ≈ −0.00338124419019713",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^32*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 2119
+ },
+ {
+  "id": "N15-16",
+  "expr": "integrate(sin(x)^34*ln(sin(x)), 0, pi/2)",
+  "result": "(14000078506967/303740087173120) × π − (583401555/8589934592) × π × ln(2) ≈ −0.00309162901297162",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^34*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 2306
+ },
+ {
+  "id": "N15-17",
+  "expr": "integrate(sin(x)^36*ln(sin(x)), 0, pi/2)",
+  "result": "(98115155543129/2186928627646464) × π − (2268783825/34359738368) × π × ln(2) ≈ −0.00284111526680071",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^36*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 2274
+ },
+ {
+  "id": "N15-18",
+  "expr": "integrate(sin(x)^38*ln(sin(x)), 0, pi/2)",
+  "result": "(3634060848592973/83103287850565632) × π − (4418157975/68719476736) × π × ln(2) ≈ −0.00262269235484796",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^38*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 2434
+ },
+ {
+  "id": "X01",
+  "expr": "integrate(ln(1-x)/x, 0, 1)",
+  "result": "−π² / 6 ≈ −1.64493406684823",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(1-x)/x, 0, 1)",
+  "msg": "",
+  "ms": 585
+ },
+ {
+  "id": "X02",
+  "expr": "integrate(ln(1+x)/x, 0, 2)",
+  "result": "π² / 6 + Li(2, −1/2) + ln(2)² / 2 ≈ 1.43674636688368",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(1+x)/x, 0, 2)",
+  "msg": "",
+  "ms": 569
+ },
+ {
+  "id": "X03",
+  "expr": "integrate(ln(1-2*x)/x, 0, 1)",
+  "result": null,
+  "check": null,
+  "rule": false,
+  "hexpr": "",
+  "msg": "Could not calculate: the integral could not be found",
+  "ms": 1511
+ },
+ {
+  "id": "X04",
+  "expr": "integrate(ln(1+x)/x^2, 0, 1)",
+  "result": "+∞",
+  "check": "unknown",
+  "rule": false,
+  "hexpr": "integrate(ln(1+x)/x^2, 0, 1)",
+  "msg": "",
+  "ms": 584
+ },
+ {
+  "id": "X05",
+  "expr": "integrate(ln(1+x)/(x-1/2), 0, 1)",
+  "result": null,
+  "check": null,
+  "rule": false,
+  "hexpr": "",
+  "msg": "Could not calculate: the integral could not be found",
+  "ms": 1508
+ },
+ {
+  "id": "X06",
+  "expr": "integrate(ln(sin(x)), 0, pi/4)",
+  "result": null,
+  "check": null,
+  "rule": false,
+  "hexpr": "",
+  "msg": "Could not calculate: the integral could not be found",
+  "ms": 1669
+ },
+ {
+  "id": "X07",
+  "expr": "integrate(ln(cos(x)), 0, pi/2)",
+  "result": "−(π × ln(2)) / 2 ≈ −1.0887930451518",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(cos(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 36894
+ },
+ {
+  "id": "X08",
+  "expr": "integrate(sin(x)^2*ln(sin(x)), 0, pi/2)",
+  "result": "π / 8 − (π × ln(2)) / 4 ≈ −0.151697440877176",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(sin(x)^2*ln(sin(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 738
+ },
+ {
+  "id": "X09",
+  "expr": "integrate(ln(sin(x))/sin(x), 0, pi/2)",
+  "result": null,
+  "check": null,
+  "rule": false,
+  "hexpr": "",
+  "msg": "Could not calculate: the integral could not be found",
+  "ms": 1669
+ },
+ {
+  "id": "X10",
+  "expr": "integrate(ln(sin(x))/cos(x)^2, 0, pi/2)",
+  "result": "−π / 2 ≈ −1.5707963267949",
+  "check": "verified",
+  "rule": false,
+  "hexpr": "−0.5π",
+  "msg": "",
+  "ms": 585
+ },
+ {
+  "id": "X11",
+  "expr": "integrate(ln(sin(x)), 0, 2*pi)",
+  "result": null,
+  "check": null,
+  "rule": false,
+  "hexpr": "",
+  "msg": "Could not calculate: the integral could not be found",
+  "ms": 1514
+ },
+ {
+  "id": "X12",
+  "expr": "integrate(ln(sin(\\k*x)), 0, pi/(2*\\k))",
+  "result": null,
+  "check": null,
+  "rule": false,
+  "hexpr": "",
+  "msg": "Could not calculate: the integral could not be found",
+  "ms": 1664
+ },
+ {
+  "id": "X13",
+  "expr": "integrate(ln(sin(-2*x)), 0, pi/4)",
+  "result": null,
+  "check": null,
+  "rule": false,
+  "hexpr": "",
+  "msg": "Could not calculate: the integral could not be found",
+  "ms": 1665
+ },
+ {
+  "id": "X14",
+  "expr": "integrate(ln(1+\\a*x)/x, 0, 1)",
+  "result": null,
+  "check": null,
+  "rule": false,
+  "hexpr": "",
+  "msg": "Could not calculate: the integral could not be found",
+  "ms": 1504
+ },
+ {
+  "id": "X15",
+  "expr": "integrate(sin(x)*cos(x)^3*ln(cos(x)), 0, pi/2)",
+  "result": "−0.0625",
+  "check": null,
+  "rule": false,
+  "hexpr": "integrate(sin(x)*cos(x)^3*ln(cos(x)), 0, pi/2)",
+  "msg": "",
+  "ms": 1675
+ },
+ {
+  "id": "X16",
+  "expr": "integrate(sqrt(sin(x))*ln(sin(x)), 0, pi/2)",
+  "result": "(√(2) × π² × √(π) − 4 × √(2) × π × √(π)) / gamma(1/4)² ≈ −0.514246189763341",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "(√(2) × π² × √(π) − 4 × √(2) × π × √(π)) / gamma(0.25)²",
+  "msg": "",
+  "ms": 733
+ },
+ {
+  "id": "X17",
+  "expr": "integrate(ln(sin(x))+1, 0, pi/2)",
+  "result": "π / 2 − (π × ln(2)) / 2 ≈ 0.482003281643096",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(x))+1, 0, pi/2)",
+  "msg": "",
+  "ms": 752
+ },
+ {
+  "id": "X18",
+  "expr": "integrate(3*ln(1+x)/x, 0, 1)",
+  "result": "π² / 4 ≈ 2.46740110027234",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "0.25π²",
+  "msg": "",
+  "ms": 566
+ },
+ {
+  "id": "X19",
+  "expr": "integrate(ln(1+x/2)/x, 0, 2)",
+  "result": "π² / 12 ≈ 0.822467033424113",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "π² / 12",
+  "msg": "",
+  "ms": 568
+ },
+ {
+  "id": "X20",
+  "expr": "integrate(ln(sin(t)), 0, pi/2, t)",
+  "result": "−(π × ln(2)) / 2 ≈ −1.0887930451518",
+  "check": "verified",
+  "rule": true,
+  "hexpr": "integrate(ln(sin(t)), 0, pi/2, t)",
+  "msg": "",
+  "ms": 569
+ }
+]
