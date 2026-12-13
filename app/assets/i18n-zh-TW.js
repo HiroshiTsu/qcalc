@@ -2294,6 +2294,9 @@
     "With these shares no price above 0 reaches the target: buy more shares": "以這個股數，任何大於 0 的價格都達不到目標，請增加股數",
     "Buy at or below": "以此價格或更低買入",
     "Buy at or above": "以此價格或更高買入",
+    // (2.1.0, fix/avg-target, R5-02) the price rounded towards the target
+    "rounded down from {0} to reach the target": "由 {0} 無條件捨去（以達到目標）",
+    "rounded up from {0} to reach the target": "由 {0} 無條件進位（以達到目標）",
     "1,000,000 cash, bought 3,000 shares at 1000": "現金 1,000,000，以 1000 買進 3,000 股",
     "Sold short 1000 at 2500": "以 2500 融券賣出 1000 股",
     "Cash as margin": "保證金（現金）",
