@@ -3,7 +3,7 @@
 第 1 回 14 件（H01〜H09、M01〜M05：handoff/reviews/chatgpt-20261213-qcalc/）、第 2 回 11 件（A01〜A11：handoff/reviews/chatgpt-20261213-qcalc-additional/）、
 第 3 回 13 件（R3-01〜R3-13：handoff/reviews/chatgpt-20261213-qcalc-review3/）、
 第 4 回 14 件（R4-01〜R4-14：handoff/reviews/chatgpt-20261213-qcalc-review4/）。第 4 回の改善案 I-01〜I-08 は最後の別の表。
-進め方は handoff/agents/claude-dev.md の B-10。この表は、直したブランチを上げる時（QCalc実装）と統合する時（指示役）に更新する。
+進め方は handoff/agents/claude-dev.md の B-10。IT 道具の R3-05、R3-06、R3-08、R4-11、R4-12、R4-13、I-06 は 2 人目の「QCalc実装2」（claude-dev2.md、D-037）。この表は、直したブランチを上げる時（QCalc実装）と統合する時（指示役）に更新する。
 800 問の誤答数とは別に数える。
 
 再現の欄：実＝libqalculate と Giac の実エンジン（試験用サーバー、qemu）、模＝模擬の応答（Node の VM で製品の JavaScript）、機＝SH-M26 の実機。
