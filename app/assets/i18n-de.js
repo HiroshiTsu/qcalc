@@ -91,6 +91,8 @@
     "{0} of {1}": "{0} von {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "Press = to calculate it with Giac (the symbolic calculations)": "Mit = wird es mit Giac (symbolisches Rechnen) berechnet",
+    // 2.1.0 fix/cas-wrong
+    "Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians": "Konnte nicht berechnen: das symbolische Rechnen (Giac) rechnet im Bogenmaß; den Winkel auf Bogenmaß stellen",
     "Could not calculate: it took longer than the time limit, also with Giac": "Konnte nicht berechnen: auch mit Giac länger als das Zeitlimit",
     "Could not calculate: the limit does not exist": "Konnte nicht berechnen: der Grenzwert existiert nicht",
     "No solution was found": "Es wurde keine Lösung gefunden",

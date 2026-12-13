@@ -91,6 +91,8 @@
     "{0} of {1}": "{0} de {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "Press = to calculate it with Giac (the symbolic calculations)": "Appuyez sur = pour le calculer avec Giac (calcul symbolique)",
+    // 2.1.0 fix/cas-wrong
+    "Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians": "Calcul impossible : le calcul symbolique (Giac) se fait en radians ; réglez l’angle sur radians",
     "Could not calculate: it took longer than the time limit, also with Giac": "Calcul impossible : la limite de temps a été dépassée, aussi avec Giac",
     "Could not calculate: the limit does not exist": "Calcul impossible : la limite n’existe pas",
     "No solution was found": "Aucune solution n’a été trouvée",

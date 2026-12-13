@@ -91,6 +91,8 @@
     "{0} of {1}": "{0} {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "Press = to calculate it with Giac (the symbolic calculations)": "=를 누르면 Giac(기호 계산)으로 계산합니다",
+    // 2.1.0 fix/cas-wrong
+    "Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians": "계산할 수 없습니다(기호 계산(Giac)은 라디안으로 계산합니다. 각도를 라디안으로 바꾸세요)",
     "Could not calculate: it took longer than the time limit, also with Giac": "계산할 수 없습니다(Giac로도 제한 시간을 넘었습니다)",
     "Could not calculate: the limit does not exist": "계산할 수 없습니다(극한이 없습니다)",
     "No solution was found": "해를 찾지 못했습니다",

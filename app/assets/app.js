@@ -3623,7 +3623,7 @@
   // what the preview says of an expression that = gives to Giac (the engine's answer is not shown: it has none, or it read the name as
   // units), or ''
   function casHint(expr, r) {
-    const k = casKind(expr);
+    const k = casAngled(engineOpts(), expr) ? null : casKind(expr); // ((fix/cas-wrong) not in degrees with sin …: Giac is not asked
     if (!k || ((k === 'fallback' || k === 'first' || k === 'rule') && !casUnsolved(r, expr))) return '';
     return tr('Press = to calculate it with Giac (the symbolic calculations)', '＝ で Giac（記号計算）を使って計算します');
   }
@@ -3634,6 +3634,7 @@
     return casLoading;
   }
   const CAS_FAIL = () => ({
+    angle: tr('Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians', '計算できませんでした（記号計算（Giac）はラジアンで計算します。角度をラジアンにしてください）'), // ((2.1.0, fix/cas-wrong)
     timeout: tr('Could not calculate: it took longer than the time limit, also with Giac', '計算できませんでした（Giac でも制限時間を過ぎました）'),
     nolimit: tr('Could not calculate: the limit does not exist', '計算できませんでした（極限はありません）'),
     empty: tr('No solution was found', '解は見つかりませんでした'),
@@ -3782,6 +3783,11 @@
     const v = (a.length > 3 ? a[3] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
     if (!fg || !lo || !hi || !/^[A-Za-z]$/.test(v)) return 'unknown';
     const g = async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
+    // ((2.1.0, fix/cas-wrong) an interval the other way (∫₁⁻¹): its pieces from the smaller end, and ∫ₐᵇ = −∫ᵇₐ (until then the points
+    // inside were looked for between a and b in that order, none was found, and ∫₁⁻¹ 1/x dx = 0 passed its check)
+    const rev = /inf|∞/.test(a[1] + a[2]) ? false : await casBoolNum('(' + a[1] + ') > (' + a[2] + ')');
+    if (rev === null) return 'unknown';
+    const [aLo, aHi, gLo, gHi] = rev ? [a[2], a[1], hi, lo] : [a[1], a[2], lo, hi];
     const F = await g('integrate(' + fg + ',' + v + ')');
     if (!F || /\b(integrate|int)\(/.test(F)) return 'unknown';
     const sing = await g('singular(' + fg + ',' + v + ')');
@@ -3792,7 +3798,7 @@
       if (/(^|[^A-Za-z])i([^A-Za-z]|$)/.test(sg)) continue; // (not real)
       const e = C.fromGiac(sg);
       if (e.none || e.letters.length) return 'unknown';
-      const inside = await casBoolNum('((' + e.expr + ') > (' + a[1] + ')) and ((' + e.expr + ') < (' + a[2] + '))');
+      const inside = await casBoolNum('((' + e.expr + ') > (' + aLo + ')) and ((' + e.expr + ') < (' + aHi + '))');
       if (inside === null) return 'unknown';
       if (inside) inner.push({ g: sg, e: e.expr });
     }
@@ -3805,7 +3811,7 @@
       const e = C.fromGiac(r);
       return e.none || e.letters.length ? null : { e: e.expr };
     };
-    const ends = [lo].concat(inner.map((q) => q.g)).concat([hi]), parts = [];
+    const ends = [gLo].concat(inner.map((q) => q.g)).concat([gHi]), parts = [];
     let inf = false, gone = false;
     for (let i = 0; i + 1 < ends.length; i++) {
       const L = await lim(ends[i], 1), R = await lim(ends[i + 1], -1);
@@ -3815,7 +3821,7 @@
     }
     if (inf) return /∞/.test(ans) ? 'unknown' : 'contradicted';
     if (gone || !parts.length || /∞/.test(ans)) return 'unknown';
-    const ok = await casClose(ans, parts.join(' + '), loose);
+    const ok = await casClose(ans, rev ? '−(' + parts.join(' + ') + ')' : parts.join(' + '), loose);
     return ok === true ? 'verified' : ok === false ? 'contradicted' : 'unknown';
   }
   // the two sides of a relation at the top level (f = g; f alone is f = 0), or null
@@ -3830,7 +3836,13 @@
   }
   // Giac's answer for expr (the engine's form), worked out by the engine and kept as ans: { r } (r.cas set) or { fail: why } or null
   // (nothing asked: an expression Giac is not given). rLib: the engine's own reply (null for "only"). For a line kept (= ), store.
+  // ((2.1.0, fix/cas-wrong) Giac works in radians: with the angle in degrees or gradians, an expression with a trigonometric function
+  // (sin, arctan …: not sinh) is not given to it, and an answer of Giac's with one is not shown ("angle"). Until then ∫₀^(π/2) ln(sin x) dx
+  // in degrees was Giac's −π·ln 2/2, the integral for x in radians, and laplace(sin(t)) 1/(s² + 1)
+  const CAS_TRIG = /(^|[^\p{L}\p{N}_])(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)\s*\(|(^|[^\p{L}\p{N}_])(?:atan2|cis|sinc)\s*\(/u;
+  const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && CAS_TRIG.test(String(e || '')));
   async function casTry(expr, kind, rLib, opts, limitMs, store) {
+    if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
     try { C = await casLoad(); } catch (e) { return null; }
     const g = C.toGiac(expr);
@@ -3846,9 +3858,12 @@
       const d = await Bridge.giac('eval', { expr: C.rulesDefs(), timeout: Math.min(limitMs, 5000) });
       const rr = d && d.ok ? await Bridge.giac('eval', { expr: call, timeout: limitMs }) : null;
       const b2 = rr && rr.ok ? C.fromGiac(rr.result) : null;
-      if (b2 && !b2.none) { back = b2; rule = String(rr.result); }
+      // ((fix/cas-wrong) not an answer with a letter: the rules take numbers only, so a letter is the rest of the expression (+ sin(y)),
+      // which Giac's numerical value below cannot check)
+      if (b2 && !b2.none && !b2.letters.length) { back = b2; rule = String(rr.result); }
     }
     if (back.none) return { fail: back.none };
+    if (casAngled(opts, back.expr + ' ' + gr.result)) return { fail: 'angle' }; // ((fix/cas-wrong) atan(2) in degrees: not shown
     const libHas = !!(rLib && rLib.ok && rLib.result && !casUnsolved(rLib, expr));
     const scalar = !/[\[\]]/.test(back.expr) && !back.letters.some((v) => !/^[ei]$/.test(v));
     let chk = 'unknown'; // ((2.1.0, B-7) its check: verified, unknown (contradicted: not shown)
