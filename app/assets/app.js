@@ -25823,11 +25823,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const [ja, en, ey, em, ed] of ERAS) if (y > ey || (y === ey && (m > em || (m === em && d >= ed)))) { const n = y - ey + 1; return { name: JA ? ja : en, n, text: (JA ? ja : en + ' ') + (n === 1 ? (JA ? '元' : '1') : n) + (JA ? '年' : '') }; }
     return null;
   }
+  // the word for today in the languages of the app: typed in any of them, or put by the chip of the date box. ((2.1.0, R4-10) The chip
+  // of French (aujourd’hui, its apostrophe curly), Italian, Indonesian and Portuguese put a word this did not know: "Write the date as …")
+  const TODAY_WORDS = ['today', 'heute', 'hoy', "aujourd'hui", 'oggi', 'hari ini', 'hoje', '오늘', '今日', '今天'];
+  const isToday = (t) => { const k = (s) => String(s).toLowerCase().replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ').trim(); return TODAY_WORDS.concat([tr('today', '今日')]).some((w) => k(w) === k(t)); };
   // a date typed: 2026-11-19, 2026/11/19, 2026.11.19, 19.11.2026, today; in Japanese also 令和8年11月19日, R8.11.19
   function parseDate(t) {
     t = String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
     if (!t) return null;
-    if (/^(today|heute|hoy|aujourd'hui|오늘|今日|今天)$/i.test(t)) { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
+    if (isToday(t)) { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
     let m = t.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/);
     if (!m && (m = t.match(/^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})$/))) m = [m[0], m[3], LANG === 'en' && /\//.test(t) ? m[1] : m[2], LANG === 'en' && /\//.test(t) ? m[2] : m[1]];
     let y, mo, d;
