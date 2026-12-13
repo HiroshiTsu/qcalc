@@ -994,7 +994,14 @@
     if (r && r.ok && notes && notes.length) r.messages = notes.map((text) => ({ type: 'warning', text })).concat(r.messages || []);
     return r;
   }
-  function plainerForms(r) {
+  // ((2.1.0, feature/defint-exact, D-029) a definite integral or a sum, the expressions that = asks Giac for an exact form
+  // (casApproxOnly): its own exact form beside the decimal, also with a denominator of 5 digits or more (∫₀¹ x⁸·ln(1 + x) dx =
+  // (2/9)·ln 2 − 1879/22680 ≈ …); a form with a number of 13 digits or more stays only a decimal, as Giac's (Σ 1/n², 1 … 30)
+  const exactBeside = (expr, form) => {
+    const e = String(expr || '');
+    return /(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/u.test(e) && !/\d\.\d/.test(e) && !/\d{13,}/.test(form);
+  };
+  function plainerForms(r, expr) {
     // (W6) "limit() is incomplete and unreliable" with every limit, also a right one (limit(sin(x)/x, 0) = 1): not said when the
     // answer is a number (a limit not found is said as such: undoneMessage)
     if (r && r.result && (r.messages || []).some((m) => /^limit\(\) is incomplete/.test(String(m.text || ''))) && /^[−+-]?(?:[\d.]+(?:E[−+-]?\d+)?|∞|\(\+∞\)|e|π)$/.test(String(r.result).split(/ [=≈] /).pop().trim())) r.messages = r.messages.filter((m) => !/^limit\(\) is incomplete/.test(String(m.text || '')));
@@ -1003,7 +1010,7 @@
     if (parts.length < 3) return r;
     const forms = parts.filter((x, i) => i % 2 === 0), seps = parts.filter((x, i) => i % 2 === 1);
     const last = forms[forms.length - 1], lastSep = seps[seps.length - 1];
-    if (/\d\s*\/\s*\d{5,}/.test(forms[0]) && !/\//.test(last)) {
+    if (/\d\s*\/\s*\d{5,}/.test(forms[0]) && !/\//.test(last) && !exactBeside(expr, forms[0])) {
       r.result = last;
       if (lastSep === ' ≈ ') r.approx = true;
       r.plainer = true; // ((2.1.0, feature/cas-rules) the exact form was there, only not shown: casApproxOnly
@@ -2843,7 +2850,7 @@
     const rx = expandHistRefs(expr, edH ? edH.n : histNo + 1);
     if (rx.error) return { note: rx.error, error: true };
     if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
-    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx)), rx.expr), rx.notes);
+    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr), rx.notes);
     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
     if (!r || !r.ok) return { note: localMessage(r && r.error) || '', error: true };
     const err = (r.messages || []).find((m) => m.type === 'error');
@@ -2878,7 +2885,7 @@
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
     const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
     if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
-    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx)), rx.expr), rx.notes);
+    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr), rx.notes);
     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
     previewBusy = false;
     if (exprEl.value.trim() === raw && !committing) showPreview(r);
@@ -4341,7 +4348,7 @@
     const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
     // ((2.1.0, feature/cas-giac) a function only Giac has: Giac at once, not the engine first (it would read the name as units)
     const casK = editing ? null : casKind(rx.expr), casOpts = editing ? null : Object.assign(optsFor(rx.expr), takeNextOpts(raw));
-    const engineNow = async () => addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs)), rx.expr), rx.notes);
+    const engineNow = async () => addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs), rx.expr), rx.expr), rx.notes);
     let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
       : casK === 'only' || casK === 'rule' ? null
       : await engineNow();
@@ -9591,7 +9598,7 @@
     if (rx.error) return { error: rx.error };
     const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
     const opts = optsFor(expr, lineOpts(history[i]));
-    const r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx)), ex)), rx.notes); // ((2.1.0, LOW-5) and Giac
+    const r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex)), rx.notes); // ((2.1.0, LOW-5) and Giac
     if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;

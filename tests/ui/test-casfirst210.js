@@ -5,8 +5,8 @@
 //        (the same message as before); ln(1 + x)/x on [0, 2] and ln cos as before (rule answers)
 //   CF03 the engine has only a decimal: Giac's exact answer beside it when they agree, "= exact ≈ decimal", a line of Giac, checked
 //        (N13: ∫₀¹ x⁷·ln(1 + x) dx = 533/6720 ≈ 0.0793…, x⁹: 1627/25200, x¹¹: 18107/332640); the engine's own exact answers stay as they
-//        were: x⁸ (the engine's exact form has a fraction of 5 digits: its decimal first, V2), e^(x²) (erfi), a sum of 60 terms (a fraction
-//        of 40 digits: its decimal)
+//        were: x⁸ (the engine's exact form has a fraction of 5 digits: since D-029, feature/defint-exact, shown beside its decimal; until
+//        then its decimal first, V2), e^(x²) (erfi), a sum of 60 terms (a fraction of 40 digits: its decimal)
 //   CF04 the rest of R-9 through the page: ∫₀^(π/2) ln²(sin x) dx = π³/24 + π·ln²2/2, ∫₀^(π/2) ln(sin x)·ln(cos x) dx = π·ln²2/2 − π³/48,
 //        ∫₀^(π/2) sin²x·ln²(sin x) dx, ∫₀¹ x^(√2 − 1)·ln(1 + x) dx (the weighted J_p: ψ); not met: ln³(sin x), ln²(sin x) on [0, π/4]: no answer
 //   CF05 the setting "Always approximate": the engine's decimal only (no Giac); a decimal typed (0.5): no Giac
@@ -99,7 +99,7 @@ async function open(browser, o) {
   const n8 = await P.calc('integrate(x^8*ln(1+x), 0, 1)'), ex = await P.calc('integrate(e^(x^2), 0, 1)'), sm = await P.calc('sum(1/n^2, n, 1, 60)');
   check('CF03', 'the engine only a decimal: x⁷ ' + n7.line + ' (' + n7.check + '), x⁹ ' + n9.line + ', x¹¹ ' + n11.line + '; as before: x⁸ ' + n8.line + ', e^(x²) ' + ex.line + ', Σ ' + sm.line,
     n7.line === '533/6720 ≈ 0.0793154761904762' && n7.giac && n7.check === 'verified' && /^1627\/25200 ≈ 0\.06456349206/.test(n9.line) && n9.giac && /^18107\/332640 ≈ 0\.05443422318/.test(n11.line) && n11.giac &&
-    n8.line === '0.0711843822761078' && !n8.giac && /erfi\(1\)/.test(ex.line) && !ex.giac && sm.line === '1.62840551750837' && !sm.giac, [n7, n9, n11, n8, ex, sm]);
+    n8.line === '(2/9) × ln(2) − 1879/22680 ≈ 0.0711843822761078' && !n8.giac && /erfi\(1\)/.test(ex.line) && !ex.giac && sm.line === '1.62840551750837' && !sm.giac, [n7, n9, n11, n8, ex, sm]);
   // CF04
   const q1 = await P.calc('integrate(ln(sin(x))^2, 0, pi/2)'), q2 = await P.calc('integrate(ln(sin(x))*ln(cos(x)), 0, pi/2)'), q3 = await P.calc('integrate(sin(x)^2*ln(sin(x))^2, 0, pi/2)'), q4 = await P.calc('integrate(x^(sqrt(2)-1)*ln(1+x), 0, 1)');
   const z1 = await P.calc('integrate(ln(sin(x))^3, 0, pi/2)'), z2 = await P.calc('integrate(ln(sin(x))^2, 0, pi/4)');
