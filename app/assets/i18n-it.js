@@ -3969,6 +3969,8 @@
     "Enter the total and the number of people": "Inserisci il totale e il numero di persone",
     "The total must be a number": "Il totale deve essere un numero",
     "The number of people must be a whole number of 1 or more": "Il numero di persone deve essere un intero da 1 in su",
+    // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
+    "{0}: a count such as {1}, not a percentage": "{0}: un numero come {1}, non una percentuale",
     "Each (rounded up)": "A testa (per eccesso)",
     "Paid too much": "Pagato in più",
     "Rounded down: each": "Per difetto: a testa",

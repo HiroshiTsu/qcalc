@@ -3964,6 +3964,8 @@
     "Enter the total and the number of people": "Masukkan total dan jumlah orang",
     "The total must be a number": "Total harus angka",
     "The number of people must be a whole number of 1 or more": "Jumlah orang harus bilangan bulat 1 atau lebih",
+    // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
+    "{0}: a count such as {1}, not a percentage": "{0}: jumlah seperti {1}, bukan persentase",
     "Each (rounded up)": "Per orang (dibulatkan ke atas)",
     "Paid too much": "Kelebihan bayar",
     "Rounded down: each": "Dibulatkan ke bawah: per orang",
