@@ -2323,6 +2323,8 @@
     "Maintenance ratio": "擔保維持率",
     "below the line: a margin call": "低於追繳線（追繳）",
     "the line: {0} %": "追繳線 {0}%",
+    // (2.1.0, fix/margin-line, R5-01) exactly on the line
+    "on the line ({0} %): any loss means a margin call": "在追繳線上（{0}%）：一有虧損就須追繳",
     "Profit or loss of the position": "部位的未實現損益",
     "the gain is not counted": "未實現獲利不計入維持率",
     "Margin-call price": "追繳價",

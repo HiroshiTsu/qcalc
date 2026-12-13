@@ -2322,6 +2322,8 @@
     "Maintenance ratio": "위탁 증거금 유지율",
     "below the line: a margin call": "기준 미달(추가 증거금)",
     "the line: {0} %": "기준 {0}%",
+    // (2.1.0, fix/margin-line, R5-01) exactly on the line
+    "on the line ({0} %): any loss means a margin call": "기준선 위({0}%): 손실이 나면 추가 증거금",
     "Profit or loss of the position": "포지션의 평가 손익",
     "the gain is not counted": "평가 이익은 유지율에 포함하지 않음",
     "Margin-call price": "추가 증거금이 되는 주가",

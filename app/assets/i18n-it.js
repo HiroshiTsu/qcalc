@@ -2319,6 +2319,8 @@
     "Maintenance ratio": "Rapporto di mantenimento",
     "below the line: a margin call": "sotto la soglia: margin call",
     "the line: {0} %": "la soglia: {0}%",
+    // (2.1.0, fix/margin-line, R5-01) exactly on the line
+    "on the line ({0} %): any loss means a margin call": "sulla soglia ({0}%): ogni perdita fa scattare il margin call",
     "Profit or loss of the position": "Utile o perdita della posizione",
     "the gain is not counted": "la plusvalenza non viene contata",
     "Margin-call price": "Prezzo di margin call",

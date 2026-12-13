@@ -2314,6 +2314,8 @@
     "Maintenance ratio": "Índice de manutenção",
     "below the line: a margin call": "abaixo da linha: chamada de margem",
     "the line: {0} %": "a linha: {0}%",
+    // (2.1.0, fix/margin-line, R5-01) exactly on the line
+    "on the line ({0} %): any loss means a margin call": "na linha ({0}%): qualquer perda gera chamada de margem",
     "Profit or loss of the position": "Lucro ou prejuízo da posição",
     "the gain is not counted": "o ganho não é contado",
     "Margin-call price": "Preço da chamada de margem",

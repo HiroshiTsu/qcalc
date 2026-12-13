@@ -2322,6 +2322,8 @@
     "Maintenance ratio": "Ratio de maintien",
     "below the line: a margin call": "sous la ligne : appel de marge",
     "the line: {0} %": "ligne : {0} %",
+    // (2.1.0, fix/margin-line, R5-01) exactly on the line
+    "on the line ({0} %): any loss means a margin call": "sur la ligne ({0} %) : toute perte entraîne un appel de marge",
     "Profit or loss of the position": "Gain ou perte de la position",
     "the gain is not counted": "le gain n’est pas compté",
     "Margin-call price": "Prix d’appel de marge",

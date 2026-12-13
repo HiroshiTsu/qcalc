@@ -2322,6 +2322,8 @@
     "Maintenance ratio": "Erhaltungsquote",
     "below the line: a margin call": "unter der Linie: Nachschuss",
     "the line: {0} %": "Linie: {0} %",
+    // (2.1.0, fix/margin-line, R5-01) exactly on the line
+    "on the line ({0} %): any loss means a margin call": "auf der Linie ({0} %): jeder Verlust bedeutet Nachschuss",
     "Profit or loss of the position": "Gewinn oder Verlust der Position",
     "the gain is not counted": "der Gewinn wird nicht gezählt",
     "Margin-call price": "Nachschusskurs",
