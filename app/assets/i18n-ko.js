@@ -2270,6 +2270,8 @@
     "The average here is what was paid a share (with the fees typed); a broker's average for tax may be worked out another way.": "여기서 평균은 1주당 지불한 금액(입력한 수수료 포함)입니다. 세금용 취득가는 증권사에서 다르게 계산할 수 있습니다.",
     "Enter the buys: a price and the shares on each line": "매수를 한 줄에 주가와 주식 수로 넣어 주세요",
     "Line {0}: write a price and the shares, such as 1000 100": "{0}번째 줄: 1000 100처럼 주가와 주식 수를 써 주세요",
+    "Line {0} was written in the number format used before ({1}): check it and write it again": "{0}번째 줄은 이전 숫자 형식({1})으로 쓰여 있습니다. 확인하고 다시 써 주세요",
+    "{0}: written in the number format used before ({1}); check it and write it again": "{0}: 이전 숫자 형식({1})으로 쓰여 있습니다. 확인하고 다시 써 주세요",
     "The fees must be a number": "수수료는 수로 넣어 주세요",
     "{0} buys": "{0}회 매수",
     "Shares in all": "주식 수 합계",

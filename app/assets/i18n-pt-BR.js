@@ -2262,6 +2262,8 @@
     "The average here is what was paid a share (with the fees typed); a broker's average for tax may be worked out another way.": "A média aqui é o que foi pago por ação (com as taxas digitadas); a média da corretora para fins de imposto pode ser calculada de outra forma.",
     "Enter the buys: a price and the shares on each line": "Digite as compras: um preço e as ações em cada linha",
     "Line {0}: write a price and the shares, such as 1000 100": "Linha {0}: escreva um preço e as ações, como 1000 100",
+    "Line {0} was written in the number format used before ({1}): check it and write it again": "A linha {0} está no formato de números usado antes ({1}): confira e escreva de novo",
+    "{0}: written in the number format used before ({1}); check it and write it again": "{0}: escrito no formato de números usado antes ({1}); confira e escreva de novo",
     "The fees must be a number": "As taxas devem ser um número",
     "{0} buys": "{0} compras",
     "Shares in all": "Ações no total",

@@ -2262,6 +2262,8 @@
     "The average here is what was paid a share (with the fees typed); a broker's average for tax may be worked out another way.": "Rata-rata di sini adalah harga yang dibayar per lembar (dengan biaya yang diketik); rata-rata pialang untuk pajak bisa dihitung dengan cara lain.",
     "Enter the buys: a price and the shares on each line": "Masukkan pembelian: harga dan lembar di setiap baris",
     "Line {0}: write a price and the shares, such as 1000 100": "Baris {0}: tulis harga dan lembar, seperti 1000 100",
+    "Line {0} was written in the number format used before ({1}): check it and write it again": "Baris {0} ditulis dengan format angka sebelumnya ({1}): periksa dan tulis ulang",
+    "{0}: written in the number format used before ({1}); check it and write it again": "{0}: ditulis dengan format angka sebelumnya ({1}); periksa dan tulis ulang",
     "The fees must be a number": "Biaya harus angka",
     "{0} buys": "{0} pembelian",
     "Shares in all": "Total lembar",
