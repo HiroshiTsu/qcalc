@@ -868,6 +868,9 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 .sheet .digits-seg button[data-m="auto"] { flex-basis: 100%; border-bottom: 1px solid var(--line); }
 .sheet .digits-seg button[data-m="auto"] + button { border-left: 0; }
 .sheet .stitle.digits-title { word-break: normal; overflow-wrap: anywhere; }
+/* ((2.1.0, fix/backup-safety) a message that must be read whole (what a data file could not bring back, what was not changed): not cut
+   after 4 lines, scrolled when it is longer than half the screen) */
+.sheet .stitle.stitle-long { display: block; -webkit-line-clamp: unset; max-height: 50vh; overflow-y: auto; padding-bottom: 4px; }
 .sheet .digits-seg button { flex: 1 1 0; min-width: 0; width: auto; text-align: center; padding: 10px 6px; font-size: 14px; border-radius: 0; white-space: normal; overflow-wrap: anywhere; } /* (a long word, German "Nachkommastellen" with large text, breaks inside its button) */
 .sheet .digits-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0 10px; }
 .sheet .digits-row[hidden] { display: none; }
