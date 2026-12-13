@@ -428,7 +428,8 @@
     // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
     'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages',
     'new-1-22', 'value-table', 'latex', 'share', // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)
-    'new-2-0', 'it', 'graph-measure', 'cad-3d'] // ((2.0.0, group 6) the card of what is new, IT, measuring on graphs, "?" of a CAD model in 3D
+    'new-2-0', 'it', 'graph-measure', 'cad-3d', // ((2.0.0, group 6) the card of what is new, IT, measuring on graphs, "?" of a CAD model in 3D
+    'new-2-1', 'textbook'] // ((2.1.0, D-030) the card of 2.1 and the textbook input
     .concat(Object.values(HELP), Object.values(PRO_HELP), Object.values(FORM_HELP))));
   window.QalcManual = { url: manualUrl, ids: MANUAL_IDS, langs: MANUAL_LANGS };
 
@@ -3785,9 +3786,26 @@
   // ((2.1.0, fix/interior-pole, fix/limit-sides) the text of a failure of casTry: its own (c.text: a pole inside the interval, the two
   // one-sided limits) or CAS_FAIL's
   const casFailText = (c) => (c && c.text) || (c && CAS_FAIL()[c.fail]);
+  // ((2.1.0, fix/cas-check-more, M04) what is only how an answer is shown — its decimals, its base, fractions, its notation, the form of a
+  // complex number — as a new phone has it, for the values a check asks for and for the choices made from the engine's answer: they do
+  // not change with those settings. With 0 decimals the values compared were whole numbers (−1.158… as −1: a wrong answer near it would
+  // pass), and ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.079 was "0", so Giac's 533/6720 was not the same and was not shown. The angle, the units, the
+  // precision and the structuring stay as set
+  const CAS_PLAIN = { max_decimals: -1, base: 10, fraction: 'auto', notation: 'auto', complex: 'rect' };
+  const casPlain = (opts, more) => Object.assign({}, opts || engineOpts(), CAS_PLAIN, more || {});
+  const casShownPlain = (opts) => !opts || Object.keys(CAS_PLAIN).every((k) => opts[k] === undefined || String(opts[k]) === String(CAS_PLAIN[k]));
+  // ((M04) the engine's answer as it is with those settings, for the choices made from it (left unworked out, only a decimal, an
+  // antiderivative with i or decimals) and its value compared with Giac's: r itself when they are the settings, else worked out again
+  // with them (not kept, as a preview). With 0 decimals ∫√(1 − x²) dx was "1 × √(1 − x²) × x − 1i × ln(…)": no decimal seen, so Giac's
+  // (√(1 − x²)·x + arcsin x)/2 was not asked for
+  async function casPlainReply(r, expr, opts, limitMs) {
+    if (!r || casShownPlain(opts)) return r;
+    const o = casPlain(opts), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
+    return p && p.ok && !p.timeout ? fixIntegral(plainerForms(p, expr), expr, o) : r; // (as the engine's answer of = comes: engineNow)
+  }
   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
   async function casSame(a, b, opts) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -3808,7 +3826,7 @@
   // ((2.1.0, fix/approx-setting) the checks ask the engine for its approximate mode, approx: 'approx' (the engine knows 'exact',
   // 'approx' and 'dual'; the 'always' sent until then was taken as automatic: exact forms worked out too, then the decimal taken)
   async function casNum(expr, opts) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 60, notation: 'auto', base: 10, grouping: false, fraction: 'decimal', complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 60, grouping: false, fraction: 'decimal', units: 'none' }), timeout: 8000, store: false, preview: false });
     if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
     const v = String(r.result).split(/ [=≈] /).pop().trim();
     return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
@@ -3816,7 +3834,7 @@
   // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
   // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
   async function casClose(a, b, loose, size) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -3891,10 +3909,23 @@
       if (!ls || n < 1 || ls.length !== n) return 'unknown';
       let all = true;
       for (const l of ls) {
-        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: Object.assign(engineOpts(), { approx: 'approx', precision: 30, complex: 'rect' }), timeout: 8000, store: false, preview: false });
+        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
         const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
         if (/^(false|0)$/.test(t)) return 'contradicted';
         if (!/^(true|1)$/.test(t)) all = false;
+      }
+      // ((2.1.0, fix/cas-check-more, M03) and as many times as they are roots: det(A − xI) = (λ₁ − x)(λ₂ − x)…(λₙ − x) at n points x = 0 …
+      // n − 1 (both are polynomials of degree n with the same first term (−x)ⁿ, so their difference, of degree n − 1 at most, is 0 when it
+      // is 0 at n points). Each of 1, 1 is a root of det(A − λI) for [[2,1],[1,2]], whose roots are 1 and 3: [1, 1] passed. Not known at a
+      // point (the engine had no answer): not checked
+      if (all) {
+        const P = (x) => ls.map((l) => '((' + l + ') − (' + x + '))').join(' × '), D = (x) => 'det((' + M + ') − (' + x + ') × identity(' + n + '))';
+        for (let x = 0; x < n; x++) {
+          const r = await Bridge.send('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+          const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+          if (/^(false|0)$/.test(t)) return 'contradicted';
+          if (!/^(true|1)$/.test(t)) all = false;
+        }
       }
       return all ? 'verified' : 'unknown';
     }
@@ -3902,17 +3933,23 @@
       const lo = (a[1] || '').trim(), hi = (a[2] || '').trim(), k = a.length > 3 ? a[3].trim() : 'x';
       const L = /^\\?([A-Za-z])$/.exec(hi);
       if (!L || !/^[−-]?\d+$/.test(lo) || /∞|inf/.test(hi)) return 'unknown';
-      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = parseInt(lo.replace('−', '-'), 10);
-      return atPoints([0, 1, 2, 3, 4].map((d) => String(start + d)), async (mm) => {
+      // ((2.1.0, fix/cas-check-more, M05) the points as whole numbers of any size (BigInt: start + 1 as a JavaScript number was start again
+      // from 2⁵³ on, the five points 2⁵³, 2⁵³, 2⁵³ + 2, 2⁵³ + 4, 2⁵³ + 4); two values that are both whole numbers are compared exactly (within
+      // 10⁻¹² of their size, an answer 1 off passed at 4.5 × 10¹⁶)
+      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = BigInt(lo.replace('−', '-'));
+      const whole = (t) => /^[−-]?\d+$/.test(t) ? BigInt(t.replace('−', '-')) : null;
+      return atPoints([0n, 1n, 2n, 3n, 4n].map((d) => String(start + d)), async (mm) => {
         const u = await casNum('(' + ans + ') where ' + q + ' = ' + mm, opts), w = u === null ? null : await casNum(f + '(' + a[0] + ', ' + lo + ', ' + mm + ', ' + k + ')', opts);
-        return u === null || w === null ? null : casClose(u, w, loose);
+        if (u === null || w === null) return null;
+        const U = whole(u), W = whole(w);
+        return U !== null && W !== null ? U === W : casClose(u, w, loose);
       });
     }
     return 'unknown';
   }
   // the engine's true or false for a condition of numbers (60 digits), or null
   async function casBoolNum(expr) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 60, complex: 'rect', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.send('calc', { expr, opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -4001,6 +4038,33 @@
     }
     return null;
   }
+  // ((2.1.0, fix/limit-sides, the owner's decision of 12-13 15:31; B-9: one_sided_limit) a limit from both sides that has no value found
+  // (Giac: "the one-sided limits are distinct", or undef): its two one-sided limits (Giac's), and when they differ, it is said so with
+  // them, "The limit does not exist (from the left −2, from the right 2)". Not when a side has no limit or the two are the same or cannot
+  // be compared: nothing is said then, as before. { fail: 'sides', text } or null
+  async function casSidesFail(expr, C) {
+    const e = String(expr || '').trim();
+    if (!/^limit\(.*\)$/s.test(e)) return null;
+    const a = topArgs(e.slice('limit('.length));
+    if (!a || a.length < 2 || a.length > 3 || a.join(',').length !== e.length - 'limit()'.length) return null; // (no side given)
+    const v = (a.length > 2 ? a[2] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), pg = C.toGiac(a[1]);
+    if (!fg || !pg || !/^[A-Za-z]$/.test(v) || /inf|∞/.test(a[1])) return null;
+    const side = async (dir) => {
+      const r = await Bridge.giac('eval', { expr: 'limit(' + fg + ',' + v + ',' + pg + ',' + dir + ')', timeout: 8000 });
+      const t = r && r.ok && r.result !== undefined ? String(r.result).trim() : '';
+      if (/^\+?infinity$/.test(t)) return { inf: 1, text: '+∞' };
+      if (/^-infinity$/.test(t)) return { inf: -1, text: '−∞' };
+      const b = t && !/infinity|undef|bounded_function/.test(t) ? C.fromGiac(t) : null;
+      if (!b || b.none || b.letters.length) return null;
+      const shown = await Bridge.send('calc', { expr: b.expr, opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true });
+      return shown && shown.ok && shown.result && !shown.timeout ? { e: b.expr, text: String(shown.result).split(/ [=≈] /)[0].trim() } : null;
+    };
+    const L = await side(-1), R = L ? await side(1) : null;
+    if (!L || !R) return null;
+    const same = L.inf || R.inf ? L.inf === R.inf : await casBoolNum('abs((' + L.e + ') − (' + R.e + ')) ≤ 10^(−30)');
+    if (same !== false) return null;
+    return { fail: 'sides', text: trf('The limit does not exist (from the left {0}, from the right {1})', '極限はありません（左から {0}、右から {1}）', L.text, R.text) };
+  }
   // the two sides of a relation at the top level (f = g; f alone is f = 0), or null
   function topSplit(t, rel) {
     let d = 0;
@@ -4018,15 +4082,19 @@
   // in degrees was Giac's −π·ln 2/2, the integral for x in radians, and laplace(sin(t)) 1/(s² + 1)
   const CAS_TRIG = /(^|[^\p{L}\p{N}_])(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)\s*\(|(^|[^\p{L}\p{N}_])(?:atan2|cis|sinc)\s*\(/u;
   const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && CAS_TRIG.test(String(e || '')));
-  async function casTry(expr, kind, rLib, opts, limitMs, store) {
+  // ((2.1.0, B-10 M02) stop: a function that says the calculation was stopped (= tapped "Calculating…"): looked at after the waits for
+  // Giac and before its answer is kept as ans ({ fail: 'stopped' }); until then an answer that came after the stop was kept and shown)
+  async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
     try { C = await casLoad(); } catch (e) { return null; }
     const g = C.toGiac(expr);
     if (!g) return null;
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
-    if (!gr || !gr.ok) return { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
+    if (stop && stop()) return { fail: 'stopped' };
+    if (!gr || !gr.ok) return (gr && gr.code !== 'absent' && !gr.timeout && gr.code !== 'timeout' && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
     let back = C.fromGiac(gr.result), rule = null;
+    if (/^undef$/.test(String(gr.result).trim())) { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0
     // ((2.1.0, feature/cas-rules, PoC-11, D-024, D-028) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
     // RULES), defined in Giac's session first (one started again has none). An answer of a rule is checked below as any answer only Giac
     // gave, and against Giac's own numerical integral; one that does not agree is not shown
@@ -4081,7 +4149,7 @@
       // Giac; Giac's is used when the engine's was only a numerical approximation)
       if (same === true && !rLib.approx) return { keep: true };
       if (same === false) {
-        const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+        const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
         const v = num && num.ok && num.result && !casUnsolved(num, expr) ? num.result.split(/ [=≈] /).pop() : null;
         const gOk = v ? await casSame(back.expr, v, opts) : null, lOk = v ? await casSame(rLib.result.split(/ [=≈] /).pop(), v, opts) : null;
         if (gOk !== true) return lOk === true ? { keep: true } : { fail: 'differ' };
@@ -4091,7 +4159,7 @@
       // ((feature/cas-rules) not for a form of the rules: the engine's numerical integral is what took its whole time limit; a rule's
       // answer is checked against Giac's numerical integral below)
       // (a definite integral the engine could not work out exactly: its numerical value, when it has one, checks Giac's)
-      const num = await Bridge.send('calc', { expr, opts: Object.assign({}, opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+      const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
       const same = num && num.ok && num.result && !casUnsolved(num, expr) ? await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) : null;
       if (same === false) return { fail: 'differ' };
       if (same === true) chk = 'verified';
@@ -4119,6 +4187,7 @@
     // (its decimal, or the integral it left as it was): Giac's answer takes its place (set_ans) instead of being kept after it, which
     // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
     const replace = store === 'replace';
+    if (stop && stop()) return { fail: 'stopped' };
     const r = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
     if (!r || !r.ok || r.timeout || !r.result) return { fail: r && r.timeout ? 'timeout' : 'error' };
     if (replace) await Bridge.send('set_ans', { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
@@ -4147,14 +4216,15 @@
     const k = casKind(ex);
     let r = k === 'only' || k === 'rule' ? null : await engine();
     if (!k) return r;
+    const rP = await casPlainReply(r, ex, opts, limitMs); // ((M04) for the choices and the values compared: as a new phone shows it
     // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal: Giac's exact answer beside it, as =
-    if (k === 'fallback' && !casUnsolved(r, ex)) {
-      const anti = casAntiOdd(r, ex);
-      if (!anti && !casApproxOnly(r, ex)) return r;
-      const c = await casTry(ex, anti ? 'anti' : 'exact', r, opts, Math.min(limitMs, 8000), false);
+    if (k === 'fallback' && !casUnsolved(rP, ex)) {
+      const anti = casAntiOdd(rP, ex);
+      if (!anti && !casApproxOnly(rP, ex)) return r;
+      const c = await casTry(ex, anti ? 'anti' : 'exact', rP, opts, Math.min(limitMs, 8000), false);
       return c && c.r ? c.r : r;
     }
-    const c = await casTry(ex, k, r, opts, limitMs, false);
+    const c = await casTry(ex, k, rP, opts, limitMs, false);
     if (c && c.r) return c.r;
     if (k === 'rule') r = await engine(); // ((feature/cas-rules) the rules gave no answer: the engine, as before
     if (c && c.fail && (k === 'rule' ? r && casUnsolved(r, ex) : c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && casFailText(c)) return { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: ex };
@@ -4607,13 +4677,18 @@
     let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
       : casK === 'only' || casK === 'rule' ? null
       : await engineNow();
+    const rEngine = editing ? null : r, stopped = () => stopping; // ((B-10 M02) the engine's answer of this =, kept as ans)
+    let ansBack = false;
     // ((2.1.0, feature/cas-giac) Giac: at once ("only"), first ("first"), or when the engine left it unworked out ("fallback"); the
     // engine's answer stands when Giac has none (its message then, or Giac's reason when the engine had none either)
     // ((2.1.0, feature/cas-rules, D-028) a form of the rules ("rule"): Giac with the rules at once; when they give no answer, the engine
     // after it as before, and Giac's reason only when the engine has none either
-    if (casK && !stopping && (casK !== 'fallback' || casUnsolved(r, rx.expr))) {
+    // ((2.1.0, fix/cas-check-more, M04) the engine's answer as a new phone shows it, for the choices below and the value compared with Giac's
+    // (r itself with those settings; the line shows r)
+    const rP = casK && !stopping ? await casPlainReply(r, rx.expr, casOpts, limit * 1000) : r;
+    if (casK && !stopping && (casK !== 'fallback' || casUnsolved(rP, rx.expr))) {
       const r0 = r, kept0 = !!(r0 && r0.ok && !r0.timeout && r0.result); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
-      const c = await casTry(rx.expr, casK, r, casOpts, limit * 1000, kept0 ? 'replace' : true);
+      const c = await casTry(rx.expr, casK, rP, casOpts, limit * 1000, kept0 ? 'replace' : true, stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
@@ -4621,14 +4696,21 @@
         else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
-      if (r0 && r !== r0 && !r.cas) ansAgain(r0);
-    } else if (casK === 'fallback' && !stopping && (casApproxOnly(r, rx.expr) || casAntiOdd(r, rx.expr))) {
+      if (r0 && r !== r0 && !r.cas) { ansAgain(r0); ansBack = true; }
+    } else if (casK === 'fallback' && !stopping && (casApproxOnly(rP, rx.expr) || casAntiOdd(rP, rx.expr))) {
       // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal (N13: ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.0793…): Giac's exact answer when
       // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
       // ((fix/anti-giac) an antiderivative with i or decimals: Giac's, when its check passes (casAntiOdd); ((fix/cas-wrong, H08) the
       // engine kept its own answer as ans already: Giac's takes its place, 'replace')
-      const c = await casTry(rx.expr, casAntiOdd(r, rx.expr) ? 'anti' : 'exact', r, casOpts, Math.min(limit * 1000, 8000), 'replace');
+      const c = await casTry(rx.expr, casAntiOdd(rP, rx.expr) ? 'anti' : 'exact', rP, casOpts, Math.min(limit * 1000, 8000), 'replace', stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
+    }
+    // ((2.1.0, B-10 M02) stopped while Giac worked it out (the engine's part done, or Giac's answer kept as ans just before the stop):
+    // "The calculation was stopped", no line, and ans … ans5 as before this = (ansAgain); until then the answer that came after the stop
+    // was recorded, or Giac's message for its stopped work shown)
+    if (!editing && casK && stopping && !(r && r.code === 'cancelled')) {
+      if (!ansBack) ansAgain(r && r.cas ? r : rEngine);
+      r = { ok: false, code: 'cancelled' };
     }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
@@ -5088,13 +5170,16 @@
   // "Calculating… (tap here to stop)". The engine handles one request at a time, so a preview that was
   // still running may be the one that gets stopped; the request is repeated until this calculation ends.
   let cancelTimer = null;
+  // ((2.1.0, B-10 M02: ChatGPT's review of 12-13) Giac stopped too: it went on, and its answer came into the history after the stop)
   previewEl.addEventListener('click', () => {
-    if (!committing || !window.QalcNative || !QalcNative.cancel) return;
+    const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
+    if (!committing || !N || !N.cancel) return;
     stopping = true;
     previewEl.textContent = tr('Stopping…', '中止しています…');
-    QalcNative.cancel();
+    const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
+    stop();
     clearInterval(cancelTimer);
-    cancelTimer = setInterval(() => { if (committing) QalcNative.cancel(); else clearInterval(cancelTimer); }, 400);
+    cancelTimer = setInterval(() => { if (committing) stop(); else clearInterval(cancelTimer); }, 400);
   });
 
   // ===================================================== calculus forms
@@ -24836,7 +24921,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (2.0.0, group 6) the card of 2.0, for those who used 1.21.1 or earlier: 1.22.0 went to no one, so the card has the new things of 2.0
   // (IT and computing, CAD, AR measuring, the ruler and measuring on the graphs) and the main ones of 1.22 (the steps and the table of
   // values, the programmer keys and RPN, the three languages). The natural display on at first is for new phones only: not on the card
-  const NEWS_VERSION = '2.0';
+  // ((2.1.0, D-030) the card of 2.1, for those who used 2.0 or earlier: the textbook input (off at first; Try it turns it on there and
+  // then, Settings › Input turns it off), the symbolic calculations with Giac, and the statistics that keep your table
+  const NEWS_VERSION = '2.1';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -24852,32 +24939,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
-    // ((2.0.0, the owner's choice of 12-07 23:58) more than 10 lines at once in the practical calculations is QCalc Pro: said here
-    ['💻', tr('IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro',
-      'IT・情報（無料）：集合・論理・オートマトンからサブネット・待ち行列・テスト設計まで 27 の道具。答えと図がつながります。実務の計算の 11 行以上をまとめては QCalc Pro'), () => openITIndex()],
-    // (the CAD tool can be tried once only: its button opens its section of the manual, so that a look does not spend the trial)
-    ['🗂', tr('CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured',
-      'CAD の図面とモデル（QCalc Pro、1 回は無料で試せます）：DXF・SVG・STL・OBJ・PLY・STEP・IGES を開いて、断面と計測'),
-      () => openManual('cad'), tr('How to use ›', '使い方 ›')],
-    // ((2.0.0, the owner's choice of 12-07 23:58) floors and boxes are QCalc Pro; the row of AR says nothing of free)
-    ['📷', tr('AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)',
-      'AR 計測：ARCore に対応したスマホのカメラで、距離と高さを測ります。床の面積と箱の体積は QCalc Pro'), () => openAR()],
-    ['📏', tr('A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs',
-      '画面の定規と分度器、2D・3D のグラフの上での計測'), () => openIT('ruler')],
-    // (Try it: an integral worked out, then its steps)
-    ['🪜', tr('More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures',
-      '途中式が増えました（分数・多項式・積分）。x の式の答えの下に値の表、LaTeX でコピー、答えを画像で共有'),
-      async () => { setExpr('integrate(sin(3x + 1))'); focusExpr(); await commit(); const h = history[history.length - 1]; if (h && /^integrate\(/.test(h.expr)) openSteps(h); }],
-    // ((2.0.0, the review of 12-07) the room of the history while typing, and the note on "in" (inchNote): Try it puts "5 km in m" into the
-    // field, where the note and its "5 km to m" come under the answer)
-    ['📜', tr('More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap',
-      '式を打っている間も履歴が多く見えます。「5 km in m」の in をインチと読んだときは知らせ、1 タップで「to」の換算に'),
-      () => { if (kept) releaseKept('clear'); setExpr('5 km in m'); focusExpr(); }],
-    ['⌗', tr('Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)',
-      'プログラマー向けのキー（無料）：AND・OR・XOR・NOT・シフトを 16・10・8・2 進で。RPN（QCalc Pro）も'), () => openProgKeys()],
-    ['🌐', tr('Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages',
-      'イタリア語・ポルトガル語（ブラジル）・インドネシア語に対応（小数点は「,」）。説明書は 10 言語に'), () => openSettingAt('lang'), tr('Language', '言語')]
+    // ((2.1.0, D-030, the owner's decision of 12-13 15:26) the textbook input stays off at first; here Try it turns it on at once
+    ['✏️', tr('Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)',
+      '教科書入力（MathLive）：分数・べき乗・根号を、QCalc のキーで教科書の形のまま入力。初めはオフです。「試す」でオンにします（設定 › 操作でオフ）'), () => tryTextbook()],
+    // (Try it: an integral whose exact form only Giac finds: 1/1260 beside the engine's decimal)
+    ['∫', tr('Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown',
+      '記号計算（無料、Giac）：ラプラス変換、固有値・固有ベクトル、部分分数分解、積分・和・極限の厳密な形。検算で合わない答えは出しません'),
+      async () => { if (kept) releaseKept('clear'); setExpr('integrate(x^4 (1 − x)^5, 0, 1)'); focusExpr(); await commit(); }],
+    ['📊', tr('Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone',
+      '統計：例を試しても自分の表はそのまま。CSV や貼り付けは読み込む前に確かめます。最小値・最大値をそれぞれ使えます'), () => openStatsTool()]
   ].filter(Boolean);
+  // ((2.1.0, D-030) the textbook input turned on from the card (as the Bits page from the card of 1.22)
+  function tryTextbook() {
+    if (!S.textbook) { S.textbook = true; settingsChanged(); }
+    toast(tr('The textbook input is on (Settings › Input to turn it off)', '教科書入力をオンにしました（設定 › 操作でオフにできます）'), 4000);
+    focusExpr();
+  }
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
   function closeNews() { if (newsCard) { newsCard.remove(); newsCard = null; } }
@@ -24894,7 +24971,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: btn || tr('Try it', '試す'), 'aria-label': (btn || tr('Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 2.0 (user manual) ›', '2.0 の新しい機能（説明書）›') }, () => openManual('new-2-0'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 2.1 (user manual) ›', '2.1 の新しい機能（説明書）›') }, () => openManual('new-2-1'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)
@@ -25743,7 +25820,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // saving as a CSV file (QCalc Pro, the key 'tables', as exporting the history)
   function showTable(box, t) {
     const head = el('tr', {}, ...t.head.map((h) => el('th', { text: h })));
-    const body = (rows) => rows.map((r) => el('tr', {}, ...r.map((c) => el('td', { text: c }))));
+    // ((2.1.0, feature/table-months, J5-04) t.wrap1: the first cell may break before its "(…)" on a narrow screen ("1 J. 6 M." over
+    // "(18 Monate)"), so that the amounts stay on the screen; the text of the cell, the copy and the CSV stay as they are
+    const cell1 = (c) => { const m = t.wrap1 && /^(.*?\S)(\s?)([(（][^(（]*)$/.exec(c); return m ? el('td', { class: 'wrap1' }, el('span', { text: m[1] }), m[2], el('span', { text: m[3] })) : el('td', { text: c }); };
+    const body = (rows) => rows.map((r) => el('tr', {}, ...r.map((c, i) => (i === 0 ? cell1(c) : el('td', { text: c })))));
     const tbl = el('table', { class: 'tool-tbl' }, el('thead', {}, head), el('tbody', {}, ...body(t.rows.slice(0, 12))));
     const all = t.rows.length > 12 ? el('details', { class: 'sec-more' }, el('summary', { text: trf('All {0} rows ▾', '全 {0} 行 ▾', t.rows.length) })) : null;
     if (all) all.addEventListener('toggle', () => { if (all.open && !all._done) { all._done = true; tbl.tBodies[0].append(...body(t.rows.slice(12))); } }, { once: false });
@@ -26007,6 +26087,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }
     });
   }
+  // ((2.1.0, feature/table-months, J5-04) the first cell of a row of a table year by year: the year, and for a last row that is not a
+  // whole year the time it ends at, "1 y 6 m (18 months)" or "6 months" (1.5 years showed the years 1 and 2, as if 2 years had been
+  // saved). The screen only: the CSV keeps the number of the year (raw)
+  const yearLabel = (k) => (k % 12 === 0 ? String(k / 12) : k < 12 ? trf('{0} months', '{0}か月', k) : trf('{0} y {1} m ({2} months)', '{0}年{1}か月（{2}か月）', Math.floor(k / 12), k % 12, k));
   // ---- Money: saving every month with compound interest
   function openSavingsTool() {
     return simpleTool('savings', tr('Savings and compound interest', '積立と複利'), {
@@ -26029,12 +26113,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const n = Math.round(y * 12), i = R / 100 / 12;
         let bal = s0, paid = s0;
         const rowsT = [], rawT = []; // ((R5-06) all the digits, for the CSV)
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([String(Math.ceil(k / 12)), fmtDigits('savings', paid), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigits('savings', paid), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const iE = `${exprNum(R)}% / 12`;
         const expr = i ? `${exprNum(s0)} × (1 + ${iE})^${n} + ${exprNum(m)} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${exprNum(s0)} + ${exprNum(m)} × ${n}`;
         return { rows: [{ name: tr('At the end', '最後の額'), value: fmtDigits('savings', bal) + unitWord(), expr },
           { name: tr('Put in', '入れた額'), value: fmtDigits('savings', paid) + unitWord(), expr: '' }, { name: tr('Interest', '増えた額（利息）'), value: fmtDigits('savings', bal - paid) + unitWord(), expr: '' }],
-          table: { title: tr('Year by year', '年ごと'), name: 'savings', head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Interest', '利息'), tr('Amount', '額')], rows: rowsT, raw: rawT } };
+          table: { title: tr('Year by year', '年ごと'), name: 'savings', wrap1: true, head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Interest', '利息'), tr('Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });
   }
@@ -26390,13 +26474,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const n = Math.round(y * 12), i = v.comp === 'month' ? R / 100 / 12 : Math.pow(1 + R / 100, 1 / 12) - 1;
         let bal = s0, paid = s0;
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) all the digits, for the CSV)
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([String(Math.ceil(k / 12)), fmtDigits('yield', paid), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigits('yield', paid), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const iE = v.comp === 'month' ? `${exprNum(R)}% / 12` : `(1 + ${exprNum(R)}%)^(1/12) − 1`;
         const expr = i ? `${exprNum(s0)} × (1 + ${iE})^${n} + ${exprNum(m)} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${exprNum(s0)} + ${exprNum(m)} × ${n}`;
         return { rows: [{ name: tr('At the end', '最後の額'), value: money('yield', bal), expr },
           { name: tr('Put in', '入れた額'), value: money('yield', paid), expr: m ? `${exprNum(s0)} + ${exprNum(m)} × ${n}` : '' },
           { name: tr('Gain', '増えた額'), value: signed(money('yield', bal - paid), bal - paid), expr: '' }],
-          table: { title: tr('Year by year', '年ごと'), name: 'growth', head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Gain', '増えた額'), tr('Amount', '額')], rows: rowsT, raw: rawT } };
+          table: { title: tr('Year by year', '年ごと'), name: 'growth', wrap1: true, head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Gain', '増えた額'), tr('Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });
   }

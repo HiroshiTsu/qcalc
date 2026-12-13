@@ -102,6 +102,8 @@
     "Could not calculate: this needs Giac, which is not in this version of the app": "Calcul impossible : il faut Giac, absent de cette version de l’app",
     "Could not calculate: the two calculation engines gave different answers": "Calcul impossible : les deux moteurs de calcul ont donné des réponses différentes",
     "Could not calculate: the answer found did not pass its check": "Calcul impossible : la réponse trouvée n’a pas passé sa vérification", // (2.1.0 feature/cas-verify, B-7)
+    // 2.1.0 fix/limit-sides
+    "The limit does not exist (from the left {0}, from the right {1})": "La limite n’existe pas (à gauche {0}, à droite {1})",
     "Calculated with Giac": "Calculé avec Giac",
     "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "Le calcul symbolique (intégrales, limites et sommes que le moteur ne trouve pas, valeurs propres, transformées de Laplace…) est fait par Giac (GNU GPL v3 ou ultérieure), un programme à part à côté du moteur ; sa source est indiquée dans « Licences open source ».",
     "Symbolic calculations": "Calcul symbolique",
@@ -221,6 +223,12 @@
     "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "Touches pour programmeurs (gratuit) : AND, OR, XOR, NOT et décalages en base 16, 10, 8 et 2 ; et la RPN (QCalc Pro)",
     "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "Italiano, Português (Brasil) et Bahasa Indonesia, avec la virgule décimale ; le manuel en dix langues",
     "What is new in 2.0 (user manual) ›": "Nouveautés de la 2.0 (manuel) ›",
+    // 2.1.0 D-030 (the card of 2.1)
+    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "Saisie manuel (MathLive) : fractions, puissances et racines saisies avec les touches de QCalc comme dans un manuel. Désactivée au départ : « Essayer » l’active (Paramètres › Saisie pour la désactiver)",
+    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "Calcul symbolique (gratuit, avec Giac) : transformées de Laplace, valeurs et vecteurs propres, fractions partielles et formes exactes des intégrales, sommes et limites ; une réponse qui ne passe pas sa vérification n’est pas affichée",
+    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "Statistiques : un exemple s’essaie sans remplacer votre tableau, un fichier CSV ou des valeurs collées sont vérifiés avant d’être lus, et la plus petite ou la plus grande valeur peut être utilisée seule",
+    "The textbook input is on (Settings › Input to turn it off)": "La saisie manuel est activée (Paramètres › Saisie pour la désactiver)",
+    "What is new in 2.1 (user manual) ›": "Nouveautés de la 2.1 (manuel) ›",
     "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "Ouvrir des fichiers DXF, SVG, STL, OBJ, PLY, STEP et IGES : calques, 3D, coupes, mesures",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Confidentialité</b><br>QCalc lui-même ne collecte aucune donnée personnelle et n’envoie rien nulle part. Seulement quand vous utilisez la mesure AR, Google Play Services for AR traite des données selon les Règles de confidentialité de Google (ci-dessous). QCalc n’utilise Internet que pour télécharger les taux de change (depuis trois sources, dont la Banque centrale européenne), et n’envoie alors non plus aucune information vous concernant. L’historique et les paramètres restent sur votre appareil et ne sont jamais envoyés au développeur.",
@@ -4040,6 +4048,9 @@
     "At the end": "À la fin",
     "Put in": "Versé",
     "Year by year": "Année par année",
+    // (2.1.0, feature/table-months, J5-04) the last row of a table year by year
+    "{0} months": "{0} mois",
+    "{0} y {1} m ({2} months)": "{0} a {1} m ({2} mois)",
     "Year": "Année",
     "Amount": "Montant",
     "Sun": "dim",

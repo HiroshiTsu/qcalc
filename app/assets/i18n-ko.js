@@ -102,6 +102,8 @@
     "Could not calculate: this needs Giac, which is not in this version of the app": "계산할 수 없습니다(Giac가 필요하지만 이 버전의 앱에는 없습니다)",
     "Could not calculate: the two calculation engines gave different answers": "계산할 수 없습니다(두 계산 엔진의 답이 달랐습니다)",
     "Could not calculate: the answer found did not pass its check": "계산할 수 없습니다(구한 답이 검산에서 맞지 않았습니다)", // (2.1.0 feature/cas-verify, B-7)
+    // 2.1.0 fix/limit-sides
+    "The limit does not exist (from the left {0}, from the right {1})": "극한이 없습니다(좌극한 {0}, 우극한 {1})",
     "Calculated with Giac": "Giac로 계산",
     "The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.": "기호 계산(엔진이 구하지 못하는 적분·극한·합, 고윳값, 라플라스 변환 등)은 엔진과 별도의 프로그램인 Giac(GNU GPL v3 이상)이 합니다. 소스는 ‘오픈 소스 라이선스’에 있습니다.",
     "Symbolic calculations": "기호 계산",
@@ -221,6 +223,12 @@
     "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "프로그래머용 키(무료): AND·OR·XOR·NOT·시프트를 16·10·8·2진법으로. RPN(QCalc Pro)도",
     "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "Italiano·Português (Brasil)·Bahasa Indonesia 지원(소수점은 ‘,’). 사용 설명서는 10개 언어로",
     "What is new in 2.0 (user manual) ›": "2.0의 새 기능(사용 설명서) ›",
+    // 2.1.0 D-030 (the card of 2.1)
+    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "교과서 입력(MathLive): QCalc의 키로 분수, 거듭제곱, 근호를 교과서 모양대로 입력합니다. 처음에는 꺼져 있으며 ‘사용해 보기’로 켭니다(끄기: 설정 › 입력)",
+    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "기호 계산(무료, Giac): 라플라스 변환, 고윳값과 고유벡터, 부분분수, 적분·합·극한의 정확한 형태. 검산을 통과하지 못한 답은 보여 주지 않습니다",
+    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "통계: 예를 시험해도 내 표는 그대로입니다. CSV 파일이나 붙여 넣은 값은 읽기 전에 확인하고, 최솟값이나 최댓값을 따로 쓸 수 있습니다",
+    "The textbook input is on (Settings › Input to turn it off)": "교과서 입력을 켰습니다(끄기: 설정 › 입력)",
+    "What is new in 2.1 (user manual) ›": "2.1의 새 기능(사용 설명서) ›",
     "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "DXF·SVG·STL·OBJ·PLY·STEP·IGES 파일 열기: 레이어, 3D, 단면, 측정",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>개인정보 보호</b><br>QCalc 자체는 개인정보를 수집하지 않으며 어디에도 아무것도 보내지 않습니다. AR 측정을 사용할 때만 Google Play Services for AR이 Google 개인정보처리방침에 따라 데이터를 처리합니다(아래). QCalc는 환율을 내려받을 때(유럽중앙은행 등 세 곳에서)만 인터넷을 사용하며, 그때도 사용자에 관한 정보는 보내지 않습니다. 계산 기록과 설정은 기기에 저장되며 개발자에게 보내지 않습니다.",
@@ -4043,6 +4051,9 @@
     "At the end": "마지막 금액",
     "Put in": "넣은 금액",
     "Year by year": "연도별",
+    // (2.1.0, feature/table-months, J5-04) the last row of a table year by year
+    "{0} months": "{0}개월",
+    "{0} y {1} m ({2} months)": "{0}년 {1}개월({2}개월)",
     "Year": "연",
     "Amount": "금액",
     "Sun": "일",

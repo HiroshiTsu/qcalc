@@ -9,6 +9,7 @@
 //   st-line   (N2-01)  the statistics: a line on times (x 1.7 × 10⁹ + …, y with 10 decimals), the prediction (ja, de, en)
 //   mg-line   (R5-01)  the margin tool: the cash 29, bought 1 at 100, now 100, the line 29 % (ja, de, en)
 //   lo-note   (J5-06)  the loan: 1,000 at 0 % for a year, its table and the line under it (ja, de, en)
+//   tm-last   (J5-04)  savings: 10,000 a month at 3 % for 1.5 years, the table year by year (ja, de, en)
 //   at-price  (R5-02)  the average cost tool: 1 at 100, 3 more, the target 90: the price to buy at (ja, de, en)
 // Usage: node tests/ui/shots-review210.js <url> <before|after> <scene,…> [folder, default ui-review]
 const path = require('path');
@@ -40,6 +41,7 @@ const SCENE = {
   'lo-tiny': { langs: ['ja', 'de', 'en'], run: async (H, d) => { await H.tool('loan'); await H.fill({ method: 'equal', amount: '1200000', rate: d('0.000000000001'), years: '1' }); await show(H, '.tool-out'); } },
   'mg-line': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('margin'); await H.fill({ cash: '29', coll: '', side: 'long', entry: '100', n: '1', now: '100', cost: '', th: '29' }); await show(H, '.tool-out'); } },
   'lo-note': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('loan'); await H.fill({ method: 'equal', amount: '1000', rate: '0', years: '1' }); await sleep(400); await show(H, '.tool-tbl-btns, .tool-table'); } },
+  'tm-last': { langs: ['ja', 'de', 'en'], run: async (H, d) => { await H.tool('savings'); await H.fill({ monthly: '10000', rate: '3', years: d('1.5'), start: '' }); await sleep(400); await show(H, '.tool-table'); } },
   'at-price': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('avgcost'); await H.fill({ mode: 'target', n0: '1', a0: '100', goal: '90', find: 'p', x: '3' }); await show(H, '.tool-out'); } },
   'st-hist': { langs: ['ja', 'de', 'en'], run: async (H, d) => { await stats(H, { mode: 'data', cols: 1, rows: [['0'], ['0.9999999999'], ['1'], ['2']], chart: 'hist', bw: '1' }, d); await show(H, 'canvas.st-chart'); } },
   'st-box': { langs: ['ja', 'de', 'en'], run: async (H, d) => { await stats(H, { mode: 'data', cols: 1, rows: [['0'], ['0'], ['0'], ['0'], ['0'], ['0'], ['1e-13']], chart: 'box' }, d); await show(H, 'canvas.st-chart'); } },
