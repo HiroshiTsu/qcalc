@@ -4008,6 +4008,9 @@
     "Interest in all": "Interessi in tutto",
     "Paid in all": "Pagato in tutto",
     "Payments, month by month": "Rate, mese per mese",
+    // (2.1.0, fix/money-tables, J5-06) the payments shown added up
+    "The payments shown add up to {0}, the total worked out": "Le rate mostrate sommano {0}, il totale calcolato",
+    "The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded": "Le rate mostrate sommano {0}; calcolato, {1}: {2} di differenza, perché ogni mese è mostrato arrotondato",
     "Month": "Mese",
     "Payment": "Rata",
     "Principal": "Capitale",

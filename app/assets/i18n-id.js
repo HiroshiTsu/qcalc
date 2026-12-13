@@ -4003,6 +4003,9 @@
     "Interest in all": "Total bunga",
     "Paid in all": "Total dibayar",
     "Payments, month by month": "Cicilan, bulan demi bulan",
+    // (2.1.0, fix/money-tables, J5-06) the payments shown added up
+    "The payments shown add up to {0}, the total worked out": "Cicilan yang ditampilkan berjumlah {0}, sama dengan total yang dihitung",
+    "The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded": "Cicilan yang ditampilkan berjumlah {0}; hasil hitungan {1}: selisih {2} karena tiap bulan ditampilkan dibulatkan",
     "Month": "Bulan",
     "Payment": "Cicilan",
     "Principal": "Pokok",

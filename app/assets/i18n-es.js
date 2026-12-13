@@ -4024,6 +4024,9 @@
     "Interest in all": "Intereses totales",
     "Paid in all": "Total pagado",
     "Payments, month by month": "Cuotas, mes a mes",
+    // (2.1.0, fix/money-tables, J5-06) the payments shown added up
+    "The payments shown add up to {0}, the total worked out": "Los pagos mostrados suman {0}, el total calculado",
+    "The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded": "Los pagos mostrados suman {0}; calculado, {1}: {2} de diferencia, porque cada mes se muestra redondeado",
     "Month": "Mes",
     "Payment": "Cuota",
     "Principal": "Capital",

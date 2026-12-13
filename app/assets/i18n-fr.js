@@ -4012,6 +4012,9 @@
     "Interest in all": "Intérêts au total",
     "Paid in all": "Total remboursé",
     "Payments, month by month": "Échéances, mois par mois",
+    // (2.1.0, fix/money-tables, J5-06) the payments shown added up
+    "The payments shown add up to {0}, the total worked out": "Les mensualités affichées font {0} au total, le total calculé",
+    "The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded": "Les mensualités affichées font {0} au total ; calculé, {1} : {2} d’écart, car chaque mois est affiché arrondi",
     "Month": "Mois",
     "Payment": "Échéance",
     "Principal": "Capital",

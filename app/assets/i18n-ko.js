@@ -4015,6 +4015,9 @@
     "Interest in all": "이자 합계",
     "Paid in all": "상환 총액",
     "Payments, month by month": "상환표(월별)",
+    // (2.1.0, fix/money-tables, J5-06) the payments shown added up
+    "The payments shown add up to {0}, the total worked out": "표의 상환액 합계는 {0}(계산상의 합계와 같음)",
+    "The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded": "표의 상환액 합계는 {0}, 계산상의 합계는 {1}: 매달 금액을 반올림해 표시해서 생긴 차이 {2}",
     "Month": "회차",
     "Payment": "상환액",
     "Principal": "원금",

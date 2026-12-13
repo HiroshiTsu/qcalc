@@ -4012,6 +4012,9 @@
     "Interest in all": "Zinsen gesamt",
     "Paid in all": "Gesamt gezahlt",
     "Payments, month by month": "Raten, Monat für Monat",
+    // (2.1.0, fix/money-tables, J5-06) the payments shown added up
+    "The payments shown add up to {0}, the total worked out": "Die angezeigten Raten ergeben zusammen {0}, die berechnete Summe",
+    "The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded": "Die angezeigten Raten ergeben zusammen {0}; berechnet {1}: {2} Unterschied, da jeder Monat gerundet angezeigt wird",
     "Month": "Monat",
     "Payment": "Rate",
     "Principal": "Tilgung",
