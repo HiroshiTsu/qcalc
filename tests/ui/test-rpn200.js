@@ -19,8 +19,8 @@
 //   RA07 settlePM (the digits that are right of "a±b"): 1.566861020±0.000000010 → 1.5668610, 0.86418987081105446±0.00000000000000029 →
 //        0.86418987081105, 7.834305100E19±0.000000050E19 → 7.834305E19, −1.566861020±0.000000010 → −1.5668610, 3.0±1.0 → 3
 //   RA--  no page errors
-// Usage: node test-rpn200.js <url>   (the engine under qemu: QCALC_TIME_LIMIT=240, the time limit of the app in seconds; integrate(x^x, 0, 1)
-// takes longer than the 20 s of the app there)
+// Usage: node test-rpn200.js <url>   (the time limit of the app: 120 s, or QCALC_TIME_LIMIT seconds (the engine under qemu: 240);
+// integrate(x^x, 0, 1) of RA05 takes about 20 s with the engine for the PC when the PC is busy, longer under qemu: past the 20 s of the app)
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -30,7 +30,7 @@ const errors = [];
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 1400) : '')); }
 const TMP = fs.mkdtempSync(path.join(process.env.RA_TMP || os.tmpdir(), 'ra200-'));
 const N = ' ';
-const TIME_LIMIT = Number(process.env.QCALC_TIME_LIMIT) || 0;
+const TIME_LIMIT = Number(process.env.QCALC_TIME_LIMIT) || 120;
 const THREE7 = '≈ 0.428' + N + '571' + N + '428' + N + '571' + N + '429';
 
 async function open(browser, o) {
