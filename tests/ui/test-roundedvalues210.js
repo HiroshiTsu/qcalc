@@ -244,7 +244,7 @@ const main = (r) => (Array.isArray(r) && r[0] ? r[0].value : JSON.stringify(r));
       const h = await hist(); return h[h.length - 1];
     };
     const a = await calc('2/3'), b = await calc('#1 × 3');
-    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('qalc.settings')); s.max_decimals = '6'; localStorage.setItem('qalc.settings', JSON.stringify(s)); });
+    await page.evaluate(() => { const t = localStorage.getItem('qalc.settings'); const s = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); s.max_decimals = '6'; localStorage.setItem('qalc.settings', JSON.stringify(s)); });
     await page.reload();
     await page.waitForFunction(() => /\d+[.,]\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 });
     await sleep(800);
