@@ -68,6 +68,7 @@
 | ∫₀¹ k/x² dx が続けて流すと時々「積分できませんでした」 | 済み（前の計算のメッセージが残っていた。fix/stale-message、merge-20261213e.md） |
 | B-8 解き方（PoC-11 合格、D-028） | 済み（feature/cas-rules、merge-20261213f.md） |
 | D-029（定積分と和は厳密な形も並べる） | 済み（feature/defint-exact、merge-20261213g.md） |
+| D-031 の直し | fix/approx-setting と fix/variable-exact は済み（merge-20261213h.md）。fix/anti-giac は H08 と同じ二重保存があるので、B-10 の H08 の後に統合 |
 | B-9 800 問の評価（PoC-12） | 済み（spike/cas-eval c2c02ba：正答 717、誤答 0）。D-029 の後は正答 723。直し（D-031）の後に流し直す。最後の評価は評価担当が評価専用の 200 問で（D-025） |
 | R-10（ChatGPT の独立した確認：検算と規則） | 依頼できる状態（cas-verify と cas-rules が integration に入った） |
 | 新しいライブラリ（Giac、MathLive、MathJax 4、Filament） | 4 つとも integration に入った（D-013） |
