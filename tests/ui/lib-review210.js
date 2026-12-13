@@ -81,19 +81,19 @@ async function open(browser, BASE, C, o) {
       boxes: Object.fromEntries(Array.from(P.querySelectorAll('[data-k]')).map((r) => [r.dataset.k, (r.querySelector('input, textarea') || {}).value]).filter((x) => x[1] !== undefined))
     };
   });
-  // the input field of the calculator: an expression typed and = (Enter); the last line of the history and the message
+  // the input field of the calculator: an expression typed and the key = pressed; the line it added to the history (its expression and
+  // result as saved, the result as shown) and the message under the field
   H.calc = async (expr) => {
-    await page.evaluate(async (expr) => {
-      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(250); }
-      const e = document.getElementById('expr');
-      e.focus(); e.value = expr; e.dispatchEvent(new InputEvent('input', { bubbles: true }));
-      await wait(200);
-      e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    }, expr);
-    await sleep(2500);
-    return page.evaluate(() => ({ msg: (document.getElementById('msg') || {}).textContent || '', preview: (document.getElementById('preview') || {}).textContent || '', expr: document.getElementById('expr').value,
-      last: (() => { const r = Array.from(document.querySelectorAll('#history .h-res, #history .h-result, #history [class*="res"]')).pop(); return r ? r.textContent : ''; })() }));
+    const hist = () => page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]'));
+    await page.evaluate(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(250); } });
+    const n0 = (await hist()).length;
+    await page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, expr);
+    await sleep(400);
+    await page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
+    await sleep(1800);
+    const h = await hist(), line = h.length > n0 ? h[h.length - 1] : null;
+    const shown = await page.evaluate(() => { const r = Array.from(document.querySelectorAll('#history .h-item .h-res')).pop(); return r ? r.textContent.replace(/[\s\u00a0\u202f]+/g, ' ').trim() : ''; });
+    return { added: h.length - n0, expr: line ? line.expr : null, result: line ? line.result : null, shown: line ? shown : '', msg: await page.evaluate(() => (document.getElementById('msg') || {}).textContent || '') };
   };
   // nothing wider than the screen in the panel on top (tables scroll in their own boxes)
   H.wide = () => page.evaluate(() => ({ W: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth }));
