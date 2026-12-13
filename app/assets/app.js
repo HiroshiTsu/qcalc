@@ -25347,6 +25347,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     s = ip.split(grp).join('') + (at < 0 ? '' : '.' + fp);
     return /^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s) ? Number(s) * scale : NaN;
   }
+  // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
+  // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
+  // them with BigInt; { m, e } is m × 10^e. A comparison worked out with these says "=" when the decimals are equal (29 % of 100 is 29:
+  // 29 / 100 × 100 was 28.999… below 29)
+  function decOf(x) {
+    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
+    if (!m) return null;
+    const f = m[3] || '';
+    return { m: BigInt(m[1] + m[2] + f), e: (m[4] ? Number(m[4]) : 0) - f.length };
+  }
+  const decAlign = (a, b) => { const e = Math.min(a.e, b.e); return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e]; };
+  const decAdd = (...xs) => xs.reduce((a, b) => { const [x, y, e] = decAlign(a, b); return { m: x + y, e }; });
+  const decMul = (...xs) => xs.reduce((a, b) => ({ m: a.m * b.m, e: a.e + b.e }));
+  const decNeg = (a) => ({ m: -a.m, e: a.e });
+  const decCmp = (a, b) => { const [x, y] = decAlign(a, b); return x < y ? -1 : x > y ? 1 : 0; };
   // ((2.1.0, fix/tool-numbers, B-10 A03) a number of a box written again from one number format into another: the decimal sign and the
   // separator of the groups swapped ("1.5" → "1,5", "1,500.5" → "1.500,5" or "1 500,5"); the rest as it is (%, 割, 万, 円 …).
   // ((B-10 A03-a) also the full-width ones (，．); noGroup: without the separators of the groups, as in a line of the buys where a space
@@ -26074,21 +26089,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const sg = v.side === 'short' ? -1 : 1, gains = v.gains === 'yes';
         const pl = sg * (now - e) * n, counted = (x) => (gains ? x : Math.min(0, x));
         const C = e * n + oAmt, base = cash + coll - cost + counted(oPl), M = base + counted(pl), ratio = M / C * 100;
+        // ((2.1.0, fix/margin-line, R5-01) the ratio against the line, and the room to the line, with the decimals as typed: exactly on
+        // the line is "on the line", not below it, in the first row and in the margin-call price alike (with the cash and the line both
+        // 29, 29 / 100 × 100 was below 29; and 96 of 1 … 99 said "below whatever the price": the room was −1e−15, or 0 taken as below)
+        const X = (x) => decOf(x), Xc = (x) => (gains || x < 0 ? X(x) : X(0));
+        const xPl = decMul(X(sg), decAdd(X(now), decNeg(X(e))), X(n)), xC = decAdd(decMul(X(e), X(n)), X(oAmt));
+        const xBase = decAdd(X(cash), X(coll), decNeg(X(cost)), Xc(oPl)), xM = decAdd(xBase, gains || pl < 0 ? xPl : X(0));
+        const vsLine = decCmp(decMul(X(100), xM), decMul(X(th), xC)); // (−1 below, 0 on the line, 1 above)
+        const roomSign = decCmp(decMul(X(100), xBase), decMul(X(th), xC)); // (the room to the line at the price of no loss)
         const sE = (x) => (x ? (x > 0 ? ' + ' : ' − ') + exprNum(Math.abs(x)) : '');
         const ratioE = `(${exprNum(cash)}${coll ? ' + ' + exprNum(coll) : ''}${sE(counted(pl))}${cost ? ' − ' + exprNum(cost) : ''}${sE(counted(oPl))}) / (${exprNum(e)} × ${exprNum(n)}${oAmt ? ' + ' + exprNum(oAmt) : ''}) to %`;
-        const rows = [{ name: tr('Maintenance ratio', '委託保証金維持率'), small: ratio < th ? tr('below the line: a margin call', 'ラインを下回っています（追証）') : trf('the line: {0} %', 'ライン {0} %', fmtNum(th, 3)), value: fmtDigits('margin', ratio, pctAuto) + ' %', expr: ratioE },
+        const rows = [{ name: tr('Maintenance ratio', '委託保証金維持率'), small: vsLine < 0 ? tr('below the line: a margin call', 'ラインを下回っています（追証）') : vsLine === 0 ? trf('on the line ({0} %): any loss means a margin call', 'ライン上（{0} %）：損失が出ると追証', fmtNum(th, 3)) : trf('the line: {0} %', 'ライン {0} %', fmtNum(th, 3)), value: fmtDigits('margin', ratio, pctAuto) + ' %', expr: ratioE },
           { name: tr('Profit or loss of the position', '建玉の評価損益'), small: !gains && pl > 0 ? tr('the gain is not counted', '評価益は維持率に含めない') : '', value: signed(money('margin', pl), pl), expr: `${sg > 0 ? `(${exprNum(now)} − ${exprNum(e)})` : `(${exprNum(e)} − ${exprNum(now)})`} × ${exprNum(n)}` }];
         // the price of the margin call: on the side of a loss (with gains counted, a gain may also hold the ratio up)
         const room = base - th / 100 * C;
-        if (room <= 0 && !gains) rows.push({ name: tr('Margin-call price', '追証の株価'), small: tr('below the line whatever the price (the costs and losses are larger than the margin allows)', '株価によらずラインを下回ります（諸経費と損失が保証金を超えています）'), value: '—', expr: '' });
+        if (roomSign < 0 && !gains) rows.push({ name: tr('Margin-call price', '追証の株価'), small: tr('below the line whatever the price (the costs and losses are larger than the margin allows)', '株価によらずラインを下回ります（諸経費と損失が保証金を超えています）'), value: '—', expr: '' });
         else {
-          const c = e - sg * room / n;
-          if (sg > 0 && c <= 0) rows.push({ name: tr('Margin-call price', '追証の株価'), small: tr('none: even at 0 the ratio stays above the line', 'なし：株価が 0 でもラインを下回りません'), value: '—', expr: '' });
+          const c = roomSign === 0 ? e : e - sg * room / n; // ((R5-01) on the line at the price of no loss: the entry price itself
+          if (sg > 0 && decCmp(decMul(X(100), X(e), X(n)), decAdd(decMul(X(100), xBase), decNeg(decMul(X(th), xC)))) <= 0) rows.push({ name: tr('Margin-call price', '追証の株価'), small: tr('none: even at 0 the ratio stays above the line', 'なし：株価が 0 でもラインを下回りません'), value: '—', expr: '' });
           else {
             const move = (c - now) / now * 100;
             rows.push({ name: tr('Margin-call price', '追証の株価'), small: now > 0 ? trf('{0} % from now', '現在値から {0} %', (move > 0 ? '+' : '') + fmtDigits('margin', move, pctAuto)) : '', value: fmtDigits('margin', c, priceAuto()), expr: `${exprNum(e)} ${sg > 0 ? '−' : '+'} (${exprNum(cash)}${coll ? ' + ' + exprNum(coll) : ''}${cost ? ' − ' + exprNum(cost) : ''}${sE(counted(oPl))} − ${exprNum(th)}% × (${exprNum(e)} × ${exprNum(n)}${oAmt ? ' + ' + exprNum(oAmt) : ''})) / ${exprNum(n)}` });
           }
-          rows.push({ name: tr('Loss it can still take', '追証まで耐えられる損失'), small: tr('from the price now', '現在値から'), value: money('margin', Math.max(0, M - th / 100 * C)), expr: '' });
+          rows.push({ name: tr('Loss it can still take', '追証まで耐えられる損失'), small: tr('from the price now', '現在値から'), value: money('margin', vsLine <= 0 ? 0 : Math.max(0, M - th / 100 * C)), expr: '' });
         }
         rows.push({ name: tr('Value of the positions', '建玉金額'), small: tr('at the entry price', '建値で'), value: money('margin', C), expr: `${exprNum(e)} × ${exprNum(n)}${oAmt ? ' + ' + exprNum(oAmt) : ''}` });
         return { rows };

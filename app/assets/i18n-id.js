@@ -2317,6 +2317,8 @@
     "Maintenance ratio": "Rasio pemeliharaan",
     "below the line: a margin call": "di bawah batas: margin call",
     "the line: {0} %": "batas: {0}%",
+    // (2.1.0, fix/margin-line, R5-01) exactly on the line
+    "on the line ({0} %): any loss means a margin call": "tepat di batas ({0}%): setiap kerugian berarti margin call",
     "Profit or loss of the position": "Untung atau rugi posisi",
     "the gain is not counted": "keuntungan tidak dihitung",
     "Margin-call price": "Harga margin call",
