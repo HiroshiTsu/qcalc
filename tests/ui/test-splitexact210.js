@@ -8,6 +8,8 @@
 //   SE04 (J5-01) dollars (en-US): 100 for 3 is "33.34 × 1 person, 33.33 × 2 people", "adds up to 100.00"; euros (de-DE): "33,34 × 1
 //        Person, 33,33 × 2 Personen"; a total of 1000.005 dollars (not in cents): no exact row, the others as before
 //   SE05 (J5-01) the row tapped and "Copy the result": the shares and the total copied as one text, as shown (with the groups of digits)
+//   SE06 (J5-01) German at 320 px: a share does not break inside ("3.333,33 ×" over "2 Personen"): its spaces are no-break spaces, so
+//        that a line breaks only between the shares; the copied text with plain spaces
 //   SE--  no page errors
 // Usage: node tests/ui/test-splitexact210.js http://127.0.0.1:8787/
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
@@ -17,7 +19,8 @@ const C = counter(), check = C.check;
   const browser = await chromium.launch();
   const H = await open(browser, BASE, C, { lang: 'ja', locale: 'ja-JP', numfmt: 'auto' });
   await H.tool('split');
-  const exact = (r) => r.rows.find((q) => /^ぴったり|^Exact|^Genau/.test(q.name)) || null;
+  // (the shares with no-break spaces inside: read with plain spaces, SE06 looks at them)
+  const exact = (r) => { const e = r.rows.find((q) => /^ぴったり|^Exact|^Genau/.test(q.name)); return e ? Object.assign({}, e, { raw: e.value, value: e.value.replace(/\u00a0/g, ' ') }) : null; };
   const r1 = await H.fill({ total: '10000', n: '3', unit: '100' }), e1 = exact(r1);
   check('SE01', '(J5-01) 10,000 for 3: ぴったり（1 円単位） 3,334円 × 1 人、3,333円 × 2 人, 合計 10,000円; the rows of before as they were',
     !!e1 && e1.name === 'ぴったり（1 円単位）' && e1.value === '3,334円 × 1 人、3,333円 × 2 人' && e1.small === '合計 10,000円' &&
@@ -65,6 +68,24 @@ const C = counter(), check = C.check;
     f4.en100.value === '33.34 × 1 person, 33.33 × 2 people' && f4.en100.small === 'adds up to 100.00' && f4.en100.name === 'Exact, in steps of 0.01' &&
     f4.de100.value === '33,34 × 1 Person, 33,33 × 2 Personen' && f4.de100.name === 'Genau aufgeteilt, in Schritten von 0,01' &&
     f4['en1000.005'].value === null && f4['en1000.005'].rows === 3 && !f4['en1000.005'].msg, f4);
+  // SE06
+  {
+    const L = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', numfmt: 'auto', w: 320, h: 640, dark: true });
+    await L.tool('split');
+    const e = exact(await L.fill({ total: '10000', n: '3' }));
+    const parts = e ? e.raw.split(', ') : [];
+    const copied = await L.page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      window.__copied = null; window.QalcNative = Object.assign(window.QalcNative || {}, { copy: (t) => { window.__copied = t; } });
+      const P = Array.from(document.querySelectorAll('.panel.open')).pop(), row = Array.from(P.querySelectorAll('.tool-out .geo-row')).find((r) => /Genau/.test(r.textContent));
+      if (!row) return null;
+      row.click(); await wait(500); const b = document.querySelector('#sheet button.accent'); if (b) b.click(); await wait(300);
+      return window.__copied;
+    });
+    check('SE06', '(J5-01) German 320 px: no plain space inside a share; copied with plain spaces',
+      parts.length === 2 && parts.every((p) => !/ /.test(p) && /\u00a0×\u00a0/.test(p)) && copied === '3.333,34 × 1 Person, 3.333,33 × 2 Personen (zusammen 10.000,00)', { parts, copied });
+    await L.ctx.close();
+  }
   check('SE--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await browser.close();
   C.done();
