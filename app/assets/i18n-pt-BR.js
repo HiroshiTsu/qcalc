@@ -2239,6 +2239,8 @@
     "The price sold at must be a number": "O preço de venda deve ser um número",
     "The shares must be a whole number above 0": "As ações devem ser um número inteiro maior que 0",
     "A fee is an amount (500) or a % (0.1%)": "Uma taxa é um valor (500) ou uma % (0,1%)",
+    // (2.1.0, fix/pnl-fee, R5-08)
+    "A fee in % must be below 100 %": "Uma taxa em % deve ser menor que 100 %",
     "The tax rate must be from 0 to 100 %": "A alíquota deve ser de 0 a 100%",
     "Profit or loss": "Lucro ou prejuízo",
     "before tax, after the fees": "antes do imposto, depois das taxas",
@@ -3965,6 +3967,10 @@
     "Amount B: write it as 500 g, 1 L or 6 (pieces)": "Quantidade B: escreva como 500 g, 1 L ou 6 (peças)",
     "A and B must be amounts of the same kind (both a weight, both a volume or both pieces)": "A e B devem ser quantidades do mesmo tipo (as duas um peso, as duas um volume ou as duas peças)",
     "1 piece": "1 peça",
+    // (2.1.0, feature/unit-diff, J5-02) how much cheaper
+    "{0} less per {1} (about {2} %)": "{0} a menos por {1} (cerca de {2} %)",
+    "{0} less per {1} ({2} %)": "{0} a menos por {1} ({2} %)",
+    "{0} less per {1} (under 0.01 %)": "{0} a menos por {1} (menos de 0,01 %)",
     "The same": "Igual",
     "A is cheaper": "A é mais barato",
     "B is cheaper": "B é mais barato",
@@ -3983,6 +3989,13 @@
     "Enter the total and the number of people": "Digite o total e o número de pessoas",
     "The total must be a number": "O total deve ser um número",
     "The number of people must be a whole number of 1 or more": "O número de pessoas deve ser um inteiro de 1 ou mais",
+    // (2.1.0, feature/split-exact, J5-01) the exact shares
+    "Exact, in steps of {0}": "Exato, em passos de {0}",
+    "{0} × 1 person": "{0} × 1 pessoa",
+    "{0} × {1} people": "{0} × {1} pessoas",
+    "adds up to {0}": "soma {0}",
+    // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
+    "{0}: a count such as {1}, not a percentage": "{0}: uma quantidade como {1}, não uma porcentagem",
     "Each (rounded up)": "Cada um (para cima)",
     "Paid too much": "Pago a mais",
     "Rounded down: each": "Para baixo: cada um",

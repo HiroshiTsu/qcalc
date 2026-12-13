@@ -1,5 +1,10 @@
 // QCalc 2.1.0 (fix/date-tool, fix/lang-input, fix/loan-tiny, fix/stats-tolerance) The pictures before and after for ui-review/: each
 // scene in three sizes (as the other records: 360 × 740, 320 × 640 dark, 640 × 900), on the page of the test server. Not a test.
+//   uh-keep   (R5-12)  the unit price of 100 for 3 kept in the history, then #1 × 3 (ja, de, en)
+//   ud-diff   (J5-02)  the unit price: 2,000 and 2,001 for 1 piece each (ja, de, en)
+//   pf-fee    (R5-08)  the profit and loss: 100 → 120, 1 share, a fee when selling of 110 % (ja, de, en)
+//   se-exact  (J5-01)  the split: 10,000 for 3 in steps of 100, the exact shares (ja, de, en)
+//   if-count  (J5-05)  the split: 3,000 for "3割" people, a % in a box of a count (ja, de, en)
 //   dt-range  (A09)    the date tool: 100,000,000 days after 2026-12-13 (ja, de, en)
 //   dt-today  (R4-10)  the date tool: the chip "today" in the date box (fr, it, pt-BR: the languages where it was refused)
 //   li-ref    (A04)    the calculator: 7 =, then max(#1;2) = (de, fr with the comma, es)
@@ -35,6 +40,15 @@ const show = (H, sel, re) => H.page.evaluate(([sel, re]) => {
   return !!e;
 }, [sel, re]);
 const SCENE = {
+  'uh-keep': { langs: ['ja', 'de', 'en'], run: async (H) => {
+    await H.tool('unitprice'); await H.fill({ p1: '100', q1: '3', p2: '200', q2: '7' });
+    await H.page.evaluate(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const P = Array.from(document.querySelectorAll('.panel.open')).pop();
+      P.querySelectorAll('.tool-out .geo-row')[1].click(); await wait(500); document.querySelectorAll('#sheet button')[1].click(); });
+    await sleep(600); await H.calc('#1×3'); } },
+  'ud-diff': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('unitprice'); await H.fill({ p1: '2000', q1: '1', p2: '2001', q2: '1' }); await sleep(800); await show(H, '.tool-out'); } },
+  'pf-fee': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('pnl'); await H.fill({ buy: '100', sell: '120', n: '1', feeBuy: '', feeSell: '110%', account: 'taxed', tax: '0' }); await show(H, '.geo-msg, .tool-out'); } },
+  'se-exact': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('split'); await H.fill({ total: '10000', n: '3' }); await show(H, '.tool-out'); } },
+  'if-count': { langs: ['ja', 'de', 'en'], run: async (H, d, lang) => { await H.tool('split'); await H.fill({ total: '3000', n: lang === 'ja' ? '3割' : '30%' }); await show(H, '.geo-msg, .tool-out'); } },
   'dt-range': { langs: ['ja', 'de', 'en'], run: async (H, d) => { await H.tool('date'); await H.fill({ mode: 'after', d1: '2026-12-13', n: '100000000' }); await show(H, '.geo-msg, .tool-out'); } },
   'dt-today': { langs: ['fr', 'it', 'pt-BR'], run: async (H) => { await H.tool('date'); await H.fill({ mode: 'after', n: '0' }); await H.chip('d1', 0); await show(H, '.geo-msg, .tool-out'); } },
   'li-ref': { langs: ['de', 'fr', 'es'], run: async (H) => { await H.calc('7'); await H.calc('max(#1;2)'); await sleep(500); } },
@@ -59,7 +73,7 @@ const SCENE = {
     for (const [w, h, lang, dark] of SIZES(sc.langs)) {
       const H = await open(browser, BASE, C, { lang, locale: LOCALE[lang], numfmt: 'auto', w, h, dark });
       const d = (t) => (COMMA.includes(lang) ? t.replace('.', ',') : t);
-      await sc.run(H, d);
+      await sc.run(H, d, lang);
       await sleep(700);
       const file = path.join(DIR, `${name}-${TAG}-${w}-${lang}${dark ? '-dark' : ''}.png`);
       await H.page.screenshot({ path: file });

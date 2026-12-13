@@ -2247,6 +2247,8 @@
     "The price sold at must be a number": "Le prix de vente doit être un nombre",
     "The shares must be a whole number above 0": "Le nombre d’actions doit être un entier supérieur à 0",
     "A fee is an amount (500) or a % (0.1%)": "Des frais sont un montant (500) ou un % (0,1%)",
+    // (2.1.0, fix/pnl-fee, R5-08)
+    "A fee in % must be below 100 %": "Des frais en % doivent être inférieurs à 100 %",
     "The tax rate must be from 0 to 100 %": "Le taux d’imposition doit être compris entre 0 et 100 %",
     "Profit or loss": "Gain ou perte",
     "before tax, after the fees": "avant impôt, après frais",
@@ -3974,6 +3976,10 @@
     "Amount B: write it as 500 g, 1 L or 6 (pieces)": "Quantité B : écrivez-la comme 500 g, 1 L ou 6 (pièces)",
     "A and B must be amounts of the same kind (both a weight, both a volume or both pieces)": "A et B doivent être du même type (deux poids, deux volumes ou deux nombres de pièces)",
     "1 piece": "1 pièce",
+    // (2.1.0, feature/unit-diff, J5-02) how much cheaper
+    "{0} less per {1} (about {2} %)": "{0} de moins par {1} (environ {2} %)",
+    "{0} less per {1} ({2} %)": "{0} de moins par {1} ({2} %)",
+    "{0} less per {1} (under 0.01 %)": "{0} de moins par {1} (moins de 0,01 %)",
     "The same": "Identique",
     "A is cheaper": "A est moins cher",
     "B is cheaper": "B est moins cher",
@@ -3992,6 +3998,13 @@
     "Enter the total and the number of people": "Saisissez le total et le nombre de personnes",
     "The total must be a number": "Le total doit être un nombre",
     "The number of people must be a whole number of 1 or more": "Le nombre de personnes doit être un entier d’au moins 1",
+    // (2.1.0, feature/split-exact, J5-01) the exact shares
+    "Exact, in steps of {0}": "Exact, par pas de {0}",
+    "{0} × 1 person": "{0} × 1 personne",
+    "{0} × {1} people": "{0} × {1} personnes",
+    "adds up to {0}": "total {0}",
+    // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
+    "{0}: a count such as {1}, not a percentage": "{0} : un nombre comme {1}, pas un pourcentage",
     "Each (rounded up)": "Chacun (arrondi au-dessus)",
     "Paid too much": "Payé en trop",
     "Rounded down: each": "Arrondi en dessous : chacun",

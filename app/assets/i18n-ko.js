@@ -2247,6 +2247,8 @@
     "The price sold at must be a number": "매도가는 수로 넣어 주세요",
     "The shares must be a whole number above 0": "주식 수는 1 이상의 정수로 넣어 주세요",
     "A fee is an amount (500) or a % (0.1%)": "수수료는 500 같은 금액이나 0.1% 같은 비율로 넣어 주세요",
+    // (2.1.0, fix/pnl-fee, R5-08)
+    "A fee in % must be below 100 %": "% 수수료는 100 % 미만이어야 합니다",
     "The tax rate must be from 0 to 100 %": "세율은 0~100%로 넣어 주세요",
     "Profit or loss": "손익",
     "before tax, after the fees": "세전, 수수료 차감 후",
@@ -3977,6 +3979,10 @@
     "Amount B: write it as 500 g, 1 L or 6 (pieces)": "B의 양은 500 g, 1 L, 6(개)처럼 쓰세요",
     "A and B must be amounts of the same kind (both a weight, both a volume or both pieces)": "A와 B는 같은 종류의 양으로 입력하세요(둘 다 무게, 둘 다 부피, 둘 다 개수)",
     "1 piece": "1개",
+    // (2.1.0, feature/unit-diff, J5-02) how much cheaper
+    "{0} less per {1} (about {2} %)": "{1}당 {0} 쌈(약 {2}%)",
+    "{0} less per {1} ({2} %)": "{1}당 {0} 쌈({2}%)",
+    "{0} less per {1} (under 0.01 %)": "{1}당 {0} 쌈(0.01% 미만)",
     "The same": "같음",
     "A is cheaper": "A가 쌈",
     "B is cheaper": "B가 쌈",
@@ -3995,6 +4001,13 @@
     "Enter the total and the number of people": "합계와 인원을 입력하세요",
     "The total must be a number": "합계는 수로 입력하세요",
     "The number of people must be a whole number of 1 or more": "인원은 1 이상의 정수로 입력하세요",
+    // (2.1.0, feature/split-exact, J5-01) the exact shares
+    "Exact, in steps of {0}": "정확히 나누기({0} 단위)",
+    "{0} × 1 person": "{0} × 1명",
+    "{0} × {1} people": "{0} × {1}명",
+    "adds up to {0}": "합계 {0}",
+    // (2.1.0, fix/int-fields, J5-05) a % or 割 in a box of a count
+    "{0}: a count such as {1}, not a percentage": "{0}: {1}처럼 개수로 입력하세요(%는 안 됩니다)",
     "Each (rounded up)": "1인(올림)",
     "Paid too much": "더 걷힘",
     "Rounded down: each": "버림: 1인",
