@@ -4232,6 +4232,8 @@
     "Correlation coefficient": "相關係數",
     "Coefficient of determination": "決定係數",
     "Predicted y at x = {0}": "x = {0} 時的 y（預測）",
+    // (2.1.0, feature/stats-range, I-05) a prediction outside the x of the data
+    "outside the observed range (x from {0} to {1})": "超出觀測範圍的預測（x 為 {0}～{1}）",
     "(x = {0}: {1})": "（x = {0} 時 {1}）",
     "Means of x and y": "x 與 y 的平均",
     "Mean, median, standard deviation; regression for two columns": "平均、中位數、標準差，2 欄時可做迴歸",

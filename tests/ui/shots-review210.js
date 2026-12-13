@@ -11,6 +11,7 @@
 //   lo-tiny   (A08)    the loan: 1,200,000 for a year at 10⁻¹² % (ja, de, en)
 //   st-hist   (R4-14)  the statistics: 0, 0.9999999999, 1, 2 as a histogram of width 1 (ja, de, en)
 //   st-box    (R4-14)  the statistics: six 0 and 10⁻¹³ as a box plot (ja, de, en)
+//   sr-range  (I-05)   the statistics: x 1 … 5, the prediction at x = 7 (outside the observed range) (ja, de, en)
 //   st-line   (N2-01)  the statistics: a line on times (x 1.7 × 10⁹ + …, y with 10 decimals), the prediction (ja, de, en)
 //   mg-line   (R5-01)  the margin tool: the cash 29, bought 1 at 100, now 100, the line 29 % (ja, de, en)
 //   lo-note   (J5-06)  the loan: 1,000 at 0 % for a year, its table and the line under it (ja, de, en)
@@ -59,6 +60,10 @@ const SCENE = {
   'at-price': { langs: ['ja', 'de', 'en'], run: async (H) => { await H.tool('avgcost'); await H.fill({ mode: 'target', n0: '1', a0: '100', goal: '90', find: 'p', x: '3' }); await show(H, '.tool-out'); } },
   'st-hist': { langs: ['ja', 'de', 'en'], run: async (H, d) => { await stats(H, { mode: 'data', cols: 1, rows: [['0'], ['0.9999999999'], ['1'], ['2']], chart: 'hist', bw: '1' }, d); await show(H, 'canvas.st-chart'); } },
   'st-box': { langs: ['ja', 'de', 'en'], run: async (H, d) => { await stats(H, { mode: 'data', cols: 1, rows: [['0'], ['0'], ['0'], ['0'], ['0'], ['0'], ['1e-13']], chart: 'box' }, d); await show(H, 'canvas.st-chart'); } },
+  'sr-range': { langs: ['ja', 'de', 'en'], run: async (H, d) => {
+    await stats(H, { mode: 'data', cols: 2, rows: [['1', '2.1'], ['2', '3.9'], ['3', '6.2'], ['4', '7.8'], ['5', '10.1']], px: '7', model: 'linear' }, d);
+    await show(H, '.geo-row', 'Predicted|予測|Vorhergesagt|vorhergesagt');
+  } },
   'st-line': { langs: ['ja', 'de', 'en'], run: async (H, d) => {
     const ys = ['-0.6479779994', '-0.0162709999', '0.8191140009', '-0.4714099998', '-0.4650859994', '-0.5774569999'], xs = ['1700000001', '1700000002', '1700000002.5', '1700000004', '1700000004.5', '1700000005.5'];
     await stats(H, { mode: 'data', cols: 2, rows: xs.map((x, i) => [x, ys[i]]), px: '1700000006.5', model: 'linear' }, d);

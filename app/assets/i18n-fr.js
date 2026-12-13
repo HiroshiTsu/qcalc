@@ -4228,6 +4228,8 @@
     "Correlation coefficient": "Coefficient de corrélation",
     "Coefficient of determination": "Coefficient de détermination",
     "Predicted y at x = {0}": "y prévu pour x = {0}",
+    // (2.1.0, feature/stats-range, I-05) a prediction outside the x of the data
+    "outside the observed range (x from {0} to {1})": "hors de la plage observée (x de {0} à {1})",
     "(x = {0}: {1})": "(x = {0} : {1})",
     "Means of x and y": "Moyennes de x et y",
     "Mean, median, standard deviation; regression for two columns": "Moyenne, médiane, écart-type ; régression pour deux colonnes",

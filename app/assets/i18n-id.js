@@ -4219,6 +4219,8 @@
     "Correlation coefficient": "Koefisien korelasi",
     "Coefficient of determination": "Koefisien determinasi",
     "Predicted y at x = {0}": "y prediksi di x = {0}",
+    // (2.1.0, feature/stats-range, I-05) a prediction outside the x of the data
+    "outside the observed range (x from {0} to {1})": "di luar rentang pengamatan (x dari {0} sampai {1})",
     "(x = {0}: {1})": "(x = {0}: {1})",
     "Means of x and y": "Rata-rata x dan y",
     "Mean, median, standard deviation; regression for two columns": "Rata-rata, median, simpangan baku; regresi untuk dua kolom",

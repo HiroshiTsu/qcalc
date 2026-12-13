@@ -28528,7 +28528,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         row(outs, tr('Coefficient of determination', '決定係数'), flat || 'R²', isFinite(sel[5]) ? R4(sel[5]) : '—', isFinite(sel[5]) ? exprNum(sel[5]) : '');
         const pxv = statVal(D.px);
         if (String(D.px).trim() && !isFinite(pxv)) pxIn.setAttribute('aria-invalid', 'true');
-        if (isFinite(pxv)) row(outs, trf('Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + String(pxv).replace('-', '−') + ')')); // ((N2-02) the x as typed, all its digits: exprNum kept 12)
+        if (isFinite(pxv)) {
+          // ((2.1.0, feature/stats-range, B-10 I-05, D-036) a prediction outside the x of the data (an extrapolation) is said to be so, in
+          // the colour of a warning: the line or curve is only known between the smallest and the largest x (both ends inside)
+          let x0 = Infinity, x1 = -Infinity;
+          for (const v of xs) { if (v < x0) x0 = v; if (v > x1) x1 = v; }
+          const outside = pxv < x0 || pxv > x1;
+          const pr = row(outs, trf('Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + String(pxv).replace('-', '−') + ')')); // ((N2-02) the x as typed, all its digits: exprNum kept 12)
+          if (outside) pr.querySelector('.geo-name small').classList.add('warn');
+        }
         row(outs, tr('Rows', '行の数'), 'n', String(xs.length), String(xs.length));
         let lockRow = false;
         for (const m of models.filter((q) => q !== sel)) {
