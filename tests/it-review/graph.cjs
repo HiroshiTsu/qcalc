@@ -37,13 +37,24 @@ function show(T_, text, s, t, o) {
     const btn = Array.from(sp.querySelectorAll('button')).find((x) => txt(x) === showText);
     if (btn) { btn.click(); r.red = Array.from(b.querySelectorAll('path.it-g-e.red')).map((x) => Number(x.getAttribute('data-e'))); } else r.red = null;
   }
-  if (o.copy) {
+  if (o.copy && sp) {
     const c = Array.from(b.querySelectorAll('button')).find((x) => /^(Copy as a table|表としてコピー)/.test(txt(x)));
     T_.calls.length = 0;
     if (c) c.click();
     r.copied = (T_.calls.find((x) => x[0] === 'copy') || [])[1] || null;
-    const arr = Array.from(b.querySelectorAll('.it-rep')).map((x) => txt(x));
-    r.reps = arr;
+    // the four representations: the text each one copies (the text that "Edit as this" puts in the field)
+    const copyText = T_.api.tr('Copy', 'コピー');
+    r.reps = Array.from(b.querySelectorAll('.it-rep')).map((x) => { T_.calls.length = 0; const c = Array.from(x.querySelectorAll('button')).find((y) => txt(y) === copyText); if (c) c.click(); return (T_.calls.find((y) => y[0] === 'copy') || [])[1] || null; });
+    r.repCells = Array.from(b.querySelectorAll('.it-rep')).map((x) => txt(x));
+    // "Edit as this" of the arrays (the form that keeps the names and the weights): the same shortest path again
+    const editText = T_.api.tr('Edit as this', 'この形で直す');
+    r.edited = [0].map((k) => {
+      const box = b.querySelectorAll('.it-rep')[k], e = box && Array.from(box.querySelectorAll('button')).find((y) => txt(y) === editText);
+      if (!e) return null;
+      e.click();
+      const sp2 = Array.from(b.querySelectorAll('section.it-block')).find((x) => txt(x.querySelector('h3.it-h')) === title);
+      return sp2 ? txt(sp2.querySelector('.it-ans-v')) : txt(b.querySelector('.it-msg'));
+    });
   }
   return r;
 }
@@ -60,7 +71,8 @@ function show(T_, text, s, t, o) {
     const a3 = await ja('A -> B -0.0000001\nB -> A 0.0000001\nA -> C 1', 'A', 'C');
     check('GS01', '(R3-05) 0.0000002 by B, not 0 by A → C; the picture, the table and the arrays as typed; −0.0000002 + 0.0000001 is a negative cycle, −0.0000001 + 0.0000001 is not',
       a1.ans === '距離 0.0000002：A → B → C' && a10.ans === '距離 0.000002：A → B → C' && a1.weights.join() === '0.0000009,0.0000001,0.0000001' &&
-      a1.copied === 'from\tto\tweight\nA\tC\t0.0000009\nA\tB\t0.0000001\nB\tC\t0.0000001' && a1.reps.some((x) => x.includes('weight = [0.0000009, 0.0000001, 0.0000001]')) &&
+      a1.copied === 'from\tto\tweight\nA\tC\t0.0000009\nA\tB\t0.0000001\nB\tC\t0.0000001' && a1.reps[0] === 'from = [A, A, B]\nto = [C, B, C]\nweight = [0.0000009, 0.0000001, 0.0000001]' &&
+      a1.reps[1] === '0 0.0000009 0.0000001\n0 0 0\n0 0.0000001 0' && a1.repCells[3].includes('A: C(0.0000009), B(0.0000001)') && a1.edited[0] === '距離 0.0000002：A → B → C' &&
       /最短経路はありません/.test(a2.ans) && a3.ans === '距離 1：A → C', { a1, a10: a10.ans, a2: a2.ans, a3: a3.ans });
     // GS02
     const b1 = await ja('A -> B 0.0000000001\nB -> C 1', 'A', 'C');
