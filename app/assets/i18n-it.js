@@ -1125,6 +1125,7 @@
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "La linea si incrocia sull’asse: tagliata lì in anelli, ognuno ruotato; gli anelli danno lo stesso solido, contato una volta",
     // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
     "Read as names and amounts ({0} lines)": "Letti come nomi e importi ({0} righe)",
+    "Not pasted: a memo keeps {0} lines at most (it would have {1})": "Non incollato: una nota ha al massimo {0} righe (ne avrebbe {1})",
     "Names and amounts in columns were paired in order ({0})": "Nomi e importi in colonne abbinati nell’ordine ({0})",
     "As a payslip: lines with the sums of the payments and the deductions were added": "Come busta paga: aggiunte le righe con le somme dei compensi e delle trattenute",
     "The net amount does not match (the line with ⚠)": "L’importo netto non corrisponde (la riga con ⚠)",

@@ -1120,6 +1120,7 @@
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "A linha se cruza sobre o eixo: cortada ali em laços, cada um girado; os laços formam o mesmo sólido, contado uma vez",
     // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
     "Read as names and amounts ({0} lines)": "Lidos como nomes e valores ({0} linhas)",
+    "Not pasted: a memo keeps {0} lines at most (it would have {1})": "Não colado: uma nota tem no máximo {0} linhas (teria {1})",
     "Names and amounts in columns were paired in order ({0})": "Nomes e valores em colunas emparelhados na ordem ({0})",
     "As a payslip: lines with the sums of the payments and the deductions were added": "Como contracheque: foram adicionadas linhas com as somas dos proventos e dos descontos",
     "The net amount does not match (the line with ⚠)": "O valor líquido não confere (a linha com ⚠)",

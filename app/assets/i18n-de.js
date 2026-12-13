@@ -1125,6 +1125,7 @@
     "The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once": "Die Linie schneidet sich auf der Achse: dort in Schleifen geteilt, jede gedreht; die Schleifen ergeben denselben Körper, der einmal gezählt wird",
     // (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the calculation notes (a payslip)
     "Read as names and amounts ({0} lines)": "Als Namen und Beträge gelesen ({0} Zeilen)",
+    "Not pasted: a memo keeps {0} lines at most (it would have {1})": "Nicht eingefügt: eine Notiz hat höchstens {0} Zeilen (es wären {1})",
     "Names and amounts in columns were paired in order ({0})": "Namen und Beträge in Spalten wurden der Reihe nach gepaart ({0})",
     "As a payslip: lines with the sums of the payments and the deductions were added": "Als Gehaltsabrechnung: Zeilen mit den Summen der Bezüge und der Abzüge wurden hinzugefügt",
     "The net amount does not match (the line with ⚠)": "Der Auszahlungsbetrag stimmt nicht (die Zeile mit ⚠)",
