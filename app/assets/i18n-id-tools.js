@@ -2702,6 +2702,8 @@
     "Not a name of a vertex: {0}": "Bukan nama simpul: {0}",
     "Not a weight: {0}": "Bukan bobot: {0}",
     "A weight is too large: {0}": "Bobot terlalu besar: {0}",
+    // (2.1.0, R3-05) the weights added exactly
+    "The weights have too many digits to add up exactly: use fewer digits": "Bobot memiliki terlalu banyak digit untuk dijumlahkan dengan tepat: gunakan lebih sedikit digit",
     "Up to {0} lines": "Hingga {0} baris",
     "Up to {0} vertices": "Hingga {0} simpul",
     "Up to {0} edges": "Hingga {0} sisi",

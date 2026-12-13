@@ -2702,6 +2702,8 @@
     "Not a name of a vertex: {0}": "Kein Knotenname: {0}",
     "Not a weight: {0}": "Kein Gewicht: {0}",
     "A weight is too large: {0}": "Ein Gewicht ist zu groß: {0}",
+    // (2.1.0, R3-05) the weights added exactly
+    "The weights have too many digits to add up exactly: use fewer digits": "Die Gewichte haben zu viele Stellen, um genau addiert zu werden: weniger Stellen verwenden",
     "Up to {0} lines": "Bis {0} Zeilen",
     "Up to {0} vertices": "Bis {0} Knoten",
     "Up to {0} edges": "Bis {0} Kanten",

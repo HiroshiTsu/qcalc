@@ -2702,6 +2702,8 @@
     "Not a name of a vertex: {0}": "No es un nombre de vértice: {0}",
     "Not a weight: {0}": "No es un peso: {0}",
     "A weight is too large: {0}": "Un peso es demasiado grande: {0}",
+    // (2.1.0, R3-05) the weights added exactly
+    "The weights have too many digits to add up exactly: use fewer digits": "Los pesos tienen demasiadas cifras para sumarse con exactitud: use menos cifras",
     "Up to {0} lines": "Hasta {0} líneas",
     "Up to {0} vertices": "Hasta {0} vértices",
     "Up to {0} edges": "Hasta {0} aristas",

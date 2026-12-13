@@ -2702,6 +2702,8 @@
     "Not a name of a vertex: {0}": "꼭짓점 이름으로 읽을 수 없습니다: {0}",
     "Not a weight: {0}": "가중치로 읽을 수 없습니다: {0}",
     "A weight is too large: {0}": "가중치가 너무 큽니다: {0}",
+    // (2.1.0, R3-05) the weights added exactly
+    "The weights have too many digits to add up exactly: use fewer digits": "가중치의 자릿수가 너무 많아 정확히 더할 수 없습니다. 자릿수를 줄이세요",
     "Up to {0} lines": "{0}줄까지입니다",
     "Up to {0} vertices": "꼭짓점은 {0}개까지입니다",
     "Up to {0} edges": "변은 {0}개까지입니다",

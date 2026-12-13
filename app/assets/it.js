@@ -3974,7 +3974,7 @@
   };
 
   // ================================================================ 8. Graph theory
-  // A graph: { V: [names], E: [{ u, v, w }] (u, v: places in V; w: the weight or null), dir: directed, wt: weighted }. Read from lines of
+  // A graph: { V: [names], E: [{ u, v, w, wd, wi }] (u, v: places in V; w: the weight or null, wd: its decimal text, wi: grDone), dir: directed, wt: weighted }. Read from lines of
   // edges (A → B, A - B, A → B 5, chains A → B → C, several on a line with commas), a CSV of edges (from,to,weight), an adjacency matrix
   // (0/1 or weights, with the names or not), an adjacency list (A: B, C) or arrays (from = [1, 1, 2], to = [2, 3, 3]). The kinds (simple,
   // Kₙ, bipartite, Euler, Hamilton, regular, tree, DAG) with their reasons, the four representations linked, walks of length k by Mᵏ
@@ -3996,13 +3996,17 @@
     if (!Number.isFinite(x) || Math.abs(x) > 1e12) throw SetErr('A weight is too large: {0}', '重みが大きすぎます：{0}', clipT(String(t), 16));
     return x;
   }
+  // ((2.1.0, R3-05) a weight of an edge: its number and its decimal text as typed ("-0.0000002"), from which its digits are counted (the
+  // double's text would be "-2e-7"); grWeight takes no exponent, so the text has none
+  function grWeightDec(t) { const x = grWeight(t); return { x, d: A.toInternal(String(t).trim()).replace(/−/g, '-').replace(/^-(?=0*(?:\.0*)?$)/, '') }; }
   function graphParse(text) {
     const lines = String(text).split('\n').map((l) => l.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean);
     if (!lines.length) return null;
     if (lines.length > GR_MAXE + GR_MAXV) throw SetErr('Up to {0} lines', '{0} 行までです', GR_MAXE + GR_MAXV);
     const V = [], idx = new Map(), E = [], notes = [];
     const vx = (t) => { const nm = grName(t); if (!idx.has(nm)) { if (V.length >= GR_MAXV) throw SetErr('Up to {0} vertices', '頂点は {0} 個までです', GR_MAXV); idx.set(nm, V.length); V.push(nm); } return idx.get(nm); };
-    const edge = (a, b, w) => { if (E.length >= GR_MAXE) throw SetErr('Up to {0} edges', '辺は {0} 本までです', GR_MAXE); E.push({ u: vx(a), v: vx(b), w: w === undefined ? null : w }); };
+    // (w: a weight from grWeightDec, or none; the edge keeps its number w and its decimal text wd)
+    const edge = (a, b, w) => { if (E.length >= GR_MAXE) throw SetErr('Up to {0} edges', '辺は {0} 本までです', GR_MAXE); E.push({ u: vx(a), v: vx(b), w: w === undefined ? null : w.x, wd: w === undefined ? null : w.d }); };
     const sep = A.commaMode() ? /[\s;\t]+/ : /[\s,;\t]+/;
     const isNum = (t) => /^[−-]?\d+(?:[.,]\d+)?$/.test(t);
     const toks = lines.map((l) => l.split(sep).filter(Boolean));
@@ -4014,12 +4018,12 @@
       const n = plain ? n0 : n0 - 1;
       const names = plain ? Array.from({ length: n }, (x, i) => String(i + 1)) : toks[0];
       if (named && toks.slice(1).some((r, i) => r[0] !== names[i])) throw SetErr('The names of the rows are not those of the columns', '行の名前が列の名前と同じではありません');
-      const M = (plain ? toks : toks.slice(1).map((r) => r.slice(1))).map((r) => r.map(grWeight));
+      const M = (plain ? toks : toks.slice(1).map((r) => r.slice(1))).map((r) => r.map(grWeightDec));
       names.forEach(vx);
-      const sym = M.every((r, i) => r.every((x, j) => x === M[j][i]));
-      const w01 = M.every((r) => r.every((x) => x === 0 || x === 1));
+      const sym = M.every((r, i) => r.every((x, j) => x.x === M[j][i].x));
+      const w01 = M.every((r) => r.every((x) => x.x === 0 || x.x === 1));
       if (!w01) notes.push(T('Numbers other than 0 and 1 are read as weights', '0 と 1 以外の数は重みとして読みました'));
-      for (let i = 0; i < n; i++) for (let j = sym ? i : 0; j < n; j++) if (M[i][j] !== 0) edge(names[i], names[j], w01 ? undefined : M[i][j]);
+      for (let i = 0; i < n; i++) for (let j = sym ? i : 0; j < n; j++) if (M[i][j].x !== 0) edge(names[i], names[j], w01 ? undefined : M[i][j]);
       return grDone({ V, E, dir: !sym, notes, from: 'matrix' });
     }
     // arrays: from = [...], to = [...], weight = [...]
@@ -4027,7 +4031,7 @@
     for (const l of lines) { const m = /^(from|to|weight|始点|終点|重み|u|v|w)\s*[=:：]\s*\[?(.*?)\]?\s*;?$/i.exec(l); if (m) arr[{ 始点: 'from', 終点: 'to', 重み: 'weight', u: 'from', v: 'to', w: 'weight' }[m[1]] || m[1].toLowerCase()] = m[2].split(A.commaMode() ? /[\s;]+/ : /[\s,;]+/).filter(Boolean).map((x) => x.replace(/^["']|["']$/g, '')); }
     if (arr.from && arr.to && Object.keys(arr).length === lines.length) {
       if (arr.from.length !== arr.to.length || (arr.weight && arr.weight.length !== arr.from.length)) throw SetErr('The arrays are not of the same length', '配列の長さがそろっていません');
-      arr.from.forEach((a, i) => edge(a, arr.to[i], arr.weight ? grWeight(arr.weight[i]) : undefined));
+      arr.from.forEach((a, i) => edge(a, arr.to[i], arr.weight ? grWeightDec(arr.weight[i]) : undefined));
       return grDone({ V, E, dir: true, notes, from: 'arrays' });
     }
     // an adjacency list: A: B, C (directed, unless every arc has its way back)
@@ -4057,7 +4061,7 @@
         if (parts.length === 1) { vx(parts[0]); continue; }
         if (parts.length > 3) throw SetErr('Not understood: {0}', '読めません：{0}', clipT(l, 30));
         dirOps++;
-        edge(parts[0], parts[1], parts[2] !== undefined ? grWeight(parts[2]) : undefined);
+        edge(parts[0], parts[1], parts[2] !== undefined ? grWeightDec(parts[2]) : undefined);
         continue;
       }
       // several edges on a line: A - B, B - C
@@ -4067,7 +4071,7 @@
         let sx = piece, w;
         // a weight at the end: A → B 5, A → B : 5, A → B (5) (not 1 - 2, where 2 is a vertex)
         const mw = /\s*(?:[:：]\s*|\(\s*|\s)([−-]?\d+(?:[.,]\d+)?)\s*\)?$/.exec(sx);
-        if (mw) { const rest = sx.slice(0, mw.index); const r = rest.split(GR_OP); if (r.length >= 3 && r[r.length - 1].trim()) { sx = rest; w = grWeight(mw[1]); } }
+        if (mw) { const rest = sx.slice(0, mw.index); const r = rest.split(GR_OP); if (r.length >= 3 && r[r.length - 1].trim()) { sx = rest; w = grWeightDec(mw[1]); } }
         const part = sx.split(GR_OP);
         if (part.length < 3 || part.some((x, i) => i % 2 === 0 && !x.trim())) throw SetErr('Not understood: {0}', '読めません：{0}', clipT(piece, 30));
         for (let i = 1; i < part.length; i += 2) {
@@ -4082,21 +4086,43 @@
     if (dirOps && undOps) throw SetErr('Either arrows (→, a directed graph) or lines (-, undirected), not both', '矢印（→、有向グラフ）か線（-、無向グラフ）のどちらかにしてください');
     const dir = dirOps > 0;
     // ↔ in a directed graph: both ways
-    if (dir) for (const x of E.slice()) if (x.both) { delete x.both; edge(V[x.v], V[x.u], x.w === null ? undefined : x.w); }
+    if (dir) for (const x of E.slice()) if (x.both) { delete x.both; edge(V[x.v], V[x.u], x.w === null ? undefined : { x: x.w, d: x.wd }); }
     for (const x of E) delete x.both;
     return grDone({ V, E, dir, notes, from: 'lines' });
   }
   function grDone(G) {
     G.wt = G.E.some((x) => x.w !== null);
-    if (G.wt && G.E.some((x) => x.w === null)) { G.notes.push(T('An edge without a weight: weight 1', '重みのない辺は重み 1 にしました')); for (const x of G.E) if (x.w === null) x.w = 1; }
-    if (!G.wt) for (const x of G.E) x.w = 1;
-    // the weights as whole numbers (× 10^d): the sums exact
-    const dec = Math.max(0, ...G.E.map((x) => { const m = /\.(\d+)$/.exec(String(x.w)); return m ? m[1].length : 0; }));
-    G.scale = Math.pow(10, Math.min(dec, 9));
+    if (G.wt && G.E.some((x) => x.w === null)) { G.notes.push(T('An edge without a weight: weight 1', '重みのない辺は重み 1 にしました')); for (const x of G.E) if (x.w === null) { x.w = 1; x.wd = '1'; } }
+    if (!G.wt) for (const x of G.E) { x.w = 1; x.wd = '1'; }
+    // the weights as whole numbers (wi = the weight × 10^dec): the sums exact. ((2.1.0, R3-05) Counted from the decimal texts as typed:
+    // until then from the double's text, which is "1e-7" for 0.0000001 (no "." in it: 0 decimals, every weight rounded to 0), and at
+    // most 9 decimals (0.0000000001 rounded to 0 without a word.) A weight of more digits than a whole number of JavaScript holds
+    // exactly (2⁵³), or sums that could pass it, are not rounded: G.exactErr says so (graphParse is also used by the algorithms tool,
+    // whose numbers are doubles: there it changes nothing)
+    const parts = G.E.map((x) => { const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(x.wd); return m ? { neg: !!m[1], i: m[2], f: m[3] || '' } : null; });
+    G.exactErr = null; G.dec = 0; G.scale = 1;
+    if (parts.some((q) => !q)) { G.exactErr = new Error('graph: a weight without its decimal text'); return G; } // (not by graphParse: "Not understood")
+    const dec = Math.max(0, ...parts.map((q) => q.f.length));
+    const big = parts.map((q) => BigInt((q.neg ? '-' : '') + q.i + q.f.padEnd(dec, '0')));
+    // the largest sum used: a simple path (each edge once), twice for a step of Dijkstra; Bellman–Ford with negative weights goes
+    // round a cycle up to n times in n rounds (each arc once a round): (2n + 2) times the sum of all
+    const sumAbs = big.reduce((t, b) => t + (b < 0n ? -b : b), 0n), neg = big.some((b) => b < 0n);
+    const room = BigInt(Number.MAX_SAFE_INTEGER) / BigInt(neg ? 2 * G.V.length + 2 : 2);
+    if (sumAbs > room) { G.exactErr = SetErr('The weights have too many digits to add up exactly: use fewer digits', '重みの桁が多すぎて、正確に足せません。桁を減らしてください'); return G; }
+    G.E.forEach((x, e) => { x.wi = Number(big[e]); });
+    G.dec = dec;
+    G.scale = Math.pow(10, dec);
     return G;
   }
+  // a whole number of the weights (× 10^dec) as a decimal text: 2 with dec 7 is "0.0000002" (exact; not through a division)
+  function grDecText(G, i) {
+    if (!G.dec) return String(i);
+    const neg = i < 0, s = String(Math.abs(i)).padStart(G.dec + 1, '0');
+    const t = (s.slice(0, s.length - G.dec) + '.' + s.slice(s.length - G.dec)).replace(/\.?0+$/, '');
+    return (neg && t !== '0' ? '-' : '') + t;
+  }
   // a number of the weights as shown (whole numbers inside: back to the decimals)
-  const grW = (G, x) => (x === Infinity ? '∞' : num(String(Math.round(x) / G.scale).replace('-', '−')));
+  const grW = (G, x) => (x === Infinity ? '∞' : num(grDecText(G, x)).replace('-', '−'));
   // the edges out of each vertex: [{ to, e }] (undirected: both ways, a loop once)
   function grAdj(G) {
     const out = G.V.map(() => []), inn = G.V.map(() => []);
@@ -4270,7 +4296,8 @@
   // the matrix of the numbers of edges i → j (an undirected edge both ways, a loop once)
   function grMat(G, weights) {
     const n = G.V.length, M = G.V.map(() => Array(n).fill(0));
-    for (const x of G.E) { const c = weights ? x.w : 1; M[x.u][x.v] += c; if (!G.dir && x.u !== x.v) M[x.v][x.u] += c; }
+    // (weights 'wi': the whole numbers of grDone, × 10^dec; true: the weights as numbers)
+    for (const x of G.E) { const c = weights === 'wi' ? x.wi : weights ? x.w : 1; M[x.u][x.v] += c; if (!G.dir && x.u !== x.v) M[x.v][x.u] += c; }
     return M;
   }
   function grMatPow(M, k) {
@@ -4292,7 +4319,8 @@
   }
   // Dijkstra step by step: { steps: [{ fix, d (after), rel: [[v, old, new, e]], drop: [[v, cand, e]] }], dist, prev (edges) }
   function grDijkstra(G, s) {
-    const n = G.V.length, { out } = grAdj(G), W = (e) => Math.round(G.E[e].w * G.scale);
+    if (G.exactErr) throw G.exactErr;
+    const n = G.V.length, { out } = grAdj(G), W = (e) => G.E[e].wi;
     const dist = Array(n).fill(Infinity), prev = Array(n).fill(-1), done = Array(n).fill(false), steps = [];
     dist[s] = 0;
     for (;;) {
@@ -4312,7 +4340,8 @@
   }
   // Bellman–Ford: { dist, prev, neg: a negative cycle reached (its edges) or null, rounds }
   function grBellman(G, s) {
-    const n = G.V.length, dist = Array(n).fill(Infinity), prev = Array(n).fill(-1), W = (e) => Math.round(G.E[e].w * G.scale);
+    if (G.exactErr) throw G.exactErr;
+    const n = G.V.length, dist = Array(n).fill(Infinity), prev = Array(n).fill(-1), W = (e) => G.E[e].wi;
     const arcs = [];
     G.E.forEach((x, e) => { arcs.push([x.u, x.v, e]); if (!G.dir && x.u !== x.v) arcs.push([x.v, x.u, e]); });
     dist[s] = 0;
@@ -4488,7 +4517,7 @@
       }
       g.append(svg('path', { d, class: cls, 'data-e': e, 'marker-end': G.dir ? (litE.has(e) ? 'url(#it-garr-on)' : redE.has(e) ? 'url(#it-garr-red)' : 'url(#it-garr)') : null }));
       g.append(svg('path', { d, class: 'it-g-hit', 'data-e': e }));
-      if (G.wt) { const wt = grW(G, Math.round(x.w * G.scale)), lb = diaLabel(at, centres, placed, r, wt); g.append(svg('text', { x: lb.x, y: lb.y, class: 'it-g-w' + (litE.has(e) ? ' on' : ''), 'text-anchor': 'middle', 'data-e': e }, wt)); }
+      if (G.wt) { const wt = grW(G, x.wi), lb = diaLabel(at, centres, placed, r, wt); g.append(svg('text', { x: lb.x, y: lb.y, class: 'it-g-w' + (litE.has(e) ? ' on' : ''), 'text-anchor': 'middle', 'data-e': e }, wt)); }
     });
     s.append(g);
     G.V.forEach((nm, v) => {
@@ -4549,7 +4578,8 @@
         msg.textContent = ''; out.textContent = '';
         const my = ++seq;
         let G;
-        try { G = graphParse(inT.value); } catch (e) { msg.textContent = errText(e); return; }
+        // ((2.1.0, R3-05) weights that cannot be added exactly: said, not rounded)
+        try { G = graphParse(inT.value); if (G && G.exactErr) throw G.exactErr; } catch (e) { msg.textContent = errText(e); return; }
         if (!G) return;
         graphView(p, G, out, { s: inS.value.trim(), t: inG.value.trim(), k: inK.value.trim(), w: inW.value.trim(), alive: () => my === seq, edit: (text) => { inT.value = text; p.graphPos = new Map(); run(); } });
       }, 250);
@@ -4572,7 +4602,7 @@
   function graphView(p, G, out, o) {
     const n = G.V.length, m = G.E.length, d = grDeg(G), idx = new Map(G.V.map((x, i) => [x, i]));
     const pos = p.graphPos || (p.graphPos = new Map());
-    const vName = (v) => G.V[v], eText = (e) => { const x = G.E[e]; return vName(x.u) + (G.dir ? ' → ' : ' – ') + vName(x.v) + (G.wt ? ' (' + grW(G, Math.round(x.w * G.scale)) + ')' : ''); };
+    const vName = (v) => G.V[v], eText = (e) => { const x = G.E[e]; return vName(x.u) + (G.dir ? ' → ' : ' – ') + vName(x.v) + (G.wt ? ' (' + grW(G, x.wi) + ')' : ''); };
     // the state of the picture: what is lit (all the parts that show the same vertex or edge light with it)
     const st = { litV: new Set(), litE: new Set(), red: null, col: null, fix: null, cur: -1, label: null };
     const info = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
@@ -4613,7 +4643,7 @@
     out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: summary })),
       ...G.notes.map((t) => el('div', { class: 'it-note', text: t })),
       answerBar({ tool: 'graph', input: () => oneLine(G.E.map(eText).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, s: o.s, t: o.t, k: o.k, w: o.w }), title: T('Graph', 'グラフ'),
-        table: () => ({ head: G.wt ? ['from', 'to', 'weight'] : ['from', 'to'], rows: G.E.map((x) => [vName(x.u), vName(x.v)].concat(G.wt ? [String(Math.round(x.w * G.scale) / G.scale)] : [])), title: T('Edges', '辺'), name: 'graph-edges' }) })));
+        table: () => ({ head: G.wt ? ['from', 'to', 'weight'] : ['from', 'to'], rows: G.E.map((x) => [vName(x.u), vName(x.v)].concat(G.wt ? [grDecText(G, x.wi)] : [])), title: T('Edges', '辺'), name: 'graph-edges' }) })));
     if (big) dia.append(el('div', { class: 'it-note', text: TF('The picture is drawn for up to {0} vertices; the tables have them all.', '図は頂点 {0} 個までです。表にはすべてあります。', GR_DIA) }));
     out.append(block(T('Graph', 'グラフ'), dia, ctl, info, el('div', { class: 'it-note', text: T('A vertex can be moved with a finger. A tap on a vertex or an edge lights it here and in the tables.', '頂点は指で動かせます。頂点や辺をタップすると、図と表の同じところが光ります。') })));
     // the kinds, each with its reason and what shows it
@@ -4655,16 +4685,17 @@
     linked.push(() => dRow(st.litV.size === 1 && !st.litE.size ? Array.from(st.litV)[0] : null));
     out.append(block(T('Degrees', '次数'), dtw, el('div', { class: 'it-note', text: G.dir ? TF('The in-degrees add up to {0}, the out-degrees too (the number of edges).', '入次数の合計も出次数の合計も {0}（辺の数）。', m) : TF('The degrees add up to {0} = 2 × {1} edges (each edge has two ends).', '次数の合計 {0} = 2 × 辺 {1} 本（辺には端が 2 つ）。', 2 * m, m) })));
     // the four representations, linked: a tap on an edge or a vertex in any of them lights it in all; any can be edited
-    const M = grMat(G, G.wt);
+    const M = grMat(G, G.wt ? 'wi' : false);
     const reps = el('div', { class: 'it-reps' });
     const repBox = (title, body, text, note) => el('div', { class: 'it-rep' }, el('h4', { class: 'it-h4', text: title }), body, note ? el('div', { class: 'it-note', text: note }) : null,
       el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: T('Copy', 'コピー') }, () => { A.copyText(text); A.toast(T('Copied', 'コピーしました'), 1200); }), A.tapButton({ class: 'chip', type: 'button', text: T('Edit as this', 'この形で直す') }, () => o.edit(text))));
-    const W1 = (x) => (G.wt ? String(Math.round(x * G.scale) / G.scale) : String(x));
+    // (a weight or a cell of the matrix: a whole number × 10^dec, as a decimal text; (2.1.0, R3-05) not through the double: 0.0000001 was "1e-7")
+    const W1 = (i) => (G.wt ? grDecText(G, i) : String(i));
     // arrays
-    const arrText = 'from = [' + G.E.map((x) => vName(x.u)).join(', ') + ']\nto = [' + G.E.map((x) => vName(x.v)).join(', ') + ']' + (G.wt ? '\nweight = [' + G.E.map((x) => W1(x.w)).join(', ') + ']' : '');
+    const arrText = 'from = [' + G.E.map((x) => vName(x.u)).join(', ') + ']\nto = [' + G.E.map((x) => vName(x.v)).join(', ') + ']' + (G.wt ? '\nweight = [' + G.E.map((x) => W1(x.wi)).join(', ') + ']' : '');
     let arrT = null;
     if (m && m <= GR_TBL) {
-      arrT = table([''].concat(G.E.map((x, e) => ({ text: 'e' + (e + 1), class: 'num', 'data-e': e }))), [[T('from', '始点')].concat(G.E.map((x, e) => ({ text: vName(x.u), 'data-e': e }))), [T('to', '終点')].concat(G.E.map((x, e) => ({ text: vName(x.v), 'data-e': e })))].concat(G.wt ? [[T('weight', '重み')].concat(G.E.map((x, e) => ({ text: W1(x.w), 'data-e': e, class: 'num' })))] : []), { cls: 'it-gtbl' });
+      arrT = table([''].concat(G.E.map((x, e) => ({ text: 'e' + (e + 1), class: 'num', 'data-e': e }))), [[T('from', '始点')].concat(G.E.map((x, e) => ({ text: vName(x.u), 'data-e': e }))), [T('to', '終点')].concat(G.E.map((x, e) => ({ text: vName(x.v), 'data-e': e })))].concat(G.wt ? [[T('weight', '重み')].concat(G.E.map((x, e) => ({ text: W1(x.wi), 'data-e': e, class: 'num' })))] : []), { cls: 'it-gtbl' });
     }
     reps.append(repBox(T('Arrays of the ends', '端の配列'), arrT || el('pre', { class: 'it-code', text: arrText }), arrText, TF('{0} entries ({1} × {2})', '{0} 個（{1} × {2}）', (G.wt ? 3 : 2) * m, G.wt ? 3 : 2, m)));
     // adjacency matrix
@@ -4678,8 +4709,8 @@
     reps.append(repBox(T('Incidence matrix', '接続行列'), incT, incText, (G.dir ? T('+1 where an edge starts, −1 where it ends. ', '辺の始まりに +1、終わりに −1。') : T('1 at each end of an edge (2 for a loop). ', '辺の両端に 1（自己ループは 2）。')) + TF('{0} cells (n × m = {1} × {2})', '{0} マス（n × m = {1} × {2}）', n * m, n, m)));
     // adjacency list
     const { out: adjOut } = grAdj(G);
-    const listText = G.V.map((x, v) => x + ': ' + adjOut[v].map((a) => vName(a.to) + (G.wt ? '(' + W1(G.E[a.e].w) + ')' : '')).join(', ')).join('\n');
-    const listEl = el('div', { class: 'it-adjl' }, ...G.V.slice(0, 300).map((x, v) => el('div', { class: 'it-adjl-r' }, el('span', { class: 'it-adjl-v', 'data-v': v, text: x + ': ' }), ...adjOut[v].map((a, k) => el('span', { class: 'it-adjl-e', 'data-e': a.e, text: (k ? ', ' : '') + vName(a.to) + (G.wt ? '(' + W1(G.E[a.e].w) + ')' : '') })))));
+    const listText = G.V.map((x, v) => x + ': ' + adjOut[v].map((a) => vName(a.to) + (G.wt ? '(' + W1(G.E[a.e].wi) + ')' : '')).join(', ')).join('\n');
+    const listEl = el('div', { class: 'it-adjl' }, ...G.V.slice(0, 300).map((x, v) => el('div', { class: 'it-adjl-r' }, el('span', { class: 'it-adjl-v', 'data-v': v, text: x + ': ' }), ...adjOut[v].map((a, k) => el('span', { class: 'it-adjl-e', 'data-e': a.e, text: (k ? ', ' : '') + vName(a.to) + (G.wt ? '(' + W1(G.E[a.e].wi) + ')' : '') })))));
     reps.append(repBox(T('Adjacency list', '隣接リスト'), listEl, listText.replace(/\(([^)]*)\)/g, ''), TF('{0} entries (n + {1}m = {2} + {3})', '{0} 個（n + {1}m = {2} + {3}）', n + (G.dir ? m : 2 * m - loops.length), G.dir ? '' : '2', n, G.dir ? m : 2 * m - loops.length)));
     out.append(block(T('Four ways to keep it', '4 つの表し方'), reps, el('div', { class: 'it-note', text: TF('The memory: the matrix {0} cells, the incidence matrix {1}, the arrays {2}, the list {3}. Few edges: the list or the arrays; many: the matrix.', 'メモリ：隣接行列 {0} マス、接続行列 {1}、配列 {2}、リスト {3}。辺が少なければリストか配列、多ければ行列が向きます。', n * n, n * m, (G.wt ? 3 : 2) * m, n + (G.dir ? m : 2 * m - loops.length)) })));
     // the links of the representations: a tap lights; the lit parts get .on

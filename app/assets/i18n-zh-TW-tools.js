@@ -2702,6 +2702,8 @@
     "Not a name of a vertex: {0}": "無法當作頂點名稱：{0}",
     "Not a weight: {0}": "無法當作權重：{0}",
     "A weight is too large: {0}": "權重太大：{0}",
+    // (2.1.0, R3-05) the weights added exactly
+    "The weights have too many digits to add up exactly: use fewer digits": "權重的位數太多，無法精確相加：請減少位數",
     "Up to {0} lines": "最多 {0} 行",
     "Up to {0} vertices": "頂點最多 {0} 個",
     "Up to {0} edges": "邊最多 {0} 條",
