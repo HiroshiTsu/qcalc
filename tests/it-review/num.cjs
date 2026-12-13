@@ -102,8 +102,11 @@ const decRows = (r, k, J) => { const a = r.rows.find((x) => x[0] === (J ? k + ' 
     await ja('(-1)^0.5');
     const sent = await S.run('ja', false, press, '通常の計算画面で計算する');
     const noBtn = (await ja('1/0')).buttons.some((b) => b.startsWith('通常の計算画面'));
-    check('NE05', '(I-06) each note: what happened, the operation (演算：…) and how to check it (確かめ方：…); (−1)^0.5: the button puts it in the input field',
-      Object.values(three).every((x) => x.ok) && Array.isArray(sent) && sent.some((c) => c[0] === 'close') && sent.some((c) => c[0] === 'setExpr' && c[1] === '(-1)^0.5') && !noBtn, { three, sent, noBtn });
+    // (no exact value, as here without the engine: its row has no error of 0 either)
+    const exRow = (await ja('1/0')).rows.find((x) => x[0] === '正確（エンジン）');
+    check('NE05', '(I-06) each note: what happened, the operation (演算：…) and how to check it (確かめ方：…); (−1)^0.5: the button puts it in the input field; no exact value: no error 0',
+      Object.values(three).every((x) => x.ok) && Array.isArray(sent) && sent.some((c) => c[0] === 'close') && sent.some((c) => c[0] === 'setExpr' && c[1] === '(-1)^0.5') && !noBtn &&
+      !!exRow && exRow.slice(1).join() === '—,—,—', { three, sent, noBtn, exRow });
     // NE06
     const de = await S.run('de', true, err, '0,1 + 0,2', 4), de2 = await S.run('de', true, err, '1e308 * 10', 4);
     for (const lang of ['de', 'es', 'fr', 'it', 'id', 'ko', 'pt-BR', 'zh-TW']) for (const x of Object.keys(ex).concat(['ln(0)', 'exp(1000)', '1 + 1/1 + 1/2 + 1/6'])) await S.run(lang, lang !== 'ko' && lang !== 'zh-TW', err, x, 4);
