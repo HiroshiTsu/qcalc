@@ -11,6 +11,8 @@
 //        fractions
 //   SP07 the expression of the prediction (put into the input field and worked out by the engine): the line on times (1.7 × 10⁹) and
 //        near 123456, the curve of degree 2 near 1000: within 10⁻¹⁰ of the exact value
+//   SP08 the x typed for the prediction with 13 significant digits (1,700,000,007.125): its label, its expression worked out by the
+//        engine at it; the start of the histogram of such x, all their digits (N2-02)
 //   SP06 the histogram: the counts add up to n, and each bin holds the values the decimals put in it (10 random sets, R4-14)
 //   SP--  no page errors
 // Usage: node tests/ui/test-statprop210.js http://127.0.0.1:8787/
@@ -152,6 +154,26 @@ const decText = (m, d) => { const neg = m < 0n, s = (neg ? -m : m).toString().pa
     if (!ok) bad7.push({ model, ex, got: r.shown || r.result, msg: r.msg, exact: (Number(E.num * 10n ** 12n / E.den) / 1e22).toFixed(12) });
   }
   check('SP07', '(I-08) the expression of the prediction worked out by the engine (the line on times 1.7 × 10⁹ and near 123456, degree 2 near 1000): within 10⁻¹⁰ of the exact value', !bad7.length, { bad: bad7 });
+  }
+  if (want('SP08')) {
+  seed = 81220; // (each property its own data, whichever run)
+  // SP08 the x typed for the prediction is the x of the prediction: its label with all its digits, its expression worked out at it by
+  // the engine; the start of the histogram with all its digits (x as times, 1.7 × 10⁹ + …, with 3 decimals: 13 significant digits)
+  const X = [0n, 1000n, 2500n, 4000n, 5250n], Y = [3n, 9n, 14n, 22n, 27n].map((v) => v * 1000000000n + 1n), P = 7125n, c = 1700000000;
+  const xT = (v) => { const t = (v + BigInt(c) * 1000n).toString(); return t.slice(0, -3) + '.' + t.slice(-3); };
+  await stats({ mode: 'data', cols: 2, rows: X.map((x, i) => [xT(x), yText(Y[i])]), px: xT(P), model: 'linear' });
+  const label = await H.page.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(), r = Array.from(P.querySelectorAll('.geo-row')).find((x) => /Predicted y/.test(x.textContent)); return r ? r.querySelector('.geo-name').firstChild.textContent : ''; });
+  await H.page.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(P.querySelectorAll('.geo-row')).find((r) => /Predicted y/.test(r.textContent)).click(); });
+  await sleep(600);
+  await H.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /^Put the expression/.test(x.textContent)); if (b) b.click(); });
+  await sleep(600);
+  const ex = await H.page.evaluate(() => (document.getElementById('expr') || {}).value || '');
+  const r = await H.calc(ex), E = exactLine(X, Y, P), t = plain(String(r.shown || r.result || '').replace(/^.*[=≈]\s*/, '')), m = /^(-?)(\d+)\.(\d+)$/.exec(t);
+  let ok = !!m;
+  if (m) { const k10 = BigInt(m[3].length), S = BigInt(m[1] + m[2] + m[3]), d = S * E.den * 10n ** 10n - E.num * 10n ** k10; ok = (d < 0n ? -d : d) <= E.den * 10n ** k10; }
+  const h = await stats({ mode: 'data', cols: 1, rows: [['1700000001.5'], ['1700000002'], ['1700000003.25']], chart: 'hist', bw: '0.5' });
+  check('SP08', '(N2-02) x = 1,700,000,007.125 for the prediction: so in its label, the expression at it within 10⁻¹⁰ of the exact value; the histogram from 1,700,000,001.5',
+    /x = 1,700,000,007\.125\b/.test(label) && ok && /from 1,700,000,001\.5\b/.test(h.cap), { label, ex, got: r.shown || r.result, exact: (Number(E.num * 10n ** 12n / E.den) / 1e22).toFixed(12), cap: h.cap });
   }
   if (want('SP04')) {
   seed = 81217; // (each property its own data, whichever run)
