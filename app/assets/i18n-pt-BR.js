@@ -102,6 +102,14 @@
     "Symbolic calculations": "Cálculo simbólico",
     "Answers of this session were worked out with it": "Respostas desta sessão foram calculadas com isto",
     "Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions": "Usado quando o motor não consegue resolver uma integral, um limite, uma soma ou uma equação, e para autovalores, transformadas de Laplace e frações parciais",
+    // 2.1.0 feature/ar-filament: the AR screen drawn with Filament (D-026): its two settings, the label in its corner, its row in "Technologies in use"
+    "AR measuring: draw the camera picture with Filament": "Medição AR: desenhar a imagem da câmera com Filament",
+    "Off: drawn with OpenGL ES 2.0 as up to version 2.0.1. The measuring is the same either way": "Desligado: desenhada com OpenGL ES 2.0 como até a versão 2.0.1. A medição é a mesma nos dois casos",
+    "AR measuring: show the frames per second": "Medição AR: mostrar os quadros por segundo",
+    "In the label in the corner of the AR screen: the pictures drawn in a second, the camera pictures in a second (in brackets) and the time of a frame": "Na etiqueta no canto da tela AR: as imagens desenhadas por segundo, as imagens da câmera por segundo (entre parênteses) e o tempo de um quadro",
+    "Measured with ARCore, drawn with Filament (OpenGL ES). The full list: Settings › Technologies in use": "Medido com ARCore, desenhado com Filament (OpenGL ES). A lista completa: Configurações › Tecnologias em uso",
+    "Filament turned off in Settings (\"{0}\")": "Filament desligado nas Configurações (\"{0}\")",
+    "The last AR screen was drawn with {0}": "A última tela AR foi desenhada com {0}",
     // 2.1.0 feature/tech-status: the list "Technologies in use" (tech.js), its row in Settings and the label in the corner of a 3D view and of the AR screen
     "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use": "Medido com ARCore, desenhado com OpenGL ES 2.0. A lista completa: Configurações › Tecnologias em uso",
     "In use": "Em uso",

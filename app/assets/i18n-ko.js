@@ -102,6 +102,14 @@
     "Symbolic calculations": "기호 계산",
     "Answers of this session were worked out with it": "이번 세션의 답을 이것으로 계산했습니다",
     "Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions": "엔진이 적분·극한·합·방정식을 구하지 못할 때와, 고윳값·라플라스 변환·부분분수에 사용합니다",
+    // 2.1.0 feature/ar-filament: the AR screen drawn with Filament (D-026): its two settings, the label in its corner, its row in "Technologies in use"
+    "AR measuring: draw the camera picture with Filament": "AR 측정: 카메라 화면을 Filament로 그리기",
+    "Off: drawn with OpenGL ES 2.0 as up to version 2.0.1. The measuring is the same either way": "끄면 2.0.1 버전까지처럼 OpenGL ES 2.0으로 그립니다. 측정 방법은 어느 쪽이든 같습니다",
+    "AR measuring: show the frames per second": "AR 측정: 초당 프레임 수(FPS) 표시",
+    "In the label in the corner of the AR screen: the pictures drawn in a second, the camera pictures in a second (in brackets) and the time of a frame": "AR 화면 구석의 라벨에 1초에 그린 화면 수, 1초의 카메라 화면 수(괄호 안), 1프레임의 시간을 표시합니다",
+    "Measured with ARCore, drawn with Filament (OpenGL ES). The full list: Settings › Technologies in use": "ARCore로 측정하고 Filament(OpenGL ES)로 그립니다. 전체 목록: 설정 › 사용 중인 기술",
+    "Filament turned off in Settings (\"{0}\")": "설정(\"{0}\")에서 Filament를 껐습니다",
+    "The last AR screen was drawn with {0}": "마지막 AR 화면은 {0}(으)로 그렸습니다",
     // 2.1.0 feature/tech-status: the list "Technologies in use" (tech.js), its row in Settings and the label in the corner of a 3D view and of the AR screen
     "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use": "ARCore로 측정하고 OpenGL ES 2.0으로 그립니다. 전체 목록: 설정 › 사용 중인 기술",
     "In use": "사용 중",

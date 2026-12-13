@@ -114,6 +114,14 @@
     "Symbolic calculations": "Cálculo simbólico",
     "Answers of this session were worked out with it": "Se calcularon resultados de esta sesión con esto",
     "Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions": "Se usa cuando el motor no puede resolver una integral, un límite, una suma o una ecuación, y para valores propios, transformadas de Laplace y fracciones parciales",
+    // 2.1.0 feature/ar-filament: the AR screen drawn with Filament (D-026): its two settings, the label in its corner, its row in "Technologies in use"
+    "AR measuring: draw the camera picture with Filament": "Medición AR: dibujar la imagen de la cámara con Filament",
+    "Off: drawn with OpenGL ES 2.0 as up to version 2.0.1. The measuring is the same either way": "Desactivado: se dibuja con OpenGL ES 2.0 como hasta la versión 2.0.1. La medición es la misma en ambos casos",
+    "AR measuring: show the frames per second": "Medición AR: mostrar los fotogramas por segundo",
+    "In the label in the corner of the AR screen: the pictures drawn in a second, the camera pictures in a second (in brackets) and the time of a frame": "En la etiqueta de la esquina de la pantalla AR: las imágenes dibujadas por segundo, las imágenes de la cámara por segundo (entre paréntesis) y el tiempo de un fotograma",
+    "Measured with ARCore, drawn with Filament (OpenGL ES). The full list: Settings › Technologies in use": "Medido con ARCore, dibujado con Filament (OpenGL ES). La lista completa: Ajustes › Tecnologías en uso",
+    "Filament turned off in Settings (\"{0}\")": "Filament desactivado en Ajustes («{0}»)",
+    "The last AR screen was drawn with {0}": "La última pantalla AR se dibujó con {0}",
     // 2.1.0 feature/tech-status: the list "Technologies in use" (tech.js), its row in Settings and the label in the corner of a 3D view and of the AR screen
     "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use": "Medido con ARCore, dibujado con OpenGL ES 2.0. La lista completa: Ajustes › Tecnologías en uso",
     "In use": "En uso",

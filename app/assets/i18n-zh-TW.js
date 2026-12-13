@@ -103,6 +103,14 @@
     "Symbolic calculations": "符號計算",
     "Answers of this session were worked out with it": "這次的答案有用它計算",
     "Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions": "引擎求不出積分、極限、和或方程式時，以及特徵值、拉普拉斯轉換、部分分式時使用",
+    // 2.1.0 feature/ar-filament: the AR screen drawn with Filament (D-026): its two settings, the label in its corner, its row in "Technologies in use"
+    "AR measuring: draw the camera picture with Filament": "AR 測量：以 Filament 繪製相機畫面",
+    "Off: drawn with OpenGL ES 2.0 as up to version 2.0.1. The measuring is the same either way": "關閉時，會像 2.0.1 版以前一樣以 OpenGL ES 2.0 繪製。兩種方式的測量都相同",
+    "AR measuring: show the frames per second": "AR 測量：顯示每秒影格數（FPS）",
+    "In the label in the corner of the AR screen: the pictures drawn in a second, the camera pictures in a second (in brackets) and the time of a frame": "在 AR 畫面角落的標籤中，顯示每秒繪製的畫面數、每秒的相機畫面數（括號內）與一格的時間",
+    "Measured with ARCore, drawn with Filament (OpenGL ES). The full list: Settings › Technologies in use": "以 ARCore 測量，以 Filament（OpenGL ES）繪製。完整清單：設定 › 使用的技術",
+    "Filament turned off in Settings (\"{0}\")": "已在設定中關閉 Filament（「{0}」）",
+    "The last AR screen was drawn with {0}": "上一次的 AR 畫面是以 {0} 繪製",
     // 2.1.0 feature/tech-status: the list "Technologies in use" (tech.js), its row in Settings and the label in the corner of a 3D view and of the AR screen
     "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use": "以 ARCore 測量，以 OpenGL ES 2.0 繪製。完整清單：設定 › 使用的技術",
     "In use": "使用中",

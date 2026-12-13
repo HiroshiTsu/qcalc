@@ -102,6 +102,14 @@
     "Symbolic calculations": "Calcul symbolique",
     "Answers of this session were worked out with it": "Des réponses de cette session ont été calculées avec",
     "Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions": "Utilisé quand le moteur ne trouve pas une intégrale, une limite, une somme ou une équation, et pour les valeurs propres, les transformées de Laplace et les fractions partielles",
+    // 2.1.0 feature/ar-filament: the AR screen drawn with Filament (D-026): its two settings, the label in its corner, its row in "Technologies in use"
+    "AR measuring: draw the camera picture with Filament": "Mesure AR : dessiner l’image de la caméra avec Filament",
+    "Off: drawn with OpenGL ES 2.0 as up to version 2.0.1. The measuring is the same either way": "Désactivé : dessinée avec OpenGL ES 2.0 comme jusqu’à la version 2.0.1. La mesure est la même dans les deux cas",
+    "AR measuring: show the frames per second": "Mesure AR : afficher les images par seconde",
+    "In the label in the corner of the AR screen: the pictures drawn in a second, the camera pictures in a second (in brackets) and the time of a frame": "Dans l’étiquette au coin de l’écran AR : les images dessinées par seconde, les images de la caméra par seconde (entre parenthèses) et le temps d’une image",
+    "Measured with ARCore, drawn with Filament (OpenGL ES). The full list: Settings › Technologies in use": "Mesuré avec ARCore, dessiné avec Filament (OpenGL ES). La liste complète : Paramètres › Technologies utilisées",
+    "Filament turned off in Settings (\"{0}\")": "Filament désactivé dans les paramètres (« {0} »)",
+    "The last AR screen was drawn with {0}": "Le dernier écran AR a été dessiné avec {0}",
     // 2.1.0 feature/tech-status: the list "Technologies in use" (tech.js), its row in Settings and the label in the corner of a 3D view and of the AR screen
     "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use": "Mesuré avec ARCore, dessiné avec OpenGL ES 2.0. La liste complète : Paramètres › Technologies utilisées",
     "In use": "Utilisé",

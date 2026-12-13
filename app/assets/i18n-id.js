@@ -102,6 +102,14 @@
     "Symbolic calculations": "Perhitungan simbolik",
     "Answers of this session were worked out with it": "Beberapa jawaban sesi ini dihitung dengan ini",
     "Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions": "Digunakan saat mesin tidak dapat menghitung integral, limit, jumlah, atau persamaan, serta untuk nilai eigen, transformasi Laplace, dan pecahan parsial",
+    // 2.1.0 feature/ar-filament: the AR screen drawn with Filament (D-026): its two settings, the label in its corner, its row in "Technologies in use"
+    "AR measuring: draw the camera picture with Filament": "Pengukuran AR: gambar citra kamera dengan Filament",
+    "Off: drawn with OpenGL ES 2.0 as up to version 2.0.1. The measuring is the same either way": "Mati: digambar dengan OpenGL ES 2.0 seperti sampai versi 2.0.1. Pengukurannya sama saja",
+    "AR measuring: show the frames per second": "Pengukuran AR: tampilkan bingkai per detik",
+    "In the label in the corner of the AR screen: the pictures drawn in a second, the camera pictures in a second (in brackets) and the time of a frame": "Di label di sudut layar AR: gambar yang digambar per detik, gambar kamera per detik (dalam kurung) dan waktu satu bingkai",
+    "Measured with ARCore, drawn with Filament (OpenGL ES). The full list: Settings › Technologies in use": "Diukur dengan ARCore, digambar dengan Filament (OpenGL ES). Daftar lengkap: Setelan › Teknologi yang digunakan",
+    "Filament turned off in Settings (\"{0}\")": "Filament dimatikan di Setelan (\"{0}\")",
+    "The last AR screen was drawn with {0}": "Layar AR terakhir digambar dengan {0}",
     // 2.1.0 feature/tech-status: the list "Technologies in use" (tech.js), its row in Settings and the label in the corner of a 3D view and of the AR screen
     "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use": "Diukur dengan ARCore, digambar dengan OpenGL ES 2.0. Daftar lengkap: Setelan › Teknologi yang digunakan",
     "In use": "Digunakan",
