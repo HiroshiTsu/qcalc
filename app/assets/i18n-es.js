@@ -4054,6 +4054,8 @@
     "Enter a date": "Escribe una fecha",
     "That date is not in that era": "Esa fecha no está en esa era",
     "Write the date as 2026-11-19": "Escribe la fecha como 2026-11-19",
+    // (2.1.0, A09) a date out of the range
+    "That date would be outside the years 100 to 9999": "Esa fecha quedaría fuera de los años 100 a 9999",
     "The days must be a whole number, such as 100 or −30": "Los días deben ser un entero, como 100 o −30",
     "{0} days after": "{0} días después",
     "{0} days before": "{0} días antes",

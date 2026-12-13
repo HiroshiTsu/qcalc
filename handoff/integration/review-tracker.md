@@ -30,12 +30,12 @@
 | A01 | 高 | CSV の追加読込で別の式を重複とみなし、参照が変わる（#3*2 が 42 と表示、再計算で 22） | 両方 | 実・模 | 2（最初） | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/hist-csv-refs（test-histcsvrefs210 HC01、HC02 前 × → 後 ○、実エンジン）
 | A02 | 高 | IT 道具の保存行が ans2 の参照先をずらす（(7)+1 が (20)+1） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/ans-tool-lines（fix/cas-wrong の上。test-anstool210 前 1/7 → 後 7/7、実エンジン）
 | A03 | 高 | 数の書き方をコンマにすると道具の「1.5」を 15 と読む（1015 円が 1150 円） | 両方 | 模（道具の計算は JavaScript） | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/tool-numbers（test-toolnum210 前 1/5 → 後 5/5）
-| A04 | 中 | 小数点がコンマの時、max(#1;2) を区切りの誤りとして止める | 両方 | 実・模 | 2b | 未着手 | | 誤答ではなく入力の拒否 |
+| A04 | 中 | 小数点がコンマの時、max(#1;2) を区切りの誤りとして止める | 両方 | 実・模 | 2b | 直した（レビュー待ち、QCalc実装2） | fix/lang-input 1e1f442（fix/date-tool の上） | 誤答ではなく入力の拒否。エンジンの形では「.」の後の数字だけを #n の直後の小数とする。メッセージは打った小数点。LI01 前 × → 後 ○ |
 | A05 | 低 | 7 桁の履歴番号（#1000000）を展開しない | 両方 | 実・模 | 2 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/hist-csv-refs（HC04 前 2 + #1000000 = 2 → 後 9）
 | A06 | 中 | IT 道具の行が CSV の往復で普通の履歴になる | 両方 | 実・模 | 2 | 済み（上げた、12-13 21:2x） | fix/tool-lines-csv（案 A。test-toolcsv210 前 1/6 → 後 6/6） | 2 進の 1010 が #n で 10 進 1010 になる誤答も。置き換えた後の ans（H04 と同じ）も直した。handoff/integration/tool-lines-csv.md |
 | A07 | 中 | 13 桁の価格で 1 円消える（1000000000001 と 1000000000000 が同じ） | 両方 | 模（JavaScript） | 2b | 未着手 | | |
 | A08 | 低 | 元利均等で極めて小さい正の利率に負の利息・空欄 | 両方 | 模（JavaScript）・実 | 2b | 統合済み（integration、12-13 21:0x、merge-20261213k） | fix/loan-tiny e24d557 | 数学上の境界。通常の利率では未確認。分母を −expm1(−n·log1p(r)) に。40 件の乱数のローンが正確な返済から 0.5 円以内。LO01〜LO03 前 × → 後 ○ |
-| A09 | 低 | 範囲外の日付が NaN のまま表示 | 両方 | 模（JavaScript） | 2b | 未着手 | | |
+| A09 | 低 | 範囲外の日付が NaN のまま表示 | 両方 | 模（JavaScript）・実 | 2b | 直した（レビュー待ち、QCalc実装2） | fix/date-tool df5ead0 | 年が 100〜9999 の外なら範囲の外のメッセージ（10 言語）。年は 4 桁で表示。DT03・DT03b・DT04 前 × → 後 ○ |
 | A10 | 高 | 根号に続く pi を p と i に分ける（laplace(√pi*t,t,s) → i·√p/s²） | 開発版 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/cas-wrong（CI05 前 × → 後 ○） | 指示役が優先に加えた。H09 と同じ所 |
 | A11 | 高 | 履歴の編集で厳密な形だけ今の角度を使う（x ≈ −1.976…x） | 開発版 | 模（前提は実で確認） | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/cas-wrong（模で前 [rad, deg] → 後 [rad, rad]、CI06 ○） | 優先。H06 と一緒に試験（経路は別）。fix/variable-exact で入った |
 | R3-01 | 高 | 計算メモの CSV を追記すると #1 の参照先が変わる（(7)*2 が (100)*2） | 両方 | 実・模 | 2 | 統合済み（integration、12-13 20:2x、merge-20261213j） | fix/notes-csv-table（test-notecsv210 NC05 前 200 → 後 14（実エンジン））
@@ -60,7 +60,7 @@
 | R4-07 | 高 | 大きな x（時刻など）の 2 次回帰で予測が変わる（予測 0、R² = −2） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/stats-numbers（SN05 前 × → 後 ○）
 | R4-08 | 中 | 並べ方で合計が変わる（1e16, 1, −1e16 の合計 0、正しくは 1） | 両方 | 実・模 | 1 | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/stats-numbers（SN06 前 × → 後 ○）
 | R4-09 | 中 | 統計への貼り付けで 2,001 行目から黙って切り捨てる | 両方 | 実・模 | 2 | 統合済み（integration、12-13 21:3x、merge-20261213l） | feature/stats-input-guard（I-01、I-02 と一緒。test-statguard210 前 1/11 → 後 11/11） | 入りきらない時は「2,001 行のうち 2,000 行」を確かめてから。handoff/integration/stats-input-guard.md |
-| R4-10 | 中 | 日付の「今日」ボタンが 4 言語（fr、it、id、pt-BR）で自分の入力を拒む | 両方 | 模 | 2b | 未着手 | | 優先（10 言語）。I-07 の試験と一緒 |
+| R4-10 | 中 | 日付の「今日」ボタンが 4 言語（fr、it、id、pt-BR）で自分の入力を拒む | 両方 | 模・実 | 2b | 直した（レビュー待ち、QCalc実装2） | fix/date-tool feab392 | 優先（10 言語）。I-07 の試験と一緒。10 言語の「今日」の語とボタンの文字を読む（アポストロフィの形をそろえる）。DT01・DT02 前 × → 後 ○ |
 | R4-11 | 中 | IT 道具の 10 進の有効桁数で (−2)^3 が計算不能、ln(1) が 0 でない | 両方 | 模（JavaScript） | 2b | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/it-num c67f5fe | 誤る桁数は JavaScript の実行環境で違う（Node 22 と 24 で別の組。Chromium も別の組）。1〜30 桁を Chromium と Node で試験（tests/it-review/num.cjs NE01・NE02）。記録は it-num.md |
 | R4-12 | 中 | 別の式にも「e の級数を 5 項で打ち切った」と解説する | 両方 | 実・模（JavaScript） | 2b | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/it-num 9057159 | I-06 の一部。式の木全体で 1/k! の 4 項以上だけ、項の数と残りを計算して出す |
 | R4-13 | 中 | 0/0、1/0、(−1)^0.5 をすべて「オーバーフロー」と説明する | 両方 | 実・模（JavaScript） | 2b | 統合済み（integration、12-13 19:5x、merge-20261213i） | fix/it-num 44211c6 | I-06 の一部。ゼロ除算・不定形・実数の範囲外・0 の対数・あふれ。√・ln・exp も |
