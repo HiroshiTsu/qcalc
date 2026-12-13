@@ -30923,7 +30923,32 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the key of a line for "already in the history": the minute and the expression, with the numbers of its references left out
   // (they change when lines are read back, M3)
-  function histLineKey(h) { return Math.floor((Number(h.t) || 0) / 60000) + '|' + String(h.expr).replace(LINE_REF, '#'); }
+  const histMinute = (h) => Math.floor((Number(h.t) || 0) / 60000);
+  // ((2.1.0, fix/hist-csv-refs, B-10 A01) the lines of a file that are in the history already: a line of the file is one when the minute
+  // and the expression are the same, its references (#n of the file) written as the numbers of the history through the lines of the file
+  // above it that were found (a reference to a line of the file not found, or not in the file, is never the same). Lines that are the same
+  // in every way are taken in order. Until then the references were all "#" in the comparison: with 10, 20, #1 + 1 in the history, the
+  // file's #2 + 1 was taken for #1 + 1, not added, and the file's #4 × 2 (42) became #3 × 2, shown 42 and 22 when worked out again.
+  // Map: a line of the file → the line of the history it is
+  function histFileSame(lines, hist, numbered) {
+    const byKey = new Map();
+    for (const h of hist) { const k = histMinute(h) + '|' + String(h.expr); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(h); }
+    const nos = new Map(), same = new Map(), taken = new Set();
+    for (const h of lines) {
+      let ok = true;
+      const e = String(h.expr).replace(LINE_REF, (all, k) => {
+        const to = k === '?' || !numbered ? undefined : nos.get(Number(k));
+        if (to === undefined) { ok = false; return all; }
+        return '#' + to;
+      });
+      if (!ok) continue;
+      const c = (byKey.get(histMinute(h) + '|' + e) || []).find((x) => !taken.has(x));
+      if (!c) continue;
+      taken.add(c); same.set(h, c);
+      if (h.old) nos.set(h.old, c.n);
+    }
+    return same;
+  }
   // ((1.17.1, the review of 11-29 18:44, M3) the lines read get numbers of their own (never given twice, as always), and "#12" in their
   // expressions is changed to the new number of the line that was #12 in the file (or of the same line already in the history). A
   // reference to a line that is not in the file, or any reference in a file without the column "#" (written before 1.17.1), becomes
@@ -30981,8 +31006,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   async function readHistoryFile(text) {
     const got = parseHistoryFile(text);
     if (got.error) { messageSheet(importFailText(got.error)); return; }
-    const there = new Map(history.map((h) => [histLineKey(h), h]));
-    const fresh = got.lines.filter((h) => !there.has(histLineKey(h)));
+    const there = histFileSame(got.lines, history, got.numbered); // ((2.1.0, B-10 A01) with the references
+    const fresh = got.lines.filter((h) => !there.has(h));
     const same = got.lines.length - fresh.length;
     let how = 'add';
     if (history.length) {
@@ -30997,7 +31022,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const old = history;
     const added = how === 'replace' ? got.lines : fresh;
     // (M3: the lines of the file already in the history keep their number there, for the references to them)
-    const keptNos = how === 'replace' ? [] : got.lines.filter((h) => h.old && there.has(histLineKey(h))).map((h) => [h.old, there.get(histLineKey(h)).n]);
+    const keptNos = how === 'replace' ? [] : got.lines.filter((h) => h.old && there.has(h)).map((h) => [h.old, there.get(h).n]);
     renumberRead(added, keptNos, got.numbered);
     history = trimHistory(how === 'replace' ? added.slice() : history.concat(added));
     const lost = added.filter((h) => history.indexOf(h) < 0).length;
