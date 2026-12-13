@@ -152,6 +152,9 @@ async function overflow(page) {
     await H.tool(word('Tools'), word('Convert units and currencies'));
     eng.convert = await english(page, TX[lang]); over.convert = await overflow(page);
     // NL06 the converter: the kinds (chips) and the other categories (a list) in the language, the currency of the region first
+    // ((2.1.0, fix/test-waits) the kinds and the list of the categories waited for (they come from the engine's list of units: not yet
+    // there under qemu when the converter has just opened); at most 60 s
+    await page.waitForFunction(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return !!p && p.querySelectorAll('.conv-kinds button').length > 0 && Array.from(p.querySelectorAll('select')).some((s) => s.options.length > 5); }, null, { timeout: 60000, polling: 100 }).catch(() => { });
     const conv = await page.evaluate(() => {
       const p = Array.from(document.querySelectorAll('.panel.open')).pop();
       const other = p.querySelector('select[aria-label]:not([aria-label*="1"]):not([aria-label*="2"])');

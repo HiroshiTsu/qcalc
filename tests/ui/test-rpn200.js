@@ -19,7 +19,8 @@
 //   RA07 settlePM (the digits that are right of "a±b"): 1.566861020±0.000000010 → 1.5668610, 0.86418987081105446±0.00000000000000029 →
 //        0.86418987081105, 7.834305100E19±0.000000050E19 → 7.834305E19, −1.566861020±0.000000010 → −1.5668610, 3.0±1.0 → 3
 //   RA--  no page errors
-// Usage: node test-rpn200.js <url>
+// Usage: node test-rpn200.js <url>   (the engine under qemu: QCALC_TIME_LIMIT=240, the time limit of the app in seconds; integrate(x^x, 0, 1)
+// takes longer than the 20 s of the app there)
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -29,6 +30,7 @@ const errors = [];
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 1400) : '')); }
 const TMP = fs.mkdtempSync(path.join(process.env.RA_TMP || os.tmpdir(), 'ra200-'));
 const N = ' ';
+const TIME_LIMIT = Number(process.env.QCALC_TIME_LIMIT) || 0;
 const THREE7 = '≈ 0.428' + N + '571' + N + '428' + N + '571' + N + '429';
 
 async function open(browser, o) {
@@ -39,9 +41,9 @@ async function open(browser, o) {
       if (sessionStorage.getItem('ra')) return; sessionStorage.setItem('ra', '1'); localStorage.clear();
       localStorage.setItem('qalc.lang', '"en"'); localStorage.setItem('qalc.moved112', 'true'); localStorage.setItem('qalc.news', '"9.99"');
       localStorage.setItem('qalc.defaults115', 'true'); localStorage.setItem('qalc.try3d', '"2026-11-01"'); localStorage.setItem('qalc.skintip', '"2026-12-01"');
-      localStorage.setItem('qalc.settings', JSON.stringify(Object.assign({ natural: false, angle: 'rad', rpn: true }, o.settings || {})));
+      localStorage.setItem('qalc.settings', JSON.stringify(Object.assign({ natural: false, angle: 'rad', rpn: true }, o.time ? { time_limit: o.time } : {}, o.settings || {})));
     } catch (e) { }
-  }, [o]);
+  }, [Object.assign({ time: TIME_LIMIT }, o)]);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(BASE + '?pro=all');
@@ -56,7 +58,7 @@ async function open(browser, o) {
   }, [sel, text]);
   // ((2.1.0, fix/test-waits) a key that works out (ENTER, an operation): waited for until the page is no longer busy (QalcBusy, the test
   // server's page), not for 1.6 s (too short with the engine under qemu)
-  H.idle = () => page.waitForFunction(() => !(window.QalcBusy && window.QalcBusy()), null, { timeout: 120000, polling: 50 });
+  H.idle = () => page.waitForFunction(() => !(window.QalcBusy && window.QalcBusy()), null, { timeout: Math.max(120, TIME_LIMIT + 30) * 1000, polling: 50 });
   H.keys = async (...ks) => { for (const k of ks) { if (!(await press('#grid .key', k))) throw new Error('no key ' + k); await sleep(120); if (k === 'ENTER' || /^[+−×÷√]$/.test(k)) { await H.idle(); await sleep(150); } } };
   // the sheet open (a menu, a confirmation), the drawer, a panel: waited for
   H.sheet = () => page.waitForSelector('#sheet.open', { timeout: 30000 });
