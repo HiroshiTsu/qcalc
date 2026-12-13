@@ -6,6 +6,7 @@
 //        hari ini, hoje, heute, 今日 …): today; a word that is not one: refused
 //   DT03 (A09) a date out of the calendar's range is said, not NaN: 2026-12-13 + 100,000,000 days (was "NaN-NaN-NaN (undefined)"),
 //        + 10²⁰, − 740,000; the edges 9999-12-31 + 0 and 0100-01-01 + 0 kept, + 1 and − 1 past them refused; + 10 days as before
+//   DT03b the message of DT03 in German
 //   DT04 (A09) a year of three digits written with four (0500-06-15), as the box reads it again; days between the two edges (3,615,899, as Python’s datetime counts)
 //   DT--  no page errors; no NaN or undefined shown in any of the cases
 // Usage: node tests/ui/test-datetool210.js http://127.0.0.1:8787/
@@ -50,6 +51,12 @@ const keep = (r) => { shown.push(JSON.stringify(r)); return r; };
     Object.values(far).every((r) => r.msg && !r.rows.length && !/NaN|undefined/.test(r.msg)) && near['2026-12-13 10'].rows[0].value.startsWith('2026-12-23') &&
     near['9999-12-31 0'].rows[0].value.startsWith('9999-12-31') && near['0100-01-01 0'].rows[0].value.startsWith('0100-01-01'),
     { far: Object.fromEntries(Object.entries(far).map(([k, r]) => [k, [r.msg, r.rows.map((x) => x.value)]])), near: Object.fromEntries(Object.entries(near).map(([k, r]) => [k, r.rows.map((x) => x.value)])) });
+  // (DT03 in German, with its decimal comma: the message in German)
+  const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', numfmt: 'comma' });
+  await G.tool('date');
+  const de = keep(await G.fill({ mode: 'after', d1: '2026-12-13', n: '100000000' }));
+  await G.ctx.close();
+  check('DT03b', '(A09) German: the same message in German', /^Dieses Datum läge außerhalb der Jahre 100 bis 9999/.test(de.msg) && !de.rows.length, { msg: de.msg, rows: de.rows });
   // DT04
   const y3 = keep(await H.fill({ d1: '0500-06-15', n: '0' }));
   const back = keep(await H.fill({ d1: (y3.rows[0] ? y3.rows[0].value : '').split(' ')[0] }));
