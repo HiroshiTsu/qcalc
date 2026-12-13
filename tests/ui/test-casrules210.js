@@ -6,7 +6,9 @@
 //   CR03 Li₂: ∫₀¹ ln(1 + x/2)/x dx = −Li(2, −1/2); ∫₀² ln(1+x)/x dx (z = 2 > 1: the inversion) = π²/6 + Li(2, −1/2) + ln²2/2
 //   CR04 the Beta rule and the scale: ∫₀^(π/2) sin⁴x·ln(sin x) dx = 7π/64 − 3π·ln 2/16; ∫₀^(π/4) ln(sin 2x) dx = −π·ln 2/4
 //   CR05 the conditions not met, no answer ("the integral could not be found"): ln(1 − 2x)/x on [0, 1] (the logarithm of a negative
-//        number), ln(sin x) on [0, π/4] (not a quarter period), ln(1+x)/(x − ½) (a pole inside)
+//        number), ln(sin x) on [0, π/4] (not a quarter period); ln(1+x)/(x − ½) (a pole inside, ln(3/2)/(x − ½) near it: the integral
+//        diverges): ((2.1.0, fix/cas-wrong) "The integral diverges (x = 1/2 is a pole inside the interval)", D-031 and B-10 H07: the pole is
+//        looked for before Giac and its rules are asked; until then "the integral could not be found")
 //   CR06 a rule's answer Giac's numerical integral does not confirm (made 0.9 here): not shown ("did not pass its check")
 //   CR07 a Giac without the rules (the request of their definitions fails): D09 as before, no answer, nothing wrong shown
 //   CR08 Japanese: D12 shown; no page errors
@@ -84,7 +86,8 @@ async function open(browser, o) {
   check('CR04', 'Beta: ' + b4.line + '; scale: ' + sc.line, /^\(7\/64\) × π − \(3\/16\) × π × ln\(2\) ≈ −0\.0646856954/.test(b4.line) && b4.rule && b4.check === 'verified' &&
     /^−\(π × ln\(2\)\) \/ 4 ≈ −0\.5443965225/.test(sc.line) && sc.rule && sc.check === 'verified', [b4, sc]);
   const n1 = await P.calc('integrate(ln(1-2*x)/x, 0, 1)'), n2 = await P.calc('integrate(ln(sin(x)), 0, pi/4)'), n3 = await P.calc('integrate(ln(1+x)/(x-1/2), 0, 1)');
-  check('CR05', 'conditions not met, no answer: ' + [n1, n2, n3].map((r) => r.line || r.msg).join(' / '), [n1, n2, n3].every((r) => r.line === null && NOTFOUND.test(r.msg) && r.lines === 0), [n1, n2, n3]);
+  check('CR05', 'conditions not met, no answer: ' + [n1, n2, n3].map((r) => r.line || r.msg).join(' / '), [n1, n2].every((r) => r.line === null && NOTFOUND.test(r.msg) && r.lines === 0) &&
+    n3.line === null && n3.msg === 'The integral diverges (x = 1/2 is a pole inside the interval)' && n3.lines === 0, [n1, n2, n3]);
   const asked = P.asked.slice();
   await P.ctx.close();
   // CR06
