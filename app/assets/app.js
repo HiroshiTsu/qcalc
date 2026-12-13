@@ -1183,6 +1183,20 @@
     while (c < d) { k--; if (k < 0) return null; if (!ansSkip(history[k])) c++; }
     return { k };
   }
+  // ((2.1.0, fix/tool-lines-csv) the engine's ans set to the history's line that is ans now (ansNowIndex; fresh: the history new, its
+  // newest lines the engine's ans, ans2 …), or taken away when there is none or its answer cannot be given (ANS_NONE, as at the start: H04)
+  async function ansFollowHistory(fresh) {
+    if (fresh) {
+      const b = [];
+      for (let k = history.length - 1; k >= 0 && b.length < 5; k--) if (!ansSkip(history[k]) && history[k].n) b.push(history[k].n);
+      setAnsNos(b);
+    }
+    setAnsFromPage(true);
+    const k = ansNowIndex();
+    const a = k >= 0 ? ansBack(history[k]) : null;
+    if (a) await Bridge.send('set_ans', a);
+    else if (k < 0 || !ansLater) await Bridge.send('set_ans', ANS_NONE);
+  }
   // the index of the line that is the engine's ans now (as ansNos has it), or of the newest line it kept when that one is gone; −1
   function ansNowIndex() {
     const no = ansNos[0];
@@ -31515,11 +31529,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((1.17.1, item 13) and ★ and the note of each line, which "Read a history file" takes back)
     // ((1.17.1, the review of 11-29 18:44, M3) and the number of each line (#), so that "#12" in an expression read back points at the
     // same line: the lines read get numbers of their own, and the references are changed to them)
-    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値'), '★', tr('Memo', 'メモ'), '#'].map((x) => cell(x)).join(sep)];
+    // ((2.1.0, fix/tool-lines-csv, B-10 A06, the owner's choice A of 12-13) and the tool of a line of a tool of IT, CAD or AR (its id), so that
+    // it comes back as such a line: its answer a text, not a value (until then it came back as a calculation, and an answer such as 1010
+    // in base 2 was the value 1010 for #n and ans); the number of such a line is empty (a spreadsheet took 1010 as a number too)
+    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値'), '★', tr('Memo', 'メモ'), '#', tr('Tool', '道具')].map((x) => cell(x)).join(sep)];
     for (const h of history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
-      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || ''].map((x, i) => (i === 1 || i === 2 || i === 5 ? x : cell(x))).join(sep));
+      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || ''].map((x, i) => (i === 1 || i === 2 || i === 5 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }
@@ -31550,8 +31567,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const HIST_HEAD = {
     date: ['date', '日時', 'datum', 'fecha', '날짜와 시간', '日期時間', 'data', 'tanggal'], expr: ['expression', '式', 'ausdruck', 'expresión', '식', '運算式', 'espressione', 'expressão', 'ekspresi'],
     result: ['result', '結果', 'ergebnis', 'resultado', 'résultat', '결과', 'risultato', 'hasil'], star: ['★'], note: ['memo', 'メモ', 'notiz', 'nota', 'note', '메모', '筆記', 'catatan'],
-    no: ['#']
+    no: ['#'], tool: ['tool', '道具', 'werkzeug', 'herramienta', 'outil', '도구', '工具', 'strumento', 'ferramenta', 'alat'] // ((2.1.0, B-10 A06))
   };
+  // ((2.1.0, fix/tool-lines-csv, B-10 A06) a line of a tool read from a history file: { tool, icon, tin } from the tool's column (its id, the
+  // icon and the input from the expression's cell "🔢 255"), or, in a file written before that column (2.0.0 to 2.1.0), from the icon of a
+  // tool at the start of the expression's cell, followed by a space (no calculation begins so); else null
+  const TOOL_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+  function histToolFromFile(cellExpr, cellTool) {
+    const e = String(cellExpr || ''), id = String(cellTool || '').trim();
+    const sp = e.indexOf(' ');
+    const icon = sp > 0 && sp <= 8 ? e.slice(0, sp) : '';
+    const iconOf = (x) => icon && (icon === '◆' || TOOLS.some((t) => t[2] === icon)) ? icon : '';
+    if (id) {
+      if (!TOOL_ID.test(id)) return null;
+      const t = TOOLS.find((x) => x[0] === id), i = iconOf();
+      return i ? { tool: id, icon: i, tin: e.slice(sp + 1) } : { tool: id, icon: t ? t[2] : '◆', tin: e };
+    }
+    // (an icon of the tools (addToolLine: that of the tool, or ◆); two tools share 📏 and ⏱: the one whose lines are kept, of IT)
+    const t = TOOLS.find((x) => x[0] === ({ '📏': 'ruler', '⏱': 'sysperf' })[icon]) || TOOLS.find((x) => x[2] === icon);
+    if (!t && icon !== '◆') return null;
+    return { tool: t ? t[0] : 'unknown', icon, tin: e.slice(sp + 1) };
+  }
+  // (the expression of a line as the lines of a file and of the history are matched: a line of a tool by its tool and input)
+  const histKeyExpr = (h) => (h.tool !== undefined ? '\u0001' + h.tool + '\u0001' + (h.tin || '') : String(h.expr));
   // a text written with the decimal comma (";" between arguments) → the engine's form ("." and ",")
   function histFromComma(x) {
     return mapSeps(x, (c, i, inB) => {
@@ -31585,11 +31623,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // Map: a line of the file → the line of the history it is
   function histFileSame(lines, hist, numbered) {
     const byKey = new Map();
-    for (const h of hist) { const k = histMinute(h) + '|' + String(h.expr); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(h); }
+    for (const h of hist) { const k = histMinute(h) + '|' + histKeyExpr(h); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(h); }
     const nos = new Map(), same = new Map(), taken = new Set();
     for (const h of lines) {
       let ok = true;
-      const e = String(h.expr).replace(LINE_REF, (all, k) => {
+      const e = h.tool !== undefined ? histKeyExpr(h) : String(h.expr).replace(LINE_REF, (all, k) => {
         const to = k === '?' || !numbered ? undefined : nos.get(Number(k));
         if (to === undefined) { ok = false; return all; }
         return '#' + to;
@@ -31641,6 +31679,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const now = Date.now();
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
+      const t0 = col.date >= 0 ? histTimeFromFile(r[col.date]) : null;
+      // ((2.1.0, B-10 A06) a line of a tool: as the tool kept it (its answer a text, not a value), with its star, memo and number
+      const tl = histToolFromFile(unguard(r[col.expr]), col.tool >= 0 ? r[col.tool] : '');
+      if (tl) {
+        const ans = unguard(r[col.result]);
+        if (!ans || ans.length > 4000) { bad++; continue; }
+        const h = { tool: tl.tool, icon: tl.icon, tin: tl.tin.slice(0, 2000), expr: '', result: ans, state: null, base: 10, angle: S.angle, msgs: [], t: t0 || now - (rows.length - i) };
+        if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
+        const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
+        if (note) h.note = note;
+        const old = col.no >= 0 ? String(r[col.no] || '').trim() : '';
+        if (/^\d{1,9}$/.test(old) && +old > 0) h.old = +old;
+        lines.push(h);
+        continue;
+      }
       const expr = histExprFromFile(unguard(r[col.expr]), comma);
       let res = unguard(r[col.result]), approx = false;
       if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
@@ -31673,7 +31726,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear', true);
-    const old = history;
+    const old = history, oldNos = ansNos.slice();
     const added = how === 'replace' ? got.lines : fresh;
     // (M3: the lines of the file already in the history keep their number there, for the references to them)
     const keptNos = how === 'replace' ? [] : got.lines.filter((h) => h.old && there.has(h)).map((h) => [h.old, there.get(h).n]);
@@ -31681,6 +31734,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     history = trimHistory(how === 'replace' ? added.slice() : history.concat(added));
     const lost = added.filter((h) => history.indexOf(h) < 0).length;
     historyChanged();
+    // ((2.1.0, fix/tool-lines-csv, found with B-10 A06; as H04) the file in place of the history: the engine's ans its line that is ans (the
+    // newest calculation, not a line of a tool), or none. Until then ans stayed the answer of the history of before (5 + 9 read in its
+    // place: ans + 1 = 6). Added at the end: ans stays the line it was (still in the history), unless there was none (an empty history)
+    const follow = how === 'replace' || !old.some((h) => !ansSkip(h));
+    if (follow) await ansFollowHistory(true);
+    const nosAfter = ansNos.slice();
     histEl.scrollTop = histEl.scrollHeight;
     histPinned = true;
     const msg = (how === 'replace' ? trf('The history is now the {0} lines of the file', '履歴をファイルの {0} 行と置き換えました', added.length - lost) : trf('{0} lines added', '{0} 行を足しました', added.length - lost))
@@ -31691,6 +31750,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       history = trimHistory(history);
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;
+      // ((2.1.0) nothing calculated since: the ans of before back with its line)
+      if (follow && JSON.stringify(ansNos) === JSON.stringify(nosAfter)) { setAnsNos(oldNos); ansFollowHistory(false); }
     }]);
   }
   function exportHistory() {

@@ -3164,6 +3164,7 @@
     "Normal": "標準",
     "Normal (41×41)": "標準（41×41）",
     "Number": "數值",
+    "Tool": "工具", // (2.1.0, fix/tool-lines-csv, B-10 A06: the column of the history file with the tool of a line)
     "Number base of results": "結果的進位制",
     "Number bases and integers": "進位制與整數",
     "Number of sides": "邊數",

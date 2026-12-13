@@ -3160,6 +3160,7 @@
     "Normal": "Normal",
     "Normal (41×41)": "Normale (41×41)",
     "Number": "Nombre",
+    "Tool": "Outil", // (2.1.0, fix/tool-lines-csv, B-10 A06: the column of the history file with the tool of a line)
     "Number base of results": "Base des résultats",
     "Number bases and integers": "Bases et entiers",
     "Number of sides": "Nombre de côtés",

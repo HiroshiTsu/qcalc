@@ -3163,6 +3163,7 @@
     "Normal": "보통",
     "Normal (41×41)": "보통(41×41)",
     "Number": "수",
+    "Tool": "도구", // (2.1.0, fix/tool-lines-csv, B-10 A06: the column of the history file with the tool of a line)
     "Number base of results": "결과의 진법",
     "Number bases and integers": "진법·정수",
     "Number of sides": "변의 수",
