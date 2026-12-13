@@ -63,6 +63,9 @@
 | LOW-5（編集・計算メモ・道具は Giac に頼まない）、LOW-6（GC11 と R04 の試験の読み方） | QCalc実装（2.1.0 の前に） |
 | MathLive・MathJax 4（B-4、D-023） | QCalc実装 が作業中 |
 | 数学解析の正しさ（ChatGPT の提案、§5.2、PoC-10〜12） | 全部 2.1.0（D-024）。QCalc実装：B-7 → B-5 → B-8 → B-9。ChatGPT：R-8〜R-10 |
+| B-7 検算 | レビュー済み、integration に統合（12-13 昼、merge-20261213d.md） |
+| Filament（AR と リアルな 3D 表示、D-026、D-027） | QCalc実装 が feature/ で製品用に作る。リアルな 3D 表示は Vulkan、だめなら OpenGL ES |
+| ∫₀¹ k/x² dx が続けて流すと時々「積分できませんでした」 | QCalc実装 が原因を調べる |
 | 新しいライブラリ（Giac、MathLive、MathJax 4、Filament） | 未着手（A と C の後、D-013） |
 | 全体試験、APK・AAB | 未実施（最後に 1 回） |
 | SH-M26 の実機試験 | 未実施 |
