@@ -261,25 +261,42 @@
     if (t.op === 'neg') return '(-(' + exEngine(t.a) + '))';
     return '(' + exEngine(t.a) + ')' + t.op + '(' + exEngine(t.b) + ')';
   }
-  // in binary floating point: r rounds every value (Math.fround for single, x → x for double); what happened is written down
+  // in binary floating point: r rounds every value (Math.fround for single, x → x for double); what happened is written down, with the
+  // part of the expression where it happened (t). ((2.1.0, R4-13) A value that is not a finite number from finite ones is told by its
+  // cause: a division by zero (1/0, 0^−1), not defined (0/0, and ∞ − ∞, 0 × ∞ from infinite values), not a real number ((−1)^0.5,
+  // √ and ln of a negative number), the logarithm of 0, or an overflow (1e308 × 10, exp(1000)). Until then all of them were "an
+  // overflow", and nothing was said for a function)
   function exFloat(t, r, ev) {
-    if (t.n) { const x = r(Number(t.n)); if (!Number.isFinite(x)) ev.push({ k: 'over', what: t.n }); else if (x === 0 && Number(t.n) !== 0) ev.push({ k: 'under', what: t.n }); else if (x !== Number(t.n) || !exactDec(t.n, x)) ev.push({ k: 'round', what: t.n }); return x; }
+    if (t.n) { const x = r(Number(t.n)); if (!Number.isFinite(x)) ev.push({ k: 'over', what: t.n, t }); else if (x === 0 && Number(t.n) !== 0) ev.push({ k: 'under', what: t.n, t }); else if (x !== Number(t.n) || !exactDec(t.n, x)) ev.push({ k: 'round', what: t.n, t }); return x; }
     if (t.c) return r(t.c === 'pi' ? Math.PI : Math.E);
     const a = exFloat(t.a, r, ev);
-    if (t.f) return r(t.f === 'sqrt' ? Math.sqrt(a) : t.f === 'exp' ? Math.exp(a) : t.f === 'ln' ? Math.log(a) : Math.abs(a));
+    if (t.f) {
+      const x = r(t.f === 'sqrt' ? Math.sqrt(a) : t.f === 'exp' ? Math.exp(a) : t.f === 'ln' ? Math.log(a) : Math.abs(a));
+      if (Number.isFinite(a)) {
+        if (Number.isNaN(x)) ev.push({ k: 'domain', t });
+        else if (t.f === 'ln' && a === 0) ev.push({ k: 'log0', t });
+        else if (!Number.isFinite(x)) ev.push({ k: 'over', what: t.f, t });
+        else if (x === 0 && t.f === 'exp') ev.push({ k: 'under', what: t.f, t });
+      }
+      return x;
+    }
     if (t.op === 'neg') return -a;
     const b = exFloat(t.b, r, ev);
     let x;
     if (t.op === '+' || t.op === '-') {
       const bb = t.op === '+' ? b : -b;
       x = r(a + bb);
-      if (bb !== 0 && a !== 0 && (x === a || x === bb) && Number.isFinite(x)) ev.push({ k: 'lost', a, b: bb, x });
-      else if (a !== 0 && bb !== 0 && Math.sign(a) !== Math.sign(bb) && Math.abs(x) < 1e-3 * Math.max(Math.abs(a), Math.abs(bb))) ev.push({ k: 'cancel', a, b: bb, x });
+      if (bb !== 0 && a !== 0 && (x === a || x === bb) && Number.isFinite(x)) ev.push({ k: 'lost', a, b: bb, x, t });
+      else if (a !== 0 && bb !== 0 && Math.sign(a) !== Math.sign(bb) && Math.abs(x) < 1e-3 * Math.max(Math.abs(a), Math.abs(bb))) ev.push({ k: 'cancel', a, b: bb, x, t });
     } else if (t.op === '*') x = r(a * b);
     else if (t.op === '/') x = r(a / b);
     else x = r(Math.pow(a, b));
-    if (!Number.isFinite(x) && Number.isFinite(a) && Number.isFinite(b)) ev.push({ k: 'over', what: t.op });
-    if (x === 0 && a !== 0 && (t.op === '*' || t.op === '/' || t.op === '^') && (t.op !== '*' || b !== 0)) ev.push({ k: 'under', what: t.op });
+    if (!Number.isFinite(x) && Number.isFinite(a) && Number.isFinite(b)) {
+      if ((t.op === '/' && b === 0) || (t.op === '^' && a === 0 && b < 0)) ev.push({ k: t.op === '/' && a === 0 ? 'undef' : 'div0', t });
+      else if (Number.isNaN(x)) ev.push({ k: 'domain', t });
+      else ev.push({ k: 'over', what: t.op, t });
+    } else if (Number.isNaN(x) && !Number.isNaN(a) && !Number.isNaN(b)) ev.push({ k: 'undef', t });
+    if (x === 0 && a !== 0 && (t.op === '*' || t.op === '/' || t.op === '^') && (t.op !== '*' || b !== 0)) ev.push({ k: 'under', what: t.op, t });
     return x;
   }
   // is the double x exactly the decimal text n? (0.5 yes, 0.1 no)
@@ -659,6 +676,12 @@
         const said = [];
         const first = (ev, kk) => ev.find((e) => e.k === kk);
         const c = first(evD, 'cancel') || first(evS, 'cancel'), l = first(evD, 'lost') || first(evS, 'lost'), o = first(evD, 'over') || first(evS, 'over'), u = first(evD, 'under') || first(evS, 'under');
+        // ((2.1.0, R4-13) the causes of a value that is not a number, before the rest)
+        const dz = first(evD, 'div0') || first(evS, 'div0'), nd = first(evD, 'undef') || first(evS, 'undef'), dm = first(evD, 'domain') || first(evS, 'domain'), l0 = first(evD, 'log0') || first(evS, 'log0');
+        if (dz) said.push(T('Division by zero: the double gives ±∞, but a number divided by 0 has no value', 'ゼロ除算：倍精度では ±∞ になりますが、0 で割った値はありません'));
+        if (nd) said.push(T('Not defined (an indeterminate form such as 0 ÷ 0, ∞ − ∞ or 0 × ∞): no single value, so the double gives NaN (not a number)', '不定形（0 ÷ 0、∞ − ∞、0 × ∞ など）：値が 1 つに決まらないので、倍精度では NaN（数でない）になります'));
+        if (dm) said.push(T('Not a real number: a negative number to a power that is not whole, and √ or ln of a negative number, have no real value, so the double gives NaN', '実数の範囲外：負の数の整数でないべきや、負の数の √・ln は実数の値がないので、倍精度では NaN になります'));
+        if (l0) said.push(T('The logarithm of 0: ln(0) is −∞, not a number', '0 の対数：ln(0) は −∞ で、数になりません'));
         if (l) said.push(TF('Loss of information: {0} + {1} = {2}, the small number is lost', '情報落ち：{0} + {1} = {2}。小さい数が消えます', showN(l.a, 6), showN(l.b, 6), showN(l.x, 6)));
         if (c) said.push(TF('Cancellation: {0} − {1} = {2}, the first digits cancel each other and few digits are left', '桁落ち：{0} − {1} = {2}。上の桁が打ち消し合い、正しい桁が少なくなります', showN(c.a, 12), showN(-c.b, 12), showN(c.x, 6)));
         if (o) said.push(first(evD, 'over') ? T('Overflow: too large for the double, ∞', 'あふれ（オーバーフロー）：倍精度でも大きすぎて ∞') : T('Overflow in single precision: ∞ (the double still holds it)', '単精度であふれて ∞（倍精度では表せます）'));

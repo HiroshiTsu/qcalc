@@ -2611,6 +2611,11 @@
     "Overflow: too large for the double, ∞": "Luapan: terlalu besar untuk presisi ganda, ∞",
     "Overflow in single precision: ∞ (the double still holds it)": "Luapan di presisi tunggal: ∞ (presisi ganda masih memuatnya)",
     "Underflow: too small, 0": "Underflow: terlalu kecil, 0",
+    // (2.1.0, R4-13) the causes of a value that is not a number
+    "Division by zero: the double gives ±∞, but a number divided by 0 has no value": "Pembagian dengan nol: presisi ganda memberi ±∞, tetapi bilangan yang dibagi 0 tidak punya nilai",
+    "Not defined (an indeterminate form such as 0 ÷ 0, ∞ − ∞ or 0 × ∞): no single value, so the double gives NaN (not a number)": "Tidak terdefinisi (bentuk tak tentu seperti 0 ÷ 0, ∞ − ∞ atau 0 × ∞): tidak ada satu nilai, jadi presisi ganda memberi NaN (bukan bilangan)",
+    "Not a real number: a negative number to a power that is not whole, and √ or ln of a negative number, have no real value, so the double gives NaN": "Bukan bilangan real: bilangan negatif berpangkat bukan bulat, serta √ atau ln dari bilangan negatif, tidak punya nilai real, jadi presisi ganda memberi NaN",
+    "The logarithm of 0: ln(0) is −∞, not a number": "Logaritma dari 0: ln(0) adalah −∞, bukan bilangan",
     "Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds": "Pembulatan: bilangan tidak tepat di basis 2 (0,1 = 0,0(0011)₂), tiap langkah membulatkan",
     "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after {0} terms; the rest (≈ {1}) is the truncation error": "Pemotongan: e = 1 + 1 + 1/2! + 1/3! + … dihentikan setelah {0} suku; sisanya (≈ {1}) galat pemotongan",
     "Truncation error (e − this)": "Galat pemotongan (e − ini)",

@@ -2611,6 +2611,11 @@
     "Overflow: too large for the double, ∞": "오버플로: 배정밀도로도 너무 커서 ∞",
     "Overflow in single precision: ∞ (the double still holds it)": "단정밀도에서 오버플로해 ∞(배정밀도로는 나타낼 수 있음)",
     "Underflow: too small, 0": "언더플로: 너무 작아서 0",
+    // (2.1.0, R4-13) the causes of a value that is not a number
+    "Division by zero: the double gives ±∞, but a number divided by 0 has no value": "0으로 나누기: 배정밀도에서는 ±∞가 되지만, 0으로 나눈 값은 없습니다",
+    "Not defined (an indeterminate form such as 0 ÷ 0, ∞ − ∞ or 0 × ∞): no single value, so the double gives NaN (not a number)": "부정형(0 ÷ 0, ∞ − ∞, 0 × ∞ 등): 값이 하나로 정해지지 않으므로 배정밀도에서는 NaN(수가 아님)이 됩니다",
+    "Not a real number: a negative number to a power that is not whole, and √ or ln of a negative number, have no real value, so the double gives NaN": "실수 범위 밖: 음수의 정수가 아닌 거듭제곱이나 음수의 √·ln은 실수 값이 없으므로 배정밀도에서는 NaN이 됩니다",
+    "The logarithm of 0: ln(0) is −∞, not a number": "0의 로그: ln(0)은 −∞로, 수가 아닙니다",
     "Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds": "반올림 오차: 2진수로 정확히 나타낼 수 없는 수(0.1 = 0.0(0011)₂)를 계산할 때마다 반올림합니다",
     "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after {0} terms; the rest (≈ {1}) is the truncation error": "중단 오차: e = 1 + 1 + 1/2! + 1/3! + …를 {0}항에서 멈췄으므로 나머지(약 {1})가 중단 오차입니다",
     "Truncation error (e − this)": "중단 오차(e − 이 값)",

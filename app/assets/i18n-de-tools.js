@@ -2611,6 +2611,11 @@
     "Overflow: too large for the double, ∞": "Überlauf: zu groß für doppelte Genauigkeit, ∞",
     "Overflow in single precision: ∞ (the double still holds it)": "Überlauf in einfacher Genauigkeit: ∞ (doppelt fasst es noch)",
     "Underflow: too small, 0": "Unterlauf: zu klein, 0",
+    // (2.1.0, R4-13) the causes of a value that is not a number
+    "Division by zero: the double gives ±∞, but a number divided by 0 has no value": "Division durch null: doppelte Genauigkeit ergibt ±∞, aber eine durch 0 geteilte Zahl hat keinen Wert",
+    "Not defined (an indeterminate form such as 0 ÷ 0, ∞ − ∞ or 0 × ∞): no single value, so the double gives NaN (not a number)": "Nicht definiert (ein unbestimmter Ausdruck wie 0 ÷ 0, ∞ − ∞ oder 0 × ∞): kein eindeutiger Wert, daher ergibt doppelte Genauigkeit NaN (keine Zahl)",
+    "Not a real number: a negative number to a power that is not whole, and √ or ln of a negative number, have no real value, so the double gives NaN": "Keine reelle Zahl: eine negative Zahl hoch einer nicht ganzen Zahl sowie √ und ln einer negativen Zahl haben keinen reellen Wert, daher ergibt doppelte Genauigkeit NaN",
+    "The logarithm of 0: ln(0) is −∞, not a number": "Der Logarithmus von 0: ln(0) ist −∞, keine Zahl",
     "Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds": "Rundung: die Zahlen sind zur Basis 2 nicht exakt (0,1 = 0,0(0011)₂), jeder Schritt rundet",
     "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after {0} terms; the rest (≈ {1}) is the truncation error": "Abbruch: e = 1 + 1 + 1/2! + 1/3! + … nach {0} Gliedern beendet; der Rest (≈ {1}) ist der Abbruchfehler",
     "Truncation error (e − this)": "Abbruchfehler (e − dies)",

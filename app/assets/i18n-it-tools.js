@@ -2611,6 +2611,11 @@
     "Overflow: too large for the double, ∞": "Overflow: troppo grande per la doppia, ∞",
     "Overflow in single precision: ∞ (the double still holds it)": "Overflow in precisione singola: ∞ (la doppia lo contiene ancora)",
     "Underflow: too small, 0": "Underflow: troppo piccolo, 0",
+    // (2.1.0, R4-13) the causes of a value that is not a number
+    "Division by zero: the double gives ±∞, but a number divided by 0 has no value": "Divisione per zero: la doppia precisione dà ±∞, ma un numero diviso per 0 non ha valore",
+    "Not defined (an indeterminate form such as 0 ÷ 0, ∞ − ∞ or 0 × ∞): no single value, so the double gives NaN (not a number)": "Non definito (una forma indeterminata come 0 ÷ 0, ∞ − ∞ o 0 × ∞): nessun valore unico, quindi la doppia precisione dà NaN (non un numero)",
+    "Not a real number: a negative number to a power that is not whole, and √ or ln of a negative number, have no real value, so the double gives NaN": "Non è un numero reale: un numero negativo elevato a una potenza non intera, e √ o ln di un numero negativo, non hanno valore reale, quindi la doppia precisione dà NaN",
+    "The logarithm of 0: ln(0) is −∞, not a number": "Il logaritmo di 0: ln(0) è −∞, non un numero",
     "Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds": "Arrotondamento: i numeri non sono esatti in base 2 (0,1 = 0,0(0011)₂), ogni passo arrotonda",
     "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after {0} terms; the rest (≈ {1}) is the truncation error": "Troncamento: e = 1 + 1 + 1/2! + 1/3! + … fermato dopo {0} termini; il resto (≈ {1}) è l’errore di troncamento",
     "Truncation error (e − this)": "Errore di troncamento (e − questo)",

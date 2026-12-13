@@ -2611,6 +2611,11 @@
     "Overflow: too large for the double, ∞": "溢位：雙精度也太大，成為 ∞",
     "Overflow in single precision: ∞ (the double still holds it)": "單精度溢位成 ∞（雙精度還能表示）",
     "Underflow: too small, 0": "下溢：太小，成為 0",
+    // (2.1.0, R4-13) the causes of a value that is not a number
+    "Division by zero: the double gives ±∞, but a number divided by 0 has no value": "除以零：倍精度會得到 ±∞，但除以 0 的值不存在",
+    "Not defined (an indeterminate form such as 0 ÷ 0, ∞ − ∞ or 0 × ∞): no single value, so the double gives NaN (not a number)": "未定式（0 ÷ 0、∞ − ∞、0 × ∞ 等）：沒有唯一的值，所以倍精度會得到 NaN（不是數）",
+    "Not a real number: a negative number to a power that is not whole, and √ or ln of a negative number, have no real value, so the double gives NaN": "超出實數範圍：負數的非整數次方，以及負數的 √、ln，都沒有實數值，所以倍精度會得到 NaN",
+    "The logarithm of 0: ln(0) is −∞, not a number": "0 的對數：ln(0) 是 −∞，不是數",
     "Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds": "捨入誤差：二進位無法精確表示的數（0.1 = 0.0(0011)₂），每次計算都會捨入",
     "Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after {0} terms; the rest (≈ {1}) is the truncation error": "截斷誤差：e = 1 + 1 + 1/2! + 1/3! + … 只算 {0} 項，剩下的（約 {1}）就是截斷誤差",
     "Truncation error (e − this)": "截斷誤差（e − 這個值）",
