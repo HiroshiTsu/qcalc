@@ -93,6 +93,7 @@
     "Press = to calculate it with Giac (the symbolic calculations)": "Appuyez sur = pour le calculer avec Giac (calcul symbolique)",
     // 2.1.0 fix/cas-wrong
     "Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians": "Calcul impossible : le calcul symbolique (Giac) se fait en radians ; réglez l’angle sur radians",
+    "Could not calculate: something went wrong inside; the next calculation can be done": "Calcul impossible : un problème interne est survenu ; le calcul suivant est possible",
     "Could not calculate: it took longer than the time limit, also with Giac": "Calcul impossible : la limite de temps a été dépassée, aussi avec Giac",
     "Could not calculate: the limit does not exist": "Calcul impossible : la limite n’existe pas",
     // 2.1.0 fix/interior-pole

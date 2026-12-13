@@ -3902,6 +3902,10 @@
     if (back.none) return (await casPoleFail(expr, C)) || { fail: back.none }; // ((fix/interior-pole) Giac's undef: a pole inside?
     if (casAngled(opts, back.expr + ' ' + gr.result)) return { fail: 'angle' }; // ((fix/cas-wrong) atan(2) in degrees: not shown
     const libHas = !!(rLib && rLib.ok && rLib.result && !casUnsolved(rLib, expr));
+    // ((2.1.0, fix/cas-wrong, B-10 H07) a definite integral: a pole inside the interval looked for first, before any check by numbers (a
+    // numerical value that agrees can be the principal value, ∫₁⁻¹ 1/x dx = 0): with one, Giac's finite answer is not shown, and it is said
+    // that the integral diverges (an answer ±∞ stays: ∫₋₁¹ 1/x² dx = +∞)
+    if (!/∞|infinity/.test(back.expr) && /^\s*integrate\(/.test(expr)) { const pf = await casPoleFail(expr, C); if (pf) return pf; }
     const scalar = !/[\[\]]/.test(back.expr) && !back.letters.some((v) => !/^[ei]$/.test(v));
     let chk = 'unknown'; // ((2.1.0, B-7) its check: verified, unknown (contradicted: not shown)
     // ((2.1.0, feature/cas-rules, D-028) "exact": only Giac's exact form beside the engine's decimal, when they agree; a form with i (the
@@ -3964,8 +3968,13 @@
     // ((2.1.0, fix/approx-setting) the setting "Always approximate" is 'approx': it was compared with 'always', a value it never has, and
     // Giac's answers came with their exact forms also with that setting (π/(2√2) ≈ 1.11…, the engine's own: 1.11… only))
     const symbolic = back.letters.some((v) => !/^[ei]$/.test(v));
-    const r = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+    // ((2.1.0, fix/cas-wrong, B-10 H08) one line, one ans kept: store 'replace' when the engine kept its own answer of this = already
+    // (its decimal, or the integral it left as it was): Giac's answer takes its place (set_ans) instead of being kept after it, which
+    // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
+    const replace = store === 'replace';
+    const r = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
     if (!r || !r.ok || r.timeout || !r.result) return { fail: r && r.timeout ? 'timeout' : 'error' };
+    if (replace) await Bridge.send('set_ans', { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
     // (the exact form Giac found, beside the decimal, when the engine shows only the decimal with the settings of now (π/2 is "≈ 1.57…"
     // with "Automatic"): the engine's exact form of it, as the engine writes "π/(2√2) ≈ 1.11…")
     if (r.approx && !/ ≈ /.test(r.result) && opts.approx !== 'approx' && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
@@ -4357,7 +4366,22 @@
   let committing = false, stopping = false, busyTimer = null, commitWaiting = false;
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
+  // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
+  // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
+  // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
   async function commit(given) {
+    try { return await commitWork(given); }
+    catch (e) {
+      try { console.error('commit', e); } catch (e2) { /* (none) */ }
+      if (!committing) throw e;
+      committing = false; stopping = false;
+      clearInterval(busyTimer); clearInterval(cancelTimer);
+      previewEl.textContent = '';
+      msgEl.textContent = tr('Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
+      msgEl.className = 'msg error';
+    }
+  }
+  async function commitWork(given) {
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim();
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -4431,7 +4455,8 @@
     // ((2.1.0, feature/cas-rules, D-028) a form of the rules ("rule"): Giac with the rules at once; when they give no answer, the engine
     // after it as before, and Giac's reason only when the engine has none either
     if (casK && !stopping && (casK !== 'fallback' || casUnsolved(r, rx.expr))) {
-      const r0 = r, c = await casTry(rx.expr, casK, r, casOpts, limit * 1000, true);
+      const r0 = r, kept0 = !!(r0 && r0.ok && !r0.timeout && r0.result); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
+      const c = await casTry(rx.expr, casK, r, casOpts, limit * 1000, kept0 ? 'replace' : true);
       if (c && c.r) r = addNotes(c.r, rx.notes);
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
@@ -4443,7 +4468,7 @@
     } else if (casK === 'fallback' && !stopping && casApproxOnly(r, rx.expr)) {
       // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal (N13: ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.0793…): Giac's exact answer when
       // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
-      const c = await casTry(rx.expr, 'exact', r, casOpts, Math.min(limit * 1000, 8000), true);
+      const c = await casTry(rx.expr, 'exact', r, casOpts, Math.min(limit * 1000, 8000), 'replace'); // ((fix/cas-wrong, H08) the engine kept its decimal
       if (c && c.r) r = addNotes(c.r, rx.notes);
     }
     if (editing) {

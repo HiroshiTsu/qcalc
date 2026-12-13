@@ -94,6 +94,7 @@
     "Press = to calculate it with Giac (the symbolic calculations)": "按 = 就會用 Giac（符號計算）計算",
     // 2.1.0 fix/cas-wrong
     "Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians": "無法計算（符號計算（Giac）以弧度計算，請將角度設為弧度）",
+    "Could not calculate: something went wrong inside; the next calculation can be done": "無法計算（內部發生問題，可以進行下一個計算）",
     "Could not calculate: it took longer than the time limit, also with Giac": "無法計算（用 Giac 也超過時間限制）",
     "Could not calculate: the limit does not exist": "無法計算（極限不存在）",
     // 2.1.0 fix/interior-pole

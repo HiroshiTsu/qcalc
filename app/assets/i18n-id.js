@@ -93,6 +93,7 @@
     "Press = to calculate it with Giac (the symbolic calculations)": "Tekan = untuk menghitungnya dengan Giac (perhitungan simbolik)",
     // 2.1.0 fix/cas-wrong
     "Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians": "Tidak dapat dihitung: perhitungan simbolik (Giac) memakai radian; atur sudut ke radian",
+    "Could not calculate: something went wrong inside; the next calculation can be done": "Tidak dapat dihitung: terjadi masalah internal; perhitungan berikutnya dapat dilakukan",
     "Could not calculate: it took longer than the time limit, also with Giac": "Tidak dapat dihitung: melebihi batas waktu, juga dengan Giac",
     "Could not calculate: the limit does not exist": "Tidak dapat dihitung: limitnya tidak ada",
     // 2.1.0 fix/interior-pole
