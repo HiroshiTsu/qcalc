@@ -28389,8 +28389,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const raw = src.value.trim();
         if (!raw) { dst.value = ''; return; }
         if (C.kind === 'fuel') {
-          const x = boxNum(raw);
-          if (!(x > 0)) { msg.textContent = tr('Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; return; }
+          let x = boxNum(raw);
+          // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
+          // only as a number without a unit, finite and above 0 (it was refused: a number only)
+          if (!Number.isFinite(x)) {
+            const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: 20 }), timeout: 3000 });
+            if (seq !== C.seq) return;
+            const res = r.ok && !r.timeout && r.result && !(r.messages || []).some((e) => e.type === 'error') ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : '';
+            const m = /^([−-]?(?:\d+\.?\d*|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
+            x = m ? Number(m[1].replace('−', '-')) : NaN;
+          }
+          if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; return; }
           const y = fuelFrom(fuelTo(x, su), du);
           // (fuel economy: 2 decimals, recommended, without zeros at the end; calculated in JavaScript, so 12 digits at most)
           const fr = digitsRule('convert', { m: 'dec', n: 2 }, null, 'js');
