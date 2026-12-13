@@ -25654,8 +25654,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const rE = `${exprNum(R)}% / 12`;
         let expr;
         if (v.method === 'equal') {
-          monthly = r ? P0 * r / (1 - Math.pow(1 + r, -n)) : P0 / n;
-          total = monthly * n; interest = total - P0;
+          // ((2.1.0, A08) 1 − (1 + r)^(−n) as −expm1(−n·log1p(r)): for a very small rate, 1 + r loses the digits of r (0.000000000001 % a
+          // year: a payment of 93,825 for 100,000 and −74,100 of interest) or is 1 (0 ÷ 0: empty boxes). log1p and expm1 keep them)
+          monthly = r ? P0 * r / -Math.expm1(-n * Math.log1p(r)) : P0 / n;
+          total = monthly * n; interest = Math.max(0, total - P0); // ((A08) never below 0 at a rate of 0 or more: −1e−9 of rounding is 0)
           expr = r ? `${exprNum(P0)} × (${rE}) / (1 − (1 + ${rE})^(−${n}))` : `${exprNum(P0)} / ${n}`;
           let bal = P0;
           for (let k = 1; k <= n; k++) { const i = bal * r, pr = monthly - i; bal -= pr; rowsT.push([String(k), fmtDigits('loan', monthly), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', Math.max(0, bal))]); }
@@ -25666,6 +25668,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           interest = total - P0;
           expr = `${exprNum(P0)} / ${n} + ${exprNum(P0)} × (${rE})`;
         }
+        // ((A08) a number that is not finite is not shown as an empty value)
+        if (![monthly, total, interest].concat(v.method === 'equal' ? [] : [first, last]).every((x) => x === undefined || isFinite(x))) return { msg: tr('Could not calculate this', '計算できませんでした') };
         const rows = v.method === 'equal'
           ? [{ name: tr('Each month', '毎月の返済額'), value: fmtDigits('loan', monthly) + unitWord(), expr }]
           : [{ name: tr('First month', '最初の月'), small: trf('last month {0}', '最後の月 {0}', fmtDigits('loan', last) + unitWord()), value: fmtDigits('loan', first) + unitWord(), expr }];
