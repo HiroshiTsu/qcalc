@@ -3907,6 +3907,7 @@
     "All {0} rows ▾": "Todas as {0} linhas ▾",
     "Copy the table": "Copiar a tabela",
     "Save as CSV": "Salvar como CSV",
+    "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "Não foi salvo: o valor da linha {0}, coluna {1} não seria lido de volta igual. Digite-o de novo e salve outra vez",
     "Down": "Para baixo",
     "Nearest": "Mais próximo",
     "Up": "Para cima",

@@ -3907,6 +3907,7 @@
     "All {0} rows ▾": "Semua {0} baris ▾",
     "Copy the table": "Salin tabel",
     "Save as CSV": "Simpan sebagai CSV",
+    "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "Tidak disimpan: nilai di baris {0}, kolom {1} tidak akan terbaca kembali seperti itu. Ketik ulang lalu simpan lagi",
     "Down": "Ke bawah",
     "Nearest": "Terdekat",
     "Up": "Ke atas",

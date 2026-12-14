@@ -3912,6 +3912,7 @@
     "All {0} rows ▾": "Tutte le {0} righe ▾",
     "Copy the table": "Copia la tabella",
     "Save as CSV": "Salva come CSV",
+    "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "Non salvato: il valore alla riga {0}, colonna {1} non verrebbe riletto così com’è. Scrivilo di nuovo e salva ancora",
     "Down": "Per difetto",
     "Nearest": "Al più vicino",
     "Up": "Per eccesso",
