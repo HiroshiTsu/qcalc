@@ -32208,10 +32208,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // in every way are taken in order. Until then the references were all "#" in the comparison: with 10, 20, #1 + 1 in the history, the
   // file's #2 + 1 was taken for #1 + 1, not added, and the file's #4 × 2 (42) became #3 × 2, shown 42 and 22 when worked out again.
   // Map: a line of the file → the line of the history it is
+  // ((2.1.0, fix/csv-append-answers, B-10 R6-04: ChatGPT's sixth review of 12-14) and only when the answer is the same too, with its ≈ (and
+  // the kind of line: a calculation, or a line of a tool with its answer as a text), and the memo when the file has one (a memo of the file
+  // not in the history is not lost): the minute and the expression only find the lines to compare. Until then the file's ans + 1 = 9 was
+  // taken for the history's ans + 1 = 2 of the same minute and dropped, and the file's #2 × 2 (18) became the history's #2 × 2: shown 18,
+  // 4 when worked out again. A line that is not the same, or not known to be, is added as a line of its own (a new number); the Map has
+  // .differ: the lines of the file with lines of the same minute and expression in the history and another answer (said, J6-01)
   function histFileSame(lines, hist, numbered) {
     const byKey = new Map();
     for (const h of hist) { const k = histMinute(h) + '|' + histKeyExpr(h); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(h); }
-    const nos = new Map(), same = new Map(), taken = new Set();
+    const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set();
     for (const h of lines) {
       let ok = true;
       const e = h.tool !== undefined ? histKeyExpr(h) : String(h.expr).replace(LINE_REF, (all, k) => {
@@ -32220,12 +32226,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         return '#' + to;
       });
       if (!ok) continue;
-      const c = (byKey.get(histMinute(h) + '|' + e) || []).find((x) => !taken.has(x));
-      if (!c) continue;
+      const cands = (byKey.get(histMinute(h) + '|' + e) || []).filter((x) => !taken.has(x));
+      const c = cands.find((x) => histSameLine(x, h));
+      if (!c) { if (cands.length) differ.add(h); continue; }
       taken.add(c); same.set(h, c);
       if (h.old) nos.set(h.old, c.n);
     }
+    same.differ = differ;
     return same;
+  }
+  // ((2.1.0, R6-04) a line of the history and a line of a file of the same minute and expression: the same line? Its answer as "Export
+  // the history" writes it (≈ or =, the answer in the format of now) read as a file is read, or as the history keeps it, is the file's; the
+  // memo of the file is none or the same)
+  function histAnswerKey(h) {
+    if (h.tool !== undefined) return 'tool|' + String(h.result || '');
+    let res = displayResult(h), approx = false;
+    if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
+    return (approx ? '≈|' : '=|') + histFromFile(res, commaMode);
+  }
+  function histSameLine(h, f) {
+    if ((h.tool !== undefined) !== (f.tool !== undefined)) return false;
+    const fa = f.tool !== undefined ? 'tool|' + String(f.result || '') : (f.approx ? '≈|' : '=|') + String(f.result || '');
+    const sameAns = histAnswerKey(h) === fa || (f.tool === undefined && String(h.result) === String(f.result) && !!h.approx === !!f.approx);
+    return sameAns && (!f.note || f.note === (h.note || ''));
   }
   // ((1.17.1, the review of 11-29 18:44, M3) the lines read get numbers of their own (never given twice, as always), and "#12" in their
   // expressions is changed to the new number of the line that was #12 in the file (or of the same line already in the history). A
@@ -32303,10 +32326,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const there = histFileSame(got.lines, history, got.numbered); // ((2.1.0, B-10 A01) with the references
     const fresh = got.lines.filter((h) => !there.has(h));
     const same = got.lines.length - fresh.length;
+    // ((2.1.0, R6-04, J6-01 in part) the lines with another answer than a line of the same minute and expression: said before and after)
+    const differ = there.differ.size;
     let how = 'add';
     if (history.length) {
       const title = trf('{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length)
-        + (same ? ' ' + trf('({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '');
+        + (same ? ' ' + trf('({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '')
+        + (differ ? ' ' + (differ === 1 ? tr('(1 line with a different answer will be added as a new line)', '（答えの違う 1 行は別の行として足します）')
+          : trf('({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '');
       how = await sheet(title, [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('Use them in place of the history', '今の履歴と置き換える')]]);
       if (!how) return;
       if (how === 'add' && !fresh.length) { toast(tr('Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
@@ -32329,7 +32356,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const nosAfter = ansNos.slice();
     histEl.scrollTop = histEl.scrollHeight;
     histPinned = true;
+    const diffAdded = how === 'replace' ? 0 : added.filter((h) => there.differ.has(h) && history.indexOf(h) >= 0).length;
     const msg = (how === 'replace' ? trf('The history is now the {0} lines of the file', '履歴をファイルの {0} 行と置き換えました', added.length - lost) : trf('{0} lines added', '{0} 行を足しました', added.length - lost))
+      + (diffAdded ? ' ' + (diffAdded === 1 ? tr('(1 line with a different answer was added with a new number)', '（答えの違う 1 行を新しい番号で足しました）')
+        : trf('({0} lines with a different answer were added with new numbers)', '（答えの違う {0} 行を新しい番号で足しました）', diffAdded)) : '')
       + (lost ? ' ' + trf('(the oldest {0} were not kept: 300 lines at most)', '（古い {0} 行は残しません。履歴は 300 行まで）', lost) : '')
       + (got.bad ? ' ' + trf('({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '');
     toast(msg, 6000, [tr('Undo', '元に戻す'), () => {
