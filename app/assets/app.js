@@ -18060,8 +18060,9 @@
   const DIG_DEF = () => ({ mode: 'auto', n: 2, per: false, kinds: {}, pic: { mode: 'auto', n: 3 }, round: 'half', zeros: true, csv: 'full' });
   // the most digits that can be chosen for the answers of the engine: the precision it can work with − 4
   const digEngineMax = () => Math.max(DIG_MAX, maxPrecision() - 4);
-  function digits() {
-    const d = S.digits, D = DIG_DEF();
+  // ((2.1.0, fix/backup-digits, B-10 R6-13) src: another value to read so (a file's), in place of the setting
+  function digits(src) {
+    const d = src === undefined ? S.digits : src, D = DIG_DEF();
     if (!d || typeof d !== 'object') return D;
     const ok = (m) => m === 'auto' || m === 'dec' || m === 'sig', num = (n, sig) => (Number.isInteger(n) && n >= (sig ? 1 : 0) && n <= MAX_PRECISION ? n : null);
     const one = (o, def) => { o = o && typeof o === 'object' ? o : {}; const m = ok(o.mode) ? o.mode : def.mode; const n = num(o.n, m === 'sig'); return { mode: m, n: n === null ? (m === 'sig' ? Math.max(1, def.n) : def.n) : n }; };
@@ -33014,6 +33015,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const o = {};
       for (const [n, x] of Object.entries(v)) {
         if (!/^[a-z][a-z0-9_]{0,40}$/.test(n)) continue;
+        // ((2.1.0, fix/backup-digits, B-10 R6-13: ChatGPT's sixth review of 12-14) the shared digits (an object): its known parts only, each
+        // read as the setting reads them (digits: a mode and a number in their range, else as at first); until then it was left out as not a
+        // number, word or yes/no, and the digits came back as at first (recommended, 2, half up, trailing zeros, CSV with all the digits)
+        if (n === 'digits') { if (plainObj(x)) o.digits = digits(x); continue; }
         const t = typeof x;
         if (!(t === 'boolean' || (t === 'number' && Number.isFinite(x)) || (t === 'string' && x.length <= 200))) continue;
         if (Object.prototype.hasOwnProperty.call(DEFAULTS, n) && typeof DEFAULTS[n] !== t) continue;
