@@ -168,7 +168,7 @@ J5-03 の状況：直した（レビュー待ち、QCalc実装）。fix/review5-
 担当（D-039）：QCalc実装 R6-04・R6-02・R6-01（最優先、この順）、R6-03、R6-06、R6-05、R6-13、C1、J6-01（一部）・J6-02・J6-03・J6-04。QCalc実装2（fix/interval-answer のあと）R6-07〜R6-12、R6-14、R6-15、C2、J6-06。
 
 資料：handoff/reviews/chatgpt-20261214-qcalc-review6/（SHA-256 は本文の値と一致）。確かめと照合：handoff/reviews/chatgpt-20261214-qcalc-review6-check.md。
-指示役の再現（12-14 10:3x）：check6.cjs を ab2deaa0 で流し、通常と --trial の出力はログとバイト単位で同じ（模擬：Node の VM）。実画面：tests/ui/test-review6-top210.js で R6-04・R6-02・R6-01 を再現（RB01〜RB03）。実機は未実施。
+指示役の再現（12-14 10:1x）：check6.cjs を ab2deaa0 で流し、通常と --trial の出力はログとバイト単位で同じ（模擬：Node の VM）。実画面：tests/ui/test-review6-top210.js で R6-04・R6-02・R6-01 を再現（RB01〜RB03）。実機は未実施。
 計算結果の誤り・保存データの変化・履歴参照の取り違えが残るので、**2.1.0 の公開は保留**（オーナー、12-14）。
 
 | ID | 重要度 | 内容 | 再現 | 担当 | 状況 | ブランチ・コミット | 備考 |
