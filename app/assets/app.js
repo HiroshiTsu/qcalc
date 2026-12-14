@@ -28405,8 +28405,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return [Math.max(0, Math.floor(m - 5 * s - 1)), Math.ceil(m + 5 * s + 2)];
   }
   // the engine's expressions: the cumulative probability P(X ≤ x), the density or P(X = x), the quantile (null: here)
+  // ((2.1.0, fix/stats-review6, B-10 R6-07) the numbers with every digit of their value (exprIn): the probability 0.9999999999999 shown was
+  // normdistinv(1, 0, 1) with 12 digits
   function distExpr(k, P, what, x) {
-    const E = exprNum;
+    const E = exprIn;
     const args = k === 'norm' ? [E(P.mu), E(P.sd)] : k === 'binom' ? [E(P.n), E(P.p)] : k === 'pois' ? [E(P.lam)] : [E(P.df)];
     const f = { norm: 'normdist', binom: 'binomdist', pois: 'poisson', t: 'tdist', chisq: 'chisqdist' }[k];
     if (what === 'cdf') return f + '(' + [E(x)].concat(args, ['1']).join(', ') + ')';
@@ -28778,8 +28780,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       const inputAt = (r, c) => table.querySelectorAll('input')[r * D.cols + c];
       const fail = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; moreOut.textContent = ''; more.hidden = true; D.fit = null; };
-      const list = (vs) => '[' + vs.map(exprNum).join(', ') + ']';
+      // ((2.1.0, fix/stats-review6, B-10 R6-07) a list of the values for the engine's expressions (the history, the field, the copy) with
+      // every digit typed (statPlain: 1000000000001 and −1000000000000), not 12 significant digits (exprNum): total([1000000000000,
+      // −1000000000000]) was 0 while the sum shown was 1. plainOf: a value's text as typed (the first cell with it), for the halves of the
+      // sorted values too; a value with none (not from a cell) every digit of its number (exprIn)
+      const list = (vs) => '[' + vs.map(plainNum).join(', ') + ']';
+      let plainOf = new Map();
+      const plainNum = (v) => { const t = plainOf.get(v); return t ? t.replace(/^-/, '−') : exprIn(v); };
       const run = () => {
+        plainOf = new Map();
         seen = digitsMark();
         msg.textContent = ''; outs.textContent = ''; moreOut.textContent = ''; more.hidden = false; D.fit = null;
         chartBox.hidden = true; modelRow.hidden = true; modelRow.textContent = '';
@@ -28794,10 +28803,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((B-10 R6-01) the decimals of a value as it is read (statPlain): 1.234 with a decimal comma is 1234, no decimals (it was 3: the
           // sum of 1.234 and 2.345 shown 3.579,000)
           xs.push(va); dx = Math.max(dx, decimalsOf(statPlain(a) || a));
+          if (!plainOf.has(va)) plainOf.set(va, statPlain(a) || '');
           if (D.cols === 2) {
             const vb = statVal(b);
             if (!isFinite(vb)) return fail(inputAt(r, 1), trf('Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
             ys.push(vb); dy = Math.max(dy, decimalsOf(statPlain(b) || b));
+            if (!plainOf.has(vb)) plainOf.set(vb, statPlain(b) || '');
           }
         }
         if (!xs.length) return fail(null, tr('Enter the values in the table, one in each row (or paste them)', '表に値を 1 行に 1 つずつ入れてください（貼り付けもできます）'));
