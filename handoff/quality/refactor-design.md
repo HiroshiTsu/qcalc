@@ -1,5 +1,7 @@
 # 不具合が起きにくいコードへのリファクタリング設計（2026-12-14、指示役、D-042）
 
+> **第 2 版（12-14 17:0x）**：この文書は [design-review-20261214.md](design-review-20261214.md) の見直しで直した。食い違うところは見直しの方を優先する（主な直し：ES モジュールでなく、ふつうの script と名前空間 QC。C-2 の分ける計画と 1 つに。QNumber は有限の 10 進の数だけ。精度の約束の表。時計を外から渡す。合計 40〜60 日）。
+
 オーナーの質問（12-14 16:19、16:29）「バグは発生しないソースコードにリファクタリングできますか」への答えと設計。実装は 2.1.0 の公開の後。
 
 ## 0. 答え
@@ -19,11 +21,11 @@
 
 ## 2. 作るもの（新しいライブラリは入れない。BigInt とエンジンで作る）
 
-app.js の分割（QCalc実装 のリファクタリング）に合わせて、app/assets/core/ に置く。
+app.js の分割（QCalc実装 のリファクタリング、C-2）に合わせて、app/assets/ にふつうの script のファイルとして置き、名前空間 QC に出す（ES モジュールは file:// で読めないため。見直しの #1）。
 
 | ファイル | 中身 | 置き換える今の関数（例） | 防ぐ種類 |
 |---|---|---|---|
-| core/qnum.js | `readNumber(text, ctx)` → `{kind:'empty'}`／`{kind:'num', dec, raw}`／`{kind:'bad', why, at}`。ctx は数の書き方（小数点・区切り）、言語（個数の言葉）、許すもの（整数だけ、0 以上、%、指数、単位の言葉）。`formatNumber(dec, nf, opts)`、`toEngine(dec)`、`decCompare(a, b)`・`decEqual(a, b)`（BigInt で桁をそろえて比べる）、`toFloatForDrawing(dec)`（描画だけ、名前で用途を明示） | statVal、boxNum、numOf、statPlain、decSign、exprNum、exprIn、keepResult の num | L、V、N |
+| core/qnum.js（有限の 10 進の数だけ。π・1/3・20 万桁はエンジンの文字のまま Result.exact に：見直しの #3） | `readNumber(text, ctx)` → `{kind:'empty'}`／`{kind:'num', dec, raw}`／`{kind:'bad', why, at}`。ctx は数の書き方（小数点・区切り）、言語（個数の言葉）、許すもの（整数だけ、0 以上、%、指数、単位の言葉）。`formatNumber(dec, nf, opts)`、`toEngine(dec)`、`decCompare(a, b)`・`decEqual(a, b)`（BigInt で桁をそろえて比べる）、`toFloatForDrawing(dec)`（描画だけ、名前で用途を明示） | statVal、boxNum、numOf、statPlain、decSign、exprNum、exprIn、keepResult の num | L、V、N |
 | core/result.js | 答えの入れ物 `{exact, approxDec, shown, rounding:{mode, digits, byUser}, kind, unit, approx}`。`valueForNext(r)`：#n・ans に入れる値（byUser の端数処理はその値、そうでなければ exact）。`isApprox(r)` で ≈ | keepResult、insertText、値段・割り勘・回帰の行の値 | D、R の一部 |
 | core/codec.js | 種類ごとの `{kind, version, encode(obj, nf), decode(text), normalize(obj)}` の登録。`saveChecked(kind, obj)`：encode → decode → normalize して比べ、違えば保存しない。`restoreSafely(kind, text)`：decode が全部成功してから入れ替える。古い版の形も decode できる（版ごとの見本ファイルで試験） | historyCsv、parseHistoryFile、statCsvRows、saveTableCsv、道具の CSV、バックアップの JSON | P |
 | core/identity.js | `rowKey(row)`：式、正確な値、近似か、行の種類、単位、角度で決める。追加の重複の判定、番号の付け直し、参照の書き換えは全部これを使う | CSV の追加（R6-04）、計算メモの追記（R3-01）、行の挿入（R3-11） | R |
