@@ -26,15 +26,15 @@
 
 ## 試験（PC）
 
-前は integration 6b81721（R6-04 も入っていない）、後はこのブランチ。同じ試験ファイル（このブランチのもの）で比べた。
+前は integration 6b81721（R6-04 も入っていない）、後はこのブランチ。同じ試験ファイル（このブランチのもの）で比べた（test-toolcsv210 は手順を直したもの。前の版では古いファイルにシートが出ないので、押すボタンがなくそのまま通る）。
 
 | 試験 | 前 | 後 |
 |---|---|---|
 | tests/ui/test-csvkept210.js（新しい、7 項目） | 1/7（CK-- だけ。CK01 で #n × 3 と ans + 1 = 34.333） | **7/7** |
 | tests/ui/test-review6-top210.js（指示役） | 1/4 | 2/4（RB01 合格：R6-04 を含むため。RB02 は R6-02、RB03 は R6-01 で別のブランチ） |
 | check6.cjs（--trial なし、模擬） | R6-03 pass:false | **R6-03 pass:true**（after も 100/3・skip、ans の送信値 7）。R6-04 も pass:true（基にした R6-04 のため） |
-| test-csvappend210、test-histcsvrefs210、test-toolcsv210、test-backup210、test-ansafter210、test-unithist210、test-keptapprox210 | （基の欄は下） | 10/10、5/5、6/6、14/14、8/8、5/5、8/8 |
-| test-i18nsplit200、test-lang122 | （基の欄は下） | 4/4、30/30 |
+| test-csvappend210（R6-04）、test-histcsvrefs210、test-toolcsv210、test-backup210、test-ansafter210、test-unithist210、test-keptapprox210 | 4/10、5/5、6/6、14/14、8/8、5/5、8/8 | 10/10、5/5、6/6、14/14、8/8、5/5、8/8 |
+| test-i18nsplit200、test-lang122 | 4/4、30/30 | 4/4、30/30 |
 
 test-csvkept210 の項目：CK01 単価を残した履歴を空の履歴に読む（#n × 3 = 100、ans + 1 = 8）、CK02 ファイルの見出しと単価の行、CK03 同じファイルをもう一度（新しい行なし）、CK04 採らない値（関数の式、答えと合わない値）、CK05 2.1 より前のファイルを空の履歴に（先にシート）、CK06 日本語の文、CK-- ページのエラーなし。
 
