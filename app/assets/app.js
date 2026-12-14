@@ -4086,6 +4086,21 @@
   const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && CAS_TRIG.test(String(e || '')));
   // ((2.1.0, B-10 M02) stop: a function that says the calculation was stopped (= tapped "Calculating…"): looked at after the waits for
   // Giac and before its answer is kept as ans ({ fail: 'stopped' }); until then an answer that came after the stop was kept and shown)
+  // ((2.1.0, fix/interval-answer) Giac's answer of a definite integral as "[exact, its numerical value]", Giac's own sign that the exact
+  // value cancels ("// ∫ ~= 0.0438544883413" in its messages): the exact value is the answer (the two were shown as a vector,
+  // "[−1.1E37±2.2E37  0.0438544883413]"). Any other answer as it is
+  function giacPairExact(expr, gr) {
+    const t = String((gr && gr.result) || '').trim();
+    if (!/^\s*integrate\(/.test(String(expr || '')) || !/∫ ~=/.test(String((gr && gr.messages) || '')) || t[0] !== '[' || t[t.length - 1] !== ']') return t;
+    let depth = 0, cut = -1;
+    for (let i = 1; i < t.length - 1; i++) {
+      const c = t[i];
+      if ('([{'.indexOf(c) >= 0) depth++;
+      else if (')]}'.indexOf(c) >= 0) depth--;
+      else if (c === ',' && depth === 0) { if (cut >= 0) return t; cut = i; }
+    }
+    return cut > 0 && /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(t.slice(cut + 1, -1).trim()) ? t.slice(1, cut).trim() : t;
+  }
   async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
@@ -4095,7 +4110,8 @@
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
     if (stop && stop()) return { fail: 'stopped' };
     if (!gr || !gr.ok) return (gr && gr.code !== 'absent' && !gr.timeout && gr.code !== 'timeout' && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
-    let back = C.fromGiac(gr.result), rule = null;
+    const gText = giacPairExact(expr, gr); // ((fix/interval-answer) [exact, numerical value]: the exact value
+    let back = C.fromGiac(gText), rule = null;
     if (/^undef$/.test(String(gr.result).trim())) { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0
     // ((2.1.0, feature/cas-rules, PoC-11, D-024, D-028) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
     // RULES), defined in Giac's session first (one started again has none). An answer of a rule is checked below as any answer only Giac
@@ -4168,7 +4184,7 @@
     }
     // ((2.1.0, B-7) an answer only Giac gave: checked; one the check contradicts is not shown (D-024)
     if (!libHas && chk === 'unknown') {
-      try { chk = await casCheck(expr, back.expr, String(gr.result), opts); } catch (e) { chk = 'unknown'; }
+      try { chk = await casCheck(expr, back.expr, gText, opts); } catch (e) { chk = 'unknown'; }
       if (chk === 'contradicted') return (await casPoleFail(expr, C)) || { fail: 'check' }; // ((fix/interior-pole) Giac's principal value
     }
     // ((feature/cas-rules) a rule's answer and Giac's numerical integral of the same (about 12 digits): within 10⁻⁸ of their size
@@ -4190,9 +4206,15 @@
     // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
     const replace = store === 'replace';
     if (stop && stop()) return { fail: 'stopped' };
-    const r = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
-    if (!r || !r.ok || r.timeout || !r.result) return { fail: r && r.timeout ? 'timeout' : 'error' };
-    if (replace) await Bridge.send('set_ans', { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
+    const t0 = Date.now(), r0 = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+    if (!r0 || !r0.ok || r0.timeout || !r0.result) return { fail: r0 && r0.timeout ? 'timeout' : 'error' };
+    // ((fix/interval-answer) the engine lost the digits of Giac's exact value (∫₀¹ x⁸⁰·cos x dx: numbers of 118 digits × sin 1 and cos 1,
+    // 0.0±1.1E74 with 15 digits): worked out again with more digits as the engine's own answer (settleLoss); ans set to the value found,
+    // or taken back when none is (the engine kept the value it lost the digits of when this stored it)
+    const r = await settleLoss(r0, back.expr, opts, limitMs - (Date.now() - t0), stop);
+    if (r.lossFail) { if (store && !replace) ansAgain(r0); return { fail: 'error' }; }
+    if (replace) await Bridge.send('set_ans', r.lossP && r.lossAns ? { expr: r.lossAns, precision: r.lossP, keep: true } : { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
+    else if (store && r.lossP && r.lossAns) await Bridge.send('set_ans', { expr: r.lossAns, precision: r.lossP, keep: true });
     // (the exact form Giac found, beside the decimal, when the engine shows only the decimal with the settings of now (π/2 is "≈ 1.57…"
     // with "Automatic"): the engine's exact form of it, as the engine writes "π/(2√2) ≈ 1.11…")
     if (r.approx && !/ ≈ /.test(r.result) && opts.approx !== 'approx' && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
@@ -4203,7 +4225,7 @@
     // (an antiderivative: "+ C", as the engine writes its own)
     const indefinite = /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr) && (() => { const m = /(?:^|[^\p{L}\p{N}_])integrate\(/u.exec(expr); const a = m && topArgs(expr.slice(m.index + m[0].length)); return !!a && a.length <= 2; })();
     if (indefinite && !/\+ C$/.test(r.result)) r.result += ' + C';
-    r.cas = { by: 'giac', giac: String(rule || gr.result).slice(0, 2000), expr: back.expr, check: chk };
+    r.cas = { by: 'giac', giac: String(rule || gText).slice(0, 2000), expr: back.expr, check: chk };
     if (rule) r.cas.rule = true;
     casUsed = true;
     r.srcExpr = expr;
