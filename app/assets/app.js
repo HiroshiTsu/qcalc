@@ -32155,8 +32155,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const h of history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
-      const value = !h.tool && typeof h.input === 'string' && histValueOk(h.input) ? h.input : '';
-      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', !h.tool && h.noans ? (h.formula ? 'formula' : 'noans') : '', cell(value, true)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
+      const value = !h.tool && typeof h.input === 'string' && (histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '';
+      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', histKindCell(h), cell(value, true)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }
@@ -32215,6 +32215,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return i === s.length && Number.isFinite(v) ? v : NaN;
   }
   const histValueOk = (t) => Number.isFinite(histArith(t));
+  // ((2.1.0, fix/csv-results, B-10 C1) the kind of a line in the file: words parted by a space, "noans" (a value kept from a tool, not ans)
+  // or "formula" (a regression's, R6-05), and "cmp" (the answer of an equation or a comparison, "x = 2 or x = −2", which #n gives as its
+  // value: its solutions [2  −2]); "" for a calculation
+  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : ''].filter(Boolean).join(' '));
+  // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
+  const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
+  const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
+  // the value of an equation's answer ("x = 2", "x = 2 or x = −2"): its solutions (2, [2  −2]), each the number after an "=" of the
+  // answer, in order (a value that is not so is not taken)
+  function histSolFits(t, res) {
+    const want = String(res).split('=').slice(1).map((p) => (new RegExp('^\\s*(' + HIST_NUM + ')(?:\\s|$)', 'i').exec(p) || [])[1]);
+    if (!want.length || want.some((x) => !x) || String(t).length > 2000) return false;
+    const v = /^\[(.*)\]$/.exec(String(t).trim()), got = v ? v[1].trim().split(/\s*;\s*|\s+/) : [String(t).trim()];
+    const num = (x) => Number(String(x).replace(/−/g, '-'));
+    return (v ? HIST_VEC.test(String(t).trim()) : new RegExp('^' + HIST_NUM + '$', 'i').test(got[0])) && got.length === want.length && got.every((g, i) => num(g) === num(want[i]));
+  }
   // (the value v of a file's line and its answer as kept (res: "33.3", "1458", "0.3333333333"): v is within half a unit of the last
   // digit shown of the answer, or equal to it at 12 significant digits)
   function histValueFits(t, res) {
@@ -32255,8 +32271,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
   }
   // a result as written in the file (as shown then: groups of digits, perhaps a decimal comma) → as the history keeps it
+  // ((2.1.0, fix/csv-results, B-10 C1: ChatGPT's sixth review of 12-14) inside a vector or a matrix ([1 2 3], [1 2; 3 4]) a plain space
+  // between digits parts its numbers (QCalc writes two; a file made by hand may have one): there only the spaces of groups (no-break,
+  // thin) are taken out ("[1 2 3]" became "[123]"); elsewhere every one, as before (1 234 is 1234)
   function histFromFile(t, comma) {
-    let x = String(t || '').trim().replace(/(\d)[    ](?=\d)/g, '$1');
+    let x = String(t || '').trim().replace(/\[[^[\]]*\]|[^[]+|\[/g, (p) => p.replace(p[0] === '[' && p.length > 1 ? /(\d)[   ](?=\d)/g : /(\d)[    ](?=\d)/g, '$1'));
     if (comma) x = x.replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1');
     else x = x.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
     return comma ? histFromComma(x) : x;
@@ -32388,13 +32407,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // the rounding of the answer shown (a value that is not that of its answer is not taken: the answer stays what #n uses)
       if (col.kind >= 0) {
         h.kindKnown = true;
-        const kind = String(r[col.kind] || '').trim();
-        if (kind === 'noans' || kind === 'formula') h.noans = true;
+        const kinds = String(r[col.kind] || '').trim().split(/\s+/);
+        if (kinds.indexOf('noans') >= 0 || kinds.indexOf('formula') >= 0) h.noans = true;
         // ((2.1.0, B-10 R6-05) a formula of a regression: its expression is what #n uses (2x), when it is one (fitFormOk)
-        if (kind === 'formula' && fitFormOk(expr)) { h.formula = true; h.input = expr; }
+        if (kinds.indexOf('formula') >= 0 && fitFormOk(expr)) { h.formula = true; h.input = expr; }
+        // ((2.1.0, B-10 C1) the answer of an equation or a comparison: so again (it came back as a calculation: "= x = 2", #n gave x)
+        if (kinds.indexOf('cmp') >= 0) h.cmp = true;
       }
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
-      if (val && histValueFits(val, res)) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
+      if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
       if (note) h.note = note;
