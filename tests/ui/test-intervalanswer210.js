@@ -3,7 +3,7 @@
 // with b over a, ≈ 0, a few digits), worked out again with more digits and shown with the digits of the setting, or "Could not
 // calculate exactly". The true values: mpmath (quad, 60 digits) on a PC.
 // Real engine (and Giac) on the test server <url>; IA07, IA08: the simulation of an engine that loses every digit at every precision
-// (tests/server/lossy_engine.py as DEV_QEMU, no Giac) on <url2>.
+// (tests/server/lossy_engine.py as DEV_QEMU, no Giac) on <url2>; IA09: the same with Giac on <url3>.
 //   IA01 the reviewer's four examples and six of the same kind (x^k · e^x, cos x, sin x, cosh x, e^(−x), ln(1 + x), ln(2 + x) from 0 to
 //        1): the line's decimal is the true value with 15 digits, no "±", the answer not ≈ 0 (before: −1.1E37±2.2E37, 0, 0.0084816 …)
 //   IA02 after ∫₀¹ x⁹⁰·ln(1 + x) dx: ans × 2 and #n × 2 are 0.0151139090732678
@@ -15,11 +15,14 @@
 //   IA07 (simulation) no digit found with up to 1,380 digits: "Could not calculate exactly … also with 1380 digits", no line; past the
 //        time limit: "… took longer than the time limit"; ans then as before them (none: undefined)
 //   IA08 (simulation) the message in Japanese and German
+//   IA09 (simulation, with Giac) the engine finds no digit, Giac answers ∫₀¹ x⁶⁰·eˣ dx and ∫₀¹ x⁸⁰·cos x dx as "[exact, its numerical
+//        value]" (its own sign that the exact value cancels): not shown as a vector with an interval in it ("[−1.1E37±2.2E37  0.0438…]");
+//        the exact value with its digits right, or no line
 //   IA--  no page errors
 // (IA03's texts are the lines as integration ab2deaa0 keeps them: √2 and 1/3 as their decimals, the sum as a mixed fraction)
-// Usage: node tests/ui/test-intervalanswer210.js <url> <url2>   (QCALC_TIME_LIMIT: the time limit in seconds, default the app's 20)
+// Usage: node tests/ui/test-intervalanswer210.js <url> <url2> <url3>   (QCALC_TIME_LIMIT: the time limit in seconds, default the app's 20)
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', SIM = process.argv[3] || '';
+const BASE = process.argv[2] || 'http://127.0.0.1:8787/', SIM = process.argv[3] || '', SIMG = process.argv[4] || '';
 const LIMIT = Number(process.env.QCALC_TIME_LIMIT) || 0;
 const C = counter(), check = C.check;
 // the true values (mpmath quad, 60 digits), with 15 significant digits and no 0 at the end
@@ -102,6 +105,15 @@ const TRUE = {
     const words = {};
     for (const lang of ['ja', 'de']) { const L = await page(SIM, lang); words[lang] = (await L.eq('integrate(x^60*e^x, 0, 1)')).msg; await L.ctx.close(); }
     check('IA08', '(simulation) Japanese and German', words.ja === '正確に計算できませんでした（1380 桁まで上げても、確かな桁が残りませんでした）' && /^Konnte nicht genau berechnen: /.test(words.de || '') && /1380/.test(words.de || ''), words);
+  }
+  if (SIMG) {
+    // IA09 (simulation, with Giac)
+    const G = await page(SIMG);
+    const g1 = await G.eq('integrate(x^60*e^x, 0, 1)'), g2 = await G.eq('integrate(x^80*cos(x), 0, 1)');
+    const okG = (r, v) => r.result === null ? !!r.msg : !/±|^\[/.test(r.result) && decOf(r) === v;
+    check('IA09', '(simulation, with Giac) Giac\'s [exact, value]: not a vector with an interval; its value right, or no line',
+      okG(g1, TRUE['integrate(x^60*e^x, 0, 1)']) && okG(g2, TRUE['integrate(x^80*cos(x), 0, 1)']), { g1: brief(g1), g2: brief(g2) });
+    await G.ctx.close();
   }
   check('IA--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await browser.close();
