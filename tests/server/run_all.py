@@ -11,6 +11,8 @@ exit status; a job that ends without either is "STOPPED?". Nothing is counted as
 
 Usage, from the root of the repository, with the test server running:
   python3 tests/server/run_all.py --url http://127.0.0.1:8787/ --out /tmp/run [--jobs 2] [--only ui|phase] [--qemu PATH]
+      [--sim URL --simg URL]   (the two simulation servers of test-intervalanswer210: DEV_QEMU=$PWD/tests/server/lossy_engine.py,
+                                without and with DEV_GIAC)
 """
 import argparse
 import concurrent.futures
@@ -21,7 +23,12 @@ import subprocess
 import sys
 import time
 
-LANG_TESTS = None  # found from the files: those that read process.argv[3]
+LANG_TESTS = None  # found from the files: those that take a language (or a list of them) as process.argv[3]
+# ((2.1.0, release/2.1.0, fix/run-all-args) only a test that reads its third argument as a language: test-intervalanswer210 reads the
+# URLs of two simulation servers there (tests/server/lossy_engine.py), and was given "ja", opened as a page, and waited until the time
+# limit (3,246 s); it is given --sim and --simg when they are set, else its URL alone (its simulation parts are then left out by it)
+LANG_ARG = re.compile(r'\b(?:LANG|LANGS|ONLY)\s*=\s*\(?\s*process\.argv\[3\]')
+EXTRA = {'test-intervalanswer210': ('sim', 'simg')}
 COUNT = [re.compile(r'(\d+) passed, (\d+) failed'), re.compile(r'passed (\d+), failed (\d+)'), re.compile(r'(\d+) pass(?:es)?, (\d+) fail')]
 
 
@@ -69,6 +76,8 @@ def main():
     a.add_argument('--user', default='', help='as root: an ordinary user for the tests that keep the sandbox of Chromium (tests/phase1/ui.cjs)')
     a.add_argument('--base', default='c68b3a9', help='the commit whose 3D rotation is compared (tests/phase2/rotation.cjs)')
     a.add_argument('--part', default='', help='k/n: only the k-th of n parts of the tests of the page (to run them in several sittings)')
+    a.add_argument('--sim', default='', help='the test server with tests/server/lossy_engine.py as DEV_QEMU, no Giac (test-intervalanswer210)')
+    a.add_argument('--simg', default='', help='the same with Giac (test-intervalanswer210)')
     o = a.parse_args()
     root = os.getcwd()
     os.makedirs(os.path.join(o.out, 'logs'), exist_ok=True)
@@ -106,7 +115,11 @@ def main():
         for f in sorted(glob.glob('tests/ui/test-*.js')):
             src = open(f, encoding='utf-8').read()
             name = os.path.basename(f)[:-3]
-            langs = ['ja', 'en'] if 'process.argv[3]' in src else ['']
+            if name in EXTRA:
+                more = ' '.join(getattr(o, k) for k in EXTRA[name] if getattr(o, k))
+                jobs.append(('UI-' + name, 'node %s %s %s' % (f, o.url, more), {}, root, o.limit))
+                continue
+            langs = ['ja', 'en'] if LANG_ARG.search(src) else ['']
             for l in langs:
                 jobs.append(('UI-' + name + ('-' + l if l else ''), 'node %s %s %s' % (f, o.url, l), {}, root, o.limit))
     print('%d jobs' % len(jobs), flush=True)
