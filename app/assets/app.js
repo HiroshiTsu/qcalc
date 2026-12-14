@@ -27119,8 +27119,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function statOne(xs) {
     const n = xs.length, s = xs.slice().sort((a, b) => a - b);
     const sum = statSum(xs);
-    const mean = sum / n;
-    const m2 = statSum(xs.map((x) => (x - mean) * (x - mean)));
+    // ((2.1.0, fix/stats-review6, B-10 R6-09: ChatGPT's sixth review of 12-14) every value the same: the mean is that value and the
+    // variances 0 (0.1 three times: the sum 0.30000000000000004 over 3 left a mean off by 2 × 10⁻¹⁷, and σ was 1.39 × 10⁻¹⁷). Values that
+    // differ keep their difference (0.1, 0.1, 0.100001); one value alone keeps its sample variance undefined
+    const same = xs.every((x) => x === xs[0]);
+    const mean = same ? xs[0] : sum / n;
+    const m2 = same ? 0 : statSum(xs.map((x) => (x - mean) * (x - mean)));
     const half = Math.floor(n / 2), lower = s.slice(0, half), upper = s.slice(n - half);
     const cnt = new Map();
     for (const x of s) cnt.set(x, (cnt.get(x) || 0) + 1);
@@ -27139,19 +27143,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const n = us.length;
     if (!n || allSame(us)) return null;
     const mu = statSum(us) / n, mv = statSum(vs) / n, u0 = us[0], dm = statSum(us.map((u) => u - u0)) / n;
+    // ((2.1.0, fix/stats-review6, B-10 R6-10) the deviations divided by the largest of them before they are squared and multiplied: the
+    // sums of squares went past the largest number (x = y = 10⁹⁰, 2 × 10⁹⁰, 3 × 10⁹⁰: r = 0) or below the smallest (10⁻⁹⁰ …: r = ∞),
+    // while r and the slope do not depend on the scale. r is not rounded to ±1 afterwards
+    let su = 0, sv = 0;
+    for (let i = 0; i < n; i++) { su = Math.max(su, Math.abs(us[i] - mu)); sv = Math.max(sv, Math.abs(vs[i] - mv)); }
+    if (!(su > 0)) return null;
     let suu = 0, suv = 0, svv = 0;
-    for (let i = 0; i < n; i++) { const du = us[i] - mu, dv = vs[i] - mv; suu += du * du; suv += du * dv; svv += dv * dv; }
+    for (let i = 0; i < n; i++) { const du = (us[i] - mu) / su, dv = sv > 0 ? (vs[i] - mv) / sv : 0; suu += du * du; suv += du * dv; svv += dv * dv; }
     if (!(suu > 0)) return null;
     if (allSame(vs)) return { a: 0, b: vs[0], r: NaN, mu, mv, u0, dm, flat: true };
-    const a = suv / suu;
+    const a = (sv / su) * (suv / suu);
     return { a, b: mv - a * mu, r: svv > 0 ? suv / Math.sqrt(suu * svv) : NaN, mu, mv, u0, dm };
   }
   // R² of a model f on the original y: 1 − SSres / SStot (undefined when every y is the same, R4-05)
+  // ((R6-10) the differences divided by the largest y − ȳ before they are squared, as in statLine: R² does not depend on the scale)
   function statR2(xs, ys, f) {
     if (allSame(ys)) return NaN;
     const my = statSum(ys) / ys.length;
+    let sc = 0;
+    for (const y of ys) sc = Math.max(sc, Math.abs(y - my));
+    if (!(sc > 0)) return NaN;
     let ssr = 0, sst = 0;
-    for (let i = 0; i < xs.length; i++) { const e = ys[i] - f(xs[i]); ssr += e * e; sst += (ys[i] - my) * (ys[i] - my); }
+    for (let i = 0; i < xs.length; i++) { const e = (ys[i] - f(xs[i])) / sc, d = (ys[i] - my) / sc; ssr += e * e; sst += d * d; }
     return sst > 0 ? 1 - ssr / sst : NaN;
   }
   // the models of two columns: [key, name, equation shown, expression (in x), f, R²] or [key, name, why not]
@@ -27224,14 +27238,38 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       out.push([key, name, 'y = ' + sh, polyExpr(c0.b, c0.m, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx), f, statR2(xs, ys, f)]);
     }
     const ypos = ys.every((y) => y > 0), xpos = xs.every((x) => x > 0);
+    // ((2.1.0, fix/stats-review6, B-10 R6-08) the exponential and the power found as lines on the logarithms are worked out around the
+    // means of those lines (ln y = ȳ' + b (x − x̄)), and exp taken once at the end: with the years as x (2024, 2025, 2026 and y 1, 2, 4)
+    // the factor in front, e^(ȳ' − b x̄), was 0 (e^−1403), its product with e^(0.69 x) (∞) NaN, and the prediction and R² NaN. The equation
+    // shown, the expression of the history, the copy and the graph are y = a e^(bx) (y = a x^b) when that form, as written (12 digits),
+    // gives the same values at the data; else around the x of the data nearest the centre: y = 2 e^(0.6931471806 (x − 2025)), y = A (x/m)^b
+    const nearX = (c) => xs.reduce((p, x) => (Math.abs(x - c) < Math.abs(p - c) ? x : p), xs[0]);
+    // the x it is centred on, in the equation shown: as typed, without the separators of thousands (x − 2025, not x − 2,025)
+    const atX = (m) => (/e/.test(String(m)) ? N(m) : toDisplay(String(m)).replace('-', '−'));
+    const sameAt = (g, f) => xs.every((x) => { const u = g(x), v = f(x); return isFinite(u) && Math.abs(u - v) <= 1e-9 * Math.max(Math.abs(v), yr); });
     const Le = ypos ? statLine(xs, ys.map(Math.log)) : null;
-    if (Le) { const a = Math.exp(Le.b), b = Le.a, f = (x) => a * Math.exp(b * x); out.push(['exp', tr('Exponential', '指数'), 'y = ' + co(N, a, ' e^(' + co(N, b, 'x') + ')'), co(E, a, ' e^(' + co(E, b, 'x') + ')'), f, statR2(xs, ys, f)]); }
+    if (Le) {
+      const b = Le.a, f = (x) => Math.exp(Le.mv + b * (x - Le.mu)), a = Math.exp(Le.b);
+      if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.exp(written(b) * x), f)) out.push(['exp', tr('Exponential', '指数'), 'y = ' + co(N, a, ' e^(' + co(N, b, 'x') + ')'), co(E, a, ' e^(' + co(E, b, 'x') + ')'), f, statR2(xs, ys, f)]);
+      else {
+        const m = nearX(Le.mu), A = Math.exp(Le.mv + b * (m - Le.mu)), sm = String(m).replace('-', '−');
+        const eb = E(b), be = (eb === '1' ? '' : eb === '−1' ? '−' : eb + ' × ') + '(x − ' + sm + ')';
+        out.push(['exp', tr('Exponential', '指数'), 'y = ' + co(N, A, ' e^(' + co(N, b, ' (x − ' + atX(m) + ')') + ')'), co(E, A, ' e^(' + be + ')'), f, statR2(xs, ys, f)]);
+      }
+    }
     else out.push(['exp', tr('Exponential', '指数'), ypos ? tr('needs two different x', '異なる x が 2 つ必要です') : tr('every y must be above 0', 'y がすべて 0 より大きいときだけ使えます')]);
     const Ll = xpos ? statLine(xs.map(Math.log), ys) : null;
     if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => a + b * Math.log(x); out.push(['log', tr('Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x'), '')[0], lead(a, '', '', signedE(b, ' ln(x)'))[1], f, statR2(xs, ys, f)]); }
     else out.push(['log', tr('Logarithmic', '対数'), xpos ? tr('needs two different x', '異なる x が 2 つ必要です') : tr('every x must be above 0', 'x がすべて 0 より大きいときだけ使えます')]);
     const Lp = xpos && ypos ? statLine(xs.map(Math.log), ys.map(Math.log)) : null;
-    if (Lp) { const a = Math.exp(Lp.b), b = Lp.a, f = (x) => a * Math.pow(x, b); out.push(['power', tr('Power', '累乗'), 'y = ' + co(N, a, ' x^' + N(b)), co(E, a, ' x^(' + E(b) + ')'), f, statR2(xs, ys, f)]); }
+    if (Lp) {
+      const b = Lp.a, f = (x) => Math.exp(Lp.mv + b * (Math.log(x) - Lp.mu)), a = Math.exp(Lp.b);
+      if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.pow(x, written(b)), f)) out.push(['power', tr('Power', '累乗'), 'y = ' + co(N, a, ' x^' + N(b)), co(E, a, ' x^(' + E(b) + ')'), f, statR2(xs, ys, f)]);
+      else {
+        const m = nearX(Math.exp(Lp.mu)), A = Math.exp(Lp.mv + b * (Math.log(m) - Lp.mu)), sm = String(m);
+        out.push(['power', tr('Power', '累乗'), 'y = ' + co(N, A, ' (x/' + atX(m) + ')^' + N(b)), co(E, A, ' (x / ' + sm + ')^(' + E(b) + ')'), f, statR2(xs, ys, f)]);
+      }
+    }
     else out.push(['power', tr('Power', '累乗'), xpos && ypos ? tr('needs two different x', '異なる x が 2 つ必要です') : tr('every x and y must be above 0', 'x と y がすべて 0 より大きいときだけ使えます')]);
     return out;
   }
@@ -28405,8 +28443,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return [Math.max(0, Math.floor(m - 5 * s - 1)), Math.ceil(m + 5 * s + 2)];
   }
   // the engine's expressions: the cumulative probability P(X ≤ x), the density or P(X = x), the quantile (null: here)
+  // ((2.1.0, fix/stats-review6, B-10 R6-07) the numbers with every digit of their value (exprIn): the probability 0.9999999999999 shown was
+  // normdistinv(1, 0, 1) with 12 digits
   function distExpr(k, P, what, x) {
-    const E = exprNum;
+    const E = exprIn;
     const args = k === 'norm' ? [E(P.mu), E(P.sd)] : k === 'binom' ? [E(P.n), E(P.p)] : k === 'pois' ? [E(P.lam)] : [E(P.df)];
     const f = { norm: 'normdist', binom: 'binomdist', pois: 'poisson', t: 'tdist', chisq: 'chisqdist' }[k];
     if (what === 'cdf') return f + '(' + [E(x)].concat(args, ['1']).join(', ') + ')';
@@ -28778,8 +28818,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       const inputAt = (r, c) => table.querySelectorAll('input')[r * D.cols + c];
       const fail = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; moreOut.textContent = ''; more.hidden = true; D.fit = null; };
-      const list = (vs) => '[' + vs.map(exprNum).join(', ') + ']';
+      // ((2.1.0, fix/stats-review6, B-10 R6-07) a list of the values for the engine's expressions (the history, the field, the copy) with
+      // every digit typed (statPlain: 1000000000001 and −1000000000000), not 12 significant digits (exprNum): total([1000000000000,
+      // −1000000000000]) was 0 while the sum shown was 1. plainOf: a value's text as typed (the first cell with it), for the halves of the
+      // sorted values too; a value with none (not from a cell) every digit of its number (exprIn)
+      const list = (vs) => '[' + vs.map(plainNum).join(', ') + ']';
+      let plainOf = new Map();
+      const plainNum = (v) => { const t = plainOf.get(v); return t ? t.replace(/^-/, '−') : exprIn(v); };
       const run = () => {
+        plainOf = new Map();
         seen = digitsMark();
         msg.textContent = ''; outs.textContent = ''; moreOut.textContent = ''; more.hidden = false; D.fit = null;
         chartBox.hidden = true; modelRow.hidden = true; modelRow.textContent = '';
@@ -28794,10 +28841,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((B-10 R6-01) the decimals of a value as it is read (statPlain): 1.234 with a decimal comma is 1234, no decimals (it was 3: the
           // sum of 1.234 and 2.345 shown 3.579,000)
           xs.push(va); dx = Math.max(dx, decimalsOf(statPlain(a) || a));
+          if (!plainOf.has(va)) plainOf.set(va, statPlain(a) || '');
           if (D.cols === 2) {
             const vb = statVal(b);
             if (!isFinite(vb)) return fail(inputAt(r, 1), trf('Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
             ys.push(vb); dy = Math.max(dy, decimalsOf(statPlain(b) || b));
+            if (!plainOf.has(vb)) plainOf.set(vb, statPlain(b) || '');
           }
         }
         if (!xs.length) return fail(null, tr('Enter the values in the table, one in each row (or paste them)', '表に値を 1 行に 1 つずつ入れてください（貼り付けもできます）'));
@@ -29066,12 +29115,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const rangeRow = el('div', { class: 'geo-size stat-range' }, el('span', { class: 'geo-lbl', text: tr('Range a ≤ X ≤ b', '範囲 a ≤ X ≤ b') }), aIn, el('span', { class: 'stat-tilde', text: '〜' }), bIn);
       const qRow = el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('Quantile: P(X ≤ x) =', '分位点：P(X ≤ x) =') }), qIn);
       const distMsg = el('div', { class: 'geo-msg', role: 'alert' });
+      // ((2.1.0, fix/stats-review6, J6-06: ChatGPT's sixth review of 12-14) under the range of a binomial or Poisson distribution: the whole
+      // numbers it takes in ("2, 3", "3 to 10 (8 numbers)", "none: the probability is 0")
+      const rangeInfo = el('div', { class: 'form-hint stat-rinfo', 'aria-live': 'polite' });
       const distChart = el('div', { class: 'stat-chart' });
       const distOut = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
       const distShare = tapButton({ class: 'btn', text: tr('Share the picture', '画像で共有') }, () => { const c = distChart.querySelector('canvas'); if (c) shareData(graphPng(c, c.getAttribute('aria-label') || '', shareFull()), 'image/png', 'QCalc'); });
       const distHint = el('div', { class: 'form-hint', text: tr('In the input field too: normdist(x, μ, σ, 1) is P(X ≤ x), normdistinv(P, μ, σ) its quantile; binomdist(k, n, p, 1), poisson(k, λ, 1), tdist(x, ν, 1), tdistinv(P, ν), chisqdist(x, k, 1), chisqdistinv(P, k). Without the last 1: the density (P(X = k) for the binomial and Poisson). Tap a result for its expression.',
         '入力欄でも使えます：normdist(x, μ, σ, 1) が P(X ≤ x)、normdistinv(P, μ, σ) がその分位点。binomdist(k, n, p, 1)・poisson(k, λ, 1)・tdist(x, ν, 1)・tdistinv(P, ν)・chisqdist(x, k, 1)・chisqdistinv(P, k)。最後の 1 を省くと密度（二項・ポアソンは P(X = k)）。結果をタップすると式を使えます。') });
-      const distBox = el('div', { class: 'stat-dist' }, distSeg, distPars, rangeRow, qRow, distMsg, distChart, distOut, distShare, distHint);
+      const distBox = el('div', { class: 'stat-dist' }, distSeg, distPars, rangeRow, rangeInfo, qRow, distMsg, distChart, distOut, distShare, distHint);
       let distSeq = 0;
       // ((B-10 R6-01) the values of before (−1.96, 0.975 …) in the number format: 0.975 kept as it was with a decimal comma was read 975; a
       // value kept that is still that of before in the engine's form and read otherwise now is put right)
@@ -29102,25 +29154,43 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         for (const [pk, , d0] of def[2]) P[pk] = statVal(PIn[pk] !== undefined ? PIn[pk] : decSign(d0));
         const bad = distCheck(k, P);
         if (bad) { distMsg.textContent = bad; distChart.textContent = ''; return; }
-        const at = dAt(), num = (t, inp) => { const v = String(t || '').trim() ? statVal(t) : null; if (v !== null && !isFinite(v)) inp.setAttribute('aria-invalid', 'true'); return v !== null && isFinite(v) ? v : null; };
+        // ((2.1.0, fix/stats-review6, B-10 R6-12) a box empty (no limit), with a number, or with something else: until then "1.2.3" was
+        // taken as empty (P(X ≤ 1) for a = 1.2.3, b = 1). A bound that is not a number stops the range (its rows, the shading); the
+        // quantile and the mean stay, as they do not use it. The message says which, with a button to that box
+        const at = dAt(), num = (t, inp) => { if (!String(t || '').trim()) return null; const v = statVal(t); if (isFinite(v)) return v; inp.setAttribute('aria-invalid', 'true'); return undefined; };
         let a = num(at.a, aIn), b = num(at.b, bIn);
         const q = num(at.q, qIn);
-        if (q !== null && !(q > 0 && q < 1)) qIn.setAttribute('aria-invalid', 'true');
-        if (a !== null && b !== null && a > b) { distMsg.textContent = tr('a must not be larger than b', 'a は b 以下にしてください'); }
+        if (q !== null && q !== undefined && !(q > 0 && q < 1)) qIn.setAttribute('aria-invalid', 'true');
+        const badAt = a === undefined ? 'a' : b === undefined ? 'b' : '';
+        if (a === undefined) a = null;
+        if (b === undefined) b = null;
+        if (badAt) distMsg.textContent = badAt === 'a' ? tr('Check the range: a is not a number', '範囲の a が数ではありません（確かめてください）') : tr('Check the range: b is not a number', '範囲の b が数ではありません（確かめてください）');
+        else if (a !== null && b !== null && a > b) { distMsg.textContent = tr('a must not be larger than b', 'a は b 以下にしてください'); }
+        const badRange = !!badAt;
         // the bounds as the distribution has them: whole numbers for the binomial and Poisson, none below 0 for χ²
-        const lo = a === null ? null : disc ? Math.ceil(a - 1e-9) : a, hi = b === null ? null : disc ? Math.floor(b + 1e-9) : b;
+        // ((R6-11) a lower bound rounded up and an upper bound rounded down, as they are: with ± 10⁻⁹ before, [1.0000000001, 2] was [1, 2]
+        // and [0, 0.9999999999] [0, 1] (the probability 0.75 for 0.25). A range with no whole number in it has the probability 0)
+        const lo = a === null ? null : disc ? Math.ceil(a) : a, hi = b === null ? null : disc ? Math.floor(b) : b;
+        const none = disc && lo !== null && hi !== null && lo > hi && !(a > b);
         const lowCut = lo !== null && (disc ? lo > 0 : k !== 'chisq' || lo > 0);
         const cdf = (x) => distExpr(k, P, 'cdf', x);
         const sh = (v) => statNum(v, 8), F6 = (v) => fmtDigits('stats', v, { m: 'sig', n: 6 });
+        // ((J6-06) the whole numbers in the range, shown under it
+        let ints = '';
+        if (disc && !badRange && (lo !== null || hi !== null) && !(a !== null && b !== null && a > b)) {
+          const from = lo === null ? 0 : Math.max(0, lo), to = hi === null ? (k === 'binom' ? P.n : null) : k === 'binom' ? Math.min(P.n, hi) : hi;
+          ints = to === null ? trf('{0} and above', '{0} 以上', sh(from)) : to < from ? tr('none (the probability is 0)', 'なし（確率は 0）')
+            : to - from < 5 ? Array.from({ length: to - from + 1 }, (_, i) => sh(from + i)).join(tr(', ', '、')) : trf('{0} to {1} ({2} numbers)', '{0}〜{1}（{2} 個）', sh(from), sh(to), sh(to - from + 1));
+        }
         const rows = [];
-        if ((lo !== null || hi !== null) && !(a !== null && b !== null && a > b)) {
-          const e = lo !== null && hi !== null ? (lowCut ? cdf(hi) + ' − ' + cdf(disc ? lo - 1 : lo) : cdf(hi)) : hi !== null ? cdf(hi) : lowCut ? '1 − ' + cdf(disc ? lo - 1 : lo) : '1';
-          const name = 'P(' + (lo !== null ? sh(lo) + ' ≤ ' : '') + 'X' + (hi !== null ? ' ≤ ' + sh(hi) : '') + ')';
+        if (!badRange && (lo !== null || hi !== null) && !(a !== null && b !== null && a > b)) {
+          const e = none ? '0' : lo !== null && hi !== null ? (lowCut ? cdf(hi) + ' − ' + cdf(disc ? lo - 1 : lo) : cdf(hi)) : hi !== null ? cdf(hi) : lowCut ? '1 − ' + cdf(disc ? lo - 1 : lo) : '1';
+          const name = none ? 'P(' + sh(a) + ' ≤ X ≤ ' + sh(b) + ')' : 'P(' + (lo !== null ? sh(lo) + ' ≤ ' : '') + 'X' + (hi !== null ? ' ≤ ' + sh(hi) : '') + ')';
           rows.push([name, tr('the shaded part', '色を付けた部分'), e, true]);
         }
-        if (hi !== null && lo !== null) rows.push(['P(X ≤ ' + sh(hi) + ')', '', cdf(hi)]);
-        if (lo !== null && hi !== null) rows.push(['P(X ≥ ' + sh(lo) + ')', '', lowCut ? '1 − ' + cdf(disc ? lo - 1 : lo) : '1']);
-        if (a !== null && (!disc || Number.isInteger(a))) rows.push([disc ? 'P(X = ' + sh(a) + ')' : 'f(' + sh(a) + ')', disc ? '' : tr('density', '確率密度'), distExpr(k, P, 'pdf', a)]);
+        if (!badRange && !none && hi !== null && lo !== null) rows.push(['P(X ≤ ' + sh(hi) + ')', '', cdf(hi)]);
+        if (!badRange && !none && lo !== null && hi !== null) rows.push(['P(X ≥ ' + sh(lo) + ')', '', lowCut ? '1 − ' + cdf(disc ? lo - 1 : lo) : '1']);
+        if (!badRange && a !== null && (!disc || Number.isInteger(a))) rows.push([disc ? 'P(X = ' + sh(a) + ')' : 'f(' + sh(a) + ')', disc ? '' : tr('density', '確率密度'), distExpr(k, P, 'pdf', a)]);
         let qx = null;
         if (q !== null && q > 0 && q < 1) {
           const ie = distExpr(k, P, 'inv', q);
@@ -29130,9 +29200,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           else { qx = distDiscreteQuantile(k, P, q); rows.push([trf('Smallest k with P(X ≤ k) ≥ {0}', 'P(X ≤ k) ≥ {0} となる最小の k', shq(q)), tr('quantile', '分位点'), String(qx), false, 'k']); }
         }
         const [mean, vr] = distMoments(k, P);
+        // (the bounds as typed: 1.0000000001 to 2 has only 2)
+        const ta = String(at.a || '').trim(), tb = String(at.b || '').trim();
+        rangeInfo.textContent = !ints ? '' : a !== null && b !== null ? trf('Whole numbers from {0} to {1}: {2}', '{0}〜{1} に含まれる整数：{2}', ta, tb, ints)
+          : a !== null ? trf('Whole numbers from {0}: {1}', '{0} 以上の整数：{1}', ta, ints) : trf('Whole numbers up to {0}: {1}', '{0} 以下の整数：{1}', tb, ints);
+        // ((J6-06) a button to the box that is not a number
+        if (badAt) { const inp = badAt === 'a' ? aIn : bIn; distMsg.append(' ', tapButton({ class: 'linkish', text: badAt === 'a' ? tr('Go to a', 'a の欄へ') : tr('Go to b', 'b の欄へ') }, () => { inp.focus(); try { inp.select(); } catch (e) { } })); }
         // the numbers from the engine, one after the other (a newer change wins)
         for (const [name, small, e, main, kind] of rows) {
-          const v = kind === 'k' ? [qx] : e === '1' ? [1] : await resultNumbers(e);
+          const v = kind === 'k' ? [qx] : e === '1' ? [1] : e === '0' ? [0] : await resultNumbers(e);
           if (seq !== distSeq) return;
           const shown = v ? (kind === 'k' ? String(v[0]) : F6(Math.abs(v[0]) < 1e-300 ? 0 : v[0])) : '—';
           if (kind === 'q' && v) qx = v[0];
