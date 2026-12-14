@@ -27119,8 +27119,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function statOne(xs) {
     const n = xs.length, s = xs.slice().sort((a, b) => a - b);
     const sum = statSum(xs);
-    const mean = sum / n;
-    const m2 = statSum(xs.map((x) => (x - mean) * (x - mean)));
+    // ((2.1.0, fix/stats-review6, B-10 R6-09: ChatGPT's sixth review of 12-14) every value the same: the mean is that value and the
+    // variances 0 (0.1 three times: the sum 0.30000000000000004 over 3 left a mean off by 2 × 10⁻¹⁷, and σ was 1.39 × 10⁻¹⁷). Values that
+    // differ keep their difference (0.1, 0.1, 0.100001); one value alone keeps its sample variance undefined
+    const same = xs.every((x) => x === xs[0]);
+    const mean = same ? xs[0] : sum / n;
+    const m2 = same ? 0 : statSum(xs.map((x) => (x - mean) * (x - mean)));
     const half = Math.floor(n / 2), lower = s.slice(0, half), upper = s.slice(n - half);
     const cnt = new Map();
     for (const x of s) cnt.set(x, (cnt.get(x) || 0) + 1);
