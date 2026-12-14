@@ -32242,11 +32242,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.1.0, fix/tool-lines-csv, B-10 A06, the owner's choice A of 12-13) and the tool of a line of a tool of IT, CAD or AR (its id), so that
     // it comes back as such a line: its answer a text, not a value (until then it came back as a calculation, and an answer such as 1010
     // in base 2 was the value 1010 for #n and ans); the number of such a line is empty (a spreadsheet took 1010 as a number too)
-    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値'), '★', tr('Memo', 'メモ'), '#', tr('Tool', '道具')].map((x) => cell(x)).join(sep)];
+    // ((2.1.0, fix/csv-kept-values, B-10 R6-03: ChatGPT's sixth review of 12-14) and, with the version of this form in their headings, the
+    // kind of a line ("noans": a value kept from a tool, not the engine's ans) and the value it gives #n when it is shown rounded (its
+    // input, 100/3 of a unit price shown 33.3), when it is plain arithmetic of numbers (histValueOk); read back by "Read a history file"
+    // (until then a unit price kept and read back was 33.3 for #n and became ans)
+    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値'), '★', tr('Memo', 'メモ'), '#', tr('Tool', '道具'), HIST_KIND, HIST_VALUE].map((x) => cell(x)).join(sep)];
     for (const h of history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
-      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || ''].map((x, i) => (i === 1 || i === 2 || i === 5 ? x : cell(x))).join(sep));
+      const value = !h.tool && typeof h.input === 'string' && histValueOk(h.input) ? h.input : '';
+      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', !h.tool && h.noans ? 'noans' : '', cell(value, true)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }
@@ -32279,6 +32284,36 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     result: ['result', '結果', 'ergebnis', 'resultado', 'résultat', '결과', 'risultato', 'hasil'], star: ['★'], note: ['memo', 'メモ', 'notiz', 'nota', 'note', '메모', '筆記', 'catatan'],
     no: ['#'], tool: ['tool', '道具', 'werkzeug', 'herramienta', 'outil', '도구', '工具', 'strumento', 'ferramenta', 'alat'] // ((2.1.0, B-10 A06))
   };
+  // ((2.1.0, fix/csv-kept-values, B-10 R6-03) the two columns of the form of 2.1 (not translated: their headings say the version of the form;
+  // a later form can be told by them), and a value of a line as the file may give it: plain arithmetic of numbers (digits, a decimal
+  // point, an exponent of a number, + − × / and parentheses), 2,000 characters at most; nothing else of a file is used as an expression
+  // for #n (a file's text is not worked out on its own)
+  const HIST_KIND = 'QCalc 2.1 kind', HIST_VALUE = 'QCalc 2.1 value';
+  const HIST_FORM = /^qcalc (\d+)\.(\d+) (kind|value)$/;
+  function histArith(t) {
+    const s = String(t || '').replace(/[\s\u202f]/g, '').replace(/−/g, '-').replace(/[×*]/g, '*').replace(/÷/g, '/');
+    if (!s || s.length > 2000) return NaN;
+    let i = 0;
+    const num = () => { const m = /^(\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/i.exec(s.slice(i)); if (!m) return NaN; i += m[0].length; return Number(m[0]); };
+    const atom = () => {
+      if (s[i] === '-' || s[i] === '+') { const neg = s[i++] === '-'; const v = atom(); return neg ? -v : v; }
+      if (s[i] === '(') { i++; const v = sum(); if (s[i] !== ')') return NaN; i++; return v; }
+      return num();
+    };
+    const prod = () => { let v = atom(); while (s[i] === '*' || s[i] === '/') { const o = s[i++], w = atom(); v = o === '*' ? v * w : v / w; } return v; };
+    const sum = () => { let v = prod(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = prod(); v = o === '+' ? v + w : v - w; } return v; };
+    const v = sum();
+    return i === s.length && Number.isFinite(v) ? v : NaN;
+  }
+  const histValueOk = (t) => Number.isFinite(histArith(t));
+  // (the value v of a file's line and its answer as kept (res: "33.3", "1458", "0.3333333333"): v is within half a unit of the last
+  // digit shown of the answer, or equal to it at 12 significant digits)
+  function histValueFits(t, res) {
+    const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+-]+$/i, ''));
+    if (!Number.isFinite(v) || !m) return false;
+    const r = Number(m[0]), unit = Math.pow(10, -((m[2] || '').length) + (m[3] ? Number(m[3]) : 0));
+    return Math.abs(v - r) <= unit / 2 * (1 + 1e-9) || Math.abs(v - r) <= 1e-12 * Math.max(1, Math.abs(r));
+  }
   // ((2.1.0, fix/tool-lines-csv, B-10 A06) a line of a tool read from a history file: { tool, icon, tin } from the tool's column (its id, the
   // icon and the input from the expression's cell "🔢 255"), or, in a file written before that column (2.0.0 to 2.1.0), from the icon of a
   // tool at the start of the expression's cell, followed by a space (no calculation begins so); else null
@@ -32371,7 +32406,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if ((h.tool !== undefined) !== (f.tool !== undefined)) return false;
     const fa = f.tool !== undefined ? 'tool|' + String(f.result || '') : (f.approx ? '≈|' : '=|') + String(f.result || '');
     const sameAns = histAnswerKey(h) === fa || (f.tool === undefined && String(h.result) === String(f.result) && !!h.approx === !!f.approx);
-    return sameAns && (!f.note || f.note === (h.note || ''));
+    // ((B-10 R6-03) a file of the form of 2.1 says the kind: a value kept from a tool is not a calculation of the same answer)
+    return sameAns && (!f.note || f.note === (h.note || '')) && (!f.kindKnown || !!f.noans === !!h.noans);
   }
   // ((1.17.1, the review of 11-29 18:44, M3) the lines read get numbers of their own (never given twice, as always), and "#12" in their
   // expressions is changed to the new number of the line that was #12 in the file (or of the same line already in the history). A
@@ -32386,6 +32422,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
       delete h.old;
       delete h.ansAt; // ((2.1.0, B-10 A02) the numbers of another history: its ans as the lines above it the engine kept
+      delete h.kindKnown; // ((B-10 R6-03) only for the comparison
     }
   }
   // "2026-11-29 14:28" (as written), also "2026/11/29 14:28" and with seconds; the time of the phone
@@ -32406,6 +32443,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const col = {};
     for (const k of Object.keys(HIST_HEAD)) col[k] = head.findIndex((c) => HIST_HEAD[k].indexOf(c) >= 0);
     if (col.expr < 0 || col.result < 0) return { error: 'histformat' };
+    // ((2.1.0, B-10 R6-03) the columns of the form of 2.1, by their headings (a form of 2.1 or later of 2.x); none: written before 2.1
+    for (const k of ['kind', 'value']) col[k] = head.findIndex((c) => { const m = HIST_FORM.exec(c); return !!m && m[3] === k && +m[1] === 2 && +m[2] >= 1; });
     const unguard = (c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
     const lines = [];
     let bad = 0;
@@ -32434,6 +32473,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!expr || !res || expr.length > 20000 || res.length > MAX_RESULT + 100) { bad++; continue; }
       const t = col.date >= 0 ? histTimeFromFile(r[col.date]) : null;
       const h = { expr, result: res, approx, base: 10, angle: S.angle, msgs: [], t: t || now - (rows.length - i) };
+      // ((2.1.0, B-10 R6-03) a value kept from a tool (not ans), and the value of a line for #n: plain arithmetic of numbers that is within
+      // the rounding of the answer shown (a value that is not that of its answer is not taken: the answer stays what #n uses)
+      if (col.kind >= 0) { h.kindKnown = true; if (String(r[col.kind] || '').trim() === 'noans') h.noans = true; }
+      const val = col.value >= 0 ? unguard(r[col.value]) : '';
+      if (val && histValueFits(val, res)) h.input = val;
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
       if (note) h.note = note;
@@ -32441,7 +32485,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (/^\d{1,9}$/.test(old) && +old > 0) h.old = +old; // (its number in the file, M3; 9 digits: B-10 A05)
       lines.push(h);
     }
-    return lines.length ? { lines, bad, numbered: col.no >= 0 } : { error: 'empty' };
+    return lines.length ? { lines, bad, numbered: col.no >= 0, form21: col.kind >= 0 } : { error: 'empty' };
   }
   async function readHistoryFile(text) {
     const got = parseHistoryFile(text);
@@ -32452,12 +32496,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.1.0, R6-04, J6-01 in part) the lines with another answer than a line of the same minute and expression: said before and after)
     const differ = there.differ.size;
     let how = 'add';
+    // ((2.1.0, B-10 R6-03) a file written before 2.1 (without the kind and the value of its lines): what it cannot give back is said before
+    // it is read, also into an empty history
+    const old21 = got.form21 ? '' : '\n' + tr('This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use it so. A backup (JSON file) keeps such values.', 'このファイルは QCalc 2.1 より前の形式です。道具から履歴に残した値は表示のとおり（丸めたまま）戻り、#n と ans はその値を使います。バックアップ（JSON ファイル）なら元の値のまま戻せます。');
+    if (!history.length && old21) {
+      how = await sheet(trf('{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length) + old21, [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', got.lines.length)]], true);
+      if (!how) return;
+    }
     if (history.length) {
       const title = trf('{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length)
         + (same ? ' ' + trf('({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '')
         + (differ ? ' ' + (differ === 1 ? tr('(1 line with a different answer will be added as a new line)', '（答えの違う 1 行は別の行として足します）')
-          : trf('({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '');
-      how = await sheet(title, [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('Use them in place of the history', '今の履歴と置き換える')]]);
+          : trf('({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '') + old21;
+      how = await sheet(title, [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('Use them in place of the history', '今の履歴と置き換える')]], !!old21);
       if (!how) return;
       if (how === 'add' && !fresh.length) { toast(tr('Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
     }

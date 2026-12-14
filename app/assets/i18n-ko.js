@@ -2129,6 +2129,7 @@
     "This is not a history file of QCalc: it has no columns Expression and Result": "QCalc의 기록 파일이 아닙니다(식과 결과 열이 없습니다)",
     "{0} lines in the file": "파일의 줄: {0}줄",
     "({0} of them are in the history already)": "(그중 {0}줄은 기록에 있습니다)",
+    "This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use it so. A backup (JSON file) keeps such values.": "이 파일은 QCalc 2.1 이전 형식입니다. 도구에서 기록에 남긴 값은 표시된 대로(반올림된 채로) 돌아오며, #n과 ans는 그 값을 사용합니다. 백업(JSON 파일)은 원래 값을 그대로 보존합니다.",
     "(1 line with a different answer will be added as a new line)": "(결과가 다른 1줄은 새 줄로 추가합니다)",
     "({0} lines with a different answer will be added as new lines)": "(결과가 다른 {0}줄은 새 줄로 추가합니다)",
     "(1 line with a different answer was added with a new number)": "(결과가 다른 1줄을 새 번호로 추가했습니다)",
