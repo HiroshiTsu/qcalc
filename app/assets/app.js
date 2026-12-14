@@ -25432,8 +25432,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // a number typed in a box: in the number format ("1.500,5" with a decimal comma), with "%" or the
   // Japanese "割" (3割 = 30 %), groups allowed; NaN when it is not a plain number. ((2.1.0, B-10 A03-a) nf: read in another number
-  // format than that of now, as a box kept with the format it was typed in)
-  function boxNum(t, nf) {
+  // format than that of now, as a box kept with the format it was typed in) ((2.1.0, fix/split-exact-units, B-10 R6-14) asText: the
+  // decimal as typed, in the engine's form ("5000.005", every digit), in place of a Number; a % or 割 one and 1億2000万 as a Number's text)
+  function boxNum(t, nf, asText) {
     nf = nf || NF;
     let s = String(t || '').trim().replace(/[\s ]/g, '').replace(/[，]/g, ',').replace(/[．]/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
     let scale = 1;
@@ -25445,7 +25446,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (big && /[億万千]/.test(s)) {
       const part = (t) => (t ? boxNum(t, nf) : 0);
       const v = part(big[1]) * 1e8 + part(big[2]) * 1e4 + part(big[3]) * 1e3 + part(big[4]);
-      return isFinite(v) ? v * scale : NaN;
+      return isFinite(v) ? (asText ? String(v * scale) : v * scale) : NaN;
     }
     // ((2.1.0, fix/tool-numbers, B-10 A03) the separator of the groups only between groups of three digits before the decimal sign
     // (1.500,5 and 1.500.000 with a decimal comma, 1,500.5 with a decimal point); 1.5 with a decimal comma, or 1,5 with a decimal point,
@@ -25456,7 +25457,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return NaN;
     if (ip.indexOf(grp) >= 0 && !new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip)) return NaN;
     s = ip.split(grp).join('') + (at < 0 ? '' : '.' + fp);
-    return /^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s) ? Number(s) * scale : NaN;
+    if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return NaN;
+    return asText ? (scale === 1 ? s : String(Number(s) * scale)) : Number(s) * scale;
   }
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
   // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
@@ -26029,10 +26031,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1 yen, 0.01 dollar), whatever the step chosen for the rounded shares: the total in that unit (a whole number, BigInt) divided by
   // the people, the remainder paying one unit more (10,000 for 3: 3,334 × 1, 3,333 × 2). None when the total is not a whole number of
   // that unit (1000.005 dollars). The row copied as one text with the total (the shares as shown, with the groups of digits)
-  function splitExact(t, n) {
-    const D = MONEY().dec, f = Math.pow(10, D), x = t * f, T = Math.round(x);
-    if (!Number.isSafeInteger(T) || Math.abs(x - T) > 1e-6 * Math.max(1, Math.abs(x)) || !Number.isSafeInteger(n)) return [];
-    const U = 10n ** BigInt(D), big = BigInt(T), N = BigInt(n), q = big / N, r = big % N;
+  // ((2.1.0, fix/split-exact-units, B-10 R6-14: ChatGPT's sixth review of 12-14) whether the total is a whole number of that unit is
+  // told from the decimal as typed (txt, boxNum's text: 5000.005 is 5000005 thousandths, not a whole number of cents), with BigInt; it
+  // was told from the Number with a margin that grew with the amount (5000.005 dollars gave "5,000.01" exactly, 10000.005 "10,000.00")
+  function splitExact(t, n, txt) {
+    const D = MONEY().dec, d = decOf(txt !== undefined && txt !== null && txt !== '' ? txt : t);
+    if (!d || d.m < 0n || !Number.isSafeInteger(n) || n < 1) return [];
+    const k = d.e + D; // (the total is d.m × 10^k units)
+    if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n) return [];
+    const U = 10n ** BigInt(D), big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k), N = BigInt(n), q = big / N, r = big % N;
     const amt = (a) => groupedNum(D ? (a / U) + '.' + String(a % U).padStart(D, '0') : String(a)) + unitWord();
     // (a share does not break inside, "3.333,33 ×" over "2 Personen": its spaces no-break ones; a line breaks between the shares)
     const part = (a, k) => (k === 1n ? trf('{0} × 1 person', '{0} × 1 人', amt(a)) : trf('{0} × {1} people', '{0} × {1} 人', amt(a), String(k))).replace(/ /g, '\u00a0');
@@ -26059,7 +26066,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         return { rows: [
           { name: tr('Each (rounded up)', '1 人（切り上げ）'), value: fmtDigits('split', up) + unitWord(), expr: `ceil(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` },
           { name: tr('Paid too much', '集めすぎ'), value: fmtDigits('split', up * n - t) + unitWord(), expr: '' },
-          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigits('split', t - down * n)), value: fmtDigits('split', down) + unitWord(), expr: `floor(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` }].concat(splitExact(t, n)) };
+          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigits('split', t - down * n)), value: fmtDigits('split', down) + unitWord(), expr: `floor(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` }].concat(splitExact(t, n, boxNum(v.total, undefined, true))) };
       }
     });
   }
