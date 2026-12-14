@@ -27143,19 +27143,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const n = us.length;
     if (!n || allSame(us)) return null;
     const mu = statSum(us) / n, mv = statSum(vs) / n, u0 = us[0], dm = statSum(us.map((u) => u - u0)) / n;
+    // ((2.1.0, fix/stats-review6, B-10 R6-10) the deviations divided by the largest of them before they are squared and multiplied: the
+    // sums of squares went past the largest number (x = y = 10⁹⁰, 2 × 10⁹⁰, 3 × 10⁹⁰: r = 0) or below the smallest (10⁻⁹⁰ …: r = ∞),
+    // while r and the slope do not depend on the scale. r is not rounded to ±1 afterwards
+    let su = 0, sv = 0;
+    for (let i = 0; i < n; i++) { su = Math.max(su, Math.abs(us[i] - mu)); sv = Math.max(sv, Math.abs(vs[i] - mv)); }
+    if (!(su > 0)) return null;
     let suu = 0, suv = 0, svv = 0;
-    for (let i = 0; i < n; i++) { const du = us[i] - mu, dv = vs[i] - mv; suu += du * du; suv += du * dv; svv += dv * dv; }
+    for (let i = 0; i < n; i++) { const du = (us[i] - mu) / su, dv = sv > 0 ? (vs[i] - mv) / sv : 0; suu += du * du; suv += du * dv; svv += dv * dv; }
     if (!(suu > 0)) return null;
     if (allSame(vs)) return { a: 0, b: vs[0], r: NaN, mu, mv, u0, dm, flat: true };
-    const a = suv / suu;
+    const a = (sv / su) * (suv / suu);
     return { a, b: mv - a * mu, r: svv > 0 ? suv / Math.sqrt(suu * svv) : NaN, mu, mv, u0, dm };
   }
   // R² of a model f on the original y: 1 − SSres / SStot (undefined when every y is the same, R4-05)
+  // ((R6-10) the differences divided by the largest y − ȳ before they are squared, as in statLine: R² does not depend on the scale)
   function statR2(xs, ys, f) {
     if (allSame(ys)) return NaN;
     const my = statSum(ys) / ys.length;
+    let sc = 0;
+    for (const y of ys) sc = Math.max(sc, Math.abs(y - my));
+    if (!(sc > 0)) return NaN;
     let ssr = 0, sst = 0;
-    for (let i = 0; i < xs.length; i++) { const e = ys[i] - f(xs[i]); ssr += e * e; sst += (ys[i] - my) * (ys[i] - my); }
+    for (let i = 0; i < xs.length; i++) { const e = (ys[i] - f(xs[i])) / sc, d = (ys[i] - my) / sc; ssr += e * e; sst += d * d; }
     return sst > 0 ? 1 - ssr / sst : NaN;
   }
   // the models of two columns: [key, name, equation shown, expression (in x), f, R²] or [key, name, why not]
