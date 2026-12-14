@@ -1,0 +1,96 @@
+<en-US>
+• Symbolic math (free, with Giac): Laplace transforms, eigenvalues, partial fractions, exact integrals, sums and limits, each checked before it is shown
+• Textbook input (MathLive, off at first): fractions, powers and roots as in a textbook
+• Statistics: try an example without losing your table; CSV and pasted values checked first
+• Rounded results show their value before rounding; #n uses the exact amount
+• History CSV keeps tool values and equations; backups keep your digits
+• Many fixes
+</en-US>
+<en-GB>
+• Symbolic maths (free, with Giac): Laplace transforms, eigenvalues, partial fractions, exact integrals, sums and limits, each checked before it is shown
+• Textbook input (MathLive, off at first): fractions, powers and roots as in a textbook
+• Statistics: try an example without losing your table; CSV and pasted values checked first
+• Rounded results show their value before rounding; #n uses the exact amount
+• History CSV keeps tool values and equations; backups keep your digits
+• Many fixes
+</en-GB>
+<ja-JP>
+・記号計算（無料、Giac）：ラプラス変換、固有値・固有ベクトル、部分分数分解、積分・和・極限の厳密な形。検算で合わない答えは出しません
+・教科書入力（MathLive、初めはオフ）：分数・べき乗・根号を教科書の形のまま入力
+・統計：例を試しても自分の表はそのまま。CSV や貼り付けは読み込む前に確かめます
+・丸めて表示した値は、丸める前の値も見られます。#n は丸める前の額を使います
+・履歴の CSV は道具から残した値と方程式の答えも、バックアップは表示桁数も引き継ぎます
+・そのほか多くの修正
+</ja-JP>
+<de-DE>
+• Symbolisches Rechnen (gratis, mit Giac): Laplace, Eigenwerte, Partialbrüche, exakte Integrale, Summen und Grenzwerte, vorab geprüft
+• Lehrbuch-Eingabe (MathLive, anfangs aus): Brüche, Potenzen, Wurzeln wie im Lehrbuch
+• Statistik: Beispiele testen, ohne die Tabelle zu verlieren; CSV und Eingefügtes vorab geprüft
+• Gerundete Werte zeigen den Wert vor dem Runden; #n nutzt den genauen Betrag
+• Verlauf-CSV und Sicherungen behalten mehr
+• Viele Korrekturen
+</de-DE>
+<es-ES>
+• Cálculo simbólico (gratis, con Giac): Laplace, valores propios, fracciones parciales, integrales, sumas y límites exactos, ya comprobados
+• Entrada de libro (MathLive, apagada al inicio): fracciones, potencias y raíces como en un libro
+• Estadística: prueba ejemplos sin perder tu tabla; CSV y datos pegados se revisan antes
+• Los redondeos muestran el valor sin redondear; #n usa el importe exacto
+• El CSV del historial y las copias guardan más
+• Muchas correcciones
+</es-ES>
+<fr-FR>
+• Calcul symbolique (gratuit, avec Giac) : Laplace, valeurs propres, fractions partielles, intégrales, sommes et limites exactes, vérifiées
+• Saisie manuel (MathLive, désactivée au départ) : fractions, puissances, racines comme dans un manuel
+• Statistiques : essayer un exemple sans perdre son tableau ; CSV et collages vérifiés avant
+• Les arrondis montrent la valeur exacte ; #n utilise le montant exact
+• Le CSV de l’historique et les sauvegardes gardent plus
+• Nombreuses corrections
+</fr-FR>
+<fr-CA>
+• Calcul symbolique (gratuit, avec Giac) : Laplace, valeurs propres, fractions partielles, intégrales, sommes et limites exactes, vérifiées
+• Saisie manuel (MathLive, désactivée au départ) : fractions, puissances, racines comme dans un manuel
+• Statistiques : essayer un exemple sans perdre son tableau ; CSV et collages vérifiés avant
+• Les arrondis montrent la valeur exacte ; #n utilise le montant exact
+• Le CSV de l’historique et les sauvegardes gardent plus
+• Nombreuses corrections
+</fr-CA>
+<ko-KR>
+• 기호 계산(무료, Giac): 라플라스 변환, 고윳값·고유벡터, 부분분수, 적분·합·극한의 정확한 형태. 검산이 맞지 않는 답은 보여 주지 않습니다
+• 교과서 입력(MathLive, 처음엔 꺼짐): 분수·거듭제곱·근호를 교과서 모양 그대로 입력
+• 통계: 예를 시험해도 내 표는 그대로. CSV와 붙여넣기는 읽기 전에 확인
+• 반올림해 보인 값은 반올림 전 값도 볼 수 있고, #n은 정확한 금액을 사용
+• 기록 CSV는 도구에서 남긴 값과 방정식의 답을, 백업은 표시 자릿수를 이어받습니다
+• 그 밖의 많은 수정
+</ko-KR>
+<zh-TW>
+• 符號計算（免費，使用 Giac）：拉普拉斯轉換、特徵值與特徵向量、部分分式、積分・級數・極限的精確形式；驗算不符的答案不顯示
+• 教科書輸入（MathLive，預設關閉）：分數、次方、根號以教科書的樣子輸入
+• 統計：試用範例也不會蓋掉自己的表；CSV 與貼上的資料會先檢查再讀入
+• 四捨五入顯示的值可看到捨入前的值；#n 使用精確金額
+• 記錄的 CSV 會保留工具的值與方程式的解，備份會保留顯示位數
+• 其他許多修正
+</zh-TW>
+<it-IT>
+• Calcolo simbolico (gratis, con Giac): Laplace, autovalori, fratti semplici, integrali, somme e limiti esatti, già verificati
+• Inserimento da libro (MathLive, spento all’inizio): frazioni, potenze e radici come sul libro
+• Statistica: prova un esempio senza perdere la tua tabella; CSV e testo incollato controllati prima
+• I valori arrotondati mostrano quello esatto; #n usa l’importo esatto
+• Il CSV della cronologia e i backup conservano di più
+• Molte correzioni
+</it-IT>
+<pt-BR>
+• Cálculo simbólico (grátis, com Giac): Laplace, autovalores, frações parciais, integrais, somas e limites exatos, já verificados
+• Entrada de livro (MathLive, desligada no início): frações, potências e raízes como no livro
+• Estatística: teste um exemplo sem perder sua tabela; CSV e dados colados conferidos antes
+• Valores arredondados mostram o valor antes do arredondamento; #n usa o valor exato
+• O CSV do histórico e os backups guardam mais
+• Muitas correções
+</pt-BR>
+<id>
+• Hitung simbolik (gratis, dengan Giac): Laplace, nilai eigen, pecahan parsial, integral, jumlah dan limit eksak, sudah diperiksa
+• Input buku teks (MathLive, mati di awal): pecahan, pangkat, dan akar seperti di buku
+• Statistik: coba contoh tanpa kehilangan tabel Anda; CSV dan tempelan diperiksa dulu
+• Nilai bulat menampilkan nilai sebelum dibulatkan; #n memakai jumlah persisnya
+• CSV riwayat dan cadangan menyimpan lebih banyak
+• Banyak perbaikan
+</id>
