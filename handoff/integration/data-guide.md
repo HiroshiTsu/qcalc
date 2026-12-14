@@ -24,7 +24,12 @@
 |---|---|---|
 | tests/ui/test-dataguide210.js（新しい、7 項目） | 2/7（DG06 と DG-- だけ。DG06 はこのブランチの i18n のファイルを読む試験なので、前の版でも通る） | **7/7**（fix/csv-results のマージのあとも 7/7） |
 
-関連の試験（前 → 後）は下の表。
+| test-review6-top210（指示役） | 1/4 | 2/4（RB01 合格。RB02・RB03 は別のブランチ） |
+| test-csvresults210（C1）、test-csvappend210（R6-04）、test-csvkept210（R6-03）、test-histcsvrefs210、test-toolcsv210 | 1/6、4/10、1/7、5/5、6/6 | 6/6、10/10、7/7、5/5、6/6 |
+| test-fitkept210（R6-05）、test-priceshown210（R6-06）、test-backup210 | 2/6、2/9、14/14 | 6/6、9/9、14/14 |
+| test-i18nsplit200、test-lang122 | 4/4、30/30 | 4/4、30/30 |
+
+後の列は fix/csv-results をマージしたあと（7ad7994）に流した。
 
 test-dataguide210 の項目：DG01 設定のデータの欄の文（英語・日本語）、DG02 履歴のメニューの文（英語・日本語）、DG03 道具の行 2 行のファイルを 1 行の履歴に（シート）、DG04 同じファイルを空の履歴に（読んだあとの知らせ）、DG05 2.1 より前のファイル（R6-03 のシートにも）、DG06 4 つの文が 8 言語の i18n にあり英語のままでない、DG-- ページのエラーなし。
 
@@ -33,6 +38,13 @@ test-dataguide210 の項目：DG01 設定のデータの欄の文（英語・日
 ## UI 改良の記録
 
 WORK-IN-PROGRESS.md の 50。写真は ui-review/dg-data・dg-hist・dg-tools の before／after（360-ja、320-de-dark、640-en）。
+
+## 統合の注意（第 6 回の QCalc実装 の分、全体）
+
+- 履歴の鎖：fix/csv-append-answers（R6-04、統合済み）→ fix/csv-kept-values（R6-03）→ fix/price-shown-value（R6-06・J6-02）→ fix/fit-formula（R6-05）→ fix/csv-results（C1）→ feature/data-guide（J6-04）。後ろのブランチは前のブランチをすべて含む（マージで最新にした）。不具合の修正だけを先に入れるなら fix/csv-results まで、J6-04 も入れるなら feature/data-guide。
+- 統計の鎖：fix/stats-csv-points（R6-02・J6-03、統合済み）→ fix/stats-table-format（R6-01）。
+- ほかと関係しないもの：fix/backup-digits（R6-13）。J6-04 の文（表示桁数を含む設定）はこれを前提にする。
+- integration（b550ef5）に試しに feature/data-guide と fix/stats-table-format を続けてマージすると（手元で、push していない）、ぶつかるのは **WORK-IN-PROGRESS.md の UI 改良の記録だけ**（47 は統計の鎖、48〜50 は履歴の鎖で、どちらも 46 の後に足した）。47、48、49、50 の順に並べれば解ける。app.js と i18n はぶつからなかった。
 
 ## 未実施
 
