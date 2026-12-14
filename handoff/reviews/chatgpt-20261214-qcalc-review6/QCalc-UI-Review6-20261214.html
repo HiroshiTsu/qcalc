@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>QCalc｜履歴と統計の操作案</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--teal:#006453;--dark:#123b37;--muted:#506964;--edge:#ccdad5;--gold:#82420c;--soft:#e0f2ed}
+body{margin:0;background:#f2f6f4;color:var(--dark);font:1rem/1.65 system-ui,'Noto Sans CJK JP',sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:920px;padding:28px 24px;margin:auto}
+header,.bar,.line,.steps,nav{display:flex;align-items:center;gap:12px}
+header,.line,.bar{justify-content:space-between}
+.mark{font-size:1.5rem;letter-spacing:-.04em;font-weight:800;color:var(--teal)}
+small,.sub,footer{font-size:.86rem;color:var(--muted)}
+h1{font-size:clamp(1.36rem,4vw,2rem);margin:.9em 0 .15em;letter-spacing:.015em;line-height:1.4}
+h2{font-size:1.2rem;margin:0 0 .4em}
+p{margin:0 0 .8em}
+nav{gap:6px;padding:5px;background:#dfe9e5;border-radius:14px;margin:24px 0 18px}
+button{color:inherit;cursor:pointer;min-height:46px;font:inherit;font-size:.95rem;font-weight:660;border:1px solid var(--edge);background:white;border-radius:10px;padding:10px 14px}
+button:focus-visible{outline:3px solid #1470b8;outline-offset:3px}
+button:hover{filter:brightness(.95)}
+nav button{flex:1;min-width:0;background:transparent;border-color:transparent;color:var(--muted);padding:8px 3px}
+nav button[aria-pressed=true]{background:white;color:var(--teal);box-shadow:0 2px 6px #123b3715}
+.primary{background:var(--teal);color:white;border-color:var(--teal);flex:1}
+.panel{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;align-items:start}
+[hidden]{display:none!important}
+article,aside{overflow-wrap:anywhere;background:white;border:1px solid var(--edge);border-radius:18px;padding:24px;min-width:0}
+aside{background:#e9efec;border:0;font-size:.93rem}
+aside p:last-child{margin:0}
+.kicker{font-weight:750;font-size:.8rem;color:var(--teal);letter-spacing:.06em;margin-bottom:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 14px}
+.pair div{min-width:0;padding:14px 12px;border-radius:12px;border:1px solid var(--edge)}
+.pair strong{font-size:clamp(1.3rem,3.5vw,1.95rem);display:block;line-height:1.3;letter-spacing:-.03em}
+.pair small{display:block;line-height:1.5;margin-bottom:6px}
+.pair .file{background:var(--soft);border-color:#abd3c7}
+.warn,.ok,.sentence{background:#fff0dc;color:var(--gold);padding:12px 14px;border-radius:10px;font-size:.93rem;margin:14px 0;overflow-wrap:anywhere}
+.ok{background:var(--soft);color:#005344}
+.sentence{background:#f0f4f3;color:var(--dark)}
+.line{padding:10px 0;border-bottom:1px solid var(--edge);flex-wrap:wrap;gap:4px}
+.line b{font-size:1.05rem}
+.big{font-size:1.65rem;display:block;margin:.15em 0}
+.steps{margin-top:18px;flex-wrap:wrap;gap:10px}
+input[type=range]{width:100%;accent-color:var(--teal);min-height:34px;display:block;margin:4px 0 10px}
+input[type=number]{width:6em;border:1px solid #91aba3;border-radius:7px;padding:8px;font:inherit;color:inherit}
+footer{padding:22px 2px}
+table{border-collapse:collapse;width:100%;text-align:right;margin:10px 0 14px}
+td,th{padding:9px 6px;border-bottom:1px solid var(--edge)}
+th{font-size:.82rem;color:var(--muted);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+.alert{background:#fff0db;color:var(--gold);font-weight:bold}
+@media(max-width:710px){main{padding:18px 14px}.panel{grid-template-columns:1fr;gap:14px}article,aside{padding:17px 15px}nav{gap:2px;margin:18px 0 14px}nav button{font-size:.87rem}.pair strong{font-size:1.55rem}.steps button{flex:auto;padding:9px}header small{font-size:.76rem}}
+</style>
+<main>
+<header><div class="mark">QCalc</div><small>第6報　操作イメージ</small></header>
+<h1>次の計算に使う値を確かめる</h1>
+<p class="sub">統合版で確認した例をもとにした、3つの画面案です。</p>
+<nav aria-label="画面を選択"><button aria-pressed="true" aria-controls="history">履歴の追加</button><button aria-pressed="false" aria-controls="money">表示と計算</button><button aria-pressed="false" aria-controls="csv">CSVの検算</button></nav>
+<section id="history" class="panel">
+<article>
+<div class="kicker">履歴の読込　｜　3行</div>
+<h2>同じ式で答えが違う行があります</h2>
+<p class="sub">どちらも 9:12 の「ans + 1」です。直前に計算した数が違います。</p>
+<div class="pair"><div><small>端末の #2</small>1 + 1<strong>2</strong></div><div class="file"><small>ファイルの #2</small>8 + 1<strong>9</strong></div></div>
+<div class="line"><span>ファイルの次の行</span><b>#2 × 2 = 18</b></div>
+<div id="hstatus" role="status" class="sentence">この行はファイルの「9」を使います。両方を残すと、9に新しい番号が付きます。</div>
+<div class="steps"><button id="hcancel">キャンセル</button><button id="hgo" class="primary">両方残して追加</button></div>
+</article>
+<aside><div class="kicker">J6-01　履歴の照合</div><h2>答えを比べてから追加</h2><div class="warn">現状の例では9が重複扱いで除かれ、表示は18のまま、参照式は 2 × 2 に変わります。</div><p>新しい番号に付け替えると、元の2もファイルの9も残せます。「追加」の後で、変更先と取り消しの動きを確認できます。</p></aside>
+</section>
+<section id="money" class="panel" hidden>
+<article>
+<div class="kicker">値段　｜　税込の履歴</div>
+<h2>1,499円に税10%を加える</h2>
+<div class="line"><span>円未満を切り捨て</span><b>1,648.9 → 1,648円</b></div>
+<label class="bar" for="prec" style="margin-top:16px">表示の有効桁数<b id="count">2桁</b></label><input id="prec" type="range" min="1" max="4" step="1" value="2">
+<div class="pair" aria-live="polite"><div><small>表示する金額</small><strong id="shown">1,600</strong>円</div><div class="file"><small>#1 が使う金額</small><strong>1,648</strong>円</div></div>
+<div class="line"><label for="fee">加える金額（円）</label><input type="number" id="fee" min="0" max="99999" step="1" value="1"></div>
+<div class="ok" id="next" role="status"></div>
+</article>
+<aside><div class="kicker">J6-02　丸めの区別</div><h2>桁数を変えても同じ答え</h2><p>スライダーで表示を変えてください。計算に使う金額は、円未満を切り捨てた時点で確定します。</p><div class="warn">統合版の有効2桁の例では、履歴が1,600円を使うため、1円を加える式は 1,600 + 1 になります。</div></aside>
+</section>
+<section id="csv" class="panel" hidden>
+<article><div class="kicker">統計　｜　小数点にコンマを使用</div><h2>保存する前に読み直して確認</h2>
+<p class="sub">x と y に同じ値を入力した3行の例です。表の先頭は見出しです。</p>
+<table><thead><tr><th>行</th><th>入力 x, y</th><th>再読込 x</th><th>再読込 y</th></tr></thead><tbody id="cells"></tbody></table>
+<div class="line"><span>CSVの2行目</span><b id="raw"></b></div><div id="cstatus" class="warn" role="status"></div>
+<div class="steps"><button id="cgo" class="primary">両列の書式をそろえて再検算</button></div>
+</article>
+<aside><div class="kicker">J6-03　保存前の検算</div><h2>元の表はそのままに</h2><p>小数点を含む入力を桁区切りと解釈すると、1.5 が 15 に変わります。元の入力と保存先の値をセルごとに比較します。</p><p>ここでは表の2列を同じ書式で出力し、小数点をコンマ、列区切りをセミコロンにします。</p></aside>
+</section>
+<footer>操作検討用のサンプルです。実際の履歴やファイルにアクセスせず、入力内容の保存・送信も行いません。</footer>
+</main>
+<script>
+const get=id=>document.getElementById(id);
+const tabs=[...document.querySelectorAll('nav button')];
+tabs.forEach(t=>t.onclick=()=>tabs.forEach(b=>{b.setAttribute('aria-pressed',String(t===b));get(b.getAttribute('aria-controls')).hidden=t!==b}));
+let added=false;
+function hist(mode){
+ added=mode===1;
+ get('hstatus').className=added?'ok':'sentence';
+ get('hstatus').textContent=added?'3行を追加しました。9は #4 になりました。最後の行は #4 × 2 = 9 × 2 = 18。履歴は合計5行です。':mode===2?'追加を取り消しました。端末の2行と元の番号はそのままです。':mode===3?'追加をキャンセルしました。端末の2行はそのままです。':'この行はファイルの「9」を使います。両方を残すと、9に新しい番号が付きます。';
+ get('hgo').textContent=added?'もう一度同じファイルを追加':'両方残して追加';
+ get('hcancel').textContent=added?'元に戻す':mode===0?'キャンセル':'最初に戻る';
+}
+get('hgo').onclick=()=>{if(added)get('hstatus').textContent='新しい行は0件です。履歴は5行のまま、#4 × 2 = 18 も変わりません。';else hist(1)};
+get('hcancel').onclick=()=>hist(added?2:get('hcancel').textContent==='キャンセル'?3:0);
+const fmt=n=>n.toLocaleString('ja-JP');
+function amount(){
+ const n=+get('prec').value,v=get('fee').valueAsNumber;
+ get('count').textContent=n+'桁'; get('shown').textContent=fmt(+Number(1648).toPrecision(n));
+ const ok=Number.isInteger(v)&&v>=0&&v<=99999;
+ get('next').className=ok?'ok':'warn';get('next').textContent=ok?'#1 + '+fmt(v)+' → 1,648 + '+fmt(v)+' = '+fmt(1648+v)+'円':'0〜99,999の整数で入力してください。';
+}
+get('prec').oninput=get('fee').oninput=amount;amount();
+let fixed=false;
+function checkCSV(){
+ let bad=0;get('cells').replaceChildren();
+ [1.5,2.5,3.5].forEach((v,i)=>{
+ const norm=String(v).replace('.',','),x=fixed?norm:String(v),y=fixed?norm:String(v).replace('.',''),line='"'+x+'";"'+y+'"';
+ if(i===0)get('raw').textContent=line;
+ const pair=line.split(';').map(t=>Number(t.slice(1,-1).replace(',','.')));
+ const tr=document.createElement('tr');
+ [i+2,v,...pair].forEach((a,j)=>{const td=document.createElement('td');td.textContent=a;if(j>=2&&a!==v){td.className='alert';bad++}tr.append(td)});get('cells').append(tr);
+ });
+ get('cstatus').className=bad?'warn':'ok';get('cstatus').textContent=bad?'y 列の'+bad+'件が変わります。2行目は 1.5 → 15 です。保存を保留しました。':'全6セルが一致しました。元の値のまま保存できます。';
+ get('cgo').textContent=fixed?'元の例と比べる':'両列の書式をそろえて再検算';
+}
+get('cgo').onclick=()=>{fixed=!fixed;checkCSV()};checkCSV();
+</script>
+</html>
