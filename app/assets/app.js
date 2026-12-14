@@ -2973,7 +2973,7 @@
     if (rx.error) return { note: rx.error, error: true };
     if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
-    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
+    const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
     if (!r || !r.ok) return { note: localMessage(r && r.error) || '', error: true };
     const err = (r.messages || []).find((m) => m.type === 'error');
@@ -3011,6 +3011,7 @@
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
     const cg = commitGen; // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
     let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
+    r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
     previewBusy = false;
     if (exprEl.value.trim() === raw && !committing && cg === commitGen) showPreview(r);
@@ -3806,8 +3807,9 @@
   // (√(1 − x²)·x + arcsin x)/2 was not asked for
   async function casPlainReply(r, expr, opts, limitMs) {
     if (!r || casShownPlain(opts)) return r;
-    const o = casPlain(opts), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
-    return p && p.ok && !p.timeout ? fixIntegral(plainerForms(p, expr), expr, o) : r; // (as the engine's answer of = comes: engineNow)
+    const o = casPlain(opts), t0 = Date.now(), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
+    // ((fix/interval-answer) with digits it lost worked out again, as = does (settleLoss)
+    return p && p.ok && !p.timeout ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (Date.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
   }
   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
   async function casSame(a, b, opts) {
@@ -4090,6 +4092,21 @@
   const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && CAS_TRIG.test(String(e || '')));
   // ((2.1.0, B-10 M02) stop: a function that says the calculation was stopped (= tapped "Calculating…"): looked at after the waits for
   // Giac and before its answer is kept as ans ({ fail: 'stopped' }); until then an answer that came after the stop was kept and shown)
+  // ((2.1.0, fix/interval-answer) Giac's answer of a definite integral as "[exact, its numerical value]", Giac's own sign that the exact
+  // value cancels ("// ∫ ~= 0.0438544883413" in its messages): the exact value is the answer (the two were shown as a vector,
+  // "[−1.1E37±2.2E37  0.0438544883413]"). Any other answer as it is
+  function giacPairExact(expr, gr) {
+    const t = String((gr && gr.result) || '').trim();
+    if (!/^\s*integrate\(/.test(String(expr || '')) || !/∫ ~=/.test(String((gr && gr.messages) || '')) || t[0] !== '[' || t[t.length - 1] !== ']') return t;
+    let depth = 0, cut = -1;
+    for (let i = 1; i < t.length - 1; i++) {
+      const c = t[i];
+      if ('([{'.indexOf(c) >= 0) depth++;
+      else if (')]}'.indexOf(c) >= 0) depth--;
+      else if (c === ',' && depth === 0) { if (cut >= 0) return t; cut = i; }
+    }
+    return cut > 0 && /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(t.slice(cut + 1, -1).trim()) ? t.slice(1, cut).trim() : t;
+  }
   async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
@@ -4099,7 +4116,8 @@
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
     if (stop && stop()) return { fail: 'stopped' };
     if (!gr || !gr.ok) return (gr && gr.code !== 'absent' && !gr.timeout && gr.code !== 'timeout' && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
-    let back = C.fromGiac(gr.result), rule = null;
+    const gText = giacPairExact(expr, gr); // ((fix/interval-answer) [exact, numerical value]: the exact value
+    let back = C.fromGiac(gText), rule = null;
     if (/^undef$/.test(String(gr.result).trim())) { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0
     // ((2.1.0, feature/cas-rules, PoC-11, D-024, D-028) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
     // RULES), defined in Giac's session first (one started again has none). An answer of a rule is checked below as any answer only Giac
@@ -4172,7 +4190,7 @@
     }
     // ((2.1.0, B-7) an answer only Giac gave: checked; one the check contradicts is not shown (D-024)
     if (!libHas && chk === 'unknown') {
-      try { chk = await casCheck(expr, back.expr, String(gr.result), opts); } catch (e) { chk = 'unknown'; }
+      try { chk = await casCheck(expr, back.expr, gText, opts); } catch (e) { chk = 'unknown'; }
       if (chk === 'contradicted') return (await casPoleFail(expr, C)) || { fail: 'check' }; // ((fix/interior-pole) Giac's principal value
     }
     // ((feature/cas-rules) a rule's answer and Giac's numerical integral of the same (about 12 digits): within 10⁻⁸ of their size
@@ -4194,9 +4212,15 @@
     // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
     const replace = store === 'replace';
     if (stop && stop()) return { fail: 'stopped' };
-    const r = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
-    if (!r || !r.ok || r.timeout || !r.result) return { fail: r && r.timeout ? 'timeout' : 'error' };
-    if (replace) await Bridge.send('set_ans', { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
+    const t0 = Date.now(), r0 = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+    if (!r0 || !r0.ok || r0.timeout || !r0.result) return { fail: r0 && r0.timeout ? 'timeout' : 'error' };
+    // ((fix/interval-answer) the engine lost the digits of Giac's exact value (∫₀¹ x⁸⁰·cos x dx: numbers of 118 digits × sin 1 and cos 1,
+    // 0.0±1.1E74 with 15 digits): worked out again with more digits as the engine's own answer (settleLoss); ans set to the value found,
+    // or taken back when none is (the engine kept the value it lost the digits of when this stored it)
+    const r = await settleLoss(r0, back.expr, opts, limitMs - (Date.now() - t0), stop);
+    if (r.lossFail) { if (store && !replace) ansAgain(r0); return { fail: 'error' }; }
+    if (replace) await Bridge.send('set_ans', r.lossP && r.lossAns ? { expr: r.lossAns, precision: r.lossP, keep: true } : { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
+    else if (store && r.lossP && r.lossAns) await Bridge.send('set_ans', { expr: r.lossAns, precision: r.lossP, keep: true });
     // (the exact form Giac found, beside the decimal, when the engine shows only the decimal with the settings of now (π/2 is "≈ 1.57…"
     // with "Automatic"): the engine's exact form of it, as the engine writes "π/(2√2) ≈ 1.11…")
     if (r.approx && !/ ≈ /.test(r.result) && opts.approx !== 'approx' && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
@@ -4207,7 +4231,7 @@
     // (an antiderivative: "+ C", as the engine writes its own)
     const indefinite = /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr) && (() => { const m = /(?:^|[^\p{L}\p{N}_])integrate\(/u.exec(expr); const a = m && topArgs(expr.slice(m.index + m[0].length)); return !!a && a.length <= 2; })();
     if (indefinite && !/\+ C$/.test(r.result)) r.result += ' + C';
-    r.cas = { by: 'giac', giac: String(rule || gr.result).slice(0, 2000), expr: back.expr, check: chk };
+    r.cas = { by: 'giac', giac: String(rule || gText).slice(0, 2000), expr: back.expr, check: chk };
     if (rule) r.cas.rule = true;
     casUsed = true;
     r.srcExpr = expr;
@@ -4219,8 +4243,9 @@
   // out), nothing kept as ans. engine(): the engine's reply (not asked for a function only Giac has). The reply, Giac's (r.cas set), or
   // Giac's reason it has none
   async function withGiac(ex, opts, limitMs, engine) {
-    const k = casKind(ex);
+    const k = casKind(ex), t0 = Date.now();
     let r = k === 'only' || k === 'rule' ? null : await engine();
+    if (r) r = await settleLoss(r, ex, opts, limitMs - (Date.now() - t0)); // ((2.1.0, fix/interval-answer) digits lost: worked out again, as =
     if (!k) return r;
     const rP = await casPlainReply(r, ex, opts, limitMs); // ((M04) for the choices and the values compared: as a new phone shows it
     // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal: Giac's exact answer beside it, as =
@@ -4679,7 +4704,18 @@
     const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
     // ((2.1.0, feature/cas-giac) a function only Giac has: Giac at once, not the engine first (it would read the name as units)
     const casK = editing ? null : casKind(rx.expr), casOpts = editing ? null : Object.assign(optsFor(rx.expr), takeNextOpts(raw));
-    const engineNow = async () => addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs), rx.expr), rx.expr, casOpts), rx.notes);
+    // ((2.1.0, fix/interval-answer) an answer the engine lost its digits in (settleLoss): worked out again with more digits, within the
+    // time limit of this =; the engine's ans set to the value found (it kept the value it lost the digits of), or taken back (ansAgain)
+    // when none is found. The line's exact form (its input) comes from the engine's event as before: its exact value
+    const t0 = Date.now();
+    const settleEq = async (r1) => {
+      if (!lossKind(r1, rx.expr, casOpts)) return r1;
+      const s1 = await settleLoss(r1, rx.expr, casOpts, limit * 1000 - (Date.now() - t0), () => stopping);
+      if (s1.lossP && s1.lossAns) await Bridge.send('set_ans', { expr: s1.lossAns, precision: s1.lossP, keep: true });
+      else if (s1.lossFail) ansAgain(r1);
+      return s1;
+    };
+    const engineNow = async () => settleEq(addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs), rx.expr), rx.expr, casOpts), rx.notes));
     let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
       : casK === 'only' || casK === 'rule' ? null
       : await engineNow();
@@ -6906,6 +6942,126 @@
       if (got && got < (prec || curPrecision())) r.messages = (r.messages || []).concat(low.slice(0, 2).map((x) => ({ type: 'warning',
         text: trf('{0} was worked out with {1} digits, so the answer is right to about {2} digits', '{0} は {1} 桁で計算した値なので、答えは約 {2} 桁まで正しい', x.label, x.p, got) })));
     }
+    return r;
+  }
+  // ((2.1.0, fix/interval-answer, the final evaluation of 12-14: 3 wrong answers of 200) An answer the engine lost its digits in: it
+  // works an exact value out (a definite integral F(b) − F(a), a sum …) with the digits of the setting, and when its terms are large and
+  // cancel, no digit is left that it is sure of. It then gives an interval "a±b" with b over a (∫₀¹ x⁶⁰·eˣ dx: −1.1E37±2.2E37, the value
+  // 0.0438…), or "0" (≈, ∫₀¹ x⁹⁰·ln(1 + x) dx, the value 0.00755…), or a few digits (∫₀¹ x⁸⁰·ln(1 + x) dx: 0.0084816 of 15). The page
+  // showed them as the answer. Such an answer is worked out again with more digits (4 × + 20, three times at most, within the time
+  // limit, no more than the digits allowed now: free 1,000), with the settings of a new phone, and shown with the digits of the setting:
+  // the exact form when the engine gives one, beside the decimal; else "Could not calculate exactly". The engine is not changed.
+  //   'interval'  an "a±b" of the engine (none typed, none given by the page: settleUnc) with fewer digits right than the setting
+  //   'settle'    the same with all the digits of the setting right: those digits, ≈ (as settleUnc), no new calculation
+  //   'zero'      ≈ 0, in an expression with integrate, sum, product, limit or diff, the answer not a numerical integral of the engine
+  //               ("Definite integral was approximated": its own 0 of an odd function is right, and with more digits it takes minutes);
+  //               with "Always approximate", ≈ 0 with 80 and 340 digits too is taken as 0 (an exact 0 is ≈ 0 there)
+  //   'short'     the same expressions, ≈ a decimal with 5 digits or more fewer than the setting (its digits are right: if no more are
+  //               found, it stays as it was)
+  // 'zero' and 'short' only with the settings that show the engine's digits as they are (no fixed decimals, base 10 …: casShownPlain)
+  const LOSS_FN = /(^|[^\p{L}\p{N}_])(integrate|sum|product|limit|diff|derivative)\s*\(/u;
+  // the significant digits right in each "a±b" of a text, the fewest of them (0 when one has none: "−1.1E37±2.2E37", "0±2048")
+  function pmRight(text) {
+    let least = Infinity;
+    const parts = (m, e) => { const [i, f = ''] = m.split('.'); return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length }; };
+    String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
+      let n = 0;
+      try {
+        const A = parts(am, ae), B = parts(bm, be);
+        if (B.d === 0n) n = Infinity;
+        else if (Math.abs(A.x - B.x) <= 4000) {
+          const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
+          const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
+          const rnd = (v, p) => { const k = p - x; if (k <= 0) return v * 10n ** BigInt(-k); const q = 10n ** BigInt(k), h = q / 2n; return v >= 0n ? (v + h) / q : -((-v + h) / q); };
+          const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));
+          for (let p = lead(b); p <= top; p++) { const lo = rnd(a - b, p); if (lo === rnd(a + b, p)) { n = lo === 0n ? 0 : (lo < 0n ? -lo : lo).toString().length; break; } }
+        }
+      } catch (e) { n = 0; }
+      least = Math.min(least, n);
+      return all;
+    });
+    return least;
+  }
+  const NUM_APPROXED = (r) => (r.messages || []).some((m) => /^Definite integral was approximated/.test(String(m.text || '')));
+  function lossKind(r, expr, opts) {
+    if (!r || !r.ok || r.timeout || !r.result || r.comparison || r.cas || r.lossDone) return '';
+    if (String(expr || '').indexOf('±') >= 0) return '';
+    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t = String(r.result);
+    if (t.indexOf('±') >= 0) return pmRight(t) >= prec ? 'settle' : 'interval';
+    if (!r.approx || !casShownPlain(o) || !LOSS_FN.test(String(expr || '')) || NUM_APPROXED(r)) return '';
+    const last = t.split(/ [=≈] /).pop().replace(/[\s\u202f\u2009]/g, '');
+    if (/^[−-]?0(?:\.0+)?$/.test(last)) return 'zero';
+    if (APPROX_DEC.test(last) && sigDigits(last) <= prec - 5) return 'short';
+    return '';
+  }
+  // a decimal with no 0 at the end of its digits after the point, as the engine writes it ("0.43850" → "0.4385", "1.20E5" → "1.2E5")
+  const decNoEndZeros = (d) => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
+  // what a reply worked out with more digits gives, with prec digits right: { exact, dec } (dec: a decimal with prec digits at least, or
+  // '' when the exact form is all), { zero: true } (≈ 0 again), or null
+  function lossFound(q, prec) {
+    if (!q || !q.ok || q.timeout || !q.result || q.comparison || (q.messages || []).some((m) => m.type === 'error')) return null;
+    const t = String(q.result).trim();
+    if (t.indexOf('±') >= 0) {
+      const one = /^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?±\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/.test(t.replace(/^≈\s*/, '').replace(/[\s\u202f\u2009]/g, ''));
+      return one && pmRight(t) >= prec ? { exact: '', dec: settlePM(t.replace(/^≈\s*/, '').replace(/[\s\u202f\u2009]/g, '')) } : null;
+    }
+    const forms = t.split(' ≈ '), last = forms[forms.length - 1].replace(/[\s\u202f\u2009]/g, '');
+    if (!q.approx) {
+      const exact = forms[0].split(' = ')[0].trim();
+      if (APPROX_DEC.test(exact.replace(/[\s\u202f\u2009]/g, ''))) return { exact: '', dec: exact.replace(/[\s\u202f\u2009]/g, ''), whole: true }; // (an exact decimal)
+      if (forms.length < 2) return { exact, dec: '' };
+      return APPROX_DEC.test(last) && sigDigits(last) >= prec ? { exact, dec: last } : null;
+    }
+    if (/^[−-]?0(?:\.0+)?$/.test(last)) return { zero: true };
+    return APPROX_DEC.test(last) && sigDigits(last) >= prec ? { exact: '', dec: last } : null;
+  }
+  // r worked out again (see LOSS_FN): r as it was when nothing is wrong; else a new reply: settled (lossP: the digits it was worked out
+  // with, lossAns: the expression of its value for set_ans), or, for 'interval' and 'zero' not settled, no answer and the message why
+  async function settleLoss(r, expr, opts, limitMs, stopped) {
+    const kind = lossKind(r, expr, opts);
+    if (!kind) return r;
+    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t0 = Date.now();
+    if (kind === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true, lossDone: true });
+    let P = prec, found = null, zeros = 0, timedOut = false;
+    for (let i = 0; i < 3 && !found; i++) {
+      const next = Math.min(4 * P + 20, maxPrecision());
+      if (next <= P) break;
+      P = next;
+      const left = limitMs - (Date.now() - t0);
+      if (left < 200 || (stopped && stopped())) { timedOut = left < 200; break; }
+      const q = await Bridge.send('calc', { expr, opts: casPlain(o, { precision: P }), timeout: left, store: false, preview: true, input: true, max_chars: MAX_RESULT });
+      if (q && q.timeout) { timedOut = true; break; }
+      const f = lossFound(q, prec);
+      // (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80 and 340 digits is taken; with
+      // "Automatic" an exact 0 is "0" (not ≈), so it goes on to more digits, and with none found it is not shown)
+      if (f && f.zero) { if (kind === 'zero' && o.approx === 'approx' && ++zeros >= 2) found = { exact: '', dec: '0', zero: true }; continue; }
+      if (f) found = Object.assign(f, { input: q.input || '' });
+    }
+    if (found && found.zero) return Object.assign({}, r, { lossDone: true, lossP: P, lossAns: '' }); // (≈ 0 with 80 and 340 digits too: 0)
+    if (!found) {
+      if (kind === 'short' || (stopped && stopped())) return Object.assign({}, r, { lossDone: true });
+      return { ok: true, result: '', lossDone: true, lossFail: true, srcExpr: expr, messages: [{ type: 'error', text: timedOut
+        ? tr('Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit', '正確に計算できませんでした（桁を上げた計算が制限時間内に終わりませんでした）')
+        : trf('Could not calculate exactly: the answer lost its digits, also with {0} digits', '正確に計算できませんでした（{0} 桁まで上げても、確かな桁が残りませんでした）', P) }] };
+    }
+    const dec = found.dec ? (found.whole ? found.dec : decNoEndZeros(roundSig(found.dec, prec).text)) : '';
+    let result = found.exact ? found.exact + (dec ? ' ≈ ' + dec : '') : dec, approx = !found.exact && !found.whole;
+    if (!casShownPlain(o) && dec) {
+      // (fixed decimals, another base …: the decimal shown as the settings show it, worked out by the engine from its digits)
+      const left = limitMs - (Date.now() - t0);
+      // (fraction 'decimal': a decimal typed is exact to the engine, and would come back as 438544883412709/10^16)
+      const v = left > 200 ? await Bridge.send('calc', { expr: dec.replace(/^−/, '-'), opts: Object.assign({}, o, { approx: 'approx', fraction: 'decimal' }), timeout: left, store: false, preview: true, max_chars: MAX_RESULT }) : null;
+      if (!v || !v.ok || v.timeout || !v.result) return Object.assign({}, r, { lossDone: true });
+      result = String(v.result).split(' ≈ ').pop(); approx = true;
+    }
+    return Object.assign({}, r, { result, approx, input: undefined, lossDone: true, lossP: P, lossAns: found.input || found.exact || found.dec });
+  }
+  // the preview under the field (1.5 s, while typing): an answer whose digits are lost is not shown ("…", as one that takes longer); one
+  // whose interval has the digits of the setting right shows them; = works it out again (settleLoss)
+  function lossPreview(r, expr, opts) {
+    const k = lossKind(r, expr, opts);
+    if (k === 'interval' || k === 'zero') return Object.assign({}, r, { result: '', timeout: true });
+    if (k === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true });
     return r;
   }
   // ((2.0.0, 0-B) decimals as whole numbers: "1.25E7" → { d: 125n, x: 5 } (125 × 10^5))

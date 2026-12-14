@@ -2092,6 +2092,9 @@
     "\"{0}\" is not a function: check the spelling": "“{0}” bukan fungsi: periksa ejaannya",
     "Could not calculate: !! is for integers from −1 only": "Tidak dapat dihitung: !! hanya untuk bilangan bulat mulai −1",
     "Could not calculate: check the expression": "Tidak dapat dihitung: periksa ekspresinya",
+    // (2.1.0, fix/interval-answer) an answer the engine lost its digits in
+    "Could not calculate exactly: the answer lost its digits, also with {0} digits": "Tidak dapat dihitung dengan tepat: digit jawabannya hilang, juga dengan {0} digit",
+    "Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit": "Tidak dapat dihitung dengan tepat: digit jawabannya hilang, dan perhitungan dengan lebih banyak digit melewati batas waktu",
     "Could not calculate: no answer was found": "Tidak dapat dihitung: tidak ditemukan jawaban",
     "Could not calculate: the integral could not be found": "Tidak dapat dihitung: integralnya tidak dapat ditemukan",
     "Could not calculate: the sum could not be worked out": "Tidak dapat dihitung: jumlahnya tidak dapat dihitung",
