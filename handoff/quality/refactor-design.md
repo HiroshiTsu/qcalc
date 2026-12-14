@@ -70,3 +70,24 @@ app.js の分割（QCalc実装 のリファクタリング）に合わせて、a
 | E エンジン・Giac の受け渡し | 7 | engine-gate（式の分け方の 4 件は試験で） |
 | D 表示と計算の値・丸め | 7 | result |
 | A・S・T・O | 16 | 仕組みでは防げない。試験・チェックリスト・レビュー |
+
+## 6. オブジェクト指向の設計（オーナーの質問 12-14 16:53 を受けて追加）
+
+**今の app.js はオブジェクト指向になっていない。** class は 0 個。1,255 の function と約 1,000 の矢印関数が、1 つの即時関数（34,000 行）の中にあり、どの関数もどの状態（履歴、設定、表示の桁など）にも触れる。境目がないので、同じ処理が道具ごとに書かれ、1 か所直してもほかに残った。
+
+**方針：適材適所で、オブジェクト指向と関数型を組み合わせる。** 状態と決まり（不変条件）を持つものはオブジェクトに閉じ込め、計算の式は純粋な関数にする。深い継承は使わず、インターフェースと組み合わせ（composition）で作る。JavaScript の class と JSDoc の型（@implements など）を使い、型チェッカー（D-045）でインターフェースが守られているかを確かめる。
+
+| 部品 | 形 | 守る決まり（中に閉じ込める） | 防ぐ種類 |
+|---|---|---|---|
+| `QNumber` | 値オブジェクト（変更不可） | 作れるのは readNumber だけ。中は正規化した 10 進の文字。`format(nf)`、`toEngine()`、`equals()`、`compare()`。Number へは `toFloatForDrawing()` だけ | N、L |
+| `FieldReading` | 結果の型（3 通り） | `Empty`／`Value(QNumber)`／`Invalid(why, at)`。Invalid を Empty として扱う道がない | V |
+| `Result` | 値オブジェクト（変更不可） | 正確な値・表示・丸め・利用者の端数処理を一緒に持つ。`valueForNext()` だけが #n・ans の値を返す | D |
+| `Codec`（インターフェース） | Strategy（種類ごとに実装：HistoryCsv、StatsCsv、MemoTableCsv、ToolRowsCsv、BackupJson） | `encode`／`decode`／`version`。保存は共通の `SafeStore` が encode → decode → 比較を必ず通す（Template Method） | P |
+| `HistoryStore` | 状態を持つオブジェクト | 行の追加・置き換え・元に戻す・番号の付け直しは、このメソッドからだけ。行の同一性は `RowIdentity` | R |
+| `EngineGateway`（インターフェース） | 依存性の注入（本物のエンジン／試験用の偽物） | 渡すのは文字だけ、答えは必ず確かめる。試験では偽物（桁を失うエンジンなど）に差し替える | E |
+| `Tool`（インターフェース） | 道具ごとに実装（Stats、Price、Split、UnitPrice、Loan、Time …） | `fields()`（欄の定義：数か式か、省略できるか）、`compute(readings)`、`present(result)`、`toRows()`。欄の読み取り・検証・丸め・保存は共通の土台が行い、道具は計算だけを書く | V、L、D、P |
+| 統計の式、回帰、分布 | 純粋な関数 | 入力と出力だけ。状態を持たない | N（試験しやすい） |
+
+- **SOLID の考え方**：1 つの部品は 1 つの役目（単一責任）。新しい道具は Tool を実装して足し、共通の部品は直さない（開放閉鎖）。共通の部品はインターフェースに頼り、本物のエンジンや画面に直接頼らない（依存性逆転）。これで部品ごとにユニット試験ができる。
+- 画面（DOM）の操作は外側の薄い層（ui/）だけ。Tool と core は画面に触らない。
+- 道具を Tool に移すのは modernization-plan の R3（1 つずつ、特性試験で同じ答えを確かめる）。
