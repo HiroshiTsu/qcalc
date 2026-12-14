@@ -26153,6 +26153,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
   }
   // ---- Shopping: which is cheaper (the amounts in the engine's units: g and kg, mL and L, pieces)
+  // ((2.1.0, B-10 R6-15) the words of pieces of the 10 languages: at the end of a count (UP_PIECES), or anywhere (UP_PIECE)
+  const UP_WORDS = '個|pcs?\\.?|pieces?|Stück|Stk\\.?|piezas?|pièces?|buah|pezz[oi]|peças?|개';
+  const UP_PIECES = new RegExp('^(.*?)\\s*(?:' + UP_WORDS + ')$', 'i'), UP_PIECE = new RegExp('(?:' + UP_WORDS + ')', 'i');
   function openUnitPriceTool() {
     return simpleTool('unitprice', tr('Unit price: which is cheaper', '単価の比較'), {
       chips: [[tr('298 for 500 g / 498 for 1 kg', '298 円で 500 g と 498 円で 1 kg'), { p1: '298', q1: '500 g', p2: '498', q2: '1 kg' }],
@@ -26171,9 +26174,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(p1 >= 0)) return { msg: tr('The price must be a number', '値段は数にしてください'), bad: 'p1' };
         if (!(p2 >= 0)) return { msg: tr('The price must be a number', '値段は数にしてください'), bad: 'p2' };
         // the amounts: a unit of mass or volume (per 100 g / 100 mL), or pieces
+        // ((2.1.0, fix/unit-count-format, B-10 R6-15: ChatGPT's sixth review of 12-14) a count is one number in the number format (spaces
+        // only between groups of three digits: 1 000) and at most one word of pieces after it (2個, 6 Stück, 6 buah, 6 pezzi, 6 peças);
+        // "2個3個" and "2 3" are not one (they were 23: every word of pieces and every space was taken out first), and the box is marked
         const amount = async (q) => {
-          const t = normalizeExpr(String(q).replace(/個|pcs?|pieces?|Stück|piezas?|pièces?|개|個/gi, '').trim());
-          if (/^[\d.,\s]+$/.test(String(q).replace(/個|pcs?|pieces?|Stück|piezas?|pièces?|개/gi, '').trim())) { const n = boxNum(String(q).replace(/[^\d.,]/g, '')); return n > 0 ? { n, kind: 'pc' } : null; }
+          const s = String(q).trim(), m = UP_PIECES.exec(s), num = (m ? m[1] : s).trim();
+          if (num && !/[^\d.,\s\u00a0\u202f]/.test(num)) {
+            if (/[\s\u00a0\u202f]/.test(num) && !/^\d{1,3}(?:[\s\u00a0\u202f]\d{3})+(?:[.,]\d+)?$/.test(num)) return null;
+            const n = boxNum(num);
+            return n > 0 ? { n, kind: 'pc' } : null;
+          }
+          if (UP_PIECE.test(s)) return null; // (a word of pieces with more than one number, or with letters: not a count)
+          const t = normalizeExpr(s);
           // (converted by the engine: "500 g", "1 kg to g" = "1000 g"; a volume to mL)
           for (const base of ['g', 'mL']) {
             const r = await Bridge.send('calc', { expr: `(${t}) to ${base}`, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, fraction: 'decimal', notation: 'auto', base: 10, units: 'none' }), timeout: 1500 });
