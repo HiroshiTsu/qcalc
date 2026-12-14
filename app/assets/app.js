@@ -10296,12 +10296,13 @@
   $('#btn-menu').addEventListener('click', openDrawer);
   // the history's own menu (1.12.0; until 1.11.0 exporting and clearing were in the main menu)
   async function historyActions() {
-    const k = await sheet(tr('History', '履歴'), [
+    // ((2.1.0, feature/data-guide, B-10 J6-04: ChatGPT's sixth review of 12-14) what a CSV file is for, by its two rows
+    const k = await sheet(tr('History', '履歴') + '\n' + tr('A CSV file is for a spreadsheet, and holds the history only. To carry everything over (the notes, the variables, the settings): Settings → Export data… (a JSON file).', 'CSV ファイルは表計算ソフトで使うためのもので、履歴だけです。計算メモ・変数・設定も引き継ぐには：設定 →「データを書き出す…」（JSON ファイル）。'), [
       ['h-search', tr('Search the history', '履歴を検索')],
       ['h-select', tr('Select lines: sum, average, copy', '行を選んで合計・平均・コピー')],
       ['export', tr('Export the history (CSV file)', '履歴を書き出す（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
       ['import', tr('Read a history file (CSV file)', '履歴を読み込む（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
-      ['clear', tr('Clear the whole history', '履歴をすべて消去')]]);
+      ['clear', tr('Clear the whole history', '履歴をすべて消去')]], true); // ((J6-04) the title read whole: not cut after 4 lines
     if (k === 'h-search') openHistSearch();
     else if (k === 'h-select') openHistSelect();
     else if (k) menuAction(k);
@@ -31567,7 +31568,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const inRow = tapButton({ class: 'setting backup-in-row' }, () => backupImportPick());
       inRow.append(el('div', { class: 'lbl' }, tr('Read data…', 'データを読み込む…'), el('div', { class: 's', text: tr('From a file made with "Export data…": what you choose replaces what is here', '「データを書き出す…」で作ったファイルから。選んだものは今のデータと置き換わります') })),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
-      adv.append(el('div', { class: 'section-title', text: tr('Data', 'データ') }), outRow, inRow);
+      // ((2.1.0, feature/data-guide, B-10 J6-04) what each file is for: the JSON file all of it, the CSV file the history for a spreadsheet
+      const dataHint = el('div', { class: 'form-hint backup-hint', text: tr('Export data… writes one file (JSON) that brings everything back: the history with the values kept from the tools, the notes, the variables and functions, and the settings with the digits shown. Use it to reinstall QCalc or to change phones. The history as a CSV file (🕘 → Export the history) is for a spreadsheet: the history only.',
+        '「データを書き出す…」は、すべてを戻せる 1 つのファイル（JSON）を作ります（道具から残した値を含む履歴、計算メモ、変数と関数、表示桁数を含む設定）。入れ直しや機種変更に使います。履歴の CSV ファイル（🕘 →「履歴を書き出す」）は表計算ソフトで使うためのもので、履歴だけです。') });
+      adv.append(el('div', { class: 'section-title', text: tr('Data', 'データ') }), outRow, inRow, dataHint);
       adv.append(el('div', { class: 'section-title', text: tr('Reset', 'リセット') }), resetRow);
       p.body.append(adv);
       // the digits shown by each tool (feature/screen-digits): the list, each opening its sheet, and "All back to
@@ -32434,19 +32438,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.1.0, R6-04, J6-01 in part) the lines with another answer than a line of the same minute and expression: said before and after)
     const differ = there.differ.size;
     let how = 'add';
+    // ((2.1.0, feature/data-guide, B-10 J6-04) what a CSV file cannot bring back, with the number of lines: the lines of tools open their tool
+    // empty (what was put in it is not in the file)
+    const tools = got.lines.filter((h) => h.tool).length;
+    const toolNote = tools ? (tools === 1 ? tr('1 line of a tool: its tool opens empty (what was put in it is not in a CSV file).', '道具の行 1 行：道具は空で開きます（道具に入れた内容は CSV ファイルにありません）。')
+      : trf('{0} lines of tools: their tools open empty (what was put in them is not in a CSV file).', '道具の行 {0} 行：道具は空で開きます（道具に入れた内容は CSV ファイルにありません）。', tools)) : '';
     // ((2.1.0, B-10 R6-03) a file written before 2.1 (without the kind and the value of its lines): what it cannot give back is said before
     // it is read, also into an empty history
     const old21 = got.form21 ? '' : '\n' + tr('This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use it so. A backup (JSON file) keeps such values.', 'このファイルは QCalc 2.1 より前の形式です。道具から履歴に残した値は表示のとおり（丸めたまま）戻り、#n と ans はその値を使います。バックアップ（JSON ファイル）なら元の値のまま戻せます。');
     if (!history.length && old21) {
-      how = await sheet(trf('{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length) + old21, [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', got.lines.length)]], true);
+      how = await sheet(trf('{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length) + old21 + (toolNote ? '\n' + toolNote : ''), [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', got.lines.length)]], true);
       if (!how) return;
     }
     if (history.length) {
       const title = trf('{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length)
         + (same ? ' ' + trf('({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '')
         + (differ ? ' ' + (differ === 1 ? tr('(1 line with a different answer will be added as a new line)', '（答えの違う 1 行は別の行として足します）')
-          : trf('({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '') + old21;
-      how = await sheet(title, [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('Use them in place of the history', '今の履歴と置き換える')]], !!old21);
+          : trf('({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '') + old21 + (toolNote ? '\n' + toolNote : '');
+      how = await sheet(title, [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('Use them in place of the history', '今の履歴と置き換える')]], !!(old21 || toolNote));
       if (!how) return;
       if (how === 'add' && !fresh.length) { toast(tr('Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
     }
@@ -32473,8 +32482,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       + (diffAdded ? ' ' + (diffAdded === 1 ? tr('(1 line with a different answer was added with a new number)', '（答えの違う 1 行を新しい番号で足しました）')
         : trf('({0} lines with a different answer were added with new numbers)', '（答えの違う {0} 行を新しい番号で足しました）', diffAdded)) : '')
       + (lost ? ' ' + trf('(the oldest {0} were not kept: 300 lines at most)', '（古い {0} 行は残しません。履歴は 300 行まで）', lost) : '')
-      + (got.bad ? ' ' + trf('({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '');
-    toast(msg, 6000, [tr('Undo', '元に戻す'), () => {
+      + (got.bad ? ' ' + trf('({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '')
+      + (toolNote && !old.length && !old21 ? ' ' + toolNote : ''); // (read into an empty history with no sheet before it: said now)
+    toast(msg, toolNote && !old.length && !old21 ? 9000 : 6000, [tr('Undo', '元に戻す'), () => {
       history = old.concat(history.filter((h) => added.indexOf(h) < 0 && old.indexOf(h) < 0)); // (with anything calculated meanwhile)
       history = trimHistory(history);
       historyChanged();
