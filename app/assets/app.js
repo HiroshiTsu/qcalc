@@ -6795,6 +6795,21 @@
     }
     return '(' + t + ')';
   }
+  // ((2.1.0, fix/price-shown-value, B-10 R6-06, J6-02) a line kept from a tool shown rounded: what is shown, what the next calculations use
+  // (#n), and how the amount was rounded as its purpose ("Shown 1,600円 · the next calculations use 1,648円 · 1円未満は切り捨て")
+  function shownRoundNote(h) {
+    if (!h || !h.shownRound || !h.input) return '';
+    const unit = /円$/.test(String(h.result)) ? '円' : '';
+    const used = (APPROX_DEC.test(h.input) ? groupedNum(h.input.replace(/^−/, '-')) : toDisplay(h.input)) + unit;
+    const how = roundHowText(h.round);
+    return '\n' + trf('Shown {0} · the next calculations use {1}', '表示 {0} ／ 次の計算 {1}', displayText(h.result), used) + (how ? (LANG === 'ja' ? ' ／ ' : ' · ') + how : '');
+  }
+  // how an amount kept was rounded as its purpose, in the language of now: { m: 'down' | 'near' | 'up', step: '1' | '0.01', cur: 'JPY' }
+  function roundHowText(r) {
+    if (!r || !/^(down|near|up)$/.test(r.m) || !/^(1|0\.0{0,5}1)$/.test(String(r.step)) || !/^[A-Z]{3}$/.test(String(r.cur))) return '';
+    const s = toDisplay(String(r.step)) + (r.cur === 'JPY' && LANG === 'ja' ? '円' : ' ' + r.cur);
+    return r.m === 'down' ? trf('Rounded down to {0}', '{0}未満は切り捨て', s) : r.m === 'up' ? trf('Rounded up to {0}', '{0}未満は切り上げ', s) : trf('Rounded to the nearest {0}', '{0}未満は四捨五入', s);
+  }
   // for history saved by older versions, which has only the displayed text
   function legacyInsertText(h) {
     let t = h.result;
@@ -6965,6 +6980,7 @@
   }
   // #n of an approximate line: { text: "0.7834305107±5E-11", label, p, low } or null (exact: as it is)
   function refApprox(h, v, prec) {
+    if (h.shownRound && h.input) return null; // ((2.1.0, B-10 R6-06) shown rounded, its value exact: 1648, not 1648 ± 0.5
     let d = v ? approxDecimal(v, h.approx) : '';
     if (!d) d = bigDecimal(h);
     if (!d) return null;
@@ -7481,7 +7497,7 @@
     const a = h.tool ? await sheet((h.t ? fmtTime(h.t / 1000) + '\n' : '') + (h.icon || '') + ' ' + clip(h.tin || '', 300) + '\n' + clip(h.result || '', 300), [
       ['open', tr('Open in the tool', '道具で開く'), 'accent'], ['copy-res', tr('Copy the answer', '答えをコピー')], ['copy-expr', tr('Copy what was put in', '入力をコピー')],
       ['star', h.star ? tr('★ Unpin', '★ 固定を外す') : tr('☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('Change the note', 'メモを変える') : tr('Add a short note', 'ひとことメモ')],
-      ['del', tr('Delete this line', 'この行を削除'), 'danger']]) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf(' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300), more.concat([
+      ['del', tr('Delete this line', 'この行を削除'), 'danger']]) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf(' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300) + shownRoundNote(h), more.concat([
       ['details', tr('Details', '詳しく見る')],
       ['whole', tr('View whole', '全体を見る')],
       ['copy-res', tr('Copy result', '結果をコピー')], ['copy-expr', tr('Copy expression', '式をコピー')],
@@ -25913,17 +25929,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const P = exactDec(price), T = exactDec(tax), O = exactDec(off), O2 = exactDec(off2);
         if (!P || !T || !O || !O2) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
         const mul = (a, b) => [a[0] * b[0], a[1] * b[1]], less = (p) => [100n * p[1] - p[0], 100n * p[1]], more = (p) => [100n * p[1] + p[0], 100n * p[1]];
+        // ((2.1.0, fix/price-shown-value, B-10 R6-06: ChatGPT's sixth review of 12-14, J6-02) an amount rounded as its purpose (the tax, the
+        // discount: to the unit of the money, as chosen), then perhaps shown with fewer digits (the digits of the screen): the amount itself
+        // is what the history keeps for #n (exact: 1648 for "1,600円" shown with 2 significant digits; it was 1600), with how it was rounded
+        const round = { m, step: uE, cur: MONEY().cur };
+        const kept = (x) => ({ input: exprIn(x), value: x, round });
         if (v.dir === 'add') {
           const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u), total = roundExact(mul(afterF, more(T)), m, u);
           const disc = `${exprIn(price)}${off ? ` × (1 − ${exprIn(off)}%)` : ''}${off2 ? ` × (1 − ${exprIn(off2)}%)` : ''}`;
           const totalE = `${fn}(${disc} × (1 + ${exprIn(tax)}%)${moneyScale()}`;
-          rows.push({ name: tr('With tax', '税込'), small: off || off2 ? tr('after the discount', '割引のあと') : '', value: fmtDigits('price', total.v) + unitWord(), expr: totalE });
-          if (off || off2) rows.push({ name: tr('After the discount (before tax)', '割引後（税抜）'), value: fmtDigits('price', after.v) + unitWord(), expr: `${fn}(${disc}${moneyScale()}` });
+          rows.push({ name: tr('With tax', '税込'), small: off || off2 ? tr('after the discount', '割引のあと') : '', value: fmtDigits('price', total.v) + unitWord(), expr: totalE, exact: kept(total.v) });
+          if (off || off2) rows.push({ name: tr('After the discount (before tax)', '割引後（税抜）'), value: fmtDigits('price', after.v) + unitWord(), expr: `${fn}(${disc}${moneyScale()}`, exact: kept(after.v) });
           rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', unitsValue(total.r - after.r, u)) + unitWord(), expr: '' });
           if (off || off2) rows.push({ name: tr('You save (with tax)', '安くなった額（税込）'), value: fmtDigits('price', unitsValue(roundExact(mul(P, more(T)), m, u).r - total.r, u)) + unitWord(), expr: '' });
         } else {
           const before = roundExact([P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])], m, u), whole = roundExact(P, 'near', u);
-          rows.push({ name: tr('Before tax', '税抜'), value: fmtDigits('price', before.v) + unitWord(), expr: `${fn}(${exprIn(price)} / (1 + ${exprIn(tax)}%)${moneyScale()}` });
+          rows.push({ name: tr('Before tax', '税抜'), value: fmtDigits('price', before.v) + unitWord(), expr: `${fn}(${exprIn(price)} / (1 + ${exprIn(tax)}%)${moneyScale()}`, exact: kept(before.v) });
           rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', price === whole.v ? unitsValue(whole.r - before.r, u) : price - before.v) + unitWord(), expr: '' });
         }
         void uE;
@@ -31264,15 +31285,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
     if (!expr || !t) return;
     const num = (x) => Number(String(x).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-'));
+    let shownRound = false;
     if (exact && exact.input) {
       input = exact.input;
-      const sv = num(t), ev = Number(exact.value);
-      if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) approx = true;
+      const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen
+      // ((2.1.0, fix/price-shown-value, B-10 R6-06) the ≈ of a value shown rounded for the screen (shownRound): its input is the value, not
+      // a decimal give or take half a unit (refApprox), as the ≈ of a calculation that is approximate is
+      if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) { approx = true; shownRound = true; }
     } else if (unitWord() && t.endsWith(unitWord()) && isFinite(num(t.slice(0, -unitWord().length)))) {
       // ((2.1.0, fix/unit-history) a sum of yen kept as "1 458円": #n gave the engine "1458円", refused (the yen is not a unit of it))
       input = String(num(t.slice(0, -unitWord().length)));
     }
-    history.push(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
+    history.push(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     history = trimHistory(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
@@ -32188,7 +32212,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function histValueFits(t, res) {
     const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+-]+$/i, ''));
     if (!Number.isFinite(v) || !m) return false;
-    const r = Number(m[0]), unit = Math.pow(10, -((m[2] || '').length) + (m[3] ? Number(m[3]) : 0));
+    // ((2.1.0, B-10 R6-06) an integer shown with fewer significant digits ends in zeros: 1,600 of 1,648 (2 digits) is within 50
+    const z = m[2] ? 0 : /0*$/.exec(m[1])[0].length;
+    const r = Number(m[0]), unit = Math.pow(10, -((m[2] || '').length) + (m[3] ? Number(m[3]) : 0) + (z < m[1].length ? z : 0));
     return Math.abs(v - r) <= unit / 2 * (1 + 1e-9) || Math.abs(v - r) <= 1e-12 * Math.max(1, Math.abs(r));
   }
   // ((2.1.0, fix/tool-lines-csv, B-10 A06) a line of a tool read from a history file: { tool, icon, tin } from the tool's column (its id, the
@@ -32354,7 +32380,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // the rounding of the answer shown (a value that is not that of its answer is not taken: the answer stays what #n uses)
       if (col.kind >= 0) { h.kindKnown = true; if (String(r[col.kind] || '').trim() === 'noans') h.noans = true; }
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
-      if (val && histValueFits(val, res)) h.input = val;
+      if (val && histValueFits(val, res)) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
       if (note) h.note = note;
