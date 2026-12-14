@@ -673,6 +673,12 @@
   try {
     if (store.get('qalc.tool.fmt0', null) == null && Object.keys(localStorage).some((k) => /^qalc\.tool\.(?!fmt0$)/.test(k))) store.set('qalc.tool.fmt0', NF.dec + NF.group);
   } catch (e) { }
+  // ((2.1.0, fix/stats-table-format, B-10 R6-01) the same for the table of the statistics (fmt): kept with that of the first start of this
+  // version; when a cell of it is read as two numbers in two formats (1,234), asked once when the statistics are opened (fmtAsk)
+  try {
+    const st = store.get('qalc.stats', null);
+    if (st && typeof st === 'object' && !st.fmt) { st.fmt = NF.dec + NF.group; if (statsAmbiguous(st)) st.fmtAsk = true; store.set('qalc.stats', st); }
+  } catch (e) { }
   // Goes through a text, outside quotes, knowing for each place whether it is inside [ ] (the
   // innermost bracket); fn(char, i, inBracket) gives the replacement of a character.
   function mapSeps(t, fn) {
@@ -25602,6 +25608,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // them: the example "Loan" showed the amount typed before (5), not 30,000,000, and wrote it back at the next change)
   const toolFresh = new Set();
   // ((B-10 A03-a) as toolSaved: from the text as typed (src) or that of the box, line by line; the dates and times as they are)
+  // ((2.1.0, fix/stats-table-format, B-10 R6-01) the statistics, once opened: their texts written again in another number format (was → now)
+  let statsFmtTo = null;
   function numFmtTools(was) {
     const cur = nfKey(NF);
     for (const t of toolBoxes.values()) {
@@ -26834,30 +26842,72 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return statNum(v, 17);
   }
   // a value typed or pasted into the table (the number format, also 1.5e3); NaN if it is not a number
-  function statVal(t) {
+  // ((2.1.0, fix/stats-table-format, B-10 R6-01) nf: read in another number format than that of now (a table kept with its format)
+  function statVal(t, nf) {
+    nf = nf || NF;
     const s = String(t || '').trim();
     if (!s) return NaN;
-    const v = boxNum(s);
+    const v = boxNum(s, nf);
     if (isFinite(v) && !/[%割]$/.test(s)) return v;
-    const e = s.replace(/[−–]/g, '-').replace(commaMode ? ',' : /^$/, '.');
+    const e = s.replace(/[−–]/g, '-').replace(nf.dec === ',' ? ',' : /^$/, '.');
     return /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(e) ? Number(e) : NaN;
   }
   // ((2.1.0, fix/stats-csv-points, B-10 R6-02: ChatGPT's sixth review of 12-14) a value of the table as the decimal it was typed as, in
   // the engine's form ("-1234.5", "1.5e3", every digit typed: no Number between), as statVal reads it: '' for an empty cell, null for one
   // that is not a number. The reading of boxNum (the groups of the number format taken out, its decimal sign a point) or statVal's other
   // one (a point with a decimal comma, an exponent), the one that gives statVal's value; 3万 and the like as their value
-  function statPlain(t) {
+  // ((B-10 R6-01) nf: as statVal's)
+  function statPlain(t, nf) {
+    nf = nf || NF;
     const s = String(t || '').trim();
     if (!s) return '';
-    const v = statVal(s);
+    const v = statVal(s, nf);
     if (!Number.isFinite(v)) return null;
     const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
-    const dec = NF.dec === ',' ? ',' : '.', grp = dec === ',' ? '.' : ',', at = x.indexOf(dec);
+    const dec = nf.dec === ',' ? ',' : '.', grp = dec === ',' ? '.' : ',', at = x.indexOf(dec);
     const ip = at < 0 ? x : x.slice(0, at), fp = at < 0 ? '' : x.slice(at + 1);
-    for (const c of [ip.split(grp).join('') + (at < 0 ? '' : '.' + fp), x.replace(commaMode ? ',' : /^$/, '.')]) {
+    for (const c of [ip.split(grp).join('') + (at < 0 ? '' : '.' + fp), x.replace(dec === ',' ? ',' : /^$/, '.')]) {
       if (/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(c) && Number(c) === v) return c;
     }
     return String(v);
+  }
+  // ((2.1.0, fix/stats-table-format, B-10 R6-01: ChatGPT's sixth review of 12-14) a text of the statistics (a cell, x to predict, a value
+  // of a distribution) written again from the number format it was typed in into another, so that it is read as the same value: the
+  // decimal sign and the groups swapped (1,234 → 1.234), or without the groups, or the decimal written plainly with the new sign; an
+  // empty text, or one that is not a number, as it is. Until then the table was read again in the new format: 1,234 and 2,345 (sum
+  // 3,579) became 1.234 and 2.345 (3.579) once a decimal comma was set
+  function statTextTo(t, from, to) {
+    const s = String(t == null ? '' : t);
+    if (!from || !to || nfKey(from) === nfKey(to) || !s.trim()) return s;
+    const a = statVal(s, from);
+    if (!Number.isFinite(a)) return s;
+    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true)]) if (statVal(c, to) === a) return c;
+    const p = statPlain(s, from);
+    const w = p ? p.replace('.', to.dec) : s;
+    return statVal(w, to) === a ? w : s;
+  }
+  // the texts of a kept state of the statistics (the table, the table of before, your table while an example is tried, x to predict, the
+  // values of the distributions) written again from one format into another; o is changed
+  function statsTextsTo(o, from, to) {
+    const rows = (t) => { if (t && Array.isArray(t.rows)) t.rows = t.rows.map((r) => (Array.isArray(r) ? r.map((c) => statTextTo(c, from, to)) : r)); };
+    rows(o); rows(o.prev); if (o.trying && o.trying.mine) { rows(o.trying.mine); o.trying.mine.px = statTextTo(o.trying.mine.px, from, to); }
+    if (typeof o.px === 'string') o.px = statTextTo(o.px, from, to);
+    const d = o.dist;
+    if (d && typeof d === 'object') {
+      for (const g of [d.P, d.at]) if (g && typeof g === 'object') for (const k of Object.keys(g)) { const x = g[k]; if (x && typeof x === 'object') for (const f of Object.keys(x)) if (typeof x[f] === 'string') x[f] = statTextTo(x[f], from, to); }
+    }
+    return o;
+  }
+  // (an old table, kept without its format: a cell read as two numbers in two formats (1,234: 1234 or 1.234), the first; else null)
+  function statsAmbiguous(o) {
+    const cells = [].concat(...[o, o.prev].filter((t) => t && Array.isArray(t.rows)).map((t) => [].concat(...t.rows.filter(Array.isArray))));
+    for (const c of cells) {
+      const a = statVal(c, NF);
+      if (!Number.isFinite(a)) continue;
+      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => [f, statVal(c, f)]).filter((x) => Number.isFinite(x[1]) && x[1] !== a); // (not nfKey: also at the start)
+      if (other.length) return { cell: c, as: a, other };
+    }
+    return null;
   }
   // the CSV of the table: each cell written from its value as above, the decimal sign of the number format, no groups (both columns
   // alike: until then the first was written as typed and the others with the separator of the groups taken out, "1.5" with a decimal
@@ -28328,6 +28378,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openStatsTool() {
     const p = panel('stats', tr('Statistics', '統計'), (p) => {
       const saved = store.get('qalc.stats', null) || {};
+      // ((2.1.0, fix/stats-table-format, B-10 R6-01: ChatGPT's sixth review of 12-14) the table is kept with the number format it was typed
+      // in (fmt): kept in another one, its texts are written again in this one first, read as the same values (statsTextsTo). Until then
+      // they were read again: 1,234 and 2,345 (sum 3,579) were 1.234 and 2.345 (3.579) once a decimal comma was set. fmtAsk: a table kept
+      // before its format was, with a cell read as two numbers in two formats (1,234): asked once (askBar)
+      if (typeof saved.fmt === 'string' && saved.fmt !== nfKey(NF) && nfOf(saved.fmt)) statsTextsTo(saved, nfOf(saved.fmt), NF);
       const ex0 = STAT_EX()[0];
       const D = { cols: saved.cols === 2 ? 2 : 1, rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows.slice(0, STAT_MAX) : ex0[2].map((r) => r.slice()), px: typeof saved.px === 'string' ? saved.px : '',
         // (1.16.0) the part shown (data or distributions), the curve chosen for two columns, the chart of one column and
@@ -28337,10 +28392,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((2.1.0, feature/stats-input-guard, B-10 I-01, I-02, R4-09) prev: the table before the last one put in whole (a file, a paste
         // from the first box, Clear, an example taken, values sent from the history), kept with it (qalc.stats); trying: an example
         // shown in place of your table, which stays saved as it was ({ i, label, mine })
-        prev: statTableOk(saved.prev) ? { cols: saved.prev.cols, rows: saved.prev.rows.slice(0, STAT_MAX) } : null, trying: null };
+        prev: statTableOk(saved.prev) ? { cols: saved.prev.cols, rows: saved.prev.rows.slice(0, STAT_MAX) } : null, trying: null, fmtAsk: !!saved.fmtAsk };
       const save = () => {
         const t = D.trying ? D.trying.mine : D; // (an example tried is not saved: your table, its columns, x to predict and curve stay)
-        store.set('qalc.stats', { cols: t.cols, rows: t.rows, px: t.px, mode: D.mode, model: t.model, chart: t.chart, bw: t.bw, dist: D.dist, prev: D.prev || undefined });
+        store.set('qalc.stats', { cols: t.cols, rows: t.rows, px: t.px, mode: D.mode, model: t.model, chart: t.chart, bw: t.bw, dist: D.dist, prev: D.prev || undefined, fmt: nfKey(NF), fmtAsk: D.fmtAsk || undefined });
       };
       const snap = () => ({ cols: D.cols, rows: D.rows.map((r) => r.slice()) });
       // the table put in whole: the table of before kept first, and held in the storage (else nothing changes, said); Undo for a while,
@@ -28376,6 +28431,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           el('div', { class: 'stat-try-b' },
             tapButton({ class: 'btn stat-try-back', text: tr('Back to your table', '自分の表に戻る') }, () => leaveExample()),
             tapButton({ class: 'btn stat-try-use', text: tr('Use this example', 'この例から始める') }, () => useExample())));
+      };
+      // ((B-10 R6-01) the old table asked about once: "“1,234” is read as 1234: is that right?", and the readings of the other formats
+      const askBar = el('div', { class: 'stat-try stat-ask', role: 'status', hidden: '' });
+      const showAsk = () => {
+        askBar.textContent = '';
+        const amb = D.fmtAsk && !D.trying ? statsAmbiguous(D) : null;
+        if (D.fmtAsk && !D.trying && !amb) { D.fmtAsk = false; save(); }
+        askBar.hidden = !amb;
+        if (!amb) return;
+        const plain = (v) => statNumAll(v).split(NF.group).join(''), vals = new Set();
+        const opts = amb.other.filter(([, v]) => !vals.has(v) && vals.add(v));
+        askBar.append(el('div', { class: 'stat-try-t', text: trf('This table was kept before its number format was kept with it. “{0}” is read as {1}: is that right?', 'この表は、数の書き方を一緒に保存する前のものです。「{0}」を {1} と読んでいます。これで正しいですか？', amb.cell, plain(amb.as)) }),
+          el('div', { class: 'stat-try-b' },
+            tapButton({ class: 'btn stat-ask-yes', text: tr('Yes, it is right', 'はい、正しい') }, () => { D.fmtAsk = false; save(); showAsk(); }),
+            ...opts.map(([f, v]) => tapButton({ class: 'btn stat-ask-no', text: f.dec === ',' ? trf('No: {0} (typed with a decimal comma)', 'いいえ：{0}（小数点がコンマの書き方で入力）', plain(v)) : trf('No: {0} (typed with a decimal point)', 'いいえ：{0}（小数点がピリオドの書き方で入力）', plain(v)) },
+              () => { statsTextsTo(D, f, NF); D.fmtAsk = false; pxIn.value = D.px; save(); showAsk(); setCols(D.cols); }))));
       };
       const tryExample = (i) => {
         const [label, cols, rows] = STAT_EX()[i];
@@ -28537,11 +28608,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (D.cols === 2 && (!a || !b)) return fail(inputAt(r, a ? 1 : 0), trf('Row {0}: enter both x and y (or clear the row)', '{0} 行目：x と y の両方を入れてください（使わない行は空にします）', r + 1));
           const va = statVal(a);
           if (!isFinite(va)) return fail(inputAt(r, 0), trf('Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
-          xs.push(va); dx = Math.max(dx, decimalsOf(a));
+          // ((B-10 R6-01) the decimals of a value as it is read (statPlain): 1.234 with a decimal comma is 1234, no decimals (it was 3: the
+          // sum of 1.234 and 2.345 shown 3.579,000)
+          xs.push(va); dx = Math.max(dx, decimalsOf(statPlain(a) || a));
           if (D.cols === 2) {
             const vb = statVal(b);
             if (!isFinite(vb)) return fail(inputAt(r, 1), trf('Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
-            ys.push(vb); dy = Math.max(dy, decimalsOf(b));
+            ys.push(vb); dy = Math.max(dy, decimalsOf(statPlain(b) || b));
           }
         }
         if (!xs.length) return fail(null, tr('Enter the values in the table, one in each row (or paste them)', '表に値を 1 行に 1 つずつ入れてください（貼り付けもできます）'));
@@ -28661,7 +28734,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }; };
         if (D.chart === 'hist') {
           const auto = binStep((hi - lo) / Math.max(1, Math.ceil(Math.log2(xs.length) + 1)), 0) || 1;
-          let w = statVal(D.bw);
+          let w = D.bw ? Number(D.bw) : NaN; // ((B-10 R6-01) kept in the engine's form (String(v)): not read in the number format (1.234 was 1234 with a decimal comma)
           if (!(w > 0) || (hi - lo) / w > 200) w = auto;
           binNow = w;
           bwIn.value = statNum(w, 6); bwIn.removeAttribute('aria-invalid');
@@ -28817,15 +28890,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         '入力欄でも使えます：normdist(x, μ, σ, 1) が P(X ≤ x)、normdistinv(P, μ, σ) がその分位点。binomdist(k, n, p, 1)・poisson(k, λ, 1)・tdist(x, ν, 1)・tdistinv(P, ν)・chisqdist(x, k, 1)・chisqdistinv(P, k)。最後の 1 を省くと密度（二項・ポアソンは P(X = k)）。結果をタップすると式を使えます。') });
       const distBox = el('div', { class: 'stat-dist' }, distSeg, distPars, rangeRow, qRow, distMsg, distChart, distOut, distShare, distHint);
       let distSeq = 0;
-      const dAt = () => { const k = D.dist.k; D.dist.at[k] = Object.assign({}, DIST_DEF[k], D.dist.at[k] || {}); return D.dist.at[k]; };
+      // ((B-10 R6-01) the values of before (−1.96, 0.975 …) in the number format: 0.975 kept as it was with a decimal comma was read 975; a
+      // value kept that is still that of before in the engine's form and read otherwise now is put right)
+      const dAt = () => {
+        const k = D.dist.k, def = DIST_DEF[k], at = Object.assign({}, D.dist.at[k] || {});
+        for (const f of Object.keys(def)) if (at[f] === undefined || (at[f] === def[f] && statVal(def[f]) !== Number(def[f]))) at[f] = decSign(def[f]);
+        D.dist.at[k] = at;
+        return at;
+      };
       for (const [inp, f] of [[aIn, 'a'], [bIn, 'b'], [qIn, 'q']]) inp.addEventListener('input', () => { dAt()[f] = inp.value; inp.removeAttribute('aria-invalid'); save(); runDist(); });
       const buildDist = () => {
         distSeg.textContent = ''; distPars.textContent = '';
         for (const [k, name] of DISTS()) distSeg.append(tapButton({ class: k === D.dist.k ? 'on' : '', 'aria-pressed': String(k === D.dist.k), text: name }, () => { D.dist.k = k; save(); buildDist(); runDist(); }));
         const def = DISTS().find((d) => d[0] === D.dist.k), P = D.dist.P[D.dist.k] = D.dist.P[D.dist.k] || {};
         for (const [pk, sym, d0, what] of def[2]) {
-          const inp = inBox(d0, sym + ' — ' + what);
-          inp.value = P[pk] !== undefined ? P[pk] : d0;
+          const inp = inBox(decSign(d0), sym + ' — ' + what);
+          inp.value = P[pk] !== undefined ? P[pk] : decSign(d0);
           inp.addEventListener('input', () => { P[pk] = inp.value; inp.removeAttribute('aria-invalid'); save(); runDist(); });
           distPars.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl' }, sym + ' ', el('small', { text: what })), inp));
         }
@@ -28836,7 +28916,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const seq = ++distSeq, k = D.dist.k, def = DISTS().find((d) => d[0] === k), disc = def[3];
         distMsg.textContent = ''; distOut.textContent = '';
         const P = {}, PIn = D.dist.P[k] || {};
-        for (const [pk, , d0] of def[2]) P[pk] = statVal(PIn[pk] !== undefined ? PIn[pk] : d0);
+        for (const [pk, , d0] of def[2]) P[pk] = statVal(PIn[pk] !== undefined ? PIn[pk] : decSign(d0));
         const bad = distCheck(k, P);
         if (bad) { distMsg.textContent = bad; distChart.textContent = ''; return; }
         const at = dAt(), num = (t, inp) => { const v = String(t || '').trim() ? statVal(t) : null; if (v !== null && !isFinite(v)) inp.setAttribute('aria-invalid', 'true'); return v !== null && isFinite(v) ? v : null; };
@@ -28925,11 +29005,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         dataBox.hidden = m !== 'data'; distBox.hidden = m !== 'dist';
         if (m === 'dist') { buildDist(); runDist(); } else run();
       };
-      dataBox.append(chips, tryBar, el('div', { class: 'geo-size tool-choice' }, el('span', { class: 'geo-lbl', text: tr('Columns', '列') }), seg), table, tools, csvRow, pxRow, msg, modelRow, outs, chartBox, more, graph, hint);
+      dataBox.append(chips, askBar, tryBar, el('div', { class: 'geo-size tool-choice' }, el('span', { class: 'geo-lbl', text: tr('Columns', '列') }), seg), table, tools, csvRow, pxRow, msg, modelRow, outs, chartBox, more, graph, hint);
       p.body.append(el('div', { class: 'seg stat-mode', role: 'group', 'aria-label': tr('Statistics', '統計') }, mData, mDist), dataBox, distBox);
       digitsButton(p, 'stats'); digitsRefresh.stats = () => { if (D.mode === 'dist') runDist(); else run(); };
+      // ((B-10 R6-01) another number format chosen while the statistics are open (or were): the texts written again, read the same
+      statsFmtTo = (was) => { statsTextsTo(D, was, NF); pxIn.value = D.px; save(); showAsk(); setCols(D.cols); if (D.mode === 'dist') { buildDist(); runDist(); } };
       setCols(D.cols);
       setMode(D.mode);
+      showAsk();
     });
     return p;
   }
@@ -31643,6 +31726,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     rpnPaint();
     if (NF !== wasNF) {
       numFmtTools(wasNF); // ((2.1.0, B-10 A03) the boxes of the tools too
+      if (statsFmtTo) statsFmtTo(wasNF); // ((2.1.0, B-10 R6-01) and the table of the statistics
       exprEl.value = toDisplay(field);
       buildKeypad();
       renderHistory(false);
