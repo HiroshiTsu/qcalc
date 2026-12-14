@@ -25784,6 +25784,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         for (const x of Object.values(inputs)) x.removeAttribute('aria-invalid'); // (the boxes marked before; the wrong one again below)
         if (!r || r.msg) {
           msg.textContent = (r && r.msg) || ''; outs.hidden = true;
+          // ((2.1.0, fix/time-ampm-twelve, B-10 C2) choices that put a box right (a time read two ways): [label, the box, its new text]
+          if (r && r.choices) msg.append(el('div', { class: 'geo-msg-acts' }, ...r.choices.filter((c) => inputs[c[1]]).map(([label, k, val]) => tapButton({ class: 'btn', text: label }, () => {
+            if (my !== seq) return;
+            inputs[k].value = val; inputs[k].dispatchEvent(new InputEvent('input', { bubbles: true }));
+          }))));
           if (r && r.bad && inputs[r.bad]) {
             inputs[r.bad].setAttribute('aria-invalid', 'true');
             // ((2.1.0, B-10 R5-04) a box in "More" that is wrong: "More" opened, so that the box marked is seen)
@@ -26746,6 +26751,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return NaN;
   }
   const hmText = (min) => { const neg = min < 0; min = Math.abs(Math.round(min)); return (neg ? '−' : '') + Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0'); };
+  // ((2.1.0, fix/time-ampm-twelve, B-10 C2: ChatGPT's sixth review of 12-14, the owner's choice) 午前12時 and 午後12時 (and 12時半,
+  // 12時30分) are read two ways, midnight or noon: the minutes after 12 when a time is written so, else null. Both were 12:00 (an end
+  // at 1:00 gave 13 hours). "12時間" is a length, not a time of the day: not this
+  function ampm12(t) {
+    const s = String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+    const m = /^午[前後]\s*12\s*時(?!間)\s*(?:(半)|(\d{1,2})\s*分?)?$/.exec(s);
+    return m && (!m[2] || +m[2] < 60) ? (m[1] ? 30 : m[2] ? +m[2] : 0) : null;
+  }
+  // the message and the two choices for a box with such a time (k): midnight 0:mm or noon 12:mm
+  function ampm12Ask(v, k) {
+    const mm = ampm12(v[k]);
+    if (mm === null) return null;
+    return { msg: trf('“{0}” is read two ways: midnight {1} or noon {2}. Which one?', '「{0}」は、深夜 {1} とも正午 {2} とも読めます。どちらですか？', String(v[k]).trim(), hmText(mm), hmText(720 + mm)), bad: k,
+      choices: [[trf('Midnight {0}', '深夜 {0}', hmText(mm)), k, hmText(mm)], [trf('Noon {0}', '正午 {0}', hmText(720 + mm)), k, hmText(720 + mm)]] };
+  }
   function openTimeTool() {
     return simpleTool('time', tr('Times', '時間'), {
       chips: [[tr('Worked 9:00–17:30, break 1:00', '9:00〜17:30・休憩 1:00'), { mode: 'work', t1: '9:00', t2: '17:30', brk: '1:00', wage: '' }], [tr('1:45 + 2:30', '1:45 ＋ 2:30'), { mode: 'add', t1: '1:45', t2: '2:30', op: 'plus' }]],
@@ -26761,6 +26781,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       run: async (v) => {
         const a = parseHM(v.t1), b = parseHM(v.t2);
         if (!v.t1 || !v.t2) return { msg: tr('Enter two times, such as 9:00 and 17:30', '9:00 と 17:30 のように、2 つの時刻を入れてください') };
+        const ask = ampm12Ask(v, 't1') || ampm12Ask(v, 't2');
+        if (ask) return ask;
         if (!isFinite(a)) return { msg: tr('Write the time as 9:00', '時刻は 9:00 のように書いてください'), bad: 't1' };
         if (!isFinite(b)) return { msg: tr('Write the time as 17:30', '時刻は 17:30 のように書いてください'), bad: 't2' };
         if (v.mode === 'add') {

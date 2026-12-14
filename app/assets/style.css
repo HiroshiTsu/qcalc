@@ -1285,6 +1285,9 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .geo-pic svg .liq, .geo-chip svg .liq { fill: #3b82f6; fill-opacity: .45; stroke: none; }
 .geo-rd[hidden], .geo-units[hidden], .geo-units select[hidden], .geo-weight[hidden], .geo-amt[hidden], .geo-weight input[hidden] { display: none; }
 .geo-msg:empty { display: none; }
+/* ((2.1.0, B-10 C2) the choices under a message (a time read two ways): buttons of the normal colour, side by side, 48 px high */
+.geo-msg-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.geo-msg-acts .btn { flex: 1 1 140px; min-height: 48px; color: var(--text); white-space: normal; }
 .geo-out { margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .geo-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; text-align: left; background: none; border: 0; color: var(--text); }
 .geo-row + .geo-row { border-top: 1px solid var(--line); }
