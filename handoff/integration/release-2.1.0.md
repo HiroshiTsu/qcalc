@@ -65,6 +65,13 @@
 
 - 2.0.1 の AAB（15.6 MB）より大きいのは、Giac（libgiacengine.so、約 12.9 MB）、Filament と gltfio、MathLive・MathJax 4 の分。
 
+### アップロード鍵（12-14 18:29 から）
+
+- 前のアップロード鍵（signing/qcalc-upload.jks、別名 upload、証明書の SHA-256 73:16:7B:03:1C:34:CC:0D:09:D2:A9:E1:D7:D1:E8:41:34:22:03:20:48:2A:B8:4B:80:0D:DB:0F:95:D2:E3:38）は、1.11.0 から 2.0.0 まで開発チャットの作業環境で署名に使っていた。12-12 に作業環境が作り直されたときに消えた（作業環境を全部探して、ない。Google ドライブにもない）。オーナーの手元にも見つからない（12-14 18:23）。
+- オーナーの承認（12-14 18:29）で、新しいアップロード鍵を作った：別名 upload、RSA 4,096 ビット、SHA256withRSA、PKCS12、有効期限 2056-12-06、所有者 CN=QCalc upload key, O=HiroshiTsu。証明書の SHA-256 は 70:CD:7D:F9:7E:F5:81:C0:8C:62:2F:8A:59:24:72:F0:67:BE:9A:6E:C8:7A:7A:20:12:F7:06:FE:88:AF:74:44。パスワードは 32 文字の乱数で、画面にも記録にも出していない。鍵、パスワード、証明書（upload_certificate.pem、SHA-256 55033b6b70dcec4b5b5abac862946c5e8a7a173652df9734aab09a29d8c98f80）はオーナーにファイルで送った。リポジトリには入れていない。
+- 新しい鍵で署名した AAB：QCalc-2.1.0-billing.aab、27,612,652 バイト、SHA-256 c8c9a5445913a36e6549d37e33dbeed1d3d052ae6245cd7431b9f32bafa8e176（上の未署名の AAB c786cbcc… に jarsigner -digestalg SHA-256 -sigalg SHA256withRSA で署名しただけ）。jarsigner -verify 合格、keytool -printcert の SHA-256 は新しい鍵と同じ、bundletool validate 合格、manifest は versionCode 54・versionName 2.1.0。
+- Play に上げる前に、オーナーが Play Console の「Play アプリ署名」で、アップロード鍵のリセットを upload_certificate.pem で申し込み、Google の承認を待つ（承認までは、新しい鍵の AAB は受け付けられない）。アプリの署名の鍵（Google が持つ）は変わらない。
+
 ## 6. リリースノート
 
 store/release-notes-2.1.0.txt。言語のタグは 2.0.0 と同じ 12（en-US、en-GB、ja-JP、de-DE、es-ES、fr-FR、fr-CA、ko-KR、zh-TW、it-IT、pt-BR、id）。各 500 文字以内（数えた：en-US 494、en-GB 495、ja-JP 251、de-DE 457、es-ES 470、fr-FR・fr-CA 488、ko-KR 289、zh-TW 214、it-IT 468、pt-BR 466、id 451）。内容は説明書の「New in 2.1」と新しい機能のカード（記号計算、教科書入力、統計）と、第 4〜6 回のレビューの直し（丸めて出した値、履歴の CSV、バックアップの表示桁数）。
@@ -72,7 +79,7 @@ store/release-notes-2.1.0.txt。言語のタグは 2.0.0 と同じ 12（en-US、
 ## 7. 未実施
 
 - 実機（SH-M26、Android 16、デバイス保護 ON）：D-040 で省略。
-- アップロード鍵での署名と Play へのアップロード：オーナーが行う。
+- アップロード鍵のリセットの申し込みと Play へのアップロード：オーナーが行う（署名は 12-14 に新しい鍵で済ませた。§5）。
 - 評価だけに使う 200 問：指示役が流す。
 - handoff/integration/audit.cjs（run_all.py の --audit：比べる 3 つの木を用意していない）。
 - build-apk.sh の試験用 APK（ARCore 入りの自前の署名）：Gradle のデバッグ APK を試験用とした（2.0.1 と同じ）。
