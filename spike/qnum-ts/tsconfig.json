@@ -1,0 +1,21 @@
+{
+ "compilerOptions": {
+  "strict": true,
+  "noEmit": true,
+  "target": "es2020",
+  "module": "nodenext",
+  "allowImportingTsExtensions": true,
+  "erasableSyntaxOnly": true,
+  "verbatimModuleSyntax": true,
+  "types": [
+   "node"
+  ],
+  "typeRoots": [
+   "/opt/npm-tools/node_modules/@types"
+  ]
+ },
+ "files": [
+  "qnum.ts",
+  "qnum.test.ts"
+ ]
+}
