@@ -28479,12 +28479,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // a result row: a tap offers the three actions with the engine's expression
       // ((2.1.0, feature/rounded-values, B-10 I-04) the numbers shown by the last run, with their values before rounding (shownBefore)
       let seen = null;
-      // ((2.1.0, fix/fit-formula, B-10 R6-05: ChatGPT's sixth review of 12-14) kind 'formula': the row of the line or curve of the regression
-      // ("y = 2x", its expression 2x): kept in the history, the line keeps its kind and its right side for #n ((2x) + 1); it kept the answer
-      // "y = 2x", and #n gave the engine y (another value once a variable y is made)
-      const row = (box, name, small, shown, expr, main, kind) => {
+      // ((2.1.0, fix/fit-formula, B-10 R6-05: ChatGPT's sixth review of 12-14) main 'formula': the main row of the line or curve of the
+      // regression ("y = 2x", its expression 2x): kept in the history, the line keeps its kind and its right side for #n ((2x) + 1); it kept
+      // the answer "y = 2x", and #n gave the engine y (another value once a variable y is made)
+      const row = (box, name, small, shown, expr, main) => {
         const val = el('span', { class: 'geo-val', text: shown }), full = shownBefore(shown, seen);
-        const exact = kind === 'formula' && expr ? { input: expr, formula: true } : undefined;
+        const exact = main === 'formula' && expr ? { input: expr, formula: true } : undefined;
         const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= '), undefined, undefined, undefined, undefined, undefined, exact, { full }); else if (shown) valueSheet(name, shown, undefined, { full }); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         box.append(node);
@@ -28583,7 +28583,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         modelRow.hidden = false;
         D.fit = { xs, ys, expr: sel[3], name: sel[1] };
         const L = lin[6], logFit = /^(exp|power|log)$/.test(sel[0]);
-        row(outs, sel === lin ? tr('Regression line', '回帰直線') : trf('Regression curve ({0})', '回帰曲線（{0}）', sel[1]), logFit ? tr('least squares on the logarithms', '対数をとって最小二乗法') : tr('least squares', '最小二乗法'), sel[2], sel[3], true, 'formula');
+        row(outs, sel === lin ? tr('Regression line', '回帰直線') : trf('Regression curve ({0})', '回帰曲線（{0}）', sel[1]), logFit ? tr('least squares on the logarithms', '対数をとって最小二乗法') : tr('least squares', '最小二乗法'), sel[2], sel[3], 'formula');
         // ((2.1.0, B-10 R4-05) every y the same: the horizontal line, r and R² undefined, said so (they were 0)
         const flat = L.flat ? tr('Undefined: every y is the same', '定義できません（y がすべて同じ）') : '';
         if (sel === lin) row(outs, tr('Correlation coefficient', '相関係数'), flat || 'r', isFinite(L.r) ? R4(L.r) : '—', isFinite(L.r) ? exprNum(L.r) : '');
