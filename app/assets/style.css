@@ -1308,6 +1308,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .stat-try-t { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .stat-try-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .stat-try-b .btn { flex: 1 1 140px; min-height: 48px; }
+.stat-ask .stat-try-b .btn { white-space: normal; overflow-wrap: anywhere; min-width: 0; } /* (R6-01: "Nein: 1,234 (mit Dezimalpunkt eingegeben)" at 320 px) */
 /* (2.1.0, B-10 R5-03) an example of a tool shown in place of the user's values: as that of the statistics */
 .tool-try { margin: 4px 0 10px; }
 /* (2.1.0, B-10 R5-11) the answer of before while the new one is worked out: dimmed, and it does nothing (inert) */
