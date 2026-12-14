@@ -9,8 +9,9 @@
 |---|---|
 | 54627ab | 開発用の WORK-IN-PROGRESS.md と ui-review/ を外す（公開しない、AGENTS.md） |
 | 6efb9ca | version.properties：2.1.0 / 54 |
-| 2bf7cb9 | store/release-notes-2.1.0.txt（10 言語） |
-| この記録 | handoff/integration/release-2.1.0.md |
+| 2bf7cb9 | store/release-notes-2.1.0.txt（10 言語）。**AAB と APK はこのコミットから作った** |
+| 76dc4e6 | この記録（途中） |
+| 8561f1b | fix/run-all-args（下の「全体試験で見つけて直したもの」）。試験の道具だけで、アプリのファイルは 2bf7cb9 と同じ |
 
 ## 2. 全体試験（PENDING）
 
@@ -32,7 +33,17 @@
 | tests/phase4/precision.sh（√2 を 200,000 桁、独立の整数平方根と全桁を比べる） | **合格**（14 秒） |
 | tests/phase2/precision.py（特殊関数、丸め、巨大整数、解析、ans・エンジンの再起動の 20 万桁、多言語の保存） | **6 合格、0 不合格**（10 秒） |
 
-## 5. AAB と試験用 APK（PENDING）
+## 5. AAB と試験用 APK
+
+作り方：2bf7cb9 の写し（git archive）で、Gradle 9.9.3（AGP、compileSdk 37、JDK 21、Android SDK）の `bundleRelease assembleDebug -Pqcalc.billing=true`（2.0.1 と同じ手順）。アップロード鍵は使っていない（署名はオーナー）。
+
+| ファイル | 大きさ | SHA-256 | 確かめたこと |
+|---|---|---|---|
+| QCalc-2.1.0-billing-unsigned.aab | 27,566,443 バイト | c786cbcccb29d5c793510929b0b74196d2e6960505ee27ccf86007826df73c46 | bundletool 1.17.2 validate 合格（終了 0）。manifest：io.github.hiroshitsu.qcalc、versionCode 54、versionName 2.1.0、minSdk 24、targetSdk 36、compileSdk 37、extractNativeLibs true。権限は INTERNET、ACCESS_NETWORK_STATE、VIBRATE、CAMERA、com.android.vending.BILLING（と AndroidX の DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。ネイティブは arm64-v8a だけ：libqalcengine.so、libgiacengine.so、libfilament-jni.so、libgltfio-jni.so、libarcore_sdk_c.so、libarcore_sdk_jni.so |
+| QCalc-2.1.0-play-debug.apk（試験用） | 32,827,080 バイト | 383a13e6d12c403c5ee2ae6439f59f2208bc676f0ad7fc8e625295e4e0c5d996 | Gradle のデバッグ鍵で署名（…qcalc.debug、2.1.0-debug）。tests/phase2/apk.py 合格（スクリプトの中身と読み込みの順） |
+| mapping.txt（R8） | 5,228,765 バイト | a4eacff59b1d22d7e268ec7e93f6879581858ce2934a38c54b69dec8e6af28ed | Play に上げる時の難読化の対応表 |
+
+- 2.0.1 の AAB（15.6 MB）より大きいのは、Giac（libgiacengine.so、約 12.9 MB）、Filament と gltfio、MathLive・MathJax 4 の分。
 
 ## 6. リリースノート
 
