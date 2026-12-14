@@ -2130,6 +2130,7 @@
     "This is not a history file of QCalc: it has no columns Expression and Result": "這不是 QCalc 的歷史紀錄檔案（沒有「運算式」與「結果」欄）",
     "{0} lines in the file": "檔案中的行：{0} 行",
     "({0} of them are in the history already)": "（其中 {0} 行已在歷史紀錄中）",
+    "This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use it so. A backup (JSON file) keeps such values.": "此檔案是 QCalc 2.1 之前的格式：從工具保留在歷史紀錄中的值會依顯示的樣子（已捨入）讀回，#n 與 ans 也會使用該值。備份（JSON 檔案）可保留原本的值。",
     "(1 line with a different answer will be added as a new line)": "（結果不同的 1 行會以新的一行加入）",
     "({0} lines with a different answer will be added as new lines)": "（結果不同的 {0} 行會以新的行加入）",
     "(1 line with a different answer was added with a new number)": "（已用新編號加入結果不同的 1 行）",

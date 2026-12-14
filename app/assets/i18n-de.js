@@ -2129,6 +2129,7 @@
     "This is not a history file of QCalc: it has no columns Expression and Result": "Das ist keine Verlaufsdatei von QCalc: Ihr fehlen die Spalten Ausdruck und Ergebnis",
     "{0} lines in the file": "{0} Zeilen in der Datei",
     "({0} of them are in the history already)": "({0} davon sind schon im Verlauf)",
+    "This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use it so. A backup (JSON file) keeps such values.": "Diese Datei wurde vor QCalc 2.1 geschrieben: Ein aus einem Werkzeug übernommener Wert kommt so zurück, wie er angezeigt wurde (gerundet), und #n und ans verwenden ihn so. Eine Sicherung (JSON-Datei) behält solche Werte.",
     "(1 line with a different answer will be added as a new line)": "(1 Zeile mit einem anderen Ergebnis wird als neue Zeile angefügt)",
     "({0} lines with a different answer will be added as new lines)": "({0} Zeilen mit einem anderen Ergebnis werden als neue Zeilen angefügt)",
     "(1 line with a different answer was added with a new number)": "(1 Zeile mit einem anderen Ergebnis wurde mit einer neuen Nummer angefügt)",

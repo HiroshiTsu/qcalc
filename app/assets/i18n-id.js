@@ -2122,6 +2122,7 @@
     "This is not a history file of QCalc: it has no columns Expression and Result": "Ini bukan file riwayat QCalc: tidak ada kolom Ekspresi dan Hasil",
     "{0} lines in the file": "{0} baris dalam file",
     "({0} of them are in the history already)": "({0} di antaranya sudah ada di riwayat)",
+    "This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use it so. A backup (JSON file) keeps such values.": "File ini ditulis sebelum QCalc 2.1: nilai yang disimpan dari alat kembali seperti yang ditampilkan (dibulatkan), dan #n serta ans memakainya begitu. Cadangan (file JSON) menyimpan nilai seperti itu.",
     "(1 line with a different answer will be added as a new line)": "(1 baris dengan hasil berbeda akan ditambahkan sebagai baris baru)",
     "({0} lines with a different answer will be added as new lines)": "({0} baris dengan hasil berbeda akan ditambahkan sebagai baris baru)",
     "(1 line with a different answer was added with a new number)": "(1 baris dengan hasil berbeda ditambahkan dengan nomor baru)",
