@@ -28433,7 +28433,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             tapButton({ class: 'btn stat-try-use', text: tr('Use this example', 'この例から始める') }, () => useExample())));
       };
       // ((B-10 R6-01) the old table asked about once: "“1,234” is read as 1234: is that right?", and the readings of the other formats
-      const askBar = el('div', { class: 'stat-try stat-ask', role: 'status', hidden: '' });
+      const askBar = el('div', { class: 'stat-ask', role: 'status', hidden: '' }); // (its own class: the example's bar is .stat-try)
       const showAsk = () => {
         askBar.textContent = '';
         const amb = D.fmtAsk && !D.trying ? statsAmbiguous(D) : null;
