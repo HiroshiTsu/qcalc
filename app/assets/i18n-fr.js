@@ -3920,6 +3920,7 @@
     "All {0} rows ▾": "Les {0} lignes ▾",
     "Copy the table": "Copier le tableau",
     "Save as CSV": "Enregistrer en CSV",
+    "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "Non enregistré : la valeur de la ligne {0}, colonne {1} ne serait pas relue telle quelle. Saisissez-la de nouveau et enregistrez à nouveau",
     "Down": "Inférieur",
     "Nearest": "Arrondi",
     "Up": "Supérieur",

@@ -3920,6 +3920,7 @@
     "All {0} rows ▾": "Alle {0} Zeilen ▾",
     "Copy the table": "Tabelle kopieren",
     "Save as CSV": "Als CSV speichern",
+    "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "Nicht gespeichert: Der Wert in Zeile {0}, Spalte {1} würde nicht so zurückgelesen. Gib ihn neu ein und speichere noch einmal",
     "Down": "Abrunden",
     "Nearest": "Runden",
     "Up": "Aufrunden",

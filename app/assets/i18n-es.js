@@ -3932,6 +3932,7 @@
     "All {0} rows ▾": "Las {0} filas ▾",
     "Copy the table": "Copiar la tabla",
     "Save as CSV": "Guardar como CSV",
+    "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "No se guardó: el valor de la fila {0}, columna {1} no se volvería a leer igual. Escríbelo de nuevo y guarda otra vez",
     "Down": "Hacia abajo",
     "Nearest": "Redondear",
     "Up": "Hacia arriba",

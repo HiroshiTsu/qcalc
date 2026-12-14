@@ -25841,7 +25841,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const plain = (c) => String(c).replace(new RegExp('\\' + NF.group.replace(/[ ]/, ' '), 'g'), '').replace(/−/g, '-');
     // (1.12.0, D7: the tables of the tools with all the digits of their numbers, unless "as shown" is chosen)
     const full = t.raw && digits().csv === 'full';
-    const csv = '﻿' + [t.head.map(cell).join(sep)].concat(t.rows.map((r, j) => r.map((c, i) => (full ? cell(csvNum(t.raw[j][i])) : i === 0 ? cell(c) : cell(plain(c)))).join(sep))).join('\r\n') + '\r\n';
+    // ((2.1.0, B-10 R6-02) t.asIs: the cells are written as they are (the statistics: each from its value, statCsvRows)
+    const csv = '﻿' + [t.head.map(cell).join(sep)].concat(t.rows.map((r, j) => r.map((c, i) => (t.asIs ? cell(c) : full ? cell(csvNum(t.raw[j][i])) : i === 0 ? cell(c) : cell(plain(c)))).join(sep))).join('\r\n') + '\r\n';
     const d = new Date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-' + t.name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     savingWhat = 'table';
@@ -26840,6 +26841,41 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (isFinite(v) && !/[%割]$/.test(s)) return v;
     const e = s.replace(/[−–]/g, '-').replace(commaMode ? ',' : /^$/, '.');
     return /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(e) ? Number(e) : NaN;
+  }
+  // ((2.1.0, fix/stats-csv-points, B-10 R6-02: ChatGPT's sixth review of 12-14) a value of the table as the decimal it was typed as, in
+  // the engine's form ("-1234.5", "1.5e3", every digit typed: no Number between), as statVal reads it: '' for an empty cell, null for one
+  // that is not a number. The reading of boxNum (the groups of the number format taken out, its decimal sign a point) or statVal's other
+  // one (a point with a decimal comma, an exponent), the one that gives statVal's value; 3万 and the like as their value
+  function statPlain(t) {
+    const s = String(t || '').trim();
+    if (!s) return '';
+    const v = statVal(s);
+    if (!Number.isFinite(v)) return null;
+    const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
+    const dec = NF.dec === ',' ? ',' : '.', grp = dec === ',' ? '.' : ',', at = x.indexOf(dec);
+    const ip = at < 0 ? x : x.slice(0, at), fp = at < 0 ? '' : x.slice(at + 1);
+    for (const c of [ip.split(grp).join('') + (at < 0 ? '' : '.' + fp), x.replace(commaMode ? ',' : /^$/, '.')]) {
+      if (/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(c) && Number(c) === v) return c;
+    }
+    return String(v);
+  }
+  // the CSV of the table: each cell written from its value as above, the decimal sign of the number format, no groups (both columns
+  // alike: until then the first was written as typed and the others with the separator of the groups taken out, "1.5" with a decimal
+  // comma written 15); a cell that is not a number as it is. (J6-03) each cell written is read back as the file would be: the rows, or
+  // { bad: [row, column] } (the first that is not read back as its value: nothing is saved then)
+  function statCsvRows(rows) {
+    const out = [];
+    for (let j = 0; j < rows.length; j++) {
+      const r = [];
+      for (let i = 0; i < rows[j].length; i++) {
+        const c = rows[j][i], p = statPlain(c);
+        const w = p === null ? c : p.replace('.', NF.dec);
+        if (p !== null && p !== '' && statVal(w) !== statVal(c)) return { bad: [j + 1, i + 1] };
+        r.push(w);
+      }
+      out.push(r);
+    }
+    return out;
   }
   const statMedian = (a) => { const k = a.length; return k ? (k % 2 ? a[(k - 1) / 2] : (a[k / 2 - 1] + a[k / 2]) / 2) : NaN; };
   // ((2.1.0, fix/stats-numbers, B-10 R4-08) a sum with Neumaier's compensation: what a large term leaves out of a small one is kept also
@@ -28383,7 +28419,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const csvRead = tapButton({ class: 'btn', text: tr('Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => { leaveExample(); return takeCsv(text, name); }; clearHistImport(); openImportFile(); });
       const csvSave = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => {
         const rows = D.rows.filter((r) => String(r[0] || '').trim() || String(r[1] || '').trim()).map((r) => r.slice(0, D.cols).map((c) => String(c || '').trim()));
-        saveTableCsv({ title: tr('Statistics', '統計'), name: 'statistics', head: D.cols === 2 ? ['x', 'y'] : [tr('Values', '値')], rows });
+        // ((2.1.0, B-10 R6-02, J6-03) the cells from their values, read back before saving
+        const got = statCsvRows(rows);
+        if (got.bad) { messageSheet(trf('Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again', '保存しませんでした：{0} 行目・{1} 列目の値が、そのまま読み戻せません。入力し直してから保存してください', got.bad[0], got.bad[1])); return; }
+        saveTableCsv({ title: tr('Statistics', '統計'), name: 'statistics', head: D.cols === 2 ? ['x', 'y'] : [tr('Values', '値')], rows: got, asIs: true });
       });
       const csvRow = el('div', { class: 'tool-tbl-btns stat-csv' }, csvRead, csvSave);
       // two columns: the curve (the line is free; the others are QCalc Pro: PRO_GATES.stats_fit)

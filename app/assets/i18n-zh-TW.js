@@ -3924,6 +3924,7 @@
     "All {0} rows ▾": "全部 {0} 列 ▾",
     "Copy the table": "複製表格",
     "Save as CSV": "存成 CSV",
+    "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "未儲存：第 {0} 列第 {1} 欄的值無法原樣讀回。請重新輸入後再儲存",
     "Down": "無條件捨去",
     "Nearest": "四捨五入",
     "Up": "無條件進位",

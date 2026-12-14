@@ -3923,6 +3923,7 @@
     "All {0} rows ▾": "전체 {0}행 ▾",
     "Copy the table": "표 복사",
     "Save as CSV": "CSV로 저장",
+    "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "저장하지 않았습니다: {0}행 {1}열의 값이 그대로 다시 읽히지 않습니다. 다시 입력한 뒤 저장하세요",
     "Down": "버림",
     "Nearest": "반올림",
     "Up": "올림",
