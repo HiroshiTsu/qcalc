@@ -1304,10 +1304,11 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .stat-v2:active { background: var(--surface-2); }
 /* ((2.1.0, feature/stats-input-guard, B-10 I-01) an example tried in place of your table: what it is, "Back to your table" and "Use this
    example" (48 px each); (I-02, R4-09) the sheet before a file or a paste goes in: the columns, the first row, the rows read and left out */
-.stat-try { margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.stat-try, .stat-ask { margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .stat-try-t { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .stat-try-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .stat-try-b .btn { flex: 1 1 140px; min-height: 48px; }
+.stat-ask .stat-try-b .btn { white-space: normal; overflow-wrap: anywhere; min-width: 0; } /* (R6-01: "Nein: 1,234 (mit Dezimalpunkt eingegeben)" at 320 px) */
 /* (2.1.0, B-10 R5-03) an example of a tool shown in place of the user's values: as that of the statistics */
 .tool-try { margin: 4px 0 10px; }
 /* (2.1.0, B-10 R5-11) the answer of before while the new one is worked out: dimmed, and it does nothing (inert) */
