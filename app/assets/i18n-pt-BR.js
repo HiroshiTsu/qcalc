@@ -2092,6 +2092,9 @@
     "\"{0}\" is not a function: check the spelling": "“{0}” não é uma função: confira a grafia",
     "Could not calculate: !! is for integers from −1 only": "Não foi possível calcular: !! é só para inteiros a partir de −1",
     "Could not calculate: check the expression": "Não foi possível calcular: confira a expressão",
+    // (2.1.0, fix/interval-answer) an answer the engine lost its digits in
+    "Could not calculate exactly: the answer lost its digits, also with {0} digits": "Não foi possível calcular com exatidão: a resposta perdeu seus dígitos, também com {0} dígitos",
+    "Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit": "Não foi possível calcular com exatidão: a resposta perdeu seus dígitos, e o cálculo com mais dígitos passou do limite de tempo",
     "Could not calculate: no answer was found": "Não foi possível calcular: nenhuma resposta foi encontrada",
     "Could not calculate: the integral could not be found": "Não foi possível calcular: a integral não pôde ser encontrada",
     "Could not calculate: the sum could not be worked out": "Não foi possível calcular: a soma não pôde ser calculada",

@@ -2100,6 +2100,9 @@
     "\"{0}\" is not a function: check the spelling": "沒有「{0}」這個函數，請確認拼字",
     "Could not calculate: !! is for integers from −1 only": "無法計算（!! 只能用於 −1 以上的整數）",
     "Could not calculate: check the expression": "無法計算（請確認算式）",
+    // (2.1.0, fix/interval-answer) an answer the engine lost its digits in
+    "Could not calculate exactly: the answer lost its digits, also with {0} digits": "無法精確計算（提高到 {0} 位數仍沒有留下確定的位數）",
+    "Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit": "無法精確計算（提高位數的計算未在時間限制內完成）",
     "Could not calculate: no answer was found": "無法計算（求不出結果）",
     "Could not calculate: the integral could not be found": "無法計算（無法積分）",
     "Could not calculate: the sum could not be worked out": "無法計算（無法計算總和）",

@@ -2099,6 +2099,9 @@
     "\"{0}\" is not a function: check the spelling": "‘{0}’(이)라는 함수는 없습니다. 철자를 확인하세요",
     "Could not calculate: !! is for integers from −1 only": "계산할 수 없습니다(!!는 −1 이상의 정수에만 씁니다)",
     "Could not calculate: check the expression": "계산할 수 없습니다(식을 확인하세요)",
+    // (2.1.0, fix/interval-answer) an answer the engine lost its digits in
+    "Could not calculate exactly: the answer lost its digits, also with {0} digits": "정확히 계산할 수 없습니다({0}자리까지 올려도 확실한 자릿수가 남지 않았습니다)",
+    "Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit": "정확히 계산할 수 없습니다(자릿수를 올린 계산이 제한 시간 안에 끝나지 않았습니다)",
     "Could not calculate: no answer was found": "계산할 수 없습니다(결과를 구하지 못했습니다)",
     "Could not calculate: the integral could not be found": "계산할 수 없습니다(적분하지 못했습니다)",
     "Could not calculate: the sum could not be worked out": "계산할 수 없습니다(합을 계산하지 못했습니다)",
