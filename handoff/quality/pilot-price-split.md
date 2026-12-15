@@ -23,6 +23,10 @@
 
 | 日時 | コミット | 内容 | 試験 |
 |---|---|---|---|
+| 12-15 | 4771063 | 【2】QRF-06：金額・人数・率・通貨の単位・割り勘の刻みの決まりを core が守る（確かめた型 Money・People・Rate・AmountDec・Step と、それを作る関数）。price と split は読んだ欄を受け、決まりを破った最初の欄を返す。app.js は言葉を出すだけ（順番は前と同じ） | 網 1,337 件 全部同じ（答えは変わらない）、単体 28/28（決まりごとの試験）、check6-strict 17/17 |
+| 12-15 | 142965a | 【2】QRF-05：10 進の数の上限 LIMITS（有効 200,000 桁、全部で 400,000 桁、指数 ±400,000）。exactDec・decOf・parseDec は超えると null（1e999999999 もすぐ）、readAmount は bad（why: size）。200,000 桁は読む | 単体（上限の 3 本）、網 1,337 件 同じ |
+| 12-15 | eb9056c | 【1】QRF-04：正確な API から Number の戻り値をなくした（roundExact は単位数だけ、unitsValue と moneyStep をなくし、decCmp は Sign）。core/test/api.test.ts が TypeScript の型検査で「numbers.ts・shop.ts の公開した関数は number を返さない」を確かめる（足したときに exactDec と decCmp を見つけた） | 単体 22/22、網 同じ |
+| 12-15 | 53e0406 | 【1】QRF-04 の前の**移すだけ**：Number を使う boxNum・exprNum・exprIn を core/src/legacy.ts（window.QalcCore.legacy）へ。まだ移していない道具のため | 網・単体・check6-strict 同じ |
 | 12-15 | 29be52a | 【1】QRF-01・02・03：keepResult は core の 10 進の値と表示の数を 10 進で比べる、fmtDigitsDec と digitsSeen と shownBefore は 10 進の文字、割り勘の行にも exact。groupedNum の区切りを線形に（20 万桁で画面が止まるのを見つけた）。網：元の基準（2b7fb4f）は書き換えず、認めた差分を price-split.approved.json に理由つきで持つ（I1 40、I2 30、I4 7、I5 197、追加 A1 8） | 網 1,337 件（元 1,329、変えた 247、足した 8）全部同じ、例外 0、古い承認 0、理由のない承認 0、終了コード 0。単体 21/21、型チェック 0、check:core 同じ、check6-strict 17/17。A1 の 8 件を前のコミット 53fc73d のコードで流すと、17 桁の値段は「=」で残り、丸める前の値は …358,000、割り勘は #n に表示の値を使う（直す前に落ちることを確かめた） |
 
 ## 網（tests/refactor/price-split.cjs）
