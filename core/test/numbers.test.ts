@@ -144,34 +144,80 @@ test('groupThree: the same groups as the regular expression, in linear time', ()
 // ---- (QRF-05) the limits: 200,000 significant digits are read, more are not, and a huge exponent is refused at once
 import { LIMITS, parseDec as parseDec5, readAmount as readAmount5, exactDec as exactDec5, decOf as decOf5 } from '../src/numbers.ts';
 
-test('limits: a huge exponent is refused at once (it would take minutes and the memory)', () => {
+// ((ChatGPT's final review of 12-15, QRF-21, QRF-23) the limits were written again: a box takes at most LIMITS.input (200,000)
+// significant digits; what the core reads, makes and compares (dec, exactDec, decOf, parseDec, decEq) is one rule for all four, with room
+// for the answers of such inputs (LIMITS.digits significant digits, the exponent of the last digit within ±LIMITS.exponent). Until then
+// the readers refused more than 200,000 digits, so 9 × 200,000 with 10 % of tax (200,001 digits) was not read back: the tests that said
+// "parseDec of 200,001 digits is null" said the defect, and were changed to this rule.
+import { decEq as decEq5 } from '../src/numbers.ts';
+const B = (t: string): bigint => BigInt(t);
+
+test('limits: a huge exponent is refused at once by every reader (it would take minutes and the memory)', () => {
   const t0 = Date.now();
-  for (const t of ['1e999999999', '1e-999999999', '1e400001', '9e99999999999999999999']) {
+  for (const t of ['1e999999999', '1e-999999999', '1e' + (LIMITS.exponent + 1), '1e-' + (LIMITS.exponent + 1), '9e99999999999999999999', '0e999999999']) {
     assert.equal(exactDec5(t), null, t);
     assert.equal(decOf5(t), null, t);
     assert.equal(parseDec5(t), null, t);
   }
-  assert.ok(Date.now() - t0 < 100, 'at once');
-  assert.deepEqual(decOf5('1e400000'), { m: 1n, e: 400000 });
+  assert.throws(() => dec(1n, LIMITS.exponent + 1), RangeError);
+  assert.throws(() => dec(0n, -(LIMITS.exponent + 1)), RangeError);
+  assert.ok(Date.now() - t0 < 200, 'at once');
+  assert.deepEqual(decOf5('1e' + LIMITS.exponent), { m: 1n, e: LIMITS.exponent });
+  assert.deepEqual(dec(1n, LIMITS.exponent), { m: 1n, e: LIMITS.exponent });
 });
 
-test('limits: 200,000 significant digits are read, 200,001 are not', () => {
-  const ok = '7'.repeat(LIMITS.digits), over = '7'.repeat(LIMITS.digits + 1), DOT = { dec: '.', group: ',' };
+test('limits: a box takes 200,000 significant digits, not 200,001 (LIMITS.input)', () => {
+  const ok = '7'.repeat(LIMITS.input), over = '7'.repeat(LIMITS.input + 1), DOT = { dec: '.', group: ',' };
   const t0 = Date.now();
   assert.deepEqual(readAmount5(ok, DOT), { kind: 'num', dec: ok });
   assert.deepEqual(readAmount5(over, DOT), { kind: 'bad', why: 'size' });
   const small = '0.' + '0'.repeat(199998) + '1'; // (200,000 digits after the point: one significant)
   assert.equal((readAmount5(small, DOT) as { dec: string }).dec, small);
-  assert.ok(parseDec5(ok + '.' + '0'.repeat(10)));
-  assert.equal(parseDec5(over), null);
+  assert.equal((readAmount5('1' + '0'.repeat(LIMITS.input + 5), DOT) as { kind: string }).kind, 'num'); // (one significant digit)
   assert.ok(Date.now() - t0 < 2000, 'quick: ' + (Date.now() - t0) + ' ms');
 });
 
-test('limits: the zeros in front and at the end are not significant digits, but count towards the size', () => {
-  const DOT = { dec: '.', group: ',' }, ok = '7'.repeat(LIMITS.digits);
-  assert.ok(parseDec5(ok + '.' + '0'.repeat(100)));
-  assert.equal(parseDec5('1' + '0'.repeat(LIMITS.exponent)), null); // (400,001 digits in all)
-  assert.equal((readAmount5('1' + '0'.repeat(LIMITS.digits + 5), DOT) as { kind: string }).kind, 'num'); // (one significant digit)
+test('QRF-21: an answer of more than 200,000 digits made from 200,000-digit inputs is read back and compared', () => {
+  // 9 × 200,000 with 10 % of tax, floored: 200,001 digits (worked out here: (10^200000 − 1) × 11 / 10)
+  const N9 = '9'.repeat(200000), want = ((10n ** 200000n - 1n) * 11n / 10n).toString();
+  assert.equal(want.length, 200001);
+  const d = parseDec5(want);
+  assert.ok(d, 'parseDec of 200,001 digits');
+  assert.equal(d.m, B(want));
+  assert.ok(decEq5(want, want), 'decEq(x, x)');
+  assert.ok(decEq5(want, want + '.000'), 'decEq with zeros');
+  assert.ok(!decEq5(want, want.slice(0, -1) + (want.endsWith('8') ? '7' : '8')), 'decEq of another number (the last digit changed)');
+  assert.ok(decOf5(want) && exactDec5(want), 'decOf and exactDec');
+  assert.ok(N9.length === LIMITS.input);
+  // a product of two inputs of 200,000 digits (400,000 digits) is read back too
+  const sq = (B(N9) * B(N9)).toString();
+  assert.ok(decEq5(sq, sq), 'decEq of 400,000 digits');
+});
+
+test('QRF-23: one rule of size for dec, exactDec, decOf and parseDec (the same answer for the same number)', () => {
+  const E = LIMITS.exponent;
+  // [text, m, e of the text as written (the exponent of its last digit), within the limits]
+  const cases: [string, bigint, number, boolean][] = [
+    ['1e400001', 1n, 400001, true], ['0.1e-400000', 1n, -400001, true], ['1e' + E, 1n, E, true], ['1e' + (E + 1), 1n, E + 1, false],
+    ['1e-' + E, 1n, -E, true], ['1e-' + (E + 1), 1n, -(E + 1), false], ['15e' + (E - 1), 15n, E - 1, true], ['10e' + E, 10n, E, false],
+    ['0.' + '0'.repeat(E - 1) + '1', 1n, -E, true], ['0.' + '0'.repeat(E) + '1', 1n, -(E + 1), false],
+    ['1' + '0'.repeat(E), B('1' + '0'.repeat(E)), 0, true], ['1' + '0'.repeat(E + 1), B('1' + '0'.repeat(E + 1)), 0, false],
+  ];
+  for (const [t, m, e, ok] of cases) {
+    const name = t.length > 30 ? t.slice(0, 12) + '…(' + t.length + ')' : t;
+    assert.equal(!!parseDec5(t), ok, 'parseDec ' + name);
+    assert.equal(!!decOf5(t), ok, 'decOf ' + name);
+    assert.equal(!!exactDec5(t), ok, 'exactDec ' + name);
+    let made = true;
+    try { dec(m, e); } catch (x) { made = false; }
+    assert.equal(made, ok, 'dec ' + name);
+  }
+  // significant digits: the zeros at the end of m are not counted (they are the exponent), the zeros in front are not either
+  const many = '7'.repeat(LIMITS.digits);
+  assert.ok(parseDec5(many) && parseDec5('000' + many + '000'), 'LIMITS.digits significant digits');
+  assert.equal(parseDec5(many + '7'), null);
+  assert.throws(() => dec(B(many + '7'), 0), RangeError);
+  assert.equal(parseDec5('0'.repeat(LIMITS.digits + E + 1) + '1'), null, 'the text itself too long');
 });
 
 // ---- (FieldPolicy) a box reads only what its policy allows
@@ -203,8 +249,8 @@ test('mutants: exponents, signs, steps that are not a unit, the limits at their 
   assert.deepEqual(roundExact(frac(5n, -2n), 'near', '1'), { r: -3n }); // (a denominator below 0 turned by frac)
   assert.deepEqual(roundExact(frac(-5n, -2n), 'down', '1'), { r: 2n });
   assert.equal(decText(dec(-1460n, -2)), '-14.6');
-  assert.ok(parseDec5('1' + '0'.repeat(LIMITS.exponent - 1))); // (400,000 digits in all: at the limit)
-  assert.equal(parseDec5('1' + '0'.repeat(LIMITS.exponent)), null);
+  assert.ok(parseDec5('1' + '0'.repeat(LIMITS.exponent))); // (the last digit's exponent at the limit)
+  assert.equal(parseDec5('1' + '0'.repeat(LIMITS.exponent + 1)), null);
   const D = { dec: '.', group: ',' };
   for (const t of ['10%', '1500円', '100株']) assert.equal(readAmount5(t, D, POLICY.count).kind, 'bad', 'count ' + t);
   for (const t of ['100株', '1万', '1500円']) assert.equal(readAmount5(t, D, POLICY.rate).kind, 'bad', 'rate ' + t);
@@ -216,13 +262,13 @@ test('mutants (2): too many digits and the exponent at its edge, in each reader'
   assert.equal(exactDec5(many), null);
   assert.equal(decOf5(many), null);
   assert.equal(parseDec5(many), null);
-  assert.deepEqual(parseDec5('1e400000'), { m: 1n, e: 400000 });
-  assert.equal(parseDec5('1e400001'), null);
-  assert.equal(decOf5('1e400001'), null);
+  assert.deepEqual(parseDec5('1e' + LIMITS.exponent), { m: 1n, e: LIMITS.exponent });
+  assert.equal(parseDec5('1e' + (LIMITS.exponent + 1)), null);
+  assert.equal(decOf5('1e' + (LIMITS.exponent + 1)), null);
 });
 
 test('mutants (3): the decimals count towards the limits in exactDec', () => {
-  assert.equal(exactDec5('1.' + '7'.repeat(LIMITS.digits + 1)), null);
+  assert.equal(exactDec5('1.' + '7'.repeat(LIMITS.digits)), null);
   assert.ok(exactDec5('1.' + '7'.repeat(LIMITS.digits - 1)));
 });
 

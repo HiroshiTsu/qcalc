@@ -138,3 +138,21 @@ test('mutants (2): the price with tax and a tax with decimals, the exact shares 
   assert.equal(unitsText(0n, USD), '0.00');
   assert.equal(unitsText(0n, JPY), '0');
 });
+
+// ---- (ChatGPT's final review of 12-15, QRF-21) the answers of 200,000-digit inputs, worked out here with BigInt
+import { parseDec, decEq } from '../src/numbers.ts';
+test('QRF-21: 9 × 200,000 with 10 % of tax (200,001 digits) and the split of it, read back exactly', () => {
+  const N9 = '9'.repeat(200000), num = (dec: string): Amount => ({ kind: 'num', dec }), none: Amount = { kind: 'empty' };
+  const r = price({ add: true, price: num(N9), tax: num('10'), off: none, off2: none, mode: 'down' }, { dec: 0 }) as PriceAdded;
+  const total = ((10n ** 200000n - 1n) * 110n / 100n).toString();
+  assert.equal(r.total, total);
+  assert.equal(r.total.length, 200001);
+  assert.ok(parseDec(r.total) && decEq(r.total, total), 'read back');
+  assert.equal(r.tax, (BigInt(total) - BigInt(N9)).toString());
+  const s = split(num(total), num('7'), '1') as { up: string; down: string; over: string };
+  const T = BigInt(total);
+  assert.equal(s.up, ((T + 6n) / 7n).toString());
+  assert.equal(s.down, (T / 7n).toString());
+  assert.equal(s.over, ((T + 6n) / 7n * 7n - T).toString());
+  assert.ok(decEq(s.up, s.up) && decEq(s.down, s.down));
+});

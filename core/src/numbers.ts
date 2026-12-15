@@ -19,10 +19,11 @@ export function frac(n: bigint, d: bigint): Fraction {
   if (d === 0n) throw new RangeError('frac: a denominator of 0');
   return (d < 0n ? [-n, -d] : [n, d]) as unknown as Fraction;
 }
-/** m × 10^e as a Dec; a TypeError when m is not a BigInt, a RangeError when e is not a whole number. */
+/** m × 10^e as a Dec; a TypeError when m is not a BigInt, a RangeError when e is not a whole number or the value is beyond LIMITS. */
 export function dec(m: bigint, e: number): Dec {
   if (typeof m !== 'bigint') throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
   if (!Number.isSafeInteger(e)) throw new RangeError('dec: e must be a whole number, not ' + String(e));
+  if (!valueWithin((m < 0n ? -m : m).toString(), e)) throw new RangeError('dec: beyond the limits of a decimal (LIMITS)');
   return { m, e } as Dec;
 }
 // (the functions of this file make their results with mk: m is a BigInt and e a whole number by how they are worked out)
@@ -33,22 +34,33 @@ export type Rounded = { r: bigint };
 
 export type RoundMode = 'down' | 'near' | 'up';
 
-// ((fix/pilot-price-split-reading, ChatGPT's review of 12-15, QRF-05) the limits of a number read or written as a decimal: at most
-// 200,000 significant digits (the most QCalc works with: a number of 200,000 digits is never refused) and an exponent of ±400,000 (so
-// that 0.000…1 with 200,000 digits written out is read). Beyond them a text is not a number (null, or "bad" with why "size"): a power of
-// ten made from "1e999999999" would take minutes and the memory of the phone.
-export const LIMITS = Object.freeze({ digits: 200000, exponent: 400000 });
-// whether digits (all the digits of a number as written) and an exponent (its text, or a number) are within the limits: at most
-// LIMITS.digits significant digits (without the zeros in front and at the end), at most LIMITS.exponent digits in all (the zeros of
-// 0.000…1, or "7.00" kept for the screen), and the exponent
-function withinLimits(digits: string, exp: string | number): boolean {
-  if (digits.length > LIMITS.exponent) return false;
+// ((ChatGPT's reviews of 12-15: QRF-05, and QRF-21, QRF-23 of the final review) the limits, apart for what is typed and what is worked
+// out. A box takes a number of at most LIMITS.input (200,000) significant digits, the most QCalc works with (readAmount: "bad", why
+// "size"). The decimals the core reads, makes and compares (dec, exactDec, decOf, parseDec, so decEq) keep one rule, with room for the
+// answers of such inputs (a price of 200,000 nines with 10 % of tax has 200,001 digits; a product of two inputs 400,000): at most
+// LIMITS.digits significant digits, and the exponent of the last digit (and of the last significant one) within ±LIMITS.exponent. Beyond
+// it a text is not a number (null) and dec throws: a power of ten made from "1e999999999" would take minutes and the memory of the phone.
+// (The arithmetic itself, decAdd, decMul and the fractions of shop.ts, has no limit of its own: its size comes from its inputs.)
+export const LIMITS = Object.freeze({ input: 200000, digits: 1000000, exponent: 1000000 });
+// the span of the significant digits of digits (a text of digits): [a, b), without the zeros in front and at the end
+function sigSpan(digits: string): [number, number] {
   let a = 0, b = digits.length;
   while (a < b && digits.charCodeAt(a) === 48) a++;
   while (b > a && digits.charCodeAt(b - 1) === 48) b--;
-  if (b - a > LIMITS.digits) return false;
-  if (typeof exp === 'string') { const t = exp.replace(/^[+-]/, ''); if (t.replace(/^0+/, '').length > 7) return false; exp = parseInt(exp, 10); }
-  return Math.abs(exp) <= LIMITS.exponent;
+  return [a, b];
+}
+// whether the decimal of digits (|m| as written, zeros included) × 10^e is within the limits of a value (above): the text itself at most
+// LIMITS.digits + LIMITS.exponent long, its significant digits at most LIMITS.digits, the exponent of its last digit and of its last
+// significant digit within ±LIMITS.exponent
+function valueWithin(digits: string, e: number): boolean {
+  if (!Number.isSafeInteger(e) || digits.length > LIMITS.digits + LIMITS.exponent) return false;
+  const [a, b] = sigSpan(digits);
+  return b - a <= LIMITS.digits && Math.abs(e) <= LIMITS.exponent && Math.abs(e + (digits.length - b)) <= LIMITS.exponent;
+}
+// an exponent written in a text ("+12", "-007") as a number, or NaN when it has more than 7 digits (it is then beyond LIMITS.exponent)
+function expOf(t: string | undefined): number {
+  if (!t) return 0;
+  return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10);
 }
 
 const FULL_DIGITS = /[０-９]/g;
@@ -57,10 +69,11 @@ const halfWidth = (c: string): string => String.fromCharCode(c.charCodeAt(0) - 0
 /** A number (or its text) as the exact fraction of its shortest decimal: 19.99 is 1999/100; null when it is not such a decimal. */
 export function exactDec(v: unknown): Fraction | null {
   const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
-  if (!m || !withinLimits(m[2] + (m[3] || ''), m[4] || '0')) return null; // (the decimals are counted among the digits: at most LIMITS.exponent)
-  let n = BigInt(m[2] + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
-  const e = parseInt(m[4] || '0', 10);
-  if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);
+  if (!m) return null;
+  const f = m[3] || '', x = expOf(m[4]);
+  if (!valueWithin(m[2] + f, x - f.length)) return null;
+  let n = BigInt(m[2] + f), d = 10n ** BigInt(f.length);
+  if (x > 0) n *= 10n ** BigInt(x); else if (x < 0) d *= 10n ** BigInt(-x);
   return frac(m[1] ? -n : n, d);
 }
 
@@ -83,9 +96,9 @@ export function roundExact(f: Fraction, mode: RoundMode, u: string): Rounded {
 /** A number of a box as the decimal it was typed as ({ m, e }: m × 10^e), or null. */
 export function decOf(x: unknown): Dec | null {
   const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
-  if (!m || !withinLimits(m[2] + (m[3] || ''), m[4] || '0')) return null;
-  const f = m[3] || '', e = (m[4] ? parseInt(m[4], 10) : 0) - f.length;
-  if (Math.abs(e) > LIMITS.exponent) return null;
+  if (!m) return null;
+  const f = m[3] || '', e = expOf(m[4]) - f.length;
+  if (!valueWithin(m[2] + f, e)) return null;
   return mk(BigInt(m[1] + m[2] + f), e);
 }
 
@@ -164,8 +177,10 @@ export const POLICY = Object.freeze({
 export function readAmount(text: unknown, nf: NumberFormat, policy: FieldPolicy = POLICY.any): Amount {
   let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
   if (!s) return { kind: 'empty' };
-  // ((QRF-05) more than 200,000 significant digits: not read (one of 200,000 is)
-  if (!withinLimits(s.replace(/\D/g, ''), 0)) return { kind: 'bad', why: 'size' };
+  // ((QRF-05, QRF-21) more than LIMITS.input (200,000) significant digits typed: not read (200,000 are); the digits written, zeros
+  // included, at most twice that (0.000…1 with 200,000 digits written out is read)
+  const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);
+  if (b0 - a0 > LIMITS.input || all.length > 2 * LIMITS.input) return { kind: 'bad', why: 'size' };
   s = s.replace(/([^\d\s .,])[\s ]+/g, '$1').replace(/[\s ]+([^\d\s .,])/g, '$1');
   let shift = 0;
   if (policy.currency) s = s.replace(/円$/, '');
@@ -199,9 +214,9 @@ export function exprText(dec: string): string { return dec.replace('-', '−'); 
 /** A decimal written in the engine's form or as roundDigits writes it ("1648", "-0.05", "1.25E-7", "3e21"), or null. */
 export function parseDec(t: string): Dec | null {
   const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(String(t).trim());
-  if (!m || !withinLimits(m[2] + (m[3] || ''), m[4] || '0')) return null;
-  const f = m[3] || '', e = (m[4] ? parseInt(m[4], 10) : 0) - f.length;
-  if (Math.abs(e) > LIMITS.exponent) return null;
+  if (!m) return null;
+  const f = m[3] || '', e = expOf(m[4]) - f.length;
+  if (!valueWithin(m[2] + f, e)) return null;
   return mk(BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e);
 }
 
