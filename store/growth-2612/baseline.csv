@@ -1,0 +1,4 @@
+observation_date,window_days,changed_on,what_changed,version,impressions,acquisitions,search_recommend_acquisitions,direct_acquisitions,unknown_acquisitions,impression_to_acquisition_pct,listing_visitor_conversion_pct,first_opens,MAU,still_using_day7,ratings_count,ratings_avg,pro_buyers,jp_rank_kansu_dentaku,notes
+2026-12-16,28,,(baseline),2.1.1 on the day,15400,62,36,21,5,0.23,23.3,34,29,3,0,,0,>30,Play Console as the owner read it on 12-16; the 28 days before
+2027-01-13,28,,,,,,,,,,,,,,,,,,planned: 28 days after the baseline (move to 28 days after the first change)
+2027-02-10,28,,,,,,,,,,,,,,,,,,planned
