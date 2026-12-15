@@ -7,7 +7,10 @@
     "build:core": "node core/build-core.mjs",
     "check:core": "node core/build-core.mjs --check",
     "test": "node --test \"core/test/*.test.ts\"",
-    "test:net": "node tests/refactor/price-split.cjs ."
+    "test:net": "node tests/refactor/price-split.cjs .",
+    "test:sizes": "node tests/refactor/price-split-sizes.cjs .",
+    "test:build-guard": "node tests/refactor/build-core-guard.mjs .",
+    "test:mutation": "node tests/refactor/mutate-core.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
