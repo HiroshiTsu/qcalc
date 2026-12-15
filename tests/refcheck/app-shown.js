@@ -8,8 +8,10 @@
 //   msg    the message under the field (an error, a note)
 // refcheck.py then compares the reply and what is shown with mpmath (refcheck.py shown FILE).
 //
-// The page must be served with the engine behind it: index.html with a script that defines window.QalcDev.send(msg)
-// sending msg to POST /engine and passing the reply to QalcBridge (as the test tools of QCalc do).
+// The page must be served with the engine behind it: index.html with a script that defines window.QalcDev.send(msg) and passes the
+// engine's reply lines to QalcBridge.receiveText (tests/server/dev_server.py and dev.js). The requests and the replies are read in the
+// page, by wrapping these two (since the test server of 12-12 the page no longer posts to /engine, and the replies come by
+// server-sent events, which the browser's responses do not show).
 // Usage: node app-shown.js --url http://127.0.0.1:8820/ --cases cases.json --out shown.json [--lang en] [--numfmt comma]
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -37,14 +39,23 @@ async function openPage(browser, set) {
   const page = await ctx.newPage();
   const P = { ctx, page, errors: [], answers: new Map() };
   page.on('pageerror', (e) => P.errors.push(e.message));
-  page.on('response', async (r) => {
-    if (!r.url().endsWith('/engine')) return;
-    const body = r.request().postData() || '';
-    if (!/"store":true/.test(body)) return;
-    try { const req = JSON.parse(body); const txt = await r.text(); P.answers.set(req.id, { req, reply: JSON.parse(txt.split('\n')[0]) }); } catch (e) { }
+  // the lines of = (the requests with "store":true) and the engine's replies with the same id
+  const pending = new Map();
+  await page.exposeFunction('__rcLine', (dir, line) => {
+    try {
+      const o = JSON.parse(line);
+      if (dir === 'req') pending.set(o.id, o);
+      else if (o && pending.has(o.id)) { P.answers.set(o.id, { req: pending.get(o.id), reply: o }); pending.delete(o.id); }
+    } catch (e) { }
   });
   await page.goto(URL + '?pro=all');
   await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 });
+  await page.evaluate(() => {
+    const D = window.QalcDev, send = D.send.bind(D);
+    D.send = (line) => { try { if (/"store":true/.test(line)) window.__rcLine('req', line); } catch (e) { } return send(line); };
+    const B = window.QalcBridge, got = B.receiveText.bind(B);
+    B.receiveText = (line) => { try { window.__rcLine('rep', line); } catch (e) { } return got(line); };
+  });
   await sleep(500);
   return P;
 }
@@ -59,9 +70,11 @@ const shownOf = () => {
   const walk = (n) => {
     for (const c of n.childNodes) {
       if (c.nodeType === 3) segs.push({ t: 'text', v: c.textContent });
-      else if (c.nodeType === 1 && c.classList.contains('katex')) {
+      else if (c.nodeType === 1 && (c.classList.contains('katex') || c.classList.contains('mj-box'))) {
+        // ((2.1.0, feature/math-display) the TeX of the drawing: in KaTeX's MathML until 2.1.0, now on the drawing (data-tex), also on a formula
+        // drawn again by MathJax (.mj-box))
         const a = c.querySelector('annotation');
-        segs.push({ t: 'tex', v: a ? a.textContent : c.innerText });
+        segs.push({ t: 'tex', v: a ? a.textContent : c.getAttribute('data-tex') || c.innerText });
       } else if (c.nodeType === 1 && c.tagName !== 'BUTTON' && !c.classList.contains('sr-only')) walk(c); // (sr-only: the words for a screen reader)
     }
   };
@@ -97,6 +110,9 @@ const shownOf = () => {
         }
         await sleep(ans ? 150 : 400);
         await page.waitForFunction(() => !/Calculating|計算中/.test(document.getElementById('preview').innerText), null, { timeout: 30000 }).catch(() => { });
+        // ((2.1.0, feature/cas-verify) after the engine's reply, Giac and its check may take a while before the line is drawn (it was read
+        // before it came: integrate(2/x^2, 0, 1) had no answer once): the new line or an error, for up to 20 s)
+        await page.waitForFunction((b) => document.querySelectorAll('#history .h-item').length > b || /error/.test((document.getElementById('msg') || {}).className || ''), before, { timeout: 20000 }).catch(() => { });
         const sh = await page.evaluate(shownOf);
         const msg = await page.evaluate(() => ({ text: (document.getElementById('msg') || {}).innerText || '', cls: (document.getElementById('msg') || {}).className || '' }));
         results.push({ id: c.id, typed: typed(c.expr), sent: ans ? { expr: ans.req.expr, opts: ans.req.opts } : null, raw: ans ? ans.reply : null,

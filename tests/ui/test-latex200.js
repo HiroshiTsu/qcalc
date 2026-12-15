@@ -58,7 +58,7 @@ const texts = (t) => { const out = []; let i = 0; while ((i = t.indexOf('\\text{
   check('LT02', '< > | in a text as \\textless{} \\textgreater{} \\textbar{}: ' + [b1, b2].join('  ||  '), !!b1 && !!b2 && inText.length > 0 && inText.every((t) => !/[<>|]/.test(t.replace(/\\text(less|greater|bar)\{\}/g, ''))) && /\\textless\{\}/.test(b1 + b2) && balanced(b1) && balanced(b2), { b1, b2, inText });
   // LT03
   await calc('3/7');
-  const n7 = await page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history') || '[]').pop().n);
+  const n7 = await page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').pop().n);
   await calc('#' + n7 + ' × 10');
   const c = await tex();
   check('LT03', '"#' + n7 + ' × 10": the value of #' + n7 + ' (3/7): ' + c, !!c && /^(\\left\()?\\frac\{3\}\{7\}(\\right\))? \\times 10 = \\frac\{30\}\{7\}/.test(c) && !/\\#/.test(c) && balanced(c), c);

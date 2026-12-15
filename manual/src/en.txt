@@ -28,6 +28,13 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
 
+## new-2-1 | New in 2.1
+QCalc 2.1 adds a second engine for symbolic mathematics, a way to type formulas as a textbook writes them, and more care with your data.
+- **Symbolic calculations** (free, with the engine Giac beside the main one): Laplace transforms (`laplace(sin(t), t, s)`), eigenvalues and eigenvectors, partial fractions, and the exact forms of integrals, sums and limits that the main engine gives as decimals only (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0.000793650793650794`). Each answer of Giac is checked first: one that does not pass its check is not shown. A definite integral with a pole inside its interval is said to diverge.
+- **Textbook input** (MathLive, off at first): fractions, powers and roots typed above the input field in their textbook form, with the keys of QCalc. [[Try it]] on the card of what is new turns it on ([Textbook input](#textbook)).
+- **Statistics**: an example is tried without replacing your table ([[Back to your table]], [[Use this example]]); a CSV file or pasted values are checked before they are read, and the rows left out are said; the smallest or the largest value of a result can be used alone.
+- **Your data**: a reset, or a data file read in, changes nothing when what is needed to undo it cannot be saved, and a data file that cannot be read back whole is not read.
+
 ## new-2-0 | New in 2.0
 QCalc 2.0 adds the math of computing, CAD files and AR measuring. Each tool works as a calculator for work as well as a way to learn: type your own values, get the answer with the working and a diagram, then copy it, keep it in the history or send it to the calculation notes.
 - **IT and computing** (free): 27 tools in [[Tools]] → IT and computing, from sets, logic and automata to subnets, queues, test design, number theory, machine learning and embedded systems, with [[IT math: the index]] that groups them by field with cards and practice problems ([IT and computing](#it)).
@@ -351,6 +358,17 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: With the natural display, a=b in the top row of keys becomes the fraction key (□/□); the other keys (x , → ans ⌨ ◀ ▶) stay where they are. Type a=b with the phone's keyboard (⌨), or turn the natural display off for it.
 :tip: The input field under the drawing is put out of sight when it says the same (no fraction, power or root, all of it in sight), and the answer comes right under the drawing. A drawing wider than its place shows “…” on the side where it is cut.
 :mistake: A box □ left empty cannot be calculated. [[!=]] selects the box that is left.
+
+## textbook | Textbook input (MathLive)
+:what: Fractions, powers and roots are typed above the input field in the form a textbook gives them, with the keys of QCalc. The input field under it shows the expression that is worked out.
+:step: Turn on [[Textbook input (MathLive): fractions, powers and roots typed as in a textbook]] in [[Settings]] → [[Input]].
+:step: Type with the keys: hold ÷ for a fraction; xʸ makes the box of the exponent and √ the box under the root.
+:step: ◀ ▶ move in the formula, from box to box.
+:step: [[!=]] calculates. When a box is still empty, the message says so.
+:example: `2/3 + 1/6` typed as two fractions → [[!=]] → `= 5/6`
+:tip: The textbook input is used instead of the natural display ([Natural display](#natural)). Turn it off in the same place to type on one line again.
+:tip: Some expressions cannot be drawn in the textbook form, such as a conversion of units with “to” (`100 °F to °C`), `mod` and `|x|`: the message says so. Type them with the textbook input off.
+:tip: A screen reader reads the formula of the textbook input in English only (MathLive's own reading); the input field under it is read as before.
 
 ## programmer | Programmer keys (bits)
 :what: A page of keys for bits: AND, OR, XOR, NOT, the shifts and the digits A–F, with the answer in 16, 10, 8 and 2 and its bits.

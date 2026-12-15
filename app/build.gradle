@@ -47,8 +47,10 @@ android {
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'
-            // ((2.0.0, item 33) app/src-ar: AR measuring with ARCore, in every build made by Gradle)
-            java.srcDirs = withBilling ? ['src', 'src-billing', 'src-ar'] : ['src', 'src-ar']
+            // ((2.0.0, item 33) app/src-ar: AR measuring with ARCore, in every build made by Gradle; (2.1.0, feature/ar-filament, D-026)
+            // app/src-filament: what draws with Filament, also in every build made by Gradle; (feature/filament-viewer) app/src-gltfio:
+            // the realistic view of a model, too)
+            java.srcDirs = withBilling ? ['src', 'src-billing', 'src-ar', 'src-filament', 'src-gltfio'] : ['src', 'src-ar', 'src-filament', 'src-gltfio']
             res.srcDirs = ['res']
             assets.srcDirs = ['assets']
             // The engine: a static arm64 executable named like a library, so that Android
@@ -120,6 +122,7 @@ android {
             useLegacyPackaging = true
             // It is already stripped.
             keepDebugSymbols.add('**/libqalcengine.so')
+            keepDebugSymbols.add('**/libgiacengine.so') // ((2.1.0, feature/cas-giac) Giac, also stripped by build-giac.sh
         }
     }
 
@@ -133,6 +136,19 @@ dependencies {
     // (AndroidManifest.xml): Google Play Services for AR is installed from Google Play only when measuring starts. It brings
     // androidx.annotation. Not open source (ARCore Additional Terms of Service): not in licenses.js, as Google Play services.
     implementation 'com.google.ar:core:1.57.0'
+    // ((2.1.0, feature/ar-filament, D-014, D-026) Filament (Apache-2.0), the AR screen's camera picture (app/src-filament): its Java
+    // classes (no Kotlin) and libfilament-jni.so. In licenses.js with the libraries built into it. Its POM asks for kotlin-stdlib 2.4.0,
+    // which none of its classes uses (no class of its classes.jar refers to kotlin/): left out, so that it does not change the Kotlin
+    // library of the build (2.2.10 from the Android Gradle plugin without billing, 2.4.21 with it; R8 keeps none of it). Its
+    // androidx.annotation (annotations only) raises ARCore's 1.3.0 to 1.10.0 in the build without billing (the build with billing has 1.11.0)
+    implementation('com.google.android.filament:filament-android:1.81.2') {
+        exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib'
+    }
+    // ((2.1.0, feature/filament-viewer, D-014, D-027) gltfio (Apache-2.0), Filament's glTF loader, for the realistic view (app/src-gltfio):
+    // its 10 Java classes (no Kotlin either; its POM's kotlin-stdlib left out as above) and libgltfio-jni.so
+    implementation('com.google.android.filament:gltfio-android:1.81.2') {
+        exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib'
+    }
     if (withBilling) {
         // Google Play requires version 8 or later (from August 31, 2026). 9.1.0 since 1.18.2 (the owner's request of
         // 2026-12-01 12:00: the newest; no API that PlayBilling.java uses was removed or changed in 9.0 and 9.1)

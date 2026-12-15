@@ -77,6 +77,8 @@ public class MainActivity extends Activity {
     /** (2.0.0, item 33) The AR screen (ArMeasureActivity), and the camera permission asked for it first (only when measuring starts). */
     private static final int REQUEST_AR = 5;
     private static final int REQUEST_CAMERA = 6;
+    /** ((2.1.0, feature/filament-viewer, D-027) the realistic view of a model of the 3D view (RealViewActivity, Filament and gltfio) */
+    private static final int REQUEST_REAL = 7;
     /** File names the page may suggest for a saved file (QCalc-history-20261112.csv). */
     private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,99}");
     private static final int MAX_SAVE = 16 * 1024 * 1024;
@@ -155,16 +157,26 @@ public class MainActivity extends Activity {
      */
     private final java.util.ArrayList<String> pendingEvents = new java.util.ArrayList<String>();
 
+    // ((2.0.1, fix/state-generation) the file of a saved value could not be written (StateStore, on its thread): the page is told, and
+    // says that it was not saved when its copy in localStorage failed too)
+    private final StateStore.FailureListener stateFailures = new StateStore.FailureListener() {
+        @Override
+        public void failed(String name, long generation) {
+            sendEvent("{\"event\":\"statefail\",\"name\":" + JSONObject.quote(name) + ",\"gen\":" + generation + "}");
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         createdAt = SystemClock.elapsedRealtime();
         if (getPackageName().endsWith(".debug")) strictMode();
         super.onCreate(savedInstanceState);
+        StateStore.setFailureListener(stateFailures);
         if (Build.VERSION.SDK_INT >= 24) {
             Log.i(TAG, "startup: onCreate " + (createdAt - android.os.Process.getStartElapsedRealtime()) + " ms after the process started");
         }
         appearance = savedAppearance();
-        loadBarColors(StateStore.load(this, "qalc.barcolors"));
+        loadBarColors(StateStore.value(this, "qalc.barcolors"));
         // opened from the widget, a shortcut of the icon or the tile; not when the system makes the
         // activity again or it is opened from the list of recent apps (the same intent once more)
         if (savedInstanceState == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
@@ -370,8 +382,8 @@ public class MainActivity extends Activity {
      */
     private synchronized Lang.Choice chooseLang(boolean pageHad, boolean keep) {
         boolean perAppSupported = Build.VERSION.SDK_INT >= 33;
-        String saved = Lang.saved(StateStore.load(this, "qalc.lang"));
-        String sys = Lang.saved(StateStore.load(this, "qalc.langsys"));
+        String saved = Lang.saved(StateStore.value(this, "qalc.lang"));
+        String sys = Lang.saved(StateStore.value(this, "qalc.langsys"));
         boolean init = StateStore.has(this, "qalc.langinit");
         boolean had = pageHad || StateStore.has(this, "qalc.history") || StateStore.has(this, "qalc.settings");
         Lang.Choice c = Lang.choose(perAppSupported, perAppSupported ? appLocale() : null, saved, sys, init, had,
@@ -379,9 +391,10 @@ public class MainActivity extends Activity {
         if (!keep) return c;
         // the record of the system setting is changed only when the system took the language
         if (c.system != null && !setAppLocale(c.system)) c.sys = sys;
-        if (!same(c.saved, saved)) StateStore.save(this, "qalc.lang", c.saved != null ? Lang.json(c.saved) : null);
-        if (!same(c.sys, sys)) StateStore.save(this, "qalc.langsys", c.sys != null ? Lang.json(c.sys) : null);
-        if (!init) StateStore.save(this, "qalc.langinit", "1");
+        // ((2.0.1) with the next generation of each name: see StateStore.saveValue)
+        if (!same(c.saved, saved)) StateStore.saveValue(this, "qalc.lang", c.saved != null ? Lang.json(c.saved) : null);
+        if (!same(c.sys, sys)) StateStore.saveValue(this, "qalc.langsys", c.sys != null ? Lang.json(c.sys) : null);
+        if (!init) StateStore.saveValue(this, "qalc.langinit", "1");
         appLang = c.lang;
         return c;
     }
@@ -597,6 +610,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        StateStore.clearFailureListener(stateFailures);
         Engine.get(this).clearEventListener(events);
         if (pro != null) pro.end();
         if (printView != null) {
@@ -635,7 +649,7 @@ public class MainActivity extends Activity {
         // before its first frame (StrictMode of the test builds is told so)
         StrictMode.ThreadPolicy policy = StrictMode.allowThreadDiskReads();
         try {
-            String s = StateStore.load(this, "qalc.settings");
+            String s = StateStore.value(this, "qalc.settings"); // ((2.0.1) without the mark of its generation)
             if (s != null) {
                 String a = new JSONObject(s).optString("appearance", "system");
                 if ("dark".equals(a) || "light".equals(a)) return a;
@@ -883,6 +897,13 @@ public class MainActivity extends Activity {
                     givePageEvent(CadImport.read(MainActivity.this, picked));
                 }
             }, "qalc-cad").start();
+            return;
+        }
+        if (requestCode == REQUEST_REAL) {
+            // ((2.1.0, feature/filament-viewer) the box Filament drew, what drew it and the times, an error, or Close / Back (or the
+            // viewer's process stopped: a cancel too)
+            String r = resultCode == RESULT_OK && data != null ? data.getStringExtra("result") : null;
+            givePageEvent(Real.event(r));
             return;
         }
         if (requestCode == REQUEST_AR) {
@@ -1133,6 +1154,43 @@ public class MainActivity extends Activity {
             }
         }
 
+        /**
+         * (2.1.0, feature/cas-giac) A request to Giac (GiacEngine: one JSON line); its reply goes to QalcBridge.receiveGiac. Giac runs
+         * as a process of its own, started when it is first asked.
+         */
+        @JavascriptInterface
+        public void giacSend(String request) {
+            try {
+                GiacEngine.get(MainActivity.this).submit(request, new GiacEngine.Callback() {
+                    @Override
+                    public void done(String response) {
+                        runScript("window.QalcBridge && QalcBridge.receiveGiac && QalcBridge.receiveGiac(" + JSONObject.quote(response) + ")");
+                    }
+                });
+            } catch (RuntimeException e) {
+                Log.e(TAG, "giacSend", e);
+            }
+        }
+
+        @JavascriptInterface
+        public void giacCancel() {
+            try {
+                GiacEngine.get(MainActivity.this).cancel();
+            } catch (RuntimeException e) {
+                Log.e(TAG, "giacCancel", e);
+            }
+        }
+
+        /** (2.1.0) Whether Giac is in this build (the list "Technologies in use"). */
+        @JavascriptInterface
+        public boolean giacPresent() {
+            try {
+                return GiacEngine.get(MainActivity.this).present();
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public void updateRates(final int id) {
             try {
@@ -1225,8 +1283,8 @@ public class MainActivity extends Activity {
                     Lang.Choice c = Lang.automatic(Build.VERSION.SDK_INT >= 33, deviceLocales());
                     // first, so that the change of the configuration that follows finds nothing new
                     appLang = c.lang;
-                    StateStore.save(MainActivity.this, "qalc.lang", null);
-                    StateStore.save(MainActivity.this, "qalc.langsys", null);
+                    StateStore.saveValue(MainActivity.this, "qalc.lang", null);
+                    StateStore.saveValue(MainActivity.this, "qalc.langsys", null);
                     if (c.clearSystem) clearAppLocale();
                     return c.lang;
                 }
@@ -1255,8 +1313,8 @@ public class MainActivity extends Activity {
                 synchronized (MainActivity.this) {
                     // first, so that the change of the configuration that follows finds nothing new
                     appLang = code;
-                    StateStore.save(MainActivity.this, "qalc.lang", Lang.json(code));
-                    if (setAppLocale(code)) StateStore.save(MainActivity.this, "qalc.langsys", Lang.json(code));
+                    StateStore.saveValue(MainActivity.this, "qalc.lang", Lang.json(code));
+                    if (setAppLocale(code)) StateStore.saveValue(MainActivity.this, "qalc.langsys", Lang.json(code));
                 }
             } catch (RuntimeException e) {
                 Log.e(TAG, "setLang", e);
@@ -1318,6 +1376,64 @@ public class MainActivity extends Activity {
             return o.toString();
         }
 
+        /**
+         * (2.1.0, feature/tech-status) What the phone has for the list "Technologies in use" (Settings): the OpenGL ES version, the Vulkan
+         * version the hardware supports, the WebView that draws the page, Google Play Services for AR, the processor's instruction set.
+         * Only what any app can read: no permission is asked for (the state of Android's Advanced Protection needs one, so it is not read).
+         */
+        @JavascriptInterface
+        public String techInfo() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("android", Build.VERSION.RELEASE);
+                o.put("sdk", Build.VERSION.SDK_INT);
+                o.put("device", Build.MANUFACTURER + " " + Build.MODEL);
+                o.put("abi", Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "");
+                try {
+                    android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+                    android.content.pm.ConfigurationInfo ci = am != null ? am.getDeviceConfigurationInfo() : null;
+                    if (ci != null) o.put("gles", ci.getGlEsVersion());
+                } catch (Exception ignored) {
+                }
+                // the Vulkan version of the hardware (android.hardware.vulkan.version: major << 22 | minor << 12 | patch), and its level
+                int vk = 0, vkLevel = -1;
+                android.content.pm.FeatureInfo[] fs = getPackageManager().getSystemAvailableFeatures();
+                if (fs != null) {
+                    for (android.content.pm.FeatureInfo f : fs) {
+                        if (f == null || f.name == null) continue;
+                        if (PackageManager.FEATURE_VULKAN_HARDWARE_VERSION.equals(f.name)) vk = f.version;
+                        else if (PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL.equals(f.name)) vkLevel = f.version;
+                    }
+                }
+                if (vk != 0) o.put("vulkan", (vk >> 22) + "." + ((vk >> 12) & 0x3ff) + "." + (vk & 0xfff));
+                if (vkLevel >= 0) o.put("vulkanLevel", vkLevel);
+                if (Build.VERSION.SDK_INT >= 26) {
+                    PackageInfo wv = WebView.getCurrentWebViewPackage();
+                    if (wv != null) {
+                        o.put("webview", wv.versionName);
+                        o.put("webviewPackage", wv.packageName);
+                    }
+                }
+                // Google Play Services for AR (its package is visible to the app through the <queries> of the ARCore library)
+                try {
+                    PackageInfo ar = getPackageManager().getPackageInfo("com.google.ar.core", 0);
+                    o.put("arcore", ar.versionName);
+                } catch (Exception ignored) {
+                }
+                // ((2.1.0, feature/ar-filament, D-026) whether this build has Filament for the AR screen (its classes and libfilament-jni.so)
+                try {
+                    Class.forName(Backdrop.CLASS, false, getClassLoader());
+                    o.put("filament", true);
+                } catch (Throwable ignored) {
+                    o.put("filament", false);
+                }
+                // ((2.1.0, feature/filament-viewer, D-027) whether this build has the realistic view (Filament and gltfio)
+                o.put("realview", Real.built());
+            } catch (Exception ignored) {
+            }
+            return o.toString();
+        }
+
         @JavascriptInterface
         public void openUrl(final String url) {
             onUi("openUrl", new Runnable() {
@@ -1340,7 +1456,7 @@ public class MainActivity extends Activity {
                     int t = parseColor(top), b = parseColor(bottom);
                     String kept = t != 0 && b != 0 ? String.format(java.util.Locale.ROOT, "#%06x,#%06x", t & 0xFFFFFF, b & 0xFFFFFF) : null;
                     loadBarColors(kept);
-                    StateStore.save(MainActivity.this, "qalc.barcolors", kept);
+                    StateStore.saveValue(MainActivity.this, "qalc.barcolors", kept);
                     applyColors();
                 }
             });
@@ -1726,6 +1842,41 @@ public class MainActivity extends Activity {
             } catch (Throwable e) {
                 return "";
             }
+        }
+
+        /**
+         * ((2.1.0, feature/filament-viewer, D-026, D-027; PoC-6) The realistic view: the page gives a model of its 3D view as glTF (GLB),
+         * its size first, then its parts in Base64, then opens the viewer (setup: the title, the unit, the box it sent, Vulkan or not,
+         * the frames per second or not, its texts; JSON). Its answer comes back as a "realview" event. false: this build has no viewer,
+         * or the model does not fit (64 MB at most).
+         */
+        @JavascriptInterface
+        public boolean realBegin(double bytes) {
+            return Real.begin(MainActivity.this, (long) bytes);
+        }
+
+        @JavascriptInterface
+        public boolean realPart(String b64) {
+            return Real.part(b64);
+        }
+
+        @JavascriptInterface
+        public void realOpen(final String setup) {
+            final Intent in = Real.open(MainActivity.this, setup);
+            onUi("realOpen", new Runnable() {
+                @Override
+                public void run() {
+                    if (in == null) {
+                        sendEvent(Real.error("nofile"));
+                        return;
+                    }
+                    try {
+                        startActivityForResult(in, REQUEST_REAL);
+                    } catch (RuntimeException e) {
+                        sendEvent(Real.error("absent"));
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

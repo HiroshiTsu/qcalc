@@ -1,0 +1,163 @@
+file write lost, old raw JSON plus new local value, restart old
+UTF8 generated size 5601005 16801005 offered true
+QCalc startup: first 294 ms
+QCalc startup: first 308 ms
+PASS mock commit and language initialization (no DOM rendering) 2
+BACKUP {"largeFileOffered":true,"exported":[],"reset":[],"partialDefs":{"variables":[],"functions":[]},"partialHistory":{"qalc.history":[{"expr":"2+2"}]},"exportLen":4028801,"readBack":"big"}
+QCalc startup: engine 410 ms
+undo {"after":"9","undo":false,"reload":1,"setAns":["9"]}
+QCalc startup: engine 434 ms
+import {"after":"9","undo":true,"reload":1,"setAns":[]}
+QCalc startup: engine 446 ms
+import then Undo 5 setAns []
+history: 1 broken line(s) left out
+QCalc startup: engine 473 ms
+badrow {"after":null,"undo":true,"reload":1,"setAns":[]}
+QCalc startup: engine 500 ms
+reset {"after":null,"undo":false,"reload":1,"setAns":[]}
+throw {"history":[],"msg":"","stop":[0,0],"requests":[["calc","1+1","rad",true]],"busy":true,"error":"dispatch"}
+file write lost, old raw JSON plus new local value, restart new
+PASS 8 set/delete × file ok/lost × local ok/quota, restart and warning
+PASS 200000 digits with multilingual prefix, JS storage adapter only
+UTF8 generated size 5601092 16801092 offered true
+QCalc startup: first 419 ms
+QCalc startup: first 439 ms
+QCalc startup: first 465 ms
+QCalc startup: first 495 ms
+QCalc startup: first 532 ms
+QCalc startup: first 552 ms
+QCalc startup: first 576 ms
+QCalc startup: first 600 ms
+QCalc startup: first 631 ms
+QCalc startup: first 660 ms
+PASS mock commit and language initialization (no DOM rendering) 10
+BACKUP {"largeFileOffered":true,"exported":[],"reset":[],"partialDefs":{"variables":[],"functions":[]},"partialHistory":{"qalc.history":[{"expr":"2+2"}]},"exportLen":4028888,"readBack":"big"}
+QCalc startup: engine 805 ms
+undo {"after":"9","undo":false,"reload":1,"setAns":["9"]}
+QCalc startup: engine 856 ms
+import {"after":"9","undo":true,"reload":1,"setAns":[]}
+QCalc startup: engine 877 ms
+import then Undo 5 setAns []
+history: 1 broken line(s) left out
+QCalc startup: engine 951 ms
+badrow {"after":null,"undo":true,"reload":1,"setAns":[]}
+QCalc startup: engine 1047 ms
+reset {"after":null,"undo":false,"reload":1,"setAns":[]}
+throw {"history":[],"msg":"","stop":[0,0],"requests":[["calc","1+1","rad",true]],"busy":true,"error":"dispatch"}
+dot {"history":[],"msg":"","stop":[0,0],"requests":[],"busy":true,"error":"Cannot read properties of null (reading '0')"}
+QCalc startup: first 1093 ms
+cancel {"history":[["laplace(sin(t),t,s)","1 / (1 + s²)","unknown"]],"msg":"","stop":[1,0],"requests":[["eval","laplace(sin(t),t,s)",null,null],["calc","1/(1+'s'^2)","rad",true]],"busy":false}
+QCalc startup: first 1111 ms
+tail {"history":[["integrate(ln(1+x)/x,0,1)+sin(y)","π² / 12","unknown"]],"msg":"","stop":[0,0],"requests":[["eval","integrate(ln(1+x)/x,x,0,1)+sin(y)",null,null],["eval","qr_hasint(qrE):={ local qrJ,qrO; if (type(qrE)!=DOM_SYMBOLIC) return false; if",null,null],["eval","qcalc_defint(ln(1+x)/x,x,0,1)",null,null],["eval","evalf(integrate(ln(1+x)/x,x,0,1)+sin(y))",null,null],["calc","pi^2/12","rad",true],["calc","integrate()","rad",null],["calc","sin()","rad",null]],"busy":false}
+QCalc startup: first 1126 ms
+angle {"history":[["integrate(ln(sin(x)),0,pi/2)","−(π × ln(2)) / 2","unknown"]],"msg":"","stop":[0,0],"requests":[["eval","integrate(ln(sin(x)),x,0,pi/2)",null,null],["eval","qr_hasint(qrE):={ local qrJ,qrO; if (type(qrE)!=DOM_SYMBOLIC) return false; if",null,null],["eval","qcalc_defint(ln(sin(x)),x,0,pi/2)",null,null],["eval","integrate(ln(sin(x)),x)",null,null],["eval","evalf(integrate(ln(sin(x)),x,0,pi/2))",null,null],["calc","abs((-pi*ln(2)/2) − (-1.08879304515)) ≤ 10^(−8) × (1 + abs(-pi*ln(2)/2) + abs(","deg",false],["calc","-pi*ln(2)/2","deg",true],["calc","integrate()","deg",null],["calc","sin()","deg",null]],"busy":false}
+QCalc startup: first 1139 ms
+eig {"history":[["eigenvalues([[2,1],[1,2]])","[1  1]","verified"]],"msg":"","stop":[0,0],"requests":[["eval","eigenvals([[2,1],[1,2]])",null,null],["calc","abs(det(([[2,1],[1,2]]) − (1) × identity(2))) ≤ 10^(−12) × (1 + abs(det(([[2,1","rad",false],["calc","abs(det(([[2,1],[1,2]]) − (1) × identity(2))) ≤ 10^(−12) × (1 + abs(det(([[2,1","rad",false],["calc","[1,1]","rad",true]],"busy":false}
+QCalc startup: first 1158 ms
+double store ["integrate(x^4*(1-x)^5,0,1)","1/1260"] history 1
+reversed singular integral verified integrate(1/(x-1/2),x) singular(1/(x-1/2),x) limit(ln(abs(x-1/2)),x,1,1) limit(ln(abs(x-1/2)),x,0,-1)
+QCalc startup: first 1182 ms
+sum points 9007199254740992,9007199254740992,9007199254740994,9007199254740996,9007199254740996 approx always max_decimals 0
+translate laplace(1 2*t,t,s) => laplace(12*t,t,s)
+translate sum(x,1,n,x,22) => sum(x,x,1,n)
+translate laplace(t,5,s) => laplace(t,t,s)
+translate limit(x,0,x,7) => limit(x,x,0)
+translate partfrac(1.2.3,x) => partfrac(1.2.3,x)
+QCalc startup: engine 1209 ms
+PASS 200000 digits JS set_ans payload only, no native evaluation
+PASS AG01  m × m⁻¹ = I for 200 matrices; a matrix without an inverse gives null
+PASS AG02  the point aimed at is in the middle ([540.0, 1080.0]); a point behind is not drawn; the middle ray goes from the phone to it
+PASS AG03  a segment going behind the phone is cut there ([540.0, 1080.0, 540.0, 69825.09]); one all behind is not drawn
+PASS AG04  aimed at the top: 1.0000011833463944 m (1.0); beside the line: 2.234059270265856 (search 2.2340600000000004); straight up, or the line behind: none
+PASS AG05  area 11.875 m², length around 13.707 m; sides that cross are found; two points give no area
+PASS AG06  width 0.62 m, depth 0.41 m toward the far point on either side; one place twice gives none
+PASS AG07  46 cm, 1.23 m, 1,23 m, 3 ft 4 in, 7.5 in, 11.9 m², 128 ft², 89.0 L, 1,50 m³, 3.14 ft³ 
+7 passed, 0 failed
+PASS seed
+PASS restore
+PASS restore
+PASS full
+PASS parallel
+UTF-8 bytes 12582908
+PASS max
+PASS oversize
+PASS invalid
+PASS worktree
+PASS worktree
+PASS exceptions, overlapping requests, timeout, late reply, sync dev
+PASS native and fallback
+PASS JSON recovery
+PASS quota, oversized fallback and exact boundary
+PASS 361 angles
+PASS binary16 63488 finite 2 infinities 2046 NaN classifications
+PASS binary64 shortest decimal round trip 5000 finite values seed 0x5143414c
+PASS binary16 7 rounding/sign boundaries
+PASS 10000 camera turns, orthogonality, quaternion roundtrip, slerp norm; max abs error 1.1102230246251565e-15
+poc finite 18 max_abs_err 2.45455e-91 excluded {'qcalc_norule': 10, '+infinity': 1, 'undef': 1}
+fam finite 56 max_abs_err 4.60228e-92 excluded {}
+r9 finite 16 max_abs_err 5.59637e-89 excluded {'qcalc_norule': 10}
+distinct input strings 84
+angle 1 -1.08879304515180106525034445
+angle 0.0174532925 -7.22045751042517096901040448
+angle 0.0157079633 -7.38594495884921952759260377
+eigenvalues {3: 1, 1: 1} trace 4 residuals for 1,1 [0, 0]
+pole at 1/2 -oo
+B-9 logged grades Counter({'correct': 717, 'unanswered': 24, 'form': 21, 'approx': 20, 'none': 18}) no candidate 18 CAS checks Counter({None: 593, 'verified': 134, 'unknown': 73})
+APPLIED 01-cas-input.patch
+APPLIED 02-verification.patch
+APPLIED 03-cancel-and-recovery.patch
+APPLIED 04-backup-preflight.patch
+APPLIED 05-history-resync.patch
+APPLIED 06-exact-display.patch
+file write lost, old raw JSON plus new local value, restart new
+PASS 8 set/delete × file ok/lost × local ok/quota, restart and warning
+PASS 200000 digits with multilingual prefix, JS storage adapter only
+UTF8 generated size 5601092 16801092 offered false
+QCalc startup: first 426 ms
+QCalc startup: first 444 ms
+QCalc startup: first 466 ms
+QCalc startup: first 488 ms
+QCalc startup: first 509 ms
+QCalc startup: first 529 ms
+QCalc startup: first 553 ms
+QCalc startup: first 574 ms
+QCalc startup: first 597 ms
+QCalc startup: first 627 ms
+PASS mock commit and language initialization (no DOM rendering) 10
+BACKUP {"largeFileOffered":false,"exported":[],"reset":[],"partialDefs":"format","partialHistory":"format","exportLen":4028888,"readBack":"big"}
+QCalc startup: engine 729 ms
+undo {"after":"5","undo":false,"reload":0,"setAns":["5"]}
+QCalc startup: engine 768 ms
+import {"after":"9","undo":true,"reload":1,"setAns":["9"]}
+QCalc startup: engine 781 ms
+import then Undo 5 setAns [ '5' ]
+QCalc startup: engine 806 ms
+badrow {"after":"5","undo":false,"reload":0,"setAns":["5"]}
+QCalc startup: engine 873 ms
+reset {"after":"5","undo":false,"reload":0,"setAns":["5"]}
+QCalc startup: first 889 ms
+throw {"history":[["2+3*4","14",null]],"msg":"","stop":[0,0],"requests":[["calc","1+1","rad",true],["calc","2+3*4","rad",true]],"busy":false}
+QCalc startup: first 904 ms
+dot {"history":[["2+3*4","14",null]],"msg":"","stop":[0,0],"requests":[["calc","2+3*4","rad",true]],"busy":false}
+cancel {"history":[],"msg":"計算を中止しました","stop":[1,1],"requests":[["eval","laplace(sin(t),t,s)",null,null]],"busy":false}
+tail {"history":[],"msg":"式を確認してください","stop":[0,0],"requests":[["eval","integrate(ln(1+x)/x,x,0,1)+sin(y)",null,null],["calc","integrate(ln(1+x)/x,0,1)+sin(y)","rad",true]],"busy":false}
+angle {"history":[],"msg":"式を確認してください","stop":[0,0],"requests":[["calc","integrate(ln(sin(x)),0,pi/2)","deg",true]],"busy":false}
+eig {"history":[],"msg":"計算できませんでした（求めた答えが検算で合いませんでした）","stop":[0,0],"requests":[["eval","eigenvals([[2,1],[1,2]])",null,null],["calc","abs(((1) + (1)) − (trace([[2,1],[1,2]]))) ≤ 10^(−12) × (1 + abs((1) + (1)) + a","rad",false]],"busy":false}
+QCalc startup: first 978 ms
+double store ["integrate(x^4*(1-x)^5,0,1)"] history 1
+reversed singular integral contradicted integrate(1/(x-1/2),x) singular(1/(x-1/2),x) limit(ln(abs(x-1/2)),x,0,1) limit(ln(abs(x-1/2)),x,1/2,-1) limit(ln(abs(x-1/2)),x,1/2,1) limit(ln(abs(x-1/2)),x,1,-1)
+QCalc startup: first 1007 ms
+sum points 9007199254740992,9007199254740993,9007199254740994,9007199254740995,9007199254740996 approx approx max_decimals -1
+translate laplace(1 2*t,t,s) => null
+translate sum(x,1,n,x,22) => null
+translate laplace(t,5,s) => null
+translate limit(x,0,x,7) => null
+translate partfrac(1.2.3,x) => null
+QCalc startup: engine 1033 ms
+PASS 200000 digits JS set_ans payload only, no native evaluation
+PASS worktree
+PASS exceptions, overlapping requests, timeout, late reply, sync dev
+PASS native and fallback
+PASS JSON recovery
+PASS quota, oversized fallback and exact boundary
+PASS replay (pre-fix assertions include reproductions of known problems)

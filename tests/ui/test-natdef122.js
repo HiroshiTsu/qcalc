@@ -46,15 +46,15 @@ async function open(browser, o) {
   const H = { ctx, page };
   H.reload = async () => { await page.reload(); await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(700); };
   H.state = () => page.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem('qalc.settings') || 'null');
+    const s = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.settings')) || 'null');
     const line = document.querySelector('#history .empty .empty-nat .linkish');
     const r = line && line.getBoundingClientRect();
-    return { settings: s ? s.natural : null, mark: localStorage.getItem('qalc.natural122'), row: !!document.querySelector('.toolbar.natural, #toolbar.natural, .natural'), line: line ? line.textContent : null, lineH: r ? Math.round(r.height) : 0 };
+    return { settings: s ? s.natural : null, mark: ((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.natural122')), row: !!document.querySelector('.toolbar.natural, #toolbar.natural, .natural'), line: line ? line.textContent : null, lineH: r ? Math.round(r.height) : 0 };
   });
   H.type = (s) => page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, s);
   H.eq = async () => { await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === '='); k.click(); }); await sleep(1500); };
   H.calc = async (e) => { await H.type(e); await sleep(400); await H.eq(); };
-  H.hist = () => page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history') || '[]').map((h) => ({ expr: h.expr, result: h.result })));
+  H.hist = () => page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').map((h) => ({ expr: h.expr, result: h.result })));
   H.field = () => page.evaluate(() => document.getElementById('expr').value);
   H.ac = () => page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === 'AC'); if (k) k.click(); });
   // a key of the keypad (the page it is on opened first), touched or held

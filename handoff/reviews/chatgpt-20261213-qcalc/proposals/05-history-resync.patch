@@ -1,0 +1,21 @@
+--- a/app/assets/app.js
++++ b/app/assets/app.js
+@@ -31325,6 +31325,9 @@
+         else if (!l && ru.kind === 'import' && window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto();
+       } catch (e) { }
+     }
++    if ((ru.parts || []).includes('history') && ru.data && Array.isArray(ru.data['qalc.history']) && ru.data['qalc.history'].length) {
++      setAnsFromPage(true);
++    }
+     store.del(RESET_UNDO);
+     storeFrozen = true;
+     location.reload();
+@@ -31604,6 +31607,8 @@
+         else { store.del('qalc.langsys'); if (window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto(); }
+       } catch (e) { }
+     }
++    // The app may still have the previous ans. On reload, prefer the imported history.
++    if (chosen.includes('history') && Array.isArray(got.keys.history['qalc.history']) && got.keys.history['qalc.history'].length) setAnsFromPage(true);
+     // (the 10 s of Undo from now: making many variables and functions again takes a while)
+     ru.at = Date.now();
+     store.set(RESET_UNDO, ru);

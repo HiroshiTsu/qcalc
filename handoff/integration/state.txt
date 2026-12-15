@@ -1,0 +1,14 @@
+PASS seed
+PASS restore
+PASS restore
+PASS full
+full RSS=45008 KiB user=0.04 system=0.01
+PASS parallel
+parallel RSS=47680 KiB user=0.10 system=0.02
+UTF-8 bytes 12582908
+PASS max
+max RSS=101920 KiB user=0.18 system=0.06
+PASS oversize
+oversize RSS=44288 KiB user=0.04 system=0.01
+PASS invalid
+invalid RSS=95464 KiB user=0.24 system=0.06

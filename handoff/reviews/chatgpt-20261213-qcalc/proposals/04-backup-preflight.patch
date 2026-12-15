@@ -1,0 +1,99 @@
+--- a/app/assets/app.js
++++ b/app/assets/app.js
+@@ -31256,6 +31256,28 @@
+     sh.classList.add('open');
+     sh.inert = false;
+   }
++  // Replacing and clearing data need a visible undo snapshot before the first mutation.
++  // A queued native write is not a durable acknowledgement. Until the native API can
++  // acknowledge a generation, require a synchronous copy and verify the full text.
++  function stageUndo(ru) {
++    const key = RESET_UNDO;
++    learnGen(key);
++    const g = (genSeen.get(key) || 0) + 1;
++    const line = genText(g, JSON.stringify(ru));
++    try {
++      localStorage.setItem(key, line);
++      if (localStorage.getItem(key) !== line) throw new Error('undo');
++    } catch (e) {
++      unsaved();
++      return false;
++    }
++    seeGen(key, g);
++    genPending.delete(key);
++    if (nativeState) {
++      try { nativeState.saveState(stateName(key), line.length <= STATE_MAX ? line : genText(g)); } catch (e) { }
++    }
++    return true;
++  }
+   async function resetAll(chosen) {
+     const keys = [];
+     for (const part of chosen) keys.push(...resetKeys(part));
+@@ -31265,9 +31287,10 @@
+     let defs = null;
+     if (chosen.indexOf('defs') >= 0) {
+       const d = await userDefs();
++      if (!d.ok) { messageSheet(tr('Could not save it', '保存できませんでした')); return; }
+       defs = { variables: d.ok ? d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })) : [], functions: d.ok ? d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) : [] };
+     }
+-    store.set(RESET_UNDO, { at: Date.now(), keys, data, defs, parts: chosen });
++    if (!stageUndo({ at: Date.now(), keys, data, defs, parts: chosen })) return;
+     if (defs) {
+       for (const v of defs.variables) await Bridge.send('delete_def', { kind: 'variable', name: v.name });
+       for (const f of defs.functions) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); }
+@@ -31395,7 +31418,12 @@
+       const part = backupPartOf(k);
+       if (!part) continue;
+       const clean = backupValue(k, v);
+-      if (clean === undefined) continue;
++      if (clean === undefined) return { error: 'format' };
++      // Reject rows startup would discard. Never silently replace an entire group with a subset.
++      if (k === 'qalc.history' && (clean.length !== v.length || clean.some((h) =>
++        typeof h.result !== 'string' || (h.tool !== undefined ?
++          typeof h.tool !== 'string' || typeof h.tin !== 'string' : !h.expr.trim())))) return { error: 'format' };
++      if (k === 'qalc.notes' && clean.memos.length !== v.memos.length) return { error: 'format' };
+       if (JSON.stringify(clean).length > BACKUP_KEY_MAX) return { error: 'big' };
+       keys[part][k] = clean;
+     }
+@@ -31407,11 +31435,14 @@
+         .map((v) => ({ name: v.name, value: v.value, temporary: v.temporary === true })).slice(0, BACKUP_DEFS_MAX);
+       const fs = (Array.isArray(f.defs.functions) ? f.defs.functions : []).filter((x) => plainObj(x) && nameOk(x.name) && textOk(x.expr) && (x.sig === undefined || nameOk(x.sig)))
+         .map((x) => ({ name: x.name, sig: typeof x.sig === 'string' ? x.sig : x.name + '(x)', expr: x.expr, temporary: x.temporary === true })).slice(0, BACKUP_DEFS_MAX);
++      if (!Array.isArray(f.defs.variables) || !Array.isArray(f.defs.functions) ||
++          vs.length !== f.defs.variables.length || fs.length !== f.defs.functions.length) return { error: 'format' };
+       defs = { variables: vs, functions: fs };
+     }
+     const n = (o) => Object.keys(o).length;
+     const has = { history: n(keys.history) > 0, notes: n(keys.notes) > 0, defs: !!defs, settings: n(keys.settings) > 0, study: n(keys.study) > 0 };
+     if (!Object.values(has).some(Boolean)) return { error: 'empty' };
++    if (has.history && !Array.isArray(keys.history['qalc.history'])) return { error: 'format' };
+     const lines = (keys.history['qalc.history'] || []).length, memos = keys.notes['qalc.notes'] ? keys.notes['qalc.notes'].memos.length : 0;
+     const counts = {
+       history: has.history ? trf('lines: {0}', '{0} 行', lines) : '',
+@@ -31451,7 +31482,12 @@
+     try { data = await backupData(); } catch (e) { data = null; }
+     if (!data) { messageSheet(tr('The data could not be put together: the calculation engine is not ready. Try again in a moment', 'データをまとめられませんでした（計算エンジンの準備ができていません）。少し待ってから、もう一度試してください')); return; }
+     const text = JSON.stringify(data);
+-    if (text.length > BACKUP_MAX) { messageSheet(tr('The data is too large for one file (more than 16 MB)', 'データが大きすぎて、1 つのファイルにできません（16 MB まで）')); return; }
++    // Match both the Android byte ceiling and the per-key importer before offering a file.
++    if (new Blob([text]).size > BACKUP_MAX || Object.values(data.keys).some((v) => JSON.stringify(v).length > BACKUP_KEY_MAX)) {
++      messageSheet(tr('Could not save it', '保存できませんでした')); return;
++    }
++    const checked = backupCheck(text);
++    if (checked.error) { messageSheet(tr('Could not save it', '保存できませんでした')); return; }
+     const now = new Date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
+     if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', Date.now()); QalcNative.saveFile(name, 'application/json', text); return; }
+     const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
+@@ -31545,10 +31581,11 @@
+     let defs = null, now = null;
+     if (chosen.indexOf('defs') >= 0) {
+       now = await userDefs();
++      if (!now.ok) { messageSheet(tr('Could not save it', '保存できませんでした')); return; }
+       defs = { variables: now.ok ? now.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })) : [], functions: now.ok ? now.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) : [] };
+     }
+     const ru = { at: Date.now(), kind: 'import', keys, data, defs, parts: chosen, failed: 0 };
+-    store.set(RESET_UNDO, ru);
++    if (!stageUndo(ru)) return;
+     if (defs && got.defs) {
+       if (now && now.ok) await deleteUserDefs(now);
+       for (const v of got.defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) ru.failed++;

@@ -1,0 +1,392 @@
+QCalc 独立レビュー 第6報　保存・読込・式の再利用と統計精度
+2026年12月14日　Claude 指示役・QCalc 実装担当へ
+
+■ このファイルを受け取ったら
+
+2.1.0 の候補版で、まず R6-04、R6-02、R6-01 を追試してください。どれも操作が成功したように見えたまま、参照先や数値が変わる例です。次に R6-03、05〜08、11〜12 を確認してください。15件は独立入力で見つけた不一致で、既存課題の別経路や仕様判断を含みます。既決の修正と照合し、同一原因は既存 ID に追試として紐付けてください。
+
+1. 最新の integration と今回の固定版の差分、担当中の変更、AGENTS.md と既存の決定事項を確認。先に修正前の失敗例をテストにしてください。再現しないときは該当コミットと試験条件を教えてください。
+2. 担当範囲と承認手順を守って最小の修正を行い、同じ入力で再試験してください。末尾の --trial は原因を切り分ける実験です。製品への一括適用、文字列の決め打ち、保存データの一括書換えは避けてください。旧形式は元のデータを残して読み、曖昧な値は確認できるようにしてください。
+3. 画面改善 J6 は不具合修正とは分けて採否を決めてください。10言語、無料・Pro の区分、20万桁の精度を維持してください。実害のある数値変化、参照先の取り違え、誤った式生成が残る場合は公開を保留し、判断材料を報告してください。公開や本番への反映は既存の承認手順に従ってください。
+4. 各 ID について「再現・修正済み・仕様確認・再現せず」「原因」「変更ファイルとコミット」「修正前後の値」「試験環境」「残る影響」を報告してください。UI の模擬試験、実エンジン、Android 実機は別集計にしてください。評価用200問を開発用の入力や期待値調整に使わないでください。
+
+■ 根拠と範囲
+
+対象　HiroshiTsu/qcalc　integration/2.0.1-codex
+固定版　ab2deaa024fc9575ab6c8d0eb9a23c4eee5f018e　I-04 統合後
+https://github.com/HiroshiTsu/qcalc/blob/ab2deaa024fc9575ab6c8d0eb9a23c4eee5f018e/app/assets/app.js
+app.js の Git blob　0e2699259567ae2a482d06fc9e41f4c0dcf6c9e0
+行番号はこの app.js に対応。新しい版では関数名も照合してください。
+
+Node.js v24.24.0 の VM で製品 JS を実行しました。起動処理、DOM、端末の保存領域、Pro 許可、ダイアログ選択、ファイル受渡し、ネイティブ応答は模擬です。統計画面の一部は関数本体の該当区間を取り出しています。履歴 CSV は historyCsv と readHistoryFile を通し、set_ans は送信引数を記録しました。JSON は backupData から backupCheck までです。実ファイルの選択、実機での再起動、実際の描画、libqalculate・Giac、800問、評価用200問、20万桁の再試験は今回の対象外です。
+
+元の JS で15判定が期待と不一致。限定的な変更をメモリ上で加えると同じ15判定が一致しました。C1・C2 は観測のみです。アプリの修正完了や全機能の無欠陥を意味しません。
+
+■ A　保存・再利用の優先課題
+
+R6-04　最優先　履歴 CSV の「後ろに足す」で答えの違う行が消え、後続の参照が変わる
+histFileSame 32211、renumberRead 32234、readHistoryFile 32300、expandHistRefs 6760。A01 の追加経路。
+同じ分の履歴を2組用意。端末に #1「1」→1、#2「ans+1」→2。ファイルに #1「8」→8、#2「ans+1」→9、#3「#2*2」→18。
+現状　ファイルの 9 が端末の 2 と同一視される。最後の行は表示18のまま、再計算用に展開すると (2)*2。算術上は4。ここで実測したのは展開式まで。
+対策　分と式は候補の抽出に使う。答え・近似フラグ・行種別・参照元が区別できる場合はそれも照合する。ans、変数、メモ、★などが異なるか同一性が不明なら勝手に統合しない。旧番号から実際に採用した行への対応を確定後、後続の式を更新する。
+合格　例では5行残り、最終行は #4*2 → (9)*2。元ファイルをもう一度追加しても増加0行。別途、300行上限・★・Undo・同一式で異なるメモを確認。試案は結果と近似フラグの比較まで。
+
+R6-02　最優先　統計 CSV の第2列だけ小数点が消える
+statVal 26836、csvSave 28384、saveTableCsv 25838〜25844、takeCsv 28746 付近。R5-06 とは別の表。
+小数点コンマの設定で、2列にピリオドで 1.5 と 1.5 を直接入力。計算時は両方とも 1.5 として受理される。出力は "1.5";"15"。再読込は 1.5 と 15。0.5〜99.5 の100行で「全部の桁」「表示どおり」とも100行が不一致。1,5 と 1,5 の対照は正常。
+原因　統計表は raw を渡さず、先頭列だけ素通し。2列目からは桁区切りとみなしたピリオドを機械的に削除する。
+合格　両列とも解析済みの値に基づき同じ規則で出力。例なら "1,5";"1,5"。空セル、負数、既に桁区切りがある値、指数、未完成の入力にも対処。試案の Number 経由では多桁文字列が丸まるため、正式版では有効な原文も保つ。
+
+R6-01　最優先　保存した統計表が小数点の設定で1,000倍または1,000分の1になる
+openStatsTool 28294〜28308、statVal 26836、numFmtTools 25605、設定変更 31606 付近。A03 の追加経路。
+1列で 1,234 と 2,345 を保存。小数点ピリオドからコンマに変えて開くと合計3579が3.579。逆方向の別試験では3.579が3579。書式を戻せば元の合計に戻った。
+対策　qalc.stats に元の書式と有効な数値の情報を保持。表示形式の変更だけで数値を再解釈しない。未確定セルや書式情報のない旧データは原文を保ち、曖昧な場合のみ確認する。
+合格　現在の表・前の表・例から戻る操作・履歴からの転送・予測値 px・階級幅 bw・分布入力も確認。画面を開いたまま、再表示、再起動、設定往復の各経路で不変。試案は保存済み主表の例に限定。
+
+R6-03　高・形式互換性の判断が必要　単価の履歴を CSV に通すと計算用の値と ans の対象が変わる
+historyCsv 32105、parseHistoryFile 32253、ansSkip 1164、ansFollowHistory 1194、keepResult 31260。A02・A06・R5-12 の交点。
+通常計算 7 の後に、単価 100円÷3個を履歴に残す。保存直後は #2*3 → (100/3)*3、noans があり ans は7。CSV を空の履歴に読むと #2*3 → (33.3±5E-2)*3 となり、set_ans の送信値も 33.3 に変わった。JSON の同じ履歴を backupCheck に通した場合は両方保持。
+対策　完全に引き継ぐ用途には JSON を案内。CSV に互換列を足す場合は行種別と型付きの値をバージョン管理し、型・分母・桁数などを検証する。外部ファイルの任意式を自動実行しない。旧 CSV で復元できない情報は推測せず、読込前に明示。
+合格　自アプリの新形式で参照値と ans の意味を保持。試案の2列は「除外フラグ」と「正の分母を持つ非負整数比」の一例のみ。旧形式・他言語・小数単価・単位換算・端末間移行も別途試験。
+
+R6-05　高　回帰式を履歴に残すと左辺の y だけが再利用される
+statModels 26893、統計結果行 28461・28561、firstPart 6725、legacyInsertText 6799。
+x=[1,2,3]、y=[2,4,6]。履歴の式は 2x、表示は y = 2x。#n+1 の展開結果が (y)+1。回帰式の行には種別と右辺を保存し、再利用時は (2x)+1 とする。数値専用なら式として使う操作を別にし、理由を示す。変数 y を登録した状態でも別値に化けないこと。試案の表示接頭辞による判定は製品で使わない。
+
+R6-06　高　税込額の確定後にかけた表示用の丸めが計算値に入る
+openPriceTool 25885・25920、simpleTool 25792〜25800、keepResult 31260、refApprox 6967。D-038・I-04 との仕様照合。
+1,499円、税10%、円未満切捨て、値段の表示を有効2桁にする。円単位で確定した金額は1,648円、表示は1,600円。履歴で近似扱いにならず、#n+1 は (1600)+1。元の金額を表示する機能は1,648円を把握している。
+対策　課税・割引の業務上の端数処理は確定させ、その後の表示処理を分離。#n+1 は (1648)+1。1,648.9 にも戻さない。表示が丸められた印と、計算自体が近似である印を分離する。税込・税抜、直接保存・結果メニュー、再起動後の双方で確認。
+
+R6-07　高　統計の式を作る際に入力を有効12桁に切る
+exprNum 25585、list 28488、distExpr 28143。R4-02・A07 と関連。
+1000000000001 と −1000000000000 の合計表示は1。生成式は total([1000000000000, −1000000000000]) となり算術上0。標準正規の逆関数も、表示した確率 0.9999999999999 が normdistinv(1, 0, 1) になる。
+合格　再利用式に入力の有効桁を保持。表示用の桁数を式の組立てに流用しない。試案は JS 数値の範囲。正式版は多桁の原文・桁区切り・正負の指数と実エンジンでの再評価を確認。
+
+■ B　統計・確率分布の計算
+
+R6-08　高　西暦を横軸にした指数回帰で中央年の予測が消える
+statModels 26962〜26969。x=[2024,2025,2026]、y=[1,2,4] で指数回帰の2025年の予測と R² は内部で NaN。表示用の式は y = 0 e^(0.6931471806x)。切片の指数が0に丸まり、別の巨大な指数と掛けている。
+対策　対数空間で中心からの差を求め、最後に1回だけ exp を取る。表示式・コピー・履歴・グラフも同じ安定した式を使う。例なら y = 2 × 2^(x−2025)。
+合格　中央年が2で R²=1。開始年0〜2100を10刻みにずらした211組で中央の予測が非有限だった件数は108→試案0。累乗回帰の同じ例も非有限から約2.000228へ改善。累乗回帰には指数回帰の正解2を強制しない。
+
+R6-09　中　すべて同値でも分散が0にならない
+statOne 26854、標準偏差の表示 28528 付近。0.1 を3回で母標準偏差が 1.387778781 × 10^−17。0.01〜0.99 の各値を3回並べた99組中21組で分散に微小な残り。全要素が同じとき平均はその要素とする。試案では残り0組。0.1、0.1、0.100001 の本当の差は保つ。1件のみの標本分散は未定義のままにする。
+
+R6-10　中　同じ直線でも単位の倍率で相関係数が変わる
+statLine 26873。x=y=[m,2m,3m] で m が 1、10^90、10^−90 のとき r は 1、0、内部 Infinity、R² はすべて1。分母を作る積が先に桁あふれ・桁落ちする。平方根を分けた試案で r はいずれも誤差10^−12以内で1。正式版は偏差を正規化して二乗和自体も保護し、負相関・一定列・無相関を確認。異常な値を一律に±1へ丸めて隠さない。
+
+R6-11　高　離散分布の区間が整数の手前で広がる
+runDist 28809。二項分布 n=2、p=0.5 で [1.0000000001, 2] が [1, 2]、[0, 0.9999999999] が [0, 1] になる。正しい対象はそれぞれ2のみ、0のみ。生成した式の数学的な確率はともに0.75、期待は0.25。端末の計算結果の実測ではない。
+対策　明示入力に固定の ±10^−9 を足し引きせず、下限は切り上げ、上限は切り捨てる。整数を含まない区間は確率0とする。二項・ポアソンの式、図の塗り、コピーの範囲を一致させる。
+
+R6-12　高　不正な下限を空欄と同じ「制限なし」にする
+runDist 28803〜28815。下限 1.2.3、上限1で、空欄と同じ P(X ≤ 1) の式ができる。無効フラグは付くが区間の計算は進む。空欄・有効・不正を区別し、不正なら区間の式、塗り、前の答えのコピーを止める。空欄なら片側計算を維持。独立の平均などは残してよい。
+
+■ C　設定・日常計算
+
+R6-13　中　JSON の復元検査で共通の表示桁設定が欠落
+backupData 32860、backupValue 32727、backupCheck 32764、digits 18041。共通設定を有効5桁・末尾ゼロなし・切捨て・CSV 表示どおりにする。書出し直後の qalc.settings.digits には存在し、読み取りの検査後に消失。検査後の値で digits() は初期値 auto、2、true、half、full を返す。
+対策　設定の検査でオブジェクト全般を許可せず、digits の既知のキーだけを専用の検証関数で復元。種類ごとの設定・3D の表示設定・旧版の欠損・異常な数値・道具別設定の独立性も確認。
+
+R6-14　中　割り勘で最小通貨単位に合わない額が「ぴったり」として現れる
+splitExact 26023。米国設定、0.01単位、3人。1000.005 では均等調整行が出ないが、5000.005 で合計5000.01、10000.005 で合計10000.00のぴったり行が出る。金額に比例する許容差が原因。J5-01 の追加試験。
+合格　最小単位の整数倍かを入力の十進表現で検証。3例ともぴったり行は出さず、5000.01 では1666.67×3を表示する。事前に丸める仕様なら調整額を明示する。試案の浮動小数点の比較は例の切り分け用。
+
+R6-15　中　単価の個数で別々の数字が連結される
+openUnitPriceTool 25978 付近。A=100円で「2個3個」や「2 3」、B=100円で4個。Aの式が 100 / 23 × 1 になる。単位と空白を消す前に書式を検証し、単位は末尾に1つ、区切りはその書式の有効な桁組みだけ許容する。誤入力はA欄で案内。「2個」「1 000」は受理する。他言語の個数、重量・容積への変換も確認する。
+
+■ 追加観測　15件と別集計
+
+C1　histFromFile 32189。合成した履歴で、結果の再挿入が [1 2 3] → [123]、[1 2;3 4] → [12;34]、方程式 x = 2 の挿入が 2 → x となった。実エンジンが実際に出すベクトル・行列・比較結果の文字列と属性で確認する。数字間の空白が区切りか桁組みかを結果の型に応じて処理し、通常の 1 234 → 1234 は維持。
+C2　parseHM 26724。勤務時間の開始を「午前12時」「午後12時」とすると、終了1:00・休憩なしで両方13時間。「0:00」なら1時間。解釈が分かれる表記には「深夜 0:00／正午 12:00」を選べる案内を用意。時間の足し算で使う12時間の長さとは区別する。
+
+■ 操作の改善案　J6-01〜06
+
+J6-01　履歴の追加前に、同じ式で答えが違う行だけを並べる。例「端末 2 ／ ファイル 9」「後続の1行が9を使用」。両方残す操作を基本とし、取込後の番号と式も見せる。キャンセルで変更0件。
+J6-02　履歴の値を押すと「表示 1,600円」「次の計算 1,648円」「円未満は切捨て」が一緒に読める。既存の丸め前コピーに、#n が使う値の説明を足す。色だけに頼らない。
+J6-03　統計表は CSV 書出し前に、作った文字列を同じ規則で再解析してセル単位で検算。丸め指定で意図した差は除外する。予期しない差のみ「2行目 y　1.5 → 15」と示し、元の表を保って修正できる。件数と平均だけの比較では相殺を見逃す。
+J6-04　データ移行の案内に「表計算ソフトで使う CSV」「計算履歴と設定を引き継ぐ JSON」の目的を明記する。読込時に引き継げない項目と対象件数を示す。R6-13 修正後に復元範囲の文言を確定する。
+J6-05　回帰の予測欄に、観測範囲と指定 x が範囲内かを表示する。観測年の実測値と予測値、差を並べ、同じ式をグラフと履歴でも参照できるようにする。範囲外の予測には「観測範囲外」と短く添える。
+J6-06　分布の下限・上限の下に、入力された範囲と実際に含む整数を表示する。例「1.0000000001〜2 に含まれるのは 2 のみ」。不正入力は最初の該当欄へ移動でき、直すまで古い確率を出さない。
+
+■ 追試方法と完了条件
+
+以下は再現用のコードと2本の実行ログ。UTF-8、LF。コードはこの版の app.js の関数名や行構成に依存します。変更後に抽出が失敗した場合はテストの取出し箇所を更新し、失敗を合格扱いにしないでください。出力の pass を確認してください。終了コードだけでは判定できません。
+
+  awk '/^BEGIN check6[.]cjs$/{p=1;next} /^END check6[.]cjs$/{exit} p' QCalc-Claude-Review6-20261214.txt > check6.cjs
+  node check6.cjs /path/to/checkout
+  node check6.cjs /path/to/checkout --trial
+
+1行目でコードを取り出し、2行目で固定版を検証。3行目は固定版限定の仮説検証で、ファイルには書き込みません。製品修正後は --trial なしで再確認してください。妥当な別仕様・等価な式を採る場合は、文字列一致だけで判定せず意味と参照先を検証してください。
+
+実機では既存ユーザーのデータを使わず、専用の試験データで確認してください。ピリオド・コンマ・空白区切り、旧版からの更新、強制終了後の再表示、CSV 追加・置換・再読込・Undo、JSON 設定のみと全体の復元、縦横・大きな文字・読み上げを含めてください。実エンジンでは式を再評価し、元の値・設定・依存行・復元後の値を照合。修正後の同じコミットで既存の回帰試験を行い、非公開の最終評価は従来の独立した担当・手順で行ってください。
+
+check6.cjs SHA-256 5d74fcc0e5d0e09a2361e63c30bcc16a7b2bcfb86bc8142ca2871415c677b52d
+BEGIN check6.cjs
+// QCalc independent review 6. ab2deaa0. Node 24, no files modified and no native evaluation.
+// These optional small experiments apply to source in memory, only for the listed fixtures.
+// Do not ship them. Each hunk presumes the source layout of this specific revision.
+const trial=process.argv.includes('--trial');
+function experiment(js){
+ if(!trial)return js;
+ const sub=(start,old,next)=>{
+  const j=js.indexOf(start),i=js.indexOf(old,j);
+  assert(j>=0 && i>=j,'Missing anchor '+old);
+  js=js.slice(0,i)+next+js.slice(i+old.length);
+ };
+ const stats='function openStatsTool()',model='function statModels(';
+ // 01: sample full numerical fields; no migration of the original store.
+ sub(stats,"const saved = store.get('qalc.stats', null) || {};",
+  "const saved = store.get('qalc.stats',null)||{}; if(saved.f&&saved.f!==nfKey(NF)&&saved.rows){saved.rows=saved.rows.map(r=>r.map(t=>convertBox(t,saved.f,nfKey(NF),false,[]).t))}");
+ sub(stats,"store.set('qalc.stats', { cols:","store.set('qalc.stats', { f:nfKey(NF), cols:");
+ // 02: numeric fields only, format both columns the same way.
+ sub('function saveTableCsv(', 'full ? cell(csvNum', "t.name==='statistics' && Number.isFinite(statVal(c)) ? cell(String(statVal(c)).replace('.',NF.dec)) : full ? cell(csvNum");
+ // 03: local format experiment only. Explicit noans flag and unsigned integer fraction.
+ // No expression from an external file is executed. Non-matching values are never treated as expressions.
+ sub('function historyCsv()', "tr('Tool', '道具')].map", "tr('Tool', '道具'),'q6_skip','q6_fraction'].map");
+ sub('function historyCsv()', "h.n || '', h.tool || ''].map",String.raw`h.n || '', h.tool || '',h.noans?'1':'',h.noans&&/^\d{1,15}\/[1-9]\d{0,14}$/.test(h.input||'')?'r:'+h.input:''].map`);
+ sub('function parseHistoryFile(', 'const h = { expr, result: res, approx, base: 10, angle: S.angle, msgs: [], t: t || now - (rows.length - i) };',
+  String.raw`const h = { expr, result: res, approx, base: 10, angle: S.angle, msgs: [], t: t || now - (rows.length - i) };
+      if(r[head.indexOf('q6_skip')]==='1'){
+       h.noans=true;
+       const raw=r[head.indexOf('q6_fraction')]||'';
+       if(/^r:\d{1,15}\/[1-9]\d{0,14}$/.test(raw)) h.input=raw.slice(2);
+      }`);
+ // 04: don't discard a conflicting result at the same minute.
+ sub('function histFileSame(','.find((x) => !taken.has(x))', '.find((x) => !taken.has(x) && x.result===h.result && !!x.approx===!!h.approx)');
+ // 05: expression of a computed regression row only; production should identify the row by type.
+ sub(stats,'undefined, { full }); else if (shown)',"shown.startsWith('y = ')?{input:expr}:undefined, { full }); else if (shown)");
+ // 06: the number after currency rounding, prior to display rounding.
+ sub('function openPriceTool()', 'expr: totalE }', 'expr: totalE, exact: {input:exprIn(total.v),value:total.v,displayOnly:true} }');
+ sub('function keepResult(expr, shown','const sv = num(t),','const sv = num(unitWord() && t.endsWith(unitWord())?t.slice(0,-unitWord().length):t),');
+ sub('function keepResult(expr, shown','input ? { input } : {}','input ? {input,displayOnly:!!exact?.displayOnly} : {}');
+ sub('function refApprox(h, v, prec)', "let d = v ? approxDecimal", "if(h.displayOnly && h.input)return null; let d = v ? approxDecimal");
+ // 07: serialize JS numeric literals with all digits available.
+ sub(stats,'vs.map(exprNum)','vs.map(exprIn)');
+ sub('function distExpr(', 'const E = exprNum;', 'const E = exprIn;');
+ // 08: evaluate and show in log space about an observed x instead of multiplying zero by infinity.
+ for(const [id,L,label,ja,term] of [['exp','Le','Exponential','指数','x'],['power','Lp','Power','累乗','ln(x)']]){
+  const j=js.indexOf('if ('+L+') { const a = Math.exp(',js.indexOf(model)),z=js.indexOf('\n',j);
+  assert(j>0&&z>j);
+  const row="if ("+L+") {const l="+L+", mid=l.u0+l.dm, u=x=>"+(id==='exp'?'x':'Math.log(x)')+", f=x=>Math.exp(l.mv+l.a*(u(x)-mid)), e='e^('+exprIn(l.mv)+' + '+exprIn(l.a)+' × ("+term+" − '+exprIn(mid)+'))'; out.push(['"+id+"',tr('"+label+"','"+ja+"'),'y = '+e,e,f,statR2(xs,ys,f)])}";
+  js=js.slice(0,j)+row+js.slice(z);
+ }
+ // 09,10: equal observations and the correlation denominator.
+ sub('function statOne(', 'const mean = sum / n;', 'const mean = allSame(xs)?xs[0]:sum/n;');
+ sub('function statLine(', 'suv / Math.sqrt(suu * svv)', 'Math.max(-1,Math.min(1,(suv/Math.sqrt(suu))/Math.sqrt(svv)))');
+ // 11,12: discrete endpoints and invalid text.
+ sub('const runDist = async () =>','Math.ceil(a - 1e-9)','Math.ceil(a)');
+ sub('const runDist = async () =>','Math.floor(b + 1e-9)','Math.floor(b)');
+ sub('const runDist = async () =>','const q = num(at.q, qIn);',
+  "const q = num(at.q, qIn); if ((String(at.a||'').trim() && a===null)||(String(at.b||'').trim() && b===null)){distMsg.textContent='Check bounds'; return {rows:[],msg:distMsg.textContent}}");
+ // 13: reuse the application validator on the nested digits field.
+ sub('function digits() {','function digits() {\n    const d = S.digits, D = DIG_DEF();','function digits(d=S.digits) {\n    const D = DIG_DEF();');
+ sub("function backupValue(","const t = typeof x;","if(n==='digits' && plainObj(x)){o[n]=digits(x);continue} const t = typeof x;");
+ // 14: admit whole currency units only on inputs represented without loss in this example.
+ sub('function splitExact(', 'Math.abs(x - T) > 1e-6 * Math.max(1, Math.abs(x))', 'T/f!==t');
+ // 15: guard malformed piece literals in the fixture; actual unit parsing must also cover other locales.
+ sub('function openUnitPriceTool(', 'const amount = async (q) => {',String.raw`const amount = async (q) => {
+          const bare=String(q).trim().replace(/個$/,'').trim();
+          if(/個/.test(bare)||(/^([0-9 ]+)$/.test(bare)&&/ /.test(bare)&&!/^\d{1,3}(?: \d{3})+$/.test(bare)))return null;`);
+ return js;
+}
+// QCalc component tests on Node. Uses original JS via VM. No Android or native math engine.
+// Usage: node check6.cjs <checkout>. This reproduces pre-fix behavior.
+const vm=require('node:vm'), fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
+const root=path.resolve(process.argv[2]||'.','app/assets');
+const cas=fs.existsSync(path.join(root,'cas.js'));
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
+ const values=new Map(Object.entries({lang,news:'9.99',moved112:true,defaults115:true,settings:{natural:false,auto_rates:false,angle:'rad',numfmt},history}).map(([k,v])=>['qalc.'+k,JSON.stringify(v)]));
+ const calls=[],nodes=new Map(),none=()=>{};
+ const fake=()=>({parentNode:{append:none,insertBefore:none},style:{setProperty:none,removeProperty:none},classList:{add:none,remove:none,toggle:none,contains:()=>false},dataset:{},value:'',textContent:'',children:[],listeners:{},addEventListener(k,f){(this.listeners[k]??=[]).push(f)},removeEventListener:none,insertBefore:none,prepend:none,replaceChildren:none,after:none,before:none,append:none,remove:none,appendChild:none,setAttribute:none,removeAttribute:none,getAttribute:()=>null,querySelector:()=>null,querySelectorAll:()=>[],getBoundingClientRect:()=>({width:400,height:40}),setSelectionRange:none,focus:none,blur:none,closest:()=>null});
+ const find=k=>{if(!nodes.has(k))nodes.set(k,fake()); return nodes.get(k)};
+ const s={MutationObserver:class{observe(){}},console:{...console,log:none,info:none,debug:none},URL,URLSearchParams,Intl,TextEncoder,TextDecoder,Blob,performance,
+    location:{search:'',reload:()=>undefined},navigator:{language:lang,languages:[lang]},setTimeout:none,clearTimeout:none,setInterval:none,clearInterval:none,requestAnimationFrame:none,cancelAnimationFrame:none,
+    matchMedia:()=>({matches:false,addEventListener:none,addListener:none}),addEventListener:none,removeEventListener:none,getComputedStyle:()=>({getPropertyValue:()=>''}),
+    innerWidth:412,innerHeight:892,devicePixelRatio:1,localStorage:{get length(){return values.size},key:i=>[...values.keys()][i],getItem:k=>values.get(k)??null,removeItem:k=>values.delete(k),setItem:(k,v)=>values.set(k,v)},
+    document:{body:fake(),head:fake(),documentElement:fake(),createElement:fake,createTextNode:fake,createDocumentFragment:fake,addEventListener:none,querySelector:find,querySelectorAll:()=>[],getElementById:k=>find('#'+k)}};
+ s.window=s;
+ s.QalcNative={
+  deviceLocale:()=>locale,appInfo:()=>JSON.stringify({version:'2.0.0',fontScale:1}),startLang:()=>lang,autoRatesAllowed:()=>false,
+  giacPresent:()=>true,
+  send(t){throw Error('Unexpected native request: '+t.slice(0,120))}
+ };
+ const ctx=vm.createContext(s);
+ const run=(f,code=read(f))=>vm.runInContext(code,ctx,{filename:f});
+ if(cas){for(const n of ['math3d.js','engine-bridge.js','cas.js'])run(n)}
+ if(!['ja','en'].includes(lang))run('i18n-'+lang+'.js');
+ const js=experiment(read('app.js'));
+ function cut(start,end,from='function simpleTool('){
+   const k=js.indexOf(from),i=js.indexOf(start,k),j=js.indexOf(end,i+start.length);
+   assert(k>=0&&i>=0&&j>i,start+' to '+end);
+   return js.slice(i,j);
+ }
+ const hook=[
+ "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';",
+ "window.qa={price:openPriceTool(),unit:openUnitPriceTool(),split:openSplitTool(),loan:openLoanTool(),pct:openPercentTool(),avg:openAvgCostTool(),pos:openPosSizeTool(),time:openTimeTool(),day:openDateTool(),",
+ "statVal,statNumAll,statSum,boxNum,store,statOne,applyNumFmt,insertText,shownBefore,digitsMark,S,saveSettings,ansSkip,ansOf,renumberRead,historyCsv,parseHistoryFile,histFileSame,displayResult,ansBack,backupValue,backupCheck,digits,toolSaved,expandHistRefs,",
+ "setFmt:k=>{const old=NF;S.numfmt=k;applyNumFmt();numFmtTools(old);saveSettings()},",
+ "importCSV:async(text,how)=>{const prev=sheet, prevSend=Bridge.send;let last=null;try{sheet=async()=>how; Bridge.send=async(op,x)=>{if(op!=='set_ans')throw Error(op);last=x;return {ok:true}};await readHistoryFile(text);return {ans:ansNowIndex(),last}}finally{sheet=prev;Bridge.send=prevSend}},",
+ "hist:()=>history,reset:r=>{history=r;numberLines()},",
+ "statModels,statLine,statR2,distExpr,fmtDigits,",
+ "rows1:(xs,dx)=>{let out=[];const outs={},moreOut={},D={cols:1},row=(_,name,small,shown,expr)=>{out.push({name,shown,expr});return {querySelector:()=>({classList:{add(){}}})}},row2=(_,n,small,l,r)=>out.push([n,l,r]);",
+ cut("      const list = (vs) =>", "      const run = () =>", "function openStatsTool()"),
+ cut("        const chosenD = !!digitsRule('stats',", "          drawChart(xs, s, dx);","function openStatsTool()"),
+ " }return out},",
+ "keepFit:async(xs,ys)=>{const sel=statModels(xs,ys)[0],lin=sel,outs={append(){}},el=()=>({}),tapButton=(opt,f)=>({click:f,append(){}}),logFit=false;let seen=null;",
+ cut("      const row = (box, name, small, shown, expr, main) => {","      // ((2.1.0, feature/stats-two-values", "function openStatsTool("),
+ "const btn="+cut("row(outs, sel === lin ?", ";\n", "function openStatsTool(")+";btn.click();await Promise.resolve();await Promise.resolve();return history.at(-1)},",
+ "dist:(k,P,fields)=>{const disc=k==='binom'||k==='pois',aIn={setAttribute(){}},bIn=aIn,qIn=aIn,distMsg={},dAt=()=>fields;",
+ cut("        const at = dAt(), num =","        const [mean, vr] = distMoments", "const runDist = async () =>"),
+ "return {rows,msg:distMsg.textContent}},",
+ "keep:async r=>{await resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact);return history.at(-1)},",
+ "backup:async()=>{engineReady=true;userDefs=async()=>({ok:true,variables:[],functions:[]});saveSettings();const b=await backupData(),d=backupCheck(JSON.stringify(b));return [b.keys['qalc.settings'],d.keys.settings['qalc.settings'],d.keys.history['qalc.history']]},",
+ "stats:(input)=>{",
+ cut("      const saved = store.get('qalc.stats'", "      const snap = ", "function openStatsTool("),
+ "if(input){Object.assign(D,input);save()}return D},",
+ "statcsv:async(D,mode)=>{let text; const proGate=()=>true; S.digits={csv:mode}; QalcNative.saveFile=(n,m,v)=>{text=v};",
+ cut("  function saveTableCsv(t)","\n  }","let savingWhat =")+"\n  }",
+ cut("        const rows = D.rows.filter((r) =>","\n      });","const csvSave = tapButton({ class: 'btn', text: tr('Save as CSV'"),
+ "let parsed=null;const replaceTable=(cols,r)=>parsed=r,messageSheet=msg=>{throw Error(msg)},readSheet=async o=>{",
+ "const isNum=c=>isFinite(statVal(c)),rows=o.rows,cs=o.numeric.slice(0,o.cols),headTouched=false,headRow={},headBox={},headText={};let use=[];",
+ cut("          const first = rows.length > 1 ? cs.map(", "          const lines = [trf(", "const readSheet = (o) =>"),
+ "return use;};",
+ cut("      const takeCsv = async (text, name) =>", "      // ---- the distributions (free)", "const readSheet = (o) =>"),
+ "await takeCsv(text,'example.csv');return {text,parsed,values:parsed.map(row=>row.map(t=>statVal(t)))}},",
+ "};"].join('\n');
+ assert(js.includes('\n  boot();'));run('app.js', js.replace('\n  boot();','\n  '+hook));return s.qa;
+}
+const log=(id,o)=>console.log(id,JSON.stringify(o));
+const defaults=spec=>Object.fromEntries(spec.fields.map(f=>[f.k,typeof f.def==='function'?f.def():f.def??'']));
+const run=(spec,v)=>spec.run({...defaults(spec),...v});
+(async()=>{
+ const a=setup(), c=setup('ja-JP','comma'), b=setup('en-US','dot','en');
+ const row=(n,expr,result,extra={})=>({expr,result,t:Date.UTC(2026,11,14,0,12)+n*1000,n,base:10,angle:'rad',msgs:[],...extra});
+ const check=(id,pass,values)=>log('R6-'+id,{pass,...values});
+ const stats=[[a,['1,234','2,345'],'comma'],[c,['1,234','2,345'],'dot']];
+ const moved=stats.map(([api,v,fmt])=>{
+   const sums=()=>api.statSum(api.stats().rows.map(r=>api.statVal(r[0])));
+   api.stats({cols:1,rows:v.map(x=>[x,''])}); const before=sums();api.setFmt(fmt);
+   const after=sums();api.setFmt(fmt==='dot'?'comma':'dot');
+   return {before,after,back:sums()};
+ });
+ check('01',moved.every(r=>r.before===r.after&&r.before===r.back),{moved});
+ const data=Array.from({length:100},(_,i)=>[String(i+0.5),String(i+0.5)]);
+ const f=await c.statcsv({rows:data,cols:2},'full'),s=await c.statcsv({rows:data,cols:2},'shown');
+ const errors=v=>Math.abs(data.length-v.values.length)+v.values.filter(([x,y],i)=>y!==i+0.5||x!==y).length;
+ const ctl=await c.statcsv({cols:2,rows:[['1,5','1,5']]},'full');
+ check('02',errors(f)===0&&errors(s)===0&&ctl.values[0][1]===1.5,{N:data.length,fullErrors:errors(f),shownErrors:errors(s),input:data[1],before:data[1].map(c.statVal),line:f.text.split('\r\n')[2],after:f.values[1],commaControl:ctl.values[0]});
+ const h=setup('ja-JP','dot','ja',[row(1,'7','7')]);
+ const u=(await run(h.unit,{p1:'100',q1:'3',p2:'120',q2:'2'})).rows[1];
+ const unit=await h.keep(u);
+ const get=(api,line)=>({exact:line.input||null,skip:api.ansSkip(line),reference:api.expandHistRefs('#'+line.n+'*3').expr,ansIndex:api.ansOf(null,api.hist().length,1)?.k});
+ const before=get(h,unit),json=(await h.backup())[2];
+ const q=setup();const sent=await q.importCSV(h.historyCsv(),'replace');const after=get(q,q.hist().at(-1));
+ const back=setup('ja-JP','dot','ja',json),restored=get(back,back.hist().at(-1));
+ check('03',before.reference==='(100/3)*3'&&before.ansIndex===0&&sent.last?.expr==='7'&&after.reference===before.reference&&after.ansIndex===before.ansIndex&&sent.ans===before.ansIndex,{before,after,sent,viaBackupCheck:restored});
+ const source=setup('ja-JP','dot','ja',[row(1,'8','8'),row(2,'ans+1','9'),row(3,'#2*2','18')]);
+ const target=setup('ja-JP','dot','ja',[row(1,'1','1'),row(2,'ans+1','2')]);
+ const imported=target.parseHistoryFile(source.historyCsv()),same=target.histFileSame(imported.lines,target.hist(),imported.numbered);
+ await target.importCSV(source.historyCsv(),'add');
+ const sizeFirst=target.hist().length;
+ await target.importCSV(source.historyCsv(),'add');
+ assert.equal(target.hist().length,sizeFirst);
+ const refs=target.expandHistRefs(target.hist().at(-1).expr).expr;
+ assert.equal(new Set(target.hist().map(x=>x.n)).size,target.hist().length);
+ check('04',refs==='(9)*2',{duplicates:same.size,secondAdded:target.hist().length-sizeFirst,sequence:target.hist().map(x=>[x.n,x.expr,x.result]),refs});
+ const fit=await a.keepFit([1,2,3],[2,4,6]),reuse=a.expandHistRefs('#'+fit.n+'+1').expr;
+ check('05',reuse==='(2x)+1',{formula:fit.expr,shown:fit.result,reuse});
+ a.store.set('qalc.digits.price',{m:'sig',n:2,zeros:true});
+ const mark=a.digitsMark(),r=(await run(a.price,{price:'1499',tax:'10',round:'down'})).rows[0];
+ const kept=await a.keep(r);
+ check('06',kept.input==='1648'&&kept.approx&&a.expandHistRefs('#'+kept.n+'+1').expr==='(1648)+1',{formula:r.expr,shown:r.value,beforeDisplay:a.shownBefore(r.value,mark),reference:a.expandHistRefs('#'+kept.n+'+1').expr,approx:kept.approx});
+ const literal=1000000000001, sum=a.rows1([literal,-1000000000000],0).find(r=>r.name==='合計');
+ const norm=a.dist('norm',{mu:0,sd:1},{q:'0.9999999999999'}).rows[0];
+ check('07',sum.expr.includes(String(literal))&&norm[2].includes('0.9999999999999'),{sum,normal:[norm[0],norm[2]]});
+ const getFit=(start,key)=>a.statModels([start,start+1,start+2],[1,2,4]).find(t=>t[0]===key);
+ let failed=0,tried=0;
+ for(let k=0;k<=2100;k+=10){tried++;if(!Number.isFinite(getFit(k,'exp')[4](k+1)))failed++}
+ const ex=getFit(2024,'exp'),po=getFit(2024,'power');
+ check('08',failed===0&&Math.abs(ex[4](2025)-2)<1e-10&&Math.abs(ex[5]-1)<1e-10&&Number.isFinite(po[4](2025)),{tried,failed,center:String(ex[4](2025)),formula:ex[2],R2:String(ex[5]),power:String(po[4](2025))});
+ let nz=0;
+ for(let i=1;i<=99;i++){const x=i/100,t=a.statOne([x,x,x]); if(t.vp!==0||t.vs!==0)nz++}
+ const dev=a.rows1([0.1,0.1,0.1],1).find(r=>r.name==='標準偏差（母集団）');
+ check('09',nz===0&&a.statOne([0.1,0.1,0.100001]).vp>0,{N:99,nz,shown:dev.shown});
+ const rr=[1,1e90,1e-90].map(m=>{let v=[m,2*m,3*m],r=a.statModels(v,v)[0];return {m,r:String(r[6].r),R2:r[5]}});
+ check('10',rr.every(v=>Math.abs(+v.r-1)<1e-12&&+v.r<=1),{rr});
+ const bin=(a0,b0)=>a.dist('binom',{n:2,p:0.5},{a:a0,b:b0});
+ const lower=bin('1.0000000001','2').rows[0],upper=bin('0','0.9999999999').rows[0];
+ check('11',lower[2].includes('− binomdist(1,')&&upper[2].startsWith('binomdist(0,'),{lower,upper});
+ const bad=bin('1.2.3','1'),empty=bin('','1');
+ check('12',!bad.rows.length&&!!empty.rows.length,{invalid:bad.rows[0]||bad.msg,blank:empty.rows[0]});
+ const testDigits={...a.digits(),mode:'sig',n:5,zeros:false,round:'down',csv:'shown'};
+ a.S.digits=testDigits;
+ const [raw,clean]=await a.backup(); const u2=setup();u2.S.digits=clean.digits;const out=u2.digits();
+ const subset=d=>[d.mode,d.n,d.zeros,d.round,d.csv];
+ check('13',String(subset(raw.digits))===String(subset(out)),{saved:subset(raw.digits),restored:subset(out),keyKept:!!clean.digits});
+ const usd=[];
+ for(const total of ['1000.005','5000.005','10000.005','5000.01']){
+   const rows=(await run(b.split,{total,n:'3'})).rows;
+   usd.push([total,rows.find(row=>row.copy)?.copy||null]);
+ }
+ check('14',usd.every((r,i)=>i===3?!!r[1]:!r[1]),{usd});
+ const amounts=[];
+ for(const qty of ['2個3個','2 3','2個','1 000']){
+  const m=await run(a.unit,{p1:'100',p2:'100',q1:qty,q2:'4'});
+  amounts.push([qty,m.rows?.[1].expr||m.bad||null]);
+ }
+ check('15',amounts[0][1]==='q1'&&amounts[1][1]==='q1'&&amounts[2][1].includes('/ 2 ')&&amounts[3][1].includes('/ 1000 '),{amounts});
+ const synthetic=[];
+ for(const line of [row(1,'[1 2 3]','[1 2 3]',{input:'[1 2 3]'}),row(1,'[1 2;3 4]','[1 2;3 4]'),row(1,'x+1=3','x = 2',{cmp:true,input:'2'}),row(1,'1234','1\u202f234')]){
+   a.reset([line]);const back=a.parseHistoryFile(a.historyCsv()).lines[0];synthetic.push([line.result,a.insertText(line),a.insertText(back)]);
+ }
+ log('C1',synthetic);
+ const clock=[];
+ for(const t1 of ['午前12時','午後12時','0:00','12:00'])clock.push([t1,(await run(a.time,{t1,t2:'1:00',brk:'0:00'})).rows[0].value]);
+ log('C2',clock);
+})().catch(e=>{console.error(e);process.exitCode=1});
+END check6.cjs
+
+baseline.log SHA-256 856496ecbc9d896777962a069bfc7721221c564acbe60be4cea8d2be9c75dc59
+BEGIN baseline.log
+R6-01 {"pass":false,"moved":[{"before":3579,"after":3.579,"back":3579},{"before":3.579,"after":3579,"back":3.579}]}
+R6-02 {"pass":false,"N":100,"fullErrors":100,"shownErrors":100,"input":["1.5","1.5"],"before":[1.5,1.5],"line":"\"1.5\";\"15\"","after":[1.5,15],"commaControl":[1.5,1.5]}
+R6-03 {"pass":false,"before":{"exact":"100/3","skip":true,"reference":"(100/3)*3","ansIndex":0},"after":{"exact":null,"skip":false,"reference":"(33.3±5E-2)*3","ansIndex":1},"sent":{"ans":1,"last":{"expr":"33.3","precision":15,"approx":true,"keep":true}},"viaBackupCheck":{"exact":"100/3","skip":true,"reference":"(100/3)*3","ansIndex":0}}
+R6-04 {"pass":false,"duplicates":1,"secondAdded":0,"sequence":[[1,"1","1"],[2,"ans+1","2"],[3,"8","8"],[4,"#2*2","18"]],"refs":"(2)*2"}
+R6-05 {"pass":false,"formula":"2x","shown":"y = 2x","reuse":"(y)+1"}
+R6-06 {"pass":false,"formula":"floor(1499 × (1 + 10%))","shown":"1,600円","beforeDisplay":"1,648円","reference":"(1600)+1","approx":false}
+R6-07 {"pass":false,"sum":{"name":"合計","shown":"1","expr":"total([1000000000000, −1000000000000])"},"normal":["P(X ≤ x) = 0.9999999999999 の x","normdistinv(1, 0, 1)"]}
+R6-08 {"pass":false,"tried":211,"failed":108,"center":"NaN","formula":"y = 0 e^(0.6931471806x)","R2":"NaN","power":"NaN"}
+R6-09 {"pass":false,"N":99,"nz":21,"shown":"1.387778781 × 10^−17"}
+R6-10 {"pass":false,"rr":[{"m":1,"r":"1","R2":1},{"m":1e+90,"r":"0","R2":1},{"m":1e-90,"r":"Infinity","R2":1}]}
+R6-11 {"pass":false,"lower":["P(1 ≤ X ≤ 2)","色を付けた部分","binomdist(2, 2, 0.5, 1) − binomdist(0, 2, 0.5, 1)",true],"upper":["P(0 ≤ X ≤ 1)","色を付けた部分","binomdist(1, 2, 0.5, 1)",true]}
+R6-12 {"pass":false,"invalid":["P(X ≤ 1)","色を付けた部分","binomdist(1, 2, 0.5, 1)",true],"blank":["P(X ≤ 1)","色を付けた部分","binomdist(1, 2, 0.5, 1)",true]}
+R6-13 {"pass":false,"saved":["sig",5,false,"down","shown"],"restored":["auto",2,true,"half","full"],"keyKept":false}
+R6-14 {"pass":false,"usd":[["1000.005",null],["5000.005","1,666.67 × 3 people (adds up to 5,000.01)"],["10000.005","3,333.34 × 1 person, 3,333.33 × 2 people (adds up to 10,000.00)"],["5000.01","1,666.67 × 3 people (adds up to 5,000.01)"]]}
+R6-15 {"pass":false,"amounts":[["2個3個","100 / 23 × 1"],["2 3","100 / 23 × 1"],["2個","100 / 2 × 1"],["1 000","100 / 1000 × 1"]]}
+C1 [["[1 2 3]","[1 2 3]","[123]"],["[1 2;3 4]","[1 2;3 4]","[12;34]"],["x = 2","2","x"],["1 234","1234","1234"]]
+C2 [["午前12時","13:00"],["午後12時","13:00"],["0:00","1:00"],["12:00","13:00"]]
+END baseline.log
+
+trial.log SHA-256 7c7c6e142692c4db06448ff0c5136ecd42d9ede9561d02c25539c08153fe77bb
+BEGIN trial.log
+R6-01 {"pass":true,"moved":[{"before":3579,"after":3579,"back":3579},{"before":3.579,"after":3.579,"back":3.579}]}
+R6-02 {"pass":true,"N":100,"fullErrors":0,"shownErrors":0,"input":["1.5","1.5"],"before":[1.5,1.5],"line":"\"1,5\";\"1,5\"","after":[1.5,1.5],"commaControl":[1.5,1.5]}
+R6-03 {"pass":true,"before":{"exact":"100/3","skip":true,"reference":"(100/3)*3","ansIndex":0},"after":{"exact":"100/3","skip":true,"reference":"(100/3)*3","ansIndex":0},"sent":{"ans":0,"last":{"expr":"7","precision":15,"keep":true}},"viaBackupCheck":{"exact":"100/3","skip":true,"reference":"(100/3)*3","ansIndex":0}}
+R6-04 {"pass":true,"duplicates":0,"secondAdded":0,"sequence":[[1,"1","1"],[2,"ans+1","2"],[3,"8","8"],[4,"ans+1","9"],[5,"#4*2","18"]],"refs":"(9)*2"}
+R6-05 {"pass":true,"formula":"2x","shown":"y = 2x","reuse":"(2x)+1"}
+R6-06 {"pass":true,"formula":"floor(1499 × (1 + 10%))","shown":"1,600円","beforeDisplay":"1,648円","reference":"(1648)+1","approx":true}
+R6-07 {"pass":true,"sum":{"name":"合計","shown":"1","expr":"total([1000000000001, −1000000000000])"},"normal":["P(X ≤ x) = 0.9999999999999 の x","normdistinv(0.9999999999999, 0, 1)"]}
+R6-08 {"pass":true,"tried":211,"failed":0,"center":"2","formula":"y = e^(0.6931471805599453 + 0.6931471805599453 × (x − 2025))","R2":"1","power":"2.0002282096253814"}
+R6-09 {"pass":true,"N":99,"nz":0,"shown":"0.000"}
+R6-10 {"pass":true,"rr":[{"m":1,"r":"0.9999999999999999","R2":1},{"m":1e+90,"r":"1","R2":1},{"m":1e-90,"r":"0.9999999999999999","R2":1}]}
+R6-11 {"pass":true,"lower":["P(2 ≤ X ≤ 2)","色を付けた部分","binomdist(2, 2, 0.5, 1) − binomdist(1, 2, 0.5, 1)",true],"upper":["P(0 ≤ X ≤ 0)","色を付けた部分","binomdist(0, 2, 0.5, 1)",true]}
+R6-12 {"pass":true,"invalid":"Check bounds","blank":["P(X ≤ 1)","色を付けた部分","binomdist(1, 2, 0.5, 1)",true]}
+R6-13 {"pass":true,"saved":["sig",5,false,"down","shown"],"restored":["sig",5,false,"down","shown"],"keyKept":true}
+R6-14 {"pass":true,"usd":[["1000.005",null],["5000.005",null],["10000.005",null],["5000.01","1,666.67 × 3 people (adds up to 5,000.01)"]]}
+R6-15 {"pass":true,"amounts":[["2個3個","q1"],["2 3","q1"],["2個","100 / 2 × 1"],["1 000","100 / 1000 × 1"]]}
+C1 [["[1 2 3]","[1 2 3]","[123]"],["[1 2;3 4]","[1 2;3 4]","[12;34]"],["x = 2","2","x"],["1 234","1234","1234"]]
+C2 [["午前12時","13:00"],["午後12時","13:00"],["0:00","1:00"],["12:00","13:00"]]
+END trial.log

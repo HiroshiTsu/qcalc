@@ -74,7 +74,7 @@ async function open(browser, opts) {
   // NW04 programmer keys
   P = await open(browser, {});
   await P.tryRow(2); await sleep(1200);
-  const s4 = await P.page.evaluate(() => ({ on: JSON.parse(localStorage.getItem('qalc.settings') || '{}').prog_keys, band: !!document.querySelector('#progbar:not([hidden])'), keys: Array.from(document.querySelectorAll('#grid .key')).slice(0, 4).map((k) => k.textContent.trim()), panels: document.querySelectorAll('.panel.open').length }));
+  const s4 = await P.page.evaluate(() => ({ on: JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.settings')) || '{}').prog_keys, band: !!document.querySelector('#progbar:not([hidden])'), keys: Array.from(document.querySelectorAll('#grid .key')).slice(0, 4).map((k) => k.textContent.trim()), panels: document.querySelectorAll('.panel.open').length }));
   check('NW04', 'Try (programmer keys): the Bits page on and in sight', s4.on === true && s4.band && s4.keys.join(' ') === 'AND OR XOR NOT' && s4.panels === 0, s4);
   await P.ctx.close();
   // NW05 the settings at their rows
@@ -90,7 +90,7 @@ async function open(browser, opts) {
   // NW06 once
   P = await open(browser, {});
   await P.page.reload(); await P.page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(1500);
-  check('NW06', 'the card comes once', (await P.card()) === null, await P.page.evaluate(() => localStorage.getItem('qalc.news')));
+  check('NW06', 'the card comes once', (await P.card()) === null, await P.page.evaluate(() => ((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.news'))));
   await P.ctx.close();
   // NW07 the link
   P = await open(browser, {});

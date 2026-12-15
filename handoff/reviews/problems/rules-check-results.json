@@ -1,0 +1,270 @@
+{
+  "summary": {
+    "scope": "preliminary mathematical oracle checks; product PoC-10/11 not run",
+    "python": "3.13.5",
+    "sympy": "1.14.0",
+    "mpmath": "1.3.0",
+    "passed": 43,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "name": "A-log1p z=-1",
+      "method": "mpmath quadrature vs dilog",
+      "status": "pass",
+      "detail": "value=-1.644934066848226436472415166646025189218949901206798437735558229370007; abs_delta=0.0"
+    },
+    {
+      "name": "A-log1p z=-0.9",
+      "method": "mpmath quadrature vs dilog",
+      "status": "pass",
+      "detail": "value=-1.29971472300495872517106049419295339905056228369696047937356162209625; abs_delta=0.0"
+    },
+    {
+      "name": "A-log1p z=-0.5",
+      "method": "mpmath quadrature vs dilog",
+      "status": "pass",
+      "detail": "value=-0.582240526465012505902656320159680108744198474806126425434347047873171; abs_delta=0.0"
+    },
+    {
+      "name": "A-log1p z=0",
+      "method": "mpmath quadrature vs dilog",
+      "status": "pass",
+      "detail": "value=0.0; abs_delta=0.0"
+    },
+    {
+      "name": "A-log1p z=0.125",
+      "method": "mpmath quadrature vs dilog",
+      "status": "pass",
+      "detail": "value=0.1212966287227264787142098916925930041635492730734162758396579695964294; abs_delta=0.0"
+    },
+    {
+      "name": "A-log1p z=0.5",
+      "method": "mpmath quadrature vs dilog",
+      "status": "pass",
+      "detail": "value=0.4484142069236462024430644059157743208342699413491991285017463713168244; abs_delta=0.0"
+    },
+    {
+      "name": "A-log1p z=1",
+      "method": "mpmath quadrature vs dilog",
+      "status": "pass",
+      "detail": "value=0.8224670334241132182362075833230125946094749506033992188677791146850037; abs_delta=0.0"
+    },
+    {
+      "name": "A-log1p z=2",
+      "method": "mpmath quadrature vs dilog",
+      "status": "pass",
+      "detail": "value=1.436746366883680946362902023893583354249956435654872102667243924865016; abs_delta=1.6086117e-86"
+    },
+    {
+      "name": "A-log1p z=7",
+      "method": "mpmath quadrature vs dilog",
+      "status": "pass",
+      "detail": "value=3.400162044428386645685012124029252837203354256867499864369720121927483; abs_delta=3.2172235e-86"
+    },
+    {
+      "name": "D09 exact form",
+      "method": "SymPy special value",
+      "status": "pass",
+      "detail": "residual=0"
+    },
+    {
+      "name": "A inversion derivative",
+      "method": "SymPy differentiation",
+      "status": "pass",
+      "detail": "residual=0"
+    },
+    {
+      "name": "A moment m=1",
+      "method": "mpmath quadrature vs finite sum",
+      "status": "pass",
+      "detail": "value=0.3862943611198906188344642429163531361510002687205105082413600189867872; abs_delta=0.0"
+    },
+    {
+      "name": "A moment m=2",
+      "method": "mpmath quadrature vs finite sum",
+      "status": "pass",
+      "detail": "value=0.25; abs_delta=0.0"
+    },
+    {
+      "name": "A moment m=3",
+      "method": "mpmath quadrature vs finite sum",
+      "status": "pass",
+      "detail": "value=0.184320342595519095167043636527673267605888978462392391636008895217818; abs_delta=4.0215294e-87"
+    },
+    {
+      "name": "A moment m=5",
+      "method": "mpmath quadrature vs finite sum",
+      "status": "pass",
+      "detail": "value=0.1205922055573114571002261819166039605635333870774354349816053371306908; abs_delta=2.0107647e-87"
+    },
+    {
+      "name": "A moment m=12",
+      "method": "mpmath quadrature vs finite sum",
+      "status": "pass",
+      "detail": "value=0.05443422318422318422318422318422318422318422318422318422318422318422318; abs_delta=1.0053823e-87"
+    },
+    {
+      "name": "A moment m=25",
+      "method": "mpmath quadrature vs finite sum",
+      "status": "pass",
+      "detail": "value=0.02694187446308247841511444978609187424844085245508681363333401484425451; abs_delta=5.0269117e-88"
+    },
+    {
+      "name": "B logsin scale=1/2",
+      "method": "mpmath quadrature vs symmetry formula",
+      "status": "pass",
+      "detail": "value=-2.177586090303602130500688898237613947338583700369286294325795253194309; abs_delta=3.2172235e-86"
+    },
+    {
+      "name": "B logsin scale=1",
+      "method": "mpmath quadrature vs symmetry formula",
+      "status": "pass",
+      "detail": "value=-1.088793045151801065250344449118806973669291850184643147162897626597154; abs_delta=1.6086117e-86"
+    },
+    {
+      "name": "B logsin scale=2",
+      "method": "mpmath quadrature vs symmetry formula",
+      "status": "pass",
+      "detail": "value=-0.5443965225759005326251722245594034868346459250923215735814488132985771; abs_delta=8.0430587e-87"
+    },
+    {
+      "name": "B logsin scale=7",
+      "method": "mpmath quadrature vs symmetry formula",
+      "status": "pass",
+      "detail": "value=-0.1555418635931144378929063498741152819527559785978061638804139466567363; abs_delta=0.0"
+    },
+    {
+      "name": "C beta derivative p=0,q=0",
+      "method": "mpmath quadrature vs beta/digamma",
+      "status": "pass",
+      "detail": "value=-1.088793045151801065250344449118806973669291850184643147162897626597154; abs_delta=1.6086117e-86"
+    },
+    {
+      "name": "C beta derivative p=2,q=0",
+      "method": "mpmath quadrature vs beta/digamma",
+      "status": "pass",
+      "detail": "value=-0.1516974408771763778173418016494656263099997501704333459595807392601001; abs_delta=0.0"
+    },
+    {
+      "name": "C beta derivative p=4,q=0",
+      "method": "mpmath quadrature vs beta/digamma",
+      "status": "pass",
+      "detail": "value=-0.06468569544554176401202754837335698716691904076258898101695204519026543; abs_delta=0.0"
+    },
+    {
+      "name": "C beta derivative p=0,q=2",
+      "method": "mpmath quadrature vs beta/digamma",
+      "status": "pass",
+      "detail": "value=-0.9370956042746246874330026474693413473592921000142098012033168873370542; abs_delta=8.0430587e-87"
+    },
+    {
+      "name": "C beta derivative p=2,q=4",
+      "method": "mpmath quadrature vs beta/digamma",
+      "status": "pass",
+      "detail": "value=-0.05986833445326414668631672759263506376006727865900085862222551678652054; abs_delta=0.0"
+    },
+    {
+      "name": "C beta derivative p=1/2,q=3/2",
+      "method": "mpmath quadrature vs beta/digamma",
+      "status": "pass",
+      "detail": "value=-0.4189208803091599356232454551697319346113778421027157816906814944731062; abs_delta=4.0215294e-87"
+    },
+    {
+      "name": "C beta derivative p=20,q=4",
+      "method": "mpmath quadrature vs beta/digamma",
+      "status": "pass",
+      "detail": "value=-0.0001753351496478198940796329928803566582442677837448210672124054274648304; abs_delta=0.0"
+    },
+    {
+      "name": "D12 exact beta special value",
+      "method": "SymPy exact digamma",
+      "status": "pass",
+      "detail": "residual=0"
+    },
+    {
+      "name": "C squared log",
+      "method": "mpmath quadrature vs trigamma formula",
+      "status": "pass",
+      "detail": "value=2.046622024472740646169641008176973476637441953494656260610268552725907; abs_delta=3.2172235e-86"
+    },
+    {
+      "name": "B quarter interval counterexample",
+      "method": "mpmath quadrature vs Catalan",
+      "status": "pass",
+      "detail": "value=-1.002379319664510040152473982025595542221720612233157640714697873109459; abs_delta=0.0"
+    },
+    {
+      "name": "C q=-2 finite outside beta rule",
+      "method": "mpmath quadrature vs parts",
+      "status": "pass",
+      "detail": "value=-1.570796326794896619231321691639751442098584699687552910487472296153908; abs_delta=0.0"
+    },
+    {
+      "name": "A p=-1 divergence",
+      "method": "SymPy endpoint comparison",
+      "status": "pass",
+      "detail": "residual=0"
+    },
+    {
+      "name": "A real-domain crossing",
+      "method": "SymPy domain",
+      "status": "pass",
+      "detail": "True"
+    },
+    {
+      "name": "C p=-1 divergence",
+      "method": "SymPy endpoint comparison",
+      "status": "pass",
+      "detail": "residual=0"
+    },
+    {
+      "name": "PV not improper integral",
+      "method": "SymPy one-sided limits",
+      "status": "pass",
+      "detail": "True"
+    },
+    {
+      "name": "root residual insufficient: x²=4",
+      "method": "SymPy complete root set",
+      "status": "pass",
+      "detail": "True"
+    },
+    {
+      "name": "S06 domain/extraneous root",
+      "method": "SymPy domain and substitution",
+      "status": "pass",
+      "detail": "True"
+    },
+    {
+      "name": "cancellation hole at x=1",
+      "method": "SymPy denominator on original expression",
+      "status": "pass",
+      "detail": "True"
+    },
+    {
+      "name": "eigen multiplicity",
+      "method": "SymPy characteristic polynomial",
+      "status": "pass",
+      "detail": "True"
+    },
+    {
+      "name": "ODE zero solution not captured by division",
+      "method": "SymPy residual",
+      "status": "pass",
+      "detail": "residual=0"
+    },
+    {
+      "name": "ODE initial condition rejects residual-only answer",
+      "method": "SymPy substitution",
+      "status": "pass",
+      "detail": "True"
+    },
+    {
+      "name": "ODE independence test",
+      "method": "SymPy Wronskian",
+      "status": "pass",
+      "detail": "True"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+--- a/app/assets/app.js
++++ b/app/assets/app.js
+@@ -3851,7 +3851,9 @@
+     try { C = await casLoad(); } catch (e) { return null; }
+     const g = C.toGiac(expr);
+     if (!g) return null;
++    if (store && stopping) return null;
+     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
++    if (store && stopping) return null;
+     if (!gr || !gr.ok) return { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
+     let back = C.fromGiac(gr.result), rule = null;
+     // ((2.1.0, feature/cas-rules, PoC-11, D-024, D-028) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
+@@ -3927,6 +3929,7 @@
+     // (an answer with letters (e^(−t), 1/(s² + 1)) exact: "Automatic" would show e as 0.3678…^t)
+     // ((2.1.0, fix/approx-setting) the setting "Always approximate" is 'approx': it was compared with 'always', a value it never has, and
+     // Giac's answers came with their exact forms also with that setting (π/(2√2) ≈ 1.11…, the engine's own: 1.11… only))
++    if (store && stopping) return null;
+     const symbolic = back.letters.some((v) => !/^[ei]$/.test(v));
+     const r = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+     if (!r || !r.ok || r.timeout || !r.result) return { fail: r && r.timeout ? 'timeout' : 'error' };
+@@ -4331,6 +4334,7 @@
+     }
+     committing = true;
+     stopping = false;
++    try {
+     if (given === undefined) hideFromBand(); // (1.16.2, M1)
+     clearTimeout(previewTimer);
+     // ((2.1.0, fix/stale-message) the message of the calculation before (an error) is not left while this one is worked out: = right
+@@ -4356,6 +4360,12 @@
+     // ((2.0.0, 0-B) the approximate lines it uses that were worked out with fewer digits than now: worked out again first, when they can be)
+     const precAt = curPrecision();
+     if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, Date.now() + Math.min(limit * 1000, 15000), 0);
++    if (stopping) {
++      previewEl.textContent = '';
++      msgEl.textContent = tr('The calculation was stopped', '計算を中止しました');
++      msgEl.className = 'msg error';
++      return;
++    }
+     const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
+     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
+     // ((2.0.0, 0-A-2) a step of RPN with an approximate value whose line is gone: that decimal give or take half a unit of its last digit)
+@@ -4392,11 +4402,14 @@
+       const c = await casTry(rx.expr, 'exact', r, casOpts, Math.min(limit * 1000, 8000), true);
+       if (c && c.r) r = addNotes(c.r, rx.notes);
+     }
++    if (stopping && !editing) {
++      ansAgain(r);
++      r = { ok: false, code: 'cancelled' };
++    }
+     if (editing) {
+       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
+       if (r.error) { previewEl.textContent = ''; msgEl.textContent = r.error; msgEl.className = 'msg error'; return; }
+-      await applyHistEdit(editing, r);
+-      return;
++      return applyHistEdit(editing, r);
+     }
+     if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr);
+     committing = false;
+@@ -4506,6 +4519,16 @@
+     // its own gets no slider in a graph, 1.15.0)
+     definitionMade(r, expr);
+     startupMark('first');
++    } catch (error) {
++      if (!committing) throw error;
++      previewEl.textContent = '';
++      msgEl.textContent = tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）');
++      msgEl.className = 'msg error';
++    } finally {
++      committing = false;
++      clearInterval(busyTimer);
++      clearInterval(cancelTimer);
++    }
+   }
+   // ---- (1.17.1, the owner's requests of 11-29 14:28 and 14:43) the line just worked out kept in the field, as on a calculator. Its
+   // expression stays in the field, gray, with its number before it (#84); its answer is big under it, where the preview was (④). The
+@@ -4842,6 +4865,7 @@
+     stopping = true;
+     previewEl.textContent = tr('Stopping…', '中止しています…');
+     QalcNative.cancel();
++    Bridge.giacCancel();
+     clearInterval(cancelTimer);
+     cancelTimer = setInterval(() => { if (committing) QalcNative.cancel(); else clearInterval(cancelTimer); }, 400);
+   });

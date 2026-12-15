@@ -1,0 +1,91 @@
+I01|anti|x**2*sin(x)|-x**2*cos(x)+2*x*sin(x)+2*cos(x)|R|部分積分2回
+I02|anti|1/(x**4+1)|-sqrt(2)/8*log(x**2-sqrt(2)*x+1)+sqrt(2)/8*log(x**2+sqrt(2)*x+1)+sqrt(2)/4*(atan(sqrt(2)*x-1)+atan(sqrt(2)*x+1))|R|実二次因子への部分分数分解
+I03|anti|exp(x)*cos(x)|exp(x)*(cos(x)+sin(x))/2|R|部分積分2回
+I04|anti|log(x)|x*log(x)-x|x>0|部分積分
+I05|anti|1/cos(x)|log(1/cos(x)+tan(x))| -pi/2<x<pi/2|sec の原始関数（指定連結区間）
+I06|anti|x/(x**2+1)|log(x**2+1)/2|R|u=x²+1
+I07|anti|sqrt(1-x**2)|(x*sqrt(1-x**2)+asin(x))/2|-1<x<1|x=sin(t)
+I08|anti|1/(x**3+1)|log(x+1)/3-log(x**2-x+1)/6+atan((2*x-1)/sqrt(3))/sqrt(3)|x>-1|部分分数分解（指定連結区間）
+I09|anti|x*exp(x**2)|exp(x**2)/2|R|u=x²
+I10|anti|atan(x)|x*atan(x)-log(1+x**2)/2|R|部分積分
+I11|anti|1/(x*log(x))|log(log(x))|x>1|u=ln x（指定連結区間）
+I12|anti|sin(x)**3|-cos(x)+cos(x)**3/3|R|u=cos x
+I13|anti|x**3*exp(-x)|-exp(-x)*(x**3+3*x**2+6*x+6)|R|部分積分3回
+I14|anti|1/sqrt(x**2+1)|asinh(x)|R|x=sinh t
+I15|anti|exp(-x**2)|sqrt(pi)*erf(x)/2|R|erf の定義
+I16|anti|sin(x)/x|Si(x)|x!=0|Si の定義、0は可除特異点
+I17|anti|1/(1+exp(x))|x-log(1+exp(x))|R|u=exp x
+I18|anti|x*log(x)|x**2*log(x)/2-x**2/4|x>0|部分積分
+I19|anti|1/(x**2-5*x+6)|log(x-3)-log(x-2)|x>3|部分分数分解（指定連結区間）
+I20|anti|exp(x)/(1+exp(2*x))|atan(exp(x))|R|u=exp x
+D01|def|x**2*sin(x);0;pi|pi**2-4|R|I01の原始関数の境界値
+D02|def|exp(-x**2);0;oo|sqrt(pi)/2|R|ガウス積分
+D03|def|log(x);0;1|-1|x>0|x ln x-x の0右極限
+D04|def|sin(x)/x;0;oo|pi/2|x>0|Dirichlet積分、Abel減衰とDirichlet収束
+D05|def|1/(1+x**2);0;1|pi/4|R|atan の境界値
+D06|def|sqrt(1-x**2);-1;1|pi/2|-1<=x<=1|単位半円の面積
+D07|def|x**4*exp(-x);0;oo|24|x>=0|Gamma(5)=4!
+D08|def|1/(1+x**4);0;oo|pi/(2*sqrt(2))|x>=0|u=x⁴、Beta(1/4,3/4)/4
+D09|def|log(1+x)/x;0;1|pi**2/12|x>=0|絶対積分可能な項別積分と交代ゼータ
+D10|def|Abs(sin(x));0;2*pi|4|R|0,π,2πで区切り積分
+D11|def|x/(exp(x)-1);0;oo|pi**2/6|x>0|正項展開とTonelli、ζ(2)
+D12|def|log(sin(x));0;pi/2|-pi*log(2)/2|0<x<=pi/2|対称性と倍角、端点対数可積分
+S01|solve|x**3-6*x**2+11*x-6|[1,2,3]|R|三因子の積を0とする
+S02|solve|x**2+x+1|[(-1+sqrt(3)*I)/2,(-1-sqrt(3)*I)/2]|C|二次方程式公式
+S03|solve|exp(x)-3|[log(3)]|R|実指数の単調性
+S04|solve|x**4-5*x**2+4|[-2,-1,1,2]|R|u=x²、二次方程式
+S05|solve|sqrt(x+1)-(x-1)|[3]|x>=1 (必要条件)|両辺非負で二乗、代入で確認
+S06|solve|log(x)+log(x-1)-log(6)|[3]|x>1|対数結合、二次の候補を定義域で絞る
+S07|solve|2**x-10|[log(10)/log(2)]|R|実指数の単調性
+S08|solve|x**2-2|[-sqrt(2),sqrt(2)]|R|二次方程式
+S09|solve|x**3-x-1|[CRootOf(x**3-x-1,0)]|R|判別式負、実根1つ、実根の厳密な根指定
+S10|solve|x**5-x+1|[CRootOf(x**5-x+1,0)]|R|Sturm実根数1、厳密な根指定
+V01|diff|sin(x**2);1|2*x*cos(x**2)|R|連鎖律
+V02|diff|x**x;1|x**x*(log(x)+1)|x>0|対数微分
+V03|diff|atan(x)/x;1|1/(x*(1+x**2))-atan(x)/x**2|x!=0|商の微分
+V04|diff|exp(x)*sin(x);3|2*exp(x)*(cos(x)-sin(x))|R|積の微分3回
+L01|limit|sin(x)/x;0;both|1|R|sinのTaylor展開
+L02|limit|(1+1/x)**x;oo;-|E|x>0|指数の対数を取る
+L03|limit|(cos(x)-1)/x**2;0;both|-1/2|R|cosのTaylor展開
+L04|limit|x*log(x);0;+|0|x>0|x=exp(-t)でt→∞
+L05|limit|(x**2-1)/(x-1);1;both|2|x!=1|因子を約分して極限
+L06|limit|(sqrt(x+1)-1)/x;0;both|1/2|x>-1|分子を有理化
+L07|limit|x*sin(1/x);oo;-|1|x>0|u=1/x
+L08|limit|(1+2/x)**(3*x);oo;-|exp(6)|x>0|対数を取り極限
+L09|limit|(exp(x)-1-x)/x**2;0;both|1/2|R|指数のTaylor展開
+L10|limit|atan(x);oo;-|pi/2|R|atanの値域と単調性
+L11|limit|sin(1/x);0;both|no_limit|x!=0|sinが±1となる2列
+L12|limit|(tan(x)-x)/x**3;0;both|1/3|R (0近傍)|tanのTaylor展開
+T01|series|sin(x);7|x-x**3/6+x**5/120-x**7/5040|R|Maclaurin係数
+T02|series|exp(x);5|1+x+x**2/2+x**3/6+x**4/24+x**5/120|R|Maclaurin係数
+T03|series|1/(1-x);5|1+x+x**2+x**3+x**4+x**5|abs(x)<1|幾何級数
+T04|series|tan(x);7|x+x**3/3+2*x**5/15+17*x**7/315|abs(x)<pi/2|sin/cosの級数除算
+T05|series|log(1+x);5|x-x**2/2+x**3/3-x**4/4+x**5/5|abs(x)<1|logの級数
+U01|sum|k**2;1;n|n*(n+1)*(2*n+1)/6|n>=1 integer|帰納法、差分がn²
+U02|sum|1/k**2;1;oo|pi**2/6|k integer|Basel和 ζ(2)
+U03|sum|1/2**k;0;oo|2|k integer|幾何級数
+U04|sum|k;1;100|5050|k integer|等差数列の和
+U05|sum|(-1)**(k+1)/k;1;oo|log(2)|k integer|交代調和級数、Abel極限
+F01|factor|x**4-1|(x-1)*(x+1)*(x**2+1)|Q[x]|平方差と有理数上の既約性
+F02|factor|x**3-6*x**2+11*x-6|(x-1)*(x-2)*(x-3)|Q[x]|根1,2,3
+F03|simplify|sin(x)**2+cos(x)**2|1|R|三角恒等式
+F04|simplify|(x**2-1)/(x-1)|x+1|x!=1|約分、除外点を保持
+F05|apart|1/(x**2-1)|1/(2*(x-1))-1/(2*(x+1))|x!=±1|部分分数係数
+F06|expand|(x+1)**5|x**5+5*x**4+10*x**3+10*x**2+5*x+1|R|二項定理
+F07|factor|x**6-1|(x-1)*(x+1)*(x**2+x+1)*(x**2-x+1)|Q[x]|円分多項式
+F08|gcd|x**4-1;x**3-1|x-1|Q[x]|多項式Euclid法、モニック
+O01|ode|y1-y0;1|C1*exp(x)|R|一次線形、任意定数1
+O02|ode|y2+y0;2|C1*cos(x)+C2*sin(x)|R|特性根±i、独立解2
+O03|ode|y1-x*y0;1|C1*exp(x**2/2)|R|変数分離、零解を含む
+O04|ode|y1+y0-x;1|x-1+C1*exp(-x)|R|積分因子
+O05|ode|y2-3*y1+2*y0;2|C1*exp(x)+C2*exp(2*x)|R|特性根1,2
+O06|ode|y1-y0**2;1|[-1/(x+C1),0]|R; 非零解は極を含まない区間|変数分離、除算で失う零解を別途追加
+P01|laplace|sin(t)|1/(s**2+1)|Re(s)>0|指数表示とラプラス積分
+P02|laplace|t**2|2/s**3|Re(s)>0|Gamma積分
+P03|ilaplace|1/(s+1)|exp(-t)|t>=0; ROC Re(s)>-1|片側ラプラスの逆変換
+M01|det|[[1,2],[3,4]]|-2|R|ad-bc
+M02|inverse|[[1,2],[3,4]]|[[-2,1],[3/2,-1/2]]|R|余因子行列/行列式
+M03|eigen|[[2,1],[1,2]]|[1,3]|R|特性多項式(λ-1)(λ-3)
+M04|det|[[x,1],[1,x]]|x**2-1|R|ad-bc
+Q01|ineq|x**2<4|Interval.open(-2,2)|R|二次不等式の符号表
+Q02|ineq|(x-1)/(x+2)>0|Union(Interval.open(-oo,-2),Interval.open(1,oo))|x!= -2|分子分母の符号表、極を除外

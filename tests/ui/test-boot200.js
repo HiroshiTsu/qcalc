@@ -59,7 +59,7 @@ async function open(browser, o) {
     await page.evaluate(() => { const b = document.querySelector('#sheet .st-close'); if (b) b.click(); }); await sleep(300);
     return Object.assign({ chips }, r);
   };
-  A.last = () => page.evaluate(() => { const h = JSON.parse(localStorage.getItem('qalc.history') || '[]'); return h.length ? [h[h.length - 1].expr, h[h.length - 1].result] : null; });
+  A.last = () => page.evaluate(() => { const h = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]'); return h.length ? [h[h.length - 1].expr, h[h.length - 1].result] : null; });
   return A;
 }
 (async () => {
@@ -108,7 +108,7 @@ async function open(browser, o) {
   const bad = JSON.stringify([line('7 × 6', '42', 1), { expr: 123, result: 456, n: 2, t: 1764900002000, base: 10 }, 'not a line', null, line('2^10', '1024', 3), { expr: '9 + 1', n: 4, t: 1764900004000, base: 10 }]);
   const C = await open(browser, { hist: bad });
   const s4 = await C.started();
-  const kept = await C.page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history') || '[]').map((h) => [h.expr, h.result]));
+  const kept = await C.page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').map((h) => [h.expr, h.result]));
   await C.calc('1 + 1');
   const l4 = await C.last();
   check('BT04', 'a broken history: the engine starts, 1 + 1 = 2, the broken lines left out (a number made a text), the good ones kept',
@@ -121,7 +121,7 @@ async function open(browser, o) {
   await D.calc('2'); await D.calc('3');
   await D.page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === '×'); k.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); k.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
   await sleep(1800);
-  const st6 = await D.page.evaluate(() => (JSON.parse(localStorage.getItem('qalc.rpn') || '{"stack":[]}').stack || []).map((x) => x.v));
+  const st6 = await D.page.evaluate(() => (JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.rpn')) || '{"stack":[]}').stack || []).map((x) => x.v));
   check('BT06', 'RPN after a line of three sums: 2 ENTER 3 ENTER × → 6 on the stack', s6 && st6[st6.length - 1] === '6', { s6, st6 });
   await D.ctx.close();
   check('BT--', 'no page errors', errors.length === 0, errors.slice(0, 5));

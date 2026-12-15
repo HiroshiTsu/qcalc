@@ -51,7 +51,7 @@ async function open(browser, o) {
   H.ac = () => press('#grid .key', 'AC');
   H.off = () => page.evaluate(() => Array.from(document.querySelectorAll('#grid .key.off')).map((k) => k.textContent.trim()));
   H.type = (s) => page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, s);
-  H.hist = () => page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history') || '[]').map((h) => [h.expr, h.result]));
+  H.hist = () => page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').map((h) => [h.expr, h.result]));
   return H;
 }
 

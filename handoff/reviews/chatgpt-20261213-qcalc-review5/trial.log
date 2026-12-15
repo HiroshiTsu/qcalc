@@ -1,0 +1,15 @@
+A03-a {"pass":true,"expr2":"1200 × 100 + 900 × 200","liveExpr":"1200 × 100","before":"120,000円","via":{"f":",.","buys":"1200 100"},"opened":{"buys":"1200 100"},"after":"120.000円","expr":"1200 × 100","route":"saved+live"}
+A03-b {"pass":true,"d1":"R8.11.19","loaded":"R8.11.19","live":"R8.11.19","result":"令和8年11月19日"}
+R5-01 {"pass":true,"N":99,"wrong":[],"allBelow":0,"equal":[[20,"20.00 %","ライン 20 %","現在値から 0.00 %"],[29,"29.00 %","ライン 29 %","現在値から 0.00 %"]],"control":[true,false,false]}
+R5-02 {"pass":true,"count":2000,"violations":0,"examples":[{"t":90,"x":3,"shown":"86.66","substitute":89.995},{"t":101,"x":3,"shown":"101.34","substitute":101.005}]}
+R5-03 {"pass":true,"price":["1,458円","1,458円"],"margin":["23.33 %","23.33 %"]}
+R5-04 {"pass":true,"bad":"off2","remove":"1,000円"}
+R5-05 {"pass":true,"cases":90,"residual":0,"negative":0,"extreme":[["1199","41,667","38,400","3,267","40,000"],["1200","41,667","40,000","1,667","0"]],"normal":["420","84,686","84,615","71","0"]}
+R5-06 {"pass":true,"same":[false,false,false],"first":"\"1\",\"83.3333333333333\",\"83.3333333333333\",\"0\",\"916.666666666667\"","sum":999.9999999999994,"total":"1,000円"}
+R5-07 {"pass":true,"avg":"1 行目：1000 100 のように、株価と株数を書いてください","carry":"株数は 1 以上の整数にしてください"}
+R5-08 {"pass":true,"fees":[["100%","feeSell"],["110%","feeSell"],["100","200"],["0.1%","100.1"]]}
+R5-09 {"pass":true,"ph":"e.g. 19.99","parsed":19.99,"output":"19.99"}
+R5-10 {"pass":true,"home":"USD","label":"10 shares at 150 EUR","applied":"EUR"}
+R5-11 {"pass":true,"current":"200","interim":[],"after":["200円","0円"]}
+R5-12 {"expr":"100 / 3 × 1","result":"33.3","approx":false,"expand":"(33.3)*3"}
+UX {"diff":{"name":"A が安い","small":"単価で 0 % 安い","value":"","expr":""},"years":[["1","2"],["1","2"]],"people":{"name":"1 人（切り上げ）","value":"100円","expr":"ceil(3000 / 30 / 100) × 100"}}

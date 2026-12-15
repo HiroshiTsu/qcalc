@@ -29,27 +29,153 @@
   const stateName = (k) => k.toLowerCase().replace(/[^a-z0-9._-]/g, '_');
   // ((1.18.0, Reset everything) true once the stored state was reset or brought back and the page starts again: nothing more is written)
   let storeFrozen = false;
+  // ((2.0.1, fix/state-generation, P1 of the review of 12-12) the generation of a saved value. The two copies of a key (the file of
+  // StateStore and localStorage) are written one after the other, and the file is written later on another thread: when only its
+  // write failed (the storage full), the next start read the older file before the newer localStorage, and what was saved since
+  // seemed lost. Now each copy carries the generation of its value, a number that grows by one with each save of that key (not a
+  // time: the clock can go back): "\u0001g<generation>\u0001" then the JSON. A deletion is such a mark with nothing after it, so
+  // that a copy that could not be deleted does not come back. The newer valid copy is read; a text without the mark (saved before
+  // 2.0.1) is generation 0. Both copies failed (localStorage at once, the file as the event "statefail" from StateStore): the user is
+  // told that it was not saved (store.onUnsaved).
+  const GEN_MARK = '\u0001g', STATE_MAX = 4 * 1024 * 1024;
+  const genText = (g, json) => GEN_MARK + g + '\u0001' + (json || '');
+  // a saved text read: null (none), { g, del } (deleted), { g, at } (the JSON from at), or { g: -1 } when it cannot be read
+  function genRead(t) {
+    if (t === null || t === undefined) return null;
+    if (typeof t !== 'string') return { g: -1, bad: true };
+    if (t.charCodeAt(0) !== 1) return { g: 0, at: 0 };
+    const e = t.indexOf('\u0001', 2);
+    const g = e > 2 && e < 20 && t.charCodeAt(1) === 103 ? Number(t.slice(2, e)) : NaN;
+    if (!Number.isSafeInteger(g) || g < 0) return { g: -1, bad: true };
+    return e === t.length - 1 ? { g, del: true } : { g, at: e + 1 };
+  }
+  // the newest generation seen for each key (both copies; also of a copy that could not be read), so that a save is always newer
+  const genSeen = new Map(), genPending = new Map(), genNames = new Map();
+  const seeGen = (k, g) => { if (!genSeen.has(k) || g > genSeen.get(k)) genSeen.set(k, Math.max(0, g)); };
+  function copies(k) {
+    let n = null, l = null;
+    if (nativeState) { try { n = nativeState.loadState(stateName(k)); } catch (e) { n = undefined; } }
+    try { l = localStorage.getItem(k); } catch (e) { l = undefined; }
+    return [n, l];
+  }
+  // the generations of a key not read yet (before its first save or deletion): only the marks, no JSON
+  function learnGen(k) {
+    if (genSeen.has(k)) return;
+    for (const t of copies(k)) { const r = genRead(t); if (r) seeGen(k, r.g); }
+    seeGen(k, 0);
+  }
+  let unsavedAt = 0, unsavedQuiet = 0;
+  function unsaved() {
+    const now = Date.now();
+    if (unsavedQuiet || now - unsavedAt < 30000) return;
+    unsavedAt = now;
+    try { if (store.onUnsaved) store.onUnsaved(); } catch (e) { }
+  }
+  // both copies written with the generation g: line is the value or the deletion with its mark
+  function genWrite(k, g, line) {
+    let fileQueued = false, localOk = false;
+    if (nativeState) { try { nativeState.saveState(stateName(k), line); fileQueued = true; } catch (e) { } }
+    try { localStorage.setItem(k, line); localOk = true; } catch (e) { }
+    genNames.set(stateName(k), k);
+    // (the file is written later: its failure comes as the event "statefail"; until then only localStorage is known)
+    if (localOk) genPending.delete(k);
+    else if (fileQueued) genPending.set(k, g);
+    else unsaved();
+  }
   const store = {
     get(k, d) {
-      try {
-        let v = nativeState ? nativeState.loadState(stateName(k)) : null;
-        if (v === null || v === undefined) v = localStorage.getItem(k);
-        return v ? JSON.parse(v) : d;
-      } catch (e) { return d; }
+      const [n, l] = copies(k), a = genRead(n), b = genRead(l);
+      seeGen(k, Math.max(a ? a.g : 0, b ? b.g : 0));
+      // the newer first; the same generation: a value before a deletion (a value too long for the file is only in localStorage, with a
+      // deletion of the same generation in the file), the file before localStorage (as before 2.0.1)
+      const c = [[a, n], [b, l]].filter((x) => x[0] && !x[0].bad).sort((x, y) => (y[0].g - x[0].g) || ((x[0].del ? 1 : 0) - (y[0].del ? 1 : 0)));
+      for (const [r, t] of c) {
+        if (r.del) return d;
+        try { return JSON.parse(r.at ? t.slice(r.at) : t); } catch (e) { /* a broken copy must not hide the other one */ }
+      }
+      return d;
+    },
+    // whether localStorage has a value of k (not a deletion): for the language of the page (history or settings of an earlier version)
+    hasLocal(k) {
+      try { const r = genRead(localStorage.getItem(k)); return !!r && !r.del && !r.bad; } catch (e) { return false; }
     },
     set(k, v) {
       if (storeFrozen) return;
       const text = JSON.stringify(v);
-      if (nativeState) { try { nativeState.saveState(stateName(k), text); } catch (e) { } }
-      try { localStorage.setItem(k, text); } catch (e) { /* storage full or blocked */ }
+      if (text === undefined) { store.del(k); return; }
+      learnGen(k);
+      const g = (genSeen.get(k) || 0) + 1;
+      seeGen(k, g);
+      const line = genText(g, text);
+      // StateStore.MAX_CHARS is measured in UTF-16 units. A larger value is kept in localStorage only, and the file gets a deletion of
+      // the same generation (the value is read before it) once localStorage has the value; else the last committed copies stay
+      if (nativeState && line.length > STATE_MAX) {
+        try { localStorage.setItem(k, line); } catch (e) { unsaved(); return; }
+        try { nativeState.saveState(stateName(k), genText(g)); } catch (e) { }
+        genPending.delete(k);
+        return;
+      }
+      genWrite(k, g, line);
     },
-    // removed (1.12.0): saveState with null deletes the file (StateStore.save)
+    // removed (1.12.0); (2.0.1) a deletion of a new generation in both copies, so that a copy not deleted does not come back
     del(k) {
       if (storeFrozen) return;
-      if (nativeState) { try { nativeState.saveState(stateName(k), null); } catch (e) { } }
-      try { localStorage.removeItem(k); } catch (e) { }
-    }
+      learnGen(k);
+      const g = (genSeen.get(k) || 0) + 1;
+      seeGen(k, g);
+      genWrite(k, g, genText(g));
+    },
+    // the file of a key could not be written (the event "statefail" of StateStore, with its name and generation): when localStorage
+    // could not take that generation either, it was not saved at all
+    fileFailed(name, g) {
+      const k = genNames.get(name);
+      if (k !== undefined && genPending.get(k) === g) { genPending.delete(k); unsaved(); }
+    },
+    onUnsaved: null
   };
+  // ((1.18.0) what Reset everything and Read data… change, kept a few seconds for Undo: see resetAll)
+  const RESET_UNDO = 'qalc.resetundo';
+  // ((2.1.0, fix/backup-safety, B-10 H01 of ChatGPT's review of 12-13) the mark of a change of the data not finished: { at: that of the
+  // copy for Undo, open: true } from the moment Reset everything, Read data… or their Undo begin to change the keys and the variables
+  // until it is done ({ at, open: false, shown, failed }: when the 10 s of Undo began). Until then a copy for Undo that could not be
+  // written (the storage full) was not looked at: the history was cleared or replaced all the same, without Undo; and the app ended
+  // in the middle left half of the old data and half of the new
+  const RESET_STEP = 'qalc.resetstep';
+  // (writes whose failure the page tells in its own words, a reset or a data file: not the toast of unsaved() as well)
+  function quietly(f) { unsavedQuiet++; try { return f(); } finally { unsavedQuiet--; } }
+  // whether localStorage holds what the page wrote last for k, read back at once: its newest generation, or with gone, no value. (The
+  // file of the phone is written later on another thread, StateStore: before data is replaced or cleared, what brings it back must
+  // be held now)
+  function storeHeld(k, gone) {
+    try {
+      const r = genRead(localStorage.getItem(k));
+      if (gone) return !r || !!r.del;
+      return !!r && !r.bad && !r.del && r.g === (genSeen.get(k) || 0);
+    } catch (e) { return false; }
+  }
+  // the keys a reset or a data file changed, as they were (ru: the copy for Undo); the deletions first (room for the rest): true when
+  // all are held
+  function putBackKeys(ru) {
+    const data = ru.data || {}, keys = Array.isArray(ru.keys) ? ru.keys.filter((k) => typeof k === 'string') : [];
+    const had = (k) => Object.prototype.hasOwnProperty.call(data, k);
+    return quietly(() => {
+      let ok = true;
+      for (const k of keys) if (!had(k)) { store.del(k); if (!storeHeld(k, true)) ok = false; }
+      for (const k of keys) if (had(k)) { store.set(k, data[k]); if (!storeHeld(k)) ok = false; }
+      return ok;
+    });
+  }
+  // the app ended while such a change was made (the mark still open): what was there before is put back before anything is read (the
+  // history, the settings, the language); the variables and functions once the engine has started (resetPutBack, see resetUndo)
+  let resetPutBack = null;
+  {
+    const st = store.get(RESET_STEP, null);
+    if (st && typeof st === 'object' && st.open) {
+      const ru = store.get(RESET_UNDO, null);
+      if (ru && typeof ru === 'object' && ru.at === st.at) { putBackKeys(ru); resetPutBack = ru; }
+      else store.del(RESET_STEP);
+    }
+  }
   // The language of the user interface: English, Japanese, Spanish (1.9.0), German, French, Korean
   // or Traditional Chinese (1.10.0). From 1.11.0 the app chooses it in one place, Lang.java, which
   // the page asks once when it starts (QalcNative.startLang); MainActivity uses the same choice for
@@ -99,8 +225,8 @@
   }
   const LANG = (() => {
     // history or settings of an earlier version (Java also looks at its own files)
-    let had = false;
-    try { had = localStorage.getItem('qalc.history') !== null || localStorage.getItem('qalc.settings') !== null; } catch (e) { }
+    // ((2.0.1) a deletion (a mark with no value) is no history: store.hasLocal)
+    const had = store.hasLocal('qalc.history') || store.hasLocal('qalc.settings');
     if (window.QalcNative && window.QalcNative.startLang) {
       try { const l = window.QalcNative.startLang(had); if (LANGS.indexOf(l) >= 0) return l; } catch (e) { }
     }
@@ -178,6 +304,8 @@
     clearTimeout(toastTimer);
     $('#toast').classList.remove('show'); // "with-action" stays for the fade-out; only a shown toast can be tapped
   }
+  // ((2.0.1) a value that neither copy could take (store): said, at most once in 30 s)
+  store.onUnsaved = () => toast(tr('Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません'), 5000);
   function copyText(text) {
     if (window.QalcNative && QalcNative.copy) QalcNative.copy(text);
     else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast(tr('Copied', 'コピーしました')));
@@ -300,74 +428,75 @@
     // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
     'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages',
     'new-1-22', 'value-table', 'latex', 'share', // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)
-    'new-2-0', 'it', 'graph-measure', 'cad-3d'] // ((2.0.0, group 6) the card of what is new, IT, measuring on graphs, "?" of a CAD model in 3D
+    'new-2-0', 'it', 'graph-measure', 'cad-3d', // ((2.0.0, group 6) the card of what is new, IT, measuring on graphs, "?" of a CAD model in 3D
+    'new-2-1', 'textbook'] // ((2.1.0, D-030) the card of 2.1 and the textbook input
     .concat(Object.values(HELP), Object.values(PRO_HELP), Object.values(FORM_HELP))));
   window.QalcManual = { url: manualUrl, ids: MANUAL_IDS, langs: MANUAL_LANGS };
 
   // ------------------------------------------------------------- bridge
-  const Bridge = (() => {
-    let seq = 1;
-    const pending = new Map();
-    function post(id, msg) {
-      if (window.QalcNative) window.QalcNative.send(msg);
-      else if (window.QalcDev) window.QalcDev.send(msg);
-      else setTimeout(() => receive({ id, ok: false, error: tr('Cannot connect to the calculation engine', '計算エンジンに接続できません') }), 0);
-    }
-    // Last resort if a reply never comes (the app itself gives up much earlier and restarts the engine).
-    function backstop(id, ms) {
-      setTimeout(() => receive({ id, ok: false, code: 'timeout', error: tr('No reply from the calculation engine', '計算エンジンから応答がありません') }), ms);
-    }
-    function send(cmd, params) {
-      return new Promise((resolve) => {
-        const id = seq++;
-        pending.set(id, resolve);
-        const t = Number((params && params.timeout) || 30000);
-        const n = params && Array.isArray(params.exprs) ? Math.max(1, params.exprs.length) : 1;
-        backstop(id, Math.max(120000, 2 * t * n + 60000));
-        post(id, JSON.stringify(Object.assign({ id, cmd }, params || {})));
-      });
-    }
-    function updateRates() {
-      return new Promise((resolve) => {
-        const id = seq++;
-        pending.set(id, resolve);
-        backstop(id, 300000);
-        if (window.QalcNative) window.QalcNative.updateRates(id);
-        else if (window.QalcDev) window.QalcDev.updateRates(id);
-        else receive({ id, ok: false, error: tr('Cannot update the exchange rates', '為替レートを更新できません') });
-      });
-    }
-    // whether the app may update the exchange rates by itself now (1.12.1): the app's Java says no while
-    // roaming abroad or in Data Saver (AutoRates.java); yes when it does not say (QalcDev, an app without
-    // the method) or the call fails, as until 1.12.0
-    function autoRatesAllowed() {
-      const n = window.QalcNative || window.QalcDev;
-      try { return !n || typeof n.autoRatesAllowed !== 'function' || n.autoRatesAllowed() !== false; } catch (e) { return true; }
-    }
-    function receive(r) {
-      if (!r) return;
-      const f = pending.get(r.id);
-      if (f) { pending.delete(r.id); f(r); }
-    }
-    function receiveText(t) {
-      let r = null;
-      try { r = JSON.parse(t); } catch (e) { r = null; }
-      if (r && typeof r === 'object') { receive(r); return; }
-      // unreadable response: fail the oldest waiting request so the screen does not hang
-      const first = pending.keys().next();
-      if (!first.done) receive({ id: first.value, ok: false, error: tr('Could not read the reply of the calculation engine', '計算エンジンの応答を読み取れませんでした') });
-    }
-    // event lines from the engine, for example the exact text of a new "ans"
-    let onEvent = null;
-    function receiveEvent(t) {
-      let ev = null;
-      try { ev = JSON.parse(t); } catch (e) { return; }
-      if (ev && onEvent) onEvent(ev);
-    }
-    return { send, updateRates, autoRatesAllowed, receive, receiveText, receiveEvent, setEventHandler: (f) => { onEvent = f; } };
-  })();
+  const Bridge = window.QalcEngineBridge(tr);
+  // ((2.1.0, fix/ans-restore, MEDIUM-1 of the review of 12-12) While ans waits to be given back to a new engine (ansLater, see ansBack),
+  // the first request that uses ans sends it first: set_ans, then the request, in this order (the engine takes them one after the other,
+  // so the request is not held back here). A calculation kept in the history gives the engine a new ans: nothing is given back then.
+  let ansLater = null; // (see ansBack)
+  // ((2.1.0, fix/cas-wrong, B-10 H08) ansLater given up by a calculation of = whose answer gave the engine a new ans: { id, a }. When that
+  // answer is not kept (ansAgain) and the engine takes it back (unstore), the engine's ans is as before it, without the held-back value:
+  // ansLater is needed again)
+  let ansLaterGiven = null;
+  // ((2.1.0, fix/ans-restore) true from the moment the newest line was edited or its edit undone (engineAsHistory) until the engine
+  // gives the event "ans" again (a calculation, or the set_ans of the page with "keep"). The app keeps the ans of that event for its
+  // next start (Engine.java): until 2.1.0 set_ans gave none, and after such an edit the app started again with the ans from before it
+  // (2 + 3 edited to 2 + 4: ans 5). While it is true (an exact form held back, ansLater, and not used yet) the page gives ans again at
+  // the start, as when the app kept none.
+  let ansFromPage = false;
+  try { ansFromPage = store.get('qalc.ansFromPage', false) === true; } catch (e) { }
+  // ((2.1.0, fix/ans-after-restore, B-10 H04 of ChatGPT's review of 12-13) ans as a new engine has it (undefined: "ans + 1" is "1 + undefined"),
+  // when the history the page starts with has no line that is ans (after Reset everything, a data file with no history or only lines of
+  // tools) or the answer of that line cannot be given: until then the engine kept the ans of the history of before (5 after 9 was read in)
+  const ANS_NONE = { expr: 'undefined', keep: true };
+  const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.set('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
+  {
+    const send = Bridge.send, ANS = /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u;
+    // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
+    const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
+    let gate = null; // (while the set_ans of a line's decimal may still have to follow: the requests that use ans wait for it)
+    Bridge.send = (cmd, p) => {
+      if (gate && cmd !== 'set_ans' && usesAns(p)) return gate.then(() => Bridge.send(cmd, p));
+      if (ansLater && cmd !== 'set_ans') {
+        if (usesAns(p)) {
+          const a = ansLater; ansLater = null;
+          // (stopped with the request after it (the engine started again): given again before the next one that uses ans)
+          const again = (r) => { if (r && r.ok === false && r.code === 'cancelled' && !ansLater) ansLater = a; };
+          const exact = Promise.resolve(send('set_ans', { expr: a.expr, precision: a.precision, keep: true }));
+          if (!a.or) { exact.then(again, () => { }); return send(cmd, p); }
+          // (when the exact form was not worked out within the 15 s set_ans may take (a slow phone: e^π with 200,000 digits took 4 s on
+          // a PC, 18 s under qemu), the engine stopped it and started again without ans: then the decimal the line keeps, with "approx",
+          // before the request)
+          const g = exact.then((r) => {
+            again(r);
+            if (!(r && r.set === true) && !(r && r.code === 'cancelled')) return Promise.resolve(send('set_ans', a.or)).then(again, () => { });
+          }, () => { });
+          gate = g;
+          g.then(() => { if (gate === g) gate = null; });
+          return g.then(() => Bridge.send(cmd, p)); // (in the order sent: the gate is opened first, then this, then the ones that waited)
+        } else if (cmd === 'calc' && p && p.store) {
+          // ((2.1.0, LOW-4 of the review of 12-13) the calculation of = gives the engine a new ans when its reply has a value: ansLater
+          // is given up then, not when it is sent (when it fails, stopped, past the time limit, the engine has no new ans and ansLater
+          // is still needed; an answer that is not kept gives the newest line's ans again: ansAgain). Meanwhile the requests that use
+          // ans wait (the set_ans of ansLater sent before the reply would follow the calculation and replace its ans).
+          const a = ansLater, res = Promise.resolve(send(cmd, p));
+          const g = res.then((r) => { if (ansLater === a && r && r.ok && !r.timeout && r.result) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { });
+          gate = g;
+          g.then(() => { if (gate === g) gate = null; });
+          return res;
+        }
+      }
+      return send(cmd, p);
+    };
+  }
   window.QalcBridge = {
-    receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t)
+    receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
+    receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)
   };
 
   // ----------------------------------------------------------- settings
@@ -380,7 +509,14 @@
     // ((1.20.0) the natural display: fractions, roots and powers typed in boxes; (1.22.0) on by default (the setting after "Reset
     // everything…"); a phone with settings from before keeps them (natural122 below))
     natural: true,
+    textbook: false, // ((2.1.0, feature/mathlive) the textbook input (MathLive), off at first
     share_mark: true, // ((1.22.0, 4) the small "QCalc" in the corner of the pictures that are shared or saved)
+    // ((2.1.0, feature/ar-filament, D-026) the AR screen: the camera's picture drawn with Filament (off: OpenGL ES 2.0 as up to 2.0.1),
+    // and the frames per second in its corner (for the check of the release, D-017)
+    ar_filament: true, ar_fps: false,
+    // ((2.1.0, feature/filament-viewer, D-026, D-027) the realistic view of a model of the 3D view: Vulkan when the phone has it (off: OpenGL
+    // ES), and its frames per second in its corner and under the 3D view after it is closed (for the check of the release, D-017)
+    real_vulkan: true, real_fps: false,
     it_sym: JA ? 'exam' : 'math' // ((2.0.0) the signs of logic and sets in the tools of IT: X・Y, X＋Y, X̄ (the IT exams of Japan) or ∧ ∨ ¬ ᶜ
   };
   // size of the text in the history, the input field and the preview (setting "Text size")
@@ -532,6 +668,17 @@
     commaMode = NF.dec === ',';
   }
   applyNumFmt();
+  // ((2.1.0, B-10 A03-a) the values the tools kept before 2.1.0 have no number format with them (f): they were typed in that of the first
+  // start of this version, kept once (toolSaved reads them in it after the format is changed); only when there are some
+  try {
+    if (store.get('qalc.tool.fmt0', null) == null && Object.keys(localStorage).some((k) => /^qalc\.tool\.(?!fmt0$)/.test(k))) store.set('qalc.tool.fmt0', NF.dec + NF.group);
+  } catch (e) { }
+  // ((2.1.0, fix/stats-table-format, B-10 R6-01) the same for the table of the statistics (fmt): kept with that of the first start of this
+  // version; when a cell of it is read as two numbers in two formats (1,234), asked once when the statistics are opened (fmtAsk)
+  try {
+    const st = store.get('qalc.stats', null);
+    if (st && typeof st === 'object' && !st.fmt) { st.fmt = NF.dec + NF.group; if (statsAmbiguous(st)) st.fmtAsk = true; store.set('qalc.stats', st); }
+  } catch (e) { }
   // Goes through a text, outside quotes, knowing for each place whether it is inside [ ] (the
   // innermost bracket); fn(char, i, inBracket) gives the replacement of a character.
   function mapSeps(t, fn) {
@@ -910,7 +1057,14 @@
     if (r && r.ok && notes && notes.length) r.messages = notes.map((text) => ({ type: 'warning', text })).concat(r.messages || []);
     return r;
   }
-  function plainerForms(r) {
+  // ((2.1.0, feature/defint-exact, D-029) a definite integral or a sum, the expressions that = asks Giac for an exact form
+  // (casApproxOnly): its own exact form beside the decimal, also with a denominator of 5 digits or more (∫₀¹ x⁸·ln(1 + x) dx =
+  // (2/9)·ln 2 − 1879/22680 ≈ …); a form with a number of 13 digits or more stays only a decimal, as Giac's (Σ 1/n², 1 … 30)
+  const exactBeside = (expr, form) => {
+    const e = String(expr || '');
+    return /(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/u.test(e) && !/\d\.\d/.test(e) && !/\d{13,}/.test(form);
+  };
+  function plainerForms(r, expr) {
     // (W6) "limit() is incomplete and unreliable" with every limit, also a right one (limit(sin(x)/x, 0) = 1): not said when the
     // answer is a number (a limit not found is said as such: undoneMessage)
     if (r && r.result && (r.messages || []).some((m) => /^limit\(\) is incomplete/.test(String(m.text || ''))) && /^[−+-]?(?:[\d.]+(?:E[−+-]?\d+)?|∞|\(\+∞\)|e|π)$/.test(String(r.result).split(/ [=≈] /).pop().trim())) r.messages = r.messages.filter((m) => !/^limit\(\) is incomplete/.test(String(m.text || '')));
@@ -919,9 +1073,10 @@
     if (parts.length < 3) return r;
     const forms = parts.filter((x, i) => i % 2 === 0), seps = parts.filter((x, i) => i % 2 === 1);
     const last = forms[forms.length - 1], lastSep = seps[seps.length - 1];
-    if (/\d\s*\/\s*\d{5,}/.test(forms[0]) && !/\//.test(last)) {
+    if (/\d\s*\/\s*\d{5,}/.test(forms[0]) && !/\//.test(last) && !exactBeside(expr, forms[0])) {
       r.result = last;
       if (lastSep === ' ≈ ') r.approx = true;
+      r.plainer = true; // ((2.1.0, feature/cas-rules) the exact form was there, only not shown: casApproxOnly
     } else if (forms.length > 2) r.result = forms[0] + lastSep + last;
     return r;
   }
@@ -973,20 +1128,23 @@
   if (!Array.isArray(history)) history = [];
   // ((2.0.0, 0-A-1, the review of 12-06) the lines checked at the start, so that a line broken while it was saved never stops the start:
   // a line that is not an object, or whose expression or answer is not a text (nor a number, made a text), is left out; the other
-  // parts that should be texts and are not are taken away)
+  // parts that should be texts and are not are taken away). histLineCheck(h): 0 (left out), 1 (kept as it is) or 2 (kept, set right)
+  function histLineCheck(h) {
+    if (!(h && typeof h === 'object' && !Array.isArray(h))) return 0;
+    let fixed = false;
+    for (const k of ['expr', 'result']) if (typeof h[k] === 'number' && isFinite(h[k])) { h[k] = String(h[k]); fixed = true; }
+    // ((2.0.0) a line of a tool of IT: no expression, its input and its answer texts)
+    if (h.tool !== undefined) { if (typeof h.tool !== 'string' || typeof h.tin !== 'string' || typeof h.result !== 'string') return 0; h.expr = ''; return fixed ? 2 : 1; }
+    if (typeof h.expr !== 'string' || !h.expr.trim() || typeof h.result !== 'string') return 0;
+    for (const k of ['input', 'tail', 'note']) if (k in h && typeof h[k] !== 'string') { delete h[k]; fixed = true; }
+    if ('n' in h && !(Number.isInteger(h.n) && h.n > 0)) { delete h.n; fixed = true; }
+    if ('msgs' in h && !Array.isArray(h.msgs)) { delete h.msgs; fixed = true; }
+    return fixed ? 2 : 1;
+  }
   {
     const n0 = history.length;
     let fixed = false;
-    history = history.filter((h) => h && typeof h === 'object' && !Array.isArray(h)).filter((h) => {
-      for (const k of ['expr', 'result']) if (typeof h[k] === 'number' && isFinite(h[k])) { h[k] = String(h[k]); fixed = true; }
-      // ((2.0.0) a line of a tool of IT: no expression, its input and its answer texts)
-      if (h.tool !== undefined) { if (typeof h.tool !== 'string' || typeof h.tin !== 'string' || typeof h.result !== 'string') return false; h.expr = ''; return true; }
-      if (typeof h.expr !== 'string' || !h.expr.trim() || typeof h.result !== 'string') return false;
-      for (const k of ['input', 'tail', 'note']) if (k in h && typeof h[k] !== 'string') { delete h[k]; fixed = true; }
-      if ('n' in h && !(Number.isInteger(h.n) && h.n > 0)) { delete h.n; fixed = true; }
-      if ('msgs' in h && !Array.isArray(h.msgs)) { delete h.msgs; fixed = true; }
-      return true;
-    });
+    history = history.filter((h) => { const c = histLineCheck(h); if (c === 2) fixed = true; return c > 0; });
     if (fixed || history.length !== n0) { try { console.warn('history: ' + (n0 - history.length) + ' broken line(s) left out'); } catch (e) { } store.set('qalc.history', history); }
   }
   fitHistory();
@@ -1002,6 +1160,62 @@
     return changed;
   }
   if (numberLines()) store.set('qalc.history', history);
+  // ((2.1.0, fix/ans-tool-lines, B-10 A02) ans, ans2 … ans5 are the lines whose answers the engine kept as its ans when = was pressed.
+  // ansNos: their numbers (h.n), ans first, as the engine has them now (kept with the history; a number 0 or below: a line no longer
+  // in the history, −n for line n cleared, which Undo of the clear brings back); h.ansAt: the same when = made line h. A line of a tool
+  // of IT (its answer is text) and a result of a tool or of the steps kept in the history (keepResult, keepSteps: h.noans) are kept
+  // without the engine and are none of them. Until then ans2 of a line was the line two above it whatever it was: 7, 20, a line of a
+  // tool, then ans2 + 1 was 8 after = (the engine's ans2: 7) and (20) + 1 when it was worked out again, and the lines that went on from
+  // 7 were not found when 7 was edited.
+  const ansSkip = (h) => !!(h && (h.tool !== undefined || h.noans));
+  let ansNos = (() => {
+    const a = store.get('qalc.ansnos', null);
+    if (Array.isArray(a) && a.length <= 5 && a.every((n) => Number.isInteger(n) && n <= histNo)) return history.length ? a.slice() : [];
+    // (a history of a version before 2.1.0, or a saved list that cannot be used: the newest lines the engine kept)
+    const b = [];
+    for (let k = history.length - 1; k >= 0 && b.length < 5; k--) if (!ansSkip(history[k]) && history[k].n) b.push(history[k].n);
+    return b;
+  })();
+  function setAnsNos(a) {
+    ansNos = a.filter((n) => Number.isInteger(n)).slice(0, 5);
+    store.set('qalc.ansnos', ansNos);
+  }
+  // the line that is ans (d = 1), ans2 … of line h, which is at index i of the history (history.length: a line not in it yet):
+  // { k } its index, { gone: n } a line no longer in the history (n: its number, or '?'), or null (none: no line above it)
+  function ansOf(h, i, d) {
+    const top = Math.min(i, history.length);
+    if (h && Array.isArray(h.ansAt)) {
+      const no = h.ansAt[d - 1];
+      if (no === undefined || no === null) return null;
+      if (no > 0) for (let k = top - 1; k >= 0; k--) if (history[k] && history[k].n === no) return { k };
+      return { gone: no > 0 ? no : '?' };
+    }
+    // (a line made before 2.1.0, or read from a file: the d-th line above it that the engine kept)
+    let k = top, c = 0;
+    while (c < d) { k--; if (k < 0) return null; if (!ansSkip(history[k])) c++; }
+    return { k };
+  }
+  // ((2.1.0, fix/tool-lines-csv) the engine's ans set to the history's line that is ans now (ansNowIndex; fresh: the history new, its
+  // newest lines the engine's ans, ans2 …), or taken away when there is none or its answer cannot be given (ANS_NONE, as at the start: H04)
+  async function ansFollowHistory(fresh) {
+    if (fresh) {
+      const b = [];
+      for (let k = history.length - 1; k >= 0 && b.length < 5; k--) if (!ansSkip(history[k]) && history[k].n) b.push(history[k].n);
+      setAnsNos(b);
+    }
+    setAnsFromPage(true);
+    const k = ansNowIndex();
+    const a = k >= 0 ? ansBack(history[k]) : null;
+    if (a) await Bridge.send('set_ans', a);
+    else if (k < 0 || !ansLater) await Bridge.send('set_ans', ANS_NONE);
+  }
+  // the index of the line that is the engine's ans now (as ansNos has it), or of the newest line it kept when that one is gone; −1
+  function ansNowIndex() {
+    const no = ansNos[0];
+    if (no > 0) for (let k = history.length - 1; k >= 0; k--) if (history[k] && history[k].n === no) return k;
+    for (let k = history.length - 1; k >= 0; k--) if (!ansSkip(history[k])) return k;
+    return -1;
+  }
   // the page was used before this start (a history or settings were saved): the notes on what moved
   // in 1.12.0 are for those users only; a new user is marked as having seen them
   const usedBefore = history.length > 0 || store.get('qalc.settings', null) !== null;
@@ -1994,6 +2208,7 @@
   const boxSelected = (f) => f !== exprEl && CF.navSel === f && f.selectionStart === 0 && f.selectionEnd === f.value.length && f.value !== '';
   function insert(text, back, isOp) {
     const f = tgt();
+    if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
     if (f === exprEl) dropUndo();
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
     if (boxSelected(f)) f.value = '';
@@ -2029,7 +2244,7 @@
   // before it, a box for the base too; with a part of the expression selected, that part in brackets is the base)
   const OPERAND_END = /[\p{L}\p{N}_)\]²³¹⁰⁴⁵⁶⁷⁸⁹!%°′□π∞"]$/u;
   function naturalKey(label) {
-    if (!S.natural || editTarget) return null;
+    if (!S.natural || editTarget || mlOn()) return null;
     switch (label) {
       case 'xʸ': {
         const f = exprEl, v = f.value, s = f.selectionStart, e = f.selectionEnd;
@@ -2048,7 +2263,7 @@
   // ((1.20.0) ◀ ▶ in the natural display: from one place of the notation to the next (QMath.stops), a □ selected as a whole; the
   // brackets and "/" drawn as a fraction are stepped over at once ("(1)/(|2)" after "(1|)/(2)"). false: the arrows as before)
   function naturalMove(dir) {
-    if (!S.natural || editTarget || !window.QMath || !QMath.stops) return false;
+    if (!S.natural || editTarget || mlOn() || !window.QMath || !QMath.stops) return false;
     const f = exprEl, v = f.value, s = f.selectionStart, e = f.selectionEnd;
     if (s !== e && v.slice(s, e) !== '□') return false;
     const st = QMath.stops(v);
@@ -2057,6 +2272,138 @@
     if (!to) return false;
     f.setSelectionRange(to[0], to[1]);
     return true;
+  }
+  // ---- ((2.1.0, feature/mathlive, B-4 PoC-1, D-014) the textbook input (setting "Textbook input", off at first): MathLive's math-field
+  // (app/assets/mathlive, unchanged) above the field, where fractions, powers and roots are typed as in a textbook, with QCalc's keys (not
+  // MathLive's keyboard; the phone's keyboard does not open: its field has inputmode none). The field (#expr) holds what the engine works
+  // out, made from the math-field's LaTeX by mltex.js (QalcLatex.toExpr), shown smaller under it: what is drawn is what is worked out, as
+  // the PoC's round trip of 785 expressions checked. A screen reader reads the field and QCalc's words for the formula (mathWords), not
+  // MathLive's English. Loaded (mathlive.min.js, mltex.js) the first time the setting is on.
+  const ML = { el: null, p: null, error: '', sync: false, bad: '', last: null };
+  const mlOn = () => !!S.textbook && !!ML.el && !ML.error;
+  function mlLoad() {
+    if (ML.error) return Promise.reject(new Error(ML.error));
+    if (!ML.p) {
+      const one = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src + ' could not be read')); document.head.append(sc); });
+      ML.p = Promise.all([window.MathfieldElement ? null : one('mathlive/mathlive.min.js'), window.QalcLatex ? null : one('mltex.js')])
+        .then(() => window.customElements.whenDefined('math-field'))
+        .catch((e) => { ML.error = String((e && e.message) || e); throw e; });
+    }
+    return ML.p;
+  }
+  // the math-field made or taken away, with the setting
+  function mlSetup() {
+    if (!S.textbook) {
+      if (ML.el) { ML.el.remove(); ML.el = null; entryEl.classList.remove('textbook'); exprEl.removeAttribute('aria-describedby'); autosize(); updateMathView(); }
+      return;
+    }
+    if (ML.el) return;
+    mlLoad().then(() => {
+      if (!S.textbook || ML.el) return;
+      const M = window.MathfieldElement;
+      M.fontsDirectory = null; // (the KaTeX fonts of katex.min.css: the same letters as the math view)
+      M.soundsDirectory = null; // (no sounds of its own: the keys vibrate as before)
+      const mf = new M();
+      mf.id = 'mlfield';
+      mf.setAttribute('aria-hidden', 'true'); // (a screen reader reads the field and the words below instead: MathLive speaks English only)
+      entryEl.querySelector('.parsed-row').after(mf); // (in the page first: MathLive's options need a math-field that is mounted)
+      mf.mathVirtualKeyboardPolicy = 'manual';
+      mf.menuItems = [];
+      mf.addEventListener('input', mlChanged);
+      // (a tap on the field under it puts the caret in the math-field)
+      exprEl.addEventListener('focus', mlTakeFocus);
+      ML.el = mf;
+      entryEl.classList.add('textbook');
+      if (!ML.words) { ML.words = el('span', { id: 'mlwords', class: 'sr-only' }); entryEl.append(ML.words); }
+      exprEl.setAttribute('aria-describedby', 'mlwords');
+      ML.last = null;
+      mlFromField();
+      autosize(); updateMathView();
+    }).catch((e) => { if (!ML.error) ML.error = String((e && e.message) || e); try { console.warn('textbook input: ' + ML.error); } catch (x) { } });
+  }
+  function mlTakeFocus() { if (mlOn() && !editTarget) setTimeout(() => { if (mlOn() && document.activeElement === exprEl) ML.el.focus({ preventScroll: true }); }, 0); }
+  // the field's expression drawn in the math-field (an answer of the history put in, ans, AC, the undo, another setting): its notation
+  // (mathview.js), the decimal comma as MathLive writes it ({,}); what the notation cannot read stays only in the field
+  function mlFromField() {
+    if (!ML.el) return;
+    const t = exprEl.value;
+    if (t === ML.last) return;
+    ML.last = t;
+    const r = t.trim() && window.QMath ? QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true }) : null; // (unk: \t drawn \mathit{t}, which mltex.js reads back as \t)
+    const tex = r ? r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, '\\placeholder{}') : ''; // (a box □ to fill in: MathLive's)
+    ML.sync = true;
+    try { ML.el.setValue(tex, { silenceNotifications: true }); } finally { ML.sync = false; }
+    ML.bad = t.trim() && !r ? 'text' : '';
+    mlWords();
+  }
+  // the math-field changed (a key, a physical keyboard): the field gets the expression mltex.js reads from it
+  function mlChanged() {
+    if (ML.sync || !ML.el) return;
+    const latex = ML.el.getValue('latex');
+    let expr = '', bad = '';
+    if (latex.trim()) { try { expr = window.QalcLatex.toExpr(latex).expr; } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
+    ML.bad = bad;
+    const v = bad ? '' : toDisplay(mlTidy(expr));
+    ML.last = v;
+    ML.sync = true;
+    try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
+    mlWords();
+  }
+  // mltex.js's expression as the field shows it: × for *, √( for sqrt(, and no brackets around one number or one letter where they hold nothing more
+  // (((1)/(4)) is (1/4), x^(2) is x^2). A bracket after a name, a number or ")" (a function, a product), or before what would join the
+  // number or the letter (x^(2)3 is x²·3, not x^23; (f)(2) is not f(2)), stays
+  function mlTidy(e) {
+    let t = String(e).replace(/\*/g, '×').replace(/(^|[^\p{L}\p{N}_\\])sqrt\(/gu, '$1√('), u; // (√( as the key √ types it)
+    do { u = t; t = t.replace(/(^|[^\p{L}\p{N}_)\]√∛∜])\(([\p{N}.]+|\\?\p{L})\)(?![\p{L}\p{N}_.(])/gu, '$1$2'); } while (t !== u); // (√(2) stays: √2^2 would be √(2²))
+    return t;
+  }
+  // the words a screen reader gets for the formula of the math-field (the field itself is read as text)
+  function mlWords() {
+    if (!ML.words) return;
+    const t = exprEl.value.trim();
+    ML.words.textContent = t && window.QMath && QMath.speak ? QMath.speak(normalizeExpr(t), mathWords()) || '' : ML.bad && ML.el && ML.el.getValue('latex').trim() ? tr('An empty box is still to be filled in', 'まだ空の箱があります') : '';
+  }
+  // what a key types (the field's text: "sin()" with the caret back 1, "(□)/(□)", "^2", "7") as LaTeX for MathLive's insert: the first box
+  // (or the caret's place) is #0, which takes what is selected, the others #? (MathLive's placeholders)
+  const ML_ONE = { '×': '\\times ', '*': '\\times ', '÷': '\\div ', '/': '\\div ', '−': '-', '-': '-', '+': '+', '=': '=', '<': '<', '>': '>', '≤': '\\le ',
+    '≥': '\\ge ', '≠': '\\ne ', 'π': '\\pi ', '∞': '\\infty ', '!': '!', '%': '\\%', '°': '\\degree ', '(': '(', ')': ')', '[': '\\lbrack ', ']': '\\rbrack ',
+    '^': '^{#0}', '²': '^{2}', '³': '^{3}', '→': '\\to ', ' to ': '\\to ', ' ': '' };
+  function mlTeX(text, back) {
+    let t = String(text);
+    if (back) t = t.slice(0, t.length - back) + '□' + t.slice(t.length - back);
+    if (Object.prototype.hasOwnProperty.call(ML_ONE, t)) return ML_ONE[t];
+    if (/^[;,]\s*$/.test(t)) return commaMode && t[0] === ',' ? '{,}' : ',';
+    if (/^\.$/.test(t)) return '.';
+    if (/^\d+$/.test(t) || /^[A-Za-z]$/.test(t)) return t;
+    // (a power after what is there: x², x⁻¹, xʸ)
+    const pw = /^\^(.*)$/.exec(t);
+    if (pw) { const inner = pw[1].replace(/^\((.*)\)$/, '$1'); const r = inner && QMath.toTeX(normalizeExpr(inner), { nf: NF, unk: true }); return '^{' + (r ? r.tex.replace(/\{\\char"2C\}/g, '{,}') : '#0') + '}'; }
+    const r = QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true });
+    if (!r) return null;
+    let k = 0;
+    return r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, () => (k++ ? '#?' : '#0'));
+  }
+  // a key in the textbook input (insert's text): true when the math-field took it
+  function mlInsert(text, back, isOp) {
+    dropUndo();
+    let goesOn = false;
+    if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
+    if ((isOp || goesOn) && S.auto_ans && !ML.el.getValue('latex').trim() && history.length) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
+    const tex = mlTeX(text, back);
+    if (tex === null) ML.el.executeCommand(['typedText', String(text)]);
+    else if (tex) ML.el.executeCommand(['insert', tex, { selectionMode: 'placeholder' }]);
+    if (document.activeElement !== ML.el) ML.el.focus({ preventScroll: true });
+    mlChanged();
+  }
+  // ⌫ ◀ ▶ AC in the textbook input
+  function mlAction(a) {
+    const mf = ML.el;
+    if (a === 'del') mf.executeCommand('deleteBackward');
+    else if (a === 'left') mf.executeCommand('moveToPreviousChar');
+    else if (a === 'right') mf.executeCommand('moveToNextChar');
+    else if (a === 'clear') { offerUndo(exprEl.value); mf.setValue('', { silenceNotifications: true }); }
+    if (document.activeElement !== mf) mf.focus({ preventScroll: true });
+    mlChanged();
   }
   function action(a) {
     if (a === 'eq' && rpnKeys && !editTarget && !histEdit) { rpnEnter(); return; } // ((1.22.0, 7) RPN: ENTER)
@@ -2067,6 +2414,14 @@
       if (a === 'eq') { commit(); return; } // ((1.18.0, 11-30 07:28) commit says that it is in the history as #n, or works it out again when a setting changed)
       if (a === 'del' || a === 'left' || a === 'right') releaseKept('edit');
       else if (a === 'clear') releaseKept('clear');
+    }
+    // ((2.1.0, feature/mathlive) the textbook input: ⌫ ◀ ▶ AC in the math-field; = with a box still empty says so)
+    if (mlOn() && f === exprEl && !editTarget) {
+      if (a === 'del' || a === 'left' || a === 'right' || a === 'clear') { mlAction(a); return; }
+      if (a === 'eq' && ML.bad && ML.el.getValue('latex').trim() && !exprEl.value.trim()) {
+        msgEl.className = 'msg error'; msgEl.textContent = ML.bad === 'text' ? tr('This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません') : tr('Fill in the empty boxes first', '空の箱を先に埋めてください');
+        return;
+      }
     }
     const v = f.value;
     const s = f.selectionStart, e = f.selectionEnd;
@@ -2392,6 +2747,7 @@
   // so that the history shows more; it is back when the field is emptied, and right after = it stays (the field holds the line kept)
   function syncTyping() { document.body.classList.toggle('typing-next', !kept && !!exprEl.value.trim()); }
   function exprChanged(typed) {
+    if (ML.el && !ML.sync) mlFromField(); // ((2.1.0, feature/mathlive) the math-field follows the field when the page changed it
     syncTyping();
     pruneTapMarks(); // (1.16.0, fix/hist-tap)
     wholeBtn.hidden = !exprEl.value.trim(); // (1.16.2, W)
@@ -2420,8 +2776,8 @@
     let ok = false;
     // ((1.20.0) the natural display: the notation always (not only when it shows more than the text), with the caret of the field
     // and the box it is in)
-    const nat = S.natural && !kept;
-    if ((S.math_view || nat) && t.trim() && window.QMath) {
+    const nat = S.natural && !kept && !mlOn();
+    if ((S.math_view || nat) && t.trim() && window.QMath && !mlOn()) {
       const src = nat ? naturalSource(t) : null;
       ok = src ? QMath.render(mathEl, src.text, { sel: src.sel }) : QMath.render(mathEl, normalizeExpr(t), { richOnly: true });
     }
@@ -2435,7 +2791,9 @@
     const same = natOn && sameAsNotation(t);
     if (entry && entry.classList.contains('nat-same') !== same) { entry.classList.toggle('nat-same', same); if (entry.classList.contains('natural') === natOn) autosize(); }
     if (entry && entry.classList.contains('natural') !== natOn) { entry.classList.toggle('natural', natOn); autosize(); }
-    parsedEl.hidden = ok;
+    // ((2.1.0, feature/mathlive) and with the textbook input, whose math-field shows what is worked out (the field under it as text): the
+    // engine's reading was a third form of it above the math-field; it stays for an expression the math-field cannot show)
+    parsedEl.hidden = ok || (mlOn() && !ML.bad);
     // ((2.0.0, the review of 12-07 15:52, 16) the caret in sight: where it is drawn; else (a caret inside a name such as integrate, which
     // the notation does not split) at the part of the notation nearest to its place, or in proportion to it
     if (ok) { const c = nat && mathEl.querySelector('.q-caret, .q-hole'); if (c) revealIn(mathEl, c); else if (nat) revealAt(t); else mathEl.scrollLeft = mathEl.scrollWidth; }
@@ -2532,6 +2890,7 @@
     const names = new Set();
     for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_\\])([\p{L}_][\p{L}\p{N}_]+)\(/gu)) names.add(m[2]);
     for (const n of names) {
+      if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) continue; // ((2.1.0, feature/cas-giac) a function of Giac
       if (!callKind.has(n)) {
         let fn = false;
         try { fn = (await loadCatalog('functions')).some((it) => it.name === n); } catch (e) { fn = true; }
@@ -2544,7 +2903,17 @@
         callKind.set(n, fn);
       }
       // (1.16.0, G8: marked, so that = does not make a line of the letters multiplied: prime(10^15) = 0)
-      if (!callKind.get(n)) notes.push(Object.assign(new String(trf('"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n }));
+      // ((2.1.0, M03) "split": the name is not one unit or variable either (kg(3), pi(2) are), so the engine reads it as units and
+      // letters multiplied, also without an error of its own: eigenvalues([[2,1],[1,2]]) = e × i grams × e × n attolitres …, foo(3) = 3 fB·B;
+      // there is no answer then (undoneMessage))
+      if (!callKind.get(n)) {
+        let one = definedVars.has(n);
+        if (!one) {
+          try { if (!sugData) await loadSugData(); } catch (e) { }
+          one = !sugData || sugData.byText.has(n) || sugData.names.has(n);
+        }
+        notes.push(Object.assign(new String(trf('"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n, split: !one }));
+      }
     }
     // (1.16.0, the review of 11-24, C2) a negative number to the power 1/odd: its principal value is complex ((−8)^(1/3) = 1 + 1.73…i);
     // the real root is cbrt or root
@@ -2582,7 +2951,7 @@
     if (!r || !r.ok || r.deferred) return r;
     let notes = [];
     try { notes = await inputNotes(expr); } catch (e) { notes = []; }
-    if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn } : {})).concat(r.messages || []);
+    if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
     // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
     if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
     r.srcExpr = expr;
@@ -2603,7 +2972,9 @@
     const rx = expandHistRefs(expr, edH ? edH.n : histNo + 1);
     if (rx.error) return { note: rx.error, error: true };
     if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
-    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx)), rx.expr), rx.notes);
+    const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
+    const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
+    if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
     if (!r || !r.ok) return { note: localMessage(r && r.error) || '', error: true };
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) return { note: tr('Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
@@ -2637,9 +3008,13 @@
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
     const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
     if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
-    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx)), rx.expr), rx.notes);
+    const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
+    const cg = commitGen; // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
+    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
+    r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
+    if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
     previewBusy = false;
-    if (exprEl.value.trim() === raw && !committing) showPreview(r);
+    if (exprEl.value.trim() === raw && !committing && cg === commitGen) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
   }
   // Result text as shown: dates without the quotes the engine puts around them, and digit groups.
@@ -2931,13 +3306,149 @@
       return k < 0 ? gi : gi + NF.dec + gf;
     });
   }
+  // ((2.1.0, feature/math-display, the owner's choice of 12-13) the words a screen reader gets for a formula drawn as an answer
+  // (QMath.speak), in the page's language: "1 over 2", "the square root of 2", "x squared", "the integral from 0 to 1 of …". KaTeX's
+  // MathML, read until 2.1.0, gave "1 2", "2" and "x 2" for them, and is no longer made for the answers
+  let mathWordsMade = null;
+  function mathWords() {
+    if (mathWordsMade) return mathWordsMade;
+    const f = (en, ja) => (...p) => trf(en, ja, ...p);
+    const BIN = { '+': f('{0} plus {1}', '{0} たす {1}'), '−': f('{0} minus {1}', '{0} ひく {1}'), '×': f('{0} times {1}', '{0} かける {1}'),
+      '÷': f('{0} divided by {1}', '{0} わる {1}'), '±': f('{0} plus or minus {1}', '{0} プラスマイナス {1}'), mod: f('{0} modulo {1}', '{0} を {1} で割った余り'),
+      and: f('{0} and {1}', '{0} かつ {1}'), or: f('{0} or {1}', '{0} または {1}') };
+    const REL = { '=': f('{0} equals {1}', '{0} イコール {1}'), '≠': f('{0} is not equal to {1}', '{0} ノットイコール {1}'), '<': f('{0} is less than {1}', '{0} は {1} より小さい'),
+      '>': f('{0} is greater than {1}', '{0} は {1} より大きい'), '≤': f('{0} is less than or equal to {1}', '{0} は {1} 以下'), '≥': f('{0} is greater than or equal to {1}', '{0} は {1} 以上'),
+      '≈': f('{0} is approximately {1}', '{0} ニアリーイコール {1}') };
+    const POST = { '!': f('{0} factorial', '{0} の階乗'), '%': f('{0} percent', '{0} パーセント'), '°': f('{0} degrees', '{0} 度'), '′': f('{0} prime', '{0} プライム') };
+    const FN = { sin: tr('sine', 'サイン'), cos: tr('cosine', 'コサイン'), tan: tr('tangent', 'タンジェント'), sec: tr('secant', 'セカント'), csc: tr('cosecant', 'コセカント'), cot: tr('cotangent', 'コタンジェント'),
+      sinh: tr('hyperbolic sine', 'ハイパボリックサイン'), cosh: tr('hyperbolic cosine', 'ハイパボリックコサイン'), tanh: tr('hyperbolic tangent', 'ハイパボリックタンジェント'),
+      asin: tr('arcsine', 'アークサイン'), acos: tr('arccosine', 'アークコサイン'), atan: tr('arctangent', 'アークタンジェント'),
+      ln: tr('natural logarithm', '自然対数'), log: tr('logarithm', '対数'), det: tr('determinant', '行列式'), gcd: tr('greatest common divisor', '最大公約数'),
+      lcm: tr('least common multiple', '最小公倍数'), max: tr('maximum', '最大値'), min: tr('minimum', '最小値') };
+    FN.arcsin = FN.asin; FN.arccos = FN.acos; FN.arctan = FN.atan;
+    const sep = JA ? '、' : commaMode ? '; ' : ', ';
+    const W = {
+      // (a number as the page shows it: its decimal sign, no spaces between groups of digits, which a reader would say as numbers apart)
+      num: (v) => { const t = String(v).replace(/[  \s]/g, ''), m = /^[−-](.*)$/.exec(t); return m ? W.neg(W.num(m[1])) : commaMode ? t.replace('.', ',') : t; },
+      id: (v) => (v === 'π' || v === 'pi' ? tr('pi', 'パイ') : v),
+      inf: tr('infinity', '無限大'),
+      hole: tr('empty box', '空欄'),
+      paren: f('open bracket {0} close bracket', 'かっこ {0} かっことじ'),
+      neg: f('minus {0}', 'マイナス {0}'),
+      pos: f('plus {0}', 'プラス {0}'),
+      bin: (op, a, b) => (BIN[op] ? BIN[op](a, b) : a + ' ' + op + ' ' + b),
+      rel: (op, a, b) => (REL[op] ? REL[op](a, b) : a + ' ' + op + ' ' + b),
+      frac: f('{0} over {1}', '{1} 分の {0}'),
+      pow: (a, b, n) => (n === '2' ? f('{0} squared', '{0} の 2 乗')(a) : n === '3' ? f('{0} cubed', '{0} の 3 乗')(a) : f('{0} to the power of {1}', '{0} の {1} 乗')(a, b)),
+      post: (op, a) => (POST[op] ? POST[op](a) : a + ' ' + op),
+      sci: f('{0} times 10 to the power of {1}', '{0} かける 10 の {1} 乗'),
+      conv: f('{0} in {1}', '{0} を {1} で'),
+      where: f('{0} where {1}', '{1} の時の {0}'),
+      lead: (op, a) => (op === '≈' ? f('approximately {0}', 'およそ {0}')(a) : f('equals {0}', 'イコール {0}')(a)),
+      root: (a, n) => (n === 2 ? f('the square root of {0}', 'ルート {0}')(a) : n === 3 ? f('the cube root of {0}', '{0} の 3 乗根')(a)
+        : f('the root of index {1} of {0}', '{0} の {1} 乗根')(a, typeof n === 'number' ? String(n) : n)),
+      abs: f('the absolute value of {0}', '{0} の絶対値'),
+      exp: f('e to the power of {0}', 'e の {0} 乗'),
+      floor: f('the floor of {0}', '{0} の床関数'),
+      ceil: f('the ceiling of {0}', '{0} の天井関数'),
+      logb: f('the logarithm of {0} to base {1}', '{1} を底とする {0} の対数'),
+      int: f('the integral of {0} d {1}', 'インテグラル {0} ディー {1}'),
+      intDef: f('the integral from {2} to {3} of {0} d {1}', 'インテグラル {2} から {3} まで {0} ディー {1}'),
+      diff: (g, v, order, at) => {
+        const d = order === null || order === '1' ? f('the derivative of {0} with respect to {1}', '{0} の {1} による微分')(g, v) : f('the derivative of order {2} of {0} with respect to {1}', '{0} の {1} による {2} 階微分')(g, v, order);
+        return at === null ? d : f('{0} at {1} equals {2}', '{1} イコール {2} での {0}')(d, v, at);
+      },
+      lim: (g, v, to, dir) => (dir > 0 ? f('the limit of {0} as {1} approaches {2} from the right', '{1} を右から {2} に近づけた時の {0} の極限')(g, v, to)
+        : dir < 0 ? f('the limit of {0} as {1} approaches {2} from the left', '{1} を左から {2} に近づけた時の {0} の極限')(g, v, to)
+          : f('the limit of {0} as {1} approaches {2}', '{1} を {2} に近づけた時の {0} の極限')(g, v, to)),
+      sum: (kind, g, v, lo, hi) => (kind === 'product' ? f('the product of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の積')(g, v, lo, hi)
+        : f('the sum of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の和')(g, v, lo, hi)),
+      mat: (rows) => [f('the {0} by {1} matrix', '{0} 行 {1} 列の行列')(rows.length, rows.reduce((m, r) => Math.max(m, r.length), 0))]
+        .concat(rows.map((r, i) => f('row {0}: {1}', '{0} 行目 {1}')(i + 1, r.join(sep)))).join(JA ? '。' : '; '),
+      dsolve: (eq, y0) => (y0 === null ? f('the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
+        : f('the solution of the differential equation {0} with y of 0 equal to {1}', 'y(0) が {1} の時の微分方程式 {0} の解')(eq, y0)),
+      fn: (name, args) => f('{0} of {1}', '{0} {1}')(FN[name] || name, args.join(sep))
+    };
+    mathWordsMade = W;
+    return W;
+  }
+  // a formula drawn into an answer line: KaTeX's drawing (hidden from a screen reader) and the words for one (.sr-only); KaTeX's MathML
+  // when the words cannot be made. false when it cannot be drawn
+  function mathInto(line, src) {
+    const words = window.QMath && QMath.speak ? QMath.speak(src, mathWords()) : null;
+    if (!QMath.render(line, src, { richOnly: true, mathml: !words, nf: NF })) return false;
+    line.classList.add('math'); commaMath(line, true);
+    line._mathSrc = src;
+    if (words) { const k = line.querySelector('.katex'); if (k) k.setAttribute('aria-hidden', 'true'); line.append(el('span', { class: 'sr-only', text: words })); }
+    return true;
+  }
+  // ---- ((2.1.0, feature/math-display, PoC-2) MathJax 4 for a formula that KaTeX cannot fit in its line: KaTeX does not break inside
+  // brackets (\left( … \right): 52 of the 703 formulas of tests/refcheck in 360 px), MathJax breaks it into lines (1 of 703, a number of 90
+  // digits). Only the parts for TeX and the HTML output, with the font New Computer Modern (app/assets/mathjax, unchanged), loaded the
+  // first time such a formula is drawn: the others are drawn by KaTeX as before, as fast. With the setting of long lines "at the edge
+  // of the screen" (the others scroll sideways on purpose)
+  const MJ = { p: null, used: 0, error: '' };
+  function mjLoad() {
+    if (MJ.error) return Promise.reject(new Error(MJ.error));
+    if (!MJ.p) {
+      MJ.p = new Promise((res, rej) => {
+        window.MathJax = {
+          loader: { load: ['input/tex', 'output/chtml'], paths: { mathjax: 'mathjax', 'mathjax-newcm': 'mathjax/newcm' } },
+          output: { font: 'mathjax-newcm', displayOverflow: 'linebreak', linebreaks: { inline: true, width: '100%' }, displayAlign: 'right', displayIndent: '0' },
+          startup: { typeset: false }
+        };
+        const sc = document.createElement('script');
+        sc.src = 'mathjax/startup.js';
+        sc.onload = () => { const J = window.MathJax; if (J && J.startup && J.startup.promise) J.startup.promise.then(() => res(J), rej); else rej(new Error('MathJax did not start')); };
+        sc.onerror = () => rej(new Error('mathjax/startup.js could not be read'));
+        document.head.append(sc);
+      }).catch((e) => { MJ.error = String((e && e.message) || e); throw e; });
+    }
+    return MJ.p;
+  }
+  // (one at a time, in order; the line's KaTeX drawing stays until MathJax's is ready)
+  let mjChain = Promise.resolve();
+  function mjRedraw(l) {
+    const w = l.clientWidth, src = l._mathSrc;
+    if (!src || !w || l._mjw === w || MJ.error) return;
+    l._mjw = w;
+    mjChain = mjChain.then(async () => {
+      let J;
+      try { J = await mjLoad(); } catch (e) { return; }
+      if (!l.isConnected || l._mathSrc !== src || l._mjw !== w) return;
+      const r = QMath.toTeX(src, { nf: NF });
+      if (!r) return;
+      // (as commaMath for KaTeX: with a decimal comma, ";" between arguments; "\," is a thin space)
+      const tex = commaMode ? r.tex.replace(/(^|[^\\]),/g, '$1;') : r.tex;
+      const box = el('span', { class: 'mj-box mj-measure', 'aria-hidden': 'true', 'data-tex': '\\displaystyle ' + tex });
+      const base = l.classList.contains('r-ap') ? 0.86 : 1;
+      l.style.fontSize = base === 1 ? '' : base + 'em';
+      l.append(box);
+      // (once more in a narrower box when MathJax's lines are still wider than the line: it leaves out the width of a root's sign, which
+      // made √(x⁷ + 2x⁶ + … + 8) 16 px too wide in 294 px)
+      // (once more in a narrower box when MathJax's lines are wider than the line by more than 3 px: it breaks without the width of a root's
+      // sign, which made √(x⁷ + 2x⁶ + … + 8) 16 px too wide in 294 px; 2 px more are left, as KaTeX's strut, see fitLines)
+      for (let k = 0, bw = w; k < 3; k++) {
+        box.textContent = '\\[\\displaystyle ' + tex + '\\]';
+        try { await J.typesetPromise([box]); } catch (e) { box.remove(); return; }
+        try { J.typesetClear([box]); } catch (e) { /* (MathJax need not keep it: the page redraws it itself) */ }
+        const cw = box.scrollWidth;
+        if (!cw || cw <= w + 3 || bw <= w * 0.6) break;
+        bw = Math.max(w * 0.6, bw - (cw - w) - 8);
+        box.style.right = 'auto'; box.style.width = bw + 'px';
+      }
+      box.style.right = ''; box.style.width = '';
+      if (!l.isConnected || l._mathSrc !== src) return;
+      for (const x of l.querySelectorAll('.katex, .mj-box:not(.mj-measure), .katex-mathml')) x.remove();
+      box.classList.remove('mj-measure');
+      if (!l.classList.contains('mj')) MJ.used++; // (a line, once: not again when it is drawn again in another width)
+      l.classList.add('mj');
+    }).catch(() => { });
+  }
   function resultLine(t, approx, second) {
     t = groupText(t);
     const line = el('span', { class: 'r-line' + (second ? ' r-ap' : '') });
-    if (S.math_view && mathResult(t) && window.QMath && QMath.render(line, mathSource(t), { richOnly: true, mathml: true, nf: NF })) {
-      line.classList.add('math'); commaMath(line, true);
-      return line;
-    }
+    if (S.math_view && mathResult(t) && window.QMath && mathInto(line, mathSource(t))) return line;
     plainInto(line, t, approx);
     return line;
   }
@@ -2967,6 +3478,8 @@
     const lines = root.classList && root.classList.contains('r-line') ? [root] : root.querySelectorAll('.r-line');
     for (const l of lines) {
       const base = l.classList.contains('r-ap') ? 0.86 : 1;
+      // ((2.1.0, feature/math-display) a line MathJax drew breaks by itself: drawn again when its width changed (the phone turned)
+      if (l.classList.contains('mj')) { if (l._mjw && Math.abs(l.clientWidth - l._mjw) > 4) mjRedraw(l); continue; }
       // ((1.16.5, the owner's conditions: 200000 digits) a line of thousands of characters (an answer of 200,000 digits) never fits
       // on one line, on any screen: it gets the smallest letters and breaks (with "never", scrolls) at once, as the loop below
       // would end, without being laid out on one line first. That took about 0.1 s for each such line on a computer, and the
@@ -2974,13 +3487,18 @@
       if (l.textContent.length > 3000) { l.style.fontSize = (base * 0.8).toFixed(3) + 'em'; l.classList.toggle('nw', wrapMode() === 'none'); continue; }
       l.style.fontSize = base === 1 ? '' : base + 'em';
       l.classList.add('nw');
+      // ((2.1.0, feature/math-display) KaTeX's drawing of a root or a power ends with a strut 2 px wide (.vlist-s) past what is drawn: a
+      // formula that ends with √2 was taken as too wide by 2 px, made smaller (and drawn again by MathJax)
+      const slack = l.classList.contains('math') ? 3 : 1;
       let k = 1;
-      for (let i = 0; i < 4 && k > 0.8 && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + 1; i++) {
+      for (let i = 0; i < 4 && k > 0.8 && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + slack; i++) {
         k = Math.max(0.8, k * (l.clientWidth - 1) / l.scrollWidth - 0.005);
         l.style.fontSize = (base * k).toFixed(3) + 'em';
       }
       // ((1.16.3, F1) a line in math notation breaks too, at its outermost operators; with "never" nothing breaks: it scrolls)
-      if (wrapMode() !== 'none' && l.scrollWidth > l.clientWidth + 1) l.classList.remove('nw');
+      if (wrapMode() !== 'none' && l.scrollWidth > l.clientWidth + slack) l.classList.remove('nw');
+      // ((2.1.0, feature/math-display) and when it still does not fit (brackets KaTeX cannot break), MathJax draws it in lines
+      if (wrapMode() === 'edge' && l._mathSrc && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + slack) mjRedraw(l);
     }
   }
   // A result that reads well in math notation: numbers, x, π, √, fractions and powers, functions
@@ -3169,6 +3687,580 @@
   }
   const TOO_LARGE = () => tr('Could not calculate: the number is too large', '計算できませんでした（大きすぎます）');
   const UNEVAL_FN = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*(?:,\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*)?\\)', 'u');
+  // ------------------------------------------------------------ Giac (2.1.0, feature/cas-giac, D-018 to D-020)
+  // What goes to Giac, the symbolic calculations (a program of its own, Bridge.giac; cas.js translates both ways):
+  //   only      the functions libqalculate does not have (eigenvalues, eigenvectors, laplace, ilaplace, partfrac): Giac at once
+  //   first     a definite integral with a limit at ±∞, a sum whose upper limit is a letter or ∞: Giac first; when the engine also has
+  //             an answer they are compared, and one that a numerical value does not confirm is not shown (D-018)
+  //   fallback  integrate, limit, sum, product, solve, dsolve (a differential equation of the second order) that the engine leaves as
+  //             they are: Giac then
+  // Giac's answer is worked out by the engine with the settings and digits of now (a stored calculation: the line's answer and ans
+  // are the engine's, the numbers text, as up to 2.0; up to 200,000 digits). 1 ÷ 0 stays the engine's (D-020).
+  const GIAC_ONLY = ['eigenvalues', 'eigenvectors', 'laplace', 'ilaplace', 'invlaplace', 'partfrac'];
+  const GIAC_ONLY_RE = new RegExp('(^|[^\\p{L}\\p{N}_])(' + GIAC_ONLY.join('|') + ')\\s*\\(', 'u');
+  const casOn = () => { try { return Bridge.giacPresent(); } catch (e) { return false; } };
+  function casKind(expr) {
+    const e = String(expr || '');
+    if (!/[a-z]\s*\(/.test(e) || !casOn()) return null;
+    if (GIAC_ONLY_RE.test(e)) return 'only';
+    let first = false;
+    for (const m of e.matchAll(/(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/gu)) {
+      const a = topArgs(e.slice(m.index + m[0].length));
+      if (!a) continue;
+      if (m[2] === 'integrate' && a.length >= 3 && (/∞|\binf(inity)?\b/.test(a[1]) || /∞|\binf(inity)?\b/.test(a[2]))) first = true;
+      if (m[2] === 'sum' && a.length >= 3 && (/∞|\binf(inity)?\b/.test(a[2]) || /[\p{L}]/u.test(a[2].replace(/\binf(inity)?\b|∞|π|pi|e\b/g, '')))) first = true;
+    }
+    if (first) return 'first';
+    if (casRuleForm(e)) return 'rule';
+    return /(^|[^\p{L}\p{N}_])(integrate|limit|sum|product|solve|dsolve)\s*\(/u.test(e) ? 'fallback' : null;
+  }
+  // ((2.1.0, feature/cas-rules, D-028) a definite integral of a form the rules of cas.js work out (RULES): ln(sin …) or ln(cos …) in it
+  // (beta, scale), or ln(1 ± …)/x of its variable (log1p). It goes to Giac at once with the rules ("rule": the engine tried ln(sin kx) for
+  // its whole time limit, 20 s, and found nothing); when they give no answer, the engine after, as before. Only the form is looked at
+  // here: the rules themselves check their conditions
+  function casRuleForm(e) {
+    for (const m of e.matchAll(/(^|[^\p{L}\p{N}_])integrate\s*\(/gu)) {
+      const a = topArgs(e.slice(m.index + m[0].length));
+      if (!a || (a.length !== 3 && a.length !== 4)) continue;
+      const f = a[0].replace(/\s+/g, ''), v = (a.length === 4 ? a[3] : 'x').trim().replace(/^\\/, '');
+      if (!/^[A-Za-z]$/.test(v)) continue;
+      if (/(^|[^\p{L}\p{N}_])ln\((sin|cos)\(/u.test(f)) return true;
+      if (new RegExp('(^|[^\\p{L}\\p{N}_])ln\\(1[+−-][^()]*' + v + '[^()]*\\)/' + v + '(?![\\p{L}\\p{N}_(^])', 'u').test(f)) return true;
+    }
+    return false;
+  }
+  // whether the engine left it unworked out: no answer to show (undoneMessage), or the function still there
+  function casUnsolved(r, expr) {
+    if (!r || !r.ok) return !(r && (r.code === 'cancelled'));
+    if (r.timeout) return true;
+    if (!r.result) return true;
+    if (undoneMessage(r.result, r.messages, expr)) return true;
+    return /∫\(|(?:^|[^\p{L}\p{N}_])(integrate|limit|solve|dsolve)\(|Σ\(|∏\(/u.test(String(r.result).split(/ [=≈] /).pop());
+  }
+  // ((2.1.0, feature/cas-rules, D-028) the engine's answer of a definite integral or a sum only a decimal: the engine found no exact form
+  // (not one it found and the page does not show first, a fraction of 5 digits or more: plainerForms), the setting "Automatic", no
+  // decimals typed (0.5 asks for decimals)
+  function casApproxOnly(r, expr) {
+    if (!r || !r.ok || r.timeout || !r.result || r.cas || !r.approx || r.plainer || S.approx !== 'auto') return false;
+    const e = String(expr || '');
+    if (!/(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/u.test(e) || /\d\.\d/.test(e)) return false;
+    return /^[−+-]?\d[\d.]*(?:E[−+-]?\d+)?$/.test(String(r.result).trim().replace(/^≈\s*/, ''));
+  }
+  // ((2.1.0, fix/anti-giac, the owner's decision of 12-13 15:31; B-9: I07) an antiderivative the engine gave with i or with decimals in it
+  // (∫√(1 − x²) dx = 0.5 × √(1 − x²) × x − 0.5i × ln(ix + √(1 − x²)) + C: arcsin as a complex logarithm), the integrand typed without
+  // i and decimals, "Automatic": Giac's antiderivative instead, when it has neither and its derivative is the integrand (casCheck,
+  // verified); else the engine's answer stays
+  function casAntiOdd(r, expr) {
+    if (!r || !r.ok || r.timeout || !r.result || r.cas || S.approx !== 'auto') return false;
+    const e = String(expr || '').trim();
+    if (!/^integrate\(.*\)$/su.test(e)) return false; // (the integral alone, not a part of an expression)
+    const a = topArgs(e.slice('integrate('.length));
+    if (!a || a.length > 2 || a.join(',').length !== e.length - 'integrate()'.length) return false; // (one call: not integrate(f) + integrate(g))
+    if (/\d\.\d/.test(e) || /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])/u.test(a[0])) return false;
+    const t = String(r.result).split(/ [=≈] /)[0];
+    return /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])|\d\.\d/u.test(t);
+  }
+  // what the preview says of an expression that = gives to Giac (the engine's answer is not shown: it has none, or it read the name as
+  // units), or ''
+  function casHint(expr, r) {
+    // ((2.1.0, fix/preview-after-eq, the reviewer's of 12-13) in degrees or gradians with sin …, = does not give it to Giac (fix/cas-wrong):
+    // the preview says so, as = will ("angle"), when Giac would have been asked at once or the engine has no answer of its own. Until then
+    // it showed the engine's reading of Giac's name as units: laplace(sin(t), t, s) ≈ 5.12… × sin(1 t) × pGy·s·rad·m² … "Did you mean
+    // replace?". An answer of the engine's own stays (an integral of sin in degrees)
+    if (casAngled(engineOpts(), expr)) {
+      const k0 = casKind(expr);
+      return k0 && (k0 === 'only' || casUnsolved(r, expr)) ? CAS_FAIL().angle : '';
+    }
+    const k = casKind(expr);
+    if (!k || ((k === 'fallback' || k === 'first' || k === 'rule') && !casUnsolved(r, expr))) return '';
+    return tr('Press = to calculate it with Giac (the symbolic calculations)', '＝ で Giac（記号計算）を使って計算します');
+  }
+  let casLoading = null, casUsed = false;
+  function casLoad() {
+    if (window.QCAS) return Promise.resolve(window.QCAS);
+    if (!casLoading) casLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'cas.js'; sc.onload = () => (window.QCAS ? res(window.QCAS) : rej(new Error('cas.js'))); sc.onerror = () => { sc.remove(); rej(new Error('cas.js')); }; document.head.append(sc); }).catch((e) => { casLoading = null; throw e; });
+    return casLoading;
+  }
+  const CAS_FAIL = () => ({
+    angle: tr('Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians', '計算できませんでした（記号計算（Giac）はラジアンで計算します。角度をラジアンにしてください）'), // ((2.1.0, fix/cas-wrong)
+    timeout: tr('Could not calculate: it took longer than the time limit, also with Giac', '計算できませんでした（Giac でも制限時間を過ぎました）'),
+    nolimit: tr('Could not calculate: the limit does not exist', '計算できませんでした（極限はありません）'),
+    empty: tr('No solution was found', '解は見つかりませんでした'),
+    absent: tr('Could not calculate: this needs Giac, which is not in this version of the app', '計算できませんでした（Giac が要りますが、このアプリの版には入っていません）'),
+    differ: tr('Could not calculate: the two calculation engines gave different answers', '計算できませんでした（2 つの計算エンジンの答えが違いました）'),
+    check: tr('Could not calculate: the answer found did not pass its check', '計算できませんでした（求めた答えが検算で合いませんでした）') // ((2.1.0, B-7, D-024)
+  });
+  // ((2.1.0, fix/interior-pole, fix/limit-sides) the text of a failure of casTry: its own (c.text: a pole inside the interval, the two
+  // one-sided limits) or CAS_FAIL's
+  const casFailText = (c) => (c && c.text) || (c && CAS_FAIL()[c.fail]);
+  // ((2.1.0, fix/cas-check-more, M04) what is only how an answer is shown — its decimals, its base, fractions, its notation, the form of a
+  // complex number — as a new phone has it, for the values a check asks for and for the choices made from the engine's answer: they do
+  // not change with those settings. With 0 decimals the values compared were whole numbers (−1.158… as −1: a wrong answer near it would
+  // pass), and ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.079 was "0", so Giac's 533/6720 was not the same and was not shown. The angle, the units, the
+  // precision and the structuring stay as set
+  const CAS_PLAIN = { max_decimals: -1, base: 10, fraction: 'auto', notation: 'auto', complex: 'rect' };
+  const casPlain = (opts, more) => Object.assign({}, opts || engineOpts(), CAS_PLAIN, more || {});
+  const casShownPlain = (opts) => !opts || Object.keys(CAS_PLAIN).every((k) => opts[k] === undefined || String(opts[k]) === String(CAS_PLAIN[k]));
+  // ((M04) the engine's answer as it is with those settings, for the choices made from it (left unworked out, only a decimal, an
+  // antiderivative with i or decimals) and its value compared with Giac's: r itself when they are the settings, else worked out again
+  // with them (not kept, as a preview). With 0 decimals ∫√(1 − x²) dx was "1 × √(1 − x²) × x − 1i × ln(…)": no decimal seen, so Giac's
+  // (√(1 − x²)·x + arcsin x)/2 was not asked for
+  async function casPlainReply(r, expr, opts, limitMs) {
+    if (!r || casShownPlain(opts)) return r;
+    const o = casPlain(opts), t0 = Date.now(), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
+    // ((fix/interval-answer) with digits it lost worked out again, as = does (settleLoss)
+    return p && p.ok && !p.timeout ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (Date.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
+  }
+  // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
+  async function casSame(a, b, opts) {
+    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+    const t = r && r.ok ? String(r.result || '').trim() : '';
+    return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
+  }
+  // ((2.1.0, B-7, PoC-10, D-024; R-9 of the review of 12-13) the check of an answer that only Giac gave (the engine had none):
+  // 'verified', 'contradicted' (not shown: CAS_FAIL check) or 'unknown' (shown as before, "Calculated with Giac"; D-024 leaves a mark
+  // "checked" undecided, so none is shown). The engine does the numbers (30 digits, the decimals as text, no JavaScript number):
+  //   integrate(f) (no limits)  Giac's simplify(diff(F) − f) is 0; else F′ (the engine's derivative at the point) = f at 5 points
+  //   solve(f = g, v)           each solution put in: f = g (one outside the domain, −2 of ln x + ln(x − 1) = ln 6, does not pass)
+  //   dsolve(eq[, y0])          the solution, its constants given values, put into the equation at 3 points; y(0) = y0
+  //   eigenvalues(A)            as many as the rows of A, each with det(A − λI) = 0
+  //   partfrac(f[, v])          the same values as f at 5 points
+  //   sum, product to a letter  the same values as the engine's sum (product) for the letter = the lower limit … 4 more
+  // At points: 'contradicted' when 2 or more disagree and none agrees, 'verified' when 2 or more agree and none disagrees, else unknown.
+  // Not checked (unknown): what the engine has no value of (a definite integral or a limit), infinite sums, laplace, ilaplace,
+  // eigenvectors, and whether the solutions are all of them (x² = 4 answered {2} is not found out; R-9)
+  const CK_PTS = ['0.37', '1.23', '2.71', '−0.83', '0.59'], CK_CONST = ['0.7', '−1.3', '1.9', '−0.4', '2.3', '−2.1'];
+  // the engine's value of expr as a decimal (30 digits, a real or a complex number, as text), or null
+  // ((2.1.0, fix/approx-setting) the checks ask the engine for its approximate mode, approx: 'approx' (the engine knows 'exact',
+  // 'approx' and 'dual'; the 'always' sent until then was taken as automatic: exact forms worked out too, then the decimal taken)
+  async function casNum(expr, opts) {
+    const r = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 60, grouping: false, fraction: 'decimal', units: 'none' }), timeout: 8000, store: false, preview: false });
+    if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
+    const v = String(r.result).split(/ [=≈] /).pop().trim();
+    return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
+  }
+  // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
+  // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
+  async function casClose(a, b, loose, size) {
+    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
+    const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+    return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
+  }
+  const ckVerdict = (agree, disagree) => (disagree >= 2 && !agree ? 'contradicted' : agree >= 2 && !disagree ? 'verified' : 'unknown');
+  const listOf = (t) => { const x = String(t).trim(); if (!/^\[/.test(x)) return [x]; const a = topArgs(x.slice(1).replace(/\]$/, ')')); return a ? a.map((q) => q.trim()) : null; };
+  async function casCheck(expr, ans, giacAns, opts) {
+    const m = /^\s*(integrate|solve|dsolve|eigenvalues|partfrac|sum|product)\(/.exec(expr);
+    if (!m) return 'unknown';
+    const a = topArgs(expr.slice(m[0].length));
+    if (!a || expr.slice(m[0].length + a.join(',').length).trim() !== ')') return 'unknown';
+    const f = m[1], loose = /\d\.\d/.test(ans);
+    // values at the points: [agree, disagree]
+    const atPoints = async (pts, one) => { let ok = 0, bad = 0; for (const p of pts) { const r = await one(p); if (r === true) ok++; else if (r === false) bad++; } return ckVerdict(ok, bad); };
+    if (f === 'integrate' && a.length >= 3 && !(a.length === 4 && a[1].trim() === 'undefined')) return casDefinite(a, ans, opts, loose);
+    if (f === 'integrate') {
+      const v = a.length === 1 ? 'x' : a.length === 2 ? a[1].trim() : a.length === 4 && a[1].trim() === 'undefined' ? a[3].trim() : null;
+      if (!v || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
+      try {
+        const C = await casLoad(), fg = C.toGiac(a[0]);
+        if (fg && giacAns) { const g = await Bridge.giac('eval', { expr: 'simplify(diff(' + giacAns + ',' + v.replace(/^\\/, '') + ')-(' + fg + '))', timeout: 8000 }); if (g && g.ok && String(g.result).trim() === '0') return 'verified'; }
+      } catch (e) { /* the numbers then */ }
+      return atPoints(CK_PTS, async (p) => {
+        const d = await casNum('diff(' + ans + ', ' + v + ', 1, ' + p + ')', opts), y = d === null ? null : await casNum('(' + a[0] + ') where ' + v + ' = ' + p, opts);
+        return d === null || y === null ? null : casClose(d, y, loose);
+      });
+    }
+    if (f === 'partfrac') {
+      const v = a.length > 1 ? a[1].trim() : 'x';
+      return atPoints(CK_PTS, async (p) => {
+        const u = await casNum('(' + ans + ') where ' + v + ' = ' + p, opts), y = u === null ? null : await casNum('(' + a[0] + ') where ' + v + ' = ' + p, opts);
+        return u === null || y === null ? null : casClose(u, y, loose);
+      });
+    }
+    if (f === 'solve') {
+      const eq = topSplit(a[0], '='), v = a.length > 1 ? a[1].trim() : 'x', sols = listOf(ans);
+      if (!eq || !sols || !sols.length || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
+      let all = true;
+      for (const x of sols) {
+        const L = await casNum('(' + eq[0] + ') where ' + v + ' = (' + x + ')', opts), R = L === null ? null : await casNum('(' + eq[1] + ') where ' + v + ' = (' + x + ')', opts);
+        const ok = L === null || R === null ? null : await casClose(L, R, loose || /\d\.\d/.test(x));
+        if (ok === false) return 'contradicted';
+        if (ok !== true) all = false;
+      }
+      return all ? 'verified' : 'unknown';
+    }
+    if (f === 'dsolve') {
+      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null;
+      const ks = Array.from(new Set(ans.match(/'C[₀-₉]+'/g) || []));
+      if (ks.length > CK_CONST.length || !/=/.test(eq)) return 'unknown';
+      let S = ans;
+      ks.forEach((k, i) => { S = S.split(k).join('(' + CK_CONST[i] + ')'); });
+      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = 0', opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
+      return atPoints(CK_PTS.slice(0, 3), async (p) => {
+        const Y = await casNum('(' + S + ') where x = ' + p, opts);
+        if (Y === null) return null;
+        let t = eq, bad = false;
+        const size = ['abs(' + Y + ')'];
+        for (const dm of Array.from(new Set(eq.match(/diff\(y,x(?:,\d+)?\)/g) || []))) {
+          const n = (/,(\d+)\)$/.exec(dm) || [0, '1'])[1], D = await casNum('diff(' + S + ', x, ' + n + ', ' + p + ')', opts);
+          if (D === null) { bad = true; break; }
+          t = t.split(dm).join('(' + D + ')');
+          size.push('abs(' + D + ')');
+        }
+        if (bad || /diff\(/.test(t)) return null;
+        t = t.replace(/(^|[^\p{L}\p{N}_'])y(?![\p{L}\p{N}_'(])/gu, '$1(' + Y + ')').replace(/(^|[^\p{L}\p{N}_'])x(?![\p{L}\p{N}_'(])/gu, '$1(' + p + ')');
+        const e2 = topSplit(t, '=');
+        return e2 ? casClose(e2[0], e2[1], loose, size.join(' + ')) : null;
+      });
+    }
+    if (f === 'eigenvalues') {
+      const M = a[0].trim(), n = /^\[\s*\[/.test(M) ? (topArgs(M.slice(1).replace(/\]\s*$/, ')')) || []).length : M.split(';').length, ls = listOf(ans);
+      if (!ls || n < 1 || ls.length !== n) return 'unknown';
+      let all = true;
+      for (const l of ls) {
+        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+        const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+        if (/^(false|0)$/.test(t)) return 'contradicted';
+        if (!/^(true|1)$/.test(t)) all = false;
+      }
+      // ((2.1.0, fix/cas-check-more, M03) and as many times as they are roots: det(A − xI) = (λ₁ − x)(λ₂ − x)…(λₙ − x) at n points x = 0 …
+      // n − 1 (both are polynomials of degree n with the same first term (−x)ⁿ, so their difference, of degree n − 1 at most, is 0 when it
+      // is 0 at n points). Each of 1, 1 is a root of det(A − λI) for [[2,1],[1,2]], whose roots are 1 and 3: [1, 1] passed. Not known at a
+      // point (the engine had no answer): not checked
+      if (all) {
+        const P = (x) => ls.map((l) => '((' + l + ') − (' + x + '))').join(' × '), D = (x) => 'det((' + M + ') − (' + x + ') × identity(' + n + '))';
+        for (let x = 0; x < n; x++) {
+          const r = await Bridge.send('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+          const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+          if (/^(false|0)$/.test(t)) return 'contradicted';
+          if (!/^(true|1)$/.test(t)) all = false;
+        }
+      }
+      return all ? 'verified' : 'unknown';
+    }
+    if (f === 'sum' || f === 'product') {
+      const lo = (a[1] || '').trim(), hi = (a[2] || '').trim(), k = a.length > 3 ? a[3].trim() : 'x';
+      const L = /^\\?([A-Za-z])$/.exec(hi);
+      if (!L || !/^[−-]?\d+$/.test(lo) || /∞|inf/.test(hi)) return 'unknown';
+      // ((2.1.0, fix/cas-check-more, M05) the points as whole numbers of any size (BigInt: start + 1 as a JavaScript number was start again
+      // from 2⁵³ on, the five points 2⁵³, 2⁵³, 2⁵³ + 2, 2⁵³ + 4, 2⁵³ + 4); two values that are both whole numbers are compared exactly (within
+      // 10⁻¹² of their size, an answer 1 off passed at 4.5 × 10¹⁶)
+      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = BigInt(lo.replace('−', '-'));
+      const whole = (t) => /^[−-]?\d+$/.test(t) ? BigInt(t.replace('−', '-')) : null;
+      return atPoints([0n, 1n, 2n, 3n, 4n].map((d) => String(start + d)), async (mm) => {
+        const u = await casNum('(' + ans + ') where ' + q + ' = ' + mm, opts), w = u === null ? null : await casNum(f + '(' + a[0] + ', ' + lo + ', ' + mm + ', ' + k + ')', opts);
+        if (u === null || w === null) return null;
+        const U = whole(u), W = whole(w);
+        return U !== null && W !== null ? U === W : casClose(u, w, loose);
+      });
+    }
+    return 'unknown';
+  }
+  // the engine's true or false for a condition of numbers (60 digits), or null
+  async function casBoolNum(expr) {
+    const r = await Bridge.send('calc', { expr, opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
+    const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
+    return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
+  }
+  // a definite integral that Giac answered and the engine has no value of (R-9: the ordinary integral, not its principal value): Giac's
+  // antiderivative F, the real singular points of f inside (a, b) and F's one-sided limits there and at a and b. F going to ±∞ (or having
+  // no limit) at one of them: the integral does not exist, and a finite answer is contradicted (∫₀¹ 1/(x − ½) dx = 0 is the principal
+  // value). Else the sum of F's changes on the pieces between them is compared with the answer. A singular point Giac does not list
+  // (tan x lists ±π/2 only) leaves it unknown only when the pieces do not give the answer
+  async function casDefinite(a, ans, opts, loose) {
+    const C = await casLoad();
+    const v = (a.length > 3 ? a[3] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
+    if (!fg || !lo || !hi || !/^[A-Za-z]$/.test(v)) return 'unknown';
+    const g = async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
+    // ((2.1.0, fix/cas-wrong) an interval the other way (∫₁⁻¹): its pieces from the smaller end, and ∫ₐᵇ = −∫ᵇₐ (until then the points
+    // inside were looked for between a and b in that order, none was found, and ∫₁⁻¹ 1/x dx = 0 passed its check)
+    const rev = /inf|∞/.test(a[1] + a[2]) ? false : await casBoolNum('(' + a[1] + ') > (' + a[2] + ')');
+    if (rev === null) return 'unknown';
+    const [aLo, aHi, gLo, gHi] = rev ? [a[2], a[1], hi, lo] : [a[1], a[2], lo, hi];
+    const F = await g('integrate(' + fg + ',' + v + ')');
+    if (!F || /\b(integrate|int)\(/.test(F)) return 'unknown';
+    const sing = await g('singular(' + fg + ',' + v + ')');
+    if (!sing || !/^\[.*\]$/.test(sing)) return 'unknown';
+    const inner = [];
+    for (const s0 of (sing.length > 2 ? topArgs(sing.slice(1, -1) + ')') || [] : [])) {
+      const sg = s0.trim();
+      if (/(^|[^A-Za-z])i([^A-Za-z]|$)/.test(sg)) continue; // (not real)
+      const e = C.fromGiac(sg);
+      if (e.none || e.letters.length) return 'unknown';
+      const inside = await casBoolNum('((' + e.expr + ') > (' + aLo + ')) and ((' + e.expr + ') < (' + aHi + '))');
+      if (inside === null) return 'unknown';
+      if (inside) inner.push({ g: sg, e: e.expr });
+    }
+    for (let i = 1; i < inner.length; i++) for (let j = i; j > 0; j--) { const lt = await casBoolNum('(' + inner[j].e + ') < (' + inner[j - 1].e + ')'); if (lt === null) return 'unknown'; if (lt) [inner[j], inner[j - 1]] = [inner[j - 1], inner[j]]; else break; }
+    // F's limit at p from the side dir (+1 from the right, −1 from the left; none at ±∞): { e } or { inf } or null
+    const lim = async (p, dir) => {
+      const r = await g('limit(' + F + ',' + v + ',' + p + (/inf/.test(p) ? '' : ',' + dir) + ')');
+      if (!r) return null;
+      if (/infinity|\bundef\b|bounded_function/.test(r)) return { inf: true };
+      const e = C.fromGiac(r);
+      return e.none || e.letters.length ? null : { e: e.expr };
+    };
+    const ends = [gLo].concat(inner.map((q) => q.g)).concat([gHi]), parts = [];
+    let inf = false, gone = false;
+    for (let i = 0; i + 1 < ends.length; i++) {
+      const L = await lim(ends[i], 1), R = await lim(ends[i + 1], -1);
+      if (!L || !R) { gone = true; continue; }
+      if (L.inf || R.inf) { inf = true; continue; }
+      parts.push('(' + R.e + ') − (' + L.e + ')');
+    }
+    if (inf) return /∞/.test(ans) ? 'unknown' : 'contradicted';
+    if (gone || !parts.length || /∞/.test(ans)) return 'unknown';
+    const ok = await casClose(ans, rev ? '−(' + parts.join(' + ') + ')' : parts.join(' + '), loose);
+    return ok === true ? 'verified' : ok === false ? 'contradicted' : 'unknown';
+  }
+  // ((2.1.0, fix/interior-pole, the owner's decision of 12-13 15:31; B-9: interior_pole) a definite integral that has no value found (Giac
+  // has none, or its answer did not pass its check: ∫₀¹ 1/(x − ½) dx = 0 is the principal value): when the integrand has a pole inside the
+  // interval, it is said so, "The integral diverges (x = ½ is a pole inside the interval)". A pole: a real singular point c of f (Giac's
+  // singular()) strictly inside, where (x − c)·f tends to a number that is not 0, or to ±∞, from one side at least: f is then at least as
+  // large as k/|x − c| on that side, and its integral there is infinite. A point that can be taken away (sin x / x at 0) or whose integral
+  // is finite (1/√|x − 1|, ln|x|: (x − c)·f → 0) is not one: nothing is said then, as before. { fail: 'pole', text } or null
+  async function casPoleFail(expr, C) {
+    const e = String(expr || '').trim();
+    if (!/^integrate\(.*\)$/s.test(e)) return null;
+    const a = topArgs(e.slice('integrate('.length));
+    if (!a || a.length < 3 || a.join(',').length !== e.length - 'integrate()'.length) return null;
+    const v = (a.length > 3 ? a[3] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]);
+    if (!fg || !/^[A-Za-z]$/.test(v) || !C.toGiac(a[1]) || !C.toGiac(a[2])) return null;
+    const g = async (q) => { const r = await Bridge.giac('eval', { expr: q, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
+    const sing = await g('singular(' + fg + ',' + v + ')');
+    if (!sing || !/^\[.+\]$/.test(sing)) return null;
+    for (const s0 of topArgs(sing.slice(1, -1) + ')') || []) {
+      const sg = s0.trim(), c = C.fromGiac(sg);
+      if (/(^|[^A-Za-z])i([^A-Za-z]|$)/.test(sg) || c.none || c.letters.length) continue; // (not real, or with a letter: tan's π/2 + n·π)
+      const inside = await casBoolNum('(((' + c.expr + ') > (' + a[1] + ')) and ((' + c.expr + ') < (' + a[2] + '))) or (((' + c.expr + ') > (' + a[2] + ')) and ((' + c.expr + ') < (' + a[1] + ')))');
+      if (inside !== true) continue;
+      for (const dir of [1, -1]) {
+        const L = await g('limit((' + v + '-(' + sg + '))*(' + fg + '),' + v + ',' + sg + ',' + dir + ')');
+        if (!L) continue;
+        const Le = /infinity/.test(L) ? null : C.fromGiac(L);
+        const pole = /^[+-]?infinity$/.test(L) || (!!Le && !Le.none && !Le.letters.length && (await casBoolNum('abs(' + Le.expr + ') > 0')) === true);
+        if (!pole) continue;
+        const shown = await Bridge.send('calc', { expr: c.expr, opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true }); // (1/2, π/2)
+        const at = shown && shown.ok && shown.result && !shown.timeout ? String(shown.result).split(/ [=≈] /)[0].trim() : c.expr;
+        return { fail: 'pole', text: trf('The integral diverges ({0} = {1} is a pole inside the interval)', '積分は発散します（{0} = {1} が区間の中の極です）', v, at) };
+      }
+    }
+    return null;
+  }
+  // ((2.1.0, fix/limit-sides, the owner's decision of 12-13 15:31; B-9: one_sided_limit) a limit from both sides that has no value found
+  // (Giac: "the one-sided limits are distinct", or undef): its two one-sided limits (Giac's), and when they differ, it is said so with
+  // them, "The limit does not exist (from the left −2, from the right 2)". Not when a side has no limit or the two are the same or cannot
+  // be compared: nothing is said then, as before. { fail: 'sides', text } or null
+  async function casSidesFail(expr, C) {
+    const e = String(expr || '').trim();
+    if (!/^limit\(.*\)$/s.test(e)) return null;
+    const a = topArgs(e.slice('limit('.length));
+    if (!a || a.length < 2 || a.length > 3 || a.join(',').length !== e.length - 'limit()'.length) return null; // (no side given)
+    const v = (a.length > 2 ? a[2] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), pg = C.toGiac(a[1]);
+    if (!fg || !pg || !/^[A-Za-z]$/.test(v) || /inf|∞/.test(a[1])) return null;
+    const side = async (dir) => {
+      const r = await Bridge.giac('eval', { expr: 'limit(' + fg + ',' + v + ',' + pg + ',' + dir + ')', timeout: 8000 });
+      const t = r && r.ok && r.result !== undefined ? String(r.result).trim() : '';
+      if (/^\+?infinity$/.test(t)) return { inf: 1, text: '+∞' };
+      if (/^-infinity$/.test(t)) return { inf: -1, text: '−∞' };
+      const b = t && !/infinity|undef|bounded_function/.test(t) ? C.fromGiac(t) : null;
+      if (!b || b.none || b.letters.length) return null;
+      const shown = await Bridge.send('calc', { expr: b.expr, opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true });
+      return shown && shown.ok && shown.result && !shown.timeout ? { e: b.expr, text: String(shown.result).split(/ [=≈] /)[0].trim() } : null;
+    };
+    const L = await side(-1), R = L ? await side(1) : null;
+    if (!L || !R) return null;
+    const same = L.inf || R.inf ? L.inf === R.inf : await casBoolNum('abs((' + L.e + ') − (' + R.e + ')) ≤ 10^(−30)');
+    if (same !== false) return null;
+    return { fail: 'sides', text: trf('The limit does not exist (from the left {0}, from the right {1})', '極限はありません（左から {0}、右から {1}）', L.text, R.text) };
+  }
+  // the two sides of a relation at the top level (f = g; f alone is f = 0), or null
+  function topSplit(t, rel) {
+    let d = 0;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--;
+      else if (d === 0 && c === rel && t[i + 1] !== '=' && t[i - 1] !== '=' && !/[<>!≤≥≠]/.test(t[i - 1] || '')) return [t.slice(0, i), t.slice(i + 1)];
+    }
+    return /[<>≤≥≠]/.test(t) ? null : [t, '0'];
+  }
+  // Giac's answer for expr (the engine's form), worked out by the engine and kept as ans: { r } (r.cas set) or { fail: why } or null
+  // (nothing asked: an expression Giac is not given). rLib: the engine's own reply (null for "only"). For a line kept (= ), store.
+  // ((2.1.0, fix/cas-wrong) Giac works in radians: with the angle in degrees or gradians, an expression with a trigonometric function
+  // (sin, arctan …: not sinh) is not given to it, and an answer of Giac's with one is not shown ("angle"). Until then ∫₀^(π/2) ln(sin x) dx
+  // in degrees was Giac's −π·ln 2/2, the integral for x in radians, and laplace(sin(t)) 1/(s² + 1)
+  const CAS_TRIG = /(^|[^\p{L}\p{N}_])(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)\s*\(|(^|[^\p{L}\p{N}_])(?:atan2|cis|sinc)\s*\(/u;
+  const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && CAS_TRIG.test(String(e || '')));
+  // ((2.1.0, B-10 M02) stop: a function that says the calculation was stopped (= tapped "Calculating…"): looked at after the waits for
+  // Giac and before its answer is kept as ans ({ fail: 'stopped' }); until then an answer that came after the stop was kept and shown)
+  // ((2.1.0, fix/interval-answer) Giac's answer of a definite integral as "[exact, its numerical value]", Giac's own sign that the exact
+  // value cancels ("// ∫ ~= 0.0438544883413" in its messages): the exact value is the answer (the two were shown as a vector,
+  // "[−1.1E37±2.2E37  0.0438544883413]"). Any other answer as it is
+  function giacPairExact(expr, gr) {
+    const t = String((gr && gr.result) || '').trim();
+    if (!/^\s*integrate\(/.test(String(expr || '')) || !/∫ ~=/.test(String((gr && gr.messages) || '')) || t[0] !== '[' || t[t.length - 1] !== ']') return t;
+    let depth = 0, cut = -1;
+    for (let i = 1; i < t.length - 1; i++) {
+      const c = t[i];
+      if ('([{'.indexOf(c) >= 0) depth++;
+      else if (')]}'.indexOf(c) >= 0) depth--;
+      else if (c === ',' && depth === 0) { if (cut >= 0) return t; cut = i; }
+    }
+    return cut > 0 && /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(t.slice(cut + 1, -1).trim()) ? t.slice(1, cut).trim() : t;
+  }
+  async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
+    if (casAngled(opts, expr)) return { fail: 'angle' };
+    let C;
+    try { C = await casLoad(); } catch (e) { return null; }
+    const g = C.toGiac(expr);
+    if (!g) return null;
+    const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
+    if (stop && stop()) return { fail: 'stopped' };
+    if (!gr || !gr.ok) return (gr && gr.code !== 'absent' && !gr.timeout && gr.code !== 'timeout' && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
+    const gText = giacPairExact(expr, gr); // ((fix/interval-answer) [exact, numerical value]: the exact value
+    let back = C.fromGiac(gText), rule = null;
+    if (/^undef$/.test(String(gr.result).trim())) { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0
+    // ((2.1.0, feature/cas-rules, PoC-11, D-024, D-028) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
+    // RULES), defined in Giac's session first (one started again has none). An answer of a rule is checked below as any answer only Giac
+    // gave, and against Giac's own numerical integral; one that does not agree is not shown
+    const call = back.none === 'unsolved' && C.rulesCall ? C.rulesCall(expr) : null;
+    if (call) {
+      const d = await Bridge.giac('eval', { expr: C.rulesDefs(), timeout: Math.min(limitMs, 5000) });
+      const rr = d && d.ok ? await Bridge.giac('eval', { expr: call, timeout: limitMs }) : null;
+      const b2 = rr && rr.ok ? C.fromGiac(rr.result) : null;
+      // ((fix/cas-wrong) not an answer with a letter: the rules take numbers only, so a letter is the rest of the expression (+ sin(y)),
+      // which Giac's numerical value below cannot check)
+      if (b2 && !b2.none && !b2.letters.length) { back = b2; rule = String(rr.result); }
+    }
+    if (back.none) return (await casPoleFail(expr, C)) || { fail: back.none }; // ((fix/interior-pole) Giac's undef: a pole inside?
+    if (casAngled(opts, back.expr + ' ' + gr.result)) return { fail: 'angle' }; // ((fix/cas-wrong) atan(2) in degrees: not shown
+    const libHas = !!(rLib && rLib.ok && rLib.result && !casUnsolved(rLib, expr));
+    // ((2.1.0, fix/cas-wrong, B-10 H07) a definite integral: a pole inside the interval looked for first, before any check by numbers (a
+    // numerical value that agrees can be the principal value, ∫₁⁻¹ 1/x dx = 0): with one, Giac's finite answer is not shown, and it is said
+    // that the integral diverges (an answer ±∞ stays: ∫₋₁¹ 1/x² dx = +∞)
+    if (!/∞|infinity/.test(back.expr) && /^\s*integrate\(/.test(expr)) { const pf = await casPoleFail(expr, C); if (pf) return pf; }
+    const scalar = !/[\[\]]/.test(back.expr) && !back.letters.some((v) => !/^[ei]$/.test(v));
+    let chk = 'unknown'; // ((2.1.0, B-7) its check: verified, unknown (contradicted: not shown)
+    // ((2.1.0, feature/cas-rules, D-028) "exact": only Giac's exact form beside the engine's decimal, when they agree; a form with i (the
+    // engine's value real: −i·√π·erf(i)/2 for ∫₀¹ e^(x²) dx) or letters is not one; else the engine's answer stays as it is
+    if (kind === 'exact') {
+      if (!libHas || !scalar || /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])/u.test(back.expr)) return { keep: true };
+      if (await casSame(back.expr, rLib.result.split(/ [=≈] /).pop(), opts) !== true) return { keep: true };
+      // (shown only as "exact ≈ decimal", and not an exact form of numbers of 13 digits or more (a fraction of 40 digits: the decimal
+      // stays the answer, as plainerForms does for the engine's own): looked at before anything is kept as ans
+      const look = await Bridge.send('calc', { expr: back.expr, opts, timeout: Math.min(limitMs, 5000), store: false, preview: true });
+      let lt = look && look.ok && !look.timeout ? String(look.result || '') : '';
+      // (the engine showing it only as a decimal with the settings of now: its exact form as below, "533/6720 ≈ 0.0793…")
+      if (lt && !/ [=≈] /.test(lt) && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
+        const ex = await Bridge.send('calc', { expr: back.expr, opts: Object.assign({}, opts, { approx: 'exact' }), timeout: Math.min(limitMs, 5000), store: false, preview: true });
+        const exact = ex && ex.ok && ex.result && !ex.approx && !ex.timeout ? ex.result.split(' = ')[0] : '';
+        if (exact && exact !== lt) lt = exact + ' ≈ ' + lt;
+      }
+      if (!/ [=≈] /.test(lt) || /\d{13,}/.test(lt.split(/ [=≈] /)[0])) return { keep: true };
+      chk = 'verified';
+    }
+    // ((2.1.0, fix/anti-giac) "anti": Giac's antiderivative instead of the engine's with i or decimals in it, only when Giac's has neither
+    // and its derivative is the integrand (B-7's check: verified); else the engine's answer stays
+    if (kind === 'anti') {
+      if (!libHas || scalar || /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])|\d\.\d/u.test(back.expr)) return { keep: true };
+      try { chk = await casCheck(expr, back.expr, String(gr.result), opts); } catch (e) { chk = 'unknown'; }
+      if (chk !== 'verified') return { keep: true };
+    }
+    // (D-018: both answered and differ: a numerical value of the expression decides; one it does not confirm is not shown)
+    if (libHas && scalar && kind !== 'exact') {
+      const same = await casSame(back.expr, rLib.result.split(/ [=≈] /).pop(), opts);
+      if (same === true) chk = 'verified';
+      // (the engine's own exact answer, confirmed by Giac's: it stays, shown as the engine wrote it ("1/2 = 0.5", "√π ≈ 1.77…"), no line of
+      // Giac; Giac's is used when the engine's was only a numerical approximation)
+      if (same === true && !rLib.approx) return { keep: true };
+      if (same === false) {
+        const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+        const v = num && num.ok && num.result && !casUnsolved(num, expr) ? num.result.split(/ [=≈] /).pop() : null;
+        const gOk = v ? await casSame(back.expr, v, opts) : null, lOk = v ? await casSame(rLib.result.split(/ [=≈] /).pop(), v, opts) : null;
+        if (gOk !== true) return lOk === true ? { keep: true } : { fail: 'differ' };
+        chk = 'verified';
+      }
+    } else if (!libHas && scalar && kind !== 'only' && kind !== 'rule' && /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr)) {
+      // ((feature/cas-rules) not for a form of the rules: the engine's numerical integral is what took its whole time limit; a rule's
+      // answer is checked against Giac's numerical integral below)
+      // (a definite integral the engine could not work out exactly: its numerical value, when it has one, checks Giac's)
+      const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+      const same = num && num.ok && num.result && !casUnsolved(num, expr) ? await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) : null;
+      if (same === false) return { fail: 'differ' };
+      if (same === true) chk = 'verified';
+    }
+    // ((2.1.0, B-7) an answer only Giac gave: checked; one the check contradicts is not shown (D-024)
+    if (!libHas && chk === 'unknown') {
+      try { chk = await casCheck(expr, back.expr, gText, opts); } catch (e) { chk = 'unknown'; }
+      if (chk === 'contradicted') return (await casPoleFail(expr, C)) || { fail: 'check' }; // ((fix/interior-pole) Giac's principal value
+    }
+    // ((feature/cas-rules) a rule's answer and Giac's numerical integral of the same (about 12 digits): within 10⁻⁸ of their size
+    if (rule && chk === 'unknown') {
+      const nq = await Bridge.giac('eval', { expr: 'evalf(' + C.toGiac(expr) + ')', timeout: Math.min(limitMs, 15000) });
+      const v = nq && nq.ok ? String(nq.result).trim() : '';
+      if (/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(v)) {
+        const same = await casClose(back.expr, v.replace(/e/i, 'E'), true);
+        if (same === false) return { fail: 'check' };
+        if (same === true) chk = 'verified';
+      }
+    }
+    // (an answer with letters (e^(−t), 1/(s² + 1)) exact: "Automatic" would show e as 0.3678…^t)
+    // ((2.1.0, fix/approx-setting) the setting "Always approximate" is 'approx': it was compared with 'always', a value it never has, and
+    // Giac's answers came with their exact forms also with that setting (π/(2√2) ≈ 1.11…, the engine's own: 1.11… only))
+    const symbolic = back.letters.some((v) => !/^[ei]$/.test(v));
+    // ((2.1.0, fix/cas-wrong, B-10 H08) one line, one ans kept: store 'replace' when the engine kept its own answer of this = already
+    // (its decimal, or the integral it left as it was): Giac's answer takes its place (set_ans) instead of being kept after it, which
+    // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
+    const replace = store === 'replace';
+    if (stop && stop()) return { fail: 'stopped' };
+    const t0 = Date.now(), r0 = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+    if (!r0 || !r0.ok || r0.timeout || !r0.result) return { fail: r0 && r0.timeout ? 'timeout' : 'error' };
+    // ((fix/interval-answer) the engine lost the digits of Giac's exact value (∫₀¹ x⁸⁰·cos x dx: numbers of 118 digits × sin 1 and cos 1,
+    // 0.0±1.1E74 with 15 digits): worked out again with more digits as the engine's own answer (settleLoss); ans set to the value found,
+    // or taken back when none is (the engine kept the value it lost the digits of when this stored it)
+    const r = await settleLoss(r0, back.expr, opts, limitMs - (Date.now() - t0), stop);
+    if (r.lossFail) { if (store && !replace) ansAgain(r0); return { fail: 'error' }; }
+    if (replace) await Bridge.send('set_ans', r.lossP && r.lossAns ? { expr: r.lossAns, precision: r.lossP, keep: true } : { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
+    else if (store && r.lossP && r.lossAns) await Bridge.send('set_ans', { expr: r.lossAns, precision: r.lossP, keep: true });
+    // (the exact form Giac found, beside the decimal, when the engine shows only the decimal with the settings of now (π/2 is "≈ 1.57…"
+    // with "Automatic"): the engine's exact form of it, as the engine writes "π/(2√2) ≈ 1.11…")
+    if (r.approx && !/ ≈ /.test(r.result) && opts.approx !== 'approx' && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
+      const ex = await Bridge.send('calc', { expr: back.expr, opts: Object.assign({}, opts, { approx: 'exact' }), timeout: Math.min(limitMs, 5000), store: false, preview: true });
+      const exact = ex && ex.ok && ex.result ? ex.result.split(' = ')[0] : ''; // (the first form: "π/2", not "π/2 = 0.5π")
+      if (exact && !ex.approx && !ex.timeout && exact !== r.result && !(ex.messages || []).some((m) => m.type === 'error')) r.result = exact + ' ≈ ' + r.result.replace(/^≈\s*/, '');
+    }
+    // (an antiderivative: "+ C", as the engine writes its own)
+    const indefinite = /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr) && (() => { const m = /(?:^|[^\p{L}\p{N}_])integrate\(/u.exec(expr); const a = m && topArgs(expr.slice(m.index + m[0].length)); return !!a && a.length <= 2; })();
+    if (indefinite && !/\+ C$/.test(r.result)) r.result += ' + C';
+    r.cas = { by: 'giac', giac: String(rule || gText).slice(0, 2000), expr: back.expr, check: chk };
+    if (rule) r.cas.rule = true;
+    casUsed = true;
+    r.srcExpr = expr;
+    return { r };
+  }
+  // ((2.1.0, LOW-5 of the review of 12-13; the owner's answer: Giac everywhere) an expression worked out elsewhere than = (a line edited in
+  // place and the lines below worked out again with it, a line with other digits, a line of the calculation notes and a cell of their
+  // table): Giac as = asks it (at once, first, or when the engine left it unworked
+  // out), nothing kept as ans. engine(): the engine's reply (not asked for a function only Giac has). The reply, Giac's (r.cas set), or
+  // Giac's reason it has none
+  async function withGiac(ex, opts, limitMs, engine) {
+    const k = casKind(ex), t0 = Date.now();
+    let r = k === 'only' || k === 'rule' ? null : await engine();
+    if (r) r = await settleLoss(r, ex, opts, limitMs - (Date.now() - t0)); // ((2.1.0, fix/interval-answer) digits lost: worked out again, as =
+    if (!k) return r;
+    const rP = await casPlainReply(r, ex, opts, limitMs); // ((M04) for the choices and the values compared: as a new phone shows it
+    // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal: Giac's exact answer beside it, as =
+    if (k === 'fallback' && !casUnsolved(rP, ex)) {
+      const anti = casAntiOdd(rP, ex);
+      if (!anti && !casApproxOnly(rP, ex)) return r;
+      const c = await casTry(ex, anti ? 'anti' : 'exact', rP, opts, Math.min(limitMs, 8000), false);
+      return c && c.r ? c.r : r;
+    }
+    const c = await casTry(ex, k, rP, opts, limitMs, false);
+    if (c && c.r) return c.r;
+    if (k === 'rule') r = await engine(); // ((feature/cas-rules) the rules gave no answer: the engine, as before
+    if (c && c.fail && (k === 'rule' ? r && casUnsolved(r, ex) : c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && casFailText(c)) return { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: ex };
+    return r || { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: ex };
+  }
   function undoneMessage(result, messages, expr) {
     const all = String(result || ''), t = all.split(' ≈ ')[0], last = all.split(/ [=≈] /).pop();
     const M = messages || [];
@@ -3179,6 +4271,10 @@
     // ((2.0.0, 0-C) a bit operation on a number that is not whole: the engine leaves it as it is (5.5 & 3, ~5.5), or says so of shift())
     if (/&|\||xor|~|<<|>>|shift\(/i.test(String(expr || '')) && (/(?:^|[^&|])\s(?:&|\||xor)\s(?![&|])|(?:^|[^\p{L}\p{N}_])~|(?:^|[^\p{L}\p{N}_])(?:shift|xor)\(/u.test(last) || M.some((m) => /in shift\(\) must be an integer/.test(String(m.text || '')))))
       return tr('AND, OR, XOR and the shifts work on whole numbers', 'AND・OR・XOR・シフトは整数で使えます');
+    // ((2.1.0, M03) a name before "(" that is neither a function nor one unit or variable: the engine's answer is units and letters
+    // multiplied, with or without an error of its own (foo(3) = 3 fB·B): no answer, the note says why)
+    const split = M.find((m) => m.unknownFn && m.split);
+    if (split) return split.text;
     // (G8, G2) an error of the engine: no answer (until then = made a line of it: prime(10^15) = 0, 2.5!! = factorial2(2.5)); a name that
     // is not a function says so
     const err = M.find((m) => m.type === 'error');
@@ -3216,6 +4312,16 @@
     const lim = expr && /^\s*limit\(/.test(expr) ? topArgs(expr.slice(expr.indexOf('(') + 1)) : null;
     const lv = lim ? (lim.length >= 3 ? lim[2].trim().replace(/^\\/, '') : 'x') : '';
     if (lim && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(lv) && (usesName(last, lv) || last.indexOf("'" + lv + "'") >= 0)) return tr('The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
+    // ((2.1.0, fix/definite-integral, found with spike/cas-giac) a definite integral answered with an antiderivative: when the engine
+    // cannot work out some integrals to ∞ it gives the indefinite one, integrate(sin(x)/x, 0, ∞) = Si(x) + C (π/2), and it was shown as the
+    // answer. Not when the limits use the variable (integrate(x, 0, x) is a question of its own)
+    const itg = expr && /^\s*integrate\(/.test(expr) ? topArgs(expr.slice(expr.indexOf('(') + 1)) : null;
+    if (itg && itg.length >= 3) {
+      const iv = itg.length >= 4 ? itg[3].trim() : 'x';
+      if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(iv) && !usesName(itg[1], iv) && !usesName(itg[2], iv) && (/(^|[^\p{L}\p{N}_])C\s*$|^\s*C\s*[−+-]/u.test(t) || usesName(last, iv))) {
+        return tr('Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
+      }
+    }
     return '';
   }
   // the arguments at the top of a call, from just after its "(" to its ")": ['f', 'x', '0'] (null when the parentheses do not close)
@@ -3256,29 +4362,47 @@
     // sin(x)/x): when the second argument is a one-letter name used in the expression, it is the variable. integrate(f, x) is the
     // indefinite integral in x; integrate(f, x, a, b), sum(f, n, a, b), product(…) → (f, a, b, x); limit(f, x, a) → limit(f, a, x);
     // the variable as an unknown (\t, not the tonne). From the last call to the first, so that the calls inside are done first.
-    const calls = Array.from(s.matchAll(/(^|[^\p{L}\p{N}_\\])(integrate|sum|product|limit)\(/gu)).map((m) => ({ f: m[2], at: m.index + m[1].length + m[2].length + 1 })).reverse();
+    // ((2.1.0, fix/var-backslash) the variable written \t (as the letters of the x key put it, varText) is a variable too: integrate(\t^2,
+    // \t, 0, 3) was read with \t as the lower limit and Giac gave −t³, sum(\k, \k, 1, 10) gave 2k − k²; and the variable in its own place
+    // (integrate(t^2, 0, 3, t), limit(f, a, t), diff(t^3, t)) is made an unknown in the expression as well: t was the tonne (∫ = 3 t²,
+    // d/dt an error). e and i are a variable only when written \e, \i.)
+    const letterOf = (a) => { const m = /^\s*(\\?)([a-zA-Z])\s*$/.exec(a || ''); return m && (m[1] || (m[2] !== 'e' && m[2] !== 'i')) ? { l: m[2], bs: !!m[1] } : null; };
+    const unkOf = (L) => ('xyz'.indexOf(L.l) >= 0 ? L.l : '\\' + L.l);
+    const escIn = (x, L) => ('xyz'.indexOf(L.l) >= 0 || L.l === 'e' || L.l === 'i' ? x : x.replace(new RegExp('(^|[^\\p{L}\\p{N}_\\\\])' + L.l + '(?![\\p{L}\\p{N}_])', 'gu'), '$1\\' + L.l));
+    const calls = Array.from(s.matchAll(/(^|[^\p{L}\p{N}_\\])(integrate|sum|product|limit|diff)\(/gu)).map((m) => ({ f: m[2], at: m.index + m[1].length + m[2].length + 1 })).reverse();
     for (const { f, at } of calls) {
       const args = topArgs(s.slice(at));
       if (!args || args.length < 2) continue;
-      const v = args[1].trim();
-      if (!/^[a-zA-Z]$/.test(v) || v === 'e' || v === 'i' || !usesName(args[0], v)) continue;
-      const u = 'xyz'.indexOf(v) >= 0 ? v : '\\' + v;
-      const esc = (x) => (u === v ? x : x.replace(new RegExp('(^|[^\\p{L}\\p{N}_\\\\])' + v + '(?![\\p{L}\\p{N}_])', 'gu'), '$1' + u));
+      const L = letterOf(args[1]);
       let rep = null;
-      if (f === 'integrate' && args.length === 2) rep = v === 'x' ? [args[0]] : [esc(args[0]), 'undefined', 'undefined', u];
-      else if (f !== 'limit' && args.length === 4) rep = [esc(args[0]), args[2].trim(), args[3].trim(), u];
-      else if (f === 'limit' && args.length === 3) rep = [esc(args[0]), args[2].trim(), u];
-      if (!rep) continue;
-      s = s.slice(0, at) + rep.join(', ') + s.slice(at + args.join(',').length);
-      if (f === 'integrate' && args.length === 2) continue; // the indefinite integral: its "+ C" says so
-      notes.push(f === 'integrate' ? tr('Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
-        : f === 'limit' ? tr('Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
-          : trf('Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
+      if (f !== 'diff' && L && usesName(args[0], L.l)) {
+        const u = unkOf(L);
+        if (f === 'integrate' && args.length === 2) rep = u === 'x' ? [args[0]] : [escIn(args[0], L), 'undefined', 'undefined', u];
+        else if (f !== 'limit' && args.length === 4) rep = [escIn(args[0], L), args[2].trim(), args[3].trim(), u];
+        else if (f === 'limit' && args.length === 3) rep = [escIn(args[0], L), args[2].trim(), u];
+        if (rep) {
+          s = s.slice(0, at) + rep.join(', ') + s.slice(at + args.join(',').length);
+          if (f === 'integrate' && args.length === 2) continue; // the indefinite integral: its "+ C" says so
+          notes.push(f === 'integrate' ? tr('Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
+            : f === 'limit' ? tr('Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
+              : trf('Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
+          continue;
+        }
+      }
+      // the variable in its own place (the engine's order): an unknown, in the expression as well
+      const k = f === 'diff' ? 1 : f === 'limit' ? (args.length >= 3 ? 2 : -1) : args.length === 4 ? 3 : -1;
+      const V = k > 0 ? letterOf(args[k]) : null;
+      if (!V || 'xyz'.indexOf(V.l) >= 0 || !(V.bs || usesName(args[0], V.l))) continue;
+      rep = args.slice();
+      rep[0] = escIn(args[0], V);
+      rep[k] = (args[k].match(/^\s*/)[0]) + '\\' + V.l + (args[k].match(/\s*$/)[0]);
+      s = s.slice(0, at) + rep.join(',') + s.slice(at + args.join(',').length);
     }
     // (W5) a sum or a product to ∞: not worked out by the engine (it says that the limit must be an integer)
     for (const m of s.matchAll(/(^|[^\p{L}\p{N}_\\])(sum|product)\(/gu)) {
       const args = topArgs(s.slice(m.index + m[0].length));
-      if (args && args.length >= 3 && /^\s*\+?\s*(?:∞|infinity)\s*$/.test(args[2])) return { expr: s, error: tr('An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）'), notes };
+      // ((2.1.0, feature/cas-giac) with Giac: Giac works it out (D-018), the engine is not asked first)
+      if (args && args.length >= 3 && /^\s*\+?\s*(?:∞|infinity)\s*$/.test(args[2]) && !casOn()) return { expr: s, error: tr('An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）'), notes };
     }
     // G9
     s = s.replace(/(^|[^\p{L}\p{N}_])(gcd|lcm)\(\s*([−-]?\d+(?:\s*,\s*[−-]?\d+)+)\s*\)/gu, (all, pre, f, list) => {
@@ -3291,7 +4415,28 @@
   }
   // (G3) an indefinite integral with an infinite constant from the engine (∫ e^(x²) dx = (+∞) − i√π erf(ix)/2): the constant left out
   // (an antiderivative is up to a constant), erf(i·z) as i·erfi(z), and worked out again: √π/2 × erfi(x) + C
-  async function fixIntegral(r, expr) {
+  // ((2.1.0, fix/variable-exact, the owner's decision of 12-13 15:31) an answer with a variable that the engine gave only with decimals in
+  // it, "Automatic": its exact form, which "Automatic" does not put in front when it is large (the engine's limit of 5, as qalc's:
+  // diff(e^(2x)·sin(9x), x, 2) = 36 × 7.389…^x × cos(9x) − 77 × 7.389…^x × sin(9x); ∫ x³·e^(−x) dx = C − 0.3678…^x × x³ − …), asked
+  // again with "Always exact" and put beside it, "exact ≈ decimal", as for Giac's answers with letters. Only for the symbolic functions,
+  // with no decimals typed, and not a form with a number of 13 digits or more (as Giac's answers)
+  const EXACT_AGAIN = /(^|[^\p{L}\p{N}_])(diff|derivative|integrate|taylor|laplace|ilaplace|dsolve|sum|product|limit)\s*\(/u;
+  // ((fix/cas-wrong, B-10 A11) opts: the settings the answer was worked out with (a line edited in place keeps its own angle): the exact
+  // form is asked again with them, only "approx" changed. Until then with the settings of now: a line of radians edited in degrees had
+  // its exact form worked out in degrees (x ≈ −1.976…·x)
+  async function exactAgain(r, expr, opts) {
+    const e = String(expr || ''), t = String((r && r.result) || ''), o = opts || engineOpts();
+    if (!r || !r.ok || r.timeout || !t || !r.approx || (o.approx || S.approx) !== 'auto' || !EXACT_AGAIN.test(e) || /\d\.\d/.test(e)) return r;
+    if (/ [=≈] /.test(t) || !/\d\.\d/.test(t) || !/(^|[^\p{L}\p{N}_])'?[a-df-hj-zA-Z]'?(?![\p{L}\p{N}_(])/u.test(t)) return r;
+    const ex = await Bridge.send('calc', { expr: e, opts: Object.assign({}, o, { approx: 'exact' }), timeout: 5000, store: false, preview: true, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+    const exact = ex && ex.ok && ex.result && !ex.approx && !ex.timeout && !(ex.messages || []).some((m) => m.type === 'error') ? String(ex.result).split(' = ')[0].trim() : '';
+    if (!exact || exact === t || /\d\.\d|\d{13,}/.test(exact) || casUnsolved(ex, e)) return r;
+    r.result = exact + ' ≈ ' + t;
+    if (ex.input) r.input = ex.input;
+    return r;
+  }
+  async function fixIntegral(r, expr, opts) {
+    r = await exactAgain(r, expr, opts); // ((fix/variable-exact) here: every answer of the engine comes through here, after plainerForms)
     if (!r || !r.ok || !r.result || !/^\s*integrate\(/.test(String(expr || ''))) return r;
     // an indefinite integral: its exact form only (≈ −(0.367 879 441 171 442)^x + C for −1/e^x + C says nothing more)
     const forms = String(r.result).split(/ ≈ /);
@@ -3301,7 +4446,7 @@
     let e = r.approx ? String(r.input || '').trim() : String(r.result).split(/ = | ≈ /)[0].trim();
     if (!e) {
       // the preview and = do not ask for the text to insert: asked here (only for these integrals)
-      const r1 = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 3000, store: false, preview: false, input: true });
+      const r1 = await Bridge.send('calc', { expr, opts: opts || engineOpts(), timeout: 3000, store: false, preview: false, input: true });
       e = String((r1 && r1.ok && r1.input) || '').trim();
     }
     if (!/∞/.test(e) && !/erf\(\s*i/.test(e)) return r;
@@ -3312,7 +4457,7 @@
     e = e.replace(/^\(\s*[+−-]?∞\s*\)\s*([+−-])\s*/, (m, sg) => (sg === '+' ? '' : '−')).replace(/\s*[+−-]\s*\(\s*[+−-]?∞\s*\)\s*$/, '');
     if (/∞/.test(e) || !e) return r;
     e = e.replace(/erf\(\s*i\s*(?:×\s*)?('[^']+'|[\p{L}_][\p{L}\p{N}_]*|\([^()]*\))\s*\)/gu, '(i × erfi($1))');
-    const r2 = await Bridge.send('calc', { expr: e, opts: engineOpts(), timeout: 3000, store: false, preview: false, input: true });
+    const r2 = await Bridge.send('calc', { expr: e, opts: opts || engineOpts(), timeout: 3000, store: false, preview: false, input: true }); // ((A11) the line's settings
     if (!r2.ok || !r2.result || r2.timeout || /∞/.test(r2.result)) return r;
     const plus = withC || /∞/.test(r.result) ? ' + C' : '';
     // the exact form only, as above
@@ -3412,6 +4557,8 @@
     msgEl.textContent = '';
     msgEl.className = 'msg';
     if (!r) { parsedEl.textContent = ''; previewEl.textContent = ''; return; }
+    // ((2.1.0, feature/cas-giac) for Giac: said, not the engine's answer (= asks Giac)
+    if (r.casHint) { parsedEl.textContent = ''; previewEl.textContent = ''; msgEl.textContent = r.casHint; return; }
     if (!r.ok) { previewEl.textContent = ''; msgEl.textContent = localMessage(r.error) || ''; msgEl.className = 'msg error'; return; }
     parsedEl.textContent = groupText(toDisplay(r.parsed || ''), true); // (1.16.2, R3)
     // ((1.17.1, the owner's request of 11-29 15:48 ⑤) the way the engine reads the expression, small above the field, only when it
@@ -3469,9 +4616,29 @@
 
   // ============================================================ commit
   let committing = false, stopping = false, busyTimer = null, commitWaiting = false;
+  // ((2.1.0, fix/preview-after-eq) the number of = pressed: a preview asked before the last = is not shown when its answer comes after
+  // that = was worked out. Until then an = that was decided at once (in degrees, laplace(…): "Giac works in radians") was followed by
+  // the reply of the slower preview, which replaced its message (seen with the engine under qemu; on a phone with an engine slower
+  // than the hand)
+  let commitGen = 0;
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
+  // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
+  // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
+  // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
   async function commit(given) {
+    try { return await commitWork(given); }
+    catch (e) {
+      try { console.error('commit', e); } catch (e2) { /* (none) */ }
+      if (!committing) throw e;
+      committing = false; stopping = false;
+      clearInterval(busyTimer); clearInterval(cancelTimer);
+      previewEl.textContent = '';
+      msgEl.textContent = tr('Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
+      msgEl.className = 'msg error';
+    }
+  }
+  async function commitWork(given) {
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim();
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -3498,9 +4665,15 @@
       return;
     }
     committing = true;
+    commitGen++;
     stopping = false;
     if (given === undefined) hideFromBand(); // (1.16.2, M1)
     clearTimeout(previewTimer);
+    // ((2.1.0, fix/stale-message) the message of the calculation before (an error) is not left while this one is worked out: = right
+    // after typing (before the preview's own message came) kept it, and with Giac and its check a line may take seconds: after a failed
+    // integral, ∫₀¹ 2/x² dx showed "Could not calculate: the integral could not be found" until its +∞ came (cas-verify.md, LOW). This
+    // calculation's own message comes with its answer
+    msgEl.textContent = ''; msgEl.className = 'msg';
     // ((1.17.1, the owner's request of 11-29 14:43, ④) with the line kept after =, the preview stays where it is and becomes the big
     // answer: "Calculating…" only when it takes longer)
     if (S.keep_eq !== false && given === undefined && !histEdit) setTimeout(() => { if (committing && !stopping && !/^\s*計算中|^\s*Calculating/.test(previewEl.textContent)) previewEl.textContent = tr('Calculating…', '計算中…'); }, 400);
@@ -3529,8 +4702,58 @@
     // ((1.18.0, found by the table of states × operations of 11-30) the settings it is worked out with, as = is pressed: a chip
     // changed while it is worked out does not make them the line's (the base, the angle, the settings of the kept line))
     const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
-    const r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
-      : addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(optsFor(rx.expr), takeNextOpts(raw)), timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs)), rx.expr), rx.notes);
+    // ((2.1.0, feature/cas-giac) a function only Giac has: Giac at once, not the engine first (it would read the name as units)
+    const casK = editing ? null : casKind(rx.expr), casOpts = editing ? null : Object.assign(optsFor(rx.expr), takeNextOpts(raw));
+    // ((2.1.0, fix/interval-answer) an answer the engine lost its digits in (settleLoss): worked out again with more digits, within the
+    // time limit of this =; the engine's ans set to the value found (it kept the value it lost the digits of), or taken back (ansAgain)
+    // when none is found. The line's exact form (its input) comes from the engine's event as before: its exact value
+    const t0 = Date.now();
+    const settleEq = async (r1) => {
+      if (!lossKind(r1, rx.expr, casOpts)) return r1;
+      const s1 = await settleLoss(r1, rx.expr, casOpts, limit * 1000 - (Date.now() - t0), () => stopping);
+      if (s1.lossP && s1.lossAns) await Bridge.send('set_ans', { expr: s1.lossAns, precision: s1.lossP, keep: true });
+      else if (s1.lossFail) ansAgain(r1);
+      return s1;
+    };
+    const engineNow = async () => settleEq(addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs), rx.expr), rx.expr, casOpts), rx.notes));
+    let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
+      : casK === 'only' || casK === 'rule' ? null
+      : await engineNow();
+    const rEngine = editing ? null : r, stopped = () => stopping; // ((B-10 M02) the engine's answer of this =, kept as ans)
+    let ansBack = false;
+    // ((2.1.0, feature/cas-giac) Giac: at once ("only"), first ("first"), or when the engine left it unworked out ("fallback"); the
+    // engine's answer stands when Giac has none (its message then, or Giac's reason when the engine had none either)
+    // ((2.1.0, feature/cas-rules, D-028) a form of the rules ("rule"): Giac with the rules at once; when they give no answer, the engine
+    // after it as before, and Giac's reason only when the engine has none either
+    // ((2.1.0, fix/cas-check-more, M04) the engine's answer as a new phone shows it, for the choices below and the value compared with Giac's
+    // (r itself with those settings; the line shows r)
+    const rP = casK && !stopping ? await casPlainReply(r, rx.expr, casOpts, limit * 1000) : r;
+    if (casK && !stopping && (casK !== 'fallback' || casUnsolved(rP, rx.expr))) {
+      const r0 = r, kept0 = !!(r0 && r0.ok && !r0.timeout && r0.result); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
+      const c = await casTry(rx.expr, casK, rP, casOpts, limit * 1000, kept0 ? 'replace' : true, stopped);
+      if (c && c.r) r = addNotes(c.r, rx.notes);
+      else {
+        if (casK === 'rule' && !stopping) r = await engineNow();
+        if (c && c.fail && (casK === 'rule' ? r && casUnsolved(r, rx.expr) : c.fail === 'differ' || c.fail === 'check' || casK === 'only' || casUnsolved(r, rx.expr)) && casFailText(c)) r = { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: rx.expr };
+        else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+      }
+      // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
+      if (r0 && r !== r0 && !r.cas) { ansAgain(r0); ansBack = true; }
+    } else if (casK === 'fallback' && !stopping && (casApproxOnly(rP, rx.expr) || casAntiOdd(rP, rx.expr))) {
+      // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal (N13: ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.0793…): Giac's exact answer when
+      // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
+      // ((fix/anti-giac) an antiderivative with i or decimals: Giac's, when its check passes (casAntiOdd); ((fix/cas-wrong, H08) the
+      // engine kept its own answer as ans already: Giac's takes its place, 'replace')
+      const c = await casTry(rx.expr, casAntiOdd(rP, rx.expr) ? 'anti' : 'exact', rP, casOpts, Math.min(limit * 1000, 8000), 'replace', stopped);
+      if (c && c.r) r = addNotes(c.r, rx.notes);
+    }
+    // ((2.1.0, B-10 M02) stopped while Giac worked it out (the engine's part done, or Giac's answer kept as ans just before the stop):
+    // "The calculation was stopped", no line, and ans … ans5 as before this = (ansAgain); until then the answer that came after the stop
+    // was recorded, or Giac's message for its stopped work shown)
+    if (!editing && casK && stopping && !(r && r.code === 'cancelled')) {
+      if (!ansBack) ansAgain(r && r.cas ? r : rEngine);
+      r = { ok: false, code: 'cancelled' };
+    }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
       if (r.error) { previewEl.textContent = ''; msgEl.textContent = r.error; msgEl.className = 'msg error'; return; }
@@ -3566,15 +4789,17 @@
       msgEl.className = 'msg error';
       return;
     }
-    if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error'; return; } // (C5, H8, F1, G)
+    if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error'; ansAgain(r); return; } // (C5, H8, F1, G)
     const entry = {
       expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
       msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: Date.now()
     };
+    if (r.cas) entry.cas = r.cas; // ((2.1.0, feature/cas-giac) "Calculated with Giac" under it; the engine's form of Giac's answer for the line worked out again
     if (r.parsed && (r.messages || []).some(isMisplaced)) entry.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15) what was worked out
     if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
     if (unc.length) entry.unc = unc; // ((2.0.0, 0-A-2) the approximate decimals in it, for when it is worked out again)
     entry.prec = precAt; // ((2.0.0, 0-B) the digits it was worked out with)
+    entry.ansAt = ansNos.slice(); // ((2.1.0, B-10 A02) ans, ans2 … as the engine had them for this =
     if (r.truncated) { // longer than MAX_RESULT: the engine ended it with "…" and sent its end
       entry.cut = true;
       if (typeof r.tail === 'string' && r.tail) entry.tail = r.tail;
@@ -3598,6 +4823,7 @@
     if (over) history = trimHistory(history);
     const shortened = fitHistory();
     saveHistoryNow();
+    if (entry.n) setAnsNos([entry.n].concat(ansNos)); // ((2.1.0, B-10 A02) the engine kept its answer as ans
     if (given === undefined) dropUndo();
     if (given !== undefined) {
       // (the field as it was: its own preview again)
@@ -3703,6 +4929,9 @@
     if (notes.length) { msgEl.append(notes.join(' ')); if (!ign) msgEl.className = 'msg'; }
     const inch = h.expr ? inchNote(h.expr) : null;
     if (inch) { if (notes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(inch); msgEl.classList.add('has-inch'); }
+    // ((2.1.0, feature/cas-giac, D-021) "Calculated with Giac" under the answer at once, as under its line of the history: the line kept
+    // here is drawn in the history only with the next calculation)
+    if (h.cas && h.cas.by === 'giac') { if (msgEl.childNodes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(el('span', { class: 'kept-cas', text: tr('Calculated with Giac', 'Giac で計算') })); }
     wholeBtn.hidden = false;
     plotBtnEl.hidden = true;
     // ((2.0.0, 12-08) the line is done: no suggestions for its last word (after "100 USD to EUR" and = the row offered "eurocent");
@@ -3897,14 +5126,62 @@
 
   function setInput(h, input) {
     if (typeof input !== 'string' || !input) return;
+    input = ansResolved(h, input);
+    if (input === null) return;
     if (input.length > MAX_INPUT) h.big = true;
     else h.input = input;
-    rpnFill(h); // ((2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)
+    rpnFill(h); // ((2.0.1, fix/ans-input) ans in it; (2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)
+  }
+  // ((2.0.1, fix/ans-input) The engine's exact text of a result worked out from an approximate ans names ans: "ans + 1" after √2. Kept
+  // as it was, the line used later (#2, the line tapped, ans after the app started again) was the ans of then, a wrong value: √2,
+  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as withAns() reads it: the text
+  // of that line in its place when that line has an exact text, or no text (the line's decimals are used, as for an approximate
+  // line without an exact form). Lines saved with such a text before 2.0.1: insertText() leaves it.
+  const ANS_WORD = /(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/u;
+  function ansResolved(h, input) {
+    if (!ANS_WORD.test(input)) return input;
+    let i = history.indexOf(h);
+    if (i < 0) i = history.length; // (the line is added after its text came)
+    let ok = true;
+    const out = input.replace(new RegExp(ANS_WORD.source, 'gu'), (m, pre, d) => {
+      const a = ansOf(h, i, d ? Number(d) : 1), p = a && a.k !== undefined ? history[a.k] : null; // ((2.1.0, B-10 A02) as the engine had it)
+      const v = p && ((typeof p.input === 'string' && p.input && !ANS_WORD.test(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
+      if (!v) { ok = false; return m; }
+      return pre + (/^[−-]/.test(v) ? '(' + v + ')' : v); // (insertText() gave one term or one in parentheses; −2 in parentheses too)
+    });
+    return ok ? out : null;
   }
   // The engine reports the exact text of each new ans after the result (see qalc-engine.cc).
   const sessionEntries = new Map(), earlyInputs = new Map();
+  // ((2.1.0, found with LOW-4) the calculations of = whose answer was not kept in the history (1/0, sqrt(, foo(3) …): the engine took it
+  // as ans all the same (the event "ans" with its id); the page gives the newest line's ans again (ansAgain)
+  const unkeptAns = new Set();
+  function ansAgain(r) {
+    if (!r || !r.ok || r.timeout || !r.result) return; // (the engine kept no new ans)
+    unkeptAns.add(r.id);
+    if (unkeptAns.size > 20) unkeptAns.delete(unkeptAns.values().next().value);
+    // ((2.1.0, fix/cas-wrong, B-10 H08) the engine takes back what it kept (unstore: ans … ans5 as before this =, one = that records
+    // no line keeps nothing). An engine that cannot (started again since, or one before 2.1.0's unstore): as before, ans set from the
+    // newest line (as after an edit of the newest line: the app's kept ans is not this one, and until the event "ans" of the set_ans the
+    // page gives it at the next start)
+    if (history.length) setAnsFromPage(true);
+    // (the value held back that this answer made the page give up: held back again at once, so that a request that uses ans, sent
+    // before the reply of unstore, gets it before; it is the newest line's ans either way)
+    if (ansLaterGiven && ansLaterGiven.id === r.id && !ansLater) ansLater = ansLaterGiven.a;
+    Bridge.send('unstore', {}).then((u) => {
+      if (u && u.ok && u.unstored) return;
+      // ((2.1.0, B-10 A02) the line that is ans (not a line of a tool after it); the engine moved ans to ans2 … before set_ans)
+      const k = ansNowIndex();
+      if (k < 0) return;
+      setAnsNos([history[k].n].concat(ansNos.slice(0, 4)));
+      const a = ansBack(history[k]);
+      if (a) Bridge.send('set_ans', a);
+    }).catch(() => { /* (the next = works out as before) */ });
+  }
   Bridge.setEventHandler((ev) => {
     if (ev.event === 'pro') { proChanged(ev); return; }
+    // ((2.0.1) the file of a saved value could not be written (StateStore): see store.fileFailed)
+    if (ev.event === 'statefail') { store.fileFailed(String(ev.name || ''), Number(ev.gen)); return; }
     if (ev.event === 'saved') { fileSaved(ev); return; }
     if (ev.event === 'shared') { if (!ev.ok) toast(tr('Could not share the image', '画像を共有できませんでした'), 3500); else reviewMoment('share'); return; }
     if (ev.event === 'review') { reviewDone(ev); return; }
@@ -3913,8 +5190,11 @@
     if (ev.event === 'backupfile') { backupArrived(ev); return; } // ((1.21.0) a data file read in: "Read data…")
     if (ev.event === 'cadfile') { cadArrived(ev); return; } // ((2.0.0, item 31) a file for the CAD tool read by the phone
     // ((2.0.0, item 33) what the AR screen measured; ((the review of 12-07 14:38, 2) the tool opened first when the page was loaded again)
+    if (ev.event === 'realview') { realArrived(ev); return; } // ((2.1.0, feature/filament-viewer) what the realistic view gave back
     if (ev.event === 'armeasure') { loadAR().then((Q) => { if (!Q.isOpen()) Q.open(arApi()); Q.result(ev); }).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } }); return; }
     if (ev.event !== 'ans') return;
+    if (unkeptAns.delete(ev.id)) return; // ((2.1.0) the ans of an answer that was not kept: the page gives the newest line's (ansAgain))
+    setAnsFromPage(false); // (the app keeps this ans for its next start)
     const h = sessionEntries.get(ev.id);
     if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
     earlyInputs.set(ev.id, ev.input);
@@ -3932,13 +5212,16 @@
   // "Calculating… (tap here to stop)". The engine handles one request at a time, so a preview that was
   // still running may be the one that gets stopped; the request is repeated until this calculation ends.
   let cancelTimer = null;
+  // ((2.1.0, B-10 M02: ChatGPT's review of 12-13) Giac stopped too: it went on, and its answer came into the history after the stop)
   previewEl.addEventListener('click', () => {
-    if (!committing || !window.QalcNative || !QalcNative.cancel) return;
+    const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
+    if (!committing || !N || !N.cancel) return;
     stopping = true;
     previewEl.textContent = tr('Stopping…', '中止しています…');
-    QalcNative.cancel();
+    const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
+    stop();
     clearInterval(cancelTimer);
-    cancelTimer = setInterval(() => { if (committing) QalcNative.cancel(); else clearInterval(cancelTimer); }, 400);
+    cancelTimer = setInterval(() => { if (committing) stop(); else clearInterval(cancelTimer); }, 400);
   });
 
   // ===================================================== calculus forms
@@ -5490,15 +6773,22 @@
   // and in the history (n: the line's own number, feature/hist-excel). get(n) gives the value in the engine's form, or
   // { error } (n is "?" for a line of the notes that was deleted). The engine itself reads "#" as the start of a comment, so
   // every expression with a reference is expanded before it goes to the engine.
-  const LINE_REF = /#(\d{1,6}|\?)(?!\d)/g;
+  // ((2.1.0, fix/hist-csv-refs, B-10 A05) numbers of up to 9 digits: the history's numbers keep growing (the lines go, their numbers stay),
+  // and #1000000 was left as it was until then, sent to the engine, which reads "#" as the start of a comment (2 + #1000000 was 2 +)
+  const LINE_REF = /#(\d{1,9}|\?)(?!\d)/g;
   const lineRefs = (e) => Array.from(String(e || '').matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
   function expandLineRefs(expr, get) {
+    // ((2.1.0, B-10 A05) "#" with more digits than a number of a line can have: no such line, never sent to the engine as a comment)
+    const long = /#(\d{10,})/.exec(String(expr));
+    if (long) return { expr: String(expr), error: trf('There is no line numbered #{0}', '#{0} という番号の行はありません', long[1]), notes: [] };
     let error = '';
     const out = String(expr).replace(LINE_REF, (all, k, at, str) => {
       if (error) return '0';
-      // (1.16.0, the review of 11-24 (4), H6) "#1.5" was (100).5 = 50 without a word
+      // (1.16.0, the review of 11-24 (4), H6) "#1.5" was (100).5 = 50 without a word. ((2.1.0, A04) The expression here is in the
+      // engine's form (normalizeExpr: toInternal), where the decimal sign is always "." and "," is between arguments: max(#1;2) typed
+      // with the decimal comma is max(#1,2) here, and was refused as "#1 has “,” right after it". The sign said is the one typed)
       const nx = str[at + all.length];
-      if ((nx === '.' || nx === NF.dec) && /\d/.test(str[at + all.length + 1] || '')) { error = trf('#{0} has “{1}” right after it', '#{0} のすぐ後に「{1}」があります', k, nx); return '0'; }
+      if (nx === '.' && /\d/.test(str[at + all.length + 1] || '')) { error = trf('#{0} has “{1}” right after it', '#{0} のすぐ後に「{1}」があります', k, NF.dec); return '0'; }
       const v = get(k === '?' ? '?' : Number(k));
       if (v && typeof v === 'object') { error = v.error; return '0'; }
       return '(' + v + ')';
@@ -5530,8 +6820,9 @@
   // parentheses unless it is a single number or name. Returns null when it cannot be reused.
   function insertText(h) {
     if (h.big || h.cut || h.tool) return null; // ((2.0.0) a line of a tool of IT: its answer is text)
-    // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]
-    if (h.input) return wrapValue(h.input.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
+    // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
+    // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
+    if (h.input && !ANS_WORD.test(h.input)) return wrapValue(h.input.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
     return legacyInsertText(h);
   }
   function wrapValue(t) {
@@ -5545,6 +6836,21 @@
       if (i === t.length - 1) return t;
     }
     return '(' + t + ')';
+  }
+  // ((2.1.0, fix/price-shown-value, B-10 R6-06, J6-02) a line kept from a tool shown rounded: what is shown, what the next calculations use
+  // (#n), and how the amount was rounded as its purpose ("Shown 1,600円 · the next calculations use 1,648円 · 1円未満は切り捨て")
+  function shownRoundNote(h) {
+    if (!h || !h.shownRound || !h.input) return '';
+    const unit = /円$/.test(String(h.result)) ? '円' : '';
+    const used = (APPROX_DEC.test(h.input) ? groupedNum(h.input.replace(/^−/, '-')) : toDisplay(h.input)) + unit;
+    const how = roundHowText(h.round);
+    return '\n' + trf('Shown {0} · the next calculations use {1}', '表示 {0} ／ 次の計算 {1}', displayText(h.result), used) + (how ? (LANG === 'ja' ? ' ／ ' : ' · ') + how : '');
+  }
+  // how an amount kept was rounded as its purpose, in the language of now: { m: 'down' | 'near' | 'up', step: '1' | '0.01', cur: 'JPY' }
+  function roundHowText(r) {
+    if (!r || !/^(down|near|up)$/.test(r.m) || !/^(1|0\.0{0,5}1)$/.test(String(r.step)) || !/^[A-Z]{3}$/.test(String(r.cur))) return '';
+    const s = toDisplay(String(r.step)) + (r.cur === 'JPY' && LANG === 'ja' ? '円' : ' ' + r.cur);
+    return r.m === 'down' ? trf('Rounded down to {0}', '{0}未満は切り捨て', s) : r.m === 'up' ? trf('Rounded up to {0}', '{0}未満は切り上げ', s) : trf('Rounded to the nearest {0}', '{0}未満は四捨五入', s);
   }
   // for history saved by older versions, which has only the displayed text
   function legacyInsertText(h) {
@@ -5561,6 +6867,9 @@
       t = m[1];
     } else {
       t = firstPart(t);
+      // ((2.0.1, fix/ans-input) "ans \u2248 1.414\u2026" (ans \u00d7 1 after \u221a2, saved before 2.0.1 with the text "ans"): the decimal, not ans)
+      if (ANS_WORD.test(t)) { const parts = String(h.result).split(/ [\u2248=] /); t = parts.length > 1 ? parts[parts.length - 1] : ''; }
+      if (!t || ANS_WORD.test(t)) return null;
     }
     return wrapValue(t.replace(/[\u202f\u2009]/g, ''));
   }
@@ -5635,6 +6944,126 @@
     }
     return r;
   }
+  // ((2.1.0, fix/interval-answer, the final evaluation of 12-14: 3 wrong answers of 200) An answer the engine lost its digits in: it
+  // works an exact value out (a definite integral F(b) − F(a), a sum …) with the digits of the setting, and when its terms are large and
+  // cancel, no digit is left that it is sure of. It then gives an interval "a±b" with b over a (∫₀¹ x⁶⁰·eˣ dx: −1.1E37±2.2E37, the value
+  // 0.0438…), or "0" (≈, ∫₀¹ x⁹⁰·ln(1 + x) dx, the value 0.00755…), or a few digits (∫₀¹ x⁸⁰·ln(1 + x) dx: 0.0084816 of 15). The page
+  // showed them as the answer. Such an answer is worked out again with more digits (4 × + 20, three times at most, within the time
+  // limit, no more than the digits allowed now: free 1,000), with the settings of a new phone, and shown with the digits of the setting:
+  // the exact form when the engine gives one, beside the decimal; else "Could not calculate exactly". The engine is not changed.
+  //   'interval'  an "a±b" of the engine (none typed, none given by the page: settleUnc) with fewer digits right than the setting
+  //   'settle'    the same with all the digits of the setting right: those digits, ≈ (as settleUnc), no new calculation
+  //   'zero'      ≈ 0, in an expression with integrate, sum, product, limit or diff, the answer not a numerical integral of the engine
+  //               ("Definite integral was approximated": its own 0 of an odd function is right, and with more digits it takes minutes);
+  //               with "Always approximate", ≈ 0 with 80 and 340 digits too is taken as 0 (an exact 0 is ≈ 0 there)
+  //   'short'     the same expressions, ≈ a decimal with 5 digits or more fewer than the setting (its digits are right: if no more are
+  //               found, it stays as it was)
+  // 'zero' and 'short' only with the settings that show the engine's digits as they are (no fixed decimals, base 10 …: casShownPlain)
+  const LOSS_FN = /(^|[^\p{L}\p{N}_])(integrate|sum|product|limit|diff|derivative)\s*\(/u;
+  // the significant digits right in each "a±b" of a text, the fewest of them (0 when one has none: "−1.1E37±2.2E37", "0±2048")
+  function pmRight(text) {
+    let least = Infinity;
+    const parts = (m, e) => { const [i, f = ''] = m.split('.'); return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length }; };
+    String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
+      let n = 0;
+      try {
+        const A = parts(am, ae), B = parts(bm, be);
+        if (B.d === 0n) n = Infinity;
+        else if (Math.abs(A.x - B.x) <= 4000) {
+          const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
+          const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
+          const rnd = (v, p) => { const k = p - x; if (k <= 0) return v * 10n ** BigInt(-k); const q = 10n ** BigInt(k), h = q / 2n; return v >= 0n ? (v + h) / q : -((-v + h) / q); };
+          const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));
+          for (let p = lead(b); p <= top; p++) { const lo = rnd(a - b, p); if (lo === rnd(a + b, p)) { n = lo === 0n ? 0 : (lo < 0n ? -lo : lo).toString().length; break; } }
+        }
+      } catch (e) { n = 0; }
+      least = Math.min(least, n);
+      return all;
+    });
+    return least;
+  }
+  const NUM_APPROXED = (r) => (r.messages || []).some((m) => /^Definite integral was approximated/.test(String(m.text || '')));
+  function lossKind(r, expr, opts) {
+    if (!r || !r.ok || r.timeout || !r.result || r.comparison || r.cas || r.lossDone) return '';
+    if (String(expr || '').indexOf('±') >= 0) return '';
+    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t = String(r.result);
+    if (t.indexOf('±') >= 0) return pmRight(t) >= prec ? 'settle' : 'interval';
+    if (!r.approx || !casShownPlain(o) || !LOSS_FN.test(String(expr || '')) || NUM_APPROXED(r)) return '';
+    const last = t.split(/ [=≈] /).pop().replace(/[\s\u202f\u2009]/g, '');
+    if (/^[−-]?0(?:\.0+)?$/.test(last)) return 'zero';
+    if (APPROX_DEC.test(last) && sigDigits(last) <= prec - 5) return 'short';
+    return '';
+  }
+  // a decimal with no 0 at the end of its digits after the point, as the engine writes it ("0.43850" → "0.4385", "1.20E5" → "1.2E5")
+  const decNoEndZeros = (d) => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
+  // what a reply worked out with more digits gives, with prec digits right: { exact, dec } (dec: a decimal with prec digits at least, or
+  // '' when the exact form is all), { zero: true } (≈ 0 again), or null
+  function lossFound(q, prec) {
+    if (!q || !q.ok || q.timeout || !q.result || q.comparison || (q.messages || []).some((m) => m.type === 'error')) return null;
+    const t = String(q.result).trim();
+    if (t.indexOf('±') >= 0) {
+      const one = /^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?±\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/.test(t.replace(/^≈\s*/, '').replace(/[\s\u202f\u2009]/g, ''));
+      return one && pmRight(t) >= prec ? { exact: '', dec: settlePM(t.replace(/^≈\s*/, '').replace(/[\s\u202f\u2009]/g, '')) } : null;
+    }
+    const forms = t.split(' ≈ '), last = forms[forms.length - 1].replace(/[\s\u202f\u2009]/g, '');
+    if (!q.approx) {
+      const exact = forms[0].split(' = ')[0].trim();
+      if (APPROX_DEC.test(exact.replace(/[\s\u202f\u2009]/g, ''))) return { exact: '', dec: exact.replace(/[\s\u202f\u2009]/g, ''), whole: true }; // (an exact decimal)
+      if (forms.length < 2) return { exact, dec: '' };
+      return APPROX_DEC.test(last) && sigDigits(last) >= prec ? { exact, dec: last } : null;
+    }
+    if (/^[−-]?0(?:\.0+)?$/.test(last)) return { zero: true };
+    return APPROX_DEC.test(last) && sigDigits(last) >= prec ? { exact: '', dec: last } : null;
+  }
+  // r worked out again (see LOSS_FN): r as it was when nothing is wrong; else a new reply: settled (lossP: the digits it was worked out
+  // with, lossAns: the expression of its value for set_ans), or, for 'interval' and 'zero' not settled, no answer and the message why
+  async function settleLoss(r, expr, opts, limitMs, stopped) {
+    const kind = lossKind(r, expr, opts);
+    if (!kind) return r;
+    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t0 = Date.now();
+    if (kind === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true, lossDone: true });
+    let P = prec, found = null, zeros = 0, timedOut = false;
+    for (let i = 0; i < 3 && !found; i++) {
+      const next = Math.min(4 * P + 20, maxPrecision());
+      if (next <= P) break;
+      P = next;
+      const left = limitMs - (Date.now() - t0);
+      if (left < 200 || (stopped && stopped())) { timedOut = left < 200; break; }
+      const q = await Bridge.send('calc', { expr, opts: casPlain(o, { precision: P }), timeout: left, store: false, preview: true, input: true, max_chars: MAX_RESULT });
+      if (q && q.timeout) { timedOut = true; break; }
+      const f = lossFound(q, prec);
+      // (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80 and 340 digits is taken; with
+      // "Automatic" an exact 0 is "0" (not ≈), so it goes on to more digits, and with none found it is not shown)
+      if (f && f.zero) { if (kind === 'zero' && o.approx === 'approx' && ++zeros >= 2) found = { exact: '', dec: '0', zero: true }; continue; }
+      if (f) found = Object.assign(f, { input: q.input || '' });
+    }
+    if (found && found.zero) return Object.assign({}, r, { lossDone: true, lossP: P, lossAns: '' }); // (≈ 0 with 80 and 340 digits too: 0)
+    if (!found) {
+      if (kind === 'short' || (stopped && stopped())) return Object.assign({}, r, { lossDone: true });
+      return { ok: true, result: '', lossDone: true, lossFail: true, srcExpr: expr, messages: [{ type: 'error', text: timedOut
+        ? tr('Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit', '正確に計算できませんでした（桁を上げた計算が制限時間内に終わりませんでした）')
+        : trf('Could not calculate exactly: the answer lost its digits, also with {0} digits', '正確に計算できませんでした（{0} 桁まで上げても、確かな桁が残りませんでした）', P) }] };
+    }
+    const dec = found.dec ? (found.whole ? found.dec : decNoEndZeros(roundSig(found.dec, prec).text)) : '';
+    let result = found.exact ? found.exact + (dec ? ' ≈ ' + dec : '') : dec, approx = !found.exact && !found.whole;
+    if (!casShownPlain(o) && dec) {
+      // (fixed decimals, another base …: the decimal shown as the settings show it, worked out by the engine from its digits)
+      const left = limitMs - (Date.now() - t0);
+      // (fraction 'decimal': a decimal typed is exact to the engine, and would come back as 438544883412709/10^16)
+      const v = left > 200 ? await Bridge.send('calc', { expr: dec.replace(/^−/, '-'), opts: Object.assign({}, o, { approx: 'approx', fraction: 'decimal' }), timeout: left, store: false, preview: true, max_chars: MAX_RESULT }) : null;
+      if (!v || !v.ok || v.timeout || !v.result) return Object.assign({}, r, { lossDone: true });
+      result = String(v.result).split(' ≈ ').pop(); approx = true;
+    }
+    return Object.assign({}, r, { result, approx, input: undefined, lossDone: true, lossP: P, lossAns: found.input || found.exact || found.dec });
+  }
+  // the preview under the field (1.5 s, while typing): an answer whose digits are lost is not shown ("…", as one that takes longer); one
+  // whose interval has the digits of the setting right shows them; = works it out again (settleLoss)
+  function lossPreview(r, expr, opts) {
+    const k = lossKind(r, expr, opts);
+    if (k === 'interval' || k === 'zero') return Object.assign({}, r, { result: '', timeout: true });
+    if (k === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true });
+    return r;
+  }
   // ((2.0.0, 0-B) decimals as whole numbers: "1.25E7" → { d: 125n, x: 5 } (125 × 10^5))
   function decParts(dec) {
     const m = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec || '').trim());
@@ -5667,6 +7096,35 @@
   }
   // ((2.0.0, 0-B) the digits of the setting now, as the engine gets them
   const curPrecision = () => Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision());
+  // ((2.0.1, fix/ans-precision, D-012) the digits ans is given back with in a new engine (set_ans): those the line was worked out with
+  // (h.prec, from 2.0.0; else the precision of now), no more than the precision allowed now (free: 1000). Until 2.0.1 the engine used
+  // its own (about 40 digits): √2 with 200,000 digits, the app started again, ans had about 40)
+  const ansPrecision = (h) => Math.min(Number(h && h.prec) || curPrecision(), maxPrecision());
+  // ((2.1.0, fix/ans-restore, MEDIUM-1 of the review of 12-12, and the line of ln 2) What a new engine gets as ans, from the newest line
+  // (set_ans with the line's digits): { expr, precision } to send now, or null.
+  //  - an exact value (1/3, 6, 2/3): its text, now (no long work);
+  //  - an approximate value with an exact form (√2, e^π): its exact text, kept in ansLater and sent before the first request that uses
+  //    ans (Bridge.send), so that the first calculations after a start do not wait for e^π worked out again with 200,000 digits (4.2 s on
+  //    a PC before 2.1.0), and ans is still the value of the exact form with the line's digits (ln(ans) after e^π is π); when the exact
+  //    form took longer than set_ans may (15 s), the decimal the line keeps, with "approx";
+  //  - an approximate value without one (ln 2 with 200,000 digits, whose text is too long to keep: big; a numerical integral): its saved
+  //    decimal as it is shown, now, with "approx" (the engine makes it a floating-point number with the line's digits again, as ans was;
+  //    the digits stay text, no Number). Not as an exact decimal (until 2.1.0 for a line that was not big: with 200,000 digits the next
+  //    answers took minutes) nor with "±" half a unit of the last digit (as #n has it: one or two digits fewer). Until 2.1.0 a big line
+  //    gave nothing, and ans was "undefined" after a start.
+  // Each with "keep": the engine then gives the event "ans" with the value, and the app keeps it for a new engine (after a calculation
+  // stopped by force: a preview that took too long) and for its next start, as after a calculation (until 2.1.0 the value the page gave
+  // was lost then).
+  function ansBack(h) {
+    ansLater = null;
+    if (!h) return null;
+    const p = ansPrecision(h), t = insertText(h);
+    if (t && !h.approx) return { expr: t, precision: p, keep: true };
+    if (t && !approxDecimal(t, true)) { const d = shownDecimal(h); ansLater = { expr: t, precision: p, or: d ? { expr: d, precision: p, approx: true, keep: true } : null }; return null; }
+    const d = (t && approxDecimal(t, true)) || bigDecimal(h);
+    if (d) return { expr: d, precision: p, approx: true, keep: true };
+    return t ? { expr: t, precision: p, keep: true } : null;
+  }
   // An approximate line with no exact form, used as #n: its decimal give or take half a unit of its last digit (the answer ≈, its digits
   // the right ones); worked out again with the digits of now when it had fewer and can be (refineRefs: hpCache); a decimal with many
   // more digits than now rounded to the digits of now and 10 more (also a line too long to be put in whole, 20,000 characters: big)
@@ -5674,12 +7132,17 @@
   const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
   // the decimal of a line too long to be put in whole, from its answer (not one cut with "…")
   function bigDecimal(h) {
-    if (!h.big || h.cut || h.base !== undefined && Number(h.base) !== 10) return '';
+    return h.big ? shownDecimal(h) : '';
+  }
+  // ((2.1.0, fix/ans-restore) the decimal of a line's answer as it is kept (not one cut with "…", base 10), or ''
+  function shownDecimal(h) {
+    if (h.cut || h.base !== undefined && Number(h.base) !== 10) return '';
     const t = String(h.result || '').split(/ [=≈] /).pop().replace(/[\s\u202f\u2009]/g, '');
     return APPROX_DEC.test(t) ? t : '';
   }
   // #n of an approximate line: { text: "0.7834305107±5E-11", label, p, low } or null (exact: as it is)
   function refApprox(h, v, prec) {
+    if (h.shownRound && h.input) return null; // ((2.1.0, B-10 R6-06) shown rounded, its value exact: 1648, not 1648 ± 0.5
     let d = v ? approxDecimal(v, h.approx) : '';
     if (!d) d = bigDecimal(h);
     if (!d) return null;
@@ -5703,7 +7166,7 @@
       const left = deadline - Date.now();
       if (left < 300 || stopping) return;
       try {
-        const ex = applyUnc(withAns(h.expr, i, prec + 5), h.unc);
+        const ex = applyUnc(withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec + 5), h.unc); // ((2.1.0) a line of Giac: its answer as the engine reads it
         const r = settleUnc(await Bridge.send('calc', { expr: ex, opts: Object.assign(lineOpts(h), { precision: prec + 5 }), timeout: Math.min(left, 8000), store: false, preview: false, input: true, max_chars: MAX_RESULT }), ex, h.expr); // (5 digits more, so that the answer has all its digits)
         if (!r || !r.ok || r.timeout || !r.result || r.deferred || r.comparison) continue;
         const got = approxDecimal(typeof r.input === 'string' && r.input ? r.input : String(r.result).split(/ [=≈] /).pop(), true);
@@ -5916,6 +7379,7 @@
     if (histFlash.size && histFlash.get(h) > Date.now()) item.classList.add('h-flash');
     if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
     for (const m of h.msgs || []) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
+    if (h.cas && h.cas.by === 'giac') item.append(el('div', { class: 'h-msg h-cas', text: tr('Calculated with Giac', 'Giac で計算') })); // ((2.1.0, feature/cas-giac, D-021)
     if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
     // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);
     // the dots are drawn by style.css, so that the text of the line stays the expression and the result
@@ -6195,7 +7659,7 @@
     const a = h.tool ? await sheet((h.t ? fmtTime(h.t / 1000) + '\n' : '') + (h.icon || '') + ' ' + clip(h.tin || '', 300) + '\n' + clip(h.result || '', 300), [
       ['open', tr('Open in the tool', '道具で開く'), 'accent'], ['copy-res', tr('Copy the answer', '答えをコピー')], ['copy-expr', tr('Copy what was put in', '入力をコピー')],
       ['star', h.star ? tr('★ Unpin', '★ 固定を外す') : tr('☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('Change the note', 'メモを変える') : tr('Add a short note', 'ひとことメモ')],
-      ['del', tr('Delete this line', 'この行を削除'), 'danger']]) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf(' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300), more.concat([
+      ['del', tr('Delete this line', 'この行を削除'), 'danger']]) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf(' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300) + shownRoundNote(h), more.concat([
       ['details', tr('Details', '詳しく見る')],
       ['whole', tr('View whole', '全体を見る')],
       ['copy-res', tr('Copy result', '結果をコピー')], ['copy-expr', tr('Copy expression', '式をコピー')],
@@ -6210,7 +7674,7 @@
       ['note', h.note ? tr('Change the note', 'メモを変える') : tr('Add a short note', 'ひとことメモ')],
       ['l-size', tr('Text size of this line', 'この行の文字の大きさ')],
       ['del', tr('Delete this line', 'この行を削除'), 'danger']
-    ]));
+    ]), !!shownRoundNote(h)); // ((B-10 R6-06, J6-02) with what the next calculations use: read whole, not cut after 4 lines
     if (a === 'open') openToolLine(h);
     else if (a === 'steps') openSteps(h);
     else if (a === 'card') openCard(lcard);
@@ -6356,7 +7820,17 @@
     return m ? { v: m[1], code: m[2] } : null;
   }
   // a tool opened with some of its values (kept as the tool keeps what is typed in it)
-  function toolWith(id, vals, open) { store.set('qalc.tool.' + id, Object.assign({}, store.get('qalc.tool.' + id, null) || {}, vals)); open(); }
+  // ((2.1.0, B-10 A03) in the number format of now. (A03-a) The values given are marked as typed in it (src); the others kept as they
+  // are, read by toolSaved in the format they were typed in (it wrote them all again here, the dates as numbers, without the fields)
+  function toolWith(id, vals, open) {
+    const o = Object.assign({}, store.get('qalc.tool.' + id, null) || {}), cur = nfKey(NF);
+    o.src = Object.assign({}, o.src && typeof o.src === 'object' ? o.src : {});
+    o.hold = Object.assign({}, o.hold && typeof o.hold === 'object' ? o.hold : {});
+    for (const [k, v] of Object.entries(vals)) { o[k] = v; if (typeof v === 'string') o.src[k] = [cur, v]; else delete o.src[k]; delete o.hold[k]; }
+    store.set('qalc.tool.' + id, o);
+    toolFresh.add(id);
+    open();
+  }
   // (1.17.0, item 6) the conversion opened on the value and the unit of an answer (until now on what it showed the last time)
   async function convertWith(h) {
     const t = insertText(h) || '', money = moneyOf(t);
@@ -8323,7 +9797,7 @@
         const r = await Bridge.send('calc', { expr: e, opts, timeout: timeLimit() * 1000 });
         const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
         if (!r || !r.ok || !r.result || r.timeout || err || r.truncated) continue;
-        add.push({ expr: e, result: r.result, approx: r.approx, cmp: r.comparison, base: 10, angle: opts.angle, msgs: [], t: Date.now(),
+        add.push({ expr: e, result: r.result, approx: r.approx, cmp: r.comparison, base: 10, angle: opts.angle, msgs: [], t: Date.now(), noans: true, // (B-10 A02)
           note: clip(j === 0 ? trf('Steps: {0}', '途中式：{0}', NAMES[way] || lines[j].why) : lines[j].why, 120) });
       }
       if (!add.length) { toast(tr('Could not calculate', '計算できませんでした'), 2000); return; }
@@ -8653,16 +10127,29 @@
   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
   // error (a line that is gone, or not above line i)
   const refsAt = (expr, i, prec) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1, prec);
+  // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
+  // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
+  function ansGone(expr, i) {
+    for (const d of ansUses(expr)) {
+      const a = ansOf(history[i], i, d);
+      if (a && a.gone !== undefined) return trf('#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a.gone);
+    }
+    return null;
+  }
+  // the index of the line that is ans (d = 1), ans2 … of line j, or −1
+  const ansIdx = (j, d) => { const a = ansOf(history[j], j, d); return a && a.k !== undefined ? a.k : -1; };
   function withAns(expr, i, prec) {
     const rx = refsAt(expr, i, prec);
     if (!rx.error) expr = rx.expr;
     return String(expr).replace(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu, (m, pre, d) => {
-      const p = history[i - (d ? Number(d) : 1)], v = p ? insertText(p) : null;
+      const at = ansIdx(i, d ? Number(d) : 1), p = at >= 0 ? history[at] : null, v = p ? insertText(p) : null; // ((2.1.0, B-10 A02) as the engine had it)
       const a = p ? refApprox(p, v, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
       return a ? pre + '(' + a.text + ')' : v ? pre + '(' + v + ')' : m;
     });
   }
-  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec'];
+  // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
+  // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
+  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec', 'cas', 'ign', 'units'];
   const snapEntry = (h) => { const s = {}; for (const k of ENTRY_KEYS) if (k in h) s[k] = h[k]; return s; };
   function putEntry(h, s) { for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
   // a line worked out again in place (the settings of now): its new fields, or { error }
@@ -8671,8 +10158,11 @@
     if (lineRefs(expr).length) await refineRefs(expr, own, prec, Date.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
     const rx = refsAt(expr, i, prec);
     if (rx.error) return { error: rx.error };
+    const gone = ansGone(expr, i); // ((2.1.0, B-10 A02))
+    if (gone) return { error: gone };
     const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
-    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts: optsFor(expr, lineOpts(history[i])), timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx)), ex), rx.notes);
+    const opts = optsFor(expr, lineOpts(history[i]));
+    const r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
     if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
@@ -8682,8 +10172,11 @@
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
     const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: (history[i] && history[i].angle) || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
-    if (typeof r.input === 'string' && r.input) { if (r.input.length > MAX_INPUT) s.big = true; else s.input = r.input; }
+    const inp = typeof r.input === 'string' && r.input ? ansResolved(history[i] || {}, r.input) : null; // ((2.0.1, fix/ans-input))
+    if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
+    if (r.cas) s.cas = r.cas; // ((2.1.0, LOW-5) "Calculated with Giac" under it, as after =
+    if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // ((2.1.0) as after = (1.18.0, ④)
     return s;
   }
   // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
@@ -8694,15 +10187,19 @@
     const changedNo = new Set([history[i] && history[i].n]);
     for (let j = i + 1; j < history.length; j++) {
       const e = history[j].expr, dn = defName(e), body = dn ? String(e).replace(/^[^=]*=/, '') : e;
-      const dep = ansUses(e).some((n) => changed.has(j - n)) || Array.from(names).some((nm) => usesName(body, nm)) || lineRefs(e).some((n) => changedNo.has(n));
+      const dep = ansUses(e).some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => usesName(body, nm)) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
       if (dep) { changed.add(j); list.push(j); if (dn) names.add(dn); } else if (dn) names.delete(dn);
     }
     return list;
   }
   // the engine as the history now has it: ans the newest line, and each name its newest definition
-  async function engineAsHistory(lastChanged, names) {
-    if (lastChanged && history.length) { const v = insertText(history[history.length - 1]); if (v) await Bridge.send('set_ans', { expr: v }); }
+  // ((2.1.0, fix/ans-tool-lines, B-10 A02) ansChanged: the line that is the engine's ans was changed (isAnsNow), or true: ans that line
+  // again (until then the newest line, which may be a line of a tool)
+  const isAnsNow = (x) => { const k = ansNowIndex(); return k >= 0 && history[k] === x; };
+  async function engineAsHistory(ansChanged, names) {
+    const k = ansChanged ? ansNowIndex() : -1;
+    if (k >= 0) { setAnsFromPage(true); setAnsNos([history[k].n].concat(ansNos.slice(1))); const a = ansBack(history[k]); if (a) await Bridge.send('set_ans', a); } // ((2.1.0, fix/ans-restore))
     for (const nm of names) {
       let k = -1;
       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
@@ -8797,7 +10294,7 @@
         putEntry(h, before.get(h));
         saveHistory();
         redrawEntries(new Set([h]));
-        await engineAsHistory(history.indexOf(h) === history.length - 1, touched);
+        await engineAsHistory(isAnsNow(h), touched);
         histEdit = { h, keep: keepField };
         startHistEdit(h);
         exprEl.value = toDisplay(s.expr); exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length); exprChanged();
@@ -8824,7 +10321,7 @@
           if (!d) continue;
           if (!before.has(d)) before.set(d, snapEntry(d));
           const dn0 = defName(d.expr), body = dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr;
-          const viaA = ansUses(d.expr).map((k) => j - k).find((x) => failIdx.has(x)), via = viaA === undefined ? -1 : viaA;
+          const viaA = ansUses(d.expr).map((k) => ansIdx(j, k)).find((x) => failIdx.has(x)), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
           const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
           const viaName = Array.from(failNames.keys()).find((nm) => usesName(body, nm));
           const from = viaNo !== undefined ? viaNo : via >= 0 ? history[via].n : viaName !== undefined ? failNames.get(viaName) : null;
@@ -8847,8 +10344,7 @@
         revealHistLine(h);
       }
     }
-    const lastIdx = history.length - 1, lastChanged = Array.from(before.keys()).some((x) => history.indexOf(x) === lastIdx);
-    await engineAsHistory(lastChanged, touched);
+    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
     announce(h);
     refreshSteps(); // (the next steps under the newest answer again, when it was the line edited)
     revealHistLine(h); // (again with the toast up: the line not under it)
@@ -8857,7 +10353,7 @@
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
         saveHistory();
         redrawEntries(new Set(before.keys()));
-        await engineAsHistory(Array.from(before.keys()).some((x) => history.indexOf(x) === history.length - 1), touched);
+        await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
         toast(tr('Back as it was', '元に戻しました'), 1800);
       }]);
   }
@@ -8871,13 +10367,13 @@
 
   // ========================================================= sheet/menu
   let sheetResolve = null;
-  function sheet(title, actions) {
+  function sheet(title, actions, long) {
     if (sheetResolve) closeSheet(null);
     if (kept) releaseKept('clear'); // ((1.17.1) the field is left: the line back in the history)
     return new Promise((resolve) => {
       const sh = $('#sheet');
       sh.textContent = '';
-      if (title) sh.append(el('div', { class: 'stitle', text: title }));
+      if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title }));
       for (const [key, label, cls] of actions) {
         sh.append(el('button', { class: cls || '', text: label, onclick: () => closeSheet(key) }));
       }
@@ -8962,12 +10458,13 @@
   $('#btn-menu').addEventListener('click', openDrawer);
   // the history's own menu (1.12.0; until 1.11.0 exporting and clearing were in the main menu)
   async function historyActions() {
-    const k = await sheet(tr('History', '履歴'), [
+    // ((2.1.0, feature/data-guide, B-10 J6-04: ChatGPT's sixth review of 12-14) what a CSV file is for, by its two rows
+    const k = await sheet(tr('History', '履歴') + '\n' + tr('A CSV file is for a spreadsheet, and holds the history only. To carry everything over (the notes, the variables, the settings): Settings → Export data… (a JSON file).', 'CSV ファイルは表計算ソフトで使うためのもので、履歴だけです。計算メモ・変数・設定も引き継ぐには：設定 →「データを書き出す…」（JSON ファイル）。'), [
       ['h-search', tr('Search the history', '履歴を検索')],
       ['h-select', tr('Select lines: sum, average, copy', '行を選んで合計・平均・コピー')],
       ['export', tr('Export the history (CSV file)', '履歴を書き出す（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
       ['import', tr('Read a history file (CSV file)', '履歴を読み込む（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
-      ['clear', tr('Clear the whole history', '履歴をすべて消去')]]);
+      ['clear', tr('Clear the whole history', '履歴をすべて消去')]], true); // ((J6-04) the title read whole: not cut after 4 lines
     if (k === 'h-search') openHistSearch();
     else if (k === 'h-select') openHistSelect();
     else if (k) menuAction(k);
@@ -9017,6 +10514,8 @@
     history = [];
     histNo = 0;
     store.set('qalc.histno', 0);
+    // ((2.1.0, B-10 A02) the lines the engine has as ans are gone (−n: line n, brought back by Undo; the numbers start again at 1)
+    setAnsNos(ansNos.map((n) => (n > 0 ? -n : n)));
     remapRefsOutside(new Map());
     historyChanged();
     const undo = () => {
@@ -9025,11 +10524,15 @@
       let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
       for (const h of added) if (h && h.n) map.set(h.n, ++no);
       const moves = added.filter((h) => h && h.n).map((h) => ({ from: h.n, t: Number(h.t) || 0, to: map.get(h.n) })); // ((2.0.0, 0-A-2) for the RPN stack)
+      // ((2.1.0, B-10 A02) ans … ans5: the lines cleared are back (−n to n), those made since have their new numbers
+      const backNo = (n) => (n < 0 ? -n : map.has(n) ? map.get(n) : 0);
       for (const h of added) {
         if (!h || !h.n) continue;
         h.n = map.get(h.n);
         if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+        if (Array.isArray(h.ansAt)) h.ansAt = h.ansAt.map(backNo);
       }
+      setAnsNos(ansNos.map(backNo));
       histNo = no;
       store.set('qalc.histno', histNo);
       remapRefsOutside(map);
@@ -16085,58 +17588,9 @@
   // Coordinates: the box is u, v in [-1, 1] (x, y) and w in [-ZS, ZS] (z).
   const ZS = 0.72;
   const VIEW3D = { az: -0.62, el: 0.52, zoom: 1 };
-  // ---- the view of the 3D graph (feature/3d-view): a rotation, so that the graph turns any way (over the top
-  // and under the bottom too), not two angles. R is a 3 × 3 matrix by rows: the camera's axes (x to the right,
-  // y up, z away from the eye) in the box's axes (u, v, w), so that a point of the box is (R[0] u + R[1] v +
-  // R[2] w, R[3] u + …, R[6] u + …) in the camera's axes and the other way round with R's columns. Until
-  // 1.13.0 the view was az (turned about the box's z axis) and el (tilted toward looking from above, at most
-  // ±1.5): rotAzEl makes that rotation (the first view and the thumbnails are as before).
-  function rotAzEl(az, el) {
-    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
-    return [ca, -sa, 0, sa * se, ca * se, ce, sa * ce, ca * ce, -se];
-  }
-  function rotMul(A, B) {
-    const C = new Array(9);
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[3 * i + j] = A[3 * i] * B[j] + A[3 * i + 1] * B[3 + j] + A[3 * i + 2] * B[6 + j];
-    return C;
-  }
-  // a turn by a (radians) about the axis (x, y, z) of length 1 (Rodrigues)
-  function rotAxis(x, y, z, a) {
-    const c = Math.cos(a), s = Math.sin(a), t = 1 - c;
-    return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c];
-  }
-  // the rows made of length 1 and at right angles again (many small turns add up rounding errors)
-  function rotFix(R) {
-    const a = R.slice(0, 3), b = R.slice(3, 6);
-    const la = Math.hypot(a[0], a[1], a[2]) || 1; a[0] /= la; a[1] /= la; a[2] /= la;
-    const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; b[0] -= d * a[0]; b[1] -= d * a[1]; b[2] -= d * a[2];
-    const lb = Math.hypot(b[0], b[1], b[2]) || 1; b[0] /= lb; b[1] /= lb; b[2] /= lb;
-    // (z = y × x: the camera's axes are left-handed, x right, y up, z away, as rotAzEl makes them)
-    return [a[0], a[1], a[2], b[0], b[1], b[2], b[1] * a[2] - b[2] * a[1], b[2] * a[0] - b[0] * a[2], b[0] * a[1] - b[1] * a[0]];
-  }
-  // quaternions (w, x, y, z) for the smooth turn to a set view, of a proper rotation: R with its last row
-  // turned round (flipZ), as the camera's axes are left-handed
-  const flipZ = (R) => [R[0], R[1], R[2], R[3], R[4], R[5], -R[6], -R[7], -R[8]];
-  function rotQuat(R) {
-    const t = R[0] + R[4] + R[8];
-    let q;
-    if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [s / 4, (R[7] - R[5]) / s, (R[2] - R[6]) / s, (R[3] - R[1]) / s]; }
-    else if (R[0] > R[4] && R[0] > R[8]) { const s = Math.sqrt(1 + R[0] - R[4] - R[8]) * 2; q = [(R[7] - R[5]) / s, s / 4, (R[1] + R[3]) / s, (R[2] + R[6]) / s]; }
-    else if (R[4] > R[8]) { const s = Math.sqrt(1 + R[4] - R[0] - R[8]) * 2; q = [(R[2] - R[6]) / s, (R[1] + R[3]) / s, s / 4, (R[5] + R[7]) / s]; }
-    else { const s = Math.sqrt(1 + R[8] - R[0] - R[4]) * 2; q = [(R[3] - R[1]) / s, (R[2] + R[6]) / s, (R[5] + R[7]) / s, s / 4]; }
-    return q;
-  }
-  function quatRot(q) {
-    const [w, x, y, z] = q;
-    return [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
-  }
-  function quatSlerp(a, b, t) {
-    let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
-    if (d < 0) { b = b.map((v) => -v); d = -d; }
-    if (d > 0.9995) { const q = a.map((v, i) => v + (b[i] - v) * t), l = Math.hypot(...q); return q.map((v) => v / l); }
-    const th = Math.acos(d), s = Math.sin(th), ka = Math.sin((1 - t) * th) / s, kb = Math.sin(t * th) / s;
-    return a.map((v, i) => v * ka + b[i] * kb);
-  }
+  // ---- the view of the 3D graph (feature/3d-view): a rotation R, a 3 × 3 matrix by rows (the camera's axes in the box's axes; see
+  // math3d.js). ((refactor/math3d) rotAzEl, rotMul, rotAxis, rotFix and the quaternions of the smooth turn are in math3d.js.)
+  const { rotAzEl, rotMul, rotAxis, rotFix, flipZ, rotQuat, quatRot, quatSlerp } = window.QalcMath3d;
   // the set views (feature/3d-view): the first one (slanted), from the front (from −y: x to the right, z up),
   // from above (x to the right, y up) and from the side (from +x: y to the right, z up)
   const VIEWS3D = () => [
@@ -16317,6 +17771,12 @@
     const seeOp = el('span', { class: 'see-op' }, seeLbl, seeRange, seeVal);
     const seeRow = el('div', { class: 'plot-range rev-angle see-row', hidden: true }, seeBtn, seeOp, boxBtn, seeNote, seeChips);
     Object.assign(Q3, { seeRow, seeBtn, seeOp, seeLbl, seeRange, seeVal, boxBtn, seeNote, seeChips, saveSee });
+    // ((2.1.0, feature/filament-viewer, D-026, D-027; PoC-6) the model drawn by Filament on the phone (RealViewActivity), only in builds
+    // that have it; the line under it: what could not be done, or (with the setting) what drew it and how fast
+    const realBtn = tapButton({ class: 'btn real-btn', text: tr('Realistic view', 'リアル表示') }, () => openReal());
+    const realOut = el('div', { class: 'real-out muted', 'aria-live': 'polite', hidden: true });
+    const realRow = el('div', { class: 'plot-range rev-angle real-row', hidden: true }, realBtn, realOut);
+    Object.assign(Q3, { realRow, realBtn, realOut });
     const read = () => {
       Q3.exprs = plotExprs(ta.value, 4);
       Q3.range = [xmin, xmax, ymin, ymax].map((e) => normalizeExpr(e.value));
@@ -16364,7 +17824,7 @@
           el('div', { class: 'plot-range' }, el('span', { text: tr('x:', 'x：') }), xmin, el('span', { text: tr(' to ', ' 〜 ').trim() }), xmax),
           el('div', { class: 'plot-range' }, el('span', { text: tr('y:', 'y：') }), ymin, el('span', { text: tr(' to ', ' 〜 ').trim() }), ymax)),
         el('div', { class: 'plot-range' }, el('span', { text: tr('Grid:', '細かさ：') }), res, go)),
-      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, modelExtra, seeRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
+      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, modelExtra, seeRow, realRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
       el('div', { class: 'form-hint', text: tr('Drag to rotate, pinch to zoom, tap to show the coordinates. The range of z is chosen automatically (extremely large values are not drawn).', 'ドラッグで回転、2本指で拡大・縮小、タップで座標を表示します。z の範囲は自動で決まります（極端に大きな値の部分は描きません）。') }));
   }
   // the z range: all values, or without the extreme ones when a few values are huge (poles)
@@ -16503,6 +17963,73 @@
     syncLevelRow();
     syncSecRow();
     syncSeeRow();
+    syncRealRow();
+  }
+  // ---- ((2.1.0, feature/filament-viewer, D-026, D-027; PoC-6) the realistic view: a model with a mesh (not a tank), in a build that has
+  // the viewer (QalcNative.realOpen; the tests stand in with window.QalcRealDev)
+  function realHost() { const N = window.QalcNative; return N && N.realOpen ? N : window.QalcDev && window.QalcRealDev ? window.QalcRealDev : null; }
+  function syncRealRow() {
+    if (!Q3.realRow) return;
+    const Md = Q3.model;
+    Q3.realRow.hidden = !(Md && Md.mesh && !Md.tank && realHost());
+  }
+  let realLoading = null;
+  function loadReal() {
+    if (window.QREAL) return Promise.resolve(window.QREAL);
+    if (!realLoading) realLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'realview.js'; sc.onload = () => (window.QREAL ? res(window.QREAL) : rej(new Error('realview.js'))); sc.onerror = () => { sc.remove(); rej(new Error('realview.js')); }; document.head.append(sc); }).catch((e) => { realLoading = null; throw e; });
+    return realLoading;
+  }
+  // (a file of the CAD tool: its whole mesh, not the one made smaller for the screen, so that the sizes are the file's; coloured as
+  // the 3D view colours it. Another model: the mesh the 3D view draws)
+  async function realMesh(Md) {
+    if (Md.doc && window.QCAD && window.QCAD.fullMesh) {
+      const F = await window.QCAD.fullMesh();
+      if (F) {
+        const rgb = Md.colors && Md.colors.solid, V = F.v;
+        if (rgb) for (let o = 0; o < V.length; o += 11) { V[o + 6] = rgb[0]; V[o + 7] = rgb[1]; V[o + 8] = rgb[2]; }
+        return F;
+      }
+    }
+    return Md.mesh(1);
+  }
+  // the texts of the viewer (its English ones are in RealViewActivity)
+  function realTexts() {
+    return { close: tr('Close', '閉じる'), hint: tr('One finger turns it, two fingers zoom, a double tap shows it whole', '1 本指で回す、2 本指で拡大・縮小、2 回タップで全体'),
+      tech_more: tr('Drawn with Filament ({0}). The full list: Settings › Technologies in use', 'Filament（{0}）で描いています。一覧は「設定」›「使っている技術」にあります'),
+      failed: tr('Could not open the realistic view', 'リアル表示を開けませんでした') };
+  }
+  function openReal() {
+    const Md = Q3.model;
+    if (!Md || !Md.mesh) return;
+    const doc = Md.doc, title = (doc && (doc.name || doc.format)) || (Q3.link && Q3.link.title) || '';
+    const fail = () => { Q3.realOut.hidden = false; Q3.realOut.textContent = tr('Could not open the realistic view', 'リアル表示を開けませんでした'); };
+    Q3.realOut.hidden = false; Q3.realOut.textContent = tr('Opening…', '開いています…');
+    Promise.all([loadReal(), realMesh(Md)]).then(([Q, M]) => {
+      const info = { title, unit: doc ? doc.base || doc.unit || '' : '', simplified: !!(M && M.simplified), vulkan: S.real_vulkan !== false, fps: S.real_fps === true, dec: NF.dec, t: realTexts() };
+      if (!Q.open(M, info, realHost())) fail();
+    }).catch((e) => { try { console.error('realview.js', e); } catch (e2) { } fail(); });
+  }
+  // what drew the realistic view the last time in this session, for "Technologies in use": { backend: 'vulkan' or 'opengl', vulkanWhy }
+  let realLast = null;
+  // what the viewer gave back: nothing to say after a look (the line hidden), unless Vulkan could not start, the sizes drawn are not
+  // those sent (Filament's box against the box sent), it could not open, or the setting asks for the frames per second
+  function realArrived(ev) {
+    if (ev.backend === 'vulkan' || ev.backend === 'opengl') realLast = { backend: ev.backend, vulkanWhy: String(ev.vulkanWhy || '') };
+    loadReal().then((Q) => {
+      const r = Q.result(ev), out = Q3.realOut;
+      if (!out) return;
+      if (ev.error) { out.hidden = false; out.textContent = tr('Could not open the realistic view', 'リアル表示を開けませんでした'); return; }
+      const say = [];
+      if (ev.vulkanWhy === 'failed') say.push(tr('Vulkan could not be started, so it was drawn with OpenGL ES', 'Vulkan を始められなかったので、OpenGL ES で描きました'));
+      if (r.same === false) say.push(trf('The sizes drawn differ from the model by {0}', '描いた大きさがモデルと {0} 違います', String(r.maxDiff)));
+      if (!ev.cancelled && S.real_fps === true) {
+        const ms = Number(ev.openMs), fps = Number(ev.fps);
+        say.push('Filament · ' + (ev.backend === 'vulkan' ? 'Vulkan' : 'OpenGL ES') + ' · ' + trf('opened in {0} ms', '開くまで {0} ms', ms >= 0 ? String(Math.round(ms)) : '—') +
+          (fps >= 0 ? ' · ' + Math.round(fps) + ' fps' : '') + (r.same === true ? ' · ' + tr('sizes the same', '大きさ 一致') : ''));
+      }
+      out.textContent = say.join(tr('. ', '。'));
+      out.hidden = !say.length;
+    }).catch(() => { /* (no script) */ });
   }
   // the row of the cut (a model of the CAD tool): its state from the model, and the numbers when they come (Md.cut.onChange)
   function syncSecRow() {
@@ -16690,8 +18217,9 @@
   const DIG_DEF = () => ({ mode: 'auto', n: 2, per: false, kinds: {}, pic: { mode: 'auto', n: 3 }, round: 'half', zeros: true, csv: 'full' });
   // the most digits that can be chosen for the answers of the engine: the precision it can work with − 4
   const digEngineMax = () => Math.max(DIG_MAX, maxPrecision() - 4);
-  function digits() {
-    const d = S.digits, D = DIG_DEF();
+  // ((2.1.0, fix/backup-digits, B-10 R6-13) src: another value to read so (a file's), in place of the setting
+  function digits(src) {
+    const d = src === undefined ? S.digits : src, D = DIG_DEF();
     if (!d || typeof d !== 'object') return D;
     const ok = (m) => m === 'auto' || m === 'dec' || m === 'sig', num = (n, sig) => (Number.isInteger(n) && n >= (sig ? 1 : 0) && n <= MAX_PRECISION ? n : null);
     const one = (o, def) => { o = o && typeof o === 'object' ? o : {}; const m = ok(o.mode) ? o.mode : def.mode; const n = num(o.n, m === 'sig'); return { mode: m, n: n === null ? (m === 'sig' ? Math.max(1, def.n) : def.n) : n }; };
@@ -18066,6 +19594,29 @@
   function gl3dReady() { if (GL3D.state === 0) gl3dInit(); return GL3D.state === 1; }
   // (the GPU's layer away, when the 3D view shows something drawn on the 2D canvas)
   function gl3dHide() { if (GL3D.cv && !GL3D.cv.hidden) GL3D.cv.hidden = true; }
+  // ((2.1.0, feature/tech-status, the owner's request of 12-13 03:02) what draws the 3D view, small in its upper left corner: "WebGL 2 ·
+  // Vulkan", "WebGL 2 · OpenGL ES" (what ANGLE draws with, from the renderer's name) or "Canvas 2D"; a tap opens the list "Technologies
+  // in use". Not in the pictures that are shared (graphPng draws only the canvases)
+  function techBadgeText() {
+    if (GL3D.used !== 'gl') return 'Canvas 2D';
+    const r = String(GL3D.renderer || '');
+    const api = /Vulkan/i.test(r) ? 'Vulkan' : /OpenGL ES/i.test(r) ? 'OpenGL ES' : /OpenGL/i.test(r) ? 'OpenGL' : /Direct3D|D3D1\d/i.test(r) ? 'Direct3D' : /Metal/i.test(r) ? 'Metal' : '';
+    return 'WebGL 2' + (api ? ' · ' + api : '');
+  }
+  function techBadge3d(c) {
+    const wrap = c && c.parentElement;
+    if (!wrap) return;
+    let b = wrap.querySelector(':scope > .tech-badge');
+    if (!b) {
+      b = el('button', { class: 'tech-badge', type: 'button', onclick: (e) => { e.stopPropagation(); openTech(); } }, el('span'));
+      wrap.append(b);
+    }
+    const t = techBadgeText();
+    if (b.textContent !== t) {
+      b.firstChild.textContent = t;
+      b.setAttribute('aria-label', trf('Drawn with {0}. Opens the list of technologies in use', '{0} で描いています。使っている技術の一覧を開きます', t));
+    }
+  }
   // (feature/3d-view, the owner's decision of 11-22 20:40: every 3D view with WebGL 2) The triangles are those of the 2D
   // canvas's drawing (triBuf: the place on the screen, the depth, the normal in the camera's axes, the color, the lines,
   // the group), sent as points in the camera's axes; each group (a surface, the solid, the liquid, the container of a
@@ -20597,6 +22148,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       tb.n -= nGlass;
     }
     if (!glR) gl3dHide();
+    if (tb.n > 0) { GL3D.used = glR ? 'gl' : 'canvas'; techBadge3d(c); } // ((2.1.0, feature/tech-status) the list and the corner of the view
     c.dataset.gl = JSON.stringify(glR ? Object.assign({ on: true, renderer: GL3D.renderer }, glR) : { on: false, wanted: glWant, ready: GL3D.state === 1, error: GL3D.error || '' });
     const surf = glR ? { shown: glR.tris, q: glR.q, SM: null, zbuf: null, shadow: null } : surfacePaint(g, tb, { W, H, q: Q3.captureQ || (Q3.turning ? Math.min(dpr, 1) : Math.min(dpr, 3)), dark, mesh: meshLines, fade: fadeTo, cache: Q3, shadow: shadows ? { cx, cy, S, lite: !!Q3.turning, k: shK } : null,
       lock: LKS && shadows ? { L: camN(LKS.lamp[0], LKS.lamp[1], LKS.lamp[2]), map: LKS.SM ? [LKS.SM.MW, LKS.SM.MH] : null } : null });
@@ -21480,7 +23032,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         let lo = 0, hi = top;
         for (let i = 0; i < 200 && hi - lo > top * 1e-15; i++) { const m = (lo + hi) / 2; if (TANK_V[sh.k](s, m) < want) lo = m; else hi = m; }
         const h = (lo + hi) / 2;
-        amtVal.textContent = 'h ≈ ' + fmtDigits('shapes', h, null, 'len') + (base ? ' ' + base : '') + tr(' (', '（') + fmtDigits('shapes', want / full * 100, null, 'pct') + ' %' + tr(' full)', '）');
+        amtVal.textContent = 'h ≈ ' + fmtDigits('shapes', h, null, 'len') + (base ? ' ' + base : '') + tr(' (', '（') + fmtDigits('shapes', want / full * 100, null, 'pct', true) + ' %' + tr(' full)', '）');
       };
       // the weight of the first volume of the list (the liquid of a tank) with the density chosen
       const wTitle = () => (cur().d === 4 ? tr('Weight of the liquid', '液の重さ') : tr('Weight', '重さ'));
@@ -23549,42 +25101,40 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (2.0.0, group 6) the card of 2.0, for those who used 1.21.1 or earlier: 1.22.0 went to no one, so the card has the new things of 2.0
   // (IT and computing, CAD, AR measuring, the ruler and measuring on the graphs) and the main ones of 1.22 (the steps and the table of
   // values, the programmer keys and RPN, the three languages). The natural display on at first is for new phones only: not on the card
-  const NEWS_VERSION = '2.0';
+  // ((2.1.0, D-030) the card of 2.1, for those who used 2.0 or earlier: the textbook input (off at first; Try it turns it on there and
+  // then, Settings › Input turns it off), the symbolic calculations with Giac, and the statistics that keep your table
+  const NEWS_VERSION = '2.1';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
   // tool on its distributions, on one column (histogram) and on two (the curves))
-  const statsWith = (o) => { const s = store.get('qalc.stats', null) || {}; store.set('qalc.stats', Object.assign(s, o)); openStatsTool(); };
+  // ((2.1.0, feature/stats-input-guard) the table there before kept as the table of before ("↶ Previous table" in the statistics)
+  const statsWith = (o) => {
+    const s = store.get('qalc.stats', null) || {}, was = { cols: s.cols, rows: s.rows };
+    if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
+    store.set('qalc.stats', Object.assign(s, o));
+    openStatsTool();
+  };
   // (1.16.0, 11-24: first the tools of stocks and investing, and the notes with "#3" and tables: Try it opens "Stock profit
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
-    // ((2.0.0, the owner's choice of 12-07 23:58) more than 10 lines at once in the practical calculations is QCalc Pro: said here
-    ['💻', tr('IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro',
-      'IT・情報（無料）：集合・論理・オートマトンからサブネット・待ち行列・テスト設計まで 27 の道具。答えと図がつながります。実務の計算の 11 行以上をまとめては QCalc Pro'), () => openITIndex()],
-    // (the CAD tool can be tried once only: its button opens its section of the manual, so that a look does not spend the trial)
-    ['🗂', tr('CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured',
-      'CAD の図面とモデル（QCalc Pro、1 回は無料で試せます）：DXF・SVG・STL・OBJ・PLY・STEP・IGES を開いて、断面と計測'),
-      () => openManual('cad'), tr('How to use ›', '使い方 ›')],
-    // ((2.0.0, the owner's choice of 12-07 23:58) floors and boxes are QCalc Pro; the row of AR says nothing of free)
-    ['📷', tr('AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)',
-      'AR 計測：ARCore に対応したスマホのカメラで、距離と高さを測ります。床の面積と箱の体積は QCalc Pro'), () => openAR()],
-    ['📏', tr('A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs',
-      '画面の定規と分度器、2D・3D のグラフの上での計測'), () => openIT('ruler')],
-    // (Try it: an integral worked out, then its steps)
-    ['🪜', tr('More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures',
-      '途中式が増えました（分数・多項式・積分）。x の式の答えの下に値の表、LaTeX でコピー、答えを画像で共有'),
-      async () => { setExpr('integrate(sin(3x + 1))'); focusExpr(); await commit(); const h = history[history.length - 1]; if (h && /^integrate\(/.test(h.expr)) openSteps(h); }],
-    // ((2.0.0, the review of 12-07) the room of the history while typing, and the note on "in" (inchNote): Try it puts "5 km in m" into the
-    // field, where the note and its "5 km to m" come under the answer)
-    ['📜', tr('More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap',
-      '式を打っている間も履歴が多く見えます。「5 km in m」の in をインチと読んだときは知らせ、1 タップで「to」の換算に'),
-      () => { if (kept) releaseKept('clear'); setExpr('5 km in m'); focusExpr(); }],
-    ['⌗', tr('Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)',
-      'プログラマー向けのキー（無料）：AND・OR・XOR・NOT・シフトを 16・10・8・2 進で。RPN（QCalc Pro）も'), () => openProgKeys()],
-    ['🌐', tr('Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages',
-      'イタリア語・ポルトガル語（ブラジル）・インドネシア語に対応（小数点は「,」）。説明書は 10 言語に'), () => openSettingAt('lang'), tr('Language', '言語')]
+    // ((2.1.0, D-030, the owner's decision of 12-13 15:26) the textbook input stays off at first; here Try it turns it on at once
+    ['✏️', tr('Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)',
+      '教科書入力（MathLive）：分数・べき乗・根号を、QCalc のキーで教科書の形のまま入力。初めはオフです。「試す」でオンにします（設定 › 操作でオフ）'), () => tryTextbook()],
+    // (Try it: an integral whose exact form only Giac finds: 1/1260 beside the engine's decimal)
+    ['∫', tr('Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown',
+      '記号計算（無料、Giac）：ラプラス変換、固有値・固有ベクトル、部分分数分解、積分・和・極限の厳密な形。検算で合わない答えは出しません'),
+      async () => { if (kept) releaseKept('clear'); setExpr('integrate(x^4 (1 − x)^5, 0, 1)'); focusExpr(); await commit(); }],
+    ['📊', tr('Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone',
+      '統計：例を試しても自分の表はそのまま。CSV や貼り付けは読み込む前に確かめます。最小値・最大値をそれぞれ使えます'), () => openStatsTool()]
   ].filter(Boolean);
+  // ((2.1.0, D-030) the textbook input turned on from the card (as the Bits page from the card of 1.22)
+  function tryTextbook() {
+    if (!S.textbook) { S.textbook = true; settingsChanged(); }
+    toast(tr('The textbook input is on (Settings › Input to turn it off)', '教科書入力をオンにしました（設定 › 操作でオフにできます）'), 4000);
+    focusExpr();
+  }
   // the card is the last thing in the history, just above the field (it covers nothing); it goes
   // with the first calculation, its ×, or a "Try it"
   function closeNews() { if (newsCard) { newsCard.remove(); newsCard = null; } }
@@ -23601,7 +25151,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         el('button', { class: 'btn news-try', type: 'button', text: btn || tr('Try it', '試す'), 'aria-label': (btn || tr('Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 2.0 (user manual) ›', '2.0 の新しい機能（説明書）›') }, () => openManual('new-2-0'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 2.1 (user manual) ›', '2.1 の新しい機能（説明書）›') }, () => openManual('new-2-1'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)
@@ -23788,18 +25338,53 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const t = type || digitScreen(key)[2], cap = t === 'js' ? JS_DIGITS : Math.max(2, maxPrecision() - DIGITS_GUARD);
     return { m: c.m, n: Math.min(c.n, cap), zeros: c.zeros, round: c.round, chosen: true, capped: c.n > cap };
   }
+  // ((2.1.0, feature/rounded-values, B-10 I-04) the numbers that fmtDigits showed since the start of a calculation of a tool (digitsMark),
+  // with the values they were rounded from: a row of the tool tapped says its value before rounding and offers to copy either
+  let digitsSeen = [];
+  const digitsMark = () => { digitsSeen = []; return digitsSeen; };
   // a JavaScript value shown with the digits of a screen (tools that calculate in JavaScript): with digits
   // chosen, the trailing zeros as set (2.50 or 2.5); recommended, as the screen's rule says
-  function fmtDigits(key, v, auto, kind) {
+  // ((2.1.0, feature/rounded-values, B-10 I-04: ChatGPT's fourth review, D-036) small: a % or a ratio worked out by dividing (not money):
+  // with the recommended digits, a value that is not 0 is not rounded to 0 but shown with SMALL_SIG significant digits (× 10^ when it
+  // is very small), as the statistics do (R4-03): 1 of 10,000,000 was "0 %", it is "0.00001 %". Money keeps its smallest unit (a profit of
+  // 0.0000001 is 0 yen), and digits chosen are kept. Each number shown is noted with its value (digitsSeen, for shownBefore)
+  const SMALL_SIG = 3;
+  function fmtDigits(key, v, auto, kind, small) {
     if (!isFinite(v)) return '';
     const r = digitsRule(key, auto, kind, 'js');
-    return groupedNum(roundDigits(jsDigits(v), r.m, r.n, r.zeros, r.minDec, false, r.round));
+    const p = roundDigits(jsDigits(v), r.m, r.n, r.zeros, r.minDec, false, r.round);
+    const tiny = !!small && !r.chosen && v !== 0 && p !== null && !/[1-9]/.test(p);
+    const out = tiny ? statNum(v, SMALL_SIG) : groupedNum(p);
+    if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v, n: tiny ? Number(v.toPrecision(SMALL_SIG)) : Number(p) });
+    return out;
   }
+  // the text of a row ("+33.333 %", "1,234.57 USD") with its first number as it was before rounding (15 significant digits: the tools
+  // work out in JavaScript, about 15 are right; "+33.3333333333333 %"), or null: the number was not rounded, it was not shown by
+  // fmtDigits, or two values were shown the same
+  function shownBefore(text, seen) {
+    const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at); // ("1 : 2.5": risk to reward)
+    const hits = (seen || []).filter((e) => e.s && rest.indexOf(e.s) === 0 && !/^(?:\d|[.,'\u202f\u00a0 ]\d| × 10\^)/.test(rest.slice(e.s.length)));
+    if (!hits.length || hits.some((e) => e.v !== hits[0].v)) return null;
+    const full = roundDigits(jsDigits(hits[0].v), 'sig', 15, false);
+    if (full === null || Number(full) === hits[0].n) return null;
+    return t.slice(0, at) + groupedNum(full) + rest.slice(hits[0].s.length);
+  }
+  // a number put in a row by other means (a number of shares, a price worked out exactly), noted as shown as it is: a number of fmtDigits
+  // written the same is then not taken for it (two values shown the same: neither has a value before rounding)
+  const seenExact = (s, v) => { if (digitsSeen.length < 4000) digitsSeen.push({ s, v, n: v }); return s; };
   // a number of a row of a tool written as the engine's answers are: groups of three only with "Digit grouping" (the
   // rows of the heads of tanks, and the rows above the 3D graph while the level is dragged, as in 1.12.0: D6P)
   const rowDigits = (key, v, kind) => { const t = fmtDigits(key, v, null, kind); return S.grouping ? t : t.split(NF.group).join(''); };
   // the decimals of the numbers typed (the statistics: 12.3 and 14.1 have 1)
-  const decimalsOf = (t) => { const s = String(t).replace(/[eE].*$/, ''); const i = Math.max(s.lastIndexOf('.'), commaMode ? s.lastIndexOf(',') : -1); return i < 0 ? 0 : s.length - i - 1; };
+  // ((2.1.0, fix/stats-numbers, B-10 R4-03) with an exponent: the decimals of the mantissa minus the exponent (1e-3: 3, 2.5e-3: 4, 1.25e1: 1),
+  // DECIMALS_MAX at most (the rule of the IT tools too, claude-dev2.md R3-05, R4-11); until then the exponent was dropped, 1e-3 had 0, and
+  // the sum of 1e-3 and 2e-3 was shown 0, the mean 0.00 (0.003 and 0.00150 for 0.001 and 0.002)
+  const DECIMALS_MAX = 20;
+  const decimalsOf = (t) => {
+    const m = /^(.*?)[eE]\s*([+\-−]?\d+)$/.exec(String(t).trim()), s = (m ? m[1] : String(t)).trim(), ex = m ? Number(m[2].replace('−', '-')) : 0;
+    const i = Math.max(s.lastIndexOf('.'), commaMode ? s.lastIndexOf(',') : -1);
+    return Math.min(DECIMALS_MAX, Math.max(0, (i < 0 ? 0 : s.length - i - 1) - ex));
+  };
   // The precision the engine works with for a screen: 12 more than are shown (with n decimals: the size of
   // the value, when it is known, + n + 12), as much as the engine can near its limit (at least 4 more); the
   // graph's values 4 more, 24 at most. For the shared digits with each kind on its own and no kind given:
@@ -24020,8 +25605,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return (neg ? '−' : '') + i + (f ? NF.dec + f : '');
   }
   // a number typed in a box: in the number format ("1.500,5" with a decimal comma), with "%" or the
-  // Japanese "割" (3割 = 30 %), groups allowed; NaN when it is not a plain number
-  function boxNum(t) {
+  // Japanese "割" (3割 = 30 %), groups allowed; NaN when it is not a plain number. ((2.1.0, B-10 A03-a) nf: read in another number
+  // format than that of now, as a box kept with the format it was typed in) ((2.1.0, fix/split-exact-units, B-10 R6-14) asText: the
+  // decimal as typed, in the engine's form ("5000.005", every digit), in place of a Number; a % or 割 one and 1億2000万 as a Number's text)
+  function boxNum(t, nf, asText) {
+    nf = nf || NF;
     let s = String(t || '').trim().replace(/[\s ]/g, '').replace(/[，]/g, ',').replace(/[．]/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
     let scale = 1;
     // (1.16.0, the review of 11-24, T3: also 3割引, 3割引き; 3000万, 1億, 1億2000万, 5千 and 円 after a sum; the owner's note
@@ -24030,15 +25618,156 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (/割(?:引き?)?$/.test(s)) { s = s.replace(/割(?:引き?)?$/, ''); scale = 10; } else if (/%$/.test(s)) s = s.slice(0, -1);
     const big = /^(?:([\d.,]+)億)?(?:([\d.,]+)万)?(?:([\d.,]+)千)?([\d.,]*)$/.exec(s);
     if (big && /[億万千]/.test(s)) {
-      const part = (t) => (t ? boxNum(t) : 0);
+      const part = (t) => (t ? boxNum(t, nf) : 0);
       const v = part(big[1]) * 1e8 + part(big[2]) * 1e4 + part(big[3]) * 1e3 + part(big[4]);
-      return isFinite(v) ? v * scale : NaN;
+      return isFinite(v) ? (asText ? String(v * scale) : v * scale) : NaN;
     }
-    if (commaMode) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, '');
-    return /^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s) ? Number(s) * scale : NaN;
+    // ((2.1.0, fix/tool-numbers, B-10 A03) the separator of the groups only between groups of three digits before the decimal sign
+    // (1.500,5 and 1.500.000 with a decimal comma, 1,500.5 with a decimal point); 1.5 with a decimal comma, or 1,5 with a decimal point,
+    // is not a number to be put right (it was 15: every "." or "," was dropped wherever it was, and "1.5" kept in a box of the price tool
+    // with a decimal point was 15 % once a decimal comma was set: 1015 yen became 1150)
+    const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
+    const ip = at < 0 ? s : s.slice(0, at), fp = at < 0 ? '' : s.slice(at + 1);
+    if (fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return NaN;
+    if (ip.indexOf(grp) >= 0 && !new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip)) return NaN;
+    s = ip.split(grp).join('') + (at < 0 ? '' : '.' + fp);
+    if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return NaN;
+    return asText ? (scale === 1 ? s : String(Number(s) * scale)) : Number(s) * scale;
+  }
+  // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
+  // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
+  // them with BigInt; { m, e } is m × 10^e. A comparison worked out with these says "=" when the decimals are equal (29 % of 100 is 29:
+  // 29 / 100 × 100 was 28.999… below 29)
+  function decOf(x) {
+    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
+    if (!m) return null;
+    const f = m[3] || '';
+    return { m: BigInt(m[1] + m[2] + f), e: (m[4] ? Number(m[4]) : 0) - f.length };
+  }
+  const decAlign = (a, b) => { const e = Math.min(a.e, b.e); return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e]; };
+  const decAdd = (...xs) => xs.reduce((a, b) => { const [x, y, e] = decAlign(a, b); return { m: x + y, e }; });
+  const decMul = (...xs) => xs.reduce((a, b) => ({ m: a.m * b.m, e: a.e + b.e }));
+  const decNeg = (a) => ({ m: -a.m, e: a.e });
+  const decCmp = (a, b) => { const [x, y] = decAlign(a, b); return x < y ? -1 : x > y ? 1 : 0; };
+  // ((2.1.0, fix/avg-target, R5-02) a / b (b a whole number above 0) as a decimal text with n decimals, cut towards 0, and a last digit 1
+  // after them when something is left over: rounded down or up to fewer decimals (roundDigits), it gives the exact rounding of a / b
+  function decDivText(a, b, n) {
+    let num = a.m < 0n ? -a.m : a.m, den = BigInt(b);
+    const k = a.e + n;
+    if (k >= 0) num *= 10n ** BigInt(k); else den *= 10n ** BigInt(-k);
+    const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
+    return (a.m < 0n ? '-' : '') + q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '');
+  }
+  // ((2.1.0, fix/money-tables, J5-06) a decimal written out in the engine's form (−1.25 → "-1.25"), and a number as shown in a box or a
+  // table (the number format, groups, −) read as one, or null
+  function decText(a) {
+    const neg = a.m < 0n, d = (neg ? -a.m : a.m).toString();
+    if (a.e >= 0) return (neg ? '-' : '') + d + '0'.repeat(a.e);
+    const k = -a.e, t = d.padStart(k + 1, '0');
+    return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
+  }
+  const decShown = (t) => decOf(String(t).split(NF.group).join('').replace(/[\u202f\u00a0 ]/g, '').replace(NF.dec, '.').replace(/^−/, '-'));
+  // ((2.1.0, fix/tool-numbers, B-10 A03) a number of a box written again from one number format into another: the decimal sign and the
+  // separator of the groups swapped ("1.5" → "1,5", "1,500.5" → "1.500,5" or "1 500,5"); the rest as it is (%, 割, 万, 円 …).
+  // ((B-10 A03-a) also the full-width ones (，．); noGroup: without the separators of the groups, as in a line of the buys where a space
+  // parts the price from the shares)
+  const nfKey = (nf) => nf.dec + nf.group;
+  const nfOf = (k) => (typeof k === 'string' ? Object.values(NUMFMTS).find((x) => nfKey(x) === k) || null : null);
+  function swapNumFmt(t, from, to, noGroup) {
+    if (typeof t !== 'string' || !from || !to || nfKey(from) === nfKey(to)) return t;
+    return t.replace(/[.,\u202f\u00a0．，]/g, (c) => {
+      const a = c === '．' ? '.' : c === '，' ? ',' : c;
+      return a === from.dec ? to.dec : a === from.group || (from.group === '\u202f' && a === '\u00a0') ? (noGroup ? '' : to.group) : c;
+    });
+  }
+  // ((2.1.0, B-10 A03-a, A03-b: ChatGPT's fifth review) the boxes whose numbers follow the number format: not the choices, not the dates
+  // and times ("R8.11.19", "9:30": the separators of a date are not those of a number)
+  const numBox = (f) => !f.opts && f.kind !== 'date' && f.kind !== 'time';
+  // what a box says, read in a number format: the number (a box of one), the price and the shares of a line of the buys (area), a number
+  // and its unit ("1.5 kg" of the unit price); null when it is not read
+  function boxReading(t, nf, area) {
+    if (area) { const r = buyLine(t, nf); return r ? r.p + ' ' + r.n : null; }
+    const v = boxNum(t, nf);
+    if (Number.isFinite(v)) return String(v);
+    const m = /^\s*([+−–-]?[0-9０-９][0-9０-９.,．，\u202f\u00a0]*)(.*)$/s.exec(t);
+    const u = m ? boxNum(m[1], nf) : NaN;
+    return Number.isFinite(u) ? u + '|' + m[2].trim() : null;
+  }
+  // a number of a line written plainly in a number format (no groups), or null for one in the form 1e21
+  const plainNum = (v, nf) => (/e/i.test(String(v)) ? null : String(v).replace('.', nf.dec));
+  // ((2.1.0, B-10 A03-a) the text of a box written again from the number format it was typed in (from, a key of NUMFMTS: '.,') into that
+  // of now (to), line by line for a box of several (the buys): each line read in its format, and written again only when the new text
+  // reads the same in the new format (the swap of the signs, without the groups, or the price and the shares written plainly). A line
+  // that is not read the same so is kept as it is and held (it was refused before, and would now be read: "1,2 100" with a decimal point
+  // is 1.2 × 100 with a decimal comma), until it is typed again; a line read in neither format is kept and refused as before.
+  // held: the lines held before, [[format, line]], read in their own format. → { t: the text, held: [[format, line]] }
+  function convertBox(text, from, to, area, held) {
+    text = String(text);
+    held = held || [];
+    if (from === to && !held.length) return { t: text, held: [] };
+    const toNf = nfOf(to), keep = [];
+    const segs = area ? text.split(/(\r?\n|;)/) : [text];
+    const out = segs.map((s, i) => {
+      if (area && i % 2) return s;
+      const line = s.trim();
+      if (!line) return s;
+      const h = held.find((x) => x[1] === line), fk = h ? h[0] : from, fromNf = nfOf(fk);
+      if (!fromNf || !toNf || fk === to) return s;
+      const a = boxReading(line, fromNf, area);
+      if (a === null) { if (boxReading(line, toNf, area) !== null) keep.push([fk, line]); return s; }
+      const r = area ? buyLine(line, fromNf) : null;
+      const tries = [swapNumFmt(s, fromNf, toNf), swapNumFmt(s, fromNf, toNf, true)];
+      if (r) { const p = plainNum(r.p, toNf), n = plainNum(r.n, toNf); if (p !== null && n !== null) tries.push(p + ' ' + n); }
+      for (const c of tries) if (boxReading(c.trim(), toNf, area) === a) return c;
+      keep.push([fk, line]);
+      return s;
+    });
+    return { t: out.join(''), held: keep };
+  }
+  // the lines of a box as they are read (those of the buys parted by a new line or ";"), for the held ones
+  const boxLines = (t, area) => (area ? String(t).split(/\r?\n|;/) : [String(t)]).map((s) => s.trim()).filter(Boolean);
+  // ((2.1.0, B-10 A03-a) a box held: the line of it that was typed in another number format and is not read the same in this one,
+  // with what to do; null when none. A box of a choice that does not use it (when) does not stop the others
+  function heldBox(fields, inputs, hold, v) {
+    for (const f of fields) {
+      const hs = hold[f.k];
+      if (!hs || !hs.length || !inputs[f.k] || (f.when && !f.when(v))) continue;
+      const lines = boxLines(inputs[f.k].value, f.area), i = lines.findIndex((l) => hs.some((h) => h[1] === l));
+      if (i < 0) continue;
+      const nf = nfOf(hs.find((h) => h[1] === lines[i])[0]) || NF, ex = '1' + nf.group + '234' + nf.dec + '5';
+      return { bad: f.k, msg: f.area ? trf('Line {0} was written in the number format used before ({1}): check it and write it again', '{0} 行目は前の数の書き方（{1}）で書かれています。確かめて書き直してください', i + 1, ex)
+        : trf('{0}: written in the number format used before ({1}); check it and write it again', '{0}：前の数の書き方（{1}）で書かれています。確かめて書き直してください', f.label, ex) };
+    }
+    return null;
+  }
+  // the values a tool kept ('qalc.tool.' + id) in the number format of now. ((2.1.0, B-10 A03-a) Each box of numbers is read in the
+  // format it was typed in: the one kept with it (src: { k: [format, text] }, the text as it was typed, until the box is typed in again),
+  // or that of the values (f), or for values kept before 2.1.0 without it, the format of the first start of this version
+  // ('qalc.tool.fmt0'); and written again by convertBox, the lines it cannot hold to the same reading held (hold: { k: [[format, line]] }).
+  // Nothing is written back here: what is kept changes only when the tool saves its boxes, with the text as typed in src)
+  function toolSaved(id, fields) {
+    const o = Object.assign({}, store.get('qalc.tool.' + id, null) || {}), cur = nfKey(NF), f0 = store.get('qalc.tool.fmt0', null);
+    const was = nfOf(o.f) ? o.f : nfOf(f0) ? f0 : cur;
+    const src = o.src && typeof o.src === 'object' ? o.src : {}, hold = o.hold && typeof o.hold === 'object' ? o.hold : {};
+    o.src = {}; o.hold = {};
+    for (const fd of fields || []) {
+      const k = fd.k;
+      if (!numBox(fd) || typeof o[k] !== 'string') continue;
+      const s = Array.isArray(src[k]) && nfOf(src[k][0]) && typeof src[k][1] === 'string' ? src[k] : [was, o[k]];
+      const h = Array.isArray(hold[k]) ? hold[k].filter((x) => Array.isArray(x) && nfOf(x[0]) && typeof x[1] === 'string') : [];
+      const r = convertBox(s[1], s[0], cur, fd.area, h);
+      o[k] = r.t;
+      if (s[0] !== cur && r.t !== s[1]) o.src[k] = [s[0], s[1]];
+      if (r.held.length) o.hold[k] = r.held;
+    }
+    o.f = cur;
+    return o;
   }
   // a plain number for an expression ("1500", "0.08")
   const exprNum = (v) => String(+(+v).toPrecision(12)).replace('-', '−');
+  // ((2.1.0, fix/price-exact, B-10 A07) a number typed in a box, written for the engine as it was typed (its shortest decimal): exprNum cuts
+  // to 12 digits, and 1000000000001 was written 1000000000000 (the statistics count on those 12 digits: statModels)
+  const exprIn = (v) => String(+v).replace('-', '−');
   // the defaults of the language: the tax rates, and the unit of rounding money (1 yen, 0.01 euro)
   const TAX_RATES = { ja: ['10', '8'], de: ['19', '7'], fr: ['20', '10', '5.5'], es: ['21', '10', '4'], ko: ['10'], 'zh-TW': ['5'], it: ['22', '10', '4'], id: ['11', '12'], 'pt-BR': [], en: [] };
   // (MONEY_DEC, the decimals of money by the language, was replaced by those of the region's currency: MONEY)
@@ -24047,11 +25776,58 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the steps of money: 0.01 for 2 decimals, 0.001 for 3, 1 for none; the factor of an expression rounded in them
   const moneyStep = () => Math.pow(10, -MONEY().dec), moneyStepText = () => (MONEY().dec ? '0.' + '0'.repeat(MONEY().dec - 1) + '1' : '1');
   const moneyScale = () => (MONEY().dec ? ' × ' + Math.pow(10, MONEY().dec) + ') / ' + Math.pow(10, MONEY().dec) : ')');
+  // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
+  // is chosen (numFmtTools), as the expression being typed is
+  const toolBoxes = new Map();
+  // ((2.1.0, found with B-10 R5-03) the tools whose values were set from outside (toolWith: the example "Loan" of the first screen, the
+  // next steps of a sum of money): read again when the tool opens. A tool opened before kept the boxes it showed, and calculated with
+  // them: the example "Loan" showed the amount typed before (5), not 30,000,000, and wrote it back at the next change)
+  const toolFresh = new Set();
+  // ((B-10 A03-a) as toolSaved: from the text as typed (src) or that of the box, line by line; the dates and times as they are)
+  // ((2.1.0, fix/stats-table-format, B-10 R6-01) the statistics, once opened: their texts written again in another number format (was → now)
+  let statsFmtTo = null;
+  function numFmtTools(was) {
+    const cur = nfKey(NF);
+    for (const t of toolBoxes.values()) {
+      // (src and hold: those of simpleTool; a box set up without them, as by the reviewer's check5.cjs, has none yet)
+      const src = t.src || (t.src = {}), hold = t.hold || (t.hold = {}), shown = t.shown || (t.shown = {});
+      for (const f of t.fields) {
+        const inp = t.inputs[f.k];
+        if (!numBox(f) || !inp) continue;
+        // (an example shown: its values written again; the user's, kept with their format, are read when they come back)
+        const s = (!(t.trying && t.trying()) && src[f.k]) || [nfKey(was), inp.value], r = convertBox(s[1], s[0], cur, f.area, hold[f.k]);
+        inp.value = r.t;
+        if (s[0] !== cur && r.t !== s[1]) { src[f.k] = s; shown[f.k] = r.t; } else delete src[f.k];
+        if (r.held.length) hold[f.k] = r.held; else delete hold[f.k];
+      }
+      t.save();
+      if (t.extra) t.extra();
+      if (t.p.run) t.p.run();
+    }
+  }
   function simpleTool(id, title, spec) {
     const p = panel(id, title, (p) => {
-      const saved = store.get('qalc.tool.' + id, null) || {};
-      const inputs = {}, chosen = {};
-      const save = () => { const o = {}; for (const f of spec.fields) o[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value; store.set('qalc.tool.' + id, o); };
+      // ((2.1.0, fix/tool-numbers, B-10 A03) kept with the number format they were typed in (f), and read in that of now
+      toolFresh.delete(id);
+      const saved = toolSaved(id, spec.fields);
+      // ((B-10 A03-a) src, hold: the boxes kept as typed in another number format and their lines held (toolSaved); shown: their text
+      // as written again. A box whose text is no longer that one (typed in, set by an example) is in the format of now: its text as typed
+      // is let go, and so are its held lines that are no longer in it
+      const inputs = {}, chosen = {}, src = saved.src, hold = saved.hold, shown = {};
+      for (const k of Object.keys(src)) shown[k] = saved[k];
+      const save = () => {
+        if (trying) return; // ((R5-03) an example tried: what is kept stays the user's values)
+        const o = { f: nfKey(NF) };
+        for (const f of spec.fields) {
+          o[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value;
+          if (src[f.k] && o[f.k] !== shown[f.k]) delete src[f.k];
+          if (hold[f.k]) { const now = boxLines(o[f.k], f.area); hold[f.k] = hold[f.k].filter((h) => now.includes(h[1])); if (!hold[f.k].length) delete hold[f.k]; }
+        }
+        if (Object.keys(src).length) o.src = src;
+        if (Object.keys(hold).length) o.hold = hold;
+        store.set('qalc.tool.' + id, o);
+      };
+      toolBoxes.set(id, { p, fields: spec.fields, inputs, save, src, hold, shown, extra: () => showExtra(), trying: () => trying });
       const box = (f) => {
         if (f.opts) {
           // a choice of a few: a switch (aria-pressed)
@@ -24059,7 +25835,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const btns = f.opts.map(([v, label]) => tapButton({ text: decSign(label), 'aria-pressed': String(v === chosen[f.k]), class: v === chosen[f.k] ? 'on' : '', 'data-v': v }, () => {
             chosen[f.k] = v;
             btns.forEach((b, i) => { const on = f.opts[i][0] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-            save(); showFields(); run();
+            mine(); save(); showFields(); run();
           }));
           const row = el('div', { class: 'geo-size tool-choice', 'data-k': f.k }, el('span', { class: 'geo-lbl', text: f.label }), el('span', { class: 'seg mini', role: 'group', 'aria-label': f.label }, ...btns));
           row._f = f;
@@ -24068,11 +25844,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (1.16.0: f.area, a box of several lines, as the buys of "Average cost")
         const inp = f.area ? el('textarea', { rows: 4, inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(f.ph || ''), 'aria-label': f.label }) : el('input', { inputmode: f.kind === 'date' || f.kind === 'time' ? 'text' : 'decimal', type: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(f.ph || ''), value: typeof saved[f.k] === 'string' ? saved[f.k] : decSign(typeof f.def === 'function' ? f.def() : f.def || ''), 'aria-label': f.label });
         if (f.area) inp.value = typeof saved[f.k] === 'string' ? saved[f.k] : decSign(f.def || '');
-        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); save(); run(); });
+        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); mine(); save(); showExtra(); run(); });
         inp.addEventListener('focus', () => inp.select()); // (F, task 3: a value is replaced by typing, as in the shapes)
         inputs[f.k] = inp;
         const row = el('label', { class: 'geo-size' + (f.area ? ' tool-area' : ''), 'data-k': f.k }, el('span', { class: 'geo-lbl', text: f.label }), inp);
-        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c) }, () => { inp.value = decSign(c); save(); run(); }))));
+        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c) }, () => { inp.value = decSign(c); mine(); save(); showExtra(); run(); }))));
         row._f = f;
         return row;
       };
@@ -24080,13 +25856,58 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         ...spec.chips.map(([label, vals]) => tapButton({ class: 'area-chip', text: label }, () => {
           // (1.16.0, BG17G of the full suite: with a decimal comma the examples and the defaults of the stock tools put 20.315,
           // 0.1% and 2.8 with a point; as typed in the number format, as the placeholders already were)
-          for (const [k, v] of Object.entries(vals)) {
-            if (inputs[k]) inputs[k].value = decSign(v);
-            else if (chosen[k] !== undefined) { chosen[k] = v; const row = rows.find((r) => r._f.k === k); if (row) row.querySelectorAll('button').forEach((b, i) => { const on = row._f.opts[i][0] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
-          }
-          save(); showFields(); run();
+          trying = { label };
+          fillWith(vals, false);
+          showFields(); run();
         })));
+      // ((2.1.0, B-10 R5-03: ChatGPT's fifth review) an example sets every box and choice, those it does not name to their defaults (a
+      // second discount of 50 % left in "More" made the 1,458 yen of "1500, 10% off, tax 8%" 729), and is shown in place of the user's
+      // values, which stay as they were kept: until a box or a choice is changed or "Use this example", and back with "Back to your
+      // values" or when the tool is closed (as the examples of the statistics, I-01). trying: { label } while one is shown
+      let trying = null;
+      const defOf = (f) => (typeof f.def === 'function' ? f.def() : f.def);
+      const setChoice = (k, v) => {
+        chosen[k] = v;
+        const row = rows.find((r) => r._f.k === k);
+        if (row) row.querySelectorAll('button').forEach((b, i) => { const on = row._f.opts[i][0] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      };
+      // the boxes and the choices set from o: the values kept (kept: as they are) or those of an example (in the number format of now)
+      const fillWith = (o, kept) => {
+        for (const f of spec.fields) {
+          if (f.opts) { setChoice(f.k, f.opts.some((x) => x[0] === o[f.k]) ? o[f.k] : f.def); continue; }
+          const ds = (t) => (numBox(f) ? decSign(t) : t); // (the dates and times as they are: B-10 A03-b)
+          inputs[f.k].value = typeof o[f.k] === 'string' ? (kept ? o[f.k] : ds(o[f.k])) : ds(defOf(f) || '');
+        }
+      };
       const rows = spec.fields.map(box);
+      const tryNote = el('div', { class: 'stat-try tool-try', role: 'status', hidden: '' });
+      const showTry = () => {
+        tryNote.textContent = '';
+        tryNote.hidden = !trying;
+        if (!trying) return;
+        tryNote.append(el('div', { class: 'stat-try-t', text: trf('Showing the example “{0}”: your values are kept', '例「{0}」を表示しています（自分の値はそのままです）', trying.label) }),
+          el('div', { class: 'stat-try-b' },
+            tapButton({ class: 'btn tool-try-back', text: tr('Back to your values', '自分の値に戻る') }, () => leaveTry()),
+            tapButton({ class: 'btn tool-try-use', text: tr('Use this example', 'この例から始める') }, () => { mine(); save(); })));
+      };
+      // the values shown become the user's (a box or a choice changed, "Use this example"): kept by save, which lets go the texts as
+      // typed (src) and the held lines (hold) of the user's values that are no longer in the boxes
+      const mine = () => { if (trying) { trying = null; showTry(); } };
+      // the user's values as kept, shown again (as toolSaved gives them)
+      const reset = (to, from) => { for (const k of Object.keys(to)) delete to[k]; Object.assign(to, from || {}); };
+      const reload = () => {
+        trying = null;
+        const o = toolSaved(id, spec.fields);
+        reset(src, o.src); reset(hold, o.hold); reset(shown, null);
+        for (const k of Object.keys(src)) shown[k] = o[k];
+        fillWith(o, true);
+        showFields();
+      };
+      const leaveTry = () => { if (trying) { reload(); run(); } };
+      // (the held lines are those of the user's values: not while an example is shown)
+      const held = () => (trying ? {} : hold);
+      p.reload = reload;
+      p.onClose = () => leaveTry();
       const main = el('div', { class: 'tool-fields' }, ...rows.filter((r) => !r._f.more));
       const moreRows = rows.filter((r) => r._f.more);
       const more = moreRows.length ? el('details', { class: 'sec-more' }, el('summary', { text: tr('More ▾', '詳しく ▾') }), ...moreRows) : null;
@@ -24105,41 +25926,83 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((1.18.1, found by the search for buttons that do nothing) "More ▾" with none of its fields for the choice made (Average cost:
         // "To reach a target average") opened on nothing: it is not shown then)
         if (more) more.hidden = moreRows.every((r) => r.hidden);
+        showTry(); showExtra();
       };
+      // ((2.1.0, B-10 J5-03: ChatGPT's fifth review, D-038) the values in "More" that are not the defaults, over the answer: they change
+      // it unseen ("Second discount (%): 50"); those used by the choices made, while "More" is closed. Written when a value or a choice
+      // changes, and when "More" is opened or closed
+      const extraEl = el('div', { class: 'tool-extra', hidden: '' });
+      const showExtra = () => {
+        const extra = moreRows.filter((x) => !x.hidden).map((x) => x._f).map((f) => {
+          if (f.opts) return chosen[f.k] !== f.def ? [f.label, (f.opts.find((o) => o[0] === chosen[f.k]) || [, ''])[1]] : null;
+          const t = inputs[f.k].value.trim(), d = decSign(String(defOf(f) == null ? '' : defOf(f))).trim();
+          return t !== d && !(d === '' && boxNum(t) === 0) ? [f.label, t] : null;
+        }).filter(Boolean);
+        extraEl.textContent = extra.length ? tr('From “More”: ', '「詳しく」の値：') + extra.map((x) => trf('{0}: {1}', '{0}：{1}', x[0], x[1])).join(' · ') : '';
+        extraEl.hidden = !extra.length || !!(more && more.open);
+      };
+      if (more) more.addEventListener('toggle', () => showExtra());
       const values = () => { const v = {}; for (const f of spec.fields) v[f.k] = f.opts ? chosen[f.k] : inputs[f.k].value; return v; };
+      // ((2.1.0, B-10 R5-11: ChatGPT's fifth review) the generation (seq) taken when a box or a choice changes, not 120 ms later when
+      // the calculation starts: until then the answer of before stayed live (Keep in the history, Copy, the table), and an answer of
+      // before that came back in that time was shown. The answers of before are dimmed and do nothing (inert) until the new one
       let seq = 0;
-      const run = debounce(async () => {
-        const my = ++seq;
+      const stale = (on) => { outs.inert = on; tableBox.inert = on; };
+      const calc = debounce(async () => {
+        const my = seq;
         msg.textContent = '';
-        let r;
-        try { r = await spec.run(values(), inputs); } catch (e) { r = { msg: tr('Could not calculate this', '計算できませんでした') }; }
+        let r, seen = null;
+        // ((2.1.0, I-04) the numbers shown by this calculation, with their values before rounding: digitsMark)
+        try { r = (spec.fields && heldBox(spec.fields, inputs, held(), values())) || await (seen = digitsMark(), spec.run(values(), inputs)); } catch (e) { r = { msg: tr('Could not calculate this', '計算できませんでした') }; }
         if (my !== seq) return;
         outs.textContent = ''; tableBox.textContent = '';
-        if (!r || r.msg) { msg.textContent = (r && r.msg) || ''; outs.hidden = true; if (r && r.bad && inputs[r.bad]) inputs[r.bad].setAttribute('aria-invalid', 'true'); return; }
+        stale(false);
+        for (const x of Object.values(inputs)) x.removeAttribute('aria-invalid'); // (the boxes marked before; the wrong one again below)
+        if (!r || r.msg) {
+          msg.textContent = (r && r.msg) || ''; outs.hidden = true;
+          // ((2.1.0, fix/time-ampm-twelve, B-10 C2) choices that put a box right (a time read two ways): [label, the box, its new text]
+          if (r && r.choices) msg.append(el('div', { class: 'geo-msg-acts' }, ...r.choices.filter((c) => inputs[c[1]]).map(([label, k, val]) => tapButton({ class: 'btn', text: label }, () => {
+            if (my !== seq) return;
+            inputs[k].value = val; inputs[k].dispatchEvent(new InputEvent('input', { bubbles: true }));
+          }))));
+          if (r && r.bad && inputs[r.bad]) {
+            inputs[r.bad].setAttribute('aria-invalid', 'true');
+            // ((2.1.0, B-10 R5-04) a box in "More" that is wrong: "More" opened, so that the box marked is seen)
+            if (more && !more.open && moreRows.some((x) => x._f.k === r.bad)) more.open = true;
+          }
+          return;
+        }
         outs.hidden = false;
         r.rows.forEach((row, i) => {
           // ((1.18.1, found by the search for buttons that do nothing) a row without an expression (the tax, the interest in all…) did
           // nothing when tapped, unlike the others: it offers to copy its value)
-          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value); else valueSheet(row.name, row.value); });
+          // ((2.1.0, feature/rounded-values, B-10 I-04) a value shown rounded: its sheet says the value before rounding, and copies either
+          // (not a row with a text of its own to copy, J5-01: a sentence of amounts, rounded as its purpose)
+          const full = row.copy == null ? shownBefore(row.value, seen) : null;
+          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (my !== seq) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact, { full }); else valueSheet(row.name, row.value, row.copy, { full }); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
           // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
           // Keep it in the history and Copy (the other rows keep it behind a tap, as before)
           if (i === 0 && row.expr) {
             outs.append(el('div', { class: 'tool-acts' },
-              tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す'), 'aria-label': trf('Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { keepResult(row.expr, shownToEngine('= ' + row.value)); reviewMoment('tool'); }),
-              tapButton({ class: 'btn', text: tr('Copy', 'コピー'), 'aria-label': trf('Copy “{0}”', '「{0}」をコピー', row.name) }, () => { copyText(ungroupText(row.value)); reviewMoment('tool'); })));
+              tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す'), 'aria-label': trf('Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (my !== seq) return; keepResult(row.expr, shownToEngine('= ' + row.value), undefined, row.exact); reviewMoment('tool'); }),
+              tapButton({ class: 'btn', text: tr('Copy', 'コピー'), 'aria-label': trf('Copy “{0}”', '「{0}」をコピー', row.name) }, () => { if (my !== seq) return; copyText(ungroupText(row.value)); reviewMoment('tool'); })));
           }
         });
         if (r.table) showTable(tableBox, r.table);
       }, 120);
+      const run = () => { seq++; stale(true); calc(); };
       p.body.append(chips, main, ...(more ? [more] : []), msg, outs, ...(caution ? [caution] : []), tableBox, el('div', { class: 'form-hint', text: spec.hint }));
+      chips.after(tryNote);
+      outs.before(extraEl);
       showFields();
       p.run = run;
       // ⋯: the digits shown (feature/screen-digits), for the tools that have them (not dates and times)
       if (DIGIT_SCREENS().some((d) => d[0] === id)) { digitsButton(p, id); digitsRefresh[id] = () => p.run(); }
       run();
     });
+    if (toolFresh.delete(id) && p.reload) p.reload();
     p.run && p.run();
     return p;
   }
@@ -24147,14 +26010,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // saving as a CSV file (QCalc Pro, the key 'tables', as exporting the history)
   function showTable(box, t) {
     const head = el('tr', {}, ...t.head.map((h) => el('th', { text: h })));
-    const body = (rows) => rows.map((r) => el('tr', {}, ...r.map((c) => el('td', { text: c }))));
+    // ((2.1.0, feature/table-months, J5-04) t.wrap1: the first cell may break before its "(…)" on a narrow screen ("1 J. 6 M." over
+    // "(18 Monate)"), so that the amounts stay on the screen; the text of the cell, the copy and the CSV stay as they are
+    const cell1 = (c) => { const m = t.wrap1 && /^(.*?\S)(\s?)([(（][^(（]*)$/.exec(c); return m ? el('td', { class: 'wrap1' }, el('span', { text: m[1] }), m[2], el('span', { text: m[3] })) : el('td', { text: c }); };
+    const body = (rows) => rows.map((r) => el('tr', {}, ...r.map((c, i) => (i === 0 ? cell1(c) : el('td', { text: c })))));
     const tbl = el('table', { class: 'tool-tbl' }, el('thead', {}, head), el('tbody', {}, ...body(t.rows.slice(0, 12))));
     const all = t.rows.length > 12 ? el('details', { class: 'sec-more' }, el('summary', { text: trf('All {0} rows ▾', '全 {0} 行 ▾', t.rows.length) })) : null;
     if (all) all.addEventListener('toggle', () => { if (all.open && !all._done) { all._done = true; tbl.tBodies[0].append(...body(t.rows.slice(12))); } }, { once: false });
     const copy = tapButton({ class: 'btn', text: tr('Copy the table', '表をコピー') }, () => { copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); reviewMoment('tool'); });
     const csv = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => saveTableCsv(t));
     const pic = tapButton({ class: 'btn', text: tr('Share as a picture', '画像で共有') }, () => shareData(tablePng(t.title, t.head, t.rows), 'image/png', t.title + ' — QCalc', 'QCalc-table')); // ((1.22.0, 4))
-    box.append(el('div', { class: 'section-title', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
+    // ((2.1.0, fix/money-tables, J5-06) t.note: a line under the table (the loan: its payments as shown added up)
+    box.append(el('div', { class: 'section-title', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), ...(t.note ? [el('div', { class: 'tool-tbl-note', text: t.note })] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
   }
   let savingWhat = '';
   function saveTableCsv(t) {
@@ -24163,7 +26030,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const plain = (c) => String(c).replace(new RegExp('\\' + NF.group.replace(/[ ]/, ' '), 'g'), '').replace(/−/g, '-');
     // (1.12.0, D7: the tables of the tools with all the digits of their numbers, unless "as shown" is chosen)
     const full = t.raw && digits().csv === 'full';
-    const csv = '﻿' + [t.head.map(cell).join(sep)].concat(t.rows.map((r, j) => r.map((c, i) => (full ? cell(csvNum(t.raw[j][i])) : i === 0 ? cell(c) : cell(plain(c)))).join(sep))).join('\r\n') + '\r\n';
+    // ((2.1.0, B-10 R6-02) t.asIs: the cells are written as they are (the statistics: each from its value, statCsvRows)
+    const csv = '﻿' + [t.head.map(cell).join(sep)].concat(t.rows.map((r, j) => r.map((c, i) => (t.asIs ? cell(c) : full ? cell(csvNum(t.raw[j][i])) : i === 0 ? cell(c) : cell(plain(c)))).join(sep))).join('\r\n') + '\r\n';
     const d = new Date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-' + t.name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     savingWhat = 'table';
@@ -24173,13 +26041,32 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     fileSaved({ ok: true });
   }
-  // (1.16.0, the review of 11-24, T2) the quotient read as a decimal of 12 significant digits first: 1,234.50 × 1.19 / 0.01 was
-  // 146905.49999999997 and was rounded down to 1,469.05 (1,212 prices up to 2,000.00 with the usual tax rates were one cent off);
-  // half rounded away from zero; the result again without the error of the binary fractions
-  const roundBy = (x, mode, u) => {
-    const q = Number((x / u).toPrecision(12)), r = mode === 'down' ? Math.floor(q) : mode === 'up' ? Math.ceil(q) : Math.sign(q) * Math.round(Math.abs(q));
-    return Number((r * u).toPrecision(15));
-  };
+  // (1.16.0, the review of 11-24, T2) 1,234.50 × 1.19 / 0.01 was 146905.49999999997 and was rounded down to 1,469.05 (1,212 prices up to
+  // 2,000.00 with the usual tax rates were one cent off): from 1.16.0 the quotient was read as a decimal of 12 significant digits first
+  // (roundBy), and from 2.1.0 it is exact (roundExact); half rounded away from zero
+  // ((2.1.0, fix/price-exact, B-10 A07) the amounts of the price tool worked out exactly: a number of a box as a fraction [n, d] of BigInt
+  // (its shortest decimal: 19.99, 1000000000001, 1.5e-7), the products with the percentages, and the rounding to the currency's unit on
+  // the fraction (down, up, nearest: half away from zero, as the engine's round). Until then the quotient was cut to 12 significant
+  // digits first (roundBy): 1000000000001 with no discount and no tax was 1000000000000, one yen lost
+  function exactDec(v) {
+    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
+    if (!m) return null;
+    let n = BigInt(m[2] + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
+    const e = Number(m[4] || 0);
+    if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);
+    return [m[1] ? -n : n, d];
+  }
+  // n / d in units u rounded: { r: the units (BigInt), v: the amount (a Number, r × u) }
+  function roundExact(f, mode, u) {
+    const U = exactDec(u);
+    let N = f[0] * U[1], D = f[1] * U[0];
+    if (D < 0n) { N = -N; D = -D; }
+    const neg = N < 0n, A = neg ? -N : N;
+    let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
+    if (neg) r = -r;
+    return { r, v: Number(r * U[0]) / Number(U[1]) };
+  }
+  const unitsValue = (r, u) => { const U = exactDec(u); return Number(r * U[0]) / Number(U[1]); };
   const roundFn = (mode) => (mode === 'down' ? 'floor' : mode === 'up' ? 'ceil' : 'round');
   const ROUNDING = () => [['down', tr('Down', '切り捨て')], ['near', tr('Nearest', '四捨五入')], ['up', tr('Up', '切り上げ')]];
   const unitWord = () => (MONEY().cur === 'JPY' ? tr('', '円') : '');
@@ -24192,7 +26079,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         [tr('Tax included 1100 → before tax', '税込 1100 円 → 税抜'), { price: '1100', off: '', tax: rates[0] || '10', dir: 'remove' }]],
       fields: [
         { k: 'dir', label: tr('The price is', '値段は'), opts: [['add', tr('before tax', '税抜')], ['remove', tr('with tax', '税込')]], def: 'add' },
-        { k: 'price', label: tr('Price', '値段'), def: '', ph: MONEY().dec ? 'e.g. 19,99' : tr('e.g. 1500', '例：1500') },
+        // ((2.1.0, B-10 R5-09) the example of a price with cents in the number format of the page (the box writes it so): it was "e.g. 19,99"
+        // in every format, refused with a decimal point)
+        { k: 'price', label: tr('Price', '値段'), def: '', ph: MONEY().dec ? tr('e.g. 19.99', '例：19.99') : tr('e.g. 1500', '例：1500') },
         { k: 'off', label: tr('Discount (%)', '割引（% か ○割）'), def: '', ph: tr('e.g. 10', '例：10、3割'), when: (v) => v.dir === 'add' },
         { k: 'tax', label: tr('Tax rate (%)', '税率（%）'), def: rates[0] ? toDisplay(rates[0]) : '', ph: tr('e.g. 10', '例：10'), chips: () => rates.map((r) => toDisplay(r)) },
         { k: 'round', label: tr('Rounding', '端数'), opts: ROUNDING(), def: LANG === 'ja' ? 'down' : 'near' },
@@ -24201,26 +26090,36 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       hint: tr('The discount is taken first, then the tax is added; the result is rounded to the currency’s unit as chosen.', '割引を先に引いてから税を足し、最後に端数を処理します（日本語では 1 円単位）。'),
       caution: tr('The tax rates are the usual rates of the language as of November 2026; check the rate that applies.', '前提：税率の初期値は 2026 年 11 月時点のもの。当てはまる税率を確かめてください。'),
       run: async (v) => {
-        const price = boxNum(v.price), tax = v.tax === '' ? 0 : boxNum(v.tax), off = v.off === '' ? 0 : boxNum(v.off), off2 = v.off2 === '' ? 0 : boxNum(v.off2);
+        // ((2.1.0, B-10 R5-04: ChatGPT's fifth review) the discounts only for a price before tax, where they are asked; a second discount
+        // of 120 % hidden in "More" stopped "with tax → before tax" (1100 at 10 %: 1000) and marked the first discount)
+        const add = v.dir === 'add', price = boxNum(v.price), tax = v.tax === '' ? 0 : boxNum(v.tax), off = !add || v.off === '' ? 0 : boxNum(v.off), off2 = !add || v.off2 === '' ? 0 : boxNum(v.off2);
         if (!v.price) return { msg: tr('Enter the price', '値段を入れてください') };
         if (!(price >= 0)) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
         if (!(tax >= 0 && tax < 100)) return { msg: tr('The tax rate must be a number from 0 to 100, such as 10', '税率は 0〜100 の数にしてください（例：10）'), bad: 'tax' };
-        if (!(off >= 0 && off <= 100) || !(off2 >= 0 && off2 <= 100)) return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: 'off' };
+        if (!(off >= 0 && off <= 100) || !(off2 >= 0 && off2 <= 100)) return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: off >= 0 && off <= 100 ? 'off2' : 'off' };
         const u = moneyStep(), uE = moneyStepText(), fn = roundFn(v.round), m = v.round;
         const rows = [];
+        // ((2.1.0, B-10 A07) exactly (exactDec, roundExact); the tax and what is saved as differences of whole units
+        const P = exactDec(price), T = exactDec(tax), O = exactDec(off), O2 = exactDec(off2);
+        if (!P || !T || !O || !O2) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
+        const mul = (a, b) => [a[0] * b[0], a[1] * b[1]], less = (p) => [100n * p[1] - p[0], 100n * p[1]], more = (p) => [100n * p[1] + p[0], 100n * p[1]];
+        // ((2.1.0, fix/price-shown-value, B-10 R6-06: ChatGPT's sixth review of 12-14, J6-02) an amount rounded as its purpose (the tax, the
+        // discount: to the unit of the money, as chosen), then perhaps shown with fewer digits (the digits of the screen): the amount itself
+        // is what the history keeps for #n (exact: 1648 for "1,600円" shown with 2 significant digits; it was 1600), with how it was rounded
+        const round = { m, step: uE, cur: MONEY().cur };
+        const kept = (x) => ({ input: exprIn(x), value: x, round });
         if (v.dir === 'add') {
-          const after = price * (1 - off / 100) * (1 - off2 / 100);
-          const disc = `${exprNum(price)}${off ? ` × (1 − ${exprNum(off)}%)` : ''}${off2 ? ` × (1 − ${exprNum(off2)}%)` : ''}`;
-          const total = roundBy(after * (1 + tax / 100), m, u);
-          const totalE = `${fn}(${disc} × (1 + ${exprNum(tax)}%)${moneyScale()}`;
-          rows.push({ name: tr('With tax', '税込'), small: off || off2 ? tr('after the discount', '割引のあと') : '', value: fmtDigits('price', total) + unitWord(), expr: totalE });
-          if (off || off2) rows.push({ name: tr('After the discount (before tax)', '割引後（税抜）'), value: fmtDigits('price', roundBy(after, m, u)) + unitWord(), expr: `${fn}(${disc}${moneyScale()}` });
-          rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', total - roundBy(after, m, u)) + unitWord(), expr: '' });
-          if (off || off2) rows.push({ name: tr('You save (with tax)', '安くなった額（税込）'), value: fmtDigits('price', roundBy(price * (1 + tax / 100), m, u) - total) + unitWord(), expr: '' });
+          const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u), total = roundExact(mul(afterF, more(T)), m, u);
+          const disc = `${exprIn(price)}${off ? ` × (1 − ${exprIn(off)}%)` : ''}${off2 ? ` × (1 − ${exprIn(off2)}%)` : ''}`;
+          const totalE = `${fn}(${disc} × (1 + ${exprIn(tax)}%)${moneyScale()}`;
+          rows.push({ name: tr('With tax', '税込'), small: off || off2 ? tr('after the discount', '割引のあと') : '', value: fmtDigits('price', total.v) + unitWord(), expr: totalE, exact: kept(total.v) });
+          if (off || off2) rows.push({ name: tr('After the discount (before tax)', '割引後（税抜）'), value: fmtDigits('price', after.v) + unitWord(), expr: `${fn}(${disc}${moneyScale()}`, exact: kept(after.v) });
+          rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', unitsValue(total.r - after.r, u)) + unitWord(), expr: '' });
+          if (off || off2) rows.push({ name: tr('You save (with tax)', '安くなった額（税込）'), value: fmtDigits('price', unitsValue(roundExact(mul(P, more(T)), m, u).r - total.r, u)) + unitWord(), expr: '' });
         } else {
-          const before = roundBy(price / (1 + tax / 100), m, u);
-          rows.push({ name: tr('Before tax', '税抜'), value: fmtDigits('price', before) + unitWord(), expr: `${fn}(${exprNum(price)} / (1 + ${exprNum(tax)}%)${moneyScale()}` });
-          rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', price - before) + unitWord(), expr: '' });
+          const before = roundExact([P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])], m, u), whole = roundExact(P, 'near', u);
+          rows.push({ name: tr('Before tax', '税抜'), value: fmtDigits('price', before.v) + unitWord(), expr: `${fn}(${exprIn(price)} / (1 + ${exprIn(tax)}%)${moneyScale()}`, exact: kept(before.v) });
+          rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', price === whole.v ? unitsValue(whole.r - before.r, u) : price - before.v) + unitWord(), expr: '' });
         }
         void uE;
         return { rows };
@@ -24244,16 +26143,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!isFinite(b)) return { msg: tr('B must be a number', 'B は数にしてください'), bad: 'b' };
         if (v.mode === 'of') {
           if (b === 0) return { msg: tr('B must not be 0', 'B は 0 以外にしてください'), bad: 'b' };
-          return { rows: [{ name: tr('A is … % of B', 'A は B の'), value: fmtDigits('percent', a / b * 100) + ' %', expr: `${exprNum(a)} / ${exprNum(b)} to %` }] };
+          return { rows: [{ name: tr('A is … % of B', 'A は B の'), value: fmtDigits('percent', a / b * 100, null, null, true) + ' %', expr: `${exprNum(a)} / ${exprNum(b)} to %` }] };
         }
         if (a === 0) return { msg: tr('A must not be 0 (a change from 0 has no rate)', 'A は 0 以外にしてください（0 からの増減率はありません）'), bad: 'a' };
         const c = (b - a) / a * 100;
-        return { rows: [{ name: tr('Change', '増減率'), value: (c > 0 ? '+' : '') + fmtDigits('percent', c) + ' %', expr: `(${exprNum(b)} − ${exprNum(a)}) / ${exprNum(a)} to %` },
+        return { rows: [{ name: tr('Change', '増減率'), value: (c > 0 ? '+' : '') + fmtDigits('percent', c, null, null, true) + ' %', expr: `(${exprNum(b)} − ${exprNum(a)}) / ${exprNum(a)} to %` },
           { name: tr('Difference', '差'), value: (b - a > 0 ? '+' : '') + fmtDigits('percent', b - a, { m: 'dec', n: Math.max(decimalsOf(v.a), decimalsOf(v.b)) }), expr: `${exprNum(b)} − ${exprNum(a)}` }] };
       }
     });
   }
   // ---- Shopping: which is cheaper (the amounts in the engine's units: g and kg, mL and L, pieces)
+  // ((2.1.0, B-10 R6-15) the words of pieces of the 10 languages: at the end of a count (UP_PIECES), or anywhere (UP_PIECE)
+  const UP_WORDS = '個|pcs?\\.?|pieces?|Stück|Stk\\.?|piezas?|pièces?|buah|pezz[oi]|peças?|개';
+  const UP_PIECES = new RegExp('^(.*?)\\s*(?:' + UP_WORDS + ')$', 'i'), UP_PIECE = new RegExp('(?:' + UP_WORDS + ')', 'i');
   function openUnitPriceTool() {
     return simpleTool('unitprice', tr('Unit price: which is cheaper', '単価の比較'), {
       chips: [[tr('298 for 500 g / 498 for 1 kg', '298 円で 500 g と 498 円で 1 kg'), { p1: '298', q1: '500 g', p2: '498', q2: '1 kg' }],
@@ -24272,9 +26174,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(p1 >= 0)) return { msg: tr('The price must be a number', '値段は数にしてください'), bad: 'p1' };
         if (!(p2 >= 0)) return { msg: tr('The price must be a number', '値段は数にしてください'), bad: 'p2' };
         // the amounts: a unit of mass or volume (per 100 g / 100 mL), or pieces
+        // ((2.1.0, fix/unit-count-format, B-10 R6-15: ChatGPT's sixth review of 12-14) a count is one number in the number format (spaces
+        // only between groups of three digits: 1 000) and at most one word of pieces after it (2個, 6 Stück, 6 buah, 6 pezzi, 6 peças);
+        // "2個3個" and "2 3" are not one (they were 23: every word of pieces and every space was taken out first), and the box is marked
         const amount = async (q) => {
-          const t = normalizeExpr(String(q).replace(/個|pcs?|pieces?|Stück|piezas?|pièces?|개|個/gi, '').trim());
-          if (/^[\d.,\s]+$/.test(String(q).replace(/個|pcs?|pieces?|Stück|piezas?|pièces?|개/gi, '').trim())) { const n = boxNum(String(q).replace(/[^\d.,]/g, '')); return n > 0 ? { n, kind: 'pc' } : null; }
+          const s = String(q).trim(), m = UP_PIECES.exec(s), num = (m ? m[1] : s).trim();
+          if (num && !/[^\d.,\s\u00a0\u202f]/.test(num)) {
+            if (/[\s\u00a0\u202f]/.test(num) && !/^\d{1,3}(?:[\s\u00a0\u202f]\d{3})+(?:[.,]\d+)?$/.test(num)) return null;
+            const n = boxNum(num);
+            return n > 0 ? { n, kind: 'pc' } : null;
+          }
+          if (UP_PIECE.test(s)) return null; // (a word of pieces with more than one number, or with letters: not a count)
+          const t = normalizeExpr(s);
           // (converted by the engine: "500 g", "1 kg to g" = "1000 g"; a volume to mL)
           for (const base of ['g', 'mL']) {
             const r = await Bridge.send('calc', { expr: `(${t}) to ${base}`, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, fraction: 'decimal', notation: 'auto', base: 10, units: 'none' }), timeout: 1500 });
@@ -24291,16 +26202,47 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const u1 = p1 / a1.n * per, u2 = p2 / a2.n * per;
         // (the price per unit: a digit more than the smallest unit of the money, two more below 1)
         const upAuto = (x) => ({ m: 'dec', n: MONEY().dec + (Math.abs(x) < 1 ? 2 : 1), zeros: true });
+        // ((2.1.0, fix/unit-history, R5-12) the unit price before rounding, for the history: 100/3, not 33.3)
+        const exactOf = (p, q, u) => ({ input: exprIn(p) + '/' + exprIn(q) + (per === 1 ? '' : '×' + per), value: u });
         const better = Math.abs(u1 - u2) <= 1e-12 * Math.max(u1, u2) ? tr('The same', '同じ') : u1 < u2 ? tr('A is cheaper', 'A が安い') : tr('B is cheaper', 'B が安い');
-        const diff = Math.abs(u1 - u2) / Math.max(u1, u2) * 100;
+        // ((2.1.0, feature/unit-diff, B-10 J5-02, D-038) how much cheaper, as the amount per unit and the share of the dearer one: "0 %
+        // cheaper" was shown for 2,000 against 2,001. The amount with the digits of the unit prices, more when they would show 0 (0.004);
+        // the share with 3 significant digits ("about" when rounded), under 0.01 % said so; none when they are the same
+        const d = Math.abs(u1 - u2), diff = d / Math.max(u1, u2) * 100;
+        const dn = Number(d.toFixed(upAuto(d).n)) === 0 && d > 0 ? Math.min(12, Math.ceil(-Math.log10(d)) + 1) : upAuto(d).n;
+        const pn = diff >= 10 ? 1 : 2, pr = Number(diff.toFixed(pn)), dText = fmtNum(d, dn) + unitWord();
+        const perU = JA && /[a-zA-Z]$/.test(unit) ? unit + ' ' : unit; // (「100 g あたり」, 「1 個あたり」)
+        const less = better === tr('The same', '同じ') ? '' : diff < 0.01 ? trf('{0} less per {1} (under 0.01 %)', '{1}あたり {0}安い（0.01 % 未満）', dText, perU)
+          : Math.abs(pr - diff) > 1e-9 * diff ? trf('{0} less per {1} (about {2} %)', '{1}あたり {0}安い（約 {2} %）', dText, perU, fmtNum(diff, pn))
+            : trf('{0} less per {1} ({2} %)', '{1}あたり {0}安い（{2} %）', dText, perU, fmtNum(diff, pn));
         return { rows: [
-          { name: better, small: diff > 1e-9 ? trf('by {0} % per unit', '単価で {0} % 安い', fmtNum(diff, 1)) : '', value: '', expr: '' },
-          { name: tr('A per ', 'A の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u1, upAuto(u1)), expr: `${exprNum(p1)} / ${exprNum(a1.n)} × ${per}` },
-          { name: tr('B per ', 'B の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u2, upAuto(u2)), expr: `${exprNum(p2)} / ${exprNum(a2.n)} × ${per}` }] };
+          { name: better, small: less, value: '', expr: '' },
+          { name: tr('A per ', 'A の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u1, upAuto(u1)), expr: `${exprNum(p1)} / ${exprNum(a1.n)} × ${per}`, exact: exactOf(p1, a1.n, u1) },
+          { name: tr('B per ', 'B の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u2, upAuto(u2)), expr: `${exprNum(p2)} / ${exprNum(a2.n)} × ${per}`, exact: exactOf(p2, a2.n, u2) }] };
       }
     });
   }
   // ---- Shopping: splitting a bill
+  // ((2.1.0, feature/split-exact, B-10 J5-01, D-038) the shares that add up to the total exactly, in the smallest unit of the money
+  // (1 yen, 0.01 dollar), whatever the step chosen for the rounded shares: the total in that unit (a whole number, BigInt) divided by
+  // the people, the remainder paying one unit more (10,000 for 3: 3,334 × 1, 3,333 × 2). None when the total is not a whole number of
+  // that unit (1000.005 dollars). The row copied as one text with the total (the shares as shown, with the groups of digits)
+  // ((2.1.0, fix/split-exact-units, B-10 R6-14: ChatGPT's sixth review of 12-14) whether the total is a whole number of that unit is
+  // told from the decimal as typed (txt, boxNum's text: 5000.005 is 5000005 thousandths, not a whole number of cents), with BigInt; it
+  // was told from the Number with a margin that grew with the amount (5000.005 dollars gave "5,000.01" exactly, 10000.005 "10,000.00")
+  function splitExact(t, n, txt) {
+    const D = MONEY().dec, d = decOf(txt !== undefined && txt !== null && txt !== '' ? txt : t);
+    if (!d || d.m < 0n || !Number.isSafeInteger(n) || n < 1) return [];
+    const k = d.e + D; // (the total is d.m × 10^k units)
+    if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n) return [];
+    const U = 10n ** BigInt(D), big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k), N = BigInt(n), q = big / N, r = big % N;
+    const amt = (a) => groupedNum(D ? (a / U) + '.' + String(a % U).padStart(D, '0') : String(a)) + unitWord();
+    // (a share does not break inside, "3.333,33 ×" over "2 Personen": its spaces no-break ones; a line breaks between the shares)
+    const part = (a, k) => (k === 1n ? trf('{0} × 1 person', '{0} × 1 人', amt(a)) : trf('{0} × {1} people', '{0} × {1} 人', amt(a), String(k))).replace(/ /g, '\u00a0');
+    const value = (r ? [part(q + 1n, r), part(q, N - r)] : [part(q, N)]).join(JA ? '、' : ', '), small = trf('adds up to {0}', '合計 {0}', amt(big));
+    const step = (D ? decSign('0.' + '0'.repeat(D - 1) + '1') : '1') + (unitWord() ? ' ' + unitWord() : '');
+    return [{ name: trf('Exact, in steps of {0}', 'ぴったり（{0}単位）', step), small, value, expr: '', copy: value.replace(/\u00a0/g, ' ') + (JA ? '（' + small + '）' : ' (' + small + ')') }];
+  }
   function openSplitTool() {
     return simpleTool('split', tr('Split the bill', '割り勘'), {
       chips: [[tr('10000 for 3', '10000 円を 3 人'), { total: '10000', n: '3', unit: MONEY().dec ? moneyStepText() : '100' }], [tr('7777 for 4', '7777 円を 4 人'), { total: '7777', n: '4', unit: MONEY().dec ? moneyStepText() : '10' }]],
@@ -24314,12 +26256,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const t = boxNum(v.total), n = boxNum(v.n), u = Number(v.unit);
         if (!v.total || !v.n) return { msg: tr('Enter the total and the number of people', '合計と人数を入れてください') };
         if (!(t >= 0)) return { msg: tr('The total must be a number', '合計は数にしてください'), bad: 'total' };
-        if (!(n >= 1) || n !== Math.floor(n)) return { msg: tr('The number of people must be a whole number of 1 or more', '人数は 1 以上の整数にしてください'), bad: 'n' };
+        if (countRatio(v.n)) return countMsg(tr('People', '人数'), '3', 'n');
+        if (!(n >= 1) || n !== Math.floor(n) || !countExact(v.n)) return { msg: tr('The number of people must be a whole number of 1 or more', '人数は 1 以上の整数にしてください'), bad: 'n' };
         const up = Math.ceil(t / n / u - 1e-9) * u, down = Math.floor(t / n / u + 1e-9) * u;
         return { rows: [
           { name: tr('Each (rounded up)', '1 人（切り上げ）'), value: fmtDigits('split', up) + unitWord(), expr: `ceil(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` },
           { name: tr('Paid too much', '集めすぎ'), value: fmtDigits('split', up * n - t) + unitWord(), expr: '' },
-          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigits('split', t - down * n)), value: fmtDigits('split', down) + unitWord(), expr: `floor(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` }] };
+          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigits('split', t - down * n)), value: fmtDigits('split', down) + unitWord(), expr: `floor(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` }].concat(splitExact(t, n, boxNum(v.total, undefined, true))) };
       }
     });
   }
@@ -24343,31 +26286,51 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(R >= 0 && R < 100)) return { msg: tr('The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
         if (!(y > 0 && y <= 100) || Math.round(y * 12) !== y * 12) return { msg: tr('The years must be a number of months: 35, or 2.5', '年数は 35 や 2.5 のように、月の数になる値にしてください'), bad: 'years' };
         const n = Math.round(y * 12), r = R / 100 / 12;
-        const rowsT = [];
+        const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) rawT: all the digits, for the CSV with "All the digits")
         let monthly, total, interest, first = 0, last = 0;
         const rE = `${exprNum(R)}% / 12`;
         let expr;
         if (v.method === 'equal') {
-          monthly = r ? P0 * r / (1 - Math.pow(1 + r, -n)) : P0 / n;
-          total = monthly * n; interest = total - P0;
+          // ((2.1.0, A08) 1 − (1 + r)^(−n) as −expm1(−n·log1p(r)): for a very small rate, 1 + r loses the digits of r (0.000000000001 % a
+          // year: a payment of 93,825 for 100,000 and −74,100 of interest) or is 1 (0 ÷ 0: empty boxes). log1p and expm1 keep them)
+          monthly = r ? P0 * r / -Math.expm1(-n * Math.log1p(r)) : P0 / n;
+          total = monthly * n; interest = Math.max(0, total - P0); // ((A08) never below 0 at a rate of 0 or more: −1e−9 of rounding is 0)
           expr = r ? `${exprNum(P0)} × (${rE}) / (1 − (1 + ${rE})^(−${n}))` : `${exprNum(P0)} / ${n}`;
+          // ((2.1.0, fix/money-tables, R5-05) the balance after k payments from the payments left, P × (1 − (1 + r)^−(n − k)) / (1 − (1 + r)^−n)
+          // (expm1 and log1p, as A08; 0 %: P × (n − k) / n), the interest of a month that of the balance before it, the principal the rest of
+          // the payment. Until then the balance went down by each month's principal and its error added up: 1,000,000 at 50 % for 100 years
+          // still had 1,000,000 left after the last payment (34 of 90 such loans did not end at 0)
+          const L1 = Math.log1p(r), den = r ? -Math.expm1(-n * L1) : n, balAt = (k) => (k >= n ? 0 : r ? P0 * -Math.expm1(-(n - k) * L1) / den : P0 * (n - k) / n);
           let bal = P0;
-          for (let k = 1; k <= n; k++) { const i = bal * r, pr = monthly - i; bal -= pr; rowsT.push([String(k), fmtDigits('loan', monthly), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', Math.max(0, bal))]); }
+          for (let k = 1; k <= n; k++) { const i = bal * r, pr = Math.max(0, monthly - i), b = balAt(k); rowsT.push([String(k), fmtDigits('loan', monthly), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', b)]); rawT.push([k, monthly, pr, i, b]); bal = b; }
         } else {
           const pr = P0 / n;
           let bal = P0; total = 0;
-          for (let k = 1; k <= n; k++) { const i = bal * r, pay = pr + i; if (k === 1) first = pay; if (k === n) last = pay; total += pay; bal -= pr; rowsT.push([String(k), fmtDigits('loan', pay), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', Math.max(0, bal))]); }
+          // ((R5-05) the balance P × (n − k) / n, not P less n − k subtractions)
+          for (let k = 1; k <= n; k++) { const i = bal * r, pay = pr + i, b = k >= n ? 0 : P0 * (n - k) / n; if (k === 1) first = pay; if (k === n) last = pay; total += pay; bal = b; rowsT.push([String(k), fmtDigits('loan', pay), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', b)]); rawT.push([k, pay, pr, i, b]); }
           interest = total - P0;
           expr = `${exprNum(P0)} / ${n} + ${exprNum(P0)} × (${rE})`;
         }
+        // ((A08) a number that is not finite is not shown as an empty value)
+        if (![monthly, total, interest].concat(v.method === 'equal' ? [] : [first, last]).every((x) => x === undefined || isFinite(x))) return { msg: tr('Could not calculate this', '計算できませんでした') };
         const rows = v.method === 'equal'
           ? [{ name: tr('Each month', '毎月の返済額'), value: fmtDigits('loan', monthly) + unitWord(), expr }]
           : [{ name: tr('First month', '最初の月'), small: trf('last month {0}', '最後の月 {0}', fmtDigits('loan', last) + unitWord()), value: fmtDigits('loan', first) + unitWord(), expr }];
         rows.push({ name: tr('Interest in all', '利息の合計'), value: fmtDigits('loan', interest) + unitWord(), expr: '' }, { name: tr('Paid in all', '返す額の合計'), value: fmtDigits('loan', total) + unitWord(), expr: '' });
-        return { rows, table: { title: tr('Payments, month by month', '返済表（月ごと）'), name: 'loan', head: [tr('Month', '回'), tr('Payment', '返済額'), tr('Principal', '元金'), tr('Interest', '利息'), tr('Left', '残り')], rows: rowsT } };
+        // ((2.1.0, fix/money-tables, J5-06) under the table: the payments as shown added up, against the total worked out (1,000 at 0 % for a
+        // year: 83 a month shown, 996 in the table, 1,000 worked out; the difference is the rounding of what is shown)
+        const shownSum = rowsT.reduce((a, q) => decAdd(a, decShown(q[1]) || decOf(0)), decOf(0)), calc = decShown(fmtDigits('loan', total));
+        const diff = calc ? decAdd(calc, decNeg(shownSum)) : null, shownT = groupedNum(decText(shownSum));
+        const note = !diff ? '' : !diff.m ? trf('The payments shown add up to {0}, the total worked out', '表の返済額を足すと {0}（計算上の合計と同じ）', shownT + unitWord())
+          : trf('The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded', '表の返済額を足すと {0}、計算上の合計は {1}。毎月の額を丸めて表示しているための差 {2}', shownT + unitWord(), fmtDigits('loan', total) + unitWord(), groupedNum(decText(diff.m < 0n ? decNeg(diff) : diff)) + unitWord());
+        return { rows, table: { title: tr('Payments, month by month', '返済表（月ごと）'), name: 'loan', head: [tr('Month', '回'), tr('Payment', '返済額'), tr('Principal', '元金'), tr('Interest', '利息'), tr('Left', '残り')], rows: rowsT, raw: rawT, note } };
       }
     });
   }
+  // ((2.1.0, feature/table-months, J5-04) the first cell of a row of a table year by year: the year, and for a last row that is not a
+  // whole year the time it ends at, "1 y 6 m (18 months)" or "6 months" (1.5 years showed the years 1 and 2, as if 2 years had been
+  // saved). The screen only: the CSV keeps the number of the year (raw)
+  const yearLabel = (k) => (k % 12 === 0 ? String(k / 12) : k < 12 ? trf('{0} months', '{0}か月', k) : trf('{0} y {1} m ({2} months)', '{0}年{1}か月（{2}か月）', Math.floor(k / 12), k % 12, k));
   // ---- Money: saving every month with compound interest
   function openSavingsTool() {
     return simpleTool('savings', tr('Savings and compound interest', '積立と複利'), {
@@ -24389,13 +26352,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(s0 >= 0)) return { msg: tr('The amount at the start must be a number', '最初にある額は数にしてください'), bad: 'start' };
         const n = Math.round(y * 12), i = R / 100 / 12;
         let bal = s0, paid = s0;
-        const rowsT = [];
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) rowsT.push([String(Math.ceil(k / 12)), fmtDigits('savings', paid), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); }
+        const rowsT = [], rawT = []; // ((R5-06) all the digits, for the CSV)
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigits('savings', paid), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const iE = `${exprNum(R)}% / 12`;
         const expr = i ? `${exprNum(s0)} × (1 + ${iE})^${n} + ${exprNum(m)} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${exprNum(s0)} + ${exprNum(m)} × ${n}`;
         return { rows: [{ name: tr('At the end', '最後の額'), value: fmtDigits('savings', bal) + unitWord(), expr },
           { name: tr('Put in', '入れた額'), value: fmtDigits('savings', paid) + unitWord(), expr: '' }, { name: tr('Interest', '増えた額（利息）'), value: fmtDigits('savings', bal - paid) + unitWord(), expr: '' }],
-          table: { title: tr('Year by year', '年ごと'), name: 'savings', head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Interest', '利息'), tr('Amount', '額')], rows: rowsT } };
+          table: { title: tr('Year by year', '年ごと'), name: 'savings', wrap1: true, head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Interest', '利息'), tr('Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });
   }
@@ -24416,7 +26379,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const pctAuto = { m: 'dec', n: 2, zeros: true };
   const money = (id, v) => fmtDigits(id, v) + unitWord();
   const signed = (s, v) => (v > 0 ? '+' : '') + s;
-  const shares = (n) => fmtNum(n) + tr('', ' 株');
+  const shares = (n) => seenExact(fmtNum(n), n) + tr('', ' 株');
   // a money amount rounded down to the smallest unit of the currency, as an expression
   const floorMoneyE = (e) => (MONEY().dec ? `floor((${e}) × ${Math.pow(10, MONEY().dec)}) / ${Math.pow(10, MONEY().dec)}` : `floor(${e})`);
   const floorMoney = (x) => Math.floor(x * Math.pow(10, MONEY().dec) + 1e-7) / Math.pow(10, MONEY().dec);
@@ -24426,9 +26389,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!s) return { amt: 0, rate: 0 };
     const v = boxNum(s);
     if (!(v >= 0)) return null;
-    return /[%％]$/.test(s) ? { amt: 0, rate: v / 100 } : { amt: v, rate: 0 };
+    // ((2.1.0, fix/pnl-fee, R5-08) 割 is a share of the trade too (boxNum reads 1割 as 10): it was the amount 10
+    return /[%％]$|割(?:引き?)?$/.test(s) ? { amt: 0, rate: v / 100 } : { amt: v, rate: 0 };
   }
-  const shareCount = (v) => v > 0 && Math.abs(v - Math.round(v)) < 1e-9;
+  // ((2.1.0, fix/int-fields, B-10 R5-07) a count (shares, a trading unit): a whole number from 1, exactly as typed. Within 1e-9 of a
+  // whole number was taken: "0.0000000001" shares passed (0 shares in the average, 10,000,000,000 a share in the cost of carry), and
+  // "100.00000000000001" is the double of 100. t, when given: the text typed, whose decimals after the decimal sign must all be 0
+  // (1.5万 is the number 15000, checked as a number)
+  const countExact = (t, nf) => {
+    const s = String(t == null ? '' : t).replace(/[\s\u00a0\u202f]/g, '').replace(/[，]/g, ',').replace(/[．]/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+    if (/[億万千]/.test(s)) return true;
+    const at = s.indexOf(nf ? nf.dec : commaMode ? ',' : '.');
+    return at < 0 || /^0*(?:\D.*)?$/.test(s.slice(at + 1));
+  };
+  const shareCount = (v, t, nf) => Number.isSafeInteger(v) && v >= 1 && (t === undefined || countExact(t, nf));
+  // ((2.1.0, fix/int-fields, B-10 J5-05, D-038) a % or 割 in a box of a count (people, shares, a trading unit, days): refused with its
+  // own message; boxNum reads 3割 as 30 and 30% as 30 for the boxes of rates and discounts (人数「3割」 was 30 people)
+  const countRatio = (t) => /[%％]|割/.test(String(t == null ? '' : t));
+  const countMsg = (label, eg, bad) => ({ msg: trf('{0}: a count such as {1}, not a percentage', '{0}は {1} のような数で書いてください（% や「割」は使えません）', label, eg), bad });
 
   // (1) profit and loss with the fees of buying and selling, the tax (20.315 %: Japan's income tax, the special income
   // tax for reconstruction and the resident tax on gains from listed stocks; another rate can be typed) or none (NISA)
@@ -24453,9 +26431,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const b = boxNum(v.buy), s = boxNum(v.sell), n = boxNum(v.n), fb = feeOf(v.feeBuy), fs = feeOf(v.feeSell), rate = v.account === 'taxed' ? (v.tax === '' ? NaN : boxNum(v.tax)) : 0;
         if (!(b > 0)) return { msg: tr('The price bought at must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'buy' };
         if (!(s >= 0)) return { msg: tr('The price sold at must be a number', '売値は数にしてください'), bad: 'sell' };
-        if (!shareCount(n)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
+        if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '100', 'n');
+        if (!shareCount(n, v.n)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
         if (!fb) return { msg: tr('A fee is an amount (500) or a % (0.1%)', '手数料は 500 のような額か、0.1% のような割合にしてください'), bad: 'feeBuy' };
         if (!fs) return { msg: tr('A fee is an amount (500) or a % (0.1%)', '手数料は 500 のような額か、0.1% のような割合にしてください'), bad: 'feeSell' };
+        // ((2.1.0, fix/pnl-fee, B-10 R5-08) a fee of 100 % of the trade or more: refused (the break-even price divides by 1 − the fee
+        // when selling: 100 % gave an empty row, 110 % −1,000); an amount of 100 is another thing and is taken
+        if (fb.rate >= 1) return { msg: tr('A fee in % must be below 100 %', '割合の手数料は 100 % 未満にしてください'), bad: 'feeBuy' };
+        if (fs.rate >= 1) return { msg: tr('A fee in % must be below 100 %', '割合の手数料は 100 % 未満にしてください'), bad: 'feeSell' };
         if (!(rate >= 0 && rate < 100)) return { msg: tr('The tax rate must be from 0 to 100 %', '税率は 0〜100 % にしてください'), bad: 'tax' };
         const feeB = fb.amt + fb.rate * b * n, feeS = fs.amt + fs.rate * s * n;
         const pl = (s - b) * n - feeB - feeS, cost = b * n + feeB;
@@ -24466,9 +26449,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const net = pl - tax, got = s * n - feeS - tax;
         const plE = `(${exprNum(s)} − ${exprNum(b)}) × ${exprNum(n)}${feeB ? ' − ' + exprNum(feeB) : ''}${feeS ? ' − ' + exprNum(feeS) : ''}`;
         const be = (b * n + feeB + fs.amt) / (n * (1 - fs.rate));
+        // ((2.1.0, I-04) the % of a profit or loss not shown as 0 only when the amount is not shown as 0: a difference of prices worked out in
+        // JavaScript can leave a few units of its 16th digit where it is 0)
         const rows = [
           { name: tr('Profit or loss', '損益'), small: tr('before tax, after the fees', '税引前・手数料を引いたあと'), value: signed(money('pnl', pl), pl), expr: plE },
-          { name: tr('Profit or loss in %', '損益率'), small: tr('of what was paid (with the fee)', '買った額（手数料込み）に対して'), value: signed(fmtDigits('pnl', pl / cost * 100, pctAuto) + ' %', pl), expr: `(${plE}) / (${exprNum(b)} × ${exprNum(n)}${feeB ? ' + ' + exprNum(feeB) : ''}) to %` }];
+          { name: tr('Profit or loss in %', '損益率'), small: tr('of what was paid (with the fee)', '買った額（手数料込み）に対して'), value: signed(fmtDigits('pnl', pl / cost * 100, pctAuto, null, /[1-9]/.test(fmtDigits('pnl', pl))) + ' %', pl), expr: `(${plE}) / (${exprNum(b)} × ${exprNum(n)}${feeB ? ' + ' + exprNum(feeB) : ''}) to %` }];
         if (v.account === 'taxed') rows.push({ name: tr('Tax', '税'), small: pl > 0 ? (jp ? tr('15.315 % and 5 % of the profit, each rounded down', '利益の 15.315 % と 5 %（それぞれ切り捨て）') : trf('{0} % of the profit, rounded down', '利益の {0} %（切り捨て）', fmtNum(rate, 4))) : tr('none on a loss', '損失のため 0'), value: money('pnl', tax), expr: pl > 0 ? (jp ? floorMoneyE(`(${plE}) × 15.315%`) + ' + ' + floorMoneyE(`(${plE}) × 5%`) : floorMoneyE(`(${plE}) × ${exprNum(rate)}%`)) : '' });
         rows.push({ name: tr('After tax', '税引後の損益（手取り）'), value: signed(money('pnl', net), net), expr: tax ? `${exprNum(pl)} − ${exprNum(tax)}` : plE },
           { name: tr('Received from the sale', '売って受け取る額'), small: tr('after the fee and the tax', '手数料と税を引いたあと'), value: money('pnl', got), expr: `${exprNum(s)} × ${exprNum(n)}${feeS ? ' − ' + exprNum(feeS) : ''}${tax ? ' − ' + exprNum(tax) : ''}` },
@@ -24477,16 +26462,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }
     });
   }
-  // the buys typed one to a line ("1000 100", "1000 × 100", "1000円 100株"): [{ p, n }] or the number of the line that is wrong
+  // the buys typed one to a line ("1000 100", "1000 × 100", "1000円 100株"): [{ p, n }] or the number of the line that is wrong.
+  // ((2.1.0, B-10 A03-a) a line read in a number format given, that of now unless told: buyLine, { p, n } or null)
+  function buyLine(line, nf) {
+    nf = nf || NF;
+    const s = String(line).replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').trim();
+    let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
+    if (parts.length === 1 && nf.dec !== ',' && /,/.test(s)) parts = s.split(/\s*,\s*/);
+    const p = parts.length === 2 ? boxNum(parts[0], nf) : NaN, n = parts.length === 2 ? boxNum(parts[1], nf) : NaN;
+    // ((2.1.0, fix/int-fields, R5-07, J5-05) the shares a whole number exactly as typed, in the format the line is read in; no % or 割)
+    return p > 0 && parts.length === 2 && !countRatio(parts[1]) && shareCount(n, parts[1], nf) ? { p, n } : null;
+  }
   function buyLines(t) {
     const out = [], lines = String(t || '').split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean);
     for (let i = 0; i < lines.length; i++) {
-      const s = lines[i].replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').trim();
-      let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
-      if (parts.length === 1 && !commaMode && /,/.test(s)) parts = s.split(/\s*,\s*/);
-      const p = parts.length === 2 ? boxNum(parts[0]) : NaN, n = parts.length === 2 ? boxNum(parts[1]) : NaN;
-      if (!(p > 0) || !shareCount(n)) return { bad: i + 1 };
-      out.push({ p, n });
+      const r = buyLine(lines[i]);
+      if (!r) return { bad: i + 1 };
+      out.push(r);
     }
     return { buys: out };
   }
@@ -24520,13 +26512,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           for (const q of L.buys) { sum += q.p * q.n; cnt += q.n; }
           const avg = (sum + fees) / cnt;
           const e = `(${L.buys.map((q) => exprNum(q.p) + ' × ' + exprNum(q.n)).join(' + ')}${fees ? ' + ' + exprNum(fees) : ''}) / (${L.buys.map((q) => exprNum(q.n)).join(' + ')})`;
-          return { rows: [{ name: tr('Average cost', '平均取得単価'), small: trf('{0} buys', '{0} 回の買い', L.buys.length), value: fmtDigits('avgcost', avg, priceAuto()), expr: e },
+          // ((2.1.0, fix/unit-history, R5-12) the average before rounding, for the history: #n × 300 is 280000, not 279999)
+          const ex = { input: `(${L.buys.map((q) => exprIn(q.p) + '×' + exprIn(q.n)).join('+')}${fees ? '+' + exprIn(fees) : ''})/(${L.buys.map((q) => exprIn(q.n)).join('+')})`, value: avg };
+          return { rows: [{ name: tr('Average cost', '平均取得単価'), small: trf('{0} buys', '{0} 回の買い', L.buys.length), value: fmtDigits('avgcost', avg, priceAuto()), expr: e, exact: ex },
             { name: tr('Shares in all', '株数の合計'), value: shares(cnt), expr: L.buys.map((q) => exprNum(q.n)).join(' + ') },
             { name: tr('Paid in all', '取得額の合計'), small: fees ? tr('with the fees', '手数料を含む') : '', value: money('avgcost', sum + fees), expr: `${L.buys.map((q) => exprNum(q.p) + ' × ' + exprNum(q.n)).join(' + ')}${fees ? ' + ' + exprNum(fees) : ''}` }] };
         }
         if (!v.n0 || !v.a0 || !v.goal) return { msg: tr('Enter the shares held, their average and the target', '持っている株数、今の平均、目標の平均を入れてください') };
         const N = boxNum(v.n0), A = boxNum(v.a0), Tg = boxNum(v.goal);
-        if (!shareCount(N)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
+        if (countRatio(v.n0)) return countMsg(tr('Shares held', '持っている株数'), '100', 'n0');
+        if (!shareCount(N, v.n0)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
         if (!(A > 0)) return { msg: tr('The average must be a number above 0', '平均は 0 より大きい数にしてください'), bad: 'a0' };
         if (!(Tg > 0) || Tg === A) return { msg: tr('The target must be a number above 0, other than the average now', '目標は 0 より大きく、今の平均と違う数にしてください'), bad: 'goal' };
         const down = Tg < A;
@@ -24534,9 +26529,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!v.p) return { msg: tr('Enter the price to buy at', '買値を入れてください') };
           const P = boxNum(v.p), lot = v.lot === '' ? 1 : boxNum(v.lot);
           if (!(P > 0)) return { msg: tr('The price must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'p' };
-          if (!shareCount(lot)) return { msg: tr('The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
+          if (countRatio(v.lot)) return countMsg(tr('Trading unit (shares)', '単元（株）'), '100', 'lot');
+          if (!shareCount(lot, v.lot === '' ? undefined : v.lot)) return { msg: tr('The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
           if (down ? !(P < Tg) : !(P > Tg)) return { msg: down ? tr('To bring the average down to the target, buy below the target', '平均を目標まで下げるには、目標より安い買値にしてください') : tr('To bring the average up to the target, buy above the target', '平均を目標まで上げるには、目標より高い買値にしてください'), bad: 'p' };
-          const x = N * (A - Tg) / (Tg - P), xr = Math.ceil(x / lot - 1e-9) * lot, after = (N * A + xr * P) / (N + xr);
+          // ((2.1.0, fix/avg-target, R5-02) whole units that reach the target, with the decimals as typed: ⌈N(A − T) / ((T − P) × unit)⌉
+          // (a margin of 10⁻⁹ took 1.000000000003 as 1: 3 at 100 to 90 buying at 60.0000000001 said 1 share, whose average is 90.000000000025)
+          const x = N * (A - Tg) / (Tg - P), X_ = decOf;
+          const [qa, qb] = decAlign(decMul(X_(N), decAdd(X_(A), decNeg(X_(Tg)))), decMul(decAdd(X_(Tg), decNeg(X_(P))), X_(lot)));
+          const ua = qa < 0n ? -qa : qa, ub = qb < 0n ? -qb : qb, units = ua / ub + (ua % ub !== 0n ? 1n : 0n);
+          const xr = Number(units) * lot, after = (N * A + xr * P) / (N + xr);
           return { rows: [{ name: tr('Shares to buy', '買う株数'), small: lot > 1 ? trf('rounded up to {0} shares', '{0} 株単位で切り上げ', fmtNum(lot)) : '', value: shares(xr), expr: `ceil(${exprNum(N)} × (${exprNum(A)} − ${exprNum(Tg)}) / (${exprNum(Tg)} − ${exprNum(P)}) / ${exprNum(lot)}) × ${exprNum(lot)}` },
             { name: tr('Cost of the buy', '買う額'), value: money('avgcost', xr * P), expr: `${exprNum(xr)} × ${exprNum(P)}` },
             { name: tr('Average after it', '買ったあとの平均'), value: fmtDigits('avgcost', after, priceAuto()), expr: `(${exprNum(N)} × ${exprNum(A)} + ${exprNum(xr)} × ${exprNum(P)}) / (${exprNum(N)} + ${exprNum(xr)})` },
@@ -24544,11 +26545,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         if (!v.x) return { msg: tr('Enter the shares to buy', '買う株数を入れてください') };
         const X = boxNum(v.x);
-        if (!shareCount(X)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
+        if (countRatio(v.x)) return countMsg(tr('Shares to buy', '買う株数'), '100', 'x');
+        if (!shareCount(X, v.x)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
         const P = Tg - N * (A - Tg) / X;
-        if (!(P > 0)) return { msg: tr('With these shares no price above 0 reaches the target: buy more shares', 'この株数では、0 より大きい買値で目標に届きません。株数を増やしてください'), bad: 'x' };
-        return { rows: [{ name: down ? tr('Buy at or below', 'この株価以下で買う') : tr('Buy at or above', 'この株価以上で買う'), value: fmtDigits('avgcost', P, priceAuto()), expr: `${exprNum(Tg)} − ${exprNum(N)} × (${exprNum(A)} − ${exprNum(Tg)}) / ${exprNum(X)}` },
-          { name: tr('Cost of the buy', '買う額'), value: money('avgcost', X * P), expr: '' },
+        const noPrice = { msg: tr('With these shares no price above 0 reaches the target: buy more shares', 'この株数では、0 より大きい買値で目標に届きません。株数を増やしてください'), bad: 'x' };
+        if (!(P > 0)) return noPrice;
+        // ((2.1.0, fix/avg-target, R5-02) the price shown reaches the target when it is put back: the boundary (T(N + X) − N·A) / X with the
+        // decimals as typed, rounded down ("at or below") or up ("at or above") at the digits shown, not to the nearest (86.666… for 90
+        // was 86.67, and 1 at 100 with 3 at 86.67 is 90.0025; 773 of 2,000 such prices missed). The row says from what it was rounded; the
+        // cost, the average after it and the history use the price shown. None above 0 at those digits: said so
+        const X_ = decOf, bound = decAdd(decMul(X_(Tg), decAdd(X_(N), X_(X))), decNeg(decMul(X_(N), X_(A)))), rule = digitsRule('avgcost', priceAuto(), null, 'js');
+        const exactT = decDivText(bound, X, 40), shownE = roundDigits(exactT, rule.m, rule.n, rule.zeros, rule.minDec, false, down ? 'down' : 'up'), Ps = Number(shownE);
+        if (!(Ps > 0)) return noPrice;
+        const shownD = shownE.indexOf('.') < 0 ? 0 : shownE.length - shownE.indexOf('.') - 1, onIt = decCmp(decMul(X_(shownE), X_(X)), bound) === 0;
+        const more = roundDigits(exactT, 'dec', shownD + 4, false, 0, true, 'down'), moreText = groupedNum(more) + (decCmp(decMul(X_(more), X_(X)), bound) === 0 ? '' : '…');
+        const after = (N * A + X * Ps) / (N + X);
+        return { rows: [{ name: down ? tr('Buy at or below', 'この株価以下で買う') : tr('Buy at or above', 'この株価以上で買う'), small: onIt ? '' : down ? trf('rounded down from {0} to reach the target', '{0} から切り捨て（目標に届くように）', moreText) : trf('rounded up from {0} to reach the target', '{0} から切り上げ（目標に届くように）', moreText), value: seenExact(groupedNum(shownE), Ps), expr: shownE },
+          { name: tr('Cost of the buy', '買う額'), value: money('avgcost', X * Ps), expr: `${exprNum(X)} × ${shownE}` },
+          { name: tr('Average after it', '買ったあとの平均'), value: fmtDigits('avgcost', after, priceAuto()), expr: `(${exprNum(N)} × ${exprNum(A)} + ${exprNum(X)} × ${shownE}) / (${exprNum(N)} + ${exprNum(X)})` },
           { name: tr('Shares after it', '買ったあとの株数'), value: shares(N + X), expr: '' }] };
       }
     });
@@ -24586,7 +26600,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(cash >= 0)) return { msg: tr('The cash must be a number', '保証金は数にしてください'), bad: 'cash' };
         if (!(coll >= 0)) return { msg: tr('The stocks as margin must be a number', '代用有価証券は数にしてください'), bad: 'coll' };
         if (!(e > 0)) return { msg: tr('The entry price must be a number above 0', '建値は 0 より大きい数にしてください'), bad: 'entry' };
-        if (!shareCount(n)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
+        if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '100', 'n');
+        if (!shareCount(n, v.n)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
         if (!(now >= 0)) return { msg: tr('The price now must be a number', '現在値は数にしてください'), bad: 'now' };
         if (!(cost >= 0)) return { msg: tr('The costs must be a number', '諸経費は数にしてください'), bad: 'cost' };
         if (!(th > 0 && th < 100)) return { msg: tr('The line of the margin call must be from 0 to 100 %', '追証のラインは 0〜100 % にしてください'), bad: 'th' };
@@ -24595,21 +26610,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const sg = v.side === 'short' ? -1 : 1, gains = v.gains === 'yes';
         const pl = sg * (now - e) * n, counted = (x) => (gains ? x : Math.min(0, x));
         const C = e * n + oAmt, base = cash + coll - cost + counted(oPl), M = base + counted(pl), ratio = M / C * 100;
+        // ((2.1.0, fix/margin-line, R5-01) the ratio against the line, and the room to the line, with the decimals as typed: exactly on
+        // the line is "on the line", not below it, in the first row and in the margin-call price alike (with the cash and the line both
+        // 29, 29 / 100 × 100 was below 29; and 96 of 1 … 99 said "below whatever the price": the room was −1e−15, or 0 taken as below)
+        const X = (x) => decOf(x), Xc = (x) => (gains || x < 0 ? X(x) : X(0));
+        const xPl = decMul(X(sg), decAdd(X(now), decNeg(X(e))), X(n)), xC = decAdd(decMul(X(e), X(n)), X(oAmt));
+        const xBase = decAdd(X(cash), X(coll), decNeg(X(cost)), Xc(oPl)), xM = decAdd(xBase, gains || pl < 0 ? xPl : X(0));
+        const vsLine = decCmp(decMul(X(100), xM), decMul(X(th), xC)); // (−1 below, 0 on the line, 1 above)
+        const roomSign = decCmp(decMul(X(100), xBase), decMul(X(th), xC)); // (the room to the line at the price of no loss)
         const sE = (x) => (x ? (x > 0 ? ' + ' : ' − ') + exprNum(Math.abs(x)) : '');
         const ratioE = `(${exprNum(cash)}${coll ? ' + ' + exprNum(coll) : ''}${sE(counted(pl))}${cost ? ' − ' + exprNum(cost) : ''}${sE(counted(oPl))}) / (${exprNum(e)} × ${exprNum(n)}${oAmt ? ' + ' + exprNum(oAmt) : ''}) to %`;
-        const rows = [{ name: tr('Maintenance ratio', '委託保証金維持率'), small: ratio < th ? tr('below the line: a margin call', 'ラインを下回っています（追証）') : trf('the line: {0} %', 'ライン {0} %', fmtNum(th, 3)), value: fmtDigits('margin', ratio, pctAuto) + ' %', expr: ratioE },
+        const rows = [{ name: tr('Maintenance ratio', '委託保証金維持率'), small: vsLine < 0 ? tr('below the line: a margin call', 'ラインを下回っています（追証）') : vsLine === 0 ? trf('on the line ({0} %): any loss means a margin call', 'ライン上（{0} %）：損失が出ると追証', fmtNum(th, 3)) : trf('the line: {0} %', 'ライン {0} %', fmtNum(th, 3)), value: fmtDigits('margin', ratio, pctAuto) + ' %', expr: ratioE },
           { name: tr('Profit or loss of the position', '建玉の評価損益'), small: !gains && pl > 0 ? tr('the gain is not counted', '評価益は維持率に含めない') : '', value: signed(money('margin', pl), pl), expr: `${sg > 0 ? `(${exprNum(now)} − ${exprNum(e)})` : `(${exprNum(e)} − ${exprNum(now)})`} × ${exprNum(n)}` }];
         // the price of the margin call: on the side of a loss (with gains counted, a gain may also hold the ratio up)
         const room = base - th / 100 * C;
-        if (room <= 0 && !gains) rows.push({ name: tr('Margin-call price', '追証の株価'), small: tr('below the line whatever the price (the costs and losses are larger than the margin allows)', '株価によらずラインを下回ります（諸経費と損失が保証金を超えています）'), value: '—', expr: '' });
+        if (roomSign < 0 && !gains) rows.push({ name: tr('Margin-call price', '追証の株価'), small: tr('below the line whatever the price (the costs and losses are larger than the margin allows)', '株価によらずラインを下回ります（諸経費と損失が保証金を超えています）'), value: '—', expr: '' });
         else {
-          const c = e - sg * room / n;
-          if (sg > 0 && c <= 0) rows.push({ name: tr('Margin-call price', '追証の株価'), small: tr('none: even at 0 the ratio stays above the line', 'なし：株価が 0 でもラインを下回りません'), value: '—', expr: '' });
+          const c = roomSign === 0 ? e : e - sg * room / n; // ((R5-01) on the line at the price of no loss: the entry price itself
+          if (sg > 0 && decCmp(decMul(X(100), X(e), X(n)), decAdd(decMul(X(100), xBase), decNeg(decMul(X(th), xC)))) <= 0) rows.push({ name: tr('Margin-call price', '追証の株価'), small: tr('none: even at 0 the ratio stays above the line', 'なし：株価が 0 でもラインを下回りません'), value: '—', expr: '' });
           else {
             const move = (c - now) / now * 100;
             rows.push({ name: tr('Margin-call price', '追証の株価'), small: now > 0 ? trf('{0} % from now', '現在値から {0} %', (move > 0 ? '+' : '') + fmtDigits('margin', move, pctAuto)) : '', value: fmtDigits('margin', c, priceAuto()), expr: `${exprNum(e)} ${sg > 0 ? '−' : '+'} (${exprNum(cash)}${coll ? ' + ' + exprNum(coll) : ''}${cost ? ' − ' + exprNum(cost) : ''}${sE(counted(oPl))} − ${exprNum(th)}% × (${exprNum(e)} × ${exprNum(n)}${oAmt ? ' + ' + exprNum(oAmt) : ''})) / ${exprNum(n)}` });
           }
-          rows.push({ name: tr('Loss it can still take', '追証まで耐えられる損失'), small: tr('from the price now', '現在値から'), value: money('margin', Math.max(0, M - th / 100 * C)), expr: '' });
+          rows.push({ name: tr('Loss it can still take', '追証まで耐えられる損失'), small: tr('from the price now', '現在値から'), value: money('margin', vsLine <= 0 ? 0 : Math.max(0, M - th / 100 * C)), expr: '' });
         }
         rows.push({ name: tr('Value of the positions', '建玉金額'), small: tr('at the entry price', '建値で'), value: money('margin', C), expr: `${exprNum(e)} × ${exprNum(n)}${oAmt ? ' + ' + exprNum(oAmt) : ''}` });
         return { rows };
@@ -24640,7 +26663,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(r > 0 && r <= 100)) return { msg: tr('The risk must be from 0 to 100 %', '許す損失は 0〜100 % にしてください'), bad: 'risk' };
         if (!(e > 0)) return { msg: tr('The entry price must be a number above 0', 'エントリーの株価は 0 より大きい数にしてください'), bad: 'entry' };
         if (!(st >= 0) || st === e) return { msg: tr('The stop must be a price other than the entry', '損切りは、エントリーと違う株価にしてください'), bad: 'stop' };
-        if (!shareCount(lot)) return { msg: tr('The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
+        if (countRatio(v.lot)) return countMsg(tr('Trading unit (shares)', '単元（株）'), '100', 'lot');
+        if (!shareCount(lot, v.lot === '' ? undefined : v.lot)) return { msg: tr('The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
         const long = st < e, per = Math.abs(e - st), riskAmt = cap * r / 100;
         if (v.tp !== '' && (!(tp > 0) || (long ? tp <= e : tp >= e))) return { msg: long ? tr('For a buy the take-profit price must be above the entry', '買いの利確の株価は、エントリーより上にしてください') : tr('For a short the take-profit price must be below the entry', '売りの利確の株価は、エントリーより下にしてください'), bad: 'tp' };
         const sh = Math.floor(riskAmt / per / lot + 1e-9) * lot;
@@ -24648,10 +26672,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const pos = sh * e;
         const rows = [{ name: tr('Shares', '株数'), small: long ? tr('a buy (the stop below)', '買い（損切りは下）') : tr('a short (the stop above)', '売り（損切りは上）'), value: shares(sh), expr: `floor(${exprNum(cap)} × ${exprNum(r)}% / ${exprNum(per)} / ${exprNum(lot)}) × ${exprNum(lot)}` },
           { name: tr('Loss at the stop', '損切りでの損失'), small: trf('allowed: {0}', '許す損失 {0}', money('possize', riskAmt)), value: money('possize', sh * per), expr: `${exprNum(sh)} × ${exprNum(per)}` },
-          { name: tr('Value of the position', '建てる額'), small: pos > cap ? trf('{0} times the capital (margin)', '資金の {0} 倍（信用取引）', fmtDigits('possize', pos / cap, pctAuto)) : trf('{0} % of the capital', '資金の {0} %', fmtDigits('possize', pos / cap * 100, { m: 'dec', n: 1, zeros: true })), value: money('possize', pos), expr: `${exprNum(sh)} × ${exprNum(e)}` }];
+          { name: tr('Value of the position', '建てる額'), small: pos > cap ? trf('{0} times the capital (margin)', '資金の {0} 倍（信用取引）', fmtDigits('possize', pos / cap, pctAuto, null, true)) : trf('{0} % of the capital', '資金の {0} %', fmtDigits('possize', pos / cap * 100, { m: 'dec', n: 1, zeros: true }, null, true)), value: money('possize', pos), expr: `${exprNum(sh)} × ${exprNum(e)}` }];
         if (v.tp !== '') {
           const rew = Math.abs(tp - e);
-          rows.push({ name: tr('Risk : reward', 'リスクリワード'), value: '1 : ' + fmtDigits('possize', rew / per, pctAuto), expr: `${exprNum(rew)} / ${exprNum(per)}` },
+          rows.push({ name: tr('Risk : reward', 'リスクリワード'), value: '1 : ' + fmtDigits('possize', rew / per, pctAuto, null, true), expr: `${exprNum(rew)} / ${exprNum(per)}` },
             { name: tr('Profit at the take profit', '利確での利益'), value: '+' + money('possize', sh * rew), expr: `${exprNum(sh)} × ${exprNum(rew)}` });
         }
         return { rows };
@@ -24692,10 +26716,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (dv !== null && !(dv >= 0)) return { msg: tr('The dividend must be a number', '配当は数にしてください'), bad: 'div' };
           if (eps !== null && !isFinite(eps)) return { msg: tr('EPS must be a number', 'EPS は数にしてください'), bad: 'eps' };
           if (bps !== null && !isFinite(bps)) return { msg: tr('BPS must be a number', 'BPS は数にしてください'), bad: 'bps' };
-          if (dv !== null) rows.push({ name: tr('Dividend yield', '配当利回り'), value: fmtDigits('yield', dv / P * 100, pctAuto) + ' %', expr: `${exprNum(dv)} / ${exprNum(P)} to %` });
-          if (eps !== null) rows.push({ name: 'PER', small: eps <= 0 ? tr('no meaning with a loss', '赤字のため意味がありません') : tr('times the earnings', '利益の何倍か'), value: eps > 0 ? fmtDigits('yield', P / eps, pctAuto) + tr(' ×', ' 倍') : '—', expr: eps > 0 ? `${exprNum(P)} / ${exprNum(eps)}` : '' });
-          if (bps !== null) rows.push({ name: 'PBR', small: tr('times the book value', '純資産の何倍か'), value: bps > 0 ? fmtDigits('yield', P / bps, pctAuto) + tr(' ×', ' 倍') : '—', expr: bps > 0 ? `${exprNum(P)} / ${exprNum(bps)}` : '' });
-          if (eps !== null && bps !== null && bps > 0) rows.push({ name: 'ROE', small: 'EPS / BPS', value: fmtDigits('yield', eps / bps * 100, pctAuto) + ' %', expr: `${exprNum(eps)} / ${exprNum(bps)} to %` });
+          if (dv !== null) rows.push({ name: tr('Dividend yield', '配当利回り'), value: fmtDigits('yield', dv / P * 100, pctAuto, null, true) + ' %', expr: `${exprNum(dv)} / ${exprNum(P)} to %` });
+          if (eps !== null) rows.push({ name: 'PER', small: eps <= 0 ? tr('no meaning with a loss', '赤字のため意味がありません') : tr('times the earnings', '利益の何倍か'), value: eps > 0 ? fmtDigits('yield', P / eps, pctAuto, null, true) + tr(' ×', ' 倍') : '—', expr: eps > 0 ? `${exprNum(P)} / ${exprNum(eps)}` : '' });
+          if (bps !== null) rows.push({ name: 'PBR', small: tr('times the book value', '純資産の何倍か'), value: bps > 0 ? fmtDigits('yield', P / bps, pctAuto, null, true) + tr(' ×', ' 倍') : '—', expr: bps > 0 ? `${exprNum(P)} / ${exprNum(bps)}` : '' });
+          if (eps !== null && bps !== null && bps > 0) rows.push({ name: 'ROE', small: 'EPS / BPS', value: fmtDigits('yield', eps / bps * 100, pctAuto, null, true) + ' %', expr: `${exprNum(eps)} / ${exprNum(bps)} to %` });
           if (!rows.length) return { msg: tr('Enter the dividend, EPS or BPS too', '配当・EPS・BPS のどれかも入れてください') };
           return { rows };
         }
@@ -24706,8 +26730,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!(b >= 0)) return { msg: tr('The value at the end must be a number', '最後の値は数にしてください'), bad: 'to' };
           if (!(y > 0)) return { msg: tr('The years must be above 0', '年数は 0 より大きくしてください'), bad: 'years' };
           const g = (Math.pow(b / a, 1 / y) - 1) * 100;
-          return { rows: [{ name: tr('Growth a year', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto) + ' %', g), expr: `((${exprNum(b)} / ${exprNum(a)})^(1 / ${exprNum(y)}) − 1) to %` },
-            { name: tr('Growth in all', '全体の伸び'), value: signed(fmtDigits('yield', (b / a - 1) * 100, pctAuto) + ' %', b - a), expr: `(${exprNum(b)} / ${exprNum(a)} − 1) to %` }] };
+          return { rows: [{ name: tr('Growth a year', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto, null, true) + ' %', g), expr: `((${exprNum(b)} / ${exprNum(a)})^(1 / ${exprNum(y)}) − 1) to %` },
+            { name: tr('Growth in all', '全体の伸び'), value: signed(fmtDigits('yield', (b / a - 1) * 100, pctAuto, null, true) + ' %', b - a), expr: `(${exprNum(b)} / ${exprNum(a)} − 1) to %` }] };
         }
         const s0 = v.start === '' ? 0 : boxNum(v.start), m = v.monthly === '' ? 0 : boxNum(v.monthly), R = v.rate === '' ? NaN : boxNum(v.rate), y = boxNum(v.years);
         if (v.rate === '' || !v.years || (v.start === '' && v.monthly === '')) return { msg: tr('Enter the amount at the start or each month, the return and the years', '最初の額か毎月の積立、年利回り、年数を入れてください') };
@@ -24717,14 +26741,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!(y > 0 && y <= 100) || Math.round(y * 12) !== y * 12) return { msg: tr('The years must be a number of months: 20, or 2.5', '年数は 20 や 2.5 のように、月の数になる値にしてください'), bad: 'years' };
         const n = Math.round(y * 12), i = v.comp === 'month' ? R / 100 / 12 : Math.pow(1 + R / 100, 1 / 12) - 1;
         let bal = s0, paid = s0;
-        const rowsT = [];
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) rowsT.push([String(Math.ceil(k / 12)), fmtDigits('yield', paid), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); }
+        const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) all the digits, for the CSV)
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigits('yield', paid), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const iE = v.comp === 'month' ? `${exprNum(R)}% / 12` : `(1 + ${exprNum(R)}%)^(1/12) − 1`;
         const expr = i ? `${exprNum(s0)} × (1 + ${iE})^${n} + ${exprNum(m)} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${exprNum(s0)} + ${exprNum(m)} × ${n}`;
         return { rows: [{ name: tr('At the end', '最後の額'), value: money('yield', bal), expr },
           { name: tr('Put in', '入れた額'), value: money('yield', paid), expr: m ? `${exprNum(s0)} + ${exprNum(m)} × ${n}` : '' },
           { name: tr('Gain', '増えた額'), value: signed(money('yield', bal - paid), bal - paid), expr: '' }],
-          table: { title: tr('Year by year', '年ごと'), name: 'growth', head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Gain', '増えた額'), tr('Amount', '額')], rows: rowsT } };
+          table: { title: tr('Year by year', '年ごと'), name: 'growth', wrap1: true, head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Gain', '増えた額'), tr('Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });
   }
@@ -24749,8 +26773,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const A = boxNum(v.amount), R = boxNum(v.rate), d = boxNum(v.days), B = Number(v.basis) || 365, n = v.n === '' ? 0 : boxNum(v.n);
         if (!(A > 0)) return { msg: tr('The value must be a number above 0', '建玉金額は 0 より大きい数にしてください'), bad: 'amount' };
         if (!(R >= 0 && R < 100)) return { msg: tr('The rate must be from 0 to 100 %', '年率は 0〜100 % にしてください'), bad: 'rate' };
-        if (!(d > 0) || d !== Math.floor(d)) return { msg: tr('The days must be a whole number above 0', '日数は 1 以上の整数にしてください'), bad: 'days' };
-        if (v.n !== '' && !shareCount(n)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
+        if (countRatio(v.days)) return countMsg(tr('Days', '日数'), '30', 'days');
+        if (!(d > 0) || d !== Math.floor(d) || !countExact(v.days)) return { msg: tr('The days must be a whole number above 0', '日数は 1 以上の整数にしてください'), bad: 'days' };
+        if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '100', 'n');
+        if (v.n !== '' && !shareCount(n, v.n)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
         const raw = A * R / 100 * d / B, cost = floorMoney(raw);
         const e = `${exprNum(A)} × ${exprNum(R)}% × ${exprNum(d)} / ${B}`;
         const rows = [{ name: v.kind === 'lend' ? tr('Lending fee', '貸株料') : tr('Interest', '金利'), small: trf('{0} days, rounded down', '{0} 日分（切り捨て）', fmtNum(d)), value: money('carry', cost), expr: floorMoneyE(e) },
@@ -24773,10 +26799,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openFxStockTool() {
     // (the money of the region by its code, the yen as 円 in Japanese)
     const home = MONEY().cur, def = home === 'USD' ? 'EUR' : 'USD', homeName = JA && home === 'JPY' ? '円' : home;
+    // ((2.1.0, B-10 R5-10: ChatGPT's fifth review) the names of the examples made from the currency they put: "10 shares at 150 USD" put
+    // EUR where the money of the region is the dollar; in Japanese the rates in the money of the region (円 only for the yen)
+    const defName = JA ? { USD: 'ドル', EUR: 'ユーロ' }[def] || def + ' ' : def;
     return simpleTool('fxstock', tr('Foreign stocks in your money', '外国株を自国通貨で'), {
       invest: true,
-      chips: [[tr('10 shares at 150 USD', '150 ドルの株を 10 株'), { cur: def, price: '150', n: '10', rate: '', bought: '', boughtRate: '' }],
-        [tr('Bought at 120 (rate 140), now 150 (rate 155)', '120 ドル（140 円）で買い、今 150 ドル（155 円）'), { cur: def, price: '150', n: '10', rate: '155', bought: '120', boughtRate: '140' }]],
+      chips: [[trf('10 shares at 150 {0}', '150 {0}の株を 10 株', defName), { cur: def, price: '150', n: '10', rate: '', bought: '', boughtRate: '' }],
+        [trf('Bought at 120 (rate 140), now 150 (rate 155)', '120 {0}（140 {1}）で買い、今 150 {0}（155 {1}）', defName, homeName), { cur: def, price: '150', n: '10', rate: '155', bought: '120', boughtRate: '140' }]],
       fields: [
         { k: 'cur', label: tr('Currency of the stock', '株の通貨'), def, ph: 'USD', chips: () => FX_CURS.filter((c) => c !== home).slice(0, 3) },
         { k: 'price', label: tr('Price now (in it)', '現在の株価（外貨）'), def: '', ph: tr('e.g. 150', '例：150') },
@@ -24794,6 +26823,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!v.price || !v.n) return { msg: tr('Enter the price and the shares', '株価と株数を入れてください') };
         const p = boxNum(v.price), n = boxNum(v.n);
         if (!(p >= 0)) return { msg: tr('The price must be a number', '株価は数にしてください'), bad: 'price' };
+        if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '10', 'n');
         if (!(n > 0)) return { msg: tr('The shares must be a number above 0', '株数は 0 より大きい数にしてください'), bad: 'n' };
         let r = v.rate === '' ? NaN : boxNum(v.rate);
         const typed = v.rate !== '';
@@ -24802,7 +26832,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const homeDec = { m: 'dec', n: MONEY().dec, zeros: true };
         const rows = [{ name: tr('Value now', '評価額'), small: typed ? trf('at the rate typed: 1 {0} = {1} {2}', '入れたレート：1 {0} = {1} {2}', cur, fmtNum(r, 4), homeName) : trf('1 {0} = {1} {2} (the app\'s rate, {3})', '1 {0} = {1} {2}（アプリのレート、{3}）', cur, fmtNum(r, 4), homeName, fmtTime(ratesTime)),
           value: fmtDigits('fxstock', p * n * r, homeDec) + unitWord(), expr: typed ? `${exprNum(p)} × ${exprNum(n)} × ${exprNum(r)}` : `${exprNum(p)} ${cur} × ${exprNum(n)} to ${home}` },
-          { name: trf('In {0}', '{0} で', cur), value: fmtNum(p * n, 4) + ' ' + cur, expr: `${exprNum(p)} × ${exprNum(n)}` }];
+          { name: trf('In {0}', '{0} で', cur), value: seenExact(fmtNum(p * n, 4), p * n) + ' ' + cur, expr: `${exprNum(p)} × ${exprNum(n)}` }];
         if (v.bought !== '' || v.boughtRate !== '') {
           const b = boxNum(v.bought), rb = boxNum(v.boughtRate);
           if (!(b >= 0)) return { msg: tr('The price bought at must be a number', '買値は数にしてください'), bad: 'bought' };
@@ -24824,11 +26854,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const [ja, en, ey, em, ed] of ERAS) if (y > ey || (y === ey && (m > em || (m === em && d >= ed)))) { const n = y - ey + 1; return { name: JA ? ja : en, n, text: (JA ? ja : en + ' ') + (n === 1 ? (JA ? '元' : '1') : n) + (JA ? '年' : '') }; }
     return null;
   }
+  // the word for today in the languages of the app: typed in any of them, or put by the chip of the date box. ((2.1.0, R4-10) The chip
+  // of French (aujourd’hui, its apostrophe curly), Italian, Indonesian and Portuguese put a word this did not know: "Write the date as …")
+  const TODAY_WORDS = ['today', 'heute', 'hoy', "aujourd'hui", 'oggi', 'hari ini', 'hoje', '오늘', '今日', '今天'];
+  const isToday = (t) => { const k = (s) => String(s).toLowerCase().replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ').trim(); return TODAY_WORDS.concat([tr('today', '今日')]).some((w) => k(w) === k(t)); };
   // a date typed: 2026-11-19, 2026/11/19, 2026.11.19, 19.11.2026, today; in Japanese also 令和8年11月19日, R8.11.19
   function parseDate(t) {
     t = String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
     if (!t) return null;
-    if (/^(today|heute|hoy|aujourd'hui|오늘|今日|今天)$/i.test(t)) { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
+    if (isToday(t)) { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
     let m = t.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/);
     if (!m && (m = t.match(/^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})$/))) m = [m[0], m[3], LANG === 'en' && /\//.test(t) ? m[1] : m[2], LANG === 'en' && /\//.test(t) ? m[2] : m[1]];
     let y, mo, d;
@@ -24848,7 +26882,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const dayNum = (o) => Math.round(Date.UTC(o.y, o.m - 1, o.d) / 86400000);
   const fromDay = (n) => { const d = new Date(n * 86400000); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
   const WEEK = () => [tr('Sun', '日'), tr('Mon', '月'), tr('Tue', '火'), tr('Wed', '水'), tr('Thu', '木'), tr('Fri', '金'), tr('Sat', '土')];
-  const dateText = (o) => { const w = WEEK()[new Date(Date.UTC(o.y, o.m - 1, o.d)).getUTCDay()]; const z = (n) => String(n).padStart(2, '0'); return JA ? `${o.y}年${o.m}月${o.d}日（${w}）` : `${o.y}-${z(o.m)}-${z(o.d)} (${w})`; };
+  // ((2.1.0, A09) the year with four digits (0500-06-15), as a date box reads it again)
+  const dateText = (o) => { const w = WEEK()[new Date(Date.UTC(o.y, o.m - 1, o.d)).getUTCDay()]; const z = (n) => String(n).padStart(2, '0'); return JA ? `${o.y}年${o.m}月${o.d}日（${w}）` : `${String(o.y).padStart(4, '0')}-${z(o.m)}-${z(o.d)} (${w})`; };
+  // ((2.1.0, A09) the dates a date box reads (the years 100 to 9999: four digits; Date.UTC takes 0–99 as 1900–1999): a date worked out
+  // outside them is said, not shown as "NaN-NaN-NaN (undefined)" (2026-12-13 + 100,000,000 days, past what a Date holds) or as "0-11-24")
+  const dateIn = (o) => !!o && Number.isInteger(o.y) && o.y >= 100 && o.y <= 9999;
   function openDateTool() {
     const today = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
     const modes = [['after', tr('n days after', '○日後')], ['between', tr('Days between', '日数の差')], ['age', tr('Age', '年齢')]].concat(JA ? [['era', '和暦・干支']] : []);
@@ -24867,8 +26905,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!a || a.bad) return { msg: a && a.bad ? tr('That date is not in that era', 'その日付は、その元号の期間にありません（例：昭和64年は1月7日まで）') : tr('Write the date as 2026-11-19', '日付は 2026-11-19 のように書いてください'), bad: 'd1' };
         if (v.mode === 'after') {
           const n = boxNum(v.n);
-          if (!isFinite(n) || n !== Math.floor(n)) return { msg: tr('The days must be a whole number, such as 100 or −30', '日数は 100 や −30 のような整数にしてください'), bad: 'n' };
+          if (countRatio(v.n)) return countMsg(tr('Days', '日数'), '100', 'n');
+          if (!isFinite(n) || n !== Math.floor(n) || !countExact(v.n)) return { msg: tr('The days must be a whole number, such as 100 or −30', '日数は 100 や −30 のような整数にしてください'), bad: 'n' };
           const r = fromDay(dayNum(a) + n);
+          if (!dateIn(r)) return { msg: tr('That date would be outside the years 100 to 9999', 'その日付は 100〜9999 年の範囲の外になります'), bad: 'n' };
           return { rows: [{ name: n >= 0 ? trf('{0} days after', '{0} 日後', fmtNum(n)) : trf('{0} days before', '{0} 日前', fmtNum(-n)), value: dateText(r) + (JA && eraOf(r.y, r.m, r.d) ? '　' + eraOf(r.y, r.m, r.d).text : ''), expr: '' }] };
         }
         if (v.mode === 'era') {
@@ -24886,8 +26926,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (b.m < a.m || (b.m === a.m && b.d < a.d)) age--;
         if (age < 0) return { msg: tr('The birthday must be before the second date', '誕生日は 2 つめの日付より前にしてください'), bad: 'd1' };
         const nb = { y: b.y + ((b.m > a.m || (b.m === a.m && b.d >= a.d)) ? 1 : 0), m: a.m, d: a.d };
-        const nbOk = parseDate(nb.y + '-' + nb.m + '-' + nb.d) || { y: nb.y, m: 3, d: 1 }; // (29 February: 1 March in other years)
-        return { rows: [{ name: tr('Age', '満年齢'), value: trf('{0} years', '{0} 歳', age), expr: '' }, { name: tr('Next birthday', '次の誕生日'), small: trf('in {0} days', 'あと {0} 日', dayNum(nbOk) - dayNum(b)), value: dateText(nbOk), expr: '' }] };
+        const nbOk = parseDate(String(nb.y).padStart(4, '0') + '-' + nb.m + '-' + nb.d) || { y: nb.y, m: 3, d: 1 }; // (29 February: 1 March in other years)
+        // ((A09) no next birthday after 9999)
+        return { rows: [{ name: tr('Age', '満年齢'), value: trf('{0} years', '{0} 歳', age), expr: '' }].concat(dateIn(nbOk) ? [{ name: tr('Next birthday', '次の誕生日'), small: trf('in {0} days', 'あと {0} 日', dayNum(nbOk) - dayNum(b)), value: dateText(nbOk), expr: '' }] : []) };
       }
     });
   }
@@ -24908,6 +26949,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return NaN;
   }
   const hmText = (min) => { const neg = min < 0; min = Math.abs(Math.round(min)); return (neg ? '−' : '') + Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0'); };
+  // ((2.1.0, fix/time-ampm-twelve, B-10 C2: ChatGPT's sixth review of 12-14, the owner's choice) 午前12時 and 午後12時 (and 12時半,
+  // 12時30分) are read two ways, midnight or noon: the minutes after 12 when a time is written so, else null. Both were 12:00 (an end
+  // at 1:00 gave 13 hours). "12時間" is a length, not a time of the day: not this
+  function ampm12(t) {
+    const s = String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+    const m = /^午[前後]\s*12\s*時(?!間)\s*(?:(半)|(\d{1,2})\s*分?)?$/.exec(s);
+    return m && (!m[2] || +m[2] < 60) ? (m[1] ? 30 : m[2] ? +m[2] : 0) : null;
+  }
+  // the message and the two choices for a box with such a time (k): midnight 0:mm or noon 12:mm
+  function ampm12Ask(v, k) {
+    const mm = ampm12(v[k]);
+    if (mm === null) return null;
+    return { msg: trf('“{0}” is read two ways: midnight {1} or noon {2}. Which one?', '「{0}」は、深夜 {1} とも正午 {2} とも読めます。どちらですか？', String(v[k]).trim(), hmText(mm), hmText(720 + mm)), bad: k,
+      choices: [[trf('Midnight {0}', '深夜 {0}', hmText(mm)), k, hmText(mm)], [trf('Noon {0}', '正午 {0}', hmText(720 + mm)), k, hmText(720 + mm)]] };
+  }
   function openTimeTool() {
     return simpleTool('time', tr('Times', '時間'), {
       chips: [[tr('Worked 9:00–17:30, break 1:00', '9:00〜17:30・休憩 1:00'), { mode: 'work', t1: '9:00', t2: '17:30', brk: '1:00', wage: '' }], [tr('1:45 + 2:30', '1:45 ＋ 2:30'), { mode: 'add', t1: '1:45', t2: '2:30', op: 'plus' }]],
@@ -24923,6 +26979,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       run: async (v) => {
         const a = parseHM(v.t1), b = parseHM(v.t2);
         if (!v.t1 || !v.t2) return { msg: tr('Enter two times, such as 9:00 and 17:30', '9:00 と 17:30 のように、2 つの時刻を入れてください') };
+        const ask = ampm12Ask(v, 't1') || ampm12Ask(v, 't2');
+        if (ask) return ask;
         if (!isFinite(a)) return { msg: tr('Write the time as 9:00', '時刻は 9:00 のように書いてください'), bad: 't1' };
         if (!isFinite(b)) return { msg: tr('Write the time as 17:30', '時刻は 17:30 のように書いてください'), bad: 't2' };
         if (v.mode === 'add') {
@@ -24974,6 +27032,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // gives exactly. The quartiles are those of the school books (the medians of the lower and the
   // upper half, without the median when n is odd); the spreadsheets' QUARTILE.INC is under "More".
   const STAT_MAX = 2000;
+  // ((2.1.0, feature/stats-input-guard) a table as qalc.stats keeps it: 1 or 2 columns, rows of texts
+  const statTableOk = (t) => !!t && typeof t === 'object' && (t.cols === 1 || t.cols === 2) && Array.isArray(t.rows) && t.rows.length > 0
+    && t.rows.every((r) => Array.isArray(r) && r.every((c) => typeof c === 'string'));
   const STAT_EX = () => [
     [tr('Test scores (1 column)', 'テストの点（1 列）'), 1, [62, 75, 81, 58, 90, 73, 68, 85, 77, 70].map((v) => [String(v)])],
     [tr('Height and weight (2 columns)', '身長と体重（2 列）'), 2, [[155, 50], [160, 54], [165, 59], [170, 62], [175, 68], [180, 72]].map((r) => r.map(String))],
@@ -24992,24 +27053,119 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     i = i.replace(/\B(?=(\d{3})+(?!\d))/g, NF.group);
     return (neg ? '−' : '') + i + (f ? NF.dec + f : '') + exp;
   }
+  // ((2.1.0, fix/stats-tolerance, N2-02) a number as shown with all its digits: the fewest significant digits (10 to 17) that give it back,
+  // for a value typed (the x of the prediction) or found from the data (the start of the histogram). With 10, x = 1,700,000,006.5 was
+  // shown as 1,700,000,007)
+  function statNumAll(v) {
+    if (!isFinite(v)) return '';
+    for (let d = 10; d < 17; d++) if (+v.toPrecision(d) === v) return statNum(v, d);
+    return statNum(v, 17);
+  }
   // a value typed or pasted into the table (the number format, also 1.5e3); NaN if it is not a number
-  function statVal(t) {
+  // ((2.1.0, fix/stats-table-format, B-10 R6-01) nf: read in another number format than that of now (a table kept with its format)
+  function statVal(t, nf) {
+    nf = nf || NF;
     const s = String(t || '').trim();
     if (!s) return NaN;
-    const v = boxNum(s);
+    const v = boxNum(s, nf);
     if (isFinite(v) && !/[%割]$/.test(s)) return v;
-    const e = s.replace(/[−–]/g, '-').replace(commaMode ? ',' : /^$/, '.');
+    const e = s.replace(/[−–]/g, '-').replace(nf.dec === ',' ? ',' : /^$/, '.');
     return /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(e) ? Number(e) : NaN;
   }
+  // ((2.1.0, fix/stats-csv-points, B-10 R6-02: ChatGPT's sixth review of 12-14) a value of the table as the decimal it was typed as, in
+  // the engine's form ("-1234.5", "1.5e3", every digit typed: no Number between), as statVal reads it: '' for an empty cell, null for one
+  // that is not a number. The reading of boxNum (the groups of the number format taken out, its decimal sign a point) or statVal's other
+  // one (a point with a decimal comma, an exponent), the one that gives statVal's value; 3万 and the like as their value
+  // ((B-10 R6-01) nf: as statVal's)
+  function statPlain(t, nf) {
+    nf = nf || NF;
+    const s = String(t || '').trim();
+    if (!s) return '';
+    const v = statVal(s, nf);
+    if (!Number.isFinite(v)) return null;
+    const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
+    const dec = nf.dec === ',' ? ',' : '.', grp = dec === ',' ? '.' : ',', at = x.indexOf(dec);
+    const ip = at < 0 ? x : x.slice(0, at), fp = at < 0 ? '' : x.slice(at + 1);
+    for (const c of [ip.split(grp).join('') + (at < 0 ? '' : '.' + fp), x.replace(dec === ',' ? ',' : /^$/, '.')]) {
+      if (/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(c) && Number(c) === v) return c;
+    }
+    return String(v);
+  }
+  // ((2.1.0, fix/stats-table-format, B-10 R6-01: ChatGPT's sixth review of 12-14) a text of the statistics (a cell, x to predict, a value
+  // of a distribution) written again from the number format it was typed in into another, so that it is read as the same value: the
+  // decimal sign and the groups swapped (1,234 → 1.234), or without the groups, or the decimal written plainly with the new sign; an
+  // empty text, or one that is not a number, as it is. Until then the table was read again in the new format: 1,234 and 2,345 (sum
+  // 3,579) became 1.234 and 2.345 (3.579) once a decimal comma was set
+  function statTextTo(t, from, to) {
+    const s = String(t == null ? '' : t);
+    if (!from || !to || nfKey(from) === nfKey(to) || !s.trim()) return s;
+    const a = statVal(s, from);
+    if (!Number.isFinite(a)) return s;
+    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true)]) if (statVal(c, to) === a) return c;
+    const p = statPlain(s, from);
+    const w = p ? p.replace('.', to.dec) : s;
+    return statVal(w, to) === a ? w : s;
+  }
+  // the texts of a kept state of the statistics (the table, the table of before, your table while an example is tried, x to predict, the
+  // values of the distributions) written again from one format into another; o is changed
+  function statsTextsTo(o, from, to) {
+    const rows = (t) => { if (t && Array.isArray(t.rows)) t.rows = t.rows.map((r) => (Array.isArray(r) ? r.map((c) => statTextTo(c, from, to)) : r)); };
+    rows(o); rows(o.prev); if (o.trying && o.trying.mine) { rows(o.trying.mine); o.trying.mine.px = statTextTo(o.trying.mine.px, from, to); }
+    if (typeof o.px === 'string') o.px = statTextTo(o.px, from, to);
+    const d = o.dist;
+    if (d && typeof d === 'object') {
+      for (const g of [d.P, d.at]) if (g && typeof g === 'object') for (const k of Object.keys(g)) { const x = g[k]; if (x && typeof x === 'object') for (const f of Object.keys(x)) if (typeof x[f] === 'string') x[f] = statTextTo(x[f], from, to); }
+    }
+    return o;
+  }
+  // (an old table, kept without its format: a cell read as two numbers in two formats (1,234: 1234 or 1.234), the first; else null)
+  function statsAmbiguous(o) {
+    const cells = [].concat(...[o, o.prev].filter((t) => t && Array.isArray(t.rows)).map((t) => [].concat(...t.rows.filter(Array.isArray))));
+    for (const c of cells) {
+      const a = statVal(c, NF);
+      if (!Number.isFinite(a)) continue;
+      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => [f, statVal(c, f)]).filter((x) => Number.isFinite(x[1]) && x[1] !== a); // (not nfKey: also at the start)
+      if (other.length) return { cell: c, as: a, other };
+    }
+    return null;
+  }
+  // the CSV of the table: each cell written from its value as above, the decimal sign of the number format, no groups (both columns
+  // alike: until then the first was written as typed and the others with the separator of the groups taken out, "1.5" with a decimal
+  // comma written 15); a cell that is not a number as it is. (J6-03) each cell written is read back as the file would be: the rows, or
+  // { bad: [row, column] } (the first that is not read back as its value: nothing is saved then)
+  function statCsvRows(rows) {
+    const out = [];
+    for (let j = 0; j < rows.length; j++) {
+      const r = [];
+      for (let i = 0; i < rows[j].length; i++) {
+        const c = rows[j][i], p = statPlain(c);
+        const w = p === null ? c : p.replace('.', NF.dec);
+        if (p !== null && p !== '' && statVal(w) !== statVal(c)) return { bad: [j + 1, i + 1] };
+        r.push(w);
+      }
+      out.push(r);
+    }
+    return out;
+  }
   const statMedian = (a) => { const k = a.length; return k ? (k % 2 ? a[(k - 1) / 2] : (a[k / 2 - 1] + a[k / 2]) / 2) : NaN; };
+  // ((2.1.0, fix/stats-numbers, B-10 R4-08) a sum with Neumaier's compensation: what a large term leaves out of a small one is kept also
+  // when the large one comes later (Kahan's, used until then, lost it: 10¹⁶, 1, −10¹⁶ was 0, 10¹⁴, 0.01, −10¹⁴ was 0.02; now 1 and 0.01,
+  // whatever the order)
+  function statSum(xs) {
+    let t = 0, c = 0;
+    for (const x of xs) { const y = t + x; c += Math.abs(t) >= Math.abs(x) ? (t - y) + x : (x - y) + t; t = y; }
+    return t + c;
+  }
   // one column: n, sum, mean, median, modes, variances, quartiles (school books and QUARTILE.INC), min, max
   function statOne(xs) {
     const n = xs.length, s = xs.slice().sort((a, b) => a - b);
-    let sum = 0, c = 0; // (compensated sum)
-    for (const x of xs) { const y = x - c, t = sum + y; c = (t - sum) - y; sum = t; }
-    const mean = sum / n;
-    let m2 = 0;
-    for (const x of xs) m2 += (x - mean) * (x - mean);
+    const sum = statSum(xs);
+    // ((2.1.0, fix/stats-review6, B-10 R6-09: ChatGPT's sixth review of 12-14) every value the same: the mean is that value and the
+    // variances 0 (0.1 three times: the sum 0.30000000000000004 over 3 left a mean off by 2 × 10⁻¹⁷, and σ was 1.39 × 10⁻¹⁷). Values that
+    // differ keep their difference (0.1, 0.1, 0.100001); one value alone keeps its sample variance undefined
+    const same = xs.every((x) => x === xs[0]);
+    const mean = same ? xs[0] : sum / n;
+    const m2 = same ? 0 : statSum(xs.map((x) => (x - mean) * (x - mean)));
     const half = Math.floor(n / 2), lower = s.slice(0, half), upper = s.slice(n - half);
     const cnt = new Map();
     for (const x of s) cnt.set(x, (cnt.get(x) || 0) + 1);
@@ -25019,22 +27175,38 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       q1: statMedian(lower), q3: statMedian(upper), lower, upper, min: s[0], max: s[n - 1], inc1: inc(0.25), inc3: inc(0.75) };
   }
   // least squares: y = a x + b on (u, v); r
+  // ((2.1.0, fix/stats-numbers, B-10 R4-05) every u the same (looked at before the mean is taken away: the mean of 0.1, 0.1, 0.1 is not 0.1
+  // as a number, and the line came out, y = 2 with r = 0): no line; every v the same: the horizontal line, r undefined (NaN)
+  const allSame = (a) => a.every((x) => x === a[0]);
+  // ((2.1.0, fix/stats-tolerance, I-08 N2-01) u0, dm: the mean of the u as the first u and the mean of u − u0 (exact for u near u0), for
+  // the line worked out as mv + a ((x − u0) − dm): as a x + b, the large x (times, 1.7 × 10⁹) lost the last digits of the prediction)
   function statLine(us, vs) {
     const n = us.length;
-    let mu = 0, mv = 0;
-    for (let i = 0; i < n; i++) { mu += us[i]; mv += vs[i]; }
-    mu /= n; mv /= n;
+    if (!n || allSame(us)) return null;
+    const mu = statSum(us) / n, mv = statSum(vs) / n, u0 = us[0], dm = statSum(us.map((u) => u - u0)) / n;
+    // ((2.1.0, fix/stats-review6, B-10 R6-10) the deviations divided by the largest of them before they are squared and multiplied: the
+    // sums of squares went past the largest number (x = y = 10⁹⁰, 2 × 10⁹⁰, 3 × 10⁹⁰: r = 0) or below the smallest (10⁻⁹⁰ …: r = ∞),
+    // while r and the slope do not depend on the scale. r is not rounded to ±1 afterwards
+    let su = 0, sv = 0;
+    for (let i = 0; i < n; i++) { su = Math.max(su, Math.abs(us[i] - mu)); sv = Math.max(sv, Math.abs(vs[i] - mv)); }
+    if (!(su > 0)) return null;
     let suu = 0, suv = 0, svv = 0;
-    for (let i = 0; i < n; i++) { const du = us[i] - mu, dv = vs[i] - mv; suu += du * du; suv += du * dv; svv += dv * dv; }
+    for (let i = 0; i < n; i++) { const du = (us[i] - mu) / su, dv = sv > 0 ? (vs[i] - mv) / sv : 0; suu += du * du; suv += du * dv; svv += dv * dv; }
     if (!(suu > 0)) return null;
-    const a = suv / suu;
-    return { a, b: mv - a * mu, r: svv > 0 ? suv / Math.sqrt(suu * svv) : NaN, mu, mv };
+    if (allSame(vs)) return { a: 0, b: vs[0], r: NaN, mu, mv, u0, dm, flat: true };
+    const a = (sv / su) * (suv / suu);
+    return { a, b: mv - a * mu, r: svv > 0 ? suv / Math.sqrt(suu * svv) : NaN, mu, mv, u0, dm };
   }
-  // R² of a model f on the original y: 1 − SSres / SStot
+  // R² of a model f on the original y: 1 − SSres / SStot (undefined when every y is the same, R4-05)
+  // ((R6-10) the differences divided by the largest y − ȳ before they are squared, as in statLine: R² does not depend on the scale)
   function statR2(xs, ys, f) {
-    const my = ys.reduce((s, y) => s + y, 0) / ys.length;
+    if (allSame(ys)) return NaN;
+    const my = statSum(ys) / ys.length;
+    let sc = 0;
+    for (const y of ys) sc = Math.max(sc, Math.abs(y - my));
+    if (!(sc > 0)) return NaN;
     let ssr = 0, sst = 0;
-    for (let i = 0; i < xs.length; i++) { const e = ys[i] - f(xs[i]); ssr += e * e; sst += (ys[i] - my) * (ys[i] - my); }
+    for (let i = 0; i < xs.length; i++) { const e = (ys[i] - f(xs[i])) / sc, d = (ys[i] - my) / sc; ssr += e * e; sst += d * d; }
     return sst > 0 ? 1 - ssr / sst : NaN;
   }
   // the models of two columns: [key, name, equation shown, expression (in x), f, R²] or [key, name, why not]
@@ -25044,14 +27216,39 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const co = (f, v, t) => { const c = f(v); return t && c === '1' ? t.trim() : t && c === '−1' ? '−' + t.trim() : c + t; };
     const signed = (v, t) => (v === 0 ? '' : v < 0 ? ' − ' + co(N, -v, t) : ' + ' + co(N, v, t)), signedE = (v, t) => (v === 0 ? '' : v < 0 ? ' − ' + co(E, -v, t) : ' + ' + co(E, v, t));
     const lead = (v, t, rest, restE) => (v === 0 ? [(rest.replace(/^ \+ /, '').replace(/^ − /, '−') || '0'), (restE.replace(/^ \+ /, '').replace(/^ − /, '−') || '0')] : [co(N, v, t) + rest, co(E, v, t) + restE]);
-    // a coefficient that is only rounding (its term below 1e-10 of the largest y) is 0: y = 2x², not 2x² + 3.1 × 10^−15
-    const ymax = Math.max(...ys.map(Math.abs)) || 1, xmax = Math.max(...xs.map(Math.abs)) || 1;
-    const snap = (v, k) => (Math.abs(v) * Math.pow(xmax, k) < 1e-10 * ymax ? 0 : v);
+    // a coefficient that is only rounding (its term below 1e-10 of the spread of the y) is 0 in the equation shown and in the expression
+    // (the history, the graph): y = 2x², not 2x² + 3.1 × 10^−15. ((2.1.0, fix/stats-numbers, B-10 R4-06) the spread of the y, not the
+    // largest y: y = x + 10¹¹ on x = 1, 2, 3 had its slope taken away (y = 100,000,000,000, R² −6, 100000000000 at x = 4); and the values
+    // worked out (the prediction, R²) use the coefficients as found, not these)
+    const ymax = Math.max(...ys.map(Math.abs)) || 1, xmax = Math.max(...xs.map(Math.abs)) || 1, yr = (Math.max(...ys) - Math.min(...ys)) || ymax;
+    const snap = (v, k) => (Math.abs(v) * Math.pow(xmax, k) < 1e-10 * yr ? 0 : v);
     const L0 = statLine(xs, ys), L = L0 && Object.assign({}, L0, { a: snap(L0.a, 1), b: snap(L0.b, 0) });
+    // ((2.1.0, I-08 N2-01) worked out around the first x, as the polynomials below; the expression in x when its coefficients as written
+    // (12 digits) give the same values at the data, else in (x − the first x): the large x lost the prediction, also in the history)
     if (L) {
-      const f = (x) => L.a * x + L.b;
+      const c = [L0.mv - L0.a * L0.dm, L0.a], f = L0.flat ? (x) => L0.a * x + L0.b : centered(c, L0.u0);
       const [sh, ex] = lead(L.a, 'x', signed(L.b, ''), signedE(L.b, ''));
-      out.push(['linear', tr('Line', '直線'), 'y = ' + sh, ex, f, statR2(xs, ys, f), L]);
+      out.push(['linear', tr('Line', '直線'), 'y = ' + sh, L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b)), f, statR2(xs, ys, f), L]);
+    }
+    // ((2.1.0, B-10 R4-07) a polynomial found in u = x − m (b: its coefficients in u) is worked out in u, as it was found: written again in x
+    // first (c), its values were lost when the x were large (x near m = 1.7 × 10⁹: the prediction of y = (x − m)² was 0, R² −2). The
+    // expression for the history and the graph is the one in x when it gives the same values at the data, else the one in (x − m)
+    // ((2.1.0, I-08 N2-01) declared as functions, for the line above; fx is the expression in x with its coefficients as written: 12 digits
+    // (exprNum), as the engine reads them. With the values not rounded, the curve of degree 2 near x = 1000 kept its expression in x, and its
+    // value in the history was 2 × 10⁻⁷ off)
+    function written(v) { return Number(exprNum(v).replace('−', '-')); }
+    function centered(b, m) { return (x) => { const u = x - m; return b.reduceRight((acc, v) => acc * u + v, 0); }; }
+    function polyExpr(b, m, exX, fx) {
+      const f = centered(b, m), tol = 1e-9 * yr;
+      if (xs.every((x) => Math.abs(fx(x) - f(x)) <= tol)) return exX;
+      const sh = '(x − ' + String(m).replace('-', '−') + ')';
+      let t = '';
+      for (let j = b.length - 1; j >= 0; j--) {
+        if (b[j] === 0) continue;
+        const term = j === 0 ? '' : j === 1 ? sh : sh + '^' + j, v = b[j], neg = v < 0, a = exprNum(Math.abs(v));
+        t += (t ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + (term ? (a === '1' ? term : a + ' × ' + term) : a);
+      }
+      return t || '0';
     }
     // quadratic, in u = x − mean (for exact sums), then written in x
     const distinct = new Set(xs).size;
@@ -25066,30 +27263,54 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         for (let j = 0; j < 3; j++) if (j !== i) { const q = A[j][i] / A[i][i]; for (let k = i; k < 4; k++) A[j][k] -= q * A[i][k]; }
       }
       const c0 = A[0][3] / A[0][0], c1 = A[1][3] / A[1][1], c2 = A[2][3] / A[2][2];
-      const p2 = snap(c2, 2), p1 = snap(c1 - 2 * c2 * m, 1), p0 = snap(c0 - c1 * m + c2 * m * m, 0), f = (x) => (p2 * x + p1) * x + p0;
+      const p2 = snap(c2, 2), p1 = snap(c1 - 2 * c2 * m, 1), p0 = snap(c0 - c1 * m + c2 * m * m, 0), fx = (x) => (written(p2) * x + written(p1)) * x + written(p0), f = centered([c0, c1, c2], m);
       const [sh, ex] = lead(p2, 'x²', signed(p1, 'x') + signed(p0, ''), signedE(p1, 'x') + signedE(p0, ''));
-      if ([p0, p1, p2].every(isFinite)) out.push(['quad', tr('Quadratic', '2 次式'), 'y = ' + sh, ex.replace('x²', 'x^2'), f, statR2(xs, ys, f)]);
+      if ([p0, p1, p2].every(isFinite)) out.push(['quad', tr('Quadratic', '2 次式'), 'y = ' + sh, polyExpr([c0, c1, c2], m, ex.replace('x²', 'x^2'), fx), f, statR2(xs, ys, f)]);
     } else out.push(['quad', tr('Quadratic', '2 次式'), tr('needs three different x', '異なる x が 3 つ必要です')]);
     // (1.16.0) polynomials of degree 3 and 4 (choosing them above the results is QCalc Pro: PRO_GATES.stats_fit)
     const SUP = ['', 'x', 'x²', 'x³', 'x⁴'], POW = ['', 'x', 'x^2', 'x^3', 'x^4'];
     for (const [key, d, name] of [['cubic', 3, tr('Cubic', '3 次式')], ['quartic', 4, tr('Quartic', '4 次式')]]) {
       const c0 = distinct > d ? statPoly(xs, ys, d) : null;
       if (!c0) { out.push([key, name, distinct > d ? tr('cannot be worked out for these values', 'この値では求められません') : trf('needs {0} different x', '異なる x が {0} 個必要です', d + 1)]); continue; }
-      const c = c0.map((v, k) => snap(v, k)), f = (x) => c.reduceRight((acc, v) => acc * x + v, 0);
+      const c = c0.map((v, k) => snap(v, k)), fx = (x) => c.reduceRight((acc, v) => acc * x + written(v), 0), f = centered(c0.b, c0.m); // (B-10 R4-07; I-08 N2-01 as written)
       let rest = '', restE = '';
       for (let k = d - 1; k >= 0; k--) { rest += signed(c[k], SUP[k]); restE += signedE(c[k], POW[k]); }
       const [sh, ex] = lead(c[d], SUP[d], rest, restE);
-      out.push([key, name, 'y = ' + sh, c[d] ? ex.replace(SUP[d], POW[d]) : ex, f, statR2(xs, ys, f)]);
+      out.push([key, name, 'y = ' + sh, polyExpr(c0.b, c0.m, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx), f, statR2(xs, ys, f)]);
     }
     const ypos = ys.every((y) => y > 0), xpos = xs.every((x) => x > 0);
+    // ((2.1.0, fix/stats-review6, B-10 R6-08) the exponential and the power found as lines on the logarithms are worked out around the
+    // means of those lines (ln y = ȳ' + b (x − x̄)), and exp taken once at the end: with the years as x (2024, 2025, 2026 and y 1, 2, 4)
+    // the factor in front, e^(ȳ' − b x̄), was 0 (e^−1403), its product with e^(0.69 x) (∞) NaN, and the prediction and R² NaN. The equation
+    // shown, the expression of the history, the copy and the graph are y = a e^(bx) (y = a x^b) when that form, as written (12 digits),
+    // gives the same values at the data; else around the x of the data nearest the centre: y = 2 e^(0.6931471806 (x − 2025)), y = A (x/m)^b
+    const nearX = (c) => xs.reduce((p, x) => (Math.abs(x - c) < Math.abs(p - c) ? x : p), xs[0]);
+    // the x it is centred on, in the equation shown: as typed, without the separators of thousands (x − 2025, not x − 2,025)
+    const atX = (m) => (/e/.test(String(m)) ? N(m) : toDisplay(String(m)).replace('-', '−'));
+    const sameAt = (g, f) => xs.every((x) => { const u = g(x), v = f(x); return isFinite(u) && Math.abs(u - v) <= 1e-9 * Math.max(Math.abs(v), yr); });
     const Le = ypos ? statLine(xs, ys.map(Math.log)) : null;
-    if (Le) { const a = Math.exp(Le.b), b = Le.a, f = (x) => a * Math.exp(b * x); out.push(['exp', tr('Exponential', '指数'), 'y = ' + co(N, a, ' e^(' + co(N, b, 'x') + ')'), co(E, a, ' e^(' + co(E, b, 'x') + ')'), f, statR2(xs, ys, f)]); }
+    if (Le) {
+      const b = Le.a, f = (x) => Math.exp(Le.mv + b * (x - Le.mu)), a = Math.exp(Le.b);
+      if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.exp(written(b) * x), f)) out.push(['exp', tr('Exponential', '指数'), 'y = ' + co(N, a, ' e^(' + co(N, b, 'x') + ')'), co(E, a, ' e^(' + co(E, b, 'x') + ')'), f, statR2(xs, ys, f)]);
+      else {
+        const m = nearX(Le.mu), A = Math.exp(Le.mv + b * (m - Le.mu)), sm = String(m).replace('-', '−');
+        const eb = E(b), be = (eb === '1' ? '' : eb === '−1' ? '−' : eb + ' × ') + '(x − ' + sm + ')';
+        out.push(['exp', tr('Exponential', '指数'), 'y = ' + co(N, A, ' e^(' + co(N, b, ' (x − ' + atX(m) + ')') + ')'), co(E, A, ' e^(' + be + ')'), f, statR2(xs, ys, f)]);
+      }
+    }
     else out.push(['exp', tr('Exponential', '指数'), ypos ? tr('needs two different x', '異なる x が 2 つ必要です') : tr('every y must be above 0', 'y がすべて 0 より大きいときだけ使えます')]);
     const Ll = xpos ? statLine(xs.map(Math.log), ys) : null;
     if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => a + b * Math.log(x); out.push(['log', tr('Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x'), '')[0], lead(a, '', '', signedE(b, ' ln(x)'))[1], f, statR2(xs, ys, f)]); }
     else out.push(['log', tr('Logarithmic', '対数'), xpos ? tr('needs two different x', '異なる x が 2 つ必要です') : tr('every x must be above 0', 'x がすべて 0 より大きいときだけ使えます')]);
     const Lp = xpos && ypos ? statLine(xs.map(Math.log), ys.map(Math.log)) : null;
-    if (Lp) { const a = Math.exp(Lp.b), b = Lp.a, f = (x) => a * Math.pow(x, b); out.push(['power', tr('Power', '累乗'), 'y = ' + co(N, a, ' x^' + N(b)), co(E, a, ' x^(' + E(b) + ')'), f, statR2(xs, ys, f)]); }
+    if (Lp) {
+      const b = Lp.a, f = (x) => Math.exp(Lp.mv + b * (Math.log(x) - Lp.mu)), a = Math.exp(Lp.b);
+      if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.pow(x, written(b)), f)) out.push(['power', tr('Power', '累乗'), 'y = ' + co(N, a, ' x^' + N(b)), co(E, a, ' x^(' + E(b) + ')'), f, statR2(xs, ys, f)]);
+      else {
+        const m = nearX(Math.exp(Lp.mu)), A = Math.exp(Lp.mv + b * (Math.log(m) - Lp.mu)), sm = String(m);
+        out.push(['power', tr('Power', '累乗'), 'y = ' + co(N, A, ' (x/' + atX(m) + ')^' + N(b)), co(E, A, ' (x / ' + sm + ')^(' + E(b) + ')'), f, statR2(xs, ys, f)]);
+      }
+    }
     else out.push(['power', tr('Power', '累乗'), xpos && ypos ? tr('needs two different x', '異なる x が 2 つ必要です') : tr('every x and y must be above 0', 'x と y がすべて 0 より大きいときだけ使えます')]);
     return out;
   }
@@ -25114,22 +27335,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     [tr('A room', '部屋の広さ'), [tr('width', '横') + ' = 3.6 m', tr('depth', '奥行き') + ' = 2.7 m', tr('width × depth', '横 × 奥行き'), tr('ans to ft^2', 'ans to ft^2')]]
   ];
   // the line with the names (and ans) replaced: { expr } or { error }
+  // ((2.1.0, fix/notes-names, B-10 R3-04) the line is gone through once, and only what was typed is replaced: until then each name was
+  // replaced in the line as the longer names had left it, so that the value put for one could be read again for another. 距離 = 5 m,
+  // m = 2, then 距離 × 4 was (5 (2)) × 4 = 40 (the unit m of 5 m taken for the name m), not 20 m. At each place the longest name that
+  // is a whole word there is taken)
   function noteExpand(text, names, prev) {
     const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
-    let s = text;
-    const keys = Object.keys(names).concat(prev !== null ? ['ans'] : []).sort((a, b) => b.length - a.length);
-    for (const k of keys) {
-      const v = k === 'ans' && !(k in names) ? prev : names[k];
-      let out = '', i = 0;
-      for (;;) {
-        const j = s.indexOf(k, i);
-        if (j < 0) { out += s.slice(i); break; }
-        if (!isCh(s[j - 1]) && !isCh(s[j + k.length])) { out += s.slice(i, j) + '(' + v + ')'; i = j + k.length; }
-        else { out += s.slice(i, j + 1); i = j + 1; }
-      }
-      s = out;
+    const s = String(text);
+    const keys = Object.keys(names).concat(prev !== null && !('ans' in names) ? ['ans'] : []).sort((a, b) => b.length - a.length);
+    let out = '', i = 0;
+    while (i < s.length) {
+      let hit = null;
+      if (!isCh(s[i - 1])) for (const k of keys) if (s.startsWith(k, i) && !isCh(s[i + k.length])) { hit = k; break; }
+      if (hit === null) { out += s[i]; i++; continue; }
+      out += '(' + (hit === 'ans' && !(hit in names) ? prev : names[hit]) + ')';
+      i += hit.length;
     }
-    return { expr: s };
+    return { expr: out };
   }
   // ---- (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the notes: a payslip, a receipt or a statement copied
   // as text. Several lines pasted are read so (notePasteRead) when at least two of them are a name with an amount and no line is a
@@ -25192,6 +27414,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (the amount begins a word: after a space, a colon or a tab, after a name in CJK or Hangul, or with a mark of its own)
       // ((the match may begin with the space before the amount))
       if (head && !/^\s/.test(r.slice(m.index)) && !/[\s:：…]/.test(before) && !(m[1] || m[2]) && !/[\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF)）]/.test(before)) return null;
+      // ((2.1.0, fix/notes-d035, B-10 R3-10, D-035) a name of Latin letters with "-number" right after it is a subtraction, not an amount:
+      // x-1 and y-2 pasted were x = −1 and y = −2. 値引 -50 (a space) and 値引-50 (not Latin letters) are amounts as before
+      if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(head) && /^[−-]/.test(r.slice(m.index))) return null;
       return { head: head.replace(/[\s:：….]+$/, '').replace(/^(\d{1,2}[.)]\s+|[・•●○◆◇■□*-]\s*)/, '').trim(), neg: !!(m[1] || m[3]), i: n.i, f: n.f };
     };
     const kind = (r) => {
@@ -25324,8 +27549,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // larger, longer or not text is not read, with a sheet that says why. Into the first memo it is free (an empty memo,
   // or at the end of a memo); as a second memo or more it is QCalc Pro, as more memos are.
   const IMPORT_MAX_BYTES = 1048576;
-  const CSV_LINE_NAMES = ['line', '行', 'zeile', 'línea', 'ligne', '행'];
-  const CSV_CALC_NAMES = ['calculation', '計算', 'rechnung', 'cálculo', 'calcul', '계산'];
+  // ((2.1.0, fix/notes-csv-table, B-10 R3-01) and the words of Italian, Indonesian and Portuguese, as the notes write them (riga, baris, linha;
+  // calcolo, perhitungan): a memo saved in those was read as a CSV of one's own, its first column the numbers of the lines)
+  const CSV_LINE_NAMES = ['line', '行', 'zeile', 'línea', 'ligne', '행', 'riga', 'baris', 'linha'];
+  const CSV_CALC_NAMES = ['calculation', '計算', 'rechnung', 'cálculo', 'calcul', '계산', 'calcolo', 'perhitungan'];
   function importDecode(bytes) {
     const has = (...b) => b.every((x, i) => bytes[i] === x);
     let text;
@@ -25361,6 +27588,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
     return rows;
   }
+  // ((2.1.0, fix/notes-csv-table, B-10 R3-09) a table saved by QCalc (tableRows): "#" over its first column, its rows numbered 1, 2, 3 …
+  // in it, its last two rows the total and the average (in any of the 10 languages), and every row as many cells as the first
+  const NOTE_TOTALS = ['total', '合計', 'summe', 'totale', '합계'], NOTE_AVGS = ['average', '平均', 'mittelwert', 'media', 'moyenne', 'rata-rata', '평균', 'média'];
+  function noteOwnTable(rows) {
+    if (!rows || rows.length < 3 || String(rows[0][0]).trim() !== '#') return false;
+    const w = rows[0].length, lab = (r) => String(r[0]).trim().toLowerCase();
+    if (NOTE_TOTALS.indexOf(lab(rows[rows.length - 2])) < 0 || NOTE_AVGS.indexOf(lab(rows[rows.length - 1])) < 0) return false;
+    for (let i = 1; i < rows.length - 2; i++) if (String(rows[i][0]).trim() !== String(i)) return false;
+    return rows.every((r) => r.length === w);
+  }
   // the lines of what was read: { lines, csv: 'qcalc' | 'first' | '' } or { error, n }
   function importParse(text, name, mime) {
     text = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
@@ -25385,10 +27622,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       lines = lines.map((l) => l.replace(/\t/g, ' ').replace(/ {2}→ {2}[=≈] .*$/, '').replace(/\s+$/, ''));
     }
     if (!lines.length || lines.every((l) => !l.trim())) return { error: 'empty' };
-    if (lines.length > NOTE_MAX) return { error: 'lines', n: lines.length };
     if (lines.some((l) => l.length > MAX_INPUT)) return { error: 'long' };
     // (1.16.0: the rows of a CSV, for "As a table"; the empty rows at the end left out)
-    if (rows) { while (rows.length && rows[rows.length - 1].every((c) => !String(c).trim())) rows.pop(); if (rows.length > NOTE_MAX + 1) rows = rows.slice(0, NOTE_MAX + 1); }
+    // ((2.1.0, fix/notes-csv-table, B-10 R3-03) not cut to 301 rows, and more than 300 lines are refused only for the lines: a table is
+    // counted by its rows of data when it is read as one (a table saved by QCalc has 3 rows more: the names, the total, the average; one
+    // of 298 to 300 rows was refused until then, and a longer one cut)
+    if (rows) while (rows.length && rows[rows.length - 1].every((c) => !String(c).trim())) rows.pop();
+    const table = kind === 'first' && rows && rows.length >= 2 && rows[0].length >= 2;
+    if (lines.length > NOTE_MAX) { if (!table) return { error: 'lines', n: lines.length }; return { lines, csv: kind, rows, linesOver: lines.length }; }
     return { lines, csv: kind, rows };
   }
   function importFailText(e, n) {
@@ -25401,12 +27642,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       : tr('Could not read the file', 'ファイルを読み込めませんでした');
   }
   // a sheet with only its message and OK (why a file was not read)
-  function messageSheet(text) {
+  // (long: (2.1.0) the whole text, not cut after 4 lines (.stitle-long))
+  function messageSheet(text, long) {
     if (sheetResolve) closeSheet(null);
     return new Promise((resolve) => {
       const sh = $('#sheet');
       sh.textContent = '';
-      sh.append(el('div', { class: 'stitle', text, role: 'alert' }), el('button', { class: 'accent', text: tr('OK', 'OK'), onclick: () => closeSheet('ok') }));
+      sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text, role: 'alert' }), el('button', { class: 'accent', text: tr('OK', 'OK'), onclick: () => closeSheet('ok') }));
       sheetResolve = resolve;
       $('#scrim').classList.add('show', 'over-panels');
       sh.classList.add('open');
@@ -25513,8 +27755,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the lines follow (noteRenumber: map(n) gives the new number of line n, or 0 when it is gone: "#?", which says so).
   // A line that starts with "#" and a digit is a reference, not a note (a note: "#" and anything else, or "//").
   const NOTE_REF = LINE_REF; // (the same "#n" as in the history, expandLineRefs)
-  const noteRenumber = (lines, map) => lines.map((l) => String(l).replace(NOTE_REF, (all, k) => { if (k === '?') return all; const n = map(Number(k)); return n ? '#' + n : '#?'; }));
+  // ((2.1.0, fix/notes-csv-table, B-10 R3-11) a line that is a note (# …, // …) is left as it is: its "#123" is not a line of the memo (a line
+  // put in at the top made "# receipt #123" "# receipt #124" until then)
   const NOTE_COMMENT = /^\s*(#(?![\d?])|\/\/)/;
+  const noteRenumber = (lines, map) => lines.map((l) => (NOTE_COMMENT.test(String(l)) ? String(l) : String(l).replace(NOTE_REF, (all, k) => { if (k === '?') return all; const n = map(Number(k)); return n ? '#' + n : '#?'; })));
   // A memo as a table (QCalc Pro, 'notes_table'): columns with names, the cells typed (numbers with units or currencies,
   // or words, as the name of an item), and columns worked out by a formula of the others ("Qty × Price"); under them the
   // total and the average of each column of values. The table is kept with its memo ({ kind: 'table', table: { cols:
@@ -25537,7 +27781,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openNotesTool() {
     const p = panel('notes', tr('Calculation notes', '計算メモ'), (p) => {
       const saved = store.get('qalc.notes', null) || {};
-      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice(0, 50) : [{ id: 1, title: tr('Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null };
+      // ((2.1.0, fix/notes-memo-limit) every memo saved (until then the first 50: a 51st was lost at the next save)
+      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null };
       if (!N.memos.some((m) => m.id === N.cur)) N.cur = N.memos[0].id;
       const memo = () => N.memos.find((m) => m.id === N.cur) || N.memos[0];
       const isTable = () => memo().kind === 'table' && memo().table && Array.isArray(memo().table.cols);
@@ -25548,6 +27793,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const fillPick = () => { pick.textContent = ''; for (const m of N.memos) pick.append(el('option', { value: String(m.id), text: m.title })); pick.value = String(N.cur); };
       pick.addEventListener('change', () => { N.cur = Number(pick.value); N.cache = []; save(); build(); run(0); });
       const addBtn = tapButton({ class: 'btn', text: tr('+ New memo', '＋ 新しいメモ') + (PRO_GATES.notes === 'pro' && !hasPro() && N.memos.length >= 1 ? '  ⭐ Pro' : ''), 'aria-label': tr('New memo', '新しいメモ') }, () => {
+        // ((2.1.0, fix/notes-memo-limit) 50 memos at most, as a memo read from a file or pasted (until then a 51st could be made here,
+        // and it was lost when the notes were opened again: the first 50 were opened, then saved)
+        if (N.memos.length >= 50) { messageSheet(tr('There can be up to 50 memos', 'メモは 50 個までです')); return; }
         if (N.memos.length >= 1 && !proGate('notes')) return;
         const id = Math.max(...N.memos.map((m) => m.id)) + 1;
         N.memos.push({ id, title: trf('Memo {0}', 'メモ {0}', N.memos.length + 1), lines: [''] }); N.cur = id; N.cache = []; save(); fillPick(); build(); run(0);
@@ -25622,22 +27870,28 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           e.preventDefault();
           const rows = t.replace(/\r/g, '').split('\n'), L0 = memo().lines;
           const before = inp.value.slice(0, inp.selectionStart), after = inp.value.slice(inp.selectionEnd);
-          // the lines of the memo with these lines in place of this one (the text before and after the caret stays with them)
+          // the lines of the memo with these lines in place of this one (the text before and after the caret stays with them), or { over: the
+          // lines it would have } when that is more than a memo keeps. ((2.1.0, fix/notes-paste, B-10 R3-02) until then the lines past 300 were
+          // cut, the last of them with the text after the caret: "1234" in line 300 with the caret after 12, "5", "6" pasted, was "125" alone)
           const with_ = (add0, apart) => {
             const add = add0.slice();
             if (apart) { if (before.trim()) add.unshift(before); if (after.trim()) add.push(after); }
             else { add[0] = before + add[0]; add[add.length - 1] += after; }
-            const put = add.slice(0, NOTE_MAX - L0.length + 1);
+            if (L0.length - 1 + add.length > NOTE_MAX) return { over: L0.length - 1 + add.length };
             // (the lines below move down: their numbers in the lines follow; the lines pasted keep theirs)
-            const L = noteRenumber(L0, (k) => (k > i + 1 ? k + put.length - 1 : k));
-            L.splice(i, 1, ...put);
+            const L = noteRenumber(L0, (k) => (k > i + 1 ? k + add.length - 1 : k));
+            L.splice(i, 1, ...add);
             return L;
           };
           const plain = with_(rows, false);
+          // (too many lines: nothing pasted, the memo as it was, and why)
+          if (plain.over) { toast(trf('Not pasted: a memo keeps {0} lines at most (it would have {1})', '貼り付けませんでした：メモは {0} 行までです（{1} 行になります）', NOTE_MAX, plain.over), 6000); return; }
           // ((1.18.3) names and amounts (a payslip, a receipt): "name = amount" lines, with Undo: notePasteRead)
           const read = notePasteRead(rows);
           if (!read) { relines(plain, null, i); return; }
           const made = with_(read.lines, true), madeText = JSON.stringify(made);
+          // ((2.1.0, B-10 R3-02) read so, they would be too many (the lines of the sums of a payslip): pasted as they are)
+          if (made.over) { relines(plain, null, i); return; }
           relines(made, null, i);
           const said = [trf('Read as names and amounts ({0} lines)', '名前と金額の行として読みました（{0} 行）', read.items)];
           if (read.paired) said.push(trf('Names and amounts in columns were paired in order ({0})', '名前の列と金額の列を、上から順に組にしました（{0} 組）', read.paired));
@@ -25667,16 +27921,31 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (isTable()) { runTable(); return; }
         const seq = ++N.seq, L = memo().lines, rows = list.querySelectorAll('.note-line');
         // (what the lines above give: their names, the value of the line above, the start of the sum)
-        const names = {};
-        let prev = null, sumFrom = 0;
+        // ((2.1.0, fix/notes-d035, B-10 R3-12, D-035) and the lines in error a line may rely on: prevErr, the line above when it is in error
+        // (for ans); errNames, the names whose line is in error; sumErr, the first line in error since the last total (for a total). Such a
+        // line gives no answer but "Fix the error on line n above" (n: the line where the error began). Until then the error was passed
+        // over: 5, #9 (an error), ans + 1 was 6; 100, #?, 合計 was 100; 価格 = 123, 価格 = #?, 価格 × 2 was 246. Blank lines and notes are
+        // passed over as before)
+        const names = {}, errNames = {};
+        let prev = null, sumFrom = 0, prevErr = 0, sumErr = 0;
         for (let i = 0; i < from; i++) {
           const c = N.cache[i];
           // (a line not finished, or changed meanwhile, is calculated again from there)
           if (!c || !c.done || c.text !== String(L[i] || '')) { from = i; break; }
           if (c.name) names[c.name] = c.expr;
-          if (c.ok) prev = c.expr;
-          if (c.total) sumFrom = i + 1;
+          if (c.ok) { prev = c.expr; prevErr = 0; } else if (c.err) prevErr = c.root || i + 1;
+          if (c.aname) { if (c.ok) delete errNames[c.aname]; else if (c.err) errNames[c.aname] = c.root || i + 1; }
+          if (c.total) { sumFrom = i + 1; sumErr = 0; } else if (c.err && !sumErr) sumErr = c.root || i + 1;
         }
+        // (a line in error: what relies on it later says so; root: the line where the error began)
+        const failed = (i, c, name, root) => {
+          c.root = root;
+          prevErr = root;
+          if (name) { c.aname = name; errNames[name] = root; }
+          if (!c.total && !sumErr) sumErr = root;
+        };
+        const DEP = /\u0000(\d+)\u0000/;
+        const depErr = (n) => trf('Fix the error on line {0} above', '上の {0} 行目のエラーを直してください', n);
         for (let i = from; i < L.length; i++) {
           if (seq !== N.seq) return;
           const text = String(L[i] || ''), res = rows[i] && rows[i].querySelector('.note-res'), c = { text };
@@ -25687,11 +27956,30 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             const parts = [];
             for (let k = sumFrom; k < i; k++) if (N.cache[k] && N.cache[k].ok && !N.cache[k].total) parts.push('(' + N.cache[k].expr + ')');
             body = parts.length ? parts.join(' + ') : '0'; c.total = true; sumFrom = i + 1;
+            // ((R3-12) a line above it in error: no total)
+            if (sumErr) {
+              const root = sumErr;
+              sumErr = 0;
+              c.done = true; c.ok = false; c.err = depErr(root);
+              failed(i, c, null, root);
+              if (res) { res.textContent = c.err; res.classList.add('bad'); }
+              continue;
+            }
           } else {
             const m = NOTE_ASSIGN.exec(text);
             if (m && !/^(ans)$/i.test(m[1])) { name = m[1]; body = m[2]; }
           }
-          let ex = c.total ? { expr: body } : noteExpand(normalizeExpr(body), names, prev);
+          // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
+          const namesNow = Object.assign({}, names);
+          for (const [k, n] of Object.entries(errNames)) namesNow[k] = '\u0000' + n + '\u0000';
+          let ex = c.total ? { expr: body } : noteExpand(normalizeExpr(body), namesNow, prevErr ? '\u0000' + prevErr + '\u0000' : prev);
+          const dep = c.total ? null : DEP.exec(ex.expr);
+          if (dep) {
+            c.done = true; c.ok = false; c.err = depErr(Number(dep[1]));
+            failed(i, c, name, Number(dep[1]));
+            if (res) { res.textContent = c.err; res.classList.add('bad'); }
+            continue;
+          }
           // (#n: the result of line n, a line above this one)
           let refErr = '';
           if (!c.total) {
@@ -25706,21 +27994,26 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }
           if (refErr) {
             c.done = true; c.ok = false; c.err = refErr;
+            failed(i, c, name, i + 1);
             if (res) { res.textContent = refErr; res.classList.add('bad'); }
             continue;
           }
-          const r = await Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 });
+          const r = await withGiac(ex.expr, engineOpts(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
           if (seq !== N.seq) return;
           c.done = true;
-          if (r.ok && r.result && !r.timeout && !(r.messages || []).some((q) => q.type === 'error')) {
+          // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
+          const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, ex.expr) : '';
+          if (r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error')) {
             c.ok = true; c.expr = ex.expr; c.shown = groupText(resultText(r)); // (1.15.0: the groups of digits as on the calculator)
-            if (name) { c.name = name; names[name] = ex.expr; }
-            prev = ex.expr;
+            if (name) { c.name = name; c.aname = name; names[name] = ex.expr; delete errNames[name]; }
+            prev = ex.expr; prevErr = 0;
             if (res) { res.textContent = (c.total ? tr('Total ', '合計 ') : '') + c.shown; res.classList.remove('bad'); }
+            if (res && r.cas) res.append(el('span', { class: 'note-cas', text: tr('Calculated with Giac', 'Giac で計算') })); // ((2.1.0, LOW-5, as D-021)
           } else {
             c.ok = false;
-            const err = r.timeout ? tr('took too long', '時間がかかりすぎました') : localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('could not be calculated', '計算できませんでした');
+            const err = r.timeout ? tr('took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('could not be calculated', '計算できませんでした');
             c.err = err;
+            failed(i, c, name, i + 1);
             if (res) { res.textContent = err; res.classList.add('bad'); }
           }
         }
@@ -25733,9 +28026,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;
         if (TB.calc.has(key)) return TB.calc.get(key);
-        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {}), timeout: 4000 });
-        const v = r.ok && r.result && !r.timeout && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
-          : { ok: false, err: r.timeout ? tr('took too long', '時間がかかりすぎました') : localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('could not be calculated', '計算できませんでした') };
+        const o = Object.assign(engineOpts(), prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {});
+        const r = await withGiac(expr, o, 4000, () => Bridge.send('calc', { expr, opts: o, timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
+        const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : ''; // ((2.1.0) as a line of the notes
+        const v = r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
+          : { ok: false, err: r.timeout ? tr('took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('could not be calculated', '計算できませんでした') };
         if (TB.calc.size > 3000) TB.calc.clear();
         TB.calc.set(key, v);
         return v;
@@ -26028,7 +28323,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       });
       // (1.15.0) what was read: as a new memo (an empty memo takes it; a second memo is QCalc Pro), at the end of this memo,
       // or one line into the input field; (1.16.0) a CSV file with two columns or more also as a table (its first row: the
-      // names of the columns; QCalc Pro, as tables are)
+      // names of the columns; QCalc Pro, as tables are); ((2.0.1) true when the lines went into a memo: not when the sheet was
+      // closed, a Pro feature was asked for, the memo was full, or the line went into the input field)
       p.importLines = async (got) => {
         // (P1: values pasted into the input field go into the example memo of a first start, as into an empty memo)
         const example = got.pasted && N.memos.length === 1 && !isTable() && JSON.stringify(memo().lines) === JSON.stringify(NOTE_EX()[0][1].map(decSign));
@@ -26036,11 +28332,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const lock = PRO_GATES.notes === 'pro' && !hasPro() && !empty;
         const head = got.name ? trf('Read “{0}”: {1} lines', '「{0}」を読み込みます（{1} 行）', got.name, n) : trf('Text received: {0} lines', '受け取った文字（{0} 行）', n);
         const asTable = got.csv === 'first' && got.rows && got.rows.length >= 2 && got.rows[0].length >= 2;
+        // ((2.1.0, B-10 R3-03) more lines than a memo holds: as a table only (its rows of data are counted then)
+        if (got.linesOver && !asTable) { messageSheet(importFailText('lines', got.linesOver)); return; }
         const note = got.csv === 'first' ? '\n' + (asTable ? tr('A CSV file: as a table, or its first column as lines', 'CSV のファイル：表にするか、1 列目を行として読み込みます') : tr('A CSV file: its first column is read', 'CSV の 1 列目を読み込みます')) : '';
         const peek = '\n' + clip(got.lines.filter((l) => l.trim()).slice(0, 3).join(' / '), 90);
         const acts = [];
         if (asTable) acts.push(['table', tr('As a table (the first row: the names of the columns)', '表にする（1 行目を列の名前に）') + tlock(), 'accent']);
-        acts.push(['new', tr('As a new memo', '新しいメモにする') + (lock ? '  ⭐ Pro' : ''), asTable ? '' : 'accent'], ['add', tr('At the end of this memo', '今のメモの最後に足す')]);
+        if (!got.linesOver) acts.push(['new', tr('As a new memo', '新しいメモにする') + (lock ? '  ⭐ Pro' : ''), asTable ? '' : 'accent'], ['add', tr('At the end of this memo', '今のメモの最後に足す')]);
         if (n === 1) acts.push(['field', tr('Put it into the input field', '入力欄に入れる')]);
         const k = got.direct || await sheet(head + note + peek, acts);
         if (!k) return;
@@ -26055,11 +28353,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!proGate('notes_table')) return;
           let rows = got.rows.map((r) => r.map((v) => String(v).replace(/\s+/g, ' ').trim()));
           // (a table saved by QCalc: its first column is the number of the row, and its last rows the total and the average)
-          if (rows[0][0] === '#') { rows = rows.filter((r, i) => i === 0 || /^\d+$/.test(r[0])).map((r) => r.slice(1)); }
+          // ((2.1.0, B-10 R3-09) known by all of it (noteOwnTable), not by "#" over the first column alone: a CSV of one's own with "#" over a
+          // column of names (AA, BB, 12) lost the rows whose name was not a number, and the column; another CSV keeps every row and column)
+          if (noteOwnTable(rows)) rows = rows.slice(0, -2).map((r) => r.slice(1));
+          // ((2.1.0, B-10 R3-03) more rows of data than a memo holds: refused, with why (they were cut at 300)
+          if (rows.length - 1 > NOTE_MAX) { messageSheet(importFailText('lines', rows.length - 1)); return; }
           const nc = Math.min(NOTE_COLS, Math.max(...rows.map((r) => r.length)));
           const cols = [];
           for (let j = 0; j < nc; j++) { let nm = (rows[0][j] || '').slice(0, 24) || trf('Column {0}', '列{0}', j + 1); while (cols.some((c) => c.n === nm)) nm += '′'; cols.push({ n: nm, f: '' }); }
-          const body = rows.slice(1, NOTE_MAX + 1).map((r) => cols.map((c, j) => r[j] || ''));
+          const body = rows.slice(1).map((r) => cols.map((c, j) => r[j] || ''));
           const tbl = { cols, rows: body.length ? body : [cols.map(() => '')] };
           const blankNow = !isTable() && L.every((l) => !String(l).trim());
           if (blankNow) { memo().kind = 'table'; memo().table = tbl; if (got.title) memo().title = got.title; }
@@ -26071,7 +28373,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }
           N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
           toast(trf('Read into “{0}” as a table: {1} rows, {2} columns', '「{0}」に表として読み込みました（{1} 行、{2} 列）', memo().title, tbl.rows.length, cols.length), 2500);
-          return;
+          return true;
         }
         if (k === 'new') {
           if (empty) into(memo());
@@ -26083,16 +28385,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }
           N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
           toast(got.pasted ? trf('Put into “{0}”: {1} lines', '「{0}」に {1} 行を入れました', memo().title, n) : trf('Read into “{0}”: {1} lines', '「{0}」に {1} 行を読み込みました', memo().title, n), 2500);
-          return;
+          return true;
         }
         // at the end of this memo (its empty lines at the end go; a table memo shows its lines again)
         memo().kind = '';
         let end = L.length;
         while (end > 0 && !String(L[end - 1]).trim()) end--;
         if (end + n > NOTE_MAX) { messageSheet(trf('A memo holds up to {0} lines: with these it would have {1}', '1 つのメモは {0} 行までです。足すと {1} 行になります', NOTE_MAX, end + n)); return; }
-        if (empty) into(memo()); else L.splice(end, L.length - end, ...got.lines);
+        // ((2.1.0, B-10 R3-01) the lines of a memo saved by QCalc refer to their own lines: #k becomes #(k + the lines kept above them); until
+        // then #1 × 2 of the file, put after a line 100, was (100) × 2 = 200, not 14. Other text is put as it is (its #n are the memo's lines)
+        const own = got.csv === 'qcalc' ? noteRenumber(got.lines, (k) => (k <= n ? k + end : 0)) : got.lines;
+        if (empty) into(memo()); else L.splice(end, L.length - end, ...own);
         save(); fillPick(); titleIn.value = memo().title; build(); run(empty ? 0 : end);
         toast(trf('Added to “{0}”: {1} lines', '「{0}」に {1} 行を足しました', memo().title, n), 2500);
+        return true;
       };
       // (1.16.0) the card of what is new: the memo as a table
       p.showTable = () => { if (!isTable()) setMode('table'); };
@@ -26178,8 +28484,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return [Math.max(0, Math.floor(m - 5 * s - 1)), Math.ceil(m + 5 * s + 2)];
   }
   // the engine's expressions: the cumulative probability P(X ≤ x), the density or P(X = x), the quantile (null: here)
+  // ((2.1.0, fix/stats-review6, B-10 R6-07) the numbers with every digit of their value (exprIn): the probability 0.9999999999999 shown was
+  // normdistinv(1, 0, 1) with 12 digits
   function distExpr(k, P, what, x) {
-    const E = exprNum;
+    const E = exprIn;
     const args = k === 'norm' ? [E(P.mu), E(P.sd)] : k === 'binom' ? [E(P.n), E(P.p)] : k === 'pois' ? [E(P.lam)] : [E(P.df)];
     const f = { norm: 'normdist', binom: 'binomdist', pois: 'poisson', t: 'tdist', chisq: 'chisqdist' }[k];
     if (what === 'cdf') return f + '(' + [E(x)].concat(args, ['1']).join(', ') + ')';
@@ -26188,11 +28496,80 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return inv ? inv + '(' + [E(x)].concat(args).join(', ') + ')' : null;
   }
   // the smallest whole k with P(X ≤ k) ≥ q (binomial, Poisson), summed here
+  // ((2.1.0, fix/stats-numbers, B-10 R4-02) The probabilities are worked out from the mode outwards by their ratios (relative to the
+  // mode's), the part left of k summed from its small end and the part right of k from its small end, each with Neumaier's compensated
+  // sum; q is compared with the left part, or 1 − q (exact for q > ½) with the right part. A tie within the rounding is settled exactly
+  // with whole numbers (BigInt) when p is a short decimal and n not too large, and for p = ½, q = ½ and n odd by the symmetry. p = 0
+  // and p = 1 are on their own. Until then the terms were summed from 0 and compared with q − 10⁻¹²: n = 100, p = ½, q = 10⁻¹³ gave 0
+  // (15), n = 1, p = 1, q = 10⁻¹³ gave 0 (1), n = 10001, p = q = ½ gave 5001 (5000), n = 10000, p = ½, q = 0.999999999999 gave 10000
+  // (5352: the sum never reached q, and the largest k was the answer)
   function distDiscreteQuantile(k, P, q) {
-    let c = 0;
-    const top = k === 'binom' ? P.n : Math.ceil(P.lam + 50 * Math.sqrt(P.lam) + 100);
-    for (let i = 0; i <= top; i++) { c += distPdf(k, P, i); if (c >= q - 1e-12) return i; }
-    return top;
+    if (!(q > 0)) return 0;
+    if (k === 'binom' && P.p === 0) return 0;
+    if (k === 'binom' && P.p === 1) return P.n;
+    if (k === 'binom' && P.p === 0.5 && q === 0.5 && P.n % 2 === 1) return (P.n - 1) / 2; // (P(X ≤ (n − 1)/2) = ½ exactly)
+    const binom = k === 'binom', top = binom ? P.n : Infinity;
+    const mode = binom ? Math.min(P.n, Math.floor((P.n + 1) * P.p)) : Math.floor(P.lam);
+    const up = (i) => (binom ? (P.n - i) / (i + 1) * (P.p / (1 - P.p)) : P.lam / (i + 1)); // w(i + 1) / w(i)
+    // the weights w(i) / w(mode), from the mode down to 0 and up to the top, until they are 0 as numbers
+    const left = [], right = [];
+    for (let i = mode, w = 1; i >= 0 && w > 0; i--) { left.push(w); if (i > 0) w /= up(i - 1); }
+    for (let i = mode + 1, w = up(mode); i <= top && w > 0; i++) { right.push(w); w *= up(i); }
+    const lo = mode - left.length + 1; // (the smallest i with a weight)
+    const ws = left.slice().reverse().concat(right); // w(lo), w(lo + 1) … in order
+    const sum = (a) => { let t = 0, c = 0; for (const x of a) { const y = t + x; c += Math.abs(t) >= Math.abs(x) ? (t - y) + x : (x - y) + t; t = y; } return t + c; };
+    const W = sum(ws.slice().sort((a, b) => a - b));
+    let at = -1, tie = false;
+    if (q <= 0.5) {
+      // P(X ≤ k) ≥ q: the left part, summed from the small end
+      let t = 0, c = 0, prev = -Infinity;
+      const need = q * W, tol = 1e-12 * W;
+      for (let j = 0; j < ws.length; j++) {
+        const x = ws[j], y = t + x; c += Math.abs(t) >= Math.abs(x) ? (t - y) + x : (x - y) + t; t = y;
+        const L = t + c;
+        if (L >= need) { at = lo + j; tie = Math.abs(L - need) <= tol || Math.abs(prev - need) <= tol; break; }
+        prev = L;
+      }
+    } else {
+      // P(X > k) ≤ 1 − q: the right part, summed from its small end (the far right) towards the mode
+      const r = 1 - q, n = ws.length, tail = new Array(n + 1).fill(0);
+      let t = 0, c = 0;
+      for (let j = n - 1; j >= 0; j--) { const x = ws[j], y = t + x; c += Math.abs(t) >= Math.abs(x) ? (t - y) + x : (x - y) + t; t = y; tail[j] = t + c; }
+      const tol = 1e-12 * W;
+      for (let j = 0; j < n; j++) if (tail[j + 1] <= r * W) { at = lo + j; tie = Math.abs(tail[j + 1] - r * W) <= tol || Math.abs(tail[j] - r * W) <= tol; break; }
+      if (at < 0) at = lo + n - 1;
+    }
+    if (at < 0) at = binom ? P.n : lo + ws.length - 1;
+    // a tie: P(X ≤ at) and q worked out exactly (binomial, p and q short decimals, n × the digits of p ≤ 40,000), as P(X ≤ at − 1) too
+    if (tie && binom) { if (binomExactAtLeast(P.n, P.p, q, at - 1) === true) at--; else if (binomExactAtLeast(P.n, P.p, q, at) === false) at++; }
+    return at;
+  }
+  // ((2.1.0, B-10 R4-02) P(X ≤ k) ≥ q for the binomial, exactly with whole numbers: true, false, or null (p or q not a short decimal, or
+  // too many digits to work out quickly)
+  function binomExactAtLeast(n, p, q, k) {
+    if (k < 0) return false;
+    if (k >= n) return true;
+    // (a number as its shortest decimal, 0.1875 or 3.0517578125e-5: a / 10^d)
+    const dec = (v) => {
+      const m = /^(\d*)\.?(\d*)(?:e([+-]?\d+))?$/.exec(String(v));
+      if (!m) return null;
+      const d = m[2].length - Number(m[3] || 0), digits = (m[1] + m[2]).replace(/^0+(?=\d)/, '') || '0';
+      return d >= 0 ? { a: BigInt(digits), d } : { a: BigInt(digits) * 10n ** BigInt(-d), d: 0 };
+    };
+    const P1 = dec(p), Q1 = dec(q);
+    if (!P1 || !Q1 || n * Math.max(1, P1.d) > 40000 || Q1.d > 40) return null;
+    const D = 10n ** BigInt(P1.d), a = P1.a, b = D - a, N = BigInt(n), K = BigInt(k), QD = 10n ** BigInt(Q1.d);
+    // the terms C(n, i) aⁱ bⁿ⁻ⁱ one after the other, exact: T_{i+1} = T_i (n − i) a / ((i + 1) b), T_{i−1} = T_i i b / ((n − i + 1) a)
+    if (2 * k <= n) {
+      // Σ_{i ≤ k} against q Dⁿ
+      let T = b ** N, S = 0n;
+      for (let i = 0n; i <= K; i++) { S += T; T = T * (N - i) * a / ((i + 1n) * b); }
+      return S * QD >= Q1.a * D ** N;
+    }
+    // Σ_{i > k} against (1 − q) Dⁿ (fewer terms)
+    let T = a ** N, S = 0n;
+    for (let i = N; i > K; i--) { S += T; T = T * i * b / ((N - i + 1n) * a); }
+    return S * QD <= (QD - Q1.a) * D ** N;
   }
   // a chart drawn on a canvas in the panels: the theme's colours, the size of the box, the device's pixels
   function chartCanvas(box, h, label) {
@@ -26250,7 +28627,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (u = x − m: Σ b_j (x − m)^j = Σ_k x^k Σ_{j ≥ k} b_j C(j, k) (−m)^(j−k))
     const c = new Array(N).fill(0), C = (j, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (j - k + i) / i; return r; };
     for (let j = 0; j < N; j++) for (let k = 0; k <= j; k++) c[k] += b[j] * C(j, k) * Math.pow(-m, j - k);
-    return c.every(isFinite) ? c : null;
+    if (!c.every(isFinite) || !b.every(isFinite)) return null;
+    c.b = b; c.m = m; // ((2.1.0, B-10 R4-07) the coefficients in u = x − m, for the values)
+    return c;
   }
   // the short names of the curves (the buttons above the results); the curves that are QCalc Pro (PRO_GATES.stats_fit)
   const STAT_CURVE_SHORT = () => ({ linear: tr('Line', '直線'), quad: tr('Degree 2', '2 次'), cubic: tr('Degree 3', '3 次'), quartic: tr('Degree 4', '4 次'), exp: tr('Exponential', '指数'), power: tr('Power', '累乗'), log: tr('Log', '対数') });
@@ -26259,15 +28638,101 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openStatsTool() {
     const p = panel('stats', tr('Statistics', '統計'), (p) => {
       const saved = store.get('qalc.stats', null) || {};
+      // ((2.1.0, fix/stats-table-format, B-10 R6-01: ChatGPT's sixth review of 12-14) the table is kept with the number format it was typed
+      // in (fmt): kept in another one, its texts are written again in this one first, read as the same values (statsTextsTo). Until then
+      // they were read again: 1,234 and 2,345 (sum 3,579) were 1.234 and 2.345 (3.579) once a decimal comma was set. fmtAsk: a table kept
+      // before its format was, with a cell read as two numbers in two formats (1,234): asked once (askBar)
+      if (typeof saved.fmt === 'string' && saved.fmt !== nfKey(NF) && nfOf(saved.fmt)) statsTextsTo(saved, nfOf(saved.fmt), NF);
       const ex0 = STAT_EX()[0];
       const D = { cols: saved.cols === 2 ? 2 : 1, rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows.slice(0, STAT_MAX) : ex0[2].map((r) => r.slice()), px: typeof saved.px === 'string' ? saved.px : '',
         // (1.16.0) the part shown (data or distributions), the curve chosen for two columns, the chart of one column and
         // the width of its bins ('' automatic), the distribution with its parameters, range and probability
         mode: saved.mode === 'dist' ? 'dist' : 'data', model: typeof saved.model === 'string' ? saved.model : 'linear', chart: saved.chart === 'box' ? 'box' : 'hist',
-        bw: typeof saved.bw === 'string' ? saved.bw : '', dist: Object.assign({ k: 'norm', P: {}, at: {} }, saved.dist && typeof saved.dist === 'object' ? saved.dist : {}) };
-      const save = () => store.set('qalc.stats', { cols: D.cols, rows: D.rows, px: D.px, mode: D.mode, model: D.model, chart: D.chart, bw: D.bw, dist: D.dist });
+        bw: typeof saved.bw === 'string' ? saved.bw : '', dist: Object.assign({ k: 'norm', P: {}, at: {} }, saved.dist && typeof saved.dist === 'object' ? saved.dist : {}),
+        // ((2.1.0, feature/stats-input-guard, B-10 I-01, I-02, R4-09) prev: the table before the last one put in whole (a file, a paste
+        // from the first box, Clear, an example taken, values sent from the history), kept with it (qalc.stats); trying: an example
+        // shown in place of your table, which stays saved as it was ({ i, label, mine })
+        prev: statTableOk(saved.prev) ? { cols: saved.prev.cols, rows: saved.prev.rows.slice(0, STAT_MAX) } : null, trying: null, fmtAsk: !!saved.fmtAsk };
+      const save = () => {
+        const t = D.trying ? D.trying.mine : D; // (an example tried is not saved: your table, its columns, x to predict and curve stay)
+        store.set('qalc.stats', { cols: t.cols, rows: t.rows, px: t.px, mode: D.mode, model: t.model, chart: t.chart, bw: t.bw, dist: D.dist, prev: D.prev || undefined, fmt: nfKey(NF), fmtAsk: D.fmtAsk || undefined });
+      };
+      const snap = () => ({ cols: D.cols, rows: D.rows.map((r) => r.slice()) });
+      // the table put in whole: the table of before kept first, and held in the storage (else nothing changes, said); Undo for a while,
+      // and "↶ Previous table" (prevBtn) as long as there is one
+      const replaceTable = (cols, rows, said) => {
+        const before = snap(), prevWas = D.prev;
+        D.prev = before; D.cols = cols; D.rows = rows;
+        if (!quietly(() => { save(); return storeHeld('qalc.stats'); })) {
+          D.prev = prevWas; D.cols = before.cols; D.rows = before.rows;
+          quietly(save);
+          setCols(D.cols);
+          messageSheet(tr('Nothing was changed: the table could not be saved (the storage of QCalc is full)', '何も変えていません：表を保存できませんでした（QCalc の保存場所がいっぱいです）'), true);
+          return false;
+        }
+        setCols(cols);
+        toast(said, 6000, [tr('Undo', '元に戻す'), () => backToPrev()]);
+        return true;
+      };
+      const backToPrev = () => {
+        if (D.trying) leaveExample();
+        if (!D.prev) return;
+        const p = D.prev;
+        D.prev = snap(); D.cols = p.cols; D.rows = p.rows.map((r) => r.slice());
+        save(); setCols(D.cols);
+      };
+      // ((I-01) an example: shown in place of your table, which stays as it was until "Use this example" (then it is the table of before)
+      const tryBar = el('div', { class: 'stat-try', role: 'status', hidden: '' });
+      const showTrying = () => {
+        tryBar.textContent = '';
+        tryBar.hidden = !D.trying;
+        if (!D.trying) return;
+        tryBar.append(el('div', { class: 'stat-try-t', text: trf('Trying the example “{0}”: your table is kept', '例「{0}」を試しています（自分の表はそのままです）', D.trying.label) }),
+          el('div', { class: 'stat-try-b' },
+            tapButton({ class: 'btn stat-try-back', text: tr('Back to your table', '自分の表に戻る') }, () => leaveExample()),
+            tapButton({ class: 'btn stat-try-use', text: tr('Use this example', 'この例から始める') }, () => useExample())));
+      };
+      // ((B-10 R6-01) the old table asked about once: "“1,234” is read as 1234: is that right?", and the readings of the other formats
+      const askBar = el('div', { class: 'stat-ask', role: 'status', hidden: '' }); // (its own class: the example's bar is .stat-try)
+      const showAsk = () => {
+        askBar.textContent = '';
+        const amb = D.fmtAsk && !D.trying ? statsAmbiguous(D) : null;
+        if (D.fmtAsk && !D.trying && !amb) { D.fmtAsk = false; save(); }
+        askBar.hidden = !amb;
+        if (!amb) return;
+        const plain = (v) => statNumAll(v).split(NF.group).join(''), vals = new Set();
+        const opts = amb.other.filter(([, v]) => !vals.has(v) && vals.add(v));
+        askBar.append(el('div', { class: 'stat-try-t', text: trf('This table was kept before its number format was kept with it. “{0}” is read as {1}: is that right?', 'この表は、数の書き方を一緒に保存する前のものです。「{0}」を {1} と読んでいます。これで正しいですか？', amb.cell, plain(amb.as)) }),
+          el('div', { class: 'stat-try-b' },
+            tapButton({ class: 'btn stat-ask-yes', text: tr('Yes, it is right', 'はい、正しい') }, () => { D.fmtAsk = false; save(); showAsk(); }),
+            ...opts.map(([f, v]) => tapButton({ class: 'btn stat-ask-no', text: f.dec === ',' ? trf('No: {0} (typed with a decimal comma)', 'いいえ：{0}（小数点がコンマの書き方で入力）', plain(v)) : trf('No: {0} (typed with a decimal point)', 'いいえ：{0}（小数点がピリオドの書き方で入力）', plain(v)) },
+              () => { statsTextsTo(D, f, NF); D.fmtAsk = false; pxIn.value = D.px; save(); showAsk(); setCols(D.cols); }))));
+      };
+      const tryExample = (i) => {
+        const [label, cols, rows] = STAT_EX()[i];
+        if (!D.trying) D.trying = { mine: { cols: D.cols, rows: D.rows, px: D.px, model: D.model, chart: D.chart, bw: D.bw } };
+        D.trying.i = i; D.trying.label = label;
+        D.cols = cols; D.rows = rows.map((r) => r.slice());
+        setCols(cols); showTrying();
+      };
+      const leaveExample = () => {
+        if (!D.trying) return;
+        const m = D.trying.mine;
+        D.trying = null;
+        Object.assign(D, m);
+        pxIn.value = D.px;
+        setCols(D.cols); showTrying();
+      };
+      const useExample = () => {
+        if (!D.trying) return;
+        const m = D.trying.mine, ex = snap();
+        D.trying = null;
+        D.cols = m.cols; D.rows = m.rows;
+        showTrying();
+        replaceTable(ex.cols, ex.rows, tr('The example is now your table', '例を自分の表にしました'));
+      };
       const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('Examples: ', '例：') }),
-        ...STAT_EX().map(([label, cols, rows]) => tapButton({ class: 'area-chip', text: label }, () => { D.cols = cols; D.rows = rows.map((r) => r.slice()); save(); setCols(cols); })));
+        ...STAT_EX().map(([label], i) => tapButton({ class: 'area-chip', text: label }, () => tryExample(i))));
       const b1 = tapButton({ text: tr('1 column', '1 列') }, () => setCols(1)), b2 = tapButton({ text: tr('2 columns (x and y)', '2 列（x と y）') }, () => setCols(2));
       const seg = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('Columns', '列の数') }, b1, b2);
       const table = el('div', { class: 'sec-table stat-table', role: 'table' });
@@ -26282,10 +28747,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const graph = tapButton({ class: 'btn geo-graph', text: tr('📈 Show in a graph', '📈 グラフで見る') }, () => showGraph());
       const hint = el('div', { class: 'form-hint stat-hint' });
       // (1.16.0) a column read from a CSV file (free), the table saved as a CSV file (QCalc Pro, as the other tables)
-      const csvRead = tapButton({ class: 'btn', text: tr('Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => takeCsv(text, name); clearHistImport(); openImportFile(); });
+      const csvRead = tapButton({ class: 'btn', text: tr('Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => { leaveExample(); return takeCsv(text, name); }; clearHistImport(); openImportFile(); });
       const csvSave = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => {
         const rows = D.rows.filter((r) => String(r[0] || '').trim() || String(r[1] || '').trim()).map((r) => r.slice(0, D.cols).map((c) => String(c || '').trim()));
-        saveTableCsv({ title: tr('Statistics', '統計'), name: 'statistics', head: D.cols === 2 ? ['x', 'y'] : [tr('Values', '値')], rows });
+        // ((2.1.0, B-10 R6-02, J6-03) the cells from their values, read back before saving
+        const got = statCsvRows(rows);
+        if (got.bad) { messageSheet(trf('Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again', '保存しませんでした：{0} 行目・{1} 列目の値が、そのまま読み戻せません。入力し直してから保存してください', got.bad[0], got.bad[1])); return; }
+        saveTableCsv({ title: tr('Statistics', '統計'), name: 'statistics', head: D.cols === 2 ? ['x', 'y'] : [tr('Values', '値')], rows: got, asIs: true });
       });
       const csvRow = el('div', { class: 'tool-tbl-btns stat-csv' }, csvRead, csvSave);
       // two columns: the curve (the line is free; the others are QCalc Pro: PRO_GATES.stats_fit)
@@ -26310,21 +28778,28 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
           placeholder: D.cols === 1 ? tr('value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('Value, row {0}', '{0} 行目の値', r + 1) : trf('{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1) });
         inp.addEventListener('input', () => { while (D.rows[r].length <= c) D.rows[r].push(''); D.rows[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
-        inp.addEventListener('paste', (e) => {
+        inp.addEventListener('paste', async (e) => {
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!/[\t\n;]/.test(t.trim()) && !(!commaMode && /,/.test(t.trim()))) return;
           e.preventDefault();
-          const lines = t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
-          if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift(); // (a row of headings)
-          const cells = pastedDecimals(lines.map((l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/)).map((s) => s.trim())));
+          const lines = t.replace(/\r/g, '').split('\n').map((l, i) => ({ l, at: i + 1 })).filter((x) => x.l.trim() !== '');
+          const cells = pastedDecimals(lines.map((x) => (/\t/.test(x.l) ? x.l.split('\t') : /;/.test(x.l) ? x.l.split(';') : !commaMode && /,/.test(x.l) ? x.l.split(',') : x.l.trim().split(/\s+/)).map((s) => s.trim())));
           const wide = Math.max(...cells.map((x) => x.length));
-          if (r === 0 && c === 0) { D.rows = []; D.cols = wide >= 2 ? 2 : 1; }
-          cells.slice(0, STAT_MAX - r).forEach((vals, i) => {
-            while (D.rows.length <= r + i) D.rows.push(['', '']);
-            vals.slice(0, 2 - c).forEach((v, j) => { D.rows[r + i][c + j] = v; });
-          });
+          // ((2.1.0, feature/stats-input-guard, B-10 R4-09, I-02) from the first box: the table in place of yours (the table of before
+          // kept); else from this row and column on. The rows that would not all go in (2,000 at most), a row left out (empty or not a
+          // number) or a first row taken as headings: shown and confirmed first (readSheet); else pasted at once, with Undo
+          const whole = r === 0 && c === 0, cols = whole ? (wide >= 2 ? 2 : 1) : D.cols, n = Math.min(wide, cols - c), room = STAT_MAX - r;
+          const fixed = n === 2 ? [0, 1] : [0], isNum = (x) => isFinite(statVal(x));
+          const headGuess = cells.length > 1 && fixed.some((k) => cells[0][k] && !isNum(cells[0][k]));
+          const body = headGuess ? cells.slice(1) : cells;
+          const clean = !headGuess && body.length <= room && body.every((v) => fixed.every((k) => isNum(v[k] || '')));
           if (wide > 2) toast(tr('Only the first two columns are used', '最初の 2 列だけを使います'), 3000);
-          save(); setCols(D.cols);
+          const vals = clean ? body.map((v) => fixed.map((k) => v[k])) : await readSheet({ title: tr('Paste into the table', '表に貼り付ける'), verb: 'paste', rows: cells, place: lines.map((x) => x.at), cols: n, room, fixed });
+          if (!vals || !vals.length) return;
+          const rowsNew = whole ? [] : D.rows.map((x) => x.slice());
+          vals.forEach((v, i) => { while (rowsNew.length <= r + i) rowsNew.push(['', '']); v.slice(0, n).forEach((x, j) => { rowsNew[r + i][c + j] = x; }); });
+          if (D.trying) { D.cols = cols; D.rows = rowsNew; setCols(cols); return; } // (into the example tried: not saved)
+          replaceTable(cols, rowsNew, trf('Pasted {0} rows', '{0} 行を貼り付けました', vals.length));
         });
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur(); } });
         return inp;
@@ -26336,9 +28811,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (D.cols === 2) table.append(el('div', { class: 'sec-h', role: 'columnheader', text: 'x' }), el('div', { class: 'sec-h', role: 'columnheader', text: 'y' }));
         else table.append(el('div', { class: 'sec-h', role: 'columnheader', text: tr('Values', '値') }));
         D.rows.forEach((row, r) => { for (let c = 0; c < D.cols; c++) table.append(cell(r, c)); });
-        tools.append(btn(tr('+ Row', '+ 行'), tr('Add a row', '行を追加'), () => { if (D.rows.length < STAT_MAX) D.rows.push(['', '']); }),
+        tools.append(...[btn(tr('+ Row', '+ 行'), tr('Add a row', '行を追加'), () => { if (D.rows.length < STAT_MAX) D.rows.push(['', '']); }),
           btn(tr('− Row', '− 行'), tr('Delete the last row', '最後の行を削除'), () => { if (D.rows.length > 1) D.rows.pop(); }),
-          btn(tr('Clear', 'すべて消す'), tr('Clear the table', '表をすべて消す'), () => { D.rows = [['', ''], ['', ''], ['', '']]; }));
+          D.trying ? btn(tr('Clear', 'すべて消す'), tr('Clear the table', '表をすべて消す'), () => { D.rows = [['', ''], ['', ''], ['', '']]; })
+            // ((2.1.0, B-10 I-02) Clear keeps the table of before (Undo, "↶ Previous table")
+            : tapButton({ class: 'btn sec-btn', text: tr('Clear', 'すべて消す'), 'aria-label': tr('Clear the table', '表をすべて消す') }, () => replaceTable(D.cols, [['', ''], ['', ''], ['', '']], tr('Table cleared', '表を消しました'))),
+          D.prev && !D.trying ? tapButton({ class: 'btn sec-btn stat-prev', text: tr('↶ Previous table', '↶ 前の表'), 'aria-label': trf('Previous table ({0} rows)', '前の表（{0} 行）', D.prev.rows.length) }, () => backToPrev()) : null].filter(Boolean));
       };
       const setCols = (n) => {
         D.cols = n;
@@ -26348,17 +28826,49 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       pxIn.addEventListener('input', () => { D.px = pxIn.value; pxIn.removeAttribute('aria-invalid'); save(); run(); });
       // a result row: a tap offers the three actions with the engine's expression
+      // ((2.1.0, feature/rounded-values, B-10 I-04) the numbers shown by the last run, with their values before rounding (shownBefore)
+      let seen = null;
+      // ((2.1.0, fix/fit-formula, B-10 R6-05: ChatGPT's sixth review of 12-14) main 'formula': the main row of the line or curve of the
+      // regression ("y = 2x", its expression 2x): kept in the history, the line keeps its kind and its right side for #n ((2x) + 1); it kept
+      // the answer "y = 2x", and #n gave the engine y (another value once a variable y is made)
       const row = (box, name, small, shown, expr, main) => {
-        const val = el('span', { class: 'geo-val', text: shown });
-        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= ')); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
+        const val = el('span', { class: 'geo-val', text: shown }), full = shownBefore(shown, seen);
+        const exact = main === 'formula' && expr ? { input: expr, formula: true } : undefined;
+        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= '), undefined, undefined, undefined, undefined, undefined, exact, { full }); else if (shown) valueSheet(name, shown, undefined, { full }); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
+        box.append(node);
+        return node;
+      };
+      // ((2.1.0, feature/stats-two-values, B-10 R4-01, I-03) a row of two values (the quartiles, the smallest and the largest, the variances,
+      // QUARTILE.INC, the means of x and y): each value a button of its own with its own expression; tapped, that value alone goes into the
+      // field, the history or the clipboard, and "Copy both values" copies the two. Until then the row was one button with the first value's
+      // expression and both values as its answer: kept in the history, min([2, 4, 6, 8]) = 2 / 8, and #n of it was (2 / 8) + 1 = 1.25.
+      // a, b: [label, shown, expr]
+      const row2 = (box, name, small, a, b) => {
+        const both = a[1] + ' / ' + b[1];
+        const part = (p) => {
+          const full = shownBefore(p[1], seen);
+          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both, undefined, { full }); else valueSheet(name, p[1], undefined, { full }); });
+          btn.append(el('small', { text: p[0] }), el('span', { text: p[1] }));
+          return btn;
+        };
+        const node = el('div', { class: 'geo-row stat-row2' }, el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''),
+          el('span', { class: 'geo-val stat-v2s' }, part(a), el('span', { class: 'stat-v2-sep', 'aria-hidden': 'true', text: '/' }), part(b)));
         box.append(node);
         return node;
       };
       const inputAt = (r, c) => table.querySelectorAll('input')[r * D.cols + c];
       const fail = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; moreOut.textContent = ''; more.hidden = true; D.fit = null; };
-      const list = (vs) => '[' + vs.map(exprNum).join(', ') + ']';
+      // ((2.1.0, fix/stats-review6, B-10 R6-07) a list of the values for the engine's expressions (the history, the field, the copy) with
+      // every digit typed (statPlain: 1000000000001 and −1000000000000), not 12 significant digits (exprNum): total([1000000000000,
+      // −1000000000000]) was 0 while the sum shown was 1. plainOf: a value's text as typed (the first cell with it), for the halves of the
+      // sorted values too; a value with none (not from a cell) every digit of its number (exprIn)
+      const list = (vs) => '[' + vs.map(plainNum).join(', ') + ']';
+      let plainOf = new Map();
+      const plainNum = (v) => { const t = plainOf.get(v); return t ? t.replace(/^-/, '−') : exprIn(v); };
       const run = () => {
+        plainOf = new Map();
+        seen = digitsMark();
         msg.textContent = ''; outs.textContent = ''; moreOut.textContent = ''; more.hidden = false; D.fit = null;
         chartBox.hidden = true; modelRow.hidden = true; modelRow.textContent = '';
         const xs = [], ys = [];
@@ -26369,19 +28879,27 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (D.cols === 2 && (!a || !b)) return fail(inputAt(r, a ? 1 : 0), trf('Row {0}: enter both x and y (or clear the row)', '{0} 行目：x と y の両方を入れてください（使わない行は空にします）', r + 1));
           const va = statVal(a);
           if (!isFinite(va)) return fail(inputAt(r, 0), trf('Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
-          xs.push(va); dx = Math.max(dx, decimalsOf(a));
+          // ((B-10 R6-01) the decimals of a value as it is read (statPlain): 1.234 with a decimal comma is 1234, no decimals (it was 3: the
+          // sum of 1.234 and 2.345 shown 3.579,000)
+          xs.push(va); dx = Math.max(dx, decimalsOf(statPlain(a) || a));
+          if (!plainOf.has(va)) plainOf.set(va, statPlain(a) || '');
           if (D.cols === 2) {
             const vb = statVal(b);
             if (!isFinite(vb)) return fail(inputAt(r, 1), trf('Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
-            ys.push(vb); dy = Math.max(dy, decimalsOf(b));
+            ys.push(vb); dy = Math.max(dy, decimalsOf(statPlain(b) || b));
+            if (!plainOf.has(vb)) plainOf.set(vb, statPlain(b) || '');
           }
         }
         if (!xs.length) return fail(null, tr('Enter the values in the table, one in each row (or paste them)', '表に値を 1 行に 1 つずつ入れてください（貼り付けもできます）'));
         // the digits (recommended): the mean, the median, the quartiles and the standard deviations with 2 decimals
         // more than the data (the zeros kept, so that they line up), the smallest, the largest and the sum as the
         // data, r and R² with 4 decimals
-        const A = (v, d) => fmtDigits('stats', v, { m: 'dec', n: (d === undefined ? dx : d) + 2, zeros: true });
-        const Bd = (v, d) => fmtDigits('stats', v, { m: 'dec', n: d === undefined ? dx : d, zeros: true });
+        // ((2.1.0, fix/stats-numbers, B-10 R4-03) with the recommended digits, a value that is not 0 is never shown as 0: with its
+        // significant digits and × 10^ (as statNum), not rounded away silently; digits chosen in ⋯ as they are)
+        const chosenD = !!digitsRule('stats', { m: 'dec', n: 2 }).chosen;
+        const nz = (v, t) => (!chosenD && isFinite(v) && v !== 0 && !/[1-9]/.test(t) ? statNum(v) : t);
+        const A = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: (d === undefined ? dx : d) + 2, zeros: true }));
+        const Bd = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: d === undefined ? dx : d, zeros: true }));
         const R4 = (v) => fmtDigits('stats', v, { m: 'dec', n: 4, zeros: true });
         if (D.cols === 1) {
           const s = statOne(xs), L = list(xs), dash = '—';
@@ -26393,12 +28911,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!s.modes.length) mo.querySelector('.geo-val').classList.add('geo-val-text'); // (words, not a number)
           row(outs, tr('Standard deviation (sample)', '標準偏差（標本）'), tr('s, divided by n − 1', 's、n − 1 で割る'), s.n > 1 ? A(Math.sqrt(s.vs)) : dash, s.n > 1 ? 'stdev(' + L + ')' : '');
           row(outs, tr('Standard deviation (population)', '標準偏差（母集団）'), tr('σ, divided by n', 'σ、n で割る'), A(Math.sqrt(s.vp)), 'stdevp(' + L + ')');
-          row(outs, tr('Quartiles', '四分位数'), 'Q1 / Q3', s.n > 1 ? A(s.q1) + ' / ' + A(s.q3) : dash, s.n > 1 ? 'median(' + list(s.lower) + ')' : '');
-          row(moreOut, tr('Smallest / largest', '最小値 / 最大値'), '', Bd(s.min) + ' / ' + Bd(s.max), 'min(' + L + ')');
+          if (s.n > 1) row2(outs, tr('Quartiles', '四分位数'), '', ['Q1', A(s.q1), 'median(' + list(s.lower) + ')'], ['Q3', A(s.q3), 'median(' + list(s.upper) + ')']);
+          else row(outs, tr('Quartiles', '四分位数'), 'Q1 / Q3', dash, '');
+          row2(moreOut, tr('Smallest / largest', '最小値 / 最大値'), '', ['min', Bd(s.min), 'min(' + L + ')'], ['max', Bd(s.max), 'max(' + L + ')']);
           row(moreOut, tr('Range', '範囲'), tr('largest − smallest', '最大 − 最小'), Bd(s.max - s.min), 'max(' + L + ') − min(' + L + ')');
           if (s.n > 1) row(moreOut, tr('Interquartile range', '四分位範囲'), 'Q3 − Q1', A(s.q3 - s.q1), 'median(' + list(s.upper) + ') − median(' + list(s.lower) + ')');
-          if (s.n > 1) row(moreOut, tr('Variance (sample / population)', '分散（標本 / 母集団）'), 's² / σ²', A(s.vs) + ' / ' + A(s.vp), 'var(' + L + ')');
-          row(moreOut, tr('Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', A(s.inc1) + ' / ' + A(s.inc3), 'quartile(' + L + ', 1)');
+          if (s.n > 1) row2(moreOut, tr('Variance (sample / population)', '分散（標本 / 母集団）'), '', ['s²', A(s.vs), 'var(' + L + ')'], ['σ²', A(s.vp), 'stdevp(' + L + ')^2']);
+          row2(moreOut, tr('Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', ['Q1', A(s.inc1), 'quartile(' + L + ', 1)'], ['Q3', A(s.inc3), 'quartile(' + L + ', 3)']);
           drawChart(xs, s, dx);
           hint.textContent = tr('The sample standard deviation divides by n − 1 (for a part of all the data), the population one by n (for all of it). The quartiles are the medians of the lower and the upper half (without the median when n is odd), as in school books.',
             '標本の標準偏差は n − 1 で割ります（全体の一部のデータから全体を推し量るとき）。母集団の標準偏差は n で割ります（データが全体のとき）。四分位数は、下半分と上半分のそれぞれの中央値です（n が奇数のときは中央値を除く。教科書の方法）。');
@@ -26424,12 +28943,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         modelRow.hidden = false;
         D.fit = { xs, ys, expr: sel[3], name: sel[1] };
         const L = lin[6], logFit = /^(exp|power|log)$/.test(sel[0]);
-        row(outs, sel === lin ? tr('Regression line', '回帰直線') : trf('Regression curve ({0})', '回帰曲線（{0}）', sel[1]), logFit ? tr('least squares on the logarithms', '対数をとって最小二乗法') : tr('least squares', '最小二乗法'), sel[2], sel[3], true);
-        if (sel === lin) row(outs, tr('Correlation coefficient', '相関係数'), 'r', isFinite(L.r) ? R4(L.r) : '—', isFinite(L.r) ? exprNum(L.r) : '');
-        row(outs, tr('Coefficient of determination', '決定係数'), 'R²', isFinite(sel[5]) ? R4(sel[5]) : '—', isFinite(sel[5]) ? exprNum(sel[5]) : '');
+        row(outs, sel === lin ? tr('Regression line', '回帰直線') : trf('Regression curve ({0})', '回帰曲線（{0}）', sel[1]), logFit ? tr('least squares on the logarithms', '対数をとって最小二乗法') : tr('least squares', '最小二乗法'), sel[2], sel[3], 'formula');
+        // ((2.1.0, B-10 R4-05) every y the same: the horizontal line, r and R² undefined, said so (they were 0)
+        const flat = L.flat ? tr('Undefined: every y is the same', '定義できません（y がすべて同じ）') : '';
+        if (sel === lin) row(outs, tr('Correlation coefficient', '相関係数'), flat || 'r', isFinite(L.r) ? R4(L.r) : '—', isFinite(L.r) ? exprNum(L.r) : '');
+        row(outs, tr('Coefficient of determination', '決定係数'), flat || 'R²', isFinite(sel[5]) ? R4(sel[5]) : '—', isFinite(sel[5]) ? exprNum(sel[5]) : '');
         const pxv = statVal(D.px);
         if (String(D.px).trim() && !isFinite(pxv)) pxIn.setAttribute('aria-invalid', 'true');
-        if (isFinite(pxv)) row(outs, trf('Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNum(pxv)), 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + exprNum(pxv) + ')'));
+        if (isFinite(pxv)) {
+          // ((2.1.0, feature/stats-range, B-10 I-05, D-036) a prediction outside the x of the data (an extrapolation) is said to be so, in
+          // the colour of a warning: the line or curve is only known between the smallest and the largest x (both ends inside)
+          let x0 = Infinity, x1 = -Infinity;
+          for (const v of xs) { if (v < x0) x0 = v; if (v > x1) x1 = v; }
+          const outside = pxv < x0 || pxv > x1;
+          const pr = row(outs, trf('Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + String(pxv).replace('-', '−') + ')')); // ((N2-02) the x as typed, all its digits: exprNum kept 12)
+          if (outside) pr.querySelector('.geo-name small').classList.add('warn');
+        }
         row(outs, tr('Rows', '行の数'), 'n', String(xs.length), String(xs.length));
         let lockRow = false;
         for (const m of models.filter((q) => q !== sel)) {
@@ -26443,11 +28972,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             continue;
           }
           if (m.length === 3) { row(moreOut, m[1], '', m[2], ''); continue; }
-          const at = isFinite(pxv) ? '  ' + trf('(x = {0}: {1})', '（x = {0} で {1}）', statNum(pxv), A(m[4](pxv), dy)) : '';
+          const at = isFinite(pxv) ? '  ' + trf('(x = {0}: {1})', '（x = {0} で {1}）', statNumAll(pxv), A(m[4](pxv), dy)) : '';
           row(moreOut, m[1], 'R² = ' + (isFinite(m[5]) ? R4(m[5]) : '—') + at, m[2], m[3]);
         }
-        const xm = xs.reduce((a, b) => a + b, 0) / xs.length, ym = ys.reduce((a, b) => a + b, 0) / ys.length;
-        row(moreOut, tr('Means of x and y', 'x と y の平均'), 'x̄ / ȳ', A(xm, dx) + ' / ' + A(ym, dy), 'mean(' + list(xs) + ')');
+        const xm = statSum(xs) / xs.length, ym = statSum(ys) / ys.length; // (B-10 R4-08)
+        row2(moreOut, tr('Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ys) + ')']);
         hint.textContent = tr('The line is found by least squares; r near ±1 means the points lie close to it. Other curves are under "More"; their R² is worked out on the y values themselves. Choosing another curve above, with its prediction and graph, is a QCalc Pro feature.',
           '回帰直線は最小二乗法で求めます。r が ±1 に近いほど、点は直線の近くに並びます。ほかの曲線は「詳しく」の中にあります（決定係数は元の y の値で計算）。上でほかの曲線を選び、その予測とグラフを出すのは QCalc Pro の機能です。');
         if (!locked) hint.textContent = tr('The line is found by least squares; r near ±1 means the points lie close to it. Choose another curve above: its R² is worked out on the y values themselves. "More" compares all the curves.',
@@ -26469,14 +28998,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         for (const [b, k] of [[cHist, 'hist'], [cBox, 'box']]) { b.classList.toggle('on', D.chart === k); b.setAttribute('aria-pressed', String(D.chart === k)); }
         bwRow.hidden = D.chart !== 'hist';
         const lo = s.min, hi = s.max;
+        // ((2.1.0, fix/stats-tolerance, N2-03) a label of the x axis is drawn only when it does not run into the one before it and stays
+        // on the canvas (the tick stays): "1 × 10^−14" every 64 px ran into each other at 320 to 640 px)
+        const axisLabels = (g, W) => { let right = -Infinity; return (text, x, y) => {
+          const tw = g.measureText(text).width, l = g.textAlign === 'right' ? x - tw : g.textAlign === 'left' ? x : x - tw / 2;
+          if (l < right + 4 || l < 0 || l + tw > W) return;
+          g.fillText(text, x, y); right = l + tw;
+        }; };
         if (D.chart === 'hist') {
           const auto = binStep((hi - lo) / Math.max(1, Math.ceil(Math.log2(xs.length) + 1)), 0) || 1;
-          let w = statVal(D.bw);
+          let w = D.bw ? Number(D.bw) : NaN; // ((B-10 R6-01) kept in the engine's form (String(v)): not read in the number format (1.234 was 1234 with a decimal comma)
           if (!(w > 0) || (hi - lo) / w > 200) w = auto;
           binNow = w;
           bwIn.value = statNum(w, 6); bwIn.removeAttribute('aria-invalid');
-          const start = Math.floor(lo / w + 1e-9) * w, nb = Math.max(1, Math.floor((hi - start) / w + 1e-9) + 1), counts = new Array(nb).fill(0);
-          for (const x of xs) counts[Math.min(nb - 1, Math.max(0, Math.floor((x - start) / w + 1e-9)))]++;
+          // ((2.1.0, R4-14) the bins by the decimals: the edges k·w written with the decimals of w (the digits of its mantissa less its
+          // exponent: 0.1 → 1, 2.5e−7 → 8), so that 0.3 is the edge 0.3 and not 0.30000000000000004, and each value compared with them.
+          // Until then floor((x − start) ÷ w + 10⁻⁹): a value within 10⁻⁹ of a width below an edge (0.9999999999 with the width 1) was
+          // counted in the next bin)
+          const wR = Number(w.toPrecision(12)), wm = wR.toExponential().split('e'), wd = Math.min(100, Math.max(0, (wm[0].split('.')[1] || '').length - Number(wm[1])));
+          const edge = (k) => Number((k * wR).toFixed(wd));
+          // (a few steps at most: past 2⁵³ bins from 0, k + 1 is k and the edges no longer move)
+          const binOf = (x) => { let k = Math.floor(x / wR); for (let i = 0; i < 4 && x < edge(k); i++) k--; for (let i = 0; i < 4 && x >= edge(k + 1); i++) k++; return k; };
+          const k0 = binOf(lo), start = edge(k0), nb = Math.max(1, binOf(hi) - k0 + 1), counts = new Array(nb).fill(0);
+          for (const x of xs) counts[Math.min(nb - 1, Math.max(0, binOf(x) - k0))]++;
           const top = Math.max(...counts);
           const { g, W, H, C } = chartCanvas(chartArea, 190, trf('Histogram: {0} bins of width {1}', 'ヒストグラム：幅 {1} の階級が {0} 個', nb, statNum(w, 6)));
           const L = 30, R = 8, T = 8, B = 20, X = (v) => L + (v - start) / (nb * w) * (W - L - R), Y = (n) => H - B - n / top * (H - T - B);
@@ -26486,17 +29030,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           counts.forEach((n, i) => { if (n) g.fillRect(X(start + i * w) + 1, Y(n), X(start + (i + 1) * w) - X(start + i * w) - 2, H - B - Y(n)); });
           g.globalAlpha = 1; g.fillStyle = C.text; g.textAlign = 'center';
           const every = Math.max(1, Math.ceil(nb / Math.max(1, Math.floor((W - L - R) / 56))));
-          for (let i = 0; i <= nb; i += every) { const x = X(start + i * w); g.textAlign = x > W - 24 ? 'right' : x < L + 12 ? 'left' : 'center'; g.fillText(tickNum(start + i * w), x, H - B + 4); }
-          chartCap.textContent = trf('{0} bins of width {1} (from {2})', '幅 {1} の階級が {0} 個（{2} から）', nb, statNum(w, 6), statNum(start, 8)) + (D.bw ? '' : tr(' — automatic', '（自動）'));
+          const lab = axisLabels(g, W);
+          for (let i = 0; i <= nb; i += every) { const x = X(start + i * w); g.textAlign = x > W - 24 ? 'right' : x < L + 12 ? 'left' : 'center'; lab(tickNum(edge(k0 + i)), x, H - B + 4); }
+          chartCap.textContent = trf('{0} bins of width {1} (from {2})', '幅 {1} の階級が {0} 個（{2} から）', nb, statNum(w, 6), statNumAll(start)) + (D.bw ? '' : tr(' — automatic', '（自動）'));
         } else {
           const iqr = s.q3 - s.q1, f1 = s.q1 - 1.5 * iqr, f3 = s.q3 + 1.5 * iqr;
-          const inside = xs.filter((x) => x >= f1 - 1e-12 && x <= f3 + 1e-12), out = xs.filter((x) => x < f1 - 1e-12 || x > f3 + 1e-12).sort((a, b) => a - b);
+          // ((2.1.0, R4-14) a value on a fence is inside: the fences worked out in doubles are off by a few units of their last place, so the
+          // margin is that (16 ε of the fences), not a fixed 10⁻¹²: with Q1 = Q3 = 0, 10⁻¹³ was inside and is now an outlier)
+          const tol = 16 * Number.EPSILON * Math.max(Math.abs(f1), Math.abs(f3));
+          const inside = xs.filter((x) => x >= f1 - tol && x <= f3 + tol), out = xs.filter((x) => x < f1 - tol || x > f3 + tol).sort((a, b) => a - b);
           const w0 = Math.min(...inside), w1 = Math.max(...inside), pad = (hi - lo) * 0.06 || Math.abs(hi) * 0.1 || 1;
           const { g, W, H, C } = chartCanvas(chartArea, 150, tr('Box plot', '箱ひげ図'));
           const L = 12, R = 12, a0 = lo - pad, a1 = hi + pad, X = (v) => L + (v - a0) / (a1 - a0) * (W - L - R), yc = 60, bh = 26;
           g.strokeStyle = C.line; g.fillStyle = C.text; g.lineWidth = 1; g.textAlign = 'center';
           g.beginPath(); g.moveTo(L, H - 26.5); g.lineTo(W - R, H - 26.5); g.stroke();
-          for (const t of niceTicks(a0, a1, Math.max(2, Math.floor((W - L - R) / 64)))) { g.beginPath(); g.moveTo(X(t) + 0.5, H - 26); g.lineTo(X(t) + 0.5, H - 22); g.stroke(); g.fillText(tickNum(t), X(t), H - 19); }
+          const lab = axisLabels(g, W);
+          for (const t of niceTicks(a0, a1, Math.max(2, Math.floor((W - L - R) / 64)))) { g.beginPath(); g.moveTo(X(t) + 0.5, H - 26); g.lineTo(X(t) + 0.5, H - 22); g.stroke(); lab(tickNum(t), X(t), H - 19); }
           g.strokeStyle = C.accent; g.lineWidth = 2;
           g.beginPath(); g.moveTo(X(w0), yc); g.lineTo(X(s.q1), yc); g.moveTo(X(s.q3), yc); g.lineTo(X(w1), yc);
           g.moveTo(X(w0), yc - bh / 3); g.lineTo(X(w0), yc + bh / 3); g.moveTo(X(w1), yc - bh / 3); g.lineTo(X(w1), yc + bh / 3); g.stroke();
@@ -26511,42 +29060,92 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             + (out.length ? trf('Outliers (beyond 1.5 × IQR): {0} ({1})', '外れ値（1.5 × IQR より外）：{0} 個（{1}）', out.length, clip(out.map(Bd).join(', '), 80)) : tr('No outliers (none beyond 1.5 × IQR).', '外れ値はありません（1.5 × IQR より外の値なし）。'));
         }
       };
+      // ((2.1.0, feature/stats-input-guard, B-10 I-02, R4-09) what a file or a paste will put in the table, shown before anything changes:
+      // the column (or x and y) when there is a choice, whether the first row is headings (its cells shown; a heading of numbers such as
+      // 2024 can be marked), how many rows of all are read, those left out with their place (empty or not a number), the first only when
+      // the table has no room for all (2,000 rows), the first rows and the count, total and mean. "Read n rows" or Cancel (nothing changed).
+      // o: { title, verb: 'read' | 'paste', rows (cells), place (their rows in the file or the paste), cols (1 or 2), room, numeric (the
+      // columns to choose from) or fixed (the columns used) }. The rows to put in, or null. Until then a paste of 2,001 rows kept the first
+      // 2,000 without a word, and a file was read at once (the rows left out said after)
+      const readSheet = (o) => new Promise((resolve) => {
+        if (sheetResolve) closeSheet(null);
+        if (kept) releaseKept('clear');
+        const isNum = (c) => isFinite(statVal(c));
+        const rows = o.rows, cs0 = o.fixed || o.numeric;
+        const colName = (c) => (rows.length > 1 && rows[0][c] && !isNum(rows[0][c]) ? clip(rows[0][c], 24) + '  ' : '') + trf('(column {0})', '（{0} 列目）', c + 1)
+          + ' — ' + clip(rows.slice(1).map((r) => r[c] || '').filter(isNum).slice(0, 3).join(', '), 30);
+        const mkSel = (label, def) => {
+          const sel = el('select', { 'aria-label': label });
+          for (const c of o.numeric) sel.append(el('option', { value: String(c), text: colName(c) }));
+          sel.value = String(def);
+          return el('label', { class: 'stat-read-col' }, el('span', { text: label }), sel);
+        };
+        const pickers = o.fixed || o.numeric.length < (o.cols === 2 ? 3 : 2) ? [] : o.cols === 1 ? [mkSel(tr('Column', '列'), o.numeric[0])] : [mkSel('x', o.numeric[0]), mkSel('y', o.numeric[1])];
+        const chosen = () => (pickers.length ? pickers.map((l) => Number(l.querySelector('select').value)) : cs0.slice(0, o.cols));
+        const headBox = el('input', { type: 'checkbox' }), headText = el('span');
+        const headRow = el('label', { class: 'reset-row stat-read-head' }, headBox, headText);
+        const sum = el('div', { class: 'stat-read-sum', 'aria-live': 'polite' });
+        const go = el('button', { class: 'accent stat-read-go' });
+        let headTouched = false, use = [];
+        headBox.addEventListener('change', () => { headTouched = true; update(); });
+        const list = (xs) => xs.slice(0, 10).map(groupedInt).join(', ') + (xs.length > 10 ? ' …' : '');
+        const update = () => {
+          const cs = chosen();
+          const first = rows.length > 1 ? cs.map((c) => rows[0][c] || '') : [];
+          headRow.hidden = !first.length;
+          if (!headTouched) headBox.checked = first.some((c) => c && !isNum(c));
+          headText.textContent = trf('The first row is headings: {0}', '1 行目は見出し：{0}', clip(first.join(', '), 40));
+          const from = headBox.checked ? 1 : 0, got = [], out = [];
+          for (let i = from; i < rows.length; i++) {
+            const v = cs.map((c) => rows[i][c] || '');
+            if (v.every(isNum)) got.push(o.cols === 1 ? [v[0], ''] : [v[0], v[1]]); else out.push(o.place[i]);
+          }
+          use = got.slice(0, Math.max(0, o.room));
+          const lines = [trf('{0} of {1} rows', '{1} 行のうち {0} 行', groupedInt(use.length), groupedInt(rows.length - from))];
+          if (out.length) lines.push(trf('Left out (empty or not a number): row {0}', '空か数でないので除く行：{0} 行目', list(out)));
+          if (got.length > use.length) lines.push(trf('Only the first {0}: the table holds {1} rows at most', '最初の {0} 行だけです（表は {1} 行まで）', groupedInt(use.length), groupedInt(STAT_MAX)));
+          if (use.length) {
+            const xs = use.map((r) => statVal(r[0])), n = xs.length;
+            lines.push(trf('First rows: {0}', '最初の行：{0}', use.slice(0, 3).map((r) => (o.cols === 1 ? r[0] : '(' + r[0] + ', ' + r[1] + ')')).join('; ') + (n > 3 ? ' …' : '')));
+            if (o.cols === 1) lines.push(trf('Count {0} · total {1} · mean {2}', '個数 {0}・合計 {1}・平均 {2}', groupedInt(n), statNum(statSum(xs)), statNum(statSum(xs) / n)));
+            else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), statNum(statSum(xs) / n), statNum(statSum(ys) / n))); }
+          }
+          sum.textContent = lines.join('\n');
+          go.textContent = o.verb === 'paste' ? trf('Paste {0} rows', '{0} 行を貼り付ける', groupedInt(use.length)) : trf('Read {0} rows', '{0} 行を読み込む', groupedInt(use.length));
+          go.disabled = !use.length || (o.cols === 2 && cs[0] === cs[1]);
+        };
+        for (const l of pickers) l.querySelector('select').addEventListener('change', update);
+        go.addEventListener('click', () => { resolve(use); closeSheet(null); });
+        const sh = $('#sheet');
+        sh.textContent = '';
+        sh.append(el('div', { class: 'stitle stitle-long', text: o.title }), el('div', { class: 'stat-read' }, ...pickers, headRow, sum), go,
+          el('button', { text: tr('Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+        sheetResolve = () => resolve(null);
+        update();
+        $('#scrim').classList.add('show', 'over-panels');
+        sh.classList.add('open');
+        sh.inert = false;
+      });
       // (1.16.0) a CSV file read in: one column (or x and y) chosen when it has more; a row of headings is skipped,
       // and so are the cells that are not numbers
       const takeCsv = async (text, name) => {
-        const rows0 = importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).map((r) => r.map((c) => String(c).trim())).filter((r) => r.some((c) => c));
-        const rows = pastedDecimals(rows0);
+        // ((2.1.0, fix/stats-csv, B-10 R4-04) the rows with their place in the file (for the rows left out); the first row is a heading only
+        // when, in the columns chosen, it has a cell that is not a number: until then any cell (東京 of 東京,10) made it one, and the first
+        // values were lost (10 of 東京,10 / 大阪,20 / 京都,30: 2 rows, the mean 25). ((2.1.0, feature/stats-input-guard, I-02) the columns,
+        // the first row and the rows read are shown and confirmed first (readSheet); the table of before is kept (replaceTable)
+        const all = importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).map((r, i) => ({ r: r.map((c) => String(c).trim()), at: i + 1 })).filter((x) => x.r.some((c) => c));
+        const rows = pastedDecimals(all.map((x) => x.r)), place = all.map((x) => x.at);
         const isNum = (c) => isFinite(statVal(c));
         if (!rows.length) { messageSheet(tr('There is nothing to read in it', '読み込む行がありません')); return; }
-        const head = rows.length > 1 && rows[0].some((c) => c && !isNum(c)) ? rows[0] : null, body = head ? rows.slice(1) : rows;
-        const ncol = Math.max(...body.map((r) => r.length));
+        const probe = rows.length > 1 ? rows.slice(1) : rows;
+        const ncol = Math.max(...rows.map((r) => r.length));
         const numeric = [];
-        for (let c = 0; c < ncol; c++) { const v = body.map((r) => r[c] || '').filter((x) => x); if (v.length && v.filter(isNum).length >= v.length / 2) numeric.push(c); }
+        for (let c = 0; c < ncol; c++) { const v = probe.map((r) => r[c] || '').filter((x) => x); if (v.length && v.filter(isNum).length >= v.length / 2) numeric.push(c); }
         if (!numeric.length) { messageSheet(tr('No column of numbers was found in this file', 'このファイルには数の列がありません')); return; }
-        const colName = (c) => (head && head[c] ? head[c] + '  ' : '') + trf('(column {0})', '（{0} 列目）', c + 1);
-        const pick = async (title, skip) => {
-          const cs = numeric.filter((c) => c !== skip);
-          if (cs.length === 1) return cs[0];
-          const k = await sheet(title, cs.map((c) => ['c' + c, colName(c) + ' — ' + clip(body.map((r) => r[c] || '').filter(isNum).slice(0, 3).join(', '), 40)]));
-          return k ? Number(k.slice(1)) : null;
-        };
-        let rowsNew;
-        if (D.cols === 1) {
-          const c = await pick(tr('Which column?', 'どの列を読み込みますか？'));
-          if (c === null) return;
-          rowsNew = body.map((r) => r[c] || '').filter(isNum).map((v) => [v, '']);
-        } else {
-          if (numeric.length < 2) { messageSheet(tr('This file has only one column of numbers: choose "1 column" to read it', 'このファイルの数の列は 1 つだけです。「1 列」にして読み込んでください')); return; }
-          const cx = await pick(tr('Which column is x?', 'x はどの列ですか？'));
-          if (cx === null) return;
-          const cy = await pick(tr('Which column is y?', 'y はどの列ですか？'), cx);
-          if (cy === null) return;
-          rowsNew = body.filter((r) => isNum(r[cx] || '') && isNum(r[cy] || '')).map((r) => [r[cx], r[cy]]);
-        }
-        if (!rowsNew.length) { messageSheet(tr('No column of numbers was found in this file', 'このファイルには数の列がありません')); return; }
-        const cut = rowsNew.length > STAT_MAX;
-        D.rows = rowsNew.slice(0, STAT_MAX); save(); setCols(D.cols);
-        toast(trf('Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', D.rows.length, name || 'CSV') + (cut ? trf(' (the first {0})', '（最初の {0} 行）', STAT_MAX) : ''), 3500);
+        if (D.cols === 2 && numeric.length < 2) { messageSheet(tr('This file has only one column of numbers: choose "1 column" to read it', 'このファイルの数の列は 1 つだけです。「1 列」にして読み込んでください')); return; }
+        const got = await readSheet({ title: trf('Read “{0}” into the table', '「{0}」を表に読み込む', name || 'CSV'), verb: 'read', rows, place, cols: D.cols, room: STAT_MAX, numeric });
+        if (!got) return;
+        replaceTable(D.cols, got, trf('Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', got.length, name || 'CSV'));
       };
       // ---- the distributions (free): P(a ≤ X ≤ b) shaded under the curve, the density (or P(X = a)), P(X ≤ b), P(X ≥ a),
       // the quantile for a cumulative probability, the mean and the standard deviation
@@ -26557,22 +29156,32 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const rangeRow = el('div', { class: 'geo-size stat-range' }, el('span', { class: 'geo-lbl', text: tr('Range a ≤ X ≤ b', '範囲 a ≤ X ≤ b') }), aIn, el('span', { class: 'stat-tilde', text: '〜' }), bIn);
       const qRow = el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('Quantile: P(X ≤ x) =', '分位点：P(X ≤ x) =') }), qIn);
       const distMsg = el('div', { class: 'geo-msg', role: 'alert' });
+      // ((2.1.0, fix/stats-review6, J6-06: ChatGPT's sixth review of 12-14) under the range of a binomial or Poisson distribution: the whole
+      // numbers it takes in ("2, 3", "3 to 10 (8 numbers)", "none: the probability is 0")
+      const rangeInfo = el('div', { class: 'form-hint stat-rinfo', 'aria-live': 'polite' });
       const distChart = el('div', { class: 'stat-chart' });
       const distOut = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
       const distShare = tapButton({ class: 'btn', text: tr('Share the picture', '画像で共有') }, () => { const c = distChart.querySelector('canvas'); if (c) shareData(graphPng(c, c.getAttribute('aria-label') || '', shareFull()), 'image/png', 'QCalc'); });
       const distHint = el('div', { class: 'form-hint', text: tr('In the input field too: normdist(x, μ, σ, 1) is P(X ≤ x), normdistinv(P, μ, σ) its quantile; binomdist(k, n, p, 1), poisson(k, λ, 1), tdist(x, ν, 1), tdistinv(P, ν), chisqdist(x, k, 1), chisqdistinv(P, k). Without the last 1: the density (P(X = k) for the binomial and Poisson). Tap a result for its expression.',
         '入力欄でも使えます：normdist(x, μ, σ, 1) が P(X ≤ x)、normdistinv(P, μ, σ) がその分位点。binomdist(k, n, p, 1)・poisson(k, λ, 1)・tdist(x, ν, 1)・tdistinv(P, ν)・chisqdist(x, k, 1)・chisqdistinv(P, k)。最後の 1 を省くと密度（二項・ポアソンは P(X = k)）。結果をタップすると式を使えます。') });
-      const distBox = el('div', { class: 'stat-dist' }, distSeg, distPars, rangeRow, qRow, distMsg, distChart, distOut, distShare, distHint);
+      const distBox = el('div', { class: 'stat-dist' }, distSeg, distPars, rangeRow, rangeInfo, qRow, distMsg, distChart, distOut, distShare, distHint);
       let distSeq = 0;
-      const dAt = () => { const k = D.dist.k; D.dist.at[k] = Object.assign({}, DIST_DEF[k], D.dist.at[k] || {}); return D.dist.at[k]; };
+      // ((B-10 R6-01) the values of before (−1.96, 0.975 …) in the number format: 0.975 kept as it was with a decimal comma was read 975; a
+      // value kept that is still that of before in the engine's form and read otherwise now is put right)
+      const dAt = () => {
+        const k = D.dist.k, def = DIST_DEF[k], at = Object.assign({}, D.dist.at[k] || {});
+        for (const f of Object.keys(def)) if (at[f] === undefined || (at[f] === def[f] && statVal(def[f]) !== Number(def[f]))) at[f] = decSign(def[f]);
+        D.dist.at[k] = at;
+        return at;
+      };
       for (const [inp, f] of [[aIn, 'a'], [bIn, 'b'], [qIn, 'q']]) inp.addEventListener('input', () => { dAt()[f] = inp.value; inp.removeAttribute('aria-invalid'); save(); runDist(); });
       const buildDist = () => {
         distSeg.textContent = ''; distPars.textContent = '';
         for (const [k, name] of DISTS()) distSeg.append(tapButton({ class: k === D.dist.k ? 'on' : '', 'aria-pressed': String(k === D.dist.k), text: name }, () => { D.dist.k = k; save(); buildDist(); runDist(); }));
         const def = DISTS().find((d) => d[0] === D.dist.k), P = D.dist.P[D.dist.k] = D.dist.P[D.dist.k] || {};
         for (const [pk, sym, d0, what] of def[2]) {
-          const inp = inBox(d0, sym + ' — ' + what);
-          inp.value = P[pk] !== undefined ? P[pk] : d0;
+          const inp = inBox(decSign(d0), sym + ' — ' + what);
+          inp.value = P[pk] !== undefined ? P[pk] : decSign(d0);
           inp.addEventListener('input', () => { P[pk] = inp.value; inp.removeAttribute('aria-invalid'); save(); runDist(); });
           distPars.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl' }, sym + ' ', el('small', { text: what })), inp));
         }
@@ -26583,38 +29192,64 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const seq = ++distSeq, k = D.dist.k, def = DISTS().find((d) => d[0] === k), disc = def[3];
         distMsg.textContent = ''; distOut.textContent = '';
         const P = {}, PIn = D.dist.P[k] || {};
-        for (const [pk, , d0] of def[2]) P[pk] = statVal(PIn[pk] !== undefined ? PIn[pk] : d0);
+        for (const [pk, , d0] of def[2]) P[pk] = statVal(PIn[pk] !== undefined ? PIn[pk] : decSign(d0));
         const bad = distCheck(k, P);
         if (bad) { distMsg.textContent = bad; distChart.textContent = ''; return; }
-        const at = dAt(), num = (t, inp) => { const v = String(t || '').trim() ? statVal(t) : null; if (v !== null && !isFinite(v)) inp.setAttribute('aria-invalid', 'true'); return v !== null && isFinite(v) ? v : null; };
+        // ((2.1.0, fix/stats-review6, B-10 R6-12) a box empty (no limit), with a number, or with something else: until then "1.2.3" was
+        // taken as empty (P(X ≤ 1) for a = 1.2.3, b = 1). A bound that is not a number stops the range (its rows, the shading); the
+        // quantile and the mean stay, as they do not use it. The message says which, with a button to that box
+        const at = dAt(), num = (t, inp) => { if (!String(t || '').trim()) return null; const v = statVal(t); if (isFinite(v)) return v; inp.setAttribute('aria-invalid', 'true'); return undefined; };
         let a = num(at.a, aIn), b = num(at.b, bIn);
         const q = num(at.q, qIn);
-        if (q !== null && !(q > 0 && q < 1)) qIn.setAttribute('aria-invalid', 'true');
-        if (a !== null && b !== null && a > b) { distMsg.textContent = tr('a must not be larger than b', 'a は b 以下にしてください'); }
+        if (q !== null && q !== undefined && !(q > 0 && q < 1)) qIn.setAttribute('aria-invalid', 'true');
+        const badAt = a === undefined ? 'a' : b === undefined ? 'b' : '';
+        if (a === undefined) a = null;
+        if (b === undefined) b = null;
+        if (badAt) distMsg.textContent = badAt === 'a' ? tr('Check the range: a is not a number', '範囲の a が数ではありません（確かめてください）') : tr('Check the range: b is not a number', '範囲の b が数ではありません（確かめてください）');
+        else if (a !== null && b !== null && a > b) { distMsg.textContent = tr('a must not be larger than b', 'a は b 以下にしてください'); }
+        const badRange = !!badAt;
         // the bounds as the distribution has them: whole numbers for the binomial and Poisson, none below 0 for χ²
-        const lo = a === null ? null : disc ? Math.ceil(a - 1e-9) : a, hi = b === null ? null : disc ? Math.floor(b + 1e-9) : b;
+        // ((R6-11) a lower bound rounded up and an upper bound rounded down, as they are: with ± 10⁻⁹ before, [1.0000000001, 2] was [1, 2]
+        // and [0, 0.9999999999] [0, 1] (the probability 0.75 for 0.25). A range with no whole number in it has the probability 0)
+        const lo = a === null ? null : disc ? Math.ceil(a) : a, hi = b === null ? null : disc ? Math.floor(b) : b;
+        const none = disc && lo !== null && hi !== null && lo > hi && !(a > b);
         const lowCut = lo !== null && (disc ? lo > 0 : k !== 'chisq' || lo > 0);
         const cdf = (x) => distExpr(k, P, 'cdf', x);
         const sh = (v) => statNum(v, 8), F6 = (v) => fmtDigits('stats', v, { m: 'sig', n: 6 });
+        // ((J6-06) the whole numbers in the range, shown under it
+        let ints = '';
+        if (disc && !badRange && (lo !== null || hi !== null) && !(a !== null && b !== null && a > b)) {
+          const from = lo === null ? 0 : Math.max(0, lo), to = hi === null ? (k === 'binom' ? P.n : null) : k === 'binom' ? Math.min(P.n, hi) : hi;
+          ints = to === null ? trf('{0} and above', '{0} 以上', sh(from)) : to < from ? tr('none (the probability is 0)', 'なし（確率は 0）')
+            : to - from < 5 ? Array.from({ length: to - from + 1 }, (_, i) => sh(from + i)).join(tr(', ', '、')) : trf('{0} to {1} ({2} numbers)', '{0}〜{1}（{2} 個）', sh(from), sh(to), sh(to - from + 1));
+        }
         const rows = [];
-        if ((lo !== null || hi !== null) && !(a !== null && b !== null && a > b)) {
-          const e = lo !== null && hi !== null ? (lowCut ? cdf(hi) + ' − ' + cdf(disc ? lo - 1 : lo) : cdf(hi)) : hi !== null ? cdf(hi) : lowCut ? '1 − ' + cdf(disc ? lo - 1 : lo) : '1';
-          const name = 'P(' + (lo !== null ? sh(lo) + ' ≤ ' : '') + 'X' + (hi !== null ? ' ≤ ' + sh(hi) : '') + ')';
+        if (!badRange && (lo !== null || hi !== null) && !(a !== null && b !== null && a > b)) {
+          const e = none ? '0' : lo !== null && hi !== null ? (lowCut ? cdf(hi) + ' − ' + cdf(disc ? lo - 1 : lo) : cdf(hi)) : hi !== null ? cdf(hi) : lowCut ? '1 − ' + cdf(disc ? lo - 1 : lo) : '1';
+          const name = none ? 'P(' + sh(a) + ' ≤ X ≤ ' + sh(b) + ')' : 'P(' + (lo !== null ? sh(lo) + ' ≤ ' : '') + 'X' + (hi !== null ? ' ≤ ' + sh(hi) : '') + ')';
           rows.push([name, tr('the shaded part', '色を付けた部分'), e, true]);
         }
-        if (hi !== null && lo !== null) rows.push(['P(X ≤ ' + sh(hi) + ')', '', cdf(hi)]);
-        if (lo !== null && hi !== null) rows.push(['P(X ≥ ' + sh(lo) + ')', '', lowCut ? '1 − ' + cdf(disc ? lo - 1 : lo) : '1']);
-        if (a !== null && (!disc || Number.isInteger(a))) rows.push([disc ? 'P(X = ' + sh(a) + ')' : 'f(' + sh(a) + ')', disc ? '' : tr('density', '確率密度'), distExpr(k, P, 'pdf', a)]);
+        if (!badRange && !none && hi !== null && lo !== null) rows.push(['P(X ≤ ' + sh(hi) + ')', '', cdf(hi)]);
+        if (!badRange && !none && lo !== null && hi !== null) rows.push(['P(X ≥ ' + sh(lo) + ')', '', lowCut ? '1 − ' + cdf(disc ? lo - 1 : lo) : '1']);
+        if (!badRange && a !== null && (!disc || Number.isInteger(a))) rows.push([disc ? 'P(X = ' + sh(a) + ')' : 'f(' + sh(a) + ')', disc ? '' : tr('density', '確率密度'), distExpr(k, P, 'pdf', a)]);
         let qx = null;
         if (q !== null && q > 0 && q < 1) {
           const ie = distExpr(k, P, 'inv', q);
-          if (ie) rows.push([trf('x with P(X ≤ x) = {0}', 'P(X ≤ x) = {0} の x', sh(q)), tr('quantile', '分位点'), ie, false, 'q']);
-          else { qx = distDiscreteQuantile(k, P, q); rows.push([trf('Smallest k with P(X ≤ k) ≥ {0}', 'P(X ≤ k) ≥ {0} となる最小の k', sh(q)), tr('quantile', '分位点'), String(qx), false, 'k']); }
+          // ((2.1.0, B-10 R4-02) q with its own digits: 0.999999999999 was shown "1")
+          const shq = (v) => statNum(v, 15);
+          if (ie) rows.push([trf('x with P(X ≤ x) = {0}', 'P(X ≤ x) = {0} の x', shq(q)), tr('quantile', '分位点'), ie, false, 'q']);
+          else { qx = distDiscreteQuantile(k, P, q); rows.push([trf('Smallest k with P(X ≤ k) ≥ {0}', 'P(X ≤ k) ≥ {0} となる最小の k', shq(q)), tr('quantile', '分位点'), String(qx), false, 'k']); }
         }
         const [mean, vr] = distMoments(k, P);
+        // (the bounds as typed: 1.0000000001 to 2 has only 2)
+        const ta = String(at.a || '').trim(), tb = String(at.b || '').trim();
+        rangeInfo.textContent = !ints ? '' : a !== null && b !== null ? trf('Whole numbers from {0} to {1}: {2}', '{0}〜{1} に含まれる整数：{2}', ta, tb, ints)
+          : a !== null ? trf('Whole numbers from {0}: {1}', '{0} 以上の整数：{1}', ta, ints) : trf('Whole numbers up to {0}: {1}', '{0} 以下の整数：{1}', tb, ints);
+        // ((J6-06) a button to the box that is not a number
+        if (badAt) { const inp = badAt === 'a' ? aIn : bIn; distMsg.append(' ', tapButton({ class: 'linkish', text: badAt === 'a' ? tr('Go to a', 'a の欄へ') : tr('Go to b', 'b の欄へ') }, () => { inp.focus(); try { inp.select(); } catch (e) { } })); }
         // the numbers from the engine, one after the other (a newer change wins)
         for (const [name, small, e, main, kind] of rows) {
-          const v = kind === 'k' ? [qx] : e === '1' ? [1] : await resultNumbers(e);
+          const v = kind === 'k' ? [qx] : e === '1' ? [1] : e === '0' ? [0] : await resultNumbers(e);
           if (seq !== distSeq) return;
           const shown = v ? (kind === 'k' ? String(v[0]) : F6(Math.abs(v[0]) < 1e-300 ? 0 : v[0])) : '—';
           if (kind === 'q' && v) qx = v[0];
@@ -26670,11 +29305,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         dataBox.hidden = m !== 'data'; distBox.hidden = m !== 'dist';
         if (m === 'dist') { buildDist(); runDist(); } else run();
       };
-      dataBox.append(chips, el('div', { class: 'geo-size tool-choice' }, el('span', { class: 'geo-lbl', text: tr('Columns', '列') }), seg), table, tools, csvRow, pxRow, msg, modelRow, outs, chartBox, more, graph, hint);
+      dataBox.append(chips, askBar, tryBar, el('div', { class: 'geo-size tool-choice' }, el('span', { class: 'geo-lbl', text: tr('Columns', '列') }), seg), table, tools, csvRow, pxRow, msg, modelRow, outs, chartBox, more, graph, hint);
       p.body.append(el('div', { class: 'seg stat-mode', role: 'group', 'aria-label': tr('Statistics', '統計') }, mData, mDist), dataBox, distBox);
       digitsButton(p, 'stats'); digitsRefresh.stats = () => { if (D.mode === 'dist') runDist(); else run(); };
+      // ((B-10 R6-01) another number format chosen while the statistics are open (or were): the texts written again, read the same
+      statsFmtTo = (was) => { statsTextsTo(D, was, NF); pxIn.value = D.px; save(); showAsk(); setCols(D.cols); if (D.mode === 'dist') { buildDist(); runDist(); } };
       setCols(D.cols);
       setMode(D.mode);
+      showAsk();
     });
     return p;
   }
@@ -26737,8 +29375,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const raw = src.value.trim();
         if (!raw) { dst.value = ''; return; }
         if (C.kind === 'fuel') {
-          const x = boxNum(raw);
-          if (!(x > 0)) { msg.textContent = tr('Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; return; }
+          let x = boxNum(raw);
+          // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
+          // only as a number without a unit, finite and above 0 (it was refused: a number only)
+          if (!Number.isFinite(x)) {
+            const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: 20 }), timeout: 3000 });
+            if (seq !== C.seq) return;
+            const res = r.ok && !r.timeout && r.result && !(r.messages || []).some((e) => e.type === 'error') ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : '';
+            const m = /^([−-]?(?:\d+\.?\d*|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
+            x = m ? Number(m[1].replace('−', '-')) : NaN;
+          }
+          if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; return; }
           const y = fuelFrom(fuelTo(x, su), du);
           // (fuel economy: 2 decimals, recommended, without zeros at the end; calculated in JavaScript, so 12 digits at most)
           const fr = digitsRule('convert', { m: 'dec', n: 2 }, null, 'js');
@@ -26747,7 +29394,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], '');
           return;
         }
-        const v = withoutOpenTo(normalizeExpr(raw));
+        // ((2.1.0, fix/convert-whole, B-10 R3-07) the whole value in the unit: an expression in parentheses (2 + 3 m to cm was 2 + 300 cm,
+        // shown 300 + 200 m⁻¹ as a ratio: the unit on the 3 only); a plain number as it is (5 m to cm in the history)
+        const v0 = withoutOpenTo(normalizeExpr(raw));
+        const whole = (t) => { if (t[0] !== '(') return false; let d = 0; for (let i = 0; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1; } return false; };
+        const v = /^[−-]?(?:\d+\.?\d*|\.\d+)(?:E[−+-]?\d+)?$/.test(v0) || whole(v0) ? v0 : '(' + v0 + ')';
         const A = C.units.find((u) => u.name === su) || { abbr: su, name: su }, B = C.units.find((u) => u.name === du) || { abbr: du, name: du };
         // the number in the second unit: the ratio of the two amounts (no unit to read back; also for
         // currencies, which the engine may show with a symbol); temperatures (with their zero points)
@@ -27066,12 +29717,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
     return itLoading;
   }
+  // ((2.0.1, the review of 12-08 14:54) a result of the tools of IT, CAD and AR used (copied, kept in the history, put into the notes) or a
+  // value measured (a measurement of CAD, of AR, of the ruler or the protractor): a moment that worked, for the review, as with the other
+  // tools; until then the copyText and keepLine given to these tools did not go through reviewMoment. Its conditions and when it is not
+  // asked are as they were (reviewWhy). A table saved as CSV was one already (fileSaved), the sheet of a value too (resultSheet); these
+  // tools share nothing of their own (a picture of the 3D view shared is one already: 'share')
+  const toolMoment = () => reviewMoment('tool');
+  const toolCopy = (text) => { copyText(text); toolMoment(); };
+  const toolKeep = (o) => { addToolLine(o); toolMoment(); };
+  // (the notes: only when the lines went into a memo; not when the sheet of the notes was closed or a Pro feature was asked for)
+  const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
+  const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
   function itApi() {
-    return { el, $, tr, trf, JA, LANG, S, store, toast, copyText, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
+    return { el, $, tr, trf, JA, LANG, S, store, toast, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
-      settingsChanged, engineOpts, keepLine: addToolLine, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
-      toMemo: async (lines, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' }); },
-      toMemoTable: async (head, rows, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' }); },
+      settingsChanged, engineOpts, keepLine: toolKeep, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
+      toMemo: toolMemo, toMemoTable: toolMemoTable, measured: toolMoment,
       sym: () => (S.it_sym === 'exam' || S.it_sym === 'math' ? S.it_sym : JA ? 'exam' : 'math'),
       toShapes: (v, u) => { const sp = openShapes(); if (sp && sp.putLength) sp.putLength(v, u); } };
   }
@@ -27086,15 +29747,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   function cadApi() {
     return { el, tr, trf, tapButton, panel, closePanel, toast, store, groupText, toDisplay, toInternal, commit, proGate, hasPro, engineOpts, Bridge,
-      pickCad, saveTableCsv, keepLine: addToolLine, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
+      pickCad, saveTableCsv, keepLine: toolKeep, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       // ((2.0.0, item 29) a mesh of the tool in the 3D view, as a solid of "Shapes"; the gate of the tool was passed when it opened)
       view3d: (link) => openSolid3d(Object.assign({ gated: true }, link)), colors: modelColors, redraw3d: () => requestDraw3d(), turning: () => !!Q3.turning,
       // ((2.0.0, item 30) a value measured: its sheet (into the input field, kept in the history with a note, copied); the materials
-      resultSheet, copyText, densities: () => DENSITIES, density: pfDensity,
+      resultSheet, copyText: toolCopy, densities: () => DENSITIES, density: pfDensity, measured: toolMoment,
       // ((2.0.0, item 31) the trial of the tool: going on (a line at its top), and ended when the tool is closed; the note of the tools whose
       // results may be used for work (design, construction)
       trialOn: () => TRYCAD.on, cadClosed: () => endTrycad(), cautionLine,
-      toMemoTable: async (head, rows, title) => { const np = openNotesTool(); if (np.importLines) await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' }); } };
+      toMemoTable: toolMemoTable };
   }
   function openCAD(arg) {
     if (!cadOk()) return Promise.resolve(null);
@@ -27169,12 +29830,51 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!arLoading) arLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'ar.js'; sc.onload = () => (window.QAR ? res(window.QAR) : rej(new Error('ar.js'))); sc.onerror = () => { sc.remove(); rej(new Error('ar.js')); }; document.head.append(sc); }).catch((e) => { arLoading = null; throw e; });
     return arLoading;
   }
+  // ((2.1.0, feature/ar-filament) what drew the AR screen the last time in this session ('filament' or 'gles'), for "Technologies in use"
+  let arDrawnLast = '';
   function arApi() {
-    return { el, tr, trf, tapButton, panel, toast, store, proGate, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''), resultSheet, copyText, cautionLine, openUrl,
-      densities: () => DENSITIES, density: pfDensity, dec: () => NF.dec, openRuler: () => openIT('ruler') };
+    return { el, tr, trf, tapButton, panel, toast, store, proGate, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''), resultSheet, copyText: toolCopy, cautionLine, openUrl,
+      densities: () => DENSITIES, density: pfDensity, dec: () => NF.dec, openRuler: () => openIT('ruler'), measured: toolMoment,
+      // ((2.1.0, feature/ar-filament, D-026) the settings of the AR screen, and what drew it
+      arDraw: () => (S.ar_filament === false ? 'gles' : 'filament'), arFps: () => S.ar_fps === true,
+      arDrawn: (d) => { if (d === 'filament' || d === 'gles') arDrawnLast = d; } };
   }
   function openAR() {
     return loadAR().then((Q) => Q.open(arApi())).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } toast(tr('Could not open the tool', '道具を開けませんでした'), 2500); });
+  }
+  // ((2.1.0, feature/tech-status) the list "Technologies in use" (tech.js, read when it is opened, with the texts of the tools)
+  let techLoading = null;
+  function loadTech() {
+    if (window.QTECH) return Promise.resolve(window.QTECH);
+    if (!techLoading) techLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'tech.js'; sc.onload = () => (window.QTECH ? res(window.QTECH) : rej(new Error('tech.js'))); sc.onerror = () => { sc.remove(); rej(new Error('tech.js')); }; document.head.append(sc); }).catch((e) => { techLoading = null; throw e; });
+    return techLoading;
+  }
+  const jsonOf = (f) => { try { const t = f(); return t ? JSON.parse(t) : null; } catch (e) { return null; } };
+  function techApi() {
+    const N = window.QalcNative || null, D = window.QalcDev || null;
+    return { el, tr, trf, panel, copyText,
+      licenses: loadLicenses,
+      engine: () => ({ ready: engineReady, name: engineName, error: engineError }),
+      giac: () => ({ present: casOn(), used: casUsed }), // ((2.1.0, feature/cas-giac)
+      mathView: () => S.math_view !== false,
+      // ((2.1.0, feature/math-display) MathJax: how many formulas it drew in this session, whether it could not be read, the setting of long lines
+      mathJax: () => ({ used: MJ.used, error: MJ.error, edge: wrapMode() === 'edge' }),
+      // ((2.1.0, feature/mathlive) the textbook input: on, made, or why it could not be read
+      mathLive: () => ({ on: !!S.textbook, ready: !!ML.el, error: ML.error }),
+      // (WebGL 2 tried here if the 3D view has not been opened yet: what this phone can do)
+      gl3d: () => { if (gl3dWanted()) gl3dReady(); else if (GL3D.state === 0) gl3dInit(); return { state: GL3D.state, renderer: GL3D.renderer || '', error: GL3D.error || '', wanted: gl3dWanted(), used: GL3D.used || '' }; },
+      arState: () => { try { return N && N.arState ? String(N.arState()) : D && D.arState ? String(D.arState()) : 'absent'; } catch (e) { return 'error'; } },
+      // ((2.1.0, feature/ar-filament) the drawing of the AR screen: the setting, what drew it last in this session
+      arDraw: () => ({ filament: S.ar_filament !== false, drawn: arDrawnLast }),
+      // ((2.1.0, feature/filament-viewer) the realistic view: the setting, and what drew it the last time in this session
+      real: () => ({ vulkan: S.real_vulkan !== false, last: realLast }),
+      appInfo: () => jsonOf(() => (N && N.appInfo ? N.appInfo() : D && D.appInfo ? D.appInfo() : '')),
+      techInfo: () => jsonOf(() => (N && N.techInfo ? N.techInfo() : D && D.techInfo ? D.techInfo() : '')),
+      occtLoaded: () => { try { return !!(window.QCAD && window.QCAD.occtLoaded && window.QCAD.occtLoaded()); } catch (e) { return false; } },
+      now: () => fmtTime(Date.now() / 1000) };
+  }
+  function openTech() {
+    return toolTexts().then(loadTech).then((Q) => Q.open(techApi())).catch((e) => { try { console.error('tech.js', e); } catch (e2) { } toast(tr('Could not open the list', '一覧を開けませんでした'), 2500); });
   }
   // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
   // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
@@ -28841,6 +31541,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     lessonHow: LESSON_HOW, lessonFill: (id, v) => lessonFill(LESSONS2D.find((d) => d.id === id), v), lessons: () => LESSONS2D.map((d) => ({ id: d.id, sl: d.sl, f: d.f.length })), cardForLine: (h) => cardForLine(h), cardHow: (id) => { const c = cardOf(id); const b = c && c.ex ? cardHow(c) : null; return b ? b.querySelector('.how-ex').dataset.how : null; }, prHow: (P) => prHow(P), keyWhere: (k) => keyWhere(k),
     calc: (expr, o) => Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), o || {}), timeout: 8000 }) };
   // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
+  // ((2.1.0, fix/test-waits) the test server's page only: whether = or a step of RPN is being worked out, so that the tests wait for the
+  // answer, not for a time (fixed waits failed with the engine under qemu, slower than a phone)
+  if (window.QalcDev && !window.QalcNative) window.QalcBusy = () => committing || rpnBusy;
   if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
   // your saved formulas (QCalc Pro): [{ name, eq }]
   function ownFormulas() {
@@ -28907,7 +31610,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (rx0.error) { toast(rx0.error, 3500); return; } // (1.16.0: "#12" of a line that is gone)
     // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
     if (lineRefs(expr).length) await refineRefs(expr, h.n, n, Date.now() + Math.min(timeLimit() * 1000, 15000), 0);
-    const calc = async (e) => { const ex = applyUnc(withAns(e, i, n), h.unc); return settleUnc(await Bridge.send('calc', { expr: ex, opts: Object.assign(lineOpts(h), { precision: n }), timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, refsAt(e, i, n).approx, n); };
+    const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
+      const ex = applyUnc(withAns(e, i, n), h.unc), opts = Object.assign(lineOpts(h), { precision: n });
+      return withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, refsAt(e, i, n).approx, n));
+    };
     let r = await calc(expr);
     const vd = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*(.+)$/su.exec(expr);
     if (r.ok && r.deferred && vd && defName(expr)) { expr = vd[1].trim(); r = await calc(expr); }
@@ -28931,18 +31637,33 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the engine's: with a decimal comma 1.458 (yen) came back as 1,458 and 84.685,71 as 84,685;71.
   // a value without an expression (a row of a tool): only to copy (1.18.1, found by the search for buttons that do nothing: the rows
   // without an expression did nothing when tapped, unlike the others)
-  async function valueSheet(title, value) {
-    const k = await sheet(title + '  ' + clip(String(value || ''), 60), [['copy', tr('Copy the result', '結果をコピー'), 'accent']]);
-    if (k === 'copy') { copyText(ungroupText(value)); reviewMoment('tool'); }
+  // (text: ((2.1.0, feature/split-exact, J5-01) the text to copy as it is, when the row gives one: a sentence, not a number)
+  // (o: ((2.1.0) more, by name: o.full ((feature/rounded-values, B-10 I-04: ChatGPT's fourth review, D-036): the value of a row before it
+  // was rounded for the screen (shownBefore), said under it (worked out in JavaScript, about 15 significant digits: the expression in the
+  // field gives the digits of the precision setting), with "Copy as shown" and "Copy the value before rounding" in place of "Copy the
+  // result")
+  const beforeNote = (full, expr) => (full ? '\n' + trf('Before rounding: {0}', '丸める前：{0}', full) + '\n' + tr('Worked out in JavaScript (about 15 significant digits).', 'JavaScript で計算した値です（有効 15 桁ほど）。')
+    + (expr ? '\n' + tr('For the digits of the precision setting, put the expression into the input field.', '設定の有効桁数で求めるには、式を入力欄に入れてください。') : '') : '');
+  const copyActs = (full, first) => (full ? [['copy', tr('Copy as shown', '表示のとおりコピー'), first], ['full', tr('Copy the value before rounding', '丸める前の値をコピー')]] : [['copy', tr('Copy the result', '結果をコピー'), first]]);
+  async function valueSheet(title, value, text, o) {
+    const full = (o && o.full) || null;
+    const k = await sheet(title + '  ' + clip(String(value || ''), 60) + beforeNote(full, false), copyActs(full, 'accent'), !!full);
+    if (k === 'copy') { copyText(text != null ? text : ungroupText(value)); reviewMoment('tool'); }
+    else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
   }
-  async function resultSheet(title, expr, result, copy, max, plain, note) {
+  // (both: ((2.1.0, feature/stats-two-values, I-03) a value of a row of two, with the text of both for "Copy both values")
+  // (exact: ((2.1.0, fix/unit-history, R5-12) the value before rounding, for keepResult; o: more by name, as valueSheet's (o.full, I-04))
+  async function resultSheet(title, expr, result, copy, max, plain, note, both, exact, o) {
+    const full = (o && o.full) || null;
     const shown = String(result || '');
     if (copy === undefined) copy = shown.replace(/^[=≈]\s*/, '');
-    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60), [['use', tr('Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
-      ['keep', tr('Keep it in the history', '履歴に残す')], ['copy', tr('Copy the result', '結果をコピー')]]);
+    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true), [['use', tr('Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
+      ['keep', tr('Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('Copy both values', '両方の値をコピー')]] : []), !!full);
     if (k === 'use') useExample(expr);
-    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note); reviewMoment('tool'); }
+    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note, exact); reviewMoment('tool'); }
     else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
+    else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
+    else if (k === 'both') { copyText(ungroupText(both)); reviewMoment('tool'); }
   }
   // a text as shown (the number format) → the engine's form, as the history keeps its results: the digit
   // groups as thin spaces (shown again in the number format), the decimal sign ".", ";" between arguments ","
@@ -28955,13 +31676,28 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // a result of a tool as a line of the history, as the tool showed it ("= 8π ≈ 25.13274123"); note: its short note ((2.0.0) what was
   // measured, and on which file)
-  function keepResult(expr, shown, note) {
+  // exact: ((2.1.0, fix/unit-history, B-10 R5-12, D-038) { input, value } of a row whose value is shown rounded (a unit price 33.3 for
+  // 100/3): the line keeps input, the value before rounding, for #n (it used 33.3: #n × 3 was 99.9); the line says ≈ when what it
+  // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
+  function keepResult(expr, shown, note, exact) {
     if (kept) releaseKept('clear');
-    let t = String(shown || '').trim(), approx = false;
+    let t = String(shown || '').trim(), approx = false, input = '';
     if (t.indexOf('= ') === 0) t = t.slice(2);
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
     if (!expr || !t) return;
-    history.push(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now() }, note ? { note: String(note).slice(0, 120) } : {}));
+    const num = (x) => Number(String(x).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-'));
+    let shownRound = false;
+    if (exact && exact.input) {
+      input = exact.input;
+      const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen
+      // ((2.1.0, fix/price-shown-value, B-10 R6-06) the ≈ of a value shown rounded for the screen (shownRound): its input is the value, not
+      // a decimal give or take half a unit (refApprox), as the ≈ of a calculation that is approximate is
+      if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) { approx = true; shownRound = true; }
+    } else if (unitWord() && t.endsWith(unitWord()) && isFinite(num(t.slice(0, -unitWord().length)))) {
+      // ((2.1.0, fix/unit-history) a sum of yen kept as "1 458円": #n gave the engine "1458円", refused (the yen is not a unit of it))
+      input = String(num(t.slice(0, -unitWord().length)));
+    }
+    history.push(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     history = trimHistory(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
@@ -29022,6 +31758,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['share_mark', tr('A small "QCalc" in the corner of the pictures you share', '共有する画像の隅に小さく「QCalc」を入れる'), 'bool',
         tr('Graphs, tables and answers shared or saved as pictures. No address or link is put in them', 'グラフ・表・答えを画像で共有・保存するときです。URL やリンクは入れません')],
       // ((2.0.0) the signs of logic and sets in the tools of IT and computing
+      // ((2.1.0, feature/ar-filament, D-026) the drawing of the AR screen, and its frames per second (under "More settings")
+      ['ar_filament', tr('AR measuring: draw the camera picture with Filament', 'AR 計測：カメラの絵を Filament で描く'), 'bool',
+        tr('Off: drawn with OpenGL ES 2.0 as up to version 2.0.1. The measuring is the same either way', 'オフにすると、2.0.1 までと同じく OpenGL ES 2.0 で描きます。測り方はどちらも同じです')],
+      ['ar_fps', tr('AR measuring: show the frames per second', 'AR 計測：1 秒あたりのコマ数（FPS）を出す'), 'bool',
+        tr('In the label in the corner of the AR screen: the pictures drawn in a second, the camera pictures in a second (in brackets) and the time of a frame', 'AR の画面の隅のラベルに、1 秒に描いた絵の数・カメラの絵の数（かっこの中）・1 コマの時間を出します')],
+      // ((2.1.0, feature/filament-viewer, D-027) the realistic view: Vulkan or OpenGL ES, and its frames per second (under "More settings")
+      ['real_vulkan', tr('Realistic view: draw with Vulkan', 'リアル表示：Vulkan で描く'), 'bool',
+        tr('Off: drawn with OpenGL ES. A phone without Vulkan always draws with OpenGL ES', 'オフにすると OpenGL ES で描きます。Vulkan のない端末は、いつも OpenGL ES で描きます')],
+      ['real_fps', tr('Realistic view: show the frames per second', 'リアル表示：1 秒あたりのコマ数（FPS）を出す'), 'bool',
+        tr('In the label in the corner of the realistic view, and under the 3D view after it is closed: the pictures drawn in a second and the time it took to open', 'リアル表示の隅のラベルと、閉じた後の 3D の表示の下に、1 秒に描いた絵の数と開くまでの時間を出します')],
       ['it_sym', tr('Signs of logic and sets (IT tools)', '論理・集合の記号（IT の道具）'), [['exam', tr('X・Y, X＋Y, X̄, Ā (the IT exams of Japan)', 'X・Y、X＋Y、X̄、Ā（情報処理技術者試験）')], ['math', tr('p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)', 'p ∧ q、p ∨ q、¬p、Aᶜ（数学）')]],
         tr('How the tools of IT write AND, OR, NOT and the complement. Both are understood when typed', 'IT の道具での AND・OR・NOT・補集合の書き方です。入力はどちらでも読めます')],
       ['theme', tr('Color theme', '配色テーマ'), THEMES, tr('The color of the keys and the highlights of the Standard theme, in the light and the dark look', 'テーマが「標準」のときの、キーや強調表示の色（ライト・ダークの両方）')]
@@ -29037,6 +31783,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['natural', tr('Natural display: fractions, roots and powers in boxes', '自然表示：分数・根号・べき乗を箱で入力'), 'bool',
         tr('xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box',
           'xʸ・√・∛・eˣ・|x| で、埋める箱 □ ができます（分数は ÷ の長押し）。入力欄の上に、式を書いたとおりの形で、カーソルと今の箱を出します。◀ ▶ で箱から箱へ動きます')],
+      // ((2.1.0, feature/mathlive, B-4 PoC-1) the textbook input: MathLive's math-field above the field, typed with QCalc's keys
+      ['textbook', tr('Textbook input (MathLive): fractions, powers and roots typed as in a textbook', '教科書入力（MathLive）：分数・べき乗・根号を教科書の形で入力'), 'bool',
+        tr('Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display',
+          '入力欄の上で、式を教科書の形のままキーで入れます（分数は ÷ の長押し、◀ ▶ で中を動きます）。下の入力欄に、計算する式を出します。自然表示の代わりに使います')],
       // (1.17.1, the owner's request of 11-29 16:03 (C④)) the keys out of the way while older lines are read
       ['fold_scroll', tr('Hide the keys when scrolling back the history', 'さかのぼるとキーを隠す'), 'bool',
         tr('More than a screen above the newest answer with a finger: the keys fold away (as with ⌄). Back at the end, a tap on the field, ⌃ or an answer put into the field brings them back. Not in landscape or with two columns',
@@ -29062,7 +31812,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ]]
   ];
   // the settings that most people never change are under "More settings" (1.12.0), closed at first
-  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys', 'prog_keys', 'rpn'];
+  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys', 'prog_keys', 'rpn', 'ar_filament', 'ar_fps', 'real_vulkan', 'real_fps'];
   // the settings that are numbers: smallest, largest (now, and with QCalc Pro) and default value
   const NUMBER_RANGE = {
     precision: { min: 2, max: maxPrecision, limit: MAX_PRECISION, def: DEFAULTS.precision },
@@ -29214,7 +31964,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const inRow = tapButton({ class: 'setting backup-in-row' }, () => backupImportPick());
       inRow.append(el('div', { class: 'lbl' }, tr('Read data…', 'データを読み込む…'), el('div', { class: 's', text: tr('From a file made with "Export data…": what you choose replaces what is here', '「データを書き出す…」で作ったファイルから。選んだものは今のデータと置き換わります') })),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
-      adv.append(el('div', { class: 'section-title', text: tr('Data', 'データ') }), outRow, inRow);
+      // ((2.1.0, feature/data-guide, B-10 J6-04) what each file is for: the JSON file all of it, the CSV file the history for a spreadsheet
+      const dataHint = el('div', { class: 'form-hint backup-hint', text: tr('Export data… writes one file (JSON) that brings everything back: the history with the values kept from the tools, the notes, the variables and functions, and the settings with the digits shown. Use it to reinstall QCalc or to change phones. The history as a CSV file (🕘 → Export the history) is for a spreadsheet: the history only.',
+        '「データを書き出す…」は、すべてを戻せる 1 つのファイル（JSON）を作ります（道具から残した値を含む履歴、計算メモ、変数と関数、表示桁数を含む設定）。入れ直しや機種変更に使います。履歴の CSV ファイル（🕘 →「履歴を書き出す」）は表計算ソフトで使うためのもので、履歴だけです。') });
+      adv.append(el('div', { class: 'section-title', text: tr('Data', 'データ') }), outRow, inRow, dataHint);
       adv.append(el('div', { class: 'section-title', text: tr('Reset', 'リセット') }), resetRow);
       p.body.append(adv);
       // the digits shown by each tool (feature/screen-digits): the list, each opening its sheet, and "All back to
@@ -29244,6 +31997,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           p.digitsList();
           toast(trf('Every tool shows its default digits; precision {0}, no limit on decimal places', 'すべての画面を初期値の桁に戻しました（有効桁数 {0}、小数点以下は制限なし）', DEFAULTS.precision), 2200);
         } }));
+      // ((2.1.0, feature/tech-status, the owner's request of 12-13 03:02) what QCalc is built with, and what this phone lets it use
+      p.body.append(el('div', { class: 'section-title', text: tr('This phone', 'この端末') }),
+        tapButton({ class: 'setting setting-link tech-row-link' }, () => openTech()).appendChild(el('div', { class: 'lbl' }, el('div', { text: tr('Technologies in use', '使っている技術') }),
+          el('div', { class: 's', text: tr('The calculation engine, the 3D drawing (WebGL, Vulkan), AR and more: in use, available or not', '計算エンジン、3D の描画（WebGL・Vulkan）、AR など：使用中か、使えるか') }))).parentNode
+          .appendChild(el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' })).parentNode);
       p.body.append(el('div', { class: 'section-title', text: '' }),
         el('button', { class: 'btn', text: tr('Reset all settings', '設定を初期値に戻す'), onclick: async () => {
           if (!(await confirmSheet(tr('Reset the settings and the digits shown by each tool to their defaults?', '設定と画面ごとの表示桁数を初期値に戻しますか？'), tr('Reset', '戻す')))) return;
@@ -29269,9 +32027,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     else if (rpnKeys !== !!S.rpn) buildKeypad(); // ((1.22.0, 7) = or ENTER
     else if (!!$('#tab-prog') !== !!S.prog_keys) { if (!S.prog_keys && page === 'prog') page = 'num'; if (!S.prog_keys && page2 === 'prog') page2 = 'fn'; buildKeypad(); } // ((1.22.0, 6) the tab Bits
     else if (naturalRow !== !!S.natural) buildKeypad(); // ((1.20.0) the row above the keys of the natural display, or the usual one)
+    if (!!S.textbook !== !!ML.el) mlSetup(); // ((2.1.0, feature/mathlive) the textbook input on or off
     if (!history.length && !!histEl.querySelector('.empty-nat') !== !!S.natural) renderHistory(false); // ((1.22.0) the line on the natural display)
     rpnPaint();
     if (NF !== wasNF) {
+      numFmtTools(wasNF); // ((2.1.0, B-10 A03) the boxes of the tools too
+      if (statsFmtTo) statsFmtTo(wasNF); // ((2.1.0, B-10 R6-01) and the table of the statistics
       exprEl.value = toDisplay(field);
       buildKeypad();
       renderHistory(false);
@@ -29354,7 +32115,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   $('#chip-base').addEventListener('click', () => { vibrate(); cycle('base', ['10', '16', '2', '8']); toast(trf('Results in {0}', '結果を {0}で表示', BASE_NAME[String(S.base)]), 1200); });
 
   // --------------------------------------------------------------- about
-  let engineName = '';
+  let engineName = '', engineError = '';
   // ((2.0.0, group 6) the policy in the ten languages of the app, each at its anchor; English at the top)
   const PRIVACY_URL = 'https://hiroshitsu.github.io/qcalc/privacy.html' + (['ja', 'de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id'].indexOf(LANG) >= 0 ? '#' + LANG : '');
   const SOURCE_URL = 'https://github.com/HiroshiTsu/qcalc';
@@ -29427,7 +32188,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           el('div', { class: 'muted', style: 'font-size:13px', text: tr('The calculation engine also contains GMP, MPFR, libxml2 and more. Because MPFR is LGPL v3 or later, the engine as a whole is distributed under the GNU GPL v3 or later.', '計算エンジンには GMP・MPFR・libxml2 なども組み込んでいます。MPFR が LGPL v3 以降のため、エンジン全体は GNU GPL v3 以降の条件で配布しています。') }),
           // ((2.0.0, item 32) the library under the LGPL 2.1 for STEP and IGES files, loaded only for them
           el('div', { class: 'muted', style: 'font-size:13px', text: tr('The CAD tool reads STEP and IGES files with occt-import-js and Open CASCADE Technology (GNU LGPL v2.1), loaded only for those files; their source is given under “Open source licenses”.', 'CAD の道具は、STEP・IGES ファイルを occt-import-js と Open CASCADE Technology（GNU LGPL v2.1）で読みます（そのファイルを開いたときだけ読み込みます）。ソースの入手先は「オープンソースライセンス」にあります。') }),
+          // ((2.1.0, feature/cas-giac) Giac, a program of its own under the GPL v3
+          el('div', { class: 'muted', style: 'font-size:13px', text: tr('The symbolic calculations (integrals, limits and sums the engine cannot work out, eigenvalues, Laplace transforms…) are done by Giac (GNU GPL v3 or later), a program of its own beside the engine; its source is given under “Open source licenses”.', '記号計算（エンジンが求められない積分・極限・和、固有値、ラプラス変換など）は、エンジンとは別のプログラムの Giac（GNU GPL v3 以降）が行います。ソースの入手先は「オープンソースライセンス」にあります。') }),
           el('div', { style: 'margin-top:6px' }, el('a', { href: '#', text: tr('Open source licenses', 'オープンソースライセンス'), onclick: (e) => { e.preventDefault(); openLicenses(); } })),
+          // ((2.1.0, feature/tech-status) what QCalc is built with and what this phone lets it use
+          el('div', {}, el('a', { href: '#', class: 'tech-link', text: tr('Technologies in use', '使っている技術'), onclick: (e) => { e.preventDefault(); openTech(); } })),
           el('div', {}, el('a', { href: '#', text: tr('QCalc source code (GitHub)', 'QCalc のソースコード（GitHub）'), onclick: (e) => { e.preventDefault(); openUrl(SOURCE_URL); } })),
           el('div', {}, el('a', { href: '#', text: tr('Qalculate! website', 'Qalculate! 公式サイト'), onclick: (e) => { e.preventDefault(); openUrl('https://qalculate.github.io/'); } })))
       );
@@ -29780,11 +32545,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((1.17.1, item 13) and ★ and the note of each line, which "Read a history file" takes back)
     // ((1.17.1, the review of 11-29 18:44, M3) and the number of each line (#), so that "#12" in an expression read back points at the
     // same line: the lines read get numbers of their own, and the references are changed to them)
-    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値'), '★', tr('Memo', 'メモ'), '#'].map((x) => cell(x)).join(sep)];
+    // ((2.1.0, fix/tool-lines-csv, B-10 A06, the owner's choice A of 12-13) and the tool of a line of a tool of IT, CAD or AR (its id), so that
+    // it comes back as such a line: its answer a text, not a value (until then it came back as a calculation, and an answer such as 1010
+    // in base 2 was the value 1010 for #n and ans); the number of such a line is empty (a spreadsheet took 1010 as a number too)
+    // ((2.1.0, fix/csv-kept-values, B-10 R6-03: ChatGPT's sixth review of 12-14) and, with the version of this form in their headings, the
+    // kind of a line ("noans": a value kept from a tool, not the engine's ans) and the value it gives #n when it is shown rounded (its
+    // input, 100/3 of a unit price shown 33.3), when it is plain arithmetic of numbers (histValueOk); read back by "Read a history file"
+    // (until then a unit price kept and read back was 33.3 for #n and became ans)
+    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値'), '★', tr('Memo', 'メモ'), '#', tr('Tool', '道具'), HIST_KIND, HIST_VALUE].map((x) => cell(x)).join(sep)];
     for (const h of history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
-      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || ''].map((x, i) => (i === 1 || i === 2 || i === 5 ? x : cell(x))).join(sep));
+      const value = !h.tool && typeof h.input === 'string' && (histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '';
+      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', histKindCell(h), cell(value, true)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }
@@ -29815,8 +32588,81 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const HIST_HEAD = {
     date: ['date', '日時', 'datum', 'fecha', '날짜와 시간', '日期時間', 'data', 'tanggal'], expr: ['expression', '式', 'ausdruck', 'expresión', '식', '運算式', 'espressione', 'expressão', 'ekspresi'],
     result: ['result', '結果', 'ergebnis', 'resultado', 'résultat', '결과', 'risultato', 'hasil'], star: ['★'], note: ['memo', 'メモ', 'notiz', 'nota', 'note', '메모', '筆記', 'catatan'],
-    no: ['#']
+    no: ['#'], tool: ['tool', '道具', 'werkzeug', 'herramienta', 'outil', '도구', '工具', 'strumento', 'ferramenta', 'alat'] // ((2.1.0, B-10 A06))
   };
+  // ((2.1.0, fix/csv-kept-values, B-10 R6-03) the two columns of the form of 2.1 (not translated: their headings say the version of the form;
+  // a later form can be told by them), and a value of a line as the file may give it: plain arithmetic of numbers (digits, a decimal
+  // point, an exponent of a number, + − × / and parentheses), 2,000 characters at most; nothing else of a file is used as an expression
+  // for #n (a file's text is not worked out on its own)
+  const HIST_KIND = 'QCalc 2.1 kind', HIST_VALUE = 'QCalc 2.1 value';
+  const HIST_FORM = /^qcalc (\d+)\.(\d+) (kind|value)$/;
+  // ((2.1.0, fix/fit-formula, B-10 R6-05) the expression of a line of the kind "formula" (a line or curve of a regression: 2x, 1.5 + 0.3x,
+  // 2 e^(0.69x), 3 + 2 ln(x)) taken from a file for #n: numbers, x, + − × / ^, parentheses, e and ln only, 600 characters at most
+  const FIT_FORM = /^(?:[0-9.xEe+\-−×*·\/^()\s]|ln)+$/;
+  const fitFormOk = (t) => typeof t === 'string' && t.length <= 600 && /x/.test(t) && FIT_FORM.test(t);
+  function histArith(t) {
+    const s = String(t || '').replace(/[\s\u202f]/g, '').replace(/−/g, '-').replace(/[×*]/g, '*').replace(/÷/g, '/');
+    if (!s || s.length > 2000) return NaN;
+    let i = 0;
+    const num = () => { const m = /^(\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/i.exec(s.slice(i)); if (!m) return NaN; i += m[0].length; return Number(m[0]); };
+    const atom = () => {
+      if (s[i] === '-' || s[i] === '+') { const neg = s[i++] === '-'; const v = atom(); return neg ? -v : v; }
+      if (s[i] === '(') { i++; const v = sum(); if (s[i] !== ')') return NaN; i++; return v; }
+      return num();
+    };
+    const prod = () => { let v = atom(); while (s[i] === '*' || s[i] === '/') { const o = s[i++], w = atom(); v = o === '*' ? v * w : v / w; } return v; };
+    const sum = () => { let v = prod(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = prod(); v = o === '+' ? v + w : v - w; } return v; };
+    const v = sum();
+    return i === s.length && Number.isFinite(v) ? v : NaN;
+  }
+  const histValueOk = (t) => Number.isFinite(histArith(t));
+  // ((2.1.0, fix/csv-results, B-10 C1) the kind of a line in the file: words parted by a space, "noans" (a value kept from a tool, not ans)
+  // or "formula" (a regression's, R6-05), and "cmp" (the answer of an equation or a comparison, "x = 2 or x = −2", which #n gives as its
+  // value: its solutions [2  −2]); "" for a calculation
+  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : ''].filter(Boolean).join(' '));
+  // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
+  const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
+  const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
+  // the value of an equation's answer ("x = 2", "x = 2 or x = −2"): its solutions (2, [2  −2]), each the number after an "=" of the
+  // answer, in order (a value that is not so is not taken)
+  function histSolFits(t, res) {
+    const want = String(res).split('=').slice(1).map((p) => (new RegExp('^\\s*(' + HIST_NUM + ')(?:\\s|$)', 'i').exec(p) || [])[1]);
+    if (!want.length || want.some((x) => !x) || String(t).length > 2000) return false;
+    const v = /^\[(.*)\]$/.exec(String(t).trim()), got = v ? v[1].trim().split(/\s*;\s*|\s+/) : [String(t).trim()];
+    const num = (x) => Number(String(x).replace(/−/g, '-'));
+    return (v ? HIST_VEC.test(String(t).trim()) : new RegExp('^' + HIST_NUM + '$', 'i').test(got[0])) && got.length === want.length && got.every((g, i) => num(g) === num(want[i]));
+  }
+  // (the value v of a file's line and its answer as kept (res: "33.3", "1458", "0.3333333333"): v is within half a unit of the last
+  // digit shown of the answer, or equal to it at 12 significant digits)
+  function histValueFits(t, res) {
+    const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+-]+$/i, ''));
+    if (!Number.isFinite(v) || !m) return false;
+    // ((2.1.0, B-10 R6-06) an integer shown with fewer significant digits ends in zeros: 1,600 of 1,648 (2 digits) is within 50
+    const z = m[2] ? 0 : /0*$/.exec(m[1])[0].length;
+    const r = Number(m[0]), unit = Math.pow(10, -((m[2] || '').length) + (m[3] ? Number(m[3]) : 0) + (z < m[1].length ? z : 0));
+    return Math.abs(v - r) <= unit / 2 * (1 + 1e-9) || Math.abs(v - r) <= 1e-12 * Math.max(1, Math.abs(r));
+  }
+  // ((2.1.0, fix/tool-lines-csv, B-10 A06) a line of a tool read from a history file: { tool, icon, tin } from the tool's column (its id, the
+  // icon and the input from the expression's cell "🔢 255"), or, in a file written before that column (2.0.0 to 2.1.0), from the icon of a
+  // tool at the start of the expression's cell, followed by a space (no calculation begins so); else null
+  const TOOL_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+  function histToolFromFile(cellExpr, cellTool) {
+    const e = String(cellExpr || ''), id = String(cellTool || '').trim();
+    const sp = e.indexOf(' ');
+    const icon = sp > 0 && sp <= 8 ? e.slice(0, sp) : '';
+    const iconOf = (x) => icon && (icon === '◆' || TOOLS.some((t) => t[2] === icon)) ? icon : '';
+    if (id) {
+      if (!TOOL_ID.test(id)) return null;
+      const t = TOOLS.find((x) => x[0] === id), i = iconOf();
+      return i ? { tool: id, icon: i, tin: e.slice(sp + 1) } : { tool: id, icon: t ? t[2] : '◆', tin: e };
+    }
+    // (an icon of the tools (addToolLine: that of the tool, or ◆); two tools share 📏 and ⏱: the one whose lines are kept, of IT)
+    const t = TOOLS.find((x) => x[0] === ({ '📏': 'ruler', '⏱': 'sysperf' })[icon]) || TOOLS.find((x) => x[2] === icon);
+    if (!t && icon !== '◆') return null;
+    return { tool: t ? t[0] : 'unknown', icon, tin: e.slice(sp + 1) };
+  }
+  // (the expression of a line as the lines of a file and of the history are matched: a line of a tool by its tool and input)
+  const histKeyExpr = (h) => (h.tool !== undefined ? '\u0001' + h.tool + '\u0001' + (h.tin || '') : String(h.expr));
   // a text written with the decimal comma (";" between arguments) → the engine's form ("." and ",")
   function histFromComma(x) {
     return mapSeps(x, (c, i, inB) => {
@@ -29826,8 +32672,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
   }
   // a result as written in the file (as shown then: groups of digits, perhaps a decimal comma) → as the history keeps it
+  // ((2.1.0, fix/csv-results, B-10 C1: ChatGPT's sixth review of 12-14) inside a vector or a matrix ([1 2 3], [1 2; 3 4]) a plain space
+  // between digits parts its numbers (QCalc writes two; a file made by hand may have one): there only the spaces of groups (no-break,
+  // thin) are taken out ("[1 2 3]" became "[123]"); elsewhere every one, as before (1 234 is 1234)
   function histFromFile(t, comma) {
-    let x = String(t || '').trim().replace(/(\d)[    ](?=\d)/g, '$1');
+    let x = String(t || '').trim().replace(/\[[^[\]]*\]|[^[]+|\[/g, (p) => p.replace(p[0] === '[' && p.length > 1 ? /(\d)[   ](?=\d)/g : /(\d)[    ](?=\d)/g, '$1'));
     if (comma) x = x.replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1');
     else x = x.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
     return comma ? histFromComma(x) : x;
@@ -29841,7 +32690,56 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the key of a line for "already in the history": the minute and the expression, with the numbers of its references left out
   // (they change when lines are read back, M3)
-  function histLineKey(h) { return Math.floor((Number(h.t) || 0) / 60000) + '|' + String(h.expr).replace(LINE_REF, '#'); }
+  const histMinute = (h) => Math.floor((Number(h.t) || 0) / 60000);
+  // ((2.1.0, fix/hist-csv-refs, B-10 A01) the lines of a file that are in the history already: a line of the file is one when the minute
+  // and the expression are the same, its references (#n of the file) written as the numbers of the history through the lines of the file
+  // above it that were found (a reference to a line of the file not found, or not in the file, is never the same). Lines that are the same
+  // in every way are taken in order. Until then the references were all "#" in the comparison: with 10, 20, #1 + 1 in the history, the
+  // file's #2 + 1 was taken for #1 + 1, not added, and the file's #4 × 2 (42) became #3 × 2, shown 42 and 22 when worked out again.
+  // Map: a line of the file → the line of the history it is
+  // ((2.1.0, fix/csv-append-answers, B-10 R6-04: ChatGPT's sixth review of 12-14) and only when the answer is the same too, with its ≈ (and
+  // the kind of line: a calculation, or a line of a tool with its answer as a text), and the memo when the file has one (a memo of the file
+  // not in the history is not lost): the minute and the expression only find the lines to compare. Until then the file's ans + 1 = 9 was
+  // taken for the history's ans + 1 = 2 of the same minute and dropped, and the file's #2 × 2 (18) became the history's #2 × 2: shown 18,
+  // 4 when worked out again. A line that is not the same, or not known to be, is added as a line of its own (a new number); the Map has
+  // .differ: the lines of the file with lines of the same minute and expression in the history and another answer (said, J6-01)
+  function histFileSame(lines, hist, numbered) {
+    const byKey = new Map();
+    for (const h of hist) { const k = histMinute(h) + '|' + histKeyExpr(h); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(h); }
+    const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set();
+    for (const h of lines) {
+      let ok = true;
+      const e = h.tool !== undefined ? histKeyExpr(h) : String(h.expr).replace(LINE_REF, (all, k) => {
+        const to = k === '?' || !numbered ? undefined : nos.get(Number(k));
+        if (to === undefined) { ok = false; return all; }
+        return '#' + to;
+      });
+      if (!ok) continue;
+      const cands = (byKey.get(histMinute(h) + '|' + e) || []).filter((x) => !taken.has(x));
+      const c = cands.find((x) => histSameLine(x, h));
+      if (!c) { if (cands.length) differ.add(h); continue; }
+      taken.add(c); same.set(h, c);
+      if (h.old) nos.set(h.old, c.n);
+    }
+    same.differ = differ;
+    return same;
+  }
+  // ((2.1.0, R6-04) a line of the history and a line of a file of the same minute and expression: the same line? Its answer as "Export
+  // the history" writes it (≈ or =, the answer in the format of now) read as a file is read, or as the history keeps it, is the file's; the
+  // memo of the file is none or the same)
+  function histAnswerKey(h) {
+    if (h.tool !== undefined) return 'tool|' + String(h.result || '');
+    let res = displayResult(h), approx = false;
+    if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
+    return (approx ? '≈|' : '=|') + histFromFile(res, commaMode);
+  }
+  function histSameLine(h, f) {
+    if ((h.tool !== undefined) !== (f.tool !== undefined)) return false;
+    const fa = f.tool !== undefined ? 'tool|' + String(f.result || '') : (f.approx ? '≈|' : '=|') + String(f.result || '');
+    const sameAns = histAnswerKey(h) === fa || (f.tool === undefined && String(h.result) === String(f.result) && !!h.approx === !!f.approx);
+    // ((B-10 R6-03) a file of the form of 2.1 says the kind: a value kept from a tool is not a calculation of the same answer)
+    return sameAns && (!f.note || f.note === (h.note || '')) && (!f.kindKnown || !!f.noans === !!h.noans);
+  }
   // ((1.17.1, the review of 11-29 18:44, M3) the lines read get numbers of their own (never given twice, as always), and "#12" in their
   // expressions is changed to the new number of the line that was #12 in the file (or of the same line already in the history). A
   // reference to a line that is not in the file, or any reference in a file without the column "#" (written before 1.17.1), becomes
@@ -29854,6 +32752,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const h of added) {
       if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
       delete h.old;
+      delete h.ansAt; // ((2.1.0, B-10 A02) the numbers of another history: its ans as the lines above it the engine kept
+      delete h.kindKnown; // ((B-10 R6-03) only for the comparison
     }
   }
   // "2026-11-29 14:28" (as written), also "2026/11/29 14:28" and with seconds; the time of the phone
@@ -29874,12 +32774,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const col = {};
     for (const k of Object.keys(HIST_HEAD)) col[k] = head.findIndex((c) => HIST_HEAD[k].indexOf(c) >= 0);
     if (col.expr < 0 || col.result < 0) return { error: 'histformat' };
+    // ((2.1.0, B-10 R6-03) the columns of the form of 2.1, by their headings (a form of 2.1 or later of 2.x); none: written before 2.1
+    for (const k of ['kind', 'value']) col[k] = head.findIndex((c) => { const m = HIST_FORM.exec(c); return !!m && m[3] === k && +m[1] === 2 && +m[2] >= 1; });
     const unguard = (c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
     const lines = [];
     let bad = 0;
     const now = Date.now();
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
+      const t0 = col.date >= 0 ? histTimeFromFile(r[col.date]) : null;
+      // ((2.1.0, B-10 A06) a line of a tool: as the tool kept it (its answer a text, not a value), with its star, memo and number
+      const tl = histToolFromFile(unguard(r[col.expr]), col.tool >= 0 ? r[col.tool] : '');
+      if (tl) {
+        const ans = unguard(r[col.result]);
+        if (!ans || ans.length > 4000) { bad++; continue; }
+        const h = { tool: tl.tool, icon: tl.icon, tin: tl.tin.slice(0, 2000), expr: '', result: ans, state: null, base: 10, angle: S.angle, msgs: [], t: t0 || now - (rows.length - i) };
+        if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
+        const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
+        if (note) h.note = note;
+        const old = col.no >= 0 ? String(r[col.no] || '').trim() : '';
+        if (/^\d{1,9}$/.test(old) && +old > 0) h.old = +old;
+        lines.push(h);
+        continue;
+      }
       const expr = histExprFromFile(unguard(r[col.expr]), comma);
       let res = unguard(r[col.result]), approx = false;
       if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
@@ -29887,49 +32804,90 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!expr || !res || expr.length > 20000 || res.length > MAX_RESULT + 100) { bad++; continue; }
       const t = col.date >= 0 ? histTimeFromFile(r[col.date]) : null;
       const h = { expr, result: res, approx, base: 10, angle: S.angle, msgs: [], t: t || now - (rows.length - i) };
+      // ((2.1.0, B-10 R6-03) a value kept from a tool (not ans), and the value of a line for #n: plain arithmetic of numbers that is within
+      // the rounding of the answer shown (a value that is not that of its answer is not taken: the answer stays what #n uses)
+      if (col.kind >= 0) {
+        h.kindKnown = true;
+        const kinds = String(r[col.kind] || '').trim().split(/\s+/);
+        if (kinds.indexOf('noans') >= 0 || kinds.indexOf('formula') >= 0) h.noans = true;
+        // ((2.1.0, B-10 R6-05) a formula of a regression: its expression is what #n uses (2x), when it is one (fitFormOk)
+        if (kinds.indexOf('formula') >= 0 && fitFormOk(expr)) { h.formula = true; h.input = expr; }
+        // ((2.1.0, B-10 C1) the answer of an equation or a comparison: so again (it came back as a calculation: "= x = 2", #n gave x)
+        if (kinds.indexOf('cmp') >= 0) h.cmp = true;
+      }
+      const val = col.value >= 0 ? unguard(r[col.value]) : '';
+      if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
       if (note) h.note = note;
       const old = col.no >= 0 ? String(r[col.no] || '').trim() : '';
-      if (/^\d{1,6}$/.test(old) && +old > 0) h.old = +old; // (its number in the file, M3)
+      if (/^\d{1,9}$/.test(old) && +old > 0) h.old = +old; // (its number in the file, M3; 9 digits: B-10 A05)
       lines.push(h);
     }
-    return lines.length ? { lines, bad, numbered: col.no >= 0 } : { error: 'empty' };
+    return lines.length ? { lines, bad, numbered: col.no >= 0, form21: col.kind >= 0 } : { error: 'empty' };
   }
   async function readHistoryFile(text) {
     const got = parseHistoryFile(text);
     if (got.error) { messageSheet(importFailText(got.error)); return; }
-    const there = new Map(history.map((h) => [histLineKey(h), h]));
-    const fresh = got.lines.filter((h) => !there.has(histLineKey(h)));
+    const there = histFileSame(got.lines, history, got.numbered); // ((2.1.0, B-10 A01) with the references
+    const fresh = got.lines.filter((h) => !there.has(h));
     const same = got.lines.length - fresh.length;
+    // ((2.1.0, R6-04, J6-01 in part) the lines with another answer than a line of the same minute and expression: said before and after)
+    const differ = there.differ.size;
     let how = 'add';
+    // ((2.1.0, feature/data-guide, B-10 J6-04) what a CSV file cannot bring back, with the number of lines: the lines of tools open their tool
+    // empty (what was put in it is not in the file)
+    const tools = got.lines.filter((h) => h.tool).length;
+    const toolNote = tools ? (tools === 1 ? tr('1 line of a tool: its tool opens empty (what was put in it is not in a CSV file).', '道具の行 1 行：道具は空で開きます（道具に入れた内容は CSV ファイルにありません）。')
+      : trf('{0} lines of tools: their tools open empty (what was put in them is not in a CSV file).', '道具の行 {0} 行：道具は空で開きます（道具に入れた内容は CSV ファイルにありません）。', tools)) : '';
+    // ((2.1.0, B-10 R6-03) a file written before 2.1 (without the kind and the value of its lines): what it cannot give back is said before
+    // it is read, also into an empty history
+    const old21 = got.form21 ? '' : '\n' + tr('This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use it so. A backup (JSON file) keeps such values.', 'このファイルは QCalc 2.1 より前の形式です。道具から履歴に残した値は表示のとおり（丸めたまま）戻り、#n と ans はその値を使います。バックアップ（JSON ファイル）なら元の値のまま戻せます。');
+    if (!history.length && old21) {
+      how = await sheet(trf('{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length) + old21 + (toolNote ? '\n' + toolNote : ''), [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', got.lines.length)]], true);
+      if (!how) return;
+    }
     if (history.length) {
       const title = trf('{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length)
-        + (same ? ' ' + trf('({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '');
-      how = await sheet(title, [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('Use them in place of the history', '今の履歴と置き換える')]]);
+        + (same ? ' ' + trf('({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '')
+        + (differ ? ' ' + (differ === 1 ? tr('(1 line with a different answer will be added as a new line)', '（答えの違う 1 行は別の行として足します）')
+          : trf('({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '') + old21 + (toolNote ? '\n' + toolNote : '');
+      how = await sheet(title, [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('Use them in place of the history', '今の履歴と置き換える')]], !!(old21 || toolNote));
       if (!how) return;
       if (how === 'add' && !fresh.length) { toast(tr('Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
     }
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear', true);
-    const old = history;
+    const old = history, oldNos = ansNos.slice();
     const added = how === 'replace' ? got.lines : fresh;
     // (M3: the lines of the file already in the history keep their number there, for the references to them)
-    const keptNos = how === 'replace' ? [] : got.lines.filter((h) => h.old && there.has(histLineKey(h))).map((h) => [h.old, there.get(histLineKey(h)).n]);
+    const keptNos = how === 'replace' ? [] : got.lines.filter((h) => h.old && there.has(h)).map((h) => [h.old, there.get(h).n]);
     renumberRead(added, keptNos, got.numbered);
     history = trimHistory(how === 'replace' ? added.slice() : history.concat(added));
     const lost = added.filter((h) => history.indexOf(h) < 0).length;
     historyChanged();
+    // ((2.1.0, fix/tool-lines-csv, found with B-10 A06; as H04) the file in place of the history: the engine's ans its line that is ans (the
+    // newest calculation, not a line of a tool), or none. Until then ans stayed the answer of the history of before (5 + 9 read in its
+    // place: ans + 1 = 6). Added at the end: ans stays the line it was (still in the history), unless there was none (an empty history)
+    const follow = how === 'replace' || !old.some((h) => !ansSkip(h));
+    if (follow) await ansFollowHistory(true);
+    const nosAfter = ansNos.slice();
     histEl.scrollTop = histEl.scrollHeight;
     histPinned = true;
+    const diffAdded = how === 'replace' ? 0 : added.filter((h) => there.differ.has(h) && history.indexOf(h) >= 0).length;
     const msg = (how === 'replace' ? trf('The history is now the {0} lines of the file', '履歴をファイルの {0} 行と置き換えました', added.length - lost) : trf('{0} lines added', '{0} 行を足しました', added.length - lost))
+      + (diffAdded ? ' ' + (diffAdded === 1 ? tr('(1 line with a different answer was added with a new number)', '（答えの違う 1 行を新しい番号で足しました）')
+        : trf('({0} lines with a different answer were added with new numbers)', '（答えの違う {0} 行を新しい番号で足しました）', diffAdded)) : '')
       + (lost ? ' ' + trf('(the oldest {0} were not kept: 300 lines at most)', '（古い {0} 行は残しません。履歴は 300 行まで）', lost) : '')
-      + (got.bad ? ' ' + trf('({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '');
-    toast(msg, 6000, [tr('Undo', '元に戻す'), () => {
+      + (got.bad ? ' ' + trf('({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '')
+      + (toolNote && !old.length && !old21 ? ' ' + toolNote : ''); // (read into an empty history with no sheet before it: said now)
+    toast(msg, toolNote && !old.length && !old21 ? 9000 : 6000, [tr('Undo', '元に戻す'), () => {
       history = old.concat(history.filter((h) => added.indexOf(h) < 0 && old.indexOf(h) < 0)); // (with anything calculated meanwhile)
       history = trimHistory(history);
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;
+      // ((2.1.0) nothing calculated since: the ans of before back with its line)
+      if (follow && JSON.stringify(ansNos) === JSON.stringify(nosAfter)) { setAnsNos(oldNos); ansFollowHistory(false); }
     }]);
   }
   function exportHistory() {
@@ -30111,7 +33069,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['settings', tr('Settings: as at the first start (the language as the device), with what the tools and the graph keep', '設定：初めて開いたときの状態に（言語は端末に合わせる）。道具やグラフに残る入力も')],
     ['study', tr('Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
-  const RESET_UNDO = 'qalc.resetundo', RESET_UNDO_MS = 10000;
+  const RESET_UNDO_MS = 10000;
   const RESET_PLOT = ['qalc.plot.exprs', 'qalc.plot.min', 'qalc.plot.max', 'qalc.plot.mode', 'qalc.plot.equal', 'qalc.plot.equalFor', 'qalc.plot.sliders', 'qalc.plot.param.min', 'qalc.plot.param.max',
     'qalc.plot.polar.min', 'qalc.plot.polar.max', 'qalc.plot3d.exprs', 'qalc.plot3d.equal', 'qalc.plot3d.res', 'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.xmin', 'qalc.plot3d.xmax',
     'qalc.plot3d.ymin', 'qalc.plot3d.ymax', 'qalc.plot3d.sliders'];
@@ -30120,7 +33078,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('qalc.') === 0) ls.push(k); } } catch (e) { }
     const pre = (x) => ls.filter((k) => k.indexOf(x) === 0);
     const study = ['qalc.practice.redo', 'qalc.physics.own', 'qalc.tool.physics', 'qalc.tool.practice', 'qalc.learn'];
-    if (part === 'history') return ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.histimport'];
+    if (part === 'history') return ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.histimport', 'qalc.ansnos'];
     if (part === 'notes') return ['qalc.notes'];
     if (part === 'study') return study;
     if (part !== 'settings') return [];
@@ -30152,6 +33110,38 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     sh.classList.add('open');
     sh.inert = false;
   }
+  // ((2.1.0, fix/backup-safety, B-10 H01) the copy for Undo (ru) written and read back, then the mark that the change begins: false, with
+  // nothing changed and neither left, when one of them is not held (the storage full)
+  function undoKept(ru) {
+    return quietly(() => {
+      store.set(RESET_UNDO, ru);
+      if (storeHeld(RESET_UNDO)) {
+        store.set(RESET_STEP, { at: ru.at, open: true });
+        if (storeHeld(RESET_STEP)) return true;
+      }
+      store.del(RESET_STEP);
+      store.del(RESET_UNDO);
+      return false;
+    });
+  }
+  // the change done: the 10 s of Undo begin now (the mark that cannot be written is taken away: not one left open, which would put
+  // back at the next start what was done)
+  function undoReady(ru) {
+    store.set(RESET_STEP, { at: ru.at, open: false, shown: Date.now(), failed: ru.failed || 0 });
+    if (!storeHeld(RESET_STEP)) store.del(RESET_STEP);
+  }
+  const UNDO_FULL = () => tr('Nothing was changed: there is no room to keep a copy for Undo (the storage of QCalc is full). Delete some long lines of the history or of the notes, then try again.',
+    '何も変えていません：「元に戻す」のための控えを取る場所がありません（QCalc の保存場所がいっぱいです）。履歴や計算メモの長い行を消してから、もう一度試してください。');
+  const ENGINE_WAIT = () => tr('Nothing was changed: the calculation engine is not ready. Try again in a moment', '何も変えていません：計算エンジンの準備ができていません。少し待ってから、もう一度試してください');
+  // a key that could not be written while the data was changed: what was there is put back (the keys, then the variables and functions),
+  // and said; the mark stays when not all could be put back (the next start tries again)
+  async function undoAfterFailure(ru) {
+    let ok = putBackKeys(ru);
+    if (ru.defs && !(await putBackDefs(ru))) ok = false;
+    if (ok) { store.del(RESET_STEP); store.del(RESET_UNDO); }
+    messageSheet(tr('Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
+      '何も変えていません：データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータに戻しました。'), true);
+  }
   async function resetAll(chosen) {
     const keys = [];
     for (const part of chosen) keys.push(...resetKeys(part));
@@ -30161,17 +33151,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let defs = null;
     if (chosen.indexOf('defs') >= 0) {
       const d = await userDefs();
-      defs = { variables: d.ok ? d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })) : [], functions: d.ok ? d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) : [] };
+      // ((2.1.0, B-10 H01) the engine not ready: nothing done (until then the reset went on, and the variables stayed with no word))
+      if (!d.ok) { messageSheet(ENGINE_WAIT()); return; }
+      defs = { variables: d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) };
     }
-    store.set(RESET_UNDO, { at: Date.now(), keys, data, defs, parts: chosen });
+    const ru = { at: Date.now(), keys, data, defs, parts: chosen };
+    if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
     if (defs) {
       for (const v of defs.variables) await Bridge.send('delete_def', { kind: 'variable', name: v.name });
       for (const f of defs.functions) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); }
       invalidateCatalogs();
     }
+    const held = quietly(() => keys.reduce((ok, k) => { store.del(k); return storeHeld(k, true) && ok; }, true));
+    if (!held) { await undoAfterFailure(ru); return; }
+    undoReady(ru);
     if (chosen.indexOf('settings') >= 0) { try { if (window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto(); } catch (e) { } }
-    for (const k of keys) store.del(k);
-    if (chosen.indexOf('history') >= 0) { history = []; histNo = 0; }
+    // ((2.1.0, fix/ans-after-restore, B-10 H04) the history gone: the engine's ans of before with it, at the start (ANS_NONE)
+    if (chosen.indexOf('history') >= 0) { history = []; histNo = 0; setAnsFromPage(true); }
     storeFrozen = true; // (a save waiting to be written, or the app paused, writes nothing old back)
     location.reload();
   }
@@ -30181,15 +33177,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const f of d.functions || []) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); }
     invalidateCatalogs();
   }
-  async function resetUndo(ru) {
+  // the variables and functions of before a reset or a data file made again (ru: the copy for Undo); false when the engine did not start
+  async function putBackDefs(ru) {
     for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
+    if (!engineReady) return false;
     // ((1.21.0) after a data file was read in: its variables and functions go first, then those of before come back)
-    if (ru.kind === 'import' && ru.defs) { const d = await userDefs(); if (d.ok) await deleteUserDefs(d); }
-    for (const k of ru.keys || []) { if (Object.prototype.hasOwnProperty.call(ru.data || {}, k)) store.set(k, ru.data[k]); else store.del(k); }
-    if (ru.defs) {
-      for (const v of ru.defs.variables || []) await defineAgain('variable', v.name, v.name, v.value, v.temporary, true);
-      for (const f of ru.defs.functions || []) await defineAgain('function', f.name, f.sig || f.name + '(x)', f.expr, f.temporary, true);
-    }
+    if (ru.kind === 'import') { const d = await userDefs(); if (d.ok) await deleteUserDefs(d); }
+    for (const v of ru.defs.variables || []) await defineAgain('variable', v.name, v.name, v.value, v.temporary, true);
+    for (const f of ru.defs.functions || []) await defineAgain('function', f.name, f.sig || f.name + '(x)', f.expr, f.temporary, true);
+    invalidateCatalogs();
+    return true;
+  }
+  async function resetUndo(ru) {
+    // ((2.1.0, B-10 H01) the mark open again while Undo works: the app ended in the middle, its next start finishes it)
+    store.set(RESET_STEP, { at: ru.at, open: true });
+    let ok = putBackKeys(ru);
+    if (ru.defs && !(await putBackDefs(ru))) ok = false;
     if ((ru.parts || []).indexOf('settings') >= 0) {
       const l = (ru.data || {})['qalc.lang'];
       try {
@@ -30198,7 +33201,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         else if (!l && ru.kind === 'import' && window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto();
       } catch (e) { }
     }
-    store.del(RESET_UNDO);
+    // ((2.1.0, B-10 H04) the history of before back: the engine's ans its line, given by the page at the start)
+    if ((ru.parts || []).indexOf('history') >= 0) setAnsFromPage(true);
+    // (not all held: the copy and the mark stay, and the next start puts back what is left)
+    if (ok) { store.del(RESET_UNDO); store.del(RESET_STEP); }
     storeFrozen = true;
     location.reload();
   }
@@ -30206,16 +33212,30 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // after a data file was read in (kind 'import'), with the number of the variables and functions that could not be made again)
   (() => {
     const ru = store.get(RESET_UNDO, null);
-    if (!ru || typeof ru !== 'object') return;
-    const left = RESET_UNDO_MS - (Date.now() - (Number(ru.at) || 0));
-    if (!(left > 1500) || left > RESET_UNDO_MS + 1000) { store.del(RESET_UNDO); return; }
+    // ((2.1.0, B-10 H01) a change not finished, its keys put back at the very start: the variables and functions too, then said)
+    if (resetPutBack) {
+      const back = resetPutBack;
+      if ((back.parts || []).indexOf('history') >= 0) setAnsFromPage(true); // ((2.1.0, B-10 H04) before the engine starts: see step('ans')
+      (async () => {
+        // (the engine not started: the mark stays, and the next start makes them again)
+        if (!back.defs || await putBackDefs(back)) { store.del(RESET_STEP); store.del(RESET_UNDO); }
+        messageSheet(tr('The last change of your data (Reset everything or Read data…) did not finish: what was here before was put back.',
+          '前回のデータの変更（すべてリセット、またはデータの読み込み）が終わっていませんでした。前のデータに戻しました。'), true);
+      })().catch((e) => { try { console.error('put back', e); } catch (e2) { } });
+      return;
+    }
+    if (!ru || typeof ru !== 'object') { if (store.get(RESET_STEP, null) !== null) store.del(RESET_STEP); return; } // (no write at each start)
+    // ((2.1.0) the 10 s from the moment the change was done (the mark), else from the copy)
+    const st = store.get(RESET_STEP, null), was = st && typeof st === 'object' && st.at === ru.at && !st.open ? st : null;
+    const left = RESET_UNDO_MS - (Date.now() - (Number(was ? was.shown : ru.at) || 0));
+    if (!(left > 1500) || left > RESET_UNDO_MS + 1000) { store.del(RESET_UNDO); store.del(RESET_STEP); return; }
     toastHold = Date.now() + left;
-    const failed = Math.max(0, Math.floor(Number(ru.failed) || 0));
+    const failed = Math.max(0, Math.floor(Number(was ? was.failed : ru.failed) || 0));
     const done = ru.kind !== 'import' ? tr('Reset done', 'リセットしました')
       : failed ? trf('Data read in ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
         : tr('Data read in', 'データを読み込みました');
     setTimeout(() => toast(done, Math.max(1500, left - 300), [tr('Undo', '元に戻す'), () => resetUndo(ru)]), 300);
-    setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) store.del(RESET_UNDO); }, left + 400);
+    setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) { store.del(RESET_UNDO); store.del(RESET_STEP); } }, left + 400);
   })();
   // ---- (1.21.0, the owner's answers of 12-03 21:40) All the data in one file, free (Settings → More settings → Data). "Export data…" writes
   // one JSON file (QCalc-backup-20261204.json; Android's save screen, which can put it in Google Drive: QCalc itself sends nothing) with the
@@ -30227,7 +33247,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // system (qalc.langsys) and what lasts only a moment (qalc.histimport). The file comes from outside: its form and version are checked,
   // only the keys that "Export data…" writes are taken, each value is checked for its kind (backupValue), and the variables and functions go
   // to the engine as typed ones do (defineAgain; the engine has no functions that reach files or commands: --disable-insecure).
-  const BACKUP_FORMAT = 'qcalc-backup', BACKUP_VERSION = 1, BACKUP_MAX = 16 * 1024 * 1024, BACKUP_KEY_MAX = 4000000, BACKUP_DEFS_MAX = 1000;
+  const BACKUP_FORMAT = 'qcalc-backup', BACKUP_VERSION = 1, BACKUP_MAX = 16 * 1024 * 1024, BACKUP_KEY_MAX = 4000000, BACKUP_DEFS_MAX = 1000, BACKUP_MEMOS_MAX = 1000;
   const BACKUP_PARTS = () => [
     ['history', tr('History', '履歴')],
     ['notes', tr('Calculation notes', '計算メモ')],
@@ -30235,7 +33255,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['settings', tr('Settings, with what the tools and the graph keep', '設定（道具やグラフに残る入力も）')],
     ['study', tr('Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
-  const BACKUP_HIST = ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory'];
+  const BACKUP_HIST = ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.ansnos']; // (ansnos: 2.1.0, B-10 A02)
   // the part a key of the file belongs to, or '' when it is not one that "Export data…" writes
   function backupPartOf(k) {
     if (typeof k !== 'string' || k.length > 80 || k.indexOf('qalc.') !== 0) return '';
@@ -30247,20 +33267,30 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return '';
   }
   const plainObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  // (the names and the expressions or values of the variables and functions of a file)
+  const nameOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= 100;
+  const textOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_INPUT;
+  const defVarOk = (v) => plainObj(v) && nameOk(v.name) && textOk(v.value);
+  const defFuncOk = (x) => plainObj(x) && nameOk(x.name) && textOk(x.expr) && (x.sig === undefined || nameOk(x.sig));
   // a value of the file as it may be kept, or undefined (left out): the kinds the app writes
   function backupValue(k, v) {
     if (v === null || v === undefined) return undefined;
     if (k === 'qalc.history') {
-      if (!Array.isArray(v)) return undefined;
-      return trimHistory(v.filter((h) => plainObj(h) && typeof h.expr === 'string' && h.expr.length <= MAX_RESULT && (h.result === undefined || typeof h.result === 'string')));
+      // ((2.1.0, fix/backup-safety, B-10 H02) every line as the start keeps it (histLineCheck: an expression and an answer, or the input
+      // and the answer of a tool), and no more than the 300 kept; else none, and the file is not read (backupCheck). Until then a line
+      // without its answer was taken, then left out at the start: the history of the file and that of before both gone)
+      if (!Array.isArray(v) || v.length > 300 || !v.every((h) => histLineCheck(h) > 0 && h.expr.length <= MAX_RESULT)) return undefined;
+      return v;
     }
     if (k === 'qalc.histno') { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 0 && n < 1e12 ? n : undefined; }
     if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
     if (k === 'qalc.lang') return LANGS.indexOf(v) >= 0 ? v : undefined;
     if (k === 'qalc.notes') {
-      if (!plainObj(v) || !Array.isArray(v.memos)) return undefined;
-      const memos = v.memos.filter((m) => plainObj(m) && (m.lines === undefined || (Array.isArray(m.lines) && m.lines.every((l) => typeof l === 'string'))));
-      return Object.assign({}, v, { memos });
+      // ((2.1.0, B-10 H02) every memo whole (its lines texts), and no more than BACKUP_MEMOS_MAX; else none. (fix/notes-memo-limit) The
+      // notes make 50 at most and open all that are saved: 51 or more, made before that limit, are read back too)
+      if (!plainObj(v) || !Array.isArray(v.memos) || v.memos.length > BACKUP_MEMOS_MAX) return undefined;
+      if (!v.memos.every((m) => plainObj(m) && (m.lines === undefined || (Array.isArray(m.lines) && m.lines.every((l) => typeof l === 'string'))))) return undefined;
+      return v;
     }
     if (k === 'qalc.settings') {
       // (the settings: names as the app writes them, with values of the kind of their default; nothing but numbers, words and yes/no)
@@ -30268,6 +33298,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const o = {};
       for (const [n, x] of Object.entries(v)) {
         if (!/^[a-z][a-z0-9_]{0,40}$/.test(n)) continue;
+        // ((2.1.0, fix/backup-digits, B-10 R6-13: ChatGPT's sixth review of 12-14) the shared digits (an object): its known parts only, each
+        // read as the setting reads them (digits: a mode and a number in their range, else as at first); until then it was left out as not a
+        // number, word or yes/no, and the digits came back as at first (recommended, 2, half up, trailing zeros, CSV with all the digits)
+        if (n === 'digits') { if (plainObj(x)) o.digits = digits(x); continue; }
         const t = typeof x;
         if (!(t === 'boolean' || (t === 'number' && Number.isFinite(x)) || (t === 'string' && x.length <= 200))) continue;
         if (Object.prototype.hasOwnProperty.call(DEFAULTS, n) && typeof DEFAULTS[n] !== t) continue;
@@ -30277,8 +33311,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     return v;
   }
-  // the file read and checked: { error } ('big', 'json', 'format', 'newer', 'empty'), or what can be read back: { keys: { part: { key:
-  // value } }, defs, has: { part: true }, counts: { part: '12 lines' }, created, app }
+  // the file read and checked: { error } ('big', 'json', 'format', 'newer', 'empty'; (2.1.0) 'broken' with its part: a part that cannot be
+  // brought back whole), or what can be read back: { keys: { part: { key: value } }, defs, has: { part: true }, counts: { part: '12
+  // lines' }, created, app }
   function backupCheck(text) {
     if (typeof text !== 'string' || !text.trim()) return { error: 'empty' };
     if (text.length > BACKUP_MAX) return { error: 'big' };
@@ -30291,19 +33326,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const part = backupPartOf(k);
       if (!part) continue;
       const clean = backupValue(k, v);
-      if (clean === undefined) continue;
-      if (JSON.stringify(clean).length > BACKUP_KEY_MAX) return { error: 'big' };
+      // ((2.1.0, B-10 H02) the history and the notes whole or not at all: the file is not read (until then what was left of them
+      // replaced all that was here); a setting that cannot be read stays as it is here, as before)
+      if (clean === undefined) { if (k === 'qalc.history' || k === 'qalc.notes') return { error: 'broken', part }; continue; }
+      if (JSON.stringify(clean).length > BACKUP_KEY_MAX) return { error: 'broken', part };
       keys[part][k] = clean;
     }
-    const nameOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= 100;
-    const textOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_INPUT;
+    // (the history without its lines: not read either; an empty list of lines is a history to bring back)
+    if (Object.keys(keys.history).length && !Array.isArray(keys.history['qalc.history'])) return { error: 'broken', part: 'history' };
     let defs = null;
-    if (plainObj(f.defs)) {
-      const vs = (Array.isArray(f.defs.variables) ? f.defs.variables : []).filter((v) => plainObj(v) && nameOk(v.name) && textOk(v.value))
-        .map((v) => ({ name: v.name, value: v.value, temporary: v.temporary === true })).slice(0, BACKUP_DEFS_MAX);
-      const fs = (Array.isArray(f.defs.functions) ? f.defs.functions : []).filter((x) => plainObj(x) && nameOk(x.name) && textOk(x.expr) && (x.sig === undefined || nameOk(x.sig)))
-        .map((x) => ({ name: x.name, sig: typeof x.sig === 'string' ? x.sig : x.name + '(x)', expr: x.expr, temporary: x.temporary === true })).slice(0, BACKUP_DEFS_MAX);
-      defs = { variables: vs, functions: fs };
+    if (f.defs !== undefined && f.defs !== null) {
+      // ((2.1.0, B-10 H02) all the variables and functions as they were written, or the file is not read: until then those that could not
+      // be read were left out, and a list of variables without values was taken as none, which deleted one's own)
+      const d = f.defs;
+      if (!plainObj(d) || !Array.isArray(d.variables) || !Array.isArray(d.functions) || d.variables.length > BACKUP_DEFS_MAX || d.functions.length > BACKUP_DEFS_MAX
+        || !d.variables.every(defVarOk) || !d.functions.every(defFuncOk)) return { error: 'broken', part: 'defs' };
+      defs = {
+        variables: d.variables.map((v) => ({ name: v.name, value: v.value, temporary: v.temporary === true })),
+        functions: d.functions.map((x) => ({ name: x.name, sig: typeof x.sig === 'string' ? x.sig : x.name + '(x)', expr: x.expr, temporary: x.temporary === true }))
+      };
     }
     const n = (o) => Object.keys(o).length;
     const has = { history: n(keys.history) > 0, notes: n(keys.notes) > 0, defs: !!defs, settings: n(keys.settings) > 0, study: n(keys.study) > 0 };
@@ -30317,6 +33358,56 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const t = Date.parse(typeof f.created === 'string' ? f.created : '');
     const app = typeof f.app === 'string' && /^[0-9][0-9.]{0,15}$/.test(f.app) ? f.app : '';
     return { keys, defs, has, counts, created: Number.isFinite(t) ? t : 0, app };
+  }
+  // ((2.1.0, B-10 H03) the size of a text in UTF-8, as the phone writes and reads the file (no copy made); MB (2^20 bytes) with one decimal,
+  // rounded up (16.02 is 16.1, not 16.0 next to "16 MB at most"); a whole number with the separator of the language
+  function utf8Size(t) {
+    let n = 0;
+    for (let i = 0; i < t.length; i++) {
+      const c = t.charCodeAt(i);
+      if (c < 0x80) n += 1;
+      else if (c < 0x800) n += 2;
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < t.length && (t.charCodeAt(i + 1) & 0xfc00) === 0xdc00) { n += 4; i++; } else n += 3;
+    }
+    return n;
+  }
+  const megabytes = (b) => (Math.ceil(b / 1048576 * 10) / 10).toFixed(1).replace('.', NF.dec);
+  const groupedInt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, NF.group);
+  // what of the data (backupData) "Read data…" would not take back: [{ text, drop }], drop taking it out of the data
+  function backupOver(data) {
+    const out = [], label = (p) => (BACKUP_PARTS().find((x) => x[0] === p) || [p, p])[1];
+    for (const k of Object.keys(data.keys)) {
+      const part = backupPartOf(k), v = data.keys[k];
+      if (!part) continue;
+      const n = JSON.stringify(v).length;
+      // (taken out, the whole part: a history without its lines would not be read either)
+      const drop = () => { for (const x of Object.keys(data.keys)) if (backupPartOf(x) === part) delete data.keys[x]; };
+      if (n > BACKUP_KEY_MAX) out.push({ text: trf('{0}: {1} characters ({2} at most)', '{0}：{1} 文字（{2} 文字まで）', label(part), groupedInt(n), groupedInt(BACKUP_KEY_MAX)), drop });
+      else if (k === 'qalc.notes' && v && Array.isArray(v.memos) && v.memos.length > BACKUP_MEMOS_MAX) {
+        out.push({ text: trf('{0}: {1} memos ({2} at most)', '{0}：メモ {1} 個（{2} 個まで）', label(part), v.memos.length, BACKUP_MEMOS_MAX), drop });
+      }
+    }
+    const d = data.defs;
+    if (!d) return out;
+    if (d.variables.length > BACKUP_DEFS_MAX || d.functions.length > BACKUP_DEFS_MAX) {
+      out.push({ text: trf('{0}: {1} variables and {2} functions ({3} of each at most)', '{0}：変数 {1} 個・関数 {2} 個（それぞれ {3} 個まで）', label('defs'), d.variables.length, d.functions.length, BACKUP_DEFS_MAX), drop: () => { delete data.defs; } });
+      return out;
+    }
+    const len = (t) => groupedInt(String(t || '').length);
+    for (const v of d.variables) {
+      if (defVarOk(v)) continue;
+      const text = !nameOk(v.name) ? trf('Variable {0}: a name of {1} characters ({2} at most)', '変数 {0}：名前が {1} 文字（{2} 文字まで）', clip(v.name, 30), len(v.name), 100)
+        : trf('Variable {0}: a value of {1} characters ({2} at most)', '変数 {0}：値が {1} 文字（{2} 文字まで）', v.name, len(v.value), groupedInt(MAX_INPUT));
+      out.push({ text, drop: () => { data.defs.variables = data.defs.variables.filter((x) => x !== v); } });
+    }
+    for (const f of d.functions) {
+      if (defFuncOk(f)) continue;
+      const name = !nameOk(f.name) ? f.name : f.sig;
+      const text = !nameOk(f.name) || (f.sig !== undefined && !nameOk(f.sig)) ? trf('Function {0}: a name of {1} characters ({2} at most)', '関数 {0}：名前が {1} 文字（{2} 文字まで）', clip(name, 30), len(name), 100)
+        : trf('Function {0}: an expression of {1} characters ({2} at most)', '関数 {0}：式が {1} 文字（{2} 文字まで）', f.name, len(f.expr), groupedInt(MAX_INPUT));
+      out.push({ text, drop: () => { data.defs.functions = data.defs.functions.filter((x) => x !== f); } });
+    }
+    return out;
   }
   // what is here now, as a file would hold it ("Export data…")
   async function backupData() {
@@ -30332,7 +33423,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (v !== undefined && v !== null) keys[k] = v;
       }
     }
-    keys['qalc.history'] = trimHistory(history);
+    // ((2.1.0, B-10 H02) the lines the next start keeps (histLineCheck), as Read data… takes them)
+    keys['qalc.history'] = trimHistory(history).filter((h) => histLineCheck(Object.assign({}, h)) > 0);
     keys['qalc.histno'] = histNo;
     let app = '';
     try { if (window.QalcNative) app = String(JSON.parse(QalcNative.appInfo()).version || ''); } catch (e) { }
@@ -30346,8 +33438,28 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let data = null;
     try { data = await backupData(); } catch (e) { data = null; }
     if (!data) { messageSheet(tr('The data could not be put together: the calculation engine is not ready. Try again in a moment', 'データをまとめられませんでした（計算エンジンの準備ができていません）。少し待ってから、もう一度試してください')); return; }
-    const text = JSON.stringify(data);
-    if (text.length > BACKUP_MAX) { messageSheet(tr('The data is too large for one file (more than 16 MB)', 'データが大きすぎて、1 つのファイルにできません（16 MB まで）')); return; }
+    // ((2.1.0, fix/backup-safety, B-10 H03) only a file that "Read data…" takes back: what it would not take is named first, with "Export
+    // without them"; a file too large for the phone to read (16 MB in UTF-8, as NotesImport.readBackup counts) is not written, with the
+    // largest part; and the text is read back as "Read data…" reads it. Until then a history of more than 4,000,000 characters, or 16 MB
+    // counted in characters (a character of Japanese is 3 bytes), made a file that could not be read back)
+    const over = backupOver(data);
+    if (over.length) {
+      const list = tr('These cannot go in a data file ("Read data…" would not take them back):', 'これはデータのファイルに入れられません（「データを読み込む…」で戻せません）：') + '\n' + over.map((o) => '・' + o.text).join('\n');
+      if ((await sheet(list, [['rest', tr('Export without them', 'これを除いて書き出す'), 'accent']], true)) !== 'rest') return;
+      for (const o of over) o.drop();
+    }
+    const text = JSON.stringify(data), bytes = utf8Size(text);
+    if (bytes > BACKUP_MAX) {
+      const size = {};
+      for (const [k, v] of Object.entries(data.keys)) { const part = backupPartOf(k); if (part) size[part] = (size[part] || 0) + utf8Size(JSON.stringify(v)); }
+      if (data.defs) size.defs = utf8Size(JSON.stringify(data.defs));
+      const big = Object.keys(size).sort((a, b) => size[b] - size[a])[0], label = (BACKUP_PARTS().find((x) => x[0] === big) || [big, big])[1];
+      messageSheet(trf('The data is too large for one file: {0} MB (16 MB at most). The largest part: {1}, {2} MB', 'データが大きすぎて、1 つのファイルにできません：{0} MB（16 MB まで）。いちばん大きいもの：{1}、{2} MB',
+        megabytes(bytes), label, megabytes(size[big])), true);
+      return;
+    }
+    const back = backupCheck(text);
+    if (back.error) { messageSheet(tr('Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
     const now = new Date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
     if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', Date.now()); QalcNative.saveFile(name, 'application/json', text); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
@@ -30389,7 +33501,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     backupPicker.click();
   }
-  function backupFailText(e) {
+  function backupFailText(e, part) {
+    // ((2.1.0, B-10 H02) a part that cannot be brought back whole: named, and nothing changed)
+    if (e === 'broken') {
+      const label = (BACKUP_PARTS().find((x) => x[0] === part) || [part, part])[1];
+      return trf('Not read: "{0}" in this file cannot be brought back as it is (something is missing or damaged, or it is more than QCalc keeps). Nothing was changed.',
+        'このファイルの「{0}」は、そのままでは戻せないため読み込みませんでした（欠けている・壊れている、または QCalc が持てる量を超えています）。何も変えていません。', label);
+    }
     if (e === 'big' || e === 'too-big') return tr('The file is too large (16 MB at most)', 'ファイルが大きすぎます（16 MB まで）');
     if (e === 'newer') return tr('This file was made by a newer version of QCalc. Update QCalc in Google Play, then read it again', 'このファイルは新しい版の QCalc で作られています。Google Play で QCalc を更新してから、もう一度読み込んでください');
     if (e === 'format' || e === 'json') return tr('This is not a data file of QCalc (one made with "Export data…")', 'QCalc のデータのファイル（「データを書き出す…」で作ったもの）ではありません');
@@ -30401,7 +33519,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!ev || ev.cancelled) return;
     if (ev.error) { messageSheet(backupFailText(ev.error)); return; }
     const got = backupCheck(typeof ev.text === 'string' ? ev.text : '');
-    if (got.error) { messageSheet(backupFailText(got.error)); return; }
+    if (got.error) { messageSheet(backupFailText(got.error, got.part), got.error === 'broken'); return; }
     backupSheet(got);
   }
   // what is in the file, the parts to bring back (all on at first), and Replace
@@ -30441,20 +33559,27 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let defs = null, now = null;
     if (chosen.indexOf('defs') >= 0) {
       now = await userDefs();
-      defs = { variables: now.ok ? now.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })) : [], functions: now.ok ? now.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) : [] };
+      // ((2.1.0, B-10 H01) the engine not ready: nothing done (until then the variables of before were not kept for Undo, and stayed)
+      if (!now.ok) { messageSheet(ENGINE_WAIT()); return; }
+      defs = { variables: now.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: now.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) };
     }
     const ru = { at: Date.now(), kind: 'import', keys, data, defs, parts: chosen, failed: 0 };
-    store.set(RESET_UNDO, ru);
+    // ((2.1.0, fix/backup-safety, B-10 H01) nothing replaced unless the copy for Undo is held, and what could not be written put back)
+    if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
     if (defs && got.defs) {
-      if (now && now.ok) await deleteUserDefs(now);
+      await deleteUserDefs(now);
       for (const v of got.defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) ru.failed++;
       for (const f of got.defs.functions) if (await defineAgain('function', f.name, f.sig, f.expr, f.temporary, true)) ru.failed++;
       invalidateCatalogs();
     }
-    for (const k of keys) {
-      const fk = got.keys[backupPartOf(k)] || {};
-      if (Object.prototype.hasOwnProperty.call(fk, k)) store.set(k, fk[k]); else store.del(k);
-    }
+    const held = quietly(() => keys.reduce((ok, k) => {
+      const fk = got.keys[backupPartOf(k)] || {}, has = Object.prototype.hasOwnProperty.call(fk, k);
+      if (has) store.set(k, fk[k]); else store.del(k);
+      return storeHeld(k, !has) && ok;
+    }, true));
+    if (!held) { await undoAfterFailure(ru); return; }
+    // (the 10 s of Undo from now: making many variables and functions again takes a while)
+    undoReady(ru);
     if (chosen.indexOf('settings') >= 0) {
       // the language of the file: its own choice (also the language set for QCalc in the system, Android 13 and later), or that of the device
       const l = got.keys.settings['qalc.lang'];
@@ -30463,9 +33588,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         else { store.del('qalc.langsys'); if (window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto(); }
       } catch (e) { }
     }
-    // (the 10 s of Undo from now: making many variables and functions again takes a while)
-    ru.at = Date.now();
-    store.set(RESET_UNDO, ru);
+    // ((2.1.0, B-10 A02) the history of the file: the engine's ans its line, given by the page at the start. (fix/backup-safety: the 10 s of
+    // Undo from now are undoReady above, after the parts were written))
+    if (chosen.indexOf('history') >= 0) setAnsFromPage(true);
     storeFrozen = true;
     location.reload();
   }
@@ -30728,6 +33853,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.0.0, the review of 12-07 14:38, 2) the phone's dark theme changed (MainActivity.onConfigurationChanged; the page is no longer loaded
   // again for it)
   window.qalcTheme = () => applyTheme();
+  mlSetup(); // ((2.1.0, feature/mathlive) the textbook input, when it is on
+  // ((2.1.0, feature/math-display) the words a screen reader gets for a formula in the engine's form, in the page's language (for the tests)
+  window.qalcMathWords = (text) => (window.QMath && QMath.speak ? QMath.speak(text, mathWords()) : null);
+  // ((2.1.0, feature/mathlive) for the tests: the textbook input given LaTeX ({ latex }), as a key or the keyboard would make it, or the
+  // field's text ({ text }), drawn in the math-field as an answer put in or ans would be (mlFromField) and read back from it: what the
+  // field then holds, the math-field's LaTeX, and why it has no expression (bad)
+  window.qalcTextbookSet = (o) => {
+    if (!ML.el) return null;
+    if (o.text !== undefined) { exprEl.value = o.text; ML.last = null; mlFromField(); if (ML.bad) return { field: '', bad: ML.bad, kept: '' }; o = { latex: ML.el.getValue('latex') }; }
+    ML.el.setValue(o.latex, { silenceNotifications: true });
+    mlChanged();
+    return { field: exprEl.value, bad: ML.bad, kept: ML.el.getValue('latex') };
+  };
   window.qalcLanguage = function (lang) {
     if (LANGS.indexOf(lang) < 0 || lang === LANG) return;
     window.qalcPause();
@@ -30778,6 +33916,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     previewEl.textContent = tr('Starting the calculation engine…', '計算エンジンを準備中…');
     const r = await Bridge.send('init');
     previewEl.textContent = '';
+    engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); // ((2.1.0) for the list "Technologies in use")
     if (!r.ok) {
       commitWaiting = false;
       msgEl.textContent = (localMessage(r.error) || tr('Could not start the calculation engine', '計算エンジンを起動できませんでした')) + tr(' (tap here to try again)', '（ここをタップすると、もう一度試します）');
@@ -30791,10 +33930,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('engine start: ' + name, e); } catch (e2) { } } };
     step('definitions', refreshDefined);
     step('ans', () => {
-      if (r.ans_defined === false && history.length) {
-        const t = insertText(history[history.length - 1]);
-        if (t) Bridge.send('set_ans', { expr: t });
-      }
+      // ((2.1.0, fix/ans-tool-lines, B-10 A02) the page gives the line that is ans (not a line of a tool after it, as until then)
+      const k = (r.ans_defined === false || ansFromPage) ? ansNowIndex() : -1;
+      if (k >= 0) {
+        setAnsNos([history[k].n].concat(ansNos.slice(1)));
+        const a = ansBack(history[k]); // ((2.1.0, fix/ans-restore) now, later or not at all: see ansBack)
+        if (a) Bridge.send('set_ans', a);
+        // ((2.1.0, fix/ans-after-restore, B-10 H04) its answer cannot be given (not now, nor later): the engine's ans of before taken away
+        else if (ansFromPage && !ansLater) Bridge.send('set_ans', ANS_NONE);
+      } else if (ansFromPage) Bridge.send('set_ans', ANS_NONE); // ((H04) no line that is ans: an empty history, only lines of tools
     });
     if (r.defs_error) step('defs toast', () => toast(tr('The saved user definitions could not be read, so their file was moved aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));
     engineName = r.engine || '';

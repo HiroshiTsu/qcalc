@@ -28,11 +28,18 @@ async function open(browser, lang, locale) {
   await sleep(600);
   const H = { ctx, page };
   H.eq = async (e) => {
-    const n0 = await page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history') || '[]').length);
+    const n0 = await page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').length);
     await page.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, e); await sleep(400);
-    await page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1500);
+    // ((2.1.0, fix/test-waits) the line or the message waited for (1.5 s was too short with the engine under qemu): the message of before
+    // and the busy state looked at, = then its line, or its message once the page is no longer busy (QalcBusy, the test server's page)
+    await page.evaluate(() => { document.getElementById('msg').textContent = ''; Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click(); });
+    await page.waitForFunction((n0) => {
+      const h = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]');
+      return h.length > n0 || (!(window.QalcBusy && window.QalcBusy()) && document.getElementById('msg').textContent);
+    }, n0, { timeout: 120000, polling: 50 });
+    await sleep(300);
     return page.evaluate((n0) => {
-      const h = JSON.parse(localStorage.getItem('qalc.history') || '[]');
+      const h = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]');
       const r = Array.from(document.querySelectorAll('#history .h-item .h-res')).pop();
       return { added: h.length - n0, shown: h.length > n0 && r ? r.textContent.replace(/[\s   ]+/g, ' ').trim() : '', msg: document.getElementById('msg').textContent };
     }, n0);

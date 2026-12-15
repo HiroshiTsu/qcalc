@@ -1,0 +1,75 @@
+{
+ "360-ja div0": [
+  "あふれ（オーバーフロー）：倍精度でも大きすぎて ∞"
+ ],
+ "360-ja domain": [
+  "あふれ（オーバーフロー）：倍精度でも大きすぎて ∞"
+ ],
+ "360-ja trunc": [
+  "丸め誤差：2 進数で正確に表せない数（0.1 = 0.0(0011)₂）を、計算のたびに丸めます 打切り誤差：e = 1 + 1 + 1/2! + 1/3! + … を 5 項でやめたので、残り（約 0.00995）が打切り誤差です"
+ ],
+ "360-ja to the calculator": {
+  "button": false,
+  "panels": 1,
+  "expr": "",
+  "preview": ""
+ },
+ "360-ja wide": {
+  "W": 360,
+  "sw": 360
+ },
+ "360-ja shots": [
+  "itn-div0-before-360-ja.png",
+  "itn-domain-before-360-ja.png",
+  "itn-trunc-before-360-ja.png"
+ ],
+ "320-de-dark div0": [
+  "Überlauf: zu groß für doppelte Genauigkeit, ∞"
+ ],
+ "320-de-dark domain": [
+  "Überlauf: zu groß für doppelte Genauigkeit, ∞"
+ ],
+ "320-de-dark trunc": [
+  "Rundung: die Zahlen sind zur Basis 2 nicht exakt (0,1 = 0,0(0011)₂), jeder Schritt rundet Abbruch: e = 1 + 1 + 1/2! + 1/3! + … nach 5 Gliedern beendet; der Rest (≈ 0,00995) ist der Abbruchfehler"
+ ],
+ "320-de-dark to the calculator": {
+  "button": false,
+  "panels": 1,
+  "expr": "",
+  "preview": ""
+ },
+ "320-de-dark wide": {
+  "W": 320,
+  "sw": 320
+ },
+ "320-de-dark shots": [
+  "itn-div0-before-320-de-dark.png",
+  "itn-domain-before-320-de-dark.png",
+  "itn-trunc-before-320-de-dark.png"
+ ],
+ "640-en div0": [
+  "Overflow: too large for the double, ∞"
+ ],
+ "640-en domain": [
+  "Overflow: too large for the double, ∞"
+ ],
+ "640-en trunc": [
+  "Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after 5 terms; the rest (≈ 0.00995) is the truncation error"
+ ],
+ "640-en to the calculator": {
+  "button": false,
+  "panels": 1,
+  "expr": "",
+  "preview": ""
+ },
+ "640-en wide": {
+  "W": 640,
+  "sw": 640
+ },
+ "640-en shots": [
+  "itn-div0-before-640-en.png",
+  "itn-domain-before-640-en.png",
+  "itn-trunc-before-640-en.png"
+ ],
+ "errors": []
+}

@@ -1,0 +1,359 @@
+QCalc 2.1.0 ｜ 追加レビューとClaudeへの修正依頼　2026年12月13日
+
+Claude指示役・QCalc実装担当へ
+
+先に受領した14件（D-032・B-10）の追加資料です。既存の14件のIDと作業順を維持し、今回のA01～A11を別枠で照合してください。優先して確認したいのはA01・A02・A03・A11です。特にA02はH08と、A11はH06とまとめて試験できますが、発生経路が違います。対応が重複する場合は試験を追加してください。既存の承認手順を維持し、今回の資料だけで統合・公開を進めないでください。
+
+対象と根拠
+
+公開用 main  d98bd38638b4964997bd01baa69f040934991673
+統合版 integration/2.0.1-codex  da6efc85202e0d15659e3f3a7c554e4eef45ba2b
+https://github.com/HiroshiTsu/qcalc/blob/da6efc85202e0d15659e3f3a7c554e4eef45ba2b/app/assets/app.js
+https://github.com/HiroshiTsu/qcalc/blob/da6efc85202e0d15659e3f3a7c554e4eef45ba2b/app/assets/cas.js
+
+行番号は統合版のapp/assets/app.jsを基準とし、括弧内はmainの目安です。A01～A09は両版のJavaScriptで再現。A10とA11は統合版です。Node.js 24.24.0でソースの関数を実行し、画面・ストレージ・通信先を模擬しました。実端末、Android WebView、libqalculate・Giacでの再現は未確認です。送信式の記録と、模擬した答えを区別してください。11件は製品の誤答件数ではありません。境界値や仕様確認も含みます。
+
+優先確認
+
+A01　CSVの追加読込で別の式を重複と判定し、参照が変わる
+30926～31005（main 29844、29899付近） histLineKey / readHistoryFile
+同じ1分内に、#1は10、#2は20、#3は「#1+1」で11を作る。この3行が残る端末に、同じ3行に加えて#4「#2+1」で21、#5「#4*2」で42を含むCSVを「後ろに足す」。取込後は4行になり、最後の行は式「#3*2」、表示値42、展開式「(11)*2」となった。再計算すると22になる式。空の履歴に同じファイルを読み込む対照試験では「(21)*2」。
+原因は照合キーから # の番号をすべて除いていること。ファイル側の参照を先行行の対応表で変換した後、参照先を含む式・結果・必要な付記で照合する。同じ時刻に複数候補があれば推測で上書きしない。追加後の5行、再取込時に重複0、最終行の表示・再計算がともに42なら合格。
+
+A02　IT道具の保存行がans2の参照先をずらす
+4779、9601～9657、28236（main 8656、8691、27181付近） withAns / editDependents / addToolLine
+7 → 20 → IT道具の結果を履歴に残す → ans2+1。IT道具の保存は計算エンジンのansを進めない。元の2つ前の数値回答は7。テスト用の履歴を再編集すると送信式が「(20)+1」になり、7への依存がなく20に依存すると判定された。道具の行を取り除いた対照は「(7)+1」。
+履歴の配列添字で逆算せず、ansを更新した行のIDを管理する。withAns・ansResolved・editDependents・再計算失敗の伝播で同じ処理を使う。削除済みの行を現在のansで勝手に置き換えない。実エンジンでは初回・再編集・再起動とans～ans5を比較する。
+
+A03　数の書き方を変えると道具の入力「1.5」を15と読む
+25023～25046、25049～25068、25187付近（main 24024、24050、24188）
+「値段」の元値1000、割引なし、率の欄を1.5とする。小数点がピリオドのとき1015円。小数点がコンマの設定で同じ文字列を渡すと1150円、現地表記の1,5なら1015円。toolの保存は入力文字列そのままで、boxNumは桁区切りの位置を確かめずピリオドをすべて消す。試験では同じフィールド値を使って再解析した。設定画面をまたぐ操作は実機で追加確認すること。
+保存時の書式または正規化した数値文字列を保持する。入力時は桁区切りが正しい場合だけ除去し、曖昧な表記は修正を求める。日本語の億・万・千、正しい1.234,50なども確認する。
+
+A11　履歴編集の厳密形再計算だけ現在の角度を使う
+2853、2888、4114～4127、4373、9360、9616～9623。統合版のfix/variable-exactで加わった経路。H06のGiac呼び出しと別。
+RADで保存した diff(x^2*sin(30),x) を、現在の設定をDEGにして再計算。最初の応答に「−1.97606324818572 × x」を模擬すると、実装が送った角度は1回目rad、再問い合わせdeg。2回目にDEGでの厳密形xを与えると、返却結果は「x ≈ −1.97606324818572 × x」、再利用用のinputはx、行の角度はrad。実エンジンが同じ形式の初回応答を返すかは要確認。
+添付の検討用差分は4つの呼び出し元から初回の設定を渡し、再問い合わせでは近似モードだけを変更。再編集の模擬試験でrad→radを確認。入力中のプレビュー、通常の確定、積分補正、GRA、処理中の設定変更は追加確認する。差分はda6efc8専用。作業中の変更と重なる場合は考え方だけを使うこと。
+
+その他の再現例と修正条件
+
+A04　小数点がコンマの設定で引数の区切りを誤認
+644～657、6400～6414（main 560、5493）。#1が7のとき max(#1;2) は送信前にエラー、max(#1; 2) は通る。引数区切りを内部のコンマに変換後、表示用の小数点として再判定している。内部表記に統一した時点では小数点のピリオドだけを判定する。#1,2 のように参照番号に直接小数を続けた入力は従来どおり拒否すること。
+
+A05　7桁の履歴番号を認識しない
+6400、30949～30980（main 5493、29867）。合成した長期履歴で2+#999999は2+(7)に展開されるが、2+#1000000は未展開のまま送信。CSVの元番号も消失。番号発行、参照判定、CSV、バックアップで同じ上限を使う。未展開の参照をエンジンに渡さない。
+
+A06　IT道具の結果がCSV経由で計算に使える普通の履歴に変わる
+6438、28236、30851、30949（main 5531、27181、29769、29867）。道具の入力0xFF、結果文字列255を合成。元はinsertTextがnull、CSVの往復後はtool情報がなく「255」が挿入可能。CSVでの完全復元が仕様外なら、少なくとも道具の行はテキスト扱いを維持する。列追加時は旧CSVも読めるようにする。
+
+A07　価格が13桁で丸まり、割引・税ともゼロでも1円消える
+25040、25178～25221（main 24041、24179、24188）。入力1000000000001と1000000000000で表示額・生成式が同じ。roundByとexprNumでの一律12桁化を見直す。整数のまま計算できる金額を保存し、1円差と過去の小数端数処理の両方を確認する。
+
+A08　元利均等計算で極めて小さい正の率を与えると負の利息や空欄
+25326～25368（main 24327付近）。テスト用に1200000、1年、年率欄0.000000000001を指定。利息合計が−74100円、最終残が74100円。さらに小さくすると数値が空欄になった。ゼロ入力は正常。数学上の境界試験で、通常の利率での発生は未確認。月率r、回数nの分母を -Math.expm1(-n * Math.log1p(r)) とする方法を比較する。独立した80桁の十進計算ではこの例の毎月額は約100000.00000000054。有限値を検査し、ゼロ金利での分岐を残すこと。
+
+A09　範囲外の日付がNaNのまま表示
+25851～25873（main 24852付近）。2026-12-13の100000000日後で「NaN年NaN月NaN日（undefined）」。10日後は正常。日付変換の結果が有効かを確認し、表示可能な範囲を超えるときはエラーにする。
+
+A10　根号に続くpiをpとiに分割する
+統合版 cas.js 110～117。laplace(√pi*t,t,s) の送信候補は laplace(sqrt(p)*i*t,t,s)。√(pi) では sqrt(pi) になる。文字列変換を直接確認した。括弧なし表記を受理するなら定数を1語として読む。未対応なら括弧の入力を案内し、異なる式を送らない。√x、√2、√π、∛も試す。
+
+追加の観察（11件の外）
+cas.jsのfromGiacに文字列を直接渡すと、1.0E-12を1.0'E'-12、x+infinityをx∞と変換。実際のGiacがこの形式を返すか未確認。実応答の記録が取れた場合に優先度を決める。
+
+前回資料の整合性
+指示役の受領記録では、20ファイルを抽出しSHA256SUMSの19項目が一致。確認したコミットd6a1586のGitHub上では15ファイルのblob IDが手元と一致し、以下の5件は404だった。リポジトリの除外設定に *.log がある。受け渡しをやり直す必要はない。履歴として残す場合は、内容を確認した対象ログだけを追跡対象にするか、拡張子を変更して検査表も更新する。全ログを一括で追加しない。
+results/current.log、combined.log、n13.log、previous-patches-on-a461379.log、replay.log
+https://github.com/HiroshiTsu/qcalc/blob/d6a158698c7e098274c03f57f693c6211ddad52d/handoff/reviews/chatgpt-20261213-qcalc-check.md
+
+報告のお願い
+各IDの再現の有無、試験の種類、原因、修正前後、コミット、未実施、仕様判断を返してください。問題が再現しない場合は条件の違いも示してください。前回の14件の報告は維持し、今回の調査を800問の誤答数と混ぜないでください。
+
+付録の使い方
+以下の各BEGIN～END内を同じファイル名で取り出す。Node.js 24で node extra.cjs /path/to/qcalc を実行。修正前の現象を検出すると試験が通る構成なので、対策後の正常動作は別に期待値を固定すること。A11だけの検討用差分を試す場合はda6efc8の独立コピーを使い、適用可否を確認してから実行する。node extra.cjs /path/to/copy --A11-fixed ではA11だけ修正後の条件を確認する。元の見た目や実機の試験は含まない。
+
+===== BEGIN extra.cjs =====
+// QCalc component tests on Node. Uses original JS via VM. No Android or native math engine.
+// Usage: node extra.cjs <checkout>. This reproduces pre-fix behavior.
+const vm=require('node:vm'), fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
+const root=path.resolve(process.argv[2]||'.','app/assets');
+const cas=fs.existsSync(path.join(root,'cas.js'));
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+function setup(history=[],numfmt='dot',lang='ja'){
+ const values=new Map(Object.entries({lang,news:'9.99',moved112:true,defaults115:true,settings:{natural:false,auto_rates:false,angle:'rad',numfmt},history}).map(([k,v])=>['qalc.'+k,JSON.stringify(v)]));
+ const calls=[],nodes=new Map(),none=()=>{};
+ const fake=()=>({parentNode:{append:none,insertBefore:none},style:{setProperty:none,removeProperty:none},classList:{add:none,remove:none,toggle:none,contains:()=>false},dataset:{},value:'',textContent:'',children:[],listeners:{},addEventListener(k,f){(this.listeners[k]??=[]).push(f)},removeEventListener:none,insertBefore:none,prepend:none,replaceChildren:none,after:none,before:none,append:none,remove:none,appendChild:none,setAttribute:none,removeAttribute:none,getAttribute:()=>null,querySelector:()=>null,querySelectorAll:()=>[],getBoundingClientRect:()=>({width:400,height:40}),setSelectionRange:none,focus:none,blur:none,closest:()=>null});
+ const find=k=>{if(!nodes.has(k))nodes.set(k,fake()); return nodes.get(k)};
+ const s={MutationObserver:class{observe(){}},console:{...console,log:none,info:none,debug:none},URL,URLSearchParams,Intl,TextEncoder,TextDecoder,Blob,performance,
+    location:{search:'',reload:()=>events.reload++},navigator:{language:lang,languages:[lang]},setTimeout:none,clearTimeout:none,setInterval:none,clearInterval:none,requestAnimationFrame:none,cancelAnimationFrame:none,
+    matchMedia:()=>({matches:false,addEventListener:none,addListener:none}),addEventListener:none,removeEventListener:none,getComputedStyle:()=>({getPropertyValue:()=>''}),
+    innerWidth:412,innerHeight:892,devicePixelRatio:1,localStorage:{get length(){return values.size},key:i=>[...values.keys()][i],getItem:k=>values.get(k)??null,removeItem:k=>values.delete(k),setItem:(k,v)=>values.set(k,v)},
+    document:{body:fake(),head:fake(),documentElement:fake(),createElement:fake,createTextNode:fake,createDocumentFragment:fake,addEventListener:none,querySelector:find,querySelectorAll:()=>[],getElementById:k=>find('#'+k)}};
+ s.window=s;
+ s.QalcNative={
+  deviceLocale:()=>"ja-JP",appInfo:()=>JSON.stringify({version:'2.0.0',fontScale:1}),startLang:()=>lang,autoRatesAllowed:()=>false,
+  giacPresent:()=>true,
+  send(t){
+   const q=JSON.parse(t); calls.push(q);
+   // Only the outgoing expression is tested. This value never serves as a reference answer.
+   const reply={id:q.id,ok:true,result:'14',messages:[],items:[],variables:[],functions:[]};
+   if(q.cmd==='calc' && q.expr==='diff(x^2*sin(30),x)'){
+     const rad=q.opts.angle==='rad';
+     if(q.opts.approx==='exact'){
+       reply.approx=false;reply.result=rad?'2 × sin(30) × x':'x';reply.input=reply.result;
+     }else{
+       reply.approx=rad;reply.result=rad?'−1.97606324818572 × x':'x';reply.input=reply.result;
+     }
+   }
+   queueMicrotask(()=>s.QalcBridge.receiveText(JSON.stringify(reply)));
+  }
+ };
+ const ctx=vm.createContext(s);
+ const run=(f,code=read(f))=>vm.runInContext(code,ctx,{filename:f});
+ if(cas){for(const n of ['math3d.js','engine-bridge.js','cas.js'])run(n)}
+ if(!['ja','en'].includes(lang))run('i18n-'+lang+'.js');
+ // Only the UI is stubbed: select Add when prompted and retrieve original tool specifications.
+ const hook=`engineReady = true; renderHistory=()=>{}; sheet=async()=> 'add'; toast=()=>{};
+ simpleTool=(id,title,spec)=>spec;
+ window.review={commit,openPriceTool,openLoanTool,openDateTool,boxNum,applyNumFmt,opts:S,
+   expandHistRefs, editDependents, withAns, recalcLine, insertText, historyCsv, parseHistoryFile,
+   readHistoryFile, current:()=>history, engineForm,normalizeExpr, lineRefs};
+ `;
+ const code=read('app.js'); assert(code.includes('\n  boot();'));
+ run('app.js',code.replace('\n  boot();','\n  '+hook));
+ return {app:s.review,find,calls,C:s.QCAS,calc:()=>calls.filter(c=>c.cmd==='calc').map(c=>c.expr)};
+}
+const t=new Date(2026,11,13,9,15,0).getTime();
+const row=(n,expr,result,extra={})=>({n,expr,result,base:10,t:t+1000*(n%60),...extra});
+const show=(id,o)=>console.log(id,JSON.stringify(o));
+async function runChecks(){
+ const prefix=[row(1,'10','10'),row(2,'20','20'),row(3,'#1+1','11')];
+ const source=[...prefix,row(4,'#2+1','21'),row(5,'#4*2','42')];
+ const dest=setup(prefix).app;
+ await dest.readHistoryFile(setup(source).app.historyCsv());
+ const last=dest.current().at(-1), expanded=dest.expandHistRefs(last.expr,last.n).expr;
+ show('A01',{after:dest.current().map(h=>[h.n,h.expr,h.result]),expanded});
+ assert.equal(expanded,'(11)*2');assert.equal(last.result,'42');assert.equal(dest.current().length,4);
+ const clean=setup().app;
+ await clean.readHistoryFile(setup(source).app.historyCsv());
+ assert.equal(clean.expandHistRefs(clean.current().at(-1).expr,5).expr,'(21)*2');
+ const tool=row(3,'','255',{tool:'base',tin:'0xFF',icon:'◆'});
+ const b=setup([row(1,'7','7'),row(2,'20','20'),tool,row(4,'ans2+1','8')]);
+ const ad=b.app;await ad.recalcLine(3,'ans2+1');
+ show('A02',{sent:b.calc(),dep7:ad.editDependents(0,new Set()),dep20:ad.editDependents(1,new Set())});
+ assert.equal(b.calc()[0],'(20)+1');assert.equal(ad.editDependents(0,new Set()).length,0);
+ const noTool=setup([row(1,'7','7'),row(2,'20','20'),row(3,'ans2+1','8')]).app;
+ assert.equal(noTool.withAns('ans2+1',2,15),'(7)+1');
+ const nums=setup().app;
+ const price=async (p,tax)=> (await nums.openPriceTool().run({price:p,off:'',off2:'',tax,dir:'add',round:'down'})).rows[0];
+ const raw='1.5',v0=await price('1000',raw);
+ nums.opts.numfmt='comma';nums.applyNumFmt();
+ const v1=await price('1000',raw),v2=await price('1000','1,5');
+ show('A03',{original:v0.value,sameText:v1.value,localized:v2.value,parsed:nums.boxNum(raw)});
+ assert.equal(nums.boxNum(raw),15);assert.equal(nums.boxNum('1,5'),1.5);
+ nums.opts.numfmt='dot';nums.applyNumFmt();
+ for(const fmt of ['comma','space','dot']){
+  const run=async e=>{const x=setup([row(1,'7','7')],fmt);await x.app.commit(e);return {calc:x.calc(),error:x.find('#msg').textContent}};
+  const sep=fmt==='dot'?',':';';
+  const tight=await run('max(#1'+sep+'2)'),spaced=await run('max(#1'+sep+' 2)');
+  show('A04',{fmt,tight,spaced});assert(spaced.calc.length>0);
+  assert.equal(tight.calc.length===0,fmt!=='dot');
+ }
+ const d=setup([row(999999,'7','7'),row(1000000,'10','10')]);
+ await d.app.commit('2+#999999');await d.app.commit('2+#1000000');
+ const back=d.app.parseHistoryFile(d.app.historyCsv());
+ show('A05',{sent:d.calc(),csvNumbers:back.lines.slice(0,2).map(l=>l.old??null)});
+ assert(d.calc().includes('2+#1000000'));assert(d.calc().includes('2+(7)'));
+ const item=ad.parseHistoryFile(ad.historyCsv()).lines[2];
+ show('A06',{old:ad.insertText(tool),after:ad.insertText(item),expr:item.expr,tool:item.tool??null});
+ assert.equal(ad.insertText(tool),null);assert.equal(ad.insertText(item),'255');
+ const p0=await price('1000000000001','0'),p1=await price('1000000000000','0');
+ show('A07',{plusOne:p0.value,base:p1.value,expr:p0.expr});
+ assert.equal(p0.value,p1.value);
+ const loan=async rate=>nums.openLoanTool().run({method:'equal',amount:'1200000',years:'1',rate});
+ for(const rate of ['0','0.000000000001','0.0000000000001']){
+  const o=await loan(rate),result=o.rows.map(r=>r.value);
+  show('A08',{rate,result,last:o.table.rows.at(-1)});
+  if(rate==='0.000000000001')assert(result[1].includes('−'));
+ }
+ const after=async n=>nums.openDateTool().run({mode:'after',d1:'2026-12-13',n});
+ const good=await after('10'),bad=await after('100000000');
+ show('A09',[good.rows[0].value,bad.rows[0].value]);assert(bad.rows[0].value.includes('NaN'));
+ if(cas){
+  const q=setup();
+  const trans=x=>q.C.toGiac(q.app.engineForm(q.app.normalizeExpr(x)).expr);
+  const root=trans('laplace(√pi*t,t,s)'),grouped=trans('laplace(√(pi)*t,t,s)');
+  show('A10',{root,grouped});
+  assert.equal(root,'laplace(sqrt(p)*i*t,t,s)');assert.equal(grouped,'laplace(sqrt(pi)*t,t,s)');
+  show('probe',{exp:q.C.fromGiac('1.0E-12'),signed:q.C.fromGiac('x+infinity')});
+ }
+ if(read('app.js').includes('async function exactAgain(')){
+  for(const mode of ['rad','deg']){
+   const f='diff(x^2*sin(30),x)';
+   const q=setup([row(1,f,'old',{angle:'rad'})]);
+   q.app.opts.angle=mode;
+   const r=await q.app.recalcLine(0,f);
+   const requests=q.calls.filter(c=>c.cmd==='calc'&&c.expr===f).map(c=>c.opts.angle);
+   show('A11',{mode,requests,storedAngle:r.angle,simulated:r.result,simulatedInput:r.input});
+   assert.equal(requests[0],'rad');
+   assert.equal(requests[1],process.argv.includes('--A11-fixed')?'rad':mode);
+  }
+ }
+ const langs=cas?['ja','en','de','fr','es','it','pt-BR','zh-TW','ko','id']:['ja','en'];
+ for(const lang of langs){
+  const z=setup([row(1,'12345+0.25','12345.25',{note:'hey',star:true})],'dot',lang).app;
+  const out=z.parseHistoryFile(z.historyCsv()).lines[0];
+  assert.equal(out.note,'hey');assert.equal(out.result,'12345.25');assert.equal(out.star,true);assert.equal(out.t,t);
+ }
+ show('CSV baseline',langs);console.log('Reproduced pre-fix observations. No real engine or WebView.');
+}
+runChecks().catch(e=>{console.error(e);process.exitCode=1});
+===== END extra.cjs =====
+
+===== BEGIN A11.patch =====
+--- a/app/assets/app.js
++++ b/app/assets/app.js
+@@ -2850,7 +2850,8 @@
+     const rx = expandHistRefs(expr, edH ? edH.n : histNo + 1);
+     if (rx.error) return { note: rx.error, error: true };
+     if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
+-    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr), rx.notes);
++    const calculationOptions = optsFor(rx.expr, edH ? lineOpts(edH) : undefined);
++    const r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: calculationOptions, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, calculationOptions), rx.notes);
+     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
+     if (!r || !r.ok) return { note: localMessage(r && r.error) || '', error: true };
+     const err = (r.messages || []).find((m) => m.type === 'error');
+@@ -2885,7 +2886,8 @@
+     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
+     const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
+     if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
+-    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: optsFor(rx.expr, edH ? lineOpts(edH) : undefined), timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr), rx.notes);
++    const calculationOptions = optsFor(rx.expr, edH ? lineOpts(edH) : undefined);
++    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: calculationOptions, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, calculationOptions), rx.notes);
+     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
+     previewBusy = false;
+     if (exprEl.value.trim() === raw && !committing) showPreview(r);
+@@ -4111,19 +4113,19 @@
+   // again with "Always exact" and put beside it, "exact ≈ decimal", as for Giac's answers with letters. Only for the symbolic functions,
+   // with no decimals typed, and not a form with a number of 13 digits or more (as Giac's answers)
+   const EXACT_AGAIN = /(^|[^\p{L}\p{N}_])(diff|derivative|integrate|taylor|laplace|ilaplace|dsolve|sum|product|limit)\s*\(/u;
+-  async function exactAgain(r, expr) {
++  async function exactAgain(r, expr, calculationOptions) {
+     const e = String(expr || ''), t = String((r && r.result) || '');
+-    if (!r || !r.ok || r.timeout || !t || !r.approx || S.approx !== 'auto' || !EXACT_AGAIN.test(e) || /\d\.\d/.test(e)) return r;
++    if (!r || !r.ok || r.timeout || !t || !r.approx || calculationOptions.approx !== 'auto' || !EXACT_AGAIN.test(e) || /\d\.\d/.test(e)) return r;
+     if (/ [=≈] /.test(t) || !/\d\.\d/.test(t) || !/(^|[^\p{L}\p{N}_])'?[a-df-hj-zA-Z]'?(?![\p{L}\p{N}_(])/u.test(t)) return r;
+-    const ex = await Bridge.send('calc', { expr: e, opts: Object.assign(engineOpts(), { approx: 'exact' }), timeout: 5000, store: false, preview: true, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
++    const ex = await Bridge.send('calc', { expr: e, opts: Object.assign({}, calculationOptions, { approx: 'exact' }), timeout: 5000, store: false, preview: true, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+     const exact = ex && ex.ok && ex.result && !ex.approx && !ex.timeout && !(ex.messages || []).some((m) => m.type === 'error') ? String(ex.result).split(' = ')[0].trim() : '';
+     if (!exact || exact === t || /\d\.\d|\d{13,}/.test(exact) || casUnsolved(ex, e)) return r;
+     r.result = exact + ' ≈ ' + t;
+     if (ex.input) r.input = ex.input;
+     return r;
+   }
+-  async function fixIntegral(r, expr) {
+-    r = await exactAgain(r, expr); // ((fix/variable-exact) here: every answer of the engine comes through here, after plainerForms)
++  async function fixIntegral(r, expr, calculationOptions) {
++    r = await exactAgain(r, expr, calculationOptions); // ((fix/variable-exact) here: every answer of the engine comes through here, after plainerForms)
+     if (!r || !r.ok || !r.result || !/^\s*integrate\(/.test(String(expr || ''))) return r;
+     // an indefinite integral: its exact form only (≈ −(0.367 879 441 171 442)^x + C for −1/e^x + C says nothing more)
+     const forms = String(r.result).split(/ ≈ /);
+@@ -4133,7 +4135,7 @@
+     let e = r.approx ? String(r.input || '').trim() : String(r.result).split(/ = | ≈ /)[0].trim();
+     if (!e) {
+       // the preview and = do not ask for the text to insert: asked here (only for these integrals)
+-      const r1 = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 3000, store: false, preview: false, input: true });
++      const r1 = await Bridge.send('calc', { expr, opts: calculationOptions, timeout: 3000, store: false, preview: false, input: true });
+       e = String((r1 && r1.ok && r1.input) || '').trim();
+     }
+     if (!/∞/.test(e) && !/erf\(\s*i/.test(e)) return r;
+@@ -4144,7 +4146,7 @@
+     e = e.replace(/^\(\s*[+−-]?∞\s*\)\s*([+−-])\s*/, (m, sg) => (sg === '+' ? '' : '−')).replace(/\s*[+−-]\s*\(\s*[+−-]?∞\s*\)\s*$/, '');
+     if (/∞/.test(e) || !e) return r;
+     e = e.replace(/erf\(\s*i\s*(?:×\s*)?('[^']+'|[\p{L}_][\p{L}\p{N}_]*|\([^()]*\))\s*\)/gu, '(i × erfi($1))');
+-    const r2 = await Bridge.send('calc', { expr: e, opts: engineOpts(), timeout: 3000, store: false, preview: false, input: true });
++    const r2 = await Bridge.send('calc', { expr: e, opts: calculationOptions, timeout: 3000, store: false, preview: false, input: true });
+     if (!r2.ok || !r2.result || r2.timeout || /∞/.test(r2.result)) return r;
+     const plus = withC || /∞/.test(r.result) ? ' + C' : '';
+     // the exact form only, as above
+@@ -4370,7 +4372,7 @@
+     const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
+     // ((2.1.0, feature/cas-giac) a function only Giac has: Giac at once, not the engine first (it would read the name as units)
+     const casK = editing ? null : casKind(rx.expr), casOpts = editing ? null : Object.assign(optsFor(rx.expr), takeNextOpts(raw));
+-    const engineNow = async () => addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs), rx.expr), rx.expr), rx.notes);
++    const engineNow = async () => addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs), rx.expr), rx.expr, casOpts), rx.notes);
+     let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
+       : casK === 'only' || casK === 'rule' ? null
+       : await engineNow();
+@@ -9620,7 +9622,7 @@
+     if (rx.error) return { error: rx.error };
+     const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
+     const opts = optsFor(expr, lineOpts(history[i]));
+-    const r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex)), rx.notes); // ((2.1.0, LOW-5) and Giac
++    const r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
+     if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
+     if (!r.ok || r.timeout || !r.result) {
+       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+===== END A11.patch =====
+
+===== BEGIN main.txt =====
+A01 {"after":[[1,"10","10"],[2,"20","20"],[3,"#1+1","11"],[4,"#3*2","42"]],"expanded":"(11)*2"}
+A02 {"sent":["(20)+1"],"dep7":[],"dep20":[3]}
+A03 {"original":"1,015円","sameText":"1.150円","localized":"1.015円","parsed":15}
+A04 {"fmt":"comma","tight":{"calc":[],"error":"#1 のすぐ後に「,」があります"},"spaced":{"calc":["max((7), 2)","max()"],"error":""}}
+A04 {"fmt":"space","tight":{"calc":[],"error":"#1 のすぐ後に「,」があります"},"spaced":{"calc":["max((7), 2)","max()"],"error":""}}
+A04 {"fmt":"dot","tight":{"calc":["max((7),2)","max()"],"error":""},"spaced":{"calc":["max((7), 2)","max()"],"error":""}}
+A05 {"sent":["2+(7)","2+#1000000"],"csvNumbers":[999999,null]}
+A06 {"old":null,"after":"255","expr":"◆ 0xFF","tool":null}
+A07 {"plusOne":"1,000,000,000,000円","base":"1,000,000,000,000円","expr":"floor(1000000000000 × (1 + 0%))"}
+A08 {"rate":"0","result":["100,000円","0円","1,200,000円"],"last":["12","100,000","100,000","0","0"]}
+A08 {"rate":"0.000000000001","result":["93,825円","−74,100円","1,125,900円"],"last":["12","93,825","93,825","0","74,100"]}
+A08 {"rate":"0.0000000000001","result":["円","円","円"],"last":["12","","","","0"]}
+A09 ["2026年12月23日（水）　令和8年","NaN年NaN月NaN日（undefined）"]
+CSV baseline ["ja","en"]
+Reproduced pre-fix observations. No real engine or WebView.
+===== END main.txt =====
+
+===== BEGIN new.txt =====
+A01 {"after":[[1,"10","10"],[2,"20","20"],[3,"#1+1","11"],[4,"#3*2","42"]],"expanded":"(11)*2"}
+A02 {"sent":["(20)+1"],"dep7":[],"dep20":[3]}
+A03 {"original":"1,015円","sameText":"1.150円","localized":"1.015円","parsed":15}
+A04 {"fmt":"comma","tight":{"calc":[],"error":"#1 のすぐ後に「,」があります"},"spaced":{"calc":["max((7), 2)","max()"],"error":""}}
+A04 {"fmt":"space","tight":{"calc":[],"error":"#1 のすぐ後に「,」があります"},"spaced":{"calc":["max((7), 2)","max()"],"error":""}}
+A04 {"fmt":"dot","tight":{"calc":["max((7),2)","max()"],"error":""},"spaced":{"calc":["max((7), 2)","max()"],"error":""}}
+A05 {"sent":["2+(7)","2+#1000000"],"csvNumbers":[999999,null]}
+A06 {"old":null,"after":"255","expr":"◆ 0xFF","tool":null}
+A07 {"plusOne":"1,000,000,000,000円","base":"1,000,000,000,000円","expr":"floor(1000000000000 × (1 + 0%))"}
+A08 {"rate":"0","result":["100,000円","0円","1,200,000円"],"last":["12","100,000","100,000","0","0"]}
+A08 {"rate":"0.000000000001","result":["93,825円","−74,100円","1,125,900円"],"last":["12","93,825","93,825","0","74,100"]}
+A08 {"rate":"0.0000000000001","result":["円","円","円"],"last":["12","","","","0"]}
+A09 ["2026年12月23日（水）　令和8年","NaN年NaN月NaN日（undefined）"]
+A10 {"root":"laplace(sqrt(p)*i*t,t,s)","grouped":"laplace(sqrt(pi)*t,t,s)"}
+probe {"exp":{"expr":"1.0'E'-12","letters":["E"]},"signed":{"expr":"x∞","letters":["x"]}}
+A11 {"mode":"rad","requests":["rad","rad"],"storedAngle":"rad","simulated":"−1.97606324818572 × x","simulatedInput":"−1.97606324818572 × x"}
+A11 {"mode":"deg","requests":["rad","deg"],"storedAngle":"rad","simulated":"x ≈ −1.97606324818572 × x","simulatedInput":"x"}
+CSV baseline ["ja","en","de","fr","es","it","pt-BR","zh-TW","ko","id"]
+Reproduced pre-fix observations. No real engine or WebView.
+===== END new.txt =====
+
+===== BEGIN fixed.txt =====
+A01 {"after":[[1,"10","10"],[2,"20","20"],[3,"#1+1","11"],[4,"#3*2","42"]],"expanded":"(11)*2"}
+A02 {"sent":["(20)+1"],"dep7":[],"dep20":[3]}
+A03 {"original":"1,015円","sameText":"1.150円","localized":"1.015円","parsed":15}
+A04 {"fmt":"comma","tight":{"calc":[],"error":"#1 のすぐ後に「,」があります"},"spaced":{"calc":["max((7), 2)","max()"],"error":""}}
+A04 {"fmt":"space","tight":{"calc":[],"error":"#1 のすぐ後に「,」があります"},"spaced":{"calc":["max((7), 2)","max()"],"error":""}}
+A04 {"fmt":"dot","tight":{"calc":["max((7),2)","max()"],"error":""},"spaced":{"calc":["max((7), 2)","max()"],"error":""}}
+A05 {"sent":["2+(7)","2+#1000000"],"csvNumbers":[999999,null]}
+A06 {"old":null,"after":"255","expr":"◆ 0xFF","tool":null}
+A07 {"plusOne":"1,000,000,000,000円","base":"1,000,000,000,000円","expr":"floor(1000000000000 × (1 + 0%))"}
+A08 {"rate":"0","result":["100,000円","0円","1,200,000円"],"last":["12","100,000","100,000","0","0"]}
+A08 {"rate":"0.000000000001","result":["93,825円","−74,100円","1,125,900円"],"last":["12","93,825","93,825","0","74,100"]}
+A08 {"rate":"0.0000000000001","result":["円","円","円"],"last":["12","","","","0"]}
+A09 ["2026年12月23日（水）　令和8年","NaN年NaN月NaN日（undefined）"]
+A10 {"root":"laplace(sqrt(p)*i*t,t,s)","grouped":"laplace(sqrt(pi)*t,t,s)"}
+probe {"exp":{"expr":"1.0'E'-12","letters":["E"]},"signed":{"expr":"x∞","letters":["x"]}}
+A11 {"mode":"rad","requests":["rad","rad"],"storedAngle":"rad","simulated":"−1.97606324818572 × x","simulatedInput":"−1.97606324818572 × x"}
+A11 {"mode":"deg","requests":["rad","rad"],"storedAngle":"rad","simulated":"−1.97606324818572 × x","simulatedInput":"−1.97606324818572 × x"}
+CSV baseline ["ja","en","de","fr","es","it","pt-BR","zh-TW","ko","id"]
+Reproduced pre-fix observations. No real engine or WebView.
+===== END fixed.txt =====

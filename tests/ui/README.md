@@ -82,15 +82,26 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-rxall200.js` | (2.0.0, the review of 12-07 16:10, item 25) regular expressions as programs write them: 1,700 random expressions against matchAll (\b \B ^ $, (?i) as "iu", \p{…}, look-around and back references by the RegExp of the page); the automata of ^ $ \b \B against JavaScript (520 automata, 400,000 strings); each writing of the review in the tool, (a+)+b stopped after 2 seconds; the code (grep -P, (?> ) in JavaScript); German (RX01–RX05) |
 | `test-itlast200.js` | (2.0.0, the reviews of 12-07 16:10–16:28, items 26–33) logic ⊼ ⊽ ⊻ ≢ ← ↛ ↚ ⊤ ⊥ and 8 variables; automata q0 a,b q1, marks and tables; sets (U with the sets of the expression, ⊂ said, Ā, {1, …, 10}, set-builder, full-width); every critical path with its σ; Shift_JIS (CP932); 0 | 0; PID with a set point of −1; IPv6 [ ]:port; time zone abbreviations said; German (IL01–IL09) |
 | `test-i18nsplit200.js` | (2.0.0, the review of 12-07 14:38, item 8) the texts in two files: i18n-de.js at the start, i18n-de-tools.js with the first tool; every language: no key in both, every text of the tools translated; the tools file missing: English, nothing broken (SP01–SP03) |
+| `test-review201.js` | (2.0.1, the owner's request of 12-08 14:54) the in-app review: in the tools of IT, CAD and AR, Copy, Keep in the history, To the notes (only once the lines went into a memo; not when cancelled), Into the notes as a table, Copy as a table, Save as CSV, a CAD measurement, the values of the AR screen read, and the ruler and the protractor once their value is used (Copy, Add to the total) or the tool is closed after a measurement, not when a point is let go (the review of 12-08 15:26; three arrows move a point three steps) are moments that worked ('tool'). The conditions (3 days after the installation, once in 30 days, the first minute, after a Pro sheet) as they were. A tool only opened, a set in the input field, a CAD mode chosen: not counted (RW01–RW09) |
 | `test-manual200.js` | (2.0.0, group 6) The "?" of every tool of 2.0 (the index of IT math, the 27 tools of IT with the ruler, CAD, AR measuring) opens the manual at its section, at the top; "?" of a CAD model in the 3D view opens "Models in 3D" of CAD; the manual in the app and the web version (with its photos) at 360 px with the text at 200 % in the ten languages: every section of 2.0, nothing wider, no text past the edge or cut (MH01–MH04) |
 
 ## Running them
 
 ```sh
 # the test server on port 8787 (the page and the engine), then for example
+python3 tests/server/dev_server.py 8787 &
 node tests/ui/test-histtop.js http://127.0.0.1:8787/ ja
 node tests/ui/test-histshade.js http://127.0.0.1:8787/ en
+# the full run (every test here, those with a language in ja and en, and the tests of phases 1–4, state-gen, ar and refcheck)
+python3 tests/server/run_all.py --url http://127.0.0.1:8787/ --out /tmp/run
 ```
+
+(2.0.1) The test server is `tests/server/dev_server.py`: the page of `app/assets` with `tests/server/dev.js` (QalcDev, the stand-in
+of the app's QalcNative) and the app's own engine (`app/jniLibs`, under `qemu-aarch64-static` on a computer that is not arm64), one
+engine for each tab, with the app's environment (C.UTF-8, JPY and Japan's time as on the phone the tests were written on). The server
+of 2.0.0 and before was kept outside the repository and was lost on 12-12; this one was written again from what the tests use.
+(2.0.1, fix/state-generation) A value the app saved has the mark of its generation before its JSON (`\u0001g<n>\u0001`): the tests
+that read `localStorage` take it off before `JSON.parse`.
 
 Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and what was measured) and at the end
 `N passed, M failed`; it exits with 1 when a check failed.
@@ -179,14 +190,26 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-rxall200.js` | （2.0.0、12-07 16:10 のレビュー 25）プログラムの書き方の正規表現：ランダムな式 1,700 個を matchAll と比べる（\b \B ^ $、(?i) は「iu」と、\p{…}、先読み・後読み・後方参照はページの RegExp で）、^ $ \b \B のオートマトンを JavaScript と比べる（520 個、40 万文字列）、レビューの書き方を 1 つずつ道具で、(a+)+b は 2 秒で止めて知らせる、コード（grep -P、JavaScript の (?> )）、ドイツ語（RX01〜RX05） |
 | `test-itlast200.js` | （2.0.0、12-07 16:10〜16:28 のレビュー 26〜33）論理の ⊼ ⊽ ⊻ ≢ ← ↛ ↚ ⊤ ⊥ と変数 8 個、オートマトンの q0 a,b q1・印・表、集合（式の中の集合も U に、⊂ の注意、Ā、{1, …, 10}、条件の書き方、全角）、クリティカルパスを全部と σ、Shift_JIS（CP932）、0 | 0、目標値 −1 の PID、IPv6 の [ ]:ポート、タイムゾーンの略号の表示、ドイツ語（IL01〜IL09） |
 | `test-i18nsplit200.js` | （2.0.0、12-07 14:38 のレビュー 8）訳を 2 つのファイルに：起動時は i18n-de.js、最初の道具で i18n-de-tools.js。どの言語も、両方にあるキーがなく、道具の文字列がすべて訳されている。道具のファイルがなくても英語で動く（SP01〜SP03） |
+| `test-review201.js` | （2.0.1、12-08 14:54 の本人の依頼）アプリ内レビュー：IT・CAD・AR の道具のコピー、履歴に残す、計算メモへ（メモに入ったときだけ。キャンセルでは数えない）、計算メモの表へ、表としてコピー、CSV で保存、CAD の計測、AR の値の読み取り、ものさしと分度器（値を使ったとき〈コピー・合計に足す〉と、測ったあとで道具を閉じたとき。点を離しただけでは数えない〈12-08 15:26 のレビュー〉。3 回の矢印で 3 歩動く）が「うまくいった瞬間」（'tool'）になる。条件（インストールから 3 日、30 日に 1 回、最初の 1 分、Pro の案内のあと）はそのまま。道具を開いただけ、入力欄の集合、CAD のモードを選んだだけでは数えない（RW01〜RW09） |
+| `test-render3d.js` | （C-3、12-12）3D の描画の前後比較：3D グラフ（球、ドーナツ、山と谷）、回転体のトーラス、液体の入ったタンク（横置きの円筒、下向きの円錐。透明な面の重なり）、立体の円錐、CAD の見本の 8 つを、同じ条件（412 × 900、倍率 1、明るい表示、英語、動きを減らす）で撮る。2 回撮って同じこと（揺れがない）を確かめてから、`--ref <前の版の URL>`（その場で両方を撮る）か `--save`・`--against <フォルダ>`（同じ描画方式と Chromium の版でだけ比べる）で、差のある画素の割合と最大の差を出す（R00–R08） |
 
 ## 動かし方
 
 ```sh
 # 試験用のサーバーを 8787 で動かしてから、たとえば
+python3 tests/server/dev_server.py 8787 &
 node tests/ui/test-histtop.js http://127.0.0.1:8787/ ja
 node tests/ui/test-histshade.js http://127.0.0.1:8787/ en
+# 全体試験（ここの試験すべて、言語をとるものは ja と en。第 1〜4 段階、state-gen、ar、refcheck も）
+python3 tests/server/run_all.py --url http://127.0.0.1:8787/ --out /tmp/run
 ```
+
+（2.0.1）試験用のサーバーは `tests/server/dev_server.py` です。`app/assets` のページに `tests/server/dev.js`（アプリの QalcNative の
+代わりの QalcDev）を足し、アプリと同じエンジン（`app/jniLibs`。arm64 でないコンピューターでは `qemu-aarch64-static` で）をタブごとに
+1 つ動かします。環境はアプリと同じ（C.UTF-8、試験を書いた電話と同じ JPY と日本の時刻）。2.0.0 までのサーバーはリポジトリの外にあり、
+12-12 に作業場所ごとなくなったので、試験が使うものから書き直しました。
+（2.0.1、fix/state-generation）アプリが保存した値は、JSON の前に世代の印（`\u0001g<n>\u0001`）があります。`localStorage` を読む試験は、
+`JSON.parse` の前にそれを外します。
 
 確かめることごとに 1 行（`PASS` か `FAIL`、番号、確かめること、測った値）、最後に `N passed, M failed` を出します。
 落ちたものがあると、終わりのコードは 1 です。

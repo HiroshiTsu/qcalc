@@ -33,6 +33,12 @@
       delete p.W;
       return p;
     }
+    // ((2.1.0, feature/filament-viewer; PoC-6) the whole mesh kept, in the screen's form (11 numbers a vertex), for the realistic view
+    if (m.op === 'full') {
+      if (!H.held) { const x = new Error('nohold'); x.code = 'nohold'; throw x; }
+      const W = H.held.W;
+      return C.display({ verts: W.verts, idx: W.idx, m: W.m });
+    }
     if (m.op === 'section') {
       if (!H.held) { const x = new Error('nohold'); x.code = 'nohold'; throw x; }
       const r = C.section(null, m.c, m.axis, H.held.W);
@@ -63,6 +69,22 @@
       wjobs.set(id, { res, rej, timer, page: () => setTimeout(() => { try { res(handle(window.CADP(), pageH, msg)); } catch (x) { rej(x); } }, 30) });
       w.postMessage(Object.assign({ id }, msg), transfer || []);
     });
+  }
+
+  // ((2.1.0, feature/filament-viewer; PoC-6) the whole mesh of the file, from the reader that keeps it (its triangles as the file has them,
+  // the normals as the screen's); the mesh of the screen when it is already the whole one, or when the whole one is not kept (simplified)
+  async function fullMesh() {
+    const doc = S.doc;
+    if (!doc || !doc.disp) return null;
+    if (!doc.simplified) return { v: doc.disp.v, t: doc.disp.t, simplified: false };
+    try {
+      // (STEP and IGES: their triangles are on the page; STL, OBJ and PLY: kept by the reader's worker for this file)
+      if (doc.pos) { const C = window.CADP(), W = C.weld(doc.pos), r = C.display({ verts: W.verts, idx: W.idx, m: W.m }); return { v: r.v, t: r.t, simplified: false }; }
+      const r = await job({ op: 'full' }, [], 120000);
+      return { v: r.v, t: r.t, simplified: false };
+    } catch (x) {
+      return { v: doc.disp.v, t: doc.disp.t, simplified: true };
+    }
   }
 
   // ------------------------------------------------------------ STEP and IGES (item 32): read with occt-import-js (Open CASCADE Technology,
@@ -790,6 +812,8 @@
       }
       if (note) res.append(el('div', { class: 'form-hint cad-mnote', text: note }));
       drawTable();
+      // ((2.0.1) a value measured: a moment that worked, for the review of the app)
+      if (vals.length && A.measured) A.measured();
     };
     M.say = (t) => { res.textContent = ''; if (t) res.append(el('div', { class: 'form-hint', text: t })); };
     const head = () => [T('No.', '番号'), T('Measured', '測ったもの'), T('Value', '値'), T('Unit', '単位'), T('Where', '場所')];
@@ -1463,8 +1487,12 @@
       return p;
     },
     load: (name, bytes) => load(name, bytes),
+    // ((2.1.0, feature/filament-viewer) the whole mesh of the file (not the one made smaller for the screen), for the realistic view
+    fullMesh: () => fullMesh(),
     // (whether the tool is open: its panel shown)
     isOpen: () => !!(S.p && S.p.node && S.p.node.classList.contains('open') && S.ui),
+    // ((2.1.0, feature/tech-status) whether occt-import-js was loaded for a STEP or IGES file: the list "Technologies in use")
+    occtLoaded: () => !!occtFiles,
     error: (x) => showError(x),
     // (a file being taken from the phone in parts: how much)
     progress: (t) => { if (S.ui) { S.ui.msg.textContent = ''; S.ui.msg.hidden = true; S.ui.info.textContent = t; } },

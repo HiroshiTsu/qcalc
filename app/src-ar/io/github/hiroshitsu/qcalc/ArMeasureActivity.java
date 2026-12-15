@@ -20,6 +20,7 @@ import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Display;
 import android.view.Gravity;
@@ -63,6 +64,7 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import javax.microedition.khronos.egl.EGLConfig;
@@ -89,8 +91,15 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
     private boolean imperial;
     private char dec = '.';
     private JSONObject texts = new JSONObject();
+    // ((2.1.0, feature/ar-filament, D-026) what the page's setting asks to draw with ("filament", or "gles": OpenGL ES 2.0 as up to
+    // 2.0.x), and whether to show the frames per second in the corner (for the check on a phone, D-017)
+    private boolean wantFilament = true, showFps;
 
     private GLSurfaceView gl;
+    // ((2.1.0, feature/ar-filament) the camera's picture drawn by Filament instead (on the main thread), when the build has it and it starts
+    private Backdrop backdrop;
+    private TextView tech;
+    private String techBase = "ARCore · OpenGL ES 2.0";
     private Overlay overlay;
     private TextView hintView, valueView, undoBtn, addBtn, doneBtn;
     private LinearLayout topBar, bottomBar;
@@ -121,6 +130,11 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
     private volatile String readyJson;
     private volatile int count;
 
+    // ((2.1.0, feature/ar-filament) the frames per second, on the thread that draws: drawn, new pictures of the camera, the work of a frame
+    private long fpsFrom, fpsWork, lastCamTs;
+    private int fpsLoops, fpsDrawn, fpsCam;
+    private final float[] quadNdc = { -1, -1, 1, -1, -1, 1, 1, 1 }, cornersUv = new float[8];
+
     // ---- the texts of the page (English when one is missing)
     private static final String[][] DEFAULTS = {
             { "title_dist", "Distance" }, { "title_height", "Height" }, { "title_area", "Floor area" }, { "title_box", "Box" },
@@ -139,7 +153,9 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
             { "cross", "The sides cross: set the corners in order around the floor (↶ undoes)" },
             { "need3", "Three corners or more are needed" }, { "notyet", "Not finished yet" },
             { "add", "Add a point" }, { "undo", "Undo" }, { "done", "Use the values" }, { "close", "Close" },
-            { "w", "W" }, { "d", "D" }, { "h", "H" }, { "around", "around {0}" }, { "approx", "Approximate values" } };
+            { "w", "W" }, { "d", "D" }, { "h", "H" }, { "around", "around {0}" }, { "approx", "Approximate values" },
+            { "tech_more", "Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use" },
+            { "tech_more_fil", "Measured with ARCore, drawn with Filament (OpenGL ES). The full list: Settings › Technologies in use" } };
 
     private String t(String k) {
         String v = texts.optString(k, "");
@@ -160,6 +176,8 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
             dec = ",".equals(o.optString("dec")) ? ',' : '.';
             JSONObject tt = o.optJSONObject("t");
             if (tt != null) texts = tt;
+            wantFilament = !"gles".equals(o.optString("draw", "filament"));
+            showFps = o.optBoolean("fps", false);
         } catch (JSONException e) {
             // (the defaults)
         }
@@ -197,15 +215,23 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
     private void buildViews() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
-        gl = new GLSurfaceView(this);
-        gl.setPreserveEGLContextOnPause(true);
-        gl.setEGLContextClientVersion(2);
-        gl.setEGLConfigChooser(8, 8, 8, 8, 16, 0);
-        gl.setRenderer(this);
-        gl.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
-        gl.setWillNotDraw(false);
-        gl.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        root.addView(gl, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        View bg = wantFilament ? startBackdrop() : null;
+        if (bg != null) {
+            techBase = "ARCore · " + backdrop.label();
+            bg.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            root.addView(bg, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        } else {
+            gl = new GLSurfaceView(this);
+            gl.setPreserveEGLContextOnPause(true);
+            gl.setEGLContextClientVersion(2);
+            gl.setEGLConfigChooser(8, 8, 8, 8, 16, 0);
+            gl.setRenderer(this);
+            gl.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+            gl.setWillNotDraw(false);
+            gl.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            root.addView(gl, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        cancelResult(); // (Back as well as ✕)
         overlay = new Overlay(this);
         overlay.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         root.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -226,7 +252,7 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
         close.setClickable(true);
         close.setFocusable(true);
         close.setOnClickListener(v -> {
-            setResult(RESULT_CANCELED);
+            cancelResult();
             ended = true;
             finish();
         });
@@ -236,6 +262,20 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
         title.setTextColor(0xDDFFFFFF);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        // ((2.1.0, feature/tech-status, the owner's request of 12-13 03:02) what this screen uses, small at the right end; a tap says more
+        // (the list itself is in the app's page: Settings › Technologies in use). This screen makes no pictures to share
+        tech = new TextView(this);
+        tech.setText(techBase);
+        tech.setTextColor(0xCCFFFFFF);
+        tech.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        tech.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        tech.setPadding(dp(8), 0, dp(12), 0);
+        final String more = t(backdrop != null ? "tech_more_fil" : "tech_more");
+        tech.setContentDescription(more);
+        tech.setClickable(true);
+        tech.setFocusable(true);
+        tech.setOnClickListener(v -> Toast.makeText(this, more, Toast.LENGTH_LONG).show());
+        row.addView(tech, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
         topBar.addView(row);
         hintView = new TextView(this);
         hintView.setTextColor(Color.WHITE);
@@ -297,6 +337,12 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
         String r = readyJson;
         if (r != null) {
             ended = true;
+            // ((2.1.0, feature/ar-filament) with what drew the screen, for the list "Technologies in use"
+            try {
+                r = new JSONObject(r).put("drawn", drawnBy()).toString();
+            } catch (JSONException e) {
+                // (as it is)
+            }
             setResult(RESULT_OK, new Intent().putExtra(EXTRA_RESULT, r));
             finish();
             return;
@@ -310,6 +356,7 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
         JSONObject o = new JSONObject();
         try {
             o.put("error", code);
+            o.put("drawn", drawnBy());
         } catch (JSONException e) {
             // (cannot happen)
         }
@@ -372,7 +419,8 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
             endError("failed");
             return;
         }
-        gl.onResume();
+        if (backdrop != null) backdrop.resume();
+        else gl.onResume();
         resumed = true;
         displays.registerDisplayListener(this, null);
         updateRotation();
@@ -386,7 +434,8 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
             displays.unregisterDisplayListener(this);
         }
         // (the GL thread runs from setRenderer on: always stopped here, waiting for it, so that the session is not used after this)
-        gl.onPause();
+        if (backdrop != null) backdrop.pause();
+        else gl.onPause();
         Session s = session;
         if (s != null) {
             try {
@@ -402,6 +451,8 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
         Session s = session;
         session = null;
         if (s != null) s.close();
+        // (after the session, which used its texture)
+        if (backdrop != null) backdrop.destroy();
         super.onDestroy();
     }
 
@@ -522,9 +573,94 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
 
     @Override
     public void onDrawFrame(GL10 unused) {
+        long t0 = SystemClock.elapsedRealtimeNanos();
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
         Session s = session;
         if (s == null || prog == 0 || viewW == 0) return;
+        Frame frame = step(s, texId);
+        if (frame == null) return;
+        drawBackground(frame);
+        measure(frame);
+        if (showFps) counted(frame.getTimestamp() != 0, frame.getTimestamp(), t0);
+    }
+
+    // ---- ((2.1.0, feature/ar-filament, D-026) Filament instead of OpenGL ES 2.0, and the frames per second
+    /** Filament's view behind the marks, or null (then OpenGL ES 2.0): not in the build, no OpenGL ES 3, or it could not start. */
+    private View startBackdrop() {
+        try {
+            backdrop = (Backdrop) Class.forName(Backdrop.CLASS).getDeclaredConstructor().newInstance();
+            View v = backdrop.create(this, new Backdrop.Host() {
+                @Override
+                public void onFrame(long frameTimeNanos) {
+                    long t0 = SystemClock.elapsedRealtimeNanos();
+                    Session s = session;
+                    if (s == null || viewW == 0 || backdrop == null || !backdrop.makeCurrent()) return;
+                    Frame frame = step(s, backdrop.cameraTexture());
+                    if (frame == null) return;
+                    if (frame.hasDisplayGeometryChanged()) {
+                        frame.transformCoordinates2d(Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES, quadNdc, Coordinates2d.TEXTURE_NORMALIZED, cornersUv);
+                        backdrop.setCorners(cornersUv);
+                    }
+                    boolean drew = backdrop.draw(frame.getTimestamp() != 0, frameTimeNanos);
+                    measure(frame);
+                    if (showFps) counted(drew, frame.getTimestamp(), t0);
+                }
+
+                @Override
+                public void onSize(int w, int h) {
+                    viewW = w;
+                    viewH = h;
+                    geometryChanged = true;
+                }
+            });
+            if (v != null) return v;
+        } catch (Throwable e) {
+            // (not in this build, or it could not start: OpenGL ES 2.0)
+        }
+        if (backdrop != null) backdrop.destroy();
+        backdrop = null;
+        return null;
+    }
+
+    /** One more frame: once a second the frames per second in the corner (drawn, new pictures of the camera, the work of a frame). */
+    private void counted(boolean drew, long camTs, long t0) {
+        long now = SystemClock.elapsedRealtimeNanos();
+        if (fpsFrom == 0) fpsFrom = now;
+        fpsLoops++;
+        fpsWork += now - t0;
+        if (drew) fpsDrawn++;
+        if (camTs != 0 && camTs != lastCamTs) {
+            fpsCam++;
+            lastCamTs = camTs;
+        }
+        if (now - fpsFrom < 1_000_000_000L) return;
+        double sec = (now - fpsFrom) / 1e9;
+        final String txt = String.format(Locale.ROOT, "%s · %.0f fps (%.0f) · %.1f ms", techBase, fpsDrawn / sec, fpsCam / sec, fpsWork / 1e6 / fpsLoops);
+        runOnUiThread(() -> tech.setText(txt));
+        fpsFrom = now;
+        fpsLoops = fpsDrawn = fpsCam = 0;
+        fpsWork = 0;
+    }
+
+    /**
+     * ((2.1.0, feature/ar-filament) The result of a close without values (✕ or Back): a cancel, with what drew the screen, so that the list
+     * "Technologies in use" shows it after a look at the AR screen too (MainActivity: Ar.event).
+     */
+    private void cancelResult() {
+        try {
+            setResult(RESULT_OK, new Intent().putExtra(EXTRA_RESULT, new JSONObject().put("cancelled", true).put("drawn", drawnBy()).toString()));
+        } catch (JSONException e) {
+            setResult(RESULT_CANCELED);
+        }
+    }
+
+    /** What drew (for the page's list "Technologies in use"): "filament" or "gles". */
+    private String drawnBy() {
+        return backdrop != null ? "filament" : "gles";
+    }
+
+    /** ARCore's next frame (the camera's picture in the texture tex), or null when there is none this time. */
+    private Frame step(Session s, int tex) {
         Frame frame;
         try {
             if (geometryChanged) {
@@ -532,20 +668,24 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
                 s.setDisplayGeometry(rotation, viewW, viewH);
             }
             if (!textureSet) {
-                s.setCameraTextureName(texId);
+                s.setCameraTextureName(tex);
                 textureSet = true;
             }
             frame = s.update();
             errors = 0;
         } catch (CameraNotAvailableException e) {
             runOnUiThread(() -> endError("camera-busy"));
-            return;
+            return null;
         } catch (RuntimeException e) {
             // (a frame missed; many in a row: ARCore cannot go on)
             if (++errors > 90) runOnUiThread(() -> endError("failed"));
-            return;
+            return null;
         }
-        drawBackground(frame);
+        return frame;
+    }
+
+    /** The points, the value and the marks of a frame (after its picture was drawn). */
+    private void measure(Frame frame) {
         Camera cam = frame.getCamera();
         boolean tracking = cam.getTrackingState() == TrackingState.TRACKING;
         if (!planeSeen) for (Plane p : frame.getUpdatedTrackables(Plane.class)) if (p.getTrackingState() == TrackingState.TRACKING) planeSeen = true;

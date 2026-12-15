@@ -1,0 +1,544 @@
+QCalc 独立レビュー第4報　統計・履歴・数値表現・多言語入力
+2026年12月13日　Claude指示役・QCalc実装担当への追加依頼
+
+最初にお願いしたいこと
+
+前回の38件（D-032～D-034）に続く独立レビューです。R4-01～14 は今回の仮IDです。既存の管理表・作業中の修正と照合し、同じ原因を扱う場合は再現試験だけを追加してください。I-01～08 は改善提案です。優先度と仕様はオーナーの判断に合わせてください。前回の D-035 の決定を維持してください。
+
+まず R4-01（2つの値を割り算として再利用）、R4-02（二項分布の分位点）、R4-03（小さい数が0表示）、R4-04（先頭データ行の欠落）を再現し、修正前に失敗する試験を追加してください。統計表を保護する I-01～03 はこの作業と一緒に検討できます。既存のブランチ運用と承認手順を守り、重大な誤答や保存内容の欠損が解消していない場合は、公開判断の前に報告してください。この依頼は統合・公開の承認を兼ねません。
+
+対象版と検証方法
+
+main　d98bd38638b4964997bd01baa69f040934991673
+integration/2.0.1-codex　9f5b4d6f28208310d7869de87bbf259694237908
+https://github.com/HiroshiTsu/qcalc/blob/9f5b4d6f28208310d7869de87bbf259694237908/handoff/integration/review-tracker.md
+https://github.com/HiroshiTsu/qcalc/blob/9f5b4d6f28208310d7869de87bbf259694237908/app/assets/app.js
+https://github.com/HiroshiTsu/qcalc/blob/9f5b4d6f28208310d7869de87bbf259694237908/app/assets/it-num.js
+
+Node.js 24.24.0。各版の製品JSから対象処理を呼び出し、画面、保存先、課金状態、選択操作を模擬。IT道具のエンジン応答は null とし、JavaScriptで独立に求められる結果と説明文だけを評価した。行番号は統合版を先に、括弧内に main の目安を示す。it-num.js は両版で同一。
+
+基準コードの14項目すべてで期待との差を観測した。メモリ上で対策を試したとき、今回定義した14項目の判定は両版で通った。2版の基準ログ同士と、2版の実験ログ同士がそれぞれ一致した。対象を絞って選んだ例であり、アプリ全体の誤答率を示すものではない。実端末、Android WebView、libqalculate、Giac、OSのファイル操作、再起動、購入処理は未検証。GitHubへの書き込みなし。修正試案は製品に未適用。
+
+1　優先して修正する候補
+
+R4-01　高　2つの統計値が履歴で分数になる
+app.js 27357～27456、29996～30030、6419～6476（26351、28938、5512付近）
+統計の1列に 2、4、6、8 を入力。「最小値 / 最大値」を履歴に残す。履歴の式は min([2, 4, 6, 8])、結果は 2 / 8。仮にその履歴を #2 とすると #2+1 の展開式は (2 / 8)+1。算術上1.25で、最小値を選んだ場合の3とも最大値を選んだ場合の9とも違う。合計の保存では (20)+1 と正しく展開した。
+四分位数、最小値と最大値、標本分散と母分散、表計算ソフトの四分位数、xとyの平均の5種で確認。前回の履歴CSVやIT道具行の問題とは発生箇所が異なる。
+修正案　2値を一組の表示文字列から分解せず、名前・値・式をそれぞれ保持する。保存／式の挿入では1値を選択させる。既存の正しい分数履歴を壊すため、履歴全体の「/」を置換しない。由来が確定できない旧データの自動修正は避ける。
+合格条件　選択値、履歴の式、#参照、再計算が一致。通常の 2/8 は分数のまま。実験では暫定的に2値の行をコピー専用にして誤保存を止めた。完成形は I-03。
+
+R4-02　高　二項分布の分位点が1以上ずれる
+app.js 27197～27202、27588～27627（26191、26582付近）
+画面上の定義は P(X ≤ k) ≥ q となる最小の整数 k。以下は n、p、q の順。
+・10001、0.5、0.5　　　現行5001　期待5000
+・10000、0.5、0.999999999999　　　現行10000　期待5352
+・100、0.5、1e-13　　　現行0　期待15
+・1、1、1e-13　　　現行0　期待1
+p=q=0.5、n=1,101,201,…,10001 の101件のうち29件で不一致。奇数nでは左右対称なので (n−1)/2 が最小のk。上記の p=0.5 の個別例は二項係数を整数で積み上げ、分母 2^n を使って独立検算した。
+原因　対数ガンマ関数で各項を計算して0から累積する際の丸め、固定の 1e−12 を引いた比較、到達しなかった場合に上限をそのまま答える処理が重なる。
+修正案　最頻値から前後の項を比で求め、左右の累積を比較する。p=0、1 は個別に処理。確定不能時は上限を答えにしない。q が1未満のとき表示だけ「1」になる点も直す。上限n=100000で処理時間・メモリを測る。共通関数のポアソン分布は追加調査対象で、今回の試案は二項分布に限定。
+合格条件　上記4例、101件、分布の両端、分位点の直前と直後の不等式が成立する。
+
+R4-03　高　指数表記だけ統計値が0表示になる
+app.js 24801、25995、27370～27408（23802、24996、26364付近）
+推奨桁数で 1e-3 と 2e-3 を入力すると合計0、平均0.00。同じ値の 0.001 と 0.002 は合計0.003、平均0.00150。入力解析は成功し、表示桁数の推定で指数部を捨てている。
+修正案　推奨桁数には仮数の小数桁数と指数を両方使う。桁数の上限で非ゼロが0に見える場合は科学表記を使う。明示的な固定小数設定は尊重し、丸めによる0を区別できるようにする。
+合格条件　推奨設定で上記2組の表示が一致する。小数コンマ、負数、指数部の符号、コピーと再利用を確認する。
+
+R4-04　高　先頭列が地名のCSVで最初の観測値が消える
+app.js 27522～27555（26516付近）　takeCsv
+見出しなしの次のCSVで2列目を読む。
+東京,10
+大阪,20
+京都,30
+現行は20、30の2件だけ。平均は25となる。正しくは3件で平均20。先頭に「場所,金額」を入れると3件残る。地名、x、yの3列から数値2列を選ぶ場合も先頭の組が落ちた。元のファイルは変化しない。
+原因　選択列が決まる前に、最初の行のどこか1セルでも数値以外なら見出しと扱う。
+修正案　選択した数値列に基づいて推定し、利用者が見出しの有無を確認できるようにする。試案では先頭行が全て非数値か空のときだけ見出しにした。年号を含む見出しなどは I-02 で明示選択する。
+合格条件　見出しの有無にかかわらず全3件が残る。xとyは同じ行の組を保つ。欠損値の除外を行番号付きで示す。
+
+2　計算の安定性と入力保護
+
+R4-05　高　同じxしかないのに回帰直線が出る
+app.js 26021～26039、27414～27436（25022、26408付近）
+(0.1,1)、(0.1,2)、(0.1,3) で y=2、r=0、R²=0 を表示する。xが全部同じならアプリに用意されている「違う x を入れてください」を表示すべき。0.01～0.99を0.01刻みでそれぞれ3回並べた99組中、21組を回帰可能と判定した。yを0.1で固定した逆の例では定義できない r と通常の R² を0と表示した。
+修正案　平均を引く前に同一値判定を行う。x一定は回帰を止め、y一定は水平線を許し r と R² は定義なしと示す。近いが異なる値を一律に同一視しない。
+
+R4-06　高　回帰の小さな傾きを実際の予測から消す
+app.js 26047～26053（25048付近）　statModels
+x=1,2,3。y=100000000001,100000000002,100000000003。完全な直線 y=x+100000000000 に対して、現行は傾き0、r=1、R²=−6、x=4の予測100000000000。期待はR²=1、予測100000000004。
+原因　最大yに対して小さい項を消す snap が計算に使う係数にも作用する。入力はいずれも安全整数の範囲内。
+修正案　表示を短くする処理と予測用係数を分離する。定数を足しても傾きとR²が変わらないことを試す。履歴とグラフにも元のモデルを使う。
+
+R4-07　高　時刻のように大きなxを使う2次回帰で予測が変わる
+app.js 26055～26071、27431～27440（25056、26425付近）
+m=1700000000。3点 (m−1,1)、(m,0)、(m+1,1) は y=(x−m)² に一致する。m+2の予測は4でR²=1。現行は予測0、R²=−2。m=0 の例は正しい。
+修正案　平均を引いて求めた係数をそのまま使って評価する。巨大な定数を含む展開形に変換してからの引き算を避ける。履歴・予測・描画用の式でも中心を保つ。試案は2次式に限定。3次・4次式は別途確認。
+合格条件　平行移動した両例で予測4とR²=1。実アプリでProの選択、式の挿入とグラフも照合する。
+
+R4-08　中　同じデータでも並べ方で合計が変わる
+app.js 26005～26011（25006付近）　statOne
+1e16, 1, −1e16 の合計は0。1e16, −1e16, 1 は1。1e14, 0.01, −1e14 の合計は0.02。各組の正しい合計は1、1、0.01。
+修正案　大きな項による打ち消しに対応する Neumaier の補償和を試す。十進値を厳密に扱う用途では別途正確な経路を検討する。大きさが違う正負の値を並べ替えて合計と平均を確認する。
+
+R4-09　中　統計への貼り付けで2,001行目から黙って切り捨てる
+app.js 27319～27334（26313付近）
+左上に1～2001を1行ずつ貼ると2000件だけ残り、行数超過の通知はない。CSV読み込みには上限の通知がある。上限そのものは変更不要。
+修正案　既存表を消す前に行数を確認する。試案では2,001行を拒否し元の77を保持。2,000行は全件採用した。途中行からの貼り付けでも残り容量を確認し、先頭部分だけ使う場合は明示選択とする。
+
+R4-10　中　日付の「今日」ボタンが4言語で自分の入力を拒否する
+app.js 25074、25827～25831、25857付近（24075、24828、24858付近）
+全10言語について、ボタンが入力する文字を取り出して「0日後」の処理へ渡した。フランス語 aujourd’hui、イタリア語 oggi、インドネシア語 hari ini、ブラジル向けポルトガル語 hoje の4言語が失敗。仏語は曲がったアポストロフィと直線形の違いもある。
+修正案　当該言語の翻訳済みボタン文字を受理する。手入力の既存別名は維持する。ボタン自体に「今日」の意味を持つ内部値を使う方法もある。合格は10言語全てで0日後が端末の当日になること。試験では日付欄が受理されるところまで確認した。
+
+3　IT道具の教材とグラフ
+
+R4-11　中　10進の有効桁数を変えると (−2)^3 が計算不能になり、ln(1) が非ゼロになる
+it-num.js 322、346～372、616～634
+有効桁数1～30を比較。(−2)^3 の10進四捨五入・切り捨て欄では、6、16、22、25、30桁で「—」。期待値は−8。ln(1) は12、22、24、25、26、29、30桁で0と一致しなかった。12桁の四捨五入では約 −1.11×10⁻¹⁶。
+修正案　整数仮数と10のべき乗を別々に浮動小数点に変換して掛ける処理を避ける。試案では十進指数文字列から1回だけ変換。整数指数は可能なら整数のまま判定する。60組で期待を確認。超越関数を倍精度で評価した場合に何桁まで意味があるかは別途表示を見直す。
+
+R4-12　中　別の式にも「e の級数を5項で打ち切った」と解説する
+it-num.js 611、643～644
+1+1+1/2 と 1+1+1/20 の両方で「5項」「残り約0.00995」と表示。原因は式の先頭だけの一致判定。既存の例 1+1+1/2+1/6+1/24 と区別する。試案では空白を除いた例題全体に一致した場合に限定した。最終版は例題IDや構文木で誤説明を防ぐ。
+
+R4-13　中　0/0、1/0、(−1)^0.5 をすべて「オーバーフロー」と説明する
+it-num.js 265～283、635～642
+非有限の演算結果を一括判定している。0/0 は未定義、1/0 はゼロ除算、負数の平方根は実数の範囲外。1e308 × 10 は実際のオーバーフロー。試案ではゼロ除算・実数範囲外・あふれを区別した。画面には原因と式の該当箇所を示す。実エンジンが複素数を返す場合は、実数で比較する教材の制限も示す。
+
+R4-14　中　固定の許容差でヒストグラムの度数と箱ひげ図の外れ値が変わる
+app.js 27484～27485、27498～27500（26478、26492付近）
+階級幅1、値 0、0.9999999999、1、2。0始まりで下端を含む3階級の度数は [2,1,1] のはずが [1,2,1]。箱ひげ図では0を6個と1個の正数を入れたとき、正数が1なら外れ値、1e−13なら外れ値がない。両方とも第1・第3四分位は0。
+修正案　十進の階級境界を意識し、丸め誤差の許容値を入力の尺度に合わせる。試案はこれらの例を切り分ける限定変更。幅0.1、負の値、階級境界の直前・直後、単位を一括変更した場合で追加試験する。描画前の分類を検証した。
+
+4　使い勝手と保守性の改善案
+
+I-01　優先　「例を試す」と自分の表を分ける
+現状は統計の「テストの点」を1回押すと、入力済みの77、88がサンプル10件に置き換わり qalc.stats に保存された。これは仕様見直しとして別集計とする。
+案　例は一時表示し、上部に「例を試しています」「元の表に戻る」を置く。例を編集して使いたい人には「この例から始める」を用意。1タップで例を試せ、戻るのも1タップ。例を試しているときに閉じても、自分の表、列、予測値、回帰設定が残ること。
+
+I-02　優先　CSVと貼り付けで読み込み前に件数を照合する
+案　列選択と同じ画面で先頭数行、先頭行の扱い、採用件数、除外理由と元の行番号、読込後の合計・平均を示す。見出し付きの標準CSVは通常の1回の確定で完了。途中キャンセルは既存表を変更しない。除外対象があるときは「2,001行中2,000行を読み込む」など確定前に明記する。
+合格　I-01、CSV、貼り付け、全消去から直前の表へ1操作で戻せる。復元情報の保存失敗時は元の表を維持する。前回の H01 と同じ失敗条件も試す。
+
+I-03　優先　「最小値 2」「最大値 8」のどちらかを選んで使う
+案　既存の行を2つのボタンに分け、片方を押すと従来の「入力欄・履歴・コピー」が開く。2値のコピーが必要なら「両方をコピー」を別に用意。選択と保存の2タップ以内を目標とする。単独値の操作は維持する。
+合格　2を残すと #n+1 は3、8を残すと9。四分位・分散は型や定義を明記する。既存の分数や履歴を一律に変換しない。
+
+I-04　次点　丸めて表示している値を見分けられるようにする
+極小値を0と表示する場合は、推奨設定では科学表記へ切り替える。指定桁数を使う場合は「丸め前の値」を展開できるようにする。コピーは表示値か計算に使う値かを選べるようにし、表示桁数を変えても #参照の値が変わらないか確認する。JSの有効精度と任意精度エンジンを区別する。
+
+I-05　次点　回帰の入力範囲と予測の信頼性を表示する
+予測点が観測のx範囲外なら「観測範囲外の予測」と表示。xが同じときは修正すべき列を明示。yが同一なら水平線と「相関係数は定義できません」を表示する。高次式や数値が不安定なデータには、実測値と予測値の差を行ごとに見られる欄を加える。負のR²を一律に0に置き換えない。
+
+I-06　次点　教材の解説を、実際の演算に結び付ける
+「何が起きたか」「どの演算か」「どう確かめるか」を1組にする。例題専用の文章を自動判定する場合は式全体を照合する。1/0 と 1e308×10 の原因が区別されること。複素数に拡張できる式は通常計算画面へ送れるようにする。
+
+I-07　次点　10言語と大きい文字で操作を検証する
+翻訳したボタンが入力する文字を、そのまま各解析関数に渡す試験を追加。小数コンマ、桁区切り、アポストロフィ、全角数字も確認する。日本語と文字幅の長い言語で、文字拡大時に採用件数、除外理由、値選択のラベルが隠れないことを実機確認する。読み上げでは「最小値、2」「最大値、8」を区別する。
+
+I-08　継続　通常の問題集と別に、入力を変えても守るべき性質を自動検証する
+合計は順番を入れ替えても一致する。指数表記と通常表記は同じ数値。xを一律に平行移動して予測点も同じだけ移動したら、予測値は変わらない。CSVの書き出し・再読込で行と組が保たれる。二項分布は F(k−1) < q ≤ F(k)。ランダム入力は固定シードと最小の失敗例を記録する。今回の試験を再利用し、製品の行番号や文字列置換に依存しない自動試験に移す。
+
+5　Claudeへの実施・報告依頼
+
+・着手前に最新HEAD、担当中の変更、既存試験を確認する。競合時は試験を先行する。作業は統計と履歴、統計数値処理、CSV、日付、IT教材など責務ごとに分ける。
+・元データを退避したテスト環境で、修正前の失敗、修正後の成功、対照例を残す。Appの既存の10言語、課金境界、精度設定を維持する。画面変更時は前後の画面とタップ数も示す。
+・各IDに再現可否、実行環境、入力、期待値、実測、原因、修正ファイル、コミット、回帰結果、未実施と残存リスクを記録する。JavaScript模擬、実エンジン、Android実機は別欄にする。前回までの38件、800問、今回の14項目、改善8案を混ぜて集計しない。
+・R4-01／03／06／07 は履歴への保存・再計算・グラフも確認する。R4-02 は上限での所要時間も確認する。反例や仕様上の理由がある場合は、根拠を添えて判定を修正する。
+
+付録の使い方
+
+これ以降は再現コード、基準ログ、試案ログ、独立した操作見本。各 BEGIN と END の間だけを同名のUTF-8ファイルに保存する。check4.cjs は対象リポジトリのルートを引数にして Node.js 24 で実行する。外部ライブラリ不要。
+
+node check4.cjs .
+node check4.cjs . --trial
+
+最初のコマンドは現象の観測用。基準版の pass=false は期待との差を検出したことを示し、コマンド自体は正常に終了する。--trial では読み込んだソース文字列に実験上の変更を加え、条件を満たさなければ停止する。ファイルやGitの内容は更新しない。I-01 は観測のみで合否には含めない。ソースの関数名や字下げが変わると抽出できない場合がある。変更後の製品を調べるときは --trial を付けずに結果を比較する。試案の文字列置換や固定文言を製品に一括適用しないこと。
+
+操作見本 QCalc-UI-Review4-20261213.html は I-01～03 の考え方を試せる単独ファイル。CSVは見本の3行だけを使い、実ファイルの読み書きや製品連携はない。履歴への追加、見出しの切り替え、例からの復帰、直前の表の復元をJavaScriptで確認した。画像や実機の画面ではない。
+
+check4.cjs　SHA-256 18df2fe3a4965f1572e76d69a85a6aa2c0f2492221cc6babb06399f35861c4d0
+BEGIN check4.cjs
+// QCalc component tests on Node. Uses original JS via VM. No Android or native math engine.
+// Usage: node check4.cjs <checkout>. This reproduces pre-fix behavior.
+const vm=require('node:vm'), fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
+const root=path.resolve(process.argv[2]||'.','app/assets');
+const cas=fs.existsSync(path.join(root,'cas.js'));
+const trial=process.argv.includes('--trial');
+// Limited experiments in memory. No repository writes. Do not apply the replacements to production.
+function ideas(file,js){
+ if(!trial)return js;
+ function one(a,b){assert.equal(js.split(a).length,2,a);js=js.replace(a,()=>b)}
+ function section(left,right,fn){
+   const i=js.indexOf(left),j=js.indexOf(right,i+left.length);
+   assert(i>=0&&j>i,left);js=js.slice(0,i)+fn(js.slice(i,j))+js.slice(j);
+ }
+ if(file==='app.js'){
+  // 01 temporary safeguard only: retain copy as text. Replace with a typed value picker in the app.
+  section('      const row = (box, name, small, shown, expr, main) => {','      const inputAt =',s=>s.replace('if (expr) resultSheet','if (expr && !shown.includes(" / ")) resultSheet'));
+  // 02 binomial only: scale each term by the modal mass; compare left and right sums.
+  one('function distDiscreteQuantile(k, P, q) {',[
+    'function distDiscreteQuantile(k, P, q) {',
+    "    if(k==='binom'){",
+    '      const {p,n}=P; if(p===1)return n;if(p===0)return 0;',
+    '      const m=Math.min(n,Math.floor((n+1)*p)), w=new Float64Array(n+1), upper=new Float64Array(n+2);w[m]=1;',
+    '      for(let i=m;i>0;i--)w[i-1]=w[i]*(i/(n-i+1))*((1-p)/p);',
+    '      for(let i=m;i<n;i++)w[i+1]=w[i]*((n-i)/(i+1))*(p/(1-p));',
+    '      for(let i=n;i>=0;i--)upper[i]=upper[i+1]+w[i];',
+    '      let lo=0; for(let i=0;i<=n;i++){lo+=w[i]; if((1-q)*lo>=q*upper[i+1])return i}return n;',
+    '    }'
+  ].join('\n'));
+  // 03 include the signed exponent. Keep this experiment bounded.
+  section('  const decimalsOf = (t) =>','\n',()=>"  const decimalsOf=t=>{const [s,e='0']=String(t).split(/[eE]/);const i=s.lastIndexOf(commaMode?',':'.');return Math.min(30,Math.max(0,(i<0?0:s.length-i-1)-Number(e)))};");
+  // 04 heuristic for label + number. A header selector is still required in ambiguous cases.
+  one('rows[0].some((c) => c && !isNum(c)) ? rows[0] : null','rows[0].every((c) => !c || !isNum(c)) ? rows[0] : null');
+  // 05 use exact equality on finite parsed values before centering.
+  one('function statLine(us, vs) {','function statLine(us, vs) { if(us.every(x=>x===us[0]))return null;');
+  one('return { a, b: mv - a * mu, r: svv > 0 ?', 'return { a, b: mv - a * mu, r: !vs.every(x=>x===vs[0]) && svv > 0 ?');
+  one('function statR2(xs, ys, f) {','function statR2(xs, ys, f) { if(ys.every(y=>y===ys[0]))return NaN;');
+  // 06 no suppression of small, meaningful slopes in the fitted model.
+  one('const L0 = statLine(xs, ys), L = L0 && Object.assign({}, L0, { a: snap(L0.a, 1), b: snap(L0.b, 0) });','const L = statLine(xs,ys);');
+  // 07 keep the centered form in both prediction and expression (quadratic only).
+  section('      const p2 = snap(c2, 2)',"    } else out.push(['quad'",()=>[
+    '      const f=x=>(c2*(x-m)+c1)*(x-m)+c0;',
+    "      const aff='(x-('+m+'))',ex='(('+c2+'*'+aff+'+('+c1+'))*'+aff+'+('+c0+'))';",
+    "      if([m,c0,c1,c2].every(isFinite))out.push(['quad',tr('Quadratic','2 次式'),'y = '+ex,ex,f,statR2(xs,ys,f)]);"
+  ].join('\n')+'\n');
+  // 08 Neumaier summation for the one-column sum.
+  one('for (const x of xs) { const y = x - c, t = sum + y; c = (t - sum) - y; sum = t; }',
+      'for(const x of xs){const t=sum+x;c+=Math.abs(sum)>=Math.abs(x)?(sum-t)+x:(x-t)+sum;sum=t} sum+=c;');
+  // 09 stop before replacing existing rows, even on the top-left cell.
+  one('if (r === 0 && c === 0) { D.rows = []; D.cols = wide >= 2 ? 2 : 1; }',
+      "if(cells.length+r>STAT_MAX){toast('試案　行数超過のため変更なし');return;} if (r === 0 && c === 0) { D.rows = []; D.cols = wide >= 2 ? 2 : 1; }");
+  // 10 accept the string from the active language, in addition to existing aliases.
+  one('if (/^(today|heute|hoy|',"if (t.toLowerCase()===tr('today','今日').toLowerCase() || /^(today|heute|hoy|");
+  // 14 chart checks. Only these small test ranges have been evaluated.
+  section('          const start = Math.floor(lo / w +','          const top = Math.max(...counts)',s=>s.replaceAll(' + 1e-9',' + 4*Number.EPSILON'));
+  section('          const inside = xs.filter','          const w0 = Math.min(...inside)',s=>s.replaceAll(' - 1e-12','').replaceAll(' + 1e-12',''));
+ }
+ if(file==='it-num.js'){
+  // 11 a single correctly rounded conversion of the decimal literal.
+  one('const dNum = (x) => Number(x.m) * Math.pow(10, x.e);',"const dNum = (x) => Number(String(x.m)+'e'+x.e);");
+  // 12 restrict the explanation to the complete sample in the UI.
+  const guard='/^\\s*1\\s*\\+\\s*1\\s*\\+\\s*1\\/2/.test(v.x)';
+  assert.equal(js.split(guard).length,3);
+  js=js.replaceAll(guard,"(v.x.replace(/\\s/g,'')==='1+1+1/2+1/6+1/24')");
+  // 13 separate zero division and non-real results from actual overflow.
+  one("if (!Number.isFinite(x) && Number.isFinite(a) && Number.isFinite(b)) ev.push({ k: 'over', what: t.op });",
+      "if(t.op==='/'&&b===0)ev.push({k:'divzero'});else if(Number.isNaN(x))ev.push({k:'domain'});else if(!Number.isFinite(x)&&Number.isFinite(a)&&Number.isFinite(b))ev.push({k:'over',what:t.op});");
+  one("const first = (ev, kk) => ev.find((e) => e.k === kk);",
+      "const first=(ev,kk)=>ev.find(e=>e.k===kk);if(first(evD,'divzero'))said.push('試案　ゼロ除算');if(first(evD,'domain'))said.push('試案　実数の範囲外');");
+ }
+ return js;
+}
+const read=file=>ideas(file,fs.readFileSync(path.join(root,file),'utf8'));
+function setup(history=[],numfmt='dot',lang='ja'){
+ const values=new Map(Object.entries({lang,news:'9.99',moved112:true,defaults115:true,settings:{natural:false,auto_rates:false,angle:'rad',numfmt},history}).map(([k,v])=>['qalc.'+k,JSON.stringify(v)]));
+ const calls=[],nodes=new Map(),none=()=>{};
+ const fake=()=>({parentNode:{append:none,insertBefore:none},style:{setProperty:none,removeProperty:none},classList:{add:none,remove:none,toggle:none,contains:()=>false},dataset:{},value:'',textContent:'',children:[],listeners:{},addEventListener(k,f){(this.listeners[k]??=[]).push(f)},removeEventListener:none,insertBefore:none,prepend:none,replaceChildren:none,after:none,before:none,append:none,remove:none,appendChild:none,setAttribute:none,removeAttribute:none,getAttribute:()=>null,querySelector:()=>null,querySelectorAll:()=>[],getBoundingClientRect:()=>({width:400,height:40}),setSelectionRange:none,focus:none,blur:none,closest:()=>null});
+ const find=k=>{if(!nodes.has(k))nodes.set(k,fake()); return nodes.get(k)};
+ const s={MutationObserver:class{observe(){}},console:{...console,log:none,info:none,debug:none},URL,URLSearchParams,Intl,TextEncoder,TextDecoder,Blob,performance,
+    location:{search:'',reload:()=>undefined},navigator:{language:lang,languages:[lang]},setTimeout:none,clearTimeout:none,setInterval:none,clearInterval:none,requestAnimationFrame:none,cancelAnimationFrame:none,
+    matchMedia:()=>({matches:false,addEventListener:none,addListener:none}),addEventListener:none,removeEventListener:none,getComputedStyle:()=>({getPropertyValue:()=>''}),
+    innerWidth:412,innerHeight:892,devicePixelRatio:1,localStorage:{get length(){return values.size},key:i=>[...values.keys()][i],getItem:k=>values.get(k)??null,removeItem:k=>values.delete(k),setItem:(k,v)=>values.set(k,v)},
+    document:{body:fake(),head:fake(),documentElement:fake(),createElement:fake,createTextNode:fake,createDocumentFragment:fake,addEventListener:none,querySelector:find,querySelectorAll:()=>[],getElementById:k=>find('#'+k)}};
+ s.window=s;
+ s.QalcNative={
+  deviceLocale:()=>"ja-JP",appInfo:()=>JSON.stringify({version:'2.0.0',fontScale:1}),startLang:()=>lang,autoRatesAllowed:()=>false,
+  giacPresent:()=>true,
+  send(t){throw Error('Unexpected native request: '+t.slice(0,120))}
+ };
+ const ctx=vm.createContext(s);
+ const run=(f,code=read(f))=>vm.runInContext(code,ctx,{filename:f});
+ if(cas){for(const n of ['math3d.js','engine-bridge.js','cas.js'])run(n)}
+ if(!['ja','en'].includes(lang))run('i18n-'+lang+'.js');
+ const js=read('app.js');
+ function cut(start,end,from='function openStatsTool()'){
+   const k=js.indexOf(from),i=js.indexOf(start,k),j=js.indexOf(end,i+start.length);
+   assert(k>=0&&i>=0&&j>i,start+' to '+end);
+   return js.slice(i,j);
+ }
+ const stats=cut('      const inputAt =','      // the points and the line');
+ const csv=cut('      const takeCsv =','\n      };')+'\n      };';
+ const paste=cut('          const t = (e.clipboardData','\n        });', "function openStatsTool()");
+ const hist=cut('          const auto = binStep','          const top = Math.max(...counts)');
+ const eq=cut('          const iqr = s.q3','          const w0 = Math.min(...inside)');
+ const dist=cut('      const runDist = async () => {','        // the picture: the density');
+ const hook=[
+  "simpleTool=(id,title,spec)=>spec;",
+  "window.qa={LANG,openDateTool,openTimeTool,parseDate,parseHM,decSign,statOne,statLine,statVal,statModels,distDiscreteQuantile,distCheck,exprNum,",
+  "example:()=>{const D={cols:1,rows:[['77'],['88']]},setCols=()=>{},el=(tag,o,...values)=>values,tapButton=(o,handler)=>handler;",
+ cut("      const save = () => store.set('qalc.stats'",'      const b1 = tapButton'),
+ "const before=D.rows.map(r=>r[0]);chips[1]();const saved=store.get('qalc.stats',{});return {before,stored:saved.rows.map(r=>r[0])}},",
+ "keep:async([name,shown,expr])=>{const el=()=>({}),tapButton=(o,h)=>({append(){},click:h}),b={append(){}}; sheet=async()=> 'keep';toast=()=>{};renderHistory=()=>numberLines();",
+ cut('      const row = (box, name, small, shown, expr, main) => {','      const inputAt ='),
+ "const before=history.length;row(b,name,'',shown,expr).click();await Promise.resolve(); await Promise.resolve();if(history.length===before)return null;const h=history.at(-1);return {name,expr:h.expr,result:h.result,n:h.n,reuse:expandHistRefs('#'+h.n+'+1').expr}},",
+ "stats:(data,cols=1,model='linear',px='')=>{const D={rows:data.map(x=>Array.isArray(x)?x.map(String):[String(x),'']),cols,model,px},msg={},outs={},moreOut={append(){}},more={},chartBox={},modelRow={append(){}},table={querySelectorAll:()=>[]},hint={},pxIn={setAttribute(){}},drawChart=()=>{},fitLocked=()=>false,tapButton=()=>({classList:{add(){}},append(){}}),out=[],row=(box,name,small,shown,expr)=>{out.push([name,shown,expr]);return {querySelector:()=>({classList:{add(){}}})}};",stats,"run();return {error:msg.textContent,out}},",
+  "csv:async (text,cols=1)=>{const D={cols,rows:[]},notes=[],save=()=>{},setCols=save,sheet=async(title,opts)=>opts[0][0],toast=m=>notes.push(m),messageSheet=toast;",csv,"await takeCsv(text,'test.csv');return {rows:D.rows,notes}},",
+  "paste:(text,r=0,c=0,cols=1)=>{const D={rows:[['77','']],cols},e={clipboardData:{getData:()=>text},preventDefault(){}},notes=[],save=()=>{},setCols=save,toast=m=>notes.push(m);const perform=()=>{",paste,"};perform();return {rows:D.rows.length,cols:D.cols,last:D.rows.at(-1),notes}},",
+  "hist:(xs,bw)=>{const D={bw},lo=Math.min(...xs),hi=Math.max(...xs),bwIn={removeAttribute(){}};let binNow;",hist,"return {w,start,counts}},",
+  "box:xs=>{const s=statOne(xs);",eq,"return {out,inside}},",
+  "dist:async(k,prm,at)=>{let distSeq=0;const D={dist:{k,P:{[k]:prm}}},dAt=()=>at,distMsg={},distOut={},distChart={},aIn={setAttribute(){}},bIn=aIn,qIn=aIn,resultNumbers=async()=>null,out=[],row=(el,n,t,v,e)=>out.push([n,v,e]);",dist,"};await runDist();return {out,error:distMsg.textContent}},",
+  "};"].join('\n');
+ assert(js.includes('\n  boot();'));
+ run('app.js',js.replace('\n  boot();','\n  '+hook));
+ return s.qa;
+}
+function numberTools(eng=async()=>null){
+ const H={A:()=>({toInternal:s=>s,toDisplay:s=>s,commaMode:()=>false,groupText:s=>s}),T:(a,b)=>b,TF:(en,ja,...v)=>ja.replace(/\{(\d+)\}/g,(_,i)=>v[i]),el:()=>({}),table:()=>null,SetErr:en=>Error(en),show:t=>String(t),showN:n=>String(n),eng,numIn:x=>Number(x),clipT:t=>t,modeTool:(key,name,modes)=>modes};
+ let modes;
+ const Q={h:H,_:{},add:(key,open)=>{modes=open()}};
+ vm.runInNewContext(read('it-num.js'),{window:{QIT:Q}});
+ return {m:Q._.num,err:(x,k=8)=>modes.find(o=>o.k==='err').compute({x,k:String(k)},{stale:()=>false})};
+}
+const log=(id,o)=>console.log(id,JSON.stringify(o));
+// Exact reference for p=1/2 from binomial coefficients using integer arithmetic.
+function quantileHalf(n,u,v){
+ const threshold=(1n<<BigInt(n))*u;
+ let choose=1n,c=0n;
+ for(let i=0;i<=n;i++){c+=choose;if(c*v>=threshold)return i;choose=choose*BigInt(n-i)/BigInt(i+1)}
+ throw Error('bad quantile');
+}
+function test(id,ok,detail){
+ log(id,{pass:ok,...detail});
+ if(trial)assert(ok,id);
+}
+async function main(){
+ const a=setup();
+ const tools=numberTools();
+ log('I-01',a.example());
+ // Save through the real row handler, resultSheet, keepResult and history reference expansion.
+ const data=a.stats([2,4,6,8]).out;
+ const paired=data.filter(r=>r[1].includes(' / '));
+ paired.push(a.stats([[1,10],[2,20]],2).out.at(-1));
+ const kept=[];for(const r of paired)kept.push(await a.keep(r));
+ const control=await a.keep(data.find(r=>r[0]==='合計'));
+ test('R4-01',kept.length===5&&kept.every(h=>h===null)&&control.reuse==='(20)+1',{kept,control});
+ let misses=[];
+ for(let n=1;n<=10001;n+=100){
+  const actual=a.distDiscreteQuantile('binom',{n,p:0.5},0.5);
+  if(actual!==(n-1)/2)misses.push([n,actual]);
+ }
+ const rq=[];
+ for(const [n,p,q,u,v] of [[1,1,'1e-13'],[100,0.5,'1e-13',1n,10n**13n],[10001,0.5,'0.5',1n,2n],[10000,0.5,'0.999999999999',999999999999n,10n**12n]]){
+  const r=await a.dist('binom',{n:String(n),p:String(p)},{q});
+  rq.push({n,p,q,actual:+r.out[0][1],expected:p===1?n:quantileHalf(n,u,v)});
+ }
+ test('R4-02',!misses.length&&rq.every(x=>x.actual===x.expected),{oddN:101,wrong:misses.length,first:misses.slice(0,4),examples:rq});
+ const vals=xs=>{const out=a.stats(xs).out;return {sum:out[2][1],mean:out[0][1]}};
+ const sci=vals(['1e-3','2e-3']),plain=vals(['0.001','0.002']);
+ test('R4-03',sci.sum===plain.sum&&sci.mean===plain.mean&&plain.sum==='0.003',{sci,plain});
+ const csv='東京,10\n大阪,20\n京都,30', imported=await a.csv(csv),withHeader=await a.csv('場所,金額\n'+csv);
+ const pairs=await a.csv('東京,1,10\n大阪,2,20\n京都,3,5',2);
+ test('R4-04',JSON.stringify(imported.rows)===JSON.stringify(withHeader.rows)&&pairs.rows.length===3&&pairs.rows[0][0]==='1',{without:imported.rows,withHeader:withHeader.rows,pairs:pairs.rows});
+ const equal=Array(3).fill(.1), series=[1,2,3], sameX=a.stats(series.map(y=>[.1,y]),2),sameY=a.stats(series.map(x=>[x,.1]),2);
+ let accepted=0;for(let i=1;i<100;i++)if(a.statLine(Array(3).fill(i/100),series))accepted++;
+ const short=r=>r.error||r.out.slice(0,3).map(t=>t[1]);
+ test('R4-05',accepted===0&&!!sameX.error&&sameY.out[1][1]==='—'&&sameY.out[2][1]==='—',{sameX:short(sameX),sameY:short(sameY),constantAcceptedOf99:accepted});
+ const line=n=>a.stats(series.map(x=>[x,n+x]),2,'linear','4').out.slice(0,4).map(r=>r[1]);
+ const l=line(100000000000);
+ test('R4-06',l[2]==='1.0000'&&l[3]==='100,000,000,004.00',{offset:l,control:line(0)});
+ const quad=n=>a.stats([[-1,1],[0,0],[1,1]].map(([x,y])=>[x+n,y]),2,'quad',String(n+2)).out.slice(0,3).map(r=>r[1]);
+ const q=quad(1700000000);
+ test('R4-07',q[1]==='1.0000'&&q[2]==='4.00',{offset:q,control:quad(0)});
+ const sums=[['1e16','1','-1e16'],['1e16','-1e16','1'],['1e14','0.01','-1e14']].map(vals);
+ test('R4-08',sums[0].sum==='1'&&sums[1].sum==='1'&&sums[2].sum==='0.01',{sums});
+ const paste=n=>a.paste(Array.from({length:n},(_,i)=>String(i+1)).join('\n')),at=paste(2000),over=paste(2001);
+ test('R4-09',at.rows===2000&&over.rows===1&&over.last[0]==='77'&&over.notes.length>0,{at,over});
+ const failed=[];
+ for(const lang of ['ja','en','fr','it','de','id','pt-BR','es','ko','zh-TW']){
+   const b=lang==='ja'?a:setup([],'dot',lang),d=b.openDateTool(),today=b.decSign(d.fields.find(f=>f.k==='d1').chips()[0]);
+   assert.equal(b.LANG,lang);
+   if(!(await d.run({mode:'after',d1:today,n:'0'})).rows)failed.push([lang,today]);
+ }
+ test('R4-10',failed.length===0,{languages:10,failed});
+ const errors={'(-2)^3':[],'ln(1)':[]};
+ for(let k=1;k<=30;k++)for(const x of Object.keys(errors)){
+   const r=await tools.err(x,k);
+   if(!r.table.rows.slice(-2).every(row=>row[1]===(x==='ln(1)'?'0':'−8')))errors[x].push(k);
+ }
+ test('R4-11',Object.values(errors).every(x=>!x.length),{wrongDigits:errors});
+ const trunc=[];
+ for(const x of ['1+1+1/2','1+1+1/20','1 + 1 + 1/2 + 1/6 + 1/24'])trunc.push((await tools.err(x)).note);
+ test('R4-12',!trunc[0]&&!trunc[1]&&trunc[2].includes('5 項'),{trunc});
+ const notes=[];
+ for(const x of ['0/0','1/0','(-1)^0.5','1e308 * 10'])notes.push([x,(await tools.err(x)).note]);
+ test('R4-13',notes.slice(0,3).every(r=>!r[1].includes('オーバーフロー'))&&notes[3][1].includes('オーバーフロー'),{notes});
+ const h=a.hist([0,0.9999999999,1,2],'1'),box=x=>a.box([0,0,0,0,0,0,x]).out;
+ const tiny=box(1e-13),controlBox=box(1);
+ test('R4-14',h.counts.join()==='2,1,1'&&tiny.length===1&&controlBox.length===1,{hist:h.counts,box:tiny,controlBox});
+}
+main().catch(e=>{console.error(e);process.exitCode=1});
+END check4.cjs
+
+baseline.log　SHA-256 9342c98973374559d56c68392af24a2a11483eb1d5282e61a37bcafc70a0db02
+BEGIN baseline.log
+I-01 {"before":["77","88"],"stored":["62","75","81","58","90","73","68","85","77","70"]}
+R4-01 {"pass":false,"kept":[{"name":"四分位数","expr":"median([2, 4])","result":"3.00 / 7.00","n":1,"reuse":"(3.00 / 7.00)+1"},{"name":"最小値 / 最大値","expr":"min([2, 4, 6, 8])","result":"2 / 8","n":2,"reuse":"(2 / 8)+1"},{"name":"分散（標本 / 母集団）","expr":"var([2, 4, 6, 8])","result":"6.67 / 5.00","n":3,"reuse":"(6.67 / 5.00)+1"},{"name":"表計算ソフトの四分位数","expr":"quartile([2, 4, 6, 8], 1)","result":"3.50 / 6.50","n":4,"reuse":"(3.50 / 6.50)+1"},{"name":"x と y の平均","expr":"mean([1, 2])","result":"1.50 / 15.00","n":5,"reuse":"(1.50 / 15.00)+1"}],"control":{"name":"合計","expr":"total([2, 4, 6, 8])","result":"20","n":6,"reuse":"(20)+1"}}
+R4-02 {"pass":false,"oddN":101,"wrong":29,"first":[[2201,1101],[2401,1201],[3201,1601],[3301,1651]],"examples":[{"n":1,"p":1,"q":"1e-13","actual":0,"expected":1},{"n":100,"p":0.5,"q":"1e-13","actual":0,"expected":15},{"n":10001,"p":0.5,"q":"0.5","actual":5001,"expected":5000},{"n":10000,"p":0.5,"q":"0.999999999999","actual":10000,"expected":5352}]}
+R4-03 {"pass":false,"sci":{"sum":"0","mean":"0.00"},"plain":{"sum":"0.003","mean":"0.00150"}}
+R4-04 {"pass":false,"without":[["20",""],["30",""]],"withHeader":[["10",""],["20",""],["30",""]],"pairs":[["2","20"],["3","5"]]}
+R4-05 {"pass":false,"sameX":["y = 2","0.0000","0.0000"],"sameY":["y = 0.1","0.0000","0.0000"],"constantAcceptedOf99":21}
+R4-06 {"pass":false,"offset":["y = 100,000,000,000","1.0000","−6.0000","100,000,000,000.00"],"control":["y = x","1.0000","1.0000","4.00"]}
+R4-07 {"pass":false,"offset":["y = x² − 3,400,000,000x + 2,890,000,000,000,000,000","−2.0000","0.00"],"control":["y = x²","1.0000","4.00"]}
+R4-08 {"pass":false,"sums":[{"sum":"0","mean":"0.00"},{"sum":"1","mean":"0.33"},{"sum":"0.02","mean":"0.0052"}]}
+R4-09 {"pass":false,"at":{"rows":2000,"cols":1,"last":["2000",""],"notes":[]},"over":{"rows":2000,"cols":1,"last":["2000",""],"notes":[]}}
+R4-10 {"pass":false,"languages":10,"failed":[["fr","aujourd’hui"],["it","oggi"],["id","hari ini"],["pt-BR","hoje"]]}
+R4-11 {"pass":false,"wrongDigits":{"(-2)^3":[6,16,22,25,30],"ln(1)":[12,22,24,25,26,29,30]}}
+R4-12 {"pass":false,"trunc":["打切り誤差：e = 1 + 1 + 1/2! + 1/3! + … を 5 項でやめたので、残り（約 0.00995）が打切り誤差です","打切り誤差：e = 1 + 1 + 1/2! + 1/3! + … を 5 項でやめたので、残り（約 0.00995）が打切り誤差です","打切り誤差：e = 1 + 1 + 1/2! + 1/3! + … を 5 項でやめたので、残り（約 0.00995）が打切り誤差です"]}
+R4-13 {"pass":false,"notes":[["0/0","あふれ（オーバーフロー）：倍精度でも大きすぎて ∞"],["1/0","あふれ（オーバーフロー）：倍精度でも大きすぎて ∞"],["(-1)^0.5","あふれ（オーバーフロー）：倍精度でも大きすぎて ∞"],["1e308 * 10","あふれ（オーバーフロー）：倍精度でも大きすぎて ∞"]]}
+R4-14 {"pass":false,"hist":[1,2,1],"box":[],"controlBox":[1]}
+END baseline.log
+
+trial.log　SHA-256 1d022b90271cb8858a1e7e6be32d79c1caf1a046850d4427119e06079a5a5f2a
+BEGIN trial.log
+I-01 {"before":["77","88"],"stored":["62","75","81","58","90","73","68","85","77","70"]}
+R4-01 {"pass":true,"kept":[null,null,null,null,null],"control":{"name":"合計","expr":"total([2, 4, 6, 8])","result":"20","n":1,"reuse":"(20)+1"}}
+R4-02 {"pass":true,"oddN":101,"wrong":0,"first":[],"examples":[{"n":1,"p":1,"q":"1e-13","actual":1,"expected":1},{"n":100,"p":0.5,"q":"1e-13","actual":15,"expected":15},{"n":10001,"p":0.5,"q":"0.5","actual":5000,"expected":5000},{"n":10000,"p":0.5,"q":"0.999999999999","actual":5352,"expected":5352}]}
+R4-03 {"pass":true,"sci":{"sum":"0.003","mean":"0.00150"},"plain":{"sum":"0.003","mean":"0.00150"}}
+R4-04 {"pass":true,"without":[["10",""],["20",""],["30",""]],"withHeader":[["10",""],["20",""],["30",""]],"pairs":[["1","10"],["2","20"],["3","5"]]}
+R4-05 {"pass":true,"sameX":"x がすべて同じなので、直線を引けません。違う x を入れてください","sameY":["y = 0.1","—","—"],"constantAcceptedOf99":0}
+R4-06 {"pass":true,"offset":["y = x + 100,000,000,000","1.0000","1.0000","100,000,000,004.00"],"control":["y = x","1.0000","1.0000","4.00"]}
+R4-07 {"pass":true,"offset":["y = ((1*(x-(1700000000))+(0))*(x-(1700000000))+(0))","1.0000","4.00"],"control":["y = ((1*(x-(0))+(0))*(x-(0))+(0))","1.0000","4.00"]}
+R4-08 {"pass":true,"sums":[{"sum":"1","mean":"0.33"},{"sum":"1","mean":"0.33"},{"sum":"0.01","mean":"0.0033"}]}
+R4-09 {"pass":true,"at":{"rows":2000,"cols":1,"last":["2000",""],"notes":[]},"over":{"rows":1,"cols":1,"last":["77",""],"notes":["試案　行数超過のため変更なし"]}}
+R4-10 {"pass":true,"languages":10,"failed":[]}
+R4-11 {"pass":true,"wrongDigits":{"(-2)^3":[],"ln(1)":[]}}
+R4-12 {"pass":true,"trunc":["","","打切り誤差：e = 1 + 1 + 1/2! + 1/3! + … を 5 項でやめたので、残り（約 0.00995）が打切り誤差です"]}
+R4-13 {"pass":true,"notes":[["0/0","試案　ゼロ除算"],["1/0","試案　ゼロ除算"],["(-1)^0.5","試案　実数の範囲外"],["1e308 * 10","あふれ（オーバーフロー）：倍精度でも大きすぎて ∞"]]}
+R4-14 {"pass":true,"hist":[2,1,1],"box":[1e-13],"controlBox":[1]}
+END trial.log
+
+QCalc-UI-Review4-20261213.html　SHA-256 8a35156a2c4ea6d74b8f5ef54d7e06708b0c1c0698da10d701653b00c5a68f14
+BEGIN QCalc-UI-Review4-20261213.html
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>QCalc 改善案｜統計と履歴</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--paper:#fff;--bg:#f2f5fa;--txt:#1b2130;--muted:#515f74;--line:#d6dfeb;--blue:#1d55ca;--soft:#e7efff;--ok:#14664c;--good:#e4f6ed;--warn:#8a5305;--warnbg:#fff2d9;--white:#fff}
+@media(prefers-color-scheme:dark){:root{--paper:#1c1f26;--bg:#121418;--txt:#e8eaf0;--muted:#b6bdcc;--line:#39404f;--blue:#9bbdff;--soft:#1f3353;--white:#071533;--ok:#90e3c5;--good:#103a31;--warn:#ffd690;--warnbg:#41331b}}
+body{margin:0;font:16px/1.65 system-ui,"Noto Sans CJK JP",sans-serif;background:var(--bg);color:var(--txt);font-variant-numeric:tabular-nums}
+main{max-width:1020px;padding:32px 24px 48px;margin:auto}
+header,.bar,.pair,footer,.z{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:20px;border-bottom:1px solid var(--line);align-items:baseline}
+strong{font-size:1.18rem}h1{font-size:clamp(1.4rem,4vw,2rem);line-height:1.35;margin:20px 0 10px;letter-spacing:-.03em}
+p{margin:8px 0 16px}small,.sub,.foot{color:var(--muted);font-size:.88rem}.mark{color:var(--blue);font-weight:750}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0;box-shadow:0 6px 22px #182d5106}
+h2{font-size:1.22rem;margin:0 0 6px}h3{font-size:1.02rem;margin:18px 0 6px}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+td,th{text-align:left;border-bottom:1px solid var(--line);padding:9px 4px}th{font-size:.8rem;color:var(--muted);font-weight:500}
+td:last-child,th:last-child{text-align:right}td:nth-child(3){font-weight:600}
+#firstRow.off{background:var(--warnbg);color:var(--warn)}
+select,button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--paper);color:var(--blue);border-radius:11px;min-height:46px;padding:7px 14px;cursor:pointer}
+select{max-width:100%}button:hover{border-color:var(--blue)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{cursor:default;opacity:.48;border-color:var(--line)}
+.main{background:var(--blue);color:var(--white);border:0;width:100%;margin-top:12px}
+.positive,.warning,.box{border-radius:10px;padding:12px 14px;margin-top:13px;font-size:.94rem}
+.positive{background:var(--good);color:var(--ok)}.warning{background:var(--warnbg);color:var(--warn)}
+.box{background:var(--bg);overflow-wrap:anywhere}
+#dataset{font-size:1.26rem;font-weight:600;margin:6px 0;letter-spacing:.02em}
+.pair button{width:50%;text-align:left;display:flex;flex-direction:column;gap:0;padding:12px 16px}
+.pair button[aria-pressed=true]{background:var(--soft);border-color:var(--blue)}.pair b{font-size:1.6rem}
+.bar{flex-wrap:wrap;margin:12px 0}.bar button{flex:1}
+.z{flex-wrap:wrap;margin:15px 0 6px}
+code{font:600 1rem ui-monospace,monospace;overflow-wrap:anywhere}
+footer{margin-top:18px;align-items:baseline;flex-wrap:wrap}
+#hist{margin-top:15px;font-size:.94rem}#hist p{border-top:1px solid var(--line);padding-top:8px;margin:6px 0;overflow-wrap:anywhere}
+@media(max-width:750px){.grid{grid-template-columns:1fr}main{padding:16px 12px 36px}.card{padding:17px}header{padding-bottom:12px}header small{font-size:.76rem}td,th{padding:9px 3px}}
+</style>
+<main>
+<header><strong>QCalc <span class="mark">/ 統計</span></strong><small>改善案 · 操作見本</small></header>
+<h1>読み込む行と、残す値を選ぶ</h1>
+<p class="sub">見本データだけで操作できます。QCalc本体や端末のファイルには書き込みません。</p>
+<div class="grid">
+<section class="card">
+<div class="mark">01　読み込み前の確認</div>
+<h2>CSVの先頭行もデータですか？</h2>
+<p class="sub">見本は都市と数値が並ぶ3行です。2列目だけを統計に使います。</p>
+<div class="z"><label for="header">先頭行の扱い</label><select id="header"><option value="data">データとして使う</option><option value="skip">見出しとして除く</option></select></div>
+<table aria-label="読み込み予定のデータ"><thead><tr><th>行</th><th>1列目</th><th>2列目</th><th>判定</th></tr></thead><tbody>
+<tr id="firstRow"><td>1</td><td>東京</td><td>10</td><td id="decision">採用</td></tr>
+<tr><td>2</td><td>大阪</td><td>20</td><td>採用</td></tr>
+<tr><td>3</td><td>京都</td><td>30</td><td>採用</td></tr>
+</tbody></table>
+<div id="info" class="positive" role="status"></div>
+<button class="main" id="apply">表を置き換える</button>
+<div class="z"><h3 style="margin:0">現在の表</h3><button id="undo" disabled>元に戻す</button></div>
+<div class="box" aria-live="polite"><small id="source"></small><div id="dataset"></div><span id="mean"></span></div>
+<div class="bar"><button id="example">例を試す</button></div>
+<p class="sub" id="help">例を開いても入力済みの表は残ります。</p>
+</section>
+<section class="card">
+<div class="mark">02　履歴に残す値の選択</div>
+<h2>最小値と最大値を別々に保存</h2>
+<p class="sub">左の操作で表を変えてから、使いたい数値を選びます。スマートフォンでは表は上にあります。</p>
+<div class="pair">
+<button aria-pressed="true" id="min">最小値<b id="lo">2</b></button>
+<button aria-pressed="false" id="max">最大値<b id="hi">8</b></button>
+</div>
+<h3>保存する式と値</h3>
+<div class="box" role="status"><code id="expr"></code></div>
+<button class="main" id="save">履歴に残す</button>
+<h3>保存後にこの値へ 1 を足すと</h3>
+<div class="positive"><code id="reuse"></code></div>
+<div class="z"><h3 style="margin:0">見本の履歴</h3><small id="count"></small></div>
+<div id="hist" aria-live="polite"></div>
+<p class="sub">保存時の式と数値を記録します。表を入れ替えても過去の履歴は変わりません。</p>
+</section>
+</div>
+<footer><div class="foot">第4報の改善案 I-01〜I-03 を試すための見本です。再読込で初期状態に戻ります。</div><button id="reset">最初に戻す</button></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const initial=()=>({label:'入力したデータ',values:[2,4,6,8]});
+const sample={label:'試用中の例 · テストの点',values:[62,75,81,58,90,73,68,85,77,70]};
+let data=initial(),old=null,preview=false,kind='min',records=[];
+const active=()=>preview?sample:data;
+const incoming=()=>$('header').value==='skip'?[20,30]:[10,20,30];
+const avg=a=>a.reduce((t,v)=>t+v,0)/a.length;
+function selected(){
+ const a=active().values;
+ return {v:Math[kind](...a),f:kind+'(['+a.join(', ')+'])'};
+}
+function render(){
+ const a=incoming(),skip=a.length===2;
+ $('firstRow').classList.toggle('off',skip);
+ $('decision').textContent=skip?'見出し':'採用';
+ $('info').className=skip?'warning':'positive';
+ $('info').textContent='採用 '+a.length+' 行　除外 '+(3-a.length)+' 行　平均 '+avg(a)+(skip?'。東京の10は含みません。':'');
+ $('apply').disabled=preview;
+ $('apply').textContent=preview?'例を閉じてから読み込む':a.length+' 行で表を置き換える';
+ $('undo').disabled=!old||preview;
+ $('example').textContent=preview?'元の表に戻る':'例を試す';
+ $('help').textContent=preview?'元の表は保持中です。例の結果を履歴に残すと「例」と表示します。':'例を開いても入力済みの表は残ります。';
+ const v=active().values, r=selected();
+ $('source').textContent=active().label;
+ $('dataset').textContent=v.join('  ·  ');$('mean').textContent=v.length+' 件　平均 '+avg(v);
+ $('lo').textContent=Math.min(...v);$('hi').textContent=Math.max(...v);
+ for(const k of ['min','max'])$(k).setAttribute('aria-pressed',String(kind===k));
+ $('expr').textContent=r.f+' = '+r.v;
+ $('save').textContent=(kind==='min'?'最小値 ':'最大値 ')+r.v+' を履歴に残す';
+ $('reuse').textContent='#'+(records.length+1)+' + 1 = '+(r.v+1);
+ $('count').textContent=records.length+' 件';$('hist').textContent=records.length?'':'まだ保存していません。';
+ for(let i=records.length-1;i>=0;i--){const e=document.createElement('p'),q=records[i];e.textContent='#'+(i+1)+'　'+(q.sample?'例　':'')+q.f+' = '+q.v;$('hist').append(e)}
+}
+$('header').onchange=render;
+$('apply').onclick=()=>{if(!preview){old=data;data={label:'CSVから読み込み',values:incoming()};render()}};
+$('undo').onclick=()=>{if(!preview&&old){data=old;old=null;render()}};
+$('example').onclick=()=>{preview=!preview;render()};
+for(const k of ['min','max'])$(k).onclick=()=>{kind=k;render()};
+$('save').onclick=()=>{records.push({...selected(),sample:preview});render()};
+$('reset').onclick=()=>{data=initial();old=null;preview=false;kind='min';records=[];$('header').value='data';render()};
+render();
+</script>
+</html>
+END QCalc-UI-Review4-20261213.html
+

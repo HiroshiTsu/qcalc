@@ -1,0 +1,45 @@
+--- a/app/assets/app.js
++++ b/app/assets/app.js
+@@ -4,6 +4,21 @@
+  * Qalculate!) running as a separate process; this page only sends expressions and shows results. */
+ (function () {
+
++  // Pure 3D rotation math. No UI or mutable view state in scope.
++  function rotAzEl(az, el) {
++    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
++    return [ca, -sa, 0, sa * se, ca * se, ce, sa * ce, ca * ce, -se];
++  }
++  function rotMul(A, B) {
++    const C = new Array(9);
++    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[3 * i + j] = A[3 * i] * B[j] + A[3 * i + 1] * B[3 + j] + A[3 * i + 2] * B[6 + j];
++    return C;
++  }
++  // a turn by a (radians) about the axis (x, y, z) of length 1 (Rodrigues)
++  function rotAxis(x, y, z, a) {
++    const c = Math.cos(a), s = Math.sin(a), t = 1 - c;
++    return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c];
++  }
+   // ------------------------------------------------------------ helpers
+   const $ = (sel, root) => (root || document).querySelector(sel);
+   function el(tag, attrs, ...children) {
+@@ -16031,20 +16046,6 @@
+   // R[2] w, R[3] u + …, R[6] u + …) in the camera's axes and the other way round with R's columns. Until
+   // 1.13.0 the view was az (turned about the box's z axis) and el (tilted toward looking from above, at most
+   // ±1.5): rotAzEl makes that rotation (the first view and the thumbnails are as before).
+-  function rotAzEl(az, el) {
+-    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+-    return [ca, -sa, 0, sa * se, ca * se, ce, sa * ce, ca * ce, -se];
+-  }
+-  function rotMul(A, B) {
+-    const C = new Array(9);
+-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[3 * i + j] = A[3 * i] * B[j] + A[3 * i + 1] * B[3 + j] + A[3 * i + 2] * B[6 + j];
+-    return C;
+-  }
+-  // a turn by a (radians) about the axis (x, y, z) of length 1 (Rodrigues)
+-  function rotAxis(x, y, z, a) {
+-    const c = Math.cos(a), s = Math.sin(a), t = 1 - c;
+-    return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c];
+-  }
+   // the rows made of length 1 and at right angles again (many small turns add up rounding errors)
+   function rotFix(R) {
+     const a = R.slice(0, 3), b = R.slice(3, 6);

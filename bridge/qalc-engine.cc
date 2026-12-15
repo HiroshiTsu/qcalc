@@ -11,7 +11,12 @@
 //   {"id":7,"cmd":"define_func","name":"f","expr":"x^2 + y"}
 //   {"id":8,"cmd":"delete_def","kind":"variable"|"function","name":"r"}
 //   {"id":9,"cmd":"user_defs"}
-//   {"id":10,"cmd":"set_ans","expr":"1/3"}       (the app restores "ans" in a new engine process)
+//   {"id":10,"cmd":"set_ans","expr":"1/3","precision":200000}   (the app restores "ans" in a new engine process; "precision":
+//                                                the digits of that line, 2.0.1; "approx":true for the decimal of an approximate
+//                                                line without an exact form, 2.1.0; "keep":true: the event "ans" follows, as after
+//                                                a calculation, 2.1.0)
+//   {"id":12,"cmd":"unstore"}  (2.1.0, B-10 H08: the value the last calculation with "store" kept taken back, ans … ans5 as they were
+//                                before it; once, and not after a set_ans. Reply "unstored":true or false; the event "ans" follows)
 //   "input":true in calc: the reply has "input", the text to insert the result (1.15.0, a line of the history edited)
 //
 // After a calculation with "store":true, an event line follows the reply:
@@ -626,7 +631,14 @@ static MathStructure as_answer(MathStructure m) {
 }
 static bool g_ans_exact_set = false;
 static MathStructure g_ans_exact;
+// ((2.1.0, fix/cas-wrong, B-10 H08) ans … ans5 as they were before the last store_ans, for "unstore": the page's = keeps the engine's
+// answer at once, and when that line is not recorded after all (Giac's answer did not pass its check, no answer, stopped) one = must
+// have kept nothing. Until then only ans was set back (set_ans), and ans2 … ans5 stayed moved by one
+static MathStructure g_prev_ans[5];
+static bool g_prev_ok = false;
 static void store_ans(MathStructure m) {
+	for(size_t i = 0; i < 5; i++) g_prev_ans[i] = vans[i]->get();
+	g_prev_ok = true;
 	g_ans_changed = true;
 	MathStructure m4(vans[3]->get()); m4.replace(vans[4], vans[4]->get()); vans[4]->set(m4);
 	MathStructure m3(vans[2]->get()); m3.replace(vans[3], vans[4]); vans[3]->set(m3);
@@ -1385,10 +1397,28 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 	if(too_deeply_nested(expr)) return "The expression is nested too deeply";
 	EvaluationOptions eo = default_user_evaluation_options;
 	eo.parse_options.comma_as_separator = false;
+	// ((2.1.0, fix/ans-restore) "approx": the decimal of an approximate line that has no exact form (ln 2 with 200,000 digits), as it was
+	// shown: approximate again (a floating-point number), not an exact decimal (whose next answers, exact numbers of 200,000 digits, took
+	// minutes) nor an interval (which shows one or two digits fewer)
+	bool as_approx = req.boolean("approx", false);
+	// ((2.1.0, fix/ans-restore) "keep": the event "ans" with the new value follows the reply, as after a calculation kept in the history,
+	// so that the app keeps it for a new engine (Engine.java: after a calculation stopped by force, and for its next start). Without it
+	// (the app's own restore, and the page before 2.1.0) a value given by the page was lost when the engine started again: a preview
+	// that took too long, and ans was "undefined" (e^π with 200,000 digits under qemu), or the app started again with the ans from
+	// before the newest line was edited.
+	bool keep = req.boolean("keep", false);
 	int save_prec = CALCULATOR->getPrecision();
 	int need = longest_digit_run(expr) + 10;
 	if(need > MAX_PRECISION + 10) need = MAX_PRECISION + 10;
-	if(need > save_prec) CALCULATOR->setPrecision(need);
+	// ((2.0.1, fix/ans-precision, D-012) "precision": the digits the line was worked out with (the user's precision, as in the opts
+	// of calc). Without it the value was worked out with the precision the engine had then (just started: about 40 digits), so
+	// that the ans of a line of 200,000 digits had about 40 after the app started again. Exact values stay exact (1/3, the same
+	// options as before); only the digits of an approximate value follow the line. Without "precision": as before.
+	int want = req.integer("precision", 0, 0, MAX_PRECISION);
+	if(want > 0) {
+		if(need < want) need = want;
+		if(need != save_prec) CALCULATOR->setPrecision(need);
+	} else if(need > save_prec) CALCULATOR->setPrecision(need);
 	vector<KnownVariable*> vars;
 	string fast = read_long_numbers(expr, vars);
 	MathStructure m;
@@ -1397,11 +1427,39 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 		// the value must not keep a reference to the temporary variables
 		if(m.contains(MathStructure(vars[i]), true)) ok = false;
 	}
-	if(ok) vans[0]->set(m);
+	if(ok && as_approx && m.isNumber() && m.number().isReal()) {
+		Number nr(m.number());
+		if(nr.setToFloatingPoint()) {
+			nr.setApproximate(true);
+			nr.setPrecision(want > 0 ? want : need - 10);
+			m.set(nr);
+		}
+	}
+	if(ok) {
+		vans[0]->set(m);
+		g_prev_ok = false; // ((B-10 H08) no "unstore" over a value the app gave
+		if(keep) {
+			g_ans_changed = true;
+			g_ans_exact_set = false;
+		}
+	}
 	for(size_t i = 0; i < vars.size(); i++) vars[i]->destroy();
 	if(CALCULATOR->getPrecision() != save_prec) CALCULATOR->setPrecision(save_prec);
 	CALCULATOR->clearMessages();
 	out.boolean("set", ok);
+	return "";
+}
+
+// ((2.1.0, fix/cas-wrong, B-10 H08) the value the last store_ans kept taken back: ans … ans5 as before it (once)
+static string cmd_unstore(JOut &out) {
+	bool ok = g_prev_ok;
+	if(ok) {
+		for(size_t i = 0; i < 5; i++) vans[i]->set(g_prev_ans[i]);
+		g_prev_ok = false;
+		g_ans_exact_set = false;
+		g_ans_changed = true; // (the event "ans" with the value of ans again: Engine.java keeps it for its next start)
+	}
+	out.boolean("unstored", ok);
 	return "";
 }
 
@@ -2023,6 +2081,7 @@ int main() {
 			try {
 				if(cmd == "calc") err = cmd_calc(req, body);
 				else if(cmd == "set_ans") err = cmd_set_ans(req, body);
+				else if(cmd == "unstore") err = cmd_unstore(body);
 				else if(cmd == "set_tz") err = cmd_set_tz(req, body);
 				else if(cmd == "plot") err = cmd_plot(req, body);
 				else if(cmd == "plot3d") err = cmd_plot3d(req, body);

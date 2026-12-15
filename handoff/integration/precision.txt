@@ -1,0 +1,19 @@
+8ba16fa535484a742b6344e19ca6b71af1c5158c0b8976dcfe220c3e2bb5b845  base
+8ba16fa535484a742b6344e19ca6b71af1c5158c0b8976dcfe220c3e2bb5b845  current
+base elapsed=4.70 cpu=4.65+0.07 peak_KiB=34044
+current elapsed=4.64 cpu=4.58+0.07 peak_KiB=34020
+base elapsed=4.60 cpu=4.55+0.07 peak_KiB=34216
+current elapsed=4.72 cpu=4.65+0.08 peak_KiB=33756
+base elapsed=4.66 cpu=4.60+0.07 peak_KiB=33732
+current elapsed=4.67 cpu=4.61+0.08 peak_KiB=33736
+PASS 200000 digits
+engine seconds 0.697
+PASS special functions, rounding, parsing, integer, warning and recovery
+engine seconds 7.57
+engine seconds 5.765
+PASS sqrt(2), ans, restart 200000 digits
+child CPU seconds 14.069434000000001 peak KiB 36188
+PASS latest, UTF-8, 200000 digits, delete
+PASS supplied data
+PASS multilingual
+PASS large and limit

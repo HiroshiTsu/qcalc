@@ -4,7 +4,8 @@
 #   the version from Google Play and keeps its own history and settings.
 # For Google Play use build-aab.sh.
 # Sources: app/AndroidManifest.xml, app/src (Java), app/res (+ app/res-debug), app/assets (UI),
-#   app/jniLibs/arm64-v8a/libqalcengine.so (engine, made by build-engine.sh), version.properties.
+#   app/jniLibs/arm64-v8a/libqalcengine.so (engine, made by build-engine.sh), app/jniLibs/arm64-v8a/libgiacengine.so (Giac, made by
+#   build-giac.sh; NO_GIAC=1 builds without it), version.properties.
 # Tools: aapt2, zipalign, apksigner (Ubuntu packages), a JDK of 21 or later (javac, jar, jmod, jlink; 27 is used) and d8
 # (Android SDK Build-Tools); see build-common.sh for them and for the Android SDK platform files.
 #
@@ -27,6 +28,7 @@ mkdir -p "$B/stage/lib/arm64-v8a" "$OUT"
 # the manifest directly would make Android look for ….qcalc.debug.MainActivity, which does not exist.)
 # ((2.0.0, item 33) with ARCORE_AAR: ARCore's entries, resources (with its R) and libraries too)
 ar_unpack "$B"
+fil_unpack "$B"
 make_manifest "$PACKAGE" "$B/AndroidManifest.xml" "$DEBUG_PACKAGE"
 aapt2 compile --dir "$A/res" -o "$B/res.zip"
 aapt2 compile --dir "$A/res-debug" -o "$B/res-debug.zip"
@@ -49,7 +51,13 @@ esac
 build_dex "$B"
 cp "$B/classes.dex" "$B/stage/classes.dex"
 cp "$ENGINE" "$B/stage/lib/arm64-v8a/libqalcengine.so"
+# ((2.1.0, feature/cas-giac) Giac beside it, a program run the same way (GiacEngine.java)
+if [ -n "$GIAC" ]; then cp "$GIAC" "$B/stage/lib/arm64-v8a/libgiacengine.so"; fi
 if [ -n "$AR_DIR" ]; then cp "$AR_DIR"/jni/arm64-v8a/*.so "$B/stage/lib/arm64-v8a/"; fi
+# ((2.1.0, feature/ar-filament) Filament's library, with FILAMENT_AAR
+if [ -n "$FIL_DIR" ]; then cp "$FIL_DIR"/jni/arm64-v8a/*.so "$B/stage/lib/arm64-v8a/"; fi
+# ((2.1.0, feature/filament-viewer) gltfio's library, with GLTFIO_AAR
+if [ -n "$GLTF_DIR" ]; then cp "$GLTF_DIR"/jni/arm64-v8a/*.so "$B/stage/lib/arm64-v8a/"; fi
 python3 - "$B/app-unsigned.apk" "$B/stage" <<'PY'
 import os, sys, zipfile
 apk, stage = sys.argv[1], sys.argv[2]
