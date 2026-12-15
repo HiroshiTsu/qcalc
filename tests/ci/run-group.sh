@@ -33,6 +33,20 @@ fi
 CHROME=$(node -e "process.stdout.write(require('playwright-core').chromium.executablePath())" 2>/dev/null || true)
 [ -x "$CHROME" ] || CHROME=""
 
+# Java 21 or newer: the tests of the saved state compile Java (tests/phase3/StateQA.java closes an ExecutorService: Java 19 or newer).
+# The runner's own java (first on PATH, and JAVA_HOME) is 17: full-test #1 stopped P3-state at compiling. Take Ubuntu's openjdk-21 that
+# tests/ci/setup.sh installs (or QCALC_CI_JAVA_HOME), first on PATH. Without one, a group with the jobs that use Java (the "jav" of
+# tests/server/run_all.py) does not run them: it stops here, and they are 未実施.
+JAVA_JOBS='^(P1-state|P1-ar|P3-state|P4-measure|SG-state-gen)$'
+jmajor() { "$1/bin/javac" -version 2>&1 | sed -n 's/^javac \([0-9][0-9]*\).*/\1/p' | head -1; }
+JAVA21=""
+for d in "${QCALC_CI_JAVA_HOME:-}" "/usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture 2>/dev/null)" "${JAVA_HOME:-}"; do
+  [ -n "$d" ] && [ -x "$d/bin/java" ] && [ -x "$d/bin/javac" ] || continue
+  m=$(jmajor "$d")
+  if [ -n "$m" ] && [ "$m" -ge 21 ]; then JAVA21=$d; break; fi
+done
+if [ -n "$JAVA21" ]; then export JAVA_HOME="$JAVA21" PATH="$JAVA21/bin:$PATH"; fi
+
 # the engine: as it is on arm64, else under qemu
 case "$(uname -m)" in
   aarch64|arm64) QEMU="" ;;
@@ -59,7 +73,8 @@ fi
   echo "python: $(python3 --version 2>&1)  mpmath: $(python3 -c 'import mpmath; print(mpmath.__version__)' 2>&1 | tail -1)"
   echo "node: $(node --version)  playwright: $(node -e "process.stdout.write(require('playwright-core/package.json').version)" 2>&1)"
   echo "chromium: ${CHROME:-(not found)}"
-  echo "java: $(java -version 2>&1 | grep -v '^Picked up' | head -1)"
+  echo "java: $(java -version 2>&1 | grep -v '^Picked up' | head -1)$([ -n "$JAVA21" ] && echo " ($JAVA21)" || echo " (no Java 21: the jobs that use Java do not run)")"
+  echo "fonts: system-ui $(fc-match system-ui 2>&1)  sans-serif $(fc-match sans-serif 2>&1)  monospace $(fc-match monospace 2>&1)"
   echo "QCALC_TIME_LIMIT: ${QCALC_TIME_LIMIT:-(set by each test)}"
 } > "$OUT/env.txt"
 cat "$OUT/env.txt"
@@ -71,6 +86,10 @@ else
   python3 tests/ci/plan.py --groups "$GROUPS_N" --group "$GROUP" --names-out "$OUT/names.txt" || { echo "the plan failed"; exit 3; }
 fi
 echo "$(wc -l < "$OUT/names.txt") jobs in this group"
+if [ -z "$JAVA21" ] && grep -qE "$JAVA_JOBS" "$OUT/names.txt"; then
+  echo "no Java 21 (tests/ci/setup.sh installs it): $(grep -E "$JAVA_JOBS" "$OUT/names.txt" | tr '\n' ' ')need it; the group stops (未実施)" | tee -a "$OUT/env.txt"
+  exit 3
+fi
 
 PIDS=()
 stop() { for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null; done; wait 2>/dev/null; }

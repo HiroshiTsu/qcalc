@@ -5,8 +5,9 @@
 #   bash tests/ci/setup.sh --check    install nothing, only say what is there and what is missing (a local run)
 #
 # What: from Ubuntu's own archive (apt): Java 21 (the tests of the saved state compile Java), /usr/bin/time, the CJK fonts (the pages
-# in Japanese, Korean and Chinese are measured), python3-venv, and qemu-user-static on a computer that is not arm64 (the engine and
-# Giac are the app's arm64 programs). A venv with mpmath 1.3.0, its hash checked (tests/ci/requirements.txt; tests/refcheck). The
+# in Japanese, Korean and Chinese are measured), Inter with the rule of tests/ci/fontconfig/ (the page's system-ui and sans-serif are
+# Inter, as where the expected widths were made: without it they were DejaVu Sans, wider, and 6 items of width failed in full-test #1),
+# python3-venv, and qemu-user-static on a computer that is not arm64 (the engine and Giac are the app's arm64 programs). A venv with mpmath 1.3.0, its hash checked (tests/ci/requirements.txt; tests/refcheck). The
 # Playwright of tests/ci/package-lock.json (npm ci, no install scripts) and its Chromium with the system libraries it needs. On
 # Ubuntu 24.04, Chromium's own sandbox (kept by tests/phase1/ui.cjs) needs user namespaces, which AppArmor limits: allowed for this
 # machine only (the runner is thrown away after the job). With $GITHUB_ENV, the paths are written there for the next steps.
@@ -15,7 +16,8 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 CHECK=${1:-}
 ARCH=$(uname -m)
 VENV=${QCALC_CI_VENV:-$HOME/qcalc-ci-venv}
-PKGS=(openjdk-21-jdk-headless time fonts-noto-cjk python3-venv)
+PKGS=(openjdk-21-jdk-headless time fonts-noto-cjk fonts-inter python3-venv)
+FONT_RULE=56-qcalc-ci-inter.conf
 case "$ARCH" in aarch64|arm64) ;; *) PKGS+=(qemu-user-static) ;; esac
 
 if [ -d "$ROOT/tests/ci/node_modules" ]; then export NODE_PATH="$ROOT/tests/ci/node_modules${NODE_PATH:+:$NODE_PATH}"; fi
@@ -23,9 +25,11 @@ if [ -x "$VENV/bin/python3" ]; then export PATH="$VENV/bin:$PATH"; fi
 
 if [ "$CHECK" = --check ]; then
   ok() { if eval "$2" >/dev/null 2>&1; then echo "ok       $1"; else echo "missing  $1"; fi; }
-  ok "java" "command -v javac && java -version"
+  J21=${QCALC_CI_JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture 2>/dev/null)}
+  ok "Java 21 ($J21; tests/ci/run-group.sh puts it first: the runner's own java is 17)" "'$J21/bin/javac' -version 2>&1 | grep -E '^javac (2[1-9]|[3-9][0-9])'"
   ok "/usr/bin/time" "test -x /usr/bin/time"
   ok "CJK fonts" "fc-list : family | grep -i cjk"
+  ok "Inter for system-ui and sans-serif (tests/ci/fontconfig/$FONT_RULE)" "fc-match -f '%{family}' system-ui | grep -qx 'Inter' && fc-match -f '%{family}' sans-serif | grep -qx 'Inter'"
   ok "python3 with mpmath" "python3 -c 'import mpmath'"
   ok "node" "node --version"
   ok "playwright" "node -e \"require('playwright-core')\""
@@ -46,6 +50,11 @@ python3 -m venv "$VENV"
 echo "== Playwright (tests/ci/package-lock.json) and its Chromium"
 (cd "$ROOT/tests/ci" && npm ci --ignore-scripts --no-audit --no-fund)
 (cd "$ROOT/tests/ci" && npx --no-install playwright install --with-deps chromium)
+
+echo "== the fonts of the page: Inter for system-ui and sans-serif (/etc/fonts/conf.d/$FONT_RULE)"
+sudo install -m 0644 "$ROOT/tests/ci/fontconfig/$FONT_RULE" "/etc/fonts/conf.d/$FONT_RULE"
+sudo fc-cache -f >/dev/null
+echo "system-ui: $(fc-match system-ui)  sans-serif: $(fc-match sans-serif)  monospace: $(fc-match monospace)"
 
 if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
   echo "== user namespaces for Chromium's sandbox (this machine only)"
