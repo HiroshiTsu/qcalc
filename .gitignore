@@ -26,3 +26,6 @@
 *.keystore
 *.jks
 __pycache__/
+
+# development tools (npm ci): never in the app
+/node_modules/

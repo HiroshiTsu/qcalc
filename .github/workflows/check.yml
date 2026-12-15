@@ -1,0 +1,43 @@
+# The quick checks of QCalc on every push (D-045, D-046; refactor/pilot-price-split, 12-15). Only the checks that take seconds: the type
+# check, the core built again by tsc and compared with the committed app/assets/qalc-core.js (and its syntax level), the unit tests of
+# the core, the net of the price and split tools, and check6-strict. The full test, the engine, the 200,000 digits and the 800 problems
+# stay with the development chat.
+# Safety (design-review-4 #9): read-only permissions, every action pinned to the full commit SHA (the tag in the comment, checked
+# with git ls-remote on 12-15), no secrets and no signing keys, the credentials of the checkout not kept. Turning on Actions and the
+# setting that blocks actions not pinned by SHA is done with the owner.
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+      - name: Install the development tools (package-lock.json, no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Type check (strict, erasableSyntaxOnly)
+        run: npm run typecheck
+      - name: The committed qalc-core.js is what tsc gives from core/src (and an ES2020 script without ?. ?? #)
+        run: npm run check:core
+      - name: Unit tests of the core
+        run: npm test
+      - name: The net of the price and split tools (golden)
+        run: node tests/refactor/price-split.cjs .
+      - name: check6-strict (ChatGPT's sixth review, exit code)
+        run: node tests/review6/check6-strict.cjs .

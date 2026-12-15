@@ -1,0 +1,19 @@
+{
+  "name": "qcalc-dev",
+  "private": true,
+  "description": "Development tools of QCalc only (type check, unit tests, the core build): nothing here goes into the app",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build:core": "node core/build-core.mjs",
+    "check:core": "node core/build-core.mjs --check",
+    "test": "node --test \"core/test/*.test.ts\"",
+    "test:net": "node tests/refactor/price-split.cjs ."
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}
