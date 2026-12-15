@@ -25325,7 +25325,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const e = t.indexOf('E');
     if (e >= 0) { exp = ' × 10^' + t.slice(e + 1).replace('-', '−'); t = t.slice(0, e); }
     let [i, f] = t.split('.');
-    i = i.replace(/\B(?=(\d{3})+(?!\d))/g, NF.group);
+    // ((fix/pilot-price-split-reading, 12-15) the groups in linear time when the whole part is digits only: the look-ahead of the regular
+    // expression takes the square of the length (60,000 digits: 2.3 s; an exact amount of 200,000 digits stopped the screen)
+    i = /^\d+$/.test(i) ? QalcCore.numbers.groupThree(i, NF.group) : i.replace(/\B(?=(\d{3})+(?!\d))/g, NF.group);
     return (neg ? '−' : '') + i + (f ? NF.dec + f : '') + exp;
   }
   // What is used for a value: the choice of the screen (with its kind of quantity, for the shared digits), or
@@ -25366,7 +25368,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const p = roundDigits(t, r.m, r.n, r.zeros, r.minDec, false, r.round);
     if (p === null) return '';
     const out = groupedNum(p);
-    if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v: Number(t), n: Number(p) });
+    // ((fix/pilot-price-split-reading, QRF-02) the value and the number shown noted as decimals (texts), not as JavaScript numbers
+    if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v: t, n: p });
     return out;
   }
   // the text of a row ("+33.333 %", "1,234.57 USD") with its first number as it was before rounding (15 significant digits: the tools
@@ -25376,6 +25379,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at); // ("1 : 2.5": risk to reward)
     const hits = (seen || []).filter((e) => e.s && rest.indexOf(e.s) === 0 && !/^(?:\d|[.,'\u202f\u00a0 ]\d| × 10\^)/.test(rest.slice(e.s.length)));
     if (!hits.length || hits.some((e) => e.v !== hits[0].v)) return null;
+    // ((fix/pilot-price-split-reading, QRF-02) a value worked out exactly (fmtDigitsDec: a decimal text): the value before rounding is
+    // that decimal with every digit, and there is none when the number shown is the same number
+    if (typeof hits[0].v === 'string') {
+      if (QalcCore.numbers.decEq(hits[0].v, hits[0].n)) return null;
+      return t.slice(0, at) + groupedNum(hits[0].v) + rest.slice(hits[0].s.length);
+    }
     const full = roundDigits(jsDigits(hits[0].v), 'sig', 15, false);
     if (full === null || Number(full) === hits[0].n) return null;
     return t.slice(0, at) + groupedNum(full) + rest.slice(hits[0].s.length);
@@ -26095,7 +26104,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const round = { m, step: uE, cur: MONEY().cur };
         // ((fix/pilot-price-split-reading, 12-15) the amounts are decimals: the history keeps them as they are (every digit), shown by
         // fmtDigitsDec
-        const kept = (x) => ({ input: Q.exprText(x), value: Number(x), round });
+        // ((QRF-01) value: the decimal itself (it was Number(x)), compared by keepResult as decimals
+        const kept = (x) => ({ input: Q.exprText(x), value: x, round });
         if (c.add) {
           rows.push({ name: tr('With tax', '税込'), small: offs ? tr('after the discount', '割引のあと') : '', value: fmtDigitsDec('price', c.total) + unitWord(), expr: c.totalExpr, exact: kept(c.total) });
           if (offs) rows.push({ name: tr('After the discount (before tax)', '割引後（税抜）'), value: fmtDigitsDec('price', c.after) + unitWord(), expr: c.afterExpr, exact: kept(c.after) });
@@ -26247,10 +26257,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((refactor/pilot-price-split, 12-15) the shares and their expressions worked out in the core as before (core/src/shop.ts)
         const s = QalcCore.shop.split(T.dec, P.dec, String(v.unit));
         if (!s) return { msg: tr('The total must be a number', '合計は数にしてください'), bad: 'total' };
+        // ((fix/pilot-price-split-reading, QRF-03) the rows that can be kept carry their exact amount and how it was rounded, as those of the
+        // price: the history keeps that amount, not the number shown (with fewer digits chosen for the screen it was the number shown)
+        const kept = (x, m) => ({ input: Q.exprText(x), value: x, round: { m, step: String(v.unit), cur: MONEY().cur } });
         return { rows: [
-          { name: tr('Each (rounded up)', '1 人（切り上げ）'), value: fmtDigitsDec('split', s.up) + unitWord(), expr: s.upExpr },
+          { name: tr('Each (rounded up)', '1 人（切り上げ）'), value: fmtDigitsDec('split', s.up) + unitWord(), expr: s.upExpr, exact: kept(s.up, 'up') },
           { name: tr('Paid too much', '集めすぎ'), value: fmtDigitsDec('split', s.over) + unitWord(), expr: '' },
-          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigitsDec('split', s.short)), value: fmtDigitsDec('split', s.down) + unitWord(), expr: s.downExpr }].concat(splitExact(T.dec, P.dec)) };
+          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigitsDec('split', s.short)), value: fmtDigitsDec('split', s.down) + unitWord(), expr: s.downExpr, exact: kept(s.down, 'down') }].concat(splitExact(T.dec, P.dec)) };
       }
     });
   }
@@ -31677,10 +31690,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let shownRound = false;
     if (exact && exact.input) {
       input = exact.input;
-      const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen
       // ((2.1.0, fix/price-shown-value, B-10 R6-06) the ≈ of a value shown rounded for the screen (shownRound): its input is the value, not
       // a decimal give or take half a unit (refApprox), as the ≈ of a calculation that is approximate is
-      if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) { approx = true; shownRound = true; }
+      if (typeof exact.value === 'string') {
+        // ((fix/pilot-price-split-reading, QRF-01) a value worked out exactly (a decimal text of the core: the price, the split): the number
+        // shown and the value compared as decimals, every digit (they were compared as JavaScript numbers within 1e-12: a value of more
+        // than 16 digits rounded for the screen was said "=")
+        const sd = String(t).replace(/\s*円$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-');
+        if (QalcCore.numbers.parseDec(sd) && !QalcCore.numbers.decEq(sd, exact.value)) { approx = true; shownRound = true; }
+      } else {
+        // (the tools not moved to the core yet, whose value is a JavaScript number (the unit price): as before, within 1e-12, until R3)
+        const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen
+        if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) { approx = true; shownRound = true; }
+      }
     } else if (unitWord() && t.endsWith(unitWord()) && isFinite(num(t.slice(0, -unitWord().length)))) {
       // ((2.1.0, fix/unit-history) a sum of yen kept as "1 458円": #n gave the engine "1458円", refused (the yen is not a unit of it))
       input = String(num(t.slice(0, -unitWord().length)));

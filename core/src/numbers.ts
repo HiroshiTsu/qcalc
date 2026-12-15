@@ -172,3 +172,27 @@ export function readAmount(text: unknown, nf: NumberFormat): Amount {
 
 /** A decimal of the engine's form written for an expression ("−1.5"). */
 export function exprText(dec: string): string { return dec.replace('-', '−'); }
+
+// ---- (fix/pilot-price-split-reading, ChatGPT's review of 12-15, QRF-01, QRF-02) exact comparisons and the groups of long numbers
+
+/** A decimal written in the engine's form or as roundDigits writes it ("1648", "-0.05", "1.25E-7", "3e21"), or null. */
+export function parseDec(t: string): Dec | null {
+  const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(String(t).trim());
+  if (!m) return null;
+  const f = m[3] || '';
+  return { m: BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e: (m[4] ? parseInt(m[4], 10) : 0) - f.length };
+}
+
+/** Whether two decimal texts are the same number (1648 and 1648.00; 1.6E3 and 1600), exactly; false when one is not a decimal. */
+export function decEq(a: string, b: string): boolean {
+  const x = parseDec(a), y = parseDec(b);
+  return !!x && !!y && decCmp(x, y) === 0;
+}
+
+/** The digits of a whole part in groups of three with sep, in linear time (the regular expression with a look-ahead takes the square). */
+export function groupThree(digits: string, sep: string): string {
+  if (!sep || digits.length <= 3) return digits;
+  const head = digits.length % 3 || 3, parts = [digits.slice(0, head)];
+  for (let k = head; k < digits.length; k += 3) parts.push(digits.slice(k, k + 3));
+  return parts.join(sep);
+}

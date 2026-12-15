@@ -5,10 +5,11 @@
 // - saving and reading: a row kept in the history → CSV → read into a fresh page → #n used in the next calculation → CSV again (the same),
 //   the digits shown do not change what #n is (R6-06), and the boxes kept by a tool written again in another number format (toolSaved).
 // It runs the page's own JavaScript in a Node vm (as tests/review6/check6-strict.cjs): no engine, no Android, no browser.
-// Usage: node tests/refactor/price-split.cjs [checkout]            compare with tests/refactor/price-split.golden.json
-//        node tests/refactor/price-split.cjs [checkout] --write    write the golden file (only when the change is intended and recorded)
+// Usage: node tests/refactor/price-split.cjs [checkout]            compare with the original golden and the approved changes
+//        node tests/refactor/price-split.cjs [checkout] --approve <reason> <ids file>   approve those changed answers (see below)
 //        node tests/refactor/price-split.cjs [checkout] --out f    write what it gives now to f (to look at the differences)
-// Exit code 0 only when every case of the golden file is there, equal, none more, and nothing threw.
+// Exit code 0 only when every case expected is there and equal, none more, no case threw, and every approval has a reason and still
+// differs from the original.
 'use strict';
 const vm = require('node:vm');
 const fs = require('node:fs');
@@ -17,8 +18,7 @@ const assert = require('node:assert/strict');
 const { vmScripts } = require('../lib/page-scripts.cjs');
 
 const args = process.argv.slice(2);
-const WRITE = args.includes('--write');
-const root = path.resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--out') || '.', 'app/assets');
+const root = path.resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--out' && args[i - 1] !== '--approve' && args[i - 2] !== '--approve') || '.', 'app/assets');
 const GOLDEN = path.join(__dirname, 'price-split.golden.json');
 const FIXED = Date.UTC(2026, 11, 15, 3, 0, 0);
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -49,7 +49,7 @@ function setup(locale, numfmt, lang, history) {
   const js = read('app.js');
   const hook = [
     "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';",
-    'window.qa={price:openPriceTool(),split:openSplitTool(),store,S,toolSaved,historyCsv,expandHistRefs,',
+    'window.qa={price:openPriceTool(),split:openSplitTool(),store,S,toolSaved,historyCsv,expandHistRefs,digitsMark,shownBefore,',
     'hist:()=>history,money:()=>MONEY(),nfKey:()=>nfKey(NF),',
     "keep:async r=>{await resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact);return history[history.length-1]},",
     "importCSV:async(text,how)=>{const prev=sheet,prevSend=Bridge.send;try{sheet=async()=>how;Bridge.send=async(op,x)=>{if(op!=='set_ans')throw Error(op);return {ok:true}};await readHistoryFile(text)}finally{sheet=prev;Bridge.send=prevSend}},",
@@ -138,6 +138,27 @@ async function collect() {
   put('save/price.de', await roundTrip('de-DE', 'comma', 'de', 'price', { price: '1.234,50', tax: '19', round: 'near' }, 0));
   put('save/split.ja', await roundTrip('ja-JP', 'dot', 'ja', 'split', { total: '10000', n: '3', unit: '100' }, 0));
   put('save/split.en', await roundTrip('en-US', 'dot', 'en', 'split', { total: '100.01', n: '3' }, 0));
+  // (QRF-01, QRF-02, 12-15) a value of more than 16 digits shown rounded for the screen: kept with ≈ and its exact value, and the value
+  // before rounding said in full when the row is tapped (shownBefore); controls with a few digits
+  const shownCase = async (locale, fmt, lang, tool, v, rowAt, digits) => {
+    const a = setup(locale, fmt, lang);
+    if (digits) a.store.set('qalc.digits.' + tool, digits);
+    const mark = a.digitsMark();
+    const r = await a[tool].run(Object.assign(defaults(a[tool]), v));
+    const row = r.rows[rowAt];
+    const before = a.shownBefore(row.value, mark);
+    const kept = await a.keep(row);
+    return { shown: row.value, before, input: str(kept.input), result: kept.result, approx: !!kept.approx, shownRound: !!kept.shownRound };
+  };
+  const DEC0 = { m: 'dec', n: 0, zeros: false };
+  put('shown/price.en.17digits.dec0', await shownCase('en-US', 'dot', 'en', 'price', { price: '12345678901234567', tax: '10', round: 'near' }, 0, DEC0));
+  put('shown/price.en.17digits.remove.dec0', await shownCase('en-US', 'dot', 'en', 'price', { price: '12345678901234567', tax: '10', dir: 'remove', round: 'near' }, 0, DEC0));
+  put('shown/price.en.dec0', await shownCase('en-US', 'dot', 'en', 'price', { price: '19.99', off: '15', tax: '8.25', round: 'near' }, 0, DEC0));
+  put('shown/price.en.plain', await shownCase('en-US', 'dot', 'en', 'price', { price: '19.99', off: '15', tax: '8.25', round: 'near' }, 0));
+  put('shown/price.ja.sig2', await shownCase('ja-JP', 'dot', 'ja', 'price', { price: '1499', tax: '10', round: 'down' }, 0, { m: 'sig', n: 2, zeros: true }));
+  put('shown/split.en.17digits.dec0', await shownCase('en-US', 'dot', 'en', 'split', { total: '12345678901234567.01', n: '3' }, 0, DEC0));
+  put('shown/split.en.dec0', await shownCase('en-US', 'dot', 'en', 'split', { total: '100.01', n: '3' }, 0, DEC0));
+  put('shown/split.ja.plain', await shownCase('ja-JP', 'dot', 'ja', 'split', { total: '10000', n: '3', unit: '100' }, 0));
   // the boxes a tool kept, written again in another number format (toolSaved, A03-a)
   const KEYS = { dot: '.,', comma: ',.', space: ', ' };
   const kept = ['1500', '1,500.5', '1.500,5', '1 500,5', '1.5', '1,5', '2 3', '3割', '1億', '1.2.3', '19.99', '1e-3', '１２３４'];
@@ -155,23 +176,52 @@ async function collect() {
 }
 
 process.exitCode = 1; // fail closed on an early exit
+// (12-15, ChatGPT's review: "keep the original golden, manage only the approved differences") price-split.golden.json is the answers of
+// 2b7fb4f and is never written again; price-split.approved.json holds each case whose answer was changed (or added) on purpose, with the
+// answer now expected and the reasons (the ids of the list of intended changes in handoff/quality/pilot-price-split.md).
+// --approve <reason> <file of case ids>: the cases listed take the answers they give now, with that reason (only cases that differ from
+// the original, or are approved already).
+const APPROVED = path.join(__dirname, 'price-split.approved.json');
+const readJson = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const threw = (v) => !!v && typeof v === 'object' && (Object.prototype.hasOwnProperty.call(v, 'threw') || Object.values(v).some(threw));
 (async () => {
   const got = JSON.parse(JSON.stringify(await collect()));
   const ids = Object.keys(got);
   const outAt = args.indexOf('--out');
   if (outAt >= 0) { fs.writeFileSync(args[outAt + 1], JSON.stringify(got, null, 1) + '\n'); console.log(JSON.stringify({ out: args[outAt + 1], cases: ids.length })); process.exitCode = 0; return; }
-  if (WRITE) {
-    fs.writeFileSync(GOLDEN, JSON.stringify(got, null, 1) + '\n');
-    console.log(JSON.stringify({ written: GOLDEN, cases: ids.length }));
+  const golden = readJson(GOLDEN, null), approved = readJson(APPROVED, {});
+  assert(golden && typeof golden === 'object', 'no golden file');
+  const apAt = args.indexOf('--approve');
+  if (apAt >= 0) {
+    const reason = args[apAt + 1], list = fs.readFileSync(args[apAt + 2], 'utf8').split('\n').map((x) => x.replace(/\r$/, '')).filter(Boolean);
+    assert(/^[A-Z][A-Za-z0-9-]*$/.test(reason || ''), 'a reason id such as I4');
+    for (const id of list) {
+      assert(id in got, 'not a case now: ' + id);
+      assert(!(id in golden) || !same(got[id], golden[id]) || id in approved, 'the same as the original, nothing to approve: ' + id);
+      const r = approved[id] ? approved[id].reasons : [];
+      approved[id] = { reasons: r.indexOf(reason) < 0 ? r.concat(reason) : r, value: got[id] };
+    }
+    const sorted = {};
+    for (const k of Object.keys(approved).sort()) sorted[k] = approved[k];
+    fs.writeFileSync(APPROVED, JSON.stringify(sorted, null, 1) + '\n');
+    console.log(JSON.stringify({ approved: list.length, reason, total: Object.keys(sorted).length }));
     process.exitCode = 0;
     return;
   }
-  const want = JSON.parse(fs.readFileSync(GOLDEN, 'utf8'));
+  const want = Object.assign({}, golden);
+  for (const k of Object.keys(approved)) want[k] = approved[k].value;
   const wantIds = Object.keys(want);
   const missing = wantIds.filter((k) => !(k in got)), extra = ids.filter((k) => !(k in want));
-  const differ = wantIds.filter((k) => k in got && JSON.stringify(got[k]) !== JSON.stringify(want[k]));
+  const differ = wantIds.filter((k) => k in got && !same(got[k], want[k]));
+  const stale = Object.keys(approved).filter((k) => k in golden && same(approved[k].value, golden[k]));
+  const noReason = Object.keys(approved).filter((k) => !Array.isArray(approved[k].reasons) || !approved[k].reasons.length);
+  const thrown = ids.filter((k) => threw(got[k]));
   for (const k of differ.slice(0, 20)) console.log('DIFF ' + k + '\n  want ' + JSON.stringify(want[k]) + '\n  got  ' + JSON.stringify(got[k]));
-  const ok = !missing.length && !extra.length && !differ.length && ids.length === wantIds.length;
-  console.log(JSON.stringify({ cases: wantIds.length, same: wantIds.length - missing.length - differ.length, differ: differ.length, missing: missing.length, extra: extra.length, ok }));
+  for (const k of thrown.slice(0, 5)) console.log('THREW ' + k + ' ' + JSON.stringify(got[k]));
+  const ok = !missing.length && !extra.length && !differ.length && !stale.length && !noReason.length && !thrown.length && ids.length === wantIds.length;
+  const changed = Object.keys(approved).filter((k) => k in golden).length;
+  console.log(JSON.stringify({ cases: wantIds.length, original: Object.keys(golden).length, approvedChanged: changed, approvedAdded: Object.keys(approved).length - changed,
+    same: wantIds.length - missing.length - differ.length, differ: differ.length, missing: missing.length, extra: extra.length, threw: thrown.length, staleApprovals: stale.length, approvalsWithoutReason: noReason.length, ok }));
   process.exitCode = ok ? 0 : 1;
 })().catch((e) => { console.error(e); process.exitCode = 1; });

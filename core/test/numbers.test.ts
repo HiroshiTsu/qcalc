@@ -118,3 +118,25 @@ test('property: readAmount gives what boxNum gives as text, for the numbers boxN
     }
   }
 });
+
+// ---- (QRF-01, QRF-02) exact comparisons and the groups of long numbers
+import { parseDec, decEq, groupThree } from '../src/numbers.ts';
+
+test('decEq and parseDec: decimals compared exactly (the forms of roundDigits too)', () => {
+  assert.equal(decEq('1648', '1648.00'), true);
+  assert.equal(decEq('1.6E3', '1600'), true);
+  assert.equal(decEq('13580246791358024', '13580246791358023.7'), false); // (equal as JavaScript numbers)
+  assert.equal(Number('13580246791358024') === Number('13580246791358023.7'), true);
+  assert.equal(decEq('x', '1'), false);
+  assert.deepEqual(parseDec('-0.05'), { m: -5n, e: -2 });
+});
+
+test('groupThree: the same groups as the regular expression, in linear time', () => {
+  for (let n = 1; n <= 40; n++) {
+    const d = '1234567890'.repeat(4).slice(0, n);
+    assert.equal(groupThree(d, ','), d.replace(/\B(?=(\d{3})+(?!\d))/g, ','), d);
+  }
+  const big = '9'.repeat(200000), t0 = Date.now(), g = groupThree(big, ' ');
+  assert.equal(g.length, 200000 + 66666);
+  assert.ok(Date.now() - t0 < 500, 'linear');
+});
