@@ -1,7 +1,7 @@
 # The quick checks of QCalc on every push (D-045, D-046; refactor/pilot-price-split, 12-15). Only the checks that take seconds: the type
 # check, the core built again by tsc and compared with the committed app/assets/qalc-core.js (and its syntax level), the unit tests of
-# the core, the net of the price and split tools, the same tools with numbers of 17 to 200,000 digits, the guard of the core build, and
-# check6-strict. (The mutation test of the core, npm run test:mutation, takes minutes and is run by the development chat.) The full test, the engine, the 200,000 digits and the 800 problems
+# the core, the net of the price and split tools, the same tools with numbers of 17 to 200,000 digits, the guard of the core build, the
+# mutation test of the core (about 2 minutes), and check6-strict. The full test, the engine, the 200,000 digits and the 800 problems
 # stay with the development chat.
 # Safety (design-review-4 #9): read-only permissions, every action pinned to the full commit SHA (the tag in the comment, checked
 # with git ls-remote on 12-15), no secrets and no signing keys, the credentials of the checkout not kept. Turning on Actions and the
@@ -44,5 +44,7 @@ jobs:
         run: node tests/refactor/price-split-sizes.cjs .
       - name: The core build refuses every import and export it does not know
         run: node tests/refactor/build-core-guard.mjs .
+      - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)
+        run: node tests/refactor/mutate-core.mjs
       - name: check6-strict (ChatGPT's sixth review, exit code)
         run: node tests/review6/check6-strict.cjs .
