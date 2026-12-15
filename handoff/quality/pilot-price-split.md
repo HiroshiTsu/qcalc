@@ -17,6 +17,14 @@
 | 12-15 | 970ca8d | 網：tests/refactor/price-split.cjs と基準の答え price-split.golden.json（1,329 件）、index.html の script の並びを読む tests/lib/page-scripts.cjstests/refactor/price-split.cjs と基準の答え price-split.golden.json（1,329 件）、index.html の script の並びを読む tests/lib/page-scripts.cjs | 2b7fb4f のコードで記録し、もう一度流して 1,329/1,329 同じ・終了コード 0（0.8 秒） |
 | 12-15 | f5be83a | 設計の見直し 5 件（[design-review-impl-20261215.md](design-review-impl-20261215.md)） | コードを読んだ・Node で 1 件確かめた |
 
+## ChatGPT の独立レビュー（12-15、handoff/reviews/chatgpt-20261215-refactor-review/）への対応
+
+指示：レビュー担当 12-15 13:37（条件付き承認。ほかの道具に広げるのは下を直してから。fix/pilot-price-split-reading の続きで、この順に）。各指摘の詳しい記録は下の「指摘ごとの記録」。
+
+| 日時 | コミット | 内容 | 試験 |
+|---|---|---|---|
+| 12-15 | 29be52a | 【1】QRF-01・02・03：keepResult は core の 10 進の値と表示の数を 10 進で比べる、fmtDigitsDec と digitsSeen と shownBefore は 10 進の文字、割り勘の行にも exact。groupedNum の区切りを線形に（20 万桁で画面が止まるのを見つけた）。網：元の基準（2b7fb4f）は書き換えず、認めた差分を price-split.approved.json に理由つきで持つ（I1 40、I2 30、I4 7、I5 197、追加 A1 8） | 網 1,337 件（元 1,329、変えた 247、足した 8）全部同じ、例外 0、古い承認 0、理由のない承認 0、終了コード 0。単体 21/21、型チェック 0、check:core 同じ、check6-strict 17/17。A1 の 8 件を前のコミット 53fc73d のコードで流すと、17 桁の値段は「=」で残り、丸める前の値は …358,000、割り勘は #n に表示の値を使う（直す前に落ちることを確かめた） |
+
 ## 網（tests/refactor/price-split.cjs）
 
 - 製品の JavaScript を Node の vm で動かす（check6-strict と同じやり方。エンジン・Android・ブラウザなし）。読む script は index.html の並び（tests/lib/page-scripts.cjs）なので、core の .js を足しても読み忘れない。時計は固定（履歴の時刻と CSV が毎回同じ）。
