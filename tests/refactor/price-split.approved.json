@@ -11970,6 +11970,33 @@
    "shownRound": true
   }
  },
+ "shown/price.en.25digits.plain": {
+  "reasons": [
+   "A3"
+  ],
+  "value": {
+   "shown": "1.35802467913580246791357950 × 10^24",
+   "before": null,
+   "input": "1358024679135802467913579.5",
+   "result": "1.35802467913580246791357950 × 10^24",
+   "approx": false,
+   "shownRound": false
+  }
+ },
+ "shown/price.en.25digits.sig2": {
+  "reasons": [
+   "A3",
+   "I8"
+  ],
+  "value": {
+   "shown": "1.4 × 10^24",
+   "before": "1,358,024,679,135,802,467,913,579.5",
+   "input": "1358024679135802467913579.5",
+   "result": "1.4 × 10^24",
+   "approx": true,
+   "shownRound": true
+  }
+ },
  "shown/price.en.dec0": {
   "reasons": [
    "A1"
@@ -12005,6 +12032,33 @@
    "before": "1,648円",
    "input": "1648",
    "result": "1 600円",
+   "approx": true,
+   "shownRound": true
+  }
+ },
+ "shown/split.de.25digits.plain": {
+  "reasons": [
+   "A3"
+  ],
+  "value": {
+   "shown": "4,1152263004115226300411523 × 10^23",
+   "before": null,
+   "input": "411522630041152263004115.23",
+   "result": "4.1152263004115226300411523 × 10^23",
+   "approx": false,
+   "shownRound": false
+  }
+ },
+ "shown/split.de.25digits.sig3": {
+  "reasons": [
+   "A3",
+   "I8"
+  ],
+  "value": {
+   "shown": "4,12 × 10^23",
+   "before": null,
+   "input": "411522630041152263004115.23",
+   "result": "4.12 × 10^23",
    "approx": true,
    "shownRound": true
   }

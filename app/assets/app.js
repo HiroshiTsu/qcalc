@@ -31704,8 +31704,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((fix/pilot-price-split-reading, QRF-01) a value worked out exactly (a decimal text of the core: the price, the split): the number
         // shown and the value compared as decimals, every digit (they were compared as JavaScript numbers within 1e-12: a value of more
         // than 16 digits rounded for the screen was said "=")
-        const sd = String(t).replace(/\s*円$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-');
-        if (QalcCore.numbers.parseDec(sd) && !QalcCore.numbers.decEq(sd, exact.value)) { approx = true; shownRound = true; }
+        // ((QRF-01, 12-15) a long number shown as "m × 10^e" is read as the decimal it is, and a number shown that is not read as a decimal
+        // is not taken for the value: only a number proved the same is "=" (a value rounded to "1.4 × 10^24" was said "=")
+        const sd = String(t).replace(/\s*円$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
+        if (!QalcCore.numbers.decEq(sd, exact.value)) { approx = true; shownRound = true; }
       } else {
         // (the tools not moved to the core yet, whose value is a JavaScript number (the unit price): as before, within 1e-12, until R3)
         const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen

@@ -130,6 +130,13 @@ async function collect() {
   put('shown/split.en.17digits.dec0', await shownCase('en-US', 'dot', 'en', 'split', { total: '12345678901234567.01', n: '3' }, 0, DEC0));
   put('shown/split.en.dec0', await shownCase('en-US', 'dot', 'en', 'split', { total: '100.01', n: '3' }, 0, DEC0));
   put('shown/split.ja.plain', await shownCase('ja-JP', 'dot', 'ja', 'split', { total: '10000', n: '3', unit: '100' }, 0));
+  // (I8, 12-15) a long value shown as "m × 10^e": rounded (2 or 3 significant digits) it is kept with ≈, in full with =; the number shown
+  // was not read as a decimal, so a rounded one was said "=" (found by the record of QRF-01)
+  const SIG = (n) => ({ m: 'sig', n, zeros: true });
+  put('shown/price.en.25digits.sig2', await shownCase('en-US', 'dot', 'en', 'price', { price: '1234567890123456789012345', tax: '10', round: 'near' }, 0, SIG(2)));
+  put('shown/price.en.25digits.plain', await shownCase('en-US', 'dot', 'en', 'price', { price: '1234567890123456789012345', tax: '10', round: 'near' }, 0));
+  put('shown/split.de.25digits.sig3', await shownCase('de-DE', 'comma', 'de', 'split', { total: '1234567890123456789012345,67', n: '3' }, 0, SIG(3)));
+  put('shown/split.de.25digits.plain', await shownCase('de-DE', 'comma', 'de', 'split', { total: '1234567890123456789012345,67', n: '3' }, 0));
   // (I7, 12-15) a share just above or just below a whole number of steps: the split had a margin of 1e-9 steps (Math.ceil(t / n / u − 1e-9))
   // and rounded such a share the wrong way; and a share of a tiny part of a step among very many people
   put('margin/split.en.just-above', await runTool(setup('en-US', 'dot', 'en').split, { total: '300.000000000015', n: '3', unit: '0.01' }));

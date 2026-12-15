@@ -85,10 +85,9 @@ process.exitCode = 1;
           check(cid + ' shown', shownDigits(row.value, grp, dmark) === want, { got: row.value.slice(0, 60), want: want.slice(0, 60) });
           check(cid + ' expression', row.expr.indexOf(short(p)) >= 0, { expr: row.expr.slice(0, 80) });
           check(cid + ' time', ms < SLOW_MS, { ms });
-          if (size >= 100000 || size <= 20) {
-            const kept = await q.keep(row);
-            check(cid + ' kept', kept.input === row.exact.input && !kept.approx, { input: kept.input && kept.input.slice(0, 40), approx: kept.approx });
-          }
+          // kept in the history: every digit shown (also as "m × 10^e"), so "=" (not ≈) and the exact value
+          const kept = await q.keep(row);
+          check(cid + ' kept', kept.input === row.exact.input && !kept.approx, { input: kept.input && kept.input.slice(0, 40), approx: kept.approx });
         } catch (e) { fails.push(cid + ' threw ' + String(e && e.message || e)); }
       }
       // the split: a total of size digits among n people, in the money's steps
