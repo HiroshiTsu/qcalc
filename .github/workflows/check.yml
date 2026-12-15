@@ -42,6 +42,8 @@ jobs:
         run: node tests/refactor/price-split.cjs .
       - name: The price and split tools with numbers of 17 to 200,000 digits (expected values worked out apart)
         run: node tests/refactor/price-split-sizes.cjs .
+      - name: engineForm with numbers of 200,000 digits (the same matches as before, in time)
+        run: node tests/refactor/engineform-long.cjs .
       - name: The core build refuses every import and export it does not know
         run: node tests/refactor/build-core-guard.mjs .
       - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)

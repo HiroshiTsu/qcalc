@@ -36,6 +36,11 @@ const unitsText = (u, d) => { const s = u.toString().padStart(d + 1, '0'); retur
 const short = (t) => (t.indexOf('.') < 0 ? t : t.replace(/0+$/, '').replace(/\.$/, ''));
 const priceAdd = (p, tax, mode, d) => { const P = asFrac(p), T = asFrac(tax); return roundDiv(P.n * (100n * P10(T.k) + T.n) * P10(d), P10(P.k) * 100n * P10(T.k), mode); };
 const priceRemove = (p, tax, mode, d) => { const P = asFrac(p), T = asFrac(tax); return roundDiv(P.n * 100n * P10(T.k) * P10(d), P10(P.k) * (100n * P10(T.k) + T.n), mode); };
+// with the discounts too (QRF-28): price × (1 − off %) × (1 − off2 %) × (1 + tax %), rounded once at the end, as the tool shows it
+const priceAddAll = (p, tax, off, off2, mode, d) => {
+  const P = asFrac(p), T = asFrac(tax), O = asFrac(off), O2 = asFrac(off2), H = (F) => 100n * P10(F.k);
+  return roundDiv(P.n * (H(O) - O.n) * (H(O2) - O2.n) * (H(T) + T.n) * P10(d), P10(P.k) * H(O) * H(O2) * H(T), mode);
+};
 const splitUp = (t, n, d) => { const T = asFrac(t); return roundDiv(T.n * P10(d), P10(T.k) * BigInt(n), 'up'); };
 const splitDown = (t, n, d) => { const T = asFrac(t); return roundDiv(T.n * P10(d), P10(T.k) * BigInt(n), 'down'); };
 
@@ -122,6 +127,8 @@ process.exitCode = 1;
     ['…9.995 rounded to cents: a carry through every digit', 'en', 'price', { dir: 'add', price: '9'.repeat(199997) + '.995', tax: '0', round: 'near' }, 0, () => unitsText(priceAdd('9'.repeat(199997) + '.995', '0', 'near', 2), 2)],
     ['0.000…1 (200,000 decimals), up to a cent', 'en', 'price', { dir: 'add', price: '0.' + '0'.repeat(199999) + '1', tax: '10', round: 'up' }, 0, () => unitsText(priceAdd('0.' + '0'.repeat(199999) + '1', '10', 'up', 2), 2)],
     ['a tax of 200,000 digits', 'en', 'price', { dir: 'add', price: '19.99', tax: '8.' + r7.slice(0, 199999), round: 'near' }, 0, () => unitsText(priceAdd('19.99', '8.' + r7.slice(0, 199999), 'near', 2), 2)],
+    // (QRF-28) four boxes of 200,000 digits: an expression of about 800,000 characters, still read back from the file
+    ['four boxes of 200,000 digits (price, tax, two discounts)', 'en', 'price', { dir: 'add', price: N9.slice(0, 199998) + '.99', tax: '0.' + '1'.repeat(199999), off: '0.' + '1'.repeat(199999), off2: '0.' + '1'.repeat(199999), round: 'near' }, 0, () => unitsText(priceAddAll(N9.slice(0, 199998) + '.99', '0.' + '1'.repeat(199999), '0.' + '1'.repeat(199999), '0.' + '1'.repeat(199999), 'near', 2), 2)],
     ['split: all 9 among 7, the share rounded up', 'ja', 'split', { total: N9, n: '7', unit: '1' }, 0, () => unitsText(splitUp(N9, '7', 0), 0)],
     ['split: all 9 among 7, rounded down', 'ja', 'split', { total: N9, n: '7', unit: '1' }, 2, () => unitsText(splitDown(N9, '7', 0), 0)],
     ['split: a long decimal among 3, rounded up', 'en', 'split', { total: '12345.' + r7.slice(0, 199990), n: '3', unit: '0.01' }, 0, () => unitsText(splitUp('12345.' + r7.slice(0, 199990), '3', 2), 2)],
@@ -149,8 +156,11 @@ process.exitCode = 1;
       const back = b.hist()[b.hist().length - 1];
       check(cid + ' read back: the value', back && back.input === wantIn, { input: back && String(back.input).slice(0, 40), lines: b.hist().length });
       check(cid + ' read back: "="', back && !back.approx, { approx: back && back.approx });
-      const ref = back ? b.expandHistRefs('#' + back.n + '+1').expr : '';
+      const t1 = Date.now(), ref = back ? b.expandHistRefs('#' + back.n + '+1').expr : '', refMs = Date.now() - t1;
       check(cid + ' read back: #n', ref === '(' + wantIn + ')+1', { ref: ref.slice(0, 40), len: ref.length });
+      // (12-15, found by the size test of QRF-28) #n of a value of 200,000 digits in an expression: engineForm's patterns took the square
+      // of the length (45 s)
+      check(cid + ' #n in time', refMs < SLOW_MS, { ms: refMs });
     } catch (e) { fails.push(cid + ' threw ' + String(e && e.stack || e).slice(0, 300)); }
   }
   const want = SIZES.length * LOCALES.length * 3 + SPECIAL.length;
