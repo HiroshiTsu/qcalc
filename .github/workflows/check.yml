@@ -42,6 +42,8 @@ jobs:
         run: node tests/refactor/price-split.cjs .
       - name: The price and split tools with numbers of 17 to 200,000 digits (expected values worked out apart)
         run: node tests/refactor/price-split-sizes.cjs .
+      - name: The tests of the page in a vm give the same answers in every time zone (7 zones, each in its own process)
+        run: node tests/refactor/tz-independent.cjs .
       - name: The core build refuses every import and export it does not know
         run: node tests/refactor/build-core-guard.mjs .
       - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)
