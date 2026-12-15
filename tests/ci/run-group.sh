@@ -60,6 +60,7 @@ fi
   echo "node: $(node --version)  playwright: $(node -e "process.stdout.write(require('playwright-core/package.json').version)" 2>&1)"
   echo "chromium: ${CHROME:-(not found)}"
   echo "java: $(java -version 2>&1 | grep -v '^Picked up' | head -1)"
+  echo "fonts: system-ui $(fc-match system-ui 2>&1)  sans-serif $(fc-match sans-serif 2>&1)  monospace $(fc-match monospace 2>&1)"
   echo "QCALC_TIME_LIMIT: ${QCALC_TIME_LIMIT:-(set by each test)}"
 } > "$OUT/env.txt"
 cat "$OUT/env.txt"
