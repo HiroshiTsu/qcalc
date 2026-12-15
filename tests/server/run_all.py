@@ -11,12 +11,16 @@ exit status; a job that ends without either is "STOPPED?". Nothing is counted as
 
 Usage, from the root of the repository, with the test server running:
   python3 tests/server/run_all.py --url http://127.0.0.1:8787/ --out /tmp/run [--jobs 2] [--only ui|phase] [--qemu PATH]
+      [--list FILE]   (ci/full-test: only write the jobs that would run, in order, as JSON [{"name", "kind"}]; nothing is run)
+      [--names FILE]  (ci/full-test: run only the jobs named in FILE, one a line; a name that is not a job stops the run)
+The exit status is 0 only when every job ran and all its items passed (ci/full-test; it was always 0).
       [--sim URL --simg URL]   (the two simulation servers of test-intervalanswer210: DEV_QEMU=$PWD/tests/server/lossy_engine.py,
                                 without and with DEV_GIAC)
 """
 import argparse
 import concurrent.futures
 import glob
+import json
 import os
 import re
 import subprocess
@@ -78,6 +82,8 @@ def main():
     a.add_argument('--part', default='', help='k/n: only the k-th of n parts of the tests of the page (to run them in several sittings)')
     a.add_argument('--sim', default='', help='the test server with tests/server/lossy_engine.py as DEV_QEMU, no Giac (test-intervalanswer210)')
     a.add_argument('--simg', default='', help='the same with Giac (test-intervalanswer210)')
+    a.add_argument('--list', default='', help='write the jobs as JSON to this file and run nothing (ci/full-test)')
+    a.add_argument('--names', default='', help='a file with the names of the jobs to run, one a line (ci/full-test)')
     o = a.parse_args()
     root = os.getcwd()
     os.makedirs(os.path.join(o.out, 'logs'), exist_ok=True)
@@ -122,6 +128,21 @@ def main():
             langs = ['ja', 'en'] if LANG_ARG.search(src) else ['']
             for l in langs:
                 jobs.append(('UI-' + name + ('-' + l if l else ''), 'node %s %s %s' % (f, o.url, l), {}, root, o.limit))
+    # ((ci/full-test, D-050) the list of the jobs for the plan of GitHub Actions, and a run of some of them in one runner)
+    if o.list:
+        with open(o.list, 'w', encoding='utf-8') as f:
+            json.dump([{'name': j[0], 'kind': 'ui' if j[0].startswith('UI-') else 'phase'} for j in jobs], f, ensure_ascii=False, indent=1)
+        print('%d jobs listed in %s' % (len(jobs), o.list), flush=True)
+        return 0
+    if o.names:
+        want = [l.strip() for l in open(o.names, encoding='utf-8') if l.strip()]
+        known = {j[0] for j in jobs}
+        unknown = [n for n in want if n not in known]
+        if unknown:
+            print('not jobs of this tree: ' + ', '.join(unknown), flush=True)
+            return 2
+        keep = set(want)
+        jobs = [j for j in jobs if j[0] in keep]
     print('%d jobs' % len(jobs), flush=True)
     phase = [j for j in jobs if not j[0].startswith('UI-')]
     ui = [j for j in jobs if j[0].startswith('UI-')]
@@ -152,6 +173,7 @@ def main():
             for l in r[5]:
                 m.write('  - %s\n' % l)
     print('TOTAL %d jobs: %d passed, %d failed; %d jobs not all passed' % (len(results), P, F, len(bad)), flush=True)
+    return 1 if bad else 0
 
 
 if __name__ == '__main__':
