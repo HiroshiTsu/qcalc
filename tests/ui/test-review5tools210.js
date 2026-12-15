@@ -219,7 +219,9 @@ const main = (r) => ((r.rows || [])[0] || {}).value || r.msg || r.err;
   await closeAll(P.page);
   const w = await P.page.evaluate(async (STATE) => {
     const wait = (t) => new Promise((r) => setTimeout(r, t));
-    const s = Array.from(document.querySelectorAll('.ex-chip.ex-open')).find((x) => /ローン/.test(x.textContent));
+    // ((feature/retention-2612) the loan left the first screen: it is in Examples and tips, Everyday examples)
+    const more = document.querySelector('.empty .ex-more'); if (more) { more.click(); await wait(800); }
+    const s = Array.from(document.querySelectorAll('.panel.open .ex-row.ex-open')).find((x) => /ローン/.test(x.textContent));
     if (!s) return { err: 'no loan example' };
     s.click(); await wait(1500);
     return Object.assign({ label: s.textContent }, (new Function('return (' + STATE + ')()'))());

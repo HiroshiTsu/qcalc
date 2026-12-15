@@ -217,7 +217,9 @@ const AVG = '平均取得単価';
   P = await open(browser, { numfmt: 'comma', tools: { loan: { f: '.,', amount: '1,000,000', rate: '1.5', years: '10', method: 'equal' } } });
   const g = await P.page.evaluate(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    const b = Array.from(document.querySelectorAll('.ex-chip.ex-open')).find((x) => /ローン|Loan/.test(x.textContent));
+    // ((feature/retention-2612) the loan left the first screen: it is in Examples and tips, Everyday examples)
+    const more = document.querySelector('.empty .ex-more'); if (more) { more.click(); await wait(800); }
+    const b = Array.from(document.querySelectorAll('.panel.open .ex-row.ex-open')).find((x) => /ローン|Loan/.test(x.textContent));
     if (!b) return { err: 'no loan example' };
     b.click(); await wait(1500);
     const P = Array.from(document.querySelectorAll('.panel.open')).pop(), boxes = {};

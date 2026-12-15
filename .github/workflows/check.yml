@@ -44,6 +44,8 @@ jobs:
         run: node tests/refactor/price-split-sizes.cjs .
       - name: engineForm with numbers of 200,000 digits (the same matches as before, in time)
         run: node tests/refactor/engineform-long.cjs .
+      - name: When QCalc asks Google Play for its review sheet (the rules of 2.1.2, exit code)
+        run: node tests/retention/review-rules.cjs .
       - name: The core build refuses every import and export it does not know
         run: node tests/refactor/build-core-guard.mjs .
       - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)
