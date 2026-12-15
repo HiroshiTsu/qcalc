@@ -38,8 +38,9 @@ function pageVm(root, locale, numfmt, lang, history, hook) {
   s.QalcNative = { deviceLocale: () => locale, appInfo: () => JSON.stringify({ version: '2.1.0', fontScale: 1 }), startLang: () => lang, autoRatesAllowed: () => false, giacPresent: () => true,
     send(t) { throw Error('Unexpected native request: ' + String(t).slice(0, 120)); } };
   const ctx = vm.createContext(s);
-  // a fixed clock: the times written in the history and its CSV are the same at every run
-  vm.runInContext('(function () { var R = Date; var F = ' + FIXED + '; function D() { var a = Array.prototype.slice.call(arguments); if (!(this instanceof D)) return R(); return a.length ? new (Function.prototype.bind.apply(R, [null].concat(a)))() : new R(F); } D.prototype = R.prototype; D.now = function () { return F; }; D.UTC = R.UTC; D.parse = R.parse; globalThis.Date = D; })();', ctx);
+  // a fixed clock: the times written in the history and its CSV are the same at every run (Date() called without new gives the fixed
+  // time too, not the time of the machine)
+  vm.runInContext('(function () { var R = Date; var F = ' + FIXED + '; function D() { var a = Array.prototype.slice.call(arguments); if (!(this instanceof D)) return new R(F).toString(); return a.length ? new (Function.prototype.bind.apply(R, [null].concat(a)))() : new R(F); } D.prototype = R.prototype; D.now = function () { return F; }; D.UTC = R.UTC; D.parse = R.parse; globalThis.Date = D; })();', ctx);
   const run = (f, code) => vm.runInContext(code === undefined ? read(f) : code, ctx, { filename: f });
   if (!['ja', 'en'].includes(lang)) run('i18n-' + lang + '.js');
   const scripts = vmScripts(root);
