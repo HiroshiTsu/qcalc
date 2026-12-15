@@ -1,5 +1,7 @@
 # ChatGPT の独立レビュー 52 件の対応表（D-032〜D-036）
 
+> 2026-12-15（D-043）から：各回の節の頭に「9 項目の記録：handoff/quality/defects-<回>.md」と書き、原因の種類の記号（defect-analysis-20261214.md の N・P・R・V・L・E・D・A・S・T・O）を「メモ」の列に足す。表の列は変えない。
+
 第 1 回 14 件（H01〜H09、M01〜M05：handoff/reviews/chatgpt-20261213-qcalc/）、第 2 回 11 件（A01〜A11：handoff/reviews/chatgpt-20261213-qcalc-additional/）、
 第 3 回 13 件（R3-01〜R3-13：handoff/reviews/chatgpt-20261213-qcalc-review3/）、
 第 4 回 14 件（R4-01〜R4-14：handoff/reviews/chatgpt-20261213-qcalc-review4/）。第 4 回の改善案 I-01〜I-08 は最後の別の表。
