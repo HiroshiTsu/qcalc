@@ -220,6 +220,16 @@ test('QRF-23: one rule of size for dec, exactDec, decOf and parseDec (the same a
   assert.equal(parseDec5('0'.repeat(LIMITS.digits + E + 1) + '1'), null, 'the text itself too long');
 });
 
+test('QRF-24: a tab or a new line is not the separator of groups (a space and the spaces of groups are)', () => {
+  const D = { dec: '.', group: ',' };
+  for (const t of ['1\t500', '1\n500', '1\r\n500', '1\u000b500', '1\u2028500', '1 500\t000']) assert.equal(readAmount5(t, D).kind, 'bad', JSON.stringify(t));
+  for (const t of ['1 500', '1\u00a0500', '1\u202f500', '1\u2009500']) assert.deepEqual(readAmount5(t, D), { kind: 'num', dec: '1500' }, JSON.stringify(t));
+  assert.deepEqual(readAmount5('\t1500\n', D), { kind: 'num', dec: '1500' }, 'around the number: taken off');
+  assert.deepEqual(readAmount5('1500 円', D, POLICY.money), { kind: 'num', dec: '1500' });
+  assert.equal(readAmount5('1500\t円', D, POLICY.money).kind, 'bad');
+  assert.equal(readAmount5('1,500.5\t5', D).kind, 'bad');
+});
+
 // ---- (FieldPolicy) a box reads only what its policy allows
 import { POLICY } from '../src/numbers.ts';
 import type { FieldPolicy } from '../src/numbers.ts';

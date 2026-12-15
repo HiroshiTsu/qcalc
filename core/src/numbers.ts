@@ -134,15 +134,17 @@ export function decCmp(a: Dec, b: Dec): Sign { const [x, y] = alignDec(a, b); re
 export function decOfText(t: string): Dec | null { return decOf(t); }
 
 // a plain number in the number format: groups of three only before the decimal sign, with the format's separator or with spaces
-// (1 500, the format "space"); returns its decimal, or null
+// (1 500, the format "space"); returns its decimal, or null. ((QRF-24) a space is one of the spaces of Unicode (Zs: the space, the no-break
+// and narrow no-break spaces, the thin spaces, the ideographic space): a tab, a new line or another control is not, and "1<tab>500" is not
+// a number; until then \s took them too)
 function plainDec(s: string, nf: NumberFormat): Dec | null {
   const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
   let ip = at < 0 ? s : s.slice(0, at);
   const fp = at < 0 ? '' : s.slice(at + 1);
-  if (/[\s ]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;
-  if (/[\s ]/.test(ip)) {
-    if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[\s ]\d{3})+$/.test(ip)) return null;
-    ip = ip.replace(/[\s ]/g, '');
+  if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;
+  if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
+    if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip)) return null;
+    ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
   } else if (ip.indexOf(grp) >= 0) {
     if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip)) return null;
     ip = ip.split(grp).join('');
@@ -181,14 +183,14 @@ export function readAmount(text: unknown, nf: NumberFormat, policy: FieldPolicy 
   // included, at most twice that (0.000…1 with 200,000 digits written out is read)
   const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);
   if (b0 - a0 > LIMITS.input || all.length > 2 * LIMITS.input) return { kind: 'bad', why: 'size' };
-  s = s.replace(/([^\d\s .,])[\s ]+/g, '$1').replace(/[\s ]+([^\d\s .,])/g, '$1');
+  s = s.replace(/([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g, '$1').replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])/g, '$1');
   let shift = 0;
   if (policy.currency) s = s.replace(/円$/, '');
   if (policy.shares) s = s.replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
   if (policy.percent) { if (/割(?:引き?)?$/.test(s)) { s = s.replace(/割(?:引き?)?$/, ''); shift = 1; } else if (/%$/.test(s)) s = s.slice(0, -1); }
-  const bad = (): Amount => ({ kind: 'bad', why: /\d[\s ]+\d/.test(s) ? 'spaces' : 'chars' });
+  const bad = (): Amount => ({ kind: 'bad', why: /\d[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+\d/.test(s) ? 'spaces' : 'chars' });
   let v: Dec | null;
-  const big = /^(?:([\d.,\s ]+)億)?(?:([\d.,\s ]+)万)?(?:([\d.,\s ]+)千)?([\d.,\s ]*)$/.exec(s);
+  const big = /^(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)億)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)万)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)千)?([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]*)$/.exec(s);
   if (big && /[億万千]/.test(s)) {
     if (!policy.bigWords) return bad();
     v = mk(0n, 0);

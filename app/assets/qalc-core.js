@@ -180,17 +180,19 @@ function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y
 /** A decimal of the engine's form ("1500", "-0.5", "2e3"), or null. */
 function decOfText(t) { return decOf(t); }
 // a plain number in the number format: groups of three only before the decimal sign, with the format's separator or with spaces
-// (1 500, the format "space"); returns its decimal, or null
+// (1 500, the format "space"); returns its decimal, or null. ((QRF-24) a space is one of the spaces of Unicode (Zs: the space, the no-break
+// and narrow no-break spaces, the thin spaces, the ideographic space): a tab, a new line or another control is not, and "1<tab>500" is not
+// a number; until then \s took them too)
 function plainDec(s, nf) {
     const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
     let ip = at < 0 ? s : s.slice(0, at);
     const fp = at < 0 ? '' : s.slice(at + 1);
-    if (/[\s ]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0)
+    if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0)
         return null;
-    if (/[\s ]/.test(ip)) {
-        if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[\s ]\d{3})+$/.test(ip))
+    if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
+        if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip))
             return null;
-        ip = ip.replace(/[\s ]/g, '');
+        ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
     }
     else if (ip.indexOf(grp) >= 0) {
         if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip))
@@ -227,7 +229,7 @@ function readAmount(text, nf, policy = POLICY.any) {
     const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);
     if (b0 - a0 > LIMITS.input || all.length > 2 * LIMITS.input)
         return { kind: 'bad', why: 'size' };
-    s = s.replace(/([^\d\s .,])[\s ]+/g, '$1').replace(/[\s ]+([^\d\s .,])/g, '$1');
+    s = s.replace(/([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g, '$1').replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])/g, '$1');
     let shift = 0;
     if (policy.currency)
         s = s.replace(/円$/, '');
@@ -241,9 +243,9 @@ function readAmount(text, nf, policy = POLICY.any) {
         else if (/%$/.test(s))
             s = s.slice(0, -1);
     }
-    const bad = () => ({ kind: 'bad', why: /\d[\s ]+\d/.test(s) ? 'spaces' : 'chars' });
+    const bad = () => ({ kind: 'bad', why: /\d[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+\d/.test(s) ? 'spaces' : 'chars' });
     let v;
-    const big = /^(?:([\d.,\s ]+)億)?(?:([\d.,\s ]+)万)?(?:([\d.,\s ]+)千)?([\d.,\s ]*)$/.exec(s);
+    const big = /^(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)億)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)万)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)千)?([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]*)$/.exec(s);
     if (big && /[億万千]/.test(s)) {
         if (!policy.bigWords)
             return bad();
