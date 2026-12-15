@@ -1,0 +1,126 @@
+# The full test of QCalc on GitHub's computers, once before a release (ci/full-test, D-050): every job of tests/server/run_all.py
+# (the phase tests and every test of the page, about 185 jobs), shared out among runners, and one table of them all.
+#
+# Started by hand only (Actions → full-test → Run workflow). It is not the quick check.yml.
+# Safety: read-only permissions; every action pinned to its full commit SHA (the tag in the comment, checked with git ls-remote on
+# 12-15); no secrets, no signing keys, the credentials of the checkout not kept; the private evaluation problems are not used (not in
+# the repository). Turning on Actions is done with the owner.
+#
+# The engine and Giac are the app's own arm64 programs (app/jniLibs/arm64-v8a): on the arm64 runner (default, free for public
+# repositories) they run as they are; on the x64 runner under qemu-aarch64-static (slower).
+name: full-test
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'The runner: arm64 (the engine runs as it is) or x64 (under qemu, slower)'
+        type: choice
+        options:
+          - ubuntu-24.04-arm
+          - ubuntu-24.04
+        default: ubuntu-24.04-arm
+      groups:
+        description: 'How many runners share the tests of the page (1 to 40; the phase tests take one more)'
+        type: number
+        default: 8
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The jobs and their groups (tests/ci/plan.py)
+        id: plan
+        env:
+          GROUPS_N: ${{ inputs.groups }}
+        run: |
+          python3 tests/ci/plan.py --groups "$GROUPS_N" --out plan.json
+          python3 tests/ci/plan.py --groups "$GROUPS_N"
+          python3 tests/ci/plan.py --groups "$GROUPS_N" --matrix >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: full-test-plan
+          path: plan.json
+          if-no-files-found: error
+          retention-days: 30
+
+  test:
+    name: test (${{ matrix.group }})
+    needs: plan
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # (the tests compare with older commits on other branches: 7418cb8, c68b3a9, 15d102b, a4a20f2)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: The tools (tests/ci/setup.sh)
+        run: bash tests/ci/setup.sh
+      - name: Run the group (tests/ci/run-group.sh)
+        env:
+          GROUP: ${{ matrix.group }}
+          GROUPS_N: ${{ inputs.groups }}
+        run: bash tests/ci/run-group.sh "$GROUP" "results/$GROUP" "$GROUPS_N"
+      - name: Keep the results of the group
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: full-test-${{ matrix.group }}
+          path: results/${{ matrix.group }}
+          if-no-files-found: warn
+          retention-days: 30
+
+  summary:
+    name: summary
+    needs: [plan, test]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: full-test-*
+          path: artifacts
+      - name: One table of all the jobs (tests/ci/merge.py)
+        run: |
+          if [ ! -f artifacts/full-test-plan/plan.json ]; then
+            echo "# QCalc full test: no plan (the plan job failed); nothing ran" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          set +e
+          python3 tests/ci/merge.py --plan artifacts/full-test-plan/plan.json --results artifacts --out merged
+          code=$?
+          cat merged/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - name: Keep the table
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: full-test-summary
+          path: merged
+          if-no-files-found: warn
+          retention-days: 90
