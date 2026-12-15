@@ -11,7 +11,9 @@
 
 | 日時 | コミット | 内容 | 試験 |
 |---|---|---|---|
-| 12-15 | （この記録と同じ） | 網：tests/refactor/price-split.cjs と基準の答え price-split.golden.json（1,329 件）、index.html の script の並びを読む tests/lib/page-scripts.cjs | 2b7fb4f のコードで記録し、もう一度流して 1,329/1,329 同じ・終了コード 0（0.8 秒） |
+| 12-15 | （この記録と同じ） | **移すだけ**：app.js の boxNum・decOf・exprNum・exprIn は core を呼ぶだけに、exactDec・roundExact・unitsValue・roundFn は core へ（値段だけが使っていた）、値段の計算と式は QalcCore.shop.price、割り勘は QalcCore.shop.split と splitExact（言葉・表示の桁・履歴に残す値は app.js のまま）。お金は写し coreMoney()（{ dec }）で渡す。index.html は app.js の前に qalc-core.js を読む。試験の道具：check6-strict は木に qalc-core.js があれば読む、math3d.cjs の M02 は qalc-core.js が間にあってよい、apk.py に新しい並び | 網 1,329/1,329 同じ（移す前と同じ基準）、check6-strict 17/17、tests/phase3/storage.cjs・tests/stats/quantile-check.cjs・tests/state-gen/generation.cjs・tests/phase1/bridge.cjs・tests/refactor/math3d.cjs 全部合格、ブラウザ（dev_server 8890）：値段・割り勘・お金の 6 本 36 項目と、数の欄を使うほかの道具の 18 本（下の表）、型チェック 0、単体 14/14、check:core 同じ |
+| 12-15 | fee3d81 | **道具**：core/src（numbers.ts、shop.ts。app.js から写しただけで、まだ使わない）、単体の試験 14 本、tsconfig.json（strict、erasableSyntaxOnly）、package.json（typescript 6.0.3、@types/node 22.20.8 を版まで固定）と package-lock.json、core/build-core.mjs（tsc → window.QalcCore の 1 つのふつうの script、文法の水準、--check）、app/assets/qalc-core.js、.github/workflows/check.yml | 型チェック 0、単体 14/14、check:core 同じ、網 1,329/1,329、check6-strict 17/17 |
+| 12-15 | 970ca8d | 網：tests/refactor/price-split.cjs と基準の答え price-split.golden.json（1,329 件）、index.html の script の並びを読む tests/lib/page-scripts.cjstests/refactor/price-split.cjs と基準の答え price-split.golden.json（1,329 件）、index.html の script の並びを読む tests/lib/page-scripts.cjs | 2b7fb4f のコードで記録し、もう一度流して 1,329/1,329 同じ・終了コード 0（0.8 秒） |
 | 12-15 | f5be83a | 設計の見直し 5 件（[design-review-impl-20261215.md](design-review-impl-20261215.md)） | コードを読んだ・Node で 1 件確かめた |
 
 ## 網（tests/refactor/price-split.cjs）
