@@ -19,7 +19,8 @@ const shot = async (markup, size, file, transparent) => {
   await page.screenshot({ path: join(here, file), omitBackground: !!transparent, clip: { x: 0, y: 0, width: size, height: size } });
 };
 for (const [key, d] of Object.entries(DESIGNS)) {
-  await shot(svg(d, 'all', '18 18 72 72'), 512, `${key}-512.png`);
+  // (Play asks for a 32-bit PNG with alpha: the screenshot keeps the alpha channel when the background is left out; the icon is opaque)
+  await shot(svg(d, 'all', '18 18 72 72'), 512, `${key}-512.png`, true);
   await shot(svg(d, 'fg'), 432, `${key}-foreground-432.png`, true);
   await shot(svg(d, 'bg'), 432, `${key}-background-432.png`);
 }
@@ -29,7 +30,7 @@ const icons = [['2.1.1', `<img src='${now}'>`]].concat(Object.entries(DESIGNS).m
 const cell = (html, px) => `<div style='width:${px}px;height:${px}px;border-radius:${px * 0.3}px;overflow:hidden;display:inline-block'>${html.replace('<svg ', `<svg width='${px}' height='${px}' `).replace('<img ', `<img width='${px}' height='${px}' `)}</div>`;
 const row = (bg, fg) => `<div style='background:${bg};color:${fg};padding:18px 22px;display:flex;gap:34px;align-items:flex-end;font:600 15px "Noto Sans CJK JP",sans-serif'>` +
   icons.map(([n, h]) => `<div style='text-align:center'>${cell(h, 96)}<div style='height:10px'></div>${cell(h, 48)}<div style='margin-top:8px'>${n}</div></div>`).join('') + `</div>`;
-await page.setViewportSize({ width: 760, height: 480 });
+await page.setViewportSize({ width: 1040, height: 480 });
 await page.setContent(`<html><body style='margin:0'>${row('#ffffff', '#202124')}${row('#121317', '#e8eaed')}</body></html>`);
 await page.screenshot({ path: join(here, 'preview-48.png'), fullPage: true });
 await browser.close();

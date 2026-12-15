@@ -1,7 +1,9 @@
 // A mock of a search list for "関数電卓" (not the store's own look): each icon (2.1.1 and the three designs) in the second row among five
 // neighbours that are invented here (generic calculators drawn for this mock, with invented names; no real app), at the size of a search
 // result (48 dp, drawn at 2× for a phone), on a light and a dark page. The stars of the neighbours are invented too: QCalc has no rating yet,
-// so its row has none, as on the store now. Output: search-mock.png (two rows: light, dark; four columns: 2.1.1, A, B, C).
+// so its row has none, as on the store now. Output: search-mock.png (two rows: light, dark; columns: 2.1.1, A, B, C, D) and
+// search-mock-chatgpt.png (12-16: 2.1.1, D, B and the three icons ChatGPT proposed the same day, from handoff/reviews/chatgpt-20261216-growth/)
+// and search-mock-3d.png (2.1.1, E real-looking in 3D, D flat, ChatGPT's A flat).
 // Usage: node store/growth-2612/icons/search-mock.mjs
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -30,9 +32,21 @@ const list = (label, oursHtml, dark) => {
   return `<div style='width:360px;background:${bg};padding-bottom:8px'><div style='margin:12px 16px;padding:10px 16px;border-radius:24px;background:${bar};font:400 15px "Noto Sans CJK JP",sans-serif;color:${fg}'>関数電卓</div>${rows.join('')}<div style='font:600 12px "Noto Sans CJK JP",sans-serif;color:${sub};padding:6px 16px'>${label}</div></div>`;
 };
 const browser = await chromium.launch();
-const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 4 * 360 + 3 * 12, height: 800 } });
-const strip = (dark) => `<div style='display:flex;gap:12px'>${ours.map(([l, h]) => list(l, h, dark)).join('')}</div>`;
-await page.setContent(`<html><body style='margin:0;background:#888'>${strip(false)}<div style='height:12px'></div>${strip(true)}<div style='font:500 13px "Noto Sans CJK JP",sans-serif;color:#fff;padding:8px 12px'>見本：QCalc 以外のアプリ（名前・作者・星・アイコン）は、この見本のために作った架空のものです。</div></body></html>`);
-await page.screenshot({ path: join(here, 'search-mock.png'), fullPage: true });
+const make = async (cols, file, note) => {
+  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: cols.length * 360 + (cols.length - 1) * 12, height: 800 } });
+  const strip = (dark) => `<div style='display:flex;gap:12px'>${cols.map(([l, h]) => list(l, h, dark)).join('')}</div>`;
+  await page.setContent(`<html><body style='margin:0;background:#888'>${strip(false)}<div style='height:12px'></div>${strip(true)}<div style='font:500 13px "Noto Sans CJK JP",sans-serif;color:#fff;padding:8px 12px'>見本：QCalc 以外のアプリ（名前・作者・星・アイコン）は、この見本のために作った架空のものです。${note || ''}</div></body></html>`);
+  await page.screenshot({ path: join(here, file), fullPage: true });
+  await page.close();
+};
+await make(ours, 'search-mock.png');
+const gpt = join(root, 'handoff', 'reviews', 'chatgpt-20261216-growth', 'store', 'growth-2612', 'icons');
+const png = (f) => `<img src='data:image/png;base64,${readFileSync(f).toString('base64')}' width='48' height='48'>`;
+const pick = (k) => ours.find(([l]) => l.startsWith(k));
+await make([ours[0], pick('D'), pick('B')].concat([['A-tidal', 'ChatGPT A（紺・√）'], ['B-amber', 'ChatGPT B（深緑・π）'], ['C-indigo', 'ChatGPT C（紫・グラフ）']].map(([d, l]) => [l, png(join(gpt, d, 'play-512.png'))])),
+  'search-mock-chatgpt.png', ' ChatGPT の 3 案は handoff/reviews/chatgpt-20261216-growth/ の play-512.png。');
+// (12-16 06:34, the reviewer: the real-looking 3D icon (E) beside the flat ones, Claude's D and ChatGPT's A, for the owner's test in Play)
+await make([ours[0], pick('E'), pick('D'), ['ChatGPT A（紺・√）', png(join(gpt, 'A-tidal', 'play-512.png'))]], 'search-mock-3d.png',
+  ' E は立体の案（実在の機種をまねていない、この見本のために描いた形）。');
 await browser.close();
-console.log('search-mock.png made');
+console.log('search-mock.png, search-mock-chatgpt.png made');
