@@ -25358,6 +25358,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v, n: tiny ? Number(v.toPrecision(SMALL_SIG)) : Number(p) });
     return out;
   }
+  // ((fix/pilot-price-split-reading, 12-15) a decimal worked out exactly (the engine's form: "13580246791358023", "1469.06") shown with the
+  // digits of a screen as fmtDigits shows a JavaScript number, and noted the same way (digitsSeen); every digit is kept (fmtDigits goes
+  // through the 16 digits of a Number: a price of 17 digits was shown with its last ones wrong, P2 of pilot-price-split.md)
+  function fmtDigitsDec(key, t) {
+    const r = digitsRule(key, null, undefined, 'js');
+    const p = roundDigits(t, r.m, r.n, r.zeros, r.minDec, false, r.round);
+    if (p === null) return '';
+    const out = groupedNum(p);
+    if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v: Number(t), n: Number(p) });
+    return out;
+  }
   // the text of a row ("+33.333 %", "1,234.57 USD") with its first number as it was before rounding (15 significant digits: the tools
   // work out in JavaScript, about 15 are right; "+33.3333333333333 %"), or null: the number was not rounded, it was not shown by
   // fmtDigits, or two values were shown the same
@@ -26059,11 +26070,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       run: async (v) => {
         // ((2.1.0, B-10 R5-04: ChatGPT's fifth review) the discounts only for a price before tax, where they are asked; a second discount
         // of 120 % hidden in "More" stopped "with tax → before tax" (1100 at 10 %: 1000) and marked the first discount)
-        const add = v.dir === 'add', price = boxNum(v.price), tax = v.tax === '' ? 0 : boxNum(v.tax), off = !add || v.off === '' ? 0 : boxNum(v.off), off2 = !add || v.off2 === '' ? 0 : boxNum(v.off2);
-        if (!v.price) return { msg: tr('Enter the price', '値段を入れてください') };
-        if (!(price >= 0)) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
-        if (!(tax >= 0 && tax < 100)) return { msg: tr('The tax rate must be a number from 0 to 100, such as 10', '税率は 0〜100 の数にしてください（例：10）'), bad: 'tax' };
-        if (!(off >= 0 && off <= 100) || !(off2 >= 0 && off2 <= 100)) return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: off >= 0 && off <= 100 ? 'off2' : 'off' };
+        // ((fix/pilot-price-split-reading, 12-15, D-043) each box read in three answers (QalcCore.numbers.readAmount: empty, a number with
+        // every digit, or not a number), and the amounts worked out from those decimals: "2 3" was read 23 (P1), a price of 17 digits lost
+        // its last digits (P2). An empty tax or discount is 0 as before; a box of spaces only is empty (it was "not a number")
+        const Q = QalcCore.numbers, read = (k) => Q.readAmount(v[k], NF), D0 = { m: 0n, e: 0 }, D100 = { m: 100n, e: 0 };
+        const add = v.dir === 'add', P = read('price'), T = read('tax'), O = add ? read('off') : { kind: 'empty' }, O2 = add ? read('off2') : { kind: 'empty' };
+        const dec = (r) => (r.kind === 'num' ? Q.decOfText(r.dec) : r.kind === 'empty' ? D0 : null);
+        const within = (r, open) => { const d = dec(r); return !!d && Q.decCmp(d, D0) >= 0 && Q.decCmp(d, D100) < (open ? 0 : 1); };
+        if (P.kind === 'empty') return { msg: tr('Enter the price', '値段を入れてください') };
+        if (P.kind !== 'num' || Q.decCmp(dec(P), D0) < 0) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
+        if (!within(T, true)) return { msg: tr('The tax rate must be a number from 0 to 100, such as 10', '税率は 0〜100 の数にしてください（例：10）'), bad: 'tax' };
+        if (!within(O) || !within(O2)) return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: within(O) ? 'off2' : 'off' };
+        const text = (r) => (r.kind === 'num' ? r.dec : '0'), price = P.dec, tax = text(T), off = text(O), off2 = text(O2), offs = off !== '0' || off2 !== '0';
         const uE = moneyStepText(), m = v.round;
         const rows = [];
         // ((2.1.0, B-10 A07) exactly (exactDec, roundExact); the tax and what is saved as differences of whole units
@@ -26075,15 +26093,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // discount: to the unit of the money, as chosen), then perhaps shown with fewer digits (the digits of the screen): the amount itself
         // is what the history keeps for #n (exact: 1648 for "1,600円" shown with 2 significant digits; it was 1600), with how it was rounded
         const round = { m, step: uE, cur: MONEY().cur };
-        const kept = (x) => ({ input: exprIn(x), value: x, round });
+        // ((fix/pilot-price-split-reading, 12-15) the amounts are decimals: the history keeps them as they are (every digit), shown by
+        // fmtDigitsDec
+        const kept = (x) => ({ input: Q.exprText(x), value: Number(x), round });
         if (c.add) {
-          rows.push({ name: tr('With tax', '税込'), small: off || off2 ? tr('after the discount', '割引のあと') : '', value: fmtDigits('price', c.total) + unitWord(), expr: c.totalExpr, exact: kept(c.total) });
-          if (off || off2) rows.push({ name: tr('After the discount (before tax)', '割引後（税抜）'), value: fmtDigits('price', c.after) + unitWord(), expr: c.afterExpr, exact: kept(c.after) });
-          rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', c.tax) + unitWord(), expr: '' });
-          if (off || off2) rows.push({ name: tr('You save (with tax)', '安くなった額（税込）'), value: fmtDigits('price', c.saved) + unitWord(), expr: '' });
+          rows.push({ name: tr('With tax', '税込'), small: offs ? tr('after the discount', '割引のあと') : '', value: fmtDigitsDec('price', c.total) + unitWord(), expr: c.totalExpr, exact: kept(c.total) });
+          if (offs) rows.push({ name: tr('After the discount (before tax)', '割引後（税抜）'), value: fmtDigitsDec('price', c.after) + unitWord(), expr: c.afterExpr, exact: kept(c.after) });
+          rows.push({ name: tr('Tax', '税'), value: fmtDigitsDec('price', c.tax) + unitWord(), expr: '' });
+          if (offs) rows.push({ name: tr('You save (with tax)', '安くなった額（税込）'), value: fmtDigitsDec('price', c.saved) + unitWord(), expr: '' });
         } else {
-          rows.push({ name: tr('Before tax', '税抜'), value: fmtDigits('price', c.before) + unitWord(), expr: c.beforeExpr, exact: kept(c.before) });
-          rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', c.tax) + unitWord(), expr: '' });
+          rows.push({ name: tr('Before tax', '税抜'), value: fmtDigitsDec('price', c.before) + unitWord(), expr: c.beforeExpr, exact: kept(c.before) });
+          rows.push({ name: tr('Tax', '税'), value: fmtDigitsDec('price', c.tax) + unitWord(), expr: '' });
         }
         return { rows };
       }
@@ -26193,10 +26213,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.1.0, fix/split-exact-units, B-10 R6-14: ChatGPT's sixth review of 12-14) whether the total is a whole number of that unit is
   // told from the decimal as typed (txt, boxNum's text: 5000.005 is 5000005 thousandths, not a whole number of cents), with BigInt; it
   // was told from the Number with a margin that grew with the amount (5000.005 dollars gave "5,000.01" exactly, 10000.005 "10,000.00")
-  function splitExact(t, n, txt) {
+  function splitExact(t, n) {
     // ((refactor/pilot-price-split, 12-15) the shares worked out in the core as before (core/src/shop.ts), with a copy of what it needs
-    // of the money; the words and the groups of digits stay here
-    const e = QalcCore.shop.splitExact(t, n, txt, coreMoney());
+    // of the money; the words and the groups of digits stay here ((fix/pilot-price-split-reading, 12-15) t and n: the decimals read)
+    const e = QalcCore.shop.splitExact(t, n, coreMoney());
     if (!e) return [];
     const D = MONEY().dec, big = e.total, N = e.people, q = e.share, r = e.more;
     const amt = (a) => groupedNum(QalcCore.shop.unitsText(a, coreMoney())) + unitWord();
@@ -26216,17 +26236,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ],
       hint: tr('Each pays the share rounded up to the step; what is paid too much is shown (or, rounded down, what one person pays more).', '1 人分を単位で切り上げた額と、集めすぎた額を出します（切り捨てたときに 1 人が多く払う額も）。'),
       run: async (v) => {
-        const t = boxNum(v.total), n = boxNum(v.n), u = Number(v.unit);
-        if (!v.total || !v.n) return { msg: tr('Enter the total and the number of people', '合計と人数を入れてください') };
-        if (!(t >= 0)) return { msg: tr('The total must be a number', '合計は数にしてください'), bad: 'total' };
+        // ((fix/pilot-price-split-reading, 12-15, D-043) the boxes read in three answers with every digit (QalcCore.numbers.readAmount), the
+        // shares worked out exactly from those decimals: "2 3" people were 23 (P1), the expressions were cut to 12 significant digits and
+        // the shares worked out with JavaScript numbers (P3). A box of spaces only is empty (it was "not a number")
+        const Q = QalcCore.numbers, T = Q.readAmount(v.total, NF), P = Q.readAmount(v.n, NF);
+        if (T.kind === 'empty' || P.kind === 'empty') return { msg: tr('Enter the total and the number of people', '合計と人数を入れてください') };
+        if (T.kind !== 'num' || T.dec[0] === '-') return { msg: tr('The total must be a number', '合計は数にしてください'), bad: 'total' };
         if (countRatio(v.n)) return countMsg(tr('People', '人数'), '3', 'n');
-        if (!(n >= 1) || n !== Math.floor(n) || !countExact(v.n)) return { msg: tr('The number of people must be a whole number of 1 or more', '人数は 1 以上の整数にしてください'), bad: 'n' };
+        if (P.kind !== 'num' || !/^[1-9]\d*$/.test(P.dec)) return { msg: tr('The number of people must be a whole number of 1 or more', '人数は 1 以上の整数にしてください'), bad: 'n' };
         // ((refactor/pilot-price-split, 12-15) the shares and their expressions worked out in the core as before (core/src/shop.ts)
-        const s = QalcCore.shop.split(t, n, u);
+        const s = QalcCore.shop.split(T.dec, P.dec, String(v.unit));
+        if (!s) return { msg: tr('The total must be a number', '合計は数にしてください'), bad: 'total' };
         return { rows: [
-          { name: tr('Each (rounded up)', '1 人（切り上げ）'), value: fmtDigits('split', s.up) + unitWord(), expr: s.upExpr },
-          { name: tr('Paid too much', '集めすぎ'), value: fmtDigits('split', s.over) + unitWord(), expr: '' },
-          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigits('split', s.short)), value: fmtDigits('split', s.down) + unitWord(), expr: s.downExpr }].concat(splitExact(t, n, boxNum(v.total, undefined, true))) };
+          { name: tr('Each (rounded up)', '1 人（切り上げ）'), value: fmtDigitsDec('split', s.up) + unitWord(), expr: s.upExpr },
+          { name: tr('Paid too much', '集めすぎ'), value: fmtDigitsDec('split', s.over) + unitWord(), expr: '' },
+          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigitsDec('split', s.short)), value: fmtDigitsDec('split', s.down) + unitWord(), expr: s.downExpr }].concat(splitExact(T.dec, P.dec)) };
       }
     });
   }

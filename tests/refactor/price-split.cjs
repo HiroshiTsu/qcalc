@@ -7,6 +7,7 @@
 // It runs the page's own JavaScript in a Node vm (as tests/review6/check6-strict.cjs): no engine, no Android, no browser.
 // Usage: node tests/refactor/price-split.cjs [checkout]            compare with tests/refactor/price-split.golden.json
 //        node tests/refactor/price-split.cjs [checkout] --write    write the golden file (only when the change is intended and recorded)
+//        node tests/refactor/price-split.cjs [checkout] --out f    write what it gives now to f (to look at the differences)
 // Exit code 0 only when every case of the golden file is there, equal, none more, and nothing threw.
 'use strict';
 const vm = require('node:vm');
@@ -17,7 +18,7 @@ const { vmScripts } = require('../lib/page-scripts.cjs');
 
 const args = process.argv.slice(2);
 const WRITE = args.includes('--write');
-const root = path.resolve(args.find((a) => !a.startsWith('--')) || '.', 'app/assets');
+const root = path.resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--out') || '.', 'app/assets');
 const GOLDEN = path.join(__dirname, 'price-split.golden.json');
 const FIXED = Date.UTC(2026, 11, 15, 3, 0, 0);
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -157,6 +158,8 @@ process.exitCode = 1; // fail closed on an early exit
 (async () => {
   const got = JSON.parse(JSON.stringify(await collect()));
   const ids = Object.keys(got);
+  const outAt = args.indexOf('--out');
+  if (outAt >= 0) { fs.writeFileSync(args[outAt + 1], JSON.stringify(got, null, 1) + '\n'); console.log(JSON.stringify({ out: args[outAt + 1], cases: ids.length })); process.exitCode = 0; return; }
   if (WRITE) {
     fs.writeFileSync(GOLDEN, JSON.stringify(got, null, 1) + '\n');
     console.log(JSON.stringify({ written: GOLDEN, cases: ids.length }));

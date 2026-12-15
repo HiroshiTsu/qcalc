@@ -71,3 +71,50 @@ test('property: a number written in a format is read back the same (3 formats ×
     }
   }
 });
+
+// ---- (fix/pilot-price-split-reading, 12-15, D-043) readAmount: three answers, every digit
+import { readAmount, decText } from '../src/numbers.ts';
+
+test('readAmount: empty, a number, not a number (never taken as empty)', () => {
+  assert.deepEqual(readAmount('', DOT), { kind: 'empty' });
+  assert.deepEqual(readAmount('   ', DOT), { kind: 'empty' });
+  assert.deepEqual(readAmount('1,500.50', DOT), { kind: 'num', dec: '1500.5' });
+  assert.deepEqual(readAmount('1.500,5', COMMA), { kind: 'num', dec: '1500.5' });
+  assert.deepEqual(readAmount('1.2.3', DOT), { kind: 'bad', why: 'chars' });
+  assert.deepEqual(readAmount('2個3個', DOT), { kind: 'bad', why: 'chars' });
+  assert.deepEqual(readAmount('1e-3', DOT), { kind: 'bad', why: 'chars' });
+  assert.deepEqual(readAmount('10⁹⁰', DOT), { kind: 'bad', why: 'chars' });
+});
+
+test('readAmount: a space between digits only between groups of three (P1: "2 3" was 23)', () => {
+  assert.deepEqual(readAmount('2 3', DOT), { kind: 'bad', why: 'spaces' });
+  assert.deepEqual(readAmount('1 50', DOT), { kind: 'bad', why: 'spaces' });
+  assert.deepEqual(readAmount('1 500', DOT), { kind: 'num', dec: '1500' });
+  assert.deepEqual(readAmount('1 500,5', SPACE), { kind: 'num', dec: '1500.5' });
+  assert.deepEqual(readAmount('1 234 567', DOT), { kind: 'num', dec: '1234567' });
+  assert.deepEqual(readAmount('1500 円', DOT), { kind: 'num', dec: '1500' });
+  assert.deepEqual(readAmount('10 %', DOT), { kind: 'num', dec: '10' });
+});
+
+test('readAmount: every digit, the words read exactly', () => {
+  assert.deepEqual(readAmount('12345678901234567', DOT), { kind: 'num', dec: '12345678901234567' });
+  assert.deepEqual(readAmount('3割', DOT), { kind: 'num', dec: '30' });
+  assert.deepEqual(readAmount('3.33割', DOT), { kind: 'num', dec: '33.3' });
+  assert.deepEqual(readAmount('1億2345万6789.01', DOT), { kind: 'num', dec: '123456789.01' });
+  assert.deepEqual(readAmount('１２３４', DOT), { kind: 'num', dec: '1234' });
+  assert.deepEqual(readAmount('−0', DOT), { kind: 'num', dec: '0' });
+  assert.deepEqual(readAmount('.5', DOT), { kind: 'num', dec: '0.5' });
+  assert.equal(decText({ m: 14600n, e: -3 }), '14.6');
+});
+
+test('property: readAmount gives what boxNum gives as text, for the numbers boxNum reads exactly (3 formats × 2,000)', () => {
+  let seed = 777;
+  const rnd = (): number => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (const [nf, group] of [[DOT, ','], [COMMA, '.'], [SPACE, ' ']] as const) {
+    for (let i = 0; i < 2000; i++) {
+      const whole = Math.floor(rnd() * 1e9), frac = String(Math.floor(rnd() * 1000)).padStart(3, '0').replace(/0+$/, '');
+      const text = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, group) + (frac ? nf.dec + frac : '');
+      assert.deepEqual(readAmount(text, nf), { kind: 'num', dec: String(boxNum(text, nf, true)) }, text);
+    }
+  }
+});

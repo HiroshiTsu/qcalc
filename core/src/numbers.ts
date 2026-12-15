@@ -89,3 +89,86 @@ export function decOf(x: unknown): Dec | null {
   const f = m[3] || '';
   return { m: BigInt(m[1] + m[2] + f), e: (m[4] ? Number(m[4]) : 0) - f.length };
 }
+
+// ---- (fix/pilot-price-split-reading, 12-15, D-043) the reading of a box in three answers, every digit kept
+
+/** What a box holds: nothing, a number (a decimal in the engine's form, its shortest: "1500", "19.9", "0.001"), or not a number. */
+export type Amount = { kind: 'empty' } | { kind: 'num'; dec: string } | { kind: 'bad'; why: 'spaces' | 'chars' };
+
+/** The shortest text of m × 10^e in the engine's form: "1500", "14.6", "-0.05", "0". */
+export function decText(d: Dec): string {
+  let m = d.m, e = d.e;
+  if (m === 0n) return '0';
+  while (e < 0 && m % 10n === 0n) { m /= 10n; e += 1; }
+  const neg = m < 0n, s = (neg ? -m : m).toString();
+  if (e >= 0) return (neg ? '-' : '') + s + '0'.repeat(e);
+  const k = -e, t = s.padStart(k + 1, '0');
+  return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
+}
+
+const alignDec = (a: Dec, b: Dec): [bigint, bigint, number] => {
+  const e = Math.min(a.e, b.e);
+  return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
+};
+/** a + b, exactly. */
+export function decAdd(a: Dec, b: Dec): Dec { const [x, y, e] = alignDec(a, b); return { m: x + y, e }; }
+/** a × b, exactly. */
+export function decMul(a: Dec, b: Dec): Dec { return { m: a.m * b.m, e: a.e + b.e }; }
+/** −1, 0 or 1 as a is below, equal to or above b. */
+export function decCmp(a: Dec, b: Dec): number { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
+/** A decimal of the engine's form ("1500", "-0.5", "2e3"), or null. */
+export function decOfText(t: string): Dec | null { return decOf(t); }
+
+// a plain number in the number format: groups of three only before the decimal sign, with the format's separator or with spaces
+// (1 500, the format "space"); returns its decimal, or null
+function plainDec(s: string, nf: NumberFormat): Dec | null {
+  const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
+  let ip = at < 0 ? s : s.slice(0, at);
+  const fp = at < 0 ? '' : s.slice(at + 1);
+  if (/[\s ]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;
+  if (/[\s ]/.test(ip)) {
+    if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[\s ]\d{3})+$/.test(ip)) return null;
+    ip = ip.replace(/[\s ]/g, '');
+  } else if (ip.indexOf(grp) >= 0) {
+    if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip)) return null;
+    ip = ip.split(grp).join('');
+  }
+  const t = ip + (at < 0 ? '' : '.' + fp);
+  if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(t)) return null;
+  return decOf(t.replace(/^(-?)\./, '$10.'));
+}
+
+/**
+ * A number typed in a box, read in three answers (D-043): empty, a number, or not a number (never taken as empty). It reads what
+ * boxNum reads (the number format, %, 割 as tenths, 億・万・千, 円 and the words of shares, full-width digits, the minus signs), with
+ * two differences: every digit is kept (no JavaScript Number: 12345678901234567 stays so, 3.33割 is 33.3), and a space between digits
+ * is only the separator of groups of three (1 500); "2 3" is two numbers, not 23. Spaces next to a word or a sign are dropped (1500 円).
+ */
+export function readAmount(text: unknown, nf: NumberFormat): Amount {
+  let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
+  if (!s) return { kind: 'empty' };
+  s = s.replace(/([^\d\s .,])[\s ]+/g, '$1').replace(/[\s ]+([^\d\s .,])/g, '$1');
+  let shift = 0;
+  s = s.replace(/円$/, '').replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
+  if (/割(?:引き?)?$/.test(s)) { s = s.replace(/割(?:引き?)?$/, ''); shift = 1; } else if (/%$/.test(s)) s = s.slice(0, -1);
+  const bad = (): Amount => ({ kind: 'bad', why: /\d[\s ]+\d/.test(s) ? 'spaces' : 'chars' });
+  let v: Dec | null;
+  const big = /^(?:([\d.,\s ]+)億)?(?:([\d.,\s ]+)万)?(?:([\d.,\s ]+)千)?([\d.,\s ]*)$/.exec(s);
+  if (big && /[億万千]/.test(s)) {
+    v = { m: 0n, e: 0 };
+    const parts: [string | undefined, number][] = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
+    for (const [p, k] of parts) {
+      if (!p) continue;
+      const d = plainDec(p, nf);
+      if (!d) return bad();
+      v = decAdd(v, { m: d.m, e: d.e + k });
+    }
+  } else {
+    v = plainDec(s, nf);
+    if (!v) return bad();
+  }
+  return { kind: 'num', dec: decText({ m: v.m, e: v.e + shift }) };
+}
+
+/** A decimal of the engine's form written for an expression ("−1.5"). */
+export function exprText(dec: string): string { return dec.replace('-', '−'); }

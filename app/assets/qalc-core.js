@@ -90,14 +90,108 @@ function decOf(x) {
     const f = m[3] || '';
     return { m: BigInt(m[1] + m[2] + f), e: (m[4] ? Number(m[4]) : 0) - f.length };
 }
-return Object.freeze({ boxNum, exactDec, roundExact, unitsValue, exprNum, exprIn, decOf });
+/** The shortest text of m × 10^e in the engine's form: "1500", "14.6", "-0.05", "0". */
+function decText(d) {
+    let m = d.m, e = d.e;
+    if (m === 0n)
+        return '0';
+    while (e < 0 && m % 10n === 0n) {
+        m /= 10n;
+        e += 1;
+    }
+    const neg = m < 0n, s = (neg ? -m : m).toString();
+    if (e >= 0)
+        return (neg ? '-' : '') + s + '0'.repeat(e);
+    const k = -e, t = s.padStart(k + 1, '0');
+    return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
+}
+const alignDec = (a, b) => {
+    const e = Math.min(a.e, b.e);
+    return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
+};
+/** a + b, exactly. */
+function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return { m: x + y, e }; }
+/** a × b, exactly. */
+function decMul(a, b) { return { m: a.m * b.m, e: a.e + b.e }; }
+/** −1, 0 or 1 as a is below, equal to or above b. */
+function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
+/** A decimal of the engine's form ("1500", "-0.5", "2e3"), or null. */
+function decOfText(t) { return decOf(t); }
+// a plain number in the number format: groups of three only before the decimal sign, with the format's separator or with spaces
+// (1 500, the format "space"); returns its decimal, or null
+function plainDec(s, nf) {
+    const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
+    let ip = at < 0 ? s : s.slice(0, at);
+    const fp = at < 0 ? '' : s.slice(at + 1);
+    if (/[\s ]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0)
+        return null;
+    if (/[\s ]/.test(ip)) {
+        if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[\s ]\d{3})+$/.test(ip))
+            return null;
+        ip = ip.replace(/[\s ]/g, '');
+    }
+    else if (ip.indexOf(grp) >= 0) {
+        if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip))
+            return null;
+        ip = ip.split(grp).join('');
+    }
+    const t = ip + (at < 0 ? '' : '.' + fp);
+    if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(t))
+        return null;
+    return decOf(t.replace(/^(-?)\./, '$10.'));
+}
+/**
+ * A number typed in a box, read in three answers (D-043): empty, a number, or not a number (never taken as empty). It reads what
+ * boxNum reads (the number format, %, 割 as tenths, 億・万・千, 円 and the words of shares, full-width digits, the minus signs), with
+ * two differences: every digit is kept (no JavaScript Number: 12345678901234567 stays so, 3.33割 is 33.3), and a space between digits
+ * is only the separator of groups of three (1 500); "2 3" is two numbers, not 23. Spaces next to a word or a sign are dropped (1500 円).
+ */
+function readAmount(text, nf) {
+    let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
+    if (!s)
+        return { kind: 'empty' };
+    s = s.replace(/([^\d\s .,])[\s ]+/g, '$1').replace(/[\s ]+([^\d\s .,])/g, '$1');
+    let shift = 0;
+    s = s.replace(/円$/, '').replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
+    if (/割(?:引き?)?$/.test(s)) {
+        s = s.replace(/割(?:引き?)?$/, '');
+        shift = 1;
+    }
+    else if (/%$/.test(s))
+        s = s.slice(0, -1);
+    const bad = () => ({ kind: 'bad', why: /\d[\s ]+\d/.test(s) ? 'spaces' : 'chars' });
+    let v;
+    const big = /^(?:([\d.,\s ]+)億)?(?:([\d.,\s ]+)万)?(?:([\d.,\s ]+)千)?([\d.,\s ]*)$/.exec(s);
+    if (big && /[億万千]/.test(s)) {
+        v = { m: 0n, e: 0 };
+        const parts = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
+        for (const [p, k] of parts) {
+            if (!p)
+                continue;
+            const d = plainDec(p, nf);
+            if (!d)
+                return bad();
+            v = decAdd(v, { m: d.m, e: d.e + k });
+        }
+    }
+    else {
+        v = plainDec(s, nf);
+        if (!v)
+            return bad();
+    }
+    return { kind: 'num', dec: decText({ m: v.m, e: v.e + shift }) };
+}
+/** A decimal of the engine's form written for an expression ("−1.5"). */
+function exprText(dec) { return dec.replace('-', '−'); }
+return Object.freeze({ boxNum, exactDec, roundExact, unitsValue, exprNum, exprIn, decOf, decText, decAdd, decMul, decCmp, decOfText, readAmount, exprText });
 })();
 // ---- core/src/shop.ts
 core.shop = (function () {
 // QCalc core: the calculations of the shopping tools "Price: discount and tax" and "Split the bill" (refactor/pilot-price-split,
-// 12-15). Moved out of app.js (openPriceTool, openSplitTool, splitExact) as they were: the same numbers and expressions. The words,
-// the digits shown and the history stay in app.js; the money's decimals are passed in (the core does not read the settings).
-var exactDec = core.numbers.exactDec, roundExact = core.numbers.roundExact, unitsValue = core.numbers.unitsValue, decOf = core.numbers.decOf, exprIn = core.numbers.exprIn, exprNum = core.numbers.exprNum;
+// 12-15). Moved out of app.js (openPriceTool, openSplitTool, splitExact); the words, the digits shown and the history stay in app.js, the
+// money's decimals are passed in (the core does not read the settings). (fix/pilot-price-split-reading, 12-15) The numbers come in and go
+// out as decimals in the engine's form, worked out exactly: no JavaScript Number, every digit kept (P2, P3 of pilot-price-split.md).
+var exactDec = core.numbers.exactDec, roundExact = core.numbers.roundExact, decOf = core.numbers.decOf, decText = core.numbers.decText, decAdd = core.numbers.decAdd, decMul = core.numbers.decMul, exprText = core.numbers.exprText;
 /** The step of money as a number (0.01 for 2 decimals, 1 for none). */
 function moneyStep(money) { return Math.pow(10, -money.dec); }
 /** The step of money as text ("0.01", "1"). */
@@ -108,46 +202,61 @@ function moneyScale(money) { return money.dec ? ' × ' + Math.pow(10, money.dec)
 function roundFn(mode) { return mode === 'down' ? 'floor' : mode === 'up' ? 'ceil' : 'round'; }
 /**
  * The price with its discounts and the tax, worked out exactly (fractions of BigInt) and rounded to the money's unit as chosen.
- * add: the price is before tax (the discounts taken first, then the tax added); else it is with tax (the price before tax found).
- * null when a number is not a plain decimal.
+ * The numbers are decimals in the engine's form ("1500", "19.99"); so are the amounts returned. add: the price is before tax (the
+ * discounts taken first, then the tax added); else it is with tax (the price before tax found). null when a number is not a decimal.
  */
 function price(q, money) {
-    const u = moneyStep(money), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(money);
+    const u = moneyStepText(money), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(money);
     const P = exactDec(q.price), T = exactDec(q.tax), O = exactDec(q.off), O2 = exactDec(q.off2);
     if (!P || !T || !O || !O2)
         return null;
     const mul = (a, b) => [a[0] * b[0], a[1] * b[1]];
     const less = (p) => [100n * p[1] - p[0], 100n * p[1]];
     const more = (p) => [100n * p[1] + p[0], 100n * p[1]];
+    const units = (r) => decText({ m: r, e: -money.dec });
     if (q.add) {
-        const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u), total = roundExact(mul(afterF, more(T)), m, u);
-        const disc = `${exprIn(q.price)}${q.off ? ` × (1 − ${exprIn(q.off)}%)` : ''}${q.off2 ? ` × (1 − ${exprIn(q.off2)}%)` : ''}`;
-        return { add: true, total: total.v, after: after.v, tax: unitsValue(total.r - after.r, u), saved: unitsValue(roundExact(mul(P, more(T)), m, u).r - total.r, u),
-            totalExpr: `${fn}(${disc} × (1 + ${exprIn(q.tax)}%)${scale}`, afterExpr: `${fn}(${disc}${scale}` };
+        const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u).r, total = roundExact(mul(afterF, more(T)), m, u).r;
+        const disc = `${exprText(q.price)}${q.off !== '0' ? ` × (1 − ${exprText(q.off)}%)` : ''}${q.off2 !== '0' ? ` × (1 − ${exprText(q.off2)}%)` : ''}`;
+        return { add: true, total: units(total), after: units(after), tax: units(total - after), saved: units(roundExact(mul(P, more(T)), m, u).r - total),
+            totalExpr: `${fn}(${disc} × (1 + ${exprText(q.tax)}%)${scale}`, afterExpr: `${fn}(${disc}${scale}` };
     }
-    const before = roundExact([P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])], m, u), whole = roundExact(P, 'near', u);
-    return { add: false, before: before.v, tax: q.price === whole.v ? unitsValue(whole.r - before.r, u) : q.price - before.v,
-        beforeExpr: `${fn}(${exprIn(q.price)} / (1 + ${exprIn(q.tax)}%)${scale}` };
+    const before = roundExact([P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])], m, u).r;
+    const p = decOf(q.price);
+    return { add: false, before: units(before), tax: decText(decAdd(p, { m: -before, e: -money.dec })),
+        beforeExpr: `${fn}(${exprText(q.price)} / (1 + ${exprText(q.tax)}%)${scale}` };
 }
-/** Each person's share of total t among n people, rounded up and down to steps of u. */
+/**
+ * Each person's share of the total t among n people (a whole number), rounded up and down to steps of u, exactly; what is paid too
+ * much when everyone pays the share rounded up, and what one person pays more when the others pay it rounded down. Decimals in the
+ * engine's form; null when one is not.
+ */
 function split(t, n, u) {
-    const up = Math.ceil(t / n / u - 1e-9) * u, down = Math.floor(t / n / u + 1e-9) * u;
-    return { up, down, over: up * n - t, short: t - down * n,
-        upExpr: `ceil(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}`, downExpr: `floor(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` };
+    const T = decOf(t), N = decOf(n), U = decOf(u);
+    if (!T || !N || !U || N.e < 0 || N.m < 1n || U.m <= 0n)
+        return null;
+    const people = { m: N.m * 10n ** BigInt(N.e), e: 0 };
+    const per = decMul(people, U), e = Math.min(T.e, per.e);
+    const x = T.m * 10n ** BigInt(T.e - e), y = per.m * 10n ** BigInt(per.e - e);
+    const floor = (a, b) => (a >= 0n ? a / b : -((-a + b - 1n) / b));
+    const downK = floor(x, y), upK = x % y === 0n ? downK : downK + 1n;
+    const up = decMul({ m: upK, e: 0 }, U), down = decMul({ m: downK, e: 0 }, U);
+    const nT = exprText(decText(people)), uT = exprText(decText(U)), tT = exprText(decText(T));
+    return { up: decText(up), down: decText(down), over: decText(decAdd(decMul(up, people), { m: -T.m, e: T.e })), short: decText(decAdd(T, { m: -decMul(down, people).m, e: down.e })),
+        upExpr: `ceil(${tT} / ${nT} / ${uT}) × ${uT}`, downExpr: `floor(${tT} / ${nT} / ${uT}) × ${uT}` };
 }
 /**
  * The shares that add up to the total exactly, in the smallest unit of the money: the total in that unit (BigInt) divided by the
- * people, the remainder (more) paying one unit more. txt: the decimal as typed (boxNum's text); else t. null when the total is not a
- * whole number of that unit, or the people are not a whole number of 1 or more.
+ * people, the remainder (more) paying one unit more. t and n: decimals in the engine's form. null when the total is not a whole
+ * number of that unit, or the people are not a whole number of 1 or more.
  */
-function splitExact(t, n, txt, money) {
-    const D = money.dec, d = decOf(txt !== undefined && txt !== null && txt !== '' ? txt : t);
-    if (!d || d.m < 0n || !Number.isSafeInteger(n) || n < 1)
+function splitExact(t, n, money) {
+    const D = money.dec, d = decOf(t), p = decOf(n);
+    if (!d || d.m < 0n || !p || p.e < 0 || p.m < 1n)
         return null;
     const k = d.e + D;
     if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n)
         return null;
-    const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k), N = BigInt(n);
+    const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k), N = p.m * 10n ** BigInt(p.e);
     return { total: big, share: big / N, more: big % N, people: N };
 }
 /** An amount of whole units of the money written out in the engine's form ("3334", "33.34"). */
