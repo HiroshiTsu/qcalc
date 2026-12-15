@@ -173,3 +173,24 @@ test('limits: the zeros in front and at the end are not significant digits, but 
   assert.equal(parseDec5('1' + '0'.repeat(LIMITS.exponent)), null); // (400,001 digits in all)
   assert.equal((readAmount5('1' + '0'.repeat(LIMITS.digits + 5), DOT) as { kind: string }).kind, 'num'); // (one significant digit)
 });
+
+// ---- (FieldPolicy) a box reads only what its policy allows
+import { POLICY } from '../src/numbers.ts';
+import type { FieldPolicy } from '../src/numbers.ts';
+
+test('FieldPolicy: money, rate, count, and the default (everything boxNum reads)', () => {
+  const D = { dec: '.', group: ',' }, num = (t: string, p: FieldPolicy = POLICY.any) => readAmount5(t, D, p);
+  assert.deepEqual(num('1500円', POLICY.money), { kind: 'num', dec: '1500' });
+  assert.deepEqual(num('1億2000万', POLICY.money), { kind: 'num', dec: '120000000' });
+  assert.equal(num('10%', POLICY.money).kind, 'bad');
+  assert.equal(num('3割', POLICY.money).kind, 'bad');
+  assert.equal(num('100株', POLICY.money).kind, 'bad');
+  assert.deepEqual(num('3割', POLICY.rate), { kind: 'num', dec: '30' });
+  assert.deepEqual(num('10%', POLICY.rate), { kind: 'num', dec: '10' });
+  assert.equal(num('1500円', POLICY.rate).kind, 'bad');
+  assert.equal(num('1万', POLICY.rate).kind, 'bad');
+  assert.deepEqual(num('1.5万', POLICY.count), { kind: 'num', dec: '15000' });
+  assert.equal(num('3人', POLICY.count).kind, 'bad');
+  assert.deepEqual(num('100株'), { kind: 'num', dec: '100' });
+  assert.deepEqual(num('3割'), { kind: 'num', dec: '30' });
+});

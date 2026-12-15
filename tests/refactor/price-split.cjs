@@ -159,6 +159,12 @@ async function collect() {
   put('shown/split.en.17digits.dec0', await shownCase('en-US', 'dot', 'en', 'split', { total: '12345678901234567.01', n: '3' }, 0, DEC0));
   put('shown/split.en.dec0', await shownCase('en-US', 'dot', 'en', 'split', { total: '100.01', n: '3' }, 0, DEC0));
   put('shown/split.ja.plain', await shownCase('ja-JP', 'dot', 'ja', 'split', { total: '10000', n: '3', unit: '100' }, 0));
+  // (I7, 12-15) a share just above or just below a whole number of steps: the split had a margin of 1e-9 steps (Math.ceil(t / n / u − 1e-9))
+  // and rounded such a share the wrong way; and a share of a tiny part of a step among very many people
+  put('margin/split.en.just-above', await runTool(setup('en-US', 'dot', 'en').split, { total: '300.000000000015', n: '3', unit: '0.01' }));
+  put('margin/split.en.just-below', await runTool(setup('en-US', 'dot', 'en').split, { total: '299.999999999985', n: '3', unit: '0.01' }));
+  put('margin/split.ja.just-above', await runTool(setup('ja-JP', 'dot', 'ja').split, { total: '30000.000003', n: '3', unit: '100' }));
+  put('margin/split.ja.tiny-share', await runTool(setup('ja-JP', 'dot', 'ja').split, { total: '1', n: '1000000000000', unit: '1' }));
   // the boxes a tool kept, written again in another number format (toolSaved, A03-a)
   const KEYS = { dot: '.,', comma: ',.', space: ', ' };
   const kept = ['1500', '1,500.5', '1.500,5', '1 500,5', '1.5', '1,5', '2 3', '3割', '1億', '1.2.3', '19.99', '1e-3', '１２３４'];

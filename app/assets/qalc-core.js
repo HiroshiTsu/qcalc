@@ -169,13 +169,23 @@ function plainDec(s, nf) {
         return null;
     return decOf(t.replace(/^(-?)\./, '$10.'));
 }
+const POLICY = Object.freeze({
+    /** a sum of money: 1500, 1500円, 1億2000万 */
+    money: Object.freeze({ percent: false, bigWords: true, currency: true, shares: false }),
+    /** a rate in %: 10, 10%, 3割 */
+    rate: Object.freeze({ percent: true, bigWords: false, currency: false, shares: false }),
+    /** a count: 3, 1.5万 */
+    count: Object.freeze({ percent: false, bigWords: true, currency: false, shares: false }),
+    /** everything boxNum reads (the boxes of the tools not moved yet) */
+    any: Object.freeze({ percent: true, bigWords: true, currency: true, shares: true })
+});
 /**
  * A number typed in a box, read in three answers (D-043): empty, a number, or not a number (never taken as empty). It reads what
  * boxNum reads (the number format, %, 割 as tenths, 億・万・千, 円 and the words of shares, full-width digits, the minus signs), with
  * two differences: every digit is kept (no JavaScript Number: 12345678901234567 stays so, 3.33割 is 33.3), and a space between digits
  * is only the separator of groups of three (1 500); "2 3" is two numbers, not 23. Spaces next to a word or a sign are dropped (1500 円).
  */
-function readAmount(text, nf) {
+function readAmount(text, nf, policy = POLICY.any) {
     let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
     if (!s)
         return { kind: 'empty' };
@@ -184,17 +194,24 @@ function readAmount(text, nf) {
         return { kind: 'bad', why: 'size' };
     s = s.replace(/([^\d\s .,])[\s ]+/g, '$1').replace(/[\s ]+([^\d\s .,])/g, '$1');
     let shift = 0;
-    s = s.replace(/円$/, '').replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
-    if (/割(?:引き?)?$/.test(s)) {
-        s = s.replace(/割(?:引き?)?$/, '');
-        shift = 1;
+    if (policy.currency)
+        s = s.replace(/円$/, '');
+    if (policy.shares)
+        s = s.replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
+    if (policy.percent) {
+        if (/割(?:引き?)?$/.test(s)) {
+            s = s.replace(/割(?:引き?)?$/, '');
+            shift = 1;
+        }
+        else if (/%$/.test(s))
+            s = s.slice(0, -1);
     }
-    else if (/%$/.test(s))
-        s = s.slice(0, -1);
     const bad = () => ({ kind: 'bad', why: /\d[\s ]+\d/.test(s) ? 'spaces' : 'chars' });
     let v;
     const big = /^(?:([\d.,\s ]+)億)?(?:([\d.,\s ]+)万)?(?:([\d.,\s ]+)千)?([\d.,\s ]*)$/.exec(s);
     if (big && /[億万千]/.test(s)) {
+        if (!policy.bigWords)
+            return bad();
         v = { m: 0n, e: 0 };
         const parts = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
         for (const [p, k] of parts) {
@@ -240,7 +257,7 @@ function groupThree(digits, sep) {
         parts.push(digits.slice(k, k + 3));
     return parts.join(sep);
 }
-return Object.freeze({ LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decOfText, readAmount, exprText, parseDec, decEq, groupThree });
+return Object.freeze({ LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decOfText, POLICY, readAmount, exprText, parseDec, decEq, groupThree });
 })();
 // ---- core/src/shop.ts
 core.shop = (function () {

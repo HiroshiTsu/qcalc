@@ -25688,7 +25688,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const numBox = (f) => !f.opts && f.kind !== 'date' && f.kind !== 'time';
   // what a box says, read in a number format: the number (a box of one), the price and the shares of a line of the buys (area), a number
   // and its unit ("1.5 kg" of the unit price); null when it is not read
-  function boxReading(t, nf, area) {
+  // ((fix/pilot-price-split-reading, FieldPolicy) policy: a box of a tool moved to the core (the price, the split) is read as the tool
+  // reads it (QalcCore.numbers.readAmount with the box's policy), so that a box written again in another number format reads the same)
+  function boxReading(t, nf, area, policy) {
+    if (policy) { const r = QalcCore.numbers.readAmount(t, nf, policy); return r.kind === 'num' ? r.dec : null; }
     if (area) { const r = buyLine(t, nf); return r ? r.p + ' ' + r.n : null; }
     const v = boxNum(t, nf);
     if (Number.isFinite(v)) return String(v);
@@ -25704,7 +25707,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // that is not read the same so is kept as it is and held (it was refused before, and would now be read: "1,2 100" with a decimal point
   // is 1.2 × 100 with a decimal comma), until it is typed again; a line read in neither format is kept and refused as before.
   // held: the lines held before, [[format, line]], read in their own format. → { t: the text, held: [[format, line]] }
-  function convertBox(text, from, to, area, held) {
+  function convertBox(text, from, to, area, held, policy) {
     text = String(text);
     held = held || [];
     if (from === to && !held.length) return { t: text, held: [] };
@@ -25716,12 +25719,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!line) return s;
       const h = held.find((x) => x[1] === line), fk = h ? h[0] : from, fromNf = nfOf(fk);
       if (!fromNf || !toNf || fk === to) return s;
-      const a = boxReading(line, fromNf, area);
-      if (a === null) { if (boxReading(line, toNf, area) !== null) keep.push([fk, line]); return s; }
+      const a = boxReading(line, fromNf, area, policy);
+      if (a === null) { if (boxReading(line, toNf, area, policy) !== null) keep.push([fk, line]); return s; }
       const r = area ? buyLine(line, fromNf) : null;
       const tries = [swapNumFmt(s, fromNf, toNf), swapNumFmt(s, fromNf, toNf, true)];
       if (r) { const p = plainNum(r.p, toNf), n = plainNum(r.n, toNf); if (p !== null && n !== null) tries.push(p + ' ' + n); }
-      for (const c of tries) if (boxReading(c.trim(), toNf, area) === a) return c;
+      for (const c of tries) if (boxReading(c.trim(), toNf, area, policy) === a) return c;
       keep.push([fk, line]);
       return s;
     });
@@ -25758,7 +25761,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!numBox(fd) || typeof o[k] !== 'string') continue;
       const s = Array.isArray(src[k]) && nfOf(src[k][0]) && typeof src[k][1] === 'string' ? src[k] : [was, o[k]];
       const h = Array.isArray(hold[k]) ? hold[k].filter((x) => Array.isArray(x) && nfOf(x[0]) && typeof x[1] === 'string') : [];
-      const r = convertBox(s[1], s[0], cur, fd.area, h);
+      const r = convertBox(s[1], s[0], cur, fd.area, h, fd.read);
       o[k] = r.t;
       if (s[0] !== cur && r.t !== s[1]) o.src[k] = [s[0], s[1]];
       if (r.held.length) o.hold[k] = r.held;
@@ -25803,7 +25806,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const inp = t.inputs[f.k];
         if (!numBox(f) || !inp) continue;
         // (an example shown: its values written again; the user's, kept with their format, are read when they come back)
-        const s = (!(t.trying && t.trying()) && src[f.k]) || [nfKey(was), inp.value], r = convertBox(s[1], s[0], cur, f.area, hold[f.k]);
+        const s = (!(t.trying && t.trying()) && src[f.k]) || [nfKey(was), inp.value], r = convertBox(s[1], s[0], cur, f.area, hold[f.k], f.read);
         inp.value = r.t;
         if (s[0] !== cur && r.t !== s[1]) { src[f.k] = s; shown[f.k] = r.t; } else delete src[f.k];
         if (r.held.length) hold[f.k] = r.held; else delete hold[f.k];
@@ -26071,11 +26074,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'dir', label: tr('The price is', '値段は'), opts: [['add', tr('before tax', '税抜')], ['remove', tr('with tax', '税込')]], def: 'add' },
         // ((2.1.0, B-10 R5-09) the example of a price with cents in the number format of the page (the box writes it so): it was "e.g. 19,99"
         // in every format, refused with a decimal point)
-        { k: 'price', label: tr('Price', '値段'), def: '', ph: MONEY().dec ? tr('e.g. 19.99', '例：19.99') : tr('e.g. 1500', '例：1500') },
-        { k: 'off', label: tr('Discount (%)', '割引（% か ○割）'), def: '', ph: tr('e.g. 10', '例：10、3割'), when: (v) => v.dir === 'add' },
-        { k: 'tax', label: tr('Tax rate (%)', '税率（%）'), def: rates[0] ? toDisplay(rates[0]) : '', ph: tr('e.g. 10', '例：10'), chips: () => rates.map((r) => toDisplay(r)) },
+        // ((fix/pilot-price-split-reading, FieldPolicy) read: what each box may hold besides a number (QalcCore.numbers.POLICY): the
+        // price a sum of money (1500円, 1億), the tax and the discounts a rate (10%, 3割); used by the tool and when a box is written again
+        { k: 'price', label: tr('Price', '値段'), def: '', ph: MONEY().dec ? tr('e.g. 19.99', '例：19.99') : tr('e.g. 1500', '例：1500'), read: QalcCore.numbers.POLICY.money },
+        { k: 'off', label: tr('Discount (%)', '割引（% か ○割）'), def: '', ph: tr('e.g. 10', '例：10、3割'), when: (v) => v.dir === 'add', read: QalcCore.numbers.POLICY.rate },
+        { k: 'tax', label: tr('Tax rate (%)', '税率（%）'), def: rates[0] ? toDisplay(rates[0]) : '', ph: tr('e.g. 10', '例：10'), chips: () => rates.map((r) => toDisplay(r)), read: QalcCore.numbers.POLICY.rate },
         { k: 'round', label: tr('Rounding', '端数'), opts: ROUNDING(), def: LANG === 'ja' ? 'down' : 'near' },
-        { k: 'off2', label: tr('Second discount (%)', '続けての割引（%）'), def: '', ph: tr('e.g. 5', '例：5'), more: true, when: (v) => v.dir === 'add' }
+        { k: 'off2', label: tr('Second discount (%)', '続けての割引（%）'), def: '', ph: tr('e.g. 5', '例：5'), more: true, when: (v) => v.dir === 'add', read: QalcCore.numbers.POLICY.rate }
       ],
       hint: tr('The discount is taken first, then the tax is added; the result is rounded to the currency’s unit as chosen.', '割引を先に引いてから税を足し、最後に端数を処理します（日本語では 1 円単位）。'),
       caution: tr('The tax rates are the usual rates of the language as of November 2026; check the rate that applies.', '前提：税率の初期値は 2026 年 11 月時点のもの。当てはまる税率を確かめてください。'),
@@ -26085,7 +26090,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((fix/pilot-price-split-reading, 12-15, D-043) each box read in three answers (QalcCore.numbers.readAmount: empty, a number with
         // every digit, or not a number), and the amounts worked out from those decimals: "2 3" was read 23 (P1), a price of 17 digits lost
         // its last digits (P2). An empty tax or discount is 0 as before; a box of spaces only is empty (it was "not a number")
-        const Q = QalcCore.numbers, read = (k) => Q.readAmount(v[k], NF);
+        const Q = QalcCore.numbers, read = (k) => Q.readAmount(v[k], NF, k === 'price' ? Q.POLICY.money : Q.POLICY.rate);
         const add = v.dir === 'add', P = read('price'), O = add ? read('off') : { kind: 'empty' }, O2 = add ? read('off2') : { kind: 'empty' };
         if (P.kind === 'empty') return { msg: tr('Enter the price', '値段を入れてください') };
         const offs = (O.kind === 'num' && O.dec !== '0') || (O2.kind === 'num' && O2.dec !== '0');
@@ -26242,8 +26247,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return simpleTool('split', tr('Split the bill', '割り勘'), {
       chips: [[tr('10000 for 3', '10000 円を 3 人'), { total: '10000', n: '3', unit: MONEY().dec ? moneyStepText() : '100' }], [tr('7777 for 4', '7777 円を 4 人'), { total: '7777', n: '4', unit: MONEY().dec ? moneyStepText() : '10' }]],
       fields: [
-        { k: 'total', label: tr('Total', '合計'), def: '', ph: tr('e.g. 10000', '例：10000') },
-        { k: 'n', label: tr('People', '人数'), def: '', ph: tr('e.g. 3', '例：3') },
+        { k: 'total', label: tr('Total', '合計'), def: '', ph: tr('e.g. 10000', '例：10000'), read: QalcCore.numbers.POLICY.money },
+        { k: 'n', label: tr('People', '人数'), def: '', ph: tr('e.g. 3', '例：3'), read: QalcCore.numbers.POLICY.count },
         { k: 'unit', label: tr('Each pays in steps of', '1 人分の単位'), opts: MONEY().dec ? [0, 1, 2].map((k) => { const d = MONEY().dec - k, v = d > 0 ? '0.' + '0'.repeat(d - 1) + '1' : String(Math.pow(10, -d)); return [v, d > 0 ? decSign((+v).toFixed(MONEY().dec)) : v]; }) : [['1', JA ? '1 円' : '1'], ['10', JA ? '10 円' : '10'], ['100', JA ? '100 円' : '100']], def: MONEY().dec ? moneyStepText() : '100' }
       ],
       hint: tr('Each pays the share rounded up to the step; what is paid too much is shown (or, rounded down, what one person pays more).', '1 人分を単位で切り上げた額と、集めすぎた額を出します（切り捨てたときに 1 人が多く払う額も）。'),
@@ -26251,7 +26256,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((fix/pilot-price-split-reading, 12-15, D-043) the boxes read in three answers with every digit (QalcCore.numbers.readAmount), the
         // shares worked out exactly from those decimals: "2 3" people were 23 (P1), the expressions were cut to 12 significant digits and
         // the shares worked out with JavaScript numbers (P3). A box of spaces only is empty (it was "not a number")
-        const Q = QalcCore.numbers, T = Q.readAmount(v.total, NF), P = Q.readAmount(v.n, NF);
+        const Q = QalcCore.numbers, T = Q.readAmount(v.total, NF, Q.POLICY.money), P = Q.readAmount(v.n, NF, Q.POLICY.count);
         if (T.kind === 'empty' || P.kind === 'empty') return { msg: tr('Enter the total and the number of people', '合計と人数を入れてください') };
         // ((refactor/pilot-price-split, 12-15) the shares and their expressions worked out in the core as before (core/src/shop.ts)
         // ((QRF-06) the rules (a total from 0, people a whole number from 1, a step above 0) are kept by the core, which says the first

@@ -19,6 +19,16 @@
    "rows": []
   }
  },
+ "en-comma/price.price.remove/10%": {
+  "reasons": [
+   "I6"
+  ],
+  "value": {
+   "msg": "The price must be a number, such as 1500",
+   "bad": "price",
+   "rows": []
+  }
+ },
  "en-comma/price.price.remove/12345678901234567": {
   "reasons": [
    "I2",
@@ -65,6 +75,26 @@
    "rows": []
   }
  },
+ "en-comma/price.price.remove/3割": {
+  "reasons": [
+   "I6"
+  ],
+  "value": {
+   "msg": "The price must be a number, such as 1500",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "en-comma/price.price/10%": {
+  "reasons": [
+   "I6"
+  ],
+  "value": {
+   "msg": "The price must be a number, such as 1500",
+   "bad": "price",
+   "rows": []
+  }
+ },
  "en-comma/price.price/12345678901234567": {
   "reasons": [
    "I2",
@@ -104,6 +134,16 @@
  "en-comma/price.price/2 3": {
   "reasons": [
    "I1"
+  ],
+  "value": {
+   "msg": "The price must be a number, such as 1500",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "en-comma/price.price/3割": {
+  "reasons": [
+   "I6"
   ],
   "value": {
    "msg": "The price must be a number, such as 1500",
@@ -430,61 +470,13 @@
  },
  "en-comma/split.n/1500円": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "Each (rounded up)",
-     "small": "",
-     "value": "6,67",
-     "expr": "ceil(10000 / 1500 / 0.01) × 0.01",
-     "exact": {
-      "input": "6.67",
-      "value": "6.67",
-      "round": {
-       "m": "up",
-       "step": "0.01",
-       "cur": "USD"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "Paid too much",
-     "small": "",
-     "value": "5,00",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "Rounded down: each",
-     "small": "one person pays 10,00 more",
-     "value": "6,66",
-     "expr": "floor(10000 / 1500 / 0.01) × 0.01",
-     "exact": {
-      "input": "6.66",
-      "value": "6.66",
-      "round": {
-       "m": "down",
-       "step": "0.01",
-       "cur": "USD"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "Exact, in steps of 0,01",
-     "small": "adds up to 10.000,00",
-     "value": "6,67 × 1000 people, 6,66 × 500 people",
-     "expr": "",
-     "exact": null,
-     "copy": "6,67 × 1000 people, 6,66 × 500 people (adds up to 10.000,00)"
-    }
-   ]
+   "msg": "The number of people must be a whole number of 1 or more",
+   "bad": "n",
+   "rows": []
   }
  },
  "en-comma/split.n/1 500": {
@@ -1148,61 +1140,13 @@
  },
  "en-comma/split.total/10%": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "Each (rounded up)",
-     "small": "",
-     "value": "3,34",
-     "expr": "ceil(10 / 3 / 0.01) × 0.01",
-     "exact": {
-      "input": "3.34",
-      "value": "3.34",
-      "round": {
-       "m": "up",
-       "step": "0.01",
-       "cur": "USD"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "Paid too much",
-     "small": "",
-     "value": "0,02",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "Rounded down: each",
-     "small": "one person pays 0,01 more",
-     "value": "3,33",
-     "expr": "floor(10 / 3 / 0.01) × 0.01",
-     "exact": {
-      "input": "3.33",
-      "value": "3.33",
-      "round": {
-       "m": "down",
-       "step": "0.01",
-       "cur": "USD"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "Exact, in steps of 0,01",
-     "small": "adds up to 10,00",
-     "value": "3,34 × 1 person, 3,33 × 2 people",
-     "expr": "",
-     "exact": null,
-     "copy": "3,34 × 1 person, 3,33 × 2 people (adds up to 10,00)"
-    }
-   ]
+   "msg": "The total must be a number",
+   "bad": "total",
+   "rows": []
   }
  },
  "en-comma/split.total/1234567890123": {
@@ -1691,61 +1635,13 @@
  },
  "en-comma/split.total/3割": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "Each (rounded up)",
-     "small": "",
-     "value": "10,00",
-     "expr": "ceil(30 / 3 / 0.01) × 0.01",
-     "exact": {
-      "input": "10",
-      "value": "10",
-      "round": {
-       "m": "up",
-       "step": "0.01",
-       "cur": "USD"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "Paid too much",
-     "small": "",
-     "value": "0,00",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "Rounded down: each",
-     "small": "one person pays 0,00 more",
-     "value": "10,00",
-     "expr": "floor(30 / 3 / 0.01) × 0.01",
-     "exact": {
-      "input": "10",
-      "value": "10",
-      "round": {
-       "m": "down",
-       "step": "0.01",
-       "cur": "USD"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "Exact, in steps of 0,01",
-     "small": "adds up to 30,00",
-     "value": "10,00 × 3 people",
-     "expr": "",
-     "exact": null,
-     "copy": "10,00 × 3 people (adds up to 30,00)"
-    }
-   ]
+   "msg": "The total must be a number",
+   "bad": "total",
+   "rows": []
   }
  },
  "en-comma/split.total/−0": {
@@ -2063,6 +1959,16 @@
    "rows": []
   }
  },
+ "en-dot/price.price.remove/10%": {
+  "reasons": [
+   "I6"
+  ],
+  "value": {
+   "msg": "The price must be a number, such as 1500",
+   "bad": "price",
+   "rows": []
+  }
+ },
  "en-dot/price.price.remove/12345678901234567": {
   "reasons": [
    "I2",
@@ -2109,6 +2015,26 @@
    "rows": []
   }
  },
+ "en-dot/price.price.remove/3割": {
+  "reasons": [
+   "I6"
+  ],
+  "value": {
+   "msg": "The price must be a number, such as 1500",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "en-dot/price.price/10%": {
+  "reasons": [
+   "I6"
+  ],
+  "value": {
+   "msg": "The price must be a number, such as 1500",
+   "bad": "price",
+   "rows": []
+  }
+ },
  "en-dot/price.price/12345678901234567": {
   "reasons": [
    "I2",
@@ -2148,6 +2074,16 @@
  "en-dot/price.price/2 3": {
   "reasons": [
    "I1"
+  ],
+  "value": {
+   "msg": "The price must be a number, such as 1500",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "en-dot/price.price/3割": {
+  "reasons": [
+   "I6"
   ],
   "value": {
    "msg": "The price must be a number, such as 1500",
@@ -2533,61 +2469,13 @@
  },
  "en-dot/split.n/1500円": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "Each (rounded up)",
-     "small": "",
-     "value": "6.67",
-     "expr": "ceil(10000 / 1500 / 0.01) × 0.01",
-     "exact": {
-      "input": "6.67",
-      "value": "6.67",
-      "round": {
-       "m": "up",
-       "step": "0.01",
-       "cur": "USD"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "Paid too much",
-     "small": "",
-     "value": "5.00",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "Rounded down: each",
-     "small": "one person pays 10.00 more",
-     "value": "6.66",
-     "expr": "floor(10000 / 1500 / 0.01) × 0.01",
-     "exact": {
-      "input": "6.66",
-      "value": "6.66",
-      "round": {
-       "m": "down",
-       "step": "0.01",
-       "cur": "USD"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "Exact, in steps of 0.01",
-     "small": "adds up to 10,000.00",
-     "value": "6.67 × 1000 people, 6.66 × 500 people",
-     "expr": "",
-     "exact": null,
-     "copy": "6.67 × 1000 people, 6.66 × 500 people (adds up to 10,000.00)"
-    }
-   ]
+   "msg": "The number of people must be a whole number of 1 or more",
+   "bad": "n",
+   "rows": []
   }
  },
  "en-dot/split.n/1 500": {
@@ -3310,61 +3198,13 @@
  },
  "en-dot/split.total/10%": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "Each (rounded up)",
-     "small": "",
-     "value": "3.34",
-     "expr": "ceil(10 / 3 / 0.01) × 0.01",
-     "exact": {
-      "input": "3.34",
-      "value": "3.34",
-      "round": {
-       "m": "up",
-       "step": "0.01",
-       "cur": "USD"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "Paid too much",
-     "small": "",
-     "value": "0.02",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "Rounded down: each",
-     "small": "one person pays 0.01 more",
-     "value": "3.33",
-     "expr": "floor(10 / 3 / 0.01) × 0.01",
-     "exact": {
-      "input": "3.33",
-      "value": "3.33",
-      "round": {
-       "m": "down",
-       "step": "0.01",
-       "cur": "USD"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "Exact, in steps of 0.01",
-     "small": "adds up to 10.00",
-     "value": "3.34 × 1 person, 3.33 × 2 people",
-     "expr": "",
-     "exact": null,
-     "copy": "3.34 × 1 person, 3.33 × 2 people (adds up to 10.00)"
-    }
-   ]
+   "msg": "The total must be a number",
+   "bad": "total",
+   "rows": []
   }
  },
  "en-dot/split.total/1234567890123": {
@@ -3912,61 +3752,13 @@
  },
  "en-dot/split.total/3割": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "Each (rounded up)",
-     "small": "",
-     "value": "10.00",
-     "expr": "ceil(30 / 3 / 0.01) × 0.01",
-     "exact": {
-      "input": "10",
-      "value": "10",
-      "round": {
-       "m": "up",
-       "step": "0.01",
-       "cur": "USD"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "Paid too much",
-     "small": "",
-     "value": "0.00",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "Rounded down: each",
-     "small": "one person pays 0.00 more",
-     "value": "10.00",
-     "expr": "floor(30 / 3 / 0.01) × 0.01",
-     "exact": {
-      "input": "10",
-      "value": "10",
-      "round": {
-       "m": "down",
-       "step": "0.01",
-       "cur": "USD"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "Exact, in steps of 0.01",
-     "small": "adds up to 30.00",
-     "value": "10.00 × 3 people",
-     "expr": "",
-     "exact": null,
-     "copy": "10.00 × 3 people (adds up to 30.00)"
-    }
-   ]
+   "msg": "The total must be a number",
+   "bad": "total",
+   "rows": []
   }
  },
  "en-dot/split.total/−0": {
@@ -4284,6 +4076,16 @@
    "rows": []
   }
  },
+ "ja-comma/price.price.remove/10%": {
+  "reasons": [
+   "I6"
+  ],
+  "value": {
+   "msg": "値段は 1500 のような数にしてください",
+   "bad": "price",
+   "rows": []
+  }
+ },
  "ja-comma/price.price.remove/12345678901234567": {
   "reasons": [
    "I2"
@@ -4322,6 +4124,26 @@
  "ja-comma/price.price.remove/2 3": {
   "reasons": [
    "I1"
+  ],
+  "value": {
+   "msg": "値段は 1500 のような数にしてください",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "ja-comma/price.price.remove/3割": {
+  "reasons": [
+   "I6"
+  ],
+  "value": {
+   "msg": "値段は 1500 のような数にしてください",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "ja-comma/price.price/10%": {
+  "reasons": [
+   "I6"
   ],
   "value": {
    "msg": "値段は 1500 のような数にしてください",
@@ -4368,6 +4190,16 @@
  "ja-comma/price.price/2 3": {
   "reasons": [
    "I1"
+  ],
+  "value": {
+   "msg": "値段は 1500 のような数にしてください",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "ja-comma/price.price/3割": {
+  "reasons": [
+   "I6"
   ],
   "value": {
    "msg": "値段は 1500 のような数にしてください",
@@ -4694,61 +4526,13 @@
  },
  "ja-comma/split.n/1500円": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "1 人（切り上げ）",
-     "small": "",
-     "value": "100円",
-     "expr": "ceil(10000 / 1500 / 100) × 100",
-     "exact": {
-      "input": "100",
-      "value": "100",
-      "round": {
-       "m": "up",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "集めすぎ",
-     "small": "",
-     "value": "140.000円",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "切り捨て：1 人",
-     "small": "1 人が 10.000 多く払う",
-     "value": "0円",
-     "expr": "floor(10000 / 1500 / 100) × 100",
-     "exact": {
-      "input": "0",
-      "value": "0",
-      "round": {
-       "m": "down",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "ぴったり（1 円単位）",
-     "small": "合計 10.000円",
-     "value": "7円 × 1000 人、6円 × 500 人",
-     "expr": "",
-     "exact": null,
-     "copy": "7円 × 1000 人、6円 × 500 人（合計 10.000円）"
-    }
-   ]
+   "msg": "人数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": []
   }
  },
  "ja-comma/split.n/1 500": {
@@ -5396,61 +5180,13 @@
  },
  "ja-comma/split.total/10%": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "1 人（切り上げ）",
-     "small": "",
-     "value": "100円",
-     "expr": "ceil(10 / 3 / 100) × 100",
-     "exact": {
-      "input": "100",
-      "value": "100",
-      "round": {
-       "m": "up",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "集めすぎ",
-     "small": "",
-     "value": "290円",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "切り捨て：1 人",
-     "small": "1 人が 10 多く払う",
-     "value": "0円",
-     "expr": "floor(10 / 3 / 100) × 100",
-     "exact": {
-      "input": "0",
-      "value": "0",
-      "round": {
-       "m": "down",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "ぴったり（1 円単位）",
-     "small": "合計 10円",
-     "value": "4円 × 1 人、3円 × 2 人",
-     "expr": "",
-     "exact": null,
-     "copy": "4円 × 1 人、3円 × 2 人（合計 10円）"
-    }
-   ]
+   "msg": "合計は数にしてください",
+   "bad": "total",
+   "rows": []
   }
  },
  "ja-comma/split.total/1234567890123": {
@@ -5939,61 +5675,13 @@
  },
  "ja-comma/split.total/3割": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "1 人（切り上げ）",
-     "small": "",
-     "value": "100円",
-     "expr": "ceil(30 / 3 / 100) × 100",
-     "exact": {
-      "input": "100",
-      "value": "100",
-      "round": {
-       "m": "up",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "集めすぎ",
-     "small": "",
-     "value": "270円",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "切り捨て：1 人",
-     "small": "1 人が 30 多く払う",
-     "value": "0円",
-     "expr": "floor(30 / 3 / 100) × 100",
-     "exact": {
-      "input": "0",
-      "value": "0",
-      "round": {
-       "m": "down",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "ぴったり（1 円単位）",
-     "small": "合計 30円",
-     "value": "10円 × 3 人",
-     "expr": "",
-     "exact": null,
-     "copy": "10円 × 3 人（合計 30円）"
-    }
-   ]
+   "msg": "合計は数にしてください",
+   "bad": "total",
+   "rows": []
   }
  },
  "ja-comma/split.total/−0": {
@@ -6311,6 +5999,16 @@
    "rows": []
   }
  },
+ "ja-dot/price.price.remove/10%": {
+  "reasons": [
+   "I6"
+  ],
+  "value": {
+   "msg": "値段は 1500 のような数にしてください",
+   "bad": "price",
+   "rows": []
+  }
+ },
  "ja-dot/price.price.remove/12345678901234567": {
   "reasons": [
    "I2"
@@ -6349,6 +6047,26 @@
  "ja-dot/price.price.remove/2 3": {
   "reasons": [
    "I1"
+  ],
+  "value": {
+   "msg": "値段は 1500 のような数にしてください",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "ja-dot/price.price.remove/3割": {
+  "reasons": [
+   "I6"
+  ],
+  "value": {
+   "msg": "値段は 1500 のような数にしてください",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "ja-dot/price.price/10%": {
+  "reasons": [
+   "I6"
   ],
   "value": {
    "msg": "値段は 1500 のような数にしてください",
@@ -6395,6 +6113,16 @@
  "ja-dot/price.price/2 3": {
   "reasons": [
    "I1"
+  ],
+  "value": {
+   "msg": "値段は 1500 のような数にしてください",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "ja-dot/price.price/3割": {
+  "reasons": [
+   "I6"
   ],
   "value": {
    "msg": "値段は 1500 のような数にしてください",
@@ -6772,61 +6500,13 @@
  },
  "ja-dot/split.n/1500円": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "1 人（切り上げ）",
-     "small": "",
-     "value": "100円",
-     "expr": "ceil(10000 / 1500 / 100) × 100",
-     "exact": {
-      "input": "100",
-      "value": "100",
-      "round": {
-       "m": "up",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "集めすぎ",
-     "small": "",
-     "value": "140,000円",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "切り捨て：1 人",
-     "small": "1 人が 10,000 多く払う",
-     "value": "0円",
-     "expr": "floor(10000 / 1500 / 100) × 100",
-     "exact": {
-      "input": "0",
-      "value": "0",
-      "round": {
-       "m": "down",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "ぴったり（1 円単位）",
-     "small": "合計 10,000円",
-     "value": "7円 × 1000 人、6円 × 500 人",
-     "expr": "",
-     "exact": null,
-     "copy": "7円 × 1000 人、6円 × 500 人（合計 10,000円）"
-    }
-   ]
+   "msg": "人数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": []
   }
  },
  "ja-dot/split.n/1 500": {
@@ -7525,61 +7205,13 @@
  },
  "ja-dot/split.total/10%": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "1 人（切り上げ）",
-     "small": "",
-     "value": "100円",
-     "expr": "ceil(10 / 3 / 100) × 100",
-     "exact": {
-      "input": "100",
-      "value": "100",
-      "round": {
-       "m": "up",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "集めすぎ",
-     "small": "",
-     "value": "290円",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "切り捨て：1 人",
-     "small": "1 人が 10 多く払う",
-     "value": "0円",
-     "expr": "floor(10 / 3 / 100) × 100",
-     "exact": {
-      "input": "0",
-      "value": "0",
-      "round": {
-       "m": "down",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "ぴったり（1 円単位）",
-     "small": "合計 10円",
-     "value": "4円 × 1 人、3円 × 2 人",
-     "expr": "",
-     "exact": null,
-     "copy": "4円 × 1 人、3円 × 2 人（合計 10円）"
-    }
-   ]
+   "msg": "合計は数にしてください",
+   "bad": "total",
+   "rows": []
   }
  },
  "ja-dot/split.total/1234567890123": {
@@ -8119,61 +7751,13 @@
  },
  "ja-dot/split.total/3割": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "1 人（切り上げ）",
-     "small": "",
-     "value": "100円",
-     "expr": "ceil(30 / 3 / 100) × 100",
-     "exact": {
-      "input": "100",
-      "value": "100",
-      "round": {
-       "m": "up",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "集めすぎ",
-     "small": "",
-     "value": "270円",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "切り捨て：1 人",
-     "small": "1 人が 30 多く払う",
-     "value": "0円",
-     "expr": "floor(30 / 3 / 100) × 100",
-     "exact": {
-      "input": "0",
-      "value": "0",
-      "round": {
-       "m": "down",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "ぴったり（1 円単位）",
-     "small": "合計 30円",
-     "value": "10円 × 3 人",
-     "expr": "",
-     "exact": null,
-     "copy": "10円 × 3 人（合計 30円）"
-    }
-   ]
+   "msg": "合計は数にしてください",
+   "bad": "total",
+   "rows": []
   }
  },
  "ja-dot/split.total/−0": {
@@ -8491,6 +8075,16 @@
    "rows": []
   }
  },
+ "ja-space/price.price.remove/10%": {
+  "reasons": [
+   "I6"
+  ],
+  "value": {
+   "msg": "値段は 1500 のような数にしてください",
+   "bad": "price",
+   "rows": []
+  }
+ },
  "ja-space/price.price.remove/12345678901234567": {
   "reasons": [
    "I2"
@@ -8529,6 +8123,26 @@
  "ja-space/price.price.remove/2 3": {
   "reasons": [
    "I1"
+  ],
+  "value": {
+   "msg": "値段は 1500 のような数にしてください",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "ja-space/price.price.remove/3割": {
+  "reasons": [
+   "I6"
+  ],
+  "value": {
+   "msg": "値段は 1500 のような数にしてください",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "ja-space/price.price/10%": {
+  "reasons": [
+   "I6"
   ],
   "value": {
    "msg": "値段は 1500 のような数にしてください",
@@ -8575,6 +8189,16 @@
  "ja-space/price.price/2 3": {
   "reasons": [
    "I1"
+  ],
+  "value": {
+   "msg": "値段は 1500 のような数にしてください",
+   "bad": "price",
+   "rows": []
+  }
+ },
+ "ja-space/price.price/3割": {
+  "reasons": [
+   "I6"
   ],
   "value": {
    "msg": "値段は 1500 のような数にしてください",
@@ -8901,61 +8525,13 @@
  },
  "ja-space/split.n/1500円": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "1 人（切り上げ）",
-     "small": "",
-     "value": "100円",
-     "expr": "ceil(10000 / 1500 / 100) × 100",
-     "exact": {
-      "input": "100",
-      "value": "100",
-      "round": {
-       "m": "up",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "集めすぎ",
-     "small": "",
-     "value": "140 000円",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "切り捨て：1 人",
-     "small": "1 人が 10 000 多く払う",
-     "value": "0円",
-     "expr": "floor(10000 / 1500 / 100) × 100",
-     "exact": {
-      "input": "0",
-      "value": "0",
-      "round": {
-       "m": "down",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "ぴったり（1 円単位）",
-     "small": "合計 10 000円",
-     "value": "7円 × 1000 人、6円 × 500 人",
-     "expr": "",
-     "exact": null,
-     "copy": "7円 × 1000 人、6円 × 500 人（合計 10 000円）"
-    }
-   ]
+   "msg": "人数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": []
   }
  },
  "ja-space/split.n/1 500": {
@@ -9603,61 +9179,13 @@
  },
  "ja-space/split.total/10%": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "1 人（切り上げ）",
-     "small": "",
-     "value": "100円",
-     "expr": "ceil(10 / 3 / 100) × 100",
-     "exact": {
-      "input": "100",
-      "value": "100",
-      "round": {
-       "m": "up",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "集めすぎ",
-     "small": "",
-     "value": "290円",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "切り捨て：1 人",
-     "small": "1 人が 10 多く払う",
-     "value": "0円",
-     "expr": "floor(10 / 3 / 100) × 100",
-     "exact": {
-      "input": "0",
-      "value": "0",
-      "round": {
-       "m": "down",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "ぴったり（1 円単位）",
-     "small": "合計 10円",
-     "value": "4円 × 1 人、3円 × 2 人",
-     "expr": "",
-     "exact": null,
-     "copy": "4円 × 1 人、3円 × 2 人（合計 10円）"
-    }
-   ]
+   "msg": "合計は数にしてください",
+   "bad": "total",
+   "rows": []
   }
  },
  "ja-space/split.total/1234567890123": {
@@ -10146,61 +9674,13 @@
  },
  "ja-space/split.total/3割": {
   "reasons": [
-   "I5"
+   "I5",
+   "I6"
   ],
   "value": {
-   "msg": null,
-   "bad": null,
-   "rows": [
-    {
-     "name": "1 人（切り上げ）",
-     "small": "",
-     "value": "100円",
-     "expr": "ceil(30 / 3 / 100) × 100",
-     "exact": {
-      "input": "100",
-      "value": "100",
-      "round": {
-       "m": "up",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "集めすぎ",
-     "small": "",
-     "value": "270円",
-     "expr": "",
-     "exact": null,
-     "copy": null
-    },
-    {
-     "name": "切り捨て：1 人",
-     "small": "1 人が 30 多く払う",
-     "value": "0円",
-     "expr": "floor(30 / 3 / 100) × 100",
-     "exact": {
-      "input": "0",
-      "value": "0",
-      "round": {
-       "m": "down",
-       "step": "100",
-       "cur": "JPY"
-      }
-     },
-     "copy": null
-    },
-    {
-     "name": "ぴったり（1 円単位）",
-     "small": "合計 30円",
-     "value": "10円 × 3 人",
-     "expr": "",
-     "exact": null,
-     "copy": "10円 × 3 人（合計 30円）"
-    }
-   ]
+   "msg": "合計は数にしてください",
+   "bad": "total",
+   "rows": []
   }
  },
  "ja-space/split.total/−0": {
@@ -12232,6 +11712,218 @@
      "expr": "",
      "exact": null,
      "copy": "1,945 × 1 人, 1,944 × 3 人 (合計 7,777)"
+    }
+   ]
+  }
+ },
+ "margin/split.en.just-above": {
+  "reasons": [
+   "A2"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Each (rounded up)",
+     "small": "",
+     "value": "100.01",
+     "expr": "ceil(300.000000000015 / 3 / 0.01) × 0.01",
+     "exact": {
+      "input": "100.01",
+      "value": "100.01",
+      "round": {
+       "m": "up",
+       "step": "0.01",
+       "cur": "USD"
+      }
+     },
+     "copy": null
+    },
+    {
+     "name": "Paid too much",
+     "small": "",
+     "value": "0.03",
+     "expr": "",
+     "exact": null,
+     "copy": null
+    },
+    {
+     "name": "Rounded down: each",
+     "small": "one person pays 0.00 more",
+     "value": "100.00",
+     "expr": "floor(300.000000000015 / 3 / 0.01) × 0.01",
+     "exact": {
+      "input": "100",
+      "value": "100",
+      "round": {
+       "m": "down",
+       "step": "0.01",
+       "cur": "USD"
+      }
+     },
+     "copy": null
+    }
+   ]
+  }
+ },
+ "margin/split.en.just-below": {
+  "reasons": [
+   "A2"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Each (rounded up)",
+     "small": "",
+     "value": "100.00",
+     "expr": "ceil(299.999999999985 / 3 / 0.01) × 0.01",
+     "exact": {
+      "input": "100",
+      "value": "100",
+      "round": {
+       "m": "up",
+       "step": "0.01",
+       "cur": "USD"
+      }
+     },
+     "copy": null
+    },
+    {
+     "name": "Paid too much",
+     "small": "",
+     "value": "0.00",
+     "expr": "",
+     "exact": null,
+     "copy": null
+    },
+    {
+     "name": "Rounded down: each",
+     "small": "one person pays 0.03 more",
+     "value": "99.99",
+     "expr": "floor(299.999999999985 / 3 / 0.01) × 0.01",
+     "exact": {
+      "input": "99.99",
+      "value": "99.99",
+      "round": {
+       "m": "down",
+       "step": "0.01",
+       "cur": "USD"
+      }
+     },
+     "copy": null
+    }
+   ]
+  }
+ },
+ "margin/split.ja.just-above": {
+  "reasons": [
+   "A2"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "1 人（切り上げ）",
+     "small": "",
+     "value": "10,100円",
+     "expr": "ceil(30000.000003 / 3 / 100) × 100",
+     "exact": {
+      "input": "10100",
+      "value": "10100",
+      "round": {
+       "m": "up",
+       "step": "100",
+       "cur": "JPY"
+      }
+     },
+     "copy": null
+    },
+    {
+     "name": "集めすぎ",
+     "small": "",
+     "value": "300円",
+     "expr": "",
+     "exact": null,
+     "copy": null
+    },
+    {
+     "name": "切り捨て：1 人",
+     "small": "1 人が 0 多く払う",
+     "value": "10,000円",
+     "expr": "floor(30000.000003 / 3 / 100) × 100",
+     "exact": {
+      "input": "10000",
+      "value": "10000",
+      "round": {
+       "m": "down",
+       "step": "100",
+       "cur": "JPY"
+      }
+     },
+     "copy": null
+    }
+   ]
+  }
+ },
+ "margin/split.ja.tiny-share": {
+  "reasons": [
+   "A2"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "1 人（切り上げ）",
+     "small": "",
+     "value": "1円",
+     "expr": "ceil(1 / 1000000000000 / 1) × 1",
+     "exact": {
+      "input": "1",
+      "value": "1",
+      "round": {
+       "m": "up",
+       "step": "1",
+       "cur": "JPY"
+      }
+     },
+     "copy": null
+    },
+    {
+     "name": "集めすぎ",
+     "small": "",
+     "value": "999,999,999,999円",
+     "expr": "",
+     "exact": null,
+     "copy": null
+    },
+    {
+     "name": "切り捨て：1 人",
+     "small": "1 人が 1 多く払う",
+     "value": "0円",
+     "expr": "floor(1 / 1000000000000 / 1) × 1",
+     "exact": {
+      "input": "0",
+      "value": "0",
+      "round": {
+       "m": "down",
+       "step": "1",
+       "cur": "JPY"
+      }
+     },
+     "copy": null
+    },
+    {
+     "name": "ぴったり（1 円単位）",
+     "small": "合計 1円",
+     "value": "1円 × 1 人、0円 × 999999999999 人",
+     "expr": "",
+     "exact": null,
+     "copy": "1円 × 1 人、0円 × 999999999999 人（合計 1円）"
     }
    ]
   }
