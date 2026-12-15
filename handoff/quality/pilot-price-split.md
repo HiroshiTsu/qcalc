@@ -180,6 +180,32 @@ QRF-01〜06 と FieldPolicy は不具合なので 9 項目で書く（4 が「�
 
 確かでないこと：実績は道具 2 つ（値段・割り勘、どちらも小さい）だけ。統計（2,000 行）・ローン（表）・時刻は大きく、段 2・4 は実績がない。今週はチャットの使える量が少なく、1 日の作業時間がこの前提より短くなりうる。
 
+### 【4】統合の前の試験（D-050：影響範囲の試験）
+
+指示（レビュー担当 12-15 14:19、D-050）により、全体試験は流さず、変えた関数を呼ぶ所の一覧とその試験を流した。800 問と 20 万桁の試験は、数の読み方に触ったので流した。全体試験は公開の前に 1 回、GitHub Actions で流す（QCalc実装2 が準備）。
+
+影響範囲の一覧（2b7fb4f からこのブランチで変えた関数と、app.js でそれを呼ぶ所。呼ぶ所は app.js を読んで数えた）：
+
+| 変えた関数（変え方） | 呼ぶ所 | 流した試験 |
+|---|---|---|
+| readAmount・FieldPolicy・LIMITS（新しい読み方） | 値段・割り勘の欄 | 網（1,345 件）、大きさの試験、単体、test-priceexact210・test-priceshown210・test-splitexact210・test-splitunits210・test-anstool210・test-toolnum210・test-review5tools210 |
+| exactDec・roundExact・decOf・parseDec・decEq・frac・dec（core の正確な計算。決まりの確かめを足した） | shop.ts（値段・割り勘）、app.js の decOf（ローン・信用取引・輪郭から回転体の表示の和）、keepResult・shownBefore（decEq） | 単体、突然変異、網、test-loan210・test-margin210・test-roundedvalues210・test-moneytables210・test-tablemonths210 |
+| boxNum・exprNum・exprIn（legacy.ts へ移しただけ。動きは同じ） | 16 の道具（boxNum 33 か所、exprNum 65 か所、exprIn 3 か所） | その道具を開く UI の試験（下の表の道具の行） |
+| groupedNum（線形の時間に。文字は前と同じ：12,084 通りで確かめた） | fmtDigits・fmtMoney（全部の道具の数）、プログラマー向けのキーの 10 進、履歴の丸めの注（shownRoundNote）、単価・ローン・信用取引 | test-prog122、test-keptapprox210、道具の試験 |
+| fmtDigitsDec・digitsSeen・shownBefore（10 進の文字の道を足した。Number の道は同じ） | 値段・割り勘（文字の道）、統計ほか（Number の道） | 網の shown/*、統計の試験（test-stat*） |
+| keepResult（文字の道を 10 進で比べる。Number の道は同じ） | resultSheet（全部の道具の「履歴に残す」）、物理の公式、回転体 | test-unithist210・test-csvkept210・test-keptapprox210、道具の試験 |
+| boxReading・convertBox・toolSaved・numFmtTools（欄の決まり read。ほかの道具は POLICY.any で今までどおり） | 保存した欄を開き直す、数の書き方を変える | 網 boxes/*、test-toolnum210・test-toolnumlines210・test-comma200・test-intfields210・test-toolcsv210 |
+| index.html（app.js の前に qalc-core.js） | 全部のページ | どの UI の試験も読む。tests/phase2/apk.py の並び（301c924） |
+| 保存の互換 | 履歴の CSV、バックアップ、道具の欄 | 網 save/*・boxes/*、test-backup210・test-backupdigits210・test-csvkept210・test-histcsvrefs210 |
+| 10 言語・数の書き方 | 全部 | 網（10 言語それぞれの数の書き方と通貨、ja の 3 つ・en の 2 つの書き方）、UI の試験の ja・en、test-lang122・test-langinput210 |
+
+結果（12-15 15:0x の時点）：
+
+- Node：tests/phase3/storage.cjs、tests/stats/quantile-check.cjs、tests/state-gen/generation.cjs（20/20）、tests/phase1/bridge.cjs、tests/refactor/math3d.cjs（4/4）、tests/review6/check6-strict.cjs、網（1,345 件）、大きさの試験（99 件 660 項目）、単体（36/36）、突然変異（311 件 残り 0）、ビルドの見張り（12/12）：全部 終了コード 0。
+- ブラウザ（上の一覧の UI の試験 48 本、ja と en）：**未実施**（流している途中で作業環境が作り直され、結果が失われた。流し直す。途中で test-ansprec201 の 6 件が落ちた。再起動のあとの ans を 20 万桁で確かめる試験で、このブランチは触っていない。2.1.0 の全体試験（arm64 を qemu で）では 15/15。今回は x86 のエンジンを直接動かしたので、元のコード 2b7fb4f で同じ条件で流して比べる）。
+- 800 問：**未実施**（これから）。
+- 20 万桁（tests/phase4/precision.sh、tests/phase2/precision.py）：**未実施**（これから。エンジンと bridge はこのブランチで変えていない）。
+
 ## 網（tests/refactor/price-split.cjs）
 
 - 製品の JavaScript を Node の vm で動かす（check6-strict と同じやり方。エンジン・Android・ブラウザなし）。読む script は index.html の並び（tests/lib/page-scripts.cjs）なので、core の .js を足しても読み忘れない。時計は固定（履歴の時刻と CSV が毎回同じ）。
@@ -289,7 +315,8 @@ boxNum は 76 か所で使われているので、値段・割り勘のほかに
 ## 未実施
 
 - GitHub の上での CI（Actions がまだ有効でない）。
-- 全体試験・800 問（値段・割り勘と数の読み方に関係する試験だけを流した）。実機。
+- 全体試験（D-050：段ごとには流さない。公開の前に 1 回、GitHub Actions で）。実機（D-049：公開の前にオーナー）。
+- 【4】のブラウザの影響範囲の試験・800 問・20 万桁（上の【4】。流したら結果を書く）。
 - P4（履歴の CSV の桁区切り）：段 2 の codec の範囲で、このパイロットでは直さない（値段・割り勘に限らない）。
 - 値段・割り勘のほかの道具の欄（boxNum のまま。P1・P2 と同じ型が残る）：R3 で移す。
 - fix/ のブラウザの試験は値段・割り勘・お金の 6 本だけ（ほかの 18 本は移すだけのコミットで流した。fix/ はほかの道具に触れていない）。
