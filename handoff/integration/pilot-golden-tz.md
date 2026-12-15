@@ -24,7 +24,7 @@
 5. 恒久対策：(a) Date() も固定の時刻（fc1da3b）。(b) 時間帯が固定できなければ page-vm.cjs が止まる（31eed1b、QCalc実装）。(c) tz-independent.cjs を check で毎回（9e0a247）。
 6. 横展開：Node の試験で時刻を使うもの（tests/refactor、tests/review6、tests/lib、core）を grep した。check6-strict.cjs は Date.UTC の固定の値だけ、core の単体と大きさの試験は時間の計測（Date.now の差）だけで、時間帯に頼らない。check6-strict を TZ=UTC で流して合格。ブラウザの試験は全体試験の側（ci/full-test、handoff/integration/ci-full-test.md）。
 7. 再発防止試験：tz-independent.cjs。874ed51（31eed1b より前）では 21 回のうち 13 回が落ちる（golden の 7 件が日本時間以外の 6 つの時間帯で、時計の確かめが 7 回）。f1afbd7 では 7 回（Date()）。直した後は 21 回とも通る。正常な対照：Asia/Tokyo の golden と、どの時間帯でも price-split-sizes.cjs は直す前から通る。
-8. 効果確認：手元（x86_64、Node 22）で tz-independent.cjs 21/21。TZ=UTC で price-split.cjs（1,345 件 全部同じ）、price-split-sizes.cjs（99 件）、check6-strict.cjs が終了コード 0。874ed51 の上の同じ直しでは TZ=UTC で check の全部の段（typecheck、check:core、単体、網、大きさ、ビルドの見張り 12/12、突然変異 311 件 残り 0、check6-strict）も通った。GitHub の上の check：この push の後の run で確かめる（未確認）。
+8. 効果確認：手元（x86_64、Node 22）で tz-independent.cjs 21/21。TZ=UTC で price-split.cjs（1,345 件 全部同じ）、price-split-sizes.cjs（99 件）、check6-strict.cjs が終了コード 0。874ed51 の上の同じ直しでは TZ=UTC で check の全部の段（typecheck、check:core、単体、網、大きさ、ビルドの見張り 12/12、突然変異 311 件 残り 0、check6-strict）も通った。GitHub の上の check：run 49476903552（a302375、ubuntu-24.04、UTC）で全部の段が合格（足した段「every time zone」も含む）。
 9. 残存リスク：Intl.DateTimeFormat を使う page のコードが入ったときは、時間帯の名前の表示が Node の ICU の版で変わりうる（今は使っていない）。
 
 ## 流していない試験
