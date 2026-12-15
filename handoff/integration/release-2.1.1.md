@@ -11,6 +11,7 @@
 |---|---|
 | 9127090 | fix/pilot-price-split-reading（606ac35：QRF-01〜06、QRF-21〜24）を入れた |
 | 26b14a9 | version.properties：2.1.1 / 55 |
+| b561cc0 | （12-16）ランチャーのアイコンを E（本物風の立体の関数電卓）に。下の「6. アイコンを E に替えた AAB」 |
 | 8e4e3cd | fix/pilot-price-split-reading（da1fe48：QRF-28・29、engineForm の時間）を入れた。**AAB・APK・mapping はこのコミットから作った** |
 
 release/2.1.0 にだけあり、このブランチにないもの：2.1.0 の版の番号、2.1.0 の公開の記録（store/release-notes-2.1.0.txt を含む）、試験の道具の直し 8561f1b、WORK-IN-PROGRESS.md と ui-review/ を外したコミット 54627ab。2.1.1 では、ファイルを消さない決まりのため WORK-IN-PROGRESS.md と ui-review/ を外していない（AAB には入らない。main に入れるときに外す）。2.1.1 の更新情報（10 言語）は作っていない（指示になかった）。
@@ -24,7 +25,7 @@ release/2.1.0 にだけあり、このブランチにないもの：2.1.0 の版
 - 履歴のファイル（CSV）は、正確な値を全部の桁で書いて読み戻す（前は 400 桁ほどで値を落とした）。長い式の行も読み戻す。
 - 20 万桁の #n を式に使ったとき、式の準備（engineForm）が 45 秒かかっていたのを直した（このパイロットで初めて起きるようになった所）。
 
-## 3. AAB と試験用 APK
+## 3. AAB と試験用 APK（12-15、8e4e3cd、前のアイコン。12-16 にアイコンを替えた版は「6.」）
 
 | ファイル | 大きさ | SHA-256 | 確かめたこと |
 |---|---|---|---|
@@ -51,3 +52,37 @@ release/2.1.0 にだけあり、このブランチにないもの：2.1.0 の版
 - 実機（AQUOS sense8、Android 16、デバイス保護 ON）：APK の起動・保存・再起動・復元、Free と Pro の境目。オーナー。
 - 上書きの確かめ：Play の 2.0.0 → 2.1.1（2.1.0 は Play に出していない。試験用 APK は別のアプリ）。Play の内部テストで、オーナーのスマホで設定と履歴が残ることを確かめてから製品版へ（指示役の注記）。
 - AAB の署名（オーナー）、2.1.1 の更新情報（10 言語。作っていない）。
+
+## 6. アイコンを E に替えた AAB（12-16、b561cc0）
+
+- 指示：レビュー担当 12-16 07:19（オーナーの判断：2.1.1 のアプリのアイコンを、今朝ストアに出したアイコンと同じ E にする。アイコンだけの変更なので、計算の試験は流さない）。
+- 変えたもの：app/res/mipmap-{m,h,xh,xxh,xxxh}dpi の ic_launcher.webp（古い型）、ic_launcher_background.webp・ic_launcher_foreground.webp（アダプティブアイコン）、ic_launcher_monochrome.webp（テーマ用の単色）の 20 ファイル。名前・大きさ・形式（WebP）は前と同じ。丸いアイコン（roundIcon）は前から使っていない（アダプティブアイコンが丸・角丸などに切られる）ので、足していない。
+- 作り方：icon/draw-icon-e.py（store/growth-2612 の E と同じ絵。√2 は字の形を線にして入れた）で icon/qcalc-icon.svg と icon/qcalc-icon-mono.svg を書き、icon/make-icons.sh で WebP を作った。make-icons.sh が一緒に書く store/icon-512.png と docs/icon-512.png は、指示（ほかのファイルは変えない）に合わせて元に戻した（Play のアイコンはオーナーがストアで E にした。リポジトリの写しを E にするかは次に）。icon/draw-icon.py は前の Q のアイコンを描く道具のまま（流すと前のアイコンに戻る）。
+- 前景は安全な範囲（半径 33/108）の内側：ストアの絵の 0.94 倍で描き、影の端も切った。5 つの解像度とも、円の外の不透明度は 0（前景・単色）。
+- 版：2.1.1 / 55 のまま。コードは変えていない。
+
+| ファイル | 大きさ | SHA-256 | 確かめたこと |
+|---|---|---|---|
+| QCalc-2.1.1-billing-unsigned.aab | 27,543,366 バイト | c1e98a43e3131d3f3de9f756b9795df2ef0a456a1fb9d351f3e2c9f690618db4 | bundletool 1.17.2 validate 合格（終了 0）。manifest：versionCode 55、versionName 2.1.1、android:icon="@mipmap/ic_launcher" |
+| QCalc-2.1.1-play-debug.apk（試験用） | 32,805,057 バイト | 5ff1973282d75b9526d566f224b3a85295e2c025b1aa801332d0439bfe4ed157 | Gradle のデバッグ鍵で署名（…qcalc.debug）。前の試験用 APK と比べて、違うのはアイコンの絵 20 だけ |
+| mapping.txt（R8） | 5,228,765 バイト | a4eacff59b1d22d7e268ec7e93f6879581858ce2934a38c54b69dec8e6af28ed | 前と同じ（バイトごと同じ） |
+
+前の AAB（2c8b4ae1…）との比べ（中のファイル 512 個を 1 つずつ SHA-256 で比べた）：
+
+| 種類 | ファイル | 同じ | 違う |
+|---|---|---|---|
+| dex | 1 | 1 | 0 |
+| assets | 319 | 319 | 0 |
+| ネイティブのライブラリ（lib） | 6 | 6 | 0 |
+| manifest | 1 | 1 | 0 |
+| リソースの表（resources.pb） | 1 | 1 | 0 |
+| BUNDLE-METADATA（mapping など） | 6 | 6 | 0 |
+| ほかのリソース（res） | 103 | 103 | 0 |
+| ランチャーのアイコン（res/mipmap） | 21 | 1（ic_launcher.xml） | 20 |
+| そのほか | 54 | 54 | 0 |
+
+- 増えたファイル・なくなったファイルはない。リソースの表（持ち主の表）も同じだった（名前と形式を変えていないので、表は中の絵を指したまま）。違うのはアイコンの絵 20 ファイルだけ。
+- 作り方：b561cc0 を git archive で写し、Gradle 9.9.3 で bundleRelease と assembleDebug（-Pqcalc.billing=true）。前と同じ手順（作業環境の build-211.sh）。
+- アイコンの見え方：[release-2.1.1-icon-e.png](release-2.1.1-icon-e.png)（app/res の xxxhdpi から作った。丸・スクワークル・角丸・しずくの型、古い型、テーマのアイコン。192・96・48 px、明るい画面と暗い画面）。
+- 流していない（オーナーの指示）：800 問、20 万桁、ブラウザの試験、全体試験。理由：変わったのはアイコンの絵だけで、dex・assets・ネイティブのライブラリ・manifest・リソースの表は前の AAB とバイトごと同じ（上の比べ）。実機でアイコンを見るのはオーナー。
+- 18:49 までに上げられなければ、前の AAB（2c8b4ae1…、前のアイコン）で出す（オーナー）。
