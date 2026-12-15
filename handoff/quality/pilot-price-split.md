@@ -217,7 +217,7 @@ QRF-01〜06 と FieldPolicy は不具合なので 9 項目で書く（4 が「�
 - Node：tests/phase3/storage.cjs、tests/stats/quantile-check.cjs、tests/state-gen/generation.cjs（20/20）、tests/phase1/bridge.cjs、tests/refactor/math3d.cjs（4/4）、tests/review6/check6-strict.cjs、網（1,345 件）、大きさの試験（99 件 660 項目）、単体（36/36）、突然変異（311 件 残り 0）、ビルドの見張り（12/12）：全部 終了コード 0。
 - ブラウザ（上の一覧の UI の試験 48 本。言語を取る試験は ja と en で 52 回。dev_server、Chromium、x86 のエンジンを直接、Giac なし、HEAD aaa2803〜1bb89d1：app/ は aaa2803 と同じ）：404 項目 合格、8 項目 失敗。失敗は test-ansprec201 の AP01・AP04〜AP07・AP09（再起動のあとの ans の 20 万桁）と test-news210 の NW03（ja・en、記号の積分の 1/1260 は Giac が出す）。**元のコード 2b7fb4f を同じ条件（同じエンジン、Giac なし）で流しても、同じ 8 項目が同じように落ちる**ので、このブランチの変更ではなく試験の環境の違い（2.1.0 の全体試験は arm64 のエンジンを qemu で、Giac ありで 15/15・合格）。結果の記録：作業環境の impact-run2/done.jsonl。
 - 800 問（handoff/reviews/problems/development-800.json、HEAD f1afbd7、dev_server に Giac・x86 のエンジン、2.1.0 の公開の前と同じ道具 run-eval.js・grade.py と同じ式の候補 cand800.json）：**800/800 correct**、ページの誤り 0、698 秒。2.1.0 の時の結果と 800 問すべてで、判定・表示の文字・打った式が同じ（違い 0）。候補ファイルなし（問題集の式そのもの）で流した回は correct 761・form 21・none 18 で、違う 39 問はすべて打った式の違い（「x^4-1」と「(x^4-1) to factors」、式のない連立 18 問）。同じ式の 761 問は 2.1.0 と表示の文字まで同じ。
-- 20 万桁（tests/phase4/precision.sh、tests/phase2/precision.py）：**未実施**（これから。エンジンと bridge はこのブランチで変えていない）。
+- 20 万桁（HEAD f1afbd7、arm64 のエンジンを qemu-aarch64-static で。エンジンと bridge はこのブランチで変えていない）：tests/phase4/precision.sh **PASS 200000 digits**（√2 の 20 万桁、基準 a4a20f2 のエンジンと 3 回とも出力が同じ、1 回 2.5〜2.7 秒・最大 31 MiB）。tests/phase2/precision.py **6 群すべて PASS**（特殊関数・丸め・読み取り・整数、√2・ans・再起動の 20 万桁、最新・UTF-8・20 万桁・削除、渡したデータ、多言語、大きさと上限）。
 
 ## 網（tests/refactor/price-split.cjs）
 
@@ -329,7 +329,7 @@ boxNum は 76 か所で使われているので、値段・割り勘のほかに
 
 - （GitHub の上での CI は動いた：check は run 49476290952 で合格。）
 - 全体試験（D-050：段ごとには流さない。公開の前に 1 回、GitHub Actions で）。実機（D-049：公開の前にオーナー）。
-- 【4】のブラウザの影響範囲の試験・800 問・20 万桁（上の【4】。流したら結果を書く）。
+- 【4】のうち test-ansprec201 の 6 項目と test-news210 の NW03 は、この環境（x86 のエンジンを直接、Giac なし）では元のコードでも落ちる。arm64 のエンジン（qemu）と Giac ありの環境でのブラウザの試験は、このブランチでは流していない（公開の前の全体試験で流れる）。
 - P4（履歴の CSV の桁区切り）：段 2 の codec の範囲で、このパイロットでは直さない（値段・割り勘に限らない）。
 - 値段・割り勘のほかの道具の欄（boxNum のまま。P1・P2 と同じ型が残る）：R3 で移す。
 - fix/ のブラウザの試験は値段・割り勘・お金の 6 本だけ（ほかの 18 本は移すだけのコミットで流した。fix/ はほかの道具に触れていない）。
