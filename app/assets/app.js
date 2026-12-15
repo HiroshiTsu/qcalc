@@ -25634,9 +25634,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.500,5 and 1.500.000 with a decimal comma, 1,500.5 with a decimal point); 1.5 with a decimal comma, or 1,5 with a decimal point,
   // is not a number to be put right (it was 15: every "." or "," was dropped wherever it was, and "1.5" kept in a box of the price tool
   // with a decimal point was 15 % once a decimal comma was set: 1015 yen became 1150)
-  // ((refactor/pilot-price-split, 12-15) moved as it was to the core, core/src/numbers.ts: the number format of now passed to it
+  // ((refactor/pilot-price-split, 12-15) moved as it was to the core, core/src/numbers.ts: the number format of now passed to it ((QRF-04)
+  // then legacy.ts: it gives a JavaScript number, for the tools not moved to the core yet; the price and the split read with readAmount)
   function boxNum(t, nf, asText) {
-    return QalcCore.numbers.boxNum(t, nf || NF, asText);
+    return QalcCore.legacy.boxNum(t, nf || NF, asText);
   }
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
   // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
@@ -25768,9 +25769,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // a plain number for an expression ("1500", "0.08")
   // ((2.1.0, fix/price-exact, B-10 A07) exprIn: a number typed in a box, written for the engine as it was typed (its shortest decimal):
   // exprNum cuts to 12 digits, and 1000000000001 was written 1000000000000 (the statistics count on those 12 digits: statModels)
-  // ((refactor/pilot-price-split, 12-15) both moved as they were to the core, core/src/numbers.ts
-  const exprNum = (v) => QalcCore.numbers.exprNum(v);
-  const exprIn = (v) => QalcCore.numbers.exprIn(v);
+  // ((refactor/pilot-price-split, 12-15) both moved as they were to the core, core/src/numbers.ts ((QRF-04) then legacy.ts: they work with
+  // JavaScript numbers, for the tools not moved to the core yet)
+  const exprNum = (v) => QalcCore.legacy.exprNum(v);
+  const exprIn = (v) => QalcCore.legacy.exprIn(v);
   // the defaults of the language: the tax rates, and the unit of rounding money (1 yen, 0.01 euro)
   const TAX_RATES = { ja: ['10', '8'], de: ['19', '7'], fr: ['20', '10', '5.5'], es: ['21', '10', '4'], ko: ['10'], 'zh-TW': ['5'], it: ['22', '10', '4'], id: ['11', '12'], 'pt-BR': [], en: [] };
   // (MONEY_DEC, the decimals of money by the language, was replaced by those of the region's currency: MONEY)

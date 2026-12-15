@@ -1,7 +1,8 @@
 // Unit tests of core/src/numbers.ts (node --test, the .ts run as it is). The answers are those of 2.1.0 (the code moved as it was).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boxNum, exactDec, roundExact, unitsValue, decOf, exprIn, exprNum } from '../src/numbers.ts';
+import { exactDec, roundExact, unitsValue, decOf } from '../src/numbers.ts';
+import { boxNum, exprIn, exprNum } from '../src/legacy.ts';
 
 const DOT = { dec: '.', group: ',' }, COMMA = { dec: ',', group: '.' }, SPACE = { dec: ',', group: ' ' };
 

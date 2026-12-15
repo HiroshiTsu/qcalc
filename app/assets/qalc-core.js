@@ -2,11 +2,8 @@
 (function () {
 'use strict';
 var core = window.QalcCore = window.QalcCore || {};
-// ---- core/src/numbers.ts
-core.numbers = (function () {
-// QCalc core: reading the number boxes of the tools, and exact decimals and fractions (refactor/pilot-price-split, 12-15).
-// Moved out of app.js as they were (boxNum, exactDec, roundExact, unitsValue, decOf): the same answers, the number format passed in
-// (the core does not read the settings of the page). Erasable TypeScript only; no ?., ??, # (the syntax level of app.js, D-046 (2)).
+// ---- core/src/legacy.ts
+core.legacy = (function () {
 const FULL_DIGITS = /[０-９]/g;
 const halfWidth = (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
 /**
@@ -42,6 +39,23 @@ function boxNum(t, nf, asText) {
         return NaN;
     return asText ? (scale === 1 ? s : String(Number(s) * scale)) : Number(s) * scale;
 }
+/** A plain number for an expression ("1500", "0.08"): 12 significant digits at most (the statistics count on them). */
+function exprNum(v) {
+    return String(+(+v).toPrecision(12)).replace('-', '−');
+}
+/** A number typed in a box, written for the engine as it was typed (its shortest decimal). */
+function exprIn(v) {
+    return String(+v).replace('-', '−');
+}
+return Object.freeze({ boxNum, exprNum, exprIn });
+})();
+// ---- core/src/numbers.ts
+core.numbers = (function () {
+// QCalc core: reading the number boxes of the tools, and exact decimals and fractions (refactor/pilot-price-split, 12-15).
+// Moved out of app.js as they were (exactDec, roundExact, unitsValue, decOf; boxNum, exprNum, exprIn now in legacy.ts): the number format passed in
+// (the core does not read the settings of the page). Erasable TypeScript only; no ?., ??, # (the syntax level of app.js, D-046 (2)).
+const FULL_DIGITS = /[０-９]/g;
+const halfWidth = (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
 /** A number (or its text) as the exact fraction of its shortest decimal: 19.99 is 1999/100; null when it is not such a decimal. */
 function exactDec(v) {
     const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
@@ -73,14 +87,6 @@ function roundExact(f, mode, u) {
 function unitsValue(r, u) {
     const U = exactDec(u);
     return Number(r * U[0]) / Number(U[1]);
-}
-/** A plain number for an expression ("1500", "0.08"): 12 significant digits at most (the statistics count on them). */
-function exprNum(v) {
-    return String(+(+v).toPrecision(12)).replace('-', '−');
-}
-/** A number typed in a box, written for the engine as it was typed (its shortest decimal). */
-function exprIn(v) {
-    return String(+v).replace('-', '−');
 }
 /** A number of a box as the decimal it was typed as ({ m, e }: m × 10^e), or null. */
 function decOf(x) {
@@ -206,7 +212,7 @@ function groupThree(digits, sep) {
         parts.push(digits.slice(k, k + 3));
     return parts.join(sep);
 }
-return Object.freeze({ boxNum, exactDec, roundExact, unitsValue, exprNum, exprIn, decOf, decText, decAdd, decMul, decCmp, decOfText, readAmount, exprText, parseDec, decEq, groupThree });
+return Object.freeze({ exactDec, roundExact, unitsValue, decOf, decText, decAdd, decMul, decCmp, decOfText, readAmount, exprText, parseDec, decEq, groupThree });
 })();
 // ---- core/src/shop.ts
 core.shop = (function () {

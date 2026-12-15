@@ -77,7 +77,7 @@ vm.createContext(ctx);
 vm.runInContext(out, ctx, { filename: 'qalc-core.js' });
 const core = ctx.window.QalcCore;
 for (const m of order) if (!core[m] || !names.get(m).every((n) => typeof core[m][n] === 'function')) fail('window.QalcCore.' + m + ' is not complete');
-if (core.numbers.boxNum('1.500,5', { dec: ',', group: '.' }) !== 1500.5) fail('the script does not work');
+if (core.legacy.boxNum('1.500,5', { dec: ',', group: '.' }) !== 1500.5 || core.numbers.readAmount('1.500,5', { dec: ',', group: '.' }).dec !== '1500.5') fail('the script does not work');
 
 if (CHECK) {
   const now = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
