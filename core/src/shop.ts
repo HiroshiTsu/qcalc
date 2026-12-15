@@ -5,7 +5,7 @@
 // ((ChatGPT's review of 12-15, QRF-06) the rules of the amounts are kept here, not only by app.js: the money (its decimals a whole number
 // from 0 to 4), the people (a whole number from 1), a rate (0 to 100 %, the tax below 100), an amount (a decimal from 0), the step of a
 // share (a decimal above 0). Each has a type that only its check gives (toMoney, toPeople, …), and the calculations take those types.
-import { exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, exprText } from './numbers.ts';
+import { exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, exprText, frac, dec } from './numbers.ts';
 import type { Fraction, RoundMode, Dec, Amount } from './numbers.ts';
 
 declare const checked: unique symbol;
@@ -35,7 +35,7 @@ export function toAmountDec(t: string): AmountDec | null { const d = decOf(t); r
 /** A rate in %: a decimal from 0 to 100 (below 100 when open: a tax). */
 export type Rate = Checked<Dec, 'rate'>;
 export function toRate(t: string, open: boolean): Rate | null {
-  const d = decOf(t), c = d ? decCmp(d, { m: 100n, e: 0 }) : 1;
+  const d = decOf(t), c = d ? decCmp(d, dec(100n, 0)) : 1;
   return d && d.m >= 0n && (open ? c < 0 : c <= 0) ? d as Rate : null;
 }
 /** The step of a share: a decimal above 0. */
@@ -56,6 +56,8 @@ export type PriceRemoved = { add: false; before: string; tax: string; beforeExpr
 /** The box that breaks a rule (in the order app.js says them), or the money. */
 export type PriceBad = { bad: 'price' | 'tax' | 'off' | 'off2' | 'money' };
 
+// a decimal text checked before (toAmountDec, toRate) as its fraction; a RangeError if it is not one (never a guess)
+const mustFrac = (t: string): Fraction => { const f = exactDec(t); if (!f) throw new RangeError('a box not checked as a decimal'); return f; };
 const decOfAmount = (a: Amount): string | null => (a.kind === 'num' ? a.dec : a.kind === 'empty' ? '0' : null);
 
 /**
@@ -76,19 +78,19 @@ export function price(q: PriceInput, money: MoneyInput): PriceAdded | PriceRemov
   if (!O0 || !O20) return { bad: O0 ? 'off2' : 'off' }; // (a box not read gives no rate)
   const oT = ot as string, o2T = o2t as string; // (both read: a box not read gives no rate)
   const u = moneyStepText(M), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(M);
-  const P = exactDec(pt) as Fraction, T = exactDec(tt) as Fraction, O = exactDec(oT) as Fraction, O2 = exactDec(o2T) as Fraction;
-  const mul = (a: Fraction, b: Fraction): Fraction => [a[0] * b[0], a[1] * b[1]];
-  const less = (p: Fraction): Fraction => [100n * p[1] - p[0], 100n * p[1]];
-  const more = (p: Fraction): Fraction => [100n * p[1] + p[0], 100n * p[1]];
-  const units = (r: bigint): string => decText({ m: r, e: -M.dec });
+  const P = mustFrac(pt), T = mustFrac(tt), O = mustFrac(oT), O2 = mustFrac(o2T);
+  const mul = (a: Fraction, b: Fraction): Fraction => frac(a[0] * b[0], a[1] * b[1]);
+  const less = (p: Fraction): Fraction => frac(100n * p[1] - p[0], 100n * p[1]);
+  const more = (p: Fraction): Fraction => frac(100n * p[1] + p[0], 100n * p[1]);
+  const units = (r: bigint): string => decText(dec(r, -M.dec));
   if (q.add) {
     const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u).r, total = roundExact(mul(afterF, more(T)), m, u).r;
     const disc = `${exprText(pt)}${oT !== '0' ? ` × (1 − ${exprText(oT)}%)` : ''}${o2T !== '0' ? ` × (1 − ${exprText(o2T)}%)` : ''}`;
     return { add: true, total: units(total), after: units(after), tax: units(total - after), saved: units(roundExact(mul(P, more(T)), m, u).r - total),
       totalExpr: `${fn}(${disc} × (1 + ${exprText(tt)}%)${scale}`, afterExpr: `${fn}(${disc}${scale}` };
   }
-  const before = roundExact([P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])], m, u).r;
-  return { add: false, before: units(before), tax: decText(decAdd(P0, { m: -before, e: -M.dec })),
+  const before = roundExact(frac(P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])), m, u).r;
+  return { add: false, before: units(before), tax: decText(decAdd(P0, dec(-before, -M.dec))),
     beforeExpr: `${fn}(${exprText(pt)} / (1 + ${exprText(tt)}%)${scale}` };
 }
 
@@ -108,13 +110,13 @@ export function split(t: Amount, n: Amount, u: string): SplitShares | SplitBad {
   if (!N) return { bad: 'n' };
   const U = toStep(u);
   if (!U) return { bad: 'unit' };
-  const people: Dec = { m: N, e: 0 };
+  const people: Dec = dec(N, 0);
   const per = decMul(people, U), e = Math.min(T.e, per.e);
   const x = T.m * 10n ** BigInt(T.e - e), y = per.m * 10n ** BigInt(per.e - e);
   const downK = x / y, upK = x % y === 0n ? downK : downK + 1n;
-  const up = decMul({ m: upK, e: 0 }, U), down = decMul({ m: downK, e: 0 }, U);
+  const up = decMul(dec(upK, 0), U), down = decMul(dec(downK, 0), U);
   const nT = exprText(decText(people)), uT = exprText(decText(U)), tT = exprText(decText(T));
-  return { up: decText(up), down: decText(down), over: decText(decAdd(decMul(up, people), { m: -T.m, e: T.e })), short: decText(decAdd(T, { m: -decMul(down, people).m, e: down.e })),
+  return { up: decText(up), down: decText(down), over: decText(decAdd(decMul(up, people), dec(-T.m, T.e))), short: decText(decAdd(T, dec(-decMul(down, people).m, down.e))),
     upExpr: `ceil(${tT} / ${nT} / ${uT}) × ${uT}`, downExpr: `floor(${tT} / ${nT} / ${uT}) × ${uT}` };
 }
 

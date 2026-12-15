@@ -6,10 +6,27 @@
 export type NumberFormat = { readonly dec: string; readonly group: string };
 
 /** A fraction of BigInt: [numerator, denominator]. */
-export type Fraction = [bigint, bigint];
-
-/** A decimal m × 10^e. */
-export type Dec = { m: bigint; e: number };
+// ((ChatGPT's review of 12-15, QRF-06) a fraction and a decimal keep their rules by their types: only frac() and dec() below (and the
+// functions of this file, which use them or keep the rules by how they work) make one, so code that calls the core cannot pass a fraction
+// with a denominator of 0, or a decimal whose exponent is not a whole number.
+declare const checked: unique symbol;
+export type Fraction = readonly [bigint, bigint] & { readonly [checked]: 'fraction' };
+/** A decimal m × 10^e: m a BigInt, e a whole number (a count of places, not a value). */
+export type Dec = { readonly m: bigint; readonly e: number } & { readonly [checked]: 'dec' };
+/** n / d as a Fraction, its denominator above 0 (a minus sign moved to n); a RangeError for a denominator of 0, a TypeError when not BigInts. */
+export function frac(n: bigint, d: bigint): Fraction {
+  if (typeof n !== 'bigint' || typeof d !== 'bigint') throw new TypeError('frac: two BigInts, not ' + typeof n + ' and ' + typeof d);
+  if (d === 0n) throw new RangeError('frac: a denominator of 0');
+  return (d < 0n ? [-n, -d] : [n, d]) as unknown as Fraction;
+}
+/** m × 10^e as a Dec; a TypeError when m is not a BigInt, a RangeError when e is not a whole number. */
+export function dec(m: bigint, e: number): Dec {
+  if (typeof m !== 'bigint') throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
+  if (!Number.isSafeInteger(e)) throw new RangeError('dec: e must be a whole number, not ' + String(e));
+  return { m, e } as Dec;
+}
+// (the functions of this file make their results with mk: m is a BigInt and e a whole number by how they are worked out)
+const mk = (m: bigint, e: number): Dec => ({ m, e }) as Dec;
 
 /** A rounded amount: r units (BigInt) of the step. ((QRF-04) the amount as a JavaScript number, v, was dropped: none of numbers.ts gives one) */
 export type Rounded = { r: bigint };
@@ -44,14 +61,19 @@ export function exactDec(v: unknown): Fraction | null {
   let n = BigInt(m[2] + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
   const e = parseInt(m[4] || '0', 10);
   if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);
-  return [m[1] ? -n : n, d];
+  return frac(m[1] ? -n : n, d);
 }
 
-/** n / d in units u rounded as the engine's floor (down), ceil (up) and round (near: half away from 0). */
-export function roundExact(f: Fraction, mode: RoundMode, u: unknown): Rounded {
-  const U = exactDec(u) as Fraction;
-  let N = f[0] * U[1], D = f[1] * U[0];
-  if (D < 0n) { N = -N; D = -D; }
+/**
+ * n / d in units u rounded as the engine's floor (down), ceil (up) and round (near: half away from 0). ((QRF-06) a RangeError when the
+ * unit is not a decimal above 0, the rounding is not one of the three, or f is not a fraction made by frac: never a guess.)
+ */
+export function roundExact(f: Fraction, mode: RoundMode, u: string): Rounded {
+  const U = exactDec(u);
+  if (!U || U[0] <= 0n) throw new RangeError('roundExact: the unit must be a decimal above 0, not ' + JSON.stringify(u));
+  if (mode !== 'down' && mode !== 'near' && mode !== 'up') throw new RangeError('roundExact: no rounding ' + JSON.stringify(mode));
+  if (!f || typeof f[0] !== 'bigint' || typeof f[1] !== 'bigint' || f[1] <= 0n) throw new RangeError('roundExact: not a fraction of BigInts with a denominator above 0');
+  const N = f[0] * U[1], D = f[1] * U[0];
   const neg = N < 0n, A = neg ? -N : N;
   let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
   if (neg) r = -r;
@@ -64,7 +86,7 @@ export function decOf(x: unknown): Dec | null {
   if (!m || !withinLimits(m[2] + (m[3] || ''), m[4] || '0')) return null;
   const f = m[3] || '', e = (m[4] ? parseInt(m[4], 10) : 0) - f.length;
   if (Math.abs(e) > LIMITS.exponent) return null;
-  return { m: BigInt(m[1] + m[2] + f), e };
+  return mk(BigInt(m[1] + m[2] + f), e);
 }
 
 // ---- (fix/pilot-price-split-reading, 12-15, D-043) the reading of a box in three answers, every digit kept
@@ -88,9 +110,9 @@ const alignDec = (a: Dec, b: Dec): [bigint, bigint, number] => {
   return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
 };
 /** a + b, exactly. */
-export function decAdd(a: Dec, b: Dec): Dec { const [x, y, e] = alignDec(a, b); return { m: x + y, e }; }
+export function decAdd(a: Dec, b: Dec): Dec { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
 /** a × b, exactly. */
-export function decMul(a: Dec, b: Dec): Dec { return { m: a.m * b.m, e: a.e + b.e }; }
+export function decMul(a: Dec, b: Dec): Dec { return mk(a.m * b.m, a.e + b.e); }
 /** The answer of a comparison: −1, 0 or 1 (not a value: QRF-04 allows it by this name). */
 export type Sign = -1 | 0 | 1;
 /** −1, 0 or 1 as a is below, equal to or above b. */
@@ -154,19 +176,19 @@ export function readAmount(text: unknown, nf: NumberFormat, policy: FieldPolicy 
   const big = /^(?:([\d.,\s ]+)億)?(?:([\d.,\s ]+)万)?(?:([\d.,\s ]+)千)?([\d.,\s ]*)$/.exec(s);
   if (big && /[億万千]/.test(s)) {
     if (!policy.bigWords) return bad();
-    v = { m: 0n, e: 0 };
+    v = mk(0n, 0);
     const parts: [string | undefined, number][] = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
     for (const [p, k] of parts) {
       if (!p) continue;
       const d = plainDec(p, nf);
       if (!d) return bad();
-      v = decAdd(v, { m: d.m, e: d.e + k });
+      v = decAdd(v, mk(d.m, d.e + k));
     }
   } else {
     v = plainDec(s, nf);
     if (!v) return bad();
   }
-  return { kind: 'num', dec: decText({ m: v.m, e: v.e + shift }) };
+  return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
 }
 
 /** A decimal of the engine's form written for an expression ("−1.5"). */
@@ -180,7 +202,7 @@ export function parseDec(t: string): Dec | null {
   if (!m || !withinLimits(m[2] + (m[3] || ''), m[4] || '0')) return null;
   const f = m[3] || '', e = (m[4] ? parseInt(m[4], 10) : 0) - f.length;
   if (Math.abs(e) > LIMITS.exponent) return null;
-  return { m: BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e };
+  return mk(BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e);
 }
 
 /** Whether two decimal texts are the same number (1648 and 1648.00; 1.6E3 and 1600), exactly; false when one is not a decimal. */

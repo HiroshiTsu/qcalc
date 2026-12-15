@@ -54,6 +54,24 @@ core.numbers = (function () {
 // QCalc core: reading the number boxes of the tools, and exact decimals and fractions (refactor/pilot-price-split, 12-15).
 // Moved out of app.js as they were (exactDec, roundExact, unitsValue, decOf; boxNum, exprNum, exprIn now in legacy.ts): the number format passed in
 // (the core does not read the settings of the page). Erasable TypeScript only; no ?., ??, # (the syntax level of app.js, D-046 (2)).
+/** n / d as a Fraction, its denominator above 0 (a minus sign moved to n); a RangeError for a denominator of 0, a TypeError when not BigInts. */
+function frac(n, d) {
+    if (typeof n !== 'bigint' || typeof d !== 'bigint')
+        throw new TypeError('frac: two BigInts, not ' + typeof n + ' and ' + typeof d);
+    if (d === 0n)
+        throw new RangeError('frac: a denominator of 0');
+    return (d < 0n ? [-n, -d] : [n, d]);
+}
+/** m × 10^e as a Dec; a TypeError when m is not a BigInt, a RangeError when e is not a whole number. */
+function dec(m, e) {
+    if (typeof m !== 'bigint')
+        throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
+    if (!Number.isSafeInteger(e))
+        throw new RangeError('dec: e must be a whole number, not ' + String(e));
+    return { m, e };
+}
+// (the functions of this file make their results with mk: m is a BigInt and e a whole number by how they are worked out)
+const mk = (m, e) => ({ m, e });
 // ((fix/pilot-price-split-reading, ChatGPT's review of 12-15, QRF-05) the limits of a number read or written as a decimal: at most
 // 200,000 significant digits (the most QCalc works with: a number of 200,000 digits is never refused) and an exponent of ±400,000 (so
 // that 0.000…1 with 200,000 digits written out is read). Beyond them a text is not a number (null, or "bad" with why "size"): a power of
@@ -93,16 +111,21 @@ function exactDec(v) {
         n *= 10n ** BigInt(e);
     else if (e < 0)
         d *= 10n ** BigInt(-e);
-    return [m[1] ? -n : n, d];
+    return frac(m[1] ? -n : n, d);
 }
-/** n / d in units u rounded as the engine's floor (down), ceil (up) and round (near: half away from 0). */
+/**
+ * n / d in units u rounded as the engine's floor (down), ceil (up) and round (near: half away from 0). ((QRF-06) a RangeError when the
+ * unit is not a decimal above 0, the rounding is not one of the three, or f is not a fraction made by frac: never a guess.)
+ */
 function roundExact(f, mode, u) {
     const U = exactDec(u);
-    let N = f[0] * U[1], D = f[1] * U[0];
-    if (D < 0n) {
-        N = -N;
-        D = -D;
-    }
+    if (!U || U[0] <= 0n)
+        throw new RangeError('roundExact: the unit must be a decimal above 0, not ' + JSON.stringify(u));
+    if (mode !== 'down' && mode !== 'near' && mode !== 'up')
+        throw new RangeError('roundExact: no rounding ' + JSON.stringify(mode));
+    if (!f || typeof f[0] !== 'bigint' || typeof f[1] !== 'bigint' || f[1] <= 0n)
+        throw new RangeError('roundExact: not a fraction of BigInts with a denominator above 0');
+    const N = f[0] * U[1], D = f[1] * U[0];
     const neg = N < 0n, A = neg ? -N : N;
     let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
     if (neg)
@@ -117,7 +140,7 @@ function decOf(x) {
     const f = m[3] || '', e = (m[4] ? parseInt(m[4], 10) : 0) - f.length;
     if (Math.abs(e) > LIMITS.exponent)
         return null;
-    return { m: BigInt(m[1] + m[2] + f), e };
+    return mk(BigInt(m[1] + m[2] + f), e);
 }
 /** The shortest text of m × 10^e in the engine's form: "1500", "14.6", "-0.05", "0". */
 function decText(d) {
@@ -139,9 +162,9 @@ const alignDec = (a, b) => {
     return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
 };
 /** a + b, exactly. */
-function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return { m: x + y, e }; }
+function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
 /** a × b, exactly. */
-function decMul(a, b) { return { m: a.m * b.m, e: a.e + b.e }; }
+function decMul(a, b) { return mk(a.m * b.m, a.e + b.e); }
 /** −1, 0 or 1 as a is below, equal to or above b. */
 function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
 /** A decimal of the engine's form ("1500", "-0.5", "2e3"), or null. */
@@ -212,7 +235,7 @@ function readAmount(text, nf, policy = POLICY.any) {
     if (big && /[億万千]/.test(s)) {
         if (!policy.bigWords)
             return bad();
-        v = { m: 0n, e: 0 };
+        v = mk(0n, 0);
         const parts = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
         for (const [p, k] of parts) {
             if (!p)
@@ -220,7 +243,7 @@ function readAmount(text, nf, policy = POLICY.any) {
             const d = plainDec(p, nf);
             if (!d)
                 return bad();
-            v = decAdd(v, { m: d.m, e: d.e + k });
+            v = decAdd(v, mk(d.m, d.e + k));
         }
     }
     else {
@@ -228,7 +251,7 @@ function readAmount(text, nf, policy = POLICY.any) {
         if (!v)
             return bad();
     }
-    return { kind: 'num', dec: decText({ m: v.m, e: v.e + shift }) };
+    return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
 }
 /** A decimal of the engine's form written for an expression ("−1.5"). */
 function exprText(dec) { return dec.replace('-', '−'); }
@@ -241,7 +264,7 @@ function parseDec(t) {
     const f = m[3] || '', e = (m[4] ? parseInt(m[4], 10) : 0) - f.length;
     if (Math.abs(e) > LIMITS.exponent)
         return null;
-    return { m: BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e };
+    return mk(BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e);
 }
 /** Whether two decimal texts are the same number (1648 and 1648.00; 1.6E3 and 1600), exactly; false when one is not a decimal. */
 function decEq(a, b) {
@@ -257,7 +280,7 @@ function groupThree(digits, sep) {
         parts.push(digits.slice(k, k + 3));
     return parts.join(sep);
 }
-return Object.freeze({ LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decOfText, POLICY, readAmount, exprText, parseDec, decEq, groupThree });
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decOfText, POLICY, readAmount, exprText, parseDec, decEq, groupThree });
 })();
 // ---- core/src/shop.ts
 core.shop = (function () {
@@ -268,7 +291,7 @@ core.shop = (function () {
 // ((ChatGPT's review of 12-15, QRF-06) the rules of the amounts are kept here, not only by app.js: the money (its decimals a whole number
 // from 0 to 4), the people (a whole number from 1), a rate (0 to 100 %, the tax below 100), an amount (a decimal from 0), the step of a
 // share (a decimal above 0). Each has a type that only its check gives (toMoney, toPeople, …), and the calculations take those types.
-var exactDec = core.numbers.exactDec, roundExact = core.numbers.roundExact, decOf = core.numbers.decOf, decText = core.numbers.decText, decAdd = core.numbers.decAdd, decMul = core.numbers.decMul, decCmp = core.numbers.decCmp, exprText = core.numbers.exprText;
+var exactDec = core.numbers.exactDec, roundExact = core.numbers.roundExact, decOf = core.numbers.decOf, decText = core.numbers.decText, decAdd = core.numbers.decAdd, decMul = core.numbers.decMul, decCmp = core.numbers.decCmp, exprText = core.numbers.exprText, frac = core.numbers.frac, dec = core.numbers.dec;
 /** The money checked: its decimals a whole number from 0 to 4 (as currencyDecimals of app.js gives them); else null. */
 function toMoney(m) {
     return m && Number.isInteger(m.dec) && m.dec >= 0 && m.dec <= 4 ? Object.freeze({ dec: m.dec }) : null;
@@ -284,7 +307,7 @@ function toPeople(t) {
 }
 function toAmountDec(t) { const d = decOf(t); return d && d.m >= 0n ? d : null; }
 function toRate(t, open) {
-    const d = decOf(t), c = d ? decCmp(d, { m: 100n, e: 0 }) : 1;
+    const d = decOf(t), c = d ? decCmp(d, dec(100n, 0)) : 1;
     return d && d.m >= 0n && (open ? c < 0 : c <= 0) ? d : null;
 }
 function toStep(t) { const d = decOf(t); return d && d.m > 0n ? d : null; }
@@ -294,6 +317,9 @@ function moneyStepText(money) { const m = mustMoney(money); return m.dec ? '0.' 
 function moneyScale(money) { const m = mustMoney(money); const p = '1' + '0'.repeat(m.dec); return m.dec ? ' × ' + p + ') / ' + p : ')'; }
 /** The engine's function of a rounding. */
 function roundFn(mode) { return mode === 'down' ? 'floor' : mode === 'up' ? 'ceil' : 'round'; }
+// a decimal text checked before (toAmountDec, toRate) as its fraction; a RangeError if it is not one (never a guess)
+const mustFrac = (t) => { const f = exactDec(t); if (!f)
+    throw new RangeError('a box not checked as a decimal'); return f; };
 const decOfAmount = (a) => (a.kind === 'num' ? a.dec : a.kind === 'empty' ? '0' : null);
 /**
  * The price with its discounts and the tax, worked out exactly (fractions of BigInt) and rounded to the money's unit as chosen; the
@@ -317,19 +343,19 @@ function price(q, money) {
         return { bad: O0 ? 'off2' : 'off' }; // (a box not read gives no rate)
     const oT = ot, o2T = o2t; // (both read: a box not read gives no rate)
     const u = moneyStepText(M), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(M);
-    const P = exactDec(pt), T = exactDec(tt), O = exactDec(oT), O2 = exactDec(o2T);
-    const mul = (a, b) => [a[0] * b[0], a[1] * b[1]];
-    const less = (p) => [100n * p[1] - p[0], 100n * p[1]];
-    const more = (p) => [100n * p[1] + p[0], 100n * p[1]];
-    const units = (r) => decText({ m: r, e: -M.dec });
+    const P = mustFrac(pt), T = mustFrac(tt), O = mustFrac(oT), O2 = mustFrac(o2T);
+    const mul = (a, b) => frac(a[0] * b[0], a[1] * b[1]);
+    const less = (p) => frac(100n * p[1] - p[0], 100n * p[1]);
+    const more = (p) => frac(100n * p[1] + p[0], 100n * p[1]);
+    const units = (r) => decText(dec(r, -M.dec));
     if (q.add) {
         const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u).r, total = roundExact(mul(afterF, more(T)), m, u).r;
         const disc = `${exprText(pt)}${oT !== '0' ? ` × (1 − ${exprText(oT)}%)` : ''}${o2T !== '0' ? ` × (1 − ${exprText(o2T)}%)` : ''}`;
         return { add: true, total: units(total), after: units(after), tax: units(total - after), saved: units(roundExact(mul(P, more(T)), m, u).r - total),
             totalExpr: `${fn}(${disc} × (1 + ${exprText(tt)}%)${scale}`, afterExpr: `${fn}(${disc}${scale}` };
     }
-    const before = roundExact([P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])], m, u).r;
-    return { add: false, before: units(before), tax: decText(decAdd(P0, { m: -before, e: -M.dec })),
+    const before = roundExact(frac(P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])), m, u).r;
+    return { add: false, before: units(before), tax: decText(decAdd(P0, dec(-before, -M.dec))),
         beforeExpr: `${fn}(${exprText(pt)} / (1 + ${exprText(tt)}%)${scale}` };
 }
 /**
@@ -348,13 +374,13 @@ function split(t, n, u) {
     const U = toStep(u);
     if (!U)
         return { bad: 'unit' };
-    const people = { m: N, e: 0 };
+    const people = dec(N, 0);
     const per = decMul(people, U), e = Math.min(T.e, per.e);
     const x = T.m * 10n ** BigInt(T.e - e), y = per.m * 10n ** BigInt(per.e - e);
     const downK = x / y, upK = x % y === 0n ? downK : downK + 1n;
-    const up = decMul({ m: upK, e: 0 }, U), down = decMul({ m: downK, e: 0 }, U);
+    const up = decMul(dec(upK, 0), U), down = decMul(dec(downK, 0), U);
     const nT = exprText(decText(people)), uT = exprText(decText(U)), tT = exprText(decText(T));
-    return { up: decText(up), down: decText(down), over: decText(decAdd(decMul(up, people), { m: -T.m, e: T.e })), short: decText(decAdd(T, { m: -decMul(down, people).m, e: down.e })),
+    return { up: decText(up), down: decText(down), over: decText(decAdd(decMul(up, people), dec(-T.m, T.e))), short: decText(decAdd(T, dec(-decMul(down, people).m, down.e))),
         upExpr: `ceil(${tT} / ${nT} / ${uT}) × ${uT}`, downExpr: `floor(${tT} / ${nT} / ${uT}) × ${uT}` };
 }
 /**

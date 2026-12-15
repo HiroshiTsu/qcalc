@@ -17,7 +17,7 @@ const CASES = [
   ['export * from', 'export * from "./numbers.ts";\n', 'an export that is not allowed'],
   ['export let', 'export let a = "a";\n', 'only export function and export const'],
   ['export class', 'export class C { x(): string { return "a"; } }\n', 'only export function and export const'],
-  ['namespace import', 'import * as N from "./numbers.ts";\nexport function f(): string { return N.decText({ m: 1n, e: 0 }); }\n', 'only named imports'],
+  ['namespace import', 'import * as N from "./numbers.ts";\nexport function f(): string { return N.decText(N.dec(1n, 0)); }\n', 'only named imports'],
   ['side-effect import', 'import "./numbers.ts";\nexport function f(): string { return "a"; }\n', 'only named imports'],
   ['import from outside core/src', 'import { readFileSync } from "node:fs";\nexport function f(): string { return String(readFileSync); }\n', 'not another module of core/src'],
   ['import of itself', 'import { f as h } from "./zz.ts";\nexport function g(): string { return h(); }\nexport function f(): string { return "a"; }\n', 'not another module of core/src'],

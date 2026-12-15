@@ -1,7 +1,7 @@
 // Unit tests of core/src/numbers.ts (node --test, the .ts run as it is). The answers are those of 2.1.0 (the code moved as it was).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exactDec, roundExact, decOf } from '../src/numbers.ts';
+import { exactDec, roundExact, decOf, frac, dec } from '../src/numbers.ts';
 import { boxNum, exprIn, exprNum } from '../src/legacy.ts';
 
 const DOT = { dec: '.', group: ',' }, COMMA = { dec: ',', group: '.' }, SPACE = { dec: ',', group: ' ' };
@@ -45,13 +45,13 @@ test('exactDec and decOf: the shortest decimal, exactly', () => {
 });
 
 test('roundExact: down (floor), up (ceil), nearest (half away from 0) in the steps of money, as the engine\'s floor, ceil, round', () => {
-  const f: [bigint, bigint] = [100001n, 1000n]; // 100.001
+  const f = frac(100001n, 1000n); // 100.001
   assert.deepEqual(roundExact(f, 'down', '0.01'), { r: 10000n });
   assert.deepEqual(roundExact(f, 'up', '0.01'), { r: 10001n });
-  assert.deepEqual(roundExact([5n, 2n], 'near', '1'), { r: 3n });
-  assert.deepEqual(roundExact([-5n, 2n], 'near', '1'), { r: -3n });
-  assert.deepEqual(roundExact([-5n, 2n], 'down', '1'), { r: -3n });
-  assert.deepEqual(roundExact([-5n, 2n], 'up', '1'), { r: -2n });
+  assert.deepEqual(roundExact(frac(5n, 2n), 'near', '1'), { r: 3n });
+  assert.deepEqual(roundExact(frac(-5n, 2n), 'near', '1'), { r: -3n });
+  assert.deepEqual(roundExact(frac(-5n, 2n), 'down', '1'), { r: -3n });
+  assert.deepEqual(roundExact(frac(-5n, 2n), 'up', '1'), { r: -2n });
 });
 
 test('exprIn and exprNum: the text for the engine', () => {
@@ -104,7 +104,7 @@ test('readAmount: every digit, the words read exactly', () => {
   assert.deepEqual(readAmount('１２３４', DOT), { kind: 'num', dec: '1234' });
   assert.deepEqual(readAmount('−0', DOT), { kind: 'num', dec: '0' });
   assert.deepEqual(readAmount('.5', DOT), { kind: 'num', dec: '0.5' });
-  assert.equal(decText({ m: 14600n, e: -3 }), '14.6');
+  assert.equal(decText(dec(14600n, -3)), '14.6');
 });
 
 test('property: readAmount gives what boxNum gives as text, for the numbers boxNum reads exactly (3 formats × 2,000)', () => {
@@ -199,10 +199,10 @@ test('FieldPolicy: money, rate, count, and the default (everything boxNum reads)
 test('mutants: exponents, signs, steps that are not a unit, the limits at their edge, the policies', () => {
   assert.deepEqual(exactDec5('2e3'), [2000n, 1n]);
   assert.deepEqual(exactDec5('-1.5'), [-15n, 10n]);
-  assert.deepEqual(roundExact([1234n, 1n], 'down', '100'), { r: 12n });
-  assert.deepEqual(roundExact([5n, -2n], 'near', '1'), { r: -3n }); // (a denominator below 0 turned)
-  assert.deepEqual(roundExact([-5n, -2n], 'down', '1'), { r: 2n });
-  assert.equal(decText({ m: -1460n, e: -2 }), '-14.6');
+  assert.deepEqual(roundExact(frac(1234n, 1n), 'down', '100'), { r: 12n });
+  assert.deepEqual(roundExact(frac(5n, -2n), 'near', '1'), { r: -3n }); // (a denominator below 0 turned by frac)
+  assert.deepEqual(roundExact(frac(-5n, -2n), 'down', '1'), { r: 2n });
+  assert.equal(decText(dec(-1460n, -2)), '-14.6');
   assert.ok(parseDec5('1' + '0'.repeat(LIMITS.exponent - 1))); // (400,000 digits in all: at the limit)
   assert.equal(parseDec5('1' + '0'.repeat(LIMITS.exponent)), null);
   const D = { dec: '.', group: ',' };
@@ -224,4 +224,40 @@ test('mutants (2): too many digits and the exponent at its edge, in each reader'
 test('mutants (3): the decimals count towards the limits in exactDec', () => {
   assert.equal(exactDec5('1.' + '7'.repeat(LIMITS.digits + 1)), null);
   assert.ok(exactDec5('1.' + '7'.repeat(LIMITS.digits - 1)));
+});
+
+// ---- (ChatGPT's review of 12-15, QRF-06) the rules of a fraction and a decimal, kept by the core
+test('frac and dec: a fraction has a denominator above 0, a decimal a BigInt and a whole exponent', () => {
+  assert.deepEqual(frac(3n, 4n), [3n, 4n]);
+  assert.deepEqual(frac(3n, -4n), [-3n, 4n]);
+  assert.deepEqual(frac(-3n, -4n), [3n, 4n]);
+  assert.deepEqual(frac(0n, -7n), [0n, 7n]);
+  // (the words of each error are checked too: they say which rule was broken, and a weaker check would fail with another error)
+  assert.throws(() => frac(1n, 0n), { name: 'RangeError', message: 'frac: a denominator of 0' });
+  assert.throws(() => frac(1 as unknown as bigint, 2n), { name: 'TypeError', message: 'frac: two BigInts, not number and bigint' });
+  assert.throws(() => frac(1n, 2 as unknown as bigint), { name: 'TypeError', message: 'frac: two BigInts, not bigint and number' });
+  assert.deepEqual(dec(-15n, -1), { m: -15n, e: -1 });
+  assert.equal(decText(dec(15n, 2)), '1500');
+  assert.throws(() => dec(1n, 0.5), { name: 'RangeError', message: 'dec: e must be a whole number, not 0.5' });
+  assert.throws(() => dec(1n, Number.NaN), { name: 'RangeError', message: 'dec: e must be a whole number, not NaN' });
+  assert.throws(() => dec(1n, 2 ** 53), RangeError);
+  assert.throws(() => dec(15 as unknown as bigint, 0), { name: 'TypeError', message: 'dec: m must be a BigInt, not number' });
+  // a fraction or a decimal made by hand is refused by the types: a test of the checker, run by npm run typecheck
+  // @ts-expect-error a plain pair is not a Fraction
+  const pair: import('../src/numbers.ts').Fraction = [1n, 2n];
+  // @ts-expect-error a plain object is not a Dec
+  const plain: import('../src/numbers.ts').Dec = { m: 1n, e: 0 };
+  assert.ok(pair && plain);
+});
+
+test('roundExact: a unit above 0, one of the three roundings, a fraction made by frac; else a RangeError (never a guess)', () => {
+  const f = frac(7n, 2n);
+  for (const u of ['0', '-1', '-0.01', 'x', '', '1/2']) assert.throws(() => roundExact(f, 'near', u), { name: 'RangeError', message: 'roundExact: the unit must be a decimal above 0, not ' + JSON.stringify(u) });
+  assert.throws(() => roundExact(f, 'nearest' as unknown as 'near', '1'), { name: 'RangeError', message: 'roundExact: no rounding "nearest"' });
+  const notFrac = { name: 'RangeError', message: 'roundExact: not a fraction of BigInts with a denominator above 0' };
+  type F = ReturnType<typeof frac>;
+  for (const bad of [[1n, 0n], [1n, -2n], [1, 2], [1, 2n], [1n, 2], undefined]) assert.throws(() => roundExact(bad as unknown as F, 'near', '1'), notFrac, String(bad));
+  assert.deepEqual(roundExact(f, 'near', '0.5'), { r: 7n });
+  assert.deepEqual(roundExact(f, 'down', '2'), { r: 1n });
+  assert.deepEqual(roundExact(f, 'up', '2'), { r: 2n });
 });

@@ -19,6 +19,8 @@ const MAX = opt('--max', 100000), JOBS = opt('--jobs', 4), LIST = args.includes(
 const FILES = ['numbers.ts', 'shop.ts'];
 // mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
 const EQUIVALENT = [
+  ['numbers.ts', 'return (d < 0n ? [-n, -d] : [n, d]) as unknown as Fraction;', '<→<=', 'd = 0 was refused one line before (a RangeError): at d ≠ 0, d < 0 and d ≤ 0 are the same'],
+  ['numbers.ts', 'return (d < 0n ? [-n, -d] : [n, d]) as unknown as Fraction;', '0n→1n', 'for a BigInt d < 1 is d ≤ 0, and d = 0 was refused before: as the line above'],
   ['numbers.ts', 'while (a < b && digits.charCodeAt(a) === 48) a++;', '<→<=', 'at a = b the character at b is not a leading zero of the span (NaN or a digit already stripped): the length b − a is the same'],
   ['numbers.ts', 'while (b > a && digits.charCodeAt(b - 1) === 48) b--;', '>→>=', 'at b = a, b − a can only go below 0, which is below the limit as 0 is'],
   ['numbers.ts', "if (t.replace(/^0+/, '').length > 7) return false;", '>→>=', 'an exponent of 7 digits is 1,000,000 or more, refused by |exp| ≤ 400,000 just after'],
@@ -36,8 +38,6 @@ const EQUIVALENT = [
   ['numbers.ts', "if (/[\\s\u202f]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;", '>=→>', 'a sign at the very start of the decimals (position 0) is refused again by the last pattern of plainDec'],
   ['numbers.ts', "if (ip.indexOf(grp) >= 0 || !/^-?\\d{1,3}(?:[\\s\u202f]\\d{3})+$/.test(ip)) return null;", '>=→>', 'a separator at the start of the whole part does not match the pattern of groups that follows'],
   ['numbers.ts', '} else if (ip.indexOf(grp) >= 0) {', '>=→>', 'a separator at the start of the whole part is left in it and refused by the last pattern of plainDec'],
-  ['numbers.ts', 'if (D < 0n) { N = -N; D = -D; }', '<→<=', 'a denominator is never 0 (exactDec gives a power of ten, the steps are above 0): D = 0 does not happen'],
-  ['numbers.ts', 'if (D < 0n) { N = -N; D = -D; }', '0n→1n', 'for a BigInt D < 1 is D ≤ 0: as the line above'],
   ['shop.ts', 'if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n) return null;', '<→<=', 'at k = 0, d.m % 10^0 = 0: no difference'],
   ['shop.ts', 'const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);', '>=→>', 'at k = 0 both multiply or divide by 10^0 = 1']
 ];
