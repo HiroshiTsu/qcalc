@@ -146,9 +146,9 @@ QRF-01〜06 と FieldPolicy は不具合なので 9 項目で書く（4 が「�
 3. 見つからなかった理由：M4（1 つの環境だけ）。この作業環境はコマンドに TZ=Asia/Tokyo を付けて動かすので（計算機そのものは UTC）、手元ではいつも日本時間で流れていた。
 4. 直したこと：tests/lib/page-vm.cjs が process.env.TZ を Asia/Tokyo にし、Date と Intl に効いたことを確かめる（効かなければ試験を止める）。workflow の TZ は変えていない。コミット 31eed1b。
 5. 恒久対策：(a) 時刻と時間帯を両方とも試験の中で固定する。(b) 固定できないときは比べずに止める。(c) 網を TZ=UTC・America/Los_Angeles・Pacific/Kiritimati・Asia/Tokyo で流した。CI（UTC）で毎回。
-6. 横展開：page-vm を使う網と大きさの試験は直った。CI のほかの段と Node の試験（storage.cjs、quantile-check.cjs、generation.cjs、bridge.cjs、math3d.cjs、check6-strict）を TZ=UTC で流し、全部合格（時間帯に頼っていない）。ブラウザの試験（tests/ui）は Chromium が試験の process の時間帯に従うので、全体試験（full-test #1、UTC）で同じ原因の失敗が出たら同じように直す。
+6. 横展開：page-vm を使う網と大きさの試験は直った。CI のほかの段と Node の試験（storage.cjs、quantile-check.cjs、generation.cjs、bridge.cjs、math3d.cjs、check6-strict）を TZ=UTC で流し、全部合格（時間帯に頼っていない）。ブラウザの試験（tests/ui）は Chromium が試験の process の時間帯に従う。全体試験 full-test #1（run 49474557042、integration/2.0.1-codex d2bdeef）で落ちた 7 件（test-cadstep200・test-tablemonths210・test-cadfix200・test-cadm200・test-cad3d200・test-prog122 の各 1 項目、P3-state）を、同じコードで TZ=UTC と TZ=Asia/Tokyo の両方で流すと、全部合格（UI は x86 のエンジン・Giac あり、P3-state は JDK）。時間帯が原因の失敗はなかったので、直すものはない。7 件の本当の原因は runner の環境と思われるが、FAIL の行は run の artifact にあり、この作業環境からは取れない（ネットワークの決まり）ので未確認。
 7. 再発防止試験：網（CI）。前の page-vm を TZ=UTC で流すと differ 7（直す前は落ちる）。
-8. 効果確認：前 TZ=UTC で 03:00・7 件違う、後 4 つの時間帯で全部同じ。突然変異 311 件 残り 0（TZ=UTC）。GitHub の上の check は、この記録の push の後の run で確かめる。
+8. 効果確認：前 TZ=UTC で 03:00・7 件違う、後 4 つの時間帯で全部同じ。突然変異 311 件 残り 0（TZ=UTC）。GitHub の上の check は run 49476290952（f1afbd7、UTC の runner）で全部の段が合格（型チェック、check:core、単体、網、大きさ、ビルドの見張り、突然変異、check6-strict）。
 9. 残るリスク：ほかの時刻を使う試験（ブラウザ）。
 
 #### 品質の改善（レビュー 3 節）
@@ -216,7 +216,7 @@ QRF-01〜06 と FieldPolicy は不具合なので 9 項目で書く（4 が「�
 
 - Node：tests/phase3/storage.cjs、tests/stats/quantile-check.cjs、tests/state-gen/generation.cjs（20/20）、tests/phase1/bridge.cjs、tests/refactor/math3d.cjs（4/4）、tests/review6/check6-strict.cjs、網（1,345 件）、大きさの試験（99 件 660 項目）、単体（36/36）、突然変異（311 件 残り 0）、ビルドの見張り（12/12）：全部 終了コード 0。
 - ブラウザ（上の一覧の UI の試験 48 本。言語を取る試験は ja と en で 52 回。dev_server、Chromium、x86 のエンジンを直接、Giac なし、HEAD aaa2803〜1bb89d1：app/ は aaa2803 と同じ）：404 項目 合格、8 項目 失敗。失敗は test-ansprec201 の AP01・AP04〜AP07・AP09（再起動のあとの ans の 20 万桁）と test-news210 の NW03（ja・en、記号の積分の 1/1260 は Giac が出す）。**元のコード 2b7fb4f を同じ条件（同じエンジン、Giac なし）で流しても、同じ 8 項目が同じように落ちる**ので、このブランチの変更ではなく試験の環境の違い（2.1.0 の全体試験は arm64 のエンジンを qemu で、Giac ありで 15/15・合格）。結果の記録：作業環境の impact-run2/done.jsonl。
-- 800 問：**未実施**（これから）。
+- 800 問（handoff/reviews/problems/development-800.json、HEAD f1afbd7、dev_server に Giac・x86 のエンジン、2.1.0 の公開の前と同じ道具 run-eval.js・grade.py と同じ式の候補 cand800.json）：**800/800 correct**、ページの誤り 0、698 秒。2.1.0 の時の結果と 800 問すべてで、判定・表示の文字・打った式が同じ（違い 0）。候補ファイルなし（問題集の式そのもの）で流した回は correct 761・form 21・none 18 で、違う 39 問はすべて打った式の違い（「x^4-1」と「(x^4-1) to factors」、式のない連立 18 問）。同じ式の 761 問は 2.1.0 と表示の文字まで同じ。
 - 20 万桁（tests/phase4/precision.sh、tests/phase2/precision.py）：**未実施**（これから。エンジンと bridge はこのブランチで変えていない）。
 
 ## 網（tests/refactor/price-split.cjs）
@@ -265,7 +265,7 @@ boxNum は 76 か所で使われているので、値段・割り勘のほかに
 - tsconfig.json：strict、erasableSyntaxOnly、verbatimModuleSyntax、target・lib es2020、module nodenext、noEmit（作るのは build-core.mjs）。対象は core/src と core/test。
 - package.json：typescript 6.0.3、@types/node 22.20.8（版まで固定）、package-lock.json（npm の公式の置き場と integrity つき）。npm run typecheck・build:core・check:core・test・test:net・test:sizes・test:build-guard・test:mutation。製品には入らない（/node_modules/ は .gitignore に足した）。
 - .github/workflows/check.yml：push と pull_request で、npm ci --ignore-scripts → 型チェック → check:core → 単体 → 網 → 17〜20 万桁の大きさの試験 → ビルドの見張り → 突然変異の試験 → check6-strict。permissions は contents: read だけ、actions/checkout と actions/setup-node は完全な SHA で固定（v7.0.1 3d3c42e5…、v7.2.0 8fccf151…。12-15 に git ls-remote で確かめた）、Node 22.23.5、persist-credentials: false、鍵やシークレットなし、10 分で止める。
-- オーナーと一緒にすること：Actions を有効にする、「SHA で固定していない actions を止める」設定をオンにする。CI はまだ一度も GitHub で動いていない（手元で同じコマンドを流しただけ）。
+- オーナーと一緒にすること：Actions を有効にする、「SHA で固定していない actions を止める」設定をオンにする。（12-15 から Actions で check が動いている。check は 874ed51 まで網の保存の 7 件で落ち（時間帯、下の CI-TZ）、f1afbd7 の run 49476290952 で全部の段が合格。）
 
 ## 動きを変える直し（fix/pilot-price-split-reading）
 
@@ -327,7 +327,7 @@ boxNum は 76 か所で使われているので、値段・割り勘のほかに
 
 ## 未実施
 
-- GitHub の上での CI（Actions がまだ有効でない）。
+- （GitHub の上での CI は動いた：check は run 49476290952 で合格。）
 - 全体試験（D-050：段ごとには流さない。公開の前に 1 回、GitHub Actions で）。実機（D-049：公開の前にオーナー）。
 - 【4】のブラウザの影響範囲の試験・800 問・20 万桁（上の【4】。流したら結果を書く）。
 - P4（履歴の CSV の桁区切り）：段 2 の codec の範囲で、このパイロットでは直さない（値段・割り勘に限らない）。
