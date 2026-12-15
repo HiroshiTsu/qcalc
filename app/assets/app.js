@@ -25781,7 +25781,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the steps of money: 0.01 for 2 decimals, 0.001 for 3, 1 for none; the factor of an expression rounded in them
   // ((refactor/pilot-price-split, 12-15) worked out in the core (core/src/shop.ts), with a copy of what it needs of the money (coreMoney)
   const coreMoney = () => Object.freeze({ dec: MONEY().dec });
-  const moneyStep = () => QalcCore.shop.moneyStep(coreMoney()), moneyStepText = () => QalcCore.shop.moneyStepText(coreMoney());
+  // ((QRF-04) moneyStep, the step as a JavaScript number, dropped: nothing used it after the price tool worked on decimals)
+  const moneyStepText = () => QalcCore.shop.moneyStepText(coreMoney());
   const moneyScale = () => QalcCore.shop.moneyScale(coreMoney());
   // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
   // is chosen (numFmtTools), as the expression being typed is

@@ -8,8 +8,6 @@ import type { Fraction, RoundMode, Dec } from './numbers.ts';
 /** What the core needs to know of the money: the decimals of its smallest unit (JPY 0, USD 2). */
 export type Money = { readonly dec: number };
 
-/** The step of money as a number (0.01 for 2 decimals, 1 for none). */
-export function moneyStep(money: Money): number { return Math.pow(10, -money.dec); }
 /** The step of money as text ("0.01", "1"). */
 export function moneyStepText(money: Money): string { return money.dec ? '0.' + '0'.repeat(money.dec - 1) + '1' : '1'; }
 /** The end of an expression rounded in the steps of money (" × 100) / 100", or ")"). */

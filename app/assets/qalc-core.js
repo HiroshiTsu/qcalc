@@ -81,12 +81,7 @@ function roundExact(f, mode, u) {
     let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
     if (neg)
         r = -r;
-    return { r, v: Number(r * U[0]) / Number(U[1]) };
-}
-/** r units of u as a JavaScript number. */
-function unitsValue(r, u) {
-    const U = exactDec(u);
-    return Number(r * U[0]) / Number(U[1]);
+    return { r };
 }
 /** A number of a box as the decimal it was typed as ({ m, e }: m × 10^e), or null. */
 function decOf(x) {
@@ -212,7 +207,7 @@ function groupThree(digits, sep) {
         parts.push(digits.slice(k, k + 3));
     return parts.join(sep);
 }
-return Object.freeze({ exactDec, roundExact, unitsValue, decOf, decText, decAdd, decMul, decCmp, decOfText, readAmount, exprText, parseDec, decEq, groupThree });
+return Object.freeze({ exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decOfText, readAmount, exprText, parseDec, decEq, groupThree });
 })();
 // ---- core/src/shop.ts
 core.shop = (function () {
@@ -221,8 +216,6 @@ core.shop = (function () {
 // money's decimals are passed in (the core does not read the settings). (fix/pilot-price-split-reading, 12-15) The numbers come in and go
 // out as decimals in the engine's form, worked out exactly: no JavaScript Number, every digit kept (P2, P3 of pilot-price-split.md).
 var exactDec = core.numbers.exactDec, roundExact = core.numbers.roundExact, decOf = core.numbers.decOf, decText = core.numbers.decText, decAdd = core.numbers.decAdd, decMul = core.numbers.decMul, exprText = core.numbers.exprText;
-/** The step of money as a number (0.01 for 2 decimals, 1 for none). */
-function moneyStep(money) { return Math.pow(10, -money.dec); }
 /** The step of money as text ("0.01", "1"). */
 function moneyStepText(money) { return money.dec ? '0.' + '0'.repeat(money.dec - 1) + '1' : '1'; }
 /** The end of an expression rounded in the steps of money (" × 100) / 100", or ")"). */
@@ -293,6 +286,6 @@ function unitsText(a, money) {
     const D = money.dec, U = 10n ** BigInt(D);
     return D ? (a / U) + '.' + String(a % U).padStart(D, '0') : String(a);
 }
-return Object.freeze({ moneyStep, moneyStepText, moneyScale, roundFn, price, split, splitExact, unitsText });
+return Object.freeze({ moneyStepText, moneyScale, roundFn, price, split, splitExact, unitsText });
 })();
 })();

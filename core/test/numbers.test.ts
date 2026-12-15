@@ -1,7 +1,7 @@
 // Unit tests of core/src/numbers.ts (node --test, the .ts run as it is). The answers are those of 2.1.0 (the code moved as it was).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exactDec, roundExact, unitsValue, decOf } from '../src/numbers.ts';
+import { exactDec, roundExact, decOf } from '../src/numbers.ts';
 import { boxNum, exprIn, exprNum } from '../src/legacy.ts';
 
 const DOT = { dec: '.', group: ',' }, COMMA = { dec: ',', group: '.' }, SPACE = { dec: ',', group: ' ' };
@@ -46,13 +46,12 @@ test('exactDec and decOf: the shortest decimal, exactly', () => {
 
 test('roundExact: down (floor), up (ceil), nearest (half away from 0) in the steps of money, as the engine\'s floor, ceil, round', () => {
   const f: [bigint, bigint] = [100001n, 1000n]; // 100.001
-  assert.deepEqual(roundExact(f, 'down', 0.01), { r: 10000n, v: 100 });
-  assert.deepEqual(roundExact(f, 'up', 0.01), { r: 10001n, v: 100.01 });
-  assert.deepEqual(roundExact([5n, 2n], 'near', 1), { r: 3n, v: 3 });
-  assert.deepEqual(roundExact([-5n, 2n], 'near', 1), { r: -3n, v: -3 });
-  assert.deepEqual(roundExact([-5n, 2n], 'down', 1), { r: -3n, v: -3 });
-  assert.deepEqual(roundExact([-5n, 2n], 'up', 1), { r: -2n, v: -2 });
-  assert.equal(unitsValue(1469n, 0.01), 14.69);
+  assert.deepEqual(roundExact(f, 'down', '0.01'), { r: 10000n });
+  assert.deepEqual(roundExact(f, 'up', '0.01'), { r: 10001n });
+  assert.deepEqual(roundExact([5n, 2n], 'near', '1'), { r: 3n });
+  assert.deepEqual(roundExact([-5n, 2n], 'near', '1'), { r: -3n });
+  assert.deepEqual(roundExact([-5n, 2n], 'down', '1'), { r: -3n });
+  assert.deepEqual(roundExact([-5n, 2n], 'up', '1'), { r: -2n });
 });
 
 test('exprIn and exprNum: the text for the engine', () => {

@@ -11,8 +11,8 @@ export type Fraction = [bigint, bigint];
 /** A decimal m × 10^e. */
 export type Dec = { m: bigint; e: number };
 
-/** A rounded amount: r units (BigInt) of the step, and the amount as a JavaScript number (r × step). */
-export type Rounded = { r: bigint; v: number };
+/** A rounded amount: r units (BigInt) of the step. ((QRF-04) the amount as a JavaScript number, v, was dropped: none of numbers.ts gives one) */
+export type Rounded = { r: bigint };
 
 export type RoundMode = 'down' | 'near' | 'up';
 
@@ -37,13 +37,7 @@ export function roundExact(f: Fraction, mode: RoundMode, u: unknown): Rounded {
   const neg = N < 0n, A = neg ? -N : N;
   let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
   if (neg) r = -r;
-  return { r, v: Number(r * U[0]) / Number(U[1]) };
-}
-
-/** r units of u as a JavaScript number. */
-export function unitsValue(r: bigint, u: unknown): number {
-  const U = exactDec(u) as Fraction;
-  return Number(r * U[0]) / Number(U[1]);
+  return { r };
 }
 
 /** A number of a box as the decimal it was typed as ({ m, e }: m × 10^e), or null. */
@@ -78,8 +72,10 @@ const alignDec = (a: Dec, b: Dec): [bigint, bigint, number] => {
 export function decAdd(a: Dec, b: Dec): Dec { const [x, y, e] = alignDec(a, b); return { m: x + y, e }; }
 /** a × b, exactly. */
 export function decMul(a: Dec, b: Dec): Dec { return { m: a.m * b.m, e: a.e + b.e }; }
+/** The answer of a comparison: −1, 0 or 1 (not a value: QRF-04 allows it by this name). */
+export type Sign = -1 | 0 | 1;
 /** −1, 0 or 1 as a is below, equal to or above b. */
-export function decCmp(a: Dec, b: Dec): number { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
+export function decCmp(a: Dec, b: Dec): Sign { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
 /** A decimal of the engine's form ("1500", "-0.5", "2e3"), or null. */
 export function decOfText(t: string): Dec | null { return decOf(t); }
 

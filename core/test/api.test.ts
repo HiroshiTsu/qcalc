@@ -1,0 +1,44 @@
+// (fix/pilot-price-split-reading, ChatGPT's review of 12-15, QRF-04) The exact API gives no JavaScript Number: no function exported by
+// core/src/numbers.ts or core/src/shop.ts returns a number (or a type with a number in it). The old functions that do are in legacy.ts,
+// by name; a number for drawing would have a module of its own. Checked with the TypeScript checker on the sources, so that a function
+// added later with a number in its answer fails here.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import ts from 'typescript';
+import { fileURLToPath } from 'node:url';
+
+const src = (f: string): string => fileURLToPath(new URL('../src/' + f, import.meta.url));
+
+test('no function of numbers.ts and shop.ts returns a JavaScript number', () => {
+  const files = [src('numbers.ts'), src('shop.ts')];
+  const program = ts.createProgram(files, { strict: true, target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, allowImportingTsExtensions: true, noEmit: true });
+  const checker = program.getTypeChecker();
+  const hasNumber = (t: ts.Type, seen: Set<ts.Type>): boolean => {
+    if (seen.has(t)) return false;
+    if (checker.typeToString(t) === 'Sign') return false; // (the answer of a comparison, −1 | 0 | 1, by its name)
+    seen.add(t);
+    if (t.flags & (ts.TypeFlags.Number | ts.TypeFlags.NumberLiteral)) return true;
+    if (t.isUnion() || t.isIntersection()) return t.types.some((x) => hasNumber(x, seen));
+    if (t.flags & ts.TypeFlags.Object) return checker.getPropertiesOfType(t).some((p) => {
+      const pt = checker.getTypeOfSymbol(p);
+      // (e: the exponent of a decimal, an integer checked against its limit; length: of an array or a pair)
+      return p.getName() !== 'e' && p.getName() !== 'length' && hasNumber(pt, seen);
+    });
+    return false;
+  };
+  const found: string[] = [];
+  let seenFns = 0;
+  for (const f of files) {
+    const sf = program.getSourceFile(f) as ts.SourceFile;
+    const mod = checker.getSymbolAtLocation(sf) as ts.Symbol;
+    for (const sym of checker.getExportsOfModule(mod)) {
+      const decl = sym.valueDeclaration;
+      if (!decl || !ts.isFunctionDeclaration(decl)) continue;
+      seenFns++;
+      const sig = checker.getSignatureFromDeclaration(decl) as ts.Signature;
+      if (hasNumber(checker.getReturnTypeOfSignature(sig), new Set())) found.push(f.split('/').pop() + ': ' + sym.getName());
+    }
+  }
+  assert.ok(seenFns >= 20, 'the exported functions were found: ' + seenFns);
+  assert.deepEqual(found, []);
+});
