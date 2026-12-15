@@ -90,6 +90,8 @@ function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
  const ctx=vm.createContext(s);
  const run=(f,code=read(f))=>vm.runInContext(code,ctx,{filename:f});
  if(cas){for(const n of ['math3d.js','engine-bridge.js','cas.js'])run(n)}
+ // (refactor/pilot-price-split, 12-15) the core the page loads before app.js (index.html), when the tree has it
+ if(fs.existsSync(path.join(root,'qalc-core.js')))run('qalc-core.js');
  if(!['ja','en'].includes(lang))run('i18n-'+lang+'.js');
  const js=experiment(read('app.js'));
  function cut(start,end,from='function simpleTool('){
