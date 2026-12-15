@@ -11,7 +11,7 @@
 |---|---|---|
 | plan | tests/ci/plan.py が run_all.py の job を数え、段階の試験を 1 つのグループ（phase）、画面の試験を N のグループ（ui-1〜ui-N）に分ける。分け方は前の全体試験の秒（timings.tsv）で、長いものから、合計のいちばん少ないグループへ。同じ木と N なら、いつも同じ分け方 | ubuntu-24.04 |
 | test（matrix） | グループごとに 1 つの runner。setup.sh で道具を入れ、run-group.sh で試験用のサーバーを起動し、run_all.py --names でそのグループの job だけを流す。結果（summary.tsv、logs/、env.txt ほか）を artifact に残す。1 job の上限は 350 分（GitHub の上限 6 時間の内） | 既定は ubuntu-24.04-arm（arm64） |
-| summary | 全部のグループの結果を merge.py で 1 つの表にし、実行の要約（Summary）に出す。計画の job が結果にないものは「未実施」。終了コードは、全部の job が流れて全部合格したときだけ 0 | ubuntu-24.04 |
+| summary | 全部のグループの結果を merge.py で 1 つの表にし、実行の要約（Summary）に出す。計画の job が結果にないものは「未実施」。項目が 0 で、ログに SKIP の行がある引退した試験（test-news122、test-news200）は「対象外」（合格に数えず、理由と一緒に別の表）。終了コードは、全部の job が流れて全部合格（または対象外）したときだけ 0 | ubuntu-24.04 |
 
 - 計算エンジンと Giac は、アプリに入っている arm64 のプログラム（app/jniLibs/arm64-v8a の libqalcengine.so と libgiacengine.so、どちらも静的にリンクした arm64 の実行ファイル）。**arm64 の runner ではそのまま動く**（公開のリポジトリでは無料）。x64 の runner（入力 runner: ubuntu-24.04）では qemu-aarch64-static の上で動き、遅いので QCALC_TIME_LIMIT=240 にする。ビルドはしない（アプリと同じ実行ファイルを試す）。
 - 試験用のサーバーは tests/server/dev_server.py（Giac あり）。test-intervalanswer210 のグループだけ、桁を失う模擬のエンジン（tests/server/lossy_engine.py）のサーバーを 2 つ（Giac なし・あり）足す。
@@ -41,21 +41,29 @@ PC で Playwright の Chromium が別の場所にあるときは PLAYWRIGHT_BROW
 | 実機の試験（tests/phase3/device.md、tests/phase4/device.md、SH-M26） | 電話が要る | 公開の前にオーナーが行う |
 | run_all.py に入っていない Node・Python の試験：tests/review6/check6-strict.cjs、tests/stats/quantile-check.cjs、tests/it-review/graph.cjs・num.cjs、tests/refactor/math3d.cjs、tests/mathlive、tests/mathview、tests/cas-rules、tests/ans-precision | 全体試験の定義（run_all.py）に入っていない。runner では流せるはず（Node と Python だけ） | 全体試験に足すかは指示役が決める（足すなら run_all.py の phase の一覧に 1 行ずつ） |
 
-## runner で最初に確かめること（手元では確かめられなかった）
+## runner で最初に確かめること（full-test #1 の結果、12-15）
 
-| 点 | 心配 | 手当て |
+full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒。job 185、項目 1,370 合格・7 不合格。
+
+| 点 | 心配 | #1 の結果と手当て |
 |---|---|---|
-| arm64 の runner でそのまま動くエンジン・Giac | 手元は x86_64（qemu の道だけ確かめた） | 静的な arm64 の実行ファイルなので動くはず。最初の実行の env.txt と P1-engine で確かめる |
-| arm64 の Chromium（Playwright の linux-arm64 版） | 手元にない | 最初の実行で確かめる。だめなら入力 runner: ubuntu-24.04（x64・qemu）で流す |
-| P1-ui の Chromium の砂場（chromiumSandbox: true） | Ubuntu 24.04 は AppArmor で一般のユーザーの名前空間を制限する | setup.sh で kernel.apparmor_restrict_unprivileged_userns=0（その runner だけ） |
-| 字の幅を測る画面の試験 | runner の CJK の字形（fonts-noto-cjk）の版が手元と違う | 落ちたら、字の差か不具合かをログと写真で見分ける |
-| x64 の runner（qemu）での時間 | 手元の qemu の道と同じだが遅い | QCALC_TIME_LIMIT=240。グループ数を増やす（入力 groups） |
-| 同時に動く runner の数 | 無料の計画は同時 20 job まで | 既定 9 job（phase ＋ ui 8） |
+| arm64 の runner でそのまま動くエンジン・Giac | 手元は x86_64（qemu の道だけ） | 動いた（P1-engine、RC-engine、P2-precision、Giac を使う画面の試験が合格） |
+| arm64 の Chromium（Playwright の linux-arm64 版） | 手元にない | 動いた（画面の試験 170 job のうち 164 が合格。残りは字体） |
+| P1-ui の Chromium の砂場（chromiumSandbox: true） | Ubuntu 24.04 の AppArmor | 動いた（P1-ui 10/10） |
+| 字の幅を測る画面の試験 | runner の字体が手元と違う | **落ちた（6 項目）**。runner には Inter がなく、ページの system-ui と sans-serif が DejaVu Sans（幅が広い）になり、360 px・ドイツ語・文字 200 % などで 3〜10 px はみ出した。期待値を作った環境では Inter（fonts-inter と fontconfig の規則）。setup.sh が fonts-inter と tests/ci/fontconfig/56-qcalc-ci-inter.conf を入れ、--check と env.txt で確かめる。手元で runner と同じ字体にすると同じ 6 項目が落ち、Inter と規則を足すと通る。実機の system-ui は Roboto（Inter より狭い）で、製品の不具合ではない |
+| Java の版 | — | **P3-state が止まった**。runner の PATH と JAVA_HOME の先頭は runner に元からある Java 17 で、tests/phase3/StateQA.java（Java 19 から）がコンパイルできない。run-group.sh が Ubuntu の openjdk-21 を先頭にする（ないときは Java を使う job のグループを止め、未実施にする） |
+| 時間帯 | runner は UTC、手元はいつも TZ=Asia/Tokyo | 時間帯で落ちた試験はなかった（185 job を UTC で流した）。落ちた 6 本も手元で TZ=UTC にして通る |
+| 引退した試験 | — | test-news122・test-news200（ja・en）は SKIP で 0 件（2.1.0 と同じ）。merge.py が「不合格」に数えていた → 「対象外」に分けた |
+| x64 の runner（qemu）での時間 | 手元の qemu の道と同じだが遅い | まだ流していない。QCALC_TIME_LIMIT=240。グループ数を増やす（入力 groups） |
+| 同時に動く runner の数 | 無料の計画は同時 20 job まで | 既定 9 job（phase ＋ ui 8）で問題なし |
+
+成果物（artifact）は、この作業環境からは取れない（GitHub の保存先がこの環境の網の許可にない）。#1 の調べは、job のログ（API）と、手元で runner の字体・Java・時間帯をまねた再現で行った。
 
 ## ファイル
 
 - .github/workflows/full-test.yml：手で始める workflow（check.yml とは別）。
 - tests/ci/plan.py：job の一覧とグループ。tests/ci/timings.tsv：2.1.0 の全体試験の秒（分け方にだけ使う）。
 - tests/ci/setup.sh：runner の道具（--check で確かめるだけ）。tests/ci/package.json・package-lock.json：Playwright 1.63.0。tests/ci/requirements.txt：mpmath 1.3.0（ハッシュ）。
-- tests/ci/run-group.sh：1 つのグループを流す。tests/ci/merge.py：1 つの表と終了コード。
+- tests/ci/run-group.sh：1 つのグループを流す（Java 21 を先頭にする。env.txt に Java と字体）。tests/ci/merge.py：1 つの表と終了コード。tests/ci/test-merge.py：merge.py の試験（10 の場合。plan の job で流す）。
+- tests/ci/fontconfig/56-qcalc-ci-inter.conf：ページの system-ui と sans-serif を Inter にする規則（setup.sh が runner の /etc/fonts/conf.d に置く。番号の 56 に意味がある：ファイルの中の説明）。
 - tests/server/run_all.py：--list（job の一覧だけ書く）、--names（決めた job だけ流す）、終了コード（全部合格のときだけ 0）を足した。tests/server/lossy_engine.py：arm64 ではそのまま動く。
