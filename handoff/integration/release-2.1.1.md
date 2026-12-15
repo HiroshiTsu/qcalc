@@ -37,4 +37,17 @@ release/2.1.0 にだけあり、このブランチにないもの：2.1.0 の版
 ## 4. 試験（8e4e3cd）
 
 - 流した：型チェック、単体 42/42、check:core 同じ、網 1,345 件 全部同じ、engineForm 20,000 件 違い 0（どれも 8e4e3cd の木で）。fix/pilot-price-split-reading の da1fe48 で：大きさの試験 109 件 760 項目（TZ=UTC）、突然変異 321 件 残り 0、ビルドの見張り 12/12、check6-strict。
-- 流している途中（終わったら結果を書く。それまでは未実施）：800 問、20 万桁（precision.sh、precision.py）、影響範囲のブラウザの試験 14 本（CSV・バックアップ・値段・割り勘）。
+- 800 問（12-15 17:0x〜、8e4e3cd、dev_server：x86 のエンジンと Giac、2.1.0 と同じ run-eval.js・grade.py・式の候補 cand800.json）：**800/800 correct**、ページの誤り 0、697 秒、エンジンの最大 19.9 MB・Giac 16.4 MB。2.1.0 の結果と 800 問すべてで、判定・表示の文字・打った式が同じ（違い 0）。
+- 20 万桁（8e4e3cd、arm64 のエンジンを qemu-aarch64-static で）：tests/phase4/precision.sh **PASS 200000 digits**（基準 a4a20f2 のエンジンと 3 回とも同じ出力、14 秒）。tests/phase2/precision.py **6 群すべて PASS**（11 秒）。エンジンは 2.1.0 から変わっていない。
+- 影響範囲のブラウザの試験 14 本（8e4e3cd、dev_server：x86 のエンジンと Giac、Chromium。17:31〜17:37 に、前に出したまま 10 分以内の 3 つの塊で流した）：**97 項目 合格、0 失敗**、14 本とも終了コード 0。
+  - CSV とバックアップ（QRF-22・28）：test-backup210 14、test-backupdigits210 4、test-csvappend210 10、test-csvkept210 7、test-csvresults210 6、test-histcsvrefs210 5、test-fitkept210 6、test-toolcsv210 6
+  - 値段・割り勘：test-anstool210 7、test-priceexact210 6、test-priceshown210 9、test-splitexact210 7、test-splitunits210 5、test-toolnum210 5
+  - 前に裏で流した回は、返事の後に止められるおそれがあったので止めて、ここに書いた回で流し直した。落ちた試験はなかったので、直したものはない（AAB・APK は 8e4e3cd のまま）。
+
+## 5. 公開の前に残っていること（未実施。流していない試験を合格としない）
+
+- GitHub の全体試験（ARM64・Giac あり）：オーナーが release/2.1.1 で流している（full-test #6・#7）。
+- GitHub の check（release/2.1.1 の 8d12a5b の後のコミット）：結果を確かめていない。
+- 実機（AQUOS sense8、Android 16、デバイス保護 ON）：APK の起動・保存・再起動・復元、Free と Pro の境目。オーナー。
+- 上書きの確かめ：Play の 2.0.0 → 2.1.1（2.1.0 は Play に出していない。試験用 APK は別のアプリ）。Play の内部テストで、オーナーのスマホで設定と履歴が残ることを確かめてから製品版へ（指示役の注記）。
+- AAB の署名（オーナー）、2.1.1 の更新情報（10 言語。作っていない）。
