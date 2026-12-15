@@ -21,8 +21,9 @@ test('no function of numbers.ts and shop.ts returns a JavaScript number', () => 
     if (t.isUnion() || t.isIntersection()) return t.types.some((x) => hasNumber(x, seen));
     if (t.flags & ts.TypeFlags.Object) return checker.getPropertiesOfType(t).some((p) => {
       const pt = checker.getTypeOfSymbol(p);
-      // (e: the exponent of a decimal, an integer checked against its limit; length: of an array or a pair)
-      return p.getName() !== 'e' && p.getName() !== 'length' && hasNumber(pt, seen);
+      // (counts checked by the core, not values: e, the exponent of a decimal, against its limit; dec, the decimals of the money, 0 to 4
+      // (toMoney); length, of an array or a pair)
+      return ['e', 'dec', 'length'].indexOf(p.getName()) < 0 && hasNumber(pt, seen);
     });
     return false;
   };

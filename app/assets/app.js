@@ -26085,22 +26085,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((fix/pilot-price-split-reading, 12-15, D-043) each box read in three answers (QalcCore.numbers.readAmount: empty, a number with
         // every digit, or not a number), and the amounts worked out from those decimals: "2 3" was read 23 (P1), a price of 17 digits lost
         // its last digits (P2). An empty tax or discount is 0 as before; a box of spaces only is empty (it was "not a number")
-        const Q = QalcCore.numbers, read = (k) => Q.readAmount(v[k], NF), D0 = { m: 0n, e: 0 }, D100 = { m: 100n, e: 0 };
-        const add = v.dir === 'add', P = read('price'), T = read('tax'), O = add ? read('off') : { kind: 'empty' }, O2 = add ? read('off2') : { kind: 'empty' };
-        const dec = (r) => (r.kind === 'num' ? Q.decOfText(r.dec) : r.kind === 'empty' ? D0 : null);
-        const within = (r, open) => { const d = dec(r); return !!d && Q.decCmp(d, D0) >= 0 && Q.decCmp(d, D100) < (open ? 0 : 1); };
+        const Q = QalcCore.numbers, read = (k) => Q.readAmount(v[k], NF);
+        const add = v.dir === 'add', P = read('price'), O = add ? read('off') : { kind: 'empty' }, O2 = add ? read('off2') : { kind: 'empty' };
         if (P.kind === 'empty') return { msg: tr('Enter the price', '値段を入れてください') };
-        if (P.kind !== 'num' || Q.decCmp(dec(P), D0) < 0) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
-        if (!within(T, true)) return { msg: tr('The tax rate must be a number from 0 to 100, such as 10', '税率は 0〜100 の数にしてください（例：10）'), bad: 'tax' };
-        if (!within(O) || !within(O2)) return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: within(O) ? 'off2' : 'off' };
-        const text = (r) => (r.kind === 'num' ? r.dec : '0'), price = P.dec, tax = text(T), off = text(O), off2 = text(O2), offs = off !== '0' || off2 !== '0';
+        const offs = (O.kind === 'num' && O.dec !== '0') || (O2.kind === 'num' && O2.dec !== '0');
         const uE = moneyStepText(), m = v.round;
         const rows = [];
         // ((2.1.0, B-10 A07) exactly (exactDec, roundExact); the tax and what is saved as differences of whole units
         // ((refactor/pilot-price-split, 12-15) the amounts and their expressions worked out in the core as before (core/src/shop.ts), with a
         // copy of what it needs of the money; the words, the digits shown and what the history keeps stay here
-        const c = QalcCore.shop.price({ add: v.dir === 'add', price, tax, off, off2, mode: m }, coreMoney());
-        if (!c) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
+        // ((QRF-06) the rules of the boxes (a price from 0, a tax from 0 to below 100 %, a discount from 0 to 100 %) are kept by the core,
+        // which says the first box that breaks one; here, its message (as before, in the same order)
+        const c = QalcCore.shop.price({ add, price: P, tax: read('tax'), off: O, off2: O2, mode: m }, coreMoney());
+        if (c.bad === 'tax') return { msg: tr('The tax rate must be a number from 0 to 100, such as 10', '税率は 0〜100 の数にしてください（例：10）'), bad: 'tax' };
+        if (c.bad === 'off' || c.bad === 'off2') return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: c.bad };
+        if (c.bad) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
         // ((2.1.0, fix/price-shown-value, B-10 R6-06: ChatGPT's sixth review of 12-14, J6-02) an amount rounded as its purpose (the tax, the
         // discount: to the unit of the money, as chosen), then perhaps shown with fewer digits (the digits of the screen): the amount itself
         // is what the history keeps for #n (exact: 1648 for "1,600円" shown with 2 significant digits; it was 1600), with how it was rounded
@@ -26254,12 +26253,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // the shares worked out with JavaScript numbers (P3). A box of spaces only is empty (it was "not a number")
         const Q = QalcCore.numbers, T = Q.readAmount(v.total, NF), P = Q.readAmount(v.n, NF);
         if (T.kind === 'empty' || P.kind === 'empty') return { msg: tr('Enter the total and the number of people', '合計と人数を入れてください') };
-        if (T.kind !== 'num' || T.dec[0] === '-') return { msg: tr('The total must be a number', '合計は数にしてください'), bad: 'total' };
-        if (countRatio(v.n)) return countMsg(tr('People', '人数'), '3', 'n');
-        if (P.kind !== 'num' || !/^[1-9]\d*$/.test(P.dec)) return { msg: tr('The number of people must be a whole number of 1 or more', '人数は 1 以上の整数にしてください'), bad: 'n' };
         // ((refactor/pilot-price-split, 12-15) the shares and their expressions worked out in the core as before (core/src/shop.ts)
-        const s = QalcCore.shop.split(T.dec, P.dec, String(v.unit));
-        if (!s) return { msg: tr('The total must be a number', '合計は数にしてください'), bad: 'total' };
+        // ((QRF-06) the rules (a total from 0, people a whole number from 1, a step above 0) are kept by the core, which says the first
+        // broken; here, its message (as before: the total, then a % or 割 in the people, then the people)
+        const s = QalcCore.shop.split(T, P, String(v.unit));
+        if (s.bad === 'total') return { msg: tr('The total must be a number', '合計は数にしてください'), bad: 'total' };
+        if (countRatio(v.n)) return countMsg(tr('People', '人数'), '3', 'n');
+        if (s.bad) return { msg: tr('The number of people must be a whole number of 1 or more', '人数は 1 以上の整数にしてください'), bad: 'n' };
         // ((fix/pilot-price-split-reading, QRF-03) the rows that can be kept carry their exact amount and how it was rounded, as those of the
         // price: the history keeps that amount, not the number shown (with fewer digits chosen for the screen it was the number shown)
         const kept = (x, m) => ({ input: Q.exprText(x), value: x, round: { m, step: String(v.unit), cur: MONEY().cur } });
