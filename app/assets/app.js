@@ -4346,12 +4346,13 @@
     // (1.16.0, the review of 11-24 (6), W2) a date written as it is (2026-12-31, 2026/11/24) is a date, not a subtraction or a division
     s = s.replace(/(^|[^\d.,"\p{L}_])(\d{4})([-/])(\d{1,2})\3(\d{1,2})(?![\d.,"\p{L}_])/gu, (all, pre, y, sep, mo, d) =>
       (Number(mo) >= 1 && Number(mo) <= 12 && Number(d) >= 1 && Number(d) <= 31 ? pre + '"' + y + '-' + mo.padStart(2, '0') + '-' + d.padStart(2, '0') + '"' : all));
-    // (W3) "30% of 200": 30/100 × 200
-    s = s.replace(/(\d+(?:\.\d+)?)\s*%\s*of\s+/gi, '($1/100) × ');
+    // (W3) "30% of 200": 30/100 × 200. ((12-15, fix/pilot-price-split-reading) (?<!\d): a match never starts inside a run of digits, which
+    // gives the same matches, in a time that grows with the length, not its square: #n of a value of 200,000 digits took 45 s here)
+    s = s.replace(/(?<!\d)(\d+(?:\.\d+)?)\s*%\s*of\s+/gi, '($1/100) × ');
     // (W4) solve with a list of equations and a list of variables: multisolve
     s = s.replace(/(^|[^\p{L}\p{N}_\\])solve\((?=\s*\[)/gu, (all, pre, at, str) => { const a = topArgs(str.slice(at + all.length)); return a && a.length === 2 && /^\s*\[/.test(a[1]) ? pre + 'multisolve(' : all; });
     const big = (x) => { const m = /^10\s*\^\s*(\d+)$/.exec(x.replace(/[()\s]/g, '').replace('^', ' ^ ').trim()) || /^10\^(\d+)$/.exec(x.replace(/[()\s]/g, '')); const v = m ? Math.pow(10, Number(m[1])) : Number(x.replace(/[()\s]/g, '')); return v >= 1e8; };
-    for (const m of s.matchAll(/(\d[\d.]*(?:E\d+)?|\(\s*10\s*\^\s*\d+\s*\))\s*!+(?!=)|factorial2?\(\s*(\d[\d.]*(?:E\d+)?|10\s*\^\s*\d+)\s*\)/g)) {
+    for (const m of s.matchAll(/(?<!\d)(\d[\d.]*(?:E\d+)?|\(\s*10\s*\^\s*\d+\s*\))\s*!+(?!=)|factorial2?\(\s*(\d[\d.]*(?:E\d+)?|10\s*\^\s*\d+)\s*\)/g)) {
       const x = m[1] || m[2];
       if (x && big(x)) return { expr: s, error: TOO_LARGE(), notes };
     }
@@ -32636,6 +32637,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return i === s.length && Number.isFinite(v) ? v : NaN;
   }
   const histValueOk = (t) => Number.isFinite(histArith(t));
+  // ((ChatGPT's 2.1.1 review of 12-15, QRF-28) the longest expression a tool writes, so that every line it keeps is read back from the file:
+  // the price with its four boxes (price, tax, two discounts), each with the most a box takes (QalcCore.numbers.LIMITS.input significant
+  // digits, written with zeros at most twice that, a sign and a decimal point), and the words around them
+  const HIST_EXPR_MAX = 4 * (2 * QalcCore.numbers.LIMITS.input + 2) + 1000;
   // ((ChatGPT's final review of 12-15, QRF-22) an exact decimal kept from a tool (the price, the split: "1648", or 200,001 digits) is written
   // to the file and read back as it is, every digit: checked as a decimal by the core, not as a JavaScript number (a value of about 400
   // digits was Infinity and one of more than 2,000 characters NaN, so the file lost it and #n used the answer shown after reading it back)
@@ -32830,9 +32835,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       let res = unguard(r[col.result]), approx = false;
       if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
       res = histFromFile(res, comma);
-      // ((QRF-22) the expression of a line as long as its answer may be: a price of 200,000 digits kept from the tool writes them all in its
-      // expression, and such a line was left out when read back (20,000 characters at most until then)
-      if (!expr || !res || expr.length > MAX_RESULT + 100 || res.length > MAX_RESULT + 100) { bad++; continue; }
+      // ((QRF-22, QRF-28) the expression of a line as long as a tool writes one (HIST_EXPR_MAX), apart from the limit of an answer: a price
+      // with four boxes of 200,000 digits writes about 800,000 characters, and such a line was left out when read back (20,000 characters
+      // at most until QRF-22, then the 450,100 of an answer)
+      if (!expr || !res || expr.length > HIST_EXPR_MAX || res.length > MAX_RESULT + 100) { bad++; continue; }
       const t = col.date >= 0 ? histTimeFromFile(r[col.date]) : null;
       const h = { expr, result: res, approx, base: 10, angle: S.angle, msgs: [], t: t || now - (rows.length - i) };
       // ((2.1.0, B-10 R6-03) a value kept from a tool (not ans), and the value of a line for #n: plain arithmetic of numbers that is within

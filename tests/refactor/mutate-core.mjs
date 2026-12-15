@@ -19,6 +19,9 @@ const MAX = opt('--max', 100000), JOBS = opt('--jobs', 4), LIST = args.includes(
 const FILES = ['numbers.ts', 'shop.ts'];
 // mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
 const EQUIVALENT = [
+  ['numbers.ts', "const neg = d.m < 0n, all = d.m.toString().replace(/^-/, '')", '<→<=', 'd.m = 0 returned "0" before'],
+  ['numbers.ts', "const neg = d.m < 0n, all = d.m.toString().replace(/^-/, '')", '0n→1n', 'for a BigInt d.m < 1 is d.m ≤ 0, and d.m = 0 returned before'],
+  ['numbers.ts', "cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;", '<→<=', 'at d.e = 0, Math.min(…, 0) is 0: the same cut'],
   ['numbers.ts', 'return (d < 0n ? [-n, -d] : [n, d]) as unknown as Fraction;', '<→<=', 'd = 0 was refused one line before (a RangeError): at d ≠ 0, d < 0 and d ≤ 0 are the same'],
   ['numbers.ts', 'return (d < 0n ? [-n, -d] : [n, d]) as unknown as Fraction;', '0n→1n', 'for a BigInt d < 1 is d ≤ 0, and d = 0 was refused before: as the line above'],
   ['numbers.ts', 'while (a < b && digits.charCodeAt(a) === 48) a++;', '<→<=', 'at a = b the character at b is not a leading zero of the span (NaN or a digit already stripped): the length b − a is the same'],
@@ -29,9 +32,6 @@ const EQUIVALENT = [
   ['numbers.ts', 'ad = d.m < 0n ? mk(-d.m, d.e) : d;', '0n→1n', 'for a BigInt d.m < 1 is d.m ≤ 0: as the line above'],
   ['numbers.ts', 'const neg = N < 0n, A = neg ? -N : N;', '<→<=', 'N is a BigInt: N = 0 gives A = 0 and r = 0 = −0 either way'],
   ['numbers.ts', 'const neg = N < 0n, A = neg ? -N : N;', '0n→1n', 'for a BigInt N < 1 is N ≤ 0: as the line above'],
-  ['numbers.ts', 'while (e < 0 && m % 10n === 0n) { m /= 10n; e += 1; }', '<→<=', 'an integer with its zeros taken off is written back with them ("15" and two zeros)'],
-  ['numbers.ts', "const neg = m < 0n, s = (neg ? -m : m).toString();", '<→<=', 'm = 0 returned "0" before'],
-  ['numbers.ts', "const neg = m < 0n, s = (neg ? -m : m).toString();", '0n→1n', 'for a BigInt m < 1 is m ≤ 0, and m = 0 returned before'],
   ['numbers.ts', 'if (!sep || digits.length <= 3) return digits;', '||→&&', 'with no separator the groups are joined with nothing: the same digits'],
   ['numbers.ts', 'if (!sep || digits.length <= 3) return digits;', '<=→<', 'three digits make one group: the same digits'],
   ['shop.ts', "if (!c) throw new RangeError('money: decimals 0 to 4, not ' + JSON.stringify(m));", '+→-', 'the words of the error only (the test checks that it is a RangeError)'],

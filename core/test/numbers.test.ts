@@ -325,3 +325,23 @@ test('QRF-22 fitsShown: within half a unit of the last digit shown, exactly (as 
   assert.ok(!fitsShown(other, big), 'a last digit apart');
   assert.ok(fitsShown(big, '1.1E200000'), 'shown with 2 digits');
 });
+
+// ---- (ChatGPT's 2.1.1 review of 12-15, QRF-29) decText takes the zeros at the end off at once (one digit at a time took the square)
+test('QRF-29 decText: the zeros at the end of 200,000 digits at once, and the same texts as before', () => {
+  // the way of 2.1.0 (one zero at a time), for small values only: the texts must be the same
+  const before = (m: bigint, e: number): string => {
+    if (m === 0n) return '0';
+    while (e < 0 && m % 10n === 0n) { m /= 10n; e += 1; }
+    const neg = m < 0n, s = (neg ? -m : m).toString();
+    if (e >= 0) return (neg ? '-' : '') + s + '0'.repeat(e);
+    const k = -e, t = s.padStart(k + 1, '0');
+    return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
+  };
+  const ms: bigint[] = [0n, 1n, -1n, 10n, -10n, 1500n, -1500n, 14600n, 7n, 123456789n, 1000000n, -1000001n, 900n];
+  for (const m of ms) for (let e = -9; e <= 3; e++) assert.equal(decText(dec(m, e)), before(m, e), m + 'e' + e);
+  const t0 = Date.now();
+  assert.equal(decText(dec(10n ** 200000n, -200000)), '1');
+  assert.equal(decText(dec(-(10n ** 200000n) * 15n, -200001)), '-1.5');
+  assert.equal(decText(dec(7n * 10n ** 200000n, -3)), '7' + '0'.repeat(199997));
+  assert.ok(Date.now() - t0 < 300, 'quick: ' + (Date.now() - t0) + ' ms');
+});
