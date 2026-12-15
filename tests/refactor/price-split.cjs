@@ -15,49 +15,20 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { vmScripts } = require('../lib/page-scripts.cjs');
+const { pageVm } = require('../lib/page-vm.cjs');
 
 const args = process.argv.slice(2);
 const root = path.resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--out' && args[i - 1] !== '--approve' && args[i - 2] !== '--approve') || '.', 'app/assets');
 const GOLDEN = path.join(__dirname, 'price-split.golden.json');
-const FIXED = Date.UTC(2026, 11, 15, 3, 0, 0);
-const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
-function setup(locale, numfmt, lang, history) {
-  const values = new Map(Object.entries({ lang, news: '9.99', moved112: true, defaults115: true, settings: { natural: false, auto_rates: false, angle: 'rad', numfmt }, history: history || [] }).map(([k, v]) => ['qalc.' + k, JSON.stringify(v)]));
-  const none = () => {};
-  const nodes = new Map();
-  const fake = () => ({ parentNode: { append: none, insertBefore: none }, style: { setProperty: none, removeProperty: none }, classList: { add: none, remove: none, toggle: none, contains: () => false }, dataset: {}, value: '', textContent: '', children: [], listeners: {}, addEventListener(k, f) { (this.listeners[k] = this.listeners[k] || []).push(f); }, removeEventListener: none, insertBefore: none, prepend: none, replaceChildren: none, after: none, before: none, append: none, remove: none, appendChild: none, setAttribute: none, removeAttribute: none, getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ width: 400, height: 40 }), setSelectionRange: none, focus: none, blur: none, closest: () => null });
-  const find = (k) => { if (!nodes.has(k)) nodes.set(k, fake()); return nodes.get(k); };
-  const s = { MutationObserver: class { observe() {} }, console: Object.assign({}, console, { log: none, info: none, debug: none }), URL, URLSearchParams, Intl, TextEncoder, TextDecoder, Blob, performance,
-    location: { search: '', reload: none }, navigator: { language: lang, languages: [lang] }, setTimeout: none, clearTimeout: none, setInterval: none, clearInterval: none, requestAnimationFrame: none, cancelAnimationFrame: none,
-    matchMedia: () => ({ matches: false, addEventListener: none, addListener: none }), addEventListener: none, removeEventListener: none, getComputedStyle: () => ({ getPropertyValue: () => '' }),
-    innerWidth: 412, innerHeight: 892, devicePixelRatio: 1,
-    localStorage: { get length() { return values.size; }, key: (i) => [...values.keys()][i], getItem: (k) => (values.has(k) ? values.get(k) : null), removeItem: (k) => values.delete(k), setItem: (k, v) => values.set(k, v) },
-    document: { body: fake(), head: fake(), documentElement: fake(), createElement: fake, createTextNode: fake, createDocumentFragment: fake, addEventListener: none, querySelector: find, querySelectorAll: () => [], getElementById: (k) => find('#' + k) } };
-  s.window = s;
-  s.QalcNative = { deviceLocale: () => locale, appInfo: () => JSON.stringify({ version: '2.1.0', fontScale: 1 }), startLang: () => lang, autoRatesAllowed: () => false, giacPresent: () => true,
-    send(t) { throw Error('Unexpected native request: ' + String(t).slice(0, 120)); } };
-  const ctx = vm.createContext(s);
-  // a fixed clock: the times written in the history and its CSV are the same at every run
-  vm.runInContext('(function () { var R = Date; var F = ' + FIXED + '; function D() { var a = Array.prototype.slice.call(arguments); if (!(this instanceof D)) return R(); return a.length ? new (Function.prototype.bind.apply(R, [null].concat(a)))() : new R(F); } D.prototype = R.prototype; D.now = function () { return F; }; D.UTC = R.UTC; D.parse = R.parse; globalThis.Date = D; })();', ctx);
-  const run = (f, code) => vm.runInContext(code === undefined ? read(f) : code, ctx, { filename: f });
-  if (!['ja', 'en'].includes(lang)) run('i18n-' + lang + '.js');
-  const scripts = vmScripts(root);
-  for (const f of scripts.slice(0, -1)) run(f);
-  if (fs.existsSync(path.join(root, 'cas.js')) && !scripts.includes('cas.js')) run('cas.js');
-  const js = read('app.js');
-  const hook = [
-    "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';",
-    'window.qa={price:openPriceTool(),split:openSplitTool(),store,S,toolSaved,historyCsv,expandHistRefs,digitsMark,shownBefore,',
-    'hist:()=>history,money:()=>MONEY(),nfKey:()=>nfKey(NF),',
-    "keep:async r=>{await resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact);return history[history.length-1]},",
-    "importCSV:async(text,how)=>{const prev=sheet,prevSend=Bridge.send;try{sheet=async()=>how;Bridge.send=async(op,x)=>{if(op!=='set_ans')throw Error(op);return {ok:true}};await readHistoryFile(text)}finally{sheet=prev;Bridge.send=prevSend}},",
-    '};'].join('\n');
-  assert(js.includes('\n  boot();'), 'app.js: boot() not found');
-  run('app.js', js.replace('\n  boot();', '\n  ' + hook));
-  return s.qa;
-}
+const HOOK = [
+  "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';",
+  'window.qa={price:openPriceTool(),split:openSplitTool(),store,S,toolSaved,historyCsv,expandHistRefs,digitsMark,shownBefore,',
+  'hist:()=>history,money:()=>MONEY(),nfKey:()=>nfKey(NF),',
+  "keep:async r=>{await resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact);return history[history.length-1]},",
+  "importCSV:async(text,how)=>{const prev=sheet,prevSend=Bridge.send;try{sheet=async()=>how;Bridge.send=async(op,x)=>{if(op!=='set_ans')throw Error(op);return {ok:true}};await readHistoryFile(text)}finally{sheet=prev;Bridge.send=prevSend}},",
+  '};'].join('\n');
+const setup = (locale, numfmt, lang, history) => pageVm(root, locale, numfmt, lang, history, HOOK);
 
 const defaults = (spec) => Object.fromEntries(spec.fields.map((f) => [f.k, typeof f.def === 'function' ? f.def() : f.def === undefined ? '' : f.def]));
 const str = (x) => (x === undefined || x === null ? null : typeof x === 'number' ? (Number.isNaN(x) ? 'NaN' : String(x)) : x);
