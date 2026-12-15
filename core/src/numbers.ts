@@ -109,10 +109,11 @@ export type Amount = { kind: 'empty' } | { kind: 'num'; dec: string } | { kind: 
 
 /** The shortest text of m × 10^e in the engine's form: "1500", "14.6", "-0.05", "0". */
 export function decText(d: Dec): string {
-  let m = d.m, e = d.e;
-  if (m === 0n) return '0';
-  while (e < 0 && m % 10n === 0n) { m /= 10n; e += 1; }
-  const neg = m < 0n, s = (neg ? -m : m).toString();
+  if (d.m === 0n) return '0';
+  // ((ChatGPT's 2.1.1 review of 12-15, QRF-29) the zeros at the end taken off the text at once, as many as there are decimals (one at a
+  // time with BigInt took the square: 200,000 of them 24 s)
+  const neg = d.m < 0n, all = d.m.toString().replace(/^-/, ''), [, b] = sigSpan(all), cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;
+  const s = all.slice(0, all.length - cut), e = d.e + cut;
   if (e >= 0) return (neg ? '-' : '') + s + '0'.repeat(e);
   const k = -e, t = s.padStart(k + 1, '0');
   return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
