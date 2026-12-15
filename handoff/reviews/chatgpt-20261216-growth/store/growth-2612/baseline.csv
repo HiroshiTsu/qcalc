@@ -1,0 +1,4 @@
+observation_date,window_days,actual_change_date,version,impressions,acquisitions,search_recommend_acquisitions,direct_acquisitions,unknown_acquisitions,search_recommend_acquisition_per_impression_pct,listing_conversion_pct,first_open,MAU,D7_devices,ratings,pro_buyers,search_rank_JP,clicks,CTR_pct,notes
+2026-12-16,28,,pre-change,15400,62,36,21,5,0.23,23.3,34,29,3,0,0,>30,,,User supplied; approximate denominator; not same-cohort funnel
+2027-01-13,28,,,,,,,,,,,,,,,,,,Planned observation only; adjust to actual change date
+2027-02-10,28,,,,,,,,,,,,,,,,,,Planned observation only; adjust to actual change date

@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: new user
+ok 1 - new user
+  ---
+  duration_ms: 1.384299
+  type: 'test'
+  ...
+# Subtest: one day
+ok 2 - one day
+  ---
+  duration_ms: 0.305881
+  type: 'test'
+  ...
+# Subtest: few results
+ok 3 - few results
+  ---
+  duration_ms: 0.095644
+  type: 'test'
+  ...
+# Subtest: 29 days
+ok 4 - 29 days
+  ---
+  duration_ms: 2.624079
+  type: 'test'
+  ...
+# Subtest: future timestamp
+ok 5 - future timestamp
+  ---
+  duration_ms: 0.167673
+  type: 'test'
+  ...
+# Subtest: annual limit
+ok 6 - annual limit
+  ---
+  duration_ms: 0.079961
+  type: 'test'
+  ...
+# Subtest: 30-day boundary
+ok 7 - 30-day boundary
+  ---
+  duration_ms: 0.120071
+  type: 'test'
+  ...
+# Subtest: expired annual attempts
+ok 8 - expired annual attempts
+  ---
+  duration_ms: 0.218971
+  type: 'test'
+  ...
+# Subtest: play
+ok 9 - play
+  ---
+  duration_ms: 0.277949
+  type: 'test'
+  ...
+# Subtest: foreground
+ok 10 - foreground
+  ---
+  duration_ms: 1.486892
+  type: 'test'
+  ...
+# Subtest: busy
+ok 11 - busy
+  ---
+  duration_ms: 0.13923
+  type: 'test'
+  ...
+# Subtest: modal
+ok 12 - modal
+  ---
+  duration_ms: 0.057477
+  type: 'test'
+  ...
+# Subtest: successCurrent
+ok 13 - successCurrent
+  ---
+  duration_ms: 0.075154
+  type: 'test'
+  ...
+# Subtest: errorCurrent
+ok 14 - errorCurrent
+  ---
+  duration_ms: 0.05259
+  type: 'test'
+  ...
+# Subtest: no positive rating/pro purchase filter
+ok 15 - no positive rating/pro purchase filter
+  ---
+  duration_ms: 0.131689
+  type: 'test'
+  ...
+# Subtest: attempt once even if API throws
+ok 16 - attempt once even if API throws
+  ---
+  duration_ms: 0.326132
+  type: 'test'
+  ...
+# Subtest: storage failure blocks prompt
+ok 17 - storage failure blocks prompt
+  ---
+  duration_ms: 0.102215
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 102.952062
