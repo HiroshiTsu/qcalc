@@ -40,7 +40,7 @@ const halfWidth = (c: string): string => String.fromCharCode(c.charCodeAt(0) - 0
 /** A number (or its text) as the exact fraction of its shortest decimal: 19.99 is 1999/100; null when it is not such a decimal. */
 export function exactDec(v: unknown): Fraction | null {
   const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
-  if (!m || !withinLimits(m[2] + (m[3] || ''), m[4] || '0') || (m[3] || '').length > LIMITS.exponent) return null;
+  if (!m || !withinLimits(m[2] + (m[3] || ''), m[4] || '0')) return null; // (the decimals are counted among the digits: at most LIMITS.exponent)
   let n = BigInt(m[2] + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
   const e = parseInt(m[4] || '0', 10);
   if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);

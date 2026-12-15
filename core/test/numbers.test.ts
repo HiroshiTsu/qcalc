@@ -194,3 +194,34 @@ test('FieldPolicy: money, rate, count, and the default (everything boxNum reads)
   assert.deepEqual(num('100株'), { kind: 'num', dec: '100' });
   assert.deepEqual(num('3割'), { kind: 'num', dec: '30' });
 });
+
+// ---- (the mutation test of 12-15) the cases it found the tests did not see
+test('mutants: exponents, signs, steps that are not a unit, the limits at their edge, the policies', () => {
+  assert.deepEqual(exactDec5('2e3'), [2000n, 1n]);
+  assert.deepEqual(exactDec5('-1.5'), [-15n, 10n]);
+  assert.deepEqual(roundExact([1234n, 1n], 'down', '100'), { r: 12n });
+  assert.deepEqual(roundExact([5n, -2n], 'near', '1'), { r: -3n }); // (a denominator below 0 turned)
+  assert.deepEqual(roundExact([-5n, -2n], 'down', '1'), { r: 2n });
+  assert.equal(decText({ m: -1460n, e: -2 }), '-14.6');
+  assert.ok(parseDec5('1' + '0'.repeat(LIMITS.exponent - 1))); // (400,000 digits in all: at the limit)
+  assert.equal(parseDec5('1' + '0'.repeat(LIMITS.exponent)), null);
+  const D = { dec: '.', group: ',' };
+  for (const t of ['10%', '1500円', '100株']) assert.equal(readAmount5(t, D, POLICY.count).kind, 'bad', 'count ' + t);
+  for (const t of ['100株', '1万', '1500円']) assert.equal(readAmount5(t, D, POLICY.rate).kind, 'bad', 'rate ' + t);
+  assert.equal(readAmount5('100株', D, POLICY.money).kind, 'bad');
+});
+
+test('mutants (2): too many digits and the exponent at its edge, in each reader', () => {
+  const many = '7'.repeat(LIMITS.digits + 1);
+  assert.equal(exactDec5(many), null);
+  assert.equal(decOf5(many), null);
+  assert.equal(parseDec5(many), null);
+  assert.deepEqual(parseDec5('1e400000'), { m: 1n, e: 400000 });
+  assert.equal(parseDec5('1e400001'), null);
+  assert.equal(decOf5('1e400001'), null);
+});
+
+test('mutants (3): the decimals count towards the limits in exactDec', () => {
+  assert.equal(exactDec5('1.' + '7'.repeat(LIMITS.digits + 1)), null);
+  assert.ok(exactDec5('1.' + '7'.repeat(LIMITS.digits - 1)));
+});

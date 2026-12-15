@@ -115,3 +115,26 @@ test('the steps of money', () => {
   assert.equal(moneyStepText(USD), '0.01');
   assert.equal(moneyStepText({ dec: 3 }), '0.001');
 });
+
+test('mutants: the rounding up written ceil, a discount of 100 % and rates with decimals, the edges of the checks', () => {
+  assert.equal(added({ price: '2980', off: '20', tax: '10', mode: 'up' }).totalExpr, 'ceil(2980 × (1 − 20%) × (1 + 10%))');
+  assert.equal(added({ price: '2980', tax: '10', mode: 'near' }).totalExpr, 'round(2980 × (1 + 10%))');
+  assert.equal(added({ price: '100', off: '10', off2: '100', tax: '10' }).total, '0');
+  const r = added({ price: '1999', off: '12.5', tax: '8.25', mode: 'near' }, USD); // 1999 × 0.875 = 1749.125; × 1.0825 = 1893.4278… (by hand: 1749.125 × 1.0825)
+  assert.equal(r.after, '1749.13');
+  assert.equal(r.total, '1893.43');
+  assert.equal(added({ price: '1000', tax: '10', off: '0.5' }).total, '1094');
+  assert.ok(toMoney({ dec: 4 }));
+  assert.equal(toPeople('1'), 1n);
+  assert.equal(toPeople('3e2'), 300n);
+});
+
+test('mutants (2): the price with tax and a tax with decimals, the exact shares of whole cents written otherwise, 0 units', () => {
+  const r = removed({ add: false, price: '19.99', tax: '8.25', mode: 'near' }, USD); // 19.99 / 1.0825 = 18.4665…: 18.47, tax 1.52 (Python fractions)
+  assert.equal(r.before, '18.47');
+  assert.equal(r.tax, '1.52');
+  assert.deepEqual(splitExact('100', '3', USD), { total: 10000n, share: 3333n, more: 1n, people: 3n }); // (100 dollars: 10,000 cents)
+  assert.deepEqual(splitExact('5000.010', '3', USD), { total: 500001n, share: 166667n, more: 0n, people: 3n });
+  assert.equal(unitsText(0n, USD), '0.00');
+  assert.equal(unitsText(0n, JPY), '0');
+});

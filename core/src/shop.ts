@@ -73,16 +73,17 @@ export function price(q: PriceInput, money: MoneyInput): PriceAdded | PriceRemov
   if (tt === null || !T0) return { bad: 'tax' };
   const ot = q.add ? decOfAmount(q.off) : '0', o2t = q.add ? decOfAmount(q.off2) : '0';
   const O0 = ot === null ? null : toRate(ot, false), O20 = o2t === null ? null : toRate(o2t, false);
-  if (ot === null || o2t === null || !O0 || !O20) return { bad: O0 ? 'off2' : 'off' };
+  if (!O0 || !O20) return { bad: O0 ? 'off2' : 'off' }; // (a box not read gives no rate)
+  const oT = ot as string, o2T = o2t as string; // (both read: a box not read gives no rate)
   const u = moneyStepText(M), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(M);
-  const P = exactDec(pt) as Fraction, T = exactDec(tt) as Fraction, O = exactDec(ot) as Fraction, O2 = exactDec(o2t) as Fraction;
+  const P = exactDec(pt) as Fraction, T = exactDec(tt) as Fraction, O = exactDec(oT) as Fraction, O2 = exactDec(o2T) as Fraction;
   const mul = (a: Fraction, b: Fraction): Fraction => [a[0] * b[0], a[1] * b[1]];
   const less = (p: Fraction): Fraction => [100n * p[1] - p[0], 100n * p[1]];
   const more = (p: Fraction): Fraction => [100n * p[1] + p[0], 100n * p[1]];
   const units = (r: bigint): string => decText({ m: r, e: -M.dec });
   if (q.add) {
     const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u).r, total = roundExact(mul(afterF, more(T)), m, u).r;
-    const disc = `${exprText(pt)}${ot !== '0' ? ` × (1 − ${exprText(ot)}%)` : ''}${o2t !== '0' ? ` × (1 − ${exprText(o2t)}%)` : ''}`;
+    const disc = `${exprText(pt)}${oT !== '0' ? ` × (1 − ${exprText(oT)}%)` : ''}${o2T !== '0' ? ` × (1 − ${exprText(o2T)}%)` : ''}`;
     return { add: true, total: units(total), after: units(after), tax: units(total - after), saved: units(roundExact(mul(P, more(T)), m, u).r - total),
       totalExpr: `${fn}(${disc} × (1 + ${exprText(tt)}%)${scale}`, afterExpr: `${fn}(${disc}${scale}` };
   }

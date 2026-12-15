@@ -85,8 +85,8 @@ const halfWidth = (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
 /** A number (or its text) as the exact fraction of its shortest decimal: 19.99 is 1999/100; null when it is not such a decimal. */
 function exactDec(v) {
     const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
-    if (!m || !withinLimits(m[2] + (m[3] || ''), m[4] || '0') || (m[3] || '').length > LIMITS.exponent)
-        return null;
+    if (!m || !withinLimits(m[2] + (m[3] || ''), m[4] || '0'))
+        return null; // (the decimals are counted among the digits: at most LIMITS.exponent)
     let n = BigInt(m[2] + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
     const e = parseInt(m[4] || '0', 10);
     if (e > 0)
@@ -313,17 +313,18 @@ function price(q, money) {
         return { bad: 'tax' };
     const ot = q.add ? decOfAmount(q.off) : '0', o2t = q.add ? decOfAmount(q.off2) : '0';
     const O0 = ot === null ? null : toRate(ot, false), O20 = o2t === null ? null : toRate(o2t, false);
-    if (ot === null || o2t === null || !O0 || !O20)
-        return { bad: O0 ? 'off2' : 'off' };
+    if (!O0 || !O20)
+        return { bad: O0 ? 'off2' : 'off' }; // (a box not read gives no rate)
+    const oT = ot, o2T = o2t; // (both read: a box not read gives no rate)
     const u = moneyStepText(M), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(M);
-    const P = exactDec(pt), T = exactDec(tt), O = exactDec(ot), O2 = exactDec(o2t);
+    const P = exactDec(pt), T = exactDec(tt), O = exactDec(oT), O2 = exactDec(o2T);
     const mul = (a, b) => [a[0] * b[0], a[1] * b[1]];
     const less = (p) => [100n * p[1] - p[0], 100n * p[1]];
     const more = (p) => [100n * p[1] + p[0], 100n * p[1]];
     const units = (r) => decText({ m: r, e: -M.dec });
     if (q.add) {
         const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u).r, total = roundExact(mul(afterF, more(T)), m, u).r;
-        const disc = `${exprText(pt)}${ot !== '0' ? ` × (1 − ${exprText(ot)}%)` : ''}${o2t !== '0' ? ` × (1 − ${exprText(o2t)}%)` : ''}`;
+        const disc = `${exprText(pt)}${oT !== '0' ? ` × (1 − ${exprText(oT)}%)` : ''}${o2T !== '0' ? ` × (1 − ${exprText(o2T)}%)` : ''}`;
         return { add: true, total: units(total), after: units(after), tax: units(total - after), saved: units(roundExact(mul(P, more(T)), m, u).r - total),
             totalExpr: `${fn}(${disc} × (1 + ${exprText(tt)}%)${scale}`, afterExpr: `${fn}(${disc}${scale}` };
     }
