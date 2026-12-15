@@ -25,7 +25,8 @@ if [ -x "$VENV/bin/python3" ]; then export PATH="$VENV/bin:$PATH"; fi
 
 if [ "$CHECK" = --check ]; then
   ok() { if eval "$2" >/dev/null 2>&1; then echo "ok       $1"; else echo "missing  $1"; fi; }
-  ok "java" "command -v javac && java -version"
+  J21=${QCALC_CI_JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture 2>/dev/null)}
+  ok "Java 21 ($J21; tests/ci/run-group.sh puts it first: the runner's own java is 17)" "'$J21/bin/javac' -version 2>&1 | grep -E '^javac (2[1-9]|[3-9][0-9])'"
   ok "/usr/bin/time" "test -x /usr/bin/time"
   ok "CJK fonts" "fc-list : family | grep -i cjk"
   ok "Inter for system-ui and sans-serif (tests/ci/fontconfig/$FONT_RULE)" "fc-match -f '%{family}' system-ui | grep -qx 'Inter' && fc-match -f '%{family}' sans-serif | grep -qx 'Inter'"
