@@ -25325,7 +25325,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const e = t.indexOf('E');
     if (e >= 0) { exp = ' × 10^' + t.slice(e + 1).replace('-', '−'); t = t.slice(0, e); }
     let [i, f] = t.split('.');
-    i = i.replace(/\B(?=(\d{3})+(?!\d))/g, NF.group);
+    // ((fix/pilot-price-split-reading, 12-15) the groups in linear time when the whole part is digits only: the look-ahead of the regular
+    // expression takes the square of the length (60,000 digits: 2.3 s; an exact amount of 200,000 digits stopped the screen)
+    i = /^\d+$/.test(i) ? QalcCore.numbers.groupThree(i, NF.group) : i.replace(/\B(?=(\d{3})+(?!\d))/g, NF.group);
     return (neg ? '−' : '') + i + (f ? NF.dec + f : '') + exp;
   }
   // What is used for a value: the choice of the screen (with its kind of quantity, for the shared digits), or
@@ -25358,6 +25360,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v, n: tiny ? Number(v.toPrecision(SMALL_SIG)) : Number(p) });
     return out;
   }
+  // ((fix/pilot-price-split-reading, 12-15) a decimal worked out exactly (the engine's form: "13580246791358023", "1469.06") shown with the
+  // digits of a screen as fmtDigits shows a JavaScript number, and noted the same way (digitsSeen); every digit is kept (fmtDigits goes
+  // through the 16 digits of a Number: a price of 17 digits was shown with its last ones wrong, P2 of pilot-price-split.md)
+  function fmtDigitsDec(key, t) {
+    const r = digitsRule(key, null, undefined, 'js');
+    const p = roundDigits(t, r.m, r.n, r.zeros, r.minDec, false, r.round);
+    if (p === null) return '';
+    const out = groupedNum(p);
+    // ((fix/pilot-price-split-reading, QRF-02) the value and the number shown noted as decimals (texts), not as JavaScript numbers
+    if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v: t, n: p });
+    return out;
+  }
   // the text of a row ("+33.333 %", "1,234.57 USD") with its first number as it was before rounding (15 significant digits: the tools
   // work out in JavaScript, about 15 are right; "+33.3333333333333 %"), or null: the number was not rounded, it was not shown by
   // fmtDigits, or two values were shown the same
@@ -25365,6 +25379,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at); // ("1 : 2.5": risk to reward)
     const hits = (seen || []).filter((e) => e.s && rest.indexOf(e.s) === 0 && !/^(?:\d|[.,'\u202f\u00a0 ]\d| × 10\^)/.test(rest.slice(e.s.length)));
     if (!hits.length || hits.some((e) => e.v !== hits[0].v)) return null;
+    // ((fix/pilot-price-split-reading, QRF-02) a value worked out exactly (fmtDigitsDec: a decimal text): the value before rounding is
+    // that decimal with every digit, and there is none when the number shown is the same number
+    if (typeof hits[0].v === 'string') {
+      if (QalcCore.numbers.decEq(hits[0].v, hits[0].n)) return null;
+      return t.slice(0, at) + groupedNum(hits[0].v) + rest.slice(hits[0].s.length);
+    }
     const full = roundDigits(jsDigits(hits[0].v), 'sig', 15, false);
     if (full === null || Number(full) === hits[0].n) return null;
     return t.slice(0, at) + groupedNum(full) + rest.slice(hits[0].s.length);
@@ -25608,41 +25628,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // Japanese "割" (3割 = 30 %), groups allowed; NaN when it is not a plain number. ((2.1.0, B-10 A03-a) nf: read in another number
   // format than that of now, as a box kept with the format it was typed in) ((2.1.0, fix/split-exact-units, B-10 R6-14) asText: the
   // decimal as typed, in the engine's form ("5000.005", every digit), in place of a Number; a % or 割 one and 1億2000万 as a Number's text)
+  // (1.16.0, the review of 11-24, T3: also 3割引, 3割引き; 3000万, 1億, 1億2000万, 5千 and 円 after a sum; the owner's note
+  // L1: 100株, 100 shares and the like in the boxes of shares, as 1,200円 in those of prices)
+  // ((2.1.0, fix/tool-numbers, B-10 A03) the separator of the groups only between groups of three digits before the decimal sign
+  // (1.500,5 and 1.500.000 with a decimal comma, 1,500.5 with a decimal point); 1.5 with a decimal comma, or 1,5 with a decimal point,
+  // is not a number to be put right (it was 15: every "." or "," was dropped wherever it was, and "1.5" kept in a box of the price tool
+  // with a decimal point was 15 % once a decimal comma was set: 1015 yen became 1150)
+  // ((refactor/pilot-price-split, 12-15) moved as it was to the core, core/src/numbers.ts: the number format of now passed to it ((QRF-04)
+  // then legacy.ts: it gives a JavaScript number, for the tools not moved to the core yet; the price and the split read with readAmount)
   function boxNum(t, nf, asText) {
-    nf = nf || NF;
-    let s = String(t || '').trim().replace(/[\s ]/g, '').replace(/[，]/g, ',').replace(/[．]/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
-    let scale = 1;
-    // (1.16.0, the review of 11-24, T3: also 3割引, 3割引き; 3000万, 1億, 1億2000万, 5千 and 円 after a sum; the owner's note
-    // L1: 100株, 100 shares and the like in the boxes of shares, as 1,200円 in those of prices)
-    s = s.replace(/円$/, '').replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
-    if (/割(?:引き?)?$/.test(s)) { s = s.replace(/割(?:引き?)?$/, ''); scale = 10; } else if (/%$/.test(s)) s = s.slice(0, -1);
-    const big = /^(?:([\d.,]+)億)?(?:([\d.,]+)万)?(?:([\d.,]+)千)?([\d.,]*)$/.exec(s);
-    if (big && /[億万千]/.test(s)) {
-      const part = (t) => (t ? boxNum(t, nf) : 0);
-      const v = part(big[1]) * 1e8 + part(big[2]) * 1e4 + part(big[3]) * 1e3 + part(big[4]);
-      return isFinite(v) ? (asText ? String(v * scale) : v * scale) : NaN;
-    }
-    // ((2.1.0, fix/tool-numbers, B-10 A03) the separator of the groups only between groups of three digits before the decimal sign
-    // (1.500,5 and 1.500.000 with a decimal comma, 1,500.5 with a decimal point); 1.5 with a decimal comma, or 1,5 with a decimal point,
-    // is not a number to be put right (it was 15: every "." or "," was dropped wherever it was, and "1.5" kept in a box of the price tool
-    // with a decimal point was 15 % once a decimal comma was set: 1015 yen became 1150)
-    const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
-    const ip = at < 0 ? s : s.slice(0, at), fp = at < 0 ? '' : s.slice(at + 1);
-    if (fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return NaN;
-    if (ip.indexOf(grp) >= 0 && !new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip)) return NaN;
-    s = ip.split(grp).join('') + (at < 0 ? '' : '.' + fp);
-    if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return NaN;
-    return asText ? (scale === 1 ? s : String(Number(s) * scale)) : Number(s) * scale;
+    return QalcCore.legacy.boxNum(t, nf || NF, asText);
   }
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
   // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
   // them with BigInt; { m, e } is m × 10^e. A comparison worked out with these says "=" when the decimals are equal (29 % of 100 is 29:
   // 29 / 100 × 100 was 28.999… below 29)
+  // ((refactor/pilot-price-split, 12-15) moved as it was to the core, core/src/numbers.ts
   function decOf(x) {
-    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
-    if (!m) return null;
-    const f = m[3] || '';
-    return { m: BigInt(m[1] + m[2] + f), e: (m[4] ? Number(m[4]) : 0) - f.length };
+    return QalcCore.numbers.decOf(x);
   }
   const decAlign = (a, b) => { const e = Math.min(a.e, b.e); return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e]; };
   const decAdd = (...xs) => xs.reduce((a, b) => { const [x, y, e] = decAlign(a, b); return { m: x + y, e }; });
@@ -25685,7 +25688,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const numBox = (f) => !f.opts && f.kind !== 'date' && f.kind !== 'time';
   // what a box says, read in a number format: the number (a box of one), the price and the shares of a line of the buys (area), a number
   // and its unit ("1.5 kg" of the unit price); null when it is not read
-  function boxReading(t, nf, area) {
+  // ((fix/pilot-price-split-reading, FieldPolicy) policy: a box of a tool moved to the core (the price, the split) is read as the tool
+  // reads it (QalcCore.numbers.readAmount with the box's policy), so that a box written again in another number format reads the same)
+  function boxReading(t, nf, area, policy) {
+    if (policy) { const r = QalcCore.numbers.readAmount(t, nf, policy); return r.kind === 'num' ? r.dec : null; }
     if (area) { const r = buyLine(t, nf); return r ? r.p + ' ' + r.n : null; }
     const v = boxNum(t, nf);
     if (Number.isFinite(v)) return String(v);
@@ -25701,7 +25707,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // that is not read the same so is kept as it is and held (it was refused before, and would now be read: "1,2 100" with a decimal point
   // is 1.2 × 100 with a decimal comma), until it is typed again; a line read in neither format is kept and refused as before.
   // held: the lines held before, [[format, line]], read in their own format. → { t: the text, held: [[format, line]] }
-  function convertBox(text, from, to, area, held) {
+  function convertBox(text, from, to, area, held, policy) {
     text = String(text);
     held = held || [];
     if (from === to && !held.length) return { t: text, held: [] };
@@ -25713,12 +25719,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!line) return s;
       const h = held.find((x) => x[1] === line), fk = h ? h[0] : from, fromNf = nfOf(fk);
       if (!fromNf || !toNf || fk === to) return s;
-      const a = boxReading(line, fromNf, area);
-      if (a === null) { if (boxReading(line, toNf, area) !== null) keep.push([fk, line]); return s; }
+      const a = boxReading(line, fromNf, area, policy);
+      if (a === null) { if (boxReading(line, toNf, area, policy) !== null) keep.push([fk, line]); return s; }
       const r = area ? buyLine(line, fromNf) : null;
       const tries = [swapNumFmt(s, fromNf, toNf), swapNumFmt(s, fromNf, toNf, true)];
       if (r) { const p = plainNum(r.p, toNf), n = plainNum(r.n, toNf); if (p !== null && n !== null) tries.push(p + ' ' + n); }
-      for (const c of tries) if (boxReading(c.trim(), toNf, area) === a) return c;
+      for (const c of tries) if (boxReading(c.trim(), toNf, area, policy) === a) return c;
       keep.push([fk, line]);
       return s;
     });
@@ -25755,7 +25761,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!numBox(fd) || typeof o[k] !== 'string') continue;
       const s = Array.isArray(src[k]) && nfOf(src[k][0]) && typeof src[k][1] === 'string' ? src[k] : [was, o[k]];
       const h = Array.isArray(hold[k]) ? hold[k].filter((x) => Array.isArray(x) && nfOf(x[0]) && typeof x[1] === 'string') : [];
-      const r = convertBox(s[1], s[0], cur, fd.area, h);
+      const r = convertBox(s[1], s[0], cur, fd.area, h, fd.read);
       o[k] = r.t;
       if (s[0] !== cur && r.t !== s[1]) o.src[k] = [s[0], s[1]];
       if (r.held.length) o.hold[k] = r.held;
@@ -25764,18 +25770,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return o;
   }
   // a plain number for an expression ("1500", "0.08")
-  const exprNum = (v) => String(+(+v).toPrecision(12)).replace('-', '−');
-  // ((2.1.0, fix/price-exact, B-10 A07) a number typed in a box, written for the engine as it was typed (its shortest decimal): exprNum cuts
-  // to 12 digits, and 1000000000001 was written 1000000000000 (the statistics count on those 12 digits: statModels)
-  const exprIn = (v) => String(+v).replace('-', '−');
+  // ((2.1.0, fix/price-exact, B-10 A07) exprIn: a number typed in a box, written for the engine as it was typed (its shortest decimal):
+  // exprNum cuts to 12 digits, and 1000000000001 was written 1000000000000 (the statistics count on those 12 digits: statModels)
+  // ((refactor/pilot-price-split, 12-15) both moved as they were to the core, core/src/numbers.ts ((QRF-04) then legacy.ts: they work with
+  // JavaScript numbers, for the tools not moved to the core yet)
+  const exprNum = (v) => QalcCore.legacy.exprNum(v);
+  const exprIn = (v) => QalcCore.legacy.exprIn(v);
   // the defaults of the language: the tax rates, and the unit of rounding money (1 yen, 0.01 euro)
   const TAX_RATES = { ja: ['10', '8'], de: ['19', '7'], fr: ['20', '10', '5.5'], es: ['21', '10', '4'], ko: ['10'], 'zh-TW': ['5'], it: ['22', '10', '4'], id: ['11', '12'], 'pt-BR': [], en: [] };
   // (MONEY_DEC, the decimals of money by the language, was replaced by those of the region's currency: MONEY)
   // money not set by a screen (the pay of "Time"): the decimals of the currency, with the zeros at the end
   const fmtMoney = (v) => (isFinite(v) ? groupedNum(roundDigits(jsDigits(v), 'dec', MONEY().dec, true)) : '');
   // the steps of money: 0.01 for 2 decimals, 0.001 for 3, 1 for none; the factor of an expression rounded in them
-  const moneyStep = () => Math.pow(10, -MONEY().dec), moneyStepText = () => (MONEY().dec ? '0.' + '0'.repeat(MONEY().dec - 1) + '1' : '1');
-  const moneyScale = () => (MONEY().dec ? ' × ' + Math.pow(10, MONEY().dec) + ') / ' + Math.pow(10, MONEY().dec) : ')');
+  // ((refactor/pilot-price-split, 12-15) worked out in the core (core/src/shop.ts), with a copy of what it needs of the money (coreMoney)
+  const coreMoney = () => Object.freeze({ dec: MONEY().dec });
+  // ((QRF-04) moneyStep, the step as a JavaScript number, dropped: nothing used it after the price tool worked on decimals)
+  const moneyStepText = () => QalcCore.shop.moneyStepText(coreMoney());
+  const moneyScale = () => QalcCore.shop.moneyScale(coreMoney());
   // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
   // is chosen (numFmtTools), as the expression being typed is
   const toolBoxes = new Map();
@@ -25795,7 +25806,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const inp = t.inputs[f.k];
         if (!numBox(f) || !inp) continue;
         // (an example shown: its values written again; the user's, kept with their format, are read when they come back)
-        const s = (!(t.trying && t.trying()) && src[f.k]) || [nfKey(was), inp.value], r = convertBox(s[1], s[0], cur, f.area, hold[f.k]);
+        const s = (!(t.trying && t.trying()) && src[f.k]) || [nfKey(was), inp.value], r = convertBox(s[1], s[0], cur, f.area, hold[f.k], f.read);
         inp.value = r.t;
         if (s[0] !== cur && r.t !== s[1]) { src[f.k] = s; shown[f.k] = r.t; } else delete src[f.k];
         if (r.held.length) hold[f.k] = r.held; else delete hold[f.k];
@@ -26048,26 +26059,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (its shortest decimal: 19.99, 1000000000001, 1.5e-7), the products with the percentages, and the rounding to the currency's unit on
   // the fraction (down, up, nearest: half away from zero, as the engine's round). Until then the quotient was cut to 12 significant
   // digits first (roundBy): 1000000000001 with no discount and no tax was 1000000000000, one yen lost
-  function exactDec(v) {
-    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
-    if (!m) return null;
-    let n = BigInt(m[2] + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
-    const e = Number(m[4] || 0);
-    if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);
-    return [m[1] ? -n : n, d];
-  }
-  // n / d in units u rounded: { r: the units (BigInt), v: the amount (a Number, r × u) }
-  function roundExact(f, mode, u) {
-    const U = exactDec(u);
-    let N = f[0] * U[1], D = f[1] * U[0];
-    if (D < 0n) { N = -N; D = -D; }
-    const neg = N < 0n, A = neg ? -N : N;
-    let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
-    if (neg) r = -r;
-    return { r, v: Number(r * U[0]) / Number(U[1]) };
-  }
-  const unitsValue = (r, u) => { const U = exactDec(u); return Number(r * U[0]) / Number(U[1]); };
-  const roundFn = (mode) => (mode === 'down' ? 'floor' : mode === 'up' ? 'ceil' : 'round');
+  // ((refactor/pilot-price-split, 12-15) exactDec, roundExact, unitsValue and roundFn moved as they were to the core (core/src/numbers.ts,
+  // core/src/shop.ts); the price tool asks the core for its amounts and expressions (QalcCore.shop.price)
   const ROUNDING = () => [['down', tr('Down', '切り捨て')], ['near', tr('Nearest', '四捨五入')], ['up', tr('Up', '切り上げ')]];
   const unitWord = () => (MONEY().cur === 'JPY' ? tr('', '円') : '');
 
@@ -26081,47 +26074,54 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'dir', label: tr('The price is', '値段は'), opts: [['add', tr('before tax', '税抜')], ['remove', tr('with tax', '税込')]], def: 'add' },
         // ((2.1.0, B-10 R5-09) the example of a price with cents in the number format of the page (the box writes it so): it was "e.g. 19,99"
         // in every format, refused with a decimal point)
-        { k: 'price', label: tr('Price', '値段'), def: '', ph: MONEY().dec ? tr('e.g. 19.99', '例：19.99') : tr('e.g. 1500', '例：1500') },
-        { k: 'off', label: tr('Discount (%)', '割引（% か ○割）'), def: '', ph: tr('e.g. 10', '例：10、3割'), when: (v) => v.dir === 'add' },
-        { k: 'tax', label: tr('Tax rate (%)', '税率（%）'), def: rates[0] ? toDisplay(rates[0]) : '', ph: tr('e.g. 10', '例：10'), chips: () => rates.map((r) => toDisplay(r)) },
+        // ((fix/pilot-price-split-reading, FieldPolicy) read: what each box may hold besides a number (QalcCore.numbers.POLICY): the
+        // price a sum of money (1500円, 1億), the tax and the discounts a rate (10%, 3割); used by the tool and when a box is written again
+        { k: 'price', label: tr('Price', '値段'), def: '', ph: MONEY().dec ? tr('e.g. 19.99', '例：19.99') : tr('e.g. 1500', '例：1500'), read: QalcCore.numbers.POLICY.money },
+        { k: 'off', label: tr('Discount (%)', '割引（% か ○割）'), def: '', ph: tr('e.g. 10', '例：10、3割'), when: (v) => v.dir === 'add', read: QalcCore.numbers.POLICY.rate },
+        { k: 'tax', label: tr('Tax rate (%)', '税率（%）'), def: rates[0] ? toDisplay(rates[0]) : '', ph: tr('e.g. 10', '例：10'), chips: () => rates.map((r) => toDisplay(r)), read: QalcCore.numbers.POLICY.rate },
         { k: 'round', label: tr('Rounding', '端数'), opts: ROUNDING(), def: LANG === 'ja' ? 'down' : 'near' },
-        { k: 'off2', label: tr('Second discount (%)', '続けての割引（%）'), def: '', ph: tr('e.g. 5', '例：5'), more: true, when: (v) => v.dir === 'add' }
+        { k: 'off2', label: tr('Second discount (%)', '続けての割引（%）'), def: '', ph: tr('e.g. 5', '例：5'), more: true, when: (v) => v.dir === 'add', read: QalcCore.numbers.POLICY.rate }
       ],
       hint: tr('The discount is taken first, then the tax is added; the result is rounded to the currency’s unit as chosen.', '割引を先に引いてから税を足し、最後に端数を処理します（日本語では 1 円単位）。'),
       caution: tr('The tax rates are the usual rates of the language as of November 2026; check the rate that applies.', '前提：税率の初期値は 2026 年 11 月時点のもの。当てはまる税率を確かめてください。'),
       run: async (v) => {
         // ((2.1.0, B-10 R5-04: ChatGPT's fifth review) the discounts only for a price before tax, where they are asked; a second discount
         // of 120 % hidden in "More" stopped "with tax → before tax" (1100 at 10 %: 1000) and marked the first discount)
-        const add = v.dir === 'add', price = boxNum(v.price), tax = v.tax === '' ? 0 : boxNum(v.tax), off = !add || v.off === '' ? 0 : boxNum(v.off), off2 = !add || v.off2 === '' ? 0 : boxNum(v.off2);
-        if (!v.price) return { msg: tr('Enter the price', '値段を入れてください') };
-        if (!(price >= 0)) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
-        if (!(tax >= 0 && tax < 100)) return { msg: tr('The tax rate must be a number from 0 to 100, such as 10', '税率は 0〜100 の数にしてください（例：10）'), bad: 'tax' };
-        if (!(off >= 0 && off <= 100) || !(off2 >= 0 && off2 <= 100)) return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: off >= 0 && off <= 100 ? 'off2' : 'off' };
-        const u = moneyStep(), uE = moneyStepText(), fn = roundFn(v.round), m = v.round;
+        // ((fix/pilot-price-split-reading, 12-15, D-043) each box read in three answers (QalcCore.numbers.readAmount: empty, a number with
+        // every digit, or not a number), and the amounts worked out from those decimals: "2 3" was read 23 (P1), a price of 17 digits lost
+        // its last digits (P2). An empty tax or discount is 0 as before; a box of spaces only is empty (it was "not a number")
+        const Q = QalcCore.numbers, read = (k) => Q.readAmount(v[k], NF, k === 'price' ? Q.POLICY.money : Q.POLICY.rate);
+        const add = v.dir === 'add', P = read('price'), O = add ? read('off') : { kind: 'empty' }, O2 = add ? read('off2') : { kind: 'empty' };
+        if (P.kind === 'empty') return { msg: tr('Enter the price', '値段を入れてください') };
+        const offs = (O.kind === 'num' && O.dec !== '0') || (O2.kind === 'num' && O2.dec !== '0');
+        const uE = moneyStepText(), m = v.round;
         const rows = [];
         // ((2.1.0, B-10 A07) exactly (exactDec, roundExact); the tax and what is saved as differences of whole units
-        const P = exactDec(price), T = exactDec(tax), O = exactDec(off), O2 = exactDec(off2);
-        if (!P || !T || !O || !O2) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
-        const mul = (a, b) => [a[0] * b[0], a[1] * b[1]], less = (p) => [100n * p[1] - p[0], 100n * p[1]], more = (p) => [100n * p[1] + p[0], 100n * p[1]];
+        // ((refactor/pilot-price-split, 12-15) the amounts and their expressions worked out in the core as before (core/src/shop.ts), with a
+        // copy of what it needs of the money; the words, the digits shown and what the history keeps stay here
+        // ((QRF-06) the rules of the boxes (a price from 0, a tax from 0 to below 100 %, a discount from 0 to 100 %) are kept by the core,
+        // which says the first box that breaks one; here, its message (as before, in the same order)
+        const c = QalcCore.shop.price({ add, price: P, tax: read('tax'), off: O, off2: O2, mode: m }, coreMoney());
+        if (c.bad === 'tax') return { msg: tr('The tax rate must be a number from 0 to 100, such as 10', '税率は 0〜100 の数にしてください（例：10）'), bad: 'tax' };
+        if (c.bad === 'off' || c.bad === 'off2') return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: c.bad };
+        if (c.bad) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
         // ((2.1.0, fix/price-shown-value, B-10 R6-06: ChatGPT's sixth review of 12-14, J6-02) an amount rounded as its purpose (the tax, the
         // discount: to the unit of the money, as chosen), then perhaps shown with fewer digits (the digits of the screen): the amount itself
         // is what the history keeps for #n (exact: 1648 for "1,600円" shown with 2 significant digits; it was 1600), with how it was rounded
         const round = { m, step: uE, cur: MONEY().cur };
-        const kept = (x) => ({ input: exprIn(x), value: x, round });
-        if (v.dir === 'add') {
-          const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u), total = roundExact(mul(afterF, more(T)), m, u);
-          const disc = `${exprIn(price)}${off ? ` × (1 − ${exprIn(off)}%)` : ''}${off2 ? ` × (1 − ${exprIn(off2)}%)` : ''}`;
-          const totalE = `${fn}(${disc} × (1 + ${exprIn(tax)}%)${moneyScale()}`;
-          rows.push({ name: tr('With tax', '税込'), small: off || off2 ? tr('after the discount', '割引のあと') : '', value: fmtDigits('price', total.v) + unitWord(), expr: totalE, exact: kept(total.v) });
-          if (off || off2) rows.push({ name: tr('After the discount (before tax)', '割引後（税抜）'), value: fmtDigits('price', after.v) + unitWord(), expr: `${fn}(${disc}${moneyScale()}`, exact: kept(after.v) });
-          rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', unitsValue(total.r - after.r, u)) + unitWord(), expr: '' });
-          if (off || off2) rows.push({ name: tr('You save (with tax)', '安くなった額（税込）'), value: fmtDigits('price', unitsValue(roundExact(mul(P, more(T)), m, u).r - total.r, u)) + unitWord(), expr: '' });
+        // ((fix/pilot-price-split-reading, 12-15) the amounts are decimals: the history keeps them as they are (every digit), shown by
+        // fmtDigitsDec
+        // ((QRF-01) value: the decimal itself (it was Number(x)), compared by keepResult as decimals
+        const kept = (x) => ({ input: Q.exprText(x), value: x, round });
+        if (c.add) {
+          rows.push({ name: tr('With tax', '税込'), small: offs ? tr('after the discount', '割引のあと') : '', value: fmtDigitsDec('price', c.total) + unitWord(), expr: c.totalExpr, exact: kept(c.total) });
+          if (offs) rows.push({ name: tr('After the discount (before tax)', '割引後（税抜）'), value: fmtDigitsDec('price', c.after) + unitWord(), expr: c.afterExpr, exact: kept(c.after) });
+          rows.push({ name: tr('Tax', '税'), value: fmtDigitsDec('price', c.tax) + unitWord(), expr: '' });
+          if (offs) rows.push({ name: tr('You save (with tax)', '安くなった額（税込）'), value: fmtDigitsDec('price', c.saved) + unitWord(), expr: '' });
         } else {
-          const before = roundExact([P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])], m, u), whole = roundExact(P, 'near', u);
-          rows.push({ name: tr('Before tax', '税抜'), value: fmtDigits('price', before.v) + unitWord(), expr: `${fn}(${exprIn(price)} / (1 + ${exprIn(tax)}%)${moneyScale()}`, exact: kept(before.v) });
-          rows.push({ name: tr('Tax', '税'), value: fmtDigits('price', price === whole.v ? unitsValue(whole.r - before.r, u) : price - before.v) + unitWord(), expr: '' });
+          rows.push({ name: tr('Before tax', '税抜'), value: fmtDigitsDec('price', c.before) + unitWord(), expr: c.beforeExpr, exact: kept(c.before) });
+          rows.push({ name: tr('Tax', '税'), value: fmtDigitsDec('price', c.tax) + unitWord(), expr: '' });
         }
-        void uE;
         return { rows };
       }
     });
@@ -26230,13 +26230,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.1.0, fix/split-exact-units, B-10 R6-14: ChatGPT's sixth review of 12-14) whether the total is a whole number of that unit is
   // told from the decimal as typed (txt, boxNum's text: 5000.005 is 5000005 thousandths, not a whole number of cents), with BigInt; it
   // was told from the Number with a margin that grew with the amount (5000.005 dollars gave "5,000.01" exactly, 10000.005 "10,000.00")
-  function splitExact(t, n, txt) {
-    const D = MONEY().dec, d = decOf(txt !== undefined && txt !== null && txt !== '' ? txt : t);
-    if (!d || d.m < 0n || !Number.isSafeInteger(n) || n < 1) return [];
-    const k = d.e + D; // (the total is d.m × 10^k units)
-    if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n) return [];
-    const U = 10n ** BigInt(D), big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k), N = BigInt(n), q = big / N, r = big % N;
-    const amt = (a) => groupedNum(D ? (a / U) + '.' + String(a % U).padStart(D, '0') : String(a)) + unitWord();
+  function splitExact(t, n) {
+    // ((refactor/pilot-price-split, 12-15) the shares worked out in the core as before (core/src/shop.ts), with a copy of what it needs
+    // of the money; the words and the groups of digits stay here ((fix/pilot-price-split-reading, 12-15) t and n: the decimals read)
+    const e = QalcCore.shop.splitExact(t, n, coreMoney());
+    if (!e) return [];
+    const D = MONEY().dec, big = e.total, N = e.people, q = e.share, r = e.more;
+    const amt = (a) => groupedNum(QalcCore.shop.unitsText(a, coreMoney())) + unitWord();
     // (a share does not break inside, "3.333,33 ×" over "2 Personen": its spaces no-break ones; a line breaks between the shares)
     const part = (a, k) => (k === 1n ? trf('{0} × 1 person', '{0} × 1 人', amt(a)) : trf('{0} × {1} people', '{0} × {1} 人', amt(a), String(k))).replace(/ /g, '\u00a0');
     const value = (r ? [part(q + 1n, r), part(q, N - r)] : [part(q, N)]).join(JA ? '、' : ', '), small = trf('adds up to {0}', '合計 {0}', amt(big));
@@ -26247,22 +26247,31 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return simpleTool('split', tr('Split the bill', '割り勘'), {
       chips: [[tr('10000 for 3', '10000 円を 3 人'), { total: '10000', n: '3', unit: MONEY().dec ? moneyStepText() : '100' }], [tr('7777 for 4', '7777 円を 4 人'), { total: '7777', n: '4', unit: MONEY().dec ? moneyStepText() : '10' }]],
       fields: [
-        { k: 'total', label: tr('Total', '合計'), def: '', ph: tr('e.g. 10000', '例：10000') },
-        { k: 'n', label: tr('People', '人数'), def: '', ph: tr('e.g. 3', '例：3') },
+        { k: 'total', label: tr('Total', '合計'), def: '', ph: tr('e.g. 10000', '例：10000'), read: QalcCore.numbers.POLICY.money },
+        { k: 'n', label: tr('People', '人数'), def: '', ph: tr('e.g. 3', '例：3'), read: QalcCore.numbers.POLICY.count },
         { k: 'unit', label: tr('Each pays in steps of', '1 人分の単位'), opts: MONEY().dec ? [0, 1, 2].map((k) => { const d = MONEY().dec - k, v = d > 0 ? '0.' + '0'.repeat(d - 1) + '1' : String(Math.pow(10, -d)); return [v, d > 0 ? decSign((+v).toFixed(MONEY().dec)) : v]; }) : [['1', JA ? '1 円' : '1'], ['10', JA ? '10 円' : '10'], ['100', JA ? '100 円' : '100']], def: MONEY().dec ? moneyStepText() : '100' }
       ],
       hint: tr('Each pays the share rounded up to the step; what is paid too much is shown (or, rounded down, what one person pays more).', '1 人分を単位で切り上げた額と、集めすぎた額を出します（切り捨てたときに 1 人が多く払う額も）。'),
       run: async (v) => {
-        const t = boxNum(v.total), n = boxNum(v.n), u = Number(v.unit);
-        if (!v.total || !v.n) return { msg: tr('Enter the total and the number of people', '合計と人数を入れてください') };
-        if (!(t >= 0)) return { msg: tr('The total must be a number', '合計は数にしてください'), bad: 'total' };
+        // ((fix/pilot-price-split-reading, 12-15, D-043) the boxes read in three answers with every digit (QalcCore.numbers.readAmount), the
+        // shares worked out exactly from those decimals: "2 3" people were 23 (P1), the expressions were cut to 12 significant digits and
+        // the shares worked out with JavaScript numbers (P3). A box of spaces only is empty (it was "not a number")
+        const Q = QalcCore.numbers, T = Q.readAmount(v.total, NF, Q.POLICY.money), P = Q.readAmount(v.n, NF, Q.POLICY.count);
+        if (T.kind === 'empty' || P.kind === 'empty') return { msg: tr('Enter the total and the number of people', '合計と人数を入れてください') };
+        // ((refactor/pilot-price-split, 12-15) the shares and their expressions worked out in the core as before (core/src/shop.ts)
+        // ((QRF-06) the rules (a total from 0, people a whole number from 1, a step above 0) are kept by the core, which says the first
+        // broken; here, its message (as before: the total, then a % or 割 in the people, then the people)
+        const s = QalcCore.shop.split(T, P, String(v.unit));
+        if (s.bad === 'total') return { msg: tr('The total must be a number', '合計は数にしてください'), bad: 'total' };
         if (countRatio(v.n)) return countMsg(tr('People', '人数'), '3', 'n');
-        if (!(n >= 1) || n !== Math.floor(n) || !countExact(v.n)) return { msg: tr('The number of people must be a whole number of 1 or more', '人数は 1 以上の整数にしてください'), bad: 'n' };
-        const up = Math.ceil(t / n / u - 1e-9) * u, down = Math.floor(t / n / u + 1e-9) * u;
+        if (s.bad) return { msg: tr('The number of people must be a whole number of 1 or more', '人数は 1 以上の整数にしてください'), bad: 'n' };
+        // ((fix/pilot-price-split-reading, QRF-03) the rows that can be kept carry their exact amount and how it was rounded, as those of the
+        // price: the history keeps that amount, not the number shown (with fewer digits chosen for the screen it was the number shown)
+        const kept = (x, m) => ({ input: Q.exprText(x), value: x, round: { m, step: String(v.unit), cur: MONEY().cur } });
         return { rows: [
-          { name: tr('Each (rounded up)', '1 人（切り上げ）'), value: fmtDigits('split', up) + unitWord(), expr: `ceil(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` },
-          { name: tr('Paid too much', '集めすぎ'), value: fmtDigits('split', up * n - t) + unitWord(), expr: '' },
-          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigits('split', t - down * n)), value: fmtDigits('split', down) + unitWord(), expr: `floor(${exprNum(t)} / ${exprNum(n)} / ${exprNum(u)}) × ${exprNum(u)}` }].concat(splitExact(t, n, boxNum(v.total, undefined, true))) };
+          { name: tr('Each (rounded up)', '1 人（切り上げ）'), value: fmtDigitsDec('split', s.up) + unitWord(), expr: s.upExpr, exact: kept(s.up, 'up') },
+          { name: tr('Paid too much', '集めすぎ'), value: fmtDigitsDec('split', s.over) + unitWord(), expr: '' },
+          { name: tr('Rounded down: each', '切り捨て：1 人'), small: trf('one person pays {0} more', '1 人が {0} 多く払う', fmtDigitsDec('split', s.short)), value: fmtDigitsDec('split', s.down) + unitWord(), expr: s.downExpr, exact: kept(s.down, 'down') }].concat(splitExact(T.dec, P.dec)) };
       }
     });
   }
@@ -31689,10 +31698,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let shownRound = false;
     if (exact && exact.input) {
       input = exact.input;
-      const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen
       // ((2.1.0, fix/price-shown-value, B-10 R6-06) the ≈ of a value shown rounded for the screen (shownRound): its input is the value, not
       // a decimal give or take half a unit (refApprox), as the ≈ of a calculation that is approximate is
-      if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) { approx = true; shownRound = true; }
+      if (typeof exact.value === 'string') {
+        // ((fix/pilot-price-split-reading, QRF-01) a value worked out exactly (a decimal text of the core: the price, the split): the number
+        // shown and the value compared as decimals, every digit (they were compared as JavaScript numbers within 1e-12: a value of more
+        // than 16 digits rounded for the screen was said "=")
+        // ((QRF-01, 12-15) a long number shown as "m × 10^e" is read as the decimal it is, and a number shown that is not read as a decimal
+        // is not taken for the value: only a number proved the same is "=" (a value rounded to "1.4 × 10^24" was said "=")
+        const sd = String(t).replace(/\s*円$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
+        if (!QalcCore.numbers.decEq(sd, exact.value)) { approx = true; shownRound = true; }
+      } else {
+        // (the tools not moved to the core yet, whose value is a JavaScript number (the unit price): as before, within 1e-12, until R3)
+        const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen
+        if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) { approx = true; shownRound = true; }
+      }
     } else if (unitWord() && t.endsWith(unitWord()) && isFinite(num(t.slice(0, -unitWord().length)))) {
       // ((2.1.0, fix/unit-history) a sum of yen kept as "1 458円": #n gave the engine "1458円", refused (the yen is not a unit of it))
       input = String(num(t.slice(0, -unitWord().length)));

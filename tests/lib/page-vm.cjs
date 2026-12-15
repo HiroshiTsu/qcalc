@@ -1,0 +1,54 @@
+// A page of QCalc in a Node vm (refactor/pilot-price-split, 12-15): the scripts of index.html (page-scripts.cjs) run with a fake DOM, a fake
+// native side (no engine: a request to it throws) and a fixed clock, app.js with its boot() replaced by a hook that the test gives
+// (the functions it wants on window.qa). Moved from tests/refactor/price-split.cjs, so that its tests and price-split-sizes.cjs share it.
+'use strict';
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { vmScripts } = require('./page-scripts.cjs');
+const FIXED = Date.UTC(2026, 11, 15, 3, 0, 0);
+// ((12-15, CI run 49472409877) a fixed time zone too: the history and its CSV write the local time, and the answers were recorded in
+// Japan's time (12:00 for FIXED); on a runner in UTC the same page wrote 03:00. The zone of this process is set here, so that the test
+// gives the same answers on every computer, whatever its TZ (Node applies a change of process.env.TZ at once, to Date and Intl in every
+// context), and checked: when it cannot be fixed the test stops, instead of comparing the times of another zone.
+const ZONE = 'Asia/Tokyo';
+function fixZone() {
+  process.env.TZ = ZONE;
+  const off = new Date(FIXED).getTimezoneOffset(), z = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  assert(off === -540 && z === ZONE, 'page-vm: the time zone could not be fixed to ' + ZONE + ' (offset ' + off + ', Intl ' + z + ')');
+}
+fixZone();
+
+function pageVm(root, locale, numfmt, lang, history, hook) {
+  fixZone(); // (again: something run in between may have changed TZ)
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+  const values = new Map(Object.entries({ lang, news: '9.99', moved112: true, defaults115: true, settings: { natural: false, auto_rates: false, angle: 'rad', numfmt }, history: history || [] }).map(([k, v]) => ['qalc.' + k, JSON.stringify(v)]));
+  const none = () => {};
+  const nodes = new Map();
+  const fake = () => ({ parentNode: { append: none, insertBefore: none }, style: { setProperty: none, removeProperty: none }, classList: { add: none, remove: none, toggle: none, contains: () => false }, dataset: {}, value: '', textContent: '', children: [], listeners: {}, addEventListener(k, f) { (this.listeners[k] = this.listeners[k] || []).push(f); }, removeEventListener: none, insertBefore: none, prepend: none, replaceChildren: none, after: none, before: none, append: none, remove: none, appendChild: none, setAttribute: none, removeAttribute: none, getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ width: 400, height: 40 }), setSelectionRange: none, focus: none, blur: none, closest: () => null });
+  const find = (k) => { if (!nodes.has(k)) nodes.set(k, fake()); return nodes.get(k); };
+  const s = { MutationObserver: class { observe() {} }, console: Object.assign({}, console, { log: none, info: none, debug: none }), URL, URLSearchParams, Intl, TextEncoder, TextDecoder, Blob, performance,
+    location: { search: '', reload: none }, navigator: { language: lang, languages: [lang] }, setTimeout: none, clearTimeout: none, setInterval: none, clearInterval: none, requestAnimationFrame: none, cancelAnimationFrame: none,
+    matchMedia: () => ({ matches: false, addEventListener: none, addListener: none }), addEventListener: none, removeEventListener: none, getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    innerWidth: 412, innerHeight: 892, devicePixelRatio: 1,
+    localStorage: { get length() { return values.size; }, key: (i) => [...values.keys()][i], getItem: (k) => (values.has(k) ? values.get(k) : null), removeItem: (k) => values.delete(k), setItem: (k, v) => values.set(k, v) },
+    document: { body: fake(), head: fake(), documentElement: fake(), createElement: fake, createTextNode: fake, createDocumentFragment: fake, addEventListener: none, querySelector: find, querySelectorAll: () => [], getElementById: (k) => find('#' + k) } };
+  s.window = s;
+  s.QalcNative = { deviceLocale: () => locale, appInfo: () => JSON.stringify({ version: '2.1.0', fontScale: 1 }), startLang: () => lang, autoRatesAllowed: () => false, giacPresent: () => true,
+    send(t) { throw Error('Unexpected native request: ' + String(t).slice(0, 120)); } };
+  const ctx = vm.createContext(s);
+  // a fixed clock: the times written in the history and its CSV are the same at every run
+  vm.runInContext('(function () { var R = Date; var F = ' + FIXED + '; function D() { var a = Array.prototype.slice.call(arguments); if (!(this instanceof D)) return R(); return a.length ? new (Function.prototype.bind.apply(R, [null].concat(a)))() : new R(F); } D.prototype = R.prototype; D.now = function () { return F; }; D.UTC = R.UTC; D.parse = R.parse; globalThis.Date = D; })();', ctx);
+  const run = (f, code) => vm.runInContext(code === undefined ? read(f) : code, ctx, { filename: f });
+  if (!['ja', 'en'].includes(lang)) run('i18n-' + lang + '.js');
+  const scripts = vmScripts(root);
+  for (const f of scripts.slice(0, -1)) run(f);
+  if (fs.existsSync(path.join(root, 'cas.js')) && !scripts.includes('cas.js')) run('cas.js');
+  const js = read('app.js');
+  assert(js.includes('\n  boot();'), 'app.js: boot() not found');
+  run('app.js', js.replace('\n  boot();', '\n  ' + hook));
+  return s.qa;
+}
+
+module.exports = { pageVm, FIXED, ZONE };

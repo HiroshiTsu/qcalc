@@ -1,0 +1,102 @@
+// Mutation test of the core (fix/pilot-price-split-reading, ChatGPT's review of 12-15): how strong the unit tests are. Each mutant changes one
+// operator of core/src/numbers.ts or core/src/shop.ts (found with the TypeScript scanner, so not in a comment or a string): < and <=, >
+// and >=, === and !==, + and −, * and /, && and ||, a BigInt literal n and n + 1, true and false, 'up' 'down' 'near'. A mutant is
+// "killed" when the unit tests (core/test/numbers.test.ts, shop.test.ts) fail with it; one that survives is a change the tests do not see.
+// No library: a copy of core/ in a temporary folder (node_modules linked), node --test on each mutant, a few at a time.
+// Usage: node tests/refactor/mutate-core.mjs [--max N] [--jobs J] [--list]
+//   exit 0 only when every mutant is killed or is listed as equivalent below (with why)
+import { createRequire } from 'node:module';
+import { mkdtempSync, mkdirSync, cpSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+
+const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const ts = createRequire(join(repo, 'package.json'))('typescript');
+const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? Number(args[i + 1]) : d; };
+const MAX = opt('--max', 100000), JOBS = opt('--jobs', 4), LIST = args.includes('--list');
+const FILES = ['numbers.ts', 'shop.ts'];
+// mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
+const EQUIVALENT = [
+  ['numbers.ts', 'return (d < 0n ? [-n, -d] : [n, d]) as unknown as Fraction;', '<→<=', 'd = 0 was refused one line before (a RangeError): at d ≠ 0, d < 0 and d ≤ 0 are the same'],
+  ['numbers.ts', 'return (d < 0n ? [-n, -d] : [n, d]) as unknown as Fraction;', '0n→1n', 'for a BigInt d < 1 is d ≤ 0, and d = 0 was refused before: as the line above'],
+  ['numbers.ts', 'while (a < b && digits.charCodeAt(a) === 48) a++;', '<→<=', 'at a = b the character at b is not a leading zero of the span (NaN or a digit already stripped): the length b − a is the same'],
+  ['numbers.ts', 'while (b > a && digits.charCodeAt(b - 1) === 48) b--;', '>→>=', 'at b = a, b − a can only go below 0, which is below the limit as 0 is'],
+  ['numbers.ts', "if (t.replace(/^0+/, '').length > 7) return false;", '>→>=', 'an exponent of 7 digits is 1,000,000 or more, refused by |exp| ≤ 400,000 just after'],
+  ['numbers.ts', 'if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);', '>→>=', 'at e = 0 it multiplies by 10^0 = 1'],
+  ['numbers.ts', 'if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);', '<→<=', 'at e = 0 it multiplies by 10^0 = 1'],
+  ['numbers.ts', 'const neg = N < 0n, A = neg ? -N : N;', '<→<=', 'N is a BigInt: N = 0 gives A = 0 and r = 0 = −0 either way'],
+  ['numbers.ts', 'const neg = N < 0n, A = neg ? -N : N;', '0n→1n', 'for a BigInt N < 1 is N ≤ 0: as the line above'],
+  ['numbers.ts', 'while (e < 0 && m % 10n === 0n) { m /= 10n; e += 1; }', '<→<=', 'an integer with its zeros taken off is written back with them ("15" and two zeros)'],
+  ['numbers.ts', "const neg = m < 0n, s = (neg ? -m : m).toString();", '<→<=', 'm = 0 returned "0" before'],
+  ['numbers.ts', "const neg = m < 0n, s = (neg ? -m : m).toString();", '0n→1n', 'for a BigInt m < 1 is m ≤ 0, and m = 0 returned before'],
+  ['numbers.ts', 'if (!sep || digits.length <= 3) return digits;', '||→&&', 'with no separator the groups are joined with nothing: the same digits'],
+  ['numbers.ts', 'if (!sep || digits.length <= 3) return digits;', '<=→<', 'three digits make one group: the same digits'],
+  ['shop.ts', "if (!c) throw new RangeError('money: decimals 0 to 4, not ' + JSON.stringify(m));", '+→-', 'the words of the error only (the test checks that it is a RangeError)'],
+  ['numbers.ts', "if (/[\\s\u202f]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;", '||→&&', 'a space, a second decimal sign or a separator of groups after the decimal sign is refused again by the last pattern of plainDec (digits only)'],
+  ['numbers.ts', "if (/[\\s\u202f]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;", '>=→>', 'a sign at the very start of the decimals (position 0) is refused again by the last pattern of plainDec'],
+  ['numbers.ts', "if (ip.indexOf(grp) >= 0 || !/^-?\\d{1,3}(?:[\\s\u202f]\\d{3})+$/.test(ip)) return null;", '>=→>', 'a separator at the start of the whole part does not match the pattern of groups that follows'],
+  ['numbers.ts', '} else if (ip.indexOf(grp) >= 0) {', '>=→>', 'a separator at the start of the whole part is left in it and refused by the last pattern of plainDec'],
+  ['shop.ts', 'if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n) return null;', '<→<=', 'at k = 0, d.m % 10^0 = 0: no difference'],
+  ['shop.ts', 'const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);', '>=→>', 'at k = 0 both multiply or divide by 10^0 = 1']
+];
+
+const K = ts.SyntaxKind;
+const SWAP = new Map([
+  [K.LessThanToken, ['<=']], [K.LessThanEqualsToken, ['<']], [K.GreaterThanToken, ['>=']], [K.GreaterThanEqualsToken, ['>']],
+  [K.EqualsEqualsEqualsToken, ['!==']], [K.ExclamationEqualsEqualsToken, ['===']], [K.PlusToken, ['-']], [K.MinusToken, ['+']],
+  [K.AsteriskToken, ['/']], [K.SlashToken, ['*']], [K.PercentToken, ['*']], [K.AmpersandAmpersandToken, ['||']], [K.BarBarToken, ['&&']],
+  [K.TrueKeyword, ['false']], [K.FalseKeyword, ['true']]
+]);
+const WORDS = { "'up'": ["'down'"], "'down'": ["'up'"], "'near'": ["'up'"] };
+
+// the mutants of a file, found on its syntax tree: the operators of binary expressions, a minus in front of a value, BigInt literals,
+// true and false, the words of the rounding; never in a type, a comment, a regular expression or a string of a message
+function mutants(file) {
+  const text = readFileSync(join(repo, 'core', 'src', file), 'utf8');
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.ES2020, true, ts.ScriptKind.TS);
+  const out = [];
+  const add = (node, from, to) => {
+    const at = node.getStart(sf);
+    const line = text.slice(text.lastIndexOf('\n', at) + 1, text.indexOf('\n', at));
+    out.push({ file, at, from, to, line: line.trim(), text: text.slice(0, at) + to + text.slice(at + from.length) });
+  };
+  (function walk(n) {
+    if (ts.isTypeNode(n) || ts.isTypeAliasDeclaration(n) || ts.isInterfaceDeclaration(n) || ts.isImportDeclaration(n)) return;
+    if (ts.isBinaryExpression(n) && SWAP.has(n.operatorToken.kind)) for (const t of SWAP.get(n.operatorToken.kind)) add(n.operatorToken, n.operatorToken.getText(sf), t);
+    if (ts.isPrefixUnaryExpression(n) && n.operator === K.MinusToken) add(n, '-', '');
+    if (n.kind === K.BigIntLiteral) add(n, n.getText(sf), String(BigInt(n.getText(sf).slice(0, -1)) + 1n) + 'n');
+    if (n.kind === K.TrueKeyword || n.kind === K.FalseKeyword) for (const t of SWAP.get(n.kind)) add(n, n.getText(sf), t);
+    if (ts.isStringLiteral(n) && WORDS[n.getText(sf)]) for (const t of WORDS[n.getText(sf)]) add(n, n.getText(sf), t);
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
+
+const all = FILES.flatMap(mutants).slice(0, MAX);
+if (LIST) { for (const m of all) console.log(m.file, m.from + '→' + m.to, m.line.slice(0, 100)); console.log(all.length + ' mutants'); process.exit(0); }
+const root = mkdtempSync(join(tmpdir(), 'qcalc-mutants-'));
+const runOne = (m, i) => new Promise((done) => {
+  const dir = join(root, String(i));
+  mkdirSync(join(dir, 'core'), { recursive: true });
+  cpSync(join(repo, 'core', 'src'), join(dir, 'core', 'src'), { recursive: true });
+  cpSync(join(repo, 'core', 'test'), join(dir, 'core', 'test'), { recursive: true });
+  cpSync(join(repo, 'core', 'package.json'), join(dir, 'core', 'package.json'));
+  symlinkSync(join(repo, 'node_modules'), join(dir, 'node_modules'));
+  writeFileSync(join(dir, 'core', 'src', m.file), m.text);
+  const p = spawn(process.execPath, ['--test', '--test-timeout=20000', 'core/test/numbers.test.ts', 'core/test/shop.test.ts'], { cwd: dir, stdio: 'ignore' });
+  const timer = setTimeout(() => p.kill('SIGKILL'), 60000);
+  p.on('exit', (code, sig) => { clearTimeout(timer); rmSync(dir, { recursive: true, force: true }); done(code !== 0 || sig ? 'killed' : 'survived'); });
+});
+const results = new Array(all.length);
+let next = 0;
+await Promise.all(Array.from({ length: JOBS }, async () => { while (next < all.length) { const i = next++; results[i] = await runOne(all[i], i); } }));
+rmSync(root, { recursive: true, force: true });
+const survived = all.filter((m, i) => results[i] === 'survived');
+const isEq = (m) => EQUIVALENT.some(([f, l, mu]) => f === m.file && m.line.indexOf(l) >= 0 && mu === m.from + '→' + m.to);
+const real = survived.filter((m) => !isEq(m));
+for (const m of real) console.log('SURVIVED ' + m.file + ' ' + m.from + '→' + m.to + '  ' + m.line.slice(0, 120));
+const killed = results.filter((r) => r === 'killed').length;
+console.log(JSON.stringify({ mutants: all.length, killed, survived: survived.length, equivalent: survived.length - real.length, score: Math.round(1000 * killed / all.length) / 10, ok: real.length === 0 }));
+process.exitCode = real.length === 0 ? 0 : 1;

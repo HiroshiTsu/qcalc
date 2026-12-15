@@ -1,0 +1,263 @@
+// Unit tests of core/src/numbers.ts (node --test, the .ts run as it is). The answers are those of 2.1.0 (the code moved as it was).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { exactDec, roundExact, decOf, frac, dec } from '../src/numbers.ts';
+import { boxNum, exprIn, exprNum } from '../src/legacy.ts';
+
+const DOT = { dec: '.', group: ',' }, COMMA = { dec: ',', group: '.' }, SPACE = { dec: ',', group: ' ' };
+
+test('boxNum: the number formats, groups only between groups of three', () => {
+  assert.equal(boxNum('1,500.5', DOT), 1500.5);
+  assert.equal(boxNum('1.500,5', COMMA), 1500.5);
+  assert.equal(boxNum('1 500,5', SPACE), 1500.5);
+  assert.ok(Number.isNaN(boxNum('1,5', DOT)));
+  assert.ok(Number.isNaN(boxNum('1.5', COMMA)));
+  assert.ok(Number.isNaN(boxNum('1,50.5', DOT)));
+  assert.ok(Number.isNaN(boxNum('1.2.3', DOT)));
+});
+
+test('boxNum: %, 割, 億・万・千, 円, shares, full-width, minus signs', () => {
+  assert.equal(boxNum('10%', DOT), 10);
+  assert.equal(boxNum('3割', DOT), 30);
+  assert.equal(boxNum('3割引き', DOT), 30);
+  assert.equal(boxNum('1億2000万', DOT), 120000000);
+  assert.equal(boxNum('5千', DOT), 5000);
+  assert.equal(boxNum('1,200円', DOT), 1200);
+  assert.equal(boxNum('100株', DOT), 100);
+  assert.equal(boxNum('１２３４', DOT), 1234);
+  assert.equal(boxNum('−5', DOT), -5);
+  assert.ok(Number.isNaN(boxNum('', DOT)));
+});
+
+test('boxNum asText: every digit as typed', () => {
+  assert.equal(boxNum('5000.005', DOT, true), '5000.005');
+  assert.equal(boxNum('5.000,005', COMMA, true), '5000.005');
+  assert.equal(boxNum('3割', DOT, true), '30');
+});
+
+test('exactDec and decOf: the shortest decimal, exactly', () => {
+  assert.deepEqual(exactDec(19.99), [1999n, 100n]);
+  assert.deepEqual(exactDec('1.5e-7'), [15n, 100000000n]);
+  assert.deepEqual(exactDec(1000000000001), [1000000000001n, 1n]);
+  assert.equal(exactDec('x'), null);
+  assert.deepEqual(decOf('5000.005'), { m: 5000005n, e: -3 });
+  assert.deepEqual(decOf('-12'), { m: -12n, e: 0 });
+});
+
+test('roundExact: down (floor), up (ceil), nearest (half away from 0) in the steps of money, as the engine\'s floor, ceil, round', () => {
+  const f = frac(100001n, 1000n); // 100.001
+  assert.deepEqual(roundExact(f, 'down', '0.01'), { r: 10000n });
+  assert.deepEqual(roundExact(f, 'up', '0.01'), { r: 10001n });
+  assert.deepEqual(roundExact(frac(5n, 2n), 'near', '1'), { r: 3n });
+  assert.deepEqual(roundExact(frac(-5n, 2n), 'near', '1'), { r: -3n });
+  assert.deepEqual(roundExact(frac(-5n, 2n), 'down', '1'), { r: -3n });
+  assert.deepEqual(roundExact(frac(-5n, 2n), 'up', '1'), { r: -2n });
+});
+
+test('exprIn and exprNum: the text for the engine', () => {
+  assert.equal(exprIn(1000000000001), '1000000000001');
+  assert.equal(exprIn(-1.5), '−1.5');
+  assert.equal(exprNum(1 / 3), '0.333333333333');
+});
+
+test('property: a number written in a format is read back the same (3 formats × 2,000)', () => {
+  let seed = 12345;
+  const rnd = (): number => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (const [nf, group] of [[DOT, ','], [COMMA, '.'], [SPACE, ' ']] as const) {
+    for (let i = 0; i < 2000; i++) {
+      const whole = Math.floor(rnd() * 1e9), cents = Math.floor(rnd() * 100);
+      const text = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, group) + nf.dec + String(cents).padStart(2, '0');
+      assert.equal(boxNum(text, nf, true), whole + '.' + String(cents).padStart(2, '0'), text);
+    }
+  }
+});
+
+// ---- (fix/pilot-price-split-reading, 12-15, D-043) readAmount: three answers, every digit
+import { readAmount, decText } from '../src/numbers.ts';
+
+test('readAmount: empty, a number, not a number (never taken as empty)', () => {
+  assert.deepEqual(readAmount('', DOT), { kind: 'empty' });
+  assert.deepEqual(readAmount('   ', DOT), { kind: 'empty' });
+  assert.deepEqual(readAmount('1,500.50', DOT), { kind: 'num', dec: '1500.5' });
+  assert.deepEqual(readAmount('1.500,5', COMMA), { kind: 'num', dec: '1500.5' });
+  assert.deepEqual(readAmount('1.2.3', DOT), { kind: 'bad', why: 'chars' });
+  assert.deepEqual(readAmount('2個3個', DOT), { kind: 'bad', why: 'chars' });
+  assert.deepEqual(readAmount('1e-3', DOT), { kind: 'bad', why: 'chars' });
+  assert.deepEqual(readAmount('10⁹⁰', DOT), { kind: 'bad', why: 'chars' });
+});
+
+test('readAmount: a space between digits only between groups of three (P1: "2 3" was 23)', () => {
+  assert.deepEqual(readAmount('2 3', DOT), { kind: 'bad', why: 'spaces' });
+  assert.deepEqual(readAmount('1 50', DOT), { kind: 'bad', why: 'spaces' });
+  assert.deepEqual(readAmount('1 500', DOT), { kind: 'num', dec: '1500' });
+  assert.deepEqual(readAmount('1 500,5', SPACE), { kind: 'num', dec: '1500.5' });
+  assert.deepEqual(readAmount('1 234 567', DOT), { kind: 'num', dec: '1234567' });
+  assert.deepEqual(readAmount('1500 円', DOT), { kind: 'num', dec: '1500' });
+  assert.deepEqual(readAmount('10 %', DOT), { kind: 'num', dec: '10' });
+});
+
+test('readAmount: every digit, the words read exactly', () => {
+  assert.deepEqual(readAmount('12345678901234567', DOT), { kind: 'num', dec: '12345678901234567' });
+  assert.deepEqual(readAmount('3割', DOT), { kind: 'num', dec: '30' });
+  assert.deepEqual(readAmount('3.33割', DOT), { kind: 'num', dec: '33.3' });
+  assert.deepEqual(readAmount('1億2345万6789.01', DOT), { kind: 'num', dec: '123456789.01' });
+  assert.deepEqual(readAmount('１２３４', DOT), { kind: 'num', dec: '1234' });
+  assert.deepEqual(readAmount('−0', DOT), { kind: 'num', dec: '0' });
+  assert.deepEqual(readAmount('.5', DOT), { kind: 'num', dec: '0.5' });
+  assert.equal(decText(dec(14600n, -3)), '14.6');
+});
+
+test('property: readAmount gives what boxNum gives as text, for the numbers boxNum reads exactly (3 formats × 2,000)', () => {
+  let seed = 777;
+  const rnd = (): number => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (const [nf, group] of [[DOT, ','], [COMMA, '.'], [SPACE, ' ']] as const) {
+    for (let i = 0; i < 2000; i++) {
+      const whole = Math.floor(rnd() * 1e9), frac = String(Math.floor(rnd() * 1000)).padStart(3, '0').replace(/0+$/, '');
+      const text = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, group) + (frac ? nf.dec + frac : '');
+      assert.deepEqual(readAmount(text, nf), { kind: 'num', dec: String(boxNum(text, nf, true)) }, text);
+    }
+  }
+});
+
+// ---- (QRF-01, QRF-02) exact comparisons and the groups of long numbers
+import { parseDec, decEq, groupThree } from '../src/numbers.ts';
+
+test('decEq and parseDec: decimals compared exactly (the forms of roundDigits too)', () => {
+  assert.equal(decEq('1648', '1648.00'), true);
+  assert.equal(decEq('1.6E3', '1600'), true);
+  assert.equal(decEq('13580246791358024', '13580246791358023.7'), false); // (equal as JavaScript numbers)
+  assert.equal(Number('13580246791358024') === Number('13580246791358023.7'), true);
+  assert.equal(decEq('x', '1'), false);
+  assert.deepEqual(parseDec('-0.05'), { m: -5n, e: -2 });
+});
+
+test('groupThree: the same groups as the regular expression, in linear time', () => {
+  for (let n = 1; n <= 40; n++) {
+    const d = '1234567890'.repeat(4).slice(0, n);
+    assert.equal(groupThree(d, ','), d.replace(/\B(?=(\d{3})+(?!\d))/g, ','), d);
+  }
+  const big = '9'.repeat(200000), t0 = Date.now(), g = groupThree(big, ' ');
+  assert.equal(g.length, 200000 + 66666);
+  assert.ok(Date.now() - t0 < 500, 'linear');
+});
+
+// ---- (QRF-05) the limits: 200,000 significant digits are read, more are not, and a huge exponent is refused at once
+import { LIMITS, parseDec as parseDec5, readAmount as readAmount5, exactDec as exactDec5, decOf as decOf5 } from '../src/numbers.ts';
+
+test('limits: a huge exponent is refused at once (it would take minutes and the memory)', () => {
+  const t0 = Date.now();
+  for (const t of ['1e999999999', '1e-999999999', '1e400001', '9e99999999999999999999']) {
+    assert.equal(exactDec5(t), null, t);
+    assert.equal(decOf5(t), null, t);
+    assert.equal(parseDec5(t), null, t);
+  }
+  assert.ok(Date.now() - t0 < 100, 'at once');
+  assert.deepEqual(decOf5('1e400000'), { m: 1n, e: 400000 });
+});
+
+test('limits: 200,000 significant digits are read, 200,001 are not', () => {
+  const ok = '7'.repeat(LIMITS.digits), over = '7'.repeat(LIMITS.digits + 1), DOT = { dec: '.', group: ',' };
+  const t0 = Date.now();
+  assert.deepEqual(readAmount5(ok, DOT), { kind: 'num', dec: ok });
+  assert.deepEqual(readAmount5(over, DOT), { kind: 'bad', why: 'size' });
+  const small = '0.' + '0'.repeat(199998) + '1'; // (200,000 digits after the point: one significant)
+  assert.equal((readAmount5(small, DOT) as { dec: string }).dec, small);
+  assert.ok(parseDec5(ok + '.' + '0'.repeat(10)));
+  assert.equal(parseDec5(over), null);
+  assert.ok(Date.now() - t0 < 2000, 'quick: ' + (Date.now() - t0) + ' ms');
+});
+
+test('limits: the zeros in front and at the end are not significant digits, but count towards the size', () => {
+  const DOT = { dec: '.', group: ',' }, ok = '7'.repeat(LIMITS.digits);
+  assert.ok(parseDec5(ok + '.' + '0'.repeat(100)));
+  assert.equal(parseDec5('1' + '0'.repeat(LIMITS.exponent)), null); // (400,001 digits in all)
+  assert.equal((readAmount5('1' + '0'.repeat(LIMITS.digits + 5), DOT) as { kind: string }).kind, 'num'); // (one significant digit)
+});
+
+// ---- (FieldPolicy) a box reads only what its policy allows
+import { POLICY } from '../src/numbers.ts';
+import type { FieldPolicy } from '../src/numbers.ts';
+
+test('FieldPolicy: money, rate, count, and the default (everything boxNum reads)', () => {
+  const D = { dec: '.', group: ',' }, num = (t: string, p: FieldPolicy = POLICY.any) => readAmount5(t, D, p);
+  assert.deepEqual(num('1500円', POLICY.money), { kind: 'num', dec: '1500' });
+  assert.deepEqual(num('1億2000万', POLICY.money), { kind: 'num', dec: '120000000' });
+  assert.equal(num('10%', POLICY.money).kind, 'bad');
+  assert.equal(num('3割', POLICY.money).kind, 'bad');
+  assert.equal(num('100株', POLICY.money).kind, 'bad');
+  assert.deepEqual(num('3割', POLICY.rate), { kind: 'num', dec: '30' });
+  assert.deepEqual(num('10%', POLICY.rate), { kind: 'num', dec: '10' });
+  assert.equal(num('1500円', POLICY.rate).kind, 'bad');
+  assert.equal(num('1万', POLICY.rate).kind, 'bad');
+  assert.deepEqual(num('1.5万', POLICY.count), { kind: 'num', dec: '15000' });
+  assert.equal(num('3人', POLICY.count).kind, 'bad');
+  assert.deepEqual(num('100株'), { kind: 'num', dec: '100' });
+  assert.deepEqual(num('3割'), { kind: 'num', dec: '30' });
+});
+
+// ---- (the mutation test of 12-15) the cases it found the tests did not see
+test('mutants: exponents, signs, steps that are not a unit, the limits at their edge, the policies', () => {
+  assert.deepEqual(exactDec5('2e3'), [2000n, 1n]);
+  assert.deepEqual(exactDec5('-1.5'), [-15n, 10n]);
+  assert.deepEqual(roundExact(frac(1234n, 1n), 'down', '100'), { r: 12n });
+  assert.deepEqual(roundExact(frac(5n, -2n), 'near', '1'), { r: -3n }); // (a denominator below 0 turned by frac)
+  assert.deepEqual(roundExact(frac(-5n, -2n), 'down', '1'), { r: 2n });
+  assert.equal(decText(dec(-1460n, -2)), '-14.6');
+  assert.ok(parseDec5('1' + '0'.repeat(LIMITS.exponent - 1))); // (400,000 digits in all: at the limit)
+  assert.equal(parseDec5('1' + '0'.repeat(LIMITS.exponent)), null);
+  const D = { dec: '.', group: ',' };
+  for (const t of ['10%', '1500円', '100株']) assert.equal(readAmount5(t, D, POLICY.count).kind, 'bad', 'count ' + t);
+  for (const t of ['100株', '1万', '1500円']) assert.equal(readAmount5(t, D, POLICY.rate).kind, 'bad', 'rate ' + t);
+  assert.equal(readAmount5('100株', D, POLICY.money).kind, 'bad');
+});
+
+test('mutants (2): too many digits and the exponent at its edge, in each reader', () => {
+  const many = '7'.repeat(LIMITS.digits + 1);
+  assert.equal(exactDec5(many), null);
+  assert.equal(decOf5(many), null);
+  assert.equal(parseDec5(many), null);
+  assert.deepEqual(parseDec5('1e400000'), { m: 1n, e: 400000 });
+  assert.equal(parseDec5('1e400001'), null);
+  assert.equal(decOf5('1e400001'), null);
+});
+
+test('mutants (3): the decimals count towards the limits in exactDec', () => {
+  assert.equal(exactDec5('1.' + '7'.repeat(LIMITS.digits + 1)), null);
+  assert.ok(exactDec5('1.' + '7'.repeat(LIMITS.digits - 1)));
+});
+
+// ---- (ChatGPT's review of 12-15, QRF-06) the rules of a fraction and a decimal, kept by the core
+test('frac and dec: a fraction has a denominator above 0, a decimal a BigInt and a whole exponent', () => {
+  assert.deepEqual(frac(3n, 4n), [3n, 4n]);
+  assert.deepEqual(frac(3n, -4n), [-3n, 4n]);
+  assert.deepEqual(frac(-3n, -4n), [3n, 4n]);
+  assert.deepEqual(frac(0n, -7n), [0n, 7n]);
+  // (the words of each error are checked too: they say which rule was broken, and a weaker check would fail with another error)
+  assert.throws(() => frac(1n, 0n), { name: 'RangeError', message: 'frac: a denominator of 0' });
+  assert.throws(() => frac(1 as unknown as bigint, 2n), { name: 'TypeError', message: 'frac: two BigInts, not number and bigint' });
+  assert.throws(() => frac(1n, 2 as unknown as bigint), { name: 'TypeError', message: 'frac: two BigInts, not bigint and number' });
+  assert.deepEqual(dec(-15n, -1), { m: -15n, e: -1 });
+  assert.equal(decText(dec(15n, 2)), '1500');
+  assert.throws(() => dec(1n, 0.5), { name: 'RangeError', message: 'dec: e must be a whole number, not 0.5' });
+  assert.throws(() => dec(1n, Number.NaN), { name: 'RangeError', message: 'dec: e must be a whole number, not NaN' });
+  assert.throws(() => dec(1n, 2 ** 53), RangeError);
+  assert.throws(() => dec(15 as unknown as bigint, 0), { name: 'TypeError', message: 'dec: m must be a BigInt, not number' });
+  // a fraction or a decimal made by hand is refused by the types: a test of the checker, run by npm run typecheck
+  // @ts-expect-error a plain pair is not a Fraction
+  const pair: import('../src/numbers.ts').Fraction = [1n, 2n];
+  // @ts-expect-error a plain object is not a Dec
+  const plain: import('../src/numbers.ts').Dec = { m: 1n, e: 0 };
+  assert.ok(pair && plain);
+});
+
+test('roundExact: a unit above 0, one of the three roundings, a fraction made by frac; else a RangeError (never a guess)', () => {
+  const f = frac(7n, 2n);
+  for (const u of ['0', '-1', '-0.01', 'x', '', '1/2']) assert.throws(() => roundExact(f, 'near', u), { name: 'RangeError', message: 'roundExact: the unit must be a decimal above 0, not ' + JSON.stringify(u) });
+  assert.throws(() => roundExact(f, 'nearest' as unknown as 'near', '1'), { name: 'RangeError', message: 'roundExact: no rounding "nearest"' });
+  const notFrac = { name: 'RangeError', message: 'roundExact: not a fraction of BigInts with a denominator above 0' };
+  type F = ReturnType<typeof frac>;
+  for (const bad of [[1n, 0n], [1n, -2n], [1, 2], [1, 2n], [1n, 2], undefined]) assert.throws(() => roundExact(bad as unknown as F, 'near', '1'), notFrac, String(bad));
+  assert.deepEqual(roundExact(f, 'near', '0.5'), { r: 7n });
+  assert.deepEqual(roundExact(f, 'down', '2'), { r: 1n });
+  assert.deepEqual(roundExact(f, 'up', '2'), { r: 2n });
+});
