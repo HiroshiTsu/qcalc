@@ -8,8 +8,20 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { vmScripts } = require('./page-scripts.cjs');
 const FIXED = Date.UTC(2026, 11, 15, 3, 0, 0);
+// ((12-15, CI run 49472409877) a fixed time zone too: the history and its CSV write the local time, and the answers were recorded in
+// Japan's time (12:00 for FIXED); on a runner in UTC the same page wrote 03:00. The zone of this process is set here, so that the test
+// gives the same answers on every computer, whatever its TZ (Node applies a change of process.env.TZ at once, to Date and Intl in every
+// context), and checked: when it cannot be fixed the test stops, instead of comparing the times of another zone.
+const ZONE = 'Asia/Tokyo';
+function fixZone() {
+  process.env.TZ = ZONE;
+  const off = new Date(FIXED).getTimezoneOffset(), z = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  assert(off === -540 && z === ZONE, 'page-vm: the time zone could not be fixed to ' + ZONE + ' (offset ' + off + ', Intl ' + z + ')');
+}
+fixZone();
 
 function pageVm(root, locale, numfmt, lang, history, hook) {
+  fixZone(); // (again: something run in between may have changed TZ)
   const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   const values = new Map(Object.entries({ lang, news: '9.99', moved112: true, defaults115: true, settings: { natural: false, auto_rates: false, angle: 'rad', numfmt }, history: history || [] }).map(([k, v]) => ['qalc.' + k, JSON.stringify(v)]));
   const none = () => {};
@@ -39,4 +51,4 @@ function pageVm(root, locale, numfmt, lang, history, hook) {
   return s.qa;
 }
 
-module.exports = { pageVm, FIXED };
+module.exports = { pageVm, FIXED, ZONE };
