@@ -32576,7 +32576,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const h of history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
-      const value = !h.tool && typeof h.input === 'string' && (histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '';
+      const value = !h.tool && typeof h.input === 'string' && (histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '';
       rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', histKindCell(h), cell(value, true)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
@@ -32636,6 +32636,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return i === s.length && Number.isFinite(v) ? v : NaN;
   }
   const histValueOk = (t) => Number.isFinite(histArith(t));
+  // ((ChatGPT's final review of 12-15, QRF-22) an exact decimal kept from a tool (the price, the split: "1648", or 200,001 digits) is written
+  // to the file and read back as it is, every digit: checked as a decimal by the core, not as a JavaScript number (a value of about 400
+  // digits was Infinity and one of more than 2,000 characters NaN, so the file lost it and #n used the answer shown after reading it back)
+  const histDec = (t) => typeof t === 'string' && !!QalcCore.numbers.parseDec(t.replace(/^−/, '-'));
   // ((2.1.0, fix/csv-results, B-10 C1) the kind of a line in the file: words parted by a space, "noans" (a value kept from a tool, not ans)
   // or "formula" (a regression's, R6-05), and "cmp" (the answer of an equation or a comparison, "x = 2 or x = −2", which #n gives as its
   // value: its solutions [2  −2]); "" for a calculation
@@ -32655,6 +32659,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (the value v of a file's line and its answer as kept (res: "33.3", "1458", "0.3333333333"): v is within half a unit of the last
   // digit shown of the answer, or equal to it at 12 significant digits)
   function histValueFits(t, res) {
+    // ((QRF-22) an exact decimal: compared with the answer shown exactly (its rounding, digit by digit; "m × 10^e" read as the decimal)
+    if (histDec(t)) {
+      const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
+      return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh);
+    }
     const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+-]+$/i, ''));
     if (!Number.isFinite(v) || !m) return false;
     // ((2.1.0, B-10 R6-06) an integer shown with fewer significant digits ends in zeros: 1,600 of 1,648 (2 digits) is within 50
@@ -32821,7 +32830,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       let res = unguard(r[col.result]), approx = false;
       if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
       res = histFromFile(res, comma);
-      if (!expr || !res || expr.length > 20000 || res.length > MAX_RESULT + 100) { bad++; continue; }
+      // ((QRF-22) the expression of a line as long as its answer may be: a price of 200,000 digits kept from the tool writes them all in its
+      // expression, and such a line was left out when read back (20,000 characters at most until then)
+      if (!expr || !res || expr.length > MAX_RESULT + 100 || res.length > MAX_RESULT + 100) { bad++; continue; }
       const t = col.date >= 0 ? histTimeFromFile(r[col.date]) : null;
       const h = { expr, result: res, approx, base: 10, angle: S.angle, msgs: [], t: t || now - (rows.length - i) };
       // ((2.1.0, B-10 R6-03) a value kept from a tool (not ans), and the value of a line for #n: plain arithmetic of numbers that is within

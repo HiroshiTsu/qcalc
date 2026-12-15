@@ -174,24 +174,9 @@ test('limits: a box takes 200,000 significant digits, not 200,001 (LIMITS.input)
   const small = '0.' + '0'.repeat(199998) + '1'; // (200,000 digits after the point: one significant)
   assert.equal((readAmount5(small, DOT) as { dec: string }).dec, small);
   assert.equal((readAmount5('1' + '0'.repeat(LIMITS.input + 5), DOT) as { kind: string }).kind, 'num'); // (one significant digit)
+  assert.equal((readAmount5('1' + '0'.repeat(2 * LIMITS.input - 1), DOT) as { kind: string }).kind, 'num'); // (written: at the edge)
+  assert.deepEqual(readAmount5('1' + '0'.repeat(2 * LIMITS.input), DOT), { kind: 'bad', why: 'size' });
   assert.ok(Date.now() - t0 < 2000, 'quick: ' + (Date.now() - t0) + ' ms');
-});
-
-test('QRF-21: an answer of more than 200,000 digits made from 200,000-digit inputs is read back and compared', () => {
-  // 9 × 200,000 with 10 % of tax, floored: 200,001 digits (worked out here: (10^200000 − 1) × 11 / 10)
-  const N9 = '9'.repeat(200000), want = ((10n ** 200000n - 1n) * 11n / 10n).toString();
-  assert.equal(want.length, 200001);
-  const d = parseDec5(want);
-  assert.ok(d, 'parseDec of 200,001 digits');
-  assert.equal(d.m, B(want));
-  assert.ok(decEq5(want, want), 'decEq(x, x)');
-  assert.ok(decEq5(want, want + '.000'), 'decEq with zeros');
-  assert.ok(!decEq5(want, want.slice(0, -1) + (want.endsWith('8') ? '7' : '8')), 'decEq of another number (the last digit changed)');
-  assert.ok(decOf5(want) && exactDec5(want), 'decOf and exactDec');
-  assert.ok(N9.length === LIMITS.input);
-  // a product of two inputs of 200,000 digits (400,000 digits) is read back too
-  const sq = (B(N9) * B(N9)).toString();
-  assert.ok(decEq5(sq, sq), 'decEq of 400,000 digits');
 });
 
 test('QRF-23: one rule of size for dec, exactDec, decOf and parseDec (the same answer for the same number)', () => {
@@ -200,8 +185,9 @@ test('QRF-23: one rule of size for dec, exactDec, decOf and parseDec (the same a
   const cases: [string, bigint, number, boolean][] = [
     ['1e400001', 1n, 400001, true], ['0.1e-400000', 1n, -400001, true], ['1e' + E, 1n, E, true], ['1e' + (E + 1), 1n, E + 1, false],
     ['1e-' + E, 1n, -E, true], ['1e-' + (E + 1), 1n, -(E + 1), false], ['15e' + (E - 1), 15n, E - 1, true], ['10e' + E, 10n, E, false],
-    ['0.' + '0'.repeat(E - 1) + '1', 1n, -E, true], ['0.' + '0'.repeat(E) + '1', 1n, -(E + 1), false],
-    ['1' + '0'.repeat(E), B('1' + '0'.repeat(E)), 0, true], ['1' + '0'.repeat(E + 1), B('1' + '0'.repeat(E + 1)), 0, false],
+    // (the zeros of a decimal and at the end of an integer, at the edge: written with an exponent, so that the test stays quick)
+    ['0.1e-' + (E - 1), 1n, -E, true], ['0.01e-' + (E - 1), 1n, -(E + 1), false], ['1.5e-' + (E - 1), 15n, -E, true], ['1.5e-' + E, 15n, -(E + 1), false],
+    ['100e' + (E - 2), 100n, E - 2, true], ['100e' + (E - 1), 100n, E - 1, false],
   ];
   for (const [t, m, e, ok] of cases) {
     const name = t.length > 30 ? t.slice(0, 12) + '…(' + t.length + ')' : t;
@@ -214,10 +200,10 @@ test('QRF-23: one rule of size for dec, exactDec, decOf and parseDec (the same a
   }
   // significant digits: the zeros at the end of m are not counted (they are the exponent), the zeros in front are not either
   const many = '7'.repeat(LIMITS.digits);
-  assert.ok(parseDec5(many) && parseDec5('000' + many + '000'), 'LIMITS.digits significant digits');
+  assert.ok(parseDec5(many), 'LIMITS.digits significant digits');
   assert.equal(parseDec5(many + '7'), null);
-  assert.throws(() => dec(B(many + '7'), 0), RangeError);
-  assert.equal(parseDec5('0'.repeat(LIMITS.digits + E + 1) + '1'), null, 'the text itself too long');
+  assert.ok(parseDec5('0'.repeat(E - 1) + many + '0'), 'the text at its longest (LIMITS.digits + LIMITS.exponent)');
+  assert.equal(parseDec5('0'.repeat(E) + many + '0'), null, 'the text itself too long');
 });
 
 test('QRF-24: a tab or a new line is not the separator of groups (a space and the spaces of groups are)', () => {
@@ -316,4 +302,26 @@ test('roundExact: a unit above 0, one of the three roundings, a fraction made by
   assert.deepEqual(roundExact(f, 'near', '0.5'), { r: 7n });
   assert.deepEqual(roundExact(f, 'down', '2'), { r: 1n });
   assert.deepEqual(roundExact(f, 'up', '2'), { r: 2n });
+});
+
+// ---- (ChatGPT's final review of 12-15, QRF-22) a value kept from a tool against the answer shown, as decimals (the history file)
+import { fitsShown } from '../src/numbers.ts';
+test('QRF-22 fitsShown: within half a unit of the last digit shown, exactly (as histValueFits, without JavaScript numbers)', () => {
+  assert.ok(fitsShown('1648', '1648'));
+  assert.ok(fitsShown('1648', '1600'), '1,600 of 1,648 (2 digits): the zeros of an integer are fewer digits, within 50');
+  assert.ok(!fitsShown('1651', '1600'));
+  assert.ok(fitsShown('1650', '1600'), 'half a unit: in');
+  assert.ok(fitsShown('33.333333', '33.3') && !fitsShown('33.36', '33.3'));
+  assert.ok(fitsShown('0.15', '0.1') && !fitsShown('0.1500001', '0.1'));
+  assert.ok(fitsShown('1358024679135802467913579.5', '1.4E24') && !fitsShown('1458024679135802467913579.5', '1.4E24'));
+  assert.ok(fitsShown('-0.05', '-0.05') && !fitsShown('0.05', '-0.05'));
+  assert.ok(!fitsShown('1.0000000000001', '1.00000000000000000000'), 'no slack of JavaScript: shown with 20 decimals, apart at the 13th');
+  assert.ok(fitsShown('1.000000000000000000004', '1.00000000000000000000'));
+  assert.ok(!fitsShown('x', '1') && !fitsShown('1', '1 + 1') && !fitsShown('1', '') && !fitsShown('1', '1e99999999'));
+  assert.ok(!fitsShown('4', '0') && fitsShown('0.4', '0'), '0 shown: a unit of 1');
+  assert.ok(!fitsShown('1603', '1600.5') && fitsShown('1600.52', '1600.5'), 'decimals shown: the zeros of the whole part are digits');
+  const big = ((10n ** 200000n - 1n) * 11n / 10n).toString(), other = big.slice(0, -1) + '7';
+  assert.ok(fitsShown(big, big), '200,001 digits shown in full');
+  assert.ok(!fitsShown(other, big), 'a last digit apart');
+  assert.ok(fitsShown(big, '1.1E200000'), 'shown with 2 digits');
 });

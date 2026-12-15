@@ -55,8 +55,9 @@ const shownDigits = (v, grp, dmark) => {
 };
 
 const HOOK = ["simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';",
-  "window.qa={price:openPriceTool(),split:openSplitTool(),hist:()=>history,",
-  "keep:async r=>{await resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact);return history[history.length-1]}};"].join('\n');
+  "window.qa={price:openPriceTool(),split:openSplitTool(),hist:()=>history,historyCsv,expandHistRefs,",
+  "keep:async r=>{await resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact);return history[history.length-1]},",
+  "importCSV:async(text,how)=>{const prev=sheet,prevSend=Bridge.send;try{sheet=async()=>how;Bridge.send=async(op,x)=>{if(op!=='set_ans')throw Error(op);return {ok:true}};await readHistoryFile(text)}finally{sheet=prev;Bridge.send=prevSend}}};"].join('\n');
 const defaults = (spec) => Object.fromEntries(spec.fields.map((f) => [f.k, typeof f.def === 'function' ? f.def() : f.def === undefined ? '' : f.def]));
 
 process.exitCode = 1;
@@ -109,9 +110,52 @@ process.exitCode = 1;
       } catch (e) { fails.push(sid + ' threw ' + String(e && e.message || e)); }
     }
   }
-  const want = SIZES.length * LOCALES.length * 3;
-  for (const f of fails.slice(0, 20)) console.log('FAIL ' + f);
+  // ---- (ChatGPT's final review of 12-15, QRF-21, QRF-22, QRF-25) numbers of 200,000 digits at their edges, each kept in the history, written
+  // to the history file (CSV) and read back by a new page: every digit of the value kept (#n), "=" when every digit is shown. The expected
+  // values are worked out here (the fractions of BigInt above), not by the core.
+  const N9 = '9'.repeat(200000), Z = '1' + '0'.repeat(199999), r7 = digits(199990);
+  const SPECIAL = [
+    // [id, lang, tool, boxes, row, expected (decimal text with the money's decimals)]
+    ['all 9, tax added, floor: 200,001 digits (a carry)', 'ja', 'price', { dir: 'add', price: N9, tax: '10', round: 'down' }, 0, () => unitsText(priceAdd(N9, '10', 'down', 0), 0)],
+    ['all 9, tax taken out, ceil', 'ja', 'price', { dir: 'remove', price: N9, tax: '10', round: 'up' }, 0, () => unitsText(priceRemove(N9, '10', 'up', 0), 0)],
+    ['1 and 199,999 zeros, tax 8 %, round', 'ja', 'price', { dir: 'add', price: Z, tax: '8', round: 'near' }, 0, () => unitsText(priceAdd(Z, '8', 'near', 0), 0)],
+    ['…9.995 rounded to cents: a carry through every digit', 'en', 'price', { dir: 'add', price: '9'.repeat(199997) + '.995', tax: '0', round: 'near' }, 0, () => unitsText(priceAdd('9'.repeat(199997) + '.995', '0', 'near', 2), 2)],
+    ['0.000…1 (200,000 decimals), up to a cent', 'en', 'price', { dir: 'add', price: '0.' + '0'.repeat(199999) + '1', tax: '10', round: 'up' }, 0, () => unitsText(priceAdd('0.' + '0'.repeat(199999) + '1', '10', 'up', 2), 2)],
+    ['a tax of 200,000 digits', 'en', 'price', { dir: 'add', price: '19.99', tax: '8.' + r7.slice(0, 199999), round: 'near' }, 0, () => unitsText(priceAdd('19.99', '8.' + r7.slice(0, 199999), 'near', 2), 2)],
+    ['split: all 9 among 7, the share rounded up', 'ja', 'split', { total: N9, n: '7', unit: '1' }, 0, () => unitsText(splitUp(N9, '7', 0), 0)],
+    ['split: all 9 among 7, rounded down', 'ja', 'split', { total: N9, n: '7', unit: '1' }, 2, () => unitsText(splitDown(N9, '7', 0), 0)],
+    ['split: a long decimal among 3, rounded up', 'en', 'split', { total: '12345.' + r7.slice(0, 199990), n: '3', unit: '0.01' }, 0, () => unitsText(splitUp('12345.' + r7.slice(0, 199990), '3', 2), 2)],
+  ];
+  for (const [name, lang, tool, boxes, rowAt, wantOf] of SPECIAL) {
+    cases++;
+    const cid = 'special/' + name;
+    try {
+      const [, locale, fmt] = LOCALES.find((x) => x[0] === lang), grp = LOCALES.find((x) => x[0] === lang)[4], dmark = LOCALES.find((x) => x[0] === lang)[5];
+      const a = pageVm(root, locale, fmt, lang, [], HOOK), want = wantOf(), wantIn = short(want);
+      const typedBoxes = Object.fromEntries(Object.entries(boxes).map(([k, v]) => [k, /^\d/.test(v) ? typed(v, grp, dmark, false) : v]));
+      const [r, ms] = await timed(() => a[tool].run(Object.assign(defaults(a[tool]), typedBoxes)));
+      check(cid + ' ran', r && r.rows && r.rows.length > rowAt && !r.msg, r && r.msg);
+      const row = r.rows[rowAt];
+      check(cid + ' exact', row.exact && row.exact.input === wantIn, { got: row.exact && row.exact.input.slice(0, 40), len: row.exact && row.exact.input.length, want: wantIn.slice(0, 40), wantLen: wantIn.length });
+      check(cid + ' shown', shownDigits(row.value, grp, dmark) === want, { got: row.value.slice(0, 40), want: want.slice(0, 40) });
+      check(cid + ' time', ms < SLOW_MS, { ms });
+      const kept = await a.keep(row);
+      check(cid + ' kept "="', kept.input === wantIn && !kept.approx, { input: kept.input && kept.input.slice(0, 40), approx: kept.approx });
+      // written to the history file and read back by a new page: the value of the line (#n) with every digit, still "="
+      const csv = a.historyCsv();
+      check(cid + ' csv keeps the value', csv.indexOf('"' + wantIn + '"') >= 0, { csvLength: csv.length });
+      const b = pageVm(root, locale, fmt, lang, [], HOOK);
+      await b.importCSV(csv, 'replace');
+      const back = b.hist()[b.hist().length - 1];
+      check(cid + ' read back: the value', back && back.input === wantIn, { input: back && String(back.input).slice(0, 40), lines: b.hist().length });
+      check(cid + ' read back: "="', back && !back.approx, { approx: back && back.approx });
+      const ref = back ? b.expandHistRefs('#' + back.n + '+1').expr : '';
+      check(cid + ' read back: #n', ref === '(' + wantIn + ')+1', { ref: ref.slice(0, 40), len: ref.length });
+    } catch (e) { fails.push(cid + ' threw ' + String(e && e.stack || e).slice(0, 300)); }
+  }
+  const want = SIZES.length * LOCALES.length * 3 + SPECIAL.length;
+  for (const f of fails.slice(0, 30)) console.log('FAIL ' + f);
   const ok = cases === want && fails.length === 0;
-  console.log(JSON.stringify({ seed: SEED, sizes: SIZES, cases, expectedCases: want, checks, failed: fails.length, slowestMs: slowest, ok }));
+  console.log(JSON.stringify({ seed: SEED, sizes: SIZES, special: SPECIAL.length, cases, expectedCases: want, checks, failed: fails.length, slowestMs: slowest, ok }));
   process.exitCode = ok ? 0 : 1;
 })().catch((e) => { console.error(e); process.exitCode = 1; });

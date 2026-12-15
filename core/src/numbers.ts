@@ -23,7 +23,7 @@ export function frac(n: bigint, d: bigint): Fraction {
 export function dec(m: bigint, e: number): Dec {
   if (typeof m !== 'bigint') throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
   if (!Number.isSafeInteger(e)) throw new RangeError('dec: e must be a whole number, not ' + String(e));
-  if (!valueWithin((m < 0n ? -m : m).toString(), e)) throw new RangeError('dec: beyond the limits of a decimal (LIMITS)');
+  if (!valueWithin(m.toString().replace(/^-/, ''), e)) throw new RangeError('dec: beyond the limits of a decimal (LIMITS)');
   return { m, e } as Dec;
 }
 // (the functions of this file make their results with mk: m is a BigInt and e a whole number by how they are worked out)
@@ -234,4 +234,21 @@ export function groupThree(digits: string, sep: string): string {
   const head = digits.length % 3 || 3, parts = [digits.slice(0, head)];
   for (let k = head; k < digits.length; k += 3) parts.push(digits.slice(k, k + 3));
   return parts.join(sep);
+}
+
+// ---- (ChatGPT's final review of 12-15, QRF-22) a value kept from a tool against the answer shown, as decimals
+
+/**
+ * Whether value (a decimal of the engine's form) is the answer shown (a decimal, perhaps "1.4E24") within its rounding, worked out
+ * exactly: within half a unit of the last digit shown (an integer shown with fewer significant digits ends in zeros: 1600 of 1648 has
+ * units of 100). The rule of histValueFits (app.js) without JavaScript numbers, so without its slack ("or equal at 12 significant
+ * digits", for the rounding of JavaScript): a value of 200,001 digits is compared digit by digit, and one a last digit apart from an
+ * answer shown in full is not taken. False when either is not a decimal.
+ */
+export function fitsShown(value: string, shown: string): boolean {
+  const v = parseDec(value), m = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(shown), r = m ? parseDec(shown) : null;
+  if (!v || !m || !r) return false;
+  const [, b] = sigSpan(m[1]), zeros = m[2] || b === 0 ? 0 : m[1].length - b;
+  const ue = expOf(m[3]) - (m[2] || '').length + zeros, d = decAdd(v, mk(-r.m, r.e)), ad = d.m < 0n ? mk(-d.m, d.e) : d;
+  return decCmp(decMul(ad, mk(2n, 0)), mk(1n, ue)) <= 0;
 }
