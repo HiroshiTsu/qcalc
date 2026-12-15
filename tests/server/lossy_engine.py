@@ -7,7 +7,9 @@ does, and changes the replies of a few calculations as an engine that loses ever
   integrate(x^90*ln(1+x), 0, 1)    with more than 15 digits: 0 (≈)
   integrate(x^80*cos(x), 0, 1)     with more than 15 digits: the time limit (timeout)
 
-Every other request and reply passes as it is. Usage: DEV_QEMU=tests/server/lossy_engine.py python3 tests/server/dev_server.py 8815
+Every other request and reply passes as it is. Usage: DEV_QEMU=$PWD/tests/server/lossy_engine.py python3 tests/server/dev_server.py 8815
+(its full path: the server starts the engine in the session's own folder, where a relative path is not found and the page never gets
+its engine; release/2.1.0)
 """
 import json, os, shutil, subprocess, sys, threading
 
