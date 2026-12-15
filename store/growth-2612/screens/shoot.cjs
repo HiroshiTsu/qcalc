@@ -1,7 +1,7 @@
 // The first three phone screenshots of the listing (store/growth-2612, 12-16), from the app of 2.1.1 itself: the real screens and answers,
 // in the language of the listing. Each app screen is shot at 393 × 852 (2×) in a page of the test server, then set in a 1080 × 1920
 // picture with a headline band of at most 20 % of the height (one big line, one small line).
-//   1 exact: fractions, roots and π kept as they are (the precision: up to 200,000 digits, said in the small line)
+//   1 exact: fractions, roots and π kept as they are (the precision: up to 200,000 digits with QCalc Pro (free: 1,000), said in the small line; 12-16, ChatGPT's point: say it is Pro)
 //   2 the history used like a table (#1 … #5, #4 + 10 %, #5 / 3 being typed)
 //   3 the 2D graph and the 3D graph (3D: QCalc Pro, said in the small line)
 // Usage: node store/growth-2612/screens/shoot.cjs <url of the test server> [ja,en]      (out: store/growth-2612/screens/<lang>/)
@@ -13,8 +13,8 @@ const LANGS = (process.argv[3] || 'ja,en').split(',');
 const OUT = path.join(__dirname);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TEXT = {
-  ja: [['分数・√・π のまま正確', '5√2・π・25/36 のまま。小数は最大 20 万桁'], ['履歴を表のように使える', '答えに番号。#4 + 10% のように前の答えで計算'], ['グラフと 3D', '関数を入れるだけ。3D グラフは QCalc Pro']],
-  en: [['Exact: fractions, √ and π', 'Stays 5√2, π, 25/36. Decimals to 200,000 digits'], ['History works like a table', 'Every answer has a number: #4 + 10% reuses it'], ['Graphs in 2D and 3D', 'Type a function to see it. 3D graphs: QCalc Pro']],
+  ja: [['分数・√・π のまま正確', '5√2・π・25/36 のまま。小数は Pro で最大 20 万桁'], ['履歴を表のように使える', '答えに番号。#4 + 10% のように前の答えで計算'], ['グラフと 3D', '関数を入れるだけ。3D グラフは QCalc Pro']],
+  en: [['Exact: fractions, √ and π', 'Stays 5√2, π, 25/36. Pro: decimals to 200,000 digits'], ['History works like a table', 'Every answer has a number: #4 + 10% reuses it'], ['Graphs in 2D and 3D', 'Type a function to see it. 3D graphs: QCalc Pro']],
 };
 async function open(browser, lang) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, locale: lang === 'ja' ? 'ja-JP' : 'en-US', colorScheme: 'light', reducedMotion: 'reduce' });
