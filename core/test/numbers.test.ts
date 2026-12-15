@@ -140,3 +140,36 @@ test('groupThree: the same groups as the regular expression, in linear time', ()
   assert.equal(g.length, 200000 + 66666);
   assert.ok(Date.now() - t0 < 500, 'linear');
 });
+
+// ---- (QRF-05) the limits: 200,000 significant digits are read, more are not, and a huge exponent is refused at once
+import { LIMITS, parseDec as parseDec5, readAmount as readAmount5, exactDec as exactDec5, decOf as decOf5 } from '../src/numbers.ts';
+
+test('limits: a huge exponent is refused at once (it would take minutes and the memory)', () => {
+  const t0 = Date.now();
+  for (const t of ['1e999999999', '1e-999999999', '1e400001', '9e99999999999999999999']) {
+    assert.equal(exactDec5(t), null, t);
+    assert.equal(decOf5(t), null, t);
+    assert.equal(parseDec5(t), null, t);
+  }
+  assert.ok(Date.now() - t0 < 100, 'at once');
+  assert.deepEqual(decOf5('1e400000'), { m: 1n, e: 400000 });
+});
+
+test('limits: 200,000 significant digits are read, 200,001 are not', () => {
+  const ok = '7'.repeat(LIMITS.digits), over = '7'.repeat(LIMITS.digits + 1), DOT = { dec: '.', group: ',' };
+  const t0 = Date.now();
+  assert.deepEqual(readAmount5(ok, DOT), { kind: 'num', dec: ok });
+  assert.deepEqual(readAmount5(over, DOT), { kind: 'bad', why: 'size' });
+  const small = '0.' + '0'.repeat(199998) + '1'; // (200,000 digits after the point: one significant)
+  assert.equal((readAmount5(small, DOT) as { dec: string }).dec, small);
+  assert.ok(parseDec5(ok + '.' + '0'.repeat(10)));
+  assert.equal(parseDec5(over), null);
+  assert.ok(Date.now() - t0 < 2000, 'quick: ' + (Date.now() - t0) + ' ms');
+});
+
+test('limits: the zeros in front and at the end are not significant digits, but count towards the size', () => {
+  const DOT = { dec: '.', group: ',' }, ok = '7'.repeat(LIMITS.digits);
+  assert.ok(parseDec5(ok + '.' + '0'.repeat(100)));
+  assert.equal(parseDec5('1' + '0'.repeat(LIMITS.exponent)), null); // (400,001 digits in all)
+  assert.equal((readAmount5('1' + '0'.repeat(LIMITS.digits + 5), DOT) as { kind: string }).kind, 'num'); // (one significant digit)
+});

@@ -16,15 +16,33 @@ export type Rounded = { r: bigint };
 
 export type RoundMode = 'down' | 'near' | 'up';
 
+// ((fix/pilot-price-split-reading, ChatGPT's review of 12-15, QRF-05) the limits of a number read or written as a decimal: at most
+// 200,000 significant digits (the most QCalc works with: a number of 200,000 digits is never refused) and an exponent of ±400,000 (so
+// that 0.000…1 with 200,000 digits written out is read). Beyond them a text is not a number (null, or "bad" with why "size"): a power of
+// ten made from "1e999999999" would take minutes and the memory of the phone.
+export const LIMITS = Object.freeze({ digits: 200000, exponent: 400000 });
+// whether digits (all the digits of a number as written) and an exponent (its text, or a number) are within the limits: at most
+// LIMITS.digits significant digits (without the zeros in front and at the end), at most LIMITS.exponent digits in all (the zeros of
+// 0.000…1, or "7.00" kept for the screen), and the exponent
+function withinLimits(digits: string, exp: string | number): boolean {
+  if (digits.length > LIMITS.exponent) return false;
+  let a = 0, b = digits.length;
+  while (a < b && digits.charCodeAt(a) === 48) a++;
+  while (b > a && digits.charCodeAt(b - 1) === 48) b--;
+  if (b - a > LIMITS.digits) return false;
+  if (typeof exp === 'string') { const t = exp.replace(/^[+-]/, ''); if (t.replace(/^0+/, '').length > 7) return false; exp = parseInt(exp, 10); }
+  return Math.abs(exp) <= LIMITS.exponent;
+}
+
 const FULL_DIGITS = /[０-９]/g;
 const halfWidth = (c: string): string => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
 
 /** A number (or its text) as the exact fraction of its shortest decimal: 19.99 is 1999/100; null when it is not such a decimal. */
 export function exactDec(v: unknown): Fraction | null {
   const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
-  if (!m) return null;
+  if (!m || !withinLimits(m[2] + (m[3] || ''), m[4] || '0') || (m[3] || '').length > LIMITS.exponent) return null;
   let n = BigInt(m[2] + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
-  const e = Number(m[4] || 0);
+  const e = parseInt(m[4] || '0', 10);
   if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);
   return [m[1] ? -n : n, d];
 }
@@ -43,15 +61,16 @@ export function roundExact(f: Fraction, mode: RoundMode, u: unknown): Rounded {
 /** A number of a box as the decimal it was typed as ({ m, e }: m × 10^e), or null. */
 export function decOf(x: unknown): Dec | null {
   const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
-  if (!m) return null;
-  const f = m[3] || '';
-  return { m: BigInt(m[1] + m[2] + f), e: (m[4] ? Number(m[4]) : 0) - f.length };
+  if (!m || !withinLimits(m[2] + (m[3] || ''), m[4] || '0')) return null;
+  const f = m[3] || '', e = (m[4] ? parseInt(m[4], 10) : 0) - f.length;
+  if (Math.abs(e) > LIMITS.exponent) return null;
+  return { m: BigInt(m[1] + m[2] + f), e };
 }
 
 // ---- (fix/pilot-price-split-reading, 12-15, D-043) the reading of a box in three answers, every digit kept
 
 /** What a box holds: nothing, a number (a decimal in the engine's form, its shortest: "1500", "19.9", "0.001"), or not a number. */
-export type Amount = { kind: 'empty' } | { kind: 'num'; dec: string } | { kind: 'bad'; why: 'spaces' | 'chars' };
+export type Amount = { kind: 'empty' } | { kind: 'num'; dec: string } | { kind: 'bad'; why: 'spaces' | 'chars' | 'size' };
 
 /** The shortest text of m × 10^e in the engine's form: "1500", "14.6", "-0.05", "0". */
 export function decText(d: Dec): string {
@@ -107,6 +126,8 @@ function plainDec(s: string, nf: NumberFormat): Dec | null {
 export function readAmount(text: unknown, nf: NumberFormat): Amount {
   let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
   if (!s) return { kind: 'empty' };
+  // ((QRF-05) more than 200,000 significant digits: not read (one of 200,000 is)
+  if (!withinLimits(s.replace(/\D/g, ''), 0)) return { kind: 'bad', why: 'size' };
   s = s.replace(/([^\d\s .,])[\s ]+/g, '$1').replace(/[\s ]+([^\d\s .,])/g, '$1');
   let shift = 0;
   s = s.replace(/円$/, '').replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
@@ -138,9 +159,10 @@ export function exprText(dec: string): string { return dec.replace('-', '−'); 
 /** A decimal written in the engine's form or as roundDigits writes it ("1648", "-0.05", "1.25E-7", "3e21"), or null. */
 export function parseDec(t: string): Dec | null {
   const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(String(t).trim());
-  if (!m) return null;
-  const f = m[3] || '';
-  return { m: BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e: (m[4] ? parseInt(m[4], 10) : 0) - f.length };
+  if (!m || !withinLimits(m[2] + (m[3] || ''), m[4] || '0')) return null;
+  const f = m[3] || '', e = (m[4] ? parseInt(m[4], 10) : 0) - f.length;
+  if (Math.abs(e) > LIMITS.exponent) return null;
+  return { m: BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e };
 }
 
 /** Whether two decimal texts are the same number (1648 and 1648.00; 1.6E3 and 1600), exactly; false when one is not a decimal. */
