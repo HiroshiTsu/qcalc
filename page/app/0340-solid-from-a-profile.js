@@ -209,6 +209,7 @@
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), el('span', { class: 'geo-val', text: shown }));
         outs.append(node);
         D.vals.push({ name, small, text: shown, expr }); // (BG21: for the 3D view)
+        if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'profile', name, value: shown, expr }); // ((2.2.0) the test server only: tests/ui/test-exprrows220.js
         return node;
       };
       const mark = (box, r, c) => { const ins = box.querySelectorAll('input'); if (ins[r * 2 + c]) ins[r * 2 + c].setAttribute('aria-invalid', 'true'); };

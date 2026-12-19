@@ -23660,6 +23660,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), el('span', { class: 'geo-val', text: shown }));
         outs.append(node);
         D.vals.push({ name, small, text: shown, expr }); // (BG21: for the 3D view)
+        if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'profile', name, value: shown, expr }); // ((2.2.0) the test server only: tests/ui/test-exprrows220.js
         return node;
       };
       const mark = (box, r, c) => { const ins = box.querySelectorAll('input'); if (ins[r * 2 + c]) ins[r * 2 + c].setAttribute('aria-invalid', 'true'); };
@@ -29021,6 +29022,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= '), undefined, undefined, undefined, undefined, undefined, exact, { full }); else if (shown) valueSheet(name, shown, undefined, { full }); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         box.append(node);
+        if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name, value: shown, expr }); // ((2.2.0) the test server only: tests/ui/test-exprrows220.js
         return node;
       };
       // ((2.1.0, feature/stats-two-values, B-10 R4-01, I-03) a row of two values (the quartiles, the smallest and the largest, the variances,
@@ -29034,6 +29036,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const full = shownBefore(p[1], seen);
           const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both, undefined, { full }); else valueSheet(name, p[1], undefined, { full }); });
           btn.append(el('small', { text: p[0] }), el('span', { text: p[1] }));
+          if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name: name + ' ' + p[0], value: p[1], expr: p[2] }); // ((2.2.0) the test server only
           return btn;
         };
         const node = el('div', { class: 'geo-row stat-row2' }, el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''),
