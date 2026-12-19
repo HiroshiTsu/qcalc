@@ -3957,6 +3957,8 @@
     "No: {0} (typed with a decimal comma)": "不是：{0}（以小數逗號輸入）",
     "No: {0} (typed with a decimal point)": "不是：{0}（以小數點輸入）",
     "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "未儲存：第 {0} 列第 {1} 欄的值無法原樣讀回。請重新輸入後再儲存",
+    // (2.2.0, fix/codec-tools-rules) a table of a tool or of the notes whose CSV would not be read back the same
+    "Not saved: row {0}, column {1} of the table would not be read back from the CSV file as it is": "未儲存：表格第 {0} 列第 {1} 欄無法從 CSV 檔案原樣讀回",
     "Down": "無條件捨去",
     "Nearest": "四捨五入",
     "Up": "無條件進位",

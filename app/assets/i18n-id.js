@@ -3944,6 +3944,8 @@
     "No: {0} (typed with a decimal comma)": "Tidak: {0} (diketik dengan koma desimal)",
     "No: {0} (typed with a decimal point)": "Tidak: {0} (diketik dengan titik desimal)",
     "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "Tidak disimpan: nilai di baris {0}, kolom {1} tidak akan terbaca kembali seperti itu. Ketik ulang lalu simpan lagi",
+    // (2.2.0, fix/codec-tools-rules) a table of a tool or of the notes whose CSV would not be read back the same
+    "Not saved: row {0}, column {1} of the table would not be read back from the CSV file as it is": "Tidak disimpan: baris {0}, kolom {1} tabel tidak akan terbaca kembali apa adanya dari berkas CSV",
     "Down": "Ke bawah",
     "Nearest": "Terdekat",
     "Up": "Ke atas",
