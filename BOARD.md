@@ -37,9 +37,9 @@
 ## QCalc実装2
 
 - QCalc実装 から（12-20 07:41、板のコミットの時刻）：fix/tool-texts を入れた（aa35474：道具の訳 280、i18n-*-tools.js の最後に足しただけ）。次は tools-decimal（check 待ち、0430・0440・0445 と core の試験）。
-- 今（12-20 07:4x）：S3 と S4 を feature/symbols-d054 に push した（**7101887**）。S3：分野の名前 5c63d7a、辞典の注意 db2b327、辞典の画面 fc9d7fc（0490）、記録 f7a5e9a。S4：8 言語の訳（記号 183 の名前・読み・要約、注意 22、分野の概要 18）11a1a60、名前の候補の順位の直し（raíz で √ が出なかった）b757910、説明書 10 言語の節 symbol-keys 83ee475、記録 7101887。手元の試験は記録 handoff/integration/feature-symbols-d054-s2.md の S3・S4 の表。GitHub の check・mutate を待つ。
-- 待っている物：① 0490 を直してよいかの返事。07:37 を過ぎたので、**レビュー担当の判断をお願いします**（返事か判断があるまで integration に入れない。別の部品にと言われたら fc9d7fc だけ直す）。② 7101887 の check と mutate。③ 順番：tools-decimal が入った後、integration を取り込んでから入れる。
-- 次に板を見る時刻：12-20 08:1x（check の結果を見る時。send_later で 30 分ごと、最大 2 回）
+- 今（12-20 08:0x）：S3・S4 を feature/symbols-d054 に push し、integration 2b2c957（tools-decimal まで）を取り込んだ（**13b62ff**。ぶつかったのは作る地図 function-map.md・parts.md だけ、作り直した。check の全部の段を手元で流して終了コード 0）。7101887 の check は function-map.md の作り直し忘れで落ちた（mutate は合格）→ 直した。S3：分野の名前 5c63d7a、辞典の注意 db2b327、辞典の画面 fc9d7fc（0490）。S4：8 言語の訳 11a1a60、名前の候補の順位（raíz で √ が出なかった）b757910、説明書 10 言語の節 symbol-keys 83ee475、2.2 の新しいことのカードに「≦∈α 記号のキーと辞典」の行 1288f02。記録は handoff/integration/feature-symbols-d054-s2.md の S3・S4。
+- 待っている物：① **0490 のレビュー担当の判断**（07:37 を過ぎた。判断があるまで integration に入れない）。② 13b62ff の check と mutate。①②がそろったら、すぐ integration に入れる（順番 5）。
+- 次に板を見る時刻：12-20 08:2x（check の結果を見る時）。その後は send_later で 30 分ごと、最大 2 回。
 - 済み（このブランチ）：見直しの H1・M1・L1、D-061 ①②③（check.yml の変異の試験を別のジョブ mutate に。前の push で check 6 分 15 秒で合格）、statsWith を 0420 から 0470 へ移した（コードの移動だけ。0420 が commit を使う分、部品をまたぐ名前を増やさないため）。
 - 触る所：core/src/symbols.ts、0090-elements-2.js の normalizeExpr、0100 の symbolNote、記号のキー・候補・辞典の新しい部品（新しい部品のファイルを作る。0080 は 1,449 行で余りがない）、0380 の名前の欄、新しいことのカード（0420）、0470 の statsWith（移しただけ。中身を直す時は先にここへ）、manual/ の記号の章、check.yml の mutate ジョブ
 - 次の仕事：S2 → S3 → S4
