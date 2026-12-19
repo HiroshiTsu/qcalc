@@ -41,21 +41,40 @@
 | 【３】名前空間 QC | refactor/parts-qc（e075e74） | refactor-parts-qc.md |
 | 引き継ぎ | refactor/notes-impl2（727d77a） | notes-qcalc-impl-2.2.0.md |
 
-## 最後の段：版 2.2.0（56）と最後の試験（12-20）
+## 途中の確認：版 2.2.0（56）の準備と、d1d73db での試験（12-20）
+
+**これは最後の試験ではありません。** D-060【５】（12-20 02:5x）で、最後の試験と AAB は、D-054 の S2〜S4 と D-060【１】〜【４】が全部入った後に 1 回だけと決まりました（D-056・D-013）。下の結果は途中の確認として残します。
 
 - feature/release-2.2.0-prep：version.properties を 2.2.0 / 56 に変えた。15 言語のリリースノートは store/release-notes-2.2.0.txt（205〜495 文字、スクリプトで数えた）。store/listing-en.md に貼り方を書いた。
-- 試験（1 回だけ、D-050）：
+- 試験（途中の確認。最後の試験はこの後に 1 回だけ）：
 
 | 試験 | 対象 | 結果 |
 |---|---|---|
 | 20 万桁（tests/phase4/precision.sh、qemu-aarch64） | アプリのエンジン（app/jniLibs、a4a20f2 と比べる） | PASS 200000 digits。答えは 3 回とも同じ。時間は 1.9〜2.1 秒、メモリは 31 MB |
 | 800 問（tests/cas-eval、spike/cas-eval の run-eval.js と grade.py） | integration 727d77a のページと、PC のエンジン（devtools/engine-x86-211）・Giac | **800/800 correct**、ページの誤り 0。問題集の式で 761 correct・21 form（因数分解の問題で、因数分解を打っていない）・18 none（連立方程式で、打つ式がない）。その 39 問を、2.1.0・2.1.1 と同じほかの式（handoff/poc/cas-eval/other-candidates.json：「(…) to factors」と solve([…], [x, y])）で流して全部 correct。800 問で 678 秒＋39 問で 27 秒。時間切れ 0、いちばん遅い答えは 2.0 秒。エンジンの最大 16.1 MB、Giac は 15.8 MB。2.1.1 の答えのファイルはこの作業場にないので、答えの文字の比べはしていない（判定は 2.1.1 と同じ 800/800） |
 | エンジンのサニタイザー | bridge/qalc-engine.cc | 報告 0（refactor-cpp-sanitizers.md） |
-| CI と同じ手順（26 段） | integration e075e74 | fails=0 |
+| CI と同じ手順（28 段） | integration d1d73db（版を上げた後） | fails=0（12-20、TZ=UTC） |
 | 全体試験（GitHub の full-test.yml） | — | オーナーが GitHub で流す（まだ） |
 | 実機（SH-M26、Android 16、デバイス保護 ON） | — | オーナー（まだ） |
 
-- AAB・テスト用の APK・mapping.txt：版を上げた integration のコミットから devtools/build-220.sh で作る（下に記入）。アップロード鍵では署名していない。署名と Play へのアップロードはオーナーが行う。
+- AAB（途中で作ったもの。**使わない**）：D-060 が届く前の 02:44 に、d1d73db から devtools/build-220.sh で作った。D-060【５】で「まだ作らない」と決まったので、オーナーには渡さず、アップロードにも使わない。確かめたこと（ビルドの手順を確かめるため、記録だけ残す）：
+  - QCalc-2.2.0-billing-unsigned.aab：27,608,427 バイト、SHA-256 156391365596bde1c76e3d3eda9d348966007a9a46ff2eeb083a2894c6a004c6。bundletool 1.17.2 validate 合格（終了 0）。manifest は versionCode 56、versionName 2.2.0、package io.github.hiroshitsu.qcalc。app.js・qalc-core.js・qc-num.js・index.html・i18n-de.js・style.css は d1d73db の木と同じ（SHA-256）。ネイティブのライブラリは 6 つ（2.1.1 と同じ）。
+  - QCalc-2.2.0-play-debug.apk（試験用）：32,876,463 バイト、SHA-256 52a372f31573bf179a83b31cbc9b8f10474ba5b4a6a668822ddf9319a3bec0b7。tests/phase2/apk.py 合格（スクリプトの中身と読み込みの順番）。
+  - mapping.txt：5,228,765 バイト、SHA-256 a4eacff59b1d22d7e268ec7e93f6879581858ce2934a38c54b69dec8e6af28ed（2.1.1 と同じ。Java は変わっていない）。
+- 最後の AAB は、全部が入った integration から作り直す。そのときの大きさと SHA-256 は、この記録の「最後の段」に書く。
+
+
+## オーナーの決定 D-060（12-20 02:5x）
+
+上の 4 つへの答え。
+
+| | 決定 | 進め方 | 記録 |
+|---|---|---|---|
+| 【１】文の ID への移し替え | 2.2.0 に入れる（動きを変えない移し替えとして） | 10 言語の表示が前後で同じことを網で確かめる | （作業中） |
+| 【２】SAN-01 | 2.2.0 で直す。define_var・define_func（catalog・user_defs・delete_def も）を watchdog の対象にする。bridge で式の長さの上限を、ページの MAX_INPUT と同じ 2 万文字にする。ページは定義の返事に時間の上限を付ける | 先に落ちる試験（2 万文字の定義）を書く。エンジンを作り直したら、20 万桁とサニタイザーも流す | （作業中） |
+| 【３】legacy の exprNum・exprIn（181 か所）を 0 に | 2.2.0 でする | 前後の答えを比べる網（golden net）を先に作る。移すだけのコミットと動きを変えるコミットを分け、答えが変わる所は理由と根拠を記録する | （作業中） |
+| 【４】QalcCore.legacy.boxNum | 消す | 消すだけのコミットと、影響範囲の試験 | （作業中） |
+| 【５】最後の試験と AAB | 全部を合わせた後に 1 回だけ（D-056・D-013） | D-054 の S2〜S4（QCalc実装2）と【１】〜【４】が入った後に、800 問・20 万桁・サニタイザー・AAB を 1 回だけ。リリースノートに D-054 の入力と辞典を書き足す。全体試験（GitHub）はオーナーがその後に流す | — |
 
 ## オーナーに決めてもらうこと（2.2.0 の前）
 
