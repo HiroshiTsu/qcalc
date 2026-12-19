@@ -33,6 +33,7 @@ QCalc 2.2 lit davantage de signes mathématiques tels que les manuels les écriv
 - **Signes des manuels** : `≦` et `≧`, `₅C₂`, `₅P₂` et `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` et `ℯ` sont calculés. Les lettres grecques minuscules sauf π (α, β, θ, σ…) sont des lettres, comme dans un manuel ; les constantes ont leur nom (`fine_structure`, `golden`) ([Comment les expressions sont lues](#reading)).
 - **Lectures affichées** : log sans base est le logarithme naturel (la touche log₁₀ et `lg` donnent le logarithme décimal), `6÷2 (1+2)`, avec une espace après la division, est calculé de gauche à droite, `¬(1 > 2)` est le « non » logique, et 0⁰ reste tel quel, avec la raison.
 - **Signes pour écrire** : ≈, ≒ et les autres signes qui ne servent pas au calcul arrêtent le calcul, avec la raison ; dans une note (entre guillemets), on peut les écrire.
+- **Touches de symboles et dictionnaire** : la page ≦∈α des touches a les signes par domaine, d'abord « Mes symboles » ; un nom tapé (`leq`, `alpha`, `sum`) propose son signe ; [[Learn: the math of each calculation]] › [[Symbols]] a une carte pour chacun des 183 signes ([Touches de symboles et dictionnaire](#symbol-keys)).
 
 ## new-2-1 | Nouveautés de la 2.1
 QCalc 2.1 ajoute un second moteur pour les mathématiques symboliques, une façon de saisir les formules comme dans un manuel, et plus de soin pour vos données.
@@ -353,6 +354,19 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :tip: En remontant l’historique d’un écran ou plus avec le doigt, les touches se replient d’elles-mêmes (comme avec ⌄). Elles reviennent en bas de l’historique (aussi après un geste rapide, ou en faisant glisser le doigt vers le haut en bas), en touchant le champ de saisie, avec ⌃ ou en mettant une réponse de l’historique dans le champ. Pas en paysage ni avec deux colonnes. [[Hide the keys when scrolling back the history]] dans les réglages le désactive.
 :tip: Sur un écran de 840 dp de large ou plus où, avec deux pages, chaque touche garde 48 dp ou plus (une tablette, un pliable ouvert, une fenêtre large d’un Chromebook), « 123 » et une page de fonctions s’affichent côte à côte. Les onglets ne changent que le côté des fonctions.
 :tip: Une cinquième page, [[Bits]], vient avec [[Show the Bits page of keys (for programmers)]] dans [[More settings]] ([Touches pour programmeurs](#programmer)).
+
+## symbol-keys | Touches de symboles et dictionnaire des symboles
+:what: La page ≦∈α des touches a les signes des mathématiques par domaine : relations (≤ ≠ ≈), ensembles (∈ ∪ ∩), logique (∧ ∨ ¬), analyse (∫ Σ lim), lettres grecques et plus. Le dictionnaire de [[Learn: the math of each calculation]] dit pour chacun des 183 signes comment il se lit, ce qu'il veut dire et comment QCalc le calcule.
+:step: Touchez l'onglet ≦∈α. ◀ et ▶ passent au domaine précédent et au suivant ; le nom du domaine ouvre la liste de tous les domaines.
+:step: Touchez un signe pour le taper. ∫, Σ, ∏, lim et d/dx ouvrent leurs formulaires, comme sur la page [[Calculus]] ; |x|, ⌊x⌋ et ‖v‖ tapent les deux signes avec le curseur entre eux.
+:step: Touchez longuement un signe pour l'épingler à « Mes symboles », le premier domaine (touchez-le longuement à nouveau pour le retirer). Là, les signes utilisés en dernier suivent les épinglés.
+:example: Dans le domaine « Relations », touchez ≤ → `x ≤ 3` est tapé sans le clavier du téléphone
+:tip: Un nom tapé montre le signe parmi les suggestions : `leq` donne ≤, `alpha` donne α, `sum` donne Σ, et aussi des noms en français comme `racine`. Le toucher met le signe à la place du nom.
+:tip: Tapés avec le clavier du téléphone, <= >= != -> deviennent ≤ ≥ ≠ → ; 5!=120 reste une factorielle et un signe égal. Pour les garder tels quels, désactivez [[Replace <= >= != -> with ≤ ≥ ≠ → as you type]] dans [[More settings]].
+:step: Pour le dictionnaire, ouvrez [[Learn: the math of each calculation]] dans le menu (☰) et choisissez le niveau [[Symbols]]. Sous [[Symbol of the day]], les signes sont rangés par domaine, chaque domaine avec un aperçu.
+:step: Touchez un signe. Sa carte dit comment il se lit ; si QCalc calcule avec lui, a choisi une lecture ou le garde pour écrire ; une erreur fréquente ; des exemples calculés par le moteur (un toucher en met un dans le champ de saisie) et des signes proches. ∫ et Σ ont un curseur. [[Pin to My symbols]] le met sur le premier domaine des touches.
+:tip: [[Practice with cards]] montre un signe ; [[Show]] donne son nom et son sens. Un signe marqué [[I knew it]] ne revient que quand tous sont appris.
+:note: Les signes pour écrire (≈, ∀, ⊥ …) arrêtent un calcul avec la raison ; entre guillemets, comme note, on peut les écrire ([Comment les expressions sont lues](#reading)).
 
 ## boxes | Cases □ (les formulaires)
 :what: Les touches d'intégrale et de limite ouvrent un formulaire avec des cases □. Remplissez les cases et le calcul est écrit.
