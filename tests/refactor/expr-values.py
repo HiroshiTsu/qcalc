@@ -29,10 +29,12 @@ def shown_number(text, fmt):
     """The number of a shown value ("+20,000円", "1.234,5 ×", "−12 %") in the number format, or None."""
     dec, grp = FORMATS[fmt]
     t = text.replace('\u202f', ' ').replace('\u00a0', ' ')
+    if '≈' in t:  # "= (370/3) × π cm³ ≈ 387.463 cm³": the decimal
+        t = t.split('≈')[-1]
     if ' : ' in t:  # a ratio "1 : 2.50": its second number
         t = t.split(' : ')[-1]
-    x = re.search(r'× 10\^([−-]?\d+)', t)  # "1.22 × 10^−8 %"
-    p10 = int(x.group(1).replace('−', '-')) if x else 0
+    x = re.search(r'× 10\^([−-]?\d+)|(?<=\d)E([+−-]?\d+)', t)  # "1.22 × 10^−8 %", the engine's "1.47786516695504E40"
+    p10 = int((x.group(1) or x.group(2)).replace('−', '-')) if x else 0
     if x:
         t = t[:x.start()]
     m = re.search(r'[+−-]?\d[\d ' + re.escape(grp) + r']*(?:' + re.escape(dec) + r'\d+)?', t)
@@ -40,7 +42,8 @@ def shown_number(text, fmt):
         return None, 0
     s = m.group(0).replace('−', '-').replace('+', '')
     s = s.replace(grp, '').replace(' ', '')
-    k = (len(s.split(dec)[1]) if dec in s else 0) - p10
+    # (a whole number shown with zeros at its end, 24,691,400,000,000,000: rounded to its significant digits, the unit of the last one)
+    k = (len(s.split(dec)[1]) if dec in s else -(len(s) - len(s.rstrip('0'))) if s.strip('-0') else 0) - p10
     s = s.replace(dec, '.')
     try:
         return Decimal(s).scaleb(p10), k
@@ -96,7 +99,11 @@ def main():
         if re.search(r'\b[A-Z]{3}\b', e):  # a currency: its rate is not the stub's (the tool's own test has it)
             result['currency'] = result.get('currency', 0) + len(uses)
             continue
-        r = ask(i + 1, e)
+        if re.search(r'(?:^|[^A-Za-z])x(?:[^A-Za-z]|$)', e):  # a formula in x (a fitted curve): not one value
+            result['formulas'] = result.get('formulas', 0) + len(uses)
+            continue
+        u = re.search(r'\s((?:mm|cm|m|in)(?:\^[23])?|g)$', e)  # a value with its unit (the solid from a profile): in that unit
+        r = ask(i + 1, '(' + e + ') to ' + u.group(1) if u else e)
         got = engine_number(r.get('result')) if r and r.get('ok') else None
         if got is None:
             result['unanswered'].append({'expr': e, 'reply': (r or {}).get('result') or (r or {}).get('error'), 'use': uses[0]})
@@ -114,7 +121,7 @@ def main():
                 result['disagree'].append({'case': key, 'row': name, 'shown': v, 'expr': e, 'engine': str(got)})
     p.stdin.close()
     json.dump(result, open(out_file, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(json.dumps({'expressions': result['expressions'], 'rows': result['rows'], 'agree': result['agree'], 'currency': result.get('currency', 0), 'pageDigits': len(result.get('pageDigits', [])),
+    print(json.dumps({'expressions': result['expressions'], 'rows': result['rows'], 'agree': result['agree'], 'currency': result.get('currency', 0), 'formulas': result.get('formulas', 0), 'pageDigits': len(result.get('pageDigits', [])),
                       'disagree': len(result['disagree']), 'unanswered': len(result['unanswered'])}))
     for d in result['disagree'][:12]:
         print('  ', json.dumps(d, ensure_ascii=False)[:300])
