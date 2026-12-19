@@ -7011,6 +7011,9 @@
   function lossKind(r, expr, opts) {
     if (!r || !r.ok || r.timeout || !r.result || r.comparison || r.cas || r.lossDone) return '';
     if (String(expr || '').indexOf('±') >= 0) return '';
+    // ((2.2.0, D-053) montecarlo: its ± is the spread of a random sample (a new one at each =), not digits lost: more digits never make
+    // it smaller, and the answer was "could not calculate exactly". Shown as the engine gives it, 0.3416±0.0096)
+    if (/(^|[^\p{L}\p{N}_])montecarlo\s*\(/u.test(String(expr || ''))) return '';
     const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t = String(r.result);
     if (t.indexOf('±') >= 0) return pmRight(t) >= prec ? 'settle' : 'interval';
     if (!r.approx || !casShownPlain(o) || !LOSS_FN.test(String(expr || '')) || NUM_APPROXED(r)) return '';
@@ -10924,6 +10927,10 @@
     if (!r.ok) throw new Error(r.error || 'catalog');
     const hidden = HIDDEN_ITEMS[kind] || [];
     const items = r.items.filter((it) => hidden.indexOf(it.name) < 0);
+    // ((2.2.0, D-053, the owner's phone of 12-15) the functions the engine hides but computes, shown all the same: libqalculate marks
+    // only montecarlo hidden (<hidden>true</hidden> in functions.xml), so "monte" found nothing; the engine's catalog leaves the hidden
+    // out (bridge/qalc-engine.cc, not changed). Its entry as the engine would give it (functions.xml of libqalculate 5.13.2)
+    if (kind === 'functions') for (const it of SHOWN_HIDDEN) if (!items.some((x) => x.name === it.name)) items.push(Object.assign({}, it));
     // Japanese names: shown beside the English title and used by the search
     const names = !JA ? {} : kind === 'functions' ? FUNC_JA : kind === 'variables' ? VAR_JA : JA_NAMES;
     items.forEach((it, i) => { it._i = i; }); // the engine's order: the common units of a category come first
@@ -10972,6 +10979,8 @@
   };
   // not available in this build (no gnuplot, no files or commands from expressions)
   const HIDDEN_ITEMS = { functions: ['plot', 'command', 'load', 'export'], variables: ['uptime'] };
+  const SHOWN_HIDDEN = [{ name: 'montecarlo', title: 'Monte Carlo Integration', category: 'Calculus', description: '',
+    syntax: 'montecarlo(Function, Lower limit, Upper limit, Number of samples, [Variable of integration=undefined])', local: false }];
   const CATEGORY_JA = {
     'Currency': '通貨', 'Length': '長さ', 'Area': '面積', 'Volume': '体積', 'Mass': '質量', 'Time': '時間',
     'Speed': '速さ', 'Velocity': '速さ', 'Temperature': '温度', 'Energy': 'エネルギー', 'Pressure': '圧力', 'Force': '力',
@@ -11065,7 +11074,7 @@
   const FUNC_JA = {
     solve: '方程式を解く', multisolve: '連立方程式を解く', solve2: '2元連立方程式を解く', dsolve: '微分方程式を解く',
     newtonsolve: 'ニュートン法で解く', secantsolve: '割線法で解く', sum: '総和 シグマ', product: '総乗',
-    diff: '微分', integrate: '積分', limit: '極限', taylor: 'テイラー展開 テイラー級数 マクローリン展開', extremum: '極値', romberg: '数値積分（ロンバーグ法）',
+    diff: '微分', integrate: '積分', limit: '極限', taylor: 'テイラー展開 テイラー級数 マクローリン展開', extremum: '極値', romberg: '数値積分（ロンバーグ法）', montecarlo: '数値積分（モンテカルロ法）',
     sqrt: '平方根 ルート', cbrt: '立方根', root: 'n乗根', sq: '2乗', exp: '指数関数', ln: '自然対数', log: '対数（底を指定）',
     log2: '2を底とする対数', log10: '常用対数', exp2: '2のべき乗', exp10: '10のべき乗',
     sin: '正弦 サイン', cos: '余弦 コサイン', tan: '正接 タンジェント', arcsin: '逆正弦 アークサイン', arccos: '逆余弦 アークコサイン',
@@ -25884,6 +25893,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         inp.addEventListener('focus', () => inp.select()); // (F, task 3: a value is replaced by typing, as in the shapes)
         inputs[f.k] = inp;
         const row = el('label', { class: 'geo-size' + (f.area ? ' tool-area' : ''), 'data-k': f.k }, el('span', { class: 'geo-lbl', text: f.label }), inp);
+        // ((2.2.0, D-053, the owner's choice of 12-15) the keyboard of a box is for numbers (inputmode decimal): 割, 円, 万 and 億 could
+        // not be typed. Small buttons beside the box add them at the end of the value, only those its policy reads (f.read)
+        const units = unitButtons(f.read);
+        if (units.length) row.append(el('span', { class: 'tool-units', role: 'group', 'aria-label': tr('Add to the value', '値の後ろに付ける') },
+          ...units.map((u) => tapButton({ class: 'area-chip tool-unit', text: u, 'aria-label': trf('Add {0}', '「{0}」を付ける', u) }, () => {
+            if (!addUnit(inp, u)) return;
+            mine(); save(); showExtra(); run();
+          }))));
         if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c) }, () => { inp.value = decSign(c); mine(); save(); showExtra(); run(); }))));
         row._f = f;
         return row;
@@ -26088,6 +26105,33 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // core/src/shop.ts); the price tool asks the core for its amounts and expressions (QalcCore.shop.price)
   const ROUNDING = () => [['down', tr('Down', '切り捨て')], ['near', tr('Nearest', '四捨五入')], ['up', tr('Up', '切り上げ')]];
   const unitWord = () => (MONEY().cur === 'JPY' ? tr('', '円') : '');
+
+  // ((2.2.0, D-053) the words a box may end with, as buttons beside it (QalcCore.numbers.POLICY): a sum of money 円 (yen only), 万 and
+  // 億; a rate % and 割; a count 万. In Japanese only, but % in every language (割, 万, 億 and 円 are Japanese)
+  function unitButtons(policy) {
+    if (!policy) return [];
+    const ja = LANG === 'ja', out = [];
+    if (policy.currency && ja && MONEY().cur === 'JPY' && !policy.percent) out.push('円');
+    if (policy.bigWords && ja && !policy.percent) out.push('万');
+    if (policy.bigWords && policy.currency && ja) out.push('億');
+    if (policy.percent) { out.push('%'); if (ja) out.push('割'); }
+    return out;
+  }
+  // a word added at the end of the value: % and 割 take the place of one already there (10% → 10割), 円 is not added twice, 万 and 億 go
+  // before a 円 at the end (1500円 → 1500万円) and not after the same word (1億億). An empty box takes nothing (false). The caret is put
+  // at the end, so that more digits can follow (1億 → 1億2000)
+  function addUnit(inp, u) {
+    let v = inp.value.replace(/\s+$/, '');
+    if (!/\d/.test(v)) { inp.focus(); return false; }
+    if (u === '%' || u === '割') v = v.replace(/(?:%|割)$/, '') + u;
+    else if (u === '円') v = v.replace(/円$/, '') + u;
+    else if (new RegExp(u + '(円)?$').test(v)) return false;
+    else v = /円$/.test(v) ? v.slice(0, -1) + u + '円' : v + u;
+    inp.value = v;
+    inp.removeAttribute('aria-invalid');
+    try { inp.focus(); inp.setSelectionRange(v.length, v.length); } catch (e) { }
+    return true;
+  }
 
   // ---- Shopping: the price with a discount and the tax
   function openPriceTool() {

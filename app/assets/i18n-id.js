@@ -3056,6 +3056,8 @@
     "Example": "Contoh",
     "Examples (tap one to put it in the input field)": "Contoh (ketuk salah satu untuk memasukkannya ke kolom input)",
     "Examples and tips": "Contoh dan tips",
+    "Add to the value": "Tambahkan ke nilai",
+    "Add {0}": "Tambahkan {0}",
     "Exchange rates updated": "Kurs diperbarui",
     "Expand": "Jabarkan",
     "Exponential": "Eksponensial",

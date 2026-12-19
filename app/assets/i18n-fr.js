@@ -3065,6 +3065,8 @@
     "Example": "Exemple",
     "Examples (tap one to put it in the input field)": "Exemples (touchez-en un pour le mettre dans le champ de saisie)",
     "Examples and tips": "Exemples et astuces",
+    "Add to the value": "Ajouter à la valeur",
+    "Add {0}": "Ajouter {0}",
     "Exchange rates updated": "Taux de change mis à jour",
     "Expand": "Développer",
     "Exponential": "Exponentielle",

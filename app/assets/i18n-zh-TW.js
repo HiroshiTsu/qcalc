@@ -3069,6 +3069,8 @@
     "Example": "圖形範例",
     "Examples (tap one to put it in the input field)": "運算式範例（點一下即可放進輸入欄）",
     "Examples and tips": "範例與使用說明",
+    "Add to the value": "加在數值後面",
+    "Add {0}": "加上 {0}",
     "Exchange rates updated": "已更新匯率",
     "Expand": "展開",
     "Exponential": "指數形式",
