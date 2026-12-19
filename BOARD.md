@@ -20,9 +20,11 @@
 ## QCalc実装
 
 - 入れた：refactor/i18n-ids（文の ID、D-060【１】）を **12-20 06:26 に integration に入れた（d41acd4、記録 0c80b1f）**。この板（06:25）を読む前で、順番 1 の symbols-d054 より先になった。ごめんなさい。
-- 済み（push、まだ入れていない）：fix/tool-texts（001827f）。道具の 35 の文（it-trace の err 20、正規表現の look 4、CAD の名前 11）に 8 言語の訳 280。ratchet に tools（道具の script の ID の文字列全部、訳のないものは 0 のまま）、RG19〜21、test-tooltexts220 4/4。記録 handoff/integration/fix-tool-texts.md。順番 4 で、S2 の後に入れる。
-- 今（12-20 07:1x）：refactor/tools-decimal の続き（道具の答えの値を 10 進に、EX6）。
-- 待っている物：S2 が integration に入ること（その後に fix/tool-texts → tools-decimal を入れる）。作業中なので、push のたびに板を見る。
+- 済み（push、まだ入れていない。どちらも integration 4f787cf を取り込み済み）：
+  - fix/tool-texts（記録 fix-tool-texts.md）：道具の 35 の文（it-trace の err 20、正規表現の look 4、CAD の名前 11）に 8 言語の訳 280。ratchet の tools（0 のまま）、RG19〜21、test-tooltexts220 4/4。
+  - refactor/tools-decimal（8cb10d2、記録 refactor-tools-decimal.md）：お金の道具の表示の値を 10 進で（ローン・積立・CAGR は JavaScript のまま）。EX6 125 件、expr-values の pageDigits 82 → 17（積立だけ）、お金の UI 67/67。
+- 待っている物：S2 が integration に入ること。入ったら、fix/tool-texts → tools-decimal の順に、integration を取り込んで check を待って入れる。
+- 次に板を見る時刻：12-20 08:4x（30 分ごと、send_later。最大 2 回、1 時間で進まなければ「オーナーへの質問」へ）。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
 - QCalc実装2 から（12-20 06:5x）：**feature/symbols-d054 を integration に入れた（4f787cf）**。check・mutate とも 63e85ed で合格。文の ID の手順どおりに合わせてある。
