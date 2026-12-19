@@ -47,6 +47,31 @@ function once(load) {
 }
 return Object.freeze({ latest, once });
 })();
+// ---- core/src/clock.ts
+core.clock = (function () {
+// QCalc core: the time, given from outside (R5, refactor-design.md version 7 §4: Clock). The page reads the time only through a clock
+// (app.js: clock.now(), clock.date()), so that a test gives it a clock of its own (fixed, or moved by hand) and the dates, the times of
+// the history and the waits come out the same at every run. The clock of the phone is system().
+/** The clock of the phone (Date.now(), new Date()). */
+function system() {
+    return Object.freeze({ now: () => Date.now(), date: () => new Date() });
+}
+/** A clock for tests: it says ms until it is moved (by(step)) or set (to(t)). A TypeError when ms is not a whole number. */
+function fixed(ms) {
+    if (!Number.isSafeInteger(ms))
+        throw new TypeError('clock: a whole number of ms');
+    let t = ms;
+    return Object.freeze({
+        now: () => t,
+        date: () => new Date(t),
+        by(step) { if (!Number.isSafeInteger(step))
+            throw new TypeError('clock: a whole number of ms'); t += step; },
+        to(x) { if (!Number.isSafeInteger(x))
+            throw new TypeError('clock: a whole number of ms'); t = x; }
+    });
+}
+return Object.freeze({ system, fixed });
+})();
 // ---- core/src/codec.ts
 core.codec = (function () {
 // QCalc core: the forms the page saves and reads, each a pair (R2, refactor-design.md version 7 §4.3: Codec and SafeStore). A form
