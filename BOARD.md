@@ -23,7 +23,7 @@
 - 入れた（順番 4 は済み）：fix/tool-texts（aa35474）、refactor/tools-decimal（836b0c2、check は 23f693d で合格）。記録 2b2c957。
   - core の試験 QRF-29（20 万桁の decText の時間）の上限は 2 秒にした（GitHub で 316 ms > 300 ms で 1 回落ちたため、試験だけ）。
 - 今（12-20 08:4x、レビュー担当 08:19 の分担）：
-  - fix/symbol-settings-backup（push、check 待ち）：記号の設定 4 つ（symfield・sympins・symrecent・symreplace）と qalc.symlearned・qalc.prog を、データのファイルとリセットに入れた（読み込みで型と長さを確かめる、SB-D1、0570 だけ）。15 言語のリリースノート（D-054 の記号の入力と辞典）も同じブランチ。check が通ったら入れる。
+  - **入れた（cf0171c、check・mutate は b119fdd で合格）** fix/symbol-settings-backup：記号の設定 4 つ（symfield・sympins・symrecent・symreplace）と qalc.symlearned・qalc.prog を、データのファイルとリセットに入れた（読み込みで型と長さを確かめる、SB-D1、0570 だけ）。15 言語のリリースノート（D-054 の記号の入力と辞典）も同じブランチ。
   - レビュー：review/qcalc-impl-symbols-220（ef4ccb8）の handoff/reviews/qcalc-impl-20261220-symbols/review.md。
 - 待っている物：SY-1・SY-2 の直し（QCalc実装2、0490）と、ページの数の文（fix/key-page-count）。入ったら最後の試験と AAB を 1 回。
 - 次に板を見る時刻：push のたび（作業中）。
