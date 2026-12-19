@@ -188,12 +188,9 @@
     // (2.0.0, 12-08) the Pro line of prac_many: up to 10 lines at once are free (it said one line at a time)
     "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)": "IT 실무 계산에서 주소·네트워크·시각을 10개 넘게 한 번에 계산(10줄까지는 무료)",
     // (2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, and more than 10 lines at once in the practical calculations, are QCalc Pro
-    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro": "IT·정보(무료): 집합·논리·오토마타부터 서브넷·대기행렬·테스트 설계까지 27가지 도구. 답과 그림이 연결됩니다. 실무 계산을 11줄 이상 한꺼번에 하는 것은 QCalc Pro",
-    "AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)": "AR 측정: ARCore를 지원하는 휴대폰의 카메라로 거리와 높이를 잽니다. 바닥 면적과 상자의 부피는 QCalc Pro",
     "Measure a room or a parcel with the camera: its area, or its size, volume and weight": "카메라로 방이나 짐을 잴 수 있습니다: 바닥 면적, 또는 상자의 크기·부피·무게",
     "Work out a whole list of addresses, networks or times at once": "주소·네트워크·시각의 목록을 한꺼번에 계산할 수 있습니다",
     // (2.0.0, the review of 12-07: the card of 2.0) more of the history in sight while typing, and the note on “in”
-    "More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap": "식을 입력하는 동안에도 계산 기록이 더 많이 보입니다. ‘5 km in m’의 in을 인치로 읽으면 알려 주고, 한 번 탭으로 ‘to’ 환산",
     // 2.0.0: the tools of IT (texts; the same words in "categories" are the unit categories)
     "Frequency": "주파수",
     "Ratio": "비율",
@@ -217,12 +214,6 @@
     // (2.0.0) Units (CAD)
     // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
-    "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "CAD 도면과 모델(QCalc Pro, 한 번 무료 체험): DXF·SVG·STL·OBJ·PLY·STEP·IGES를 열어 단면과 측정",
-    "A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs": "화면의 자와 각도기, 그리고 2D·3D 그래프 위의 점 사이 측정",
-    "More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures": "풀이 과정이 늘었습니다(분수·다항식·적분). x가 있는 답 아래의 값의 표, LaTeX로 복사, 답을 그림으로 공유",
-    "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "프로그래머용 키(무료): AND·OR·XOR·NOT·시프트를 16·10·8·2진법으로. RPN(QCalc Pro)도",
-    "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "Italiano·Português (Brasil)·Bahasa Indonesia 지원(소수점은 ‘,’). 사용 설명서는 10개 언어로",
-    "What is new in 2.0 (user manual) ›": "2.0의 새 기능(사용 설명서) ›",
     // 2.1.0 D-030 (the card of 2.1)
     "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "교과서 입력(MathLive): QCalc의 키로 분수, 거듭제곱, 근호를 교과서 모양대로 입력합니다. 처음에는 꺼져 있으며 ‘사용해 보기’로 켭니다(끄기: 설정 › 입력)",
     "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "기호 계산(무료, Giac): 라플라스 변환, 고윳값과 고유벡터, 부분분수, 적분·합·극한의 정확한 형태. 검산을 통과하지 못한 답은 보여 주지 않습니다",
@@ -1076,7 +1067,6 @@
     "memos: {0}": "메모 {0}개",
     "variables: {0}, functions: {1}": "변수 {0}개·함수 {1}개",
     "The data could not be put together: the calculation engine is not ready. Try again in a moment": "데이터를 모을 수 없었습니다(계산 엔진이 아직 준비되지 않았습니다). 잠시 후 다시 해 보세요",
-    "The data is too large for one file (more than 16 MB)": "데이터가 너무 커서 파일 하나로 만들 수 없습니다(16MB 초과)",
     "Data exported": "데이터를 내보냈습니다",
     "The file is too large (16 MB at most)": "파일이 너무 큽니다(최대 16MB)",
     "This file was made by a newer version of QCalc. Update QCalc in Google Play, then read it again": "이 파일은 더 새로운 버전의 QCalc에서 만들었습니다. Google Play에서 QCalc를 업데이트한 뒤 다시 불러오세요",
@@ -2588,10 +2578,7 @@
     "No outliers (none beyond 1.5 × IQR).": "이상치가 없습니다(1.5 × IQR 밖의 값 없음).",
     "No column of numbers was found in this file": "이 파일에는 숫자 열이 없습니다",
     "(column {0})": "({0}열)",
-    "Which column?": "어느 열을 읽을까요?",
     "This file has only one column of numbers: choose \"1 column\" to read it": "이 파일의 숫자 열은 하나뿐입니다. \"1열\"로 바꿔서 읽으세요",
-    "Which column is x?": "x는 어느 열입니까?",
-    "Which column is y?": "y는 어느 열입니까?",
     "Read {0} rows from “{1}”": "“{1}”에서 {0}행을 읽었습니다",
     // (2.1.0, feature/stats-input-guard, B-10 R4-09, I-01, I-02) an example tried, the sheet before a file or a paste, the table of before
     "Nothing was changed: the table could not be saved (the storage of QCalc is full)": "아무것도 바꾸지 않았습니다: 표를 저장할 수 없었습니다(QCalc 저장 공간이 가득 찼습니다)",
@@ -2619,8 +2606,6 @@
     "Read “{0}” into the table": "‘{0}’을(를) 표로 읽기",
     "Paste into the table": "표에 붙여넣기",
     "Pasted {0} rows": "{0}행을 붙여넣었습니다",
-    ". Left out (empty or not a number): row {0}": ". 제외한 행(비어 있거나 수가 아님): {0}행",
-    " (the first {0})": "(처음 {0}행)",
     "Distribution": "분포",
     "From a (empty: no limit)": "하한 a(비우면 없음)",
     "To b (empty: no limit)": "상한 b(비우면 없음)",
@@ -2867,7 +2852,6 @@
     "Add or change a variable": "변수 추가·변경",
     "After →, the units you can convert to are suggested below the input field (number formats such as hex when there is no unit): tap one to type it. With the phone keyboard, the names of functions, units and constants are suggested while you type them.": "→ 뒤에는 변환할 수 있는 단위(단위가 없으면 16진수 같은 표기)가 입력란 아래에 제안됩니다. 탭하면 입력됩니다. 휴대전화 키보드로 입력할 때는 함수, 단위, 상수의 이름도 제안됩니다.",
     "All": "전체",
-    "All calculations are done by <b>libqalculate</b>, the calculation engine of the open-source calculator Qalculate!. QCalc builds its official source code for Android (arm64) and adds a user interface for phones. It is not made by the developers of Qalculate!.<br><br>Expressions are written in the same way as in Qalculate!.": "모든 계산은 오픈 소스 계산기 Qalculate!의 계산 엔진 <b>libqalculate</b>가 합니다. QCalc는 그 공식 소스 코드를 Android(arm64)용으로 빌드하여 휴대전화용 화면을 더한 계산기입니다. Qalculate! 개발자가 만든 앱이 아닙니다.<br><br>식은 Qalculate!와 같은 방식으로 씁니다.",
     "All elements must be numbers": "모든 원소가 수여야 그릴 수 있습니다",
     "Always": "항상",
     "Always approximate (decimals)": "항상 근삿값(소수)",
@@ -4030,7 +4014,6 @@
     "The same": "같음",
     "A is cheaper": "A가 쌈",
     "B is cheaper": "B가 쌈",
-    "by {0} % per unit": "단가로 {0}% 쌈",
     "A per ": "A의 단가(",
     "B per ": "B의 단가(",
     "Split the bill": "더치페이",

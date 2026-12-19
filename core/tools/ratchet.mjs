@@ -15,6 +15,9 @@
 //             page reads the time through clock.now() and clock.date(), QalcCore.clock).
 //   engine    the questions of app.js to the engine that do not go through the gate of the tools, askEngine (2.2.0, D-056 EngineGate):
 //             Bridge.send('calc', …) outside askEngine. Code moved to askEngine (or to a helper that uses it) makes it go down.
+//   orphans   the translations (the page's file and the tools' file of each of the 8 languages) whose English is no text of QCalc's
+//             scripts any more: left when an English text was changed or its code taken out (2.2.0, design-review-20261214 #6). With
+//             "texts", a changed English text stops CI until its translations follow it.
 //   texts     the English texts of tr(…) and trf(…) in app.js with no translation in a language (the page's file and the tools' file
 //             together): one count for each of the 8 languages of the files.
 // Usage: node core/tools/ratchet.mjs            check against core/tools/ratchet-limits.json; exit 1 when a count went up
@@ -171,6 +174,22 @@ function translations() {
     try { vm.runInContext(readFileSync(join(ASSETS, 'i18n-' + lang + '-tools.js'), 'utf8'), ctx); tools = ctx.window.QCALC_I18N_TOOLS[lang](); } catch (e) { tools = {}; }
     const page = ctx.window.QCALC_I18N[lang]().texts || {};
     out[lang] = (k) => Object.prototype.hasOwnProperty.call(page, k) || Object.prototype.hasOwnProperty.call(tools, k);
+    out[lang].keys = Object.keys(page).concat(Object.keys(tools));
+  }
+  return out;
+}
+
+// ((2.2.0, D-056 【２】, design-review-20261214 #6) every text written as a string in QCalc's own scripts (the English of tr() and trf(),
+// and the texts passed to them through tables): a translation whose English is none of them is an orphan, left when the English was
+// changed or its code taken out (the translation is then not used, and the new English has none: counted by "texts")
+function literals() {
+  const out = new Set();
+  for (const f of OWN) {
+    const { sf } = parse(f);
+    (function walk(n) {
+      if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) out.add(n.text);
+      ts.forEachChild(n, walk);
+    })(sf);
   }
   return out;
 }
@@ -193,10 +212,16 @@ function measure() {
     counts.numbers[f] = s.nums.length; places.numbers[f] = s.nums;
     counts.syntax[f] = s.syntax.length; places.syntax[f] = s.syntax;
   }
-  const keys = [...trKeys()].sort(), has = translations();
+  const keys = [...trKeys()].sort(), has = translations(), lit = literals();
+  counts.orphans = {}; places.orphans = {};
   for (const lang of Object.keys(has)) {
     const missing = keys.filter((k) => !has[lang](k));
     counts.texts[lang] = missing.length; places.texts[lang] = missing.map((k) => ({ what: k }));
+    // (a word with its context, looked up first: "Step (trace)", "Edge (CAD)" (TC of it-trace.js, cad.js), the word and the context
+    // both texts of the scripts)
+    const ctxKey = (k) => { const m = /^(.+) \(([^()]+)\)$/.exec(k); return !!m && lit.has(m[1]) && lit.has(m[2]); };
+    const orphans = has[lang].keys.filter((k) => !lit.has(k) && !ctxKey(k));
+    counts.orphans[lang] = orphans.length; places.orphans[lang] = orphans.map((k) => ({ what: k }));
   }
   return { counts, places, keys: keys.length };
 }
@@ -214,7 +239,7 @@ if (!limits && args[0] !== '--update') { console.error('ratchet: core/tools/ratc
 const first = !limits;
 if (first) limits = {};
 const up = [], down = [];
-for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'texts']) {
+for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'texts', 'orphans']) {
   for (const [name, n] of Object.entries(m.counts[kind])) {
     // a new file starts at 0 (a new file has no Number without a mark, no ?. ?? #, and a new language has every text)
     const lim = kind === 'syntax' || kind === 'stores' || kind === 'clock' ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
@@ -223,14 +248,14 @@ for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 
   }
 }
 const total = (k) => Object.values(m.counts[k]).reduce((a, b) => a + b, 0);
-const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), texts: total('texts'), trKeys: m.keys, files: OWN.length };
+const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), texts: total('texts'), orphans: total('orphans'), trKeys: m.keys, files: OWN.length };
 if (up.length && !(first && !up.some((u) => u.startsWith('syntax')))) {
   console.error('ratchet: went up (move the new place to the core, or mark it // num-ok: draw|count|index|approx when it is one of those; translate the new text):\n  ' + up.join('\n  '));
   console.error(JSON.stringify(summary));
   process.exit(1);
 }
 if (args[0] === '--update') {
-  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, clock: m.counts.clock, engine: m.counts.engine, texts: m.counts.texts };
+  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, clock: m.counts.clock, engine: m.counts.engine, texts: m.counts.texts, orphans: m.counts.orphans };
   writeFileSync(LIMITS, JSON.stringify(out, null, 1) + '\n');
   console.log(JSON.stringify(Object.assign({ written: 'core/tools/ratchet-limits.json' }, summary)));
 } else {

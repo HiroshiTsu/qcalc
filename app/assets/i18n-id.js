@@ -188,12 +188,9 @@
     // (2.0.0, 12-08) the Pro line of prac_many: up to 10 lines at once are free (it said one line at a time)
     "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)": "Lebih dari 10 alamat, jaringan, atau waktu dihitung sekaligus di perhitungan praktis TI (sampai 10 baris gratis)",
     // (2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, and more than 10 lines at once in the practical calculations, are QCalc Pro
-    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro": "TI dan komputasi (gratis): 27 alat, dari himpunan, logika, dan automata sampai subnet, antrean, dan desain pengujian, dengan diagram yang terhubung ke jawaban; lebih dari 10 baris sekaligus di perhitungan praktis: QCalc Pro",
-    "AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)": "Pengukuran AR dengan kamera ponsel yang mendukung ARCore: jarak dan tinggi; luas lantai dan kotak beserta volumenya (QCalc Pro)",
     "Measure a room or a parcel with the camera: its area, or its size, volume and weight": "Ukur ruangan atau paket dengan kamera: luasnya, atau ukuran, volume, dan beratnya",
     "Work out a whole list of addresses, networks or times at once": "Hitung sekaligus seluruh daftar alamat, jaringan, atau waktu",
     // (2.0.0, the review of 12-07: the card of 2.0) more of the history in sight while typing, and the note on “in”
-    "More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap": "Lebih banyak riwayat terlihat saat mengetik; untuk “5 km in m” (in = inci) ada catatan, dan konversi dengan “to” sekali ketuk",
     // 2.0.0: the tools of IT (texts; the same words in "categories" are the unit categories)
     "Frequency": "Frekuensi",
     "Ratio": "Rasio",
@@ -215,12 +212,6 @@
     "overflow": "luapan",
     "Two-player game": "Permainan dua pemain",
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
-    "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "Gambar dan model CAD (QCalc Pro, bisa dicoba gratis sekali): DXF, SVG, STL, OBJ, PLY, STEP, dan IGES, dipotong dan diukur",
-    "A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs": "Penggaris dan busur derajat di layar, serta pengukuran antartitik di grafik 2D dan 3D",
-    "More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures": "Langkah pengerjaan lebih banyak (pecahan, polinomial, integral), tabel nilai di bawah jawaban yang memuat x, Salin sebagai LaTeX, dan jawaban dibagikan sebagai gambar",
-    "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "Tombol pemrogram (gratis): AND, OR, XOR, NOT, dan pergeseran dalam basis 16, 10, 8, dan 2; serta RPN (QCalc Pro)",
-    "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "Italiano, Português (Brasil), dan Bahasa Indonesia, dengan koma desimal; panduan dalam sepuluh bahasa",
-    "What is new in 2.0 (user manual) ›": "Yang baru di 2.0 (panduan) ›",
     // 2.1.0 D-030 (the card of 2.1)
     "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik dengan tombol QCalc seperti di buku pelajaran. Mati di awal: Coba menyalakannya (matikan di Setelan › Input)",
     "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "Perhitungan simbolik (gratis, dengan Giac): transformasi Laplace, nilai eigen dan vektor eigen, pecahan parsial, serta bentuk eksak integral, jumlah, dan limit; jawaban yang tidak lolos pemeriksaannya tidak ditampilkan",
@@ -1071,7 +1062,6 @@
     "memos: {0}": "catatan: {0}",
     "variables: {0}, functions: {1}": "variabel: {0}, fungsi: {1}",
     "The data could not be put together: the calculation engine is not ready. Try again in a moment": "Data tidak dapat dikumpulkan: mesin hitung belum siap. Coba lagi sebentar lagi",
-    "The data is too large for one file (more than 16 MB)": "Data terlalu besar untuk satu file (lebih dari 16 MB)",
     "Data exported": "Data diekspor",
     "The file is too large (16 MB at most)": "File terlalu besar (paling besar 16 MB)",
     "This file was made by a newer version of QCalc. Update QCalc in Google Play, then read it again": "File ini dibuat oleh versi QCalc yang lebih baru. Perbarui QCalc di Google Play, lalu baca lagi",
@@ -2579,10 +2569,7 @@
     "No outliers (none beyond 1.5 × IQR).": "Tidak ada pencilan (tidak ada yang di luar 1,5 × IQR).",
     "No column of numbers was found in this file": "Tidak ditemukan kolom angka di file ini",
     "(column {0})": "(kolom {0})",
-    "Which column?": "Kolom mana?",
     "This file has only one column of numbers: choose \"1 column\" to read it": "File ini hanya punya satu kolom angka: pilih “1 kolom” untuk membacanya",
-    "Which column is x?": "Kolom mana yang x?",
-    "Which column is y?": "Kolom mana yang y?",
     "Read {0} rows from “{1}”": "Dibaca {0} baris dari “{1}”",
     // (2.1.0, feature/stats-input-guard, B-10 R4-09, I-01, I-02) an example tried, the sheet before a file or a paste, the table of before
     "Nothing was changed: the table could not be saved (the storage of QCalc is full)": "Tidak ada yang diubah: tabel tidak dapat disimpan (penyimpanan QCalc penuh)",
@@ -2610,8 +2597,6 @@
     "Read “{0}” into the table": "Baca “{0}” ke tabel",
     "Paste into the table": "Tempel ke tabel",
     "Pasted {0} rows": "{0} baris ditempel",
-    ". Left out (empty or not a number): row {0}": ". Dilewati (kosong atau bukan angka): baris {0}",
-    " (the first {0})": " ({0} yang pertama)",
     "Distribution": "Distribusi",
     "From a (empty: no limit)": "Dari a (kosong: tanpa batas)",
     "To b (empty: no limit)": "Sampai b (kosong: tanpa batas)",
@@ -2855,7 +2840,6 @@
     "Add or change a variable": "Tambah atau ubah variabel",
     "After →, the units you can convert to are suggested below the input field (number formats such as hex when there is no unit): tap one to type it. With the phone keyboard, the names of functions, units and constants are suggested while you type them.": "Setelah →, satuan tujuan konversi disarankan di bawah kolom input (format bilangan seperti hex bila tanpa satuan): ketuk salah satu untuk mengetiknya. Dengan papan ketik ponsel, nama fungsi, satuan, dan konstanta disarankan saat Anda mengetik.",
     "All": "Semua",
-    "All calculations are done by <b>libqalculate</b>, the calculation engine of the open-source calculator Qalculate!. QCalc builds its official source code for Android (arm64) and adds a user interface for phones. It is not made by the developers of Qalculate!.<br><br>Expressions are written in the same way as in Qalculate!.": "Semua perhitungan dilakukan oleh <b>libqalculate</b>, mesin hitung kalkulator sumber terbuka Qalculate!. QCalc membangun kode sumber resminya untuk Android (arm64) dan menambahkan antarmuka untuk ponsel. QCalc tidak dibuat oleh pengembang Qalculate!.<br><br>Ekspresi ditulis dengan cara yang sama seperti di Qalculate!.",
     "All elements must be numbers": "Semua elemen harus berupa angka",
     "Always": "Selalu",
     "Always approximate (decimals)": "Selalu perkiraan (desimal)",
@@ -4018,7 +4002,6 @@
     "The same": "Sama",
     "A is cheaper": "A lebih murah",
     "B is cheaper": "B lebih murah",
-    "by {0} % per unit": "sebesar {0}% per satuan",
     "A per ": "A per ",
     "B per ": "B per ",
     "Split the bill": "Bagi tagihan",
