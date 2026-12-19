@@ -9,9 +9,17 @@
     "t.from-the-left-a-b-c-because.ef4352": "{0}: von links gerechnet, (a÷b) × c, wegen des Leerzeichens nach der Division",
     "t.is-the-logarithm-to-base-2.0cc13b": "{0} ist der Logarithmus zur Basis 2 (lb nach einer Zahl ist das Pfund: 5 lb)",
     "t.0-has-no-set-value-the.af2189": "0⁰ hat keinen festen Wert. Das a⁰ = 1 der Schulbücher gilt für a ≠ 0; manche Regeln, etwa im binomischen Lehrsatz, setzen es als 1 fest",
+    "t.worked-out-as.f40234": "{0}: gerechnet als {1}",
+    "t.is-a-letter-times-the.a53597": "{0} ist {1} × {2} (ein Buchstabe mal die Klammer). Die Funktion: {3}",
+    "t.is-a-letter-times-the.41667f": "{0} ist {1} × {2} (ein Buchstabe mal die Klammer)",
     "t.signs-of-mathematics-as.7aef04": "Zeichen der Mathematik wie im Schulbuch: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β und θ sind Buchstaben (Konstanten mit Namen: fine_structure); wie alles gelesen wurde, steht unter dem Ergebnis",
     "t.readings-shown-where.e32b3c": "Lesarten angezeigt, wo Rechner sich unterscheiden: log ohne Basis ist der natürliche Logarithmus (log₁₀ oder lg für den Zehnerlogarithmus), 6÷2 (1+2) mit Leerzeichen nach der Division wird von links gerechnet, 0⁰ bleibt mit Grund stehen, und ≈ hält eine Rechnung mit Grund an",
     "t.what-is-new-in-2-2-user.d21376": "Neu in 2.2 (Handbuch) ›",
+    "t.textbook-input-mathlive.75afa6": "Lehrbuch-Eingabe (MathLive): Brüche, Potenzen und Wurzeln mit den Tasten von QCalc wie im Lehrbuch eingeben. Anfangs aus: „Ausprobieren“ schaltet sie ein (ausschalten unter Einstellungen › Eingabe)",
+    "t.symbolic-calculations-free.3a1545": "Symbolisches Rechnen (kostenlos, mit Giac): Laplace-Transformationen, Eigenwerte und Eigenvektoren, Partialbrüche und exakte Formen von Integralen, Summen und Grenzwerten; ein Ergebnis, das die Probe nicht besteht, wird nicht angezeigt",
+    "t.statistics-an-example-is.fe6a73": "Statistik: Ein Beispiel wird ausprobiert, ohne deine Tabelle zu ersetzen; eine CSV-Datei oder eingefügte Werte werden vor dem Einlesen geprüft; der kleinste oder der größte Wert lässt sich einzeln verwenden",
+    "t.what-is-new-in-2-1-user.2f3909": "Neu in 2.1 (Handbuch) ›",
+    "t.also-new-in-2-1.a2113d": "Auch neu in 2.1",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Lehrbuch-Eingabe (MathLive): Brüche, Potenzen und Wurzeln wie im Lehrbuch eingeben",

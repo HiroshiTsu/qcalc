@@ -926,6 +926,14 @@
     return QalcCore.symbols.readings(expr, defined).map((r) => {
       const p = toDisplay(r.part);
       if (r.kind === 'greek') return trf('t.letters-unknowns-not.0d7890', '{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …', '{0} は文字（未知数）です。定数は名前で入れます（fine_structure、golden など）', r.part);
+      // (D-061 ①, the owner's decision of 12-20 05:3x) a Greek letter alone before brackets: ζ(2) worked out as zeta(2) (ψ digamma, β(a, b)
+      // beta), or a letter times the bracket, θ(x) = θ × (x), with the engine's function of that look by its name (heaviside, dirac, totient)
+      if (r.kind === 'greek-fn') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name + r.part.slice(1).trimStart()));
+      if (r.kind === 'greek-times') {
+        const br = toDisplay(r.part.slice(1).trimStart());
+        return r.name ? trf('t.is-a-letter-times-the.a53597', '{0} is {1} × {2} (a letter times the bracket). The function: {3}', '{0} は {1} × {2}（文字 × かっこ）です。関数なら {3}', p, r.part[0], br, toDisplay(r.name) + br)
+          : trf('t.is-a-letter-times-the.41667f', '{0} is {1} × {2} (a letter times the bracket)', '{0} は {1} × {2}（文字 × かっこ）です', p, r.part[0], br);
+      }
       if (r.kind === 'not-logic') return trf('t.is-worked-out-as-not-1-true.30a43d', '¬{0} is worked out as “not” (1 true, 0 false)', '¬{0} は論理の否定（not）として計算しました（1 は真、0 は偽）', p);
       if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
       if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);

@@ -10,9 +10,17 @@
     "t.from-the-left-a-b-c-because.ef4352": "{0}：因為除法後有空格，由左至右算成 (a÷b) × c",
     "t.is-the-logarithm-to-base-2.0cc13b": "{0} 是以 2 為底的對數（數字後的 lb 是磅：5 lb）",
     "t.0-has-no-set-value-the.af2189": "0⁰ 沒有確定的值。教科書的 a⁰ = 1 是在 a ≠ 0 時成立；二項式定理等處也有約定取 1",
+    "t.worked-out-as.f40234": "{0} 以 {1} 計算",
+    "t.is-a-letter-times-the.a53597": "{0} 是 {1} × {2}（字母乘以括號）。函數請用 {3}",
+    "t.is-a-letter-times-the.41667f": "{0} 是 {1} × {2}（字母乘以括號）",
     "t.signs-of-mathematics-as.7aef04": "教科書的數學符號：≦ ≧、₅C₂、log₂ 8、∜16；α、β、θ 是字母（常數用名稱：fine_structure）；每個符號的讀法顯示在答案下方",
     "t.readings-shown-where.e32b3c": "各種計算機讀法不同時顯示讀法：沒有底數的 log 是自然對數（常用對數用 log₁₀ 或 lg），除法後有空格的 6÷2 (1+2) 由左至右計算，0⁰ 附理由維持原樣，≈ 說明理由並停止計算",
     "t.what-is-new-in-2-2-user.d21376": "2.2 的新功能（使用說明書）›",
+    "t.textbook-input-mathlive.75afa6": "課本式輸入（MathLive）：用 QCalc 的按鍵，照課本的樣子輸入分數、次方和根號。一開始是關閉的，按「試試看」開啟（在 設定 › 輸入 關閉）",
+    "t.symbolic-calculations-free.3a1545": "符號計算（免費，使用 Giac）：拉普拉斯轉換、特徵值與特徵向量、部分分式，以及積分、和與極限的精確形式；沒通過檢算的答案不會顯示",
+    "t.statistics-an-example-is.fe6a73": "統計：試用範例時你的表格保持不變；CSV 檔或貼上的數值在讀入前會先確認；最小值或最大值可以單獨使用",
+    "t.what-is-new-in-2-1-user.2f3909": "2.1 的新功能（使用說明書）›",
+    "t.also-new-in-2-1.a2113d": "2.1 的新功能",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "課本式輸入（MathLive）：照課本的樣子輸入分數、次方和根號",

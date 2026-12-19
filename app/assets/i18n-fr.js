@@ -9,9 +9,17 @@
     "t.from-the-left-a-b-c-because.ef4352": "{0} : de gauche à droite, (a÷b) × c, à cause de l’espace après la division",
     "t.is-the-logarithm-to-base-2.0cc13b": "{0} est le logarithme en base 2 (lb après un nombre est la livre : 5 lb)",
     "t.0-has-no-set-value-the.af2189": "0⁰ n’a pas de valeur fixée. Le a⁰ = 1 des manuels vaut pour a ≠ 0 ; certaines règles, comme dans la formule du binôme, conviennent de le prendre égal à 1",
+    "t.worked-out-as.f40234": "{0} : calculé comme {1}",
+    "t.is-a-letter-times-the.a53597": "{0} vaut {1} × {2} (une lettre fois la parenthèse). La fonction : {3}",
+    "t.is-a-letter-times-the.41667f": "{0} vaut {1} × {2} (une lettre fois la parenthèse)",
     "t.signs-of-mathematics-as.7aef04": "Signes mathématiques comme dans les manuels : ≦ ≧, ₅C₂, log₂ 8, ∜16 ; α, β et θ sont des lettres (les constantes par leur nom : fine_structure) ; la lecture de chacun s’affiche sous le résultat",
     "t.readings-shown-where.e32b3c": "Lectures affichées là où les calculatrices diffèrent : log sans base est le logarithme naturel (log₁₀ ou lg pour le décimal), 6÷2 (1+2) avec une espace après la division est calculé de gauche à droite, 0⁰ reste tel quel avec la raison, et ≈ arrête le calcul avec la raison",
     "t.what-is-new-in-2-2-user.d21376": "Nouveautés de la 2.2 (manuel) ›",
+    "t.textbook-input-mathlive.75afa6": "Saisie manuel (MathLive) : fractions, puissances et racines saisies avec les touches de QCalc comme dans un manuel. Désactivée au départ : « Essayer » l’active (Paramètres › Saisie pour la désactiver)",
+    "t.symbolic-calculations-free.3a1545": "Calcul symbolique (gratuit, avec Giac) : transformées de Laplace, valeurs et vecteurs propres, fractions partielles et formes exactes des intégrales, sommes et limites ; une réponse qui ne passe pas sa vérification n’est pas affichée",
+    "t.statistics-an-example-is.fe6a73": "Statistiques : un exemple s’essaie sans remplacer votre tableau, un fichier CSV ou des valeurs collées sont vérifiés avant d’être lus, et la plus petite ou la plus grande valeur peut être utilisée seule",
+    "t.what-is-new-in-2-1-user.2f3909": "Nouveautés de la 2.1 (manuel) ›",
+    "t.also-new-in-2-1.a2113d": "Aussi nouveau dans la 2.1",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Saisie manuel (MathLive) : fractions, puissances et racines saisies comme dans un manuel",

@@ -9,9 +9,17 @@
     "t.from-the-left-a-b-c-because.ef4352": "{0}: da sinistra, (a÷b) × c, per lo spazio dopo la divisione",
     "t.is-the-logarithm-to-base-2.0cc13b": "{0} è il logaritmo in base 2 (lb dopo un numero è la libbra: 5 lb)",
     "t.0-has-no-set-value-the.af2189": "0⁰ non ha un valore stabilito. L’a⁰ = 1 dei libri di testo vale per a ≠ 0; alcune regole, come nel teorema binomiale, lo pongono uguale a 1 per convenzione",
+    "t.worked-out-as.f40234": "{0}: calcolato come {1}",
+    "t.is-a-letter-times-the.a53597": "{0} è {1} × {2} (una lettera per la parentesi). La funzione: {3}",
+    "t.is-a-letter-times-the.41667f": "{0} è {1} × {2} (una lettera per la parentesi)",
     "t.signs-of-mathematics-as.7aef04": "Segni matematici come nei libri di testo: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β e θ sono lettere (le costanti con il nome: fine_structure); come è stato letto ciascuno compare sotto il risultato",
     "t.readings-shown-where.e32b3c": "Letture mostrate dove le calcolatrici differiscono: log senza base è il logaritmo naturale (log₁₀ o lg per quello decimale), 6÷2 (1+2) con uno spazio dopo la divisione si calcola da sinistra, 0⁰ resta com’è con il motivo, e ≈ ferma il calcolo con il motivo",
     "t.what-is-new-in-2-2-user.d21376": "Novità della 2.2 (manuale) ›",
+    "t.textbook-input-mathlive.75afa6": "Inserimento da libro di testo (MathLive): frazioni, potenze e radici con i tasti di QCalc, come in un libro di testo. Spento all’inizio: «Prova» lo accende (si spegne in Impostazioni › Inserimento)",
+    "t.symbolic-calculations-free.3a1545": "Calcolo simbolico (gratis, con Giac): trasformate di Laplace, autovalori e autovettori, fratti semplici e forme esatte di integrali, somme e limiti; una risposta che non supera la verifica non viene mostrata",
+    "t.statistics-an-example-is.fe6a73": "Statistica: un esempio si prova senza sostituire la tua tabella, un file CSV o i valori incollati vengono controllati prima di essere letti, e il valore minimo o massimo si può usare da solo",
+    "t.what-is-new-in-2-1-user.2f3909": "Novità della 2.1 (manuale) ›",
+    "t.also-new-in-2-1.a2113d": "Novità anche della 2.1",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Inserimento da libro di testo (MathLive): frazioni, potenze e radici come in un libro di testo",
