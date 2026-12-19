@@ -890,4 +890,851 @@ function unitsText(a, money) {
 }
 return Object.freeze({ toMoney, toPeople, toAmountDec, toRate, toStep, moneyStepText, moneyScale, roundFn, price, split, splitExact, unitsText });
 })();
+// ---- core/src/symbols.ts
+core.symbols = (function () {
+// QCalc core: the ledger of mathematical symbols and the reading of the symbols typed or pasted (D-054 ①, 2.2.0; the table and the
+// types of plan/symbols-d054). One entry a symbol: its characters, LaTeX, field and stage, what it is for QCalc (computed by the engine,
+// by the tools of sets or logic, or a symbol for writing that a calculation cannot use, with why), its names in the languages, what a
+// key or a candidate types. The keys of the symbol page, the candidates by name, the replacements while typing, the reasons and the
+// dictionary are made from it. The calculation stays the engine's: the text is rewritten (strings in, strings out, no JavaScript Number),
+// so a number of 200,000 digits goes through as it is.
+// The texts of the dictionary (what it is for, the rule, examples) are not here: they are loaded when the dictionary opens (§4).
+// ---- the languages, fields and stages ---------------------------------------------------------------------------------------------
+const LANGS = Object.freeze(['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']);
+const FIELDS = Object.freeze(['arith', 'relation', 'number', 'set', 'logic', 'function', 'trig', 'explog', 'calculus', 'vector', 'matrix',
+    'complex', 'combinatorics', 'probability', 'geometry', 'greek', 'bracket', 'misc']);
+/** elementary school, junior high, senior high, the first years of university, beyond */
+const STAGES = Object.freeze(['elem', 'jhs', 'hs', 'univ', 'adv']);
+// ---- the ledger (made from plan/symbols-d054 4db7df9, with the symbols the tools of sets and logic compute) -----------------------
+// (frozen, each entry with its arrays and texts: the page cannot change the ledger)
+const deepFreeze = (o) => { if (Object(o) !== o)
+    return o; for (const v of Object.values(o))
+    deepFreeze(v); return Object.freeze(o); };
+const SYMBOLS = deepFreeze([
+    { id: "plus", chars: ["+"], ascii: [], latex: ["+"], field: "arith", stage: "elem", kind: "compute", via: "engine", ins: "",
+        name: { en: "plus sign", ja: "プラス（加法の記号）" }, reading: { en: "plus", ja: "たす" }, aliases: [], why: null },
+    { id: "minus", chars: ["−", "-"], ascii: [], latex: ["-"], field: "arith", stage: "elem", kind: "compute", via: "engine", ins: "",
+        name: { en: "minus sign", ja: "マイナス（減法の記号）" }, reading: { en: "minus", ja: "ひく" }, aliases: [], why: null },
+    { id: "times", chars: ["×", "*"], ascii: [], latex: ["\\times"], field: "arith", stage: "elem", kind: "compute", via: "engine", ins: "",
+        name: { en: "multiplication sign", ja: "かける（乗法の記号）" }, reading: { en: "times", ja: "かける" }, aliases: [], why: null },
+    { id: "cdot", chars: ["·", "⋅"], ascii: [], latex: ["\\cdot"], field: "arith", stage: "jhs", kind: "split", via: "engine", ins: "",
+        name: { en: "middle dot", ja: "中黒（乗法・内積の点）" }, reading: { en: "dot", ja: "かける（ドット）" }, aliases: [], why: null },
+    { id: "divide", chars: ["÷"], ascii: [], latex: ["\\div"], field: "arith", stage: "elem", kind: "split", via: "engine", ins: "",
+        name: { en: "division sign", ja: "わる（除法の記号）" }, reading: { en: "divided by", ja: "わる" }, aliases: [], why: null },
+    { id: "slash", chars: ["/"], ascii: [], latex: ["/"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
+        name: { en: "slash", ja: "スラッシュ（割り算）" }, reading: { en: "over", ja: "わる" }, aliases: [], why: null },
+    { id: "fraction", chars: ["⁄"], ascii: [], latex: ["\\frac{a}{b}"], field: "arith", stage: "elem", kind: "compute", via: "engine", ins: "",
+        name: { en: "fraction bar", ja: "分数の線" }, reading: { en: "over", ja: "ぶんの" }, aliases: [], why: null },
+    { id: "plus-minus", chars: ["±"], ascii: [], latex: ["\\pm"], field: "arith", stage: "jhs", kind: "split", via: "engine", ins: "",
+        name: { en: "plus–minus sign", ja: "プラスマイナス" }, reading: { en: "plus or minus", ja: "ぷらすまいなす" }, aliases: [], why: null },
+    { id: "minus-plus", chars: ["∓"], ascii: [], latex: ["\\mp"], field: "arith", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "minus–plus sign", ja: "マイナスプラス" }, reading: { en: "minus or plus", ja: "まいなすぷらす" }, aliases: [], why: { en: "It only has a meaning paired with a ± in the same formula.", ja: "同じ式の ± と組になって初めて意味をもつ。" } },
+    { id: "percent", chars: ["%"], ascii: [], latex: ["\\%"], field: "arith", stage: "elem", kind: "split", via: "engine", ins: "",
+        name: { en: "percent sign", ja: "パーセント" }, reading: { en: "percent", ja: "ぱーせんと" }, aliases: [], why: null },
+    { id: "permille", chars: ["‰"], ascii: [], latex: ["\\permil"], field: "arith", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "per mille sign", ja: "パーミル" }, reading: { en: "per mille", ja: "ぱーみる" }, aliases: [], why: null },
+    { id: "power", chars: ["^"], ascii: [], latex: ["^{}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
+        name: { en: "power (exponent)", ja: "べき乗" }, reading: { en: "to the power of", ja: "の…じょう" }, aliases: [], why: null },
+    { id: "squared", chars: ["²"], ascii: [], latex: ["^{2}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
+        name: { en: "superscript two (squared)", ja: "2 乗（上付きの 2）" }, reading: { en: "squared", ja: "にじょう" }, aliases: [], why: null },
+    { id: "cubed", chars: ["³"], ascii: [], latex: ["^{3}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
+        name: { en: "superscript three (cubed)", ja: "3 乗（上付きの 3）" }, reading: { en: "cubed", ja: "さんじょう" }, aliases: [], why: null },
+    { id: "superscript", chars: ["⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹", "⁻", "ⁿ"], ascii: [], latex: ["^{}"], field: "arith", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "superscript digits", ja: "上付きの数字" }, reading: { en: "to the power", ja: "じょう" }, aliases: [], why: null },
+    { id: "sqrt", chars: ["√"], ascii: [], latex: ["\\sqrt{}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
+        name: { en: "square root", ja: "平方根（ルート）" }, reading: { en: "square root of", ja: "ルート" }, aliases: [], why: null },
+    { id: "cbrt", chars: ["∛"], ascii: [], latex: ["\\sqrt[3]{}"], field: "arith", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "cube root", ja: "3 乗根" }, reading: { en: "cube root of", ja: "さんじょうこん" }, aliases: [], why: null },
+    { id: "fourth-root", chars: ["∜"], ascii: [], latex: ["\\sqrt[4]{}"], field: "arith", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "fourth root", ja: "4 乗根" }, reading: { en: "fourth root of", ja: "よんじょうこん" }, aliases: [], why: null },
+    { id: "factorial", chars: ["!"], ascii: [], latex: ["!"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "factorial", ja: "階乗" }, reading: { en: "factorial", ja: "かいじょう" }, aliases: [], why: null },
+    { id: "double-factorial", chars: ["‼"], ascii: [], latex: ["!!"], field: "combinatorics", stage: "univ", kind: "compute", via: "engine", ins: "",
+        name: { en: "double factorial", ja: "二重階乗" }, reading: { en: "double factorial", ja: "にじゅうかいじょう" }, aliases: [], why: null },
+    { id: "abs", chars: ["|"], ascii: [], latex: ["\\left|\\right|"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
+        name: { en: "absolute value", ja: "絶対値" }, reading: { en: "absolute value of", ja: "ぜったいち" }, aliases: [], why: null },
+    { id: "floor", chars: ["⌊", "⌋"], ascii: [], latex: ["\\lfloor\\rfloor"], field: "function", stage: "univ", kind: "split", via: "engine", ins: "",
+        name: { en: "floor", ja: "床関数（切り捨て）" }, reading: { en: "floor of", ja: "ゆかかんすう" }, aliases: [], why: null },
+    { id: "ceil", chars: ["⌈", "⌉"], ascii: [], latex: ["\\lceil\\rceil"], field: "function", stage: "univ", kind: "compute", via: "engine", ins: "",
+        name: { en: "ceiling", ja: "天井関数（切り上げ）" }, reading: { en: "ceiling of", ja: "てんじょうかんすう" }, aliases: [], why: null },
+    { id: "mod", chars: ["mod"], ascii: [], latex: ["\\bmod"], field: "arith", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "modulo", ja: "剰余（mod）" }, reading: { en: "mod", ja: "もっど" }, aliases: [], why: null },
+    { id: "decimal-mark", chars: [".", ","], ascii: [], latex: [".", "{,}"], field: "number", stage: "elem", kind: "split", via: "engine", ins: "",
+        name: { en: "decimal mark", ja: "小数点" }, reading: { en: "point", ja: "てん" }, aliases: [], why: null },
+    { id: "e-notation", chars: ["E", "ᴇ"], ascii: [], latex: ["\\times10^{}"], field: "number", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "scientific notation", ja: "指数表記（E）" }, reading: { en: "times ten to the", ja: "かける 10 の" }, aliases: [], why: null },
+    { id: "equals", chars: ["="], ascii: [], latex: ["="], field: "relation", stage: "elem", kind: "split", via: "engine", ins: "",
+        name: { en: "equals sign", ja: "等号" }, reading: { en: "equals", ja: "いこーる" }, aliases: [], why: null },
+    { id: "neq", chars: ["≠"], ascii: ["!="], latex: ["\\neq", "\\ne"], field: "relation", stage: "jhs", kind: "compute", via: "engine", ins: "",
+        name: { en: "not equal to", ja: "等しくない" }, reading: { en: "is not equal to", ja: "のっといこーる" }, aliases: [], why: null },
+    { id: "approx", chars: ["≈", "≒"], ascii: [], latex: ["\\approx"], field: "relation", stage: "jhs", kind: "notation", via: "none", ins: "",
+        name: { en: "approximately equal to", ja: "ほぼ等しい" }, reading: { en: "is approximately", ja: "にありーいこーる" }, aliases: [], why: { en: "\"Close\" has no exact test. QCalc writes ≈ before an answer that is rounded; in the field it is not a comparison.", ja: "「近い」には決まった判定がない。QCalc は丸めた答えの前に ≈ を書く。入力欄では比較にならない。" } },
+    { id: "identical", chars: ["≡"], ascii: [], latex: ["\\equiv"], field: "relation", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "identical to", ja: "恒等・合同" }, reading: { en: "is identical to", ja: "ごうどう" }, aliases: [], why: { en: "Its three meanings are statements, not values.", ja: "3 つの意味はどれも主張で、値ではない。" } },
+    { id: "less", chars: ["<"], ascii: [], latex: ["<"], field: "relation", stage: "elem", kind: "compute", via: "engine", ins: "",
+        name: { en: "less than", ja: "小なり" }, reading: { en: "is less than", ja: "しょうなり" }, aliases: [], why: null },
+    { id: "greater", chars: [">"], ascii: [], latex: [">"], field: "relation", stage: "elem", kind: "compute", via: "engine", ins: "",
+        name: { en: "greater than", ja: "大なり" }, reading: { en: "is greater than", ja: "だいなり" }, aliases: [], why: null },
+    { id: "le", chars: ["≤", "≦"], ascii: ["<="], latex: ["\\leq", "\\le", "\\leqq"], field: "relation", stage: "jhs", kind: "compute", via: "engine", ins: "",
+        name: { en: "less than or equal to", ja: "小なりイコール" }, reading: { en: "is at most", ja: "しょうなりいこーる" }, aliases: [], why: null },
+    { id: "ge", chars: ["≥", "≧"], ascii: [">="], latex: ["\\geq", "\\ge", "\\geqq"], field: "relation", stage: "jhs", kind: "compute", via: "engine", ins: "",
+        name: { en: "greater than or equal to", ja: "大なりイコール" }, reading: { en: "is at least", ja: "だいなりいこーる" }, aliases: [], why: null },
+    { id: "much-less", chars: ["≪"], ascii: [], latex: ["\\ll"], field: "relation", stage: "univ", kind: "notation", via: "none", ins: "",
+        name: { en: "much less than", ja: "非常に小さい" }, reading: { en: "is much less than", ja: "ひじょうにちいさい" }, aliases: [], why: { en: "\"Much\" has no exact test.", ja: "「非常に」には決まった判定がない。" } },
+    { id: "much-greater", chars: ["≫"], ascii: [], latex: ["\\gg"], field: "relation", stage: "univ", kind: "notation", via: "none", ins: "",
+        name: { en: "much greater than", ja: "非常に大きい" }, reading: { en: "is much greater than", ja: "ひじょうにおおきい" }, aliases: [], why: { en: "\"Much\" has no exact test.", ja: "「非常に」には決まった判定がない。" } },
+    { id: "propto", chars: ["∝"], ascii: [], latex: ["\\propto"], field: "relation", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "proportional to", ja: "比例" }, reading: { en: "is proportional to", ja: "ひれいする" }, aliases: [], why: { en: "It states a relation with an unknown constant.", ja: "未知の定数を含む関係の主張。" } },
+    { id: "def-equal", chars: ["≔"], ascii: [], latex: ["\\coloneqq", ":="], field: "relation", stage: "univ", kind: "split", via: "engine", ins: "",
+        name: { en: "defined as", ja: "定義" }, reading: { en: "is defined as", ja: "ていぎする" }, aliases: [], why: null },
+    { id: "pi", chars: ["π"], ascii: [], latex: ["\\pi"], field: "number", stage: "jhs", kind: "compute", via: "engine", ins: "",
+        name: { en: "pi", ja: "円周率" }, reading: { en: "pi", ja: "ぱい" }, aliases: [], why: null },
+    { id: "e", chars: ["e", "ℯ"], ascii: [], latex: ["e", "\\mathrm{e}"], field: "number", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "Euler's number", ja: "ネイピア数" }, reading: { en: "e", ja: "いー" }, aliases: [], why: null },
+    { id: "i", chars: ["i", "ⅈ", "j"], ascii: [], latex: ["i", "\\mathrm{i}"], field: "complex", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "imaginary unit", ja: "虚数単位" }, reading: { en: "i", ja: "あい" }, aliases: [], why: null },
+    { id: "infinity", chars: ["∞"], ascii: [], latex: ["\\infty"], field: "number", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "infinity", ja: "無限大" }, reading: { en: "infinity", ja: "むげんだい" }, aliases: [], why: null },
+    { id: "naturals", chars: ["ℕ"], ascii: [], latex: ["\\mathbb{N}"], field: "set", stage: "hs", kind: "split", via: "none", ins: "",
+        name: { en: "natural numbers", ja: "自然数全体" }, reading: { en: "N", ja: "えぬ" }, aliases: [], why: { en: "A set, not a value (whether it has 0 depends on the text).", ja: "集合で、値ではない（0 を含むかは書き手による）。" } },
+    { id: "integers", chars: ["ℤ"], ascii: [], latex: ["\\mathbb{Z}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "integers", ja: "整数全体" }, reading: { en: "Z", ja: "ぜっと" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。" } },
+    { id: "rationals", chars: ["ℚ"], ascii: [], latex: ["\\mathbb{Q}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "rational numbers", ja: "有理数全体" }, reading: { en: "Q", ja: "きゅー" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。" } },
+    { id: "reals", chars: ["ℝ"], ascii: [], latex: ["\\mathbb{R}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "real numbers", ja: "実数全体" }, reading: { en: "R", ja: "あーる" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。" } },
+    { id: "complexes", chars: ["ℂ"], ascii: [], latex: ["\\mathbb{C}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "complex numbers", ja: "複素数全体" }, reading: { en: "C", ja: "しー" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。" } },
+    { id: "empty-set", chars: ["∅"], ascii: [], latex: ["\\emptyset", "\\varnothing"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "empty set", ja: "空集合" }, reading: { en: "empty set", ja: "くうしゅうごう" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。" } },
+    { id: "in", chars: ["∈"], ascii: [], latex: ["\\in"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+        name: { en: "element of", ja: "属する" }, reading: { en: "is an element of", ja: "ぞくする" }, aliases: [], why: null },
+    { id: "not-in", chars: ["∉"], ascii: [], latex: ["\\notin"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+        name: { en: "not an element of", ja: "属さない" }, reading: { en: "is not an element of", ja: "ぞくさない" }, aliases: [], why: null },
+    { id: "ni", chars: ["∋"], ascii: [], latex: ["\\ni"], field: "set", stage: "univ", kind: "notation", via: "none", ins: "",
+        name: { en: "contains as an element", ja: "要素として含む" }, reading: { en: "contains", ja: "ふくむ" }, aliases: [], why: { en: "A statement about a set.", ja: "集合についての主張。" } },
+    { id: "subset", chars: ["⊂"], ascii: [], latex: ["\\subset"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+        name: { en: "subset", ja: "部分集合" }, reading: { en: "is a subset of", ja: "ぶぶんしゅうごう" }, aliases: [], why: null },
+    { id: "subseteq", chars: ["⊆"], ascii: [], latex: ["\\subseteq"], field: "set", stage: "univ", kind: "compute", via: "sets", ins: "",
+        name: { en: "subset or equal", ja: "部分集合（等しい場合を含む）" }, reading: { en: "is a subset of", ja: "ぶぶんしゅうごう" }, aliases: [], why: null },
+    { id: "proper-subset", chars: ["⊊"], ascii: [], latex: ["\\subsetneq"], field: "set", stage: "univ", kind: "notation", via: "none", ins: "",
+        name: { en: "proper subset", ja: "真部分集合" }, reading: { en: "is a proper subset of", ja: "しんぶぶんしゅうごう" }, aliases: [], why: { en: "A statement about sets.", ja: "集合についての主張。" } },
+    { id: "supset", chars: ["⊃"], ascii: [], latex: ["\\supset"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+        name: { en: "superset", ja: "含む（上位集合）" }, reading: { en: "contains", ja: "ふくむ" }, aliases: [], why: null },
+    { id: "supseteq", chars: ["⊇"], ascii: [], latex: ["\\supseteq"], field: "set", stage: "univ", kind: "compute", via: "sets", ins: "",
+        name: { en: "superset or equal", ja: "含む（等しい場合を含む）" }, reading: { en: "contains", ja: "ふくむ" }, aliases: [], why: null },
+    { id: "union", chars: ["∪"], ascii: [], latex: ["\\cup"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+        name: { en: "union", ja: "和集合" }, reading: { en: "union", ja: "かっぷ（または）" }, aliases: [], why: null },
+    { id: "intersection", chars: ["∩"], ascii: [], latex: ["\\cap"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+        name: { en: "intersection", ja: "共通部分" }, reading: { en: "intersection", ja: "きゃっぷ（かつ）" }, aliases: [], why: null },
+    // (12-19, measured in the engine of 2.1.1: {1, 2} ∖ {2} is setdiff([1 2], 2); the plan ledger had it as notation)
+    { id: "set-minus", chars: ["∖"], ascii: [], latex: ["\\setminus"], field: "set", stage: "univ", kind: "compute", via: "engine", ins: "",
+        name: { en: "set difference", ja: "差集合" }, reading: { en: "minus", ja: "さしゅうごう" }, aliases: ["setdiff"], why: null },
+    { id: "complement", chars: ["∁", "ᶜ"], ascii: [], latex: ["\\complement", "\\overline{A}", "A^{c}"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+        name: { en: "complement", ja: "補集合" }, reading: { en: "complement of", ja: "ほしゅうごう" }, aliases: [], why: null },
+    { id: "cardinality", chars: ["#"], ascii: [], latex: ["\\#", "n(A)"], field: "set", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "number of elements", ja: "要素の個数" }, reading: { en: "number of elements of", ja: "ようそのこすう" }, aliases: [], why: null },
+    { id: "divides", chars: ["∣"], ascii: [], latex: ["\\mid"], field: "arith", stage: "univ", kind: "notation", via: "none", ins: "",
+        name: { en: "divides", ja: "割り切る" }, reading: { en: "divides", ja: "わりきる" }, aliases: [], why: { en: "A statement; QCalc tests it with mod: b mod a = 0.", ja: "主張。QCalc では mod で調べる：b mod a = 0。" } },
+    { id: "braces", chars: ["{", "}"], ascii: [], latex: ["\\{\\}"], field: "bracket", stage: "jhs", kind: "split", via: "engine", ins: "",
+        name: { en: "braces", ja: "波かっこ" }, reading: { en: "braces", ja: "なみかっこ" }, aliases: [], why: null },
+    { id: "brackets", chars: ["[", "]"], ascii: [], latex: ["[]"], field: "bracket", stage: "jhs", kind: "split", via: "engine", ins: "",
+        name: { en: "square brackets", ja: "角かっこ" }, reading: { en: "brackets", ja: "かくかっこ" }, aliases: [], why: null },
+    { id: "parens", chars: ["(", ")"], ascii: [], latex: ["\\left(\\right)"], field: "bracket", stage: "elem", kind: "compute", via: "engine", ins: "",
+        name: { en: "parentheses", ja: "丸かっこ" }, reading: { en: "parentheses", ja: "かっこ" }, aliases: [], why: null },
+    { id: "forall", chars: ["∀"], ascii: [], latex: ["\\forall"], field: "logic", stage: "univ", kind: "notation", via: "none", ins: "",
+        name: { en: "for all", ja: "全称記号" }, reading: { en: "for all", ja: "すべての" }, aliases: [], why: { en: "A statement about every element of a set, which a calculator cannot test.", ja: "集合のすべての要素についての主張で、電卓では調べられない。" } },
+    { id: "exists", chars: ["∃"], ascii: [], latex: ["\\exists"], field: "logic", stage: "univ", kind: "notation", via: "none", ins: "",
+        name: { en: "there exists", ja: "存在記号" }, reading: { en: "there exists", ja: "そんざいする" }, aliases: [], why: { en: "A statement about a set.", ja: "集合についての主張。" } },
+    { id: "not-exists", chars: ["∄"], ascii: [], latex: ["\\nexists"], field: "logic", stage: "univ", kind: "notation", via: "none", ins: "",
+        name: { en: "there does not exist", ja: "存在しない" }, reading: { en: "there is no", ja: "そんざいしない" }, aliases: [], why: { en: "A statement about a set.", ja: "集合についての主張。" } },
+    { id: "not", chars: ["¬"], ascii: [], latex: ["\\neg", "\\lnot"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
+        name: { en: "negation", ja: "否定" }, reading: { en: "not", ja: "ひてい" }, aliases: [], why: null },
+    { id: "and", chars: ["∧"], ascii: [], latex: ["\\land", "\\wedge"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
+        name: { en: "and (conjunction)", ja: "かつ（論理積）" }, reading: { en: "and", ja: "かつ" }, aliases: [], why: null },
+    { id: "or", chars: ["∨"], ascii: [], latex: ["\\lor", "\\vee"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
+        name: { en: "or (disjunction)", ja: "または（論理和）" }, reading: { en: "or", ja: "または" }, aliases: [], why: null },
+    { id: "xor", chars: ["⊻", "⊕"], ascii: [], latex: ["\\veebar", "\\oplus"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
+        name: { en: "exclusive or", ja: "排他的論理和" }, reading: { en: "xor", ja: "えっくすおあ" }, aliases: [], why: null },
+    { id: "implies", chars: ["⇒"], ascii: [], latex: ["\\Rightarrow", "\\implies"], field: "logic", stage: "hs", kind: "compute", via: "logic", ins: "",
+        name: { en: "implies", ja: "ならば" }, reading: { en: "implies", ja: "ならば" }, aliases: [], why: null },
+    { id: "iff", chars: ["⇔"], ascii: [], latex: ["\\Leftrightarrow", "\\iff"], field: "logic", stage: "hs", kind: "compute", via: "logic", ins: "",
+        name: { en: "if and only if", ja: "同値" }, reading: { en: "if and only if", ja: "どうち" }, aliases: [], why: null },
+    { id: "arrow", chars: ["→"], ascii: ["->"], latex: ["\\to", "\\rightarrow"], field: "logic", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "right arrow", ja: "右矢印" }, reading: { en: "to", ja: "やじるし" }, aliases: [], why: null },
+    { id: "mapsto", chars: ["↦"], ascii: [], latex: ["\\mapsto"], field: "function", stage: "univ", kind: "notation", via: "none", ins: "",
+        name: { en: "maps to", ja: "対応" }, reading: { en: "maps to", ja: "うつす" }, aliases: [], why: { en: "Describes a function; QCalc defines one as f(x) := x².", ja: "関数の書き方。QCalc では f(x) := x² で決める。" } },
+    { id: "therefore", chars: ["∴"], ascii: [], latex: ["\\therefore"], field: "logic", stage: "jhs", kind: "notation", via: "none", ins: "",
+        name: { en: "therefore", ja: "ゆえに" }, reading: { en: "therefore", ja: "ゆえに" }, aliases: [], why: { en: "A word of reasoning.", ja: "推論の言葉。" } },
+    { id: "because", chars: ["∵"], ascii: [], latex: ["\\because"], field: "logic", stage: "jhs", kind: "notation", via: "none", ins: "",
+        name: { en: "because", ja: "なぜならば" }, reading: { en: "because", ja: "なぜならば" }, aliases: [], why: { en: "A word of reasoning.", ja: "推論の言葉。" } },
+    { id: "compose", chars: ["∘"], ascii: [], latex: ["\\circ"], field: "function", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "composition", ja: "合成" }, reading: { en: "composed with", ja: "ごうせい" }, aliases: [], why: { en: "Works on functions; QCalc writes g(f(x)).", ja: "関数に対する操作。QCalc では g(f(x)) と書く。" } },
+    { id: "inverse", chars: ["⁻¹"], ascii: [], latex: ["^{-1}"], field: "function", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "inverse", ja: "逆（逆関数・逆行列）" }, reading: { en: "inverse", ja: "いんばーす" }, aliases: [], why: null },
+    { id: "sgn", chars: ["sgn"], ascii: [], latex: ["\\operatorname{sgn}"], field: "function", stage: "univ", kind: "compute", via: "engine", ins: "sgn()",
+        name: { en: "sign function", ja: "符号関数" }, reading: { en: "sign of", ja: "ふごう" }, aliases: [], why: null },
+    { id: "max", chars: ["max"], ascii: [], latex: ["\\max"], field: "function", stage: "hs", kind: "compute", via: "engine", ins: "max()",
+        name: { en: "maximum", ja: "最大値" }, reading: { en: "max", ja: "まっくす" }, aliases: [], why: null },
+    { id: "min", chars: ["min"], ascii: [], latex: ["\\min"], field: "function", stage: "hs", kind: "compute", via: "engine", ins: "min()",
+        name: { en: "minimum", ja: "最小値" }, reading: { en: "min", ja: "みにまむ" }, aliases: [], why: null },
+    { id: "gcd", chars: ["gcd"], ascii: [], latex: ["\\gcd"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "gcd()",
+        name: { en: "greatest common divisor", ja: "最大公約数" }, reading: { en: "gcd", ja: "さいだいこうやくすう" }, aliases: [], why: null },
+    { id: "lcm", chars: ["lcm"], ascii: [], latex: ["\\operatorname{lcm}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "lcm()",
+        name: { en: "least common multiple", ja: "最小公倍数" }, reading: { en: "lcm", ja: "さいしょうこうばいすう" }, aliases: [], why: null },
+    { id: "gamma-function", chars: ["Γ"], ascii: [], latex: ["\\Gamma"], field: "function", stage: "univ", kind: "compute", via: "engine", ins: "Γ()",
+        name: { en: "gamma function", ja: "ガンマ関数" }, reading: { en: "gamma", ja: "がんま" }, aliases: [], why: null },
+    { id: "exp", chars: ["exp"], ascii: [], latex: ["\\exp"], field: "explog", stage: "univ", kind: "compute", via: "engine", ins: "exp()",
+        name: { en: "exponential function", ja: "指数関数" }, reading: { en: "exp", ja: "えくすぽ" }, aliases: [], why: null },
+    { id: "sin", chars: ["sin"], ascii: [], latex: ["\\sin"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "sin()",
+        name: { en: "sine", ja: "正弦（サイン）" }, reading: { en: "sine", ja: "さいん" }, aliases: [], why: null },
+    { id: "cos", chars: ["cos"], ascii: [], latex: ["\\cos"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "cos()",
+        name: { en: "cosine", ja: "余弦（コサイン）" }, reading: { en: "cosine", ja: "こさいん" }, aliases: [], why: null },
+    { id: "tan", chars: ["tan"], ascii: [], latex: ["\\tan"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "tan()",
+        name: { en: "tangent", ja: "正接（タンジェント）" }, reading: { en: "tangent", ja: "たんじぇんと" }, aliases: [], why: null },
+    { id: "cot", chars: ["cot"], ascii: [], latex: ["\\cot"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "cot()",
+        name: { en: "cotangent", ja: "余接（コタンジェント）" }, reading: { en: "cotangent", ja: "こたんじぇんと" }, aliases: [], why: null },
+    { id: "sec", chars: ["sec"], ascii: [], latex: ["\\sec"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "sec()",
+        name: { en: "secant", ja: "正割（セカント）" }, reading: { en: "secant", ja: "せかんと" }, aliases: [], why: null },
+    { id: "csc", chars: ["csc", "cosec"], ascii: [], latex: ["\\csc"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "csc()",
+        name: { en: "cosecant", ja: "余割（コセカント）" }, reading: { en: "cosecant", ja: "こせかんと" }, aliases: [], why: null },
+    { id: "arcsin", chars: ["arcsin", "asin"], ascii: [], latex: ["\\arcsin"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arcsin()",
+        name: { en: "arcsine", ja: "逆正弦（アークサイン）" }, reading: { en: "arcsine", ja: "あーくさいん" }, aliases: [], why: null },
+    { id: "arccos", chars: ["arccos", "acos"], ascii: [], latex: ["\\arccos"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arccos()",
+        name: { en: "arccosine", ja: "逆余弦（アークコサイン）" }, reading: { en: "arccosine", ja: "あーくこさいん" }, aliases: [], why: null },
+    { id: "arctan", chars: ["arctan", "atan"], ascii: [], latex: ["\\arctan"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arctan()",
+        name: { en: "arctangent", ja: "逆正接（アークタンジェント）" }, reading: { en: "arctangent", ja: "あーくたんじぇんと" }, aliases: [], why: null },
+    { id: "sinh", chars: ["sinh"], ascii: [], latex: ["\\sinh"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "sinh()",
+        name: { en: "hyperbolic sine", ja: "双曲線正弦" }, reading: { en: "hyperbolic sine", ja: "はいぱぼりっくさいん" }, aliases: [], why: null },
+    { id: "cosh", chars: ["cosh"], ascii: [], latex: ["\\cosh"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "cosh()",
+        name: { en: "hyperbolic cosine", ja: "双曲線余弦" }, reading: { en: "hyperbolic cosine", ja: "はいぱぼりっくこさいん" }, aliases: [], why: null },
+    { id: "tanh", chars: ["tanh"], ascii: [], latex: ["\\tanh"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "tanh()",
+        name: { en: "hyperbolic tangent", ja: "双曲線正接" }, reading: { en: "hyperbolic tangent", ja: "はいぱぼりっくたんじぇんと" }, aliases: [], why: null },
+    { id: "arsinh", chars: ["arsinh", "asinh"], ascii: [], latex: ["\\operatorname{arsinh}"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arsinh()",
+        name: { en: "inverse hyperbolic sine", ja: "逆双曲線正弦" }, reading: { en: "area hyperbolic sine", ja: "あーくはいぱぼりっくさいん" }, aliases: [], why: null },
+    { id: "degree", chars: ["°"], ascii: [], latex: ["^{\\circ}", "\\degree"], field: "trig", stage: "jhs", kind: "compute", via: "engine", ins: "",
+        name: { en: "degree (angle)", ja: "度" }, reading: { en: "degrees", ja: "ど" }, aliases: [], why: null },
+    { id: "arcminute", chars: ["′"], ascii: [], latex: ["^{\\prime}"], field: "trig", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "minute of arc (prime)", ja: "分（角度）・プライム" }, reading: { en: "minutes", ja: "ふん" }, aliases: [], why: null },
+    { id: "arcsecond", chars: ["″"], ascii: [], latex: ["^{\\prime\\prime}"], field: "trig", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "second of arc", ja: "秒（角度）" }, reading: { en: "seconds", ja: "びょう" }, aliases: [], why: null },
+    { id: "radian", chars: ["rad"], ascii: [], latex: ["\\,\\mathrm{rad}"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "radian", ja: "ラジアン" }, reading: { en: "radians", ja: "らじあん" }, aliases: [], why: null },
+    { id: "log", chars: ["log"], ascii: [], latex: ["\\log"], field: "explog", stage: "hs", kind: "split", via: "engine", ins: "log()",
+        name: { en: "logarithm", ja: "対数" }, reading: { en: "log", ja: "ろぐ" }, aliases: [], why: null },
+    { id: "ln", chars: ["ln"], ascii: [], latex: ["\\ln"], field: "explog", stage: "hs", kind: "compute", via: "engine", ins: "ln()",
+        name: { en: "natural logarithm", ja: "自然対数" }, reading: { en: "natural log", ja: "えるえぬ" }, aliases: [], why: null },
+    { id: "lg", chars: ["lg"], ascii: [], latex: ["\\lg"], field: "explog", stage: "hs", kind: "compute", via: "engine", ins: "lg()",
+        name: { en: "common logarithm", ja: "常用対数" }, reading: { en: "log base ten", ja: "じょうようたいすう" }, aliases: [], why: null },
+    { id: "lb", chars: ["lb"], ascii: [], latex: ["\\operatorname{lb}"], field: "explog", stage: "univ", kind: "compute", via: "engine", ins: "lb()",
+        name: { en: "binary logarithm", ja: "2 を底とする対数" }, reading: { en: "log base two", ja: "にをていとするたいすう" }, aliases: [], why: null },
+    { id: "log-base", chars: ["log₂", "log₁₀"], ascii: [], latex: ["\\log_{}"], field: "explog", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "logarithm with a base", ja: "底のある対数" }, reading: { en: "log base", ja: "ろぐ…てい" }, aliases: [], why: null },
+    { id: "lim", chars: ["lim"], ascii: [], latex: ["\\lim_{x\\to a}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "limit", ja: "極限" }, reading: { en: "limit", ja: "りみっと" }, aliases: [], why: null },
+    { id: "sum", chars: ["∑", "Σ"], ascii: [], latex: ["\\sum_{}^{}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "summation", ja: "総和（シグマ）" }, reading: { en: "sum", ja: "しぐま" }, aliases: [], why: null },
+    { id: "product", chars: ["∏"], ascii: [], latex: ["\\prod_{}^{}"], field: "calculus", stage: "univ", kind: "compute", via: "engine", ins: "",
+        name: { en: "product", ja: "総乗（パイ）" }, reading: { en: "product", ja: "ぱい（そうじょう）" }, aliases: [], why: null },
+    { id: "integral", chars: ["∫"], ascii: [], latex: ["\\int_{}^{}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "integral", ja: "積分" }, reading: { en: "integral", ja: "いんてぐらる" }, aliases: [], why: null },
+    { id: "double-integral", chars: ["∬"], ascii: [], latex: ["\\iint"], field: "calculus", stage: "univ", kind: "compute", via: "engine", ins: "",
+        name: { en: "double integral", ja: "2 重積分" }, reading: { en: "double integral", ja: "にじゅうせきぶん" }, aliases: [], why: null },
+    { id: "contour-integral", chars: ["∮"], ascii: [], latex: ["\\oint"], field: "calculus", stage: "adv", kind: "notation", via: "none", ins: "",
+        name: { en: "contour integral", ja: "周回積分" }, reading: { en: "contour integral", ja: "しゅうかいせきぶん" }, aliases: [], why: { en: "Needs a path; QCalc has no path integrals.", ja: "道が要る。QCalc には線積分がない。" } },
+    { id: "derivative", chars: ["d/dx"], ascii: [], latex: ["\\frac{d}{dx}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "derivative", ja: "微分（導関数）" }, reading: { en: "d by dx", ja: "でぃーでぃーえっくす" }, aliases: [], why: null },
+    { id: "partial", chars: ["∂"], ascii: [], latex: ["\\partial"], field: "calculus", stage: "univ", kind: "compute", via: "engine", ins: "",
+        name: { en: "partial derivative", ja: "偏微分" }, reading: { en: "partial", ja: "らうんどでぃー" }, aliases: [], why: null },
+    { id: "nabla", chars: ["∇"], ascii: [], latex: ["\\nabla"], field: "calculus", stage: "univ", kind: "notation", via: "none", ins: "",
+        name: { en: "nabla (del)", ja: "ナブラ" }, reading: { en: "nabla", ja: "なぶら" }, aliases: ["del", "gradient", "勾配"], why: { en: "Works on functions of several variables; QCalc writes each partial derivative.", ja: "多変数の関数に対する操作。QCalc では偏微分を 1 つずつ書く。" } },
+    { id: "delta-capital", chars: ["Δ"], ascii: [], latex: ["\\Delta"], field: "calculus", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Delta", ja: "デルタ（大文字）" }, reading: { en: "delta", ja: "でるた" }, aliases: [], why: null },
+    { id: "vector-arrow", chars: ["⃗"], ascii: [], latex: ["\\vec{a}", "\\overrightarrow{AB}"], field: "vector", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "vector arrow", ja: "ベクトルの矢印" }, reading: { en: "vector", ja: "べくとる" }, aliases: [], why: { en: "A mark on a name; QCalc writes the vector as a list: [1, 2].", ja: "名前に付ける印。QCalc ではベクトルを並びで書く：[1, 2]。" } },
+    { id: "norm", chars: ["‖"], ascii: [], latex: ["\\left\\|\\right\\|"], field: "vector", stage: "univ", kind: "compute", via: "engine", ins: "",
+        name: { en: "norm", ja: "ノルム（大きさ）" }, reading: { en: "norm of", ja: "のるむ" }, aliases: [], why: null },
+    { id: "dot", chars: ["dot"], ascii: [], latex: ["\\cdot"], field: "vector", stage: "hs", kind: "compute", via: "engine", ins: "dot()",
+        name: { en: "dot product", ja: "内積" }, reading: { en: "dot product", ja: "ないせき" }, aliases: [], why: null },
+    { id: "cross", chars: ["cross"], ascii: [], latex: ["\\times"], field: "vector", stage: "univ", kind: "compute", via: "engine", ins: "cross()",
+        name: { en: "cross product", ja: "外積" }, reading: { en: "cross product", ja: "がいせき" }, aliases: [], why: null },
+    { id: "transpose", chars: ["ᵀ", "⊤"], ascii: [], latex: ["^{\\mathsf{T}}", "^{T}"], field: "matrix", stage: "univ", kind: "compute", via: "engine", ins: "",
+        name: { en: "transpose", ja: "転置" }, reading: { en: "transpose", ja: "てんち" }, aliases: [], why: null },
+    { id: "det", chars: ["det"], ascii: [], latex: ["\\det"], field: "matrix", stage: "univ", kind: "compute", via: "engine", ins: "det()",
+        name: { en: "determinant", ja: "行列式" }, reading: { en: "determinant", ja: "ぎょうれつしき" }, aliases: [], why: null },
+    { id: "trace", chars: ["tr"], ascii: [], latex: ["\\operatorname{tr}"], field: "matrix", stage: "univ", kind: "compute", via: "engine", ins: "tr()",
+        name: { en: "trace", ja: "トレース（跡）" }, reading: { en: "trace", ja: "とれーす" }, aliases: [], why: null },
+    { id: "rank", chars: ["rank"], ascii: [], latex: ["\\operatorname{rank}"], field: "matrix", stage: "univ", kind: "split", via: "engine", ins: "rank()",
+        name: { en: "rank", ja: "階数（ランク）" }, reading: { en: "rank", ja: "らんく" }, aliases: [], why: null },
+    { id: "identity-matrix", chars: ["I"], ascii: [], latex: ["I", "E"], field: "matrix", stage: "univ", kind: "split", via: "engine", ins: "I()",
+        name: { en: "identity matrix", ja: "単位行列" }, reading: { en: "identity", ja: "たんいぎょうれつ" }, aliases: [], why: null },
+    { id: "angle-brackets", chars: ["⟨", "⟩"], ascii: [], latex: ["\\langle\\rangle"], field: "vector", stage: "univ", kind: "notation", via: "none", ins: "",
+        name: { en: "angle brackets", ja: "山かっこ（内積）" }, reading: { en: "angle brackets", ja: "やまかっこ" }, aliases: [], why: { en: "QCalc writes dot(a, b).", ja: "QCalc では dot(a, b) と書く。" } },
+    { id: "tensor", chars: ["⊗"], ascii: [], latex: ["\\otimes"], field: "matrix", stage: "adv", kind: "notation", via: "none", ins: "",
+        name: { en: "tensor product", ja: "テンソル積" }, reading: { en: "tensor", ja: "てんそるせき" }, aliases: [], why: { en: "Not in QCalc.", ja: "QCalc にはない。" } },
+    { id: "conjugate", chars: ["z̄"], ascii: [], latex: ["\\overline{z}", "z^{*}"], field: "complex", stage: "hs", kind: "compute", via: "engine", ins: "z̄()",
+        name: { en: "complex conjugate", ja: "共役複素数" }, reading: { en: "conjugate of", ja: "きょうやく" }, aliases: [], why: null },
+    { id: "re", chars: ["Re"], ascii: [], latex: ["\\operatorname{Re}"], field: "complex", stage: "univ", kind: "compute", via: "engine", ins: "Re()",
+        name: { en: "real part", ja: "実部" }, reading: { en: "real part of", ja: "じつぶ" }, aliases: [], why: null },
+    { id: "im", chars: ["Im"], ascii: [], latex: ["\\operatorname{Im}"], field: "complex", stage: "univ", kind: "compute", via: "engine", ins: "Im()",
+        name: { en: "imaginary part", ja: "虚部" }, reading: { en: "imaginary part of", ja: "きょぶ" }, aliases: [], why: null },
+    { id: "arg", chars: ["arg"], ascii: [], latex: ["\\arg"], field: "complex", stage: "hs", kind: "compute", via: "engine", ins: "arg()",
+        name: { en: "argument (of a complex number)", ja: "偏角" }, reading: { en: "argument of", ja: "へんかく" }, aliases: [], why: null },
+    { id: "combination", chars: ["ₙCᵣ"], ascii: [], latex: ["\\binom{n}{r}", "{}_{n}\\mathrm{C}_{r}"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "combinations", ja: "組合せ" }, reading: { en: "n choose r", ja: "えぬしーあーる" }, aliases: [], why: null },
+    { id: "permutation", chars: ["ₙPᵣ"], ascii: [], latex: ["{}_{n}\\mathrm{P}_{r}"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "permutations", ja: "順列" }, reading: { en: "n P r", ja: "えぬぴーあーる" }, aliases: [], why: null },
+    { id: "repeated-combination", chars: ["ₙHᵣ"], ascii: [], latex: ["{}_{n}\\mathrm{H}_{r}"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
+        name: { en: "combinations with repetition", ja: "重複組合せ" }, reading: { en: "n H r", ja: "えぬえいちあーる" }, aliases: [], why: null },
+    { id: "probability", chars: ["P"], ascii: [], latex: ["P(A)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "probability", ja: "確率" }, reading: { en: "probability of", ja: "かくりつ" }, aliases: [], why: { en: "Names a probability; QCalc computes the numbers that make it (comb, fractions).", ja: "確率の名前。QCalc はそれを作る数（comb、分数）を計算する。" } },
+    { id: "conditional", chars: ["P(A|B)", "P_A(B)"], ascii: [], latex: ["P(A\\mid B)", "P_{A}(B)"], field: "probability", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "conditional probability", ja: "条件付き確率" }, reading: { en: "probability of A given B", ja: "じょうけんつきかくりつ" }, aliases: [], why: null },
+    { id: "expectation", chars: ["E(X)"], ascii: [], latex: ["E(X)", "\\mathbb{E}[X]"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "expected value", ja: "期待値" }, reading: { en: "expected value of", ja: "きたいち" }, aliases: [], why: { en: "Names a value; QCalc computes the sum that makes it.", ja: "値の名前。QCalc はそれを作る和を計算する。" } },
+    { id: "variance", chars: ["V(X)"], ascii: [], latex: ["V(X)", "\\operatorname{Var}(X)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "variance", ja: "分散" }, reading: { en: "variance of", ja: "ぶんさん" }, aliases: [], why: { en: "Names a value; QCalc's statistics compute it from data.", ja: "値の名前。QCalc の統計はデータから計算する。" } },
+    { id: "mean-bar", chars: ["x̄"], ascii: [], latex: ["\\bar{x}", "\\overline{x}"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "mean (bar)", ja: "平均（バー）" }, reading: { en: "x bar", ja: "えっくすばー" }, aliases: [], why: { en: "A mark on a name; QCalc computes mean(…) of data.", ja: "名前に付ける印。QCalc は mean(…) で平均を計算する。" } },
+    { id: "normal-dist", chars: ["N(μ, σ²)"], ascii: [], latex: ["N(\\mu,\\sigma^2)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "normal distribution", ja: "正規分布" }, reading: { en: "normal distribution", ja: "せいきぶんぷ" }, aliases: [], why: { en: "Names a distribution; QCalc's statistics tools compute with it.", ja: "分布の名前。QCalc の統計の道具で計算する。" } },
+    { id: "binomial-dist", chars: ["B(n, p)"], ascii: [], latex: ["B(n,p)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
+        name: { en: "binomial distribution", ja: "二項分布" }, reading: { en: "binomial distribution", ja: "にこうぶんぷ" }, aliases: [], why: { en: "Names a distribution.", ja: "分布の名前。" } },
+    { id: "distributed", chars: ["∼"], ascii: [], latex: ["\\sim"], field: "probability", stage: "univ", kind: "notation", via: "none", ins: "",
+        name: { en: "is distributed as; similar", ja: "分布に従う・相似" }, reading: { en: "tilde", ja: "にょろ" }, aliases: [], why: { en: "A statement.", ja: "主張。" } },
+    // (12-19, measured: the engine reads r∠θ as a complex number in polar form, 5∠30° = 5 cis(30°); in a figure ∠ABC names an angle)
+    { id: "angle", chars: ["∠"], ascii: [], latex: ["\\angle"], field: "geometry", stage: "jhs", kind: "split", via: "engine", ins: "∠",
+        name: { en: "angle", ja: "角" }, reading: { en: "angle", ja: "かく" }, aliases: ["polar", "cis"], why: null },
+    { id: "triangle", chars: ["△"], ascii: [], latex: ["\\triangle"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
+        name: { en: "triangle", ja: "三角形" }, reading: { en: "triangle", ja: "さんかっけい" }, aliases: [], why: { en: "Names a figure.", ja: "図形の名前。" } },
+    { id: "perpendicular", chars: ["⊥"], ascii: [], latex: ["\\perp"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
+        name: { en: "perpendicular", ja: "垂直" }, reading: { en: "is perpendicular to", ja: "すいちょく" }, aliases: [], why: { en: "A statement about figures.", ja: "図形についての主張。" } },
+    { id: "parallel", chars: ["∥"], ascii: [], latex: ["\\parallel"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
+        name: { en: "parallel", ja: "平行" }, reading: { en: "is parallel to", ja: "へいこう" }, aliases: [], why: { en: "A statement about figures.", ja: "図形についての主張。" } },
+    { id: "congruent", chars: ["≅"], ascii: [], latex: ["\\cong"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
+        name: { en: "congruent", ja: "合同" }, reading: { en: "is congruent to", ja: "ごうどう" }, aliases: [], why: { en: "A statement about figures.", ja: "図形についての主張。" } },
+    { id: "similar", chars: ["∽"], ascii: [], latex: ["\\backsim"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
+        name: { en: "similar", ja: "相似" }, reading: { en: "is similar to", ja: "そうじ" }, aliases: [], why: { en: "A statement about figures.", ja: "図形についての主張。" } },
+    { id: "arc", chars: ["⌒"], ascii: [], latex: ["\\overset{\\frown}{AB}"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
+        name: { en: "arc", ja: "弧" }, reading: { en: "arc", ja: "こ" }, aliases: [], why: { en: "Names a part of a circle.", ja: "円の一部の名前。" } },
+    { id: "ratio", chars: ["∶", ":"], ascii: [], latex: [":"], field: "arith", stage: "elem", kind: "notation", via: "none", ins: "",
+        name: { en: "ratio", ja: "比" }, reading: { en: "to", ja: "たい" }, aliases: [], why: { en: "A pair of numbers, not one value: QCalc writes a/b for its value.", ja: "2 つの数の組で、1 つの値ではない。値は a/b で計算する。" } },
+    { id: "greek-alpha", chars: ["α"], ascii: [], latex: ["\\alpha"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter alpha", ja: "ギリシャ文字 アルファ" }, reading: { en: "alpha", ja: "アルファ" }, aliases: [], why: null },
+    { id: "greek-beta", chars: ["β"], ascii: [], latex: ["\\beta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter beta", ja: "ギリシャ文字 ベータ" }, reading: { en: "beta", ja: "ベータ" }, aliases: [], why: null },
+    { id: "greek-gamma", chars: ["γ"], ascii: [], latex: ["\\gamma"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter gamma", ja: "ギリシャ文字 ガンマ" }, reading: { en: "gamma", ja: "ガンマ" }, aliases: [], why: null },
+    { id: "greek-delta", chars: ["δ"], ascii: [], latex: ["\\delta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter delta", ja: "ギリシャ文字 デルタ" }, reading: { en: "delta", ja: "デルタ" }, aliases: [], why: null },
+    { id: "greek-epsilon", chars: ["ε"], ascii: [], latex: ["\\varepsilon"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter epsilon", ja: "ギリシャ文字 イプシロン" }, reading: { en: "epsilon", ja: "イプシロン" }, aliases: [], why: null },
+    { id: "greek-zeta", chars: ["ζ"], ascii: [], latex: ["\\zeta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter zeta", ja: "ギリシャ文字 ゼータ" }, reading: { en: "zeta", ja: "ゼータ" }, aliases: [], why: null },
+    { id: "greek-eta", chars: ["η"], ascii: [], latex: ["\\eta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter eta", ja: "ギリシャ文字 イータ" }, reading: { en: "eta", ja: "イータ" }, aliases: [], why: null },
+    { id: "greek-theta", chars: ["θ"], ascii: [], latex: ["\\theta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter theta", ja: "ギリシャ文字 シータ" }, reading: { en: "theta", ja: "シータ" }, aliases: [], why: null },
+    { id: "greek-iota", chars: ["ι"], ascii: [], latex: ["\\iota"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter iota", ja: "ギリシャ文字 イオタ" }, reading: { en: "iota", ja: "イオタ" }, aliases: [], why: null },
+    { id: "greek-kappa", chars: ["κ"], ascii: [], latex: ["\\kappa"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter kappa", ja: "ギリシャ文字 カッパ" }, reading: { en: "kappa", ja: "カッパ" }, aliases: [], why: null },
+    { id: "greek-lambda", chars: ["λ"], ascii: [], latex: ["\\lambda"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter lambda", ja: "ギリシャ文字 ラムダ" }, reading: { en: "lambda", ja: "ラムダ" }, aliases: [], why: null },
+    { id: "greek-mu", chars: ["μ"], ascii: [], latex: ["\\mu"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter mu", ja: "ギリシャ文字 ミュー" }, reading: { en: "mu", ja: "ミュー" }, aliases: [], why: null },
+    { id: "greek-nu", chars: ["ν"], ascii: [], latex: ["\\nu"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter nu", ja: "ギリシャ文字 ニュー" }, reading: { en: "nu", ja: "ニュー" }, aliases: [], why: null },
+    { id: "greek-xi", chars: ["ξ"], ascii: [], latex: ["\\xi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter xi", ja: "ギリシャ文字 グザイ（クシー）" }, reading: { en: "xi", ja: "グザイ（クシー）" }, aliases: [], why: null },
+    { id: "greek-omicron", chars: ["ο"], ascii: [], latex: ["o"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter omicron", ja: "ギリシャ文字 オミクロン" }, reading: { en: "omicron", ja: "オミクロン" }, aliases: [], why: null },
+    { id: "greek-rho", chars: ["ρ"], ascii: [], latex: ["\\rho"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter rho", ja: "ギリシャ文字 ロー" }, reading: { en: "rho", ja: "ロー" }, aliases: [], why: null },
+    { id: "greek-sigma", chars: ["σ"], ascii: [], latex: ["\\sigma"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter sigma", ja: "ギリシャ文字 シグマ" }, reading: { en: "sigma", ja: "シグマ" }, aliases: [], why: null },
+    { id: "greek-tau", chars: ["τ"], ascii: [], latex: ["\\tau"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter tau", ja: "ギリシャ文字 タウ" }, reading: { en: "tau", ja: "タウ" }, aliases: [], why: null },
+    { id: "greek-upsilon", chars: ["υ"], ascii: [], latex: ["\\upsilon"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter upsilon", ja: "ギリシャ文字 ウプシロン" }, reading: { en: "upsilon", ja: "ウプシロン" }, aliases: [], why: null },
+    { id: "greek-phi", chars: ["φ"], ascii: [], latex: ["\\varphi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter phi", ja: "ギリシャ文字 ファイ" }, reading: { en: "phi", ja: "ファイ" }, aliases: [], why: null },
+    { id: "greek-chi", chars: ["χ"], ascii: [], latex: ["\\chi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter chi", ja: "ギリシャ文字 カイ" }, reading: { en: "chi", ja: "カイ" }, aliases: [], why: null },
+    { id: "greek-psi", chars: ["ψ"], ascii: [], latex: ["\\psi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter psi", ja: "ギリシャ文字 プサイ" }, reading: { en: "psi", ja: "プサイ" }, aliases: [], why: null },
+    { id: "greek-omega", chars: ["ω"], ascii: [], latex: ["\\omega"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter omega", ja: "ギリシャ文字 オメガ" }, reading: { en: "omega", ja: "オメガ" }, aliases: [], why: null },
+    { id: "greek-theta-capital", chars: ["Θ"], ascii: [], latex: ["\\Theta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter Theta", ja: "ギリシャ文字 シータ（大文字）" }, reading: { en: "Theta", ja: "シータ（大文字）" }, aliases: [], why: null },
+    { id: "greek-lambda-capital", chars: ["Λ"], ascii: [], latex: ["\\Lambda"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter Lambda", ja: "ギリシャ文字 ラムダ（大文字）" }, reading: { en: "Lambda", ja: "ラムダ（大文字）" }, aliases: [], why: null },
+    { id: "greek-xi-capital", chars: ["Ξ"], ascii: [], latex: ["\\Xi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter Xi", ja: "ギリシャ文字 グザイ（大文字）" }, reading: { en: "Xi", ja: "グザイ（大文字）" }, aliases: [], why: null },
+    { id: "greek-pi-capital", chars: ["Π"], ascii: [], latex: ["\\Pi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter Pi", ja: "ギリシャ文字 パイ（大文字）" }, reading: { en: "Pi", ja: "パイ（大文字）" }, aliases: [], why: null },
+    { id: "greek-phi-capital", chars: ["Φ"], ascii: [], latex: ["\\Phi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter Phi", ja: "ギリシャ文字 ファイ（大文字）" }, reading: { en: "Phi", ja: "ファイ（大文字）" }, aliases: [], why: null },
+    { id: "greek-psi-capital", chars: ["Ψ"], ascii: [], latex: ["\\Psi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter Psi", ja: "ギリシャ文字 プサイ（大文字）" }, reading: { en: "Psi", ja: "プサイ（大文字）" }, aliases: [], why: null },
+    { id: "greek-omega-capital", chars: ["Ω"], ascii: [], latex: ["\\Omega"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+        name: { en: "Greek letter Omega", ja: "ギリシャ文字 オメガ（大文字）" }, reading: { en: "Omega", ja: "オメガ（大文字）" }, aliases: [], why: null },
+]);
+// ---- reading what was typed or pasted ----------------------------------------------------------------------------------------------
+// (D-054 ③ toEngine, QCalc実装, 12-19 22:02, and S1, QCalc実装2, merged into one: readSymbols, with toEngine kept as its first name.)
+// Each pass reads the text once and matches its brackets once (closers): linear in the length, whatever is typed or pasted
+// (200,000 digits, 30,000 brackets inside each other, 100,000 ¬ in a row: core/test/symbols.test.ts). No number is read (the precision
+// rule): the text only. A text without any of these symbols is given back the same.
+const SUBS = Object.freeze({ '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₙ': 'n', 'ᵣ': 'r' });
+const subDigits = (s) => { let o = ''; for (const c of s)
+    o += SUBS[c]; return o; };
+const isWord = (c) => !!c && /[\p{L}\p{N}_]/u.test(c);
+const OPEN = '([{', CLOSE = ')]}';
+/** The index of the bracket that closes the one at i (round, square or curly, nested), or -1 when it is not closed. */
+function closeOf(s, i) {
+    const re = /[([{)\]}]/g;
+    re.lastIndex = i;
+    let depth = 0;
+    for (let m = re.exec(s); m; m = re.exec(s)) {
+        depth += OPEN.includes(m[0]) ? 1 : -1;
+        if (depth === 0)
+            return m.index;
+    }
+    return -1;
+}
+// for each opening bracket of s, the index of the bracket of the same kind that closes it (−1 when none), in one pass
+function closers(s) {
+    const out = new Int32Array(s.length).fill(-1), open = [];
+    for (const m of s.matchAll(/[([{)\]}]/g)) {
+        const k = CLOSE.indexOf(m[0]);
+        if (k === -1)
+            open.push(m.index);
+        else if (open.length && s[open[open.length - 1]] === OPEN[k])
+            out[open.pop()] = m.index;
+    }
+    return out;
+}
+/** Whether the brackets from i to j (the opening one and its closing one) hold a "," or ";" at their own level: two arguments. */
+function hasTopComma(s, i, j) {
+    const re = /[([{)\]},;]/g;
+    re.lastIndex = i + 1;
+    let depth = 0;
+    for (let m = re.exec(s); m && m.index !== j; m = re.exec(s)) {
+        const c = m[0];
+        if (c === ',' || c === ';') {
+            if (depth === 0)
+                return true;
+        }
+        else
+            depth += OPEN.includes(c) ? 1 : -1;
+    }
+    return false;
+}
+// the end of a run of re from i (i itself when there is none): sticky patterns, so that the scan stops where the run does
+const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
+const runEnd = (re, s, i) => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
+/** The operand that starts at i (spaces skipped): a group in brackets, a number, or a name with its arguments; [start, end) or null.
+ *  (close: the closers of s, when the caller has them: the brackets in one step.) */
+function operandAt(s, i, close) {
+    const a = runEnd(RUN_SPACE, s, i);
+    const shut = (k) => (close ? close[k] : closeOf(s, k));
+    if (OPEN.includes(s.charAt(a)) && s.charAt(a) !== '') {
+        const b = shut(a);
+        return b === -1 ? null : [a, b + 1];
+    }
+    const n = runEnd(RUN_NUM, s, a);
+    if (n !== a)
+        return [a, n];
+    const w = runEnd(RUN_NAME, s, a);
+    if (w === a)
+        return null;
+    if (s.charAt(w) !== '(')
+        return [a, w];
+    const c = shut(w);
+    return c === -1 ? null : [a, c + 1];
+}
+// the parts of a text outside quotes ("…" and '…' are the page's notes and names: never read as symbols)
+const outsideQuotes = (src) => String(src || '').split(/("[^"]*"|'[^']*')/).filter((p, i) => i % 2 === 0);
+function apply(s, edits) {
+    if (!edits.length)
+        return s;
+    edits.sort((a, b) => a.at - b.at);
+    let out = '', last = 0;
+    for (const e of edits) {
+        out += s.slice(last, e.at) + e.ins;
+        last = e.at + e.del;
+    }
+    return out + s.slice(last);
+}
+const NEEDS = /[≦≧¬₀-₉ₙᵣΓ∜ℯⅇⅈ‖α-ορ-ωϕϑϵϱ]|n[CP]r/u;
+// the small Greek letters but π (π is the constant): a letter alone is an unknown (D-058 ②, as corrected 12-19 22:05)
+const GREEK = /[α-ορ-ωϕϑϵϱ]/u;
+// ¬ (D-059 ②, the owner's approval of 12-19 22:1x; QCalc実装's notOfLogic): before brackets that hold a comparison or logic it is the
+// logical not of the engine, !(…) (¬(1 > 2) = 1); before true or false too. Before a number, or brackets of numbers, it stays the engine's
+// not of the bits (¬5 = −6: 2.0.0, IN05 of test-input200); before a letter it stays for the tool of logic (x ∨ ¬x). The signs and words of
+// logic, the digits and the letters are counted once (prefix sums): whether the brackets of each ¬ hold one is a subtraction, so that
+// ¬(¬(¬(…))) stays linear.
+const LOGIC = /[<>≤≥=≠∧∨⊻⊕⇒⇔↔]|(?<![\p{L}\p{N}_])(?:and|or|xor|not|true|false)(?![\p{L}\p{N}_])/gu;
+function notsOf(s, close) {
+    const out = [], n = s.length;
+    const logic = new Int32Array(n + 1), digit = new Int32Array(n + 1), letter = new Int32Array(n + 1);
+    LOGIC.lastIndex = 0;
+    for (let m = LOGIC.exec(s); m; m = LOGIC.exec(s))
+        logic[m.index + 1] = 1;
+    for (let i = 0; i !== n; i++) {
+        logic[i + 1] += logic[i];
+        digit[i + 1] = digit[i] + (/\d/.test(s[i]) ? 1 : 0);
+        letter[i + 1] = letter[i] + (/[\p{L}_]/u.test(s[i]) ? 1 : 0);
+    }
+    // (each ¬ found by a pattern, not by indexOf from i + 1: a mutant i − 1 found the same ¬ for ever, and the memory ran out)
+    for (const g of s.matchAll(/¬/g)) {
+        const i = g.index, k = runEnd(RUN_SPACE, s, i + 1);
+        if (s[k] === '(') {
+            const c = close[k];
+            if (c === -1)
+                continue;
+            if (logic[c] - logic[k + 1] > 0)
+                out.push({ at: i, op: k, end: c + 1, kind: 'not-logic' });
+            else if (digit[c] - digit[k + 1] > 0 && letter[c] - letter[k + 1] === 0)
+                out.push({ at: i, op: k, end: c + 1, kind: 'not-bits' });
+            continue;
+        }
+        const d = runEnd(RUN_NUM, s, k);
+        if (d !== k) {
+            out.push({ at: i, op: k, end: d, kind: 'not-bits' });
+            continue;
+        }
+        const w = runEnd(RUN_NAME, s, k), word = s.slice(k, w);
+        if (word === 'true' || word === 'false')
+            out.push({ at: i, op: k, end: w, kind: 'not-logic' });
+    }
+    return out;
+}
+// log₂(x), log₂ x → log(x, 2): "log" not inside a longer name, subscript digits, spaces, then the operand (QCalc実装's logBase took brackets
+// only; S1 reads log₂ 8 and log₂ sin(x) as textbooks write them)
+function logBase(s) {
+    if (s.indexOf('log') === -1)
+        return s;
+    const close = closers(s), edits = [];
+    for (const g of s.matchAll(/log/g)) {
+        const i = g.index;
+        if (isWord(s[i - 1]))
+            continue;
+        const j = runEnd(RUN_SUB, s, i + 3);
+        if (j === i + 3)
+            continue;
+        const base = subDigits(s.slice(i + 3, j)), k = runEnd(RUN_SPACE, s, j);
+        if (s[k] === '(') {
+            if (close[k] === -1)
+                continue;
+            edits.push({ at: i, del: k - i, ins: 'log' }, { at: close[k], del: 0, ins: ', ' + base });
+            continue;
+        }
+        const op = operandAt(s, k, close);
+        if (op)
+            edits.push({ at: i, del: op[0] - i, ins: 'log(' }, { at: op[1], del: 0, ins: ', ' + base + ')' });
+    }
+    return apply(s, edits);
+}
+// ∜(x) → root((x), 4), ∜16 → root(16, 4), ∜sin(x) → root(sin(x), 4) (QCalc実装's fourthRoot; a name with its brackets: S1)
+function fourthRoot(s) {
+    if (s.indexOf('∜') === -1)
+        return s;
+    const close = closers(s), edits = [];
+    for (const g of s.matchAll(/∜/g)) {
+        const i = g.index, k = runEnd(RUN_SPACE, s, i + 1);
+        if (s[k] === '(') {
+            if (close[k] !== -1)
+                edits.push({ at: i, del: k - i, ins: 'root(' }, { at: close[k] + 1, del: 0, ins: ', 4)' });
+            continue;
+        }
+        const op = operandAt(s, k, close);
+        if (op)
+            edits.push({ at: i, del: k - i, ins: 'root(' }, { at: op[1], del: 0, ins: ', 4)' });
+    }
+    return apply(s, edits);
+}
+// ‖v‖ → norm(v), pairs from the left (a ‖ without its pair is left)
+const norms = (s) => (s.indexOf('‖') === -1 ? s : s.replace(/‖([^‖]*)‖/g, 'norm($1)'));
+// ℯ ⅇ → e, ⅈ → i, apart from a number or a name next to it (2ℯ → 2 e: QCalc実装's letters)
+function letters(s) {
+    if (!/[ℯⅇⅈ]/u.test(s))
+        return s;
+    return s.replace(/[ℯⅇⅈ]/gu, (c, at, all) => (isWord(all[at - 1]) ? ' ' : '') + (c === 'ⅈ' ? 'i' : 'e') + (isWord(all[at + 1]) ? ' ' : ''));
+}
+/**
+ * The expression with the symbols the engine does not read (or reads as something else) written as it reads them. Changes nothing in a
+ * text without them (the 800 problems, a number of 200,000 digits): see core/test/symbols.test.ts. Quoted text is left as it is.
+ *   ≦ ≧ → ≤ ≥ (Japanese textbooks); ¬(a comparison or logic), ¬true → !(…), !true: the engine reads ¬ as ~, a NOT of the bits, which
+ *   stays for a number (¬5 = −6), and a letter after ¬ is the logic tool's (approved 12-19 22:1x); ₙCᵣ ₙPᵣ ₙHᵣ → comb, perm,
+ *   comb(n + r - 1, r); 5 nCr 2 → comb(5, 2); log₂ x, log₂(x) → log(x, 2); Γ( → gamma(; ∜x → root(x, 4); ℯ ⅇ ⅈ → e e i; ‖v‖ → norm(v);
+ *   a small Greek letter but π (not μ of a unit, not θ( δ( φ(, not in a run with other Greek letters) → \α, an unknown: the engine read
+ *   α as the fine-structure constant, σ as Stefan–Boltzmann's, φ as the golden ratio … (D-058 ②; those constants by their names).
+ * log without a base stays the natural logarithm, as the engine reads it (D-058 ①, as corrected): the page says so under the field.
+ * defined: the names of the user's variables (definedVars of the page): their letters stay theirs.
+ */
+function readSymbols(src, defined) {
+    if (!src || !NEEDS.test(src))
+        return src;
+    const keep = kept(src, defined);
+    let at = 0;
+    return src.split(/("[^"]*"|'[^']*')/).map((part, i) => { const from = at; at += part.length; return i % 2 === 1 ? part : readPart(part, keep, from); }).join('');
+}
+/** The first name of readSymbols (D-054 ③, QCalc実装): the same, without the user's variables. */
+function toEngine(expr) { return readSymbols(String(expr)); }
+// the small Greek letters to keep as typed: the user's variables (definedVars of the page: after β = 5, β is 5), and the letter defined at
+// the start (β = 5, θ := 30°: the engine makes it a variable; \β = 5 would be an equation). Gives a test of (letter, index in src).
+function kept(src, defined) {
+    const names = new Set(defined || []);
+    const def = /^\s*([α-ορ-ωϕϑϵϱ])\s*(?::=|=(?!=))/u.exec(src), defAt = def ? def[0].indexOf(def[1]) : -1;
+    return (c, i) => names.has(c) || i === defAt;
+}
+function readPart(s0, keep, from) {
+    let s = s0.replace(/[≦≧]/g, (c) => (c === '≦' ? '≤' : '≥'));
+    if (s.indexOf('¬') !== -1)
+        s = apply(s, notsOf(s, closers(s)).filter((x) => x.kind === 'not-logic').map((x) => ({ at: x.at, del: x.op - x.at, ins: '!' })));
+    // ₙCᵣ ₙPᵣ ₙHᵣ (the Japanese textbooks' forms; a run of subscripts read from its start only: linear); after a name or a number, apart
+    s = s.replace(/(?<![₀-₉ₙ])([₀-₉ₙ]+)([CPH])([₀-₉ᵣ]+)/gu, (all, n, k, r, at, whole) => {
+        const N = subDigits(n), R = subDigits(r), pre = isWord(whole[at - 1]) ? ' ' : '';
+        return pre + (k === 'C' ? 'comb(' + N + ', ' + R + ')' : k === 'P' ? 'perm(' + N + ', ' + R + ')' : 'comb(' + N + ' + ' + R + ' - 1, ' + R + ')');
+    });
+    // 5 nCr 2, 5 nPr 2 (the keys of other calculators; the engine read nanocoulombs). (?<!…): a run of digits is tried from its first digit
+    // only, not from each (200,000 digits: once, not 200,000 times)
+    s = s.replace(/(?<![\d.])(\d+)\s*n([CP])r\s*(\d+)/g, (m, n, k, r) => (k === 'C' ? 'comb(' : 'perm(') + n + ', ' + r + ')');
+    s = logBase(s);
+    s = s.replace(/Γ(?=[ \u00a0]*\()/g, 'gamma');
+    s = fourthRoot(s);
+    s = letters(s);
+    s = norms(s);
+    // (the rules above never change the start "β =" of a definition: its place is the same in s)
+    return greekUnknowns(s, keep, from);
+}
+// Whether the small Greek letter at i is read as an unknown (D-058 ②, 12-19), its run of letters having no other Greek letter:
+//   - not after "\" or "'" (\α is one already), not θ δ φ before "(" (θ(x) the Heaviside function, δ(x) Dirac's delta, φ(n) Euler's
+//     totient: the engine's functions, the table in handoff; any other letter before "(" is a letter times the bracket, as a(2 + 3): σ(12)
+//     was stefan × 12), nor before a subscript digit (α₁: the engine has no reading of it yet: handoff);
+//   - not μ before a Latin letter (μm, μs, μmol: the micro prefix of the units).
+// Otherwise each one, alone or next to letters (αβ = α·β, αx = α·x, as the engine splits αx itself).
+// The same way as the x key's letters (VAR_LETTERS: \θ) and the polar graphs (POLAR_VAR), which take \θ as θ.
+const LETTER_RUN = /[\p{L}\p{M}]+/gu, OTHER_GREEK = /(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u;
+function greekAt(s, i) {
+    const c = s[i], prev = s.charAt(i - 1), next = s.charAt(i + 1);
+    if (prev === '\\' || prev === "'" || /[₀-₉]/.test(next))
+        return false;
+    if (c === 'μ' && /[A-Za-z]/.test(next))
+        return false;
+    return !(/[θδφ]/.test(c) && s.charAt(runEnd(RUN_SPACE, s, i + 1)) === '(');
+}
+// each small Greek letter read as an unknown, in the runs of letters without other Greek letters (each run read once: linear)
+function greekLetters(s, keep, from) {
+    const out = [];
+    if (!GREEK.test(s))
+        return out;
+    for (const m of s.matchAll(LETTER_RUN)) {
+        const run = m[0];
+        if (!GREEK.test(run) || OTHER_GREEK.test(run))
+            continue;
+        let i = m.index;
+        for (const c of run) {
+            if (GREEK.test(c) && greekAt(s, i) && !keep(c, from + i))
+                out.push(i);
+            i += c.length;
+        }
+    }
+    return out;
+}
+// (keep: the user's letters; from: where s is in what was typed, for the letter of a definition)
+function greekUnknowns(s, keep, from) {
+    return apply(s, greekLetters(s, keep, from).map((i) => ({ at: i, del: 0, ins: '\\' })));
+}
+// a number, a division written tight (no space around ÷ or /), its number, then a space and brackets, π or √: 6÷2 (1+2) is
+// (6 ÷ 2)(1 + 2) = 9, from the left (the engine's adaptive reading). Without that space, or with spaces around ÷ (6 ÷ 2 (1 + 2)), the
+// engine reads 6 ÷ (2(1 + 2)) = 1 and warns itself (measured 12-19; D-058 ④). (?<!…): a run of digits is tried from its first digit.
+const SPACED_DIV = /(?<![\d.,\p{L}_)\]])\d[\d.,]*[÷/](?:\d[\d.,]*|π)[ \t]+[(π√]/gu;
+const LB_LOG = /(?<![\p{L}\p{N}_])lb[ \t]*\(/gu;
+/**
+ * The readings of an expression as typed, for the page to say (D-058, and ¬ approved 12-19 22:1x): small Greek letters read as unknowns,
+ * ¬ as "not" or as the NOT of the bits, a division before a space and brackets, lb( as the logarithm to base 2. Quoted text is skipped.
+ * (log without a base and 6 ÷ 2(1 + 2) are said by the engine's own messages; 0⁰ by hasZeroPow on the answer.) Linear, as readSymbols.
+ */
+function readings(src, defined) {
+    const greek = [], nots = [], divs = [], lbs = [];
+    const keep = kept(src, defined);
+    for (const s of outsideQuotes(src)) {
+        const from = src.indexOf(s);
+        for (const i of greekLetters(s, keep, from))
+            if (!greek.includes(s[i]))
+                greek.push(s[i]);
+        let close = null;
+        const cl = () => (close = close || closers(s));
+        if (s.indexOf('¬') !== -1)
+            for (const x of notsOf(s, cl()))
+                nots.push({ kind: x.kind, part: s.slice(x.op, x.end) });
+        for (const m of s.matchAll(SPACED_DIV)) {
+            const last = m.index + m[0].length - 1, op = operandAt(s, s[last] === '√' ? last + 1 : last, cl());
+            divs.push({ kind: 'spaced-div', part: s.slice(m.index, op ? op[1] : last + 1) });
+        }
+        for (const m of s.matchAll(LB_LOG)) {
+            const c = cl()[m.index + m[0].length - 1];
+            lbs.push({ kind: 'lb-log', part: s.slice(m.index, c === -1 ? s.length : c + 1) });
+        }
+    }
+    const out = greek.length ? [{ kind: 'greek', part: greek.join(', ') }] : [];
+    return out.concat(nots, divs, lbs);
+}
+/** Whether an answer of the engine has 0⁰ in it, left as it is: the page says why (D-058 ③, as corrected: 0⁰ has no set value). */
+function hasZeroPow(result) {
+    return /(^|[^\d.,\u202f\u2009])0⁰(?![\d⁰¹²³⁴⁵⁶⁷⁸⁹])/.test(String(result || ''));
+}
+// ---- symbols that stop a calculation ---------------------------------------------------------------------------------------------
+const STOPS = new Map();
+for (const s of SYMBOLS)
+    if (s.why)
+        for (const c of s.chars)
+            if (Array.from(c).length === 1 && /[^\x00-\x7f]/.test(c) && !STOPS.has(c))
+                STOPS.set(c, s);
+/** The first symbol of the text that a calculation cannot use (D-054 ⑧, D-058 ④: ≈ ≒ ∀ ⊥ …), with the character, or null. Quoted text
+ *  is not looked at. The page asks the tools of sets and logic first (they compute ∪, ⇒ …). */
+function stopSymbol(src) {
+    for (const part of outsideQuotes(src))
+        for (const c of part) {
+            const s = STOPS.get(c);
+            if (s)
+                return { sym: s, char: c };
+        }
+    return null;
+}
+// ---- names, candidates and replacements --------------------------------------------------------------------------------------------
+/** The text in the language, or English when it is not written yet. */
+function textIn(t, lang) {
+    const v = t[lang];
+    return v ? v : t.en;
+}
+/** The symbol with this id, or null. */
+function symbolById(id) {
+    for (const s of SYMBOLS)
+        if (s.id === id)
+            return s;
+    return null;
+}
+// the Japanese readings in kana of the names in kanji (積分 is typed せきぶん before it is converted): for the search by name only
+const KANA = {
+    'integral': 'せきぶん', 'double-integral': 'にじゅうせきぶん', 'derivative': 'びぶん どうかんすう', 'partial': 'へんびぶん', 'lim': 'きょくげん', 'sum': 'そうわ',
+    'product': 'そうじょう', 'sqrt': 'へいほうこん', 'cbrt': 'りっぽうこん', 'pi': 'えんしゅうりつ', 'infinity': 'むげんだい', 'e': 'ねいぴあすう',
+    'i': 'きょすうたんい', 'approx': 'ほぼひとしい', 'le': 'いか', 'ge': 'いじょう', 'neq': 'ひとしくない', 'less': 'みまん',
+    'factorial': 'かいじょう', 'combination': 'くみあわせ', 'permutation': 'じゅんれつ', 'repeated-combination': 'ちょうふくくみあわせ', 'log': 'たいすう', 'ln': 'しぜんたいすう',
+    'lg': 'じょうようたいすう', 'gamma-function': 'がんまかんすう', 'floor': 'がうすきごう きりすて', 'ceil': 'きりあげ', 'mod': 'あまり じょうよ', 'gcd': 'さいだいこうやくすう',
+    'lcm': 'さいしょうこうばいすう', 'empty-set': 'くうしゅうごう', 'union': 'わしゅうごう', 'intersection': 'きょうつうぶぶん', 'subset': 'ぶぶんしゅうごう', 'complement': 'ほしゅうごう',
+    'in': 'ぞくする', 'forall': 'すべての', 'exists': 'そんざいする', 'implies': 'ならば', 'iff': 'どうち', 'not': 'ひてい',
+    'and': 'かつ', 'or': 'または', 'parallel': 'へいこう', 'perpendicular': 'すいちょく', 'angle': 'かく', 'triangle': 'さんかくけい',
+    'congruent': 'ごうどう', 'similar': 'そうじ', 'arc': 'こ', 'vector-arrow': 'べくとる', 'dot': 'ないせき', 'cross': 'がいせき',
+    'det': 'ぎょうれつしき', 'transpose': 'てんち', 'identity-matrix': 'たんいぎょうれつ', 'conjugate': 'きょうやくふくそすう', 'arg': 'へんかく', 're': 'じつぶ',
+    'im': 'きょぶ', 'abs': 'ぜったいち', 'degree': 'ど かくど', 'radian': 'らじあん こどほう', 'sin': 'せいげん', 'cos': 'よげん',
+    'tan': 'せいせつ', 'percent': 'ひゃくぶんりつ', 'divide': 'わりざん', 'times': 'かけざん じょうほう', 'plus': 'たしざん かほう', 'minus': 'ひきざん げんぽう',
+    'equals': 'とうごう ひとしい', 'propto': 'ひれい', 'probability': 'かくりつ', 'expectation': 'きたいち', 'variance': 'ぶんさん', 'normal-dist': 'せいきぶんぷ',
+    'binomial-dist': 'にこうぶんぷ', 'nabla': 'なぶら こうばい', 'naturals': 'しぜんすう', 'integers': 'せいすう', 'rationals': 'ゆうりすう', 'reals': 'じっすう',
+    'complexes': 'ふくそすう', 'power': 'べきじょう るいじょう', 'fraction': 'ぶんすう', 'ratio': 'ひ', 'therefore': 'ゆえに', 'because': 'なぜならば',
+    'norm': 'おおきさ', 'inverse': 'ぎゃくかんすう ぎゃくぎょうれつ',
+};
+const fold = (s) => s.normalize('NFKC').toLowerCase().replace(/[\s()（）・、,]/g, '').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const INDEX = new Map();
+function indexOf(lang) {
+    const had = INDEX.get(lang);
+    if (had)
+        return had;
+    const at = new Map();
+    const add = (text, sym, rank) => {
+        const k = fold(text);
+        if (!k)
+            return;
+        const list = at.get(k);
+        if (list)
+            list.push({ key: k, sym, rank });
+        else
+            at.set(k, [{ key: k, sym, rank }]);
+    };
+    for (const s of SYMBOLS) {
+        add(textIn(s.name, lang), s, 0);
+        add(textIn(s.reading, lang), s, 1);
+        if (lang !== 'en') {
+            add(s.name.en, s, 2);
+            add(s.reading.en, s, 2);
+        }
+        for (const a of s.aliases)
+            add(a, s, 3);
+        if (lang === 'ja' && KANA[s.id])
+            for (const k of KANA[s.id].split(' '))
+                add(k, s, 1);
+        for (const l of s.latex) {
+            const m = /^\\([A-Za-z]+)/.exec(l);
+            if (m)
+                add(m[1], s, 3);
+        }
+    }
+    // the keys in the order of their UTF-16 code units (the default order of sort, the same as < in the binary search)
+    const ix = { keys: Array.from(at.keys()).sort(), at };
+    INDEX.set(lang, ix);
+    return ix;
+}
+/** Every key of the names in a language (a name, a reading, the English ones, other names and LaTeX names), with its symbol and rank. */
+function nameIndex(lang) {
+    const ix = indexOf(lang);
+    return ix.keys.flatMap((k) => ix.at.get(k));
+}
+/** The symbols whose names begin with what was typed (at least 2 characters), best first, at most max: the first of the sorted keys
+ *  not before it, then the keys that follow with the same beginning (within the 16 ms of §4: core/test/symbols.test.ts). Best: the key typed
+ *  in full, then a name before a reading before an English name before other names, then the shorter key. */
+function findSymbols(typed, lang, max) {
+    const q = fold(typed);
+    if (Array.from(q).length < 2)
+        return [];
+    const { keys, at } = indexOf(lang);
+    // (the first key not before q, in the order of the keys: about 2,700 comparisons, far within the 16 ms; a binary search's mutants
+    // looped until the time of the test ran out)
+    const lo = keys.findIndex((k) => k >= q);
+    const found = [];
+    if (lo !== -1)
+        for (const k of keys.slice(lo)) {
+            if (!k.startsWith(q))
+                break;
+            found.push(...at.get(k));
+        }
+    const score = (f) => (f.key === q ? 0 : 1000) + f.rank * 100 + Math.min(f.key.length, 99);
+    found.sort((a, b) => score(a) - score(b));
+    const out = [];
+    for (const f of found) {
+        if (!out.includes(f.sym))
+            out.push(f.sym);
+        if (out.length >= max)
+            break;
+    }
+    return out;
+}
+const REPLACE = SYMBOLS.flatMap((s) => s.ascii.map((a) => [a, s.chars[0]]));
+/**
+ * The replacement of what was just typed (D-054 ⑥, a setting turns it off): <= → ≤, >= → ≥, != → ≠, -> → →, when the text before the
+ * caret ends with it. "!=" after a number, a name or a bracket is a factorial and "=" (5!=120): not replaced. Gives the new text before
+ * the caret, or null.
+ */
+function typedReplace(before) {
+    for (const [a, c] of REPLACE) {
+        if (!before.endsWith(a))
+            continue;
+        const prev = before[before.length - a.length - 1] || '';
+        if (a === '!=' && (isWord(prev) || prev === ')' || prev === ']'))
+            return null;
+        return before.slice(0, before.length - a.length) + c;
+    }
+    return null;
+}
+/** The character of a LaTeX command of the ledger (\leqq → ≦, \in → ∈, \partial → ∂), or null: for the textbook input (mltex.js). */
+function latexSymbol(cmd) {
+    for (const s of SYMBOLS)
+        for (const l of s.latex)
+            if (l === cmd && Array.from(s.chars[0]).length === 1)
+                return s.chars[0];
+    return null;
+}
+return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, operandAt, readSymbols, toEngine, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, latexSymbol });
+})();
 })();

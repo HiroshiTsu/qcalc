@@ -28,6 +28,12 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :tip: Tippen Sie auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multiplizieren Sie mit der Taste × (oder *).
 
+## new-2-2 | Neu in 2.2
+QCalc 2.2 liest mehr Zeichen der Mathematik so, wie Schulbücher sie schreiben, und zeigt, wie ein Ausdruck gelesen wurde, wo Rechner ihn verschieden lesen.
+- **Zeichen der Schulbücher**: `≦` und `≧`, `₅C₂`, `₅P₂` und `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` und `ℯ` werden berechnet. Kleine griechische Buchstaben außer π (α, β, θ, σ …) sind Buchstaben wie im Schulbuch; die Konstanten haben ihre Namen (`fine_structure`, `golden`) ([Wie Ausdrücke gelesen werden](#reading)).
+- **Lesarten angezeigt**: log ohne Basis ist der natürliche Logarithmus (die Taste log₁₀ und `lg` geben den Zehnerlogarithmus), `6÷2 (1+2)` mit Leerzeichen nach der Division wird von links gerechnet, `¬(1 > 2)` ist „nicht“, und 0⁰ bleibt stehen, mit dem Grund.
+- **Zeichen zum Schreiben**: ≈, ≒ und andere Zeichen, die nicht zum Rechnen sind, halten eine Rechnung an, mit dem Grund; in einer Notiz (in Anführungszeichen) dürfen sie stehen.
+
 ## new-2-1 | Neu in 2.1
 QCalc 2.1 bringt eine zweite Rechen-Engine für symbolische Mathematik, eine Eingabe von Formeln wie im Lehrbuch und mehr Sorgfalt mit Ihren Daten.
 - **Symbolisches Rechnen** (kostenlos, mit der Engine Giac neben der gewohnten): Laplace-Transformationen (`laplace(sin(t), t, s)`), Eigenwerte und Eigenvektoren, Partialbrüche und die exakten Formen von Integralen, Summen und Grenzwerten, die die gewohnte Engine nur als Dezimalzahl liefert (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Jedes Ergebnis von Giac wird zuerst geprüft: Eines, das die Probe nicht besteht, wird nicht angezeigt. Bei einem bestimmten Integral mit einem Pol im Intervall wird gesagt, dass es divergiert.
@@ -203,6 +209,17 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Eine in einer Tabellenkalkulation (Excel, Google Tabellen) kopierte Spalte oder Tabelle – zwei oder mehr Werte in Zeilen oder mit Tabs – fragt beim Einfügen ins Eingabefeld, was damit geschehen soll: mit + addieren, als Zeilen in die Rechennotizen, als Daten der Statistik oder als Matrix (ab zwei Spalten). Zellen nur mit Wörtern (Überschriften) werden weggelassen. Eine Zeile wird wie bisher eingefügt.
 :tip: [[Make them lines of the history (worked out one by one)]] nimmt aus jeder Zeile einen Ausdruck und berechnet sie von oben, als würde jeder eingetippt und [[!=]] gedrückt, und fügt sie dem Verlauf hinzu (bei [[Copy as a table]] von QCalc die Spalte der Ausdrücke). Zeilen, die sich nicht berechnen lassen, werden weggelassen und genannt; [[⤶ Undo]] nimmt alle eingefügten Zeilen zurück.
 :mistake: Klammern, die nicht paarweise stehen, führen zu einem Fehler. Die Meldung sagt, was zu korrigieren ist.
+
+## reading | Wie Ausdrücke gelesen werden
+:what: Wo Rechner einen Ausdruck verschieden lesen, folgt QCalc den Regeln unten. Wie er gelesen wurde, steht klein über dem Eingabefeld (so liest ihn die Engine) und unter dem Ergebnis.
+- **log**: `log(x)` ohne Basis ist der natürliche Logarithmus ln, wie in Büchern der Oberstufe und der Hochschule. Der Zehnerlogarithmus ist die Taste log₁₀ auf der Seite Funktionen, `lg(x)` oder `log₁₀(x)`; der Logarithmus zur Basis 2 ist `lb(x)` oder `log₂ x`. lb nach einer Zahl ist das Pfund: `5 lb to kg`.
+- **Division und Multiplikation ohne Zeichen**: `6 ÷ 2(1 + 2)` ist 1, gelesen als 6 ÷ (2(1 + 2)): Die Multiplikation ohne Zeichen zwischen einer Zahl und Klammern kommt zuerst, und ein Hinweis sagt es. Nur wenn die Division ohne Leerzeichen geschrieben ist und danach ein Leerzeichen folgt, wie in `6÷2 (1+2)`, wird von links gerechnet: (6 ÷ 2) × (1 + 2) = 9; mit Leerzeichen um ÷ ist `6 ÷ 2 (1 + 2)` wieder 1. Ebenso ist `1/2π` gleich 1/(2π), `1/2 π` gleich π/2 und `1 / 2 π` gleich 1/(2π). Klammern machen es eindeutig.
+- **Kleine griechische Buchstaben**: alle außer π (α, β, γ, θ, σ, φ …) sind Buchstaben (Unbekannte): `α + β`, `sin(θ)`. Konstanten gibt man mit ihrem Namen ein oder wählt sie aus der Liste der Konstanten: die Feinstrukturkonstante `fine_structure`, der Goldene Schnitt `golden`, die Euler-Mascheroni-Konstante `euler`, die Stefan-Boltzmann-Konstante `stefan`. Nach `α = 0,5` ist α gleich 0,5. Einheiten bleiben: Ω, und μ vor einer Einheit (μm, μs). Σ und Π bleiben auch. θ(x), φ(n) und δ(x) mit Klammern sind vorerst Funktionen der Engine (Heaviside-Funktion, Eulersche Phi-Funktion, Dirac-Delta).
+- **0⁰**: wird nicht berechnet. 0⁰ hat keinen festen Wert: Das a⁰ = 1 der Schulbücher gilt für a ≠ 0, und manche Regeln, etwa im binomischen Lehrsatz, setzen es als 1 fest.
+- **¬**: Vor Klammern mit einem Vergleich oder mit Logik ist es „nicht“: `¬(1 > 2)` = 1 (wahr). Vor einer Zahl kehrt es die Bits um: `¬5` = −6. Mit Buchstaben (`¬p ∨ q`) rechnet das Werkzeug für Logik.
+- **Zeichen zum Schreiben**: ≈, ≒, ∀, ⊥ und andere Zeichen, die nicht zum Rechnen sind, halten die Rechnung an, mit dem Grund. In Anführungszeichen (einer Notiz) dürfen sie stehen: `1/3 "≈ 0,333"`.
+- **Schreibweisen der Schulbücher**: `≦` und `≧` sind ≤ und ≥; `₅C₂`, `₅P₂` und `₃H₂` sind Kombinationen, Variationen und Kombinationen mit Wiederholung; `log₂ 8` ist der Logarithmus zur Basis 2; `∜16` die vierte Wurzel; `‖v‖` die Länge eines Vektors; `ℯ` ist e.
+:example: `6÷2 (1+2)` → `= 9`, darunter „6÷2 (1+2): von links gerechnet, (a÷b) × c, wegen des Leerzeichens nach der Division“
 
 ## results | Das Ergebnis lesen: exakt, genähert, Brüche
 :what: Ein Ergebnis mit „=“ ist exakt, eines mit „≈“ genähert. Ergebnisse mit Brüchen oder √ zeigen auch die Dezimalzahl, in der nächsten Zeile.

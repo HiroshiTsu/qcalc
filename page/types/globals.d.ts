@@ -11,6 +11,7 @@ declare const QalcCore: {
   engine: typeof import('../../core/src/engine.ts');
   async: typeof import('../../core/src/async.ts');
   clock: typeof import('../../core/src/clock.ts');
+  symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
 };
 // (the Android app's objects and the scripts of the page without types yet)
 declare const QalcNative: any;
