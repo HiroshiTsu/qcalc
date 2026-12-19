@@ -426,7 +426,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .pages-row .ptab { padding: 0 4px; min-width: 0; }
 .ptab-t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ((1.22.0, 6) with the fifth tab (Bits) a little less room inside the tabs: "Funktionen" lacked 1 px at 360 px and ended in "…") */
-.pages-row .pages:has(#tab-prog) .ptab, .keypad.kb-compact .pages:has(#tab-prog) .ptab { padding: 0 3px; }
+.pages-row .pages:has(#tab-prog) .ptab, .keypad.kb-compact .pages:has(#tab-prog) .ptab,
+.pages-row .pages:has(#tab-sym) .ptab, .keypad.kb-compact .pages:has(#tab-sym) .ptab { padding: 0 3px; } /* ((2.2.0, S2) the tab of symbols too */
 .keypad .toolbar, .keypad .pages-row { touch-action: none; }
 .kb-bar { display: block; width: 100%; height: 40px; border: 0; border-radius: 10px; background: var(--key-fn); color: var(--text); font-size: 22px; line-height: 1; padding: 0; touch-action: none; }
 .kb-bar[hidden] { display: none; }
@@ -1148,6 +1149,15 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 }
 .varpop[hidden] { display: none; }
 .varpop .key { width: 40px; height: 44px; font-size: 19px; background: var(--key-fn); flex: 0 0 auto; }
+/* ((2.2.0, D-054 S2) the page of symbols: the name of its field over two keys; the list of the fields in the pop-up of the x key, a grid of
+   their names (48 dp high, the one shown marked); the symbols in the font of the keys, not shrunk below 16 px */
+.grid .key.sym-field { grid-column: span 2; font-size: calc(14px * var(--fs, 1)); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid .key.sym-key { font-size: max(16px, calc(19px * var(--fs, 1))); }
+.varpop.sym-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); right: 6px; max-height: 60vh; overflow-y: auto; }
+.varpop.sym-fields .key { width: auto; min-height: 48px; height: auto; font-size: 14px; padding: 4px 6px; overflow-wrap: anywhere; }
+.varpop.sym-fields .key.on { background: var(--accent); color: var(--accent-text); font-weight: 700; }
+.grid .key.sym-blank { visibility: hidden; pointer-events: none; } /* (cells that keep the page 6 rows high: not seen, not read, not tapped) */
+.ptab#tab-sym .ptab-t { letter-spacing: .5px; }
 /* a form's variable box: letters to choose */
 .cf-vars { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 420px; }
 .cf-vars[hidden] { display: none; }

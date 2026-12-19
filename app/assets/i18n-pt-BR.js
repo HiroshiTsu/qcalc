@@ -20,6 +20,15 @@
     "t.statistics-an-example-is.fe6a73": "Estatística: um exemplo é testado sem substituir sua tabela, um arquivo CSV ou valores colados são conferidos antes de serem lidos, e o menor ou o maior valor pode ser usado sozinho",
     "t.what-is-new-in-2-1-user.2f3909": "Novidades da 2.1 (manual) ›",
     "t.also-new-in-2-1.a2113d": "Também novo na 2.1",
+    "t.symbol-keys-by-field.78b089": "Teclas de símbolos por área: relações, conjuntos, lógica, cálculo, letras gregas e mais",
+    "t.pinned-to-my-symbols.1f81ca": "Fixado em Meus símbolos: {0}",
+    "t.unpinned.2bc106": "Não está mais fixado: {0}",
+    "t.the-field-before.7c971b": "A área anterior",
+    "t.choose-a-field-of-symbols.56b3f0": "Escolher uma área de símbolos",
+    "t.the-field-after.52892b": "A área seguinte",
+    "t.touch-and-hold-to-pin.f2c379": " (toque e segure para fixar)",
+    "t.replace-with-as-you-type.73a4fa": "Substituir <= >= != -> por ≤ ≥ ≠ → ao digitar",
+    "t.with-the-keyboard-of-the.89c14e": "Com o teclado do celular. 5!=120 continua sendo fatorial e =",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Entrada de livro didático (MathLive): frações, potências e raízes como num livro didático",

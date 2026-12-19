@@ -222,6 +222,7 @@
   // a fraction: numerator and denominator as boxes to fill in (a selection becomes the numerator)
   const FRACTION = '(□)/(□)';
   const PAGES = {
+    get sym() { return symPage(); }, // ((2.2.0, D-054 S2) made when shown: symPage below
     num: [
       ['(', { ins: '(' }], [')', { ins: ')' }], ['%', { ins: '%' }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['AC', { act: 'clear', cls: 'ctl' }],
       ['7'], ['8'], ['9'], ['÷', { ins: '÷', op: true, cls: 'op has-more', long: () => insert(FRACTION, 0, false), hint: 'a/b', title: tr('t.divide-touch-and-hold-for-a.ce3604', 'Divide (touch and hold for a fraction □/□)', '割る（長押しで分数 □/□）') }], ['xʸ', { ins: '^', op: true, cls: 'op' }],
@@ -278,6 +279,7 @@
     ['num', '123', tr('t.digit-and-arithmetic-keys.9b437d', 'Digit and arithmetic keys', '数字と四則演算のキー'), ''], ['fn', tr('t.functions.2b961d', 'Functions', '関数'), tr('t.function-keys.00a7f2', 'Function keys', '関数のキー'), ''],
     ['calc', tr('t.calculus.c0b95d', 'Calculus', '解析'), tr('t.calculus-keys-derivatives.001317', 'Calculus keys (derivatives, integrals, limits)', '解析（微分・積分・極限）のキー'), 'Calculus'],
     ['mat', tr('t.matrix.58947e', 'Matrix', '行列'), tr('t.matrix-and-vector-keys.c1d5a1', 'Matrix and vector keys', '行列・ベクトルのキー'), 'Matrices & Vectors'],
+    ['sym', '≦∈α', tr('t.symbol-keys-by-field.78b089', 'Symbol keys by field: relations, sets, logic, calculus, Greek letters and more', '分野ごとの記号のキー：関係・集合・論理・解析・ギリシャ文字など'), ''],
     ['prog', tr('t.bits.a36a25', 'Bits', 'ビット'), tr('t.programmer-keys-bits.e4bfa0', 'Programmer keys: bits, hexadecimal, AND, OR, shifts', 'プログラマー向けのキー：ビット・16 進・AND・OR・シフト'), '']
   ];
   // letters for variables: touch and hold the x key to choose one (also offered in a form's variable box).
@@ -351,6 +353,7 @@
       // ((1.17.1) after =, a key of a form is a new calculation, as a function typed: the line kept goes back to the history and the
       // form opens empty (not filled in with the expression kept, which a tap on it, then the key, still does))
       if (o.form && !editTarget && (!o.formEmpty || !exprEl.value.trim() || kept)) { if (kept) releaseKept('clear'); openForm(o.form, o.init); }
+      else if (o.run) o.run(b); // ((2.2.0, D-054 S2) a key of the page of symbols
       else if (o.act) action(o.act);
       else {
         const nat = naturalKey(label); // ((1.20.0) the natural display: a power, a root … as a box to fill in)
@@ -403,7 +406,7 @@
   function openVarPop() {
     const xKey = $('#toolbar .key');
     if (!xKey) return;
-    varPopEl.textContent = '';
+    varPopEl.textContent = ''; varPopEl.classList.remove('sym-fields'); // ((2.2.0, S2) the pop-up of the fields was there before
     for (const l of VAR_LETTERS) {
       const b = el('button', { class: 'key', text: l, 'aria-label': l });
       bindPress(b, () => { vibrate(); closeVarPop(); insert(varText(l), 0, false); });
@@ -415,6 +418,45 @@
     varPopEl.style.top = Math.max(6, r.top - varPopEl.offsetHeight - 6) + 'px';
   }
   function closeVarPop() { varPopEl.hidden = true; }
+  // ((2.2.0, D-054 S2) the page of symbols: the keys of a field of the ledger (core/src/symbols.ts keysOf), "My symbols" (pinned, then
+  // recent) first. ◀ ▶ the field before and after, its name the list of the fields (in the pop-up of the x key); a symbol touched and
+  // held is pinned or unpinned. Its state is in the storage (qalc.symfield, qalc.symrecent, qalc.sympins), not in a let of start()
+  function symPage() {
+    const sy = QalcCore.symbols, F = sy.KEY_FIELDS, lang = document.documentElement.lang, mine = { pins: store.get('qalc.sympins', []), recent: store.get('qalc.symrecent', []) };
+    const saved = store.get('qalc.symfield', ''), cur = F.indexOf(saved) > 0 || (saved === 'mine' && sy.keysOf('mine', mine, lang).length) ? saved : sy.keysOf('mine', mine, lang).length ? 'mine' : 'relation';
+    // (drawn again: the click that follows the touch would land on the new key under the finger, ▶ twice; swallowed for 400 ms)
+    const redraw = () => { const g = $('#grid'), stop = (e) => { e.stopPropagation(); e.preventDefault(); }; g.addEventListener('click', stop, true); setTimeout(() => g.removeEventListener('click', stop, true), 400); renderPage(); };
+    const go = (f) => { store.set('qalc.symfield', f); redraw(); }, step = (d) => go(F[(F.indexOf(cur) + d + F.length) % F.length]);
+    const use = (k) => { if (k.form && !editTarget) { if (kept) releaseKept('clear'); openForm(k.form); } else insert(k.ins, k.back, false); store.set('qalc.symrecent', sy.used(store.get('qalc.symrecent', []), k.id)); };
+    const pin = (k) => {
+      const now = sy.pinned(store.get('qalc.sympins', []), k.id), on = now.includes(k.id);
+      store.set('qalc.sympins', now);
+      toast(on ? trf('t.pinned-to-my-symbols.1f81ca', 'Pinned to My symbols: {0}', '「よく使う記号」に留めました：{0}', k.label + ' ' + k.title) : trf('t.unpinned.2bc106', 'Unpinned: {0}', '留めるのをやめました：{0}', k.label + ' ' + k.title), 3000);
+      if (cur === 'mine') redraw();
+    };
+    const keys = sy.keysOf(cur, mine, lang);
+    /** @type {Array<[string, Object]>} */
+    const page = [['◀', { run: () => step(-1), cls: 'fn sym-nav', title: tr('t.the-field-before.7c971b', 'The field before', '前の分野') }],
+      [sy.fieldName(cur, lang) + ' ▾', { run: (b) => symFields(b, cur, go), cls: 'fn sym-field', title: tr('t.choose-a-field-of-symbols.56b3f0', 'Choose a field of symbols', '記号の分野を選ぶ') }],
+      ['▶', { run: () => step(1), cls: 'fn sym-nav', title: tr('t.the-field-after.52892b', 'The field after', '次の分野') }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }]];
+    return [...page, ...keys.map((k) => [k.label, { run: () => use(k), long: () => pin(k), title: k.title + tr('t.touch-and-hold-to-pin.f2c379', ' (touch and hold to pin)', '（長押しで留める）'), cls: 'fn sym-key' }]),
+        // (the page as high as the others, 5 rows: the keys of a short field do not move the field up and down)
+      ...Array.from({ length: Math.max(0, 20 - keys.length) }, () => ['', { run: () => {}, cls: 'sym-blank' }])];
+  }
+  // the fields of the page of symbols to choose from, in the pop-up of the x key (a grid of their names)
+  function symFields(key, cur, go) {
+    const sy = QalcCore.symbols, lang = document.documentElement.lang;
+    varPopEl.textContent = '';
+    varPopEl.classList.add('sym-fields');
+    for (const f of sy.KEY_FIELDS) {
+      const b = el('button', { class: 'key' + (f === cur ? ' on' : ''), text: sy.fieldName(f, lang), 'aria-pressed': String(f === cur) });
+      bindPress(b, () => { vibrate(); varPopEl.classList.remove('sym-fields'); closeVarPop(); go(f); });
+      varPopEl.append(b);
+    }
+    varPopEl.hidden = false;
+    varPopEl.style.left = '6px';
+    varPopEl.style.top = Math.max(6, key.getBoundingClientRect().top - varPopEl.offsetHeight - 6) + 'px';
+  }
   // a touch anywhere else closes the letters
   document.addEventListener('pointerdown', (e) => { if (!varPopEl.hidden && !varPopEl.contains(e.target)) closeVarPop(); }, true);
 
@@ -1343,6 +1385,11 @@
       const hadEnd = /[\r\n]\s*$/.test(exprEl.value);
       exprEl.value = exprEl.value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
       if (hadEnd) { commit(); return; }
+    }
+    // ((2.2.0, D-054 ⑥ S2) typed with the keyboard: <= >= != -> become ≤ ≥ ≠ → (not 5!=120; Settings › Input: qalc.symreplace)
+    if (e.inputType === 'insertText' && store.get('qalc.symreplace', true) !== false && exprEl.selectionStart === exprEl.selectionEnd) {
+      const at = exprEl.selectionStart, rep = QalcCore.symbols.typedReplace(exprEl.value.slice(0, at));
+      if (rep !== null) { exprEl.value = rep + exprEl.value.slice(at); exprEl.setSelectionRange(rep.length, rep.length); }
     }
     // same as the on-screen operator keys: "*" typed into an empty field continues from ans
     if (S.auto_ans && history.length && (!e.inputType || e.inputType.indexOf('insert') === 0) &&

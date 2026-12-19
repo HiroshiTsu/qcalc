@@ -921,9 +921,7 @@
   // ((2.2.0) an answer left as 0⁰: its reason is whole (3 lines in German), not cut at 2 lines as the other messages: .has-sym)
   function zeroPowIn(r) { return QalcCore.symbols.hasZeroPow(String((r && r.result) || '').split(/ [=≈] /).pop()); }
   function symbolNote(expr) {
-    let defined = [];
-    try { defined = Array.from(definedVars); } catch (e) { defined = []; }
-    return QalcCore.symbols.readings(expr, defined).map((r) => {
+    return QalcCore.symbols.readings(expr).map((r) => {
       const p = toDisplay(r.part);
       if (r.kind === 'greek') return trf('t.letters-unknowns-not.0d7890', '{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …', '{0} は文字（未知数）です。定数は名前で入れます（fine_structure、golden など）', r.part);
       // (D-061 ①, the owner's decision of 12-20 05:3x) a Greek letter alone before brackets: ζ(2) worked out as zeta(2) (ψ digamma, β(a, b)
@@ -1404,6 +1402,9 @@
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
   const definedVars = new Set(); // the names of the user's variables
+  // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
+  // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
+  QalcCore.symbols.useDefined(() => definedVars);
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
   // opened again keeps the engine, and with it these functions; a new start of the app has neither)

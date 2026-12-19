@@ -95,6 +95,9 @@
         tr('t.a-fifth-tab-and-or-xor-not.9877e8', 'A fifth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not', '5 つ目のタブ：AND・OR・XOR・NOT・シフトと A〜F。答えを 16・10・8・2 進とビットの並びで（8〜64 ビット、符号あり・なし）')],
       ['next_steps', tr('t.suggest-the-next-steps-under.906370', 'Suggest the next steps under the newest answer', '次の操作の候補を出す'), 'bool',
         tr('t.buttons-under-the-newest.146155', 'Buttons under the newest answer for what is often done next: details, graph, factor, derivative and the like', 'いちばん新しい答えの下に、次によく使う操作（詳しく・グラフ・因数分解・微分など）のボタンを出します')],
+      // ((2.2.0, D-054 ⑥ S2) the replacement of what is typed with the keyboard; kept in its own storage key, not in S
+      ['qalc.symreplace', tr('t.replace-with-as-you-type.73a4fa', 'Replace <= >= != -> with ≤ ≥ ≠ → as you type', '入力した <= >= != -> を ≤ ≥ ≠ → に置き換える'), 'store',
+        tr('t.with-the-keyboard-of-the.89c14e', 'With the keyboard of the phone. 5!=120 stays a factorial and =', 'スマホのキーボードで打ったとき。5!=120 は階乗と = のまま')],
       ['arg_hints', tr('t.show-the-arguments-of-a.b658ab', 'Show the arguments of a function while typing', '関数の引数のヒントを出す'), 'bool',
         tr('t.after-a-function-name-and.29f340', 'After a function name and "(", above the keys: its arguments (the one being typed in bold), what it does and an example', '関数の名前と「(」のあとに、キーの上に引数（入力中の引数は太字）・説明・例を出します')]
     ]],
@@ -105,7 +108,7 @@
     ]]
   ];
   // the settings that most people never change are under "More settings" (1.12.0), closed at first
-  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys', 'prog_keys', 'rpn', 'ar_filament', 'ar_fps', 'real_vulkan', 'real_fps'];
+  const ADV_SETTINGS = ['qalc.symreplace', 'structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys', 'prog_keys', 'rpn', 'ar_filament', 'ar_fps', 'real_vulkan', 'real_fps'];
   // the settings that are numbers: smallest, largest (now, and with QCalc Pro) and default value
   const NUMBER_RANGE = {
     precision: { min: 2, max: maxPrecision, limit: MAX_PRECISION, def: DEFAULTS.precision },
@@ -152,6 +155,10 @@
             p.skinMark = mark;
             input = box;
             input._box = box;
+          } else if (type === 'store') { // ((2.2.0, S2) a switch kept in its own storage key (the row's key), on at first
+            input = el('input', { type: 'checkbox' });
+            input.checked = store.get(key, true) !== false;
+            input.addEventListener('change', () => store.set(key, input.checked));
           } else if (type === 'bool') {
             input = el('input', { type: 'checkbox' });
             input.checked = !!S[key];
