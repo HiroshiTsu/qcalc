@@ -1,11 +1,62 @@
-# D-054 S1：記号の読み（feature/symbols-d054、QCalc実装2、2026-12-19）
+# feature/symbols-d054（D-054 ③ の始め、2.2.0、12-19、QCalc実装 → QCalc実装2 へ引き渡し）
+
+- 基点：integration/2.2.0 c0b1698（R1〜R4 の後）。レビュー担当 12-19 21:55【７】で、ここまでを push して QCalc実装2 に渡す。QCalc実装 はこのブランチをこれ以上直さない（担当解除）。
+- integration/2.2.0 には**まだ入れていない**（QCalc実装2 が続きを入れてから）。
+
+## 入れたもの
+
+| 物 | 中身 |
+|---|---|
+| core/src/symbols.ts（window.QalcCore.symbols） | `toEngine(expr)`：台帳（plan/symbols-d054）の計測で 2.1.1 が間違えた・読めなかった記号を、エンジンの書き方にする。≦ ≧ → ≤ ≥、¬(比べか論理) → !(…)、₅C₂ ₅P₂ ₃H₂ → comb・perm・comb(n + r − 1, r)、log₂(8) → log(8, 2)、Γ( → gamma(、∜ → root(…, 4)、ℯ ⅇ → e、ⅈ → i、‖v‖ → norm(v)。文字だけを扱い（数を読まない）、入力の長さに比例する時間（各段で 1 回読む、かっこの対は 1 回で求める、¬ の中の論理の字は 1 回で数える）。どれもない式は同じ文字のまま |
+| page/app/0090-elements-2.js | normalizeExpr が toEngine を通す（toInternal の後、nCr( の前） |
+| core/test/symbols.test.ts | 規則ごとの例（台帳の例と README の「見つかった問題」）、ない式は同じ文字、20 万桁・深い入れ子・長い ¬( の列が 2 秒以内（npm test に入る） |
+| tests/ui/test-symbols220.js | 画面で打って = ：SY01〜SY07（英語とドイツ語、#n）。直す前（integration c0b1698、8904）1/8、直した後（8915）8/8 |
+
+## 決めたこと（オーナーの判断が要るなら直す）
+
+- **¬ の意味は割れる**：2.0.0 の試験 IN05（test-input200）は「¬5 はエンジンのまま（ビットの否定 −6）」と決めている。台帳は ¬ を論理の否定としている。そこで、¬ の後のかっこの中に比べか論理の字（< > ≤ ≥ = ≠ ∧ ∨ ⊻ ⇒ ⇔、and or xor not true false）がある時だけ論理の否定（!）にし、¬5・¬(5) はそのまま。test-input200 10/10。台帳の「割れる」に入れて、オーナーに確かめてほしい。
+- ₅C₂ の行の式は、エンジンの書き方（comb(5, 2)）で履歴に残る（nCr( と同じ）。#n は 10 を使う（SY07）。
+
+## 試験（流したもの、PC の模擬、engine-x86-211）
+
+| 試験 | 結果 |
+|---|---|
+| npm test（symbols.test.ts を含む） | 合格 |
+| regex-scan（qalc-core.js の正規表現に 2 乗の時間なし） | 合格 |
+| test-symbols220（8915） | 8/8（直す前 1/8） |
+| test-input200、test-lang122、test-num200、test-casfirst210、test-hp200k、test-ansprec201、test-langinput210 ja・en（8915） | 10/10、30/30、12/12、7/7、6/6、15/15、4/4・4/4 |
+| 未実施 | 800 問・20 万桁（統合の前に）、全体試験、mutate-core に symbols.ts を足すこと（下） |
+
+## 残り（QCalc実装2 へ）
+
+1. **変異の試験**：tests/refactor/mutate-core.mjs の FILES に 'symbols.ts'（試験は core/test/symbols.test.ts）を足して流すと、102 件のうち次が残った（同じ動きか、試験を足すかを決める）：`closers` の `i < s.length`（<=）、`apply` の sort の `a.at - b.at`、logBase の `while (j < s.length && SUB… && /\d/…)`（&&→||、<→<=）、空白を飛ばす `k < s.length`（<=）、`close[k] < 0`（<=）、`k - i`（+）、fourthRoot の `close[k] >= 0`（>）と `&&`、`k - i`、語の続き `e < s.length`・`||`、`e > k` の `k - i`、notOfLogic の `m.index + 1`（-）、`i <= s.length`（<）、`close[k] >= 0`（>）、`before[close[k]] - before[k + 1]`（+ と -）、norms の `j < 0`（<=）。多くは文字の端（s[s.length] は undefined）で同じ動きになる。理由を EQUIVALENT に書くか、端の例を足す。
+2. 台帳の README の「見つかった問題」の残り：′ ″（フィート・インチか角の分・秒か）、rank（行列の階数）、[1, 2] · [3, 4]（内積）、教科書入力（mltex.js）の \leqq \geqq \in \notin \binom \partial、{}_{5}\mathrm{C}_{2}、表示（mathview.js）で描けない形。
+3. オーナーの 5 つの決め（底のない log、6÷2(1+2)、ギリシャ文字ひとつ、≈ ≒、0^0）と ¬ の決め。
+4. 台帳を core に移すこと（設計 §1：core/src/symbols/ は build-core がサブフォルダを読まないので、core/src の 1 つのファイルか、別の生成物）、辞典（「📖 学ぶ」）、新しい構文の解析（設計 §2）、8 言語の文。
+
+## 部品がぶつかる所（QCalc実装 の 2.2.0 のリファクタリングと）
+
+- QCalc実装 は 12-19 21:55 の【１】〜【５】で page/app の多くの部品（道具、統計、計算メモ、バックアップ、エンジンの問い合わせ）と core/src を直す。このブランチが触ったのは page/app/0090-elements-2.js の normalizeExpr の 3 行と core/src/symbols.ts だけ。
+- R4 の後、app.js は部品から作る：部品を直したら `npm run build:app`。integration の新しい版を取り込んだ時に app.js がぶつかったら、部品を合わせてから build:app で作り直す（app.js を手で合わせない）。
+
+---
+
+# D-054 S1：記号の読み（QCalc実装2、2026-12-19、上の引き渡しの続き）
 
 - 担当：QCalc実装2（開発チャット）。依頼：レビュー担当 12-19 21:56（D-054 の実装）、同 22:00・22:05（D-058 の答えと訂正）、22:09（補足）、22:11（¬、D-059 ②）。
-- 基点：origin/integration/2.2.0 c0b1698c（R1〜R4 の後）。ブランチ feature/symbols-d054（QCalc実装 のブランチはなかったので新しく作った）。
+- 基点：origin/integration/2.2.0 c0b1698c（R1〜R4 の後）。ブランチ feature/symbols-d054。始めたとき、手元の取得の設定（remote.origin.fetch が
+  integration/2.0.1-codex だけ）のために QCalc実装 の push（22:02、上の 3 コミット）が見えず、同じ名前のブランチを c0b1698c から作って進めた。
+  push の時に気づき、QCalc実装 のコミットをマージした（強制 push なし、QCalc実装 の物は消していない）：
+  - core/src/symbols.ts は 1 つにまとめた。QCalc実装 の toEngine の作り（1 回の読みでかっこを対応させる closers と edits、¬ の前の数え上げ：
+    30,000 重のかっこでも線形）を土台にし、S1 の規則（log₂ 8 のかっこなし、5 nCr 2、ギリシャ文字、定義、readings、止める記号）を同じ作りで足した。
+    書き方は toEngine に合わせた（!(…)、2 e、root((16), 4)、comb(3 + 2 - 1, 2)。エンジンの答えは同じ）。toEngine は readSymbols の最初の名前として残した。
+  - core/test/symbols.test.ts は両方の試験を残した。QCalc実装 の試験の期待値で変えたのは toEngine('log₂ 8') の 1 つ（'log₂ 8' → 'log(8, 2)'。
+    教科書はかっこなしで書く。前はエンジンがエラー）。理由はその行に書いた。
+  - tests/ui/test-symbols220.js は QCalc実装 の物をそのまま残し、S1 の画面の試験は tests/ui/test-readings220.js（RD01〜RD13）にした。
 - 段：S1（core の台帳と読み、入力欄の読みと理由、新しいこと・説明書）。S2（入力：記号のキー、名前の候補、ひな形、最近とピン留め、置き換え）、S3（📖 学ぶの辞典、§7）、S4（10 言語の名前・読み・説明）は次。
 - 対象のパス：core/src/symbols.ts（新）、core/test/symbols.test.ts（新）、page/app/0050・0090・0100・0180・0420・0480、app/assets/style.css（1 行）、
   app/assets/i18n-{de,es,fr,it,pt-BR,id,ko,zh-TW}.js（34 文と log の文）、manual/src/*.txt（2 節 × 10 言語）と作った app/assets/manual・docs/manual、
-  tests/ui/test-symbols220.js・test-news220.js（新）、test-news210.js（置き換えの印）、tests/ui/README.md、tests/refactor/mutate-core.mjs、ui-review/sym-*.png。
+  tests/ui/test-readings220.js・test-news220.js（新）、test-news210.js（置き換えの印）、tests/ui/README.md、tests/refactor/mutate-core.mjs、ui-review/sym-*.png。
 - 状態：S1 は integration/2.2.0 に入れた（check が通った後。マージのコミットはこの記録のあと）。担当は S2 に続く。
 
 ## QCalc実装 へ（部品がぶつかりそうな所）
@@ -50,12 +101,12 @@
 
 | 試験 | 結果 | 直す前（c0b1698c） |
 | --- | --- | --- |
-| core/test/symbols.test.ts（15 件。表、ランダムな ASCII、20 万桁 8 形、止める記号、0⁰、置き換え、名前の検索の順と 16 ms、境目、定義） | 15/15 | 書いた時に落ちることを確かめた（readings がない、log の行、20 万桁の 54 秒 など） |
+| core/test/symbols.test.ts（S1 の 15 件と QCalc実装 の 6 件。表、ランダムな ASCII、20 万桁 8 形、止める記号、0⁰、置き換え、名前の検索の順と 16 ms、境目、定義） | 15/15 | 書いた時に落ちることを確かめた（readings がない、log の行、20 万桁の 54 秒 など） |
 | npm test（core の全部） | 通った | — |
 | mutate-core（全体） | exit 0（676 個、残りは同値の一覧だけ） | — |
 | mutate-core（symbols.ts だけ、最後の版） | 144 個、143 殺した、同値 1（NEEDS の早い出口、理由つきで一覧に） | — |
 | check.yml の 18 手順を手元で（typecheck、check:core、check:app、build-app-guard、npm test、price-split 2 つ、engineform-long、long-answer、regex-scan、regex-same、review-rules、history-csv、r2-fixes、ratchet、ratchet-guard、build-core-guard、check6-strict） | 全部 exit 0 | — |
-| tests/ui/test-symbols220.js（SY01〜SY13、SY--） | 14/14 | 最後の版の試験を c0b1698c で流して 10 落ち（SY01、02、04〜09、11、13）、4 通る（SY03・SY10・SY12・SY-- は今までの動きが続くかの試験）。SY13 はこの枝でも letterOf を直す前に落ちた |
+| tests/ui/test-readings220.js（RD01〜RD13、RD--。マージの前の名前は test-symbols220.js の SY） | 14/14 | 最後の版の試験を c0b1698c で流して 10 落ち（RD01、02、04〜09、11、13）、4 通る（RD03・RD10・RD12・RD-- は今までの動きが続くかの試験）。RD13 はこの枝でも letterOf を直す前に落ちた |
 | tests/ui/test-news220.js（en、ja） | 7/7、7/7 | 2.1 のカード |
 | 関係する既存の UI 試験：input200 10/10、logic200 12/12、inch200 10/10、la200 10/10、gfx200、code200、emb200、nt200、sys200（どれも exit 0）、varorder210 10/10、mathlive210 17/17、hp200k 6/6（20 万桁の答え、#n、履歴） | 全部通った | — |
 
@@ -67,9 +118,9 @@
   i18n-de.js +4.8 KB、説明書（アプリ内 10 言語）3,264,643 → 3,313,084 バイト。S2 で名前の候補を足す時、起動を測り、必要なら名前・読みを開いた時に読む別ファイルに分ける。
 - 画面：ui-review/sym-before-* と sym-after-*（ja・en・de、360 px：α + β、6÷2 (1+2)、0^0、1 ≈ 1、ja の新しいことのカード）。タップ数は変わらない
   （読み方の 1 行は打つと出る。新しいことは「試す」1 回）。2 行に入らない理由（ドイツ語の 0⁰ は 3 行、≈ は 4 行）は .has-sym で全部見せる
-  （前は 2 行で切れて、3 行目が見えなかった。SY11 で縦の切れも確かめる）。
+  （前は 2 行で切れて、3 行目が見えなかった。RD11 で縦の切れも確かめる）。
 - 未実施：全体試験（約 3,000 項目、GitHub Actions の全体試験と公開前）、実機（オーナー）、Giac の答えの全部の確かめ（integrate・sum は Giac とエンジンで
-  答えが合うことを SY13 の 4 つで見ただけ）。
+  答えが合うことを RD13 の 4 つで見ただけ）。
 
 ## 4. かっこの付いたギリシャ文字の案（D-058 ②、オーナーに決めてもらうこと）
 
@@ -103,7 +154,7 @@
 | N 許容差を入れていない | はい |
 | N お金や個数の判断 | 該当なし |
 | L 数は共通の読み方の関数で読む | 該当なし（数を読まない。数字の並びは置き換えない） |
-| L 小数点「,」の言語で試した | はい（SY11 の de・fr・it・pt-BR・id。normalizeExpr の toInternal の後に読む） |
+| L 小数点「,」の言語で試した | はい（RD11 の de・fr・it・pt-BR・id。normalizeExpr の toInternal の後に読む） |
 | L 指数表記、全角、桁区切り | はい（normalizeJa・toInternal の後。全角は前のとおり） |
 | L 入力例がその書き方で使える | はい（説明書の例は言語の小数点で） |
 | V 空欄・数・数でないを分ける | 該当なし（欄を足していない） |
@@ -119,7 +170,7 @@
 | A・S・T・O 境目の値 | はい（0⁰、空、引用、定義、20 万桁） |
 | 古い結果が残らない | はい（runPreview の世代はそのまま。試験は答えが変わるまで待つ） |
 | 例のボタン | はい（新しいことの「試す」は前の式を消してから入れる） |
-| 10 言語 | はい（SY11、NW06、説明書のビルドの確かめ） |
+| 10 言語 | はい（RD11、NW06、説明書のビルドの確かめ） |
 | 試験：期待値は表示の文字で比べる | はい |
-| 試験：終了コードで判定 | はい（test-symbols220・news220 は落ちれば exit 1） |
+| 試験：終了コードで判定 | はい（test-readings220・news220 は落ちれば exit 1） |
 | 試験：直す前の版で落ちる | はい（§3） |

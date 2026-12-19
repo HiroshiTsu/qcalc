@@ -86,7 +86,8 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-manual200.js` | (2.0.0, group 6) The "?" of every tool of 2.0 (the index of IT math, the 27 tools of IT with the ruler, CAD, AR measuring) opens the manual at its section, at the top; "?" of a CAD model in the 3D view opens "Models in 3D" of CAD; the manual in the app and the web version (with its photos) at 360 px with the text at 200 % in the ten languages: every section of 2.0, nothing wider, no text past the edge or cut (MH01–MH04) |
 | `test-news210.js` | (2.1.0, superseded in 2.2.0 by test-news220.js: it only says so; NEWS210_FORCE=1 runs it) The card of what is new in 2.1 |
 | `test-news220.js` | (2.2.0, D-054 S1) The card of what is new in 2.2 for those who used 2.1 or earlier: 2 rows (the signs of the textbooks, the readings shown) with Try it, once, the link to "New in 2.2" and from it "How expressions are read"; German, Italian and Indonesian at 360 px (NW01–NW06) |
-| `test-symbols220.js` | (2.2.0, D-054 S1, D-058) The symbols in the field: log without a base the natural logarithm, said; small Greek letters as letters (a defined one the user's), 6÷2 (1+2) and 6 ÷ 2 (1 + 2), 0⁰ with why, ≈ ≒ stopped with why, ¬(1 > 2) and ¬5, lb(8) and 5 lb, ₅C₂ log₂ ≦ ℯ, the polar graph with θ, your own physics formula with μ, a Greek variable in ∫ Σ lim d/dx; the notes in 10 languages, German at 360 px (SY01–SY13) |
+| `test-symbols220.js` | (2.2.0, D-054 ③, QCalc実装) The symbols that 2.1.1 read wrongly or not at all, typed and worked out with = (English and German, #n): ≦, ¬ of a comparison, ₅C₂, log₂(8), Γ(5), ∜, ℯ (SY01–SY07) |
+| `test-readings220.js` | (2.2.0, D-054 S1, D-058, QCalc実装2) The symbols in the field: log without a base the natural logarithm, said; small Greek letters as letters (a defined one the user's), 6÷2 (1+2) and 6 ÷ 2 (1 + 2), 0⁰ with why, ≈ ≒ stopped with why, ¬(1 > 2) and ¬5, lb(8) and 5 lb, ₅C₂ log₂ ≦ ℯ, the polar graph with θ, your own physics formula with μ, a Greek variable in ∫ Σ lim d/dx; the notes in 10 languages, German at 360 px (RD01–RD13) |
 
 ## Running them
 
@@ -197,7 +198,8 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-render3d.js` | （C-3、12-12）3D の描画の前後比較：3D グラフ（球、ドーナツ、山と谷）、回転体のトーラス、液体の入ったタンク（横置きの円筒、下向きの円錐。透明な面の重なり）、立体の円錐、CAD の見本の 8 つを、同じ条件（412 × 900、倍率 1、明るい表示、英語、動きを減らす）で撮る。2 回撮って同じこと（揺れがない）を確かめてから、`--ref <前の版の URL>`（その場で両方を撮る）か `--save`・`--against <フォルダ>`（同じ描画方式と Chromium の版でだけ比べる）で、差のある画素の割合と最大の差を出す（R00–R08） |
 | `test-news210.js` | （2.1.0。2.2.0 で test-news220.js に置き換え、今はそう表示するだけ。NEWS210_FORCE=1 で動く）2.1 の新しい機能のカード |
 | `test-news220.js` | （2.2.0、D-054 S1）2.1 以前を使った人への 2.2 の新しい機能のカード：2 行（教科書の記号、読み方の表示）と「試す」、1 回だけ、説明書の「2.2 の新しい機能」とそこから「式の読み方」へ。ドイツ語・イタリア語・インドネシア語の 360 px（NW01〜NW06） |
-| `test-symbols220.js` | （2.2.0、D-054 S1、D-058）入力欄の記号：底のない log は自然対数で、その表示。ギリシャ文字の小文字は文字（決めた文字はその値）。6÷2 (1+2) と 6 ÷ 2 (1 + 2)。0⁰ の理由。≈・≒ は理由を出して止める。¬(1 > 2) と ¬5。lb(8) と 5 lb。₅C₂・log₂・≦・ℯ。θ の極座標のグラフ、μ の自分の物理の公式、∫・Σ・lim・d/dx のギリシャ文字の変数。10 言語の表示、ドイツ語の 360 px（SY01〜SY13） |
+| `test-symbols220.js` | （2.2.0、D-054 ③、QCalc実装）2.1.1 が間違えた・読めなかった記号を打って = で計算（英語とドイツ語、#n）：≦、比べの ¬、₅C₂、log₂(8)、Γ(5)、∜、ℯ（SY01〜SY07） |
+| `test-readings220.js` | （2.2.0、D-054 S1、D-058、QCalc実装2）入力欄の記号：底のない log は自然対数で、その表示。ギリシャ文字の小文字は文字（決めた文字はその値）。6÷2 (1+2) と 6 ÷ 2 (1 + 2)。0⁰ の理由。≈・≒ は理由を出して止める。¬(1 > 2) と ¬5。lb(8) と 5 lb。₅C₂・log₂・≦・ℯ。θ の極座標のグラフ、μ の自分の物理の公式、∫・Σ・lim・d/dx のギリシャ文字の変数。10 言語の表示、ドイツ語の 360 px（RD01〜RD13） |
 
 ## 動かし方
 

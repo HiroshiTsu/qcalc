@@ -2744,7 +2744,8 @@
   function normalizeExpr(s) {
     // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
     // read as n·P·r (units and constants) and nCr as an unknown r)
-    // ((2.2.0, D-054 S1) then the symbols the engine does not read, or reads as something else: ≦ ≧, ¬(1 > 2) as not, ₅C₂, log₂ x, ∜, ‖v‖,
+    // ((2.2.0, D-054 ③ and S1) then the symbols the engine does not read, or reads as something else (toEngine, QCalc実装, with the rules of
+    // S1, QCalc実装2: one core function): ≦ ≧, ¬(1 > 2) as !(…), ₅C₂, log₂ x, ∜, ‖v‖,
     // and the small Greek letters but π as letters, \α (D-058 ②, the owner's decision of 12-19 22:05; the letters of the user's own
     // variables stay theirs). core/src/symbols.ts readSymbols: a text without those characters (the 800 problems, 200,000 digits) is not
     // changed. (definedVars: declared later in start(); before that, none)

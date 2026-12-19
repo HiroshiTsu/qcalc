@@ -2,7 +2,8 @@
 // tests/symbols do): these check the text sent to it, the reasons, the names and the time.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SYMBOLS, LANGS, FIELDS, STAGES, readSymbols, readings, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, latexSymbol, textIn, symbolById, closeOf, hasTopComma, operandAt } from '../src/symbols.ts';
+import { SYMBOLS, LANGS, FIELDS, STAGES, readSymbols, toEngine, readings, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, latexSymbol, textIn, symbolById, closeOf, hasTopComma, operandAt } from '../src/symbols.ts';
+import { rand } from './gen.ts';
 
 test('the ledger: ids and characters once, names in English and Japanese, fields and stages known, a reason only where it stops', () => {
   const ids = new Set<string>(), chars = new Map<string, string>();
@@ -26,10 +27,10 @@ test('the ledger: ids and characters once, names in English and Japanese, fields
 
 // [typed, sent to the engine]
 const READ: readonly (readonly [string, string])[] = [
-  ['2 ≦ 3', '2 ≤ 3'], ['3 ≧ 3', '3 ≥ 3'], ['ℯ', 'e'], ['ℯ^2', 'e^2'], ['2ℯ', '2(e)'], ['ⅈ^2', 'i^2'],
-  ['Γ(5)', 'gamma(5)'], ['Γ (0.5)', 'gamma (0.5)'], ['Γ', 'Γ'], ['∜(16)', 'root(16, 4)'], ['∜16', 'root(16, 4)'], ['2∜(81) + 1', '2root(81, 4) + 1'],
+  ['2 ≦ 3', '2 ≤ 3'], ['3 ≧ 3', '3 ≥ 3'], ['ℯ', 'e'], ['ℯ^2', 'e^2'], ['2ℯ', '2 e'], ['ⅈ^2', 'i^2'],
+  ['Γ(5)', 'gamma(5)'], ['Γ (0.5)', 'gamma (0.5)'], ['Γ', 'Γ'], ['∜(16)', 'root((16), 4)'], ['∜16', 'root(16, 4)'], ['2∜(81) + 1', '2root((81), 4) + 1'],
   ['‖[3, 4]‖', 'norm([3, 4])'], ['‖v‖ + 1', 'norm(v) + 1'], ['‖ open', '‖ open'],
-  ['₅C₂', 'comb(5, 2)'], ['₅P₂', 'perm(5, 2)'], ['₃H₂', 'comb(3 + 2 − 1, 2)'], ['₁₀C₃ + 1', 'comb(10, 3) + 1'],
+  ['₅C₂', 'comb(5, 2)'], ['₅P₂', 'perm(5, 2)'], ['₃H₂', 'comb(3 + 2 - 1, 2)'], ['₁₀C₃ + 1', 'comb(10, 3) + 1'],
   ['5 nCr 2', 'comb(5, 2)'], ['10nPr3', 'perm(10, 3)'],
   ['log₂(8)', 'log(8, 2)'], ['log₂8', 'log(8, 2)'], ['log₁₀(1000)', 'log(1000, 10)'], ['log₂(x + 1)', 'log(x + 1, 2)'],
   // log without a base stays the natural logarithm (D-058 ①, as corrected 12-19 22:05): not rewritten
@@ -47,8 +48,9 @@ const READ: readonly (readonly [string, string])[] = [
   ['σ(12)', '\\σ(12)'], ['τ(2)', '\\τ(2)'], ['ρ (2)', '\\ρ (2)'], ['λ(2)', '\\λ(2)'], ['2α(x + 1)', '2\\α(x + 1)'],
   // ¬ (approved 12-19 22:1x): "not" when its brackets hold a comparison or logic, or before true/false; before a number it stays ¬, the
   // engine's NOT of the bits (¬5 = −6, IN05); before a letter it stays for the logic tool (x ∨ ¬x)
-  ['¬(1 > 2)', 'not (1 > 2)'], ['¬ (2 = 2)', 'not  (2 = 2)'], ['¬(1 ≦ 2)', 'not (1 ≤ 2)'], ['¬(1 < 2 and 3 > 4)', 'not (1 < 2 and 3 > 4)'], ['¬true', 'not true'],
-  ['¬(1 != 2)', 'not (1 != 2)'], ['¬(p ∧ q)', 'not (p ∧ q)'], ['¬5', '¬5'], ['¬(5)', '¬(5)'], ['¬(5!)', '¬(5!)'], ['¬x', '¬x'], ['x ∨ ¬x', 'x ∨ ¬x'], ['¬', '¬'],
+  // (the merge with QCalc実装's toEngine, 12-19: its forms !(…), 2 e, root((16), 4), comb(3 + 2 - 1, 2), the same answers as not (…), 2(e), …)
+  ['¬(1 > 2)', '!(1 > 2)'], ['¬ (2 = 2)', '!(2 = 2)'], ['¬(1 ≦ 2)', '!(1 ≤ 2)'], ['¬(1 < 2 and 3 > 4)', '!(1 < 2 and 3 > 4)'], ['¬true', '!true'],
+  ['¬(1 != 2)', '!(1 != 2)'], ['¬(p ∧ q)', '!(p ∧ q)'], ['¬(¬5)', '¬(¬5)'], ['¬5', '¬5'], ['¬(5)', '¬(5)'], ['¬(5!)', '¬(5!)'], ['¬x', '¬x'], ['x ∨ ¬x', 'x ∨ ¬x'], ['¬', '¬'],
   ['logn(5)', 'logn(5)'], ['ln(e)', 'ln(e)'], ['log', 'log'], ['log(', 'log('], ['blog(2)', 'blog(2)'], ['catalog(1)', 'catalog(1)'],
   ['"α" + α', '"α" + \\α'], ["'≦'", "'≦'"],
 ];
@@ -193,8 +195,8 @@ test('the scans: closeOf, hasTopComma, operandAt (nested brackets, unclosed ones
 });
 
 test('readSymbols and readings at their edges (each rule once more, where a near miss would read it differently)', () => {
-  const cases: readonly (readonly [string, string])[] = [['ℯx', '(e)x'], ['xℯ', 'x(e)'], ['log₂ sin(x)', 'log(sin(x), 2)'], ['log₂ (8)', 'log(8, 2)'], ['log₂', 'log₂'],
-    ['‖v‖ + ‖w‖', 'norm(v) + norm(w)'], ['‖v', '‖v'], ['"α" α', '"α" \\α'], ['α "α"', '\\α "α"'], ['∜(16) + ∜2', 'root(16, 4) + root(2, 4)']];
+  const cases: readonly (readonly [string, string])[] = [['ℯx', 'e x'], ['xℯ', 'x e'], ['∜sin(x)', 'root(sin(x), 4)'], ['x₅C₂', 'x comb(5, 2)'], ['ₙCᵣ', 'comb(n, r)'], ['¬(x ⊻ y)', '!(x ⊻ y)'], ['log₂ sin(x)', 'log(sin(x), 2)'], ['log₂ (8)', 'log(8, 2)'], ['log₂', 'log₂'],
+    ['‖v‖ + ‖w‖', 'norm(v) + norm(w)'], ['‖v', '‖v'], ['"α" α', '"α" \\α'], ['α "α"', '\\α "α"'], ['∜(16) + ∜2', 'root((16), 4) + root(2, 4)']];
   for (const [s, want] of cases) assert.equal(readSymbols(s), want, s);
   const R = (s: string) => readings(s).map((r) => r.kind + ':' + r.part).join(' | ');
   const rs: readonly (readonly [string, string])[] = [['"α" + β', 'greek:β'], ["'x' + β + 'γ'", 'greek:β'], ['¬(2x)', ''], ['¬(−1)', 'not-bits:(−1)'], ['¬ (π)', ''],
@@ -214,8 +216,100 @@ test('findSymbols: the order (the key typed in full, then a name before a readin
   assert.equal(findSymbols('in', 'en', 3).length, 3); assert.equal(ids('in', 'en', 1), 'in'); assert.equal(ids('lo', 'en', 2), 'log log-base');
 });
 
+test('the merged reading at its edges: brackets of other kinds, edits not in order, ¬ by what is inside its brackets only, a rule not at the start', () => {
+  const T: readonly (readonly [string, string])[] = [['∜(1]', '∜(1]'], ['log₂(8]', 'log₂(8]'], ['log₂ [8, 16]', 'log([8, 16], 2)'], ['∜[16]', 'root([16], 4)'],
+    ['log₂(log₂(256))', 'log(log(256, 2), 2)'], ['log₂ 8 + log₃(9) + ∜(16) + ∜81', 'log(8, 2) + log(9, 3) + root((16), 4) + root(81, 4)'],
+    ['¬(1)>2', '¬(1)>2'], ['2 > ¬(5)', '2 > ¬(5)'], [' ¬(1 > 2)', ' !(1 > 2)'], ['x¬(1 > 2)', 'x!(1 > 2)'], ['1 + log₂(8)', '1 + log(8, 2)'], ['1 + log₂ 8', '1 + log(8, 2)'],
+    [' log₂(8)', ' log(8, 2)'], ['log(100) + ¬(1 > 2)', 'log(100) + !(1 > 2)'], ['log x + α', 'log x + \\α'], ['∜(16', '∜(16'], ['1 + ∜(16)', '1 + root((16), 4)'], ['2 + ∜16', '2 + root(16, 4)']];
+  for (const [s, want] of T) assert.equal(readSymbols(s), want, s);
+  const R = (s: string) => readings(s).map((r) => r.kind + ':' + r.part).join(' | ');
+  const RS: readonly (readonly [string, string])[] = [['¬(5x)', ''], ['¬(55x)', ''], ['¬()', ''], ['5 + ¬( )', ''], ['x + ¬(5)', 'not-bits:(5)'], [' ¬(1 > 2)', 'not-logic:(1 > 2)'],
+    ['¬(1)>2', 'not-bits:(1)'], ['2 > ¬(5)', 'not-bits:(5)'], ['¬ 5', 'not-bits:5'], ['¬false', 'not-logic:false'], ['¬ true', 'not-logic:true']];
+  for (const [s, want] of RS) assert.equal(R(s), want, s);
+});
+
 test('a Greek letter defined by the user (β = 5) and the letter of a definition stay a variable of the user: not made an unknown, not said', () => {
   assert.equal(readSymbols('β = 5'), 'β = 5'); assert.equal(readSymbols(' θ := 30°'), ' θ := 30°'); assert.equal(readSymbols('β == 5'), '\\β == 5');
   assert.equal(readSymbols('β + α', ['β']), 'β + \\α'); assert.equal(readSymbols('2β', new Set(['β'])), '2β'); assert.equal(readSymbols('α + β = 3'), '\\α + \\β = 3');
   assert.equal(readings('β = 5').length, 0); assert.equal(readings(' θ := 30°').length, 0); assert.equal(readings('  β = α').map((r) => r.part).join(), 'α'); assert.deepEqual(readings('β + α', ['β']).map((r) => r.part), ['α']);
+});
+
+// ---- D-054 ③ (QCalc実装, 12-19 22:02): the first tests of the branch, of toEngine (the first name of readSymbols), as they were but
+// 'log₂ 8' (said where it is)
+
+test('≦ ≧ (Japanese textbooks) are ≤ ≥ (2.1.1: "2 ≦ 3" was 2, the rest dropped)', () => {
+  assert.equal(toEngine('2 ≦ 3'), '2 ≤ 3');
+  assert.equal(toEngine('3 ≧ 3'), '3 ≥ 3');
+  assert.equal(toEngine('x≦1'), 'x≤1');
+});
+
+test('¬ of a comparison or of logic is the logical not of the engine, ! (2.1.1: ¬(1 > 2) was −1, read as the bitwise ~); ¬ of a number stays the not of its bits (2.0.0, IN05: ¬5 = −6)', () => {
+  assert.equal(toEngine('¬(1 > 2)'), '!(1 > 2)');
+  assert.equal(toEngine('¬ (1 > 2)'), '!(1 > 2)');
+  assert.equal(toEngine('¬(2 ≦ 3)'), '!(2 ≤ 3)');
+  assert.equal(toEngine('¬(true and false)'), '!(true and false)');
+  assert.equal(toEngine('¬(¬(1 = 1))'), '!(!(1 = 1))');
+  assert.equal(toEngine('¬5'), '¬5');
+  assert.equal(toEngine('¬(5)'), '¬(5)');
+  assert.equal(toEngine('¬(band)'), '¬(band)');
+  assert.equal(toEngine('a ∧ ¬b'), 'a ∧ ¬b');
+  assert.equal(toEngine('¬(1 > 2'), '¬(1 > 2');
+});
+
+test('ₙCᵣ ₙPᵣ ₙHᵣ with subscript numbers are comb, perm and comb(n + r − 1, r) (2.1.1: ₅C₂ was 0 coulomb)', () => {
+  assert.equal(toEngine('₅C₂'), 'comb(5, 2)');
+  assert.equal(toEngine('₁₀C₃ + 1'), 'comb(10, 3) + 1');
+  assert.equal(toEngine('₅P₂'), 'perm(5, 2)');
+  assert.equal(toEngine('₃H₂'), 'comb(3 + 2 - 1, 2)');
+  assert.equal(toEngine('2₅C₂'), '2 comb(5, 2)');
+  // not a subscript number on both sides: left as it is
+  assert.equal(toEngine('₅C'), '₅C');
+  assert.equal(toEngine('C₂'), 'C₂');
+});
+
+test('log with a subscript base is log(x, base) (2.1.1: log₂(8) was −∞)', () => {
+  assert.equal(toEngine('log₂(8)'), 'log(8, 2)');
+  assert.equal(toEngine('log₁₀(1000) + 1'), 'log(1000, 10) + 1');
+  assert.equal(toEngine('log₂((2+2)*2)'), 'log((2+2)*2, 2)');
+  assert.equal(toEngine('log₂ (8)'), 'log(8, 2)');
+  // no parenthesis after it: read as textbooks write it, log₂ 8 = log(8, 2) (S1, QCalc実装2, 12-19: the expected value changed from 'log₂ 8',
+  // which the engine answered with an error; the textbooks write log₂ 8 without brackets). One not closed: left as it is (the engine says why)
+  assert.equal(toEngine('log₂ 8'), 'log(8, 2)');
+  assert.equal(toEngine('log₂(8'), 'log₂(8');
+  // not log: a name that ends in log
+  assert.equal(toEngine('xlog₂(8)'), 'xlog₂(8)');
+});
+
+test('Γ( is gamma(; ∜ is root(…, 4); ℯ ⅇ are e; ⅈ is i; ‖v‖ is norm(v) (2.1.1: not read)', () => {
+  assert.equal(toEngine('Γ(5)'), 'gamma(5)');
+  assert.equal(toEngine('2Γ(0.5)'), '2gamma(0.5)');
+  assert.equal(toEngine('Γ'), 'Γ');
+  assert.equal(toEngine('∜(16)'), 'root((16), 4)');
+  assert.equal(toEngine('∜16'), 'root(16, 4)');
+  assert.equal(toEngine('∜(1+15)*2'), 'root((1+15), 4)*2');
+  assert.equal(toEngine('∜x'), 'root(x, 4)');
+  assert.equal(toEngine('∜'), '∜');
+  assert.equal(toEngine('ℯ'), 'e');
+  assert.equal(toEngine('2ℯ'), '2 e');
+  assert.equal(toEngine('ℯ^2'), 'e^2');
+  assert.equal(toEngine('ⅇ'), 'e');
+  assert.equal(toEngine('ⅈ^2'), 'i^2');
+  assert.equal(toEngine('3ⅈ'), '3 i');
+  assert.equal(toEngine('‖[3, 4]‖'), 'norm([3, 4])');
+  assert.equal(toEngine('2‖[3, 4]‖ + 1'), '2norm([3, 4]) + 1');
+  assert.equal(toEngine('‖[3, 4]'), '‖[3, 4]');
+});
+
+test('an expression without these symbols is given back the same (the same string), and a long one in linear time', () => {
+  for (const t of ['1+1', 'sqrt(2)', '#12 + 5', 'comb(5, 2)', 'log(8, 2)', 'x ≤ 3', '2 ≈ 3', '∛8', '', 'nCr(5, 2)']) assert.equal(toEngine(t), t);
+  const r = rand(5);
+  const chars = ['1', '2', '(', ')', '+', '₅', 'C', '₂', 'l', 'o', 'g', '‖', '∜', 'Γ', '¬', 'ℯ', '≦', ' '];
+  for (let i = 0; i < 2000; i++) { let s = ''; const n = r.int(0, 40); for (let k = 0; k < n; k++) s += r.pick(chars); assert.equal(typeof toEngine(s), 'string'); }
+  const big = '9'.repeat(200000);
+  let t0 = Date.now();
+  assert.equal(toEngine(big), big);
+  const deep = '‖' + '(1+'.repeat(20000) + '1' + ')'.repeat(20000) + '‖', log = 'log₂(' + '('.repeat(30000) + '8' + ')'.repeat(30000) + ')';
+  toEngine(deep); toEngine(log); toEngine('∜'.repeat(50000)); toEngine('log₂('.repeat(30000));
+  toEngine('₅'.repeat(200000)); toEngine('₅'.repeat(100000) + 'C'); toEngine('log' + '₂'.repeat(100000) + ' x'); toEngine('¬'.repeat(100000)); toEngine('¬('.repeat(30000) + '1 > 2' + ')'.repeat(30000)); toEngine('¬('.repeat(30000) + '5' + ')'.repeat(30000));
+  assert.ok(Date.now() - t0 < 2000, 'took ' + (Date.now() - t0) + ' ms');
 });

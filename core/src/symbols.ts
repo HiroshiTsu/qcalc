@@ -404,11 +404,15 @@ export const SYMBOLS: readonly Sym[] = deepFreeze<readonly Sym[]>([
     name: { en: "Greek letter Omega", ja: "ギリシャ文字 オメガ（大文字）" }, reading: { en: "Omega", ja: "オメガ（大文字）" }, aliases: [], why: null },
 ]);
 
-// ---- reading what was typed or pasted --------------------------------------------------------------------------------------------
+// ---- reading what was typed or pasted ----------------------------------------------------------------------------------------------
+// (D-054 ③ toEngine, QCalc実装, 12-19 22:02, and S1, QCalc実装2, merged into one: readSymbols, with toEngine kept as its first name.)
+// Each pass reads the text once and matches its brackets once (closers): linear in the length, whatever is typed or pasted
+// (200,000 digits, 30,000 brackets inside each other, 100,000 ¬ in a row: core/test/symbols.test.ts). No number is read (the precision
+// rule): the text only. A text without any of these symbols is given back the same.
 
-const SUB = '₀₁₂₃₄₅₆₇₈₉';
-const subDigits = (s: string): string => s.replace(/[₀-₉]/g, (c) => String(SUB.indexOf(c)));
-const isWord = (c: string): boolean => /[\p{L}\p{N}_]/u.test(c);
+const SUBS: { readonly [c: string]: string } = Object.freeze({ '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₙ': 'n', 'ᵣ': 'r' });
+const subDigits = (s: string): string => { let o = ''; for (const c of s) o += SUBS[c]; return o; };
+const isWord = (c: string | undefined): boolean => !!c && /[\p{L}\p{N}_]/u.test(c);
 const OPEN = '([{', CLOSE = ')]}';
 
 /** The index of the bracket that closes the one at i (round, square or curly, nested), or -1 when it is not closed. */
@@ -422,6 +426,16 @@ export function closeOf(s: string, i: number): number {
   }
   return -1;
 }
+// for each opening bracket of s, the index of the bracket of the same kind that closes it (−1 when none), in one pass
+function closers(s: string): Int32Array {
+  const out = new Int32Array(s.length).fill(-1), open: number[] = [];
+  for (const m of s.matchAll(/[([{)\]}]/g)) {
+    const k = CLOSE.indexOf(m[0]);
+    if (k === -1) open.push(m.index);
+    else if (open.length && s[open[open.length - 1]] === OPEN[k]) out[open.pop() as number] = m.index;
+  }
+  return out;
+}
 /** Whether the brackets from i to j (the opening one and its closing one) hold a "," or ";" at their own level: two arguments. */
 export function hasTopComma(s: string, i: number, j: number): boolean {
   const re = /[([{)\]},;]/g;
@@ -434,40 +448,123 @@ export function hasTopComma(s: string, i: number, j: number): boolean {
   return false;
 }
 // the end of a run of re from i (i itself when there is none): sticky patterns, so that the scan stops where the run does
-const RUN_SPACE = / */y, RUN_NUM = /[\d.]+/y, RUN_NAME = /[\p{L}\p{N}_]+/uy;
+const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re: RegExp, s: string, i: number): number => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
-/** The operand that starts at i (spaces skipped): a group in brackets, a number, or a name with its arguments; [start, end) or null. */
-export function operandAt(s: string, i: number): [number, number] | null {
+/** The operand that starts at i (spaces skipped): a group in brackets, a number, or a name with its arguments; [start, end) or null.
+ *  (close: the closers of s, when the caller has them: the brackets in one step.) */
+export function operandAt(s: string, i: number, close?: Int32Array): [number, number] | null {
   const a = runEnd(RUN_SPACE, s, i);
-  if (/[([{]/.test(s.charAt(a))) { const b = closeOf(s, a); return b === -1 ? null : [a, b + 1]; }
+  const shut = (k: number): number => (close ? close[k] : closeOf(s, k));
+  if (OPEN.includes(s.charAt(a)) && s.charAt(a) !== '') { const b = shut(a); return b === -1 ? null : [a, b + 1]; }
   const n = runEnd(RUN_NUM, s, a);
   if (n !== a) return [a, n];
   const w = runEnd(RUN_NAME, s, a);
   if (w === a) return null;
   if (s.charAt(w) !== '(') return [a, w];
-  const c = closeOf(s, w);
+  const c = shut(w);
   return c === -1 ? null : [a, c + 1];
 }
 // the parts of a text outside quotes ("…" and '…' are the page's notes and names: never read as symbols)
 const outsideQuotes = (src: string): string[] => String(src || '').split(/("[^"]*"|'[^']*')/).filter((p, i) => i % 2 === 0);
 
-// what one character becomes before the engine (only the characters the engine of 2.1.1 does not read, or reads as something else)
-const CHAR_TO: { readonly [c: string]: string } = { '≦': '≤', '≧': '≥' };
-// (ℯ and ⅈ are e and i: in brackets when a name or a number touches them, so that ℯx is e·x, not the name ex)
-const CONST_TO: { readonly [c: string]: string } = { 'ℯ': 'e', 'ⅈ': 'i' };
-const NEEDS = /[≦≧¬ℯⅈΓ∜‖₀-₉α-ορ-ωϕϑϵϱ]|n[CP]r/u;
+// edits of s, apart and in order (QCalc実装): each deletes `del` characters at `at` and puts `ins` there
+type Edit = { readonly at: number; readonly del: number; readonly ins: string };
+function apply(s: string, edits: Edit[]): string {
+  if (!edits.length) return s;
+  edits.sort((a, b) => a.at - b.at);
+  let out = '', last = 0;
+  for (const e of edits) { out += s.slice(last, e.at) + e.ins; last = e.at + e.del; }
+  return out + s.slice(last);
+}
+
+const NEEDS = /[≦≧¬₀-₉ₙᵣΓ∜ℯⅇⅈ‖α-ορ-ωϕϑϵϱ]|n[CP]r/u;
 // the small Greek letters but π (π is the constant): a letter alone is an unknown (D-058 ②, as corrected 12-19 22:05)
-const GREEK = /[α-ορ-ωϕϑϵϱ]/u, GREEK_ALL = /[α-ορ-ωϕϑϵϱ]/gu;
+const GREEK = /[α-ορ-ωϕϑϵϱ]/u;
+
+// ¬ (D-059 ②, the owner's approval of 12-19 22:1x; QCalc実装's notOfLogic): before brackets that hold a comparison or logic it is the
+// logical not of the engine, !(…) (¬(1 > 2) = 1); before true or false too. Before a number, or brackets of numbers, it stays the engine's
+// not of the bits (¬5 = −6: 2.0.0, IN05 of test-input200); before a letter it stays for the tool of logic (x ∨ ¬x). The signs and words of
+// logic, the digits and the letters are counted once (prefix sums): whether the brackets of each ¬ hold one is a subtraction, so that
+// ¬(¬(¬(…))) stays linear.
+const LOGIC = /[<>≤≥=≠∧∨⊻⊕⇒⇔↔]|(?<![\p{L}\p{N}_])(?:and|or|xor|not|true|false)(?![\p{L}\p{N}_])/gu;
+type NotAt = { readonly at: number; readonly op: number; readonly end: number; readonly kind: 'not-logic' | 'not-bits' };
+function notsOf(s: string, close: Int32Array): NotAt[] {
+  const out: NotAt[] = [], n = s.length;
+  const logic = new Int32Array(n + 1), digit = new Int32Array(n + 1), letter = new Int32Array(n + 1);
+  LOGIC.lastIndex = 0;
+  for (let m = LOGIC.exec(s); m; m = LOGIC.exec(s)) logic[m.index + 1] = 1;
+  for (let i = 0; i !== n; i++) {
+    logic[i + 1] += logic[i];
+    digit[i + 1] = digit[i] + (/\d/.test(s[i]) ? 1 : 0);
+    letter[i + 1] = letter[i] + (/[\p{L}_]/u.test(s[i]) ? 1 : 0);
+  }
+  for (let i = s.indexOf('¬'); i !== -1; i = s.indexOf('¬', i + 1)) {
+    const k = runEnd(RUN_SPACE, s, i + 1);
+    if (s[k] === '(') {
+      const c = close[k];
+      if (c === -1) continue;
+      if (logic[c] - logic[k + 1] > 0) out.push({ at: i, op: k, end: c + 1, kind: 'not-logic' });
+      else if (digit[c] - digit[k + 1] > 0 && letter[c] - letter[k + 1] === 0) out.push({ at: i, op: k, end: c + 1, kind: 'not-bits' });
+      continue;
+    }
+    const d = runEnd(RUN_NUM, s, k);
+    if (d !== k) { out.push({ at: i, op: k, end: d, kind: 'not-bits' }); continue; }
+    const w = runEnd(RUN_NAME, s, k), word = s.slice(k, w);
+    if (word === 'true' || word === 'false') out.push({ at: i, op: k, end: w, kind: 'not-logic' });
+  }
+  return out;
+}
+
+// log₂(x), log₂ x → log(x, 2): "log" not inside a longer name, subscript digits, spaces, then the operand (QCalc実装's logBase took brackets
+// only; S1 reads log₂ 8 and log₂ sin(x) as textbooks write them)
+function logBase(s: string): string {
+  if (s.indexOf('log') === -1) return s;
+  const close = closers(s), edits: Edit[] = [];
+  for (let i = s.indexOf('log'); i !== -1; i = s.indexOf('log', i + 3)) {
+    if (isWord(s[i - 1])) continue;
+    const j = runEnd(RUN_SUB, s, i + 3);
+    if (j === i + 3) continue;
+    const base = subDigits(s.slice(i + 3, j)), k = runEnd(RUN_SPACE, s, j);
+    if (s[k] === '(') {
+      if (close[k] === -1) continue;
+      edits.push({ at: i, del: k - i, ins: 'log' }, { at: close[k], del: 0, ins: ', ' + base });
+      continue;
+    }
+    const op = operandAt(s, k, close);
+    if (op) edits.push({ at: i, del: op[0] - i, ins: 'log(' }, { at: op[1], del: 0, ins: ', ' + base + ')' });
+  }
+  return apply(s, edits);
+}
+// ∜(x) → root((x), 4), ∜16 → root(16, 4), ∜sin(x) → root(sin(x), 4) (QCalc実装's fourthRoot; a name with its brackets: S1)
+function fourthRoot(s: string): string {
+  if (s.indexOf('∜') === -1) return s;
+  const close = closers(s), edits: Edit[] = [];
+  for (let i = s.indexOf('∜'); i !== -1; i = s.indexOf('∜', i + 1)) {
+    const k = runEnd(RUN_SPACE, s, i + 1);
+    if (s[k] === '(') { if (close[k] !== -1) edits.push({ at: i, del: k - i, ins: 'root(' }, { at: close[k] + 1, del: 0, ins: ', 4)' }); continue; }
+    const op = operandAt(s, k, close);
+    if (op) edits.push({ at: i, del: k - i, ins: 'root(' }, { at: op[1], del: 0, ins: ', 4)' });
+  }
+  return apply(s, edits);
+}
+// ‖v‖ → norm(v), pairs from the left (a ‖ without its pair is left)
+const norms = (s: string): string => (s.indexOf('‖') === -1 ? s : s.replace(/‖([^‖]*)‖/g, 'norm($1)'));
+// ℯ ⅇ → e, ⅈ → i, apart from a number or a name next to it (2ℯ → 2 e: QCalc実装's letters)
+function letters(s: string): string {
+  if (!/[ℯⅇⅈ]/u.test(s)) return s;
+  return s.replace(/[ℯⅇⅈ]/gu, (c: string, at: number, all: string) => (isWord(all[at - 1]) ? ' ' : '') + (c === 'ⅈ' ? 'i' : 'e') + (isWord(all[at + 1]) ? ' ' : ''));
+}
 
 /**
  * The expression with the symbols the engine does not read (or reads as something else) written as it reads them. Changes nothing in a
  * text without them (the 800 problems, a number of 200,000 digits): see core/test/symbols.test.ts. Quoted text is left as it is.
- *   ≦ ≧ → ≤ ≥ (Japanese textbooks); ¬(a comparison or logic), ¬true → not (…): the engine reads ¬ as ~, a NOT of the bits, which
- *   stays for a number (¬5 = −6), and a letter after ¬ is the logic tool's (approved 12-19 22:1x); ℯ ⅈ → e i; Γ(x) → gamma(x); ∜x → root(x, 4);
- *   ‖v‖ → norm(v); ₅C₂ ₅P₂ ₃H₂ → comb(5, 2), perm(5, 2), comb(3 + 2 − 1, 2); log₂ x → log(x, 2); 5 nCr 2 → comb(5, 2);
- *   a small Greek letter but π, alone (not in a name such as μm, not before "(" as θ(x), φ(n), δ(x)) → \α, an unknown: the engine read
+ *   ≦ ≧ → ≤ ≥ (Japanese textbooks); ¬(a comparison or logic), ¬true → !(…), !true: the engine reads ¬ as ~, a NOT of the bits, which
+ *   stays for a number (¬5 = −6), and a letter after ¬ is the logic tool's (approved 12-19 22:1x); ₙCᵣ ₙPᵣ ₙHᵣ → comb, perm,
+ *   comb(n + r - 1, r); 5 nCr 2 → comb(5, 2); log₂ x, log₂(x) → log(x, 2); Γ( → gamma(; ∜x → root(x, 4); ℯ ⅇ ⅈ → e e i; ‖v‖ → norm(v);
+ *   a small Greek letter but π (not μ of a unit, not θ( δ( φ(, not in a run with other Greek letters) → \α, an unknown: the engine read
  *   α as the fine-structure constant, σ as Stefan–Boltzmann's, φ as the golden ratio … (D-058 ②; those constants by their names).
  * log without a base stays the natural logarithm, as the engine reads it (D-058 ①, as corrected): the page says so under the field.
+ * defined: the names of the user's variables (definedVars of the page): their letters stay theirs.
  */
 export function readSymbols(src: string, defined?: Iterable<string>): string {
   if (!src || !NEEDS.test(src)) return src;
@@ -475,6 +572,8 @@ export function readSymbols(src: string, defined?: Iterable<string>): string {
   let at = 0;
   return src.split(/("[^"]*"|'[^']*')/).map((part, i) => { const from = at; at += part.length; return i % 2 === 1 ? part : readPart(part, keep, from); }).join('');
 }
+/** The first name of readSymbols (D-054 ③, QCalc実装): the same, without the user's variables. */
+export function toEngine(expr: string): string { return readSymbols(String(expr)); }
 // the small Greek letters to keep as typed: the user's variables (definedVars of the page: after β = 5, β is 5), and the letter defined at
 // the start (β = 5, θ := 30°: the engine makes it a variable; \β = 5 would be an equation). Gives a test of (letter, index in src).
 function kept(src: string, defined?: Iterable<string>): (c: string, i: number) => boolean {
@@ -483,71 +582,56 @@ function kept(src: string, defined?: Iterable<string>): (c: string, i: number) =
   return (c, i) => names.has(c) || i === defAt;
 }
 function readPart(s0: string, keep: (c: string, i: number) => boolean, from: number): string {
-  let s = s0;
-  // ₅C₂, ₅P₂, ₃H₂ (the Japanese textbooks' forms)
-  s = s.replace(/(?<![₀-₉])([₀-₉]+)\s*([CPH])\s*([₀-₉]+)/g, (m, n: string, k: string, r: string) => {
-    const N = subDigits(n), R = subDigits(r);
-    return k === 'C' ? 'comb(' + N + ', ' + R + ')' : k === 'P' ? 'perm(' + N + ', ' + R + ')' : 'comb(' + N + ' + ' + R + ' − 1, ' + R + ')';
+  let s = s0.replace(/[≦≧]/g, (c) => (c === '≦' ? '≤' : '≥'));
+  if (s.indexOf('¬') !== -1) s = apply(s, notsOf(s, closers(s)).filter((x) => x.kind === 'not-logic').map((x) => ({ at: x.at, del: x.op - x.at, ins: '!' })));
+  // ₙCᵣ ₙPᵣ ₙHᵣ (the Japanese textbooks' forms; a run of subscripts read from its start only: linear); after a name or a number, apart
+  s = s.replace(/(?<![₀-₉ₙ])([₀-₉ₙ]+)([CPH])([₀-₉ᵣ]+)/gu, (all: string, n: string, k: string, r: string, at: number, whole: string) => {
+    const N = subDigits(n), R = subDigits(r), pre = isWord(whole[at - 1]) ? ' ' : '';
+    return pre + (k === 'C' ? 'comb(' + N + ', ' + R + ')' : k === 'P' ? 'perm(' + N + ', ' + R + ')' : 'comb(' + N + ' + ' + R + ' - 1, ' + R + ')');
   });
-  // 5 nCr 2, 5 nPr 2 (the keys of other calculators; the engine read nanocoulombs)
-  // (?<!\d): a run of digits is tried from its first digit only, not from each (200,000 digits: once, not 200,000 times)
+  // 5 nCr 2, 5 nPr 2 (the keys of other calculators; the engine read nanocoulombs). (?<!…): a run of digits is tried from its first digit
+  // only, not from each (200,000 digits: once, not 200,000 times)
   s = s.replace(/(?<![\d.])(\d+)\s*n([CP])r\s*(\d+)/g, (m, n: string, k: string, r: string) => (k === 'C' ? 'comb(' : 'perm(') + n + ', ' + r + ')');
-  s = withOperand(s, /(?<![\p{L}\p{N}_])log([₀-₉]+)/u, (m, op) => 'log(' + op + ', ' + subDigits(m[1]) + ')');
-  s = withOperand(s, /∜/u, (m, op) => 'root(' + op + ', 4)');
+  s = logBase(s);
+  s = s.replace(/Γ(?=[ \u00a0]*\()/g, 'gamma');
+  s = fourthRoot(s);
+  s = letters(s);
   s = norms(s);
-  s = s.replace(/Γ(?=\s*\()/g, 'gamma');
-  s = s.replace(/[≦≧]/g, (c) => CHAR_TO[c]);
-  s = s.replace(/¬/g, (c, at: number, all: string) => (notKind(all, at) === 'not-logic' ? 'not ' : c));
-  s = s.replace(/[ℯⅈ]/g, (c, at: number, all: string) => (isWord(all[at - 1] || '') || isWord(all[at + 1] || '') ? '(' + CONST_TO[c] + ')' : CONST_TO[c]));
   // (the rules above never change the start "β =" of a definition: its place is the same in s)
   return greekUnknowns(s, keep, from);
 }
-// each match of re (one at a time, from the left) with the operand after it, replaced by make(match, operand); left when it has none.
-// (Each turn takes the match off the front of rest, so it ends: no counter.)
-function withOperand(s: string, re: RegExp, make: (m: RegExpExecArray, op: string) => string): string {
-  let out = '', rest = s;
-  for (let m = re.exec(rest); m; m = re.exec(rest)) {
-    const at = m.index + m[0].length, op = operandAt(rest, at);
-    if (!op) { out += rest.slice(0, at); rest = rest.slice(at); continue; }
-    const inner = rest[op[0]] === '(' ? rest.slice(op[0] + 1, op[1] - 1) : rest.slice(op[0], op[1]);
-    out += rest.slice(0, m.index) + make(m, inner);
-    rest = rest.slice(op[1]);
-  }
-  return out + rest;
-}
-// ‖v‖ → norm(v): the next ‖ closes it
-const norms = (s: string): string => s.replace(/‖([^‖]*)‖/g, 'norm($1)');
-// Whether the small Greek letter at i is read as an unknown (D-058 ②, 12-19). In its run of letters (and marks):
+// Whether the small Greek letter at i is read as an unknown (D-058 ②, 12-19), its run of letters having no other Greek letter:
 //   - not after "\" or "'" (\α is one already), not θ δ φ before "(" (θ(x) the Heaviside function, δ(x) Dirac's delta, φ(n) Euler's
 //     totient: the engine's functions, the table in handoff; any other letter before "(" is a letter times the bracket, as a(2 + 3): σ(12)
 //     was stefan × 12), nor before a subscript digit (α₁: the engine has no reading of it yet: handoff);
-//   - not μ before a Latin letter (μm, μs, μmol: the micro prefix of the units);
-//   - not in a run with other Greek letters (Δθ, Δέλτα: capitals and accents, read by the engine as before).
+//   - not μ before a Latin letter (μm, μs, μmol: the micro prefix of the units).
 // Otherwise each one, alone or next to letters (αβ = α·β, αx = α·x, as the engine splits αx itself).
 // The same way as the x key's letters (VAR_LETTERS: \θ) and the polar graphs (POLAR_VAR), which take \θ as θ.
-const RUN_BACK = /[\p{L}\p{M}]+$/u, RUN_ON = /[\p{L}\p{M}]*/uy, OTHER_GREEK = /(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u;
-function greekAlone(s: string, i: number): boolean {
-  const prev = s.charAt(i - 1), next = s.charAt(i + 1);
-  if (prev === '\\' || prev === "'" || /[₀-₉]/.test(next) || (/[θδφ]/.test(s[i]) && s.charAt(runEnd(RUN_SPACE, s, i + 1)) === '(')) return false;
-  if (s[i] === 'μ' && /[A-Za-z]/.test(next)) return false;
-  const back = RUN_BACK.exec(s.slice(Math.max(0, i - 40), i));
-  const run = (back ? back[0] : '') + s.slice(i, runEnd(RUN_ON, s, i));
-  return !OTHER_GREEK.test(run);
+const LETTER_RUN = /[\p{L}\p{M}]+/gu, OTHER_GREEK = /(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u;
+function greekAt(s: string, i: number): boolean {
+  const c = s[i], prev = s.charAt(i - 1), next = s.charAt(i + 1);
+  if (prev === '\\' || prev === "'" || /[₀-₉]/.test(next)) return false;
+  if (c === 'μ' && /[A-Za-z]/.test(next)) return false;
+  return !(/[θδφ]/.test(c) && s.charAt(runEnd(RUN_SPACE, s, i + 1)) === '(');
 }
-// a small Greek letter alone → \α
+// each small Greek letter read as an unknown, in the runs of letters without other Greek letters (each run read once: linear)
+function greekLetters(s: string, keep: (c: string, i: number) => boolean, from: number): number[] {
+  const out: number[] = [];
+  if (!GREEK.test(s)) return out;
+  for (const m of s.matchAll(LETTER_RUN)) {
+    const run = m[0];
+    if (!GREEK.test(run) || OTHER_GREEK.test(run)) continue;
+    let i = m.index;
+    for (const c of run) {
+      if (GREEK.test(c) && greekAt(s, i) && !keep(c, from + i)) out.push(i);
+      i += c.length;
+    }
+  }
+  return out;
+}
 // (keep: the user's letters; from: where s is in what was typed, for the letter of a definition)
 function greekUnknowns(s: string, keep: (c: string, i: number) => boolean, from: number): string {
-  return s.replace(GREEK_ALL, (c, at: number, all: string) => (greekAlone(all, at) && !keep(c, from + at) ? '\\' + c : c));
-}
-// what ¬ at i is: "not" when the operand after it holds a comparison or logic (or is true/false); the NOT of the bits before a number or
-// brackets of numbers; '' before a letter (the logic tool's: x ∨ ¬x) or nothing
-const LOGIC_IN = /[<>=≠≤≥≦≧∧∨¬⊕⇒⇔↔]|(?<![\p{L}\p{N}_])(?:and|or|not|xor|true|false)(?![\p{L}\p{N}_])/u;
-function notKind(s: string, i: number): '' | 'not-logic' | 'not-bits' {
-  const op = operandAt(s, i + 1);
-  if (!op) return '';
-  const t = s.slice(op[0], op[1]);
-  if (LOGIC_IN.test(t)) return 'not-logic';
-  return /\d/.test(t) && !/[\p{L}_]/u.test(t) ? 'not-bits' : '';
+  return apply(s, greekLetters(s, keep, from).map((i) => ({ at: i, del: 0, ins: '\\' })));
 }
 
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about). */
@@ -560,24 +644,23 @@ const LB_LOG = /(?<![\p{L}\p{N}_])lb[ \t]*\(/gu;
 /**
  * The readings of an expression as typed, for the page to say (D-058, and ¬ approved 12-19 22:1x): small Greek letters read as unknowns,
  * ¬ as "not" or as the NOT of the bits, a division before a space and brackets, lb( as the logarithm to base 2. Quoted text is skipped.
- * (log without a base and 6 ÷ 2(1 + 2) are said by the engine's own messages; 0⁰ by hasZeroPow on the answer.)
+ * (log without a base and 6 ÷ 2(1 + 2) are said by the engine's own messages; 0⁰ by hasZeroPow on the answer.) Linear, as readSymbols.
  */
 export function readings(src: string, defined?: Iterable<string>): readonly Reading[] {
   const greek: string[] = [], nots: Reading[] = [], divs: Reading[] = [], lbs: Reading[] = [];
   const keep = kept(src, defined);
   for (const s of outsideQuotes(src)) {
     const from = src.indexOf(s);
-    for (const m of s.matchAll(GREEK_ALL)) if (greekAlone(s, m.index) && !keep(m[0], from + m.index) && !greek.includes(m[0])) greek.push(m[0]);
-    for (const m of s.matchAll(/¬/g)) {
-      const k = notKind(s, m.index), op = operandAt(s, m.index + 1);
-      if (k && op) nots.push({ kind: k, part: s.slice(op[0], op[1]) });
-    }
+    for (const i of greekLetters(s, keep, from)) if (!greek.includes(s[i])) greek.push(s[i]);
+    let close: Int32Array | null = null;
+    const cl = (): Int32Array => (close = close || closers(s));
+    if (s.indexOf('¬') !== -1) for (const x of notsOf(s, cl())) nots.push({ kind: x.kind, part: s.slice(x.op, x.end) });
     for (const m of s.matchAll(SPACED_DIV)) {
-      const last = m.index + m[0].length - 1, op = operandAt(s, s[last] === '√' ? last + 1 : last);
+      const last = m.index + m[0].length - 1, op = operandAt(s, s[last] === '√' ? last + 1 : last, cl());
       divs.push({ kind: 'spaced-div', part: s.slice(m.index, op ? op[1] : last + 1) });
     }
     for (const m of s.matchAll(LB_LOG)) {
-      const c = closeOf(s, m.index + m[0].length - 1);
+      const c = cl()[m.index + m[0].length - 1];
       lbs.push({ kind: 'lb-log', part: s.slice(m.index, c === -1 ? s.length : c + 1) });
     }
   }
