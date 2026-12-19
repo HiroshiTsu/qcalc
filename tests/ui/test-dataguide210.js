@@ -105,6 +105,7 @@ const LINE = { n: 1, expr: '3 + 4', result: '7', base: 10, angle: 'rad', msgs: [
 const HEAD21 = '\ufeff"Date","Expression","Result","Number","★","Memo","#","Tool","QCalc 2.1 kind","QCalc 2.1 value"\r\n';
 const TOOLS = HEAD21 + ['"2026-12-14 09:12","⒉ 10 → base 2","1010","","","",1,"numrep","",""', '"2026-12-14 09:13","⒉ 255 → base 16","FF","","","",2,"numrep","",""'].join('\r\n') + '\r\n';
 const OLD = '\ufeff"Date","Expression","Result","Number","★","Memo","#","Tool"\r\n"2026-12-14 09:12","⒉ 10 → base 2","1010","","","",1,"numrep"\r\n';
+const { idOf } = require('../lib/i18n-catalog.cjs');
 const KEYS = ['A CSV file is for a spreadsheet, and holds the history only. To carry everything over (the notes, the variables, the settings): Settings → Export data… (a JSON file).',
   'Export data… writes one file (JSON) that brings everything back: the history with the values kept from the tools, the notes, the variables and functions, and the settings with the digits shown. Use it to reinstall QCalc or to change phones. The history as a CSV file (🕘 → Export the history) is for a spreadsheet: the history only.',
   '1 line of a tool: its tool opens empty (what was put in it is not in a CSV file).',
@@ -149,7 +150,9 @@ const KEYS = ['A CSV file is for a spreadsheet, and holds the history only. To c
     for (const l of ['de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW']) {
       const s = fs.readFileSync(path.join(dir, 'i18n-' + l + '.js'), 'utf8');
       for (const k of KEYS) {
-        const m = new RegExp('^\\s*' + JSON.stringify(k).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':\\s*("(?:[^"\\\\]|\\\\.)*")', 'm').exec(s);
+        // ((2.2.0, D-060【１】) the files are keyed by the IDs of the sentences: the ID of the English, or until then the English)
+        const key = s.indexOf(JSON.stringify(idOf(k)) + ':') >= 0 ? idOf(k) : k;
+        const m = new RegExp('^\\s*' + JSON.stringify(key).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':\\s*("(?:[^"\\\\]|\\\\.)*")', 'm').exec(s);
         if (!m || JSON.parse(m[1]) === k) bad.push(l + ': ' + k.slice(0, 30));
       }
     }

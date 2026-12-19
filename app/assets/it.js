@@ -18,8 +18,9 @@
     // (for the tests: the pure parts, without a page)
     _: {}
   };
-  const T = (en, ja) => A.tr(en, ja);
-  const TF = (en, ja, ...p) => A.trf(en, ja, ...p);
+  // ((2.2.0, D-060【１】) the sentence's ID first: the translations are looked up by it (core/tools/i18n-ids.mjs)
+  const T = (id, en, ja) => A.tr(id, en, ja);
+  const TF = (id, en, ja, ...p) => A.trf(id, en, ja, ...p);
   const el = (...a) => A.el(...a);
   const exam = () => A.sym() === 'exam';
 
@@ -127,8 +128,8 @@
   // a truth value. Elements: numbers, words, and (made by the operations) sets and pairs.
   const SET_MAX = 2000, POW_MAX = 12, PROD_MAX = 2000;
   // (an error to show: its English and Japanese texts with {0} … for the parts, translated when shown: errText)
-  const SetErr = (en, ja, ...p) => { const e = new Error(en); e.en = en; e.ja = ja; e.p = p; e.user = true; return e; };
-  const errText = (e) => (e && e.user ? TF(e.en, e.ja, ...(e.p || [])) : T('t.not-understood.29262d', 'Not understood', '読めません'));
+  const SetErr = (id, en, ja, ...p) => { const e = new Error(en); e.id = id; e.en = en; e.ja = ja; e.p = p; e.user = true; return e; };
+  const errText = (e) => (e && e.user ? TF(e.id, e.en, e.ja, ...(e.p || [])) : T('t.not-understood.29262d', 'Not understood', '読めません'));
   function elemOf(t) {
     t = String(t).trim();
     const n = /^[−-]?\d+(?:\.\d+)?$/.test(t) ? Number(t.replace('−', '-')) : NaN;
@@ -2631,8 +2632,8 @@
         case 'set': for (const a of P.labelsOf(n.s)) add(i, a, f); break;
         case 'sym': add(i, n.a, f); break;
         case 'eps': add(i, '', f); break;
-        case 'bol': case 'eol': case 'wb': case 'nwb': { const no = n.m ? rxNoAuto(tree) : null; if (no) throw SetErr(no.text, no.text); add(i, { bol: '^', eol: '$', wb: '\\b', nwb: '\\B' }[n.t], f); break; }
-        case 'look': case 'atom': case 'bref': { const no = rxNoAuto(tree); throw SetErr(no.text, no.text); }
+        case 'bol': case 'eol': case 'wb': case 'nwb': { const no = n.m ? rxNoAuto(tree) : null; if (no) throw SetErr(null, no.text, no.text); add(i, { bol: '^', eol: '$', wb: '\\b', nwb: '\\B' }[n.t], f); break; }
+        case 'look': case 'atom': case 'bref': { const no = rxNoAuto(tree); throw SetErr(null, no.text, no.text); }
         case 'empty': break;
         case 'cat': { const a = go(n.a), b = go(n.b); add(i, '', a[0]); add(a[1], '', b[0]); add(b[1], '', f); break; }
         case 'or': { const a = go(n.a), b = go(n.b); add(i, '', a[0]); add(i, '', b[0]); add(a[1], '', f); add(b[1], '', f); break; }
@@ -3176,7 +3177,8 @@
       case 'wb': return T('t.a-word-boundary-b-a-word.6c8693', 'a word boundary (\\b: a word character on one side only)', '単語の境目（\\b：片側だけが単語の文字）');
       case 'nwb': return T('t.not-a-word-boundary-b.616904', 'not a word boundary (\\B)', '単語の境目でない所（\\B）');
       case 'bref': return TF('t.the-same-string-as-again.8b3e24', 'the same string as {0} again', '{0} と同じ文字列をもう一度', n.name ? '(?<' + n.name + '>…) ($' + n.g + ')' : '$' + n.g);
-      case 'look': return TF(n.behind ? (n.neg ? 'where {0} is not just before (nothing taken)' : 'where {0} is just before (nothing taken)') : (n.neg ? 'where {0} does not follow (nothing taken)' : 'where {0} follows (nothing taken)'),
+      // ((2.2.0, D-060【１】) the four sentences' IDs, chosen as the English is)
+      case 'look': return TF(n.behind ? (n.neg ? 't.where-is-not-just-before.aee049' : 't.where-is-just-before-nothing.d9aacd') : (n.neg ? 't.where-does-not-follow.98d042' : 't.where-follows-nothing-taken.b9e53e'), n.behind ? (n.neg ? 'where {0} is not just before (nothing taken)' : 'where {0} is just before (nothing taken)') : (n.neg ? 'where {0} does not follow (nothing taken)' : 'where {0} follows (nothing taken)'),
         n.behind ? (n.neg ? '直前が {0} でない所（読み進めない）' : '直前が {0} である所（読み進めない）') : (n.neg ? 'あとに {0} が続かない所（読み進めない）' : 'あとに {0} が続く所（読み進めない）'), rxMean(n.a));
       case 'atom': return TF('t.never-given-back-once-read.3086b6', '{0}, never given back once read', '{0}（いったん読んだら戻さない）', rxMean(n.a));
       case 'grp':

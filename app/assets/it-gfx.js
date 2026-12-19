@@ -10,7 +10,7 @@
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
   const { T, TF, el, svg, table, SetErr, showN, numIn } = H;
   // (a word whose translation elsewhere means another thing: "Step (trace)" first, else "Step")
-  const TC = (ctx, en, ja) => { const k = en + ' (' + ctx + ')', t = T(k, ja); return t === k ? T(en, ja) : t; };
+  const TC = (ctx, id, en, ja) => { const k = id + ' (' + ctx + ')', t = T(k, k, ja); return t === k ? T(id, en, ja) : t; }; // ((2.2.0, D-060【１】) by the ID
   Q._.gfx = Q._.gfx || {};
   const cl = (x) => (Math.abs(x) < 1e-11 ? 0 : Number(x.toPrecision(12)));
   const SA = (x, d) => showN(cl(x), d || 6);

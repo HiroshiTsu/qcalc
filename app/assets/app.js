@@ -269,10 +269,12 @@
   // the text in the language of the user interface: the Japanese text given, else the text in the
   // file of the language, else the English text (expressions and code-like texts are the same in
   // every language)
-  const tr = (en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, en) ? TEXTS[en] : en);
+  // ((2.2.0, D-060【１】) the translations looked up by the sentence's ID ('t.words.3f2a9c', core/tools/i18n-ids.mjs), not by its English:
+  // the English of a call can be changed without its translations falling off. An ID null (an English built at run time) has none
+  const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? TEXTS[id] : en);
   // a text made of parts: {0}, {1} … in the English and the Japanese text (and in the translations)
   // stand for the parts, in this order
-  const trf = (en, ja, ...parts) => tr(en, ja).replace(/\{(\d)\}/g, (all, i) => (Number(i) < parts.length ? String(parts[i]) : all));
+  const trf = (id, en, ja, ...parts) => tr(id, en, ja).replace(/\{(\d)\}/g, (all, i) => (Number(i) < parts.length ? String(parts[i]) : all));
   // "Language" for the menu and the settings: in the language of the page, and in English beside it,
   // so that it is found whatever the language
   const LANG_TITLE = LANG === 'en' ? 'Language' : tr('t.language.89b86a', 'Language', '言語') + ' / Language';
@@ -3374,7 +3376,7 @@
   let mathWordsMade = null;
   function mathWords() {
     if (mathWordsMade) return mathWordsMade;
-    const trW = (en, ja) => (...p) => trf(en, ja, ...p); // ((2.2.0, D-060【１】) a name of its own for the sentence IDs' tool
+    const trW = (id, en, ja) => (...p) => trf(id, en, ja, ...p); // ((2.2.0, D-060【１】) a name of its own for the sentence IDs' tool
     const BIN = { '+': trW('t.plus.42b803', '{0} plus {1}', '{0} たす {1}'), '−': trW('t.minus.3667f7', '{0} minus {1}', '{0} ひく {1}'), '×': trW('t.times.833726', '{0} times {1}', '{0} かける {1}'),
       '÷': trW('t.divided-by.fc6a54', '{0} divided by {1}', '{0} わる {1}'), '±': trW('t.plus-or-minus.05252d', '{0} plus or minus {1}', '{0} プラスマイナス {1}'), mod: trW('t.modulo.471de7', '{0} modulo {1}', '{0} を {1} で割った余り'),
       and: trW('t.and.f4c667', '{0} and {1}', '{0} かつ {1}'), or: trW('t.or.d96658', '{0} or {1}', '{0} または {1}') };
@@ -6636,7 +6638,7 @@
   async function formGraph() {
     if (!formGraphable()) return;
     const id = CF.id, F = FORMS[id], g = formValue;
-    const sorry = (en, ja) => toast(tr(en, ja), 2600);
+    const sorry = (id, en, ja) => toast(tr(id, en, ja), 2600);
     if (F.matrix) {
       const M = CF.mat, m = matrixExpr();
       const cell = (i, j) => boxText('c' + i + '_' + j) || '0';
@@ -34267,7 +34269,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the texts of index.html are in English; in the other languages they are replaced at start
   function localizeStatic() {
     if (LANG === 'en') return;
-    const setTr = (sel, attr, en, ja) => { const e = $(sel); if (e) e.setAttribute(attr, tr(en, ja)); };
+    const setTr = (sel, attr, id, en, ja) => { const e = $(sel); if (e) e.setAttribute(attr, tr(id, en, ja)); };
     setTr('#btn-menu', 'aria-label', 't.menu.57f5f5', 'Menu', 'メニュー');
     setTr('#btn-hist', 'aria-label', 't.history.90ccd6', 'History', '履歴');
     setTr('#chip-angle', 'title', 't.angle-unit.df6eaf', 'Angle unit', '角度の単位');

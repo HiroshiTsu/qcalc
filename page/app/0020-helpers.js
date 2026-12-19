@@ -263,10 +263,12 @@
   // the text in the language of the user interface: the Japanese text given, else the text in the
   // file of the language, else the English text (expressions and code-like texts are the same in
   // every language)
-  const tr = (en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, en) ? TEXTS[en] : en);
+  // ((2.2.0, D-060【１】) the translations looked up by the sentence's ID ('t.words.3f2a9c', core/tools/i18n-ids.mjs), not by its English:
+  // the English of a call can be changed without its translations falling off. An ID null (an English built at run time) has none
+  const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? TEXTS[id] : en);
   // a text made of parts: {0}, {1} … in the English and the Japanese text (and in the translations)
   // stand for the parts, in this order
-  const trf = (en, ja, ...parts) => tr(en, ja).replace(/\{(\d)\}/g, (all, i) => (Number(i) < parts.length ? String(parts[i]) : all));
+  const trf = (id, en, ja, ...parts) => tr(id, en, ja).replace(/\{(\d)\}/g, (all, i) => (Number(i) < parts.length ? String(parts[i]) : all));
   // "Language" for the menu and the settings: in the language of the page, and in English beside it,
   // so that it is found whatever the language
   const LANG_TITLE = LANG === 'en' ? 'Language' : tr('t.language.89b86a', 'Language', '言語') + ' / Language';

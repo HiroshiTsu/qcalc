@@ -25,7 +25,8 @@ const scripts = (page) => page.evaluate(() => Array.from(document.scripts).map((
   const re = new RegExp(String.raw`(?<![\w$])(?:[A-Za-z_$][\w$]*\.)?(T|TF|SetErr|Err)\(\s*(` + LIT + String.raw`)\s*,\s*` + LIT, 'g');
   const used = new Set();
   for (const f of fs.readdirSync(ASSETS).filter((x) => /^(it(-[a-z0-9]+)?|cad|ar)\.js$/.test(x))) { const src = fs.readFileSync(path.join(ASSETS, f), 'utf8'); let m; while ((m = re.exec(src))) { try { used.add(Function('return ' + m[2])()); } catch (e) { /* (not a plain string) */ } } }
-  const skip = new Set([' ', '', '?', ': ', ' / ']);
+  // (texts with nothing to translate; (2.2.0, D-060【１】) the first string of a call is the ID of its sentence: their IDs too)
+  const SKIP = [' ', '', '?', ': ', ' / '], skip = new Set(SKIP.concat(SKIP.map(require('../lib/i18n-catalog.cjs').idOf)));
   const rep = {};
   for (const l of ['de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id']) {
     const w = {}; Function('window', fs.readFileSync(path.join(ASSETS, 'i18n-' + l + '.js'), 'utf8'))(w);

@@ -30,7 +30,7 @@ const cases = [
   // orphan; and taken out, the English of tr() has no translation (texts). Until then neither was seen, and the paragraph lost its
   // translations in the 8 languages
   ['RG17', 'a German translation whose English is two strings joined with + in app.js → not an orphan', [['app.js', "\n;(function () { return 'A joined text ' + ('of the ' + 'guard'); })();\n"], ['i18n-de.js', "\n;(function () { const f = window.QCALC_I18N.de; window.QCALC_I18N.de = () => { const o = f(); o.texts = Object.assign({}, o.texts, { 'A joined text of the guard': 'x' }); return o; }; })();\n"]], 0],
-  ['RG18', 'the German translation of the paragraph About (a tr() of two strings joined) taken out → a text with no translation', ['i18n-de.js', "\n;(function () { const f = window.QCALC_I18N.de; window.QCALC_I18N.de = () => { const o = f(); o.texts = Object.assign({}, o.texts); for (const k of Object.keys(o.texts)) if (k.indexOf('All calculations are done by <b>libqalculate</b>') === 0) delete o.texts[k]; return o; }; })();\n"], 1]
+  ['RG18', 'the German translation of the paragraph About (a tr() of two strings joined) taken out → a text with no translation', ['i18n-de.js', "\n;(function () { const f = window.QCALC_I18N.de; window.QCALC_I18N.de = () => { const o = f(); o.texts = Object.assign({}, o.texts); for (const k of Object.keys(o.texts)) if (k.indexOf('t.all-calculations-are-done-by.') === 0) delete o.texts[k]; return o; }; })();\n"], 1]
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];

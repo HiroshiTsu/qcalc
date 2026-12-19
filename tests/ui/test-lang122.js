@@ -28,12 +28,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 1200) : '')); }
-// the texts of a language, read as the page reads them
+// the texts of a language, read as the page reads them ((2.2.0, D-060【１】) keyed by the sentences' IDs: keyed by their English again
+// here, from the calls of the sources, for the checks of English left on the screen)
+const { catalog, byEnglish } = require('../lib/i18n-catalog.cjs');
+let CAT = null;
 function texts(lang) {
   global.window = {};
   delete require.cache[require.resolve(path.join(ASSETS, 'i18n-' + lang + '.js'))];
   require(path.join(ASSETS, 'i18n-' + lang + '.js'));
-  return window.QCALC_I18N[lang]();
+  const o = window.QCALC_I18N[lang]();
+  if (!CAT) CAT = catalog(path.join(ASSETS, '..', '..'));
+  return Object.assign({}, o, { texts: byEnglish(o.texts, CAT) });
 }
 
 async function open(browser, o) {

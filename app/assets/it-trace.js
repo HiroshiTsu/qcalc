@@ -10,7 +10,7 @@
   const Q = window.QIT, H = Q.h;
   const { T, TF, el, table, SetErr, clipT } = H;
   // (a word whose translation elsewhere means another thing: "Step (trace)" first, else "Step")
-  const TC = (ctx, en, ja) => { const k = en + ' (' + ctx + ')', t = T(k, ja); return t === k ? T(en, ja) : t; };
+  const TC = (ctx, id, en, ja) => { const k = id + ' (' + ctx + ')', t = T(k, k, ja); return t === k ? T(id, en, ja) : t; }; // ((2.2.0, D-060【１】) by the ID
   const LIM = { lines: 200, steps: 3000, rows: 400, depth: 100, arr: 10000, str: 10000 };
   const UNDEF = { undef: true };
   const TYPE = '(?:整数型|実数型|文字型|文字列型|論理型)(?:の配列|の二次元配列|配列の配列)?';
@@ -188,7 +188,7 @@
     const rows = [], G = {}, frames = [];
     let steps = 0;
     const STOP = { stop: true };
-    const err = (ln, en, ja, ...p) => { const e = SetErr(en, ja, ...p); e.ln = ln; return e; };
+    const err = (ln, id, en, ja, ...p) => { const e = SetErr(id, en, ja, ...p); e.ln = ln; return e; };
     const snap = (fr) => { const o = {}; for (const k of Object.keys(G)) o['大域 ' + k] = fmt(G[k]); if (fr) for (const k of Object.keys(fr.vars)) o[k] = fmt(fr.vars[k]); return o; };
     const log = (ln, what, res, fr) => {
       if (++steps > LIM.steps) throw STOP;
@@ -371,7 +371,7 @@
         const notes = [];
         if (r.steps > r.rows.length) notes.push(TF('t.the-table-shows-the-first-of.13b9ac', 'The table shows the first {0} of {1} steps', '表は {1} ステップのうち最初の {0} ステップです', r.rows.length, r.steps));
         let ans, sub = '';
-        if (r.error) { ans = TF('t.stopped.983be4', 'Stopped: {0}', '止まりました：{0}', TF(r.error.en, r.error.ja, ...r.error.p)); }
+        if (r.error) { ans = TF('t.stopped.983be4', 'Stopped: {0}', '止まりました：{0}', TF(r.error.id, r.error.en, r.error.ja, ...r.error.p)); }
         else if (r.stopped) ans = TF('t.stopped-after-steps-a-loop.ed745e', 'Stopped after {0} steps (a loop that does not end?)', '{0} ステップで止めました（終わらないループ？）', LIM.steps);
         else if (r.proc) ans = TF('t.done-in-steps.92fcc1', '{0}: done in {1} steps', '{0}：{1} ステップで終了', callT, r.steps);
         else ans = callT + ' = ' + fmt(r.value);

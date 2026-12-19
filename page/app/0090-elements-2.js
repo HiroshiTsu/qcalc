@@ -635,7 +635,7 @@
   let mathWordsMade = null;
   function mathWords() {
     if (mathWordsMade) return mathWordsMade;
-    const trW = (en, ja) => (...p) => trf(en, ja, ...p); // ((2.2.0, D-060【１】) a name of its own for the sentence IDs' tool
+    const trW = (id, en, ja) => (...p) => trf(id, en, ja, ...p); // ((2.2.0, D-060【１】) a name of its own for the sentence IDs' tool
     const BIN = { '+': trW('t.plus.42b803', '{0} plus {1}', '{0} たす {1}'), '−': trW('t.minus.3667f7', '{0} minus {1}', '{0} ひく {1}'), '×': trW('t.times.833726', '{0} times {1}', '{0} かける {1}'),
       '÷': trW('t.divided-by.fc6a54', '{0} divided by {1}', '{0} わる {1}'), '±': trW('t.plus-or-minus.05252d', '{0} plus or minus {1}', '{0} プラスマイナス {1}'), mod: trW('t.modulo.471de7', '{0} modulo {1}', '{0} を {1} で割った余り'),
       and: trW('t.and.f4c667', '{0} and {1}', '{0} かつ {1}'), or: trW('t.or.d96658', '{0} or {1}', '{0} または {1}') };

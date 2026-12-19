@@ -1,7 +1,7 @@
   async function formGraph() {
     if (!formGraphable()) return;
     const id = CF.id, F = FORMS[id], g = formValue;
-    const sorry = (en, ja) => toast(tr(en, ja), 2600);
+    const sorry = (id, en, ja) => toast(tr(id, en, ja), 2600);
     if (F.matrix) {
       const M = CF.mat, m = matrixExpr();
       const cell = (i, j) => boxText('c' + i + '_' + j) || '0';

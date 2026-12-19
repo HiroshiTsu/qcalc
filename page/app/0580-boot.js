@@ -162,7 +162,7 @@
   // the texts of index.html are in English; in the other languages they are replaced at start
   function localizeStatic() {
     if (LANG === 'en') return;
-    const setTr = (sel, attr, en, ja) => { const e = $(sel); if (e) e.setAttribute(attr, tr(en, ja)); };
+    const setTr = (sel, attr, id, en, ja) => { const e = $(sel); if (e) e.setAttribute(attr, tr(id, en, ja)); };
     setTr('#btn-menu', 'aria-label', 't.menu.57f5f5', 'Menu', 'メニュー');
     setTr('#btn-hist', 'aria-label', 't.history.90ccd6', 'History', '履歴');
     setTr('#chip-angle', 'title', 't.angle-unit.df6eaf', 'Angle unit', '角度の単位');

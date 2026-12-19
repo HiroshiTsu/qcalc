@@ -27,7 +27,8 @@ function show(T_, text, s, t, o) {
   const p = window.QIT.open('graph', { state: { text, s, t, k: '2', w: '' } }, T_.api);
   const b = p.body;
   const txt = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : '');
-  const title = T_.api.trf('Shortest path from {0} to {1}', '{0} から {1} への最短経路', s, t), showText = T_.api.tr('Show', '見る');
+  // ((2.2.0, D-060【１】) tr and trf take the ID of the sentence first, as in it.js)
+  const title = T_.api.trf('t.shortest-path-from-to.96b4f9', 'Shortest path from {0} to {1}', '{0} から {1} への最短経路', s, t), showText = T_.api.tr('t.show.d97d1e', 'Show', '見る');
   const sp = Array.from(b.querySelectorAll('section.it-block')).find((x) => txt(x.querySelector('h3.it-h')) === title);
   const r = { msg: txt(b.querySelector('.it-msg')), ans: sp ? txt(sp.querySelector('.it-ans-v')) : null, notes: sp ? Array.from(sp.querySelectorAll('.it-note, .it-msg')).map(txt) : [] };
   r.weights = Array.from(b.querySelectorAll('text.it-g-w')).map(txt);
@@ -46,11 +47,11 @@ function show(T_, text, s, t, o) {
     if (c) c.click();
     r.copied = (T_.calls.find((x) => x[0] === 'copy') || [])[1] || null;
     // the four representations: the text each one copies (the text that "Edit as this" puts in the field)
-    const copyText = T_.api.tr('Copy', 'コピー');
+    const copyText = T_.api.tr('t.copy.af74f7', 'Copy', 'コピー');
     r.reps = Array.from(b.querySelectorAll('.it-rep')).map((x) => { T_.calls.length = 0; const c = Array.from(x.querySelectorAll('button')).find((y) => txt(y) === copyText); if (c) c.click(); return (T_.calls.find((y) => y[0] === 'copy') || [])[1] || null; });
     r.repCells = Array.from(b.querySelectorAll('.it-rep')).map((x) => txt(x));
     // "Edit as this" of the arrays (the form that keeps the names and the weights): the same shortest path again
-    const editText = T_.api.tr('Edit as this', 'この形で直す');
+    const editText = T_.api.tr('t.edit-as-this.cd601f', 'Edit as this', 'この形で直す');
     r.edited = [0].map((k) => {
       const box = b.querySelectorAll('.it-rep')[k], e = box && Array.from(box.querySelectorAll('button')).find((y) => txt(y) === editText);
       if (!e) return null;

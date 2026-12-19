@@ -4,10 +4,11 @@
  * (loadCAD); the readers are in cadp.js, run in a Web Worker so that a big file does not stop the screen. */
 (function () {
   let A = null; // the parts of app.js (cadApi)
-  const T = (en, ja) => A.tr(en, ja), TF = (en, ja, ...a) => A.trf(en, ja, ...a);
+  const T = (id, en, ja) => A.tr(id, en, ja), TF = (id, en, ja, ...a) => A.trf(id, en, ja, ...a); // ((2.2.0, D-060【１】) the sentence's ID first
   // ((2.0.0, group 6) a word whose translation depends on where it is used: the edge of a model is not the edge of a graph
   // (Indonesian "Sisi" was both Face and Edge, Italian "Arco" is the edge of a graph). "Edge (CAD)" is looked up first, then "Edge".)
-  const TC = (ctx, en, ja) => { const k = en + ' (' + ctx + ')', t = A.tr(k, ja); return t === k ? A.tr(en, ja) : t; };
+  // ((2.2.0, D-060【１】) "<ID> (CAD)" first, then the ID)
+  const TC = (ctx, id, en, ja) => { const k = id + ' (' + ctx + ')', t = A.tr(k, k, ja); return t === k ? A.tr(id, en, ja) : t; };
   const el = (...a) => A.el(...a);
   const NS = 'http://www.w3.org/2000/svg';
   const fin = (x) => typeof x === 'number' && isFinite(x);
@@ -422,17 +423,18 @@
   // ((2.0.0, the review of 12-07 14:38, 3) what a drawing has that is not drawn, said in one line under it: "Not drawn: hatching 3,
   // leaders 1"; the kinds of the same name are counted together)
   function skippedText(skip) {
+    // ((2.2.0, D-060【１】) [the sentence's ID, English, Japanese]
     const names = {
-      HATCH: ['hatching', 'ハッチング'], LEADER: ['leaders', '引き出し線'], MLEADER: ['leaders', '引き出し線'], MULTILEADER: ['leaders', '引き出し線'],
-      IMAGE: ['images', '画像'], image: ['images', '画像'], foreignObject: ['embedded HTML', '埋め込みの HTML'], WIPEOUT: ['wipeouts', 'ワイプアウト'],
-      REGION: ['solids and regions', '立体・領域'], '3DSOLID': ['solids and regions', '立体・領域'], BODY: ['solids and regions', '立体・領域'], SURFACE: ['solids and regions', '立体・領域'],
-      MESH: ['3D meshes', '3D のメッシュ'], POLYMESH: ['3D meshes', '3D のメッシュ'], TABLE: ['tables', '表'], ACAD_TABLE: ['tables', '表'],
-      XLINE: ['construction lines', '構築線'], RAY: ['construction lines', '構築線'], TOLERANCE: ['tolerances', '幾何公差'],
-      OLE2FRAME: ['embedded objects', '埋め込みオブジェクト'], OLEFRAME: ['embedded objects', '埋め込みオブジェクト']
+      HATCH: ['t.hatching.c4cdcc', 'hatching', 'ハッチング'], LEADER: ['t.leaders.54bdf5', 'leaders', '引き出し線'], MLEADER: ['t.leaders.54bdf5', 'leaders', '引き出し線'], MULTILEADER: ['t.leaders.54bdf5', 'leaders', '引き出し線'],
+      IMAGE: ['t.images.19f49d', 'images', '画像'], image: ['t.images.19f49d', 'images', '画像'], foreignObject: ['t.embedded-html.7fe03b', 'embedded HTML', '埋め込みの HTML'], WIPEOUT: ['t.wipeouts.c3fc0f', 'wipeouts', 'ワイプアウト'],
+      REGION: ['t.solids-and-regions.6e0a88', 'solids and regions', '立体・領域'], '3DSOLID': ['t.solids-and-regions.6e0a88', 'solids and regions', '立体・領域'], BODY: ['t.solids-and-regions.6e0a88', 'solids and regions', '立体・領域'], SURFACE: ['t.solids-and-regions.6e0a88', 'solids and regions', '立体・領域'],
+      MESH: ['t.3d-meshes.51b0ff', '3D meshes', '3D のメッシュ'], POLYMESH: ['t.3d-meshes.51b0ff', '3D meshes', '3D のメッシュ'], TABLE: ['t.tables.391539', 'tables', '表'], ACAD_TABLE: ['t.tables.391539', 'tables', '表'],
+      XLINE: ['t.construction-lines.6aabb4', 'construction lines', '構築線'], RAY: ['t.construction-lines.6aabb4', 'construction lines', '構築線'], TOLERANCE: ['t.tolerances.c5ba17', 'tolerances', '幾何公差'],
+      OLE2FRAME: ['t.embedded-objects.c47b3b', 'embedded objects', '埋め込みオブジェクト'], OLEFRAME: ['t.embedded-objects.c47b3b', 'embedded objects', '埋め込みオブジェクト']
     };
     const by = new Map();
     for (const [k, n] of Object.entries(skip || {})) {
-      const nm = names[k] ? T(names[k][0], names[k][1]) : String(k).slice(0, 24);
+      const nm = names[k] ? T(names[k][0], names[k][1], names[k][2]) : String(k).slice(0, 24);
       by.set(nm, (by.get(nm) || 0) + n);
     }
     return [...by].map(([nm, n]) => nm + ' ' + A.groupText(String(n))).join(T('t.x.d3bc9a', ', ', '、'));

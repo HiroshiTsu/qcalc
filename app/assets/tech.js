@@ -8,7 +8,7 @@
 // ((2.1.0, feature/filament-viewer) the row of the realistic 3D view: Filament, gltfio and Vulkan or OpenGL ES
 (function () {
   let A = null; // the parts of app.js (techApi)
-  const T = (en, ja) => A.tr(en, ja), TF = (en, ja, ...a) => A.trf(en, ja, ...a);
+  const T = (id, en, ja) => A.tr(id, en, ja), TF = (id, en, ja, ...a) => A.trf(id, en, ja, ...a); // ((2.2.0, D-060【１】) the sentence's ID first
   const el = (...a) => A.el(...a);
   const USE = 'use', OK = 'ok', NO = 'no';
   const stateText = (s) => (s === USE ? T('t.in-use.20716e', 'In use', '使用中') : s === OK ? T('t.available.7c62a1', 'Available', '使用可能') : T('t.not-available.d1a17a', 'Not available', '使えない'));
@@ -56,7 +56,7 @@
     const Gi = A.giac ? A.giac() : { present: false, used: false };
     // (its version as in the licenses, with its Japanese words: "(GeoGebra mirror, commit 0e1782df)")
     const gc = ((L && L.components) || []).find((c) => c.name === 'Giac') || {};
-    const gv = gc.version ? T('Giac ' + gc.version, 'Giac' + (gc.version_ja || ' ' + gc.version)) : 'Giac';
+    const gv = gc.version ? T(null, 'Giac ' + gc.version, 'Giac' + (gc.version_ja || ' ' + gc.version)) : 'Giac';
     out.push({ id: 'giac', name: T('t.symbolic-calculations.ca75c6', 'Symbolic calculations', '記号計算'), version: gv, state: !Gi.present ? NO : Gi.used ? USE : OK,
       why: !Gi.present ? T('t.not-in-this-version-of-the.91c943', 'Not in this version of the app', 'このアプリの版には入っていません') : Gi.used ? T('t.answers-of-this-session-were.07f132', 'Answers of this session were worked out with it', 'このセッションの答えをこれで計算しました')
         : T('t.used-when-the-engine-cannot.4ccaf8', 'Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions', '計算エンジンが積分・極限・和・方程式を求められない時と、固有値・ラプラス変換・部分分数に使います') });

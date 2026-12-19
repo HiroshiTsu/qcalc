@@ -6,7 +6,7 @@
  * area, a volume and a weight to 3 digits), always as approximate (≈). */
 (function () {
   let A = null; // the parts of app.js (arApi)
-  const T = (en, ja) => A.tr(en, ja), TF = (en, ja, ...a) => A.trf(en, ja, ...a);
+  const T = (id, en, ja) => A.tr(id, en, ja), TF = (id, en, ja, ...a) => A.trf(id, en, ja, ...a); // ((2.2.0, D-060【１】) the sentence's ID first
   const el = (...a) => A.el(...a);
   const MODES = ['dist', 'height', 'area', 'box'];
   const S = { p: null, ui: null, state: '', forced: null, polls: 0, timer: 0 };
