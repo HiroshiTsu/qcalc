@@ -10,27 +10,27 @@
     row.textContent = '';
     if (!S.memkeys) return;
     const k = (label, name, op) => { const b = el('button', { class: 'key mem', type: 'button', text: label, 'aria-label': name }); bindPress(b, () => { vibrate(); memOp(op); }); return b; };
-    row.append(k('MC', tr('Clear the memory', 'メモリーを消す'), 'MC'), k('MR', tr('Insert the memory', 'メモリーを呼び出す'), 'MR'),
-      k('M+', tr('Add to the memory', 'メモリーに足す'), 'M+'), k('M−', tr('Subtract from the memory', 'メモリーから引く'), 'M−'),
+    row.append(k('MC', tr('t.clear-the-memory.4781b7', 'Clear the memory', 'メモリーを消す'), 'MC'), k('MR', tr('t.insert-the-memory.1e3e8a', 'Insert the memory', 'メモリーを呼び出す'), 'MR'),
+      k('M+', tr('t.add-to-the-memory.3f7809', 'Add to the memory', 'メモリーに足す'), 'M+'), k('M−', tr('t.subtract-from-the-memory.85e31a', 'Subtract from the memory', 'メモリーから引く'), 'M−'),
       el('span', { class: 'mem-val', id: 'mem-val', 'aria-live': 'polite' }));
     showMemory();
   }
   function showMemory() {
     const v = $('#mem-val');
-    if (v) v.textContent = memory ? 'M = ' + clip(displayText(memory), 24) : tr('M: empty', 'M：空');
+    if (v) v.textContent = memory ? 'M = ' + clip(displayText(memory), 24) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
   }
   async function memOp(op) {
     if (!proGate('memkeys')) return;
     if (op === 'MC') { memory = ''; store.set('qalc.memory', memory); showMemory(); return; }
-    if (op === 'MR') { if (memory) insert(toDisplay(wrapValue(memory)), 0, false); else toast(tr('The memory is empty', 'メモリーは空です'), 1500); return; }
+    if (op === 'MR') { if (memory) insert(toDisplay(wrapValue(memory)), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500); return; }
     const raw = exprEl.value.trim();
     const v = raw ? withoutOpenTo(normalizeExpr(raw)) : (history.length ? insertText(history[history.length - 1]) : '');
-    if (!v || v.indexOf('□') >= 0) { toast(tr('Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return; }
-    if (!engineReady) { toast(tr('The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
+    if (!v || v.indexOf('□') >= 0) { toast(tr('t.type-a-value-or-calculate.7d2aad', 'Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return; }
+    if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     const r = await Bridge.send('calc', { expr: '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + v + ')', opts: Object.assign(engineOpts(), { base: 10 }), timeout: 3000 });
-    if (!r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) { toast(localMessage(r.error) || tr('Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
+    if (!r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) { toast(localMessage(r.error) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
     const t = legacyInsertText({ result: r.result, base: 10 });
-    if (!t) { toast(tr('Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
+    if (!t) { toast(tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
     memory = t.replace(/^\((.*)\)$/, '$1');
     store.set('qalc.memory', memory);
     showMemory();

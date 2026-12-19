@@ -44,17 +44,17 @@
   async function defineAgain(kind, name, sig, value, temp, shadow) {
     if (!temp) {
       const r = await Bridge.send(kind === 'function' ? 'define_func' : 'define_var', kind === 'function' ? { name, expr: value, timeout: DEF_TIMEOUT } : { name, value, timeout: DEF_TIMEOUT });
-      if (!r.ok) return localMessage(r.error) || tr('Could not save it', '保存できませんでした');
+      if (!r.ok) return localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
       const err = (r.messages || []).find((m) => m.type === 'error');
       return err ? localMessage(err.text) : '';
     }
-    if (/["'\\]/.test(sig) || /"/.test(value)) return tr('The name cannot have quotes', '名前に引用符は使えません');
+    if (/["'\\]/.test(sig) || /"/.test(value)) return tr('t.the-name-cannot-have-quotes.cefde7', 'The name cannot have quotes', '名前に引用符は使えません');
     const r = await Bridge.send('calc', { expr: 'save((' + value + '), "' + sig + '")', opts: engineOpts(), timeout: 3000, store: false, preview: false });
-    if (!r.ok) return localMessage(r.error) || tr('Could not save it', '保存できませんでした');
+    if (!r.ok) return localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
     const msgs = r.messages || [];
     if (!shadow && msgs.some((m) => /deactivated/.test(m.text))) {
       await Bridge.send('delete_def', { kind, name });
-      return trf('"{0}" is already a name in QCalc (a unit, a constant or a function): choose another', '「{0}」は QCalc の中ですでに使われている名前です（単位・定数・関数）。別の名前にしてください', name);
+      return trf('t.is-already-a-name-in-qcalc-a.c8a8a2', '"{0}" is already a name in QCalc (a unit, a constant or a function): choose another', '「{0}」は QCalc の中ですでに使われている名前です（単位・定数・関数）。別の名前にしてください', name);
     }
     const err = msgs.find((m) => m.type === 'error');
     if (err) return localMessage(err.text);
@@ -62,59 +62,59 @@
     return '';
   }
   function openDefs() {
-    const p = panel('defs', tr('Your variables and functions', '自分の変数と関数'), (p) => {
+    const p = panel('defs', tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分の変数と関数'), (p) => {
       const list = el('div', { class: 'dv-list' });
-      const vName = el('input', { placeholder: tr('e.g. r', '例：r'), autocapitalize: 'off' });
-      const vVal = el('input', { placeholder: tr('e.g. 5 cm, 2*pi', '例：5 cm、2*pi'), autocapitalize: 'off' });
-      const fName = el('input', { placeholder: tr('e.g. hyp', '例：hyp'), autocapitalize: 'off' });
-      const fExpr = el('input', { placeholder: tr('e.g. pi*x^2 (arguments x, y, z)', '例：pi*x^2（引数は x, y, z）'), autocapitalize: 'off' });
-      const addVar = el('button', { class: 'btn primary', text: tr('Save variable', '変数を保存') });
-      const addFn = el('button', { class: 'btn primary', text: tr('Save function', '関数を保存') });
+      const vName = el('input', { placeholder: tr('t.e-g-r.68ee7c', 'e.g. r', '例：r'), autocapitalize: 'off' });
+      const vVal = el('input', { placeholder: tr('t.e-g-5-cm-2-pi.9fca8a', 'e.g. 5 cm, 2*pi', '例：5 cm、2*pi'), autocapitalize: 'off' });
+      const fName = el('input', { placeholder: tr('t.e-g-hyp.69195d', 'e.g. hyp', '例：hyp'), autocapitalize: 'off' });
+      const fExpr = el('input', { placeholder: tr('t.e-g-pi-x-2-arguments-x-y-z.cca422', 'e.g. pi*x^2 (arguments x, y, z)', '例：pi*x^2（引数は x, y, z）'), autocapitalize: 'off' });
+      const addVar = el('button', { class: 'btn primary', text: tr('t.save-variable.ae0baa', 'Save variable', '変数を保存') });
+      const addFn = el('button', { class: 'btn primary', text: tr('t.save-function.698270', 'Save function', '関数を保存') });
       p.body.append(listTabs('defs'), list,
-        el('div', { class: 'section-title', text: tr('Add or change a variable', '変数を追加・変更') }),
-        el('div', { class: 'form-row' }, el('label', { text: tr('Name', '名前') }), vName),
-        el('div', { class: 'form-row' }, el('label', { text: tr('Value (an expression is fine)', '値（式も可）') }), vVal), addVar,
-        el('div', { class: 'section-title', text: tr('Add or change a function', '関数を追加・変更') }),
-        el('div', { class: 'form-row' }, el('label', { text: tr('Name', '名前') }), fName),
-        el('div', { class: 'form-row' }, el('label', { text: tr('Expression', '式') }), fExpr,
-          el('div', { class: 'form-hint', text: tr('Write the arguments as x, y and z. Example: save sqrt(x^2 + y^2) as "hyp", and hyp(3, 4) = 5.', '引数は x, y, z で書きます。例：「hyp」に sqrt(x^2 + y^2) を保存すると hyp(3, 4) = 5。') })), addFn,
-        el('div', { class: 'form-hint', text: tr('A tap on a name puts it into the input field; ⋯ changes, renames or deletes it. What k := 2 or f(x) := … makes is temporary: it is gone when the app is closed. What is saved here stays.', '名前をタップすると入力欄に入ります。⋯ で値の変更・名前の変更・削除ができます。k := 2 や f(x) := … で決めたものは一時的で、アプリを閉じると消えます。ここで保存したものは残ります。') }));
+        el('div', { class: 'section-title', text: tr('t.add-or-change-a-variable.161561', 'Add or change a variable', '変数を追加・変更') }),
+        el('div', { class: 'form-row' }, el('label', { text: tr('t.name.709a23', 'Name', '名前') }), vName),
+        el('div', { class: 'form-row' }, el('label', { text: tr('t.value-an-expression-is-fine.5b7394', 'Value (an expression is fine)', '値（式も可）') }), vVal), addVar,
+        el('div', { class: 'section-title', text: tr('t.add-or-change-a-function.1c3ef1', 'Add or change a function', '関数を追加・変更') }),
+        el('div', { class: 'form-row' }, el('label', { text: tr('t.name.709a23', 'Name', '名前') }), fName),
+        el('div', { class: 'form-row' }, el('label', { text: tr('t.expression.97b695', 'Expression', '式') }), fExpr,
+          el('div', { class: 'form-hint', text: tr('t.write-the-arguments-as-x-y.ffaef3', 'Write the arguments as x, y and z. Example: save sqrt(x^2 + y^2) as "hyp", and hyp(3, 4) = 5.', '引数は x, y, z で書きます。例：「hyp」に sqrt(x^2 + y^2) を保存すると hyp(3, 4) = 5。') })), addFn,
+        el('div', { class: 'form-hint', text: tr('t.a-tap-on-a-name-puts-it-into.76c7c7', 'A tap on a name puts it into the input field; ⋯ changes, renames or deletes it. What k := 2 or f(x) := … makes is temporary: it is gone when the app is closed. What is saved here stays.', '名前をタップすると入力欄に入ります。⋯ で値の変更・名前の変更・削除ができます。k := 2 や f(x) := … で決めたものは一時的で、アプリを閉じると消えます。ここで保存したものは残ります。') }));
       let seq = 0;
       const changed = async () => { invalidateCatalogs(); await refreshDefined(); refresh(); if (CF.id) formChanged(); else exprChanged(); };
       // ⋯ of a variable or a function
       const actions = async (kind, d) => {
         const fn = kind === 'function', shown = fn ? d.sig : d.name;
-        const acts = [['val', fn ? tr('Change the expression', '式を変える') : tr('Change the value', '値を変える')], ['ren', tr('Rename', '名前を変える')]];
-        if (fn && hasVar(d.expr, 'x') && !hasVar(d.expr, 'z')) acts.push(['graph', tr('Graph', 'グラフ')]);
-        acts.push(['del', tr('Delete', '削除'), 'danger']);
-        const k = await sheet(shown + ' = ' + clip(toDisplay(fn ? d.expr : d.value), 60) + (d.temporary ? '  ' + tr('(temporary)', '（一時的）') : ''), acts);
+        const acts = [['val', fn ? tr('t.change-the-expression.c012a7', 'Change the expression', '式を変える') : tr('t.change-the-value.714dd0', 'Change the value', '値を変える')], ['ren', tr('t.rename.d3f4cb', 'Rename', '名前を変える')]];
+        if (fn && hasVar(d.expr, 'x') && !hasVar(d.expr, 'z')) acts.push(['graph', tr('t.graph.9a7405', 'Graph', 'グラフ')]);
+        acts.push(['del', tr('t.delete.f6fdbe', 'Delete', '削除'), 'danger']);
+        const k = await sheet(shown + ' = ' + clip(toDisplay(fn ? d.expr : d.value), 60) + (d.temporary ? '  ' + tr('t.temporary.145fc2', '(temporary)', '（一時的）') : ''), acts);
         if (k === 'graph') { graphOf(d.name + (hasVar(d.expr, 'y') ? '(x, y)' : '(x)')); return; }
         if (k === 'val') {
           const old = fn ? d.expr : d.value;
-          const nv = await promptSheet(fn ? trf('Expression of {0}', '{0} の式', shown) : trf('Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('e.g. x^2 + 1', '例：x^2 + 1') : tr('e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('Change', '変える'));
+          const nv = await promptSheet(fn ? trf('t.expression-of.c1ddd2', 'Expression of {0}', '{0} の式', shown) : trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('t.e-g-x-2-1.dc1c14', 'e.g. x^2 + 1', '例：x^2 + 1') : tr('t.e-g-5-cm-2.b9db08', 'e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('t.change.64fbd9', 'Change', '変える'));
           if (nv === null || !nv.trim() || normalizeExpr(nv) === old) return;
           const e = await defineAgain(kind, d.name, d.sig || d.name, normalizeExpr(nv), d.temporary);
           if (e) { toast(e, 4000); return; }
           await changed();
-          toast(trf('{0} is now {1}', '{0} を {1} にしました', shown, clip(nv.trim(), 24)), 6000, [tr('Undo', '元に戻す'), async () => {
+          toast(trf('t.is-now.2b95ad', '{0} is now {1}', '{0} を {1} にしました', shown, clip(nv.trim(), 24)), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
             const e2 = await defineAgain(kind, d.name, d.sig || d.name, old, d.temporary, true);
-            if (e2) toast(e2, 4000); else { await changed(); toast(trf('{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)), 2500); }
+            if (e2) toast(e2, 4000); else { await changed(); toast(trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)), 2500); }
           }]);
         } else if (k === 'ren') {
-          const nn = await promptSheet(trf('New name of {0}', '{0} の新しい名前', shown), d.name, tr('e.g. rate', '例：rate'), tr('Rename', '変える'));
+          const nn = await promptSheet(trf('t.new-name-of.d60eef', 'New name of {0}', '{0} の新しい名前', shown), d.name, tr('t.e-g-rate.bcc4c3', 'e.g. rate', '例：rate'), tr('t.rename.d3f4cb', 'Rename', '変える'));
           const to = nn === null ? '' : nn.trim();
           if (!to || to === d.name) return;
-          if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(to)) { toast(tr('A name is letters, digits and _, and does not start with a digit', '名前は文字・数字・_ で、数字で始めません'), 4000); return; }
+          if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(to)) { toast(tr('t.a-name-is-letters-digits-and.450531', 'A name is letters, digits and _, and does not start with a digit', '名前は文字・数字・_ で、数字で始めません'), 4000); return; }
           const all = await userDefs();
           if (all.ok && (fn ? all.functions : all.variables).some((x) => x.name === to)
-            && !(await confirmSheet(trf('"{0}" exists already. Replace it?', '「{0}」はもうあります。置き換えますか？', to), tr('Replace', '置き換える')))) return;
+            && !(await confirmSheet(trf('t.exists-already-replace-it.3d224d', '"{0}" exists already. Replace it?', '「{0}」はもうあります。置き換えますか？', to), tr('t.replace.a7cf7b', 'Replace', '置き換える')))) return;
           const sig = fn ? to + d.sig.slice(d.sig.indexOf('(')) : to;
           const e = await defineAgain(kind, to, sig, fn ? d.expr : d.value, d.temporary);
           if (e) { toast(e, 4500); return; }
           await Bridge.send('delete_def', { kind, name: d.name });
           if (fn) tempFuncs.delete(d.name);
           await changed();
-          toast(trf('{0} is now called {1}', '{0} の名前を {1} にしました', shown, fn ? sig : to), 6000, [tr('Undo', '元に戻す'), async () => {
+          toast(trf('t.is-now-called.de43ef', '{0} is now called {1}', '{0} の名前を {1} にしました', shown, fn ? sig : to), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
             const e2 = await defineAgain(kind, d.name, d.sig || d.name, fn ? d.expr : d.value, d.temporary, true);
             if (e2) { toast(e2, 4000); return; }
             await Bridge.send('delete_def', { kind, name: to });
@@ -126,20 +126,20 @@
           if (!d0.ok) { toast(localMessage(d0.error)); return; }
           if (fn) tempFuncs.delete(d.name);
           await changed();
-          toast(trf('{0} was deleted', '{0} を削除しました', shown), 7000, [tr('Undo', '元に戻す'), async () => {
+          toast(trf('t.was-deleted.9145e0', '{0} was deleted', '{0} を削除しました', shown), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
             const e2 = await defineAgain(kind, d.name, d.sig || d.name, fn ? d.expr : d.value, d.temporary, true);
-            if (e2) toast(e2, 4000); else { await changed(); toast(trf('{0} is back', '{0} を元に戻しました', shown), 2000); }
+            if (e2) toast(e2, 4000); else { await changed(); toast(trf('t.is-back.cc3dd7', '{0} is back', '{0} を元に戻しました', shown), 2000); }
           }]);
         }
       };
       const row = (kind, d, valueText) => {
         const fn = kind === 'function';
         const val = el('span', { class: 'dv-val', text: valueText });
-        const main = tapButton({ class: 'dv-main', 'aria-label': trf('Insert {0}', '{0} を入力欄に入れる', fn ? d.name + '()' : d.name) + ' ' + valueText },
+        const main = tapButton({ class: 'dv-main', 'aria-label': trf('t.insert.0888b0', 'Insert {0}', '{0} を入力欄に入れる', fn ? d.name + '()' : d.name) + ' ' + valueText },
           () => useItem(fn ? d.name + '()' : d.name, fn ? 1 : 0));
         main.append(el('span', { class: 'dv-name mono', text: fn ? d.sig : d.name }), val,
-          d.temporary ? el('span', { class: 'dv-tag', text: tr('temporary', '一時的') }) : '');
-        const more = tapButton({ class: 'icon-btn dv-more', text: '⋯', 'aria-label': trf('Change, rename or delete {0}', '{0} の変更・名前・削除', fn ? d.sig : d.name) }, () => actions(kind, d));
+          d.temporary ? el('span', { class: 'dv-tag', text: tr('t.temporary.dcdc8b', 'temporary', '一時的') }) : '');
+        const more = tapButton({ class: 'icon-btn dv-more', text: '⋯', 'aria-label': trf('t.change-rename-or-delete.dc9a2c', 'Change, rename or delete {0}', '{0} の変更・名前・削除', fn ? d.sig : d.name) }, () => actions(kind, d));
         const r = el('div', { class: 'dv-row', role: 'listitem' }, main, more);
         r.dataset.kind = kind; r.dataset.name = d.name;
         return { node: r, val };
@@ -151,11 +151,11 @@
         list.textContent = '';
         if (!r.ok) { list.append(el('div', { class: 'card muted', text: localMessage(r.error) })); return; }
         if (!r.variables.length && !r.functions.length) {
-          list.append(el('div', { class: 'card muted dv-empty', text: tr('No variables or functions yet. Calculate k := 2 (or f(x) := x^2 + 1) and they are listed here; or save one with the fields below.', 'まだ変数・関数はありません。k := 2（関数は f(x) := x^2 + 1）のように計算すると、ここに出ます。下の欄で保存することもできます。') }));
+          list.append(el('div', { class: 'card muted dv-empty', text: tr('t.no-variables-or-functions.97a3a8', 'No variables or functions yet. Calculate k := 2 (or f(x) := x^2 + 1) and they are listed here; or save one with the fields below.', 'まだ変数・関数はありません。k := 2（関数は f(x) := x^2 + 1）のように計算すると、ここに出ます。下の欄で保存することもできます。') }));
         }
         if (r.variables.length) {
-          const box = el('div', { role: 'list', 'aria-label': tr('Variables', '変数') });
-          list.append(el('div', { class: 'section-title', text: trf('Variables ({0})', '変数（{0}）', r.variables.length) }), box);
+          const box = el('div', { role: 'list', 'aria-label': tr('t.variables.ac018d', 'Variables', '変数') });
+          list.append(el('div', { class: 'section-title', text: trf('t.variables.50b4e6', 'Variables ({0})', '変数（{0}）', r.variables.length) }), box);
           const vals = [];
           for (const v of r.variables) {
             const x = row('variable', v, '= ' + displayText(v.value));
@@ -172,19 +172,19 @@
           }
         }
         if (r.functions.length) {
-          const box = el('div', { role: 'list', 'aria-label': tr('Functions', '関数') });
-          list.append(el('div', { class: 'section-title', text: trf('Functions ({0})', '関数（{0}）', r.functions.length) }), box);
+          const box = el('div', { role: 'list', 'aria-label': tr('t.functions.2b961d', 'Functions', '関数') });
+          list.append(el('div', { class: 'section-title', text: trf('t.functions.a309aa', 'Functions ({0})', '関数（{0}）', r.functions.length) }), box);
           for (const f of r.functions) box.append(row('function', f, '= ' + displayText(f.expr)).node);
         }
         const nn = noteNames();
         if (nn.length) {
-          list.append(el('div', { class: 'section-title', text: tr('Names in the calculation notes', '計算メモの中の名前') }),
-            el('div', { class: 'form-hint dv-note-hint', text: tr('These work only in their memo, not in the calculator. A tap opens the memo there.', 'そのメモの中だけで使える名前で、電卓の変数ではありません。タップするとメモのその行を開きます。') }));
+          list.append(el('div', { class: 'section-title', text: tr('t.names-in-the-calculation.fb83c4', 'Names in the calculation notes', '計算メモの中の名前') }),
+            el('div', { class: 'form-hint dv-note-hint', text: tr('t.these-work-only-in-their.70327d', 'These work only in their memo, not in the calculator. A tap opens the memo there.', 'そのメモの中だけで使える名前で、電卓の変数ではありません。タップするとメモのその行を開きます。') }));
           for (const m of nn) {
             const box = el('div', { role: 'list', 'aria-label': m.title });
             list.append(el('div', { class: 'dv-memo', text: '📝 ' + m.title }), box);
             for (const x of m.names) {
-              const b = tapButton({ class: 'dv-main dv-noteline', 'aria-label': trf('Open “{0}” at {1}', '「{0}」の {1} を開く', m.title, x.name) }, () => { const np = openNotesTool(); if (np.showMemo) np.showMemo(m.id, x.line); });
+              const b = tapButton({ class: 'dv-main dv-noteline', 'aria-label': trf('t.open-at.fa0527', 'Open “{0}” at {1}', '「{0}」の {1} を開く', m.title, x.name) }, () => { const np = openNotesTool(); if (np.showMemo) np.showMemo(m.id, x.line); });
               b.append(el('span', { class: 'dv-name', text: x.name }), el('span', { class: 'dv-val', text: '= ' + x.expr }));
               box.append(el('div', { class: 'dv-row', role: 'listitem' }, b));
             }
@@ -195,7 +195,7 @@
         const r = await Bridge.send(cmd, params);
         if (!r.ok) { toast(localMessage(r.error)); return; }
         const err = (r.messages || []).find((m) => m.type === 'error');
-        toast(err ? localMessage(err.text) : (r.saved === false ? tr('Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : tr('Saved', '保存しました')));
+        toast(err ? localMessage(err.text) : (r.saved === false ? tr('t.set-but-it-could-not-be.d1fee5', 'Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : tr('t.saved.c0ae8f', 'Saved', '保存しました')));
         clear.forEach((i) => { i.value = ''; });
         if (cmd === 'define_func') tempFuncs.delete(params.name); // (saved now: no longer temporary)
         invalidateCatalogs();
@@ -214,8 +214,8 @@
     const b = $('#varsbtn');
     if (!b) return;
     b.hidden = !defCount;
-    b.textContent = trf('Variables {0}', '変数 {0}', defCount);
-    b.setAttribute('aria-label', trf('Your variables and functions ({0})', '自分の変数と関数（{0}）', defCount));
+    b.textContent = trf('t.variables.9ab93c', 'Variables {0}', '変数 {0}', defCount);
+    b.setAttribute('aria-label', trf('t.your-variables-and-functions.4da689', 'Your variables and functions ({0})', '自分の変数と関数（{0}）', defCount));
   }
   if ($('#varsbtn')) $('#varsbtn').addEventListener('click', () => { vibrate(); store.set('qalc.lists.tab', 'defs'); openDefs(); });
   function invalidateCatalogs() {

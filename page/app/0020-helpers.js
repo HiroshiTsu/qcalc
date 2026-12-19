@@ -263,13 +263,15 @@
   // the text in the language of the user interface: the Japanese text given, else the text in the
   // file of the language, else the English text (expressions and code-like texts are the same in
   // every language)
-  const tr = (en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, en) ? TEXTS[en] : en);
+  // ((2.2.0, D-060【１】) the translations looked up by the sentence's ID ('t.words.3f2a9c', core/tools/i18n-ids.mjs), not by its English:
+  // the English of a call can be changed without its translations falling off. An ID null (an English built at run time) has none
+  const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? TEXTS[id] : en);
   // a text made of parts: {0}, {1} … in the English and the Japanese text (and in the translations)
   // stand for the parts, in this order
-  const trf = (en, ja, ...parts) => tr(en, ja).replace(/\{(\d)\}/g, (all, i) => (Number(i) < parts.length ? String(parts[i]) : all));
+  const trf = (id, en, ja, ...parts) => tr(id, en, ja).replace(/\{(\d)\}/g, (all, i) => (Number(i) < parts.length ? String(parts[i]) : all));
   // "Language" for the menu and the settings: in the language of the page, and in English beside it,
   // so that it is found whatever the language
-  const LANG_TITLE = LANG === 'en' ? 'Language' : tr('Language', '言語') + ' / Language';
+  const LANG_TITLE = LANG === 'en' ? 'Language' : tr('t.language.89b86a', 'Language', '言語') + ' / Language';
   document.documentElement.lang = LANG;
   function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
   function vibrate() { if (S.haptics && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { } } }
@@ -304,10 +306,10 @@
     $('#toast').classList.remove('show'); // "with-action" stays for the fade-out; only a shown toast can be tapped
   }
   // ((2.0.1) a value that neither copy could take (store): said, at most once in 30 s)
-  store.onUnsaved = () => toast(tr('Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません'), 5000);
+  store.onUnsaved = () => toast(tr('t.could-not-save-the-phone-s.47c18f', 'Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません'), 5000);
   function copyText(text) {
     if (window.QalcNative && QalcNative.copy) QalcNative.copy(text);
-    else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast(tr('Copied', 'コピーしました')));
+    else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast(tr('t.copied.8e3df4', 'Copied', 'コピーしました')));
   }
   function openUrl(url) {
     if (window.QalcNative && QalcNative.openUrl) QalcNative.openUrl(url);
@@ -339,17 +341,17 @@
   }
   // the web version (with photos) or its PDF, in the browser
   function openManualWeb(url) {
-    if (navigator.onLine === false) { toast(tr('The detailed version opens when you are connected to the internet.', '詳しい版はインターネットにつながると開けます。'), 4000); return; }
+    if (navigator.onLine === false) { toast(tr('t.the-detailed-version-opens.f1e6c5', 'The detailed version opens when you are connected to the internet.', '詳しい版はインターネットにつながると開けます。'), 4000); return; }
     openUrl(url);
   }
   // opens the manual in the app at the section id ('' or none: the top); Back returns to where it was
   async function openManual(id) {
-    const p = panel('manual', tr('User manual', '取扱説明書'), (p) => {
+    const p = panel('manual', tr('t.user-manual.91222f', 'User manual', '取扱説明書'), (p) => {
       p.body.classList.add('manual-body');
       p.body.append(el('div', { class: 'muted', text: '…' }));
       p.ready = loadManual().then((m) => renderManual(p, m), () => {
         p.body.textContent = '';
-        p.body.append(el('div', { class: 'form-hint', text: tr('The manual could not be opened.', '説明書を開けませんでした。') }));
+        p.body.append(el('div', { class: 'form-hint', text: tr('t.the-manual-could-not-be.e81d82', 'The manual could not be opened.', '説明書を開けませんでした。') }));
       });
     });
     await p.ready;
@@ -358,11 +360,11 @@
   }
   function renderManual(p, m) {
     p.body.textContent = '';
-    const search = el('input', { type: 'search', class: 'manual-search', placeholder: tr('Search the manual', '説明書を検索'), 'aria-label': tr('Search the manual', '説明書を検索') });
-    const none = el('div', { class: 'form-hint', hidden: true, text: tr('Nothing found. Try another word.', '見つかりません。ほかの言葉で探してください。') });
+    const search = el('input', { type: 'search', class: 'manual-search', placeholder: tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索'), 'aria-label': tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索') });
+    const none = el('div', { class: 'form-hint', hidden: true, text: tr('t.nothing-found-try-another.86b0c2', 'Nothing found. Try another word.', '見つかりません。ほかの言葉で探してください。') });
     const doc = el('div', { class: 'manual-doc', lang: m.lang || manualLang(), html: m.html });
     p.body.append(el('div', { class: 'manual-top' },
-      tapButton({ class: 'linkish', text: tr('Detailed version with photos (web)', '写真つきの詳しい版（Web）') }, () => openManualWeb(manualUrl(''))),
+      tapButton({ class: 'linkish', text: tr('t.detailed-version-with-photos.09afcd', 'Detailed version with photos (web)', '写真つきの詳しい版（Web）') }, () => openManualWeb(manualUrl(''))),
       tapButton({ class: 'linkish', text: 'PDF' }, () => openManualWeb(manualPdf()))), search, none, doc);
     // a search shows the sections whose text has every word
     search.addEventListener('input', () => {

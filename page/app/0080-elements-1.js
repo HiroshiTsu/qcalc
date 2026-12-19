@@ -192,7 +192,7 @@
       if (!pinch.two || e.touches.length < 2) return;
       const f = clampText(Math.round(pinch.f0 * dist(e.touches) / pinch.d0 * 100) / 100); // (Z3: continuous, to 1 %)
       clearTimeout(pinchTipTimer);
-      pinchTip.textContent = which === 'h' ? trf('History text {0}%', '履歴の文字 {0}%', Math.round(f * 100)) : trf('Input text {0}%', '入力欄の文字 {0}%', Math.round(f * 100));
+      pinchTip.textContent = which === 'h' ? trf('t.history-text.704d60', 'History text {0}%', '履歴の文字 {0}%', Math.round(f * 100)) : trf('t.input-text.6f0a34', 'Input text {0}%', '入力欄の文字 {0}%', Math.round(f * 100));
       pinchTip.hidden = false;
       if (f !== pinch.f) { pinch.f = f; pinchApply(which, f); }
     }, { passive: false });
@@ -224,7 +224,7 @@
   const PAGES = {
     num: [
       ['(', { ins: '(' }], [')', { ins: ')' }], ['%', { ins: '%' }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['AC', { act: 'clear', cls: 'ctl' }],
-      ['7'], ['8'], ['9'], ['÷', { ins: '÷', op: true, cls: 'op has-more', long: () => insert(FRACTION, 0, false), hint: 'a/b', title: tr('Divide (touch and hold for a fraction □/□)', '割る（長押しで分数 □/□）') }], ['xʸ', { ins: '^', op: true, cls: 'op' }],
+      ['7'], ['8'], ['9'], ['÷', { ins: '÷', op: true, cls: 'op has-more', long: () => insert(FRACTION, 0, false), hint: 'a/b', title: tr('t.divide-touch-and-hold-for-a.ce3604', 'Divide (touch and hold for a fraction □/□)', '割る（長押しで分数 □/□）') }], ['xʸ', { ins: '^', op: true, cls: 'op' }],
       ['4'], ['5'], ['6'], ['×', { ins: '×', op: true, cls: 'op' }], ['√', { ins: '√()', back: 1, cls: 'op' }],
       ['1'], ['2'], ['3'], ['−', { ins: '−', cls: 'op' }], ['π', { ins: 'π', cls: 'op' }],
       ['0'], ['.'], ['E', { ins: 'E', label: '×10ⁿ', small: true }], ['+', { ins: '+', op: true, cls: 'op' }], ['=', { act: 'eq', cls: 'eq' }]
@@ -245,28 +245,28 @@
       ['∫', { form: 'int', ins: 'integrate(□)' }], ['∫ₐᵇ', { form: 'int', init: { focus: 'a', order: ['a', 'b', 'f', 'v'] }, ins: 'integrate(□, □, □)', html: '∫<sub>a</sub><sup>b</sup>' }], ['lim', { form: 'lim', ins: 'limit(□, □)' }], ['Σ', { form: 'sum', ins: 'sum(□, □, □)' }], ['Π', { form: 'prod', ins: 'product(□, □, □)' }],
       ['dsolve', { form: 'dsolve', ins: 'dsolve(diff(y, x) = □)', cls: 'fn sm' }], ['taylor', { form: 'taylor', ins: 'taylor(□, x, 0, 5)', cls: 'fn sm' }], ['solve', { form: 'solve', ins: 'solve()', back: 1 }], ['∞', { ins: '∞' }], ['y', { ins: 'y' }],
       ['(', { ins: '(' }], [')', { ins: ')' }], ['xʸ', { ins: '^', op: true, cls: 'op' }], ['√', { ins: '√()', back: 1, cls: 'op' }], ['π', { ins: 'π', cls: 'op' }],
-      ['sin', { ins: 'sin()', back: 1 }], ['ln', { ins: 'ln()', back: 1 }], ['e', { ins: 'e' }], [tr('more…', 'ほか…'), { act: 'more', cls: 'fn sm' }], ['=', { act: 'eq', cls: 'eq' }]
+      ['sin', { ins: 'sin()', back: 1 }], ['ln', { ins: 'ln()', back: 1 }], ['e', { ins: 'e' }], [tr('t.more.ccd7d1', 'more…', 'ほか…'), { act: 'more', cls: 'fn sm' }], ['=', { act: 'eq', cls: 'eq' }]
     ],
     // matrices and vectors: [1, 2; 3, 4] is typed without leaving the page (digits, brackets, ";"
     // between rows; the "," between elements is in the row of keys above)
     // "▦" opens the matrix form (a grid of cells); det, Aᵀ and A⁻¹ open it too when the input field
     // is empty, with that calculation chosen (formEmpty), and otherwise type the function
     mat: [
-      ['▦', { form: 'mat', cls: 'fn mxk', label: tr('▦ Matrix', '▦ 行列') }], ['[', { ins: '[' }], [']', { ins: ']' }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['AC', { act: 'clear', cls: 'ctl' }],
+      ['▦', { form: 'mat', cls: 'fn mxk', label: tr('t.matrix.3e5fc4', '▦ Matrix', '▦ 行列') }], ['[', { ins: '[' }], [']', { ins: ']' }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['AC', { act: 'clear', cls: 'ctl' }],
       ['7'], ['8'], ['9'], ['det', { ins: 'det()', back: 1, form: 'mat', formEmpty: true, init: { op: 'det' } }], ['Aᵀ', { ins: 'transpose()', back: 1, html: 'A<sup>T</sup>', form: 'mat', formEmpty: true, init: { op: 'tr' } }],
       ['4'], ['5'], ['6'], ['A⁻¹', { ins: '^(−1)', op: true, form: 'mat', formEmpty: true, init: { op: 'inv' } }], ['×', { ins: '×', op: true, cls: 'op' }],
       ['1'], ['2'], ['3'], ['−', { ins: '−', cls: 'op' }], ['+', { ins: '+', op: true, cls: 'op' }],
-      ['0'], ['.'], [';', { ins: '; ' }], [tr('more…', 'ほか…'), { act: 'more', cls: 'fn sm' }], ['=', { act: 'eq', cls: 'eq' }]
+      ['0'], ['.'], [';', { ins: '; ' }], [tr('t.more.ccd7d1', 'more…', 'ほか…'), { act: 'more', cls: 'fn sm' }], ['=', { act: 'eq', cls: 'eq' }]
     ],
     // ((1.22.0, 6, the owner's request of 12-05) the programmer's page: six keys in a row. The bit operations are the engine's
     // (&, |, xor, ~, << and >>, as typed); the digits and A–F are typed in the base chosen in the band above the keys (0x…, 0b…, 0o…
     // put in front of a number: the expression says itself what it is, in the history too); the band shows the answer in 2, 8, 10
     // and 16 with the bits, in the width and sign chosen (PROG). ÷ and mod are on the page 123)
     prog: [
-      ['AND', { ins: ' & ', op: true, cls: 'fn sm', title: tr('Bitwise AND (&)', 'ビットごとの AND（&）') }], ['OR', { ins: ' | ', op: true, cls: 'fn sm', title: tr('Bitwise OR (|)', 'ビットごとの OR（|）') }],
-      ['XOR', { ins: ' xor ', op: true, cls: 'fn sm', title: tr('Bitwise exclusive OR (xor)', 'ビットごとの排他的論理和（xor）') }], ['NOT', { ins: '~', cls: 'fn sm', title: tr('Bitwise NOT: every bit turned over (~)', 'ビットの反転 NOT（~）') }],
+      ['AND', { ins: ' & ', op: true, cls: 'fn sm', title: tr('t.bitwise-and.18d350', 'Bitwise AND (&)', 'ビットごとの AND（&）') }], ['OR', { ins: ' | ', op: true, cls: 'fn sm', title: tr('t.bitwise-or.82b528', 'Bitwise OR (|)', 'ビットごとの OR（|）') }],
+      ['XOR', { ins: ' xor ', op: true, cls: 'fn sm', title: tr('t.bitwise-exclusive-or-xor.5fde48', 'Bitwise exclusive OR (xor)', 'ビットごとの排他的論理和（xor）') }], ['NOT', { ins: '~', cls: 'fn sm', title: tr('t.bitwise-not-every-bit-turned.a9607a', 'Bitwise NOT: every bit turned over (~)', 'ビットの反転 NOT（~）') }],
       ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['AC', { act: 'clear', cls: 'ctl' }],
-      ['<<', { ins: ' << ', op: true, cls: 'fn', title: tr('Shift left (<<)', '左シフト（<<）') }], ['>>', { ins: ' >> ', op: true, cls: 'fn', title: tr('Shift right (>>)', '右シフト（>>）') }],
+      ['<<', { ins: ' << ', op: true, cls: 'fn', title: tr('t.shift-left.114670', 'Shift left (<<)', '左シフト（<<）') }], ['>>', { ins: ' >> ', op: true, cls: 'fn', title: tr('t.shift-right.7e5213', 'Shift right (>>)', '右シフト（>>）') }],
       ['(', { ins: '(' }], [')', { ins: ')' }], ['A', { hex: 1 }], ['B', { hex: 1 }],
       ['7', { dig: 1 }], ['8', { dig: 1 }], ['9', { dig: 1 }], ['×', { ins: '×', op: true, cls: 'op' }], ['C', { hex: 1 }], ['D', { hex: 1 }],
       ['4', { dig: 1 }], ['5', { dig: 1 }], ['6', { dig: 1 }], ['−', { ins: '−', cls: 'op' }], ['E', { hex: 1 }], ['F', { hex: 1 }],
@@ -275,10 +275,10 @@
   };
   // the pages of the keypad: [id, label of the tab, name for screen readers, category of the function list for "more…"]
   const PAGE_TABS = [
-    ['num', '123', tr('Digit and arithmetic keys', '数字と四則演算のキー'), ''], ['fn', tr('Functions', '関数'), tr('Function keys', '関数のキー'), ''],
-    ['calc', tr('Calculus', '解析'), tr('Calculus keys (derivatives, integrals, limits)', '解析（微分・積分・極限）のキー'), 'Calculus'],
-    ['mat', tr('Matrix', '行列'), tr('Matrix and vector keys', '行列・ベクトルのキー'), 'Matrices & Vectors'],
-    ['prog', tr('Bits', 'ビット'), tr('Programmer keys: bits, hexadecimal, AND, OR, shifts', 'プログラマー向けのキー：ビット・16 進・AND・OR・シフト'), '']
+    ['num', '123', tr('t.digit-and-arithmetic-keys.9b437d', 'Digit and arithmetic keys', '数字と四則演算のキー'), ''], ['fn', tr('t.functions.2b961d', 'Functions', '関数'), tr('t.function-keys.00a7f2', 'Function keys', '関数のキー'), ''],
+    ['calc', tr('t.calculus.c0b95d', 'Calculus', '解析'), tr('t.calculus-keys-derivatives.001317', 'Calculus keys (derivatives, integrals, limits)', '解析（微分・積分・極限）のキー'), 'Calculus'],
+    ['mat', tr('t.matrix.58947e', 'Matrix', '行列'), tr('t.matrix-and-vector-keys.c1d5a1', 'Matrix and vector keys', '行列・ベクトルのキー'), 'Matrices & Vectors'],
+    ['prog', tr('t.bits.a36a25', 'Bits', 'ビット'), tr('t.programmer-keys-bits.e4bfa0', 'Programmer keys: bits, hexadecimal, AND, OR, shifts', 'プログラマー向けのキー：ビット・16 進・AND・OR・シフト'), '']
   ];
   // letters for variables: touch and hold the x key to choose one (also offered in a form's variable box).
   // libqalculate knows x, y, z and n as variables; other single letters are names of units or constants
@@ -288,7 +288,7 @@
   const PLAIN_VARS = ['x', 'y', 'z', 'n'];
   const varText = (l) => (PLAIN_VARS.indexOf(l) >= 0 || l[0] === '\\' ? l : '\\' + l);
   const TOOLBAR = [
-    ['x', { ins: 'x', long: () => openVarPop(), cls: 'has-more', hint: 'y z t', title: tr('x (touch and hold for y, z, t and other letters)', 'x（長押しで y・z・t などの文字）') }], [',', { ins: ', ' }], ['a=b', { ins: ' = ', title: tr('Equals sign (for equations)', '等号（方程式の = を入力）') }], ['→', { ins: ' to ', op: true, title: tr('Convert units or number bases (to)', '単位・進数の変換') }],
+    ['x', { ins: 'x', long: () => openVarPop(), cls: 'has-more', hint: 'y z t', title: tr('t.x-touch-and-hold-for-y-z-t.977378', 'x (touch and hold for y, z, t and other letters)', 'x（長押しで y・z・t などの文字）') }], [',', { ins: ', ' }], ['a=b', { ins: ' = ', title: tr('t.equals-sign-for-equations.205cd5', 'Equals sign (for equations)', '等号（方程式の = を入力）') }], ['→', { ins: ' to ', op: true, title: tr('t.convert-units-or-number.57ed85', 'Convert units or number bases (to)', '単位・進数の変換') }],
     ['ans', { ins: 'ans' }], ['⌨', { act: 'kbd', id: 'k-kbd' }], ['◀', { act: 'left', repeat: true }], ['▶', { act: 'right', repeat: true }]
   ];
   // ((1.20.0) the row above the keys with the natural display on (the screen of canvas G; the owner's answer of 12-03 11:10: eight keys
@@ -329,13 +329,13 @@
     let [label, o] = [def[0], def[1] || {}];
     // a decimal comma (setting "Number format", 1.12.0): the "." key types ",", and "," between
     // arguments becomes ";"
-    if (commaMode && label === '.') { label = ','; o = Object.assign({}, o, { ins: ',', title: tr('Decimal comma', '小数点（,）') }); }
-    else if (commaMode && label === ',' && inToolbar) { label = ';'; o = Object.assign({}, o, { ins: '; ', title: tr('Separator of the arguments (;)', '引数の区切り（;）') }); }
+    if (commaMode && label === '.') { label = ','; o = Object.assign({}, o, { ins: ',', title: tr('t.decimal-comma.2daba9', 'Decimal comma', '小数点（,）') }); }
+    else if (commaMode && label === ',' && inToolbar) { label = ';'; o = Object.assign({}, o, { ins: '; ', title: tr('t.separator-of-the-arguments.b72bb9', 'Separator of the arguments (;)', '引数の区切り（;）') }); }
     let cls = 'key';
     if (o.cls) cls += ' ' + o.cls;
     else if (!inToolbar && !/^[0-9.,]$/.test(label)) cls += ' fn';
     // ((1.22.0, 7) RPN: = is ENTER)
-    if (o.act === 'eq' && rpnKeys) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに（空欄なら X をもう一度）') });
+    if (o.act === 'eq' && rpnKeys) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('t.enter-the-number-onto-the.355368', 'ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに（空欄なら X をもう一度）') });
     if (o.act === 'eq' && rpnKeys) cls += ' rpn-enter';
     const b = el('button', { class: cls, id: o.id, title: o.title, 'aria-label': o.title || KEY_NAMES[label] || label });
     if (o.small) b.append(el('small', { text: o.label }));
@@ -363,7 +363,7 @@
     // action as bindPress above: its own (o.long, with o.hint: ÷ a/b, x y z t), or else the card of Learn (KEY_CARD). Kept on the
     // key (data-hint); the letters themselves are put in only while a theme shows them (syncKeyHints), so that the keys of the
     // standard look are what they were (their text, their children))
-    const hint = o.long ? o.hint : KEY_CARD[label] ? tr('Learn', '学ぶ') : null;
+    const hint = o.long ? o.hint : KEY_CARD[label] ? tr('t.learn.b04837', 'Learn', '学ぶ') : null;
     if (hint) { b.dataset.hint = hint; if (!o.long) b.dataset.hintLearn = '1'; }
     if (hint && document.documentElement.classList.contains('key-hints')) addKeyHint(b);
     return b;
@@ -443,14 +443,14 @@
       const row = el('div', { class: 'pages-row' });
       tabs.parentNode.insertBefore(row, tabs);
       row.append(tabs);
-      const t = el('button', { class: 'tb-toggle', id: 'tb-toggle', text: '⌨', 'aria-controls': 'toolbar', 'aria-expanded': 'false', 'aria-label': tr('Show the row of x, ans, the arrows and the keyboard', 'x・ans・矢印・キーボードの段を出す'), hidden: true });
+      const t = el('button', { class: 'tb-toggle', id: 'tb-toggle', text: '⌨', 'aria-controls': 'toolbar', 'aria-expanded': 'false', 'aria-label': tr('t.show-the-row-of-x-ans-the.0e0e76', 'Show the row of x, ans, the arrows and the keyboard', 'x・ans・矢印・キーボードの段を出す'), hidden: true });
       bindPress(t, () => { vibrate(); store.set('qalc.tbopen', !$('#keypad').classList.contains('tb-open')); applyCompactKeys(); histEl.scrollTop = histEl.scrollHeight; });
       row.append(t);
       // (1.16.2, V) ⌄ at the end of the tabs folds the keys away (foldKeys); ⌃ on the thin bar brings them back
-      const f = el('button', { class: 'kb-fold', id: 'kb-fold', type: 'button', text: '⌄', 'aria-controls': 'keypad', 'aria-expanded': 'true', 'aria-label': tr('Hide the keys', 'キーを隠す') });
+      const f = el('button', { class: 'kb-fold', id: 'kb-fold', type: 'button', text: '⌄', 'aria-controls': 'keypad', 'aria-expanded': 'true', 'aria-label': tr('t.hide-the-keys.a78927', 'Hide the keys', 'キーを隠す') });
       bindPress(f, () => { vibrate(); foldKeys(true); });
       row.append(f);
-      const bar = el('button', { class: 'kb-bar', id: 'kb-bar', type: 'button', text: '⌃', hidden: true, 'aria-label': tr('Show the keys', 'キーを出す') });
+      const bar = el('button', { class: 'kb-bar', id: 'kb-bar', type: 'button', text: '⌃', hidden: true, 'aria-label': tr('t.show-the-keys.3cfd5a', 'Show the keys', 'キーを出す') });
       bindPress(bar, () => { vibrate(); foldKeys(false); });
       $('#keypad').insertBefore(bar, $('#keypad').firstChild);
       bindKeySwipes();
@@ -642,7 +642,7 @@
     const on = !!progOn();
     if (!on && !progEl) return;
     if (!progEl) {
-      progEl = el('div', { class: 'progbar', id: 'progbar', role: 'group', 'aria-label': tr('The answer in bits', 'ビットで見た答え') });
+      progEl = el('div', { class: 'progbar', id: 'progbar', role: 'group', 'aria-label': tr('t.the-answer-in-bits.3546cd', 'The answer in bits', 'ビットで見た答え') });
       $('#grid').before(progEl);
     }
     progEl.hidden = !on;
@@ -767,14 +767,14 @@
       if (!(await rpnTake())) { RPN.undo.pop(); return; }
       if (RPN.stack.length < n) {
         RPN.undo.pop();
-        toast(n === 2 ? tr('Two values are needed on the stack: type a number and ENTER', 'スタックに値が 2 つ必要です：数を入れて ENTER') : tr('A value is needed on the stack: type a number and ENTER', 'スタックに値が必要です：数を入れて ENTER'), 2400);
+        toast(n === 2 ? tr('t.two-values-are-needed-on-the.cb7368', 'Two values are needed on the stack: type a number and ENTER', 'スタックに値が 2 つ必要です：数を入れて ENTER') : tr('t.a-value-is-needed-on-the.5f489d', 'A value is needed on the stack: type a number and ENTER', 'スタックに値が必要です：数を入れて ENTER'), 2400);
         return;
       }
       const args = RPN.stack.splice(RPN.stack.length - n, n);
       const unc = [], ops = args.map((a) => rpnArg(a, unc));
       if (ops.some((o) => o === null)) {
         RPN.stack.push(...args); RPN.undo.pop();
-        toast(tr('A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)', 'スタックの値が長すぎて、履歴の行がないので使えません（ドロップで取り除けます）'), 4000);
+        toast(tr('t.a-value-of-the-stack-is-too.f03782', 'A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)', 'スタックの値が長すぎて、履歴の行がないので使えません（ドロップで取り除けます）'), 4000);
         return;
       }
       let it = null;
@@ -791,7 +791,7 @@
       rpnSnap();
       if (exprEl.value.trim()) { if (!(await rpnTake())) RPN.undo.pop(); }
       else if (RPN.stack.length) RPN.stack.push(Object.assign({}, RPN.stack[RPN.stack.length - 1])); // (an empty field: X again, as on a calculator with RPN)
-      else { RPN.undo.pop(); toast(tr('Type a number, then ENTER', '数を入れてから ENTER'), 1600); }
+      else { RPN.undo.pop(); toast(tr('t.type-a-number-then-enter.1907e1', 'Type a number, then ENTER', '数を入れてから ENTER'), 1600); }
       rpnSave();
     } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
   }
@@ -815,7 +815,7 @@
   function rpnUndo() {
     if (rpnBusy) return;
     const s = RPN.undo.pop();
-    if (s === undefined) { toast(tr('Nothing to take back', '取り消すものはありません'), 1400); return; }
+    if (s === undefined) { toast(tr('t.nothing-to-take-back.5faf9e', 'Nothing to take back', '取り消すものはありません'), 1400); return; }
     try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean); } catch (e) { }
     rpnSave(); rpnPaint();
   }
@@ -840,7 +840,7 @@
     const on = rpnKeys;
     if (!on && !rpnEl) return;
     if (!rpnEl) {
-      rpnEl = el('div', { class: 'rpnstack', id: 'rpnstack', role: 'group', 'aria-label': tr('RPN stack', 'RPN のスタック') });
+      rpnEl = el('div', { class: 'rpnstack', id: 'rpnstack', role: 'group', 'aria-label': tr('t.rpn-stack.5ab536', 'RPN stack', 'RPN のスタック') });
       const entry = exprEl.closest('.entry');
       entry.insertBefore(rpnEl, entry.firstChild); // (at the top of the section of the field)
     }
@@ -849,11 +849,11 @@
     rpnEl.textContent = '';
     const btn = (text, label, f) => { const b = el('button', { class: 'chip rpn-b', type: 'button', text, 'aria-label': label }); bindPress(b, () => { vibrate(); f(); }); return b; };
     rpnEl.append(el('div', { class: 'rpn-btns' },
-      btn('x↔y', tr('Swap X and Y', 'X と Y を入れ替え'), rpnSwap), btn(tr('Drop', 'ドロップ'), tr('Drop: take X away', 'ドロップ：X を取り除く'), rpnDrop),
-      btn('↶', tr('Take back the last change of the stack', 'スタックの最後の変更を取り消す'), rpnUndo)));
+      btn('x↔y', tr('t.swap-x-and-y.34dba5', 'Swap X and Y', 'X と Y を入れ替え'), rpnSwap), btn(tr('t.drop.0a088b', 'Drop', 'ドロップ'), tr('t.drop-take-x-away.70eb46', 'Drop: take X away', 'ドロップ：X を取り除く'), rpnDrop),
+      btn('↶', tr('t.take-back-the-last-change-of.7ebfb5', 'Take back the last change of the stack', 'スタックの最後の変更を取り消す'), rpnUndo)));
     const st = RPN.stack, n = st.length, show = Math.max(2, Math.min(4, n));
     const rows = el('div', { class: 'rpn-rows' });
-    if (n > 4) rows.append(el('div', { class: 'rpn-more', text: trf('{0} more', 'ほかに {0} 個', n - 4) }));
+    if (n > 4) rows.append(el('div', { class: 'rpn-more', text: trf('t.more.17f78d', '{0} more', 'ほかに {0} 個', n - 4) }));
     for (let i = show - 1; i >= 0; i--) {
       const it = st[n - 1 - i];
       const name = ['X', 'Y', 'Z', 'T'][i];
@@ -868,7 +868,7 @@
 
   // the tool "Programmer keys": the setting turned on when it is off, the panels closed, the page in sight
   function openProgKeys() {
-    if (!S.prog_keys) { S.prog_keys = true; settingsChanged(); toast(tr('The Bits page is on (Settings › More settings)', 'ビットのページを出しました（設定 › 詳しい設定）'), 3000); }
+    if (!S.prog_keys) { S.prog_keys = true; settingsChanged(); toast(tr('t.the-bits-page-is-on-settings.2844b6', 'The Bits page is on (Settings › More settings)', 'ビットのページを出しました（設定 › 詳しい設定）'), 3000); }
     while (panelStack.length) closePanel();
     if (keysFolded) foldKeys(false);
     setPage('prog');
@@ -898,22 +898,22 @@
     const ibName = BASE_NAME[String(PROG.ib)];
     progEl.textContent = '';
     progEl.append(el('div', { class: 'prog-chips' },
-      chip(trf('In: {0}', '入力：{0}', BASE_LABEL[String(PROG.ib)]), trf('The digits are typed in {0} (tap for another base)', '数字は {0}で入力（タップで別の進数）', ibName),
-        () => { PROG.ib = { 10: 16, 16: 2, 2: 8, 8: 10 }[PROG.ib]; progSave(); renderPage(); toast(trf('Digits typed in {0}', '数字を {0}で入力', BASE_NAME[String(PROG.ib)]), 1200); }),
-      chip(trf('{0} bit', '{0} ビット', PROG.w), trf('{0} bits wide (tap for another width)', '{0} ビット（タップで別の幅）', PROG.w),
+      chip(trf('t.in.a32f6f', 'In: {0}', '入力：{0}', BASE_LABEL[String(PROG.ib)]), trf('t.the-digits-are-typed-in-tap.216814', 'The digits are typed in {0} (tap for another base)', '数字は {0}で入力（タップで別の進数）', ibName),
+        () => { PROG.ib = { 10: 16, 16: 2, 2: 8, 8: 10 }[PROG.ib]; progSave(); renderPage(); toast(trf('t.digits-typed-in.9ba40a', 'Digits typed in {0}', '数字を {0}で入力', BASE_NAME[String(PROG.ib)]), 1200); }),
+      chip(trf('t.bit.eed72c', '{0} bit', '{0} ビット', PROG.w), trf('t.bits-wide-tap-for-another.85ea04', '{0} bits wide (tap for another width)', '{0} ビット（タップで別の幅）', PROG.w),
         () => { PROG.w = { 8: 16, 16: 32, 32: 64, 64: 8 }[PROG.w]; progSave(); progPaint(); }),
-      chip(PROG.signed ? tr('signed', '符号あり') : tr('unsigned', '符号なし'), PROG.signed ? tr('Signed: two\'s complement (tap for unsigned)', '符号あり：2 の補数（タップで符号なし）') : tr('Unsigned (tap for signed)', '符号なし（タップで符号あり）'),
+      chip(PROG.signed ? tr('t.signed.07235a', 'signed', '符号あり') : tr('t.unsigned.9861ca', 'unsigned', '符号なし'), PROG.signed ? tr('t.signed-two-s-complement-tap.19233f', 'Signed: two\'s complement (tap for unsigned)', '符号あり：2 の補数（タップで符号なし）') : tr('t.unsigned-tap-for-signed.e02a04', 'Unsigned (tap for signed)', '符号なし（タップで符号あり）'),
         () => { PROG.signed = !PROG.signed; progSave(); progPaint(); })));
     const vals = el('div', { class: 'prog-vals' });
     for (const b of [16, 10, 8, 2]) {
-      const x = el('button', { class: 'pv' + (b === 2 ? ' pv-bin' : '') + (b === PROG.ib ? ' on' : ''), type: 'button', 'aria-label': BASE_NAME[String(b)] + ' ' + (P ? P[b] : tr('no whole number', '整数ではありません')) + (P ? ', ' + tr('tap to copy', 'タップでコピー') : '') },
+      const x = el('button', { class: 'pv' + (b === 2 ? ' pv-bin' : '') + (b === PROG.ib ? ' on' : ''), type: 'button', 'aria-label': BASE_NAME[String(b)] + ' ' + (P ? P[b] : tr('t.no-whole-number.21b0cf', 'no whole number', '整数ではありません')) + (P ? ', ' + tr('t.tap-to-copy.51822b', 'tap to copy', 'タップでコピー') : '') },
         el('b', { text: BASE_LABEL[String(b)] }), el('span', { class: 'pv-n', text: P ? P[b] : '—' }));
-      if (P) x.addEventListener('click', () => { copyText(P.copy[b]); toast(trf('Copied: {0}', 'コピーしました：{0}', P.copy[b]), 1500); });
+      if (P) x.addEventListener('click', () => { copyText(P.copy[b]); toast(trf('t.copied.918ed5', 'Copied: {0}', 'コピーしました：{0}', P.copy[b]), 1500); });
       vals.append(x);
     }
     progEl.append(vals);
-    const note = !exprEl.value.trim() && !kept ? '' : P === null ? tr('The band shows whole numbers', '帯には整数だけを表示します')
-      : !P.fits ? trf('Not within {0} bits: the lowest {0} bits are shown', '{0} ビットに入りません：下の {0} ビットを表示', PROG.w) : '';
+    const note = !exprEl.value.trim() && !kept ? '' : P === null ? tr('t.the-band-shows-whole-numbers.9e838c', 'The band shows whole numbers', '帯には整数だけを表示します')
+      : !P.fits ? trf('t.not-within-bits-the-lowest.adc169', 'Not within {0} bits: the lowest {0} bits are shown', '{0} ビットに入りません：下の {0} ビットを表示', PROG.w) : '';
     if (note) progEl.append(el('div', { class: 'prog-note', text: note }));
   }
 
@@ -921,7 +921,7 @@
   // ---- "Undo" for an expression that was cleared (AC) or replaced (history, examples)
   const undoEl = $('#undo');
   // (1.16.2, W) ⤢ "View whole" beside the small buttons above the field, while it holds something
-  const wholeBtn = el('button', { id: 'wholebtn', class: 'undo', type: 'button', text: '⤢', hidden: true, 'aria-label': tr('View whole', '全体を見る') });
+  const wholeBtn = el('button', { id: 'wholebtn', class: 'undo', type: 'button', text: '⤢', hidden: true, 'aria-label': tr('t.view-whole.2005f8', 'View whole', '全体を見る') });
   wholeBtn.addEventListener('click', () => openWhole(kept ? kept.h : null));
   undoEl.parentNode.append(wholeBtn);
   let undoText = null;
@@ -1119,7 +1119,7 @@
   function mlWords() {
     if (!ML.words) return;
     const t = exprEl.value.trim();
-    ML.words.textContent = t && window.QMath && QMath.speak ? QMath.speak(normalizeExpr(t), mathWords()) || '' : ML.bad && ML.el && ML.el.getValue('latex').trim() ? tr('An empty box is still to be filled in', 'まだ空の箱があります') : '';
+    ML.words.textContent = t && window.QMath && QMath.speak ? QMath.speak(normalizeExpr(t), mathWords()) || '' : ML.bad && ML.el && ML.el.getValue('latex').trim() ? tr('t.an-empty-box-is-still-to-be.e20602', 'An empty box is still to be filled in', 'まだ空の箱があります') : '';
   }
   // what a key types (the field's text: "sin()" with the caret back 1, "(□)/(□)", "^2", "7") as LaTeX for MathLive's insert: the first box
   // (or the caret's place) is #0, which takes what is selected, the others #? (MathLive's placeholders)
@@ -1177,7 +1177,7 @@
     if (mlOn() && f === exprEl && !editTarget) {
       if (a === 'del' || a === 'left' || a === 'right' || a === 'clear') { mlAction(a); return; }
       if (a === 'eq' && ML.bad && ML.el.getValue('latex').trim() && !exprEl.value.trim()) {
-        msgEl.className = 'msg error'; msgEl.textContent = ML.bad === 'text' ? tr('This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません') : tr('Fill in the empty boxes first', '空の箱を先に埋めてください');
+        msgEl.className = 'msg error'; msgEl.textContent = ML.bad === 'text' ? tr('t.this-expression-cannot-be.33b0e3', 'This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません') : tr('t.fill-in-the-empty-boxes.1c422e', 'Fill in the empty boxes first', '空の箱を先に埋めてください');
         return;
       }
     }

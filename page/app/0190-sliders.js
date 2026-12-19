@@ -62,7 +62,7 @@
   // The box of sliders under a graph. cfg: key (the store), redraw(final) → a promise of the drawing (final: when a slider
   // stops, everything is worked out again, the tools too), locked() (3D without Pro: a line instead of the sliders), gif(l)
   function sliderBox(cfg) {
-    const box = el('div', { class: 'sliders', role: 'group', 'aria-label': tr('Sliders', 'スライダー'), hidden: true });
+    const box = el('div', { class: 'sliders', role: 'group', 'aria-label': tr('t.sliders.fce087', 'Sliders', 'スライダー'), hidden: true });
     const S = { box, letters: [], rows: {}, anim: null, lockedNow: null };
     const cur = (l) => sliderOf(cfg.key, l);
     const show = (l) => {
@@ -71,7 +71,7 @@
       R.rng.min = String(o.min); R.rng.max = String(o.max); R.rng.step = cfg.anyStep ? 'any' : String(o.step);
       if (Number(R.rng.value) !== o.v) R.rng.value = String(o.v);
       R.val.textContent = sliderShown(o);
-      R.val.setAttribute('aria-label', trf('{0} = {1} (tap to type a value)', '{0} = {1}（タップで値を入力）', l, sliderShown(o)));
+      R.val.setAttribute('aria-label', trf('t.tap-to-type-a-value.b4eabe', '{0} = {1} (tap to type a value)', '{0} = {1}（タップで値を入力）', l, sliderShown(o)));
       R.rng.setAttribute('aria-valuetext', l + ' = ' + sliderShown(o));
     };
     const setV = (l, v, final, snap) => {
@@ -88,7 +88,7 @@
         const on = !!(S.anim && S.anim.l === l);
         R.play.textContent = on ? '■' : '▶';
         R.play.setAttribute('aria-pressed', String(on));
-        R.play.setAttribute('aria-label', on ? trf('Stop {0}', '{0} を止める', l) : trf('Move {0} to and fro', '{0} を動かす', l));
+        R.play.setAttribute('aria-label', on ? trf('t.stop.e666ce', 'Stop {0}', '{0} を止める', l) : trf('t.move-to-and-fro.d1630d', 'Move {0} to and fro', '{0} を動かす', l));
       }
     };
     S.stop = (noDraw) => {
@@ -116,10 +116,10 @@
     };
     const typeValue = async (l) => {
       const o = cur(l);
-      const v = await promptSheet(trf('Value of {0}', '{0} の値', l), decSign(sliderNum(o.v, o.step)), '', tr('OK', 'OK'));
+      const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(sliderNum(o.v, o.step)), '', tr('t.ok.9ce3bd', 'OK', 'OK'));
       if (v === null || !String(v).trim()) return;
       const n = await numValue(normalizeExpr(String(v)));
-      if (!isFinite(n)) { toast(tr('Enter a number', '数を入れてください'), 1800); return; }
+      if (!isFinite(n)) { toast(tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'), 1800); return; }
       S.stop(true);
       // (a value outside the range widens it)
       if (n < o.min) o.min = n; if (n > o.max) o.max = n;
@@ -132,20 +132,20 @@
       const sh = $('#sheet');
       sh.textContent = '';
       const field = (label, v) => { const i = el('input', { type: 'text', class: 'sheet-input', value: decSign(String(v)), inputmode: 'text', autocapitalize: 'off', 'aria-label': label }); return [i, el('label', { class: 'sl-field' }, el('span', { text: label }), i)]; };
-      const [a, fa] = field(tr('From', '最小'), o.min), [b, fb] = field(tr('To', '最大'), o.max), [st, fs] = field(tr('Step', '刻み'), o.step);
+      const [a, fa] = field(tr('t.from.3f6605', 'From', '最小'), o.min), [b, fb] = field(tr('t.to.ae79ea', 'To', '最大'), o.max), [st, fs] = field(tr('t.step.dc416e', 'Step', '刻み'), o.step);
       const gifLocked = PRO_GATES.share_pro === 'pro' && !hasPro();
-      sh.append(el('div', { class: 'stitle', text: trf('Slider of {0}', '{0} のスライダー', l) }), el('div', { class: 'sl-fields' }, fa, fb, fs),
-        el('button', { class: 'accent', text: tr('OK', 'OK'), onclick: () => closeSheet('ok') }),
-        cfg.gif ? el('button', { text: tr('Moving picture (GIF)', '動く画像（GIF）') + (gifLocked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }) : '',
-        el('button', { text: tr('Back to −5 to 5, step 0.1', '−5〜5・刻み 0.1 に戻す'), onclick: () => closeSheet('reset') }),
-        el('button', { text: tr('Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+      sh.append(el('div', { class: 'stitle', text: trf('t.slider-of.5cfe04', 'Slider of {0}', '{0} のスライダー', l) }), el('div', { class: 'sl-fields' }, fa, fb, fs),
+        el('button', { class: 'accent', text: tr('t.ok.9ce3bd', 'OK', 'OK'), onclick: () => closeSheet('ok') }),
+        cfg.gif ? el('button', { text: tr('t.moving-picture-gif.c9d165', 'Moving picture (GIF)', '動く画像（GIF）') + (gifLocked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }) : '',
+        el('button', { text: tr('t.back-to-5-to-5-step-0-1.31d109', 'Back to −5 to 5, step 0.1', '−5〜5・刻み 0.1 に戻す'), onclick: () => closeSheet('reset') }),
+        el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
       const k = await new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
       if (k === 'gif') { if (proGate('share_pro')) { S.stop(true); cfg.gif(l); } return; }
       if (k === 'reset') { S.stop(true); Object.assign(o, { min: SL_DEF.min, max: SL_DEF.max, step: SL_DEF.step }); o.v = Math.min(o.max, Math.max(o.min, o.v)); sliderSet(cfg.key, l, o, true); show(l); cfg.redraw(true); return; }
       if (k !== 'ok') return;
       const [n0, n1, ns] = await Promise.all([a, b, st].map((i) => numValue(normalizeExpr(i.value || ''))));
-      if (!isFinite(n0) || !isFinite(n1) || !(n1 > n0)) { toast(tr('The end must be larger than the start', '最大は最小より大きくしてください'), 2200); return; }
-      if (!(ns > 0) || (n1 - n0) / ns > 1e5) { toast(tr('Check the step (more than 0, at most 100 000 steps)', '刻みを確認してください（0 より大きく、10 万段まで）'), 2600); return; }
+      if (!isFinite(n0) || !isFinite(n1) || !(n1 > n0)) { toast(tr('t.the-end-must-be-larger-than.5de01c', 'The end must be larger than the start', '最大は最小より大きくしてください'), 2200); return; }
+      if (!(ns > 0) || (n1 - n0) / ns > 1e5) { toast(tr('t.check-the-step-more-than-0.c23665', 'Check the step (more than 0, at most 100 000 steps)', '刻みを確認してください（0 より大きく、10 万段まで）'), 2600); return; }
       S.stop(true);
       Object.assign(o, { min: n0, max: n1, step: ns });
       o.v = Math.min(o.max, Math.max(o.min, o.v));
@@ -155,11 +155,11 @@
     };
     const row = (l) => {
       const o = cur(l);
-      const rng = el('input', { type: 'range', class: 'sl-range', min: String(o.min), max: String(o.max), step: String(o.step), 'aria-label': trf('Value of {0}', '{0} の値', l) });
+      const rng = el('input', { type: 'range', class: 'sl-range', min: String(o.min), max: String(o.max), step: String(o.step), 'aria-label': trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l) });
       rng.value = String(o.v);
       const val = tapButton({ class: 'sl-val' }, () => typeValue(l));
       const pl = tapButton({ class: 'sl-play', text: '▶' }, () => play(l));
-      const more = tapButton({ class: 'sl-more', text: '⋯', 'aria-label': trf('Slider of {0}: range and step', '{0} のスライダー：範囲と刻み', l) }, () => settings(l));
+      const more = tapButton({ class: 'sl-more', text: '⋯', 'aria-label': trf('t.slider-of-range-and-step.5213c1', 'Slider of {0}: range and step', '{0} のスライダー：範囲と刻み', l) }, () => settings(l));
       rng.addEventListener('input', () => { if (S.anim) S.stop(true); setV(l, Number(rng.value), false, true); });
       rng.addEventListener('change', () => setV(l, Number(rng.value), true, true));
       S.rows[l] = { rng, val, play: pl };
@@ -175,9 +175,9 @@
       box.hidden = !letters.length;
       if (!letters.length) return;
       if (locked) {
-        box.append(el('div', { class: 'sl-lock' }, el('span', { text: letters.map((l) => l + ' = ' + sliderShown(cur(l))).join(tr(', ', '、')) }),
-          el('span', { text: tr('Sliders in 3D are a QCalc Pro feature', '3D のスライダーは QCalc Pro の機能です') }),
-          tapButton({ class: 'btn sl-pro', text: tr('About QCalc Pro', 'QCalc Pro について') }, () => proGate('sliders3d'))));
+        box.append(el('div', { class: 'sl-lock' }, el('span', { text: letters.map((l) => l + ' = ' + sliderShown(cur(l))).join(tr('t.x.d3bc9a', ', ', '、')) }),
+          el('span', { text: tr('t.sliders-in-3d-are-a-qcalc.11e3ca', 'Sliders in 3D are a QCalc Pro feature', '3D のスライダーは QCalc Pro の機能です') }),
+          tapButton({ class: 'btn sl-pro', text: tr('t.about-qcalc-pro.bc5f07', 'About QCalc Pro', 'QCalc Pro について') }, () => proGate('sliders3d'))));
         return;
       }
       for (const l of letters) { box.append(row(l)); show(l); }
@@ -214,7 +214,7 @@
   async function sliderGif(l, cfg) {
     if (cfg.busy()) return;
     cfg.busy(true);
-    toast(tr('Making the moving picture…', '動く画像を作っています…'), 3000);
+    toast(tr('t.making-the-moving-picture.07ed71', 'Making the moving picture…', '動く画像を作っています…'), 3000);
     const key = cfg.key, o0 = sliderOf(key, l), keep = o0.v;
     const N = 20, frames = [];
     try {
@@ -242,7 +242,7 @@
         }
       }
       if (out) shareData(out, 'image/gif', cfg.words() + ' — QCalc');
-      else toast(tr('The moving picture would be too large', '動く画像が大きくなりすぎます'), 2500);
+      else toast(tr('t.the-moving-picture-would-be.169cb9', 'The moving picture would be too large', '動く画像が大きくなりすぎます'), 2500);
     } finally {
       const o = sliderOf(key, l); o.v = keep; sliderSet(key, l, o, true);
       cfg.busy(false);
@@ -397,12 +397,12 @@
     let expr;
     if (C.kind === 'polar') { const R = sub(C.r); expr = what === 'area' ? `integrate((${R})^2 / 2, ${a}, ${b})` : `integrate(sqrt((${R})^2 + (diff(${R}, x))^2), ${a}, ${b})`; }
     else { const X = sub(C.x), Y = sub(C.y); expr = what === 'area' ? `abs(integrate(((${X}) × diff(${Y}, x) − (${Y}) × diff(${X}, x)) / 2, ${a}, ${b}))` : `integrate(sqrt(diff(${X}, x)^2 + diff(${Y}, x)^2), ${a}, ${b})`; }
-    if (what === 'area' && C.kind === 'param' && crossesItself(C)) { out.textContent = tr('Area: the line crosses itself, so no area is given', '面積：線が自分と交わるので出しません'); return; }
-    out.textContent = tr('Calculating…', '計算中…');
+    if (what === 'area' && C.kind === 'param' && crossesItself(C)) { out.textContent = tr('t.area-the-line-crosses-itself.079247', 'Area: the line crosses itself, so no area is given', '面積：線が自分と交わるので出しません'); return; }
+    out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-    const name = what === 'area' ? tr('Area', '面積') : tr('Length', '長さ');
-    out.textContent = !r.ok || r.timeout || err || !r.result || /integrate|diff/.test(r.result) ? name + tr(': could not be calculated', '：計算できませんでした') : shortValue(name, resultText(r), r.approx);
+    const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
+    out.textContent = !r.ok || r.timeout || err || !r.result || /integrate|diff/.test(r.result) ? name + tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした') : shortValue(name, resultText(r), r.approx);
   }
   function curveToolsChanged() {
     const box = P.curveTools;
@@ -411,8 +411,8 @@
     if (P.toolsNote) {
       P.toolsNote.hidden = !(P.curves && P.curves.length);
       P.toolsNote.textContent = (P.curves || []).some((c) => c.kind !== 'implicit')
-        ? tr('The tools below are for lines y = f(x): parametric and polar lines have their length and area above', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません。媒介変数と極座標の長さと面積は上のボタンで出せます）')
-        : tr('The tools below are for lines y = f(x), not for parametric, polar or implicit lines', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません）');
+        ? tr('t.the-tools-below-are-for.35b156', 'The tools below are for lines y = f(x): parametric and polar lines have their length and area above', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません。媒介変数と極座標の長さと面積は上のボタンで出せます）')
+        : tr('t.the-tools-below-are-for.831f50', 'The tools below are for lines y = f(x), not for parametric, polar or implicit lines', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません）');
     }
     for (const C of (P.curves || []).filter((c) => c.kind !== 'implicit')) {
       if (!(C.xs || []).some((x) => x !== null)) continue;
@@ -422,8 +422,8 @@
         const out = el('div', { class: 'ct-out' });
         row.append(tapButton({ class: 'btn ct-btn', text: label, 'aria-label': aria }, () => { if (!out.parentNode) outs.append(out); curveValue(C, what, out); }));
       };
-      add(tr('Length', '長さ'), 'len', trf('Length of {0}', '{0}の長さ', toDisplay(C.text)));
-      if (C.kind === 'polar' || closedCurve(C)) add(tr('Area', '面積'), 'area', trf('Area inside {0}', '{0}が囲む面積', toDisplay(C.text)));
+      add(tr('t.length.3bade3', 'Length', '長さ'), 'len', trf('t.length-of.6b0c01', 'Length of {0}', '{0}の長さ', toDisplay(C.text)));
+      if (C.kind === 'polar' || closedCurve(C)) add(tr('t.area.2745de', 'Area', '面積'), 'area', trf('t.area-inside.fe6d45', 'Area inside {0}', '{0}が囲む面積', toDisplay(C.text)));
       box.append(row, outs);
     }
   }
@@ -478,12 +478,12 @@
   function openPlot() {
     // (D6: a solid of "Shapes" in the 3D graph ends when the graph is opened for something else)
     if (Q3.model && !Q3.opening3d) endModel3d(false);
-    const p = panel('plot', tr('Graph', 'グラフ'), (p) => {
+    const p = panel('plot', tr('t.graph.9a7405', 'Graph', 'グラフ'), (p) => {
       // (D6: and when the graph is closed: "← Back to the shape" and Back)
       // (feature/ratings: and the 3D view is left, which ends the free trial)
       p.onClose = () => { if (Q3.model) endModel3d(false); if (mode3d) { mode3d = false; left3d(); } };
       // 2D (y = f(x)) and 3D (z = f(x, y)); the last one used is shown
-      const b2 = el('button', { text: tr('2D  y = f(x)', '2D　y = f(x)') }), b3 = el('button', { text: tr('3D  z = f(x, y)', '3D　z = f(x, y)') });
+      const b2 = el('button', { text: tr('t.2d-y-f-x.229535', '2D  y = f(x)', '2D　y = f(x)') }), b3 = el('button', { text: tr('t.3d-z-f-x-y.2f785b', '3D  z = f(x, y)', '3D　z = f(x, y)') });
       const f2 = el('div', { class: 'plot-mode' }), f3 = build3d();
       let started2d = false, mode3d = false;
       // "?" of the graph: the section of what is open (the solid, the area, "Volume and surface")
@@ -510,25 +510,25 @@
         if (started2d) { draw(); return; }
         started2d = true;
         if (store.get('qalc.plot.ok', true)) setTimeout(() => compute(...P.xr()), 260);
-        else msg.textContent = tr('Press "Draw" to draw the graph', '「描画」を押すとグラフを描きます');
+        else msg.textContent = tr('t.press-draw-to-draw-the-graph.8a474d', 'Press "Draw" to draw the graph', '「描画」を押すとグラフを描きます');
       };
       b2.addEventListener('click', () => setMode('2d'));
       b3.dataset.pro = '';
       b3.addEventListener('click', () => {
-        if (!open3dOk(tr('3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
+        if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
         setMode('3d');
       });
-      const ta = el('textarea', { rows: 2, placeholder: tr('Functions (one per line, variable x)', '関数（1行に1つ、変数は x）'), spellcheck: 'false', autocapitalize: 'off' });
+      const ta = el('textarea', { rows: 2, placeholder: tr('t.functions-one-per-line.53b8ac', 'Functions (one per line, variable x)', '関数（1行に1つ、変数は x）'), spellcheck: 'false', autocapitalize: 'off' });
       ta.value = store.get('qalc.plot.exprs', 'sin(x)\nx^2/10');
-      const xmin = el('input', { value: store.get('qalc.plot.min', '-10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('Graph: x from', 'グラフの x の始め') });
-      const xmax = el('input', { value: store.get('qalc.plot.max', '10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('Graph: x to', 'グラフの x の終わり') });
+      const xmin = el('input', { value: store.get('qalc.plot.min', '-10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-from.4460db', 'Graph: x from', 'グラフの x の始め') });
+      const xmax = el('input', { value: store.get('qalc.plot.max', '10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-to.916310', 'Graph: x to', 'グラフの x の終わり') });
       // (1.15.0) the kind of the lines (that of the first line, told from its form; a tap on another kind puts its example
       // in the box, with Undo), and the range row for x, t (parametric) or θ (polar), each kept apart
-      const rangeLbl = el('span', { text: tr('x:', 'x：') });
-      const kindSeg = el('div', { class: 'seg mini plot-kinds', role: 'group', 'aria-label': tr('Kind of line', '線の種類') });
+      const rangeLbl = el('span', { text: tr('t.x.925900', 'x:', 'x：') });
+      const kindSeg = el('div', { class: 'seg mini plot-kinds', role: 'group', 'aria-label': tr('t.kind-of-line.5a9bee', 'Kind of line', '線の種類') });
       const kindBtns = {};
       const KIND_EX = { fx: 'sin(x)', param: 'x = cos(t), y = sin(2t)', polar: 'r = 1 + cos(θ)', implicit: 'x^2 + y^2 = 4' };
-      const KIND_PH = () => ({ fx: tr('Functions (one per line, variable x)', '関数（1行に1つ、変数は x）'), param: tr('x = …, y = … (variable t)', 'x = …, y = …（変数は t）'), polar: tr('r = … (variable θ or t)', 'r = …（変数は θ か t）'), implicit: tr('An equation in x and y, as x^2 + y^2 = 4', 'x と y の式の等式（例：x^2 + y^2 = 4）') });
+      const KIND_PH = () => ({ fx: tr('t.functions-one-per-line.53b8ac', 'Functions (one per line, variable x)', '関数（1行に1つ、変数は x）'), param: tr('t.x-y-variable-t.d40fd4', 'x = …, y = … (variable t)', 'x = …, y = …（変数は t）'), polar: tr('t.r-variable-or-t.c67034', 'r = … (variable θ or t)', 'r = …（変数は θ か t）'), implicit: tr('t.an-equation-in-x-and-y-as-x.bfadd2', 'An equation in x and y, as x^2 + y^2 = 4', 'x と y の式の等式（例：x^2 + y^2 = 4）') });
       const rangeOf = (k) => (k === 'param' || k === 'polar' ? k : 'x');
       let rangeVar = 'x';
       const syncKind = (force) => {
@@ -545,8 +545,8 @@
           xmin.value = String(ab[0]); xmax.value = String(ab[1]); // (kept as typed, in the number format: BG14)
         }
         const v = rv === 'param' ? 't' : rv === 'polar' ? 'θ' : 'x';
-        rangeLbl.textContent = trf('{0}:', '{0}：', v);
-        xmin.setAttribute('aria-label', trf('Graph: {0} from', 'グラフの {0} の始め', v)); xmax.setAttribute('aria-label', trf('Graph: {0} to', 'グラフの {0} の終わり', v));
+        rangeLbl.textContent = trf('t.x.1aa6c6', '{0}:', '{0}：', v);
+        xmin.setAttribute('aria-label', trf('t.graph-from.d47db1', 'Graph: {0} from', 'グラフの {0} の始め', v)); xmax.setAttribute('aria-label', trf('t.graph-to.93a84c', 'Graph: {0} to', 'グラフの {0} の終わり', v));
         ta.placeholder = KIND_PH()[k];
       };
       const chooseKind = (k) => {
@@ -556,7 +556,7 @@
         syncKind();
         if (k !== 'fx') { P.equal = true; }
         go.click();
-        if (before.trim()) toast(tr('An example of this kind is in the box', 'この種類の例を入れました'), 4000, [tr('Undo', '元に戻す'), () => { ta.value = before; syncKind(); go.click(); }]);
+        if (before.trim()) toast(tr('t.an-example-of-this-kind-is.29e7f3', 'An example of this kind is in the box', 'この種類の例を入れました'), 4000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { ta.value = before; syncKind(); go.click(); }]);
       };
       for (const k of KIND_IDS) {
         const b = el('button', { type: 'button', text: kindName(k), 'aria-pressed': 'false' });
@@ -567,18 +567,18 @@
       // the range of x for the functions and the implicit lines (from the row when it is for x)
       P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.get('qalc.plot.min', '-10'), store.get('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
       P.syncKind = syncKind;
-      const go = el('button', { class: 'btn primary', text: tr('Draw', '描画') });
-      const canvas = el('canvas', { role: 'img', 'aria-label': tr('2D graph', '2D グラフ') });
+      const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
+      const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.2d-graph.95acd2', '2D graph', '2D グラフ') });
       const tip = el('div', { class: 'plot-tip', 'aria-live': 'polite' });
       const ctl = el('div', { class: 'plot-ctl' },
-        el('button', { text: '+', 'aria-label': tr('Zoom in', '拡大'), onclick: () => zoom(0.5) }),
-        el('button', { text: '−', 'aria-label': tr('Zoom out', '縮小'), onclick: () => zoom(2) }),
-        el('button', { text: '⟲', 'aria-label': tr('Back to the entered range', '入力した範囲に戻す'), onclick: () => {
+        el('button', { text: '+', 'aria-label': tr('t.zoom-in.4fc05f', 'Zoom in', '拡大'), onclick: () => zoom(0.5) }),
+        el('button', { text: '−', 'aria-label': tr('t.zoom-out.a4ae4b', 'Zoom out', '縮小'), onclick: () => zoom(2) }),
+        el('button', { text: '⟲', 'aria-label': tr('t.back-to-the-entered-range.7fea31', 'Back to the entered range', '入力した範囲に戻す'), onclick: () => {
           P.view = null; P.mark = null; P.tip.style.display = 'none';
           compute(...P.xr());
         } }),
         // the same length for one unit on both axes (a circle stays round); kept for the next graphs
-        P.eqBtn = el('button', { class: 'eq', text: '1:1', 'aria-label': tr('The same scale on the x and y axes', 'x と y の目盛りの間隔をそろえる'), onclick: () => {
+        P.eqBtn = el('button', { class: 'eq', text: '1:1', 'aria-label': tr('t.the-same-scale-on-the-x-and.d5c57c', 'The same scale on the x and y axes', 'x と y の目盛りの間隔をそろえる'), onclick: () => {
           P.equal = !P.equal;
           store.set('qalc.plot.equal', P.equal);
           // ((1.16.2, B3) and for the functions drawn, when their 1:1 was kept with them: the choice made now)
@@ -591,10 +591,10 @@
         // 1.12.0 (B0): "Make a solid" with one tap: the shaded region turned around the x axis, the
         // volume at once (in the corner of the graph and below it); (BG20) and the solid in 3D at once (Pro):
         // revTo3d
-        P.revBtn = el('button', { class: 'rev3d', type: 'button', 'aria-label': tr('Turn into a solid (shown in 3D)', '回して立体にする（3D で表示）'), onclick: () => revTo3d() },
+        P.revBtn = el('button', { class: 'rev3d', type: 'button', 'aria-label': tr('t.turn-into-a-solid-shown-in.86d7e6', 'Turn into a solid (shown in 3D)', '回して立体にする（3D で表示）'), onclick: () => revTo3d() },
           el('span', { class: 'rev3d-i', 'aria-hidden': 'true', text: '⟳' }), el('small', { 'aria-hidden': 'true', text: '3D' })),
         // 1.12.0 (D4): a picture of the graph to the share sheet
-        el('button', { class: 'share-g', text: '↗', 'aria-label': tr('Share a picture of the graph', 'グラフの画像を共有'), onclick: () => shareGraph2d() }));
+        el('button', { class: 'share-g', text: '↗', 'aria-label': tr('t.share-a-picture-of-the-graph.b4dacc', 'Share a picture of the graph', 'グラフの画像を共有'), onclick: () => shareGraph2d() }));
       P.equal = P.equal || equal2dFor(ta.value);
       const wrap = el('div', { class: 'plot-wrap' }, canvas, ctl, tip);
       // (1.15.0) the sliders of the letters, under the graph
@@ -605,14 +605,14 @@
       P.curveTools = el('div', { class: 'curve-tools' });
       P.toolsNote = el('div', { class: 'form-hint tools-note', hidden: true });
       f2.append(el('div', { class: 'plot-form' }, kindSeg, ta,
-        el('div', { class: 'plot-range' }, rangeLbl, xmin, el('span', { text: tr(' to ', ' 〜 ').trim() }), xmax, go)),
+        el('div', { class: 'plot-range' }, rangeLbl, xmin, el('span', { text: tr('t.to.3a59c4', ' to ', ' 〜 ').trim() }), xmax, go)),
       wrap, P.sl.box, P.lessonBox = el('div', { class: 'lesson-box', hidden: true }, el('div', { class: 'lesson-note' }), el('div', { class: 'lesson-info' }), el('div', { class: 'lesson-how' })), legend, msg, P.curveTools, P.toolsNote, el('div', { class: 'tools' }, buildCalc2d(), buildArea2d(), buildMeasure2d()),
       P.samples = buildSamples(SAMPLES2D, false, drawSample2d),
       // ((1.18.0, ③) the graphs to learn from with the sliders, after the samples (the owner's choice of 11-30: the samples stay where
       // they were for those who use them))
-      P.lessons = buildSamples(LESSONS2D, false, drawLesson2d, { text: tr('Learn by moving (tap one, then move its sliders)', '動かして学ぶ（タップして、スライダーを動かします）'), label: tr('Learn by moving', '動かして学ぶ') }),
-      el('div', { class: 'form-hint', text: tr('Drag to move, pinch to zoom, tap to show the coordinates. The functions are the same as on the calculator.', 'ドラッグで移動、2本指で拡大・縮小、タップで座標を表示します。式に使える関数は計算画面と同じです。') }));
-      p.body.append(el('div', { class: 'seg', role: 'group', 'aria-label': tr('Type of graph', 'グラフの種類') }, b2, b3), f2, f3);
+      P.lessons = buildSamples(LESSONS2D, false, drawLesson2d, { text: tr('t.learn-by-moving-tap-one-then.43e3a9', 'Learn by moving (tap one, then move its sliders)', '動かして学ぶ（タップして、スライダーを動かします）'), label: tr('t.learn-by-moving.7ea15e', 'Learn by moving', '動かして学ぶ') }),
+      el('div', { class: 'form-hint', text: tr('t.drag-to-move-pinch-to-zoom.2c4623', 'Drag to move, pinch to zoom, tap to show the coordinates. The functions are the same as on the calculator.', 'ドラッグで移動、2本指で拡大・縮小、タップで座標を表示します。式に使える関数は計算画面と同じです。') }));
+      p.body.append(el('div', { class: 'seg', role: 'group', 'aria-label': tr('t.type-of-graph.3718c8', 'Type of graph', 'グラフの種類') }, b2, b3), f2, f3);
       P.canvas = canvas; P.tip = tip; P.legend = legend; P.msg = msg; P.wrap = wrap;
       P.ta = ta; P.go = go; P.setMode = setMode; P.xmin = xmin; P.xmax = xmax;
       go.addEventListener('click', () => {
@@ -760,14 +760,14 @@
         P.dataX = [x0 - m, x1 + m];
         P.view = null;
         P.legend.textContent = '';
-        P.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('Points: ', '点：') + P.points.length }));
+        P.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('t.points.dffb35', 'Points: ', '点：') + P.points.length }));
         P.msg.textContent = '';
         draw();
         applyPending();
-      } else P.msg.textContent = tr('Enter a function (for example sin(x)), or tap a sample', '関数を入れてください（例：sin(x)）。下のサンプルもタップで描けます');
+      } else P.msg.textContent = tr('t.enter-a-function-for-example.d37d98', 'Enter a function (for example sin(x)), or tap a sample', '関数を入れてください（例：sin(x)）。下のサンプルもタップで描けます');
       return;
     }
-    if (!quick) P.msg.textContent = tr('Calculating…', '計算中…');
+    if (!quick) P.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // (feature/ratings, VR01) what a and b had been changed by the person when this graph was asked for: typed after it, they stay
     const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
     const exprs = P.exprs.slice();
@@ -784,8 +784,8 @@
         return;
       }
     }
-    if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('Could not calculate the graph', 'グラフを計算できませんでした')); return; }
-    if (!Array.isArray(r.series)) { P.msg.textContent = tr('The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした')); return; }
+    if (!Array.isArray(r.series)) { P.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
     // moving or zooming the graph only reads its values again: the shaded area and its results stay
     const kept = keepView && P.area ? [P.series.indexOf(P.area.f), P.area.g ? P.series.indexOf(P.area.g) : -1] : null;
     P.series = r.series.map((s, i) => ({ expr: exprs[i], x: s.x, y: s.y, color: (P.exprColors && P.exprColors[i]) || COLORS[i % COLORS.length] }));
@@ -794,7 +794,7 @@
     if (P.curves && P.curves.length) await computeCurves(min, max, quick);
     if (gen !== P.drawGen) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
-    const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('No values for {0}: check the expression and the range', '{0}は値が出ません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
+    const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値が出ません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
     P.msg.textContent = [plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');
     let x0 = Infinity, x1 = -Infinity;
     for (const s of P.series) for (const x of s.x) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
@@ -810,13 +810,13 @@
       // the buttons Length and Area (curveToolsChanged): it is not shown a second time here. The hidden name stays for the words under
       // a shared picture (legendWords))
       const dup = q.kind !== 'fx' && q.kind !== 'implicit' && !noVals;
-      P.legend.append(el('span', { style: '--c:' + q.color, hidden: dup, text: toDisplay(q.kind === 'fx' ? shownExpr(s.expr) : q.text) + (noVals ? tr(' (no values)', '（値なし）') : '') }));
+      P.legend.append(el('span', { style: '--c:' + q.color, hidden: dup, text: toDisplay(q.kind === 'fx' ? shownExpr(s.expr) : q.text) + (noVals ? tr('t.no-values.ee3ea1', ' (no values)', '（値なし）') : '') }));
     }
     // (while a slider moves, only the lines: the tools are worked out again when it stops)
     if (quick) { if (kept && P.series[kept[0]] && (kept[1] < 0 || P.series[kept[1]])) { P.area.f = P.series[kept[0]]; P.area.g = kept[1] < 0 ? null : P.series[kept[1]]; } draw(); return; }
     curveToolsChanged();
     // (1.12.0, C4: the points of the statistics with their regression line)
-    if (P.points && P.points.length) P.legend.append(el('span', { class: 'legend-points', style: '--c:' + COLORS[0], text: tr('Points: ', '点：') + P.points.length }));
+    if (P.points && P.points.length) P.legend.append(el('span', { class: 'legend-points', style: '--c:' + COLORS[0], text: tr('t.points.dffb35', 'Points: ', '点：') + P.points.length }));
     if (kept && P.series[kept[0]] && (kept[1] < 0 || P.series[kept[1]])) {
       P.area.f = P.series[kept[0]]; P.area.g = kept[1] < 0 ? null : P.series[kept[1]];
     } else {
@@ -1085,7 +1085,7 @@
     const v = P.view;
     const mx = cx !== undefined ? cx : (v.x0 + v.x1) / 2, my = cy !== undefined ? cy : (v.y0 + v.y1) / 2;
     const nv = { x0: mx + (v.x0 - mx) * f, x1: mx + (v.x1 - mx) * f, y0: my + (v.y0 - my) * f, y1: my + (v.y1 - my) * f };
-    if (!viewOk(nv)) { toast(tr('Cannot zoom any further', 'これ以上は拡大・縮小できません'), 1400); return; }
+    if (!viewOk(nv)) { toast(tr('t.cannot-zoom-any-further.606b44', 'Cannot zoom any further', 'これ以上は拡大・縮小できません'), 1400); return; }
     P.view = nv;
     P.mark = null; P.tip.style.display = 'none';
     draw();
@@ -1263,7 +1263,7 @@
     if (!best || best.dist > 0.02) { P.mark = null; P.tip.style.display = 'none'; draw(); return; }
     P.mark = best;
     const tv = best.t !== undefined ? (best.kind === 'polar' ? 'θ = ' : 't = ') + decSign(String(Number(best.t.toPrecision(6)))) + ', ' : '';
-    P.tip.textContent = toDisplay(shownExpr(best.expr)) + tr(':  ', '：') + tv + 'x = ' + decSign(String(Number(best.x.toPrecision(10)))) + ', y = ' + decSign(String(Number(best.y.toPrecision(10))));
+    P.tip.textContent = toDisplay(shownExpr(best.expr)) + tr('t.x.056d08', ':  ', '：') + tv + 'x = ' + decSign(String(Number(best.x.toPrecision(10)))) + ', y = ' + decSign(String(Number(best.y.toPrecision(10))));
     P.tip.style.display = 'block';
     draw();
   }

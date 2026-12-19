@@ -12,11 +12,12 @@ const path = require('path');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const C = counter(), check = C.check;
 const ASSETS = path.join(__dirname, '..', '..', 'app', 'assets');
-// the translation of the paragraph in a language file: the value of the key that starts with the English paragraph
+// the translation of the paragraph in a language file: the value of its key, the paragraph's ID ((2.2.0, D-060【１】) the IDs of the
+// sentences: 't.all-calculations-are-done-by.3ff0c4'), or until then its English
 function translated(lang) {
   const w = {};
   Function('window', fs.readFileSync(path.join(ASSETS, 'i18n-' + lang + '.js'), 'utf8'))(w);
-  const t = w.QCALC_I18N[lang]().texts, k = Object.keys(t).find((x) => x.indexOf('All calculations are done by <b>libqalculate</b>') === 0);
+  const t = w.QCALC_I18N[lang]().texts, k = Object.keys(t).find((x) => x.indexOf('t.all-calculations-are-done-by.') === 0 || x.indexOf('All calculations are done by <b>libqalculate</b>') === 0);
   return k ? t[k] : null;
 }
 async function aboutCard(H) {

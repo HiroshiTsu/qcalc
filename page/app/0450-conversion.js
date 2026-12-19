@@ -10,10 +10,10 @@
   // (feature/screen-digits: the currency of the device's region, as for the money tools; until this, of the language)
   const MY_CURRENCY = regionCurrency();
   const CONV_KINDS = () => [
-    ['Length', tr('Length', '長さ'), ['km'], ['mi']], ['Mass', tr('Weight', '重さ'), ['kg'], ['lb']], ['Volume', tr('Volume', '体積'), ['L'], ['gal']],
-    ['Area', tr('Area', '面積'), ['m^2', 'm²'], JA ? ['坪'] : ['ft^2', 'ft²']], ['Temperature', tr('Temperature', '温度'), ['oC', '°C'], ['oF', '°F']],
-    ['Speed', tr('Speed', '速さ'), ['km/h', 'kph'], ['mph']], ['Time', tr('Time', '時間'), ['h'], ['min']],
-    ['fuel', tr('Fuel economy', '燃費'), ['km/L'], ['L/100km']], ['Currency', tr('Currency', '通貨'), [MY_CURRENCY], [MY_CURRENCY === 'USD' ? 'EUR' : 'USD']]
+    ['Length', tr('t.length.3bade3', 'Length', '長さ'), ['km'], ['mi']], ['Mass', tr('t.weight.69c0b8', 'Weight', '重さ'), ['kg'], ['lb']], ['Volume', tr('t.volume.3b18e8', 'Volume', '体積'), ['L'], ['gal']],
+    ['Area', tr('t.area.2745de', 'Area', '面積'), ['m^2', 'm²'], JA ? ['坪'] : ['ft^2', 'ft²']], ['Temperature', tr('t.temperature.0a9062', 'Temperature', '温度'), ['oC', '°C'], ['oF', '°F']],
+    ['Speed', tr('t.speed.2d2cb0', 'Speed', '速さ'), ['km/h', 'kph'], ['mph']], ['Time', tr('t.time.6c82e6', 'Time', '時間'), ['h'], ['min']],
+    ['fuel', tr('t.fuel-economy.dc1bcc', 'Fuel economy', '燃費'), ['km/L'], ['L/100km']], ['Currency', tr('t.currency.e070de', 'Currency', '通貨'), [MY_CURRENCY], [MY_CURRENCY === 'USD' ? 'EUR' : 'USD']]
   ];
   const KIND_ALIASES = { Speed: ['Speed', 'Velocity'], Mass: ['Mass', 'Weight'] };
   const JP_UNIT_KIND = { 坪: 'Area', 反: 'Area', 畝: 'Area', 町歩: 'Area', 歩: 'Area', 寸: 'Length', 尺: 'Length', 間: 'Length', 丈: 'Length', 里: 'Length', 町: 'Length',

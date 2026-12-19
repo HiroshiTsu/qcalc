@@ -199,9 +199,9 @@
     for (const c of expr) { if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--; else if (c === ',' && d <= 0) top = true; }
     if (top && !commaMode) {
       const m = /(?:^|[^\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(expr);
-      notes.push(m ? trf('The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
+      notes.push(m ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
         m[1], m[1].replace(/,/g, ''))
-        : tr('"," separates values, so the result is a list of values (the decimal point is ".")', '「,」は値の区切りなので、結果は値の並びになります（小数点は「.」）'));
+        : tr('t.separates-values-so-the.73086a', '"," separates values, so the result is a list of values (the decimal point is ".")', '「,」は値の区切りなので、結果は値の並びになります（小数点は「.」）'));
     }
     const names = new Set();
     for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_\\])([\p{L}_][\p{L}\p{N}_]+)\(/gu)) names.add(m[2]);
@@ -228,14 +228,14 @@
           try { if (!sugData) await loadSugData(); } catch (e) { }
           one = !sugData || sugData.byText.has(n) || sugData.names.has(n);
         }
-        notes.push(Object.assign(new String(trf('"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n, split: !one }));
+        notes.push(Object.assign(new String(trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n, split: !one }));
       }
     }
     // (1.16.0, the review of 11-24, C2) a negative number to the power 1/odd: its principal value is complex ((−8)^(1/3) = 1 + 1.73…i);
     // the real root is cbrt or root
     const neg = /\(\s*[−-]\s*(\d+(?:\.\d+)?)\s*\)\s*\^\s*\(\s*1\s*\/\s*(\d*[13579])\s*\)/.exec(expr);
-    if (neg) notes.push(neg[2] === '3' ? trf('This is the principal value (a complex number). The real cube root is cbrt(−{0}) (∛)', 'これは主値（複素数）です。実数の立方根は cbrt(−{0})（∛）で求められます', neg[1])
-      : trf('This is the principal value (a complex number). The real root is root(−{0}, {1})', 'これは主値（複素数）です。実数の {1} 乗根は root(−{0}, {1}) で求められます', neg[1], neg[2]));
+    if (neg) notes.push(neg[2] === '3' ? trf('t.this-is-the-principal-value.f7f522', 'This is the principal value (a complex number). The real cube root is cbrt(−{0}) (∛)', 'これは主値（複素数）です。実数の立方根は cbrt(−{0})（∛）で求められます', neg[1])
+      : trf('t.this-is-the-principal-value.c936c2', 'This is the principal value (a complex number). The real root is root(−{0}, {1})', 'これは主値（複素数）です。実数の {1} 乗根は root(−{0}, {1}) で求められます', neg[1], neg[2]));
     // (1.16.0, the owner's note F2 of 11-24) "!!" is the double factorial and "!!!…" a multifactorial, not a factorial taken twice:
     // said, with how a factorial of a factorial is written
     // ((2.2.0, fix/hp200k-freeze) (?<!\d) before the number: a number is never taken from inside a run of digits (the ")" before "!!"
@@ -244,10 +244,10 @@
     const mf = /((?:(?<!\d)\d+(?:\.\d+)?)|\))(!{2,})(?!!)/.exec(expr);
     if (mf) {
       const k = mf[2].length, n = /^\d+$/.test(mf[1]) ? Number(mf[1]) : null;
-      if (k === 2) notes.push(n !== null ? trf('{0}!! is the double factorial ({0} × {1} × … × {2}); a factorial of a factorial is written ({0}!)!', '{0}!! は二重階乗（{0} × {1} × … × {2}）です。階乗の階乗は ({0}!)! と書きます', n, Math.max(n - 2, 0), n % 2 ? 1 : 2)
-        : tr('!! is the double factorial (every second number); a factorial of a factorial is written (n!)!', '!! は二重階乗（1 つおきに掛けます）です。階乗の階乗は (n!)! と書きます'));
-      else notes.push(n !== null ? trf('{0}{1} is a multifactorial: every {2}th number multiplied ({0} × {3} × …)', '{0}{1} は {2} つおきに掛ける多重階乗（{0} × {3} × …）です', n, mf[2], k, Math.max(n - k, 0))
-        : trf('{0} is a multifactorial: every {1}th number multiplied', '{0} は {1} つおきに掛ける多重階乗です', mf[2], k));
+      if (k === 2) notes.push(n !== null ? trf('t.is-the-double-factorial-a.85c1cb', '{0}!! is the double factorial ({0} × {1} × … × {2}); a factorial of a factorial is written ({0}!)!', '{0}!! は二重階乗（{0} × {1} × … × {2}）です。階乗の階乗は ({0}!)! と書きます', n, Math.max(n - 2, 0), n % 2 ? 1 : 2)
+        : tr('t.is-the-double-factorial.0dfdad', '!! is the double factorial (every second number); a factorial of a factorial is written (n!)!', '!! は二重階乗（1 つおきに掛けます）です。階乗の階乗は (n!)! と書きます'));
+      else notes.push(n !== null ? trf('t.is-a-multifactorial-every-th.6fcc37', '{0}{1} is a multifactorial: every {2}th number multiplied ({0} × {3} × …)', '{0}{1} は {2} つおきに掛ける多重階乗（{0} × {3} × …）です', n, mf[2], k, Math.max(n - k, 0))
+        : trf('t.is-a-multifactorial-every-th.35ac8f', '{0} is a multifactorial: every {1}th number multiplied', '{0} は {1} つおきに掛ける多重階乗です', mf[2], k));
     }
     // (C4) in solve, diff, integrate …, a single letter that the engine reads as a unit (a: are, m: metre, g: gram, s: second, h: hour,
     // t: tonne …), probably meant as a variable: said, with the unit it was taken for
@@ -259,7 +259,7 @@
         seen.add(c);
         try { if (!sugData) await loadSugData(); } catch (e) { }
         const u = sugData && sugData.byText.get(c);
-        if (u && !definedVars.has(c)) notes.push(trf('"{0}" was taken as the unit {1}; for an unknown, use x, y or z', '「{0}」は単位の「{1}」として計算しました。未知数には x、y、z を使ってください', c, (JA && u._ja ? u._ja.split(' ')[0] : '') || u.title || u.name));
+        if (u && !definedVars.has(c)) notes.push(trf('t.was-taken-as-the-unit-for-an.702cc2', '"{0}" was taken as the unit {1}; for an unknown, use x, y or z', '「{0}」は単位の「{1}」として計算しました。未知数には x、y、z を使ってください', c, (JA && u._ja ? u._ja.split(' ')[0] : '') || u.title || u.name));
         if (notes.length > 4) break;
       }
     }
@@ -281,12 +281,12 @@
   async function previewFor(raw, h) {
     raw = String(raw || '').trim();
     if (!raw) return {};
-    if (!engineReady) return { note: tr('The calculation engine is starting', '計算エンジンを準備中です') };
+    if (!engineReady) return { note: tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です') };
     const expr = withoutOpenTo(normalizeExpr(raw));
     if (!expr) return {};
     const fp = formatProblem(raw);
     if (fp) return { note: fp, error: true };
-    if (expr.indexOf('□') >= 0) return { note: tr('Fill in the boxes □', '□ の欄を埋めてください'), error: true };
+    if (expr.indexOf('□') >= 0) return { note: tr('t.fill-in-the-boxes.d376fb', 'Fill in the boxes □', '□ の欄を埋めてください'), error: true };
     const edH = h && history.indexOf(h) >= 0 ? h : null;
     const rx = expandHistRefs(expr, edH ? edH.n : histNo + 1);
     if (rx.error) return { note: rx.error, error: true };
@@ -296,7 +296,7 @@
     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
     if (!r || !r.ok) return { note: localMessage(r && r.error) || '', error: true };
     const err = (r.messages || []).find((m) => m.type === 'error');
-    if (r.deferred) return { note: tr('Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
+    if (r.deferred) return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
     if (r.timeout) return { note: '…' };
     const undone = undoneMessage(r.result, r.messages, r.srcExpr);
     if (undone) return { note: undone, error: true };
@@ -316,7 +316,7 @@
     if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) { // a template with boxes still to fill in
       showPreview(null);
-      msgEl.textContent = tr('Fill in the boxes □ ("Next box ▶" goes to the next one)', '□ の欄を埋めてください（「次の欄 ▶」で次の欄へ）');
+      msgEl.textContent = tr('t.fill-in-the-boxes-next-box.ad60c1', 'Fill in the boxes □ ("Next box ▶" goes to the next one)', '□ の欄を埋めてください（「次の欄 ▶」で次の欄へ）');
       return;
     }
     // (1.16.0, feature/hist-excel: "#12" as the answer of line 12; the line being edited sees only the lines above it)
@@ -571,7 +571,7 @@
       if (m) {
         const p = m[2].replace('-', '−');
         out.push(el('span', { class: 'r-exp', 'aria-hidden': 'true', text: ' × 10' + supText(p) }));
-        out.push(el('span', { class: 'sr-only', text: trf(' times 10 to the power of {0}', ' × 10 の {0} 乗', p) }));
+        out.push(el('span', { class: 'sr-only', text: trf('t.times-10-to-the-power-of.d8e944', ' times 10 to the power of {0}', ' × 10 の {0} 乗', p) }));
       }
       return out;
     }
@@ -587,7 +587,7 @@
     if (m) {
       const p = m[2].replace('-', '−');
       out.push(el('span', { class: 'r-exp', 'aria-hidden': 'true', text: ' × 10' + supText(p) }));
-      out.push(el('span', { class: 'sr-only', text: trf(' times 10 to the power of {0}', ' × 10 の {0} 乗', p) }));
+      out.push(el('span', { class: 'sr-only', text: trf('t.times-10-to-the-power-of.d8e944', ' times 10 to the power of {0}', ' × 10 の {0} 乗', p) }));
     }
     return out;
   }
@@ -631,62 +631,62 @@
   let mathWordsMade = null;
   function mathWords() {
     if (mathWordsMade) return mathWordsMade;
-    const f = (en, ja) => (...p) => trf(en, ja, ...p);
-    const BIN = { '+': f('{0} plus {1}', '{0} たす {1}'), '−': f('{0} minus {1}', '{0} ひく {1}'), '×': f('{0} times {1}', '{0} かける {1}'),
-      '÷': f('{0} divided by {1}', '{0} わる {1}'), '±': f('{0} plus or minus {1}', '{0} プラスマイナス {1}'), mod: f('{0} modulo {1}', '{0} を {1} で割った余り'),
-      and: f('{0} and {1}', '{0} かつ {1}'), or: f('{0} or {1}', '{0} または {1}') };
-    const REL = { '=': f('{0} equals {1}', '{0} イコール {1}'), '≠': f('{0} is not equal to {1}', '{0} ノットイコール {1}'), '<': f('{0} is less than {1}', '{0} は {1} より小さい'),
-      '>': f('{0} is greater than {1}', '{0} は {1} より大きい'), '≤': f('{0} is less than or equal to {1}', '{0} は {1} 以下'), '≥': f('{0} is greater than or equal to {1}', '{0} は {1} 以上'),
-      '≈': f('{0} is approximately {1}', '{0} ニアリーイコール {1}') };
-    const POST = { '!': f('{0} factorial', '{0} の階乗'), '%': f('{0} percent', '{0} パーセント'), '°': f('{0} degrees', '{0} 度'), '′': f('{0} prime', '{0} プライム') };
-    const FN = { sin: tr('sine', 'サイン'), cos: tr('cosine', 'コサイン'), tan: tr('tangent', 'タンジェント'), sec: tr('secant', 'セカント'), csc: tr('cosecant', 'コセカント'), cot: tr('cotangent', 'コタンジェント'),
-      sinh: tr('hyperbolic sine', 'ハイパボリックサイン'), cosh: tr('hyperbolic cosine', 'ハイパボリックコサイン'), tanh: tr('hyperbolic tangent', 'ハイパボリックタンジェント'),
-      asin: tr('arcsine', 'アークサイン'), acos: tr('arccosine', 'アークコサイン'), atan: tr('arctangent', 'アークタンジェント'),
-      ln: tr('natural logarithm', '自然対数'), log: tr('logarithm', '対数'), det: tr('determinant', '行列式'), gcd: tr('greatest common divisor', '最大公約数'),
-      lcm: tr('least common multiple', '最小公倍数'), max: tr('maximum', '最大値'), min: tr('minimum', '最小値') };
+    const trW = (id, en, ja) => (...p) => trf(id, en, ja, ...p); // ((2.2.0, D-060【１】) a name of its own for the sentence IDs' tool
+    const BIN = { '+': trW('t.plus.42b803', '{0} plus {1}', '{0} たす {1}'), '−': trW('t.minus.3667f7', '{0} minus {1}', '{0} ひく {1}'), '×': trW('t.times.833726', '{0} times {1}', '{0} かける {1}'),
+      '÷': trW('t.divided-by.fc6a54', '{0} divided by {1}', '{0} わる {1}'), '±': trW('t.plus-or-minus.05252d', '{0} plus or minus {1}', '{0} プラスマイナス {1}'), mod: trW('t.modulo.471de7', '{0} modulo {1}', '{0} を {1} で割った余り'),
+      and: trW('t.and.f4c667', '{0} and {1}', '{0} かつ {1}'), or: trW('t.or.d96658', '{0} or {1}', '{0} または {1}') };
+    const REL = { '=': trW('t.equals.41ca52', '{0} equals {1}', '{0} イコール {1}'), '≠': trW('t.is-not-equal-to.36897b', '{0} is not equal to {1}', '{0} ノットイコール {1}'), '<': trW('t.is-less-than.c612a2', '{0} is less than {1}', '{0} は {1} より小さい'),
+      '>': trW('t.is-greater-than.abb929', '{0} is greater than {1}', '{0} は {1} より大きい'), '≤': trW('t.is-less-than-or-equal-to.c9674b', '{0} is less than or equal to {1}', '{0} は {1} 以下'), '≥': trW('t.is-greater-than-or-equal-to.982129', '{0} is greater than or equal to {1}', '{0} は {1} 以上'),
+      '≈': trW('t.is-approximately.63f981', '{0} is approximately {1}', '{0} ニアリーイコール {1}') };
+    const POST = { '!': trW('t.factorial.8e621d', '{0} factorial', '{0} の階乗'), '%': trW('t.percent.14eff4', '{0} percent', '{0} パーセント'), '°': trW('t.degrees.fc71bb', '{0} degrees', '{0} 度'), '′': trW('t.prime.720d19', '{0} prime', '{0} プライム') };
+    const FN = { sin: tr('t.sine.3ceffe', 'sine', 'サイン'), cos: tr('t.cosine.76b5d4', 'cosine', 'コサイン'), tan: tr('t.tangent.04a662', 'tangent', 'タンジェント'), sec: tr('t.secant.c364ba', 'secant', 'セカント'), csc: tr('t.cosecant.291161', 'cosecant', 'コセカント'), cot: tr('t.cotangent.92c39d', 'cotangent', 'コタンジェント'),
+      sinh: tr('t.hyperbolic-sine.cec052', 'hyperbolic sine', 'ハイパボリックサイン'), cosh: tr('t.hyperbolic-cosine.e65697', 'hyperbolic cosine', 'ハイパボリックコサイン'), tanh: tr('t.hyperbolic-tangent.ce055a', 'hyperbolic tangent', 'ハイパボリックタンジェント'),
+      asin: tr('t.arcsine.5ab687', 'arcsine', 'アークサイン'), acos: tr('t.arccosine.523290', 'arccosine', 'アークコサイン'), atan: tr('t.arctangent.559eb5', 'arctangent', 'アークタンジェント'),
+      ln: tr('t.natural-logarithm.040c26', 'natural logarithm', '自然対数'), log: tr('t.logarithm.138526', 'logarithm', '対数'), det: tr('t.determinant.b9e2cb', 'determinant', '行列式'), gcd: tr('t.greatest-common-divisor.63e051', 'greatest common divisor', '最大公約数'),
+      lcm: tr('t.least-common-multiple.d6c841', 'least common multiple', '最小公倍数'), max: tr('t.maximum.e77a31', 'maximum', '最大値'), min: tr('t.minimum.bd164f', 'minimum', '最小値') };
     FN.arcsin = FN.asin; FN.arccos = FN.acos; FN.arctan = FN.atan;
     const sep = JA ? '、' : commaMode ? '; ' : ', ';
     const W = {
       // (a number as the page shows it: its decimal sign, no spaces between groups of digits, which a reader would say as numbers apart)
       num: (v) => { const t = String(v).replace(/[  \s]/g, ''), m = /^[−-](.*)$/.exec(t); return m ? W.neg(W.num(m[1])) : commaMode ? t.replace('.', ',') : t; },
-      id: (v) => (v === 'π' || v === 'pi' ? tr('pi', 'パイ') : v),
-      inf: tr('infinity', '無限大'),
-      hole: tr('empty box', '空欄'),
-      paren: f('open bracket {0} close bracket', 'かっこ {0} かっことじ'),
-      neg: f('minus {0}', 'マイナス {0}'),
-      pos: f('plus {0}', 'プラス {0}'),
+      id: (v) => (v === 'π' || v === 'pi' ? tr('t.pi.b02e5b', 'pi', 'パイ') : v),
+      inf: tr('t.infinity.0c4c6b', 'infinity', '無限大'),
+      hole: tr('t.empty-box.e89f49', 'empty box', '空欄'),
+      paren: trW('t.open-bracket-close-bracket.39b079', 'open bracket {0} close bracket', 'かっこ {0} かっことじ'),
+      neg: trW('t.minus.7061c1', 'minus {0}', 'マイナス {0}'),
+      pos: trW('t.plus.fb974f', 'plus {0}', 'プラス {0}'),
       bin: (op, a, b) => (BIN[op] ? BIN[op](a, b) : a + ' ' + op + ' ' + b),
       rel: (op, a, b) => (REL[op] ? REL[op](a, b) : a + ' ' + op + ' ' + b),
-      frac: f('{0} over {1}', '{1} 分の {0}'),
-      pow: (a, b, n) => (n === '2' ? f('{0} squared', '{0} の 2 乗')(a) : n === '3' ? f('{0} cubed', '{0} の 3 乗')(a) : f('{0} to the power of {1}', '{0} の {1} 乗')(a, b)),
+      frac: trW('t.over.1b4b0d', '{0} over {1}', '{1} 分の {0}'),
+      pow: (a, b, n) => (n === '2' ? trW('t.squared.091729', '{0} squared', '{0} の 2 乗')(a) : n === '3' ? trW('t.cubed.a83955', '{0} cubed', '{0} の 3 乗')(a) : trW('t.to-the-power-of.12e262', '{0} to the power of {1}', '{0} の {1} 乗')(a, b)),
       post: (op, a) => (POST[op] ? POST[op](a) : a + ' ' + op),
-      sci: f('{0} times 10 to the power of {1}', '{0} かける 10 の {1} 乗'),
-      conv: f('{0} in {1}', '{0} を {1} で'),
-      where: f('{0} where {1}', '{1} の時の {0}'),
-      lead: (op, a) => (op === '≈' ? f('approximately {0}', 'およそ {0}')(a) : f('equals {0}', 'イコール {0}')(a)),
-      root: (a, n) => (n === 2 ? f('the square root of {0}', 'ルート {0}')(a) : n === 3 ? f('the cube root of {0}', '{0} の 3 乗根')(a)
-        : f('the root of index {1} of {0}', '{0} の {1} 乗根')(a, typeof n === 'number' ? String(n) : n)),
-      abs: f('the absolute value of {0}', '{0} の絶対値'),
-      exp: f('e to the power of {0}', 'e の {0} 乗'),
-      floor: f('the floor of {0}', '{0} の床関数'),
-      ceil: f('the ceiling of {0}', '{0} の天井関数'),
-      logb: f('the logarithm of {0} to base {1}', '{1} を底とする {0} の対数'),
-      int: f('the integral of {0} d {1}', 'インテグラル {0} ディー {1}'),
-      intDef: f('the integral from {2} to {3} of {0} d {1}', 'インテグラル {2} から {3} まで {0} ディー {1}'),
+      sci: trW('t.times-10-to-the-power-of.1536d1', '{0} times 10 to the power of {1}', '{0} かける 10 の {1} 乗'),
+      conv: trW('t.in.13797c', '{0} in {1}', '{0} を {1} で'),
+      where: trW('t.where.ee1017', '{0} where {1}', '{1} の時の {0}'),
+      lead: (op, a) => (op === '≈' ? trW('t.approximately.fb05db', 'approximately {0}', 'およそ {0}')(a) : trW('t.equals.b407e1', 'equals {0}', 'イコール {0}')(a)),
+      root: (a, n) => (n === 2 ? trW('t.the-square-root-of.9a9559', 'the square root of {0}', 'ルート {0}')(a) : n === 3 ? trW('t.the-cube-root-of.412478', 'the cube root of {0}', '{0} の 3 乗根')(a)
+        : trW('t.the-root-of-index-of.c8ec31', 'the root of index {1} of {0}', '{0} の {1} 乗根')(a, typeof n === 'number' ? String(n) : n)),
+      abs: trW('t.the-absolute-value-of.4c73a0', 'the absolute value of {0}', '{0} の絶対値'),
+      exp: trW('t.e-to-the-power-of.55b78f', 'e to the power of {0}', 'e の {0} 乗'),
+      floor: trW('t.the-floor-of.ce3d3d', 'the floor of {0}', '{0} の床関数'),
+      ceil: trW('t.the-ceiling-of.10f407', 'the ceiling of {0}', '{0} の天井関数'),
+      logb: trW('t.the-logarithm-of-to-base.64d8d3', 'the logarithm of {0} to base {1}', '{1} を底とする {0} の対数'),
+      int: trW('t.the-integral-of-d.62d089', 'the integral of {0} d {1}', 'インテグラル {0} ディー {1}'),
+      intDef: trW('t.the-integral-from-to-of-d.55c6ba', 'the integral from {2} to {3} of {0} d {1}', 'インテグラル {2} から {3} まで {0} ディー {1}'),
       diff: (g, v, order, at) => {
-        const d = order === null || order === '1' ? f('the derivative of {0} with respect to {1}', '{0} の {1} による微分')(g, v) : f('the derivative of order {2} of {0} with respect to {1}', '{0} の {1} による {2} 階微分')(g, v, order);
-        return at === null ? d : f('{0} at {1} equals {2}', '{1} イコール {2} での {0}')(d, v, at);
+        const d = order === null || order === '1' ? trW('t.the-derivative-of-with.e0cef8', 'the derivative of {0} with respect to {1}', '{0} の {1} による微分')(g, v) : trW('t.the-derivative-of-order-of.ef41fe', 'the derivative of order {2} of {0} with respect to {1}', '{0} の {1} による {2} 階微分')(g, v, order);
+        return at === null ? d : trW('t.at-equals.150ef4', '{0} at {1} equals {2}', '{1} イコール {2} での {0}')(d, v, at);
       },
-      lim: (g, v, to, dir) => (dir > 0 ? f('the limit of {0} as {1} approaches {2} from the right', '{1} を右から {2} に近づけた時の {0} の極限')(g, v, to)
-        : dir < 0 ? f('the limit of {0} as {1} approaches {2} from the left', '{1} を左から {2} に近づけた時の {0} の極限')(g, v, to)
-          : f('the limit of {0} as {1} approaches {2}', '{1} を {2} に近づけた時の {0} の極限')(g, v, to)),
-      sum: (kind, g, v, lo, hi) => (kind === 'product' ? f('the product of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の積')(g, v, lo, hi)
-        : f('the sum of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の和')(g, v, lo, hi)),
-      mat: (rows) => [f('the {0} by {1} matrix', '{0} 行 {1} 列の行列')(rows.length, rows.reduce((m, r) => Math.max(m, r.length), 0))]
-        .concat(rows.map((r, i) => f('row {0}: {1}', '{0} 行目 {1}')(i + 1, r.join(sep)))).join(JA ? '。' : '; '),
-      dsolve: (eq, y0) => (y0 === null ? f('the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
-        : f('the solution of the differential equation {0} with y of 0 equal to {1}', 'y(0) が {1} の時の微分方程式 {0} の解')(eq, y0)),
-      fn: (name, args) => f('{0} of {1}', '{0} {1}')(FN[name] || name, args.join(sep))
+      lim: (g, v, to, dir) => (dir > 0 ? trW('t.the-limit-of-as-approaches.8aa37a', 'the limit of {0} as {1} approaches {2} from the right', '{1} を右から {2} に近づけた時の {0} の極限')(g, v, to)
+        : dir < 0 ? trW('t.the-limit-of-as-approaches.4732e8', 'the limit of {0} as {1} approaches {2} from the left', '{1} を左から {2} に近づけた時の {0} の極限')(g, v, to)
+          : trW('t.the-limit-of-as-approaches.67e5f2', 'the limit of {0} as {1} approaches {2}', '{1} を {2} に近づけた時の {0} の極限')(g, v, to)),
+      sum: (kind, g, v, lo, hi) => (kind === 'product' ? trW('t.the-product-of-for-from-to.9c6e19', 'the product of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の積')(g, v, lo, hi)
+        : trW('t.the-sum-of-for-from-to.f89b07', 'the sum of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の和')(g, v, lo, hi)),
+      mat: (rows) => [trW('t.the-by-matrix.1c43cf', 'the {0} by {1} matrix', '{0} 行 {1} 列の行列')(rows.length, rows.reduce((m, r) => Math.max(m, r.length), 0))]
+        .concat(rows.map((r, i) => trW('t.row.f3d69d', 'row {0}: {1}', '{0} 行目 {1}')(i + 1, r.join(sep)))).join(JA ? '。' : '; '),
+      dsolve: (eq, y0) => (y0 === null ? trW('t.the-solution-of-the.4ef068', 'the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
+        : trW('t.the-solution-of-the.98c96d', 'the solution of the differential equation {0} with y of 0 equal to {1}', 'y(0) が {1} の時の微分方程式 {0} の解')(eq, y0)),
+      fn: (name, args) => trW('t.of.7388d6', '{0} of {1}', '{0} {1}')(FN[name] || name, args.join(sep))
     };
     mathWordsMade = W;
     return W;
@@ -971,7 +971,7 @@
     const m = (msgs || []).find(isMisplaced);
     if (!m) return '';
     const x = MISPLACED.exec(m.text), op = toDisplay(x[1] || x[2] || '');
-    return parsed ? trf('“{0}” was left out: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('“{0}” was left out', '「{0}」を無視しました', op);
+    return parsed ? trf('t.was-left-out-worked-out-as.c00a7c', '“{0}” was left out: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('t.was-left-out.ded6a9', '“{0}” was left out', '「{0}」を無視しました', op);
   }
   // (an expression that ends with an operator or an opening bracket: still being typed)
   const endsOpen = (t) => /(?:[+\-−×*÷/^·⋅,;(]|\bmod|\band|\bor|\bxor)\s*$/i.test(String(t || '').trim());
@@ -997,8 +997,8 @@
   // not the examples of the owner's note in brackets in brackets; a long expression: the reason alone
   const SAY_MAX = 24;
   const sayable = (x) => { const v = String(x || '').trim(); return v && v.length <= SAY_MAX && !/\d[.,]\d{5,}/.test(v) ? v : ''; };
-  const POLE = (x) => (sayable(x) ? trf('Could not calculate: {0} is a point with no value', '計算できませんでした（{0} は値のない点です）', sayable(x)) : tr('Could not calculate: it is a point with no value', '計算できませんでした（値のない点です）'));
-  const UNDEFINED = (x) => (sayable(x) ? trf('Could not calculate: {0} is not defined', '計算できませんでした（{0} は定まりません）', sayable(x)) : tr('Could not calculate: it is not defined', '計算できませんでした（定まりません）'));
+  const POLE = (x) => (sayable(x) ? trf('t.could-not-calculate-is-a.4a3e60', 'Could not calculate: {0} is a point with no value', '計算できませんでした（{0} は値のない点です）', sayable(x)) : tr('t.could-not-calculate-it-is-a.fcf1ac', 'Could not calculate: it is a point with no value', '計算できませんでした（値のない点です）'));
+  const UNDEFINED = (x) => (sayable(x) ? trf('t.could-not-calculate-is-not.f344da', 'Could not calculate: {0} is not defined', '計算できませんでした（{0} は定まりません）', sayable(x)) : tr('t.could-not-calculate-it-is.feedb3', 'Could not calculate: it is not defined', '計算できませんでした（定まりません）'));
   // the call of the function f in an expression as typed (tan(pi/2) + 1 → tan(π/2)), as shown above the input field
   function typedCall(expr, f) {
     const s = String(expr || ''), m = new RegExp('(?:^|[^\\p{L}\\p{N}_])' + f + '\\(', 'u').exec(s);
@@ -1011,5 +1011,5 @@
     }
     return '';
   }
-  const TOO_LARGE = () => tr('Could not calculate: the number is too large', '計算できませんでした（大きすぎます）');
+  const TOO_LARGE = () => tr('t.could-not-calculate-the.afbc36', 'Could not calculate: the number is too large', '計算できませんでした（大きすぎます）');
   const UNEVAL_FN = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*(?:,\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*)?\\)', 'u');

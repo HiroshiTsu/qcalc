@@ -65,7 +65,7 @@ const decRows = (r, k, J) => { const a = r.rows.find((x) => x[0] === (J ? k + ' 
       for (const f of ['it.js', 'it-num.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), ctx, { filename: f });
       const Q = ctx.window.QIT;
       // (the helpers of the page: errText takes them as open does; exParse needs toInternal only)
-      Q.errText(null, { tr: (en) => en, trf: (en) => en, toInternal: (t) => t, toDisplay: (t) => t, commaMode: () => false });
+      Q.errText(null, { tr: (id, en) => en, trf: (id, en) => en, toInternal: (t) => t, toDisplay: (t) => t, commaMode: () => false });
       const N = Q._.num, bad = {};
       for (const x of Object.keys(want)) for (let k = 1; k <= 30; k++) for (const cut of [false, true]) {
         const d = N.exDec(N.exParse(x), k, cut), t = d ? N.dText(d) : null;

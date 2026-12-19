@@ -1,7 +1,7 @@
   async function formGraph() {
     if (!formGraphable()) return;
     const id = CF.id, F = FORMS[id], g = formValue;
-    const sorry = (en, ja) => toast(tr(en, ja), 2600);
+    const sorry = (id, en, ja) => toast(tr(id, en, ja), 2600);
     if (F.matrix) {
       const M = CF.mat, m = matrixExpr();
       const cell = (i, j) => boxText('c' + i + '_' + j) || '0';
@@ -15,7 +15,7 @@
         const rows = [];
         for (let i = 0; i < M.rows; i++) { const r = []; for (let j = 0; j < M.cols; j++) r.push(cell(i, j)); rows.push(r.join(', ')); }
         const p = await exactText(`det([${rows.join('; ')}] − x × identity(${M.rows}))`);
-        if (!p || !hasX(p)) return sorry('Could not draw the characteristic polynomial', '固有多項式を描けませんでした');
+        if (!p || !hasX(p)) return sorry('t.could-not-draw-the.415b23', 'Could not draw the characteristic polynomial', '固有多項式を描けませんでした');
         const ev = await resultNumbers(m);
         return openPlotWith([p], { zeros: true, range: ev ? around(ev, Math.max(2, (Math.max(...ev) - Math.min(...ev)) * 0.3)) : null });
       }
@@ -58,7 +58,7 @@
       // f and its Taylor polynomial (the polynomial as the engine writes it to be typed in), around the center
       const r = await Bridge.send('calc', { expr: F.build(g), opts: Object.assign(engineOpts(), { grouping: false }), timeout: timeLimit() * 1000, input: true });
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-      if (!r.ok || r.timeout || err || !r.input) return toast(err ? localMessage(err.text) : r.timeout ? tr('The Taylor series took too long: try a lower degree', 'テイラー展開に時間がかかりすぎました。次数を下げてみてください') : tr('Could not draw the Taylor polynomial', 'テイラー多項式を描けませんでした'), 3200);
+      if (!r.ok || r.timeout || err || !r.input) return toast(err ? localMessage(err.text) : r.timeout ? tr('t.the-taylor-series-took-too.cfe6a8', 'The Taylor series took too long: try a lower degree', 'テイラー展開に時間がかかりすぎました。次数を下げてみてください') : tr('t.could-not-draw-the-taylor.739939', 'Could not draw the Taylor polynomial', 'テイラー多項式を描けませんでした'), 3200);
       const p = await near(g('a'), 3);
       // (the polynomial from its lowest degree up, as the result shows it, without O(…); else as the engine writes it)
       const asc = String(r.result || '').replace(/ \+ O\(.*\)$/, '');
@@ -70,13 +70,13 @@
       if (inf) return openPlotWith([f], { range: /^[−-]/.test(a) ? ['-60', '0'] : ['0', '60'] });
       const p = await near(a, 5);
       const y = await numValue(F.build(g, CF.dir));
-      const lbl = id === 'lim' ? tr('limit ', '極限 ') + (isFinite(y) ? short(y) : '') : pairText(p ? p.x : a, y);
+      const lbl = id === 'lim' ? tr('t.limit.a69610', 'limit ', '極限 ') + (isFinite(y) ? short(y) : '') : pairText(p ? p.x : a, y);
       return openPlotWith([f], { range: p && p.range, pts: p && isFinite(y) ? [{ x: p.x, y, label: lbl }] : null, marks: p && !isFinite(y) ? [{ x: a }] : null });
     }
     if (id === 'dsolve') {
       const sol = await exactText(F.build(g));
-      if (!sol || /dsolve|diff\(|[=|]/.test(sol) || hasVar(sol, 'y')) return sorry('Could not draw the solution', '解をグラフにできませんでした');
-      if (/(^|[^\p{L}_])C(?![\p{L}\p{Nd}_])/u.test(sol)) return sorry('Enter y(0) to draw the solution (the general solution has a constant C)', 'y(0) を入れると解をグラフにできます（一般解は定数 C を含むため）');
+      if (!sol || /dsolve|diff\(|[=|]/.test(sol) || hasVar(sol, 'y')) return sorry('t.could-not-draw-the-solution.ef6954', 'Could not draw the solution', '解をグラフにできませんでした');
+      if (/(^|[^\p{L}_])C(?![\p{L}\p{Nd}_])/u.test(sol)) return sorry('t.enter-y-0-to-draw-the.33e64d', 'Enter y(0) to draw the solution (the general solution has a constant C)', 'y(0) を入れると解をグラフにできます（一般解は定数 C を含むため）');
       const y0 = await numValue(g('y0'));
       return openPlotWith([sol], { range: ['-4', '4'], pts: isFinite(y0) ? [{ x: 0, y: y0, label: 'y(0) = ' + short(y0) }] : null });
     }
@@ -87,7 +87,7 @@
     for (const r of rows) {
       const v = [];
       for (const c of r) v.push(await numValue(c));
-      if (!v.every(isFinite)) { toast(tr('All elements must be numbers', 'すべての要素が数値のときに描けます'), 2400); return; }
+      if (!v.every(isFinite)) { toast(tr('t.all-elements-must-be-numbers.4decc3', 'All elements must be numbers', 'すべての要素が数値のときに描けます'), 2400); return; }
       pts.push(r.length === 2 ? { x: v[0], y: v[1] } : { x: v[0], y: v[1], z: v[2] });
     }
     if (rows[0].length === 2) openPlotWith([], { points: pts });
@@ -100,8 +100,8 @@
     for (const e of eqs) {
       const t = await exactText(`solve(${e}, ${v})`);
       if (!t || /[=|[\]]|solve/.test(t) || hasVar(t, v)) {
-        return toast(eqs.length === 2 ? tr('An equation cannot be written as y = …, so it cannot be drawn (a vertical line x = c)', 'y = … の形にできない式（縦の直線 x = 一定 など）があるため描けません')
-          : tr('An equation cannot be written as z = …, so it cannot be drawn', 'z = … の形にできない式があるため描けません'), 3000);
+        return toast(eqs.length === 2 ? tr('t.an-equation-cannot-be.c84d28', 'An equation cannot be written as y = …, so it cannot be drawn (a vertical line x = c)', 'y = … の形にできない式（縦の直線 x = 一定 など）があるため描けません')
+          : tr('t.an-equation-cannot-be.c40150', 'An equation cannot be written as z = …, so it cannot be drawn', 'z = … の形にできない式があるため描けません'), 3000);
       }
       fs.push(t);
     }
@@ -183,16 +183,16 @@
     const m = s && parseMatrix(s);
     const fs = !s || /solve|[=|<>]/.test(s) ? null : m ? [].concat(...m.rows) : [s];
     if (!fs || !fs.length || fs.some((f) => hasVar(f, g.v))) {
-      toast(g.three ? tr('This equation cannot be written as z = …, so it cannot be drawn', 'z = … の形にできない式なので描けません')
-        : tr('This equation cannot be written as y = …, so it cannot be drawn (a vertical line x = c, for example)', 'y = … の形にできない式なので描けません（縦の直線 x = 一定 など）'), 3000);
+      toast(g.three ? tr('t.this-equation-cannot-be.9e0bef', 'This equation cannot be written as z = …, so it cannot be drawn', 'z = … の形にできない式なので描けません')
+        : tr('t.this-equation-cannot-be.d46d78', 'This equation cannot be written as y = …, so it cannot be drawn (a vertical line x = c, for example)', 'y = … の形にできない式なので描けません（縦の直線 x = 一定 など）'), 3000);
       return true;
     }
     if (g.three) openPlot3dWith(fs.slice(0, 4)); else openPlotWith(fs.slice(0, 6));
     return true;
   }
   // the name of the graph that graphRoute chose, for a menu
-  const graphLabel = (g) => (g.kind === 'points' ? (g.three ? tr('Draw as points (3D graph)', '点としてグラフに描く（3D）') : tr('Draw as points (2D graph)', '点としてグラフに描く（2D）'))
-    : g.three ? tr('Draw a 3D graph', '3D グラフにする') : tr('Draw a graph', 'グラフにする'));
+  const graphLabel = (g) => (g.kind === 'points' ? (g.three ? tr('t.draw-as-points-3d-graph.557153', 'Draw as points (3D graph)', '点としてグラフに描く（3D）') : tr('t.draw-as-points-2d-graph.112811', 'Draw as points (2D graph)', '点としてグラフに描く（2D）'))
+    : g.three ? tr('t.draw-a-3d-graph.c279f5', 'Draw a 3D graph', '3D グラフにする') : tr('t.draw-a-graph.aa4cd0', 'Draw a graph', 'グラフにする'));
 
   // ---- 📈 next to the input field: the graph of what is typed (graphRoute)
   const plotBtnEl = $('#plotbtn');
@@ -250,7 +250,7 @@
   function expandLineRefs(expr, get) {
     // ((2.1.0, B-10 A05) "#" with more digits than a number of a line can have: no such line, never sent to the engine as a comment)
     const long = /#(\d{10,})/.exec(String(expr));
-    if (long) return { expr: String(expr), error: trf('There is no line numbered #{0}', '#{0} という番号の行はありません', long[1]), notes: [] };
+    if (long) return { expr: String(expr), error: trf('t.there-is-no-line-numbered.d1d0b5', 'There is no line numbered #{0}', '#{0} という番号の行はありません', long[1]), notes: [] };
     let error = '';
     const out = String(expr).replace(LINE_REF, (all, k, at, str) => {
       if (error) return '0';
@@ -258,7 +258,7 @@
       // engine's form (normalizeExpr: toInternal), where the decimal sign is always "." and "," is between arguments: max(#1;2) typed
       // with the decimal comma is max(#1,2) here, and was refused as "#1 has “,” right after it". The sign said is the one typed)
       const nx = str[at + all.length];
-      if (nx === '.' && /\d/.test(str[at + all.length + 1] || '')) { error = trf('#{0} has “{1}” right after it', '#{0} のすぐ後に「{1}」があります', k, NF.dec); return '0'; }
+      if (nx === '.' && /\d/.test(str[at + all.length + 1] || '')) { error = trf('t.has-right-after-it.0c2f47', '#{0} has “{1}” right after it', '#{0} のすぐ後に「{1}」があります', k, NF.dec); return '0'; }
       const v = get(k === '?' ? '?' : Number(k));
       if (v && typeof v === 'object') { error = v.error; return '0'; }
       return '(' + v + ')';
@@ -274,13 +274,13 @@
     const rx = expandLineRefs(expr, (n) => {
       const line = n === '?' ? null : history.find((x) => x && x.n === n);
       // (1.16.0, H7) a number never given (#999): no line has that number; one given before: the line was deleted
-      if (!line && n !== '?' && n > histNo) return { error: trf('There is no line numbered #{0}', '#{0} という番号の行はありません', n) };
-      if (!line) return { error: trf('#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', n === '?' ? '?' : n) };
-      if (own && n >= own) return { error: trf('#{0} is not a line above this one', '#{0} はこの行より上の行ではありません', n) };
+      if (!line && n !== '?' && n > histNo) return { error: trf('t.there-is-no-line-numbered.d1d0b5', 'There is no line numbered #{0}', '#{0} という番号の行はありません', n) };
+      if (!line) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', n === '?' ? '?' : n) };
+      if (own && n >= own) return { error: trf('t.is-not-a-line-above-this-one.4729a8', '#{0} is not a line above this one', '#{0} はこの行より上の行ではありません', n) };
       const v = insertText(line);
       const a = refApprox(line, v, pr); // ((2.0.0, 0-B) an approximate line with no exact form: with its uncertainty)
       if (a) { if (!used.some((x) => x.label === a.label)) used.push(a); return a.text; }
-      return v ? v.replace(/^\((.*)\)$/, '$1') : { error: trf('The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) };
+      return v ? v.replace(/^\((.*)\)$/, '$1') : { error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) };
     });
     rx.approx = used;
     return rx;
@@ -314,13 +314,13 @@
     const unit = /円$/.test(String(h.result)) ? '円' : '';
     const used = (APPROX_DEC.test(h.input) ? groupedNum(h.input.replace(/^−/, '-')) : toDisplay(h.input)) + unit;
     const how = roundHowText(h.round);
-    return '\n' + trf('Shown {0} · the next calculations use {1}', '表示 {0} ／ 次の計算 {1}', displayText(h.result), used) + (how ? (LANG === 'ja' ? ' ／ ' : ' · ') + how : '');
+    return '\n' + trf('t.shown-the-next-calculations.14984a', 'Shown {0} · the next calculations use {1}', '表示 {0} ／ 次の計算 {1}', displayText(h.result), used) + (how ? (LANG === 'ja' ? ' ／ ' : ' · ') + how : '');
   }
   // how an amount kept was rounded as its purpose, in the language of now: { m: 'down' | 'near' | 'up', step: '1' | '0.01', cur: 'JPY' }
   function roundHowText(r) {
     if (!r || !/^(down|near|up)$/.test(r.m) || !/^(1|0\.0{0,5}1)$/.test(String(r.step)) || !/^[A-Z]{3}$/.test(String(r.cur))) return '';
     const s = toDisplay(String(r.step)) + (r.cur === 'JPY' && LANG === 'ja' ? '円' : ' ' + r.cur);
-    return r.m === 'down' ? trf('Rounded down to {0}', '{0}未満は切り捨て', s) : r.m === 'up' ? trf('Rounded up to {0}', '{0}未満は切り上げ', s) : trf('Rounded to the nearest {0}', '{0}未満は四捨五入', s);
+    return r.m === 'down' ? trf('t.rounded-down-to.271f8d', 'Rounded down to {0}', '{0}未満は切り捨て', s) : r.m === 'up' ? trf('t.rounded-up-to.146e30', 'Rounded up to {0}', '{0}未満は切り上げ', s) : trf('t.rounded-to-the-nearest.e5ad90', 'Rounded to the nearest {0}', '{0}未満は四捨五入', s);
   }
   // for history saved by older versions, which has only the displayed text
   function legacyInsertText(h) {
@@ -388,7 +388,7 @@
       const m = /[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?/.exec(String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, ''));
       const got = m ? sigDigits(m[0]) : 0;
       if (got && got < (prec || curPrecision())) r.messages = (r.messages || []).concat(low.slice(0, 2).map((x) => ({ type: 'warning',
-        text: trf('{0} was worked out with {1} digits, so the answer is right to about {2} digits', '{0} は {1} 桁で計算した値なので、答えは約 {2} 桁まで正しい', x.label, x.p, got) })));
+        text: trf('t.was-worked-out-with-digits.3d00ee', '{0} was worked out with {1} digits, so the answer is right to about {2} digits', '{0} は {1} 桁で計算した値なので、答えは約 {2} 桁まで正しい', x.label, x.p, got) })));
     }
     return r;
   }
@@ -465,8 +465,8 @@
     if (!found) {
       if (kind === 'short' || (stopped && stopped())) return Object.assign({}, r, { lossDone: true });
       return { ok: true, result: '', lossDone: true, lossFail: true, srcExpr: expr, messages: [{ type: 'error', text: timedOut
-        ? tr('Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit', '正確に計算できませんでした（桁を上げた計算が制限時間内に終わりませんでした）')
-        : trf('Could not calculate exactly: the answer lost its digits, also with {0} digits', '正確に計算できませんでした（{0} 桁まで上げても、確かな桁が残りませんでした）', P) }] };
+        ? tr('t.could-not-calculate-exactly.84072e', 'Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit', '正確に計算できませんでした（桁を上げた計算が制限時間内に終わりませんでした）')
+        : trf('t.could-not-calculate-exactly.2facc8', 'Could not calculate exactly: the answer lost its digits, also with {0} digits', '正確に計算できませんでした（{0} 桁まで上げても、確かな桁が残りませんでした）', P) }] };
     }
     const dec = found.dec ? (found.whole ? found.dec : decNoEndZeros(roundSig(found.dec, prec).text)) : '';
     let result = found.exact ? found.exact + (dec ? ' ≈ ' + dec : '') : dec, approx = !found.exact && !found.whole;
@@ -637,7 +637,7 @@
     if (kept && tgt() === exprEl) releaseKept('clear'); // ((1.17.1) an answer tapped after =: a new calculation with its value)
     if (autoFolded && keysFolded) foldKeys(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
     const t = asRef ? '#' + h.n : insertText(h);
-    if (t === null) { toast(tr('This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
+    if (t === null) { toast(tr('t.this-result-is-too-long-to.1e10d4', 'This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
     const f = tgt(), text = asRef ? t : toDisplay(t);
     if (f === exprEl) dropUndo();
     // the value of the tap before, with nothing typed and the caret not moved since: the field as it was before it
@@ -690,7 +690,7 @@
     it.classList.toggle('h-ref', !!m);
     if (m) it.style.setProperty('--ref', m.color); else it.style.removeProperty('--ref');
     let tag = it.querySelector(':scope > .h-ref-tag');
-    if (m && !tag) { tag = el('span', { class: 'sr-only h-ref-tag', text: tr('(its answer is in the expression)', '（この答えを式で使っています）') }); it.append(tag); }
+    if (m && !tag) { tag = el('span', { class: 'sr-only h-ref-tag', text: tr('t.its-answer-is-in-the.b79174', '(its answer is in the expression)', '（この答えを式で使っています）') }); it.append(tag); }
     else if (!m && tag) tag.remove();
   }
   function paintTapMarks() { for (const it of histEl.querySelectorAll('.h-item')) paintTapMark(it); }
@@ -710,12 +710,12 @@
       const chips = el('div', { class: 'ex-chips' });
       for (const x of STARTERS().filter((x) => !x.more)) chips.append(tapButton(Object.assign({ class: 'ex-chip' + (x.expr ? '' : ' ex-open'), text: x.expr ? toDisplay(x.expr) : x.label }, x.say ? { 'aria-label': x.say + ' (' + toDisplay(x.expr) + ')', title: x.say } : {}), () => runStarter(x)));
       histEl.append(el('div', { class: 'empty' },
-        el('div', { class: 'empty-t', html: tr('Type an expression and press <b>=</b>: the results stay here', '式を入力して <b>=</b> を押すと、ここに結果が残ります') }),
-        el('div', { class: 'empty-sub', text: tr('Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップで式に挿入、長押しでコピーできます。') }),
-        el('div', { class: 'empty-try', text: tr('Tap an example to try it', '例をタップして試す') }), chips,
-        tapButton({ class: 'btn ex-more', text: tr('Examples and tips', '使い方と例を見る') }, () => openExamples()),
+        el('div', { class: 'empty-t', html: tr('t.type-an-expression-and-press.da50c6', 'Type an expression and press <b>=</b>: the results stay here', '式を入力して <b>=</b> を押すと、ここに結果が残ります') }),
+        el('div', { class: 'empty-sub', text: tr('t.tap-a-result-to-insert-it.b1fec6', 'Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップで式に挿入、長押しでコピーできます。') }),
+        el('div', { class: 'empty-try', text: tr('t.tap-an-example-to-try-it.fb6471', 'Tap an example to try it', '例をタップして試す') }), chips,
+        tapButton({ class: 'btn ex-more', text: tr('t.examples-and-tips.8ac652', 'Examples and tips', '使い方と例を見る') }, () => openExamples()),
         // ((1.22.0, 1) the natural display is on for a new user: where to turn it off, one tap to its row in Settings)
-        S.natural ? el('div', { class: 'empty-nat' }, tapButton({ class: 'linkish', text: tr('To type on one line: Settings › Input › Natural display', '1 行で入れたいときは：設定 › 操作 › 自然表示') }, () => openSettingAt('natural'))) : null));
+        S.natural ? el('div', { class: 'empty-nat' }, tapButton({ class: 'linkish', text: tr('t.to-type-on-one-line-settings.4f7e8e', 'To type on one line: Settings › Input › Natural display', '1 行で入れたいときは：設定 › 操作 › 自然表示') }, () => openSettingAt('natural'))) : null));
       histEl.scrollTop = 0; // read from the top (results are followed at the bottom)
       histPinned = false;
       markHistScrolled();
@@ -724,7 +724,7 @@
     // lines pinned with a star (1.12.0): at the top, in the order they were calculated
     const pinned = history.filter((h) => h && h.star);
     if (pinned.length) {
-      const sec = el('div', { class: 'h-pinned', role: 'group', 'aria-label': tr('Pinned', '固定') }, el('div', { class: 'h-pin-t', text: tr('★ Pinned', '★ 固定') }));
+      const sec = el('div', { class: 'h-pinned', role: 'group', 'aria-label': tr('t.pinned.f93121', 'Pinned', '固定') }, el('div', { class: 'h-pin-t', text: tr('t.pinned.9bd1be', '★ Pinned', '★ 固定') }));
       for (const h of pinned) sec.append(historyItem(h));
       histEl.append(sec);
     }
@@ -796,22 +796,22 @@
     if (!h.n) numberLines();
     // (1.16.0, feature/hist-ux, U1) the number is a button: a tap puts "#12" into the expression, as pointing at a cell in a
     // spreadsheet (a tap on the answer puts its value); touching and holding it opens the menu of the line as elsewhere
-    item.append(el('button', { class: 'h-no', type: 'button', text: '#' + h.n, 'aria-label': trf('#{0}: put it into the expression (this line by its number)', '#{0}：式に入れる（番号でこの行を使う）', h.n) }));
+    item.append(el('button', { class: 'h-no', type: 'button', text: '#' + h.n, 'aria-label': trf('t.put-it-into-the-expression.78ff73', '#{0}: put it into the expression (this line by its number)', '#{0}：式に入れる（番号でこの行を使う）', h.n) }));
     const gone = lineRefs(h.expr).filter((n) => n === '?' || !history.some((x) => x && x.n === n));
-    if (gone.length) item.append(el('div', { class: 'h-msg warning h-gone', text: trf('#{0} is no longer in the history: this answer is the one from before', '#{0} の行は消されました（この答えは消える前の値です）', gone[0]) }));
+    if (gone.length) item.append(el('div', { class: 'h-msg warning h-gone', text: trf('t.is-no-longer-in-the-history.f7943d', '#{0} is no longer in the history: this answer is the one from before', '#{0} の行は消されました（この答えは消える前の値です）', gone[0]) }));
     if (tapMarks.length) paintTapMark(item);
     if (histFlash.size && histFlash.get(h) > clock.now()) item.classList.add('h-flash');
     if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
     for (const m of h.msgs || []) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
-    if (h.cas && h.cas.by === 'giac') item.append(el('div', { class: 'h-msg h-cas', text: tr('Calculated with Giac', 'Giac で計算') })); // ((2.1.0, feature/cas-giac, D-021)
+    if (h.cas && h.cas.by === 'giac') item.append(el('div', { class: 'h-msg h-cas', text: tr('t.calculated-with-giac.cf468f', 'Calculated with Giac', 'Giac で計算') })); // ((2.1.0, feature/cas-giac, D-021)
     if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
     // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);
     // the dots are drawn by style.css, so that the text of the line stays the expression and the result
-    item.append(el('button', { class: 'h-more', type: 'button', 'aria-label': tr('Menu of this result', 'この結果のメニュー') }));
+    item.append(el('button', { class: 'h-more', type: 'button', 'aria-label': tr('t.menu-of-this-result.3fd714', 'Menu of this result', 'この結果のメニュー') }));
     // ((1.16.3, W2, the owner's choice of 11-25 06:02) ⤢ "View whole" in the left column, only where there is room for it (a
     // line high enough) or where something goes past the edge (math, a matrix): placeNumbers shows it; a short line keeps
     // its height, and "View whole" in its ⋯ as before)
-    item.append(el('button', { class: 'h-wv', type: 'button', text: '⤢', tabindex: '-1', 'aria-label': trf('#{0}: view whole', '#{0}：全体を見る', h.n) }));
+    item.append(el('button', { class: 'h-wv', type: 'button', text: '⤢', tabindex: '-1', 'aria-label': trf('t.view-whole.dd7512', '#{0}: view whole', '#{0}：全体を見る', h.n) }));
     // (1.16.0, feature/hist-excel: while choosing lines, touching and holding one chooses all the lines from the one chosen
     // last to it, as a range of cells)
     bindLongPress(item, () => { if (!histSel) historyMenu(h); else selectRange(item); }, (target) => {
@@ -1031,10 +1031,10 @@
     if (sheetResolve) closeSheet(null);
     const sh = $('#sheet'), max = lineFsMax(), lo = Math.round(LINE_FS_MIN * 100), hi = Math.floor(max * 100);
     sh.textContent = '';
-    const title = list.length === 1 ? trf('Text size of #{0}', '#{0} の文字の大きさ', list[0].n) : trf('Text size of {0} lines', '{0} 行の文字の大きさ', list.length);
+    const title = list.length === 1 ? trf('t.text-size-of.832be8', 'Text size of #{0}', '#{0} の文字の大きさ', list[0].n) : trf('t.text-size-of-lines.da93bb', 'Text size of {0} lines', '{0} 行の文字の大きさ', list.length);
     const val = el('span', { class: 'ts-val', 'aria-hidden': 'true' });
     const range = el('input', { type: 'range', class: 'ts-range', min: String(lo), max: String(hi), step: '1', 'aria-label': title });
-    const back = el('button', { class: 'btn ts-reset', type: 'button', text: tr('Back (the size of the history)', '元に戻す（履歴の大きさに合わせる）') });
+    const back = el('button', { class: 'btn ts-reset', type: 'button', text: tr('t.back-the-size-of-the-history.4225d0', 'Back (the size of the history)', '元に戻す（履歴の大きさに合わせる）') });
     const set = (n) => {
       const f = Math.max(lo, Math.min(hi, n)) / 100;
       for (const h of list) { if (Math.abs(f - 1) < 0.005) delete h.fs; else h.fs = f; lineFsApply(h); }
@@ -1046,7 +1046,7 @@
     range.addEventListener('change', () => saveHistory());
     back.addEventListener('click', () => { set(100); saveHistory(); });
     sh.append(el('div', { class: 'stitle', text: title }), el('div', { class: 'ts-box line-ts' }, el('div', { class: 'ts-row' }, range, val), back),
-      el('button', { text: tr('Close', '閉じる'), onclick: () => closeSheet(null) }));
+      el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     set(Math.round((list[0].fs || 1) * 100));
     // (the first line in sight above the sheet)
     const it = Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === list[0]);
@@ -1065,39 +1065,39 @@
     // the graph that fits the result, or else the expression (1.8.4: also in x and y, equations, functions)
     const gsrc = [insertText(h), h.expr].find((s) => s && graphRoute(s)) || null, groute = gsrc ? graphRoute(gsrc) : null;
     const gItem = groute ? ['g-plot', graphLabel(groute)] : null;
-    const more = fx ? [['f-diff', tr('Differentiate', '微分する')], ['f-int', tr('Integrate', '積分する')],
-      gItem || ['f-plot', tr('Draw a graph', 'グラフにする')], ['f-table', tr('Table of values', '値の表')], ['f-subst', tr('Substitute a value for x', 'x に値を代入する')],
-      ['f-solve', tr('Solve = 0 for x', '= 0 として x を求める')]] : [];
+    const more = fx ? [['f-diff', tr('t.differentiate.b1ed3c', 'Differentiate', '微分する')], ['f-int', tr('t.integrate.23d639', 'Integrate', '積分する')],
+      gItem || ['f-plot', tr('t.draw-a-graph.aa4cd0', 'Draw a graph', 'グラフにする')], ['f-table', tr('t.table-of-values.1ce7f3', 'Table of values', '値の表')], ['f-subst', tr('t.substitute-a-value-for-x.8c3afc', 'Substitute a value for x', 'x に値を代入する')],
+      ['f-solve', tr('t.solve-0-for-x.c633c0', 'Solve = 0 for x', '= 0 として x を求める')]] : [];
     if (!fx && gItem && !(groute.kind === 'points' && !h.cut && insertText(h) && parseMatrix(insertText(h)))) more.push(gItem);
     // a matrix result: edit it and calculate with it in the matrix form
     const mx = !h.cut && insertText(h);
     const mat = mx && parseMatrix(mx) ? mx : null;
-    if (mat) more.push(['m-edit', tr('Matrix: edit and calculate', '行列を編集・計算する')]);
+    if (mat) more.push(['m-edit', tr('t.matrix-edit-and-calculate.0b8269', 'Matrix: edit and calculate', '行列を編集・計算する')]);
     const mcols = mat ? parseMatrix(mat).rows[0].length : 0;
-    if (stepJob(h)) more.unshift(['steps', tr('Steps of the working', '途中式を見る')]); // (1.18 ①)
+    if (stepJob(h)) more.unshift(['steps', tr('t.steps-of-the-working.bc80d1', 'Steps of the working', '途中式を見る')]); // (1.18 ①)
     // ((1.18.0, 11-30 06:43) the card of the math of the line)
     const lcard = cardForLine(h), lco = lcard && cardOf(lcard);
-    if (lco) more.splice(stepJob(h) ? 1 : 0, 0, ['card', '📖 ' + trf('The math of this: {0}', 'この計算の数学：{0}', lco.t)]);
-    if (mcols === 2) more.push(['m-plot', tr('Draw the rows as points (2D graph)', '各行を点としてグラフに描く（2D）')]);
-    else if (mcols === 3) more.push(['m-plot', tr('Draw the rows as points (3D graph)', '各行を点としてグラフに描く（3D）')]);
+    if (lco) more.splice(stepJob(h) ? 1 : 0, 0, ['card', '📖 ' + trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', lco.t)]);
+    if (mcols === 2) more.push(['m-plot', tr('t.draw-the-rows-as-points-2d.161b74', 'Draw the rows as points (2D graph)', '各行を点としてグラフに描く（2D）')]);
+    else if (mcols === 3) more.push(['m-plot', tr('t.draw-the-rows-as-points-3d.339072', 'Draw the rows as points (3D graph)', '各行を点としてグラフに描く（3D）')]);
     const a = h.tool ? await sheet((h.t ? fmtTime(h.t / 1000) + '\n' : '') + (h.icon || '') + ' ' + clip(h.tin || '', 300) + '\n' + clip(h.result || '', 300), [
-      ['open', tr('Open in the tool', '道具で開く'), 'accent'], ['copy-res', tr('Copy the answer', '答えをコピー')], ['copy-expr', tr('Copy what was put in', '入力をコピー')],
-      ['star', h.star ? tr('★ Unpin', '★ 固定を外す') : tr('☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('Change the note', 'メモを変える') : tr('Add a short note', 'ひとことメモ')],
-      ['del', tr('Delete this line', 'この行を削除'), 'danger']]) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf(' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300) + shownRoundNote(h), more.concat([
-      ['details', tr('Details', '詳しく見る')],
-      ['whole', tr('View whole', '全体を見る')],
-      ['copy-res', tr('Copy result', '結果をコピー')], ['copy-expr', tr('Copy expression', '式をコピー')],
-      ['copy-tex', tr('Copy as LaTeX', 'LaTeX でコピー')], // ((1.22.0, 2) the expression and its answer, from the TeX of the math notation)
-      ['share-img', tr('Share as a picture', '画像で共有')], // ((1.22.0, 4) with the small "QCalc" in the corner (setting))
-      ['edit', tr('Edit expression', '式を編集')],
-      ['digits', tr('Work it out with other digits', '桁数を変えて計算し直す')],
-      ['ins-ans', tr('Insert result', '結果を式に挿入')],
-      ['ins-ref', trf('Insert #{0} (this line by its number)', '#{0} を式に入れる（番号でこの行を使う）', h.n)],
-      ['select', tr('Select: sum and average', '選ぶ（合計・平均）')],
-      ['star', h.star ? tr('★ Unpin', '★ 固定を外す') : tr('☆ Pin at the top', '☆ 上に固定')],
-      ['note', h.note ? tr('Change the note', 'メモを変える') : tr('Add a short note', 'ひとことメモ')],
-      ['l-size', tr('Text size of this line', 'この行の文字の大きさ')],
-      ['del', tr('Delete this line', 'この行を削除'), 'danger']
+      ['open', tr('t.open-in-the-tool.713f5e', 'Open in the tool', '道具で開く'), 'accent'], ['copy-res', tr('t.copy-the-answer.346e2c', 'Copy the answer', '答えをコピー')], ['copy-expr', tr('t.copy-what-was-put-in.b4a757', 'Copy what was put in', '入力をコピー')],
+      ['star', h.star ? tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す') : tr('t.pin-at-the-top.737de8', '☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
+      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']]) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300) + shownRoundNote(h), more.concat([
+      ['details', tr('t.details.dc3dec', 'Details', '詳しく見る')],
+      ['whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る')],
+      ['copy-res', tr('t.copy-result.23400c', 'Copy result', '結果をコピー')], ['copy-expr', tr('t.copy-expression.e3f322', 'Copy expression', '式をコピー')],
+      ['copy-tex', tr('t.copy-as-latex.d637cb', 'Copy as LaTeX', 'LaTeX でコピー')], // ((1.22.0, 2) the expression and its answer, from the TeX of the math notation)
+      ['share-img', tr('t.share-as-a-picture.80f67a', 'Share as a picture', '画像で共有')], // ((1.22.0, 4) with the small "QCalc" in the corner (setting))
+      ['edit', tr('t.edit-expression.5094b4', 'Edit expression', '式を編集')],
+      ['digits', tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す')],
+      ['ins-ans', tr('t.insert-result.1f7337', 'Insert result', '結果を式に挿入')],
+      ['ins-ref', trf('t.insert-this-line-by-its.67b5f2', 'Insert #{0} (this line by its number)', '#{0} を式に入れる（番号でこの行を使う）', h.n)],
+      ['select', tr('t.select-sum-and-average.3e76b5', 'Select: sum and average', '選ぶ（合計・平均）')],
+      ['star', h.star ? tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す') : tr('t.pin-at-the-top.737de8', '☆ Pin at the top', '☆ 上に固定')],
+      ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
+      ['l-size', tr('t.text-size-of-this-line.4c8f38', 'Text size of this line', 'この行の文字の大きさ')],
+      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']
     ]), !!shownRoundNote(h)); // ((B-10 R6-06, J6-02) with what the next calculations use: read whole, not cut after 4 lines
     if (a === 'open') openToolLine(h);
     else if (a === 'steps') openSteps(h);
@@ -1116,7 +1116,7 @@
     else if (a === 'copy-res') { copyText(h.tool ? h.result : copyResultText(h)); reviewMoment('copy'); } // ((1.17.0, item 2) a moment that worked: the review)
     else if (a === 'copy-expr') copyText(h.tool ? h.tin || '' : h.expr);
     else if (a === 'share-img') shareData(answerPng(h), 'image/png', 'QCalc', 'QCalc-answer');
-    else if (a === 'copy-tex') { const t = latexOf(h); if (t) { copyText(t); toast(tr('Copied as LaTeX', 'LaTeX でコピーしました'), 1600); } }
+    else if (a === 'copy-tex') { const t = latexOf(h); if (t) { copyText(t); toast(tr('t.copied-as-latex.5e3ebf', 'Copied as LaTeX', 'LaTeX でコピーしました'), 1600); } }
     else if (a === 'edit') startHistEdit(h);
     else if (a === 'digits') recalcWithDigits(h);
     else if (a === 'ins-ans') insertResult(h);
@@ -1131,16 +1131,16 @@
       if (histEdit && histEdit.h === h) endHistEdit(true);
       histStore.removeAt(i);
       historyChanged();
-      toast(tr('Line deleted', '1 行を削除しました'), 5000, [tr('Undo', '元に戻す'), () => {
+      toast(tr('t.line-deleted.78af59', 'Line deleted', '1 行を削除しました'), 5000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => {
         histStore.insertAt(i, h);
         histStore.keep(history);
         historyChanged();
       }]);
     }
     else if ((a === 'star' || a === 'note') && !proGate('history_tools')) return;
-    else if (a === 'star') { h.star = !h.star; if (!h.star) delete h.star; historyChanged(); if (h.star) toast(tr('Pinned at the top of the history', '履歴のいちばん上に固定しました'), 1800); }
+    else if (a === 'star') { h.star = !h.star; if (!h.star) delete h.star; historyChanged(); if (h.star) toast(tr('t.pinned-at-the-top-of-the.84dbea', 'Pinned at the top of the history', '履歴のいちばん上に固定しました'), 1800); }
     else if (a === 'note') {
-      const t = await promptSheet(tr('A short note for this line', 'この行のひとことメモ'), h.note || '', tr('e.g. rent of March', '例：3 月の家賃'));
+      const t = await promptSheet(tr('t.a-short-note-for-this-line.7abed2', 'A short note for this line', 'この行のひとことメモ'), h.note || '', tr('t.e-g-rent-of-march.3533ed', 'e.g. rent of March', '例：3 月の家賃'));
       if (t === null) return;
       if (t.trim()) h.note = t.trim().slice(0, 120); else delete h.note;
       historyChanged();
