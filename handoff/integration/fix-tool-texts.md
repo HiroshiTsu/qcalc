@@ -34,6 +34,12 @@
 8. 効果確認：PC の試験のサーバー（8943、実エンジン）で、直す前の訳のファイル（integration 0c80b1f）と後を比べた。画面：ui-review/tooltexts-before-412-de.png（「Angehalten: Line 2: the index 5 is outside 1 to 2」）、ui-review/tooltexts-after-412-de.png（「Angehalten: Zeile 2: der Index 5 liegt außerhalb von 1 bis 2」）。実機は見ていない（文だけの変更）。
 9. 残存リスク：訳の言い方は、ネイティブの人には見てもらっていない（8 言語とも QCalc実装が書いた）。ページの「訳のいらない文」の 14 は、印がないまま数から外していない（上の 6）。
 
+## 途中で見つけたこと：時間を測る試験が GitHub で 1 回落ちた
+
+- 何が：GitHub の check（run 50547113139、integration c09e051 を取り込んだ f0b68b1）の「Unit tests of the core」で、core/test/numbers.test.ts の QRF-29（20 万桁の 0 を一度に除く decText）が「quick: 316 ms」で落ちた。上限は 300 ms。このブランチは core に触っていない。
+- なぜ：上限が速さの見張りとしては狭すぎた（手元の PC では数十 ms、GitHub の共有の機械では 300 ms 前後になることがある）。測っているのは「0 を 1 つずつ除く 2.1.0 のやり方（20 万桁で数分）に戻っていないか」なので、300 ms である必要はない。
+- 直し：上限を 2 秒にした（数分かかる戻りは今までどおり止まる）。持ち場は QCalc実装（core の numbers）。コミットは別にした。
+
 ## 試験（12-20、PC）
 
 | 試験 | 結果 |
