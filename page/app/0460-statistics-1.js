@@ -38,33 +38,32 @@
   }
   // a value typed or pasted into the table (the number format, also 1.5e3); NaN if it is not a number
   // ((2.1.0, fix/stats-table-format, B-10 R6-01) nf: read in another number format than that of now (a table kept with its format)
+  // ((2.2.0, refactor/field-policy) the number of statPlain, the one reading of a value of the statistics
   function statVal(t, nf) {
-    nf = nf || NF;
-    const s = String(t || '').trim();
-    if (!s) return NaN;
-    const v = boxNum(s, nf);
-    if (isFinite(v) && !/[%割]$/.test(s)) return v;
-    const e = s.replace(/[−–]/g, '-').replace(nf.dec === ',' ? ',' : /^$/, '.');
-    return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? Number(e) : NaN;
+    const p = statPlain(t, nf);
+    return p ? Number(p) : NaN;
   }
   // ((2.1.0, fix/stats-csv-points, B-10 R6-02: ChatGPT's sixth review of 12-14) a value of the table as the decimal it was typed as, in
-  // the engine's form ("-1234.5", "1.5e3", every digit typed: no Number between), as statVal reads it: '' for an empty cell, null for one
-  // that is not a number. The reading of boxNum (the groups of the number format taken out, its decimal sign a point) or statVal's other
-  // one (a point with a decimal comma, an exponent), the one that gives statVal's value; 3万 and the like as their value
-  // ((B-10 R6-01) nf: as statVal's)
+  // the engine's form ("-1234.5", "1.5e3", every digit typed: no Number between): '' for an empty cell, null for one that is not a number
+  // ((B-10 R6-01) nf: the number format it is read in, that of now when none is given)
+  // ((2.2.0, refactor/field-policy, D-056) read by QalcCore.numbers.readAmount with the policy of the statistics' data (a number, 3万,
+  // 1500円, 100株; not a %): every digit kept, a space only between groups of three ("2 3" is not 23); else a number with an exponent
+  // (1.5e3, 2,5e-3 with a decimal comma) or with a point when the decimal sign is a comma, as the table took them before
   function statPlain(t, nf) {
     nf = nf || NF;
     const s = String(t || '').trim();
     if (!s) return '';
-    const v = statVal(s, nf);
-    if (!Number.isFinite(v)) return null;
-    const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
-    const dec = nf.dec === ',' ? ',' : '.', grp = dec === ',' ? '.' : ',', at = x.indexOf(dec);
-    const ip = at < 0 ? x : x.slice(0, at), fp = at < 0 ? '' : x.slice(at + 1);
-    for (const c of [ip.split(grp).join('') + (at < 0 ? '' : '.' + fp), x.replace(dec === ',' ? ',' : /^$/, '.')]) {
-      if (/^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(c) && Number(c) === v) return c;
+    const Q = QalcCore.numbers, r = Q.readAmount(s, nf, Q.POLICY.data); // (not FP: read also at the start, by 0050, before FP is set)
+    if (r.kind === 'num') {
+      // (the decimal as it was typed when it is one, its groups taken out: 1.500 keeps its three decimals, which are the decimals of the
+      // data shown, and −0 its sign; else the value read, 3万 as 30000)
+      const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
+      const dec = nf.dec === ',' ? ',' : '.', at = x.indexOf(dec), ip = at < 0 ? x : x.slice(0, at);
+      const typed = ip.split(dec === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
+      return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && Q.decEq(typed, r.dec) ? typed : r.dec;
     }
-    return String(v);
+    const e = s.replace(/[−–]/g, '-').replace(nf.dec === ',' ? ',' : /^$/, '.');
+    return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
   }
   // ((2.1.0, fix/stats-table-format, B-10 R6-01: ChatGPT's sixth review of 12-14) a text of the statistics (a cell, x to predict, a value
   // of a distribution) written again from the number format it was typed in into another, so that it is read as the same value: the

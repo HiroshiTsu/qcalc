@@ -745,7 +745,7 @@
     const raw = String(t || '').trim();
     // (a number alone, also with a power of ten: 5.97E24, 1.2e-5, 6.02 × 10^23)
     const ex = /^([−-]?[\d.,\s\u202f]+?)\s*(?:[eE]([−+-]?\d+)|[×x*]\s*10\s*\^\s*\(?([−+-]?\d+)\)?)$/.exec(raw);
-    const n = ex ? boxNum(ex[1]) * Math.pow(10, Number(String(ex[2] || ex[3]).replace('−', '-'))) : boxNum(raw);
+    const n = ex ? boxAmount(ex[1]) * Math.pow(10, Number(String(ex[2] || ex[3]).replace('−', '-'))) : boxAmount(raw);
     if (isFinite(n)) return { e: '(' + engineNum(n) + (unit ? (unit === '°' ? '°' : ' ' + unit) : '') + ')', assumed: !!unit };
     let e = normalizeExpr(raw);
     if (key === 'dT') e = e.replace(/°C|℃/g, 'K').replace(/°F|℉/g, '* (5/9) K');

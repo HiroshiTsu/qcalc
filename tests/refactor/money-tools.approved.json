@@ -1,0 +1,8187 @@
+{
+ "en-comma/avgcost.fees/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The fees must be a number",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.fees/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The fees must be a number",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.fees/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The fees must be a number",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.fees/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The fees must be a number",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/carry.amount/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The value must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/carry.amount/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The value must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/carry.amount/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The value must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/carry.amount/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The value must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/carry.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The rate must be from 0 to 100 %",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.bought/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.bought/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.bought/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.bought/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The shares must be a number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The shares must be a number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The rate must be a number above 0",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The rate must be a number above 0",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The rate must be a number above 0",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The rate must be a number above 0",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.amount/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The amount must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.amount/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The amount must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.amount/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The amount must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.amount/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The amount must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The interest must be from 0 to 100 %",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 35, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 35, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 35, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 35, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.cash/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The cash must be a number",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.cash/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The cash must be a number",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.cash/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The cash must be a number",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.cash/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The cash must be a number",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.coll/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The stocks as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.coll/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The stocks as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.coll/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The stocks as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.coll/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The stocks as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.cost/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The costs must be a number",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.cost/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The costs must be a number",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.cost/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The costs must be a number",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.cost/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The costs must be a number",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.entry/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.entry/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.entry/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.entry/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.now/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price now must be a number",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.now/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price now must be a number",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.now/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price now must be a number",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.now/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price now must be a number",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.oAmt/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The value must be a number",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.oAmt/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The value must be a number",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.oAmt/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The value must be a number",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.oAmt/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The value must be a number",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.oPl/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The profit or loss must be a number",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.oPl/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The profit or loss must be a number",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.oPl/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The profit or loss must be a number",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.oPl/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The profit or loss must be a number",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.th/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The line of the margin call must be from 0 to 100 %",
+   "bad": "th",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/percent.a/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "A must be a number",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/percent.a/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "A must be a number",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/percent.a/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "A must be a number",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/percent.a/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "A must be a number",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/percent.b/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "B must be a number",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/percent.b/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "B must be a number",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/percent.b/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "B must be a number",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/percent.b/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "B must be a number",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.feeBuy/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "A fee is an amount (500) or a % (0.1%)",
+   "bad": "feeBuy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.feeBuy/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "A fee is an amount (500) or a % (0.1%)",
+   "bad": "feeBuy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.feeSell/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "A fee is an amount (500) or a % (0.1%)",
+   "bad": "feeSell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.feeSell/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "A fee is an amount (500) or a % (0.1%)",
+   "bad": "feeSell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price sold at must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price sold at must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price sold at must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price sold at must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.tax/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The tax rate must be from 0 to 100 %",
+   "bad": "tax",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.capital/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The capital must be a number above 0",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.capital/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The capital must be a number above 0",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.capital/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The capital must be a number above 0",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.capital/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The capital must be a number above 0",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.entry/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.entry/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.entry/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.entry/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.lot/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The trading unit must be a whole number, such as 100",
+   "bad": "lot",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.lot/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The trading unit must be a whole number, such as 100",
+   "bad": "lot",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.risk/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The risk must be from 0 to 100 %",
+   "bad": "risk",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.risk/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The risk must be from 0 to 100 %",
+   "bad": "risk",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.stop/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The stop must be a price other than the entry",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.stop/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The stop must be a price other than the entry",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.stop/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The stop must be a price other than the entry",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.stop/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The stop must be a price other than the entry",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.monthly/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The saving must be a number",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.monthly/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The saving must be a number",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.monthly/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The saving must be a number",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.monthly/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The saving must be a number",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The interest must be from 0 to 100 %",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.start/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The amount at the start must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.start/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The amount at the start must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.start/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The amount at the start must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.start/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The amount at the start must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 20, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 20, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 20, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 20, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/stats.read/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "val": "NaN",
+   "plain": null
+  }
+ },
+ "en-comma/time.wage/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The pay must be a number",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/time.wage/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The pay must be a number",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/time.wage/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The pay must be a number",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/time.wage/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The pay must be a number",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/unitprice.p1/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/unitprice.p1/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/unitprice.p1/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/unitprice.p1/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/unitprice.p2/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/unitprice.p2/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/unitprice.p2/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/unitprice.p2/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.bps/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "BPS must be a number",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.bps/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "BPS must be a number",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.bps/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "BPS must be a number",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.bps/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "BPS must be a number",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.div/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The dividend must be a number",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.div/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The dividend must be a number",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.div/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The dividend must be a number",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.div/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The dividend must be a number",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.eps/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "EPS must be a number",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.eps/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "EPS must be a number",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.eps/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "EPS must be a number",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.eps/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "EPS must be a number",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.price/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number above 0",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.price/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price must be a number above 0",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.price/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price must be a number above 0",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.price/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number above 0",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.fees/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The fees must be a number",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.fees/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The fees must be a number",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.fees/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The fees must be a number",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.fees/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The fees must be a number",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The value must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The value must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The value must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The value must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The rate must be from 0 to 100 %",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.bought/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.bought/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.bought/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.bought/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The shares must be a number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The shares must be a number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The rate must be a number above 0",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The rate must be a number above 0",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The rate must be a number above 0",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The rate must be a number above 0",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.amount/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The amount must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.amount/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The amount must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.amount/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The amount must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.amount/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The amount must be a number above 0",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The interest must be from 0 to 100 %",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 35, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 35, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 35, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 35, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.cash/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The cash must be a number",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.cash/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The cash must be a number",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.cash/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The cash must be a number",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.cash/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The cash must be a number",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.coll/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The stocks as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.coll/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The stocks as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.coll/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The stocks as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.coll/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The stocks as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.cost/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The costs must be a number",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.cost/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The costs must be a number",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.cost/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The costs must be a number",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.cost/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The costs must be a number",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.entry/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.entry/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.entry/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.entry/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.now/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price now must be a number",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.now/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price now must be a number",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.now/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price now must be a number",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.now/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price now must be a number",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.oAmt/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The value must be a number",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.oAmt/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The value must be a number",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.oAmt/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The value must be a number",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.oAmt/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The value must be a number",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.oPl/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The profit or loss must be a number",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.oPl/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The profit or loss must be a number",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.oPl/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The profit or loss must be a number",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.oPl/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The profit or loss must be a number",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.th/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The line of the margin call must be from 0 to 100 %",
+   "bad": "th",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/percent.a/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "A must be a number",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/percent.a/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "A must be a number",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/percent.a/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "A must be a number",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/percent.a/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "A must be a number",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/percent.b/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "B must be a number",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/percent.b/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "B must be a number",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/percent.b/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "B must be a number",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/percent.b/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "B must be a number",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price bought at must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.feeBuy/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "A fee is an amount (500) or a % (0.1%)",
+   "bad": "feeBuy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.feeBuy/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "A fee is an amount (500) or a % (0.1%)",
+   "bad": "feeBuy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.feeSell/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "A fee is an amount (500) or a % (0.1%)",
+   "bad": "feeSell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.feeSell/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "A fee is an amount (500) or a % (0.1%)",
+   "bad": "feeSell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.sell/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price sold at must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.sell/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price sold at must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.sell/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price sold at must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.sell/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price sold at must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.tax/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The tax rate must be from 0 to 100 %",
+   "bad": "tax",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.capital/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The capital must be a number above 0",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.capital/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The capital must be a number above 0",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.capital/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The capital must be a number above 0",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.capital/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The capital must be a number above 0",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.entry/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.entry/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.entry/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.entry/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The entry price must be a number above 0",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.lot/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The trading unit must be a whole number, such as 100",
+   "bad": "lot",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.lot/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The trading unit must be a whole number, such as 100",
+   "bad": "lot",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.risk/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The risk must be from 0 to 100 %",
+   "bad": "risk",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.risk/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The risk must be from 0 to 100 %",
+   "bad": "risk",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.stop/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The stop must be a price other than the entry",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.stop/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The stop must be a price other than the entry",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.stop/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The stop must be a price other than the entry",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.stop/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The stop must be a price other than the entry",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.monthly/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The saving must be a number",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.monthly/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The saving must be a number",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.monthly/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The saving must be a number",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.monthly/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The saving must be a number",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The interest must be from 0 to 100 %",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.start/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The amount at the start must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.start/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The amount at the start must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.start/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The amount at the start must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.start/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The amount at the start must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 20, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 20, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 20, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The years must be a number of months: 20, or 2.5",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/stats.read/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "val": "NaN",
+   "plain": null
+  }
+ },
+ "en-dot/time.wage/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The pay must be a number",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/time.wage/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The pay must be a number",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/time.wage/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The pay must be a number",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/time.wage/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The pay must be a number",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/unitprice.p1/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/unitprice.p1/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/unitprice.p1/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/unitprice.p1/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/unitprice.p2/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/unitprice.p2/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/unitprice.p2/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/unitprice.p2/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.bps/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "BPS must be a number",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.bps/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "BPS must be a number",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.bps/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "BPS must be a number",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.bps/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "BPS must be a number",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.div/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The dividend must be a number",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.div/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The dividend must be a number",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.div/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The dividend must be a number",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.div/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The dividend must be a number",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.eps/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "EPS must be a number",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.eps/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "EPS must be a number",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.eps/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "EPS must be a number",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.eps/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "EPS must be a number",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.price/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number above 0",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.price/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "The price must be a number above 0",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.price/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "The price must be a number above 0",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.price/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "The price must be a number above 0",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/avgcost.fees/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "手数料は数にしてください",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/avgcost.fees/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "手数料は数にしてください",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/avgcost.fees/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "手数料は数にしてください",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/avgcost.fees/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "手数料は数にしてください",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/carry.amount/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建玉金額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/carry.amount/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "建玉金額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/carry.amount/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "建玉金額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/carry.amount/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建玉金額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/carry.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年率は 0〜100 % にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/date.n/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "日数は 100 や −30 のような整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/date.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "日数は 100 や −30 のような整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/date.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "日数は 100 や −30 のような整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.bought/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "買値は数にしてください",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.bought/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "買値は数にしてください",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.bought/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "買値は数にしてください",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.bought/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "買値は数にしてください",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株数は 0 より大きい数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株数は 0 より大きい数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "株価は数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株価は数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株価は数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "株価は数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "レートは 0 より大きい数にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "レートは 0 より大きい数にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "レートは 0 より大きい数にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "レートは 0 より大きい数にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/loan.amount/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "借りる額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/loan.amount/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "借りる額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/loan.amount/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "借りる額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/loan.amount/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "借りる額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/loan.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年利は 0〜100 % にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/loan.years/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "年数は 35 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/loan.years/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "年数は 35 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/loan.years/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年数は 35 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/loan.years/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "年数は 35 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.cash/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "保証金は数にしてください",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.cash/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "保証金は数にしてください",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.cash/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "保証金は数にしてください",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.cash/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "保証金は数にしてください",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.coll/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "代用有価証券は数にしてください",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.coll/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "代用有価証券は数にしてください",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.coll/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "代用有価証券は数にしてください",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.coll/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "代用有価証券は数にしてください",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.cost/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "諸経費は数にしてください",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.cost/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "諸経費は数にしてください",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.cost/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "諸経費は数にしてください",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.cost/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "諸経費は数にしてください",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.entry/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建値は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.entry/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "建値は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.entry/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "建値は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.entry/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建値は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.now/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "現在値は数にしてください",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.now/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "現在値は数にしてください",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.now/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "現在値は数にしてください",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.now/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "現在値は数にしてください",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.oAmt/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建玉金額は数にしてください",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.oAmt/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "建玉金額は数にしてください",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.oAmt/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "建玉金額は数にしてください",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.oAmt/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建玉金額は数にしてください",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.oPl/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "評価損益は数にしてください",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.oPl/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "評価損益は数にしてください",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.oPl/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "評価損益は数にしてください",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.oPl/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "評価損益は数にしてください",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/margin.th/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "追証のラインは 0〜100 % にしてください",
+   "bad": "th",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/percent.a/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "A は数にしてください",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/percent.a/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "A は数にしてください",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/percent.a/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "A は数にしてください",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/percent.a/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "A は数にしてください",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/percent.b/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "B は数にしてください",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/percent.b/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "B は数にしてください",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/percent.b/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "B は数にしてください",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/percent.b/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "B は数にしてください",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.buy/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "買値は 0 より大きい数にしてください",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.buy/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "買値は 0 より大きい数にしてください",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.buy/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "買値は 0 より大きい数にしてください",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.buy/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "買値は 0 より大きい数にしてください",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.feeBuy/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "手数料は 500 のような額か、0.1% のような割合にしてください",
+   "bad": "feeBuy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.feeBuy/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "手数料は 500 のような額か、0.1% のような割合にしてください",
+   "bad": "feeBuy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.feeSell/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "手数料は 500 のような額か、0.1% のような割合にしてください",
+   "bad": "feeSell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.feeSell/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "手数料は 500 のような額か、0.1% のような割合にしてください",
+   "bad": "feeSell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.sell/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "売値は数にしてください",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.sell/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "売値は数にしてください",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.sell/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "売値は数にしてください",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.sell/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "売値は数にしてください",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/pnl.tax/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "税率は 0〜100 % にしてください",
+   "bad": "tax",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.capital/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "資金は 0 より大きい数にしてください",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.capital/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "資金は 0 より大きい数にしてください",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.capital/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "資金は 0 より大きい数にしてください",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.capital/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "資金は 0 より大きい数にしてください",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.entry/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "エントリーの株価は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.entry/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "エントリーの株価は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.entry/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "エントリーの株価は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.entry/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "エントリーの株価は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.lot/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "単元は 100 のような整数にしてください",
+   "bad": "lot",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.lot/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "単元は 100 のような整数にしてください",
+   "bad": "lot",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.risk/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "許す損失は 0〜100 % にしてください",
+   "bad": "risk",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.risk/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "許す損失は 0〜100 % にしてください",
+   "bad": "risk",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.stop/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "損切りは、エントリーと違う株価にしてください",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.stop/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "損切りは、エントリーと違う株価にしてください",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.stop/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "損切りは、エントリーと違う株価にしてください",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.stop/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "損切りは、エントリーと違う株価にしてください",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.monthly/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "積立額は数にしてください",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.monthly/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "積立額は数にしてください",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.monthly/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "積立額は数にしてください",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.monthly/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "積立額は数にしてください",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年利は 0〜100 % にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.start/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "最初にある額は数にしてください",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.start/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "最初にある額は数にしてください",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.start/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "最初にある額は数にしてください",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.start/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "最初にある額は数にしてください",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.years/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "年数は 20 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.years/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "年数は 20 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.years/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年数は 20 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/savings.years/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "年数は 20 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/stats.read/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "val": "NaN",
+   "plain": null
+  }
+ },
+ "ja-comma/time.wage/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "時給は数にしてください",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/time.wage/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "時給は数にしてください",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/time.wage/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "時給は数にしてください",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/time.wage/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "時給は数にしてください",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/unitprice.p1/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/unitprice.p1/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/unitprice.p1/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/unitprice.p1/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/unitprice.p2/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/unitprice.p2/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/unitprice.p2/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/unitprice.p2/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.bps/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "BPS は数にしてください",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.bps/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "BPS は数にしてください",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.bps/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "BPS は数にしてください",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.bps/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "BPS は数にしてください",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.div/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "配当は数にしてください",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.div/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "配当は数にしてください",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.div/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "配当は数にしてください",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.div/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "配当は数にしてください",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.eps/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "EPS は数にしてください",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.eps/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "EPS は数にしてください",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.eps/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "EPS は数にしてください",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.eps/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "EPS は数にしてください",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.price/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "株価は 0 より大きい数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.price/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株価は 0 より大きい数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.price/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株価は 0 より大きい数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.price/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "株価は 0 より大きい数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/avgcost.fees/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "手数料は数にしてください",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/avgcost.fees/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "手数料は数にしてください",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/avgcost.fees/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "手数料は数にしてください",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/avgcost.fees/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "手数料は数にしてください",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建玉金額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "建玉金額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "建玉金額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建玉金額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.days/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "日数は 1 以上の整数にしてください",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.days/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "日数は 1 以上の整数にしてください",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.days/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "日数は 1 以上の整数にしてください",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年率は 0〜100 % にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/date.n/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "日数は 100 や −30 のような整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/date.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "日数は 100 や −30 のような整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/date.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "日数は 100 や −30 のような整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.bought/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "買値は数にしてください",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.bought/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "買値は数にしてください",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.bought/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "買値は数にしてください",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.bought/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "買値は数にしてください",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株数は 0 より大きい数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株数は 0 より大きい数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "株価は数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株価は数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株価は数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "株価は数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "レートは 0 より大きい数にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "レートは 0 より大きい数にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "レートは 0 より大きい数にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "レートは 0 より大きい数にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/loan.amount/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "借りる額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/loan.amount/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "借りる額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/loan.amount/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "借りる額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/loan.amount/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "借りる額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/loan.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年利は 0〜100 % にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/loan.years/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "年数は 35 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/loan.years/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "年数は 35 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/loan.years/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年数は 35 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/loan.years/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "年数は 35 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.cash/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "保証金は数にしてください",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.cash/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "保証金は数にしてください",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.cash/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "保証金は数にしてください",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.cash/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "保証金は数にしてください",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.coll/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "代用有価証券は数にしてください",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.coll/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "代用有価証券は数にしてください",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.coll/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "代用有価証券は数にしてください",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.coll/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "代用有価証券は数にしてください",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.cost/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "諸経費は数にしてください",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.cost/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "諸経費は数にしてください",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.cost/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "諸経費は数にしてください",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.cost/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "諸経費は数にしてください",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.entry/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建値は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.entry/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "建値は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.entry/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "建値は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.entry/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建値は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.now/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "現在値は数にしてください",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.now/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "現在値は数にしてください",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.now/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "現在値は数にしてください",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.now/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "現在値は数にしてください",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.oAmt/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建玉金額は数にしてください",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.oAmt/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "建玉金額は数にしてください",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.oAmt/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "建玉金額は数にしてください",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.oAmt/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建玉金額は数にしてください",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.oPl/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "評価損益は数にしてください",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.oPl/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "評価損益は数にしてください",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.oPl/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "評価損益は数にしてください",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.oPl/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "評価損益は数にしてください",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/margin.th/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "追証のラインは 0〜100 % にしてください",
+   "bad": "th",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/percent.a/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "A は数にしてください",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/percent.a/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "A は数にしてください",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/percent.a/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "A は数にしてください",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/percent.a/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "A は数にしてください",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/percent.b/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "B は数にしてください",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/percent.b/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "B は数にしてください",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/percent.b/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "B は数にしてください",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/percent.b/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "B は数にしてください",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.buy/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "買値は 0 より大きい数にしてください",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.buy/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "買値は 0 より大きい数にしてください",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.buy/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "買値は 0 より大きい数にしてください",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.buy/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "買値は 0 より大きい数にしてください",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.feeBuy/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "手数料は 500 のような額か、0.1% のような割合にしてください",
+   "bad": "feeBuy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.feeBuy/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "手数料は 500 のような額か、0.1% のような割合にしてください",
+   "bad": "feeBuy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.feeSell/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "手数料は 500 のような額か、0.1% のような割合にしてください",
+   "bad": "feeSell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.feeSell/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "手数料は 500 のような額か、0.1% のような割合にしてください",
+   "bad": "feeSell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.sell/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "売値は数にしてください",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.sell/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "売値は数にしてください",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.sell/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "売値は数にしてください",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.sell/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "売値は数にしてください",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/pnl.tax/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "税率は 0〜100 % にしてください",
+   "bad": "tax",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.capital/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "資金は 0 より大きい数にしてください",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.capital/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "資金は 0 より大きい数にしてください",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.capital/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "資金は 0 より大きい数にしてください",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.capital/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "資金は 0 より大きい数にしてください",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.entry/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "エントリーの株価は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.entry/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "エントリーの株価は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.entry/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "エントリーの株価は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.entry/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "エントリーの株価は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.lot/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "単元は 100 のような整数にしてください",
+   "bad": "lot",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.lot/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "単元は 100 のような整数にしてください",
+   "bad": "lot",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.risk/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "許す損失は 0〜100 % にしてください",
+   "bad": "risk",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.risk/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "許す損失は 0〜100 % にしてください",
+   "bad": "risk",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.stop/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "損切りは、エントリーと違う株価にしてください",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.stop/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "損切りは、エントリーと違う株価にしてください",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.stop/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "損切りは、エントリーと違う株価にしてください",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.stop/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "損切りは、エントリーと違う株価にしてください",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.monthly/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "積立額は数にしてください",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.monthly/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "積立額は数にしてください",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.monthly/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "積立額は数にしてください",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.monthly/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "積立額は数にしてください",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年利は 0〜100 % にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.start/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "最初にある額は数にしてください",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.start/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "最初にある額は数にしてください",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.start/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "最初にある額は数にしてください",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.start/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "最初にある額は数にしてください",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.years/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "年数は 20 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.years/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "年数は 20 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.years/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年数は 20 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/savings.years/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "年数は 20 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/stats.read/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "val": "NaN",
+   "plain": null
+  }
+ },
+ "ja-dot/time.wage/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "時給は数にしてください",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/time.wage/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "時給は数にしてください",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/time.wage/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "時給は数にしてください",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/time.wage/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "時給は数にしてください",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/unitprice.p1/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/unitprice.p1/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/unitprice.p1/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/unitprice.p1/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/unitprice.p2/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/unitprice.p2/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/unitprice.p2/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/unitprice.p2/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.bps/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "BPS は数にしてください",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.bps/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "BPS は数にしてください",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.bps/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "BPS は数にしてください",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.bps/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "BPS は数にしてください",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.div/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "配当は数にしてください",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.div/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "配当は数にしてください",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.div/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "配当は数にしてください",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.div/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "配当は数にしてください",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.eps/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "EPS は数にしてください",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.eps/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "EPS は数にしてください",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.eps/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "EPS は数にしてください",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.eps/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "EPS は数にしてください",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.price/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "株価は 0 より大きい数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.price/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株価は 0 より大きい数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.price/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株価は 0 より大きい数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.price/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "株価は 0 より大きい数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/avgcost.fees/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "手数料は数にしてください",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/avgcost.fees/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "手数料は数にしてください",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/avgcost.fees/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "手数料は数にしてください",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/avgcost.fees/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "手数料は数にしてください",
+   "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/carry.amount/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建玉金額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/carry.amount/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "建玉金額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/carry.amount/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "建玉金額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/carry.amount/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建玉金額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/carry.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年率は 0〜100 % にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/date.n/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "日数は 100 や −30 のような整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/date.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "日数は 100 や −30 のような整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/date.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "日数は 100 や −30 のような整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.bought/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "買値は数にしてください",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.bought/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "買値は数にしてください",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.bought/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "買値は数にしてください",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.bought/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "買値は数にしてください",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株数は 0 より大きい数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株数は 0 より大きい数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "株価は数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株価は数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株価は数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "株価は数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "レートは 0 より大きい数にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "レートは 0 より大きい数にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "レートは 0 より大きい数にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "レートは 0 より大きい数にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/loan.amount/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "借りる額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/loan.amount/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "借りる額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/loan.amount/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "借りる額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/loan.amount/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "借りる額は 0 より大きい数にしてください",
+   "bad": "amount",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/loan.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年利は 0〜100 % にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/loan.years/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "年数は 35 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/loan.years/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "年数は 35 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/loan.years/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年数は 35 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/loan.years/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "年数は 35 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.cash/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "保証金は数にしてください",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.cash/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "保証金は数にしてください",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.cash/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "保証金は数にしてください",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.cash/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "保証金は数にしてください",
+   "bad": "cash",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.coll/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "代用有価証券は数にしてください",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.coll/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "代用有価証券は数にしてください",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.coll/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "代用有価証券は数にしてください",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.coll/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "代用有価証券は数にしてください",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.cost/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "諸経費は数にしてください",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.cost/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "諸経費は数にしてください",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.cost/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "諸経費は数にしてください",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.cost/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "諸経費は数にしてください",
+   "bad": "cost",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.entry/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建値は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.entry/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "建値は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.entry/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "建値は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.entry/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建値は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.now/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "現在値は数にしてください",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.now/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "現在値は数にしてください",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.now/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "現在値は数にしてください",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.now/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "現在値は数にしてください",
+   "bad": "now",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.oAmt/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建玉金額は数にしてください",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.oAmt/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "建玉金額は数にしてください",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.oAmt/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "建玉金額は数にしてください",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.oAmt/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "建玉金額は数にしてください",
+   "bad": "oAmt",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.oPl/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "評価損益は数にしてください",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.oPl/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "評価損益は数にしてください",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.oPl/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "評価損益は数にしてください",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.oPl/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "評価損益は数にしてください",
+   "bad": "oPl",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/margin.th/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "追証のラインは 0〜100 % にしてください",
+   "bad": "th",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/percent.a/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "A は数にしてください",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/percent.a/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "A は数にしてください",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/percent.a/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "A は数にしてください",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/percent.a/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "A は数にしてください",
+   "bad": "a",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/percent.b/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "B は数にしてください",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/percent.b/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "B は数にしてください",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/percent.b/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "B は数にしてください",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/percent.b/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "B は数にしてください",
+   "bad": "b",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.buy/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "買値は 0 より大きい数にしてください",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.buy/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "買値は 0 より大きい数にしてください",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.buy/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "買値は 0 より大きい数にしてください",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.buy/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "買値は 0 より大きい数にしてください",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.feeBuy/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "手数料は 500 のような額か、0.1% のような割合にしてください",
+   "bad": "feeBuy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.feeBuy/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "手数料は 500 のような額か、0.1% のような割合にしてください",
+   "bad": "feeBuy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.feeSell/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "手数料は 500 のような額か、0.1% のような割合にしてください",
+   "bad": "feeSell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.feeSell/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "手数料は 500 のような額か、0.1% のような割合にしてください",
+   "bad": "feeSell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.n/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.n/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株数は 1 以上の整数にしてください",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.sell/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "売値は数にしてください",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.sell/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "売値は数にしてください",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.sell/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "売値は数にしてください",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.sell/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "売値は数にしてください",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/pnl.tax/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "税率は 0〜100 % にしてください",
+   "bad": "tax",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.capital/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "資金は 0 より大きい数にしてください",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.capital/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "資金は 0 より大きい数にしてください",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.capital/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "資金は 0 より大きい数にしてください",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.capital/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "資金は 0 より大きい数にしてください",
+   "bad": "capital",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.entry/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "エントリーの株価は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.entry/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "エントリーの株価は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.entry/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "エントリーの株価は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.entry/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "エントリーの株価は 0 より大きい数にしてください",
+   "bad": "entry",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.lot/1500円": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "単元は 100 のような整数にしてください",
+   "bad": "lot",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.lot/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "単元は 100 のような整数にしてください",
+   "bad": "lot",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.risk/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "許す損失は 0〜100 % にしてください",
+   "bad": "risk",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.risk/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "許す損失は 0〜100 % にしてください",
+   "bad": "risk",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.stop/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "損切りは、エントリーと違う株価にしてください",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.stop/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "損切りは、エントリーと違う株価にしてください",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.stop/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "損切りは、エントリーと違う株価にしてください",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.stop/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "損切りは、エントリーと違う株価にしてください",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.monthly/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "積立額は数にしてください",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.monthly/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "積立額は数にしてください",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.monthly/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "積立額は数にしてください",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.monthly/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "積立額は数にしてください",
+   "bad": "monthly",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.rate/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年利は 0〜100 % にしてください",
+   "bad": "rate",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.start/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "最初にある額は数にしてください",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.start/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "最初にある額は数にしてください",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.start/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "最初にある額は数にしてください",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.start/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "最初にある額は数にしてください",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.years/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "年数は 20 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.years/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "年数は 20 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.years/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "年数は 20 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/savings.years/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "年数は 20 や 2.5 のように、月の数になる値にしてください",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/stats.read/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "val": "NaN",
+   "plain": null
+  }
+ },
+ "ja-space/time.wage/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "時給は数にしてください",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/time.wage/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "時給は数にしてください",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/time.wage/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "時給は数にしてください",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/time.wage/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "時給は数にしてください",
+   "bad": "wage",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/unitprice.p1/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/unitprice.p1/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/unitprice.p1/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/unitprice.p1/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p1",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/unitprice.p2/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/unitprice.p2/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/unitprice.p2/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/unitprice.p2/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "値段は数にしてください",
+   "bad": "p2",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.bps/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "BPS は数にしてください",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.bps/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "BPS は数にしてください",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.bps/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "BPS は数にしてください",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.bps/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "BPS は数にしてください",
+   "bad": "bps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.div/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "配当は数にしてください",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.div/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "配当は数にしてください",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.div/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "配当は数にしてください",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.div/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "配当は数にしてください",
+   "bad": "div",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.eps/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "EPS は数にしてください",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.eps/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "EPS は数にしてください",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.eps/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "EPS は数にしてください",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.eps/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "EPS は数にしてください",
+   "bad": "eps",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.price/10%": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "株価は 0 より大きい数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.price/100株": {
+  "reasons": [
+   "FP3"
+  ],
+  "value": {
+   "msg": "株価は 0 より大きい数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.price/2 3": {
+  "reasons": [
+   "FP1"
+  ],
+  "value": {
+   "msg": "株価は 0 より大きい数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.price/3割": {
+  "reasons": [
+   "FP2"
+  ],
+  "value": {
+   "msg": "株価は 0 より大きい数にしてください",
+   "bad": "price",
+   "rows": [],
+   "table": null
+  }
+ }
+}

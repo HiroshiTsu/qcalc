@@ -23,3 +23,13 @@
 - オーナーの承認（12-19 22:1x、レビュー担当から）：3 つとも消す。core のほかの 17 は残す。
 - refactor/remove-unused で 1 つずつ移すだけのコミットで消した：areaGExpr、ページの moneyScale、QalcCore.numbers.decOfText（build-core-guard の import の例は decOf に替えた）。unused-functions.md を作り直した（使われない関数 0）。
 - 試験：npm test 69、build-core-guard 12/12、check:app、ratchet、price-split・price-split-sizes・check6-strict 終了コード 0、画面の test-calcarea200 7/7・test-priceshown210 9/9・test-splitexact210 7/7（サーバー 8917）。
+
+## 2 回目のお願い（12-19、refactor/field-policy の後）
+
+FieldPolicy の作業（[refactor-field-policy.md](../integration/refactor-field-policy.md)）で、ページは QalcCore.legacy.boxNum を使わなくなった（13 のお金の道具・統計・換算・タンク・物理の値は readAmount で読む）。
+
+| 名前 | 置き場 | 根拠 | 消した後 |
+|---|---|---|---|
+| QalcCore.legacy.boxNum | core/src/legacy.ts | ページから呼ばれない（unused-functions.md の「core の関数でページが呼ばないもの」）。core の中では自分自身を呼ぶだけ。core/test/numbers.test.ts の 5 つの試験（boxNum と、readAmount を boxNum と比べる性質の試験）が使う | legacy.ts に残るのは exprNum・exprIn（【２】で扱う）。boxNum の試験は readAmount の試験（POLICY.any）に置き換える |
+
+- 消してよいかを決めてください。決めるまで消しません。QalcCore.clock.fixed（試験の時計）は試験が使うので残します。

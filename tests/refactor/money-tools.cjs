@@ -33,7 +33,10 @@ const STUB = "Bridge.send=async(op,x)=>{const e=x&&x.expr||'';let m=/^\\(([0-9.]
   "if(op==='calc'&&/^\\(1 \\(/.test(e))return {ok:true,result:'150.5'};return {ok:false}};";
 const HOOK = [
   "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';" + STUB,
-  'window.qa={' + Object.entries(TOOLS).map(([k, f]) => k + ':' + f + '()').join(',') + ',store,toolSaved,statVal,statPlain,money:()=>MONEY()};'].join('\n');
+  // ((2.2.0, refactor/field-policy) the readings of the boxes with their policy, when the page has boxAmount: to check that a tool reads
+  // each box with the policy its field says (read:), which is the one used when the box is written again in another number format)
+  "window.qaCalls=[];if(typeof boxAmount==='function'){const ba=boxAmount;boxAmount=function(t,p,nf){window.qaCalls.push([t,p]);return ba(t,p,nf)}}",
+  'window.qa={' + Object.entries(TOOLS).map(([k, f]) => k + ':' + f + '()').join(',') + ',store,toolSaved,statVal,statPlain,money:()=>MONEY(),calls:()=>window.qaCalls};'].join('\n');
 const setup = (locale, numfmt, lang) => pageVm(root, locale, numfmt, lang, undefined, HOOK);
 
 const defaults = (spec) => Object.fromEntries(spec.fields.map((f) => [f.k, typeof f.def === 'function' ? f.def() : f.def === undefined ? '' : f.def]));
@@ -96,6 +99,29 @@ async function collect() {
   return out;
 }
 
+// ((2.2.0, refactor/field-policy) each box of the 13 tools that says its policy is read by its tool with that policy, from each example
+// and each example with one choice changed (a box read in none of them is counted apart); a tool that reads a box with another policy is a failure
+async function policies() {
+  const q = setup('ja-JP', 'dot', 'ja'), res = { checked: 0, notRead: [], wrong: [] };
+  for (const id of Object.keys(TOOLS)) {
+    const spec = q[id];
+    for (const f of spec.fields.filter((x) => numBox(x) && x.read)) {
+      const seen = [];
+      const bases = (spec.chips || []).map((c) => c[1]).concat([{}]), all = bases.slice();
+      for (const b of bases) for (const o of spec.fields.filter((x) => Array.isArray(x.opts))) for (const [val] of o.opts) all.push(Object.assign({}, b, { [o.k]: val }));
+      for (const base of all) {
+        const before = q.calls().length;
+        await runTool(spec, Object.assign({}, base, { [f.k]: '4321' }));
+        for (const [t, p] of q.calls().slice(before)) if (t === '4321') seen.push(p);
+      }
+      if (!seen.length) res.notRead.push(id + '.' + f.k);
+      else if (seen.some((p) => p !== f.read)) res.wrong.push(id + '.' + f.k);
+      else res.checked++;
+    }
+  }
+  return res;
+}
+
 process.exitCode = 1; // fail closed on an early exit
 // money-tools.golden.json is the answers of the code before the move (integration/2.2.0 8c2d8d1) and is never written again;
 // money-tools.approved.json holds each case whose answer was changed on purpose, with the answer now expected and the reasons (the ids
@@ -137,9 +163,12 @@ const threw = (v) => !!v && typeof v === 'object' && (Object.prototype.hasOwnPro
   const thrown = ids.filter((k) => threw(got[k]));
   for (const k of differ.slice(0, 20)) console.log('DIFF ' + k + '\n  want ' + JSON.stringify(want[k]) + '\n  got  ' + JSON.stringify(got[k]));
   for (const k of thrown.slice(0, 5)) console.log('THREW ' + k + ' ' + JSON.stringify(got[k]));
-  const ok = !missing.length && !extra.length && !differ.length && !stale.length && !noReason.length && !thrown.length && ids.length === wantIds.length;
+  const pol = await policies();
+  if (pol.wrong.length) console.log('POLICY not the field\'s: ' + pol.wrong.join(', '));
+  const ok = !missing.length && !extra.length && !differ.length && !stale.length && !noReason.length && !thrown.length && ids.length === wantIds.length && !pol.wrong.length;
   const changed = Object.keys(approved).filter((k) => k in golden).length;
   console.log(JSON.stringify({ cases: wantIds.length, original: Object.keys(golden).length, approvedChanged: changed, approvedAdded: Object.keys(approved).length - changed,
-    same: wantIds.length - missing.length - differ.length, differ: differ.length, missing: missing.length, extra: extra.length, threw: thrown.length, staleApprovals: stale.length, approvalsWithoutReason: noReason.length, ok }));
+    same: wantIds.length - missing.length - differ.length, differ: differ.length, missing: missing.length, extra: extra.length, threw: thrown.length, staleApprovals: stale.length, approvalsWithoutReason: noReason.length,
+    policyChecked: pol.checked, policyNotRead: pol.notRead, policyWrong: pol.wrong.length, ok }));
   process.exitCode = ok ? 0 : 1;
 })().catch((e) => { console.error(e); process.exitCode = 1; });
