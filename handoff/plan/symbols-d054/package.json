@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "D-054: the ledger of mathematical symbols (a plan: QCalc実装 moves src/ to core/src/symbols/ on R1)"
+}
