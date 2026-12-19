@@ -27,7 +27,9 @@ with ZipFile(apk) as archive:
     # has the four scripts) ((refactor/pilot-price-split, 12-15: qalc-core.js, the core built from core/src/*.ts, before app.js)
     if scripts.sources not in (['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'app.js'],
                                ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'app.js'],
-                               ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'qalc-core.js', 'app.js']):
+                               ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'qalc-core.js', 'app.js'],
+                               # ((2.2.0, refactor/parts-qc) qc-num.js, the first of the page's own scripts under QC, after the core)
+                               ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'qalc-core.js', 'qc-num.js', 'app.js']):
         raise ValueError(scripts.sources)
     for name in ['index.html', *scripts.sources]:
         key = 'assets/' + name
