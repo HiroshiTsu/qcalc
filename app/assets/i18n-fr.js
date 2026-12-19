@@ -20,6 +20,15 @@
     "t.statistics-an-example-is.fe6a73": "Statistiques : un exemple s’essaie sans remplacer votre tableau, un fichier CSV ou des valeurs collées sont vérifiés avant d’être lus, et la plus petite ou la plus grande valeur peut être utilisée seule",
     "t.what-is-new-in-2-1-user.2f3909": "Nouveautés de la 2.1 (manuel) ›",
     "t.also-new-in-2-1.a2113d": "Aussi nouveau dans la 2.1",
+    "t.symbol-keys-by-field.78b089": "Touches de symboles par domaine : relations, ensembles, logique, analyse, lettres grecques et plus",
+    "t.pinned-to-my-symbols.1f81ca": "Épinglé dans Mes symboles : {0}",
+    "t.unpinned.2bc106": "Désépinglé : {0}",
+    "t.the-field-before.7c971b": "Le domaine précédent",
+    "t.choose-a-field-of-symbols.56b3f0": "Choisir un domaine de symboles",
+    "t.the-field-after.52892b": "Le domaine suivant",
+    "t.touch-and-hold-to-pin.f2c379": " (appui long pour épingler)",
+    "t.replace-with-as-you-type.73a4fa": "Remplacer <= >= != -> par ≤ ≥ ≠ → à la saisie",
+    "t.with-the-keyboard-of-the.89c14e": "Avec le clavier du téléphone. 5!=120 reste une factorielle et =",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Saisie manuel (MathLive) : fractions, puissances et racines saisies comme dans un manuel",

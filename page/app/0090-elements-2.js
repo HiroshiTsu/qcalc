@@ -14,15 +14,13 @@
   // S1, QCalc実装2: one core function): ≦ ≧, ¬(1 > 2) as !(…), ₅C₂, log₂ x, ∜, ‖v‖,
   // and the small Greek letters but π as letters, \α (D-058 ②, the owner's decision of 12-19 22:05; the letters of the user's own
   // variables stay theirs). core/src/symbols.ts readSymbols: a text without those characters (the 800 problems, 200,000 digits) is not
-  // changed. (definedVars: declared later in start(); before that, none)
+  // changed.
   // ((2.2.0, M1 of the review of 12-20) name: the name field of "Your variables and functions", as in 2.1.1: not read as symbols, so
   // that α can be a name (it was saved as \α))
   function normalizeExpr(s, name) {
     const plain = toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
     if (name) return plain;
-    let defined = null;
-    try { defined = definedVars; } catch (e) { defined = null; }
-    return QalcCore.symbols.readSymbols(plain, defined || undefined);
+    return QalcCore.symbols.readSymbols(plain); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
