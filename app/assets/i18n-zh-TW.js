@@ -1093,6 +1093,9 @@
     "Export without them": "排除這些後匯出",
     "The data is too large for one file: {0} MB (16 MB at most). The largest part: {1}, {2} MB": "資料太大，無法存成一個檔案：{0} MB（最多 16 MB）。最大的部分：{1}，{2} MB",
     "Not written: QCalc could not read back the file it would write": "未匯出：QCalc 無法讀回將要寫出的檔案",
+    // (2.2.0, fix/r2-safestore, SS-02) a history file that would not come back the same: asked before it is written
+    "Line #{0} would not come back the same from this file (its answer, its number or the value #n uses). Export anyway?": "從這個檔案讀回時，#{0} 這一行不會相同（結果、編號或 #n 使用的值）。仍要匯出嗎？",
+    "Export anyway": "仍要匯出",
     "{0}: {1} characters ({2} at most)": "{0}：{1} 個字元（最多 {2} 個）",
     "{0}: {1} memos ({2} at most)": "{0}：{1} 則筆記（最多 {2} 則）",
     "{0}: {1} variables and {2} functions ({3} of each at most)": "{0}：{1} 個變數、{2} 個函數（各最多 {3} 個）",
