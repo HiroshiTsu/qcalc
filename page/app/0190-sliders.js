@@ -687,19 +687,27 @@
       P.go.click();
     }
   }
+  // ((2.2.0, refactor/engine-gate-tools, D-056 【１】 EngineGate) the one place where the tools ask the engine a question through the gate
+  // (numValue and exactText for now; core/tools/ratchet.mjs counts, as "engine", the places of app.js that ask it directly)
+  // ((fix/engine-gate-tools) the reply as the gate takes it (QalcCore.engine.toolAnswer): { ok, text, approx } or { ok: false, why }; no
+  // answer for a reply that failed, timed out or said an error, and an interval "a±b" as its digits that are right, or no answer when
+  // fewer than the digits asked (opts.precision) are right
+  async function askEngine(expr, opts, timeout) {
+    const r = await Bridge.send('calc', { expr, opts, timeout });
+    return QalcCore.engine.toolAnswer(r, Number(opts && opts.precision) || curPrecision()); // num-ok: count (the digits asked)
+  }
   // a number from an expression (π/2, √2, 1/3), or NaN
   // (1.11.0: shown as a decimal whatever the setting "Fractions" is: with "auto" the engine shows the
   // input 0.5 as "1/2" and 2.5 as "2 + 1/2", which were not read as numbers: the circle of radius 0.5
   // in the 2D graph was refused with "The size must be a positive number")
   async function numValue(expr) {
-    const r = await Bridge.send('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', base: 10, notation: 'auto', max_decimals: -1 }), timeout: 1500 });
-    return r.ok && r.result ? Number(numberPart(r.result)) : NaN;
+    const a = await askEngine(String(expr), Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', base: 10, notation: 'auto', max_decimals: -1 }), 1500);
+    return a.ok ? Number(numberPart(a.text)) : NaN;
   }
   // the exact text of a result, as an expression (the part before ≈ or "="), or ''
   async function exactText(expr) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { grouping: false }), timeout: 3000 });
-    if (!r.ok || !r.result || (r.messages || []).some((m) => m.type === 'error')) return '';
-    return r.result.split(' ≈ ')[0].split(' = ')[0].trim();
+    const a = await askEngine(expr, Object.assign(engineOpts(), { grouping: false }), 3000);
+    return a.ok ? a.text.split(' ≈ ')[0].split(' = ')[0].trim() : '';
   }
   // after a graph was drawn: the marks, the area, the tangent asked for by openPlotWith
   async function applyPending() {
