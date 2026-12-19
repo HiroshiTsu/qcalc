@@ -1158,7 +1158,22 @@
     return changed; // the older long results shortened (what is shown of them is out of date)
   }
   let history = store.get('qalc.history', []);
-  if (!Array.isArray(history)) history = [];
+  // ((R2, 2.2.0, refactor-design.md version 7 §5.2 row 4: HistoryStore) the one writer of the list of lines: every change of the list (a
+  // line added, taken out, put back, the list replaced, the 300 kept) goes through these, and the ratchet counts the writes elsewhere (0).
+  // The lines themselves are still changed in place where they are edited (★, the memo, the size): R3 moves those here too
+  const histStore = Object.freeze({
+    /** the list in place of the one there, as it is given */
+    set(list) { history = list; },
+    /** the list in place of the one there, with the 300 newest kept (and those with ★): trimHistory */
+    keep(list) { history = trimHistory(list); },
+    /** lines at the end (the list not trimmed: keep(history) after, where it was so) */
+    add(...rows) { history.push(...rows); },
+    /** the line at i taken out */
+    removeAt(i) { history.splice(i, 1); },
+    /** a line put at i (at the end when the list is shorter) */
+    insertAt(i, row) { history.splice(Math.min(i, history.length), 0, row); }
+  });
+  if (!Array.isArray(history)) histStore.set([]);
   // ((2.0.0, 0-A-1, the review of 12-06) the lines checked at the start, so that a line broken while it was saved never stops the start:
   // a line that is not an object, or whose expression or answer is not a text (nor a number, made a text), is left out; the other
   // parts that should be texts and are not are taken away). histLineCheck(h): 0 (left out), 1 (kept as it is) or 2 (kept, set right)
@@ -1167,7 +1182,7 @@
   {
     const n0 = history.length;
     let fixed = false;
-    history = history.filter((h) => { const c = histLineCheck(h); if (c === 2) fixed = true; return c > 0; });
+    histStore.set(history.filter((h) => { const c = histLineCheck(h); if (c === 2) fixed = true; return c > 0; }));
     if (fixed || history.length !== n0) { try { console.warn('history: ' + (n0 - history.length) + ' broken line(s) left out'); } catch (e) { } store.set('qalc.history', history); }
   }
   fitHistory();
@@ -4841,13 +4856,13 @@
     closeSkinTip(); // ((1.19.0) the card of the themes goes with the next calculation)
     closeBackupTip(); // ((1.21.0) and that of "Export data…")
     if (kept) releaseKept('clear'); // ((1.17.1) a line made by a button (given) after a kept one)
-    history.push(entry);
+    histStore.add(entry);
     // ((1.21.0) the card that suggests "Export data…" first; the card of the themes only when it did not come)
     if (!entry.msgs.some((m) => m && m.type === 'error')) { countGoodAnswer(); setTimeout(() => { if (!maybeBackupTip(hadCalcErr)) maybeSkinTip(hadCalcErr); }, 400); }
     const over = history.length > 300;
     // the line that goes: the oldest one without a star
     const gone = over ? history.findIndex((x) => !(x && x.star)) : -1;
-    if (over) history = trimHistory(history);
+    if (over) histStore.keep(history);
     const shortened = fitHistory();
     saveHistoryNow();
     if (entry.n) setAnsNos([entry.n].concat(ansNos)); // ((2.1.0, B-10 A02) the engine kept its answer as ans
@@ -6366,7 +6381,7 @@
     if (histEdit && set.has(histEdit.h)) endHistEdit(true);
     // (the lines worked out since stay, as with Undo of "Clear the whole history")
     const later = history.filter((x) => !set.has(x) && before.indexOf(x) < 0);
-    history = trimHistory(before.concat(later));
+    histStore.keep(before.concat(later));
     historyChanged();
     // the variables and functions the lines defined: as they were before (taken away when there was none)
     const names = new Set(added.map((x) => defName(x.expr)).filter(Boolean));
@@ -7735,11 +7750,11 @@
       // (1.16.0, the review of 11-24, R7: the line being edited is deleted: the editing ends, its expression stays in the field
       // as a new line; Undo brings the line back, not the editing)
       if (histEdit && histEdit.h === h) endHistEdit(true);
-      history.splice(i, 1);
+      histStore.removeAt(i);
       historyChanged();
       toast(tr('Line deleted', '1 行を削除しました'), 5000, [tr('Undo', '元に戻す'), () => {
-        history.splice(Math.min(i, history.length), 0, h);
-        history = trimHistory(history);
+        histStore.insertAt(i, h);
+        histStore.keep(history);
         historyChanged();
       }]);
     }
@@ -9833,8 +9848,8 @@
       if (!add.length) { toast(tr('Could not calculate', '計算できませんでした'), 2000); return; }
       if (live()) closeSheet(null);
       if (kept) releaseKept('clear');
-      history.push(...add);
-      history = trimHistory(history);
+      histStore.add(...add);
+      histStore.keep(history);
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;
       histPinned = true;
@@ -10541,7 +10556,7 @@
   }
   function clearAllHistory() {
     const old = history, oldNo = histNo;
-    history = [];
+    histStore.set([]);
     histNo = 0;
     store.set('qalc.histno', 0);
     // ((2.1.0, B-10 A02) the lines the engine has as ans are gone (−n: line n, brought back by Undo; the numbers start again at 1)
@@ -10566,7 +10581,7 @@
       histNo = no;
       store.set('qalc.histno', histNo);
       remapRefsOutside(map);
-      history = trimHistory(old.concat(added)); // with anything calculated in the meantime
+      histStore.keep(old.concat(added)); // with anything calculated in the meantime
       if (kept) keptNoEl.textContent = '#' + kept.h.n;
       historyChanged();
       rpnRenumber(moves); // ((2.0.0, 0-A-2) the values of the RPN stack are their lines again, with their new numbers)
@@ -29980,8 +29995,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear');
     const t = TOOLS.find((x) => x[0] === o.tool);
-    history.push(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state || null, base: 10, angle: S.angle, msgs: [], t: Date.now() }, o.mini ? { mini: o.mini } : {}));
-    history = trimHistory(history);
+    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state || null, base: 10, angle: S.angle, msgs: [], t: Date.now() }, o.mini ? { mini: o.mini } : {}));
+    histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
     histPinned = true;
@@ -31806,8 +31821,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((2.1.0, fix/unit-history) a sum of yen kept as "1 458円": #n gave the engine "1458円", refused (the yen is not a unit of it))
       input = String(num(t.slice(0, -unitWord().length)));
     }
-    history.push(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
-    history = trimHistory(history);
+    histStore.add(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
+    histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
     histPinned = true;
@@ -33024,7 +33039,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (M3: the lines of the file already in the history keep their number there, for the references to them)
     const keptNos = how === 'replace' ? [] : got.lines.filter((h) => h.old && there.has(h)).map((h) => [h.old, there.get(h).n]);
     renumberRead(added, keptNos, got.numbered);
-    history = trimHistory(how === 'replace' ? added.slice() : history.concat(added));
+    histStore.keep(how === 'replace' ? added.slice() : history.concat(added));
     const lost = added.filter((h) => history.indexOf(h) < 0).length;
     historyChanged();
     // ((2.1.0, fix/tool-lines-csv, found with B-10 A06; as H04) the file in place of the history: the engine's ans its line that is ans (the
@@ -33043,8 +33058,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       + (got.bad ? ' ' + trf('({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '')
       + (toolNote && !old.length && !old21 ? ' ' + toolNote : ''); // (read into an empty history with no sheet before it: said now)
     toast(msg, toolNote && !old.length && !old21 ? 9000 : 6000, [tr('Undo', '元に戻す'), () => {
-      history = old.concat(history.filter((h) => added.indexOf(h) < 0 && old.indexOf(h) < 0)); // (with anything calculated meanwhile)
-      history = trimHistory(history);
+      histStore.keep(old.concat(history.filter((h) => added.indexOf(h) < 0 && old.indexOf(h) < 0))); // (with anything calculated meanwhile)
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;
       // ((2.1.0) nothing calculated since: the ans of before back with its line)
@@ -33328,7 +33342,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     undoReady(ru);
     if (chosen.indexOf('settings') >= 0) { try { if (window.QalcNative && window.QalcNative.setLangAuto) window.QalcNative.setLangAuto(); } catch (e) { } }
     // ((2.1.0, fix/ans-after-restore, B-10 H04) the history gone: the engine's ans of before with it, at the start (ANS_NONE)
-    if (chosen.indexOf('history') >= 0) { history = []; histNo = 0; setAnsFromPage(true); }
+    if (chosen.indexOf('history') >= 0) { histStore.set([]); histNo = 0; setAnsFromPage(true); }
     storeFrozen = true; // (a save waiting to be written, or the app paused, writes nothing old back)
     location.reload();
   }

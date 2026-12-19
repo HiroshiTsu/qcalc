@@ -63,6 +63,9 @@
  "shared": {
   "app.js": 637
  },
+ "stores": {
+  "history": 0
+ },
  "texts": {
   "de": 14,
   "es": 14,
