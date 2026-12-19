@@ -1,0 +1,186 @@
+// Unit tests of core/src/async.ts and core/src/engine.ts (R3). settlePM and pmRight were moved from app.js as they were: the 2.2.0 ones
+// are kept below (copies) and both are run on 3,000 random texts of "a±b". raiseDigits is run with false engines (ENG-FAKE: one that
+// finds the digits at the 2nd try, one that is slow, one stopped, one that gives ≈ 0, one that loses the digits every time).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { latest, once } from '../src/async.ts';
+import { settlePM, pmRight, raiseDigits } from '../src/engine.ts';
+import type { Found, Reply } from '../src/engine.ts';
+import { rand } from './gen.ts';
+
+const PM_NUM = /([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
+/* eslint-disable */
+// (the copies of app.js of 2.2.0, as they were)
+function oldSettlePM(text: string): string {
+  const parts = (m: any, e: any) => { const [i, f = ''] = m.split('.'); return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length }; };
+  return String(text).replace(PM_NUM, (all: any, sg: any, am: any, ae: any, bm: any, be: any) => {
+    try {
+      const A = parts(am, ae), B = parts(bm, be);
+      if (B.d === 0n || Math.abs(A.x - B.x) > 4000) return all.replace(/±.*$/, '');
+      const x = Math.min(A.x, B.x);
+      const a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x); // (both in units of 10^x)
+      const lead = (v: any) => (v < 0n ? -v : v).toString().length - 1 + x; // (the power of ten of the first digit)
+      const rnd = (v: any, p: any) => { const k = p - x; if (k <= 0) return v * 10n ** BigInt(-k); const q: any = 10n ** BigInt(k), h: any = q / 2n; return v >= 0n ? (v + h) / q : -((-v + h) / q); };
+      const lb = lead(b), top = a === 0n ? lb : Math.max(lb, lead(a));
+      let p = lb, got: any = null;
+      for (; p <= top; p++) { const lo = rnd(a - b, p); if (lo === rnd(a + b, p)) { got = lo; break; } }
+      if (got === null) { p = top; got = rnd(a, p); }
+      // got × 10^p, written with the exponent of a when it had one
+      const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
+      const neg = got < 0n, s0 = (neg ? -got : got).toString();
+      let s: any;
+      if (q >= 0) s = s0 + '0'.repeat(q);
+      else { const s1 = s0.padStart(-q + 1, '0'); s = s1.slice(0, s1.length + q) + '.' + s1.slice(s1.length + q); }
+      return (neg ? '−' : '') + s + (ae ? 'E' + ae : '');
+    } catch (e) { return all; }
+  });
+}
+function oldPmRight(text: string): number {
+  let least = Infinity;
+  const parts = (m: any, e: any) => { const [i, f = ''] = m.split('.'); return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length }; };
+  String(text).replace(PM_NUM, (all: any, sg: any, am: any, ae: any, bm: any, be: any) => {
+    let n = 0;
+    try {
+      const A = parts(am, ae), B = parts(bm, be);
+      if (B.d === 0n) n = Infinity;
+      else if (Math.abs(A.x - B.x) <= 4000) {
+        const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
+        const lead = (v: any) => (v < 0n ? -v : v).toString().length - 1 + x;
+        const rnd = (v: any, p: any) => { const k = p - x; if (k <= 0) return v * 10n ** BigInt(-k); const q: any = 10n ** BigInt(k), h: any = q / 2n; return v >= 0n ? (v + h) / q : -((-v + h) / q); };
+        const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));
+        for (let p = lead(b); p <= top; p++) { const lo = rnd(a - b, p); if (lo === rnd(a + b, p)) { n = lo === 0n ? 0 : (lo < 0n ? -lo : lo).toString().length; break; } }
+      }
+    } catch (e) { n = 0; }
+    least = Math.min(least, n);
+    return all;
+  });
+  return least;
+}
+
+test('settlePM and pmRight give what those of app.js 2.2.0 gave, on 3,000 random texts of a±b (signs, exponents, 1 to 400 digits)', () => {
+  const r = rand(31337);
+  const num = (n: number) => { let s = String(r.int(1, 9)); for (let i = 1; i < n; i++) s += r.int(0, 9); return s; };
+  const dec = (n: number) => { const d = num(n), k = r.int(0, Math.min(n - 1, 20)); return k ? d.slice(0, d.length - k) + '.' + d.slice(d.length - k) : d; };
+  const exp = () => (r.chance(0.4) ? 'E' + r.pick(['', '−', '-', '+']) + r.int(0, 60) : '');
+  for (let i = 0; i < 3000; i++) {
+    // (values below 1 too, 0.000…: the zeros put in front when the digits are written back)
+    const small = () => '0.' + '0'.repeat(r.int(0, 6)) + num(r.int(1, 30));
+    const a = (r.chance(0.3) ? r.pick(['−', '-']) : '') + (r.chance(0.3) ? small() : r.chance(0.03) ? '0' : dec(r.int(1, 400))) + exp(), b = (r.chance(0.05) ? '0' : r.chance(0.3) ? small() : dec(r.int(1, 30))) + exp();
+    const t = r.pick(['', '≈ ', 'x = ']) + a + '±' + b + (r.chance(0.2) ? ' + 1±2' : '');
+    assert.equal(settlePM(t), oldSettlePM(t), t.slice(0, 80));
+    assert.equal(pmRight(t), oldPmRight(t), t.slice(0, 80));
+  }
+  assert.equal(settlePM('1.23456±0.001'), '1.2'); // (1.23356 and 1.23556 round the same only at 0.1)
+  assert.equal(pmRight('0±2048'), 0);
+  assert.equal(pmRight('no interval'), Infinity);
+  assert.equal(settlePM('12±0'), '12');
+  // the edge of 4000 places between a and b: kept at 4000, dropped beyond; pmRight 0 beyond
+  for (const [t, keep] of [['1E4000±1', true], ['1E4001±1', false], ['1E-4000±1', true], ['1E-4001±1', false], ['1±1E4000', true], ['1±1E4001', false]] as [string, boolean][]) {
+    assert.equal(settlePM(t), oldSettlePM(t), t); assert.equal(pmRight(t), oldPmRight(t), t);
+    assert.equal(/±/.test(settlePM(t)) || settlePM(t) !== t.replace(/±.*$/, ''), keep, t);
+  }
+  // the places apart, not the sum of the exponents: 10^2001 ± 10^-2000 are 4001 places apart (dropped), 10^2000 ± 10^-2000 4000 (kept)
+  for (const t of ['1E2001±1E-2000', '1E-2001±1E2000', '1E2000±1E-2000']) { assert.equal(settlePM(t), oldSettlePM(t), t); assert.equal(pmRight(t), oldPmRight(t), t); }
+  assert.equal(settlePM('1E2001±1E-2000'), '1E2001'); assert.equal(pmRight('1E2001±1E-2000'), 0);
+  assert.notEqual(pmRight('1E2000±1E-2000'), 0);
+  assert.equal(settlePM('0.05±0.001'), '0.05'); assert.equal(settlePM('-0.0004±0.0001'), '−0.0004');
+});
+
+// a false engine: it is asked with precision P and replies after ms, by the replies given for each try
+const fake = (replies: (Reply | null)[], ms: number[]) => {
+  const asked: number[] = [];
+  let clock = 0, i = 0;
+  return {
+    asked,
+    now: () => clock,
+    ask: async (P: number, left: number) => { asked.push(P); const k = i++; clock += ms[k] || 0; return k < replies.length ? replies[k] : null; }
+  };
+};
+const read = (q: Reply | null): Found | null => (q && (q as { r?: string }).r === 'zero' ? { exact: '', dec: '', zero: true } : q && (q as { r?: string }).r ? { exact: '', dec: String((q as { r?: string }).r) } : null);
+
+test('raiseDigits: 4 × P + 20 at a time, at most 3 times; found at the 2nd try; the input of the reply kept', async () => {
+  const f = fake([{ r: 'lost' } as Reply & { r: string }, { r: '3.14159', input: 'pi' } as Reply], [10, 10]);
+  const read2 = (q: Reply | null) => (q && (q as { r?: string }).r === 'lost' ? null : read(q));
+  const g = await raiseDigits({ prec: 15, max: 200000, limitMs: 20000, start: 0, now: f.now, ask: f.ask, read: read2, zeroSettles: false });
+  assert.deepEqual(f.asked, [80, 340]);
+  assert.deepEqual(g, { found: { exact: '', dec: '3.14159', input: 'pi' }, P: 340, timedOut: false });
+  const all = fake([null, null, null, null], [1, 1, 1, 1]);
+  const h = await raiseDigits({ prec: 15, max: 200000, limitMs: 20000, start: 0, now: all.now, ask: all.ask, read, zeroSettles: false });
+  assert.deepEqual(all.asked, [80, 340, 1380]);
+  assert.deepEqual(h, { found: null, P: 1380, timedOut: false });
+});
+
+test('raiseDigits: the most digits (max), the time limit (200 ms left), a reply that timed out, a request stopped', async () => {
+  const m = fake([null, null, null], [1, 1, 1]);
+  const a = await raiseDigits({ prec: 15, max: 100, limitMs: 20000, start: 0, now: m.now, ask: m.ask, read, zeroSettles: false });
+  assert.deepEqual(m.asked, [80, 100]); assert.equal(a.P, 100); assert.equal(a.timedOut, false);
+  const slow = fake([null, null], [9850, 1]);
+  const b = await raiseDigits({ prec: 15, max: 200000, limitMs: 10000, start: 0, now: slow.now, ask: slow.ask, read, zeroSettles: false });
+  assert.deepEqual(slow.asked, [80]); assert.equal(b.timedOut, true); assert.equal(b.P, 340);
+  const edge = fake([null, null], [9800, 1]);
+  const b2 = await raiseDigits({ prec: 15, max: 200000, limitMs: 10000, start: 0, now: edge.now, ask: edge.ask, read, zeroSettles: false });
+  assert.deepEqual(edge.asked, [80, 340]);
+  const to = fake([{ timeout: true }], [5]);
+  const c = await raiseDigits({ prec: 15, max: 200000, limitMs: 10000, start: 0, now: to.now, ask: to.ask, read, zeroSettles: false });
+  assert.deepEqual(c, { found: null, P: 80, timedOut: true });
+  const st = fake([null, null], [1, 1]);
+  let stop = false;
+  const d = await raiseDigits({ prec: 15, max: 200000, limitMs: 10000, start: 0, now: st.now, ask: async (P, l) => { const q = await st.ask(P, l); stop = true; return q; }, stopped: () => stop, read, zeroSettles: false });
+  assert.deepEqual(st.asked, [80]); assert.equal(d.timedOut, false); assert.equal(d.found, null);
+  const late = await raiseDigits({ prec: 15, max: 200000, limitMs: 10000, start: -9850, now: () => 0, ask: async () => { throw new Error('not asked'); }, read, zeroSettles: false });
+  // exactly 200 ms left: still asked (below 200: not)
+  const at200: number[] = [];
+  await raiseDigits({ prec: 15, max: 200000, limitMs: 10000, start: -9800, now: () => 0, ask: async (P) => { at200.push(P); return { timeout: true }; }, read, zeroSettles: false });
+  assert.deepEqual(at200, [80]);
+  // stopped with exactly 200 ms left: not a time out
+  const st200 = await raiseDigits({ prec: 15, max: 200000, limitMs: 10000, start: -9800, now: () => 0, stopped: () => true, ask: async () => { throw new Error('not asked'); }, read, zeroSettles: false });
+  assert.deepEqual(st200, { found: null, P: 80, timedOut: false });
+  assert.deepEqual(late, { found: null, P: 80, timedOut: true });
+  const none = await raiseDigits({ prec: 100, max: 100, limitMs: 10000, start: 0, now: () => 0, ask: async () => { throw new Error('not asked'); }, read, zeroSettles: false });
+  assert.deepEqual(none, { found: null, P: 100, timedOut: false });
+});
+
+test('raiseDigits: ≈ 0 twice is 0 only when zeroSettles; else it goes on', async () => {
+  const z = fake([{ r: 'zero' } as Reply, { r: 'zero' } as Reply, { r: 'zero' } as Reply], [1, 1, 1]);
+  const a = await raiseDigits({ prec: 15, max: 200000, limitMs: 10000, start: 0, now: z.now, ask: z.ask, read, zeroSettles: true });
+  assert.deepEqual(a, { found: { exact: '', dec: '0', zero: true }, P: 340, timedOut: false });
+  const z2 = fake([{ r: 'zero' } as Reply, { r: 'zero' } as Reply, { r: 'zero' } as Reply], [1, 1, 1]);
+  const b = await raiseDigits({ prec: 15, max: 200000, limitMs: 10000, start: 0, now: z2.now, ask: z2.ask, read, zeroSettles: false });
+  assert.deepEqual(z2.asked, [80, 340, 1380]); assert.equal(b.found, null);
+});
+
+test('latest: only the newest generation is current; end makes it old; now is the newest', () => {
+  const L = latest();
+  assert.equal(L.now(), 0);
+  const a = L.next(), b = L.next();
+  assert.equal(L.current(a), false); assert.equal(L.current(b), true); assert.equal(L.now(), b);
+  L.end(a); assert.equal(L.current(b), true);
+  L.end(b); assert.equal(L.current(b), false);
+  assert.equal(L.now(), b + 1);
+  assert.ok(Object.isFrozen(L));
+});
+
+test('once: one load for all who ask; a failure goes to them and the next ask loads again; a throw at the start is a failure', async () => {
+  let n = 0, fail = true;
+  const load = once(() => { n++; return fail ? Promise.reject(new Error('no ' + n)) : Promise.resolve('ok ' + n); });
+  const p1 = load(), p2 = load();
+  assert.equal(p1, p2);
+  await assert.rejects(p1, /no 1/);
+  fail = false;
+  assert.equal(await load(), 'ok 2');
+  assert.equal(await load(), 'ok 2');
+  assert.equal(n, 2);
+  let m = 0;
+  const thrower = once((): Promise<string> => { m++; if (m === 1) throw new Error('at the start'); return Promise.resolve('fine'); });
+  await assert.rejects(thrower(), /at the start/);
+  assert.equal(await thrower(), 'fine');
+  // a failure of an old load does not clear a newer one
+  let k = 0, rejectFirst: (e: Error) => void = () => {};
+  const two = once(() => { k++; return k === 1 ? new Promise<string>((res, rej) => { rejectFirst = rej; }) : Promise.resolve('second'); });
+  const first = two();
+  rejectFirst(new Error('late'));
+  await assert.rejects(first, /late/);
+  assert.equal(await two(), 'second');
+  assert.equal(await two(), 'second');
+  assert.equal(k, 2);
+});

@@ -9,6 +9,8 @@
 //             take a SettingsSnapshot (core/src/settings.ts) passed in makes it go down (one count for the three together).
 //   stores    the changes of the list of the history outside its one writer histStore (R2, §5.2 row 4): history = …, and
 //             history.push, splice, unshift, pop, shift, sort, reverse, fill, copyWithin. 0, and it stays 0.
+//   latest    the generations counted by hand in app.js (R3, §5.2 row 5): ++x, x++, x += 1 of a name or a property ending in "seq" or
+//             "Seq" (cadSeq, U.seq …). Code moved to QalcCore.async.latest makes it go down.
 //   texts     the English texts of tr(…) and trf(…) in app.js with no translation in a language (the page's file and the tools' file
 //             together): one count for each of the 8 languages of the files.
 // Usage: node core/tools/ratchet.mjs            check against core/tools/ratchet-limits.json; exit 1 when a count went up
@@ -112,6 +114,20 @@ function storeWrites() {
   return out;
 }
 
+// the generations counted by hand in app.js: ++ or += 1 on a name or property ending in seq
+function handSeq() {
+  const { sf } = parse('app.js');
+  const out = [];
+  const isSeq = (e) => (ts.isIdentifier(e) && /seq$/i.test(e.text)) || (ts.isPropertyAccessExpression(e) && /seq$/i.test(e.name.text));
+  (function walk(n) {
+    const hit = ((ts.isPrefixUnaryExpression(n) || ts.isPostfixUnaryExpression(n)) && n.operator === ts.SyntaxKind.PlusPlusToken && isSeq(n.operand))
+      || (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusEqualsToken && isSeq(n.left));
+    if (hit) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 40) });
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
+
 function translations() {
   const langs = readdirSync(ASSETS).map((f) => /^i18n-([A-Za-z-]+?)\.js$/.exec(f)).filter((m) => m && !/-tools$/.test(m[1])).map((m) => m[1]).sort();
   const out = {};
@@ -129,6 +145,8 @@ function translations() {
 
 function measure() {
   const counts = { numbers: {}, syntax: {}, shared: {}, stores: {}, texts: {} }, places = { numbers: {}, syntax: {}, shared: {}, stores: {}, texts: {} };
+  const hs = handSeq();
+  counts.latest = { 'app.js': hs.length }; places.latest = { 'app.js': hs };
   const sw = storeWrites();
   counts.stores['history'] = sw.length; places.stores['history'] = sw;
   // (one count for the three together: settingsNow, the one place that makes a snapshot, reads them all)
@@ -160,7 +178,7 @@ if (!limits && args[0] !== '--update') { console.error('ratchet: core/tools/ratc
 const first = !limits;
 if (first) limits = {};
 const up = [], down = [];
-for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'texts']) {
+for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'texts']) {
   for (const [name, n] of Object.entries(m.counts[kind])) {
     // a new file starts at 0 (a new file has no Number without a mark, no ?. ?? #, and a new language has every text)
     const lim = kind === 'syntax' || kind === 'stores' ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
@@ -169,14 +187,14 @@ for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'texts']) {
   }
 }
 const total = (k) => Object.values(m.counts[k]).reduce((a, b) => a + b, 0);
-const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), texts: total('texts'), trKeys: m.keys, files: OWN.length };
+const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), texts: total('texts'), trKeys: m.keys, files: OWN.length };
 if (up.length && !(first && !up.some((u) => u.startsWith('syntax')))) {
   console.error('ratchet: went up (move the new place to the core, or mark it // num-ok: draw|count|index|approx when it is one of those; translate the new text):\n  ' + up.join('\n  '));
   console.error(JSON.stringify(summary));
   process.exit(1);
 }
 if (args[0] === '--update') {
-  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, texts: m.counts.texts };
+  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, texts: m.counts.texts };
   writeFileSync(LIMITS, JSON.stringify(out, null, 1) + '\n');
   console.log(JSON.stringify(Object.assign({ written: 'core/tools/ratchet-limits.json' }, summary)));
 } else {

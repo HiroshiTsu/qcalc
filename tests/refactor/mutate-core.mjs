@@ -16,9 +16,9 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ts = createRequire(join(repo, 'package.json'))('typescript');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? Number(args[i + 1]) : d; };
 const MAX = opt('--max', 100000), JOBS = opt('--jobs', 4), LIST = args.includes('--list');
-const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts', 'result.ts'];
+const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts', 'result.ts', 'async.ts', 'engine.ts'];
 // the unit tests run on a mutant of each file ((R1) history.ts and settings.ts: core/test/r1.test.ts)
-const TESTS = { 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts'] };
+const TESTS = { 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/r3.test.ts'] };
 // mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
 const EQUIVALENT = [
   ['numbers.ts', "const neg = d.m < 0n, all = d.m.toString().replace(/^-/, '')", '<→<=', 'd.m = 0 returned "0" before'],
@@ -45,6 +45,20 @@ const EQUIVALENT = [
   ['shop.ts', 'const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);', '>=→>', 'at k = 0 both multiply or divide by 10^0 = 1'],
   ['codec.ts', "if (!c || typeof c.kind !== 'string' || !c.kind || !Number.isSafeInteger(c.version) || c.version < 1) throw new TypeError", '||→&&', '(R2) the first: with c null the && reads c.kind of null, a TypeError all the same (the test checks a TypeError); the others are killed by a kind, a version 0 and a version 1.5'],
   ['codec.ts', "for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return { ok: false, why: 'differs'", '<→<=', '(R2) the counts are the same here (checked one line before): at i = a.length both are undefined, the same'],
+  ['engine.ts', 'if (k <= 0) return v * 10n ** BigInt(-k);', '<=→<', '(R3) k = p − x is never below 0 (p starts at the first digit of b, at x or above): at k = 0 both branches give v'],
+  ['engine.ts', 'if (k <= 0) return v * 10n ** BigInt(-k);', '*→/', '(R3) k is 0 there (never below): v × 10^0 and v / 10^0 are v'],
+  ['engine.ts', 'if (k <= 0) return v * 10n ** BigInt(-k);', '10n→11n', '(R3) k is 0 there: 10^0 and 11^0 are 1'],
+  ['engine.ts', 'if (k <= 0) return v * 10n ** BigInt(-k);', '-→', '(R3) k is 0 there: 10^-0 is 10^0'],
+  ['engine.ts', 'return v >= 0n ? (v + h) / q : -((-v + h) / q);', '>=→>', '(R3) at v = 0 both branches give 0 (h < q)'],
+  ['engine.ts', 'return v >= 0n ? (v + h) / q : -((-v + h) / q);', '0n→1n', '(R3) v ≥ 1 is v > 0: at v = 0 both branches give 0'],
+  ['engine.ts', 'const lead = (v: bigint): number => (v < 0n ? -v : v).toString().length - 1 + x;', '<→<=', '(R3, settlePM and pmRight) at v = 0, −0 is 0'],
+  ['engine.ts', 'const lead = (v: bigint): number => (v < 0n ? -v : v).toString().length - 1 + x;', '0n→1n', '(R3) v < 1 is v ≤ 0: at v = 0, −0 is 0'],
+  ['engine.ts', 'const lb = lead(b), top = a === 0n ? lb : Math.max(lb, lead(a));', '0n→1n', '(R3) lead(0) and lead(1) are x, and lb ≥ x: top is lb either way'],
+  ['engine.ts', 'const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));', '0n→1n', '(R3) as in settlePM: lead(0) and lead(1) are x ≤ lead(b)'],
+  ['engine.ts', 'for (; p <= top; p++) { const lo = roundTo(a - b, p, x); if (lo === roundTo(a + b, p, x)) { got = lo; break; } }', '<=→<', '(R3) not found below top: got is then roundTo(a, top), which is the value a − b and a + b round to at top when they round the same (rounding keeps the order)'],
+  ['engine.ts', 'const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);', '-→', '(R3, pmRight) the count of digits right is the same for −a ± b and a ± b (roundTo is odd: half away from 0)'],
+  ['engine.ts', 'for (let p = lead(b); p <= top; p++) { const lo = roundTo(a - b, p, x); if (lo === roundTo(a + b, p, x)) { n = lo === 0n', '<→<=', '(R3, pmRight) lo < 0 or ≤ 0: lo = 0 gave n = 0 before it'],
+  ['engine.ts', 'for (let p = lead(b); p <= top; p++) { const lo = roundTo(a - b, p, x); if (lo === roundTo(a + b, p, x)) { n = lo === 0n', '0n→1n', '(R3, pmRight) the 0n of lo < 0n: lo = 0 gave n = 0 before it (the 0n of lo === 0n is killed)'],
   ['settings.ts', "if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string') throw new TypeError('snapshot", '||→&&', '(R1) the first two: with src null or src.nf missing, the && reads a property of null or undefined, a TypeError all the same (the test checks a TypeError); the third is killed by a number format whose dec is not a text']
 ];
 

@@ -1,0 +1,112 @@
+// QCalc core: the gate of the answers of the engine (R3, refactor-design.md version 7 §4: EngineGate; core/src/engine.ts, window.QalcCore.engine: a name of a module is one word for the build). What goes to the engine is text
+// only, and an answer whose digits may be lost (an interval "a±b", ≈ 0, fewer digits than asked) is worked out again with more digits,
+// 4 × P + 20 at a time, at most 3 times, within the time limit (fix/interval-answer of 2.1.0, written once here). The engine is given
+// to the gate (ask), so that the tests give it a false one (one that loses digits, is slow, stops, throws: ENG-FAKE). The texts of the
+// answers are read with BigInt: no JavaScript Number for a value (the exponents of the texts are counts within ±4000 here).
+
+// a number "a±b" in a text: its sign, a, a's exponent, b, b's exponent (the number never from inside a run of digits: 2.2.0)
+const PM_NUM = /([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
+const parts = (m: string, e: string | undefined): { d: bigint; x: number } => {
+  const [i, f = ''] = m.split('.');
+  return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length };
+};
+// v (in units of 10^x) rounded to units of 10^p, half away from 0
+const roundTo = (v: bigint, p: number, x: number): bigint => {
+  const k = p - x;
+  if (k <= 0) return v * 10n ** BigInt(-k);
+  const q = 10n ** BigInt(k), h = q / 2n;
+  return v >= 0n ? (v + h) / q : -((-v + h) / q);
+};
+
+/**
+ * Each "a±b" of a text as the digits of it that are right (those where a − b and a + b round the same), written with a's exponent; a
+ * "±0" or one whose two parts are too far apart (more than 4000 places) loses its "±…". (Moved as it was from settlePM of app.js.)
+ */
+export function settlePM(text: string): string {
+  return String(text).replace(PM_NUM, (all: string, sg: string, am: string, ae: string | undefined, bm: string, be: string | undefined) => {
+    try {
+      const A = parts(am, ae), B = parts(bm, be);
+      if (B.d === 0n || Math.abs(A.x - B.x) > 4000) return all.replace(/±.*$/, '');
+      const x = Math.min(A.x, B.x);
+      const a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
+      const lead = (v: bigint): number => (v < 0n ? -v : v).toString().length - 1 + x;
+      const lb = lead(b), top = a === 0n ? lb : Math.max(lb, lead(a));
+      let p = lb, got: bigint | null = null;
+      for (; p <= top; p++) { const lo = roundTo(a - b, p, x); if (lo === roundTo(a + b, p, x)) { got = lo; break; } }
+      if (got === null) { p = top; got = roundTo(a, p, x); }
+      const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
+      const neg = got < 0n, s0 = (neg ? -got : got).toString();
+      let s: string;
+      if (q >= 0) s = s0 + '0'.repeat(q);
+      else { const s1 = s0.padStart(-q + 1, '0'); s = s1.slice(0, s1.length + q) + '.' + s1.slice(s1.length + q); }
+      return (neg ? '−' : '') + s + (ae ? 'E' + ae : '');
+    } catch (e) { return all; }
+  });
+}
+
+/**
+ * The significant digits right in each "a±b" of a text, the fewest of them: 0 when one has none ("−1.1E37±2.2E37", "0±2048"),
+ * Infinity for "±0" or a text with none (a count, compared with the digits asked). (Moved as it was from pmRight of app.js.)
+ */
+export function pmRight(text: string): number {
+  let least = Infinity;
+  String(text).replace(PM_NUM, (all: string, sg: string, am: string, ae: string | undefined, bm: string, be: string | undefined) => {
+    let n = 0;
+    try {
+      const A = parts(am, ae), B = parts(bm, be);
+      if (B.d === 0n) n = Infinity;
+      else if (Math.abs(A.x - B.x) <= 4000) {
+        const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
+        const lead = (v: bigint): number => (v < 0n ? -v : v).toString().length - 1 + x;
+        const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));
+        for (let p = lead(b); p <= top; p++) { const lo = roundTo(a - b, p, x); if (lo === roundTo(a + b, p, x)) { n = lo === 0n ? 0 : (lo < 0n ? -lo : lo).toString().length; break; } }
+      }
+    } catch (e) { n = 0; }
+    least = Math.min(least, n);
+    return all;
+  });
+  return least;
+}
+
+/** A reply of the engine, as far as the gate reads it. */
+export type Reply = { readonly timeout?: boolean; readonly input?: string };
+/** What a reply worked out with more digits gave: its exact form and decimal, or ≈ 0 (zero). */
+export type Found = { exact: string; dec: string; whole?: boolean; zero?: boolean; input?: string };
+
+/** What the gate needs: the digits asked (prec), the most the engine takes (max), the time, the engine (ask) and how a reply is read. */
+export type RaiseInput = {
+  readonly prec: number;
+  readonly max: number;
+  readonly limitMs: number;
+  readonly start: number;
+  readonly now: () => number;
+  readonly stopped?: () => boolean;
+  /** the same expression asked with precision digits, within left ms (null: no reply) */
+  readonly ask: (precision: number, left: number) => Promise<Reply | null>;
+  /** what a reply gives (lossFound of app.js): Found, { zero: true }, or null */
+  readonly read: (q: Reply | null) => Found | null;
+  /** ≈ 0 twice is an answer of 0 (the kind "zero" with "Always approximate"); else ≈ 0 goes on to more digits */
+  readonly zeroSettles: boolean;
+};
+
+/**
+ * The answer worked out again with more digits: 4 × P + 20 at a time (not above max), at most 3 times, while more than 200 ms are left
+ * and the request is not stopped. Gives what was found (or null), the digits of the last try (P) and whether the time ran out.
+ * (The loop of settleLoss of app.js, moved as it was.)
+ */
+export async function raiseDigits(o: RaiseInput): Promise<{ found: Found | null; P: number; timedOut: boolean }> {
+  let P = o.prec, found: Found | null = null, zeros = 0, timedOut = false;
+  for (let i = 0; i < 3 && !found; i++) {
+    const next = Math.min(4 * P + 20, o.max);
+    if (next <= P) break;
+    P = next;
+    const left = o.limitMs - (o.now() - o.start);
+    if (left < 200 || (o.stopped && o.stopped())) { timedOut = left < 200; break; }
+    const q = await o.ask(P, left);
+    if (q && q.timeout) { timedOut = true; break; }
+    const f = o.read(q);
+    if (f && f.zero) { if (o.zeroSettles && ++zeros >= 2) found = { exact: '', dec: '0', zero: true }; continue; }
+    if (f) found = Object.assign(f, { input: (q && q.input) || '' });
+  }
+  return { found, P, timedOut };
+}
