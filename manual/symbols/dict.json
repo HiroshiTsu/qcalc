@@ -1,5 +1,5 @@
 {
- "note": "The dictionary of symbols (D-054 S3): the summary, trap, related symbols and examples of each symbol of core/src/symbols.ts, from plan/symbols-d054 (4db7df9; the examples checked with mpmath there, 123/123), and an overview of each field. Built into app/assets/symdict/<lang>.js by manual/symdict.py. Texts by language; a language left out falls back to English. Examples changed for QCalc (12-20, measured with the engine of the app): cdot, plus-minus, arcminute, arcsecond, transpose (the forms QCalc computes, a trap says why); rank: none (no rank of a matrix in the engine).",
+ "note": "The dictionary of symbols (D-054 S3): the summary, trap, related symbols and examples of each symbol of core/src/symbols.ts, from plan/symbols-d054 (4db7df9; the examples checked with mpmath there, 123/123), and an overview of each field. Built into app/assets/symdict/<lang>.js by manual/symdict.py. Texts by language; a language left out falls back to English. Examples changed for QCalc (12-20, measured with the engine of the app): cdot, plus-minus, arcminute, arcsecond, transpose (the forms QCalc computes, a trap says why); rank: none (no rank of a matrix in the engine). Traps of 2.1.1 brought up to 2.2.0 (12-20): approx, propto, divides, combination, lb.",
  "fields": {
   "arith": {
    "en": "The signs of the four operations, powers, roots and percent: what every calculation is made of.",
@@ -551,8 +551,8 @@
     "ja": "値が近いが、等しくはない：π ≈ 3.14。"
    },
    "trap": {
-    "en": "Typed in the field, QCalc 2.1.1 drops what follows it without an error (see the measurement).",
-    "ja": "QCalc 2.1.1 では入力欄に打つと、その後ろを捨ててしまう（計測を見る）。"
+    "en": "In the calculation field ≈ stops the calculation and says why (a sign for writing); in notes it stays as written.",
+    "ja": "計算の欄では ≈ で計算を止めて理由を出します（書くための記号）。メモではそのまま残ります。"
    },
    "related": [
     "equals"
@@ -656,8 +656,8 @@
     "ja": "y ∝ x：y は x の定数倍。"
    },
    "trap": {
-    "en": "Typed in the field, QCalc 2.1.1 reads x ∝ y as x × y with only a warning.",
-    "ja": "QCalc 2.1.1 で打つと、x ∝ y を注意だけ出して x × y と読む。"
+    "en": "In the calculation field ∝ stops the calculation and says why.",
+    "ja": "計算の欄では ∝ で計算を止めて理由を出します。"
    },
    "related": [],
    "examples": []
@@ -929,8 +929,8 @@
     "ja": "a ∣ b：b は a の倍数。"
    },
    "trap": {
-    "en": "Typed in the field, QCalc 2.1.1 drops what follows it.",
-    "ja": "QCalc 2.1.1 では、打つとその後ろを捨ててしまう。"
+    "en": "In the calculation field ∣ stops the calculation and says why; for a remainder use mod.",
+    "ja": "計算の欄では ∣ で計算を止めて理由を出します。余りは mod で。"
    },
    "related": [
     "mod"
@@ -1583,8 +1583,8 @@
     "ja": "2 を底とする対数（ビット）。"
    },
    "trap": {
-    "en": "lb is also the symbol of the pound (mass): QCalc may read it as a unit.",
-    "ja": "lb は重さのポンドの記号でもあり、QCalc は単位として読むことがある。"
+    "en": "lb is also the pound (mass): lb(8) is the logarithm, 5 lb a mass; QCalc says how it read it.",
+    "ja": "lb はポンド（質量）でもあります。lb(8) は対数、5 lb は質量。QCalc はどう読んだかを出します。"
    },
    "related": [],
    "examples": [
@@ -1969,8 +1969,8 @@
     "ja": "n 個から r 個を選ぶ方法の数（順番は数えない）。"
    },
    "trap": {
-    "en": "Typed as \"5 nCr 2\" (calculator keys), the engine reads 5 nanocoulombs.",
-    "ja": "電卓のキーのように「5 nCr 2」と打つと、エンジンは 5 ナノクーロンと読む。"
+    "en": "\"5 nCr 2\", as the keys of other calculators type it, is read as comb(5, 2); ₅C₂ is read too.",
+    "ja": "ほかの電卓のキーの「5 nCr 2」も comb(5, 2) と読みます。₅C₂ も読めます。"
    },
    "related": [
     "permutation",
