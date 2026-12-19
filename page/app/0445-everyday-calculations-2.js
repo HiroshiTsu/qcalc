@@ -40,7 +40,7 @@
   };
   const shareCount = (v, t, nf) => Number.isSafeInteger(v) && v >= 1 && (t === undefined || countExact(t, nf));
   // ((2.1.0, fix/int-fields, B-10 J5-05, D-038) a % or 割 in a box of a count (people, shares, a trading unit, days): refused with its
-  // own message; boxNum reads 3割 as 30 and 30% as 30 for the boxes of rates and discounts (人数「3割」 was 30 people)
+  // own message; a box reads 3割 as 30 and 30% as 30 (readAmount, POLICY.any) for the boxes of rates and discounts (人数「3割」 was 30 people)
   const countRatio = (t) => /[%％]|割/.test(String(t == null ? '' : t));
   const countMsg = (label, eg, bad) => ({ msg: trf('{0}: a count such as {1}, not a percentage', '{0}は {1} のような数で書いてください（% や「割」は使えません）', label, eg), bad });
 

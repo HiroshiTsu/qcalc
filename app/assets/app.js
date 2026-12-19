@@ -26384,7 +26384,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the people, the remainder paying one unit more (10,000 for 3: 3,334 × 1, 3,333 × 2). None when the total is not a whole number of
   // that unit (1000.005 dollars). The row copied as one text with the total (the shares as shown, with the groups of digits)
   // ((2.1.0, fix/split-exact-units, B-10 R6-14: ChatGPT's sixth review of 12-14) whether the total is a whole number of that unit is
-  // told from the decimal as typed (txt, boxNum's text: 5000.005 is 5000005 thousandths, not a whole number of cents), with BigInt; it
+  // told from the decimal as typed (txt, the box's exact decimal: 5000.005 is 5000005 thousandths, not a whole number of cents), with BigInt; it
   // was told from the Number with a margin that grew with the amount (5000.005 dollars gave "5,000.01" exactly, 10000.005 "10,000.00")
   function splitExact(t, n) {
     // ((refactor/pilot-price-split, 12-15) the shares worked out in the core as before (core/src/shop.ts), with a copy of what it needs
@@ -26569,7 +26569,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   };
   const shareCount = (v, t, nf) => Number.isSafeInteger(v) && v >= 1 && (t === undefined || countExact(t, nf));
   // ((2.1.0, fix/int-fields, B-10 J5-05, D-038) a % or 割 in a box of a count (people, shares, a trading unit, days): refused with its
-  // own message; boxNum reads 3割 as 30 and 30% as 30 for the boxes of rates and discounts (人数「3割」 was 30 people)
+  // own message; a box reads 3割 as 30 and 30% as 30 (readAmount, POLICY.any) for the boxes of rates and discounts (人数「3割」 was 30 people)
   const countRatio = (t) => /[%％]|割/.test(String(t == null ? '' : t));
   const countMsg = (label, eg, bad) => ({ msg: trf('{0}: a count such as {1}, not a percentage', '{0}は {1} のような数で書いてください（% や「割」は使えません）', label, eg), bad });
 

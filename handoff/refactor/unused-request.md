@@ -33,3 +33,7 @@ FieldPolicy の作業（[refactor-field-policy.md](../integration/refactor-field
 | QalcCore.legacy.boxNum | core/src/legacy.ts | ページから呼ばれない（unused-functions.md の「core の関数でページが呼ばないもの」）。core の中では自分自身を呼ぶだけ。core/test/numbers.test.ts の 5 つの試験（boxNum と、readAmount を boxNum と比べる性質の試験）が使う | legacy.ts に残るのは exprNum・exprIn（【２】で扱う）。boxNum の試験は readAmount の試験（POLICY.any）に置き換える |
 
 - 消してよいかを決めてください。決めるまで消しません。QalcCore.clock.fixed（試験の時計）は試験が使うので残します。
+
+### 2 回目の答え（D-060【４】、12-20 02:5x）
+
+- オーナーが「消す」と決めた。refactor/remove-boxnum で消した（記録は [refactor-remove-boxnum.md](../integration/refactor-remove-boxnum.md)）。

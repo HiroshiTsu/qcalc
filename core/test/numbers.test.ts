@@ -2,37 +2,41 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { exactDec, roundExact, decOf, frac, dec } from '../src/numbers.ts';
-import { boxNum, exprIn, exprNum } from '../src/legacy.ts';
+import { exprIn, exprNum } from '../src/legacy.ts';
+import { readAmount } from '../src/numbers.ts';
 
 const DOT = { dec: '.', group: ',' }, COMMA = { dec: ',', group: '.' }, SPACE = { dec: ',', group: ' ' };
 
-test('boxNum: the number formats, groups only between groups of three', () => {
-  assert.equal(boxNum('1,500.5', DOT), 1500.5);
-  assert.equal(boxNum('1.500,5', COMMA), 1500.5);
-  assert.equal(boxNum('1 500,5', SPACE), 1500.5);
-  assert.ok(Number.isNaN(boxNum('1,5', DOT)));
-  assert.ok(Number.isNaN(boxNum('1.5', COMMA)));
-  assert.ok(Number.isNaN(boxNum('1,50.5', DOT)));
-  assert.ok(Number.isNaN(boxNum('1.2.3', DOT)));
+// The cases of the old boxNum (core/src/legacy.ts until D-060【４】, 12-20), now read with readAmount and POLICY.any (everything
+// boxNum read): the same numbers, as exact decimals; what boxNum gave as NaN is "bad", an empty box "empty".
+const num = (d: string): { kind: string; dec: string } => ({ kind: 'num', dec: d });
+test('readAmount (the cases of boxNum): the number formats, groups only between groups of three', () => {
+  assert.deepEqual(readAmount('1,500.5', DOT), num('1500.5'));
+  assert.deepEqual(readAmount('1.500,5', COMMA), num('1500.5'));
+  assert.deepEqual(readAmount('1 500,5', SPACE), num('1500.5'));
+  assert.equal(readAmount('1,5', DOT).kind, 'bad');
+  assert.equal(readAmount('1.5', COMMA).kind, 'bad');
+  assert.equal(readAmount('1,50.5', DOT).kind, 'bad');
+  assert.equal(readAmount('1.2.3', DOT).kind, 'bad');
 });
 
-test('boxNum: %, 割, 億・万・千, 円, shares, full-width, minus signs', () => {
-  assert.equal(boxNum('10%', DOT), 10);
-  assert.equal(boxNum('3割', DOT), 30);
-  assert.equal(boxNum('3割引き', DOT), 30);
-  assert.equal(boxNum('1億2000万', DOT), 120000000);
-  assert.equal(boxNum('5千', DOT), 5000);
-  assert.equal(boxNum('1,200円', DOT), 1200);
-  assert.equal(boxNum('100株', DOT), 100);
-  assert.equal(boxNum('１２３４', DOT), 1234);
-  assert.equal(boxNum('−5', DOT), -5);
-  assert.ok(Number.isNaN(boxNum('', DOT)));
+test('readAmount (the cases of boxNum): %, 割, 億・万・千, 円, shares, full-width, minus signs', () => {
+  assert.deepEqual(readAmount('10%', DOT), num('10'));
+  assert.deepEqual(readAmount('3割', DOT), num('30'));
+  assert.deepEqual(readAmount('3割引き', DOT), num('30'));
+  assert.deepEqual(readAmount('1億2000万', DOT), num('120000000'));
+  assert.deepEqual(readAmount('5千', DOT), num('5000'));
+  assert.deepEqual(readAmount('1,200円', DOT), num('1200'));
+  assert.deepEqual(readAmount('100株', DOT), num('100'));
+  assert.deepEqual(readAmount('１２３４', DOT), num('1234'));
+  assert.deepEqual(readAmount('−5', DOT), num('-5'));
+  assert.deepEqual(readAmount('', DOT), { kind: 'empty' });
 });
 
-test('boxNum asText: every digit as typed', () => {
-  assert.equal(boxNum('5000.005', DOT, true), '5000.005');
-  assert.equal(boxNum('5.000,005', COMMA, true), '5000.005');
-  assert.equal(boxNum('3割', DOT, true), '30');
+test('readAmount (the cases of boxNum as text): every digit as typed', () => {
+  assert.deepEqual(readAmount('5000.005', DOT), num('5000.005'));
+  assert.deepEqual(readAmount('5.000,005', COMMA), num('5000.005'));
+  assert.deepEqual(readAmount('3割', DOT), num('30'));
 });
 
 test('exactDec and decOf: the shortest decimal, exactly', () => {
@@ -67,13 +71,14 @@ test('property: a number written in a format is read back the same (3 formats ×
     for (let i = 0; i < 2000; i++) {
       const whole = Math.floor(rnd() * 1e9), cents = Math.floor(rnd() * 100);
       const text = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, group) + nf.dec + String(cents).padStart(2, '0');
-      assert.equal(boxNum(text, nf, true), whole + '.' + String(cents).padStart(2, '0'), text);
+      const c = String(cents).padStart(2, '0').replace(/0+$/, '');
+      assert.deepEqual(readAmount(text, nf), { kind: 'num', dec: String(whole) + (c ? '.' + c : '') }, text);
     }
   }
 });
 
 // ---- (fix/pilot-price-split-reading, 12-15, D-043) readAmount: three answers, every digit
-import { readAmount, decText } from '../src/numbers.ts';
+import { decText } from '../src/numbers.ts';
 
 test('readAmount: empty, a number, not a number (never taken as empty)', () => {
   assert.deepEqual(readAmount('', DOT), { kind: 'empty' });
@@ -107,14 +112,14 @@ test('readAmount: every digit, the words read exactly', () => {
   assert.equal(decText(dec(14600n, -3)), '14.6');
 });
 
-test('property: readAmount gives what boxNum gives as text, for the numbers boxNum reads exactly (3 formats × 2,000)', () => {
+test('property: readAmount gives the decimal the text was made from, with a fraction of 1 to 3 digits (3 formats × 2,000; was compared with boxNum)', () => {
   let seed = 777;
   const rnd = (): number => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   for (const [nf, group] of [[DOT, ','], [COMMA, '.'], [SPACE, ' ']] as const) {
     for (let i = 0; i < 2000; i++) {
       const whole = Math.floor(rnd() * 1e9), frac = String(Math.floor(rnd() * 1000)).padStart(3, '0').replace(/0+$/, '');
       const text = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, group) + (frac ? nf.dec + frac : '');
-      assert.deepEqual(readAmount(text, nf), { kind: 'num', dec: String(boxNum(text, nf, true)) }, text);
+      assert.deepEqual(readAmount(text, nf), { kind: 'num', dec: String(whole) + (frac ? '.' + frac : '') }, text);
     }
   }
 });
@@ -220,7 +225,7 @@ test('QRF-24: a tab or a new line is not the separator of groups (a space and th
 import { POLICY } from '../src/numbers.ts';
 import type { FieldPolicy } from '../src/numbers.ts';
 
-test('FieldPolicy: money, rate, count, and the default (everything boxNum reads)', () => {
+test('FieldPolicy: money, rate, count, and the default (everything the old boxNum read)', () => {
   const D = { dec: '.', group: ',' }, num = (t: string, p: FieldPolicy = POLICY.any) => readAmount5(t, D, p);
   assert.deepEqual(num('1500円', POLICY.money), { kind: 'num', dec: '1500' });
   assert.deepEqual(num('1億2000万', POLICY.money), { kind: 'num', dec: '120000000' });
