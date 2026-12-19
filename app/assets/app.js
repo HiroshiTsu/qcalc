@@ -31802,9 +31802,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen
         if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) { approx = true; shownRound = true; }
       }
-    } else if (unitWord() && t.endsWith(unitWord()) && isFinite(num(t.slice(0, -unitWord().length)))) {
+    } else if (unitWord() && t.endsWith(unitWord()) && QalcCore.result.shownDec(t.slice(0, -unitWord().length)) !== null) {
       // ((2.1.0, fix/unit-history) a sum of yen kept as "1 458円": #n gave the engine "1458円", refused (the yen is not a unit of it))
-      input = String(num(t.slice(0, -unitWord().length)));
+      // ((R2, 2.2.0, fix/r2-safestore, R2-01) every digit: the decimal shown (QalcCore.result.shownDec); it was made a JavaScript Number,
+      // and a sum of 20 digits was kept as 12345678901234567000)
+      input = QalcCore.result.shownDec(t.slice(0, -unitWord().length));
     }
     history.push(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     history = trimHistory(history);
@@ -32981,15 +32983,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // #n takes when it is not the answer shown (a value kept from a tool). Compared as texts: a line that would not come back the same
   // is found before the file is written (saveChecked)
   const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, displayResult(h), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '']);
+  // (fix/r2-safestore: what else the reading found, by the lines read: the lines it could not read, whether the file has numbers, its form)
+  const HIST_READ = new WeakMap();
   const HIST_CSV = CODECS.add({
     kind: 'history-csv', version: 21,
     encode: (rows) => historyCsv(rows),
-    decode: (text) => { const g = parseHistoryFile(text); return g.error ? { ok: false, why: g.error } : { ok: true, value: g.lines }; },
+    decode: (text) => { const g = parseHistoryFile(text); if (g.error) return { ok: false, why: g.error }; HIST_READ.set(g.lines, g); return { ok: true, value: g.lines }; },
     keys: (rows) => rows.filter((h) => h && typeof h === 'object' && typeof h.expr === 'string').map(histCsvKey)
   });
   async function readHistoryFile(text) {
-    const got = parseHistoryFile(text);
-    if (got.error) { messageSheet(importFailText(got.error)); return; }
+    // ((R2, fix/r2-safestore) read with QalcCore.codec.restoreSafely: all of the file or nothing; a file the reading cannot take (it threw)
+    // is said as a file that could not be read, instead of an error of the page with nothing said)
+    const back = QalcCore.codec.restoreSafely(HIST_CSV, text);
+    if (!back.ok) { messageSheet(importFailText(/^threw/.test(back.why) ? 'read' : back.why)); return; }
+    const got = HIST_READ.get(back.value);
     const there = histFileSame(got.lines, history, got.numbered); // ((2.1.0, B-10 A01) with the references
     const fresh = got.lines.filter((h) => !there.has(h));
     const same = got.lines.length - fresh.length;
@@ -33051,12 +33058,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (follow && JSON.stringify(ansNos) === JSON.stringify(nosAfter)) { setAnsNos(oldNos); ansFollowHistory(false); }
     }]);
   }
+  // ((R2, 2.2.0, fix/r2-safestore) the file of "Export the history" only when it reads back the same: written, read as "Read a history
+  // file" reads it, and every line compared (QalcCore.codec.saveChecked with HIST_CSV: its expression, its answer as shown, ★, the memo,
+  // its number, the value #n takes). Until then a line that would not come back so (a number of 10 digits, which the file does not read
+  // back: #n of it then pointed at nothing) was written and lost when the file was read
+  function historyFileText() { return QalcCore.codec.saveChecked(HIST_CSV, history); }
   function exportHistory() {
     if (!hasPro()) { proPrompt(tr('Exporting the history is a QCalc Pro feature', '履歴の書き出しは QCalc Pro の機能です'), 'export'); return; }
     if (!history.length) { emptyHistoryToast(); return; }
     const d = new Date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-history-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
-    const csv = historyCsv();
+    const out = historyFileText();
+    if (!out.ok) {
+      try { console.warn('history file: not written, ' + out.why + ' at line ' + (out.at + 1) + ' (' + out.detail + ')'); } catch (e) { /* (none) */ }
+      messageSheet(tr('Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true);
+      return;
+    }
+    const csv = out.text;
     // the app asks where to save the file (Android's file picker) and reports with a "saved" event
     if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', csv); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: name });
