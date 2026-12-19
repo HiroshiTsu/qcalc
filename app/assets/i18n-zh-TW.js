@@ -4660,6 +4660,8 @@
     "rates-not-loaded": () => "計算引擎無法載入新的匯率",
     "out-of-memory": () => "記憶體不足，無法計算",
     "nested-too-deeply": () => "運算式的巢狀層數太多",
+    "definition-too-long": () => "定義太長（最多 20,000 個字元）",
+    "definition-stopped": () => "定義花費的時間太長，已停止（未儲存）",
     "name-and-value-needed": () => "請輸入名稱和值",
     "check-value": (p1, L) => "請檢查值（" + L(p1) + "）",
     "function-name-characters": () => "函數名稱含有不能使用的字元",

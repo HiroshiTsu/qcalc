@@ -71,9 +71,9 @@
 | | 決定 | 進め方 | 記録 |
 |---|---|---|---|
 | 【１】文の ID への移し替え | 2.2.0 に入れる（動きを変えない移し替えとして） | 10 言語の表示が前後で同じことを網で確かめる | （作業中） |
-| 【２】SAN-01 | 2.2.0 で直す。define_var・define_func（catalog・user_defs・delete_def も）を watchdog の対象にする。bridge で式の長さの上限を、ページの MAX_INPUT と同じ 2 万文字にする。ページは定義の返事に時間の上限を付ける | 先に落ちる試験（2 万文字の定義）を書く。エンジンを作り直したら、20 万桁とサニタイザーも流す | （作業中） |
+| 【２】SAN-01 | 2.2.0 で直す。define_var・define_func（catalog・user_defs・delete_def も）を watchdog の対象にする。bridge で式の長さの上限を、ページの MAX_INPUT と同じ 2 万文字にする。ページは定義の返事に時間の上限を付ける | 先に落ちる試験（2 万文字の定義）を書く。エンジンを作り直したら、20 万桁とサニタイザーも流す | 済み：[fix-san01-definitions.md](fix-san01-definitions.md) |
 | 【３】legacy の exprNum・exprIn（181 か所）を 0 に | 2.2.0 でする | 前後の答えを比べる網（golden net）を先に作る。移すだけのコミットと動きを変えるコミットを分け、答えが変わる所は理由と根拠を記録する | （作業中） |
-| 【４】QalcCore.legacy.boxNum | 消す | 消すだけのコミットと、影響範囲の試験 | （作業中） |
+| 【４】QalcCore.legacy.boxNum | 消す | 消すだけのコミットと、影響範囲の試験 | 済み：[refactor-remove-boxnum.md](refactor-remove-boxnum.md) |
 | 【５】最後の試験と AAB | 全部を合わせた後に 1 回だけ（D-056・D-013） | D-054 の S2〜S4（QCalc実装2）と【１】〜【４】が入った後に、800 問・20 万桁・サニタイザー・AAB を 1 回だけ。リリースノートに D-054 の入力と辞典を書き足す。全体試験（GitHub）はオーナーがその後に流す | — |
 
 ## オーナーに決めてもらうこと（2.2.0 の前）

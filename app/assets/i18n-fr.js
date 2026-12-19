@@ -4656,6 +4656,8 @@
     "rates-not-loaded": () => "Le moteur de calcul n’a pas pu charger les nouveaux taux",
     "out-of-memory": () => "Mémoire insuffisante pour le calcul",
     "nested-too-deeply": () => "L’expression est imbriquée trop profondément",
+    "definition-too-long": () => "La définition est trop longue (20 000 caractères au plus)",
+    "definition-stopped": () => "La définition a pris trop de temps et a été arrêtée (non enregistrée)",
     "name-and-value-needed": () => "Saisissez un nom et une valeur",
     "check-value": (p1, L) => "Vérifiez la valeur (" + L(p1) + ")",
     "function-name-characters": () => "Le nom de la fonction contient des caractères non autorisés",
