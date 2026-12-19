@@ -12,6 +12,19 @@ declare const QalcCore: {
   async: typeof import('../../core/src/async.ts');
   clock: typeof import('../../core/src/clock.ts');
 };
+// (2.2.0, refactor/parts-qc) the page's own scripts under the namespace QC (app/assets/qc-num.js)
+type QcDec = { m: bigint; e: number };
+declare const QC: {
+  num: {
+    decAlign(a: QcDec, b: QcDec): [bigint, bigint, number];
+    decAdd(...xs: QcDec[]): QcDec;
+    decMul(...xs: QcDec[]): QcDec;
+    decNeg(a: QcDec): QcDec;
+    decCmp(a: QcDec, b: QcDec): number;
+    decDivText(a: QcDec, b: bigint | number | string, n: number): string;
+    decText(a: QcDec): string;
+  };
+};
 // (the Android app's objects and the scripts of the page without types yet)
 declare const QalcNative: any;
 declare const QalcDev: any;

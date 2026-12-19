@@ -255,6 +255,9 @@
   // Japanese, and after the file of the texts of the language has been loaded in the others (1.12.0;
   // until 1.11.0 index.html loaded all five files at every start).
   function start() {
+  // ((2.2.0, refactor/parts-qc, D-056 【３】) the decimals of the tools from the script qc-num.js (QC.num, before app.js in index.html),
+  // under the names they had here; first in the function, so that they are there wherever they are used
+  const { decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText } = QC.num;
   // The texts of a language other than English and Japanese (i18n-es.js, i18n-de.js …; each one
   // gives a function, called only for the language in use): { texts, messages, keys, categories,
   // date }, described in i18n-es.js.
@@ -25693,28 +25696,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function decOf(x) {
     return QalcCore.numbers.decOf(x);
   }
-  const decAlign = (a, b) => { const e = Math.min(a.e, b.e); return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e]; };
-  const decAdd = (...xs) => xs.reduce((a, b) => { const [x, y, e] = decAlign(a, b); return { m: x + y, e }; });
-  const decMul = (...xs) => xs.reduce((a, b) => ({ m: a.m * b.m, e: a.e + b.e }));
-  const decNeg = (a) => ({ m: -a.m, e: a.e });
-  const decCmp = (a, b) => { const [x, y] = decAlign(a, b); return x < y ? -1 : x > y ? 1 : 0; };
-  // ((2.1.0, fix/avg-target, R5-02) a / b (b a whole number above 0) as a decimal text with n decimals, cut towards 0, and a last digit 1
-  // after them when something is left over: rounded down or up to fewer decimals (roundDigits), it gives the exact rounding of a / b
-  function decDivText(a, b, n) {
-    let num = a.m < 0n ? -a.m : a.m, den = BigInt(b);
-    const k = a.e + n;
-    if (k >= 0) num *= 10n ** BigInt(k); else den *= 10n ** BigInt(-k);
-    const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
-    return (a.m < 0n ? '-' : '') + q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '');
-  }
-  // ((2.1.0, fix/money-tables, J5-06) a decimal written out in the engine's form (−1.25 → "-1.25"), and a number as shown in a box or a
-  // table (the number format, groups, −) read as one, or null
-  function decText(a) {
-    const neg = a.m < 0n, d = (neg ? -a.m : a.m).toString();
-    if (a.e >= 0) return (neg ? '-' : '') + d + '0'.repeat(a.e);
-    const k = -a.e, t = d.padStart(k + 1, '0');
-    return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
-  }
+  // ((2.2.0, refactor/parts-qc, D-056 【３】) decAlign, decAdd, decMul, decNeg, decCmp, decDivText and decText moved as they were to the
+  // script app/assets/qc-num.js (QC.num, the namespace of the page's own scripts); the page's function takes them at its top (0020)
   const decShown = (t) => decOf(String(t).split(NF.group).join('').replace(/[\u202f\u00a0 ]/g, '').replace(NF.dec, '.').replace(/^−/, '-'));
   // ((2.1.0, fix/tool-numbers, B-10 A03) a number of a box written again from one number format into another: the decimal sign and the
   // separator of the groups swapped ("1.5" → "1,5", "1,500.5" → "1.500,5" or "1 500,5"); the rest as it is (%, 割, 万, 円 …).
