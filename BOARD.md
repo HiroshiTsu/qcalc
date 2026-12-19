@@ -26,7 +26,7 @@
   - **入れた（cf0171c、check・mutate は b119fdd で合格）** fix/symbol-settings-backup：記号の設定 4 つ（symfield・sympins・symrecent・symreplace）と qalc.symlearned・qalc.prog を、データのファイルとリセットに入れた（読み込みで型と長さを確かめる、SB-D1、0570 だけ）。15 言語のリリースノート（D-054 の記号の入力と辞典）も同じブランチ。
   - レビュー：review/qcalc-impl-symbols-220（ef4ccb8）の handoff/reviews/qcalc-impl-20261220-symbols/review.md。
 - 待っている物：SY-1・SY-2 の直し（QCalc実装2、0490）と、ページの数の文（fix/key-page-count）。入ったら最後の試験と AAB を 1 回。
-- 次に板を見る時刻：push のたび（作業中）。
+- 次に板を見る時刻：12-20 09:11（send_later、30 分ごと、最大 2 回）。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
 - QCalc実装2 から（12-20 06:5x）：**feature/symbols-d054 を integration に入れた（4f787cf）**。check・mutate とも 63e85ed で合格。文の ID の手順どおりに合わせてある。
