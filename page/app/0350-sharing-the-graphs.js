@@ -127,11 +127,11 @@
     if (sheetResolve) closeSheet(null);
     const sh = $('#sheet');
     sh.textContent = '';
-    sh.append(el('div', { class: 'stitle', text: tr('Share the graph', 'グラフを共有') }),
-      el('button', { text: tr('Picture (PNG)', '画像（PNG）'), onclick: () => closeSheet('png') }),
-      el('button', { text: tr('Moving picture (GIF)', '動く画像（GIF）') + (locked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }),
-      el('div', { class: 'pro-sheet-note', text: Q3.revInfo ? tr('The GIF shows the solid turning into being (3 seconds).', 'GIF は、立体ができていく様子です（3 秒）。') : tr('The GIF shows the graph turning around once (3 seconds).', 'GIF は、グラフが 1 回転する様子です（3 秒）。') }),
-      el('button', { text: tr('Not now', 'あとで'), onclick: () => closeSheet(null) }));
+    sh.append(el('div', { class: 'stitle', text: tr('t.share-the-graph.13c8af', 'Share the graph', 'グラフを共有') }),
+      el('button', { text: tr('t.picture-png.473b31', 'Picture (PNG)', '画像（PNG）'), onclick: () => closeSheet('png') }),
+      el('button', { text: tr('t.moving-picture-gif.c9d165', 'Moving picture (GIF)', '動く画像（GIF）') + (locked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }),
+      el('div', { class: 'pro-sheet-note', text: Q3.revInfo ? tr('t.the-gif-shows-the-solid.9d35fc', 'The GIF shows the solid turning into being (3 seconds).', 'GIF は、立体ができていく様子です（3 秒）。') : tr('t.the-gif-shows-the-graph.7728e7', 'The GIF shows the graph turning around once (3 seconds).', 'GIF は、グラフが 1 回転する様子です（3 秒）。') }),
+      el('button', { text: tr('t.not-now.e45714', 'Not now', 'あとで'), onclick: () => closeSheet(null) }));
     const k = await new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     if (k === 'png') shareData(graphPng(Q3.canvas, words, shareFull()), 'image/png', text);
     else if (k === 'gif') { if (!proGate('share_pro')) return; const g = await gif3d(); if (g) shareData(g, 'image/gif', text); }
@@ -143,7 +143,7 @@
     const c = Q3.canvas;
     if (!c || !Q3.data || Q3.gifBusy) return null;
     Q3.gifBusy = true;
-    toast(tr('Making the moving picture…', '動く画像を作っています…'), 2500);
+    toast(tr('t.making-the-moving-picture.07ed71', 'Making the moving picture…', '動く画像を作っています…'), 2500);
     const keep = { rot: Q3.rot, grow: Q3.grow, gv: c.dataset.grow };
     try {
       let w = Math.min(GIF_W, c.width), out = null;

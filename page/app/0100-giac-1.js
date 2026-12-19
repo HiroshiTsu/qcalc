@@ -84,7 +84,7 @@
     }
     const k = casKind(expr);
     if (!k || ((k === 'fallback' || k === 'first' || k === 'rule') && !casUnsolved(r, expr))) return '';
-    return tr('Press = to calculate it with Giac (the symbolic calculations)', '＝ で Giac（記号計算）を使って計算します');
+    return tr('t.press-to-calculate-it-with.3bac77', 'Press = to calculate it with Giac (the symbolic calculations)', '＝ で Giac（記号計算）を使って計算します');
   }
   let casUsed = false;
   // ((R3, 2.2.0) loaded once for all who ask, again after a failure: QalcCore.async.once, core/src/async.ts)
@@ -94,13 +94,13 @@
     return casLoading();
   }
   const CAS_FAIL = () => ({
-    angle: tr('Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians', '計算できませんでした（記号計算（Giac）はラジアンで計算します。角度をラジアンにしてください）'), // ((2.1.0, fix/cas-wrong)
-    timeout: tr('Could not calculate: it took longer than the time limit, also with Giac', '計算できませんでした（Giac でも制限時間を過ぎました）'),
-    nolimit: tr('Could not calculate: the limit does not exist', '計算できませんでした（極限はありません）'),
-    empty: tr('No solution was found', '解は見つかりませんでした'),
-    absent: tr('Could not calculate: this needs Giac, which is not in this version of the app', '計算できませんでした（Giac が要りますが、このアプリの版には入っていません）'),
-    differ: tr('Could not calculate: the two calculation engines gave different answers', '計算できませんでした（2 つの計算エンジンの答えが違いました）'),
-    check: tr('Could not calculate: the answer found did not pass its check', '計算できませんでした（求めた答えが検算で合いませんでした）') // ((2.1.0, B-7, D-024)
+    angle: tr('t.could-not-calculate-the.882729', 'Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians', '計算できませんでした（記号計算（Giac）はラジアンで計算します。角度をラジアンにしてください）'), // ((2.1.0, fix/cas-wrong)
+    timeout: tr('t.could-not-calculate-it-took.393822', 'Could not calculate: it took longer than the time limit, also with Giac', '計算できませんでした（Giac でも制限時間を過ぎました）'),
+    nolimit: tr('t.could-not-calculate-the.4172e2', 'Could not calculate: the limit does not exist', '計算できませんでした（極限はありません）'),
+    empty: tr('t.no-solution-was-found.bc319f', 'No solution was found', '解は見つかりませんでした'),
+    absent: tr('t.could-not-calculate-this.49919f', 'Could not calculate: this needs Giac, which is not in this version of the app', '計算できませんでした（Giac が要りますが、このアプリの版には入っていません）'),
+    differ: tr('t.could-not-calculate-the-two.d81d0a', 'Could not calculate: the two calculation engines gave different answers', '計算できませんでした（2 つの計算エンジンの答えが違いました）'),
+    check: tr('t.could-not-calculate-the.475df4', 'Could not calculate: the answer found did not pass its check', '計算できませんでした（求めた答えが検算で合いませんでした）') // ((2.1.0, B-7, D-024)
   });
   // ((2.1.0, fix/interior-pole, fix/limit-sides) the text of a failure of casTry: its own (c.text: a pole inside the interval, the two
   // one-sided limits) or CAS_FAIL's
@@ -353,7 +353,7 @@
         if (!pole) continue;
         const shown = await Bridge.send('calc', { expr: c.expr, opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true }); // (1/2, π/2)
         const at = shown && shown.ok && shown.result && !shown.timeout ? String(shown.result).split(/ [=≈] /)[0].trim() : c.expr;
-        return { fail: 'pole', text: trf('The integral diverges ({0} = {1} is a pole inside the interval)', '積分は発散します（{0} = {1} が区間の中の極です）', v, at) };
+        return { fail: 'pole', text: trf('t.the-integral-diverges-is-a.255e28', 'The integral diverges ({0} = {1} is a pole inside the interval)', '積分は発散します（{0} = {1} が区間の中の極です）', v, at) };
       }
     }
     return null;
@@ -383,7 +383,7 @@
     if (!L || !R) return null;
     const same = L.inf || R.inf ? L.inf === R.inf : await casBoolNum('abs((' + L.e + ') − (' + R.e + ')) ≤ 10^(−30)');
     if (same !== false) return null;
-    return { fail: 'sides', text: trf('The limit does not exist (from the left {0}, from the right {1})', '極限はありません（左から {0}、右から {1}）', L.text, R.text) };
+    return { fail: 'sides', text: trf('t.the-limit-does-not-exist.dda71b', 'The limit does not exist (from the left {0}, from the right {1})', '極限はありません（左から {0}、右から {1}）', L.text, R.text) };
   }
   // the two sides of a relation at the top level (f = g; f alone is f = 0), or null
   function topSplit(t, rel) {
@@ -571,18 +571,18 @@
     if (c && c.r) return c.r;
     if (k === 'rule') r = await engine(); // ((feature/cas-rules) the rules gave no answer: the engine, as before
     if (c && c.fail && (k === 'rule' ? r && casUnsolved(r, ex) : c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && casFailText(c)) return { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: ex };
-    return r || { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: ex };
+    return r || { ok: true, result: '', messages: [{ type: 'error', text: tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: ex };
   }
   function undoneMessage(result, messages, expr) {
     const all = String(result || ''), t = all.split(' ≈ ')[0], last = all.split(/ [=≈] /).pop();
     const M = messages || [];
     // (1.16.0, the review of 11-24 (4), H8) 1/0 stayed "= 1/0" with a warning, and the lines with it went on (#1 × 2 = 2/0)
-    if (M.some((m) => /^Division by zero/.test(String(m.text || ''))) && /\/\s*0(?![\d.,])/.test(t)) return tr('Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
-    if (/\]\s*[+−-]\s*\[/.test(t)) return tr('Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
-    if (/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t)) return tr('Could not calculate: the factorial of a negative integer is not defined', '計算できませんでした（負の整数の階乗は定義されていません）');
+    if (M.some((m) => /^Division by zero/.test(String(m.text || ''))) && /\/\s*0(?![\d.,])/.test(t)) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
+    if (/\]\s*[+−-]\s*\[/.test(t)) return tr('t.could-not-calculate-the.865ae4', 'Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
+    if (/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t)) return tr('t.could-not-calculate-the.5d9cff', 'Could not calculate: the factorial of a negative integer is not defined', '計算できませんでした（負の整数の階乗は定義されていません）');
     // ((2.0.0, 0-C) a bit operation on a number that is not whole: the engine leaves it as it is (5.5 & 3, ~5.5), or says so of shift())
     if (/&|\||xor|~|<<|>>|shift\(/i.test(String(expr || '')) && (/(?:^|[^&|])\s(?:&|\||xor)\s(?![&|])|(?:^|[^\p{L}\p{N}_])~|(?:^|[^\p{L}\p{N}_])(?:shift|xor)\(/u.test(last) || M.some((m) => /in shift\(\) must be an integer/.test(String(m.text || '')))))
-      return tr('AND, OR, XOR and the shifts work on whole numbers', 'AND・OR・XOR・シフトは整数で使えます');
+      return tr('t.and-or-xor-and-the-shifts.7f25ee', 'AND, OR, XOR and the shifts work on whole numbers', 'AND・OR・XOR・シフトは整数で使えます');
     // ((2.1.0, M03) a name before "(" that is neither a function nor one unit or variable: the engine's answer is units and letters
     // multiplied, with or without an error of its own (foo(3) = 3 fB·B): no answer, the note says why)
     const split = M.find((m) => m.unknownFn && m.split);
@@ -591,19 +591,19 @@
     // is not a function says so
     const err = M.find((m) => m.type === 'error');
     if (err) {
-      if (/in (?:factorial2|multifactorial)\(\)/.test(String(err.text))) return tr('Could not calculate: !! is for integers from −1 only', '計算できませんでした（!! は −1 以上の整数だけです）');
+      if (/in (?:factorial2|multifactorial)\(\)/.test(String(err.text))) return tr('t.could-not-calculate-is-for.deb111', 'Could not calculate: !! is for integers from −1 only', '計算できませんでした（!! は −1 以上の整数だけです）');
       const unk = M.find((m) => m.unknownFn);
-      return unk ? unk.text : localMessage(err.text) || tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）');
+      return unk ? unk.text : localMessage(err.text) || tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）');
     }
     // ((2.2.0, D-058 ③, as corrected 12-19 22:05) 0⁰ left as it is, with why: no set value (a⁰ = 1 is for a ≠ 0; 1 by agreement in places)
-    if (QalcCore.symbols.hasZeroPow(last)) return tr('0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1', '0⁰ は決まった値がありません。教科書の a⁰ = 1 は a ≠ 0 のとき。二項定理などでは 1 とする約束もあります');
+    if (QalcCore.symbols.hasZeroPow(last)) return tr('t.0-has-no-set-value-the.af2189', '0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1', '0⁰ は決まった値がありません。教科書の a⁰ = 1 は a ≠ 0 のとき。二項定理などでは 1 とする約束もあります');
     // (G1) ∞ − ∞, 0⁰, ∞/∞, 0 × ∞: not defined
     if (/∞\)?\s*[−+-]\s*\(?[+−-]?∞/.test(last) || /(^|[^\d., ])0⁰/.test(last) || /∞\)?\s*\/\s*\(?[+−-]?∞/.test(last) || /(^|[^\d.,])0\s*×\s*\(?[+−-]?∞|∞\)?\s*×\s*0(?![\d.,])/.test(last)) return UNDEFINED(prettyExpr(last.trim()));
     // (F1, G1) a function of numbers left as it is: why, where it can be told
     const fn = UNEVAL_FN.exec(last);
     if (fn) {
       const f = fn[1], num = (x) => (x === 'π' ? Math.PI : Number(String(x).replace('−', '-'))), a = num(fn[2]), b = fn[3] === undefined ? null : num(fn[3]);
-      if ((f === 'mod' || f === 'rem') && b === 0) return tr('Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
+      if ((f === 'mod' || f === 'rem') && b === 0) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
       if (!isFinite(a) || Math.abs(a) >= 1e15) return TOO_LARGE();
       // (the call as worked out, gamma(−1), or as typed when the engine has its decimals: tan(1.5707963267949) → tan(π/2))
       const call = sayable(fn[0].replace(/^[^\p{L}]+/u, '')) || typedCall(expr, f);
@@ -612,20 +612,20 @@
       if (f === 'zeta' && a === 1) return POLE(call);
       if (/^(tan|sec|cot|csc)$/.test(f)) return POLE(call);
       if (/^(factorial|gamma|lgamma|fibonacci|lucas)$/.test(f)) return TOO_LARGE();
-      return tr('Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）');
+      return tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）');
     }
     if (/\d(?:E[−+-]?\d+)?\)?\s*!(?!=)/.test(all)) return TOO_LARGE();
     // (W5) an integral, a sum or a limit left as it is, a power of a matrix the engine leaves (√([1 2; 3 4]))
-    if (/∫\(|(?:^|[^\p{L}\p{N}_])integrate\(/u.test(last)) return tr('Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
-    if (/[Σ∏]\(|(?:^|[^\p{L}\p{N}_])(?:sum|product)\(/u.test(last)) return tr('Could not calculate: the sum could not be worked out', '計算できませんでした（和を計算できませんでした）');
-    if (/(?:^|[^\p{L}\p{N}_])limit\(/u.test(last)) return tr('The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
-    if (/√\(\s*\[|\]\s*\)?\s*\^\s*\(?[−-]?\d*\.\d/.test(last)) return tr('Could not calculate: this power of a matrix cannot be worked out', '計算できませんでした（行列のこの累乗は計算できません）');
+    if (/∫\(|(?:^|[^\p{L}\p{N}_])integrate\(/u.test(last)) return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
+    if (/[Σ∏]\(|(?:^|[^\p{L}\p{N}_])(?:sum|product)\(/u.test(last)) return tr('t.could-not-calculate-the-sum.a93517', 'Could not calculate: the sum could not be worked out', '計算できませんでした（和を計算できませんでした）');
+    if (/(?:^|[^\p{L}\p{N}_])limit\(/u.test(last)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
+    if (/√\(\s*\[|\]\s*\)?\s*\^\s*\(?[−-]?\d*\.\d/.test(last)) return tr('t.could-not-calculate-this.27f816', 'Could not calculate: this power of a matrix cannot be worked out', '計算できませんでした（行列のこの累乗は計算できません）');
     // (G1: fibonacci(10^12)) an overflow left the formula with its decimals
     if (M.some((m) => /^Floating point (?:overflow|underflow)/.test(String(m.text || ''))) && !/^[−-]?[\d.]+(?:E[−+-]?\d+)?$/.test(last.trim())) return TOO_LARGE();
     // (G4) a limit not found: the answer still has the variable (limit(sin(1/x), x, 0) = sin(1/x))
     const lim = expr && /^\s*limit\(/.test(expr) ? topArgs(expr.slice(expr.indexOf('(') + 1)) : null;
     const lv = lim ? (lim.length >= 3 ? lim[2].trim().replace(/^\\/, '') : 'x') : '';
-    if (lim && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(lv) && (usesName(last, lv) || last.indexOf("'" + lv + "'") >= 0)) return tr('The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
+    if (lim && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(lv) && (usesName(last, lv) || last.indexOf("'" + lv + "'") >= 0)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
     // ((2.1.0, fix/definite-integral, found with spike/cas-giac) a definite integral answered with an antiderivative: when the engine
     // cannot work out some integrals to ∞ it gives the indefinite one, integrate(sin(x)/x, 0, ∞) = Si(x) + C (π/2), and it was shown as the
     // answer. Not when the limits use the variable (integrate(x, 0, x) is a question of its own)
@@ -633,7 +633,7 @@
     if (itg && itg.length >= 3) {
       const iv = itg.length >= 4 ? itg[3].trim() : 'x';
       if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(iv) && !usesName(itg[1], iv) && !usesName(itg[2], iv) && (/(^|[^\p{L}\p{N}_])C\s*$|^\s*C\s*[−+-]/u.test(t) || usesName(last, iv))) {
-        return tr('Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
+        return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
       }
     }
     return '';
@@ -700,9 +700,9 @@
         if (rep) {
           s = s.slice(0, at) + rep.join(', ') + s.slice(at + args.join(',').length);
           if (f === 'integrate' && args.length === 2) continue; // the indefinite integral: its "+ C" says so
-          notes.push(f === 'integrate' ? tr('Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
-            : f === 'limit' ? tr('Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
-              : trf('Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
+          notes.push(f === 'integrate' ? tr('t.read-in-the-order-integrate.cf2caa', 'Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
+            : f === 'limit' ? tr('t.read-in-the-order-limit.52aaac', 'Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
+              : trf('t.read-in-the-order-expression.2fcd2c', 'Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
           continue;
         }
       }
@@ -719,7 +719,7 @@
     for (const m of s.matchAll(/(^|[^\p{L}\p{N}_\\])(sum|product)\(/gu)) {
       const args = topArgs(s.slice(m.index + m[0].length));
       // ((2.1.0, feature/cas-giac) with Giac: Giac works it out (D-018), the engine is not asked first)
-      if (args && args.length >= 3 && /^\s*\+?\s*(?:∞|infinity)\s*$/.test(args[2]) && !casOn()) return { expr: s, error: tr('An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）'), notes };
+      if (args && args.length >= 3 && /^\s*\+?\s*(?:∞|infinity)\s*$/.test(args[2]) && !casOn()) return { expr: s, error: tr('t.an-infinite-sum-cannot-be.581406', 'An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）'), notes };
     }
     // G9
     s = s.replace(/(^|[^\p{L}\p{N}_])(gcd|lcm)\(\s*([−-]?\d+(?:\s*,\s*[−-]?\d+)+)\s*\)/gu, (all, pre, f, list) => {
@@ -790,19 +790,19 @@
   // leaves as it is) is a warning (calc: mismatch), also with the setting off.
   // (as a function: the names in the language of the page, tr())
   const QUANTITY = () => ({
-    'm1': tr('length', '長さ'), 'm2': tr('area', '面積'), 'm3': tr('volume', '体積'),
-    'kg1': tr('mass', '質量'), 's1': tr('time', '時間'), 'K1': tr('temperature', '温度'),
-    'A1': tr('electric current', '電流'), 'mol1': tr('amount of substance', '物質量'), 'cd1': tr('luminous intensity', '光度'),
-    'm1 s-1': tr('speed', '速さ'), 'm1 s-2': tr('acceleration', '加速度'), 'kg1 m1 s-2': tr('force', '力'),
-    'kg1 m2 s-2': tr('energy (work, heat)', 'エネルギー（仕事・熱量）'), 'kg1 m2 s-3': tr('power', '仕事率（電力）'), 'kg1 m-1 s-2': tr('pressure', '圧力'),
-    'kg1 m1 s-1': tr('momentum (impulse)', '運動量（力積）'), 's-1': tr('frequency', '振動数（周波数）'), 's1 A1': tr('electric charge', '電気量'),
-    'kg1 m2 s-3 A-1': tr('voltage', '電圧'), 'kg1 m2 s-3 A-2': tr('resistance', '電気抵抗'), 'kg-1 m-2 s4 A2': tr('capacitance', '電気容量'),
-    'kg1 s-2 A-1': tr('magnetic flux density', '磁束密度'), 'kg1 m2 s-2 A-1': tr('magnetic flux', '磁束'), 'kg1 m2 s-2 A-2': tr('inductance', 'インダクタンス'),
-    'kg1 m-3': tr('density', '密度'), 'm3 s-1': tr('flow rate', '流量'), 'kg1 m2 s-1': tr('angular momentum', '角運動量'),
-    'kg1 m2': tr('moment of inertia', '慣性モーメント'), 'kg1 s-2': tr('spring constant', 'ばね定数'), 'kg1 m2 s-2 K-1': tr('heat capacity', '熱容量'),
-    'm2 s-2 K-1': tr('specific heat', '比熱'), 'kg1 m1 s-3 A-1': tr('electric field', '電場の強さ'), 'm-1 A1': tr('magnetic field', '磁場の強さ'),
-    'kg1 s-1': tr('mass flow rate', '質量流量'), 'kg1 m-1 s-1': tr('viscosity', '粘度'), 'kg1 m2 s-2 mol-1': tr('energy per mole', 'モルあたりのエネルギー'),
-    'mol1 m-3': tr('concentration', 'モル濃度'), 'm2 s-1': tr('kinematic viscosity', '動粘度'), 'kg-1 m3 s-2': tr('unit of the gravitational constant', '万有引力定数の単位')
+    'm1': tr('t.length.3d5497', 'length', '長さ'), 'm2': tr('t.area.699e8a', 'area', '面積'), 'm3': tr('t.volume.d387fc', 'volume', '体積'),
+    'kg1': tr('t.mass.96dcf3', 'mass', '質量'), 's1': tr('t.time.714eea', 'time', '時間'), 'K1': tr('t.temperature.7033e9', 'temperature', '温度'),
+    'A1': tr('t.electric-current.004eb3', 'electric current', '電流'), 'mol1': tr('t.amount-of-substance.42442a', 'amount of substance', '物質量'), 'cd1': tr('t.luminous-intensity.e60438', 'luminous intensity', '光度'),
+    'm1 s-1': tr('t.speed.92b632', 'speed', '速さ'), 'm1 s-2': tr('t.acceleration.80879c', 'acceleration', '加速度'), 'kg1 m1 s-2': tr('t.force.fafec1', 'force', '力'),
+    'kg1 m2 s-2': tr('t.energy-work-heat.f3830d', 'energy (work, heat)', 'エネルギー（仕事・熱量）'), 'kg1 m2 s-3': tr('t.power.b573f2', 'power', '仕事率（電力）'), 'kg1 m-1 s-2': tr('t.pressure.3b4c0c', 'pressure', '圧力'),
+    'kg1 m1 s-1': tr('t.momentum-impulse.8b2f30', 'momentum (impulse)', '運動量（力積）'), 's-1': tr('t.frequency.48a883', 'frequency', '振動数（周波数）'), 's1 A1': tr('t.electric-charge.a4116d', 'electric charge', '電気量'),
+    'kg1 m2 s-3 A-1': tr('t.voltage.cb8dbf', 'voltage', '電圧'), 'kg1 m2 s-3 A-2': tr('t.resistance.181efe', 'resistance', '電気抵抗'), 'kg-1 m-2 s4 A2': tr('t.capacitance.7e1acc', 'capacitance', '電気容量'),
+    'kg1 s-2 A-1': tr('t.magnetic-flux-density.6559b9', 'magnetic flux density', '磁束密度'), 'kg1 m2 s-2 A-1': tr('t.magnetic-flux.6ec5df', 'magnetic flux', '磁束'), 'kg1 m2 s-2 A-2': tr('t.inductance.12e8b5', 'inductance', 'インダクタンス'),
+    'kg1 m-3': tr('t.density.bbbf26', 'density', '密度'), 'm3 s-1': tr('t.flow-rate.602391', 'flow rate', '流量'), 'kg1 m2 s-1': tr('t.angular-momentum.8a7796', 'angular momentum', '角運動量'),
+    'kg1 m2': tr('t.moment-of-inertia.92ca8b', 'moment of inertia', '慣性モーメント'), 'kg1 s-2': tr('t.spring-constant.66ac19', 'spring constant', 'ばね定数'), 'kg1 m2 s-2 K-1': tr('t.heat-capacity.eea53d', 'heat capacity', '熱容量'),
+    'm2 s-2 K-1': tr('t.specific-heat.8c609a', 'specific heat', '比熱'), 'kg1 m1 s-3 A-1': tr('t.electric-field.2ec848', 'electric field', '電場の強さ'), 'm-1 A1': tr('t.magnetic-field.a95bf0', 'magnetic field', '磁場の強さ'),
+    'kg1 s-1': tr('t.mass-flow-rate.026bd4', 'mass flow rate', '質量流量'), 'kg1 m-1 s-1': tr('t.viscosity.217345', 'viscosity', '粘度'), 'kg1 m2 s-2 mol-1': tr('t.energy-per-mole.cedc5b', 'energy per mole', 'モルあたりのエネルギー'),
+    'mol1 m-3': tr('t.concentration.66d80f', 'concentration', 'モル濃度'), 'm2 s-1': tr('t.kinematic-viscosity.f73d15', 'kinematic viscosity', '動粘度'), 'kg-1 m3 s-2': tr('t.unit-of-the-gravitational.593cbc', 'unit of the gravitational constant', '万有引力定数の単位')
   });
   const quantityName = (dim) => own(QUANTITY(), String(dim || '')) || '';
   // a dimension as a unit: "kg1 m-1 s-2" → kg/(m·s²); "" → (a number without a unit)
@@ -814,12 +814,12 @@
       if (!m) continue;
       if (m[2][0] === '-') down.push(m[1] + sup(m[2].slice(1))); else up.push(m[1] + sup(m[2]));
     }
-    if (!up.length && !down.length) return tr('a number without a unit', '単位のない数');
+    if (!up.length && !down.length) return tr('t.a-number-without-a-unit.dbcfda', 'a number without a unit', '単位のない数');
     const top = up.length ? up.join('·') : '1';
     return down.length ? top + '/' + (down.length > 1 ? '(' + down.join('·') + ')' : down[0]) : top;
   }
   function mismatchNote(mm) {
-    return trf('Units that do not match are added ({0} and {1}): the answer is not one quantity',
+    return trf('t.units-that-do-not-match-are.b09dbb', 'Units that do not match are added ({0} and {1}): the answer is not one quantity',
       '単位の合わない量の足し算です（{0} と {1}）。答えは 1 つの量になりません', dimText(mm.a), dimText(mm.b));
   }
   // the line for an answer (units: from the engine; result: the answer's text)
@@ -837,9 +837,9 @@
     const same = base.replace(/\s/g, '') === res.replace(/\s/g, '');
     if (same && !q) return;
     if (q) unitEl.append(el('span', { class: 'u-q', text: q }));
-    if (same) unitEl.append(tr(' (SI units)', '（SI の単位）'));
+    if (same) unitEl.append(tr('t.si-units.e388b9', ' (SI units)', '（SI の単位）'));
     else {
-      unitEl.append(q ? tr(' · SI: ', '　SI：') : tr('SI: ', 'SI：'));
+      unitEl.append(q ? tr('t.si.52c7ae', ' · SI: ', '　SI：') : tr('t.si.03dd11', 'SI: ', 'SI：'));
       const v = el('span', { class: 'u-val' });
       plainInto(v, groupText((units.approx ? '≈ ' : '') + displayText(base)), !!units.approx);
       unitEl.append(v);
@@ -882,7 +882,7 @@
     // says more than the field: "6 × 7" read as "6 × 7" was there twice. It keeps its place (no jump while typing), and its text)
     parsedEl.classList.toggle('same', sameAsTyped(parsedEl.textContent, exprEl.value));
     const err = (r.messages || []).find((m) => m.type === 'error');
-    if (r.deferred) previewEl.textContent = tr('Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）');
+    if (r.deferred) previewEl.textContent = tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）');
     else if (r.timeout) previewEl.textContent = '…';
     else if (undoneMessage(r.result, r.messages, r.srcExpr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
     else if (err) { previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg error'; }
@@ -925,19 +925,19 @@
     try { defined = Array.from(definedVars); } catch (e) { defined = []; }
     return QalcCore.symbols.readings(expr, defined).map((r) => {
       const p = toDisplay(r.part);
-      if (r.kind === 'greek') return trf('{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …', '{0} は文字（未知数）です。定数は名前で入れます（fine_structure、golden など）', r.part);
-      if (r.kind === 'not-logic') return trf('¬{0} is worked out as “not” (1 true, 0 false)', '¬{0} は論理の否定（not）として計算しました（1 は真、0 は偽）', p);
-      if (r.kind === 'not-bits') return trf('¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
-      if (r.kind === 'spaced-div') return trf('{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
-      return trf('{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
+      if (r.kind === 'greek') return trf('t.letters-unknowns-not.0d7890', '{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …', '{0} は文字（未知数）です。定数は名前で入れます（fine_structure、golden など）', r.part);
+      if (r.kind === 'not-logic') return trf('t.is-worked-out-as-not-1-true.30a43d', '¬{0} is worked out as “not” (1 true, 0 false)', '¬{0} は論理の否定（not）として計算しました（1 は真、0 は偽）', p);
+      if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
+      if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
+      return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');
   }
   function inchNote(expr) {
     const fix = inchHint(expr);
     if (!fix) return null;
     const shown = toDisplay(fix);
-    return el('span', { class: 'inch-note' }, el('span', { text: tr('“in” was worked out as the inch. To convert: ', 'in はインチとして計算しました。換算なら：') }),
-      tapButton({ class: 'chip inch-fix', type: 'button', text: shown, 'aria-label': trf('Put {0} into the field', '{0} を入力欄に入れる', shown) }, () => {
+    return el('span', { class: 'inch-note' }, el('span', { text: tr('t.in-was-worked-out-as-the.99056b', '“in” was worked out as the inch. To convert: ', 'in はインチとして計算しました。換算なら：') }),
+      tapButton({ class: 'chip inch-fix', type: 'button', text: shown, 'aria-label': trf('t.put-into-the-field.341099', 'Put {0} into the field', '{0} を入力欄に入れる', shown) }, () => {
         if (histEdit) endHistEdit(true);
         if (kept) releaseKept('clear');
         setExpr(fix); focusExpr();
@@ -971,7 +971,7 @@
       committing = false; stopping = false;
       clearInterval(busyTimer); clearInterval(cancelTimer);
       previewEl.textContent = '';
-      msgEl.textContent = tr('Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
+      msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
     }
   }
@@ -979,25 +979,25 @@
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim();
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
-      if (raw === kept.raw && !keptStale()) { toast(trf('Already in the history as #{0}', '履歴の #{0} に記録してあります', kept.h.n), 1800); return; }
+      if (raw === kept.raw && !keptStale()) { toast(trf('t.already-in-the-history-as.7eca6e', 'Already in the history as #{0}', '履歴の #{0} に記録してあります', kept.h.n), 1800); return; }
       releaseKept('type');
     }
     // ((1.18.0, 11-30 07:28) "=" that records nothing says why)
-    if (committing) { toast(tr('Still working out the calculation before: = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
-    if (!raw) { if (given === undefined) toast(tr('Type an expression first', '先に式を入れてください'), 1400); return; }
+    if (committing) { toast(tr('t.still-working-out-the.5df412', 'Still working out the calculation before: = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
+    if (!raw) { if (given === undefined) toast(tr('t.type-an-expression-first.0ffbab', 'Type an expression first', '先に式を入れてください'), 1400); return; }
     // 1.12.0: "=" while the engine is starting is kept, and the expression in the field then is
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
-    if (!engineReady && given !== undefined) { toast(tr('The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
+    if (!engineReady && given !== undefined) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT, a line of theirs)
     if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
-    if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; }
+    if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('t.starting-the-calculation.6f307d', 'Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; }
     const expr = withoutOpenTo(normalizeExpr(raw));
-    if (!expr) { msgEl.textContent = tr('Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
+    if (!expr) { msgEl.textContent = tr('t.nothing-to-calculate-yet.0db0a8', 'Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
     const fp = formatProblem(raw);
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) {
       selectBox(false);
-      msgEl.textContent = tr('Fill in the boxes □ first', '先に □ の欄を埋めてください');
+      msgEl.textContent = tr('t.fill-in-the-boxes-first.4b4d66', 'Fill in the boxes □ first', '先に □ の欄を埋めてください');
       msgEl.className = 'msg error';
       return;
     }
@@ -1013,14 +1013,14 @@
     msgEl.textContent = ''; msgEl.className = 'msg';
     // ((1.17.1, the owner's request of 11-29 14:43, ④) with the line kept after =, the preview stays where it is and becomes the big
     // answer: "Calculating…" only when it takes longer)
-    if (S.keep_eq !== false && given === undefined && !histEdit) setTimeout(() => { if (committing && !stopping && !/^\s*計算中|^\s*Calculating/.test(previewEl.textContent)) previewEl.textContent = tr('Calculating…', '計算中…'); }, 400);
-    else previewEl.textContent = tr('Calculating…', '計算中…');
+    if (S.keep_eq !== false && given === undefined && !histEdit) setTimeout(() => { if (committing && !stopping && !/^\s*計算中|^\s*Calculating/.test(previewEl.textContent)) previewEl.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); }, 400);
+    else previewEl.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // from the first second: the seconds so far, and that a tap stops the calculation
     const limit = timeLimit(), started = clock.now();
     busyTimer = setInterval(() => {
       if (!committing || stopping) return;
       const s = Math.floor((clock.now() - started) / 1000);
-      if (s >= 1) previewEl.textContent = trf('Calculating… {0} s (tap here to stop)', '計算中… {0} 秒（ここをタップで中止）', s);
+      if (s >= 1) previewEl.textContent = trf('t.calculating-s-tap-here-to.3a8990', 'Calculating… {0} s (tap here to stop)', '計算中… {0} 秒（ここをタップで中止）', s);
     }, 1000);
     // (1.15.0) a line of the history being edited: worked out in its place (ans of the lines above it, not stored)
     const editing = given === undefined && histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
@@ -1072,7 +1072,7 @@
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
         if (c && c.fail && (casK === 'rule' ? r && casUnsolved(r, rx.expr) : c.fail === 'differ' || c.fail === 'check' || casK === 'only' || casUnsolved(r, rx.expr)) && casFailText(c)) r = { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: rx.expr };
-        else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+        else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
       if (r0 && r !== r0 && !r.cas) { ansAgain(r0); ansBack = true; }
@@ -1107,22 +1107,22 @@
     if ((!r.ok && r.code !== 'cancelled') || r.timeout) REVIEW.err = true;
     if (!r.ok) {
       previewEl.textContent = '';
-      msgEl.textContent = r.code === 'cancelled' ? tr('The calculation was stopped', '計算を中止しました') : (localMessage(r.error) || tr('Could not calculate', '計算できませんでした'));
+      msgEl.textContent = r.code === 'cancelled' ? tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました') : (localMessage(r.error) || tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'));
       msgEl.className = 'msg error';
       return;
     }
     if (r.timeout) {
       previewEl.textContent = '';
-      msgEl.textContent = trf('The calculation took longer than the time limit ({0} s) and was stopped. The time limit can be changed in Settings',
+      msgEl.textContent = trf('t.the-calculation-took-longer.547f0e', 'The calculation took longer than the time limit ({0} s) and was stopped. The time limit can be changed in Settings',
         '制限時間（{0} 秒）を過ぎたため計算を中止しました。制限時間は設定で変えられます', limit)
-        + (/(^|[^\p{L}\p{N}_])taylor\(/u.test(raw) ? ' ' + tr('(A Taylor series of a lower degree is faster)', '（テイラー展開は次数を下げると速くなります）') : '');
+        + (/(^|[^\p{L}\p{N}_])taylor\(/u.test(raw) ? ' ' + tr('t.a-taylor-series-of-a-lower.8b59cf', '(A Taylor series of a lower degree is faster)', '（テイラー展開は次数を下げると速くなります）') : '');
       msgEl.className = 'msg error';
       return;
     }
     if (!r.result) {
       const err = (r.messages || []).find((m) => m.type === 'error');
       previewEl.textContent = '';
-      msgEl.textContent = err ? localMessage(err.text) : tr('Check the expression', '式を確認してください');
+      msgEl.textContent = err ? localMessage(err.text) : tr('t.check-the-expression.aaff70', 'Check the expression', '式を確認してください');
       msgEl.className = 'msg error';
       return;
     }
@@ -1171,7 +1171,7 @@
         // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
         // a new calculation with the settings now, and = makes it a new line (as when a setting changes after =))
         releaseKept('edit', false);
-        toast(trf('#{0} was worked out with the settings before the change; = works it out again', '#{0} は変える前の設定で計算しました。もう一度 = で今の設定で計算します', entry.n), 3000);
+        toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; = works it out again', '#{0} は変える前の設定で計算しました。もう一度 = で今の設定で計算します', entry.n), 3000);
       } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
     } else if (exprEl.value.trim() === raw) {
       exprEl.value = '';
@@ -1233,7 +1233,7 @@
   function flashRecorded(h) {
     if (!kept || kept.h !== h) return;
     clearTimeout(flashTimer);
-    keptNoEl.textContent = trf('✓ #{0} recorded', '✓ #{0} 記録', h.n);
+    keptNoEl.textContent = trf('t.recorded.d9d12c', '✓ #{0} recorded', '✓ #{0} 記録', h.n);
     keptNoEl.classList.add('kept-ok');
     flashTimer = setTimeout(() => { keptNoEl.classList.remove('kept-ok'); if (kept && kept.h === h) keptNoEl.textContent = '#' + h.n; }, 1500);
   }
@@ -1268,7 +1268,7 @@
     if (inch) { if (notes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(inch); msgEl.classList.add('has-inch'); }
     // ((2.1.0, feature/cas-giac, D-021) "Calculated with Giac" under the answer at once, as under its line of the history: the line kept
     // here is drawn in the history only with the next calculation)
-    if (h.cas && h.cas.by === 'giac') { if (msgEl.childNodes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(el('span', { class: 'kept-cas', text: tr('Calculated with Giac', 'Giac で計算') })); }
+    if (h.cas && h.cas.by === 'giac') { if (msgEl.childNodes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(el('span', { class: 'kept-cas', text: tr('t.calculated-with-giac.cf468f', 'Calculated with Giac', 'Giac で計算') })); }
     wholeBtn.hidden = false;
     plotBtnEl.hidden = true;
     // ((2.0.0, 12-08) the line is done: no suggestions for its last word (after "100 USD to EUR" and = the row offered "eurocent");
@@ -1448,15 +1448,15 @@
     if (kind === 'function') tempFuncs.set(name, { sig: fm ? nm[2].trim() : name + '(x)', expr: args[0] });
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
-    toast(kind === 'function' ? trf('{0} is defined', '{0} を定義しました', shown)
-      : trf('{0} is now {1} in every expression', 'これ以降、{0} は {1} として計算します', shown, clip(r.result, 24)), 9000,
-    [tr('Undo', '取り消す'), async () => {
+    toast(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
+      : trf('t.is-now-in-every-expression.ec33b3', '{0} is now {1} in every expression', 'これ以降、{0} は {1} として計算します', shown, clip(r.result, 24)), 9000,
+    [tr('t.undo.39fc72', 'Undo', '取り消す'), async () => {
       const d = await Bridge.send('delete_def', { kind, name });
       if (!d.ok) { toast(localMessage(d.error)); return; }
       if (kind === 'function') tempFuncs.delete(name);
       invalidateCatalogs();
       await refreshDefined();
-      toast(trf('The definition of {0} was taken back', '{0} の定義を取り消しました', shown));
+      toast(trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown));
       if (CF.id) formChanged(); else exprChanged();
     }]);
   }

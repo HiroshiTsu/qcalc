@@ -5,9 +5,9 @@
   // ((1.19.0, the owner's request of 12-02 21:14) the themes: the look of the whole calculator (QCalc Pro; "Standard", the look of
   // before, stays free and follows "Light or dark"). A theme has its own colors, light or dark whatever "Light or dark" says
   // (the setting says so); its palette is in style.css (:root[data-skin]). [id, name, its base (the class "dark")]
-  const SKINS = () => [['black', tr('Black & Gold', 'ブラック＆ゴールド'), 'dark'], ['silver', tr('Silver', 'シルバー'), 'light'],
-    ['navy', tr('Navy', 'ネイビー'), 'dark'], ['rose', tr('Rose gold', 'ローズゴールド'), 'light'], ['retro', tr('Retro', 'レトロ'), 'dark'],
-    ['carbon', tr('Carbon', 'カーボン'), 'dark']];
+  const SKINS = () => [['black', tr('t.black-gold.d539e8', 'Black & Gold', 'ブラック＆ゴールド'), 'dark'], ['silver', tr('t.silver.8697f4', 'Silver', 'シルバー'), 'light'],
+    ['navy', tr('t.navy.0229e9', 'Navy', 'ネイビー'), 'dark'], ['rose', tr('t.rose-gold.7a4f96', 'Rose gold', 'ローズゴールド'), 'light'], ['retro', tr('t.retro.0bd923', 'Retro', 'レトロ'), 'dark'],
+    ['carbon', tr('t.carbon.609756', 'Carbon', 'カーボン'), 'dark']];
   const activeSkin = () => (hasPro() && SKINS().some(([v]) => v === S.skin) ? S.skin : '');
   // a theme in small: a calculator with its display and a few keys, in its colors (style.css .skin-tile[data-skin])
   function skinFace(id) {
@@ -46,13 +46,13 @@
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return;
     if ($('#sheet').classList.contains('open')) return;
     store.set('qalc.skintip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
-    const card = el('div', { class: 'news-card skin-tip', role: 'region', 'aria-label': tr('You can choose a theme', 'テーマを選べます') });
+    const card = el('div', { class: 'news-card skin-tip', role: 'region', 'aria-label': tr('t.you-can-choose-a-theme.19fcff', 'You can choose a theme', 'テーマを選べます') });
     card.append(el('div', { class: 'skin-tip-row' }, skinFace('black'),
-      el('div', { class: 'skin-tip-t' }, el('div', { class: 'news-t' }, el('span', { text: tr('You can choose a theme', 'テーマを選べます') })),
-        el('div', { class: 'skin-tip-s', text: tr('Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)', 'ブラック＆ゴールドなど、電卓全体の見た目を 6 種類の高級テーマから（QCalc Pro）') }))),
+      el('div', { class: 'skin-tip-t' }, el('div', { class: 'news-t' }, el('span', { text: tr('t.you-can-choose-a-theme.19fcff', 'You can choose a theme', 'テーマを選べます') })),
+        el('div', { class: 'skin-tip-s', text: tr('t.six-luxury-looks-for-the.1bbc1a', 'Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)', 'ブラック＆ゴールドなど、電卓全体の見た目を 6 種類の高級テーマから（QCalc Pro）') }))),
       el('div', { class: 'skin-tip-b' },
-        el('button', { class: 'btn primary skin-tip-see', type: 'button', text: tr('Take a look', '見てみる'), onclick: () => { closeSkinTip(); openThemes(); } }),
-        el('button', { class: 'btn skin-tip-close', type: 'button', text: tr('Close', '閉じる'), onclick: () => closeSkinTip() })));
+        el('button', { class: 'btn primary skin-tip-see', type: 'button', text: tr('t.take-a-look.721a0a', 'Take a look', '見てみる'), onclick: () => { closeSkinTip(); openThemes(); } }),
+        el('button', { class: 'btn skin-tip-close', type: 'button', text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSkinTip() })));
     skinTip = card;
     histEl.append(card);
     histEl.scrollTop = Math.max(0, card.offsetTop - histEl.offsetTop - 4);
@@ -149,7 +149,7 @@
     if (r && r.ok) {
       if (r.time) ratesTime = r.time;
       invalidateCatalogs();
-      if (!before || now - before >= RATES_TELL) toast(tr('Exchange rates updated', '為替レートを最新に更新しました'), 1800);
+      if (!before || now - before >= RATES_TELL) toast(tr('t.exchange-rates-updated.75bccd', 'Exchange rates updated', '為替レートを最新に更新しました'), 1800);
       if (exprEl.value.trim()) exprChanged();
     }
   }
@@ -162,23 +162,23 @@
   // the texts of index.html are in English; in the other languages they are replaced at start
   function localizeStatic() {
     if (LANG === 'en') return;
-    const setTr = (sel, attr, en, ja) => { const e = $(sel); if (e) e.setAttribute(attr, tr(en, ja)); };
-    setTr('#btn-menu', 'aria-label', 'Menu', 'メニュー');
-    setTr('#btn-hist', 'aria-label', 'History', '履歴');
-    setTr('#chip-angle', 'title', 'Angle unit', '角度の単位');
-    setTr('#chip-approx', 'title', 'Exact or approximate', '厳密計算・近似');
-    setTr('#chip-base', 'title', 'Number base of results', '結果の進数');
-    setTr('#chip-prec', 'title', 'Precision (significant digits)', '有効桁数');
-    setTr('#history', 'aria-label', 'History', '計算の履歴');
-    setTr('#expr', 'placeholder', 'Enter an expression', '式を入力');
-    setTr('#pages', 'aria-label', 'Keys', 'キーの種類');
-    setTr('#drawer', 'aria-label', 'Menu', 'メニュー');
-    setTr('#suggest', 'aria-label', 'Suggestions', '候補');
-    setTr('#cform', 'aria-label', 'Form', '入力フォーム');
-    setTr('#varpop', 'aria-label', 'Letters', '文字');
-    setTr('#plotbtn', 'aria-label', 'Graph of this expression', 'この式のグラフ');
-    undoEl.textContent = tr('↶ Undo', '↶ 元に戻す');
-    nextBoxEl.textContent = tr('Next box ▶', '次の欄 ▶');
+    const setTr = (sel, attr, id, en, ja) => { const e = $(sel); if (e) e.setAttribute(attr, tr(id, en, ja)); };
+    setTr('#btn-menu', 'aria-label', 't.menu.57f5f5', 'Menu', 'メニュー');
+    setTr('#btn-hist', 'aria-label', 't.history.90ccd6', 'History', '履歴');
+    setTr('#chip-angle', 'title', 't.angle-unit.df6eaf', 'Angle unit', '角度の単位');
+    setTr('#chip-approx', 'title', 't.exact-or-approximate.121b69', 'Exact or approximate', '厳密計算・近似');
+    setTr('#chip-base', 'title', 't.number-base-of-results.aa7eca', 'Number base of results', '結果の進数');
+    setTr('#chip-prec', 'title', 't.precision-significant-digits.3886ba', 'Precision (significant digits)', '有効桁数');
+    setTr('#history', 'aria-label', 't.history.90ccd6', 'History', '計算の履歴');
+    setTr('#expr', 'placeholder', 't.enter-an-expression.fdf7c7', 'Enter an expression', '式を入力');
+    setTr('#pages', 'aria-label', 't.keys.e5651c', 'Keys', 'キーの種類');
+    setTr('#drawer', 'aria-label', 't.menu.57f5f5', 'Menu', 'メニュー');
+    setTr('#suggest', 'aria-label', 't.suggestions.861edb', 'Suggestions', '候補');
+    setTr('#cform', 'aria-label', 't.form.804463', 'Form', '入力フォーム');
+    setTr('#varpop', 'aria-label', 't.letters.6a37a6', 'Letters', '文字');
+    setTr('#plotbtn', 'aria-label', 't.graph-of-this-expression.fdffa9', 'Graph of this expression', 'この式のグラフ');
+    undoEl.textContent = tr('t.undo.6840d5', '↶ Undo', '↶ 元に戻す');
+    nextBoxEl.textContent = tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶');
   }
   // "Language" in the menu and in the settings (LANG_TITLE): the page is loaded again in the new language
   // 1.12.0: "Same as device" first, with the language it gives now; ✓ on it while no language has
@@ -191,10 +191,10 @@
   // "Same as device / 端末の設定に合わせる (now 日本語)": in the language of the page and in English
   function langAutoLabel() {
     const name = (LANG_NAMES.find((x) => x[0] === deviceLang()) || LANG_NAMES[0])[1];
-    const now = trf('(now {0})', '（今は {0}）', name);
-    return (LANG === 'en' ? 'Same as device' : tr('Same as device', '端末の設定に合わせる') + ' / Same as device') + (now[0] === '（' ? '' : ' ') + now;
+    const now = trf('t.now.e2a4ff', '(now {0})', '（今は {0}）', name);
+    return (LANG === 'en' ? 'Same as device' : tr('t.same-as-device.13cf93', 'Same as device', '端末の設定に合わせる') + ' / Same as device') + (now[0] === '（' ? '' : ' ') + now;
   }
-  function langAutoNote() { return tr('When QCalc does not have the language of the device, it is in English', '端末の言語に QCalc がないときは英語になります'); }
+  function langAutoNote() { return tr('t.when-qcalc-does-not-have-the.99a33d', 'When QCalc does not have the language of the device, it is in English', '端末の言語に QCalc がないときは英語になります'); }
   function setLanguage(lang) {
     if (lang === 'auto') {
       // no language of one's own: qalc.lang and qalc.langsys go, and on Android 13 and later the
@@ -286,13 +286,13 @@
     }
   }
   async function startEngine() {
-    previewEl.textContent = tr('Starting the calculation engine…', '計算エンジンを準備中…');
+    previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
     const r = await Bridge.send('init');
     previewEl.textContent = '';
     engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); // ((2.1.0) for the list "Technologies in use")
     if (!r.ok) {
       commitWaiting = false;
-      msgEl.textContent = (localMessage(r.error) || tr('Could not start the calculation engine', '計算エンジンを起動できませんでした')) + tr(' (tap here to try again)', '（ここをタップすると、もう一度試します）');
+      msgEl.textContent = (localMessage(r.error) || tr('t.could-not-start-the.05fbc7', 'Could not start the calculation engine', '計算エンジンを起動できませんでした')) + tr('t.tap-here-to-try-again.aa8d8b', ' (tap here to try again)', '（ここをタップすると、もう一度試します）');
       msgEl.className = 'msg error';
       msgEl.onclick = () => { msgEl.onclick = null; msgEl.textContent = ''; msgEl.className = 'msg'; startEngine(); };
       return;
@@ -313,12 +313,12 @@
         else if (ansFromPage && !ansLater) Bridge.send('set_ans', ANS_NONE);
       } else if (ansFromPage) Bridge.send('set_ans', ANS_NONE); // ((H04) no line that is ans: an empty history, only lines of tools
     });
-    if (r.defs_error) step('defs toast', () => toast(tr('The saved user definitions could not be read, so their file was moved aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));
+    if (r.defs_error) step('defs toast', () => toast(tr('t.the-saved-user-definitions.1a6b96', 'The saved user definitions could not be read, so their file was moved aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));
     engineName = r.engine || '';
     ratesTime = r.rates_time || 0;
     step('rates', autoUpdateRates);
     const sub = $('#drawer-sub');
-    if (sub) sub.textContent = tr('Calculation engine ', '計算エンジン ') + engineName;
+    if (sub) sub.textContent = tr('t.calculation-engine.0d3838', 'Calculation engine ', '計算エンジン ') + engineName;
     step('mark', () => startupMark('engine'));
     if (commitWaiting) { commitWaiting = false; step('commit', () => { const p = commit(); if (p && p.catch) p.catch((e) => console.error('engine start: commit', e)); }); } // "=" pressed while the engine was starting
     else if (exprEl.value.trim()) step('preview', exprChanged);

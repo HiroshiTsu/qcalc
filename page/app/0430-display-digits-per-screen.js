@@ -14,23 +14,23 @@
   const DIGITS_GUARD = 4, ENGINE_GUARD = 12, JS_DIGITS = 12, INT_DIGITS = 20, INT_PRECISION = 24;
   // [key, title, kind] of the list: kind 'js' (calculated in JavaScript), 'engine', or 'group' (the shared digits)
   const DIGIT_SCREENS = () => [
-    ['price', tr('Price: discount and tax', '値段：割引と税'), 'js'],
-    ['percent', tr('Percentages', '割合'), 'js'],
-    ['unitprice', tr('Unit price: which is cheaper', '単価の比較'), 'js'],
-    ['split', tr('Split the bill', '割り勘'), 'js'],
-    ['loan', tr('Loan', 'ローン'), 'js'],
-    ['savings', tr('Savings and compound interest', '積立と複利'), 'js'],
-    ['pnl', tr('Stock profit and loss', '株の損益と税'), 'js'],
-    ['avgcost', tr('Average cost', '平均取得単価'), 'js'],
-    ['margin', tr('Margin: maintenance ratio', '信用取引：維持率と追証'), 'js'],
-    ['possize', tr('Position size from a stop', '損切りから株数'), 'js'],
-    ['yield', tr('Yield, PER, PBR, growth', '利回り・PER・PBR・複利'), 'js'],
-    ['carry', tr('Margin interest and lending fee', '金利・貸株料（日割り）'), 'js'],
-    ['fxstock', tr('Foreign stocks in your money', '外国株を自国通貨で'), 'js'],
-    ['stats', tr('Statistics', '統計'), 'js'],
-    ['convert', tr('Convert units and currencies', '単位・通貨の換算'), 'engine'],
-    ['sections', tr('Volume from measured values', '測った値から体積'), 'engine'],
-    ['solids', tr('Shapes, tanks, solids and the graph (shared)', '図形・容器・立体・グラフ（共通）'), 'group']
+    ['price', tr('t.price-discount-and-tax.5d36b8', 'Price: discount and tax', '値段：割引と税'), 'js'],
+    ['percent', tr('t.percentages.8c2dd5', 'Percentages', '割合'), 'js'],
+    ['unitprice', tr('t.unit-price-which-is-cheaper.5580c5', 'Unit price: which is cheaper', '単価の比較'), 'js'],
+    ['split', tr('t.split-the-bill.44f815', 'Split the bill', '割り勘'), 'js'],
+    ['loan', tr('t.loan.36c71e', 'Loan', 'ローン'), 'js'],
+    ['savings', tr('t.savings-and-compound.b04ce3', 'Savings and compound interest', '積立と複利'), 'js'],
+    ['pnl', tr('t.stock-profit-and-loss.806fd9', 'Stock profit and loss', '株の損益と税'), 'js'],
+    ['avgcost', tr('t.average-cost.8b719d', 'Average cost', '平均取得単価'), 'js'],
+    ['margin', tr('t.margin-maintenance-ratio.75d12a', 'Margin: maintenance ratio', '信用取引：維持率と追証'), 'js'],
+    ['possize', tr('t.position-size-from-a-stop.65a900', 'Position size from a stop', '損切りから株数'), 'js'],
+    ['yield', tr('t.yield-per-pbr-growth.00136d', 'Yield, PER, PBR, growth', '利回り・PER・PBR・複利'), 'js'],
+    ['carry', tr('t.margin-interest-and-lending.738625', 'Margin interest and lending fee', '金利・貸株料（日割り）'), 'js'],
+    ['fxstock', tr('t.foreign-stocks-in-your-money.633222', 'Foreign stocks in your money', '外国株を自国通貨で'), 'js'],
+    ['stats', tr('t.statistics.2086b2', 'Statistics', '統計'), 'js'],
+    ['convert', tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), 'engine'],
+    ['sections', tr('t.volume-from-measured-values.19beec', 'Volume from measured values', '測った値から体積'), 'engine'],
+    ['solids', tr('t.shapes-tanks-solids-and-the.9c2c27', 'Shapes, tanks, solids and the graph (shared)', '図形・容器・立体・グラフ（共通）'), 'group']
   ];
   // the places that use the shared digits, and what their numbers are: 'integral' (the graph: numeric
   // integration, and its exact values), 'engine' (the answers of the engine), 'js' (worked out in JavaScript);
@@ -306,37 +306,37 @@
   function digitsAuto(key, kind) {
     const M = MONEY();
     if (inGroup(key)) {
-      if (kind === 'pct') return { m: 'dec', n: 1, why: tr('% with 1 decimal', '% は小数点以下 1 桁') };
+      if (kind === 'pct') return { m: 'dec', n: 1, why: tr('t.with-1-decimal.a00a9c', '% with 1 decimal', '% は小数点以下 1 桁') };
       // (the graph's values, "Make a solid" too: the same screen, the same digits; the owner, 11-21 10:03)
-      if (key === 'graph' || key === 'solid') return { m: 'sig', n: 8, minDec: 5, why: tr('the area, the length, "Make a solid" and the 3D values of the graph: 8 significant digits (at least 5 decimals, never more than the estimated error allows)', 'グラフの面積・長さ・立体にする・3D の値は有効 8 桁（小数は 5 桁以上。誤差の見積もりで確かな桁まで）') };
-      if (key === 'solids') return { m: 'sig', n: 6, why: tr('6 significant digits after "≈" (shapes, tanks, solids from a profile); the area, the length, "Make a solid" and the 3D values of the graph: 8 (at least 5 decimals, never more than the estimated error allows); % with 1 decimal; the 3D picture: 3', '「≈」の後ろは有効 6 桁（図形・容器・輪郭から回転体）、グラフの面積・長さ・立体にする・3D の値は有効 8 桁（小数は 5 桁以上。誤差の見積もりで確かな桁まで）、% は小数点以下 1 桁、3D の絵の中は有効 3 桁') };
-      return { m: 'sig', n: 6, why: tr('6 significant digits after "≈"', '「≈」の後ろは有効 6 桁') };
+      if (key === 'graph' || key === 'solid') return { m: 'sig', n: 8, minDec: 5, why: tr('t.the-area-the-length-make-a.7b2835', 'the area, the length, "Make a solid" and the 3D values of the graph: 8 significant digits (at least 5 decimals, never more than the estimated error allows)', 'グラフの面積・長さ・立体にする・3D の値は有効 8 桁（小数は 5 桁以上。誤差の見積もりで確かな桁まで）') };
+      if (key === 'solids') return { m: 'sig', n: 6, why: tr('t.6-significant-digits-after.714141', '6 significant digits after "≈" (shapes, tanks, solids from a profile); the area, the length, "Make a solid" and the 3D values of the graph: 8 (at least 5 decimals, never more than the estimated error allows); % with 1 decimal; the 3D picture: 3', '「≈」の後ろは有効 6 桁（図形・容器・輪郭から回転体）、グラフの面積・長さ・立体にする・3D の値は有効 8 桁（小数は 5 桁以上。誤差の見積もりで確かな桁まで）、% は小数点以下 1 桁、3D の絵の中は有効 3 桁') };
+      return { m: 'sig', n: 6, why: tr('t.6-significant-digits-after.566ba2', '6 significant digits after "≈"', '「≈」の後ろは有効 6 桁') };
     }
     switch (key) {
       case 'price': case 'split': case 'loan': case 'savings':
-        return { m: 'dec', n: M.dec, zeros: true, why: trf('{0} decimals: the smallest unit of {1} (the calculation is exact in it)', '小数 {0} 桁：{1} の最小の単位（計算はこの単位で正確）', M.dec, M.cur) };
-      case 'unitprice': return { m: 'dec', n: M.dec + 1, zeros: true, why: trf('{0} decimals: one more than the smallest unit of {1} (two more below 1)', '小数 {0} 桁：{1} の最小の単位より 1 桁多め（1 より小さい単価は 2 桁）', M.dec + 1, M.cur) };
-      case 'percent': return { m: 'dec', n: 3, why: tr('3 decimals (without the zeros at the end)', '小数 3 桁（末尾の 0 は出さない）') };
+        return { m: 'dec', n: M.dec, zeros: true, why: trf('t.decimals-the-smallest-unit.0659e9', '{0} decimals: the smallest unit of {1} (the calculation is exact in it)', '小数 {0} 桁：{1} の最小の単位（計算はこの単位で正確）', M.dec, M.cur) };
+      case 'unitprice': return { m: 'dec', n: M.dec + 1, zeros: true, why: trf('t.decimals-one-more-than-the.d93601', '{0} decimals: one more than the smallest unit of {1} (two more below 1)', '小数 {0} 桁：{1} の最小の単位より 1 桁多め（1 より小さい単価は 2 桁）', M.dec + 1, M.cur) };
+      case 'percent': return { m: 'dec', n: 3, why: tr('t.3-decimals-without-the-zeros.b8b21d', '3 decimals (without the zeros at the end)', '小数 3 桁（末尾の 0 は出さない）') };
       case 'pnl': case 'avgcost': case 'margin': case 'possize': case 'yield': case 'carry': case 'fxstock':
-        return { m: 'dec', n: M.dec, zeros: true, why: trf('Money: {0} decimals, the smallest unit of {1}; prices and averages: {2}; % and ratios: 2', '金額は小数 {0} 桁（{1} の最小の単位）、株価と平均は {2} 桁、% と倍率は 2 桁', M.dec, M.cur, Math.max(2, M.dec)) };
-      case 'stats': return { m: 'dec', n: 2, zeros: true, why: tr('The decimals of the data + 2 (the smallest, the largest and the sum: as the data; r and R²: 4)', 'データの小数の桁 ＋ 2 桁（最小・最大・合計はデータと同じ、r と R² は 4 桁）') };
-      case 'convert': return { m: 'sig', n: 8, why: tr('8 significant digits (all of an exact answer); currencies: the smallest unit + 2 decimals; fuel economy: 2 decimals', '有効 8 桁（ぴったりの答えは全部）、通貨は最小の単位 ＋ 2 桁、燃費は小数 2 桁') };
-      default: return { m: 'sig', n: 6, why: tr('6 significant digits', '有効 6 桁') };
+        return { m: 'dec', n: M.dec, zeros: true, why: trf('t.money-decimals-the-smallest.e201eb', 'Money: {0} decimals, the smallest unit of {1}; prices and averages: {2}; % and ratios: 2', '金額は小数 {0} 桁（{1} の最小の単位）、株価と平均は {2} 桁、% と倍率は 2 桁', M.dec, M.cur, Math.max(2, M.dec)) };
+      case 'stats': return { m: 'dec', n: 2, zeros: true, why: tr('t.the-decimals-of-the-data-2.e2c401', 'The decimals of the data + 2 (the smallest, the largest and the sum: as the data; r and R²: 4)', 'データの小数の桁 ＋ 2 桁（最小・最大・合計はデータと同じ、r と R² は 4 桁）') };
+      case 'convert': return { m: 'sig', n: 8, why: tr('t.8-significant-digits-all-of.b1f63e', '8 significant digits (all of an exact answer); currencies: the smallest unit + 2 decimals; fuel economy: 2 decimals', '有効 8 桁（ぴったりの答えは全部）、通貨は最小の単位 ＋ 2 桁、燃費は小数 2 桁') };
+      default: return { m: 'sig', n: 6, why: tr('t.6-significant-digits.be2c52', '6 significant digits', '有効 6 桁') };
     }
   }
-  const digitsDesc = (c) => (c.m === 'dec' ? trf('{0} decimals', '小数点以下 {0} 桁', c.n) : trf('{0} significant digits', '有効数字 {0} 桁', c.n));
+  const digitsDesc = (c) => (c.m === 'dec' ? trf('t.decimals.ab3b0b', '{0} decimals', '小数点以下 {0} 桁', c.n) : trf('t.significant-digits.df3d01', '{0} significant digits', '有効数字 {0} 桁', c.n));
   function digitsNow(key) {
     if (inGroup(key)) {
-      const d = digits(), parts = [d.mode === 'auto' ? tr('Recommended', 'おすすめ') : digitsDesc({ m: d.mode, n: d.n })];
-      if (d.per) parts.push(tr('each kind on its own', '量の種類ごと'));
-      if (d.pic.mode !== 'auto') parts.push(tr('3D picture: ', '3D の絵：') + digitsDesc({ m: d.pic.mode, n: Math.min(d.pic.n, DIG_MAX) }));
-      if (d.round !== 'half') parts.push(d.round === 'down' ? tr('rounded down', '切り捨て') : tr('rounded up', '切り上げ'));
-      if (!d.zeros) parts.push(tr('no trailing zeros', '末尾の 0 なし'));
-      if (d.csv !== 'full') parts.push(tr('CSV as shown', 'CSV は表示どおり'));
-      return parts.join(tr(', ', '、'));
+      const d = digits(), parts = [d.mode === 'auto' ? tr('t.recommended.9ef937', 'Recommended', 'おすすめ') : digitsDesc({ m: d.mode, n: d.n })];
+      if (d.per) parts.push(tr('t.each-kind-on-its-own.bb39dd', 'each kind on its own', '量の種類ごと'));
+      if (d.pic.mode !== 'auto') parts.push(tr('t.3d-picture.34249b', '3D picture: ', '3D の絵：') + digitsDesc({ m: d.pic.mode, n: Math.min(d.pic.n, DIG_MAX) }));
+      if (d.round !== 'half') parts.push(d.round === 'down' ? tr('t.rounded-down.24bbc0', 'rounded down', '切り捨て') : tr('t.rounded-up.27b58a', 'rounded up', '切り上げ'));
+      if (!d.zeros) parts.push(tr('t.no-trailing-zeros.fab412', 'no trailing zeros', '末尾の 0 なし'));
+      if (d.csv !== 'full') parts.push(tr('t.csv-as-shown.d372ea', 'CSV as shown', 'CSV は表示どおり'));
+      return parts.join(tr('t.x.d3bc9a', ', ', '、'));
     }
     const c = digitsChosen(key);
-    return c ? digitsDesc(c) + (c.zeros ? '' : tr(', no trailing zeros', '、末尾の 0 なし')) : tr('Recommended', 'おすすめ');
+    return c ? digitsDesc(c) + (c.zeros ? '' : tr('t.no-trailing-zeros.3f3025', ', no trailing zeros', '、末尾の 0 なし')) : tr('t.recommended.9ef937', 'Recommended', 'おすすめ');
   }
   // every choice of digits cleared (the screens back to their defaults), and the screens calculated again
   function digitsClearAll() {
@@ -352,12 +352,12 @@
   }
   // ⋯ of a screen (at the right of its title): "Digits shown"
   function digitsButton(p, key) {
-    const b = el('button', { class: 'digits-btn', type: 'button', 'aria-label': tr('More: digits shown', 'その他（表示桁数）'), title: tr('More: digits shown', 'その他（表示桁数）'), text: '⋯' });
+    const b = el('button', { class: 'digits-btn', type: 'button', 'aria-label': tr('t.more-digits-shown.3daff7', 'More: digits shown', 'その他（表示桁数）'), title: tr('t.more-digits-shown.3daff7', 'More: digits shown', 'その他（表示桁数）'), text: '⋯' });
     b.addEventListener('click', async () => {
-      const pr = sheet(digitScreen(key)[1], [['digits', tr('Digits shown…', '表示桁数…'), 'digits-item']]);
+      const pr = sheet(digitScreen(key)[1], [['digits', tr('t.digits-shown.9a08a5', 'Digits shown…', '表示桁数…'), 'digits-item']]);
       // (a small mark when the screen does not use its default: "changed")
       const it = $('#sheet .digits-item');
-      if (it && digitsIsChanged(key)) it.append(el('span', { class: 'digits-changed', text: tr('changed', '変更あり') }));
+      if (it && digitsIsChanged(key)) it.append(el('span', { class: 'digits-changed', text: tr('t.changed.37c6c5', 'changed', '変更あり') }));
       if ((await pr) === 'digits') digitsSheet(key);
     });
     p.bar.append(b);
@@ -386,8 +386,8 @@
       show();
     };
     const zerosNow = () => (group ? digits().zeros : (saved() || {}).zeros !== false);
-    const seg = el('div', { class: 'seg digits-seg', role: 'group', 'aria-label': tr('Digits shown', '表示桁数') });
-    const modes = [['auto', tr('Recommended (automatic)', 'おすすめ（自動）')], ['sig', tr('Significant digits', '有効数字')], ['dec', tr('Decimals', '小数点以下')]];
+    const seg = el('div', { class: 'seg digits-seg', role: 'group', 'aria-label': tr('t.digits-shown.66beba', 'Digits shown', '表示桁数') });
+    const modes = [['auto', tr('t.recommended-automatic.1e2309', 'Recommended (automatic)', 'おすすめ（自動）')], ['sig', tr('t.significant-digits.f8900b', 'Significant digits', '有効数字')], ['dec', tr('t.decimals.2a4e3c', 'Decimals', '小数点以下')]];
     const btns = modes.map(([m, label]) => tapButton({ text: label, 'data-m': m }, () => {
       const c = cur();
       if (m === 'auto') { set(null); return; }
@@ -398,18 +398,18 @@
       set({ m, n: Math.max(DIGITS_MIN[m], Math.min(n, digitsMax(key, m))), zeros: zerosNow() });
     }));
     seg.append(...btns);
-    const minus = tapButton({ class: 'btn digits-minus', text: '−', 'aria-label': tr('One digit fewer', '1 桁減らす') }, () => step(-1));
-    const plus = tapButton({ class: 'btn digits-plus', text: '+', 'aria-label': tr('One digit more', '1 桁増やす') }, () => step(1));
+    const minus = tapButton({ class: 'btn digits-minus', text: '−', 'aria-label': tr('t.one-digit-fewer.fc83f2', 'One digit fewer', '1 桁減らす') }, () => step(-1));
+    const plus = tapButton({ class: 'btn digits-plus', text: '+', 'aria-label': tr('t.one-digit-more.0c28f1', 'One digit more', '1 桁増やす') }, () => step(1));
     const num = el('span', { class: 'digits-n', 'aria-live': 'polite' });
     const row = el('div', { class: 'digits-row' }, minus, num, plus);
     // the trailing zeros (2.50 / 2.5), when digits are chosen
-    const zBtns = [[true, decSign(tr('Keep (2.50)', '残す（2.50）'))], [false, decSign(tr('Drop (2.5)', '残さない（2.5）'))]].map(([v, label]) => tapButton({ text: label, 'data-z': String(v) }, () => {
+    const zBtns = [[true, decSign(tr('t.keep-2-50.10358f', 'Keep (2.50)', '残す（2.50）'))], [false, decSign(tr('t.drop-2-5.7168e1', 'Drop (2.5)', '残さない（2.5）'))]].map(([v, label]) => tapButton({ text: label, 'data-z': String(v) }, () => {
       if (group) { const d = digits(); d.zeros = v; S.digits = d; digitsChanged(); show(); return; }
       const c = cur(); if (c) set({ m: c.m, n: c.n, zeros: v });
     }));
-    const zeroRow = el('div', { class: 'digits-zeros dig-row' }, el('span', { class: 'dig-lbl', text: tr('Trailing zeros', '末尾の 0') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('Trailing zeros', '末尾の 0') }, ...zBtns));
+    const zeroRow = el('div', { class: 'digits-zeros dig-row' }, el('span', { class: 'dig-lbl', text: tr('t.trailing-zeros.a75ac7', 'Trailing zeros', '末尾の 0') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.trailing-zeros.a75ac7', 'Trailing zeros', '末尾の 0') }, ...zBtns));
     const line = el('div', { class: 'digits-why' });
-    const back = el('button', { class: 'digits-back', text: tr('Back to the default (recommended)', '初期値（おすすめ）に戻す'), onclick: () => {
+    const back = el('button', { class: 'digits-back', text: tr('t.back-to-the-default.43bf86', 'Back to the default (recommended)', '初期値（おすすめ）に戻す'), onclick: () => {
       if (group) { S.digits = DIG_DEF(); digitsChanged(); show(); } else set(null);
     } });
     const step = (d) => {
@@ -418,15 +418,15 @@
       const n = c.n + d, max = digitsMax(key, c.m);
       if (n < DIGITS_MIN[c.m]) return;
       if (n > max) {
-        if (kind !== 'js' && !hasPro()) { closeSheet(null); proPrompt(trf('More than {0} digits is a QCalc Pro feature', '{0} 桁を超える表示は QCalc Pro の機能です', max), 'precision'); }
+        if (kind !== 'js' && !hasPro()) { closeSheet(null); proPrompt(trf('t.more-than-digits-is-a-qcalc.cf567a', 'More than {0} digits is a QCalc Pro feature', '{0} 桁を超える表示は QCalc Pro の機能です', max), 'precision'); }
         return;
       }
       set({ m: c.m, n, zeros: zerosNow() });
     };
     // the rows of the shared digits
     const rows = group ? digitsGroupRows() : null;
-    const more = rows ? el('details', { class: 'sec-more dig-more' }, el('summary', { text: tr('More: each kind, the 3D picture, rounding, CSV ▾', '詳しく：量の種類ごと・3D の絵・丸め方・CSV ▾') }), rows.body) : null;
-    const where = group ? el('div', { class: 'form-hint digits-where', text: tr('The same digits for the shapes (with the tanks), the solids from a profile and the graph (area, length, "Make a solid", 3D). Exact values (11250π) stay; only the numbers after "≈" change.', '図形（容器を含む）・輪郭から回転体・グラフ（面積・長さ・立体にする・3D）で共通です。厳密な値（11250π など）はそのままで、変わるのは「≈」の後ろの数だけです。') }) : null;
+    const more = rows ? el('details', { class: 'sec-more dig-more' }, el('summary', { text: tr('t.more-each-kind-the-3d.653b0d', 'More: each kind, the 3D picture, rounding, CSV ▾', '詳しく：量の種類ごと・3D の絵・丸め方・CSV ▾') }), rows.body) : null;
+    const where = group ? el('div', { class: 'form-hint digits-where', text: tr('t.the-same-digits-for-the.6fc674', 'The same digits for the shapes (with the tanks), the solids from a profile and the graph (area, length, "Make a solid", 3D). Exact values (11250π) stay; only the numbers after "≈" change.', '図形（容器を含む）・輪郭から回転体・グラフ（面積・長さ・立体にする・3D）で共通です。厳密な値（11250π など）はそのままで、変わるのは「≈」の後ろの数だけです。') }) : null;
     function show() {
       const c = cur(), a = digitsAuto(key === 'graph' || key === 'solid' || key === 'shapes' || key === 'profile' ? 'solids' : key);
       btns.forEach((b, i) => { const on = modes[i][0] === (c ? c.m : 'auto'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
@@ -441,17 +441,17 @@
         minus.disabled = c.n <= DIGITS_MIN[c.m];
         plus.disabled = kind === 'js' && c.n >= max;
       }
-      line.textContent = !c ? tr('Recommended now: ', 'おすすめ（今）：') + a.why
-        : kind === 'js' && c.n >= JS_DIGITS ? trf('At most {0} digits: this tool calculates with the about 16 digits of a JavaScript number, and keeps 4 in reserve', '{0} 桁まで：この道具は JavaScript の数（約 16 桁）で計算するため、4 桁の余裕を残しています', JS_DIGITS)
-        : group && c.n > JS_DIGITS ? trf('The numbers worked out with double precision (the height of a liquid, the tables of the tanks, the solids from a profile, the 3D picture) show {0} digits at most; numeric integration {1}. The engine works with {2} digits more than are shown.', '倍精度で計算する値（液面の高さ、容器の早見表、輪郭から回転体、3D の絵の中の数）は {0} 桁まで、数値積分の値は {1} 桁までです。計算は表示より {2} 桁多く行います。', JS_DIGITS, INT_DIGITS, ENGINE_GUARD)
-        : kind === 'integral' && c.m === 'sig' && c.n > INT_DIGITS ? trf('Numeric integration is certain to about {0} digits: {0} are shown (the engine works with {1})', '数値積分で確かなのは約 {0} 桁までです（{0} 桁で表示し、計算は {1} 桁）', INT_DIGITS, INT_PRECISION)
-        : kind === 'js' ? trf('Worked out with the about 16 digits of a JavaScript number ({0} at most)', 'JavaScript の数（約 16 桁）で計算します（{0} 桁まで）', JS_DIGITS)
-        : group ? trf('The engine works with {0} digits more than are shown (numeric integration: {1} more, {2} at most); the numbers worked out with double precision show {3} digits at most.', '計算は表示より {0} 桁多く行います（数値積分は {1} 桁多く、{2} 桁まで）。倍精度で計算する値は {3} 桁までです。', ENGINE_GUARD, DIGITS_GUARD, INT_PRECISION, JS_DIGITS)
-        : trf('The engine works with {0} digits more than are shown (at least {1} near its limit)', '計算は表示より {0} 桁多く行います（計算の上限の近くでは {1} 桁以上）', ENGINE_GUARD, DIGITS_GUARD);
+      line.textContent = !c ? tr('t.recommended-now.71aaef', 'Recommended now: ', 'おすすめ（今）：') + a.why
+        : kind === 'js' && c.n >= JS_DIGITS ? trf('t.at-most-digits-this-tool.f9e7ec', 'At most {0} digits: this tool calculates with the about 16 digits of a JavaScript number, and keeps 4 in reserve', '{0} 桁まで：この道具は JavaScript の数（約 16 桁）で計算するため、4 桁の余裕を残しています', JS_DIGITS)
+        : group && c.n > JS_DIGITS ? trf('t.the-numbers-worked-out-with.34379f', 'The numbers worked out with double precision (the height of a liquid, the tables of the tanks, the solids from a profile, the 3D picture) show {0} digits at most; numeric integration {1}. The engine works with {2} digits more than are shown.', '倍精度で計算する値（液面の高さ、容器の早見表、輪郭から回転体、3D の絵の中の数）は {0} 桁まで、数値積分の値は {1} 桁までです。計算は表示より {2} 桁多く行います。', JS_DIGITS, INT_DIGITS, ENGINE_GUARD)
+        : kind === 'integral' && c.m === 'sig' && c.n > INT_DIGITS ? trf('t.numeric-integration-is.9714ae', 'Numeric integration is certain to about {0} digits: {0} are shown (the engine works with {1})', '数値積分で確かなのは約 {0} 桁までです（{0} 桁で表示し、計算は {1} 桁）', INT_DIGITS, INT_PRECISION)
+        : kind === 'js' ? trf('t.worked-out-with-the-about-16.a194f8', 'Worked out with the about 16 digits of a JavaScript number ({0} at most)', 'JavaScript の数（約 16 桁）で計算します（{0} 桁まで）', JS_DIGITS)
+        : group ? trf('t.the-engine-works-with-digits.cb7e09', 'The engine works with {0} digits more than are shown (numeric integration: {1} more, {2} at most); the numbers worked out with double precision show {3} digits at most.', '計算は表示より {0} 桁多く行います（数値積分は {1} 桁多く、{2} 桁まで）。倍精度で計算する値は {3} 桁までです。', ENGINE_GUARD, DIGITS_GUARD, INT_PRECISION, JS_DIGITS)
+        : trf('t.the-engine-works-with-digits.64789f', 'The engine works with {0} digits more than are shown (at least {1} near its limit)', '計算は表示より {0} 桁多く行います（計算の上限の近くでは {1} 桁以上）', ENGINE_GUARD, DIGITS_GUARD);
     }
     const ui = { sync: () => { show(); if (rows) rows.sync(); } };
-    sh.append(el('div', { class: 'stitle digits-title', text: tr('Digits shown: ', '表示桁数：') + digitScreen(key)[1] }), el('div', { class: 'digits-box' }, seg, row, zeroRow, line, where || ''), more || '', back,
-      el('button', { text: tr('Close', '閉じる'), onclick: () => closeSheet(null) }));
+    sh.append(el('div', { class: 'stitle digits-title', text: tr('t.digits-shown.8f1d74', 'Digits shown: ', '表示桁数：') + digitScreen(key)[1] }), el('div', { class: 'digits-box' }, seg, row, zeroRow, line, where || ''), more || '', back,
+      el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     show();
     if (group) digUIs.add(ui);
     sheetResolve = () => { sh.classList.remove('digits-sheet'); digUIs.delete(ui); };

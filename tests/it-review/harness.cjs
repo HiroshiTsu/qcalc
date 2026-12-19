@@ -21,12 +21,15 @@ function pageSetup(lang, comma) {
     TEXTS = Object.assign({}, (f && f().texts) || {}, (g && g()) || {});
   }
   const missing = new Set();
-  const tr = (en, ja) => {
+  // ((2.2.0, D-060【１】) as tr and trf of app.js: the ID of the sentence first, then its English and Japanese; an ID null (an English made
+  // at run time) has no translation to look up)
+  const tr = (id, en, ja) => {
     if (JA) return ja;
-    if (lang !== 'en' && !Object.prototype.hasOwnProperty.call(TEXTS, en)) missing.add(en);
-    return Object.prototype.hasOwnProperty.call(TEXTS, en) ? TEXTS[en] : en;
+    const has = id !== null && id !== undefined && Object.prototype.hasOwnProperty.call(TEXTS, id);
+    if (lang !== 'en' && id !== null && id !== undefined && !has) missing.add(en);
+    return has ? TEXTS[id] : en;
   };
-  const trf = (en, ja, ...parts) => tr(en, ja).replace(/\{(\d)\}/g, (all, i) => (Number(i) < parts.length ? String(parts[i]) : all));
+  const trf = (id, en, ja, ...parts) => tr(id, en, ja).replace(/\{(\d)\}/g, (all, i) => (Number(i) < parts.length ? String(parts[i]) : all));
   function el(tag, attrs, ...children) {
     const e = document.createElement(tag);
     if (attrs) for (const k of Object.keys(attrs)) {

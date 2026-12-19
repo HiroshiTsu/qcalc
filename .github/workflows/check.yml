@@ -83,6 +83,12 @@ jobs:
         run: node core/tools/parts.mjs --check
       - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)
         run: node tests/refactor/ratchet-guard.mjs .
+      - name: The texts are called and translated by the IDs of their sentences (2.2.0, D-060【１】) - no call or key without its ID, no ID with two English texts
+        run: node core/tools/i18n-ids.mjs --check
+      - name: The check of the IDs refuses what it should (a call and a key without their ID, one ID for two texts)
+        run: node tests/refactor/i18n-ids-guard.mjs .
+      - name: The manual reads the texts of the app in every language (its labels [[…]] through the IDs of the sentences, 2.2.0)
+        run: python3 -I manual/build.py --check
       - name: The core build refuses every import and export it does not know
         run: node tests/refactor/build-core-guard.mjs .
       - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)

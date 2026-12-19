@@ -13,9 +13,9 @@
   // was rounded for the screen (shownBefore), said under it (worked out in JavaScript, about 15 significant digits: the expression in the
   // field gives the digits of the precision setting), with "Copy as shown" and "Copy the value before rounding" in place of "Copy the
   // result")
-  const beforeNote = (full, expr) => (full ? '\n' + trf('Before rounding: {0}', '丸める前：{0}', full) + '\n' + tr('Worked out in JavaScript (about 15 significant digits).', 'JavaScript で計算した値です（有効 15 桁ほど）。')
-    + (expr ? '\n' + tr('For the digits of the precision setting, put the expression into the input field.', '設定の有効桁数で求めるには、式を入力欄に入れてください。') : '') : '');
-  const copyActs = (full, first) => (full ? [['copy', tr('Copy as shown', '表示のとおりコピー'), first], ['full', tr('Copy the value before rounding', '丸める前の値をコピー')]] : [['copy', tr('Copy the result', '結果をコピー'), first]]);
+  const beforeNote = (full, expr) => (full ? '\n' + trf('t.before-rounding.caea86', 'Before rounding: {0}', '丸める前：{0}', full) + '\n' + tr('t.worked-out-in-javascript.3805d5', 'Worked out in JavaScript (about 15 significant digits).', 'JavaScript で計算した値です（有効 15 桁ほど）。')
+    + (expr ? '\n' + tr('t.for-the-digits-of-the.168169', 'For the digits of the precision setting, put the expression into the input field.', '設定の有効桁数で求めるには、式を入力欄に入れてください。') : '') : '');
+  const copyActs = (full, first) => (full ? [['copy', tr('t.copy-as-shown.a8eb6a', 'Copy as shown', '表示のとおりコピー'), first], ['full', tr('t.copy-the-value-before.8dbf79', 'Copy the value before rounding', '丸める前の値をコピー')]] : [['copy', tr('t.copy-the-result.bbc040', 'Copy the result', '結果をコピー'), first]]);
   async function valueSheet(title, value, text, o) {
     const full = (o && o.full) || null;
     const k = await sheet(title + '  ' + clip(String(value || ''), 60) + beforeNote(full, false), copyActs(full, 'accent'), !!full);
@@ -28,8 +28,8 @@
     const full = (o && o.full) || null;
     const shown = String(result || '');
     if (copy === undefined) copy = shown.replace(/^[=≈]\s*/, '');
-    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true), [['use', tr('Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
-      ['keep', tr('Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('Copy both values', '両方の値をコピー')]] : []), !!full);
+    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true), [['use', tr('t.put-the-expression-into-the.405eb2', 'Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
+      ['keep', tr('t.keep-it-in-the-history.a41ced', 'Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('t.copy-both-values.4a83d1', 'Copy both values', '両方の値をコピー')]] : []), !!full);
     if (k === 'use') useExample(expr);
     else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note, exact); reviewMoment('tool'); }
     else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
@@ -91,6 +91,6 @@
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
     histPinned = true;
-    toast(tr('Kept in the history', '履歴に残しました'), 1600);
+    toast(tr('t.kept-in-the-history.482679', 'Kept in the history', '履歴に残しました'), 1600);
   }
 

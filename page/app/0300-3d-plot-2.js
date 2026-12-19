@@ -539,9 +539,9 @@
       groups[i].cast = !groups[i].see;  // (what is see-through casts no shadow)
     });
     if (MD) {
-      const name = (Q3.link && Q3.link.title) || tr('Solid', '立体');
+      const name = (Q3.link && Q3.link.title) || tr('t.solid.d00635', 'Solid', '立体');
       if (MD.tank) {
-        list.push({ key: 'glass', k: 9, label: tr('Container', '容器') }, { key: 'liquid', k: 8, label: tr('Liquid', '液体'), color: MD.liquidMat ? rgbCss(MD.liquidMat.base.map((x) => Math.min(255, x * 255))) : '' });
+        list.push({ key: 'glass', k: 9, label: tr('t.container.e6443a', 'Container', '容器') }, { key: 'liquid', k: 8, label: tr('t.liquid.4ad3e2', 'Liquid', '液体'), color: MD.liquidMat ? rgbCss(MD.liquidMat.base.map((x) => Math.min(255, x * 255))) : '' });
         const g9 = chosen('glass', true);
         groups[9] = on && !g9 ? { mat: OPAQUE_TANK, see: 0, cast: true } : { mat: GLASS, see: on ? a : 0, cast: false };
         const sl = chosen('liquid', false) ? a : 0;
@@ -589,7 +589,7 @@
     const t = techBadgeText();
     if (b.textContent !== t) {
       b.firstChild.textContent = t;
-      b.setAttribute('aria-label', trf('Drawn with {0}. Opens the list of technologies in use', '{0} で描いています。使っている技術の一覧を開きます', t));
+      b.setAttribute('aria-label', trf('t.drawn-with-opens-the-list-of.2047a3', 'Drawn with {0}. Opens the list of technologies in use', '{0} で描いています。使っている技術の一覧を開きます', t));
     }
   }
   // (feature/3d-view, the owner's decision of 11-22 20:40: every 3D view with WebGL 2) The triangles are those of the 2D

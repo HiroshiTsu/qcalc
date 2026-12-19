@@ -17,29 +17,29 @@
     return !d1 || /diff\(|undefined/.test(d1) || toDisplay(d2).length < toDisplay(d1).length ? d2 : d1;
   }
   function buildPartial3d() {
-    const f = el('select', { 'aria-label': tr('Surface', '曲面') });
+    const f = el('select', { 'aria-label': tr('t.surface.cda05c', 'Surface', '曲面') });
     const add = async (v) => {
       const s1 = Q3.data && Q3.data.series[Number(f.value)];
       if (!s1) return;
       // worked out first: the 3D graph puts numbers for y into the expression before diff() could
       // see y, so diff(f, y) would be drawn wrong
       const d = await partialOf(s1.label || s1.expr, v);
-      if (!d || /diff\(|undefined/.test(d)) { toast(tr('Could not find the partial derivative', '偏導関数を求められませんでした'), 2200); return; }
+      if (!d || /diff\(|undefined/.test(d)) { toast(tr('t.could-not-find-the-partial.09125e', 'Could not find the partial derivative', '偏導関数を求められませんでした'), 2200); return; }
       const expr = normalizeExpr(d);
       const lines = Q3.ta.value.split('\n').map((t) => t.trim()).filter(Boolean);
       if (lines.indexOf(expr) >= 0) return;
-      if (lines.length >= 4) { toast(tr('Up to 4 surfaces', '曲面は 4 つまでです'), 1800); return; }
+      if (lines.length >= 4) { toast(tr('t.up-to-4-surfaces.4b608f', 'Up to 4 surfaces', '曲面は 4 つまでです'), 1800); return; }
       Q3.ta.value = lines.concat(toDisplay(expr)).join('\n');
       Q3.keep = true;
       Q3.go.click();
     };
     const box = el('div', { class: 'area-box' },
-      el('div', { class: 'plot-range calc-row' }, el('span', { text: tr('Surface', '曲面') }), f),
+      el('div', { class: 'plot-range calc-row' }, el('span', { text: tr('t.surface.cda05c', 'Surface', '曲面') }), f),
       el('div', { class: 'calc-btns' },
-        tapButton({ class: 'btn', text: tr('Draw ∂f/∂x', '∂f/∂x を描く') }, () => add('x')),
-        tapButton({ class: 'btn', text: tr('Draw ∂f/∂y', '∂f/∂y を描く') }, () => add('y'))));
+        tapButton({ class: 'btn', text: tr('t.draw-f-x.8c1d8e', 'Draw ∂f/∂x', '∂f/∂x を描く') }, () => add('x')),
+        tapButton({ class: 'btn', text: tr('t.draw-f-y.56288e', 'Draw ∂f/∂y', '∂f/∂y を描く') }, () => add('y'))));
     box.hidden = true;
-    const toggle = el('button', { class: 'btn area-toggle', text: tr('Partial derivatives ▾', '偏微分 ▾') });
+    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.partial-derivatives.ed59f1', 'Partial derivatives ▾', '偏微分 ▾') });
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => { box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) partialSurfacesChanged(); });
     Q3.partUI = { f, box };

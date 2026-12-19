@@ -9,9 +9,9 @@
   // where they hold with equality, solved for y (x²/4 + y² ≤ 1 and y ≥ 0: 0 ≤ y ≤ √(1 − x²/4) for x
   // from −2 to 2); when that fails, they are measured on a fine grid only.
   const CUS_KINDS = [
-    ['rect', tr('Rectangle', '長方形')], ['disk', tr('Disk with a centre', '中心のある円')], ['ring', tr('Ring', '環')], ['sector', tr('Sector', '扇形')],
-    ['xs', tr('Between curves g₁(x) ≤ y ≤ g₂(x)', '曲線ではさむ g₁(x) ≤ y ≤ g₂(x)')], ['ys', tr('Between curves h₁(y) ≤ x ≤ h₂(y)', '曲線ではさむ h₁(y) ≤ x ≤ h₂(y)')],
-    ['ineq', tr('Inequalities', '不等式')]
+    ['rect', tr('t.rectangle.c15869', 'Rectangle', '長方形')], ['disk', tr('t.disk-with-a-centre.0b7f50', 'Disk with a centre', '中心のある円')], ['ring', tr('t.ring.96ddac', 'Ring', '環')], ['sector', tr('t.sector.39fd20', 'Sector', '扇形')],
+    ['xs', tr('t.between-curves-g-x-y-g-x.7664da', 'Between curves g₁(x) ≤ y ≤ g₂(x)', '曲線ではさむ g₁(x) ≤ y ≤ g₂(x)')], ['ys', tr('t.between-curves-h-y-x-h-y.9c3bef', 'Between curves h₁(y) ≤ x ≤ h₂(y)', '曲線ではさむ h₁(y) ≤ x ≤ h₂(y)')],
+    ['ineq', tr('t.inequalities.e564d5', 'Inequalities', '不等式')]
   ];
   // the word that joins conditions, as each language writes it in mathematics (Spanish "y" would be
   // read as the variable y: "∧")
@@ -21,9 +21,9 @@
   // the rows of fields of each kind: a field is [key, placeholder, aria-label], a text is put between
   const CUS_ROWS = {
     rect: [[['a', 'a'], '≤ x ≤', ['b', 'b']], [['c', 'c'], '≤ y ≤', ['d', 'd']]],
-    disk: [[tr('centre (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')'], ['R =', ['R', 'R']]],
-    ring: [[tr('centre (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')'], [['r1', 'r₁'], '≤ r ≤', ['r2', 'r₂']]],
-    sector: [[tr('centre (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')', 'r ≤', ['R', 'R']], [['t1', 'θ₁'], '≤ θ ≤', ['t2', 'θ₂']]],
+    disk: [[tr('t.centre.36c00b', 'centre (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')'], ['R =', ['R', 'R']]],
+    ring: [[tr('t.centre.36c00b', 'centre (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')'], [['r1', 'r₁'], '≤ r ≤', ['r2', 'r₂']]],
+    sector: [[tr('t.centre.36c00b', 'centre (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')', 'r ≤', ['R', 'R']], [['t1', 'θ₁'], '≤ θ ≤', ['t2', 'θ₂']]],
     xs: [[['a', 'a'], '≤ x ≤', ['b', 'b']], [['g1', 'g₁(x)'], '≤ y ≤', ['g2', 'g₂(x)']]],
     ys: [[['c', 'c'], '≤ y ≤', ['d', 'd']], [['h1', 'h₁(y)'], '≤ x ≤', ['h2', 'h₂(y)']]],
     ineq: [[['ineq', 'x^2/4 + y^2 ≤ 1 ' + AND_WORD() + ' y ≥ 0']]]
@@ -55,25 +55,25 @@
     const nums = {};
     const num = async (k) => {
       const t = need(k);
-      if (t === null) return bad(k, tr('Enter a number', '数を入れてください'));
+      if (t === null) return bad(k, tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'));
       const v = await numValue(t);
-      if (!isFinite(v)) return bad(k, tr('This is not a number', '数になっていません'));
+      if (!isFinite(v)) return bad(k, tr('t.this-is-not-a-number.d81d1b', 'This is not a number', '数になっていません'));
       nums[k] = v;
       return null;
     };
     const tx = (k) => normalizeExpr(vals[k]);
     if (kind === 'rect' || kind === 'xs') {
       for (const k of ['a', 'b']) { const e = await num(k); if (e) return e; }
-      if (!(nums.b > nums.a)) return bad('b', tr('b must be larger than a', 'b は a より大きくしてください'));
+      if (!(nums.b > nums.a)) return bad('b', tr('t.b-must-be-larger-than-a.75eaae', 'b must be larger than a', 'b は a より大きくしてください'));
     }
     if (kind === 'rect' || kind === 'ys') {
       for (const k of ['c', 'd']) { const e = await num(k); if (e) return e; }
-      if (!(nums.d > nums.c)) return bad('d', tr('d must be larger than c', 'd は c より大きくしてください'));
+      if (!(nums.d > nums.c)) return bad('d', tr('t.d-must-be-larger-than-c.2fd89b', 'd must be larger than c', 'd は c より大きくしてください'));
     }
     if (kind === 'rect') {
       const [a, b, c, d] = ['a', 'b', 'c', 'd'].map(tx);
       return { pieces: [{ t: 'rect', x0: a, x1: b, y0: c, y1: d }], d: `min(x − ${cusP(a)}, ${cusP(b)} − x, y − ${cusP(c)}, ${cusP(d)} − y)`,
-        text: a + ' ≤ x ≤ ' + b + tr(', ', '、') + c + ' ≤ y ≤ ' + d };
+        text: a + ' ≤ x ≤ ' + b + tr('t.x.d3bc9a', ', ', '、') + c + ' ≤ y ≤ ' + d };
     }
     if (kind === 'disk' || kind === 'ring' || kind === 'sector') {
       for (const k of ['cx', 'cy']) { const e = await num(k); if (e) return e; }
@@ -81,12 +81,12 @@
       let r0 = '0', r1;
       if (kind === 'ring') {
         for (const k of ['r1', 'r2']) { const e = await num(k); if (e) return e; }
-        if (!(nums.r1 >= 0)) return bad('r1', tr('r₁ must be 0 or more', 'r₁ は 0 以上にしてください'));
-        if (!(nums.r2 > nums.r1)) return bad('r2', tr('r₂ must be larger than r₁', 'r₂ は r₁ より大きくしてください'));
+        if (!(nums.r1 >= 0)) return bad('r1', tr('t.r-must-be-0-or-more.bd4b9b', 'r₁ must be 0 or more', 'r₁ は 0 以上にしてください'));
+        if (!(nums.r2 > nums.r1)) return bad('r2', tr('t.r-must-be-larger-than-r.6dcfc1', 'r₂ must be larger than r₁', 'r₂ は r₁ より大きくしてください'));
         r0 = tx('r1'); r1 = tx('r2');
       } else {
         const e = await num('R'); if (e) return e;
-        if (!(nums.R > 0)) return bad('R', tr('The radius must be a positive number', '半径は正の数にしてください'));
+        if (!(nums.R > 0)) return bad('R', tr('t.the-radius-must-be-a.c29572', 'The radius must be a positive number', '半径は正の数にしてください'));
         r1 = tx('R');
       }
       const ex = (v) => ({ v: nums[v], text: tx(v) });
@@ -96,8 +96,8 @@
       if (kind === 'sector') {
         for (const k of ['t1', 't2']) { const e = await num(k); if (e) return e; }
         const full = unit === 'deg' ? 360 : 2 * Math.PI, span = nums.t2 - nums.t1;
-        if (!(span > 0)) return bad('t2', tr('θ₂ must be larger than θ₁', 'θ₂ は θ₁ より大きくしてください'));
-        if (span > full * (1 + 1e-12)) return bad('t2', tr('The angle must be one turn or less', '角度の幅は 1 回転以内にしてください'));
+        if (!(span > 0)) return bad('t2', tr('t.must-be-larger-than.438894', 'θ₂ must be larger than θ₁', 'θ₂ は θ₁ より大きくしてください'));
+        if (span > full * (1 + 1e-12)) return bad('t2', tr('t.the-angle-must-be-one-turn.0a11d7', 'The angle must be one turn or less', '角度の幅は 1 回転以内にしてください'));
         // the angles in the unit of the setting (the integral in θ is in it, times 2π/turn)
         const same = (unit === 'deg' && S.angle === 'deg') || (unit === 'rad' && S.angle === 'rad');
         const conv = async (k) => (same ? tx(k) : (await exactText(`${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`)) || `${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`);
@@ -108,13 +108,13 @@
         const wedge = span <= full / 2 + 1e-12 ? `min(${c1}, ${c2})` : `max(${c1}, ${c2})`;
         d = `min(${cusP(r1)}^2 − (${rho2}), ${wedge})`;
         const deg = unit === 'deg' ? '°' : '';
-        text = trf('{0} ≤ {1} and {2} ≤ θ ≤ {3} (a sector)', '{0} ≤ {1} かつ {2} ≤ θ ≤ {3}（扇形）', lhs, r1 === tx('R') && /^[\d.]+$/.test(r1) ? (nums.R * nums.R).toString() : cusP(r1) + '²', tx('t1') + deg, tx('t2') + deg);
+        text = trf('t.and-a-sector.a91ad3', '{0} ≤ {1} and {2} ≤ θ ≤ {3} (a sector)', '{0} ≤ {1} かつ {2} ≤ θ ≤ {3}（扇形）', lhs, r1 === tx('R') && /^[\d.]+$/.test(r1) ? (nums.R * nums.R).toString() : cusP(r1) + '²', tx('t1') + deg, tx('t2') + deg);
       } else if (kind === 'ring') {
         d = `min((${rho2}) − ${cusP(r0)}^2, ${cusP(r1)}^2 − (${rho2}))`;
-        text = trf('{0} ≤ {1} ≤ {2} (a ring)', '{0} ≤ {1} ≤ {2}（環）', /^[\d.]+$/.test(r0) ? String(nums.r1 * nums.r1) : cusP(r0) + '²', lhs, /^[\d.]+$/.test(r1) ? String(nums.r2 * nums.r2) : cusP(r1) + '²');
+        text = trf('t.a-ring.b5c9d0', '{0} ≤ {1} ≤ {2} (a ring)', '{0} ≤ {1} ≤ {2}（環）', /^[\d.]+$/.test(r0) ? String(nums.r1 * nums.r1) : cusP(r0) + '²', lhs, /^[\d.]+$/.test(r1) ? String(nums.r2 * nums.r2) : cusP(r1) + '²');
       } else {
         d = `${cusP(r1)}^2 − (${rho2})`;
-        text = trf('{0} ≤ {1} (a disk)', '{0} ≤ {1}（円）', lhs, /^[\d.]+$/.test(r1) ? String(nums.R * nums.R) : cusP(r1) + '²');
+        text = trf('t.a-disk.35b496', '{0} ≤ {1} (a disk)', '{0} ≤ {1}（円）', lhs, /^[\d.]+$/.test(r1) ? String(nums.R * nums.R) : cusP(r1) + '²');
       }
       return { pieces: [{ t: 'polar', cx, cy, r0, r1, t0, t1 }], d, text };
     }
@@ -123,26 +123,26 @@
       const [k1, k2] = kind === 'xs' ? ['g1', 'g2'] : ['h1', 'h2'];
       const [ka, kb] = kind === 'xs' ? ['a', 'b'] : ['c', 'd'];
       const lo = need(k1), hi = need(k2);
-      if (!lo) return bad(k1, tr('Enter a function', '関数を入れてください'));
-      if (!hi) return bad(k2, tr('Enter a function', '関数を入れてください'));
-      for (const [k, e] of [[k1, lo], [k2, hi]]) if (new RegExp('(^|[^\\p{L}])' + w + '([^\\p{L}]|$)', 'u').test(e)) return bad(k, trf('Use only {0} here', 'ここでは {0} だけを使ってください', v));
+      if (!lo) return bad(k1, tr('t.enter-a-function.8fa1c9', 'Enter a function', '関数を入れてください'));
+      if (!hi) return bad(k2, tr('t.enter-a-function.8fa1c9', 'Enter a function', '関数を入れてください'));
+      for (const [k, e] of [[k1, lo], [k2, hi]]) if (new RegExp('(^|[^\\p{L}])' + w + '([^\\p{L}]|$)', 'u').test(e)) return bad(k, trf('t.use-only-here.c79f69', 'Use only {0} here', 'ここでは {0} だけを使ってください', v));
       // (sampled as functions of x: a function of y is read with y named x)
       const asX = (e) => (v === 'x' ? e : subXY(e, 'y', 'x'));
       const sm = await revSamplesOf([asX(lo), asX(hi), `(${asX(hi)}) − (${asX(lo)})`], tx(ka), tx(kb));
-      if (!sm) return bad(k2, tr('Could not read the functions', '関数の値を読めませんでした'));
+      if (!sm) return bad(k2, tr('t.could-not-read-the-functions.2529ba', 'Could not read the functions', '関数の値を読めませんでした'));
       const real = (s) => s.y.filter((q) => q !== null && isFinite(q));
-      if (real(sm[0]).length < sm[0].y.length * 0.9) return bad(k1, tr('The function has no real value in part of the range', '範囲の一部で関数に実数の値がありません'));
-      if (real(sm[1]).length < sm[1].y.length * 0.9) return bad(k2, tr('The function has no real value in part of the range', '範囲の一部で関数に実数の値がありません'));
+      if (real(sm[0]).length < sm[0].y.length * 0.9) return bad(k1, tr('t.the-function-has-no-real.494e71', 'The function has no real value in part of the range', '範囲の一部で関数に実数の値がありません'));
+      if (real(sm[1]).length < sm[1].y.length * 0.9) return bad(k2, tr('t.the-function-has-no-real.494e71', 'The function has no real value in part of the range', '範囲の一部で関数に実数の値がありません'));
       const gap = real(sm[2]), scale = Math.max(1, ...gap.map(Math.abs));
-      if (gap.some((q) => q < -1e-9 * scale)) return bad(k2, kind === 'xs' ? tr('g₂(x) is below g₁(x) somewhere in the range', '範囲のどこかで g₂(x) が g₁(x) より下にあります') : tr('h₂(y) is left of h₁(y) somewhere in the range', '範囲のどこかで h₂(y) が h₁(y) より左にあります'));
+      if (gap.some((q) => q < -1e-9 * scale)) return bad(k2, kind === 'xs' ? tr('t.g-x-is-below-g-x-somewhere.106109', 'g₂(x) is below g₁(x) somewhere in the range', '範囲のどこかで g₂(x) が g₁(x) より下にあります') : tr('t.h-y-is-left-of-h-y-somewhere.eca4af', 'h₂(y) is left of h₁(y) somewhere in the range', '範囲のどこかで h₂(y) が h₁(y) より左にあります'));
       const a = tx(ka), b = tx(kb);
       const d = kind === 'xs' ? `min(x − ${cusP(a)}, ${cusP(b)} − x, y − (${lo}), (${hi}) − y)` : `min(y − ${cusP(a)}, ${cusP(b)} − y, x − (${lo}), (${hi}) − x)`;
-      const text = kind === 'xs' ? a + ' ≤ x ≤ ' + b + tr(', ', '、') + revPretty(lo) + ' ≤ y ≤ ' + revPretty(hi) : a + ' ≤ y ≤ ' + b + tr(', ', '、') + revPretty(lo) + ' ≤ x ≤ ' + revPretty(hi);
+      const text = kind === 'xs' ? a + ' ≤ x ≤ ' + b + tr('t.x.d3bc9a', ', ', '、') + revPretty(lo) + ' ≤ y ≤ ' + revPretty(hi) : a + ' ≤ y ≤ ' + b + tr('t.x.d3bc9a', ', ', '、') + revPretty(lo) + ' ≤ x ≤ ' + revPretty(hi);
       return { pieces: [{ t: kind, a, b, lo, hi }], d, text };
     }
     // inequalities
     const conds = parseIneqs(vals.ineq);
-    if (!conds) return bad('ineq', trf('Write conditions such as {0}', '{0} のように書いてください', 'x^2 + y^2 ≤ 4 ' + AND_WORD() + ' y ≥ 0'));
+    if (!conds) return bad('ineq', trf('t.write-conditions-such-as.2357aa', 'Write conditions such as {0}', '{0} のように書いてください', 'x^2 + y^2 ≤ 4 ' + AND_WORD() + ' y ≥ 0'));
     const d = conds.length === 1 ? conds[0].d : `min(${conds.map((c) => c.d).join(', ')})`;
     return { ineq: conds, d, text: conds.map((c) => revPretty(c.L) + ' ' + c.op + ' ' + revPretty(c.R)).join(' ' + AND_WORD() + ' '), box: true };
   }
@@ -264,7 +264,7 @@
   function pieceText(p, Ftext) {
     const m = /^abs\((.*)\)$/.exec(Ftext), f = m ? '|' + clip(revPretty(m[1]), 40) + '|' : '(' + clip(revPretty(Ftext), 40) + ')';
     if (p.t === 'rect') return `∫[x: ${p.x0} → ${p.x1}] ∫[y: ${p.y0} → ${p.y1}] ${f} dy dx`;
-    if (p.t === 'polar') return `∫[θ: ${p.t0} → ${p.t1}] ∫[r: ${p.r0} → ${p.r1}] ${f} r dr dθ` + tr(' (x = ', '（x = ') + (p.cx === '0' ? '' : p.cx + ' + ') + 'r cos θ, y = ' + (p.cy === '0' ? '' : p.cy + ' + ') + 'r sin θ' + tr(')', '）');
+    if (p.t === 'polar') return `∫[θ: ${p.t0} → ${p.t1}] ∫[r: ${p.r0} → ${p.r1}] ${f} r dr dθ` + tr('t.x.9cac87', ' (x = ', '（x = ') + (p.cx === '0' ? '' : p.cx + ' + ') + 'r cos θ, y = ' + (p.cy === '0' ? '' : p.cy + ' + ') + 'r sin θ' + tr('t.x.e7064f', ')', '）');
     if (p.t === 'xs') return `∫[x: ${p.a} → ${p.b}] ∫[y: ${revPretty(p.lo)} → ${revPretty(p.hi)}] ${f} dy dx`;
     return `∫[y: ${p.a} → ${p.b}] ∫[x: ${revPretty(p.lo)} → ${revPretty(p.hi)}] ${f} dx dy`;
   }
@@ -339,7 +339,7 @@
     const stale = () => seq !== U.seq;
     C.clearErr();
     U.ins.hidden = true;
-    U.out.textContent = tr('Calculating…', '計算中…');
+    U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     const R = await customRegion(C.kind, C.vals[C.kind], C.unit);
     if (stale()) return;
     if (R.error) { C.showErr(R.field, R.error); U.out.textContent = ''; Q3.volShade = null; requestDraw3d(); return; }
@@ -352,8 +352,8 @@
       if (stale()) return;
       const g = await cusGridIntegral(S, R.d, '1');
       if (stale()) return;
-      if (g && g.none) { U.out.textContent = tr('No point of the drawn range meets the conditions', '描いている範囲には、条件をみたす点がありません'); return; }
-      if (g && g.cut) warn = tr('The region is cut at the edge of the drawn range: widen the range of the graph. The values below are those inside the range.', '範囲の端で切れています。描く範囲を広げてください。下の値は範囲の中の値です。');
+      if (g && g.none) { U.out.textContent = tr('t.no-point-of-the-drawn-range.df75f3', 'No point of the drawn range meets the conditions', '描いている範囲には、条件をみたす点がありません'); return; }
+      if (g && g.cut) warn = tr('t.the-region-is-cut-at-the.f4589d', 'The region is cut at the edge of the drawn range: widen the range of the graph. The values below are those inside the range.', '範囲の端で切れています。描く範囲を広げてください。下の値は範囲の中の値です。');
       // (the pieces are trusted when their area agrees with the area on the grid)
       if (pieces && pieces.length && g) {
         const a = await cusIntegral(pieces, '1', null, 2000, stale);
@@ -363,52 +363,52 @@
     }
     const d = S.g ? `(${S.f.expr}) − (${S.g.expr})` : S.f.expr, signed = U.signed;
     const F = signed ? d : `abs(${d})`;
-    const name = signed ? tr('Integral ', '積分の値 ') : tr('Volume ', '体積 ');
+    const name = signed ? tr('t.integral.c12d5b', 'Integral ', '積分の値 ') : tr('t.volume.fa15ea', 'Volume ', '体積 ');
     U.out.textContent = '';
     if (warn) U.out.append(el('div', { class: 'form-hint warn', text: warn }));
     const vol = el('div', { class: 'area-out' }), how = el('div', { class: 'form-hint cus-formula' }), surf = el('div', { class: 'area-out' });
     U.out.append(vol, how, surf);
-    vol.textContent = tr('Calculating…', '計算中…');
+    vol.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     let val, expr = '';
     if (pieces && pieces.length) {
       const r = await cusIntegral(pieces, F, signed ? null : d, VOLUME_EXACT_MS, stale);
       if (stale() || !r) return;
-      if (r.bad) { vol.textContent = tr('The surfaces have no real values in part of this region', '曲面に実数の値がない所がこの範囲の中にあります'); return; }
+      if (r.bad) { vol.textContent = tr('t.the-surfaces-have-no-real.a2bc5a', 'The surfaces have no real values in part of this region', '曲面に実数の値がない所がこの範囲の中にあります'); return; }
       val = r.val; expr = r.expr;
       how.textContent = pieces.map((p) => pieceText(p, F)).join(' + ');
     } else {
       const g = await cusGridIntegral(S, R.d, F);
       if (stale()) return;
       val = g && !g.none ? cusBest(null, g) : null;
-      how.textContent = tr('On a fine grid of the drawn range (the conditions could not be solved for y)', '描いている範囲の細かい格子で計算しました（条件を y について解けなかったため）');
+      how.textContent = tr('t.on-a-fine-grid-of-the-drawn.5e8c5b', 'On a fine grid of the drawn range (the conditions could not be solved for y)', '描いている範囲の細かい格子で計算しました（条件を y について解けなかったため）');
     }
-    if (!val) { vol.textContent = signed ? tr('Could not calculate the integral', '積分の値を計算できませんでした') : tr('Could not calculate the volume', '体積を計算できませんでした'); return; }
+    if (!val) { vol.textContent = signed ? tr('t.could-not-calculate-the.2f2d40', 'Could not calculate the integral', '積分の値を計算できませんでした') : tr('t.could-not-calculate-the.7a8d22', 'Could not calculate the volume', '体積を計算できませんでした'); return; }
     vol.textContent = '';
     showResult(vol, name + valueShown(shownValue(val), 'graph', 'vol'));
     if (expr) { Q3.volExpr = expr; U.ins.hidden = false; }
     // the surface area of the surfaces over the region (the floor z = 0: the area of the region)
-    surf.textContent = tr('Calculating the surface area…', '表面積を計算中…');
+    surf.textContent = tr('t.calculating-the-surface-area.a88a2a', 'Calculating the surface area…', '表面積を計算中…');
     const A = [];
     for (const s1 of S.g ? [S.f, S.g] : [S.f]) {
       const a = recipSqrt(await symText(`√(1 + (diff(${s1.expr}, x))^2 + (diff(${s1.expr}, y))^2)`));
       if (stale()) return;
-      if (!a) { surf.textContent = tr('Could not calculate the surface area', '表面積を計算できませんでした'); return; }
+      if (!a) { surf.textContent = tr('t.could-not-calculate-the.478eea', 'Could not calculate the surface area', '表面積を計算できませんでした'); return; }
       A.push({ a, name: clip(s1.expr, 24) });
     }
-    if (!S.g) A.push({ a: '1', name: tr('floor z = 0', '底面 z = 0') });
+    if (!S.g) A.push({ a: '1', name: tr('t.floor-z-0.577550', 'floor z = 0', '底面 z = 0') });
     const sums = [];
     for (const x of A) {
       let v;
       if (pieces && pieces.length) { const r = await cusIntegral(pieces, x.a, null, SURFACE_EXACT_MS, stale); if (stale() || !r) return; v = r.val; }
       else { const g = await cusGridIntegral(S, R.d, x.a); if (stale()) return; v = g ? cusBest(null, g) : null; }
-      if (!v) { surf.textContent = tr('Could not calculate the surface area', '表面積を計算できませんでした'); return; }
+      if (!v) { surf.textContent = tr('t.could-not-calculate-the.478eea', 'Could not calculate the surface area', '表面積を計算できませんでした'); return; }
       sums.push(v);
     }
     const all = await sumValues(sums);
     if (stale()) return;
     surf.textContent = '';
-    showResult(surf, tr('Surface area ', '表面積 ') + valueShown(shownValue(all), 'graph', 'area'));
-    surf.append(el('div', { class: 'form-hint', text: sums.map((p, m) => A[m].name + tr(': ', '：') + valueShown(shownValue(p), 'graph', 'area').replace(/^= /, '')).join(tr(' / ', ' ／ ')) }));
+    showResult(surf, tr('t.surface-area.a0bf36', 'Surface area ', '表面積 ') + valueShown(shownValue(all), 'graph', 'area'));
+    surf.append(el('div', { class: 'form-hint', text: sums.map((p, m) => A[m].name + tr('t.x.ceca32', ': ', '：') + valueShown(shownValue(p), 'graph', 'area').replace(/^= /, '')).join(tr('t.x.0d0c4d', ' / ', ' ／ ')) }));
   }
   // whether "Enclosed" is the first choice for the surfaces that are chosen: two surfaces that cross
   // in the drawn range (f − g takes both signs on its grid). One surface with z = 0, or two that only
@@ -440,13 +440,13 @@
   // what to say below a graph: an error of the engine, functions that were left out, functions without values
   function plotNote(err, exprs, empty, max, three) {
     if (err) return localMessage(err.text);
-    const notes = [], vars = three ? tr('x and y', 'x と y') : 'x';
-    if (exprs.more > 0) notes.push(trf('Up to {0} functions are drawn: {1} more left out', '描けるのは {0} つまでです（残りの {1} つは描いていません）', max, exprs.more));
-    if (empty.length) notes.push(trf('No values for {0}: check the expression and the range (the variable is {1})', '{0}は値が出ません。式と範囲を確認してください（変数は {1}）',
+    const notes = [], vars = three ? tr('t.x-and-y.9c7489', 'x and y', 'x と y') : 'x';
+    if (exprs.more > 0) notes.push(trf('t.up-to-functions-are-drawn.af846b', 'Up to {0} functions are drawn: {1} more left out', '描けるのは {0} つまでです（残りの {1} つは描いていません）', max, exprs.more));
+    if (empty.length) notes.push(trf('t.no-values-for-check-the.59c489', 'No values for {0}: check the expression and the range (the variable is {1})', '{0}は値が出ません。式と範囲を確認してください（変数は {1}）',
       JA ? empty.map((e) => '「' + clip(e, 18) + '」').join('、') : empty.map((e) => '"' + clip(e, 18) + '"').join(', '), vars));
     // (a letter that has a value of its own is no longer the variable of the tools below the graph)
     const dv = (three ? ['x', 'y'] : ['x']).find((l) => definedVars.has(l));
-    if (dv) notes.push(trf('{0} has a value of its own (a user variable): the derivative, area and other tools below may be wrong until it is deleted (menu: Lists → My own)',
+    if (dv) notes.push(trf('t.has-a-value-of-its-own-a.b6c9a0', '{0} has a value of its own (a user variable): the derivative, area and other tools below may be wrong until it is deleted (menu: Lists → My own)',
       '{0} に値が定義されています（ユーザー定義の変数）。下の微分・面積などの計算は、{0} を削除するまで正しく出ないことがあります（メニュー「一覧」→「自分の定義」）', dv));
     return notes.join(' ');
   }

@@ -21,32 +21,32 @@
     if (draw) p.view3d();
   }
   function buildVolume3d() {
-    const s1 = el('select', { 'aria-label': tr('Surface', '曲面') }), s2 = el('select', { 'aria-label': tr('and', 'と') });
+    const s1 = el('select', { 'aria-label': tr('t.surface.cda05c', 'Surface', '曲面') }), s2 = el('select', { 'aria-label': tr('t.and.cffa50', 'and', 'と') });
     const out = el('div', { class: 'area-out', 'aria-live': 'polite' });
-    const ins = el('button', { class: 'btn', text: tr('Put the double integral into the input field', '重積分の式を入力欄に入れる'), hidden: true });
+    const ins = el('button', { class: 'btn', text: tr('t.put-the-double-integral-into.055f14', 'Put the double integral into the input field', '重積分の式を入力欄に入れる'), hidden: true });
     // (no "Volume" and "Surface area" buttons since 1.8.1: both values are always calculated, and
     // the buttons only replaced the two values with one of them)
     const rangeText = el('span', { class: 'form-hint' });
-    const R = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'R', 'aria-label': tr('Radius R', '半径 R') });
-    const bRect = tapButton({ text: tr('Rectangle', '長方形') }, () => setRegion('rect')), bDisk = tapButton({ text: tr('Disk', '円') }, () => setRegion('disk'));
+    const R = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'R', 'aria-label': tr('t.radius-r.5ee959', 'Radius R', '半径 R') });
+    const bRect = tapButton({ text: tr('t.rectangle.c15869', 'Rectangle', '長方形') }, () => setRegion('rect')), bDisk = tapButton({ text: tr('t.disk.ef9952', 'Disk', '円') }, () => setRegion('disk'));
     // 1.11.0: the part enclosed by the surfaces (computeEnclosed), found by itself; encText says what it is.
     // Its button comes after the rectangle and the disk, so those two stay where they were
-    const bEnc = tapButton({ text: tr('Enclosed', '囲まれた部分'), 'aria-label': tr('The part enclosed by the surfaces', '曲面で囲まれた部分') }, () => setRegion('enc'));
+    const bEnc = tapButton({ text: tr('t.enclosed.affbe5', 'Enclosed', '囲まれた部分'), 'aria-label': tr('t.the-part-enclosed-by-the.8b2549', 'The part enclosed by the surfaces', '曲面で囲まれた部分') }, () => setRegion('enc'));
     const encText = el('span', { class: 'form-hint enc-text', 'aria-live': 'polite' });
     const diskRow = el('span', { class: 'disk-row' }, el('span', { text: 'x² + y² ≤ R²,  R =' }), R);
     // 1.11.0: a region typed as formulas (computeCustom): its kind, its fields, examples. The kind and
     // the values are remembered (qalc.vol.custom)
-    const bCus = tapButton({ text: tr('Custom', '指定'), 'aria-label': tr('A region given by formulas', '式で指定する範囲') }, () => setRegion('custom'));
+    const bCus = tapButton({ text: tr('t.custom.081ae3', 'Custom', '指定'), 'aria-label': tr('t.a-region-given-by-formulas.bac187', 'A region given by formulas', '式で指定する範囲') }, () => setRegion('custom'));
     const cusSaved = store.get('qalc.vol.custom', null) || {};
     const C = { kind: CUS_KINDS.some((k) => k[0] === cusSaved.kind) ? cusSaved.kind : 'xs', vals: CUS_DEF(), unit: cusSaved.unit === 'rad' ? 'rad' : 'deg', inputs: {} };
     for (const [k] of CUS_KINDS) if (cusSaved.vals && cusSaved.vals[k] && typeof cusSaved.vals[k] === 'object') C.vals[k] = Object.assign(C.vals[k], cusSaved.vals[k]);
-    const kindSel = el('select', { 'aria-label': tr('Kind of region', '範囲の種類') });
+    const kindSel = el('select', { 'aria-label': tr('t.kind-of-region.b5e0a4', 'Kind of region', '範囲の種類') });
     for (const [k, label] of CUS_KINDS) kindSel.append(el('option', { value: k, text: label }));
     const cusFields = el('div', { class: 'cus-fields' });
     const cusErr = el('div', { class: 'form-hint warn cus-err', role: 'alert' });
     const cusText = el('div', { class: 'form-hint cus-text', 'aria-live': 'polite' });
     const saveC = () => store.set('qalc.vol.custom', { kind: C.kind, vals: C.vals, unit: C.unit });
-    const bDeg = tapButton({ text: tr('degrees', '度') }, () => setUnit('deg')), bRad = tapButton({ text: tr('radians', 'ラジアン') }, () => setUnit('rad'));
+    const bDeg = tapButton({ text: tr('t.degrees.a63788', 'degrees', '度') }, () => setUnit('deg')), bRad = tapButton({ text: tr('t.radians.75a9c8', 'radians', 'ラジアン') }, () => setUnit('rad'));
     // ((1.18.1, found by the search for buttons that do nothing) with aria-pressed, as the other choices: the one chosen is said)
     const setUnit = (u) => { C.unit = u; bDeg.classList.toggle('on', u === 'deg'); bRad.classList.toggle('on', u === 'rad'); bDeg.setAttribute('aria-pressed', String(u === 'deg')); bRad.setAttribute('aria-pressed', String(u === 'rad')); saveC(); if (Q3.volUI && Q3.volUI.region === 'custom') volumeAuto(); };
     const buildFields = () => {
@@ -71,25 +71,25 @@
         }
         cusFields.append(r);
       }
-      if (C.kind === 'sector') cusFields.append(el('div', { class: 'cus-row' }, el('span', { text: tr('θ in', 'θ の単位') }), el('span', { class: 'seg mini' }, bDeg, bRad)));
+      if (C.kind === 'sector') cusFields.append(el('div', { class: 'cus-row' }, el('span', { text: tr('t.in.8ad909', 'θ in', 'θ の単位') }), el('span', { class: 'seg mini' }, bDeg, bRad)));
     };
     kindSel.addEventListener('change', () => { C.kind = kindSel.value; saveC(); buildFields(); C.clearErr(); volumeAuto(); });
     C.clearErr = () => { cusErr.textContent = ''; for (const k in C.inputs) C.inputs[k].removeAttribute('aria-invalid'); };
     C.showErr = (field, text) => {
       const inp = C.inputs[field];
-      cusErr.textContent = (inp ? inp.getAttribute('placeholder') + tr(': ', '：') : '') + text;
+      cusErr.textContent = (inp ? inp.getAttribute('placeholder') + tr('t.x.ceca32', ': ', '：') : '') + text;
       if (inp) inp.setAttribute('aria-invalid', 'true');
       cusText.textContent = '';
     };
     C.text = cusText;
     // one tap: a graph, the region and its kind
     const CUS_EX = [
-      [tr('xy over x² ≤ y ≤ x', 'xy・x² ≤ y ≤ x'), 'x y', ['-0.25', '1.25', '-0.25', '1.25'], 'xs', { a: '0', b: '1', g1: 'x^2', g2: 'x' }],
-      [tr('Half an ellipse', '楕円の半分'), '1', ['-2.5', '2.5', '-1.5', '1.5'], 'ineq', { ineq: 'x^2/4 + y^2 ≤ 1 ' + AND_WORD() + ' y ≥ 0' }],
-      [tr('Quarter of a disk', '扇形（4 分の 1 の円）'), '1', ['-2.5', '2.5', '-2.5', '2.5'], 'sector', { cx: '0', cy: '0', R: '2', t1: '0', t2: '90' }],
-      [tr('sin x: integral and volume', 'sin x の積分と体積'), 'sin(x)', ['0', '2π', '0', '1'], 'rect', { a: '0', b: '2π', c: '0', d: '1' }]
+      [tr('t.xy-over-x-y-x.c64ab6', 'xy over x² ≤ y ≤ x', 'xy・x² ≤ y ≤ x'), 'x y', ['-0.25', '1.25', '-0.25', '1.25'], 'xs', { a: '0', b: '1', g1: 'x^2', g2: 'x' }],
+      [tr('t.half-an-ellipse.46712a', 'Half an ellipse', '楕円の半分'), '1', ['-2.5', '2.5', '-1.5', '1.5'], 'ineq', { ineq: 'x^2/4 + y^2 ≤ 1 ' + AND_WORD() + ' y ≥ 0' }],
+      [tr('t.quarter-of-a-disk.894c0f', 'Quarter of a disk', '扇形（4 分の 1 の円）'), '1', ['-2.5', '2.5', '-2.5', '2.5'], 'sector', { cx: '0', cy: '0', R: '2', t1: '0', t2: '90' }],
+      [tr('t.sin-x-integral-and-volume.e33265', 'sin x: integral and volume', 'sin x の積分と体積'), 'sin(x)', ['0', '2π', '0', '1'], 'rect', { a: '0', b: '2π', c: '0', d: '1' }]
     ];
-    const cusEx = el('div', { class: 'rev-ex cus-ex' }, el('span', { class: 'area-lbl', text: tr('Examples: ', '例：') }),
+    const cusEx = el('div', { class: 'rev-ex cus-ex' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
       ...CUS_EX.map(([label, exprs, range, kind, vals]) => tapButton({ class: 'area-chip', text: label }, () => {
         C.kind = kind; kindSel.value = kind; C.vals[kind] = Object.assign({}, vals);
         if (kind === 'sector') setUnit('deg');
@@ -105,14 +105,14 @@
       })));
     const cusBox = el('div', { class: 'cus-box' }, el('div', { class: 'plot-range' }, kindSel), cusFields, cusErr, cusText, cusEx);
     // the values: the volume (parts below count as positive) or the integral (they count as negative)
-    const bVol = tapButton({ text: tr('Volume', '体積'), 'aria-label': tr('Volume: parts below count as positive', '体積：下の部分もプラス') }, () => setSigned(false));
-    const bInt = tapButton({ text: tr('Integral', '積分の値'), 'aria-label': tr('Integral: parts below count as negative', '積分の値：下の部分はマイナス') }, () => setSigned(true));
+    const bVol = tapButton({ text: tr('t.volume.3b18e8', 'Volume', '体積'), 'aria-label': tr('t.volume-parts-below-count-as.e96819', 'Volume: parts below count as positive', '体積：下の部分もプラス') }, () => setSigned(false));
+    const bInt = tapButton({ text: tr('t.integral.e3b59c', 'Integral', '積分の値'), 'aria-label': tr('t.integral-parts-below-count.2303c4', 'Integral: parts below count as negative', '積分の値：下の部分はマイナス') }, () => setSigned(true));
     const signHint = el('span', { class: 'form-hint' });
-    const signRow = el('div', { class: 'plot-range sign-row' }, el('span', { text: tr('Value', '値') }), el('span', { class: 'seg mini' }, bVol, bInt), signHint);
+    const signRow = el('div', { class: 'plot-range sign-row' }, el('span', { text: tr('t.value.8dce17', 'Value', '値') }), el('span', { class: 'seg mini' }, bVol, bInt), signHint);
     const setSigned = (s, quiet) => {
       Q3.volUI.signed = s; bVol.classList.toggle('on', !s); bInt.classList.toggle('on', s);
       bVol.setAttribute('aria-pressed', String(!s)); bInt.setAttribute('aria-pressed', String(s));
-      signHint.textContent = s ? tr('parts below count as negative', '下の部分はマイナス') : tr('parts below count as positive', '下の部分もプラス');
+      signHint.textContent = s ? tr('t.parts-below-count-as.da335b', 'parts below count as negative', '下の部分はマイナス') : tr('t.parts-below-count-as.22a4e4', 'parts below count as positive', '下の部分もプラス');
       store.set('qalc.vol.signed', s);
       if (!quiet) volumeAuto();
     };
@@ -131,22 +131,22 @@
     // the color of the solid that is measured, as it is shown in the graph (1.8.4; draw3d sets it). 1.12.0
     // (BG21, the author's decision): a square of the color and a short name; the long sentence about a pale
     // gelatin in a skin of a deeper shade is gone
-    const legend = el('div', { class: 'vol-legend', hidden: true }, el('i'), el('span', { text: tr('The solid measured', '測っている立体') }));
-    const hint = el('div', { class: 'form-hint', text: tr('The values are those of the graph that is drawn. Parts below the plane (or the other surface) count as positive. The surface area is that of the two surfaces (or the surface and its floor on z = 0), without side walls.', 'いま描いているグラフの値です。平面（またはもう一方の曲面）より下の部分もプラスとして数えます。表面積は 2 つの曲面（または曲面と z = 0 の底面）の面積の和で、側面は含みません。') });
-    const hintEnc = el('div', { class: 'form-hint', hidden: true, text: tr('The values are those of the graph that is drawn: the solid between the two surfaces (or between the surface and z = 0) over the part found, and its whole surface, the upper and the lower surface over that part.', 'いま描いているグラフの値です。見つけた部分での 2 つの曲面（または曲面と z = 0）の間の立体の体積と、その表面全体（その部分の上と下の曲面）の面積です。') });
+    const legend = el('div', { class: 'vol-legend', hidden: true }, el('i'), el('span', { text: tr('t.the-solid-measured.fa4c4c', 'The solid measured', '測っている立体') }));
+    const hint = el('div', { class: 'form-hint', text: tr('t.the-values-are-those-of-the.2cfe9a', 'The values are those of the graph that is drawn. Parts below the plane (or the other surface) count as positive. The surface area is that of the two surfaces (or the surface and its floor on z = 0), without side walls.', 'いま描いているグラフの値です。平面（またはもう一方の曲面）より下の部分もプラスとして数えます。表面積は 2 つの曲面（または曲面と z = 0 の底面）の面積の和で、側面は含みません。') });
+    const hintEnc = el('div', { class: 'form-hint', hidden: true, text: tr('t.the-values-are-those-of-the.0d3aba', 'The values are those of the graph that is drawn: the solid between the two surfaces (or between the surface and z = 0) over the part found, and its whole surface, the upper and the lower surface over that part.', 'いま描いているグラフの値です。見つけた部分での 2 つの曲面（または曲面と z = 0）の間の立体の体積と、その表面全体（その部分の上と下の曲面）の面積です。') });
     // 1.12.0 (BG21): the tools for z = f(x, y) in one part, hidden while the graph is a solid made elsewhere
     // (⟳ 3D, "View in 3D", "Solid from a profile"), whose values are shown instead (solidBox, showSolidValues)
     const tools = el('div', { class: 'vol-tools' },
-      el('div', { class: 'plot-range' }, s1, el('span', { text: tr('and', 'と') }), s2, el('span', { text: tr('', 'の間') })),
-      el('div', { class: 'plot-range' }, el('span', { text: tr('Region', '範囲') }), el('span', { class: 'seg mini' }, bRect, bDisk, bEnc, bCus), rangeText, diskRow, encText),
+      el('div', { class: 'plot-range' }, s1, el('span', { text: tr('t.and.cffa50', 'and', 'と') }), s2, el('span', { text: tr('t.x.da39a3', '', 'の間') })),
+      el('div', { class: 'plot-range' }, el('span', { text: tr('t.region.0f2171', 'Region', '範囲') }), el('span', { class: 'seg mini' }, bRect, bDisk, bEnc, bCus), rangeText, diskRow, encText),
       cusBox, signRow,
       legend, out, ins,
       hint, hintEnc,
-      buildShapes(SHAPES3D(), (k, v) => shapeTo3d(k, v, true), { text: tr('Change the numbers', '数を変える'), fn: (k, v) => shapeTo3d(k, v, false) }));
+      buildShapes(SHAPES3D(), (k, v) => shapeTo3d(k, v, true), { text: tr('t.change-the-numbers.653656', 'Change the numbers', '数を変える'), fn: (k, v) => shapeTo3d(k, v, false) }));
     const solidBox = el('div', { class: 'solid-vals', hidden: true, 'aria-live': 'polite' });
     const box = el('div', { class: 'area-box' }, solidBox, tools);
     box.hidden = true;
-    const toggle = el('button', { class: 'btn area-toggle vol-toggle', text: tr('Volume and surface ▾', '体積・表面積 ▾') });
+    const toggle = el('button', { class: 'btn area-toggle vol-toggle', text: tr('t.volume-and-surface.566302', 'Volume and surface ▾', '体積・表面積 ▾') });
     // opened: the volume and the surface area of the drawn surface are shown at once
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => { box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) volumeSurfacesChanged(); else { Q3.volUI.seq++; Q3.volShade = null; Q3.liqBuf = null; requestDraw3d(); } });
@@ -185,7 +185,7 @@
   async function drawSphere(r) {
     clearVolume();
     const n = await numValue(r);
-    if (!(n > 0)) { toast(tr('The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
+    if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const r2 = (await symText(`(${r})^2`)) || `(${r})^2`;
     const top = `√(${r2} − x^2 − y^2)`;
     const w = n * 1.1;
@@ -287,7 +287,7 @@
     U.s1.textContent = ''; U.s2.textContent = '';
     const series = D ? D.series : [];
     series.forEach((s, i) => { U.s1.append(el('option', { value: String(i), text: clip(toDisplay(s.label || s.expr), 30) })); U.s2.append(el('option', { value: String(i), text: clip(toDisplay(s.label || s.expr), 30) })); });
-    U.s2.prepend(el('option', { value: 'plane', text: tr('the plane z = 0', '平面 z = 0') }));
+    U.s2.prepend(el('option', { value: 'plane', text: tr('t.the-plane-z-0.956dbd', 'the plane z = 0', '平面 z = 0') }));
     const same = U.count === series.length;
     U.count = series.length;
     const ok = (k) => k !== '' && !!series[Number(k)];
@@ -295,7 +295,7 @@
     U.s2.value = same && (k2 === 'plane' || ok(k2)) ? k2 : (series.length > 1 ? '1' : 'plane');
     if (U.s2.value === U.s1.value) U.s2.value = 'plane';
     const [x0, x1, y0, y1] = Q3.range;
-    U.rangeText.textContent = 'x ' + (x0 || '-5') + ' 〜 ' + (x1 || '5') + tr(', ', '、') + 'y ' + (y0 || '-5') + ' 〜 ' + (y1 || '5');
+    U.rangeText.textContent = 'x ' + (x0 || '-5') + ' 〜 ' + (x1 || '5') + tr('t.x.d3bc9a', ', ', '、') + 'y ' + (y0 || '-5') + ' 〜 ' + (y1 || '5');
     if (!U.R.value) U.R.value = r6(Math.min(Math.abs(Number(x0) || 5), Math.abs(Number(x1) || 5), Math.abs(Number(y0) || 5), Math.abs(Number(y1) || 5)));
     U.out.textContent = ''; U.ins.hidden = true;
     // (1.11.0: for a new graph, "Enclosed" when the chosen surfaces cross or end inside the drawn
@@ -310,11 +310,11 @@
   // the chosen surfaces and region, or null (with a message; none when silent)
   function volumeSetup(silent) {
     const U = Q3.volUI, D = Q3.data;
-    if (!D || !D.series.length) { if (!silent) U.out.textContent = tr('Draw a graph first', '先にグラフを描いてください'); return null; }
+    if (!D || !D.series.length) { if (!silent) U.out.textContent = tr('t.draw-a-graph-first.00e30e', 'Draw a graph first', '先にグラフを描いてください'); return null; }
     const f = D.series[Number(U.s1.value)], g = U.s2.value === 'plane' ? null : D.series[Number(U.s2.value)];
     if (!f) return null;
     const disk = U.region === 'disk', R = normalizeExpr(U.R.value);
-    if (disk && !R) { if (!silent) U.out.textContent = tr('Enter the radius R', '半径 R を入れてください'); return null; }
+    if (disk && !R) { if (!silent) U.out.textContent = tr('t.enter-the-radius-r.08ccf8', 'Enter the radius R', '半径 R を入れてください'); return null; }
     const [x0, x1, y0, y1] = Q3.range.map((v, i) => v || ['-5', '5', '-5', '5'][i]);
     return { U, f, g, disk, R, x0, x1, y0, y1, es: g ? [f.expr, g.expr] : [f.expr] };
   }
@@ -354,12 +354,12 @@
     }
     const rmax = S.disk ? R : Math.sqrt(Math.max(X0 * X0, X1 * X1) + Math.max(Y0 * Y0, Y1 * Y1)), rmaxText = S.disk ? S.R : engineNum(rmax);
     const one = es.length === 1;
-    const ringsText = (rings) => rings.map((p) => (p.lo === 0 ? 'r ≤ ' + p.b : p.a + ' ≤ r ≤ ' + p.b)).join(tr(' and ', '、'));
-    const fit = (rings) => ({ rings, note: (one ? trf('Only where the surface has real values: {0} (r = √(x² + y²))', '曲面に実数の値がある {0} の部分だけで計算しました（r = √(x² + y²)）', ringsText(rings))
-      : trf('Only where both surfaces have real values: {0} (r = √(x² + y²))', '2 つの曲面に実数の値がある {0} の部分だけで計算しました（r = √(x² + y²)）', ringsText(rings))) });
+    const ringsText = (rings) => rings.map((p) => (p.lo === 0 ? 'r ≤ ' + p.b : p.a + ' ≤ r ≤ ' + p.b)).join(tr('t.and.4f4133', ' and ', '、'));
+    const fit = (rings) => ({ rings, note: (one ? trf('t.only-where-the-surface-has.ca3605', 'Only where the surface has real values: {0} (r = √(x² + y²))', '曲面に実数の値がある {0} の部分だけで計算しました（r = √(x² + y²)）', ringsText(rings))
+      : trf('t.only-where-both-surfaces.61c484', 'Only where both surfaces have real values: {0} (r = √(x² + y²))', '2 つの曲面に実数の値がある {0} の部分だけで計算しました（r = √(x² + y²)）', ringsText(rings))) });
     // (1.12.0, BG21: the volume and the surface area both, said once, and the way out offered by computeVolume:
     // the enclosed part, or a smaller disk; until then it sent one to the rectangle, which may not measure them either)
-    const notRound = () => (S.disk ? { error: tr('The surfaces have no real values in part of this disk, so the volume and the surface area cannot be measured over it.', '曲面に実数の値がない部分がこの円の中にあるので、この円では体積と表面積を測れません。'), offer: true } : { mask: true });
+    const notRound = () => (S.disk ? { error: tr('t.the-surfaces-have-no-real.00998a', 'The surfaces have no real values in part of this disk, so the volume and the surface area cannot be measured over it.', '曲面に実数の値がない部分がこの円の中にあるので、この円では体積と表面積を測れません。'), offer: true } : { mask: true });
     // 16 rays: r from 0 to the edge of the disk or to the farthest corner of the rectangle
     const K = 16, exprs = [];
     for (let k = 0; k < K; k++) {
@@ -387,7 +387,7 @@
     if (!s0) return undefined;
     let rings = [{ lo: 0, hi: rmax, a: '0', b: rmaxText }];
     for (let m = 0; m < es.length; m++) rings = intersectParts(rings, await realIntervals(e0[m], s0[m], 0, rmax, '0', rmaxText, true));
-    if (!rings.length) return { error: tr('The surfaces have no real values in this region', 'この範囲では曲面に実数の値がありません') };
+    if (!rings.length) return { error: tr('t.the-surfaces-have-no-real.5d1b15', 'The surfaces have no real values in this region', 'この範囲では曲面に実数の値がありません') };
     if (rings.length === 1 && rings[0].lo === 0 && rings[0].hi === rmax) return null; // real on every ray (the gaps of the grid are poles)
     if (rings.length !== rays[0].length) return notRound();
     if (S.disk) return fit(rings);
@@ -446,7 +446,7 @@
     return { expr: ix, val: bestValue(ex, n.num, regionDigits(S, n)), missing: n.missing };
   }
   // a value shown before the exact one has been looked for: "about 39.939589 (checking…)"
-  const aboutValue = (name, val) => name + tr(' about ', ' 約 ') + valueShown(val.text.replace(/^≈ /, '')) + tr(' (checking for an exact value…)', '（厳密な値を確かめています…）');
+  const aboutValue = (name, val) => name + tr('t.about.5cfba2', ' about ', ' 約 ') + valueShown(val.text.replace(/^≈ /, '')) + tr('t.checking-for-an-exact-value.ac8d27', ' (checking for an exact value…)', '（厳密な値を確かめています…）');
   // seq: the number of this calculation (a button press takes a new one); a result is written only
   // while no newer calculation has started
   async function computeVolume(seq) {
@@ -458,25 +458,25 @@
     if (seq === undefined) { clearTimeout(U.timer); seq = ++U.seq; }
     await setVolumeShade(S);
     if (seq !== U.seq) return;
-    U.out.textContent = tr('Calculating…', '計算中…');
+    U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     U.ins.hidden = true;
     S.real = await realRegion(S);
     if (seq !== U.seq) return;
     if (S.real && S.real.error) {
       U.out.textContent = S.real.error;
-      if (S.real.offer) await encOffer(S, seq, tr('Choose a smaller radius R.', '半径 R を小さくしてください。'));
+      if (S.real.offer) await encOffer(S, seq, tr('t.choose-a-smaller-radius-r.a8af28', 'Choose a smaller radius R.', '半径 R を小さくしてください。'));
       return { reason: true }; // (the region: the surface area is not looked for, BG21)
     }
     const d = g ? `(${f.expr}) − (${g.expr})` : f.expr;
     // 1.11.0: or the integral, where the parts below count as negative
     const signed = U.signed;
-    const r = await regionIntegral(S, signed ? d : `abs(${d})`, signed ? null : d, (v) => { if (v && seq === U.seq) U.out.textContent = aboutValue(signed ? tr('Integral', '積分の値') : tr('Volume', '体積'), v); });
+    const r = await regionIntegral(S, signed ? d : `abs(${d})`, signed ? null : d, (v) => { if (v && seq === U.seq) U.out.textContent = aboutValue(signed ? tr('t.integral.e3b59c', 'Integral', '積分の値') : tr('t.volume.3b18e8', 'Volume', '体積'), v); });
     if (seq !== U.seq) return;
-    if (!r.val) { U.out.textContent = signed ? tr('Could not calculate the integral', '積分の値を計算できませんでした') : tr('Could not calculate the volume', '体積を計算できませんでした'); return { fail: true, signed }; }
+    if (!r.val) { U.out.textContent = signed ? tr('t.could-not-calculate-the.2f2d40', 'Could not calculate the integral', '積分の値を計算できませんでした') : tr('t.could-not-calculate-the.7a8d22', 'Could not calculate the volume', '体積を計算できませんでした'); return { fail: true, signed }; }
     U.out.textContent = '';
-    showResult(U.out, (signed ? tr('Integral ', '積分の値 ') : tr('Volume ', '体積 ')) + valueShown(shownValue(r.val), 'graph', 'vol'));
+    showResult(U.out, (signed ? tr('t.integral.c12d5b', 'Integral ', '積分の値 ') : tr('t.volume.fa15ea', 'Volume ', '体積 ')) + valueShown(shownValue(r.val), 'graph', 'vol'));
     if (S.real && S.real.note) U.out.append(el('div', { class: 'form-hint', text: S.real.note }));
-    if (r.missing) U.out.append(el('div', { class: 'form-hint', text: trf('{0} points without a real value were left out (the value is approximate)', '実数の値がない {0} 点を除いています（おおよその値です）', r.missing) }));
+    if (r.missing) U.out.append(el('div', { class: 'form-hint', text: trf('t.points-without-a-real-value.c61fa8', '{0} points without a real value were left out (the value is approximate)', '実数の値がない {0} 点を除いています（おおよその値です）', r.missing) }));
     Q3.volExpr = r.expr;
     U.ins.hidden = false;
     return { ok: true };
@@ -489,8 +489,8 @@
     if (seq !== U.seq) return;
     box = box || U.out;
     if (E && !E.error && E.parts && E.parts.length) {
-      box.append(el('div', { class: 'form-hint vol-offer' }, el('span', { text: tr('"Enclosed" measures only where the surfaces have real values. ', '「囲まれた部分」なら、実数の値がある部分だけで測れます。') }),
-        tapButton({ class: 'btn vol-out-btn', text: tr('Measure the enclosed part', '囲まれた部分で測る') }, () => U.setRegion('enc'))));
+      box.append(el('div', { class: 'form-hint vol-offer' }, el('span', { text: tr('t.enclosed-measures-only-where.59d718', '"Enclosed" measures only where the surfaces have real values. ', '「囲まれた部分」なら、実数の値がある部分だけで測れます。') }),
+        tapButton({ class: 'btn vol-out-btn', text: tr('t.measure-the-enclosed-part.75f243', 'Measure the enclosed part', '囲まれた部分で測る') }, () => U.setRegion('enc'))));
     } else if (other) box.append(el('div', { class: 'form-hint', text: other }));
   }
   // the area of the surfaces: ∬ √(1 + f_x² + f_y²), for each surface (the floor z = 0: the area of the region)
@@ -503,12 +503,12 @@
     if (seq === undefined) { clearTimeout(U.timer); seq = ++U.seq; }
     const out = append ? el('div', { class: 'area-out' }) : U.out;
     if (append) U.out.append(out); else { U.out.textContent = ''; U.ins.hidden = true; }
-    out.textContent = tr('Calculating the surface area…', '表面積を計算中…');
+    out.textContent = tr('t.calculating-the-surface-area.a88a2a', 'Calculating the surface area…', '表面積を計算中…');
     // (1.12.0, BG21: when the volume could not be calculated either, one line says both)
     const fail = (text) => {
       if (seq !== U.seq) return;
-      if (!text && append && prior && prior.fail && !prior.signed) { U.out.textContent = tr('Could not calculate the volume or the surface area', '体積と表面積を計算できませんでした'); return; }
-      out.textContent = text || tr('Could not calculate the surface area', '表面積を計算できませんでした');
+      if (!text && append && prior && prior.fail && !prior.signed) { U.out.textContent = tr('t.could-not-calculate-the.586fb1', 'Could not calculate the volume or the surface area', '体積と表面積を計算できませんでした'); return; }
+      out.textContent = text || tr('t.could-not-calculate-the.478eea', 'Could not calculate the surface area', '表面積を計算できませんでした');
     };
     const parts = [], names = [], items = [];
     let missing = 0;
@@ -521,9 +521,9 @@
     // of a grid cannot follow that: √(1 − x²) on [−2, 2]² gave 19 for 4π + 8 ≈ 20.57. Not measured.
     // (1.12.0, BG21: the enclosed part offered with one button when it is found; else a rectangle inside them)
     if (mask) {
-      fail(tr('The surface area cannot be measured over this rectangle: the surfaces end inside it, where their real values end.',
+      fail(tr('t.the-surface-area-cannot-be.d23d6b', 'The surface area cannot be measured over this rectangle: the surfaces end inside it, where their real values end.',
         '表面積はこの長方形では測れません。曲面が長方形の中で終わっています（実数の値がなくなる所）。'));
-      await encOffer(S, seq, tr('Choose a rectangle inside the surfaces.', '曲面の内側の長方形を選んでください。'), out);
+      await encOffer(S, seq, tr('t.choose-a-rectangle-inside.5e9ddb', 'Choose a rectangle inside the surfaces.', '曲面の内側の長方形を選んでください。'), out);
       return;
     }
     const floor = g ? null : rings ? await exactIntegral(rings.map((p) => `π × ((${p.b})^2 − (${p.a})^2)`).join(' + '), 3000)
@@ -541,7 +541,7 @@
     }
     if (items.every((it) => isFinite(it.n.num))) {
       const sum = items.reduce((t, it) => t + it.n.num, floor ? floor.v : 0);
-      out.textContent = aboutValue(tr('Surface area', '表面積'), { text: fmtV(+sum.toPrecision(Math.min(...items.map((it) => regionDigits(S, it.n))))) });
+      out.textContent = aboutValue(tr('t.surface-area.412007', 'Surface area', '表面積'), { text: fmtV(+sum.toPrecision(Math.min(...items.map((it) => regionDigits(S, it.n))))) });
     }
     for (const it of items) {
       const val = bestValue(await regionExact(S, regionExpr(S, it.A), SURFACE_EXACT_MS), it.n.num, regionDigits(S, it.n));
@@ -550,14 +550,14 @@
       parts.push(val); names.push(it.name);
       missing += it.n.missing;
     }
-    if (floor) { parts.push(floor); names.push(tr('floor z = 0', '底面 z = 0')); }
+    if (floor) { parts.push(floor); names.push(tr('t.floor-z-0.577550', 'floor z = 0', '底面 z = 0')); }
     const total = await sumValues(parts);
     if (seq !== U.seq) return;
     out.textContent = '';
-    showResult(out, tr('Surface area ', '表面積 ') + valueShown(shownValue(total), 'graph', 'area'));
-    out.append(el('div', { class: 'form-hint', text: parts.map((p, i) => names[i] + tr(': ', '：') + valueShown(shownValue(p), 'graph', 'area').replace(/^= /, '')).join(tr(' / ', ' ／ ')) }));
+    showResult(out, tr('t.surface-area.a0bf36', 'Surface area ', '表面積 ') + valueShown(shownValue(total), 'graph', 'area'));
+    out.append(el('div', { class: 'form-hint', text: parts.map((p, i) => names[i] + tr('t.x.ceca32', ': ', '：') + valueShown(shownValue(p), 'graph', 'area').replace(/^= /, '')).join(tr('t.x.0d0c4d', ' / ', ' ／ ')) }));
     if (S.real && S.real.note && !append) out.append(el('div', { class: 'form-hint', text: S.real.note }));
-    if (missing) out.append(el('div', { class: 'form-hint', text: trf('{0} points without a real value were left out (the value is approximate)', '実数の値がない {0} 点を除いています（おおよその値です）', missing) }));
+    if (missing) out.append(el('div', { class: 'form-hint', text: trf('t.points-without-a-real-value.c61fa8', '{0} points without a real value were left out (the value is approximate)', '実数の値がない {0} 点を除いています（おおよその値です）', missing) }));
   }
 
   // ---- the part enclosed by two surfaces (1.11.0)
@@ -763,14 +763,14 @@
   function encText(shape) {
     if (shape.round) {
       const { a, b, radii } = shape.round, lhs = shiftSq('x', a) + ' + ' + shiftSq('y', b);
-      if (radii.length === 1) return trf('{0} ≤ {1} (a disk of radius {2})', '{0} ≤ {1}（半径 {2} の円）', lhs, radii[0].sq, radii[0].text);
-      return trf('{0} ≤ {1} ≤ {2} (a ring of radii {3} and {4})', '{0} ≤ {1} ≤ {2}（半径 {3} と {4} の環）', radii[0].sq, lhs, radii[1].sq, radii[0].text, radii[1].text);
+      if (radii.length === 1) return trf('t.a-disk-of-radius.3662dc', '{0} ≤ {1} (a disk of radius {2})', '{0} ≤ {1}（半径 {2} の円）', lhs, radii[0].sq, radii[0].text);
+      return trf('t.a-ring-of-radii-and.6b3681', '{0} ≤ {1} ≤ {2} (a ring of radii {3} and {4})', '{0} ≤ {1} ≤ {2}（半径 {3} と {4} の環）', radii[0].sq, lhs, radii[1].sq, radii[0].text, radii[1].text);
     }
     if (shape.rect) {
       const [x0, x1, y0, y1] = shape.rect.sides.map((s) => String(s.text).replace(/-/g, '−'));
-      return x0 + ' ≤ x ≤ ' + x1 + tr(', ', '、') + y0 + ' ≤ y ≤ ' + y1;
+      return x0 + ' ≤ x ≤ ' + x1 + tr('t.x.d3bc9a', ', ', '、') + y0 + ' ≤ y ≤ ' + y1;
     }
-    return tr('the part enclosed by where the surfaces meet', '交線で囲まれた部分');
+    return tr('t.the-part-enclosed-by-where.d941c4', 'the part enclosed by where the surfaces meet', '交線で囲まれた部分');
   }
   // ∬ F over a part: the exact expression (a disk or ring in polar coordinates around its centre, a
   // rectangle as an iterated integral), or '' for any other shape
@@ -817,7 +817,7 @@
     if (encCache.has(key)) return encCache.get(key);
     const dPlus = encD(S, 1);
     const G = await encGrid(S, [dPlus]);
-    if (!G) return { error: tr('Could not read the surfaces in the drawn range', '描いている範囲の曲面の値を読めませんでした'), again: true };
+    if (!G) return { error: tr('t.could-not-read-the-surfaces.33c870', 'Could not read the surfaces in the drawn range', '描いている範囲の曲面の値を読めませんでした'), again: true };
     const nx = G.xs.length, ny = G.ys.length;
     // the sign: two surfaces cross both ways round; the one whose parts are closed (not cut by the
     // drawn range) is taken, else the first above the second. With the plane: above it
@@ -827,8 +827,8 @@
       const closed = (X) => X.parts.length > 0 && X.parts.every((p) => !p.cut);
       if ((!closed(E) && closed(Em)) || (!E.parts.length && Em.parts.length)) { sign = -1; d = dm; E = Em; }
     }
-    if (!E.parts.length) return { error: S.g ? tr('The surfaces do not enclose anything in the drawn range', '描いている範囲では、曲面で囲まれた部分がありません')
-      : tr('The surface is not above z = 0 anywhere in the drawn range', '描いている範囲では、曲面が z = 0 より上にある部分がありません') };
+    if (!E.parts.length) return { error: S.g ? tr('t.the-surfaces-do-not-enclose.3a444f', 'The surfaces do not enclose anything in the drawn range', '描いている範囲では、曲面で囲まれた部分がありません')
+      : tr('t.the-surface-is-not-above-z-0.218d53', 'The surface is not above z = 0 anywhere in the drawn range', '描いている範囲では、曲面が z = 0 より上にある部分がありません') };
     const dExpr = encD(S, sign), parts = [];
     // (the largest first; parts of a few points only are left out when there are larger ones: they are
     // what the grid catches of a touch, not a solid)
@@ -853,45 +853,45 @@
     if (!S) { setVolumeShade(null); return; }
     const { U } = S;
     if (seq === undefined) { clearTimeout(U.timer); seq = ++U.seq; }
-    U.out.textContent = tr('Finding the part enclosed by the surfaces…', '曲面で囲まれた部分を探しています…');
+    U.out.textContent = tr('t.finding-the-part-enclosed-by.08384f', 'Finding the part enclosed by the surfaces…', '曲面で囲まれた部分を探しています…');
     U.ins.hidden = true;
     const E = await encRegion(S);
     if (seq !== U.seq) return;
     if (E.error) { if (E.again) encCache.clear(); U.out.textContent = E.error; U.encText.textContent = ''; setVolumeShade(null); return; }
     await setVolumeShade(Object.assign({}, S, { enc: E }));
     if (seq !== U.seq) return;
-    const many = E.parts.length > 1, names = E.parts.map((q, m) => (many ? trf('Part {0}', '部分 {0}', m + 1) + tr(': ', '：') : '') + encText(q.shape));
-    U.encText.textContent = names.join(tr(' / ', ' ／ '));
+    const many = E.parts.length > 1, names = E.parts.map((q, m) => (many ? trf('t.part.e99f74', 'Part {0}', '部分 {0}', m + 1) + tr('t.x.ceca32', ': ', '：') : '') + encText(q.shape));
+    U.encText.textContent = names.join(tr('t.x.0d0c4d', ' / ', ' ／ '));
     U.out.textContent = '';
-    if (E.cut) U.out.append(el('div', { class: 'form-hint warn', text: tr('The part is cut at the edge of the drawn range: widen the range of the graph. The values below are those inside the range.', '範囲の端で切れています。描く範囲を広げてください。下の値は範囲の中の値です。') }));
+    if (E.cut) U.out.append(el('div', { class: 'form-hint warn', text: tr('t.the-part-is-cut-at-the-edge.910b60', 'The part is cut at the edge of the drawn range: widen the range of the graph. The values below are those inside the range.', '範囲の端で切れています。描く範囲を広げてください。下の値は範囲の中の値です。') }));
     const vol = el('div', { class: 'area-out' }), surf = el('div', { class: 'area-out' });
     U.out.append(vol, surf);
     // the volume: ∬ d over each part
-    vol.textContent = tr('Calculating…', '計算中…');
+    vol.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     const vals = [], exprs = [];
     for (const q of E.parts) {
       const r = await encIntegral(q.shape, E.dExpr, E.d, E.G, E.lab, q.id, E.d, VOLUME_EXACT_MS);
       if (seq !== U.seq) return;
-      if (!r.val) { vol.textContent = tr('Could not calculate the volume', '体積を計算できませんでした'); return; }
+      if (!r.val) { vol.textContent = tr('t.could-not-calculate-the.7a8d22', 'Could not calculate the volume', '体積を計算できませんでした'); return; }
       vals.push(r.val); exprs.push(r.expr || r.val.exact || numberPart(r.val.text));
     }
     const total = await sumValues(vals);
     if (seq !== U.seq) return;
     vol.textContent = '';
-    showResult(vol, tr('Volume ', '体積 ') + valueShown(shownValue(total), 'graph', 'vol'));
-    if (many) vol.append(el('div', { class: 'form-hint', text: vals.map((v, m) => trf('Part {0}', '部分 {0}', m + 1) + tr(': ', '：') + valueShown(shownValue(v), 'graph', 'vol').replace(/^= /, '')).join(tr(' / ', ' ／ ')) }));
+    showResult(vol, tr('t.volume.fa15ea', 'Volume ', '体積 ') + valueShown(shownValue(total), 'graph', 'vol'));
+    if (many) vol.append(el('div', { class: 'form-hint', text: vals.map((v, m) => trf('t.part.e99f74', 'Part {0}', '部分 {0}', m + 1) + tr('t.x.ceca32', ': ', '：') + valueShown(shownValue(v), 'graph', 'vol').replace(/^= /, '')).join(tr('t.x.0d0c4d', ' / ', ' ／ ')) }));
     Q3.volExpr = exprs.join(' + ');
     U.ins.hidden = false;
     // the surface area: the upper and the lower surface over each part (the floor z = 0: the area of the part)
-    surf.textContent = tr('Calculating the surface area…', '表面積を計算中…');
+    surf.textContent = tr('t.calculating-the-surface-area.a88a2a', 'Calculating the surface area…', '表面積を計算中…');
     const A = [];
     for (const s1 of S.g ? [S.f, S.g] : [S.f]) {
       const a = recipSqrt(await symText(`√(1 + (diff(${s1.expr}, x))^2 + (diff(${s1.expr}, y))^2)`));
       if (seq !== U.seq) return;
-      if (!a) { surf.textContent = tr('Could not calculate the surface area', '表面積を計算できませんでした'); return; }
+      if (!a) { surf.textContent = tr('t.could-not-calculate-the.478eea', 'Could not calculate the surface area', '表面積を計算できませんでした'); return; }
       A.push({ a, name: clip(s1.expr, 24) });
     }
-    if (!S.g) A.push({ a: '1', name: tr('floor z = 0', '底面 z = 0') });
+    if (!S.g) A.push({ a: '1', name: tr('t.floor-z-0.577550', 'floor z = 0', '底面 z = 0') });
     // (the values of the integrands on the grid, for parts that are neither round nor rectangles)
     let AG = null;
     if (E.parts.some((q) => !q.shape.round && !q.shape.rect)) {
@@ -904,10 +904,10 @@
       const pv = [];
       for (const q of E.parts) {
         const general = !q.shape.round && !q.shape.rect;
-        if (general && !AG) { surf.textContent = tr('Could not calculate the surface area', '表面積を計算できませんでした'); return; }
+        if (general && !AG) { surf.textContent = tr('t.could-not-calculate-the.478eea', 'Could not calculate the surface area', '表面積を計算できませんでした'); return; }
         const r = await encIntegral(q.shape, A[m].a, general ? AG[m] : null, E.G, E.lab, q.id, E.d, SURFACE_EXACT_MS);
         if (seq !== U.seq) return;
-        if (!r.val) { surf.textContent = tr('Could not calculate the surface area', '表面積を計算できませんでした'); return; }
+        if (!r.val) { surf.textContent = tr('t.could-not-calculate-the.478eea', 'Could not calculate the surface area', '表面積を計算できませんでした'); return; }
         pv.push(r.val);
       }
       sums.push(await sumValues(pv));
@@ -916,6 +916,6 @@
     const all = await sumValues(sums);
     if (seq !== U.seq) return;
     surf.textContent = '';
-    showResult(surf, tr('Surface area ', '表面積 ') + valueShown(shownValue(all), 'graph', 'area'));
-    surf.append(el('div', { class: 'form-hint', text: sums.map((p, m) => A[m].name + tr(': ', '：') + valueShown(shownValue(p), 'graph', 'area').replace(/^= /, '')).join(tr(' / ', ' ／ ')) }));
+    showResult(surf, tr('t.surface-area.a0bf36', 'Surface area ', '表面積 ') + valueShown(shownValue(all), 'graph', 'area'));
+    surf.append(el('div', { class: 'form-hint', text: sums.map((p, m) => A[m].name + tr('t.x.ceca32', ': ', '：') + valueShown(shownValue(p), 'graph', 'area').replace(/^= /, '')).join(tr('t.x.0d0c4d', ' / ', ' ／ ')) }));
   }

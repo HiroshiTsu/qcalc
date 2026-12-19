@@ -304,8 +304,8 @@
     }
     // ---- a line: { why, L, R } (an equation), { why, n } (an expression), or { why, text }; chk: how it is checked
     const eqLine = (why, L, R, more) => Object.assign({ why, L, R, chk: { k: 'eq' } }, more || {});
-    const PROBLEM = () => tr('The equation', '問題の式');
-    const xIs = (list) => (list.length === 1 ? 'x = ' + list[0] : trf('x = {0} or x = {1}', 'x = {0}, {1}', list[0], list[1]));
+    const PROBLEM = () => tr('t.the-equation.09704d', 'The equation', '問題の式');
+    const xIs = (list) => (list.length === 1 ? 'x = ' + list[0] : trf('t.x-or-x.a2318d', 'x = {0} or x = {1}', 'x = {0}, {1}', list[0], list[1]));
     // the terms c xᵏ of a side written as numbers, x, c x and x / c only (else null)
     function monoOf(t) {
       if (t.t === 'n') return { c: t.q, k: 0 };
@@ -327,29 +327,29 @@
       for (const c of pL.concat(pR)) den = lcm(den, c[1]);
       if (den > 1) {
         sl = termsOf(pscale(pL, [den, 1])); sr = termsOf(pscale(pR, [den, 1]));
-        out.push(eqLine(trf('Multiply both sides by {0} to clear the fractions', '両辺に {0} を掛けて分母をはらう', den), sideNode(sl), sideNode(sr)));
+        out.push(eqLine(trf('t.multiply-both-sides-by-to.37abf6', 'Multiply both sides by {0} to clear the fractions', '両辺に {0} を掛けて分母をはらう', den), sideNode(sl), sideNode(sr)));
       } else if (!sl || !sr) {
         sl = termsOf(pL); sr = termsOf(pR);
-        out.push(eqLine(tr('Remove the parentheses (the distributive law)', 'かっこを外す（分配法則）'), sideNode(sl), sideNode(sr)));
+        out.push(eqLine(tr('t.remove-the-parentheses-the.72d751', 'Remove the parentheses (the distributive law)', 'かっこを外す（分配法則）'), sideNode(sl), sideNode(sr)));
       }
       if (!sl.some((m) => m.k === 1) && sr.some((m) => m.k === 1)) {
         [sl, sr] = [sr, sl];
-        out.push(eqLine(tr('Swap the two sides', '左辺と右辺を入れかえる'), sideNode(sl), sideNode(sr)));
+        out.push(eqLine(tr('t.swap-the-two-sides.d04360', 'Swap the two sides', '左辺と右辺を入れかえる'), sideNode(sl), sideNode(sr)));
       }
       const nl = sl.filter((m) => m.k === 1).concat(sr.filter((m) => m.k === 1).map((m) => ({ c: qn(m.c), k: 1 })));
       const nr = sr.filter((m) => m.k === 0).concat(sl.filter((m) => m.k === 0).map((m) => ({ c: qn(m.c), k: 0 })));
-      if (!(sameTerms(nl, sl) && sameTerms(nr, sr))) out.push(eqLine(tr('Move the x terms to the left side and the numbers to the right side (a term that moves changes its sign)', '移項：x の項を左辺に、数を右辺に（移すと符号が変わる）'), sideNode(nl), sideNode(nr)));
+      if (!(sameTerms(nl, sl) && sameTerms(nr, sr))) out.push(eqLine(tr('t.move-the-x-terms-to-the-left.0063e4', 'Move the x terms to the left side and the numbers to the right side (a term that moves changes its sign)', '移項：x の項を左辺に、数を右辺に（移すと符号が変わる）'), sideNode(nl), sideNode(nr)));
       const a = nl.reduce((s, m) => qa(s, m.c), [0, 1]), b = nr.reduce((s, m) => qa(s, m.c), [0, 1]);
-      if (nl.length > 1 || nr.length > 1) out.push(eqLine(tr('Collect the terms', 'まとめる'), qz(a) ? N(0) : mono(a, 1), N(b)));
+      if (nl.length > 1 || nr.length > 1) out.push(eqLine(tr('t.collect-the-terms.e7fd1f', 'Collect the terms', 'まとめる'), qz(a) ? N(0) : mono(a, 1), N(b)));
       if (qz(a)) {
-        out.push(qz(b) ? { why: tr('x is gone and 0 = 0 always holds: every number is a solution', 'x が消えて 0 = 0 はいつも成り立つ：どんな数も解'), text: tr('Every number x is a solution', 'x はすべての数'), chk: { k: 'all' }, ans: true }
-          : { why: trf('x is gone and 0 = {0} never holds', 'x が消えて 0 = {0} は成り立たない', qtext(b)), text: tr('No solution', '解なし'), chk: { k: 'none' }, ans: true });
+        out.push(qz(b) ? { why: tr('t.x-is-gone-and-0-0-always.1f9ef2', 'x is gone and 0 = 0 always holds: every number is a solution', 'x が消えて 0 = 0 はいつも成り立つ：どんな数も解'), text: tr('t.every-number-x-is-a-solution.2f9ef3', 'Every number x is a solution', 'x はすべての数'), chk: { k: 'all' }, ans: true }
+          : { why: trf('t.x-is-gone-and-0-never-holds.3f9e16', 'x is gone and 0 = {0} never holds', 'x が消えて 0 = {0} は成り立たない', qtext(b)), text: tr('t.no-solution.629ede', 'No solution', '解なし'), chk: { k: 'none' }, ans: true });
         return out;
       }
       const r = qd(b, a);
-      if (!qone(a)) out.push(eqLine(a[0] === -1 && a[1] === 1 ? tr('Multiply both sides by −1', '両辺に −1 を掛ける') : trf('Divide both sides by {0}', '両辺を {0} で割る', qtext(a)), X(), N(r)));
+      if (!qone(a)) out.push(eqLine(a[0] === -1 && a[1] === 1 ? tr('t.multiply-both-sides-by-1.835ad8', 'Multiply both sides by −1', '両辺に −1 を掛ける') : trf('t.divide-both-sides-by.e98a83', 'Divide both sides by {0}', '両辺を {0} で割る', qtext(a)), X(), N(r)));
       out[out.length - 1].ans = true;
-      out.push({ why: trf('Check: put x = {0} into the equation', '確かめ：元の式に x = {0} を入れる', qtext(r)), text: '', chk: { k: 'check', x: ev(N(r), null) } });
+      out.push({ why: trf('t.check-put-x-into-the.fe413f', 'Check: put x = {0} into the equation', '確かめ：元の式に x = {0} を入れる', qtext(r)), text: '', chk: { k: 'check', x: ev(N(r), null) } });
       return out;
     }
     // ---- quadratic equations
@@ -367,14 +367,14 @@
       const head = [eqLine(PROBLEM(), L, R)];
       const fl = flatSide(L);
       const std = R.t === 'n' && qz(R.q) && fl && fl.every((m, j) => j === 0 || m.k < fl[j - 1].k);
-      if (!std) head.push(eqLine(tr('Make the right side 0 and collect the terms', '右辺を 0 にして整理する（展開・移項）'), polyNode(P), N(0)));
+      if (!std) head.push(eqLine(tr('t.make-the-right-side-0-and.66d314', 'Make the right side 0 and collect the terms', '右辺を 0 にして整理する（展開・移項）'), polyNode(P), N(0)));
       let den = 1, g = 0;
       for (const c of P) den = lcm(den, c[1]);
       for (const c of pscale(P, [den, 1])) g = gcd(g, c[0]);
       let k = Q(den, g);
       if (P[2][0] < 0) k = qn(k);
       const Pn = pscale(P, k);
-      if (!qone(k)) head.push(eqLine(k[1] === 1 ? (k[0] === -1 ? tr('Multiply both sides by −1', '両辺に −1 を掛ける') : trf('Multiply both sides by {0}', '両辺に {0} を掛ける', qtext(k))) : k[0] === 1 ? trf('Divide both sides by {0}', '両辺を {0} で割る', k[1]) : trf('Multiply both sides by {0}', '両辺に {0} を掛ける', qtext(k)), polyNode(Pn), N(0)));
+      if (!qone(k)) head.push(eqLine(k[1] === 1 ? (k[0] === -1 ? tr('t.multiply-both-sides-by-1.835ad8', 'Multiply both sides by −1', '両辺に −1 を掛ける') : trf('t.multiply-both-sides-by.f32910', 'Multiply both sides by {0}', '両辺に {0} を掛ける', qtext(k))) : k[0] === 1 ? trf('t.divide-both-sides-by.e98a83', 'Divide both sides by {0}', '両辺を {0} で割る', k[1]) : trf('t.multiply-both-sides-by.f32910', 'Multiply both sides by {0}', '両辺に {0} を掛ける', qtext(k)), polyNode(Pn), N(0)));
       const [c, b, a] = Pn.map((q) => q[0]);
       const D = qa(qm([b, 1], [b, 1]), qn(qm([4 * a, 1], [c, 1])))[0];
       const sD = D >= 0 ? isqrt(D) : -1;
@@ -387,52 +387,52 @@
         if (a % lead === 0) {
           let f, why;
           const kf = a / lead > 1 ? [N(a / lead)] : [];
-          if (D === 0) { f = Mul(kf.concat([Pow(fac(r1), N(2))])); why = tr('A perfect square: a² ± 2ab + b² = (a ± b)²', '平方の形：a² ± 2ab + b² = (a ± b)²'); }
+          if (D === 0) { f = Mul(kf.concat([Pow(fac(r1), N(2))])); why = tr('t.a-perfect-square-a-2ab-b-a-b.c4fbc4', 'A perfect square: a² ± 2ab + b² = (a ± b)²', '平方の形：a² ± 2ab + b² = (a ± b)²'); }
           else {
             const zero = qz(r1) ? r1 : qz(r2) ? r2 : null, other = zero === r1 ? r2 : r1;
             f = Mul(kf.concat(zero ? [X(), fac(other)] : [fac(r1), fac(r2)]));
-            why = zero ? tr('Take out the common factor x', '共通因数 x でくくる')
-              : b === 0 ? tr('A difference of squares: a² − b² = (a + b)(a − b)', '2 乗の差：a² − b² = (a + b)(a − b)')
-                : a === 1 ? trf('Two numbers that multiply to {0} and add up to {1}: {2} and {3}', 'かけて {0}、たして {1} になる 2 つの数は {2} と {3}', qtext([c, 1]), qtext([b, 1]), qtext(qn(r1)), qtext(qn(r2)))
-                  : tr('Factor (cross multiplication)', 'たすき掛けで因数分解する');
+            why = zero ? tr('t.take-out-the-common-factor-x.2e8f5b', 'Take out the common factor x', '共通因数 x でくくる')
+              : b === 0 ? tr('t.a-difference-of-squares-a-b.cc31c8', 'A difference of squares: a² − b² = (a + b)(a − b)', '2 乗の差：a² − b² = (a + b)(a − b)')
+                : a === 1 ? trf('t.two-numbers-that-multiply-to.1dc867', 'Two numbers that multiply to {0} and add up to {1}: {2} and {3}', 'かけて {0}、たして {1} になる 2 つの数は {2} と {3}', qtext([c, 1]), qtext([b, 1]), qtext(qn(r1)), qtext(qn(r2)))
+                  : tr('t.factor-cross-multiplication.0e04e0', 'Factor (cross multiplication)', 'たすき掛けで因数分解する');
           }
           const ftext = (r) => show(qz(r) ? X() : fac(r)) + ' = 0';
           const rs = D === 0 ? [r1] : [r1, r2];
           methods.factor = [eqLine(why, f, N(0)),
-            { why: D === 0 ? tr('A square is 0 only when its base is 0', '2 乗して 0 になるのは 0 だけ') : tr('A product is 0 when one of its factors is 0', 'かけて 0 なら、どちらかが 0'),
-              text: D === 0 ? ftext(r1) : trf('{0} or {1}', '{0} または {1}', ftext(r1), ftext(r2)), chk: { k: 'roots', r: rs.map((r) => ev(N(r), null)) } },
-            { why: D === 0 ? tr('The answer (a double root)', '答え（重解）') : tr('The answer', '答え'), text: xIs(rs.map(qtext)), chk: { k: 'roots', r: rs.map((r) => ev(N(r), null)) }, ans: true }];
+            { why: D === 0 ? tr('t.a-square-is-0-only-when-its.490b2a', 'A square is 0 only when its base is 0', '2 乗して 0 になるのは 0 だけ') : tr('t.a-product-is-0-when-one-of.f833c0', 'A product is 0 when one of its factors is 0', 'かけて 0 なら、どちらかが 0'),
+              text: D === 0 ? ftext(r1) : trf('t.or.d96658', '{0} or {1}', '{0} または {1}', ftext(r1), ftext(r2)), chk: { k: 'roots', r: rs.map((r) => ev(N(r), null)) } },
+            { why: D === 0 ? tr('t.the-answer-a-double-root.1317e6', 'The answer (a double root)', '答え（重解）') : tr('t.the-answer.7011b1', 'The answer', '答え'), text: xIs(rs.map(qtext)), chk: { k: 'roots', r: rs.map((r) => ev(N(r), null)) }, ans: true }];
         }
       }
       // the quadratic formula, with the discriminant
-      const F = [{ why: tr('The coefficients of ax² + bx + c = 0', 'ax² + bx + c = 0 の係数'), text: trf('a = {0}, b = {1}, c = {2}', 'a = {0}, b = {1}, c = {2}', a, qtext([b, 1]), qtext([c, 1])), L: polyNode(Pn), R: N(0), chk: { k: 'eq' } }];
+      const F = [{ why: tr('t.the-coefficients-of-ax-bx-c.fadaab', 'The coefficients of ax² + bx + c = 0', 'ax² + bx + c = 0 の係数'), text: trf('t.a-b-c.6e0cf4', 'a = {0}, b = {1}, c = {2}', 'a = {0}, b = {1}, c = {2}', a, qtext([b, 1]), qtext([c, 1])), L: polyNode(Pn), R: N(0), chk: { k: 'eq' } }];
       const pb = (v) => (v < 0 ? '(' + qtext([v, 1]) + ')' : String(v));
-      F.push({ why: tr('The discriminant D = b² − 4ac', '判別式 D = b² − 4ac'), text: 'D = b² − 4ac = ' + pb(b) + '² − 4 × ' + a + ' × ' + pb(c) + ' = ' + qtext([D, 1]), chk: { k: 'val', e: '(' + b + ')^2-4*(' + a + ')*(' + c + ')', v: D } });
-      F.push({ why: D > 0 ? tr('Two different real solutions', '異なる 2 つの実数解がある') : D === 0 ? tr('One real solution (a double root)', '実数解は 1 つ（重解）') : tr('No real solution (two solutions in the complex numbers)', '実数の解はない（複素数の範囲では 2 つの虚数解）'), text: D > 0 ? 'D > 0' : D === 0 ? 'D = 0' : 'D < 0', chk: { k: 'dep' } });
+      F.push({ why: tr('t.the-discriminant-d-b-4ac.b70227', 'The discriminant D = b² − 4ac', '判別式 D = b² − 4ac'), text: 'D = b² − 4ac = ' + pb(b) + '² − 4 × ' + a + ' × ' + pb(c) + ' = ' + qtext([D, 1]), chk: { k: 'val', e: '(' + b + ')^2-4*(' + a + ')*(' + c + ')', v: D } });
+      F.push({ why: D > 0 ? tr('t.two-different-real-solutions.862bab', 'Two different real solutions', '異なる 2 つの実数解がある') : D === 0 ? tr('t.one-real-solution-a-double.a06775', 'One real solution (a double root)', '実数解は 1 つ（重解）') : tr('t.no-real-solution-two.99851d', 'No real solution (two solutions in the complex numbers)', '実数の解はない（複素数の範囲では 2 つの虚数解）'), text: D > 0 ? 'D > 0' : D === 0 ? 'D = 0' : 'D < 0', chk: { k: 'dep' } });
       const mb = -b, A2 = 2 * a;
       const rootE = (sg) => '((' + mb + ')' + sg + 'sqrt(' + D + '))/(' + A2 + ')';
       const both = { k: 'roots', r: [rootE('-'), rootE('+')] };
       const top = (rt) => (mb === 0 ? '±' + rt : qtext([mb, 1]) + ' ± ' + rt);
       if (D === 0) {
-        F.push({ why: tr('The quadratic formula: x = −b / (2a) when D = 0', '解の公式：D = 0 なので x = −b / (2a)'), text: 'x = ' + qtext([mb, 1]) + ' / ' + A2, chk: { k: 'roots', r: [rootE('+')] } });
+        F.push({ why: tr('t.the-quadratic-formula-x-b-2a.f822e6', 'The quadratic formula: x = −b / (2a) when D = 0', '解の公式：D = 0 なので x = −b / (2a)'), text: 'x = ' + qtext([mb, 1]) + ' / ' + A2, chk: { k: 'roots', r: [rootE('+')] } });
         const r = Q(mb, A2);
-        if (r[1] !== A2 || r[0] !== mb) F.push({ why: tr('The answer (a double root)', '答え（重解）'), text: 'x = ' + qtext(r), chk: { k: 'roots', r: [ev(N(r), null)] } });
-        else F[F.length - 1].why = tr('The answer (a double root): x = −b / (2a)', '答え（重解）：x = −b / (2a)');
+        if (r[1] !== A2 || r[0] !== mb) F.push({ why: tr('t.the-answer-a-double-root.1317e6', 'The answer (a double root)', '答え（重解）'), text: 'x = ' + qtext(r), chk: { k: 'roots', r: [ev(N(r), null)] } });
+        else F[F.length - 1].why = tr('t.the-answer-a-double-root-x-b.71d05d', 'The answer (a double root): x = −b / (2a)', '答え（重解）：x = −b / (2a)');
       } else {
         const neg = D < 0, [kk, m] = sqfree(Math.abs(D));
-        F.push({ why: tr('The quadratic formula x = (−b ± √(b² − 4ac)) / (2a)', '解の公式 x = (−b ± √(b² − 4ac)) / (2a) に入れる'), text: 'x = (' + top(neg ? '√(' + qtext([D, 1]) + ')' : '√' + D) + ') / ' + A2, chk: both });
+        F.push({ why: tr('t.the-quadratic-formula-x-b-b.a14cb1', 'The quadratic formula x = (−b ± √(b² − 4ac)) / (2a)', '解の公式 x = (−b ± √(b² − 4ac)) / (2a) に入れる'), text: 'x = (' + top(neg ? '√(' + qtext([D, 1]) + ')' : '√' + D) + ') / ' + A2, chk: both });
         // k√m, as k√m i in the complex numbers (√(−8) = 2√2 i, √(−16) = 4i)
         const im = (co, mm) => { const s = mm === 1 ? (co === 1 && neg ? '' : String(co)) : (co === 1 ? '' : co) + '√' + mm; return neg ? s + (mm === 1 ? 'i' : ' i') : s; };
         const rt = im(kk, m);
-        if (neg || kk > 1 || m === 1) F.push({ why: neg ? trf('In the complex numbers: √({0}) = {1}', '複素数の範囲では √({0}) = {1}', qtext([D, 1]), rt) : m === 1 ? trf('Work out the square root: √{0} = {1}', '√ を計算する：√{0} = {1}', D, kk) : trf('Simplify the square root: √{0} = {1}', '√ を簡単にする：√{0} = {1}', D, rt), text: 'x = (' + top(rt) + ') / ' + A2, chk: both });
+        if (neg || kk > 1 || m === 1) F.push({ why: neg ? trf('t.in-the-complex-numbers.a48cd0', 'In the complex numbers: √({0}) = {1}', '複素数の範囲では √({0}) = {1}', qtext([D, 1]), rt) : m === 1 ? trf('t.work-out-the-square-root.1b34bd', 'Work out the square root: √{0} = {1}', '√ を計算する：√{0} = {1}', D, kk) : trf('t.simplify-the-square-root.beb271', 'Simplify the square root: √{0} = {1}', '√ を簡単にする：√{0} = {1}', D, rt), text: 'x = (' + top(rt) + ') / ' + A2, chk: both });
         if (m === 1 && !neg) {
           const r1 = Q(mb - kk, A2), r2 = Q(mb + kk, A2);
-          F.push({ why: tr('Work out each solution', 'それぞれ計算する'), text: xIs([qtext(r1), qtext(r2)]), chk: { k: 'roots', r: [ev(N(r1), null), ev(N(r2), null)] } });
+          F.push({ why: tr('t.work-out-each-solution.9ad5e3', 'Work out each solution', 'それぞれ計算する'), text: xIs([qtext(r1), qtext(r2)]), chk: { k: 'roots', r: [ev(N(r1), null), ev(N(r2), null)] } });
         } else {
           const gg = gcd(gcd(Math.abs(mb), kk), A2);
           if (gg > 1) {
             const P0 = mb / gg, K = kk / gg, A = A2 / gg, ir = im(K, m), t = P0 === 0 ? '±' + ir : qtext([P0, 1]) + ' ± ' + ir;
-            F.push({ why: tr('Reduce the fraction', '約分する'), text: 'x = ' + (A === 1 ? t : '(' + t + ') / ' + A), chk: { k: 'roots', r: ['-', '+'].map((sg) => '((' + P0 + ')' + sg + '(' + K + ')*sqrt(' + (neg ? -m : m) + '))/(' + A + ')') } });
+            F.push({ why: tr('t.reduce-the-fraction.98d561', 'Reduce the fraction', '約分する'), text: 'x = ' + (A === 1 ? t : '(' + t + ') / ' + A), chk: { k: 'roots', r: ['-', '+'].map((sg) => '((' + P0 + ')' + sg + '(' + K + ')*sqrt(' + (neg ? -m : m) + '))/(' + A + ')') } });
           }
         }
       }
@@ -440,29 +440,29 @@
       methods.formula = F;
       // completing the square
       const p = Q(b, a), q = Q(c, a), C = [];
-      if (a !== 1) C.push(eqLine(trf('Divide both sides by {0}', '両辺を {0} で割る', a), polyNode([q, p, [1, 1]]), N(0)));
-      if (!qz(q)) C.push(eqLine(tr('Move the number term to the right side', '数の項を右辺に移す'), polyNode([[0, 1], p, [1, 1]]), N(qn(q))));
+      if (a !== 1) C.push(eqLine(trf('t.divide-both-sides-by.e98a83', 'Divide both sides by {0}', '両辺を {0} で割る', a), polyNode([q, p, [1, 1]]), N(0)));
+      if (!qz(q)) C.push(eqLine(tr('t.move-the-number-term-to-the.583793', 'Move the number term to the right side', '数の項を右辺に移す'), polyNode([[0, 1], p, [1, 1]]), N(qn(q))));
       const hq = qd(p, [2, 1]), s = qa(qm(hq, hq), qn(q));
       if (!qz(p)) {
         const sq = Pow(N(qabs(hq)), N(2));
-        C.push(eqLine(trf('Add (half of the coefficient of x)² = {0} to both sides', '両辺に（x の係数の半分）² = {0} を足す', show(sq)), Add([polyNode([[0, 1], p, [1, 1]]), sq]), qz(q) ? sq : Add([N(qn(q)), sq])));
-        C.push(eqLine(tr('The left side is a square', '左辺を (x + p)² の形にまとめる'), Pow(Add([X(), N(hq)]), N(2)), N(s)));
+        C.push(eqLine(trf('t.add-half-of-the-coefficient.5ddfb7', 'Add (half of the coefficient of x)² = {0} to both sides', '両辺に（x の係数の半分）² = {0} を足す', show(sq)), Add([polyNode([[0, 1], p, [1, 1]]), sq]), qz(q) ? sq : Add([N(qn(q)), sq])));
+        C.push(eqLine(tr('t.the-left-side-is-a-square.0fa7bf', 'The left side is a square', '左辺を (x + p)² の形にまとめる'), Pow(Add([X(), N(hq)]), N(2)), N(s)));
       }
       const xh = qz(hq) ? X() : Add([X(), N(hq)]), mh = qn(hq);
       const xhE = (sg, e) => '(' + ev(N(mh), null) + sg + e + ')';
       if (qz(s)) {
-        C.push({ why: tr('A square is 0 only when its base is 0', '2 乗して 0 になるのは 0 だけ'), text: show(xh) + ' = 0', chk: { k: 'roots', r: [ev(N(mh), null)] } });
-        if (!qz(hq)) C.push({ why: tr('The answer (a double root)', '答え（重解）'), text: 'x = ' + qtext(mh), chk: { k: 'roots', r: [ev(N(mh), null)] } });
+        C.push({ why: tr('t.a-square-is-0-only-when-its.490b2a', 'A square is 0 only when its base is 0', '2 乗して 0 になるのは 0 だけ'), text: show(xh) + ' = 0', chk: { k: 'roots', r: [ev(N(mh), null)] } });
+        if (!qz(hq)) C.push({ why: tr('t.the-answer-a-double-root.1317e6', 'The answer (a double root)', '答え（重解）'), text: 'x = ' + qtext(mh), chk: { k: 'roots', r: [ev(N(mh), null)] } });
       } else {
         const neg = s[0] < 0, rt = rootOf(qabs(s));
         const rtText = !neg ? rt.text : rt.rat ? (rt.rat[1] === 1 ? (rt.rat[0] === 1 ? '' : rt.rat[0]) + 'i' : (rt.rat[0] === 1 ? '' : rt.rat[0]) + 'i / ' + rt.rat[1]) : rt.text.replace(/√(\d+)/, '√$1 i');
         const rtE = neg ? '(' + rt.e + '*i)' : rt.e;
-        if (neg) C.push({ why: tr('No real number has a negative square: no real solution (in the complex numbers, i² = −1)', '2 乗して負になる実数はない：実数の解はない（複素数の範囲では i² = −1）'), text: show(Pow(xh, N(2))) + ' = ' + qtext(s) + ' < 0', chk: { k: 'dep' } });
-        C.push({ why: trf('The numbers whose square is {0} are ±{1}', '2 乗して {0} になる数は ±{1}', qtext(s), rtText), text: show(xh) + ' = ±' + rtText, chk: { k: 'roots', r: [xhE('-', rtE), xhE('+', rtE)] } });
-        if (!qz(hq)) C.push({ why: tr('Move the number to the right side', '数を右辺に移す'), text: 'x = ' + qtext(mh) + ' ± ' + rtText, chk: { k: 'roots', r: [xhE('-', rtE), xhE('+', rtE)] } });
+        if (neg) C.push({ why: tr('t.no-real-number-has-a.de8626', 'No real number has a negative square: no real solution (in the complex numbers, i² = −1)', '2 乗して負になる実数はない：実数の解はない（複素数の範囲では i² = −1）'), text: show(Pow(xh, N(2))) + ' = ' + qtext(s) + ' < 0', chk: { k: 'dep' } });
+        C.push({ why: trf('t.the-numbers-whose-square-is.6931ad', 'The numbers whose square is {0} are ±{1}', '2 乗して {0} になる数は ±{1}', qtext(s), rtText), text: show(xh) + ' = ±' + rtText, chk: { k: 'roots', r: [xhE('-', rtE), xhE('+', rtE)] } });
+        if (!qz(hq)) C.push({ why: tr('t.move-the-number-to-the-right.f9a58f', 'Move the number to the right side', '数を右辺に移す'), text: 'x = ' + qtext(mh) + ' ± ' + rtText, chk: { k: 'roots', r: [xhE('-', rtE), xhE('+', rtE)] } });
         if (rt.rat && !neg) {
           const r1 = qa(mh, qn(rt.rat)), r2 = qa(mh, rt.rat);
-          C.push({ why: tr('Work out each solution', 'それぞれ計算する'), text: xIs([qtext(r1), qtext(r2)]), chk: { k: 'roots', r: [ev(N(r1), null), ev(N(r2), null)] } });
+          C.push({ why: tr('t.work-out-each-solution.9ad5e3', 'Work out each solution', 'それぞれ計算する'), text: xIs([qtext(r1), qtext(r2)]), chk: { k: 'roots', r: [ev(N(r1), null), ev(N(r2), null)] } });
         } else if (!qz(hq) && (mh[1] !== 1 || (rt.c && rt.c[1] !== 1))) {
           // over one denominator: −1/2 ± √5 / 2 = (−1 ± √5) / 2
           const dd = lcm(mh[1], rt.rat ? rt.rat[1] : rt.c[1]), P0 = mh[0] * dd / mh[1];
@@ -470,7 +470,7 @@
           const g2 = gcd(gcd(Math.abs(P0), co), dd), P1 = P0 / g2, K = co / g2, A = dd / g2;
           const ir = (rt.rat ? (K === 1 ? '' : K) : (K === 1 ? '' : K) + '√' + rt.m) + (neg ? 'i' : '') || '1';
           const t = (P1 === 0 ? '±' : qtext([P1, 1]) + ' ± ') + (neg && !rt.rat ? ir.replace(/√(\d+)i/, '√$1 i') : ir);
-          C.push({ why: tr('Write it over one denominator', '分母をそろえる'), text: 'x = ' + (A === 1 ? t : '(' + t + ') / ' + A), chk: { k: 'roots', r: ['-', '+'].map((sg) => '((' + P1 + ')' + sg + '(' + K + ')' + (rt.rat ? '' : '*sqrt(' + rt.m + ')') + (neg ? '*i' : '') + ')/(' + A + ')') } });
+          C.push({ why: tr('t.write-it-over-one.5bd096', 'Write it over one denominator', '分母をそろえる'), text: 'x = ' + (A === 1 ? t : '(' + t + ') / ' + A), chk: { k: 'roots', r: ['-', '+'].map((sg) => '((' + P1 + ')' + sg + '(' + K + ')' + (rt.rat ? '' : '*sqrt(' + rt.m + ')') + (neg ? '*i' : '') + ')/(' + A + ')') } });
         }
       }
       C[C.length - 1].ans = true;
@@ -508,20 +508,20 @@
       throw STEPX;
     }
     const CHAIN = { sin: ['sin u', 'cos u'], cos: ['cos u', '−sin u'], tan: ['tan u', '1 / cos(u)²'], ln: ['ln u', '1 / u'], sqrt: ['√u', '1 / (2√u)'] };
-    const chainWhy = (o, v) => trf('The chain rule: ({0})′ = {1} · u′, with u = {2}', '合成関数の微分：({0})′ = {1} · u′（u = {2}）', o[0], o[1], show(v));
+    const chainWhy = (o, v) => trf('t.the-chain-rule-u-with-u.ad0b80', 'The chain rule: ({0})′ = {1} · u′, with u = {2}', '合成関数の微分：({0})′ = {1} · u′（u = {2}）', o[0], o[1], show(v));
     function rule(u) {
-      if (u.t === 'add') return [Add(u.a.map((t) => { const p = negTerm(t); return p ? Neg(Dv(p)) : Dv(t); })), tr('Sum and difference: (f ± g)′ = f′ ± g′', '和・差の微分：(f ± g)′ = f′ ± g′')];
-      if (u.t === 'neg') return [Neg(Dv(u.a)), tr('A constant factor: (c f)′ = c f′', '定数倍：(c f)′ = c f′')];
+      if (u.t === 'add') return [Add(u.a.map((t) => { const p = negTerm(t); return p ? Neg(Dv(p)) : Dv(t); })), tr('t.sum-and-difference-f-g-f-g.b9a429', 'Sum and difference: (f ± g)′ = f′ ± g′', '和・差の微分：(f ± g)′ = f′ ± g′')];
+      if (u.t === 'neg') return [Neg(Dv(u.a)), tr('t.a-constant-factor-c-f-c-f.d3ab6d', 'A constant factor: (c f)′ = c f′', '定数倍：(c f)′ = c f′')];
       if (u.t === 'mul') {
         const c = u.a.filter(isConst), v = u.a.filter((f) => !isConst(f));
-        if (c.length) return [Mul(c.concat([Dv(Mul(v))])), tr('A constant factor: (c f)′ = c f′', '定数倍：(c f)′ = c f′')];
+        if (c.length) return [Mul(c.concat([Dv(Mul(v))])), tr('t.a-constant-factor-c-f-c-f.d3ab6d', 'A constant factor: (c f)′ = c f′', '定数倍：(c f)′ = c f′')];
         const f = v[0], g = Mul(v.slice(1));
-        return [Add([Mul([Dv(f), g]), Mul([f, Dv(g)])]), tr('The product rule: (f g)′ = f′ g + f g′', '積の微分：(f g)′ = f′ g + f g′')];
+        return [Add([Mul([Dv(f), g]), Mul([f, Dv(g)])]), tr('t.the-product-rule-f-g-f-g-f-g.6b0f4a', 'The product rule: (f g)′ = f′ g + f g′', '積の微分：(f g)′ = f′ g + f g′')];
       }
       if (u.t === 'div') {
-        if (isConst(u.b)) return [Div(Dv(u.a), u.b), tr('A constant factor: (f / c)′ = f′ / c', '定数倍：(f / c)′ = f′ / c')];
-        if (isConst(u.a)) return [Neg(Div(u.a.t === 'n' && qone(u.a.q) ? Dv(u.b) : Mul([u.a, Dv(u.b)]), Pow(u.b, N(2)))), tr('The reciprocal: (1 / g)′ = −g′ / g²', '逆数の微分：(1 / g)′ = −g′ / g²')];
-        return [Div(Add([Mul([Dv(u.a), u.b]), Neg(Mul([u.a, Dv(u.b)]))]), Pow(u.b, N(2))), tr('The quotient rule: (f / g)′ = (f′ g − f g′) / g²', '商の微分：(f / g)′ = (f′ g − f g′) / g²')];
+        if (isConst(u.b)) return [Div(Dv(u.a), u.b), tr('t.a-constant-factor-f-c-f-c.85845b', 'A constant factor: (f / c)′ = f′ / c', '定数倍：(f / c)′ = f′ / c')];
+        if (isConst(u.a)) return [Neg(Div(u.a.t === 'n' && qone(u.a.q) ? Dv(u.b) : Mul([u.a, Dv(u.b)]), Pow(u.b, N(2)))), tr('t.the-reciprocal-1-g-g-g.9cfd41', 'The reciprocal: (1 / g)′ = −g′ / g²', '逆数の微分：(1 / g)′ = −g′ / g²')];
+        return [Div(Add([Mul([Dv(u.a), u.b]), Neg(Mul([u.a, Dv(u.b)]))]), Pow(u.b, N(2))), tr('t.the-quotient-rule-f-g-f-g-f.d90e7a', 'The quotient rule: (f / g)′ = (f′ g − f g′) / g²', '商の微分：(f / g)′ = (f′ g − f g′) / g²')];
       }
       if (u.t === 'pow') {
         if (!isConst(u.a) && isConst(u.b)) {
@@ -653,17 +653,17 @@
     }
     function deriv(F) {
       let cur = Dv(F);
-      const out = [{ why: tr('The derivative to find', '求める導関数'), n: cur, chk: { k: 'd' } }];
+      const out = [{ why: tr('t.the-derivative-to-find.1d7543', 'The derivative to find', '求める導関数'), n: cur, chk: { k: 'd' } }];
       for (let guard = 0; hasD(cur); guard++) {
         if (guard > 14) throw STEPX;
         const r = stepRule(cur);
         if (r) { cur = r[0]; out.push({ why: r[1], n: cur, chk: { k: 'd' } }); continue; }
         const [b, used] = stepBasic(cur);
         cur = tidy(b);
-        out.push({ why: trf('The table of derivatives: {0}', '基本の微分：{0}', used.join(tr('; ', '、'))), n: cur, chk: { k: 'd' } });
+        out.push({ why: trf('t.the-table-of-derivatives.25259d', 'The table of derivatives: {0}', '基本の微分：{0}', used.join(tr('t.x.d2d586', '; ', '、'))), n: cur, chk: { k: 'd' } });
       }
       const fin = tidy(tidy(cur, true), true);
-      if (show(fin) !== show(cur)) out.push({ why: tr('Simplify', '整理する'), n: fin, chk: { k: 'd' } });
+      if (show(fin) !== show(cur)) out.push({ why: tr('t.simplify.965a00', 'Simplify', '整理する'), n: fin, chk: { k: 'd' } });
       out[out.length - 1].ans = true;
       return out;
     }
@@ -699,7 +699,7 @@
     }
     function fracSteps(E0) {
       const E = fracNorm(E0);
-      const out = [{ why: tr('The expression', '問題の式'), n: E, chk: { k: 'same' } }];
+      const out = [{ why: tr('t.the-expression.682f2a', 'The expression', '問題の式'), n: E, chk: { k: 'same' } }];
       let cur = E;
       for (let guard = 0; !fracLit(cur); guard++) {
         if (guard > 12) throw STEPX;
@@ -710,36 +710,36 @@
         const steps = [];
         if (t.t === 'add') {
           const nd = t.a.map(numDen), L = nd.reduce((m, [, d]) => lcm(m, d), 1);
-          if (L === 1) steps.push([tr('Work out the sum', '計算する'), N(nd.reduce((s0, [a]) => s0 + a, 0))]);
+          if (L === 1) steps.push([tr('t.work-out-the-sum.e1b504', 'Work out the sum', '計算する'), N(nd.reduce((s0, [a]) => s0 + a, 0))]);
           else {
-            if (!nd.every(([, d]) => d === L)) steps.push([trf('Write the fractions over the common denominator {0}', '通分する：分母を {0} にそろえる', L), Add(nd.map(([a, d]) => frac(a * (L / d), L)))]);
+            if (!nd.every(([, d]) => d === L)) steps.push([trf('t.write-the-fractions-over-the.67a4d2', 'Write the fractions over the common denominator {0}', '通分する：分母を {0} にそろえる', L), Add(nd.map(([a, d]) => frac(a * (L / d), L)))]);
             const top = nd.reduce((s0, [a, d]) => s0 + a * (L / d), 0);
-            steps.push([nd.some(([a]) => a < 0) ? tr('Add and subtract the numerators', '分子どうしを計算する') : tr('Add the numerators', '分子どうしを足す'), frac(top, L)]);
+            steps.push([nd.some(([a]) => a < 0) ? tr('t.add-and-subtract-the.fbf38a', 'Add and subtract the numerators', '分子どうしを計算する') : tr('t.add-the-numerators.1da3b2', 'Add the numerators', '分子どうしを足す'), frac(top, L)]);
             const g = gcd(Math.abs(top), L);
-            if (g > 1) steps.push([trf('Reduce: divide the numerator and the denominator by {0}', '約分：分子と分母を {0} で割る', g), frac(top / g, L / g)]);
+            if (g > 1) steps.push([trf('t.reduce-divide-the-numerator.6bdc9c', 'Reduce: divide the numerator and the denominator by {0}', '約分：分子と分母を {0} で割る', g), frac(top / g, L / g)]);
           }
         } else if (t.t === 'mul') {
           const nd = t.a.map(numDen), a = nd.reduce((m, [x]) => m * x, 1), b = nd.reduce((m, [, y]) => m * y, 1);
           if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || Math.abs(a) > 1e7 || b > 1e7) throw STEPX;
-          if (b === 1) steps.push([tr('Work out the product', '計算する'), N(a)]);
+          if (b === 1) steps.push([tr('t.work-out-the-product.5164b4', 'Work out the product', '計算する'), N(a)]);
           else {
             const tops = nd.map(([x]) => N(Math.abs(x))), bots = nd.filter(([, y]) => y !== 1).map(([, y]) => N(y));
             const f = Div(tops.length > 1 ? Mul(tops) : tops[0], bots.length > 1 ? Mul(bots) : bots[0]);
-            steps.push([tr('Multiply the numerators together and the denominators together', '分子どうし、分母どうしを掛ける'), a < 0 ? Neg(f) : f]);
-            steps.push([tr('Work out the products', '計算する'), frac(a, b)]);
+            steps.push([tr('t.multiply-the-numerators.c30380', 'Multiply the numerators together and the denominators together', '分子どうし、分母どうしを掛ける'), a < 0 ? Neg(f) : f]);
+            steps.push([tr('t.work-out-the-products.049a50', 'Work out the products', '計算する'), frac(a, b)]);
             const g = gcd(Math.abs(a), b);
-            if (g > 1) steps.push([trf('Reduce: divide the numerator and the denominator by {0}', '約分：分子と分母を {0} で割る', g), frac(a / g, b / g)]);
+            if (g > 1) steps.push([trf('t.reduce-divide-the-numerator.6bdc9c', 'Reduce: divide the numerator and the denominator by {0}', '約分：分子と分母を {0} で割る', g), frac(a / g, b / g)]);
           }
         } else if (t.t === 'div') {
           const [c, d] = numDen(t.b);
           if (c === 0) throw STEPX;
-          if (isInt(t.a) && isInt(t.b)) steps.push([tr('A division as a fraction', '割り算を分数にする'), frac(t.a.q[0], t.b.q[0])]);
-          else steps.push([tr('Dividing by a fraction is multiplying by its reciprocal', '分数で割るのは、逆数を掛けること'), Mul([t.a, frac(d, c)])]);
+          if (isInt(t.a) && isInt(t.b)) steps.push([tr('t.a-division-as-a-fraction.497c77', 'A division as a fraction', '割り算を分数にする'), frac(t.a.q[0], t.b.q[0])]);
+          else steps.push([tr('t.dividing-by-a-fraction-is.e03326', 'Dividing by a fraction is multiplying by its reciprocal', '分数で割るのは、逆数を掛けること'), Mul([t.a, frac(d, c)])]);
         } else throw STEPX;
         cur = inWhole(out, cur, t, steps, { k: 'same' });
       }
       const [a, b] = numDen(cur), g = gcd(Math.abs(a), b);
-      if (g > 1) { cur = frac(a / g, b / g); out.push({ why: trf('Reduce: divide the numerator and the denominator by {0}', '約分：分子と分母を {0} で割る', g), n: cur, chk: { k: 'same' } }); }
+      if (g > 1) { cur = frac(a / g, b / g); out.push({ why: trf('t.reduce-divide-the-numerator.6bdc9c', 'Reduce: divide the numerator and the denominator by {0}', '約分：分子と分母を {0} で割る', g), n: cur, chk: { k: 'same' } }); }
       if (out.length < 2) return null;
       out[out.length - 1].ans = true;
       return out;
@@ -757,13 +757,13 @@
         const k = t.b.q[0], S0 = t.a, ts = termList(S0);
         if (k === 2 && ts.length === 2) {
           const p = ts[0], q = ts[1], r = negTerm(q);
-          steps.push(r ? [tr('(a − b)² = a² − 2ab + b²', '(a − b)² = a² − 2ab + b²'), Add([Pow(p, N(2)), Neg(Dot([N(2), p, r])), Pow(r, N(2))])]
-            : [tr('(a + b)² = a² + 2ab + b²', '(a + b)² = a² + 2ab + b²'), Add([Pow(p, N(2)), Dot([N(2), p, q]), Pow(q, N(2))])]);
-          steps.push([tr('Work out each term', 'それぞれの項を計算する'), tidyAdd(steps[0][1])]);
-        } else if (k === 2) steps.push([tr('A square is the sum times itself', '2 乗は同じ式を 2 回掛けること'), Mul([S0, S0])]);
-        else steps.push([trf('Write the power {0} as a square times the rest', '{0} 乗を、2 乗と残りの積にする', k), Mul([Pow(S0, N(2)), k === 3 ? S0 : Pow(S0, N(k - 2))])]);
+          steps.push(r ? [tr('t.a-b-a-2ab-b.32102f', '(a − b)² = a² − 2ab + b²', '(a − b)² = a² − 2ab + b²'), Add([Pow(p, N(2)), Neg(Dot([N(2), p, r])), Pow(r, N(2))])]
+            : [tr('t.a-b-a-2ab-b.53f3e2', '(a + b)² = a² + 2ab + b²', '(a + b)² = a² + 2ab + b²'), Add([Pow(p, N(2)), Dot([N(2), p, q]), Pow(q, N(2))])]);
+          steps.push([tr('t.work-out-each-term.0919d6', 'Work out each term', 'それぞれの項を計算する'), tidyAdd(steps[0][1])]);
+        } else if (k === 2) steps.push([tr('t.a-square-is-the-sum-times.31349d', 'A square is the sum times itself', '2 乗は同じ式を 2 回掛けること'), Mul([S0, S0])]);
+        else steps.push([trf('t.write-the-power-as-a-square.04073e', 'Write the power {0} as a square times the rest', '{0} 乗を、2 乗と残りの積にする', k), Mul([Pow(S0, N(2)), k === 3 ? S0 : Pow(S0, N(k - 2))])]);
         const last = steps[steps.length - 1][1];
-        if (last.t !== 'mul' && show(collect(t)) !== show(last)) steps.push([tr('Collect like terms', '同類項をまとめる'), collect(t)]);
+        if (last.t !== 'mul' && show(collect(t)) !== show(last)) steps.push([tr('t.collect-like-terms.a98a0e', 'Collect like terms', '同類項をまとめる'), collect(t)]);
         return steps;
       }
       // a product: the first factor that is a sum with the factor beside it (a power of a sum is opened first)
@@ -781,42 +781,42 @@
       if (j < 0) {
         // a number or a monomial times one sum: each term of the sum
         const c = Mul(fs.filter((f, m) => m !== i)), A = fs[i];
-        steps.push([tr('Multiply each term in the parentheses (the distributive law)', 'かっこの中の各項に掛ける（分配法則）'), Add(termList(A).map((x) => { const r = negTerm(x); return r ? Neg(Dot([c, r])) : Dot([c, x]); }))]);
-        steps.push([tr('Work out each term', 'それぞれの項を計算する'), tidyAdd(steps[0][1])]);
-        if (show(collect(t)) !== show(steps[1][1])) steps.push([tr('Collect like terms', '同類項をまとめる'), collect(t)]);
+        steps.push([tr('t.multiply-each-term-in-the.3ce74b', 'Multiply each term in the parentheses (the distributive law)', 'かっこの中の各項に掛ける（分配法則）'), Add(termList(A).map((x) => { const r = negTerm(x); return r ? Neg(Dot([c, r])) : Dot([c, x]); }))]);
+        steps.push([tr('t.work-out-each-term.0919d6', 'Work out each term', 'それぞれの項を計算する'), tidyAdd(steps[0][1])]);
+        if (show(collect(t)) !== show(steps[1][1])) steps.push([tr('t.collect-like-terms.a98a0e', 'Collect like terms', '同類項をまとめる'), collect(t)]);
         return steps;
       }
       if (consts.length || others.length) {
         // (a number or a monomial with two sums: multiplied into the first sum first, x(x + 2)(x − 1) = (x² + 2x)(x − 1))
         const c = Mul(consts.concat(others)), A = fs[i], B = fs[j];
         const with2 = (core) => Mul([core, B].concat(rest));
-        steps.push([tr('Multiply into the first parentheses (the distributive law)', '最初のかっこに掛ける（分配法則）'), with2(Add(termList(A).map((x) => { const r = negTerm(x); return r ? Neg(Dot([c, r])) : Dot([c, x]); })))]);
-        steps.push([tr('Work out each term', 'それぞれの項を計算する'), with2(polyNode(poly(Mul([c, A]))))]);
+        steps.push([tr('t.multiply-into-the-first.254647', 'Multiply into the first parentheses (the distributive law)', '最初のかっこに掛ける（分配法則）'), with2(Add(termList(A).map((x) => { const r = negTerm(x); return r ? Neg(Dot([c, r])) : Dot([c, x]); })))]);
+        steps.push([tr('t.work-out-each-term.0919d6', 'Work out each term', 'それぞれの項を計算する'), with2(polyNode(poly(Mul([c, A]))))]);
         return steps;
       }
       const A = fs[i], B = fs[j], ta = termList(A), tb = termList(B);
       const AB = Mul([A, B]);
       if (ta.length === 2 && tb.length === 2 && show(ta[0]) === show(tb[0]) && ((negTerm(ta[1]) && show(negTerm(ta[1])) === show(tb[1])) || (negTerm(tb[1]) && show(negTerm(tb[1])) === show(ta[1])))) {
         const b = negTerm(ta[1]) || ta[1];
-        steps.push([tr('(a + b)(a − b) = a² − b²', '(a + b)(a − b) = a² − b²'), keep(Add([Pow(ta[0], N(2)), Neg(Pow(b, N(2)))]))]);
-        steps.push([tr('Work out each term', 'それぞれの項を計算する'), keep(tidyAdd(Add([Pow(ta[0], N(2)), Neg(Pow(b, N(2)))])))]);
+        steps.push([tr('t.a-b-a-b-a-b.f361b4', '(a + b)(a − b) = a² − b²', '(a + b)(a − b) = a² − b²'), keep(Add([Pow(ta[0], N(2)), Neg(Pow(b, N(2)))]))]);
+        steps.push([tr('t.work-out-each-term.0919d6', 'Work out each term', 'それぞれの項を計算する'), keep(tidyAdd(Add([Pow(ta[0], N(2)), Neg(Pow(b, N(2)))])))]);
       } else {
         const prods = [];
         for (const x of ta) for (const y of tb) {
           const rx = negTerm(x), ry = negTerm(y), sg = !!rx !== !!ry;
           prods.push({ d: Dot([x, y]), m: sg ? Neg(Mul([rx || x, ry || y])) : Mul([rx || x, ry || y]) });
         }
-        steps.push([tr('Multiply each term by each term (the distributive law)', '各項を、それぞれの項に掛ける（分配法則）'), keep(Add(prods.map((q) => q.d)))]);
-        steps.push([tr('Work out each product', 'それぞれの積を計算する'), keep(Add(prods.map((q) => tidyOne(q.m))))]);
+        steps.push([tr('t.multiply-each-term-by-each.9be164', 'Multiply each term by each term (the distributive law)', '各項を、それぞれの項に掛ける（分配法則）'), keep(Add(prods.map((q) => q.d)))]);
+        steps.push([tr('t.work-out-each-product.7cacb4', 'Work out each product', 'それぞれの積を計算する'), keep(Add(prods.map((q) => tidyOne(q.m))))]);
       }
       const coll = keep(collect(AB));
-      if (show(coll) !== show(steps[steps.length - 1][1])) steps.push([tr('Collect like terms', '同類項をまとめる'), coll]);
+      if (show(coll) !== show(steps[steps.length - 1][1])) steps.push([tr('t.collect-like-terms.a98a0e', 'Collect like terms', '同類項をまとめる'), coll]);
       return steps;
     }
     function expandSteps(F) {
       const P = poly(F);
       if (!P || P.length < 2 || P.length > 7) throw STEPX;
-      const out = [{ why: tr('The expression', '問題の式'), n: F, chk: { k: 'f' } }];
+      const out = [{ why: tr('t.the-expression.682f2a', 'The expression', '問題の式'), n: F, chk: { k: 'f' } }];
       let cur = F;
       for (let guard = 0; guard < 12; guard++) {
         let t = null;
@@ -826,7 +826,7 @@
         cur = inWhole(out, cur, t, openOne(t), { k: 'f' });
       }
       const fin = polyNode(P);
-      if (show(fin) !== show(cur)) out.push({ why: tr('Remove the parentheses and collect like terms', 'かっこを外して同類項をまとめる'), n: fin, chk: { k: 'f' } });
+      if (show(fin) !== show(cur)) out.push({ why: tr('t.remove-the-parentheses-and.d02dfb', 'Remove the parentheses and collect like terms', 'かっこを外して同類項をまとめる'), n: fin, chk: { k: 'f' } });
       if (out.length < 2) return null;
       out[out.length - 1].ans = true;
       return out;
@@ -840,10 +840,10 @@
       const r1 = Q(-b - sD, 2 * a), r2 = Q(-b + sD, 2 * a), lead = r1[1] * r2[1];
       if (a % lead !== 0) return null;
       const k = a / lead, kf = k !== 1 ? [N(k)] : [];
-      if (D === 0) return { why: tr('A perfect square: a² ± 2ab + b² = (a ± b)²', '平方の形：a² ± 2ab + b² = (a ± b)²'), f: kf.concat([Pow(linFac(r1), N(2))]) };
-      const why = b === 0 ? tr('A difference of squares: a² − b² = (a + b)(a − b)', '2 乗の差：a² − b² = (a + b)(a − b)')
-        : a === 1 ? trf('Two numbers that multiply to {0} and add up to {1}: {2} and {3}', 'かけて {0}、たして {1} になる 2 つの数は {2} と {3}', qtext([c, 1]), qtext([b, 1]), qtext(qn(r1)), qtext(qn(r2)))
-          : tr('Factor (cross multiplication)', 'たすき掛けで因数分解する');
+      if (D === 0) return { why: tr('t.a-perfect-square-a-2ab-b-a-b.c4fbc4', 'A perfect square: a² ± 2ab + b² = (a ± b)²', '平方の形：a² ± 2ab + b² = (a ± b)²'), f: kf.concat([Pow(linFac(r1), N(2))]) };
+      const why = b === 0 ? tr('t.a-difference-of-squares-a-b.cc31c8', 'A difference of squares: a² − b² = (a + b)(a − b)', '2 乗の差：a² − b² = (a + b)(a − b)')
+        : a === 1 ? trf('t.two-numbers-that-multiply-to.1dc867', 'Two numbers that multiply to {0} and add up to {1}: {2} and {3}', 'かけて {0}、たして {1} になる 2 つの数は {2} と {3}', qtext([c, 1]), qtext([b, 1]), qtext(qn(r1)), qtext(qn(r2)))
+          : tr('t.factor-cross-multiplication.0e04e0', 'Factor (cross multiplication)', 'たすき掛けで因数分解する');
       return { why, f: kf.concat([linFac(r1), linFac(r2)]) };
     }
     function pdivlin(P0, r) { // P0 / (q x − p) for a root r = p/q (exact), the coefficients from the constant
@@ -856,15 +856,15 @@
     function factorSteps(F) {
       const P = poly(F);
       if (!P || P.length < 3 || P.length > 4 || P.some((c) => c[1] !== 1)) throw STEPX;
-      const out = [{ why: tr('The expression', '問題の式'), n: F, chk: { k: 'f' } }];
-      if (show(polyNode(P)) !== show(F)) out.push({ why: tr('Expand and collect the terms', '展開して整理する'), n: polyNode(P), chk: { k: 'f' } });
+      const out = [{ why: tr('t.the-expression.682f2a', 'The expression', '問題の式'), n: F, chk: { k: 'f' } }];
+      if (show(polyNode(P)) !== show(F)) out.push({ why: tr('t.expand-and-collect-the-terms.78dd38', 'Expand and collect the terms', '展開して整理する'), n: polyNode(P), chk: { k: 'f' } });
       const ints = P.map((c) => c[0]);
       let g = ints.reduce((m, c) => gcd(m, c), 0), k = ints.findIndex((c) => c !== 0);
       if (ints[ints.length - 1] < 0) g = -g;
       const Qp = ints.slice(k).map((c) => [c / g, 1]);
       const head = g !== 1 || k > 0 ? (g < 0 ? Neg(mono([-g, 1], k)) : mono([g, 1], k)) : null;
       const whole = (fs) => (!head ? (fs.length === 1 ? fs[0] : Mul(fs)) : head.t === 'neg' ? Neg(Mul([head.a].concat(fs))) : Mul([head].concat(fs)));
-      if (head) out.push({ why: trf('Take out the common factor {0}', '共通因数 {0} でくくる', show(head)), n: whole([polyNode(Qp)]), chk: { k: 'f' } });
+      if (head) out.push({ why: trf('t.take-out-the-common-factor.ee6b03', 'Take out the common factor {0}', '共通因数 {0} でくくる', show(head)), n: whole([polyNode(Qp)]), chk: { k: 'f' } });
       const deg = Qp.length - 1, qi = Qp.map((c) => c[0]);
       if (deg === 2) {
         const f = quadFactors(qi[0], qi[1], qi[2]);
@@ -875,7 +875,7 @@
         if (qi[1] === 0 && qi[2] === 0 && ca && cd && qi[0] !== 0) {
           const plus = qi[0] > 0, A = ca === 1 ? X() : Mul([N(ca), X()]), B = N(cd);
           const f1 = Add([A, plus ? B : Neg(B)]), f2 = Add([Pow(A, N(2)), plus ? Neg(Mul([N(cd), A])) : Mul([N(cd), A]), Pow(B, N(2))]);
-          out.push({ why: plus ? tr('A sum of two cubes: a³ + b³ = (a + b)(a² − ab + b²)', '3 乗の和：a³ + b³ = (a + b)(a² − ab + b²)') : tr('A difference of two cubes: a³ − b³ = (a − b)(a² + ab + b²)', '3 乗の差：a³ − b³ = (a − b)(a² + ab + b²)'),
+          out.push({ why: plus ? tr('t.a-sum-of-two-cubes-a-b-a-b-a.19681d', 'A sum of two cubes: a³ + b³ = (a + b)(a² − ab + b²)', '3 乗の和：a³ + b³ = (a + b)(a² − ab + b²)') : tr('t.a-difference-of-two-cubes-a.90ede7', 'A difference of two cubes: a³ − b³ = (a − b)(a² + ab + b²)', '3 乗の差：a³ − b³ = (a − b)(a² + ab + b²)'),
             n: whole([f1, Add(termList(f2).map((x) => tidy(x)))]), chk: { k: 'f' } });
         } else {
           // the factor theorem: a root p/q among the divisors (p of the constant, q of the leading coefficient)
@@ -885,9 +885,9 @@
           else for (const q of divs(qi[3])) { for (const pp of divs(qi[0])) for (const sg of [1, -1]) { const r = Q(sg * pp, q); const v = Qp.reduceRight((acc, c) => qa(qm(acc, r), c), [0, 1]); if (qz(v) && !root) root = r; } if (root) break; }
           if (!root) return out.length > 1 && head ? (out[out.length - 1].ans = true, out) : null;
           const Pn = polyNode(Qp), lf = linFac(root);
-          out.push({ why: trf('The factor theorem: P({0}) = 0, so {1} is a factor', '因数定理：P({0}) = 0 なので {1} が因数', qtext(root), show(lf)), text: 'P(' + qtext(root) + ') = 0', chk: { k: 'val', e: ev(Pn, ev(N(root), null)), v: 0 } });
+          out.push({ why: trf('t.the-factor-theorem-p-0-so-is.b0aa6a', 'The factor theorem: P({0}) = 0, so {1} is a factor', '因数定理：P({0}) = 0 なので {1} が因数', qtext(root), show(lf)), text: 'P(' + qtext(root) + ') = 0', chk: { k: 'val', e: ev(Pn, ev(N(root), null)), v: 0 } });
           const Q2 = pdivlin(Qp, root);
-          out.push({ why: trf('Divide by {0}', '{0} で割る', show(lf)), n: whole([lf, polyNode(Q2)]), chk: { k: 'f' } });
+          out.push({ why: trf('t.divide-by.a6c94a', 'Divide by {0}', '{0} で割る', show(lf)), n: whole([lf, polyNode(Q2)]), chk: { k: 'f' } });
           if (Q2.every((c) => c[1] === 1)) {
             const f = quadFactors(Q2[0][0], Q2[1][0], Q2[2][0]);
             if (f) out.push({ why: f.why, n: whole([lf].concat(f.f)), chk: { k: 'f' } });
@@ -931,8 +931,8 @@
       const isXn = (f) => f.t === 'x' || (f.t === 'pow' && f.a.t === 'x' && f.b.t === 'n' && f.b.q[1] === 1 && f.b.q[0] >= 2 && f.b.q[0] <= 3);
       const dXn = (f) => (f.t === 'x' ? N(1) : f.b.q[0] === 2 ? Mul([N(2), X()]) : Mul([N(f.b.q[0]), Pow(X(), N(f.b.q[0] - 1))]));
       const lnx = (f) => f.t === 'fn' && f.f === 'ln' && f.a.t === 'x';
-      const why = (f, gd) => trf('Integration by parts: ∫ f g′ dx = f g − ∫ f′ g dx, with f = {0} and g′ = {1}', '部分積分：∫ f g′ dx = f g − ∫ f′ g dx（f = {0}、g′ = {1}）', show(f), show(gd));
-      if (lnx(u)) return [Add([Mul([X(), Fn('ln', X())]), Neg(Ig(N(1)))]), why(u, N(1)) + tr(' (x · 1/x = 1)', '（x · 1/x = 1）')];
+      const why = (f, gd) => trf('t.integration-by-parts-f-g-dx.296fb0', 'Integration by parts: ∫ f g′ dx = f g − ∫ f′ g dx, with f = {0} and g′ = {1}', '部分積分：∫ f g′ dx = f g − ∫ f′ g dx（f = {0}、g′ = {1}）', show(f), show(gd));
+      if (lnx(u)) return [Add([Mul([X(), Fn('ln', X())]), Neg(Ig(N(1)))]), why(u, N(1)) + tr('t.x-1-x-1.9fe7ff', ' (x · 1/x = 1)', '（x · 1/x = 1）')];
       if (u.t !== 'mul' || u.a.length !== 2) return null;
       let [p, e] = u.a;
       if (!isXn(p)) [p, e] = [e, p];
@@ -952,18 +952,18 @@
     function intRule(n) {
       let why = null;
       const rule = (u) => {
-        if (u.t === 'add') return [Add(u.a.map((t) => { const p = negTerm(t); return p ? Neg(Ig(p)) : Ig(t); })), tr('Sum and difference: ∫ (f ± g) dx = ∫ f dx ± ∫ g dx', '和・差：∫ (f ± g) dx = ∫ f dx ± ∫ g dx')];
-        if (u.t === 'neg') return [Neg(Ig(u.a)), tr('A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx')];
-        if (u.t === 'mul' && u.a.some(isC) && u.a.some((f) => !isC(f))) return [Mul(u.a.filter(isC).concat([Ig(Mul(u.a.filter((f) => !isC(f))))])), tr('A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx')];
-        if (u.t === 'div' && isC(u.b) && !isC(u.a) && !(u.a.t === 'n')) return [Mul([Div(N(1), u.b), Ig(u.a)]), tr('A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx')];
-        if (u.t === 'div' && u.a.t === 'n' && !qone(u.a.q) && !hasX(u.a)) return [Mul([u.a, Ig(Div(N(1), u.b))]), tr('A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx')];
+        if (u.t === 'add') return [Add(u.a.map((t) => { const p = negTerm(t); return p ? Neg(Ig(p)) : Ig(t); })), tr('t.sum-and-difference-f-g-dx-f.f3b762', 'Sum and difference: ∫ (f ± g) dx = ∫ f dx ± ∫ g dx', '和・差：∫ (f ± g) dx = ∫ f dx ± ∫ g dx')];
+        if (u.t === 'neg') return [Neg(Ig(u.a)), tr('t.a-constant-factor-c-f-dx-c-f.0ad9c8', 'A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx')];
+        if (u.t === 'mul' && u.a.some(isC) && u.a.some((f) => !isC(f))) return [Mul(u.a.filter(isC).concat([Ig(Mul(u.a.filter((f) => !isC(f))))])), tr('t.a-constant-factor-c-f-dx-c-f.0ad9c8', 'A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx')];
+        if (u.t === 'div' && isC(u.b) && !isC(u.a) && !(u.a.t === 'n')) return [Mul([Div(N(1), u.b), Ig(u.a)]), tr('t.a-constant-factor-c-f-dx-c-f.0ad9c8', 'A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx')];
+        if (u.t === 'div' && u.a.t === 'n' && !qone(u.a.q) && !hasX(u.a)) return [Mul([u.a, Ig(Div(N(1), u.b))]), tr('t.a-constant-factor-c-f-dx-c-f.0ad9c8', 'A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx')];
         const p = poly(u);
-        if (p && needsExpand(u)) return [Ig(polyNode(p)), tr('Expand the function first', '先に展開する')];
+        if (p && needsExpand(u)) return [Ig(polyNode(p)), tr('t.expand-the-function-first.1fe324', 'Expand the function first', '先に展開する')];
         const pt = partsOf(u);
         if (pt) return [pt[0], pt[1]];
         throw STEPX;
       };
-      const CF = tr('A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx');
+      const CF = tr('t.a-constant-factor-c-f-dx-c-f.0ad9c8', 'A constant factor: ∫ c f dx = c ∫ f dx', '定数倍：∫ c f dx = c ∫ f dx');
       const go = (m) => {
         if (why && why !== CF) return m;
         if (m.t === 'I') {
@@ -987,18 +987,18 @@
     function intSteps(F, a, b) {
       if (!hasX(F) || size(F) > 30) throw STEPX;
       const def = a !== undefined;
-      const out = [{ why: def ? trf('The integral to find, from x = {0} to x = {1}', '求める定積分（x = {0} から {1} まで）', show(a), show(b)) : tr('The integral to find', '求める積分'), n: Ig(F), chk: { k: 'I' } }];
+      const out = [{ why: def ? trf('t.the-integral-to-find-from-x.a39c77', 'The integral to find, from x = {0} to x = {1}', '求める定積分（x = {0} から {1} まで）', show(a), show(b)) : tr('t.the-integral-to-find.9eb04f', 'The integral to find', '求める積分'), n: Ig(F), chk: { k: 'I' } }];
       let fin;
       // f(ax + b) alone (or a number times it): the substitution u = ax + b, written out
       const cf = F.t === 'mul' && F.a.length === 2 && isC(F.a[0]) ? [F.a[0], F.a[1]] : F.t === 'neg' ? [N(-1), F.a] : [N(1), F];
       const lc = cf[0].t === 'n' ? linComp(cf[1]) : null;
       if (lc) {
         const k = qd(cf[0].q, lc.a), fu = subNode(lc.f, 'x', U), Fx = antider(lc.f, true);
-        out.push({ why: qone(lc.a) ? trf('Substitution: u = {0}, so du = dx', '置換積分：u = {0} とおくと du = dx', show(lc.g)) : trf('Substitution: u = {0}, so du = {1} dx, dx = du / {1}', '置換積分：u = {0} とおくと du = {1} dx、dx = du / {1}', show(lc.g), qtext(lc.a)), text: 'u = ' + show(lc.g), chk: { k: 'dep' } });
-        out.push({ why: tr('The integral in u', 'u の積分に書きかえる'), n: tidy(Mul([N(k), Iu(fu, lc.g)])), chk: { k: 'I' } });
-        out.push({ why: trf('The table of integrals: {0}', '基本の積分：{0}', show(Iu(fu, lc.g)) + ' = ' + show(tidy(subNode(Fx, 'x', U)))), n: tidy(Mul([N(k), subNode(Fx, 'x', U)])), g: lc.g, chk: { k: 'I' } });
+        out.push({ why: qone(lc.a) ? trf('t.substitution-u-so-du-dx.e43853', 'Substitution: u = {0}, so du = dx', '置換積分：u = {0} とおくと du = dx', show(lc.g)) : trf('t.substitution-u-so-du-dx-dx.9b9e06', 'Substitution: u = {0}, so du = {1} dx, dx = du / {1}', '置換積分：u = {0} とおくと du = {1} dx、dx = du / {1}', show(lc.g), qtext(lc.a)), text: 'u = ' + show(lc.g), chk: { k: 'dep' } });
+        out.push({ why: tr('t.the-integral-in-u.ee4d0f', 'The integral in u', 'u の積分に書きかえる'), n: tidy(Mul([N(k), Iu(fu, lc.g)])), chk: { k: 'I' } });
+        out.push({ why: trf('t.the-table-of-integrals.41f813', 'The table of integrals: {0}', '基本の積分：{0}', show(Iu(fu, lc.g)) + ' = ' + show(tidy(subNode(Fx, 'x', U)))), n: tidy(Mul([N(k), subNode(Fx, 'x', U)])), g: lc.g, chk: { k: 'I' } });
         fin = tidy(Mul([N(k), subNode(Fx, 'x', lc.g)]));
-        out.push({ why: trf('Put u = {0} back', 'u = {0} を戻す', show(lc.g)), n: fin, chk: { k: 'I' } });
+        out.push({ why: trf('t.put-u-back.4dfdfb', 'Put u = {0} back', 'u = {0} を戻す', show(lc.g)), n: fin, chk: { k: 'I' } });
       } else {
         let cur = Ig(F);
         for (let guard = 0; hasI(cur); guard++) {
@@ -1007,15 +1007,15 @@
           if (r) { cur = r[0]; out.push({ why: r[1], n: cur, chk: { k: 'I' } }); continue; }
           const [t, used] = intTable(cur);
           cur = tidy(t);
-          out.push({ why: trf('The table of integrals: {0}', '基本の積分：{0}', used.join(tr('; ', '、'))), n: cur, chk: { k: 'I' } });
+          out.push({ why: trf('t.the-table-of-integrals.41f813', 'The table of integrals: {0}', '基本の積分：{0}', used.join(tr('t.x.d2d586', '; ', '、'))), n: cur, chk: { k: 'I' } });
         }
         fin = tidy(tidy(cur, true), true);
-        if (show(fin) !== show(cur)) out.push({ why: tr('Simplify', '整理する'), n: fin, chk: { k: 'I' } });
+        if (show(fin) !== show(cur)) out.push({ why: tr('t.simplify.965a00', 'Simplify', '整理する'), n: fin, chk: { k: 'I' } });
       }
       if (!def) { out[out.length - 1].plusC = true; out[out.length - 1].ans = true; return out; }
       const lim = Add([subNode(fin, 'x', b), Neg(subNode(fin, 'x', a))]);
-      out.push({ why: trf('Put in the limits: F({1}) − F({0}), with F = {2}', '上端と下端を入れる：F({1}) − F({0})（F = {2}）', show(a), show(b), show(fin)), n: lim, chk: { k: 'v', e: ev(lim, null) } });
-      out.push({ why: tr('The value', '値'), text: '', chk: { k: 'vexact', e: ev(lim, null) }, ans: true });
+      out.push({ why: trf('t.put-in-the-limits-f-f-with-f.a570f0', 'Put in the limits: F({1}) − F({0}), with F = {2}', '上端と下端を入れる：F({1}) − F({0})（F = {2}）', show(a), show(b), show(fin)), n: lim, chk: { k: 'v', e: ev(lim, null) } });
+      out.push({ why: tr('t.the-value.e44649', 'The value', '値'), text: '', chk: { k: 'vexact', e: ev(lim, null) }, ans: true });
       return out;
     }
     // the derivative of a line of an integral at x = xv, as the engine reads it: a ∫ gives its function; u is put back as g
@@ -1228,7 +1228,7 @@
           const r = await Bridge.send('calc', { expr: '[' + ex.join(', ') + ']', opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction', grouping: false, base: 10, angle: 'rad', notation: 'auto' }), timeout: 4000 });
           const parts = r && r.ok && r.result && /^\[.*\]$/.test(r.result.trim()) ? r.result.trim().slice(1, -1).trim().split(/\s{2,}/).map((p) => p.replace(/^\((.*)\)$/, '$1')) : null;
           good = !!(a && b && parts && parts.length === 2 && Math.abs(a.re - b.re) + Math.abs(a.im - b.im) <= 1e-9 * Math.max(1, Math.abs(a.re)));
-          if (good) L.text = trf('left side = {0}, right side = {1}', '左辺 = {0}、右辺 = {1}', parts[0], parts[1]);
+          if (good) L.text = trf('t.left-side-right-side.9ff0cc', 'left side = {0}, right side = {1}', '左辺 = {0}、右辺 = {1}', parts[0], parts[1]);
         }
       } catch (e) { good = false; }
       ok.push(good);
@@ -1278,21 +1278,21 @@
   let stepSeq = 0;
   async function openSteps(h) {
     const job = stepJob(h);
-    if (!job) { toast(tr('No steps for this line', 'この行の途中式はありません'), 2000); return; }
+    if (!job) { toast(tr('t.no-steps-for-this-line.f864f7', 'No steps for this line', 'この行の途中式はありません'), 2000); return; }
     if (sheetResolve) closeSheet(null);
     if (kept) releaseKept('clear');
     const seq = ++stepSeq, live = () => seq === stepSeq;
     const sh = $('#sheet');
     sh.textContent = '';
-    const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('Way of solving', '解き方'), hidden: true });
+    const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('t.way-of-solving.66dd83', 'Way of solving', '解き方'), hidden: true });
     const list = el('ol', { class: 'st-list', 'aria-live': 'polite' });
-    const msg = el('div', { class: 'st-msg', text: tr('Checking each line with the engine…', '1 行ずつエンジンで確かめています…') });
-    const bNext = tapButton({ class: 'st-next', text: tr('Next line', '次の 1 行'), disabled: true }, () => reveal(1));
-    const bAll = tapButton({ class: 'st-all', text: tr('Show all', '全部見る'), disabled: true }, () => reveal(1e9));
-    const bKeep = tapButton({ class: 'st-keep', text: tr('Keep in the history', '履歴に残す'), disabled: true }, () => keepSteps());
-    const bNotes = tapButton({ class: 'st-notes', text: tr('Send to the notes', '計算メモに送る'), disabled: true }, () => notesSteps());
+    const msg = el('div', { class: 'st-msg', text: tr('t.checking-each-line-with-the.e304bf', 'Checking each line with the engine…', '1 行ずつエンジンで確かめています…') });
+    const bNext = tapButton({ class: 'st-next', text: tr('t.next-line.56b522', 'Next line', '次の 1 行'), disabled: true }, () => reveal(1));
+    const bAll = tapButton({ class: 'st-all', text: tr('t.show-all.50a279', 'Show all', '全部見る'), disabled: true }, () => reveal(1e9));
+    const bKeep = tapButton({ class: 'st-keep', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す'), disabled: true }, () => keepSteps());
+    const bNotes = tapButton({ class: 'st-notes', text: tr('t.send-to-the-notes.94496c', 'Send to the notes', '計算メモに送る'), disabled: true }, () => notesSteps());
     const row1 = el('div', { class: 'st-acts' }, bNext, bAll), row2 = el('div', { class: 'st-acts' }, bKeep, bNotes);
-    sh.append(el('div', { class: 'stitle', text: tr('Steps', '途中式') }), tabs, list, msg, row1, row2, el('button', { class: 'st-close', text: tr('Close', '閉じる'), onclick: () => closeSheet(null) }));
+    sh.append(el('div', { class: 'stitle', text: tr('t.steps.cdde4f', 'Steps', '途中式') }), tabs, list, msg, row1, row2, el('button', { class: 'st-close', text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     // (the sheet as high as the keys at least: it hides them while it is open)
     const kp = $('#keypad'), kt = kp && kp.offsetParent ? kp.getBoundingClientRect().top : 0;
     if (kt > 0) sh.style.minHeight = Math.round(Math.min(window.innerHeight - kt, window.innerHeight * 0.8)) + 'px';
@@ -1303,13 +1303,13 @@
     if (!live()) return;
     const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || STEPS.command(h.expr, job.want);
     const built = cmd && STEPS.build(cmd);
-    if (!built) { msg.textContent = tr('The steps could not be written for this expression', 'この式の途中式は出せませんでした'); return; }
+    if (!built) { msg.textContent = tr('t.the-steps-could-not-be.7d9971', 'The steps could not be written for this expression', 'この式の途中式は出せませんでした'); return; }
     // ((1.18.0, 11-30 06:43) the same calculation at once: solve(…) or diff(…), its key and the card of its math)
     const R = job.raw;
     const how = R.kind === 'diff' ? ['diff(' + R.F + ')', 'd/dx'] : R.kind === 'eq' ? ['solve(' + R.L + ' = ' + R.R + ')', 'solve']
       : R.kind === 'int' ? [R.a !== undefined ? 'integrate(' + R.F + ', ' + R.a + ', ' + R.b + ')' : 'integrate(' + R.F + ')', R.a !== undefined ? '∫ₐᵇ' : '∫'] : [R.F, built.kind === 'frac' ? 'a/b' : ''];
     sh.insertBefore(howRow(how[0], how[1] ? keyWhere(how[1]) : '', ({ lin: 'eqlin', quad: 'quad', diff: 'diff', int: 'int', frac: 'frac', expand: 'expand', factor: 'expand' })[built.kind]), row1);
-    const NAMES = { factor: tr('Factoring', '因数分解'), formula: tr('Quadratic formula', '解の公式'), complete: tr('Completing the square', '平方完成') };
+    const NAMES = { factor: tr('t.factoring.9642a1', 'Factoring', '因数分解'), formula: tr('t.quadratic-formula.f4977e', 'Quadratic formula', '解の公式'), complete: tr('t.completing-the-square.76a371', 'Completing the square', '平方完成') };
     const cache = {};
     let way = built.order[0], vis = [], shown = 0;
     const deg = (job.kind === 'diff' || job.kind === 'int') && h.angle && h.angle !== 'rad' && /\b(?:sin|cos|tan)\b/.test(h.expr);
@@ -1333,21 +1333,21 @@
       for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.way === w));
       list.textContent = '';
       for (const b of [bNext, bAll, bKeep, bNotes]) b.disabled = true;
-      msg.textContent = tr('Checking each line with the engine…', '1 行ずつエンジンで確かめています…');
+      msg.textContent = tr('t.checking-each-line-with-the.e304bf', 'Checking each line with the engine…', '1 行ずつエンジンで確かめています…');
       const lines = built.head.concat(built.methods[w]);
       if (!cache[w]) cache[w] = { lines, ok: await stepCheck(job, lines, () => live() && way === w) };
       if (!live() || way !== w) return;
       const { ok } = cache[w], ans = lines.findIndex((L) => L.ans);
-      if (!ok || !ok[ans]) { vis = []; shown = 0; render(); msg.textContent = tr('The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); return; }
+      if (!ok || !ok[ans]) { vis = []; shown = 0; render(); msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); return; }
       vis = lines.filter((L, j) => ok[j]);
       const left = lines.length - vis.length;
       shown = 1;
       render();
-      msg.textContent = (deg ? tr('Derivatives are worked out in radians (in degrees each derivative of sin, cos and tan has a factor π/180). ', '微分は角度をラジアンで考えます（度のままだと sin・cos・tan の微分に π/180 が付きます）。') : '')
-        + (job.kind === 'frac' ? tr('Each line was checked with the engine: it has the value of the expression typed', '各行は、元の式と同じ値になることをエンジンで確かめてあります')
-          : job.kind === 'int' ? tr('Each line was checked with the engine: its derivative, with values put in for x, is the function under ∫', '各行は、x に値を入れて、その導関数が ∫ の中の関数になることをエンジンで確かめてあります')
-            : tr('Each line was checked with the engine, with values put in for x', '各行は、x に値を入れてエンジンで確かめてあります'))
-        + (left ? trf(' ({0} lines that could not be checked are left out)', '（確かめられなかった {0} 行は出していません）', left) : '');
+      msg.textContent = (deg ? tr('t.derivatives-are-worked-out.d654d2', 'Derivatives are worked out in radians (in degrees each derivative of sin, cos and tan has a factor π/180). ', '微分は角度をラジアンで考えます（度のままだと sin・cos・tan の微分に π/180 が付きます）。') : '')
+        + (job.kind === 'frac' ? tr('t.each-line-was-checked-with.da1b58', 'Each line was checked with the engine: it has the value of the expression typed', '各行は、元の式と同じ値になることをエンジンで確かめてあります')
+          : job.kind === 'int' ? tr('t.each-line-was-checked-with.235abc', 'Each line was checked with the engine: its derivative, with values put in for x, is the function under ∫', '各行は、x に値を入れて、その導関数が ∫ の中の関数になることをエンジンで確かめてあります')
+            : tr('t.each-line-was-checked-with.668f23', 'Each line was checked with the engine, with values put in for x', '各行は、x に値を入れてエンジンで確かめてあります'))
+        + (left ? trf('t.lines-that-could-not-be.0cbbcb', ' ({0} lines that could not be checked are left out)', '（確かめられなかった {0} 行は出していません）', left) : '');
       for (const b of [bNext, bAll, bKeep, bNotes]) b.disabled = false;
     }
     if (built.order.length > 1) {
@@ -1365,9 +1365,9 @@
         const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
         if (!r || !r.ok || !r.result || r.timeout || err || r.truncated) continue;
         add.push({ expr: e, result: r.result, approx: r.approx, cmp: r.comparison, base: 10, angle: opts.angle, msgs: [], t: clock.now(), noans: true, // (B-10 A02)
-          note: clip(j === 0 ? trf('Steps: {0}', '途中式：{0}', NAMES[way] || lines[j].why) : lines[j].why, 120) });
+          note: clip(j === 0 ? trf('t.steps.d9fdb0', 'Steps: {0}', '途中式：{0}', NAMES[way] || lines[j].why) : lines[j].why, 120) });
       }
-      if (!add.length) { toast(tr('Could not calculate', '計算できませんでした'), 2000); return; }
+      if (!add.length) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
       if (live()) closeSheet(null);
       if (kept) releaseKept('clear');
       histStore.add(...add);
@@ -1375,15 +1375,15 @@
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;
       histPinned = true;
-      toast(trf('{0} lines kept in the history', '{0} 行を履歴に残しました', add.length), 2000);
+      toast(trf('t.lines-kept-in-the-history.b60748', '{0} lines kept in the history', '{0} 行を履歴に残しました', add.length), 2000);
       reviewMoment('tool');
     }
     async function notesSteps() {
-      const lines = vis.map((L) => '# ' + trf('{0}: {1}', '{0}：{1}', L.why, toDisplay(STEPS.lineText(L))));
+      const lines = vis.map((L) => '# ' + trf('t.x.4d3c41', '{0}: {1}', '{0}：{1}', L.why, toDisplay(STEPS.lineText(L))));
       lines.push(toDisplay(h.expr));
       closeSheet(null);
       const p = openNotesTool();
-      if (p.importLines) await p.importLines({ lines: lines.slice(0, NOTE_MAX), csv: '', rows: null, title: tr('Steps', '途中式'), name: '' });
+      if (p.importLines) await p.importLines({ lines: lines.slice(0, NOTE_MAX), csv: '', rows: null, title: tr('t.steps.cdde4f', 'Steps', '途中式'), name: '' });
       reviewMoment('tool');
     }
     await show(way);

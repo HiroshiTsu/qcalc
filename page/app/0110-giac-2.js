@@ -49,7 +49,7 @@
     // ((2.0.1) the file of a saved value could not be written (StateStore): see store.fileFailed)
     if (ev.event === 'statefail') { store.fileFailed(String(ev.name || ''), Number(ev.gen)); return; }
     if (ev.event === 'saved') { fileSaved(ev); return; }
-    if (ev.event === 'shared') { if (!ev.ok) toast(tr('Could not share the image', '画像を共有できませんでした'), 3500); else reviewMoment('share'); return; }
+    if (ev.event === 'shared') { if (!ev.ok) toast(tr('t.could-not-share-the-image.1b1bc8', 'Could not share the image', '画像を共有できませんでした'), 3500); else reviewMoment('share'); return; }
     if (ev.event === 'review') { reviewDone(ev); return; }
     if (ev.event === 'quick') { quickAnswer(ev); return; }
     if (ev.event === 'import') { importArrived(ev); return; } // (1.15.0: calculation notes read in)
@@ -71,7 +71,7 @@
     const st = $('#status');
     // ((1.22.0, found while checking the new languages) the expression as shown: with the decimal comma it was read out as the engine
     // keeps it, "1.5 + 1" for 1,5 + 1)
-    if (st) st.textContent = clip(toDisplay(h.expr), 200) + tr(', ', '、') + clip(displayResult(h), 200);
+    if (st) st.textContent = clip(toDisplay(h.expr), 200) + tr('t.x.d3bc9a', ', ', '、') + clip(displayResult(h), 200);
     progRefresh({ ok: true, result: h.result, approx: h.approx, base: h.base }); // ((1.22.0, 6) the band of the programmer's page)
   }
 
@@ -83,7 +83,7 @@
     const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
     if (!committing || !N || !N.cancel) return;
     stopping = true;
-    previewEl.textContent = tr('Stopping…', '中止しています…');
+    previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…');
     const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
     stop();
     clearInterval(cancelTimer);
@@ -113,9 +113,9 @@
   // needed box that is empty, '' for an optional one).
   const FORMS = {
     int: {
-      title: tr('Integral', '積分'),
-      boxes: [['f', 'f(x)', true], ['a', tr('lower', '下端')], ['b', tr('upper', '上端')], ['v', 'x', false, 'x']],
-      hint: tr('Leave both limits empty for the indefinite integral', '上端と下端を空にすると不定積分になります'),
+      title: tr('t.integral.e3b59c', 'Integral', '積分'),
+      boxes: [['f', 'f(x)', true], ['a', tr('t.lower.346e3e', 'lower', '下端')], ['b', tr('t.upper.c538c1', 'upper', '上端')], ['v', 'x', false, 'x']],
+      hint: tr('t.leave-both-limits-empty-for.a6f006', 'Leave both limits empty for the indefinite integral', '上端と下端を空にすると不定積分になります'),
       layout: (B) => [cfRow(cfOp(B.b, cfBig('∫', 'int'), B.a), B.f, cfT('d'), B.v)],
       build: (g) => {
         const f = g('f'), a = g('a'), b = g('b'), v = g('v');
@@ -124,11 +124,11 @@
       }
     },
     diff: {
-      title: tr('Derivative', '微分'),
-      boxes: [['f', 'f(x)', true], ['v', 'x', false, 'x'], ['n', '1', false, '1'], ['at', tr('(none)', '（なし）')]],
-      hint: tr('With a value of the variable, the result is the derivative at that point', '変数の値を入れると、その点での微分係数になります'),
+      title: tr('t.derivative.95562b', 'Derivative', '微分'),
+      boxes: [['f', 'f(x)', true], ['v', 'x', false, 'x'], ['n', '1', false, '1'], ['at', tr('t.none.3c6b18', '(none)', '（なし）')]],
+      hint: tr('t.with-a-value-of-the-variable.ec324b', 'With a value of the variable, the result is the derivative at that point', '変数の値を入れると、その点での微分係数になります'),
       layout: (B, N) => [cfRow(N.op = el('span', { class: 'cf-tex' }), B.f),
-        el('div', { class: 'cf-opts' }, cfLbl(tr('variable', '変数'), B.v), cfLbl(tr('order', '階数'), B.n),
+        el('div', { class: 'cf-opts' }, cfLbl(tr('t.variable.b46d01', 'variable', '変数'), B.v), cfLbl(tr('t.order.cce55e', 'order', '階数'), B.n),
           cfLbl(N.at = el('span', { text: 'x =' }), B.at))],
       update: (g, N) => {
         const v = g('v').replace(/^\\/, ''), n = g('n');
@@ -144,7 +144,7 @@
       }
     },
     lim: {
-      title: tr('Limit', '極限'),
+      title: tr('t.limit.24d948', 'Limit', '極限'),
       boxes: [['f', 'f(x)', true], ['v', 'x', false, 'x'], ['a', 'a', true]],
       dirs: true,
       layout: (B) => [cfRow(cfOp(null, cfBig('lim', 'lim'), cfRow(B.v, cfT('→'), B.a)), B.f)],
@@ -154,32 +154,32 @@
       }
     },
     sum: {
-      title: tr('Sum', '総和'),
-      boxes: [['f', 'f(x)', true], ['v', 'x', false, 'x'], ['a', tr('from', '始め'), true], ['b', tr('to', '終わり'), true]],
+      title: tr('t.sum.fc9ce1', 'Sum', '総和'),
+      boxes: [['f', 'f(x)', true], ['v', 'x', false, 'x'], ['a', tr('t.from.0b1e95', 'from', '始め'), true], ['b', tr('t.to.4374aa', 'to', '終わり'), true]],
       layout: (B) => [cfRow(cfOp(B.b, cfBig('Σ'), cfRow(B.v, cfT('='), B.a)), B.f)],
       build: (g) => `sum(${g('f')}, ${g('a')}, ${g('b')}${g('v') === 'x' ? '' : ', ' + g('v')})`
     },
     prod: {
-      title: tr('Product', '総乗'),
-      boxes: [['f', 'f(x)', true], ['v', 'x', false, 'x'], ['a', tr('from', '始め'), true], ['b', tr('to', '終わり'), true]],
+      title: tr('t.product.dd3b86', 'Product', '総乗'),
+      boxes: [['f', 'f(x)', true], ['v', 'x', false, 'x'], ['a', tr('t.from.0b1e95', 'from', '始め'), true], ['b', tr('t.to.4374aa', 'to', '終わり'), true]],
       layout: (B) => [cfRow(cfOp(B.b, cfBig('Π'), cfRow(B.v, cfT('='), B.a)), B.f)],
       build: (g) => `product(${g('f')}, ${g('a')}, ${g('b')}${g('v') === 'x' ? '' : ', ' + g('v')})`
     },
     dsolve: {
-      title: tr('Differential equation', '微分方程式'),
-      boxes: [['r', 'f(x, y)', true], ['y0', tr('(none)', '（なし）')]],
-      hint: tr('y′ is dy/dx. Without y(0) the result is the general solution (with a constant C)', 'y′ は dy/dx です。y(0) を空にすると一般解（定数 C を含む）になります'),
+      title: tr('t.differential-equation.2269b4', 'Differential equation', '微分方程式'),
+      boxes: [['r', 'f(x, y)', true], ['y0', tr('t.none.3c6b18', '(none)', '（なし）')]],
+      hint: tr('t.y-is-dy-dx-without-y-0-the.bf817a', 'y′ is dy/dx. Without y(0) the result is the general solution (with a constant C)', 'y′ は dy/dx です。y(0) を空にすると一般解（定数 C を含む）になります'),
       layout: (B) => [cfCol(cfRow(cfTeX("y' =", 'y′ ='), B.r), cfRow(cfTeX('y(0) =', 'y(0) ='), B.y0))],
       build: (g) => `dsolve(diff(y, x) = ${g('r')}${g('y0') ? ', ' + g('y0') : ''})`
     },
     solve: {
-      title: tr('Solve equations', '方程式を解く'),
+      title: tr('t.solve-equations.c5cff4', 'Solve equations', '方程式を解く'),
       eqs: true,
       boxes: [],
       build: () => solveExpr()
     },
     mat: {
-      title: tr('Matrix', '行列'),
+      title: tr('t.matrix.58947e', 'Matrix', '行列'),
       matrix: true,
       boxes: [],
       build: () => matrixExpr()
@@ -187,21 +187,21 @@
     // (1.15.0) the Taylor polynomial: taylor(f, x, a, n) of the engine (qalc-engine.cc), its terms from the lowest degree
     // up with O(…) at the end; 📈 compares f with the polynomial in the 2D graph
     taylor: {
-      title: tr('Taylor series', 'テイラー展開'),
+      title: tr('t.taylor-series.6f2ca4', 'Taylor series', 'テイラー展開'),
       boxes: [['f', 'f(x)', true], ['v', 'x', false, 'x'], ['a', '0', false, '0'], ['n', '5', false, '5']],
-      hint: tr('The polynomial up to degree n (20 at most) about x = a, with exact coefficients where it can', '中心 x = a のまわりの n 次までの多項式を、できるだけ正確な係数で出します（次数は 20 まで）'),
+      hint: tr('t.the-polynomial-up-to-degree.5a1aab', 'The polynomial up to degree n (20 at most) about x = a, with exact coefficients where it can', '中心 x = a のまわりの n 次までの多項式を、できるだけ正確な係数で出します（次数は 20 まで）'),
       layout: (B, N) => [cfRow(N.op = el('span', { class: 'cf-tex' }), B.f),
-        el('div', { class: 'cf-opts' }, cfLbl(tr('variable', '変数'), B.v), cfLbl(N.at = el('span', { text: tr('center x =', '中心 x =') }), B.a), cfLbl(tr('degree', '次数'), B.n))],
+        el('div', { class: 'cf-opts' }, cfLbl(tr('t.variable.b46d01', 'variable', '変数'), B.v), cfLbl(N.at = el('span', { text: tr('t.center-x.d75e4e', 'center x =', '中心 x =') }), B.a), cfLbl(tr('t.degree.7955b9', 'degree', '次数'), B.n))],
       update: (g, N) => {
         const v = g('v').replace(/^\\/, ''), n = g('n');
         renderTeX(N.op, 'T_{' + n + '}', 'T' + n);
-        N.at.textContent = trf('center {0} =', '中心 {0} =', v);
+        N.at.textContent = trf('t.center.74cc96', 'center {0} =', '中心 {0} =', v);
       },
       build: (g) => `taylor(${g('f')}, ${g('v')}, ${g('a')}, ${g('n')})`
     },
     subst: {
-      title: tr('Substitute a value', '値を代入'),
-      boxes: [['f', 'f(x)', true], ['v', 'x', false, 'x'], ['a', tr('value', '値'), true]],
+      title: tr('t.substitute-a-value.e2dd62', 'Substitute a value', '値を代入'),
+      boxes: [['f', 'f(x)', true], ['v', 'x', false, 'x'], ['a', tr('t.value.f32b67', 'value', '値'), true]],
       layout: (B) => [cfRow(B.f, cfBig('|', 'bar'), B.v, cfT('='), B.a)],
       build: (g) => `${wrapValue(g('f'))} where ${g('v')} = ${g('a')}`
     }
@@ -287,32 +287,32 @@
       const t = normalizeExpr(CF.boxes[k].value);
       if (!t) continue;
       const sc = scanBox(t), cell = CF.boxes[k].classList.contains('cell');
-      if (sc.extra) add(k, tr('There is a ")" without its "("', '「)」に対応する「(」がありません'));
+      if (sc.extra) add(k, tr('t.there-is-a-without-its.d2cc5c', 'There is a ")" without its "("', '「)」に対応する「(」がありません'));
       else if (sc.comma && !(F.eqs && k === 'v')) {
         // (with a decimal comma, the message says so: 1.12.0, F)
-        add(k, cell ? (commaMode ? tr('A cell takes one number or expression: ";" cannot be used (the decimal sign is ",")', '1 つの欄には数か式を 1 つだけ入れます。「;」は使えません（小数点は「,」）') : tr('A cell takes one number or expression: "," and ";" cannot be used (the decimal point is ".")', '1 つの欄には数か式を 1 つだけ入れます。「,」や「;」は使えません（小数点は「.」）'))
-          : tr('"," and ";" cannot be used in this box', 'この欄に「,」や「;」は使えません'));
-      } else if (sc.bracket && cell) add(k, tr('A cell takes one number or expression, not a matrix', '欄の中に行列（[ ]）は入れられません'));
+        add(k, cell ? (commaMode ? tr('t.a-cell-takes-one-number-or.8370a8', 'A cell takes one number or expression: ";" cannot be used (the decimal sign is ",")', '1 つの欄には数か式を 1 つだけ入れます。「;」は使えません（小数点は「,」）') : tr('t.a-cell-takes-one-number-or.275698', 'A cell takes one number or expression: "," and ";" cannot be used (the decimal point is ".")', '1 つの欄には数か式を 1 つだけ入れます。「,」や「;」は使えません（小数点は「.」）'))
+          : tr('t.and-cannot-be-used-in-this.660c21', '"," and ";" cannot be used in this box', 'この欄に「,」や「;」は使えません'));
+      } else if (sc.bracket && cell) add(k, tr('t.a-cell-takes-one-number-or.e40101', 'A cell takes one number or expression, not a matrix', '欄の中に行列（[ ]）は入れられません'));
     }
     if (F.eqs) {
       for (let i = 0; i < CF.eq.n; i++) {
         const l = boxText('l' + i), r = boxText('r' + i), n = countEq(l) + countEq(r);
-        if (n > (r ? 0 : 1)) add(countEq(r) ? 'r' + i : 'l' + i, tr('An equation has one "=": its left side goes into the first box and its right side into the second', '「=」は 1 つの式に 1 つだけです（左の欄に左辺、右の欄に右辺を入れます）'));
+        if (n > (r ? 0 : 1)) add(countEq(r) ? 'r' + i : 'l' + i, tr('t.an-equation-has-one-its-left.c8b141', 'An equation has one "=": its left side goes into the first box and its right side into the second', '「=」は 1 つの式に 1 つだけです（左の欄に左辺、右の欄に右辺を入れます）'));
       }
       const names = eqNames(), n = CF.eq.n;
-      if (names.some((x) => !isName(x))) add('v', tr('The letters to solve for are written like x, y', '解く文字は「x, y」のように文字で入れてください'));
+      if (names.some((x) => !isName(x))) add('v', tr('t.the-letters-to-solve-for-are.4b12a5', 'The letters to solve for are written like x, y', '解く文字は「x, y」のように文字で入れてください'));
       else if (names.length && names.length !== n) {
-        add('v', n > 1 ? trf('{0} equations are solved for {0} letters (for example {1})', '式が {0} つなので、解く文字も {0} つ入れてください（例：{1}）',
+        add('v', n > 1 ? trf('t.equations-are-solved-for.5fa87b', '{0} equations are solved for {0} letters (for example {1})', '式が {0} つなので、解く文字も {0} つ入れてください（例：{1}）',
           n, ['x', 'y', 'z', 'w', 'u', 'v'].slice(0, n).join(', '))
-          : tr('One equation is solved for one letter', '式が 1 つのときは、解く文字も 1 つです'));
+          : tr('t.one-equation-is-solved-for.aa640b', 'One equation is solved for one letter', '式が 1 つのときは、解く文字も 1 つです'));
       }
     } else if (CF.boxes.v) {
       const v = normalizeExpr(CF.boxes.v.value);
-      if (v && !isName(v)) add('v', tr('The variable is one letter or name, such as x or t', '変数は x や t のような文字 1 つにしてください'));
+      if (v && !isName(v)) add('v', tr('t.the-variable-is-one-letter.c889b7', 'The variable is one letter or name, such as x or t', '変数は x や t のような文字 1 つにしてください'));
     }
     if (CF.id === 'diff') {
       const n = normalizeExpr(CF.boxes.n.value);
-      if (n && !/^[1-9]\d{0,2}$/.test(n)) add('n', tr('The order is a whole number from 1', '階数は 1 以上の整数にしてください'));
+      if (n && !/^[1-9]\d{0,2}$/.test(n)) add('n', tr('t.the-order-is-a-whole-number.baa228', 'The order is a whole number from 1', '階数は 1 以上の整数にしてください'));
     }
     return out;
   }
@@ -391,20 +391,20 @@
       }
     }
     CF.hist = []; CF.hi = -1; CF.typing = false; CF.navSel = null; CF.base = null;
-    const next = tapButton({ class: 'cf-next', text: tr('Next box ▶', '次の欄 ▶') }, () => formNext());
-    const close = tapButton({ class: 'icon-btn', 'aria-label': tr('Close', '閉じる'), html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>' }, () => closeForm());
+    const next = tapButton({ class: 'cf-next', text: tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶') }, () => formNext());
+    const close = tapButton({ class: 'icon-btn', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる'), html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>' }, () => closeForm());
     // undo and redo of what was done in the form, and a menu (clear; rows and columns of a matrix)
     const arrow = (d) => '<svg viewBox="0 0 24 24" width="20" height="20"' + (d > 0 ? ' style="transform:scaleX(-1)"' : '') + '><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
-    CF.nodes.undo = tapButton({ class: 'icon-btn cf-ic', 'aria-label': tr('Undo', '元に戻す'), title: tr('Undo', '元に戻す'), html: arrow(-1) }, () => formStep(-1));
-    CF.nodes.redo = tapButton({ class: 'icon-btn cf-ic', 'aria-label': tr('Redo', 'やり直す'), title: tr('Redo', 'やり直す'), html: arrow(1) }, () => formStep(1));
-    const more = tapButton({ class: 'icon-btn cf-ic cf-more', 'aria-label': tr('More: clear, rows and columns', 'その他（消去、行と列）'), text: '⋯' }, () => formMenu());
+    CF.nodes.undo = tapButton({ class: 'icon-btn cf-ic', 'aria-label': tr('t.undo.39fc72', 'Undo', '元に戻す'), title: tr('t.undo.39fc72', 'Undo', '元に戻す'), html: arrow(-1) }, () => formStep(-1));
+    CF.nodes.redo = tapButton({ class: 'icon-btn cf-ic', 'aria-label': tr('t.redo.471b94', 'Redo', 'やり直す'), title: tr('t.redo.471b94', 'Redo', 'やり直す'), html: arrow(1) }, () => formStep(1));
+    const more = tapButton({ class: 'icon-btn cf-ic cf-more', 'aria-label': tr('t.more-clear-rows-and-columns.24376e', 'More: clear, rows and columns', 'その他（消去、行と列）'), text: '⋯' }, () => formMenu());
     const body = el('div', { class: 'cf-body' });
     if (F.matrix) matrixLayout(body);
     else if (F.eqs) equationsLayout(body);
     else body.append(...F.layout(CF.boxes, CF.nodes));
     if (F.dirs) {
-      const seg = CF.nodes.seg = el('div', { class: 'seg cf-seg', role: 'group', 'aria-label': tr('Direction', '近づき方') });
-      for (const [d, t] of [['', tr('Both sides', '両側')], ['1', tr('From the right (+)', '右から（+）')], ['−1', tr('From the left (−)', '左から（−）')]]) {
+      const seg = CF.nodes.seg = el('div', { class: 'seg cf-seg', role: 'group', 'aria-label': tr('t.direction.fd8e45', 'Direction', '近づき方') });
+      for (const [d, t] of [['', tr('t.both-sides.d7031f', 'Both sides', '両側')], ['1', tr('t.from-the-right.2e047e', 'From the right (+)', '右から（+）')], ['−1', tr('t.from-the-left.e09808', 'From the left (−)', '左から（−）')]]) {
         const b = tapButton({ text: t }, () => { CF.dir = d; for (const x of seg.children) x.classList.toggle('on', x === b); formChanged(); });
         b.dataset.d = d;
         b.classList.toggle('on', d === CF.dir);
@@ -414,7 +414,7 @@
     }
     if (CF.boxes.v && !F.eqs) {
       // the variable: one tap on a letter puts it into the variable box
-      CF.nodes.vars = el('div', { class: 'cf-vars', role: 'group', 'aria-label': tr('Variable', '変数') });
+      CF.nodes.vars = el('div', { class: 'cf-vars', role: 'group', 'aria-label': tr('t.variable.19de69', 'Variable', '変数') });
       for (const l of ['x'].concat(VAR_LETTERS)) {
         CF.nodes.vars.append(tapButton({ class: 'cf-var', text: l }, () => { CF.boxes.v.value = l; formChanged(); CF.boxes.v.focus(); }));
       }
@@ -432,10 +432,10 @@
     cformEl.append(el('div', { class: 'cf-bar' }, close, el('div', { class: 'cf-title' }, F.title, CF.nodes.pos), CF.nodes.undo, CF.nodes.redo, more, next),
       body, CF.nodes.hint = el('div', { class: 'cf-hint', text: (F.matrix ? MAT_HINT[CF.mat.op] : F.eqs ? eqHint() : F.hint) || '' }), CF.nodes.note, CF.nodes.expr, CF.nodes.res, CF.nodes.msg,
       el('div', { class: 'cf-actions' },
-        CF.nodes.graph = tapButton({ class: 'btn cf-graph', text: '📈', title: tr('Graph', 'グラフ'), 'aria-label': tr('Draw a graph', 'グラフに描く') }, () => formGraph()),
-        tapButton({ class: 'btn', text: tr('Insert', '式に入れる') }, () => formInsert(false)),
-        tapButton({ class: 'btn primary', text: tr('Calculate', '計算する') }, () => formCalculate())));
-    if (id === 'taylor') { CF.nodes.graph.textContent = '📈 ' + tr('Compare in a graph', 'グラフで比べる'); CF.nodes.graph.setAttribute('aria-label', tr('Compare f and the polynomial in a graph', 'f と多項式をグラフで比べる')); }
+        CF.nodes.graph = tapButton({ class: 'btn cf-graph', text: '📈', title: tr('t.graph.9a7405', 'Graph', 'グラフ'), 'aria-label': tr('t.draw-a-graph.aa4cd0', 'Draw a graph', 'グラフに描く') }, () => formGraph()),
+        tapButton({ class: 'btn', text: tr('t.insert.95802d', 'Insert', '式に入れる') }, () => formInsert(false)),
+        tapButton({ class: 'btn primary', text: tr('t.calculate.8e5903', 'Calculate', '計算する') }, () => formCalculate())));
+    if (id === 'taylor') { CF.nodes.graph.textContent = '📈 ' + tr('t.compare-in-a-graph.a8ca2a', 'Compare in a graph', 'グラフで比べる'); CF.nodes.graph.setAttribute('aria-label', tr('t.compare-f-and-the-polynomial.e2f677', 'Compare f and the polynomial in a graph', 'f と多項式をグラフで比べる')); }
     cformEl.hidden = false;
     document.body.classList.add('cform-open');
     const first = init.focus || formMissing()[0] || CF.order[0];
@@ -500,13 +500,13 @@
   // up to 30 × 30 (the grid scrolls; determinants and inverses of that size take well under a second,
   // eigenvalues — the roots of det(A − x·I) — some seconds from about 12 × 12 on)
   const MAT_MAX = 30;
-  const MAT_OPS = [['', tr('Matrix', '行列のまま')], ['det', tr('Determinant', '行列式')], ['inv', tr('Inverse', '逆行列')],
-    ['tr', tr('Transpose', '転置')], ['rk', tr('Rank', '階数')], ['eig', tr('Eigenvalues', '固有値')], ['sys', tr('Linear system Ax = b', '連立方程式 Ax = b')]];
+  const MAT_OPS = [['', tr('t.matrix.58947e', 'Matrix', '行列のまま')], ['det', tr('t.determinant.41aa45', 'Determinant', '行列式')], ['inv', tr('t.inverse.bbe739', 'Inverse', '逆行列')],
+    ['tr', tr('t.transpose.fa2574', 'Transpose', '転置')], ['rk', tr('t.rank.dd48a1', 'Rank', '階数')], ['eig', tr('t.eigenvalues.79c996', 'Eigenvalues', '固有値')], ['sys', tr('t.linear-system-ax-b.d5f9fc', 'Linear system Ax = b', '連立方程式 Ax = b')]];
   const MAT_HINT = {
-    '': tr('An empty cell is 0. A table copied in a spreadsheet can be pasted into the cells. For a product, insert the first matrix, type ×, then open this form again', '空の欄は 0 です。表計算ソフトでコピーした表は、欄に貼り付けるとまとめて入ります。行列の積は、1 つ目を「式に入れる」→ × → もう一度この画面で 2 つ目を入れます'),
+    '': tr('t.an-empty-cell-is-0-a-table.7a9221', 'An empty cell is 0. A table copied in a spreadsheet can be pasted into the cells. For a product, insert the first matrix, type ×, then open this form again', '空の欄は 0 です。表計算ソフトでコピーした表は、欄に貼り付けるとまとめて入ります。行列の積は、1 つ目を「式に入れる」→ × → もう一度この画面で 2 つ目を入れます'),
     // (libqalculate's solve gives the real solutions of a cubic or higher when there are any: x³ = 1 gives 1)
-    eig: tr('The eigenvalues are the solutions of det(A − x·I) = 0 (from 3 × 3 on, complex ones may be left out)', '固有値は det(A − x·I) = 0 の解として求めます（3 行以上では、複素数の固有値は出ないことがあります）'),
-    sys: tr('Coefficients on the left, the right side b on the right of the line. The result is the values of x₁, x₂, …', '線の左に係数、右に右辺 b を入れます。結果は x₁, x₂, … の値です')
+    eig: tr('t.the-eigenvalues-are-the.cf7a3e', 'The eigenvalues are the solutions of det(A − x·I) = 0 (from 3 × 3 on, complex ones may be left out)', '固有値は det(A − x·I) = 0 の解として求めます（3 行以上では、複素数の固有値は出ないことがあります）'),
+    sys: tr('t.coefficients-on-the-left-the.4b5f17', 'Coefficients on the left, the right side b on the right of the line. The result is the values of x₁, x₂, …', '線の左に係数、右に右辺 b を入れます。結果は x₁, x₂, … の値です')
   };
   const squareOps = ['det', 'inv', 'eig', 'sys'];
   // "[1, 2; 3, 4]", "[−2  1; 1.5  −0.5]" (the engine's text) or "[1; 2; 3]" as rows of cells, or null
@@ -547,7 +547,7 @@
         formChanged();
         return true;
       };
-      const b = el('button', { class: 'cf-step', text: d > 0 ? '+' : '−', 'aria-label': (d > 0 ? tr('More ', '増やす：') : tr('Fewer ', '減らす：')) + (dim === 'rows' ? tr('rows', '行') : tr('columns', '列')) });
+      const b = el('button', { class: 'cf-step', text: d > 0 ? '+' : '−', 'aria-label': (d > 0 ? tr('t.more.91b4aa', 'More ', '増やす：') : tr('t.fewer.773eb9', 'Fewer ', '減らす：')) + (dim === 'rows' ? tr('t.rows.6c30d2', 'rows', '行') : tr('t.columns.4f1b1d', 'columns', '列')) });
       let timer = null, repeated = false;
       const stop = () => { clearTimeout(timer); clearInterval(timer); timer = null; };
       b.addEventListener('pointerdown', (e) => {
@@ -563,11 +563,11 @@
     };
     CF.nodes.rowsN = el('b'); CF.nodes.colsN = el('b');
     body.append(el('div', { class: 'cf-size' },
-      el('span', { class: 'cf-sz' }, el('span', { text: tr('Rows', '行') }), step('rows', -1), CF.nodes.rowsN, step('rows', 1)),
-      el('span', { class: 'cf-sz' }, el('span', { text: tr('Columns', '列') }), step('cols', -1), CF.nodes.colsN, step('cols', 1))));
+      el('span', { class: 'cf-sz' }, el('span', { text: tr('t.rows.52d0b3', 'Rows', '行') }), step('rows', -1), CF.nodes.rowsN, step('rows', 1)),
+      el('span', { class: 'cf-sz' }, el('span', { text: tr('t.columns.cf723c', 'Columns', '列') }), step('cols', -1), CF.nodes.colsN, step('cols', 1))));
     CF.nodes.grid = el('div', { class: 'cf-mat' });
     body.append(el('div', { class: 'cf-brk' }, CF.nodes.grid));
-    const ops = CF.nodes.ops = el('div', { class: 'cf-ops', role: 'group', 'aria-label': tr('Calculate', '計算') });
+    const ops = CF.nodes.ops = el('div', { class: 'cf-ops', role: 'group', 'aria-label': tr('t.calculate.8e5903', 'Calculate', '計算') });
     for (const [op, label] of MAT_OPS) {
       const b = tapButton({ class: 'cf-op-btn', text: label }, () => {
         saveMatrixCells();
@@ -600,7 +600,7 @@
         const k = 'c' + i + '_' + j;
         const b = makeFormBox(k, '0', 'cell');
         b.setAttribute('enterkeyhint', 'next');
-        b.setAttribute('aria-label', trf('Row {0}, column {1}', '{0} 行 {1} 列', i + 1, j + 1));
+        b.setAttribute('aria-label', trf('t.row-column.8d1f39', 'Row {0}, column {1}', '{0} 行 {1} 列', i + 1, j + 1));
         b.value = M.vals[k] || '';
         CF.boxes[k] = b; CF.order.push(k);
         CF.nodes.grid.append(b);
@@ -633,7 +633,7 @@
   function showCellPos(b) {
     if (!CF.nodes || !CF.nodes.pos) return;
     const p = cellPos(b);
-    CF.nodes.pos.textContent = !p ? '' : p[1] === CF.mat.cols ? 'b' + (p[0] + 1) : trf('Row {0}, column {1}', '{0} 行 {1} 列', p[0] + 1, p[1] + 1);
+    CF.nodes.pos.textContent = !p ? '' : p[1] === CF.mat.cols ? 'b' + (p[0] + 1) : trf('t.row-column.8d1f39', 'Row {0}, column {1}', '{0} 行 {1} 列', p[0] + 1, p[1] + 1);
   }
   function matrixExpr() {
     const M = CF.mat;
@@ -666,8 +666,8 @@
   function equationsLayout(body) {
     CF.nodes.eqs = el('div', { class: 'cf-eqs' });
     CF.nodes.eqBtns = el('div', { class: 'cf-size' },
-      tapButton({ class: 'cf-op-btn', text: tr('+ Add an equation', '＋ 式を追加') }, () => { if (CF.eq.n < EQ_MAX) { saveEqCells(); CF.eq.n++; buildEquations(); formChanged(); } }),
-      CF.nodes.eqDel = tapButton({ class: 'cf-op-btn', text: tr('− Remove the last', '− 最後の式を消す') }, () => { if (CF.eq.n > 1) { saveEqCells(); CF.eq.n--; buildEquations(); formChanged(); } }));
+      tapButton({ class: 'cf-op-btn', text: tr('t.add-an-equation.07a7e7', '+ Add an equation', '＋ 式を追加') }, () => { if (CF.eq.n < EQ_MAX) { saveEqCells(); CF.eq.n++; buildEquations(); formChanged(); } }),
+      CF.nodes.eqDel = tapButton({ class: 'cf-op-btn', text: tr('t.remove-the-last.56b1c0', '− Remove the last', '− 最後の式を消す') }, () => { if (CF.eq.n > 1) { saveEqCells(); CF.eq.n--; buildEquations(); formChanged(); } }));
     body.append(CF.nodes.eqs, CF.nodes.eqBtns);
     CF.nodes.vars = el('div', { class: 'cf-vars' });
     body.append(CF.nodes.vars);
@@ -680,18 +680,18 @@
     CF.order = [];
     CF.nodes.eqs.textContent = '';
     for (let i = 0; i < E.n; i++) {
-      const l = makeFormBox('l' + i, tr('left side', '左辺'), 'wide'), r = makeFormBox('r' + i, '0', 'wide');
+      const l = makeFormBox('l' + i, tr('t.left-side.f1a1f6', 'left side', '左辺'), 'wide'), r = makeFormBox('r' + i, '0', 'wide');
       l.value = E.vals['l' + i] || ''; r.value = E.vals['r' + i] || '';
       CF.boxes['l' + i] = l; CF.boxes['r' + i] = r; CF.order.push('l' + i, 'r' + i);
       // × takes this equation away (the ones below move up)
-      const del = E.n > 1 ? tapButton({ class: 'cf-eq-del', text: '×', 'aria-label': tr('Remove equation ', '式を消す：') + (i + 1) }, () => removeEquation(i)) : null;
+      const del = E.n > 1 ? tapButton({ class: 'cf-eq-del', text: '×', 'aria-label': tr('t.remove-equation.304625', 'Remove equation ', '式を消す：') + (i + 1) }, () => removeEquation(i)) : null;
       CF.nodes.eqs.append(cfRow(l, cfT('='), r, del));
     }
     // the variables: x, or x, y (, z …) for a system; tap the letters to choose others
     const v = makeFormBox('v', E.n > 1 ? 'x, y' : 'x', '');
     v.value = E.vals.v || '';
     CF.boxes.v = v; CF.order.push('v');
-    CF.nodes.eqs.append(cfRow(el('span', { class: 'cf-lbl', text: tr('Solve for', '解く文字') }), v));
+    CF.nodes.eqs.append(cfRow(el('span', { class: 'cf-lbl', text: tr('t.solve-for.c5e020', 'Solve for', '解く文字') }), v));
     CF.nodes.vars.textContent = '';
     for (const letter of ['x'].concat(VAR_LETTERS)) {
       CF.nodes.vars.append(tapButton({ class: 'cf-var', text: letter }, () => {
@@ -708,8 +708,8 @@
     editTarget = CF.boxes[keep] || CF.boxes.l0;
     if (document.body.classList.contains('cform-open')) focusExpr();
   }
-  const eqHint = () => (CF.eq.n > 1 ? tr('A system of equations: the result is the values of the variables in their order', '連立方程式：結果は「解く文字」の順の値です')
-    : tr('An empty right side is 0', '右辺が空なら 0 です'));
+  const eqHint = () => (CF.eq.n > 1 ? tr('t.a-system-of-equations-the.c3b212', 'A system of equations: the result is the values of the variables in their order', '連立方程式：結果は「解く文字」の順の値です')
+    : tr('t.an-empty-right-side-is-0.454210', 'An empty right side is 0', '右辺が空なら 0 です'));
   function removeEquation(i) {
     const E = CF.eq;
     if (E.n < 2) return;
@@ -749,7 +749,7 @@
   // what keeps the form from being calculated (a non-square matrix), or ''
   function matrixProblem() {
     const M = CF.mat;
-    return squareOps.indexOf(M.op) >= 0 && M.rows !== M.cols ? tr('This needs a square matrix (as many rows as columns)', '行と列の数が同じ行列（正方行列）で使えます') : '';
+    return squareOps.indexOf(M.op) >= 0 && M.rows !== M.cols ? tr('t.this-needs-a-square-matrix.eb2908', 'This needs a square matrix (as many rows as columns)', '行と列の数が同じ行列（正方行列）で使えます') : '';
   }
   function closeForm() {
     if (!CF.id) return;
@@ -828,7 +828,7 @@
     // (a letter the user gave a value stays the unknown of the form: said here, as the result shows it as 'x')
     const dv = formDefinedVar();
     CF.nodes.note.hidden = !dv;
-    CF.nodes.note.textContent = dv ? trf('{0} has a value of its own (a user variable). Here it is the unknown all the same', '{0} には値が定義されています（ユーザー定義の変数）。この画面では {0} を文字のまま扱います', dv) : '';
+    CF.nodes.note.textContent = dv ? trf('t.has-a-value-of-its-own-a.b132bc', '{0} has a value of its own (a user variable). Here it is the unknown all the same', '{0} には値が定義されています（ユーザー定義の変数）。この画面では {0} を文字のまま扱います', dv) : '';
     // a box that cannot be used as it is: marked, with what is wrong (nothing is calculated)
     const bad = formProblems();
     if (bad.length) {
@@ -851,7 +851,7 @@
     if (formMissing().length) {
       CF.nodes.res.textContent = '';
       CF.nodes.msg.className = 'cf-msg';
-      CF.nodes.msg.textContent = tr('Fill in the boxes to see the result', '欄を埋めると結果を表示します');
+      CF.nodes.msg.textContent = tr('t.fill-in-the-boxes-to-see-the.658df0', 'Fill in the boxes to see the result', '欄を埋めると結果を表示します');
       return;
     }
     CF.timer = setTimeout(async () => {
@@ -862,9 +862,9 @@
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       CF.nodes.msg.className = 'cf-msg error';
       if (!r.ok) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = localMessage(r.error) || ''; }
-      else if (r.timeout && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('It takes long: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
-      else if (r.timeout) { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('Press "Calculate" to calculate it (it takes longer)', '時間がかかるため「計算する」で計算してください'); }
-      else if (err || !r.result) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = err ? localMessage(err.text) : tr('Check the boxes', '欄を確認してください'); markFaultyBox(seq); }
+      else if (r.timeout && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes long: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
+      else if (r.timeout) { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.press-calculate-to-calculate.08bcb2', 'Press "Calculate" to calculate it (it takes longer)', '時間がかかるため「計算する」で計算してください'); }
+      else if (err || !r.result) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = err ? localMessage(err.text) : tr('t.check-the-boxes.b02edb', 'Check the boxes', '欄を確認してください'); markFaultyBox(seq); }
       else {
         showResult(CF.nodes.res, resultText(r));
         const warn = (r.messages || []).find((m) => m.type === 'warning');
@@ -918,7 +918,7 @@
     if (missing.length) {
       for (const k of missing) CF.boxes[k].classList.add('missing');
       CF.nodes.msg.className = 'cf-msg error';
-      CF.nodes.msg.textContent = tr('Fill in the boxes marked in red', '赤い枠の欄を埋めてください');
+      CF.nodes.msg.textContent = tr('t.fill-in-the-boxes-marked-in.3c2d9f', 'Fill in the boxes marked in red', '赤い枠の欄を埋めてください');
       editTarget = CF.boxes[missing[0]];
       editTarget.focus();
       return;
@@ -1010,17 +1010,17 @@
   }
   // the ⋯ menu of a form
   async function formMenu() {
-    const F = FORMS[CF.id], items = [['clear', tr('Clear all boxes', 'すべての欄を消去')]];
+    const F = FORMS[CF.id], items = [['clear', tr('t.clear-all-boxes.debd80', 'Clear all boxes', 'すべての欄を消去')]];
     const p = F.matrix ? cellPos(editTarget) || [0, 0] : null;
     if (p) {
       const M = CF.mat, i = p[0], j = Math.min(p[1], M.cols - 1);
-      if (M.rows < MAT_MAX) items.push(['rowIns', trf('Insert a row above row {0}', '{0} 行目の上に行を入れる', i + 1)]);
-      if (M.rows > 1) items.push(['rowDel', trf('Delete row {0}', '{0} 行目を削除', i + 1)]);
-      if (M.cols < MAT_MAX) items.push(['colIns', trf('Insert a column left of column {0}', '{0} 列目の左に列を入れる', j + 1)]);
-      if (M.cols > 1) items.push(['colDel', trf('Delete column {0}', '{0} 列目を削除', j + 1)]);
-      items.push(['copy', tr('Copy as a table (for a spreadsheet)', '表としてコピー（表計算ソフトに貼り付け用）')]);
+      if (M.rows < MAT_MAX) items.push(['rowIns', trf('t.insert-a-row-above-row.ca3460', 'Insert a row above row {0}', '{0} 行目の上に行を入れる', i + 1)]);
+      if (M.rows > 1) items.push(['rowDel', trf('t.delete-row.e61d69', 'Delete row {0}', '{0} 行目を削除', i + 1)]);
+      if (M.cols < MAT_MAX) items.push(['colIns', trf('t.insert-a-column-left-of.e87f2c', 'Insert a column left of column {0}', '{0} 列目の左に列を入れる', j + 1)]);
+      if (M.cols > 1) items.push(['colDel', trf('t.delete-column.9ea637', 'Delete column {0}', '{0} 列目を削除', j + 1)]);
+      items.push(['copy', tr('t.copy-as-a-table-for-a.ed7ecd', 'Copy as a table (for a spreadsheet)', '表としてコピー（表計算ソフトに貼り付け用）')]);
     }
-    items.push(['help', tr('How to use this form ›', 'このフォームの使い方 ›')]); // (1.12.0, H) its section of the user manual
+    items.push(['help', tr('t.how-to-use-this-form.508e8d', 'How to use this form ›', 'このフォームの使い方 ›')]); // (1.12.0, H) its section of the user manual
     const id = CF.id, a = await sheet(F.title, items);
     if (!a || CF.id !== id) { focusExpr(); return; }
     if (a === 'help') { openManual(FORM_HELP[id] || 'forms'); return; }
@@ -1028,7 +1028,7 @@
     else if (a === 'copy') {
       const c = matrixCells();
       copyText(c.rows.map((r, i) => r.map((x) => normalizeExpr(x) || '0').concat(CF.mat.op === 'sys' ? [normalizeExpr(c.b[i]) || '0'] : []).join('\t')).join('\n'));
-      toast(tr('Copied: paste it into a spreadsheet', 'コピーしました（表計算ソフトに貼り付けられます）'), 2400);
+      toast(tr('t.copied-paste-it-into-a.8efdb4', 'Copied: paste it into a spreadsheet', 'コピーしました（表計算ソフトに貼り付けられます）'), 2400);
       focusExpr();
     } else matrixEdit(a, p[0], Math.min(p[1], CF.mat.cols - 1));
   }
@@ -1114,13 +1114,13 @@
   async function pasteChoice(P) {
     const flat = [].concat(...P.vals).filter((v) => v !== null);
     const peek = clip(flat.slice(0, 4).map(toDisplay).join(', ') + (flat.length > 4 ? ', …' : ''), 60);
-    const acts = [['sum', tr('Add them up with + (headings and other words left out)', '＋でつないで合計（見出しなどの文字は飛ばす）'), 'accent'],
-      ['notes', tr('Put them into the calculation notes as lines (a new memo)', '計算メモに行として入れる（新しいメモ）')],
-      ['stats', P.valCols >= 2 ? tr('Use them as data of the statistics (x and y)', '統計のデータにする（x と y）') : tr('Use them as data of the statistics (values)', '統計のデータにする（値）')]];
-    if (P.valCols >= 2) acts.push(['mat', tr('Make a matrix of them', '行列にする')]);
+    const acts = [['sum', tr('t.add-them-up-with-headings.dd3555', 'Add them up with + (headings and other words left out)', '＋でつないで合計（見出しなどの文字は飛ばす）'), 'accent'],
+      ['notes', tr('t.put-them-into-the.61d0c9', 'Put them into the calculation notes as lines (a new memo)', '計算メモに行として入れる（新しいメモ）')],
+      ['stats', P.valCols >= 2 ? tr('t.use-them-as-data-of-the.f61291', 'Use them as data of the statistics (x and y)', '統計のデータにする（x と y）') : tr('t.use-them-as-data-of-the.a87d3d', 'Use them as data of the statistics (values)', '統計のデータにする（値）')]];
+    if (P.valCols >= 2) acts.push(['mat', tr('t.make-a-matrix-of-them.09d535', 'Make a matrix of them', '行列にする')]);
     // ((1.16.2, H) lines of the history, as if each were typed and = pressed; not while a line of the history is edited)
-    if (!histEdit) acts.push(['hist', tr('Make them lines of the history (worked out one by one)', '履歴の行にする（1 行ずつ計算）')]);
-    const k = await sheet(trf('{0} values pasted ({1}): what to do with them?', '{0} 個の値を貼り付けました（{1}）。どうしますか？', P.n, peek), acts);
+    if (!histEdit) acts.push(['hist', tr('t.make-them-lines-of-the.66516c', 'Make them lines of the history (worked out one by one)', '履歴の行にする（1 行ずつ計算）')]);
+    const k = await sheet(trf('t.values-pasted-what-to-do.7b5956', '{0} values pasted ({1}): what to do with them?', '{0} 個の値を貼り付けました（{1}）。どうしますか？', P.n, peek), acts);
     if (!k) { focusExpr(); return; }
     if (k === 'hist') { await pasteToHistory(P); return; }
     if (k === 'sum') {
@@ -1142,7 +1142,7 @@
     if (k === 'mat') {
       const w = Math.min(MAT_MAX, P.valCols), rows = valueRows.slice(0, MAT_MAX).map((r) => { const a = r.slice(0, w); while (a.length < w) a.push('0'); return a; });
       openForm('mat', { matrix: '[' + rows.map((r) => r.join(', ')).join('; ') + ']' });
-      if (valueRows.length > MAT_MAX || P.valCols > MAT_MAX) toast(tr('The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (valueRows.length > MAT_MAX || P.valCols > MAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
       return;
     }
     // the notes: a line for each row; a row of words (a heading) as a note ("# Item Amount"), the name of an item and its value
@@ -1177,15 +1177,15 @@
   async function pasteToHistory(P) {
     const items = [];
     P.rows.forEach((r, i) => { for (const c of r) { const e = pastedExpr(c); if (e) { items.push({ row: i + 1, expr: e }); break; } } });
-    if (!items.length) { toast(tr('There is no expression to work out', '計算する式がありません'), 2200); return; }
-    if (!engineReady) { toast(tr('The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
+    if (!items.length) { toast(tr('t.there-is-no-expression-to.4bb248', 'There is no expression to work out', '計算する式がありません'), 2200); return; }
+    if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     const MAXH = 300, stars = history.filter((x) => x && x.star).length, over = history.length + items.length - MAXH;
-    if (over > 0 && !(await confirmSheet(trf('The history keeps {0} lines: {1} older lines will go (lines with ★ stay). Put them in?', '履歴は {0} 行までなので、古い行が {1} 行消えます（★ の行は残ります）。入れますか？', MAXH, Math.min(over, Math.max(0, history.length - stars))), tr('Put them in', '入れる')))) { focusExpr(); return; }
+    if (over > 0 && !(await confirmSheet(trf('t.the-history-keeps-lines.082522', 'The history keeps {0} lines: {1} older lines will go (lines with ★ stay). Put them in?', '履歴は {0} 行までなので、古い行が {1} 行消えます（★ の行は残ります）。入れますか？', MAXH, Math.min(over, Math.max(0, history.length - stars))), tr('t.put-them-in.b8bc8d', 'Put them in', '入れる')))) { focusExpr(); return; }
     const before = history.slice(), defs0 = await userDefs();
     const added = [], failed = [];
     let stop = false;
     for (let k = 0; k < items.length && !stop; k++) {
-      toast(trf('Calculating {0} / {1}', '計算中 {0} / {1}', k + 1, items.length), 120000, [tr('Stop', '中止'), () => { stop = true; }]);
+      toast(trf('t.calculating.ec686b', 'Calculating {0} / {1}', '計算中 {0} / {1}', k + 1, items.length), 120000, [tr('t.stop.9e2534', 'Stop', '中止'), () => { stop = true; }]);
       const last0 = history[history.length - 1];
       await commit(items[k].expr);
       const last = history[history.length - 1];
@@ -1194,11 +1194,11 @@
     // (the field as it was: the error of a row that failed is not left under it)
     if (exprEl.value.trim()) exprChanged(); else showPreview(null);
     const left = items.length - added.length - failed.length;
-    let msg = trf('{0} lines put into the history', '{0} 行を履歴に入れました', added.length);
-    if (failed.length) msg += ' ' + trf('{0} rows could not be worked out and were not put in (row {1}{2})', '{0} 行は計算できなかったので入れていません（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr(', ', ' 行目、')), failed.length > 6 ? tr(', …', 'など') : '');
-    if (left > 0) msg += ' ' + trf('Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
+    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines put into the history', '{0} 行を履歴に入れました', added.length);
+    if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '{0} 行は計算できなかったので入れていません（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
+    if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
     if (!added.length) { toast(msg, 6000); return; }
-    toast(msg, 9000, [tr('⤶ Undo', '⤶ 元に戻す'), () => undoPasteToHistory(before, added, defs0)]);
+    toast(msg, 9000, [tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), () => undoPasteToHistory(before, added, defs0)]);
   }
   async function undoPasteToHistory(before, added, defs0) {
     const set = new Set(added);
@@ -1224,7 +1224,7 @@
     await engineAsHistory(true, new Set());
     invalidateCatalogs();
     await refreshDefined();
-    toast(trf('{0} lines taken out of the history', '{0} 行を履歴から取り消しました', added.length), 2200);
+    toast(trf('t.lines-taken-out-of-the.29a627', '{0} lines taken out of the history', '{0} 行を履歴から取り消しました', added.length), 2200);
     exprChanged();
   }
   function parseBlock(text) {
@@ -1263,7 +1263,7 @@
         if (j === colsN) c.b[i] = toDisplay(x); else c.rows[i][j] = toDisplay(x); // (as typed: 3,5 with a decimal comma)
       }));
       setMatrixCells(c.rows, c.b, b.dataset.k);
-      if (cut) toast(tr('The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (cut) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
       return true;
     }
     if (F.eqs) {
@@ -1281,7 +1281,7 @@
       buildEquations();
       CF.navSel = null;
       formChanged();
-      if (i0 + lines.length > EQ_MAX) toast(trf('Up to {0} equations: the rest was left out', '式は {0} つまでです（残りは入れていません）', EQ_MAX), 2600);
+      if (i0 + lines.length > EQ_MAX) toast(trf('t.up-to-equations-the-rest-was.c807bc', 'Up to {0} equations: the rest was left out', '式は {0} つまでです（残りは入れていません）', EQ_MAX), 2600);
       return true;
     }
     return false;
