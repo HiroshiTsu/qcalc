@@ -6,7 +6,7 @@
 // Usage: node core/tools/function-map.mjs            write handoff/refactor/function-map.md
 //        node core/tools/function-map.mjs --check    exit 1 when the committed map is not what app.js gives now (CI)
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -69,21 +69,32 @@ for (const f of fns) {
   for (const r of reads) shared.get(r).readers.add(f.name);
 }
 
+// ((R4) the part of page/app each function is in: the parts are runs of whole lines of app.js, in the order of their names)
+const partAt = (() => {
+  const dir = join(repo, 'page', 'app');
+  if (!existsSync(dir)) return () => '';
+  const list = readdirSync(dir).filter((f) => /^\d{4}-[a-z0-9-]+\.js$/.test(f)).sort();
+  const ends = [];
+  let n = 0;
+  for (const f of list) { n += readFileSync(join(dir, f), 'utf8').split('\n').length - 1; ends.push([n, f]); }
+  return (line) => { for (const [e, f] of ends) if (line <= e) return f; return ''; };
+})();
 const total = text.split('\n').length;
 const out = [];
 out.push('# app.js の関数の地図（自動で作る：node core/tools/function-map.mjs）', '');
 out.push('R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 ' + total.toLocaleString('en') + '、ページの関数の一番上の関数 ' + fns.length.toLocaleString('en') + '、共有の変数（let）' + shared.size + '。', '');
 out.push('- 「書く変数」は、その関数（中の関数も含む）が代入する共有の変数。同じ名前を中で宣言した関数の分は数えない（簡単な決まり）。');
 out.push('- 部分は app.js の「// ------- 名前」の区切り。行は今の app.js の行。', '');
-out.push('## 長い関数（上位 30）', '', '| 関数 | 行 | 長さ | 部分 |', '|---|---|---|---|');
-for (const f of fns.slice().sort((a, b) => b.len - a.len).slice(0, 30)) out.push('| ' + f.name + ' | ' + f.line + ' | ' + f.len + ' | ' + f.part + ' |');
+out.push('- R4 から app.js は page/app の部品をつないで作る（core/tools/build-app.mjs）。「ファイル」はその関数のある部品。', '');
+out.push('## 長い関数（上位 30）', '', '| 関数 | 行 | 長さ | 部分 | ファイル |', '|---|---|---|---|---|');
+for (const f of fns.slice().sort((a, b) => b.len - a.len).slice(0, 30)) out.push('| ' + f.name + ' | ' + f.line + ' | ' + f.len + ' | ' + f.part + ' | ' + partAt(f.line) + ' |');
 out.push('', '## 共有の変数（書く関数の多い順、上位 60）', '', '| 変数 | 宣言の行 | 読む関数 | 書く関数 | 書く関数（10 まで） |', '|---|---|---|---|---|');
 for (const [k, v] of [...shared.entries()].sort((a, b) => b[1].writers.size - a[1].writers.size || b[1].readers.size - a[1].readers.size).slice(0, 60)) out.push('| ' + k + ' | ' + v.line + ' | ' + v.readers.size + ' | ' + v.writers.size + ' | ' + [...v.writers].sort().slice(0, 10).join(', ') + ' |');
 out.push('', '## 部分ごとの関数', '');
 let cur = null;
 for (const f of fns) {
-  if (f.part !== cur) { cur = f.part; out.push('', '### ' + cur, '', '| 関数 | 行 | 長さ | 書く変数 |', '|---|---|---|---|'); }
-  out.push('| ' + f.name + ' | ' + f.line + ' | ' + f.len + ' | ' + (f.writes.join(', ') || '—') + ' |');
+  if (f.part !== cur) { cur = f.part; out.push('', '### ' + cur, '', '| 関数 | 行 | 長さ | 書く変数 | ファイル |', '|---|---|---|---|---|'); }
+  out.push('| ' + f.name + ' | ' + f.line + ' | ' + f.len + ' | ' + (f.writes.join(', ') || '—') + ' | ' + partAt(f.line) + ' |');
 }
 const md = out.join('\n') + '\n';
 if (process.argv.includes('--check')) {

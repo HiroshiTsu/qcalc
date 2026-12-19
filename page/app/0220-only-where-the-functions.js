@@ -1,0 +1,241 @@
+  // ------------------------- only where the functions have real values (1.9.3)
+  // A range (2D) or a region (3D) can reach where a function has no real value: √(4 − x²) beyond
+  // ±2, ln(x) below 0. Until 1.9.2 the engine then integrated complex numbers there: abs() made
+  // them a wrong size (the area of the sample "Circle" from −2.6 to 2.6 was 12.83, not 4π), and
+  // the length could not be found. Whether a value is real is told by the functions themselves,
+  // not by the integrand (abs(f − g) and √(1 + f′²) can be real where f is not). The engine samples
+  // them (its sampler finds the edge of the real values to about the precision of a double); a run
+  // of values that are not real cuts the range, a pole (1/x at 0) does not: the imaginary part in
+  // the middle of the run tells them apart. Each edge is narrowed down to about 13 digits and taken
+  // exactly when a simple number lies there (2, 0, 3/2, π/2, √5).
+
+  // the simplest number in [lo, hi] (0, an integer, p/q, a multiple of π or of a square root): { v, text }, or null
+  function simpleIn(lo, hi) {
+    if (!(lo <= hi) || hi - lo > 1e-9 * Math.max(1, Math.abs(lo), Math.abs(hi))) return null;
+    const mid = (lo + hi) / 2, inside = (v) => v >= lo && v <= hi;
+    const sign = (v) => (v < 0 ? '−' : '');
+    if (inside(0)) return { v: 0, text: '0' };
+    for (let q = 1; q <= 12; q++) {
+      const p = Math.round(mid * q);
+      if (p && Math.abs(p) <= 1e6 && inside(p / q)) return { v: p / q, text: sign(p) + Math.abs(p) + (q === 1 ? '' : '/' + q) };
+    }
+    for (let q = 1; q <= 12; q++) {
+      const p = Math.round(mid * q / Math.PI);
+      if (p && Math.abs(p) <= 1000 && inside(p * Math.PI / q)) return { v: p * Math.PI / q, text: sign(p) + (Math.abs(p) === 1 ? '' : Math.abs(p)) + 'π' + (q === 1 ? '' : '/' + q) };
+    }
+    for (let n = 2; n <= 99; n++) {
+      if (Number.isInteger(Math.sqrt(n))) continue;
+      for (let q = 1; q <= 4; q++) {
+        const p = Math.round(mid * q / Math.sqrt(n));
+        if (p && Math.abs(p) <= 20 && inside(p * Math.sqrt(n) / q)) return { v: p * Math.sqrt(n) / q, text: sign(p) + (Math.abs(p) === 1 ? '' : Math.abs(p)) + '√(' + n + ')' + (q === 1 ? '' : '/' + q) };
+      }
+    }
+    return null;
+  }
+  // the values of the functions es (in x) sampled by the engine on a..b: for each, [[x, real?]], or null
+  async function realSamples(es, a, b, steps) {
+    const r = await Bridge.send('plot', { exprs: es, min: String(a), max: String(b), steps: steps || 400, var: 'x', opts: sampleOpts({ complex: 'rect' }), timeout: 8000 });
+    if (!r.ok || !Array.isArray(r.series) || r.series.length !== es.length) return null;
+    return r.series.map((s) => s.x.map((x, i) => [x, s.y[i] !== null && s.y[i] !== undefined]));
+  }
+  // true when e (in x) has a value with an imaginary part at x = t; false at a pole (1/x at 0, ln(x) at 0)
+  async function nonRealAt(e, t) {
+    const r = await Bridge.send('calc', { expr: `im(${subXY(e, '(' + t + ')', 'y')})`, opts: iOpts({ approx: 'approx', precision: 12, complex: 'rect' }), timeout: 1500 });
+    const v = r.ok && r.result && !(r.messages || []).some((m) => m.type === 'error') ? Number(numberPart(r.result)) : NaN;
+    return isFinite(v) && Math.abs(v) > 1e-9;
+  }
+  // where e stops having real values, between xn (not real) and xr (real): { v, text } (the text
+  // is exact when a simple number lies there, else the number on the real side)
+  async function realEdge(e, xn, xr) {
+    for (let round = 0; round < 10; round++) {
+      if (Math.abs(xr - xn) <= 1e-13 * Math.max(1, Math.abs(xr))) break;
+      const s = await realSamples([e], engineNum(Math.min(xn, xr)), engineNum(Math.max(xn, xr)), 40);
+      if (!s) break;
+      const pts = s[0];
+      let k = -1;
+      if (xn < xr) { for (let i = 0; i < pts.length; i++) if (!pts[i][1]) k = i; } // the last point that is not real
+      else { for (let i = pts.length - 1; i >= 0; i--) if (!pts[i][1]) k = i; } // the first one
+      const j = xn < xr ? k + 1 : k - 1;
+      if (k < 0 || j < 0 || j >= pts.length || !pts[j][1]) break;
+      if (pts[k][0] === xn && pts[j][0] === xr) break; // no closer
+      xn = pts[k][0]; xr = pts[j][0];
+    }
+    return simpleIn(Math.min(xn, xr), Math.max(xn, xr)) || { v: xr, text: engineNum(xr) };
+  }
+  // the parts of lo..hi (texts a, b) where e is real, from its samples pts: [{ lo, hi, a, b }].
+  // exact: the edges are narrowed down and made exact (else they are those of the samples, and a
+  // run of one point counts as a pole without asking the engine)
+  async function realIntervals(e, pts, lo, hi, a, b, exact) {
+    const runs = [];
+    for (let i = 0; i < pts.length; i++) {
+      if (pts[i][1]) continue;
+      let j = i;
+      while (j + 1 < pts.length && !pts[j + 1][1]) j++;
+      runs.push([i, j]);
+      i = j;
+    }
+    if (!runs.length) return [{ lo, hi, a, b }];
+    const cuts = [];
+    for (const [i, j] of runs.slice(0, 16)) {
+      if (exact ? await nonRealAt(e, engineNum(pts[(i + j) >> 1][0])) : j > i || i === 0 || j === pts.length - 1) cuts.push([i, j]);
+    }
+    for (const r of runs.slice(16)) cuts.push(r);
+    const edge = async (n, k) => (exact ? realEdge(e, pts[n][0], pts[k][0]) : { v: pts[k][0], text: engineNum(pts[k][0]) });
+    const out = [];
+    let start = { v: lo, text: a };
+    for (const [i, j] of cuts) {
+      if (i > 0 && start) { const end = await edge(i, i - 1); out.push({ lo: start.v, hi: end.v, a: start.text, b: end.text }); }
+      start = j + 1 < pts.length ? await edge(j, j + 1) : null;
+    }
+    if (start) out.push({ lo: start.v, hi, a: start.text, b });
+    return out.filter((p) => p.hi > p.lo);
+  }
+  // the parts that two lists of parts have in common
+  function intersectParts(A, B) {
+    const out = [];
+    for (const p of A) for (const q of B) {
+      const lo = Math.max(p.lo, q.lo), hi = Math.min(p.hi, q.hi);
+      if (hi > lo) out.push({ lo, hi, a: p.lo >= q.lo ? p.a : q.a, b: p.hi <= q.hi ? p.b : q.b });
+    }
+    return out.sort((x, y) => x.lo - y.lo);
+  }
+  // the parts of the range a..b (lo < hi as numbers) where all the functions es are real:
+  // { parts, clipped } (no parts: no real value at all), or null when it cannot be told
+  // (kept for the same functions and range: the area, the length and the range to start with ask alike)
+  const realPartsCache = new Map();
+  async function realParts(es, a, b, lo, hi) {
+    const key = JSON.stringify([es, a, b, iOpts()]);
+    if (realPartsCache.has(key)) return realPartsCache.get(key);
+    const s = await realSamples(es, a, b, 400);
+    if (!s) return null;
+    let parts = [{ lo, hi, a, b }];
+    for (let i = 0; i < es.length; i++) parts = intersectParts(parts, await realIntervals(es[i], s[i], lo, hi, a, b, true));
+    const res = { parts, clipped: !(parts.length === 1 && parts[0].lo === lo && parts[0].hi === hi) };
+    realPartsCache.set(key, res);
+    if (realPartsCache.size > 50) realPartsCache.delete(realPartsCache.keys().next().value);
+    return res;
+  }
+  // the range a..b as numbers, smaller first, with the texts in the same order: { lo, hi, a, b }, or null
+  async function rangeNums(a, b) {
+    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
+    const nums = lim.ok && lim.result ? (parseMatrix(numberPartVec(lim.result)) || { rows: [[]] }).rows[0].map((x) => Number(x.replace(/−/g, '-'))) : [];
+    if (nums.length !== 2 || !nums.every(isFinite) || nums[0] === nums[1]) return null;
+    return nums[0] < nums[1] ? { lo: nums[0], hi: nums[1], a, b } : { lo: nums[1], hi: nums[0], a: b, b: a };
+  }
+  // "x from −2 to 2", "x from 0 to 2.5 and from 3 to 4" for a note
+  const partsText = (parts) => parts.slice(0, 3).map((p) => p.a + tr(' to ', ' 〜 ') + p.b).join(tr(' and ', '、')) + (parts.length > 3 ? '…' : '');
+  const realNote = (two, parts) => (two ? trf('Only where both functions have real values: x from {0}', '2 つの関数に実数の値がある x = {0} の部分だけで計算しました', partsText(parts))
+    : trf('Only where the function has real values: x from {0}', '関数に実数の値がある x = {0} の部分だけで計算しました', partsText(parts)));
+  const noRealText = () => tr('There are no real values between a and b', 'a と b の間に実数の値がありません');
+  const infiniteText = () => tr('The length is infinite in this range (the curve goes to infinity)', 'この範囲では長さが無限大です（曲線が無限に伸びています）');
+
+  // an expression worked out, with the points the engine names as "x != …" in its warnings (where
+  // it divides by zero: the ends of a circle, the corner of the heart at 0): { text, points }, or null
+  // (worked out exactly: with the setting "auto" the derivative of the heart's lower half came with
+  // 10-digit decimals, 1 − 0.7071067812 × √(|x|), which is not real a little before x = 2)
+  async function symInfo(expr) {
+    let r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'exact' }), timeout: 4000 });
+    const bad = (q) => !q.ok || !q.result || q.timeout || (q.messages || []).some((m) => m.type === 'error');
+    if (bad(r)) r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 });
+    if (bad(r)) return null;
+    const text = r.result.split(' ≈ ')[0].trim();
+    if (/integrate|∫|diff\(|=/.test(text)) return null;
+    const points = [];
+    for (const m of r.messages || []) {
+      const k = /must be true:\s*(.*?)\.?\s*$/.exec(m.text || '');
+      if (k) for (const c of k[1].split(' and ')) { const q = /^x\s*(?:!=|≠)\s*(.+)$/.exec(c.trim()); if (q) points.push(q[1].trim()); }
+    }
+    return { text, points };
+  }
+  // the length of the curve of f from a to b: ∫ √(1 + f′²) dx. 1.9.3: cut at the points inside the
+  // range where √(1 + f′²) is infinite (the rule needs a smooth integrand inside: the heart has a
+  // corner at x = 0); { inf: true } when the length is infinite
+  async function curveLength(f, a, b, lo, hi) {
+    const s = await symInfo(`√(1 + (diff(${f}, x))^2)`);
+    if (!s) return null;
+    const L = recipSqrt(s.text);
+    const cuts = [];
+    if (isFinite(lo) && isFinite(hi)) {
+      for (const p of new Set(s.points)) {
+        const v = await numValue(p);
+        if (!(v > lo + (hi - lo) * 1e-12 && v < hi - (hi - lo) * 1e-12) || cuts.some((c) => Math.abs(c.v - v) < 1e-12 * Math.max(1, Math.abs(v)))) continue;
+        cuts.push({ v, text: /^[−-]?\d+(\.\d+)?$/.test(p) ? (niceNumber(v) || p) : p });
+      }
+      cuts.sort((x, y) => x.v - y.v);
+    }
+    const bounds = [a].concat(cuts.map((c) => c.text), [b]), pieces = [];
+    for (let i = 0; i + 1 < bounds.length; i++) {
+      const num = await tsIntegral(L, bounds[i], bounds[i + 1]);
+      if (num && num.inf) return { inf: true };
+      const ex = await exactIntegral(`integrate(${L}, ${bounds[i]}, ${bounds[i + 1]})`, cuts.length ? 3000 : 6000);
+      const val = bestValue(ex, num ? num.v : NaN, num ? num.digits : 10);
+      if (!val) return null;
+      pieces.push(val);
+    }
+    return sumValues(pieces);
+  }
+  // 2D: the length of the curve, or the perimeter of the region between two functions (both curves
+  // and the vertical sides at a and b, which are 0 when the curves meet there, as for a circle).
+  // 1.9.3: only where the functions have real values (on each such part of the range)
+  async function computeLength() {
+    const U = P.areaUI, f = P.series[Number(U.f1.value)];
+    if (!f) return;
+    const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
+    if (!a || !b) { U.len.textContent = tr('Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
+    const g = areaG(), key = areaKey();
+    // (1.12.0: the length follows the range by itself, so an older run that ends later must not
+    // write over the newer one; until 1.11.0 it was calculated only with the button)
+    const gen = U.lenGen = (U.lenGen || 0) + 1, live = () => gen === U.lenGen && areaKey() === key;
+    U.len.textContent = tr('Calculating…', '計算中…');
+    U.lenKey = ''; P.lenExpr = ''; showAreaMode();
+    const fail = (text) => { if (!live()) return; U.len.textContent = text || tr('Could not calculate the length', '長さを計算できませんでした'); U.lenKey = key; };
+    // the integral for the input field: the curve, or both curves and the vertical sides
+    const arc = (e) => `integrate(√(1 + (diff(${e}, x))^2), ${a}, ${b})`;
+    const lenExpr = g ? `${arc(f.expr)} + ${arc(g.expr)} + ${subXY(`abs((${f.expr}) − (${g.expr}))`, '(' + a + ')', 'y')} + ${subXY(`abs((${f.expr}) − (${g.expr}))`, '(' + b + ')', 'y')}` : arc(f.expr);
+    const rn = await rangeNums(a, b);
+    let parts = [{ a, b, lo: NaN, hi: NaN }], clipped = false;
+    if (rn) {
+      parts = [rn];
+      const rp = await realParts(g ? [f.expr, g.expr] : [f.expr], rn.a, rn.b, rn.lo, rn.hi);
+      if (rp && !rp.parts.length) return fail(noRealText());
+      if (rp) { parts = rp.parts; clipped = rp.clipped; }
+    }
+    const lfs = [], lgs = [], sides = [];
+    for (const p of parts) {
+      const lf = await curveLength(f.expr, p.a, p.b, p.lo, p.hi);
+      if (!lf || lf.inf) return fail(lf && infiniteText());
+      lfs.push(lf);
+      if (!g) continue;
+      const lg = await curveLength(g.expr, p.a, p.b, p.lo, p.hi);
+      if (!lg || lg.inf) return fail(lg && infiniteText());
+      lgs.push(lg);
+      for (const x of [p.a, p.b]) {
+        const e = subXY(`abs((${f.expr}) − (${g.expr}))`, '(' + x + ')', 'y');
+        const n = await numValue(e);
+        if (!isFinite(n)) {
+          const t = await Bridge.send('calc', { expr: e, opts: iOpts({ approx: 'approx', precision: 12 }), timeout: 1500 });
+          if (t.ok && /∞/.test(t.result || '')) return fail(infiniteText());
+          return fail();
+        }
+        const side = bestValue(await exactIntegral(e, 3000), n);
+        if (side && Math.abs(side.v) > 1e-12) sides.push(side);
+      }
+    }
+    const lf = await sumValues(lfs);
+    if (!live()) return;
+    const onGraph = (name, val) => { U.lenShown = true; U.lenKey = key; P.lenExpr = lenExpr; showAreaMode(); if (P.area) { P.area.lenText = shortValue(name, val.text); draw(); } };
+    const note = () => { if (clipped) U.len.append(el('div', { class: 'form-hint', text: realNote(!!g, parts) })); };
+    if (!g) { U.lenText = shownValue(lf); U.lenName = tr('Length of the curve', '曲線の長さ'); U.len.textContent = ''; showResult(U.len, tr('Length of the curve ', '曲線の長さ ') + valueShown(shownValue(lf), 'graph', 'len')); note(); onGraph(tr('Length', '長さ'), lf); return; }
+    const lg = await sumValues(lgs);
+    const total = await sumValues(lfs.concat(lgs, sides));
+    if (!live()) return;
+    U.len.textContent = '';
+    U.lenText = shownValue(total); U.lenName = tr('Perimeter', '周の長さ');
+    showResult(U.len, tr('Perimeter ', '周の長さ ') + valueShown(shownValue(total), 'graph', 'len'));
+    onGraph(tr('Perimeter', '周の長さ'), total);
+    // (the parts with the digits of the graph and the decimal sign of the number format, as the total)
+    U.len.append(el('div', { class: 'form-hint', text: tr('Curves: ', '曲線：') + valueShown(shownValue(lf), 'graph', 'len').replace(/^= /, '') + ' + ' + valueShown(shownValue(lg), 'graph', 'len').replace(/^= /, '') +
+      (sides.length ? tr(', with the vertical sides at a and b', '、a と b の縦の辺を含む') : '') }));
+    note();
+  }
+

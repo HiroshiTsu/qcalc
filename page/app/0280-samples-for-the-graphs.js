@@ -1,0 +1,353 @@
+  // ------------------------------------------------- samples for the graphs
+  // Graphs to try with one tap: a row of small pictures below the graph (2D and 3D). The pictures
+  // are drawn by the page itself (f: the same functions in JavaScript), so they need no image files
+  // and no calculation by the engine. In an expression "@" is where the angle unit goes: nothing
+  // when the angle setting is radians and " rad" otherwise, so a sample looks the same with every
+  // setting ({a + b} is an angle that is a sum: a + b, or (a + b) rad). r: the range of x (2D) or of x and y (3D); eq: the same scale on all axes; y: the
+  // range of y of the picture (a function with poles); n: grid points of the picture; res: the grid
+  // of the 3D graph; disk: the radius of the round region for "Volume and surface".
+  const hyp = Math.hypot;
+  const SAMPLES2D = [
+    { t: tr('Waves', '波'), e: ['sin(x@)', 'cos(x@)'], r: ['-7', '7'], f: [Math.sin, Math.cos] },
+    { t: tr('Parabola & line', '放物線と直線'), e: ['x^2', 'x + 2'], r: ['-3', '3'], f: [(x) => x * x, (x) => x + 2] },
+    { t: tr('Cubic', '3 次関数'), e: ['x^3 − 3x'], r: ['-2.5', '2.5'], f: [(x) => x * x * x - 3 * x] },
+    { t: tr('Heart', 'ハート'), e: ['√(1 − (abs(x) − 1)^2)', '−3 √(1 − √(abs(x) / 2))'], r: ['-2', '2'], eq: true,
+      f: [(x) => Math.sqrt(1 - (Math.abs(x) - 1) ** 2), (x) => -3 * Math.sqrt(1 - Math.sqrt(Math.abs(x) / 2))] },
+    { t: tr('Circle', '円'), e: ['√(4 − x^2)', '−√(4 − x^2)'], r: ['-2.6', '2.6'], eq: true, f: [(x) => Math.sqrt(4 - x * x), (x) => -Math.sqrt(4 - x * x)] },
+    // (1.15.0) parametric, polar and implicit lines (k: the kind; tr: the range of t or θ; p and F for the small picture)
+    { t: tr('Circle (implicit)', '円（陰関数）'), e: ['x^2 + y^2 = 4'], r: ['-3', '3'], eq: true, k: 'implicit', F: (x, y) => x * x + y * y - 4 },
+    { t: tr('Cardioid', 'カージオイド'), e: ['r = 1 + cos(θ)'], tr: ['0', '2π'], eq: true, k: 'polar', p: (q) => 1 + Math.cos(q) },
+    { t: tr('Rose', 'バラ曲線'), e: ['r = cos(3θ)'], tr: ['0', 'π'], eq: true, k: 'polar', p: (q) => Math.cos(3 * q) },
+    { t: tr('Lissajous', 'リサジュー曲線'), e: ['x = sin(3t), y = sin(2t)'], tr: ['0', '2π'], eq: true, k: 'param', p: (q) => [Math.sin(3 * q), Math.sin(2 * q)] },
+    { t: tr('Folium of Descartes', '正葉線（デカルト）'), e: ['x^3 + y^3 = 3x y'], r: ['-3', '3'], eq: true, k: 'implicit', F: (x, y) => x * x * x + y * y * y - 3 * x * y },
+    { t: tr('Bell curve', 'ベルカーブ'), e: ['e^(−x^2 / 2) / √(2π)'], r: ['-4', '4'], f: [(x) => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI)] },
+    { t: tr('Damped wave', '減衰する波'), e: ['e^(−x / 5) sin(3x@)', 'e^(−x / 5)', '−e^(−x / 5)'], r: ['0', '15'],
+      f: [(x) => Math.exp(-x / 5) * Math.sin(3 * x), (x) => Math.exp(-x / 5), (x) => -Math.exp(-x / 5)] },
+    { t: tr('Square wave', '矩形波に近づく'), e: ['sin(x@)', 'sin(x@) + sin(3x@) / 3', 'sin(x@) + sin(3x@) / 3 + sin(5x@) / 5 + sin(7x@) / 7'], r: ['-7', '7'],
+      f: [Math.sin, (x) => Math.sin(x) + Math.sin(3 * x) / 3, (x) => Math.sin(x) + Math.sin(3 * x) / 3 + Math.sin(5 * x) / 5 + Math.sin(7 * x) / 7] },
+    { t: tr('Beats', 'うなり'), e: ['sin(10x@) + sin(11x@)'], r: ['0', '13'], f: [(x) => Math.sin(10 * x) + Math.sin(11 * x)], n: 400 },
+    { t: 'sin(x) / x', e: ['sin(x@) / x'], r: ['-20', '20'], f: [(x) => (x ? Math.sin(x) / x : 1)] },
+    { t: tr('Wave packet', '波のかたまり'), e: ['e^(−x^2 / 8) cos(5x@)', 'e^(−x^2 / 8)', '−e^(−x^2 / 8)'], r: ['-7', '7'],
+      f: [(x) => Math.exp(-x * x / 8) * Math.cos(5 * x), (x) => Math.exp(-x * x / 8), (x) => -Math.exp(-x * x / 8)] },
+    { t: tr('eˣ and ln x', '指数と対数'), e: ['e^x', 'ln(x)', 'x'], r: ['-2.5', '2.5'], y: [-4, 8], f: [Math.exp, (x) => (x > 0 ? Math.log(x) : NaN), (x) => x] },
+    { t: tr('Five zeros', '5 つの零点'), e: ['x (x^2 − 1) (x^2 − 4)'], r: ['-2.3', '2.3'], f: [(x) => x * (x * x - 1) * (x * x - 4)] },
+    { t: tr('S-curve', 'S 字カーブ'), e: ['1 / (1 + e^(−x))'], r: ['-6', '6'], f: [(x) => 1 / (1 + Math.exp(-x))] },
+    { t: tr('Hanging chain', '懸垂線と放物線'), e: ['cosh(x)', '1 + x^2 / 2'], r: ['-2.5', '2.5'], f: [Math.cosh, (x) => 1 + x * x / 2] },
+    { t: tr('Chirp', 'だんだん速い波'), e: ['sin(x^2@)'], r: ['0', '7'], f: [(x) => Math.sin(x * x)], n: 400 },
+    { t: tr('Growing wave', '広がる波'), e: ['x sin(x@)', 'x', '−x'], r: ['-20', '20'], f: [(x) => x * Math.sin(x), (x) => x, (x) => -x] }
+  ];
+  const SAMPLES3D = [
+    { t: tr('Egg carton', '波（卵パック）'), e: ['sin(x@) cos(y@)'], r: ['-5', '5', '-5', '5'], f: [(x, y) => Math.sin(x) * Math.cos(y)] },
+    { t: tr('Ripple', '波紋'), e: ['cos(√(x^2 + y^2)@) e^(−(x^2 + y^2) / 60)'], r: ['-10', '10', '-10', '10'], res: '61', n: 29,
+      f: [(x, y) => Math.cos(hyp(x, y)) * Math.exp(-(x * x + y * y) / 60)] },
+    { t: tr('Sphere', '球'), e: ['√(4 − x^2 − y^2)', '−√(4 − x^2 − y^2)'], r: ['-2.2', '2.2', '-2.2', '2.2'], res: '61', eq: true, disk: '2', n: 41, one: true, rims: { kind: 'ring', c: 0, R: 2, groups: [[0, 1]] },
+      f: [(x, y) => Math.sqrt(4 - x * x - y * y), (x, y) => -Math.sqrt(4 - x * x - y * y)] },
+    { t: tr('Doughnut', 'ドーナツ'), e: ['√(1 − (√(x^2 + y^2) − 2)^2)', '−√(1 − (√(x^2 + y^2) − 2)^2)'], r: ['-3.3', '3.3', '-3.3', '3.3'], res: '61', eq: true, n: 45, one: true, rims: { kind: 'ring', c: 2, R: 1, groups: [[0, 1]] },
+      f: [(x, y) => Math.sqrt(1 - (hyp(x, y) - 2) ** 2), (x, y) => -Math.sqrt(1 - (hyp(x, y) - 2) ** 2)] },
+    { t: tr('Saddle', '鞍（くら）'), e: ['x^2 − y^2'], r: ['-2', '2', '-2', '2'], f: [(x, y) => x * x - y * y] },
+    { t: tr('Bowl and lid', 'おわんとふた'), e: ['x^2 + y^2', '4'], r: ['-2', '2', '-2', '2'], disk: '2', f: [(x, y) => x * x + y * y, () => 4] },
+    { t: tr('Hill', '山'), e: ['e^(−(x^2 + y^2))'], r: ['-2.5', '2.5', '-2.5', '2.5'], f: [(x, y) => Math.exp(-(x * x + y * y))] },
+    { t: tr('Peaks', '山と谷'), e: ['3 (1 − x)^2 e^(−x^2 − (y + 1)^2) − 10 (x / 5 − x^3 − y^5) e^(−x^2 − y^2) − e^(−(x + 1)^2 − y^2) / 3'], r: ['-3', '3', '-3', '3'], res: '61', n: 25,
+      f: [(x, y) => 3 * (1 - x) ** 2 * Math.exp(-x * x - (y + 1) ** 2) - 10 * (x / 5 - x ** 3 - y ** 5) * Math.exp(-x * x - y * y) - Math.exp(-((x + 1) ** 2) - y * y) / 3] },
+    { t: tr('Double cone', '2 つの円錐'), e: ['√(x^2 + y^2)', '−√(x^2 + y^2)'], r: ['-2', '2', '-2', '2'], eq: true, f: [(x, y) => hyp(x, y), (x, y) => -hyp(x, y)] },
+    { t: tr('Monkey saddle', 'モンキーサドル'), e: ['x^3 − 3x y^2'], r: ['-1.5', '1.5', '-1.5', '1.5'], f: [(x, y) => x * x * x - 3 * x * y * y] },
+    { t: tr('Crossing waves', '交わる波'), e: ['sin(x@) + sin(y@)'], r: ['-6', '6', '-6', '6'], f: [(x, y) => Math.sin(x) + Math.sin(y)] },
+    { t: tr('Twisted plane', 'ねじれた面'), e: ['x y'], r: ['-2', '2', '-2', '2'], f: [(x, y) => x * y] },
+    { t: tr('Pyramid', 'ピラミッド'), e: ['2 − abs(x) − abs(y)'], r: ['-2', '2', '-2', '2'], f: [(x, y) => 2 - Math.abs(x) - Math.abs(y)] },
+    { t: tr('Rings', '輪の波'), e: ['sin({x^2 + y^2}) / (1 + x^2 + y^2)'], r: ['-3', '3', '-3', '3'], res: '61', n: 33, f: [(x, y) => Math.sin(x * x + y * y) / (1 + x * x + y * y)] }
+  ];
+  // the expressions of a sample for the angle setting in use
+  // ({…}: a sum that is an angle as a whole)
+  const sampleExprs = (d) => d.e.map((t) => (S.angle === 'rad' ? t.replace(/[@{}]/g, '') : t.replace(/\{([^}]*)\}/g, '($1) rad').replace(/@/g, ' rad')));
+  const THUMB_W = 84, THUMB_H = 60;
+  function thumbContext(c) {
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    c.width = Math.round(THUMB_W * dpr); c.height = Math.round(THUMB_H * dpr);
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, THUMB_W, THUMB_H);
+    return g;
+  }
+  // (1.15.0) the small picture of a parametric, polar or implicit sample
+  function thumbCurve(c, d) {
+    const g = thumbContext(c), W = THUMB_W, H = THUMB_H, pad = 5;
+    let pts = [];
+    if (d.k === 'implicit') {
+      const n = 60, x0 = Number(d.r[0]), x1 = Number(d.r[1]), hy = (x1 - x0) * H / W / 2, xs = gridAxis(x0, x1, n), ys = gridAxis(-hy, hy, Math.round(n * H / W));
+      const z = []; for (const y of ys) for (const x of xs) z.push(d.F(x, y));
+      const s = marchCells(z, xs, ys, xs.length, ys.length, null);
+      const X = (x) => (x - x0) / (x1 - x0) * W, Y = (y) => H / 2 - y / (2 * hy) * H;
+      g.strokeStyle = 'rgba(128,128,128,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(W, Y(0)); g.moveTo(X(0), 0); g.lineTo(X(0), H); g.stroke();
+      g.strokeStyle = COLORS[0]; g.lineWidth = 1.7; g.lineCap = 'round'; g.beginPath();
+      for (let q = 0; q < s.length; q += 4) { g.moveTo(X(s[q]), Y(s[q + 1])); g.lineTo(X(s[q + 2]), Y(s[q + 3])); }
+      g.stroke();
+      return;
+    }
+    const a = 0, b = d.tr[1] === 'π' ? Math.PI : 2 * Math.PI, N = 240;
+    for (let i = 0; i <= N; i++) { const q = a + (b - a) * i / N; if (d.k === 'param') pts.push(d.p(q)); else { const r = d.p(q); pts.push([r * Math.cos(q), r * Math.sin(q)]); } }
+    let lx = Infinity, hx = -Infinity, ly = Infinity, hy = -Infinity;
+    for (const [x, y] of pts) { lx = Math.min(lx, x); hx = Math.max(hx, x); ly = Math.min(ly, y); hy = Math.max(hy, y); }
+    const s = Math.min((W - 2 * pad) / ((hx - lx) || 1), (H - 2 * pad) / ((hy - ly) || 1));
+    const X = (x) => W / 2 + (x - (lx + hx) / 2) * s, Y = (y) => H / 2 - (y - (ly + hy) / 2) * s;
+    g.strokeStyle = 'rgba(128,128,128,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(W, Y(0)); g.moveTo(X(0), 0); g.lineTo(X(0), H); g.stroke();
+    g.strokeStyle = COLORS[0]; g.lineWidth = 1.7; g.lineJoin = 'round'; g.beginPath();
+    pts.forEach(([x, y], i) => { if (i) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); });
+    g.stroke();
+  }
+  function thumb2d(c, d) {
+    if (d.k) return thumbCurve(c, d);
+    const g = thumbContext(c), W = THUMB_W, H = THUMB_H, N = d.n || 140;
+    const x0 = Number(d.r[0]), x1 = Number(d.r[1]);
+    const ys = d.f.map((f) => { const a = []; for (let i = 0; i <= N; i++) { const v = f(x0 + (x1 - x0) * i / N); a.push(isFinite(v) ? v : NaN); } return a; });
+    let lo = Infinity, hi = -Infinity;
+    if (d.y) { lo = d.y[0]; hi = d.y[1]; } else for (const a of ys) for (const v of a) if (v === v) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    const pad = 5;
+    let sx = (W - 2 * pad) / (x1 - x0), sy = (H - 2 * pad) / (hi - lo);
+    if (d.eq) sx = sy = Math.min(sx, sy);
+    const X = (x) => W / 2 + (x - (x0 + x1) / 2) * sx, Y = (y) => H / 2 - (y - (lo + hi) / 2) * sy;
+    g.strokeStyle = 'rgba(128,128,128,0.5)'; g.lineWidth = 1; g.beginPath();
+    if (lo < 0 && hi > 0) { g.moveTo(0, Y(0)); g.lineTo(W, Y(0)); }
+    if (x0 < 0 && x1 > 0) { g.moveTo(X(0), 0); g.lineTo(X(0), H); }
+    g.stroke();
+    ys.forEach((a, si) => {
+      g.strokeStyle = COLORS[si % COLORS.length]; g.lineWidth = 1.7; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
+      let pen = false, prev = NaN;
+      a.forEach((v, i) => {
+        // outside the picture, or a jump across a pole: the line stops
+        if (v !== v || v < lo - (hi - lo) * 0.2 || v > hi + (hi - lo) * 0.2 || (pen && Math.abs(v - prev) > (hi - lo) * 0.8)) { pen = false; prev = v; return; }
+        const px = X(x0 + (x1 - x0) * i / N), py = Y(v);
+        if (pen) g.lineTo(px, py); else g.moveTo(px, py);
+        pen = true; prev = v;
+      });
+      g.stroke();
+    });
+  }
+  // a small surface: the cells of a coarse grid, lit and laid over the pixels as in the 3D graph
+  // (surfacePaint, 1.9.2), seen as the 3D graph is at first
+  function thumb3d(c, d) {
+    const g = thumbContext(c), W = THUMB_W, H = THUMB_H, n = d.n || 19;
+    const ca = Math.cos(VIEW3D.az), sa = Math.sin(VIEW3D.az), ce = Math.cos(VIEW3D.el), se = Math.sin(VIEW3D.el);
+    const [x0, x1, y0, y1] = d.r.map(Number);
+    const surf = d.f.map((f) => { const z = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = f(x0 + (x1 - x0) * i / (n - 1), y0 + (y1 - y0) * j / (n - 1)); z.push(isFinite(v) ? v : NaN); } return z; });
+    let z0 = Infinity, z1 = -Infinity;
+    for (const z of surf) for (const v of z) if (v === v) { if (v < z0) z0 = v; if (v > z1) z1 = v; }
+    if (!(z1 > z0)) { z0 -= 1; z1 += 1; }
+    let EX = 1, EY = 1, EZ = ZS;
+    if (d.eq) { const M = Math.max(x1 - x0, y1 - y0, z1 - z0); EX = (x1 - x0) / M; EY = (y1 - y0) / M; EZ = (z1 - z0) / M; }
+    const EH = Math.hypot(EX, EY);
+    const sc = Math.min((W - 4) / (2 * EH), (H - 4) / (2 * (EZ * Math.abs(ce) + EH * Math.abs(se))));
+    const X = (i) => x0 + (x1 - x0) * i / (n - 1), Y = (j) => y0 + (y1 - y0) * j / (n - 1);
+    const Uu = (x) => ((x - x0) / (x1 - x0) * 2 - 1) * EX, Vv = (y) => ((y - y0) / (y1 - y0) * 2 - 1) * EY, Ww = (v) => ((v - z0) / (z1 - z0) * 2 - 1) * EZ;
+    // a corner of a triangle (as for the 3D graph, 1.9.2): screen x, y, depth, the normal in the camera's
+    // axes, the color and the grid coordinates
+    const many = d.f.length > 1 && !d.one;
+    const vert = (x, y, v, nu, nv, nw, si) => {
+      const u = Uu(x), vv = Vv(y), w = Ww(v), xr = u * ca - vv * sa, yr = u * sa + vv * ca;
+      const t = Math.max(0, Math.min(1, (v - z0) / (z1 - z0)));
+      const col = many ? hexRgb(COLORS[si % COLORS.length]).map((c3) => c3 * (0.6 + 0.4 * t)) : viridis(t);
+      return [W / 2 + xr * sc, H / 2 - (w * ce + yr * se) * sc, yr * ce - w * se,
+        nu * ca - nv * sa, nu * sa * se + nv * ca * se + nw * ce, nu * sa * ce + nv * ca * ce - nw * se,
+        col[0], col[1], col[2], (x - x0) / (x1 - x0) * (n - 1), (y - y0) / (y1 - y0) * (n - 1)];
+    };
+    const tb = triBuf(null);
+    surf.forEach((z, si) => {
+      const f = d.f[si];
+      const ok = (k) => z[k] === z[k];
+      // the normal at a grid point, from the slopes to its neighbours (in the box's axes)
+      const du = 2 * EX / (n - 1), dv = 2 * EY / (n - 1);
+      const nrm = (k) => {
+        const i = k % n, j = (k / n) | 0, il = i > 0 && ok(k - 1) ? i - 1 : i, ir = i < n - 1 && ok(k + 1) ? i + 1 : i;
+        const jl = j > 0 && ok(k - n) ? j - 1 : j, jr = j < n - 1 && ok(k + n) ? j + 1 : j;
+        const gu = ir > il ? (Ww(z[j * n + ir]) - Ww(z[j * n + il])) / ((ir - il) * du) : 0, gv = jr > jl ? (Ww(z[jr * n + i]) - Ww(z[jl * n + i])) / ((jr - jl) * dv) : 0;
+        return [-gu, -gv, 1];
+      };
+      const vk = (k) => { const nn = nrm(k); return vert(X(k % n), Y((k / n) | 0), z[k], nn[0], nn[1], nn[2], si); };
+      // the edge of the real values (a sphere, 1.8.3): on a cell side from a corner with a value to one
+      // without, the last point with a value, found by halving (as refineRims does for the 3D graph),
+      // so that the two halves of a sphere meet instead of leaving a torn band between them; there the
+      // surface stands upright (its normal is level)
+      const rim = (ka, kb) => {
+        const xa = X(ka % n), ya = Y(Math.floor(ka / n)), xb = X(kb % n), yb = Y(Math.floor(kb / n));
+        let lo = 0, hi = 1;
+        for (let it = 0; it < 20; it++) { const m = (lo + hi) / 2; if (isFinite(f(xa + (xb - xa) * m, ya + (yb - ya) * m))) lo = m; else hi = m; }
+        const x = xa + (xb - xa) * lo, y = ya + (yb - ya) * lo, nn = nrm(ka), h = Math.hypot(nn[0], nn[1]);
+        return h > 0.05 ? vert(x, y, f(x, y), nn[0] / h, nn[1] / h, 0, si) : vert(x, y, f(x, y), Uu(xb) - Uu(xa), Vv(yb) - Vv(ya), 0, si);
+      };
+      for (let j = 0; j + 1 < n; j++) for (let i = 0; i + 1 < n; i++) {
+        const ks = [j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i];
+        const real = ks.filter(ok).length;
+        if (!real) continue;
+        const poly = [];
+        ks.forEach((k, m) => {
+          const k2 = ks[(m + 1) % 4];
+          if (ok(k)) poly.push(vk(k));
+          if (ok(k) !== ok(k2) && real < 4) poly.push(ok(k) ? rim(k, k2) : rim(k2, k));
+        });
+        for (let m = 1; m + 1 < poly.length; m++) tb.add(poly[0], poly[m], poly[m + 1]);
+      }
+    });
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    surfacePaint(g, tb, { W, H, q: dpr, dark: document.documentElement.classList.contains('dark'), mesh: [0, 0, 0, 0.16, 0.5], fade: null, cache: null });
+  }
+  // the row of samples; run(sample) draws one
+  function buildSamples(defs, is3d, run, cap) {
+    const row = el('div', { class: 'samples', role: 'group', 'aria-label': cap ? cap.label : tr('Samples', 'サンプル') });
+    for (const d of defs) {
+      const c = el('canvas', { 'aria-hidden': 'true' });
+      const b = tapButton({ class: 'sample', title: d.t }, () => {
+        for (const x of row.children) x.classList.toggle('on', x === b);
+        run(d);
+        seeGraphFrom(row);
+      });
+      b.append(c, el('span', { text: d.t }));
+      row.append(b);
+      try { (is3d ? thumb3d : thumb2d)(c, d.thumb || d); } catch (e) { /* a picture is not needed to use the sample */ }
+    }
+    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: cap ? cap.text : tr('Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), row);
+    wrap.clearChoice = () => { for (const x of row.children) x.classList.remove('on'); };
+    return wrap;
+  }
+  // ((1.18.1, found by the search for buttons that do nothing) a sample or a lesson tapped below the graph, with the graph scrolled
+  // out of sight (a box of the tools open above them): it was drawn where it was not seen, and only its card was marked. The graph
+  // of the same mode (2D or 3D) is brought into sight, when it is not seen whole
+  function seeGraphFrom(node) {
+    let m = node.parentElement;
+    while (m && !m.querySelector('.plot-wrap')) m = m.parentElement;
+    const w = m && m.querySelector('.plot-wrap');
+    if (!w) return;
+    requestAnimationFrame(() => {
+      const body = w.closest('.panel-body');
+      if (!body) return;
+      const r = w.getBoundingClientRect(), b = body.getBoundingClientRect();
+      if (r.top >= b.top - 1 && r.bottom <= b.bottom + 1) return;
+      w.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+  }
+  function drawSample2d(d) {
+    if (P.lessons) P.lessons.clearChoice(); // ((1.18.0) the mark of a lesson goes)
+    openPlotWith(sampleExprs(d), { range: d.r, trange: d.tr, equal: !!d.eq, sample: true });
+  }
+  // ---- (1.18.0, ③ Learn by moving) Graphs to learn from with the sliders of the 2D graph (free): a quadratic a(x − p)² + q, a sine
+  // A sin(ωx + φ), a tangent and its slope, rectangles that come near an integral, a Taylor polynomial, a throw, simple and damped
+  // oscillation. A second row of the samples ("Learn by moving"). Each sets its sliders (range, step, first value) and, while its formulas
+  // are in the box, shows what the letters mean and a line worked out from them (the vertex, the slope …), and draws its own marks (the
+  // vertex, the point of the tangent, the rectangles). sl: letter → [min, max, step, first value]; note(): the letters; info(v): the line
+  // (v: the values of the sliders); over(g, sx, sy, v, css): marks; thumb: the small picture when it is not that of e. A letter before "(" is
+  // a function to the sliders (a(x − p): "a ×" is written).
+  const lnum = (x, d) => { if (!isFinite(x)) return '—'; const r = Number(Number(x).toPrecision(d || 4)); return decSign(String(Object.is(r, -0) ? 0 : r)).replace(/^-/, '−'); };
+  const lessonDot = (g, x, y, css, label) => {
+    if (!isFinite(x) || !isFinite(y)) return;
+    g.fillStyle = '#e11d48'; g.strokeStyle = css.getPropertyValue('--plot-bg').trim() || '#fff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, 5.5, 0, Math.PI * 2); g.fill(); g.stroke();
+    if (label) { g.fillStyle = css.getPropertyValue('--plot-axis').trim(); g.font = '12px system-ui, sans-serif'; g.textBaseline = 'bottom'; g.textAlign = 'left'; g.fillText(label, x + 7, Math.max(y - 5, 14)); }
+  };
+  const fact = (n) => { let f = 1; for (let k = 2; k <= n; k++) f *= k; return f; };
+  const LESSONS2D = [
+    { id: 'quad', t: tr('Quadratic', '二次関数'), e: ['a × (x − p)^2 + q'], r: ['-6', '6'], sl: { a: [-3, 3, 0.1, 1], p: [-4, 4, 0.1, 1], q: [-5, 5, 0.1, -2] },
+      f: [(x) => (x - 1) ** 2 - 2], note: () => tr('y = a(x − p)² + q: a is the opening, (p, q) the vertex', 'y = a(x − p)² + q：a は開き方、(p, q) は頂点'),
+      info: (v) => trf('Vertex ({0}, {1}), axis x = {0}. {2}', '頂点 ({0}, {1})、軸 x = {0}。{2}', lnum(v.p), lnum(v.q),
+        v.a > 0 ? tr('a > 0: it opens upward', 'a > 0：下に凸') : v.a < 0 ? tr('a < 0: it opens downward', 'a < 0：上に凸') : tr('a = 0: a straight line', 'a = 0：直線')),
+      over: (g, sx, sy, v, css) => {
+        g.save(); g.setLineDash([5, 4]); g.strokeStyle = css.getPropertyValue('--plot-axis').trim(); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(sx(v.p), 0); g.lineTo(sx(v.p), 4000); g.stroke(); g.restore();
+        lessonDot(g, sx(v.p), sy(v.q), css, '(' + lnum(v.p) + ', ' + lnum(v.q) + ')');
+      } },
+    { id: 'sine', t: tr('Sine wave', '三角関数の波'), e: ['A sin({w x + p})', 'sin(x@)'], r: ['-7', '7'], sl: { A: [-3, 3, 0.1, 2], w: [0.1, 4, 0.1, 2], p: [-3.2, 3.2, 0.1, 1] },
+      f: [(x) => 2 * Math.sin(2 * x + 1), Math.sin], note: () => tr('y = A sin(ωx + φ) (w is ω, p is φ in radians), and sin x', 'y = A sin(ωx + φ)（w が ω、p が φ。ラジアン）と sin x'),
+      info: (v) => trf('Amplitude {0}, period 2π/ω = {1}, shifted by −φ/ω = {2}', '振幅 {0}、周期 2π/ω = {1}、ずれ −φ/ω = {2}', lnum(Math.abs(v.A)), lnum(2 * Math.PI / v.w), lnum(-v.p / v.w)) },
+    { id: 'tangent', t: tr('Tangent and slope', '接線と傾き'), e: ['x^3 − 3x', '(3a^2 − 3)(x − a) + a^3 − 3a'], r: ['-3', '3'], sl: { a: [-2.5, 2.5, 0.05, 1.5] },
+      f: [(x) => x ** 3 - 3 * x, (x) => 3.75 * (x - 1.5) - 1.125], thumb: null,
+      note: () => tr('f(x) = x³ − 3x and its tangent at x = a: move a and watch the slope, the derivative f′(a)', 'f(x) = x³ − 3x と、x = a での接線。a を動かすと、傾き（微分係数 f′(a)）が変わります'),
+      info: (v) => trf('At x = {0}: f({0}) = {1}, slope f′({0}) = 3a² − 3 = {2}{3}', 'x = {0} で f({0}) = {1}、傾き f′({0}) = 3a² − 3 = {2}{3}', lnum(v.a), lnum(v.a ** 3 - 3 * v.a), lnum(3 * v.a * v.a - 3),
+        Math.abs(3 * v.a * v.a - 3) < 0.03 ? tr(' (0: a top or a bottom)', '（0：山か谷）') : ''),
+      over: (g, sx, sy, v, css) => lessonDot(g, sx(v.a), sy(v.a ** 3 - 3 * v.a), css) },
+    { id: 'riemann', t: tr('Rectangles → integral', '区分求積'), e: ['(2/n ceil(n x/2))^2', 'x^2'], r: ['0', '2'], sl: { n: [1, 40, 1, 4] },
+      f: [(x) => x * x], thumb: { f: [(x) => x * x, (x) => (Math.ceil(x * 2) / 2) ** 2], r: ['0', '2'] },
+      note: () => tr('n rectangles under y = x² from 0 to 2, each as high as its right end: their sum comes near the integral', 'y = x² の 0 から 2 までを n 個の長方形で（高さは右端の値）。n を増やすと、和が積分に近づきます'),
+      info: (v) => { const n = Math.max(1, Math.round(v.n)), S = 4 * (n + 1) * (2 * n + 1) / (3 * n * n);
+        return trf('{0} rectangles: their sum S = {1}; the integral ∫₀² x² dx = 8/3 ≈ 2.667; S − 8/3 = {2}', '長方形 {0} 個の面積の和 S = {1}、積分 ∫₀² x² dx = 8/3 ≈ 2.667、S − 8/3 = {2}', n, lnum(S, 5), lnum(S - 8 / 3, 3)); },
+      over: (g, sx, sy, v, css) => {
+        const n = Math.max(1, Math.round(v.n)), h = 2 / n;
+        g.save(); g.fillStyle = 'rgba(37, 99, 235, 0.16)'; g.strokeStyle = 'rgba(37, 99, 235, 0.55)'; g.lineWidth = 1;
+        for (let k = 1; k <= n; k++) { const x0 = sx((k - 1) * h), x1 = sx(k * h), y = sy((k * h) ** 2), y0 = sy(0); g.fillRect(x0, y, x1 - x0, y0 - y); g.strokeRect(x0 + 0.5, y + 0.5, x1 - x0 - 1, y0 - y); }
+        g.restore();
+      } },
+    { id: 'taylor', t: tr('Taylor polynomial', 'テイラー展開'), e: ['sin(x@)', 'sum((−1)^y x^(2y + 1)/(2y + 1)!, 0, n, y)'], r: ['-7', '7'], sl: { n: [0, 8, 1, 2] },
+      f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], thumb: { f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], r: ['-7', '7'], y: [-2, 2] },
+      note: () => tr('sin x and its Taylor polynomial x − x³/3! + x⁵/5! − …: more terms follow sin x farther (x in radians)', 'sin x と、テイラー展開の多項式 x − x³/3! + x⁵/5! − …。項を増やすと、遠くまで sin x に重なります（x はラジアン）'),
+      info: (v) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1);
+        return trf('Up to x^{0}: at x = 2 the polynomial is {1}, sin 2 = {2}', 'x^{0} の項まで：x = 2 で多項式は {1}、sin 2 = {2}', 2 * n + 1, lnum(P, 6), lnum(Math.sin(2), 6)); },
+      over: (g, sx, sy, v, css) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1); lessonDot(g, sx(2), sy(P), css); } },
+    { id: 'throw', t: tr('A throw', '放物運動'), e: ['x = 2 v^2 sin(q°) cos(q°) t / 9.8, y = 2 v^2 sin(q°)^2 (t − t^2) / 9.8'], tr: ['0', '1'], eq: true, sl: { v: [1, 30, 0.5, 15], q: [5, 85, 1, 45] },
+      f: [(x) => 0], thumb: { f: [(x) => x * (2 - x)], r: ['-0.2', '2.2'], eq: true },
+      note: () => tr('Thrown at v m/s and q° (no air, g = 9.8 m/s²): x = v cos θ · t, y = v sin θ · t − g t²/2', '速さ v m/s、角度 q° で投げる（空気の抵抗なし、g = 9.8 m/s²）：x = v cos θ · t、y = v sin θ · t − g t²/2'),
+      info: (v) => { const th = v.q * Math.PI / 180, g0 = 9.8;
+        return trf('Range {0} m, highest {1} m, {2} s in the air (the farthest at 45°)', '飛ぶ距離 {0} m、最高点 {1} m、滞空 {2} 秒（45° でいちばん遠く）', lnum(v.v * v.v * Math.sin(2 * th) / g0), lnum((v.v * Math.sin(th)) ** 2 / (2 * g0)), lnum(2 * v.v * Math.sin(th) / g0)); },
+      over: (g, sx, sy, v, css) => { const th = v.q * Math.PI / 180; lessonDot(g, sx(v.v * v.v * Math.sin(2 * th) / 19.6), sy((v.v * Math.sin(th)) ** 2 / 19.6), css); } },
+    { id: 'osc', t: tr('Oscillation', '単振動・減衰振動'), e: ['A e^(−b x) cos(w x@)', 'A e^(−b x)', '−A e^(−b x)'], r: ['0', '15'], sl: { A: [0.2, 3, 0.1, 2], b: [0, 1, 0.01, 0.15], w: [0.2, 6, 0.1, 2] },
+      f: [(x) => 2 * Math.exp(-0.15 * x) * Math.cos(2 * x), (x) => 2 * Math.exp(-0.15 * x), (x) => -2 * Math.exp(-0.15 * x)], thumb: null,
+      note: () => tr('y = A e^(−bx) cos(ωx) (w is ω): b = 0 is simple harmonic motion; a larger b dies away sooner', 'y = A e^(−bx) cos(ωx)（w が ω）：b = 0 は単振動。b を大きくすると早く小さくなります'),
+      info: (v) => (v.b === 0 ? trf('Simple harmonic motion: amplitude {0}, period 2π/ω = {1}', '単振動：振幅 {0}、周期 2π/ω = {1}', lnum(v.A), lnum(2 * Math.PI / v.w))
+        : trf('Damped: the amplitude falls to 1/e in 1/b = {0}; the zeros come every π/ω = {1}', '減衰振動：振幅が 1/e になるまで 1/b = {0}、0 になる間隔は π/ω = {1}', lnum(1 / v.b), lnum(Math.PI / v.w))) }
+  ];
+  // the formulas of a lesson as the box has them, to know whether it is still the lesson
+  const lessonKey = (text) => plotItems(text, 6).map((q) => q.text.replace(/\s+/g, '')).join('\n');
+  function drawLesson2d(d) {
+    if (P.samples) P.samples.clearChoice();
+    for (const [l, o] of Object.entries(d.sl)) sliderSet(SL_KEY2D, l, { min: o[0], max: o[1], step: o[2], v: o[3] }, true);
+    openPlotWith(sampleExprs(d), { range: d.r, trange: d.tr, equal: !!d.eq, sample: true, lesson: d });
+  }
+  // the box of the lesson under the sliders: what the letters mean and the line worked out from their values (drawn with the graph)
+  function lessonUpdate(g, sx, sy, css) {
+    const B = P.lessonBox;
+    if (!B) return;
+    const d = P.lesson;
+    if (!d || !P.slVals) { B.hidden = true; delete P.canvas.dataset.lesson; return; }
+    const v = {};
+    for (const l of Object.keys(d.sl)) v[l] = Number(String(P.slVals[l] !== undefined ? P.slVals[l] : d.sl[l][3]).replace('E', 'e'));
+    if (d.over) { try { d.over(g, sx, sy, v, css); } catch (e) { /* the marks are not needed */ } }
+    B.hidden = false;
+    B.querySelector('.lesson-note').textContent = d.note();
+    B.querySelector('.lesson-info').textContent = d.info(v);
+    P.canvas.dataset.lesson = d.id;
+    // ((1.18.0, 11-30 06:43) the same calculation at once with these values, the card, and the formulas kept as one's own graph)
+    const H = LESSON_HOW[d.id], hb = B.querySelector('.lesson-how');
+    if (H && hb) {
+      const e = H.how(v);
+      if (hb.dataset.e !== e || hb.dataset.id !== d.id) {
+        hb.dataset.e = e; hb.dataset.id = d.id;
+        hb.textContent = '';
+        hb.append(howRow(e, keyWhere(H.key), H.card), tapButton({ class: 'btn lesson-keep', text: tr('Keep these formulas as my graph (the values put in)', 'この値の式を自分のグラフにする') }, () => lessonKeep(d)));
+      }
+    }
+  }
+  // the formulas of the lesson with the values of its sliders now, as one's own graph (the lesson ends: they have no letters left)
+  function lessonKeep(d) {
+    const v = {};
+    for (const l of Object.keys(d.sl)) v[l] = Number(String(P.slVals && P.slVals[l] !== undefined ? P.slVals[l] : d.sl[l][3]).replace('E', 'e'));
+    const list = lessonFill(d, v);
+    P.ta.value = toDisplay(list.join('\n'));
+    if (P.syncKind) P.syncKind(true);
+    P.go.click();
+    toast(tr('Kept as your graph: change it as you like', '自分のグラフにしました。自由に変えられます'), 2200);
+  }
+  function drawSample3d(d) {
+    Q3.ta.value = toDisplay(sampleExprs(d).join('\n'));
+    Q3.inputs.forEach((e, i) => { e.value = toDisplay(String(d.r[i])); });
+    if (Q3.resEl) Q3.resEl.value = d.res || '41';
+    Q3.points = null; Q3.pending = null;
+    // (fix/3d-first-colors: the sphere and the doughnut have their edges from their shape, as a solid of revolution, and are
+    // one solid from the first drawing; for the expressions as the graph reads them from the box, while they are drawn)
+    Q3.sampleRims = d.rims ? Object.assign({ exprs: plotExprs(Q3.ta.value, 4).join('\n') }, d.rims) : null;
+    Q3.equalOnce = !!d.eq; // round for this drawing
+    // ((1.16.2, B1, B2) and kept with the formulas, for the page opened again: round, one solid, with its exact edges)
+    if (d.eq) keepEqual3d(Q3.ta.value);
+    keepRims3d(Q3.sampleRims, true);
+    // "Volume and surface" measures over the region that fits the sample (a disk for a sphere)
+    const U = Q3.volUI;
+    if (U) { U.setRegion(d.disk ? 'disk' : 'rect', true); if (d.disk) U.R.value = d.disk; U.regionSet = true; }
+    Q3.keep = true;
+    Q3.go.click();
+  }
+

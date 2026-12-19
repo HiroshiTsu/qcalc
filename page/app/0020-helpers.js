@@ -1,0 +1,429 @@
+  // ------------------------------------------------------------ helpers
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  function el(tag, attrs, ...children) {
+    const e = document.createElement(tag);
+    if (attrs) {
+      for (const k of Object.keys(attrs)) {
+        const v = attrs[k];
+        if (v === undefined || v === null || v === false) continue;
+        if (k === 'class') e.className = v;
+        else if (k === 'text') e.textContent = v;
+        else if (k === 'html') e.innerHTML = v;
+        else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+        else e.setAttribute(k, v === true ? '' : v);
+      }
+    }
+    for (const c of children) if (c !== null && c !== undefined) e.append(c);
+    return e;
+  }
+  // Saved page state. In the app it is written to files at once (QalcNative.saveState), because
+  // WebView writes localStorage to disk only after a delay; localStorage is kept as well (older
+  // versions used only localStorage, and a desktop browser has nothing else).
+  const nativeState = window.QalcNative && window.QalcNative.loadState ? window.QalcNative : null;
+  const stateName = (k) => k.toLowerCase().replace(/[^a-z0-9._-]/g, '_');
+  // ((1.18.0, Reset everything) true once the stored state was reset or brought back and the page starts again: nothing more is written)
+  let storeFrozen = false;
+  // ((2.0.1, fix/state-generation, P1 of the review of 12-12) the generation of a saved value. The two copies of a key (the file of
+  // StateStore and localStorage) are written one after the other, and the file is written later on another thread: when only its
+  // write failed (the storage full), the next start read the older file before the newer localStorage, and what was saved since
+  // seemed lost. Now each copy carries the generation of its value, a number that grows by one with each save of that key (not a
+  // time: the clock can go back): "\u0001g<generation>\u0001" then the JSON. A deletion is such a mark with nothing after it, so
+  // that a copy that could not be deleted does not come back. The newer valid copy is read; a text without the mark (saved before
+  // 2.0.1) is generation 0. Both copies failed (localStorage at once, the file as the event "statefail" from StateStore): the user is
+  // told that it was not saved (store.onUnsaved).
+  const GEN_MARK = '\u0001g', STATE_MAX = 4 * 1024 * 1024;
+  const genText = (g, json) => GEN_MARK + g + '\u0001' + (json || '');
+  // a saved text read: null (none), { g, del } (deleted), { g, at } (the JSON from at), or { g: -1 } when it cannot be read
+  function genRead(t) {
+    if (t === null || t === undefined) return null;
+    if (typeof t !== 'string') return { g: -1, bad: true };
+    if (t.charCodeAt(0) !== 1) return { g: 0, at: 0 };
+    const e = t.indexOf('\u0001', 2);
+    const g = e > 2 && e < 20 && t.charCodeAt(1) === 103 ? Number(t.slice(2, e)) : NaN;
+    if (!Number.isSafeInteger(g) || g < 0) return { g: -1, bad: true };
+    return e === t.length - 1 ? { g, del: true } : { g, at: e + 1 };
+  }
+  // the newest generation seen for each key (both copies; also of a copy that could not be read), so that a save is always newer
+  const genSeen = new Map(), genPending = new Map(), genNames = new Map();
+  const seeGen = (k, g) => { if (!genSeen.has(k) || g > genSeen.get(k)) genSeen.set(k, Math.max(0, g)); };
+  function copies(k) {
+    let n = null, l = null;
+    if (nativeState) { try { n = nativeState.loadState(stateName(k)); } catch (e) { n = undefined; } }
+    try { l = localStorage.getItem(k); } catch (e) { l = undefined; }
+    return [n, l];
+  }
+  // the generations of a key not read yet (before its first save or deletion): only the marks, no JSON
+  function learnGen(k) {
+    if (genSeen.has(k)) return;
+    for (const t of copies(k)) { const r = genRead(t); if (r) seeGen(k, r.g); }
+    seeGen(k, 0);
+  }
+  let unsavedAt = 0, unsavedQuiet = 0;
+  function unsaved() {
+    const now = Date.now();
+    if (unsavedQuiet || now - unsavedAt < 30000) return;
+    unsavedAt = now;
+    try { if (store.onUnsaved) store.onUnsaved(); } catch (e) { }
+  }
+  // both copies written with the generation g: line is the value or the deletion with its mark
+  function genWrite(k, g, line) {
+    let fileQueued = false, localOk = false;
+    if (nativeState) { try { nativeState.saveState(stateName(k), line); fileQueued = true; } catch (e) { } }
+    try { localStorage.setItem(k, line); localOk = true; } catch (e) { }
+    genNames.set(stateName(k), k);
+    // (the file is written later: its failure comes as the event "statefail"; until then only localStorage is known)
+    if (localOk) genPending.delete(k);
+    else if (fileQueued) genPending.set(k, g);
+    else unsaved();
+  }
+  const store = {
+    get(k, d) {
+      const [n, l] = copies(k), a = genRead(n), b = genRead(l);
+      seeGen(k, Math.max(a ? a.g : 0, b ? b.g : 0));
+      // the newer first; the same generation: a value before a deletion (a value too long for the file is only in localStorage, with a
+      // deletion of the same generation in the file), the file before localStorage (as before 2.0.1)
+      const c = [[a, n], [b, l]].filter((x) => x[0] && !x[0].bad).sort((x, y) => (y[0].g - x[0].g) || ((x[0].del ? 1 : 0) - (y[0].del ? 1 : 0)));
+      for (const [r, t] of c) {
+        if (r.del) return d;
+        try { return JSON.parse(r.at ? t.slice(r.at) : t); } catch (e) { /* a broken copy must not hide the other one */ }
+      }
+      return d;
+    },
+    // whether localStorage has a value of k (not a deletion): for the language of the page (history or settings of an earlier version)
+    hasLocal(k) {
+      try { const r = genRead(localStorage.getItem(k)); return !!r && !r.del && !r.bad; } catch (e) { return false; }
+    },
+    set(k, v) {
+      if (storeFrozen) return;
+      const text = JSON.stringify(v);
+      if (text === undefined) { store.del(k); return; }
+      learnGen(k);
+      const g = (genSeen.get(k) || 0) + 1;
+      seeGen(k, g);
+      const line = genText(g, text);
+      // StateStore.MAX_CHARS is measured in UTF-16 units. A larger value is kept in localStorage only, and the file gets a deletion of
+      // the same generation (the value is read before it) once localStorage has the value; else the last committed copies stay
+      if (nativeState && line.length > STATE_MAX) {
+        try { localStorage.setItem(k, line); } catch (e) { unsaved(); return; }
+        try { nativeState.saveState(stateName(k), genText(g)); } catch (e) { }
+        genPending.delete(k);
+        return;
+      }
+      genWrite(k, g, line);
+    },
+    // removed (1.12.0); (2.0.1) a deletion of a new generation in both copies, so that a copy not deleted does not come back
+    del(k) {
+      if (storeFrozen) return;
+      learnGen(k);
+      const g = (genSeen.get(k) || 0) + 1;
+      seeGen(k, g);
+      genWrite(k, g, genText(g));
+    },
+    // the file of a key could not be written (the event "statefail" of StateStore, with its name and generation): when localStorage
+    // could not take that generation either, it was not saved at all
+    fileFailed(name, g) {
+      const k = genNames.get(name);
+      if (k !== undefined && genPending.get(k) === g) { genPending.delete(k); unsaved(); }
+    },
+    onUnsaved: null
+  };
+  // ((1.18.0) what Reset everything and Read data… change, kept a few seconds for Undo: see resetAll)
+  const RESET_UNDO = 'qalc.resetundo';
+  // ((2.1.0, fix/backup-safety, B-10 H01 of ChatGPT's review of 12-13) the mark of a change of the data not finished: { at: that of the
+  // copy for Undo, open: true } from the moment Reset everything, Read data… or their Undo begin to change the keys and the variables
+  // until it is done ({ at, open: false, shown, failed }: when the 10 s of Undo began). Until then a copy for Undo that could not be
+  // written (the storage full) was not looked at: the history was cleared or replaced all the same, without Undo; and the app ended
+  // in the middle left half of the old data and half of the new
+  const RESET_STEP = 'qalc.resetstep';
+  // (writes whose failure the page tells in its own words, a reset or a data file: not the toast of unsaved() as well)
+  function quietly(f) { unsavedQuiet++; try { return f(); } finally { unsavedQuiet--; } }
+  // whether localStorage holds what the page wrote last for k, read back at once: its newest generation, or with gone, no value. (The
+  // file of the phone is written later on another thread, StateStore: before data is replaced or cleared, what brings it back must
+  // be held now)
+  function storeHeld(k, gone) {
+    try {
+      const r = genRead(localStorage.getItem(k));
+      if (gone) return !r || !!r.del;
+      return !!r && !r.bad && !r.del && r.g === (genSeen.get(k) || 0);
+    } catch (e) { return false; }
+  }
+  // the keys a reset or a data file changed, as they were (ru: the copy for Undo); the deletions first (room for the rest): true when
+  // all are held
+  function putBackKeys(ru) {
+    const data = ru.data || {}, keys = Array.isArray(ru.keys) ? ru.keys.filter((k) => typeof k === 'string') : [];
+    const had = (k) => Object.prototype.hasOwnProperty.call(data, k);
+    return quietly(() => {
+      let ok = true;
+      for (const k of keys) if (!had(k)) { store.del(k); if (!storeHeld(k, true)) ok = false; }
+      for (const k of keys) if (had(k)) { store.set(k, data[k]); if (!storeHeld(k)) ok = false; }
+      return ok;
+    });
+  }
+  // the app ended while such a change was made (the mark still open): what was there before is put back before anything is read (the
+  // history, the settings, the language); the variables and functions once the engine has started (resetPutBack, see resetUndo)
+  let resetPutBack = null;
+  {
+    const st = store.get(RESET_STEP, null);
+    if (st && typeof st === 'object' && st.open) {
+      const ru = store.get(RESET_UNDO, null);
+      if (ru && typeof ru === 'object' && ru.at === st.at) { putBackKeys(ru); resetPutBack = ru; }
+      else store.del(RESET_STEP);
+    }
+  }
+  // The language of the user interface: English, Japanese, Spanish (1.9.0), German, French, Korean
+  // or Traditional Chinese (1.10.0). From 1.11.0 the app chooses it in one place, Lang.java, which
+  // the page asks once when it starts (QalcNative.startLang); MainActivity uses the same choice for
+  // its own texts. In this order: the language set for QCalc in the system settings (Android 13 and
+  // later), the language the user chose with "Language" (in the menu or the settings, qalc.lang),
+  // the first language in the device's list that the app has (pickLang: Simplified Chinese and the
+  // languages the app does not have are passed over), English. Until 1.10.1 only the first language
+  // of the device was looked at, and Japanese started the app in English (oldDeviceLang); on the
+  // first start of 1.11.0 a user who already has history or settings and no qalc.lang keeps that
+  // language as qalc.lang (once: qalc.langinit). In a browser (no QalcNative) the page makes the
+  // same choice from navigator.languages, without the system settings. The language that test
+  // builds of 1.3.0 saved with the other settings (qalc.settings) is not used. It is read once when
+  // the page starts; choosing another language reloads the page.
+  // ((1.22.0, the owner's choice of 12-05, 5) Portuguese of Brazil, Indonesian and Italian: the screen, the card of what is new and the
+  // store; the manual in English for them (manualLang); a decimal comma in their regions, as in German and French)
+  const LANG_NAMES = [['en', 'English'], ['ja', '日本語'], ['es', 'Español'], ['de', 'Deutsch'], ['fr', 'Français'], ['it', 'Italiano'], ['pt-BR', 'Português (Brasil)'], ['id', 'Bahasa Indonesia'], ['ko', '한국어'], ['zh-TW', '繁體中文']];
+  const LANGS = LANG_NAMES.map((l) => l[0]);
+  // the app's language for one language of the device ("es-PE", "de", "zh-Hant-TW" …), or '' when
+  // the app does not have it: Chinese in Traditional characters (Hant) or of Taiwan, Hong Kong or
+  // Macau is zh-TW, Chinese in Simplified characters (Hans, or of China or Singapore) is passed over
+  // (Lang.match in Lang.java, 1.11.0)
+  function langOf(tag) {
+    const p = String(tag || '').replace(/_/g, '-').split('-');
+    const l = p[0].toLowerCase(), rest = p.slice(1);
+    if (l === 'zh') {
+      const script = (rest.find((s) => /^[a-z]{4}$/i.test(s)) || '').toLowerCase();
+      if (script) return script === 'hant' ? 'zh-TW' : '';
+      const region = (rest.find((s) => /^[a-z]{2}$/i.test(s)) || '').toUpperCase();
+      return ['TW', 'HK', 'MO'].indexOf(region) >= 0 ? 'zh-TW' : '';
+    }
+    // ((1.22.0) any Portuguese is pt-BR; Indonesian is "id" (old systems write "in"))
+    if (l === 'pt') return 'pt-BR';
+    if (l === 'id' || l === 'in') return 'id';
+    return ['en', 'ja', 'es', 'de', 'fr', 'ko', 'it'].indexOf(l) >= 0 ? l : '';
+  }
+  // the first language of the device's list (navigator.languages) that the app has, else English (Lang.first)
+  function pickLang(tags) {
+    for (const tag of tags || []) { const l = langOf(tag); if (l) return l; }
+    return 'en';
+  }
+  // the language that versions up to 1.10.1 started in without a choice: only the first language
+  // of the device, and Japanese gave English (Lang.legacy)
+  function oldDeviceLang(tag) {
+    const l = langOf(tag);
+    // ((1.22.0, found by the full suite of 12-06) Portuguese, Indonesian and Italian came in 1.22: up to 1.10.1 they gave English)
+    return l && ['ja', 'pt-BR', 'id', 'it'].indexOf(l) < 0 ? l : 'en';
+  }
+  const LANG = (() => {
+    // history or settings of an earlier version (Java also looks at its own files)
+    // ((2.0.1) a deletion (a mark with no value) is no history: store.hasLocal)
+    const had = store.hasLocal('qalc.history') || store.hasLocal('qalc.settings');
+    if (window.QalcNative && window.QalcNative.startLang) {
+      try { const l = window.QalcNative.startLang(had); if (LANGS.indexOf(l) >= 0) return l; } catch (e) { }
+    }
+    let chosen = store.get('qalc.lang', '');
+    if (!store.get('qalc.langinit', 0)) {
+      store.set('qalc.langinit', 1);
+      if (LANGS.indexOf(chosen) < 0 && had) { chosen = oldDeviceLang(navigator.language); store.set('qalc.lang', chosen); }
+    }
+    if (LANGS.indexOf(chosen) >= 0) return chosen;
+    const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+    return pickLang(list);
+  })();
+  const JA = LANG === 'ja';
+  // "Same as device" (1.12.0): no language of the user's own is saved (qalc.lang), so the language
+  // follows the device's list (also when it changes). Until 1.11.0 a language chosen once (or kept
+  // for an earlier user at the first start of 1.11.0) could not be undone in the app.
+  const LANG_AUTO = LANGS.indexOf(store.get('qalc.lang', '')) < 0;
+  // the language "Same as device" gives now: the first of the device's list that the app has, else English
+  function deviceLang() {
+    try { if (window.QalcNative && window.QalcNative.deviceLang) { const l = window.QalcNative.deviceLang(); if (LANGS.indexOf(l) >= 0) return l; } } catch (e) { }
+    return pickLang(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]);
+  }
+  // The rest of the page starts in start(), at the end of this file: at once in English and
+  // Japanese, and after the file of the texts of the language has been loaded in the others (1.12.0;
+  // until 1.11.0 index.html loaded all five files at every start).
+  function start() {
+  // The texts of a language other than English and Japanese (i18n-es.js, i18n-de.js …; each one
+  // gives a function, called only for the language in use): { texts, messages, keys, categories,
+  // date }, described in i18n-es.js.
+  const I18N = (() => {
+    const f = LANG !== 'en' && !JA && window.QCALC_I18N && window.QCALC_I18N[LANG];
+    try { return (typeof f === 'function' && f()) || {}; } catch (e) { return {}; }
+  })();
+  const TEXTS = I18N.texts || {};
+  // the text in the language of the user interface: the Japanese text given, else the text in the
+  // file of the language, else the English text (expressions and code-like texts are the same in
+  // every language)
+  const tr = (en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, en) ? TEXTS[en] : en);
+  // a text made of parts: {0}, {1} … in the English and the Japanese text (and in the translations)
+  // stand for the parts, in this order
+  const trf = (en, ja, ...parts) => tr(en, ja).replace(/\{(\d)\}/g, (all, i) => (Number(i) < parts.length ? String(parts[i]) : all));
+  // "Language" for the menu and the settings: in the language of the page, and in English beside it,
+  // so that it is found whatever the language
+  const LANG_TITLE = LANG === 'en' ? 'Language' : tr('Language', '言語') + ' / Language';
+  document.documentElement.lang = LANG;
+  function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+  function vibrate() { if (S.haptics && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { } } }
+
+  // a value from a table whose keys come from outside (names of functions, variables, units):
+  // never something inherited from Object.prototype (a user variable may be called "constructor")
+  const own = (table, key) => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined);
+
+  let toastTimer;
+  // A short message. With `action` ([label, function]) it also has a button, for example "Undo".
+  let toastHold = 0; // ((1.18.0) until then a message without a button does not replace the one shown: the Undo of a reset)
+  function toast(msg, ms, action) {
+    if (!action && Date.now() < toastHold) { heldNote(msg, ms); return; }
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.toggle('with-action', !!action);
+    if (action) t.append(el('button', { text: action[0], onclick: () => { hideToast(); action[1](); } }));
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, ms || 2200);
+  }
+  // ((1.18.0, found by the table of states × operations of 11-30) while the Undo of a reset is shown, another message goes under the
+  // field for its time: until then it went nowhere, and "=" on the empty field said nothing for 10 s)
+  let heldTimer = null;
+  function heldNote(msg, ms) {
+    msgEl.textContent = msg; msgEl.className = 'msg';
+    clearTimeout(heldTimer);
+    heldTimer = setTimeout(() => { if (msgEl.textContent === msg) { msgEl.textContent = ''; msgEl.className = 'msg'; } }, ms || 2200);
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    $('#toast').classList.remove('show'); // "with-action" stays for the fade-out; only a shown toast can be tapped
+  }
+  // ((2.0.1) a value that neither copy could take (store): said, at most once in 30 s)
+  store.onUnsaved = () => toast(tr('Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません'), 5000);
+  function copyText(text) {
+    if (window.QalcNative && QalcNative.copy) QalcNative.copy(text);
+    else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast(tr('Copied', 'コピーしました')));
+  }
+  function openUrl(url) {
+    if (window.QalcNative && QalcNative.openUrl) QalcNative.openUrl(url);
+    else window.open(url, '_blank');
+  }
+  // The user manual (1.12.0, H). Two forms are made from one source by tools/manual/build.py: the one
+  // inside the app (manual/<language>.js: text and simple SVG pictures; read only when the manual is
+  // opened, so the start is not slower, and readable offline), and the full one with photos on the site
+  // (docs/manual/<language>/, with its PDF), which only the links at the top of the manual open, in the
+  // browser (openUrl; the WebView, which has QalcNative, never loads an outside page). Both are in the
+  // language of the app (English for a language without a manual). The ids of the sections are the same
+  // in every language and must not change: the "?" of the panels and the tools point to them (MANUAL_IDS
+  // lists them all; the tests MN check that each is in the ten manuals, in the app and on the site).
+  const MANUAL_URL = 'https://hiroshitsu.github.io/qcalc/manual/';
+  const MANUAL_LANGS = ['en', 'ja', 'es', 'de', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id']; // ((2.0.0, group 6) ten languages
+  const manualLang = () => (MANUAL_LANGS.indexOf(LANG) >= 0 ? LANG : 'en');
+  function manualUrl(id) { return MANUAL_URL + manualLang() + '/' + (id ? '#' + id : ''); }
+  const manualPdf = () => MANUAL_URL + manualLang() + '/QCalc-manual-' + manualLang() + '.pdf';
+  function loadManual(lang) {
+    const l = lang || manualLang();
+    return new Promise((resolve, reject) => {
+      if (window.QCALC_MANUAL && window.QCALC_MANUAL[l]) { resolve(window.QCALC_MANUAL[l]); return; }
+      const s = document.createElement('script');
+      s.src = 'manual/' + l + '.js';
+      s.onload = () => (window.QCALC_MANUAL && window.QCALC_MANUAL[l] ? resolve(window.QCALC_MANUAL[l]) : reject(new Error('manual')));
+      s.onerror = () => { s.remove(); reject(new Error('manual')); };
+      document.head.append(s);
+    }).catch((e) => (l !== 'en' ? loadManual('en') : Promise.reject(e))); // (a language without its file: English)
+  }
+  // the web version (with photos) or its PDF, in the browser
+  function openManualWeb(url) {
+    if (navigator.onLine === false) { toast(tr('The detailed version opens when you are connected to the internet.', '詳しい版はインターネットにつながると開けます。'), 4000); return; }
+    openUrl(url);
+  }
+  // opens the manual in the app at the section id ('' or none: the top); Back returns to where it was
+  async function openManual(id) {
+    const p = panel('manual', tr('User manual', '取扱説明書'), (p) => {
+      p.body.classList.add('manual-body');
+      p.body.append(el('div', { class: 'muted', text: '…' }));
+      p.ready = loadManual().then((m) => renderManual(p, m), () => {
+        p.body.textContent = '';
+        p.body.append(el('div', { class: 'form-hint', text: tr('The manual could not be opened.', '説明書を開けませんでした。') }));
+      });
+    });
+    await p.ready;
+    manualGo(p, id);
+    return p;
+  }
+  function renderManual(p, m) {
+    p.body.textContent = '';
+    const search = el('input', { type: 'search', class: 'manual-search', placeholder: tr('Search the manual', '説明書を検索'), 'aria-label': tr('Search the manual', '説明書を検索') });
+    const none = el('div', { class: 'form-hint', hidden: true, text: tr('Nothing found. Try another word.', '見つかりません。ほかの言葉で探してください。') });
+    const doc = el('div', { class: 'manual-doc', lang: m.lang || manualLang(), html: m.html });
+    p.body.append(el('div', { class: 'manual-top' },
+      tapButton({ class: 'linkish', text: tr('Detailed version with photos (web)', '写真つきの詳しい版（Web）') }, () => openManualWeb(manualUrl(''))),
+      tapButton({ class: 'linkish', text: 'PDF' }, () => openManualWeb(manualPdf()))), search, none, doc);
+    // a search shows the sections whose text has every word
+    search.addEventListener('input', () => {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let any = false;
+      for (const s of doc.querySelectorAll('section[data-sec]')) {
+        const hit = !words.length || words.every((w) => s.textContent.toLowerCase().indexOf(w) >= 0);
+        s.hidden = !hit;
+        any = any || hit;
+      }
+      const toc = doc.querySelector('.m-toc');
+      if (toc) toc.hidden = words.length > 0;
+      none.hidden = any;
+    });
+    // links: a section of the manual, or an outside page in the browser
+    doc.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      e.preventDefault();
+      const h = a.getAttribute('href');
+      if (h.charAt(0) === '#') manualGo(p, h.slice(1));
+      else if (/^https?:/.test(h)) openManualWeb(h);
+    });
+    p.search = search;
+  }
+  function manualGo(p, id) {
+    if (p.search && p.search.value) { p.search.value = ''; p.search.dispatchEvent(new Event('input')); }
+    const t = id && p.body.querySelector('[data-sec="' + id + '"]');
+    if (t) t.scrollIntoView({ block: 'start' });
+    else p.body.scrollTop = 0;
+  }
+  // the section of the manual for each panel and tool (a panel can give its own with p.help, as the
+  // graph does for its tools); PRO_HELP: for each feature of QCalc Pro; FORM_HELP: for each form
+  const HELP = {
+    examples: 'examples', 'cat-functions': 'lists', 'cat-units': 'lists', 'cat-variables': 'lists', defs: 'variables',
+    rates: 'currencies', plot: 'graph-2d', shapes: 'shapes', profile: 'profile', sections: 'measured', notes: 'notes',
+    stats: 'stats', convert: 'convert', tools: 'find-tools', settings: 'settings', about: 'about', licenses: 'about', physics: 'physics', practice: 'practice',
+    pro: 'pro', price: 'price', percent: 'percent', unitprice: 'unit-price', split: 'split', loan: 'loan',
+    savings: 'savings', date: 'dates', time: 'times',
+    pnl: 'pnl', avgcost: 'avg-cost', margin: 'margin', possize: 'position-size', yield: 'yield', carry: 'carry', fxstock: 'fx-stock',
+    vtable: 'value-table', // ((1.22.0, 3) the table of values)
+    ar: 'ar', // ((2.0.0, item 33) AR measuring)
+    // ((2.0.0, group 6) the "?" of the tools of 2.0: CAD, the index of IT math and every tool of IT (their panels are 'it-' + the tool)
+    cad: 'cad', itindex: 'it-index', 'it-ruler': 'ruler', 'it-sets': 'sets', 'it-logic': 'logic', 'it-simplify': 'simplify', 'it-automata': 'automata',
+    'it-regex': 'regex', 'it-machines': 'machines', 'it-pcm': 'pcm', 'it-graph': 'graph-theory', 'it-pert': 'pert', 'it-pda': 'pda', 'it-turing': 'turing',
+    'it-numrep': 'numrep', 'it-circuit': 'circuit', 'it-coding': 'coding', 'it-syntax': 'syntax', 'it-algo': 'algo', 'it-prob': 'prob-more',
+    'it-linalg': 'linalg', 'it-sysperf': 'sysperf', 'it-mgmt': 'mgmt', 'it-ntheory': 'ntheory', 'it-ml': 'ml', 'it-prac': 'prac', 'it-testd': 'testd',
+    'it-emb': 'emb', 'it-gfx': 'gfx'
+  };
+  const PRO_HELP = {
+    precision: 'results', '3d': 'graph-3d', themes: 'settings', skins: 'themes', export: 'history', tables: 'loan', tank_heads: 'tank-heads',
+    profile: 'profile', stl: 'stl', share_pro: 'share', notes: 'notes', enclosed: 'area-length', tanks: 'tanks',
+    revolution: 'solid', regions: 'volume-3d', sections: 'measured', history_tools: 'history', memkeys: 'memory-keys',
+    cross_sections: 'cross-sections', rev_lines: 'solid', everyday: 'price', convert: 'convert', quick: 'widget', stats: 'stats', stats_fit: 'stats', trading: 'margin', notes_table: 'notes-table', physics_own: 'physics', practice_print: 'practice',
+    rpn: 'rpn', prog: 'programmer', // ((1.22.0, 6 and 7))
+    cad: 'cad', // ((2.0.0, group 4) the CAD tool's section of the manual)
+    ar_work: 'ar-area', prac_many: 'prac' // ((2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, many lines at once
+  };
+  const FORM_HELP = { int: 'calculus', diff: 'calculus', lim: 'calculus', sum: 'calculus', prod: 'calculus', dsolve: 'calculus', subst: 'calculus', solve: 'equations', mat: 'matrices' };
+  // every id the app links to (for the test of the links; '' is the top of the manual)
+  const MANUAL_IDS = Array.from(new Set(['', 'forms', 'pro-features', 'new-1-12', 'graph-3d', 'volume-3d', 'area-length', 'solid', 'tanks', 'stl', 'shapes-3d', 'digits',
+    // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
+    'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages',
+    'new-1-22', 'value-table', 'latex', 'share', // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)
+    'new-2-0', 'it', 'graph-measure', 'cad-3d', // ((2.0.0, group 6) the card of what is new, IT, measuring on graphs, "?" of a CAD model in 3D
+    'new-2-1', 'textbook'] // ((2.1.0, D-030) the card of 2.1 and the textbook input
+    .concat(Object.values(HELP), Object.values(PRO_HELP), Object.values(FORM_HELP))));
+  window.QalcManual = { url: manualUrl, ids: MANUAL_IDS, langs: MANUAL_LANGS };
+
