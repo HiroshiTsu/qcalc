@@ -687,17 +687,22 @@
       P.go.click();
     }
   }
+  // ((2.2.0, refactor/engine-gate-tools, D-056 【１】 EngineGate) the one place where the tools ask the engine a question through the gate
+  // (numValue and exactText for now; core/tools/ratchet.mjs counts, as "engine", the places of app.js that ask it directly)
+  function askEngine(expr, opts, timeout) {
+    return Bridge.send('calc', { expr, opts, timeout });
+  }
   // a number from an expression (π/2, √2, 1/3), or NaN
   // (1.11.0: shown as a decimal whatever the setting "Fractions" is: with "auto" the engine shows the
   // input 0.5 as "1/2" and 2.5 as "2 + 1/2", which were not read as numbers: the circle of radius 0.5
   // in the 2D graph was refused with "The size must be a positive number")
   async function numValue(expr) {
-    const r = await Bridge.send('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', base: 10, notation: 'auto', max_decimals: -1 }), timeout: 1500 });
+    const r = await askEngine(String(expr), Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', base: 10, notation: 'auto', max_decimals: -1 }), 1500);
     return r.ok && r.result ? Number(numberPart(r.result)) : NaN;
   }
   // the exact text of a result, as an expression (the part before ≈ or "="), or ''
   async function exactText(expr) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { grouping: false }), timeout: 3000 });
+    const r = await askEngine(expr, Object.assign(engineOpts(), { grouping: false }), 3000);
     if (!r.ok || !r.result || (r.messages || []).some((m) => m.type === 'error')) return '';
     return r.result.split(' ≈ ')[0].split(' = ')[0].trim();
   }

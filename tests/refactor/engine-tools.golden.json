@@ -1,0 +1,130 @@
+{
+ "exactText/plain": {
+  "value": "2",
+  "asked": 1
+ },
+ "numValue/plain": {
+  "value": "2",
+  "asked": 1
+ },
+ "exactText/minus": {
+  "value": "−1.5",
+  "asked": 1
+ },
+ "numValue/minus": {
+  "value": "-1.5",
+  "asked": 1
+ },
+ "exactText/fraction": {
+  "value": "1/2",
+  "asked": 1
+ },
+ "numValue/fraction": {
+  "value": "NaN",
+  "asked": 1
+ },
+ "exactText/approx": {
+  "value": "√(2)",
+  "asked": 1
+ },
+ "numValue/approx": {
+  "value": "1.414213562373095",
+  "asked": 1
+ },
+ "exactText/approxOnly": {
+  "value": "≈ 0.3333333333333333",
+  "asked": 1
+ },
+ "numValue/approxOnly": {
+  "value": "0.3333333333333333",
+  "asked": 1
+ },
+ "exactText/equation": {
+  "value": "x",
+  "asked": 1
+ },
+ "numValue/equation": {
+  "value": "5",
+  "asked": 1
+ },
+ "exactText/error": {
+  "value": "",
+  "asked": 1
+ },
+ "numValue/error": {
+  "value": "NaN",
+  "asked": 1
+ },
+ "exactText/warning": {
+  "value": "3",
+  "asked": 1
+ },
+ "numValue/warning": {
+  "value": "3",
+  "asked": 1
+ },
+ "exactText/timeout": {
+  "value": "",
+  "asked": 1
+ },
+ "numValue/timeout": {
+  "value": "NaN",
+  "asked": 1
+ },
+ "exactText/noReply": {
+  "value": "",
+  "asked": 1
+ },
+ "numValue/noReply": {
+  "value": "NaN",
+  "asked": 1
+ },
+ "exactText/empty": {
+  "value": "",
+  "asked": 1
+ },
+ "numValue/empty": {
+  "value": "NaN",
+  "asked": 1
+ },
+ "exactText/intervalGood": {
+  "value": "0.043865698475518712±1.0E-20",
+  "asked": 1
+ },
+ "numValue/intervalGood": {
+  "value": "NaN",
+  "asked": 1
+ },
+ "exactText/intervalBad": {
+  "value": "1.23±0.05",
+  "asked": 1
+ },
+ "numValue/intervalBad": {
+  "value": "NaN",
+  "asked": 1
+ },
+ "exactText/intervalExp": {
+  "value": "1.2345678901234567890E-5±2.0E-25",
+  "asked": 1
+ },
+ "numValue/intervalExp": {
+  "value": "NaN",
+  "asked": 1
+ },
+ "exactText/intervalInText": {
+  "value": "x",
+  "asked": 1
+ },
+ "numValue/intervalInText": {
+  "value": "NaN",
+  "asked": 1
+ },
+ "exactText/long": {
+  "value": "1.333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+  "asked": 1
+ },
+ "numValue/long": {
+  "value": "1.3333333333333333",
+  "asked": 1
+ }
+}
