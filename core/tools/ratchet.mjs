@@ -1,0 +1,160 @@
+// The ratchets of the refactoring (R1, refactor-design.md version 7 §9.2 and §9.3): counts that may go down and may not go up.
+// Read with the TypeScript parser (the syntax tree, not the text), on the scripts of the page that are QCalc's own (not KaTeX,
+// MathLive, MathJax, Filament, OpenCASCADE, the generated qalc-core.js or licenses.js).
+//   numbers   the places where a value becomes a JavaScript Number: Number(…), parseFloat, parseInt, a unary +, .toFixed(…), and the
+//             old readers that give a Number (exprNum, boxNum, statVal, numOf, statPlain). A place marked on its line with
+//             "// num-ok: draw|count|index|approx" (a Number for drawing, a count, an index, a value marked approximate) is not counted.
+//   syntax    ?. , ?? and # (private names): 0 in every file (the level of app.js, design-review-2 #2; the WebView of Android 7 and 8).
+//   shared    the uses in app.js of the settings shared by every function (S, NF, commaMode, §5 row 1 of the design): code moved to
+//             take a SettingsSnapshot (core/src/settings.ts) passed in makes it go down.
+//   texts     the English texts of tr(…) and trf(…) in app.js with no translation in a language (the page's file and the tools' file
+//             together): one count for each of the 8 languages of the files.
+// Usage: node core/tools/ratchet.mjs            check against core/tools/ratchet-limits.json; exit 1 when a count went up
+//        node core/tools/ratchet.mjs --update   write the counts of now as the new limits (only when none went up; the first time, when
+//                                               there is no limits file, any count but syntax)
+//        node core/tools/ratchet.mjs --list numbers app.js   the places counted, one a line (to choose what to move next)
+import { createRequire } from 'node:module';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = process.env.QCALC_REPO || join(here, '..', '..');
+const ts = createRequire(join(here, '..', '..', 'package.json'))('typescript');
+const ASSETS = join(repo, 'app', 'assets');
+const LIMITS = join(here, 'ratchet-limits.json');
+const args = process.argv.slice(2);
+
+// QCalc's own scripts of the page (the generated core and the list of licences are checked where they are made)
+const OWN = readdirSync(ASSETS).filter((f) => f.endsWith('.js') && !/^i18n-/.test(f) && f !== 'qalc-core.js' && f !== 'licenses.js').sort();
+const NUM_READERS = new Set(['exprNum', 'boxNum', 'statVal', 'numOf', 'statPlain']);
+const MARK = /\/\/\s*num-ok:\s*(draw|count|index|approx)\b/;
+
+function parse(file) {
+  const text = readFileSync(join(ASSETS, file), 'utf8');
+  return { text, lines: text.split('\n'), sf: ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS) };
+}
+
+function scan(file) {
+  const { lines, sf } = parse(file);
+  const nums = [], syntax = [];
+  const lineOf = (n) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line;
+  const addNum = (n, what) => { const l = lineOf(n); if (!MARK.test(lines[l])) nums.push({ line: l + 1, what }); };
+  const calleeName = (e) => (ts.isIdentifier(e) ? e.text : ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'Number' ? 'Number.' + e.name.text : '');
+  (function walk(n) {
+    if (ts.isCallExpression(n)) {
+      const c = calleeName(n.expression);
+      if (c === 'Number' || c === 'parseFloat' || c === 'parseInt' || c === 'Number.parseFloat' || c === 'Number.parseInt') addNum(n, c);
+      else if (NUM_READERS.has(c)) addNum(n, c);
+      else if (ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'toFixed') addNum(n, '.toFixed');
+      if (n.questionDotToken) syntax.push({ line: lineOf(n) + 1, what: '?.' });
+    } else if (ts.isPrefixUnaryExpression(n) && n.operator === ts.SyntaxKind.PlusToken) addNum(n, 'unary +');
+    if ((ts.isPropertyAccessExpression(n) || ts.isElementAccessExpression(n)) && n.questionDotToken) syntax.push({ line: lineOf(n) + 1, what: '?.' });
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) syntax.push({ line: lineOf(n) + 1, what: '??' });
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.QuestionQuestionEqualsToken) syntax.push({ line: lineOf(n) + 1, what: '??=' });
+    if (n.kind === ts.SyntaxKind.PrivateIdentifier) syntax.push({ line: lineOf(n) + 1, what: '#' });
+    ts.forEachChild(n, walk);
+  })(sf);
+  return { nums, syntax };
+}
+
+// the English texts of tr('…', '…') and trf('…', '…', …) in app.js (a literal first argument; a text built at run time is not seen)
+function trKeys() {
+  const { sf } = parse('app.js');
+  const keys = new Set();
+  (function walk(n) {
+    if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && (n.expression.text === 'tr' || n.expression.text === 'trf') && n.arguments.length >= 2) {
+      const a = n.arguments[0];
+      if (ts.isStringLiteral(a) || ts.isNoSubstitutionTemplateLiteral(a)) keys.add(a.text);
+    }
+    ts.forEachChild(n, walk);
+  })(sf);
+  return keys;
+}
+
+// the uses of the shared settings in app.js: S, NF, commaMode as names read or written (not as property names, not where declared)
+const SHARED = new Set(['S', 'NF', 'commaMode']);
+function sharedUses() {
+  const { sf } = parse('app.js');
+  const out = {};
+  for (const k of SHARED) out[k] = [];
+  (function walk(n) {
+    if (ts.isIdentifier(n) && SHARED.has(n.text)) {
+      const p = n.parent;
+      const isName = (ts.isPropertyAccessExpression(p) && p.name === n) || ((ts.isPropertyAssignment(p) || ts.isMethodDeclaration(p) || ts.isPropertyDeclaration(p)) && p.name === n) || (ts.isVariableDeclaration(p) && p.name === n) || (ts.isParameter(p) && p.name === n) || ts.isBindingElement(p);
+      if (!isName) out[n.text].push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.text });
+    }
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
+
+function translations() {
+  const langs = readdirSync(ASSETS).map((f) => /^i18n-([A-Za-z-]+?)\.js$/.exec(f)).filter((m) => m && !/-tools$/.test(m[1])).map((m) => m[1]).sort();
+  const out = {};
+  for (const lang of langs) {
+    const ctx = { window: {} };
+    vm.createContext(ctx);
+    vm.runInContext(readFileSync(join(ASSETS, 'i18n-' + lang + '.js'), 'utf8'), ctx, { filename: 'i18n-' + lang + '.js' });
+    let tools = {};
+    try { vm.runInContext(readFileSync(join(ASSETS, 'i18n-' + lang + '-tools.js'), 'utf8'), ctx); tools = ctx.window.QCALC_I18N_TOOLS[lang](); } catch (e) { tools = {}; }
+    const page = ctx.window.QCALC_I18N[lang]().texts || {};
+    out[lang] = (k) => Object.prototype.hasOwnProperty.call(page, k) || Object.prototype.hasOwnProperty.call(tools, k);
+  }
+  return out;
+}
+
+function measure() {
+  const counts = { numbers: {}, syntax: {}, shared: {}, texts: {} }, places = { numbers: {}, syntax: {}, shared: {}, texts: {} };
+  const sh = sharedUses();
+  for (const k of Object.keys(sh)) { counts.shared[k] = sh[k].length; places.shared[k] = sh[k]; }
+  for (const f of OWN) {
+    const s = scan(f);
+    counts.numbers[f] = s.nums.length; places.numbers[f] = s.nums;
+    counts.syntax[f] = s.syntax.length; places.syntax[f] = s.syntax;
+  }
+  const keys = [...trKeys()].sort(), has = translations();
+  for (const lang of Object.keys(has)) {
+    const missing = keys.filter((k) => !has[lang](k));
+    counts.texts[lang] = missing.length; places.texts[lang] = missing.map((k) => ({ what: k }));
+  }
+  return { counts, places, keys: keys.length };
+}
+
+const m = measure();
+if (args[0] === '--list') {
+  const [, kind, name] = args;
+  for (const p of (m.places[kind] || {})[name] || []) console.log((p.line ? p.line + '\t' : '') + p.what);
+  process.exit(0);
+}
+let limits = null;
+try { limits = JSON.parse(readFileSync(LIMITS, 'utf8')); } catch (e) { limits = null; }
+// (the first time only: no limits file yet, --update writes the counts of now)
+if (!limits && args[0] !== '--update') { console.error('ratchet: core/tools/ratchet-limits.json is missing'); process.exit(1); }
+const first = !limits;
+if (first) limits = {};
+const up = [], down = [];
+for (const kind of ['numbers', 'syntax', 'shared', 'texts']) {
+  for (const [name, n] of Object.entries(m.counts[kind])) {
+    // a new file starts at 0 (a new file has no Number without a mark, no ?. ?? #, and a new language has every text)
+    const lim = kind === 'syntax' ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
+    if (n > lim) up.push(kind + ' ' + name + ': ' + n + ' > ' + lim + (kind === 'syntax' ? ' (' + m.places.syntax[name].map((p) => p.line + ' ' + p.what).join(', ') + ')' : ''));
+    else if (n < lim) down.push(kind + ' ' + name + ': ' + lim + ' → ' + n);
+  }
+}
+const total = (k) => Object.values(m.counts[k]).reduce((a, b) => a + b, 0);
+const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), texts: total('texts'), trKeys: m.keys, files: OWN.length };
+if (up.length && !(first && !up.some((u) => u.startsWith('syntax')))) {
+  console.error('ratchet: went up (move the new place to the core, or mark it // num-ok: draw|count|index|approx when it is one of those; translate the new text):\n  ' + up.join('\n  '));
+  console.error(JSON.stringify(summary));
+  process.exit(1);
+}
+if (args[0] === '--update') {
+  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, texts: m.counts.texts };
+  writeFileSync(LIMITS, JSON.stringify(out, null, 1) + '\n');
+  console.log(JSON.stringify(Object.assign({ written: 'core/tools/ratchet-limits.json' }, summary)));
+} else {
+  if (down.length) console.log('ratchet: went down (run node core/tools/ratchet.mjs --update and commit the new limits):\n  ' + down.join('\n  '));
+  console.log(JSON.stringify(Object.assign({ ratchet: 'ok' }, summary)));
+}
