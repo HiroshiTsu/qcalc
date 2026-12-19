@@ -32496,7 +32496,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return strip;
   }
   function fillPro(body) {
-    if (!PRO.pro) body.append(proStrip());
+    if (!hasPro()) body.append(proStrip()); // ((QCalc実装2's review of 12-19, R-3) hasPro(): a build that locks nothing never sells
     const card = el('div', { class: 'card pro-state' });
     if (PRO.pro) {
       card.append(el('div', { class: 'pro-title', text: tr('✓ QCalc Pro is unlocked', '✓ QCalc Pro が使えます') }),
