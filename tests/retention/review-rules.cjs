@@ -11,6 +11,8 @@
 //   RV11 (ChatGPT's proposal of 12-16, adopted) used on 2 days but only 2 successes: not yet (use); 3: may ask
 //   RV12 a moment that worked in a tool (reviewMoment('tool')) is a success of its day too: one more success, its day among the days
 //        of use; the 5th answer is not counted twice (countGoodAnswer counted it)
+//   RV13 (QCalc実装2's review of 12-19, R-2) a record kept by 2.1.1 (installed 60 days ago, opened 40 times, no useDays or good): not
+//        yet (use); 3 good answers today: still not (one day of use); one more on a second day: may ask
 // Usage: node tests/retention/review-rules.cjs [checkout]      exit code 0 only when every item passed
 'use strict';
 const path = require('node:path');
@@ -53,6 +55,10 @@ try {
   set({ first: now - 9 * D, useDays: [day(3)], good: 1 }); q.moment0('fifth'); const t2 = q.reviewRec();
   check('RV12', 'a moment of a tool: a success of its day (good 1 → 2, today among the days); the 5th answer is not counted again',
     t1.good === 2 && (t1.useDays || []).indexOf(q.today()) >= 0 && t1.useDays.length === 2 && t2.good === 1 && t2.useDays.length === 1, { t1, t2 });
+  set({ first: now - 60 * D, opens: 40, last: now - 2 * 3600000 }); const old0 = why();
+  q.countGoodAnswer(); q.countGoodAnswer(); q.countGoodAnswer(); const old1 = why();
+  { const r = q.reviewRec(); r.useDays = [day(1)].concat(r.useDays || []); q.store.set('qalc.review', r); } const old2 = why();
+  check('RV13', 'a record of 2.1.1 (60 days, opened 40 times): not yet; 3 answers today: not yet; a second day of use: may ask', old0 === 'use' && old1 === 'use' && old2 === '', [old0, old1, old2]);
 } catch (e) { failed++; console.log('FAIL RV--  ' + String(e && e.stack || e).slice(0, 400)); }
-console.log(JSON.stringify({ passed, failed, ok: failed === 0 && passed === 12 }));
-process.exitCode = failed === 0 && passed === 12 ? 0 : 1;
+console.log(JSON.stringify({ passed, failed, ok: failed === 0 && passed === 13 }));
+process.exitCode = failed === 0 && passed === 13 ? 0 : 1;
