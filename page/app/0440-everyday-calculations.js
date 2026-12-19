@@ -32,6 +32,7 @@
   // read everything in every box: "2 3" was 23, 10% a price of 10, 30% a count of 30 shares, 3.33割 was 33.300000000000004.
   // The boxes of the 13 money tools say their policy (read:), so that a box written again in another number format reads the same
   const FP = QalcCore.numbers.POLICY;
+  /** @param {unknown} t @param {import('../../core/src/numbers.ts').FieldPolicy} [policy] @param {import('../../core/src/numbers.ts').NumberFormat} [nf] @returns {number} */
   function boxAmount(t, policy, nf) {
     const Q = QalcCore.numbers, r = Q.readAmount(t, nf || NF, policy || Q.POLICY.any); // (not FP: this may be read before FP is set)
     return r.kind === 'num' ? Number(r.dec) : NaN;
@@ -452,6 +453,7 @@
   // ((2.2.0, refactor/codec-tools) the CSV of a table as QCalc writes it: a BOM, each cell in quotes (a quote in it written twice), the
   // cells parted by sep, each row ended by CR LF; the one writer of the tables of the tools, the statistics and the calculation notes
   const csvCell = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+  /** @param {ReadonlyArray<ReadonlyArray<unknown>>} rows @param {string} sep @returns {string} */
   function csvText(rows, sep) {
     return '\ufeff' + rows.map((r) => r.map(csvCell).join(sep)).join('\r\n') + '\r\n';
   }
@@ -459,6 +461,7 @@
   // CR LF and CR as LF, importCsvRows), and the form of the page for a table (TABLE_CSV, QalcCore.codec): written by csvText, read by
   // csvRead, every cell kept as it is written. A table is saved only when its text reads back to the same cells (saveChecked: the rule
   // of the history's CSV, J6-03, for every table); a cell with a CR in it ("a\r\nb") would come back as "a\nb", and is not saved
+  /** @param {string} text @returns {string[][]} */
   function csvRead(text) {
     return importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'));
   }
@@ -470,12 +473,14 @@
     keys: (v) => csvKeys(v.rows)
   });
   // the row and the column (from 1) of the cell at of the keys of rows (saveChecked's at; the first cell when none is said)
+  /** @param {ReadonlyArray<ReadonlyArray<unknown>>} rows @param {number} at @returns {[number, number]} */
   function csvAt(rows, at) {
     let k = at < 0 ? 0 : at;
     for (let i = 0; i < rows.length; i++) { if (k < rows[i].length) return [i + 1, k + 1]; k -= rows[i].length; }
     return [Math.max(rows.length, 1), 1];
   }
   // a table checked by TABLE_CSV before it is saved: its text, or null when it would not be read back (said)
+  /** @param {ReadonlyArray<ReadonlyArray<unknown>>} rows @param {string} sep @returns {string | null} */
   function tableCsvChecked(rows, sep) {
     const r = QalcCore.codec.saveChecked(TABLE_CSV, { rows, sep });
     if (r.ok) return r.text;

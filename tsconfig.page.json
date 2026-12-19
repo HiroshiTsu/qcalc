@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2020",
+    "lib": [
+      "es2020",
+      "dom",
+      "dom.iterable"
+    ],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": false,
+    "types": [],
+    "newLine": "lf",
+    "strict": false,
+    "noImplicitAny": false
+  },
+  "files": [
+    "app/assets/app.js",
+    "page/types/globals.d.ts"
+  ]
+}
