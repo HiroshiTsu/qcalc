@@ -102,7 +102,7 @@ function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
  const hook=[
  "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';",
  "window.qa={price:openPriceTool(),unit:openUnitPriceTool(),split:openSplitTool(),loan:openLoanTool(),pct:openPercentTool(),avg:openAvgCostTool(),pos:openPosSizeTool(),time:openTimeTool(),day:openDateTool(),",
- "statVal,statNumAll,statSum,boxNum,store,statOne,applyNumFmt,insertText,shownBefore,digitsMark,S,saveSettings,ansSkip,ansOf,renumberRead,historyCsv,parseHistoryFile,histFileSame,displayResult,ansBack,backupValue,backupCheck,digits,toolSaved,expandHistRefs,",
+ "statVal,statNumAll,statSum,boxAmount,store,statOne,applyNumFmt,insertText,shownBefore,digitsMark,S,saveSettings,ansSkip,ansOf,renumberRead,historyCsv,parseHistoryFile,histFileSame,displayResult,ansBack,backupValue,backupCheck,digits,toolSaved,expandHistRefs,",
  "setFmt:k=>{const old=NF;S.numfmt=k;applyNumFmt();numFmtTools(old);saveSettings()},",
  "importCSV:async(text,how)=>{const prev=sheet, prevSend=Bridge.send;let last=null;try{sheet=async()=>how; Bridge.send=async(op,x)=>{if(op!=='set_ans')throw Error(op);last=x;return {ok:true}};await readHistoryFile(text);return {ans:ansNowIndex(),last}}finally{sheet=prev;Bridge.send=prevSend}},",
  "hist:()=>history,reset:r=>{history=r;numberLines()},",

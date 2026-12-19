@@ -14,13 +14,15 @@
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
 
-## core の関数でページが呼ばないもの（18）
+## core の関数でページが呼ばないもの（20）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
 | 関数 | core の中で使う | 単体の試験 |
 |---|---|---|
+| QalcCore.clock.fixed | core の中で 8 回 | ある |
 | QalcCore.history.FORMAT | core の中で 1 回 | ある |
+| QalcCore.legacy.boxNum | core の中で 4 回 | ある |
 | QalcCore.numbers.frac | core の中で 9 回 | ある |
 | QalcCore.numbers.dec | core の中で 29 回 | ある |
 | QalcCore.numbers.exactDec | core の中で 5 回 | ある |

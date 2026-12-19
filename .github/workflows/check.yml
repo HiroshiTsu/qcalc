@@ -46,6 +46,8 @@ jobs:
         run: node tests/refactor/price-split.cjs .
       - name: The price and split tools with numbers of 17 to 200,000 digits (expected values worked out apart)
         run: node tests/refactor/price-split-sizes.cjs .
+      - name: The 13 other money tools and the statistics' readers against their golden net (FieldPolicy, 2.2.0)
+        run: node tests/refactor/money-tools.cjs .
       - name: engineForm with numbers of 200,000 digits (the same matches as before, in time)
         run: node tests/refactor/engineform-long.cjs .
       - name: A 200,000-digit answer used again with #n, saved, read and written as CSV, in time (every regular expression timed)
