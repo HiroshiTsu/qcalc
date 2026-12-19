@@ -7,7 +7,7 @@ import { readAmount } from '../src/numbers.ts';
 
 const DOT = { dec: '.', group: ',' }, COMMA = { dec: ',', group: '.' }, SPACE = { dec: ',', group: ' ' };
 
-// The cases of the old boxNum (core/src/legacy.ts, removed by D-060【４】, 12-20), now read with readAmount and POLICY.any (everything
+// The cases of the old boxNum (core/src/legacy.ts until D-060【４】, 12-20), now read with readAmount and POLICY.any (everything
 // boxNum read): the same numbers, as exact decimals; what boxNum gave as NaN is "bad", an empty box "empty".
 const num = (d: string): { kind: string; dec: string } => ({ kind: 'num', dec: d });
 test('readAmount (the cases of boxNum): the number formats, groups only between groups of three', () => {
@@ -225,7 +225,7 @@ test('QRF-24: a tab or a new line is not the separator of groups (a space and th
 import { POLICY } from '../src/numbers.ts';
 import type { FieldPolicy } from '../src/numbers.ts';
 
-test('FieldPolicy: money, rate, count, and the default (everything boxNum reads)', () => {
+test('FieldPolicy: money, rate, count, and the default (everything the old boxNum read)', () => {
   const D = { dec: '.', group: ',' }, num = (t: string, p: FieldPolicy = POLICY.any) => readAmount5(t, D, p);
   assert.deepEqual(num('1500円', POLICY.money), { kind: 'num', dec: '1500' });
   assert.deepEqual(num('1億2000万', POLICY.money), { kind: 'num', dec: '120000000' });
