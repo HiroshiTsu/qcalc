@@ -48,3 +48,9 @@
 | tests/refactor/price-split.cjs、tests/review6/check6-strict.cjs | — | 終了コード 0 |
 
 流していない：800 問・20 万桁（数の読み方と計算は変えていない）、全体試験（統合のあと）、実機。
+
+## 5. 画面（ui-review/ub-price-*.png、前 = 2.1.1、後 = このブランチ、360 px）
+
+- ub-price-before-360-ja、ub-price-after-360-ja、ub-price-before-360-en、ub-price-after-360-en（値段：割引と税）。
+- 後：値段の横に 円・万・億、割引と税率の横に %・割（英語は % だけ）。税率は例のボタン（10、8）が次の行に回る（360 px）。
+- タップ数：「3割」は 前：数字のキーボードで打てない（貼り付けだけ）→ 後：3 と 割 の 2 回。「1億2000万」は 後：1、億、2000、万。
