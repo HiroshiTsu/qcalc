@@ -33781,13 +33781,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const ls = [];
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('qalc.') === 0) ls.push(k); } } catch (e) { }
     const pre = (x) => ls.filter((k) => k.indexOf(x) === 0);
-    const study = ['qalc.practice.redo', 'qalc.physics.own', 'qalc.tool.physics', 'qalc.tool.practice', 'qalc.learn'];
+    // ((2.2.0, fix/symbol-settings-backup) and the symbols marked "I knew it" in the dictionary of symbols (D-054 S3)
+    const study = ['qalc.practice.redo', 'qalc.physics.own', 'qalc.tool.physics', 'qalc.tool.practice', 'qalc.learn', 'qalc.symlearned'];
     if (part === 'history') return ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.histimport', 'qalc.ansnos'];
     if (part === 'notes') return ['qalc.notes'];
     if (part === 'study') return study;
     if (part !== 'settings') return [];
     const all = ['qalc.settings', 'qalc.touched', 'qalc.lang', 'qalc.langsys', 'qalc.conv', 'qalc.conv.recent', 'qalc.tools.recent', 'qalc.lists.tab', 'qalc.area.mode', 'qalc.stats', 'qalc.shapes',
-      'qalc.sections', 'qalc.profile', 'qalc.stl', 'qalc.vol.custom', 'qalc.vol.signed', 'qalc.forms', 'qalc.tablecopy', 'qalc.tbopen']
+      'qalc.sections', 'qalc.profile', 'qalc.stl', 'qalc.vol.custom', 'qalc.vol.signed', 'qalc.forms', 'qalc.tablecopy', 'qalc.tbopen',
+      // ((2.2.0, fix/symbol-settings-backup) the page of symbols (D-054 S2): its field, the pinned and the recent symbols, <= → ≤ as typed;
+      // kept in storage keys of their own, they were neither in the data file nor cleared with the settings)
+      'qalc.symfield', 'qalc.sympins', 'qalc.symrecent', 'qalc.symreplace',
+      // (and the programmer's keys: the base typed, the width and the sign, kept since 1.x on the phone only: found while looking for the others)
+      'qalc.prog']
       .concat(RESET_PLOT, DIGIT_SCREENS().map((x) => 'qalc.digits.' + x[0]), TOOLS.map((t) => 'qalc.tool.' + t[0]), pre('qalc.digits.'), pre('qalc.tool.'), pre('qalc.plot.'), pre('qalc.plot3d.'));
     return Array.from(new Set(all)).filter((k) => !/\.ok$/.test(k) && study.indexOf(k) < 0);
   }
@@ -33976,9 +33982,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const textOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_INPUT;
   const defVarOk = (v) => plainObj(v) && nameOk(v.name) && textOk(v.value);
   const defFuncOk = (x) => plainObj(x) && nameOk(x.name) && textOk(x.expr) && (x.sig === undefined || nameOk(x.sig));
+  // ((2.2.0, fix/symbol-settings-backup) a list of symbols of the file (pinned: 20 at most, recent: 12), taken only as the core keeps it:
+  // ids of the ledger with a key, no repeats, in the same order (keysOf gives the same list back); else left out (the setting here stays)
+  const symIdsOk = (v, max, pins) => Array.isArray(v) && v.length <= max && v.every((x) => typeof x === 'string' && x.length <= 40)
+    && QalcCore.symbols.keysOf('mine', pins ? { pins: v, recent: [] } : { pins: [], recent: v }, 'en').map((key) => key.id).join('\n') === v.join('\n');
   // a value of the file as it may be kept, or undefined (left out): the kinds the app writes
   function backupValue(k, v) {
     if (v === null || v === undefined) return undefined;
+    if (k === 'qalc.symfield') return typeof v === 'string' && QalcCore.symbols.KEY_FIELDS.some((f) => f === v) ? v : undefined;
+    if (k === 'qalc.sympins') return symIdsOk(v, 20, true) ? v : undefined;
+    if (k === 'qalc.symrecent') return symIdsOk(v, 12, false) ? v : undefined;
+    if (k === 'qalc.symreplace') return typeof v === 'boolean' ? v : undefined;
+    if (k === 'qalc.symlearned') return Array.isArray(v) && v.length <= 200 && v.every((x) => typeof x === 'string' && x.length <= 40 && !!QalcCore.symbols.symbolById(x)) ? v : undefined;
+    if (k === 'qalc.prog') return plainObj(v) && [10, 16, 2, 8].indexOf(v.ib) >= 0 && [8, 16, 32, 64].indexOf(v.w) >= 0 && typeof v.signed === 'boolean' ? { ib: v.ib, w: v.w, signed: v.signed } : undefined;
     if (k === 'qalc.history') {
       // ((2.1.0, fix/backup-safety, B-10 H02) every line as the start keeps it (histLineCheck: an expression and an answer, or the input
       // and the answer of a tool), and no more than the 300 kept; else none, and the file is not read (backupCheck). Until then a line
