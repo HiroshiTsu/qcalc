@@ -7,6 +7,7 @@
   // the height and the amount; the profile drawn, and the solid in 3D (the 3D graph: Pro).
   const PF_UNITS = ['mm', 'cm', 'm', 'in'];
   const PF_CM3 = { mm: 1e-3, cm: 1, m: 1e6, in: 16.387064 }; // cm³ in one unit³
+  const PF_CM3T = { mm: '0.001', cm: '1', m: '1000000', in: '16.387064' }; // ((2.2.0, D-060【３】) the same, exactly, for the expressions
   const PF_EX = () => [
     [tr('Stepped shaft (iron)', '段付きの軸（鉄）'), { unit: 'mm', dia: true, rows: [[0, 20], [30, 20], [30, 12], [70, 12]], inner: [], dens: 'iron' }],
     [tr('Cup', 'コップ'), { unit: 'cm', dia: true, rows: [[0, 6], [10, 8]], inner: [[0.5, 5.4], [10, 7.6]], dens: '' }],
@@ -26,7 +27,9 @@
       if (!isFinite(d)) return { error: trf('Row {0}: enter the size as a number', '{0} 行目：大きさを数で入れてください', i + 1), row: i, col: 1 };
       if (d < 0) return { error: trf('Row {0}: a diameter or radius cannot be negative', '{0} 行目：直径・半径は負にできません', i + 1), row: i, col: 1 };
       if (pts.length && z < pts[pts.length - 1].z) return { error: trf('Row {0}: the positions must not go down from row to row (the same position twice makes a step)', '{0} 行目：位置は行ごとに同じか大きくしてください（同じ位置を 2 回入れると段になります）', i + 1), row: i, col: 0 };
-      pts.push({ z, r: dia ? d / 2 : d, zs: exprNum(z), rs: dia ? '(' + exprNum(d) + ' / 2)' : exprNum(d) });
+      // ((2.2.0, D-060【３】) zs, rs: the position and the size as typed (statPlain: every digit), not 12 significant digits (exprNum)
+      const zt = statPlain(a).replace(/^-/, '−'), dt = statPlain(b).replace(/^-/, '−');
+      pts.push({ z, r: dia ? d / 2 : d, zs: zt, rs: dia ? '(' + dt + ' / 2)' : dt });
     }
     if (pts.length < 2 || pts[pts.length - 1].z === pts[0].z) return { error: tr('Enter at least two points at different positions', '位置の違う点を 2 つ以上入れてください') };
     return pts;
@@ -92,6 +95,21 @@
   // the exact volume of a straight profile for the engine: π × Σ h (r₀² + r₀ r₁ + r₁²) / 3
   const pfExact = (pts) => 'π × (' + pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z > a.z)
     .map(([a, b]) => `(${b.zs} − ${a.zs}) × (${a.rs}^2 + ${a.rs} × ${b.rs} + ${b.rs}^2) / 3`).join(' + ') + ')';
+  // ((2.2.0, D-060【３】) the exact surface of a straight profile for the engine: π × (Σ (r₀ + r₁) √(h² + (r₁ − r₀)²) + Σ |r₁² − r₀²| at
+  // the steps + r² of the two ends), as pfShape works it out
+  const pfSurfaceExact = (pts) => {
+    const side = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z > a.z).map(([a, b]) => `(${a.rs} + ${b.rs}) × √((${b.zs} − ${a.zs})^2 + (${b.rs} − ${a.rs})^2)`);
+    const steps = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z === a.z).map(([a, b]) => `abs(${b.rs}^2 − ${a.rs}^2)`);
+    return 'π × (' + side.concat(steps, [`${pts[0].rs}^2`, `${pts[pts.length - 1].rs}^2`]).join(' + ') + ')';
+  };
+  // ((2.2.0, D-060【３】) the density of pfDensity as an exact text in g/cm³ for the expressions ("7.85", "1.23 / 1000"), or ''
+  function pfDensityText(key, typed) {
+    const d = key === 'own' ? String(typed || '') : (DENSITIES.find((x) => x[0] === key) || [])[2];
+    const m = d ? /^\s*([^\s a-zA-Z]+)\s*(.*)$/.exec(d.replace(/\^3|³/g, '3')) : null;
+    if (!m) return '';
+    const t = key === 'own' ? statPlain(m[1]) : m[1], u = m[2].replace(/\s+/g, '').toLowerCase();
+    return !t ? '' : u === 'kg/m3' ? t + ' / 1000' : t;
+  }
   // a density typed or chosen, in g/cm³ (t/m³ and kg/L are the same; kg/m³ is a thousandth)
   function pfDensity(key, typed) {
     const d = key === 'own' ? String(typed || '') : (DENSITIES.find((x) => x[0] === key) || [])[2];
@@ -209,6 +227,7 @@
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), el('span', { class: 'geo-val', text: shown }));
         outs.append(node);
         D.vals.push({ name, small, text: shown, expr }); // (BG21: for the 3D view)
+        if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'profile', name, value: shown, expr }); // ((2.2.0) the test server only: tests/ui/test-exprrows220.js
         return node;
       };
       const mark = (box, r, c) => { const ins = box.querySelectorAll('input'); if (ins[r * 2 + c]) ins[r * 2 + c].setAttribute('aria-invalid', 'true'); };
@@ -240,7 +259,11 @@
         drawPic(o, i, so, si);
         const u = D.unit, u3 = ' ' + u + '³';
         // the exact outer volume (straight pieces) from the engine
-        let outerText = '≈ ' + pk(so.volume, 'vol') + u3, outerExpr = exprNum(so.volume) + ' ' + u + '^3';
+        // ((2.2.0, D-060【３】) the expressions: straight, the exact formulas of the points as typed (the outer volume, the capacity, the
+        // material, the weight, the surface, the height); smooth (worked out here in floating point), the values with 12 significant digits
+        // (approxExpr), as exprNum wrote every row until then
+        const pfEx = !D.smooth, oV = '(' + pfExact(o) + ')', iV = i ? '(' + pfExact(i) + ')' : '';
+        let outerText = '≈ ' + pk(so.volume, 'vol') + u3, outerExpr = approxExpr(so.volume) + ' ' + u + '^3';
         if (!D.smooth) {
           const r = await Bridge.send('calc', { expr: pfExact(o), opts: engineOpts(), timeout: 4000 });
           if (seq !== D.seq) return;
@@ -251,23 +274,25 @@
         if (si) {
           cap = si.volume;
           const ml = cap * PF_CM3[u];
-          row(tr('Inner capacity', '内側の容量'), mlText(ml), '≈ ' + pk(cap, 'vol') + u3, exprNum(cap) + ' ' + u + '^3');
+          row(tr('Inner capacity', '内側の容量'), mlText(ml), '≈ ' + pk(cap, 'vol') + u3, (pfEx ? iV : approxExpr(cap)) + ' ' + u + '^3');
           const f = statVal(D.shrink);
           if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); msg.textContent = decSign(tr('Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')); }
-          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('After shrinking {0} %', '収縮 {0} % のあとの容量', statNum(f)), trf('× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), mlText(ml * k), exprNum(cap * k) + ' ' + u + '^3'); }
+          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('After shrinking {0} %', '収縮 {0} % のあとの容量', statNum(f)), trf('× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), mlText(ml * k), (pfEx ? iV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(cap * k)) + ' ' + u + '^3'); }
         } else {
           const f = statVal(D.shrink);
           if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); msg.textContent = decSign(tr('Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')); }
-          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('After shrinking {0} %', '収縮 {0} % のあとの体積', statNum(f)), trf('× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), '≈ ' + pk(so.volume * k, 'vol') + u3, exprNum(so.volume * k) + ' ' + u + '^3'); }
+          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('After shrinking {0} %', '収縮 {0} % のあとの体積', statNum(f)), trf('× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), '≈ ' + pk(so.volume * k, 'vol') + u3, (pfEx ? oV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(so.volume * k)) + ' ' + u + '^3'); }
         }
         const mat = so.volume - cap;
         if (si && mat < 0) msg.textContent = tr('The inner profile is larger than the outer one somewhere: check the sizes', '内側の輪郭が外側より大きいところがあります。大きさを確かめてください');
-        if (si) row(tr('Material', '材料の体積'), tr('outer − inner', '外側 − 内側'), '≈ ' + pk(mat, 'vol') + u3, exprNum(mat) + ' ' + u + '^3');
+        const matE = pfEx ? (si ? '(' + oV + ' − ' + iV + ')' : oV) : approxExpr(mat);
+        if (si) row(tr('Material', '材料の体積'), tr('outer − inner', '外側 − 内側'), '≈ ' + pk(mat, 'vol') + u3, matE + ' ' + u + '^3');
         const rho = pfDensity(D.dens, D.dv);
         if (D.dens && !isFinite(rho)) { densIn.setAttribute('aria-invalid', 'true'); row(tr('Weight', '重さ'), '', decSign(tr('check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）')), ''); }
-        else if (isFinite(rho)) { densIn.removeAttribute('aria-invalid'); const g = mat * PF_CM3[u] * rho; row(tr('Weight', '重さ'), trf('{0} g/cm³', '{0} g/cm³', statNum(rho)) + (D.dens !== 'own' && D.dens !== 'water' ? tr(' (typical)', '（目安）') : ''), g >= 1000 ? '≈ ' + pk(g / 1000, 'mass') + ' kg' : '≈ ' + pk(g, 'mass') + ' g', exprNum(g) + ' g'); }
-        row(tr('Surface area', '表面積'), tr('outside: the side, the steps and the two ends', '外側：側面・段・両端の面'), '≈ ' + pk(so.surface, 'area') + ' ' + u + '²', exprNum(so.surface) + ' ' + u + '^2');
-        row(tr('Height', '高さ'), '', pv(so.height) + ' ' + u, exprNum(so.height) + ' ' + u);
+        else if (isFinite(rho)) { densIn.removeAttribute('aria-invalid'); const g = mat * PF_CM3[u] * rho; row(tr('Weight', '重さ'), trf('{0} g/cm³', '{0} g/cm³', statNum(rho)) + (D.dens !== 'own' && D.dens !== 'water' ? tr(' (typical)', '（目安）') : ''), g >= 1000 ? '≈ ' + pk(g / 1000, 'mass') + ' kg' : '≈ ' + pk(g, 'mass') + ' g', (pfEx && pfDensityText(D.dens, D.dv) ? matE + ' × ' + PF_CM3T[u] + ' × ' + pfDensityText(D.dens, D.dv) : approxExpr(g)) + ' g'); }
+        row(tr('Surface area', '表面積'), tr('outside: the side, the steps and the two ends', '外側：側面・段・両端の面'), '≈ ' + pk(so.surface, 'area') + ' ' + u + '²', (pfEx ? '(' + pfSurfaceExact(o) + ')' : approxExpr(so.surface)) + ' ' + u + '^2');
+        const oPts = /** @type {Array<{ zs: string }>} */ (o); // (the points: o.error returned above)
+        row(tr('Height', '高さ'), '', pv(so.height) + ' ' + u, '(' + oPts[oPts.length - 1].zs + ' − ' + oPts[0].zs + ') ' + u);
         // 3D (QCalc Pro): the points of the profile, turned about the axis by profileModel
         D.three = { o, i: si ? i : null, smooth: D.smooth };
         view.hidden = false;
