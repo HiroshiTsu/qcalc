@@ -665,8 +665,9 @@
           const t = normalizeExpr(s);
           // (converted by the engine: "500 g", "1 kg to g" = "1000 g"; a volume to mL)
           for (const base of ['g', 'mL']) {
-            const r = await Bridge.send('calc', { expr: `(${t}) to ${base}`, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, fraction: 'decimal', notation: 'auto', base: 10, units: 'none' }), timeout: 1500 });
-            const m = r.ok && r.result && r.result.replace(/^≈\s*/, '').match(new RegExp('^([0-9.]+(?:E[−+-]?\\d+)?)\\s*' + base + '$'));
+            // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine): no amount from a reply with an error or an uncertain interval
+            const r = await askEngine(`(${t}) to ${base}`, Object.assign(engineOpts(), { approx: 'approx', grouping: false, fraction: 'decimal', notation: 'auto', base: 10, units: 'none' }), 1500);
+            const m = r.ok && r.text.replace(/^≈\s*/, '').match(new RegExp('^([0-9.]+(?:E[−+-]?\\d+)?)\\s*' + base + '$'));
             if (m && Number(m[1]) > 0) return { n: Number(m[1].replace('−', '-')), kind: base };
           }
           return null;
@@ -1277,8 +1278,9 @@
   // loss split into the part of the price and the part of the exchange rate
   const FX_CURS = ['USD', 'EUR', 'GBP', 'CNY', 'HKD', 'KRW', 'TWD', 'AUD', 'CAD', 'CHF', 'SGD', 'INR', 'JPY'];
   async function fxRate(cur, home) {
-    const r = await Bridge.send('calc', { expr: `(1 (${cur})) / (1 (${home}))`, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', units: 'none', precision: 16 }), timeout: 3000 });
-    const t = r.ok && r.result ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '').replace(/−/g, '-') : '';
+    // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine), as the unit price's amounts
+    const r = await askEngine(`(1 (${cur})) / (1 (${home}))`, Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', units: 'none', precision: 16 }), 3000);
+    const t = r.ok ? r.text.split(' ≈ ').pop().replace(/^[≈=]\s*/, '').replace(/−/g, '-') : '';
     const v = /^-?[\d.]+(E[-+]?\d+)?$/.test(t) ? Number(t) : NaN;
     return v > 0 ? v : NaN;
   }

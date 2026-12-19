@@ -280,7 +280,30 @@ async function raiseDigits(o) {
     }
     return { found, P, timedOut };
 }
-return Object.freeze({ settlePM, pmRight, raiseDigits });
+/**
+ * The answer of a tool's question as the gate takes it: none when the reply failed, timed out, said an error or gave nothing; an answer
+ * with an interval "a±b" (the engine could not make all the digits asked certain) as the digits of it that are right (settlePM), or none
+ * when fewer than want significant digits are right (pmRight), as the answers of the calculator are taken (lossKind of app.js: "settle"
+ * or "interval"); else the text as it is. want: the digits asked of the engine. Until then a tool took "1.23±0.05" as an expression or
+ * as no number at all, and an answer that came with an error as an answer.
+ */
+function toolAnswer(r, want) {
+    if (!r || !r.ok)
+        return { ok: false, why: 'failed' };
+    if (r.timeout)
+        return { ok: false, why: 'timeout' };
+    if ((r.messages || []).some((m) => !!m && m.type === 'error'))
+        return { ok: false, why: 'error' };
+    const t = String(r.result == null ? '' : r.result).trim();
+    if (!t)
+        return { ok: false, why: 'empty' };
+    if (t.indexOf('±') < 0)
+        return { ok: true, text: t, approx: !!r.approx };
+    if (pmRight(t) < want)
+        return { ok: false, why: 'interval' };
+    return { ok: true, text: settlePM(t), approx: true };
+}
+return Object.freeze({ settlePM, pmRight, raiseDigits, toolAnswer });
 })();
 // ---- core/src/history.ts
 core.history = (function () {
