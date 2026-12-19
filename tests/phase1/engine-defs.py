@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""SAN-01 (D-060【２】, 2.2.0): the definitions of the engine answer within their time limit, and a definition longer than the page's
+MAX_INPUT (20,000 characters) is refused at once.
+
+Before 2.2.0 define_var and define_func had no time limit (only calc, plot, plot3d and set_ans were under the watchdog): a function of
+x+x+…+x took 1.9 s with 10,000 x, 15 s with 30,000 and 160 s with 100,000 on a computer, the engine answering nothing else meanwhile
+(refactor-cpp-sanitizers.md, SAN-01). The engine now (1) refuses a name, value or title longer than 20,000 characters (counted as
+characters, not bytes) and (2) puts define_var, define_func, catalog, user_defs and delete_def under the watchdog: past the request's
+"timeout" (20 s when not given) + 3 s it answers {"ok": false, "code": "timeout", "restart": true} and ends, so that the app starts a
+new engine (the definition is not saved).
+
+Linux: python3 -I tests/phase1/engine-defs.py [engine command …]
+  (default: the app's engine app/jniLibs/arm64-v8a/libqalcengine.so, under qemu-aarch64-static when this computer is not arm64)
+"""
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+results = []
+
+
+def check(name, condition, label, detail=''):
+    results.append({'case': name, 'ok': bool(condition)})
+    print(('PASS ' if condition else 'FAIL ') + name + ' ' + label + ('' if condition else '  ← ' + str(detail)[:300]), flush=True)
+
+
+class Engine:
+    def __init__(self, cmd, home):
+        self.cmd, self.home, self.p, self.n = cmd, home, None, 0
+
+    def alive(self):
+        return self.p is not None and self.p.poll() is None
+
+    def start(self):
+        env = dict(os.environ, HOME=self.home, QALC_CURRENCY='JPY')
+        self.p = subprocess.Popen(self.cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                  env=env, bufsize=1)
+        self.ask('init', {}, 180)
+
+    def ask(self, cmd, params, limit=120):
+        """One request: (reply or None when the engine ended without one, seconds from sending to the reply)."""
+        if not self.alive():
+            self.start()
+        self.n += 1
+        rid = 'r%d' % self.n
+        line = json.dumps(dict(params, id=rid, cmd=cmd), ensure_ascii=False)
+        t0 = time.monotonic()
+        self.p.stdin.write(line + '\n')
+        self.p.stdin.flush()
+        while time.monotonic() - t0 < limit:
+            out = self.p.stdout.readline()
+            if not out:
+                return None, time.monotonic() - t0
+            try:
+                r = json.loads(out)
+            except ValueError:
+                continue
+            if r.get('id') == rid and 'event' not in r:
+                return r, time.monotonic() - t0
+        raise TimeoutError(cmd + ': no reply in %d s' % limit)
+
+    def stop(self):
+        if self.alive():
+            self.p.stdin.close()
+            try:
+                self.p.wait(10)
+            except subprocess.TimeoutExpired:
+                self.p.kill()
+
+
+def page_max_input():
+    m = re.search(r'\bMAX_INPUT = (\d+)', (ROOT / 'page/app/0070-history.js').read_text(encoding='utf-8'))
+    return int(m.group(1)) if m else None
+
+
+def bridge_source():
+    return (ROOT / 'bridge/qalc-engine.cc').read_text(encoding='utf-8')
+
+
+def main():
+    if len(sys.argv) > 1:
+        cmd, tmp_exe = sys.argv[1:], None
+    else:
+        tmp_exe = Path(tempfile.mkdtemp(prefix='engine-defs-exe-')) / 'engine'
+        shutil.copyfile(ROOT / 'app/jniLibs/arm64-v8a/libqalcengine.so', tmp_exe)
+        tmp_exe.chmod(0o700)
+        cmd = ([] if platform.machine() in ('aarch64', 'arm64') else [shutil.which('qemu-aarch64-static') or 'qemu-aarch64']) + [str(tmp_exe)]
+    home = tempfile.mkdtemp(prefix='engine-defs-')
+    e = Engine(cmd, home)
+    LIMIT = 20000
+    SLACK = 2.5  # the watchdog looks every 0.2 s; qemu and a busy computer
+
+    # SD00: the engine's limit is the page's MAX_INPUT (one number in two places)
+    src = bridge_source()
+    m = re.search(r'static const (?:size_t|int) MAX_DEF_INPUT = (\d+);', src)
+    check('SD00', m and int(m.group(1)) == page_max_input() == LIMIT, 'the engine\'s MAX_DEF_INPUT is the page\'s MAX_INPUT (20,000)',
+          (m and m.group(1), page_max_input()))
+
+    # SD01: the commands of definitions are under the watchdog (the list in main())
+    w = re.search(r'static bool watched_command\(const string &cmd\) \{([^}]*)\}', src)
+    want = ['calc', 'plot', 'plot3d', 'set_ans', 'define_var', 'define_func', 'catalog', 'user_defs', 'delete_def']
+    check('SD01', w and all('"%s"' % c in w.group(1) for c in want), 'watched: ' + ', '.join(want), w and w.group(1).strip())
+
+    # SD02: a short definition as before, at once ("sq" is a built-in name of the engine)
+    r, s = e.ask('define_func', {'name': 'qsq', 'expr': 'x^2', 'timeout': 2000})
+    check('SD02', r and r.get('ok') and r.get('saved') is True and s < 2 + SLACK, 'f(x) = x^2 defined and saved (%.2f s)' % s, r)
+    r, s = e.ask('calc', {'expr': 'qsq(7)', 'opts': {'precision': 15}, 'timeout': 3000})
+    check('SD02b', r and r.get('result') == '49', 'qsq(7) = 49', r)
+
+    # SD03, SD04: 20,001 characters refused at once, without stopping the engine (value of a function, of a variable)
+    long_fn = 'x' * (LIMIT + 1)  # 20,001 characters
+    pid = e.p.pid
+    r, s = e.ask('define_func', {'name': 'flong', 'expr': long_fn, 'timeout': 1000})
+    check('SD03', r and r.get('ok') is False and 'at most 20,000 characters' in (r.get('error') or '') and s < 1 + SLACK and not r.get('restart'),
+          'a function of 20,001 characters refused at once (%.2f s)' % s, r)
+    r, s = e.ask('define_var', {'name': 'vlong', 'value': '1' + '+1' * 10000, 'timeout': 1000})
+    check('SD04', r and r.get('ok') is False and 'at most 20,000 characters' in (r.get('error') or '') and s < 1 + SLACK,
+          'a variable of 20,001 characters refused at once (%.2f s)' % s, r)
+    r, s = e.ask('calc', {'expr': '1+1', 'opts': {'precision': 15}, 'timeout': 3000})
+    check('SD05', r and r.get('result') == '2' and e.p.pid == pid, 'the same engine answers 1+1 = 2 after the refusals', r)
+
+    # SD06: a function of exactly 20,000 characters is not refused for its length, and answers within timeout + 3 s (defined, or
+    # stopped by the watchdog with a reply that says so and a new engine to start)
+    # (x × x × … written as xxx…x: the slow case of SAN-01, 7.9 s on a computer before the fix, more on a phone)
+    fn20k = 'x' * LIMIT
+    r, s = e.ask('define_func', {'name': 'f20k', 'expr': fn20k, 'timeout': 1000}, 300)
+    stopped = bool(r and r.get('ok') is False and r.get('code') == 'timeout' and r.get('restart') is True
+                   and r.get('error') == 'The definition took too long and was stopped')
+    defined = bool(r and r.get('ok') is True)
+    check('SD06', (stopped or defined) and s < 1 + 3 + SLACK,
+          'a function of 20,000 characters: %s in %.2f s (limit 1 s + 3 s)' % ('stopped' if stopped else ('defined' if defined else '?'), s), r)
+
+    # SD07: after it, the definitions are as the reply said: a function stopped is not kept (the new engine reads the file)
+    r, s = e.ask('user_defs', {})
+    names = [f.get('name') for f in (r or {}).get('functions', [])]
+    check('SD07', r and r.get('ok') and ('qsq' in names) and (('f20k' in names) == defined), 'user_defs: qsq kept, f20k %s' % ('kept' if defined else 'not kept'), names)
+
+    # SD08: 20,000 characters counted as characters, not bytes ("×" is 2 bytes): not refused for its length
+    fnmb = '2x' + '×x' * 9999
+    assert len(fnmb) == LIMIT and len(fnmb.encode('utf-8')) > LIMIT
+    r, s = e.ask('define_func', {'name': 'fmb', 'expr': fnmb, 'timeout': 1000}, 300)
+    check('SD08', r and 'at most 20,000 characters' not in (r.get('error') or '') and s < 1 + 3 + SLACK,
+          '20,000 characters of 29,999 bytes: not refused for its length (%.2f s)' % s, r)
+
+    # SD09: a name and a title past the limit too
+    r, s = e.ask('define_var', {'name': 'a' * (LIMIT + 1), 'value': '5', 'timeout': 1000})
+    check('SD09', r and r.get('ok') is False and 'at most 20,000 characters' in (r.get('error') or ''), 'a name of 20,001 characters refused', r)
+    r, s = e.ask('define_var', {'name': 'tv', 'value': '5', 'title': 't' * (LIMIT + 1), 'timeout': 1000})
+    check('SD09b', r and r.get('ok') is False and 'at most 20,000 characters' in (r.get('error') or ''), 'a title of 20,001 characters refused', r)
+
+    # SD10: catalog, user_defs and delete_def as before (under the watchdog with their default time, 20 s)
+    r, s = e.ask('catalog', {'kind': 'units'})
+    check('SD10', r and r.get('ok') and len(r.get('items', [])) > 100 and s < 20, 'catalog of units (%d, %.2f s)' % (len((r or {}).get('items', [])), s), (r or {}).get('error'))
+    r, s = e.ask('delete_def', {'kind': 'function', 'name': 'qsq'})
+    check('SD10b', r and r.get('ok'), 'delete_def qsq', r)
+    r, s = e.ask('user_defs', {})
+    check('SD10c', r and r.get('ok') and 'qsq' not in [f.get('name') for f in r.get('functions', [])], 'user_defs without qsq', r and r.get('functions'))
+
+    e.stop()
+    shutil.rmtree(home, ignore_errors=True)
+    if tmp_exe:
+        shutil.rmtree(tmp_exe.parent, ignore_errors=True)
+    bad = [x['case'] for x in results if not x['ok']]
+    print(json.dumps({'cases': len(results), 'failed': bad}))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()
