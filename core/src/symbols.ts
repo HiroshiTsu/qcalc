@@ -834,7 +834,9 @@ export function findSymbols(typed: string, lang: string, max: number): readonly 
   const lo = keys.findIndex((k) => k >= q);
   const found: Key[] = [];
   if (lo !== -1) for (const k of keys.slice(lo)) { if (!k.startsWith(q)) break; found.push(...(at.get(k) as Key[])); }
-  const score = (f: Key): number => (f.key === q ? 0 : 1000) + f.rank * 100 + Math.min(f.key.length, 99);
+  // the exact name first, then the kind of name (rank), then the stage of school (S4, 12-20: raíz → √ of junior high before ∛ ∜), then
+  // the shorter name
+  const score = (f: Key): number => (f.key === q ? 0 : 10000) + f.rank * 1000 + STAGES.indexOf(f.sym.stage) * 100 + Math.min(f.key.length, 99);
   found.sort((a, b) => score(a) - score(b));
   const out: Sym[] = [];
   for (const f of found) { if (!out.includes(f.sym)) out.push(f.sym); if (out.length >= max) break; }
