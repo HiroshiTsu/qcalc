@@ -1,0 +1,1811 @@
+{
+ "base": "http://127.0.0.1:8799/",
+ "passed": 63,
+ "failed": 0,
+ "want": 63,
+ "rows": [
+  {
+   "id": "P1 en 360×740",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "48 + 20%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Fractions stay exact (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 en 360×740",
+   "name": "Examples and tips: \"Everyday examples\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Everyday examples",
+    "rows": [
+     "60 mph to km/h",
+     "Loan 300,000 · 30 yearsOpens the loan tool with these values"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 en 360×740",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/en/graph3d.webp",
+     "pro/en/history.webp",
+     "pro/en/notes.webp",
+     "pro/en/profile.webp",
+     "pro/en/tank.webp",
+     "pro/en/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "High precisionUp to 200000 significant digits (free: up to 1000)",
+     "3D graphsTurn it with a finger and see it from every side",
+     "Export the historyOpen the whole history in a spreadsheet",
+     "More calculation notes, saved as filesKeep several memos and save them as files",
+     "Solid from a profileVolume, weight and surface from the diameters you measured",
+     "Tank heads and quick-reference tablesTanks with heads too: the amount of liquid from its level",
+     "STL files for 3D printersPrint the solids you made on a 3D printer"
+    ],
+    "alts": [
+     "3D graphs",
+     "Export the history",
+     "More calculation notes, saved as files",
+     "Solid from a profile",
+     "Tank heads and quick-reference tables",
+     "STL files for 3D printers"
+    ],
+    "stripRight": 346,
+    "buyTop": 442,
+    "buyBottom": 491,
+    "H": 740,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY en 360×740",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 740 high)",
+   "ok": true,
+   "detail": {
+    "top": 442,
+    "bottom": 491,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 en 320×640",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "48 + 20%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Fractions stay exact (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 en 320×640",
+   "name": "Examples and tips: \"Everyday examples\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Everyday examples",
+    "rows": [
+     "60 mph to km/h",
+     "Loan 300,000 · 30 yearsOpens the loan tool with these values"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 en 320×640",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/en/graph3d.webp",
+     "pro/en/history.webp",
+     "pro/en/notes.webp",
+     "pro/en/profile.webp",
+     "pro/en/tank.webp",
+     "pro/en/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "High precisionUp to 200000 significant digits (free: up to 1000)",
+     "3D graphsTurn it with a finger and see it from every side",
+     "Export the historyOpen the whole history in a spreadsheet",
+     "More calculation notes, saved as filesKeep several memos and save them as files",
+     "Solid from a profileVolume, weight and surface from the diameters you measured",
+     "Tank heads and quick-reference tablesTanks with heads too: the amount of liquid from its level",
+     "STL files for 3D printersPrint the solids you made on a 3D printer"
+    ],
+    "alts": [
+     "3D graphs",
+     "Export the history",
+     "More calculation notes, saved as files",
+     "Solid from a profile",
+     "Tank heads and quick-reference tables",
+     "STL files for 3D printers"
+    ],
+    "stripRight": 306,
+    "buyTop": 451,
+    "buyBottom": 500,
+    "H": 640,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY en 320×640",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 640 high)",
+   "ok": true,
+   "detail": {
+    "top": 451,
+    "bottom": 500,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 ja 360×740",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "1980 − 10%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "分数のまま正確に (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 ja 360×740",
+   "name": "Examples and tips: \"身近な例\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "身近な例",
+    "rows": [
+     "30 坪 to m²30 坪を平方メートルに",
+     "ローン 3000 万円・35 年この値でローンの計算を開きます"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 ja 360×740",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/ja/graph3d.webp",
+     "pro/ja/history.webp",
+     "pro/ja/notes.webp",
+     "pro/ja/profile.webp",
+     "pro/ja/tank.webp",
+     "pro/ja/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "高精度有効桁数は最大 200000 桁（無料版は 1000 桁まで）",
+     "3D グラフ指で回して、どの向きからでも見られます",
+     "履歴の書き出し履歴をまとめて表計算ソフトで開けます",
+     "計算メモの 2 つ目以降と書き出しメモをいくつも作って、ファイルに保存できます",
+     "輪郭から回転体測った直径から、体積・重さ・表面積が分かります",
+     "タンクの鏡板と早見表鏡板の付いたタンクでも、液面の高さから液量が分かります",
+     "STL ファイル（3D プリンター）作った立体を 3D プリンターで印刷できます"
+    ],
+    "alts": [
+     "3D グラフ",
+     "履歴の書き出し",
+     "計算メモの 2 つ目以降と書き出し",
+     "輪郭から回転体",
+     "タンクの鏡板と早見表",
+     "STL ファイル（3D プリンター）"
+    ],
+    "stripRight": 346,
+    "buyTop": 408,
+    "buyBottom": 457,
+    "H": 740,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY ja 360×740",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 740 high)",
+   "ok": true,
+   "detail": {
+    "top": 408,
+    "bottom": 457,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 ja 320×640",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "1980 − 10%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "分数のまま正確に (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 ja 320×640",
+   "name": "Examples and tips: \"身近な例\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "身近な例",
+    "rows": [
+     "30 坪 to m²30 坪を平方メートルに",
+     "ローン 3000 万円・35 年この値でローンの計算を開きます"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 ja 320×640",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/ja/graph3d.webp",
+     "pro/ja/history.webp",
+     "pro/ja/notes.webp",
+     "pro/ja/profile.webp",
+     "pro/ja/tank.webp",
+     "pro/ja/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "高精度有効桁数は最大 200000 桁（無料版は 1000 桁まで）",
+     "3D グラフ指で回して、どの向きからでも見られます",
+     "履歴の書き出し履歴をまとめて表計算ソフトで開けます",
+     "計算メモの 2 つ目以降と書き出しメモをいくつも作って、ファイルに保存できます",
+     "輪郭から回転体測った直径から、体積・重さ・表面積が分かります",
+     "タンクの鏡板と早見表鏡板の付いたタンクでも、液面の高さから液量が分かります",
+     "STL ファイル（3D プリンター）作った立体を 3D プリンターで印刷できます"
+    ],
+    "alts": [
+     "3D グラフ",
+     "履歴の書き出し",
+     "計算メモの 2 つ目以降と書き出し",
+     "輪郭から回転体",
+     "タンクの鏡板と早見表",
+     "STL ファイル（3D プリンター）"
+    ],
+    "stripRight": 306,
+    "buyTop": 444,
+    "buyBottom": 493,
+    "H": 640,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY ja 320×640",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 640 high)",
+   "ok": true,
+   "detail": {
+    "top": 444,
+    "bottom": 493,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 de 360×740",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "80 − 15%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Brüche bleiben exakt (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 de 360×740",
+   "name": "Examples and tips: \"Beispiele aus dem Alltag\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Beispiele aus dem Alltag",
+    "rows": [
+     "100 km to mi",
+     "Kredit 200.000 · 25 JahreÖffnet den Kreditrechner mit diesen"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 de 360×740",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/de/graph3d.webp",
+     "pro/de/history.webp",
+     "pro/de/notes.webp",
+     "pro/de/profile.webp",
+     "pro/de/tank.webp",
+     "pro/de/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "Hohe GenauigkeitBis zu 200000 signifikante Stellen (kostenlos: bis 1000)",
+     "3D-GraphenMit dem Finger drehen und von allen Seiten ansehen",
+     "Verlauf exportierenDen ganzen Verlauf in einer Tabellenkalkulation öffnen",
+     "Weitere Rechennotizen, als Dateien gespeichertMehrere Notizen anlegen und als Dateien speichern",
+     "Körper aus einem ProfilVolumen, Gewicht und Oberfläche aus gemessenen Durchmessern",
+     "Tankböden und ÜbersichtstabellenAuch Tanks mit Böden: die Füllmenge aus der Füllhöhe",
+     "STL-Dateien für 3D-DruckerDeine Körper auf einem 3D-Drucker ausdrucken"
+    ],
+    "alts": [
+     "3D-Graphen",
+     "Verlauf exportieren",
+     "Weitere Rechennotizen, als Dateien gespeichert",
+     "Körper aus einem Profil",
+     "Tankböden und Übersichtstabellen",
+     "STL-Dateien für 3D-Drucker"
+    ],
+    "stripRight": 346,
+    "buyTop": 442,
+    "buyBottom": 491,
+    "H": 740,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY de 360×740",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 740 high)",
+   "ok": true,
+   "detail": {
+    "top": 442,
+    "bottom": 491,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 de 320×640",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "80 − 15%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Brüche bleiben exakt (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 de 320×640",
+   "name": "Examples and tips: \"Beispiele aus dem Alltag\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Beispiele aus dem Alltag",
+    "rows": [
+     "100 km to mi",
+     "Kredit 200.000 · 25 JahreÖffnet den Kreditrechner mit diesen"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 de 320×640",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/de/graph3d.webp",
+     "pro/de/history.webp",
+     "pro/de/notes.webp",
+     "pro/de/profile.webp",
+     "pro/de/tank.webp",
+     "pro/de/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "Hohe GenauigkeitBis zu 200000 signifikante Stellen (kostenlos: bis 1000)",
+     "3D-GraphenMit dem Finger drehen und von allen Seiten ansehen",
+     "Verlauf exportierenDen ganzen Verlauf in einer Tabellenkalkulation öffnen",
+     "Weitere Rechennotizen, als Dateien gespeichertMehrere Notizen anlegen und als Dateien speichern",
+     "Körper aus einem ProfilVolumen, Gewicht und Oberfläche aus gemessenen Durchmessern",
+     "Tankböden und ÜbersichtstabellenAuch Tanks mit Böden: die Füllmenge aus der Füllhöhe",
+     "STL-Dateien für 3D-DruckerDeine Körper auf einem 3D-Drucker ausdrucken"
+    ],
+    "alts": [
+     "3D-Graphen",
+     "Verlauf exportieren",
+     "Weitere Rechennotizen, als Dateien gespeichert",
+     "Körper aus einem Profil",
+     "Tankböden und Übersichtstabellen",
+     "STL-Dateien für 3D-Drucker"
+    ],
+    "stripRight": 306,
+    "buyTop": 451,
+    "buyBottom": 500,
+    "H": 640,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY de 320×640",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 640 high)",
+   "ok": true,
+   "detail": {
+    "top": 451,
+    "bottom": 500,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 es 360×740",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "80 − 15%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Las fracciones quedan exactas (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 es 360×740",
+   "name": "Examples and tips: \"Ejemplos cotidianos\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Ejemplos cotidianos",
+    "rows": [
+     "100 km to mi",
+     "Préstamo 200.000 · 25 añosAbre el cálculo del préstamo con e"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 es 360×740",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/es/graph3d.webp",
+     "pro/es/history.webp",
+     "pro/es/notes.webp",
+     "pro/es/profile.webp",
+     "pro/es/tank.webp",
+     "pro/es/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "Alta precisiónHasta 200000 cifras significativas (gratis: hasta 1000)",
+     "Gráficos 3DGíralo con el dedo y míralo desde todos los lados",
+     "Exportar el historialAbre todo el historial en una hoja de cálculo",
+     "Más notas de cálculo, guardadas como archivosCrea varias notas y guárdalas como archivos",
+     "Sólido a partir de un perfilVolumen, peso y superficie a partir de los diámetros medidos",
+     "Fondos de depósitos y tablas de consultaTambién depósitos con fondos: la cantidad de líquido según su nivel",
+     "Archivos STL para impresoras 3DImprime tus sólidos en una impresora 3D"
+    ],
+    "alts": [
+     "Gráficos 3D",
+     "Exportar el historial",
+     "Más notas de cálculo, guardadas como archivos",
+     "Sólido a partir de un perfil",
+     "Fondos de depósitos y tablas de consulta",
+     "Archivos STL para impresoras 3D"
+    ],
+    "stripRight": 346,
+    "buyTop": 467,
+    "buyBottom": 515,
+    "H": 740,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY es 360×740",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 740 high)",
+   "ok": true,
+   "detail": {
+    "top": 467,
+    "bottom": 515,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 es 320×640",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "80 − 15%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Las fracciones quedan exactas (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 es 320×640",
+   "name": "Examples and tips: \"Ejemplos cotidianos\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Ejemplos cotidianos",
+    "rows": [
+     "100 km to mi",
+     "Préstamo 200.000 · 25 añosAbre el cálculo del préstamo con e"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 es 320×640",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/es/graph3d.webp",
+     "pro/es/history.webp",
+     "pro/es/notes.webp",
+     "pro/es/profile.webp",
+     "pro/es/tank.webp",
+     "pro/es/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "Alta precisiónHasta 200000 cifras significativas (gratis: hasta 1000)",
+     "Gráficos 3DGíralo con el dedo y míralo desde todos los lados",
+     "Exportar el historialAbre todo el historial en una hoja de cálculo",
+     "Más notas de cálculo, guardadas como archivosCrea varias notas y guárdalas como archivos",
+     "Sólido a partir de un perfilVolumen, peso y superficie a partir de los diámetros medidos",
+     "Fondos de depósitos y tablas de consultaTambién depósitos con fondos: la cantidad de líquido según su nivel",
+     "Archivos STL para impresoras 3DImprime tus sólidos en una impresora 3D"
+    ],
+    "alts": [
+     "Gráficos 3D",
+     "Exportar el historial",
+     "Más notas de cálculo, guardadas como archivos",
+     "Sólido a partir de un perfil",
+     "Fondos de depósitos y tablas de consulta",
+     "Archivos STL para impresoras 3D"
+    ],
+    "stripRight": 306,
+    "buyTop": 469,
+    "buyBottom": 517,
+    "H": 640,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY es 320×640",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 640 high)",
+   "ok": true,
+   "detail": {
+    "top": 469,
+    "bottom": 517,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 fr 360×740",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "80 − 15%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Les fractions restent exactes (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 fr 360×740",
+   "name": "Examples and tips: \"Exemples du quotidien\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Exemples du quotidien",
+    "rows": [
+     "100 km to mi",
+     "Prêt 200 000 · 25 ansOuvre le calcul du prêt avec ces valeur"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 fr 360×740",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/fr/graph3d.webp",
+     "pro/fr/history.webp",
+     "pro/fr/notes.webp",
+     "pro/fr/profile.webp",
+     "pro/fr/tank.webp",
+     "pro/fr/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "Haute précisionJusqu’à 200000 chiffres significatifs (gratuit : jusqu’à 1000)",
+     "Graphiques 3DTournez-le du doigt et voyez-le sous tous les angles",
+     "Exporter l’historiqueOuvrez tout l’historique dans un tableur",
+     "Plus de notes de calcul, enregistrées en fichiersCréez plusieurs notes et enregistrez-les en fichiers",
+     "Solide à partir d’un profilVolume, poids et surface à partir des diamètres mesurés",
+     "Fonds de cuves et tableaux de référenceCuves à fonds aussi : la quantité de liquide d’après son niveau",
+     "Fichiers STL pour imprimantes 3DImprimez vos solides sur une imprimante 3D"
+    ],
+    "alts": [
+     "Graphiques 3D",
+     "Exporter l’historique",
+     "Plus de notes de calcul, enregistrées en fichiers",
+     "Solide à partir d’un profil",
+     "Fonds de cuves et tableaux de référence",
+     "Fichiers STL pour imprimantes 3D"
+    ],
+    "stripRight": 346,
+    "buyTop": 442,
+    "buyBottom": 491,
+    "H": 740,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY fr 360×740",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 740 high)",
+   "ok": true,
+   "detail": {
+    "top": 442,
+    "bottom": 491,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 fr 320×640",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "80 − 15%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Les fractions restent exactes (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 fr 320×640",
+   "name": "Examples and tips: \"Exemples du quotidien\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Exemples du quotidien",
+    "rows": [
+     "100 km to mi",
+     "Prêt 200 000 · 25 ansOuvre le calcul du prêt avec ces valeur"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 fr 320×640",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/fr/graph3d.webp",
+     "pro/fr/history.webp",
+     "pro/fr/notes.webp",
+     "pro/fr/profile.webp",
+     "pro/fr/tank.webp",
+     "pro/fr/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "Haute précisionJusqu’à 200000 chiffres significatifs (gratuit : jusqu’à 1000)",
+     "Graphiques 3DTournez-le du doigt et voyez-le sous tous les angles",
+     "Exporter l’historiqueOuvrez tout l’historique dans un tableur",
+     "Plus de notes de calcul, enregistrées en fichiersCréez plusieurs notes et enregistrez-les en fichiers",
+     "Solide à partir d’un profilVolume, poids et surface à partir des diamètres mesurés",
+     "Fonds de cuves et tableaux de référenceCuves à fonds aussi : la quantité de liquide d’après son niveau",
+     "Fichiers STL pour imprimantes 3DImprimez vos solides sur une imprimante 3D"
+    ],
+    "alts": [
+     "Graphiques 3D",
+     "Exporter l’historique",
+     "Plus de notes de calcul, enregistrées en fichiers",
+     "Solide à partir d’un profil",
+     "Fonds de cuves et tableaux de référence",
+     "Fichiers STL pour imprimantes 3D"
+    ],
+    "stripRight": 306,
+    "buyTop": 469,
+    "buyBottom": 517,
+    "H": 640,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY fr 320×640",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 640 high)",
+   "ok": true,
+   "detail": {
+    "top": 469,
+    "bottom": 517,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 it 360×740",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "80 − 15%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Le frazioni restano esatte (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 it 360×740",
+   "name": "Examples and tips: \"Esempi quotidiani\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Esempi quotidiani",
+    "rows": [
+     "100 km to mi",
+     "Prestito 200.000 · 25 anniApre il calcolo del prestito con q"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 it 360×740",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/it/graph3d.webp",
+     "pro/it/history.webp",
+     "pro/it/notes.webp",
+     "pro/it/profile.webp",
+     "pro/it/tank.webp",
+     "pro/it/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "Alta precisioneFino a 200000 cifre significative (gratis: fino a 1000)",
+     "Grafici 3DGiralo con un dito e guardalo da ogni lato",
+     "Esporta la cronologiaApri tutta la cronologia in un foglio di calcolo",
+     "Più note di calcolo, salvate come fileTieni più note e salvale come file",
+     "Solido da un profiloVolume, peso e superficie dai diametri che hai misurato",
+     "Fondi dei serbatoi e tabelle di consultazione rapidaAnche serbatoi con fondi: la quantità di liquido dal suo livello",
+     "File STL per stampanti 3DStampa i solidi che hai creato con una stampante 3D"
+    ],
+    "alts": [
+     "Grafici 3D",
+     "Esporta la cronologia",
+     "Più note di calcolo, salvate come file",
+     "Solido da un profilo",
+     "Fondi dei serbatoi e tabelle di consultazione rapida",
+     "File STL per stampanti 3D"
+    ],
+    "stripRight": 346,
+    "buyTop": 467,
+    "buyBottom": 515,
+    "H": 740,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY it 360×740",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 740 high)",
+   "ok": true,
+   "detail": {
+    "top": 467,
+    "bottom": 515,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 it 320×640",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "80 − 15%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Le frazioni restano esatte (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 it 320×640",
+   "name": "Examples and tips: \"Esempi quotidiani\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Esempi quotidiani",
+    "rows": [
+     "100 km to mi",
+     "Prestito 200.000 · 25 anniApre il calcolo del prestito con q"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 it 320×640",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/it/graph3d.webp",
+     "pro/it/history.webp",
+     "pro/it/notes.webp",
+     "pro/it/profile.webp",
+     "pro/it/tank.webp",
+     "pro/it/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "Alta precisioneFino a 200000 cifre significative (gratis: fino a 1000)",
+     "Grafici 3DGiralo con un dito e guardalo da ogni lato",
+     "Esporta la cronologiaApri tutta la cronologia in un foglio di calcolo",
+     "Più note di calcolo, salvate come fileTieni più note e salvale come file",
+     "Solido da un profiloVolume, peso e superficie dai diametri che hai misurato",
+     "Fondi dei serbatoi e tabelle di consultazione rapidaAnche serbatoi con fondi: la quantità di liquido dal suo livello",
+     "File STL per stampanti 3DStampa i solidi che hai creato con una stampante 3D"
+    ],
+    "alts": [
+     "Grafici 3D",
+     "Esporta la cronologia",
+     "Più note di calcolo, salvate come file",
+     "Solido da un profilo",
+     "Fondi dei serbatoi e tabelle di consultazione rapida",
+     "File STL per stampanti 3D"
+    ],
+    "stripRight": 306,
+    "buyTop": 469,
+    "buyBottom": 517,
+    "H": 640,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY it 320×640",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 640 high)",
+   "ok": true,
+   "detail": {
+    "top": 469,
+    "bottom": 517,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 pt-BR 360×740",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "80 + 10%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Frações continuam exatas (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 pt-BR 360×740",
+   "name": "Examples and tips: \"Exemplos do dia a dia\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Exemplos do dia a dia",
+    "rows": [
+     "100 km to mi",
+     "Financiamento de 300.000 · 30 anosAbre o cálculo do financia"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 pt-BR 360×740",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/pt-BR/graph3d.webp",
+     "pro/pt-BR/history.webp",
+     "pro/pt-BR/notes.webp",
+     "pro/pt-BR/profile.webp",
+     "pro/pt-BR/tank.webp",
+     "pro/pt-BR/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "Alta precisãoAté 200000 algarismos significativos (grátis: até 1000)",
+     "Gráficos 3DGire com o dedo e veja de todos os lados",
+     "Exportar o históricoAbra todo o histórico numa planilha",
+     "Mais notas de cálculo, salvas como arquivosGuarde várias notas e salve como arquivos",
+     "Sólido a partir de um perfilVolume, peso e superfície a partir dos diâmetros que você mediu",
+     "Tampos de tanques e tabelas de consulta rápidaTanques com tampos também: a quantidade de líquido pelo nível",
+     "Arquivos STL para impressoras 3DImprima os sólidos que você criou numa impressora 3D"
+    ],
+    "alts": [
+     "Gráficos 3D",
+     "Exportar o histórico",
+     "Mais notas de cálculo, salvas como arquivos",
+     "Sólido a partir de um perfil",
+     "Tampos de tanques e tabelas de consulta rápida",
+     "Arquivos STL para impressoras 3D"
+    ],
+    "stripRight": 346,
+    "buyTop": 467,
+    "buyBottom": 515,
+    "H": 740,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY pt-BR 360×740",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 740 high)",
+   "ok": true,
+   "detail": {
+    "top": 467,
+    "bottom": 515,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 pt-BR 320×640",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "80 + 10%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Frações continuam exatas (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 pt-BR 320×640",
+   "name": "Examples and tips: \"Exemplos do dia a dia\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Exemplos do dia a dia",
+    "rows": [
+     "100 km to mi",
+     "Financiamento de 300.000 · 30 anosAbre o cálculo do financia"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 pt-BR 320×640",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/pt-BR/graph3d.webp",
+     "pro/pt-BR/history.webp",
+     "pro/pt-BR/notes.webp",
+     "pro/pt-BR/profile.webp",
+     "pro/pt-BR/tank.webp",
+     "pro/pt-BR/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "Alta precisãoAté 200000 algarismos significativos (grátis: até 1000)",
+     "Gráficos 3DGire com o dedo e veja de todos os lados",
+     "Exportar o históricoAbra todo o histórico numa planilha",
+     "Mais notas de cálculo, salvas como arquivosGuarde várias notas e salve como arquivos",
+     "Sólido a partir de um perfilVolume, peso e superfície a partir dos diâmetros que você mediu",
+     "Tampos de tanques e tabelas de consulta rápidaTanques com tampos também: a quantidade de líquido pelo nível",
+     "Arquivos STL para impressoras 3DImprima os sólidos que você criou numa impressora 3D"
+    ],
+    "alts": [
+     "Gráficos 3D",
+     "Exportar o histórico",
+     "Mais notas de cálculo, salvas como arquivos",
+     "Sólido a partir de um perfil",
+     "Tampos de tanques e tabelas de consulta rápida",
+     "Arquivos STL para impressoras 3D"
+    ],
+    "stripRight": 306,
+    "buyTop": 469,
+    "buyBottom": 517,
+    "H": 640,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY pt-BR 320×640",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 640 high)",
+   "ok": true,
+   "detail": {
+    "top": 469,
+    "bottom": 517,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 id 360×740",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "150000 − 10%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Pecahan tetap eksak (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 id 360×740",
+   "name": "Examples and tips: \"Contoh sehari-hari\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Contoh sehari-hari",
+    "rows": [
+     "100 km to mi",
+     "Pinjaman 500.000.000 · 20 tahunMembuka perhitungan pinjaman "
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 id 360×740",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/id/graph3d.webp",
+     "pro/id/history.webp",
+     "pro/id/notes.webp",
+     "pro/id/profile.webp",
+     "pro/id/tank.webp",
+     "pro/id/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "Presisi tinggiHingga 200000 angka penting (gratis: hingga 1000)",
+     "Grafik 3DPutar dengan jari dan lihat dari semua sisi",
+     "Ekspor riwayatBuka seluruh riwayat di spreadsheet",
+     "Lebih banyak catatan perhitungan, disimpan sebagai fileSimpan beberapa catatan dan simpan sebagai file",
+     "Benda dari profilVolume, berat, dan permukaan dari diameter yang Anda ukur",
+     "Kepala tangki dan tabel rujukan cepatTangki dengan kepala juga: jumlah cairan dari ketinggiannya",
+     "File STL untuk printer 3DCetak benda yang Anda buat dengan printer 3D"
+    ],
+    "alts": [
+     "Grafik 3D",
+     "Ekspor riwayat",
+     "Lebih banyak catatan perhitungan, disimpan sebagai file",
+     "Benda dari profil",
+     "Kepala tangki dan tabel rujukan cepat",
+     "File STL untuk printer 3D"
+    ],
+    "stripRight": 346,
+    "buyTop": 452,
+    "buyBottom": 500,
+    "H": 740,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY id 360×740",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 740 high)",
+   "ok": true,
+   "detail": {
+    "top": 452,
+    "bottom": 500,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 id 320×640",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "150000 − 10%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "Pecahan tetap eksak (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 id 320×640",
+   "name": "Examples and tips: \"Contoh sehari-hari\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "Contoh sehari-hari",
+    "rows": [
+     "100 km to mi",
+     "Pinjaman 500.000.000 · 20 tahunMembuka perhitungan pinjaman "
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 id 320×640",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/id/graph3d.webp",
+     "pro/id/history.webp",
+     "pro/id/notes.webp",
+     "pro/id/profile.webp",
+     "pro/id/tank.webp",
+     "pro/id/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "Presisi tinggiHingga 200000 angka penting (gratis: hingga 1000)",
+     "Grafik 3DPutar dengan jari dan lihat dari semua sisi",
+     "Ekspor riwayatBuka seluruh riwayat di spreadsheet",
+     "Lebih banyak catatan perhitungan, disimpan sebagai fileSimpan beberapa catatan dan simpan sebagai file",
+     "Benda dari profilVolume, berat, dan permukaan dari diameter yang Anda ukur",
+     "Kepala tangki dan tabel rujukan cepatTangki dengan kepala juga: jumlah cairan dari ketinggiannya",
+     "File STL untuk printer 3DCetak benda yang Anda buat dengan printer 3D"
+    ],
+    "alts": [
+     "Grafik 3D",
+     "Ekspor riwayat",
+     "Lebih banyak catatan perhitungan, disimpan sebagai file",
+     "Benda dari profil",
+     "Kepala tangki dan tabel rujukan cepat",
+     "File STL untuk printer 3D"
+    ],
+    "stripRight": 306,
+    "buyTop": 469,
+    "buyBottom": 517,
+    "H": 640,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY id 320×640",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 640 high)",
+   "ok": true,
+   "detail": {
+    "top": 469,
+    "bottom": 517,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 ko 360×740",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "35000 − 10%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "분수 그대로 정확하게 (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 ko 360×740",
+   "name": "Examples and tips: \"생활 속 예\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "생활 속 예",
+    "rows": [
+     "100 km to mi",
+     "대출 3억 · 30년이 값으로 대출 계산을 엽니다"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 ko 360×740",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/ko/graph3d.webp",
+     "pro/ko/history.webp",
+     "pro/ko/notes.webp",
+     "pro/ko/profile.webp",
+     "pro/ko/tank.webp",
+     "pro/ko/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "높은 정밀도유효 자릿수 최대 200000자리(무료는 1000자리까지)",
+     "3D 그래프손가락으로 돌려 어느 방향에서든 볼 수 있습니다",
+     "기록 내보내기기록 전체를 스프레드시트에서 열 수 있습니다",
+     "계산 메모 2개째부터와 내보내기메모를 여러 개 만들고 파일로 저장할 수 있습니다",
+     "윤곽에서 회전체잰 지름으로 부피·무게·겉넓이를 알 수 있습니다",
+     "탱크 경판과 조견표경판이 달린 탱크도 액면 높이로 액량을 알 수 있습니다",
+     "STL 파일(3D 프린터)만든 입체를 3D 프린터로 출력할 수 있습니다"
+    ],
+    "alts": [
+     "3D 그래프",
+     "기록 내보내기",
+     "계산 메모 2개째부터와 내보내기",
+     "윤곽에서 회전체",
+     "탱크 경판과 조견표",
+     "STL 파일(3D 프린터)"
+    ],
+    "stripRight": 346,
+    "buyTop": 380,
+    "buyBottom": 428,
+    "H": 740,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY ko 360×740",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 740 high)",
+   "ok": true,
+   "detail": {
+    "top": 380,
+    "bottom": 428,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 ko 320×640",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "35000 − 10%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "분수 그대로 정확하게 (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 ko 320×640",
+   "name": "Examples and tips: \"생활 속 예\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "생활 속 예",
+    "rows": [
+     "100 km to mi",
+     "대출 3억 · 30년이 값으로 대출 계산을 엽니다"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 ko 320×640",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/ko/graph3d.webp",
+     "pro/ko/history.webp",
+     "pro/ko/notes.webp",
+     "pro/ko/profile.webp",
+     "pro/ko/tank.webp",
+     "pro/ko/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "높은 정밀도유효 자릿수 최대 200000자리(무료는 1000자리까지)",
+     "3D 그래프손가락으로 돌려 어느 방향에서든 볼 수 있습니다",
+     "기록 내보내기기록 전체를 스프레드시트에서 열 수 있습니다",
+     "계산 메모 2개째부터와 내보내기메모를 여러 개 만들고 파일로 저장할 수 있습니다",
+     "윤곽에서 회전체잰 지름으로 부피·무게·겉넓이를 알 수 있습니다",
+     "탱크 경판과 조견표경판이 달린 탱크도 액면 높이로 액량을 알 수 있습니다",
+     "STL 파일(3D 프린터)만든 입체를 3D 프린터로 출력할 수 있습니다"
+    ],
+    "alts": [
+     "3D 그래프",
+     "기록 내보내기",
+     "계산 메모 2개째부터와 내보내기",
+     "윤곽에서 회전체",
+     "탱크 경판과 조견표",
+     "STL 파일(3D 프린터)"
+    ],
+    "stripRight": 306,
+    "buyTop": 420,
+    "buyBottom": 468,
+    "H": 640,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY ko 320×640",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 640 high)",
+   "ok": true,
+   "detail": {
+    "top": 420,
+    "bottom": 468,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 zh-TW 360×740",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "1980 − 10%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "分數保持精確 (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 zh-TW 360×740",
+   "name": "Examples and tips: \"生活中的例子\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "生活中的例子",
+    "rows": [
+     "30 坪 to m²",
+     "貸款 1000 萬 · 30 年以這些數值開啟貸款計算"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 zh-TW 360×740",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/zh-TW/graph3d.webp",
+     "pro/zh-TW/history.webp",
+     "pro/zh-TW/notes.webp",
+     "pro/zh-TW/profile.webp",
+     "pro/zh-TW/tank.webp",
+     "pro/zh-TW/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "高精確度最多 200000 位有效位數（免費版最多 1000 位）",
+     "3D 圖形用手指轉動，從任何方向都能看",
+     "匯出歷史紀錄整份歷史紀錄可以用試算表開啟",
+     "第二則以後的計算筆記與匯出可以建立多則筆記並存成檔案",
+     "由輪廓求旋轉體由量得的直徑求出體積、重量和表面積",
+     "槽體封頭與速查表有封頭的槽體也能由液面高度求出液量",
+     "STL 檔案（3D 印表機）做好的立體可以用 3D 印表機印出來"
+    ],
+    "alts": [
+     "3D 圖形",
+     "匯出歷史紀錄",
+     "第二則以後的計算筆記與匯出",
+     "由輪廓求旋轉體",
+     "槽體封頭與速查表",
+     "STL 檔案（3D 印表機）"
+    ],
+    "stripRight": 346,
+    "buyTop": 397,
+    "buyBottom": 445,
+    "H": 740,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY zh-TW 360×740",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 740 high)",
+   "ok": true,
+   "detail": {
+    "top": 397,
+    "bottom": 445,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P1 zh-TW 320×640",
+   "name": "first screen: 3 examples that fit, the fraction named in the language",
+   "ok": true,
+   "detail": {
+    "n": 3,
+    "texts": [
+     "1/3 + 1/4",
+     "1980 − 10%",
+     "📈 y = x² − 2x"
+    ],
+    "say": "分數保持精確 (1/3 + 1/4)",
+    "wide": [],
+    "emptyWide": []
+   }
+  },
+  {
+   "id": "P2 zh-TW 320×640",
+   "name": "Examples and tips: \"生活中的例子\", the unit and the loan, nothing wider",
+   "ok": true,
+   "detail": {
+    "title": "生活中的例子",
+    "rows": [
+     "30 坪 to m²",
+     "貸款 1000 萬 · 30 年以這些數值開啟貸款計算"
+    ],
+    "wide": []
+   }
+  },
+  {
+   "id": "P3 zh-TW 320×640",
+   "name": "Pro panel (Play, not bought): strip first, high precision + 6 photos of the language, loaded, captions, nothing wider",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": true,
+    "firstChild": true,
+    "n": 7,
+    "digits": true,
+    "srcs": [
+     "pro/zh-TW/graph3d.webp",
+     "pro/zh-TW/history.webp",
+     "pro/zh-TW/notes.webp",
+     "pro/zh-TW/profile.webp",
+     "pro/zh-TW/tank.webp",
+     "pro/zh-TW/stl.webp"
+    ],
+    "loaded": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "caps": [
+     "高精確度最多 200000 位有效位數（免費版最多 1000 位）",
+     "3D 圖形用手指轉動，從任何方向都能看",
+     "匯出歷史紀錄整份歷史紀錄可以用試算表開啟",
+     "第二則以後的計算筆記與匯出可以建立多則筆記並存成檔案",
+     "由輪廓求旋轉體由量得的直徑求出體積、重量和表面積",
+     "槽體封頭與速查表有封頭的槽體也能由液面高度求出液量",
+     "STL 檔案（3D 印表機）做好的立體可以用 3D 印表機印出來"
+    ],
+    "alts": [
+     "3D 圖形",
+     "匯出歷史紀錄",
+     "第二則以後的計算筆記與匯出",
+     "由輪廓求旋轉體",
+     "槽體封頭與速查表",
+     "STL 檔案（3D 印表機）"
+    ],
+    "stripRight": 306,
+    "buyTop": 381,
+    "buyBottom": 430,
+    "H": 640,
+    "wide": []
+   }
+  },
+  {
+   "id": "BUY zh-TW 320×640",
+   "name": "where \"Buy\" is in the Pro panel (px from the top; the screen is 640 high)",
+   "ok": true,
+   "detail": {
+    "top": 381,
+    "bottom": 430,
+    "inSight": true
+   }
+  },
+  {
+   "id": "P4 all",
+   "name": "bought (or the test build): no strip",
+   "ok": true,
+   "detail": {
+    "menu": true,
+    "strip": false
+   }
+  },
+  {
+   "id": "P4 none",
+   "name": "no Google Play Billing: no Pro in the menu",
+   "ok": true,
+   "detail": {
+    "menu": false
+   }
+  },
+  {
+   "id": "P5",
+   "name": "no page errors",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}
