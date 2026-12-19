@@ -704,12 +704,12 @@
     const hex = (m) => '0x' + m.toString(16).toUpperCase();
     const cx = (n) => {
       switch (n.op) {
-        case 'name': return n.v; case 'el': return '((' + 'X' + ' >> ' + (bit.get(elemOf(n.v).k) ?? '?') + ') & 1)';
+        case 'name': return n.v; case 'el': return '((' + 'X' + ' >> ' + (bit.has(elemOf(n.v).k) ? bit.get(elemOf(n.v).k) : '?') + ') & 1)';
         case 'lit': return hex(mask(mkSet(parseElems(n.v)))) + 'ULL';
         case 'or': return '(' + cx(n.a) + ' | ' + cx(n.b) + ')'; case 'and': return '(' + cx(n.a) + ' & ' + cx(n.b) + ')';
         case 'diff': return '(' + cx(n.a) + ' & ~' + cx(n.b) + ')'; case 'xor': return '(' + cx(n.a) + ' ^ ' + cx(n.b) + ')';
         case 'c': return '(U & ~' + cx(n.a) + ')'; case 'card': return '__builtin_popcountll(' + cx(n.a) + ')';
-        case 'rel': return n.r === '∈' || n.r === '∉' ? (n.r === '∉' ? '!' : '') + '((' + cx(n.b) + ' >> ' + (bit.get(elemOf(n.a.v).k) ?? 0) + ') & 1)' : n.r === '⊆' ? '((' + cx(n.a) + ' & ~' + cx(n.b) + ') == 0)' : n.r === '=' ? '(' + cx(n.a) + ' == ' + cx(n.b) + ')' : n.r === '≠' ? '(' + cx(n.a) + ' != ' + cx(n.b) + ')' : '/* ' + n.r + ' */ ((' + cx(n.a) + ' & ~' + cx(n.b) + ') == 0 && ' + cx(n.a) + ' != ' + cx(n.b) + ')';
+        case 'rel': return n.r === '∈' || n.r === '∉' ? (n.r === '∉' ? '!' : '') + '((' + cx(n.b) + ' >> ' + (bit.has(elemOf(n.a.v).k) ? bit.get(elemOf(n.a.v).k) : 0) + ') & 1)' : n.r === '⊆' ? '((' + cx(n.a) + ' & ~' + cx(n.b) + ') == 0)' : n.r === '=' ? '(' + cx(n.a) + ' == ' + cx(n.b) + ')' : n.r === '≠' ? '(' + cx(n.a) + ' != ' + cx(n.b) + ')' : '/* ' + n.r + ' */ ((' + cx(n.a) + ' & ~' + cx(n.b) + ') == 0 && ' + cx(n.a) + ' != ' + cx(n.b) + ')';
         default: return '?';
       }
     };
