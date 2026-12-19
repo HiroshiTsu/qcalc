@@ -1325,6 +1325,10 @@ function operandAt(s, i, close) {
 }
 // the parts of a text outside quotes ("…" and '…' are the page's notes and names: never read as symbols)
 const outsideQuotes = (src) => String(src || '').split(/("[^"]*"|'[^']*')/).filter((p, i) => i % 2 === 0);
+function partsOf(src) {
+    let at = 0;
+    return String(src || '').split(/("[^"]*"|'[^']*')/).map((s, i) => { const from = at; at += s.length; return { s, from, quoted: i % 2 === 1 }; });
+}
 function apply(s, edits) {
     if (!edits.length)
         return s;
@@ -1447,13 +1451,13 @@ function readSymbols(src, defined) {
     if (!src || !NEEDS.test(src))
         return src;
     const keep = kept(src, defined);
-    let at = 0;
-    return src.split(/("[^"]*"|'[^']*')/).map((part, i) => { const from = at; at += part.length; return i % 2 === 1 ? part : readPart(part, keep, from); }).join('');
+    return partsOf(src).map((p) => (p.quoted ? p.s : readPart(p.s, keep, p.from))).join('');
 }
 /** The first name of readSymbols (D-054 ③, QCalc実装): the same, without the user's variables. */
 function toEngine(expr) { return readSymbols(String(expr)); }
 // the small Greek letters to keep as typed: the user's variables (definedVars of the page: after β = 5, β is 5), and the letter defined at
-// the start (β = 5, θ := 30°: the engine makes it a variable; \β = 5 would be an equation). Gives a test of (letter, index in src).
+// the start (β = 5, θ := 30°: the engine makes it a variable; \β = 5 would be an equation). Gives a test of (a letter or a run of a name,
+// index in src): a run that is a name of the user's (αβ, θ1) stays whole.
 function kept(src, defined) {
     const names = new Set(defined || []);
     const def = /^\s*([α-ορ-ωϕϑϵϱ])\s*(?::=|=(?!=))/u.exec(src), defAt = def ? def[0].indexOf(def[1]) : -1;
@@ -1486,7 +1490,7 @@ function readPart(s0, keep, from) {
 //   - not μ before a Latin letter (μm, μs, μmol: the micro prefix of the units).
 // Otherwise each one, alone or next to letters (αβ = α·β, αx = α·x, as the engine splits αx itself).
 // The same way as the x key's letters (VAR_LETTERS: \θ) and the polar graphs (POLAR_VAR), which take \θ as θ.
-const LETTER_RUN = /[\p{L}\p{M}]+/gu, OTHER_GREEK = /(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u;
+const NAME_RUN = /[\p{L}\p{M}\p{N}_]+/gu, OTHER_GREEK = /(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u;
 function greekAt(s, i) {
     const c = s[i], prev = s.charAt(i - 1), next = s.charAt(i + 1);
     if (prev === '\\' || prev === "'" || /[₀-₉]/.test(next))
@@ -1495,14 +1499,16 @@ function greekAt(s, i) {
         return false;
     return !(/[θδφ]/.test(c) && s.charAt(runEnd(RUN_SPACE, s, i + 1)) === '(');
 }
-// each small Greek letter read as an unknown, in the runs of letters without other Greek letters (each run read once: linear)
+// each small Greek letter read as an unknown, in the runs of a name (letters, digits, "_") without other Greek letters (each run read once:
+// linear). A run with "_" is a name, as typed (H1, the review of 12-20: ε_0, μ_B, sin2θ_W, m_μ are the engine's constants, x_α the user's;
+// \ε_0 was an unknown named ε_0); so is a run that is the name of one of the user's variables (αβ = 2, then αβ is theirs)
 function greekLetters(s, keep, from) {
     const out = [];
     if (!GREEK.test(s))
         return out;
-    for (const m of s.matchAll(LETTER_RUN)) {
+    for (const m of s.matchAll(NAME_RUN)) {
         const run = m[0];
-        if (!GREEK.test(run) || OTHER_GREEK.test(run))
+        if (!GREEK.test(run) || OTHER_GREEK.test(run) || run.includes('_') || keep(run, from + m.index))
             continue;
         let i = m.index;
         for (const c of run) {
@@ -1530,8 +1536,9 @@ const LB_LOG = /(?<![\p{L}\p{N}_])lb[ \t]*\(/gu;
 function readings(src, defined) {
     const greek = [], nots = [], divs = [], lbs = [];
     const keep = kept(src, defined);
-    for (const s of outsideQuotes(src)) {
-        const from = src.indexOf(s);
+    for (const { s, from, quoted } of partsOf(src)) {
+        if (quoted)
+            continue;
         for (const i of greekLetters(s, keep, from))
             if (!greek.includes(s[i]))
                 greek.push(s[i]);

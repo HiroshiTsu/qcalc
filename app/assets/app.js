@@ -2747,17 +2747,21 @@
       .replace(/[\u2010\u2011\u2013\u2014\u2015]/g, '−')
       .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−');
   }
-  function normalizeExpr(s) {
-    // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
-    // read as n·P·r (units and constants) and nCr as an unknown r)
-    // ((2.2.0, D-054 ③ and S1) then the symbols the engine does not read, or reads as something else (toEngine, QCalc実装, with the rules of
-    // S1, QCalc実装2: one core function): ≦ ≧, ¬(1 > 2) as !(…), ₅C₂, log₂ x, ∜, ‖v‖,
-    // and the small Greek letters but π as letters, \α (D-058 ②, the owner's decision of 12-19 22:05; the letters of the user's own
-    // variables stay theirs). core/src/symbols.ts readSymbols: a text without those characters (the 800 problems, 200,000 digits) is not
-    // changed. (definedVars: declared later in start(); before that, none)
+  // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
+  // read as n·P·r (units and constants) and nCr as an unknown r)
+  // ((2.2.0, D-054 ③ and S1) then the symbols the engine does not read, or reads as something else (toEngine, QCalc実装, with the rules of
+  // S1, QCalc実装2: one core function): ≦ ≧, ¬(1 > 2) as !(…), ₅C₂, log₂ x, ∜, ‖v‖,
+  // and the small Greek letters but π as letters, \α (D-058 ②, the owner's decision of 12-19 22:05; the letters of the user's own
+  // variables stay theirs). core/src/symbols.ts readSymbols: a text without those characters (the 800 problems, 200,000 digits) is not
+  // changed. (definedVars: declared later in start(); before that, none)
+  // ((2.2.0, M1 of the review of 12-20) name: the name field of "Your variables and functions", as in 2.1.1: not read as symbols, so
+  // that α can be a name (it was saved as \α))
+  function normalizeExpr(s, name) {
+    const plain = toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
+    if (name) return plain;
     let defined = null;
     try { defined = definedVars; } catch (e) { defined = null; }
-    return QalcCore.symbols.readSymbols(toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb(')), defined || undefined);
+    return QalcCore.symbols.readSymbols(plain, defined || undefined);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -24776,8 +24780,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         await refreshDefined();
         refresh();
       };
-      addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value), value: normalizeExpr(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
-      addFn.addEventListener('click', () => save('define_func', { name: normalizeExpr(fName.value), expr: normalizeExpr(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]));
+      addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value, true), value: normalizeExpr(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
+      addFn.addEventListener('click', () => save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]));
       p.refresh = refresh;
     });
     p.refresh();

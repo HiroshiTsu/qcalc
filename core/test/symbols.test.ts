@@ -53,6 +53,11 @@ const READ: readonly (readonly [string, string])[] = [
   ['¬(1 != 2)', '!(1 != 2)'], ['¬(p ∧ q)', '!(p ∧ q)'], ['¬(¬5)', '¬(¬5)'], ['¬5', '¬5'], ['¬(5)', '¬(5)'], ['¬(5!)', '¬(5!)'], ['¬x', '¬x'], ['x ∨ ¬x', 'x ∨ ¬x'], ['¬', '¬'],
   ['logn(5)', 'logn(5)'], ['ln(e)', 'ln(e)'], ['log', 'log'], ['log(', 'log('], ['blog(2)', 'blog(2)'], ['catalog(1)', 'catalog(1)'],
   ['"α" + α', '"α" + \\α'], ["'≦'", "'≦'"],
+  // H1 (the review of 12-20, coordinator-20261220-2.2.0): a Greek letter joined to "_" is part of a name, the engine's constants and the
+  // user's: ε_0 (electric constant), μ_0, μ_B (Bohr magneton), λ_C (Compton wavelength), σ_t (Thomson), m_μ (muon mass), sin2θ_W
+  // (weak mixing angle), x_α: as typed, as in 2.1.1 (\ε_0 was an unknown named ε_0)
+  ['ε_0', 'ε_0'], ['μ_0', 'μ_0'], ['μ_B', 'μ_B'], ['λ_C', 'λ_C'], ['σ_t', 'σ_t'], ['m_μ', 'm_μ'], ['sin2θ_W', 'sin2θ_W'], ['x_α', 'x_α'], ['α_1', 'α_1'],
+  ['1/(4π ε_0)', '1/(4π ε_0)'], ['2ε_0', '2ε_0'], ['ε_0 μ_0 + α', 'ε_0 μ_0 + \\α'], ['k_B θ', 'k_B \\θ'], ['μ_B(2)', 'μ_B(2)'], ['x_ζ(2)', 'x_ζ(2)'],
 ];
 test('readSymbols: what each symbol becomes before the engine', () => {
   for (const [t, want] of READ) assert.equal(readSymbols(t), want, t);
@@ -102,6 +107,11 @@ test('readings: what the page says under the field, one entry for each rule that
     // lb( is the logarithm to base 2 (lb alone after a number is the pound): said, the pound kept
     ['lb(8)', 'lb-log:lb(8)'], ['lb (8)', 'lb-log:lb (8)'], ['5 lb to kg', ''], ['5 lb', ''], ['lg(1000)', ''],
     ['α + ¬(1 > 2)', 'greek:α | not-logic:(1 > 2)'],
+    // H1 (12-20): a Greek letter joined to "_" is part of a name: not said
+    ['ε_0 + μ_B + sin2θ_W', ''], ['sin2θ_W + θ', 'greek:θ'], ['μ_B(2)', ''],
+    // L1 (12-20): the place of each part outside quotes is counted as readSymbols counts it (the β after the quote is not the β of the
+    // definition at the start: until then src.indexOf found the start)
+    ["β = 'q'β", 'greek:β'],
   ];
   for (const [s, want] of cases) assert.equal(R(s), want, s);
   const big = '1' + '234567890'.repeat(22222) + '1';
@@ -242,6 +252,9 @@ test('a Greek letter defined by the user (β = 5) and the letter of a definition
   assert.equal(readSymbols('β = 5'), 'β = 5'); assert.equal(readSymbols(' θ := 30°'), ' θ := 30°'); assert.equal(readSymbols('β == 5'), '\\β == 5');
   assert.equal(readSymbols('β + α', ['β']), 'β + \\α'); assert.equal(readSymbols('2β', new Set(['β'])), '2β'); assert.equal(readSymbols('α + β = 3'), '\\α + \\β = 3');
   assert.equal(readings('β = 5').length, 0); assert.equal(readings(' θ := 30°').length, 0); assert.equal(readings('  β = α').map((r) => r.part).join(), 'α'); assert.deepEqual(readings('β + α', ['β']).map((r) => r.part), ['α']);
+  // a variable of the user whose name is a run of letters (αβ, θ1): the whole run is theirs (with the H1 fix of 12-20: the runs of a name)
+  assert.equal(readSymbols('αβ + 1', ['αβ']), 'αβ + 1'); assert.equal(readSymbols('θ1 + θ', ['θ1']), 'θ1 + \\θ'); assert.equal(readSymbols('αβ + 1', ['α']), 'α\\β + 1');
+  assert.equal(readings('αβ', ['αβ']).length, 0);
 });
 
 // ---- D-054 ③ (QCalc実装, 12-19 22:02): the first tests of the branch, of toEngine (the first name of readSymbols), as they were but
