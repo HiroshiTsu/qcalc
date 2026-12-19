@@ -498,8 +498,9 @@ function notsOf(s: string, close: Int32Array): NotAt[] {
     digit[i + 1] = digit[i] + (/\d/.test(s[i]) ? 1 : 0);
     letter[i + 1] = letter[i] + (/[\p{L}_]/u.test(s[i]) ? 1 : 0);
   }
-  for (let i = s.indexOf('¬'); i !== -1; i = s.indexOf('¬', i + 1)) {
-    const k = runEnd(RUN_SPACE, s, i + 1);
+  // (each ¬ found by a pattern, not by indexOf from i + 1: a mutant i − 1 found the same ¬ for ever, and the memory ran out)
+  for (const g of s.matchAll(/¬/g)) {
+    const i = g.index, k = runEnd(RUN_SPACE, s, i + 1);
     if (s[k] === '(') {
       const c = close[k];
       if (c === -1) continue;
@@ -520,7 +521,8 @@ function notsOf(s: string, close: Int32Array): NotAt[] {
 function logBase(s: string): string {
   if (s.indexOf('log') === -1) return s;
   const close = closers(s), edits: Edit[] = [];
-  for (let i = s.indexOf('log'); i !== -1; i = s.indexOf('log', i + 3)) {
+  for (const g of s.matchAll(/log/g)) {
+    const i = g.index;
     if (isWord(s[i - 1])) continue;
     const j = runEnd(RUN_SUB, s, i + 3);
     if (j === i + 3) continue;
@@ -539,8 +541,8 @@ function logBase(s: string): string {
 function fourthRoot(s: string): string {
   if (s.indexOf('∜') === -1) return s;
   const close = closers(s), edits: Edit[] = [];
-  for (let i = s.indexOf('∜'); i !== -1; i = s.indexOf('∜', i + 1)) {
-    const k = runEnd(RUN_SPACE, s, i + 1);
+  for (const g of s.matchAll(/∜/g)) {
+    const i = g.index, k = runEnd(RUN_SPACE, s, i + 1);
     if (s[k] === '(') { if (close[k] !== -1) edits.push({ at: i, del: k - i, ins: 'root(' }, { at: close[k] + 1, del: 0, ins: ', 4)' }); continue; }
     const op = operandAt(s, k, close);
     if (op) edits.push({ at: i, del: k - i, ins: 'root(' }, { at: op[1], del: 0, ins: ', 4)' });
@@ -747,17 +749,18 @@ export function nameIndex(lang: string): readonly Key[] {
   const ix = indexOf(lang);
   return ix.keys.flatMap((k) => ix.at.get(k) as Key[]);
 }
-/** The symbols whose names begin with what was typed (at least 2 characters), best first, at most max: a binary search in the sorted
- *  keys, then the keys that follow with the same beginning (no scan of the whole ledger: within the 16 ms of §4). Best: the key typed
+/** The symbols whose names begin with what was typed (at least 2 characters), best first, at most max: the first of the sorted keys
+ *  not before it, then the keys that follow with the same beginning (within the 16 ms of §4: core/test/symbols.test.ts). Best: the key typed
  *  in full, then a name before a reading before an English name before other names, then the shorter key. */
 export function findSymbols(typed: string, lang: string, max: number): readonly Sym[] {
   const q = fold(typed);
   if (Array.from(q).length < 2) return [];
   const { keys, at } = indexOf(lang);
-  let lo = 0, hi = keys.length;
-  while (lo < hi) { const mid = (lo + hi) >> 1; if (keys[mid] < q) lo = mid + 1; else hi = mid; }
+  // (the first key not before q, in the order of the keys: about 2,700 comparisons, far within the 16 ms; a binary search's mutants
+  // looped until the time of the test ran out)
+  const lo = keys.findIndex((k) => k >= q);
   const found: Key[] = [];
-  for (const k of keys.slice(lo)) { if (!k.startsWith(q)) break; found.push(...(at.get(k) as Key[])); }
+  if (lo !== -1) for (const k of keys.slice(lo)) { if (!k.startsWith(q)) break; found.push(...(at.get(k) as Key[])); }
   const score = (f: Key): number => (f.key === q ? 0 : 1000) + f.rank * 100 + Math.min(f.key.length, 99);
   found.sort((a, b) => score(a) - score(b));
   const out: Sym[] = [];
