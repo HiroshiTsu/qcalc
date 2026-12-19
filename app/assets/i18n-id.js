@@ -1,6 +1,18 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
+    "{0} cannot be used in a calculation: {1}": "{0} tidak bisa dipakai dalam perhitungan: {1}",
+    "{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …": "{0}: huruf (variabel tak diketahui), bukan konstanta. Konstanta dengan nama: fine_structure, golden …",
+    "¬{0} is worked out as “not” (1 true, 0 false)": "¬{0} dihitung sebagai “bukan” logika (1 benar, 0 salah)",
+    "¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)": "¬{0} membalik bit (¬5 = −6). Untuk “bukan”: ¬(1 > 2)",
+    "{0}: from the left, (a÷b) × c, because of the space after the division": "{0}: dari kiri, (a÷b) × c, karena ada spasi setelah pembagian",
+    "{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)": "{0} adalah logaritma basis 2 (lb setelah bilangan adalah pon: 5 lb)",
+    "0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1": "0⁰ tidak punya nilai yang tetap. a⁰ = 1 di buku pelajaran berlaku untuk a ≠ 0; beberapa aturan, seperti teorema binomial, menyepakatinya sebagai 1",
+    "Signs of mathematics as textbooks write them: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β and θ are letters (the constants by name: fine_structure); how each was read is shown under the answer": "Tanda matematika seperti di buku pelajaran: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β, dan θ adalah huruf (konstanta dengan nama: fine_structure); cara tiap tanda dibaca tampil di bawah jawaban",
+    "Readings shown where calculators differ: log without a base is the natural logarithm (log₁₀ or lg for the common one), 6÷2 (1+2) with a space after the division is worked out from the left, 0⁰ is left with why, and ≈ stops a calculation with why": "Cara baca ditampilkan bila kalkulator berbeda: log tanpa basis adalah logaritma natural (log₁₀ atau lg untuk basis 10), 6÷2 (1+2) dengan spasi setelah pembagian dihitung dari kiri, 0⁰ dibiarkan dengan alasannya, dan ≈ menghentikan perhitungan dengan alasannya",
+    "What is new in 2.2 (user manual) ›": "Yang baru di 2.2 (panduan) ›",
+    // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik seperti di buku pelajaran",
     "Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display": "Di atas kolom, ekspresi diketik dengan tombol dalam bentuk buku pelajaran (pecahan: tahan ÷; ◀ ▶ bergerak di dalamnya); kolom di bawahnya menunjukkan yang dihitung. Dipakai sebagai pengganti tampilan alami",
@@ -213,11 +225,7 @@
     "Two-player game": "Permainan dua pemain",
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
     // 2.1.0 D-030 (the card of 2.1)
-    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik dengan tombol QCalc seperti di buku pelajaran. Mati di awal: Coba menyalakannya (matikan di Setelan › Input)",
-    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "Perhitungan simbolik (gratis, dengan Giac): transformasi Laplace, nilai eigen dan vektor eigen, pecahan parsial, serta bentuk eksak integral, jumlah, dan limit; jawaban yang tidak lolos pemeriksaannya tidak ditampilkan",
-    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "Statistik: contoh dicoba tanpa mengganti tabel Anda, berkas CSV atau nilai yang ditempel diperiksa sebelum dibaca, dan nilai terkecil atau terbesar bisa dipakai sendiri",
     "The textbook input is on (Settings › Input to turn it off)": "Input buku pelajaran aktif (matikan di Setelan › Input)",
-    "What is new in 2.1 (user manual) ›": "Yang baru di 2.1 (panduan) ›",
     "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "Buka berkas DXF, SVG, STL, OBJ, PLY, STEP, dan IGES: lapisan, 3D, potongan, pengukuran",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Privasi</b><br>QCalc sendiri tidak mengumpulkan data pribadi dan tidak mengirim apa pun ke mana pun. Hanya saat Anda memakai pengukuran AR, Google Play Services for AR menangani data sesuai Kebijakan Privasi Google (di bawah). QCalc hanya memakai internet untuk mengunduh kurs (dari tiga sumber seperti Bank Sentral Eropa), dan saat itu pun tidak mengirim informasi tentang Anda. Riwayat dan setelan disimpan di perangkat Anda dan tidak pernah dikirim ke pengembang.",
@@ -4598,7 +4606,7 @@
     "extra-decimal-point": () => 'Tanda desimal berlebih diabaikan',
     "overflow": () => 'Angkanya terlalu besar untuk ditulis sebagai desimal',
     "underflow": () => 'Angkanya terlalu kecil untuk ditulis sebagai desimal',
-    "log-base": () => 'log() tanpa basis dihitung sebagai logaritma natural (ln). Untuk logaritma basis 10, pakai log10()',
+    "log-base": () => "log tanpa basis dihitung sebagai logaritma natural (ln); untuk logaritma basis 10, log₁₀ atau lg",
     "integral-approximated": () => 'Integral tentu ini adalah nilai perkiraan yang dihitung secara numerik',
     "empty-parentheses": () => 'Tanda kurung kosong dianggap 0',
     "name-replaced": () => 'Satuan atau variabel bawaan dengan nama yang sama diganti untuk sementara (kembali saat variabel baru dihapus)',

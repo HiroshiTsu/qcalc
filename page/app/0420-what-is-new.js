@@ -22,7 +22,10 @@
   // values, the programmer keys and RPN, the three languages). The natural display on at first is for new phones only: not on the card
   // ((2.1.0, D-030) the card of 2.1, for those who used 2.0 or earlier: the textbook input (off at first; Try it turns it on there and
   // then, Settings › Input turns it off), the symbolic calculations with Giac, and the statistics that keep your table
-  const NEWS_VERSION = '2.1';
+  // ((2.2.0, D-054 S1, D-058) the card of 2.2, for those who used 2.1 or earlier: the signs of the textbooks (≦, ₅C₂, log₂, Greek letters
+  // as letters) and the readings shown where calculators differ (log, 6 ÷ 2 (1 + 2), 0⁰, ≈). The other new things of 2.2 join it as
+  // they come into integration/2.2.0 (handoff/integration/feature-symbols-d054.md)
+  const NEWS_VERSION = '2.2';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -38,15 +41,13 @@
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   const NEWS = () => [
-    // ((2.1.0, D-030, the owner's decision of 12-13 15:26) the textbook input stays off at first; here Try it turns it on at once
-    ['✏️', tr('Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)',
-      '教科書入力（MathLive）：分数・べき乗・根号を、QCalc のキーで教科書の形のまま入力。初めはオフです。「試す」でオンにします（設定 › 操作でオフ）'), () => tryTextbook()],
-    // (Try it: an integral whose exact form only Giac finds: 1/1260 beside the engine's decimal)
-    ['∫', tr('Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown',
-      '記号計算（無料、Giac）：ラプラス変換、固有値・固有ベクトル、部分分数分解、積分・和・極限の厳密な形。検算で合わない答えは出しません'),
-      async () => { if (kept) releaseKept('clear'); setExpr('integrate(x^4 (1 − x)^5, 0, 1)'); focusExpr(); await commit(); }],
-    ['📊', tr('Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone',
-      '統計：例を試しても自分の表はそのまま。CSV や貼り付けは読み込む前に確かめます。最小値・最大値をそれぞれ使えます'), () => openStatsTool()]
+    // ((2.2.0, D-054 S1) Try it: the signs typed in the field, not yet worked out: the answer and how each was read under it)
+    ['α', tr('Signs of mathematics as textbooks write them: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β and θ are letters (the constants by name: fine_structure); how each was read is shown under the answer',
+      '教科書の数学の記号：≦ ≧、₅C₂、log₂ 8、∜16。α・β・θ は文字（定数は名前で：fine_structure）。どう読んだかを答えの下に出します'),
+      () => { if (kept) releaseKept('clear'); setExpr('₅C₂ + log₂ 8 + α'); focusExpr(); }],
+    ['÷', tr('Readings shown where calculators differ: log without a base is the natural logarithm (log₁₀ or lg for the common one), 6÷2 (1+2) with a space after the division is worked out from the left, 0⁰ is left with why, and ≈ stops a calculation with why',
+      '電卓で読み方が分かれる式は読み方を表示：底のない log は自然対数（常用対数は log₁₀ か lg）、割り算のあとに空白を入れた 6÷2 (1+2) は左から計算、0⁰ は理由つきでそのまま、≈ は理由を出して止めます'),
+      () => { if (kept) releaseKept('clear'); setExpr('6÷2 (1+2)'); focusExpr(); }]
   ].filter(Boolean);
   // ((2.1.0, D-030) the textbook input turned on from the card (as the Bits page from the card of 1.22)
   function tryTextbook() {
@@ -70,7 +71,7 @@
         el('button', { class: 'btn news-try', type: 'button', text: btn || tr('Try it', '試す'), 'aria-label': (btn || tr('Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
     }
     // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 2.1 (user manual) ›', '2.1 の新しい機能（説明書）›') }, () => openManual('new-2-1'))));
+    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›') }, () => openManual('new-2-2'))));
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)

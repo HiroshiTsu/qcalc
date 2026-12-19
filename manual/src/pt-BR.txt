@@ -28,6 +28,12 @@ O QCalc é uma calculadora em que você digita uma expressão como a escreveria 
 :tip: Toque em uma resposta do histórico: ela vai para o campo de entrada, na posição do cursor ([Tocar para inserir um resultado](#tap-insert)).
 :mistake: A letra x é uma variável, não “vezes”. Multiplique com a tecla × (ou *).
 
+## new-2-2 | Novidades da 2.2
+O QCalc 2.2 lê mais sinais da matemática como os livros didáticos os escrevem, e diz como leu uma expressão quando as calculadoras a leem de formas diferentes.
+- **Sinais dos livros didáticos**: `≦` e `≧`, `₅C₂`, `₅P₂` e `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` e `ℯ` são calculados. As letras gregas minúsculas, exceto π (α, β, θ, σ…), são letras, como num livro didático; as constantes têm seus nomes (`fine_structure`, `golden`) ([Como as expressões são lidas](#reading)).
+- **Leituras mostradas**: log sem base é o logaritmo natural (a tecla log₁₀ e `lg` dão o decimal), `6÷2 (1+2)`, com um espaço depois da divisão, é calculado da esquerda para a direita, `¬(1 > 2)` é o “não” lógico, e 0⁰ fica como está, com o motivo.
+- **Sinais para escrever**: ≈, ≒ e outros sinais que não são para calcular interrompem o cálculo, com o motivo; numa nota (entre aspas) podem ser escritos.
+
 ## new-2-1 | Novidades da 2.1
 O QCalc 2.1 traz um segundo motor para a matemática simbólica, um jeito de digitar fórmulas como num livro didático e mais cuidado com os seus dados.
 - **Cálculo simbólico** (grátis, com o motor Giac ao lado do habitual): transformadas de Laplace (`laplace(sin(t), t, s)`), autovalores e autovetores, frações parciais e as formas exatas de integrais, somas e limites que o motor habitual só dá em decimais (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Cada resposta do Giac é conferida antes: a que não passa na verificação não é mostrada. De uma integral definida com um polo dentro do intervalo se diz que diverge.
@@ -203,6 +209,17 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :tip: Uma coluna ou uma tabela copiada de uma planilha (Excel, Planilhas Google) — dois ou mais valores em linhas ou separados por tabulação — colada no campo de entrada pergunta o que fazer: somá-los com +, colocá-los como linhas nas notas de cálculo, usá-los como dados da estatística ou montar uma matriz (duas ou mais colunas). Células só de palavras (os cabeçalhos) ficam de fora. Uma linha só é colada como está.
 :tip: [[Make them lines of the history (worked out one by one)]] pega uma expressão de cada linha e as calcula de cima para baixo como se cada uma fosse digitada e [[!=]] pressionado, adicionando-as ao histórico (do [[Copy as a table]] do QCalc, a coluna das expressões). Linhas que não podem ser calculadas ficam de fora e são indicadas; [[⤶ Undo]] retira todas as linhas colocadas.
 :mistake: Parênteses que não fecham dão erro. A mensagem diz o que corrigir.
+
+## reading | Como as expressões são lidas
+:what: Quando as calculadoras leem uma expressão de formas diferentes, o QCalc segue as regras abaixo. A forma como ela foi lida aparece pequena acima do campo (como o motor de cálculo a lê) e abaixo do resultado.
+- **log**: `log(x)` sem base é o logaritmo natural ln, como nos livros do ensino médio e da universidade. O logaritmo decimal é a tecla log₁₀ da página de funções, `lg(x)` ou `log₁₀(x)`; o logaritmo na base 2 é `lb(x)` ou `log₂ x`. lb depois de um número é a libra: `5 lb to kg`.
+- **Uma divisão e uma multiplicação sem sinal**: `6 ÷ 2(1 + 2)` é 1, lido como 6 ÷ (2(1 + 2)): a multiplicação sem sinal entre um número e um parêntese vem primeiro, e um aviso diz isso. Só quando a divisão é escrita sem espaços e seguida de um espaço, como em `6÷2 (1+2)`, o cálculo é da esquerda para a direita: (6 ÷ 2) × (1 + 2) = 9; com espaços em volta de ÷, `6 ÷ 2 (1 + 2)` volta a ser 1. Do mesmo modo, `1/2π` é 1/(2π), `1/2 π` é π/2 e `1 / 2 π` é 1/(2π). Parênteses deixam claro.
+- **Letras gregas minúsculas**: todas, exceto π (α, β, γ, θ, σ, φ…), são letras (incógnitas): `α + β`, `sin(θ)`. As constantes são digitadas pelo nome ou escolhidas na lista de constantes: a constante de estrutura fina `fine_structure`, a razão áurea `golden`, a constante de Euler `euler`, a constante de Stefan-Boltzmann `stefan`. Depois de `α = 0,5`, α vale 0,5. As unidades ficam como estão: Ω, e μ antes de uma unidade (μm, μs). Σ e Π também. θ(x), φ(n) e δ(x) com parênteses são, por enquanto, funções do motor de cálculo (a função degrau de Heaviside, a função φ de Euler, o delta de Dirac).
+- **0⁰**: não é calculado. 0⁰ não tem um valor definido: o a⁰ = 1 dos livros vale para a ≠ 0, e algumas regras, como no teorema binomial, convencionam tomá-lo como 1.
+- **¬**: antes de um parêntese com uma comparação ou com lógica, é o “não” lógico: `¬(1 > 2)` = 1 (verdadeiro). Antes de um número, inverte os bits: `¬5` = −6. Com letras (`¬p ∨ q`), a ferramenta de lógica calcula.
+- **Sinais para escrever**: ≈, ≒, ∀, ⊥ e outros sinais que não são para calcular interrompem o cálculo, com o motivo. Entre aspas (uma nota) podem ser escritos: `1/3 "≈ 0,333"`.
+- **Formas dos livros didáticos**: `≦` e `≧` são ≤ e ≥; `₅C₂`, `₅P₂` e `₃H₂` são combinações, arranjos e combinações com repetição; `log₂ 8` é o logaritmo na base 2; `∜16`, a raiz quarta; `‖v‖`, o comprimento de um vetor; `ℯ` é e.
+:example: `6÷2 (1+2)` → `= 9`, com “6÷2 (1+2): da esquerda para a direita, (a÷b) × c, por causa do espaço depois da divisão” abaixo
 
 ## results | Ler a resposta: exata, aproximada, frações
 :what: Uma resposta que começa com “=” é exata; uma que começa com “≈” é aproximada. Respostas com frações ou √ também mostram o decimal, na linha seguinte.

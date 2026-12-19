@@ -2,6 +2,18 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
+    "{0} cannot be used in a calculation: {1}": "{0} 不能用於計算：{1}",
+    "{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …": "{0} 是字母（未知數），不是常數。常數用名稱：fine_structure、golden 等",
+    "¬{0} is worked out as “not” (1 true, 0 false)": "¬{0} 以邏輯的「非」（not）計算（1 為真，0 為假）",
+    "¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)": "¬{0} 是位元反轉（¬5 = −6）。邏輯的「非」寫成 ¬(1 > 2)",
+    "{0}: from the left, (a÷b) × c, because of the space after the division": "{0}：因為除法後有空格，由左至右算成 (a÷b) × c",
+    "{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)": "{0} 是以 2 為底的對數（數字後的 lb 是磅：5 lb）",
+    "0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1": "0⁰ 沒有確定的值。教科書的 a⁰ = 1 是在 a ≠ 0 時成立；二項式定理等處也有約定取 1",
+    "Signs of mathematics as textbooks write them: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β and θ are letters (the constants by name: fine_structure); how each was read is shown under the answer": "教科書的數學符號：≦ ≧、₅C₂、log₂ 8、∜16；α、β、θ 是字母（常數用名稱：fine_structure）；每個符號的讀法顯示在答案下方",
+    "Readings shown where calculators differ: log without a base is the natural logarithm (log₁₀ or lg for the common one), 6÷2 (1+2) with a space after the division is worked out from the left, 0⁰ is left with why, and ≈ stops a calculation with why": "各種計算機讀法不同時顯示讀法：沒有底數的 log 是自然對數（常用對數用 log₁₀ 或 lg），除法後有空格的 6÷2 (1+2) 由左至右計算，0⁰ 附理由維持原樣，≈ 說明理由並停止計算",
+    "What is new in 2.2 (user manual) ›": "2.2 的新功能（使用說明書）›",
+    // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "課本式輸入（MathLive）：照課本的樣子輸入分數、次方和根號",
     "Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display": "在輸入欄上方，用按鍵照課本的樣子輸入算式（分數：長按 ÷；◀ ▶ 在其中移動）；下方的輸入欄顯示要計算的算式。代替自然顯示使用",
@@ -216,11 +228,7 @@
     // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
     // 2.1.0 D-030 (the card of 2.1)
-    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "課本式輸入（MathLive）：用 QCalc 的按鍵，照課本的樣子輸入分數、次方和根號。一開始是關閉的，按「試試看」開啟（在 設定 › 輸入 關閉）",
-    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "符號計算（免費，使用 Giac）：拉普拉斯轉換、特徵值與特徵向量、部分分式，以及積分、和與極限的精確形式；沒通過檢算的答案不會顯示",
-    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "統計：試用範例時你的表格保持不變；CSV 檔或貼上的數值在讀入前會先確認；最小值或最大值可以單獨使用",
     "The textbook input is on (Settings › Input to turn it off)": "已開啟課本式輸入（在 設定 › 輸入 關閉）",
-    "What is new in 2.1 (user manual) ›": "2.1 的新功能（使用說明書）›",
     "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "開啟 DXF、SVG、STL、OBJ、PLY、STEP、IGES 檔案：圖層、3D、剖面、測量",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>隱私權</b><br>QCalc 本身不會收集個人資料，也不會把任何東西傳送到任何地方。只有在使用 AR 測量時，Google Play Services for AR 才會依照 Google 隱私權政策處理資料（見下方）。QCalc 只有在下載匯率時才會使用網路（從歐洲中央銀行等三個來源下載），這時也不會傳送任何與您有關的資訊。計算的歷史紀錄和設定都儲存在您的裝置中，絕不會傳送給開發者。",
@@ -4611,7 +4619,7 @@
     "extra-decimal-point": () => "已忽略多餘的小數點",
     "overflow": () => "數字太大，無法以小數表示",
     "underflow": () => "數字太小，無法以小數表示",
-    "log-base": () => "log() 沒有指定底數，已當成自然對數（ln）計算。自然對數請用 ln()，常用對數請用 log10()",
+    "log-base": () => "沒有底數的 log 以自然對數（ln）計算；常用對數請用 log₁₀ 或 lg",
     "integral-approximated": () => "定積分是以數值計算求得的近似值",
     "empty-parentheses": () => "空括號已當成 0 計算",
     "name-replaced": () => "已暫時取代同名的內建單位或變數（刪除新變數後就會恢復）",

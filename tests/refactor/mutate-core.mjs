@@ -16,11 +16,16 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ts = createRequire(join(repo, 'package.json'))('typescript');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? Number(args[i + 1]) : d; };
 const MAX = opt('--max', 100000), JOBS = opt('--jobs', 4), LIST = args.includes('--list');
-const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts', 'result.ts', 'async.ts', 'engine.ts', 'clock.ts'];
+const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts', 'result.ts', 'async.ts', 'engine.ts', 'clock.ts', 'symbols.ts'];
 // the unit tests run on a mutant of each file ((R1) history.ts and settings.ts: core/test/r1.test.ts)
-const TESTS = { 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts', 'core/test/rounding.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts', 'core/test/rounding.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/r3.test.ts', 'core/test/gate.test.ts'], 'clock.ts': ['core/test/clock.test.ts'] };
+const TESTS = { 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts', 'core/test/rounding.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts', 'core/test/rounding.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/r3.test.ts', 'core/test/gate.test.ts'], 'clock.ts': ['core/test/clock.test.ts'], 'symbols.ts': ['core/test/symbols.test.ts'] };
 // mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
 const EQUIVALENT = [
+  ['symbols.ts', "letter[i + 1] = letter[i] + (/[\\p{L}_]/u.test(s[i]) ? 1 : 0);", '+→-', '(D-054, the merge of toEngine) letter[i] − 1 for a letter: the counts go down, not up; only whether the brackets of a ¬ hold none (a difference of 0) is used, and that is the same. (The other +→- of the line, letter[i − 1] =, is killed by ¬(55x).)'],
+  ['symbols.ts', 'if (c === -1) continue;', '-→', '(D-054) c = 1 never happens (the bracket that closes comes after ¬ and its "(", at 2 or later); for c = −1 the counts read logic[−1] (undefined), and NaN > 0 is false: nothing is pushed, as with continue'],
+  ['symbols.ts', 'if (logic[c] - logic[k + 1] > 0)', '+→-', '(D-054) logic[k − 1] counts from k − 1 and k as well: ¬ (or a space) and "(", where no sign or word of logic starts'],
+  ['symbols.ts', 'else if (digit[c] - digit[k + 1] > 0 && letter[c] - letter[k + 1] === 0)', '+→-', '(D-054) digit[k − 1], letter[k − 1]: k − 1 and k are ¬ (or a space) and "(", as the line above: no digit, no letter'],
+  ['symbols.ts', 'if (!src || !NEEDS.test(src)) return src;', '||→&&', '(D-054) the quick way out only: without a character of NEEDS readPart changes nothing (every rule of readPart starts at one of them; the table, the random ASCII and the 200,000 digits of symbols.test.ts check it), and "" stays ""'],
   ['numbers.ts', "const neg = d.m < 0n, all = d.m.toString().replace(/^-/, '')", '<→<=', 'd.m = 0 returned "0" before'],
   ['numbers.ts', "const neg = d.m < 0n, all = d.m.toString().replace(/^-/, '')", '0n→1n', 'for a BigInt d.m < 1 is d.m ≤ 0, and d.m = 0 returned before'],
   ['numbers.ts', "cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;", '<→<=', 'at d.e = 0, Math.min(…, 0) is 0: the same cut'],

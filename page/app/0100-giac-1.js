@@ -595,6 +595,8 @@
       const unk = M.find((m) => m.unknownFn);
       return unk ? unk.text : localMessage(err.text) || tr('Could not calculate: check the expression', '計算できませんでした（式を確認してください）');
     }
+    // ((2.2.0, D-058 ③, as corrected 12-19 22:05) 0⁰ left as it is, with why: no set value (a⁰ = 1 is for a ≠ 0; 1 by agreement in places)
+    if (QalcCore.symbols.hasZeroPow(last)) return tr('0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1', '0⁰ は決まった値がありません。教科書の a⁰ = 1 は a ≠ 0 のとき。二項定理などでは 1 とする約束もあります');
     // (G1) ∞ − ∞, 0⁰, ∞/∞, 0 × ∞: not defined
     if (/∞\)?\s*[−+-]\s*\(?[+−-]?∞/.test(last) || /(^|[^\d., ])0⁰/.test(last) || /∞\)?\s*\/\s*\(?[+−-]?∞/.test(last) || /(^|[^\d.,])0\s*×\s*\(?[+−-]?∞|∞\)?\s*×\s*0(?![\d.,])/.test(last)) return UNDEFINED(prettyExpr(last.trim()));
     // (F1, G1) a function of numbers left as it is: why, where it can be told
@@ -679,7 +681,9 @@
     // \t, 0, 3) was read with \t as the lower limit and Giac gave −t³, sum(\k, \k, 1, 10) gave 2k − k²; and the variable in its own place
     // (integrate(t^2, 0, 3, t), limit(f, a, t), diff(t^3, t)) is made an unknown in the expression as well: t was the tonne (∫ = 3 t²,
     // d/dt an error). e and i are a variable only when written \e, \i.)
-    const letterOf = (a) => { const m = /^\s*(\\?)([a-zA-Z])\s*$/.exec(a || ''); return m && (m[1] || (m[2] !== 'e' && m[2] !== 'i')) ? { l: m[2], bs: !!m[1] } : null; };
+    // ((2.2.0, D-058 ②) a small Greek letter but π too: normalizeExpr gives it as \θ, an unknown, so integrate(θ^2, θ, 0, 3), sum(σ, σ, 1, 4)
+    // and limit(sin(θ)/θ, θ, 0) are read as with t; until then the second argument \θ was the lower limit or an error)
+    const letterOf = (a) => { const m = /^\s*(\\?)([a-zA-Zα-ορ-ωϕϑϵϱ])\s*$/u.exec(a || ''); return m && (m[1] || (m[2] !== 'e' && m[2] !== 'i')) ? { l: m[2], bs: !!m[1] } : null; };
     const unkOf = (L) => ('xyz'.indexOf(L.l) >= 0 ? L.l : '\\' + L.l);
     const escIn = (x, L) => ('xyz'.indexOf(L.l) >= 0 || L.l === 'e' || L.l === 'i' ? x : x.replace(new RegExp('(^|[^\\p{L}\\p{N}_\\\\])' + L.l + '(?![\\p{L}\\p{N}_])', 'gu'), '$1\\' + L.l));
     const calls = Array.from(s.matchAll(/(^|[^\p{L}\p{N}_\\])(integrate|sum|product|limit|diff)\(/gu)).map((m) => ({ f: m[2], at: m.index + m[1].length + m[2].length + 1 })).reverse();
@@ -880,7 +884,7 @@
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) previewEl.textContent = tr('Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）');
     else if (r.timeout) previewEl.textContent = '…';
-    else if (undoneMessage(r.result, r.messages, r.srcExpr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr); msgEl.className = 'msg error'; }
+    else if (undoneMessage(r.result, r.messages, r.srcExpr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
     else if (err) { previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg error'; }
     else {
       showResult(previewEl, resultText(r));
@@ -896,6 +900,9 @@
       if (notes.length) { msgEl.append(notes.join(' ')); if (!warn && !ign) msgEl.className = 'msg note'; }
       const inch = inchNote(exprEl.value);
       if (inch) { if (notes.length) msgEl.append(' '); msgEl.append(inch); if (!warn) msgEl.className = 'msg note'; msgEl.classList.add('has-inch'); }
+      const sym = typing ? '' : symbolNote(exprEl.value);
+      // (whole, not cut at 2 lines as the other notes: .has-sym, as .has-inch)
+      if (sym) { if (msgEl.textContent) msgEl.append(' '); msgEl.append(el('span', { class: 'sym-note', text: sym })); if (!warn && !ign) msgEl.className = 'msg note'; msgEl.classList.add('has-sym'); }
     }
   }
   // ((2.0.0, the review of 12-07 14:38, 7) "2.5 km in m": the engine reads "in" as the inch (2.5 km × in × m = 63.5 m³). The answer stays as
@@ -907,6 +914,23 @@
     const m = /^(.*\S)\s+in\s+(\S.*)$/.exec(s);
     if (!m || /[+\-−=,;:()[\]{}<>!?]/.test(m[2]) || !/^[\p{L}°µΩÅ$€£¥][\p{L}\p{Nd}°µΩÅ$€£¥_²³⁻¹/·*^ ]*$/u.test(m[2].trim())) return null;
     return m[1] + ' to ' + m[2].trim();
+  }
+  // ((2.2.0, D-054 S1, D-058) how the symbols were read, small under the answer: small Greek letters as letters, ¬ as not or as the NOT of
+  // the bits (approved 12-19 22:1x), a division before a space and brackets (from the left), lb( as the logarithm to base 2. Each rule
+  // once; the part it is about in the text. (log without a base and 6÷2(1+2) are said by the engine's messages, 0⁰ by undoneMessage)
+  // ((2.2.0) an answer left as 0⁰: its reason is whole (3 lines in German), not cut at 2 lines as the other messages: .has-sym)
+  function zeroPowIn(r) { return QalcCore.symbols.hasZeroPow(String((r && r.result) || '').split(/ [=≈] /).pop()); }
+  function symbolNote(expr) {
+    let defined = [];
+    try { defined = Array.from(definedVars); } catch (e) { defined = []; }
+    return QalcCore.symbols.readings(expr, defined).map((r) => {
+      const p = toDisplay(r.part);
+      if (r.kind === 'greek') return trf('{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …', '{0} は文字（未知数）です。定数は名前で入れます（fine_structure、golden など）', r.part);
+      if (r.kind === 'not-logic') return trf('¬{0} is worked out as “not” (1 true, 0 false)', '¬{0} は論理の否定（not）として計算しました（1 は真、0 は偽）', p);
+      if (r.kind === 'not-bits') return trf('¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
+      if (r.kind === 'spaced-div') return trf('{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
+      return trf('{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
+    }).join(' ');
   }
   function inchNote(expr) {
     const fix = inchHint(expr);
@@ -970,7 +994,7 @@
     const expr = withoutOpenTo(normalizeExpr(raw));
     if (!expr) { msgEl.textContent = tr('Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
     const fp = formatProblem(raw);
-    if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error'; return; }
+    if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) {
       selectBox(false);
       msgEl.textContent = tr('Fill in the boxes □ first', '先に □ の欄を埋めてください');
@@ -1102,7 +1126,7 @@
       msgEl.className = 'msg error';
       return;
     }
-    if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error'; ansAgain(r); return; } // (C5, H8, F1, G)
+    if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); ansAgain(r); return; } // (C5, H8, F1, G)
     const entry = {
       expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
       msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: clock.now()

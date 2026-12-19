@@ -37,7 +37,8 @@
     }
     return at;
   }
-  const POLAR_VAR = /θ|theta/g; // (put in as " t ": kθ is k times t, not kt, the kilotonne)
+  // (put in as " t ": kθ is k times t, not kt, the kilotonne; (2.2.0, D-058 ②) with its backslash: normalizeExpr gives θ as \θ, the unknown)
+  const POLAR_VAR = /\\?(?:θ|theta)/g;
   // one line of the box: [{ kind, text (as typed), f (y = f(x)) | x, y (in t) | r (in t) | F (in x and y) }]
   function lineItems(raw) {
     const line = raw.trim();

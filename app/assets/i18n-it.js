@@ -1,6 +1,18 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
+    "{0} cannot be used in a calculation: {1}": "{0} non si può usare in un calcolo: {1}",
+    "{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …": "{0}: lettere (incognite), non costanti. Le costanti con il nome: fine_structure, golden…",
+    "¬{0} is worked out as “not” (1 true, 0 false)": "¬{0} è calcolato come il «non» logico (1 vero, 0 falso)",
+    "¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)": "¬{0} inverte i bit (¬5 = −6). Per il «non»: ¬(1 > 2)",
+    "{0}: from the left, (a÷b) × c, because of the space after the division": "{0}: da sinistra, (a÷b) × c, per lo spazio dopo la divisione",
+    "{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)": "{0} è il logaritmo in base 2 (lb dopo un numero è la libbra: 5 lb)",
+    "0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1": "0⁰ non ha un valore stabilito. L’a⁰ = 1 dei libri di testo vale per a ≠ 0; alcune regole, come nel teorema binomiale, lo pongono uguale a 1 per convenzione",
+    "Signs of mathematics as textbooks write them: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β and θ are letters (the constants by name: fine_structure); how each was read is shown under the answer": "Segni matematici come nei libri di testo: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β e θ sono lettere (le costanti con il nome: fine_structure); come è stato letto ciascuno compare sotto il risultato",
+    "Readings shown where calculators differ: log without a base is the natural logarithm (log₁₀ or lg for the common one), 6÷2 (1+2) with a space after the division is worked out from the left, 0⁰ is left with why, and ≈ stops a calculation with why": "Letture mostrate dove le calcolatrici differiscono: log senza base è il logaritmo naturale (log₁₀ o lg per quello decimale), 6÷2 (1+2) con uno spazio dopo la divisione si calcola da sinistra, 0⁰ resta com’è con il motivo, e ≈ ferma il calcolo con il motivo",
+    "What is new in 2.2 (user manual) ›": "Novità della 2.2 (manuale) ›",
+    // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "Inserimento da libro di testo (MathLive): frazioni, potenze e radici come in un libro di testo",
     "Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display": "Sopra il campo, l’espressione si inserisce con i tasti nella forma del libro di testo (frazione: tieni premuto ÷; ◀ ▶ ci si muovono dentro); il campo sotto mostra ciò che viene calcolato. Usato al posto della visualizzazione naturale",
@@ -215,11 +227,7 @@
     // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
     // 2.1.0 D-030 (the card of 2.1)
-    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "Inserimento da libro di testo (MathLive): frazioni, potenze e radici con i tasti di QCalc, come in un libro di testo. Spento all’inizio: «Prova» lo accende (si spegne in Impostazioni › Inserimento)",
-    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "Calcolo simbolico (gratis, con Giac): trasformate di Laplace, autovalori e autovettori, fratti semplici e forme esatte di integrali, somme e limiti; una risposta che non supera la verifica non viene mostrata",
-    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "Statistica: un esempio si prova senza sostituire la tua tabella, un file CSV o i valori incollati vengono controllati prima di essere letti, e il valore minimo o massimo si può usare da solo",
     "The textbook input is on (Settings › Input to turn it off)": "L’inserimento da libro di testo è attivo (si spegne in Impostazioni › Inserimento)",
-    "What is new in 2.1 (user manual) ›": "Novità della 2.1 (manuale) ›",
     "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "Aprire file DXF, SVG, STL, OBJ, PLY, STEP e IGES: livelli, 3D, sezioni, misure",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Privacy</b><br>QCalc stesso non raccoglie dati personali e non invia nulla da nessuna parte. Solo quando usi la misura AR, Google Play Services for AR tratta dei dati secondo le Norme sulla privacy di Google (sotto). QCalc usa internet solo per scaricare i tassi di cambio (da tre fonti come la Banca centrale europea), e anche allora non invia informazioni su di te. La cronologia e le impostazioni restano sul tuo dispositivo e non vengono mai inviate allo sviluppatore.",
@@ -4603,7 +4611,7 @@
     "extra-decimal-point": () => 'Il separatore decimale in più è stato ignorato',
     "overflow": () => 'Il numero è troppo grande per scriverlo come decimale',
     "underflow": () => 'Il numero è troppo piccolo per scriverlo come decimale',
-    "log-base": () => 'log() senza base è stato calcolato come logaritmo naturale (ln). Per il logaritmo decimale usa log10()',
+    "log-base": () => "log senza base è calcolato come logaritmo naturale (ln); per il logaritmo decimale, log₁₀ o lg",
     "integral-approximated": () => 'L’integrale definito è un valore approssimato, calcolato numericamente',
     "empty-parentheses": () => 'Le parentesi vuote sono state prese come 0',
     "name-replaced": () => 'L’unità o la variabile integrata con lo stesso nome è stata sostituita per ora (torna quando elimini la nuova variabile)',

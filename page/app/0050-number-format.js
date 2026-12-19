@@ -161,6 +161,11 @@
     if (NF.group === '\u202f' && /\d[ \u00a0\u202f]\d{3}(?![\d,])/.test(raw)) {
       return tr('A space between digits would multiply them: type 1234,5 without spaces', '数字の間の空白は掛け算になります。1234,5 のように空白なしで入れてください');
     }
+    // ((2.2.0, D-054 ⑧, D-058 ④) a symbol for writing, not for working out (≈ ≒ ∀ ⊥ ℝ …) stops the calculation, with why; in quotes (a
+    // note) it does not. The tools of sets and logic were asked before this (itKindOf), so ∪ ⇒ … do not come here; ∠ and ∖ are the engine's
+    const st = QalcCore.symbols.stopSymbol(raw);
+    // (the reason from the ledger, in the 10 languages: core/src/symbols.ts, its why)
+    if (st) return trf('{0} cannot be used in a calculation: {1}', '{0} は計算には使えません。{1}', st.char, QalcCore.symbols.textIn(st.sym.why, LANG));
     return '';
   }
 

@@ -1,6 +1,18 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
+    "{0} cannot be used in a calculation: {1}": "{0}은(는) 계산에 쓸 수 없습니다. {1}",
+    "{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …": "{0}은(는) 상수가 아니라 문자(미지수)입니다. 상수는 이름으로: fine_structure, golden 등",
+    "¬{0} is worked out as “not” (1 true, 0 false)": "¬{0}은(는) 논리 부정(not)으로 계산했습니다(1은 참, 0은 거짓)",
+    "¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)": "¬{0}은(는) 비트 반전입니다(¬5 = −6). 논리 부정은 ¬(1 > 2)처럼",
+    "{0}: from the left, (a÷b) × c, because of the space after the division": "{0}: 나눗셈 뒤의 공백 때문에 왼쪽부터 (a÷b) × c로 계산했습니다",
+    "{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)": "{0}은(는) 밑이 2인 로그입니다(수 뒤의 lb는 파운드: 5 lb)",
+    "0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1": "0⁰은 정해진 값이 없습니다. 교과서의 a⁰ = 1은 a ≠ 0일 때입니다. 이항정리 등에서는 1로 정하는 약속도 있습니다",
+    "Signs of mathematics as textbooks write them: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β and θ are letters (the constants by name: fine_structure); how each was read is shown under the answer": "교과서의 수학 기호: ≦ ≧, ₅C₂, log₂ 8, ∜16. α, β, θ는 문자(상수는 이름으로: fine_structure). 어떻게 읽었는지 답 아래에 보여 줍니다",
+    "Readings shown where calculators differ: log without a base is the natural logarithm (log₁₀ or lg for the common one), 6÷2 (1+2) with a space after the division is worked out from the left, 0⁰ is left with why, and ≈ stops a calculation with why": "계산기마다 다른 식은 읽는 법을 표시: 밑이 없는 log는 자연로그(상용로그는 log₁₀ 또는 lg), 나눗셈 뒤에 공백을 넣은 6÷2 (1+2)는 왼쪽부터 계산, 0⁰은 이유와 함께 그대로, ≈는 이유를 보여 주고 멈춥니다",
+    "What is new in 2.2 (user manual) ›": "2.2의 새 기능(사용 설명서) ›",
+    // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "교과서 입력(MathLive): 분수, 거듭제곱, 근호를 교과서 모양대로 입력",
     "Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display": "입력란 위에서 키로 식을 교과서 모양대로 입력합니다(분수: ÷ 길게 누르기, ◀ ▶ 로 안에서 이동). 아래 입력란에는 계산할 식이 나옵니다. 자연 표시 대신 씁니다",
@@ -215,11 +227,7 @@
     // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
     // 2.1.0 D-030 (the card of 2.1)
-    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "교과서 입력(MathLive): QCalc의 키로 분수, 거듭제곱, 근호를 교과서 모양대로 입력합니다. 처음에는 꺼져 있으며 ‘사용해 보기’로 켭니다(끄기: 설정 › 입력)",
-    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "기호 계산(무료, Giac): 라플라스 변환, 고윳값과 고유벡터, 부분분수, 적분·합·극한의 정확한 형태. 검산을 통과하지 못한 답은 보여 주지 않습니다",
-    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "통계: 예를 시험해도 내 표는 그대로입니다. CSV 파일이나 붙여 넣은 값은 읽기 전에 확인하고, 최솟값이나 최댓값을 따로 쓸 수 있습니다",
     "The textbook input is on (Settings › Input to turn it off)": "교과서 입력을 켰습니다(끄기: 설정 › 입력)",
-    "What is new in 2.1 (user manual) ›": "2.1의 새 기능(사용 설명서) ›",
     "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "DXF·SVG·STL·OBJ·PLY·STEP·IGES 파일 열기: 레이어, 3D, 단면, 측정",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>개인정보 보호</b><br>QCalc 자체는 개인정보를 수집하지 않으며 어디에도 아무것도 보내지 않습니다. AR 측정을 사용할 때만 Google Play Services for AR이 Google 개인정보처리방침에 따라 데이터를 처리합니다(아래). QCalc는 환율을 내려받을 때(유럽중앙은행 등 세 곳에서)만 인터넷을 사용하며, 그때도 사용자에 관한 정보는 보내지 않습니다. 계산 기록과 설정은 기기에 저장되며 개발자에게 보내지 않습니다.",
@@ -4610,7 +4618,7 @@
     "extra-decimal-point": () => "불필요한 소수점을 무시했습니다",
     "overflow": () => "수가 너무 커서 소수로 나타낼 수 없습니다",
     "underflow": () => "수가 너무 작아서 소수로 나타낼 수 없습니다",
-    "log-base": () => "log()는 밑이 모호하므로 자연로그(ln)로 계산했습니다. 자연로그는 ln(), 상용로그는 log10()을 쓰세요",
+    "log-base": () => "밑이 없는 log는 자연로그(ln)로 계산했습니다. 상용로그는 log₁₀ 또는 lg",
     "integral-approximated": () => "정적분은 수치 계산으로 구한 근삿값입니다",
     "empty-parentheses": () => "빈 괄호는 0으로 계산했습니다",
     "name-replaced": () => "같은 이름의 내장 단위·변수를 임시로 바꿨습니다(새 변수를 삭제하면 원래대로 돌아갑니다)",
