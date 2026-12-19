@@ -189,12 +189,9 @@
     // (2.0.0, 12-08) the Pro line of prac_many: up to 10 lines at once are free (it said one line at a time)
     "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)": "IT 實務計算一次計算超過 10 個位址、網路或時間（10 行以內免費）",
     // (2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, and more than 10 lines at once in the practical calculations, are QCalc Pro
-    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro": "資訊科技（免費）：從集合、邏輯、自動機到子網路、等候理論、測試設計共 27 個工具，答案和圖互相連動。實務計算一次超過 10 行為 QCalc Pro",
-    "AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)": "AR 測量：用支援 ARCore 的手機的相機測量距離和高度；地板面積和箱子的體積為 QCalc Pro",
     "Measure a room or a parcel with the camera: its area, or its size, volume and weight": "用相機測量房間或包裹：地板面積，或箱子的大小、體積和重量",
     "Work out a whole list of addresses, networks or times at once": "一次計算整份位址、網路或時間的清單",
     // (2.0.0, the review of 12-07: the card of 2.0) more of the history in sight while typing, and the note on “in”
-    "More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap": "輸入算式時也能看到更多計算歷史紀錄；「5 km in m」的 in 被當作英寸時會提示，一點即可改用「to」換算",
     // 2.0.0: the tools of IT (texts; the same words in "categories" are the unit categories)
     "Frequency": "頻率",
     "Ratio": "比率",
@@ -218,12 +215,6 @@
     // (2.0.0) Units (CAD)
     // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
-    "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "CAD 圖面與模型（QCalc Pro，可免費試用一次）：開啟 DXF、SVG、STL、OBJ、PLY、STEP、IGES，查看剖面並測量",
-    "A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs": "螢幕上的尺與量角器，以及在 2D、3D 圖形上測量點與點之間",
-    "More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures": "計算過程增加了（分數、多項式、積分）。含 x 的答案下方有數值表，還能以 LaTeX 複製、把答案分享成圖片",
-    "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "程式設計師用按鍵（免費）：以 16、10、8、2 進位使用 AND、OR、XOR、NOT 和位移；還有 RPN（QCalc Pro）",
-    "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "支援 Italiano、Português (Brasil)、Bahasa Indonesia（小數點為「,」）；使用說明書有 10 種語言",
-    "What is new in 2.0 (user manual) ›": "2.0 的新功能（使用說明書）›",
     // 2.1.0 D-030 (the card of 2.1)
     "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "課本式輸入（MathLive）：用 QCalc 的按鍵，照課本的樣子輸入分數、次方和根號。一開始是關閉的，按「試試看」開啟（在 設定 › 輸入 關閉）",
     "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "符號計算（免費，使用 Giac）：拉普拉斯轉換、特徵值與特徵向量、部分分式，以及積分、和與極限的精確形式；沒通過檢算的答案不會顯示",
@@ -1077,7 +1068,6 @@
     "memos: {0}": "筆記 {0} 則",
     "variables: {0}, functions: {1}": "變數 {0} 個、函數 {1} 個",
     "The data could not be put together: the calculation engine is not ready. Try again in a moment": "無法整理資料：計算引擎尚未就緒。請稍後再試一次",
-    "The data is too large for one file (more than 16 MB)": "資料太大，無法存成一個檔案（超過 16 MB）",
     "Data exported": "已匯出資料",
     "The file is too large (16 MB at most)": "檔案太大（最多 16 MB）",
     "This file was made by a newer version of QCalc. Update QCalc in Google Play, then read it again": "這個檔案是用較新版本的 QCalc 建立的。請在 Google Play 更新 QCalc 後再讀入一次",
@@ -2589,10 +2579,7 @@
     "No outliers (none beyond 1.5 × IQR).": "沒有離群值（沒有超出 1.5 × IQR 的值）。",
     "No column of numbers was found in this file": "這個檔案中沒有數字的欄",
     "(column {0})": "（第 {0} 欄）",
-    "Which column?": "要讀取哪一欄？",
     "This file has only one column of numbers: choose \"1 column\" to read it": "這個檔案只有一欄數字：請選「1 欄」再讀取",
-    "Which column is x?": "x 是哪一欄？",
-    "Which column is y?": "y 是哪一欄？",
     "Read {0} rows from “{1}”": "已從「{1}」讀取 {0} 列",
     // (2.1.0, feature/stats-input-guard, B-10 R4-09, I-01, I-02) an example tried, the sheet before a file or a paste, the table of before
     "Nothing was changed: the table could not be saved (the storage of QCalc is full)": "沒有做任何變更：無法儲存表格（QCalc 的儲存空間已滿）",
@@ -2620,8 +2607,6 @@
     "Read “{0}” into the table": "將「{0}」讀入表格",
     "Paste into the table": "貼到表格",
     "Pasted {0} rows": "已貼上 {0} 列",
-    ". Left out (empty or not a number): row {0}": "。因空白或不是數而略過的列：第 {0} 列",
-    " (the first {0})": "（前 {0} 列）",
     "Distribution": "分佈",
     "From a (empty: no limit)": "下限 a（空白：無）",
     "To b (empty: no limit)": "上限 b（空白：無）",
@@ -2868,7 +2853,6 @@
     "Add or change a variable": "新增或變更變數",
     "After →, the units you can convert to are suggested below the input field (number formats such as hex when there is no unit): tap one to type it. With the phone keyboard, the names of functions, units and constants are suggested while you type them.": "在 → 之後，輸入欄下方會列出可換算的單位（沒有單位時則是 hex 等數字格式），點一下即可輸入。使用手機鍵盤輸入時，也會提示函數、單位和常數的名稱。",
     "All": "全部",
-    "All calculations are done by <b>libqalculate</b>, the calculation engine of the open-source calculator Qalculate!. QCalc builds its official source code for Android (arm64) and adds a user interface for phones. It is not made by the developers of Qalculate!.<br><br>Expressions are written in the same way as in Qalculate!.": "所有計算都由開放原始碼計算機 Qalculate! 的計算引擎 <b>libqalculate</b> 完成。QCalc 把它的官方原始碼編譯成 Android（arm64）版，並加上手機用的介面。本 App 並非 Qalculate! 的開發者所製作。<br><br>運算式的寫法與 Qalculate! 相同。",
     "All elements must be numbers": "所有元素都必須是數字",
     "Always": "一律使用",
     "Always approximate (decimals)": "一律近似（小數）",
@@ -4031,7 +4015,6 @@
     "The same": "相同",
     "A is cheaper": "A 較便宜",
     "B is cheaper": "B 較便宜",
-    "by {0} % per unit": "單價便宜 {0} %",
     "A per ": "A 每 ",
     "B per ": "B 每 ",
     "Split the bill": "平分帳單",

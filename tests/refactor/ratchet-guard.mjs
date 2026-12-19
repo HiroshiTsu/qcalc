@@ -24,7 +24,8 @@ const cases = [
   ['RG12', 'a generation counted by hand (++fooSeq) in app.js (R3)', ['app.js', '\n;(function () { let fooSeq = 0; return ++fooSeq; })();\n'], 1],
   ['RG13', 'the time read without the clock (Date.now()) in app.js (R5)', ['app.js', '\n;(function () { return Date.now(); })();\n'], 1],
   ['RG14', "a question to the engine outside the gate (Bridge.send('calc')) in app.js (EngineGate, 2.2.0)", ['app.js', "\n;(function () { return Bridge.send('calc', {}); })();\n"], 1],
-  ['RG15', 'the same question inside a function askEngine (the gate) → not counted', ['app.js', "\n;(function () { function askEngine() { return Bridge.send('calc', {}); } return askEngine; })();\n"], 0]
+  ['RG15', 'the same question inside a function askEngine (the gate) → not counted', ['app.js', "\n;(function () { function askEngine() { return Bridge.send('calc', {}); } return askEngine; })();\n"], 0],
+  ['RG16', 'a German translation whose English is no text of the scripts (an orphan, 2.2.0)', ['i18n-de.js', "\n;(function () { const f = window.QCALC_I18N.de; window.QCALC_I18N.de = () => { const o = f(); o.texts = Object.assign({}, o.texts, { 'An orphan text of the guard': 'x' }); return o; }; })();\n"], 1]
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];
@@ -41,4 +42,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 15 ? 1 : 0);
+process.exit(fails.length || cases.length !== 16 ? 1 : 0);
