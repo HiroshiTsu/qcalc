@@ -11,7 +11,11 @@
     "test:sizes": "node tests/refactor/price-split-sizes.cjs .",
     "test:build-guard": "node tests/refactor/build-core-guard.mjs .",
     "test:mutation": "node tests/refactor/mutate-core.mjs",
-    "test:engineform": "node tests/refactor/engineform-long.cjs ."
+    "test:engineform": "node tests/refactor/engineform-long.cjs .",
+    "ratchet": "node core/tools/ratchet.mjs",
+    "test:ratchet-guard": "node tests/refactor/ratchet-guard.mjs .",
+    "map": "node core/tools/function-map.mjs",
+    "check:map": "node core/tools/function-map.mjs --check"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

@@ -1,7 +1,7 @@
 // Mutation test of the core (fix/pilot-price-split-reading, ChatGPT's review of 12-15): how strong the unit tests are. Each mutant changes one
 // operator of core/src/numbers.ts or core/src/shop.ts (found with the TypeScript scanner, so not in a comment or a string): < and <=, >
 // and >=, === and !==, + and −, * and /, && and ||, a BigInt literal n and n + 1, true and false, 'up' 'down' 'near'. A mutant is
-// "killed" when the unit tests (core/test/numbers.test.ts, shop.test.ts) fail with it; one that survives is a change the tests do not see.
+// "killed" when the unit tests (core/test/numbers.test.ts, shop.test.ts; r1.test.ts for history.ts and settings.ts, R1) fail with it; one that survives is a change the tests do not see.
 // No library: a copy of core/ in a temporary folder (node_modules linked), node --test on each mutant, a few at a time.
 // Usage: node tests/refactor/mutate-core.mjs [--max N] [--jobs J] [--list]
 //   exit 0 only when every mutant is killed or is listed as equivalent below (with why)
@@ -16,7 +16,9 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ts = createRequire(join(repo, 'package.json'))('typescript');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? Number(args[i + 1]) : d; };
 const MAX = opt('--max', 100000), JOBS = opt('--jobs', 4), LIST = args.includes('--list');
-const FILES = ['numbers.ts', 'shop.ts'];
+const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts'];
+// the unit tests run on a mutant of each file ((R1) history.ts and settings.ts: core/test/r1.test.ts)
+const TESTS = { 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts'], 'settings.ts': ['core/test/r1.test.ts'] };
 // mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
 const EQUIVALENT = [
   ['numbers.ts', "const neg = d.m < 0n, all = d.m.toString().replace(/^-/, '')", '<→<=', 'd.m = 0 returned "0" before'],
@@ -40,7 +42,8 @@ const EQUIVALENT = [
   ['numbers.ts', "if (ip.indexOf(grp) >= 0 || !/^-?\\d{1,3}(?:[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]\\d{3})+$/.test(ip)) return null;", '>=→>', 'a separator at the start of the whole part does not match the pattern of groups that follows'],
   ['numbers.ts', '} else if (ip.indexOf(grp) >= 0) {', '>=→>', 'a separator at the start of the whole part is left in it and refused by the last pattern of plainDec'],
   ['shop.ts', 'if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n) return null;', '<→<=', 'at k = 0, d.m % 10^0 = 0: no difference'],
-  ['shop.ts', 'const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);', '>=→>', 'at k = 0 both multiply or divide by 10^0 = 1']
+  ['shop.ts', 'const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);', '>=→>', 'at k = 0 both multiply or divide by 10^0 = 1'],
+  ['settings.ts', "if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string') throw new TypeError('snapshot", '||→&&', '(R1) the first two: with src null or src.nf missing, the && reads a property of null or undefined, a TypeError all the same (the test checks a TypeError); the third is killed by a number format whose dec is not a text']
 ];
 
 const K = ts.SyntaxKind;
@@ -86,7 +89,7 @@ const runOne = (m, i) => new Promise((done) => {
   cpSync(join(repo, 'core', 'package.json'), join(dir, 'core', 'package.json'));
   symlinkSync(join(repo, 'node_modules'), join(dir, 'node_modules'));
   writeFileSync(join(dir, 'core', 'src', m.file), m.text);
-  const p = spawn(process.execPath, ['--test', '--test-timeout=20000', 'core/test/numbers.test.ts', 'core/test/shop.test.ts'], { cwd: dir, stdio: 'ignore' });
+  const p = spawn(process.execPath, ['--test', '--test-timeout=20000'].concat(TESTS[m.file]), { cwd: dir, stdio: 'ignore' });
   const timer = setTimeout(() => p.kill('SIGKILL'), 60000);
   p.on('exit', (code, sig) => { clearTimeout(timer); rmSync(dir, { recursive: true, force: true }); done(code !== 0 || sig ? 'killed' : 'survived'); });
 });

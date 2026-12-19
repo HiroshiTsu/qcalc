@@ -1,6 +1,6 @@
 # The quick checks of QCalc on every push (D-045, D-046; refactor/pilot-price-split, 12-15). Only the checks that take seconds: the type
 # check, the core built again by tsc and compared with the committed app/assets/qalc-core.js (and its syntax level), the unit tests of
-# the core, the net of the price and split tools, the same tools with numbers of 17 to 200,000 digits, the guard of the core build, the
+# the core (with the property tests of 1 to 200,000 digits, R1), the net of the price and split tools, the same tools with numbers of 17 to 200,000 digits, the guard of the core build, the
 # mutation test of the core (about 2 minutes), and check6-strict. The full test, the engine, the 200,000 digits and the 800 problems
 # stay with the development chat.
 # Safety (design-review-4 #9): read-only permissions, every action pinned to the full commit SHA (the tag in the comment, checked
@@ -52,6 +52,10 @@ jobs:
         run: node tests/perf/regex-same.cjs .
       - name: When QCalc asks Google Play for its review sheet (the rules of 2.1.2, exit code)
         run: node tests/retention/review-rules.cjs .
+      - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
+        run: node core/tools/ratchet.mjs
+      - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)
+        run: node tests/refactor/ratchet-guard.mjs .
       - name: The core build refuses every import and export it does not know
         run: node tests/refactor/build-core-guard.mjs .
       - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)

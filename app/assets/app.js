@@ -1162,18 +1162,8 @@
   // ((2.0.0, 0-A-1, the review of 12-06) the lines checked at the start, so that a line broken while it was saved never stops the start:
   // a line that is not an object, or whose expression or answer is not a text (nor a number, made a text), is left out; the other
   // parts that should be texts and are not are taken away). histLineCheck(h): 0 (left out), 1 (kept as it is) or 2 (kept, set right)
-  function histLineCheck(h) {
-    if (!(h && typeof h === 'object' && !Array.isArray(h))) return 0;
-    let fixed = false;
-    for (const k of ['expr', 'result']) if (typeof h[k] === 'number' && isFinite(h[k])) { h[k] = String(h[k]); fixed = true; }
-    // ((2.0.0) a line of a tool of IT: no expression, its input and its answer texts)
-    if (h.tool !== undefined) { if (typeof h.tool !== 'string' || typeof h.tin !== 'string' || typeof h.result !== 'string') return 0; h.expr = ''; return fixed ? 2 : 1; }
-    if (typeof h.expr !== 'string' || !h.expr.trim() || typeof h.result !== 'string') return 0;
-    for (const k of ['input', 'tail', 'note']) if (k in h && typeof h[k] !== 'string') { delete h[k]; fixed = true; }
-    if ('n' in h && !(Number.isInteger(h.n) && h.n > 0)) { delete h.n; fixed = true; }
-    if ('msgs' in h && !Array.isArray(h.msgs)) { delete h.msgs; fixed = true; }
-    return fixed ? 2 : 1;
-  }
+  // ((R1, 2.2.0) moved as it was to the core: core/src/history.ts checkRow, with the type of a line, HistoryRow)
+  const histLineCheck = (h) => QalcCore.history.checkRow(h);
   {
     const n0 = history.length;
     let fixed = false;
@@ -25841,6 +25831,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the steps of money: 0.01 for 2 decimals, 0.001 for 3, 1 for none; the factor of an expression rounded in them
   // ((refactor/pilot-price-split, 12-15) worked out in the core (core/src/shop.ts), with a copy of what it needs of the money (coreMoney)
   const coreMoney = () => Object.freeze({ dec: MONEY().dec });
+  // ((R1, 2.2.0, refactor-design.md version 7 §5.2 row 1) the settings of one calculation, reading or save, frozen (core/src/settings.ts):
+  // made once where it starts and passed on, so that the code moved to the core reads none of S, NF, commaMode
+  const settingsNow = () => QalcCore.settings.snapshot({ settings: S, nf: NF, money: MONEY(), lang: LANG, pro: hasPro() });
   // ((QRF-04) moneyStep, the step as a JavaScript number, dropped: nothing used it after the price tool worked on decimals)
   const moneyStepText = () => QalcCore.shop.moneyStepText(coreMoney());
   const moneyScale = () => QalcCore.shop.moneyScale(coreMoney());
@@ -26182,7 +26175,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((fix/pilot-price-split-reading, 12-15, D-043) each box read in three answers (QalcCore.numbers.readAmount: empty, a number with
         // every digit, or not a number), and the amounts worked out from those decimals: "2 3" was read 23 (P1), a price of 17 digits lost
         // its last digits (P2). An empty tax or discount is 0 as before; a box of spaces only is empty (it was "not a number")
-        const Q = QalcCore.numbers, read = (k) => Q.readAmount(v[k], NF, k === 'price' ? Q.POLICY.money : Q.POLICY.rate);
+        const st = settingsNow(), Q = QalcCore.numbers, read = (k) => Q.readAmount(v[k], st.nf, k === 'price' ? Q.POLICY.money : Q.POLICY.rate);
         const add = v.dir === 'add', P = read('price'), O = add ? read('off') : { kind: 'empty' }, O2 = add ? read('off2') : { kind: 'empty' };
         if (P.kind === 'empty') return { msg: tr('Enter the price', '値段を入れてください') };
         const offs = (O.kind === 'num' && O.dec !== '0') || (O2.kind === 'num' && O2.dec !== '0');
@@ -26193,7 +26186,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // copy of what it needs of the money; the words, the digits shown and what the history keeps stay here
         // ((QRF-06) the rules of the boxes (a price from 0, a tax from 0 to below 100 %, a discount from 0 to 100 %) are kept by the core,
         // which says the first box that breaks one; here, its message (as before, in the same order)
-        const c = QalcCore.shop.price({ add, price: P, tax: read('tax'), off: O, off2: O2, mode: m }, coreMoney());
+        const c = QalcCore.shop.price({ add, price: P, tax: read('tax'), off: O, off2: O2, mode: m }, st.money);
         if (c.bad === 'tax') return { msg: tr('The tax rate must be a number from 0 to 100, such as 10', '税率は 0〜100 の数にしてください（例：10）'), bad: 'tax' };
         if (c.bad === 'off' || c.bad === 'off2') return { msg: tr('A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: c.bad };
         if (c.bad) return { msg: tr('The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
@@ -26348,7 +26341,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((fix/pilot-price-split-reading, 12-15, D-043) the boxes read in three answers with every digit (QalcCore.numbers.readAmount), the
         // shares worked out exactly from those decimals: "2 3" people were 23 (P1), the expressions were cut to 12 significant digits and
         // the shares worked out with JavaScript numbers (P3). A box of spaces only is empty (it was "not a number")
-        const Q = QalcCore.numbers, T = Q.readAmount(v.total, NF, Q.POLICY.money), P = Q.readAmount(v.n, NF, Q.POLICY.count);
+        const st = settingsNow(), Q = QalcCore.numbers, T = Q.readAmount(v.total, st.nf, Q.POLICY.money), P = Q.readAmount(v.n, st.nf, Q.POLICY.count);
         if (T.kind === 'empty' || P.kind === 'empty') return { msg: tr('Enter the total and the number of people', '合計と人数を入れてください') };
         // ((refactor/pilot-price-split, 12-15) the shares and their expressions worked out in the core as before (core/src/shop.ts)
         // ((QRF-06) the rules (a total from 0, people a whole number from 1, a step above 0) are kept by the core, which says the first

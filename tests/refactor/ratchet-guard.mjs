@@ -1,0 +1,39 @@
+// The ratchet refuses what it should (R1): a copy of app/assets in a temporary folder, changed one way at a time, checked by
+// core/tools/ratchet.mjs against the committed limits. Exit 0 only when every case gives the exit code it should.
+// Usage: node tests/refactor/ratchet-guard.mjs [checkout]
+import { mkdtempSync, mkdirSync, readdirSync, copyFileSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+
+const root = resolve(process.argv[2] || '.');
+const tool = join(root, 'core', 'tools', 'ratchet.mjs');
+const src = join(root, 'app', 'assets');
+const cases = [
+  ['RG01', 'nothing changed', null, 0],
+  ['RG02', 'a Number( more in app.js', ['app.js', '\n;(function () { var q = Number("1"); return q; })();\n'], 1],
+  ['RG03', 'the same, marked // num-ok: draw', ['app.js', '\n;(function () { var q = Number("1"); return q; })(); // num-ok: draw\n'], 0],
+  ['RG04', 'a unary + and a parseFloat in it-la.js', ['it-la.js', '\n;(function () { return +"1" + parseFloat("2"); })();\n'], 1],
+  ['RG05', '?? in cad.js', ['cad.js', '\n;(function (a, b) { return a ?? b; })();\n'], 1],
+  ['RG06', '?. in mathview.js', ['mathview.js', '\n;(function (a) { return a?.b; })();\n'], 1],
+  ['RG07', 'a private name # in tech.js', ['tech.js', '\n;class QQ { #x = 1; get x() { return this.#x; } }\n'], 1],
+  ['RG08', 'a new English text in tr() with no translation', ['app.js', '\n;(function (tr) { return tr("A text no language has 20261219", "新しい文"); })(function (a) { return a; });\n'], 1],
+  ['RG09', 'exprNum( more in app.js (an old reader of a Number)', ['app.js', '\n;(function (exprNum) { return exprNum("1"); })(String);\n'], 1],
+  ['RG10', 'one use more of the shared settings NF in app.js', ['app.js', '\n;(function () { return typeof NF; })();\n'], 1]
+];
+const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
+const fails = [];
+try {
+  for (const [id, what, change, want] of cases) {
+    const a = join(dir, id, 'app', 'assets');
+    mkdirSync(a, { recursive: true });
+    for (const f of readdirSync(src)) if (f.endsWith('.js')) copyFileSync(join(src, f), join(a, f));
+    if (change) writeFileSync(join(a, change[0]), readFileSync(join(a, change[0]), 'utf8') + change[1]);
+    const r = spawnSync(process.execPath, [tool], { env: Object.assign({}, process.env, { QCALC_REPO: join(dir, id) }), encoding: 'utf8' });
+    const ok = r.status === want;
+    console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + what + ' → exit ' + r.status + ' (want ' + want + ')');
+    if (!ok) { fails.push(id); console.log(r.stdout + r.stderr); }
+  }
+} finally { rmSync(dir, { recursive: true, force: true }); }
+console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
+process.exit(fails.length || cases.length !== 10 ? 1 : 0);

@@ -2,6 +2,60 @@
 (function () {
 'use strict';
 var core = window.QalcCore = window.QalcCore || {};
+// ---- core/src/history.ts
+core.history = (function () {
+// QCalc core: a line of the history (R1, refactor-design.md version 7 §6.1: "HistoryRow の型と版"). The page keeps its lines in the
+// store under qalc.history (an array of these objects, written as JSON), numbered by qalc.histno. This file gives the type of a line
+// (every part the page writes, from 1.10.0 to 2.2.0, with the version that added it) and the check of a line read back (checkRow,
+// moved as it was from histLineCheck of app.js, 2.0.0 0-A-1). R2 builds HistoryStore and the codecs of the history on it.
+//
+// The version of the form: FORMAT.history. A line has no version of its own (none was written before 2.2.0), so the version is that
+// of the form these types describe; a later change of the form adds a version and the reading of the old one (R2, the codecs).
+/** The version of the forms of the core (2.2.0: the form of a history line as HistoryRow describes it). */
+const FORMAT = Object.freeze({ history: 1 });
+/**
+ * The check of a line read back at the start (2.0.0, 0-A-1): 0 when it is left out, 1 kept as it is, 2 kept and set right in place.
+ * A line that is not an object, or whose expression or answer is not a text (nor a finite number, made a text), is left out; the
+ * other parts that should be texts and are not are taken away. A line of a tool of IT has no expression (set to '') and needs its
+ * name, input and answer as texts. (Moved as it was from histLineCheck of app.js: it changes the line it is given.)
+ */
+function checkRow(h) {
+    if (!(h && typeof h === 'object' && !Array.isArray(h)))
+        return 0;
+    const r = h;
+    let fixed = false;
+    for (const k of ['expr', 'result']) {
+        const v = r[k];
+        if (typeof v === 'number' && isFinite(v)) {
+            r[k] = String(v);
+            fixed = true;
+        }
+    }
+    if (r.tool !== undefined) {
+        if (typeof r.tool !== 'string' || typeof r.tin !== 'string' || typeof r.result !== 'string')
+            return 0;
+        r.expr = '';
+        return fixed ? 2 : 1;
+    }
+    if (typeof r.expr !== 'string' || !r.expr.trim() || typeof r.result !== 'string')
+        return 0;
+    for (const k of ['input', 'tail', 'note'])
+        if (k in r && typeof r[k] !== 'string') {
+            delete r[k];
+            fixed = true;
+        }
+    if ('n' in r && !(Number.isInteger(r.n) && r.n > 0)) {
+        delete r.n;
+        fixed = true;
+    }
+    if ('msgs' in r && !Array.isArray(r.msgs)) {
+        delete r.msgs;
+        fixed = true;
+    }
+    return fixed ? 2 : 1;
+}
+return Object.freeze({ FORMAT, checkRow });
+})();
 // ---- core/src/legacy.ts
 core.legacy = (function () {
 const FULL_DIGITS = /[０-９]/g;
@@ -309,6 +363,33 @@ function fitsShown(value, shown) {
     return decCmp(decMul(ad, mk(2n, 0)), mk(1n, ue)) <= 0;
 }
 return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decOfText, POLICY, readAmount, exprText, parseDec, decEq, groupThree, fitsShown });
+})();
+// ---- core/src/settings.ts
+core.settings = (function () {
+const text = (v, d) => (typeof v === 'string' ? v : d);
+const whole = (v, d) => (typeof v === 'number' && Number.isSafeInteger(v) ? v : d);
+/**
+ * The SettingsSnapshot of src, frozen to the bottom. A setting missing or of the wrong kind takes the default of the page (DEFAULTS of
+ * app.js): the angle in radians, precision 15, approximation auto. A TypeError when the number format or the money is not given:
+ * there is no default for those (they come from the language and the region).
+ */
+function snapshot(src) {
+    if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string')
+        throw new TypeError('snapshot: a number format { dec, group } is needed');
+    if (!src.money || typeof src.money.cur !== 'string' || !Number.isSafeInteger(src.money.dec) || src.money.dec < 0 || src.money.dec > 4)
+        throw new TypeError('snapshot: the money { cur, dec 0 to 4 } is needed');
+    const s = src.settings || {};
+    return Object.freeze({
+        nf: Object.freeze({ dec: src.nf.dec, group: src.nf.group }),
+        money: Object.freeze({ cur: src.money.cur, dec: src.money.dec }),
+        lang: text(src.lang, 'en'),
+        angle: text(s.angle, 'rad'),
+        display: Object.freeze({ digits: whole(s.precision, 15), maxDecimals: whole(s.max_decimals, -1), grouping: s.grouping !== false, notation: text(s.notation, 'auto'), fraction: text(s.fraction, 'auto') }),
+        calc: Object.freeze({ precision: whole(s.precision, 15), approx: text(s.approx, 'auto'), complex: text(s.complex, 'rect'), units: text(s.units, 'optimal') }),
+        pro: src.pro === true
+    });
+}
+return Object.freeze({ snapshot });
 })();
 // ---- core/src/shop.ts
 core.shop = (function () {
