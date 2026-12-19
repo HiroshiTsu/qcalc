@@ -65,3 +65,27 @@ test('snapshot: frozen to the bottom, the defaults of the page, the display apar
   assert.throws(() => snapshot({ settings: {}, nf: null as unknown as { dec: string; group: string }, money: { cur: 'USD', dec: 2 }, lang: 'en', pro: false }), TypeError);
   assert.throws(() => snapshot({ settings: {}, nf: { dec: '.', group: ',' }, money: { cur: 'USD', dec: 7 }, lang: 'en', pro: false }), TypeError);
 });
+
+test('snapshot: each check of the number format and the money on its own; the defaults of each setting', () => {
+  const nf = { dec: '.', group: ',' }, money = { cur: 'USD', dec: 2 };
+  const mk = (o: { [k: string]: unknown }) => () => snapshot(Object.assign({ settings: {}, nf, money, lang: 'en', pro: false }, o) as never);
+  assert.throws(mk({ nf: { dec: 1, group: ',' } }), TypeError);
+  assert.throws(mk({ nf: { dec: '.', group: 2 } }), TypeError);
+  assert.throws(mk({ nf: { dec: '.' } }), TypeError);
+  assert.throws(mk({ money: null }), TypeError);
+  assert.throws(mk({ money: { cur: 5, dec: 2 } }), TypeError);
+  assert.throws(mk({ money: { cur: 'USD', dec: 1.5 } }), TypeError);
+  assert.throws(mk({ money: { cur: 'USD', dec: -1 } }), TypeError);
+  assert.throws(mk({ money: { cur: 'USD', dec: 5 } }), TypeError);
+  assert.throws(() => snapshot(null as never), TypeError);
+  assert.equal(mk({ money: { cur: 'KWD', dec: 4 } })().money.dec, 4);
+  assert.equal(mk({ money: { cur: 'JPY', dec: 0 } })().money.dec, 0);
+  const d = mk({})();
+  assert.equal(d.display.maxDecimals, -1); assert.equal(d.display.digits, 15); assert.equal(d.display.notation, 'auto'); assert.equal(d.display.fraction, 'auto');
+  assert.equal(d.calc.complex, 'rect'); assert.equal(d.calc.units, 'optimal'); assert.equal(d.lang, 'en'); assert.equal(d.pro, false);
+  const e = mk({ settings: { precision: 1.5, max_decimals: 4, notation: 'sci', fraction: 'on', complex: 'polar', units: 'none', approx: 'exact' }, lang: 5, pro: 1 })();
+  assert.equal(e.calc.precision, 15); assert.equal(e.display.maxDecimals, 4); assert.equal(e.display.notation, 'sci'); assert.equal(e.display.fraction, 'on');
+  assert.equal(e.calc.complex, 'polar'); assert.equal(e.calc.units, 'none'); assert.equal(e.calc.approx, 'exact'); assert.equal(e.lang, 'en'); assert.equal(e.pro, false);
+  assert.equal(mk({ settings: { precision: '20' } })().calc.precision, 15);
+  assert.equal(mk({ settings: { max_decimals: 0 } })().display.maxDecimals, 0);
+});
