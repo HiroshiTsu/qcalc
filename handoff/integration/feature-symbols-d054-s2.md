@@ -172,7 +172,8 @@ D-061 ② の 2.1 の ∫ の行は、2.1 のカードと同じく「試す」�
 | tests/symbols/dict-examples.mjs（新しい、エンジン） | 122/122 |
 | tests/ui/test-symdict220.js（新しい、SD01〜SD06、SD01b、SD--） | 8/8 |
 | ratchet・types・parts・i18n-ids --check | 終了コード 0（engine 93、texts 100、cross 2,467、types 221） |
-未実施：S3 の前で試験が落ちることの確認（0490 の変更の前は「記号」の段階がないので SD01 で落ちる。流していない）、変異の試験（GitHub）、実機。
+S3 の前で落ちること（12-20 07:5x に流した）：integration aa35474（S3 なし）で test-symdict220 は SD01 で落ちる（段階「記号」がない、終了コード 1）。
+未実施：実機。変異の試験は GitHub の mutate（7101887）で見る。
 
 ## S4：10 言語と説明書（12-20、QCalc実装2）
 
@@ -185,6 +186,7 @@ D-061 ② の 2.1 の ∫ の行は、2.1 のカードと同じく「試す」�
 | 訳の元 | /home/claude/gen-backup/s4/<言語>.tsv（id・名前・読み・要約）と extra.tsv（field: と trap:）、merge.py（台帳と dict.json に入れる。何度流しても同じ）。リポジトリには入れていない（作業用）。 |
 | 説明書 | 新しい節「symbol-keys」（記号のキーと辞典：≦∈α のページ、分野、留める、名前の候補、置き換えの設定、辞典、カード、練習）を key-pages の後に、「2.2 の新しいこと」に 1 行を、10 言語で足した（/home/claude/gen-backup/s4/manual_s4.py）。`python3 -I manual/build.py --check` は終了コード 0。 |
 | 容量 | qalc-core.js 158,773 → 225,933 bytes（名前と読みが起動で読む台帳に入るため）。起動（キーが描かれるまで、5 回の中央値）は 274 ms と 263 ms（2 回、前は 272 ms）。budget.test の上限を 200,000 → 250,000 にした（理由と測った値を試験に書いた）。説明書（アプリの中、全言語）3,317,029 → 3,364,647 bytes（3 MB の警告は前から出ている）。 |
+| 2.2 の新しいことのカード | 3 行目に「≦∈α 記号のキーと記号の辞典」（10 言語、「試す」で ≦∈α のページを出す。タブを押すのと同じで、ほかの部品の名前を使わない）。test-news220 は行の数（2 → 3、2.1 の行がある時 5 → 6）と「試す」の番号を変え、NW08 を足した（変える前は NW01・NW04・NW06・NW07 が落ちた。足した後 9/9）。 |
 | 訳の直し | フランス語の「QCalc computes with it」が「QCalc calcule avec」（文が途中で終わる）だった → 「QCalc sait le calculer」。 |
 
 ### 決めたこと（推奨の案）
@@ -217,6 +219,7 @@ D-061 ② の 2.1 の ∫ の行は、2.1 のカードと同じく「試す」�
 | tests/ui/test-symkeys220.js | 8/8 |
 | tests/ui/test-names220.js（2.1.1 は 8812） | 3/3 |
 | tests/ui/test-readings220.js | 15/15 |
+| tests/ui/test-news220.js（NW08 を足した） | 9/9 |
 | typecheck・check:core・ratchet・types・parts・manual/build.py --check | 終了コード 0（numbers 1015、shared 636、engine 93、types 221、cross 2,467） |
 | 変異の試験（symbols.ts だけ、手元、core の試験全部で） | 254 のうち 247 が落ちた。残った 7 は、6 が同値の一覧のもの、1 が fieldName の `i < 0`→`<=`（tests/refactor/mutate-core.mjs では同値として載っている）。本当に残ったもの 0。順位の新しい式の変異はどれも落ちた |
 未実施：実機、GitHub の check・mutate（push の後に見る）、全体試験（最後に QCalc実装 が 1 回）。
