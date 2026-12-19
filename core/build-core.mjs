@@ -34,6 +34,8 @@ if (diags.length) fail(ts.formatDiagnostics(diags, { getCanonicalFileName: (f) =
 const emitted = new Map(), deps = new Map(), names = new Map();
 const modOf = (f) => basename(f).replace(/\.[cm]?[jt]s$/, '');
 const mods = files.map(modOf).sort();
+// ((R3) the name of a module is the name of its namespace, window.QalcCore.<name>: one word, so that the script is valid)
+for (const m of mods) if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(m)) fail('core/src/' + m + '.ts: the name of a module must be one word (letters, digits, _)');
 // (for the messages: a node made by tsc's transformers may have no place in the source)
 const textOf = (sf, n) => { try { return n.getText(sf).split('\n')[0]; } catch (e) { return ts.SyntaxKind[n.kind]; } };
 const what = (sf, n) => { let at = ''; try { at = ':' + (sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1); } catch (e) { at = ''; } return 'core/src/' + modOf(sf.fileName) + '.ts' + at + ': '; };
