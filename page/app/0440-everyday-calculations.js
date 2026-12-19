@@ -449,14 +449,20 @@
     box.append(el('div', { class: 'section-title', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), ...(t.note ? [el('div', { class: 'tool-tbl-note', text: t.note })] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
   }
   let savingWhat = '';
+  // ((2.2.0, refactor/codec-tools) the CSV of a table as QCalc writes it: a BOM, each cell in quotes (a quote in it written twice), the
+  // cells parted by sep, each row ended by CR LF; the one writer of the tables of the tools, the statistics and the calculation notes
+  const csvCell = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+  function csvText(rows, sep) {
+    return '\ufeff' + rows.map((r) => r.map(csvCell).join(sep)).join('\r\n') + '\r\n';
+  }
   function saveTableCsv(t) {
     if (!proGate('tables')) return;
-    const sep = commaMode ? ';' : ',', cell = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+    const sep = commaMode ? ';' : ',';
     const plain = (c) => String(c).replace(new RegExp('\\' + NF.group.replace(/[ ]/, ' '), 'g'), '').replace(/−/g, '-');
     // (1.12.0, D7: the tables of the tools with all the digits of their numbers, unless "as shown" is chosen)
     const full = t.raw && digits().csv === 'full';
     // ((2.1.0, B-10 R6-02) t.asIs: the cells are written as they are (the statistics: each from its value, statCsvRows)
-    const csv = '﻿' + [t.head.map(cell).join(sep)].concat(t.rows.map((r, j) => r.map((c, i) => (t.asIs ? cell(c) : full ? cell(csvNum(t.raw[j][i])) : i === 0 ? cell(c) : cell(plain(c)))).join(sep))).join('\r\n') + '\r\n';
+    const csv = csvText([t.head].concat(t.rows.map((r, j) => r.map((c, i) => (t.asIs ? c : full ? csvNum(t.raw[j][i]) : i === 0 ? c : plain(c))))), sep);
     const d = clock.date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-' + t.name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     savingWhat = 'table';
