@@ -52,6 +52,8 @@ jobs:
         run: node tests/perf/regex-same.cjs .
       - name: When QCalc asks Google Play for its review sheet (the rules of 2.1.2, exit code)
         run: node tests/retention/review-rules.cjs .
+      - name: The history's CSV as a form of the core (R2) - files of 1.12.0 to 2.0.0 read back, 300 random lines written and read the same, a form that loses a line refused
+        run: node tests/refactor/history-csv.cjs .
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)

@@ -25834,6 +25834,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((R1, 2.2.0, refactor-design.md version 7 §5.2 row 1) the settings of one calculation, reading or save, frozen (core/src/settings.ts):
   // made once where it starts and passed on, so that the code moved to the core reads none of S, NF, commaMode
   const settingsNow = () => QalcCore.settings.snapshot({ settings: S, nf: NF, money: MONEY(), lang: LANG, pro: hasPro() });
+  // ((R2, 2.2.0) the forms the page saves and reads (QalcCore.codec, core/src/codec.ts), each registered once by its name
+  const CODECS = QalcCore.codec.registry();
   // ((QRF-04) moneyStep, the step as a JavaScript number, dropped: nothing used it after the price tool worked on decimals)
   const moneyStepText = () => QalcCore.shop.moneyStepText(coreMoney());
   const moneyScale = () => QalcCore.shop.moneyScale(coreMoney());
@@ -31793,8 +31795,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // than 16 digits rounded for the screen was said "=")
         // ((QRF-01, 12-15) a long number shown as "m × 10^e" is read as the decimal it is, and a number shown that is not read as a decimal
         // is not taken for the value: only a number proved the same is "=" (a value rounded to "1.4 × 10^24" was said "=")
-        const sd = String(t).replace(/\s*円$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
-        if (!QalcCore.numbers.decEq(sd, exact.value)) { approx = true; shownRound = true; }
+        // ((R2, 2.2.0) moved as it was to the core: QalcCore.result.isShownRounded, core/src/result.ts)
+        if (QalcCore.result.isShownRounded(t, exact.value)) { approx = true; shownRound = true; }
       } else {
         // (the tools not moved to the core yet, whose value is a JavaScript number (the unit price): as before, within 1e-12, until R3)
         const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen
@@ -32661,7 +32663,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // -------------------------------------------------------------- export
   // The history as a CSV file (UTF-8 with a byte order mark, which Excel needs to read it as UTF-8):
   // date and time, expression, result as shown, and the value as a plain number when it is one.
-  function historyCsv() {
+  // ((R2, 2.2.0) the lines to write given (the history when none): the form HIST_CSV below writes and reads them)
+  function historyCsv(rows0) {
     const cell = (v, guard) => {
       let t = String(v == null ? '' : v);
       if (guard && /^[=+\-@\t\r]/.test(t)) t = "'" + t; // not read as a formula by spreadsheets
@@ -32683,7 +32686,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // input, 100/3 of a unit price shown 33.3), when it is plain arithmetic of numbers (histValueOk); read back by "Read a history file"
     // (until then a unit price kept and read back was 33.3 for #n and became ans)
     const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値'), '★', tr('Memo', 'メモ'), '#', tr('Tool', '道具'), HIST_KIND, HIST_VALUE].map((x) => cell(x)).join(sep)];
-    for (const h of history) {
+    for (const h of rows0 || history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
       const value = !h.tool && typeof h.input === 'string' && (histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '';
@@ -32972,6 +32975,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     return lines.length ? { lines, bad, numbered: col.no >= 0, form21: col.kind >= 0 } : { error: 'empty' };
   }
+  // ((R2, 2.2.0, refactor-design.md version 7 §4.3) the history's CSV as a form of the core (QalcCore.codec): written by historyCsv, read
+  // by parseHistoryFile, and what the file keeps of each line (its keys): a line of a tool (its tool, input and answer) or a calculation
+  // (its expression and its answer as shown), ★, the memo (without the spaces around it, as it is read back), its number, and the value
+  // #n takes when it is not the answer shown (a value kept from a tool). Compared as texts: a line that would not come back the same
+  // is found before the file is written (saveChecked)
+  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, displayResult(h), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '']);
+  const HIST_CSV = CODECS.add({
+    kind: 'history-csv', version: 21,
+    encode: (rows) => historyCsv(rows),
+    decode: (text) => { const g = parseHistoryFile(text); return g.error ? { ok: false, why: g.error } : { ok: true, value: g.lines }; },
+    keys: (rows) => rows.filter((h) => h && typeof h === 'object' && typeof h.expr === 'string').map(histCsvKey)
+  });
   async function readHistoryFile(text) {
     const got = parseHistoryFile(text);
     if (got.error) { messageSheet(importFailText(got.error)); return; }
