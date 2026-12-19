@@ -39,15 +39,15 @@
 1. 発生原因：define_func の式が長いと、時間が 2 乗に近く増える（サニタイザーなしの PC で、x を 1 万個つないだ式が 1.9 秒、3 万個で 15 秒、10 万個で 160 秒）。define_var・define_func は watchdog の対象外（calc、plot、plot3d、set_ans だけ）で、その間エンジンはほかの依頼に答えない。
 2. 根本原因：時間の上限を、計算の命令にだけ付けた。定義は短いものとして作った。
 3. 既存の試験で見つからなかった理由：定義の試験は短い式だけだった（M2：入力の大きさの境目がない）。
-4. 暫定対策：なし。エンジンの変更はオーナーの判断（AGENTS.md）なので、直していない。
+4. 暫定対策：なし。エンジンの変更はオーナーの判断（AGENTS.md）なので、直していない。→ D-060【２】（12-20）で直した：[fix-san01-definitions.md](fix-san01-definitions.md)。
 5. 恒久対策の案：(a) define_var・define_func も watchdog に入れる、または bridge で式の長さの上限を決める（ページの上限 MAX_INPUT は 20,000 文字）。(b) ページは定義の返事に時間の上限を付けて、待たない。(c) requests.py に長い定義（2 万文字）の時間の試験を足す。
 6. 横展開：catalog・user_defs・delete_def も watchdog の対象外。ただし入力が短いので、同じことは起きにくい。
-7. 再発防止試験：未作成（直すときに作る）。
-8. 効果確認：未実施。
+7. 再発防止試験：tests/phase1/engine-defs.py、tests/ui/test-deflimit220.js、requests.py の 4 つの依頼（fix-san01-definitions.md）。
+8. 効果確認：fix-san01-definitions.md の表（2.1.1 のエンジンで落ち、新しいエンジンで全部通る）。
 9. 残存リスク：x を 2 万個つないだような異常な定義を打つと、エンジンが数秒から数十秒止まる（実機ではさらに遅い）。ふつうの定義では起きない。
 
 ## 残り
 
 - サニタイザーは手で流す（CI には入れていない。ライブラリを作るのに約 10 分かかる）。2.2.0 の最後の全体試験の前にもう一度流す。
 - Giac のエンジン（bridge/giac-engine.cc）は対象外（Giac を作り直す必要がある）。
-- SAN-01 はオーナーの判断を待つ。
+- SAN-01：D-060【２】で直した（fix-san01-definitions.md）。
