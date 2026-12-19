@@ -76,6 +76,8 @@ jobs:
         run: node tests/refactor/types-guard.mjs .
       - name: The map of the functions (handoff/refactor/function-map.md) is that of app.js
         run: node core/tools/function-map.mjs --check
+      - name: The parts of app.js and the names they take from each other may not go up (2.2.0, parts.md)
+        run: node core/tools/parts.mjs --check
       - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)
         run: node tests/refactor/ratchet-guard.mjs .
       - name: The core build refuses every import and export it does not know
