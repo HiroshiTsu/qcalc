@@ -28,6 +28,12 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :tip: Touchez un résultat de l'historique : il entre dans le champ de saisie, à la position du curseur ([Insérer un résultat d'un toucher](#tap-insert)).
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
+## new-2-2 | Nouveautés de la 2.2
+QCalc 2.2 lit davantage de signes mathématiques tels que les manuels les écrivent, et indique comment il a lu une expression là où les calculatrices diffèrent.
+- **Signes des manuels** : `≦` et `≧`, `₅C₂`, `₅P₂` et `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` et `ℯ` sont calculés. Les lettres grecques minuscules sauf π (α, β, θ, σ…) sont des lettres, comme dans un manuel ; les constantes ont leur nom (`fine_structure`, `golden`) ([Comment les expressions sont lues](#reading)).
+- **Lectures affichées** : log sans base est le logarithme naturel (la touche log₁₀ et `lg` donnent le logarithme décimal), `6÷2 (1+2)`, avec une espace après la division, est calculé de gauche à droite, `¬(1 > 2)` est le « non » logique, et 0⁰ reste tel quel, avec la raison.
+- **Signes pour écrire** : ≈, ≒ et les autres signes qui ne servent pas au calcul arrêtent le calcul, avec la raison ; dans une note (entre guillemets), on peut les écrire.
+
 ## new-2-1 | Nouveautés de la 2.1
 QCalc 2.1 ajoute un second moteur pour les mathématiques symboliques, une façon de saisir les formules comme dans un manuel, et plus de soin pour vos données.
 - **Calcul symbolique** (gratuit, avec le moteur Giac à côté du moteur habituel) : transformées de Laplace (`laplace(sin(t), t, s)`), valeurs et vecteurs propres, fractions partielles, et les formes exactes des intégrales, sommes et limites que le moteur habituel ne donne qu’en décimales (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Chaque réponse de Giac est d’abord vérifiée : celle qui ne passe pas sa vérification n’est pas affichée. Une intégrale définie avec un pôle dans son intervalle est dite divergente.
@@ -203,6 +209,17 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :tip: Une colonne ou un tableau copié dans un tableur (Excel, Google Sheets), deux valeurs ou plus sur des lignes ou séparées par des tabulations, collé dans le champ de saisie demande quoi en faire : les additionner avec +, les mettre en lignes dans les notes de calcul, en faire les données des statistiques ou une matrice (à partir de deux colonnes). Les cellules de mots seuls (titres) sont laissées de côté. Une seule ligne se colle comme avant.
 :tip: [[Make them lines of the history (worked out one by one)]] prend une expression de chaque ligne et les calcule depuis le haut comme si chacune était tapée puis [[!=]] appuyé, en les ajoutant à l’historique (depuis [[Copy as a table]] de QCalc, la colonne des expressions). Les lignes qui ne peuvent pas être calculées sont laissées de côté et indiquées ; [[⤶ Undo]] retire toutes les lignes ajoutées.
 :mistake: Des parenthèses qui ne vont pas par paires donnent une erreur. Le message dit quoi corriger.
+
+## reading | Comment les expressions sont lues
+:what: Là où les calculatrices lisent une expression de façons différentes, QCalc suit les règles ci-dessous. La façon dont elle a été lue s'affiche en petit au-dessus du champ (telle que le moteur de calcul la lit) et sous le résultat.
+- **log** : `log(x)` sans base est le logarithme naturel ln, comme dans les manuels du lycée et de l'université. Le logarithme décimal est la touche log₁₀ de la page des fonctions, `lg(x)` ou `log₁₀(x)` ; le logarithme en base 2 est `lb(x)` ou `log₂ x`. lb après un nombre est la livre : `5 lb to kg`.
+- **Une division et une multiplication sans signe** : `6 ÷ 2(1 + 2)` vaut 1, lu comme 6 ÷ (2(1 + 2)) : la multiplication sans signe entre un nombre et une parenthèse passe d'abord, et un avertissement le dit. Seulement quand la division est écrite sans espace et suivie d'une espace, comme dans `6÷2 (1+2)`, le calcul se fait de gauche à droite : (6 ÷ 2) × (1 + 2) = 9 ; avec des espaces autour de ÷, `6 ÷ 2 (1 + 2)` vaut de nouveau 1. De même, `1/2π` vaut 1/(2π), `1/2 π` vaut π/2 et `1 / 2 π` vaut 1/(2π). Les parenthèses lèvent le doute.
+- **Lettres grecques minuscules** : toutes sauf π (α, β, γ, θ, σ, φ…) sont des lettres (inconnues) : `α + β`, `sin(θ)`. Les constantes s'écrivent par leur nom ou se choisissent dans la liste des constantes : la constante de structure fine `fine_structure`, le nombre d'or `golden`, la constante d'Euler `euler`, la constante de Stefan-Boltzmann `stefan`. Après `α = 0,5`, α vaut 0,5. Les unités restent : Ω, et μ devant une unité (μm, μs). Σ et Π aussi. θ(x), φ(n) et δ(x) avec des parenthèses sont pour l'instant des fonctions du moteur de calcul (la fonction de Heaviside, l'indicatrice d'Euler, la distribution de Dirac).
+- **0⁰** : n'est pas calculé. 0⁰ n'a pas de valeur fixée : le a⁰ = 1 des manuels vaut pour a ≠ 0, et certaines règles, comme dans la formule du binôme, conviennent de le prendre égal à 1.
+- **¬** : devant une parenthèse qui contient une comparaison ou de la logique, c'est le « non » logique : `¬(1 > 2)` = 1 (vrai). Devant un nombre, il inverse les bits : `¬5` = −6. Avec des lettres (`¬p ∨ q`), l'outil de logique le calcule.
+- **Signes pour écrire** : ≈, ≒, ∀, ⊥ et les autres signes qui ne servent pas au calcul arrêtent le calcul, avec la raison. Entre guillemets (une note), on peut les écrire : `1/3 "≈ 0,333"`.
+- **Écritures des manuels** : `≦` et `≧` sont ≤ et ≥ ; `₅C₂`, `₅P₂` et `₃H₂` sont les combinaisons, les arrangements et les combinaisons avec répétition ; `log₂ 8` est le logarithme en base 2 ; `∜16` la racine quatrième ; `‖v‖` la norme d'un vecteur ; `ℯ` est e.
+:example: `6÷2 (1+2)` → `= 9`, avec « 6÷2 (1+2) : de gauche à droite, (a÷b) × c, à cause de l’espace après la division » dessous
 
 ## results | Lire le résultat : exact, approché, fractions
 :what: Un résultat qui commence par « = » est exact ; un résultat qui commence par « ≈ » est approché. Les résultats avec des fractions ou √ affichent aussi la valeur décimale, sur la ligne suivante.

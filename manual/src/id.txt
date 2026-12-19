@@ -28,6 +28,12 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 :tip: Ketuk jawaban di riwayat: jawaban itu masuk ke kolom input di posisi kursor ([Ketuk untuk menyisipkan hasil](#tap-insert)).
 :mistake: Huruf x adalah variabel, bukan “kali”. Kalikan dengan tombol × (atau *).
 
+## new-2-2 | Yang baru di 2.2
+QCalc 2.2 membaca lebih banyak tanda matematika seperti yang ditulis buku pelajaran, dan menunjukkan cara sebuah ekspresi dibaca bila kalkulator berbeda-beda membacanya.
+- **Tanda buku pelajaran**: `≦` dan `≧`, `₅C₂`, `₅P₂` dan `₃H₂`, `log₂ 8`, `∜16`, `‖v‖`, dan `ℯ` dihitung. Huruf Yunani kecil kecuali π (α, β, θ, σ …) adalah huruf, seperti di buku pelajaran; konstanta punya namanya (`fine_structure`, `golden`) ([Cara ekspresi dibaca](#reading)).
+- **Cara baca ditampilkan**: log tanpa basis adalah logaritma natural (tombol log₁₀ dan `lg` memberi logaritma basis 10), `6÷2 (1+2)` dengan spasi setelah pembagian dihitung dari kiri, `¬(1 > 2)` adalah “bukan” logika, dan 0⁰ dibiarkan apa adanya, dengan alasannya.
+- **Tanda untuk menulis**: ≈, ≒, dan tanda lain yang bukan untuk menghitung menghentikan perhitungan, dengan alasannya; di dalam catatan (dalam tanda kutip) tanda itu boleh ditulis.
+
 ## new-2-1 | Yang baru di 2.1
 QCalc 2.1 menambahkan mesin kedua untuk matematika simbolik, cara mengetik rumus seperti di buku pelajaran, dan penanganan data Anda yang lebih hati-hati.
 - **Perhitungan simbolik** (gratis, dengan mesin Giac di samping mesin biasa): transformasi Laplace (`laplace(sin(t), t, s)`), nilai eigen dan vektor eigen, pecahan parsial, serta bentuk eksak integral, jumlah, dan limit yang oleh mesin biasa hanya diberikan sebagai desimal (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Setiap jawaban Giac diperiksa lebih dulu: jawaban yang tidak lolos pemeriksaannya tidak ditampilkan. Integral tentu dengan kutub di dalam selangnya dinyatakan divergen.
@@ -203,6 +209,17 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Kolom atau tabel yang disalin dari spreadsheet (Excel, Google Spreadsheet) — dua nilai atau lebih dalam baris atau dipisah tab — yang ditempel di kolom input akan menanyakan apa yang dilakukan: menjumlahkannya dengan +, memasukkannya ke catatan perhitungan sebagai baris, memakainya sebagai data statistik, atau membuat matriks (dua kolom atau lebih). Sel yang hanya berisi kata (judul kolom) diabaikan. Satu baris saja ditempel apa adanya.
 :tip: [[Make them lines of the history (worked out one by one)]] mengambil satu ekspresi dari setiap baris dan menghitungnya dari atas seolah masing-masing diketik lalu [[!=]] ditekan, sambil menambahkannya ke riwayat (dari [[Copy as a table]] di QCalc, kolom ekspresinya). Baris yang tidak bisa dihitung dilewati dan disebutkan; [[⤶ Undo]] menghapus semua baris yang dimasukkan.
 :mistake: Tanda kurung yang tidak berpasangan menghasilkan galat. Pesannya menjelaskan apa yang perlu diperbaiki.
+
+## reading | Cara ekspresi dibaca
+:what: Bila kalkulator membaca sebuah ekspresi dengan cara yang berbeda-beda, QCalc mengikuti aturan di bawah. Cara ekspresi dibaca ditampilkan kecil di atas kolom (seperti mesin hitung membacanya) dan di bawah jawaban.
+- **log**: `log(x)` tanpa basis adalah logaritma natural ln, seperti di buku SMA dan perguruan tinggi. Logaritma basis 10 adalah tombol log₁₀ di halaman fungsi, `lg(x)`, atau `log₁₀(x)`; logaritma basis 2 adalah `lb(x)` atau `log₂ x`. lb setelah bilangan adalah pon: `5 lb to kg`.
+- **Pembagian dan perkalian tanpa tanda**: `6 ÷ 2(1 + 2)` adalah 1, dibaca 6 ÷ (2(1 + 2)): perkalian tanpa tanda antara bilangan dan kurung didahulukan, dan sebuah peringatan menyebutkannya. Hanya bila pembagian ditulis tanpa spasi lalu diikuti spasi, seperti `6÷2 (1+2)`, perhitungan dilakukan dari kiri: (6 ÷ 2) × (1 + 2) = 9; dengan spasi di sekitar ÷, `6 ÷ 2 (1 + 2)` kembali menjadi 1. Begitu juga `1/2π` adalah 1/(2π), `1/2 π` adalah π/2, dan `1 / 2 π` adalah 1/(2π). Tanda kurung membuatnya pasti.
+- **Huruf Yunani kecil**: semua kecuali π (α, β, γ, θ, σ, φ …) adalah huruf (variabel yang tidak diketahui): `α + β`, `sin(θ)`. Konstanta diketik dengan namanya atau dipilih dari daftar konstanta: konstanta struktur halus `fine_structure`, rasio emas `golden`, konstanta Euler `euler`, konstanta Stefan–Boltzmann `stefan`. Setelah `α = 0,5`, α bernilai 0,5. Satuan tetap seperti adanya: Ω, dan μ di depan satuan (μm, μs). Σ dan Π juga. θ(x), φ(n), dan δ(x) dengan kurung untuk sementara adalah fungsi mesin hitung (fungsi tangga Heaviside, fungsi φ Euler, delta Dirac).
+- **0⁰**: tidak dihitung. 0⁰ tidak punya nilai yang tetap: a⁰ = 1 di buku pelajaran berlaku untuk a ≠ 0, dan beberapa aturan, seperti teorema binomial, menyepakatinya sebagai 1.
+- **¬**: di depan kurung yang berisi perbandingan atau logika, artinya “bukan” logika: `¬(1 > 2)` = 1 (benar). Di depan bilangan, tanda ini membalik bit: `¬5` = −6. Dengan huruf (`¬p ∨ q`), alat logika yang menghitungnya.
+- **Tanda untuk menulis**: ≈, ≒, ∀, ⊥, dan tanda lain yang bukan untuk menghitung menghentikan perhitungan, dengan alasannya. Di dalam tanda kutip (catatan) tanda itu boleh ditulis: `1/3 "≈ 0,333"`.
+- **Bentuk buku pelajaran**: `≦` dan `≧` adalah ≤ dan ≥; `₅C₂`, `₅P₂`, dan `₃H₂` adalah kombinasi, permutasi, dan kombinasi dengan pengulangan; `log₂ 8` adalah logaritma basis 2; `∜16` akar pangkat empat; `‖v‖` panjang vektor; `ℯ` adalah e.
+:example: `6÷2 (1+2)` → `= 9`, dengan “6÷2 (1+2): dari kiri, (a÷b) × c, karena ada spasi setelah pembagian” di bawahnya
 
 ## results | Membaca jawaban: eksak, pendekatan, pecahan
 :what: Jawaban yang diawali “=” adalah eksak; yang diawali “≈” adalah pendekatan. Jawaban dengan pecahan atau √ juga menampilkan desimalnya di baris berikutnya.

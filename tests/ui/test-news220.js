@@ -1,0 +1,106 @@
+// (2.2.0, D-054 S1, D-058) The card of what is new in 2.2, for those who used 2.1 or earlier: the signs of the textbooks and the readings
+// shown where calculators differ; the link to "New in 2.2" of the manual and its section "How expressions are read" (reading).
+// Each check failed on integration/2.2.0 c0b1698c (the card of 2.1 there) but NW-- (no page errors).
+//   NW01 one who used 2.1 (a history, the card of 2.1 seen): the card of 2.2 with 2 rows (α the signs, ÷ the readings), each with Try
+//        it, and the link (2.2)
+//   NW02 Try it (signs): ₅C₂ + log₂ 8 + α in the field, its answer 13 + α before "=", how α was read said under it; the card goes
+//   NW03 Try it (readings): 6÷2 (1+2) in the field, 9 before "=", "with a space after the division … from the left" under it
+//   NW04 the card comes once (not after the page is opened again; qalc.news 2.2); a phone that saw the card of 2.0 gets it; a new user
+//        (no history, no settings) gets none
+//   NW05 the link: the manual at "New in 2.2"; its link to "How expressions are read" there (log, 0⁰, Greek letters)
+//   NW06 German, Italian and Indonesian at 360 px: the card does not stick out, its buttons 48 dp high and not cut, 2 rows in the language
+//   NW--  no page errors
+// Usage: node test-news220.js [base url] [ja|en]
+const { chromium } = require('playwright');
+const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const LANG = process.argv[3] || 'ja';
+let passed = 0, failed = 0;
+function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 700) : '')); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const errors = [];
+const HIST = [['12 * 3', '36'], ['1/4', '0.25']].map(([expr, result], i) => ({ expr, result, base: 10, n: i + 1, t: 1764300000000 + i * 60000 }));
+const LOCALE = { ja: 'ja-JP', de: 'de-DE', it: 'it-IT', id: 'id-ID', en: 'en-US' };
+const J = (t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t);
+async function open(browser, opts) {
+  opts = opts || {};
+  const lang = opts.lang || LANG;
+  const ctx = await browser.newContext({ viewport: { width: opts.w || 412, height: 915 }, hasTouch: true, isMobile: true, locale: LOCALE[lang] || 'en-US' });
+  await ctx.addInitScript(([l, o, h]) => {
+    try {
+      if (sessionStorage.getItem('nw')) return; sessionStorage.setItem('nw', '1'); localStorage.clear();
+      localStorage.setItem('qalc.lang', JSON.stringify(l)); localStorage.setItem('qalc.moved112', 'true'); localStorage.setItem('qalc.defaults115', 'true');
+      localStorage.setItem('qalc.try3d', JSON.stringify('2026-01-01')); localStorage.setItem('qalc.skintip', '"2026-12-01"'); localStorage.setItem('qalc.backuptip', '"2026-12-01"');
+      // (a phone of 2.1: the card of 2.1 seen, its settings kept)
+      if (!o.fresh) { localStorage.setItem('qalc.news', JSON.stringify(o.seen || '2.1')); localStorage.setItem('qalc.history', JSON.stringify(h)); localStorage.setItem('qalc.histno', String(h.length)); localStorage.setItem('qalc.settings', JSON.stringify({ natural: false, auto_rates: false, angle: 'rad' })); }
+    } catch (e) { }
+  }, [lang, opts, HIST]);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(BASE + '?pro=play');
+  await page.waitForFunction(() => /\d+[.,]\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 });
+  await sleep(1500);
+  const P = { ctx, page };
+  P.card = () => page.evaluate(() => { const c = document.querySelector('#history .news-card:not(.skin-tip):not(.backup-tip)'); return c ? { btns: Array.from(c.querySelectorAll('.news-row .news-try')).map((b) => b.textContent), rows: Array.from(c.querySelectorAll('.news-row')).map((r) => [(r.querySelector('.ico') || {}).textContent, (r.querySelector('.news-x-t') || {}).textContent]), more: (c.querySelector('.news-more') || {}).textContent || '' } : null; });
+  P.tryRow = (i) => page.evaluate((i) => { const b = document.querySelectorAll('#history .news-card .news-try')[i]; b.click(); }, i);
+  P.section = (id) => page.evaluate((id) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const sec = p && p.querySelector('[data-sec="' + id + '"]'); return { panel: !!p, found: !!sec, text: sec ? sec.textContent.slice(0, 400) : '' }; }, id);
+  P.state = () => page.evaluate(() => ({ expr: document.getElementById('expr').value, pv: document.getElementById('preview').textContent.replace(/[\s\u202f\u00a0]+/g, ' ').trim(),
+    msg: document.getElementById('msg').textContent, card: !!document.querySelector('#history .news-card') }));
+  P.top = () => page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return p ? (p.querySelector('.ptitle') || {}).textContent || '' : null; });
+  return P;
+}
+(async () => {
+  const browser = await chromium.launch();
+  let P = await open(browser, {});
+  const c1 = await P.card();
+  check('NW01', 'the card of 2.2: 2 rows (signs, readings) with Try it, the link to the manual of 2.2',
+    !!c1 && c1.rows.map((r) => r[0]).join(' ') === 'α ÷' && c1.btns.length === 2 && c1.btns.every((b) => /試す|Try it/.test(b)) && /2\.2/.test(c1.more)
+      && /₅C₂/.test(c1.rows[0][1]) && /(log₁₀|6 ÷ 2)/.test(c1.rows[1][1]), c1);
+  // NW02 the signs
+  await P.tryRow(0);
+  for (let i = 0; i < 40 && !/α/.test((await P.state()).msg); i++) await sleep(200);
+  await sleep(500);
+  const s2 = await P.state();
+  check('NW02', 'Try it (signs): ₅C₂ + log₂ 8 + α, 13 + α, α said', s2.expr === '₅C₂ + log₂ 8 + α' && /13/.test(s2.pv) && /α/.test(s2.pv) && /α/.test(s2.msg) && /(未知数|unknowns)/.test(s2.msg) && !s2.card, s2);
+  await P.ctx.close();
+  // NW03 the readings
+  P = await open(browser, {});
+  await P.tryRow(1);
+  for (let i = 0; i < 40 && !/(空白|space)/.test((await P.state()).msg); i++) await sleep(200);
+  await sleep(500);
+  const s3 = await P.state();
+  check('NW03', 'Try it (readings): 6÷2 (1+2) = 9, said from the left', s3.expr === '6÷2 (1+2)' && /= 9$/.test(s3.pv) && /(空白|space)/.test(s3.msg) && !s3.card, s3);
+  await P.ctx.close();
+  // NW04 once; after the card of 2.0; a new user
+  P = await open(browser, {});
+  await P.page.reload(); await P.page.waitForFunction(() => /\d+[.,]\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(1500);
+  const once = (await P.card()) === null, seen = J(await P.page.evaluate(() => localStorage.getItem('qalc.news')));
+  await P.ctx.close();
+  P = await open(browser, { seen: '2.0' });
+  const c4 = await P.card();
+  await P.ctx.close();
+  P = await open(browser, { fresh: true });
+  const fresh = await P.card();
+  await P.ctx.close();
+  check('NW04', 'once (' + seen + '); after the card of 2.0 too; a new user: no card', once && seen === '"2.2"' && !!c4 && c4.rows.length === 2 && fresh === null, [once, seen, !!c4, fresh]);
+  // NW05 the link, and the section of the readings
+  P = await open(browser, {});
+  await P.page.evaluate(() => document.querySelector('#history .news-card .news-more .linkish').click()); await sleep(1500);
+  const s5 = await P.section('new-2-2');
+  await P.page.evaluate(() => { const a = Array.from(document.querySelectorAll('.panel.open [data-sec="new-2-2"] a')).find((x) => /#reading$/.test(x.getAttribute('href') || '')); if (a) a.click(); }); await sleep(1200);
+  const s5b = await P.section('reading');
+  check('NW05', 'the link: the manual at "New in 2.2", and from it "How expressions are read"', s5.panel && s5.found && /2\.2/.test(s5.text) && /₅C₂/.test(s5.text) && s5b.found && /log/.test(s5b.text) && /(ln|自然対数)/.test(s5b.text), [s5, s5b]);
+  await P.ctx.close();
+  // NW06 German, Italian and Indonesian at 360 px
+  const s6 = [];
+  for (const lang of ['de', 'it', 'id']) {
+    P = await open(browser, { lang, w: 360 });
+    s6.push(await P.page.evaluate(() => { const c = document.querySelector('#history .news-card'); if (!c) return null; const r = c.getBoundingClientRect(); const bad = Array.from(c.querySelectorAll('button')).filter((b) => { const q = b.getBoundingClientRect(); return q.height < 47.5 || b.scrollWidth > b.clientWidth + 1; }).map((b) => b.textContent); return { right: r.right, sw: document.documentElement.scrollWidth, bad, rows: c.querySelectorAll('.news-row').length, text: c.textContent }; }));
+    await P.ctx.close();
+  }
+  check('NW06', 'German, Italian and Indonesian at 360 px: the card fits, its buttons 48 dp high and not cut, 2 rows in the language',
+    s6.every((s) => !!s && s.right <= 360 && s.sw <= 360 && s.bad.length === 0 && s.rows === 2) && /Schulbuch/.test(s6[0].text) && /libri di testo/.test(s6[1].text) && /buku pelajaran/.test(s6[2].text), s6);
+  check('NW--', 'no page errors', errors.length === 0, errors.slice(0, 5));
+  await browser.close();
+  console.log(passed + ' passed, ' + failed + ' failed');
+  process.exit(failed ? 1 : 0);
+})();
