@@ -131,6 +131,23 @@ export function decMul(a: Dec, b: Dec): Dec { return mk(a.m * b.m, a.e + b.e); }
 export type Sign = -1 | 0 | 1;
 /** −1, 0 or 1 as a is below, equal to or above b. */
 export function decCmp(a: Dec, b: Dec): Sign { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
+/**
+ * ((2.2.0, D-060【３】: the tools' values worked out in decimal) a / b written with n decimals, cut towards 0, and a last digit 1 after
+ * them when something is left over ("0.33333…3" + "1"): rounded to fewer decimals or significant digits (roundDigits of the page, down,
+ * up or half), it gives the exact rounding of a / b, as QC.num.decDivText does for a whole b. A RangeError for b = 0 or n not a whole
+ * number from 0 (never a guess).
+ */
+export function decQuotText(a: Dec, b: Dec, n: number): string {
+  if (b.m === 0n) throw new RangeError('decQuotText: a division by 0');
+  if (!Number.isSafeInteger(n) || n < 0) throw new RangeError('decQuotText: n must be a whole number from 0, not ' + String(n));
+  const neg = (a.m < 0n) !== (b.m < 0n);
+  let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;
+  const k = a.e - b.e + n; // (num × 10^k / den is the quotient × 10^n)
+  if (k >= 0) num *= 10n ** BigInt(k); else den *= 10n ** BigInt(-k);
+  const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
+  const t = n ? q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '') : q + (left ? '.1' : '');
+  return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
+}
 
 // a plain number in the number format: groups of three only before the decimal sign, with the format's separator or with spaces
 // (1 500, the format "space"); returns its decimal, or null. ((QRF-24) a space is one of the spaces of Unicode (Zs: the space, the no-break

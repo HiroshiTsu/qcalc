@@ -59,7 +59,8 @@
  },
  "en-comma/avgcost.fees/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -85,7 +86,7 @@
     {
      "name": "Paid in all",
      "small": "with the fees",
-     "value": "12.345.678.901.514.570,00",
+     "value": "12.345.678.901.514.567,00",
      "expr": "1000 × 100 + 900 × 200 + 12345678901234567",
      "exact": null
     }
@@ -249,7 +250,8 @@
  },
  "en-comma/fxstock.n/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -258,7 +260,7 @@
     {
      "name": "Value now",
      "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
-     "value": "27.870.370.119.526.720,00",
+     "value": "27.870.370.119.526.725,00",
      "expr": "150 EUR × 1234567890123 to USD",
      "exact": null
     },
@@ -275,7 +277,8 @@
  },
  "en-comma/fxstock.n/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -284,14 +287,14 @@
     {
      "name": "Value now",
      "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
-     "value": "278.703.701.195.370.400.000,00",
+     "value": "278.703.701.195.370.350.025,00",
      "expr": "150 EUR × 12345678901234567 to USD",
      "exact": null
     },
     {
      "name": "In EUR",
      "small": "",
-     "value": "1.851.851.835.185.185.280 EUR",
+     "value": "1.851.851.835.185.185.050 EUR",
      "expr": "150 × 12345678901234567",
      "exact": null
     }
@@ -371,7 +374,8 @@
  },
  "en-comma/fxstock.price/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -380,14 +384,14 @@
     {
      "name": "Value now",
      "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
-     "value": "18.580.246.746.358.030.000,00",
+     "value": "18.580.246.746.358.023.335,00",
      "expr": "12345678901234567 EUR × 10 to USD",
      "exact": null
     },
     {
      "name": "In EUR",
      "small": "",
-     "value": "123.456.789.012.345.680 EUR",
+     "value": "123.456.789.012.345.670 EUR",
      "expr": "12345678901234567 × 10",
      "exact": null
     }
@@ -467,7 +471,8 @@
  },
  "en-comma/fxstock.rate/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -476,7 +481,7 @@
     {
      "name": "Value now",
      "small": "at the rate typed: 1 EUR = 12.345.678.901.234.568 USD",
-     "value": "18.518.518.351.851.850.000,00",
+     "value": "18.518.518.351.851.850.500,00",
      "expr": "150 × 10 × 12345678901234567",
      "exact": null
     },
@@ -6649,7 +6654,8 @@
  },
  "en-comma/margin.cash/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -6679,7 +6685,7 @@
     {
      "name": "Loss it can still take",
      "small": "from the price now",
-     "value": "12.345.678.900.334.570,00",
+     "value": "12.345.678.900.334.567,00",
      "expr": "",
      "exact": null
     },
@@ -6787,7 +6793,8 @@
  },
  "en-comma/margin.coll/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -6817,7 +6824,7 @@
     {
      "name": "Loss it can still take",
      "small": "from the price now",
-     "value": "12.345.678.901.334.570,00",
+     "value": "12.345.678.901.334.567,00",
      "expr": "",
      "exact": null
     },
@@ -7042,7 +7049,8 @@
  },
  "en-comma/margin.entry/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -7058,7 +7066,7 @@
     {
      "name": "Profit or loss of the position",
      "small": "",
-     "value": "−37.037.036.703.701.000.000,00",
+     "value": "−37.037.036.703.701.001.000,00",
      "expr": "(900 − 12345678901234567) × 3000",
      "exact": null
     },
@@ -7072,7 +7080,7 @@
     {
      "name": "Value of the positions",
      "small": "at the entry price",
-     "value": "37.037.036.703.703.700.000,00",
+     "value": "37.037.036.703.703.701.000,00",
      "expr": "12345678901234567 × 3000",
      "exact": null
     }
@@ -7235,7 +7243,8 @@
  },
  "en-comma/margin.now/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -7251,7 +7260,7 @@
     {
      "name": "Profit or loss of the position",
      "small": "the gain is not counted",
-     "value": "+37.037.036.703.700.710.000,00",
+     "value": "+37.037.036.703.700.701.000,00",
      "expr": "(12345678901234567 − 1000) × 3000",
      "exact": null
     },
@@ -7366,7 +7375,8 @@
  },
  "en-comma/margin.oAmt/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -7396,7 +7406,7 @@
     {
      "name": "Value of the positions",
      "small": "at the entry price",
-     "value": "12.345.678.904.234.570,00",
+     "value": "12.345.678.904.234.567,00",
      "expr": "1000 × 3000 + 12345678901234567",
      "exact": null
     }
@@ -7524,7 +7534,8 @@
  },
  "en-comma/percent.a/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -7533,7 +7544,7 @@
     {
      "name": "A is … % of B",
      "small": "",
-     "value": "10.288.065.751.028.810 %",
+     "value": "10.288.065.751.028.805,833 %",
      "expr": "12345678901234567 / 120 to %",
      "exact": null
     }
@@ -7881,7 +7892,8 @@
  },
  "en-comma/possize.capital/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -7896,7 +7908,7 @@
     },
     {
      "name": "Loss at the stop",
-     "small": "allowed: 123.456.789.012.345,70",
+     "small": "allowed: 123.456.789.012.345,67",
      "value": "123.456.789.010.000,00",
      "expr": "2469135780200 × 50",
      "exact": null
@@ -8129,7 +8141,8 @@
  },
  "en-comma/possize.tp/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -8159,14 +8172,14 @@
     {
      "name": "Risk : reward",
      "small": "",
-     "value": "1 : 246.913.578.024.671,40",
+     "value": "1 : 246.913.578.024.671,34",
      "expr": "12345678901233567 / 50",
      "exact": null
     },
     {
      "name": "Profit at the take profit",
      "small": "",
-     "value": "+7.407.407.340.740.141.000,00",
+     "value": "+7.407.407.340.740.140.200,00",
      "expr": "600 × 12345678901233567",
      "exact": null
     }
@@ -9024,7 +9037,8 @@
  },
  "en-comma/time.wage/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -9040,7 +9054,7 @@
     {
      "name": "Pay",
      "small": "",
-     "value": "92.592.591.759.259.250,00",
+     "value": "92.592.591.759.259.252,50",
      "expr": "12345678901234567 × 450 / 60",
      "exact": null
     }
@@ -9133,7 +9147,8 @@
  },
  "en-comma/unitprice.p1/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -9149,7 +9164,7 @@
     {
      "name": "A per 100 g",
      "small": "",
-     "value": "2.469.135.780.246.914,000",
+     "value": "2.469.135.780.246.913,400",
      "expr": "12345678901234567 / 500 × 100",
      "exact": {
       "input": "12345678901234567/500×100",
@@ -9255,7 +9270,8 @@
  },
  "en-comma/unitprice.p2/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -9281,7 +9297,7 @@
     {
      "name": "B per 100 g",
      "small": "",
-     "value": "1.234.567.890.123.457,000",
+     "value": "1.234.567.890.123.456,700",
      "expr": "12345678901234567 / 1000 × 100",
      "exact": {
       "input": "12345678901234567/1000×100",
@@ -9502,7 +9518,8 @@
  },
  "en-comma/yield.div/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -9511,7 +9528,7 @@
     {
      "name": "Dividend yield",
      "small": "",
-     "value": "617.283.945.061.728,40 %",
+     "value": "617.283.945.061.728,35 %",
      "expr": "12345678901234567 / 2000 to %",
      "exact": null
     },
@@ -9626,7 +9643,8 @@
  },
  "en-comma/yield.eps/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -9656,7 +9674,7 @@
     {
      "name": "ROE",
      "small": "EPS / BPS",
-     "value": "771.604.931.327.160,50 %",
+     "value": "771.604.931.327.160,44 %",
      "expr": "12345678901234567 / 1600 to %",
      "exact": null
     }
@@ -9683,6 +9701,86 @@
    "msg": "EPS must be a number",
    "bad": "eps",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/yield.price/1,5": {
+  "reasons": [
+   "EX6"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Dividend yield",
+     "small": "",
+     "value": "4.000,00 %",
+     "expr": "60 / 1.5 to %",
+     "exact": null
+    },
+    {
+     "name": "PER",
+     "small": "times the earnings",
+     "value": "0,01 ×",
+     "expr": "1.5 / 150",
+     "exact": null
+    },
+    {
+     "name": "PBR",
+     "small": "times the book value",
+     "value": "0,000938 ×",
+     "expr": "1.5 / 1600",
+     "exact": null
+    },
+    {
+     "name": "ROE",
+     "small": "EPS / BPS",
+     "value": "9,38 %",
+     "expr": "150 / 1600 to %",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/yield.price/1,500": {
+  "reasons": [
+   "EX6"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Dividend yield",
+     "small": "",
+     "value": "4.000,00 %",
+     "expr": "60 / 1.5 to %",
+     "exact": null
+    },
+    {
+     "name": "PER",
+     "small": "times the earnings",
+     "value": "0,01 ×",
+     "expr": "1.5 / 150",
+     "exact": null
+    },
+    {
+     "name": "PBR",
+     "small": "times the book value",
+     "value": "0,000938 ×",
+     "expr": "1.5 / 1600",
+     "exact": null
+    },
+    {
+     "name": "ROE",
+     "small": "EPS / BPS",
+     "value": "9,38 %",
+     "expr": "150 / 1600 to %",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
@@ -9750,7 +9848,8 @@
  },
  "en-comma/yield.price/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -9773,7 +9872,7 @@
     {
      "name": "PBR",
      "small": "times the book value",
-     "value": "7.716.049.313.271,61 ×",
+     "value": "7.716.049.313.271,60 ×",
      "expr": "12345678901234567 / 1600",
      "exact": null
     },
@@ -9870,7 +9969,8 @@
  },
  "en-dot/avgcost.fees/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -9896,7 +9996,7 @@
     {
      "name": "Paid in all",
      "small": "with the fees",
-     "value": "12,345,678,901,514,570.00",
+     "value": "12,345,678,901,514,567.00",
      "expr": "1000 × 100 + 900 × 200 + 12345678901234567",
      "exact": null
     }
@@ -10035,7 +10135,8 @@
  },
  "en-dot/carry.days/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -10044,7 +10145,7 @@
     {
      "name": "Interest",
      "small": "1,234,567,890,123 days, rounded down",
-     "value": "284,119,733,617,347.90",
+     "value": "284,119,733,617,347.94",
      "expr": "floor((3000000 × 2.8% × 1234567890123 / 365) × 100) / 100",
      "exact": null
     },
@@ -10061,7 +10162,8 @@
  },
  "en-dot/carry.days/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -10070,7 +10172,7 @@
     {
      "name": "Interest",
      "small": "12,345,678,901,234,568 days, rounded down",
-     "value": "2,841,197,336,174,531,000.00",
+     "value": "2,841,197,336,174,530,487.67",
      "expr": "floor((3000000 × 2.8% × 12345678901234567 / 365) × 100) / 100",
      "exact": null
     },
@@ -10252,7 +10354,8 @@
  },
  "en-dot/fxstock.n/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -10261,7 +10364,7 @@
     {
      "name": "Value now",
      "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
-     "value": "27,870,370,119,526,720.00",
+     "value": "27,870,370,119,526,725.00",
      "expr": "150 EUR × 1234567890123 to USD",
      "exact": null
     },
@@ -10278,7 +10381,8 @@
  },
  "en-dot/fxstock.n/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -10287,14 +10391,14 @@
     {
      "name": "Value now",
      "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
-     "value": "278,703,701,195,370,400,000.00",
+     "value": "278,703,701,195,370,350,025.00",
      "expr": "150 EUR × 12345678901234567 to USD",
      "exact": null
     },
     {
      "name": "In EUR",
      "small": "",
-     "value": "1,851,851,835,185,185,280 EUR",
+     "value": "1,851,851,835,185,185,050 EUR",
      "expr": "150 × 12345678901234567",
      "exact": null
     }
@@ -10374,7 +10478,8 @@
  },
  "en-dot/fxstock.price/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -10383,14 +10488,14 @@
     {
      "name": "Value now",
      "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
-     "value": "18,580,246,746,358,030,000.00",
+     "value": "18,580,246,746,358,023,335.00",
      "expr": "12345678901234567 EUR × 10 to USD",
      "exact": null
     },
     {
      "name": "In EUR",
      "small": "",
-     "value": "123,456,789,012,345,680 EUR",
+     "value": "123,456,789,012,345,670 EUR",
      "expr": "12345678901234567 × 10",
      "exact": null
     }
@@ -10470,7 +10575,8 @@
  },
  "en-dot/fxstock.rate/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -10479,7 +10585,7 @@
     {
      "name": "Value now",
      "small": "at the rate typed: 1 EUR = 12,345,678,901,234,568 USD",
-     "value": "18,518,518,351,851,850,000.00",
+     "value": "18,518,518,351,851,850,500.00",
      "expr": "150 × 10 × 12345678901234567",
      "exact": null
     },
@@ -16652,7 +16758,8 @@
  },
  "en-dot/margin.cash/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -16682,7 +16789,7 @@
     {
      "name": "Loss it can still take",
      "small": "from the price now",
-     "value": "12,345,678,900,334,570.00",
+     "value": "12,345,678,900,334,567.00",
      "expr": "",
      "exact": null
     },
@@ -16790,7 +16897,8 @@
  },
  "en-dot/margin.coll/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -16820,7 +16928,7 @@
     {
      "name": "Loss it can still take",
      "small": "from the price now",
-     "value": "12,345,678,901,334,570.00",
+     "value": "12,345,678,901,334,567.00",
      "expr": "",
      "exact": null
     },
@@ -17045,7 +17153,8 @@
  },
  "en-dot/margin.entry/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -17061,7 +17170,7 @@
     {
      "name": "Profit or loss of the position",
      "small": "",
-     "value": "−37,037,036,703,701,000,000.00",
+     "value": "−37,037,036,703,701,001,000.00",
      "expr": "(900 − 12345678901234567) × 3000",
      "exact": null
     },
@@ -17075,7 +17184,7 @@
     {
      "name": "Value of the positions",
      "small": "at the entry price",
-     "value": "37,037,036,703,703,700,000.00",
+     "value": "37,037,036,703,703,701,000.00",
      "expr": "12345678901234567 × 3000",
      "exact": null
     }
@@ -17238,7 +17347,8 @@
  },
  "en-dot/margin.now/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -17254,7 +17364,7 @@
     {
      "name": "Profit or loss of the position",
      "small": "the gain is not counted",
-     "value": "+37,037,036,703,700,710,000.00",
+     "value": "+37,037,036,703,700,701,000.00",
      "expr": "(12345678901234567 − 1000) × 3000",
      "exact": null
     },
@@ -17369,7 +17479,8 @@
  },
  "en-dot/margin.oAmt/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -17399,7 +17510,7 @@
     {
      "name": "Value of the positions",
      "small": "at the entry price",
-     "value": "12,345,678,904,234,570.00",
+     "value": "12,345,678,904,234,567.00",
      "expr": "1000 × 3000 + 12345678901234567",
      "exact": null
     }
@@ -17527,7 +17638,8 @@
  },
  "en-dot/percent.a/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -17536,7 +17648,7 @@
     {
      "name": "A is … % of B",
      "small": "",
-     "value": "10,288,065,751,028,810 %",
+     "value": "10,288,065,751,028,805.833 %",
      "expr": "12345678901234567 / 120 to %",
      "exact": null
     }
@@ -17726,7 +17838,8 @@
  },
  "en-dot/pnl.buy/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -17735,7 +17848,7 @@
     {
      "name": "Profit or loss",
      "small": "before tax, after the fees",
-     "value": "−1,234,567,890,123,337,000.00",
+     "value": "−1,234,567,890,123,336,700.00",
      "expr": "(1200 − 12345678901234567) × 100",
      "exact": null
     },
@@ -17756,7 +17869,7 @@
     {
      "name": "After tax",
      "small": "",
-     "value": "−1,234,567,890,123,337,000.00",
+     "value": "−1,234,567,890,123,336,700.00",
      "expr": "(1200 − 12345678901234567) × 100",
      "exact": null
     },
@@ -17770,7 +17883,7 @@
     {
      "name": "Break-even price",
      "small": "the fees paid back",
-     "value": "12,345,678,901,234,570.00",
+     "value": "12,345,678,901,234,567.00",
      "expr": "(12345678901234567 × 100) / (100)",
      "exact": null
     }
@@ -17867,7 +17980,8 @@
  },
  "en-dot/pnl.feeBuy/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -17876,7 +17990,7 @@
     {
      "name": "Profit or loss",
      "small": "before tax, after the fees",
-     "value": "−12,345,678,901,214,570.00",
+     "value": "−12,345,678,901,214,567.00",
      "expr": "(1200 − 1000) × 100 − 12345678901234567",
      "exact": null
     },
@@ -17897,7 +18011,7 @@
     {
      "name": "After tax",
      "small": "",
-     "value": "−12,345,678,901,214,570.00",
+     "value": "−12,345,678,901,214,567.00",
      "expr": "(1200 − 1000) × 100 − 12345678901234567",
      "exact": null
     },
@@ -17911,7 +18025,7 @@
     {
      "name": "Break-even price",
      "small": "the fees paid back",
-     "value": "123,456,789,013,345.70",
+     "value": "123,456,789,013,345.67",
      "expr": "(1000 × 100 + 12345678901234567) / (100)",
      "exact": null
     }
@@ -17997,7 +18111,8 @@
  },
  "en-dot/pnl.feeSell/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -18006,7 +18121,7 @@
     {
      "name": "Profit or loss",
      "small": "before tax, after the fees",
-     "value": "−12,345,678,901,214,570.00",
+     "value": "−12,345,678,901,214,567.00",
      "expr": "(1200 − 1000) × 100 − 12345678901234567",
      "exact": null
     },
@@ -18027,21 +18142,21 @@
     {
      "name": "After tax",
      "small": "",
-     "value": "−12,345,678,901,214,570.00",
+     "value": "−12,345,678,901,214,567.00",
      "expr": "(1200 − 1000) × 100 − 12345678901234567",
      "exact": null
     },
     {
      "name": "Received from the sale",
      "small": "after the fee and the tax",
-     "value": "−12,345,678,901,114,570.00",
+     "value": "−12,345,678,901,114,567.00",
      "expr": "1200 × 100 − 12345678901234567",
      "exact": null
     },
     {
      "name": "Break-even price",
      "small": "the fees paid back",
-     "value": "123,456,789,013,345.70",
+     "value": "123,456,789,013,345.67",
      "expr": "(1000 × 100 + 12345678901234567) / (100)",
      "exact": null
     }
@@ -18062,7 +18177,8 @@
  },
  "en-dot/pnl.n/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -18092,14 +18208,14 @@
     {
      "name": "After tax",
      "small": "",
-     "value": "+196,753,084,648,902.50",
+     "value": "+196,753,084,648,902.51",
      "expr": "246913578024600 − 50160493375697.49",
      "exact": null
     },
     {
      "name": "Received from the sale",
      "small": "after the fee and the tax",
-     "value": "1,431,320,974,771,903.00",
+     "value": "1,431,320,974,771,902.51",
      "expr": "1200 × 1234567890123 − 50160493375697.49",
      "exact": null
     },
@@ -18160,7 +18276,8 @@
  },
  "en-dot/pnl.sell/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -18190,14 +18307,14 @@
     {
      "name": "After tax",
      "small": "",
-     "value": "+98,376,542,244,766.27",
+     "value": "+98,376,542,244,766.26",
      "expr": "123456788912300 − 25080246667533.74",
      "exact": null
     },
     {
      "name": "Received from the sale",
      "small": "after the fee and the tax",
-     "value": "98,376,542,344,766.27",
+     "value": "98,376,542,344,766.26",
      "expr": "1234567890123 × 100 − 25080246667533.74",
      "exact": null
     },
@@ -18214,7 +18331,8 @@
  },
  "en-dot/pnl.sell/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -18223,35 +18341,35 @@
     {
      "name": "Profit or loss",
      "small": "before tax, after the fees",
-     "value": "+1,234,567,890,123,357,000.00",
+     "value": "+1,234,567,890,123,356,700.00",
      "expr": "(12345678901234567 − 1000) × 100",
      "exact": null
     },
     {
      "name": "Profit or loss in %",
      "small": "of what was paid (with the fee)",
-     "value": "+1,234,567,890,123,357.00 %",
+     "value": "+1,234,567,890,123,356.70 %",
      "expr": "((12345678901234567 − 1000) × 100) / (1000 × 100) to %",
      "exact": null
     },
     {
      "name": "Tax",
      "small": "15.315 % and 5 % of the profit, each rounded down",
-     "value": "250,802,466,878,559,900.00",
+     "value": "250,802,466,878,559,913.60",
      "expr": "floor((((12345678901234567 − 1000) × 100) × 15.315%) × 100) / 100 + floor((((12345678901234567 − 1000) × 100) × 5%) × 100) / 100",
      "exact": null
     },
     {
      "name": "After tax",
      "small": "",
-     "value": "+983,765,423,244,796,700.00",
+     "value": "+983,765,423,244,796,786.40",
      "expr": "1234567890123356700 − 250802466878559913.6",
      "exact": null
     },
     {
      "name": "Received from the sale",
      "small": "after the fee and the tax",
-     "value": "983,765,423,244,896,800.00",
+     "value": "983,765,423,244,896,786.40",
      "expr": "12345678901234567 × 100 − 250802466878559913.6",
      "exact": null
     },
@@ -18370,7 +18488,8 @@
  },
  "en-dot/possize.capital/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -18385,7 +18504,7 @@
     },
     {
      "name": "Loss at the stop",
-     "small": "allowed: 123,456,789,012,345.70",
+     "small": "allowed: 123,456,789,012,345.67",
      "value": "123,456,789,010,000.00",
      "expr": "2469135780200 × 50",
      "exact": null
@@ -18618,7 +18737,8 @@
  },
  "en-dot/possize.tp/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -18648,14 +18768,14 @@
     {
      "name": "Risk : reward",
      "small": "",
-     "value": "1 : 246,913,578,024,671.40",
+     "value": "1 : 246,913,578,024,671.34",
      "expr": "12345678901233567 / 50",
      "exact": null
     },
     {
      "name": "Profit at the take profit",
      "small": "",
-     "value": "+7,407,407,340,740,141,000.00",
+     "value": "+7,407,407,340,740,140,200.00",
      "expr": "600 × 12345678901233567",
      "exact": null
     }
@@ -19513,7 +19633,8 @@
  },
  "en-dot/time.wage/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -19529,7 +19650,7 @@
     {
      "name": "Pay",
      "small": "",
-     "value": "92,592,591,759,259,250.00",
+     "value": "92,592,591,759,259,252.50",
      "expr": "12345678901234567 × 450 / 60",
      "exact": null
     }
@@ -19622,7 +19743,8 @@
  },
  "en-dot/unitprice.p1/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -19638,7 +19760,7 @@
     {
      "name": "A per 100 g",
      "small": "",
-     "value": "2,469,135,780,246,914.000",
+     "value": "2,469,135,780,246,913.400",
      "expr": "12345678901234567 / 500 × 100",
      "exact": {
       "input": "12345678901234567/500×100",
@@ -19744,7 +19866,8 @@
  },
  "en-dot/unitprice.p2/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -19770,7 +19893,7 @@
     {
      "name": "B per 100 g",
      "small": "",
-     "value": "1,234,567,890,123,457.000",
+     "value": "1,234,567,890,123,456.700",
      "expr": "12345678901234567 / 1000 × 100",
      "exact": {
       "input": "12345678901234567/1000×100",
@@ -19991,7 +20114,8 @@
  },
  "en-dot/yield.div/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -20000,7 +20124,7 @@
     {
      "name": "Dividend yield",
      "small": "",
-     "value": "617,283,945,061,728.40 %",
+     "value": "617,283,945,061,728.35 %",
      "expr": "12345678901234567 / 2000 to %",
      "exact": null
     },
@@ -20115,7 +20239,8 @@
  },
  "en-dot/yield.eps/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -20145,7 +20270,7 @@
     {
      "name": "ROE",
      "small": "EPS / BPS",
-     "value": "771,604,931,327,160.50 %",
+     "value": "771,604,931,327,160.44 %",
      "expr": "12345678901234567 / 1600 to %",
      "exact": null
     }
@@ -20172,6 +20297,86 @@
    "msg": "EPS must be a number",
    "bad": "eps",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/yield.price/1.5": {
+  "reasons": [
+   "EX6"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Dividend yield",
+     "small": "",
+     "value": "4,000.00 %",
+     "expr": "60 / 1.5 to %",
+     "exact": null
+    },
+    {
+     "name": "PER",
+     "small": "times the earnings",
+     "value": "0.01 ×",
+     "expr": "1.5 / 150",
+     "exact": null
+    },
+    {
+     "name": "PBR",
+     "small": "times the book value",
+     "value": "0.000938 ×",
+     "expr": "1.5 / 1600",
+     "exact": null
+    },
+    {
+     "name": "ROE",
+     "small": "EPS / BPS",
+     "value": "9.38 %",
+     "expr": "150 / 1600 to %",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/yield.price/1.500": {
+  "reasons": [
+   "EX6"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Dividend yield",
+     "small": "",
+     "value": "4,000.00 %",
+     "expr": "60 / 1.5 to %",
+     "exact": null
+    },
+    {
+     "name": "PER",
+     "small": "times the earnings",
+     "value": "0.01 ×",
+     "expr": "1.5 / 150",
+     "exact": null
+    },
+    {
+     "name": "PBR",
+     "small": "times the book value",
+     "value": "0.000938 ×",
+     "expr": "1.5 / 1600",
+     "exact": null
+    },
+    {
+     "name": "ROE",
+     "small": "EPS / BPS",
+     "value": "9.38 %",
+     "expr": "150 / 1600 to %",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
@@ -20239,7 +20444,8 @@
  },
  "en-dot/yield.price/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -20262,7 +20468,7 @@
     {
      "name": "PBR",
      "small": "times the book value",
-     "value": "7,716,049,313,271.61 ×",
+     "value": "7,716,049,313,271.60 ×",
      "expr": "12345678901234567 / 1600",
      "exact": null
     },
@@ -20359,7 +20565,8 @@
  },
  "ja-comma/avgcost.fees/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -20385,7 +20592,7 @@
     {
      "name": "取得額の合計",
      "small": "手数料を含む",
-     "value": "12.345.678.901.514.570円",
+     "value": "12.345.678.901.514.567円",
      "expr": "1000 × 100 + 900 × 200 + 12345678901234567",
      "exact": null
     }
@@ -20549,7 +20756,8 @@
  },
  "ja-comma/fxstock.n/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -20558,7 +20766,7 @@
     {
      "name": "評価額",
      "small": "1 USD = 150,5 円（アプリのレート、不明）",
-     "value": "27.870.370.119.526.720円",
+     "value": "27.870.370.119.526.725円",
      "expr": "150 USD × 1234567890123 to JPY",
      "exact": null
     },
@@ -20575,7 +20783,8 @@
  },
  "ja-comma/fxstock.n/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -20584,14 +20793,14 @@
     {
      "name": "評価額",
      "small": "1 USD = 150,5 円（アプリのレート、不明）",
-     "value": "278.703.701.195.370.400.000円",
+     "value": "278.703.701.195.370.350.025円",
      "expr": "150 USD × 12345678901234567 to JPY",
      "exact": null
     },
     {
      "name": "USD で",
      "small": "",
-     "value": "1.851.851.835.185.185.280 USD",
+     "value": "1.851.851.835.185.185.050 USD",
      "expr": "150 × 12345678901234567",
      "exact": null
     }
@@ -20671,7 +20880,8 @@
  },
  "ja-comma/fxstock.price/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -20680,14 +20890,14 @@
     {
      "name": "評価額",
      "small": "1 USD = 150,5 円（アプリのレート、不明）",
-     "value": "18.580.246.746.358.030.000円",
+     "value": "18.580.246.746.358.023.335円",
      "expr": "12345678901234567 USD × 10 to JPY",
      "exact": null
     },
     {
      "name": "USD で",
      "small": "",
-     "value": "123.456.789.012.345.680 USD",
+     "value": "123.456.789.012.345.670 USD",
      "expr": "12345678901234567 × 10",
      "exact": null
     }
@@ -20767,7 +20977,8 @@
  },
  "ja-comma/fxstock.rate/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -20776,7 +20987,7 @@
     {
      "name": "評価額",
      "small": "入れたレート：1 USD = 12.345.678.901.234.568 円",
-     "value": "18.518.518.351.851.850.000円",
+     "value": "18.518.518.351.851.850.500円",
      "expr": "150 × 10 × 12345678901234567",
      "exact": null
     },
@@ -26949,7 +27160,8 @@
  },
  "ja-comma/margin.cash/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -26979,7 +27191,7 @@
     {
      "name": "追証まで耐えられる損失",
      "small": "現在値から",
-     "value": "12.345.678.900.334.570円",
+     "value": "12.345.678.900.334.567円",
      "expr": "",
      "exact": null
     },
@@ -27087,7 +27299,8 @@
  },
  "ja-comma/margin.coll/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -27117,7 +27330,7 @@
     {
      "name": "追証まで耐えられる損失",
      "small": "現在値から",
-     "value": "12.345.678.901.334.570円",
+     "value": "12.345.678.901.334.567円",
      "expr": "",
      "exact": null
     },
@@ -27342,7 +27555,8 @@
  },
  "ja-comma/margin.entry/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -27358,7 +27572,7 @@
     {
      "name": "建玉の評価損益",
      "small": "",
-     "value": "−37.037.036.703.701.000.000円",
+     "value": "−37.037.036.703.701.001.000円",
      "expr": "(900 − 12345678901234567) × 3000",
      "exact": null
     },
@@ -27372,7 +27586,7 @@
     {
      "name": "建玉金額",
      "small": "建値で",
-     "value": "37.037.036.703.703.700.000円",
+     "value": "37.037.036.703.703.701.000円",
      "expr": "12345678901234567 × 3000",
      "exact": null
     }
@@ -27535,7 +27749,8 @@
  },
  "ja-comma/margin.now/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -27551,7 +27766,7 @@
     {
      "name": "建玉の評価損益",
      "small": "評価益は維持率に含めない",
-     "value": "+37.037.036.703.700.710.000円",
+     "value": "+37.037.036.703.700.701.000円",
      "expr": "(12345678901234567 − 1000) × 3000",
      "exact": null
     },
@@ -27666,7 +27881,8 @@
  },
  "ja-comma/margin.oAmt/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -27696,7 +27912,7 @@
     {
      "name": "建玉金額",
      "small": "建値で",
-     "value": "12.345.678.904.234.570円",
+     "value": "12.345.678.904.234.567円",
      "expr": "1000 × 3000 + 12345678901234567",
      "exact": null
     }
@@ -27824,7 +28040,8 @@
  },
  "ja-comma/percent.a/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -27833,7 +28050,7 @@
     {
      "name": "A は B の",
      "small": "",
-     "value": "10.288.065.751.028.810 %",
+     "value": "10.288.065.751.028.805,833 %",
      "expr": "12345678901234567 / 120 to %",
      "exact": null
     }
@@ -28429,7 +28646,8 @@
  },
  "ja-comma/possize.tp/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -28459,14 +28677,14 @@
     {
      "name": "リスクリワード",
      "small": "",
-     "value": "1 : 246.913.578.024.671,40",
+     "value": "1 : 246.913.578.024.671,34",
      "expr": "12345678901233567 / 50",
      "exact": null
     },
     {
      "name": "利確での利益",
      "small": "",
-     "value": "+7.407.407.340.740.141.000円",
+     "value": "+7.407.407.340.740.140.200円",
      "expr": "600 × 12345678901233567",
      "exact": null
     }
@@ -29324,7 +29542,8 @@
  },
  "ja-comma/time.wage/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -29340,7 +29559,7 @@
     {
      "name": "給料",
      "small": "",
-     "value": "92.592.591.759.259.250円",
+     "value": "92.592.591.759.259.253円",
      "expr": "12345678901234567 × 450 / 60",
      "exact": null
     }
@@ -29433,7 +29652,8 @@
  },
  "ja-comma/unitprice.p1/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -29449,7 +29669,7 @@
     {
      "name": "A の単価（100 g）",
      "small": "",
-     "value": "2.469.135.780.246.914,0",
+     "value": "2.469.135.780.246.913,4",
      "expr": "12345678901234567 / 500 × 100",
      "exact": {
       "input": "12345678901234567/500×100",
@@ -29555,7 +29775,8 @@
  },
  "ja-comma/unitprice.p2/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -29581,7 +29802,7 @@
     {
      "name": "B の単価（100 g）",
      "small": "",
-     "value": "1.234.567.890.123.457,0",
+     "value": "1.234.567.890.123.456,7",
      "expr": "12345678901234567 / 1000 × 100",
      "exact": {
       "input": "12345678901234567/1000×100",
@@ -29802,7 +30023,8 @@
  },
  "ja-comma/yield.div/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -29811,7 +30033,7 @@
     {
      "name": "配当利回り",
      "small": "",
-     "value": "617.283.945.061.728,40 %",
+     "value": "617.283.945.061.728,35 %",
      "expr": "12345678901234567 / 2000 to %",
      "exact": null
     },
@@ -29926,7 +30148,8 @@
  },
  "ja-comma/yield.eps/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -29956,7 +30179,7 @@
     {
      "name": "ROE",
      "small": "EPS / BPS",
-     "value": "771.604.931.327.160,50 %",
+     "value": "771.604.931.327.160,44 %",
      "expr": "12345678901234567 / 1600 to %",
      "exact": null
     }
@@ -29983,6 +30206,86 @@
    "msg": "EPS は数にしてください",
    "bad": "eps",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/yield.price/1,5": {
+  "reasons": [
+   "EX6"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "配当利回り",
+     "small": "",
+     "value": "4.000,00 %",
+     "expr": "60 / 1.5 to %",
+     "exact": null
+    },
+    {
+     "name": "PER",
+     "small": "利益の何倍か",
+     "value": "0,01 倍",
+     "expr": "1.5 / 150",
+     "exact": null
+    },
+    {
+     "name": "PBR",
+     "small": "純資産の何倍か",
+     "value": "0,000938 倍",
+     "expr": "1.5 / 1600",
+     "exact": null
+    },
+    {
+     "name": "ROE",
+     "small": "EPS / BPS",
+     "value": "9,38 %",
+     "expr": "150 / 1600 to %",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/yield.price/1,500": {
+  "reasons": [
+   "EX6"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "配当利回り",
+     "small": "",
+     "value": "4.000,00 %",
+     "expr": "60 / 1.5 to %",
+     "exact": null
+    },
+    {
+     "name": "PER",
+     "small": "利益の何倍か",
+     "value": "0,01 倍",
+     "expr": "1.5 / 150",
+     "exact": null
+    },
+    {
+     "name": "PBR",
+     "small": "純資産の何倍か",
+     "value": "0,000938 倍",
+     "expr": "1.5 / 1600",
+     "exact": null
+    },
+    {
+     "name": "ROE",
+     "small": "EPS / BPS",
+     "value": "9,38 %",
+     "expr": "150 / 1600 to %",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
@@ -30050,7 +30353,8 @@
  },
  "ja-comma/yield.price/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -30073,7 +30377,7 @@
     {
      "name": "PBR",
      "small": "純資産の何倍か",
-     "value": "7.716.049.313.271,61 倍",
+     "value": "7.716.049.313.271,60 倍",
      "expr": "12345678901234567 / 1600",
      "exact": null
     },
@@ -30170,7 +30474,8 @@
  },
  "ja-dot/avgcost.fees/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -30196,7 +30501,7 @@
     {
      "name": "取得額の合計",
      "small": "手数料を含む",
-     "value": "12,345,678,901,514,570円",
+     "value": "12,345,678,901,514,567円",
      "expr": "1000 × 100 + 900 × 200 + 12345678901234567",
      "exact": null
     }
@@ -30361,7 +30666,8 @@
  },
  "ja-dot/carry.days/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -30370,7 +30676,7 @@
     {
      "name": "金利",
      "small": "12,345,678,901,234,568 日分（切り捨て）",
-     "value": "2,841,197,336,174,531,000円",
+     "value": "2,841,197,336,174,530,487円",
      "expr": "floor(3000000 × 2.8% × 12345678901234567 / 365)",
      "exact": null
     },
@@ -30552,7 +30858,8 @@
  },
  "ja-dot/fxstock.n/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -30561,7 +30868,7 @@
     {
      "name": "評価額",
      "small": "1 USD = 150.5 円（アプリのレート、不明）",
-     "value": "27,870,370,119,526,720円",
+     "value": "27,870,370,119,526,725円",
      "expr": "150 USD × 1234567890123 to JPY",
      "exact": null
     },
@@ -30578,7 +30885,8 @@
  },
  "ja-dot/fxstock.n/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -30587,14 +30895,14 @@
     {
      "name": "評価額",
      "small": "1 USD = 150.5 円（アプリのレート、不明）",
-     "value": "278,703,701,195,370,400,000円",
+     "value": "278,703,701,195,370,350,025円",
      "expr": "150 USD × 12345678901234567 to JPY",
      "exact": null
     },
     {
      "name": "USD で",
      "small": "",
-     "value": "1,851,851,835,185,185,280 USD",
+     "value": "1,851,851,835,185,185,050 USD",
      "expr": "150 × 12345678901234567",
      "exact": null
     }
@@ -30674,7 +30982,8 @@
  },
  "ja-dot/fxstock.price/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -30683,14 +30992,14 @@
     {
      "name": "評価額",
      "small": "1 USD = 150.5 円（アプリのレート、不明）",
-     "value": "18,580,246,746,358,030,000円",
+     "value": "18,580,246,746,358,023,335円",
      "expr": "12345678901234567 USD × 10 to JPY",
      "exact": null
     },
     {
      "name": "USD で",
      "small": "",
-     "value": "123,456,789,012,345,680 USD",
+     "value": "123,456,789,012,345,670 USD",
      "expr": "12345678901234567 × 10",
      "exact": null
     }
@@ -30770,7 +31079,8 @@
  },
  "ja-dot/fxstock.rate/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -30779,7 +31089,7 @@
     {
      "name": "評価額",
      "small": "入れたレート：1 USD = 12,345,678,901,234,568 円",
-     "value": "18,518,518,351,851,850,000円",
+     "value": "18,518,518,351,851,850,500円",
      "expr": "150 × 10 × 12345678901234567",
      "exact": null
     },
@@ -36952,7 +37262,8 @@
  },
  "ja-dot/margin.cash/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -36982,7 +37293,7 @@
     {
      "name": "追証まで耐えられる損失",
      "small": "現在値から",
-     "value": "12,345,678,900,334,570円",
+     "value": "12,345,678,900,334,567円",
      "expr": "",
      "exact": null
     },
@@ -37090,7 +37401,8 @@
  },
  "ja-dot/margin.coll/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -37120,7 +37432,7 @@
     {
      "name": "追証まで耐えられる損失",
      "small": "現在値から",
-     "value": "12,345,678,901,334,570円",
+     "value": "12,345,678,901,334,567円",
      "expr": "",
      "exact": null
     },
@@ -37345,7 +37657,8 @@
  },
  "ja-dot/margin.entry/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -37361,7 +37674,7 @@
     {
      "name": "建玉の評価損益",
      "small": "",
-     "value": "−37,037,036,703,701,000,000円",
+     "value": "−37,037,036,703,701,001,000円",
      "expr": "(900 − 12345678901234567) × 3000",
      "exact": null
     },
@@ -37375,7 +37688,7 @@
     {
      "name": "建玉金額",
      "small": "建値で",
-     "value": "37,037,036,703,703,700,000円",
+     "value": "37,037,036,703,703,701,000円",
      "expr": "12345678901234567 × 3000",
      "exact": null
     }
@@ -37538,7 +37851,8 @@
  },
  "ja-dot/margin.now/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -37554,7 +37868,7 @@
     {
      "name": "建玉の評価損益",
      "small": "評価益は維持率に含めない",
-     "value": "+37,037,036,703,700,710,000円",
+     "value": "+37,037,036,703,700,701,000円",
      "expr": "(12345678901234567 − 1000) × 3000",
      "exact": null
     },
@@ -37669,7 +37983,8 @@
  },
  "ja-dot/margin.oAmt/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -37699,7 +38014,7 @@
     {
      "name": "建玉金額",
      "small": "建値で",
-     "value": "12,345,678,904,234,570円",
+     "value": "12,345,678,904,234,567円",
      "expr": "1000 × 3000 + 12345678901234567",
      "exact": null
     }
@@ -37827,7 +38142,8 @@
  },
  "ja-dot/percent.a/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -37836,7 +38152,7 @@
     {
      "name": "A は B の",
      "small": "",
-     "value": "10,288,065,751,028,810 %",
+     "value": "10,288,065,751,028,805.833 %",
      "expr": "12345678901234567 / 120 to %",
      "exact": null
     }
@@ -38026,7 +38342,8 @@
  },
  "ja-dot/pnl.buy/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -38035,7 +38352,7 @@
     {
      "name": "損益",
      "small": "税引前・手数料を引いたあと",
-     "value": "−1,234,567,890,123,337,000円",
+     "value": "−1,234,567,890,123,336,700円",
      "expr": "(1200 − 12345678901234567) × 100",
      "exact": null
     },
@@ -38056,7 +38373,7 @@
     {
      "name": "税引後の損益（手取り）",
      "small": "",
-     "value": "−1,234,567,890,123,337,000円",
+     "value": "−1,234,567,890,123,336,700円",
      "expr": "(1200 − 12345678901234567) × 100",
      "exact": null
     },
@@ -38070,7 +38387,7 @@
     {
      "name": "損益ゼロの売値",
      "small": "手数料の分を取り戻す売値",
-     "value": "12,345,678,901,234,570",
+     "value": "12,345,678,901,234,567",
      "expr": "(12345678901234567 × 100) / (100)",
      "exact": null
     }
@@ -38167,7 +38484,8 @@
  },
  "ja-dot/pnl.feeBuy/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -38176,7 +38494,7 @@
     {
      "name": "損益",
      "small": "税引前・手数料を引いたあと",
-     "value": "−12,345,678,901,214,570円",
+     "value": "−12,345,678,901,214,567円",
      "expr": "(1200 − 1000) × 100 − 12345678901234567",
      "exact": null
     },
@@ -38197,7 +38515,7 @@
     {
      "name": "税引後の損益（手取り）",
      "small": "",
-     "value": "−12,345,678,901,214,570円",
+     "value": "−12,345,678,901,214,567円",
      "expr": "(1200 − 1000) × 100 − 12345678901234567",
      "exact": null
     },
@@ -38211,7 +38529,7 @@
     {
      "name": "損益ゼロの売値",
      "small": "手数料の分を取り戻す売値",
-     "value": "123,456,789,013,345.7",
+     "value": "123,456,789,013,345.67",
      "expr": "(1000 × 100 + 12345678901234567) / (100)",
      "exact": null
     }
@@ -38297,7 +38615,8 @@
  },
  "ja-dot/pnl.feeSell/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -38306,7 +38625,7 @@
     {
      "name": "損益",
      "small": "税引前・手数料を引いたあと",
-     "value": "−12,345,678,901,214,570円",
+     "value": "−12,345,678,901,214,567円",
      "expr": "(1200 − 1000) × 100 − 12345678901234567",
      "exact": null
     },
@@ -38327,21 +38646,21 @@
     {
      "name": "税引後の損益（手取り）",
      "small": "",
-     "value": "−12,345,678,901,214,570円",
+     "value": "−12,345,678,901,214,567円",
      "expr": "(1200 − 1000) × 100 − 12345678901234567",
      "exact": null
     },
     {
      "name": "売って受け取る額",
      "small": "手数料と税を引いたあと",
-     "value": "−12,345,678,901,114,570円",
+     "value": "−12,345,678,901,114,567円",
      "expr": "1200 × 100 − 12345678901234567",
      "exact": null
     },
     {
      "name": "損益ゼロの売値",
      "small": "手数料の分を取り戻す売値",
-     "value": "123,456,789,013,345.7",
+     "value": "123,456,789,013,345.67",
      "expr": "(1000 × 100 + 12345678901234567) / (100)",
      "exact": null
     }
@@ -38514,7 +38833,8 @@
  },
  "ja-dot/pnl.sell/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -38523,35 +38843,35 @@
     {
      "name": "損益",
      "small": "税引前・手数料を引いたあと",
-     "value": "+1,234,567,890,123,357,000円",
+     "value": "+1,234,567,890,123,356,700円",
      "expr": "(12345678901234567 − 1000) × 100",
      "exact": null
     },
     {
      "name": "損益率",
      "small": "買った額（手数料込み）に対して",
-     "value": "+1,234,567,890,123,357.00 %",
+     "value": "+1,234,567,890,123,356.70 %",
      "expr": "((12345678901234567 − 1000) × 100) / (1000 × 100) to %",
      "exact": null
     },
     {
      "name": "税",
      "small": "利益の 15.315 % と 5 %（それぞれ切り捨て）",
-     "value": "250,802,466,878,559,900円",
+     "value": "250,802,466,878,559,913円",
      "expr": "floor(((12345678901234567 − 1000) × 100) × 15.315%) + floor(((12345678901234567 − 1000) × 100) × 5%)",
      "exact": null
     },
     {
      "name": "税引後の損益（手取り）",
      "small": "",
-     "value": "+983,765,423,244,796,700円",
+     "value": "+983,765,423,244,796,787円",
      "expr": "1234567890123356700 − 250802466878559913",
      "exact": null
     },
     {
      "name": "売って受け取る額",
      "small": "手数料と税を引いたあと",
-     "value": "983,765,423,244,896,800円",
+     "value": "983,765,423,244,896,787円",
      "expr": "12345678901234567 × 100 − 250802466878559913",
      "exact": null
     },
@@ -38918,7 +39238,8 @@
  },
  "ja-dot/possize.tp/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -38948,14 +39269,14 @@
     {
      "name": "リスクリワード",
      "small": "",
-     "value": "1 : 246,913,578,024,671.40",
+     "value": "1 : 246,913,578,024,671.34",
      "expr": "12345678901233567 / 50",
      "exact": null
     },
     {
      "name": "利確での利益",
      "small": "",
-     "value": "+7,407,407,340,740,141,000円",
+     "value": "+7,407,407,340,740,140,200円",
      "expr": "600 × 12345678901233567",
      "exact": null
     }
@@ -39813,7 +40134,8 @@
  },
  "ja-dot/time.wage/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -39829,7 +40151,7 @@
     {
      "name": "給料",
      "small": "",
-     "value": "92,592,591,759,259,250円",
+     "value": "92,592,591,759,259,253円",
      "expr": "12345678901234567 × 450 / 60",
      "exact": null
     }
@@ -39922,7 +40244,8 @@
  },
  "ja-dot/unitprice.p1/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -39938,7 +40261,7 @@
     {
      "name": "A の単価（100 g）",
      "small": "",
-     "value": "2,469,135,780,246,914.0",
+     "value": "2,469,135,780,246,913.4",
      "expr": "12345678901234567 / 500 × 100",
      "exact": {
       "input": "12345678901234567/500×100",
@@ -40044,7 +40367,8 @@
  },
  "ja-dot/unitprice.p2/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -40070,7 +40394,7 @@
     {
      "name": "B の単価（100 g）",
      "small": "",
-     "value": "1,234,567,890,123,457.0",
+     "value": "1,234,567,890,123,456.7",
      "expr": "12345678901234567 / 1000 × 100",
      "exact": {
       "input": "12345678901234567/1000×100",
@@ -40291,7 +40615,8 @@
  },
  "ja-dot/yield.div/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -40300,7 +40625,7 @@
     {
      "name": "配当利回り",
      "small": "",
-     "value": "617,283,945,061,728.40 %",
+     "value": "617,283,945,061,728.35 %",
      "expr": "12345678901234567 / 2000 to %",
      "exact": null
     },
@@ -40415,7 +40740,8 @@
  },
  "ja-dot/yield.eps/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -40445,7 +40771,7 @@
     {
      "name": "ROE",
      "small": "EPS / BPS",
-     "value": "771,604,931,327,160.50 %",
+     "value": "771,604,931,327,160.44 %",
      "expr": "12345678901234567 / 1600 to %",
      "exact": null
     }
@@ -40472,6 +40798,86 @@
    "msg": "EPS は数にしてください",
    "bad": "eps",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/yield.price/1.5": {
+  "reasons": [
+   "EX6"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "配当利回り",
+     "small": "",
+     "value": "4,000.00 %",
+     "expr": "60 / 1.5 to %",
+     "exact": null
+    },
+    {
+     "name": "PER",
+     "small": "利益の何倍か",
+     "value": "0.01 倍",
+     "expr": "1.5 / 150",
+     "exact": null
+    },
+    {
+     "name": "PBR",
+     "small": "純資産の何倍か",
+     "value": "0.000938 倍",
+     "expr": "1.5 / 1600",
+     "exact": null
+    },
+    {
+     "name": "ROE",
+     "small": "EPS / BPS",
+     "value": "9.38 %",
+     "expr": "150 / 1600 to %",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/yield.price/1.500": {
+  "reasons": [
+   "EX6"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "配当利回り",
+     "small": "",
+     "value": "4,000.00 %",
+     "expr": "60 / 1.5 to %",
+     "exact": null
+    },
+    {
+     "name": "PER",
+     "small": "利益の何倍か",
+     "value": "0.01 倍",
+     "expr": "1.5 / 150",
+     "exact": null
+    },
+    {
+     "name": "PBR",
+     "small": "純資産の何倍か",
+     "value": "0.000938 倍",
+     "expr": "1.5 / 1600",
+     "exact": null
+    },
+    {
+     "name": "ROE",
+     "small": "EPS / BPS",
+     "value": "9.38 %",
+     "expr": "150 / 1600 to %",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
@@ -40539,7 +40945,8 @@
  },
  "ja-dot/yield.price/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -40562,7 +40969,7 @@
     {
      "name": "PBR",
      "small": "純資産の何倍か",
-     "value": "7,716,049,313,271.61 倍",
+     "value": "7,716,049,313,271.60 倍",
      "expr": "12345678901234567 / 1600",
      "exact": null
     },
@@ -40659,7 +41066,8 @@
  },
  "ja-space/avgcost.fees/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -40685,7 +41093,7 @@
     {
      "name": "取得額の合計",
      "small": "手数料を含む",
-     "value": "12 345 678 901 514 570円",
+     "value": "12 345 678 901 514 567円",
      "expr": "1000 × 100 + 900 × 200 + 12345678901234567",
      "exact": null
     }
@@ -40849,7 +41257,8 @@
  },
  "ja-space/fxstock.n/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -40858,7 +41267,7 @@
     {
      "name": "評価額",
      "small": "1 USD = 150,5 円（アプリのレート、不明）",
-     "value": "27 870 370 119 526 720円",
+     "value": "27 870 370 119 526 725円",
      "expr": "150 USD × 1234567890123 to JPY",
      "exact": null
     },
@@ -40875,7 +41284,8 @@
  },
  "ja-space/fxstock.n/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -40884,14 +41294,14 @@
     {
      "name": "評価額",
      "small": "1 USD = 150,5 円（アプリのレート、不明）",
-     "value": "278 703 701 195 370 400 000円",
+     "value": "278 703 701 195 370 350 025円",
      "expr": "150 USD × 12345678901234567 to JPY",
      "exact": null
     },
     {
      "name": "USD で",
      "small": "",
-     "value": "1 851 851 835 185 185 280 USD",
+     "value": "1 851 851 835 185 185 050 USD",
      "expr": "150 × 12345678901234567",
      "exact": null
     }
@@ -40971,7 +41381,8 @@
  },
  "ja-space/fxstock.price/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -40980,14 +41391,14 @@
     {
      "name": "評価額",
      "small": "1 USD = 150,5 円（アプリのレート、不明）",
-     "value": "18 580 246 746 358 030 000円",
+     "value": "18 580 246 746 358 023 335円",
      "expr": "12345678901234567 USD × 10 to JPY",
      "exact": null
     },
     {
      "name": "USD で",
      "small": "",
-     "value": "123 456 789 012 345 680 USD",
+     "value": "123 456 789 012 345 670 USD",
      "expr": "12345678901234567 × 10",
      "exact": null
     }
@@ -41067,7 +41478,8 @@
  },
  "ja-space/fxstock.rate/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -41076,7 +41488,7 @@
     {
      "name": "評価額",
      "small": "入れたレート：1 USD = 12 345 678 901 234 568 円",
-     "value": "18 518 518 351 851 850 000円",
+     "value": "18 518 518 351 851 850 500円",
      "expr": "150 × 10 × 12345678901234567",
      "exact": null
     },
@@ -47249,7 +47661,8 @@
  },
  "ja-space/margin.cash/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -47279,7 +47692,7 @@
     {
      "name": "追証まで耐えられる損失",
      "small": "現在値から",
-     "value": "12 345 678 900 334 570円",
+     "value": "12 345 678 900 334 567円",
      "expr": "",
      "exact": null
     },
@@ -47387,7 +47800,8 @@
  },
  "ja-space/margin.coll/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -47417,7 +47831,7 @@
     {
      "name": "追証まで耐えられる損失",
      "small": "現在値から",
-     "value": "12 345 678 901 334 570円",
+     "value": "12 345 678 901 334 567円",
      "expr": "",
      "exact": null
     },
@@ -47642,7 +48056,8 @@
  },
  "ja-space/margin.entry/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -47658,7 +48073,7 @@
     {
      "name": "建玉の評価損益",
      "small": "",
-     "value": "−37 037 036 703 701 000 000円",
+     "value": "−37 037 036 703 701 001 000円",
      "expr": "(900 − 12345678901234567) × 3000",
      "exact": null
     },
@@ -47672,7 +48087,7 @@
     {
      "name": "建玉金額",
      "small": "建値で",
-     "value": "37 037 036 703 703 700 000円",
+     "value": "37 037 036 703 703 701 000円",
      "expr": "12345678901234567 × 3000",
      "exact": null
     }
@@ -47835,7 +48250,8 @@
  },
  "ja-space/margin.now/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -47851,7 +48267,7 @@
     {
      "name": "建玉の評価損益",
      "small": "評価益は維持率に含めない",
-     "value": "+37 037 036 703 700 710 000円",
+     "value": "+37 037 036 703 700 701 000円",
      "expr": "(12345678901234567 − 1000) × 3000",
      "exact": null
     },
@@ -47966,7 +48382,8 @@
  },
  "ja-space/margin.oAmt/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -47996,7 +48413,7 @@
     {
      "name": "建玉金額",
      "small": "建値で",
-     "value": "12 345 678 904 234 570円",
+     "value": "12 345 678 904 234 567円",
      "expr": "1000 × 3000 + 12345678901234567",
      "exact": null
     }
@@ -48124,7 +48541,8 @@
  },
  "ja-space/percent.a/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -48133,7 +48551,7 @@
     {
      "name": "A は B の",
      "small": "",
-     "value": "10 288 065 751 028 810 %",
+     "value": "10 288 065 751 028 805,833 %",
      "expr": "12345678901234567 / 120 to %",
      "exact": null
     }
@@ -48729,7 +49147,8 @@
  },
  "ja-space/possize.tp/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -48759,14 +49178,14 @@
     {
      "name": "リスクリワード",
      "small": "",
-     "value": "1 : 246 913 578 024 671,40",
+     "value": "1 : 246 913 578 024 671,34",
      "expr": "12345678901233567 / 50",
      "exact": null
     },
     {
      "name": "利確での利益",
      "small": "",
-     "value": "+7 407 407 340 740 141 000円",
+     "value": "+7 407 407 340 740 140 200円",
      "expr": "600 × 12345678901233567",
      "exact": null
     }
@@ -49624,7 +50043,8 @@
  },
  "ja-space/time.wage/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -49640,7 +50060,7 @@
     {
      "name": "給料",
      "small": "",
-     "value": "92 592 591 759 259 250円",
+     "value": "92 592 591 759 259 253円",
      "expr": "12345678901234567 × 450 / 60",
      "exact": null
     }
@@ -49733,7 +50153,8 @@
  },
  "ja-space/unitprice.p1/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -49749,7 +50170,7 @@
     {
      "name": "A の単価（100 g）",
      "small": "",
-     "value": "2 469 135 780 246 914,0",
+     "value": "2 469 135 780 246 913,4",
      "expr": "12345678901234567 / 500 × 100",
      "exact": {
       "input": "12345678901234567/500×100",
@@ -49855,7 +50276,8 @@
  },
  "ja-space/unitprice.p2/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -49881,7 +50303,7 @@
     {
      "name": "B の単価（100 g）",
      "small": "",
-     "value": "1 234 567 890 123 457,0",
+     "value": "1 234 567 890 123 456,7",
      "expr": "12345678901234567 / 1000 × 100",
      "exact": {
       "input": "12345678901234567/1000×100",
@@ -50102,7 +50524,8 @@
  },
  "ja-space/yield.div/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -50111,7 +50534,7 @@
     {
      "name": "配当利回り",
      "small": "",
-     "value": "617 283 945 061 728,40 %",
+     "value": "617 283 945 061 728,35 %",
      "expr": "12345678901234567 / 2000 to %",
      "exact": null
     },
@@ -50226,7 +50649,8 @@
  },
  "ja-space/yield.eps/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -50256,7 +50680,7 @@
     {
      "name": "ROE",
      "small": "EPS / BPS",
-     "value": "771 604 931 327 160,50 %",
+     "value": "771 604 931 327 160,44 %",
      "expr": "12345678901234567 / 1600 to %",
      "exact": null
     }
@@ -50283,6 +50707,86 @@
    "msg": "EPS は数にしてください",
    "bad": "eps",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/yield.price/1,5": {
+  "reasons": [
+   "EX6"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "配当利回り",
+     "small": "",
+     "value": "4 000,00 %",
+     "expr": "60 / 1.5 to %",
+     "exact": null
+    },
+    {
+     "name": "PER",
+     "small": "利益の何倍か",
+     "value": "0,01 倍",
+     "expr": "1.5 / 150",
+     "exact": null
+    },
+    {
+     "name": "PBR",
+     "small": "純資産の何倍か",
+     "value": "0,000938 倍",
+     "expr": "1.5 / 1600",
+     "exact": null
+    },
+    {
+     "name": "ROE",
+     "small": "EPS / BPS",
+     "value": "9,38 %",
+     "expr": "150 / 1600 to %",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/yield.price/1,500": {
+  "reasons": [
+   "EX6"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "配当利回り",
+     "small": "",
+     "value": "4 000,00 %",
+     "expr": "60 / 1.5 to %",
+     "exact": null
+    },
+    {
+     "name": "PER",
+     "small": "利益の何倍か",
+     "value": "0,01 倍",
+     "expr": "1.5 / 150",
+     "exact": null
+    },
+    {
+     "name": "PBR",
+     "small": "純資産の何倍か",
+     "value": "0,000938 倍",
+     "expr": "1.5 / 1600",
+     "exact": null
+    },
+    {
+     "name": "ROE",
+     "small": "EPS / BPS",
+     "value": "9,38 %",
+     "expr": "150 / 1600 to %",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
@@ -50350,7 +50854,8 @@
  },
  "ja-space/yield.price/12345678901234567": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "EX6"
   ],
   "value": {
    "msg": null,
@@ -50373,7 +50878,7 @@
     {
      "name": "PBR",
      "small": "純資産の何倍か",
-     "value": "7 716 049 313 271,61 倍",
+     "value": "7 716 049 313 271,60 倍",
      "expr": "12345678901234567 / 1600",
      "exact": null
     },
