@@ -44,3 +44,10 @@
 | qalc.try3d、qalc.trycad、qalc.trycadon、qalc.shape3dfree、qalc.rates.try | 入れない（お試し・為替を取った時刻） |
 | qalc.defaults115、qalc.moved112、qalc.natural122、qalc.langinit | 入れない（版を上げた時の移行の印） |
 | qalc.ansFromPage | 入れない（ans をページが持っているかの一時の状態） |
+
+## リリースノート（D-054 の記号の入力と辞典、12-20 08:3x、別のコミット）
+
+- store/release-notes-2.2.0.txt の 15 の掲載（en-US・en-GB・en-AU、ja-JP、de-DE、es-ES・es-419、fr-FR・fr-CA、ko-KR、zh-TW・zh-HK、it-IT、pt-BR、id）を書き直した。上の 3 つの行が D-054：分野ごとの記号のキーと「よく使う記号」（留めた記号・最近の記号）、名前を打つと記号の候補（integral → ∫）と <= → ≤、学ぶ › 記号の辞典。
+- 言葉はアプリの訳にそろえた：「よく使う記号」は core の fieldName('mine', 言語)（Meine Zeichen、Mis símbolos、Mes symboles、Miei simboli、Meus símbolos、Simbolku、내 기호、我的符號）、「学ぶ」はメニューの訳（Lernen、Lección、Leçon、Impara、Aprender、Belajar、배우기、學習）。integral → ∫ と <= → ≤ は、10 言語とも core の candidates と typedReplace で確かめた。
+- 500 文字に収めるため、前の版の「統計：回帰の実測と予測の表」「表・CSV・データのファイルを保存の前に確かめる」の行は「そのほか多くの修正」にまとめた（日本語だけは道具の欄のボタンの行を残した）。文字数：211〜466（スクリプト /home/claude/work220/rn/notes2.py で数えた。Play の「新機能」は 500 まで）。
+- ストアへの入力はオーナーが行う。

@@ -1,120 +1,121 @@
 <en-US>
-• Textbook signs in the field: ₅C₂, log₂ 8, ≦ ≧, ∜, ¬ and Greek letters; where calculators differ, as in 6÷2(1+2), QCalc says how it reads it
-• Fixed: answers of 200,000 digits could freeze the app when used again or moved
-• Tool boxes: a % button; a box that is not a number is named, and "2 3" is no longer read as 23
-• Statistics: a table of observed and predicted y for a fit
-• Tables, CSV files and backups are checked before they are saved
+• Symbol keys by field (relations, sets, logic, calculus, Greek…), with My symbols: the pinned and the recent ones
+• Type a name such as integral for ∫; <= becomes ≤ as you type
+• Textbook signs in the field: ₅C₂, log₂ 8, ≦, ∜, ¬; where calculators differ, as in 6÷2(1+2), QCalc says how it reads it
+• Learn › Symbols: a dictionary of what each symbol means and how it is read
+• Fixed: answers of 200,000 digits could freeze the app
 • Many fixes
 </en-US>
 <en-GB>
-• Textbook signs in the field: ₅C₂, log₂ 8, ≦ ≧, ∜, ¬ and Greek letters; where calculators differ, as in 6÷2(1+2), QCalc says how it reads it
-• Fixed: answers of 200,000 digits could freeze the app when used again or moved
-• Tool boxes: a % button; a box that is not a number is named, and "2 3" is no longer read as 23
-• Statistics: a table of observed and predicted y for a fit
-• Tables, CSV files and backups are checked before they are saved
+• Symbol keys by field (relations, sets, logic, calculus, Greek…), with My symbols: the pinned and the recent ones
+• Type a name such as integral for ∫; <= becomes ≤ as you type
+• Textbook signs in the field: ₅C₂, log₂ 8, ≦, ∜, ¬; where calculators differ, as in 6÷2(1+2), QCalc says how it reads it
+• Learn › Symbols: a dictionary of what each symbol means and how it is read
+• Fixed: answers of 200,000 digits could freeze the app
 • Many fixes
 </en-GB>
 <en-AU>
-• Textbook signs in the field: ₅C₂, log₂ 8, ≦ ≧, ∜, ¬ and Greek letters; where calculators differ, as in 6÷2(1+2), QCalc says how it reads it
-• Fixed: answers of 200,000 digits could freeze the app when used again or moved
-• Tool boxes: a % button; a box that is not a number is named, and "2 3" is no longer read as 23
-• Statistics: a table of observed and predicted y for a fit
-• Tables, CSV files and backups are checked before they are saved
+• Symbol keys by field (relations, sets, logic, calculus, Greek…), with My symbols: the pinned and the recent ones
+• Type a name such as integral for ∫; <= becomes ≤ as you type
+• Textbook signs in the field: ₅C₂, log₂ 8, ≦, ∜, ¬; where calculators differ, as in 6÷2(1+2), QCalc says how it reads it
+• Learn › Symbols: a dictionary of what each symbol means and how it is read
+• Fixed: answers of 200,000 digits could freeze the app
 • Many fixes
 </en-AU>
 <ja-JP>
-・入力欄で教科書の記号が使えます：₅C₂、log₂ 8、≦ ≧、∜、¬、ギリシャ文字。電卓によって答えが違う式（6÷2(1+2) など）は、QCalc の読み方を表示します
-・20 万桁の答えをもう一度使ったり動かしたりすると、止まることがある不具合を直しました
-・道具の欄の横に 円・万・億・%・割 のボタン。数でない欄は名前を出して知らせます（「2 3」を 23 と読みません）
-・統計：回帰の実測と予測の表
-・表・CSV・データのファイルは、保存の前に読み戻して確かめます
+・分野ごとの記号のキー（関係・集合・論理・解析・ギリシャ文字など）と、留めた記号・最近の記号の「よく使う記号」
+・integral や せきぶん と名前を打つと ∫ の候補。<= は打つと ≤ に
+・入力欄で教科書の記号：₅C₂、log₂ 8、≦、∜、¬。電卓によって答えが違う式（6÷2(1+2) など）は、QCalc の読み方を表示
+・学ぶ › 記号：記号の意味と読み方の辞典
+・20 万桁の答えで止まることがある不具合を直しました
+・道具の欄に % などのボタン。数でない欄は名前を出して知らせます
 ・そのほか多くの修正
 </ja-JP>
 <de-DE>
-• Schulbuchzeichen im Feld: ₅C₂, log₂ 8, ≦ ≧, ∜, ¬, griechische Buchstaben; wo Rechner sich unterscheiden (6÷2(1+2)), zeigt QCalc seine Lesart
-• Behoben: Ergebnisse mit 200.000 Stellen konnten die App beim Wiederverwenden oder Verschieben einfrieren
-• Werkzeugfelder: %-Taste; ein Feld ohne Zahl wird genannt, „2 3“ ist nicht mehr 23
-• Statistik: gemessene und vorhergesagte y einer Anpassung
-• Tabellen, CSV-Dateien und Sicherungen werden vor dem Speichern geprüft
+• Symboltasten nach Gebiet (Relationen, Mengen, Logik, Analysis, Griechisch …) mit Meine Zeichen: angeheftete und zuletzt genutzte
+• Namen tippen, z. B. integral für ∫; <= wird beim Tippen zu ≤
+• Schulbuchzeichen im Feld: ₅C₂, log₂ 8, ≦, ∜, ¬; wo Rechner sich unterscheiden (6÷2(1+2)), zeigt QCalc seine Lesart
+• Lernen › Symbole: was jedes Symbol bedeutet und wie man es liest
+• Behoben: Ergebnisse mit 200.000 Stellen konnten die App einfrieren
 • Viele Korrekturen
 </de-DE>
 <es-ES>
-• Signos de libro de texto en el campo: ₅C₂, log₂ 8, ≦ ≧, ∜, ¬ y letras griegas; donde las calculadoras difieren (6÷2(1+2)), QCalc dice cómo lo lee
-• Corregido: resultados de 200.000 dígitos podían congelar la app al reutilizarlos o moverlos
-• Campos de herramientas: botón %; se nombra el campo que no es un número y "2 3" ya no es 23
-• Estadística: y observada y predicha de un ajuste
-• Tablas, CSV y copias de seguridad se comprueban antes de guardar
+• Teclas de símbolos por tema (relaciones, conjuntos, lógica, cálculo, griego…) con Mis símbolos: los fijados y los recientes
+• Escriba un nombre como integral para ∫; <= se vuelve ≤ al escribir
+• Signos de libro de texto: ₅C₂, log₂ 8, ≦, ∜, ¬; donde las calculadoras difieren (6÷2(1+2)), QCalc dice cómo lo lee
+• Lección › Símbolos: qué significa cada símbolo y cómo se lee
+• Corregido: respuestas de 200.000 dígitos podían bloquear la app
 • Muchas correcciones
 </es-ES>
 <es-419>
-• Signos de libro de texto en el campo: ₅C₂, log₂ 8, ≦ ≧, ∜, ¬ y letras griegas; donde las calculadoras difieren (6÷2(1+2)), QCalc dice cómo lo lee
-• Corregido: resultados de 200.000 dígitos podían congelar la app al reutilizarlos o moverlos
-• Campos de herramientas: botón %; se nombra el campo que no es un número y "2 3" ya no es 23
-• Estadística: y observada y predicha de un ajuste
-• Tablas, CSV y copias de seguridad se comprueban antes de guardar
+• Teclas de símbolos por tema (relaciones, conjuntos, lógica, cálculo, griego…) con Mis símbolos: los fijados y los recientes
+• Escriba un nombre como integral para ∫; <= se vuelve ≤ al escribir
+• Signos de libro de texto: ₅C₂, log₂ 8, ≦, ∜, ¬; donde las calculadoras difieren (6÷2(1+2)), QCalc dice cómo lo lee
+• Lección › Símbolos: qué significa cada símbolo y cómo se lee
+• Corregido: respuestas de 200.000 dígitos podían bloquear la app
 • Muchas correcciones
 </es-419>
 <fr-FR>
-• Signes des manuels dans le champ : ₅C₂, log₂ 8, ≦ ≧, ∜, ¬, lettres grecques ; là où les calculatrices diffèrent (6÷2(1+2)), QCalc indique sa lecture
-• Corrigé : les résultats de 200 000 chiffres pouvaient figer l’app une fois réutilisés ou déplacés
-• Champs des outils : bouton % ; un champ qui n’est pas un nombre est nommé, « 2 3 » n’est plus lu 23
-• Statistiques : y observés et prédits d’un ajustement
-• Tableaux, CSV et sauvegardes vérifiés avant l’enregistrement
+• Touches de symboles par domaine (relations, ensembles, logique, analyse, grec…) avec Mes symboles : épinglés et récents
+• Tapez un nom comme integral pour ∫ ; <= devient ≤ en tapant
+• Signes des manuels : ₅C₂, log₂ 8, ≦, ∜, ¬ ; là où les calculatrices diffèrent (6÷2(1+2)), QCalc indique sa lecture
+• Leçon › Symboles : le sens de chaque symbole et sa lecture
+• Corrigé : des résultats de 200 000 chiffres pouvaient figer l’app
 • Nombreuses corrections
 </fr-FR>
 <fr-CA>
-• Signes des manuels dans le champ : ₅C₂, log₂ 8, ≦ ≧, ∜, ¬, lettres grecques ; là où les calculatrices diffèrent (6÷2(1+2)), QCalc indique sa lecture
-• Corrigé : les résultats de 200 000 chiffres pouvaient figer l’app une fois réutilisés ou déplacés
-• Champs des outils : bouton % ; un champ qui n’est pas un nombre est nommé, « 2 3 » n’est plus lu 23
-• Statistiques : y observés et prédits d’un ajustement
-• Tableaux, CSV et sauvegardes vérifiés avant l’enregistrement
+• Touches de symboles par domaine (relations, ensembles, logique, analyse, grec…) avec Mes symboles : épinglés et récents
+• Tapez un nom comme integral pour ∫ ; <= devient ≤ en tapant
+• Signes des manuels : ₅C₂, log₂ 8, ≦, ∜, ¬ ; là où les calculatrices diffèrent (6÷2(1+2)), QCalc indique sa lecture
+• Leçon › Symboles : le sens de chaque symbole et sa lecture
+• Corrigé : des résultats de 200 000 chiffres pouvaient figer l’app
 • Nombreuses corrections
 </fr-CA>
 <ko-KR>
-• 입력란에서 교과서 기호 사용: ₅C₂, log₂ 8, ≦ ≧, ∜, ¬, 그리스 문자. 계산기마다 답이 다른 식(6÷2(1+2) 등)은 QCalc가 읽는 방법을 표시
-• 수정: 200,000자리 답을 다시 쓰거나 옮길 때 앱이 멈출 수 있던 문제
-• 도구 입력란: % 버튼. 숫자가 아닌 칸은 이름을 알려 주며, "2 3"을 23으로 읽지 않음
-• 통계: 회귀의 관측값과 예측값 표
-• 표, CSV 파일, 백업은 저장 전에 다시 읽어 확인
+• 분야별 기호 키(관계·집합·논리·해석·그리스 문자 등)와 고정한 기호·최근 기호의 「내 기호」
+• integral 같은 이름을 입력하면 ∫ 후보, <= 는 입력하면 ≤ 로
+• 입력란에서 교과서 기호: ₅C₂, log₂ 8, ≦, ∜, ¬. 계산기마다 답이 다른 식(6÷2(1+2) 등)은 QCalc가 읽는 방법을 표시
+• 배우기 › 기호: 기호의 뜻과 읽는 법 사전
+• 20만 자리 답에서 앱이 멈출 수 있던 문제 수정
 • 그 밖의 많은 수정
 </ko-KR>
 <zh-TW>
-• 輸入欄可使用課本符號：₅C₂、log₂ 8、≦ ≧、∜、¬ 和希臘字母；各計算機答案不同的式子（如 6÷2(1+2)），QCalc 會說明如何讀取
-• 修正：再次使用或移動 200,000 位數的答案時，App 可能停住的問題
-• 工具欄位：新增 % 按鈕；不是數字的欄位會指出名稱，「2 3」不再讀成 23
-• 統計：迴歸的實測與預測 y 表
-• 表格、CSV 檔案與備份會在儲存前讀回確認
-• 許多修正
+• 依領域分類的符號鍵（關係、集合、邏輯、微積分、希臘字母等），以及固定與最近使用的「我的符號」
+• 輸入 integral 等名稱即可選 ∫；輸入 <= 會變成 ≤
+• 輸入欄可用課本符號：₅C₂、log₂ 8、≦、∜、¬；各計算機答案不同的式子（如 6÷2(1+2)），QCalc 會說明如何讀取
+• 學習 › 符號：每個符號的意義與讀法辭典
+• 修正：200,000 位數的答案可能使 App 停止回應
+• 多項修正
 </zh-TW>
 <zh-HK>
-• 輸入欄可使用課本符號：₅C₂、log₂ 8、≦ ≧、∜、¬ 和希臘字母；各計算機答案不同的式子（如 6÷2(1+2)），QCalc 會說明如何讀取
-• 修正：再次使用或移動 200,000 位數的答案時，App 可能停住的問題
-• 工具欄位：新增 % 按鈕；不是數字的欄位會指出名稱，「2 3」不再讀成 23
-• 統計：迴歸的實測與預測 y 表
-• 表格、CSV 檔案與備份會在儲存前讀回確認
-• 許多修正
+• 依領域分類的符號鍵（關係、集合、邏輯、微積分、希臘字母等），以及固定與最近使用的「我的符號」
+• 輸入 integral 等名稱即可選 ∫；輸入 <= 會變成 ≤
+• 輸入欄可用課本符號：₅C₂、log₂ 8、≦、∜、¬；各計算機答案不同的式子（如 6÷2(1+2)），QCalc 會說明如何讀取
+• 學習 › 符號：每個符號的意義與讀法辭典
+• 修正：200,000 位數的答案可能使 App 停止回應
+• 多項修正
 </zh-HK>
 <it-IT>
-• Segni dei libri di testo nel campo: ₅C₂, log₂ 8, ≦ ≧, ∜, ¬ e lettere greche; dove le calcolatrici differiscono (6÷2(1+2)), QCalc dice come lo legge
-• Corretto: i risultati di 200.000 cifre potevano bloccare l’app se riusati o spostati
-• Campi degli strumenti: tasto %; un campo che non è un numero viene indicato e "2 3" non è più 23
-• Statistica: y osservate e previste di un adattamento
-• Tabelle, file CSV e backup controllati prima di salvare
+• Tasti dei simboli per ambito (relazioni, insiemi, logica, analisi, greco…) con Miei simboli: fissati e recenti
+• Scrivi un nome come integral per ∫; <= diventa ≤ mentre scrivi
+• Segni dei libri di testo: ₅C₂, log₂ 8, ≦, ∜, ¬; dove le calcolatrici differiscono (6÷2(1+2)), QCalc dice come lo legge
+• Impara › Simboli: cosa significa ogni simbolo e come si legge
+• Corretto: risultati di 200.000 cifre potevano bloccare l’app
 • Molte correzioni
 </it-IT>
 <pt-BR>
-• Sinais dos livros no campo: ₅C₂, log₂ 8, ≦ ≧, ∜, ¬ e letras gregas; onde as calculadoras diferem, como em 6÷2(1+2), o QCalc diz como lê
-• Corrigido: resultados de 200.000 dígitos podiam travar o app ao serem reutilizados ou movidos
-• Campos das ferramentas: um botão %; o campo que não é um número é indicado, e "2 3" não é mais lido como 23
-• Estatística: tabela de y observado e previsto de um ajuste
-• Tabelas, arquivos CSV e backups são conferidos antes de salvar
+• Teclas de símbolos por área (relações, conjuntos, lógica, cálculo, grego…) com Meus símbolos: fixados e recentes
+• Digite um nome como integral para ∫; <= vira ≤ ao digitar
+• Sinais dos livros no campo: ₅C₂, log₂ 8, ≦, ∜, ¬; onde as calculadoras diferem (6÷2(1+2)), o QCalc diz como lê
+• Aprender › Símbolos: o que cada símbolo significa e como se lê
+• Corrigido: respostas de 200.000 dígitos podiam travar o app
 • Muitas correções
 </pt-BR>
 <id>
-• Tanda buku pelajaran di kolom: ₅C₂, log₂ 8, ≦ ≧, ∜, ¬ dan huruf Yunani; jika kalkulator berbeda, seperti 6÷2(1+2), QCalc menjelaskan cara membacanya
-• Diperbaiki: hasil 200.000 digit bisa membuat aplikasi macet saat dipakai lagi atau dipindahkan
-• Kolom alat: tombol %; kolom yang bukan angka disebutkan, dan "2 3" tidak lagi dibaca 23
-• Statistik: tabel y teramati dan prediksi dari sebuah model
-• Tabel, berkas CSV, dan cadangan diperiksa sebelum disimpan
+• Tombol simbol per bidang (relasi, himpunan, logika, kalkulus, Yunani…) dengan Simbolku: yang disematkan dan terbaru
+• Ketik nama seperti integral untuk ∫; <= menjadi ≤ saat diketik
+• Tanda buku pelajaran di kolom: ₅C₂, log₂ 8, ≦, ∜, ¬; jika kalkulator berbeda (6÷2(1+2)), QCalc menjelaskan cara membacanya
+• Belajar › Simbol: arti tiap simbol dan cara membacanya
+• Diperbaiki: jawaban 200.000 digit bisa membuat aplikasi macet
 • Banyak perbaikan
 </id>
