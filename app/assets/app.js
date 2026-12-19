@@ -14017,7 +14017,6 @@
     if (!U.box.hidden) areaPairChanged();
   }
   const areaG = () => (P.areaUI.f2.value === 'axis' ? null : P.series[Number(P.areaUI.f2.value)]);
-  const areaGExpr = () => { const g = areaG(); return g ? g.expr : '0'; };
   // the crossing points of the two functions in the drawn values, then exact or precise ones
   // (feature/ratings, VR01) a or b changed by the person (typed, or an edge of the area dragged): counted, so that a
   // search of the crossing points begun before does not write its range over it
