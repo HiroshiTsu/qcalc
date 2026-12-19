@@ -452,12 +452,12 @@
   async function settleLoss(r, expr, opts, limitMs, stopped) {
     const kind = lossKind(r, expr, opts);
     if (!kind) return r;
-    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t0 = Date.now();
+    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t0 = clock.now();
     if (kind === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true, lossDone: true });
     // ((R3, 2.2.0) the loop moved as it was to the core: QalcCore.engine.raiseDigits (4 × P + 20 at a time, at most 3 times, within the
     // time), with the engine given to it. (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80
     // and 340 digits is taken; with "Automatic" an exact 0 is "0" (not ≈), so it goes on to more digits, and with none found it is not shown)
-    const raised = await QalcCore.engine.raiseDigits({ prec, max: maxPrecision(), limitMs, start: t0, now: () => Date.now(), stopped,
+    const raised = await QalcCore.engine.raiseDigits({ prec, max: maxPrecision(), limitMs, start: t0, now: () => clock.now(), stopped,
       ask: (P, left) => Bridge.send('calc', { expr, opts: casPlain(o, { precision: P }), timeout: left, store: false, preview: true, input: true, max_chars: MAX_RESULT }),
       read: (q) => lossFound(q, prec), zeroSettles: kind === 'zero' && o.approx === 'approx' });
     const P = raised.P, found = raised.found, timedOut = raised.timedOut;
@@ -472,7 +472,7 @@
     let result = found.exact ? found.exact + (dec ? ' ≈ ' + dec : '') : dec, approx = !found.exact && !found.whole;
     if (!casShownPlain(o) && dec) {
       // (fixed decimals, another base …: the decimal shown as the settings show it, worked out by the engine from its digits)
-      const left = limitMs - (Date.now() - t0);
+      const left = limitMs - (clock.now() - t0);
       // (fraction 'decimal': a decimal typed is exact to the engine, and would come back as 438544883412709/10^16)
       const v = left > 200 ? await Bridge.send('calc', { expr: dec.replace(/^−/, '-'), opts: Object.assign({}, o, { approx: 'approx', fraction: 'decimal' }), timeout: left, store: false, preview: true, max_chars: MAX_RESULT }) : null;
       if (!v || !v.ok || v.timeout || !v.result) return Object.assign({}, r, { lossDone: true });
@@ -581,13 +581,13 @@
   // first), in the time left; kept only when the new value agrees with the old one (a value that changed: rates, a variable defined again)
   async function refineRefs(expr, own, prec, deadline, depth) {
     for (const n of new Set(lineRefs(expr))) {
-      if (n === '?' || (own && n >= own) || stopping || Date.now() > deadline - 300) continue;
+      if (n === '?' || (own && n >= own) || stopping || clock.now() > deadline - 300) continue;
       const i = history.findIndex((x) => x && x.n === n), h = history[i];
       if (!h || h.cmp) continue;
       const d = approxDecimal(insertText(h), h.approx);
       if (!d || hpGet(h, prec) || (Number(h.prec) || sigDigits(d)) >= prec || NO_AGAIN.test(h.expr)) continue;
       if ((depth || 0) < 4) await refineRefs(h.expr, h.n, prec + 5, deadline, (depth || 0) + 1);
-      const left = deadline - Date.now();
+      const left = deadline - clock.now();
       if (left < 300 || stopping) return;
       try {
         const ex = applyUnc(withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec + 5), h.unc); // ((2.1.0) a line of Giac: its answer as the engine reads it
@@ -800,7 +800,7 @@
     const gone = lineRefs(h.expr).filter((n) => n === '?' || !history.some((x) => x && x.n === n));
     if (gone.length) item.append(el('div', { class: 'h-msg warning h-gone', text: trf('#{0} is no longer in the history: this answer is the one from before', '#{0} の行は消されました（この答えは消える前の値です）', gone[0]) }));
     if (tapMarks.length) paintTapMark(item);
-    if (histFlash.size && histFlash.get(h) > Date.now()) item.classList.add('h-flash');
+    if (histFlash.size && histFlash.get(h) > clock.now()) item.classList.add('h-flash');
     if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
     for (const m of h.msgs || []) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
     if (h.cas && h.cas.by === 'giac') item.append(el('div', { class: 'h-msg h-cas', text: tr('Calculated with Giac', 'Giac で計算') })); // ((2.1.0, feature/cas-giac, D-021)

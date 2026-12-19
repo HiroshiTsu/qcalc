@@ -119,9 +119,9 @@
   // (√(1 − x²)·x + arcsin x)/2 was not asked for
   async function casPlainReply(r, expr, opts, limitMs) {
     if (!r || casShownPlain(opts)) return r;
-    const o = casPlain(opts), t0 = Date.now(), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
+    const o = casPlain(opts), t0 = clock.now(), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
     // ((fix/interval-answer) with digits it lost worked out again, as = does (settleLoss)
-    return p && p.ok && !p.timeout ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (Date.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
+    return p && p.ok && !p.timeout ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (clock.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
   }
   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
   async function casSame(a, b, opts) {
@@ -524,12 +524,12 @@
     // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
     const replace = store === 'replace';
     if (stop && stop()) return { fail: 'stopped' };
-    const t0 = Date.now(), r0 = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+    const t0 = clock.now(), r0 = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
     if (!r0 || !r0.ok || r0.timeout || !r0.result) return { fail: r0 && r0.timeout ? 'timeout' : 'error' };
     // ((fix/interval-answer) the engine lost the digits of Giac's exact value (∫₀¹ x⁸⁰·cos x dx: numbers of 118 digits × sin 1 and cos 1,
     // 0.0±1.1E74 with 15 digits): worked out again with more digits as the engine's own answer (settleLoss); ans set to the value found,
     // or taken back when none is (the engine kept the value it lost the digits of when this stored it)
-    const r = await settleLoss(r0, back.expr, opts, limitMs - (Date.now() - t0), stop);
+    const r = await settleLoss(r0, back.expr, opts, limitMs - (clock.now() - t0), stop);
     if (r.lossFail) { if (store && !replace) ansAgain(r0); return { fail: 'error' }; }
     if (replace) await Bridge.send('set_ans', r.lossP && r.lossAns ? { expr: r.lossAns, precision: r.lossP, keep: true } : { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
     else if (store && r.lossP && r.lossAns) await Bridge.send('set_ans', { expr: r.lossAns, precision: r.lossP, keep: true });
@@ -555,9 +555,9 @@
   // out), nothing kept as ans. engine(): the engine's reply (not asked for a function only Giac has). The reply, Giac's (r.cas set), or
   // Giac's reason it has none
   async function withGiac(ex, opts, limitMs, engine) {
-    const k = casKind(ex), t0 = Date.now();
+    const k = casKind(ex), t0 = clock.now();
     let r = k === 'only' || k === 'rule' ? null : await engine();
-    if (r) r = await settleLoss(r, ex, opts, limitMs - (Date.now() - t0)); // ((2.1.0, fix/interval-answer) digits lost: worked out again, as =
+    if (r) r = await settleLoss(r, ex, opts, limitMs - (clock.now() - t0)); // ((2.1.0, fix/interval-answer) digits lost: worked out again, as =
     if (!k) return r;
     const rP = await casPlainReply(r, ex, opts, limitMs); // ((M04) for the choices and the values compared: as a new phone shows it
     // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal: Giac's exact answer beside it, as =
@@ -992,10 +992,10 @@
     if (S.keep_eq !== false && given === undefined && !histEdit) setTimeout(() => { if (committing && !stopping && !/^\s*計算中|^\s*Calculating/.test(previewEl.textContent)) previewEl.textContent = tr('Calculating…', '計算中…'); }, 400);
     else previewEl.textContent = tr('Calculating…', '計算中…');
     // from the first second: the seconds so far, and that a tap stops the calculation
-    const limit = timeLimit(), started = Date.now();
+    const limit = timeLimit(), started = clock.now();
     busyTimer = setInterval(() => {
       if (!committing || stopping) return;
-      const s = Math.floor((Date.now() - started) / 1000);
+      const s = Math.floor((clock.now() - started) / 1000);
       if (s >= 1) previewEl.textContent = trf('Calculating… {0} s (tap here to stop)', '計算中… {0} 秒（ここをタップで中止）', s);
     }, 1000);
     // (1.15.0) a line of the history being edited: worked out in its place (ans of the lines above it, not stored)
@@ -1004,7 +1004,7 @@
     // (1.16.0, feature/hist-excel: "#12", the answer of line 12, for the engine)
     // ((2.0.0, 0-B) the approximate lines it uses that were worked out with fewer digits than now: worked out again first, when they can be)
     const precAt = curPrecision();
-    if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, Date.now() + Math.min(limit * 1000, 15000), 0);
+    if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, clock.now() + Math.min(limit * 1000, 15000), 0);
     const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
     // ((2.0.0, 0-A-2) a step of RPN with an approximate value whose line is gone: that decimal give or take half a unit of its last digit)
@@ -1020,10 +1020,10 @@
     // ((2.1.0, fix/interval-answer) an answer the engine lost its digits in (settleLoss): worked out again with more digits, within the
     // time limit of this =; the engine's ans set to the value found (it kept the value it lost the digits of), or taken back (ansAgain)
     // when none is found. The line's exact form (its input) comes from the engine's event as before: its exact value
-    const t0 = Date.now();
+    const t0 = clock.now();
     const settleEq = async (r1) => {
       if (!lossKind(r1, rx.expr, casOpts)) return r1;
-      const s1 = await settleLoss(r1, rx.expr, casOpts, limit * 1000 - (Date.now() - t0), () => stopping);
+      const s1 = await settleLoss(r1, rx.expr, casOpts, limit * 1000 - (clock.now() - t0), () => stopping);
       if (s1.lossP && s1.lossAns) await Bridge.send('set_ans', { expr: s1.lossAns, precision: s1.lossP, keep: true });
       else if (s1.lossFail) ansAgain(r1);
       return s1;
@@ -1105,7 +1105,7 @@
     if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error'; ansAgain(r); return; } // (C5, H8, F1, G)
     const entry = {
       expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
-      msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: Date.now()
+      msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: clock.now()
     };
     if (r.cas) entry.cas = r.cas; // ((2.1.0, feature/cas-giac) "Calculated with Giac" under it; the engine's form of Giac's answer for the line worked out again
     if (r.parsed && (r.messages || []).some(isMisplaced)) entry.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15) what was worked out

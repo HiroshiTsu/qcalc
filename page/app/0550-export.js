@@ -53,7 +53,7 @@
   function importHistory() {
     if (!hasPro()) { proPrompt(tr('Reading a history file is a QCalc Pro feature', '履歴の読み込みは QCalc Pro の機能です'), 'export'); return; }
     histImport = true;
-    store.set('qalc.histimport', Date.now()); // (the page loaded again while the file picker is open: the file is still for the history)
+    store.set('qalc.histimport', clock.now()); // (the page loaded again while the file picker is open: the file is still for the history)
     openImportFile();
   }
   const HIST_HEAD = {
@@ -266,7 +266,7 @@
     const unguard = (c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
     const lines = [];
     let bad = 0;
-    const now = Date.now();
+    const now = clock.now();
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
       const t0 = col.date >= 0 ? histTimeFromFile(r[col.date]) : null;
@@ -409,7 +409,7 @@
   async function exportHistory() {
     if (!hasPro()) { proPrompt(tr('Exporting the history is a QCalc Pro feature', '履歴の書き出しは QCalc Pro の機能です'), 'export'); return; }
     if (!history.length) { emptyHistoryToast(); return; }
-    const d = new Date(), z = (n) => String(n).padStart(2, '0');
+    const d = clock.date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-history-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     const out = historyFileText();
     let csv;

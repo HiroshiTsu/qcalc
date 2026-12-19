@@ -105,7 +105,7 @@
   function revFailed(R, text) {
     const t = String(text || '').trim() || (R.kErr && R.kErr.textContent.trim()) || tr('Could not calculate the solid', '回転体を計算できませんでした');
     R.failText = t;
-    if (R.asked && Date.now() - R.asked < 60000) { R.asked = 0; toast(t, 4000); }
+    if (R.asked && clock.now() - R.asked < 60000) { R.asked = 0; toast(t, 4000); }
     revLit(R);
   }
   function revLit(R) { if (P.revBtn && R) P.revBtn.classList.toggle('on', !R.box.hidden && canTurn() && !R.failText); }
@@ -117,7 +117,7 @@
     // ((1.18.3, the owner's report of 12-01 14:04: the 8 x = cos t, y = sin 2t: "⟳ 3D" seemed to do nothing; why was in the box, out of
     // sight) the solid that could not be made says why at the button too, each time: at once when it is known, else when the
     // calculation ends (revFailed)
-    R.asked = Date.now();
+    R.asked = clock.now();
     if (!R.box.hidden && R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     const pro = may3d(), first = !pro && !store.get('qalc.rev3dfree', false); // (feature/ratings: or the free trial of 3D)
     // (the hint about the axes, shown the first time "Make a solid" opens, waits for a later time: it is
@@ -132,7 +132,7 @@
       return;
     }
     if (R.three && !R.view.hidden) R.show3d();
-    else R.go3d = Date.now(); // (as soon as the solid is calculated: revReady)
+    else R.go3d = clock.now(); // (as soon as the solid is calculated: revReady)
   }
   // the hint about the axes, the first time the solid is seen in the 2D graph (B0; BG20: also on coming back
   // from the 3D view, when "⟳ 3D" opened it at once)
@@ -148,7 +148,7 @@
     if (!may3d() && !R.proRow.hidden) R.view.hidden = true;
     const t = R.go3d;
     R.go3d = 0;
-    if (t && Date.now() - t < 60000 && may3d()) R.show3d();
+    if (t && clock.now() - t < 60000 && may3d()) R.show3d();
   }
   // shapes to draw and measure: a circle (radius r), an ellipse (half axes a and b)
   const PARAM_NAMES = { r: tr('radius r', '半径 r'), a: tr('half axis a (x)', 'x 方向の半径 a'), b: tr('half axis b (y)', 'y 方向の半径 b') };

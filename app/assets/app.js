@@ -5,6 +5,8 @@
 (function () {
 
   // ------------------------------------------------------------ helpers
+  // ((R5, 2.2.0) the time, read only through a clock (QalcCore.clock, core/src/clock.ts): a test gives the page a clock of its own
+  const clock = QalcCore.clock.system();
   const $ = (sel, root) => (root || document).querySelector(sel);
   function el(tag, attrs, ...children) {
     const e = document.createElement(tag);
@@ -66,7 +68,7 @@
   }
   let unsavedAt = 0, unsavedQuiet = 0;
   function unsaved() {
-    const now = Date.now();
+    const now = clock.now();
     if (unsavedQuiet || now - unsavedAt < 30000) return;
     unsavedAt = now;
     try { if (store.onUnsaved) store.onUnsaved(); } catch (e) { }
@@ -283,7 +285,7 @@
   // A short message. With `action` ([label, function]) it also has a button, for example "Undo".
   let toastHold = 0; // ((1.18.0) until then a message without a button does not replace the one shown: the Undo of a reset)
   function toast(msg, ms, action) {
-    if (!action && Date.now() < toastHold) { heldNote(msg, ms); return; }
+    if (!action && clock.now() < toastHold) { heldNote(msg, ms); return; }
     const t = $('#toast');
     t.textContent = msg;
     t.classList.toggle('with-action', !!action);
@@ -922,7 +924,7 @@
   }
   function startTry3d() {
     TRY3D.on = true; TRY3D.used = true;
-    store.set('qalc.try3d', new Date().toISOString().slice(0, 10));
+    store.set('qalc.try3d', clock.date().toISOString().slice(0, 10));
     showTry3d();
     setTimeout(() => toast(tr('A free trial of 3D, once only. It ends when you close the 3D view.', '1 回だけの無料のお試しです。3D を閉じると終わります'), 6000), 300);
   }
@@ -943,13 +945,13 @@
   // ((2.0.0, the review of 12-07 14:38, 2) the trial going on, kept with the time (qalc.trycadon): the page may be loaded again while the
   // phone's file picker is open (the activity made again); the file that comes then within 30 minutes reopens the tool, and the trial goes
   // on until the tool is closed. Nothing else starts it again)
-  const trycadMark = () => store.set('qalc.trycadon', Date.now());
-  function trycadWasOn() { const t = Number(store.get('qalc.trycadon', 0)) || 0; return t > 0 && Date.now() - t < 1800000; }
+  const trycadMark = () => store.set('qalc.trycadon', clock.now());
+  function trycadWasOn() { const t = Number(store.get('qalc.trycadon', 0)) || 0; return t > 0 && clock.now() - t < 1800000; }
   function cadOk() {
     if (hasPro() || TRYCAD.on) return true;
     if (trycadLeft()) {
       TRYCAD.on = true;
-      store.set('qalc.trycad', new Date().toISOString().slice(0, 10));
+      store.set('qalc.trycad', clock.date().toISOString().slice(0, 10));
       trycadMark();
       setTimeout(() => toast(tr('A free trial of the CAD tool, once only. It ends when you close the tool.', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります'), 6000), 300);
       return true;
@@ -969,7 +971,7 @@
     const t = Q3.shownAt || 0;
     Q3.shownAt = 0;
     if (endTry3d()) return;
-    if (t && Date.now() - t >= 10000) reviewMoment('3d');
+    if (t && clock.now() - t >= 10000) reviewMoment('3d');
   }
 
   // ---- In-App Review (feature/ratings, the author's decision of 2026-11-22): Google Play's own review sheet, with the
@@ -994,14 +996,14 @@
   // kept on this phone only (qalc.review: first, opens, last, asked, rated, report). The test builds never ask by
   // themselves: the Pro panel has "Ask for the review sheet now", which ignores the conditions.
   const DAY_MS = 86400000;
-  const REVIEW = { at: Date.now(), err: false, calcErr: false, proAt: 0, test: false };
+  const REVIEW = { at: clock.now(), err: false, calcErr: false, proAt: 0, test: false };
   function reviewApi() {
     try { if (window.QalcNative && QalcNative.reviewAvailable) return QalcNative.reviewAvailable() ? QalcNative : null; } catch (e) { return null; }
     return window.QalcDev && QalcDev.requestReview ? QalcDev : null;
   }
   function reviewRec() { const r = store.get('qalc.review', null); return r && typeof r === 'object' ? r : {}; }
   (function countStart() {
-    const r = reviewRec(), now = Date.now();
+    const r = reviewRec(), now = clock.now();
     if (!r.first) r.first = now;
     if (!r.last || now - r.last >= 30 * 60000 || now < r.last) { r.opens = (Number(r.opens) || 0) + 1; r.last = now; }
     store.set('qalc.review', r);
@@ -1015,7 +1017,7 @@
   }
   // why the sheet may not be asked for now ('' when it may): for the tests and the Pro panel of the test builds
   function reviewWhy(now) {
-    now = now || Date.now();
+    now = now || clock.now();
     const r = reviewRec(), since = installTime() || r.first || now;
     if (now - since < 2 * DAY_MS) return 'days';
     if ((Array.isArray(r.useDays) ? r.useDays.length : 0) < 2 || (Number(r.good) || 0) < 3) return 'use';
@@ -1039,24 +1041,24 @@
     setTimeout(() => { const api = reviewApi(); if (api && !reviewWhy()) askReview(api, kind); }, 1500);
   }
   function askReview(api, kind) {
-    const r = reviewRec(), now = Date.now();
+    const r = reviewRec(), now = clock.now();
     r.asked = (r.asked || []).filter((t) => now - t < 365 * DAY_MS).concat([now]);
     store.set('qalc.review', r);
     try { api.requestReview(kind || ''); } catch (e) { }
   }
-  function reviewNote(k) { const r = reviewRec(); r[k] = Date.now(); store.set('qalc.review', r); }
+  function reviewNote(k) { const r = reviewRec(); r[k] = clock.now(); store.set('qalc.review', r); }
   // ((1.17.0, item 2 of the list, the owner's choice of 11-29 00:30) the answers of a day without an error: the 10th is a moment
   // that worked, for the review (until then only the 3D view and the results of the tools were: who uses the calculator alone
   // was never asked). Kept with the rest (qalc.review: day, eqs)
   // ((feature/retention-2612, 12-16) the 5th of a day (it was the 10th: few reached it), and a success: its day among the days of use
   // (the last 30, each once) and one more success (qalc.review: useDays, good))
   function noteUse(r) {
-    const day = new Date().toDateString();
+    const day = clock.date().toDateString();
     r.useDays = (Array.isArray(r.useDays) ? r.useDays.filter((d) => d !== day) : []).concat([day]).slice(-30);
     r.good = (Number(r.good) || 0) + 1;
   }
   function countGoodAnswer() {
-    const r = reviewRec(), day = new Date().toDateString();
+    const r = reviewRec(), day = clock.date().toDateString();
     if (r.day !== day) { r.day = day; r.eqs = 0; }
     r.eqs = (Number(r.eqs) || 0) + 1;
     noteUse(r);
@@ -2762,7 +2764,7 @@
   function noteField() {
     const v = exprEl.value;
     if (fieldSteps.quiet || v === fieldSteps.last) return;
-    const now = Date.now();
+    const now = clock.now();
     if (now - fieldSteps.t > 700 || !fieldSteps.past.length) fieldSteps.past.push(fieldSteps.last);
     if (fieldSteps.past.length > 100) fieldSteps.past.shift();
     fieldSteps.future = [];
@@ -3849,9 +3851,9 @@
   // (√(1 − x²)·x + arcsin x)/2 was not asked for
   async function casPlainReply(r, expr, opts, limitMs) {
     if (!r || casShownPlain(opts)) return r;
-    const o = casPlain(opts), t0 = Date.now(), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
+    const o = casPlain(opts), t0 = clock.now(), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
     // ((fix/interval-answer) with digits it lost worked out again, as = does (settleLoss)
-    return p && p.ok && !p.timeout ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (Date.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
+    return p && p.ok && !p.timeout ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (clock.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
   }
   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
   async function casSame(a, b, opts) {
@@ -4254,12 +4256,12 @@
     // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
     const replace = store === 'replace';
     if (stop && stop()) return { fail: 'stopped' };
-    const t0 = Date.now(), r0 = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+    const t0 = clock.now(), r0 = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
     if (!r0 || !r0.ok || r0.timeout || !r0.result) return { fail: r0 && r0.timeout ? 'timeout' : 'error' };
     // ((fix/interval-answer) the engine lost the digits of Giac's exact value (∫₀¹ x⁸⁰·cos x dx: numbers of 118 digits × sin 1 and cos 1,
     // 0.0±1.1E74 with 15 digits): worked out again with more digits as the engine's own answer (settleLoss); ans set to the value found,
     // or taken back when none is (the engine kept the value it lost the digits of when this stored it)
-    const r = await settleLoss(r0, back.expr, opts, limitMs - (Date.now() - t0), stop);
+    const r = await settleLoss(r0, back.expr, opts, limitMs - (clock.now() - t0), stop);
     if (r.lossFail) { if (store && !replace) ansAgain(r0); return { fail: 'error' }; }
     if (replace) await Bridge.send('set_ans', r.lossP && r.lossAns ? { expr: r.lossAns, precision: r.lossP, keep: true } : { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
     else if (store && r.lossP && r.lossAns) await Bridge.send('set_ans', { expr: r.lossAns, precision: r.lossP, keep: true });
@@ -4285,9 +4287,9 @@
   // out), nothing kept as ans. engine(): the engine's reply (not asked for a function only Giac has). The reply, Giac's (r.cas set), or
   // Giac's reason it has none
   async function withGiac(ex, opts, limitMs, engine) {
-    const k = casKind(ex), t0 = Date.now();
+    const k = casKind(ex), t0 = clock.now();
     let r = k === 'only' || k === 'rule' ? null : await engine();
-    if (r) r = await settleLoss(r, ex, opts, limitMs - (Date.now() - t0)); // ((2.1.0, fix/interval-answer) digits lost: worked out again, as =
+    if (r) r = await settleLoss(r, ex, opts, limitMs - (clock.now() - t0)); // ((2.1.0, fix/interval-answer) digits lost: worked out again, as =
     if (!k) return r;
     const rP = await casPlainReply(r, ex, opts, limitMs); // ((M04) for the choices and the values compared: as a new phone shows it
     // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal: Giac's exact answer beside it, as =
@@ -4722,10 +4724,10 @@
     if (S.keep_eq !== false && given === undefined && !histEdit) setTimeout(() => { if (committing && !stopping && !/^\s*計算中|^\s*Calculating/.test(previewEl.textContent)) previewEl.textContent = tr('Calculating…', '計算中…'); }, 400);
     else previewEl.textContent = tr('Calculating…', '計算中…');
     // from the first second: the seconds so far, and that a tap stops the calculation
-    const limit = timeLimit(), started = Date.now();
+    const limit = timeLimit(), started = clock.now();
     busyTimer = setInterval(() => {
       if (!committing || stopping) return;
-      const s = Math.floor((Date.now() - started) / 1000);
+      const s = Math.floor((clock.now() - started) / 1000);
       if (s >= 1) previewEl.textContent = trf('Calculating… {0} s (tap here to stop)', '計算中… {0} 秒（ここをタップで中止）', s);
     }, 1000);
     // (1.15.0) a line of the history being edited: worked out in its place (ans of the lines above it, not stored)
@@ -4734,7 +4736,7 @@
     // (1.16.0, feature/hist-excel: "#12", the answer of line 12, for the engine)
     // ((2.0.0, 0-B) the approximate lines it uses that were worked out with fewer digits than now: worked out again first, when they can be)
     const precAt = curPrecision();
-    if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, Date.now() + Math.min(limit * 1000, 15000), 0);
+    if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, clock.now() + Math.min(limit * 1000, 15000), 0);
     const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
     // ((2.0.0, 0-A-2) a step of RPN with an approximate value whose line is gone: that decimal give or take half a unit of its last digit)
@@ -4750,10 +4752,10 @@
     // ((2.1.0, fix/interval-answer) an answer the engine lost its digits in (settleLoss): worked out again with more digits, within the
     // time limit of this =; the engine's ans set to the value found (it kept the value it lost the digits of), or taken back (ansAgain)
     // when none is found. The line's exact form (its input) comes from the engine's event as before: its exact value
-    const t0 = Date.now();
+    const t0 = clock.now();
     const settleEq = async (r1) => {
       if (!lossKind(r1, rx.expr, casOpts)) return r1;
-      const s1 = await settleLoss(r1, rx.expr, casOpts, limit * 1000 - (Date.now() - t0), () => stopping);
+      const s1 = await settleLoss(r1, rx.expr, casOpts, limit * 1000 - (clock.now() - t0), () => stopping);
       if (s1.lossP && s1.lossAns) await Bridge.send('set_ans', { expr: s1.lossAns, precision: s1.lossP, keep: true });
       else if (s1.lossFail) ansAgain(r1);
       return s1;
@@ -4835,7 +4837,7 @@
     if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error'; ansAgain(r); return; } // (C5, H8, F1, G)
     const entry = {
       expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
-      msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: Date.now()
+      msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: clock.now()
     };
     if (r.cas) entry.cas = r.cas; // ((2.1.0, feature/cas-giac) "Calculated with Giac" under it; the engine's form of Giac's answer for the line worked out again
     if (r.parsed && (r.messages || []).some(isMisplaced)) entry.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15) what was worked out
@@ -6130,7 +6132,7 @@
   // called for every change (formChanged): a new step, or the same step while one box is being typed in
   function formRemember() {
     const obj = formSnapshot(), snap = JSON.stringify(obj);
-    const typing = CF.typing, now = Date.now(), k = editTarget ? editTarget.dataset.k : '';
+    const typing = CF.typing, now = clock.now(), k = editTarget ? editTarget.dataset.k : '';
     CF.typing = false;
     if (CF.hi < 0 || CF.hist[CF.hi] !== snap) {
       if (typing && CF.hi > 0 && CF.hi === CF.hist.length - 1 && k === CF.histK && now - CF.histT < 1000 && now - CF.histT0 < 4000) CF.hist[CF.hi] = snap;
@@ -7027,12 +7029,12 @@
   async function settleLoss(r, expr, opts, limitMs, stopped) {
     const kind = lossKind(r, expr, opts);
     if (!kind) return r;
-    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t0 = Date.now();
+    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t0 = clock.now();
     if (kind === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true, lossDone: true });
     // ((R3, 2.2.0) the loop moved as it was to the core: QalcCore.engine.raiseDigits (4 × P + 20 at a time, at most 3 times, within the
     // time), with the engine given to it. (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80
     // and 340 digits is taken; with "Automatic" an exact 0 is "0" (not ≈), so it goes on to more digits, and with none found it is not shown)
-    const raised = await QalcCore.engine.raiseDigits({ prec, max: maxPrecision(), limitMs, start: t0, now: () => Date.now(), stopped,
+    const raised = await QalcCore.engine.raiseDigits({ prec, max: maxPrecision(), limitMs, start: t0, now: () => clock.now(), stopped,
       ask: (P, left) => Bridge.send('calc', { expr, opts: casPlain(o, { precision: P }), timeout: left, store: false, preview: true, input: true, max_chars: MAX_RESULT }),
       read: (q) => lossFound(q, prec), zeroSettles: kind === 'zero' && o.approx === 'approx' });
     const P = raised.P, found = raised.found, timedOut = raised.timedOut;
@@ -7047,7 +7049,7 @@
     let result = found.exact ? found.exact + (dec ? ' ≈ ' + dec : '') : dec, approx = !found.exact && !found.whole;
     if (!casShownPlain(o) && dec) {
       // (fixed decimals, another base …: the decimal shown as the settings show it, worked out by the engine from its digits)
-      const left = limitMs - (Date.now() - t0);
+      const left = limitMs - (clock.now() - t0);
       // (fraction 'decimal': a decimal typed is exact to the engine, and would come back as 438544883412709/10^16)
       const v = left > 200 ? await Bridge.send('calc', { expr: dec.replace(/^−/, '-'), opts: Object.assign({}, o, { approx: 'approx', fraction: 'decimal' }), timeout: left, store: false, preview: true, max_chars: MAX_RESULT }) : null;
       if (!v || !v.ok || v.timeout || !v.result) return Object.assign({}, r, { lossDone: true });
@@ -7156,13 +7158,13 @@
   // first), in the time left; kept only when the new value agrees with the old one (a value that changed: rates, a variable defined again)
   async function refineRefs(expr, own, prec, deadline, depth) {
     for (const n of new Set(lineRefs(expr))) {
-      if (n === '?' || (own && n >= own) || stopping || Date.now() > deadline - 300) continue;
+      if (n === '?' || (own && n >= own) || stopping || clock.now() > deadline - 300) continue;
       const i = history.findIndex((x) => x && x.n === n), h = history[i];
       if (!h || h.cmp) continue;
       const d = approxDecimal(insertText(h), h.approx);
       if (!d || hpGet(h, prec) || (Number(h.prec) || sigDigits(d)) >= prec || NO_AGAIN.test(h.expr)) continue;
       if ((depth || 0) < 4) await refineRefs(h.expr, h.n, prec + 5, deadline, (depth || 0) + 1);
-      const left = deadline - Date.now();
+      const left = deadline - clock.now();
       if (left < 300 || stopping) return;
       try {
         const ex = applyUnc(withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec + 5), h.unc); // ((2.1.0) a line of Giac: its answer as the engine reads it
@@ -7375,7 +7377,7 @@
     const gone = lineRefs(h.expr).filter((n) => n === '?' || !history.some((x) => x && x.n === n));
     if (gone.length) item.append(el('div', { class: 'h-msg warning h-gone', text: trf('#{0} is no longer in the history: this answer is the one from before', '#{0} の行は消されました（この答えは消える前の値です）', gone[0]) }));
     if (tapMarks.length) paintTapMark(item);
-    if (histFlash.size && histFlash.get(h) > Date.now()) item.classList.add('h-flash');
+    if (histFlash.size && histFlash.get(h) > clock.now()) item.classList.add('h-flash');
     if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
     for (const m of h.msgs || []) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
     if (h.cas && h.cas.by === 'giac') item.append(el('div', { class: 'h-msg h-cas', text: tr('Calculated with Giac', 'Giac で計算') })); // ((2.1.0, feature/cas-giac, D-021)
@@ -9797,7 +9799,7 @@
         const r = await Bridge.send('calc', { expr: e, opts, timeout: timeLimit() * 1000 });
         const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
         if (!r || !r.ok || !r.result || r.timeout || err || r.truncated) continue;
-        add.push({ expr: e, result: r.result, approx: r.approx, cmp: r.comparison, base: 10, angle: opts.angle, msgs: [], t: Date.now(), noans: true, // (B-10 A02)
+        add.push({ expr: e, result: r.result, approx: r.approx, cmp: r.comparison, base: 10, angle: opts.angle, msgs: [], t: clock.now(), noans: true, // (B-10 A02)
           note: clip(j === 0 ? trf('Steps: {0}', '途中式：{0}', NAMES[way] || lines[j].why) : lines[j].why, 120) });
       }
       if (!add.length) { toast(tr('Could not calculate', '計算できませんでした'), 2000); return; }
@@ -10155,7 +10157,7 @@
   // a line worked out again in place (the settings of now): its new fields, or { error }
   async function recalcLine(i, expr) {
     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
-    if (lineRefs(expr).length) await refineRefs(expr, own, prec, Date.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
+    if (lineRefs(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
     const rx = refsAt(expr, i, prec);
     if (rx.error) return { error: rx.error };
     const gone = ansGone(expr, i); // ((2.1.0, B-10 A02))
@@ -10256,11 +10258,11 @@
   // the lines worked out again after an edit: marked for 3 s (h-flash in style.css), also when they are drawn again meanwhile
   function flashLines(list) {
     if (!list.length) return;
-    const until = Date.now() + 3000;
+    const until = clock.now() + 3000;
     for (const x of list) histFlash.set(x, until);
     for (const it of histEl.querySelectorAll('.h-item')) if (histFlash.has(it._h)) it.classList.add('h-flash');
     setTimeout(() => {
-      const now = Date.now();
+      const now = clock.now();
       for (const [x, u] of histFlash) if (u <= now) histFlash.delete(x);
       for (const it of histEl.querySelectorAll('.h-item.h-flash')) if (!histFlash.has(it._h)) it.classList.remove('h-flash');
     }, 3050);
@@ -10271,7 +10273,7 @@
     const before = new Map([[h, snapEntry(h)]]);
     const names = new Set([defName(h.expr), defName(s.expr)].filter(Boolean));
     const touched = new Set(names);
-    putEntry(h, Object.assign(s, { edited: Date.now() }));
+    putEntry(h, Object.assign(s, { edited: clock.now() }));
     histEdit = null; editBand.hidden = true;
     exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
     updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
@@ -10335,7 +10337,7 @@
           const n = await recalcLine(j, d.expr);
           if (n.error) { d.msgs = [{ type: 'error', text: trf('Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failIdx.add(j); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           const dn = defName(d.expr); if (dn) touched.add(dn);
-          putEntry(d, Object.assign(n, { edited: Date.now() }));
+          putEntry(d, Object.assign(n, { edited: clock.now() }));
           done++;
         }
         saveHistory();
@@ -10505,7 +10507,7 @@
   let clearUndo = null;
   // "The history is empty" (clear again, export): while the Undo of a clear is offered, it stays offered for the rest of its time
   function emptyHistoryToast() {
-    const left = clearUndo ? clearUndo.until - Date.now() : 0;
+    const left = clearUndo ? clearUndo.until - clock.now() : 0;
     if (left > 300) toast(tr('The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, [tr('Undo', '元に戻す'), clearUndo.undo]);
     else toast(tr('The history is empty', '履歴はありません'), 1400);
   }
@@ -10542,7 +10544,7 @@
       rpnRenumber(moves); // ((2.0.0, 0-A-2) the values of the RPN stack are their lines again, with their new numbers)
       histEl.scrollTop = histEl.scrollHeight;
     };
-    clearUndo = { until: Date.now() + 6000, undo };
+    clearUndo = { until: clock.now() + 6000, undo };
     toast(tr('History cleared', '履歴を消去しました'), 6000, [tr('Undo', '元に戻す'), undo]);
   }
   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
@@ -11800,7 +11802,7 @@
   // the implicit lines over a window: a grid over it, then a finer grid in the blocks the curves cross (busy ones first)
   async function computeImplicit(items, win, quick) {
     if (!items.length) return;
-    const t0 = Date.now();
+    const t0 = clock.now();
     const W = Math.max(1, (P.canvas && P.canvas.clientWidth) || 360), H = Math.max(1, (P.canvas && P.canvas.clientHeight) || 300);
     const nx = 97, ny = Math.max(41, Math.min(121, Math.round(97 * H / W)));
     const r = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(win.x0), xmax: engineNum(win.x1), ymin: engineNum(win.y0), ymax: engineNum(win.y1), nx, ny, opts: engineOpts(), timeout: 6000 });
@@ -11821,7 +11823,7 @@
     const list = Array.from(blocks.values()).sort((p, q) => q.busy - p.busy);
     const fine = [];
     for (const o of list) {
-      if (quick || Date.now() - t0 > 650 || fine.length >= 40) break; // (not while a slider moves)
+      if (quick || clock.now() - t0 > 650 || fine.length >= 40) break; // (not while a slider moves)
       const i0 = o.bi * B, j0 = o.bj * B, i1 = Math.min(nx - 1, i0 + B), j1 = Math.min(ny - 1, j0 + B);
       const m = (i1 - i0) * 4 + 1, n2 = (j1 - j0) * 4 + 1;
       const rr = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(xs[i0]), xmax: engineNum(xs[i1]), ymin: engineNum(ys[j0]), ymax: engineNum(ys[j1]), nx: m, ny: n2, opts: engineOpts(), timeout: 1500 });
@@ -11841,7 +11843,7 @@
         C.segs = keep;
       });
     }
-    P.implicitMs = Date.now() - t0;
+    P.implicitMs = clock.now() - t0;
   }
   // the window of the implicit lines: the view, or the range of x with the same scale on both axes around y = 0
   function implicitWindow(min, max) {
@@ -11992,9 +11994,9 @@
         const o = cur(l), span = o.max - o.min;
         let v = o.v + a.dir * span / 60;
         if (v >= o.max - span * 1e-9) { v = o.max; a.dir = -1; } else if (v <= o.min + span * 1e-9) { v = o.min; a.dir = 1; }
-        const t0 = Date.now();
+        const t0 = clock.now();
         await setV(l, v, false, false);
-        await new Promise((r) => setTimeout(r, Math.max(16, 60 - (Date.now() - t0))));
+        await new Promise((r) => setTimeout(r, Math.max(16, 60 - (clock.now() - t0))));
       }
     };
     const typeValue = async (l) => {
@@ -12383,7 +12385,7 @@
         if (m === '3d' && !can3d()) m = '2d';
         const left = mode3d && m !== '3d';
         mode3d = m === '3d';
-        if (mode3d && !Q3.shownAt) Q3.shownAt = Date.now();
+        if (mode3d && !Q3.shownAt) Q3.shownAt = clock.now();
         if (left) left3d();
         store.set('qalc.plot.mode', m);
         b2.classList.toggle('on', m === '2d'); b3.classList.toggle('on', m === '3d');
@@ -13907,7 +13909,7 @@
   function revFailed(R, text) {
     const t = String(text || '').trim() || (R.kErr && R.kErr.textContent.trim()) || tr('Could not calculate the solid', '回転体を計算できませんでした');
     R.failText = t;
-    if (R.asked && Date.now() - R.asked < 60000) { R.asked = 0; toast(t, 4000); }
+    if (R.asked && clock.now() - R.asked < 60000) { R.asked = 0; toast(t, 4000); }
     revLit(R);
   }
   function revLit(R) { if (P.revBtn && R) P.revBtn.classList.toggle('on', !R.box.hidden && canTurn() && !R.failText); }
@@ -13919,7 +13921,7 @@
     // ((1.18.3, the owner's report of 12-01 14:04: the 8 x = cos t, y = sin 2t: "⟳ 3D" seemed to do nothing; why was in the box, out of
     // sight) the solid that could not be made says why at the button too, each time: at once when it is known, else when the
     // calculation ends (revFailed)
-    R.asked = Date.now();
+    R.asked = clock.now();
     if (!R.box.hidden && R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     const pro = may3d(), first = !pro && !store.get('qalc.rev3dfree', false); // (feature/ratings: or the free trial of 3D)
     // (the hint about the axes, shown the first time "Make a solid" opens, waits for a later time: it is
@@ -13934,7 +13936,7 @@
       return;
     }
     if (R.three && !R.view.hidden) R.show3d();
-    else R.go3d = Date.now(); // (as soon as the solid is calculated: revReady)
+    else R.go3d = clock.now(); // (as soon as the solid is calculated: revReady)
   }
   // the hint about the axes, the first time the solid is seen in the 2D graph (B0; BG20: also on coming back
   // from the 3D view, when "⟳ 3D" opened it at once)
@@ -13950,7 +13952,7 @@
     if (!may3d() && !R.proRow.hidden) R.view.hidden = true;
     const t = R.go3d;
     R.go3d = 0;
-    if (t && Date.now() - t < 60000 && may3d()) R.show3d();
+    if (t && clock.now() - t < 60000 && may3d()) R.show3d();
   }
   // shapes to draw and measure: a circle (radius r), an ellipse (half axes a and b)
   const PARAM_NAMES = { r: tr('radius r', '半径 r'), a: tr('half axis a (x)', 'x 方向の半径 a'), b: tr('half axis b (y)', 'y 方向の半径 b') };
@@ -14801,7 +14803,7 @@
       F = `(${kk}) × ${s}^2`;
     } else F = d[2].replace('s^2', s + '^2');
     R.msg.textContent = tr('Calculating…', '計算中…');
-    const t0 = Date.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => Date.now() - t0 > limit;
+    const t0 = clock.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => clock.now() - t0 > limit;
     const rn = await rangeNums(a, b);
     if (stale()) return;
     if (!rn) return fail(tr('a and b must be two different numbers', 'a と b は異なる数にしてください'));
@@ -15384,10 +15386,10 @@
       const su = curveSurfRows(R, false);
       su.srow.val.textContent = noSurfText();
       R.rows = R.rows.slice(0, 1).concat(su.rows);
-      if (R.go3d || R.asked) { R.go3d = 0; R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); if (R.asked && Date.now() - R.asked < 60000) toast(R.msg.textContent, 4000); R.asked = 0; }
+      if (R.go3d || R.asked) { R.go3d = 0; R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); if (R.asked && clock.now() - R.asked < 60000) toast(R.msg.textContent, 4000); R.asked = 0; }
       return;
     }
-    const t0 = Date.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => Date.now() - t0 > limit;
+    const t0 = clock.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => clock.now() - t0 > limit;
     const ex = curveSolidExprs(C, ax);
     iRad++;
     try {
@@ -15705,7 +15707,7 @@
     P.revAxis = { kind: ax.kind, v: kv }; draw();
     const g = areaG(), ge = g ? g.expr : '0';
     R.msg.textContent = tr('Calculating…', '計算中…');
-    const t0 = Date.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => Date.now() - t0 > limit;
+    const t0 = clock.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => clock.now() - t0 > limit;
     const rn = await rangeNums(a, b);
     if (stale()) return;
     if (!rn) return fail(tr('a and b must be two different numbers', 'a と b は異なる数にしてください'));
@@ -18565,20 +18567,20 @@
     const tolZ = (data.z1 - data.z0) * 4e-5, leaves = series.some((q) => q.z.some((v) => v === v && (v < data.z0 - tolZ || v > data.z1 + tolZ)));
     if (!leaves) show();
     const late = setTimeout(show, 2500);
-    const tR = Date.now();
+    const tR = clock.now();
     if (!refined && !devFlag('norefine')) refined = await refineRims(series, r.x, r.y, seq, guessed);
     if (seq !== Q3.seq) { clearTimeout(late); return; }
     // ((1.16.2, B4) f and −f on a coarse grid: more halvings where their edges are still apart near the middle)
     if (refined && !spec && guessed && mirrors.length) { await refineMirrored(series, mirrors, guessed, seq, data.z0, data.z1); if (seq !== Q3.seq) { clearTimeout(late); return; } }
     if (!spec) settle(true);
     // where the surfaces leave the box at its top or bottom (1.9.5)
-    const tC = Date.now();
+    const tC = clock.now();
     const clipped = devFlag('norefine') ? false : await refineClips(series, r.x, r.y, data.z0, data.z1, seq);
     // (1.15.0: from now on the edges are as exact as they can be: the cells there are drawn, cut where the engine found
     // the edges, or on the straight line where it could not)
     if (seq === Q3.seq && !devFlag('norefine')) data.edgesExact = true;
     // (for the tests: how long the edges took, and the surfaces that rise toward an edge)
-    if (Q3.canvas) Q3.canvas.dataset.edges = JSON.stringify({ rims: !!refined, rimMs: tC - tR, clips: clipped, clipMs: Date.now() - tC, clipJobs: Q3.clipJobs, shownBefore: shown, n: series.length, rising: series.map((q) => !!q.rising) });
+    if (Q3.canvas) Q3.canvas.dataset.edges = JSON.stringify({ rims: !!refined, rimMs: tC - tR, clips: clipped, clipMs: clock.now() - tC, clipJobs: Q3.clipJobs, shownBefore: shown, n: series.length, rising: series.map((q) => !!q.rising) });
     clearTimeout(late);
     if (seq !== Q3.seq) return;
     if (shown) {
@@ -18961,9 +18963,9 @@
     }
     if (!todo.length || todo.length > 1200) return false;
     const opts = Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto', max_decimals: -1 });
-    const B = batchOf(series.map((s) => s.expr)), t0 = Date.now();
+    const B = batchOf(series.map((s) => s.expr)), t0 = clock.now();
     let left = todo;
-    for (let step = 0; step < 10 && left.length && Date.now() - t0 < 4000; step++) {
+    for (let step = 0; step < 10 && left.length && clock.now() - t0 < 4000; step++) {
       for (let b0 = 0; b0 < left.length; b0 += B) {
         const part = left.slice(b0, b0 + B);
         const mids = part.map(({ jb }) => [(jb.px + jb.qx) / 2, (jb.py + jb.qy) / 2]);
@@ -23335,8 +23337,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             G.done = null;
             clearTimeout(liveT);
             if (final) { run(); return; }
-            const now = Date.now();
-            if (now - liveAt > 160) { liveAt = now; runNow(); } else liveT = setTimeout(() => { liveAt = Date.now(); runNow(); }, 160 - (now - liveAt));
+            const now = clock.now();
+            if (now - liveAt > 160) { liveAt = now; runNow(); } else liveT = setTimeout(() => { liveAt = clock.now(); runNow(); }, 160 - (now - liveAt));
           }
         };
         openSolid3d(link);
@@ -24243,7 +24245,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     mmIn.addEventListener('input', () => { store.set('qalc.stl', { q: st.q, mm: mmIn.value }); show(); });
     save.addEventListener('click', () => {
       if (!st.mesh || !st.mesh.ok || !isFinite(mm())) return;
-      const d = new Date(), z = (q) => String(q).padStart(2, '0');
+      const d = clock.date(), z = (q) => String(q).padStart(2, '0');
       const file = 'QCalc-' + name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.stl';
       const text = stlText(st.mesh.mesh, 'QCalc_' + name, mm());
       savingWhat = 'stl';
@@ -26085,7 +26087,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const full = t.raw && digits().csv === 'full';
     // ((2.1.0, B-10 R6-02) t.asIs: the cells are written as they are (the statistics: each from its value, statCsvRows)
     const csv = '﻿' + [t.head.map(cell).join(sep)].concat(t.rows.map((r, j) => r.map((c, i) => (t.asIs ? cell(c) : full ? cell(csvNum(t.raw[j][i])) : i === 0 ? cell(c) : cell(plain(c)))).join(sep))).join('\r\n') + '\r\n';
-    const d = new Date(), z = (n) => String(n).padStart(2, '0');
+    const d = clock.date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-' + t.name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     savingWhat = 'table';
     if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', csv); return; }
@@ -26940,7 +26942,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function parseDate(t) {
     t = String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
     if (!t) return null;
-    if (isToday(t)) { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
+    if (isToday(t)) { const d = clock.date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
     let m = t.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/);
     if (!m && (m = t.match(/^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})$/))) m = [m[0], m[3], LANG === 'en' && /\//.test(t) ? m[1] : m[2], LANG === 'en' && /\//.test(t) ? m[2] : m[1]];
     let y, mo, d;
@@ -26966,7 +26968,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // outside them is said, not shown as "NaN-NaN-NaN (undefined)" (2026-12-13 + 100,000,000 days, past what a Date holds) or as "0-11-24")
   const dateIn = (o) => !!o && Number.isInteger(o.y) && o.y >= 100 && o.y <= 9999;
   function openDateTool() {
-    const today = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
+    const today = () => { const d = clock.date(), z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
     const modes = [['after', tr('n days after', '○日後')], ['between', tr('Days between', '日数の差')], ['age', tr('Age', '年齢')]].concat(JA ? [['era', '和暦・干支']] : []);
     return simpleTool('date', tr('Dates', '日付'), {
       chips: [[tr('100 days from today', '今日から 100 日後'), { mode: 'after', d1: today(), n: '100' }], [tr('Days to 2027-01-01', '2027 年 1 月 1 日までの日数'), { mode: 'between', d1: today(), d2: '2027-01-01' }]].concat(JA ? [['昭和64年1月7日', { mode: 'era', d1: '1989-01-07' }]] : []),
@@ -27753,7 +27755,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     const fail = (e, n) => { if (share) openNotesTool(); messageSheet(importFailText(e, n)); };
     // ((1.17.1, item 13) a history file: also when the page was loaded again while the file picker was open (the activity made again)
-    const forHist = !share && !forStats && (histImport || Date.now() - Number(store.get('qalc.histimport', 0)) < 600000);
+    const forHist = !share && !forStats && (histImport || clock.now() - Number(store.get('qalc.histimport', 0)) < 600000);
     clearHistImport();
     if (forHist) {
       if (ev.error) { fail(ev.error); return; }
@@ -28377,7 +28379,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const exp = (kind) => {
         // (a table as CSV: 'notes_table', as the table itself; the lines: 'notes')
         if (!proGate(isTable() && kind === 'csv' ? 'notes_table' : 'notes')) return;
-        const d = new Date(), z = (q) => String(q).padStart(2, '0'), stamp = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate());
+        const d = clock.date(), z = (q) => String(q).padStart(2, '0'), stamp = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate());
         const sep = commaMode ? ';' : ',', cell = (v) => '"' + String(v).replace(/"/g, '""') + '"';
         const text = kind === 'csv' ? '﻿' + (isTable() ? tableRows().map((r) => r.map(cell).join(sep))
           : [[tr('Line', '行'), tr('Calculation', '計算'), tr('Result', '結果')].map(cell).join(sep)].concat(memo().lines.map((l, i) => [i + 1, l, N.cache[i] && N.cache[i].ok ? N.cache[i].shown : ''].map(cell).join(sep)))).join('\r\n') + '\r\n' : asText() + '\n';
@@ -29953,7 +29955,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       appInfo: () => jsonOf(() => (N && N.appInfo ? N.appInfo() : D && D.appInfo ? D.appInfo() : '')),
       techInfo: () => jsonOf(() => (N && N.techInfo ? N.techInfo() : D && D.techInfo ? D.techInfo() : '')),
       occtLoaded: () => { try { return !!(window.QCAD && window.QCAD.occtLoaded && window.QCAD.occtLoaded()); } catch (e) { return false; } },
-      now: () => fmtTime(Date.now() / 1000) };
+      now: () => fmtTime(clock.now() / 1000) };
   }
   function openTech() {
     return toolTexts().then(loadTech).then((Q) => Q.open(techApi())).catch((e) => { try { console.error('tech.js', e); } catch (e2) { } toast(tr('Could not open the list', '一覧を開けませんでした'), 2500); });
@@ -29964,7 +29966,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear');
     const t = TOOLS.find((x) => x[0] === o.tool);
-    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state || null, base: 10, angle: S.angle, msgs: [], t: Date.now() }, o.mini ? { mini: o.mini } : {}));
+    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state || null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}));
     histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
@@ -31691,7 +31693,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const rx0 = refsAt(expr, i, n);
     if (rx0.error) { toast(rx0.error, 3500); return; } // (1.16.0: "#12" of a line that is gone)
     // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
-    if (lineRefs(expr).length) await refineRefs(expr, h.n, n, Date.now() + Math.min(timeLimit() * 1000, 15000), 0);
+    if (lineRefs(expr).length) await refineRefs(expr, h.n, n, clock.now() + Math.min(timeLimit() * 1000, 15000), 0);
     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
       const ex = applyUnc(withAns(e, i, n), h.unc), opts = Object.assign(lineOpts(h), { precision: n });
       return withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, refsAt(e, i, n).approx, n));
@@ -31797,7 +31799,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // and a sum of 20 digits was kept as 12345678901234567000)
       input = QalcCore.result.shownDec(t.slice(0, -unitWord().length));
     }
-    histStore.add(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
+    histStore.add(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: clock.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
@@ -32374,7 +32376,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       sh.classList.add('open');
       sh.inert = false;
     });
-    REVIEW.proAt = Date.now(); // (In-App Review: not within a minute after the Pro sheet)
+    REVIEW.proAt = clock.now(); // (In-App Review: not within a minute after the Pro sheet)
     if (k === 'buy') buyPro();
     else if (k === 'restore') restorePro();
     else if (k === 'pro') openPro();
@@ -32613,7 +32615,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       state.textContent = trf('Trial of 3D: {0}. Review sheet: installed {1} days ago, used on {2} days ({5} successes), last asked {3}; now: {4}',
         '3D のお試し：{0}。レビュー：入れて {1} 日、使った日 {2} 日（うまくいった回数 {5}）、最後に出した日 {3}、今：{4}',
         store.get('qalc.try3d', '') ? tr('used', '使用済み') : tr('not used', '未使用'),
-        Math.floor((Date.now() - (inst || R.first || Date.now())) / DAY_MS), Array.isArray(R.useDays) ? R.useDays.length : 0,
+        Math.floor((clock.now() - (inst || R.first || clock.now())) / DAY_MS), Array.isArray(R.useDays) ? R.useDays.length : 0,
         (R.asked || []).length ? new Date(R.asked[R.asked.length - 1]).toISOString().slice(0, 10) : '—', why || tr('it may be asked for', '出せる'), Number(R.good) || 0);
       body.append(
         el('button', { class: 'btn dev-try3d', text: tr('Give the free trial of 3D again', '3D のお試しを元に戻す'), onclick: () => {
@@ -32706,7 +32708,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function importHistory() {
     if (!hasPro()) { proPrompt(tr('Reading a history file is a QCalc Pro feature', '履歴の読み込みは QCalc Pro の機能です'), 'export'); return; }
     histImport = true;
-    store.set('qalc.histimport', Date.now()); // (the page loaded again while the file picker is open: the file is still for the history)
+    store.set('qalc.histimport', clock.now()); // (the page loaded again while the file picker is open: the file is still for the history)
     openImportFile();
   }
   const HIST_HEAD = {
@@ -32919,7 +32921,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const unguard = (c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
     const lines = [];
     let bad = 0;
-    const now = Date.now();
+    const now = clock.now();
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
       const t0 = col.date >= 0 ? histTimeFromFile(r[col.date]) : null;
@@ -33062,7 +33064,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   async function exportHistory() {
     if (!hasPro()) { proPrompt(tr('Exporting the history is a QCalc Pro feature', '履歴の書き出しは QCalc Pro の機能です'), 'export'); return; }
     if (!history.length) { emptyHistoryToast(); return; }
-    const d = new Date(), z = (n) => String(n).padStart(2, '0');
+    const d = clock.date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-history-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     const out = historyFileText();
     let csv;
@@ -33209,7 +33211,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function fileSaved(ev) {
     let what = savingWhat; savingWhat = '';
     // ((1.21.0) the data file of "Export data…": also when the page was loaded again while Android's save screen was open)
-    if (!what && Date.now() - Number(store.get('qalc.backup.saving', 0)) < 600000) what = 'backup';
+    if (!what && clock.now() - Number(store.get('qalc.backup.saving', 0)) < 600000) what = 'backup';
     if (what === 'backup') {
       store.del('qalc.backup.saving');
       if (ev.ok) backupSaved();
@@ -33306,7 +33308,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the change done: the 10 s of Undo begin now (the mark that cannot be written is taken away: not one left open, which would put
   // back at the next start what was done)
   function undoReady(ru) {
-    store.set(RESET_STEP, { at: ru.at, open: false, shown: Date.now(), failed: ru.failed || 0 });
+    store.set(RESET_STEP, { at: ru.at, open: false, shown: clock.now(), failed: ru.failed || 0 });
     if (!storeHeld(RESET_STEP)) store.del(RESET_STEP);
   }
   const UNDO_FULL = () => tr('Nothing was changed: there is no room to keep a copy for Undo (the storage of QCalc is full). Delete some long lines of the history or of the notes, then try again.',
@@ -33334,7 +33336,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!d.ok) { messageSheet(ENGINE_WAIT()); return; }
       defs = { variables: d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) };
     }
-    const ru = { at: Date.now(), keys, data, defs, parts: chosen };
+    const ru = { at: clock.now(), keys, data, defs, parts: chosen };
     if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
     if (defs) {
       for (const v of defs.variables) await Bridge.send('delete_def', { kind: 'variable', name: v.name });
@@ -33406,9 +33408,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!ru || typeof ru !== 'object') { if (store.get(RESET_STEP, null) !== null) store.del(RESET_STEP); return; } // (no write at each start)
     // ((2.1.0) the 10 s from the moment the change was done (the mark), else from the copy)
     const st = store.get(RESET_STEP, null), was = st && typeof st === 'object' && st.at === ru.at && !st.open ? st : null;
-    const left = RESET_UNDO_MS - (Date.now() - (Number(was ? was.shown : ru.at) || 0));
+    const left = RESET_UNDO_MS - (clock.now() - (Number(was ? was.shown : ru.at) || 0));
     if (!(left > 1500) || left > RESET_UNDO_MS + 1000) { store.del(RESET_UNDO); store.del(RESET_STEP); return; }
-    toastHold = Date.now() + left;
+    toastHold = clock.now() + left;
     const failed = Math.max(0, Math.floor(Number(was ? was.failed : ru.failed) || 0));
     const done = ru.kind !== 'import' ? tr('Reset done', 'リセットしました')
       : failed ? trf('Data read in ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
@@ -33608,7 +33610,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let app = '';
     try { if (window.QalcNative) app = String(JSON.parse(QalcNative.appInfo()).version || ''); } catch (e) { }
     return {
-      format: BACKUP_FORMAT, version: BACKUP_VERSION, app, created: new Date().toISOString(), parts: BACKUP_PARTS().map((p) => p[0]), keys,
+      format: BACKUP_FORMAT, version: BACKUP_VERSION, app, created: clock.date().toISOString(), parts: BACKUP_PARTS().map((p) => p[0]), keys,
       defs: { variables: d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) }
     };
   }
@@ -33639,8 +33641,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     const back = backupCheck(text);
     if (back.error) { messageSheet(tr('Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
-    const now = new Date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
-    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', Date.now()); QalcNative.saveFile(name, 'application/json', text); return; }
+    const now = clock.date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
+    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
     document.body.append(a);
     a.click();
@@ -33649,7 +33651,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the file written: when (shown under "Export data…"; the card that suggests it no longer comes)
   function backupSaved() {
-    const now = Date.now();
+    const now = clock.now();
     store.set('qalc.backup.last', now);
     store.del('qalc.backup.saving');
     // (the row in the settings, when they are open: the time now)
@@ -33742,7 +33744,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!now.ok) { messageSheet(ENGINE_WAIT()); return; }
       defs = { variables: now.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: now.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) };
     }
-    const ru = { at: Date.now(), kind: 'import', keys, data, defs, parts: chosen, failed: 0 };
+    const ru = { at: clock.now(), kind: 'import', keys, data, defs, parts: chosen, failed: 0 };
     // ((2.1.0, fix/backup-safety, B-10 H01) nothing replaced unless the copy for Undo is held, and what could not be written put back)
     if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
     if (defs && got.defs) {
@@ -33782,10 +33784,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (hadErr || backupTip || skinTip || newsCard || newsShown || history.length <= 100) return false;
     if (store.get('qalc.backuptip', '') || store.get('qalc.backup.last', 0)) return false;
     if (!kept && exprEl.value.trim()) return false;
-    const r = reviewRec(), today = new Date().toDateString();
+    const r = reviewRec(), today = clock.date().toDateString();
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return false;
     if ($('#sheet').classList.contains('open')) return false;
-    store.set('qalc.backuptip', new Date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.set('qalc.backuptip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('Keep a copy of your data', 'データの控えを取っておけます') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('Keep a copy of your data', 'データの控えを取っておけます') })),
       el('div', { class: 'backup-tip-s', text: tr('Your history has passed 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
@@ -33847,11 +33849,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (hadErr || skinTip || backupTip || newsCard || activeSkin() || store.get('qalc.skintip', '')) return;
     // (not while typing: a new expression begun in the 0.4 s after = (the line kept let go, something else in the field))
     if (!kept && exprEl.value.trim()) return;
-    const r = reviewRec(), today = new Date().toDateString();
+    const r = reviewRec(), today = clock.date().toDateString();
     if ((Number(r.opens) || 0) < 3) return;
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return;
     if ($('#sheet').classList.contains('open')) return;
-    store.set('qalc.skintip', new Date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.set('qalc.skintip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card skin-tip', role: 'region', 'aria-label': tr('You can choose a theme', 'テーマを選べます') });
     card.append(el('div', { class: 'skin-tip-row' }, skinFace('black'),
       el('div', { class: 'skin-tip-t' }, el('div', { class: 'news-t' }, el('span', { text: tr('You can choose a theme', 'テーマを選べます') })),
@@ -33944,7 +33946,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const RATES_AGE = 3600, RATES_RETRY = 3600, RATES_TELL = 7 * 86400;
   async function autoUpdateRates() {
     if (!S.auto_rates) return;
-    const now = Date.now() / 1000;
+    const now = clock.now() / 1000;
     if (ratesTime && now - ratesTime < RATES_AGE) return;
     const lastTry = store.get('qalc.rates.try', 0);
     if (now - lastTry < RATES_RETRY) return;

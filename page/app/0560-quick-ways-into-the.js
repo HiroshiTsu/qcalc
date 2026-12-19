@@ -123,7 +123,7 @@
   function fileSaved(ev) {
     let what = savingWhat; savingWhat = '';
     // ((1.21.0) the data file of "Export data…": also when the page was loaded again while Android's save screen was open)
-    if (!what && Date.now() - Number(store.get('qalc.backup.saving', 0)) < 600000) what = 'backup';
+    if (!what && clock.now() - Number(store.get('qalc.backup.saving', 0)) < 600000) what = 'backup';
     if (what === 'backup') {
       store.del('qalc.backup.saving');
       if (ev.ok) backupSaved();

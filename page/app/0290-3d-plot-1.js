@@ -966,20 +966,20 @@
     const tolZ = (data.z1 - data.z0) * 4e-5, leaves = series.some((q) => q.z.some((v) => v === v && (v < data.z0 - tolZ || v > data.z1 + tolZ)));
     if (!leaves) show();
     const late = setTimeout(show, 2500);
-    const tR = Date.now();
+    const tR = clock.now();
     if (!refined && !devFlag('norefine')) refined = await refineRims(series, r.x, r.y, seq, guessed);
     if (seq !== Q3.seq) { clearTimeout(late); return; }
     // ((1.16.2, B4) f and −f on a coarse grid: more halvings where their edges are still apart near the middle)
     if (refined && !spec && guessed && mirrors.length) { await refineMirrored(series, mirrors, guessed, seq, data.z0, data.z1); if (seq !== Q3.seq) { clearTimeout(late); return; } }
     if (!spec) settle(true);
     // where the surfaces leave the box at its top or bottom (1.9.5)
-    const tC = Date.now();
+    const tC = clock.now();
     const clipped = devFlag('norefine') ? false : await refineClips(series, r.x, r.y, data.z0, data.z1, seq);
     // (1.15.0: from now on the edges are as exact as they can be: the cells there are drawn, cut where the engine found
     // the edges, or on the straight line where it could not)
     if (seq === Q3.seq && !devFlag('norefine')) data.edgesExact = true;
     // (for the tests: how long the edges took, and the surfaces that rise toward an edge)
-    if (Q3.canvas) Q3.canvas.dataset.edges = JSON.stringify({ rims: !!refined, rimMs: tC - tR, clips: clipped, clipMs: Date.now() - tC, clipJobs: Q3.clipJobs, shownBefore: shown, n: series.length, rising: series.map((q) => !!q.rising) });
+    if (Q3.canvas) Q3.canvas.dataset.edges = JSON.stringify({ rims: !!refined, rimMs: tC - tR, clips: clipped, clipMs: clock.now() - tC, clipJobs: Q3.clipJobs, shownBefore: shown, n: series.length, rising: series.map((q) => !!q.rising) });
     clearTimeout(late);
     if (seq !== Q3.seq) return;
     if (shown) {
@@ -1362,9 +1362,9 @@
     }
     if (!todo.length || todo.length > 1200) return false;
     const opts = Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto', max_decimals: -1 });
-    const B = batchOf(series.map((s) => s.expr)), t0 = Date.now();
+    const B = batchOf(series.map((s) => s.expr)), t0 = clock.now();
     let left = todo;
-    for (let step = 0; step < 10 && left.length && Date.now() - t0 < 4000; step++) {
+    for (let step = 0; step < 10 && left.length && clock.now() - t0 < 4000; step++) {
       for (let b0 = 0; b0 < left.length; b0 += B) {
         const part = left.slice(b0, b0 + B);
         const mids = part.map(({ jb }) => [(jb.px + jb.qx) / 2, (jb.py + jb.qy) / 2]);

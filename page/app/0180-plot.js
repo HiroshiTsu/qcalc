@@ -174,7 +174,7 @@
   // the implicit lines over a window: a grid over it, then a finer grid in the blocks the curves cross (busy ones first)
   async function computeImplicit(items, win, quick) {
     if (!items.length) return;
-    const t0 = Date.now();
+    const t0 = clock.now();
     const W = Math.max(1, (P.canvas && P.canvas.clientWidth) || 360), H = Math.max(1, (P.canvas && P.canvas.clientHeight) || 300);
     const nx = 97, ny = Math.max(41, Math.min(121, Math.round(97 * H / W)));
     const r = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(win.x0), xmax: engineNum(win.x1), ymin: engineNum(win.y0), ymax: engineNum(win.y1), nx, ny, opts: engineOpts(), timeout: 6000 });
@@ -195,7 +195,7 @@
     const list = Array.from(blocks.values()).sort((p, q) => q.busy - p.busy);
     const fine = [];
     for (const o of list) {
-      if (quick || Date.now() - t0 > 650 || fine.length >= 40) break; // (not while a slider moves)
+      if (quick || clock.now() - t0 > 650 || fine.length >= 40) break; // (not while a slider moves)
       const i0 = o.bi * B, j0 = o.bj * B, i1 = Math.min(nx - 1, i0 + B), j1 = Math.min(ny - 1, j0 + B);
       const m = (i1 - i0) * 4 + 1, n2 = (j1 - j0) * 4 + 1;
       const rr = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(xs[i0]), xmax: engineNum(xs[i1]), ymin: engineNum(ys[j0]), ymax: engineNum(ys[j1]), nx: m, ny: n2, opts: engineOpts(), timeout: 1500 });
@@ -215,7 +215,7 @@
         C.segs = keep;
       });
     }
-    P.implicitMs = Date.now() - t0;
+    P.implicitMs = clock.now() - t0;
   }
   // the window of the implicit lines: the view, or the range of x with the same scale on both axes around y = 0
   function implicitWindow(min, max) {

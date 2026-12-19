@@ -876,8 +876,8 @@
             G.done = null;
             clearTimeout(liveT);
             if (final) { run(); return; }
-            const now = Date.now();
-            if (now - liveAt > 160) { liveAt = now; runNow(); } else liveT = setTimeout(() => { liveAt = Date.now(); runNow(); }, 160 - (now - liveAt));
+            const now = clock.now();
+            if (now - liveAt > 160) { liveAt = now; runNow(); } else liveT = setTimeout(() => { liveAt = clock.now(); runNow(); }, 160 - (now - liveAt));
           }
         };
         openSolid3d(link);

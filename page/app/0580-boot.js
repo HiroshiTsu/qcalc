@@ -41,11 +41,11 @@
     if (hadErr || skinTip || backupTip || newsCard || activeSkin() || store.get('qalc.skintip', '')) return;
     // (not while typing: a new expression begun in the 0.4 s after = (the line kept let go, something else in the field))
     if (!kept && exprEl.value.trim()) return;
-    const r = reviewRec(), today = new Date().toDateString();
+    const r = reviewRec(), today = clock.date().toDateString();
     if ((Number(r.opens) || 0) < 3) return;
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return;
     if ($('#sheet').classList.contains('open')) return;
-    store.set('qalc.skintip', new Date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.set('qalc.skintip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card skin-tip', role: 'region', 'aria-label': tr('You can choose a theme', 'テーマを選べます') });
     card.append(el('div', { class: 'skin-tip-row' }, skinFace('black'),
       el('div', { class: 'skin-tip-t' }, el('div', { class: 'news-t' }, el('span', { text: tr('You can choose a theme', 'テーマを選べます') })),
@@ -138,7 +138,7 @@
   const RATES_AGE = 3600, RATES_RETRY = 3600, RATES_TELL = 7 * 86400;
   async function autoUpdateRates() {
     if (!S.auto_rates) return;
-    const now = Date.now() / 1000;
+    const now = clock.now() / 1000;
     if (ratesTime && now - ratesTime < RATES_AGE) return;
     const lastTry = store.get('qalc.rates.try', 0);
     if (now - lastTry < RATES_RETRY) return;

@@ -18,7 +18,9 @@ let native, local, full = false;
 // (StateStore.save: a text longer than MAX_CHARS becomes the deletion of its generation)
 const store = vm.runInNewContext(source.slice(a,b) + '\nstore', {
   window: {QalcNative: {loadState: () => native, saveState: (_,v) => {native = v && v.length > max ? mark(genOf(v)) : v;}}},
-  localStorage: {getItem: () => local, setItem: (_,v) => {if (full) throw Error('quota'); local=v;}}
+  localStorage: {getItem: () => local, setItem: (_,v) => {if (full) throw Error('quota'); local=v;}},
+  // ((2.2.0, R5) the store reads the time through the clock of the page: the slice is given one)
+  clock: {now: () => Date.now(), date: () => new Date()}
 });
 const key = 'qalc.history';
 const text = 'π🧮こんにちは'+'1'.repeat(200000);
