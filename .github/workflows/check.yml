@@ -60,6 +60,8 @@ jobs:
         run: node tests/refactor/history-csv.cjs .
       - name: The changes of behaviour of R2 - the history file written only when it reads back the same, a sum of yen kept with every digit
         run: node tests/refactor/r2-fixes.cjs .
+      - name: The answers kept with how they were rounded (QRF-30) - the history file reads the value back
+        run: node tests/refactor/result-fixes.cjs .
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)

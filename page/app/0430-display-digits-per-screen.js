@@ -215,6 +215,16 @@
   // the text of a row ("+33.333 %", "1,234.57 USD") with its first number as it was before rounding (15 significant digits: the tools
   // work out in JavaScript, about 15 are right; "+33.3333333333333 %"), or null: the number was not rounded, it was not shown by
   // fmtDigits, or two values were shown the same
+  // ((2.2.0, fix/result-rounding, QRF-27) the text of a row with its first number as value (a decimal worked out exactly) when the number
+  // shown is not that value, or null: as shownBefore, with the value of the row given instead of looked up by the text shown. undefined
+  // when the text is not a plain number first (none, or one shown as m × 10^e): shownBefore then, as before
+  function shownBeforeValue(text, value) {
+    const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at);
+    const m = /^-?[\d.,'\u202f\u00a0 ]*\d/.exec(rest);
+    if (!m || /^\s*×\s*10\^/.test(rest.slice(m[0].length)) || !QalcCore.numbers.parseDec(String(value))) return undefined;
+    if (!QalcCore.result.isShownRounded(toInternal(m[0]).replace(/[\s\u202f\u00a0']/g, '').replace(/,/g, ''), value)) return null;
+    return t.slice(0, at) + groupedNum(value) + rest.slice(m[0].length);
+  }
   function shownBefore(text, seen) {
     const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at); // ("1 : 2.5": risk to reward)
     const hits = (seen || []).filter((e) => e.s && rest.indexOf(e.s) === 0 && !/^(?:\d|[.,'\u202f\u00a0 ]\d| × 10\^)/.test(rest.slice(e.s.length)));

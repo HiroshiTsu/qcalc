@@ -1,7 +1,8 @@
 // QCalc core: an answer kept with its value (R2, refactor-design.md version 7 §4.2: Result). What a line shows and the value #n and ans
 // take from it are two things: the value is the exact decimal the tool worked out (or the rounding the person chose), never the text
 // shown (which the display may round). These functions compare and read numbers as decimal texts, every digit (no JavaScript Number).
-import { parseDec, decEq, decText } from './numbers.ts';
+import { parseDec, decEq, decText, fitsShown } from './numbers.ts';
+import type { ShownHow } from './numbers.ts';
 
 /**
  * The decimal a number shown on a line is, in the engine's form ("1458", "-0.5", "1.4e24"), or null when it is not one number. It
@@ -41,4 +42,19 @@ export function valueForNext(r: Result): string | null {
   if (r.exact !== null && parseDec(r.exact)) return r.exact;
   if (r.approx) return null;
   return shownDec(r.shown);
+}
+
+/**
+ * How the number shown was rounded from value ((fix/result-rounding, QRF-30): the line keeps it, the history file writes it, and the
+ * value is taken again when the file is read): 'near' when rounding to the nearest gives it (also when down or up would), else 'down' or
+ * 'up', else null (the number shown is not a rounding of value, or either is not a decimal). shown is the number as the page writes it
+ * ("1 600円", "−2.78", "1.4 × 10^24").
+ */
+export function roundingOf(value: string, shown: string): ShownHow | null {
+  const s = shownDec(shown), raw = plain(shown);
+  if (s === null || !parseDec(value)) return null;
+  // (the digits as shown, with their trailing zeros: they say the unit of the last digit)
+  const t = /^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw) ? raw.replace(/^\+/, '') : s;
+  for (const how of ['near', 'down', 'up'] as const) if (fitsShown(value, t, how)) return how;
+  return null;
 }

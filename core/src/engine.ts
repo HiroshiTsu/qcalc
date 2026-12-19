@@ -8,7 +8,7 @@
 const PM_NUM = /([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
 const parts = (m: string, e: string | undefined): { d: bigint; x: number } => {
   const [i, f = ''] = m.split('.');
-  return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length };
+  return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length }; // num-ok: count (an exponent of an answer of the engine)
 };
 // v (in units of 10^x) rounded to units of 10^p, half away from 0
 const roundTo = (v: bigint, p: number, x: number): bigint => {
@@ -34,7 +34,7 @@ export function settlePM(text: string): string {
       let p = lb, got: bigint | null = null;
       for (; p <= top; p++) { const lo = roundTo(a - b, p, x); if (lo === roundTo(a + b, p, x)) { got = lo; break; } }
       if (got === null) { p = top; got = roundTo(a, p, x); }
-      const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
+      const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E; // num-ok: count (the exponent of a)
       const neg = got < 0n, s0 = (neg ? -got : got).toString();
       let s: string;
       if (q >= 0) s = s0 + '0'.repeat(q);

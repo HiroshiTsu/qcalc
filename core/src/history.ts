@@ -51,6 +51,8 @@ export type HistoryRow = {
   /** a line kept from a tool or the steps, not the engine's ans (2.1.0, B-10 A02); its exact value, rounding and kind */
   noans?: boolean;
   shownRound?: boolean;
+  /** how the value was shown rounded when not to the nearest (2.2.0, QRF-30): the history file writes it as a word of the kind */
+  shownHow?: 'down' | 'up';
   formula?: boolean;
   round?: { m: string; step: string; cur: string };
   /** a line of a tool of IT (2.0.0): its name, icon, input, state and small picture */
