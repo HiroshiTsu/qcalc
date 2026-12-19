@@ -137,7 +137,7 @@ core.engine = (function () {
 const PM_NUM = /([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
 const parts = (m, e) => {
     const [i, f = ''] = m.split('.');
-    return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length };
+    return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length }; // num-ok: count (an exponent of an answer of the engine)
 };
 // v (in units of 10^x) rounded to units of 10^p, half away from 0
 const roundTo = (v, p, x) => {
@@ -173,7 +173,7 @@ function settlePM(text) {
                 p = top;
                 got = roundTo(a, p, x);
             }
-            const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
+            const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E; // num-ok: count (the exponent of a)
             const neg = got < 0n, s0 = (neg ? -got : got).toString();
             let s;
             if (q >= 0)
@@ -413,7 +413,7 @@ function valueWithin(digits, e) {
 function expOf(t) {
     if (!t)
         return 0;
-    return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10);
+    return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10); // num-ok: count (7 digits at most)
 }
 const FULL_DIGITS = /[０-９]/g;
 const halfWidth = (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
@@ -601,21 +601,31 @@ function groupThree(digits, sep) {
         parts.push(digits.slice(k, k + 3));
     return parts.join(sep);
 }
-// ---- (ChatGPT's final review of 12-15, QRF-22) a value kept from a tool against the answer shown, as decimals
 /**
  * Whether value (a decimal of the engine's form) is the answer shown (a decimal, perhaps "1.4E24") within its rounding, worked out
- * exactly: within half a unit of the last digit shown (an integer shown with fewer significant digits ends in zeros: 1600 of 1648 has
- * units of 100). The rule of histValueFits (app.js) without JavaScript numbers, so without its slack ("or equal at 12 significant
- * digits", for the rounding of JavaScript): a value of 200,001 digits is compared digit by digit, and one a last digit apart from an
- * answer shown in full is not taken. False when either is not a decimal.
+ * exactly. The unit is that of the last digit shown (an integer shown with fewer significant digits ends in zeros: 1600 of 1648 has
+ * units of 100). how: to the nearest (the default), the value within half a unit; down (toward 0), the value as large as the number
+ * shown or larger in size, by less than a unit; up (away from 0), as large or smaller in size, by less than a unit ((fix/result-rounding,
+ * QRF-30) the digits chosen may round down or up: until then only the nearest was taken, and a value kept so was dropped when read
+ * back). The rule of histValueFits (app.js) without JavaScript numbers, so without its slack: a value of 200,001 digits is compared digit
+ * by digit, and one a last digit apart from an answer shown in full is not taken. False when either is not a decimal.
  */
-function fitsShown(value, shown) {
+function fitsShown(value, shown, how = 'near') {
     const v = parseDec(value), m = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(shown), r = m ? parseDec(shown) : null;
     if (!v || !m || !r)
         return false;
     const [, b] = sigSpan(m[1]), zeros = m[2] || b === 0 ? 0 : m[1].length - b;
-    const ue = expOf(m[3]) - (m[2] || '').length + zeros, d = decAdd(v, mk(-r.m, r.e)), ad = d.m < 0n ? mk(-d.m, d.e) : d;
-    return decCmp(decMul(ad, mk(2n, 0)), mk(1n, ue)) <= 0;
+    const ue = expOf(m[3]) - (m[2] || '').length + zeros, unit = mk(1n, ue);
+    if (how === 'near') {
+        const d = decAdd(v, mk(-r.m, r.e)), ad = d.m < 0n ? mk(-d.m, d.e) : d;
+        return decCmp(decMul(ad, mk(2n, 0)), unit) <= 0;
+    }
+    // (down and up: the sizes compared, and the signs the same unless the number shown is 0)
+    if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n))
+        return false;
+    const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;
+    const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
+    return d.m >= 0n && decCmp(d, unit) < 0;
 }
 return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decOfText, POLICY, readAmount, exprText, parseDec, decEq, groupThree, fitsShown });
 })();
@@ -624,7 +634,7 @@ core.result = (function () {
 // QCalc core: an answer kept with its value (R2, refactor-design.md version 7 §4.2: Result). What a line shows and the value #n and ans
 // take from it are two things: the value is the exact decimal the tool worked out (or the rounding the person chose), never the text
 // shown (which the display may round). These functions compare and read numbers as decimal texts, every digit (no JavaScript Number).
-var parseDec = core.numbers.parseDec, decEq = core.numbers.decEq, decText = core.numbers.decText;
+var parseDec = core.numbers.parseDec, decEq = core.numbers.decEq, decText = core.numbers.decText, fitsShown = core.numbers.fitsShown;
 /**
  * The decimal a number shown on a line is, in the engine's form ("1458", "-0.5", "1.4e24"), or null when it is not one number. It
  * reads what the page writes: groups of three with a space, a thin or narrow no-break space ("1 458", "12 345.6"), the minus sign
@@ -658,7 +668,24 @@ function valueForNext(r) {
         return null;
     return shownDec(r.shown);
 }
-return Object.freeze({ shownDec, isShownRounded, valueForNext });
+/**
+ * How the number shown was rounded from value ((fix/result-rounding, QRF-30): the line keeps it, the history file writes it, and the
+ * value is taken again when the file is read): 'near' when rounding to the nearest gives it (also when down or up would), else 'down' or
+ * 'up', else null (the number shown is not a rounding of value, or either is not a decimal). shown is the number as the page writes it
+ * ("1 600円", "−2.78", "1.4 × 10^24").
+ */
+function roundingOf(value, shown) {
+    const s = shownDec(shown), raw = plain(shown);
+    if (s === null || !parseDec(value))
+        return null;
+    // (the digits as shown, with their trailing zeros: they say the unit of the last digit)
+    const t = /^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw) ? raw.replace(/^\+/, '') : s;
+    for (const how of ['near', 'down', 'up'])
+        if (fitsShown(value, t, how))
+            return how;
+    return null;
+}
+return Object.freeze({ shownDec, isShownRounded, valueForNext, roundingOf });
 })();
 // ---- core/src/settings.ts
 core.settings = (function () {
