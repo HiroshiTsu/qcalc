@@ -152,7 +152,9 @@ test('every reason that stops a calculation is in the 10 languages (the page sho
 
 test('stopSymbol: the symbols for writing stop a calculation, with why; the symbols the tools compute and quoted text do not', () => {
   const stops: readonly (readonly [string, string, string])[] = [['1 ≈ 1', 'approx', '≈'], ['1/3 ≒ 0.333', 'approx', '≒'], ['∀x', 'forall', '∀'], ['a ∥ b', 'parallel', '∥'],
-    ['x ∝ y', 'propto', '∝'], ['3 ∣ 12', 'divides', '∣'], ['ℕ', 'naturals', 'ℕ'], ['∇f', 'nabla', '∇'], ['2 ∓ 1', 'minus-plus', '∓'], ['△ABC', 'triangle', '△']];
+    ['x ∝ y', 'propto', '∝'], ['3 ∣ 12', 'divides', '∣'], ['ℕ', 'naturals', 'ℕ'], ['∇f', 'nabla', '∇'], ['2 ∓ 1', 'minus-plus', '∓'], ['△ABC', 'triangle', '△'],
+    // (after a quoted part: the text after the quote is read too, 12-20)
+    ['"a" + 1 ≈ 1', 'approx', '≈'], ["'b' ∀x", 'forall', '∀']];
   for (const [t, id, c] of stops) { const r = stopSymbol(t); assert.ok(r, t); assert.equal(r.sym.id, id, t); assert.equal(r.char, c, t); assert.ok(r.sym.why && r.sym.why.ja, t); }
   // (∠ and ∖ are the engine's: 5∠30° a complex number in polar form, {1, 2} ∖ {2} setdiff: 12-19)
   for (const t of ['{1, 2} ∪ {2, 3}', 'A ∩ B', '2 ∈ {1, 2}', 'p ⇒ q', 'p ∧ q', '¬p', '1 + 1', '"≈"', '2 ≤ 3', '∫(x, 0, 1)', 'π', 'α', 'Δx', '100 km → mi', '5∠30°', '{1, 2} ∖ {2}'])

@@ -465,7 +465,6 @@ export function operandAt(s: string, i: number, close?: Int32Array): [number, nu
   return c === -1 ? null : [a, c + 1];
 }
 // the parts of a text outside quotes ("…" and '…' are the page's notes and names: never read as symbols)
-const outsideQuotes = (src: string): string[] => String(src || '').split(/("[^"]*"|'[^']*')/).filter((p, i) => i % 2 === 0);
 // the parts of src, quoted ("…", '…') or not, each with its place in src (the parts are read where they are: L1, the review of 12-20)
 type Part = { readonly s: string; readonly from: number; readonly quoted: boolean };
 function partsOf(src: string): Part[] {
@@ -748,7 +747,7 @@ for (const s of SYMBOLS) if (s.why) for (const c of s.chars) if (Array.from(c).l
 /** The first symbol of the text that a calculation cannot use (D-054 ⑧, D-058 ④: ≈ ≒ ∀ ⊥ …), with the character, or null. Quoted text
  *  is not looked at. The page asks the tools of sets and logic first (they compute ∪, ⇒ …). */
 export function stopSymbol(src: string): { readonly sym: Sym; readonly char: string } | null {
-  for (const part of outsideQuotes(src)) for (const c of part) { const s = STOPS.get(c); if (s) return { sym: s, char: c }; }
+  for (const p of partsOf(src)) if (!p.quoted) for (const c of p.s) { const s = STOPS.get(c); if (s) return { sym: s, char: c }; }
   return null;
 }
 

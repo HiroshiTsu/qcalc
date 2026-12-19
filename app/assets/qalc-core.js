@@ -1323,8 +1323,6 @@ function operandAt(s, i, close) {
     const c = shut(w);
     return c === -1 ? null : [a, c + 1];
 }
-// the parts of a text outside quotes ("…" and '…' are the page's notes and names: never read as symbols)
-const outsideQuotes = (src) => String(src || '').split(/("[^"]*"|'[^']*')/).filter((p, i) => i % 2 === 0);
 function partsOf(src) {
     let at = 0;
     return String(src || '').split(/("[^"]*"|'[^']*')/).map((s, i) => { const from = at; at += s.length; return { s, from, quoted: i % 2 === 1 }; });
@@ -1633,12 +1631,13 @@ for (const s of SYMBOLS)
 /** The first symbol of the text that a calculation cannot use (D-054 ⑧, D-058 ④: ≈ ≒ ∀ ⊥ …), with the character, or null. Quoted text
  *  is not looked at. The page asks the tools of sets and logic first (they compute ∪, ⇒ …). */
 function stopSymbol(src) {
-    for (const part of outsideQuotes(src))
-        for (const c of part) {
-            const s = STOPS.get(c);
-            if (s)
-                return { sym: s, char: c };
-        }
+    for (const p of partsOf(src))
+        if (!p.quoted)
+            for (const c of p.s) {
+                const s = STOPS.get(c);
+                if (s)
+                    return { sym: s, char: c };
+            }
     return null;
 }
 // ---- names, candidates and replacements --------------------------------------------------------------------------------------------
