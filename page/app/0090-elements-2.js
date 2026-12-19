@@ -11,7 +11,9 @@
   function normalizeExpr(s) {
     // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
     // read as n·P·r (units and constants) and nCr as an unknown r)
-    return toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
+    // ((2.2.0, D-054 ③, fix/d054-symbols) the symbols of the ledger the engine reads wrongly or not at all, in its form: ≦ ≧ → ≤ ≥, ¬ → !,
+    // ₅C₂ ₅P₂ ₃H₂ → comb and perm, log₂(8) → log(8, 2), Γ( → gamma(, ∜ → root(…, 4), ℯ ⅈ → e i, ‖v‖ → norm(v) (QalcCore.symbols.toEngine)
+    return QalcCore.symbols.toEngine(toInternal(normalizeJa(s)).trim()).replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
