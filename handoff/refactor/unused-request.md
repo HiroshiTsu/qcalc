@@ -17,3 +17,9 @@
 ## お願い
 
 - 上の 3 つを消してよいか（全部・一部・消さない）を決めてください。決めるまで消しません。
+
+## 結果（12-19）
+
+- オーナーの承認（12-19 22:1x、レビュー担当から）：3 つとも消す。core のほかの 17 は残す。
+- refactor/remove-unused で 1 つずつ移すだけのコミットで消した：areaGExpr、ページの moneyScale、QalcCore.numbers.decOfText（build-core-guard の import の例は decOf に替えた）。unused-functions.md を作り直した（使われない関数 0）。
+- 試験：npm test 69、build-core-guard 12/12、check:app、ratchet、price-split・price-split-sizes・check6-strict 終了コード 0、画面の test-calcarea200 7/7・test-priceshown210 9/9・test-splitexact210 7/7（サーバー 8917）。
