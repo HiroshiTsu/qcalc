@@ -11,7 +11,13 @@
   function normalizeExpr(s) {
     // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
     // read as n·P·r (units and constants) and nCr as an unknown r)
-    return toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
+    // ((2.2.0, D-054 S1) then the symbols the engine does not read, or reads as something else: ≦ ≧, ¬(1 > 2) as not, ₅C₂, log₂ x, ∜, ‖v‖,
+    // and the small Greek letters but π as letters, \α (D-058 ②, the owner's decision of 12-19 22:05; the letters of the user's own
+    // variables stay theirs). core/src/symbols.ts readSymbols: a text without those characters (the 800 problems, 200,000 digits) is not
+    // changed. (definedVars: declared later in start(); before that, none)
+    let defined = null;
+    try { defined = definedVars; } catch (e) { defined = null; }
+    return QalcCore.symbols.readSymbols(toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb(')), defined || undefined);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -306,7 +312,7 @@
     const expr = raw && withoutOpenTo(normalizeExpr(raw));
     if (!expr) { showPreview(null); return; }
     const fp = formatProblem(raw);
-    if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error'; return; }
+    if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) { // a template with boxes still to fill in
       showPreview(null);
       msgEl.textContent = tr('Fill in the boxes □ ("Next box ▶" goes to the next one)', '□ の欄を埋めてください（「次の欄 ▶」で次の欄へ）');
@@ -841,7 +847,9 @@
     [/^Floating point overflow\.?$/, () => '数が大きすぎて、小数では表せません', 'overflow'],
     [/^Floating point underflow\.?$/, () => '数が小さすぎて、小数では表せません', 'underflow'],
     [/^log\(\) with a single argument is considered ambiguous\. Please use ln\(\) or log10\(\) instead\.?$/,
-      () => 'log() は底があいまいなので、自然対数（ln）として計算しました。自然対数は ln()、常用対数は log10() を使ってください', 'log-base'],
+      // ((2.2.0, D-058 ①, as corrected 12-19 22:05) log without a base stays the natural logarithm, said with log₁₀ and lg; in English too)
+      () => '自然対数として計算（常用対数は log₁₀ か lg）', 'log-base',
+      () => 'log without a base is worked out as the natural logarithm (ln): for the common logarithm, log₁₀ or lg'],
     [/^Definite integral was approximated\.?$/, () => '定積分は数値計算による近似値です', 'integral-approximated'],
     [/^Empty expression in parentheses interpreted as zero\.?$/, () => '空のかっこは 0 として計算しました', 'empty-parentheses'],
     [/^A global unit or variable was deactivated\..*$/, () => '同じ名前の組み込みの単位・変数を一時的に置き換えました（新しい変数を削除すると元に戻ります）', 'name-replaced'],
@@ -964,7 +972,9 @@
   // (an expression that ends with an operator or an opening bracket: still being typed)
   const endsOpen = (t) => /(?:[+\-−×*÷/^·⋅,;(]|\bmod|\band|\bor|\bxor)\s*$/i.test(String(t || '').trim());
   function localMessage(text) {
-    if (LANG === 'en' || typeof text !== 'string') return text;
+    if (typeof text !== 'string') return text;
+    // ((2.2.0) English: the engine's text, but where the table has an English one of its own (log-base))
+    if (LANG === 'en') { for (const [re, , , en] of MESSAGES) if (en && re.test(text)) return en(); return text; }
     for (const [re, ja, name] of MESSAGES) {
       const m = re.exec(text);
       if (!m) continue;
