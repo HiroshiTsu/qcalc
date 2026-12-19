@@ -510,6 +510,17 @@
         }
         const xm = statSum(xs) / xs.length, ym = statSum(ys) / ys.length; // (B-10 R4-08)
         row2(moreOut, tr('Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ys) + ')']);
+        // ((2.2.0, J6-05 of ChatGPT's sixth review) each point with the y of the line or curve chosen (ŷ) and the difference y − ŷ (the
+        // residual): how far each observed y is from what the fit predicts there, as a table (Copy, CSV, picture: showTable), under "More".
+        // x and y with the decimals of the data, ŷ and y − ŷ with two more (as the means). Worked out with the numbers of the fit
+        // (JavaScript, about 15 digits), as the rest of the fit
+        const fitAt = sel[4];
+        if (typeof fitAt === 'function') {
+          const res = xs.map((x, i) => { const p = fitAt(x); return [x, ys[i], p, ys[i] - p]; });
+          showTable(moreOut, { title: tr('Observed and predicted y', '実測と予測の y'), name: 'residuals', head: ['x', 'y', 'ŷ', 'y − ŷ'],
+            rows: res.map(([x, y, p, d]) => [Bd(x, dx), Bd(y, dy), isFinite(p) ? A(p, dy) : '—', isFinite(d) ? A(d, dy) : '—']),
+            note: tr('ŷ: the y of the fit at x. y − ŷ: how far the observed y is from it (the residual). Both are rounded to the decimals shown.', 'ŷ：x での回帰の y。y − ŷ：実測の y と予測の差（残差）。どちらも表示の桁で丸めています。') });
+        }
         hint.textContent = tr('The line is found by least squares; r near ±1 means the points lie close to it. Other curves are under "More"; their R² is worked out on the y values themselves. Choosing another curve above, with its prediction and graph, is a QCalc Pro feature.',
           '回帰直線は最小二乗法で求めます。r が ±1 に近いほど、点は直線の近くに並びます。ほかの曲線は「詳しく」の中にあります（決定係数は元の y の値で計算）。上でほかの曲線を選び、その予測とグラフを出すのは QCalc Pro の機能です。');
         if (!locked) hint.textContent = tr('The line is found by least squares; r near ±1 means the points lie close to it. Choose another curve above: its R² is worked out on the y values themselves. "More" compares all the curves.',

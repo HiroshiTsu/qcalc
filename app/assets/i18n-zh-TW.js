@@ -4281,6 +4281,9 @@
     "outside the observed range (x from {0} to {1})": "超出觀測範圍的預測（x 為 {0}～{1}）",
     "(x = {0}: {1})": "（x = {0} 時 {1}）",
     "Means of x and y": "x 與 y 的平均",
+    // (2.2.0, J6-05) the table of the observed and predicted y of a fit
+    "Observed and predicted y": "實測與預測的 y",
+    "ŷ: the y of the fit at x. y − ŷ: how far the observed y is from it (the residual). Both are rounded to the decimals shown.": "ŷ：迴歸在 x 的 y。y − ŷ：實測的 y 與預測的差（殘差）。兩者都四捨五入到顯示的小數位數。",
     "Mean, median, standard deviation; regression for two columns": "平均、中位數、標準差，2 欄時可做迴歸",
     "Tools → Statistics: values one per row (or pasted from a spreadsheet) give the mean, median, standard deviations and quartiles; with two columns x and y, the regression line, r and R², and the points with the line in a graph.": "工具 →「統計」：每列輸入一個值（也可從試算表貼上），即得平均、中位數、標準差、四分位數。x 與 y 兩欄時，可得迴歸直線、相關係數、決定係數，以及點與直線的圖形。",
     "Flat": "平板",
