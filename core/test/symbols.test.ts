@@ -112,6 +112,14 @@ test('readings: what the page says under the field, one entry for each rule that
   }
 });
 
+test('every reason that stops a calculation is in the 10 languages (the page shows it with textIn: not in the i18n files, 12-19)', () => {
+  for (const s of SYMBOLS) {
+    if (!s.why || !s.chars.some((c) => Array.from(c).length === 1 && /[^\x00-\x7f]/.test(c))) continue;
+    for (const l of LANGS) assert.ok((s.why as { readonly [k: string]: string | undefined })[l], s.id + ' ' + l);
+  }
+  assert.equal(textIn((symbolById('approx') as { why: { en: string } }).why as never, 'de').startsWith('„Ungefähr gleich“'), true);
+});
+
 test('stopSymbol: the symbols for writing stop a calculation, with why; the symbols the tools compute and quoted text do not', () => {
   const stops: readonly (readonly [string, string, string])[] = [['1 ≈ 1', 'approx', '≈'], ['1/3 ≒ 0.333', 'approx', '≒'], ['∀x', 'forall', '∀'], ['a ∥ b', 'parallel', '∥'],
     ['x ∝ y', 'propto', '∝'], ['3 ∣ 12', 'divides', '∣'], ['ℕ', 'naturals', 'ℕ'], ['∇f', 'nabla', '∇'], ['2 ∓ 1', 'minus-plus', '∓'], ['△ABC', 'triangle', '△']];

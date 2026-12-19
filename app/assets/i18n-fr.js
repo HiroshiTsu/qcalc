@@ -12,30 +12,6 @@
     "Signs of mathematics as textbooks write them: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β and θ are letters (the constants by name: fine_structure); how each was read is shown under the answer": "Signes mathématiques comme dans les manuels : ≦ ≧, ₅C₂, log₂ 8, ∜16 ; α, β et θ sont des lettres (les constantes par leur nom : fine_structure) ; la lecture de chacun s’affiche sous le résultat",
     "Readings shown where calculators differ: log without a base is the natural logarithm (log₁₀ or lg for the common one), 6÷2 (1+2) with a space after the division is worked out from the left, 0⁰ is left with why, and ≈ stops a calculation with why": "Lectures affichées là où les calculatrices diffèrent : log sans base est le logarithme naturel (log₁₀ ou lg pour le décimal), 6÷2 (1+2) avec une espace après la division est calculé de gauche à droite, 0⁰ reste tel quel avec la raison, et ≈ arrête le calcul avec la raison",
     "What is new in 2.2 (user manual) ›": "Nouveautés de la 2.2 (manuel) ›",
-    "It only has a meaning paired with a ± in the same formula.": "Il n’a de sens qu’associé à un ± dans la même formule.",
-    "\"Close\" has no exact test. QCalc writes ≈ before an answer that is rounded; in the field it is not a comparison.": "« Environ égal » n’a pas de test exact. QCalc écrit ≈ devant un résultat arrondi ; dans le champ, ce n’est pas une comparaison.",
-    "Its three meanings are statements, not values.": "Ses trois sens sont des affirmations, pas des valeurs.",
-    "\"Much\" has no exact test.": "« Beaucoup » n’a pas de test exact.",
-    "It states a relation with an unknown constant.": "Il exprime une relation avec une constante inconnue.",
-    "A set, not a value (whether it has 0 depends on the text).": "Un ensemble, pas une valeur (inclure 0 ou non dépend de l’ouvrage).",
-    "A set, not a value.": "Un ensemble, pas une valeur.",
-    "A statement about a set.": "Une affirmation sur un ensemble.",
-    "A statement about sets.": "Une affirmation sur des ensembles.",
-    "A statement; QCalc tests it with mod: b mod a = 0.": "Une affirmation ; QCalc la vérifie avec mod : b mod a = 0.",
-    "A statement about every element of a set, which a calculator cannot test.": "Une affirmation sur chaque élément d’un ensemble, qu’une calculatrice ne peut pas vérifier.",
-    "Describes a function; QCalc defines one as f(x) := x².": "Décrit une fonction ; dans QCalc, on la définit par f(x) := x².",
-    "A word of reasoning.": "Un mot du raisonnement.",
-    "Works on functions; QCalc writes g(f(x)).": "Agit sur des fonctions ; QCalc écrit g(f(x)).",
-    "Needs a path; QCalc has no path integrals.": "Il faut un chemin ; QCalc n’a pas d’intégrales curvilignes.",
-    "Works on functions of several variables; QCalc writes each partial derivative.": "Agit sur des fonctions de plusieurs variables ; dans QCalc, on écrit chaque dérivée partielle.",
-    "A mark on a name; QCalc writes the vector as a list: [1, 2].": "Une marque sur un nom ; QCalc écrit le vecteur comme une liste : [1, 2].",
-    "QCalc writes dot(a, b).": "QCalc écrit dot(a, b).",
-    "Not in QCalc.": "Absent de QCalc.",
-    "A statement.": "Une affirmation.",
-    "Names a figure.": "Nomme une figure.",
-    "A statement about figures.": "Une affirmation sur des figures.",
-    "Names a part of a circle.": "Nomme une partie d’un cercle.",
-    "A pair of numbers, not one value: QCalc writes a/b for its value.": "Une paire de nombres, pas une seule valeur : pour sa valeur, QCalc écrit a/b.",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "Saisie manuel (MathLive) : fractions, puissances et racines saisies comme dans un manuel",
@@ -251,11 +227,7 @@
     // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
     // 2.1.0 D-030 (the card of 2.1)
-    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "Saisie manuel (MathLive) : fractions, puissances et racines saisies avec les touches de QCalc comme dans un manuel. Désactivée au départ : « Essayer » l’active (Paramètres › Saisie pour la désactiver)",
-    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "Calcul symbolique (gratuit, avec Giac) : transformées de Laplace, valeurs et vecteurs propres, fractions partielles et formes exactes des intégrales, sommes et limites ; une réponse qui ne passe pas sa vérification n’est pas affichée",
-    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "Statistiques : un exemple s’essaie sans remplacer votre tableau, un fichier CSV ou des valeurs collées sont vérifiés avant d’être lus, et la plus petite ou la plus grande valeur peut être utilisée seule",
     "The textbook input is on (Settings › Input to turn it off)": "La saisie manuel est activée (Paramètres › Saisie pour la désactiver)",
-    "What is new in 2.1 (user manual) ›": "Nouveautés de la 2.1 (manuel) ›",
     "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "Ouvrir des fichiers DXF, SVG, STL, OBJ, PLY, STEP et IGES : calques, 3D, coupes, mesures",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>Confidentialité</b><br>QCalc lui-même ne collecte aucune donnée personnelle et n’envoie rien nulle part. Seulement quand vous utilisez la mesure AR, Google Play Services for AR traite des données selon les Règles de confidentialité de Google (ci-dessous). QCalc n’utilise Internet que pour télécharger les taux de change (depuis trois sources, dont la Banque centrale européenne), et n’envoie alors non plus aucune information vous concernant. L’historique et les paramètres restent sur votre appareil et ne sont jamais envoyés au développeur.",

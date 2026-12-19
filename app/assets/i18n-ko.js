@@ -12,30 +12,6 @@
     "Signs of mathematics as textbooks write them: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β and θ are letters (the constants by name: fine_structure); how each was read is shown under the answer": "교과서의 수학 기호: ≦ ≧, ₅C₂, log₂ 8, ∜16. α, β, θ는 문자(상수는 이름으로: fine_structure). 어떻게 읽었는지 답 아래에 보여 줍니다",
     "Readings shown where calculators differ: log without a base is the natural logarithm (log₁₀ or lg for the common one), 6÷2 (1+2) with a space after the division is worked out from the left, 0⁰ is left with why, and ≈ stops a calculation with why": "계산기마다 다른 식은 읽는 법을 표시: 밑이 없는 log는 자연로그(상용로그는 log₁₀ 또는 lg), 나눗셈 뒤에 공백을 넣은 6÷2 (1+2)는 왼쪽부터 계산, 0⁰은 이유와 함께 그대로, ≈는 이유를 보여 주고 멈춥니다",
     "What is new in 2.2 (user manual) ›": "2.2의 새 기능(사용 설명서) ›",
-    "It only has a meaning paired with a ± in the same formula.": "같은 식의 ±와 짝을 이룰 때만 뜻이 있습니다.",
-    "\"Close\" has no exact test. QCalc writes ≈ before an answer that is rounded; in the field it is not a comparison.": "‘거의 같다’는 정확히 판정할 수 없습니다. QCalc는 반올림한 답 앞에 ≈를 씁니다. 입력란에서는 비교가 아닙니다.",
-    "Its three meanings are statements, not values.": "세 가지 뜻 모두 주장이며 값이 아닙니다.",
-    "\"Much\" has no exact test.": "‘매우’는 정확히 판정할 수 없습니다.",
-    "It states a relation with an unknown constant.": "알 수 없는 상수를 포함한 관계를 나타냅니다.",
-    "A set, not a value (whether it has 0 depends on the text).": "값이 아니라 집합입니다(0을 포함하는지는 책마다 다릅니다).",
-    "A set, not a value.": "값이 아니라 집합입니다.",
-    "A statement about a set.": "집합에 대한 주장입니다.",
-    "A statement about sets.": "집합들에 대한 주장입니다.",
-    "A statement; QCalc tests it with mod: b mod a = 0.": "주장입니다. QCalc에서는 mod로 확인합니다: b mod a = 0.",
-    "A statement about every element of a set, which a calculator cannot test.": "집합의 모든 원소에 대한 주장으로, 계산기로는 확인할 수 없습니다.",
-    "Describes a function; QCalc defines one as f(x) := x².": "함수를 나타내는 기호입니다. QCalc에서는 f(x) := x²처럼 정의합니다.",
-    "A word of reasoning.": "추론에 쓰는 말입니다.",
-    "Works on functions; QCalc writes g(f(x)).": "함수에 대한 연산입니다. QCalc에서는 g(f(x))로 씁니다.",
-    "Needs a path; QCalc has no path integrals.": "경로가 필요합니다. QCalc에는 선적분이 없습니다.",
-    "Works on functions of several variables; QCalc writes each partial derivative.": "다변수 함수에 대한 연산입니다. QCalc에서는 편미분을 하나씩 씁니다.",
-    "A mark on a name; QCalc writes the vector as a list: [1, 2].": "이름에 붙이는 표시입니다. QCalc에서는 벡터를 [1, 2]처럼 나열해 씁니다.",
-    "QCalc writes dot(a, b).": "QCalc에서는 dot(a, b)로 씁니다.",
-    "Not in QCalc.": "QCalc에는 없습니다.",
-    "A statement.": "주장입니다.",
-    "Names a figure.": "도형의 이름입니다.",
-    "A statement about figures.": "도형에 대한 주장입니다.",
-    "Names a part of a circle.": "원의 일부의 이름입니다.",
-    "A pair of numbers, not one value: QCalc writes a/b for its value.": "하나의 값이 아니라 두 수의 쌍입니다. 값은 a/b로 계산합니다.",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "교과서 입력(MathLive): 분수, 거듭제곱, 근호를 교과서 모양대로 입력",
@@ -251,11 +227,7 @@
     // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
     // 2.1.0 D-030 (the card of 2.1)
-    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "교과서 입력(MathLive): QCalc의 키로 분수, 거듭제곱, 근호를 교과서 모양대로 입력합니다. 처음에는 꺼져 있으며 ‘사용해 보기’로 켭니다(끄기: 설정 › 입력)",
-    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "기호 계산(무료, Giac): 라플라스 변환, 고윳값과 고유벡터, 부분분수, 적분·합·극한의 정확한 형태. 검산을 통과하지 못한 답은 보여 주지 않습니다",
-    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "통계: 예를 시험해도 내 표는 그대로입니다. CSV 파일이나 붙여 넣은 값은 읽기 전에 확인하고, 최솟값이나 최댓값을 따로 쓸 수 있습니다",
     "The textbook input is on (Settings › Input to turn it off)": "교과서 입력을 켰습니다(끄기: 설정 › 입력)",
-    "What is new in 2.1 (user manual) ›": "2.1의 새 기능(사용 설명서) ›",
     "Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring": "DXF·SVG·STL·OBJ·PLY·STEP·IGES 파일 열기: 레이어, 3D, 단면, 측정",
     // 2.0.0 group 6: the privacy card, QCalc itself collects nothing, AR uses Google Play Services for AR
     "<b>Privacy</b><br>QCalc itself collects no personal data and sends nothing anywhere. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy (below). QCalc uses the internet only to download exchange rates (from three sources such as the European Central Bank), and sends no information about you then either. The history and the settings are kept on your device and are never sent to the developer.": "<b>개인정보 보호</b><br>QCalc 자체는 개인정보를 수집하지 않으며 어디에도 아무것도 보내지 않습니다. AR 측정을 사용할 때만 Google Play Services for AR이 Google 개인정보처리방침에 따라 데이터를 처리합니다(아래). QCalc는 환율을 내려받을 때(유럽중앙은행 등 세 곳에서)만 인터넷을 사용하며, 그때도 사용자에 관한 정보는 보내지 않습니다. 계산 기록과 설정은 기기에 저장되며 개발자에게 보내지 않습니다.",
