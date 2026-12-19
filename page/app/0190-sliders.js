@@ -109,9 +109,9 @@
         const o = cur(l), span = o.max - o.min;
         let v = o.v + a.dir * span / 60;
         if (v >= o.max - span * 1e-9) { v = o.max; a.dir = -1; } else if (v <= o.min + span * 1e-9) { v = o.min; a.dir = 1; }
-        const t0 = Date.now();
+        const t0 = clock.now();
         await setV(l, v, false, false);
-        await new Promise((r) => setTimeout(r, Math.max(16, 60 - (Date.now() - t0))));
+        await new Promise((r) => setTimeout(r, Math.max(16, 60 - (clock.now() - t0))));
       }
     };
     const typeValue = async (l) => {
@@ -500,7 +500,7 @@
         if (m === '3d' && !can3d()) m = '2d';
         const left = mode3d && m !== '3d';
         mode3d = m === '3d';
-        if (mode3d && !Q3.shownAt) Q3.shownAt = Date.now();
+        if (mode3d && !Q3.shownAt) Q3.shownAt = clock.now();
         if (left) left3d();
         store.set('qalc.plot.mode', m);
         b2.classList.toggle('on', m === '2d'); b3.classList.toggle('on', m === '3d');

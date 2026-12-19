@@ -397,7 +397,7 @@
       appInfo: () => jsonOf(() => (N && N.appInfo ? N.appInfo() : D && D.appInfo ? D.appInfo() : '')),
       techInfo: () => jsonOf(() => (N && N.techInfo ? N.techInfo() : D && D.techInfo ? D.techInfo() : '')),
       occtLoaded: () => { try { return !!(window.QCAD && window.QCAD.occtLoaded && window.QCAD.occtLoaded()); } catch (e) { return false; } },
-      now: () => fmtTime(Date.now() / 1000) };
+      now: () => fmtTime(clock.now() / 1000) };
   }
   function openTech() {
     return toolTexts().then(loadTech).then((Q) => Q.open(techApi())).catch((e) => { try { console.error('tech.js', e); } catch (e2) { } toast(tr('Could not open the list', '一覧を開けませんでした'), 2500); });
@@ -408,7 +408,7 @@
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear');
     const t = TOOLS.find((x) => x[0] === o.tool);
-    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state || null, base: 10, angle: S.angle, msgs: [], t: Date.now() }, o.mini ? { mini: o.mini } : {}));
+    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state || null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}));
     histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;

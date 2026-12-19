@@ -324,7 +324,7 @@
   // a line worked out again in place (the settings of now): its new fields, or { error }
   async function recalcLine(i, expr) {
     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
-    if (lineRefs(expr).length) await refineRefs(expr, own, prec, Date.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
+    if (lineRefs(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
     const rx = refsAt(expr, i, prec);
     if (rx.error) return { error: rx.error };
     const gone = ansGone(expr, i); // ((2.1.0, B-10 A02))
@@ -425,11 +425,11 @@
   // the lines worked out again after an edit: marked for 3 s (h-flash in style.css), also when they are drawn again meanwhile
   function flashLines(list) {
     if (!list.length) return;
-    const until = Date.now() + 3000;
+    const until = clock.now() + 3000;
     for (const x of list) histFlash.set(x, until);
     for (const it of histEl.querySelectorAll('.h-item')) if (histFlash.has(it._h)) it.classList.add('h-flash');
     setTimeout(() => {
-      const now = Date.now();
+      const now = clock.now();
       for (const [x, u] of histFlash) if (u <= now) histFlash.delete(x);
       for (const it of histEl.querySelectorAll('.h-item.h-flash')) if (!histFlash.has(it._h)) it.classList.remove('h-flash');
     }, 3050);
@@ -440,7 +440,7 @@
     const before = new Map([[h, snapEntry(h)]]);
     const names = new Set([defName(h.expr), defName(s.expr)].filter(Boolean));
     const touched = new Set(names);
-    putEntry(h, Object.assign(s, { edited: Date.now() }));
+    putEntry(h, Object.assign(s, { edited: clock.now() }));
     histEdit = null; editBand.hidden = true;
     exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
     updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
@@ -504,7 +504,7 @@
           const n = await recalcLine(j, d.expr);
           if (n.error) { d.msgs = [{ type: 'error', text: trf('Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failIdx.add(j); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           const dn = defName(d.expr); if (dn) touched.add(dn);
-          putEntry(d, Object.assign(n, { edited: Date.now() }));
+          putEntry(d, Object.assign(n, { edited: clock.now() }));
           done++;
         }
         saveHistory();
@@ -674,7 +674,7 @@
   let clearUndo = null;
   // "The history is empty" (clear again, export): while the Undo of a clear is offered, it stays offered for the rest of its time
   function emptyHistoryToast() {
-    const left = clearUndo ? clearUndo.until - Date.now() : 0;
+    const left = clearUndo ? clearUndo.until - clock.now() : 0;
     if (left > 300) toast(tr('The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, [tr('Undo', '元に戻す'), clearUndo.undo]);
     else toast(tr('The history is empty', '履歴はありません'), 1400);
   }
@@ -711,7 +711,7 @@
       rpnRenumber(moves); // ((2.0.0, 0-A-2) the values of the RPN stack are their lines again, with their new numbers)
       histEl.scrollTop = histEl.scrollHeight;
     };
-    clearUndo = { until: Date.now() + 6000, undo };
+    clearUndo = { until: clock.now() + 6000, undo };
     toast(tr('History cleared', '履歴を消去しました'), 6000, [tr('Undo', '元に戻す'), undo]);
   }
   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"

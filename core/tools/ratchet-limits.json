@@ -69,6 +69,9 @@
  "latest": {
   "app.js": 39
  },
+ "clock": {
+  "app.js": 0
+ },
  "texts": {
   "de": 14,
   "es": 14,

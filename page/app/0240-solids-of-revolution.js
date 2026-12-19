@@ -377,7 +377,7 @@
       F = `(${kk}) × ${s}^2`;
     } else F = d[2].replace('s^2', s + '^2');
     R.msg.textContent = tr('Calculating…', '計算中…');
-    const t0 = Date.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => Date.now() - t0 > limit;
+    const t0 = clock.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => clock.now() - t0 > limit;
     const rn = await rangeNums(a, b);
     if (stale()) return;
     if (!rn) return fail(tr('a and b must be two different numbers', 'a と b は異なる数にしてください'));
@@ -960,10 +960,10 @@
       const su = curveSurfRows(R, false);
       su.srow.val.textContent = noSurfText();
       R.rows = R.rows.slice(0, 1).concat(su.rows);
-      if (R.go3d || R.asked) { R.go3d = 0; R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); if (R.asked && Date.now() - R.asked < 60000) toast(R.msg.textContent, 4000); R.asked = 0; }
+      if (R.go3d || R.asked) { R.go3d = 0; R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); if (R.asked && clock.now() - R.asked < 60000) toast(R.msg.textContent, 4000); R.asked = 0; }
       return;
     }
-    const t0 = Date.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => Date.now() - t0 > limit;
+    const t0 = clock.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => clock.now() - t0 > limit;
     const ex = curveSolidExprs(C, ax);
     iRad++;
     try {
@@ -1281,7 +1281,7 @@
     P.revAxis = { kind: ax.kind, v: kv }; draw();
     const g = areaG(), ge = g ? g.expr : '0';
     R.msg.textContent = tr('Calculating…', '計算中…');
-    const t0 = Date.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => Date.now() - t0 > limit;
+    const t0 = clock.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => clock.now() - t0 > limit;
     const rn = await rangeNums(a, b);
     if (stale()) return;
     if (!rn) return fail(tr('a and b must be two different numbers', 'a と b は異なる数にしてください'));

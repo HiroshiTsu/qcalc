@@ -1,4 +1,6 @@
   // ------------------------------------------------------------ helpers
+  // ((R5, 2.2.0) the time, read only through a clock (QalcCore.clock, core/src/clock.ts): a test gives the page a clock of its own
+  const clock = QalcCore.clock.system();
   const $ = (sel, root) => (root || document).querySelector(sel);
   function el(tag, attrs, ...children) {
     const e = document.createElement(tag);
@@ -60,7 +62,7 @@
   }
   let unsavedAt = 0, unsavedQuiet = 0;
   function unsaved() {
-    const now = Date.now();
+    const now = clock.now();
     if (unsavedQuiet || now - unsavedAt < 30000) return;
     unsavedAt = now;
     try { if (store.onUnsaved) store.onUnsaved(); } catch (e) { }
@@ -277,7 +279,7 @@
   // A short message. With `action` ([label, function]) it also has a button, for example "Undo".
   let toastHold = 0; // ((1.18.0) until then a message without a button does not replace the one shown: the Undo of a reset)
   function toast(msg, ms, action) {
-    if (!action && Date.now() < toastHold) { heldNote(msg, ms); return; }
+    if (!action && clock.now() < toastHold) { heldNote(msg, ms); return; }
     const t = $('#toast');
     t.textContent = msg;
     t.classList.toggle('with-action', !!action);
