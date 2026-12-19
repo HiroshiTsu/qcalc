@@ -4268,6 +4268,9 @@
     "outside the observed range (x from {0} to {1})": "di luar rentang pengamatan (x dari {0} sampai {1})",
     "(x = {0}: {1})": "(x = {0}: {1})",
     "Means of x and y": "Rata-rata x dan y",
+    // (2.2.0, J6-05) the table of the observed and predicted y of a fit
+    "Observed and predicted y": "y teramati dan prediksi",
+    "ŷ: the y of the fit at x. y − ŷ: how far the observed y is from it (the residual). Both are rounded to the decimals shown.": "ŷ: y dari model pada x. y − ŷ: selisih y teramati darinya (residu). Keduanya dibulatkan ke desimal yang ditampilkan.",
     "Mean, median, standard deviation; regression for two columns": "Rata-rata, median, simpangan baku; regresi untuk dua kolom",
     "Tools → Statistics: values one per row (or pasted from a spreadsheet) give the mean, median, standard deviations and quartiles; with two columns x and y, the regression line, r and R², and the points with the line in a graph.": "Alat → Statistik: nilai satu per baris (atau ditempel dari spreadsheet) memberi rata-rata, median, simpangan baku, dan kuartil; dengan dua kolom x dan y, garis regresi, r dan R², serta titik-titik dengan garisnya di grafik.",
     "Flat": "Datar",

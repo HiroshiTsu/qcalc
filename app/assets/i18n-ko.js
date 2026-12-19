@@ -4280,6 +4280,9 @@
     "outside the observed range (x from {0} to {1})": "관측 범위 밖의 예측(x는 {0}~{1})",
     "(x = {0}: {1})": "(x = {0}에서 {1})",
     "Means of x and y": "x와 y의 평균",
+    // (2.2.0, J6-05) the table of the observed and predicted y of a fit
+    "Observed and predicted y": "관측값과 예측값 y",
+    "ŷ: the y of the fit at x. y − ŷ: how far the observed y is from it (the residual). Both are rounded to the decimals shown.": "ŷ: x에서 회귀의 y. y − ŷ: 관측한 y와의 차이(잔차). 둘 다 표시된 자릿수로 반올림했습니다.",
     "Mean, median, standard deviation; regression for two columns": "평균·중앙값·표준편차, 2열이면 회귀",
     "Tools → Statistics: values one per row (or pasted from a spreadsheet) give the mean, median, standard deviations and quartiles; with two columns x and y, the regression line, r and R², and the points with the line in a graph.": "도구 → 통계: 값을 한 행에 하나씩 입력하면(스프레드시트에서 붙여넣기도 가능) 평균·중앙값·표준편차·사분위수. x와 y 2열이면 회귀직선·상관계수·결정계수와 점과 직선의 그래프.",
     "Flat": "평판",
