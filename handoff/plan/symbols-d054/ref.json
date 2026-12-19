@@ -1,0 +1,863 @@
+[
+ {
+  "id": "plus",
+  "input": "2 + 3",
+  "expect": "5",
+  "mpmath": "5",
+  "ok": true
+ },
+ {
+  "id": "minus",
+  "input": "5 − 8",
+  "expect": "-3",
+  "mpmath": "-3",
+  "ok": true
+ },
+ {
+  "id": "minus",
+  "input": "−2^2",
+  "expect": "-4",
+  "mpmath": "-4",
+  "ok": true
+ },
+ {
+  "id": "times",
+  "input": "6 × 7",
+  "expect": "42",
+  "mpmath": "42",
+  "ok": true
+ },
+ {
+  "id": "cdot",
+  "input": "2 · 3",
+  "expect": "6",
+  "mpmath": "6",
+  "ok": true
+ },
+ {
+  "id": "cdot",
+  "input": "[1, 2] · [3, 4]",
+  "expect": "11",
+  "mpmath": "11",
+  "ok": true
+ },
+ {
+  "id": "divide",
+  "input": "7 ÷ 2",
+  "expect": "3.5",
+  "mpmath": "3.5",
+  "ok": true
+ },
+ {
+  "id": "divide",
+  "input": "6 ÷ 2(1 + 2)",
+  "expect": "1",
+  "mpmath": "1.0",
+  "ok": true
+ },
+ {
+  "id": "slash",
+  "input": "7/2",
+  "expect": "3.5",
+  "mpmath": "3.5",
+  "ok": true
+ },
+ {
+  "id": "slash",
+  "input": "1/3 + 1/4",
+  "expect": "0.58333333333333333333",
+  "mpmath": "0.5833333333333333333333333",
+  "ok": true
+ },
+ {
+  "id": "fraction",
+  "input": "3⁄4",
+  "expect": "0.75",
+  "mpmath": "0.75",
+  "ok": true
+ },
+ {
+  "id": "plus-minus",
+  "input": "(10 ± 1) × 2",
+  "expect": "20",
+  "mpmath": "20",
+  "ok": true
+ },
+ {
+  "id": "percent",
+  "input": "15%",
+  "expect": "0.15",
+  "mpmath": "0.15",
+  "ok": true
+ },
+ {
+  "id": "percent",
+  "input": "50 + 10%",
+  "expect": "55",
+  "mpmath": "55.0",
+  "ok": true
+ },
+ {
+  "id": "permille",
+  "input": "5‰ × 1000",
+  "expect": "5",
+  "mpmath": "5.0",
+  "ok": true
+ },
+ {
+  "id": "power",
+  "input": "2^10",
+  "expect": "1024",
+  "mpmath": "1024",
+  "ok": true
+ },
+ {
+  "id": "power",
+  "input": "2^3^2",
+  "expect": "512",
+  "mpmath": "512",
+  "ok": true
+ },
+ {
+  "id": "squared",
+  "input": "3²",
+  "expect": "9",
+  "mpmath": "9",
+  "ok": true
+ },
+ {
+  "id": "cubed",
+  "input": "2³",
+  "expect": "8",
+  "mpmath": "8",
+  "ok": true
+ },
+ {
+  "id": "superscript",
+  "input": "2⁵",
+  "expect": "32",
+  "mpmath": "32",
+  "ok": true
+ },
+ {
+  "id": "superscript",
+  "input": "10⁻³",
+  "expect": "0.001",
+  "mpmath": "0.001",
+  "ok": true
+ },
+ {
+  "id": "sqrt",
+  "input": "√(2)",
+  "expect": "1.4142135623730950488",
+  "mpmath": "1.414213562373095048801689",
+  "ok": true
+ },
+ {
+  "id": "sqrt",
+  "input": "√2 × √8",
+  "expect": "4",
+  "mpmath": "4.0",
+  "ok": true
+ },
+ {
+  "id": "cbrt",
+  "input": "∛(27)",
+  "expect": "3",
+  "mpmath": "3.0",
+  "ok": true
+ },
+ {
+  "id": "cbrt",
+  "input": "∛(−8)",
+  "expect": "-2",
+  "mpmath": "-2.0",
+  "ok": true
+ },
+ {
+  "id": "fourth-root",
+  "input": "∜(16)",
+  "expect": "2",
+  "mpmath": "2.0",
+  "ok": true
+ },
+ {
+  "id": "factorial",
+  "input": "5!",
+  "expect": "120",
+  "mpmath": "120.0",
+  "ok": true
+ },
+ {
+  "id": "factorial",
+  "input": "0!",
+  "expect": "1",
+  "mpmath": "1.0",
+  "ok": true
+ },
+ {
+  "id": "double-factorial",
+  "input": "5!!",
+  "expect": "15",
+  "mpmath": "15",
+  "ok": true
+ },
+ {
+  "id": "abs",
+  "input": "|−3|",
+  "expect": "3",
+  "mpmath": "3",
+  "ok": true
+ },
+ {
+  "id": "abs",
+  "input": "|3 + 4i|",
+  "expect": "5",
+  "mpmath": "5.0",
+  "ok": true
+ },
+ {
+  "id": "floor",
+  "input": "⌊2.7⌋",
+  "expect": "2",
+  "mpmath": "2.0",
+  "ok": true
+ },
+ {
+  "id": "floor",
+  "input": "⌊−2.7⌋",
+  "expect": "-3",
+  "mpmath": "-3.0",
+  "ok": true
+ },
+ {
+  "id": "ceil",
+  "input": "⌈2.1⌉",
+  "expect": "3",
+  "mpmath": "3.0",
+  "ok": true
+ },
+ {
+  "id": "mod",
+  "input": "10 mod 3",
+  "expect": "1",
+  "mpmath": "1.0",
+  "ok": true
+ },
+ {
+  "id": "mod",
+  "input": "−7 mod 3",
+  "expect": "2",
+  "mpmath": "2",
+  "ok": true
+ },
+ {
+  "id": "decimal-mark",
+  "input": "1.5 + 1",
+  "expect": "2.5",
+  "mpmath": "2.5",
+  "ok": true
+ },
+ {
+  "id": "e-notation",
+  "input": "1.5E3",
+  "expect": "1500",
+  "mpmath": "1500.0",
+  "ok": true
+ },
+ {
+  "id": "equals",
+  "input": "2 + 2 = 4",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "neq",
+  "input": "3 ≠ 4",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "less",
+  "input": "2 < 3",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "greater",
+  "input": "3 > 2",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "le",
+  "input": "2 ≤ 3",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "le",
+  "input": "2 ≦ 3",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "ge",
+  "input": "3 ≥ 3",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "ge",
+  "input": "3 ≧ 3",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "pi",
+  "input": "π",
+  "expect": "3.1415926535897932385",
+  "mpmath": "3.141592653589793238462643",
+  "ok": true
+ },
+ {
+  "id": "pi",
+  "input": "2π",
+  "expect": "6.2831853071795864769",
+  "mpmath": "6.283185307179586476925287",
+  "ok": true
+ },
+ {
+  "id": "e",
+  "input": "e^1",
+  "expect": "2.7182818284590452354",
+  "mpmath": "2.718281828459045235360287",
+  "ok": true
+ },
+ {
+  "id": "e",
+  "input": "ℯ",
+  "expect": "2.7182818284590452354",
+  "mpmath": "2.718281828459045235360287",
+  "ok": true
+ },
+ {
+  "id": "i",
+  "input": "i^2",
+  "expect": "-1",
+  "mpmath": "-1",
+  "ok": true
+ },
+ {
+  "id": "i",
+  "input": "ⅈ^2",
+  "expect": "-1",
+  "mpmath": "-1",
+  "ok": true
+ },
+ {
+  "id": "infinity",
+  "input": "1/∞",
+  "expect": "0",
+  "mpmath": "0",
+  "ok": true
+ },
+ {
+  "id": "in",
+  "input": "2 ∈ {1, 2}",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "not-in",
+  "input": "3 ∉ {1, 2}",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "braces",
+  "input": "max({3, 7})",
+  "expect": "7",
+  "mpmath": "7",
+  "ok": true
+ },
+ {
+  "id": "brackets",
+  "input": "det([[1, 2], [3, 4]])",
+  "expect": "-2",
+  "mpmath": "-2",
+  "ok": true
+ },
+ {
+  "id": "parens",
+  "input": "2(3 + 4)",
+  "expect": "14",
+  "mpmath": "14",
+  "ok": true
+ },
+ {
+  "id": "not",
+  "input": "¬(1 > 2)",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "and",
+  "input": "(1 < 2) ∧ (2 < 3)",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "or",
+  "input": "(1 > 2) ∨ (2 < 3)",
+  "expect": "true",
+  "mpmath": "True",
+  "ok": true
+ },
+ {
+  "id": "xor",
+  "input": "(1 < 2) ⊻ (2 < 3)",
+  "expect": "false",
+  "mpmath": "False",
+  "ok": true
+ },
+ {
+  "id": "arrow",
+  "input": "100 km → mi",
+  "expect": "62.137119223733396961",
+  "mpmath": "62.13711922373339696174342",
+  "ok": true
+ },
+ {
+  "id": "inverse",
+  "input": "sin⁻¹(1)",
+  "expect": "1.5707963267948966192",
+  "mpmath": "1.570796326794896619231322",
+  "ok": true
+ },
+ {
+  "id": "inverse",
+  "input": "det([[1, 2], [3, 4]]⁻¹)",
+  "expect": "-0.5",
+  "mpmath": "-0.5",
+  "ok": true
+ },
+ {
+  "id": "sgn",
+  "input": "sgn(−5)",
+  "expect": "-1",
+  "mpmath": "-1",
+  "ok": true
+ },
+ {
+  "id": "max",
+  "input": "max(3, 7)",
+  "expect": "7",
+  "mpmath": "7",
+  "ok": true
+ },
+ {
+  "id": "min",
+  "input": "min(3, 7)",
+  "expect": "3",
+  "mpmath": "3",
+  "ok": true
+ },
+ {
+  "id": "gcd",
+  "input": "gcd(12, 18)",
+  "expect": "6",
+  "mpmath": "6",
+  "ok": true
+ },
+ {
+  "id": "lcm",
+  "input": "lcm(4, 6)",
+  "expect": "12",
+  "mpmath": "12",
+  "ok": true
+ },
+ {
+  "id": "gamma-function",
+  "input": "Γ(5)",
+  "expect": "24",
+  "mpmath": "24.0",
+  "ok": true
+ },
+ {
+  "id": "gamma-function",
+  "input": "Γ(0.5)",
+  "expect": "1.7724538509055160273",
+  "mpmath": "1.772453850905516027298167",
+  "ok": true
+ },
+ {
+  "id": "exp",
+  "input": "exp(1)",
+  "expect": "2.7182818284590452354",
+  "mpmath": "2.718281828459045235360287",
+  "ok": true
+ },
+ {
+  "id": "sin",
+  "input": "sin(π/6)",
+  "expect": "0.5",
+  "mpmath": "0.5",
+  "ok": true
+ },
+ {
+  "id": "cos",
+  "input": "cos(π/3)",
+  "expect": "0.5",
+  "mpmath": "0.5",
+  "ok": true
+ },
+ {
+  "id": "tan",
+  "input": "tan(π/4)",
+  "expect": "1",
+  "mpmath": "1.0",
+  "ok": true
+ },
+ {
+  "id": "cot",
+  "input": "cot(π/4)",
+  "expect": "1",
+  "mpmath": "1.0",
+  "ok": true
+ },
+ {
+  "id": "sec",
+  "input": "sec(0)",
+  "expect": "1",
+  "mpmath": "1.0",
+  "ok": true
+ },
+ {
+  "id": "csc",
+  "input": "csc(π/2)",
+  "expect": "1",
+  "mpmath": "1.0",
+  "ok": true
+ },
+ {
+  "id": "arcsin",
+  "input": "arcsin(1)",
+  "expect": "1.5707963267948966192",
+  "mpmath": "1.570796326794896619231322",
+  "ok": true
+ },
+ {
+  "id": "arccos",
+  "input": "arccos(0)",
+  "expect": "1.5707963267948966192",
+  "mpmath": "1.570796326794896619231322",
+  "ok": true
+ },
+ {
+  "id": "arctan",
+  "input": "arctan(1)",
+  "expect": "0.78539816339744830962",
+  "mpmath": "0.7853981633974483096156608",
+  "ok": true
+ },
+ {
+  "id": "sinh",
+  "input": "sinh(1)",
+  "expect": "1.1752011936438014569",
+  "mpmath": "1.175201193643801456882382",
+  "ok": true
+ },
+ {
+  "id": "cosh",
+  "input": "cosh(0)",
+  "expect": "1",
+  "mpmath": "1.0",
+  "ok": true
+ },
+ {
+  "id": "tanh",
+  "input": "tanh(0)",
+  "expect": "0",
+  "mpmath": "0.0",
+  "ok": true
+ },
+ {
+  "id": "arsinh",
+  "input": "arsinh(1)",
+  "expect": "0.88137358701954302523",
+  "mpmath": "0.8813735870195430252326093",
+  "ok": true
+ },
+ {
+  "id": "degree",
+  "input": "sin(30°)",
+  "expect": "0.5",
+  "mpmath": "0.5",
+  "ok": true
+ },
+ {
+  "id": "arcminute",
+  "input": "30′ → °",
+  "expect": "0.5",
+  "mpmath": "0.5",
+  "ok": true
+ },
+ {
+  "id": "arcsecond",
+  "input": "3600″ → °",
+  "expect": "1",
+  "mpmath": "1.0",
+  "ok": true
+ },
+ {
+  "id": "radian",
+  "input": "cos(π rad)",
+  "expect": "-1",
+  "mpmath": "-1.0",
+  "ok": true
+ },
+ {
+  "id": "log",
+  "input": "log(100)",
+  "expect": "4.6051701859880913680",
+  "mpmath": "4.605170185988091368035983",
+  "ok": true
+ },
+ {
+  "id": "log",
+  "input": "log(8, 2)",
+  "expect": "3",
+  "mpmath": "3.0",
+  "ok": true
+ },
+ {
+  "id": "ln",
+  "input": "ln(e^2)",
+  "expect": "2",
+  "mpmath": "2",
+  "ok": true
+ },
+ {
+  "id": "lg",
+  "input": "lg(1000)",
+  "expect": "3",
+  "mpmath": "3.0",
+  "ok": true
+ },
+ {
+  "id": "lb",
+  "input": "lb(8)",
+  "expect": "3",
+  "mpmath": "3.0",
+  "ok": true
+ },
+ {
+  "id": "log-base",
+  "input": "log₂(8)",
+  "expect": "3",
+  "mpmath": "3.0",
+  "ok": true
+ },
+ {
+  "id": "log-base",
+  "input": "log₁₀(1000)",
+  "expect": "3",
+  "mpmath": "3.0",
+  "ok": true
+ },
+ {
+  "id": "lim",
+  "input": "limit(sin(x)/x, 0, x)",
+  "expect": "1",
+  "mpmath": "1",
+  "ok": true
+ },
+ {
+  "id": "sum",
+  "input": "sum(x^2, 1, 10, x)",
+  "expect": "385",
+  "mpmath": "385.0",
+  "ok": true
+ },
+ {
+  "id": "sum",
+  "input": "∑(x^2, 1, 10, x)",
+  "expect": "385",
+  "mpmath": "385.0",
+  "ok": true
+ },
+ {
+  "id": "product",
+  "input": "product(x, 1, 5, x)",
+  "expect": "120",
+  "mpmath": "120.0",
+  "ok": true
+ },
+ {
+  "id": "integral",
+  "input": "integrate(x^2, 0, 1)",
+  "expect": "0.33333333333333333333",
+  "mpmath": "0.3333333333333333333333333",
+  "ok": true
+ },
+ {
+  "id": "integral",
+  "input": "∫(x^2, 0, 1)",
+  "expect": "0.33333333333333333333",
+  "mpmath": "0.3333333333333333333333333",
+  "ok": true
+ },
+ {
+  "id": "double-integral",
+  "input": "integrate(integrate(x y, 0, 1, y), 0, 2, x)",
+  "expect": "1",
+  "mpmath": "1.0",
+  "ok": true
+ },
+ {
+  "id": "derivative",
+  "input": "diff(x^3, x) − 3x^2",
+  "expect": "0",
+  "mpmath": "0",
+  "ok": true
+ },
+ {
+  "id": "partial",
+  "input": "diff(x^2 y, y) − x^2",
+  "expect": "0",
+  "mpmath": "0",
+  "ok": true
+ },
+ {
+  "id": "norm",
+  "input": "‖[3, 4]‖",
+  "expect": "5",
+  "mpmath": "5",
+  "ok": true
+ },
+ {
+  "id": "dot",
+  "input": "dot([1, 2], [3, 4])",
+  "expect": "11",
+  "mpmath": "11",
+  "ok": true
+ },
+ {
+  "id": "cross",
+  "input": "norm(cross([1, 0, 0], [0, 1, 0]))",
+  "expect": "1",
+  "mpmath": "1",
+  "ok": true
+ },
+ {
+  "id": "transpose",
+  "input": "det([[1, 2], [3, 4]]ᵀ)",
+  "expect": "-2",
+  "mpmath": "-2",
+  "ok": true
+ },
+ {
+  "id": "det",
+  "input": "det([[1, 2], [3, 4]])",
+  "expect": "-2",
+  "mpmath": "-2",
+  "ok": true
+ },
+ {
+  "id": "trace",
+  "input": "trace([[1, 2], [3, 4]])",
+  "expect": "5",
+  "mpmath": "5",
+  "ok": true
+ },
+ {
+  "id": "rank",
+  "input": "rank([[1, 2], [2, 4]])",
+  "expect": "1",
+  "mpmath": "1",
+  "ok": true
+ },
+ {
+  "id": "identity-matrix",
+  "input": "det(identity(3))",
+  "expect": "1",
+  "mpmath": "1",
+  "ok": true
+ },
+ {
+  "id": "conjugate",
+  "input": "im(conj(3 + 4i))",
+  "expect": "-4",
+  "mpmath": "-4",
+  "ok": true
+ },
+ {
+  "id": "re",
+  "input": "re(3 + 4i)",
+  "expect": "3",
+  "mpmath": "3",
+  "ok": true
+ },
+ {
+  "id": "im",
+  "input": "im(3 + 4i)",
+  "expect": "4",
+  "mpmath": "4",
+  "ok": true
+ },
+ {
+  "id": "arg",
+  "input": "arg(i)",
+  "expect": "1.5707963267948966192",
+  "mpmath": "1.570796326794896619231322",
+  "ok": true
+ },
+ {
+  "id": "combination",
+  "input": "comb(5, 2)",
+  "expect": "10",
+  "mpmath": "10.0",
+  "ok": true
+ },
+ {
+  "id": "combination",
+  "input": "₅C₂",
+  "expect": "10",
+  "mpmath": "10.0",
+  "ok": true
+ },
+ {
+  "id": "permutation",
+  "input": "perm(5, 2)",
+  "expect": "20",
+  "mpmath": "20.0",
+  "ok": true
+ },
+ {
+  "id": "permutation",
+  "input": "₅P₂",
+  "expect": "20",
+  "mpmath": "20.0",
+  "ok": true
+ },
+ {
+  "id": "repeated-combination",
+  "input": "₃H₂",
+  "expect": "6",
+  "mpmath": "6.0",
+  "ok": true
+ }
+]
