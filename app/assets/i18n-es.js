@@ -1074,7 +1074,7 @@
     "t.the-band-shows-whole-numbers.9e838c": "La franja muestra solo números enteros",
     "t.not-within-bits-the-lowest.adc169": "No cabe en {0} bits: se muestran los {0} bits más bajos",
     "t.show-the-bits-page-of-keys.3178ec": "Mostrar la página Bits de teclas (para programadores)",
-    "t.a-fifth-tab-and-or-xor-not.9877e8": "Una quinta pestaña: AND, OR, XOR, NOT, desplazamientos y A–F; el resultado en base 16, 10, 8 y 2 con sus bits, de 8 a 64 bits, con o sin signo",
+    "t.a-fifth-tab-and-or-xor-not.9877e8": "Una sexta pestaña: AND, OR, XOR, NOT, desplazamientos y A–F; el resultado en base 16, 10, 8 y 2 con sus bits, de 8 a 64 bits, con o sin signo",
     "t.programmer-keys-bits.8af075": "Teclas para programadores (bits)",
     "t.and-or-xor-not-shifts-the.edd8f0": "AND, OR, XOR, NOT, desplazamientos; el resultado en base 16, 10, 8 y 2 con sus bits",
     "t.the-bits-page-is-on-settings.2844b6": "La página Bits está activada (Ajustes › Más ajustes)",

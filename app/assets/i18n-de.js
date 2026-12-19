@@ -1062,7 +1062,7 @@
     "t.the-band-shows-whole-numbers.9e838c": "Das Band zeigt nur ganze Zahlen",
     "t.not-within-bits-the-lowest.adc169": "Passt nicht in {0} Bit: die untersten {0} Bit werden gezeigt",
     "t.show-the-bits-page-of-keys.3178ec": "Die Tastenseite „Bits“ zeigen (für Programmierer)",
-    "t.a-fifth-tab-and-or-xor-not.9877e8": "Ein fünfter Reiter: UND, ODER, XOR, NICHT, Verschiebungen und A–F; das Ergebnis zur Basis 16, 10, 8 und 2 mit seinen Bits, in 8 bis 64 Bit, mit oder ohne Vorzeichen",
+    "t.a-fifth-tab-and-or-xor-not.9877e8": "Ein sechster Reiter: UND, ODER, XOR, NICHT, Verschiebungen und A–F; das Ergebnis zur Basis 16, 10, 8 und 2 mit seinen Bits, in 8 bis 64 Bit, mit oder ohne Vorzeichen",
     "t.programmer-keys-bits.8af075": "Tasten für Programmierer (Bits)",
     "t.and-or-xor-not-shifts-the.edd8f0": "UND, ODER, XOR, NICHT, Verschiebungen; das Ergebnis zur Basis 16, 10, 8 und 2 mit seinen Bits",
     "t.the-bits-page-is-on-settings.2844b6": "Die Seite „Bits“ ist an (Einstellungen › Weitere Einstellungen)",

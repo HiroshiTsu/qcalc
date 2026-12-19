@@ -1062,7 +1062,7 @@
     "t.the-band-shows-whole-numbers.9e838c": "이 띠에는 정수만 표시됩니다",
     "t.not-within-bits-the-lowest.adc169": "{0}비트에 들어가지 않음: 하위 {0}비트를 표시",
     "t.show-the-bits-page-of-keys.3178ec": "비트 키 페이지 표시 (프로그래머용)",
-    "t.a-fifth-tab-and-or-xor-not.9877e8": "다섯 번째 탭: AND, OR, XOR, NOT, 시프트와 A–F. 결과를 16·10·8·2진수와 비트로 (8~64비트, 부호 있음·없음)",
+    "t.a-fifth-tab-and-or-xor-not.9877e8": "여섯 번째 탭: AND, OR, XOR, NOT, 시프트와 A–F. 결과를 16·10·8·2진수와 비트로 (8~64비트, 부호 있음·없음)",
     "t.programmer-keys-bits.8af075": "프로그래머용 키 (비트)",
     "t.and-or-xor-not-shifts-the.edd8f0": "AND·OR·XOR·NOT·시프트. 결과를 16·10·8·2진수와 비트로",
     "t.the-bits-page-is-on-settings.2844b6": "비트 페이지를 켰습니다 (설정 › 자세한 설정)",

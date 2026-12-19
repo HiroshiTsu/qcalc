@@ -1063,7 +1063,7 @@
     "t.the-band-shows-whole-numbers.9e838c": "此列只顯示整數",
     "t.not-within-bits-the-lowest.adc169": "超出 {0} 位元：顯示最低的 {0} 位元",
     "t.show-the-bits-page-of-keys.3178ec": "顯示「位元」按鍵頁（程式設計師用）",
-    "t.a-fifth-tab-and-or-xor-not.9877e8": "第五個分頁：AND、OR、XOR、NOT、移位與 A–F；結果以 16、10、8、2 進位和位元顯示（8 到 64 位元，有號或無號）",
+    "t.a-fifth-tab-and-or-xor-not.9877e8": "第六個分頁：AND、OR、XOR、NOT、移位與 A–F；結果以 16、10、8、2 進位和位元顯示（8 到 64 位元，有號或無號）",
     "t.programmer-keys-bits.8af075": "程式設計師用按鍵（位元）",
     "t.and-or-xor-not-shifts-the.edd8f0": "AND、OR、XOR、NOT、移位；結果以 16、10、8、2 進位和位元顯示",
     "t.the-bits-page-is-on-settings.2844b6": "已開啟「位元」頁（設定 › 更多設定）",
