@@ -35,16 +35,30 @@ const READ: readonly (readonly [string, string])[] = [
   ['log₂(8)', 'log(8, 2)'], ['log₂8', 'log(8, 2)'], ['log₁₀(1000)', 'log(1000, 10)'], ['log₂(x + 1)', 'log(x + 1, 2)'],
   // log without a base stays the natural logarithm (D-058 ①, as corrected 12-19 22:05): not rewritten
   ['log(100)', 'log(100)'], ['log 100', 'log 100'], ['log(8, 2)', 'log(8, 2)'], ['log10(5)', 'log10(5)'], ['lg(1000)', 'lg(1000)'], ['lb(8)', 'lb(8)'],
-  // a small Greek letter alone is an unknown (D-058 ②): \α; π, the capitals, μ in a unit, θ(x) φ(n) δ(x), \α and 'α' stay
+  // a small Greek letter alone is an unknown (D-058 ②): \α; π, the capitals, μ in a unit, \α and 'α' stay
   ['α', '\\α'], ['2α + β', '2\\α + \\β'], ['αβ', '\\α\\β'], ['sin(θ)', 'sin(\\θ)'], ['σ^2', '\\σ^2'], ['λ = 500', 'λ = 500'], ['2λ = 500', '2\\λ = 500'],
-  ['π', 'π'], ['2π', '2π'], ['Ω', 'Ω'], ['5 μs', '5 μs'], ['μm to m', 'μm to m'], ['θ(x)', 'θ(x)'], ['φ (10)', 'φ (10)'], ['δ(0)', 'δ(0)'],
+  ['π', 'π'], ['2π', '2π'], ['Ω', 'Ω'], ['5 μs', '5 μs'], ['μm to m', 'μm to m'],
+  // D-061 ① (the owner, 12-20 05:3x): θ(x) δ(x) φ(n) are letters times the bracket too, as every small Greek letter (they were the engine's
+  // heaviside, dirac and totient until then: those by their names); only the three that were errors are functions: ζ(s), ζ(s, a) → zeta,
+  // ψ(x) → digamma, β(a, b) → beta (Γ(x) → gamma above). A letter in a run (aζ), after \, defined by the user, or with other arguments stays a letter
+  ['θ(x)', '\\θ(x)'], ['φ (10)', '\\φ (10)'], ['δ(0)', '\\δ(0)'], ['μ(6)', '\\μ(6)'],
+  ['ζ(2)', 'zeta(2)'], ['ζ (3)', 'zeta (3)'], ['ζ(2, 3)', 'zeta(2, 3)'], ['ζ(2; 3)', 'zeta(2; 3)'], ['2ζ(3)', '2zeta(3)'], ['ζ(ζ(2))', 'zeta(zeta(2))'],
+  ['ζ(1, 2, 3)', '\\ζ(1, 2, 3)'], ['ζ()', '\\ζ()'], ['ζ( )', '\\ζ( )'], ['ζ(2', '\\ζ(2'], ['ζ', '\\ζ'], ['aζ(2)', 'a\\ζ(2)'], ['\\ζ(2)', '\\ζ(2)'],
+  ['ψ(1)', 'digamma(1)'], ['ψ(1, 2)', '\\ψ(1, 2)'], ['ψ([1, 2])', 'digamma([1, 2])'],
+  ['β(2, 3)', 'beta(2, 3)'], ['β (2, 3) + 1', 'beta (2, 3) + 1'], ['β(2, (3, 4))', 'beta(2, (3, 4))'], ['β(2)', '\\β(2)'], ['β([2, 3])', '\\β([2, 3])'],
+  ['"ζ(2)" + ζ(2)', '"ζ(2)" + zeta(2)'],
+  // H1 (the review of 12-20, coordinator-20261220-2.2.0): a Greek letter joined to "_" is part of a name, the engine's constants and the
+  // user's: ε_0 (electric constant), μ_0, μ_B (Bohr magneton), λ_C (Compton wavelength), σ_t (Thomson), m_μ (muon mass), sin2θ_W
+  // (weak mixing angle), x_α: as typed, as in 2.1.1 (\ε_0 was an unknown named ε_0)
+  ['ε_0', 'ε_0'], ['μ_0', 'μ_0'], ['μ_B', 'μ_B'], ['λ_C', 'λ_C'], ['σ_t', 'σ_t'], ['m_μ', 'm_μ'], ['sin2θ_W', 'sin2θ_W'], ['x_α', 'x_α'], ['α_1', 'α_1'],
+  ['1/(4π ε_0)', '1/(4π ε_0)'], ['2ε_0', '2ε_0'], ['ε_0 μ_0 + α', 'ε_0 μ_0 + \\α'], ['k_B θ', 'k_B \\θ'], ['μ_B(2)', 'μ_B(2)'], ['x_ζ(2)', 'x_ζ(2)'],
   ['\\α', '\\α'], ["'α'", "'α'"], ['Δx', 'Δx'],
   // a run of letters: each small Greek letter in it is an unknown (αx is α·x, as the engine splits it); μ before a Latin letter is the micro
   // prefix (μm, μs); a run with other Greek letters (capitals, accents: Δθ, Δέλτα) stays as typed, as the engine reads it (12-19)
   ['aα', 'a\\α'], ['αx + xα', '\\αx + x\\α'], ['2αx', '2\\αx'], ['\\αβ', '\\α\\β'], ['α2', '\\α2'], ['μ', '\\μ'], ['μmol', 'μmol'], ['3 μA', '3 μA'],
-  ['Δθ', 'Δθ'], ['Δέλτα', 'Δέλτα'], ['ά', 'ά'], ['α₁', 'α₁'], ['θ (x)', 'θ (x)'],
-  // before "(": only θ δ φ stay the engine's functions (Heaviside, Dirac, totient: the table in handoff); σ(12) was stefan × 12, τ(2) 2τ,
-  // ρ(2) the plastic number × 2, λ(2) an error: each a letter times the bracket, as a(2 + 3) (12-19)
+  ['Δθ', 'Δθ'], ['Δέλτα', 'Δέλτα'], ['ά', 'ά'], ['α₁', 'α₁'], ['θ (x)', '\\θ (x)'],
+  // before "(": σ(12) was stefan × 12, τ(2) 2τ, ρ(2) the plastic number × 2, λ(2) an error: each a letter times the bracket, as a(2 + 3)
+  // (12-19; θ δ φ too from D-061 ①)
   ['σ(12)', '\\σ(12)'], ['τ(2)', '\\τ(2)'], ['ρ (2)', '\\ρ (2)'], ['λ(2)', '\\λ(2)'], ['2α(x + 1)', '2\\α(x + 1)'],
   // ¬ (approved 12-19 22:1x): "not" when its brackets hold a comparison or logic, or before true/false; before a number it stays ¬, the
   // engine's NOT of the bits (¬5 = −6, IN05); before a letter it stays for the logic tool (x ∨ ¬x)
@@ -53,11 +67,6 @@ const READ: readonly (readonly [string, string])[] = [
   ['¬(1 != 2)', '!(1 != 2)'], ['¬(p ∧ q)', '!(p ∧ q)'], ['¬(¬5)', '¬(¬5)'], ['¬5', '¬5'], ['¬(5)', '¬(5)'], ['¬(5!)', '¬(5!)'], ['¬x', '¬x'], ['x ∨ ¬x', 'x ∨ ¬x'], ['¬', '¬'],
   ['logn(5)', 'logn(5)'], ['ln(e)', 'ln(e)'], ['log', 'log'], ['log(', 'log('], ['blog(2)', 'blog(2)'], ['catalog(1)', 'catalog(1)'],
   ['"α" + α', '"α" + \\α'], ["'≦'", "'≦'"],
-  // H1 (the review of 12-20, coordinator-20261220-2.2.0): a Greek letter joined to "_" is part of a name, the engine's constants and the
-  // user's: ε_0 (electric constant), μ_0, μ_B (Bohr magneton), λ_C (Compton wavelength), σ_t (Thomson), m_μ (muon mass), sin2θ_W
-  // (weak mixing angle), x_α: as typed, as in 2.1.1 (\ε_0 was an unknown named ε_0)
-  ['ε_0', 'ε_0'], ['μ_0', 'μ_0'], ['μ_B', 'μ_B'], ['λ_C', 'λ_C'], ['σ_t', 'σ_t'], ['m_μ', 'm_μ'], ['sin2θ_W', 'sin2θ_W'], ['x_α', 'x_α'], ['α_1', 'α_1'],
-  ['1/(4π ε_0)', '1/(4π ε_0)'], ['2ε_0', '2ε_0'], ['ε_0 μ_0 + α', 'ε_0 μ_0 + \\α'], ['k_B θ', 'k_B \\θ'], ['μ_B(2)', 'μ_B(2)'], ['x_ζ(2)', 'x_ζ(2)'],
 ];
 test('readSymbols: what each symbol becomes before the engine', () => {
   for (const [t, want] of READ) assert.equal(readSymbols(t), want, t);
@@ -94,9 +103,25 @@ test('readSymbols and stopSymbol: 200,000 digits go through unchanged, in a few 
 test('readings: what the page says under the field, one entry for each rule that read the expression differently from how it looks', () => {
   const R = (s: string) => readings(s).map((r) => r.kind + ':' + r.part).join(' | ');
   const cases: readonly (readonly [string, string])[] = [
-    ['1 + 2', ''], ['', ''], ['π', ''], ['Ω', ''], ['5 μs', ''], ['θ(1)', ''], ['\\α + 1', ''],
+    ['1 + 2', ''], ['', ''], ['π', ''], ['Ω', ''], ['5 μs', ''], ['\\α + 1', ''],
     // a small Greek letter alone: an unknown (D-058 ②), each letter once, in the order typed
-    ['α + β', 'greek:α, β'], ['2α + α', 'greek:α'], ['sin(θ)^2 + σ', 'greek:θ, σ'], ['"α" + 1', ''], ['σ(12)', 'greek:σ'], ['φ(10) + δ(0)', ''],
+    ['α + β', 'greek:α, β'], ['2α + α', 'greek:α'], ['sin(θ)^2 + σ', 'greek:θ, σ'], ['"α" + 1', ''],
+    // D-061 ① (12-20): θ δ φ σ τ μ λ alone before brackets, a letter times the bracket, said with the bracket (they look like functions);
+    // ζ ψ β worked out as zeta, digamma, beta, said; ζ ψ β with other arguments are letters times the bracket. Each letter once; a long
+    // bracket as (…). (θ(1) and φ(10) + δ(0) said nothing until then: the engine's functions; σ(12) was greek:σ)
+    ['θ(1)', 'greek-times:θ(1)'], ['σ(12)', 'greek-times:σ(12)'], ['φ(10) + δ(0)', 'greek-times:φ(10) | greek-times:δ(0)'], ['θ(1) + θ(2)', 'greek-times:θ(1)'],
+    ['ζ(2)', 'greek-fn:ζ(2)'], ['β(2, 3) + ψ(1)', 'greek-fn:β(2, 3) | greek-fn:ψ(1)'], ['β(2)', 'greek-times:β(2)'], ['2α(x + 1)', 'greek:α'],
+    // H1 (12-20): a Greek letter joined to "_" is part of a name: not said
+    ['ε_0 + μ_B + sin2θ_W', ''], ['sin2θ_W + θ', 'greek:θ'], ['μ_B(2)', ''],
+    // L1 (12-20): the place of each part outside quotes is counted as readSymbols counts it (the β after the quote is not the β of the
+    // definition at the start: until then src.indexOf found the start)
+    ["β = 'q'β", 'greek:β'],
+    ['σ(12) + σ', 'greek:σ | greek-times:σ(12)'], ['aθ(2)', 'greek:θ'], ['\\θ(2)', ''], ['ζ(' + '1+'.repeat(20) + '1)', 'greek-fn:ζ(…)'],
+    // (the bracket as said: up to 24 characters whole, then (…); a short bracket far from the start whole)
+    ['ζ(' + '1+'.repeat(11) + '12)', 'greek-fn:ζ(' + '1+'.repeat(11) + '12)'], ['ζ(' + '1+'.repeat(11) + '123)', 'greek-fn:ζ(…)'],
+    ['1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + ζ(2)', 'greek-fn:ζ(2)'],
+    // (a bracket not closed: the letter is an unknown in the list, not said with a bracket)
+    ['θ(2', 'greek:θ'], ['ζ(2 + 1', 'greek:ζ'],
     // ¬
     ['¬(1 > 2)', 'not-logic:(1 > 2)'], ['¬true', 'not-logic:true'], ['¬5', 'not-bits:5'], ['¬(5)', 'not-bits:(5)'], ['¬x', ''], ['x ∨ ¬x', ''],
     // a division before a space and brackets or π: from the left (the engine's adaptive reading; without the space it warns itself)
@@ -107,11 +132,6 @@ test('readings: what the page says under the field, one entry for each rule that
     // lb( is the logarithm to base 2 (lb alone after a number is the pound): said, the pound kept
     ['lb(8)', 'lb-log:lb(8)'], ['lb (8)', 'lb-log:lb (8)'], ['5 lb to kg', ''], ['5 lb', ''], ['lg(1000)', ''],
     ['α + ¬(1 > 2)', 'greek:α | not-logic:(1 > 2)'],
-    // H1 (12-20): a Greek letter joined to "_" is part of a name: not said
-    ['ε_0 + μ_B + sin2θ_W', ''], ['sin2θ_W + θ', 'greek:θ'], ['μ_B(2)', ''],
-    // L1 (12-20): the place of each part outside quotes is counted as readSymbols counts it (the β after the quote is not the β of the
-    // definition at the start: until then src.indexOf found the start)
-    ["β = 'q'β", 'greek:β'],
   ];
   for (const [s, want] of cases) assert.equal(R(s), want, s);
   const big = '1' + '234567890'.repeat(22222) + '1';
@@ -252,6 +272,18 @@ test('a Greek letter defined by the user (β = 5) and the letter of a definition
   assert.equal(readSymbols('β = 5'), 'β = 5'); assert.equal(readSymbols(' θ := 30°'), ' θ := 30°'); assert.equal(readSymbols('β == 5'), '\\β == 5');
   assert.equal(readSymbols('β + α', ['β']), 'β + \\α'); assert.equal(readSymbols('2β', new Set(['β'])), '2β'); assert.equal(readSymbols('α + β = 3'), '\\α + \\β = 3');
   assert.equal(readings('β = 5').length, 0); assert.equal(readings(' θ := 30°').length, 0); assert.equal(readings('  β = α').map((r) => r.part).join(), 'α'); assert.deepEqual(readings('β + α', ['β']).map((r) => r.part), ['α']);
+});
+
+test('D-061 ①: the function each Greek letter before brackets is said with, and a letter of the user before brackets stays theirs', () => {
+  const N = (s: string, d?: string[]) => readings(s, d).map((r) => r.kind + ':' + (r.name || '')).join(' | ');
+  // θ δ φ: a letter times the bracket, and the function of the engine by its name (heaviside, dirac, totient: D-061 ①)
+  assert.equal(N('θ(x)'), 'greek-times:heaviside'); assert.equal(N('δ(0)'), 'greek-times:dirac'); assert.equal(N('φ(10)'), 'greek-times:totient');
+  // σ τ μ λ: no function of the engine to give; ζ ψ β with other arguments: a letter times the bracket, no name
+  assert.equal(N('σ(12) + τ(6) + μ(6) + λ(2)'), 'greek-times: | greek-times: | greek-times: | greek-times:'); assert.equal(N('β(2)'), 'greek-times:');
+  assert.equal(N('ζ(2) + ψ(1) + β(2, 3)'), 'greek-fn:zeta | greek-fn:digamma | greek-fn:beta');
+  // the user's variables: as typed, not said (β = 5, then β(2, 3) is theirs)
+  assert.equal(readSymbols('ζ(2)', ['ζ']), 'ζ(2)'); assert.equal(readSymbols('β(2, 3)', new Set(['β'])), 'β(2, 3)'); assert.equal(readSymbols('θ(2)', ['θ']), 'θ(2)');
+  assert.equal(N('ζ(2) + θ(1)', ['ζ', 'θ']), ''); assert.equal(N('ζ(2)', ['β']), 'greek-fn:zeta');
   // a variable of the user whose name is a run of letters (αβ, θ1): the whole run is theirs (with the H1 fix of 12-20: the runs of a name)
   assert.equal(readSymbols('αβ + 1', ['αβ']), 'αβ + 1'); assert.equal(readSymbols('θ1 + θ', ['θ1']), 'θ1 + \\θ'); assert.equal(readSymbols('αβ + 1', ['α']), 'α\\β + 1');
   assert.equal(readings('αβ', ['αβ']).length, 0);
@@ -334,5 +366,9 @@ test('an expression without these symbols is given back the same (the same strin
   const deep = '‖' + '(1+'.repeat(20000) + '1' + ')'.repeat(20000) + '‖', log = 'log₂(' + '('.repeat(30000) + '8' + ')'.repeat(30000) + ')';
   toEngine(deep); toEngine(log); toEngine('∜'.repeat(50000)); toEngine('log₂('.repeat(30000));
   toEngine('₅'.repeat(200000)); toEngine('₅'.repeat(100000) + 'C'); toEngine('log' + '₂'.repeat(100000) + ' x'); toEngine('¬'.repeat(100000)); toEngine('¬('.repeat(30000) + '1 > 2' + ')'.repeat(30000)); toEngine('¬('.repeat(30000) + '5' + ')'.repeat(30000));
+  // D-061 ①: ζ(ζ(…)) and β(1, β(…)) nested, and a long run of Greek letters before brackets: the arguments counted once (linear)
+  const zz = 'ζ('.repeat(30000) + '2' + ')'.repeat(30000), bb = 'β(1, '.repeat(30000) + '2' + ')'.repeat(30000);
+  assert.ok(toEngine(zz).startsWith('zeta(zeta(')); assert.ok(toEngine(bb).startsWith('beta(1, beta(')); readings(zz); readings(bb);
+  toEngine('θ ('.repeat(50000)); readings('ζ' + ' '.repeat(100000) + '(2)'); toEngine('θ(' + '9'.repeat(200000) + ')');
   assert.ok(Date.now() - t0 < 2000, 'took ' + (Date.now() - t0) + ' ms');
 });
