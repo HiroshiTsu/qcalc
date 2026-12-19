@@ -1,0 +1,19 @@
+# 使われない関数を消すことの承認のお願い（12-19、QCalc実装 → オーナー）
+
+レビュー担当 12-19 21:55【４】：消す前に一覧（名前、部品、根拠）を書き、オーナーの承認を待つ。一覧は [unused-functions.md](unused-functions.md)（core/tools/unused.mjs で作った。構文の木で、app.js の 1,508 の関数を調べた）。
+
+## 消す候補（承認されたら、移すだけのコミットで 1 つずつ）
+
+| 名前 | 置き場 | 根拠 | 消した後 |
+|---|---|---|---|
+| areaGExpr（1 行） | page/app/0230-area.js、app.js 14020 行 | app.js のどこからも読まれない。名前は文字・ほかの script・試験にもない | なし |
+| moneyScale（1 行、app.js の包み） | page/app/0440-everyday-calculations.js、25811 行 | app.js のどこからも呼ばれない（値段の計算は core の shop.price の中で shop の moneyScale を直接使う）。一覧では、名前が qalc-core.js（core の同じ名前の関数）に出るので「手で確かめる」に入れた | core の shop.moneyScale は残す（shop.price が使う） |
+| QalcCore.numbers.decOfText | core/src/numbers.ts | ページからも core の中からも試験からも使われない（decOf と同じ） | build-core の出力から 1 つ減る |
+
+## 消さない（一覧に出るが使っている、または使う予定）
+
+- core の関数でページが呼ばないもの 17（numbers.dec、frac ほか）：core の中の部品と単体の試験が使う。QalcCore.result.valueForNext は 2.2.0 の Result の作業で使う。
+
+## お願い
+
+- 上の 3 つを消してよいか（全部・一部・消さない）を決めてください。決めるまで消しません。
