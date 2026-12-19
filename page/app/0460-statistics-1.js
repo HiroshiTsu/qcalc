@@ -1274,9 +1274,10 @@
         // (a table as CSV: 'notes_table', as the table itself; the lines: 'notes')
         if (!proGate(isTable() && kind === 'csv' ? 'notes_table' : 'notes')) return;
         const d = clock.date(), z = (q) => String(q).padStart(2, '0'), stamp = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate());
-        const sep = commaMode ? ';' : ',', cell = (v) => '"' + String(v).replace(/"/g, '""') + '"';
-        const text = kind === 'csv' ? '﻿' + (isTable() ? tableRows().map((r) => r.map(cell).join(sep))
-          : [[tr('Line', '行'), tr('Calculation', '計算'), tr('Result', '結果')].map(cell).join(sep)].concat(memo().lines.map((l, i) => [i + 1, l, N.cache[i] && N.cache[i].ok ? N.cache[i].shown : ''].map(cell).join(sep)))).join('\r\n') + '\r\n' : asText() + '\n';
+        // ((2.2.0, refactor/codec-tools) the CSV written by csvText, as the tables of the tools
+        const sep = commaMode ? ';' : ',';
+        const text = kind === 'csv' ? csvText(isTable() ? tableRows()
+          : [[tr('Line', '行'), tr('Calculation', '計算'), tr('Result', '結果')]].concat(memo().lines.map((l, i) => [i + 1, l, N.cache[i] && N.cache[i].ok ? N.cache[i].shown : ''])), sep) : asText() + '\n';
         const name = 'QCalc-notes-' + stamp + (kind === 'csv' ? '.csv' : '.txt');
         savingWhat = 'notes';
         if (kind === 'csv' && window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', text); return; }
