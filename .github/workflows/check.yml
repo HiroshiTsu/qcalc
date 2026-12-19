@@ -71,6 +71,8 @@ jobs:
         run: node tests/refactor/r2-fixes.cjs .
       - name: The answers kept with how they were rounded (QRF-30) - the history file reads the value back
         run: node tests/refactor/result-fixes.cjs .
+      - name: The settings of the page of symbols in the data file (2.2.0) - written, read back, a wrong kind or length left out, cleared with the settings
+        run: node tests/refactor/backup-symbols.cjs .
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
