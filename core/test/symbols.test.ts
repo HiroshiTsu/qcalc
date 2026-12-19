@@ -252,8 +252,10 @@ test('findSymbols: the order (the key typed in full, then a name before a readin
   const ids = (q: string, l: string, n: number) => findSymbols(q, l, n).map((s) => s.id).join(' ');
   assert.equal(ids('in', 'en', 6), 'in inverse infinity integers integral intersection'); // "in" typed in full, though only another name
   assert.equal(ids('ta', 'en', 6), 'tan greek-tau tanh'); // tangent (a name) before tau (a reading), though longer
-  assert.equal(ids('de', 'en', 6), 'delta-capital def-equal derivative decimal-mark degree det');
-  assert.equal(ids('かく', 'ja', 6), 'angle degree probability brackets');
+  // (S4, 12-20: within the same kind of name, the earlier stage of school first, then the shorter; before, the shorter only gave
+  // 'delta-capital def-equal derivative decimal-mark degree det': Delta (5 letters, high school) before decimal mark (elementary))
+  assert.equal(ids('de', 'en', 6), 'decimal-mark degree delta-capital derivative def-equal det');
+  assert.equal(ids('かく', 'ja', 6), 'angle degree brackets probability'); // (S4: the brackets of elementary school before probability of high school)
   assert.equal(findSymbols('in', 'en', 3).length, 3); assert.equal(ids('in', 'en', 1), 'in'); assert.equal(ids('lo', 'en', 2), 'log log-base');
   // the first key found at the second place of the keys (a mutant of lo !== -1, lo !== 1, missed them: CI of 3c159d28)
   assert.equal(ids('absolute value of', 'en', 3), 'abs'); assert.equal(ids('2乗', 'ja', 1), 'squared'); assert.equal(ids('zzz', 'en', 3), '');
@@ -382,6 +384,9 @@ test('S2: the fields of the page of symbols, each with a name in the 10 language
   assert.equal(KEY_FIELDS[0], 'mine');
   for (const f of KEY_FIELDS) for (const l of LANGS) { const n = fieldName(f, l); assert.ok(n && n.length <= 14, f + ' ' + l + ' ' + n); }
   assert.equal(fieldName('calculus', 'ja'), '解析'); assert.equal(fieldName('greek', 'xx'), fieldName('greek', 'en'));
+  // every field of the ledger has a name too (the dictionary lists them all, S3); an unknown one none
+  for (const f of FIELDS) for (const l of LANGS) assert.ok(fieldName(f, l), f + ' ' + l);
+  assert.equal(fieldName('no-such', 'en'), '');
   // every field of the page has keys; each key of a field is a symbol QCalc computes with (not a sign only for writing)
   for (const f of KEY_FIELDS.slice(1)) {
     const ks = keysOf(f, { pins: [], recent: [] }, 'en');
@@ -406,7 +411,9 @@ test('S2: what a key types (the ins of the ledger or its first character; the fo
   // alone when they are the same, English where the language is not written yet (until S4)
   const T = (id: string, l: string) => keyOf(symbolById(id) as never, l).title;
   assert.equal(T('sum', 'en'), 'summation (sum)'); assert.equal(T('sum', 'ja'), '総和（シグマ）（しぐま）'); assert.equal(T('pi', 'en'), (symbolById('pi') as never as { name: { en: string } }).name.en);
-  assert.equal(T('sum', 'de'), 'summation (sum)'); assert.equal(T('le', 'zh-TW'), 'less than or equal to (is at most)');
+  // (S4, 12-20: the 8 other languages written: German Summe, its reading the same word; Chinese with full-width brackets; a language not
+  // written falls back to English)
+  assert.equal(T('sum', 'de'), 'Summe'); assert.equal(T('le', 'zh-TW'), '小於或等於（小於等於）'); assert.equal(T('sum', 'xx'), 'summation (sum)');
 });
 
 test('S2: recent and pinned symbols — kept only as ids of the ledger, the newest first, without repeats, at most 12 recent and 20 pinned', () => {
@@ -450,4 +457,16 @@ test('S2: the candidates under the field: symbols by their names that QCalc comp
   assert.equal(candidates('nabla', 'en', 3).length, 0); assert.ok(candidates('s', 'en', 2).length <= 2);
   // (looked for among more than asked: the signs only for writing found first leave room for the others)
   assert.deepEqual(candidates('in', 'en', 2).map((k) => k.id), ['in', 'inverse']);
+});
+
+// S4 (12-20): a word that begins several names (raíz cuadrada, raíz cúbica, raíz cuarta) gave the shortest name first: ∜ before √ in
+// Spanish, ∛ in Italian and Portuguese, and √ was not among the 2 chips. Among the same kind of match, the symbol of the earlier stage of
+// school comes first (√ junior high, ∛ ∜ high school); then the shorter name.
+test('S4: among names that begin with the word typed, the symbol learned first comes first (raíz → √)', () => {
+  // (∛ and ∜: the same stage and names of the same length, raiz cubica and raiz cuarta: their order is the ledger's)
+  assert.deepEqual(findSymbols('raíz', 'es', 3).map((s) => s.id).sort(), ['cbrt', 'fourth-root', 'sqrt']); assert.equal(findSymbols('raíz', 'es', 1)[0].id, 'sqrt');
+  assert.equal(findSymbols('radice', 'it', 1)[0].id, 'sqrt'); assert.equal(findSymbols('raiz', 'pt-BR', 1)[0].id, 'sqrt');
+  assert.equal(candidates('raíz', 'es', 2)[0].label, '√');
+  // the kind of match still comes before the stage: an exact name before a longer one, a name before a reading
+  assert.equal(findSymbols('sum', 'en', 1)[0].id, 'sum'); assert.equal(findSymbols('le', 'en', 1)[0].id, 'le');
 });

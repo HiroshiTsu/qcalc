@@ -33,6 +33,7 @@ QCalc 2.2 liest mehr Zeichen der Mathematik so, wie Schulbücher sie schreiben, 
 - **Zeichen der Schulbücher**: `≦` und `≧`, `₅C₂`, `₅P₂` und `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` und `ℯ` werden berechnet. Kleine griechische Buchstaben außer π (α, β, θ, σ …) sind Buchstaben wie im Schulbuch; die Konstanten haben ihre Namen (`fine_structure`, `golden`) ([Wie Ausdrücke gelesen werden](#reading)).
 - **Lesarten angezeigt**: log ohne Basis ist der natürliche Logarithmus (die Taste log₁₀ und `lg` geben den Zehnerlogarithmus), `6÷2 (1+2)` mit Leerzeichen nach der Division wird von links gerechnet, `¬(1 > 2)` ist „nicht“, und 0⁰ bleibt stehen, mit dem Grund.
 - **Zeichen zum Schreiben**: ≈, ≒ und andere Zeichen, die nicht zum Rechnen sind, halten eine Rechnung an, mit dem Grund; in einer Notiz (in Anführungszeichen) dürfen sie stehen.
+- **Symboltasten und Wörterbuch**: die Tastenseite ≦∈α hat die Zeichen nach Gebiet, zuerst „Meine Zeichen“; ein getippter Name (`leq`, `alpha`, `sum`) schlägt sein Zeichen vor; [[Learn: the math of each calculation]] › [[Symbols]] hat eine Karte für jedes der 183 Zeichen ([Symboltasten und Wörterbuch](#symbol-keys)).
 
 ## new-2-1 | Neu in 2.1
 QCalc 2.1 bringt eine zweite Rechen-Engine für symbolische Mathematik, eine Eingabe von Formeln wie im Lehrbuch und mehr Sorgfalt mit Ihren Daten.
@@ -353,6 +354,19 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, klappen die Tasten von selbst weg (wie mit ⌄). Sie kommen zurück am Ende des Verlaufs (auch nach einem Wischen, oder wenn der Finger dort nach oben gleitet), mit einem Tippen ins Eingabefeld, mit ⌃ oder wenn eine Antwort des Verlaufs ins Feld gesetzt wird. Nicht im Querformat oder mit zwei Spalten. [[Hide the keys when scrolling back the history]] in den Einstellungen schaltet es aus.
 :tip: Auf einem Bildschirm ab 840 dp Breite, auf dem mit zwei Seiten jede Taste 48 dp oder mehr behält (ein Tablet, ein aufgeklapptes Foldable, ein breites Fenster eines Chromebooks), stehen „123“ und eine Funktionsseite nebeneinander. Die Reiter wechseln nur die Funktionsseite.
 :tip: Eine fünfte Seite, [[Bits]], kommt mit [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasten für Programmierer](#programmer)).
+
+## symbol-keys | Symboltasten und das Wörterbuch der Zeichen
+:what: Die Tastenseite ≦∈α hat die Zeichen der Mathematik nach Gebiet: Relationen (≤ ≠ ≈), Mengen (∈ ∪ ∩), Logik (∧ ∨ ¬), Analysis (∫ Σ lim), griechische Buchstaben und mehr. Das Wörterbuch in [[Learn: the math of each calculation]] sagt zu jedem der 183 Zeichen, wie es gelesen wird, was es bedeutet und wie QCalc damit rechnet.
+:step: Tippen Sie auf den Reiter ≦∈α. ◀ und ▶ wechseln zum Gebiet davor und danach; der Name des Gebiets öffnet die Liste aller Gebiete.
+:step: Tippen Sie auf ein Zeichen, um es einzugeben. ∫, Σ, ∏, lim und d/dx öffnen ihre Formulare wie auf der Seite [[Calculus]]; |x|, ⌊x⌋ und ‖v‖ geben beide Zeichen ein, mit dem Cursor dazwischen.
+:step: Halten Sie ein Zeichen gedrückt, um es an „Meine Zeichen“, das erste Gebiet, anzuheften (nochmals gedrückt halten löst es). Dort folgen die zuletzt benutzten Zeichen den angehefteten.
+:example: Im Gebiet „Relationen“ ≤ tippen → `x ≤ 3` ist ohne die Tastatur des Telefons eingegeben
+:tip: Ein getippter Name zeigt das Zeichen unter den Vorschlägen: `leq` gibt ≤, `alpha` gibt α, `sum` gibt Σ, auch deutsche Namen wie `Wurzel`. Ein Tipp setzt das Zeichen an die Stelle des Namens.
+:tip: Mit der Tastatur des Telefons getippt, werden <= >= != -> zu ≤ ≥ ≠ →; 5!=120 bleibt Fakultät und Gleichheitszeichen. Um sie so zu lassen, wie sie getippt sind, schalten Sie [[Replace <= >= != -> with ≤ ≥ ≠ → as you type]] in [[More settings]] aus.
+:step: Für das Wörterbuch öffnen Sie [[Learn: the math of each calculation]] im Menü (☰) und wählen die Stufe [[Symbols]]. Unter [[Symbol of the day]] stehen die Zeichen nach Gebiet, jedes Gebiet mit einem Überblick.
+:step: Tippen Sie auf ein Zeichen. Seine Karte sagt, wie es gelesen wird; ob QCalc damit rechnet, eine Lesart gewählt hat oder es nur zum Schreiben führt; einen häufigen Fehler; von der Engine berechnete Beispiele (ein Tipp setzt eines ins Eingabefeld) und verwandte Zeichen. ∫ und Σ haben einen Schieberegler. [[Pin to My symbols]] legt es auf das erste Gebiet der Tasten.
+:tip: [[Practice with cards]] zeigt ein Zeichen; [[Show]] nennt Name und Bedeutung. Ein mit [[I knew it]] markiertes Zeichen kommt erst wieder, wenn alle gelernt sind.
+:note: Zeichen zum Schreiben (≈, ∀, ⊥ …) halten eine Rechnung mit dem Grund an; in Anführungszeichen, als Notiz, können sie geschrieben werden ([Wie Ausdrücke gelesen werden](#reading)).
 
 ## boxes | Kästchen □ (die Formulare)
 :what: Die Tasten für Integral und Grenzwert öffnen ein Formular mit Kästchen □. Kästchen ausfüllen, und der Ausdruck ist fertig.

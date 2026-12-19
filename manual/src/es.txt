@@ -33,6 +33,7 @@ QCalc 2.2 lee más signos de las matemáticas tal como los escriben los libros d
 - **Signos de los libros de texto**: se calculan `≦` y `≧`, `₅C₂`, `₅P₂` y `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` y `ℯ`. Las letras griegas minúsculas, salvo π (α, β, θ, σ…), son letras, como en un libro de texto; las constantes tienen sus nombres (`fine_structure`, `golden`) ([Cómo se leen las expresiones](#reading)).
 - **Lecturas a la vista**: log sin base es el logaritmo natural (la tecla log₁₀ y `lg` dan el decimal), `6÷2 (1+2)`, con un espacio después de la división, se calcula de izquierda a derecha, `¬(1 > 2)` es el «no» lógico, y 0⁰ queda como está, con el motivo.
 - **Signos para escribir**: ≈, ≒ y otros signos que no son para calcular detienen el cálculo, con el motivo; en una nota (entre comillas) se pueden escribir.
+- **Teclas de símbolos y diccionario**: la página ≦∈α de las teclas tiene los signos por campo, primero «Mis símbolos»; un nombre escrito (`leq`, `alpha`, `sum`) sugiere su signo; [[Learn: the math of each calculation]] › [[Symbols]] tiene una tarjeta para cada uno de los 183 signos ([Teclas de símbolos y diccionario](#symbol-keys)).
 
 ## new-2-1 | Novedades de 2.1
 QCalc 2.1 añade un segundo motor para la matemática simbólica, una forma de escribir fórmulas como en un libro de texto y más cuidado con tus datos.
@@ -353,6 +354,19 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :tip: Al volver atrás en el historial una pantalla o más con el dedo, las teclas se pliegan solas (como con ⌄). Vuelven al llegar al final del historial (también tras deslizarlo con impulso, o al deslizar el dedo hacia arriba allí), al tocar el campo de entrada, con ⌃ o al poner una respuesta del historial en el campo. No en horizontal ni con dos columnas. [[Hide the keys when scrolling back the history]] en los ajustes lo desactiva.
 :tip: En una pantalla de 840 dp de ancho o más en la que, con dos páginas, cada tecla sigue midiendo 48 dp o más (una tableta, un plegable abierto, una ventana ancha de un Chromebook), «123» y una página de funciones aparecen una junto a otra. Las pestañas cambian solo el lado de las funciones.
 :tip: Una quinta página, [[Bits]], aparece con [[Show the Bits page of keys (for programmers)]] en [[More settings]] ([Teclas para programadores](#programmer)).
+
+## symbol-keys | Teclas de símbolos y diccionario de símbolos
+:what: La página ≦∈α de las teclas tiene los signos de las matemáticas por campo: relaciones (≤ ≠ ≈), conjuntos (∈ ∪ ∩), lógica (∧ ∨ ¬), cálculo (∫ Σ lim), letras griegas y más. El diccionario de [[Learn: the math of each calculation]] dice de cada uno de los 183 signos cómo se lee, qué significa y cómo lo calcula QCalc.
+:step: Toca la pestaña ≦∈α. ◀ y ▶ pasan al campo anterior y al siguiente; el nombre del campo abre la lista de todos los campos.
+:step: Toca un signo para escribirlo. ∫, Σ, ∏, lim y d/dx abren sus formularios, como en la página [[Calculus]]; |x|, ⌊x⌋ y ‖v‖ escriben los dos signos con el cursor entre ellos.
+:step: Mantén pulsado un signo para fijarlo en «Mis símbolos», el primer campo (mantenlo pulsado otra vez para quitarlo). Allí, tras los fijados, vienen los signos usados por última vez.
+:example: En el campo «Relaciones», toca ≤ → `x ≤ 3` queda escrito sin el teclado del teléfono
+:tip: Un nombre escrito muestra el signo entre las sugerencias: `leq` da ≤, `alpha` da α, `sum` da Σ, y también nombres en español como `raíz`. Al tocarlo, el signo ocupa el lugar del nombre.
+:tip: Escritos con el teclado del teléfono, <= >= != -> se convierten en ≤ ≥ ≠ →; 5!=120 sigue siendo un factorial y un igual. Para dejarlos como se escribieron, desactiva [[Replace <= >= != -> with ≤ ≥ ≠ → as you type]] en [[More settings]].
+:step: Para el diccionario, abre [[Learn: the math of each calculation]] en el menú (☰) y elige el nivel [[Symbols]]. Bajo [[Symbol of the day]] están los signos por campo, cada campo con un resumen.
+:step: Toca un signo. Su tarjeta dice cómo se lee; si QCalc calcula con él, eligió una lectura o lo deja para escribir; un error frecuente; ejemplos calculados por el motor (un toque pone uno en el campo de entrada) y signos relacionados. ∫ y Σ tienen un control deslizante. [[Pin to My symbols]] lo pone en el primer campo de las teclas.
+:tip: [[Practice with cards]] muestra un signo; [[Show]] dice su nombre y su significado. Un signo marcado con [[I knew it]] vuelve solo cuando se han aprendido todos.
+:note: Los signos para escribir (≈, ∀, ⊥ …) detienen un cálculo con el motivo; entre comillas, como nota, se pueden escribir ([Cómo se leen las expresiones](#reading)).
 
 ## boxes | Casillas □ (los formularios)
 :what: Las teclas de integral y límite abren un formulario con casillas □. Rellénalas y la expresión queda hecha.

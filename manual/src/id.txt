@@ -33,6 +33,7 @@ QCalc 2.2 membaca lebih banyak tanda matematika seperti yang ditulis buku pelaja
 - **Tanda buku pelajaran**: `≦` dan `≧`, `₅C₂`, `₅P₂` dan `₃H₂`, `log₂ 8`, `∜16`, `‖v‖`, dan `ℯ` dihitung. Huruf Yunani kecil kecuali π (α, β, θ, σ …) adalah huruf, seperti di buku pelajaran; konstanta punya namanya (`fine_structure`, `golden`) ([Cara ekspresi dibaca](#reading)).
 - **Cara baca ditampilkan**: log tanpa basis adalah logaritma natural (tombol log₁₀ dan `lg` memberi logaritma basis 10), `6÷2 (1+2)` dengan spasi setelah pembagian dihitung dari kiri, `¬(1 > 2)` adalah “bukan” logika, dan 0⁰ dibiarkan apa adanya, dengan alasannya.
 - **Tanda untuk menulis**: ≈, ≒, dan tanda lain yang bukan untuk menghitung menghentikan perhitungan, dengan alasannya; di dalam catatan (dalam tanda kutip) tanda itu boleh ditulis.
+- **Tombol simbol dan kamus**: halaman tombol ≦∈α berisi tanda menurut bidang, diawali "Simbolku"; nama yang diketik (`leq`, `alpha`, `sum`) menyarankan tandanya; [[Learn: the math of each calculation]] › [[Symbols]] berisi kartu untuk setiap tanda dari 183 tanda ([Tombol simbol dan kamus](#symbol-keys)).
 
 ## new-2-1 | Yang baru di 2.1
 QCalc 2.1 menambahkan mesin kedua untuk matematika simbolik, cara mengetik rumus seperti di buku pelajaran, dan penanganan data Anda yang lebih hati-hati.
@@ -353,6 +354,19 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Menggulir riwayat ke belakang satu layar atau lebih dengan jari melipat tombol dengan sendirinya (seperti ⌄). Tombol kembali di ujung riwayat (juga setelah gulir cepat, atau dengan menggeser jari ke atas di sana), dengan ketukan pada kolom input, ⌃, atau saat jawaban dari riwayat dimasukkan ke kolom. Tidak berlaku dalam posisi miring atau dengan dua kolom. [[Hide the keys when scrolling back the history]] di setelan mematikannya.
 :tip: Di layar selebar 840 dp atau lebih tempat setiap tombol tetap berukuran 48 dp atau lebih dengan dua halaman (tablet, ponsel lipat yang terbuka, jendela lebar di Chromebook), “123” dan satu halaman fungsi tampil berdampingan. Tab hanya mengganti sisi fungsi.
 :tip: Halaman kelima, [[Bits]], muncul dengan [[Show the Bits page of keys (for programmers)]] di [[More settings]] ([Tombol pemrogram](#programmer)).
+
+## symbol-keys | Tombol simbol dan kamus simbol
+:what: Halaman tombol ≦∈α berisi tanda-tanda matematika menurut bidang: relasi (≤ ≠ ≈), himpunan (∈ ∪ ∩), logika (∧ ∨ ¬), kalkulus (∫ Σ lim), huruf Yunani, dan lainnya. Kamus di [[Learn: the math of each calculation]] menjelaskan untuk setiap tanda dari 183 tanda cara membacanya, artinya, dan cara QCalc menghitungnya.
+:step: Ketuk tab ≦∈α. ◀ dan ▶ pindah ke bidang sebelum dan sesudahnya; nama bidang membuka daftar semua bidang.
+:step: Ketuk sebuah tanda untuk mengetiknya. ∫, Σ, ∏, lim, dan d/dx membuka formulirnya, seperti di halaman [[Calculus]]; |x|, ⌊x⌋, dan ‖v‖ mengetik kedua tanda dengan kursor di antaranya.
+:step: Sentuh lama sebuah tanda untuk menyematkannya ke "Simbolku", bidang pertama (sentuh lama lagi untuk melepasnya). Di sana, tanda yang terakhir dipakai menyusul tanda yang disematkan.
+:example: Di bidang "Relasi", ketuk ≤ → `x ≤ 3` terketik tanpa papan ketik ponsel
+:tip: Nama yang diketik menampilkan tandanya di antara saran: `leq` memberi ≤, `alpha` memberi α, `sum` memberi Σ, juga nama dalam bahasa Indonesia seperti `akar`. Ketukan menaruh tanda di tempat nama itu.
+:tip: Diketik dengan papan ketik ponsel, <= >= != -> menjadi ≤ ≥ ≠ →; 5!=120 tetap faktorial dan tanda sama dengan. Agar tetap seperti yang diketik, matikan [[Replace <= >= != -> with ≤ ≥ ≠ → as you type]] di [[More settings]].
+:step: Untuk kamus, buka [[Learn: the math of each calculation]] di menu (☰) dan pilih tingkat [[Symbols]]. Di bawah [[Symbol of the day]], tanda-tanda tersusun menurut bidang, tiap bidang dengan ringkasannya.
+:step: Ketuk sebuah tanda. Kartunya menjelaskan cara membacanya; apakah QCalc menghitung dengannya, memilih satu cara baca, atau menyimpannya untuk menulis; kesalahan yang sering terjadi; contoh yang dihitung mesin (ketukan menaruh satu contoh ke kolom input) dan tanda yang berkaitan. ∫ dan Σ punya penggeser. [[Pin to My symbols]] menaruhnya di bidang pertama tombol.
+:tip: [[Practice with cards]] menampilkan sebuah tanda; [[Show]] memberi nama dan artinya. Tanda yang ditandai [[I knew it]] baru muncul lagi setelah semua dipelajari.
+:note: Tanda untuk menulis (≈, ∀, ⊥ …) menghentikan perhitungan dengan alasannya; di dalam tanda kutip, sebagai catatan, tanda itu dapat ditulis ([Cara ekspresi dibaca](#reading)).
 
 ## boxes | Kotak □ (formulir)
 :what: Tombol integral dan limit membuka formulir dengan kotak □. Isi kotaknya dan ekspresi pun terbentuk.
