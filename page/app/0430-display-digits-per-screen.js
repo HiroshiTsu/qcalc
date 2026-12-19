@@ -203,14 +203,42 @@
   // ((fix/pilot-price-split-reading, 12-15) a decimal worked out exactly (the engine's form: "13580246791358023", "1469.06") shown with the
   // digits of a screen as fmtDigits shows a JavaScript number, and noted the same way (digitsSeen); every digit is kept (fmtDigits goes
   // through the 16 digits of a Number: a price of 17 digits was shown with its last ones wrong, P2 of pilot-price-split.md)
-  function fmtDigitsDec(key, t) {
-    const r = digitsRule(key, null, undefined, 'js');
+  // ((2.2.0, D-060【３】 continued, refactor/tools-decimal) x: a decimal text, an exact decimal { m, e }, or a quotient { n, d } of two (d
+  // not 0), worked out with BigInt to the digits needed (decQuotText: at least 25 significant digits, the last one marking a remainder, so
+  // that rounding it is the exact rounding of n / d); auto, kind and small as fmtDigits: a % or a ratio that is not 0 and rounds to 0 is
+  // shown with SMALL_SIG significant digits. The value noted for "before rounding" is the decimal, or a quotient that does not end to 20
+  // significant digits (a JavaScript number gave 15)
+  function fmtDigitsDec(key, x, auto, kind, small) {
+    let t = x, cut = false;
+    if (typeof x !== 'string') {
+      if (x.d) {
+        const mag = (d) => (d.m < 0n ? -d.m : d.m).toString().length + d.e, n = Math.max(0, mag(x.d) - mag(x.n) + 1) + 25;
+        t = QalcCore.numbers.decQuotText(x.n, x.d, n);
+        cut = t.length - t.indexOf('.') - 1 > n; // (a remainder: the digit after the n decimals)
+        if (!cut) t = t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); // (a quotient that ends, without the zeros after it: 0.125)
+      } else t = decText(x);
+    }
+    const r = digitsRule(key, auto, kind, 'js');
     const p = roundDigits(t, r.m, r.n, r.zeros, r.minDec, false, r.round);
     if (p === null) return '';
-    const out = groupedNum(p);
+    const tiny = !!small && !r.chosen && p !== null && !/[1-9]/.test(p) && /[1-9]/.test(t);
+    const p3 = tiny ? roundDigits(t, 'sig', SMALL_SIG, false, 0, false, 'half') : null;
+    const out = tiny ? decSmall(p3) : groupedNum(p);
     // ((fix/pilot-price-split-reading, QRF-02) the value and the number shown noted as decimals (texts), not as JavaScript numbers
-    if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v: t, n: p });
+    if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v: cut ? roundDigits(t, 'sig', 20, false, 0, true, 'half') : t, n: tiny ? p3 : p });
     return out;
+  }
+  // a decimal of a few significant digits (roundDigits) shown as statNum shows a JavaScript number: "0.00001", "1.23 × 10^−7" below 10^−6
+  function decSmall(p) {
+    const x = /^(-?)(\d*)\.?(\d*)(?:E([+-]?\d+))?$/.exec(p);
+    if (!x) return p;
+    const all = x[2] + x[3], lead = all.match(/^0*/)[0].length, digits = all.slice(lead).replace(/0+$/, '');
+    if (!digits) return '0';
+    const e = x[2].length - lead - 1 + (x[4] ? Number(x[4]) : 0); // (the value is d.ddd × 10^e) // num-ok: count
+    // (written in the engine's form, then grouped in the number format by groupedNum)
+    const plain = e < -6 ? digits[0] + (digits.length > 1 ? '.' + digits.slice(1) : '')
+      : e < 0 ? '0.' + '0'.repeat(-e - 1) + digits : digits.length > e + 1 ? digits.slice(0, e + 1) + '.' + digits.slice(e + 1) : digits + '0'.repeat(e + 1 - digits.length);
+    return groupedNum((x[1] ? '-' : '') + plain) + (e < -6 ? ' × 10^−' + String(-e) : '');
   }
   // the text of a row ("+33.333 %", "1,234.57 USD") with its first number as it was before rounding (15 significant digits: the tools
   // work out in JavaScript, about 15 are right; "+33.3333333333333 %"), or null: the number was not rounded, it was not shown by
