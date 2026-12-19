@@ -50,6 +50,8 @@ jobs:
         run: node tests/perf/regex-scan.cjs .
       - name: The patterns made linear give what the old ones gave (30,000 random texts each)
         run: node tests/perf/regex-same.cjs .
+      - name: When QCalc asks Google Play for its review sheet (the rules of 2.1.2, exit code)
+        run: node tests/retention/review-rules.cjs .
       - name: The core build refuses every import and export it does not know
         run: node tests/refactor/build-core-guard.mjs .
       - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)

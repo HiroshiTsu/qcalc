@@ -2,8 +2,10 @@
 // (reviewMoment('tool')), as the results of the other tools: the tools of IT (it.js, it-*.js), CAD (cad.js) and AR measuring (ar.js).
 // Until then the copyText and keepLine given to these tools did not go through reviewMoment. On the test page the app's
 // QalcNative.requestReview is stood in for by QalcDev.requestReview (recorded) and installTime by QalcDev.installTime; the clock of the
-// page is Playwright's (moved on past the first minute after the start). The conditions are those of 1.17.0, unchanged: installed 3 days
+// page is Playwright's (moved on past the first minute after the start). The conditions are those of 1.17.0: installed 3 days
 // or more, opened 5 times, no error, not in the first minute, not asked in the last 30 days (3 a year), not after a Pro sheet …
+// ((feature/retention-2612, 12-16) the first two changed: installed 2 days or more, used on 2 days with 3 successes or more (qalc.review:
+// useDays, good). The records of the tests have them (2 days, 5 successes), and RW08 is installed 1 day ago (2 days now may ask))
 //   RW01 IT (Logic and truth tables): Copy asks for the sheet once ('tool'), and a second copy does not ask again (the month)
 //   RW02 IT: Keep in the history asks (and the line is kept)
 //   RW03 IT: To the notes asks once the lines went into a memo (As a new memo on the sheet of the notes), not when the sheet was
@@ -37,7 +39,8 @@ const errors = [];
 // o: pro (a Pro build bought: true), inst (days since the installation), rec (qalc.review before the start), ruler (the kept ruler)
 async function open(browser, o) {
   o = Object.assign({ pro: true, inst: 4 }, o);
-  const rec = o.rec || { first: NOW - 4 * DAY, opens: 4, last: NOW - 2 * 3600000 };
+  const use = { useDays: [new Date(NOW - DAY).toDateString(), new Date(NOW).toDateString()], good: 5 };
+  const rec = Object.assign({}, use, o.rec || { first: NOW - 4 * DAY, opens: 4, last: NOW - 2 * 3600000 });
   const ctx = await browser.newContext({ viewport: { width: 412, height: 900 }, deviceScaleFactor: 1, hasTouch: true });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE.replace(/\/$/, '') });
   await ctx.addInitScript(([l, o, rec]) => {
@@ -289,7 +292,7 @@ const RULER = { ppm: 6.3, mode: 'ruler', unit: 'mm', ref: 'yen1', refName: '1-ye
   }
   // RW08
   {
-    const a = await itAction(L.copy, { inst: 2, rec: { first: NOW - 2 * DAY, opens: 9, last: NOW - 2 * 3600000 } });
+    const a = await itAction(L.copy, { inst: 1, rec: { first: NOW - 1 * DAY, opens: 9, last: NOW - 2 * 3600000 } });
     const base = { first: NOW - 90 * DAY, opens: 30, last: NOW - 2 * 3600000 };
     const b = await one({ inst: 90, rec: Object.assign({ asked: [NOW - 10 * DAY] }, base) }, async (H) => {
       await H.ff(61000);
@@ -306,7 +309,7 @@ const RULER = { ppm: 6.3, mode: 'ruler', unit: 'mm', ref: 'yen1', refName: '1-ye
       const name = await dl; await H.wait();
       return { ok, sheet, name, rev: await H.rev() };
     });
-    check('RW08', 'the conditions as they were: installed 2 days ago, a copy in IT does not ask; asked 10 days ago, an AR result does not ask; without Pro, Save as CSV (the Pro sheet, nothing saved) does not ask',
+    check('RW08', 'the conditions: installed 1 day ago, a copy in IT does not ask; asked 10 days ago, an AR result does not ask; without Pro, Save as CSV (the Pro sheet, nothing saved) does not ask',
       a.ok && a.rev.length === 0 && b.rev.length === 0 && c.ok && !c.name && c.rev.length === 0, { a: { ok: a.ok, rev: a.rev }, b, c });
   }
   // RW09

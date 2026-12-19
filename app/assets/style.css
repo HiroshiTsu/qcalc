@@ -1737,6 +1737,17 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
    sheet, but at most a quarter of the screen's height (a fifth on short screens), so that "Buy" stays in sight; when
    the height limits it, it is narrower, with its frame around it */
 .sheet .pro-shot { margin: 0 12px 6px; }
+/* (feature/retention-2612) the photos of the Pro features in a strip at the top of the Pro panel, before it is bought */
+.pro-strip { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 12px; margin: 0 0 4px; }
+.pro-strip-item { flex: 0 0 64%; margin: 0; scroll-snap-align: start; }
+.pro-strip-item img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--border, rgba(0,0,0,.12)); }
+.pro-strip-item figcaption { margin-top: 6px; font-size: 13px; line-height: 1.35; }
+.pro-strip-item figcaption b { display: block; font-size: 14px; }
+/* high precision has no photo: its digits stand for it, in the size of a photo (540 × 300) */
+.pro-digits { aspect-ratio: 540 / 300; border-radius: 12px; border: 1px solid var(--line); background: var(--accent-soft); color: var(--text, inherit);
+  padding: 12px 14px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
+.pro-digits-n { font-size: 28px; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
+.pro-digits-pi { font-size: 12px; line-height: 1.45; word-break: break-all; opacity: .85; }
 .sheet .pro-shot img {
   display: block; width: auto; height: auto; max-width: 100%; max-height: 25vh; margin: 0 auto;
   border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); pointer-events: none;

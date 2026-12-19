@@ -974,14 +974,16 @@
 
   // ---- In-App Review (feature/ratings, the author's decision of 2026-11-22): Google Play's own review sheet, with the
   // Play In-App Review Library, which only the build for Google Play has (PlayReview.java, QalcNative.reviewAvailable;
-  // the build without billing has neither). Asked for only when all of these hold (decided on 2026-11-21):
-  //   1. installed 3 days ago or more (Android's time of the first installation; else the first start counted here)
-  //   2. opened 5 times or more (starts at least 30 minutes apart)
+  // the build without billing has neither). Asked for only when all of these hold (decided on 2026-11-21; 1 and 2 changed in
+  // feature/retention-2612, the owner's request of 12-16: few kept QCalc 7 days and none was asked, so "kept using" is now days of use):
+  //   1. installed 2 days ago or more (Android's time of the first installation; else the first start counted here)
+  //   2. used on 2 different days or more, with 3 successes or more (an answer without an error, or a moment of 4 below; until
+  //      12-16: opened 5 times, 30 minutes apart). (ChatGPT's proposal of 12-16, adopted: the successes too, not only the days)
   //   3. no error just before: no engine error or timeout and no error of the page in this session, the last
   //      calculation not an error, "Send a bug report or an idea" not opened in the last 7 days
   //   4. right after something worked: a 3D view looked at for 10 s or more and closed, a tool's result kept in the
   //      history, copied, shared or saved; (1.17.0, item 2 of the list, the owner's choice of 11-29 00:30) an answer of the
-  //      history copied, lines selected copied (as text or a table) or sent on (⋯), the 10th answer of a day without an
+  //      history copied, lines selected copied (as text or a table) or sent on (⋯), the 5th answer of a day without an
   //      error, a next step used
   //   5. 30 days or more since it was last asked for (and at most 3 times in 365 days); not for 180 days after "Rate on
   //      Google Play"
@@ -1015,8 +1017,8 @@
   function reviewWhy(now) {
     now = now || Date.now();
     const r = reviewRec(), since = installTime() || r.first || now;
-    if (now - since < 3 * DAY_MS) return 'days';
-    if ((Number(r.opens) || 0) < 5) return 'opens';
+    if (now - since < 2 * DAY_MS) return 'days';
+    if ((Array.isArray(r.useDays) ? r.useDays.length : 0) < 2 || (Number(r.good) || 0) < 3) return 'use';
     if (REVIEW.err || REVIEW.calcErr) return 'error';
     if (r.report && now - r.report < 7 * DAY_MS) return 'report';
     const asked = (r.asked || []).filter((t) => now - t < 365 * DAY_MS);
@@ -1031,6 +1033,8 @@
   }
   // something has just worked: ask for the sheet, a moment later, if everything above holds
   function reviewMoment(kind) {
+    // (a moment that worked is a success of its day: a tool's result kept, copied…; the 5th answer was counted by countGoodAnswer)
+    if (kind !== 'fifth') { const r = reviewRec(); noteUse(r); store.set('qalc.review', r); }
     if (!reviewApi() || (window.QalcNative && PRO.billing === 'debug')) return;
     setTimeout(() => { const api = reviewApi(); if (api && !reviewWhy()) askReview(api, kind); }, 1500);
   }
@@ -1044,12 +1048,20 @@
   // ((1.17.0, item 2 of the list, the owner's choice of 11-29 00:30) the answers of a day without an error: the 10th is a moment
   // that worked, for the review (until then only the 3D view and the results of the tools were: who uses the calculator alone
   // was never asked). Kept with the rest (qalc.review: day, eqs)
+  // ((feature/retention-2612, 12-16) the 5th of a day (it was the 10th: few reached it), and a success: its day among the days of use
+  // (the last 30, each once) and one more success (qalc.review: useDays, good))
+  function noteUse(r) {
+    const day = new Date().toDateString();
+    r.useDays = (Array.isArray(r.useDays) ? r.useDays.filter((d) => d !== day) : []).concat([day]).slice(-30);
+    r.good = (Number(r.good) || 0) + 1;
+  }
   function countGoodAnswer() {
     const r = reviewRec(), day = new Date().toDateString();
     if (r.day !== day) { r.day = day; r.eqs = 0; }
     r.eqs = (Number(r.eqs) || 0) + 1;
+    noteUse(r);
     store.set('qalc.review', r);
-    if (r.eqs === 10) reviewMoment('tenth');
+    if (r.eqs === 5) reviewMoment('fifth');
   }
   // the app reports the end of a request (only the test button says anything about it)
   function reviewDone(ev) {
@@ -7312,12 +7324,12 @@
     if (!history.length) {
       // nothing calculated yet: say what to do and offer a few examples to try
       const chips = el('div', { class: 'ex-chips' });
-      for (const x of STARTERS()) chips.append(tapButton(Object.assign({ class: 'ex-chip' + (x.expr ? '' : ' ex-open'), text: x.expr ? toDisplay(x.expr) : x.label }, x.say ? { 'aria-label': x.say + ' (' + toDisplay(x.expr) + ')', title: x.say } : {}), () => runStarter(x)));
+      for (const x of STARTERS().filter((x) => !x.more)) chips.append(tapButton(Object.assign({ class: 'ex-chip' + (x.expr ? '' : ' ex-open'), text: x.expr ? toDisplay(x.expr) : x.label }, x.say ? { 'aria-label': x.say + ' (' + toDisplay(x.expr) + ')', title: x.say } : {}), () => runStarter(x)));
       histEl.append(el('div', { class: 'empty' },
         el('div', { class: 'empty-t', html: tr('Type an expression and press <b>=</b>: the results stay here', '式を入力して <b>=</b> を押すと、ここに結果が残ります') }),
         el('div', { class: 'empty-sub', text: tr('Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップで式に挿入、長押しでコピーできます。') }),
         el('div', { class: 'empty-try', text: tr('Tap an example to try it', '例をタップして試す') }), chips,
-        tapButton({ class: 'btn', text: tr('Examples and tips', '使い方と例を見る') }, () => openExamples()),
+        tapButton({ class: 'btn ex-more', text: tr('Examples and tips', '使い方と例を見る') }, () => openExamples()),
         // ((1.22.0, 1) the natural display is on for a new user: where to turn it off, one tap to its row in Settings)
         S.natural ? el('div', { class: 'empty-nat' }, tapButton({ class: 'linkish', text: tr('To type on one line: Settings › Input › Natural display', '1 行で入れたいときは：設定 › 操作 › 自然表示') }, () => openSettingAt('natural'))) : null));
       histEl.scrollTop = 0; // read from the top (results are followed at the bottom)
@@ -10740,7 +10752,10 @@
       'pt-BR': ['80 + 10%', '', '100 km to mi', '', [tr('Loan 300,000 · 30 years', 'ローン 30 万・30 年'), { amount: '300000', rate: '10', years: '30', method: 'equal' }]],
       id: ['150000 − 10%', '', '100 km to mi', '', [tr('Loan 500,000,000 · 20 years', 'ローン 5 億・20 年'), { amount: '500000000', rate: '8', years: '20', method: 'equal' }]] }[LANG]
       || ['80 − 15%', '', '100 km to mi', '', [tr('Loan 200,000 · 25 years', 'ローン 20 万・25 年'), { amount: '200000', rate: '3.5', years: '25', method: 'equal' }]];
-    return [{ expr: L[0], say: L[1] }, { expr: L[2], say: L[3] }, { tool: 'loan', label: L[4][0], vals: L[4][1] }, { graph: 'x^2 − 2x', label: '📈 y = x² − 2x' }];
+    // ((feature/retention-2612, the owner's request of 12-16) three, each showing what QCalc does best: a fraction kept exact, a price with
+    // a percentage of the language, a graph. The unit and the loan of each language (L[2] to L[4]) stay in "Examples and tips")
+    return [{ expr: '1/3 + 1/4', say: tr('Fractions stay exact', '分数のまま正確に') }, { expr: L[0], say: L[1] }, { graph: 'x^2 − 2x', label: '📈 y = x² − 2x' },
+      { more: true, expr: L[2], say: L[3] }, { more: true, tool: 'loan', label: L[4][0], vals: L[4][1] }];
   };
   function runStarter(x) {
     // (a price and a percentage as a decimal, as money is read: 48 + 20% = 57.6, not 288/5 = 57.6)
@@ -10902,6 +10917,14 @@
         tapButton({ class: 'btn manual-btn', text: '📖 ' + tr('User manual', '取扱説明書') }, () => openManual('')),
         el('div', { class: 'muted', text: tr('Every feature step by step, on the web and as a PDF', 'すべての機能を手順つきで（Web と PDF）') })));
       p.body.append(el('div', { class: 'section-title', text: tr('Examples (tap one to put it in the input field)', '式の例（タップすると入力欄に入ります）') }));
+      // ((feature/retention-2612) the examples of the first screen that are not there any more (3 are): the unit of the country and the
+      // loan of the language, as they were (the loan opens its tool with its values)
+      const own = el('div', { class: 'card ex-group' }, el('div', { class: 'ex-title', text: tr('Everyday examples', '身近な例') }));
+      for (const x of STARTERS().filter((x) => x.more)) {
+        own.append(x.expr ? el('button', { class: 'ex-row', onclick: () => useExample(x.expr) }, el('span', { class: 'mono ex-expr', text: toDisplay(x.expr) }), el('span', { class: 'ex-note', text: x.say || '' }))
+          : el('button', { class: 'ex-row ex-open', onclick: () => runStarter(x) }, el('span', { class: 'ex-expr', text: x.label }), el('span', { class: 'ex-note', text: tr('Opens the loan tool with these values', 'この値でローンの計算を開きます') })));
+      }
+      p.body.append(own);
       for (const [group, rows] of EXAMPLES) {
         const box = el('div', { class: 'card ex-group' }, el('div', { class: 'ex-title', text: group }));
         for (const [text, note] of rows) {
@@ -32520,7 +32543,30 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (window.QalcNative && QalcNative.refreshPro) QalcNative.refreshPro();
     return p;
   }
+  // ((feature/retention-2612, the owner's request of 12-16) what QCalc Pro adds, in pictures: the photos of the Pro features that the app has
+  // already (pro/<language>/*.webp, also shown by proPrompt), each with its line, in a strip at the top of the panel. Only before it is
+  // bought, and only in this panel, which the user opened: nothing is pushed elsewhere
+  const PRO_STRIP = [['3d', 'graph3d'], ['export', 'history'], ['notes', 'notes'], ['profile', 'profile'], ['tank_heads', 'tank'], ['stl', 'stl']];
+  function proStrip() {
+    const names = {};
+    for (const f of proFeatures()) names[f[3]] = f[1];
+    const strip = el('div', { class: 'pro-strip', role: 'list', 'aria-label': tr('What QCalc Pro adds', 'QCalc Pro でできること') });
+    // ((ChatGPT's proposal of 12-16, adopted) high precision, the strength of QCalc, first: it has no photo, so its digits (π, written
+    // here, not worked out) stand for it; its name and line are those of the list below)
+    const hp = PRO_FIXED().find((f) => f[3] === 'precision');
+    if (hp) strip.append(el('figure', { class: 'pro-strip-item pro-strip-digits', role: 'listitem' },
+      el('div', { class: 'pro-digits', 'aria-hidden': 'true' }, el('div', { class: 'pro-digits-n', text: '200 000' }),
+        el('div', { class: 'mono pro-digits-pi', text: 'π = 3.14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534211706798214808651…' })),
+      el('figcaption', {}, el('b', { text: hp[1] }), el('span', { text: hp[2] }))));
+    for (const [key, shot] of PRO_STRIP) {
+      const name = names[key] || '', line = PRO_LINE()[key] || name;
+      strip.append(el('figure', { class: 'pro-strip-item', role: 'listitem' }, el('img', { src: 'pro/' + PRO_PHOTO_LANG() + '/' + shot + '.webp', alt: name || line, width: 540, decoding: 'async' }),
+        el('figcaption', {}, el('b', { text: name }), el('span', { text: line }))));
+    }
+    return strip;
+  }
   function fillPro(body) {
+    if (!hasPro()) body.append(proStrip()); // ((QCalc実装2's review of 12-19, R-3) hasPro(): a build that locks nothing never sells
     const card = el('div', { class: 'card pro-state' });
     if (PRO.pro) {
       card.append(el('div', { class: 'pro-title', text: tr('✓ QCalc Pro is unlocked', '✓ QCalc Pro が使えます') }),
@@ -32578,11 +32624,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (feature/ratings) the free trial of 3D again, and Google Play's review sheet now (its conditions ignored)
       const R = reviewRec(), why = reviewWhy(), inst = installTime();
       const state = el('div', { class: 'form-hint dev-review' });
-      state.textContent = trf('Trial of 3D: {0}. Review sheet: installed {1} days ago, opened {2} times, last asked {3}; now: {4}',
-        '3D のお試し：{0}。レビュー：入れて {1} 日、開いた回数 {2}、最後に出した日 {3}、今：{4}',
+      state.textContent = trf('Trial of 3D: {0}. Review sheet: installed {1} days ago, used on {2} days ({5} successes), last asked {3}; now: {4}',
+        '3D のお試し：{0}。レビュー：入れて {1} 日、使った日 {2} 日（うまくいった回数 {5}）、最後に出した日 {3}、今：{4}',
         store.get('qalc.try3d', '') ? tr('used', '使用済み') : tr('not used', '未使用'),
-        Math.floor((Date.now() - (inst || R.first || Date.now())) / DAY_MS), Number(R.opens) || 0,
-        (R.asked || []).length ? new Date(R.asked[R.asked.length - 1]).toISOString().slice(0, 10) : '—', why || tr('it may be asked for', '出せる'));
+        Math.floor((Date.now() - (inst || R.first || Date.now())) / DAY_MS), Array.isArray(R.useDays) ? R.useDays.length : 0,
+        (R.asked || []).length ? new Date(R.asked[R.asked.length - 1]).toISOString().slice(0, 10) : '—', why || tr('it may be asked for', '出せる'), Number(R.good) || 0);
       body.append(
         el('button', { class: 'btn dev-try3d', text: tr('Give the free trial of 3D again', '3D のお試しを元に戻す'), onclick: () => {
           store.del('qalc.try3d'); TRY3D.used = false; TRY3D.on = false;
