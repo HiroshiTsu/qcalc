@@ -3068,6 +3068,8 @@
     "Example": "도형 예시",
     "Examples (tap one to put it in the input field)": "식의 예(탭하면 입력란에 들어갑니다)",
     "Examples and tips": "예시와 사용법",
+    "Add to the value": "값 뒤에 붙이기",
+    "Add {0}": "{0} 붙이기",
     "Exchange rates updated": "환율을 업데이트했습니다",
     "Expand": "전개",
     "Exponential": "지수 형식",

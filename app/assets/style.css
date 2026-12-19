@@ -1929,6 +1929,10 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
    number, and the choices go under it when the row is too narrow */
 .geo-size:has(.tool-mini-chips) input { min-width: 88px; }
 .tool-mini-chips { margin-left: auto; }
+/* ((2.2.0, D-053) the words a box may end with (円 万 億, % 割): beside the box, as its examples are, 48 px to the finger) */
+.tool-units { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.tool-units .area-chip { min-height: 48px; min-width: 48px; padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 15px; }
+.geo-size:has(.tool-units) input { min-width: 88px; }
 
 /* the heads of tanks and the quick-reference table (1.12.0, D1) */
 .head-more .seg.mini { flex-wrap: wrap; }
