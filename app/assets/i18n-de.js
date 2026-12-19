@@ -4656,6 +4656,8 @@
     "rates-not-loaded": () => "Der Rechenkern konnte die neuen Kurse nicht laden",
     "out-of-memory": () => "Nicht genug Speicher für die Rechnung",
     "nested-too-deeply": () => "Der Ausdruck ist zu tief verschachtelt",
+    "definition-too-long": () => "Die Definition ist zu lang (höchstens 20.000 Zeichen)",
+    "definition-stopped": () => "Die Definition dauerte zu lange und wurde abgebrochen (nicht gespeichert)",
     "name-and-value-needed": () => "Gib einen Namen und einen Wert ein",
     "check-value": (p1, L) => "Prüfe den Wert (" + L(p1) + ")",
     "function-name-characters": () => "Der Funktionsname enthält Zeichen, die nicht erlaubt sind",

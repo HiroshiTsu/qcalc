@@ -4668,6 +4668,8 @@
     "rates-not-loaded": () => 'El motor de cálculo no pudo cargar los nuevos tipos de cambio',
     "out-of-memory": () => 'No hay suficiente memoria para el cálculo',
     "nested-too-deeply": () => 'La expresión tiene demasiados niveles anidados',
+    "definition-too-long": () => 'La definición es demasiado larga (20.000 caracteres como máximo)',
+    "definition-stopped": () => 'La definición tardó demasiado y se detuvo (no se guardó)',
     "name-and-value-needed": () => 'Ingresa un nombre y un valor',
     "check-value": (p, L) => 'Revisa el valor (' + L(p) + ')',
     "function-name-characters": () => 'El nombre de la función tiene caracteres que no se pueden usar',

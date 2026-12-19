@@ -3639,6 +3639,9 @@
     // the engine's own messages (qalc-engine.cc)
     [/^Not enough memory for the calculation$/, () => '計算に必要なメモリが不足しました', 'out-of-memory'],
     [/^The expression is nested too deeply$/, () => '式の入れ子が深すぎます', 'nested-too-deeply'],
+    // ((2.2.0, SAN-01, D-060【２】) a definition longer than MAX_INPUT, and one stopped by its time limit (not saved))
+    [/^The definition is too long \(at most 20,000 characters\)$/, () => '定義が長すぎます（2 万文字まで）', 'definition-too-long'],
+    [/^The definition took too long and was stopped$/, () => '定義に時間がかかりすぎたため中止しました（保存していません）', 'definition-stopped'],
     [/^Enter a name and a value$/, () => '名前と内容を入力してください', 'name-and-value-needed'],
     [/^Check the value \((.*)\)$/, (m, p) => '内容を確認してください（' + localMessage(p) + '）', 'check-value'],
     [/^The function name contains characters that cannot be used$/, () => '関数名に使えない文字が含まれています', 'function-name-characters'],
@@ -24556,6 +24559,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // definition (tempFuncs) and checks in the engine's list of functions that they are still there. The names of the
   // calculation notes ("rent = 85000 JPY") are no variables of the calculator (a name stands for its expression in its
   // memo only, nothing is defined in the engine): they are listed under their memo, and a tap opens the memo there.
+  // ((2.2.0, SAN-01, D-060【２】) the time limit of a definition: the engine answers 3 s after it ("The definition took too long and
+  // was stopped", not saved) and starts again; a definition the page lets through (MAX_INPUT) takes milliseconds, a pathological one
+  // (20,000 x, xxx…x) took 7.9 s on a computer and 42 s under qemu, with nothing else answered meanwhile
+  const DEF_TIMEOUT = 10000;
   async function userDefs() {
     const r = await Bridge.send('user_defs');
     if (!r.ok) return r;
@@ -24585,7 +24592,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // a built-in name may be hidden, as x = 5 hides the unknown x: only to bring back what was deleted)
   async function defineAgain(kind, name, sig, value, temp, shadow) {
     if (!temp) {
-      const r = await Bridge.send(kind === 'function' ? 'define_func' : 'define_var', kind === 'function' ? { name, expr: value } : { name, value });
+      const r = await Bridge.send(kind === 'function' ? 'define_func' : 'define_var', kind === 'function' ? { name, expr: value, timeout: DEF_TIMEOUT } : { name, value, timeout: DEF_TIMEOUT });
       if (!r.ok) return localMessage(r.error) || tr('Could not save it', '保存できませんでした');
       const err = (r.messages || []).find((m) => m.type === 'error');
       return err ? localMessage(err.text) : '';
@@ -24744,8 +24751,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         await refreshDefined();
         refresh();
       };
-      addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value), value: normalizeExpr(vVal.value) }, [vName, vVal]));
-      addFn.addEventListener('click', () => save('define_func', { name: normalizeExpr(fName.value), expr: normalizeExpr(fExpr.value) }, [fName, fExpr]));
+      addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value), value: normalizeExpr(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
+      addFn.addEventListener('click', () => save('define_func', { name: normalizeExpr(fName.value), expr: normalizeExpr(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]));
       p.refresh = refresh;
     });
     p.refresh();

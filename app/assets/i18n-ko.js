@@ -4659,6 +4659,8 @@
     "rates-not-loaded": () => "계산 엔진이 새 환율을 불러오지 못했습니다",
     "out-of-memory": () => "계산에 필요한 메모리가 부족합니다",
     "nested-too-deeply": () => "식의 중첩이 너무 깊습니다",
+    "definition-too-long": () => "정의가 너무 깁니다(최대 20,000자)",
+    "definition-stopped": () => "정의에 시간이 너무 오래 걸려 중단했습니다(저장하지 않았습니다)",
     "name-and-value-needed": () => "이름과 값을 넣으세요",
     "check-value": (p1, L) => "값을 확인하세요(" + L(p1) + ")",
     "function-name-characters": () => "함수 이름에 쓸 수 없는 문자가 있습니다",
