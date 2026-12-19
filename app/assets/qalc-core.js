@@ -359,27 +359,10 @@ function checkRow(h) {
 }
 return Object.freeze({ FORMAT, checkRow });
 })();
-// ---- core/src/legacy.ts
-core.legacy = (function () {
-// QCalc core, the old functions that work with JavaScript numbers (fix/pilot-price-split-reading, ChatGPT's review of 12-15, QRF-04).
-// Moved here as they were from core/src/numbers.ts, so that numbers.ts and shop.ts give no JavaScript Number: these are for the tools of
-// app.js not moved to the core yet (exprNum: 66, exprIn: 4 on 12-15) and go away when the last of them is moved (refactor-design R3,
-// R5). A value, an exact result, what the history keeps and what is saved must not be made with them. boxNum was removed by D-060【４】
-// (12-20): the page reads every box with readAmount (core/src/numbers.ts) since refactor/field-policy.
-/** A plain number for an expression ("1500", "0.08"): 12 significant digits at most (the statistics count on them). */
-function exprNum(v) {
-    return String(+(+v).toPrecision(12)).replace('-', '−');
-}
-/** A number typed in a box, written for the engine as it was typed (its shortest decimal). */
-function exprIn(v) {
-    return String(+v).replace('-', '−');
-}
-return Object.freeze({ exprNum, exprIn });
-})();
 // ---- core/src/numbers.ts
 core.numbers = (function () {
 // QCalc core: reading the number boxes of the tools, and exact decimals and fractions (refactor/pilot-price-split, 12-15).
-// Moved out of app.js as they were (exactDec, roundExact, unitsValue, decOf; exprNum, exprIn now in legacy.ts; boxNum removed by D-060): the number format passed in
+// Moved out of app.js as they were (exactDec, roundExact, unitsValue, decOf; boxNum, exprNum and exprIn went to legacy.ts, which D-060 and D-061 removed): the number format passed in
 // (the core does not read the settings of the page). Erasable TypeScript only; no ?., ??, # (the syntax level of app.js, D-046 (2)).
 /** n / d as a Fraction, its denominator above 0 (a minus sign moved to n); a RangeError for a denominator of 0, a TypeError when not BigInts. */
 function frac(n, d) {

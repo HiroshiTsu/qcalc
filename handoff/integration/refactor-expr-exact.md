@@ -75,3 +75,10 @@ test-exprrows220 で式が変わった 32 行（前後の記録は [refactor-exp
 
 - 実機での確認：オーナーと。
 - QalcCore.legacy の 2 つの関数とファイルの削除：オーナーの判断を待つ。
+
+## D-061：QalcCore.legacy を消した（12-20 05:3x の承認）
+
+- refactor/remove-legacy：core/src/legacy.ts（exprNum・exprIn）を消した。移すだけ（ページは前のコミットから呼んでいない）。
+- 合わせて直した所：core/build-core.mjs の「作ったスクリプトが動くか」を numbers.exprText に替えた。core/test/numbers.test.ts の exprIn・exprNum の試験を消した。core/test/deps.test.ts は legacy.ts を除かなくなった（core のすべてのモジュールで JavaScript の数を見る）。page/types/globals.d.ts の legacy の行、注釈 3 か所。
+- qalc-core.js のモジュールは 11 から 10（QalcCore.legacy はない）。
+- 試験：CI と同じ 28 段 fails=0（npm test、check:core、build-core-guard、types、mutate-core、check6-strict ほか）。画面 4 本（toolnum210、statnum210、pnlfee210、residuals220）21/21（サーバー 8943）。
