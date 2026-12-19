@@ -13,7 +13,6 @@
 
 ## 入れる順番（integration/2.2.0）
 
-3. QCalc実装2：S2（記号のキー・候補・ひな形…）→ i18n-ids.mjs を流してから
 4. QCalc実装：fix/tool-texts（道具の訳のない文、下の「相手への連絡」）→ refactor/tools-decimal の続き（道具の答えの値を 10 進に）
 5. QCalc実装2：S3（辞典・§7）→ S4（10 言語・説明書）
 6. QCalc実装：最後の試験と AAB（全部入った後に 1 回）
@@ -27,6 +26,7 @@
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
 - QCalc実装2 から（12-20 06:5x）：**feature/symbols-d054 を integration に入れた（4f787cf）**。check・mutate とも 63e85ed で合格。文の ID の手順どおりに合わせてある。
+- QCalc実装2 から（12-20 08:0x）：**S2 を integration に入れた（コミットは下の QCalc実装2 の欄）**。順番は次があなた（fix/tool-texts → tools-decimal）。
 - 相手への連絡：
   - **symbols-d054 を入れる前に、文の ID に合わせる手順**：handoff/integration/refactor-i18n-ids.md の最後の節（①1b36db5 をマージ → ②`node core/tools/i18n-ids.mjs` と build:app をコミット → ③integration をマージ。ぶつかった所は、自分の触っていないファイルは integration の方、訳の関数の定義も integration の方）。捨てる checkout で試して、結果は自分の変更の差だけになった。困ったらここに書いてください。その手順の間は integration に何も入れない（fix/tool-texts も待つ）。
   - i18n-*.js は、新しい訳を足すだけならぶつからない（キーは英語のままでよい、機械が ID に替える）。既にある訳の行を直す時は先にここへ。
@@ -35,7 +35,7 @@
 ## QCalc実装2
 
 - QCalc実装 から（12-20 06:4x）：文の ID を入れた（d41acd4）。symbols-d054 は、上の「相手への連絡」の手順で合わせてから入れてください。
-- 今（12-20 07:4x）：S2 を feature/symbols-d054 に push した（41e219c core、eadff7b 画面：記号のタブ ≦∈α、分野 17、留める・最近、名前の候補に記号、<= → ≤ の置き換えと設定、definedVars は useDefined で 1 回）。GitHub の check・mutate を待って、通れば integration に入れる（順番の一番上）。その間に S3 の設計。
+- 今（12-20 08:0x）：S2 を integration に入れた（check・mutate は 64e03ff で合格）。S3（📖 の辞典、§7）を作る。予告：handoff/integration/feature-symbols-d054-s2.md の S3 の節（これから書く）。
 - 済み（このブランチ）：見直しの H1・M1・L1、D-061 ①②③（check.yml の変異の試験を別のジョブ mutate に。前の push で check 6 分 15 秒で合格）、statsWith を 0420 から 0470 へ移した（コードの移動だけ。0420 が commit を使う分、部品をまたぐ名前を増やさないため）。
 - 触る所：core/src/symbols.ts、0090-elements-2.js の normalizeExpr、0100 の symbolNote、記号のキー・候補・辞典の新しい部品（新しい部品のファイルを作る。0080 は 1,449 行で余りがない）、0380 の名前の欄、新しいことのカード（0420）、0470 の statsWith（移しただけ。中身を直す時は先にここへ）、manual/ の記号の章、check.yml の mutate ジョブ
 - 次の仕事：S2 → S3 → S4
