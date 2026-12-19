@@ -16,9 +16,9 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ts = createRequire(join(repo, 'package.json'))('typescript');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? Number(args[i + 1]) : d; };
 const MAX = opt('--max', 100000), JOBS = opt('--jobs', 4), LIST = args.includes('--list');
-const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts', 'result.ts', 'async.ts', 'engine.ts'];
+const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts', 'result.ts', 'async.ts', 'engine.ts', 'clock.ts'];
 // the unit tests run on a mutant of each file ((R1) history.ts and settings.ts: core/test/r1.test.ts)
-const TESTS = { 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/r3.test.ts'] };
+const TESTS = { 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts', 'core/test/rounding.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts', 'core/test/rounding.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/r3.test.ts'], 'clock.ts': ['core/test/clock.test.ts'] };
 // mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
 const EQUIVALENT = [
   ['numbers.ts', "const neg = d.m < 0n, all = d.m.toString().replace(/^-/, '')", '<→<=', 'd.m = 0 returned "0" before'],
@@ -59,6 +59,11 @@ const EQUIVALENT = [
   ['engine.ts', 'const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);', '-→', '(R3, pmRight) the count of digits right is the same for −a ± b and a ± b (roundTo is odd: half away from 0)'],
   ['engine.ts', 'for (let p = lead(b); p <= top; p++) { const lo = roundTo(a - b, p, x); if (lo === roundTo(a + b, p, x)) { n = lo === 0n', '<→<=', '(R3, pmRight) lo < 0 or ≤ 0: lo = 0 gave n = 0 before it'],
   ['engine.ts', 'for (let p = lead(b); p <= top; p++) { const lo = roundTo(a - b, p, x); if (lo === roundTo(a + b, p, x)) { n = lo === 0n', '0n→1n', '(R3, pmRight) the 0n of lo < 0n: lo = 0 gave n = 0 before it (the 0n of lo === 0n is killed)'],
+  ['numbers.ts', 'if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n)) return false;', '<→<=', '(QRF-30) v.m ≤ 0 differs from v.m < 0 only at v = 0, which then goes on to the sizes: 0 is not within a unit of a number shown that is not 0 (it is a unit or more); r.m ≤ 0 differs only at r = 0, which the first test left out'],
+  ['numbers.ts', 'if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n)) return false;', '0n→1n', '(QRF-30) m < 1 is m ≤ 0 for a BigInt: as <→<='],
+  ['numbers.ts', 'const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;', '<→<=', '(QRF-30) at m = 0, −0 is 0: the same size'],
+  ['numbers.ts', 'const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;', '0n→1n', '(QRF-30) m < 1 is m ≤ 0 for a BigInt: as <→<='],
+  ['result.ts', 'if (s === null || !parseDec(value)) return null;', '||→&&', '(QRF-30) with the number shown not a decimal, or the value not one, every fitsShown after it is false: null all the same'],
   ['settings.ts', "if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string') throw new TypeError('snapshot", '||→&&', '(R1) the first two: with src null or src.nf missing, the && reads a property of null or undefined, a TypeError all the same (the test checks a TypeError); the third is killed by a number format whose dec is not a text']
 ];
 
