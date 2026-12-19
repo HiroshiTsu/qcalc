@@ -11,6 +11,8 @@
 //             history.push, splice, unshift, pop, shift, sort, reverse, fill, copyWithin. 0, and it stays 0.
 //   latest    the generations counted by hand in app.js (R3, §5.2 row 5): ++x, x++, x += 1 of a name or a property ending in "seq" or
 //             "Seq" (cadSeq, U.seq …). Code moved to QalcCore.async.latest makes it go down.
+//   clock     the time read in app.js without the clock (R5): Date.now() and new Date() with nothing in it. 0, and it stays 0 (the
+//             page reads the time through clock.now() and clock.date(), QalcCore.clock).
 //   texts     the English texts of tr(…) and trf(…) in app.js with no translation in a language (the page's file and the tools' file
 //             together): one count for each of the 8 languages of the files.
 // Usage: node core/tools/ratchet.mjs            check against core/tools/ratchet-limits.json; exit 1 when a count went up
@@ -128,6 +130,19 @@ function handSeq() {
   return out;
 }
 
+// the time read without the clock in app.js
+function rawTime() {
+  const { sf } = parse('app.js');
+  const out = [];
+  (function walk(n) {
+    const isNow = ts.isCallExpression(n) && n.arguments.length === 0 && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'Date' && n.expression.name.text === 'now';
+    const isNew = ts.isNewExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'Date' && (!n.arguments || n.arguments.length === 0);
+    if (isNow || isNew) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: isNow ? 'Date.now()' : 'new Date()' });
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
+
 function translations() {
   const langs = readdirSync(ASSETS).map((f) => /^i18n-([A-Za-z-]+?)\.js$/.exec(f)).filter((m) => m && !/-tools$/.test(m[1])).map((m) => m[1]).sort();
   const out = {};
@@ -145,6 +160,8 @@ function translations() {
 
 function measure() {
   const counts = { numbers: {}, syntax: {}, shared: {}, stores: {}, texts: {} }, places = { numbers: {}, syntax: {}, shared: {}, stores: {}, texts: {} };
+  const rt = rawTime();
+  counts.clock = { 'app.js': rt.length }; places.clock = { 'app.js': rt };
   const hs = handSeq();
   counts.latest = { 'app.js': hs.length }; places.latest = { 'app.js': hs };
   const sw = storeWrites();
@@ -178,23 +195,23 @@ if (!limits && args[0] !== '--update') { console.error('ratchet: core/tools/ratc
 const first = !limits;
 if (first) limits = {};
 const up = [], down = [];
-for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'texts']) {
+for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'texts']) {
   for (const [name, n] of Object.entries(m.counts[kind])) {
     // a new file starts at 0 (a new file has no Number without a mark, no ?. ?? #, and a new language has every text)
-    const lim = kind === 'syntax' || kind === 'stores' ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
-    if (n > lim) up.push(kind + ' ' + name + ': ' + n + ' > ' + lim + (kind === 'syntax' || kind === 'stores' ? ' (' + m.places[kind][name].map((p) => p.line + ' ' + p.what).join(', ') + ')' : ''));
+    const lim = kind === 'syntax' || kind === 'stores' || kind === 'clock' ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
+    if (n > lim) up.push(kind + ' ' + name + ': ' + n + ' > ' + lim + (kind === 'syntax' || kind === 'stores' || kind === 'clock' ? ' (' + m.places[kind][name].map((p) => p.line + ' ' + p.what).join(', ') + ')' : ''));
     else if (n < lim) down.push(kind + ' ' + name + ': ' + lim + ' → ' + n);
   }
 }
 const total = (k) => Object.values(m.counts[k]).reduce((a, b) => a + b, 0);
-const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), texts: total('texts'), trKeys: m.keys, files: OWN.length };
+const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), texts: total('texts'), trKeys: m.keys, files: OWN.length };
 if (up.length && !(first && !up.some((u) => u.startsWith('syntax')))) {
   console.error('ratchet: went up (move the new place to the core, or mark it // num-ok: draw|count|index|approx when it is one of those; translate the new text):\n  ' + up.join('\n  '));
   console.error(JSON.stringify(summary));
   process.exit(1);
 }
 if (args[0] === '--update') {
-  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, texts: m.counts.texts };
+  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, clock: m.counts.clock, texts: m.counts.texts };
   writeFileSync(LIMITS, JSON.stringify(out, null, 1) + '\n');
   console.log(JSON.stringify(Object.assign({ written: 'core/tools/ratchet-limits.json' }, summary)));
 } else {

@@ -21,7 +21,8 @@ const cases = [
   ['RG09', 'exprNum( more in app.js (an old reader of a Number)', ['app.js', '\n;(function (exprNum) { return exprNum("1"); })(String);\n'], 1],
   ['RG10', 'one use more of the shared settings NF in app.js', ['app.js', '\n;(function () { return typeof NF; })();\n'], 1],
   ['RG11', 'a line pushed on the history outside histStore (R2)', ['app.js', '\n;(function (history) { history.push(1); })([]);\n'], 1],
-  ['RG12', 'a generation counted by hand (++fooSeq) in app.js (R3)', ['app.js', '\n;(function () { let fooSeq = 0; return ++fooSeq; })();\n'], 1]
+  ['RG12', 'a generation counted by hand (++fooSeq) in app.js (R3)', ['app.js', '\n;(function () { let fooSeq = 0; return ++fooSeq; })();\n'], 1],
+  ['RG13', 'the time read without the clock (Date.now()) in app.js (R5)', ['app.js', '\n;(function () { return Date.now(); })();\n'], 1]
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];
@@ -38,4 +39,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 12 ? 1 : 0);
+process.exit(fails.length || cases.length !== 13 ? 1 : 0);
