@@ -25667,6 +25667,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function boxNum(t, nf, asText) {
     return QalcCore.legacy.boxNum(t, nf || NF, asText);
   }
+  // ((2.2.0, refactor/field-policy, D-056) a number of a box of the 13 money tools read with what that box may hold (policy, one of
+  // QalcCore.numbers.POLICY: a sum of money, a rate, a count, shares, a fee): the place where they read their boxes. For now as before
+  // (boxNum reads everything in every box); the next commit reads with the policy (readAmount)
+  const FP = QalcCore.numbers.POLICY;
+  function boxAmount(t, policy) {
+    return boxNum(t);
+  }
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
   // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
   // them with BigInt; { m, e } is m × 10^e. A comparison worked out with these says "=" when the decimals are equal (29 % of 100 is 29:
@@ -26208,7 +26215,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ],
       hint: tr('"Change" is (B − A) / A: + for an increase, − for a decrease.', '増減率は (B − A) ÷ A です（増えたら ＋、減ったら −）。'),
       run: async (v) => {
-        const a = boxNum(v.a), b = boxNum(v.b);
+        const a = boxAmount(v.a, FP.money), b = boxAmount(v.b, FP.money);
         if (!v.a || !v.b) return { msg: tr('Enter A and B', 'A と B を入れてください') };
         if (!isFinite(a)) return { msg: tr('A must be a number', 'A は数にしてください'), bad: 'a' };
         if (!isFinite(b)) return { msg: tr('B must be a number', 'B は数にしてください'), bad: 'b' };
@@ -26241,7 +26248,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       caution: tr('The price per unit is rounded for showing; the comparison uses the exact values.', '前提：単価は表示のため丸めています（比べるときは丸める前の値）。'),
       run: async (v) => {
         if (!v.p1 || !v.q1 || !v.p2 || !v.q2) return { msg: tr('Enter the price and the amount of A and B', 'A と B の値段と量を入れてください') };
-        const p1 = boxNum(v.p1), p2 = boxNum(v.p2);
+        const p1 = boxAmount(v.p1, FP.money), p2 = boxAmount(v.p2, FP.money);
         if (!(p1 >= 0)) return { msg: tr('The price must be a number', '値段は数にしてください'), bad: 'p1' };
         if (!(p2 >= 0)) return { msg: tr('The price must be a number', '値段は数にしてください'), bad: 'p2' };
         // the amounts: a unit of mass or volume (per 100 g / 100 mL), or pieces
@@ -26252,7 +26259,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const s = String(q).trim(), m = UP_PIECES.exec(s), num = (m ? m[1] : s).trim();
           if (num && !/[^\d.,\s\u00a0\u202f]/.test(num)) {
             if (/[\s\u00a0\u202f]/.test(num) && !/^\d{1,3}(?:[\s\u00a0\u202f]\d{3})+(?:[.,]\d+)?$/.test(num)) return null;
-            const n = boxNum(num);
+            const n = boxAmount(num, FP.count);
             return n > 0 ? { n, kind: 'pc' } : null;
           }
           if (UP_PIECE.test(s)) return null; // (a word of pieces with more than one number, or with letters: not a count)
@@ -26360,7 +26367,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       hint: tr('Monthly payments with the interest of a year divided by 12. Equal principal: the first payment is the largest.', '毎月返す場合です（年利の 12 分の 1 を月の利息とします）。元金均等は最初の月がいちばん多くなります。'),
       caution: tr('Rounded to whole units at the end; a bank may round each payment and adjust the last one.', '前提：端数は最後に丸めています。金融機関の額とは、毎月の端数の扱いで少し違うことがあります。'),
       run: async (v) => {
-        const P0 = boxNum(v.amount), y = boxNum(v.years), R = v.rate === '' ? NaN : boxNum(v.rate);
+        const P0 = boxAmount(v.amount, FP.money), y = boxAmount(v.years, FP.count), R = v.rate === '' ? NaN : boxAmount(v.rate, FP.rate);
         if (!v.amount || !v.years || v.rate === '') return { msg: tr('Enter the amount, the interest and the years', '借りる額、年利、年数を入れてください') };
         if (!(P0 > 0)) return { msg: tr('The amount must be a number above 0', '借りる額は 0 より大きい数にしてください'), bad: 'amount' };
         if (!(R >= 0 && R < 100)) return { msg: tr('The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
@@ -26424,7 +26431,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       hint: tr('Interest added every month (the interest of a year divided by 12); a saving at the end of each month.', '利息は毎月（年利の 12 分の 1）付き、積立は毎月の終わりに入れるとします。'),
       caution: tr('Before tax on the interest; the interest rate is taken as fixed.', '前提：利息の税は引いていません。利率は変わらないとします。'),
       run: async (v) => {
-        const m = v.monthly === '' ? 0 : boxNum(v.monthly), R = v.rate === '' ? NaN : boxNum(v.rate), y = boxNum(v.years), s0 = v.start === '' ? 0 : boxNum(v.start);
+        const m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = v.rate === '' ? NaN : boxAmount(v.rate, FP.rate), y = boxAmount(v.years, FP.count), s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money);
         if (v.rate === '' || !v.years || (v.monthly === '' && v.start === '')) return { msg: tr('Enter the saving, the interest and the years', '積立額、年利、年数を入れてください') };
         if (!(m >= 0)) return { msg: tr('The saving must be a number', '積立額は数にしてください'), bad: 'monthly' };
         if (!(R >= 0 && R < 100)) return { msg: tr('The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
@@ -26508,7 +26515,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       caution: tr('The tax is worked out on this trade alone (20.315 %: Japan\'s rate for listed stocks, its parts of 15.315 % and 5 % rounded down one by one); losses offset in the year are not taken into account.', '前提：税はこの取引だけで計算します（20.315 % は上場株式の税率で、15.315 % と 5 % を別々に切り捨て）。年間の損益通算は考えません。'),
       run: async (v) => {
         if (!v.buy || !v.sell || !v.n) return { msg: tr('Enter the prices and the shares', '買値・売値・株数を入れてください') };
-        const b = boxNum(v.buy), s = boxNum(v.sell), n = boxNum(v.n), fb = feeOf(v.feeBuy), fs = feeOf(v.feeSell), rate = v.account === 'taxed' ? (v.tax === '' ? NaN : boxNum(v.tax)) : 0;
+        const b = boxAmount(v.buy, FP.money), s = boxAmount(v.sell, FP.money), n = boxAmount(v.n, FP.shares), fb = feeOf(v.feeBuy), fs = feeOf(v.feeSell), rate = v.account === 'taxed' ? (v.tax === '' ? NaN : boxAmount(v.tax, FP.rate)) : 0;
         if (!(b > 0)) return { msg: tr('The price bought at must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'buy' };
         if (!(s >= 0)) return { msg: tr('The price sold at must be a number', '売値は数にしてください'), bad: 'sell' };
         if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '100', 'n');
@@ -26585,7 +26592,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       run: async (v) => {
         if (v.mode === 'avg') {
           if (!v.buys.trim()) return { msg: tr('Enter the buys: a price and the shares on each line', '買いを、1 行に株価と株数で入れてください') };
-          const L = buyLines(v.buys), fees = v.fees === '' ? 0 : boxNum(v.fees);
+          const L = buyLines(v.buys), fees = v.fees === '' ? 0 : boxAmount(v.fees, FP.money);
           if (L.bad) return { msg: trf('Line {0}: write a price and the shares, such as 1000 100', '{0} 行目：1000 100 のように、株価と株数を書いてください', L.bad), bad: 'buys' };
           if (!(fees >= 0)) return { msg: tr('The fees must be a number', '手数料は数にしてください'), bad: 'fees' };
           let sum = 0, cnt = 0;
@@ -26599,7 +26606,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             { name: tr('Paid in all', '取得額の合計'), small: fees ? tr('with the fees', '手数料を含む') : '', value: money('avgcost', sum + fees), expr: `${L.buys.map((q) => exprNum(q.p) + ' × ' + exprNum(q.n)).join(' + ')}${fees ? ' + ' + exprNum(fees) : ''}` }] };
         }
         if (!v.n0 || !v.a0 || !v.goal) return { msg: tr('Enter the shares held, their average and the target', '持っている株数、今の平均、目標の平均を入れてください') };
-        const N = boxNum(v.n0), A = boxNum(v.a0), Tg = boxNum(v.goal);
+        const N = boxAmount(v.n0, FP.shares), A = boxAmount(v.a0, FP.money), Tg = boxAmount(v.goal, FP.money);
         if (countRatio(v.n0)) return countMsg(tr('Shares held', '持っている株数'), '100', 'n0');
         if (!shareCount(N, v.n0)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
         if (!(A > 0)) return { msg: tr('The average must be a number above 0', '平均は 0 より大きい数にしてください'), bad: 'a0' };
@@ -26607,7 +26614,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const down = Tg < A;
         if (v.find === 'n') {
           if (!v.p) return { msg: tr('Enter the price to buy at', '買値を入れてください') };
-          const P = boxNum(v.p), lot = v.lot === '' ? 1 : boxNum(v.lot);
+          const P = boxAmount(v.p, FP.money), lot = v.lot === '' ? 1 : boxAmount(v.lot, FP.shares);
           if (!(P > 0)) return { msg: tr('The price must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'p' };
           if (countRatio(v.lot)) return countMsg(tr('Trading unit (shares)', '単元（株）'), '100', 'lot');
           if (!shareCount(lot, v.lot === '' ? undefined : v.lot)) return { msg: tr('The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
@@ -26624,7 +26631,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             { name: tr('Shares after it', '買ったあとの株数'), value: shares(N + xr), expr: '' }] };
         }
         if (!v.x) return { msg: tr('Enter the shares to buy', '買う株数を入れてください') };
-        const X = boxNum(v.x);
+        const X = boxAmount(v.x, FP.shares);
         if (countRatio(v.x)) return countMsg(tr('Shares to buy', '買う株数'), '100', 'x');
         if (!shareCount(X, v.x)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
         const P = Tg - N * (A - Tg) / X;
@@ -26675,8 +26682,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       caution: tr('The way a broker counts gains, the haircut and the costs, and the time of the check (the close), differ; check with your broker.', '前提：評価益や掛目、諸経費の扱いと判定の時刻（大引け）は証券会社で違います。証券会社の画面で確かめてください。'),
       run: async (v) => {
         if (!v.cash || !v.entry || !v.n || !v.now) return { msg: tr('Enter the cash, the entry price, the shares and the price now', '保証金、建値、株数、現在値を入れてください') };
-        const num0 = (t) => (t === '' ? 0 : boxNum(t));
-        const cash = boxNum(v.cash), coll = num0(v.coll), e = boxNum(v.entry), n = boxNum(v.n), now = boxNum(v.now), cost = num0(v.cost), th = v.th === '' ? 20 : boxNum(v.th), oPl = num0(v.oPl), oAmt = num0(v.oAmt);
+        const num0 = (t) => (t === '' ? 0 : boxAmount(t, FP.money));
+        const cash = boxAmount(v.cash, FP.money), coll = num0(v.coll), e = boxAmount(v.entry, FP.money), n = boxAmount(v.n, FP.shares), now = boxAmount(v.now, FP.money), cost = num0(v.cost), th = v.th === '' ? 20 : boxAmount(v.th, FP.rate), oPl = num0(v.oPl), oAmt = num0(v.oAmt);
         if (!(cash >= 0)) return { msg: tr('The cash must be a number', '保証金は数にしてください'), bad: 'cash' };
         if (!(coll >= 0)) return { msg: tr('The stocks as margin must be a number', '代用有価証券は数にしてください'), bad: 'coll' };
         if (!(e > 0)) return { msg: tr('The entry price must be a number above 0', '建値は 0 より大きい数にしてください'), bad: 'entry' };
@@ -26738,7 +26745,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       caution: tr('Without the fees, and with the stop filled at its price (a gap can make the loss larger).', '前提：手数料は考えず、損切りはその株価で約定するとします（窓をあけると損失は大きくなります）。'),
       run: async (v) => {
         if (!v.capital || !v.entry || !v.stop) return { msg: tr('Enter the capital, the entry and the stop', '資金、エントリー、損切りを入れてください') };
-        const cap = boxNum(v.capital), r = v.risk === '' ? NaN : boxNum(v.risk), e = boxNum(v.entry), st = boxNum(v.stop), tp = v.tp === '' ? NaN : boxNum(v.tp), lot = v.lot === '' ? 1 : boxNum(v.lot);
+        const cap = boxAmount(v.capital, FP.money), r = v.risk === '' ? NaN : boxAmount(v.risk, FP.rate), e = boxAmount(v.entry, FP.money), st = boxAmount(v.stop, FP.money), tp = v.tp === '' ? NaN : boxAmount(v.tp, FP.money), lot = v.lot === '' ? 1 : boxAmount(v.lot, FP.shares);
         if (!(cap > 0)) return { msg: tr('The capital must be a number above 0', '資金は 0 より大きい数にしてください'), bad: 'capital' };
         if (!(r > 0 && r <= 100)) return { msg: tr('The risk must be from 0 to 100 %', '許す損失は 0〜100 % にしてください'), bad: 'risk' };
         if (!(e > 0)) return { msg: tr('The entry price must be a number above 0', 'エントリーの株価は 0 より大きい数にしてください'), bad: 'entry' };
@@ -26789,9 +26796,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       run: async (v) => {
         if (v.mode === 'value') {
           if (!v.price) return { msg: tr('Enter the price, and the dividend, EPS or BPS', '株価と、配当・EPS・BPS のどれかを入れてください') };
-          const P = boxNum(v.price);
+          const P = boxAmount(v.price, FP.money);
           if (!(P > 0)) return { msg: tr('The price must be a number above 0', '株価は 0 より大きい数にしてください'), bad: 'price' };
-          const rows = [], get = (k) => (v[k] === '' ? null : boxNum(v[k]));
+          const rows = [], get = (k) => (v[k] === '' ? null : boxAmount(v[k], FP.money));
           const dv = get('div'), eps = get('eps'), bps = get('bps');
           if (dv !== null && !(dv >= 0)) return { msg: tr('The dividend must be a number', '配当は数にしてください'), bad: 'div' };
           if (eps !== null && !isFinite(eps)) return { msg: tr('EPS must be a number', 'EPS は数にしてください'), bad: 'eps' };
@@ -26805,7 +26812,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         if (v.mode === 'cagr') {
           if (!v.from || !v.to || !v.years) return { msg: tr('Enter the two values and the years', '最初の値、最後の値、年数を入れてください') };
-          const a = boxNum(v.from), b = boxNum(v.to), y = boxNum(v.years);
+          const a = boxAmount(v.from, FP.money), b = boxAmount(v.to, FP.money), y = boxAmount(v.years, FP.count);
           if (!(a > 0)) return { msg: tr('The value at the start must be above 0', '最初の値は 0 より大きくしてください'), bad: 'from' };
           if (!(b >= 0)) return { msg: tr('The value at the end must be a number', '最後の値は数にしてください'), bad: 'to' };
           if (!(y > 0)) return { msg: tr('The years must be above 0', '年数は 0 より大きくしてください'), bad: 'years' };
@@ -26813,7 +26820,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           return { rows: [{ name: tr('Growth a year', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto, null, true) + ' %', g), expr: `((${exprNum(b)} / ${exprNum(a)})^(1 / ${exprNum(y)}) − 1) to %` },
             { name: tr('Growth in all', '全体の伸び'), value: signed(fmtDigits('yield', (b / a - 1) * 100, pctAuto, null, true) + ' %', b - a), expr: `(${exprNum(b)} / ${exprNum(a)} − 1) to %` }] };
         }
-        const s0 = v.start === '' ? 0 : boxNum(v.start), m = v.monthly === '' ? 0 : boxNum(v.monthly), R = v.rate === '' ? NaN : boxNum(v.rate), y = boxNum(v.years);
+        const s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = v.rate === '' ? NaN : boxAmount(v.rate, FP.rate), y = boxAmount(v.years, FP.count);
         if (v.rate === '' || !v.years || (v.start === '' && v.monthly === '')) return { msg: tr('Enter the amount at the start or each month, the return and the years', '最初の額か毎月の積立、年利回り、年数を入れてください') };
         if (!(s0 >= 0)) return { msg: tr('The amount at the start must be a number', '最初の額は数にしてください'), bad: 'start' };
         if (!(m >= 0)) return { msg: tr('The amount each month must be a number', '毎月の積立は数にしてください'), bad: 'monthly' };
@@ -26850,7 +26857,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       caution: tr('Rates and the way days are counted differ by broker and change.', '前提：金利・貸株料の率と日数の数え方は、証券会社や時期で違います。'),
       run: async (v) => {
         if (!v.amount || v.rate === '' || !v.days) return { msg: tr('Enter the value, the rate and the days', '建玉金額、年率、日数を入れてください') };
-        const A = boxNum(v.amount), R = boxNum(v.rate), d = boxNum(v.days), B = Number(v.basis) || 365, n = v.n === '' ? 0 : boxNum(v.n);
+        const A = boxAmount(v.amount, FP.money), R = boxAmount(v.rate, FP.rate), d = boxAmount(v.days, FP.count), B = Number(v.basis) || 365, n = v.n === '' ? 0 : boxAmount(v.n, FP.shares);
         if (!(A > 0)) return { msg: tr('The value must be a number above 0', '建玉金額は 0 より大きい数にしてください'), bad: 'amount' };
         if (!(R >= 0 && R < 100)) return { msg: tr('The rate must be from 0 to 100 %', '年率は 0〜100 % にしてください'), bad: 'rate' };
         if (countRatio(v.days)) return countMsg(tr('Days', '日数'), '30', 'days');
@@ -26901,11 +26908,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!/^[A-Z]{3}$/.test(cur)) return { msg: tr('Write the currency as its code, such as USD', '通貨は USD のようなコードで書いてください'), bad: 'cur' };
         if (cur === home) return { msg: tr('Choose a currency other than your own', '自国通貨と違う通貨を選んでください'), bad: 'cur' };
         if (!v.price || !v.n) return { msg: tr('Enter the price and the shares', '株価と株数を入れてください') };
-        const p = boxNum(v.price), n = boxNum(v.n);
+        const p = boxAmount(v.price, FP.money), n = boxAmount(v.n, FP.shares);
         if (!(p >= 0)) return { msg: tr('The price must be a number', '株価は数にしてください'), bad: 'price' };
         if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '10', 'n');
         if (!(n > 0)) return { msg: tr('The shares must be a number above 0', '株数は 0 より大きい数にしてください'), bad: 'n' };
-        let r = v.rate === '' ? NaN : boxNum(v.rate);
+        let r = v.rate === '' ? NaN : boxAmount(v.rate, FP.money);
         const typed = v.rate !== '';
         if (typed && !(r > 0)) return { msg: tr('The rate must be a number above 0', 'レートは 0 より大きい数にしてください'), bad: 'rate' };
         if (!typed) { r = await fxRate(cur, home); if (!(r > 0)) return { msg: trf('No exchange rate for {0}: type the rate', '{0} の為替レートがありません。レートを入れてください', cur), bad: 'cur' }; }
@@ -26914,7 +26921,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           value: fmtDigits('fxstock', p * n * r, homeDec) + unitWord(), expr: typed ? `${exprNum(p)} × ${exprNum(n)} × ${exprNum(r)}` : `${exprNum(p)} ${cur} × ${exprNum(n)} to ${home}` },
           { name: trf('In {0}', '{0} で', cur), value: seenExact(fmtNum(p * n, 4), p * n) + ' ' + cur, expr: `${exprNum(p)} × ${exprNum(n)}` }];
         if (v.bought !== '' || v.boughtRate !== '') {
-          const b = boxNum(v.bought), rb = boxNum(v.boughtRate);
+          const b = boxAmount(v.bought, FP.money), rb = boxAmount(v.boughtRate, FP.money);
           if (!(b >= 0)) return { msg: tr('The price bought at must be a number', '買値は数にしてください'), bad: 'bought' };
           if (!(rb > 0)) return { msg: tr('Enter the rate when bought too', '買ったときのレートも入れてください'), bad: 'boughtRate' };
           const pl = n * (p * r - b * rb), byPrice = n * (p - b) * rb, byRate = n * p * (r - rb);
@@ -26984,7 +26991,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!v.d1) return { msg: tr('Enter a date', '日付を入れてください') };
         if (!a || a.bad) return { msg: a && a.bad ? tr('That date is not in that era', 'その日付は、その元号の期間にありません（例：昭和64年は1月7日まで）') : tr('Write the date as 2026-11-19', '日付は 2026-11-19 のように書いてください'), bad: 'd1' };
         if (v.mode === 'after') {
-          const n = boxNum(v.n);
+          const n = boxAmount(v.n, FP.count);
           if (countRatio(v.n)) return countMsg(tr('Days', '日数'), '100', 'n');
           if (!isFinite(n) || n !== Math.floor(n) || !countExact(v.n)) return { msg: tr('The days must be a whole number, such as 100 or −30', '日数は 100 や −30 のような整数にしてください'), bad: 'n' };
           const r = fromDay(dayNum(a) + n);
@@ -27074,7 +27081,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (w < 0) return { msg: tr('The break is longer than the time worked', '休憩が勤務時間より長くなっています'), bad: 'brk' };
         const rows = [{ name: tr('Hours worked', '勤務時間'), small: trf('{0} hours', '{0} 時間', fmtNum(w / 60, 4)), value: hmText(w), expr: '' }];
         if (v.wage) {
-          const pay = boxNum(v.wage);
+          const pay = boxAmount(v.wage, FP.money);
           if (!(pay >= 0)) return { msg: tr('The pay must be a number', '時給は数にしてください'), bad: 'wage' };
           rows.push({ name: tr('Pay', '給料'), value: fmtMoney(pay * w / 60) + unitWord(), expr: `${exprNum(pay)} × ${w} / 60` });
         }

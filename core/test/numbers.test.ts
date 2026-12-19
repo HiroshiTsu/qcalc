@@ -237,6 +237,27 @@ test('FieldPolicy: money, rate, count, and the default (everything boxNum reads)
   assert.deepEqual(num('3割'), { kind: 'num', dec: '30' });
 });
 
+test('FieldPolicy (2.2.0): shares, a fee, the statistics\' data', () => {
+  const D = { dec: '.', group: ',' }, num = (t: string, p: FieldPolicy) => readAmount5(t, D, p);
+  assert.deepEqual(num('100株', POLICY.shares), { kind: 'num', dec: '100' });
+  assert.deepEqual(num('100 shares', POLICY.shares), { kind: 'num', dec: '100' });
+  assert.deepEqual(num('1万株', POLICY.shares), { kind: 'num', dec: '10000' });
+  assert.equal(num('30%', POLICY.shares).kind, 'bad');
+  assert.equal(num('3割', POLICY.shares).kind, 'bad');
+  assert.equal(num('100円', POLICY.shares).kind, 'bad');
+  assert.deepEqual(num('500円', POLICY.fee), { kind: 'num', dec: '500' });
+  assert.deepEqual(num('0.1%', POLICY.fee), { kind: 'num', dec: '0.1' });
+  assert.deepEqual(num('1割', POLICY.fee), { kind: 'num', dec: '10' });
+  assert.deepEqual(num('1万', POLICY.fee), { kind: 'num', dec: '10000' });
+  assert.equal(num('100株', POLICY.fee).kind, 'bad');
+  assert.deepEqual(num('3万', POLICY.data), { kind: 'num', dec: '30000' });
+  assert.deepEqual(num('1500円', POLICY.data), { kind: 'num', dec: '1500' });
+  assert.deepEqual(num('100株', POLICY.data), { kind: 'num', dec: '100' });
+  assert.equal(num('10%', POLICY.data).kind, 'bad');
+  assert.equal(num('3割', POLICY.data).kind, 'bad');
+  assert.ok(Object.isFrozen(POLICY.shares) && Object.isFrozen(POLICY.fee) && Object.isFrozen(POLICY.data));
+});
+
 // ---- (the mutation test of 12-15) the cases it found the tests did not see
 test('mutants: exponents, signs, steps that are not a unit, the limits at their edge, the policies', () => {
   assert.deepEqual(exactDec5('2e3'), [2000n, 1n]);
