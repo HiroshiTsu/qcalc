@@ -25,7 +25,12 @@ const cases = [
   ['RG13', 'the time read without the clock (Date.now()) in app.js (R5)', ['app.js', '\n;(function () { return Date.now(); })();\n'], 1],
   ['RG14', "a question to the engine outside the gate (Bridge.send('calc')) in app.js (EngineGate, 2.2.0)", ['app.js', "\n;(function () { return Bridge.send('calc', {}); })();\n"], 1],
   ['RG15', 'the same question inside a function askEngine (the gate) → not counted', ['app.js', "\n;(function () { function askEngine() { return Bridge.send('calc', {}); } return askEngine; })();\n"], 0],
-  ['RG16', 'a German translation whose English is no text of the scripts (an orphan, 2.2.0)', ['i18n-de.js', "\n;(function () { const f = window.QCALC_I18N.de; window.QCALC_I18N.de = () => { const o = f(); o.texts = Object.assign({}, o.texts, { 'An orphan text of the guard': 'x' }); return o; }; })();\n"], 1]
+  ['RG16', 'a German translation whose English is no text of the scripts (an orphan, 2.2.0)', ['i18n-de.js', "\n;(function () { const f = window.QCALC_I18N.de; window.QCALC_I18N.de = () => { const o = f(); o.texts = Object.assign({}, o.texts, { 'An orphan text of the guard': 'x' }); return o; }; })();\n"], 1],
+  // ((2.2.0, M2 of review/coordinator-220) a text of two strings joined with +, as the paragraph About: its translation is used, not an
+  // orphan; and taken out, the English of tr() has no translation (texts). Until then neither was seen, and the paragraph lost its
+  // translations in the 8 languages
+  ['RG17', 'a German translation whose English is two strings joined with + in app.js → not an orphan', [['app.js', "\n;(function () { return 'A joined text ' + ('of the ' + 'guard'); })();\n"], ['i18n-de.js', "\n;(function () { const f = window.QCALC_I18N.de; window.QCALC_I18N.de = () => { const o = f(); o.texts = Object.assign({}, o.texts, { 'A joined text of the guard': 'x' }); return o; }; })();\n"]], 0],
+  ['RG18', 'the German translation of the paragraph About (a tr() of two strings joined) taken out → a text with no translation', ['i18n-de.js', "\n;(function () { const f = window.QCALC_I18N.de; window.QCALC_I18N.de = () => { const o = f(); o.texts = Object.assign({}, o.texts); for (const k of Object.keys(o.texts)) if (k.indexOf('All calculations are done by <b>libqalculate</b>') === 0) delete o.texts[k]; return o; }; })();\n"], 1]
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];
@@ -34,7 +39,8 @@ try {
     const a = join(dir, id, 'app', 'assets');
     mkdirSync(a, { recursive: true });
     for (const f of readdirSync(src)) if (f.endsWith('.js')) copyFileSync(join(src, f), join(a, f));
-    if (change) writeFileSync(join(a, change[0]), readFileSync(join(a, change[0]), 'utf8') + change[1]);
+    // (a change: [file, text added at its end], or a list of them)
+    for (const [f, t] of change ? (Array.isArray(change[0]) ? change : [change]) : []) writeFileSync(join(a, f), readFileSync(join(a, f), 'utf8') + t);
     const r = spawnSync(process.execPath, [tool], { env: Object.assign({}, process.env, { QCALC_REPO: join(dir, id) }), encoding: 'utf8' });
     const ok = r.status === want;
     console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + what + ' → exit ' + r.status + ' (want ' + want + ')');
@@ -42,4 +48,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 16 ? 1 : 0);
+process.exit(fails.length || cases.length !== 18 ? 1 : 0);
