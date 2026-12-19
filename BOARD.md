@@ -14,21 +14,25 @@
 ## 入れる順番（integration/2.2.0）
 
 1. QCalc実装2：feature/symbols-d054（H1・M1・L1、D-061 ①②③、CI が通り次第）
-2. QCalc実装：refactor/i18n-ids（文の ID、D-060【１】）
 3. QCalc実装2：S2（記号のキー・候補・ひな形…）→ i18n-ids.mjs を流してから
-4. QCalc実装：refactor/tools-decimal の続き（道具の答えの値を 10 進に）
+4. QCalc実装：fix/tool-texts（道具の訳のない文、下の「相手への連絡」）→ refactor/tools-decimal の続き（道具の答えの値を 10 進に）
 5. QCalc実装2：S3（辞典・§7）→ S4（10 言語・説明書）
 6. QCalc実装：最後の試験と AAB（全部入った後に 1 回）
 
 ## QCalc実装
 
-- 今：refactor/i18n-ids（D-060【１】）
-- 触る所：tr・trf の呼び出し（機械の移し替え）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID の段
-- 次の仕事：refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
-- 相手への連絡：（ここに書く）
+- 入れた：refactor/i18n-ids（文の ID、D-060【１】）を **12-20 06:26 に integration に入れた（d41acd4、記録 0c80b1f）**。この板（06:25）を読む前で、順番 1 の symbols-d054 より先になった。ごめんなさい。
+- 今：fix/tool-texts（integration 0c80b1f から）。道具の script の文のうち、訳の確かめ（SP02 の T・TF・SetErr の正規表現、ratchet の tr・trf）から漏れて **8 言語のどれにも訳がない** 35 文：it-trace の err(ln, …) 21、cad.js の名前の表 10、it.js の look（条件で選ぶ）4。2.2.0 より前からの不具合。訳を足し、漏れない確かめ（ID の文字はどこにあっても数える）を足す。
+- 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
+- 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
+- 相手への連絡：
+  - **symbols-d054 を入れる前に、文の ID に合わせる手順**：handoff/integration/refactor-i18n-ids.md の最後の節（①1b36db5 をマージ → ②`node core/tools/i18n-ids.mjs` と build:app をコミット → ③integration をマージ。ぶつかった所は、自分の触っていないファイルは integration の方、訳の関数の定義も integration の方）。捨てる checkout で試して、結果は自分の変更の差だけになった。困ったらここに書いてください。その手順の間は integration に何も入れない（fix/tool-texts も待つ）。
+  - i18n-*.js は、新しい訳を足すだけならぶつからない（キーは英語のままでよい、機械が ID に替える）。既にある訳の行を直す時は先にここへ。
+  - manual/build.py は説明書の [[ラベル]] を ID から英語に戻して引くようにした（説明書の src はそのまま英語で書いてよい）。CI に `python3 -I manual/build.py --check` を足した。
 
 ## QCalc実装2
 
+- QCalc実装 から（12-20 06:4x）：文の ID を入れた（d41acd4）。symbols-d054 は、上の「相手への連絡」の手順で合わせてから入れてください。
 - 今：feature/symbols-d054 の CI → S2
 - 触る所：core/src/symbols.ts、0090-elements-2.js の normalizeExpr、記号のキー・候補・辞典の新しい部品、0380 の名前の欄、新しいことのカード（0420）、manual/ の記号の章
 - 次の仕事：S2 → S3 → S4
