@@ -20,6 +20,15 @@
     "t.statistics-an-example-is.fe6a73": "통계: 예를 시험해도 내 표는 그대로입니다. CSV 파일이나 붙여 넣은 값은 읽기 전에 확인하고, 최솟값이나 최댓값을 따로 쓸 수 있습니다",
     "t.what-is-new-in-2-1-user.2f3909": "2.1의 새 기능(사용 설명서) ›",
     "t.also-new-in-2-1.a2113d": "2.1의 새 기능도",
+    "t.symbol-keys-by-field.78b089": "분야별 기호 키: 관계, 집합, 논리, 해석, 그리스 문자 등",
+    "t.pinned-to-my-symbols.1f81ca": "내 기호에 고정했습니다: {0}",
+    "t.unpinned.2bc106": "고정을 풀었습니다: {0}",
+    "t.the-field-before.7c971b": "이전 분야",
+    "t.choose-a-field-of-symbols.56b3f0": "기호 분야 선택",
+    "t.the-field-after.52892b": "다음 분야",
+    "t.touch-and-hold-to-pin.f2c379": " (길게 눌러 고정)",
+    "t.replace-with-as-you-type.73a4fa": "입력한 <= >= != ->를 ≤ ≥ ≠ →로 바꾸기",
+    "t.with-the-keyboard-of-the.89c14e": "휴대폰 키보드로 입력할 때. 5!=120은 계승과 =로 남습니다",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "교과서 입력(MathLive): 분수, 거듭제곱, 근호를 교과서 모양대로 입력",

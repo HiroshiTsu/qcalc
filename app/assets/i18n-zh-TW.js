@@ -21,6 +21,15 @@
     "t.statistics-an-example-is.fe6a73": "統計：試用範例時你的表格保持不變；CSV 檔或貼上的數值在讀入前會先確認；最小值或最大值可以單獨使用",
     "t.what-is-new-in-2-1-user.2f3909": "2.1 的新功能（使用說明書）›",
     "t.also-new-in-2-1.a2113d": "2.1 的新功能",
+    "t.symbol-keys-by-field.78b089": "依領域分類的符號鍵：關係、集合、邏輯、微積分、希臘字母等",
+    "t.pinned-to-my-symbols.1f81ca": "已釘選到我的符號：{0}",
+    "t.unpinned.2bc106": "已取消釘選：{0}",
+    "t.the-field-before.7c971b": "上一個領域",
+    "t.choose-a-field-of-symbols.56b3f0": "選擇符號的領域",
+    "t.the-field-after.52892b": "下一個領域",
+    "t.touch-and-hold-to-pin.f2c379": "（長按即可釘選）",
+    "t.replace-with-as-you-type.73a4fa": "輸入時將 <= >= != -> 換成 ≤ ≥ ≠ →",
+    "t.with-the-keyboard-of-the.89c14e": "用手機鍵盤輸入時。5!=120 仍是階乘與 =",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "課本式輸入（MathLive）：照課本的樣子輸入分數、次方和根號",

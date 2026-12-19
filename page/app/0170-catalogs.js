@@ -505,6 +505,8 @@
       for (const it of catalogs.functions) add('f', 1, it, it.name, unitNote(it));
       for (const it of catalogs.variables) add('v', 2, it, it.name, unitNote(it));
       for (const it of catalogs.units) if (it.insert !== false) add('u', 3, it, it._text, unitNote(it));
+      // ((2.2.0, D-054 S2) the symbols by their names in the language (integral, せきぶん → ∫; le → ≤): what their keys type (core, 16 ms)
+      for (const k of QalcCore.symbols.candidates(word, document.documentElement.lang, 2)) out.push({ kind: 's', text: k.label, note: k.title, r: 1.5, order: 0, i: 0, ins: k.ins, back: k.back });
     }
     out.sort((a, b) => a.r - b.r || a.order - b.order || a.text.length - b.text.length || a.i - b.i);
     const seen = new Set();
@@ -531,6 +533,7 @@
     const v = exprEl.value;
     if (v.slice(cx.start, cx.end) !== cx.word) return; // the expression changed in the meantime
     let text = c.text, pos = cx.start + text.length;
+    if (c.kind === 's') { text = c.ins; pos = cx.start + text.length - c.back; } // ((2.2.0, S2) a symbol: what its key types
     if (c.kind === 'f') {
       if (v[cx.end] !== '(') text += '()';
       pos += 1; // between the parentheses

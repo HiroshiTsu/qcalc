@@ -32,6 +32,15 @@
     "t.statistics-an-example-is.fe6a73": "Estadística: se prueba un ejemplo sin reemplazar tu tabla, un archivo CSV o los valores pegados se comprueban antes de leerlos, y el valor mínimo o el máximo se puede usar por separado",
     "t.what-is-new-in-2-1-user.2f3909": "Novedades de 2.1 (manual) ›",
     "t.also-new-in-2-1.a2113d": "También nuevo en 2.1",
+    "t.symbol-keys-by-field.78b089": "Teclas de símbolos por área: relaciones, conjuntos, lógica, cálculo, letras griegas y más",
+    "t.pinned-to-my-symbols.1f81ca": "Fijado en Mis símbolos: {0}",
+    "t.unpinned.2bc106": "Ya no está fijado: {0}",
+    "t.the-field-before.7c971b": "El área anterior",
+    "t.choose-a-field-of-symbols.56b3f0": "Elegir un área de símbolos",
+    "t.the-field-after.52892b": "El área siguiente",
+    "t.touch-and-hold-to-pin.f2c379": " (mantén pulsado para fijar)",
+    "t.replace-with-as-you-type.73a4fa": "Reemplazar <= >= != -> por ≤ ≥ ≠ → al escribir",
+    "t.with-the-keyboard-of-the.89c14e": "Con el teclado del teléfono. 5!=120 sigue siendo un factorial y =",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Entrada de libro de texto (MathLive): fracciones, potencias y raíces como en un libro de texto",

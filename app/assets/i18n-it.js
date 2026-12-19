@@ -20,6 +20,15 @@
     "t.statistics-an-example-is.fe6a73": "Statistica: un esempio si prova senza sostituire la tua tabella, un file CSV o i valori incollati vengono controllati prima di essere letti, e il valore minimo o massimo si può usare da solo",
     "t.what-is-new-in-2-1-user.2f3909": "Novità della 2.1 (manuale) ›",
     "t.also-new-in-2-1.a2113d": "Novità anche della 2.1",
+    "t.symbol-keys-by-field.78b089": "Tasti dei simboli per ambito: relazioni, insiemi, logica, analisi, lettere greche e altro",
+    "t.pinned-to-my-symbols.1f81ca": "Fissato in Miei simboli: {0}",
+    "t.unpinned.2bc106": "Non più fissato: {0}",
+    "t.the-field-before.7c971b": "L’ambito precedente",
+    "t.choose-a-field-of-symbols.56b3f0": "Scegliere un ambito di simboli",
+    "t.the-field-after.52892b": "L’ambito successivo",
+    "t.touch-and-hold-to-pin.f2c379": " (tieni premuto per fissare)",
+    "t.replace-with-as-you-type.73a4fa": "Sostituire <= >= != -> con ≤ ≥ ≠ → durante la digitazione",
+    "t.with-the-keyboard-of-the.89c14e": "Con la tastiera del telefono. 5!=120 resta un fattoriale e =",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Inserimento da libro di testo (MathLive): frazioni, potenze e radici come in un libro di testo",

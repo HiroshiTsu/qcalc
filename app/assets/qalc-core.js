@@ -1435,13 +1435,28 @@ function readSymbols(src, defined) {
     const keep = kept(src, defined);
     return partsOf(src).map((p) => (p.quoted ? p.s : readPart(p.s, keep, p.from))).join('');
 }
+// the names of the user's variables as the page gives them once (useDefined, S2: the page passed definedVars on each call, read in a
+// try/catch while start() had not declared it yet, FP-D1)
+let namesOf = null;
+function givenNames() {
+    if (!namesOf)
+        return [];
+    try {
+        return namesOf() || [];
+    }
+    catch (e) {
+        return [];
+    }
+}
+/** The user's variables for readSymbols and readings when none are passed (the page: () => definedVars; null: none). */
+function useDefined(f) { namesOf = f; }
 /** The first name of readSymbols (D-054 ③, QCalc実装): the same, without the user's variables. */
 function toEngine(expr) { return readSymbols(String(expr)); }
 // the small Greek letters to keep as typed: the user's variables (definedVars of the page: after β = 5, β is 5), and the letter defined at
 // the start (β = 5, θ := 30°: the engine makes it a variable; \β = 5 would be an equation). Gives a test of (a letter or a run of a name,
 // index in src): a run that is a name of the user's (αβ, θ1) stays whole.
 function kept(src, defined) {
-    const names = new Set(defined || []);
+    const names = new Set(defined === undefined ? givenNames() : defined || []);
     const def = /^\s*([α-ορ-ωϕϑϵϱ])\s*(?::=|=(?!=))/u.exec(src), defAt = def ? def[0].indexOf(def[1]) : -1;
     return (c, i) => names.has(c) || i === defAt;
 }
@@ -1754,6 +1769,103 @@ function latexSymbol(cmd) {
                 return s.chars[0];
     return null;
 }
-return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, operandAt, readSymbols, toEngine, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, latexSymbol });
+// ---- the page of symbol keys (D-054 S2, 12-20) ------------------------------------------------------------------------------------
+/** The fields of the page of symbols, "mine" (pinned, then recent) first; the fields with keys (probability and misc have none). */
+const KEY_FIELDS = Object.freeze(['mine', 'arith', 'relation', 'number', 'set', 'logic', 'function', 'trig', 'explog', 'calculus', 'vector',
+    'matrix', 'complex', 'combinatorics', 'geometry', 'greek', 'bracket']);
+// [en, ja, de, es, fr, it, pt-BR, id, ko, zh-TW]: short, for the button of a field
+const FIELD_NAMES = deepFreeze({
+    mine: ['My symbols', 'よく使う記号', 'Meine Zeichen', 'Mis símbolos', 'Mes symboles', 'Miei simboli', 'Meus símbolos', 'Simbolku', '내 기호', '我的符號'],
+    arith: ['Arithmetic', '計算', 'Rechnen', 'Aritmética', 'Arithmétique', 'Aritmetica', 'Aritmética', 'Aritmetika', '사칙연산', '四則運算'],
+    relation: ['Relations', '関係', 'Relationen', 'Relaciones', 'Relations', 'Relazioni', 'Relações', 'Relasi', '관계', '關係'],
+    number: ['Numbers', '数', 'Zahlen', 'Números', 'Nombres', 'Numeri', 'Números', 'Bilangan', '수', '數'],
+    set: ['Sets', '集合', 'Mengen', 'Conjuntos', 'Ensembles', 'Insiemi', 'Conjuntos', 'Himpunan', '집합', '集合'],
+    logic: ['Logic', '論理', 'Logik', 'Lógica', 'Logique', 'Logica', 'Lógica', 'Logika', '논리', '邏輯'],
+    function: ['Functions', '関数', 'Funktionen', 'Funciones', 'Fonctions', 'Funzioni', 'Funções', 'Fungsi', '함수', '函數'],
+    trig: ['Trigonometry', '三角関数', 'Trigonometrie', 'Trigonometría', 'Trigonométrie', 'Trigonometria', 'Trigonometria', 'Trigonometri', '삼각함수', '三角函數'],
+    explog: ['Exp & log', '指数・対数', 'Exp & Log', 'Exp y log', 'Exp et log', 'Esp e log', 'Exp e log', 'Eksp & log', '지수·로그', '指數與對數'],
+    calculus: ['Calculus', '解析', 'Analysis', 'Cálculo', 'Analyse', 'Analisi', 'Cálculo', 'Kalkulus', '해석', '微積分'],
+    vector: ['Vectors', 'ベクトル', 'Vektoren', 'Vectores', 'Vecteurs', 'Vettori', 'Vetores', 'Vektor', '벡터', '向量'],
+    matrix: ['Matrices', '行列', 'Matrizen', 'Matrices', 'Matrices', 'Matrici', 'Matrizes', 'Matriks', '행렬', '矩陣'],
+    complex: ['Complex', '複素数', 'Komplex', 'Complejos', 'Complexes', 'Complessi', 'Complexos', 'Kompleks', '복소수', '複數'],
+    combinatorics: ['Counting', '場合の数', 'Kombinatorik', 'Combinatoria', 'Combinatoire', 'Combinatoria', 'Combinatória', 'Kombinatorik', '경우의 수', '排列組合'],
+    geometry: ['Geometry', '図形', 'Geometrie', 'Geometría', 'Géométrie', 'Geometria', 'Geometria', 'Geometri', '도형', '幾何'],
+    greek: ['Greek', 'ギリシャ文字', 'Griechisch', 'Griego', 'Grec', 'Greco', 'Grego', 'Yunani', '그리스 문자', '希臘字母'],
+    bracket: ['Brackets', 'かっこ', 'Klammern', 'Paréntesis', 'Parenthèses', 'Parentesi', 'Parênteses', 'Kurung', '괄호', '括號'],
+});
+/** The name of a field of the page of symbols in the language (English when it is not one of the 10). */
+function fieldName(f, lang) {
+    const n = FIELD_NAMES[f];
+    if (!n)
+        return '';
+    const i = LANGS.indexOf(lang);
+    return n[i < 0 ? 0 : i];
+}
+const KEY_AS = deepFreeze({
+    superscript: null, cardinality: null, 'double-integral': null, 'delta-capital': null, 'repeated-combination': null, rank: null, conditional: null,
+    // (the Greek letters: the small ones but omicron, iota and upsilon, which look like o, i and v: one screen of 20 keys; the capitals in the
+    // dictionary, Ω as the ohm among the units)
+    'greek-omicron': null, 'greek-iota': null, 'greek-upsilon': null, 'greek-omega-capital': null, 'greek-theta-capital': null, 'greek-lambda-capital': null, 'greek-xi-capital': null, 'greek-pi-capital': null,
+    'greek-phi-capital': null, 'greek-psi-capital': null,
+    abs: { ins: '||', back: 1, label: '|x|' }, mod: { ins: ' mod ' }, floor: { ins: '⌊⌋', back: 1, label: '⌊x⌋' }, ceil: { ins: '⌈⌉', back: 1, label: '⌈x⌉' },
+    'def-equal': { ins: ' := ', label: '≔' }, transpose: { ins: 'transpose()', back: 1, label: 'Aᵀ' }, trace: { ins: 'trace()', back: 1, label: 'tr' },
+    'identity-matrix': { ins: 'identity()', back: 1, label: 'I' }, conjugate: { ins: 'conj()', back: 1, label: 'z̄' }, 'double-factorial': { ins: '!!', label: '‼' },
+    combination: { ins: 'comb(, )', back: 3, label: 'ₙCᵣ' }, permutation: { ins: 'perm(, )', back: 3, label: 'ₙPᵣ' }, 'log-base': { ins: 'log(, 2)', back: 4, label: 'log₂' },
+    norm: { ins: '‖‖', back: 1, label: '‖v‖' }, arcminute: { ins: 'arcmin', label: '′' }, arcsecond: { ins: 'arcsec', label: '″' },
+    lim: { form: 'lim', ins: 'limit()', back: 1 }, sum: { form: 'sum', ins: 'sum()', back: 1 }, product: { form: 'prod', ins: 'product()', back: 1 },
+    integral: { form: 'int', ins: 'integrate()', back: 1 }, derivative: { form: 'diff', ins: 'diff()', back: 1 }, partial: { form: 'diff', ins: 'diff()', back: 1 },
+    braces: { ins: '{}', back: 1 }, brackets: { ins: '[]', back: 1 }, parens: { ins: '()', back: 1 },
+});
+const keyable = (s) => s.kind !== 'notation' && s.via !== 'none' && KEY_AS[s.id] !== null;
+/** The key of a symbol: what it types (the ledger's ins, or its first character; KEY_AS where the engine reads another form), its name
+ *  and reading in the language as its title. */
+function keyOf(s, lang) {
+    const o = KEY_AS[s.id] || {};
+    const ins = o.ins !== undefined ? o.ins : s.ins || s.chars[0];
+    const back = o.back !== undefined ? o.back : s.ins.endsWith('()') ? 1 : 0;
+    const name = textIn(s.name, lang), reading = textIn(s.reading, lang), wide = /[\u3040-\u30ff\u3400-\u9fff]/u.test(name); // (full-width brackets in Japanese, Chinese)
+    const title = reading && reading !== name ? name + (wide ? '（' : ' (') + reading + (wide ? '）' : ')') : name;
+    return Object.freeze({ id: s.id, label: o.label || s.chars[0], ins, back, form: o.form || '', title });
+}
+const RECENT_MAX = 12, PINS_MAX = 20; // (a screen of the page: 4 rows of 5 under the row of the fields, as high as the other pages)
+// the ids of a list kept by the page (its storage: anything), those of the ledger that have a key, without repeats, at most max
+function idsOf(list, max) {
+    const out = [];
+    if (!Array.isArray(list))
+        return out;
+    for (const x of list) {
+        const s = typeof x === 'string' ? symbolById(x) : null;
+        if (s && keyable(s) && !out.includes(x) && out.length < max)
+            out.push(x);
+    }
+    return out;
+}
+/** The keys of a field of the page of symbols (at most 20: one screen); "mine": the pinned ones, then the recent ones not pinned (at most 20). */
+function keysOf(field, mine, lang) {
+    if (field === 'mine') {
+        const ids = idsOf(mine.pins, PINS_MAX);
+        for (const id of idsOf(mine.recent, RECENT_MAX))
+            if (!ids.includes(id) && ids.length < PINS_MAX)
+                ids.push(id);
+        return ids.map((id) => keyOf(symbolById(id), lang));
+    }
+    return SYMBOLS.filter((s) => s.field === field && keyable(s)).map((s) => keyOf(s, lang));
+}
+/** The recent symbols after one was used: it first, the list kept as ids of the ledger, at most 12. */
+function used(list, id) {
+    const s = symbolById(id);
+    return idsOf(s && keyable(s) ? [id].concat(idsOf(list, RECENT_MAX)) : list, RECENT_MAX);
+}
+/** The pinned symbols after one was pinned or unpinned (pinned again: unpinned), at most 20 (a new one first). */
+function pinned(list, id) {
+    const now = idsOf(list, PINS_MAX);
+    return now.includes(id) ? now.filter((x) => x !== id) : idsOf([id].concat(now), PINS_MAX);
+}
+/** The keys offered under the field for a name being typed (integral → ∫, せきぶん → ∫, le → ≤): the symbols found by their names that
+ *  QCalc computes with (a sign only for writing, ∇, is not offered in the calculation field), at most max. */
+function candidates(typed, lang, max) {
+    return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
+}
+return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, operandAt, readSymbols, useDefined, toEngine, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, latexSymbol, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, candidates });
 })();
 })();
