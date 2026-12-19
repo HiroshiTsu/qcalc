@@ -98,7 +98,9 @@
   // ((2.1.0, fix/csv-results, B-10 C1) the kind of a line in the file: words parted by a space, "noans" (a value kept from a tool, not ans)
   // or "formula" (a regression's, R6-05), and "cmp" (the answer of an equation or a comparison, "x = 2 or x = −2", which #n gives as its
   // value: its solutions [2  −2]); "" for a calculation
-  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : ''].filter(Boolean).join(' '));
+  // ((2.2.0, fix/result-rounding, QRF-30) and how a kept value was shown rounded when not to the nearest: "down" or "up" (read back by
+  // parseHistoryFile; a file of 2.1 has neither: to the nearest, as before)
+  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : ''].filter(Boolean).join(' '));
   // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
@@ -113,11 +115,12 @@
   }
   // (the value v of a file's line and its answer as kept (res: "33.3", "1458", "0.3333333333"): v is within half a unit of the last
   // digit shown of the answer, or equal to it at 12 significant digits)
-  function histValueFits(t, res) {
+  // (how: how the answer was shown rounded, 'down' or 'up' (QRF-30); else to the nearest)
+  function histValueFits(t, res, how) {
     // ((QRF-22) an exact decimal: compared with the answer shown exactly (its rounding, digit by digit; "m × 10^e" read as the decimal)
     if (histDec(t)) {
       const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
-      return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh);
+      return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh, how === 'down' || how === 'up' ? how : 'near');
     }
     const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+-]+$/i, ''));
     if (!Number.isFinite(v) || !m) return false;
@@ -301,9 +304,10 @@
         if (kinds.indexOf('formula') >= 0 && fitFormOk(expr)) { h.formula = true; h.input = expr; }
         // ((2.1.0, B-10 C1) the answer of an equation or a comparison: so again (it came back as a calculation: "= x = 2", #n gave x)
         if (kinds.indexOf('cmp') >= 0) h.cmp = true;
+        if (kinds.indexOf('down') >= 0) h.shownHow = 'down'; else if (kinds.indexOf('up') >= 0) h.shownHow = 'up'; // ((QRF-30)
       }
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
-      if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
+      if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
       if (note) h.note = note;

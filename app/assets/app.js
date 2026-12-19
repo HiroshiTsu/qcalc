@@ -25392,6 +25392,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the text of a row ("+33.333 %", "1,234.57 USD") with its first number as it was before rounding (15 significant digits: the tools
   // work out in JavaScript, about 15 are right; "+33.3333333333333 %"), or null: the number was not rounded, it was not shown by
   // fmtDigits, or two values were shown the same
+  // ((2.2.0, fix/result-rounding, QRF-27) the text of a row with its first number as value (a decimal worked out exactly) when the number
+  // shown is not that value, or null: as shownBefore, with the value of the row given instead of looked up by the text shown. undefined
+  // when the text is not a plain number first (none, or one shown as m × 10^e): shownBefore then, as before
+  function shownBeforeValue(text, value) {
+    const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at);
+    const m = /^-?[\d.,'\u202f\u00a0 ]*\d/.exec(rest);
+    if (!m || /^\s*×\s*10\^/.test(rest.slice(m[0].length)) || !QalcCore.numbers.parseDec(String(value))) return undefined;
+    if (!QalcCore.result.isShownRounded(toInternal(m[0]).replace(/[\s\u202f\u00a0']/g, '').replace(/,/g, ''), value)) return null;
+    return t.slice(0, at) + groupedNum(value) + rest.slice(m[0].length);
+  }
   function shownBefore(text, seen) {
     const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at); // ("1 : 2.5": risk to reward)
     const hits = (seen || []).filter((e) => e.s && rest.indexOf(e.s) === 0 && !/^(?:\d|[.,'\u202f\u00a0 ]\d| × 10\^)/.test(rest.slice(e.s.length)));
@@ -26020,7 +26030,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // nothing when tapped, unlike the others: it offers to copy its value)
           // ((2.1.0, feature/rounded-values, B-10 I-04) a value shown rounded: its sheet says the value before rounding, and copies either
           // (not a row with a text of its own to copy, J5-01: a sentence of amounts, rounded as its purpose)
-          const full = row.copy == null ? shownBefore(row.value, seen) : null;
+          // ((2.2.0, fix/result-rounding, QRF-27) a row with its exact value (the price, the split: row.exact) says its own value before
+          // rounding; until then it was looked up by the text shown, and two rows shown the same (3,000円 of 3,400 and of 3,300) said none
+          const own = row.copy == null && row.exact && typeof row.exact.value === 'string' ? shownBeforeValue(row.value, row.exact.value) : undefined;
+          const full = row.copy != null ? null : own !== undefined ? own : shownBefore(row.value, seen);
           const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (!gen.current(my)) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact, { full }); else valueSheet(row.name, row.value, row.copy, { full }); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
@@ -31757,7 +31770,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
     if (!expr || !t) return;
     const num = (x) => Number(String(x).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-'));
-    let shownRound = false;
+    let shownRound = false, shownHow = '';
     if (exact && exact.input) {
       input = exact.input;
       // ((2.1.0, fix/price-shown-value, B-10 R6-06) the ≈ of a value shown rounded for the screen (shownRound): its input is the value, not
@@ -31770,10 +31783,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // is not taken for the value: only a number proved the same is "=" (a value rounded to "1.4 × 10^24" was said "=")
         // ((R2, 2.2.0) moved as it was to the core: QalcCore.result.isShownRounded, core/src/result.ts)
         if (QalcCore.result.isShownRounded(t, exact.value)) { approx = true; shownRound = true; }
+        // ((2.2.0, fix/result-rounding, QRF-30) how the number shown was rounded from the value, when it is not to the nearest (the digits
+        // chosen may round down or up): kept with the line and written in the history file, so that the value is taken again when read)
+        if (shownRound) { const how = QalcCore.result.roundingOf(exact.value, t); if (how === 'down' || how === 'up') shownHow = how; }
       } else {
         // (the tools not moved to the core yet, whose value is a JavaScript number (the unit price): as before, within 1e-12, until R3)
         const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen
         if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) { approx = true; shownRound = true; }
+        // ((QRF-30) as above, from the value's own digits (the text it was given as: exact.input))
+        if (shownRound) { const how = QalcCore.result.roundingOf(String(exact.input || exact.value), t); if (how === 'down' || how === 'up') shownHow = how; }
       }
     } else if (unitWord() && t.endsWith(unitWord()) && QalcCore.result.shownDec(t.slice(0, -unitWord().length)) !== null) {
       // ((2.1.0, fix/unit-history) a sum of yen kept as "1 458円": #n gave the engine "1458円", refused (the yen is not a unit of it))
@@ -31781,7 +31799,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // and a sum of 20 digits was kept as 12345678901234567000)
       input = QalcCore.result.shownDec(t.slice(0, -unitWord().length));
     }
-    histStore.add(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
+    histStore.add(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
@@ -32735,7 +32753,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.1.0, fix/csv-results, B-10 C1) the kind of a line in the file: words parted by a space, "noans" (a value kept from a tool, not ans)
   // or "formula" (a regression's, R6-05), and "cmp" (the answer of an equation or a comparison, "x = 2 or x = −2", which #n gives as its
   // value: its solutions [2  −2]); "" for a calculation
-  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : ''].filter(Boolean).join(' '));
+  // ((2.2.0, fix/result-rounding, QRF-30) and how a kept value was shown rounded when not to the nearest: "down" or "up" (read back by
+  // parseHistoryFile; a file of 2.1 has neither: to the nearest, as before)
+  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : ''].filter(Boolean).join(' '));
   // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
@@ -32750,11 +32770,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // (the value v of a file's line and its answer as kept (res: "33.3", "1458", "0.3333333333"): v is within half a unit of the last
   // digit shown of the answer, or equal to it at 12 significant digits)
-  function histValueFits(t, res) {
+  // (how: how the answer was shown rounded, 'down' or 'up' (QRF-30); else to the nearest)
+  function histValueFits(t, res, how) {
     // ((QRF-22) an exact decimal: compared with the answer shown exactly (its rounding, digit by digit; "m × 10^e" read as the decimal)
     if (histDec(t)) {
       const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
-      return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh);
+      return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh, how === 'down' || how === 'up' ? how : 'near');
     }
     const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+-]+$/i, ''));
     if (!Number.isFinite(v) || !m) return false;
@@ -32938,9 +32959,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (kinds.indexOf('formula') >= 0 && fitFormOk(expr)) { h.formula = true; h.input = expr; }
         // ((2.1.0, B-10 C1) the answer of an equation or a comparison: so again (it came back as a calculation: "= x = 2", #n gave x)
         if (kinds.indexOf('cmp') >= 0) h.cmp = true;
+        if (kinds.indexOf('down') >= 0) h.shownHow = 'down'; else if (kinds.indexOf('up') >= 0) h.shownHow = 'up'; // ((QRF-30)
       }
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
-      if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
+      if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
       if (note) h.note = note;
