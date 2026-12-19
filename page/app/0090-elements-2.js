@@ -631,14 +631,14 @@
   let mathWordsMade = null;
   function mathWords() {
     if (mathWordsMade) return mathWordsMade;
-    const f = (en, ja) => (...p) => trf(en, ja, ...p);
-    const BIN = { '+': f('{0} plus {1}', '{0} たす {1}'), '−': f('{0} minus {1}', '{0} ひく {1}'), '×': f('{0} times {1}', '{0} かける {1}'),
-      '÷': f('{0} divided by {1}', '{0} わる {1}'), '±': f('{0} plus or minus {1}', '{0} プラスマイナス {1}'), mod: f('{0} modulo {1}', '{0} を {1} で割った余り'),
-      and: f('{0} and {1}', '{0} かつ {1}'), or: f('{0} or {1}', '{0} または {1}') };
-    const REL = { '=': f('{0} equals {1}', '{0} イコール {1}'), '≠': f('{0} is not equal to {1}', '{0} ノットイコール {1}'), '<': f('{0} is less than {1}', '{0} は {1} より小さい'),
-      '>': f('{0} is greater than {1}', '{0} は {1} より大きい'), '≤': f('{0} is less than or equal to {1}', '{0} は {1} 以下'), '≥': f('{0} is greater than or equal to {1}', '{0} は {1} 以上'),
-      '≈': f('{0} is approximately {1}', '{0} ニアリーイコール {1}') };
-    const POST = { '!': f('{0} factorial', '{0} の階乗'), '%': f('{0} percent', '{0} パーセント'), '°': f('{0} degrees', '{0} 度'), '′': f('{0} prime', '{0} プライム') };
+    const trW = (en, ja) => (...p) => trf(en, ja, ...p); // ((2.2.0, D-060【１】) a name of its own for the sentence IDs' tool
+    const BIN = { '+': trW('{0} plus {1}', '{0} たす {1}'), '−': trW('{0} minus {1}', '{0} ひく {1}'), '×': trW('{0} times {1}', '{0} かける {1}'),
+      '÷': trW('{0} divided by {1}', '{0} わる {1}'), '±': trW('{0} plus or minus {1}', '{0} プラスマイナス {1}'), mod: trW('{0} modulo {1}', '{0} を {1} で割った余り'),
+      and: trW('{0} and {1}', '{0} かつ {1}'), or: trW('{0} or {1}', '{0} または {1}') };
+    const REL = { '=': trW('{0} equals {1}', '{0} イコール {1}'), '≠': trW('{0} is not equal to {1}', '{0} ノットイコール {1}'), '<': trW('{0} is less than {1}', '{0} は {1} より小さい'),
+      '>': trW('{0} is greater than {1}', '{0} は {1} より大きい'), '≤': trW('{0} is less than or equal to {1}', '{0} は {1} 以下'), '≥': trW('{0} is greater than or equal to {1}', '{0} は {1} 以上'),
+      '≈': trW('{0} is approximately {1}', '{0} ニアリーイコール {1}') };
+    const POST = { '!': trW('{0} factorial', '{0} の階乗'), '%': trW('{0} percent', '{0} パーセント'), '°': trW('{0} degrees', '{0} 度'), '′': trW('{0} prime', '{0} プライム') };
     const FN = { sin: tr('sine', 'サイン'), cos: tr('cosine', 'コサイン'), tan: tr('tangent', 'タンジェント'), sec: tr('secant', 'セカント'), csc: tr('cosecant', 'コセカント'), cot: tr('cotangent', 'コタンジェント'),
       sinh: tr('hyperbolic sine', 'ハイパボリックサイン'), cosh: tr('hyperbolic cosine', 'ハイパボリックコサイン'), tanh: tr('hyperbolic tangent', 'ハイパボリックタンジェント'),
       asin: tr('arcsine', 'アークサイン'), acos: tr('arccosine', 'アークコサイン'), atan: tr('arctangent', 'アークタンジェント'),
@@ -652,41 +652,41 @@
       id: (v) => (v === 'π' || v === 'pi' ? tr('pi', 'パイ') : v),
       inf: tr('infinity', '無限大'),
       hole: tr('empty box', '空欄'),
-      paren: f('open bracket {0} close bracket', 'かっこ {0} かっことじ'),
-      neg: f('minus {0}', 'マイナス {0}'),
-      pos: f('plus {0}', 'プラス {0}'),
+      paren: trW('open bracket {0} close bracket', 'かっこ {0} かっことじ'),
+      neg: trW('minus {0}', 'マイナス {0}'),
+      pos: trW('plus {0}', 'プラス {0}'),
       bin: (op, a, b) => (BIN[op] ? BIN[op](a, b) : a + ' ' + op + ' ' + b),
       rel: (op, a, b) => (REL[op] ? REL[op](a, b) : a + ' ' + op + ' ' + b),
-      frac: f('{0} over {1}', '{1} 分の {0}'),
-      pow: (a, b, n) => (n === '2' ? f('{0} squared', '{0} の 2 乗')(a) : n === '3' ? f('{0} cubed', '{0} の 3 乗')(a) : f('{0} to the power of {1}', '{0} の {1} 乗')(a, b)),
+      frac: trW('{0} over {1}', '{1} 分の {0}'),
+      pow: (a, b, n) => (n === '2' ? trW('{0} squared', '{0} の 2 乗')(a) : n === '3' ? trW('{0} cubed', '{0} の 3 乗')(a) : trW('{0} to the power of {1}', '{0} の {1} 乗')(a, b)),
       post: (op, a) => (POST[op] ? POST[op](a) : a + ' ' + op),
-      sci: f('{0} times 10 to the power of {1}', '{0} かける 10 の {1} 乗'),
-      conv: f('{0} in {1}', '{0} を {1} で'),
-      where: f('{0} where {1}', '{1} の時の {0}'),
-      lead: (op, a) => (op === '≈' ? f('approximately {0}', 'およそ {0}')(a) : f('equals {0}', 'イコール {0}')(a)),
-      root: (a, n) => (n === 2 ? f('the square root of {0}', 'ルート {0}')(a) : n === 3 ? f('the cube root of {0}', '{0} の 3 乗根')(a)
-        : f('the root of index {1} of {0}', '{0} の {1} 乗根')(a, typeof n === 'number' ? String(n) : n)),
-      abs: f('the absolute value of {0}', '{0} の絶対値'),
-      exp: f('e to the power of {0}', 'e の {0} 乗'),
-      floor: f('the floor of {0}', '{0} の床関数'),
-      ceil: f('the ceiling of {0}', '{0} の天井関数'),
-      logb: f('the logarithm of {0} to base {1}', '{1} を底とする {0} の対数'),
-      int: f('the integral of {0} d {1}', 'インテグラル {0} ディー {1}'),
-      intDef: f('the integral from {2} to {3} of {0} d {1}', 'インテグラル {2} から {3} まで {0} ディー {1}'),
+      sci: trW('{0} times 10 to the power of {1}', '{0} かける 10 の {1} 乗'),
+      conv: trW('{0} in {1}', '{0} を {1} で'),
+      where: trW('{0} where {1}', '{1} の時の {0}'),
+      lead: (op, a) => (op === '≈' ? trW('approximately {0}', 'およそ {0}')(a) : trW('equals {0}', 'イコール {0}')(a)),
+      root: (a, n) => (n === 2 ? trW('the square root of {0}', 'ルート {0}')(a) : n === 3 ? trW('the cube root of {0}', '{0} の 3 乗根')(a)
+        : trW('the root of index {1} of {0}', '{0} の {1} 乗根')(a, typeof n === 'number' ? String(n) : n)),
+      abs: trW('the absolute value of {0}', '{0} の絶対値'),
+      exp: trW('e to the power of {0}', 'e の {0} 乗'),
+      floor: trW('the floor of {0}', '{0} の床関数'),
+      ceil: trW('the ceiling of {0}', '{0} の天井関数'),
+      logb: trW('the logarithm of {0} to base {1}', '{1} を底とする {0} の対数'),
+      int: trW('the integral of {0} d {1}', 'インテグラル {0} ディー {1}'),
+      intDef: trW('the integral from {2} to {3} of {0} d {1}', 'インテグラル {2} から {3} まで {0} ディー {1}'),
       diff: (g, v, order, at) => {
-        const d = order === null || order === '1' ? f('the derivative of {0} with respect to {1}', '{0} の {1} による微分')(g, v) : f('the derivative of order {2} of {0} with respect to {1}', '{0} の {1} による {2} 階微分')(g, v, order);
-        return at === null ? d : f('{0} at {1} equals {2}', '{1} イコール {2} での {0}')(d, v, at);
+        const d = order === null || order === '1' ? trW('the derivative of {0} with respect to {1}', '{0} の {1} による微分')(g, v) : trW('the derivative of order {2} of {0} with respect to {1}', '{0} の {1} による {2} 階微分')(g, v, order);
+        return at === null ? d : trW('{0} at {1} equals {2}', '{1} イコール {2} での {0}')(d, v, at);
       },
-      lim: (g, v, to, dir) => (dir > 0 ? f('the limit of {0} as {1} approaches {2} from the right', '{1} を右から {2} に近づけた時の {0} の極限')(g, v, to)
-        : dir < 0 ? f('the limit of {0} as {1} approaches {2} from the left', '{1} を左から {2} に近づけた時の {0} の極限')(g, v, to)
-          : f('the limit of {0} as {1} approaches {2}', '{1} を {2} に近づけた時の {0} の極限')(g, v, to)),
-      sum: (kind, g, v, lo, hi) => (kind === 'product' ? f('the product of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の積')(g, v, lo, hi)
-        : f('the sum of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の和')(g, v, lo, hi)),
-      mat: (rows) => [f('the {0} by {1} matrix', '{0} 行 {1} 列の行列')(rows.length, rows.reduce((m, r) => Math.max(m, r.length), 0))]
-        .concat(rows.map((r, i) => f('row {0}: {1}', '{0} 行目 {1}')(i + 1, r.join(sep)))).join(JA ? '。' : '; '),
-      dsolve: (eq, y0) => (y0 === null ? f('the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
-        : f('the solution of the differential equation {0} with y of 0 equal to {1}', 'y(0) が {1} の時の微分方程式 {0} の解')(eq, y0)),
-      fn: (name, args) => f('{0} of {1}', '{0} {1}')(FN[name] || name, args.join(sep))
+      lim: (g, v, to, dir) => (dir > 0 ? trW('the limit of {0} as {1} approaches {2} from the right', '{1} を右から {2} に近づけた時の {0} の極限')(g, v, to)
+        : dir < 0 ? trW('the limit of {0} as {1} approaches {2} from the left', '{1} を左から {2} に近づけた時の {0} の極限')(g, v, to)
+          : trW('the limit of {0} as {1} approaches {2}', '{1} を {2} に近づけた時の {0} の極限')(g, v, to)),
+      sum: (kind, g, v, lo, hi) => (kind === 'product' ? trW('the product of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の積')(g, v, lo, hi)
+        : trW('the sum of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の和')(g, v, lo, hi)),
+      mat: (rows) => [trW('the {0} by {1} matrix', '{0} 行 {1} 列の行列')(rows.length, rows.reduce((m, r) => Math.max(m, r.length), 0))]
+        .concat(rows.map((r, i) => trW('row {0}: {1}', '{0} 行目 {1}')(i + 1, r.join(sep)))).join(JA ? '。' : '; '),
+      dsolve: (eq, y0) => (y0 === null ? trW('the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
+        : trW('the solution of the differential equation {0} with y of 0 equal to {1}', 'y(0) が {1} の時の微分方程式 {0} の解')(eq, y0)),
+      fn: (name, args) => trW('{0} of {1}', '{0} {1}')(FN[name] || name, args.join(sep))
     };
     mathWordsMade = W;
     return W;

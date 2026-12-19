@@ -162,21 +162,21 @@
   // the texts of index.html are in English; in the other languages they are replaced at start
   function localizeStatic() {
     if (LANG === 'en') return;
-    const set = (sel, attr, en, ja) => { const e = $(sel); if (e) e.setAttribute(attr, tr(en, ja)); };
-    set('#btn-menu', 'aria-label', 'Menu', 'メニュー');
-    set('#btn-hist', 'aria-label', 'History', '履歴');
-    set('#chip-angle', 'title', 'Angle unit', '角度の単位');
-    set('#chip-approx', 'title', 'Exact or approximate', '厳密計算・近似');
-    set('#chip-base', 'title', 'Number base of results', '結果の進数');
-    set('#chip-prec', 'title', 'Precision (significant digits)', '有効桁数');
-    set('#history', 'aria-label', 'History', '計算の履歴');
-    set('#expr', 'placeholder', 'Enter an expression', '式を入力');
-    set('#pages', 'aria-label', 'Keys', 'キーの種類');
-    set('#drawer', 'aria-label', 'Menu', 'メニュー');
-    set('#suggest', 'aria-label', 'Suggestions', '候補');
-    set('#cform', 'aria-label', 'Form', '入力フォーム');
-    set('#varpop', 'aria-label', 'Letters', '文字');
-    set('#plotbtn', 'aria-label', 'Graph of this expression', 'この式のグラフ');
+    const setTr = (sel, attr, en, ja) => { const e = $(sel); if (e) e.setAttribute(attr, tr(en, ja)); };
+    setTr('#btn-menu', 'aria-label', 'Menu', 'メニュー');
+    setTr('#btn-hist', 'aria-label', 'History', '履歴');
+    setTr('#chip-angle', 'title', 'Angle unit', '角度の単位');
+    setTr('#chip-approx', 'title', 'Exact or approximate', '厳密計算・近似');
+    setTr('#chip-base', 'title', 'Number base of results', '結果の進数');
+    setTr('#chip-prec', 'title', 'Precision (significant digits)', '有効桁数');
+    setTr('#history', 'aria-label', 'History', '計算の履歴');
+    setTr('#expr', 'placeholder', 'Enter an expression', '式を入力');
+    setTr('#pages', 'aria-label', 'Keys', 'キーの種類');
+    setTr('#drawer', 'aria-label', 'Menu', 'メニュー');
+    setTr('#suggest', 'aria-label', 'Suggestions', '候補');
+    setTr('#cform', 'aria-label', 'Form', '入力フォーム');
+    setTr('#varpop', 'aria-label', 'Letters', '文字');
+    setTr('#plotbtn', 'aria-label', 'Graph of this expression', 'この式のグラフ');
     undoEl.textContent = tr('↶ Undo', '↶ 元に戻す');
     nextBoxEl.textContent = tr('Next box ▶', '次の欄 ▶');
   }
