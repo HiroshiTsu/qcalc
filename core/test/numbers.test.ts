@@ -2,12 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { exactDec, roundExact, decOf, frac, dec } from '../src/numbers.ts';
-import { exprIn, exprNum } from '../src/legacy.ts';
 import { readAmount } from '../src/numbers.ts';
 
 const DOT = { dec: '.', group: ',' }, COMMA = { dec: ',', group: '.' }, SPACE = { dec: ',', group: ' ' };
 
-// The cases of the old boxNum (core/src/legacy.ts until D-060【４】, 12-20), now read with readAmount and POLICY.any (everything
+// The cases of the old boxNum (core/src/legacy.ts until D-060【４】; the file was removed by D-061, 12-20), now read with readAmount and POLICY.any (everything
 // boxNum read): the same numbers, as exact decimals; what boxNum gave as NaN is "bad", an empty box "empty".
 const num = (d: string): { kind: string; dec: string } => ({ kind: 'num', dec: d });
 test('readAmount (the cases of boxNum): the number formats, groups only between groups of three', () => {
@@ -56,12 +55,6 @@ test('roundExact: down (floor), up (ceil), nearest (half away from 0) in the ste
   assert.deepEqual(roundExact(frac(-5n, 2n), 'near', '1'), { r: -3n });
   assert.deepEqual(roundExact(frac(-5n, 2n), 'down', '1'), { r: -3n });
   assert.deepEqual(roundExact(frac(-5n, 2n), 'up', '1'), { r: -2n });
-});
-
-test('exprIn and exprNum: the text for the engine', () => {
-  assert.equal(exprIn(1000000000001), '1000000000001');
-  assert.equal(exprIn(-1.5), '−1.5');
-  assert.equal(exprNum(1 / 3), '0.333333333333');
 });
 
 test('property: a number written in a format is read back the same (3 formats × 2,000)', () => {

@@ -2865,6 +2865,7 @@
     "Add or change a variable": "Ajouter ou modifier une variable",
     "After →, the units you can convert to are suggested below the input field (number formats such as hex when there is no unit): tap one to type it. With the phone keyboard, the names of functions, units and constants are suggested while you type them.": "Après →, les unités vers lesquelles convertir sont proposées sous le champ de saisie (des formats de nombre comme hex s’il n’y a pas d’unité) : touchez-en une pour la saisir. Avec le clavier du téléphone, les noms de fonctions, d’unités et de constantes sont proposés pendant la saisie.",
     "All": "Tout",
+    "All calculations are done by <b>libqalculate</b>, the calculation engine of the open-source calculator Qalculate!. QCalc builds its official source code for Android (arm64) and adds a user interface for phones. It is not made by the developers of Qalculate!.<br><br>Expressions are written in the same way as in Qalculate!.": "Tous les calculs sont effectués par <b>libqalculate</b>, le moteur de calcul de la calculatrice open source Qalculate!. QCalc compile son code source officiel pour Android (arm64) et y ajoute une interface pour téléphones. Il n’est pas réalisé par les développeurs de Qalculate!.<br><br>Les expressions s’écrivent comme dans Qalculate!.",
     "All elements must be numbers": "Tous les éléments doivent être des nombres",
     "Always": "Toujours",
     "Always approximate (decimals)": "Toujours approché (décimales)",

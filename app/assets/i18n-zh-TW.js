@@ -2869,6 +2869,7 @@
     "Add or change a variable": "新增或變更變數",
     "After →, the units you can convert to are suggested below the input field (number formats such as hex when there is no unit): tap one to type it. With the phone keyboard, the names of functions, units and constants are suggested while you type them.": "在 → 之後，輸入欄下方會列出可換算的單位（沒有單位時則是 hex 等數字格式），點一下即可輸入。使用手機鍵盤輸入時，也會提示函數、單位和常數的名稱。",
     "All": "全部",
+    "All calculations are done by <b>libqalculate</b>, the calculation engine of the open-source calculator Qalculate!. QCalc builds its official source code for Android (arm64) and adds a user interface for phones. It is not made by the developers of Qalculate!.<br><br>Expressions are written in the same way as in Qalculate!.": "所有計算都由開放原始碼計算機 Qalculate! 的計算引擎 <b>libqalculate</b> 完成。QCalc 把它的官方原始碼編譯成 Android（arm64）版，並加上手機用的介面。本 App 並非 Qalculate! 的開發者所製作。<br><br>運算式的寫法與 Qalculate! 相同。",
     "All elements must be numbers": "所有元素都必須是數字",
     "Always": "一律使用",
     "Always approximate (decimals)": "一律近似（小數）",

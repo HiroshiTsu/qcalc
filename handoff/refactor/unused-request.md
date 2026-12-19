@@ -49,3 +49,7 @@ D-060【３】（[refactor-expr-exact.md](../integration/refactor-expr-exact.md)
 | ファイル core/src/legacy.ts | core/src | 上の 2 つを消すと中身がなくなる（core に JavaScript の数を使う関数がなくなる：QRF-04 の終わり） | page/types/globals.d.ts の legacy の行、core/test/deps.test.ts と api.test.ts の legacy.ts の扱い、qalc-core.js の QalcCore.legacy |
 
 - 消してよいかを決めてください。ファイルの削除はオーナーの判断なので、決めるまで消しません（2 つの関数とファイルは今のまま残し、試験も残します）。
+
+### 3 回目の答え（D-061、12-20 05:3x）
+
+- オーナーが「消す」と決めた。refactor/remove-legacy で、QalcCore.legacy.exprNum・exprIn とファイル core/src/legacy.ts を消した（移すだけ：ページはもう呼んでいない）。記録は [refactor-expr-exact.md](../integration/refactor-expr-exact.md) の終わり。

@@ -2868,6 +2868,7 @@
     "Add or change a variable": "변수 추가·변경",
     "After →, the units you can convert to are suggested below the input field (number formats such as hex when there is no unit): tap one to type it. With the phone keyboard, the names of functions, units and constants are suggested while you type them.": "→ 뒤에는 변환할 수 있는 단위(단위가 없으면 16진수 같은 표기)가 입력란 아래에 제안됩니다. 탭하면 입력됩니다. 휴대전화 키보드로 입력할 때는 함수, 단위, 상수의 이름도 제안됩니다.",
     "All": "전체",
+    "All calculations are done by <b>libqalculate</b>, the calculation engine of the open-source calculator Qalculate!. QCalc builds its official source code for Android (arm64) and adds a user interface for phones. It is not made by the developers of Qalculate!.<br><br>Expressions are written in the same way as in Qalculate!.": "모든 계산은 오픈 소스 계산기 Qalculate!의 계산 엔진 <b>libqalculate</b>가 합니다. QCalc는 그 공식 소스 코드를 Android(arm64)용으로 빌드하여 휴대전화용 화면을 더한 계산기입니다. Qalculate! 개발자가 만든 앱이 아닙니다.<br><br>식은 Qalculate!와 같은 방식으로 씁니다.",
     "All elements must be numbers": "모든 원소가 수여야 그릴 수 있습니다",
     "Always": "항상",
     "Always approximate (decimals)": "항상 근삿값(소수)",

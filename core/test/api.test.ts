@@ -1,6 +1,6 @@
 // (fix/pilot-price-split-reading, ChatGPT's review of 12-15, QRF-04) The exact API gives no JavaScript Number: no function exported by
-// core/src/numbers.ts or core/src/shop.ts returns a number (or a type with a number in it). The old functions that do are in legacy.ts,
-// by name; a number for drawing would have a module of its own. Checked with the TypeScript checker on the sources, so that a function
+// core/src/numbers.ts or core/src/shop.ts returns a number (or a type with a number in it). The old functions that did were in legacy.ts,
+// by name, until D-061 (12-20) removed them; a number for drawing would have a module of its own. Checked with the TypeScript checker on the sources, so that a function
 // added later with a number in its answer fails here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
