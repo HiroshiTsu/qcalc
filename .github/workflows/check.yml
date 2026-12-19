@@ -36,6 +36,10 @@ jobs:
         run: npm run typecheck
       - name: The committed qalc-core.js is what tsc gives from core/src (and an ES2020 script without ?. ?? #)
         run: npm run check:core
+      - name: The committed app.js is the join of its parts in page/app (R4), each at most 1,500 lines, and a script
+        run: npm run check:app
+      - name: The build of app.js refuses what it should and puts an older change of app.js back into the parts
+        run: node tests/refactor/build-app-guard.mjs .
       - name: Unit tests of the core
         run: npm test
       - name: The net of the price and split tools (golden)
