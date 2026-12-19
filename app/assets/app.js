@@ -662,6 +662,27 @@
     return k;
   }
   let NF = NUMFMTS.dot, commaMode = false;
+  // ((2.2.0, fix/hp200k-freeze) the digit grouping of the patterns \B(?=(\d{3})+(?!\d)), \B(?=(\d{3})+$) and \B(?=([0-9A-F]{4})+$)
+  // (all with g), without their time. Those look ahead to the end of the run from every digit: their time grows with the
+  // square of the run (16,000 digits: 0.2 to 0.6 s; 200,000: about a minute on a PC). These put the mark at the same places, worked
+  // out in one pass: before a character of the run when the characters from it to the end of the run (toEnd: to the end of the text,
+  // all of the run) make a whole number of groups, and the character before it is a letter, a digit or "_" (what \B asks there).
+  // Used as the pattern of replace (Symbol.replace): s.replace(GROUP3, mark), as the patterns were; the mark is a plain text (no $).
+  const groupLike = (size, hex, toEnd) => ({
+    [Symbol.replace](text, mark) {
+      const s = String(text), n = s.length, isG = hex ? (c) => (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') : (c) => c >= '0' && c <= '9';
+      const word = (c) => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c === '_';
+      const at = [];
+      const run = (a, b) => { for (let p = a + (b - a) % size; p < b; p += size) if (p > a || (a > 0 && word(s[a - 1]))) at.push(p); };
+      if (toEnd) { let a = n; while (a > 0 && isG(s[a - 1])) a--; run(a, n); }
+      else for (let i = 0; i < n;) { if (!isG(s[i])) { i++; continue; } let b = i; while (b < n && isG(s[b])) b++; run(i, b); i = b; }
+      if (!at.length) return s;
+      let out = '', last = 0;
+      for (const p of at) { out += s.slice(last, p) + mark; last = p; }
+      return out + s.slice(last);
+    },
+  });
+  const GROUP3 = groupLike(3, false, false), GROUP3_END = groupLike(3, false, true), GROUP4_HEX_END = groupLike(4, true, true);
   function applyNumFmt() {
     const k = S.numfmt === 'auto' || !own(NUMFMTS, S.numfmt) ? localeFormat(deviceLocale()) : S.numfmt;
     NF = NUMFMTS[k];
@@ -764,7 +785,7 @@
     const r0 = commaMode ? ungroupDots(raw.replace(/"[^"]*"|'[^']*'/g, '')) : '';
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
-      const tok = (/\d[\d.,]*\.\d[\d.,]*/.exec(r0) || ['1.5'])[0];
+      const tok = (/(?<!\d)\d[\d.,]*\.\d[\d.,]*/.exec(r0) || ['1.5'])[0]; // ((2.2.0) never from inside a run of digits: one try per run)
       const ex = /,/.test(tok) || /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
       return trf('The decimal sign is "," in your number format: type {0}, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。{0} のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）', clip(ex, 24));
     }
@@ -2922,7 +2943,10 @@
       : trf('This is the principal value (a complex number). The real root is root(−{0}, {1})', 'これは主値（複素数）です。実数の {1} 乗根は root(−{0}, {1}) で求められます', neg[1], neg[2]));
     // (1.16.0, the owner's note F2 of 11-24) "!!" is the double factorial and "!!!…" a multifactorial, not a factorial taken twice:
     // said, with how a factorial of a factorial is written
-    const mf = /((?:\d+(?:\.\d+)?)|\))(!{2,})(?!!)/.exec(expr);
+    // ((2.2.0, fix/hp200k-freeze) (?<!\d) before the number: a number is never taken from inside a run of digits (the ")" before "!!"
+    // may follow a digit, as in "1)!!"). Without it, a number of 200,000 digits (#n of a 200,000-digit answer) was tried from every
+    // digit, each try running to the end of the run: about 32 s on a PC, minutes on a phone)
+    const mf = /((?:(?<!\d)\d+(?:\.\d+)?)|\))(!{2,})(?!!)/.exec(expr);
     if (mf) {
       const k = mf[2].length, n = /^\d+$/.test(mf[1]) ? Number(mf[1]) : null;
       if (k === 2) notes.push(n !== null ? trf('{0}!! is the double factorial ({0} × {1} × … × {2}); a factorial of a factorial is written ({0}!)!', '{0}!! は二重階乗（{0} × {1} × … × {2}）です。階乗の階乗は ({0}!)! と書きます', n, Math.max(n - 2, 0), n % 2 ? 1 : 2)
@@ -3301,7 +3325,7 @@
       const b = all[at - 1] || '';
       if (/[\p{L}_\d]/u.test(b) || (b === NF.dec || b === NF.group) || ((b === '-' || b === '−' || b === '+') && all[at - 2] === 'E') || (expr && b === '#')) return num;
       const k = num.indexOf(NF.dec), i = k < 0 ? num : num.slice(0, k), f = k < 0 ? '' : num.slice(k + 1);
-      const gi = i.length >= minG ? i.replace(/\B(?=(\d{3})+$)/g, NF.group) : i;
+      const gi = i.length >= minG ? i.replace(GROUP3_END, NF.group) : i;
       const gf = f.length >= 5 ? f.replace(/(\d{3})(?=\d)/g, '$1\u202f') : f;
       return k < 0 ? gi : gi + NF.dec + gf;
     });
@@ -4197,7 +4221,7 @@
     if (rule && chk === 'unknown') {
       const nq = await Bridge.giac('eval', { expr: 'evalf(' + C.toGiac(expr) + ')', timeout: Math.min(limitMs, 15000) });
       const v = nq && nq.ok ? String(nq.result).trim() : '';
-      if (/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(v)) {
+      if (/^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(v)) {
         const same = await casClose(back.expr, v.replace(/e/i, 'E'), true);
         if (same === false) return { fail: 'check' };
         if (same === true) chk = 'verified';
@@ -4610,7 +4634,7 @@
   // "The middle of this long result is not shown (456,574 digits)", for a result longer than MAX_RESULT
   function cutMessage(r) {
     const digits = Number(r.digits) || 0, chars = Number(r.chars) || 0;
-    const n = (x) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const n = (x) => String(x).replace(GROUP3, ',');
     const size = digits && digits >= chars * 0.6 ? ' (' + n(digits) + ' digits)' : chars ? ' (' + n(chars) + ' characters)' : '';
     return 'The middle of this long result is not shown' + size;
   }
@@ -6204,7 +6228,7 @@
   // matrix form from the cell that is being edited, and the matrix grows as far as needed. Several
   // lines pasted into the equations form are one equation each. Returns false for anything else
   // (the text is then pasted as usual).
-  const NUM_RE = /^[−+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][−+-]?\d+)?$/;
+  const NUM_RE = /^[−+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][−+-]?\d+)?$/;
   // A table pasted from a spreadsheet of a region with a decimal comma (3,5 TAB 2,1) while the
   // number format has a decimal point (1.12.0): when every number with a "," has a decimal part that
   // is not three digits long (3,5, 12,25, not 1,000), the "," is the decimal sign
@@ -6369,7 +6393,7 @@
     let lines = t.split('\n').filter((l) => l.trim() !== '');
     if (lines.length === 1 && t.indexOf('\t') < 0 && t.indexOf(';') >= 0) lines = t.split(';');
     let cut;
-    const num = (x) => NUM_RE.test(x) || (commaMode && /^[−+-]?(?:\d+,?\d*|,\d+)(?:[eE][−+-]?\d+)?$/.test(x));
+    const num = (x) => NUM_RE.test(x) || (commaMode && /^[−+-]?(?:\d+(?:,\d*)?|,\d+)(?:[eE][−+-]?\d+)?$/.test(x));
     if (t.indexOf('\t') >= 0) cut = (l) => l.split('\t');
     else if (!commaMode && lines.every((l) => l.indexOf(',') >= 0)) cut = (l) => l.split(',');
     else if (lines.every((l) => l.trim().split(/\s+/).every(num))) cut = (l) => l.trim().split(/\s+/);
@@ -6902,7 +6926,7 @@
   }
   // "1.566861020±0.000000010" → "1.5668610": each "a±b" in an answer (also the parts of a complex number) as the digits that are right
   // whatever the value is in a − b … a + b (rounded there, they all give the same digits), one digit at least; with its exponent if it has one
-  const PM_NUM = /([−-]?)(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
+  const PM_NUM = /([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g; // ((2.2.0) the number never from inside a run of digits)
   function settlePM(text) {
     const parts = (m, e) => { const [i, f = ''] = m.split('.'); return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length }; };
     return String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
@@ -12933,7 +12957,7 @@
     if (!isFinite(v)) return name + ' ' + clip(toDisplay(bare), 26);
     // (1.12.0: grouped like the results, with commas only when "Digit grouping" is on; until 1.11.0 the
     // graph showed 1,436.1 beside a result of 1436.1039293776)
-    const num = toDisplay((+v.toPrecision(6)).toLocaleString('en-US', { maximumSignificantDigits: 6, useGrouping: false })).replace(/\d+/, (int) => (S.grouping && int.length > 3 ? int.replace(/\B(?=(\d{3})+(?!\d))/g, NF.group) : int));
+    const num = toDisplay((+v.toPrecision(6)).toLocaleString('en-US', { maximumSignificantDigits: 6, useGrouping: false })).replace(/\d+/, (int) => (S.grouping && int.length > 3 ? int.replace(GROUP3, NF.group) : int));
     if (bare.indexOf(' ≈ ') > 0) return name + (ex.length <= 12 ? ' = ' + toDisplay(ex) : '') + ' ≈ ' + num;
     if (approx || t[0] === '≈') return name + ' ≈ ' + num;
     return name + ' = ' + (ex.length <= 14 ? toDisplay(ex) : num);
@@ -18275,7 +18299,7 @@
     const neg = s[0] === '-';
     if (neg) s = s.slice(1);
     let [i, f] = s.split('.');
-    if (group) i = i.replace(/\B(?=(\d{3})+(?!\d))/g, NF.group);
+    if (group) i = i.replace(GROUP3, NF.group);
     return (neg ? '−' : '') + i + (f !== undefined ? NF.dec + f : '');
   }
   // a number in the 3D picture
@@ -25328,7 +25352,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let [i, f] = t.split('.');
     // ((fix/pilot-price-split-reading, 12-15) the groups in linear time when the whole part is digits only: the look-ahead of the regular
     // expression takes the square of the length (60,000 digits: 2.3 s; an exact amount of 200,000 digits stopped the screen)
-    i = /^\d+$/.test(i) ? QalcCore.numbers.groupThree(i, NF.group) : i.replace(/\B(?=(\d{3})+(?!\d))/g, NF.group);
+    i = /^\d+$/.test(i) ? QalcCore.numbers.groupThree(i, NF.group) : i.replace(GROUP3, NF.group);
     return (neg ? '−' : '') + i + (f ? NF.dec + f : '') + exp;
   }
   // What is used for a value: the choice of the screen (with its kind of quantity, for the shared digits), or
@@ -25447,7 +25471,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (rounded === null) return num;
       const plain = rounded.replace(/^-/, '');
       if (at < 0 && plain.replace(/\D/g, '').replace(/^0+/, '').length >= num.replace(/\D/g, '').replace(/^0+/, '').length) return num;
-      const grouped = /,/.test(num) ? plain.replace(/^(\d+)/, (i) => i.replace(/\B(?=(\d{3})+(?!\d))/g, ',')) : plain;
+      const grouped = /,/.test(num) ? plain.replace(/^(\d+)/, (i) => i.replace(GROUP3, ',')) : plain;
       return grouped.replace('-', '−').replace(/E-/, 'E−');
     });
     return head + out;
@@ -25621,7 +25645,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!isFinite(v)) return '';
     const neg = v < 0, t = Math.abs(v).toFixed(dec === undefined ? 0 : dec);
     let [i, f] = t.split('.');
-    i = i.replace(/\B(?=(\d{3})+(?!\d))/g, NF.group);
+    i = i.replace(GROUP3, NF.group);
     if (f) f = f.replace(/0+$/, '');
     return (neg ? '−' : '') + i + (f ? NF.dec + f : '');
   }
@@ -27060,7 +27084,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const neg = s[0] === '-';
     if (neg) s = s.slice(1);
     let [i, f] = s.split('.');
-    i = i.replace(/\B(?=(\d{3})+(?!\d))/g, NF.group);
+    i = i.replace(GROUP3, NF.group);
     return (neg ? '−' : '') + i + (f ? NF.dec + f : '') + exp;
   }
   // ((2.1.0, fix/stats-tolerance, N2-02) a number as shown with all its digits: the fewest significant digits (10 to 17) that give it back,
@@ -27080,7 +27104,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const v = boxNum(s, nf);
     if (isFinite(v) && !/[%割]$/.test(s)) return v;
     const e = s.replace(/[−–]/g, '-').replace(nf.dec === ',' ? ',' : /^$/, '.');
-    return /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(e) ? Number(e) : NaN;
+    return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? Number(e) : NaN;
   }
   // ((2.1.0, fix/stats-csv-points, B-10 R6-02: ChatGPT's sixth review of 12-14) a value of the table as the decimal it was typed as, in
   // the engine's form ("-1234.5", "1.5e3", every digit typed: no Number between), as statVal reads it: '' for an empty cell, null for one
@@ -27097,7 +27121,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const dec = nf.dec === ',' ? ',' : '.', grp = dec === ',' ? '.' : ',', at = x.indexOf(dec);
     const ip = at < 0 ? x : x.slice(0, at), fp = at < 0 ? '' : x.slice(at + 1);
     for (const c of [ip.split(grp).join('') + (at < 0 ? '' : '.' + fp), x.replace(dec === ',' ? ',' : /^$/, '.')]) {
-      if (/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(c) && Number(c) === v) return c;
+      if (/^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(c) && Number(c) === v) return c;
     }
     return String(v);
   }
@@ -28561,8 +28585,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (k >= n) return true;
     // (a number as its shortest decimal, 0.1875 or 3.0517578125e-5: a / 10^d)
     const dec = (v) => {
-      const m = /^(\d*)\.?(\d*)(?:e([+-]?\d+))?$/.exec(String(v));
+      // ((2.2.0, fix/hp200k-freeze) one way to read the digits: (\d*)\.?(\d*) split a run of digits in every way before it failed)
+      const m = /^(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/.exec(String(v));
       if (!m) return null;
+      if (m[2] === undefined) m[2] = '';
       const d = m[2].length - Number(m[3] || 0), digits = (m[1] + m[2]).replace(/^0+(?=\d)/, '') || '0';
       return d >= 0 ? { a: BigInt(digits), d } : { a: BigInt(digits) * 10n ** BigInt(-d), d: 0 };
     };
@@ -29392,7 +29418,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: 20 }), timeout: 3000 });
             if (seq !== C.seq) return;
             const res = r.ok && !r.timeout && r.result && !(r.messages || []).some((e) => e.type === 'error') ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : '';
-            const m = /^([−-]?(?:\d+\.?\d*|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
+            const m = /^([−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
             x = m ? Number(m[1].replace('−', '-')) : NaN;
           }
           if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; return; }
@@ -29408,7 +29434,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // shown 300 + 200 m⁻¹ as a ratio: the unit on the 3 only); a plain number as it is (5 m to cm in the history)
         const v0 = withoutOpenTo(normalizeExpr(raw));
         const whole = (t) => { if (t[0] !== '(') return false; let d = 0; for (let i = 0; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1; } return false; };
-        const v = /^[−-]?(?:\d+\.?\d*|\.\d+)(?:E[−+-]?\d+)?$/.test(v0) || whole(v0) ? v0 : '(' + v0 + ')';
+        const v = /^[−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?$/.test(v0) || whole(v0) ? v0 : '(' + v0 + ')';
         const A = C.units.find((u) => u.name === su) || { abbr: su, name: su }, B = C.units.find((u) => u.name === du) || { abbr: du, name: du };
         // the number in the second unit: the ratio of the two amounts (no unit to read back; also for
         // currencies, which the engine may show with a symbol); temperatures (with their zero points)
@@ -30647,7 +30673,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['net', tr('Subnets', 'サブネット')], ['que', tr('Queues (M/M/1)', '待ち行列（M/M/1）')]];
   const prIsIT = (u) => ['bin', 'cmp', 'prob', 'avl', 'net', 'que'].indexOf(u) >= 0;
   const prSub = (b) => String(b).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]);
-  const prGroup4 = (s) => { const [i, f] = String(s).split('.'); return i.replace(/\B(?=([0-9A-F]{4})+$)/g, ' ') + (f !== undefined ? '.' + f : ''); };
+  const prGroup4 = (s) => { const [i, f] = String(s).split('.'); return i.replace(GROUP4_HEX_END, ' ') + (f !== undefined ? '.' + f : ''); };
   function prMakeIT(u, lv, R) {
     const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
     const pick = (l) => l[Math.floor(R() * l.length)];
@@ -33409,7 +33435,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return n;
   }
   const megabytes = (b) => (Math.ceil(b / 1048576 * 10) / 10).toFixed(1).replace('.', NF.dec);
-  const groupedInt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, NF.group);
+  const groupedInt = (n) => String(Math.round(n)).replace(GROUP3, NF.group);
   // what of the data (backupData) "Read data…" would not take back: [{ text, drop }], drop taking it out of the data
   function backupOver(data) {
     const out = [], label = (p) => (BACKUP_PARTS().find((x) => x[0] === p) || [p, p])[1];
