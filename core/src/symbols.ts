@@ -923,8 +923,9 @@ export function keyOf(s: Sym, lang: string): SymKey {
   const o: KeyAs = KEY_AS[s.id] || {};
   const ins = o.ins !== undefined ? o.ins : s.ins || s.chars[0];
   const back = o.back !== undefined ? o.back : s.ins.endsWith('()') ? 1 : 0;
-  const name = textIn(s.name, lang), reading = textIn(s.reading, lang);
-  return Object.freeze({ id: s.id, label: o.label || s.chars[0], ins, back, form: o.form || '', title: reading && reading !== name ? name + ' (' + reading + ')' : name });
+  const name = textIn(s.name, lang), reading = textIn(s.reading, lang), wide = /[\u3040-\u30ff\u3400-\u9fff]/u.test(name); // (full-width brackets in Japanese, Chinese)
+  const title = reading && reading !== name ? name + (wide ? '（' : ' (') + reading + (wide ? '）' : ')') : name;
+  return Object.freeze({ id: s.id, label: o.label || s.chars[0], ins, back, form: o.form || '', title });
 }
 const RECENT_MAX = 12, PINS_MAX = 20; // (a screen of the page: 4 rows of 5 under the row of the fields, as high as the other pages)
 // the ids of a list kept by the page (its storage: anything), those of the ledger that have a key, without repeats, at most max

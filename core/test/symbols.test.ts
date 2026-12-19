@@ -402,8 +402,11 @@ test('S2: what a key types (the ins of the ledger or its first character; the fo
   assert.deepEqual([K('norm').ins, K('norm').back], ['‖‖', 1]);
   // a small Greek letter types the letter itself (readSymbols makes it a letter for the engine, a variable of the user stays theirs); π
   assert.equal(K('greek-alpha').ins, 'α'); assert.equal(K('pi').ins, 'π');
-  // the title: the name in the language (English when not written yet)
-  assert.equal(keyOf(symbolById('sum') as never, 'ja').title.length > 0, true);
+  // the title: the name and the reading in the language (full-width brackets around a name in Japanese or Chinese characters), the name
+  // alone when they are the same, English where the language is not written yet (until S4)
+  const T = (id: string, l: string) => keyOf(symbolById(id) as never, l).title;
+  assert.equal(T('sum', 'en'), 'summation (sum)'); assert.equal(T('sum', 'ja'), '総和（シグマ）（しぐま）'); assert.equal(T('pi', 'en'), (symbolById('pi') as never as { name: { en: string } }).name.en);
+  assert.equal(T('sum', 'de'), 'summation (sum)'); assert.equal(T('le', 'zh-TW'), 'less than or equal to (is at most)');
 });
 
 test('S2: recent and pinned symbols — kept only as ids of the ledger, the newest first, without repeats, at most 12 recent and 20 pinned', () => {
@@ -418,6 +421,9 @@ test('S2: recent and pinned symbols — kept only as ids of the ledger, the newe
   const mine = keysOf('mine', { pins: ['sum', 'le'], recent: ['ge', 'sum', 'no-such'] }, 'en').map((k) => k.id);
   assert.deepEqual(mine, ['sum', 'le', 'ge']);
   assert.deepEqual(keysOf('mine', { pins: 'x' as never, recent: null as never }, 'en'), []);
+  // 20 pinned and more recent: 20 keys, one screen
+  const twenty = SYMBOLS.filter((s) => keysOf(s.field, { pins: [], recent: [] }, 'en').some((k) => k.id === s.id)).slice(0, 21).map((s) => s.id);
+  assert.equal(keysOf('mine', { pins: twenty.slice(0, 20), recent: [twenty[20]] }, 'en').length, 20);
 });
 
 test('S2: the variables of the user are given to the core once (useDefined), so that readSymbols and readings keep them without being passed', () => {
@@ -442,4 +448,6 @@ test('S2: the candidates under the field: symbols by their names that QCalc comp
   assert.equal(C('le', 'en', 1), '≤=≤'); assert.equal(C('union', 'en'), '∪=∪'); assert.equal(C('zzzz', 'en'), '');
   // a sign only for writing is not offered (nabla: the calculation field would stop at it), nor more than asked
   assert.equal(candidates('nabla', 'en', 3).length, 0); assert.ok(candidates('s', 'en', 2).length <= 2);
+  // (looked for among more than asked: the signs only for writing found first leave room for the others)
+  assert.deepEqual(candidates('in', 'en', 2).map((k) => k.id), ['in', 'inverse']);
 });
