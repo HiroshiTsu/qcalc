@@ -25813,6 +25813,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const r = readBox(t, policy, nf);
     return r.kind === 'num' ? QalcCore.numbers.exprText(r.dec) : '';
   }
+  // the same as an exact decimal { m, e } (m × 10^e, BigInt) (boxExpr) for the sums and products a tool writes as one number; null when the box is
+  // empty or not a number
+  /** @param {unknown} t @param {import('../../core/src/numbers.ts').FieldPolicy} [policy] @param {import('../../core/src/numbers.ts').NumberFormat} [nf] */
+  function boxDec(t, policy, nf) {
+    const r = readBox(t, policy, nf);
+    return r.kind === 'num' ? QalcCore.numbers.decOf(r.dec) : null;
+  }
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
   // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
   // them with BigInt; { m, e } is m × 10^e. A comparison worked out with these says "=" when the decimals are equal (29 % of 100 is 29:
@@ -26640,13 +26647,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // a money amount rounded down to the smallest unit of the currency, as an expression
   const floorMoneyE = (e) => (MONEY().dec ? `floor((${e}) × ${Math.pow(10, MONEY().dec)}) / ${Math.pow(10, MONEY().dec)}` : `floor(${e})`);
   const floorMoney = (x) => Math.floor(x * Math.pow(10, MONEY().dec) + 1e-7) / Math.pow(10, MONEY().dec);
-  // the same as an exact decimal { m, e } (m × 10^e, BigInt) (boxExpr, 0440) for the sums and products a tool writes as one number; null when the box is
-  // empty or not a number
-  /** @param {unknown} t @param {import('../../core/src/numbers.ts').FieldPolicy} [policy] @param {import('../../core/src/numbers.ts').NumberFormat} [nf] */
-  function boxDec(t, policy, nf) {
-    const r = readBox(t, policy, nf);
-    return r.kind === 'num' ? QalcCore.numbers.decOf(r.dec) : null;
-  }
   // an exact decimal { m, e } in an expression: its shortest text in the engine's form ("−1.5")
   /** @param {{ m: bigint, e: number }} d @returns {string} */
   const decExpr = (d) => QalcCore.numbers.exprText(QalcCore.numbers.decText(/** @type {any} */ (d))); // (QC.num's decimals are not branded as the core's Dec)

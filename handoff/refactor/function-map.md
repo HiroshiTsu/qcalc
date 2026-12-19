@@ -17,7 +17,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | openShapes | 22954 | 512 | shapes: area, length, volume | 0330-shapes-area-length-volume.js |
 | modelOverlay | 21325 | 251 | 3D plot | 0310-3d-plot-3.js |
 | commitWork | 4746 | 233 | Giac (2.1.0, feature/cas-giac, D-018 to D-020) | 0100-giac-1.js |
-| simpleTool | 25985 | 213 | everyday calculations (1.12.0, C1) | 0440-everyday-calculations.js |
+| simpleTool | 25992 | 213 | everyday calculations (1.12.0, C1) | 0440-everyday-calculations.js |
 | openSections | 24371 | 208 | volume from measured values (1.11.0) | 0370-volume-from-measured-values.js |
 | curveSolidShape | 15181 | 204 | solids of revolution (2D graph, 1.11.0) | 0240-solids-of-revolution.js |
 | openSettings | 32194 | 198 | settings | 0520-settings.js |
@@ -49,7 +49,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | sheetResolve | 10431 | 19 | 17 | backupSheet, closeSheet, digitsSheet, lineSizeSheet, messageSheet, openDetails, openQuickSheet, openStatsTool, openSteps, openStlSheet |
 | histPinned | 1306 | 6 | 10 | addToolLine, commitWork, keepResult, keysBackAtEnd, openSteps, pinHistHere, readHistoryFile, renderHistory, revealCaret, revealHistLine |
 | editTarget | 2254 | 19 | 9 | buildEquations, buildMatrixGrid, closeForm, focusBox, formCalculate, formClear, makeFormBox, openForm, setMatrixCells |
-| savingWhat | 26215 | 1 | 5 | backupExport, fileSaved, openNotesTool, openStlSheet, saveTableCsv |
+| savingWhat | 26222 | 1 | 5 | backupExport, fileSaved, openNotesTool, openStlSheet, saveTableCsv |
 | histNo | 1205 | 13 | 4 | clearAllHistory, numberLines, renumberRead, resetAll |
 | histEdit | 9903 | 33 | 3 | applyHistEdit, endHistEdit, startHistEdit |
 | tapMarks | 1313 | 6 | 3 | dropTapMark, keepLine, pruneTapMarks |
@@ -1405,53 +1405,53 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | boxAmount | 25797 | 4 | — | 0440-everyday-calculations.js |
 | readBox | 25803 | 4 | — | 0440-everyday-calculations.js |
 | boxExpr | 25812 | 4 | — | 0440-everyday-calculations.js |
-| decOf | 25821 | 3 | — | 0440-everyday-calculations.js |
-| decShown | 25826 | 1 | — | 0440-everyday-calculations.js |
-| nfKey | 25831 | 1 | — | 0440-everyday-calculations.js |
-| nfOf | 25832 | 1 | — | 0440-everyday-calculations.js |
-| swapNumFmt | 25833 | 7 | — | 0440-everyday-calculations.js |
-| numBox | 25842 | 1 | — | 0440-everyday-calculations.js |
-| boxReading | 25847 | 10 | — | 0440-everyday-calculations.js |
-| plainNum | 25858 | 1 | — | 0440-everyday-calculations.js |
-| convertBox | 25865 | 23 | — | 0440-everyday-calculations.js |
-| boxLines | 25889 | 1 | — | 0440-everyday-calculations.js |
-| heldBox | 25892 | 12 | — | 0440-everyday-calculations.js |
-| toolSaved | 25909 | 18 | — | 0440-everyday-calculations.js |
-| approxExpr | 25940 | 1 | — | 0440-everyday-calculations.js |
-| fmtMoney | 25945 | 1 | — | 0440-everyday-calculations.js |
-| coreMoney | 25948 | 1 | — | 0440-everyday-calculations.js |
-| settingsNow | 25951 | 1 | — | 0440-everyday-calculations.js |
-| moneyStepText | 25955 | 1 | — | 0440-everyday-calculations.js |
-| numFmtTools | 25966 | 19 | — | 0440-everyday-calculations.js |
-| simpleTool | 25985 | 213 | — | 0440-everyday-calculations.js |
-| showTable | 26200 | 15 | — | 0440-everyday-calculations.js |
-| csvCell | 26218 | 1 | — | 0440-everyday-calculations.js |
-| csvText | 26220 | 3 | — | 0440-everyday-calculations.js |
-| csvRead | 26228 | 3 | — | 0440-everyday-calculations.js |
-| csvKeys | 26231 | 1 | — | 0440-everyday-calculations.js |
-| csvAt | 26240 | 5 | — | 0440-everyday-calculations.js |
-| tableCsvChecked | 26247 | 7 | — | 0440-everyday-calculations.js |
-| saveTableCsv | 26254 | 19 | savingWhat | 0440-everyday-calculations.js |
-| ROUNDING | 26282 | 1 | — | 0440-everyday-calculations.js |
-| unitWord | 26283 | 1 | — | 0440-everyday-calculations.js |
-| unitButtons | 26287 | 9 | — | 0440-everyday-calculations.js |
-| addUnit | 26299 | 12 | — | 0440-everyday-calculations.js |
-| openPriceTool | 26313 | 61 | — | 0440-everyday-calculations.js |
-| openPercentTool | 26375 | 25 | — | 0440-everyday-calculations.js |
-| openUnitPriceTool | 26404 | 69 | — | 0440-everyday-calculations.js |
-| splitExact | 26481 | 13 | — | 0440-everyday-calculations.js |
-| openSplitTool | 26494 | 32 | — | 0440-everyday-calculations.js |
-| openLoanTool | 26527 | 60 | — | 0440-everyday-calculations.js |
-| yearLabel | 26590 | 1 | — | 0440-everyday-calculations.js |
-| openSavingsTool | 26592 | 30 | — | 0440-everyday-calculations.js |
-| investLine | 26628 | 4 | — | 0445-everyday-calculations-2.js |
-| priceAuto | 26635 | 1 | — | 0445-everyday-calculations-2.js |
-| money | 26637 | 1 | — | 0445-everyday-calculations-2.js |
-| signed | 26638 | 1 | — | 0445-everyday-calculations-2.js |
-| shares | 26639 | 1 | — | 0445-everyday-calculations-2.js |
-| floorMoneyE | 26641 | 1 | — | 0445-everyday-calculations-2.js |
-| floorMoney | 26642 | 1 | — | 0445-everyday-calculations-2.js |
-| boxDec | 26646 | 4 | — | 0445-everyday-calculations-2.js |
+| boxDec | 25819 | 4 | — | 0440-everyday-calculations.js |
+| decOf | 25828 | 3 | — | 0440-everyday-calculations.js |
+| decShown | 25833 | 1 | — | 0440-everyday-calculations.js |
+| nfKey | 25838 | 1 | — | 0440-everyday-calculations.js |
+| nfOf | 25839 | 1 | — | 0440-everyday-calculations.js |
+| swapNumFmt | 25840 | 7 | — | 0440-everyday-calculations.js |
+| numBox | 25849 | 1 | — | 0440-everyday-calculations.js |
+| boxReading | 25854 | 10 | — | 0440-everyday-calculations.js |
+| plainNum | 25865 | 1 | — | 0440-everyday-calculations.js |
+| convertBox | 25872 | 23 | — | 0440-everyday-calculations.js |
+| boxLines | 25896 | 1 | — | 0440-everyday-calculations.js |
+| heldBox | 25899 | 12 | — | 0440-everyday-calculations.js |
+| toolSaved | 25916 | 18 | — | 0440-everyday-calculations.js |
+| approxExpr | 25947 | 1 | — | 0440-everyday-calculations.js |
+| fmtMoney | 25952 | 1 | — | 0440-everyday-calculations.js |
+| coreMoney | 25955 | 1 | — | 0440-everyday-calculations.js |
+| settingsNow | 25958 | 1 | — | 0440-everyday-calculations.js |
+| moneyStepText | 25962 | 1 | — | 0440-everyday-calculations.js |
+| numFmtTools | 25973 | 19 | — | 0440-everyday-calculations.js |
+| simpleTool | 25992 | 213 | — | 0440-everyday-calculations.js |
+| showTable | 26207 | 15 | — | 0440-everyday-calculations.js |
+| csvCell | 26225 | 1 | — | 0440-everyday-calculations.js |
+| csvText | 26227 | 3 | — | 0440-everyday-calculations.js |
+| csvRead | 26235 | 3 | — | 0440-everyday-calculations.js |
+| csvKeys | 26238 | 1 | — | 0440-everyday-calculations.js |
+| csvAt | 26247 | 5 | — | 0440-everyday-calculations.js |
+| tableCsvChecked | 26254 | 7 | — | 0440-everyday-calculations.js |
+| saveTableCsv | 26261 | 19 | savingWhat | 0440-everyday-calculations.js |
+| ROUNDING | 26289 | 1 | — | 0440-everyday-calculations.js |
+| unitWord | 26290 | 1 | — | 0440-everyday-calculations.js |
+| unitButtons | 26294 | 9 | — | 0440-everyday-calculations.js |
+| addUnit | 26306 | 12 | — | 0440-everyday-calculations.js |
+| openPriceTool | 26320 | 61 | — | 0440-everyday-calculations.js |
+| openPercentTool | 26382 | 25 | — | 0440-everyday-calculations.js |
+| openUnitPriceTool | 26411 | 69 | — | 0440-everyday-calculations.js |
+| splitExact | 26488 | 13 | — | 0440-everyday-calculations.js |
+| openSplitTool | 26501 | 32 | — | 0440-everyday-calculations.js |
+| openLoanTool | 26534 | 60 | — | 0440-everyday-calculations.js |
+| yearLabel | 26597 | 1 | — | 0440-everyday-calculations.js |
+| openSavingsTool | 26599 | 30 | — | 0440-everyday-calculations.js |
+| investLine | 26635 | 4 | — | 0445-everyday-calculations-2.js |
+| priceAuto | 26642 | 1 | — | 0445-everyday-calculations-2.js |
+| money | 26644 | 1 | — | 0445-everyday-calculations-2.js |
+| signed | 26645 | 1 | — | 0445-everyday-calculations-2.js |
+| shares | 26646 | 1 | — | 0445-everyday-calculations-2.js |
+| floorMoneyE | 26648 | 1 | — | 0445-everyday-calculations-2.js |
+| floorMoney | 26649 | 1 | — | 0445-everyday-calculations-2.js |
 | decExpr | 26652 | 1 | — | 0445-everyday-calculations-2.js |
 | decAbs | 26656 | 1 | — | 0445-everyday-calculations-2.js |
 | decPct | 26656 | 1 | — | 0445-everyday-calculations-2.js |
