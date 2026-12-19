@@ -50,6 +50,7 @@
     "t.learned-of.e3e402": "Appris : {0} sur {1}",
     "t.again.fcd761": "Encore",
     "t.i-knew-it.fcc281": "Je le savais",
+    "t.symbol-keys-and-a-dictionary.652677": "Touches de symboles et un dictionnaire des symboles : la page ≦∈α a les signes par domaine (appui long pour en épingler un), un nom tapé (leq, alpha) propose son signe, et 📖 Apprendre › Symboles a une carte pour chacun des 183 signes",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Saisie manuel (MathLive) : fractions, puissances et racines saisies comme dans un manuel",

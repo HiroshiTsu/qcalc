@@ -51,6 +51,7 @@
     "t.learned-of.e3e402": "已學會：{1} 個中的 {0} 個",
     "t.again.fcd761": "再一次",
     "t.i-knew-it.fcc281": "我知道",
+    "t.symbol-keys-and-a-dictionary.652677": "符號鍵與符號辭典：≦∈α 頁依領域列出符號（長按可釘選），輸入名稱（leq、alpha）會建議其符號，📖 學習 › 符號 有 183 個符號的卡片",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "課本式輸入（MathLive）：照課本的樣子輸入分數、次方和根號",

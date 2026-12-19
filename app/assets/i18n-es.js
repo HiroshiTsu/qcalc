@@ -62,6 +62,7 @@
     "t.learned-of.e3e402": "Aprendidos: {0} de {1}",
     "t.again.fcd761": "Otra vez",
     "t.i-knew-it.fcc281": "Lo sabía",
+    "t.symbol-keys-and-a-dictionary.652677": "Teclas de símbolos y un diccionario de símbolos: la página ≦∈α tiene los signos por campo (mantén pulsado uno para fijarlo), un nombre escrito (leq, alpha) sugiere su signo, y 📖 Aprender › Símbolos tiene una tarjeta para cada uno de los 183 signos",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Entrada de libro de texto (MathLive): fracciones, potencias y raíces como en un libro de texto",

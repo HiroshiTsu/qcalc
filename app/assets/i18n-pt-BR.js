@@ -50,6 +50,7 @@
     "t.learned-of.e3e402": "Aprendidos: {0} de {1}",
     "t.again.fcd761": "De novo",
     "t.i-knew-it.fcc281": "Eu sabia",
+    "t.symbol-keys-and-a-dictionary.652677": "Teclas de símbolos e um dicionário de símbolos: a página ≦∈α tem os sinais por área (toque e segure um para fixá-lo), um nome digitado (leq, alpha) sugere o seu sinal, e 📖 Aprender › Símbolos tem um cartão para cada um dos 183 sinais",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Entrada de livro didático (MathLive): frações, potências e raízes como num livro didático",

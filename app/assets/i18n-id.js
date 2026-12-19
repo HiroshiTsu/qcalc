@@ -50,6 +50,7 @@
     "t.learned-of.e3e402": "Sudah dipelajari: {0} dari {1}",
     "t.again.fcd761": "Lagi",
     "t.i-knew-it.fcc281": "Saya tahu",
+    "t.symbol-keys-and-a-dictionary.652677": "Tombol simbol dan kamus simbol: halaman ≦∈α berisi tanda menurut bidang (sentuh lama untuk menyematkan), nama yang diketik (leq, alpha) menyarankan tandanya, dan 📖 Belajar › Simbol berisi kartu untuk setiap tanda dari 183 tanda",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik seperti di buku pelajaran",

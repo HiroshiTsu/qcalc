@@ -40,7 +40,11 @@
       () => { if (kept) releaseKept('clear'); setExpr('₅C₂ + log₂ 8 + α'); focusExpr(); }],
     ['÷', tr('t.readings-shown-where.e32b3c', 'Readings shown where calculators differ: log without a base is the natural logarithm (log₁₀ or lg for the common one), 6÷2 (1+2) with a space after the division is worked out from the left, 0⁰ is left with why, and ≈ stops a calculation with why',
       '電卓で読み方が分かれる式は読み方を表示：底のない log は自然対数（常用対数は log₁₀ か lg）、割り算のあとに空白を入れた 6÷2 (1+2) は左から計算、0⁰ は理由つきでそのまま、≈ は理由を出して止めます'),
-      () => { if (kept) releaseKept('clear'); setExpr('6÷2 (1+2)'); focusExpr(); }]
+      () => { if (kept) releaseKept('clear'); setExpr('6÷2 (1+2)'); focusExpr(); }],
+    // ((2.2.0, D-054 S4) the symbol keys and the dictionary: Try it shows the page ≦∈α, as a tap on its tab (no name of another part))
+    ['≦∈α', tr('t.symbol-keys-and-a-dictionary.652677', 'Symbol keys and a dictionary of symbols: the page ≦∈α has the signs by field (touch and hold one to pin it), a name typed (leq, alpha) offers its sign, and 📖 Learn › Symbols has a card for each of 183 signs',
+      '記号のキーと記号の辞典：ページ ≦∈α に分野ごとの記号（長押しで留める）。名前（leq・alpha）を打つと記号が候補に。📖 学ぶの「記号」に 183 個の記号のカード'),
+      () => { const t = document.getElementById('tab-sym'); if (t) t.click(); }]
   ].filter(Boolean);
   // ((2.2.0, D-061 ②, the owner's decision of 12-20 05:3x) the rows of the card of 2.1, as they were (c0b1698c), under the rows of 2.2 for
   // one who did not see that card (2.0 or earlier, or a phone from before the cards: qalc.news older than 2.1), with its link. Try it of ∫
