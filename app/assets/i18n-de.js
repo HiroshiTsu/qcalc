@@ -20,6 +20,15 @@
     "t.statistics-an-example-is.fe6a73": "Statistik: Ein Beispiel wird ausprobiert, ohne deine Tabelle zu ersetzen; eine CSV-Datei oder eingefügte Werte werden vor dem Einlesen geprüft; der kleinste oder der größte Wert lässt sich einzeln verwenden",
     "t.what-is-new-in-2-1-user.2f3909": "Neu in 2.1 (Handbuch) ›",
     "t.also-new-in-2-1.a2113d": "Auch neu in 2.1",
+    "t.symbol-keys-by-field.78b089": "Symboltasten nach Gebiet: Relationen, Mengen, Logik, Analysis, griechische Buchstaben und mehr",
+    "t.pinned-to-my-symbols.1f81ca": "An „Meine Zeichen“ angeheftet: {0}",
+    "t.unpinned.2bc106": "Nicht mehr angeheftet: {0}",
+    "t.the-field-before.7c971b": "Das Gebiet davor",
+    "t.choose-a-field-of-symbols.56b3f0": "Ein Gebiet der Symbole wählen",
+    "t.the-field-after.52892b": "Das Gebiet danach",
+    "t.touch-and-hold-to-pin.f2c379": " (gedrückt halten zum Anheften)",
+    "t.replace-with-as-you-type.73a4fa": "<= >= != -> beim Tippen durch ≤ ≥ ≠ → ersetzen",
+    "t.with-the-keyboard-of-the.89c14e": "Mit der Tastatur des Telefons. 5!=120 bleibt Fakultät und =",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Lehrbuch-Eingabe (MathLive): Brüche, Potenzen und Wurzeln wie im Lehrbuch eingeben",

@@ -20,7 +20,12 @@
 //             scripts any more: left when an English text was changed or its code taken out (2.2.0, design-review-20261214 #6). With
 //             "texts", a changed English text stops CI until its translations follow it.
 //   texts     the English texts of tr(…) and trf(…) in app.js with no translation in a language (the page's file and the tools' file
-//             together): one count for each of the 8 languages of the files.
+//             together): one count for each of the 8 languages of the files. ((2.2.0, D-060【１】) the first string of a call is the ID of
+//             its sentence, and the files are keyed by it; a key chosen by a condition (a ? 'x' : 'y') counts both.)
+//   tools     the texts of the tools' scripts (it*.js, cad.js, ar.js, tech.js) with no translation in a language: every ID of a sentence
+//             written as a string in them (the ID of a call, of a table of names, one chosen by a condition), but the IDs of a text with
+//             no word to translate ('?'). 0, and it stays 0 (2.2.0, fix/tool-texts: 34 texts of the tools had none in any language,
+//             as no check saw them: err() of it-trace, the table of names of cad.js, the look of it.js chosen by a condition).
 // Usage: node core/tools/ratchet.mjs            check against core/tools/ratchet-limits.json; exit 1 when a count went up
 //        node core/tools/ratchet.mjs --update   write the counts of now as the new limits (only when none went up; the first time, when
 //                                               there is no limits file, any count but syntax)
@@ -94,12 +99,40 @@ function trKeys() {
   const keys = new Set();
   (function walk(n) {
     if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && (n.expression.text === 'tr' || n.expression.text === 'trf') && n.arguments.length >= 2) {
-      const t = textOf(n.arguments[0]);
-      if (t !== null) keys.add(t);
+      for (const t of textsOf(n.arguments[0])) keys.add(t);
     }
     ts.forEachChild(n, walk);
   })(sf);
   return keys;
+}
+
+// the texts a key can be: a text (textOf), or both texts of a condition (a ? 'x' : 'y', in brackets too, one inside another)
+function textsOf(n) {
+  if (ts.isParenthesizedExpression(n)) return textsOf(n.expression);
+  if (ts.isConditionalExpression(n)) return textsOf(n.whenTrue).concat(textsOf(n.whenFalse));
+  const t = textOf(n);
+  return t === null ? [] : [t];
+}
+
+// ((2.2.0, fix/tool-texts) the IDs of the sentences of the tools' scripts that need a translation: every ID written as a string in them,
+// wherever it is (a call T, TF, TC, SetErr, err; a table of names [ID, English, 日本語]; a condition choosing one), but those of a text
+// with no word in it ('?': its English, written after the ID, has no two letters)
+const ID_RE = /^t\.[a-z0-9-]+\.[0-9a-f]{6}$/, TOOLS = /^(it(-[a-z0-9]+)?|cad|ar|tech)\.js$/;
+function toolIds() {
+  const english = new Map(), all = new Set();
+  for (const f of OWN.filter((x) => TOOLS.test(x))) {
+    const { sf } = parse(f);
+    (function walk(n) {
+      if (ts.isStringLiteral(n) && ID_RE.test(n.text)) all.add(n.text);
+      const list = ts.isCallExpression(n) ? n.arguments : ts.isArrayLiteralExpression(n) ? n.elements : null;
+      if (list) for (let i = 0; i + 1 < list.length; i++) {
+        const id = textOf(list[i]), en = id !== null && ID_RE.test(id) ? textOf(list[i + 1]) : null;
+        if (en !== null) english.set(id, en);
+      }
+      ts.forEachChild(n, walk);
+    })(sf);
+  }
+  return [...all].filter((id) => !english.has(id) || /[A-Za-z]{2}/.test(english.get(id))).sort();
 }
 
 // the uses of the shared settings in app.js: S, NF, commaMode as names read or written (not as property names, not where declared)
@@ -231,9 +264,11 @@ function measure() {
     counts.numbers[f] = s.nums.length; places.numbers[f] = s.nums;
     counts.syntax[f] = s.syntax.length; places.syntax[f] = s.syntax;
   }
-  const keys = [...trKeys()].sort(), has = translations(), lit = literals();
-  counts.orphans = {}; places.orphans = {};
+  const keys = [...trKeys()].sort(), has = translations(), lit = literals(), tids = toolIds();
+  counts.orphans = {}; places.orphans = {}; counts.tools = {}; places.tools = {};
   for (const lang of Object.keys(has)) {
+    const none = tids.filter((k) => !has[lang](k));
+    counts.tools[lang] = none.length; places.tools[lang] = none.map((k) => ({ what: k }));
     const missing = keys.filter((k) => !has[lang](k));
     counts.texts[lang] = missing.length; places.texts[lang] = missing.map((k) => ({ what: k }));
     // (a word with its context, looked up first: "Step (trace)", "Edge (CAD)" (TC of it-trace.js, cad.js), the word and the context
@@ -258,16 +293,17 @@ if (!limits && args[0] !== '--update') { console.error('ratchet: core/tools/ratc
 const first = !limits;
 if (first) limits = {};
 const up = [], down = [];
-for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'texts', 'orphans']) {
+const ZERO = new Set(['syntax', 'stores', 'clock', 'tools']);
+for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'texts', 'orphans', 'tools']) {
   for (const [name, n] of Object.entries(m.counts[kind])) {
     // a new file starts at 0 (a new file has no Number without a mark, no ?. ?? #, and a new language has every text)
-    const lim = kind === 'syntax' || kind === 'stores' || kind === 'clock' ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
-    if (n > lim) up.push(kind + ' ' + name + ': ' + n + ' > ' + lim + (kind === 'syntax' || kind === 'stores' || kind === 'clock' ? ' (' + m.places[kind][name].map((p) => p.line + ' ' + p.what).join(', ') + ')' : ''));
+    const lim = ZERO.has(kind) ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
+    if (n > lim) up.push(kind + ' ' + name + ': ' + n + ' > ' + lim + (ZERO.has(kind) ? ' (' + m.places[kind][name].slice(0, 12).map((p) => (p.line ? p.line + ' ' : '') + p.what).join(', ') + ')' : ''));
     else if (n < lim) down.push(kind + ' ' + name + ': ' + lim + ' → ' + n);
   }
 }
 const total = (k) => Object.values(m.counts[k]).reduce((a, b) => a + b, 0);
-const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), texts: total('texts'), orphans: total('orphans'), trKeys: m.keys, files: OWN.length };
+const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), texts: total('texts'), orphans: total('orphans'), tools: total('tools'), trKeys: m.keys, files: OWN.length };
 if (up.length && !(first && !up.some((u) => u.startsWith('syntax')))) {
   console.error('ratchet: went up (move the new place to the core, or mark it // num-ok: draw|count|index|approx when it is one of those; translate the new text):\n  ' + up.join('\n  '));
   console.error(JSON.stringify(summary));

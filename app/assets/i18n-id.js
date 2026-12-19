@@ -20,6 +20,15 @@
     "t.statistics-an-example-is.fe6a73": "Statistik: contoh dicoba tanpa mengganti tabel Anda, berkas CSV atau nilai yang ditempel diperiksa sebelum dibaca, dan nilai terkecil atau terbesar bisa dipakai sendiri",
     "t.what-is-new-in-2-1-user.2f3909": "Yang baru di 2.1 (panduan) ›",
     "t.also-new-in-2-1.a2113d": "Juga baru di 2.1",
+    "t.symbol-keys-by-field.78b089": "Tombol simbol per bidang: relasi, himpunan, logika, kalkulus, huruf Yunani, dan lainnya",
+    "t.pinned-to-my-symbols.1f81ca": "Disematkan ke Simbolku: {0}",
+    "t.unpinned.2bc106": "Tidak disematkan lagi: {0}",
+    "t.the-field-before.7c971b": "Bidang sebelumnya",
+    "t.choose-a-field-of-symbols.56b3f0": "Pilih bidang simbol",
+    "t.the-field-after.52892b": "Bidang berikutnya",
+    "t.touch-and-hold-to-pin.f2c379": " (tekan lama untuk menyematkan)",
+    "t.replace-with-as-you-type.73a4fa": "Ganti <= >= != -> dengan ≤ ≥ ≠ → saat mengetik",
+    "t.with-the-keyboard-of-the.89c14e": "Dengan keyboard ponsel. 5!=120 tetap faktorial dan =",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik seperti di buku pelajaran",

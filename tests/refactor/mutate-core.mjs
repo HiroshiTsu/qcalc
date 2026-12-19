@@ -31,6 +31,7 @@ const EQUIVALENT = [
   ['symbols.ts', 'if (c === -1) continue;', '-→', '(D-054) c = 1 never happens (the bracket that closes comes after ¬ and its "(", at 2 or later); for c = −1 the counts read logic[−1] (undefined), and NaN > 0 is false: nothing is pushed, as with continue'],
   ['symbols.ts', 'if (logic[c] - logic[k + 1] > 0)', '+→-', '(D-054) logic[k − 1] counts from k − 1 and k as well: ¬ (or a space) and "(", where no sign or word of logic starts'],
   ['symbols.ts', 'else if (digit[c] - digit[k + 1] > 0 && letter[c] - letter[k + 1] === 0)', '+→-', '(D-054) digit[k − 1], letter[k − 1]: k − 1 and k are ¬ (or a space) and "(", as the line above: no digit, no letter'],
+  ['symbols.ts', 'return n[i < 0 ? 0 : i];', '<→<=', '(D-054 S2) i = 0 (English) gives n[0] either way'],
   ['symbols.ts', 'if (!src || !NEEDS.test(src)) return src;', '||→&&', '(D-054) the quick way out only: without a character of NEEDS readPart changes nothing (every rule of readPart starts at one of them; the table, the random ASCII and the 200,000 digits of symbols.test.ts check it), and "" stays ""'],
   ['numbers.ts', "const neg = d.m < 0n, all = d.m.toString().replace(/^-/, '')", '<→<=', 'd.m = 0 returned "0" before'],
   ['numbers.ts', "const neg = d.m < 0n, all = d.m.toString().replace(/^-/, '')", '0n→1n', 'for a BigInt d.m < 1 is d.m ≤ 0, and d.m = 0 returned before'],

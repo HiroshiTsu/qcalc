@@ -2,7 +2,8 @@
 // tests/symbols do): these check the text sent to it, the reasons, the names and the time.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SYMBOLS, LANGS, FIELDS, STAGES, readSymbols, toEngine, readings, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, latexSymbol, textIn, symbolById, closeOf, hasTopComma, operandAt } from '../src/symbols.ts';
+import { SYMBOLS, LANGS, FIELDS, STAGES, readSymbols, toEngine, readings, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, latexSymbol, textIn, symbolById, closeOf, hasTopComma, operandAt,
+  KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, useDefined, candidates } from '../src/symbols.ts';
 import { rand } from './gen.ts';
 
 test('the ledger: ids and characters once, names in English and Japanese, fields and stages known, a reason only where it stops', () => {
@@ -373,4 +374,80 @@ test('an expression without these symbols is given back the same (the same strin
   assert.ok(toEngine(zz).startsWith('zeta(zeta(')); assert.ok(toEngine(bb).startsWith('beta(1, beta(')); readings(zz); readings(bb);
   toEngine('θ ('.repeat(50000)); readings('ζ' + ' '.repeat(100000) + '(2)'); toEngine('θ(' + '9'.repeat(200000) + ')');
   assert.ok(Date.now() - t0 < 2000, 'took ' + (Date.now() - t0) + ' ms');
+});
+
+// ---- D-054 S2 (12-20): the page of symbol keys, recent and pinned symbols, the user's variables given once ---------------------------
+
+test('S2: the fields of the page of symbols, each with a name in the 10 languages; "mine" (pinned, then recent) first', () => {
+  assert.equal(KEY_FIELDS[0], 'mine');
+  for (const f of KEY_FIELDS) for (const l of LANGS) { const n = fieldName(f, l); assert.ok(n && n.length <= 14, f + ' ' + l + ' ' + n); }
+  assert.equal(fieldName('calculus', 'ja'), '解析'); assert.equal(fieldName('greek', 'xx'), fieldName('greek', 'en'));
+  // every field of the page has keys; each key of a field is a symbol QCalc computes with (not a sign only for writing)
+  for (const f of KEY_FIELDS.slice(1)) {
+    const ks = keysOf(f, { pins: [], recent: [] }, 'en');
+    assert.ok(ks.length >= 1 && ks.length <= 20, f + ' ' + ks.length); // (one screen: 4 rows of 5 under the row of the fields)
+    for (const k of ks) { const s = symbolById(k.id); assert.ok(s && s.kind !== 'notation' && s.via !== 'none', k.id); assert.ok(k.label && k.title, k.id); }
+  }
+});
+
+test('S2: what a key types (the ins of the ledger or its first character; the forms of ∫ Σ ∏ lim d/dx; the caret inside brackets)', () => {
+  const K = (id: string) => { const s = symbolById(id); assert.ok(s, id); return keyOf(s, 'en'); };
+  assert.deepEqual([K('le').ins, K('le').back], ['≤', 0]);
+  assert.deepEqual([K('sgn').ins, K('sgn').back], ['sgn()', 1]);
+  assert.equal(K('integral').form, 'int'); assert.equal(K('sum').form, 'sum'); assert.equal(K('product').form, 'prod'); assert.equal(K('lim').form, 'lim');
+  assert.equal(K('derivative').form, 'diff');
+  assert.deepEqual([K('combination').ins, K('combination').back, K('combination').label], ['comb(, )', 3, 'ₙCᵣ']);
+  assert.deepEqual([K('permutation').ins, K('permutation').back], ['perm(, )', 3]);
+  assert.deepEqual([K('log-base').ins, K('log-base').back], ['log(, 2)', 4]);
+  assert.deepEqual([K('norm').ins, K('norm').back], ['‖‖', 1]);
+  // a small Greek letter types the letter itself (readSymbols makes it a letter for the engine, a variable of the user stays theirs); π
+  assert.equal(K('greek-alpha').ins, 'α'); assert.equal(K('pi').ins, 'π');
+  // the title: the name and the reading in the language (full-width brackets around a name in Japanese or Chinese characters), the name
+  // alone when they are the same, English where the language is not written yet (until S4)
+  const T = (id: string, l: string) => keyOf(symbolById(id) as never, l).title;
+  assert.equal(T('sum', 'en'), 'summation (sum)'); assert.equal(T('sum', 'ja'), '総和（シグマ）（しぐま）'); assert.equal(T('pi', 'en'), (symbolById('pi') as never as { name: { en: string } }).name.en);
+  assert.equal(T('sum', 'de'), 'summation (sum)'); assert.equal(T('le', 'zh-TW'), 'less than or equal to (is at most)');
+});
+
+test('S2: recent and pinned symbols — kept only as ids of the ledger, the newest first, without repeats, at most 12 recent and 20 pinned', () => {
+  assert.deepEqual(used([], 'sum'), ['sum']); assert.deepEqual(used(['le', 'sum'], 'sum'), ['sum', 'le']);
+  assert.deepEqual(used(['no-such', 3, null, 'le'] as never, 'sum'), ['sum', 'le']); assert.deepEqual(used('junk' as never, 'le'), ['le']);
+  assert.deepEqual(used(['le'], 'no-such'), ['le']);
+  const many = SYMBOLS.slice(0, 20).map((s) => s.id);
+  assert.equal(used(many, 'sum').length, 12);
+  assert.deepEqual(pinned([], 'sum'), ['sum']); assert.deepEqual(pinned(['sum', 'le'], 'sum'), ['le']); assert.deepEqual(pinned({} as never, 'le'), ['le']);
+  assert.equal(pinned(SYMBOLS.slice(0, 40).map((s) => s.id), 'sum').length, 20);
+  // the page "mine": the pinned first, then the recent ones not pinned, at most 20
+  const mine = keysOf('mine', { pins: ['sum', 'le'], recent: ['ge', 'sum', 'no-such'] }, 'en').map((k) => k.id);
+  assert.deepEqual(mine, ['sum', 'le', 'ge']);
+  assert.deepEqual(keysOf('mine', { pins: 'x' as never, recent: null as never }, 'en'), []);
+  // 20 pinned and more recent: 20 keys, one screen
+  const twenty = SYMBOLS.filter((s) => keysOf(s.field, { pins: [], recent: [] }, 'en').some((k) => k.id === s.id)).slice(0, 21).map((s) => s.id);
+  assert.equal(keysOf('mine', { pins: twenty.slice(0, 20), recent: [twenty[20]] }, 'en').length, 20);
+});
+
+test('S2: the variables of the user are given to the core once (useDefined), so that readSymbols and readings keep them without being passed', () => {
+  const names = new Set<string>();
+  useDefined(() => names);
+  try {
+    assert.equal(readSymbols('β + 1'), '\\β + 1');
+    names.add('β');
+    assert.equal(readSymbols('β + 1'), 'β + 1'); assert.equal(readings('β + α').map((r) => r.part).join(), 'α');
+    // passed: what is passed is used (the page's tests of a given set)
+    assert.equal(readSymbols('β + 1', []), '\\β + 1');
+    // a provider that throws (the page not started yet): as none
+    useDefined(() => { throw new Error('not yet'); });
+    assert.equal(readSymbols('β + 1'), '\\β + 1');
+  } finally { useDefined(null); }
+  assert.equal(readSymbols('β + 1'), '\\β + 1');
+});
+
+test('S2: the candidates under the field: symbols by their names that QCalc computes with, as their keys type them', () => {
+  const C = (w: string, l: string, n = 3) => candidates(w, l, n).map((k) => k.label + '=' + k.ins).join(' ');
+  assert.equal(C('integral', 'en'), '∫=integrate()'); assert.equal(C('せきぶん', 'ja'), '∫=integrate()');
+  assert.equal(C('le', 'en', 1), '≤=≤'); assert.equal(C('union', 'en'), '∪=∪'); assert.equal(C('zzzz', 'en'), '');
+  // a sign only for writing is not offered (nabla: the calculation field would stop at it), nor more than asked
+  assert.equal(candidates('nabla', 'en', 3).length, 0); assert.ok(candidates('s', 'en', 2).length <= 2);
+  // (looked for among more than asked: the signs only for writing found first leave room for the others)
+  assert.deepEqual(candidates('in', 'en', 2).map((k) => k.id), ['in', 'inverse']);
 });

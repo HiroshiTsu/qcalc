@@ -1514,6 +1514,7 @@
   // a fraction: numerator and denominator as boxes to fill in (a selection becomes the numerator)
   const FRACTION = '(□)/(□)';
   const PAGES = {
+    get sym() { return symPage(); }, // ((2.2.0, D-054 S2) made when shown: symPage below
     num: [
       ['(', { ins: '(' }], [')', { ins: ')' }], ['%', { ins: '%' }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['AC', { act: 'clear', cls: 'ctl' }],
       ['7'], ['8'], ['9'], ['÷', { ins: '÷', op: true, cls: 'op has-more', long: () => insert(FRACTION, 0, false), hint: 'a/b', title: tr('t.divide-touch-and-hold-for-a.ce3604', 'Divide (touch and hold for a fraction □/□)', '割る（長押しで分数 □/□）') }], ['xʸ', { ins: '^', op: true, cls: 'op' }],
@@ -1570,6 +1571,7 @@
     ['num', '123', tr('t.digit-and-arithmetic-keys.9b437d', 'Digit and arithmetic keys', '数字と四則演算のキー'), ''], ['fn', tr('t.functions.2b961d', 'Functions', '関数'), tr('t.function-keys.00a7f2', 'Function keys', '関数のキー'), ''],
     ['calc', tr('t.calculus.c0b95d', 'Calculus', '解析'), tr('t.calculus-keys-derivatives.001317', 'Calculus keys (derivatives, integrals, limits)', '解析（微分・積分・極限）のキー'), 'Calculus'],
     ['mat', tr('t.matrix.58947e', 'Matrix', '行列'), tr('t.matrix-and-vector-keys.c1d5a1', 'Matrix and vector keys', '行列・ベクトルのキー'), 'Matrices & Vectors'],
+    ['sym', '≦∈α', tr('t.symbol-keys-by-field.78b089', 'Symbol keys by field: relations, sets, logic, calculus, Greek letters and more', '分野ごとの記号のキー：関係・集合・論理・解析・ギリシャ文字など'), ''],
     ['prog', tr('t.bits.a36a25', 'Bits', 'ビット'), tr('t.programmer-keys-bits.e4bfa0', 'Programmer keys: bits, hexadecimal, AND, OR, shifts', 'プログラマー向けのキー：ビット・16 進・AND・OR・シフト'), '']
   ];
   // letters for variables: touch and hold the x key to choose one (also offered in a form's variable box).
@@ -1643,6 +1645,7 @@
       // ((1.17.1) after =, a key of a form is a new calculation, as a function typed: the line kept goes back to the history and the
       // form opens empty (not filled in with the expression kept, which a tap on it, then the key, still does))
       if (o.form && !editTarget && (!o.formEmpty || !exprEl.value.trim() || kept)) { if (kept) releaseKept('clear'); openForm(o.form, o.init); }
+      else if (o.run) o.run(b); // ((2.2.0, D-054 S2) a key of the page of symbols
       else if (o.act) action(o.act);
       else {
         const nat = naturalKey(label); // ((1.20.0) the natural display: a power, a root … as a box to fill in)
@@ -1695,7 +1698,7 @@
   function openVarPop() {
     const xKey = $('#toolbar .key');
     if (!xKey) return;
-    varPopEl.textContent = '';
+    varPopEl.textContent = ''; varPopEl.classList.remove('sym-fields'); // ((2.2.0, S2) the pop-up of the fields was there before
     for (const l of VAR_LETTERS) {
       const b = el('button', { class: 'key', text: l, 'aria-label': l });
       bindPress(b, () => { vibrate(); closeVarPop(); insert(varText(l), 0, false); });
@@ -1707,6 +1710,45 @@
     varPopEl.style.top = Math.max(6, r.top - varPopEl.offsetHeight - 6) + 'px';
   }
   function closeVarPop() { varPopEl.hidden = true; }
+  // ((2.2.0, D-054 S2) the page of symbols: the keys of a field of the ledger (core/src/symbols.ts keysOf), "My symbols" (pinned, then
+  // recent) first. ◀ ▶ the field before and after, its name the list of the fields (in the pop-up of the x key); a symbol touched and
+  // held is pinned or unpinned. Its state is in the storage (qalc.symfield, qalc.symrecent, qalc.sympins), not in a let of start()
+  function symPage() {
+    const sy = QalcCore.symbols, F = sy.KEY_FIELDS, lang = document.documentElement.lang, mine = { pins: store.get('qalc.sympins', []), recent: store.get('qalc.symrecent', []) };
+    const saved = store.get('qalc.symfield', ''), cur = F.indexOf(saved) > 0 || (saved === 'mine' && sy.keysOf('mine', mine, lang).length) ? saved : sy.keysOf('mine', mine, lang).length ? 'mine' : 'relation';
+    // (drawn again: the click that follows the touch would land on the new key under the finger, ▶ twice; swallowed for 400 ms)
+    const redraw = () => { const g = $('#grid'), stop = (e) => { e.stopPropagation(); e.preventDefault(); }; g.addEventListener('click', stop, true); setTimeout(() => g.removeEventListener('click', stop, true), 400); renderPage(); };
+    const go = (f) => { store.set('qalc.symfield', f); redraw(); }, step = (d) => go(F[(F.indexOf(cur) + d + F.length) % F.length]);
+    const use = (k) => { if (k.form && !editTarget) { if (kept) releaseKept('clear'); openForm(k.form); } else insert(k.ins, k.back, false); store.set('qalc.symrecent', sy.used(store.get('qalc.symrecent', []), k.id)); };
+    const pin = (k) => {
+      const now = sy.pinned(store.get('qalc.sympins', []), k.id), on = now.includes(k.id);
+      store.set('qalc.sympins', now);
+      toast(on ? trf('t.pinned-to-my-symbols.1f81ca', 'Pinned to My symbols: {0}', '「よく使う記号」に留めました：{0}', k.label + ' ' + k.title) : trf('t.unpinned.2bc106', 'Unpinned: {0}', '留めるのをやめました：{0}', k.label + ' ' + k.title), 3000);
+      if (cur === 'mine') redraw();
+    };
+    const keys = sy.keysOf(cur, mine, lang);
+    /** @type {Array<[string, Object]>} */
+    const page = [['◀', { run: () => step(-1), cls: 'fn sym-nav', title: tr('t.the-field-before.7c971b', 'The field before', '前の分野') }],
+      [sy.fieldName(cur, lang) + ' ▾', { run: (b) => symFields(b, cur, go), cls: 'fn sym-field', title: tr('t.choose-a-field-of-symbols.56b3f0', 'Choose a field of symbols', '記号の分野を選ぶ') }],
+      ['▶', { run: () => step(1), cls: 'fn sym-nav', title: tr('t.the-field-after.52892b', 'The field after', '次の分野') }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }]];
+    return [...page, ...keys.map((k) => [k.label, { run: () => use(k), long: () => pin(k), title: k.title + tr('t.touch-and-hold-to-pin.f2c379', ' (touch and hold to pin)', '（長押しで留める）'), cls: 'fn sym-key' }]),
+        // (the page as high as the others, 5 rows: the keys of a short field do not move the field up and down)
+      ...Array.from({ length: Math.max(0, 20 - keys.length) }, () => ['', { run: () => {}, cls: 'sym-blank' }])];
+  }
+  // the fields of the page of symbols to choose from, in the pop-up of the x key (a grid of their names)
+  function symFields(key, cur, go) {
+    const sy = QalcCore.symbols, lang = document.documentElement.lang;
+    varPopEl.textContent = '';
+    varPopEl.classList.add('sym-fields');
+    for (const f of sy.KEY_FIELDS) {
+      const b = el('button', { class: 'key' + (f === cur ? ' on' : ''), text: sy.fieldName(f, lang), 'aria-pressed': String(f === cur) });
+      bindPress(b, () => { vibrate(); varPopEl.classList.remove('sym-fields'); closeVarPop(); go(f); });
+      varPopEl.append(b);
+    }
+    varPopEl.hidden = false;
+    varPopEl.style.left = '6px';
+    varPopEl.style.top = Math.max(6, key.getBoundingClientRect().top - varPopEl.offsetHeight - 6) + 'px';
+  }
   // a touch anywhere else closes the letters
   document.addEventListener('pointerdown', (e) => { if (!varPopEl.hidden && !varPopEl.contains(e.target)) closeVarPop(); }, true);
 
@@ -2636,6 +2678,11 @@
       exprEl.value = exprEl.value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
       if (hadEnd) { commit(); return; }
     }
+    // ((2.2.0, D-054 ⑥ S2) typed with the keyboard: <= >= != -> become ≤ ≥ ≠ → (not 5!=120; Settings › Input: qalc.symreplace)
+    if (e.inputType === 'insertText' && store.get('qalc.symreplace', true) !== false && exprEl.selectionStart === exprEl.selectionEnd) {
+      const at = exprEl.selectionStart, rep = QalcCore.symbols.typedReplace(exprEl.value.slice(0, at));
+      if (rep !== null) { exprEl.value = rep + exprEl.value.slice(at); exprEl.setSelectionRange(rep.length, rep.length); }
+    }
     // same as the on-screen operator keys: "*" typed into an empty field continues from ans
     if (S.auto_ans && history.length && (!e.inputType || e.inputType.indexOf('insert') === 0) &&
         /^[*/^×÷·\uFF0A\uFF0F\uFF3E]$/.test(exprEl.value)) {
@@ -2755,15 +2802,13 @@
   // S1, QCalc実装2: one core function): ≦ ≧, ¬(1 > 2) as !(…), ₅C₂, log₂ x, ∜, ‖v‖,
   // and the small Greek letters but π as letters, \α (D-058 ②, the owner's decision of 12-19 22:05; the letters of the user's own
   // variables stay theirs). core/src/symbols.ts readSymbols: a text without those characters (the 800 problems, 200,000 digits) is not
-  // changed. (definedVars: declared later in start(); before that, none)
+  // changed.
   // ((2.2.0, M1 of the review of 12-20) name: the name field of "Your variables and functions", as in 2.1.1: not read as symbols, so
   // that α can be a name (it was saved as \α))
   function normalizeExpr(s, name) {
     const plain = toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
     if (name) return plain;
-    let defined = null;
-    try { defined = definedVars; } catch (e) { defined = null; }
-    return QalcCore.symbols.readSymbols(plain, defined || undefined);
+    return QalcCore.symbols.readSymbols(plain); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -4681,9 +4726,7 @@
   // ((2.2.0) an answer left as 0⁰: its reason is whole (3 lines in German), not cut at 2 lines as the other messages: .has-sym)
   function zeroPowIn(r) { return QalcCore.symbols.hasZeroPow(String((r && r.result) || '').split(/ [=≈] /).pop()); }
   function symbolNote(expr) {
-    let defined = [];
-    try { defined = Array.from(definedVars); } catch (e) { defined = []; }
-    return QalcCore.symbols.readings(expr, defined).map((r) => {
+    return QalcCore.symbols.readings(expr).map((r) => {
       const p = toDisplay(r.part);
       if (r.kind === 'greek') return trf('t.letters-unknowns-not.0d7890', '{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …', '{0} は文字（未知数）です。定数は名前で入れます（fine_structure、golden など）', r.part);
       // (D-061 ①, the owner's decision of 12-20 05:3x) a Greek letter alone before brackets: ζ(2) worked out as zeta(2) (ψ digamma, β(a, b)
@@ -5164,6 +5207,9 @@
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
   const definedVars = new Set(); // the names of the user's variables
+  // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
+  // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
+  QalcCore.symbols.useDefined(() => definedVars);
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
   // opened again keeps the engine, and with it these functions; a new start of the app has neither)
@@ -11471,6 +11517,8 @@
       for (const it of catalogs.functions) add('f', 1, it, it.name, unitNote(it));
       for (const it of catalogs.variables) add('v', 2, it, it.name, unitNote(it));
       for (const it of catalogs.units) if (it.insert !== false) add('u', 3, it, it._text, unitNote(it));
+      // ((2.2.0, D-054 S2) the symbols by their names in the language (integral, せきぶん → ∫; le → ≤): what their keys type (core, 16 ms)
+      for (const k of QalcCore.symbols.candidates(word, document.documentElement.lang, 2)) out.push({ kind: 's', text: k.label, note: k.title, r: 1.5, order: 0, i: 0, ins: k.ins, back: k.back });
     }
     out.sort((a, b) => a.r - b.r || a.order - b.order || a.text.length - b.text.length || a.i - b.i);
     const seen = new Set();
@@ -11497,6 +11545,7 @@
     const v = exprEl.value;
     if (v.slice(cx.start, cx.end) !== cx.word) return; // the expression changed in the meantime
     let text = c.text, pos = cx.start + text.length;
+    if (c.kind === 's') { text = c.ins; pos = cx.start + text.length - c.back; } // ((2.2.0, S2) a symbol: what its key types
     if (c.kind === 'f') {
       if (v[cx.end] !== '(') text += '()';
       pos += 1; // between the parentheses
@@ -32230,6 +32279,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         tr('t.a-fifth-tab-and-or-xor-not.9877e8', 'A fifth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not', '5 つ目のタブ：AND・OR・XOR・NOT・シフトと A〜F。答えを 16・10・8・2 進とビットの並びで（8〜64 ビット、符号あり・なし）')],
       ['next_steps', tr('t.suggest-the-next-steps-under.906370', 'Suggest the next steps under the newest answer', '次の操作の候補を出す'), 'bool',
         tr('t.buttons-under-the-newest.146155', 'Buttons under the newest answer for what is often done next: details, graph, factor, derivative and the like', 'いちばん新しい答えの下に、次によく使う操作（詳しく・グラフ・因数分解・微分など）のボタンを出します')],
+      // ((2.2.0, D-054 ⑥ S2) the replacement of what is typed with the keyboard; kept in its own storage key, not in S
+      ['qalc.symreplace', tr('t.replace-with-as-you-type.73a4fa', 'Replace <= >= != -> with ≤ ≥ ≠ → as you type', '入力した <= >= != -> を ≤ ≥ ≠ → に置き換える'), 'store',
+        tr('t.with-the-keyboard-of-the.89c14e', 'With the keyboard of the phone. 5!=120 stays a factorial and =', 'スマホのキーボードで打ったとき。5!=120 は階乗と = のまま')],
       ['arg_hints', tr('t.show-the-arguments-of-a.b658ab', 'Show the arguments of a function while typing', '関数の引数のヒントを出す'), 'bool',
         tr('t.after-a-function-name-and.29f340', 'After a function name and "(", above the keys: its arguments (the one being typed in bold), what it does and an example', '関数の名前と「(」のあとに、キーの上に引数（入力中の引数は太字）・説明・例を出します')]
     ]],
@@ -32240,7 +32292,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ]]
   ];
   // the settings that most people never change are under "More settings" (1.12.0), closed at first
-  const ADV_SETTINGS = ['structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys', 'prog_keys', 'rpn', 'ar_filament', 'ar_fps', 'real_vulkan', 'real_fps'];
+  const ADV_SETTINGS = ['qalc.symreplace', 'structuring', 'complex', 'units', 'mixed_units', 'show_units', 'time_limit', 'max_decimals', 'base', 'notation', 'grouping', 'math_view', 'share_mark', 'auto_ans', 'haptics', 'memkeys', 'prog_keys', 'rpn', 'ar_filament', 'ar_fps', 'real_vulkan', 'real_fps'];
   // the settings that are numbers: smallest, largest (now, and with QCalc Pro) and default value
   const NUMBER_RANGE = {
     precision: { min: 2, max: maxPrecision, limit: MAX_PRECISION, def: DEFAULTS.precision },
@@ -32287,6 +32339,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             p.skinMark = mark;
             input = box;
             input._box = box;
+          } else if (type === 'store') { // ((2.2.0, S2) a switch kept in its own storage key (the row's key), on at first
+            input = el('input', { type: 'checkbox' });
+            input.checked = store.get(key, true) !== false;
+            input.addEventListener('change', () => store.set(key, input.checked));
           } else if (type === 'bool') {
             input = el('input', { type: 'checkbox' });
             input.checked = !!S[key];
