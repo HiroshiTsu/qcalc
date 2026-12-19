@@ -12,6 +12,8 @@
 //        (Settings › Input) <= stays
 //   SK06 the user's variable given to the core once (useDefined): β = 5, then β + 1 = 6 and β said as no unknown
 //   SK07 German at 360 px: the tabs fit (none cut), nothing wider than the screen; the keys of the page of symbols 44 px high or more
+//   SK08 (fix/key-page-count, 12-20) the texts count the page ≦∈α: the manual's key-pages in English and Japanese says five pages, has a
+//        row ≦∈α and calls Bits the sixth page; the setting of Bits says "A sixth tab" (6 つ目のタブ). Before the fix: four pages, fifth
 //   SK--  no page errors
 // Before S2 (feature/symbols-d054 63e85ed, run 12-20): SK01 failed (no tab) and the test stopped at SK02 (no page of symbols to open).
 // Usage: node test-symkeys220.js <url>
@@ -151,6 +153,14 @@ async function open(browser, o) {
     wide: document.documentElement.scrollWidth > innerWidth + 1, minH: Math.min(...Array.from(document.querySelectorAll('#grid .key:not(.sym-blank)')).map((k) => k.getBoundingClientRect().height)) }));
   await H.ctx.close();
   check('SK07', 'German at 360 px: no tab cut, nothing wider than the screen, the keys 44 px high or more', s7.cut.length === 0 && !s7.wide && s7.minH >= 44, s7);
+  // SK08 the texts that count the pages of keys (the files the page loads)
+  const get = (f) => fetch(new URL(f, BASE)).then((r) => r.text());
+  const sec = (js) => { const h = JSON.parse(/QCALC_MANUAL\["[^"]+"\] = (.*);\s*$/s.exec(js)[1]).html; const i = h.indexOf('data-sec="key-pages"'); return h.slice(i, h.indexOf('data-sec=', i + 20)).replace(/<[^>]+>/g, ' '); };
+  const m8en = sec(await get('manual/en.js')), m8ja = sec(await get('manual/ja.js')), app8 = await get('app.js');
+  const s8 = { en: /five pages/.test(m8en) && /≦∈α/.test(m8en) && /sixth page/.test(m8en) && !/four pages|fifth page/.test(m8en),
+    ja: /5 つのページ/.test(m8ja) && /≦∈α/.test(m8ja) && /6 つ目のページ/.test(m8ja) && !/4 つのページ|5 つ目のページ/.test(m8ja),
+    set: /'A sixth tab: AND/.test(app8) && /'6 つ目のタブ：/.test(app8) && !/'A fifth tab: AND/.test(app8) };
+  check('SK08', 'the manual (en, ja) counts five pages with ≦∈α, Bits the sixth; the setting of Bits says "A sixth tab"', s8.en && s8.ja && s8.set, s8);
   check('SK--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
