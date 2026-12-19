@@ -3,82 +3,234 @@
  "fields": {
   "arith": {
    "en": "The signs of the four operations, powers, roots and percent: what every calculation is made of.",
-   "ja": "四則演算・累乗・根号・パーセントの記号。どの計算にも使う基本です。"
+   "ja": "四則演算・累乗・根号・パーセントの記号。どの計算にも使う基本です。",
+   "de": "Die Zeichen der vier Grundrechenarten, Potenzen, Wurzeln und Prozent: woraus jede Rechnung besteht.",
+   "es": "Los signos de las cuatro operaciones, las potencias, las raíces y el porcentaje: de lo que está hecho todo cálculo.",
+   "fr": "Les signes des quatre opérations, des puissances, des racines et du pourcentage : ce dont tout calcul est fait.",
+   "it": "I segni delle quattro operazioni, delle potenze, delle radici e della percentuale: ciò di cui è fatto ogni calcolo.",
+   "pt-BR": "Os sinais das quatro operações, das potências, das raízes e da porcentagem: do que todo cálculo é feito.",
+   "id": "Tanda empat operasi, pangkat, akar, dan persen: bahan dasar setiap perhitungan.",
+   "ko": "사칙연산, 거듭제곱, 근호, 퍼센트의 기호. 모든 계산의 기본입니다.",
+   "zh-TW": "四則運算、次方、根號和百分比的符號：所有計算的基礎。"
   },
   "relation": {
    "en": "Signs that compare two values or define one: equal, not equal, less, greater. The answer is true (1) or false (0).",
-   "ja": "2 つの値を比べる・決める記号：等しい・等しくない・小さい・大きい。答えは真（1）か偽（0）。"
+   "ja": "2 つの値を比べる・決める記号：等しい・等しくない・小さい・大きい。答えは真（1）か偽（0）。",
+   "de": "Zeichen, die zwei Werte vergleichen oder einen festlegen: gleich, ungleich, kleiner, größer. Die Antwort ist wahr (1) oder falsch (0).",
+   "es": "Signos que comparan dos valores o definen uno: igual, distinto, menor, mayor. La respuesta es verdadero (1) o falso (0).",
+   "fr": "Les signes qui comparent deux valeurs ou en définissent une : égal, différent, inférieur, supérieur. La réponse est vrai (1) ou faux (0).",
+   "it": "Segni che confrontano due valori o ne definiscono uno: uguale, diverso, minore, maggiore. La risposta è vero (1) o falso (0).",
+   "pt-BR": "Sinais que comparam dois valores ou definem um: igual, diferente, menor, maior. A resposta é verdadeiro (1) ou falso (0).",
+   "id": "Tanda yang membandingkan dua nilai atau menetapkan satu: sama, tidak sama, kurang, lebih. Jawabannya benar (1) atau salah (0).",
+   "ko": "두 값을 비교하거나 정하는 기호: 같다, 같지 않다, 작다, 크다. 답은 참 (1) 또는 거짓 (0).",
+   "zh-TW": "比較兩個值或定義一個值的符號：等於、不等於、小於、大於。答案是真（1）或假（0）。"
   },
   "number": {
    "en": "Signs that stand for numbers: π, e, infinity, the decimal point and the power of ten.",
-   "ja": "数を表す記号：π、e、無限大、小数点、10 のべき。"
+   "ja": "数を表す記号：π、e、無限大、小数点、10 のべき。",
+   "de": "Zeichen, die für Zahlen stehen: π, e, Unendlich, das Dezimalkomma und die Zehnerpotenz.",
+   "es": "Signos que representan números: π, e, infinito, el separador decimal y la potencia de diez.",
+   "fr": "Les signes qui représentent des nombres : π, e, l’infini, le séparateur décimal et la puissance de dix.",
+   "it": "Segni che stanno per numeri: π, e, infinito, il separatore decimale e la potenza di dieci.",
+   "pt-BR": "Sinais que representam números: π, e, infinito, o separador decimal e a potência de dez.",
+   "id": "Tanda yang mewakili bilangan: π, e, tak hingga, pemisah desimal, dan pangkat sepuluh.",
+   "ko": "수를 나타내는 기호: π, e, 무한대, 소수점, 10의 거듭제곱.",
+   "zh-TW": "表示數的符號：π、e、無限大、小數點和十的次方。"
   },
   "set": {
    "en": "Sets and their relations: element of, subset, union, intersection. The tool of sets works them out.",
-   "ja": "集合とその関係：要素、部分集合、和集合、共通部分。集合の道具で計算します。"
+   "ja": "集合とその関係：要素、部分集合、和集合、共通部分。集合の道具で計算します。",
+   "de": "Mengen und ihre Beziehungen: Element, Teilmenge, Vereinigung, Schnitt. Das Werkzeug für Mengen rechnet sie aus.",
+   "es": "Los conjuntos y sus relaciones: pertenencia, subconjunto, unión, intersección. La herramienta de conjuntos los calcula.",
+   "fr": "Les ensembles et leurs relations : appartenance, inclusion, réunion, intersection. L’outil des ensembles les calcule.",
+   "it": "Gli insiemi e le loro relazioni: appartenenza, sottoinsieme, unione, intersezione. Lo strumento degli insiemi li calcola.",
+   "pt-BR": "Os conjuntos e suas relações: pertinência, subconjunto, união, interseção. A ferramenta de conjuntos os calcula.",
+   "id": "Himpunan dan hubungannya: anggota, himpunan bagian, gabungan, irisan. Alat himpunan menghitungnya.",
+   "ko": "집합과 그 관계: 원소, 부분집합, 합집합, 교집합. 집합 도구로 계산합니다.",
+   "zh-TW": "集合及其關係：屬於、子集、聯集、交集。用集合工具計算。"
   },
   "logic": {
    "en": "And, or, not, implies: the signs of logic. True and false are 1 and 0; the tool of logic makes truth tables.",
-   "ja": "かつ・または・でない・ならば：論理の記号。真と偽は 1 と 0。論理の道具で真理値表を作れます。"
+   "ja": "かつ・または・でない・ならば：論理の記号。真と偽は 1 と 0。論理の道具で真理値表を作れます。",
+   "de": "Und, oder, nicht, folgt: die Zeichen der Logik. Wahr und falsch sind 1 und 0; das Werkzeug für Logik erstellt Wahrheitstafeln.",
+   "es": "Y, o, no, implica: los signos de la lógica. Verdadero y falso son 1 y 0; la herramienta de lógica hace tablas de verdad.",
+   "fr": "Et, ou, non, implique : les signes de la logique. Vrai et faux valent 1 et 0 ; l’outil de logique fait des tables de vérité.",
+   "it": "E, o, non, implica: i segni della logica. Vero e falso sono 1 e 0; lo strumento della logica fa tavole di verità.",
+   "pt-BR": "E, ou, não, implica: os sinais da lógica. Verdadeiro e falso são 1 e 0; a ferramenta de lógica faz tabelas-verdade.",
+   "id": "Dan, atau, bukan, implikasi: tanda logika. Benar dan salah adalah 1 dan 0; alat logika membuat tabel kebenaran.",
+   "ko": "그리고, 또는, 아니다, 이면: 논리의 기호. 참과 거짓은 1과 0. 논리 도구로 진리표를 만듭니다.",
+   "zh-TW": "且、或、非、則：邏輯的符號。真與假是 1 與 0；邏輯工具可以做真值表。"
   },
   "function": {
    "en": "Signs around or after a value that make a function of it: floor, ceiling, sign, maximum, minimum, the gamma function.",
-   "ja": "値を囲む・後ろに付けて関数にする記号：床・天井・符号・最大・最小・ガンマ関数。"
+   "ja": "値を囲む・後ろに付けて関数にする記号：床・天井・符号・最大・最小・ガンマ関数。",
+   "de": "Zeichen um oder nach einem Wert, die eine Funktion daraus machen: Abrundung, Aufrundung, Vorzeichen, Maximum, Minimum, die Gammafunktion.",
+   "es": "Signos alrededor o después de un valor que lo convierten en función: suelo, techo, signo, máximo, mínimo, la función gamma.",
+   "fr": "Les signes autour ou après une valeur qui en font une fonction : partie entière, plafond, signe, maximum, minimum, la fonction gamma.",
+   "it": "Segni attorno o dopo un valore che ne fanno una funzione: parte intera, soffitto, segno, massimo, minimo, la funzione gamma.",
+   "pt-BR": "Sinais em volta ou depois de um valor que fazem dele uma função: piso, teto, sinal, máximo, mínimo, a função gama.",
+   "id": "Tanda di sekitar atau setelah nilai yang menjadikannya fungsi: pembulatan ke bawah dan ke atas, tanda, maksimum, minimum, fungsi gamma.",
+   "ko": "값을 감싸거나 뒤에 붙어 함수를 만드는 기호: 내림, 올림, 부호, 최댓값, 최솟값, 감마 함수.",
+   "zh-TW": "圍住或接在值後面使其成為函數的符號：下取整、上取整、符號、最大、最小、伽瑪函數。"
   },
   "trig": {
    "en": "Sine, cosine, tangent and their inverses, the hyperbolic functions, and the units of angles.",
-   "ja": "サイン・コサイン・タンジェントと逆関数、双曲線関数、角度の単位。"
+   "ja": "サイン・コサイン・タンジェントと逆関数、双曲線関数、角度の単位。",
+   "de": "Sinus, Kosinus, Tangens und ihre Umkehrungen, die Hyperbelfunktionen und die Einheiten der Winkel.",
+   "es": "Seno, coseno, tangente y sus inversas, las funciones hiperbólicas y las unidades de los ángulos.",
+   "fr": "Sinus, cosinus, tangente et leurs réciproques, les fonctions hyperboliques et les unités d’angle.",
+   "it": "Seno, coseno, tangente e le loro inverse, le funzioni iperboliche e le unità degli angoli.",
+   "pt-BR": "Seno, cosseno, tangente e suas inversas, as funções hiperbólicas e as unidades de ângulo.",
+   "id": "Sinus, kosinus, tangen dan inversnya, fungsi hiperbolik, dan satuan sudut.",
+   "ko": "사인, 코사인, 탄젠트와 그 역함수, 쌍곡선 함수, 각도의 단위.",
+   "zh-TW": "正弦、餘弦、正切及其反函數、雙曲函數和角度單位。"
   },
   "explog": {
    "en": "Exponentials and logarithms. In QCalc log without a base is the natural logarithm; log₁₀ or lg is the common one.",
-   "ja": "指数と対数。QCalc では底のない log は自然対数。常用対数は log₁₀ か lg。"
+   "ja": "指数と対数。QCalc では底のない log は自然対数。常用対数は log₁₀ か lg。",
+   "de": "Exponential- und Logarithmusfunktionen. In QCalc ist log ohne Basis der natürliche Logarithmus; log₁₀ oder lg ist der Zehnerlogarithmus.",
+   "es": "Exponenciales y logaritmos. En QCalc log sin base es el logaritmo natural; log₁₀ o lg es el decimal.",
+   "fr": "Exponentielles et logarithmes. Dans QCalc, log sans base est le logarithme népérien ; log₁₀ ou lg est le décimal.",
+   "it": "Esponenziali e logaritmi. In QCalc log senza base è il logaritmo naturale; log₁₀ o lg è quello decimale.",
+   "pt-BR": "Exponenciais e logaritmos. No QCalc log sem base é o logaritmo natural; log₁₀ ou lg é o decimal.",
+   "id": "Eksponen dan logaritma. Di QCalc log tanpa basis adalah logaritma natural; log₁₀ atau lg adalah logaritma basis 10.",
+   "ko": "지수와 로그. QCalc에서 밑이 없는 log는 자연로그이고, 상용로그는 log₁₀ 또는 lg입니다.",
+   "zh-TW": "指數與對數。在 QCalc 中沒有底數的 log 是自然對數；常用對數是 log₁₀ 或 lg。"
   },
   "calculus": {
    "en": "Limits, sums, products, integrals and derivatives. Each key opens a form with its boxes.",
-   "ja": "極限・和・積・積分・微分。キーを押すと、箱のある入力の形が開きます。"
+   "ja": "極限・和・積・積分・微分。キーを押すと、箱のある入力の形が開きます。",
+   "de": "Grenzwerte, Summen, Produkte, Integrale und Ableitungen. Jede Taste öffnet ein Formular mit seinen Feldern.",
+   "es": "Límites, sumas, productos, integrales y derivadas. Cada tecla abre un formulario con sus casillas.",
+   "fr": "Limites, sommes, produits, intégrales et dérivées. Chaque touche ouvre un formulaire avec ses cases.",
+   "it": "Limiti, somme, prodotti, integrali e derivate. Ogni tasto apre un modulo con le sue caselle.",
+   "pt-BR": "Limites, somas, produtos, integrais e derivadas. Cada tecla abre um formulário com suas caixas.",
+   "id": "Limit, jumlah, hasil kali, integral, dan turunan. Setiap tombol membuka formulir dengan kotak-kotaknya.",
+   "ko": "극한, 합, 곱, 적분, 미분. 키를 누르면 칸이 있는 입력 양식이 열립니다.",
+   "zh-TW": "極限、總和、連乘積、積分和導數。按下按鍵會開啟有欄位的輸入表單。"
   },
   "vector": {
    "en": "Vectors: their length (norm), the dot product and the cross product.",
-   "ja": "ベクトル：長さ（ノルム）、内積、外積。"
+   "ja": "ベクトル：長さ（ノルム）、内積、外積。",
+   "de": "Vektoren: ihre Länge (Norm), das Skalarprodukt und das Kreuzprodukt.",
+   "es": "Vectores: su longitud (norma), el producto escalar y el producto vectorial.",
+   "fr": "Les vecteurs : leur longueur (norme), le produit scalaire et le produit vectoriel.",
+   "it": "Vettori: la loro lunghezza (norma), il prodotto scalare e il prodotto vettoriale.",
+   "pt-BR": "Vetores: seu comprimento (norma), o produto escalar e o produto vetorial.",
+   "id": "Vektor: panjangnya (norma), hasil kali titik, dan hasil kali silang.",
+   "ko": "벡터: 길이 (노름), 내적, 외적.",
+   "zh-TW": "向量：長度（範數）、內積和外積。"
   },
   "matrix": {
    "en": "Matrices: transpose, determinant, trace and the identity matrix. ▦ on the page Matrix makes one.",
-   "ja": "行列：転置・行列式・トレース・単位行列。行列のページの ▦ で作れます。"
+   "ja": "行列：転置・行列式・トレース・単位行列。行列のページの ▦ で作れます。",
+   "de": "Matrizen: Transponierte, Determinante, Spur und Einheitsmatrix. ▦ auf der Seite Matrix erstellt eine.",
+   "es": "Matrices: traspuesta, determinante, traza y matriz identidad. ▦ en la página Matriz crea una.",
+   "fr": "Les matrices : transposée, déterminant, trace et matrice identité. ▦ sur la page Matrice en crée une.",
+   "it": "Matrici: trasposta, determinante, traccia e matrice identità. ▦ nella pagina Matrice ne crea una.",
+   "pt-BR": "Matrizes: transposta, determinante, traço e matriz identidade. ▦ na página Matriz cria uma.",
+   "id": "Matriks: transpos, determinan, trace, dan matriks identitas. ▦ di halaman Matriks membuatnya.",
+   "ko": "행렬: 전치, 행렬식, 대각합, 단위행렬. 행렬 페이지의 ▦로 만들 수 있습니다.",
+   "zh-TW": "矩陣：轉置、行列式、跡和單位矩陣。在矩陣頁按 ▦ 可以建立。"
   },
   "complex": {
    "en": "Complex numbers: i, the conjugate, the real and imaginary parts and the argument.",
-   "ja": "複素数：i、共役、実部と虚部、偏角。"
+   "ja": "複素数：i、共役、実部と虚部、偏角。",
+   "de": "Komplexe Zahlen: i, die Konjugierte, Real- und Imaginärteil und das Argument.",
+   "es": "Números complejos: i, el conjugado, las partes real e imaginaria y el argumento.",
+   "fr": "Les nombres complexes : i, le conjugué, les parties réelle et imaginaire et l’argument.",
+   "it": "Numeri complessi: i, il coniugato, la parte reale e immaginaria e l’argomento.",
+   "pt-BR": "Números complexos: i, o conjugado, as partes real e imaginária e o argumento.",
+   "id": "Bilangan kompleks: i, konjugat, bagian real dan imajiner, dan argumen.",
+   "ko": "복소수: i, 켤레, 실수부와 허수부, 편각.",
+   "zh-TW": "複數：i、共軛、實部與虛部和輻角。"
   },
   "combinatorics": {
    "en": "Counting: factorial, combinations ₙCᵣ and permutations ₙPᵣ.",
-   "ja": "場合の数：階乗、組合せ ₙCᵣ、順列 ₙPᵣ。"
+   "ja": "場合の数：階乗、組合せ ₙCᵣ、順列 ₙPᵣ。",
+   "de": "Abzählen: Fakultät, Kombinationen ₙCᵣ und Variationen ₙPᵣ.",
+   "es": "Conteo: factorial, combinaciones ₙCᵣ y variaciones ₙPᵣ.",
+   "fr": "Dénombrement : factorielle, combinaisons ₙCᵣ et arrangements ₙPᵣ.",
+   "it": "Calcolo combinatorio: fattoriale, combinazioni ₙCᵣ e disposizioni ₙPᵣ.",
+   "pt-BR": "Contagem: fatorial, combinações ₙCᵣ e arranjos ₙPᵣ.",
+   "id": "Pencacahan: faktorial, kombinasi ₙCᵣ, dan permutasi ₙPᵣ.",
+   "ko": "경우의 수: 계승, 조합 ₙCᵣ, 순열 ₙPᵣ.",
+   "zh-TW": "計數：階乘、組合 ₙCᵣ 和排列 ₙPᵣ。"
   },
   "probability": {
    "en": "Probability: the signs of events and expected values; written in notes, worked out with the tool of statistics.",
-   "ja": "確率：事象と期待値の記号。メモに書き、統計の道具で計算します。"
+   "ja": "確率：事象と期待値の記号。メモに書き、統計の道具で計算します。",
+   "de": "Wahrscheinlichkeit: die Zeichen für Ereignisse und Erwartungswerte; in Notizen geschrieben, mit dem Werkzeug Statistik gerechnet.",
+   "es": "Probabilidad: los signos de sucesos y esperanzas; se escriben en las notas y se calculan con la herramienta de estadística.",
+   "fr": "Probabilités : les signes des événements et des espérances ; écrits dans les notes, calculés avec l’outil de statistique.",
+   "it": "Probabilità: i segni degli eventi e dei valori attesi; scritti nelle note, calcolati con lo strumento di statistica.",
+   "pt-BR": "Probabilidade: os sinais de eventos e valores esperados; escritos nas notas, calculados com a ferramenta de estatística.",
+   "id": "Peluang: tanda kejadian dan nilai harapan; ditulis di catatan, dihitung dengan alat statistik.",
+   "ko": "확률: 사건과 기댓값의 기호. 메모에 쓰고, 통계 도구로 계산합니다.",
+   "zh-TW": "機率：事件與期望值的符號；寫在筆記中，用統計工具計算。"
   },
   "geometry": {
    "en": "Geometry: angles, parallel and perpendicular lines, triangles. Most are signs for writing; ∠ makes a number in polar form.",
-   "ja": "図形：角・平行・垂直・三角形。ほとんどは書くための記号。∠ は極形式の数を作ります。"
+   "ja": "図形：角・平行・垂直・三角形。ほとんどは書くための記号。∠ は極形式の数を作ります。",
+   "de": "Geometrie: Winkel, parallele und senkrechte Geraden, Dreiecke. Die meisten sind Zeichen zum Schreiben; ∠ ergibt eine Zahl in Polarform.",
+   "es": "Geometría: ángulos, rectas paralelas y perpendiculares, triángulos. La mayoría son signos para escribir; ∠ da un número en forma polar.",
+   "fr": "Géométrie : angles, droites parallèles et perpendiculaires, triangles. La plupart sont des signes pour écrire ; ∠ donne un nombre en forme polaire.",
+   "it": "Geometria: angoli, rette parallele e perpendicolari, triangoli. Quasi tutti sono segni per scrivere; ∠ dà un numero in forma polare.",
+   "pt-BR": "Geometria: ângulos, retas paralelas e perpendiculares, triângulos. A maioria são sinais para escrever; ∠ dá um número na forma polar.",
+   "id": "Geometri: sudut, garis sejajar dan tegak lurus, segitiga. Sebagian besar tanda untuk menulis; ∠ menghasilkan bilangan dalam bentuk polar.",
+   "ko": "도형: 각, 평행선과 수직선, 삼각형. 대부분 쓰기 위한 기호이고, ∠는 극형식의 수를 만듭니다.",
+   "zh-TW": "幾何：角、平行與垂直的直線、三角形。大多是書寫用的符號；∠ 產生極式的數。"
   },
   "greek": {
    "en": "Greek letters. The small ones but π are letters (unknowns) in QCalc; the constants they stand for in physics have names.",
-   "ja": "ギリシャ文字。π 以外の小文字は QCalc では文字（未知数）。物理で表す定数は名前で入れます。"
+   "ja": "ギリシャ文字。π 以外の小文字は QCalc では文字（未知数）。物理で表す定数は名前で入れます。",
+   "de": "Griechische Buchstaben. Die kleinen außer π sind in QCalc Buchstaben (Unbekannte); die Konstanten, für die sie in der Physik stehen, haben Namen.",
+   "es": "Letras griegas. Las minúsculas, salvo π, son letras (incógnitas) en QCalc; las constantes que representan en física tienen nombres.",
+   "fr": "Lettres grecques. Les minuscules sauf π sont des lettres (inconnues) dans QCalc ; les constantes qu’elles désignent en physique ont des noms.",
+   "it": "Lettere greche. Le minuscole tranne π sono lettere (incognite) in QCalc; le costanti che indicano in fisica hanno nomi.",
+   "pt-BR": "Letras gregas. As minúsculas, exceto π, são letras (incógnitas) no QCalc; as constantes que representam na física têm nomes.",
+   "id": "Huruf Yunani. Huruf kecil kecuali π adalah huruf (variabel) di QCalc; konstanta yang diwakilinya dalam fisika punya nama.",
+   "ko": "그리스 문자. π를 뺀 소문자는 QCalc에서 문자 (미지수)이고, 물리에서 나타내는 상수에는 이름이 있습니다.",
+   "zh-TW": "希臘字母。π 以外的小寫在 QCalc 中是字母（未知數）；它們在物理中代表的常數有名稱。"
   },
   "bracket": {
    "en": "Brackets: ( ) for the order, [ ] for vectors and matrices, { } for sets.",
-   "ja": "かっこ：( ) は計算の順序、[ ] はベクトルと行列、{ } は集合。"
+   "ja": "かっこ：( ) は計算の順序、[ ] はベクトルと行列、{ } は集合。",
+   "de": "Klammern: ( ) für die Reihenfolge, [ ] für Vektoren und Matrizen, { } für Mengen.",
+   "es": "Paréntesis: ( ) para el orden, [ ] para vectores y matrices, { } para conjuntos.",
+   "fr": "Parenthèses : ( ) pour l’ordre, [ ] pour les vecteurs et les matrices, { } pour les ensembles.",
+   "it": "Parentesi: ( ) per l’ordine, [ ] per vettori e matrici, { } per gli insiemi.",
+   "pt-BR": "Parênteses: ( ) para a ordem, [ ] para vetores e matrizes, { } para conjuntos.",
+   "id": "Kurung: ( ) untuk urutan, [ ] untuk vektor dan matriks, { } untuk himpunan.",
+   "ko": "괄호: ( )는 계산 순서, [ ]는 벡터와 행렬, { }는 집합.",
+   "zh-TW": "括號：( ) 表示順序，[ ] 表示向量和矩陣，{ } 表示集合。"
   },
   "misc": {
    "en": "Other signs used to write mathematics.",
-   "ja": "そのほかの、数学を書くための記号。"
+   "ja": "そのほかの、数学を書くための記号。",
+   "de": "Weitere Zeichen, um Mathematik zu schreiben.",
+   "es": "Otros signos para escribir matemáticas.",
+   "fr": "Autres signes pour écrire les mathématiques.",
+   "it": "Altri segni per scrivere la matematica.",
+   "pt-BR": "Outros sinais para escrever matemática.",
+   "id": "Tanda lain untuk menulis matematika.",
+   "ko": "수학을 쓰는 그 밖의 기호.",
+   "zh-TW": "其他書寫數學用的符號。"
   }
  },
  "symbols": {
   "plus": {
    "summary": {
     "en": "Adds two numbers; also the sign of a positive number.",
-    "ja": "2 つの数を足す。正の数の符号にも使う。"
+    "ja": "2 つの数を足す。正の数の符号にも使う。",
+    "de": "Addiert zwei Zahlen; auch das Vorzeichen einer positiven Zahl.",
+    "es": "Suma dos números; también el signo de un número positivo.",
+    "fr": "Additionne deux nombres ; aussi le signe d’un nombre positif.",
+    "it": "Somma due numeri; anche il segno di un numero positivo.",
+    "pt-BR": "Soma dois números; também o sinal de um número positivo.",
+    "id": "Menjumlahkan dua bilangan; juga tanda bilangan positif.",
+    "ko": "두 수를 더합니다. 양수의 부호이기도 합니다.",
+    "zh-TW": "把兩個數相加；也是正數的符號。"
    },
    "related": [],
    "examples": [
@@ -91,11 +243,27 @@
   "minus": {
    "summary": {
     "en": "Subtracts; before a number, makes it negative.",
-    "ja": "引き算。数の前では負の数を表す。"
+    "ja": "引き算。数の前では負の数を表す。",
+    "de": "Subtrahiert; vor einer Zahl macht es sie negativ.",
+    "es": "Resta; delante de un número, lo hace negativo.",
+    "fr": "Soustrait ; devant un nombre, le rend négatif.",
+    "it": "Sottrae; davanti a un numero lo rende negativo.",
+    "pt-BR": "Subtrai; antes de um número, torna-o negativo.",
+    "id": "Mengurangkan; di depan bilangan, menjadikannya negatif.",
+    "ko": "뺍니다. 수 앞에서는 음수로 만듭니다.",
+    "zh-TW": "相減；放在數前面時，表示負數。"
    },
    "trap": {
     "en": "−2² is −(2²) = −4, not (−2)² = 4.",
-    "ja": "−2² は −(2²) = −4 で、(−2)² = 4 ではない。"
+    "ja": "−2² は −(2²) = −4 で、(−2)² = 4 ではない。",
+    "de": "−2² ist −(2²) = −4, nicht (−2)² = 4.",
+    "es": "−2² es −(2²) = −4, no (−2)² = 4.",
+    "fr": "−2² vaut −(2²) = −4, pas (−2)² = 4.",
+    "it": "−2² è −(2²) = −4, non (−2)² = 4.",
+    "pt-BR": "−2² é −(2²) = −4, não (−2)² = 4.",
+    "id": "−2² adalah −(2²) = −4, bukan (−2)² = 4.",
+    "ko": "−2²는 −(2²) = −4이고, (−2)² = 4가 아닙니다.",
+    "zh-TW": "−2² 是 −(2²) = −4，不是 (−2)² = 4。"
    },
    "related": [],
    "examples": [
@@ -112,11 +280,27 @@
   "times": {
    "summary": {
     "en": "Multiplies two numbers. Between vectors it is the cross product.",
-    "ja": "2 つの数を掛ける。ベクトルの間では外積を表す。"
+    "ja": "2 つの数を掛ける。ベクトルの間では外積を表す。",
+    "de": "Multipliziert zwei Zahlen. Zwischen Vektoren ist es das Kreuzprodukt.",
+    "es": "Multiplica dos números. Entre vectores es el producto vectorial.",
+    "fr": "Multiplie deux nombres. Entre vecteurs, c’est le produit vectoriel.",
+    "it": "Moltiplica due numeri. Tra vettori è il prodotto vettoriale.",
+    "pt-BR": "Multiplica dois números. Entre vetores é o produto vetorial.",
+    "id": "Mengalikan dua bilangan. Di antara vektor, perkalian silang.",
+    "ko": "두 수를 곱합니다. 벡터 사이에서는 외적입니다.",
+    "zh-TW": "把兩個數相乘。在向量之間是外積。"
    },
    "trap": {
     "en": "Between two vectors × is the cross product: QCalc writes cross(a, b).",
-    "ja": "ベクトルどうしの × は外積。QCalc では cross(a, b) と書く。"
+    "ja": "ベクトルどうしの × は外積。QCalc では cross(a, b) と書く。",
+    "de": "Zwischen zwei Vektoren ist × das Kreuzprodukt: QCalc schreibt cross(a, b).",
+    "es": "Entre dos vectores × es el producto vectorial: QCalc escribe cross(a, b).",
+    "fr": "Entre deux vecteurs, × est le produit vectoriel : QCalc écrit cross(a, b).",
+    "it": "Tra due vettori × è il prodotto vettoriale: QCalc scrive cross(a, b).",
+    "pt-BR": "Entre dois vetores × é o produto vetorial: o QCalc escreve cross(a, b).",
+    "id": "Di antara dua vektor, × adalah hasil kali silang: QCalc menulis cross(a, b).",
+    "ko": "두 벡터 사이의 ×는 외적입니다. QCalc에서는 cross(a, b).",
+    "zh-TW": "兩個向量之間的 × 是外積：QCalc 寫作 cross(a, b)。"
    },
    "related": [
     "cdot",
@@ -132,7 +316,15 @@
   "cdot": {
    "summary": {
     "en": "A product of numbers; between two vectors, their inner (dot) product.",
-    "ja": "数の積。2 つのベクトルの間では内積を表す。"
+    "ja": "数の積。2 つのベクトルの間では内積を表す。",
+    "de": "Ein Produkt von Zahlen; zwischen zwei Vektoren ihr Skalarprodukt.",
+    "es": "Un producto de números; entre dos vectores, su producto escalar.",
+    "fr": "Un produit de nombres ; entre deux vecteurs, leur produit scalaire.",
+    "it": "Un prodotto di numeri; tra due vettori, il loro prodotto scalare.",
+    "pt-BR": "Um produto de números; entre dois vetores, o produto escalar.",
+    "id": "Hasil kali bilangan; di antara dua vektor, hasil kali titiknya.",
+    "ko": "수의 곱. 두 벡터 사이에서는 내적입니다.",
+    "zh-TW": "數的乘積；在兩個向量之間是內積。"
    },
    "related": [
     "times",
@@ -150,13 +342,29 @@
    ],
    "trap": {
     "en": "Between two vectors QCalc asks for dot([1, 2], [3, 4]); [1, 2] · [3, 4] is not worked out.",
-    "ja": "ベクトルどうしは dot([1, 2], [3, 4]) で計算します。[1, 2] · [3, 4] は計算しません。"
+    "ja": "ベクトルどうしは dot([1, 2], [3, 4]) で計算します。[1, 2] · [3, 4] は計算しません。",
+    "de": "Zwischen zwei Vektoren verlangt QCalc dot([1, 2], [3, 4]); [1, 2] · [3, 4] wird nicht berechnet.",
+    "es": "Entre dos vectores QCalc pide dot([1, 2], [3, 4]); [1, 2] · [3, 4] no se calcula.",
+    "fr": "Entre deux vecteurs, QCalc demande dot([1, 2], [3, 4]) ; [1, 2] · [3, 4] n’est pas calculé.",
+    "it": "Tra due vettori QCalc chiede dot([1, 2], [3, 4]); [1, 2] · [3, 4] non viene calcolato.",
+    "pt-BR": "Entre dois vetores o QCalc pede dot([1, 2], [3, 4]); [1, 2] · [3, 4] não é calculado.",
+    "id": "Di antara dua vektor, QCalc meminta dot([1, 2], [3, 4]); [1, 2] · [3, 4] tidak dihitung.",
+    "ko": "두 벡터 사이는 dot([1, 2], [3, 4])로 계산합니다. [1, 2] · [3, 4]는 계산하지 않습니다.",
+    "zh-TW": "兩個向量之間請用 dot([1, 2], [3, 4])；[1, 2] · [3, 4] 不會計算。"
    }
   },
   "divide": {
    "summary": {
     "en": "Divides a number by another. Mostly in primary school; later a fraction or a slash is written.",
-    "ja": "数を別の数で割る。主に小学校で使い、その後は分数や斜線で書く。"
+    "ja": "数を別の数で割る。主に小学校で使い、その後は分数や斜線で書く。",
+    "de": "Teilt eine Zahl durch eine andere. Vor allem in der Grundschule; später schreibt man einen Bruch oder einen Schrägstrich.",
+    "es": "Divide un número entre otro. Sobre todo en primaria; después se escribe una fracción o una barra.",
+    "fr": "Divise un nombre par un autre. Surtout à l’école primaire ; ensuite on écrit une fraction ou une barre oblique.",
+    "it": "Divide un numero per un altro. Soprattutto alle elementari; poi si scrive una frazione o una barra.",
+    "pt-BR": "Divide um número por outro. Sobretudo no ensino fundamental; depois se escreve uma fração ou uma barra.",
+    "id": "Membagi satu bilangan dengan yang lain. Terutama di sekolah dasar; kemudian ditulis pecahan atau garis miring.",
+    "ko": "한 수를 다른 수로 나눕니다. 주로 초등학교에서 쓰고, 나중에는 분수나 빗금으로 씁니다.",
+    "zh-TW": "把一個數除以另一個數。主要用於小學；之後改寫成分數或斜線。"
    },
    "related": [
     "slash",
@@ -176,7 +384,15 @@
   "slash": {
    "summary": {
     "en": "A fraction on one line: a/b is a divided by b.",
-    "ja": "1 行で書いた分数。a/b は a を b で割ったもの。"
+    "ja": "1 行で書いた分数。a/b は a を b で割ったもの。",
+    "de": "Ein Bruch in einer Zeile: a/b ist a geteilt durch b.",
+    "es": "Una fracción en una línea: a/b es a dividido entre b.",
+    "fr": "Une fraction sur une ligne : a/b est a divisé par b.",
+    "it": "Una frazione su una riga: a/b è a diviso b.",
+    "pt-BR": "Uma fração em uma linha: a/b é a dividido por b.",
+    "id": "Pecahan dalam satu baris: a/b adalah a dibagi b.",
+    "ko": "한 줄로 쓴 분수: a/b는 a를 b로 나눈 것입니다.",
+    "zh-TW": "寫在一行的分數：a/b 是 a 除以 b。"
    },
    "related": [],
    "examples": [
@@ -193,7 +409,15 @@
   "fraction": {
    "summary": {
     "en": "A numerator over a denominator. In Japanese it is read from the bottom: 3/4 is \"4 bun no 3\".",
-    "ja": "分子と分母。日本語は下から読む（3/4 は「4 分の 3」）。"
+    "ja": "分子と分母。日本語は下から読む（3/4 は「4 分の 3」）。",
+    "de": "Ein Zähler über einem Nenner. Im Japanischen wird von unten gelesen: 3/4 ist „4 bun no 3“.",
+    "es": "Un numerador sobre un denominador. En japonés se lee desde abajo: 3/4 es «4 bun no 3».",
+    "fr": "Un numérateur sur un dénominateur. En japonais on lit par le bas : 3/4 se dit « 4 bun no 3 ».",
+    "it": "Un numeratore sopra un denominatore. In giapponese si legge dal basso: 3/4 è «4 bun no 3».",
+    "pt-BR": "Um numerador sobre um denominador. Em japonês se lê de baixo: 3/4 é “4 bun no 3”.",
+    "id": "Pembilang di atas penyebut. Dalam bahasa Jepang dibaca dari bawah: 3/4 adalah “4 bun no 3”.",
+    "ko": "분모 위의 분자. 일본어에서는 아래부터 읽습니다: 3/4는 “4 분의 3”.",
+    "zh-TW": "分子在分母之上。日文由下往上讀：3/4 讀作「4 分之 3」。"
    },
    "related": [
     "slash"
@@ -208,7 +432,15 @@
   "plus-minus": {
    "summary": {
     "en": "Two values at once (x = 1 ± √2), or a value with its uncertainty (5.0 ± 0.1 m).",
-    "ja": "2 つの値をまとめて書く（x = 1 ± √2）。または値とその不確かさ（5.0 ± 0.1 m）。"
+    "ja": "2 つの値をまとめて書く（x = 1 ± √2）。または値とその不確かさ（5.0 ± 0.1 m）。",
+    "de": "Zwei Werte zugleich (x = 1 ± √2) oder ein Wert mit seiner Unsicherheit (5,0 ± 0,1 m).",
+    "es": "Dos valores a la vez (x = 1 ± √2), o un valor con su incertidumbre (5,0 ± 0,1 m).",
+    "fr": "Deux valeurs à la fois (x = 1 ± √2), ou une valeur avec son incertitude (5,0 ± 0,1 m).",
+    "it": "Due valori insieme (x = 1 ± √2), o un valore con la sua incertezza (5,0 ± 0,1 m).",
+    "pt-BR": "Dois valores ao mesmo tempo (x = 1 ± √2), ou um valor com sua incerteza (5,0 ± 0,1 m).",
+    "id": "Dua nilai sekaligus (x = 1 ± √2), atau nilai dengan ketidakpastiannya (5,0 ± 0,1 m).",
+    "ko": "두 값을 함께 (x = 1 ± √2), 또는 불확도가 있는 값 (5.0 ± 0.1 m).",
+    "zh-TW": "同時表示兩個值（x = 1 ± √2），或帶誤差的值（5.0 ± 0.1 m）。"
    },
    "related": [
     "minus-plus"
@@ -221,13 +453,29 @@
    ],
    "trap": {
     "en": "QCalc works ± as a value with its uncertainty: (10 ± 1) × 2 = 20 ± 2. For the two values of x = 1 ± √2, work out 1 + √2 and 1 − √2.",
-    "ja": "QCalc は ± を誤差つきの値として計算します：(10 ± 1) × 2 = 20 ± 2。x = 1 ± √2 の 2 つの値は 1 + √2 と 1 − √2 で計算します。"
+    "ja": "QCalc は ± を誤差つきの値として計算します：(10 ± 1) × 2 = 20 ± 2。x = 1 ± √2 の 2 つの値は 1 + √2 と 1 − √2 で計算します。",
+    "de": "QCalc rechnet ± als Wert mit Unsicherheit: (10 ± 1) × 2 = 20 ± 2. Für die zwei Werte von x = 1 ± √2 rechne 1 + √2 und 1 − √2.",
+    "es": "QCalc trata ± como un valor con su incertidumbre: (10 ± 1) × 2 = 20 ± 2. Para los dos valores de x = 1 ± √2, calcula 1 + √2 y 1 − √2.",
+    "fr": "QCalc traite ± comme une valeur avec son incertitude : (10 ± 1) × 2 = 20 ± 2. Pour les deux valeurs de x = 1 ± √2, calculez 1 + √2 et 1 − √2.",
+    "it": "QCalc tratta ± come un valore con la sua incertezza: (10 ± 1) × 2 = 20 ± 2. Per i due valori di x = 1 ± √2 calcola 1 + √2 e 1 − √2.",
+    "pt-BR": "O QCalc trata ± como um valor com sua incerteza: (10 ± 1) × 2 = 20 ± 2. Para os dois valores de x = 1 ± √2, calcule 1 + √2 e 1 − √2.",
+    "id": "QCalc menghitung ± sebagai nilai dengan ketidakpastian: (10 ± 1) × 2 = 20 ± 2. Untuk dua nilai x = 1 ± √2, hitung 1 + √2 dan 1 − √2.",
+    "ko": "QCalc는 ±를 불확도가 있는 값으로 계산합니다: (10 ± 1) × 2 = 20 ± 2. x = 1 ± √2의 두 값은 1 + √2와 1 − √2로 계산합니다.",
+    "zh-TW": "QCalc 把 ± 當作帶誤差的值：(10 ± 1) × 2 = 20 ± 2。x = 1 ± √2 的兩個值請分別算 1 + √2 和 1 − √2。"
    }
   },
   "minus-plus": {
    "summary": {
     "en": "Goes with ±: where ± takes +, ∓ takes −, and the other way round.",
-    "ja": "± と組で使い、± が + のとき − を、− のとき + をとる。"
+    "ja": "± と組で使い、± が + のとき − を、− のとき + をとる。",
+    "de": "Gehört zu ±: wo ± das + nimmt, nimmt ∓ das −, und umgekehrt.",
+    "es": "Va con ±: donde ± toma +, ∓ toma −, y al revés.",
+    "fr": "Va avec ± : là où ± prend +, ∓ prend −, et inversement.",
+    "it": "Va con ±: dove ± prende +, ∓ prende −, e viceversa.",
+    "pt-BR": "Acompanha ±: onde ± toma +, ∓ toma −, e vice-versa.",
+    "id": "Berpasangan dengan ±: saat ± memakai +, ∓ memakai −, dan sebaliknya.",
+    "ko": "±와 짝: ±가 +일 때 ∓는 −, 그 반대도 같습니다.",
+    "zh-TW": "與 ± 成對：± 取 + 時，∓ 取 −，反之亦然。"
    },
    "related": [
     "plus-minus"
@@ -237,7 +485,15 @@
   "percent": {
    "summary": {
     "en": "A hundredth: 15 % = 0.15.",
-    "ja": "100 分の 1。15 % = 0.15。"
+    "ja": "100 分の 1。15 % = 0.15。",
+    "de": "Ein Hundertstel: 15 % = 0,15.",
+    "es": "Una centésima: 15 % = 0,15.",
+    "fr": "Un centième : 15 % = 0,15.",
+    "it": "Un centesimo: 15 % = 0,15.",
+    "pt-BR": "Um centésimo: 15 % = 0,15.",
+    "id": "Seperseratus: 15 % = 0,15.",
+    "ko": "100분의 1: 15 % = 0.15.",
+    "zh-TW": "百分之一：15 % = 0.15。"
    },
    "related": [],
    "examples": [
@@ -254,7 +510,15 @@
   "permille": {
    "summary": {
     "en": "A thousandth: 5 ‰ = 0.005 (slopes, salt in sea water).",
-    "ja": "1000 分の 1。5 ‰ = 0.005（坂の勾配、海水の塩分など）。"
+    "ja": "1000 分の 1。5 ‰ = 0.005（坂の勾配、海水の塩分など）。",
+    "de": "Ein Tausendstel: 5 ‰ = 0,005 (Steigungen, Salz im Meerwasser).",
+    "es": "Una milésima: 5 ‰ = 0,005 (pendientes, sal del agua de mar).",
+    "fr": "Un millième : 5 ‰ = 0,005 (pentes, sel de l’eau de mer).",
+    "it": "Un millesimo: 5 ‰ = 0,005 (pendenze, sale dell’acqua di mare).",
+    "pt-BR": "Um milésimo: 5 ‰ = 0,005 (inclinações, sal da água do mar).",
+    "id": "Seperseribu: 5 ‰ = 0,005 (kemiringan, garam di air laut).",
+    "ko": "1000분의 1: 5 ‰ = 0.005 (경사, 바닷물의 소금).",
+    "zh-TW": "千分之一：5 ‰ = 0.005（坡度、海水的鹽分）。"
    },
    "related": [],
    "examples": [
@@ -267,11 +531,27 @@
   "power": {
    "summary": {
     "en": "a^n multiplies a by itself n times; written small and raised in print.",
-    "ja": "a^n は a を n 回掛けたもの。印刷では右上に小さく書く。"
+    "ja": "a^n は a を n 回掛けたもの。印刷では右上に小さく書く。",
+    "de": "a^n multipliziert a n-mal mit sich selbst; im Druck klein und hochgestellt.",
+    "es": "a^n multiplica a por sí mismo n veces; en lo impreso va pequeño y arriba.",
+    "fr": "a^n multiplie a par lui-même n fois ; imprimé petit et en haut.",
+    "it": "a^n moltiplica a per sé stesso n volte; nella stampa piccolo e in alto.",
+    "pt-BR": "a^n multiplica a por ele mesmo n vezes; impresso pequeno e no alto.",
+    "id": "a^n mengalikan a dengan dirinya sendiri n kali; dicetak kecil dan di atas.",
+    "ko": "a^n은 a를 n번 곱합니다. 인쇄에서는 작게 위에 씁니다.",
+    "zh-TW": "a^n 是把 a 自乘 n 次；印刷時寫成小而上標。"
    },
    "trap": {
     "en": "2^3^2 is 2^(3^2) = 512: powers are read from the right.",
-    "ja": "2^3^2 は 2^(3^2) = 512。べき乗は右から読む。"
+    "ja": "2^3^2 は 2^(3^2) = 512。べき乗は右から読む。",
+    "de": "2^3^2 ist 2^(3^2) = 512: Potenzen werden von rechts gelesen.",
+    "es": "2^3^2 es 2^(3^2) = 512: las potencias se leen desde la derecha.",
+    "fr": "2^3^2 vaut 2^(3^2) = 512 : les puissances se lisent de droite à gauche.",
+    "it": "2^3^2 è 2^(3^2) = 512: le potenze si leggono da destra.",
+    "pt-BR": "2^3^2 é 2^(3^2) = 512: as potências são lidas da direita.",
+    "id": "2^3^2 adalah 2^(3^2) = 512: pangkat dibaca dari kanan.",
+    "ko": "2^3^2는 2^(3^2) = 512: 거듭제곱은 오른쪽부터 읽습니다.",
+    "zh-TW": "2^3^2 是 2^(3^2) = 512：次方從右邊讀起。"
    },
    "related": [],
    "examples": [
@@ -288,7 +568,15 @@
   "squared": {
    "summary": {
     "en": "The square of the number before it.",
-    "ja": "直前の数の 2 乗。"
+    "ja": "直前の数の 2 乗。",
+    "de": "Das Quadrat der Zahl davor.",
+    "es": "El cuadrado del número anterior.",
+    "fr": "Le carré du nombre qui précède.",
+    "it": "Il quadrato del numero prima.",
+    "pt-BR": "O quadrado do número anterior.",
+    "id": "Kuadrat bilangan sebelumnya.",
+    "ko": "앞의 수의 제곱.",
+    "zh-TW": "前面那個數的平方。"
    },
    "related": [],
    "examples": [
@@ -301,7 +589,15 @@
   "cubed": {
    "summary": {
     "en": "The cube of the number before it.",
-    "ja": "直前の数の 3 乗。"
+    "ja": "直前の数の 3 乗。",
+    "de": "Die dritte Potenz der Zahl davor.",
+    "es": "El cubo del número anterior.",
+    "fr": "Le cube du nombre qui précède.",
+    "it": "Il cubo del numero prima.",
+    "pt-BR": "O cubo do número anterior.",
+    "id": "Pangkat tiga bilangan sebelumnya.",
+    "ko": "앞의 수의 세제곱.",
+    "zh-TW": "前面那個數的立方。"
    },
    "related": [],
    "examples": [
@@ -314,7 +610,15 @@
   "superscript": {
    "summary": {
     "en": "A power written with raised digits, as pasted from other apps (2⁵, 10⁻³).",
-    "ja": "上付きの数字で書いたべき乗（ほかのアプリから貼った 2⁵、10⁻³ など）。"
+    "ja": "上付きの数字で書いたべき乗（ほかのアプリから貼った 2⁵、10⁻³ など）。",
+    "de": "Eine Potenz mit hochgestellten Ziffern, wie aus anderen Apps eingefügt (2⁵, 10⁻³).",
+    "es": "Una potencia escrita con dígitos elevados, como se pega desde otras apps (2⁵, 10⁻³).",
+    "fr": "Une puissance écrite en chiffres surélevés, collée depuis d’autres apps (2⁵, 10⁻³).",
+    "it": "Una potenza scritta con cifre in alto, come incollata da altre app (2⁵, 10⁻³).",
+    "pt-BR": "Uma potência escrita com dígitos no alto, como colada de outros apps (2⁵, 10⁻³).",
+    "id": "Pangkat yang ditulis dengan angka naik, seperti ditempel dari aplikasi lain (2⁵, 10⁻³).",
+    "ko": "다른 앱에서 붙여 넣은 것처럼 위첨자 숫자로 쓴 거듭제곱 (2⁵, 10⁻³).",
+    "zh-TW": "用上標數字寫的次方，例如從其他 App 貼上的（2⁵、10⁻³）。"
    },
    "related": [
     "power",
@@ -335,7 +639,15 @@
   "sqrt": {
    "summary": {
     "en": "The non-negative number whose square is the number under it.",
-    "ja": "2 乗するとその数になる、0 以上の数。"
+    "ja": "2 乗するとその数になる、0 以上の数。",
+    "de": "Die nichtnegative Zahl, deren Quadrat die Zahl darunter ist.",
+    "es": "El número no negativo cuyo cuadrado es el número de debajo.",
+    "fr": "Le nombre positif ou nul dont le carré est le nombre sous la racine.",
+    "it": "Il numero non negativo il cui quadrato è il numero sotto.",
+    "pt-BR": "O número não negativo cujo quadrado é o número de baixo.",
+    "id": "Bilangan tak negatif yang kuadratnya bilangan di bawahnya.",
+    "ko": "제곱하면 아래의 수가 되는 음이 아닌 수.",
+    "zh-TW": "平方等於根號內數字的非負數。"
    },
    "related": [],
    "examples": [
@@ -352,7 +664,15 @@
   "cbrt": {
    "summary": {
     "en": "The number whose cube is the number under it; of a negative number, a negative number.",
-    "ja": "3 乗するとその数になる数。負の数の 3 乗根は負の数。"
+    "ja": "3 乗するとその数になる数。負の数の 3 乗根は負の数。",
+    "de": "Die Zahl, deren dritte Potenz die Zahl darunter ist; aus einer negativen Zahl eine negative Zahl.",
+    "es": "El número cuyo cubo es el número de debajo; de un número negativo, un número negativo.",
+    "fr": "Le nombre dont le cube est le nombre sous la racine ; d’un nombre négatif, un nombre négatif.",
+    "it": "Il numero il cui cubo è il numero sotto; di un numero negativo, un numero negativo.",
+    "pt-BR": "O número cujo cubo é o número de baixo; de um número negativo, um número negativo.",
+    "id": "Bilangan yang pangkat tiganya bilangan di bawahnya; dari bilangan negatif, bilangan negatif.",
+    "ko": "세제곱하면 아래의 수가 되는 수. 음수의 세제곱근은 음수.",
+    "zh-TW": "立方等於根號內數字的數；負數的立方根是負數。"
    },
    "related": [],
    "examples": [
@@ -369,7 +689,15 @@
   "fourth-root": {
    "summary": {
     "en": "The non-negative number whose fourth power is the number under it.",
-    "ja": "4 乗するとその数になる、0 以上の数。"
+    "ja": "4 乗するとその数になる、0 以上の数。",
+    "de": "Die nichtnegative Zahl, deren vierte Potenz die Zahl darunter ist.",
+    "es": "El número no negativo cuya cuarta potencia es el número de debajo.",
+    "fr": "Le nombre positif ou nul dont la puissance quatrième est le nombre sous la racine.",
+    "it": "Il numero non negativo la cui quarta potenza è il numero sotto.",
+    "pt-BR": "O número não negativo cuja quarta potência é o número de baixo.",
+    "id": "Bilangan tak negatif yang pangkat empatnya bilangan di bawahnya.",
+    "ko": "네제곱하면 아래의 수가 되는 음이 아닌 수.",
+    "zh-TW": "四次方等於根號內數字的非負數。"
    },
    "related": [],
    "examples": [
@@ -382,11 +710,27 @@
   "factorial": {
    "summary": {
     "en": "n! = 1 × 2 × … × n, the number of ways to put n things in a row; 0! = 1.",
-    "ja": "n! = 1 × 2 × … × n。n 個を一列に並べる方法の数。0! = 1。"
+    "ja": "n! = 1 × 2 × … × n。n 個を一列に並べる方法の数。0! = 1。",
+    "de": "n! = 1 × 2 × … × n, die Anzahl der Arten, n Dinge in eine Reihe zu legen; 0! = 1.",
+    "es": "n! = 1 × 2 × … × n, las formas de poner n cosas en fila; 0! = 1.",
+    "fr": "n! = 1 × 2 × … × n, le nombre de façons de ranger n objets ; 0! = 1.",
+    "it": "n! = 1 × 2 × … × n, i modi di mettere n cose in fila; 0! = 1.",
+    "pt-BR": "n! = 1 × 2 × … × n, as maneiras de pôr n coisas em fila; 0! = 1.",
+    "id": "n! = 1 × 2 × … × n, banyaknya cara menyusun n benda berderet; 0! = 1.",
+    "ko": "n! = 1 × 2 × … × n, n개를 한 줄로 늘어놓는 방법의 수. 0! = 1.",
+    "zh-TW": "n! = 1 × 2 × … × n，n 件東西排成一列的方法數；0! = 1。"
    },
    "trap": {
     "en": "Of a number that is not a whole number it is the gamma function: 0.5! = Γ(1.5).",
-    "ja": "整数でない数の ! はガンマ関数：0.5! = Γ(1.5)。"
+    "ja": "整数でない数の ! はガンマ関数：0.5! = Γ(1.5)。",
+    "de": "Bei einer nicht ganzen Zahl ist es die Gammafunktion: 0,5! = Γ(1,5).",
+    "es": "De un número no entero es la función gamma: 0,5! = Γ(1,5).",
+    "fr": "Pour un nombre non entier, c’est la fonction gamma : 0,5! = Γ(1,5).",
+    "it": "Di un numero non intero è la funzione gamma: 0,5! = Γ(1,5).",
+    "pt-BR": "De um número não inteiro é a função gama: 0,5! = Γ(1,5).",
+    "id": "Untuk bilangan tak bulat, itu fungsi gamma: 0,5! = Γ(1,5).",
+    "ko": "정수가 아닌 수에서는 감마 함수입니다: 0.5! = Γ(1.5).",
+    "zh-TW": "非整數時是伽瑪函數：0.5! = Γ(1.5)。"
    },
    "related": [],
    "examples": [
@@ -403,11 +747,27 @@
   "double-factorial": {
    "summary": {
     "en": "n!! multiplies every second number down from n: 5!! = 5 × 3 × 1.",
-    "ja": "n から 1 つおきに掛ける：5!! = 5 × 3 × 1。"
+    "ja": "n から 1 つおきに掛ける：5!! = 5 × 3 × 1。",
+    "de": "n!! multipliziert jede zweite Zahl abwärts von n: 5!! = 5 × 3 × 1.",
+    "es": "n!! multiplica uno de cada dos números desde n hacia abajo: 5!! = 5 × 3 × 1.",
+    "fr": "n!! multiplie un nombre sur deux en descendant depuis n : 5!! = 5 × 3 × 1.",
+    "it": "n!! moltiplica un numero sì e uno no scendendo da n: 5!! = 5 × 3 × 1.",
+    "pt-BR": "n!! multiplica um número sim, outro não, descendo de n: 5!! = 5 × 3 × 1.",
+    "id": "n!! mengalikan setiap bilangan kedua turun dari n: 5!! = 5 × 3 × 1.",
+    "ko": "n!!은 n부터 하나 걸러 곱합니다: 5!! = 5 × 3 × 1.",
+    "zh-TW": "n!! 從 n 往下每隔一個數相乘：5!! = 5 × 3 × 1。"
    },
    "trap": {
     "en": "5!! is not (5!)!.",
-    "ja": "5!! は (5!)! ではない。"
+    "ja": "5!! は (5!)! ではない。",
+    "de": "5!! ist nicht (5!)!.",
+    "es": "5!! no es (5!)!.",
+    "fr": "5!! n’est pas (5!)!.",
+    "it": "5!! non è (5!)!.",
+    "pt-BR": "5!! não é (5!)!.",
+    "id": "5!! bukan (5!)!.",
+    "ko": "5!!는 (5!)!가 아닙니다.",
+    "zh-TW": "5!! 不是 (5!)!。"
    },
    "related": [],
    "examples": [
@@ -420,7 +780,15 @@
   "abs": {
    "summary": {
     "en": "The distance from 0: |−3| = 3. Of a complex number, its modulus.",
-    "ja": "0 からの距離：|−3| = 3。複素数では大きさ。"
+    "ja": "0 からの距離：|−3| = 3。複素数では大きさ。",
+    "de": "Der Abstand von 0: |−3| = 3. Bei einer komplexen Zahl ihr Betrag.",
+    "es": "La distancia a 0: |−3| = 3. De un número complejo, su módulo.",
+    "fr": "La distance à 0 : |−3| = 3. Pour un nombre complexe, son module.",
+    "it": "La distanza da 0: |−3| = 3. Di un numero complesso, il modulo.",
+    "pt-BR": "A distância até 0: |−3| = 3. De um número complexo, o módulo.",
+    "id": "Jarak dari 0: |−3| = 3. Untuk bilangan kompleks, modulusnya.",
+    "ko": "0으로부터의 거리: |−3| = 3. 복소수는 그 크기.",
+    "zh-TW": "到 0 的距離：|−3| = 3。複數則為其模。"
    },
    "related": [
     "norm"
@@ -439,7 +807,15 @@
   "floor": {
    "summary": {
     "en": "The largest whole number not above x: ⌊2.7⌋ = 2, ⌊−2.7⌋ = −3.",
-    "ja": "x 以下で最大の整数：⌊2.7⌋ = 2、⌊−2.7⌋ = −3。"
+    "ja": "x 以下で最大の整数：⌊2.7⌋ = 2、⌊−2.7⌋ = −3。",
+    "de": "Die größte ganze Zahl, die nicht größer als x ist: ⌊2,7⌋ = 2, ⌊−2,7⌋ = −3.",
+    "es": "El mayor entero que no supera x: ⌊2,7⌋ = 2, ⌊−2,7⌋ = −3.",
+    "fr": "Le plus grand entier qui ne dépasse pas x : ⌊2,7⌋ = 2, ⌊−2,7⌋ = −3.",
+    "it": "Il più grande intero non maggiore di x: ⌊2,7⌋ = 2, ⌊−2,7⌋ = −3.",
+    "pt-BR": "O maior inteiro que não passa de x: ⌊2,7⌋ = 2, ⌊−2,7⌋ = −3.",
+    "id": "Bilangan bulat terbesar yang tidak lebih dari x: ⌊2,7⌋ = 2, ⌊−2,7⌋ = −3.",
+    "ko": "x를 넘지 않는 가장 큰 정수: ⌊2.7⌋ = 2, ⌊−2.7⌋ = −3.",
+    "zh-TW": "不大於 x 的最大整數：⌊2.7⌋ = 2，⌊−2.7⌋ = −3。"
    },
    "related": [
     "ceil",
@@ -459,7 +835,15 @@
   "ceil": {
    "summary": {
     "en": "The smallest whole number not below x: ⌈2.1⌉ = 3.",
-    "ja": "x 以上で最小の整数：⌈2.1⌉ = 3。"
+    "ja": "x 以上で最小の整数：⌈2.1⌉ = 3。",
+    "de": "Die kleinste ganze Zahl, die nicht kleiner als x ist: ⌈2,1⌉ = 3.",
+    "es": "El menor entero que no es menor que x: ⌈2,1⌉ = 3.",
+    "fr": "Le plus petit entier qui n’est pas en dessous de x : ⌈2,1⌉ = 3.",
+    "it": "Il più piccolo intero non minore di x: ⌈2,1⌉ = 3.",
+    "pt-BR": "O menor inteiro que não fica abaixo de x: ⌈2,1⌉ = 3.",
+    "id": "Bilangan bulat terkecil yang tidak kurang dari x: ⌈2,1⌉ = 3.",
+    "ko": "x보다 작지 않은 가장 작은 정수: ⌈2.1⌉ = 3.",
+    "zh-TW": "不小於 x 的最小整數：⌈2.1⌉ = 3。"
    },
    "related": [
     "floor"
@@ -474,7 +858,15 @@
   "mod": {
    "summary": {
     "en": "The remainder after division: 10 mod 3 = 1.",
-    "ja": "割った余り：10 mod 3 = 1。"
+    "ja": "割った余り：10 mod 3 = 1。",
+    "de": "Der Rest nach der Division: 10 mod 3 = 1.",
+    "es": "El resto de la división: 10 mod 3 = 1.",
+    "fr": "Le reste de la division : 10 mod 3 = 1.",
+    "it": "Il resto della divisione: 10 mod 3 = 1.",
+    "pt-BR": "O resto da divisão: 10 mod 3 = 1.",
+    "id": "Sisa pembagian: 10 mod 3 = 1.",
+    "ko": "나눗셈의 나머지: 10 mod 3 = 1.",
+    "zh-TW": "除法的餘數：10 mod 3 = 1。"
    },
    "related": [],
    "examples": [
@@ -491,7 +883,15 @@
   "decimal-mark": {
    "summary": {
     "en": "Separates the whole part from the decimals: a point in English and Japanese, a comma in German, French and others.",
-    "ja": "整数の部分と小数の部分を分ける。英語・日本語は点、ドイツ語・フランス語などはコンマ。"
+    "ja": "整数の部分と小数の部分を分ける。英語・日本語は点、ドイツ語・フランス語などはコンマ。",
+    "de": "Trennt den ganzen Teil von den Dezimalen: ein Punkt im Englischen und Japanischen, ein Komma im Deutschen, Französischen und anderen.",
+    "es": "Separa la parte entera de los decimales: un punto en inglés y japonés, una coma en alemán, francés y otros.",
+    "fr": "Sépare la partie entière des décimales : un point en anglais et en japonais, une virgule en allemand, en français et ailleurs.",
+    "it": "Separa la parte intera dai decimali: un punto in inglese e giapponese, una virgola in tedesco, francese e altre lingue.",
+    "pt-BR": "Separa a parte inteira das casas decimais: um ponto em inglês e japonês, uma vírgula em alemão, francês e outros.",
+    "id": "Memisahkan bagian bulat dari desimal: titik dalam bahasa Inggris dan Jepang, koma dalam bahasa Jerman, Prancis, Indonesia, dan lainnya.",
+    "ko": "정수 부분과 소수 부분을 나눕니다. 영어와 일본어는 점, 독일어·프랑스어 등은 쉼표.",
+    "zh-TW": "分開整數部分和小數部分：英文和日文用點，德文、法文等用逗號。"
    },
    "related": [],
    "examples": [
@@ -504,7 +904,15 @@
   "e-notation": {
    "summary": {
     "en": "1.5E3 means 1.5 × 10³ = 1500, as calculators write it.",
-    "ja": "1.5E3 は 1.5 × 10³ = 1500。電卓の書き方。"
+    "ja": "1.5E3 は 1.5 × 10³ = 1500。電卓の書き方。",
+    "de": "1.5E3 bedeutet 1,5 × 10³ = 1500, wie Taschenrechner es schreiben.",
+    "es": "1.5E3 significa 1,5 × 10³ = 1500, como lo escriben las calculadoras.",
+    "fr": "1.5E3 signifie 1,5 × 10³ = 1500, comme l’écrivent les calculatrices.",
+    "it": "1.5E3 significa 1,5 × 10³ = 1500, come lo scrivono le calcolatrici.",
+    "pt-BR": "1.5E3 significa 1,5 × 10³ = 1500, como as calculadoras escrevem.",
+    "id": "1.5E3 berarti 1,5 × 10³ = 1500, seperti ditulis kalkulator.",
+    "ko": "1.5E3은 1.5 × 10³ = 1500. 계산기가 쓰는 방식입니다.",
+    "zh-TW": "1.5E3 表示 1.5 × 10³ = 1500，計算機的寫法。"
    },
    "related": [
     "e"
@@ -519,7 +927,15 @@
   "equals": {
    "summary": {
     "en": "The two sides are the same value.",
-    "ja": "両辺が同じ値であること。"
+    "ja": "両辺が同じ値であること。",
+    "de": "Beide Seiten haben denselben Wert.",
+    "es": "Los dos lados tienen el mismo valor.",
+    "fr": "Les deux côtés ont la même valeur.",
+    "it": "I due lati hanno lo stesso valore.",
+    "pt-BR": "Os dois lados têm o mesmo valor.",
+    "id": "Kedua ruas bernilai sama.",
+    "ko": "양변이 같은 값입니다.",
+    "zh-TW": "兩邊的值相同。"
    },
    "related": [
     "def-equal",
@@ -535,7 +951,15 @@
   "neq": {
    "summary": {
     "en": "The two sides are different values.",
-    "ja": "両辺の値が違うこと。"
+    "ja": "両辺の値が違うこと。",
+    "de": "Die beiden Seiten haben verschiedene Werte.",
+    "es": "Los dos lados tienen valores distintos.",
+    "fr": "Les deux côtés ont des valeurs différentes.",
+    "it": "I due lati hanno valori diversi.",
+    "pt-BR": "Os dois lados têm valores diferentes.",
+    "id": "Kedua ruas bernilai berbeda.",
+    "ko": "양변이 다른 값입니다.",
+    "zh-TW": "兩邊的值不同。"
    },
    "related": [],
    "examples": [
@@ -548,11 +972,27 @@
   "approx": {
    "summary": {
     "en": "Close in value, not exactly equal: π ≈ 3.14.",
-    "ja": "値が近いが、等しくはない：π ≈ 3.14。"
+    "ja": "値が近いが、等しくはない：π ≈ 3.14。",
+    "de": "Nahe im Wert, nicht genau gleich: π ≈ 3,14.",
+    "es": "Cercano en valor, no exactamente igual: π ≈ 3,14.",
+    "fr": "Proche en valeur, pas exactement égal : π ≈ 3,14.",
+    "it": "Vicino nel valore, non esattamente uguale: π ≈ 3,14.",
+    "pt-BR": "Próximo no valor, não exatamente igual: π ≈ 3,14.",
+    "id": "Dekat nilainya, tidak tepat sama: π ≈ 3,14.",
+    "ko": "값이 가깝지만 정확히 같지는 않음: π ≈ 3.14.",
+    "zh-TW": "值很接近但不完全相等：π ≈ 3.14。"
    },
    "trap": {
     "en": "In the calculation field ≈ stops the calculation and says why (a sign for writing); in notes it stays as written.",
-    "ja": "計算の欄では ≈ で計算を止めて理由を出します（書くための記号）。メモではそのまま残ります。"
+    "ja": "計算の欄では ≈ で計算を止めて理由を出します（書くための記号）。メモではそのまま残ります。",
+    "de": "Im Rechenfeld hält ≈ die Rechnung an und sagt warum (ein Zeichen zum Schreiben); in Notizen bleibt es stehen.",
+    "es": "En el campo de cálculo ≈ detiene el cálculo y dice por qué (un signo para escribir); en las notas se queda como está.",
+    "fr": "Dans le champ de calcul, ≈ arrête le calcul et dit pourquoi (un signe pour écrire) ; dans les notes, il reste tel quel.",
+    "it": "Nel campo di calcolo ≈ ferma il calcolo e dice perché (un segno per scrivere); nelle note resta com’è.",
+    "pt-BR": "No campo de cálculo ≈ para o cálculo e diz por quê (um sinal para escrever); nas notas fica como está.",
+    "id": "Di kolom hitung, ≈ menghentikan perhitungan dan menjelaskan sebabnya (tanda untuk menulis); di catatan tetap seperti ditulis.",
+    "ko": "계산 칸에서는 ≈에서 계산을 멈추고 이유를 보여 줍니다 (쓰기 위한 기호). 메모에서는 그대로 남습니다.",
+    "zh-TW": "在計算欄中 ≈ 會停止計算並說明原因（書寫用的符號）；在筆記中保持原樣。"
    },
    "related": [
     "equals"
@@ -562,7 +1002,15 @@
   "identical": {
    "summary": {
     "en": "Equal for every value (an identity), or the same remainder (a ≡ b mod n); in Japanese geometry, congruent figures.",
-    "ja": "どんな値でも等しい（恒等式）、または余りが同じ（a ≡ b mod n）。日本の図形では合同。"
+    "ja": "どんな値でも等しい（恒等式）、または余りが同じ（a ≡ b mod n）。日本の図形では合同。",
+    "de": "Gleich für jeden Wert (eine Identität) oder derselbe Rest (a ≡ b mod n); in der japanischen Geometrie kongruente Figuren.",
+    "es": "Igual para todo valor (una identidad), o el mismo resto (a ≡ b mod n); en la geometría japonesa, figuras congruentes.",
+    "fr": "Égal pour toute valeur (une identité), ou le même reste (a ≡ b mod n) ; en géométrie japonaise, figures congruentes.",
+    "it": "Uguale per ogni valore (un’identità), o lo stesso resto (a ≡ b mod n); nella geometria giapponese, figure congruenti.",
+    "pt-BR": "Igual para todo valor (uma identidade), ou o mesmo resto (a ≡ b mod n); na geometria japonesa, figuras congruentes.",
+    "id": "Sama untuk setiap nilai (identitas), atau sisa yang sama (a ≡ b mod n); dalam geometri Jepang, bangun yang kongruen.",
+    "ko": "모든 값에서 같음 (항등식), 또는 나머지가 같음 (a ≡ b mod n). 일본의 도형에서는 합동.",
+    "zh-TW": "對所有值都相等（恆等式），或同餘（a ≡ b mod n）；在日本的幾何中表示全等。"
    },
    "related": [
     "congruent",
@@ -573,7 +1021,15 @@
   "less": {
    "summary": {
     "en": "The left side is smaller.",
-    "ja": "左辺のほうが小さい。"
+    "ja": "左辺のほうが小さい。",
+    "de": "Die linke Seite ist kleiner.",
+    "es": "El lado izquierdo es menor.",
+    "fr": "Le côté gauche est plus petit.",
+    "it": "Il lato sinistro è più piccolo.",
+    "pt-BR": "O lado esquerdo é menor.",
+    "id": "Ruas kiri lebih kecil.",
+    "ko": "좌변이 작습니다.",
+    "zh-TW": "左邊較小。"
    },
    "related": [],
    "examples": [
@@ -586,7 +1042,15 @@
   "greater": {
    "summary": {
     "en": "The left side is larger.",
-    "ja": "左辺のほうが大きい。"
+    "ja": "左辺のほうが大きい。",
+    "de": "Die linke Seite ist größer.",
+    "es": "El lado izquierdo es mayor.",
+    "fr": "Le côté gauche est plus grand.",
+    "it": "Il lato sinistro è più grande.",
+    "pt-BR": "O lado esquerdo é maior.",
+    "id": "Ruas kiri lebih besar.",
+    "ko": "좌변이 큽니다.",
+    "zh-TW": "左邊較大。"
    },
    "related": [],
    "examples": [
@@ -599,7 +1063,15 @@
   "le": {
    "summary": {
     "en": "The left side is smaller or equal.",
-    "ja": "左辺が右辺以下。"
+    "ja": "左辺が右辺以下。",
+    "de": "Die linke Seite ist kleiner oder gleich.",
+    "es": "El lado izquierdo es menor o igual.",
+    "fr": "Le côté gauche est plus petit ou égal.",
+    "it": "Il lato sinistro è più piccolo o uguale.",
+    "pt-BR": "O lado esquerdo é menor ou igual.",
+    "id": "Ruas kiri lebih kecil atau sama.",
+    "ko": "좌변이 작거나 같습니다.",
+    "zh-TW": "左邊較小或相等。"
    },
    "related": [],
    "examples": [
@@ -616,7 +1088,15 @@
   "ge": {
    "summary": {
     "en": "The left side is larger or equal.",
-    "ja": "左辺が右辺以上。"
+    "ja": "左辺が右辺以上。",
+    "de": "Die linke Seite ist größer oder gleich.",
+    "es": "El lado izquierdo es mayor o igual.",
+    "fr": "Le côté gauche est plus grand ou égal.",
+    "it": "Il lato sinistro è più grande o uguale.",
+    "pt-BR": "O lado esquerdo é maior ou igual.",
+    "id": "Ruas kiri lebih besar atau sama.",
+    "ko": "좌변이 크거나 같습니다.",
+    "zh-TW": "左邊較大或相等。"
    },
    "related": [],
    "examples": [
@@ -633,7 +1113,15 @@
   "much-less": {
    "summary": {
     "en": "Smaller by so much that the small one can be left out.",
-    "ja": "無視できるほど小さい。"
+    "ja": "無視できるほど小さい。",
+    "de": "So viel kleiner, dass man das Kleine weglassen kann.",
+    "es": "Tan menor que lo pequeño se puede despreciar.",
+    "fr": "Plus petit au point que le petit peut être négligé.",
+    "it": "Tanto più piccolo che lo si può trascurare.",
+    "pt-BR": "Tão menor que o pequeno pode ser desprezado.",
+    "id": "Begitu kecil sehingga yang kecil dapat diabaikan.",
+    "ko": "작은 쪽을 무시할 수 있을 만큼 작습니다.",
+    "zh-TW": "小到可以忽略。"
    },
    "related": [
     "much-greater"
@@ -643,7 +1131,15 @@
   "much-greater": {
    "summary": {
     "en": "Larger by so much that the other can be left out.",
-    "ja": "ほかを無視できるほど大きい。"
+    "ja": "ほかを無視できるほど大きい。",
+    "de": "So viel größer, dass man das andere weglassen kann.",
+    "es": "Tan mayor que lo otro se puede despreciar.",
+    "fr": "Plus grand au point que l’autre peut être négligé.",
+    "it": "Tanto più grande che l’altro si può trascurare.",
+    "pt-BR": "Tão maior que o outro pode ser desprezado.",
+    "id": "Begitu besar sehingga yang lain dapat diabaikan.",
+    "ko": "다른 쪽을 무시할 수 있을 만큼 큽니다.",
+    "zh-TW": "大到另一邊可以忽略。"
    },
    "related": [
     "much-less"
@@ -653,11 +1149,27 @@
   "propto": {
    "summary": {
     "en": "y ∝ x: y is x times a constant.",
-    "ja": "y ∝ x：y は x の定数倍。"
+    "ja": "y ∝ x：y は x の定数倍。",
+    "de": "y ∝ x: y ist x mal eine Konstante.",
+    "es": "y ∝ x: y es x por una constante.",
+    "fr": "y ∝ x : y est x fois une constante.",
+    "it": "y ∝ x: y è x per una costante.",
+    "pt-BR": "y ∝ x: y é x vezes uma constante.",
+    "id": "y ∝ x: y adalah x kali suatu konstanta.",
+    "ko": "y ∝ x: y는 x에 상수를 곱한 것.",
+    "zh-TW": "y ∝ x：y 是 x 乘以一個常數。"
    },
    "trap": {
     "en": "In the calculation field ∝ stops the calculation and says why.",
-    "ja": "計算の欄では ∝ で計算を止めて理由を出します。"
+    "ja": "計算の欄では ∝ で計算を止めて理由を出します。",
+    "de": "Im Rechenfeld hält ∝ die Rechnung an und sagt warum.",
+    "es": "En el campo de cálculo ∝ detiene el cálculo y dice por qué.",
+    "fr": "Dans le champ de calcul, ∝ arrête le calcul et dit pourquoi.",
+    "it": "Nel campo di calcolo ∝ ferma il calcolo e dice perché.",
+    "pt-BR": "No campo de cálculo ∝ para o cálculo e diz por quê.",
+    "id": "Di kolom hitung, ∝ menghentikan perhitungan dan menjelaskan sebabnya.",
+    "ko": "계산 칸에서는 ∝에서 계산을 멈추고 이유를 보여 줍니다.",
+    "zh-TW": "在計算欄中 ∝ 會停止計算並說明原因。"
    },
    "related": [],
    "examples": []
@@ -665,7 +1177,15 @@
   "def-equal": {
    "summary": {
     "en": "The left side is a new name for the right side.",
-    "ja": "左辺を右辺の新しい名前として決める。"
+    "ja": "左辺を右辺の新しい名前として決める。",
+    "de": "Die linke Seite ist ein neuer Name für die rechte Seite.",
+    "es": "El lado izquierdo es un nombre nuevo para el lado derecho.",
+    "fr": "Le côté gauche est un nouveau nom pour le côté droit.",
+    "it": "Il lato sinistro è un nuovo nome del lato destro.",
+    "pt-BR": "O lado esquerdo é um novo nome para o lado direito.",
+    "id": "Ruas kiri adalah nama baru untuk ruas kanan.",
+    "ko": "좌변은 우변의 새 이름입니다.",
+    "zh-TW": "左邊是右邊的新名稱。"
    },
    "related": [
     "equals"
@@ -675,7 +1195,15 @@
   "pi": {
    "summary": {
     "en": "The ratio of a circle's circumference to its diameter, 3.14159…",
-    "ja": "円周の長さと直径の比。3.14159…"
+    "ja": "円周の長さと直径の比。3.14159…",
+    "de": "Das Verhältnis von Umfang zu Durchmesser eines Kreises, 3,14159…",
+    "es": "La razón entre la circunferencia y el diámetro, 3,14159…",
+    "fr": "Le rapport de la circonférence d’un cercle à son diamètre, 3,14159…",
+    "it": "Il rapporto tra circonferenza e diametro di un cerchio, 3,14159…",
+    "pt-BR": "A razão entre a circunferência e o diâmetro, 3,14159…",
+    "id": "Perbandingan keliling lingkaran dengan diameternya, 3,14159…",
+    "ko": "원의 둘레와 지름의 비, 3.14159…",
+    "zh-TW": "圓周長與直徑的比，3.14159…"
    },
    "related": [],
    "examples": [
@@ -692,7 +1220,15 @@
   "e": {
    "summary": {
     "en": "The base of natural logarithms, 2.71828…; the growth of compound interest without end.",
-    "ja": "自然対数の底。2.71828…。利息を限りなく細かく複利にしたときの増え方。"
+    "ja": "自然対数の底。2.71828…。利息を限りなく細かく複利にしたときの増え方。",
+    "de": "Die Basis der natürlichen Logarithmen, 2,71828…; das Wachstum von Zinseszins ohne Ende.",
+    "es": "La base de los logaritmos naturales, 2,71828…; el crecimiento del interés compuesto sin fin.",
+    "fr": "La base des logarithmes naturels, 2,71828… ; la croissance des intérêts composés sans fin.",
+    "it": "La base dei logaritmi naturali, 2,71828…; la crescita dell’interesse composto senza fine.",
+    "pt-BR": "A base dos logaritmos naturais, 2,71828…; o crescimento dos juros compostos sem fim.",
+    "id": "Basis logaritma natural, 2,71828…; pertumbuhan bunga majemuk tanpa akhir.",
+    "ko": "자연로그의 밑, 2.71828…; 끝없는 복리의 증가.",
+    "zh-TW": "自然對數的底，2.71828…；無止盡複利的成長。"
    },
    "related": [],
    "examples": [
@@ -709,7 +1245,15 @@
   "i": {
    "summary": {
     "en": "A number whose square is −1; electrical engineers write j.",
-    "ja": "2 乗すると −1 になる数。電気の分野では j と書く。"
+    "ja": "2 乗すると −1 になる数。電気の分野では j と書く。",
+    "de": "Eine Zahl, deren Quadrat −1 ist; Elektrotechniker schreiben j.",
+    "es": "Un número cuyo cuadrado es −1; en electricidad se escribe j.",
+    "fr": "Un nombre dont le carré vaut −1 ; les électriciens écrivent j.",
+    "it": "Un numero il cui quadrato è −1; in elettrotecnica si scrive j.",
+    "pt-BR": "Um número cujo quadrado é −1; na eletricidade se escreve j.",
+    "id": "Bilangan yang kuadratnya −1; para insinyur listrik menulis j.",
+    "ko": "제곱하면 −1이 되는 수. 전기 공학에서는 j로 씁니다.",
+    "zh-TW": "平方為 −1 的數；電機工程寫作 j。"
    },
    "related": [],
    "examples": [
@@ -726,7 +1270,15 @@
   "infinity": {
    "summary": {
     "en": "Larger than every number; a value only in limits and bounds, not a number to compute with.",
-    "ja": "どの数よりも大きい。極限や範囲の端に使い、ふつうの数としては計算しない。"
+    "ja": "どの数よりも大きい。極限や範囲の端に使い、ふつうの数としては計算しない。",
+    "de": "Größer als jede Zahl; ein Wert nur in Grenzwerten und Grenzen, keine Zahl zum Rechnen.",
+    "es": "Mayor que todo número; un valor solo en límites y cotas, no un número para calcular.",
+    "fr": "Plus grand que tout nombre ; une valeur seulement dans les limites et les bornes, pas un nombre pour calculer.",
+    "it": "Più grande di ogni numero; un valore solo in limiti ed estremi, non un numero per calcolare.",
+    "pt-BR": "Maior que qualquer número; um valor só em limites e extremos, não um número para calcular.",
+    "id": "Lebih besar dari setiap bilangan; hanya nilai dalam limit dan batas, bukan bilangan untuk dihitung.",
+    "ko": "어떤 수보다도 큼. 극한과 범위에서만 쓰는 값이지 계산하는 수가 아닙니다.",
+    "zh-TW": "比任何數都大；只用在極限與範圍，不是用來計算的數。"
    },
    "related": [],
    "examples": [
@@ -739,7 +1291,15 @@
   "naturals": {
    "summary": {
     "en": "The counting numbers.",
-    "ja": "数えるための数の集まり。"
+    "ja": "数えるための数の集まり。",
+    "de": "Die Zahlen zum Zählen.",
+    "es": "Los números para contar.",
+    "fr": "Les nombres pour compter.",
+    "it": "I numeri per contare.",
+    "pt-BR": "Os números de contar.",
+    "id": "Bilangan untuk membilang.",
+    "ko": "세는 수.",
+    "zh-TW": "用來計數的數。"
    },
    "related": [
     "integers"
@@ -749,7 +1309,15 @@
   "integers": {
    "summary": {
     "en": "The whole numbers, negative, zero and positive.",
-    "ja": "負・0・正の整数の集まり。"
+    "ja": "負・0・正の整数の集まり。",
+    "de": "Die ganzen Zahlen: negativ, null und positiv.",
+    "es": "Los números enteros: negativos, cero y positivos.",
+    "fr": "Les nombres entiers : négatifs, zéro et positifs.",
+    "it": "I numeri interi: negativi, zero e positivi.",
+    "pt-BR": "Os números inteiros: negativos, zero e positivos.",
+    "id": "Bilangan bulat: negatif, nol, dan positif.",
+    "ko": "음수, 0, 양수인 정수.",
+    "zh-TW": "負整數、零和正整數。"
    },
    "related": [],
    "examples": []
@@ -757,7 +1325,15 @@
   "rationals": {
    "summary": {
     "en": "The numbers that are a fraction of two integers.",
-    "ja": "2 つの整数の分数で表せる数の集まり。"
+    "ja": "2 つの整数の分数で表せる数の集まり。",
+    "de": "Die Zahlen, die ein Bruch zweier ganzer Zahlen sind.",
+    "es": "Los números que son una fracción de dos enteros.",
+    "fr": "Les nombres qui sont une fraction de deux entiers.",
+    "it": "I numeri che sono frazione di due interi.",
+    "pt-BR": "Os números que são uma fração de dois inteiros.",
+    "id": "Bilangan yang merupakan pecahan dua bilangan bulat.",
+    "ko": "두 정수의 분수로 나타낼 수 있는 수.",
+    "zh-TW": "能寫成兩個整數之比的數。"
    },
    "related": [],
    "examples": []
@@ -765,7 +1341,15 @@
   "reals": {
    "summary": {
     "en": "Every point of the number line.",
-    "ja": "数直線上のすべての点の集まり。"
+    "ja": "数直線上のすべての点の集まり。",
+    "de": "Jeder Punkt der Zahlengeraden.",
+    "es": "Todos los puntos de la recta numérica.",
+    "fr": "Tous les points de la droite numérique.",
+    "it": "Ogni punto della retta dei numeri.",
+    "pt-BR": "Todos os pontos da reta numérica.",
+    "id": "Setiap titik pada garis bilangan.",
+    "ko": "수직선의 모든 점.",
+    "zh-TW": "數線上的每一點。"
    },
    "related": [],
    "examples": []
@@ -773,7 +1357,15 @@
   "complexes": {
    "summary": {
     "en": "The numbers a + bi with real a and b.",
-    "ja": "実数 a、b による a + bi の数の集まり。"
+    "ja": "実数 a、b による a + bi の数の集まり。",
+    "de": "Die Zahlen a + bi mit reellen a und b.",
+    "es": "Los números a + bi con a y b reales.",
+    "fr": "Les nombres a + bi avec a et b réels.",
+    "it": "I numeri a + bi con a e b reali.",
+    "pt-BR": "Os números a + bi com a e b reais.",
+    "id": "Bilangan a + bi dengan a dan b real.",
+    "ko": "실수 a, b로 된 a + bi.",
+    "zh-TW": "a、b 為實數的 a + bi。"
    },
    "related": [],
    "examples": []
@@ -781,7 +1373,15 @@
   "empty-set": {
    "summary": {
     "en": "The set with no element.",
-    "ja": "要素を 1 つももたない集合。"
+    "ja": "要素を 1 つももたない集合。",
+    "de": "Die Menge ohne Element.",
+    "es": "El conjunto sin elementos.",
+    "fr": "L’ensemble sans élément.",
+    "it": "L’insieme senza elementi.",
+    "pt-BR": "O conjunto sem elementos.",
+    "id": "Himpunan tanpa anggota.",
+    "ko": "원소가 없는 집합.",
+    "zh-TW": "沒有元素的集合。"
    },
    "related": [],
    "examples": []
@@ -789,7 +1389,15 @@
   "in": {
    "summary": {
     "en": "x ∈ A: x is one of the elements of A.",
-    "ja": "x ∈ A：x は A の要素の 1 つ。"
+    "ja": "x ∈ A：x は A の要素の 1 つ。",
+    "de": "x ∈ A: x ist eines der Elemente von A.",
+    "es": "x ∈ A: x es uno de los elementos de A.",
+    "fr": "x ∈ A : x est l’un des éléments de A.",
+    "it": "x ∈ A: x è uno degli elementi di A.",
+    "pt-BR": "x ∈ A: x é um dos elementos de A.",
+    "id": "x ∈ A: x adalah salah satu anggota A.",
+    "ko": "x ∈ A: x는 A의 원소 중 하나.",
+    "zh-TW": "x ∈ A：x 是 A 的元素之一。"
    },
    "related": [
     "not-in",
@@ -805,7 +1413,15 @@
   "not-in": {
    "summary": {
     "en": "x is not an element of A.",
-    "ja": "x は A の要素ではない。"
+    "ja": "x は A の要素ではない。",
+    "de": "x ist kein Element von A.",
+    "es": "x no es un elemento de A.",
+    "fr": "x n’est pas un élément de A.",
+    "it": "x non è un elemento di A.",
+    "pt-BR": "x não é elemento de A.",
+    "id": "x bukan anggota A.",
+    "ko": "x는 A의 원소가 아닙니다.",
+    "zh-TW": "x 不是 A 的元素。"
    },
    "related": [
     "in"
@@ -820,7 +1436,15 @@
   "ni": {
    "summary": {
     "en": "A ∋ x: A has x as an element (∈ turned round).",
-    "ja": "A ∋ x：A は x を要素にもつ（∈ の向きを変えたもの）。"
+    "ja": "A ∋ x：A は x を要素にもつ（∈ の向きを変えたもの）。",
+    "de": "A ∋ x: A hat x als Element (∈ umgedreht).",
+    "es": "A ∋ x: A tiene a x como elemento (∈ al revés).",
+    "fr": "A ∋ x : A a x pour élément (∈ retourné).",
+    "it": "A ∋ x: A ha x come elemento (∈ capovolto).",
+    "pt-BR": "A ∋ x: A tem x como elemento (∈ invertido).",
+    "id": "A ∋ x: A punya x sebagai anggota (∈ dibalik).",
+    "ko": "A ∋ x: A는 x를 원소로 가집니다 (∈를 뒤집은 것).",
+    "zh-TW": "A ∋ x：A 以 x 為元素（∈ 的反向）。"
    },
    "related": [
     "in"
@@ -830,7 +1454,15 @@
   "subset": {
    "summary": {
     "en": "Every element of A is in B. Whether A may equal B depends on the text.",
-    "ja": "A の要素はすべて B に入る。A = B を含むかは書き手による。"
+    "ja": "A の要素はすべて B に入る。A = B を含むかは書き手による。",
+    "de": "Jedes Element von A liegt in B. Ob A gleich B sein darf, hängt vom Text ab.",
+    "es": "Todo elemento de A está en B. Si A puede ser igual a B depende del texto.",
+    "fr": "Tout élément de A est dans B. Que A puisse être égal à B dépend du texte.",
+    "it": "Ogni elemento di A è in B. Se A può essere uguale a B dipende dal testo.",
+    "pt-BR": "Todo elemento de A está em B. Se A pode ser igual a B depende do texto.",
+    "id": "Setiap anggota A ada di B. Apakah A boleh sama dengan B tergantung teksnya.",
+    "ko": "A의 모든 원소가 B에 있습니다. A = B를 허용하는지는 책마다 다릅니다.",
+    "zh-TW": "A 的每個元素都在 B 中。A 能否等於 B 依教材而定。"
    },
    "related": [
     "subseteq",
@@ -841,7 +1473,15 @@
   "subseteq": {
    "summary": {
     "en": "Every element of A is in B; A may equal B.",
-    "ja": "A の要素はすべて B に入る。A = B でもよい。"
+    "ja": "A の要素はすべて B に入る。A = B でもよい。",
+    "de": "Jedes Element von A liegt in B; A darf gleich B sein.",
+    "es": "Todo elemento de A está en B; A puede ser igual a B.",
+    "fr": "Tout élément de A est dans B ; A peut être égal à B.",
+    "it": "Ogni elemento di A è in B; A può essere uguale a B.",
+    "pt-BR": "Todo elemento de A está em B; A pode ser igual a B.",
+    "id": "Setiap anggota A ada di B; A boleh sama dengan B.",
+    "ko": "A의 모든 원소가 B에 있고, A = B일 수도 있습니다.",
+    "zh-TW": "A 的每個元素都在 B 中；A 可以等於 B。"
    },
    "related": [
     "subset"
@@ -851,7 +1491,15 @@
   "proper-subset": {
    "summary": {
     "en": "A is inside B and is not all of B.",
-    "ja": "A は B に含まれ、B 全体ではない。"
+    "ja": "A は B に含まれ、B 全体ではない。",
+    "de": "A liegt in B und ist nicht ganz B.",
+    "es": "A está dentro de B y no es todo B.",
+    "fr": "A est dans B et n’est pas tout B.",
+    "it": "A è dentro B e non è tutto B.",
+    "pt-BR": "A está dentro de B e não é todo B.",
+    "id": "A ada di dalam B dan bukan seluruh B.",
+    "ko": "A는 B 안에 있고 B 전체는 아닙니다.",
+    "zh-TW": "A 在 B 裡面，且不是 B 的全部。"
    },
    "related": [
     "subset"
@@ -861,7 +1509,15 @@
   "supset": {
    "summary": {
     "en": "B ⊃ A: B contains A (⊂ turned round); the same two readings as ⊂.",
-    "ja": "B ⊃ A：B は A を含む（⊂ の向きを変えたもの）。読み方の割れは ⊂ と同じ。"
+    "ja": "B ⊃ A：B は A を含む（⊂ の向きを変えたもの）。読み方の割れは ⊂ と同じ。",
+    "de": "B ⊃ A: B enthält A (⊂ umgedreht); dieselben zwei Lesarten wie ⊂.",
+    "es": "B ⊃ A: B contiene a A (⊂ al revés); las mismas dos lecturas que ⊂.",
+    "fr": "B ⊃ A : B contient A (⊂ retourné) ; les deux mêmes lectures que ⊂.",
+    "it": "B ⊃ A: B contiene A (⊂ capovolto); le stesse due letture di ⊂.",
+    "pt-BR": "B ⊃ A: B contém A (⊂ invertido); as mesmas duas leituras de ⊂.",
+    "id": "B ⊃ A: B memuat A (⊂ dibalik); dua cara baca yang sama dengan ⊂.",
+    "ko": "B ⊃ A: B가 A를 포함 (⊂를 뒤집은 것). ⊂와 같은 두 가지 해석이 있습니다.",
+    "zh-TW": "B ⊃ A：B 包含 A（⊂ 的反向）；與 ⊂ 一樣有兩種讀法。"
    },
    "related": [
     "subset",
@@ -872,7 +1528,15 @@
   "supseteq": {
    "summary": {
     "en": "B contains A; they may be equal.",
-    "ja": "B は A を含む。等しくてもよい。"
+    "ja": "B は A を含む。等しくてもよい。",
+    "de": "B enthält A; sie dürfen gleich sein.",
+    "es": "B contiene a A; pueden ser iguales.",
+    "fr": "B contient A ; ils peuvent être égaux.",
+    "it": "B contiene A; possono essere uguali.",
+    "pt-BR": "B contém A; podem ser iguais.",
+    "id": "B memuat A; boleh sama.",
+    "ko": "B가 A를 포함하며, 같을 수도 있습니다.",
+    "zh-TW": "B 包含 A；兩者可以相等。"
    },
    "related": [
     "supset"
@@ -882,7 +1546,15 @@
   "union": {
    "summary": {
     "en": "Everything in A or in B (or in both).",
-    "ja": "A か B（または両方）に入るものすべて。"
+    "ja": "A か B（または両方）に入るものすべて。",
+    "de": "Alles, was in A oder in B (oder in beiden) liegt.",
+    "es": "Todo lo que está en A o en B (o en ambos).",
+    "fr": "Tout ce qui est dans A ou dans B (ou dans les deux).",
+    "it": "Tutto ciò che è in A o in B (o in entrambi).",
+    "pt-BR": "Tudo o que está em A ou em B (ou em ambos).",
+    "id": "Semua yang ada di A atau di B (atau keduanya).",
+    "ko": "A 또는 B에 (또는 둘 다에) 있는 모든 것.",
+    "zh-TW": "在 A 或 B（或兩者）中的一切。"
    },
    "related": [
     "intersection"
@@ -892,7 +1564,15 @@
   "intersection": {
    "summary": {
     "en": "What is in both A and B.",
-    "ja": "A と B の両方に入るもの。"
+    "ja": "A と B の両方に入るもの。",
+    "de": "Was in A und in B liegt.",
+    "es": "Lo que está en A y en B.",
+    "fr": "Ce qui est à la fois dans A et dans B.",
+    "it": "Ciò che è sia in A sia in B.",
+    "pt-BR": "O que está em A e em B.",
+    "id": "Yang ada di A dan di B.",
+    "ko": "A와 B 모두에 있는 것.",
+    "zh-TW": "同時在 A 和 B 中的東西。"
    },
    "related": [
     "union"
@@ -902,7 +1582,15 @@
   "set-minus": {
    "summary": {
     "en": "What is in A but not in B.",
-    "ja": "A に入り、B に入らないもの。"
+    "ja": "A に入り、B に入らないもの。",
+    "de": "Was in A, aber nicht in B liegt.",
+    "es": "Lo que está en A pero no en B.",
+    "fr": "Ce qui est dans A mais pas dans B.",
+    "it": "Ciò che è in A ma non in B.",
+    "pt-BR": "O que está em A mas não em B.",
+    "id": "Yang ada di A tetapi tidak di B.",
+    "ko": "A에는 있고 B에는 없는 것.",
+    "zh-TW": "在 A 中但不在 B 中的東西。"
    },
    "related": [],
    "examples": []
@@ -910,7 +1598,15 @@
   "complement": {
    "summary": {
     "en": "What is not in A (within the whole set being talked about).",
-    "ja": "考えている全体のうち、A に入らないもの。"
+    "ja": "考えている全体のうち、A に入らないもの。",
+    "de": "Was nicht in A liegt (innerhalb der betrachteten Grundmenge).",
+    "es": "Lo que no está en A (dentro del conjunto total del que se habla).",
+    "fr": "Ce qui n’est pas dans A (dans l’ensemble de référence).",
+    "it": "Ciò che non è in A (nell’insieme di cui si parla).",
+    "pt-BR": "O que não está em A (dentro do conjunto todo de que se fala).",
+    "id": "Yang tidak ada di A (di dalam himpunan semesta yang dibicarakan).",
+    "ko": "A에 없는 것 (논의하는 전체집합 안에서).",
+    "zh-TW": "不在 A 中的東西（在所討論的全集之內）。"
    },
    "related": [],
    "examples": []
@@ -918,7 +1614,15 @@
   "cardinality": {
    "summary": {
     "en": "How many elements a finite set has.",
-    "ja": "有限の集合の要素の数。"
+    "ja": "有限の集合の要素の数。",
+    "de": "Wie viele Elemente eine endliche Menge hat.",
+    "es": "Cuántos elementos tiene un conjunto finito.",
+    "fr": "Combien d’éléments a un ensemble fini.",
+    "it": "Quanti elementi ha un insieme finito.",
+    "pt-BR": "Quantos elementos tem um conjunto finito.",
+    "id": "Berapa banyak anggota himpunan berhingga.",
+    "ko": "유한집합의 원소 수.",
+    "zh-TW": "有限集合有幾個元素。"
    },
    "related": [],
    "examples": []
@@ -926,11 +1630,27 @@
   "divides": {
    "summary": {
     "en": "a ∣ b: b is a multiple of a.",
-    "ja": "a ∣ b：b は a の倍数。"
+    "ja": "a ∣ b：b は a の倍数。",
+    "de": "a ∣ b: b ist ein Vielfaches von a.",
+    "es": "a ∣ b: b es múltiplo de a.",
+    "fr": "a ∣ b : b est un multiple de a.",
+    "it": "a ∣ b: b è un multiplo di a.",
+    "pt-BR": "a ∣ b: b é múltiplo de a.",
+    "id": "a ∣ b: b adalah kelipatan a.",
+    "ko": "a ∣ b: b는 a의 배수.",
+    "zh-TW": "a ∣ b：b 是 a 的倍數。"
    },
    "trap": {
     "en": "In the calculation field ∣ stops the calculation and says why; for a remainder use mod.",
-    "ja": "計算の欄では ∣ で計算を止めて理由を出します。余りは mod で。"
+    "ja": "計算の欄では ∣ で計算を止めて理由を出します。余りは mod で。",
+    "de": "Im Rechenfeld hält ∣ die Rechnung an und sagt warum; für einen Rest nimm mod.",
+    "es": "En el campo de cálculo ∣ detiene el cálculo y dice por qué; para un resto usa mod.",
+    "fr": "Dans le champ de calcul, ∣ arrête le calcul et dit pourquoi ; pour un reste, utilisez mod.",
+    "it": "Nel campo di calcolo ∣ ferma il calcolo e dice perché; per un resto usa mod.",
+    "pt-BR": "No campo de cálculo ∣ para o cálculo e diz por quê; para um resto use mod.",
+    "id": "Di kolom hitung, ∣ menghentikan perhitungan dan menjelaskan sebabnya; untuk sisa gunakan mod.",
+    "ko": "계산 칸에서는 ∣에서 계산을 멈추고 이유를 보여 줍니다. 나머지는 mod로.",
+    "zh-TW": "在計算欄中 ∣ 會停止計算並說明原因；求餘數請用 mod。"
    },
    "related": [
     "mod"
@@ -940,7 +1660,15 @@
   "braces": {
    "summary": {
     "en": "Lists the elements of a set ({1, 2, 3}), or groups like other brackets.",
-    "ja": "集合の要素を並べる（{1, 2, 3}）。ほかのかっこと同じくまとめにも使う。"
+    "ja": "集合の要素を並べる（{1, 2, 3}）。ほかのかっこと同じくまとめにも使う。",
+    "de": "Zählt die Elemente einer Menge auf ({1, 2, 3}) oder gruppiert wie andere Klammern.",
+    "es": "Enumera los elementos de un conjunto ({1, 2, 3}), o agrupa como otros paréntesis.",
+    "fr": "Énumère les éléments d’un ensemble ({1, 2, 3}), ou regroupe comme d’autres parenthèses.",
+    "it": "Elenca gli elementi di un insieme ({1, 2, 3}), o raggruppa come altre parentesi.",
+    "pt-BR": "Lista os elementos de um conjunto ({1, 2, 3}), ou agrupa como outros parênteses.",
+    "id": "Mendaftar anggota himpunan ({1, 2, 3}), atau mengelompokkan seperti kurung lain.",
+    "ko": "집합의 원소를 나열하거나 ({1, 2, 3}) 다른 괄호처럼 묶습니다.",
+    "zh-TW": "列出集合的元素（{1, 2, 3}），或像其他括號一樣分組。"
    },
    "related": [
     "in"
@@ -955,7 +1683,15 @@
   "brackets": {
    "summary": {
     "en": "A closed interval [a, b], a vector or matrix, or in Japan the Gauss bracket (floor).",
-    "ja": "閉区間 [a, b]、ベクトルや行列、日本ではガウス記号（床関数）。"
+    "ja": "閉区間 [a, b]、ベクトルや行列、日本ではガウス記号（床関数）。",
+    "de": "Ein abgeschlossenes Intervall [a, b], ein Vektor oder eine Matrix, in Japan auch die Gauß-Klammer (Abrundung).",
+    "es": "Un intervalo cerrado [a, b], un vector o una matriz; en Japón también la parte entera de Gauss.",
+    "fr": "Un intervalle fermé [a, b], un vecteur ou une matrice ; au Japon aussi la partie entière (crochet de Gauss).",
+    "it": "Un intervallo chiuso [a, b], un vettore o una matrice; in Giappone anche la parte intera di Gauss.",
+    "pt-BR": "Um intervalo fechado [a, b], um vetor ou uma matriz; no Japão também a parte inteira de Gauss.",
+    "id": "Selang tertutup [a, b], vektor atau matriks; di Jepang juga kurung Gauss (pembulatan ke bawah).",
+    "ko": "닫힌구간 [a, b], 벡터나 행렬. 일본에서는 가우스 기호 (내림)이기도 합니다.",
+    "zh-TW": "閉區間 [a, b]、向量或矩陣；在日本也表示高斯符號（下取整）。"
    },
    "related": [
     "floor",
@@ -971,7 +1707,15 @@
   "parens": {
    "summary": {
     "en": "What is inside is worked out first; also the arguments of a function, f(x).",
-    "ja": "中を先に計算する。関数の引数 f(x) にも使う。"
+    "ja": "中を先に計算する。関数の引数 f(x) にも使う。",
+    "de": "Was darin steht, wird zuerst gerechnet; auch die Argumente einer Funktion, f(x).",
+    "es": "Lo de dentro se calcula primero; también los argumentos de una función, f(x).",
+    "fr": "Ce qui est dedans se calcule d’abord ; aussi les arguments d’une fonction, f(x).",
+    "it": "Quello che c’è dentro si calcola prima; anche gli argomenti di una funzione, f(x).",
+    "pt-BR": "O que está dentro é calculado primeiro; também os argumentos de uma função, f(x).",
+    "id": "Isinya dihitung lebih dulu; juga argumen fungsi, f(x).",
+    "ko": "안을 먼저 계산합니다. 함수의 인수 f(x)에도 씁니다.",
+    "zh-TW": "括號內先算；也用於函數的引數，f(x)。"
    },
    "related": [],
    "examples": [
@@ -984,7 +1728,15 @@
   "forall": {
    "summary": {
     "en": "What follows holds for every element.",
-    "ja": "すべての要素について、後ろが成り立つ。"
+    "ja": "すべての要素について、後ろが成り立つ。",
+    "de": "Das Folgende gilt für jedes Element.",
+    "es": "Lo que sigue vale para todo elemento.",
+    "fr": "Ce qui suit vaut pour tout élément.",
+    "it": "Ciò che segue vale per ogni elemento.",
+    "pt-BR": "O que segue vale para todo elemento.",
+    "id": "Yang berikut berlaku untuk setiap anggota.",
+    "ko": "뒤의 내용이 모든 원소에 대해 성립합니다.",
+    "zh-TW": "後面的敘述對每個元素都成立。"
    },
    "related": [
     "exists"
@@ -994,7 +1746,15 @@
   "exists": {
    "summary": {
     "en": "At least one element makes what follows true.",
-    "ja": "少なくとも 1 つの要素で、後ろが成り立つ。"
+    "ja": "少なくとも 1 つの要素で、後ろが成り立つ。",
+    "de": "Mindestens ein Element macht das Folgende wahr.",
+    "es": "Al menos un elemento hace verdadero lo que sigue.",
+    "fr": "Au moins un élément rend vrai ce qui suit.",
+    "it": "Almeno un elemento rende vero ciò che segue.",
+    "pt-BR": "Pelo menos um elemento torna verdadeiro o que segue.",
+    "id": "Paling sedikit satu anggota membuat yang berikut benar.",
+    "ko": "뒤의 내용을 참으로 만드는 원소가 적어도 하나 있습니다.",
+    "zh-TW": "至少有一個元素使後面的敘述為真。"
    },
    "related": [
     "forall",
@@ -1005,7 +1765,15 @@
   "not-exists": {
    "summary": {
     "en": "No element makes what follows true.",
-    "ja": "どの要素でも後ろは成り立たない。"
+    "ja": "どの要素でも後ろは成り立たない。",
+    "de": "Kein Element macht das Folgende wahr.",
+    "es": "Ningún elemento hace verdadero lo que sigue.",
+    "fr": "Aucun élément ne rend vrai ce qui suit.",
+    "it": "Nessun elemento rende vero ciò che segue.",
+    "pt-BR": "Nenhum elemento torna verdadeiro o que segue.",
+    "id": "Tidak ada anggota yang membuat yang berikut benar.",
+    "ko": "뒤의 내용을 참으로 만드는 원소가 없습니다.",
+    "zh-TW": "沒有元素使後面的敘述為真。"
    },
    "related": [],
    "examples": []
@@ -1013,7 +1781,15 @@
   "not": {
    "summary": {
     "en": "Turns true into false and false into true.",
-    "ja": "真を偽に、偽を真にする。"
+    "ja": "真を偽に、偽を真にする。",
+    "de": "Macht wahr zu falsch und falsch zu wahr.",
+    "es": "Convierte verdadero en falso y falso en verdadero.",
+    "fr": "Change vrai en faux et faux en vrai.",
+    "it": "Rende falso il vero e vero il falso.",
+    "pt-BR": "Troca verdadeiro por falso e falso por verdadeiro.",
+    "id": "Mengubah benar menjadi salah dan salah menjadi benar.",
+    "ko": "참을 거짓으로, 거짓을 참으로 바꿉니다.",
+    "zh-TW": "把真變假，把假變真。"
    },
    "related": [],
    "examples": [
@@ -1026,7 +1802,15 @@
   "and": {
    "summary": {
     "en": "True when both sides are true.",
-    "ja": "両方が真のとき真。"
+    "ja": "両方が真のとき真。",
+    "de": "Wahr, wenn beide Seiten wahr sind.",
+    "es": "Verdadero cuando los dos lados son verdaderos.",
+    "fr": "Vrai quand les deux côtés sont vrais.",
+    "it": "Vero quando entrambi i lati sono veri.",
+    "pt-BR": "Verdadeiro quando os dois lados são verdadeiros.",
+    "id": "Benar bila kedua ruas benar.",
+    "ko": "양쪽이 모두 참일 때 참.",
+    "zh-TW": "兩邊都為真時為真。"
    },
    "related": [
     "or"
@@ -1041,7 +1825,15 @@
   "or": {
    "summary": {
     "en": "True when at least one side is true.",
-    "ja": "少なくとも一方が真のとき真。"
+    "ja": "少なくとも一方が真のとき真。",
+    "de": "Wahr, wenn mindestens eine Seite wahr ist.",
+    "es": "Verdadero cuando al menos un lado es verdadero.",
+    "fr": "Vrai quand au moins un côté est vrai.",
+    "it": "Vero quando almeno un lato è vero.",
+    "pt-BR": "Verdadeiro quando ao menos um lado é verdadeiro.",
+    "id": "Benar bila paling sedikit satu ruas benar.",
+    "ko": "적어도 한쪽이 참일 때 참.",
+    "zh-TW": "至少一邊為真時為真。"
    },
    "related": [
     "and"
@@ -1056,7 +1848,15 @@
   "xor": {
    "summary": {
     "en": "True when exactly one side is true. ⊕ is also the direct sum and the sum of bits.",
-    "ja": "ちょうど一方だけが真のとき真。⊕ は直和やビットの和にも使う。"
+    "ja": "ちょうど一方だけが真のとき真。⊕ は直和やビットの和にも使う。",
+    "de": "Wahr, wenn genau eine Seite wahr ist. ⊕ ist auch die direkte Summe und die Summe von Bits.",
+    "es": "Verdadero cuando exactamente un lado es verdadero. ⊕ es también la suma directa y la suma de bits.",
+    "fr": "Vrai quand exactement un côté est vrai. ⊕ est aussi la somme directe et la somme de bits.",
+    "it": "Vero quando esattamente un lato è vero. ⊕ è anche la somma diretta e la somma di bit.",
+    "pt-BR": "Verdadeiro quando exatamente um lado é verdadeiro. ⊕ é também a soma direta e a soma de bits.",
+    "id": "Benar bila tepat satu ruas benar. ⊕ juga jumlah langsung dan penjumlahan bit.",
+    "ko": "정확히 한쪽만 참일 때 참. ⊕는 직합과 비트의 합이기도 합니다.",
+    "zh-TW": "恰有一邊為真時為真。⊕ 也表示直和與位元相加。"
    },
    "related": [],
    "examples": [
@@ -1069,7 +1869,15 @@
   "implies": {
    "summary": {
     "en": "p ⇒ q: whenever p holds, q holds.",
-    "ja": "p ⇒ q：p が成り立つときは必ず q も成り立つ。"
+    "ja": "p ⇒ q：p が成り立つときは必ず q も成り立つ。",
+    "de": "p ⇒ q: wann immer p gilt, gilt q.",
+    "es": "p ⇒ q: siempre que vale p, vale q.",
+    "fr": "p ⇒ q : chaque fois que p est vrai, q l’est.",
+    "it": "p ⇒ q: ogni volta che vale p, vale q.",
+    "pt-BR": "p ⇒ q: sempre que p vale, q vale.",
+    "id": "p ⇒ q: setiap kali p berlaku, q berlaku.",
+    "ko": "p ⇒ q: p가 성립하면 언제나 q가 성립합니다.",
+    "zh-TW": "p ⇒ q：只要 p 成立，q 就成立。"
    },
    "related": [
     "iff",
@@ -1080,7 +1888,15 @@
   "iff": {
    "summary": {
     "en": "Each implies the other: they are true together and false together.",
-    "ja": "互いに他を導く。ともに真、ともに偽。"
+    "ja": "互いに他を導く。ともに真、ともに偽。",
+    "de": "Jedes folgt aus dem anderen: sie sind zusammen wahr und zusammen falsch.",
+    "es": "Cada uno implica al otro: son verdaderos juntos y falsos juntos.",
+    "fr": "Chacun implique l’autre : vrais ensemble et faux ensemble.",
+    "it": "Ciascuno implica l’altro: veri insieme e falsi insieme.",
+    "pt-BR": "Cada um implica o outro: verdadeiros juntos e falsos juntos.",
+    "id": "Masing-masing mengimplikasikan yang lain: benar bersama dan salah bersama.",
+    "ko": "서로가 서로를 함의: 함께 참이고 함께 거짓.",
+    "zh-TW": "彼此互相蘊涵：一起為真，一起為假。"
    },
    "related": [
     "implies"
@@ -1090,7 +1906,15 @@
   "arrow": {
    "summary": {
     "en": "Tends to (x → 0), maps to (f: A → B); in QCalc, converts to a unit.",
-    "ja": "近づく（x → 0）、写す（f: A → B）。QCalc では単位への換算。"
+    "ja": "近づく（x → 0）、写す（f: A → B）。QCalc では単位への換算。",
+    "de": "Strebt gegen (x → 0), bildet ab (f: A → B); in QCalc rechnet es in eine Einheit um.",
+    "es": "Tiende a (x → 0), aplica (f: A → B); en QCalc, convierte a una unidad.",
+    "fr": "Tend vers (x → 0), va de (f : A → B) ; dans QCalc, convertit en une unité.",
+    "it": "Tende a (x → 0), manda in (f: A → B); in QCalc converte in un’unità.",
+    "pt-BR": "Tende a (x → 0), leva em (f: A → B); no QCalc, converte para uma unidade.",
+    "id": "Menuju (x → 0), memetakan (f: A → B); di QCalc, mengubah ke satuan.",
+    "ko": "다가간다 (x → 0), 사상 (f: A → B). QCalc에서는 단위로 변환합니다.",
+    "zh-TW": "趨近（x → 0）、映射（f: A → B）；在 QCalc 中表示換算成單位。"
    },
    "related": [
     "lim",
@@ -1106,7 +1930,15 @@
   "mapsto": {
    "summary": {
     "en": "x ↦ x² is the function that sends x to x².",
-    "ja": "x ↦ x² は x を x² に対応させる関数。"
+    "ja": "x ↦ x² は x を x² に対応させる関数。",
+    "de": "x ↦ x² ist die Funktion, die x auf x² schickt.",
+    "es": "x ↦ x² es la función que lleva x a x².",
+    "fr": "x ↦ x² est la fonction qui envoie x sur x².",
+    "it": "x ↦ x² è la funzione che manda x in x².",
+    "pt-BR": "x ↦ x² é a função que leva x em x².",
+    "id": "x ↦ x² adalah fungsi yang membawa x ke x².",
+    "ko": "x ↦ x²는 x를 x²로 보내는 함수.",
+    "zh-TW": "x ↦ x² 是把 x 送到 x² 的函數。"
    },
    "related": [],
    "examples": []
@@ -1114,7 +1946,15 @@
   "therefore": {
    "summary": {
     "en": "Marks a conclusion.",
-    "ja": "結論の前に置く。"
+    "ja": "結論の前に置く。",
+    "de": "Kennzeichnet eine Folgerung.",
+    "es": "Marca una conclusión.",
+    "fr": "Marque une conclusion.",
+    "it": "Indica una conclusione.",
+    "pt-BR": "Marca uma conclusão.",
+    "id": "Menandai kesimpulan.",
+    "ko": "결론을 나타냅니다.",
+    "zh-TW": "表示結論。"
    },
    "related": [
     "because"
@@ -1124,7 +1964,15 @@
   "because": {
    "summary": {
     "en": "Marks a reason.",
-    "ja": "理由の前に置く。"
+    "ja": "理由の前に置く。",
+    "de": "Kennzeichnet einen Grund.",
+    "es": "Marca una razón.",
+    "fr": "Marque une raison.",
+    "it": "Indica una ragione.",
+    "pt-BR": "Marca uma razão.",
+    "id": "Menandai alasan.",
+    "ko": "이유를 나타냅니다.",
+    "zh-TW": "表示理由。"
    },
    "related": [
     "therefore"
@@ -1134,11 +1982,27 @@
   "compose": {
    "summary": {
     "en": "(g ∘ f)(x) = g(f(x)): first f, then g.",
-    "ja": "(g ∘ f)(x) = g(f(x))：先に f、次に g。"
+    "ja": "(g ∘ f)(x) = g(f(x))：先に f、次に g。",
+    "de": "(g ∘ f)(x) = g(f(x)): zuerst f, dann g.",
+    "es": "(g ∘ f)(x) = g(f(x)): primero f, luego g.",
+    "fr": "(g ∘ f)(x) = g(f(x)) : d’abord f, puis g.",
+    "it": "(g ∘ f)(x) = g(f(x)): prima f, poi g.",
+    "pt-BR": "(g ∘ f)(x) = g(f(x)): primeiro f, depois g.",
+    "id": "(g ∘ f)(x) = g(f(x)): mula-mula f, lalu g.",
+    "ko": "(g ∘ f)(x) = g(f(x)): 먼저 f, 다음 g.",
+    "zh-TW": "(g ∘ f)(x) = g(f(x))：先 f 再 g。"
    },
    "trap": {
     "en": "Not the degree sign °.",
-    "ja": "度の記号 ° とは別の字。"
+    "ja": "度の記号 ° とは別の字。",
+    "de": "Nicht das Gradzeichen °.",
+    "es": "No es el signo de grado °.",
+    "fr": "Ce n’est pas le signe degré °.",
+    "it": "Non è il segno di grado °.",
+    "pt-BR": "Não é o sinal de grau °.",
+    "id": "Bukan tanda derajat °.",
+    "ko": "도 기호 °가 아닙니다.",
+    "zh-TW": "不是度的符號 °。"
    },
    "related": [],
    "examples": []
@@ -1146,11 +2010,27 @@
   "inverse": {
    "summary": {
     "en": "After a function, its inverse function; after a number or a matrix, its inverse (reciprocal).",
-    "ja": "関数の後では逆関数。数や行列の後では逆数・逆行列。"
+    "ja": "関数の後では逆関数。数や行列の後では逆数・逆行列。",
+    "de": "Nach einer Funktion ihre Umkehrfunktion; nach einer Zahl oder Matrix ihr Inverses (Kehrwert).",
+    "es": "Tras una función, su función inversa; tras un número o una matriz, su inversa (recíproco).",
+    "fr": "Après une fonction, sa réciproque ; après un nombre ou une matrice, son inverse.",
+    "it": "Dopo una funzione, la sua inversa; dopo un numero o una matrice, il suo inverso (reciproco).",
+    "pt-BR": "Depois de uma função, sua função inversa; depois de um número ou matriz, seu inverso (recíproco).",
+    "id": "Setelah fungsi, fungsi inversnya; setelah bilangan atau matriks, inversnya (kebalikan).",
+    "ko": "함수 뒤에서는 역함수, 수나 행렬 뒤에서는 역수·역행렬.",
+    "zh-TW": "接在函數後是反函數；接在數或矩陣後是倒數或反矩陣。"
    },
    "trap": {
     "en": "sin⁻¹ x is arcsin x, but sin² x is (sin x)².",
-    "ja": "sin⁻¹ x は arcsin x だが、sin² x は (sin x)²。"
+    "ja": "sin⁻¹ x は arcsin x だが、sin² x は (sin x)²。",
+    "de": "sin⁻¹ x ist arcsin x, aber sin² x ist (sin x)².",
+    "es": "sen⁻¹ x es arcsen x, pero sen² x es (sen x)².",
+    "fr": "sin⁻¹ x est arcsin x, mais sin² x est (sin x)².",
+    "it": "sen⁻¹ x è arcsen x, ma sen² x è (sen x)².",
+    "pt-BR": "sen⁻¹ x é arcsen x, mas sen² x é (sen x)².",
+    "id": "sin⁻¹ x adalah arcsin x, tetapi sin² x adalah (sin x)².",
+    "ko": "sin⁻¹ x는 arcsin x이지만, sin² x는 (sin x)²입니다.",
+    "zh-TW": "sin⁻¹ x 是 arcsin x，但 sin² x 是 (sin x)²。"
    },
    "related": [
     "arcsin"
@@ -1170,7 +2050,15 @@
   "sgn": {
    "summary": {
     "en": "−1, 0 or 1 by the sign of x.",
-    "ja": "x の符号で −1、0、1。"
+    "ja": "x の符号で −1、0、1。",
+    "de": "−1, 0 oder 1 je nach Vorzeichen von x.",
+    "es": "−1, 0 o 1 según el signo de x.",
+    "fr": "−1, 0 ou 1 selon le signe de x.",
+    "it": "−1, 0 o 1 secondo il segno di x.",
+    "pt-BR": "−1, 0 ou 1 conforme o sinal de x.",
+    "id": "−1, 0, atau 1 menurut tanda x.",
+    "ko": "x의 부호에 따라 −1, 0, 1.",
+    "zh-TW": "依 x 的正負為 −1、0 或 1。"
    },
    "related": [],
    "examples": [
@@ -1183,7 +2071,15 @@
   "max": {
    "summary": {
     "en": "The largest of the values.",
-    "ja": "値のうち最大のもの。"
+    "ja": "値のうち最大のもの。",
+    "de": "Der größte der Werte.",
+    "es": "El mayor de los valores.",
+    "fr": "La plus grande des valeurs.",
+    "it": "Il più grande dei valori.",
+    "pt-BR": "O maior dos valores.",
+    "id": "Nilai terbesar.",
+    "ko": "값 가운데 가장 큰 것.",
+    "zh-TW": "各值中最大的。"
    },
    "related": [
     "min"
@@ -1198,7 +2094,15 @@
   "min": {
    "summary": {
     "en": "The smallest of the values.",
-    "ja": "値のうち最小のもの。"
+    "ja": "値のうち最小のもの。",
+    "de": "Der kleinste der Werte.",
+    "es": "El menor de los valores.",
+    "fr": "La plus petite des valeurs.",
+    "it": "Il più piccolo dei valori.",
+    "pt-BR": "O menor dos valores.",
+    "id": "Nilai terkecil.",
+    "ko": "값 가운데 가장 작은 것.",
+    "zh-TW": "各值中最小的。"
    },
    "related": [
     "max"
@@ -1213,7 +2117,15 @@
   "gcd": {
    "summary": {
     "en": "The largest whole number that divides all of them.",
-    "ja": "すべてを割り切る最大の整数。"
+    "ja": "すべてを割り切る最大の整数。",
+    "de": "Die größte ganze Zahl, die alle teilt.",
+    "es": "El mayor entero que divide a todos.",
+    "fr": "Le plus grand entier qui les divise tous.",
+    "it": "Il più grande intero che li divide tutti.",
+    "pt-BR": "O maior inteiro que divide todos eles.",
+    "id": "Bilangan bulat terbesar yang membagi semuanya.",
+    "ko": "모두를 나누는 가장 큰 정수.",
+    "zh-TW": "能整除全部的最大整數。"
    },
    "related": [],
    "examples": [
@@ -1226,7 +2138,15 @@
   "lcm": {
    "summary": {
     "en": "The smallest positive number that all of them divide.",
-    "ja": "すべてで割り切れる最小の正の数。"
+    "ja": "すべてで割り切れる最小の正の数。",
+    "de": "Die kleinste positive Zahl, die alle teilen.",
+    "es": "El menor número positivo que todos dividen.",
+    "fr": "Le plus petit nombre positif que tous divisent.",
+    "it": "Il più piccolo numero positivo che tutti dividono.",
+    "pt-BR": "O menor número positivo que todos dividem.",
+    "id": "Bilangan positif terkecil yang dibagi oleh semuanya.",
+    "ko": "모두가 나누는 가장 작은 양수.",
+    "zh-TW": "能被全部整除的最小正數。"
    },
    "related": [],
    "examples": [
@@ -1239,7 +2159,15 @@
   "gamma-function": {
    "summary": {
     "en": "Extends the factorial: Γ(n) = (n − 1)! for whole n.",
-    "ja": "階乗を広げた関数：整数 n で Γ(n) = (n − 1)!。"
+    "ja": "階乗を広げた関数：整数 n で Γ(n) = (n − 1)!。",
+    "de": "Erweitert die Fakultät: Γ(n) = (n − 1)! für ganze n.",
+    "es": "Extiende el factorial: Γ(n) = (n − 1)! para n entero.",
+    "fr": "Prolonge la factorielle : Γ(n) = (n − 1)! pour n entier.",
+    "it": "Estende il fattoriale: Γ(n) = (n − 1)! per n intero.",
+    "pt-BR": "Estende o fatorial: Γ(n) = (n − 1)! para n inteiro.",
+    "id": "Memperluas faktorial: Γ(n) = (n − 1)! untuk n bulat.",
+    "ko": "계승을 확장: 정수 n이면 Γ(n) = (n − 1)!.",
+    "zh-TW": "推廣階乘：整數 n 時 Γ(n) = (n − 1)!。"
    },
    "related": [
     "factorial"
@@ -1258,7 +2186,15 @@
   "exp": {
    "summary": {
     "en": "exp(x) = eˣ.",
-    "ja": "exp(x) = eˣ。"
+    "ja": "exp(x) = eˣ。",
+    "de": "exp(x) = eˣ.",
+    "es": "exp(x) = eˣ.",
+    "fr": "exp(x) = eˣ.",
+    "it": "exp(x) = eˣ.",
+    "pt-BR": "exp(x) = eˣ.",
+    "id": "exp(x) = eˣ.",
+    "ko": "exp(x) = eˣ.",
+    "zh-TW": "exp(x) = eˣ。"
    },
    "related": [
     "e",
@@ -1274,11 +2210,27 @@
   "sin": {
    "summary": {
     "en": "Height over the slant side of a right triangle; on the unit circle, the y coordinate.",
-    "ja": "直角三角形の高さと斜辺の比。単位円では y 座標。"
+    "ja": "直角三角形の高さと斜辺の比。単位円では y 座標。",
+    "de": "Gegenkathete durch Hypotenuse im rechtwinkligen Dreieck; am Einheitskreis die y-Koordinate.",
+    "es": "Cateto opuesto entre hipotenusa en un triángulo rectángulo; en el círculo unidad, la coordenada y.",
+    "fr": "Côté opposé sur hypoténuse dans un triangle rectangle ; sur le cercle unité, l’ordonnée.",
+    "it": "Cateto opposto su ipotenusa in un triangolo rettangolo; sulla circonferenza unitaria, la coordinata y.",
+    "pt-BR": "Cateto oposto sobre hipotenusa num triângulo retângulo; no círculo unitário, a coordenada y.",
+    "id": "Sisi depan per sisi miring segitiga siku-siku; pada lingkaran satuan, koordinat y.",
+    "ko": "직각삼각형의 높이 ÷ 빗변. 단위원에서는 y 좌표.",
+    "zh-TW": "直角三角形的對邊除以斜邊；在單位圓上是 y 座標。"
    },
    "trap": {
     "en": "sin(30) in radians is −0.988; write 30° for degrees.",
-    "ja": "ラジアンのとき sin(30) は −0.988。度なら 30° と書く。"
+    "ja": "ラジアンのとき sin(30) は −0.988。度なら 30° と書く。",
+    "de": "sin(30) im Bogenmaß ist −0,988; für Grad schreibe 30°.",
+    "es": "sen(30) en radianes es −0,988; para grados escribe 30°.",
+    "fr": "sin(30) en radians vaut −0,988 ; pour des degrés, écrivez 30°.",
+    "it": "sen(30) in radianti è −0,988; per i gradi scrivi 30°.",
+    "pt-BR": "sen(30) em radianos é −0,988; para graus escreva 30°.",
+    "id": "sin(30) dalam radian adalah −0,988; untuk derajat tulis 30°.",
+    "ko": "라디안에서 sin(30)은 −0.988입니다. 도는 30°로 쓰세요.",
+    "zh-TW": "sin(30) 以弧度計是 −0.988；要用度請寫 30°。"
    },
    "related": [],
    "examples": [
@@ -1292,7 +2244,15 @@
   "cos": {
    "summary": {
     "en": "The base over the slant side; on the unit circle, the x coordinate.",
-    "ja": "底辺と斜辺の比。単位円では x 座標。"
+    "ja": "底辺と斜辺の比。単位円では x 座標。",
+    "de": "Ankathete durch Hypotenuse; am Einheitskreis die x-Koordinate.",
+    "es": "Cateto contiguo entre hipotenusa; en el círculo unidad, la coordenada x.",
+    "fr": "Côté adjacent sur hypoténuse ; sur le cercle unité, l’abscisse.",
+    "it": "Cateto adiacente su ipotenusa; sulla circonferenza unitaria, la coordinata x.",
+    "pt-BR": "Cateto adjacente sobre hipotenusa; no círculo unitário, a coordenada x.",
+    "id": "Sisi samping per sisi miring; pada lingkaran satuan, koordinat x.",
+    "ko": "밑변 ÷ 빗변. 단위원에서는 x 좌표.",
+    "zh-TW": "鄰邊除以斜邊；在單位圓上是 x 座標。"
    },
    "related": [],
    "examples": [
@@ -1306,7 +2266,15 @@
   "tan": {
    "summary": {
     "en": "Height over base; sin x / cos x.",
-    "ja": "高さと底辺の比。sin x / cos x。"
+    "ja": "高さと底辺の比。sin x / cos x。",
+    "de": "Gegenkathete durch Ankathete; sin x / cos x.",
+    "es": "Cateto opuesto entre contiguo; sen x / cos x.",
+    "fr": "Côté opposé sur côté adjacent ; sin x / cos x.",
+    "it": "Cateto opposto su adiacente; sen x / cos x.",
+    "pt-BR": "Cateto oposto sobre adjacente; sen x / cos x.",
+    "id": "Sisi depan per sisi samping; sin x / cos x.",
+    "ko": "높이 ÷ 밑변. sin x / cos x.",
+    "zh-TW": "對邊除以鄰邊；sin x / cos x。"
    },
    "related": [],
    "examples": [
@@ -1320,7 +2288,15 @@
   "cot": {
    "summary": {
     "en": "1 / tan x.",
-    "ja": "1 / tan x。"
+    "ja": "1 / tan x。",
+    "de": "1 / tan x.",
+    "es": "1 / tan x.",
+    "fr": "1 / tan x.",
+    "it": "1 / tan x.",
+    "pt-BR": "1 / tan x.",
+    "id": "1 / tan x.",
+    "ko": "1 / tan x.",
+    "zh-TW": "1 / tan x。"
    },
    "related": [],
    "examples": [
@@ -1334,7 +2310,15 @@
   "sec": {
    "summary": {
     "en": "1 / cos x.",
-    "ja": "1 / cos x。"
+    "ja": "1 / cos x。",
+    "de": "1 / cos x.",
+    "es": "1 / cos x.",
+    "fr": "1 / cos x.",
+    "it": "1 / cos x.",
+    "pt-BR": "1 / cos x.",
+    "id": "1 / cos x.",
+    "ko": "1 / cos x.",
+    "zh-TW": "1 / cos x。"
    },
    "related": [],
    "examples": [
@@ -1348,7 +2332,15 @@
   "csc": {
    "summary": {
     "en": "1 / sin x.",
-    "ja": "1 / sin x。"
+    "ja": "1 / sin x。",
+    "de": "1 / sin x.",
+    "es": "1 / sen x.",
+    "fr": "1 / sin x.",
+    "it": "1 / sen x.",
+    "pt-BR": "1 / sen x.",
+    "id": "1 / sin x.",
+    "ko": "1 / sin x.",
+    "zh-TW": "1 / sin x。"
    },
    "related": [],
    "examples": [
@@ -1362,7 +2354,15 @@
   "arcsin": {
    "summary": {
     "en": "The angle whose sine is x, from −π/2 to π/2.",
-    "ja": "サインが x になる角（−π/2 から π/2）。"
+    "ja": "サインが x になる角（−π/2 から π/2）。",
+    "de": "Der Winkel, dessen Sinus x ist, von −π/2 bis π/2.",
+    "es": "El ángulo cuyo seno es x, de −π/2 a π/2.",
+    "fr": "L’angle dont le sinus est x, de −π/2 à π/2.",
+    "it": "L’angolo il cui seno è x, da −π/2 a π/2.",
+    "pt-BR": "O ângulo cujo seno é x, de −π/2 a π/2.",
+    "id": "Sudut yang sinusnya x, dari −π/2 sampai π/2.",
+    "ko": "사인이 x인 각, −π/2부터 π/2까지.",
+    "zh-TW": "正弦為 x 的角，從 −π/2 到 π/2。"
    },
    "related": [
     "inverse"
@@ -1378,7 +2378,15 @@
   "arccos": {
    "summary": {
     "en": "The angle whose cosine is x, from 0 to π.",
-    "ja": "コサインが x になる角（0 から π）。"
+    "ja": "コサインが x になる角（0 から π）。",
+    "de": "Der Winkel, dessen Kosinus x ist, von 0 bis π.",
+    "es": "El ángulo cuyo coseno es x, de 0 a π.",
+    "fr": "L’angle dont le cosinus est x, de 0 à π.",
+    "it": "L’angolo il cui coseno è x, da 0 a π.",
+    "pt-BR": "O ângulo cujo cosseno é x, de 0 a π.",
+    "id": "Sudut yang kosinusnya x, dari 0 sampai π.",
+    "ko": "코사인이 x인 각, 0부터 π까지.",
+    "zh-TW": "餘弦為 x 的角，從 0 到 π。"
    },
    "related": [],
    "examples": [
@@ -1392,7 +2400,15 @@
   "arctan": {
    "summary": {
     "en": "The angle whose tangent is x, between −π/2 and π/2.",
-    "ja": "タンジェントが x になる角（−π/2 と π/2 の間）。"
+    "ja": "タンジェントが x になる角（−π/2 と π/2 の間）。",
+    "de": "Der Winkel, dessen Tangens x ist, zwischen −π/2 und π/2.",
+    "es": "El ángulo cuya tangente es x, entre −π/2 y π/2.",
+    "fr": "L’angle dont la tangente est x, entre −π/2 et π/2.",
+    "it": "L’angolo la cui tangente è x, tra −π/2 e π/2.",
+    "pt-BR": "O ângulo cuja tangente é x, entre −π/2 e π/2.",
+    "id": "Sudut yang tangennya x, di antara −π/2 dan π/2.",
+    "ko": "탄젠트가 x인 각, −π/2와 π/2 사이.",
+    "zh-TW": "正切為 x 的角，介於 −π/2 與 π/2 之間。"
    },
    "related": [],
    "examples": [
@@ -1406,7 +2422,15 @@
   "sinh": {
    "summary": {
     "en": "(eˣ − e⁻ˣ)/2.",
-    "ja": "(eˣ − e⁻ˣ)/2。"
+    "ja": "(eˣ − e⁻ˣ)/2。",
+    "de": "(eˣ − e⁻ˣ)/2.",
+    "es": "(eˣ − e⁻ˣ)/2.",
+    "fr": "(eˣ − e⁻ˣ)/2.",
+    "it": "(eˣ − e⁻ˣ)/2.",
+    "pt-BR": "(eˣ − e⁻ˣ)/2.",
+    "id": "(eˣ − e⁻ˣ)/2.",
+    "ko": "(eˣ − e⁻ˣ)/2.",
+    "zh-TW": "(eˣ − e⁻ˣ)/2。"
    },
    "related": [],
    "examples": [
@@ -1419,7 +2443,15 @@
   "cosh": {
    "summary": {
     "en": "(eˣ + e⁻ˣ)/2: the shape of a hanging chain.",
-    "ja": "(eˣ + e⁻ˣ)/2。垂れた鎖の形。"
+    "ja": "(eˣ + e⁻ˣ)/2。垂れた鎖の形。",
+    "de": "(eˣ + e⁻ˣ)/2: die Form einer hängenden Kette.",
+    "es": "(eˣ + e⁻ˣ)/2: la forma de una cadena colgada.",
+    "fr": "(eˣ + e⁻ˣ)/2 : la forme d’une chaîne suspendue.",
+    "it": "(eˣ + e⁻ˣ)/2: la forma di una catena appesa.",
+    "pt-BR": "(eˣ + e⁻ˣ)/2: a forma de uma corrente pendurada.",
+    "id": "(eˣ + e⁻ˣ)/2: bentuk rantai yang tergantung.",
+    "ko": "(eˣ + e⁻ˣ)/2: 늘어진 사슬의 모양.",
+    "zh-TW": "(eˣ + e⁻ˣ)/2：懸垂鏈條的形狀。"
    },
    "related": [],
    "examples": [
@@ -1432,7 +2464,15 @@
   "tanh": {
    "summary": {
     "en": "sinh x / cosh x.",
-    "ja": "sinh x / cosh x。"
+    "ja": "sinh x / cosh x。",
+    "de": "sinh x / cosh x.",
+    "es": "senh x / cosh x.",
+    "fr": "sinh x / cosh x.",
+    "it": "senh x / cosh x.",
+    "pt-BR": "senh x / cosh x.",
+    "id": "sinh x / cosh x.",
+    "ko": "sinh x / cosh x.",
+    "zh-TW": "sinh x / cosh x。"
    },
    "related": [],
    "examples": [
@@ -1445,7 +2485,15 @@
   "arsinh": {
    "summary": {
     "en": "The inverse of sinh.",
-    "ja": "sinh の逆関数。"
+    "ja": "sinh の逆関数。",
+    "de": "Die Umkehrung von sinh.",
+    "es": "La inversa de senh.",
+    "fr": "La réciproque de sinh.",
+    "it": "L’inversa di senh.",
+    "pt-BR": "A inversa de senh.",
+    "id": "Invers dari sinh.",
+    "ko": "sinh의 역함수.",
+    "zh-TW": "sinh 的反函數。"
    },
    "related": [],
    "examples": [
@@ -1458,11 +2506,27 @@
   "degree": {
    "summary": {
     "en": "A 360th of a full turn.",
-    "ja": "一回りの 360 分の 1。"
+    "ja": "一回りの 360 分の 1。",
+    "de": "Ein 360stel einer vollen Drehung.",
+    "es": "Una 360.ª parte de una vuelta completa.",
+    "fr": "Un 360ᵉ de tour complet.",
+    "it": "Un 360° di giro completo.",
+    "pt-BR": "Um 360 avos de uma volta completa.",
+    "id": "Sepertiga ratus enam puluh dari satu putaran penuh.",
+    "ko": "한 바퀴의 360분의 1.",
+    "zh-TW": "一整圈的 360 分之一。"
    },
    "trap": {
     "en": "Not the ring operator ∘ of composition.",
-    "ja": "合成の ∘ とは別の字。"
+    "ja": "合成の ∘ とは別の字。",
+    "de": "Nicht der Verkettungskringel ∘.",
+    "es": "No es el anillo ∘ de la composición.",
+    "fr": "Ce n’est pas le rond ∘ de la composition.",
+    "it": "Non è il cerchietto ∘ della composizione.",
+    "pt-BR": "Não é o anel ∘ da composição.",
+    "id": "Bukan lingkaran ∘ komposisi.",
+    "ko": "합성의 동그라미 ∘가 아닙니다.",
+    "zh-TW": "不是合成的小圓圈 ∘。"
    },
    "related": [],
    "examples": [
@@ -1475,7 +2539,15 @@
   "arcminute": {
    "summary": {
     "en": "A 60th of a degree; after a function name, the derivative f′.",
-    "ja": "1 度の 60 分の 1。関数の名前の後では導関数 f′。"
+    "ja": "1 度の 60 分の 1。関数の名前の後では導関数 f′。",
+    "de": "Ein 60stel eines Grades; nach einem Funktionsnamen die Ableitung f′.",
+    "es": "Una 60.ª parte de un grado; tras el nombre de una función, la derivada f′.",
+    "fr": "Un 60ᵉ de degré ; après un nom de fonction, la dérivée f′.",
+    "it": "Un 60° di grado; dopo il nome di una funzione, la derivata f′.",
+    "pt-BR": "Um 60 avos de grau; depois do nome de uma função, a derivada f′.",
+    "id": "Seperenam puluh derajat; setelah nama fungsi, turunan f′.",
+    "ko": "1도의 60분의 1. 함수 이름 뒤에서는 도함수 f′.",
+    "zh-TW": "一度的 60 分之一；接在函數名稱後是導函數 f′。"
    },
    "related": [
     "arcsecond",
@@ -1489,13 +2561,29 @@
    ],
    "trap": {
     "en": "In QCalc ′ after a number is the foot (5′ = 5 ft), as written in the United States; minutes of arc are arcmin (the key ′ types it).",
-    "ja": "QCalc では数のあとの ′ はフィート（5′ = 5 ft、アメリカの書き方）。角度の分は arcmin（キー ′ がそう打ちます）。"
+    "ja": "QCalc では数のあとの ′ はフィート（5′ = 5 ft、アメリカの書き方）。角度の分は arcmin（キー ′ がそう打ちます）。",
+    "de": "In QCalc ist ′ nach einer Zahl der Fuß (5′ = 5 ft), wie in den USA; Bogenminuten sind arcmin (die Taste ′ tippt das).",
+    "es": "En QCalc ′ después de un número es el pie (5′ = 5 ft), como en Estados Unidos; los minutos de arco son arcmin (la tecla ′ lo escribe).",
+    "fr": "Dans QCalc, ′ après un nombre est le pied (5′ = 5 ft), comme aux États-Unis ; les minutes d’arc s’écrivent arcmin (la touche ′ le tape).",
+    "it": "In QCalc ′ dopo un numero è il piede (5′ = 5 ft), come negli Stati Uniti; i primi d’arco sono arcmin (il tasto ′ lo scrive).",
+    "pt-BR": "No QCalc ′ depois de um número é o pé (5′ = 5 ft), como nos Estados Unidos; os minutos de arco são arcmin (a tecla ′ digita isso).",
+    "id": "Di QCalc, ′ setelah bilangan adalah kaki (5′ = 5 ft), seperti di Amerika Serikat; menit busur ditulis arcmin (tombol ′ mengetiknya).",
+    "ko": "QCalc에서 수 뒤의 ′는 피트입니다 (5′ = 5 ft, 미국식). 각도의 분은 arcmin (키 ′가 그렇게 입력합니다).",
+    "zh-TW": "在 QCalc 中數字後的 ′ 是英尺（5′ = 5 ft，美國的寫法）；角分請用 arcmin（按鍵 ′ 會輸入它）。"
    }
   },
   "arcsecond": {
    "summary": {
     "en": "A 60th of a minute of arc; after a function, the second derivative f″.",
-    "ja": "角の分の 60 分の 1。関数の後では 2 階の導関数 f″。"
+    "ja": "角の分の 60 分の 1。関数の後では 2 階の導関数 f″。",
+    "de": "Ein 60stel einer Bogenminute; nach einer Funktion die zweite Ableitung f″.",
+    "es": "Una 60.ª parte de un minuto de arco; tras una función, la segunda derivada f″.",
+    "fr": "Un 60ᵉ de minute d’arc ; après une fonction, la dérivée seconde f″.",
+    "it": "Un 60° di primo d’arco; dopo una funzione, la derivata seconda f″.",
+    "pt-BR": "Um 60 avos de minuto de arco; depois de uma função, a derivada segunda f″.",
+    "id": "Seperenam puluh menit busur; setelah fungsi, turunan kedua f″.",
+    "ko": "1분의 60분의 1. 함수 뒤에서는 이계도함수 f″.",
+    "zh-TW": "一角分的 60 分之一；接在函數後是二階導函數 f″。"
    },
    "related": [
     "arcminute"
@@ -1508,13 +2596,29 @@
    ],
    "trap": {
     "en": "In QCalc ″ after a number is the inch (12″ = 12 in); seconds of arc are arcsec (the key ″ types it).",
-    "ja": "QCalc では数のあとの ″ はインチ（12″ = 12 in）。角度の秒は arcsec（キー ″ がそう打ちます）。"
+    "ja": "QCalc では数のあとの ″ はインチ（12″ = 12 in）。角度の秒は arcsec（キー ″ がそう打ちます）。",
+    "de": "In QCalc ist ″ nach einer Zahl der Zoll (12″ = 12 in); Bogensekunden sind arcsec (die Taste ″ tippt das).",
+    "es": "En QCalc ″ después de un número es la pulgada (12″ = 12 in); los segundos de arco son arcsec (la tecla ″ lo escribe).",
+    "fr": "Dans QCalc, ″ après un nombre est le pouce (12″ = 12 in) ; les secondes d’arc s’écrivent arcsec (la touche ″ le tape).",
+    "it": "In QCalc ″ dopo un numero è il pollice (12″ = 12 in); i secondi d’arco sono arcsec (il tasto ″ lo scrive).",
+    "pt-BR": "No QCalc ″ depois de um número é a polegada (12″ = 12 in); os segundos de arco são arcsec (a tecla ″ digita isso).",
+    "id": "Di QCalc, ″ setelah bilangan adalah inci (12″ = 12 in); detik busur ditulis arcsec (tombol ″ mengetiknya).",
+    "ko": "QCalc에서 수 뒤의 ″는 인치입니다 (12″ = 12 in). 각도의 초는 arcsec (키 ″가 그렇게 입력합니다).",
+    "zh-TW": "在 QCalc 中數字後的 ″ 是英寸（12″ = 12 in）；角秒請用 arcsec（按鍵 ″ 會輸入它）。"
    }
   },
   "radian": {
    "summary": {
     "en": "The angle whose arc equals the radius; π rad = 180°.",
-    "ja": "弧の長さが半径に等しい角。π rad = 180°。"
+    "ja": "弧の長さが半径に等しい角。π rad = 180°。",
+    "de": "Der Winkel, dessen Bogen gleich dem Radius ist; π rad = 180°.",
+    "es": "El ángulo cuyo arco es igual al radio; π rad = 180°.",
+    "fr": "L’angle dont l’arc est égal au rayon ; π rad = 180°.",
+    "it": "L’angolo il cui arco è uguale al raggio; π rad = 180°.",
+    "pt-BR": "O ângulo cujo arco é igual ao raio; π rad = 180°.",
+    "id": "Sudut yang busurnya sama dengan jari-jari; π rad = 180°.",
+    "ko": "호의 길이가 반지름과 같은 각. π rad = 180°.",
+    "zh-TW": "弧長等於半徑的角；π rad = 180°。"
    },
    "related": [],
    "examples": [
@@ -1527,7 +2631,15 @@
   "log": {
    "summary": {
     "en": "log_a x is the power of a that gives x. Without a base its meaning depends on the field.",
-    "ja": "log_a x は a を何乗すると x になるか。底がないと分野で意味が変わる。"
+    "ja": "log_a x は a を何乗すると x になるか。底がないと分野で意味が変わる。",
+    "de": "log_a x ist die Potenz von a, die x ergibt. Ohne Basis hängt die Bedeutung vom Fach ab.",
+    "es": "log_a x es la potencia de a que da x. Sin base, su significado depende del área.",
+    "fr": "log_a x est la puissance de a qui donne x. Sans base, son sens dépend du domaine.",
+    "it": "log_a x è la potenza di a che dà x. Senza base il significato dipende dall’ambito.",
+    "pt-BR": "log_a x é a potência de a que dá x. Sem base, o sentido depende da área.",
+    "id": "log_a x adalah pangkat a yang menghasilkan x. Tanpa basis, artinya tergantung bidangnya.",
+    "ko": "log_a x는 a를 몇 제곱해야 x가 되는지. 밑이 없으면 분야마다 뜻이 다릅니다.",
+    "zh-TW": "log_a x 是 a 的幾次方等於 x。沒有底時，意義依領域而定。"
    },
    "related": [
     "ln",
@@ -1549,7 +2661,15 @@
   "ln": {
    "summary": {
     "en": "The logarithm with base e.",
-    "ja": "e を底とする対数。"
+    "ja": "e を底とする対数。",
+    "de": "Der Logarithmus zur Basis e.",
+    "es": "El logaritmo en base e.",
+    "fr": "Le logarithme de base e.",
+    "it": "Il logaritmo in base e.",
+    "pt-BR": "O logaritmo na base e.",
+    "id": "Logaritma dengan basis e.",
+    "ko": "밑이 e인 로그.",
+    "zh-TW": "以 e 為底的對數。"
    },
    "related": [
     "log",
@@ -1565,7 +2685,15 @@
   "lg": {
    "summary": {
     "en": "The logarithm with base 10.",
-    "ja": "10 を底とする対数。"
+    "ja": "10 を底とする対数。",
+    "de": "Der Logarithmus zur Basis 10.",
+    "es": "El logaritmo en base 10.",
+    "fr": "Le logarithme de base 10.",
+    "it": "Il logaritmo in base 10.",
+    "pt-BR": "O logaritmo na base 10.",
+    "id": "Logaritma dengan basis 10.",
+    "ko": "밑이 10인 로그.",
+    "zh-TW": "以 10 為底的對數。"
    },
    "related": [
     "log"
@@ -1580,11 +2708,27 @@
   "lb": {
    "summary": {
     "en": "The logarithm with base 2 (bits).",
-    "ja": "2 を底とする対数（ビット）。"
+    "ja": "2 を底とする対数（ビット）。",
+    "de": "Der Logarithmus zur Basis 2 (Bits).",
+    "es": "El logaritmo en base 2 (bits).",
+    "fr": "Le logarithme de base 2 (bits).",
+    "it": "Il logaritmo in base 2 (bit).",
+    "pt-BR": "O logaritmo na base 2 (bits).",
+    "id": "Logaritma dengan basis 2 (bit).",
+    "ko": "밑이 2인 로그 (비트).",
+    "zh-TW": "以 2 為底的對數（位元）。"
    },
    "trap": {
     "en": "lb is also the pound (mass): lb(8) is the logarithm, 5 lb a mass; QCalc says how it read it.",
-    "ja": "lb はポンド（質量）でもあります。lb(8) は対数、5 lb は質量。QCalc はどう読んだかを出します。"
+    "ja": "lb はポンド（質量）でもあります。lb(8) は対数、5 lb は質量。QCalc はどう読んだかを出します。",
+    "de": "lb ist auch das Pfund (Masse): lb(8) ist der Logarithmus, 5 lb eine Masse; QCalc sagt, wie es gelesen hat.",
+    "es": "lb es también la libra (masa): lb(8) es el logaritmo, 5 lb una masa; QCalc dice cómo lo leyó.",
+    "fr": "lb est aussi la livre (masse) : lb(8) est le logarithme, 5 lb une masse ; QCalc dit comment il l’a lu.",
+    "it": "lb è anche la libbra (massa): lb(8) è il logaritmo, 5 lb una massa; QCalc dice come l’ha letto.",
+    "pt-BR": "lb é também a libra (massa): lb(8) é o logaritmo, 5 lb uma massa; o QCalc diz como leu.",
+    "id": "lb juga berarti pon (massa): lb(8) adalah logaritma, 5 lb adalah massa; QCalc memberi tahu cara membacanya.",
+    "ko": "lb는 파운드 (질량)이기도 합니다. lb(8)은 로그, 5 lb는 질량. QCalc가 어떻게 읽었는지 보여 줍니다.",
+    "zh-TW": "lb 也是磅（質量）：lb(8) 是對數，5 lb 是質量；QCalc 會說明如何讀取。"
    },
    "related": [],
    "examples": [
@@ -1597,7 +2741,15 @@
   "log-base": {
    "summary": {
     "en": "log₂ 8 = 3: the base written small below.",
-    "ja": "log₂ 8 = 3。底を右下に小さく書く。"
+    "ja": "log₂ 8 = 3。底を右下に小さく書く。",
+    "de": "log₂ 8 = 3: die Basis klein darunter geschrieben.",
+    "es": "log₂ 8 = 3: la base escrita pequeña abajo.",
+    "fr": "log₂ 8 = 3 : la base écrite petit en dessous.",
+    "it": "log₂ 8 = 3: la base scritta piccola in basso.",
+    "pt-BR": "log₂ 8 = 3: a base escrita pequena embaixo.",
+    "id": "log₂ 8 = 3: basis ditulis kecil di bawah.",
+    "ko": "log₂ 8 = 3: 밑을 아래에 작게 씁니다.",
+    "zh-TW": "log₂ 8 = 3：底數寫成小字在下方。"
    },
    "related": [
     "log"
@@ -1616,7 +2768,15 @@
   "lim": {
    "summary": {
     "en": "The value an expression approaches as x approaches a.",
-    "ja": "x が a に近づくとき、式が近づく値。"
+    "ja": "x が a に近づくとき、式が近づく値。",
+    "de": "Der Wert, dem sich ein Ausdruck nähert, wenn x sich a nähert.",
+    "es": "El valor al que se acerca una expresión cuando x se acerca a a.",
+    "fr": "La valeur dont s’approche une expression quand x s’approche de a.",
+    "it": "Il valore a cui si avvicina un’espressione quando x si avvicina ad a.",
+    "pt-BR": "O valor de que uma expressão se aproxima quando x se aproxima de a.",
+    "id": "Nilai yang didekati suatu ekspresi saat x mendekati a.",
+    "ko": "x가 a에 가까워질 때 식이 가까워지는 값.",
+    "zh-TW": "x 趨近 a 時，式子所趨近的值。"
    },
    "related": [
     "arrow"
@@ -1631,11 +2791,27 @@
   "sum": {
    "summary": {
     "en": "Adds a term for each whole number from the lower to the upper bound.",
-    "ja": "下の数から上の数まで、整数ごとの項を足す。"
+    "ja": "下の数から上の数まで、整数ごとの項を足す。",
+    "de": "Addiert einen Term für jede ganze Zahl von der unteren bis zur oberen Grenze.",
+    "es": "Suma un término por cada entero desde la cota inferior hasta la superior.",
+    "fr": "Ajoute un terme pour chaque entier de la borne inférieure à la borne supérieure.",
+    "it": "Somma un termine per ogni intero dall’estremo inferiore a quello superiore.",
+    "pt-BR": "Soma um termo para cada inteiro do limite inferior ao superior.",
+    "id": "Menjumlahkan satu suku untuk setiap bilangan bulat dari batas bawah sampai batas atas.",
+    "ko": "아래 끝부터 위 끝까지 정수마다 항을 더합니다.",
+    "zh-TW": "從下限到上限，每個整數加上一項。"
    },
    "trap": {
     "en": "The Greek capital Σ (U+03A3) is a letter; ∑ (U+2211) is the sign of a sum. Both are accepted.",
-    "ja": "ギリシャ文字の Σ（U+03A3）と和の記号 ∑（U+2211）は別の字。どちらも受け付ける。"
+    "ja": "ギリシャ文字の Σ（U+03A3）と和の記号 ∑（U+2211）は別の字。どちらも受け付ける。",
+    "de": "Das griechische große Σ (U+03A3) ist ein Buchstabe; ∑ (U+2211) ist das Summenzeichen. Beide werden angenommen.",
+    "es": "La Σ mayúscula griega (U+03A3) es una letra; ∑ (U+2211) es el signo de suma. Se aceptan las dos.",
+    "fr": "Le Σ majuscule grec (U+03A3) est une lettre ; ∑ (U+2211) est le signe de somme. Les deux sont acceptés.",
+    "it": "La Σ maiuscola greca (U+03A3) è una lettera; ∑ (U+2211) è il segno di somma. Sono accettate entrambe.",
+    "pt-BR": "O Σ maiúsculo grego (U+03A3) é uma letra; ∑ (U+2211) é o sinal de soma. Os dois são aceitos.",
+    "id": "Σ kapital Yunani (U+03A3) adalah huruf; ∑ (U+2211) adalah tanda jumlah. Keduanya diterima.",
+    "ko": "그리스 대문자 Σ (U+03A3)는 문자이고, ∑ (U+2211)는 합의 기호입니다. 둘 다 받아들입니다.",
+    "zh-TW": "希臘大寫 Σ（U+03A3）是字母；∑（U+2211）是總和符號。兩者都接受。"
    },
    "related": [
     "product"
@@ -1654,7 +2830,15 @@
   "product": {
    "summary": {
     "en": "Multiplies a term for each whole number between the bounds.",
-    "ja": "範囲の整数ごとの項を掛ける。"
+    "ja": "範囲の整数ごとの項を掛ける。",
+    "de": "Multipliziert einen Term für jede ganze Zahl zwischen den Grenzen.",
+    "es": "Multiplica un término por cada entero entre las cotas.",
+    "fr": "Multiplie un terme pour chaque entier entre les bornes.",
+    "it": "Moltiplica un termine per ogni intero tra gli estremi.",
+    "pt-BR": "Multiplica um termo para cada inteiro entre os limites.",
+    "id": "Mengalikan satu suku untuk setiap bilangan bulat di antara batas.",
+    "ko": "양 끝 사이의 정수마다 항을 곱합니다.",
+    "zh-TW": "上下限之間每個整數乘上一項。"
    },
    "related": [
     "sum"
@@ -1669,7 +2853,15 @@
   "integral": {
    "summary": {
     "en": "The signed area under a curve between two bounds; without bounds, an antiderivative.",
-    "ja": "2 つの端の間で曲線の下の（符号つきの）面積。端がなければ原始関数。"
+    "ja": "2 つの端の間で曲線の下の（符号つきの）面積。端がなければ原始関数。",
+    "de": "Die vorzeichenbehaftete Fläche unter einer Kurve zwischen zwei Grenzen; ohne Grenzen eine Stammfunktion.",
+    "es": "El área con signo bajo una curva entre dos cotas; sin cotas, una primitiva.",
+    "fr": "L’aire algébrique sous une courbe entre deux bornes ; sans bornes, une primitive.",
+    "it": "L’area con segno sotto una curva tra due estremi; senza estremi, una primitiva.",
+    "pt-BR": "A área com sinal sob uma curva entre dois limites; sem limites, uma primitiva.",
+    "id": "Luas bertanda di bawah kurva di antara dua batas; tanpa batas, antiturunan.",
+    "ko": "두 끝 사이에서 곡선 아래의 부호 있는 넓이. 끝이 없으면 부정적분.",
+    "zh-TW": "兩個界限之間曲線下有正負的面積；沒有界限時是反導函數。"
    },
    "related": [
     "double-integral",
@@ -1689,7 +2881,15 @@
   "double-integral": {
    "summary": {
     "en": "Integrates over an area (two variables).",
-    "ja": "面（2 つの変数）について積分する。"
+    "ja": "面（2 つの変数）について積分する。",
+    "de": "Integriert über eine Fläche (zwei Variablen).",
+    "es": "Integra sobre un área (dos variables).",
+    "fr": "Intègre sur une surface (deux variables).",
+    "it": "Integra su un’area (due variabili).",
+    "pt-BR": "Integra sobre uma área (duas variáveis).",
+    "id": "Mengintegralkan pada suatu daerah (dua variabel).",
+    "ko": "영역 위에서 적분합니다 (두 변수).",
+    "zh-TW": "在區域上積分（兩個變數）。"
    },
    "related": [
     "integral"
@@ -1704,7 +2904,15 @@
   "contour-integral": {
    "summary": {
     "en": "An integral along a closed path.",
-    "ja": "閉じた道に沿った積分。"
+    "ja": "閉じた道に沿った積分。",
+    "de": "Ein Integral entlang eines geschlossenen Weges.",
+    "es": "Una integral a lo largo de un camino cerrado.",
+    "fr": "Une intégrale le long d’un chemin fermé.",
+    "it": "Un integrale lungo un cammino chiuso.",
+    "pt-BR": "Uma integral ao longo de um caminho fechado.",
+    "id": "Integral sepanjang lintasan tertutup.",
+    "ko": "닫힌 경로를 따라 하는 적분.",
+    "zh-TW": "沿封閉路徑的積分。"
    },
    "related": [],
    "examples": []
@@ -1712,7 +2920,15 @@
   "derivative": {
    "summary": {
     "en": "How fast a function changes: the slope of its tangent.",
-    "ja": "関数の変わる速さ。接線の傾き。"
+    "ja": "関数の変わる速さ。接線の傾き。",
+    "de": "Wie schnell sich eine Funktion ändert: die Steigung ihrer Tangente.",
+    "es": "Lo rápido que cambia una función: la pendiente de su tangente.",
+    "fr": "La vitesse de variation d’une fonction : la pente de sa tangente.",
+    "it": "Quanto in fretta cambia una funzione: la pendenza della sua tangente.",
+    "pt-BR": "Quão rápido uma função muda: a inclinação da tangente.",
+    "id": "Seberapa cepat fungsi berubah: kemiringan garis singgungnya.",
+    "ko": "함수가 얼마나 빨리 변하는지: 접선의 기울기.",
+    "zh-TW": "函數變化的快慢：切線的斜率。"
    },
    "related": [
     "partial",
@@ -1728,7 +2944,15 @@
   "partial": {
    "summary": {
     "en": "The derivative in one variable, the others held fixed.",
-    "ja": "ほかの変数を止めて、1 つの変数で微分する。"
+    "ja": "ほかの変数を止めて、1 つの変数で微分する。",
+    "de": "Die Ableitung nach einer Variablen, die anderen fest.",
+    "es": "La derivada en una variable, con las demás fijas.",
+    "fr": "La dérivée selon une variable, les autres fixées.",
+    "it": "La derivata in una variabile, le altre fisse.",
+    "pt-BR": "A derivada em uma variável, as outras fixas.",
+    "id": "Turunan terhadap satu variabel, yang lain tetap.",
+    "ko": "다른 변수를 고정하고 한 변수로 미분한 것.",
+    "zh-TW": "只對一個變數微分，其他固定。"
    },
    "related": [
     "derivative",
@@ -1744,7 +2968,15 @@
   "nabla": {
    "summary": {
     "en": "The vector of partial derivatives: gradient, divergence, curl.",
-    "ja": "偏微分を並べたベクトル。勾配・発散・回転に使う。"
+    "ja": "偏微分を並べたベクトル。勾配・発散・回転に使う。",
+    "de": "Der Vektor der partiellen Ableitungen: Gradient, Divergenz, Rotation.",
+    "es": "El vector de derivadas parciales: gradiente, divergencia, rotacional.",
+    "fr": "Le vecteur des dérivées partielles : gradient, divergence, rotationnel.",
+    "it": "Il vettore delle derivate parziali: gradiente, divergenza, rotore.",
+    "pt-BR": "O vetor das derivadas parciais: gradiente, divergente, rotacional.",
+    "id": "Vektor turunan parsial: gradien, divergensi, curl.",
+    "ko": "편미분의 벡터: 기울기, 발산, 회전.",
+    "zh-TW": "偏導數組成的向量：梯度、散度、旋度。"
    },
    "related": [
     "partial"
@@ -1754,7 +2986,15 @@
   "delta-capital": {
    "summary": {
     "en": "A change (Δx = x₂ − x₁), the Laplacian, or the discriminant of a quadratic.",
-    "ja": "変化の量（Δx = x₂ − x₁）、ラプラシアン、2 次方程式の判別式。"
+    "ja": "変化の量（Δx = x₂ − x₁）、ラプラシアン、2 次方程式の判別式。",
+    "de": "Eine Änderung (Δx = x₂ − x₁), der Laplace-Operator oder die Diskriminante einer quadratischen Gleichung.",
+    "es": "Un cambio (Δx = x₂ − x₁), el laplaciano o el discriminante de una cuadrática.",
+    "fr": "Une variation (Δx = x₂ − x₁), le laplacien, ou le discriminant d’un trinôme.",
+    "it": "Una variazione (Δx = x₂ − x₁), il laplaciano o il discriminante di un’equazione di secondo grado.",
+    "pt-BR": "Uma variação (Δx = x₂ − x₁), o laplaciano ou o discriminante de uma equação do 2º grau.",
+    "id": "Perubahan (Δx = x₂ − x₁), Laplacian, atau diskriminan persamaan kuadrat.",
+    "ko": "변화량 (Δx = x₂ − x₁), 라플라시안, 이차방정식의 판별식.",
+    "zh-TW": "變化量（Δx = x₂ − x₁）、拉普拉斯算子，或二次方程式的判別式。"
    },
    "related": [
     "triangle"
@@ -1764,7 +3004,15 @@
   "vector-arrow": {
    "summary": {
     "en": "An arrow over a letter marks a vector: a⃗, AB⃗.",
-    "ja": "文字の上の矢印でベクトルを表す：a⃗、AB⃗。"
+    "ja": "文字の上の矢印でベクトルを表す：a⃗、AB⃗。",
+    "de": "Ein Pfeil über einem Buchstaben kennzeichnet einen Vektor: a⃗, AB⃗.",
+    "es": "Una flecha sobre una letra marca un vector: a⃗, AB⃗.",
+    "fr": "Une flèche sur une lettre marque un vecteur : a⃗, AB⃗.",
+    "it": "Una freccia su una lettera indica un vettore: a⃗, AB⃗.",
+    "pt-BR": "Uma seta sobre uma letra marca um vetor: a⃗, AB⃗.",
+    "id": "Panah di atas huruf menandai vektor: a⃗, AB⃗.",
+    "ko": "문자 위의 화살표는 벡터: a⃗, AB⃗.",
+    "zh-TW": "字母上的箭頭表示向量：a⃗、AB⃗。"
    },
    "related": [],
    "examples": []
@@ -1772,7 +3020,15 @@
   "norm": {
    "summary": {
     "en": "The length of a vector.",
-    "ja": "ベクトルの長さ。"
+    "ja": "ベクトルの長さ。",
+    "de": "Die Länge eines Vektors.",
+    "es": "La longitud de un vector.",
+    "fr": "La longueur d’un vecteur.",
+    "it": "La lunghezza di un vettore.",
+    "pt-BR": "O comprimento de um vetor.",
+    "id": "Panjang vektor.",
+    "ko": "벡터의 길이.",
+    "zh-TW": "向量的長度。"
    },
    "related": [
     "abs"
@@ -1787,7 +3043,15 @@
   "dot": {
    "summary": {
     "en": "a⃗ · b⃗ = |a⃗||b⃗| cos θ: zero when they are perpendicular.",
-    "ja": "a⃗ · b⃗ = |a⃗||b⃗| cos θ。垂直なら 0。"
+    "ja": "a⃗ · b⃗ = |a⃗||b⃗| cos θ。垂直なら 0。",
+    "de": "a⃗ · b⃗ = |a⃗||b⃗| cos θ: null, wenn sie senkrecht stehen.",
+    "es": "a⃗ · b⃗ = |a⃗||b⃗| cos θ: cero cuando son perpendiculares.",
+    "fr": "a⃗ · b⃗ = |a⃗||b⃗| cos θ : nul quand ils sont perpendiculaires.",
+    "it": "a⃗ · b⃗ = |a⃗||b⃗| cos θ: zero quando sono perpendicolari.",
+    "pt-BR": "a⃗ · b⃗ = |a⃗||b⃗| cos θ: zero quando são perpendiculares.",
+    "id": "a⃗ · b⃗ = |a⃗||b⃗| cos θ: nol bila keduanya tegak lurus.",
+    "ko": "a⃗ · b⃗ = |a⃗||b⃗| cos θ: 수직이면 0.",
+    "zh-TW": "a⃗ · b⃗ = |a⃗||b⃗| cos θ：互相垂直時為零。"
    },
    "related": [
     "cdot",
@@ -1803,7 +3067,15 @@
   "cross": {
    "summary": {
     "en": "A vector perpendicular to both, as long as the area they span.",
-    "ja": "両方に垂直で、2 つが張る平行四辺形の面積の長さのベクトル。"
+    "ja": "両方に垂直で、2 つが張る平行四辺形の面積の長さのベクトル。",
+    "de": "Ein Vektor senkrecht zu beiden, so lang wie die Fläche, die sie aufspannen.",
+    "es": "Un vector perpendicular a ambos, tan largo como el área que forman.",
+    "fr": "Un vecteur perpendiculaire aux deux, aussi long que l’aire qu’ils engendrent.",
+    "it": "Un vettore perpendicolare a entrambi, lungo quanto l’area che generano.",
+    "pt-BR": "Um vetor perpendicular aos dois, tão longo quanto a área que formam.",
+    "id": "Vektor yang tegak lurus pada keduanya, sepanjang luas yang dibentuknya.",
+    "ko": "둘 모두에 수직이고, 둘이 만드는 넓이만큼 긴 벡터.",
+    "zh-TW": "與兩者都垂直、長度等於兩者所張面積的向量。"
    },
    "related": [
     "times",
@@ -1819,7 +3091,15 @@
   "transpose": {
    "summary": {
     "en": "Rows become columns.",
-    "ja": "行と列を入れかえる。"
+    "ja": "行と列を入れかえる。",
+    "de": "Zeilen werden zu Spalten.",
+    "es": "Las filas pasan a ser columnas.",
+    "fr": "Les lignes deviennent des colonnes.",
+    "it": "Le righe diventano colonne.",
+    "pt-BR": "As linhas viram colunas.",
+    "id": "Baris menjadi kolom.",
+    "ko": "행이 열이 됩니다.",
+    "zh-TW": "列變成行。"
    },
    "related": [
     "det"
@@ -1832,13 +3112,29 @@
    ],
    "trap": {
     "en": "QCalc does not read ᵀ after a matrix: transpose(A) (the key Aᵀ types it).",
-    "ja": "QCalc は行列のあとの ᵀ を読みません。transpose(A) で計算します（キー Aᵀ がそう打ちます）。"
+    "ja": "QCalc は行列のあとの ᵀ を読みません。transpose(A) で計算します（キー Aᵀ がそう打ちます）。",
+    "de": "QCalc liest ᵀ nach einer Matrix nicht: transpose(A) (die Taste Aᵀ tippt das).",
+    "es": "QCalc no lee ᵀ después de una matriz: transpose(A) (la tecla Aᵀ lo escribe).",
+    "fr": "QCalc ne lit pas ᵀ après une matrice : transpose(A) (la touche Aᵀ le tape).",
+    "it": "QCalc non legge ᵀ dopo una matrice: transpose(A) (il tasto Aᵀ lo scrive).",
+    "pt-BR": "O QCalc não lê ᵀ depois de uma matriz: transpose(A) (a tecla Aᵀ digita isso).",
+    "id": "QCalc tidak membaca ᵀ setelah matriks: transpose(A) (tombol Aᵀ mengetiknya).",
+    "ko": "QCalc는 행렬 뒤의 ᵀ를 읽지 않습니다. transpose(A)로 (키 Aᵀ가 그렇게 입력합니다).",
+    "zh-TW": "QCalc 不讀矩陣後面的 ᵀ：請用 transpose(A)（按鍵 Aᵀ 會輸入它）。"
    }
   },
   "det": {
    "summary": {
     "en": "A number of a square matrix: how much it scales areas or volumes; 0 when it has no inverse.",
-    "ja": "正方行列の数。面積や体積を何倍にするか。逆行列がないとき 0。"
+    "ja": "正方行列の数。面積や体積を何倍にするか。逆行列がないとき 0。",
+    "de": "Eine Zahl einer quadratischen Matrix: wie stark sie Flächen oder Volumen streckt; 0, wenn sie keine Inverse hat.",
+    "es": "Un número de una matriz cuadrada: cuánto escala áreas o volúmenes; 0 cuando no tiene inversa.",
+    "fr": "Un nombre d’une matrice carrée : combien elle agrandit aires ou volumes ; 0 si elle n’a pas d’inverse.",
+    "it": "Un numero di una matrice quadrata: quanto scala aree o volumi; 0 quando non ha inversa.",
+    "pt-BR": "Um número de uma matriz quadrada: quanto ela escala áreas ou volumes; 0 quando não tem inversa.",
+    "id": "Bilangan dari matriks persegi: seberapa besar ia memperbesar luas atau volume; 0 bila tidak punya invers.",
+    "ko": "정사각행렬의 수: 넓이나 부피를 얼마나 늘리는지. 역행렬이 없으면 0.",
+    "zh-TW": "方陣的一個數：放大面積或體積的倍數；沒有反矩陣時為 0。"
    },
    "related": [
     "brackets",
@@ -1854,7 +3150,15 @@
   "trace": {
    "summary": {
     "en": "The sum of the diagonal of a square matrix.",
-    "ja": "正方行列の対角成分の和。"
+    "ja": "正方行列の対角成分の和。",
+    "de": "Die Summe der Diagonale einer quadratischen Matrix.",
+    "es": "La suma de la diagonal de una matriz cuadrada.",
+    "fr": "La somme de la diagonale d’une matrice carrée.",
+    "it": "La somma della diagonale di una matrice quadrata.",
+    "pt-BR": "A soma da diagonal de uma matriz quadrada.",
+    "id": "Jumlah diagonal matriks persegi.",
+    "ko": "정사각행렬의 대각선의 합.",
+    "zh-TW": "方陣對角線的和。"
    },
    "related": [],
    "examples": [
@@ -1867,19 +3171,43 @@
   "rank": {
    "summary": {
     "en": "How many rows of a matrix are independent.",
-    "ja": "行列の独立な行の数。"
+    "ja": "行列の独立な行の数。",
+    "de": "Wie viele Zeilen einer Matrix unabhängig sind.",
+    "es": "Cuántas filas de una matriz son independientes.",
+    "fr": "Combien de lignes d’une matrice sont indépendantes.",
+    "it": "Quante righe di una matrice sono indipendenti.",
+    "pt-BR": "Quantas linhas de uma matriz são independentes.",
+    "id": "Berapa banyak baris matriks yang bebas linear.",
+    "ko": "행렬의 독립인 행의 수.",
+    "zh-TW": "矩陣中線性獨立的列數。"
    },
    "related": [],
    "examples": [],
    "trap": {
     "en": "QCalc has no function for the rank of a matrix yet: rank() of the engine ranks the elements.",
-    "ja": "QCalc にはまだ行列の階数の関数がありません。エンジンの rank() は要素の順位です。"
+    "ja": "QCalc にはまだ行列の階数の関数がありません。エンジンの rank() は要素の順位です。",
+    "de": "QCalc hat noch keine Funktion für den Rang einer Matrix: rank() der Engine ordnet die Elemente.",
+    "es": "QCalc aún no tiene una función para el rango de una matriz: rank() del motor ordena los elementos.",
+    "fr": "QCalc n’a pas encore de fonction pour le rang d’une matrice : rank() du moteur classe les éléments.",
+    "it": "QCalc non ha ancora una funzione per il rango di una matrice: rank() del motore ordina gli elementi.",
+    "pt-BR": "O QCalc ainda não tem função para o posto de uma matriz: rank() do motor ordena os elementos.",
+    "id": "QCalc belum punya fungsi untuk rank matriks: rank() dari mesin mengurutkan elemen.",
+    "ko": "QCalc에는 아직 행렬의 계수 함수가 없습니다. 엔진의 rank()는 원소의 순위입니다.",
+    "zh-TW": "QCalc 尚未有矩陣秩的函數：引擎的 rank() 是元素的排名。"
    }
   },
   "identity-matrix": {
    "summary": {
     "en": "1 on the diagonal, 0 elsewhere: multiplying by it changes nothing.",
-    "ja": "対角が 1、ほかが 0。掛けても変わらない。"
+    "ja": "対角が 1、ほかが 0。掛けても変わらない。",
+    "de": "1 auf der Diagonale, sonst 0: Multiplizieren damit ändert nichts.",
+    "es": "1 en la diagonal y 0 en lo demás: multiplicar por ella no cambia nada.",
+    "fr": "1 sur la diagonale, 0 ailleurs : multiplier par elle ne change rien.",
+    "it": "1 sulla diagonale, 0 altrove: moltiplicare per essa non cambia nulla.",
+    "pt-BR": "1 na diagonal, 0 no resto: multiplicar por ela não muda nada.",
+    "id": "1 pada diagonal, 0 di tempat lain: mengalikan dengannya tidak mengubah apa pun.",
+    "ko": "대각선은 1, 나머지는 0: 곱해도 아무것도 바뀌지 않습니다.",
+    "zh-TW": "對角線為 1，其餘為 0：乘上它不會改變任何東西。"
    },
    "related": [
     "e-notation",
@@ -1895,7 +3223,15 @@
   "angle-brackets": {
    "summary": {
     "en": "⟨a, b⟩: an inner product; also an average in physics.",
-    "ja": "⟨a, b⟩：内積。物理では平均にも使う。"
+    "ja": "⟨a, b⟩：内積。物理では平均にも使う。",
+    "de": "⟨a, b⟩: ein Skalarprodukt; in der Physik auch ein Mittelwert.",
+    "es": "⟨a, b⟩: un producto escalar; en física también un promedio.",
+    "fr": "⟨a, b⟩ : un produit scalaire ; en physique aussi une moyenne.",
+    "it": "⟨a, b⟩: un prodotto scalare; in fisica anche una media.",
+    "pt-BR": "⟨a, b⟩: um produto escalar; na física também uma média.",
+    "id": "⟨a, b⟩: hasil kali dalam; dalam fisika juga rata-rata.",
+    "ko": "⟨a, b⟩: 내적. 물리학에서는 평균이기도 합니다.",
+    "zh-TW": "⟨a, b⟩：內積；物理中也表示平均。"
    },
    "related": [
     "dot"
@@ -1905,7 +3241,15 @@
   "tensor": {
    "summary": {
     "en": "Combines two vectors or spaces into a larger one.",
-    "ja": "2 つのベクトルや空間を組み合わせて大きなものにする。"
+    "ja": "2 つのベクトルや空間を組み合わせて大きなものにする。",
+    "de": "Verbindet zwei Vektoren oder Räume zu einem größeren.",
+    "es": "Combina dos vectores o espacios en uno mayor.",
+    "fr": "Combine deux vecteurs ou espaces en un plus grand.",
+    "it": "Unisce due vettori o spazi in uno più grande.",
+    "pt-BR": "Junta dois vetores ou espaços em um maior.",
+    "id": "Menggabungkan dua vektor atau ruang menjadi yang lebih besar.",
+    "ko": "두 벡터나 공간을 더 큰 하나로 합칩니다.",
+    "zh-TW": "把兩個向量或空間結合成更大的一個。"
    },
    "related": [],
    "examples": []
@@ -1913,7 +3257,15 @@
   "conjugate": {
    "summary": {
     "en": "a + bi becomes a − bi.",
-    "ja": "a + bi を a − bi にする。"
+    "ja": "a + bi を a − bi にする。",
+    "de": "a + bi wird zu a − bi.",
+    "es": "a + bi pasa a ser a − bi.",
+    "fr": "a + bi devient a − bi.",
+    "it": "a + bi diventa a − bi.",
+    "pt-BR": "a + bi vira a − bi.",
+    "id": "a + bi menjadi a − bi.",
+    "ko": "a + bi가 a − bi가 됩니다.",
+    "zh-TW": "a + bi 變成 a − bi。"
    },
    "related": [],
    "examples": [
@@ -1926,7 +3278,15 @@
   "re": {
    "summary": {
     "en": "a of a + bi.",
-    "ja": "a + bi の a。"
+    "ja": "a + bi の a。",
+    "de": "a von a + bi.",
+    "es": "La a de a + bi.",
+    "fr": "Le a de a + bi.",
+    "it": "La a di a + bi.",
+    "pt-BR": "O a de a + bi.",
+    "id": "a dari a + bi.",
+    "ko": "a + bi의 a.",
+    "zh-TW": "a + bi 的 a。"
    },
    "related": [],
    "examples": [
@@ -1939,7 +3299,15 @@
   "im": {
    "summary": {
     "en": "b of a + bi.",
-    "ja": "a + bi の b。"
+    "ja": "a + bi の b。",
+    "de": "b von a + bi.",
+    "es": "La b de a + bi.",
+    "fr": "Le b de a + bi.",
+    "it": "La b di a + bi.",
+    "pt-BR": "O b de a + bi.",
+    "id": "b dari a + bi.",
+    "ko": "a + bi의 b.",
+    "zh-TW": "a + bi 的 b。"
    },
    "related": [],
    "examples": [
@@ -1952,7 +3320,15 @@
   "arg": {
    "summary": {
     "en": "The angle of a complex number from the positive real axis.",
-    "ja": "複素数の、正の実軸からの角。"
+    "ja": "複素数の、正の実軸からの角。",
+    "de": "Der Winkel einer komplexen Zahl zur positiven reellen Achse.",
+    "es": "El ángulo de un número complejo desde el eje real positivo.",
+    "fr": "L’angle d’un nombre complexe depuis l’axe réel positif.",
+    "it": "L’angolo di un numero complesso dal semiasse reale positivo.",
+    "pt-BR": "O ângulo de um número complexo a partir do eixo real positivo.",
+    "id": "Sudut bilangan kompleks dari sumbu real positif.",
+    "ko": "양의 실수축에서 잰 복소수의 각.",
+    "zh-TW": "複數與正實軸的夾角。"
    },
    "related": [],
    "examples": [
@@ -1966,11 +3342,27 @@
   "combination": {
    "summary": {
     "en": "The number of ways to choose r things out of n, order not counted.",
-    "ja": "n 個から r 個を選ぶ方法の数（順番は数えない）。"
+    "ja": "n 個から r 個を選ぶ方法の数（順番は数えない）。",
+    "de": "Die Anzahl der Arten, r Dinge aus n auszuwählen, ohne Reihenfolge.",
+    "es": "Las formas de elegir r cosas de n, sin contar el orden.",
+    "fr": "Le nombre de façons de choisir r objets parmi n, sans tenir compte de l’ordre.",
+    "it": "I modi di scegliere r cose fra n, senza contare l’ordine.",
+    "pt-BR": "As maneiras de escolher r coisas de n, sem contar a ordem.",
+    "id": "Banyaknya cara memilih r benda dari n, urutan tidak diperhitungkan.",
+    "ko": "n개에서 순서 없이 r개를 고르는 방법의 수.",
+    "zh-TW": "從 n 個中選 r 個、不計順序的方法數。"
    },
    "trap": {
     "en": "\"5 nCr 2\", as the keys of other calculators type it, is read as comb(5, 2); ₅C₂ is read too.",
-    "ja": "ほかの電卓のキーの「5 nCr 2」も comb(5, 2) と読みます。₅C₂ も読めます。"
+    "ja": "ほかの電卓のキーの「5 nCr 2」も comb(5, 2) と読みます。₅C₂ も読めます。",
+    "de": "„5 nCr 2“, wie es die Tasten anderer Rechner tippen, wird als comb(5, 2) gelesen; ₅C₂ ebenfalls.",
+    "es": "«5 nCr 2», como lo escriben las teclas de otras calculadoras, se lee como comb(5, 2); también ₅C₂.",
+    "fr": "« 5 nCr 2 », comme le tapent les touches d’autres calculatrices, est lu comb(5, 2) ; ₅C₂ aussi.",
+    "it": "«5 nCr 2», come lo scrivono i tasti di altre calcolatrici, è letto come comb(5, 2); anche ₅C₂.",
+    "pt-BR": "“5 nCr 2”, como digitam as teclas de outras calculadoras, é lido como comb(5, 2); ₅C₂ também.",
+    "id": "“5 nCr 2”, seperti diketik tombol kalkulator lain, dibaca sebagai comb(5, 2); ₅C₂ juga.",
+    "ko": "다른 계산기 키의 “5 nCr 2”도 comb(5, 2)로 읽습니다. ₅C₂도 읽습니다.",
+    "zh-TW": "其他計算機按鍵的「5 nCr 2」也讀作 comb(5, 2)；₅C₂ 也可以。"
    },
    "related": [
     "permutation",
@@ -1990,7 +3382,15 @@
   "permutation": {
    "summary": {
     "en": "The number of ways to put r of n things in a row.",
-    "ja": "n 個から r 個を選んで並べる方法の数。"
+    "ja": "n 個から r 個を選んで並べる方法の数。",
+    "de": "Die Anzahl der Arten, r von n Dingen in eine Reihe zu legen.",
+    "es": "Las formas de poner en fila r de n cosas.",
+    "fr": "Le nombre de façons de ranger r objets parmi n.",
+    "it": "I modi di mettere in fila r di n cose.",
+    "pt-BR": "As maneiras de pôr em fila r de n coisas.",
+    "id": "Banyaknya cara menyusun r dari n benda berderet.",
+    "ko": "n개 중 r개를 한 줄로 늘어놓는 방법의 수.",
+    "zh-TW": "從 n 個中取 r 個排成一列的方法數。"
    },
    "related": [
     "combination"
@@ -2009,7 +3409,15 @@
   "repeated-combination": {
    "summary": {
     "en": "Ways to choose r out of n kinds when a kind may be chosen again: ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ.",
-    "ja": "同じ種類を何度選んでもよいときの選び方：ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ。"
+    "ja": "同じ種類を何度選んでもよいときの選び方：ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ。",
+    "de": "Arten, r aus n Sorten zu wählen, wenn eine Sorte mehrmals gewählt werden darf: ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ.",
+    "es": "Formas de elegir r de n tipos cuando un tipo puede elegirse otra vez: ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ.",
+    "fr": "Les façons de choisir r parmi n sortes quand une sorte peut être reprise : ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ.",
+    "it": "I modi di scegliere r fra n tipi quando un tipo si può riprendere: ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ.",
+    "pt-BR": "Maneiras de escolher r de n tipos quando um tipo pode ser escolhido de novo: ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ.",
+    "id": "Cara memilih r dari n jenis bila satu jenis boleh dipilih lagi: ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ.",
+    "ko": "같은 종류를 다시 고를 수 있을 때 n종류에서 r개를 고르는 방법: ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ.",
+    "zh-TW": "同一種可以重複選時，從 n 種中選 r 個的方法數：ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ。"
    },
    "related": [
     "combination"
@@ -2024,7 +3432,15 @@
   "probability": {
    "summary": {
     "en": "P(A): how likely the event A is, from 0 to 1.",
-    "ja": "P(A)：事象 A の起こりやすさ。0 から 1。"
+    "ja": "P(A)：事象 A の起こりやすさ。0 から 1。",
+    "de": "P(A): wie wahrscheinlich das Ereignis A ist, von 0 bis 1.",
+    "es": "P(A): cuán probable es el suceso A, de 0 a 1.",
+    "fr": "P(A) : à quel point l’événement A est probable, de 0 à 1.",
+    "it": "P(A): quanto è probabile l’evento A, da 0 a 1.",
+    "pt-BR": "P(A): quão provável é o evento A, de 0 a 1.",
+    "id": "P(A): seberapa mungkin kejadian A, dari 0 sampai 1.",
+    "ko": "P(A): 사건 A가 일어날 가능성, 0부터 1까지.",
+    "zh-TW": "P(A)：事件 A 發生的可能性，從 0 到 1。"
    },
    "related": [
     "conditional"
@@ -2034,7 +3450,15 @@
   "conditional": {
    "summary": {
     "en": "The probability of one event when another is known to have happened.",
-    "ja": "ある事象が起きたと分かっているときの、別の事象の確率。"
+    "ja": "ある事象が起きたと分かっているときの、別の事象の確率。",
+    "de": "Die Wahrscheinlichkeit eines Ereignisses, wenn ein anderes bekanntlich eingetreten ist.",
+    "es": "La probabilidad de un suceso cuando se sabe que otro ha ocurrido.",
+    "fr": "La probabilité d’un événement quand on sait qu’un autre s’est produit.",
+    "it": "La probabilità di un evento quando si sa che un altro è avvenuto.",
+    "pt-BR": "A probabilidade de um evento quando se sabe que outro ocorreu.",
+    "id": "Peluang suatu kejadian bila kejadian lain diketahui telah terjadi.",
+    "ko": "다른 사건이 일어났다고 알 때 한 사건의 확률.",
+    "zh-TW": "已知另一事件發生時某事件的機率。"
    },
    "related": [],
    "examples": []
@@ -2042,7 +3466,15 @@
   "expectation": {
    "summary": {
     "en": "The average of a random quantity, weighted by probability.",
-    "ja": "確率で重みを付けた、確率変数の平均。"
+    "ja": "確率で重みを付けた、確率変数の平均。",
+    "de": "Der Mittelwert einer Zufallsgröße, gewichtet mit der Wahrscheinlichkeit.",
+    "es": "El promedio de una cantidad aleatoria, ponderado por la probabilidad.",
+    "fr": "La moyenne d’une grandeur aléatoire, pondérée par la probabilité.",
+    "it": "La media di una quantità casuale, pesata con la probabilità.",
+    "pt-BR": "A média de uma quantidade aleatória, ponderada pela probabilidade.",
+    "id": "Rata-rata besaran acak, dibobot dengan peluang.",
+    "ko": "확률로 가중한 확률변수의 평균.",
+    "zh-TW": "依機率加權的隨機量的平均。"
    },
    "related": [
     "variance"
@@ -2052,7 +3484,15 @@
   "variance": {
    "summary": {
     "en": "The average of the squared distance from the mean.",
-    "ja": "平均からの離れの 2 乗の平均。"
+    "ja": "平均からの離れの 2 乗の平均。",
+    "de": "Der Mittelwert der quadrierten Abstände vom Mittelwert.",
+    "es": "El promedio del cuadrado de la distancia a la media.",
+    "fr": "La moyenne du carré de l’écart à la moyenne.",
+    "it": "La media del quadrato della distanza dalla media.",
+    "pt-BR": "A média do quadrado da distância à média.",
+    "id": "Rata-rata kuadrat jarak dari rata-rata.",
+    "ko": "평균으로부터의 거리의 제곱의 평균.",
+    "zh-TW": "與平均值距離平方的平均。"
    },
    "related": [
     "expectation"
@@ -2062,7 +3502,15 @@
   "mean-bar": {
    "summary": {
     "en": "A bar over a letter: the mean of the data. Over z, the conjugate; over A, the complement.",
-    "ja": "文字の上の線：データの平均。z の上なら共役、A の上なら補集合。"
+    "ja": "文字の上の線：データの平均。z の上なら共役、A の上なら補集合。",
+    "de": "Ein Strich über einem Buchstaben: der Mittelwert der Daten. Über z das Konjugierte, über A das Komplement.",
+    "es": "Una barra sobre una letra: la media de los datos. Sobre z, el conjugado; sobre A, el complemento.",
+    "fr": "Une barre sur une lettre : la moyenne des données. Sur z, le conjugué ; sur A, le complémentaire.",
+    "it": "Una barra su una lettera: la media dei dati. Su z il coniugato, su A il complementare.",
+    "pt-BR": "Uma barra sobre uma letra: a média dos dados. Sobre z, o conjugado; sobre A, o complementar.",
+    "id": "Garis di atas huruf: rata-rata data. Di atas z, konjugat; di atas A, komplemen.",
+    "ko": "문자 위의 줄: 자료의 평균. z 위는 켤레, A 위는 여집합.",
+    "zh-TW": "字母上的橫線：資料的平均。在 z 上是共軛，在 A 上是補集。"
    },
    "related": [
     "conjugate",
@@ -2073,7 +3521,15 @@
   "normal-dist": {
    "summary": {
     "en": "The bell curve with mean μ and variance σ².",
-    "ja": "平均 μ、分散 σ² の釣り鐘の形の分布。"
+    "ja": "平均 μ、分散 σ² の釣り鐘の形の分布。",
+    "de": "Die Glockenkurve mit Mittelwert μ und Varianz σ².",
+    "es": "La campana con media μ y varianza σ².",
+    "fr": "La courbe en cloche de moyenne μ et de variance σ².",
+    "it": "La curva a campana con media μ e varianza σ².",
+    "pt-BR": "A curva em sino com média μ e variância σ².",
+    "id": "Kurva lonceng dengan rata-rata μ dan variansi σ².",
+    "ko": "평균 μ, 분산 σ²인 종 모양 곡선.",
+    "zh-TW": "平均為 μ、變異數為 σ² 的鐘形曲線。"
    },
    "related": [],
    "examples": []
@@ -2081,7 +3537,15 @@
   "binomial-dist": {
    "summary": {
     "en": "How many successes in n trials, each with probability p.",
-    "ja": "成功の確率 p の試行を n 回したときの成功の回数。"
+    "ja": "成功の確率 p の試行を n 回したときの成功の回数。",
+    "de": "Wie viele Erfolge in n Versuchen, jeder mit Wahrscheinlichkeit p.",
+    "es": "Cuántos éxitos en n pruebas, cada una con probabilidad p.",
+    "fr": "Combien de succès en n essais, chacun de probabilité p.",
+    "it": "Quanti successi in n prove, ciascuna con probabilità p.",
+    "pt-BR": "Quantos sucessos em n tentativas, cada uma com probabilidade p.",
+    "id": "Berapa banyak sukses dalam n percobaan, masing-masing dengan peluang p.",
+    "ko": "확률이 p인 시행 n번에서의 성공 횟수.",
+    "zh-TW": "n 次試驗、每次機率為 p 時的成功次數。"
    },
    "related": [],
    "examples": []
@@ -2089,7 +3553,15 @@
   "distributed": {
    "summary": {
     "en": "X ∼ N(0, 1): X follows that distribution. Also \"of the same order\" and, in some texts, similar figures.",
-    "ja": "X ∼ N(0, 1)：X はその分布に従う。同じ程度の大きさ、図形の相似を表すこともある。"
+    "ja": "X ∼ N(0, 1)：X はその分布に従う。同じ程度の大きさ、図形の相似を表すこともある。",
+    "de": "X ∼ N(0, 1): X folgt dieser Verteilung. Auch „von gleicher Größenordnung“ und in manchen Texten ähnliche Figuren.",
+    "es": "X ∼ N(0, 1): X sigue esa distribución. También «del mismo orden» y, en algunos textos, figuras semejantes.",
+    "fr": "X ∼ N(0, 1) : X suit cette loi. Aussi « du même ordre » et, dans certains textes, figures semblables.",
+    "it": "X ∼ N(0, 1): X segue quella distribuzione. Anche «dello stesso ordine» e, in alcuni testi, figure simili.",
+    "pt-BR": "X ∼ N(0, 1): X segue essa distribuição. Também “da mesma ordem” e, em alguns textos, figuras semelhantes.",
+    "id": "X ∼ N(0, 1): X mengikuti distribusi itu. Juga “berorde sama” dan, di beberapa teks, bangun sebangun.",
+    "ko": "X ∼ N(0, 1): X는 그 분포를 따릅니다. “같은 정도”나, 일부 책에서는 닮은 도형.",
+    "zh-TW": "X ∼ N(0, 1)：X 服從該分布。也表示「同數量級」，部分教材表示相似圖形。"
    },
    "related": [
     "similar"
@@ -2099,7 +3571,15 @@
   "angle": {
    "summary": {
     "en": "∠ABC: the angle at B. In electricity, r∠θ is a phasor.",
-    "ja": "∠ABC：B の角。電気では r∠θ がフェーザ。"
+    "ja": "∠ABC：B の角。電気では r∠θ がフェーザ。",
+    "de": "∠ABC: der Winkel bei B. In der Elektrotechnik ist r∠θ ein Zeiger.",
+    "es": "∠ABC: el ángulo en B. En electricidad, r∠θ es un fasor.",
+    "fr": "∠ABC : l’angle en B. En électricité, r∠θ est un phaseur.",
+    "it": "∠ABC: l’angolo in B. In elettrotecnica r∠θ è un fasore.",
+    "pt-BR": "∠ABC: o ângulo em B. Na eletricidade, r∠θ é um fasor.",
+    "id": "∠ABC: sudut di B. Dalam kelistrikan, r∠θ adalah fasor.",
+    "ko": "∠ABC: B에서의 각. 전기에서 r∠θ는 페이저.",
+    "zh-TW": "∠ABC：在 B 的角。電學中 r∠θ 是相量。"
    },
    "related": [],
    "examples": []
@@ -2107,7 +3587,15 @@
   "triangle": {
    "summary": {
     "en": "△ABC: the triangle with corners A, B, C; often also its area.",
-    "ja": "△ABC：頂点 A、B、C の三角形。その面積を表すことも多い。"
+    "ja": "△ABC：頂点 A、B、C の三角形。その面積を表すことも多い。",
+    "de": "△ABC: das Dreieck mit den Ecken A, B, C; oft auch seine Fläche.",
+    "es": "△ABC: el triángulo de vértices A, B, C; a menudo también su área.",
+    "fr": "△ABC : le triangle de sommets A, B, C ; souvent aussi son aire.",
+    "it": "△ABC: il triangolo di vertici A, B, C; spesso anche la sua area.",
+    "pt-BR": "△ABC: o triângulo de vértices A, B, C; muitas vezes também sua área.",
+    "id": "△ABC: segitiga dengan titik sudut A, B, C; sering juga luasnya.",
+    "ko": "△ABC: 꼭짓점이 A, B, C인 삼각형. 그 넓이를 나타내기도 합니다.",
+    "zh-TW": "△ABC：頂點為 A、B、C 的三角形；常也表示其面積。"
    },
    "related": [
     "delta-capital"
@@ -2117,7 +3605,15 @@
   "perpendicular": {
    "summary": {
     "en": "Meets at a right angle. Also \"independent\" in probability and \"false\" in logic.",
-    "ja": "直角に交わる。確率では独立、論理では偽を表すこともある。"
+    "ja": "直角に交わる。確率では独立、論理では偽を表すこともある。",
+    "de": "Trifft im rechten Winkel. In der Wahrscheinlichkeit auch „unabhängig“, in der Logik „falsch“.",
+    "es": "Se cortan en ángulo recto. También «independiente» en probabilidad y «falso» en lógica.",
+    "fr": "Se coupent à angle droit. Aussi « indépendant » en probabilités et « faux » en logique.",
+    "it": "Si incontrano ad angolo retto. Anche «indipendente» in probabilità e «falso» in logica.",
+    "pt-BR": "Encontram-se em ângulo reto. Também “independente” em probabilidade e “falso” em lógica.",
+    "id": "Bertemu membentuk sudut siku-siku. Juga “saling bebas” dalam peluang dan “salah” dalam logika.",
+    "ko": "직각으로 만납니다. 확률에서는 “독립”, 논리에서는 “거짓”이기도 합니다.",
+    "zh-TW": "以直角相交。機率中也表示「獨立」，邏輯中表示「假」。"
    },
    "related": [],
    "examples": []
@@ -2125,11 +3621,27 @@
   "parallel": {
    "summary": {
     "en": "Never meet: the same direction.",
-    "ja": "交わらない：同じ向き。"
+    "ja": "交わらない：同じ向き。",
+    "de": "Treffen sich nie: dieselbe Richtung.",
+    "es": "Nunca se cortan: la misma dirección.",
+    "fr": "Ne se coupent jamais : même direction.",
+    "it": "Non si incontrano mai: stessa direzione.",
+    "pt-BR": "Nunca se encontram: mesma direção.",
+    "id": "Tidak pernah bertemu: arah yang sama.",
+    "ko": "만나지 않음: 같은 방향.",
+    "zh-TW": "永不相交：方向相同。"
    },
    "trap": {
     "en": "Not the norm ‖ (U+2016).",
-    "ja": "ノルムの ‖（U+2016）とは別の字。"
+    "ja": "ノルムの ‖（U+2016）とは別の字。",
+    "de": "Nicht die Norm ‖ (U+2016).",
+    "es": "No es la norma ‖ (U+2016).",
+    "fr": "Ce n’est pas la norme ‖ (U+2016).",
+    "it": "Non è la norma ‖ (U+2016).",
+    "pt-BR": "Não é a norma ‖ (U+2016).",
+    "id": "Bukan norma ‖ (U+2016).",
+    "ko": "노름 ‖ (U+2016)가 아닙니다.",
+    "zh-TW": "不是範數 ‖（U+2016）。"
    },
    "related": [],
    "examples": []
@@ -2137,7 +3649,15 @@
   "congruent": {
    "summary": {
     "en": "The same shape and size.",
-    "ja": "形も大きさも同じ。"
+    "ja": "形も大きさも同じ。",
+    "de": "Gleiche Form und Größe.",
+    "es": "La misma forma y el mismo tamaño.",
+    "fr": "Même forme et même taille.",
+    "it": "Stessa forma e stessa grandezza.",
+    "pt-BR": "Mesma forma e mesmo tamanho.",
+    "id": "Bentuk dan ukuran sama.",
+    "ko": "모양과 크기가 같습니다.",
+    "zh-TW": "形狀和大小都相同。"
    },
    "related": [
     "identical"
@@ -2147,7 +3667,15 @@
   "similar": {
    "summary": {
     "en": "The same shape, any size.",
-    "ja": "形が同じ（大きさは問わない）。"
+    "ja": "形が同じ（大きさは問わない）。",
+    "de": "Gleiche Form, beliebige Größe.",
+    "es": "La misma forma, cualquier tamaño.",
+    "fr": "Même forme, taille quelconque.",
+    "it": "Stessa forma, grandezza qualsiasi.",
+    "pt-BR": "Mesma forma, qualquer tamanho.",
+    "id": "Bentuk sama, ukuran bebas.",
+    "ko": "모양이 같고 크기는 상관없습니다.",
+    "zh-TW": "形狀相同，大小不拘。"
    },
    "related": [
     "distributed"
@@ -2157,7 +3685,15 @@
   "arc": {
    "summary": {
     "en": "Over AB, the arc from A to B.",
-    "ja": "AB の上に書いて、A から B までの弧。"
+    "ja": "AB の上に書いて、A から B までの弧。",
+    "de": "Über AB der Bogen von A nach B.",
+    "es": "Sobre AB, el arco de A a B.",
+    "fr": "Sur AB, l’arc de A à B.",
+    "it": "Sopra AB, l’arco da A a B.",
+    "pt-BR": "Sobre AB, o arco de A até B.",
+    "id": "Di atas AB, busur dari A ke B.",
+    "ko": "AB 위에 쓰면 A에서 B까지의 호.",
+    "zh-TW": "寫在 AB 上方，表示從 A 到 B 的弧。"
    },
    "related": [],
    "examples": []
@@ -2165,7 +3701,15 @@
   "ratio": {
    "summary": {
     "en": "a : b compares two quantities; a : b = c : d is a proportion.",
-    "ja": "a : b で 2 つの量をくらべる。a : b = c : d は比例式。"
+    "ja": "a : b で 2 つの量をくらべる。a : b = c : d は比例式。",
+    "de": "a : b vergleicht zwei Größen; a : b = c : d ist eine Verhältnisgleichung.",
+    "es": "a : b compara dos cantidades; a : b = c : d es una proporción.",
+    "fr": "a : b compare deux grandeurs ; a : b = c : d est une proportion.",
+    "it": "a : b confronta due quantità; a : b = c : d è una proporzione.",
+    "pt-BR": "a : b compara duas quantidades; a : b = c : d é uma proporção.",
+    "id": "a : b membandingkan dua besaran; a : b = c : d adalah proporsi.",
+    "ko": "a : b는 두 양을 비교합니다. a : b = c : d는 비례식.",
+    "zh-TW": "a : b 比較兩個量；a : b = c : d 是比例式。"
    },
    "related": [],
    "examples": []
@@ -2173,7 +3717,15 @@
   "greek-alpha": {
    "summary": {
     "en": "A Greek letter; often angles, coefficients.",
-    "ja": "ギリシャ文字。よく使う意味：角、係数。"
+    "ja": "ギリシャ文字。よく使う意味：角、係数。",
+    "de": "Ein griechischer Buchstabe; oft Winkel, Koeffizienten.",
+    "es": "Una letra griega; a menudo ángulos, coeficientes.",
+    "fr": "Une lettre grecque ; souvent des angles, des coefficients.",
+    "it": "Una lettera greca; spesso angoli, coefficienti.",
+    "pt-BR": "Uma letra grega; muitas vezes ângulos, coeficientes.",
+    "id": "Huruf Yunani; sering sudut, koefisien.",
+    "ko": "그리스 문자. 각, 계수 등에 자주 씁니다.",
+    "zh-TW": "希臘字母；常表示角度、係數。"
    },
    "related": [],
    "examples": []
@@ -2181,7 +3733,15 @@
   "greek-beta": {
    "summary": {
     "en": "A Greek letter; often angles, coefficients.",
-    "ja": "ギリシャ文字。よく使う意味：角、係数。"
+    "ja": "ギリシャ文字。よく使う意味：角、係数。",
+    "de": "Ein griechischer Buchstabe; oft Winkel, Koeffizienten.",
+    "es": "Una letra griega; a menudo ángulos, coeficientes.",
+    "fr": "Une lettre grecque ; souvent des angles, des coefficients.",
+    "it": "Una lettera greca; spesso angoli, coefficienti.",
+    "pt-BR": "Uma letra grega; muitas vezes ângulos, coeficientes.",
+    "id": "Huruf Yunani; sering sudut, koefisien.",
+    "ko": "그리스 문자. 각, 계수 등에 자주 씁니다.",
+    "zh-TW": "希臘字母；常表示角度、係數。"
    },
    "related": [],
    "examples": []
@@ -2189,7 +3749,15 @@
   "greek-gamma": {
    "summary": {
     "en": "A Greek letter; often angles; Euler's constant 0.5772….",
-    "ja": "ギリシャ文字。よく使う意味：角、オイラーの定数 0.5772…。"
+    "ja": "ギリシャ文字。よく使う意味：角、オイラーの定数 0.5772…。",
+    "de": "Ein griechischer Buchstabe; oft Winkel; die Euler-Mascheroni-Konstante 0,5772….",
+    "es": "Una letra griega; a menudo ángulos; la constante de Euler 0,5772….",
+    "fr": "Une lettre grecque ; souvent des angles ; la constante d’Euler 0,5772….",
+    "it": "Una lettera greca; spesso angoli; la costante di Eulero 0,5772….",
+    "pt-BR": "Uma letra grega; muitas vezes ângulos; a constante de Euler 0,5772….",
+    "id": "Huruf Yunani; sering sudut; konstanta Euler 0,5772….",
+    "ko": "그리스 문자. 각; 오일러 상수 0.5772….",
+    "zh-TW": "希臘字母；常表示角度；歐拉常數 0.5772…。"
    },
    "related": [],
    "examples": []
@@ -2197,7 +3765,15 @@
   "greek-delta": {
    "summary": {
     "en": "A Greek letter; often a small change; Kronecker's and Dirac's delta.",
-    "ja": "ギリシャ文字。よく使う意味：小さな変化、クロネッカー・ディラックのデルタ。"
+    "ja": "ギリシャ文字。よく使う意味：小さな変化、クロネッカー・ディラックのデルタ。",
+    "de": "Ein griechischer Buchstabe; oft eine kleine Änderung; Kronecker- und Dirac-Delta.",
+    "es": "Una letra griega; a menudo un cambio pequeño; la delta de Kronecker y la de Dirac.",
+    "fr": "Une lettre grecque ; souvent une petite variation ; le delta de Kronecker et de Dirac.",
+    "it": "Una lettera greca; spesso una piccola variazione; la delta di Kronecker e di Dirac.",
+    "pt-BR": "Uma letra grega; muitas vezes uma pequena variação; o delta de Kronecker e o de Dirac.",
+    "id": "Huruf Yunani; sering perubahan kecil; delta Kronecker dan Dirac.",
+    "ko": "그리스 문자. 작은 변화; 크로네커 델타, 디랙 델타.",
+    "zh-TW": "希臘字母；常表示微小變化；克羅內克 δ 與狄拉克 δ。"
    },
    "related": [],
    "examples": []
@@ -2205,7 +3781,15 @@
   "greek-epsilon": {
    "summary": {
     "en": "A Greek letter; often a small positive number.",
-    "ja": "ギリシャ文字。よく使う意味：小さな正の数。"
+    "ja": "ギリシャ文字。よく使う意味：小さな正の数。",
+    "de": "Ein griechischer Buchstabe; oft eine kleine positive Zahl.",
+    "es": "Una letra griega; a menudo un número positivo pequeño.",
+    "fr": "Une lettre grecque ; souvent un petit nombre positif.",
+    "it": "Una lettera greca; spesso un piccolo numero positivo.",
+    "pt-BR": "Uma letra grega; muitas vezes um pequeno número positivo.",
+    "id": "Huruf Yunani; sering bilangan positif kecil.",
+    "ko": "그리스 문자. 작은 양수.",
+    "zh-TW": "希臘字母；常表示很小的正數。"
    },
    "related": [],
    "examples": []
@@ -2213,7 +3797,15 @@
   "greek-zeta": {
    "summary": {
     "en": "A Greek letter; often the Riemann zeta function.",
-    "ja": "ギリシャ文字。よく使う意味：リーマンのゼータ関数。"
+    "ja": "ギリシャ文字。よく使う意味：リーマンのゼータ関数。",
+    "de": "Ein griechischer Buchstabe; oft die Riemannsche Zetafunktion.",
+    "es": "Una letra griega; a menudo la función zeta de Riemann.",
+    "fr": "Une lettre grecque ; souvent la fonction zêta de Riemann.",
+    "it": "Una lettera greca; spesso la funzione zeta di Riemann.",
+    "pt-BR": "Uma letra grega; muitas vezes a função zeta de Riemann.",
+    "id": "Huruf Yunani; sering fungsi zeta Riemann.",
+    "ko": "그리스 문자. 리만 제타 함수.",
+    "zh-TW": "希臘字母；常表示黎曼 ζ 函數。"
    },
    "related": [],
    "examples": []
@@ -2221,7 +3813,15 @@
   "greek-eta": {
    "summary": {
     "en": "A Greek letter; often efficiency, viscosity.",
-    "ja": "ギリシャ文字。よく使う意味：効率、粘性。"
+    "ja": "ギリシャ文字。よく使う意味：効率、粘性。",
+    "de": "Ein griechischer Buchstabe; oft Wirkungsgrad, Viskosität.",
+    "es": "Una letra griega; a menudo rendimiento, viscosidad.",
+    "fr": "Une lettre grecque ; souvent le rendement, la viscosité.",
+    "it": "Una lettera greca; spesso rendimento, viscosità.",
+    "pt-BR": "Uma letra grega; muitas vezes rendimento, viscosidade.",
+    "id": "Huruf Yunani; sering efisiensi, viskositas.",
+    "ko": "그리스 문자. 효율, 점성.",
+    "zh-TW": "希臘字母；常表示效率、黏度。"
    },
    "related": [],
    "examples": []
@@ -2229,7 +3829,15 @@
   "greek-theta": {
    "summary": {
     "en": "A Greek letter; often an angle.",
-    "ja": "ギリシャ文字。よく使う意味：角。"
+    "ja": "ギリシャ文字。よく使う意味：角。",
+    "de": "Ein griechischer Buchstabe; oft ein Winkel.",
+    "es": "Una letra griega; a menudo un ángulo.",
+    "fr": "Une lettre grecque ; souvent un angle.",
+    "it": "Una lettera greca; spesso un angolo.",
+    "pt-BR": "Uma letra grega; muitas vezes um ângulo.",
+    "id": "Huruf Yunani; sering sudut.",
+    "ko": "그리스 문자. 각.",
+    "zh-TW": "希臘字母；常表示角度。"
    },
    "related": [],
    "examples": []
@@ -2237,7 +3845,15 @@
   "greek-iota": {
    "summary": {
     "en": "A Greek letter; often rarely used (looks like i).",
-    "ja": "ギリシャ文字。よく使う意味：あまり使わない（i に似る）。"
+    "ja": "ギリシャ文字。よく使う意味：あまり使わない（i に似る）。",
+    "de": "Ein griechischer Buchstabe; selten benutzt (sieht aus wie i).",
+    "es": "Una letra griega; poco usada (parece una i).",
+    "fr": "Une lettre grecque ; peu utilisée (ressemble à i).",
+    "it": "Una lettera greca; poco usata (sembra una i).",
+    "pt-BR": "Uma letra grega; pouco usada (parece um i).",
+    "id": "Huruf Yunani; jarang dipakai (mirip i).",
+    "ko": "그리스 문자. 거의 쓰지 않음 (i와 닮음).",
+    "zh-TW": "希臘字母；很少用（像 i）。"
    },
    "related": [],
    "examples": []
@@ -2245,7 +3861,15 @@
   "greek-kappa": {
    "summary": {
     "en": "A Greek letter; often curvature, conductivity.",
-    "ja": "ギリシャ文字。よく使う意味：曲率、伝導率。"
+    "ja": "ギリシャ文字。よく使う意味：曲率、伝導率。",
+    "de": "Ein griechischer Buchstabe; oft Krümmung, Leitfähigkeit.",
+    "es": "Una letra griega; a menudo curvatura, conductividad.",
+    "fr": "Une lettre grecque ; souvent la courbure, la conductivité.",
+    "it": "Una lettera greca; spesso curvatura, conducibilità.",
+    "pt-BR": "Uma letra grega; muitas vezes curvatura, condutividade.",
+    "id": "Huruf Yunani; sering kelengkungan, konduktivitas.",
+    "ko": "그리스 문자. 곡률, 전도율.",
+    "zh-TW": "希臘字母；常表示曲率、導電率。"
    },
    "related": [],
    "examples": []
@@ -2253,7 +3877,15 @@
   "greek-lambda": {
    "summary": {
     "en": "A Greek letter; often wavelength, eigenvalues.",
-    "ja": "ギリシャ文字。よく使う意味：波長、固有値。"
+    "ja": "ギリシャ文字。よく使う意味：波長、固有値。",
+    "de": "Ein griechischer Buchstabe; oft Wellenlänge, Eigenwerte.",
+    "es": "Una letra griega; a menudo longitud de onda, valores propios.",
+    "fr": "Une lettre grecque ; souvent la longueur d’onde, les valeurs propres.",
+    "it": "Una lettera greca; spesso lunghezza d’onda, autovalori.",
+    "pt-BR": "Uma letra grega; muitas vezes comprimento de onda, autovalores.",
+    "id": "Huruf Yunani; sering panjang gelombang, nilai eigen.",
+    "ko": "그리스 문자. 파장, 고윳값.",
+    "zh-TW": "希臘字母；常表示波長、特徵值。"
    },
    "related": [],
    "examples": []
@@ -2261,7 +3893,15 @@
   "greek-mu": {
    "summary": {
     "en": "A Greek letter; often the mean; the prefix micro.",
-    "ja": "ギリシャ文字。よく使う意味：平均、マイクロ（接頭語）。"
+    "ja": "ギリシャ文字。よく使う意味：平均、マイクロ（接頭語）。",
+    "de": "Ein griechischer Buchstabe; oft der Mittelwert; der Vorsatz Mikro.",
+    "es": "Una letra griega; a menudo la media; el prefijo micro.",
+    "fr": "Une lettre grecque ; souvent la moyenne ; le préfixe micro.",
+    "it": "Una lettera greca; spesso la media; il prefisso micro.",
+    "pt-BR": "Uma letra grega; muitas vezes a média; o prefixo micro.",
+    "id": "Huruf Yunani; sering rata-rata; awalan mikro.",
+    "ko": "그리스 문자. 평균; 접두어 마이크로.",
+    "zh-TW": "希臘字母；常表示平均；字首「微」。"
    },
    "related": [],
    "examples": []
@@ -2269,7 +3909,15 @@
   "greek-nu": {
    "summary": {
     "en": "A Greek letter; often frequency.",
-    "ja": "ギリシャ文字。よく使う意味：振動数。"
+    "ja": "ギリシャ文字。よく使う意味：振動数。",
+    "de": "Ein griechischer Buchstabe; oft die Frequenz.",
+    "es": "Una letra griega; a menudo la frecuencia.",
+    "fr": "Une lettre grecque ; souvent la fréquence.",
+    "it": "Una lettera greca; spesso la frequenza.",
+    "pt-BR": "Uma letra grega; muitas vezes a frequência.",
+    "id": "Huruf Yunani; sering frekuensi.",
+    "ko": "그리스 문자. 진동수.",
+    "zh-TW": "希臘字母；常表示頻率。"
    },
    "related": [],
    "examples": []
@@ -2277,7 +3925,15 @@
   "greek-xi": {
    "summary": {
     "en": "A Greek letter; often a variable.",
-    "ja": "ギリシャ文字。よく使う意味：変数。"
+    "ja": "ギリシャ文字。よく使う意味：変数。",
+    "de": "Ein griechischer Buchstabe; oft eine Variable.",
+    "es": "Una letra griega; a menudo una variable.",
+    "fr": "Une lettre grecque ; souvent une variable.",
+    "it": "Una lettera greca; spesso una variabile.",
+    "pt-BR": "Uma letra grega; muitas vezes uma variável.",
+    "id": "Huruf Yunani; sering variabel.",
+    "ko": "그리스 문자. 변수.",
+    "zh-TW": "希臘字母；常表示變數。"
    },
    "related": [],
    "examples": []
@@ -2285,7 +3941,15 @@
   "greek-omicron": {
    "summary": {
     "en": "A Greek letter; often rarely used (looks like o).",
-    "ja": "ギリシャ文字。よく使う意味：あまり使わない（o に似る）。"
+    "ja": "ギリシャ文字。よく使う意味：あまり使わない（o に似る）。",
+    "de": "Ein griechischer Buchstabe; selten benutzt (sieht aus wie o).",
+    "es": "Una letra griega; poco usada (parece una o).",
+    "fr": "Une lettre grecque ; peu utilisée (ressemble à o).",
+    "it": "Una lettera greca; poco usata (sembra una o).",
+    "pt-BR": "Uma letra grega; pouco usada (parece um o).",
+    "id": "Huruf Yunani; jarang dipakai (mirip o).",
+    "ko": "그리스 문자. 거의 쓰지 않음 (o와 닮음).",
+    "zh-TW": "希臘字母；很少用（像 o）。"
    },
    "related": [],
    "examples": []
@@ -2293,7 +3957,15 @@
   "greek-rho": {
    "summary": {
     "en": "A Greek letter; often density, correlation.",
-    "ja": "ギリシャ文字。よく使う意味：密度、相関。"
+    "ja": "ギリシャ文字。よく使う意味：密度、相関。",
+    "de": "Ein griechischer Buchstabe; oft Dichte, Korrelation.",
+    "es": "Una letra griega; a menudo densidad, correlación.",
+    "fr": "Une lettre grecque ; souvent la densité, la corrélation.",
+    "it": "Una lettera greca; spesso densità, correlazione.",
+    "pt-BR": "Uma letra grega; muitas vezes densidade, correlação.",
+    "id": "Huruf Yunani; sering massa jenis, korelasi.",
+    "ko": "그리스 문자. 밀도, 상관.",
+    "zh-TW": "希臘字母；常表示密度、相關。"
    },
    "related": [],
    "examples": []
@@ -2301,7 +3973,15 @@
   "greek-sigma": {
    "summary": {
     "en": "A Greek letter; often the standard deviation.",
-    "ja": "ギリシャ文字。よく使う意味：標準偏差。"
+    "ja": "ギリシャ文字。よく使う意味：標準偏差。",
+    "de": "Ein griechischer Buchstabe; oft die Standardabweichung.",
+    "es": "Una letra griega; a menudo la desviación típica.",
+    "fr": "Une lettre grecque ; souvent l’écart type.",
+    "it": "Una lettera greca; spesso la deviazione standard.",
+    "pt-BR": "Uma letra grega; muitas vezes o desvio padrão.",
+    "id": "Huruf Yunani; sering simpangan baku.",
+    "ko": "그리스 문자. 표준편차.",
+    "zh-TW": "希臘字母；常表示標準差。"
    },
    "related": [],
    "examples": []
@@ -2309,7 +3989,15 @@
   "greek-tau": {
    "summary": {
     "en": "A Greek letter; often time constants; 2π.",
-    "ja": "ギリシャ文字。よく使う意味：時定数、2π。"
+    "ja": "ギリシャ文字。よく使う意味：時定数、2π。",
+    "de": "Ein griechischer Buchstabe; oft Zeitkonstanten; 2π.",
+    "es": "Una letra griega; a menudo constantes de tiempo; 2π.",
+    "fr": "Une lettre grecque ; souvent des constantes de temps ; 2π.",
+    "it": "Una lettera greca; spesso costanti di tempo; 2π.",
+    "pt-BR": "Uma letra grega; muitas vezes constantes de tempo; 2π.",
+    "id": "Huruf Yunani; sering konstanta waktu; 2π.",
+    "ko": "그리스 문자. 시간 상수; 2π.",
+    "zh-TW": "希臘字母；常表示時間常數；2π。"
    },
    "related": [],
    "examples": []
@@ -2317,7 +4005,15 @@
   "greek-upsilon": {
    "summary": {
     "en": "A Greek letter; often rarely used.",
-    "ja": "ギリシャ文字。よく使う意味：あまり使わない。"
+    "ja": "ギリシャ文字。よく使う意味：あまり使わない。",
+    "de": "Ein griechischer Buchstabe; selten benutzt.",
+    "es": "Una letra griega; poco usada.",
+    "fr": "Une lettre grecque ; peu utilisée.",
+    "it": "Una lettera greca; poco usata.",
+    "pt-BR": "Uma letra grega; pouco usada.",
+    "id": "Huruf Yunani; jarang dipakai.",
+    "ko": "그리스 문자. 거의 쓰지 않음.",
+    "zh-TW": "希臘字母；很少用。"
    },
    "related": [],
    "examples": []
@@ -2325,7 +4021,15 @@
   "greek-phi": {
    "summary": {
     "en": "A Greek letter; often angles; the golden ratio 1.618….",
-    "ja": "ギリシャ文字。よく使う意味：角、黄金比 1.618…。"
+    "ja": "ギリシャ文字。よく使う意味：角、黄金比 1.618…。",
+    "de": "Ein griechischer Buchstabe; oft Winkel; der Goldene Schnitt 1,618….",
+    "es": "Una letra griega; a menudo ángulos; la razón áurea 1,618….",
+    "fr": "Une lettre grecque ; souvent des angles ; le nombre d’or 1,618….",
+    "it": "Una lettera greca; spesso angoli; la sezione aurea 1,618….",
+    "pt-BR": "Uma letra grega; muitas vezes ângulos; a razão áurea 1,618….",
+    "id": "Huruf Yunani; sering sudut; rasio emas 1,618….",
+    "ko": "그리스 문자. 각; 황금비 1.618….",
+    "zh-TW": "希臘字母；常表示角度；黃金比例 1.618…。"
    },
    "related": [],
    "examples": []
@@ -2333,7 +4037,15 @@
   "greek-chi": {
    "summary": {
     "en": "A Greek letter; often the chi-squared distribution.",
-    "ja": "ギリシャ文字。よく使う意味：カイ 2 乗分布。"
+    "ja": "ギリシャ文字。よく使う意味：カイ 2 乗分布。",
+    "de": "Ein griechischer Buchstabe; oft die Chi-Quadrat-Verteilung.",
+    "es": "Una letra griega; a menudo la distribución ji cuadrado.",
+    "fr": "Une lettre grecque ; souvent la loi du khi deux.",
+    "it": "Una lettera greca; spesso la distribuzione chi quadrato.",
+    "pt-BR": "Uma letra grega; muitas vezes a distribuição qui-quadrado.",
+    "id": "Huruf Yunani; sering distribusi chi-kuadrat.",
+    "ko": "그리스 문자. 카이제곱 분포.",
+    "zh-TW": "希臘字母；常表示卡方分布。"
    },
    "related": [],
    "examples": []
@@ -2341,7 +4053,15 @@
   "greek-psi": {
    "summary": {
     "en": "A Greek letter; often wave functions.",
-    "ja": "ギリシャ文字。よく使う意味：波動関数。"
+    "ja": "ギリシャ文字。よく使う意味：波動関数。",
+    "de": "Ein griechischer Buchstabe; oft Wellenfunktionen.",
+    "es": "Una letra griega; a menudo funciones de onda.",
+    "fr": "Une lettre grecque ; souvent des fonctions d’onde.",
+    "it": "Una lettera greca; spesso funzioni d’onda.",
+    "pt-BR": "Uma letra grega; muitas vezes funções de onda.",
+    "id": "Huruf Yunani; sering fungsi gelombang.",
+    "ko": "그리스 문자. 파동 함수.",
+    "zh-TW": "希臘字母；常表示波函數。"
    },
    "related": [],
    "examples": []
@@ -2349,7 +4069,15 @@
   "greek-omega": {
    "summary": {
     "en": "A Greek letter; often angular velocity.",
-    "ja": "ギリシャ文字。よく使う意味：角速度。"
+    "ja": "ギリシャ文字。よく使う意味：角速度。",
+    "de": "Ein griechischer Buchstabe; oft die Winkelgeschwindigkeit.",
+    "es": "Una letra griega; a menudo la velocidad angular.",
+    "fr": "Une lettre grecque ; souvent la vitesse angulaire.",
+    "it": "Una lettera greca; spesso la velocità angolare.",
+    "pt-BR": "Uma letra grega; muitas vezes a velocidade angular.",
+    "id": "Huruf Yunani; sering kecepatan sudut.",
+    "ko": "그리스 문자. 각속도.",
+    "zh-TW": "希臘字母；常表示角速度。"
    },
    "related": [],
    "examples": []
@@ -2357,7 +4085,15 @@
   "greek-theta-capital": {
    "summary": {
     "en": "A Greek letter; often the order of growth.",
-    "ja": "ギリシャ文字。よく使う意味：増え方の程度。"
+    "ja": "ギリシャ文字。よく使う意味：増え方の程度。",
+    "de": "Ein griechischer Buchstabe; oft die Wachstumsordnung.",
+    "es": "Una letra griega; a menudo el orden de crecimiento.",
+    "fr": "Une lettre grecque ; souvent l’ordre de croissance.",
+    "it": "Una lettera greca; spesso l’ordine di crescita.",
+    "pt-BR": "Uma letra grega; muitas vezes a ordem de crescimento.",
+    "id": "Huruf Yunani; sering orde pertumbuhan.",
+    "ko": "그리스 문자. 증가의 차수.",
+    "zh-TW": "希臘字母；常表示成長的階。"
    },
    "related": [],
    "examples": []
@@ -2365,7 +4101,15 @@
   "greek-lambda-capital": {
    "summary": {
     "en": "A Greek letter; often a diagonal matrix of eigenvalues.",
-    "ja": "ギリシャ文字。よく使う意味：固有値の対角行列。"
+    "ja": "ギリシャ文字。よく使う意味：固有値の対角行列。",
+    "de": "Ein griechischer Buchstabe; oft eine Diagonalmatrix der Eigenwerte.",
+    "es": "Una letra griega; a menudo una matriz diagonal de valores propios.",
+    "fr": "Une lettre grecque ; souvent une matrice diagonale de valeurs propres.",
+    "it": "Una lettera greca; spesso una matrice diagonale di autovalori.",
+    "pt-BR": "Uma letra grega; muitas vezes uma matriz diagonal de autovalores.",
+    "id": "Huruf Yunani; sering matriks diagonal nilai eigen.",
+    "ko": "그리스 문자. 고윳값의 대각행렬.",
+    "zh-TW": "希臘字母；常表示特徵值的對角矩陣。"
    },
    "related": [],
    "examples": []
@@ -2373,7 +4117,15 @@
   "greek-xi-capital": {
    "summary": {
     "en": "A Greek letter; often rarely used.",
-    "ja": "ギリシャ文字。よく使う意味：あまり使わない。"
+    "ja": "ギリシャ文字。よく使う意味：あまり使わない。",
+    "de": "Ein griechischer Buchstabe; selten benutzt.",
+    "es": "Una letra griega; poco usada.",
+    "fr": "Une lettre grecque ; peu utilisée.",
+    "it": "Una lettera greca; poco usata.",
+    "pt-BR": "Uma letra grega; pouco usada.",
+    "id": "Huruf Yunani; jarang dipakai.",
+    "ko": "그리스 문자. 거의 쓰지 않음.",
+    "zh-TW": "希臘字母；很少用。"
    },
    "related": [],
    "examples": []
@@ -2381,7 +4133,15 @@
   "greek-pi-capital": {
    "summary": {
     "en": "A Greek letter; often products (the sign ∏ is another character).",
-    "ja": "ギリシャ文字。よく使う意味：積（記号の ∏ は別の字）。"
+    "ja": "ギリシャ文字。よく使う意味：積（記号の ∏ は別の字）。",
+    "de": "Ein griechischer Buchstabe; oft Produkte (das Zeichen ∏ ist ein anderes Zeichen).",
+    "es": "Una letra griega; a menudo productos (el signo ∏ es otro carácter).",
+    "fr": "Une lettre grecque ; souvent des produits (le signe ∏ est un autre caractère).",
+    "it": "Una lettera greca; spesso prodotti (il segno ∏ è un altro carattere).",
+    "pt-BR": "Uma letra grega; muitas vezes produtos (o sinal ∏ é outro caractere).",
+    "id": "Huruf Yunani; sering hasil kali (tanda ∏ adalah karakter lain).",
+    "ko": "그리스 문자. 곱 (기호 ∏는 다른 문자).",
+    "zh-TW": "希臘字母；常表示連乘積（符號 ∏ 是另一個字元）。"
    },
    "related": [],
    "examples": []
@@ -2389,7 +4149,15 @@
   "greek-phi-capital": {
    "summary": {
     "en": "A Greek letter; often the normal distribution function; flux.",
-    "ja": "ギリシャ文字。よく使う意味：正規分布の分布関数、流束。"
+    "ja": "ギリシャ文字。よく使う意味：正規分布の分布関数、流束。",
+    "de": "Ein griechischer Buchstabe; oft die Verteilungsfunktion der Normalverteilung; Fluss.",
+    "es": "Una letra griega; a menudo la función de distribución normal; el flujo.",
+    "fr": "Une lettre grecque ; souvent la fonction de répartition de la loi normale ; le flux.",
+    "it": "Una lettera greca; spesso la funzione di ripartizione normale; il flusso.",
+    "pt-BR": "Uma letra grega; muitas vezes a função de distribuição normal; o fluxo.",
+    "id": "Huruf Yunani; sering fungsi distribusi normal; fluks.",
+    "ko": "그리스 문자. 정규분포의 분포함수; 선속.",
+    "zh-TW": "希臘字母；常表示常態分布函數；通量。"
    },
    "related": [],
    "examples": []
@@ -2397,7 +4165,15 @@
   "greek-psi-capital": {
    "summary": {
     "en": "A Greek letter; often wave functions.",
-    "ja": "ギリシャ文字。よく使う意味：波動関数。"
+    "ja": "ギリシャ文字。よく使う意味：波動関数。",
+    "de": "Ein griechischer Buchstabe; oft Wellenfunktionen.",
+    "es": "Una letra griega; a menudo funciones de onda.",
+    "fr": "Une lettre grecque ; souvent des fonctions d’onde.",
+    "it": "Una lettera greca; spesso funzioni d’onda.",
+    "pt-BR": "Uma letra grega; muitas vezes funções de onda.",
+    "id": "Huruf Yunani; sering fungsi gelombang.",
+    "ko": "그리스 문자. 파동 함수.",
+    "zh-TW": "希臘字母；常表示波函數。"
    },
    "related": [],
    "examples": []
@@ -2405,7 +4181,15 @@
   "greek-omega-capital": {
    "summary": {
     "en": "A Greek letter; often the ohm; a sample space.",
-    "ja": "ギリシャ文字。よく使う意味：オーム、標本空間。"
+    "ja": "ギリシャ文字。よく使う意味：オーム、標本空間。",
+    "de": "Ein griechischer Buchstabe; oft das Ohm; ein Ergebnisraum.",
+    "es": "Una letra griega; a menudo el ohmio; un espacio muestral.",
+    "fr": "Une lettre grecque ; souvent l’ohm ; un univers des possibles.",
+    "it": "Una lettera greca; spesso l’ohm; uno spazio campionario.",
+    "pt-BR": "Uma letra grega; muitas vezes o ohm; um espaço amostral.",
+    "id": "Huruf Yunani; sering ohm; ruang sampel.",
+    "ko": "그리스 문자. 옴; 표본공간.",
+    "zh-TW": "希臘字母；常表示歐姆；樣本空間。"
    },
    "related": [],
    "examples": []

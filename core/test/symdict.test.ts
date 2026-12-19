@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { SYMBOLS, FIELDS, symbolById } from '../src/symbols.ts';
+import { SYMBOLS, FIELDS, LANGS, symbolById } from '../src/symbols.ts';
 
 type Text = { readonly [lang: string]: string };
 type Entry = { readonly summary: Text; readonly trap?: Text; readonly related: readonly string[]; readonly examples: readonly { readonly input: string; readonly expect: string; readonly angle?: string }[] };
@@ -23,10 +23,29 @@ test('every symbol of the ledger has its summary (en, ja); no entry of an unknow
   for (const f of FIELDS) assert.ok(d.fields[f] && d.fields[f].en && d.fields[f].ja, f);
 });
 
+// S4 (12-20): the 8 other languages written (from /home/claude/gen-backup/s4/<lang>.tsv): every summary, trap and overview in all 10, and
+// the name and reading of every symbol of the ledger in all 10 (the titles of the keys, the screen readers and the search by name)
+test('S4: every symbol, trap and field overview in all 10 languages; every name and reading of the ledger in all 10', () => {
+  const miss: string[] = [];
+  for (const l of LANGS) {
+    for (const [id, e] of Object.entries(d.symbols)) {
+      if (!e.summary[l]) miss.push(l + ' summary ' + id);
+      if (e.trap && !e.trap[l]) miss.push(l + ' trap ' + id);
+    }
+    for (const f of FIELDS) if (!(d.fields[f] && d.fields[f][l])) miss.push(l + ' field ' + f);
+    for (const s of SYMBOLS) {
+      const n = s.name as Text, r = s.reading as Text;
+      if (!n[l]) miss.push(l + ' name ' + s.id);
+      if (!r[l]) miss.push(l + ' reading ' + s.id);
+    }
+  }
+  assert.deepEqual(miss.slice(0, 8), [], miss.length + ' missing');
+});
+
 test('the scripts of the page are what the source gives (python3 -I manual/symdict.py writes them), each under 60,000 bytes', () => {
   const dir = new URL('app/assets/symdict/', root);
   const files = readdirSync(dir).filter((f) => f.endsWith('.js'));
-  assert.ok(files.includes('en.js') && files.includes('ja.js'), files.join());
+  assert.deepEqual(files.map((f) => f.slice(0, -3)).sort(), [...LANGS].sort(), files.join()); // (S4: one script a language)
   for (const f of files) {
     const lang = f.slice(0, -3), text = readFileSync(new URL(f, dir), 'utf8');
     assert.ok(statSync(new URL(f, dir)).size < 60000, f);

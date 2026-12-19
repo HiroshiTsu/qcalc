@@ -409,7 +409,9 @@ test('S2: what a key types (the ins of the ledger or its first character; the fo
   // alone when they are the same, English where the language is not written yet (until S4)
   const T = (id: string, l: string) => keyOf(symbolById(id) as never, l).title;
   assert.equal(T('sum', 'en'), 'summation (sum)'); assert.equal(T('sum', 'ja'), '総和（シグマ）（しぐま）'); assert.equal(T('pi', 'en'), (symbolById('pi') as never as { name: { en: string } }).name.en);
-  assert.equal(T('sum', 'de'), 'summation (sum)'); assert.equal(T('le', 'zh-TW'), 'less than or equal to (is at most)');
+  // (S4, 12-20: the 8 other languages written: German Summe, its reading the same word; Chinese with full-width brackets; a language not
+  // written falls back to English)
+  assert.equal(T('sum', 'de'), 'Summe'); assert.equal(T('le', 'zh-TW'), '小於或等於（小於等於）'); assert.equal(T('sum', 'xx'), 'summation (sum)');
 });
 
 test('S2: recent and pinned symbols — kept only as ids of the ledger, the newest first, without repeats, at most 12 recent and 20 pinned', () => {
