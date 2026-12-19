@@ -14017,7 +14017,6 @@
     if (!U.box.hidden) areaPairChanged();
   }
   const areaG = () => (P.areaUI.f2.value === 'axis' ? null : P.series[Number(P.areaUI.f2.value)]);
-  const areaGExpr = () => { const g = areaG(); return g ? g.expr : '0'; };
   // the crossing points of the two functions in the drawn values, then exact or precise ones
   // (feature/ratings, VR01) a or b changed by the person (typed, or an edge of the area dragged): counted, so that a
   // search of the crossing points begun before does not write its range over it
@@ -25818,7 +25817,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const CODECS = QalcCore.codec.registry();
   // ((QRF-04) moneyStep, the step as a JavaScript number, dropped: nothing used it after the price tool worked on decimals)
   const moneyStepText = () => QalcCore.shop.moneyStepText(coreMoney());
-  const moneyScale = () => QalcCore.shop.moneyScale(coreMoney());
   // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
   // is chosen (numFmtTools), as the expression being typed is
   const toolBoxes = new Map();
