@@ -214,6 +214,8 @@ test('findSymbols: the order (the key typed in full, then a name before a readin
   assert.equal(ids('de', 'en', 6), 'delta-capital def-equal derivative decimal-mark degree det');
   assert.equal(ids('かく', 'ja', 6), 'angle degree probability brackets');
   assert.equal(findSymbols('in', 'en', 3).length, 3); assert.equal(ids('in', 'en', 1), 'in'); assert.equal(ids('lo', 'en', 2), 'log log-base');
+  // the first key found at the second place of the keys (a mutant of lo !== -1, lo !== 1, missed them: CI of 3c159d28)
+  assert.equal(ids('absolute value of', 'en', 3), 'abs'); assert.equal(ids('2乗', 'ja', 1), 'squared'); assert.equal(ids('zzz', 'en', 3), '');
 });
 
 test('the merged reading at its edges: brackets of other kinds, edits not in order, ¬ by what is inside its brackets only, a rule not at the start', () => {
