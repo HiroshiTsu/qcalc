@@ -1,0 +1,2414 @@
+{
+ "note": "The dictionary of symbols (D-054 S3): the summary, trap, related symbols and examples of each symbol of core/src/symbols.ts, from plan/symbols-d054 (4db7df9; the examples checked with mpmath there, 123/123), and an overview of each field. Built into app/assets/symdict/<lang>.js by manual/symdict.py. Texts by language; a language left out falls back to English. Examples changed for QCalc (12-20, measured with the engine of the app): cdot, plus-minus, arcminute, arcsecond, transpose (the forms QCalc computes, a trap says why); rank: none (no rank of a matrix in the engine).",
+ "fields": {
+  "arith": {
+   "en": "The signs of the four operations, powers, roots and percent: what every calculation is made of.",
+   "ja": "四則演算・累乗・根号・パーセントの記号。どの計算にも使う基本です。"
+  },
+  "relation": {
+   "en": "Signs that compare two values or define one: equal, not equal, less, greater. The answer is true (1) or false (0).",
+   "ja": "2 つの値を比べる・決める記号：等しい・等しくない・小さい・大きい。答えは真（1）か偽（0）。"
+  },
+  "number": {
+   "en": "Signs that stand for numbers: π, e, infinity, the decimal point and the power of ten.",
+   "ja": "数を表す記号：π、e、無限大、小数点、10 のべき。"
+  },
+  "set": {
+   "en": "Sets and their relations: element of, subset, union, intersection. The tool of sets works them out.",
+   "ja": "集合とその関係：要素、部分集合、和集合、共通部分。集合の道具で計算します。"
+  },
+  "logic": {
+   "en": "And, or, not, implies: the signs of logic. True and false are 1 and 0; the tool of logic makes truth tables.",
+   "ja": "かつ・または・でない・ならば：論理の記号。真と偽は 1 と 0。論理の道具で真理値表を作れます。"
+  },
+  "function": {
+   "en": "Signs around or after a value that make a function of it: floor, ceiling, sign, maximum, minimum, the gamma function.",
+   "ja": "値を囲む・後ろに付けて関数にする記号：床・天井・符号・最大・最小・ガンマ関数。"
+  },
+  "trig": {
+   "en": "Sine, cosine, tangent and their inverses, the hyperbolic functions, and the units of angles.",
+   "ja": "サイン・コサイン・タンジェントと逆関数、双曲線関数、角度の単位。"
+  },
+  "explog": {
+   "en": "Exponentials and logarithms. In QCalc log without a base is the natural logarithm; log₁₀ or lg is the common one.",
+   "ja": "指数と対数。QCalc では底のない log は自然対数。常用対数は log₁₀ か lg。"
+  },
+  "calculus": {
+   "en": "Limits, sums, products, integrals and derivatives. Each key opens a form with its boxes.",
+   "ja": "極限・和・積・積分・微分。キーを押すと、箱のある入力の形が開きます。"
+  },
+  "vector": {
+   "en": "Vectors: their length (norm), the dot product and the cross product.",
+   "ja": "ベクトル：長さ（ノルム）、内積、外積。"
+  },
+  "matrix": {
+   "en": "Matrices: transpose, determinant, trace and the identity matrix. ▦ on the page Matrix makes one.",
+   "ja": "行列：転置・行列式・トレース・単位行列。行列のページの ▦ で作れます。"
+  },
+  "complex": {
+   "en": "Complex numbers: i, the conjugate, the real and imaginary parts and the argument.",
+   "ja": "複素数：i、共役、実部と虚部、偏角。"
+  },
+  "combinatorics": {
+   "en": "Counting: factorial, combinations ₙCᵣ and permutations ₙPᵣ.",
+   "ja": "場合の数：階乗、組合せ ₙCᵣ、順列 ₙPᵣ。"
+  },
+  "probability": {
+   "en": "Probability: the signs of events and expected values; written in notes, worked out with the tool of statistics.",
+   "ja": "確率：事象と期待値の記号。メモに書き、統計の道具で計算します。"
+  },
+  "geometry": {
+   "en": "Geometry: angles, parallel and perpendicular lines, triangles. Most are signs for writing; ∠ makes a number in polar form.",
+   "ja": "図形：角・平行・垂直・三角形。ほとんどは書くための記号。∠ は極形式の数を作ります。"
+  },
+  "greek": {
+   "en": "Greek letters. The small ones but π are letters (unknowns) in QCalc; the constants they stand for in physics have names.",
+   "ja": "ギリシャ文字。π 以外の小文字は QCalc では文字（未知数）。物理で表す定数は名前で入れます。"
+  },
+  "bracket": {
+   "en": "Brackets: ( ) for the order, [ ] for vectors and matrices, { } for sets.",
+   "ja": "かっこ：( ) は計算の順序、[ ] はベクトルと行列、{ } は集合。"
+  },
+  "misc": {
+   "en": "Other signs used to write mathematics.",
+   "ja": "そのほかの、数学を書くための記号。"
+  }
+ },
+ "symbols": {
+  "plus": {
+   "summary": {
+    "en": "Adds two numbers; also the sign of a positive number.",
+    "ja": "2 つの数を足す。正の数の符号にも使う。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "2 + 3",
+     "expect": "5"
+    }
+   ]
+  },
+  "minus": {
+   "summary": {
+    "en": "Subtracts; before a number, makes it negative.",
+    "ja": "引き算。数の前では負の数を表す。"
+   },
+   "trap": {
+    "en": "−2² is −(2²) = −4, not (−2)² = 4.",
+    "ja": "−2² は −(2²) = −4 で、(−2)² = 4 ではない。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "5 − 8",
+     "expect": "-3"
+    },
+    {
+     "input": "−2^2",
+     "expect": "-4"
+    }
+   ]
+  },
+  "times": {
+   "summary": {
+    "en": "Multiplies two numbers. Between vectors it is the cross product.",
+    "ja": "2 つの数を掛ける。ベクトルの間では外積を表す。"
+   },
+   "trap": {
+    "en": "Between two vectors × is the cross product: QCalc writes cross(a, b).",
+    "ja": "ベクトルどうしの × は外積。QCalc では cross(a, b) と書く。"
+   },
+   "related": [
+    "cdot",
+    "cross"
+   ],
+   "examples": [
+    {
+     "input": "6 × 7",
+     "expect": "42"
+    }
+   ]
+  },
+  "cdot": {
+   "summary": {
+    "en": "A product of numbers; between two vectors, their inner (dot) product.",
+    "ja": "数の積。2 つのベクトルの間では内積を表す。"
+   },
+   "related": [
+    "times",
+    "dot"
+   ],
+   "examples": [
+    {
+     "input": "2 · 3",
+     "expect": "6"
+    },
+    {
+     "input": "dot([1, 2], [3, 4])",
+     "expect": "11"
+    }
+   ],
+   "trap": {
+    "en": "Between two vectors QCalc asks for dot([1, 2], [3, 4]); [1, 2] · [3, 4] is not worked out.",
+    "ja": "ベクトルどうしは dot([1, 2], [3, 4]) で計算します。[1, 2] · [3, 4] は計算しません。"
+   }
+  },
+  "divide": {
+   "summary": {
+    "en": "Divides a number by another. Mostly in primary school; later a fraction or a slash is written.",
+    "ja": "数を別の数で割る。主に小学校で使い、その後は分数や斜線で書く。"
+   },
+   "related": [
+    "slash",
+    "fraction"
+   ],
+   "examples": [
+    {
+     "input": "7 ÷ 2",
+     "expect": "3.5"
+    },
+    {
+     "input": "6 ÷ 2(1 + 2)",
+     "expect": "1"
+    }
+   ]
+  },
+  "slash": {
+   "summary": {
+    "en": "A fraction on one line: a/b is a divided by b.",
+    "ja": "1 行で書いた分数。a/b は a を b で割ったもの。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "7/2",
+     "expect": "3.5"
+    },
+    {
+     "input": "1/3 + 1/4",
+     "expect": "0.58333333333333333333"
+    }
+   ]
+  },
+  "fraction": {
+   "summary": {
+    "en": "A numerator over a denominator. In Japanese it is read from the bottom: 3/4 is \"4 bun no 3\".",
+    "ja": "分子と分母。日本語は下から読む（3/4 は「4 分の 3」）。"
+   },
+   "related": [
+    "slash"
+   ],
+   "examples": [
+    {
+     "input": "3⁄4",
+     "expect": "0.75"
+    }
+   ]
+  },
+  "plus-minus": {
+   "summary": {
+    "en": "Two values at once (x = 1 ± √2), or a value with its uncertainty (5.0 ± 0.1 m).",
+    "ja": "2 つの値をまとめて書く（x = 1 ± √2）。または値とその不確かさ（5.0 ± 0.1 m）。"
+   },
+   "related": [
+    "minus-plus"
+   ],
+   "examples": [
+    {
+     "input": "(10 ± 1) × 2",
+     "expect": "20.0±2.0"
+    }
+   ],
+   "trap": {
+    "en": "QCalc works ± as a value with its uncertainty: (10 ± 1) × 2 = 20 ± 2. For the two values of x = 1 ± √2, work out 1 + √2 and 1 − √2.",
+    "ja": "QCalc は ± を誤差つきの値として計算します：(10 ± 1) × 2 = 20 ± 2。x = 1 ± √2 の 2 つの値は 1 + √2 と 1 − √2 で計算します。"
+   }
+  },
+  "minus-plus": {
+   "summary": {
+    "en": "Goes with ±: where ± takes +, ∓ takes −, and the other way round.",
+    "ja": "± と組で使い、± が + のとき − を、− のとき + をとる。"
+   },
+   "related": [
+    "plus-minus"
+   ],
+   "examples": []
+  },
+  "percent": {
+   "summary": {
+    "en": "A hundredth: 15 % = 0.15.",
+    "ja": "100 分の 1。15 % = 0.15。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "15%",
+     "expect": "0.15"
+    },
+    {
+     "input": "50 + 10%",
+     "expect": "55"
+    }
+   ]
+  },
+  "permille": {
+   "summary": {
+    "en": "A thousandth: 5 ‰ = 0.005 (slopes, salt in sea water).",
+    "ja": "1000 分の 1。5 ‰ = 0.005（坂の勾配、海水の塩分など）。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "5‰ × 1000",
+     "expect": "5"
+    }
+   ]
+  },
+  "power": {
+   "summary": {
+    "en": "a^n multiplies a by itself n times; written small and raised in print.",
+    "ja": "a^n は a を n 回掛けたもの。印刷では右上に小さく書く。"
+   },
+   "trap": {
+    "en": "2^3^2 is 2^(3^2) = 512: powers are read from the right.",
+    "ja": "2^3^2 は 2^(3^2) = 512。べき乗は右から読む。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "2^10",
+     "expect": "1024"
+    },
+    {
+     "input": "2^3^2",
+     "expect": "512"
+    }
+   ]
+  },
+  "squared": {
+   "summary": {
+    "en": "The square of the number before it.",
+    "ja": "直前の数の 2 乗。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "3²",
+     "expect": "9"
+    }
+   ]
+  },
+  "cubed": {
+   "summary": {
+    "en": "The cube of the number before it.",
+    "ja": "直前の数の 3 乗。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "2³",
+     "expect": "8"
+    }
+   ]
+  },
+  "superscript": {
+   "summary": {
+    "en": "A power written with raised digits, as pasted from other apps (2⁵, 10⁻³).",
+    "ja": "上付きの数字で書いたべき乗（ほかのアプリから貼った 2⁵、10⁻³ など）。"
+   },
+   "related": [
+    "power",
+    "squared",
+    "cubed"
+   ],
+   "examples": [
+    {
+     "input": "2⁵",
+     "expect": "32"
+    },
+    {
+     "input": "10⁻³",
+     "expect": "0.001"
+    }
+   ]
+  },
+  "sqrt": {
+   "summary": {
+    "en": "The non-negative number whose square is the number under it.",
+    "ja": "2 乗するとその数になる、0 以上の数。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "√(2)",
+     "expect": "1.4142135623730950488"
+    },
+    {
+     "input": "√2 × √8",
+     "expect": "4"
+    }
+   ]
+  },
+  "cbrt": {
+   "summary": {
+    "en": "The number whose cube is the number under it; of a negative number, a negative number.",
+    "ja": "3 乗するとその数になる数。負の数の 3 乗根は負の数。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "∛(27)",
+     "expect": "3"
+    },
+    {
+     "input": "∛(−8)",
+     "expect": "-2"
+    }
+   ]
+  },
+  "fourth-root": {
+   "summary": {
+    "en": "The non-negative number whose fourth power is the number under it.",
+    "ja": "4 乗するとその数になる、0 以上の数。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "∜(16)",
+     "expect": "2"
+    }
+   ]
+  },
+  "factorial": {
+   "summary": {
+    "en": "n! = 1 × 2 × … × n, the number of ways to put n things in a row; 0! = 1.",
+    "ja": "n! = 1 × 2 × … × n。n 個を一列に並べる方法の数。0! = 1。"
+   },
+   "trap": {
+    "en": "Of a number that is not a whole number it is the gamma function: 0.5! = Γ(1.5).",
+    "ja": "整数でない数の ! はガンマ関数：0.5! = Γ(1.5)。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "5!",
+     "expect": "120"
+    },
+    {
+     "input": "0!",
+     "expect": "1"
+    }
+   ]
+  },
+  "double-factorial": {
+   "summary": {
+    "en": "n!! multiplies every second number down from n: 5!! = 5 × 3 × 1.",
+    "ja": "n から 1 つおきに掛ける：5!! = 5 × 3 × 1。"
+   },
+   "trap": {
+    "en": "5!! is not (5!)!.",
+    "ja": "5!! は (5!)! ではない。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "5!!",
+     "expect": "15"
+    }
+   ]
+  },
+  "abs": {
+   "summary": {
+    "en": "The distance from 0: |−3| = 3. Of a complex number, its modulus.",
+    "ja": "0 からの距離：|−3| = 3。複素数では大きさ。"
+   },
+   "related": [
+    "norm"
+   ],
+   "examples": [
+    {
+     "input": "|−3|",
+     "expect": "3"
+    },
+    {
+     "input": "|3 + 4i|",
+     "expect": "5"
+    }
+   ]
+  },
+  "floor": {
+   "summary": {
+    "en": "The largest whole number not above x: ⌊2.7⌋ = 2, ⌊−2.7⌋ = −3.",
+    "ja": "x 以下で最大の整数：⌊2.7⌋ = 2、⌊−2.7⌋ = −3。"
+   },
+   "related": [
+    "ceil",
+    "brackets"
+   ],
+   "examples": [
+    {
+     "input": "⌊2.7⌋",
+     "expect": "2"
+    },
+    {
+     "input": "⌊−2.7⌋",
+     "expect": "-3"
+    }
+   ]
+  },
+  "ceil": {
+   "summary": {
+    "en": "The smallest whole number not below x: ⌈2.1⌉ = 3.",
+    "ja": "x 以上で最小の整数：⌈2.1⌉ = 3。"
+   },
+   "related": [
+    "floor"
+   ],
+   "examples": [
+    {
+     "input": "⌈2.1⌉",
+     "expect": "3"
+    }
+   ]
+  },
+  "mod": {
+   "summary": {
+    "en": "The remainder after division: 10 mod 3 = 1.",
+    "ja": "割った余り：10 mod 3 = 1。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "10 mod 3",
+     "expect": "1"
+    },
+    {
+     "input": "−7 mod 3",
+     "expect": "2"
+    }
+   ]
+  },
+  "decimal-mark": {
+   "summary": {
+    "en": "Separates the whole part from the decimals: a point in English and Japanese, a comma in German, French and others.",
+    "ja": "整数の部分と小数の部分を分ける。英語・日本語は点、ドイツ語・フランス語などはコンマ。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "1.5 + 1",
+     "expect": "2.5"
+    }
+   ]
+  },
+  "e-notation": {
+   "summary": {
+    "en": "1.5E3 means 1.5 × 10³ = 1500, as calculators write it.",
+    "ja": "1.5E3 は 1.5 × 10³ = 1500。電卓の書き方。"
+   },
+   "related": [
+    "e"
+   ],
+   "examples": [
+    {
+     "input": "1.5E3",
+     "expect": "1500"
+    }
+   ]
+  },
+  "equals": {
+   "summary": {
+    "en": "The two sides are the same value.",
+    "ja": "両辺が同じ値であること。"
+   },
+   "related": [
+    "def-equal",
+    "identical"
+   ],
+   "examples": [
+    {
+     "input": "2 + 2 = 4",
+     "expect": "true"
+    }
+   ]
+  },
+  "neq": {
+   "summary": {
+    "en": "The two sides are different values.",
+    "ja": "両辺の値が違うこと。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "3 ≠ 4",
+     "expect": "true"
+    }
+   ]
+  },
+  "approx": {
+   "summary": {
+    "en": "Close in value, not exactly equal: π ≈ 3.14.",
+    "ja": "値が近いが、等しくはない：π ≈ 3.14。"
+   },
+   "trap": {
+    "en": "Typed in the field, QCalc 2.1.1 drops what follows it without an error (see the measurement).",
+    "ja": "QCalc 2.1.1 では入力欄に打つと、その後ろを捨ててしまう（計測を見る）。"
+   },
+   "related": [
+    "equals"
+   ],
+   "examples": []
+  },
+  "identical": {
+   "summary": {
+    "en": "Equal for every value (an identity), or the same remainder (a ≡ b mod n); in Japanese geometry, congruent figures.",
+    "ja": "どんな値でも等しい（恒等式）、または余りが同じ（a ≡ b mod n）。日本の図形では合同。"
+   },
+   "related": [
+    "congruent",
+    "mod"
+   ],
+   "examples": []
+  },
+  "less": {
+   "summary": {
+    "en": "The left side is smaller.",
+    "ja": "左辺のほうが小さい。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "2 < 3",
+     "expect": "true"
+    }
+   ]
+  },
+  "greater": {
+   "summary": {
+    "en": "The left side is larger.",
+    "ja": "左辺のほうが大きい。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "3 > 2",
+     "expect": "true"
+    }
+   ]
+  },
+  "le": {
+   "summary": {
+    "en": "The left side is smaller or equal.",
+    "ja": "左辺が右辺以下。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "2 ≤ 3",
+     "expect": "true"
+    },
+    {
+     "input": "2 ≦ 3",
+     "expect": "true"
+    }
+   ]
+  },
+  "ge": {
+   "summary": {
+    "en": "The left side is larger or equal.",
+    "ja": "左辺が右辺以上。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "3 ≥ 3",
+     "expect": "true"
+    },
+    {
+     "input": "3 ≧ 3",
+     "expect": "true"
+    }
+   ]
+  },
+  "much-less": {
+   "summary": {
+    "en": "Smaller by so much that the small one can be left out.",
+    "ja": "無視できるほど小さい。"
+   },
+   "related": [
+    "much-greater"
+   ],
+   "examples": []
+  },
+  "much-greater": {
+   "summary": {
+    "en": "Larger by so much that the other can be left out.",
+    "ja": "ほかを無視できるほど大きい。"
+   },
+   "related": [
+    "much-less"
+   ],
+   "examples": []
+  },
+  "propto": {
+   "summary": {
+    "en": "y ∝ x: y is x times a constant.",
+    "ja": "y ∝ x：y は x の定数倍。"
+   },
+   "trap": {
+    "en": "Typed in the field, QCalc 2.1.1 reads x ∝ y as x × y with only a warning.",
+    "ja": "QCalc 2.1.1 で打つと、x ∝ y を注意だけ出して x × y と読む。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "def-equal": {
+   "summary": {
+    "en": "The left side is a new name for the right side.",
+    "ja": "左辺を右辺の新しい名前として決める。"
+   },
+   "related": [
+    "equals"
+   ],
+   "examples": []
+  },
+  "pi": {
+   "summary": {
+    "en": "The ratio of a circle's circumference to its diameter, 3.14159…",
+    "ja": "円周の長さと直径の比。3.14159…"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "π",
+     "expect": "3.1415926535897932385"
+    },
+    {
+     "input": "2π",
+     "expect": "6.2831853071795864769"
+    }
+   ]
+  },
+  "e": {
+   "summary": {
+    "en": "The base of natural logarithms, 2.71828…; the growth of compound interest without end.",
+    "ja": "自然対数の底。2.71828…。利息を限りなく細かく複利にしたときの増え方。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "e^1",
+     "expect": "2.7182818284590452354"
+    },
+    {
+     "input": "ℯ",
+     "expect": "2.7182818284590452354"
+    }
+   ]
+  },
+  "i": {
+   "summary": {
+    "en": "A number whose square is −1; electrical engineers write j.",
+    "ja": "2 乗すると −1 になる数。電気の分野では j と書く。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "i^2",
+     "expect": "-1"
+    },
+    {
+     "input": "ⅈ^2",
+     "expect": "-1"
+    }
+   ]
+  },
+  "infinity": {
+   "summary": {
+    "en": "Larger than every number; a value only in limits and bounds, not a number to compute with.",
+    "ja": "どの数よりも大きい。極限や範囲の端に使い、ふつうの数としては計算しない。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "1/∞",
+     "expect": "0"
+    }
+   ]
+  },
+  "naturals": {
+   "summary": {
+    "en": "The counting numbers.",
+    "ja": "数えるための数の集まり。"
+   },
+   "related": [
+    "integers"
+   ],
+   "examples": []
+  },
+  "integers": {
+   "summary": {
+    "en": "The whole numbers, negative, zero and positive.",
+    "ja": "負・0・正の整数の集まり。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "rationals": {
+   "summary": {
+    "en": "The numbers that are a fraction of two integers.",
+    "ja": "2 つの整数の分数で表せる数の集まり。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "reals": {
+   "summary": {
+    "en": "Every point of the number line.",
+    "ja": "数直線上のすべての点の集まり。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "complexes": {
+   "summary": {
+    "en": "The numbers a + bi with real a and b.",
+    "ja": "実数 a、b による a + bi の数の集まり。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "empty-set": {
+   "summary": {
+    "en": "The set with no element.",
+    "ja": "要素を 1 つももたない集合。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "in": {
+   "summary": {
+    "en": "x ∈ A: x is one of the elements of A.",
+    "ja": "x ∈ A：x は A の要素の 1 つ。"
+   },
+   "related": [
+    "not-in",
+    "braces"
+   ],
+   "examples": [
+    {
+     "input": "2 ∈ {1, 2}",
+     "expect": "true"
+    }
+   ]
+  },
+  "not-in": {
+   "summary": {
+    "en": "x is not an element of A.",
+    "ja": "x は A の要素ではない。"
+   },
+   "related": [
+    "in"
+   ],
+   "examples": [
+    {
+     "input": "3 ∉ {1, 2}",
+     "expect": "true"
+    }
+   ]
+  },
+  "ni": {
+   "summary": {
+    "en": "A ∋ x: A has x as an element (∈ turned round).",
+    "ja": "A ∋ x：A は x を要素にもつ（∈ の向きを変えたもの）。"
+   },
+   "related": [
+    "in"
+   ],
+   "examples": []
+  },
+  "subset": {
+   "summary": {
+    "en": "Every element of A is in B. Whether A may equal B depends on the text.",
+    "ja": "A の要素はすべて B に入る。A = B を含むかは書き手による。"
+   },
+   "related": [
+    "subseteq",
+    "supset"
+   ],
+   "examples": []
+  },
+  "subseteq": {
+   "summary": {
+    "en": "Every element of A is in B; A may equal B.",
+    "ja": "A の要素はすべて B に入る。A = B でもよい。"
+   },
+   "related": [
+    "subset"
+   ],
+   "examples": []
+  },
+  "proper-subset": {
+   "summary": {
+    "en": "A is inside B and is not all of B.",
+    "ja": "A は B に含まれ、B 全体ではない。"
+   },
+   "related": [
+    "subset"
+   ],
+   "examples": []
+  },
+  "supset": {
+   "summary": {
+    "en": "B ⊃ A: B contains A (⊂ turned round); the same two readings as ⊂.",
+    "ja": "B ⊃ A：B は A を含む（⊂ の向きを変えたもの）。読み方の割れは ⊂ と同じ。"
+   },
+   "related": [
+    "subset",
+    "supseteq"
+   ],
+   "examples": []
+  },
+  "supseteq": {
+   "summary": {
+    "en": "B contains A; they may be equal.",
+    "ja": "B は A を含む。等しくてもよい。"
+   },
+   "related": [
+    "supset"
+   ],
+   "examples": []
+  },
+  "union": {
+   "summary": {
+    "en": "Everything in A or in B (or in both).",
+    "ja": "A か B（または両方）に入るものすべて。"
+   },
+   "related": [
+    "intersection"
+   ],
+   "examples": []
+  },
+  "intersection": {
+   "summary": {
+    "en": "What is in both A and B.",
+    "ja": "A と B の両方に入るもの。"
+   },
+   "related": [
+    "union"
+   ],
+   "examples": []
+  },
+  "set-minus": {
+   "summary": {
+    "en": "What is in A but not in B.",
+    "ja": "A に入り、B に入らないもの。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "complement": {
+   "summary": {
+    "en": "What is not in A (within the whole set being talked about).",
+    "ja": "考えている全体のうち、A に入らないもの。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "cardinality": {
+   "summary": {
+    "en": "How many elements a finite set has.",
+    "ja": "有限の集合の要素の数。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "divides": {
+   "summary": {
+    "en": "a ∣ b: b is a multiple of a.",
+    "ja": "a ∣ b：b は a の倍数。"
+   },
+   "trap": {
+    "en": "Typed in the field, QCalc 2.1.1 drops what follows it.",
+    "ja": "QCalc 2.1.1 では、打つとその後ろを捨ててしまう。"
+   },
+   "related": [
+    "mod"
+   ],
+   "examples": []
+  },
+  "braces": {
+   "summary": {
+    "en": "Lists the elements of a set ({1, 2, 3}), or groups like other brackets.",
+    "ja": "集合の要素を並べる（{1, 2, 3}）。ほかのかっこと同じくまとめにも使う。"
+   },
+   "related": [
+    "in"
+   ],
+   "examples": [
+    {
+     "input": "max({3, 7})",
+     "expect": "7"
+    }
+   ]
+  },
+  "brackets": {
+   "summary": {
+    "en": "A closed interval [a, b], a vector or matrix, or in Japan the Gauss bracket (floor).",
+    "ja": "閉区間 [a, b]、ベクトルや行列、日本ではガウス記号（床関数）。"
+   },
+   "related": [
+    "floor",
+    "det"
+   ],
+   "examples": [
+    {
+     "input": "det([[1, 2], [3, 4]])",
+     "expect": "-2"
+    }
+   ]
+  },
+  "parens": {
+   "summary": {
+    "en": "What is inside is worked out first; also the arguments of a function, f(x).",
+    "ja": "中を先に計算する。関数の引数 f(x) にも使う。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "2(3 + 4)",
+     "expect": "14"
+    }
+   ]
+  },
+  "forall": {
+   "summary": {
+    "en": "What follows holds for every element.",
+    "ja": "すべての要素について、後ろが成り立つ。"
+   },
+   "related": [
+    "exists"
+   ],
+   "examples": []
+  },
+  "exists": {
+   "summary": {
+    "en": "At least one element makes what follows true.",
+    "ja": "少なくとも 1 つの要素で、後ろが成り立つ。"
+   },
+   "related": [
+    "forall",
+    "not-exists"
+   ],
+   "examples": []
+  },
+  "not-exists": {
+   "summary": {
+    "en": "No element makes what follows true.",
+    "ja": "どの要素でも後ろは成り立たない。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "not": {
+   "summary": {
+    "en": "Turns true into false and false into true.",
+    "ja": "真を偽に、偽を真にする。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "¬(1 > 2)",
+     "expect": "true"
+    }
+   ]
+  },
+  "and": {
+   "summary": {
+    "en": "True when both sides are true.",
+    "ja": "両方が真のとき真。"
+   },
+   "related": [
+    "or"
+   ],
+   "examples": [
+    {
+     "input": "(1 < 2) ∧ (2 < 3)",
+     "expect": "true"
+    }
+   ]
+  },
+  "or": {
+   "summary": {
+    "en": "True when at least one side is true.",
+    "ja": "少なくとも一方が真のとき真。"
+   },
+   "related": [
+    "and"
+   ],
+   "examples": [
+    {
+     "input": "(1 > 2) ∨ (2 < 3)",
+     "expect": "true"
+    }
+   ]
+  },
+  "xor": {
+   "summary": {
+    "en": "True when exactly one side is true. ⊕ is also the direct sum and the sum of bits.",
+    "ja": "ちょうど一方だけが真のとき真。⊕ は直和やビットの和にも使う。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "(1 < 2) ⊻ (2 < 3)",
+     "expect": "false"
+    }
+   ]
+  },
+  "implies": {
+   "summary": {
+    "en": "p ⇒ q: whenever p holds, q holds.",
+    "ja": "p ⇒ q：p が成り立つときは必ず q も成り立つ。"
+   },
+   "related": [
+    "iff",
+    "arrow"
+   ],
+   "examples": []
+  },
+  "iff": {
+   "summary": {
+    "en": "Each implies the other: they are true together and false together.",
+    "ja": "互いに他を導く。ともに真、ともに偽。"
+   },
+   "related": [
+    "implies"
+   ],
+   "examples": []
+  },
+  "arrow": {
+   "summary": {
+    "en": "Tends to (x → 0), maps to (f: A → B); in QCalc, converts to a unit.",
+    "ja": "近づく（x → 0）、写す（f: A → B）。QCalc では単位への換算。"
+   },
+   "related": [
+    "lim",
+    "implies"
+   ],
+   "examples": [
+    {
+     "input": "100 km → mi",
+     "expect": "62.137119223733396961"
+    }
+   ]
+  },
+  "mapsto": {
+   "summary": {
+    "en": "x ↦ x² is the function that sends x to x².",
+    "ja": "x ↦ x² は x を x² に対応させる関数。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "therefore": {
+   "summary": {
+    "en": "Marks a conclusion.",
+    "ja": "結論の前に置く。"
+   },
+   "related": [
+    "because"
+   ],
+   "examples": []
+  },
+  "because": {
+   "summary": {
+    "en": "Marks a reason.",
+    "ja": "理由の前に置く。"
+   },
+   "related": [
+    "therefore"
+   ],
+   "examples": []
+  },
+  "compose": {
+   "summary": {
+    "en": "(g ∘ f)(x) = g(f(x)): first f, then g.",
+    "ja": "(g ∘ f)(x) = g(f(x))：先に f、次に g。"
+   },
+   "trap": {
+    "en": "Not the degree sign °.",
+    "ja": "度の記号 ° とは別の字。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "inverse": {
+   "summary": {
+    "en": "After a function, its inverse function; after a number or a matrix, its inverse (reciprocal).",
+    "ja": "関数の後では逆関数。数や行列の後では逆数・逆行列。"
+   },
+   "trap": {
+    "en": "sin⁻¹ x is arcsin x, but sin² x is (sin x)².",
+    "ja": "sin⁻¹ x は arcsin x だが、sin² x は (sin x)²。"
+   },
+   "related": [
+    "arcsin"
+   ],
+   "examples": [
+    {
+     "input": "sin⁻¹(1)",
+     "expect": "1.5707963267948966192",
+     "angle": "rad"
+    },
+    {
+     "input": "det([[1, 2], [3, 4]]⁻¹)",
+     "expect": "-0.5"
+    }
+   ]
+  },
+  "sgn": {
+   "summary": {
+    "en": "−1, 0 or 1 by the sign of x.",
+    "ja": "x の符号で −1、0、1。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "sgn(−5)",
+     "expect": "-1"
+    }
+   ]
+  },
+  "max": {
+   "summary": {
+    "en": "The largest of the values.",
+    "ja": "値のうち最大のもの。"
+   },
+   "related": [
+    "min"
+   ],
+   "examples": [
+    {
+     "input": "max(3, 7)",
+     "expect": "7"
+    }
+   ]
+  },
+  "min": {
+   "summary": {
+    "en": "The smallest of the values.",
+    "ja": "値のうち最小のもの。"
+   },
+   "related": [
+    "max"
+   ],
+   "examples": [
+    {
+     "input": "min(3, 7)",
+     "expect": "3"
+    }
+   ]
+  },
+  "gcd": {
+   "summary": {
+    "en": "The largest whole number that divides all of them.",
+    "ja": "すべてを割り切る最大の整数。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "gcd(12, 18)",
+     "expect": "6"
+    }
+   ]
+  },
+  "lcm": {
+   "summary": {
+    "en": "The smallest positive number that all of them divide.",
+    "ja": "すべてで割り切れる最小の正の数。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "lcm(4, 6)",
+     "expect": "12"
+    }
+   ]
+  },
+  "gamma-function": {
+   "summary": {
+    "en": "Extends the factorial: Γ(n) = (n − 1)! for whole n.",
+    "ja": "階乗を広げた関数：整数 n で Γ(n) = (n − 1)!。"
+   },
+   "related": [
+    "factorial"
+   ],
+   "examples": [
+    {
+     "input": "Γ(5)",
+     "expect": "24"
+    },
+    {
+     "input": "Γ(0.5)",
+     "expect": "1.7724538509055160273"
+    }
+   ]
+  },
+  "exp": {
+   "summary": {
+    "en": "exp(x) = eˣ.",
+    "ja": "exp(x) = eˣ。"
+   },
+   "related": [
+    "e",
+    "ln"
+   ],
+   "examples": [
+    {
+     "input": "exp(1)",
+     "expect": "2.7182818284590452354"
+    }
+   ]
+  },
+  "sin": {
+   "summary": {
+    "en": "Height over the slant side of a right triangle; on the unit circle, the y coordinate.",
+    "ja": "直角三角形の高さと斜辺の比。単位円では y 座標。"
+   },
+   "trap": {
+    "en": "sin(30) in radians is −0.988; write 30° for degrees.",
+    "ja": "ラジアンのとき sin(30) は −0.988。度なら 30° と書く。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "sin(π/6)",
+     "expect": "0.5",
+     "angle": "rad"
+    }
+   ]
+  },
+  "cos": {
+   "summary": {
+    "en": "The base over the slant side; on the unit circle, the x coordinate.",
+    "ja": "底辺と斜辺の比。単位円では x 座標。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "cos(π/3)",
+     "expect": "0.5",
+     "angle": "rad"
+    }
+   ]
+  },
+  "tan": {
+   "summary": {
+    "en": "Height over base; sin x / cos x.",
+    "ja": "高さと底辺の比。sin x / cos x。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "tan(π/4)",
+     "expect": "1",
+     "angle": "rad"
+    }
+   ]
+  },
+  "cot": {
+   "summary": {
+    "en": "1 / tan x.",
+    "ja": "1 / tan x。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "cot(π/4)",
+     "expect": "1",
+     "angle": "rad"
+    }
+   ]
+  },
+  "sec": {
+   "summary": {
+    "en": "1 / cos x.",
+    "ja": "1 / cos x。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "sec(0)",
+     "expect": "1",
+     "angle": "rad"
+    }
+   ]
+  },
+  "csc": {
+   "summary": {
+    "en": "1 / sin x.",
+    "ja": "1 / sin x。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "csc(π/2)",
+     "expect": "1",
+     "angle": "rad"
+    }
+   ]
+  },
+  "arcsin": {
+   "summary": {
+    "en": "The angle whose sine is x, from −π/2 to π/2.",
+    "ja": "サインが x になる角（−π/2 から π/2）。"
+   },
+   "related": [
+    "inverse"
+   ],
+   "examples": [
+    {
+     "input": "arcsin(1)",
+     "expect": "1.5707963267948966192",
+     "angle": "rad"
+    }
+   ]
+  },
+  "arccos": {
+   "summary": {
+    "en": "The angle whose cosine is x, from 0 to π.",
+    "ja": "コサインが x になる角（0 から π）。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "arccos(0)",
+     "expect": "1.5707963267948966192",
+     "angle": "rad"
+    }
+   ]
+  },
+  "arctan": {
+   "summary": {
+    "en": "The angle whose tangent is x, between −π/2 and π/2.",
+    "ja": "タンジェントが x になる角（−π/2 と π/2 の間）。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "arctan(1)",
+     "expect": "0.78539816339744830962",
+     "angle": "rad"
+    }
+   ]
+  },
+  "sinh": {
+   "summary": {
+    "en": "(eˣ − e⁻ˣ)/2.",
+    "ja": "(eˣ − e⁻ˣ)/2。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "sinh(1)",
+     "expect": "1.1752011936438014569"
+    }
+   ]
+  },
+  "cosh": {
+   "summary": {
+    "en": "(eˣ + e⁻ˣ)/2: the shape of a hanging chain.",
+    "ja": "(eˣ + e⁻ˣ)/2。垂れた鎖の形。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "cosh(0)",
+     "expect": "1"
+    }
+   ]
+  },
+  "tanh": {
+   "summary": {
+    "en": "sinh x / cosh x.",
+    "ja": "sinh x / cosh x。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "tanh(0)",
+     "expect": "0"
+    }
+   ]
+  },
+  "arsinh": {
+   "summary": {
+    "en": "The inverse of sinh.",
+    "ja": "sinh の逆関数。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "arsinh(1)",
+     "expect": "0.88137358701954302523"
+    }
+   ]
+  },
+  "degree": {
+   "summary": {
+    "en": "A 360th of a full turn.",
+    "ja": "一回りの 360 分の 1。"
+   },
+   "trap": {
+    "en": "Not the ring operator ∘ of composition.",
+    "ja": "合成の ∘ とは別の字。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "sin(30°)",
+     "expect": "0.5"
+    }
+   ]
+  },
+  "arcminute": {
+   "summary": {
+    "en": "A 60th of a degree; after a function name, the derivative f′.",
+    "ja": "1 度の 60 分の 1。関数の名前の後では導関数 f′。"
+   },
+   "related": [
+    "arcsecond",
+    "derivative"
+   ],
+   "examples": [
+    {
+     "input": "30 arcmin → °",
+     "expect": "0.5"
+    }
+   ],
+   "trap": {
+    "en": "In QCalc ′ after a number is the foot (5′ = 5 ft), as written in the United States; minutes of arc are arcmin (the key ′ types it).",
+    "ja": "QCalc では数のあとの ′ はフィート（5′ = 5 ft、アメリカの書き方）。角度の分は arcmin（キー ′ がそう打ちます）。"
+   }
+  },
+  "arcsecond": {
+   "summary": {
+    "en": "A 60th of a minute of arc; after a function, the second derivative f″.",
+    "ja": "角の分の 60 分の 1。関数の後では 2 階の導関数 f″。"
+   },
+   "related": [
+    "arcminute"
+   ],
+   "examples": [
+    {
+     "input": "3600 arcsec → °",
+     "expect": "1"
+    }
+   ],
+   "trap": {
+    "en": "In QCalc ″ after a number is the inch (12″ = 12 in); seconds of arc are arcsec (the key ″ types it).",
+    "ja": "QCalc では数のあとの ″ はインチ（12″ = 12 in）。角度の秒は arcsec（キー ″ がそう打ちます）。"
+   }
+  },
+  "radian": {
+   "summary": {
+    "en": "The angle whose arc equals the radius; π rad = 180°.",
+    "ja": "弧の長さが半径に等しい角。π rad = 180°。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "cos(π rad)",
+     "expect": "-1"
+    }
+   ]
+  },
+  "log": {
+   "summary": {
+    "en": "log_a x is the power of a that gives x. Without a base its meaning depends on the field.",
+    "ja": "log_a x は a を何乗すると x になるか。底がないと分野で意味が変わる。"
+   },
+   "related": [
+    "ln",
+    "lg",
+    "lb",
+    "log-base"
+   ],
+   "examples": [
+    {
+     "input": "log(100)",
+     "expect": "4.6051701859880913680"
+    },
+    {
+     "input": "log(8, 2)",
+     "expect": "3"
+    }
+   ]
+  },
+  "ln": {
+   "summary": {
+    "en": "The logarithm with base e.",
+    "ja": "e を底とする対数。"
+   },
+   "related": [
+    "log",
+    "e"
+   ],
+   "examples": [
+    {
+     "input": "ln(e^2)",
+     "expect": "2"
+    }
+   ]
+  },
+  "lg": {
+   "summary": {
+    "en": "The logarithm with base 10.",
+    "ja": "10 を底とする対数。"
+   },
+   "related": [
+    "log"
+   ],
+   "examples": [
+    {
+     "input": "lg(1000)",
+     "expect": "3"
+    }
+   ]
+  },
+  "lb": {
+   "summary": {
+    "en": "The logarithm with base 2 (bits).",
+    "ja": "2 を底とする対数（ビット）。"
+   },
+   "trap": {
+    "en": "lb is also the symbol of the pound (mass): QCalc may read it as a unit.",
+    "ja": "lb は重さのポンドの記号でもあり、QCalc は単位として読むことがある。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "lb(8)",
+     "expect": "3"
+    }
+   ]
+  },
+  "log-base": {
+   "summary": {
+    "en": "log₂ 8 = 3: the base written small below.",
+    "ja": "log₂ 8 = 3。底を右下に小さく書く。"
+   },
+   "related": [
+    "log"
+   ],
+   "examples": [
+    {
+     "input": "log₂(8)",
+     "expect": "3"
+    },
+    {
+     "input": "log₁₀(1000)",
+     "expect": "3"
+    }
+   ]
+  },
+  "lim": {
+   "summary": {
+    "en": "The value an expression approaches as x approaches a.",
+    "ja": "x が a に近づくとき、式が近づく値。"
+   },
+   "related": [
+    "arrow"
+   ],
+   "examples": [
+    {
+     "input": "limit(sin(x)/x, 0, x)",
+     "expect": "1"
+    }
+   ]
+  },
+  "sum": {
+   "summary": {
+    "en": "Adds a term for each whole number from the lower to the upper bound.",
+    "ja": "下の数から上の数まで、整数ごとの項を足す。"
+   },
+   "trap": {
+    "en": "The Greek capital Σ (U+03A3) is a letter; ∑ (U+2211) is the sign of a sum. Both are accepted.",
+    "ja": "ギリシャ文字の Σ（U+03A3）と和の記号 ∑（U+2211）は別の字。どちらも受け付ける。"
+   },
+   "related": [
+    "product"
+   ],
+   "examples": [
+    {
+     "input": "sum(x^2, 1, 10, x)",
+     "expect": "385"
+    },
+    {
+     "input": "∑(x^2, 1, 10, x)",
+     "expect": "385"
+    }
+   ]
+  },
+  "product": {
+   "summary": {
+    "en": "Multiplies a term for each whole number between the bounds.",
+    "ja": "範囲の整数ごとの項を掛ける。"
+   },
+   "related": [
+    "sum"
+   ],
+   "examples": [
+    {
+     "input": "product(x, 1, 5, x)",
+     "expect": "120"
+    }
+   ]
+  },
+  "integral": {
+   "summary": {
+    "en": "The signed area under a curve between two bounds; without bounds, an antiderivative.",
+    "ja": "2 つの端の間で曲線の下の（符号つきの）面積。端がなければ原始関数。"
+   },
+   "related": [
+    "double-integral",
+    "derivative"
+   ],
+   "examples": [
+    {
+     "input": "integrate(x^2, 0, 1)",
+     "expect": "0.33333333333333333333"
+    },
+    {
+     "input": "∫(x^2, 0, 1)",
+     "expect": "0.33333333333333333333"
+    }
+   ]
+  },
+  "double-integral": {
+   "summary": {
+    "en": "Integrates over an area (two variables).",
+    "ja": "面（2 つの変数）について積分する。"
+   },
+   "related": [
+    "integral"
+   ],
+   "examples": [
+    {
+     "input": "integrate(integrate(x y, 0, 1, y), 0, 2, x)",
+     "expect": "1"
+    }
+   ]
+  },
+  "contour-integral": {
+   "summary": {
+    "en": "An integral along a closed path.",
+    "ja": "閉じた道に沿った積分。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "derivative": {
+   "summary": {
+    "en": "How fast a function changes: the slope of its tangent.",
+    "ja": "関数の変わる速さ。接線の傾き。"
+   },
+   "related": [
+    "partial",
+    "arcminute"
+   ],
+   "examples": [
+    {
+     "input": "diff(x^3, x) − 3x^2",
+     "expect": "0"
+    }
+   ]
+  },
+  "partial": {
+   "summary": {
+    "en": "The derivative in one variable, the others held fixed.",
+    "ja": "ほかの変数を止めて、1 つの変数で微分する。"
+   },
+   "related": [
+    "derivative",
+    "nabla"
+   ],
+   "examples": [
+    {
+     "input": "diff(x^2 y, y) − x^2",
+     "expect": "0"
+    }
+   ]
+  },
+  "nabla": {
+   "summary": {
+    "en": "The vector of partial derivatives: gradient, divergence, curl.",
+    "ja": "偏微分を並べたベクトル。勾配・発散・回転に使う。"
+   },
+   "related": [
+    "partial"
+   ],
+   "examples": []
+  },
+  "delta-capital": {
+   "summary": {
+    "en": "A change (Δx = x₂ − x₁), the Laplacian, or the discriminant of a quadratic.",
+    "ja": "変化の量（Δx = x₂ − x₁）、ラプラシアン、2 次方程式の判別式。"
+   },
+   "related": [
+    "triangle"
+   ],
+   "examples": []
+  },
+  "vector-arrow": {
+   "summary": {
+    "en": "An arrow over a letter marks a vector: a⃗, AB⃗.",
+    "ja": "文字の上の矢印でベクトルを表す：a⃗、AB⃗。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "norm": {
+   "summary": {
+    "en": "The length of a vector.",
+    "ja": "ベクトルの長さ。"
+   },
+   "related": [
+    "abs"
+   ],
+   "examples": [
+    {
+     "input": "‖[3, 4]‖",
+     "expect": "5"
+    }
+   ]
+  },
+  "dot": {
+   "summary": {
+    "en": "a⃗ · b⃗ = |a⃗||b⃗| cos θ: zero when they are perpendicular.",
+    "ja": "a⃗ · b⃗ = |a⃗||b⃗| cos θ。垂直なら 0。"
+   },
+   "related": [
+    "cdot",
+    "cross"
+   ],
+   "examples": [
+    {
+     "input": "dot([1, 2], [3, 4])",
+     "expect": "11"
+    }
+   ]
+  },
+  "cross": {
+   "summary": {
+    "en": "A vector perpendicular to both, as long as the area they span.",
+    "ja": "両方に垂直で、2 つが張る平行四辺形の面積の長さのベクトル。"
+   },
+   "related": [
+    "times",
+    "dot"
+   ],
+   "examples": [
+    {
+     "input": "norm(cross([1, 0, 0], [0, 1, 0]))",
+     "expect": "1"
+    }
+   ]
+  },
+  "transpose": {
+   "summary": {
+    "en": "Rows become columns.",
+    "ja": "行と列を入れかえる。"
+   },
+   "related": [
+    "det"
+   ],
+   "examples": [
+    {
+     "input": "det(transpose([[1, 2], [3, 4]]))",
+     "expect": "-2"
+    }
+   ],
+   "trap": {
+    "en": "QCalc does not read ᵀ after a matrix: transpose(A) (the key Aᵀ types it).",
+    "ja": "QCalc は行列のあとの ᵀ を読みません。transpose(A) で計算します（キー Aᵀ がそう打ちます）。"
+   }
+  },
+  "det": {
+   "summary": {
+    "en": "A number of a square matrix: how much it scales areas or volumes; 0 when it has no inverse.",
+    "ja": "正方行列の数。面積や体積を何倍にするか。逆行列がないとき 0。"
+   },
+   "related": [
+    "brackets",
+    "inverse"
+   ],
+   "examples": [
+    {
+     "input": "det([[1, 2], [3, 4]])",
+     "expect": "-2"
+    }
+   ]
+  },
+  "trace": {
+   "summary": {
+    "en": "The sum of the diagonal of a square matrix.",
+    "ja": "正方行列の対角成分の和。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "trace([[1, 2], [3, 4]])",
+     "expect": "5"
+    }
+   ]
+  },
+  "rank": {
+   "summary": {
+    "en": "How many rows of a matrix are independent.",
+    "ja": "行列の独立な行の数。"
+   },
+   "related": [],
+   "examples": [],
+   "trap": {
+    "en": "QCalc has no function for the rank of a matrix yet: rank() of the engine ranks the elements.",
+    "ja": "QCalc にはまだ行列の階数の関数がありません。エンジンの rank() は要素の順位です。"
+   }
+  },
+  "identity-matrix": {
+   "summary": {
+    "en": "1 on the diagonal, 0 elsewhere: multiplying by it changes nothing.",
+    "ja": "対角が 1、ほかが 0。掛けても変わらない。"
+   },
+   "related": [
+    "e-notation",
+    "i"
+   ],
+   "examples": [
+    {
+     "input": "det(identity(3))",
+     "expect": "1"
+    }
+   ]
+  },
+  "angle-brackets": {
+   "summary": {
+    "en": "⟨a, b⟩: an inner product; also an average in physics.",
+    "ja": "⟨a, b⟩：内積。物理では平均にも使う。"
+   },
+   "related": [
+    "dot"
+   ],
+   "examples": []
+  },
+  "tensor": {
+   "summary": {
+    "en": "Combines two vectors or spaces into a larger one.",
+    "ja": "2 つのベクトルや空間を組み合わせて大きなものにする。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "conjugate": {
+   "summary": {
+    "en": "a + bi becomes a − bi.",
+    "ja": "a + bi を a − bi にする。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "im(conj(3 + 4i))",
+     "expect": "-4"
+    }
+   ]
+  },
+  "re": {
+   "summary": {
+    "en": "a of a + bi.",
+    "ja": "a + bi の a。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "re(3 + 4i)",
+     "expect": "3"
+    }
+   ]
+  },
+  "im": {
+   "summary": {
+    "en": "b of a + bi.",
+    "ja": "a + bi の b。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "im(3 + 4i)",
+     "expect": "4"
+    }
+   ]
+  },
+  "arg": {
+   "summary": {
+    "en": "The angle of a complex number from the positive real axis.",
+    "ja": "複素数の、正の実軸からの角。"
+   },
+   "related": [],
+   "examples": [
+    {
+     "input": "arg(i)",
+     "expect": "1.5707963267948966192",
+     "angle": "rad"
+    }
+   ]
+  },
+  "combination": {
+   "summary": {
+    "en": "The number of ways to choose r things out of n, order not counted.",
+    "ja": "n 個から r 個を選ぶ方法の数（順番は数えない）。"
+   },
+   "trap": {
+    "en": "Typed as \"5 nCr 2\" (calculator keys), the engine reads 5 nanocoulombs.",
+    "ja": "電卓のキーのように「5 nCr 2」と打つと、エンジンは 5 ナノクーロンと読む。"
+   },
+   "related": [
+    "permutation",
+    "factorial"
+   ],
+   "examples": [
+    {
+     "input": "comb(5, 2)",
+     "expect": "10"
+    },
+    {
+     "input": "₅C₂",
+     "expect": "10"
+    }
+   ]
+  },
+  "permutation": {
+   "summary": {
+    "en": "The number of ways to put r of n things in a row.",
+    "ja": "n 個から r 個を選んで並べる方法の数。"
+   },
+   "related": [
+    "combination"
+   ],
+   "examples": [
+    {
+     "input": "perm(5, 2)",
+     "expect": "20"
+    },
+    {
+     "input": "₅P₂",
+     "expect": "20"
+    }
+   ]
+  },
+  "repeated-combination": {
+   "summary": {
+    "en": "Ways to choose r out of n kinds when a kind may be chosen again: ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ.",
+    "ja": "同じ種類を何度選んでもよいときの選び方：ₙHᵣ = ₙ₊ᵣ₋₁Cᵣ。"
+   },
+   "related": [
+    "combination"
+   ],
+   "examples": [
+    {
+     "input": "₃H₂",
+     "expect": "6"
+    }
+   ]
+  },
+  "probability": {
+   "summary": {
+    "en": "P(A): how likely the event A is, from 0 to 1.",
+    "ja": "P(A)：事象 A の起こりやすさ。0 から 1。"
+   },
+   "related": [
+    "conditional"
+   ],
+   "examples": []
+  },
+  "conditional": {
+   "summary": {
+    "en": "The probability of one event when another is known to have happened.",
+    "ja": "ある事象が起きたと分かっているときの、別の事象の確率。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "expectation": {
+   "summary": {
+    "en": "The average of a random quantity, weighted by probability.",
+    "ja": "確率で重みを付けた、確率変数の平均。"
+   },
+   "related": [
+    "variance"
+   ],
+   "examples": []
+  },
+  "variance": {
+   "summary": {
+    "en": "The average of the squared distance from the mean.",
+    "ja": "平均からの離れの 2 乗の平均。"
+   },
+   "related": [
+    "expectation"
+   ],
+   "examples": []
+  },
+  "mean-bar": {
+   "summary": {
+    "en": "A bar over a letter: the mean of the data. Over z, the conjugate; over A, the complement.",
+    "ja": "文字の上の線：データの平均。z の上なら共役、A の上なら補集合。"
+   },
+   "related": [
+    "conjugate",
+    "complement"
+   ],
+   "examples": []
+  },
+  "normal-dist": {
+   "summary": {
+    "en": "The bell curve with mean μ and variance σ².",
+    "ja": "平均 μ、分散 σ² の釣り鐘の形の分布。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "binomial-dist": {
+   "summary": {
+    "en": "How many successes in n trials, each with probability p.",
+    "ja": "成功の確率 p の試行を n 回したときの成功の回数。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "distributed": {
+   "summary": {
+    "en": "X ∼ N(0, 1): X follows that distribution. Also \"of the same order\" and, in some texts, similar figures.",
+    "ja": "X ∼ N(0, 1)：X はその分布に従う。同じ程度の大きさ、図形の相似を表すこともある。"
+   },
+   "related": [
+    "similar"
+   ],
+   "examples": []
+  },
+  "angle": {
+   "summary": {
+    "en": "∠ABC: the angle at B. In electricity, r∠θ is a phasor.",
+    "ja": "∠ABC：B の角。電気では r∠θ がフェーザ。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "triangle": {
+   "summary": {
+    "en": "△ABC: the triangle with corners A, B, C; often also its area.",
+    "ja": "△ABC：頂点 A、B、C の三角形。その面積を表すことも多い。"
+   },
+   "related": [
+    "delta-capital"
+   ],
+   "examples": []
+  },
+  "perpendicular": {
+   "summary": {
+    "en": "Meets at a right angle. Also \"independent\" in probability and \"false\" in logic.",
+    "ja": "直角に交わる。確率では独立、論理では偽を表すこともある。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "parallel": {
+   "summary": {
+    "en": "Never meet: the same direction.",
+    "ja": "交わらない：同じ向き。"
+   },
+   "trap": {
+    "en": "Not the norm ‖ (U+2016).",
+    "ja": "ノルムの ‖（U+2016）とは別の字。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "congruent": {
+   "summary": {
+    "en": "The same shape and size.",
+    "ja": "形も大きさも同じ。"
+   },
+   "related": [
+    "identical"
+   ],
+   "examples": []
+  },
+  "similar": {
+   "summary": {
+    "en": "The same shape, any size.",
+    "ja": "形が同じ（大きさは問わない）。"
+   },
+   "related": [
+    "distributed"
+   ],
+   "examples": []
+  },
+  "arc": {
+   "summary": {
+    "en": "Over AB, the arc from A to B.",
+    "ja": "AB の上に書いて、A から B までの弧。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "ratio": {
+   "summary": {
+    "en": "a : b compares two quantities; a : b = c : d is a proportion.",
+    "ja": "a : b で 2 つの量をくらべる。a : b = c : d は比例式。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-alpha": {
+   "summary": {
+    "en": "A Greek letter; often angles, coefficients.",
+    "ja": "ギリシャ文字。よく使う意味：角、係数。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-beta": {
+   "summary": {
+    "en": "A Greek letter; often angles, coefficients.",
+    "ja": "ギリシャ文字。よく使う意味：角、係数。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-gamma": {
+   "summary": {
+    "en": "A Greek letter; often angles; Euler's constant 0.5772….",
+    "ja": "ギリシャ文字。よく使う意味：角、オイラーの定数 0.5772…。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-delta": {
+   "summary": {
+    "en": "A Greek letter; often a small change; Kronecker's and Dirac's delta.",
+    "ja": "ギリシャ文字。よく使う意味：小さな変化、クロネッカー・ディラックのデルタ。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-epsilon": {
+   "summary": {
+    "en": "A Greek letter; often a small positive number.",
+    "ja": "ギリシャ文字。よく使う意味：小さな正の数。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-zeta": {
+   "summary": {
+    "en": "A Greek letter; often the Riemann zeta function.",
+    "ja": "ギリシャ文字。よく使う意味：リーマンのゼータ関数。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-eta": {
+   "summary": {
+    "en": "A Greek letter; often efficiency, viscosity.",
+    "ja": "ギリシャ文字。よく使う意味：効率、粘性。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-theta": {
+   "summary": {
+    "en": "A Greek letter; often an angle.",
+    "ja": "ギリシャ文字。よく使う意味：角。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-iota": {
+   "summary": {
+    "en": "A Greek letter; often rarely used (looks like i).",
+    "ja": "ギリシャ文字。よく使う意味：あまり使わない（i に似る）。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-kappa": {
+   "summary": {
+    "en": "A Greek letter; often curvature, conductivity.",
+    "ja": "ギリシャ文字。よく使う意味：曲率、伝導率。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-lambda": {
+   "summary": {
+    "en": "A Greek letter; often wavelength, eigenvalues.",
+    "ja": "ギリシャ文字。よく使う意味：波長、固有値。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-mu": {
+   "summary": {
+    "en": "A Greek letter; often the mean; the prefix micro.",
+    "ja": "ギリシャ文字。よく使う意味：平均、マイクロ（接頭語）。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-nu": {
+   "summary": {
+    "en": "A Greek letter; often frequency.",
+    "ja": "ギリシャ文字。よく使う意味：振動数。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-xi": {
+   "summary": {
+    "en": "A Greek letter; often a variable.",
+    "ja": "ギリシャ文字。よく使う意味：変数。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-omicron": {
+   "summary": {
+    "en": "A Greek letter; often rarely used (looks like o).",
+    "ja": "ギリシャ文字。よく使う意味：あまり使わない（o に似る）。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-rho": {
+   "summary": {
+    "en": "A Greek letter; often density, correlation.",
+    "ja": "ギリシャ文字。よく使う意味：密度、相関。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-sigma": {
+   "summary": {
+    "en": "A Greek letter; often the standard deviation.",
+    "ja": "ギリシャ文字。よく使う意味：標準偏差。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-tau": {
+   "summary": {
+    "en": "A Greek letter; often time constants; 2π.",
+    "ja": "ギリシャ文字。よく使う意味：時定数、2π。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-upsilon": {
+   "summary": {
+    "en": "A Greek letter; often rarely used.",
+    "ja": "ギリシャ文字。よく使う意味：あまり使わない。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-phi": {
+   "summary": {
+    "en": "A Greek letter; often angles; the golden ratio 1.618….",
+    "ja": "ギリシャ文字。よく使う意味：角、黄金比 1.618…。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-chi": {
+   "summary": {
+    "en": "A Greek letter; often the chi-squared distribution.",
+    "ja": "ギリシャ文字。よく使う意味：カイ 2 乗分布。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-psi": {
+   "summary": {
+    "en": "A Greek letter; often wave functions.",
+    "ja": "ギリシャ文字。よく使う意味：波動関数。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-omega": {
+   "summary": {
+    "en": "A Greek letter; often angular velocity.",
+    "ja": "ギリシャ文字。よく使う意味：角速度。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-theta-capital": {
+   "summary": {
+    "en": "A Greek letter; often the order of growth.",
+    "ja": "ギリシャ文字。よく使う意味：増え方の程度。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-lambda-capital": {
+   "summary": {
+    "en": "A Greek letter; often a diagonal matrix of eigenvalues.",
+    "ja": "ギリシャ文字。よく使う意味：固有値の対角行列。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-xi-capital": {
+   "summary": {
+    "en": "A Greek letter; often rarely used.",
+    "ja": "ギリシャ文字。よく使う意味：あまり使わない。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-pi-capital": {
+   "summary": {
+    "en": "A Greek letter; often products (the sign ∏ is another character).",
+    "ja": "ギリシャ文字。よく使う意味：積（記号の ∏ は別の字）。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-phi-capital": {
+   "summary": {
+    "en": "A Greek letter; often the normal distribution function; flux.",
+    "ja": "ギリシャ文字。よく使う意味：正規分布の分布関数、流束。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-psi-capital": {
+   "summary": {
+    "en": "A Greek letter; often wave functions.",
+    "ja": "ギリシャ文字。よく使う意味：波動関数。"
+   },
+   "related": [],
+   "examples": []
+  },
+  "greek-omega-capital": {
+   "summary": {
+    "en": "A Greek letter; often the ohm; a sample space.",
+    "ja": "ギリシャ文字。よく使う意味：オーム、標本空間。"
+   },
+   "related": [],
+   "examples": []
+  }
+ }
+}
