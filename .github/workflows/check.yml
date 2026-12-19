@@ -22,7 +22,10 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # (2.2.0, D-054, 12-20: 10 → 15. The job took 5 min 42 s on c62a175c; the mutation test of symbols.ts (198 mutants) made it 7 min 51 s on
+    # the branch, and the same commit was cancelled at 10 min 14 s on integration/2.2.0 on a slower runner. 15 leaves room; a job of its own for
+    # the mutation test, in parallel, is the other way)
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
